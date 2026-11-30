@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.Order.Interval.Finset.Nat
-import TauCeti.Analysis.SpecialFunctions.Exp.PowerComparison
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Summing twisted lengths on cyclotomic windows
@@ -31,11 +31,24 @@ open scoped BigOperators ENNReal NNReal
 
 namespace TauCeti.Iwasawa
 
-/-- Sum the pointwise cyclotomic twist estimates on a power window. If the torsion coefficient
-is at most `D * X ^ (δ / (4 * J))`, then the term `exp (b * x ^ (δ / 2))` has exponent at most
-`D * x ^ (3 * δ / 4)` throughout the window. The threshold for `X` is uniform in the torsion
-coefficient, the twist cutoff, and the lengths. -/
-theorem eventually_sum_twistLength_le_exp_rpow {δ J : ℝ} (hδ : 0 < δ) (hJ : 0 < J)
+/-- On the window `X ^ (1 / J) ≤ x`, a power `X ^ (s / J)` is at most `x ^ s`. -/
+private theorem rpow_div_le_rpow_of_rpow_one_div_le {X x J s : ℝ} (hX : 1 ≤ X)
+    (hx : X ^ (1 / J) ≤ x) (hs : 0 ≤ s) : X ^ (s / J) ≤ x ^ s := by
+  have hX0 : 0 ≤ X := zero_le_one.trans hX
+  calc
+    X ^ (s / J) = (X ^ (1 / J)) ^ s := by rw [← rpow_mul hX0, one_div_mul_eq_div]
+    _ ≤ x ^ s := rpow_le_rpow (rpow_nonneg hX0 _) hx hs
+
+/-- Window totals for an abstract length function. Let `0 < δ` and `0 < J`. For all
+sufficiently large `X`, every `x ≥ X ^ (1 / J)`, every `t : ℕ` with `t ≤ x ^ κ`, every
+`b ≤ D * X ^ (δ / (4 * J))` and every `L : ℕ → ℕ∞` with
+`L e ≤ R * log x + 2 * exp (b * x ^ (δ / 2))` for `0 < e < t`, the extended sum
+`∑ e ∈ Finset.Ioo 0 t, L e` is at most `exp (x ^ δ)`. The threshold for `X` depends only on
+`δ`, `J`, `κ`, `R` and `D`.
+
+In the intended application `L e` is the length of the `e`-th cyclotomic twist and `b` is
+the torsion coefficient; the statement itself does not refer to any field. -/
+theorem eventually_sum_le_exp_rpow {δ J : ℝ} (hδ : 0 < δ) (hJ : 0 < J)
     (κ : ℝ) (R D : ℝ≥0) :
     ∀ᶠ X : ℝ in atTop, ∀ x ≥ X ^ (1 / J), ∀ t : ℕ, (t : ℝ) ≤ x ^ κ →
       ∀ (b : ℝ), b ≤ D * X ^ (δ / (4 * J)) → ∀ L : ℕ → ℕ∞,
@@ -52,9 +65,8 @@ theorem eventually_sum_twistLength_le_exp_rpow {δ J : ℝ} (hδ : 0 < δ) (hJ :
   have hx0 : 0 < x := zero_lt_one.trans_le hx1
   have hb' : b ≤ D * x ^ (δ / 4) := by
     refine hb.trans (mul_le_mul_of_nonneg_left ?_ D.coe_nonneg)
-    have hexponent : δ / (4 * J) = (1 / J) * (δ / 4) := by field_simp
-    rw [hexponent, rpow_mul (zero_le_one.trans hX)]
-    exact rpow_le_rpow (rpow_nonneg (zero_le_one.trans hX) _) hx (by positivity)
+    rw [← div_div]
+    exact rpow_div_le_rpow_of_rpow_one_div_le hX hx (by positivity)
   have hexp : b * x ^ (δ / 2) ≤ D * x ^ (3 * δ / 4) := calc
     _ ≤ D * x ^ (δ / 4) * x ^ (δ / 2) := mul_le_mul_of_nonneg_right hb' (by positivity)
     _ = _ := by rw [mul_assoc, ← rpow_add hx0]; ring_nf
@@ -70,10 +82,15 @@ theorem eventually_sum_twistLength_le_exp_rpow {δ J : ℝ} (hδ : 0 < δ) (hJ :
     _ ≤ ENNReal.ofReal (exp (x ^ δ)) := ENNReal.ofReal_le_ofReal
       ((mul_le_mul_of_nonneg_right ht hB).trans (hx₀ x (hXlarge.trans hx)))
 
-/-- The power bound on a dyadic layer gives a uniform logarithmic bound on the regular
-part of the twisted length estimate. The term `1` allows the length lost on restricting
-to an extension of degree two. -/
-theorem eventually_sum_twistLength_le_exp_rpow_of_layer {δ J : ℝ} (hδ : 0 < δ) (hJ : 0 < J)
+/-- Window totals on a dyadic layer. Let `0 < δ` and `0 < J`. For all sufficiently large `X`,
+every `x ≥ X ^ (1 / J)`, all `n m t : ℕ` with `2 ^ n ≤ x ^ α`, `m ≤ n + k` and `t ≤ x ^ κ`,
+every `b ≤ D * X ^ (δ / (4 * J))` and every `L : ℕ → ℕ∞` with
+`L e ≤ 1 + r * (max m j + c + κ * logb p X) + 2 * exp (b * x ^ (δ / 2))` for `0 < e < t`,
+the extended sum `∑ e ∈ Finset.Ioo 0 t, L e` is at most `exp (x ^ δ)`.
+
+Here `p` is the base of the logarithm in the twist-cutoff term `κ * logb p X`, and the
+summand `1` accounts for the length lost on restricting to an extension of degree two. -/
+theorem eventually_sum_le_exp_rpow_of_layer {δ J : ℝ} (hδ : 0 < δ) (hJ : 0 < J)
     (α κ p : ℝ) (r j c k : ℕ) (D : ℝ≥0) :
     ∀ᶠ X : ℝ in atTop, ∀ x ≥ X ^ (1 / J),
       ∀ n m t : ℕ, (2 : ℝ) ^ n ≤ x ^ α → m ≤ n + k → (t : ℝ) ≤ x ^ κ →
@@ -82,21 +99,21 @@ theorem eventually_sum_twistLength_le_exp_rpow_of_layer {δ J : ℝ} (hδ : 0 < 
         (1 + r * ((max m j : ℕ) + (c : ℝ) + κ * logb p X) + 2 * exp (b * x ^ (δ / 2)))) →
       ∑ e ∈ Finset.Ioo 0 t, (L e : ℝ≥0∞) ≤ ENNReal.ofReal (exp (x ^ δ)) := by
   have h₂ : 0 < log 2 := log_pos (by norm_num)
-  let R₀ : ℝ := r * ((|α| + (k : ℝ) + j + c) / log 2 + |κ / log p| * J) + (log 2)⁻¹
-  let R : ℝ≥0 := ⟨R₀, by dsimp only [R₀]; positivity⟩
-  have hR : (R : ℝ) = R₀ := rfl
+  let R : ℝ≥0 := ⟨r * ((|α| + (k : ℝ) + j + c) / log 2 + |κ / log p| * J) + (log 2)⁻¹,
+    by positivity⟩
+  have hR : (R : ℝ) = r * ((|α| + (k : ℝ) + j + c) / log 2 + |κ / log p| * J) + (log 2)⁻¹ :=
+    NNReal.coe_mk _ _
   filter_upwards [eventually_ge_atTop (1 : ℝ),
     (tendsto_rpow_atTop (one_div_pos.mpr hJ)).eventually_ge_atTop 2,
-    eventually_sum_twistLength_le_exp_rpow hδ hJ κ R D] with X hX hXlarge hsum
+    eventually_sum_le_exp_rpow hδ hJ κ R D] with X hX hXlarge hsum
   intro x hx n m t hn hm ht b hb L hL
   have hx₂ := hXlarge.trans hx
   have hx0 := (by norm_num : (0 : ℝ) < 2).trans_le hx₂
   have hlogx := log_le_log (by norm_num : (0 : ℝ) < 2) hx₂
   have hlog : log X ≤ J * log x := by
-    have hX0 := zero_lt_one.trans_le hX
-    have h := log_le_log (rpow_pos_of_pos hX0 _) hx
-    rw [log_rpow hX0, one_div, inv_mul_eq_div] at h
-    exact mul_comm (log x) J ▸ (div_le_iff₀ hJ).mp h
+    have h := rpow_div_le_rpow_of_rpow_one_div_le hX hx hJ.le
+    rw [div_self hJ.ne', rpow_one] at h
+    exact (log_le_log (zero_lt_one.trans_le hX) h).trans_eq (log_rpow hx0 J)
   have hn' := log_le_log (by positivity) hn
   rw [log_pow, log_rpow hx0] at hn'
   have hnx : (n : ℝ) ≤ |α| / log 2 * log x := by
@@ -119,10 +136,11 @@ theorem eventually_sum_twistLength_le_exp_rpow_of_layer {δ J : ℝ} (hδ : 0 < 
         ((|α| + k + j + c) / log 2 + |κ / log p| * J) * log x := by
       simp only [add_div, add_mul] at hconst ⊢
       linarith only [hmax, hnx, hconst, hp]
-    rw [hR]
-    dsimp only [R₀]
-    simpa only [add_mul, mul_assoc, add_comm] using
-      add_le_add hshift (mul_le_mul_of_nonneg_left hcore (Nat.cast_nonneg r))
+    calc
+      _ ≤ (log 2)⁻¹ * log x +
+          r * (((|α| + k + j + c) / log 2 + |κ / log p| * J) * log x) :=
+        add_le_add hshift (mul_le_mul_of_nonneg_left hcore (Nat.cast_nonneg r))
+      _ = R * log x := by rw [hR]; ring
   refine hsum x hx t ht b hb L fun e he ↦ (hL e he).trans (ENNReal.ofReal_le_ofReal ?_)
   linarith only [hregular]
 
