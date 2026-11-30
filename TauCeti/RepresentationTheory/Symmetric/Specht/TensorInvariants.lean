@@ -61,7 +61,7 @@ theorem spechtModuleℂEquivDual_apply (μ : n.Partition) (x y : spechtModuleℂ
 
 /-- On pure tensors the complex pairing is the tabloid pairing: `a ⊗ v` and `b ⊗ w` pair to
 `a * b * B(v, w)`. -/
-@[simp] theorem spechtModuleℂEquivDual_symm_tmul (μ : n.Partition) (a b : ℂ)
+@[simp] theorem spechtModuleℂEquivDual_equivBaseChange_symm_tmul (μ : n.Partition) (a b : ℂ)
     (v w : spechtModule (R := ℚ) μ) :
     spechtModuleℂEquivDual μ ((spechtModuleℂEquivBaseChange μ).symm (a ⊗ₜ v))
         ((spechtModuleℂEquivBaseChange μ).symm (b ⊗ₜ w)) =
