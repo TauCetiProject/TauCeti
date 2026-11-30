@@ -82,6 +82,13 @@ theorem isDissipative_iff_real_inner_nonpos (A : X →ₗ.[ℝ] X) :
       nlinarith [sq_nonneg ‖A x‖]
     exact le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg _) hsq
 
+/-- A linear operator `A : X →ₗ[ℝ] X` on a real inner-product space is dissipative (as a total
+unbounded operator `A.toPMap ⊤`) if and only if `⟪A v, v⟫ ≤ 0` for all `v : X`. -/
+theorem isDissipative_toPMap_iff_real_inner_nonpos (A : X →ₗ[ℝ] X) :
+    IsDissipative (A.toPMap ⊤) ↔ ∀ v : X, ⟪A v, v⟫_ℝ ≤ 0 := by
+  rw [isDissipative_iff_real_inner_nonpos]
+  exact ⟨fun h v ↦ h ⟨v, trivial⟩, fun h v ↦ h v.val⟩
+
 namespace ContractionSemigroup
 
 /-- **The converse of the Lumer--Phillips theorem on an inner-product space.** The generator of a

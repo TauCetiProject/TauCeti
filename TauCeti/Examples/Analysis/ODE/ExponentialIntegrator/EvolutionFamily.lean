@@ -20,17 +20,17 @@ families, mild solutions, and the one-sided inner-product growth bound:
 
 * For `U t s = 1` and `b = 1`, `TauCeti.IsMildSolutionOn` reduces to the integral equation
   `x t = x s + ∫ r in s..t, F r (x r)`.
-* For `A = -K • 1` (`K ≥ 0`), `U t s = exp ((t - s) • A)` satisfies the growth bound `(1, 0)` for
-  every `K ≥ 0`, whereas `TauCeti.hasGrowthBound_exp_smul` gives `(1, K)` which grows with `K`.
+* For `A = -K • 1` (`K ≥ 0`), `U t s = exp ((t - s) • A)` satisfies the growth bound `(0, 1)` for
+  every `K ≥ 0`, whereas `TauCeti.hasGrowthBound_exp_smul` gives `(K, 1)` which grows with `K`.
 * `U t s = (t - s + 1) • 1` on `ℝ` satisfies `U t t = 1` and strong continuity, yet fails the
   cocycle property at `s = 0`, `r = 1`, `t = 2`, so it is not an evolution family.
 * The scalar linear part `a t = -20 * (1 + Real.sin (5 * t)) + 1 / 2` induces an evolution family
-  with growth bound `(1, 1 / 2)`, even though `|a (Real.pi / 10)| = 39.5`.
+  with growth bound `(1 / 2, 1)`, even though `|a (Real.pi / 10)| = 39.5`.
 * The Jordan block `J = !![0, 1; 0, 0]` on `EuclideanSpace ℝ (Fin 2)` satisfies
-  `⟪J v, v⟫ ≤ (1 / 2) * ‖v‖ ^ 2`, giving growth bound `(1, 1 / 2)`, whereas `‖exp (2 • J)‖ > 1`
-  rules out the spectral-abscissa bound `(1, 0)`.
+  `⟪J v, v⟫ ≤ (1 / 2) * ‖v‖ ^ 2`, giving growth bound `(1 / 2, 1)`, whereas `‖exp (2 • J)‖ > 1`
+  rules out the spectral-abscissa bound `(0, 1)`.
 * The time-dependent matrix `A t = !![-3, 5 * cos t; -5 * cos t, -1 + sin t]` satisfies
-  `⟪A t v, v⟫ ≤ 0`, so `TauCeti.propagator A` has growth bound `(1, 0)` despite `‖A 0‖ ≥ 5`.
+  `⟪A t v, v⟫ ≤ 0`, so `TauCeti.propagator A` has growth bound `(0, 1)` despite `‖A 0‖ ≥ 5`.
 -/
 
 public section
@@ -57,11 +57,11 @@ end MildIntegralEquation
 
 section NegMultipleId
 
-/-- For `A = -K • 1` with `K ≥ 0`, `t ↦ exp ((t - s) • A)` has growth bound `(1, 0)` independently
+/-- For `A = -K • 1` with `K ≥ 0`, `t ↦ exp ((t - s) • A)` has growth bound `(0, 1)` independently
 of `K`, whereas `‖A‖ = K`. -/
 theorem hasGrowthBound_exp_smul_neg_smul_one {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [CompleteSpace H] {K : ℝ} (hK : 0 ≤ K) :
-    HasGrowthBound (fun t s ↦ exp ((t - s) • (-K • (1 : H →L[ℝ] H)))) 1 0 :=
+    HasGrowthBound (fun t s ↦ exp ((t - s) • (-K • (1 : H →L[ℝ] H)))) 0 1 :=
   hasGrowthBound_exp_smul_of_inner_le fun v ↦ by
     simp only [smul_apply, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply,
       real_inner_smul_left, real_inner_self_eq_norm_sq, zero_mul, neg_mul, neg_nonpos]
@@ -120,9 +120,9 @@ theorem isEvolutionFamily_oscScalar {E : Type*} [NormedAddCommGroup E] [NormedSp
   isEvolutionFamily_exp_integral_smul_one
     (Continuous.locallyIntegrable (by unfold oscScalar; fun_prop))
 
-/-- The evolution family of `oscScalar` has growth bound `(1, 1 / 2)`. -/
+/-- The evolution family of `oscScalar` has growth bound `(1 / 2, 1)`. -/
 theorem hasGrowthBound_oscScalar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] :
-    HasGrowthBound (fun t s ↦ Real.exp (∫ r in s..t, oscScalar r) • (1 : E →L[ℝ] E)) 1 (1 / 2) :=
+    HasGrowthBound (fun t s ↦ Real.exp (∫ r in s..t, oscScalar r) • (1 : E →L[ℝ] E)) (1 / 2) 1 :=
   hasGrowthBound_exp_integral_smul_one
     (Continuous.locallyIntegrable (by unfold oscScalar; fun_prop)) oscScalar_le
 
@@ -145,9 +145,9 @@ theorem inner_jordanOp_le (v : EuclideanSpace ℝ (Fin 2)) :
   rw [hinner, hnorm]
   nlinarith [sq_nonneg (v 0 - v 1)]
 
-/-- `jordanOp` generates an evolution family with growth bound `(1, 1 / 2)`. -/
+/-- `jordanOp` generates an evolution family with growth bound `(1 / 2, 1)`. -/
 theorem hasGrowthBound_jordanOp :
-    HasGrowthBound (fun t s ↦ exp ((t - s) • jordanOp)) 1 (1 / 2) :=
+    HasGrowthBound (fun t s ↦ exp ((t - s) • jordanOp)) (1 / 2) 1 :=
   hasGrowthBound_exp_smul_of_inner_le inner_jordanOp_le
 
 /-- At time `t = 2`, the one-sided bound gives `‖exp (2 • jordanOp)‖ ≤ exp 1`. -/
@@ -155,9 +155,9 @@ theorem norm_exp_two_jordanOp_le : ‖exp ((2 : ℝ) • jordanOp)‖ ≤ Real.e
   simpa using norm_exp_smul_le_of_inner_le inner_jordanOp_le (by norm_num : (0 : ℝ) ≤ 2)
 
 /-- Although `jordanOp` has eigenvalues `0`, `‖exp (2 • jordanOp) e₁‖ = √5 > 1`, so the growth
-bound `(1, 0)` fails. -/
+bound `(0, 1)` fails. -/
 theorem not_hasGrowthBound_jordanOp_zero :
-    ¬ HasGrowthBound (fun t s ↦ exp ((t - s) • jordanOp)) 1 0 := by
+    ¬ HasGrowthBound (fun t s ↦ exp ((t - s) • jordanOp)) 0 1 := by
   intro hg
   have hsq : jordanOp ^ 2 = 0 := by
     rw [jordanOp, sq, ← map_mul]
@@ -220,9 +220,9 @@ theorem inner_oscMatrix_nonpos (r : ℝ) (v : EuclideanSpace ℝ (Fin 2)) :
   rw [hinner, zero_mul]
   nlinarith [sq_nonneg (v 0), sq_nonneg (v 1)]
 
-/-- The propagator of `oscMatrix` satisfies the contraction growth bound `(1, 0)`. -/
+/-- The propagator of `oscMatrix` satisfies the contraction growth bound `(0, 1)`. -/
 theorem hasGrowthBound_propagator_oscMatrix :
-    HasGrowthBound (propagator oscMatrix) 1 0 :=
+    HasGrowthBound (propagator oscMatrix) 0 1 :=
   hasGrowthBound_propagator_of_inner_le continuous_oscMatrix inner_oscMatrix_nonpos
 
 /-- At `t = 0`, `‖oscMatrix 0‖ ≥ 5` because `‖oscMatrix 0 (1, 0)‖ = √34`. -/

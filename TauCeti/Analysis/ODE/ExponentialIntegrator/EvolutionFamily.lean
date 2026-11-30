@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.VariationOfConstants
-public import TauCeti.Analysis.Semigroups.BoundedGenerator.Basic
+public import TauCeti.Analysis.Semigroups.GrowthBound
 public import TauCeti.Analysis.Semigroups.CauchyProblem.Uniqueness
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Normed.Operator.Basic
-import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -23,8 +21,8 @@ evolution equation `x' = A(t) x`. It satisfies `U t t = 1`, the cocycle law
 `{(t, s) | s ≤ t}` for every `v : E`.
 
 In the convergence theory of exponential integrators, the linear part enters only through `U`
-and a *growth bound* `‖U t s‖ ≤ M exp (ω (t - s))` (`s ≤ t`), rather than through `‖A(t)‖`.
-A curve `x` is a *mild solution* on `[a, c]` of the semilinear equation
+and a *growth bound* `(ω, M)`, meaning `‖U t s‖ ≤ M exp (ω (t - s))` (`s ≤ t`), rather than
+through `‖A(t)‖`. A curve `x` is a *mild solution* on `[a, c]` of the semilinear equation
 `x' = A(t) x + b(t) F(t, x)` with scalar weight `b` when it satisfies the variation-of-constants
 identity
 
@@ -35,7 +33,7 @@ for all `a ≤ s ≤ t ≤ c`.
 ## Main definitions and results
 
 * `TauCeti.IsEvolutionFamily`: two-parameter evolution families on a real normed space.
-* `TauCeti.HasGrowthBound`: the exponential growth bound `‖U t s‖ ≤ M exp (ω (t - s))`.
+* `TauCeti.HasGrowthBound`: the exponential growth bound `(ω, M)`, `‖U t s‖ ≤ M exp (ω (t - s))`.
 * `TauCeti.IsMildSolutionOn`: mild solutions on `[a, c]` via variation of constants.
 * `TauCeti.IsEvolutionFamily.continuousOn_smul_apply_of_hasGrowthBound` and
   `TauCeti.IsEvolutionFamily.intervalIntegrable_smul_apply_of_hasGrowthBound`: continuity and
@@ -43,18 +41,25 @@ for all `a ≤ s ≤ t ≤ c`.
 * `TauCeti.isEvolutionFamily_propagator`, `TauCeti.hasGrowthBound_propagator_of_norm_le`, and
   `TauCeti.isMildSolutionOn_propagator_of_hasDerivWithinAt`: the propagator `TauCeti.propagator P`
   of a locally integrable (in particular continuous) operator family `P` is an evolution family
-  (with `TauCeti.propagator_zero_eq_dysonSeriesLeft` equating `propagator P t 0` to
-  `TauCeti.dysonSeriesLeft P t`), and differentiable solutions of `x' = P(t) x + b(t) F(t, x)` are
-  mild solutions.
+  with growth bound `(ω, 1)` when `‖P r‖ ≤ ω`, and differentiable solutions of
+  `x' = P(t) x + b(t) F(t, x)` are mild solutions. See also
+  `TauCeti.propagator_zero_eq_dysonSeriesLeft` in `TauCeti.Analysis.ODE.Propagator.Dyson`, which
+  equates `propagator P t 0` to `TauCeti.dysonSeriesLeft P t` for continuous `P`.
 * `TauCeti.isEvolutionFamily_exp_smul` and `TauCeti.hasGrowthBound_exp_smul`: the constant-generator
-  family `(t, s) ↦ exp ((t - s) • A)` and its growth bound `(1, ‖A‖)`.
+  family `(t, s) ↦ exp ((t - s) • A)` and its growth bound `(‖A‖, 1)`.
 * `TauCeti.isEvolutionFamily_exp_integral_smul_one` and
   `TauCeti.hasGrowthBound_exp_integral_smul_one`: the scalar linear family
-  `(t, s) ↦ exp (∫ r in s..t, a r) • 1` and its growth bound `(1, ω)` when `a ≤ ω`.
+  `(t, s) ↦ exp (∫ r in s..t, a r) • 1` and its growth bound `(ω, 1)` when `a ≤ ω`.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.isEvolutionFamily`,
   `TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.toEvolutionFamily`, and
   `TauCeti.Semigroups.IsMildSolution.isMildSolutionOn`: strongly continuous semigroups induce
-  evolution families, and their homogeneous mild solutions agree on `[0, ∞)`.
+  evolution families, and every Tau Ceti homogeneous mild solution satisfies `IsMildSolutionOn`
+  with `F = 0` on any `[a, c]` with `0 ≤ a`.
+
+## References
+
+* M. Hochbruck and A. Ostermann, *Exponential integrators*, Acta Numerica 19 (2010), 209–286,
+  doi:10.1017/S0962492910000048, (2.19) (with opposite sign convention: their `A` is `-A` here).
 -/
 
 public section
@@ -95,8 +100,7 @@ include hU
 
 /-- Pointwise form of `IsEvolutionFamily.apply_self`: `U t t v = v`. -/
 theorem apply_self_apply (t : ℝ) (v : E) : U t t v = v := by
-  rw [hU.apply_self]
-  rfl
+  rw [hU.apply_self, one_apply_eq_self]
 
 /-- Pointwise form of `IsEvolutionFamily.comp`: `U t r (U r s v) = U t s v` for `s ≤ r ≤ t`. -/
 theorem comp_apply {s r t : ℝ} (hsr : s ≤ r) (hrt : r ≤ t) (v : E) :
@@ -122,43 +126,44 @@ theorem continuousOn_right_Icc (a t : ℝ) (v : E) :
 
 end IsEvolutionFamily
 
-/-- The **exponential growth bound** `‖U t s‖ ≤ M * exp (ω * (t - s))` for `s ≤ t`. -/
-def HasGrowthBound (U : ℝ → ℝ → E →L[ℝ] E) (M ω : ℝ) : Prop :=
+/-- The **exponential growth bound** `(ω, M)`, meaning `‖U t s‖ ≤ M * exp (ω * (t - s))` for
+`s ≤ t`. -/
+def HasGrowthBound (U : ℝ → ℝ → E →L[ℝ] E) (ω M : ℝ) : Prop :=
   ∀ s t, s ≤ t → ‖U t s‖ ≤ M * Real.exp (ω * (t - s))
 
-theorem hasGrowthBound_iff {U : ℝ → ℝ → E →L[ℝ] E} {M ω : ℝ} :
-    HasGrowthBound U M ω ↔ ∀ s t, s ≤ t → ‖U t s‖ ≤ M * Real.exp (ω * (t - s)) :=
+theorem hasGrowthBound_iff {U : ℝ → ℝ → E →L[ℝ] E} {ω M : ℝ} :
+    HasGrowthBound U ω M ↔ ∀ s t, s ≤ t → ‖U t s‖ ≤ M * Real.exp (ω * (t - s)) :=
   Iff.rfl
 
 namespace HasGrowthBound
 
-variable {U : ℝ → ℝ → E →L[ℝ] E} {M ω : ℝ}
+variable {U : ℝ → ℝ → E →L[ℝ] E} {ω M : ℝ}
 
 /-- Operator-norm bound from a growth bound for `s ≤ t`. -/
-theorem norm_le (hUg : HasGrowthBound U M ω) {s t : ℝ} (hst : s ≤ t) :
+theorem norm_le (hUg : HasGrowthBound U ω M) {s t : ℝ} (hst : s ≤ t) :
     ‖U t s‖ ≤ M * Real.exp (ω * (t - s)) :=
   hUg s t hst
 
 /-- Vector-norm bound from a growth bound for `s ≤ t`. -/
-theorem norm_apply_le (hUg : HasGrowthBound U M ω) {s t : ℝ} (hst : s ≤ t) (v : E) :
+theorem norm_apply_le (hUg : HasGrowthBound U ω M) {s t : ℝ} (hst : s ≤ t) (v : E) :
     ‖U t s v‖ ≤ M * Real.exp (ω * (t - s)) * ‖v‖ :=
   (U t s).le_of_opNorm_le (hUg s t hst) v
 
 /-- The multiplicative constant in a growth bound is always nonnegative. -/
-theorem nonneg (hUg : HasGrowthBound U M ω) : 0 ≤ M := by
+theorem nonneg (hUg : HasGrowthBound U ω M) : 0 ≤ M := by
   have h := hUg 0 0 le_rfl
   simp only [sub_self, mul_zero, Real.exp_zero, mul_one] at h
   exact (norm_nonneg _).trans h
 
 /-- For an evolution family on a nontrivial space, any growth bound has `1 ≤ M`. -/
-theorem one_le [Nontrivial E] (hU : IsEvolutionFamily U) (hUg : HasGrowthBound U M ω) :
+theorem one_le [Nontrivial E] (hU : IsEvolutionFamily U) (hUg : HasGrowthBound U ω M) :
     1 ≤ M := by
   have h := hUg 0 0 le_rfl
   simpa [hU.apply_self 0] using h
 
-/-- Monotonicity of a growth bound in both `M` and `ω`. -/
-theorem mono (hUg : HasGrowthBound U M ω) {M' ω' : ℝ} (hM : M ≤ M') (hω : ω ≤ ω') :
-    HasGrowthBound U M' ω' := by
+/-- Monotonicity of a growth bound in both `ω` and `M`. -/
+theorem mono (hUg : HasGrowthBound U ω M) {ω' M' : ℝ} (hω : ω ≤ ω') (hM : M ≤ M') :
+    HasGrowthBound U ω' M' := by
   intro s t hst
   have hM0 := hUg.nonneg
   have hexp : Real.exp (ω * (t - s)) ≤ Real.exp (ω' * (t - s)) :=
@@ -166,23 +171,18 @@ theorem mono (hUg : HasGrowthBound U M ω) {M' ω' : ℝ} (hM : M ≤ M') (hω :
   exact (hUg s t hst).trans (mul_le_mul hM hexp (Real.exp_nonneg _) (hM0.trans hM))
 
 /-- Monotonicity of a growth bound in the exponential rate `ω`. -/
-theorem mono_omega (hUg : HasGrowthBound U M ω) {ω' : ℝ} (hω : ω ≤ ω') :
-    HasGrowthBound U M ω' :=
-  hUg.mono le_rfl hω
+theorem mono_omega (hUg : HasGrowthBound U ω M) {ω' : ℝ} (hω : ω ≤ ω') :
+    HasGrowthBound U ω' M :=
+  hUg.mono hω le_rfl
 
 /-- Monotonicity of a growth bound in the multiplicative constant `M`. -/
-theorem mono_const (hUg : HasGrowthBound U M ω) {M' : ℝ} (hM : M ≤ M') :
-    HasGrowthBound U M' ω :=
-  hUg.mono hM le_rfl
-
-/-- A growth bound with nonpositive rate `ω ≤ 0` implies the growth bound with rate `0`. -/
-theorem zero_of_nonpos (hUg : HasGrowthBound U M ω) (hω : ω ≤ 0) :
-    HasGrowthBound U M 0 :=
-  hUg.mono_omega hω
+theorem mono_const (hUg : HasGrowthBound U ω M) {M' : ℝ} (hM : M ≤ M') :
+    HasGrowthBound U ω M' :=
+  hUg.mono le_rfl hM
 
 /-- Envelope bound over an elapsed time at most `T`: `‖U t s‖ ≤ M * exp (max ω 0 * T)` whenever
 `s ≤ t` and `t - s ≤ T`. -/
-theorem norm_le_mul_exp_max_zero_mul (hUg : HasGrowthBound U M ω) {s t T : ℝ}
+theorem norm_le_mul_exp_max_zero_mul (hUg : HasGrowthBound U ω M) {s t T : ℝ}
     (hst : s ≤ t) (hT : t - s ≤ T) :
     ‖U t s‖ ≤ M * Real.exp (max ω 0 * T) := by
   refine ((hUg.mono_omega (le_max_left ω 0)).norm_le hst).trans ?_
@@ -237,8 +237,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- If `U` is an evolution family with a growth bound and `g` is continuous on `[a, t]`, then
 `r ↦ U t r (g r)` is continuous on `[a, t]`. -/
 theorem IsEvolutionFamily.continuousOn_apply_of_hasGrowthBound
-    {U : ℝ → ℝ → E →L[ℝ] E} {M ω a t : ℝ} {g : ℝ → E}
-    (hU : IsEvolutionFamily U) (hUg : HasGrowthBound U M ω) (hg : ContinuousOn g (Icc a t)) :
+    {U : ℝ → ℝ → E →L[ℝ] E} {ω M a t : ℝ} {g : ℝ → E}
+    (hU : IsEvolutionFamily U) (hUg : HasGrowthBound U ω M) (hg : ContinuousOn g (Icc a t)) :
     ContinuousOn (fun r ↦ U t r (g r)) (Icc a t) := by
   intro r₀ hr₀
   have hbound : ∀ᶠ r in 𝓝[Icc a t] r₀, ‖U t r‖ ≤ M * Real.exp (max ω 0 * (t - a)) := by
@@ -250,8 +250,8 @@ theorem IsEvolutionFamily.continuousOn_apply_of_hasGrowthBound
 /-- If `U` is an evolution family with a growth bound and `b`, `g` are continuous on `[a, t]`, then
 `r ↦ b r • U t r (g r)` is continuous on `[a, t]`. -/
 theorem IsEvolutionFamily.continuousOn_smul_apply_of_hasGrowthBound
-    {U : ℝ → ℝ → E →L[ℝ] E} {M ω a t : ℝ} {b : ℝ → ℝ} {g : ℝ → E}
-    (hU : IsEvolutionFamily U) (hUg : HasGrowthBound U M ω)
+    {U : ℝ → ℝ → E →L[ℝ] E} {ω M a t : ℝ} {b : ℝ → ℝ} {g : ℝ → E}
+    (hU : IsEvolutionFamily U) (hUg : HasGrowthBound U ω M)
     (hb : ContinuousOn b (Icc a t)) (hg : ContinuousOn g (Icc a t)) :
     ContinuousOn (fun r ↦ b r • U t r (g r)) (Icc a t) :=
   hb.smul (hU.continuousOn_apply_of_hasGrowthBound hUg hg)
@@ -259,8 +259,8 @@ theorem IsEvolutionFamily.continuousOn_smul_apply_of_hasGrowthBound
 /-- If `U` is an evolution family with a growth bound and `b`, `g` are continuous on `[a, t]`, then
 `r ↦ b r • U t r (g r)` is interval integrable on `s..t` for `a ≤ s ≤ t`. -/
 theorem IsEvolutionFamily.intervalIntegrable_smul_apply_of_hasGrowthBound
-    {U : ℝ → ℝ → E →L[ℝ] E} {M ω a s t : ℝ} {b : ℝ → ℝ} {g : ℝ → E}
-    (hU : IsEvolutionFamily U) (hUg : HasGrowthBound U M ω)
+    {U : ℝ → ℝ → E →L[ℝ] E} {ω M a s t : ℝ} {b : ℝ → ℝ} {g : ℝ → E}
+    (hU : IsEvolutionFamily U) (hUg : HasGrowthBound U ω M)
     (hb : ContinuousOn b (Icc a t)) (hg : ContinuousOn g (Icc a t))
     (has : a ≤ s) (hst : s ≤ t) :
     IntervalIntegrable (fun r ↦ b r • U t r (g r)) volume s t := by
@@ -282,9 +282,9 @@ theorem isEvolutionFamily_one :
   comp _ _ _ _ _ := ContinuousLinearMap.comp_id 1
   continuousOn _ := continuousOn_const
 
-/-- The constant-identity family has growth bound `(1, 0)`. -/
+/-- The constant-identity family has growth bound `(0, 1)`. -/
 theorem hasGrowthBound_one :
-    HasGrowthBound (fun _ _ : ℝ ↦ (1 : E →L[ℝ] E)) 1 0 := by
+    HasGrowthBound (fun _ _ : ℝ ↦ (1 : E →L[ℝ] E)) 0 1 := by
   intro _ _ _
   simpa [ContinuousLinearMap.one_def] using ContinuousLinearMap.norm_id_le
 
@@ -300,35 +300,32 @@ theorem isEvolutionFamily_exp_integral_smul_one {a : ℝ → ℝ} (ha : LocallyI
     IsEvolutionFamily (fun t s ↦ Real.exp (∫ r in s..t, a r) • (1 : E →L[ℝ] E)) where
   apply_self t := by simp
   comp s r t _ _ := by
-    have h1 : IntervalIntegrable a volume s r :=
-      (ha.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
-    have h2 : IntervalIntegrable a volume r t :=
+    have ha_int (u w : ℝ) : IntervalIntegrable a volume u w :=
       (ha.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
     ext v
     simp only [ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.one_def,
       ContinuousLinearMap.id_apply, smul_smul, ← Real.exp_add,
       add_comm (∫ u in r..t, a u) (∫ u in s..r, a u),
-      intervalIntegral.integral_add_adjacent_intervals h1 h2]
+      intervalIntegral.integral_add_adjacent_intervals (ha_int s r) (ha_int r t)]
   continuousOn v := by
+    have ha_int (u w : ℝ) : IntervalIntegrable a volume u w :=
+      (ha.integrableOn_isCompact isCompact_uIcc).intervalIntegrable
     have hprim : Continuous fun t : ℝ ↦ ∫ r in (0 : ℝ)..t, a r :=
-      intervalIntegral.continuous_primitive
-        (fun u w ↦ (ha.integrableOn_isCompact isCompact_uIcc).intervalIntegrable) 0
+      intervalIntegral.continuous_primitive ha_int 0
     have hint : Continuous fun p : ℝ × ℝ ↦ ∫ r in p.2..p.1, a r := by
       have heq : (fun p : ℝ × ℝ ↦ ∫ r in p.2..p.1, a r) =
           fun p : ℝ × ℝ ↦ (∫ r in (0 : ℝ)..p.1, a r) - ∫ r in (0 : ℝ)..p.2, a r := by
         ext p
-        exact (intervalIntegral.integral_interval_sub_left
-          ((ha.integrableOn_isCompact isCompact_uIcc).intervalIntegrable)
-          ((ha.integrableOn_isCompact isCompact_uIcc).intervalIntegrable)).symm
+        exact (intervalIntegral.integral_interval_sub_left (ha_int 0 p.1) (ha_int 0 p.2)).symm
       rw [heq]
       exact (hprim.comp continuous_fst).sub (hprim.comp continuous_snd)
     exact ((hint.rexp.smul continuous_const).clm_apply continuous_const).continuousOn
 
 /-- **Growth bound for scalar linear parts.** If `a : ℝ → ℝ` is locally integrable and `a r ≤ ω`
-for all `r`, then `U t s = exp (∫ r in s..t, a r) • 1` has growth bound `(1, ω)`. -/
+for all `r`, then `U t s = exp (∫ r in s..t, a r) • 1` has growth bound `(ω, 1)`. -/
 theorem hasGrowthBound_exp_integral_smul_one {a : ℝ → ℝ} (ha : LocallyIntegrable a) {ω : ℝ}
     (hω : ∀ r, a r ≤ ω) :
-    HasGrowthBound (fun t s ↦ Real.exp (∫ r in s..t, a r) • (1 : E →L[ℝ] E)) 1 ω := by
+    HasGrowthBound (fun t s ↦ Real.exp (∫ r in s..t, a r) • (1 : E →L[ℝ] E)) ω 1 := by
   intro s t hst
   have hint : ∫ r in s..t, a r ≤ ω * (t - s) := by
     have hmono := intervalIntegral.integral_mono_on hst
@@ -377,10 +374,10 @@ theorem isEvolutionFamily_propagator {P : ℝ → E →L[ℝ] E} (hP : LocallyIn
     exact (hcont.clm_apply continuous_const).continuousOn
 
 /-- **Growth bound from uniform norm bound on the linear part.** If `P` is locally integrable and
-`‖P r‖ ≤ ω` for all `r`, then `TauCeti.propagator P` has growth bound `(1, ω)`. -/
+`‖P r‖ ≤ ω` for all `r`, then `TauCeti.propagator P` has growth bound `(ω, 1)`. -/
 theorem hasGrowthBound_propagator_of_norm_le {P : ℝ → E →L[ℝ] E} (hP : LocallyIntegrable P)
     {ω : ℝ} (hω : ∀ r, ‖P r‖ ≤ ω) :
-    HasGrowthBound (propagator P) 1 ω := by
+    HasGrowthBound (propagator P) ω 1 := by
   intro s t hst
   rcases hst.eq_or_lt with rfl | _
   · simp only [propagator_self, sub_self, mul_zero, Real.exp_zero, mul_one]
@@ -393,6 +390,24 @@ theorem hasGrowthBound_propagator_of_norm_le {P : ℝ → E →L[ℝ] E} (hP : L
     rw [intervalIntegral.integral_const, smul_eq_mul,
       abs_of_nonneg (mul_nonneg (sub_nonneg.mpr hst) hω0), mul_comm (t - s) ω] at hnorm
     simpa only [one_mul] using hnorm
+
+/-- Fundamental theorem of calculus on `[a, c]` for a curve differentiable within `[a, c]` with
+integrable derivative. -/
+private theorem eq_add_integral_of_hasDerivWithinAt_Icc {x f : ℝ → E} {a c s r : ℝ}
+    (hf : IntegrableOn f (Icc a c))
+    (hx : ∀ u ∈ Icc a c, HasDerivWithinAt x (f u) (Icc a c) u)
+    (hs : s ∈ Icc a c) (hr : r ∈ Icc a c) :
+    x r = x s + ∫ u in s..r, f u := by
+  have hx_cont : ContinuousOn x (Icc a c) := fun u hu ↦ (hx u hu).continuousWithinAt
+  have hsub : uIcc s r ⊆ Icc a c := uIcc_subset_Icc hs hr
+  have hint : IntervalIntegrable f volume s r := (hf.mono_set hsub).intervalIntegrable
+  have hderiv : ∀ u ∈ Ioo (min s r) (max s r), HasDerivWithinAt x (f u) (Ioi u) u := by
+    intro u hu
+    have hau : a < u := (le_min hs.1 hr.1).trans_lt hu.1
+    have huc : u < c := hu.2.trans_le (max_le hs.2 hr.2)
+    exact ((hx u ⟨hau.le, huc.le⟩).hasDerivAt (Icc_mem_nhds hau huc)).hasDerivWithinAt
+  exact eq_add_of_sub_eq'
+    (intervalIntegral.integral_eq_sub_of_hasDeriv_right (hx_cont.mono hsub) hderiv hint).symm
 
 /-- **Differentiable solutions are mild solutions.** If `P` and `r ↦ b r • F r (x r)` are
 integrable on `[a, c]` (in particular, continuous there) and `x` satisfies
@@ -408,26 +423,8 @@ theorem isMildSolutionOn_propagator_of_hasDerivWithinAt {P : ℝ → E →L[ℝ]
     hP.clm_apply_continuousOn hx_cont isCompact_Icc
   intro s t has hst htc
   have hint_eq : ∀ r ∈ Icc a c,
-      x r = x s + ∫ u in s..r, (P u (x u) + b u • F u (x u)) := by
-    intro r hr
-    have hsub : uIcc s r ⊆ Icc a c := uIcc_subset_Icc ⟨has, hst.trans htc⟩ hr
-    have hint : IntervalIntegrable (fun u ↦ P u (x u) + b u • F u (x u)) volume s r :=
-      ((hPx.add hbF).mono_set hsub).intervalIntegrable
-    have hr_int : x r - x s = ∫ u in s..r, (P u (x u) + b u • F u (x u)) := by
-      rcases le_total s r with hsr | hrs
-      · refine (intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le hsr
-          (hx_cont.mono (Icc_subset_Icc has hr.2)) (fun u hu ↦ ?_) hint).symm
-        have hau : a < u := has.trans_lt hu.1
-        have huc : u < c := hu.2.trans_le hr.2
-        exact ((hx u ⟨hau.le, huc.le⟩).hasDerivAt (Icc_mem_nhds hau huc)).hasDerivWithinAt
-      · rw [intervalIntegral.integral_symm]
-        have h := intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le hrs
-          (hx_cont.mono (Icc_subset_Icc hr.1 (hst.trans htc))) (fun u hu ↦ ?_) hint.symm
-        · rw [h, neg_sub]
-        · have hau : a < u := hr.1.trans_lt hu.1
-          have huc : u < c := hu.2.trans_le (hst.trans htc)
-          exact ((hx u ⟨hau.le, huc.le⟩).hasDerivAt (Icc_mem_nhds hau huc)).hasDerivWithinAt
-    exact eq_add_of_sub_eq' hr_int
+      x r = x s + ∫ u in s..r, (P u (x u) + b u • F u (x u)) := fun r hr ↦
+    eq_add_integral_of_hasDerivWithinAt_Icc (hPx.add hbF) hx ⟨has, hst.trans htc⟩ hr
   have hvoc := eq_propagator_apply_add_integral hP hbF
     ⟨has, hst.trans htc⟩ ⟨has.trans hst, htc⟩ hx_cont hint_eq
   refine hvoc.trans (congrArg (propagator P t s (x s) + ·) ?_)
@@ -459,24 +456,20 @@ theorem _root_.TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.isE
 Banach space defines an evolution family `U t s = S.realOperator (t - s)`. -/
 theorem _root_.TauCeti.Semigroups.StronglyContinuousSemigroup.isEvolutionFamily [CompleteSpace X]
     (S : StronglyContinuousSemigroup X) :
-    IsEvolutionFamily (fun t s ↦ S.realOperator (t - s)) where
-  apply_self t := by simp [S.realOperator_zero, ContinuousLinearMap.one_def]
-  comp s r t hsr hrt := by
-    rw [← S.realOperator_add (t - r) (r - s) (sub_nonneg.mpr hrt) (sub_nonneg.mpr hsr),
-      sub_add_sub_cancel]
-  continuousOn v :=
-    ((S.continuous_realOperator_apply v).comp (continuous_fst.sub continuous_snd)).continuousOn
+    IsEvolutionFamily (fun t s ↦ S.realOperator (t - s)) := by
+  obtain ⟨_, _, hb⟩ := S.existsGrowthBound
+  exact hb.isEvolutionFamily
 
 /-- A semigroup growth bound `S.HasGrowthBound ω M` gives the evolution-family growth bound
-`HasGrowthBound (fun t s ↦ S.realOperator (t - s)) M ω`. -/
+`HasGrowthBound (fun t s ↦ S.realOperator (t - s)) ω M`. -/
 theorem _root_.TauCeti.Semigroups.StronglyContinuousSemigroup.HasGrowthBound.toEvolutionFamily
     {S : StronglyContinuousSemigroup X} {ω M : ℝ} (hb : S.HasGrowthBound ω M) :
-    HasGrowthBound (fun t s ↦ S.realOperator (t - s)) M ω :=
+    HasGrowthBound (fun t s ↦ S.realOperator (t - s)) ω M :=
   fun s t hst ↦ hb.bound (t - s) (sub_nonneg.mpr hst)
 
-/-- **Agreement of mild solutions for `F = 0`.** Any Tau Ceti mild solution `u` of `u' = A u`
-for the generator `A` of a strongly continuous semigroup `S` is a mild solution in the sense of
-`TauCeti.IsMildSolutionOn` with `F = 0` on every `[a, c]` with `0 ≤ a`, for every weight `b`. -/
+/-- **Semigroup mild solutions are mild solutions for `F = 0`.** Every Tau Ceti homogeneous mild
+solution `u` of `u' = A u` for the generator `A` of a strongly continuous semigroup `S` satisfies
+`TauCeti.IsMildSolutionOn` with `F = 0` on any `[a, c]` with `0 ≤ a`, for every weight `b`. -/
 theorem _root_.TauCeti.Semigroups.IsMildSolution.isMildSolutionOn [CompleteSpace X]
     {S : StronglyContinuousSemigroup X} {x : X} {u : ℝ → X}
     (hu : IsMildSolution S.generator x u) (b : ℝ → ℝ) {a c : ℝ} (ha : 0 ≤ a) :
@@ -495,32 +488,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 /-- **Constant linear parts.** For `A : E →L[ℝ] E` on a Banach space,
 `U t s = exp ((t - s) • A)` is an evolution family. -/
 theorem isEvolutionFamily_exp_smul (A : E →L[ℝ] E) :
-    IsEvolutionFamily (fun t s ↦ exp ((t - s) • A)) where
-  apply_self t := by simp [ContinuousLinearMap.one_def]
-  comp s r t _ _ := by
-    rw [← ContinuousLinearMap.exp_add_smul, sub_add_sub_cancel]
-  continuousOn v := by
-    have hcont : Continuous fun p : ℝ × ℝ ↦ exp ((p.1 - p.2) • A) :=
-      (differentiable_exp_smul_const ℝ A).continuous.comp (continuous_fst.sub continuous_snd)
-    exact (hcont.clm_apply continuous_const).continuousOn
-
-/-- For `s ≤ t`, the constant-generator evolution family `exp ((t - s) • A)` agrees with the
-semigroup `StronglyContinuousSemigroup.ofBounded A`. -/
-theorem exp_smul_eq_ofBounded_realOperator (A : E →L[ℝ] E) {s t : ℝ} (hst : s ≤ t) :
-    exp ((t - s) • A) =
-      (TauCeti.Semigroups.StronglyContinuousSemigroup.ofBounded A).realOperator (t - s) :=
-  (TauCeti.Semigroups.StronglyContinuousSemigroup.ofBounded_realOperator_of_nonneg A
-    (sub_nonneg.mpr hst)).symm
+    IsEvolutionFamily (fun t s ↦ exp ((t - s) • A)) := by
+  have h : (fun t s ↦ exp ((t - s) • A)) = propagator (fun _ ↦ A) := by
+    ext t s v
+    simp [propagator_const]
+  rw [h]
+  exact isEvolutionFamily_propagator (locallyIntegrable_const A)
 
 /-- **Growth bound for constant linear parts.** On a Banach space,
-`U t s = exp ((t - s) • A)` has growth bound `(1, ‖A‖)`. -/
+`U t s = exp ((t - s) • A)` has growth bound `(‖A‖, 1)`. -/
 theorem hasGrowthBound_exp_smul (A : E →L[ℝ] E) :
-    HasGrowthBound (fun t s ↦ exp ((t - s) • A)) 1 ‖A‖ := by
-  intro s t hst
-  dsimp only
-  rw [exp_smul_eq_ofBounded_realOperator A hst]
-  exact (TauCeti.Semigroups.StronglyContinuousSemigroup.ofBounded_hasGrowthBound A).bound
-    (t - s) (sub_nonneg.mpr hst)
+    HasGrowthBound (fun t s ↦ exp ((t - s) • A)) ‖A‖ 1 := by
+  have h : (fun t s ↦ exp ((t - s) • A)) = propagator (fun _ ↦ A) := by
+    ext t s v
+    simp [propagator_const]
+  rw [h]
+  exact hasGrowthBound_propagator_of_norm_le (locallyIntegrable_const A) fun _ ↦ le_rfl
 
 end Constant
 
