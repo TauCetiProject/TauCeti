@@ -22,7 +22,11 @@ By the chain rule, the differential of `f ∘ φ` at `b` is the differential of 
 precomposed with that of `φ` at `b`. When the latter is invertible, one vanishes exactly when the
 other does, so criticality does not depend on the coordinates. When `φ` is `C¹`, its differential
 is locally bounded, so near a point the differential of `f ∘ φ` is at most a fixed multiple of that
-of `f`, and estimates bounding a function by its differential survive changes of coordinates.
+of `f`, and estimates bounding a function by its differential survive changes of coordinates. If
+moreover the differential of `φ` has a continuous right inverse at the point, as for a submersion,
+the differential of `f` is near the point at most a fixed multiple of that of `f ∘ φ`, so estimates
+bounding a function from above by its differential, such as Łojasiewicz's gradient inequality,
+pass from `f` to `f ∘ φ`.
 
 If a map `φ` fixes a point `x` and `f ∘ φ = ψ ∘ f` near `x`, then the chain rule applied to both
 sides shows that the derivatives intertwine as well: `f' ∘ φ' = ψ' ∘ f'`, where `f'`, `φ'` and `ψ'`
@@ -56,6 +60,9 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   `f x` is injective does not change the kernel of the differential of `f` at `x`.
 * `TauCeti.exists_norm_fderiv_comp_le_mul_norm_fderiv`: near a point where `φ` is `C¹`, the
   differential of `f ∘ φ` is at most a fixed multiple of that of `f`.
+* `TauCeti.exists_norm_fderiv_le_mul_norm_fderiv_comp`: conversely, if moreover the differential
+  of `φ` there has a continuous right inverse, the differential of `f` is at most a fixed multiple
+  of that of `f ∘ φ`.
 * `ContinuousLinearMap.fderiv_comp_right_of_rightInverse`,
   `ContinuousLinearMap.fderiv_comp_left_of_leftInverse`: the chain rule for precomposition with a
   split surjection and postcomposition with a split injection, with no differentiability
@@ -157,6 +164,38 @@ theorem exists_norm_fderiv_comp_le_mul_norm_fderiv {f : E → G} {φ : F → E} 
     _ ≤ (‖fderiv 𝕜 φ x‖ + 1) * ‖fderiv 𝕜 f (φ y)‖ := by
         rw [mul_comm]
         exact mul_le_mul_of_nonneg_right hKy (norm_nonneg _)
+
+/-- **A submersive change of coordinates distorts the differential by a locally bounded factor.**
+If `g` agrees near `x` with `f ∘ φ`, where `φ` is differentiable near `x` with derivative continuous
+at `x` and having a continuous right inverse `R` there, and `f` is differentiable at `φ y` for `y`
+near `x`, then near `x` the differential of `f` at `φ y` has norm at most a fixed multiple of that
+of `g` at `y`. This is the reverse of `TauCeti.exists_norm_fderiv_comp_le_mul_norm_fderiv`. -/
+theorem exists_norm_fderiv_le_mul_norm_fderiv_comp {f : E → G} {φ : F → E} {g : F → G} {x : F}
+    {R : E →L[𝕜] F} (hg : g =ᶠ[nhds x] f ∘ φ) (hφ : ∀ᶠ y in nhds x, DifferentiableAt 𝕜 φ y)
+    (hφ' : ContinuousAt (fderiv 𝕜 φ) x) (hR : fderiv 𝕜 φ x ∘L R = .id 𝕜 E)
+    (hf : ∀ᶠ y in nhds x, DifferentiableAt 𝕜 f (φ y)) :
+    ∃ K > 0, ∀ᶠ y in nhds x, ‖fderiv 𝕜 f (φ y)‖ ≤ K * ‖fderiv 𝕜 g y‖ := by
+  refine ⟨2 * ‖R‖ + 1, by positivity, ?_⟩
+  -- Near `x`, `fderiv 𝕜 φ y` stays within `1 / (2 ‖R‖)` of `fderiv 𝕜 φ x`.
+  have hδ : ∀ᶠ y in nhds x, ‖fderiv 𝕜 φ y - fderiv 𝕜 φ x‖ * ‖R‖ ≤ 1 / 2 := by
+    have h : Filter.Tendsto (fun y ↦ ‖fderiv 𝕜 φ y - fderiv 𝕜 φ x‖ * ‖R‖) (nhds x) (nhds 0) := by
+      simpa using ((hφ'.sub (continuousAt_const (y := fderiv 𝕜 φ x))).norm.tendsto.mul_const ‖R‖)
+    exact h.eventually (ge_mem_nhds (by norm_num))
+  filter_upwards [hg.eventuallyEq_nhds, hφ, hf, hδ] with y hgy hφy hfy hδy
+  rw [hgy.fderiv_eq, fderiv_comp y hfy hφy]
+  -- Write `A = fderiv 𝕜 f (φ y)` and `L = fderiv 𝕜 φ y`. Then `A = (A ∘ L - A ∘ (L - L₀)) ∘ R`
+  -- with `L₀ = fderiv 𝕜 φ x`, so `‖A‖ ≤ (‖A ∘ L‖ + ‖A‖ / (2 ‖R‖)) ‖R‖`.
+  set A := fderiv 𝕜 f (φ y)
+  set L := fderiv 𝕜 φ y
+  have hA : A = (A ∘L L - A ∘L (L - fderiv 𝕜 φ x)) ∘L R := by
+    rw [ContinuousLinearMap.comp_sub, sub_sub_cancel, ContinuousLinearMap.comp_assoc, hR,
+      ContinuousLinearMap.comp_id]
+  have h₁ : ‖A‖ ≤ (‖A ∘L L‖ + ‖A‖ * ‖L - fderiv 𝕜 φ x‖) * ‖R‖ := by
+    conv_lhs => rw [hA]
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_mul_of_nonneg_right ((norm_sub_le _ _).trans ?_) (norm_nonneg R))
+    linarith [ContinuousLinearMap.opNorm_comp_le A (L - fderiv 𝕜 φ x)]
+  nlinarith [norm_nonneg A, norm_nonneg R, norm_nonneg (A ∘L L)]
 
 /-- Precomposing a function between real normed spaces with scalar multiplication scales the
 norm of its Fréchet derivative by the absolute value of the scalar. -/
