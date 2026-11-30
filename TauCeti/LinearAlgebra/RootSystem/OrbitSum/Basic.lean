@@ -48,9 +48,11 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
 * `RootPairing.sum_range_root_pow_apply_eq_nsmul`: a sum over a period `m` is `m / d` times the
   orbit sum.
 * `RootPairing.weightMap_orbitSum`: an equivalence of root pairings intertwining two automorphisms
-  carries orbit sums to orbit sums; in particular `RootPairing.orbitSum_mem_fixedSubmodule` says
-  each orbit sum is fixed by `σ`, and `RootPairing.coroot'_eq_of_mem_orbitIndices` says coroot
-  evaluations on any `σ`-fixed weight are constant along each `σ`-orbit.
+  carries orbit sums to orbit sums, and `RootPairing.weightMap_mem_foldedIndices_iff` says it
+  carries the set of orbit sums of one onto that of the other; in particular
+  `RootPairing.orbitSum_mem_fixedSubmodule` says each orbit sum is fixed by `σ`, and
+  `RootPairing.coroot'_eq_of_mem_orbitIndices` says coroot evaluations on any `σ`-fixed weight are
+  constant along each `σ`-orbit.
 * `RootPairing.orbitSum_reflectionPerm_self`: the orbit sum of a negated root is the negated
   orbit sum.
 * `RootPairing.mem_support_iff_of_mem_orbitIndices`: for an automorphism permuting the simple roots
@@ -394,6 +396,17 @@ variable {P σ}
 @[simp]
 theorem mem_foldedIndices {x : M} : x ∈ P.foldedIndices σ ↔ ∃ i, P.orbitSum σ i = x :=
   Iff.rfl
+
+/-- An equivalence of root pairings intertwining `σ` and `τ` on the root indices carries the orbit
+sums of `σ` exactly onto those of `τ`. -/
+theorem weightMap_mem_foldedIndices_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} [Finite ι₂] (e : P.Equiv P₂)
+    {τ : P₂.Aut} (h : ∀ j, e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j))
+    {x : M} : e.weightMap x ∈ P₂.foldedIndices τ ↔ x ∈ P.foldedIndices σ := by
+  refine ⟨fun ⟨j, hj⟩ ↦ ⟨e.indexEquiv.symm j, e.weightEquiv.injective ?_⟩, fun ⟨i, hi⟩ ↦
+    ⟨e.indexEquiv i, (weightMap_orbitSum e h i).symm.trans (congrArg e.weightMap hi)⟩⟩
+  rw [Equiv.weightEquiv_apply, Equiv.weightEquiv_apply, weightMap_orbitSum e h,
+    Equiv.apply_symm_apply, hj]
 
 instance : Finite (P.foldedIndices σ) :=
   Set.finite_range _

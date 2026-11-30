@@ -119,11 +119,9 @@ in its `σ`-orbit. -/
 theorem mem_inversions_of_mem_orbitIndices (hσ : ∀ i ∈ b.support, σ.indexEquiv i ∈ b.support)
     {w : P.weylGroup} (hw : w ∈ P.fixedWeylGroup σ) {i j : ι} (hi : i ∈ inversions P b w)
     (hj : j ∈ P.orbitIndices σ i) : j ∈ inversions P b w := by
-  have hcomm (z : ι) : (w : P.Aut).indexEquiv (σ.indexEquiv z) =
-      σ.indexEquiv ((w : P.Aut).indexEquiv z) :=
-    congrArg (fun g : P.Aut ↦ g.indexEquiv z) (mem_fixedWeylGroup_iff.mp hw).eq
   have hwj : P.weylGroupToPerm w j ∈ P.orbitIndices σ (P.weylGroupToPerm w i) := by
-    rw [weylGroupToPerm_apply, weylGroupToPerm_apply, ← map_orbitIndices (w : P.Aut) hcomm]
+    rw [weylGroupToPerm_apply, weylGroupToPerm_apply, ← map_orbitIndices (w : P.Aut)
+      (Equiv.indexEquiv_comm_of_commute (mem_fixedWeylGroup_iff.mp hw))]
     exact Finset.mem_map_of_mem _ hj
   rw [mem_inversions] at hi ⊢
   exact ⟨(isPos_iff_of_mem_orbitIndices hσ hj).mpr hi.1,
@@ -164,32 +162,6 @@ theorem fixedWeylGroup_eq_closure_simpleOrbitWeyl
 
 end Generation
 
-/-! ### Automorphisms commuting with `σ` -/
-
-section Commute
-
-variable {P : RootPairing ι R M N} {σ : P.Aut}
-
-/-- An automorphism commuting with `σ` intertwines the weight map of `σ` with itself. -/
-private theorem weightEquiv_comp_weightMap_of_commute {g : P.Aut} (hg : Commute g σ) :
-    g.weightEquiv.toLinearMap ∘ₗ σ.weightMap = σ.weightMap ∘ₗ g.weightEquiv.toLinearMap :=
-  LinearMap.ext fun x ↦ by
-    simpa using congrArg (fun k : P.Aut ↦ k.weightEquiv x) hg.eq
-
-variable [Finite ι]
-
-/-- An automorphism commuting with `σ` maps the orbit sums of `σ` onto themselves. -/
-theorem smul_mem_foldedIndices_iff {g : P.Aut} (hg : Commute g σ) {x : M} :
-    g • x ∈ P.foldedIndices σ ↔ x ∈ P.foldedIndices σ := by
-  have key {h : P.Aut} (hh : Commute h σ) {y : M} (hy : y ∈ P.foldedIndices σ) :
-      h • y ∈ P.foldedIndices σ := by
-    obtain ⟨i, rfl⟩ := mem_foldedIndices.mp hy
-    exact mem_foldedIndices.mpr ⟨h.indexEquiv i, (weightMap_orbitSum h
-      (fun z ↦ congrArg (fun k : P.Aut ↦ k.indexEquiv z) hh.eq) i).symm⟩
-  exact ⟨fun h ↦ by simpa using key hg.inv_left h, key hg⟩
-
-end Commute
-
 /-! ### Restriction to an orbit-sum realization -/
 
 namespace OrbitSumRealization
@@ -203,11 +175,13 @@ noncomputable def restrictAut : Subgroup.centralizer {σ} →* F.pairing.Aut whe
   toFun g :=
     have hg := Subgroup.mem_centralizer_singleton_iff.mp g.property
     Equiv.mk' F.pairing F.pairing
-      ((g : P.Aut).weightEquiv.fixedSubmoduleCongr (weightEquiv_comp_weightMap_of_commute hg))
-      ((g : P.Aut).weightEquiv.toEquiv.subtypeEquiv fun _ ↦ (smul_mem_foldedIndices_iff hg).symm)
+      ((g : P.Aut).weightEquiv.fixedSubmoduleCongr (Equiv.weightEquiv_comp_weightMap_of_commute hg))
+      ((g : P.Aut).weightEquiv.toEquiv.subtypeEquiv fun _ ↦ by
+        rw [LinearEquiv.coe_toEquiv, Equiv.weightEquiv_apply,
+          weightMap_mem_foldedIndices_iff (g : P.Aut) (Equiv.indexEquiv_comm_of_commute hg)])
       fun u ↦ Subtype.ext <| by
-        simp only [LinearEquiv.fixedSubmoduleCongr_apply, F.coe_root]
-        rfl
+        simp only [LinearEquiv.fixedSubmoduleCongr_apply, F.coe_root,
+          _root_.Equiv.subtypeEquiv_apply, LinearEquiv.coe_toEquiv]
   map_one' := Equiv.weightHom_injective _ <| LinearEquiv.ext fun x ↦ Subtype.ext <| by
     simp [Equiv.mk']
   map_mul' g h := Equiv.weightHom_injective _ <| LinearEquiv.ext fun x ↦ Subtype.ext <| by
@@ -217,6 +191,8 @@ noncomputable def restrictAut : Subgroup.centralizer {σ} →* F.pairing.Aut whe
 @[simp] theorem coe_restrictAut_smul (g : Subgroup.centralizer {σ})
     (x : LinearMap.fixedSubmodule σ.weightMap) :
     ((F.restrictAut g • x : LinearMap.fixedSubmodule σ.weightMap) : M) = (g : P.Aut) • (x : M) := by
+  -- The action of `P.Aut` on `M` is by definition evaluation of `weightEquiv` (Mathlib states no
+  -- lemma for it), and `Equiv.mk'` takes its weight map to be the given linear equivalence.
   change ((F.restrictAut g).weightEquiv x : M) = (g : P.Aut).weightEquiv x
   simp only [restrictAut, MonoidHom.coe_mk, OneHom.coe_mk, Equiv.weightEquiv_apply]
   exact LinearEquiv.fixedSubmoduleCongr_apply _ _ x
@@ -225,16 +201,16 @@ noncomputable def restrictAut : Subgroup.centralizer {σ} →* F.pairing.Aut whe
 @[simp] theorem coe_indexEquiv_restrictAut (g : Subgroup.centralizer {σ})
     (u : P.foldedIndices σ) :
     ((F.restrictAut g).indexEquiv u : M) = (g : P.Aut) • (u : M) := by
-  simp only [restrictAut, MonoidHom.coe_mk, OneHom.coe_mk]
-  rfl
+  rw [← F.coe_root ((F.restrictAut g).indexEquiv u), Equiv.root_indexEquiv_eq_smul,
+    coe_restrictAut_smul, F.coe_root]
 
 /-- The restriction carries the orbit sum of a root to the orbit sum of its image. -/
-theorem indexEquiv_restrictAut_orbitSum (g : Subgroup.centralizer {σ}) (i : ι) :
+@[simp] theorem indexEquiv_restrictAut_orbitSum (g : Subgroup.centralizer {σ}) (i : ι) :
     (F.restrictAut g).indexEquiv ⟨P.orbitSum σ i, P.orbitSum_mem_foldedIndices σ i⟩ =
       ⟨P.orbitSum σ ((g : P.Aut).indexEquiv i),
         P.orbitSum_mem_foldedIndices σ ((g : P.Aut).indexEquiv i)⟩ :=
-  Subtype.ext <| weightMap_orbitSum (g : P.Aut) (fun z ↦ congrArg (fun k : P.Aut ↦ k.indexEquiv z)
-    (Subgroup.mem_centralizer_singleton_iff.mp g.property).eq) i
+  Subtype.ext <| weightMap_orbitSum (g : P.Aut)
+    (Equiv.indexEquiv_comm_of_commute (Subgroup.mem_centralizer_singleton_iff.mp g.property)) i
 
 /-- On a pairwise-orthogonal orbit, the product of the reflections over the orbit restricts to the
 folded reflection in its orbit sum. -/
@@ -294,11 +270,12 @@ private theorem range_restrictFixedWeyl (hσ : ∀ i ∈ b.support, σ.indexEqui
       | one => exact (map_one F.restrictFixedWeyl).symm ▸ one_mem _
       | mul x y hx hy hxw hyw =>
         have h : (⟨x * y, hle (mul_mem hx hy)⟩ : P.fixedWeylGroup σ) =
-            ⟨x, hle hx⟩ * ⟨y, hle hy⟩ := rfl
+            ⟨x, hle hx⟩ * ⟨y, hle hy⟩ := Subtype.ext rfl
         rw [h, map_mul]
         exact mul_mem hxw hyw
       | inv x hx hxw =>
-        have h : (⟨x⁻¹, hle (inv_mem hx)⟩ : P.fixedWeylGroup σ) = (⟨x, hle hx⟩)⁻¹ := rfl
+        have h : (⟨x⁻¹, hle (inv_mem hx)⟩ : P.fixedWeylGroup σ) = (⟨x, hle hx⟩)⁻¹ :=
+          Subtype.ext rfl
         rw [h, map_inv]
         exact inv_mem hxw
     exact key w ((P.fixedWeylGroup_eq_closure_simpleOrbitWeyl b σ horth hσ).le w.property)

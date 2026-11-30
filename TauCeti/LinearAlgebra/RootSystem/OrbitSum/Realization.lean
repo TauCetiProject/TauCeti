@@ -534,23 +534,9 @@ variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R]
 
 private noncomputable def foldedIndicesCongr (e : P.Equiv P₂) {σ : P.Aut} {τ : P₂.Aut}
     (hw : e.weightEquiv.toLinearMap ∘ₗ σ.weightMap = τ.weightMap ∘ₗ e.weightEquiv.toLinearMap) :
-    P.foldedIndices σ ≃ P₂.foldedIndices τ where
-  toFun u := ⟨e.weightEquiv u.val, mem_foldedIndices.mpr <| by
-    obtain ⟨i, hi⟩ := mem_foldedIndices.mp u.property
-    exact ⟨e.indexEquiv i, (weightMap_orbitSum e
-      (e.indexEquiv_apply_of_weightEquiv_comp_weightMap hw) i).symm.trans
-      (congrArg e.weightMap hi)⟩⟩
-  invFun v := ⟨e.weightEquiv.symm v.val, mem_foldedIndices.mpr <| by
-    have hwsymm : (e.symm P P₂).weightEquiv.toLinearMap ∘ₗ τ.weightMap =
-        σ.weightMap ∘ₗ (e.symm P P₂).weightEquiv.toLinearMap :=
-      LinearMap.ext fun y ↦ e.weightEquiv.injective <| by
-        simpa using (LinearMap.congr_fun hw (e.weightEquiv.symm y)).symm
-    obtain ⟨i, hi⟩ := mem_foldedIndices.mp v.property
-    exact ⟨(e.symm P P₂).indexEquiv i, (weightMap_orbitSum (e.symm P P₂)
-      ((e.symm P P₂).indexEquiv_apply_of_weightEquiv_comp_weightMap hwsymm) i).symm.trans
-      (congrArg (e.symm P P₂).weightMap hi)⟩⟩
-  left_inv u := Subtype.ext (e.weightEquiv.symm_apply_apply u.val)
-  right_inv v := Subtype.ext (e.weightEquiv.apply_symm_apply v.val)
+    P.foldedIndices σ ≃ P₂.foldedIndices τ :=
+  e.weightEquiv.toEquiv.subtypeEquiv fun _ ↦
+    (weightMap_mem_foldedIndices_iff e (e.indexEquiv_apply_of_weightEquiv_comp_weightMap hw)).symm
 
 @[simp] private theorem coe_foldedIndicesCongr_apply (e : P.Equiv P₂) {σ : P.Aut} {τ : P₂.Aut}
     (hw : e.weightEquiv.toLinearMap ∘ₗ σ.weightMap = τ.weightMap ∘ₗ e.weightEquiv.toLinearMap)

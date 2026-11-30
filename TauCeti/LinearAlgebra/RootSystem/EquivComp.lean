@@ -61,6 +61,9 @@ permutations of products and powers of automorphisms is recorded.
   `RootPairing.Equiv.weightEquiv_comp_weightMap_of_indexEquiv`, and
   `RootPairing.Equiv.indexEquiv_apply_of_weightEquiv_comp_weightMap`: intertwining of weight-space
   endomorphisms and root-index permutations.
+* `RootPairing.Equiv.indexEquiv_comm_of_commute` and
+  `RootPairing.Equiv.weightEquiv_comp_weightMap_of_commute`: an automorphism commuting with `σ`
+  intertwines `σ` with itself on root indices and on weights.
 
 ## References
 
@@ -245,6 +248,18 @@ theorem indexEquiv_apply_of_weightEquiv_comp_weightMap (e : P.Equiv Q) {σ : Aut
     (j : ι) : e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j) :=
   e.toHom.indexEquiv_apply_of_weightMap_comp
     ((LinearMap.ext e.weightEquiv_apply : e.weightEquiv.toLinearMap = e.toHom.weightMap) ▸ hw) j
+
+/-- An automorphism commuting with `σ` commutes with it on root indices. -/
+theorem indexEquiv_comm_of_commute {g σ : Aut P} (h : Commute g σ) (j : ι) :
+    g.indexEquiv (σ.indexEquiv j) = σ.indexEquiv (g.indexEquiv j) :=
+  congrArg (fun k : Aut P ↦ k.indexEquiv j) h.eq
+
+/-- An automorphism commuting with `σ` intertwines the weight-space endomorphism of `σ` with
+itself. -/
+theorem weightEquiv_comp_weightMap_of_commute {g σ : Aut P} (h : Commute g σ) :
+    g.weightEquiv.toLinearMap ∘ₗ σ.weightMap = σ.weightMap ∘ₗ g.weightEquiv.toLinearMap :=
+  LinearMap.ext fun x ↦ by
+    simpa using congrArg (fun k : Aut P ↦ k.weightEquiv x) h.eq
 
 end Intertwine
 
