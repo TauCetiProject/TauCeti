@@ -94,7 +94,8 @@ For every `κ > 0` and `f, G ∈ L²` the shifted equation has exactly one solut
   ball of radius `r₀ / 8`, and integrating those interior estimates over all centres shows
   `∇u ∈ Lᵖ(ℝ^{n+1})`. The value lies in `Lᵖ` by the zero-order bound.
 * **`p = 2`.** Testing the equation with `u` gives `λ ‖∇u‖² + κ ‖u‖² ≤ ‖f‖ ‖u‖ + ‖G‖ ‖∇u‖` in
-  `L²`, which is the estimate with `C = 2 / min λ 1`, for every `κ > 0`.
+  `L²`, which is the estimate with `C = 2 / min λ 1`, for every `κ > 0`
+  (`TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le`).
 * **`1 < p < 2`, by duality.** Let `q > 2` be the conjugate exponent. For data `(g, H)` bounded
   with finite-measure support, the adjoint equation `-∂ᵢ((aᵀ)ⁱʲ ∂ⱼw) + κ w = g - div H` has a
   solution `w ∈ H¹(ℝ^{n+1})`, and the transposed coefficients have the same ellipticity constants
@@ -103,10 +104,16 @@ For every `κ > 0` and `f, G ∈ L²` the shifted equation has exactly one solut
   with each other (`TauCeti.PDE.integral_mul_add_integral_inner_eq_of_forall_transpose`),
   `∫ g u + ∫ ⟨H, ∇u⟩ = ∫ f w + ∫ ⟨G, ∇w⟩`, and Hölder's inequality bounds the pairings of `∇u`
   with `H` and of `√κ u` with `g`. Such data norm `Lᵖ`
-  (`AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le`).
+  (`AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le`). This follows the duality
+  step of `TauCeti/Analysis/PDE/Regularity/VanishingMeanOscillation/WholeSpace.lean` for the
+  unshifted problem, which is the argument of Di Fazio and of Auscher and Qafsaoui.
 
 ## References
 
+* G. Di Fazio, *Lᵖ estimates for divergence form elliptic equations with discontinuous
+  coefficients*, Boll. Un. Mat. Ital. A (7) **10** (1996), 409–420.
+* P. Auscher, M. Qafsaoui, *Observations on `W^{1,p}` estimates for divergence elliptic equations
+  with VMO coefficients*, Boll. Un. Mat. Ital. B (8) **5** (2002), 487–509.
 * N. V. Krylov, *Parabolic and elliptic equations with VMO coefficients*, Comm. Partial
   Differential Equations **32** (2007), 453–475, Theorem 2.8.
 -/
@@ -731,8 +738,6 @@ private theorem enorm_integral_mul_add_integral_inner_le_of_shift {p q : ℝ≥0
       B) :
     ‖∫ x, g x * W1p.value u x ∂volume + ∫ x, ⟪H x, W1p.gradient u x⟫_ℝ ∂volume‖ₑ ≤
       (eLpNorm G p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f p volume) * B := by
-  have haT : AEStronglyMeasurable (fun x => (a x)ᵀ) volume :=
-    (continuous_id.matrix_transpose).comp_aestronglyMeasurable ham
   have hs : ENNReal.ofReal (√κ)⁻¹ * ENNReal.ofReal √κ = 1 := by
     rw [← ENNReal.ofReal_mul (inv_nonneg.2 (Real.sqrt_nonneg κ)),
       inv_mul_cancel₀ (Real.sqrt_pos.2 hκ).ne', ENNReal.ofReal_one]
@@ -744,7 +749,6 @@ private theorem enorm_integral_mul_add_integral_inner_le_of_shift {p q : ℝ≥0
       _ ≤ _ := by gcongr; exact le_add_self.trans hB
   rw [integral_mul_add_integral_inner_eq_of_forall_transpose
     ((hell.mono_set (subset_univ _)).memLp_energyIntegrand_zero_zero ham.restrict)
-    ((hell.transpose.mono_set (subset_univ _)).memLp_energyIntegrand_zero_zero haT.restrict)
     hf hG hg hH hu hw]
   calc _ ≤ ‖∫ x, f x * W1p.value w x ∂volume‖ₑ +
         ‖∫ x, ⟪G x, W1p.gradient w x⟫_ℝ ∂volume‖ₑ := eNorm_add_le _ _
@@ -760,7 +764,8 @@ private theorem enorm_integral_mul_add_integral_inner_le_of_shift {p q : ℝ≥0
 /-- **The range `1 < p < 2`, by duality.** For the conjugate exponent `q > 2`, Krylov's estimate
 for the transposed coefficients, whose VMO modulus is that of `a`, bounds in `W^{1,q}` the adjoint
 solution `w` with data `(g, H)` bounded of finite-measure support. The duality bound then bounds
-the pairings `∫ ⟨∇u, H⟩` and `∫ u g`, and such data norm `Lᵖ`. -/
+the pairings `∫ ⟨∇u, H⟩` and `∫ u g`, and such data norm `Lᵖ`. This follows the duality step of
+`TauCeti/Analysis/PDE/Regularity/VanishingMeanOscillation/WholeSpace.lean`. -/
 private theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_lt_two
     {p : ℝ≥0∞} (hp : 1 < p) (hp2 : p < 2) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
@@ -832,126 +837,6 @@ private theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_lt_two
           ENNReal.coe_ofNat]
         ring
 
-/-- The energy inequality for the shifted equation: testing it with `u` itself gives
-`λ ‖∇u‖² + κ ‖u‖² ≤ ‖f‖ ‖u‖ + ‖G‖ ‖∇u‖`, all norms in `L²(ℝ^{n+1})`. -/
-private theorem mul_norm_gradient_sq_add_mul_norm_value_sq_le_of_shift {lam Lam κ : ℝ}
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (ham : AEStronglyMeasurable a volume) (hell : UniformlyEllipticOn univ a lam Lam)
-    {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hG : MemLp G 2 volume) (hf : MemLp f 2 volume)
-    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
-      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-        ∫ x, f x * φ x ∂volume +
-          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume) :
-    lam * ‖W1p.gradient u‖ ^ 2 + κ * ‖W1p.value u‖ ^ 2 ≤
-      (eLpNorm f 2 volume).toReal * ‖W1p.value u‖ +
-        (eLpNorm G 2 volume).toReal * ‖W1p.gradient u‖ := by
-  have hellT : UniformlyEllipticOn ((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) :
-      Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam := hell.mono_set (subset_univ _)
-  have hcoeff := hellT.memLp_energyIntegrand_zero_zero ham.restrict
-  have hsplit := energyFormH1_eq_energyFormH1_zero_add_setIntegral (b := 0) hcoeff
-    (memLp_top_const κ) u u
-  have hlow := hellT.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift (b := 0) (c := 0)
-    (gamma := 0) ham.restrict aestronglyMeasurable_zero (fun _ _ => rfl) (fun _ _ => by simp)
-    (fun _ _ => le_rfl) u
-  have hmass : ∫ x in ((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) :
-      Set (EuclideanSpace ℝ (Fin (n + 1)))), κ * W1p.value u x * W1p.value u x =
-        κ * ‖W1p.value u‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, L2.inner_def, ← integral_const_mul]
-    exact integral_congr_ae (ae_of_all _ fun x => by
-      simp only [real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs]
-      ring)
-  -- Hölder's inequality for the two terms of the right side.
-  have hXe : eLpNorm (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1))) 2 volume = ENNReal.ofReal ‖W1p.gradient u‖ := by
-    simp only [Lp.norm_def, Opens.coe_top, Measure.restrict_univ]
-    exact (ENNReal.ofReal_toReal (W1p.memLp_gradient u).eLpNorm_ne_top).symm
-  have hVe : eLpNorm (W1p.value u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) 2 volume =
-      ENNReal.ofReal ‖W1p.value u‖ := by
-    simp only [Lp.norm_def, Opens.coe_top, Measure.restrict_univ]
-    exact (ENNReal.ofReal_toReal (W1p.memLp_value u).eLpNorm_ne_top).symm
-  have hfu : ∫ x, f x * W1p.value u x ∂volume ≤
-      (eLpNorm f 2 volume).toReal * ‖W1p.value u‖ := by
-    refine (Real.le_norm_self _).trans ?_
-    rw [← toReal_eNorm, ← ENNReal.toReal_ofReal (norm_nonneg (W1p.value u)), ← ENNReal.toReal_mul,
-      ← hVe]
-    exact ENNReal.toReal_mono (ENNReal.mul_ne_top hf.eLpNorm_ne_top
-      (W1p.memLp_value u).eLpNorm_ne_top) (enorm_integral_mul_le (p := 2) (q := 2))
-  have hGu : ∫ x, ⟪G x, W1p.gradient u x⟫_ℝ ∂volume ≤
-      (eLpNorm G 2 volume).toReal * ‖W1p.gradient u‖ := by
-    refine (Real.le_norm_self _).trans ?_
-    rw [← toReal_eNorm, ← ENNReal.toReal_ofReal (norm_nonneg (W1p.gradient u)),
-      ← ENNReal.toReal_mul, ← hXe]
-    exact ENNReal.toReal_mono (ENNReal.mul_ne_top hG.eLpNorm_ne_top
-      (W1p.memLp_gradient u).eLpNorm_ne_top) (enorm_integral_inner_le (p := 2) (q := 2))
-  have := forall_energyFormH1_eq_integral_mul_add_integral_inner hcoeff hf hG hu u
-  linarith
-
-/-- **The case `p = 2`** is the energy estimate, for every `κ > 0`: with `X = ‖∇u‖_{L²}` and
-`Y = √κ ‖u‖_{L²}`, the energy inequality reads `λ X² + Y² ≤ κ^{-1/2} ‖f‖ Y + ‖G‖ X`, whence
-`X + Y ≤ 2 / min λ 1 · (‖G‖_{L²} + κ^{-1/2} ‖f‖_{L²})`. -/
-private theorem eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le {lam Lam κ : ℝ}
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (ham : AEStronglyMeasurable a volume) (hell : UniformlyEllipticOn univ a lam Lam)
-    (hκ : 0 < κ) {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} (hG : MemLp G 2 volume) (hf : MemLp f 2 volume)
-    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
-      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-        ∫ x, f x * φ x ∂volume +
-          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ ∂volume) :
-    eLpNorm (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) →
-        EuclideanSpace ℝ (Fin (n + 1))) 2 volume +
-      ENNReal.ofReal √κ * eLpNorm (W1p.value u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) 2 volume ≤
-      (2 / min lam 1).toNNReal *
-        (eLpNorm G 2 volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f 2 volume) := by
-  have hen := mul_norm_gradient_sq_add_mul_norm_value_sq_le_of_shift ham hell hG hf hu
-  set X := ‖W1p.gradient u‖
-  set Y := √κ * ‖W1p.value u‖
-  set F := (eLpNorm f 2 volume).toReal / √κ
-  set Gn := (eLpNorm G 2 volume).toReal
-  have hs := Real.sqrt_pos.2 hκ
-  have hm : 0 < min lam 1 := lt_min hell.pos one_pos
-  have hX : 0 ≤ X := norm_nonneg _
-  have hY : 0 ≤ Y := by positivity
-  have hF : 0 ≤ F := by positivity
-  have hGn : 0 ≤ Gn := ENNReal.toReal_nonneg
-  -- `min λ 1 · (X² + Y²) ≤ F Y + Gn X`, so `min λ 1 · (X + Y)² ≤ 2 (F + Gn) (X + Y)`.
-  have hq : min lam 1 * (X ^ 2 + Y ^ 2) ≤ F * Y + Gn * X := by
-    have h1 : min lam 1 * X ^ 2 ≤ lam * X ^ 2 :=
-      mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg _)
-    have h2 : min lam 1 * Y ^ 2 ≤ κ * ‖W1p.value u‖ ^ 2 := by
-      rw [mul_pow, Real.sq_sqrt hκ.le, ← mul_assoc]
-      gcongr
-      exact mul_le_of_le_one_left hκ.le (min_le_right _ _)
-    have h3 : F * Y = (eLpNorm f 2 volume).toReal * ‖W1p.value u‖ := by
-      simp only [F, Y]
-      field_simp
-    nlinarith
-  have hXY : X + Y ≤ 2 / min lam 1 * (Gn + F) := by
-    rw [div_mul_eq_mul_div, le_div_iff₀ hm]
-    rcases (add_nonneg hX hY).eq_or_lt with h0 | h0
-    · rw [← h0, zero_mul]
-      positivity
-    · refine le_of_mul_le_mul_right ?_ h0
-      nlinarith [sq_nonneg (X - Y)]
-  rw [show eLpNorm (W1p.gradient u : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1))) 2 volume = ENNReal.ofReal X by
-    simp only [X, Lp.norm_def, Opens.coe_top, Measure.restrict_univ]
-    exact (ENNReal.ofReal_toReal (W1p.memLp_gradient u).eLpNorm_ne_top).symm,
-    show eLpNorm (W1p.value u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) 2 volume =
-      ENNReal.ofReal ‖W1p.value u‖ by
-    simp only [Lp.norm_def, Opens.coe_top, Measure.restrict_univ]
-    exact (ENNReal.ofReal_toReal (W1p.memLp_value u).eLpNorm_ne_top).symm,
-    ← ENNReal.ofReal_mul hs.le, ← ENNReal.ofReal_add hX hY,
-    ← ENNReal.ofReal_toReal hG.eLpNorm_ne_top, ← ENNReal.ofReal_toReal hf.eLpNorm_ne_top,
-    ← ENNReal.ofReal_mul (inv_nonneg.2 hs.le), ← ENNReal.ofReal_add hGn (by positivity),
-    ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_mul (by positivity)]
-  refine ENNReal.ofReal_le_ofReal (hXY.trans_eq ?_)
-  simp only [F]
-  ring
-
 /-- **Krylov's whole-space `W^{1,p}` theorem with a zero-order shift, for coefficients of small
 mean oscillation.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`,
 depending only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a measurable
@@ -968,11 +853,9 @@ weakly, with `f, G ∈ L² ∩ Lᵖ`, then `u ∈ W^{1,p}(ℝ^{n+1})` and
 Unlike `TauCeti.PDE.exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le`,
 nothing is assumed about the integrability of `∇u` beyond `L²`. Such a solution exists and is
 unique for every `κ > 0`
-(`TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_pos`). For `p > 2` the
-estimate comes from the regularity theorem and the a priori estimate, for `p = 2` it is the energy
-estimate, and for `p < 2` it follows by duality from the case of the conjugate exponent, applied
-to the adjoint equation with the transposed coefficients. This is N. V. Krylov, *Parabolic and
-elliptic equations with VMO coefficients*, Theorem 2.8, for data in `L² ∩ Lᵖ`. -/
+(`TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_pos`). This is
+N. V. Krylov, *Parabolic and elliptic equations with VMO coefficients*, Theorem 2.8, for data in
+`L² ∩ Lᵖ`. -/
 theorem exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le
     {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
@@ -1010,7 +893,7 @@ theorem exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoMo
         (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 hκ0)).ne'), hle⟩
   · refine ⟨(2 / min lam 1).toNNReal, 1, one_pos,
       fun {a r₀ κ} hr₀ hκ ham hell _ u G f hG hf _ _ hu => ⟨W1p.memLp_gradient u,
-        W1p.memLp_value u, eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le ham hell
+        W1p.memLp_value u, hell.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le ham
           ((by positivity : (0 : ℝ) < 16 / r₀ ^ 2).trans_le hκ) hG hf hu⟩⟩
   · exact exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_two_lt hp2 hp_top
       lam Lam
