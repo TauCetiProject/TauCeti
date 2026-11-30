@@ -32,7 +32,6 @@ namespace TauCeti.Montgomery
 
 open WeierstrassCurve
 
-local instance ladderDetectionPrimeTwo : Fact (Nat.Prime 2) := ⟨by decide⟩
 local instance ladderDetectionPrimeFive : Fact (Nat.Prime 5) := ⟨by decide⟩
 local instance ladderDetectionPrimeSeven : Fact (Nat.Prime 7) := ⟨by decide⟩
 
