@@ -187,6 +187,13 @@ theorem intCast_intTimePeriodHom
     (intTimePeriodHom φ c : ℝ) = timePeriodHom φ c :=
   (exists_timePeriodHom_eq_intCast φ c).choose_spec.symm
 
+/-- Classes of the fibre have integral time period zero. -/
+@[simp]
+theorem intTimePeriodHom_singularHomologyMap_fiberInclusion
+    (c : ((singularChains ℤ).obj (TopCat.of M)).homology 1) :
+    intTimePeriodHom φ (ContinuousMap.singularHomologyMap ℤ 1 (fiberInclusion φ) c) = 0 :=
+  Int.cast_injective (α := ℝ) (by simp)
+
 /-- The integral time period rescales time periods by `1`: it is an exponent map along which
 Novikov series indexed by `H₁(Y_φ; ℤ)` push forward to series in one variable. -/
 theorem exists_period_rescale_intTimePeriodHom :

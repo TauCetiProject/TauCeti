@@ -274,16 +274,13 @@ theorem intTimePeriodHom_eq_zero_iff_mem_range [PathConnectedSpace M]
     obtain ⟨z, hz⟩ := hδ
     refine ⟨z, Function.LeftInverse.injective e.singularHomologyMap_symm_apply_apply ?_⟩
     -- Through `Y_φ ≃ₜ T_(φ⁻¹)`, the inclusion of the fibre is the fibre inclusion of `T_(φ⁻¹)`.
-    have hcomp : (e : C(SmoothMappingTorus φ, MappingTorus φ.toHomeomorph.symm)).comp
-        (fiberInclusion φ) = MappingTorus.incl φ.toHomeomorph.symm :=
-      ContinuousMap.ext fun y ↦ by simp [e, homeomorphMappingTorus_mk]
-    rw [← ContinuousMap.singularHomologyMap_comp, hcomp]
+    rw [← ContinuousMap.singularHomologyMap_comp, homeomorphMappingTorus_comp_fiberInclusion]
     rw [MappingTorus.fibreInclusionChainMap_def] at hz
     -- `hz` is the goal: `ContinuousMap.singularHomologyMap` is by definition (an `abbrev`) the
     -- homology map of the singular chain functor, and `x` is the image of `c` under `e`.
     exact hz
   · rintro ⟨z, rfl⟩
-    exact Int.cast_injective (α := ℝ) (by simp)
+    exact intTimePeriodHom_singularHomologyMap_fiberInclusion φ z
 
 variable [PathConnectedSpace M]
   [Module.Free ℤ (((singularChains ℤ).obj (TopCat.of M)).homology 1)]
