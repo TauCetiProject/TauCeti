@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Strongly
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.Huber.Restricted.Noetherian
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Pair.Polydisc
+public import TauCeti.RingTheory.Patching.Data
 
 /-!
 # End-to-end checks for simple Laurent glueing squares
@@ -49,12 +50,13 @@ example :
     let L₁ := ratLoc P _ 1 (h {X, 1} 1 (by simp)); let L₂ := ratLoc P _ X (h {1} X (by simp))
     let L₁₂ := ratLoc P _ X (h {X * X, 1} X (by simp))
     GlueingSquare A L₁ L₂ L₁₂ ∧
-      Nonempty ((A × A) ≃ₗ[A] (GlueingDatum.ofModule L₁ L₂ L₁₂ A (A × A)).sections A) := by
+      Nonempty ((A × A) ≃ₗ[A] (PatchingData.can A L₁ L₂ L₁₂ (A × A)).sections) := by
   let A := restrictedMvPowerSeriesCompletion 1 ℚ_[p]; let X : A := Pair.polydiscVar 1 ℚ_[p] 0
   have hsq := GlueingSquare.of_simpleLaurent_ratLoc
     ((IsStronglySheafy.of_isStronglyNoetherian (A := ℚ_[p])).restrictedMvPowerSeriesCompletion
       1).isSheafyRing (IsHuberRing.nonempty_pairOfDefinition (A := A)).some X
-  exact ⟨hsq, ⟨hsq.equivSectionsOfModule (A × A)⟩⟩
+  exact ⟨hsq,
+    ⟨hsq.toExactSquare.canUnitEquiv (A × A) (hsq.toExactSquare.injective_patchingDiagonal (A × A))⟩⟩
 
 end TauCeti.Huber.LaurentGlueingSquareChecks
 

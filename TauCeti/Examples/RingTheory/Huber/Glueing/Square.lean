@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Ring.PUnit
 public import TauCeti.RingTheory.Huber.Glueing.Square
 public import TauCeti.RingTheory.Huber.Padic.Field
+public import TauCeti.RingTheory.Patching.Data
 
 /-!
 # Checks and non-examples for `GlueingSquare`
@@ -18,7 +19,7 @@ public import TauCeti.RingTheory.Huber.Padic.Field
 * Diagonal failure: `ℚ_[p], ℚ_[p] → ℚ_[p] × ℚ_[p]` fails `surjective`.
 * Failure of `exact`: discrete `ℤ → ℤ[X], ℤ[X] → ℤ[X]` satisfies density, surjectivity, and
   prime contraction, yet fails `exact` at `(X, X)`.
-* Flat module recovery: `GlueingSquare.equivSectionsOfModule` on `ℚ_[p] × ℚ_[p]`.
+* Flat module recovery: `ExactSquare.canUnitEquiv` on `ℚ_[p] × ℚ_[p]`.
 -/
 
 public section
@@ -40,8 +41,9 @@ example : ¬ GlueingSquare ℚ_[p] ℚ_[p] ℚ_[p] (ℚ_[p] × ℚ_[p]) := fun h
   one_ne_zero ((congrArg Prod.fst hab).symm.trans (congrArg Prod.snd hab))
 /-- Flat module recovery on `GlueingSquare.id ℚ_[p]` for `ℚ_[p] × ℚ_[p]`. -/
 noncomputable example : (ℚ_[p] × ℚ_[p]) ≃ₗ[ℚ_[p]]
-    (GlueingDatum.ofModule ℚ_[p] ℚ_[p] ℚ_[p] ℚ_[p] (ℚ_[p] × ℚ_[p])).sections ℚ_[p] :=
-  (GlueingSquare.id ℚ_[p]).equivSectionsOfModule (ℚ_[p] × ℚ_[p])
+    (PatchingData.can ℚ_[p] ℚ_[p] ℚ_[p] ℚ_[p] (ℚ_[p] × ℚ_[p])).sections :=
+  (GlueingSquare.id ℚ_[p]).toExactSquare.canUnitEquiv (ℚ_[p] × ℚ_[p])
+    ((GlueingSquare.id ℚ_[p]).toExactSquare.injective_patchingDiagonal (ℚ_[p] × ℚ_[p]))
 end Padic
 
 /-- Non-example (failure of `exact`): discrete `ℤ → ℤ[X], ℤ[X] → ℤ[X]`. -/

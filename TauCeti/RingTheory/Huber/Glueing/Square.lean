@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Maps.Strict.Basic
 public import TauCeti.RingTheory.Huber.Basic
-public import TauCeti.RingTheory.Glueing.Datum
+public import TauCeti.RingTheory.Patching.ExactSquare
 import Mathlib.Topology.Algebra.Algebra
 import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.RingTheory.Huber.OpenMapping
@@ -17,7 +17,7 @@ import TauCeti.RingTheory.Huber.OpenMapping
 
 Kedlaya and Liu abstract Kiehl's descent of finite projective modules across two-piece rational
 covers into a *glueing square* of topological rings (`R → R₁, R₂ → R₁₂`,
-`TauCeti.Huber.GlueingSquare`) together with algebraic *glueing data* (`TauCeti.GlueingDatum`).
+`TauCeti.Huber.GlueingSquare`).
 
 Following Kedlaya–Liu Proposition 2.7.5, `TauCeti.Huber.GlueingSquare` phrases condition (c) via
 prime contraction (every maximal ideal of `R` contracts from a prime ideal of `R₁ × R₂`). By
@@ -35,7 +35,6 @@ dense range of `R₂ → R₁₂`, and prime contraction.
   `isClosed_range_algebraMap_prod`, and `isClosedEmbedding`.
 * `TauCeti.Huber.GlueingSquare.isOpenQuotientMap_sub`, `of_exact`, `congr`, `symm`, `id`, and
   `of_subsingleton_right`.
-* `TauCeti.Huber.GlueingSquare.equivSectionsOfModule`: flat module recovery on a glueing square.
 
 ## References
 
@@ -252,21 +251,5 @@ theorem GlueingSquare.of_subsingleton_right {R R₂ R₁₂ : Type*} [CommRing R
   exists_prime_comap_eq m hm := ⟨m.comap (RingHom.fst R R₂), hm.isPrime.comap _,
     by rw [Ideal.comap_comap]; exact Ideal.comap_id m⟩
 end OfExact
-section GlueingSquareSections
-variable {R R₁ R₂ R₁₂ : Type*} [CommRing R] [CommRing R₁] [CommRing R₂] [CommRing R₁₂]
-  [TopologicalSpace R] [TopologicalSpace R₁] [TopologicalSpace R₂] [TopologicalSpace R₁₂]
-  [Algebra R R₁] [Algebra R R₂] [Algebra R₁ R₁₂] [Algebra R₂ R₁₂] [Algebra R R₁₂]
-  [IsScalarTower R R₁ R₁₂] [IsScalarTower R R₂ R₁₂]
-/-- On any glueing square, a flat `R`-module `N` is canonically isomorphic to the sections of
-`GlueingDatum.ofModule R₁ R₂ R₁₂ R N`. -/
-noncomputable def GlueingSquare.equivSectionsOfModule (h : GlueingSquare R R₁ R₂ R₁₂)
-    (N : Type*) [AddCommGroup N] [Module R N] [Module.Flat R N] :
-    N ≃ₗ[R] (GlueingDatum.ofModule R₁ R₂ R₁₂ R N).sections R :=
-  GlueingDatum.equivSectionsOfModule h.toExactSquare
-@[simp] theorem GlueingSquare.equivSectionsOfModule_apply (h : GlueingSquare R R₁ R₂ R₁₂)
-    (N : Type*) [AddCommGroup N] [Module R N] [Module.Flat R N] (n : N) :
-    h.equivSectionsOfModule N n = GlueingDatum.toSectionsOfModule R₁ R₂ R₁₂ R N n := by
-  simp [GlueingSquare.equivSectionsOfModule]
-end GlueingSquareSections
 end TauCeti.Huber
 end

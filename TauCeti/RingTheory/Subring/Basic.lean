@@ -25,8 +25,6 @@ ring homomorphism `AddMonoidHom.multiplierRingHom`.
 
 * `Subring.algebraOfMem`: the `Algebra S A` structure on a subring `A : Subring B` containing
   `algebraMap S B s` for all `s : S`.
-* `RingEquiv.ofInjective`: the ring equivalence `R ≃+* f.range` induced by an injective ring
-  homomorphism `f : R →+* S`.
 * `AddMonoidHom.multiplierSubring`: the subring of left multipliers on which a unital additive
   homomorphism acts multiplicatively.
 * `AddMonoidHom.multiplierRingHom`: the restriction of a unital additive homomorphism to its
@@ -37,8 +35,6 @@ ring homomorphism `AddMonoidHom.multiplierRingHom`.
 * `Subring.inclusion_rfl`: the inclusion `R ⊆ R` is `RingHom.id R`.
 * `Subring.map_equiv_eq_of_le_comap`: a ring equivalence `e` maps `S` onto `S'` when `e(S) ⊆ S'`
   and `e⁻¹(S') ⊆ S`.
-* `RingEquiv.ofInjective_apply`, `RingEquiv.apply_ofInjective_symm`: evaluation lemmas for
-  `RingEquiv.ofInjective`.
 * `Subring.coe_algebraMap_algebraOfMem`, `Subring.coe_smul_algebraOfMem`: the algebra map and
   scalar action of `Subring.algebraOfMem` agree with those on `B`.
 * `Subring.isScalarTower_algebraOfMem`: scalar towers on `B` lift to `Subring.algebraOfMem`.
@@ -136,27 +132,6 @@ theorem prod_pow_mul_prod_zpow_mem {K ι : Type*} [Field K] (A : Subring K) {s :
   exact prod_mem fun j hj ↦ A.pow_mul_zpow_mem (ha j hj) (hx j hj) (hx' j hj) (hn j hj)
 
 end Subring
-
-namespace RingEquiv
-
-/-- Restrict an injective ring homomorphism `f : R →+* S` to a ring equivalence `R ≃+* f.range`. -/
-@[expose] noncomputable def ofInjective {R S : Type*} [NonAssocRing R] [NonAssocRing S]
-    (f : R →+* S) (hf : Function.Injective f) : R ≃+* f.range :=
-  RingEquiv.ofBijective f.rangeRestrict
-    ⟨RingHom.injective_codRestrict.mpr hf, f.rangeRestrict_surjective⟩
-
-/-- Applying `RingEquiv.ofInjective f hf` to `x` coerces to `f x`. -/
-@[simp] theorem ofInjective_apply {R S : Type*} [NonAssocRing R] [NonAssocRing S]
-    (f : R →+* S) (hf : Function.Injective f) (x : R) :
-    ((ofInjective f hf x : f.range) : S) = f x := by rfl
-
-/-- Applying `f` to `(RingEquiv.ofInjective f hf).symm x` returns `(x : S)`. -/
-@[simp] theorem apply_ofInjective_symm {R S : Type*} [NonAssocRing R] [NonAssocRing S]
-    (f : R →+* S) (hf : Function.Injective f) (x : f.range) :
-    f ((ofInjective f hf).symm x) = x :=
-  Subtype.ext_iff.mp <| (ofInjective f hf).apply_symm_apply x
-
-end RingEquiv
 
 namespace TauCeti.Subring
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.Flat.Equalizer
 public import TauCeti.RingTheory.Localization.Away.MayerVietoris
-import TauCeti.RingTheory.Subring.Basic
+import Mathlib.Algebra.Ring.Subring.Basic
 
 /-!
 # Exact squares of commutative rings
@@ -133,14 +133,17 @@ variable {T : Type*} [Semiring T]
 `f₂ : T →+* R₂` along `R → R₁ × R₂`. -/
 noncomputable def ExactSquare.lift (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
     (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) : T →+* R :=
-  (RingEquiv.ofInjective ((algebraMap R R₁).prod (algebraMap R R₂)) h.injective).symm.toRingHom.comp
+  (RingEquiv.ofLeftInverse (f := (algebraMap R R₁).prod (algebraMap R R₂))
+    (Function.leftInverse_invFun h.injective)).symm.toRingHom.comp
     ((f₁.prod f₂).codRestrict _ fun t ↦
       (h.exact (f₁ t, f₂ t)).mp (sub_eq_zero.mpr (RingHom.congr_fun hf t)))
 private theorem ExactSquare.prod_lift (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁) (f₂ : T →+* R₂)
     (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) (t : T) :
     (algebraMap R R₁ (h.lift f₁ f₂ hf t), algebraMap R R₂ (h.lift f₁ f₂ hf t)) =
       (f₁ t, f₂ t) :=
-  RingEquiv.apply_ofInjective_symm ((algebraMap R R₁).prod (algebraMap R R₂)) h.injective _
+  Subtype.ext_iff.mp <|
+    (RingEquiv.ofLeftInverse (f := (algebraMap R R₁).prod (algebraMap R R₂))
+      (Function.leftInverse_invFun h.injective)).apply_symm_apply _
 @[simp] theorem ExactSquare.algebraMap_lift_left (h : ExactSquare R R₁ R₂ L) (f₁ : T →+* R₁)
     (f₂ : T →+* R₂) (hf : (algebraMap R₁ L).comp f₁ = (algebraMap R₂ L).comp f₂) (t : T) :
     algebraMap R R₁ (h.lift f₁ f₂ hf t) = f₁ t := congrArg Prod.fst (h.prod_lift f₁ f₂ hf t)
