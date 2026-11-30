@@ -12,8 +12,6 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Real
-public import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
-import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -54,9 +52,11 @@ bound. These inverse-segment arguments are adapted from the
   positive definite;
 * `TauCeti.measurableSet_setOfPred_posDef` — the positive-definite real matrices form a
   measurable set.
-* `TauCeti.posQuadForm` — the real entry arrays with positive quadratic form, an open set
-  (`TauCeti.isOpen_posQuadForm`) on which the symmetric part is positive definite
-  (`TauCeti.posDef_coefficientSymmetricPart_of_mem_posQuadForm`);
+* `TauCeti.posDefEntries` — the real entry arrays whose quadratic form is positive definite, an
+  open set (`TauCeti.isOpen_posDefEntries`);
+* `TauCeti.isClosed_setOf_le_dotProduct` — the real entry arrays with
+  `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (of p *ᵥ ξ)` form a closed set, compact once the entries are bounded
+  (`TauCeti.isCompact_setOf_le_dotProduct_inter_closedBall`);
 * `Matrix.isOpen_setOfPred_posDef_selfAdjoint` — the positive-definite cone is open in the
   Hermitian subspace over `ℝ` or `ℂ`;
 * `TauCeti.continuousAt_inv_segment` and `TauCeti.continuous_inv_segment_pairs` — continuity
@@ -141,38 +141,43 @@ theorem measurableSet_setOfPred_posDef {ι : Type*} [Finite ι] :
     (by simpa only [star_trivial, RCLike.re_to_real] using
       (isOpen_setOfPred_re_dotProduct_pos (𝕜 := ℝ) (ι := ι)).measurableSet)
 
-section PosQuadForm
+section PosDefEntries
 
 variable {n : Type*} [Fintype n]
 
-/-- The real entry arrays whose matrix has a positive quadratic form on nonzero vectors. -/
-def posQuadForm (n : Type*) [Fintype n] : Set (n → n → ℝ) :=
+/-- The real entry arrays whose matrix has a positive definite quadratic form, that is, a positive
+quadratic form on nonzero vectors. The matrix need not be symmetric. -/
+def posDefEntries (n : Type*) [Fintype n] : Set (n → n → ℝ) :=
   {p | ∀ ξ : n → ℝ, ξ ≠ 0 → 0 < ξ ⬝ᵥ (Matrix.of p *ᵥ ξ)}
 
 @[simp]
-theorem mem_posQuadForm {p : n → n → ℝ} :
-    p ∈ posQuadForm n ↔ ∀ ξ : n → ℝ, ξ ≠ 0 → 0 < ξ ⬝ᵥ (Matrix.of p *ᵥ ξ) :=
+theorem mem_posDefEntries {p : n → n → ℝ} :
+    p ∈ posDefEntries n ↔ ∀ ξ : n → ℝ, ξ ≠ 0 → 0 < ξ ⬝ᵥ (Matrix.of p *ᵥ ξ) :=
   Iff.rfl
 
-/-- Positivity of the quadratic form is an open condition on the entries. -/
-theorem isOpen_posQuadForm : IsOpen (posQuadForm n) := by
+/-- Positive definiteness of the quadratic form is an open condition on the entries. -/
+theorem isOpen_posDefEntries : IsOpen (posDefEntries n) := by
   have h := (isOpen_setOfPred_re_dotProduct_pos (ι := n) (𝕜 := ℝ)).preimage
     (continuous_matrixOf.2 continuous_id)
   simp only [star_trivial, RCLike.re_to_real] at h
   exact h
 
-/-- The symmetric part of a matrix with positive quadratic form is positive definite. -/
-theorem posDef_coefficientSymmetricPart_of_mem_posQuadForm {p : n → n → ℝ}
-    (hp : p ∈ posQuadForm n) : (PDE.coefficientSymmetricPart (Matrix.of p)).PosDef := by
-  classical
-  refine Matrix.posDef_iff_dotProduct_mulVec.2
-    ⟨Matrix.isHermitian_iff_isSymm.2 (PDE.coefficientSymmetricPart_isSymm _), fun ξ hξ ↦ ?_⟩
-  rw [star_trivial, ← Matrix.toQuadraticForm'_apply, PDE.coefficientSymmetricPart_def,
-    Matrix.toQuadraticForm'_smul, Matrix.toQuadraticForm'_add_transpose, smul_smul,
-    one_div_mul_cancel two_ne_zero, one_smul, Matrix.toQuadraticForm'_apply]
-  exact hp ξ hξ
+/-- The real entry arrays with `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (of p *ᵥ ξ)` for all `ξ` form a closed set. -/
+theorem isClosed_setOf_le_dotProduct (c : ℝ) :
+    IsClosed {p : n → n → ℝ | ∀ ξ : n → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (Matrix.of p *ᵥ ξ)} := by
+  rw [Set.ofPred_forall]
+  exact isClosed_iInter fun ξ ↦ isClosed_le continuous_const
+    (continuous_const.dotProduct
+      ((continuous_matrixOf.2 continuous_id).matrix_mulVec continuous_const))
 
-end PosQuadForm
+/-- The real entry arrays with `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (of p *ᵥ ξ)` for all `ξ` and norm at most `C`
+form a compact set. -/
+theorem isCompact_setOf_le_dotProduct_inter_closedBall (c C : ℝ) :
+    IsCompact ({p : n → n → ℝ | ∀ ξ : n → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (Matrix.of p *ᵥ ξ)} ∩
+      Metric.closedBall 0 C) :=
+  (isCompact_closedBall 0 C).inter_left (isClosed_setOf_le_dotProduct c)
+
+end PosDefEntries
 
 end TauCeti
 
