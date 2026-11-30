@@ -86,7 +86,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
-  [ContMDiffSMul I I' ∞ G M] [ProperSMul K M]
+  [ContMDiffSMul I I' ∞ G M]
   (d : EmbeddedLieSubgroupData I K F)
 
 /-! ### Smoothness of the projection -/
@@ -102,6 +102,7 @@ theorem contMDiff_orbitRel_map_of_le :
     haveI := d.lieGroup
     haveI := d.finiteDimensional
     haveI := d.contMDiffSMul (I'' := I') (M := M)
+    haveI : IsClosed (K : Set G) := haveI := topologicalGroup_of_lieGroup I ∞ (G := G); d.isClosed
     letI := ProperSMul.orbitRelQuotientChartedSpace 𝓘(ℝ, F) K I' M
     letI := ProperSMul.orbitRelQuotientChartedSpace I G I' M
     ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F E') 𝓘(ℝ, ProperSMul.QuotientModelSpace E E') ∞
@@ -110,12 +111,14 @@ theorem contMDiff_orbitRel_map_of_le :
   have := d.lieGroup
   have := d.finiteDimensional
   have := d.contMDiffSMul (I'' := I') (M := M)
-  let _ := ProperSMul.orbitRelQuotientChartedSpace 𝓘(ℝ, F) K I' M
-  let _ := ProperSMul.orbitRelQuotientChartedSpace I G I' M
-  refine ((ProperSMul.isSubmersion_quotientMk (I := 𝓘(ℝ, F)) (G := K) (I' := I')
-    (M := M)).contMDiff_comp_iff Quotient.mk_surjective le_rfl).1 ?_
-  rw [Setoid.map_of_le_comp_mk]
-  exact ProperSMul.contMDiff_quotientMk
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have := d.isClosed
+  convert ProperSMul.contMDiff_orbitRelQuotientMap (I := 𝓘(ℝ, F)) (I₂ := I) le_rfl
+    (φ := (⟨id, fun _ _ ↦ rfl⟩ : M →ₑ[(Subtype.val : K → G)] M)) (contMDiff_id (I := I')) using 1
+  refine Quotient.mk_surjective.injective_comp_right ?_
+  dsimp only
+  rw [Setoid.map_of_le_comp_mk, MulActionHom.orbitRelQuotientMap_comp_mk]
+  exact (Function.comp_id _).symm
 
 /-- **The projection `M ⧸ K → M ⧸ G` is a submersion**, for the charts of the quotient manifold
 theorem on both orbit spaces, those of `M ⧸ K` built from the embedded Lie subgroup structure `d`
@@ -125,6 +128,7 @@ theorem isSubmersion_orbitRel_map_of_le :
     haveI := d.lieGroup
     haveI := d.finiteDimensional
     haveI := d.contMDiffSMul (I'' := I') (M := M)
+    haveI : IsClosed (K : Set G) := haveI := topologicalGroup_of_lieGroup I ∞ (G := G); d.isClosed
     letI := ProperSMul.orbitRelQuotientChartedSpace 𝓘(ℝ, F) K I' M
     letI := ProperSMul.orbitRelQuotientChartedSpace I G I' M
     IsSubmersion 𝓘(ℝ, ProperSMul.QuotientModelSpace F E')
@@ -134,6 +138,8 @@ theorem isSubmersion_orbitRel_map_of_le :
   have := d.lieGroup
   have := d.finiteDimensional
   have := d.contMDiffSMul (I'' := I') (M := M)
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have := d.isClosed
   let _ := ProperSMul.orbitRelQuotientChartedSpace 𝓘(ℝ, F) K I' M
   let _ := ProperSMul.orbitRelQuotientChartedSpace I G I' M
   refine IsSubmersion.of_comp ?_ ProperSMul.contMDiff_quotientMk Quotient.mk_surjective
@@ -147,7 +153,8 @@ end Smooth
 
 section Descent
 
-variable [IsCancelSMul K M] {α α' : SmoothForm I' M ℝ 1} {c : Module.Dual ℝ (GroupLieAlgebra I G)}
+variable [ProperSMul K M] [IsCancelSMul K M] {α α' : SmoothForm I' M ℝ 1}
+  {c : Module.Dual ℝ (GroupLieAlgebra I G)}
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [I'.Boundaryless] [ProperSMul K M]
   [IsCancelSMul K M] in
