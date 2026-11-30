@@ -47,6 +47,9 @@ atom while vanishing on every singleton.
 * `MeasureTheory.Measure.nullSingletonClass_map_of_injective` — an injective measurable map
   into a space whose singletons are measurable preserves the property that singletons have
   measure zero;
+* `MeasureTheory.Measure.noAtoms_map_of_comap_eq` — a map along which the σ-algebra of the
+  target pulls back to the whole σ-algebra of the source sends a measure without atoms to a
+  measure without atoms;
 * `MeasureTheory.Measure.IsAtom.measure_ne_top` — an atom on which the measure is σ-finite has
   finite mass;
 * `MeasureTheory.Measure.IsAtom.exists_measure_sdiff_singleton_eq_zero_of_measure_ne_top`,
@@ -165,6 +168,24 @@ theorem _root_.MeasureTheory.Measure.nullSingletonClass_map_of_injective
     simp only [mem_preimage, mem_singleton_iff] at ha hb
     exact hInj (ha.trans hb.symm)
   exact hsub.measure_zero μ
+
+/-- A map `f` along which the σ-algebra of the target pulls back to the whole σ-algebra of the
+source sends a measure without atoms to a measure without atoms. An atom `s` of the image would
+pull back to an atom `f ⁻¹' s` of `μ`: each measurable subset of `f ⁻¹' s` is a preimage `f ⁻¹' B`,
+hence the preimage of the measurable subset `B ∩ s` of `s`. -/
+theorem _root_.MeasureTheory.Measure.noAtoms_map_of_comap_eq
+    {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
+    {μ : Measure α} [NoAtoms μ] {f : α → β} (hf : mβ.comap f = mα) :
+    NoAtoms (Measure.map f μ) := by
+  have hfm : Measurable f := Measurable.of_comap_le hf.le
+  refine ⟨fun s hs => NoAtoms.not_isAtom (μ := μ) (f ⁻¹' s)
+    ⟨hfm hs.measurableSet, ?_, fun t hts ht => ?_⟩⟩
+  · rw [← Measure.map_apply hfm hs.measurableSet]
+    exact hs.pos
+  obtain ⟨B, hB, rfl⟩ := MeasurableSpace.measurableSet_comap.mp (hf.symm ▸ ht)
+  rw [← Set.inter_eq_left.mpr hts, ← Set.preimage_inter,
+    ← Measure.map_apply hfm (hB.inter hs.measurableSet), ← Measure.map_apply hfm hs.measurableSet]
+  exact hs.measure_eq_zero_or_eq' _ inter_subset_right (hB.inter hs.measurableSet)
 
 end MeasureTheory
 
