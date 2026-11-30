@@ -10,8 +10,9 @@ public import Mathlib.CategoryTheory.Comma.Over.Basic
 /-!
 # Under-objects as opposite over-objects
 
-Reversing structure arrows identifies `Under i` with the opposite of `Over (op i)`. This is
-Mathlib's `Over.opEquivOpUnder` composed with the double-opposite equivalence, stated with
+Reversing structure arrows identifies `Under i` with the opposite of `Over (op i)`. The
+construction takes `Under i` to its double opposite and then applies the opposite of the
+inverse of Mathlib's `Over.opEquivOpUnder i : Over (op i) ≌ (Under i)ᵒᵖ`. It is stated with
 `Under i` itself as the source so that it can reindex diagrams on `Under i`.
 
 ## Main declarations

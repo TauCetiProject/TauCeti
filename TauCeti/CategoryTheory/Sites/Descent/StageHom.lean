@@ -19,8 +19,13 @@ import Mathlib.CategoryTheory.Filtered.Final
 
 For a pseudofunctor to categories and an object in one stage, base change along a cone
 gives a cocone of Hom weights on the slice over that stage. The pointwise colimit criterion
-uses descent of morphisms and descent of equality at a common later stage. Reindexing along
-the fixed-source row gives the corresponding cocones of weighted colimits.
+uses descent of morphisms and descent of equality at a common later stage.
+
+For a fixed source stage `i`, reindexing this cocone along `TauCeti.underEquivOpOverOp` gives
+the Hom cocone on `Under i`, the row of arrows leaving `i`. Weighting it by one fixed
+coefficient presheaf gives a cocone of weighted colimits on that row, and it is colimiting
+whenever the row Hom cocone is pointwise colimiting. This fixed-source row is an ingredient
+of the varying-stage section comparison of Lemma 7.18.4 below, not that comparison itself.
 
 * [Stacks Project, Lemma 7.18.3](https://stacks.math.columbia.edu/tag/0A35)
 * [Stacks Project, Lemma 7.18.4](https://stacks.math.columbia.edu/tag/09YN)
