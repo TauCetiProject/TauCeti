@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Globular
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Basic
 public import TauCeti.CategoryTheory.PathCategory.Basic
 
 /-!
@@ -229,6 +229,15 @@ theorem repIso_cons_cons {a b c d : O} (p : Edge (pathCategory O H) a b)
         R.mulIso (R.rep (@Quiver.Path.cons O H a b c p g)) f :=
   R.foldIso_cons _ (@Quiver.Path.nil O H c) f
 
+/-- The comparison of a two-generator path is the chosen binary comparison. -/
+theorem repIso_cons_cons_nil {a b c : O} (f : @Quiver.Hom O H a b)
+    (g : @Quiver.Hom O H b c) :
+    R.repIso (@Quiver.Path.cons O H a b c
+      (@Quiver.Path.cons O H a a b (@Quiver.Path.nil O H a) f) g) = R.mulIso f g := by
+  rw [repIso_cons_cons, repIso_cons_nil]
+  erw [Functor.mapIso_refl, Iso.refl_trans]
+  rfl
+
 /-- Concatenation formula: the generator representing a nonempty path `p ++ [g]` followed by a
 path `q` folds `q` starting from the generator representing `p ++ [g]`. (For the empty prefix,
 `Quiver.Path.nil_comp` reduces `[] ++ q` to `q`.) -/
@@ -363,6 +372,25 @@ structure Representation where
   horizontal : D.HorizontalRepresentation
   /-- The representation of vertical paths, as horizontal paths of the transpose. -/
   vertical : D.transpose.HorizontalRepresentation
+
+/-- Interchange the horizontal and vertical chosen representations. The data are exposed
+so that the transposed generator and square boundaries compute. -/
+abbrev Representation.transpose (R : D.Representation) : Representation D.transpose where
+  horizontal := R.vertical
+  vertical := R.horizontal
+
+@[simp]
+theorem Representation.transpose_horizontal (R : D.Representation) :
+    R.transpose.horizontal = R.vertical := (rfl)
+
+@[simp]
+theorem Representation.transpose_vertical (R : D.Representation) :
+    R.transpose.vertical = R.horizontal := (rfl)
+
+/-- Transposing the chosen representation twice recovers all its data. -/
+@[simp]
+theorem Representation.transpose_transpose (R : D.Representation) :
+    R.transpose.transpose = R := (rfl)
 
 /-- A representation, given by chosen binary and nullary composites, makes an implicit double
 category representable. -/

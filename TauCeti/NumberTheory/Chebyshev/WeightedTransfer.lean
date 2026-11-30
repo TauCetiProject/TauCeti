@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.Chebyshev
 import TauCeti.NumberTheory.Chebyshev.AbelSummation
 import TauCeti.NumberTheory.Chebyshev.Integrability
-import TauCeti.NumberTheory.PrimeCounting
 
 /-!
 # Weighted prime sums and the Chebyshev remainder
@@ -19,9 +18,8 @@ and an integral of the same Chebyshev remainder. For a weight `f`, the function
 differentiated in this formula is `g(t) = f(t) / log t`. The base point is `2`, and
 primes at the upper endpoint are included.
 
-The uncentered identity is the prime-weighted form of Mathlib's
-`sum_mul_eq_sub_integral_mul₁`. Continuity at the endpoints and an integrable interior
-derivative suffice by `TauCeti.sum_filter_primesLE_mul_log_eq_sub_sub_integral`.
+The underlying Abel identity `TauCeti.sum_primesLE_mul_log_eq_sub_integral` requires
+continuity at the endpoints and an integrable interior derivative.
 
 If `(θ(t) - t) g'(t)` is absolutely integrable on `(2, ∞)`, its full integral enters the
 constant term and its tail enters the remaining error. This identity underlies the
@@ -30,7 +28,6 @@ explicit transfer of bounds for `θ` to Mertens sums, by taking `f(t) = 1/t` or
 
 ## Main results
 
-* `TauCeti.sum_primesLE_mul_log_eq_sub_integral`: the uncentered Abel identity.
 * `TauCeti.sum_primesLE_mul_log_eq_integral_add`: the finite remainder identity in terms of `g`.
 * `TauCeti.sum_primesLE_eq_integral_div_log_add`: the identity for a weight `f`.
 * `TauCeti.sum_primesLE_eq_integral_div_log_add_integral_Ioi`: the exact tail identity.
@@ -49,24 +46,6 @@ namespace TauCeti
 
 open Finset MeasureTheory Set Filter
 open scoped Topology
-
-/-- The uncentered Abel identity for a continuous weight with an integrable interior derivative.
-Taking `g = f / log` makes the summand equal to `f p` at each prime. -/
-theorem sum_primesLE_mul_log_eq_sub_integral {g g' : ℝ → ℝ} {x : ℝ} (hx : 2 ≤ x)
-    (hc : ContinuousOn g (Icc 2 x)) (hg : ∀ t ∈ Ioo 2 x, HasDerivAt g (g' t) t)
-    (hg' : IntervalIntegrable g' volume 2 x) :
-    ∑ p ∈ Nat.primesLE ⌊x⌋₊, g p * Real.log p =
-      g x * Chebyshev.theta x - ∫ t in (2 : ℝ)..x, g' t * Chebyshev.theta t := by
-  have h := sum_filter_primesLE_mul_log_eq_sub_sub_integral hx hc hg hg'
-  have hfloor : ⌊(2 : ℝ)⌋₊ = 2 := by norm_num
-  have htwo : Nat.primesLE ⌊(2 : ℝ)⌋₊ = {2} := by
-    rw [hfloor]
-    decide
-  have hθ₂ : Chebyshev.theta 2 = Real.log 2 := by
-    simp only [Chebyshev.theta_eq_sum_primesLE, htwo, sum_singleton, Nat.cast_ofNat]
-  rw [Nat.sum_primesLE_floor_eq_add_filter_gt (fun p ↦ g p * Real.log p) hx,
-    htwo, sum_singleton, Nat.cast_ofNat, h, hθ₂]
-  ring
 
 /-- Partial summation with the Chebyshev main term removed. The sum includes the prime `2`
 and any prime at `x`. The term `2 * g 2` is the lower boundary contribution from
