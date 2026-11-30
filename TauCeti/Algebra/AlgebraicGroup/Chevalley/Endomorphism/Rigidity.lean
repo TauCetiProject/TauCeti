@@ -37,7 +37,7 @@ When in addition `1 - φ` is injective, Lang's equation on the torus
 (`TauCeti.IsCharacterMap.exists_eq_mul_inv`) promotes left-composition by `Int(s)` to actual
 conjugacy `F = Int(u) ∘ F' ∘ Int(u)⁻¹` on `D.rootTorusSubgroup K`
 (`ChevalleyDatum.IsStandard.exists_torusPoints_conjugate_on_rootTorusSubgroup`), specializing to
-endomorphisms with `φ ^ n = m • 1` (`m ≠ 0, 1`), and in particular to `φ ^ n = (p ^ r) • 1`
+endomorphisms with `φ ^ n = m • 1` for a scalar `m ≠ 1`, and in particular to `φ ^ n = (p ^ r) • 1`
 (`r > 0`) in positive characteristic `p`.
 
 ## Main results
@@ -50,7 +50,7 @@ endomorphisms with `φ ^ n = m • 1` (`m ≠ 0, 1`), and in particular to `φ ^
   `1 - hF.characterMap` is injective.
 * `IsStandard.exists_torusPoints_conjugate_on_rootTorusSubgroup_of_pow_eq_smul_one` and
   `IsStandard.exists_torusPoints_conjugate_on_rootTorusSubgroup_of_charP`:
-  torus conjugacy when a power of `φ` is a nonzero scalar other than `1`, in particular a positive
+  torus conjugacy when a power of `φ` is a scalar `m ≠ 1`, in particular a positive
   power of a prime characteristic.
 
 ## References

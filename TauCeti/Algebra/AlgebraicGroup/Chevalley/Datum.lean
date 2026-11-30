@@ -75,13 +75,9 @@ by finitely many weight vectors
 * `TauCeti.DynkinType.ChevalleyDatum.span_range_coordinateWeight_eq_top`: the coordinate weights
   span `Fin t.rank → ℤ`.
 * `TauCeti.DynkinType.ChevalleyDatum.root_mem_weightLattice`: every root lies in `Λ(D)`.
-* `TauCeti.DynkinType.ChevalleyDatum.coordinateRoot_ne_zero`,
-  `TauCeti.DynkinType.ChevalleyDatum.eq_or_eq_reflectionPerm_of_smul_coordinateRoot_eq`, and
-  `TauCeti.DynkinType.ChevalleyDatum.linearIndependent_coordinateRoot_simpleIndex`: nonvanishing,
-  reducedness proportionality, and simple-root linear independence of coordinate roots.
-* `TauCeti.DynkinType.ChevalleyDatum.weylGroup_smul_mem_weightLattice` and
-  `TauCeti.DynkinType.ChevalleyDatum.weylCharacterAut`: the Weyl group preserves the weight
-  lattice and acts on its chosen-basis coordinates.
+* `TauCeti.DynkinType.ChevalleyDatum.coordinateRoot_ne_zero`: every coordinate root is nonzero.
+* `TauCeti.DynkinType.ChevalleyDatum.weylGroup_smul_mem_weightLattice`: the Weyl group preserves
+  the weight lattice.
 * `TauCeti.DynkinType.ChevalleyDatum.eq_one_of_forall_smul_weight_eq`: the weights detect the
   Weyl group, including when `Λ(D)` is a proper sublattice of the full weight lattice.
 * `TauCeti.DynkinType.ChevalleyDatum.isNilpotent_representation_rootGenerator`: the numbered root

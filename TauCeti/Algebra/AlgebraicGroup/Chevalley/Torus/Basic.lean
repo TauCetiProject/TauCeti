@@ -32,6 +32,14 @@ lattice.
 The character evaluation and extension arguments use the general lattice-duality API
 `TauCeti.torusCharacter_torusPointMap` and `TauCeti.torusPointMap_surjective_of_injective`.
 
+The simple coordinate roots are `ℤ`-linearly independent
+(`ChevalleyDatum.linearIndependent_coordinateRoot_simpleIndex`), and over an infinite field every
+root character is nontrivial at some torus parameter
+(`ChevalleyDatum.exists_torusCharacter_coordinateRoot_ne_one`). The Weyl-group action on the
+actual character lattice `Λ(D)` in the chosen basis `D.weightLatticeBasis` is recorded by
+`ChevalleyDatum.weylCharacterAut` (with `ChevalleyDatum.weightLatticeEmbedding_weylCharacterAut`
+and `ChevalleyDatum.weylCharacterAut_coordinateRoot`).
+
 ## References
 
 * R. Steinberg, *Lectures on Chevalley Groups*, Chapter 3, Lemma 28(c).
