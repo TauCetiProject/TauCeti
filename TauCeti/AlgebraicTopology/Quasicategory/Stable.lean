@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Finite
-public import TauCeti.AlgebraicTopology.Quasicategory.Limit
+public import TauCeti.AlgebraicTopology.Quasicategory.HasLimits
 public import TauCeti.AlgebraicTopology.Quasicategory.ZeroVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Square
 
@@ -26,6 +26,13 @@ edges of the square (`SSet.square.ι_zero_comp_cospan`, `SSet.square.ι_one_comp
 `Λ[2, 2] ⟶ X` is a pullback square with that cospan (`SSet.exists_isPullbackSquare_of_isLimit`),
 and every colimit cocone under a span `Λ[2, 0] ⟶ X` a pushout square with that span
 (`SSet.exists_isPushoutSquare_of_isColimit`).
+
+The finite preservation classes from `HasLimits` imply preservation of pullback and pushout
+squares, respectively (`SSet.PreservesFiniteLimits.isPullbackSquare_comp` and
+`SSet.PreservesFiniteColimits.isPushoutSquare_comp`). For maps between stable quasicategories,
+the two square-preservation properties agree
+(`SSet.preservesPullbackSquares_iff_preservesPushoutSquares`). This is a prerequisite for
+finite exactness: preserving squares alone does not assert preservation of a zero vertex.
 
 A quasicategory is *stable* (`SSet.IsStable`) if it is pointed (`SSet.HasZeroVertex`), has
 limits and colimits of all diagrams indexed by finite simplicial sets, and a square in it is a
@@ -132,6 +139,31 @@ noncomputable def cocone (σ : Δ[1] ⊗ Δ[1] ⟶ X) : (coslice (span σ)) _⦋
 lemma objEquiv_cocone (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
     (coslice.objEquiv (cocone σ)).val = coconeIso.hom ≫ σ := by
   rw [cocone, Equiv.apply_symm_apply]
+
+/-- Postcomposing the cone of a square `σ` with `F` gives the cone of `σ ≫ F`. -/
+@[simp]
+lemma map_app_cone {Y : SSet.{u}} (σ : Δ[1] ⊗ Δ[1] ⟶ X) (F : X ⟶ Y)
+    (h : 𝟙 _ ≫ cospan σ ≫ F = cospan (σ ≫ F)) :
+    (slice.map (𝟙 _) F h).app _ (cone σ) = cone (σ ≫ F) := by
+  have hc : (slice.objEquiv ((slice.map (𝟙 _) F h).app _ (cone σ))).val =
+      (slice.objEquiv (cone (σ ≫ F))).val := by
+    rw [slice.objEquiv_map_app_coe, objEquiv_cone σ, objEquiv_cone (σ ≫ F)]
+    simp only [join.map_id, Category.id_comp, Category.assoc]
+  exact slice.objEquiv.injective (Subtype.ext hc)
+
+/-- Postcomposing the cocone of a square `σ` with `F` gives the cocone of `σ ≫ F`. -/
+@[simp]
+lemma map_app_cocone {Y : SSet.{u}} (σ : Δ[1] ⊗ Δ[1] ⟶ X) (F : X ⟶ Y)
+    (h : 𝟙 _ ≫ span σ ≫ F = span (σ ≫ F)) :
+    (coslice.map (𝟙 _) F h).app _ (cocone σ) = cocone (σ ≫ F) := by
+  have hc : (coslice.objEquiv ((coslice.map (𝟙 _) F h).app _ (cocone σ))).val =
+      (coslice.objEquiv (cocone (σ ≫ F))).val := by
+    -- Read postcomposition as composition of the join maps under `coslice.objEquiv`.
+    rw [coslice.objEquiv_apply, ← yonedaEquiv_symm_comp, coslice.homEquiv_comp_map_coe,
+      ← coslice.objEquiv_apply]
+    rw [objEquiv_cocone σ, objEquiv_cocone (σ ≫ F)]
+    simp only [join.map_id, Category.id_comp, Category.assoc]
+  exact coslice.objEquiv.injective (Subtype.ext hc)
 
 end square
 
@@ -244,6 +276,43 @@ lemma nonempty : X.Nonempty :=
   ⟨x⟩
 
 end IsStable
+
+section SquarePreservation
+
+variable {Y : SSet.{u}}
+
+/-- A map `F` preserving finite limits sends pullback squares to pullback squares. -/
+lemma PreservesFiniteLimits.isPullbackSquare_comp (F : X ⟶ Y) [PreservesFiniteLimits F]
+    {σ : Δ[1] ⊗ Δ[1] ⟶ X} (hσ : IsPullbackSquare σ) : IsPullbackSquare (σ ≫ F) := by
+  have h : 𝟙 _ ≫ square.cospan σ ≫ F = square.cospan (σ ≫ F) := by
+    simp only [Category.id_comp, square.cospan_def, Category.assoc]
+  rw [isPullbackSquare_iff, ← square.map_app_cone σ F h]
+  exact PreservesFiniteLimits.isLimit_map h ((isPullbackSquare_iff σ).mp hσ)
+
+/-- A map `F` preserving finite colimits sends pushout squares to pushout squares. -/
+lemma PreservesFiniteColimits.isPushoutSquare_comp (F : X ⟶ Y) [PreservesFiniteColimits F]
+    {σ : Δ[1] ⊗ Δ[1] ⟶ X} (hσ : IsPushoutSquare σ) : IsPushoutSquare (σ ≫ F) := by
+  have h : 𝟙 _ ≫ square.span σ ≫ F = square.span (σ ≫ F) := by
+    simp only [Category.id_comp, square.span_def, Category.assoc]
+  rw [isPushoutSquare_iff, ← square.map_app_cocone σ F h]
+  exact PreservesFiniteColimits.isColimit_map h ((isPushoutSquare_iff σ).mp hσ)
+
+/-- A map `F` between stable quasicategories preserves pullback squares if and only if
+it preserves pushout squares, by the square comparison in `SSet.IsStable` in both
+the source and target. This statement concerns squares only. -/
+theorem preservesPullbackSquares_iff_preservesPushoutSquares (F : X ⟶ Y)
+    [X.Quasicategory] [Y.Quasicategory] [X.IsStable] [Y.IsStable] :
+    (∀ ⦃σ : Δ[1] ⊗ Δ[1] ⟶ X⦄, IsPullbackSquare σ → IsPullbackSquare (σ ≫ F)) ↔
+      (∀ ⦃σ : Δ[1] ⊗ Δ[1] ⟶ X⦄, IsPushoutSquare σ → IsPushoutSquare (σ ≫ F)) := by
+  constructor
+  · intro h σ hσ
+    exact (IsStable.isPullbackSquare_iff_isPushoutSquare (σ ≫ F)).mp
+      (h ((IsStable.isPullbackSquare_iff_isPushoutSquare σ).mpr hσ))
+  · intro h σ hσ
+    exact (IsStable.isPullbackSquare_iff_isPushoutSquare (σ ≫ F)).mpr
+      (h ((IsStable.isPullbackSquare_iff_isPushoutSquare σ).mp hσ))
+
+end SquarePreservation
 
 /-- An empty simplicial set is not stable, since it has no zero vertex. -/
 theorem not_isStable_of_not_nonempty [X.Quasicategory] (hX : ¬ X.Nonempty) : ¬ X.IsStable :=

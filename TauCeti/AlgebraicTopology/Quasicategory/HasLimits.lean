@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.SimplicialSet.Finite
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit
 public import TauCeti.AlgebraicTopology.SimplicialSet.ULift
 
@@ -21,6 +22,11 @@ the limit cones over such diagrams to limit cones, and dually *preserves colimit
 (`SSet.PreservesColimitsOfSize.{w} F`) through `SSet.coslice.map`. These are the small limits
 and colimits of a quasicategory, through which complete, cocomplete and presentable
 quasicategories and continuous and cocontinuous functors are defined.
+
+A simplicial map preserves finite limits or finite colimits (`SSet.PreservesFiniteLimits` or
+`SSet.PreservesFiniteColimits`) if the corresponding slice or coslice maps preserve limit cones or
+colimit cocones over `SSet.Finite` indexing shapes. Isomorphisms and composites of preserving maps
+preserve these cones and cocones.
 
 Slices and coslices are only formed for a diagram and a simplicial set in one universe. A diagram
 indexed by a simplicial set `K` of the universe `w` is therefore a map from the universe lift
@@ -126,6 +132,28 @@ class PreservesColimitsOfSize {C D : SSet.{max w u}} (F : C ⟶ D) : Prop where
     coslice.IsColimit q ((coslice.map (𝟙 _) F h).app _ c)
 
 variable {C D E : SSet.{max w u}}
+
+section Finite
+
+variable {C D : SSet.{u}}
+
+/-- A simplicial map `F` preserves finite limits if it sends limit cones indexed by
+`SSet.Finite` shapes to limit cones. -/
+class PreservesFiniteLimits (F : C ⟶ D) : Prop where
+  /-- Postcomposition by `F` preserves each limit cone with finite base. -/
+  isLimit_map ⦃K : SSet.{u}⦄ [K.Finite] ⦃p : K ⟶ C⦄ ⦃q : K ⟶ D⦄
+    (h : 𝟙 K ≫ p ≫ F = q) ⦃c : (slice p) _⦋0⦌⦄ (hc : slice.IsLimit p c) :
+    slice.IsLimit q ((slice.map (𝟙 K) F h).app _ c)
+
+/-- A simplicial map `F` preserves finite colimits if it sends colimit cocones indexed by
+`SSet.Finite` shapes to colimit cocones. -/
+class PreservesFiniteColimits (F : C ⟶ D) : Prop where
+  /-- Postcomposition by `F` preserves each colimit cocone with finite base. -/
+  isColimit_map ⦃K : SSet.{u}⦄ [K.Finite] ⦃p : K ⟶ C⦄ ⦃q : K ⟶ D⦄
+    (h : 𝟙 K ≫ p ≫ F = q) ⦃c : (coslice p) _⦋0⦌⦄ (hc : coslice.IsColimit p c) :
+    coslice.IsColimit q ((coslice.map (𝟙 K) F h).app _ c)
+
+end Finite
 
 namespace HasLimitsOfSize
 
@@ -517,5 +545,45 @@ theorem preservesColimitsOfSize_max_iff (F : C ⟶ D) :
     PreservesColimitsOfSize.{w, max w u} F ↔ PreservesColimitsOfSize.{w, u} F := by
   rw [← preservesLimitsOfSize_op_iff.{w, max w u}, ← preservesLimitsOfSize_op_iff.{w, u},
     preservesLimitsOfSize_max_iff.{w, u}]
+
+section Finite
+
+variable {C D E : SSet.{u}}
+
+/-- A map `F` preserving all limits in the ambient universe preserves finite limits. -/
+instance PreservesFiniteLimits.of_preservesLimitsOfSize (F : C ⟶ D)
+    [PreservesLimitsOfSize.{u, u} F] : PreservesFiniteLimits F where
+  isLimit_map _ _ _ _ h _ hc :=
+    (preservesLimitsOfSize_iff_forall_isLimit_map.{u, u} F).mp inferInstance h hc
+
+/-- A map `F` preserving all colimits in the ambient universe preserves finite colimits. -/
+instance PreservesFiniteColimits.of_preservesColimitsOfSize (F : C ⟶ D)
+    [PreservesColimitsOfSize.{u, u} F] : PreservesFiniteColimits F where
+  isColimit_map _ _ _ _ h _ hc :=
+    (preservesColimitsOfSize_iff_forall_isColimit_map.{u, u} F).mp inferInstance h hc
+
+/-- A composite of maps preserving finite limits preserves finite limits. -/
+instance PreservesFiniteLimits.comp (F : C ⟶ D) (G : D ⟶ E) [PreservesFiniteLimits F]
+    [PreservesFiniteLimits G] : PreservesFiniteLimits (F ≫ G) where
+  isLimit_map _ _ p q h c hc := by
+    have h' : 𝟙 _ ≫ (p ≫ F) ≫ G = q := by simpa only [Category.assoc] using h
+    have e : slice.map (𝟙 _) F (Category.id_comp _) ≫ slice.map (𝟙 _) G h' =
+        slice.map (𝟙 _) (F ≫ G) h := by
+      simp only [slice.map_comp, Category.id_comp]
+    rw [← e, comp_app, ConcreteCategory.comp_apply]
+    exact PreservesFiniteLimits.isLimit_map h' (PreservesFiniteLimits.isLimit_map _ hc)
+
+/-- A composite of maps preserving finite colimits preserves finite colimits. -/
+instance PreservesFiniteColimits.comp (F : C ⟶ D) (G : D ⟶ E) [PreservesFiniteColimits F]
+    [PreservesFiniteColimits G] : PreservesFiniteColimits (F ≫ G) where
+  isColimit_map _ _ p q h c hc := by
+    have h' : 𝟙 _ ≫ (p ≫ F) ≫ G = q := by simpa only [Category.assoc] using h
+    have e : coslice.map (𝟙 _) F (Category.id_comp _) ≫ coslice.map (𝟙 _) G h' =
+        coslice.map (𝟙 _) (F ≫ G) h := by
+      simp only [coslice.map_comp, Category.id_comp]
+    rw [← e, comp_app, ConcreteCategory.comp_apply]
+    exact PreservesFiniteColimits.isColimit_map h' (PreservesFiniteColimits.isColimit_map _ hc)
+
+end Finite
 
 end SSet
