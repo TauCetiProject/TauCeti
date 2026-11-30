@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 import TauCeti.Algebra.DualNumber.Flat
 
@@ -25,19 +24,16 @@ and closed immersions, respectively.
 public section
 
 open AlgebraicGeometry TrivSqZeroExt
-open scoped DualNumber
 
 namespace DualNumber
 
 variable (R : Type*) [CommRing R]
 
-attribute [local instance] TrivSqZeroExt.algebraBase in
 /-- Over a nonzero commutative ring, the dual-number augmentation is not flat on spectra. -/
 theorem not_flat_specMap_fstHom [Nontrivial R] :
     ¬ Flat (Spec.map (CommRingCat.ofHom (fstHom R R R).toRingHom)) := by
-  have hmap : algebraMap R[ε] R = (fstHom R R R).toRingHom :=
-    RingHom.algebraMap_toAlgebra _
-  rw [Flat.SpecMap_iff, CommRingCat.hom_ofHom, ← hmap, RingHom.flat_algebraMap_iff]
+  rw [Flat.SpecMap_iff, CommRingCat.hom_ofHom, ← algebraMap_eq_fstHom R]
+  rw [@RingHom.flat_algebraMap_iff (DualNumber R) R _ _ (algebraBase R R)]
   exact not_flat_augmentation R
 
 end DualNumber

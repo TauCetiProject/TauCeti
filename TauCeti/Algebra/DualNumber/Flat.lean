@@ -7,14 +7,15 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.DualNumber.Basic
-import Mathlib.RingTheory.Ideal.Pure
+import TauCeti.RingTheory.Ideal.Pure
 
 /-!
 # Flatness of the dual-number augmentation
 
-Over a nonzero commutative ring, `DualNumber.not_flat_augmentation` shows that the
-augmentation module is not flat: `Ideal.isIdempotentElem_of_pure` would make the nonzero
-square-zero kernel idempotent. See the Stacks Project, Tag `04PS`.
+Over a nonzero commutative ring, `DualNumber.not_flat_augmentation` applies
+`AlgHom.flat_iff_forall_exists_eq_mul_of_surjective`: flatness would force `ε` to equal its
+product with another kernel element, which vanishes by `TrivSqZeroExt.kerIdeal_sq`.
+See the Stacks Project, Tag `04PS`.
 -/
 
 public section
@@ -28,29 +29,20 @@ attribute [local instance] TrivSqZeroExt.algebraBase in
 /-- Over a nonzero commutative ring, the base ring is not flat as a module over the dual numbers
 via the augmentation. -/
 theorem not_flat_augmentation (R : Type*) [CommRing R] [Nontrivial R] :
-    ¬ Module.Flat R[ε] R := fun _ ↦ by
-  have hmap : algebraMap R[ε] R = (fstHom R R R : R[ε] →+* R) :=
-    RingHom.algebraMap_toAlgebra _
-  have hsurj : Function.Surjective (Algebra.linearMap R[ε] R) := by
-    intro r
-    obtain ⟨x, hx⟩ := fst_surjective (R := R) (M := R) r
-    exact ⟨x, by simpa only [Algebra.linearMap_apply, hmap, AlgHom.coe_toRingHom,
-      fstHom_apply] using hx⟩
-  have hker : LinearMap.ker (Algebra.linearMap R[ε] R) = kerIdeal R R := by
-    ext x
-    simp only [LinearMap.mem_ker, Algebra.linearMap_apply, hmap, kerIdeal, RingHom.mem_ker,
-      AlgHom.coe_toRingHom]
-  have e : (R[ε] ⧸ kerIdeal R R) ≃ₗ[R[ε]] R := by
-    rw [← hker]
-    exact (Algebra.linearMap R[ε] R).quotKerEquivOfSurjective hsurj
-  have : (kerIdeal R R).Pure := Module.Flat.of_linearEquiv e
-  have hsq : kerIdeal R R ^ 2 = kerIdeal R R := by
+    ¬ Module.Flat R[ε] R := fun hflat ↦ by
+  rw [← RingHom.flat_algebraMap_iff, algebraMap_eq_fstHom] at hflat
+  have hε : fstHom R R R ε = 0 := by rw [fstHom_apply, fst_eps]
+  obtain ⟨y, hy, heq⟩ :=
+    (AlgHom.flat_iff_forall_exists_eq_mul_of_surjective (fstHom R R R) fst_surjective).mp
+      hflat ε hε
+  have hεmem : (ε : R[ε]) ∈ kerIdeal R R := by
+    simpa only [kerIdeal, RingHom.mem_ker, AlgHom.coe_toRingHom] using hε
+  have hymem : y ∈ kerIdeal R R := by
+    simpa only [kerIdeal, RingHom.mem_ker, AlgHom.coe_toRingHom] using hy
+  have hmul : ε * y ∈ kerIdeal R R ^ 2 := by
     rw [pow_two]
-    exact (kerIdeal R R).isIdempotentElem_of_pure.eq
-  rw [kerIdeal_sq] at hsq
-  have hε : (ε : R[ε]) ∈ kerIdeal R R := by
-    simp only [kerIdeal, RingHom.mem_ker, fstHom_apply, fst_eps]
-  rw [← hsq] at hε
-  exact eps_ne_zero (Ideal.mem_bot.mp hε)
+    exact Ideal.mul_mem_mul hεmem hymem
+  rw [kerIdeal_sq] at hmul
+  exact eps_ne_zero (heq.trans (Ideal.mem_bot.mp hmul))
 
 end DualNumber
