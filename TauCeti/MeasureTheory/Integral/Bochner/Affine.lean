@@ -79,14 +79,12 @@ theorem integrableOn_image_affine_iff (L : V ≃L[ℝ] V) (p : V) (f : V → E) 
   simpa only [he, IntegrableOn, Function.comp_def] using h
 
 /-- Precomposition with a linear automorphism preserves integrability for an additive Haar
-measure. -/
+measure: the case `p = 0`, `s = univ` of `integrableOn_image_affine_iff`. -/
 theorem _root_.MeasureTheory.Integrable.comp_linearEquiv {μ : Measure V} [μ.IsAddHaarMeasure]
     {f : V → E} (hf : Integrable f μ) (A : V ≃ₗ[ℝ] V) : Integrable (f ∘ A) μ := by
-  refine Integrable.comp_measurable ?_
-    (LinearMap.continuous_of_finiteDimensional (A : V →ₗ[ℝ] V)).measurable
-  rw [← LinearEquiv.coe_coe,
-    Measure.map_linearMap_addHaar_eq_smul_addHaar μ (LinearEquiv.isUnit_det' A).ne_zero]
-  exact hf.smul_measure ENNReal.ofReal_ne_top
+  have h := (integrableOn_image_affine_iff A.toContinuousLinearEquiv 0 f univ μ).1
+  simpa [IntegrableOn, image_univ_of_surjective A.surjective, Function.comp_def] using
+    h hf.integrableOn
 
 end ContinuousLinearEquiv
 

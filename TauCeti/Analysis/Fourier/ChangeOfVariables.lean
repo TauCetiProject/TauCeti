@@ -72,8 +72,8 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
 * `VectorFourier.fourierIntegral_smul_measure`,
   `VectorFourier.fourierIntegral_fourierIntegral_smul_measure`: rescaling the measures by `c`
   multiplies the transform by `c` and the double transform by `c ^ 2`.
-* `VectorFourier.fourierIntegral_compLeft`: the transform for the pairing `(x, y) ↦ L (A x) y` is
-  `|det A|⁻¹` times the transform of `f ∘ A⁻¹` for `L`.
+* `VectorFourier.fourierIntegral_comp_linearEquiv`: the transform for the pairing
+  `(x, y) ↦ L (A x) y` is `|det A|⁻¹` times the transform of `f ∘ A⁻¹` for `L`.
 * `VectorFourier.fourierIntegral_eq_fourierIntegral_flip`: if `L (τ x) y = L y x`, the transform
   for `L` at `z` is the transform for `L.flip` at `τ z`.
 -/
@@ -327,7 +327,7 @@ theorem integrable_fourierIntegral_smul_measure_iff [MeasurableSpace W] (e : Add
 omit [MeasurableSpace V] in
 /-- The transposed pairing of `(x, y) ↦ L (A x) y` evaluates the transform for `L.flip` at
 `A z`. -/
-theorem fourierIntegral_flip_compLeft [MeasurableSpace W] (e : AddChar 𝕜 Circle) (ν : Measure W)
+theorem fourierIntegral_flip_comp [MeasurableSpace W] (e : AddChar 𝕜 Circle) (ν : Measure W)
     (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) (A : U →ₗ[𝕜] V) (g : W → E) (z : U) :
     fourierIntegral e ν (L ∘ₗ A).flip g z = fourierIntegral e ν L.flip g (A z) := by
   simp [fourierIntegral]
@@ -348,8 +348,8 @@ variable {V W E : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimen
 /-- **Changing the pairing.** For a linear automorphism `A` of a finite-dimensional real vector
 space and an additive Haar measure, the transform for the pairing `(x, y) ↦ L (A x) y` is
 `|det A|⁻¹` times the transform of `f ∘ A⁻¹` for `L`. -/
-theorem fourierIntegral_compLeft (e : AddChar ℝ Circle) (μ : Measure V) [μ.IsAddHaarMeasure]
-    (L : V →ₗ[ℝ] W →ₗ[ℝ] ℝ) (A : V ≃ₗ[ℝ] V) (f : V → E) :
+theorem fourierIntegral_comp_linearEquiv (e : AddChar ℝ Circle) (μ : Measure V)
+    [μ.IsAddHaarMeasure] (L : V →ₗ[ℝ] W →ₗ[ℝ] ℝ) (A : V ≃ₗ[ℝ] V) (f : V → E) :
     fourierIntegral e μ (L ∘ₗ (A : V →ₗ[ℝ] V)) f =
       |LinearMap.det (A : V →ₗ[ℝ] V)|⁻¹ • fourierIntegral e μ L (f ∘ A.symm) := by
   ext w
