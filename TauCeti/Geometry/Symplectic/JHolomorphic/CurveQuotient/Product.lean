@@ -83,13 +83,11 @@ private theorem eventually_forall_ne_mk_frontier
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {V : Set S} {z : S}
     (hfr : ∀ y ∈ frontier V, mk I u y ≠ mk I u z) :
     ∀ᶠ w in 𝓝 z, ∀ y ∈ frontier V, mk I u y ≠ mk I u w := by
-  have hclosed := isClosedMap_mk hu hJu hne _ (isClosed_frontier (s := V))
-  have hmem : mk I u z ∉ mk I u '' frontier V := by
-    rintro ⟨y, hy, heq⟩
-    exact hfr y hy heq
-  filter_upwards [continuous_mk.continuousAt.preimage_mem_nhds
-    (hclosed.isOpen_compl.mem_nhds hmem)] with w hw y hy heq
-  exact hw ⟨y, hy, heq⟩
+  have h := (isClosedMap_mk hu hJu hne).eventually_nhds_fiber
+    (p := fun y ↦ y ∉ frontier V) (mk I u z) fun y hy ↦
+      isClosed_frontier.compl_mem_nhds (fun hyV ↦ hfr y hyV hy)
+  filter_upwards [continuous_mk.continuousAt.eventually h] with w hw y hy heq
+  exact hw y heq hy
 
 /-- Away from the critical values and fibres meeting the frontier of `V`, the pullback of the
 local product is holomorphic. -/
@@ -146,7 +144,8 @@ private theorem continuousAt_branchProduct_comp_mk
     exact norm_branchProduct_le (hfin _) hb hw rfl
   · simpa only [hφz, norm_zero] using hφ.norm.tendsto
 
-/-- The centred product is continuous on the topological quotient. -/
+/-- For a function continuous at `z` that vanishes there and has norm at most one on `V`,
+the branch product is continuous at the class `mk I u z` of the centre. -/
 theorem continuousAt_branchProduct
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
@@ -159,8 +158,8 @@ theorem continuousAt_branchProduct
     ← (isOpenMap_mk hu hJu hne).map_nhds_eq continuous_mk.continuousAt]
   exact tendsto_map'_iff.2 hc
 
-/-- The critical point is removable for the local product. The frontier condition prevents a
-factor from entering or leaving the product near the base fibre. -/
+/-- The pullback of the local branch product is holomorphic at a centre `z ∈ V` whose quotient
+fibre avoids the frontier of `V`. -/
 theorem mdifferentiableAt_branchProduct_comp_mk
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
@@ -172,18 +171,14 @@ theorem mdifferentiableAt_branchProduct_comp_mk
   have hc := (continuousAt_branchProduct hu hJu hne
     (hV.mem_nhds hz) (hφ z hz).continuousAt hφz hb).comp continuous_mk.continuousAt
   have hfr' := eventually_forall_ne_mk_frontier hu hJu hne hfr
-  have hB : ((criticalValuePreimage I u) \ {z})ᶜ ∈ 𝓝 z :=
-    ((finite_criticalValuePreimage (hu.of_le one_le_two) hJu hne).sdiff).isClosed.compl_mem_nhds
-      fun h ↦ h.2 rfl
+  have hB := compl_criticalValuePreimage_mem_nhdsNE (hu.of_le one_le_two) hJu hne z
   refine mdifferentiableAt_of_continuousAt_of_eventually_nhdsNE hc ?_
-  filter_upwards [self_mem_nhdsWithin, hfr'.filter_mono nhdsWithin_le_nhds,
-    nhdsWithin_le_nhds hB] with w hw hfw hwB
-  exact mdifferentiableAt_branchProduct_comp_mk_of_notMem hu hJu hV hφ
-    (fun h ↦ hwB ⟨h, hw⟩) hfw
+  filter_upwards [hfr'.filter_mono nhdsWithin_le_nhds, hB] with w hfw hwB
+  exact mdifferentiableAt_branchProduct_comp_mk_of_notMem hu hJu hV hφ hwB hfw
 
-/-- A centred holomorphic coordinate with an isolated zero yields, in every prescribed
-neighbourhood, a branch product holomorphic across the critical point. Its only zero on the
-quotient is the class of the centre. -/
+/-- A function holomorphic near `z` with an isolated zero at `z` yields, in every prescribed
+neighbourhood, a branch product whose pullback is holomorphic near `z`. Its only zero on the
+quotient is the class of `z`. -/
 theorem exists_isOpen_branchProduct
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
@@ -212,15 +207,13 @@ theorem exists_isOpen_branchProduct
     exact hzV
   have hd := mdifferentiableAt_branchProduct_comp_mk hu hJu hne hVo hzV hVφ hφz hVb hfr
   have hfr' := eventually_forall_ne_mk_frontier hu hJu hne hfr
-  have hB : ((criticalValuePreimage I u) \ {z})ᶜ ∈ 𝓝 z :=
-    ((finite_criticalValuePreimage (hu.of_le one_le_two) hJu hne).sdiff).isClosed.compl_mem_nhds
-      fun h ↦ h.2 rfl
+  have hB := eventually_nhdsWithin_iff.1
+    (compl_criticalValuePreimage_mem_nhdsNE (hu.of_le one_le_two) hJu hne z)
   refine ⟨V, hVW, hVo, hzV, ?_, fun q ↦ ?_⟩
   · filter_upwards [hfr', hB] with w hfw hwB
     by_cases hwz : w = z
     · exact hwz ▸ hd
-    · exact mdifferentiableAt_branchProduct_comp_mk_of_notMem hu hJu hVo hVφ
-        (fun h ↦ hwB ⟨h, hwz⟩) hfw
+    · exact mdifferentiableAt_branchProduct_comp_mk_of_notMem hu hJu hVo hVφ (hwB hwz) hfw
   · have hfin := (finite_preimage_mk (hu.of_le one_le_two) hJu hne q).inter_of_right V
     rw [branchProduct_eq_zero_iff hfin]
     constructor

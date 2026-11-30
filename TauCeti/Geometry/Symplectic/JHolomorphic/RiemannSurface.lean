@@ -97,6 +97,8 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
   `TauCeti.finite_criticalValuePreimage`: on a compact connected Riemann surface the fibres, the
   critical set and the preimage of the critical values of a nonconstant `C¹` pseudoholomorphic map
   are finite.
+* `TauCeti.compl_criticalValuePreimage_mem_nhdsNE`: the preimage of the critical values is avoided
+  on a punctured neighbourhood of every source point.
 * `TauCeti.germFactorsThrough_of_frequently_mem_image`, `TauCeti.germFactorsThrough_of_tendsto`:
   accumulating coincidences factor a pseudoholomorphic curve (McDuff–Salamon, Lemma 2.4.3).
 * `TauCeti.germFactorsThrough_iff_frequently_mem_image`: holomorphic factorization of germs at an
@@ -655,5 +657,14 @@ theorem finite_criticalValuePreimage [CompactSpace S] [PreconnectedSpace S]
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : (criticalValuePreimage I u).Finite :=
   ((finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic hu hJu hne).image u).preimage' fun y _ ↦
     finite_preimage_singleton_of_isPseudoholomorphic hu hJu hne y
+
+/-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Riemann surface, the
+points near `z` other than `z` lie outside the finite set `u⁻¹(u(Crit u))`. -/
+theorem compl_criticalValuePreimage_mem_nhdsNE [CompactSpace S] [PreconnectedSpace S]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (z : S) : (criticalValuePreimage I u)ᶜ ∈ 𝓝[≠] z := by
+  have := ChartedSpace.t1Space ℂ S
+  simpa [← compl_eq_univ_sdiff] using nhdsNE_of_nhdsNE_sdiff_finite (x := z) univ_mem
+    (finite_criticalValuePreimage hu hJu hne).to_subtype
 
 end TauCeti

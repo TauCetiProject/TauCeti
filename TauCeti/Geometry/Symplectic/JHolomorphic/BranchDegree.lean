@@ -662,7 +662,6 @@ theorem eventually_exists_germFactorsThrough_of_mem_coincidentBranchClosure [Com
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     {a b : S} (hab : (a, b) ∈ coincidentBranchClosure I u) {W : Set S} (hW : W ∈ 𝓝 a) :
     ∀ᶠ z in 𝓝 b, z ∉ criticalValuePreimage I u → ∃ ζ ∈ W, GermFactorsThrough u z u ζ := by
-  have := ChartedSpace.t1Space ℂ S
   set B := criticalValuePreimage I u
   have hu₁ : ContMDiff 𝓘(ℝ, ℂ) I 1 u := hu.of_le one_le_two
   have hval : u a = u b := apply_eq_of_mem_coincidentBranchClosure hu.continuous hab
@@ -680,8 +679,7 @@ theorem eventually_exists_germFactorsThrough_of_mem_coincidentBranchClosure [Com
     exists_isClosed_mem_nhds_eventually_preimage_subset (b := b) hu₁ hJu hne hW
   obtain ⟨V, hV, hVU, hVc⟩ := exists_mem_nhds_subset_isConnected_sdiff_singleton (E := ℂ)
     (by rw [Complex.rank_real_complex]; exact Nat.one_lt_ofNat) b (inter_mem hTfib
-      (((finite_criticalValuePreimage hu₁ hJu hne).sdiff (t := {b})).isClosed.compl_mem_nhds
-        fun h ↦ h.2 rfl))
+      (eventually_nhdsWithin_iff.1 (compl_criticalValuePreimage_mem_nhdsNE hu₁ hJu hne b)))
   have hP : ∀ z ∈ V, z ∉ B → z ∈ V \ {b} := fun z hzV hzB ↦ ⟨hzV, fun h ↦ hzB (h ▸ hb)⟩
   -- The points with a coincident branch in `interior T` form an open set `R`, by continuation of
   -- factorizations, whose complement is open near the points of `V \ {b}`, since points unrelated
@@ -691,7 +689,7 @@ theorem eventually_exists_germFactorsThrough_of_mem_coincidentBranchClosure [Com
     hzζ.eventually_exists_germFactorsThrough (isOpen_interior.mem_nhds hζ)
   have hRc : ∀ z ∈ V \ {b}, z ∉ R → Rᶜ ∈ 𝓝 z := fun z hz hzR ↦
     eventually_not_exists_germFactorsThrough_of_preimage_subset hu hJu hTc
-      (fun h ↦ (hVU hz.1).2 ⟨h, hz.2⟩) (hVU hz.1).1 hzR
+      ((hVU hz.1).2 hz.2) (hVU hz.1).1 hzR
   -- `R` meets `V \ {b}`, as `a` and `b` are limits of related points, so it contains `V \ {b}`.
   obtain ⟨⟨α, β⟩, ⟨hα, hβ⟩, hαB, hαβ⟩ := mem_closure_iff_nhds.1 hab _ (prod_mem_nhds
     (isOpen_interior.mem_nhds (mem_interior_iff_mem_nhds.2 hT)) (interior_mem_nhds.2 hV))
@@ -750,15 +748,6 @@ theorem finite_setOf_mem_coincidentBranchClosure [CompactSpace S] [PreconnectedS
     {ζ | (z, ζ) ∈ coincidentBranchClosure I u}.Finite :=
   (finite_preimage_singleton_of_isPseudoholomorphic hu hJu hne (u z)).subset fun _ hζ ↦
     (apply_eq_of_mem_coincidentBranchClosure hu.continuous hζ).symm
-
-/-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Riemann surface, the
-points near `z` other than `z` lie outside the finite set `u⁻¹(u(Crit u))`. -/
-private theorem compl_criticalValuePreimage_mem_nhdsNE [CompactSpace S] [PreconnectedSpace S]
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (z : S) : (criticalValuePreimage I u)ᶜ ∈ 𝓝[≠] z := by
-  have := ChartedSpace.t1Space ℂ S
-  simpa [← compl_eq_univ_sdiff] using nhdsNE_of_nhdsNE_sdiff_finite (x := z) univ_mem
-    (finite_criticalValuePreimage hu hJu hne).to_subtype
 
 /-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Riemann surface, a
 property holding near `z` holds at some point outside `u⁻¹(u(Crit u))`. -/
@@ -846,8 +835,10 @@ private theorem eventually_of_mem_coincidentBranchClosure [CompactSpace S] [Prec
 
 /-! ### Local multiplicities -/
 
-/-- The coincident partners in an open set, when none lies on its frontier, admit a local
-holomorphic enumeration by the partners at the base point. -/
+/-- Let `w` lie outside `u⁻¹(u(Crit u))`, and suppose no coincident partner of `w` lies on the
+frontier of `V`. For each partner `ζ` there is a map `ψ ζ` holomorphic at `w` with `ψ ζ w = ζ`.
+For `w'` near `w`, evaluation of these maps at `w'` bijects the partners of `w` in `V` with
+the partners of `w'` in `V`. -/
 theorem exists_eventually_inter_setOf_germFactorsThrough_eq_image [CompactSpace S]
     [PreconnectedSpace S] [T2Space S] [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)

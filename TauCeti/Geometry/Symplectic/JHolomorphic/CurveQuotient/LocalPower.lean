@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.LocalMultiplicity
 import TauCeti.Analysis.Complex.RiemannSurface.LocalNormalForm
 import TauCeti.Analysis.Analytic.Order
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Complex.Chart
 
 /-!
 # Exact multiplicity and power coordinates for branch products
@@ -37,21 +38,6 @@ variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
   {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace N] [ChartedSpace H N] {u : S → N}
-
-omit [IsManifold 𝓘(ℂ) ∞ S] in
-private theorem eventually_norm_chart_le {a b : OpenPartialHomeomorph S ℂ}
-    (ha : a ∈ maximalAtlas 𝓘(ℂ) 1 S) (hb : b ∈ maximalAtlas 𝓘(ℂ) 1 S)
-    {z : S} (hza : z ∈ a.source) (hzb : z ∈ b.source) (ha0 : a z = 0)
-    (hb0 : b z = 0) :
-    ∃ C > 0, ∀ᶠ y in 𝓝 z, ‖a y‖ ≤ C * ‖b y‖ := by
-  have hd := (analyticAt_symm_trans hb ha hzb hza).differentiableAt.isBigO_sub
-  obtain ⟨C, hC, he⟩ := Asymptotics.isBigO_iff'.1 hd
-  have hbz : b.symm 0 = z := hb0 ▸ b.left_inv hzb
-  refine ⟨C, hC, ?_⟩
-  filter_upwards [(b.continuousAt hzb).tendsto.eventually he,
-    b.open_source.mem_nhds hzb] with y hy hyb
-  simpa only [Function.comp_apply, b.left_inv hyb, b.left_inv hzb, ha0, hb0, hbz,
-    sub_zero] using hy
 
 omit [IsManifold 𝓘(ℂ) ∞ S] in
 private theorem norm_branchProduct_bounds {V : Set S} {φ : S → ℂ}
@@ -89,13 +75,12 @@ private theorem eventually_forall_mem_of_mk_eq
     (his : ∀ y ∈ closure V, mk I u y = mk I u z → y = z) (hG : IsOpen G) (hzG : z ∈ G) :
     ∀ᶠ w in 𝓝 z, ∀ y ∈ V, mk I u y = mk I u w → y ∈ G := by
   have hc : IsClosed (closure V \ G) := isClosed_closure.sdiff hG
-  have hn : mk I u z ∉ mk I u '' (closure V \ G) := by
-    rintro ⟨y, ⟨hyV, hyG⟩, hy⟩
-    exact hyG (his y hyV hy ▸ hzG)
-  filter_upwards [continuous_mk.continuousAt.preimage_mem_nhds
-    ((isClosedMap_mk hu hJu hne _ hc).isOpen_compl.mem_nhds hn)] with w hw y hy hyw
+  have h := (isClosedMap_mk hu hJu hne).eventually_nhds_fiber
+    (p := fun y ↦ y ∉ closure V \ G) (mk I u z) fun y hy ↦
+      hc.compl_mem_nhds (fun hy' ↦ hy'.2 (his y hy'.1 hy ▸ hzG))
+  filter_upwards [continuous_mk.continuousAt.eventually h] with w hw y hy hyw
   by_contra hyG
-  exact hw ⟨y, ⟨subset_closure hy, hyG⟩, hyw⟩
+  exact hw y hyw ⟨subset_closure hy, hyG⟩
 
 private theorem not_eventuallyConst_branchProduct_comp_mk
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
@@ -132,21 +117,21 @@ private theorem eventually_norm_branchProduct_bounds
         ‖χ w‖ ^ coincidentBranchMultiplicity I u z ∧
       ‖χ w‖ ^ coincidentBranchMultiplicity I u z ≤
         D ^ coincidentBranchMultiplicity I u z * ‖branchProduct V φ (mk I u w)‖ := by
-  obtain ⟨C, -, hnormC⟩ := eventually_norm_chart_le hφ hχ hzφ hzχ hφ0 hχ0
-  obtain ⟨D, -, hnormD⟩ := eventually_norm_chart_le hχ hφ hzχ hzφ hχ0 hφ0
+  obtain ⟨C, -, hnormC⟩ := exists_pos_eventually_norm_sub_le_of_mem_maximalAtlas hφ hχ hzφ hzχ
+  obtain ⟨D, -, hnormD⟩ := exists_pos_eventually_norm_sub_le_of_mem_maximalAtlas hχ hφ hzχ hzφ
+  simp only [hφ0, hχ0, sub_zero] at hnormC hnormD
   obtain ⟨G, hGsub, hGo, hzG⟩ := mem_nhds_iff.1
     (inter_mem (χ.open_source.mem_nhds hzχ) (inter_mem hnormC hnormD))
   have hpartners := eventually_forall_mem_of_mk_eq hu hJu hne his hGo hzG
   have hepos := coincidentBranchMultiplicity_pos hu hJu hne z
-  have hB : ((criticalValuePreimage I u) \ {z})ᶜ ∈ 𝓝 z :=
-    ((finite_criticalValuePreimage (hu.of_le one_le_two) hJu hne).sdiff).isClosed.compl_mem_nhds
-      fun h ↦ h.2 rfl
+  have hB := eventually_nhdsWithin_iff.1
+    (compl_criticalValuePreimage_mem_nhdsNE (hu.of_le one_le_two) hJu hne z)
   refine ⟨C, D, ?_⟩
   filter_upwards [hpartners, hcount, χ.open_source.mem_nhds hzχ, hB]
     with w hw hc hwχ hwB
   by_cases hwz : w = z
   · simp [hwz, hpow z hzχ, hχ0, zero_pow hepos.ne', zero_pow hk.ne']
-  have hwreg : w ∉ criticalValuePreimage I u := fun h ↦ hwB ⟨h, hwz⟩
+  have hwreg : w ∉ criticalValuePreimage I u := hwB hwz
   have hfin := (finite_preimage_mk (hu.of_le one_le_two) hJu hne (mk I u w)).inter_of_right V
   have hnorm (y) (hy : y ∈ hfin.toFinset) : ‖χ y‖ = ‖χ w‖ := by
     obtain ⟨hyV, hyq⟩ := hfin.mem_toFinset.1 hy
@@ -222,8 +207,11 @@ theorem localMultiplicity_branchProduct_comp_mk
   simpa only [chartAt_self_eq, OpenPartialHomeomorph.refl_apply, hf0, sub_zero,
     hχ0, Function.comp_def, id_eq] using hnat
 
-/-- The branch product has a power coordinate of exponent `e_z` in an arbitrarily small
-neighbourhood. This is the local branch model in McDuff–Salamon, Proposition 2.5.1. -/
+/-- There is an open neighbourhood `V ⊆ W ∩ φ.source` of `z` on which to take the branch product.
+Its pullback is holomorphic near `z` and has vanishing order `coincidentBranchMultiplicity I u z`,
+and its only zero on the quotient is `mk I u z`. On a centred chart with source in `V`, the
+pullback is the chart coordinate raised to that order. This is the local branch model in
+McDuff–Salamon, Proposition 2.5.1. -/
 theorem exists_isOpen_branchProduct_eq_pow
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
