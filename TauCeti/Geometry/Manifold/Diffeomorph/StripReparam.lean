@@ -55,6 +55,14 @@ reparametrization of the inverse (`Diffeomorph.stripReparam`). The diffeotopy of
 by a family `ρ t`, `t ∈ [0, 1]`, starting at `ρ 0 = id`, is in
 `TauCeti.Geometry.Diffeomorphism.Diffeotopy.StripReparam`.
 
+**Derivative.** On the horizontal strip the derivative of the reparametrization sends `(v, b)` to
+`(∂₁φ v + ∂₂φ (dρ b), b)`, the partial derivatives of the first component `φ` of `F` being taken
+at `(z, ρ w)` (`TauCeti.mfderiv_stripReparam_of_mem_right`). On the vertical strip, for `F`
+preserving the strip leaves, it sends `(v, b)` to `(v, ∂₁θ (dρ v) + ∂₂θ b)` for the second
+component `θ` of `F` at `(ρ z, w)` (`TauCeti.mfderiv_stripReparam_of_mem_left`). The positivity
+of the pulled-back product symplectic form on the coordinate planes, which these formulas give, is
+in `TauCeti.Geometry.Symplectic.Manifold.StripReparam`.
+
 This is the relative adjustment in Gromov's recognition of the standard symplectic `ℝ⁴` among
 symplectic `4`-manifolds standard at infinity. There `M = S²`, `F` is the diffeomorphism of
 `S² × S²` built from the two families of holomorphic spheres, normalized on the strips around the
@@ -311,6 +319,83 @@ theorem _root_.ContMDiff.stripReparam {ρ : M → M} (hF : ContMDiff (I.prod I) 
     (contMDiff_id.prodMk contMDiff_id)
 
 end Smooth
+
+/-! ### Derivative -/
+
+section Derivative
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {U : Set M} {F : M × M → M × M} {ρ : M → M} {z w : M}
+
+/-- **The derivative of the strip reparametrization on the horizontal strip.** At a point `(z, w)`
+with `w` in the open set `U`, the reparametrization is `(z, w) ↦ (φ (z, ρ w), w)` for the first
+component `φ` of `F`. Its derivative sends a tangent vector `(v, b)` to `(∂₁φ v + ∂₂φ (dρ b), b)`,
+the partial derivatives of `φ` being taken at `(z, ρ w)`. -/
+theorem mfderiv_stripReparam_of_mem_right (hU : IsOpen U) (hw : w ∈ U)
+    (hF : MDifferentiableAt (I.prod I) (I.prod I) F (z, ρ w)) (hρ : MDifferentiableAt I I ρ w)
+    (v : TangentSpace (I.prod I) (z, w)) :
+    mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) v =
+      (mfderiv I I (fun z' ↦ (F (z', ρ w)).1) z v.1 +
+        mfderiv I I (fun w' ↦ (F (z, w')).1) (ρ w) (mfderiv I I ρ w v.2), v.2) := by
+  have hloc : stripReparam U ρ F =ᶠ[𝓝 (z, w)] fun x ↦ ((F (x.1, ρ x.2)).1, x.2) := by
+    filter_upwards [(hU.preimage continuous_snd).mem_nhds hw] with x hx
+    exact stripReparam_of_mem_right hx
+  have hφ : MDifferentiableAt (I.prod I) I (fun x : M × M ↦ (F (x.1, ρ x.2)).1) (z, w) :=
+    mdifferentiableAt_fst.comp (z, w)
+      (hF.comp (z, w) (mdifferentiableAt_fst.prodMk (hρ.comp (z, w) mdifferentiableAt_snd)))
+  have hφ₂ : MDifferentiableAt I I (fun w' ↦ (F (z, w')).1) (ρ w) :=
+    mdifferentiableAt_fst.comp (ρ w) (hF.comp (ρ w) (mdifferentiableAt_const.prodMk
+      mdifferentiableAt_id))
+  -- The two partial derivatives of the first component, the second through `ρ`.
+  have hpart : mfderiv (I.prod I) I (fun x : M × M ↦ (F (x.1, ρ x.2)).1) (z, w) v =
+      mfderiv I I (fun z' ↦ (F (z', ρ w)).1) z v.1 +
+        mfderiv I I (fun w' ↦ (F (z, ρ w')).1) w v.2 :=
+    mfderiv_prod_eq_add_apply hφ
+  have hcomp : mfderiv I I (fun w' ↦ (F (z, ρ w')).1) w v.2 =
+      mfderiv I I (fun w' ↦ (F (z, w')).1) (ρ w) (mfderiv I I ρ w v.2) :=
+    mfderiv_comp_apply w hφ₂ hρ v.2
+  -- The derivative at `(z, w)` is read through the identity cast between equal points.
+  rw [hloc.mfderiv_eq, ContinuousLinearMap.comp_apply, mfderiv_prodMk hφ mdifferentiableAt_snd,
+    mfderiv_snd, ← hcomp, ← hpart]
+  rfl
+
+/-- **The derivative of the strip reparametrization on the vertical strip.** Let `F` preserve the
+strip leaves over the open set `U`. At a point `(z, w)` with `z ∈ U`, the reparametrization is
+`(z, w) ↦ (z, θ (ρ z, w))` for the second component `θ` of `F`. Its derivative sends a tangent
+vector `(v, b)` to `(v, ∂₁θ (dρ v) + ∂₂θ b)`, the partial derivatives of `θ` being taken at
+`(ρ z, w)`. -/
+theorem mfderiv_stripReparam_of_mem_left (hFU : PreservesStripLeaves U F) (hU : IsOpen U)
+    (hz : z ∈ U) (hF : MDifferentiableAt (I.prod I) (I.prod I) F (ρ z, w))
+    (hρ : MDifferentiableAt I I ρ z) (v : TangentSpace (I.prod I) (z, w)) :
+    mfderiv (I.prod I) (I.prod I) (stripReparam U ρ F) (z, w) v =
+      (v.1, mfderiv I I (fun z' ↦ (F (z', w)).2) (ρ z) (mfderiv I I ρ z v.1) +
+        mfderiv I I (fun w' ↦ (F (ρ z, w')).2) w v.2) := by
+  have hloc : stripReparam U ρ F =ᶠ[𝓝 (z, w)] fun x ↦ (x.1, (F (ρ x.1, x.2)).2) := by
+    filter_upwards [(hU.preimage continuous_fst).mem_nhds hz] with x hx
+    exact stripReparam_of_mem_left hFU hx
+  have hθ : MDifferentiableAt (I.prod I) I (fun x : M × M ↦ (F (ρ x.1, x.2)).2) (z, w) :=
+    mdifferentiableAt_snd.comp (z, w)
+      (hF.comp (z, w) ((hρ.comp (z, w) mdifferentiableAt_fst).prodMk mdifferentiableAt_snd))
+  have hθ₁ : MDifferentiableAt I I (fun z' ↦ (F (z', w)).2) (ρ z) :=
+    mdifferentiableAt_snd.comp (ρ z) (hF.comp (ρ z) (mdifferentiableAt_id.prodMk
+      mdifferentiableAt_const))
+  -- The two partial derivatives of the second component, the first through `ρ`.
+  have hpart : mfderiv (I.prod I) I (fun x : M × M ↦ (F (ρ x.1, x.2)).2) (z, w) v =
+      mfderiv I I (fun z' ↦ (F (ρ z', w)).2) z v.1 +
+        mfderiv I I (fun w' ↦ (F (ρ z, w')).2) w v.2 :=
+    mfderiv_prod_eq_add_apply hθ
+  have hcomp : mfderiv I I (fun z' ↦ (F (ρ z', w)).2) z v.1 =
+      mfderiv I I (fun z' ↦ (F (z', w)).2) (ρ z) (mfderiv I I ρ z v.1) :=
+    mfderiv_comp_apply z hθ₁ hρ v.1
+  -- The derivative at `(z, w)` is read through the identity cast between equal points.
+  rw [hloc.mfderiv_eq, ContinuousLinearMap.comp_apply, mfderiv_prodMk mdifferentiableAt_fst hθ,
+    mfderiv_fst, ← hcomp, ← hpart]
+  rfl
+
+end Derivative
 
 end TauCeti
 

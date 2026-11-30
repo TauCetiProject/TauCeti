@@ -16,6 +16,7 @@ public import TauCeti.Geometry.Symplectic.SymplecticTransport
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Symplectic.Cayley.Basic
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.FiniteDimensional
 
 /-!
@@ -67,6 +68,9 @@ example.
   relations to a smooth almost complex structure.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.tames_iff`, `invariant_iff`, and `compatible_iff`: these
   relations characterized fiber by fiber through the linear theory.
+* `TauCeti.SmoothTwoForm.Tames.exists_nonneg_eval₂_map_eq_mul`: on a surface, a linear map between
+  tangent spaces intertwining a tamed structure pulls the taming form back to a nonnegative
+  multiple of itself.
 * `TauCeti.SmoothTwoForm.Tames.isUnit_one_sub_toEndomorphism_mul`: for two structures tamed by the
   same form, `1 - J₁ J₀` is invertible on every tangent space.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.injective_mvfderiv`: a map into a vector space pulling a
@@ -338,6 +342,48 @@ theorem Tames.eval₂_nonneg (h : form.Tames J) (x : M) (v : TangentSpace I x) :
   rcases eq_or_ne v 0 with rfl | hv
   · simp
   · exact (h x v hv).le
+
+/-- **Maps intertwining a tamed structure in dimension two.** On a surface, a linear map
+`T : T_x M → T_y M` intertwining an almost complex structure `J` tamed by `form`, for instance
+the derivative of a holomorphic map, pulls `form` at `y` back to a nonnegative multiple of `form`
+at `x`. -/
+theorem Tames.exists_nonneg_eval₂_map_eq_mul (h : form.Tames J) (hE : Module.finrank ℝ E = 2)
+    {x y : M} (T : TangentSpace I x →L[ℝ] TangentSpace I y) (hT : ∀ u, T (J x u) = J y (T u)) :
+    ∃ c, 0 ≤ c ∧ ∀ v v', form.eval₂ y (T v) (T v') = c * form.eval₂ x v v' := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_eq_succ hE
+  have : Nontrivial (TangentSpace I x) := ‹Nontrivial E›
+  obtain ⟨u, hu⟩ := exists_ne (0 : TangentSpace I x)
+  have hpos : 0 < form.eval₂ x u (J x u) := h x u hu
+  -- `u` and `J u` form a basis, since `form` does not vanish on them.
+  have hli : LinearIndependent ℝ ![u, J x u] := by
+    by_contra hli
+    exact hpos.ne' (by
+      rw [SmoothBundleForm.eval₂_apply]
+      exact (form.val x).map_linearDependent _ hli)
+  let b := basisOfLinearIndependentOfCardEqFinrank hli (by
+    simp only [Fintype.card_fin]
+    exact hE.symm)
+  have hb : ⇑b = ![u, J x u] := coe_basisOfLinearIndependentOfCardEqFinrank hli _
+  refine ⟨form.eval₂ y (T u) (J y (T u)) / form.eval₂ x u (J x u),
+    div_nonneg (h.eval₂_nonneg y _) hpos.le, fun v v' ↦ ?_⟩
+  -- Both two-forms on `T_x M` are determined by their values on the basis `(u, J u)`.
+  have h₁ := ((form.val y).compContinuousLinearMap T).apply_eq_det_mul b ![v, v']
+  have h₂ := (form.val x).apply_eq_det_mul b ![v, v']
+  have hTv : ⇑T ∘ ![v, v'] = ![T v, T v'] := by
+    ext i
+    fin_cases i <;> rfl
+  have hTb : ⇑T ∘ ⇑b = ![T u, J y (T u)] := by
+    rw [hb, ← hT]
+    ext i
+    fin_cases i <;> rfl
+  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply,
+    ContinuousAlternatingMap.compContinuousLinearMap_apply, hTv, hTb] at h₁
+  rw [hb] at h₂
+  rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply,
+    SmoothBundleForm.eval₂_apply, h₁, h₂]
+  have hne := hpos.ne'
+  rw [SmoothBundleForm.eval₂_apply] at hne
+  field_simp
 
 /-- Manifold-level tameness is the pointwise linear tameness condition once nondegeneracy has
 identified each tangent-space form as a `SymplecticForm`. -/
