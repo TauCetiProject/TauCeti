@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.StageCovers
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.Presentation
 public import TauCeti.AlgebraicGeometry.Sites.Etale.LimitCover
 
+import TauCeti.CategoryTheory.Sites.Grothendieck
 import TauCeti.CategoryTheory.Sites.Hypercover.Zero
 
 /-!
@@ -45,7 +46,7 @@ theorem exists_affineEtaleStageCover_le_of_mem_affineEtaleSourceTopology
   obtain ⟨a, V, W, g, e, eW, he⟩ := exists_affineEtaleStageFamily D hc i E.f
   let L := affineEtaleConeStage D c a.left
   have hL : Sieve.ofArrows _ (fun l ↦ L.map (g l)) ∈ c.pt.obj.affineEtaleSourceTopology (L.obj V) :=
-    GrothendieckTopology.ofArrows_cover_of_iso_family _ E.f _ e eW he hCover
+    (GrothendieckTopology.ofArrows_mem_iff_of_iso _ E.f _ e eW he).mpr hCover
   let D₀ := D ⋙ AffineScheme.forgetToScheme
   let c₀ := AffineScheme.forgetToScheme.mapCone c
   let S := (D.obj a.left).obj
@@ -80,7 +81,9 @@ theorem exists_affineEtaleStageCover_le_of_mem_affineEtaleSourceTopology
     have htransport : L.map (g l) ≫ e.hom = (eW l).hom ≫ E.f l := he l
     simp only [e', Iso.trans_hom, Category.assoc]
     rw [hnat, htransport]
-  -- Membership in the pulled-back sieve tests the stage arrow after postcomposition.
+  rw [Sieve.pullback_apply]
+  -- The goal type-checks only after unfolding `AffineScheme` to the essential image of `Spec`,
+  -- so `rw` and `simp` cannot use `PreZeroHypercover.map_f`; `change` unfolds the mapped arrow.
   change R ((affineEtaleConeStage D c j).map (Q.map (g l)) ≫ e'.hom)
   rw [hEq]
   exact R.downward_closed hl _

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Hypercover.Zero
-public import Mathlib.CategoryTheory.Sites.Grothendieck
 
 import Mathlib.CategoryTheory.Sites.Sieves.Basic
 import Mathlib.CategoryTheory.Sites.Sieves.Presieve
@@ -30,8 +29,6 @@ sieve identities for `Precoverage.ZeroHypercover.pullback₂`, and the degree-ze
   degree-zero sieve of the pushforward is a pullback of the original one.
 * `CategoryTheory.PreZeroHypercover.sieve₀_le_iff`: a sieve contains the degree-zero sieve exactly
   when it contains the arrows.
-* `CategoryTheory.GrothendieckTopology.ofArrows_cover_of_iso_family`: transporting a covering
-  family through commuting isomorphisms preserves covering.
 -/
 
 public section
@@ -85,19 +82,3 @@ lemma sieve₀_le_iff {C : Type*} [Category* C] {X : C}
   rw [PreZeroHypercover.sieve₀, Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
 
 end CategoryTheory.PreZeroHypercover
-
-namespace CategoryTheory.GrothendieckTopology
-
-/-- A covering family remains covering after transporting its target and sources through
-commuting isomorphisms. -/
-theorem ofArrows_cover_of_iso_family {C : Type*} [Category* C]
-    (J : GrothendieckTopology C) {X Y : C} {ι : Type*} {U V : ι → C}
-    (f : ∀ l, U l ⟶ X) (g : ∀ l, V l ⟶ Y) (e : Y ≅ X) (eV : ∀ l, V l ≅ U l)
-    (h : ∀ l, g l ≫ e.hom = (eV l).hom ≫ f l)
-    (cover : Sieve.ofArrows _ f ∈ J X) :
-    Sieve.ofArrows _ g ∈ J Y := by
-  rw [Sieve.ofArrows_eq_pullback_of_isPullback f
-    (p₂ := fun l ↦ (eV l).hom) (fun l ↦ IsPullback.of_vert_isIso ⟨h l⟩)]
-  exact J.pullback_stable e.hom cover
-
-end CategoryTheory.GrothendieckTopology

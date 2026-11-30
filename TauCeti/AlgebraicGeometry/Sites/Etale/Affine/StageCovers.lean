@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.SourceTopology
 
 import Mathlib.CategoryTheory.Sites.CoverPreserving
-import TauCeti.CategoryTheory.Sites.Hypercover.Zero
+import TauCeti.CategoryTheory.Sites.Grothendieck
 
 /-!
 # Base change of covers on the affine-source étale site
@@ -75,10 +75,7 @@ theorem ofArrows_affineEtale_map_mem_iff {X Y : AffineScheme.{u}} (f : X ⟶ Y)
   rw [hfamily] at hpush
   refine hpush.trans ?_
   let e := Cat.Hom.toNatIso (affineEtalePseudofunctorInclusion.naturality f.op.toLoc)
-  constructor
-  · exact GrothendieckTopology.ofArrows_cover_of_iso_family _ _ _ (e.symm.app V)
-      (fun l ↦ e.symm.app (W l)) (fun l ↦ e.inv.naturality (g l))
-  · exact GrothendieckTopology.ofArrows_cover_of_iso_family _ _ _ (e.app V) (fun l ↦ e.app (W l))
-      (fun l ↦ (e.hom.naturality (g l)))
+  exact GrothendieckTopology.ofArrows_mem_iff_of_iso _ _ _ (e.symm.app V)
+    (fun l ↦ e.symm.app (W l)) (fun l ↦ e.inv.naturality (g l))
 
 end TauCeti.AlgebraicGeometry.Scheme
