@@ -14,11 +14,12 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 Let `p ≥ 1` and let `D ξ = M (ξ, ∂s ξ, ∂t ξ)` be a first-order operator on the cylinder
 `ℝ × S¹` with an essentially bounded coefficient field `M`, realized from
 `W^{1,p}(ℝ × S¹, V)` (`TauCeti.CylinderSobolev.W1p V p`) to `Lᵖ(ℝ × S¹, W)` by
-`TauCeti.jetOperator p stripMeasure M`. Suppose that `D` is an isomorphism, as the stationary
-cylinder operator `∂s + J_t (∂t - S_t)` over a nondegenerate orbit is on `W^{1,2}`
-(`TauCeti.Floer.stationarySobolevEquiv`). This file shows that the inverse of `D` stays bounded
-on spaces with exponential weights of small slope in `s`, and draws the consequence that the
-inverse decays exponentially away from the support of the data.
+`TauCeti.jetOperator p stripMeasure M`. Suppose that `D` is an isomorphism. For instance, the
+stationary cylinder operator `∂s + i (∂t - S_t)` over a nondegenerate orbit is an isomorphism
+on `W^{1,2}` (`TauCeti.Floer.stationarySobolevEquiv`), and it is the case `p = 2` of this
+setting once identified with an operator of the form `jetOperator`. This file shows that the
+inverse of `D` stays bounded on spaces with exponential weights of small slope in `s`, and draws
+the consequence that the inverse decays exponentially away from the support of the data.
 
 * **The weighted estimate.** There are `δ > 0` and `C` such that for every `C²` weight `w(s)`
   with `w` and `w'` bounded and `|w'| ≤ δ w`, and every `ξ ∈ W^{1,p}`,
@@ -33,8 +34,8 @@ inverse decays exponentially away from the support of the data.
   vanishes for `s > a`, then for every `b ≥ a` the `Lᵖ` norm of the jet of `D⁻¹ f` over the part
   `s ≥ b` of the cylinder is at most `C e^{-δ (b - a)} ‖f‖`; symmetrically, if `f` vanishes for
   `s < a`, the same bound holds over the part `s ≤ b` for every `b ≤ a`, with `e^{-δ (a - b)}`
-  (`TauCeti.CylinderSobolev.exists_pos_forall_eLpNorm_inverse_restrict_le`). The constants depend
-  only on `‖D⁻¹‖` and on the essential supremum of `M`, not on `a`, `b` or `f`.
+  (`TauCeti.CylinderSobolev.exists_pos_forall_eLpNorm_inverse_restrict_le`). The constants do not
+  depend on `a`, `b` or `f`.
 
 The operator need not be translation invariant: only its invertibility and the essential
 boundedness of `M` enter. Splitting `f` into its pieces on the bands `[j, j + 1] × S¹`, the decay
@@ -125,7 +126,8 @@ private theorem norm_jetOperator_cutoffL_sub_le (hM : MemLp M ∞ stripMeasure) 
         jetOperator p stripMeasure (fun z ↦ w z.1 • M z) (y : Lp (V × V × V) p stripMeasure)‖ ≤
       δ * lpNorm M ∞ stripMeasure * ‖cutoffL p hw hwB hw'B y‖ := by
   have hwM : MemLp (fun z ↦ w z.1 • M z) ∞ stripMeasure :=
-    (memLp_comp_fst hw.continuous hwB).smul hM
+    (memLp_top_of_bound (hw.continuous.comp continuous_fst).aestronglyMeasurable B
+      (ae_of_all _ fun z ↦ by simpa using hwB z.1)).smul hM
   rw [← Submodule.norm_coe (cutoffL p hw hwB hw'B y)]
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
   filter_upwards [Lp.coeFn_sub (jetOperator p stripMeasure M
@@ -178,6 +180,8 @@ theorem exists_pos_forall_norm_cutoffL_le (hM : MemLp M ∞ stripMeasure)
   have hxD : ‖x‖ ≤ C₀ * ‖jetOperator p stripMeasure M (x : Lp (V × V × V) p stripMeasure)‖ := by
     calc ‖x‖ = ‖D.inverse (D x)‖ := by rw [hD.inverse_apply_self]
       _ ≤ C₀ * ‖D x‖ := D.inverse.le_opNorm _
+      _ = C₀ * ‖jetOperator p stripMeasure M (x : Lp (V × V × V) p stripMeasure)‖ := by
+          simp only [D, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
   have hδK : C₀ * (δ * K) ≤ 1 / 2 := by
     have h : C₀ * (δ * K) = C₀ * K / (2 * (C₀ + 1) * (K + 1)) := by rw [hδ]; ring
     rw [h, div_le_iff₀ (by positivity)]
@@ -273,7 +277,9 @@ private theorem norm_jetOperator_smul_le (hM : MemLp M ∞ stripMeasure) {w : �
     (y : Lp (V × V × V) p stripMeasure)
     (h : ∀ᵐ z ∂stripMeasure, 1 < w z.1 → jetOperator p stripMeasure M y z = 0) :
     ‖jetOperator p stripMeasure (fun z ↦ w z.1 • M z) y‖ ≤ ‖jetOperator p stripMeasure M y‖ := by
-  have hwM : MemLp (fun z ↦ w z.1 • M z) ∞ stripMeasure := (memLp_comp_fst hw hwB).smul hM
+  have hwM : MemLp (fun z ↦ w z.1 • M z) ∞ stripMeasure :=
+    (memLp_top_of_bound (hw.comp continuous_fst).aestronglyMeasurable B
+      (ae_of_all _ fun z ↦ by simpa using hwB z.1)).smul hM
   rw [← one_mul ‖jetOperator p stripMeasure M y‖]
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
   filter_upwards [coeFn_jetOperator hwM y, coeFn_jetOperator hM y, h] with z h₁ h₂ h₃
@@ -312,15 +318,16 @@ private theorem exists_pos_forall_eLpNorm_inverse_restrict_le_of_abs_eq_one
       (mul_le_mul_of_nonneg_right (by linarith) (Real.exp_pos _).le)
   have hw := contDiff_arctanWeight δ R ε a
   set y := ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).inverse f
+  have hDy : jetOperator p stripMeasure M (y : Lp (V × V × V) p stripMeasure) = f := by
+    simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] using
+      hD.self_apply_inverse f
   -- The weighted norm of `D⁻¹ f` is at most `C₀ ‖w f‖ ≤ C₀ ‖f‖`, since `w ≤ 1` where `f ≠ 0`.
   have hJ := norm_jetOperator_smul_le hM hw.continuous hwB (arctanWeight_pos δ R ε a)
     (y : Lp (V × V × V) p stripMeasure) (by
-      rw [show jetOperator p stripMeasure M (y : Lp (V × V × V) p stripMeasure) = f from
-        hD.self_apply_inverse f]
+      rw [hDy]
       exact hf.mono fun z hz h1 ↦ hz (not_le.1 fun h ↦
         (arctanWeight_le_one hδ.le hR.le h).not_gt h1))
-  rw [show jetOperator p stripMeasure M (y : Lp (V × V × V) p stripMeasure) = f from
-    hD.self_apply_inverse f] at hJ
+  rw [hDy] at hJ
   have hxf := (hest hw hwB hw'B hwδ y).trans (mul_le_mul_of_nonneg_left hJ hC₀)
   -- On the part `ε (s - a) ≥ d` the weight is at least `e^{δ π (d - 1) / 4}`.
   refine (eLpNorm_restrict_le_of_le hw hwB hw'B hδ.le hwδ
