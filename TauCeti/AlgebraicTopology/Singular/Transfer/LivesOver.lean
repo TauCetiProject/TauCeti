@@ -81,6 +81,11 @@ theorem livesOverFundamentalClass_permutationLocalSystem_iff {k : ℕ}
       (hp.singularPairHomologyPermutationIso R (q ⁻¹' {b})ᶜ k).hom.hom
         (((TopPair.ofSubset (p ⁻¹' (q ⁻¹' {b})ᶜ)).singularHomologyπ (ModuleCat.of R R) k).hom
           ((hp.singularHomologyPermutationIso R k).inv.hom β)) :=
+    -- This is the naturality square `singularHomologyπ_comp_singularPairHomologyPermutationIso_hom`
+    -- applied to the class. It is applied with `congrArg` because `rw` and `simp` cannot split its
+    -- composites here: the relative twisted homology is spelled over the pair `ofSubset A`, whose
+    -- underlying space is `B` only after unfolding, so these terms are not type-correct at the
+    -- transparency at which rewriting matches.
     (congrArg _ hβ.symm).trans (congrArg (fun φ ↦ φ.hom ((hp.singularHomologyPermutationIso R
       k).inv.hom β)) (hp.singularHomologyπ_comp_singularPairHomologyPermutationIso_hom R
         (q ⁻¹' {b})ᶜ k)).symm

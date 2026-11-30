@@ -323,23 +323,16 @@ theorem livesOverFundamentalClass_of_ne_zero (h2 : IsRightRegular (2 : R)) (hN :
   obtain ⟨e, rfl⟩ := mk_surjective N b
   refine IsCoveringMap.livesOverFundamentalClass_signLocalSystem_of_singularHomologyπ_ne_zero
     (isCoveringMap_coverHom N) R id _ _ (finite_preimage_coverHom N) fun h ↦ hγ ?_
-  -- Restricting further to the complement of the point `e` over `b` gives the local homology of
-  -- `Sᴺ` at `e`, which detects the top homology of the sphere.
-  have he : Set.MapsTo (𝟙 (TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (N + 1))) 1)))
-      (coverHom N ⁻¹' (id ⁻¹' {mk N e})ᶜ) {e}ᶜ := fun x hx hxe ↦ hx <| by
-    have hxe : x = e := hxe
-    subst hxe
-    exact Set.mem_singleton_iff.2 (coverHom_apply N x)
+  -- Restricting further to the point `e` over `b` gives the local homology of `Sᴺ` at `e`, which
+  -- detects the top homology of the sphere.
   refine singularHomologyToLocalHomology_injective (ModuleCat.of R R)
     (E := EuclideanSpace ℝ (Fin N)) finrank_euclideanSpace_fin e ?_
+  have he : ({e} : Set (sphere (0 : EuclideanSpace ℝ (Fin (N + 1))) 1)) ⊆
+      coverHom N ⁻¹' (id ⁻¹' {mk N e}) :=
+    Set.singleton_subset_iff.2 (Set.mem_singleton_iff.2 (coverHom_apply N e))
   rw [singularHomologyToLocalHomology_eq_singularHomologyπ, map_zero]
-  exact (congrArg (fun φ ↦ ModuleCat.Hom.hom φ
-    (((isCoveringMap_coverHom N).signHomologyToCover R (coverHom_comp_antipode N)
-      (finite_preimage_coverHom N) N).hom α))
-    (TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id (ModuleCat.of R R) he
-      N)).symm.trans
-      ((congrArg (ModuleCat.Hom.hom (TopPair.singularHomologyMap (TopPair.ofSubsetMap _ he)
-        (ModuleCat.of R R) N)) h).trans (map_zero _))
+  exact (singularHomologyπ_localHomologyRestriction_apply _ he _ _).symm.trans
+    ((congrArg (localHomologyRestriction (ModuleCat.of R R) he N).hom h).trans (map_zero _))
 
 /-- **A nonzero class of `ℝPᴺ` with orientation coefficients lives over the fundamental class at
 every point**, for even `N > 0`. On the manifold `ℙ ℝ (Fin (N + 1) → ℝ)`, with coefficients in its
