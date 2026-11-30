@@ -24,7 +24,8 @@ extension of scalars `M ↦ B ⊗[A] M` (`TauCeti.ContinuousRep.baseChange`) com
   `TensorProduct.AlgebraTensorModule.distribBaseChange : B ⊗ (M ⊗ N) ≃ (B ⊗ M) ⊗_B (B ⊗ N)`;
 * contragredients of finite projective modules, through
   `TauCeti.Module.Dual.baseChangeEvaluationEquiv : B ⊗ M^∨ ≃ (B ⊗ M)^∨`;
-* continuous intertwiners, via the algebraic comparison in
+* continuous intertwiners from a finite projective source, when `B` is free over `A`, via
+  the algebraic comparison in
   `TauCeti.RepresentationTheory.BaseChange.Intertwiner`.
 
 The raw reduction `TauCeti.ContinuousRep.reduction` to the residue field is a base change, so it
@@ -38,8 +39,8 @@ identifications.
 * `TauCeti.ContinuousRep.baseChange_twist`: `B ⊗ M(χ) = (B ⊗ M)(χ_B)`.
 * `TauCeti.ContinuousRep.baseChangeTprodIso`: `B ⊗ (M ⊗ N) ≅ (B ⊗ M) ⊗_B (B ⊗ N)`.
 * `TauCeti.ContinuousRep.baseChangeDualIso`: `B ⊗ M^∨ ≅ (B ⊗ M)^∨` for finite projective `M`.
-* `TauCeti.ContinuousRep.intertwiningMapBaseChangeEquiv`: scalar extension of
-  continuous intertwiners.
+* `TauCeti.ContinuousRep.baseChangeHomEquiv`: `B ⊗ Hom(ρ, σ) ≃ Hom(B ⊗ ρ, B ⊗ σ)`
+  for `B` free over `A` and a finite projective source.
 -/
 
 public section
@@ -208,7 +209,7 @@ variable (B : Type*) [CommRing B] [TopologicalSpace B] [IsTopologicalSemiring B]
 
 /-- For a finite projective source and an algebra `B` free over `A`, scalar extension of the
 continuous intertwiners agrees with the space of intertwiners after base change. -/
-def intertwiningMapBaseChangeEquiv (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N) :
+def baseChangeHomEquiv (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N) :
     haveI := IsModuleTopology.toContinuousAdd A N
     haveI := IsModuleTopology.toContinuousSMul A N
     haveI := IsModuleTopology.toContinuousAdd B (B ⊗[A] N)
@@ -232,32 +233,32 @@ def intertwiningMapBaseChangeEquiv (ρ : ContinuousRep Γ A M) (σ : ContinuousR
 /-- The intertwiner comparison sends a pure tensor to a scalar multiple of the
 base-changed morphism. -/
 @[simp]
-theorem intertwiningMapBaseChangeEquiv_tmul (ρ : ContinuousRep Γ A M)
+theorem baseChangeHomEquiv_tmul (ρ : ContinuousRep Γ A M)
     (σ : ContinuousRep Γ A N) (b : B) (f : Hom ρ σ) :
     haveI := IsModuleTopology.toContinuousAdd A N
     haveI := IsModuleTopology.toContinuousSMul A N
     haveI := IsModuleTopology.toContinuousAdd B (B ⊗[A] N)
-    ρ.intertwiningMapBaseChangeEquiv B σ (b ⊗ₜ[A] f) = b • f.baseChange B := by
-  -- Reduce the tensor equivalence to the algebraic pure-tensor formula.
-  rw [intertwiningMapBaseChangeEquiv]
-  simp only [LinearEquiv.trans_apply,
-    TensorProduct.AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply,
-    Representation.intertwiningMapBaseChangeEquivOfFree_tmul]
-  have hcast {p q : Representation B Γ (B ⊗[A] M) × Representation B Γ (B ⊗[A] N)}
-      (h : p = q) (u : p.1.IntertwiningMap p.2) :
-      (LinearEquiv.cast (R := B) (M := fun p ↦ p.1.IntertwiningMap p.2) h u).toLinearMap =
-        u.toLinearMap := by
-    subst q
-    rfl
-  apply Hom.ext
-  intro x
-  simp only [Hom.intertwiningMapEquiv_symm_apply, Hom.ofIntertwiningMap_apply, ←
-    Representation.IntertwiningMap.coe_toLinearMap, hcast, Hom.intertwiningMapEquiv_apply,
-    Representation.IntertwiningMap.toLinearMap_smul, LinearMap.smul_apply,
-    Representation.IntertwiningMap.toLinearMap_baseChange]
-  exact congrArg (fun u : (B ⊗[A] M) →ₗ[B] (B ⊗[A] N) ↦ b • u x)
-    (Hom.toLinearMap_baseChange B f).symm
+    ρ.baseChangeHomEquiv B σ (b ⊗ₜ[A] f) = b • f.baseChange B := by
+  apply Hom.toIntertwiningMap_injective
+  apply Representation.IntertwiningMap.ext
+  rw [baseChangeHomEquiv]
+  simp [Representation.IntertwiningMap.toLinearMap_cast
+    (congrArg₂ Prod.mk (ρ.toRepresentation_baseChange B).symm
+      (σ.toRepresentation_baseChange B).symm)]
 
+/-- The inverse of scalar extension sends a base-changed continuous intertwiner to the
+pure tensor with scalar `1`. -/
+@[simp]
+theorem baseChangeHomEquiv_symm_baseChange (ρ : ContinuousRep Γ A M)
+    (σ : ContinuousRep Γ A N) (f : Hom ρ σ) :
+    haveI := IsModuleTopology.toContinuousAdd A N
+    haveI := IsModuleTopology.toContinuousSMul A N
+    haveI := IsModuleTopology.toContinuousAdd B (B ⊗[A] N)
+    (ρ.baseChangeHomEquiv B σ).symm (f.baseChange B) = 1 ⊗ₜ[A] f := by
+  have := IsModuleTopology.toContinuousAdd A N
+  have := IsModuleTopology.toContinuousSMul A N
+  have := IsModuleTopology.toContinuousAdd B (B ⊗[A] N)
+  rw [LinearEquiv.symm_apply_eq, baseChangeHomEquiv_tmul, one_smul]
 end IntertwiningMap
 
 end TauCeti.ContinuousRep
