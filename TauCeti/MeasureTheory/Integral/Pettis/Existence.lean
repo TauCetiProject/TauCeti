@@ -31,7 +31,7 @@ the canonical copy of `X`. This file gives two criteria guaranteeing this on eve
   Bessaga–Pełczyński theorem this holds exactly for the Banach spaces containing no closed
   subspace isomorphic to `c₀`. Then an almost everywhere strongly measurable weakly integrable
   function is Pettis integrable over every set
-  (`TauCeti.exists_forall_strongDual_apply_eq_setIntegral_of_forall_summable`).
+  (`TauCeti.exists_forall_strongDual_apply_eq_setIntegral_of_forall_summable_of_bounded_subsums`).
 
 For the second criterion, the scalar tests give `f` a measurable support on which the measure is
 σ-finite. Cutting this support into countably many disjoint pieces of finite measure on which `f`
@@ -62,9 +62,11 @@ variable {S 𝕜 X : Type*} [MeasurableSpace S] {μ : Measure S} [RCLike 𝕜]
 
 section Reflexive
 
-/-- **Weakly integrable functions into a reflexive space are Pettis integrable.** If the
-canonical embedding of `X` into its bidual is onto and every `s ↦ x' (f s)` is integrable, then
-some `x ∈ X` satisfies `x' x = ∫ x' ∘ f` for every continuous linear functional `x'`. -/
+/-- **The Dunford integral of a weakly integrable function into a reflexive space lies in `X`.**
+If the canonical embedding of `X` into its bidual is onto and every `s ↦ x' (f s)` is integrable,
+then some `x ∈ X` satisfies `x' x = ∫ x' ∘ f` for every continuous linear functional `x'`. For
+the statement over every set, see
+`exists_forall_strongDual_apply_eq_setIntegral_of_surjective_inclusionInDoubleDual`. -/
 theorem exists_forall_strongDual_apply_eq_integral_of_surjective_inclusionInDoubleDual
     (hX : Surjective (inclusionInDoubleDual 𝕜 X))
     (hf : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ) :
@@ -99,7 +101,7 @@ subsums are uniformly bounded is summable; by the Bessaga–Pełczyński theorem
 spaces with no closed subspace isomorphic to `c₀`. Then for an almost everywhere strongly
 measurable `f` with every `s ↦ x' (f s)` integrable, some `x ∈ X` satisfies `x' x = ∫ x' ∘ f`
 for every continuous linear functional `x'`. -/
-theorem exists_forall_strongDual_apply_eq_integral_of_forall_summable
+theorem exists_forall_strongDual_apply_eq_integral_of_forall_summable_of_bounded_subsums
     (hX : ∀ x : ℕ → X, (∃ C, ∀ s : Finset ℕ, ‖∑ n ∈ s, x n‖ ≤ C) → Summable x)
     (hfm : AEStronglyMeasurable f μ)
     (hf : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ) :
@@ -146,12 +148,12 @@ theorem exists_forall_strongDual_apply_eq_integral_of_forall_summable
 whose finite subsums are uniformly bounded is summable. Then for an almost everywhere strongly
 measurable `f` with every `s ↦ x' (f s)` integrable and every set `A`, some `x ∈ X` satisfies
 `x' x = ∫_A x' ∘ f` for every continuous linear functional `x'`. -/
-theorem exists_forall_strongDual_apply_eq_setIntegral_of_forall_summable
+theorem exists_forall_strongDual_apply_eq_setIntegral_of_forall_summable_of_bounded_subsums
     (hX : ∀ x : ℕ → X, (∃ C, ∀ s : Finset ℕ, ‖∑ n ∈ s, x n‖ ≤ C) → Summable x)
     (hfm : AEStronglyMeasurable f μ)
     (hf : ∀ x' : StrongDual 𝕜 X, Integrable (fun s ↦ x' (f s)) μ) (A : Set S) :
     ∃ x : X, ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ :=
-  exists_forall_strongDual_apply_eq_integral_of_forall_summable hX hfm.restrict
+  exists_forall_strongDual_apply_eq_integral_of_forall_summable_of_bounded_subsums hX hfm.restrict
     fun x' ↦ (hf x').restrict
 
 end Series

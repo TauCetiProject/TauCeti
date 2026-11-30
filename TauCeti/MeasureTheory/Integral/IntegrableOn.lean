@@ -20,8 +20,8 @@ integrable on `U` (`MeasureTheory.integrableOn_of_eq_comp`).
 An almost everywhere finitely strongly measurable function, on an arbitrary measure space, is
 integrable on each piece of a countable measurable partition of a set off which it vanishes almost
 everywhere (`MeasureTheory.AEFinStronglyMeasurable.exists_pairwise_disjoint_integrableOn`). The
-pieces have finite measure and the function is bounded on each of them. This reduces statements
-about such functions to statements about integrable ones, piece by piece.
+pieces are built to have finite measure and to bound the function on each of them. This reduces
+statements about such functions to statements about integrable ones, piece by piece.
 -/
 
 public section
