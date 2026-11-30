@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Geometry.Manifold.Category.InvariantForm
 public import TauCeti.Topology.CategoryTheory.Functor.IsomorphismClasses
 import TauCeti.Data.Setoid.Basic
-import TauCeti.Geometry.Manifold.DifferentialForm.Support
 
 /-!
 # Coarse topological support of invariant forms on smooth categories
@@ -85,13 +83,11 @@ theorem coarseTSupport_eq_empty_iff {φ : RoughForm I C F k} : φ.coarseTSupport
 theorem coarseTSupport_zero : (0 : RoughForm I C F k).coarseTSupport = ∅ :=
   coarseTSupport_eq_empty_iff.mpr rfl
 
-/-- A rough form with full support has full coarse topological support. -/
-theorem coarseTSupport_eq_univ_of_support_eq_univ {φ : RoughForm I C F k}
-    (hφ : Function.support (M := E [⋀^Fin k]→L[ℝ] F) φ = Set.univ) :
+/-- A rough form with full topological support has full coarse topological support. -/
+theorem coarseTSupport_eq_univ_of_tsupport_eq_univ {φ : RoughForm I C F k}
+    (hφ : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) φ = Set.univ) :
     φ.coarseTSupport = Set.univ := by
-  rw [coarseTSupport_def]
-  dsimp only [_root_.tsupport]
-  rw [hφ, closure_univ, Set.image_univ_of_surjective Quotient.mk_surjective, closure_univ]
+  rw [coarseTSupport_def, hφ, Set.image_univ_of_surjective Quotient.mk_surjective, closure_univ]
 
 /-- Coarse topological support of a sum is contained in the union of the coarse supports. -/
 theorem coarseTSupport_add_subset [ContinuousAdd F] (φ ψ : RoughForm I C F k) :
@@ -135,6 +131,60 @@ theorem coarseTSupport_wedgeWith_subset_right (φ : RoughForm I C V₁ k) (ψ : 
   closure_mono (Set.image_mono (tsupport_wedgeWith_subset_right μ φ ψ))
 
 end DifferentialAndWedge
+
+section Saturation
+
+variable {A K : Type*} [NormedAddCommGroup A] [NormedSpace ℝ A] [TopologicalSpace K]
+  {J : ModelWithCorners ℝ A K} [TopologicalSpace (_root_.Quiver.Total C)]
+  [ChartedSpace K (_root_.Quiver.Total C)]
+  {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] {k : ℕ}
+  (hs : Continuous (_root_.Quiver.Total.left : _root_.Quiver.Total C → C))
+  (hso : IsOpenMap (_root_.Quiver.Total.left : _root_.Quiver.Total C → C))
+  (hds : ∀ a, Function.Surjective
+    (mfderiv J I (_root_.Quiver.Total.left : _root_.Quiver.Total C → C) a))
+  (ht : Continuous (_root_.Quiver.Total.right : _root_.Quiver.Total C → C))
+  {φ : RoughForm I C F k}
+  (hinv : mpullback (F := F) (k := k) J I _root_.Quiver.Total.left φ =
+    mpullback (F := F) (k := k) J I _root_.Quiver.Total.right φ)
+
+include hs hso hds ht hinv
+
+/-- On a topological category whose source is open with pointwise surjective differential and whose
+target is continuous, the topological support of a rough form satisfying `s^*φ = t^*φ` is
+saturated under isomorphism. -/
+theorem preimage_image_tsupport_eq :
+    Quotient.mk (isIsomorphicSetoid C) ⁻¹'
+        (Quotient.mk (isIsomorphicSetoid C) '' _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) φ) =
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) φ := by
+  refine Set.Subset.antisymm ?_ (Set.subset_preimage_image _ _)
+  rw [(isIsomorphicSetoid C).preimage_image_quotientMk]
+  rintro y ⟨⟨⟨x, y⟩, ⟨e⟩⟩, hx, rfl⟩
+  have ha : (⟨x, y, e.hom⟩ : _root_.Quiver.Total C) ∈
+      _root_.Quiver.Total.left ⁻¹' _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) φ := hx
+  rw [← tsupport_mpullback_eq_preimage (F := F) (k := k) φ hs hso hds] at ha
+  exact tsupport_mpullback_subset_preimage (F := F) (k := k) ht φ (hinv ▸ ha)
+
+/-- On a topological category whose source is open with pointwise surjective differential and whose
+target is continuous, the coarse image of the topological support of a rough form satisfying
+`s^*φ = t^*φ` is already closed. -/
+theorem coarseTSupport_eq_image_tsupport :
+    φ.coarseTSupport =
+      Quotient.mk (isIsomorphicSetoid C) '' _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) φ :=
+  IsClosed.closure_eq ((isQuotientMap_quotient_mk' (X := C)
+    (s := isIsomorphicSetoid C)).isClosed_preimage.mp <|
+      (preimage_image_tsupport_eq hs hso hds ht hinv).symm ▸
+        _root_.isClosed_tsupport (α := E [⋀^Fin k]→L[ℝ] F) φ)
+
+/-- On a topological category whose source is open with pointwise surjective differential and whose
+target is continuous, pulling the coarse support of a rough form satisfying `s^*φ = t^*φ` back to
+objects recovers its exact topological support. -/
+theorem preimage_coarseTSupport_eq_tsupport :
+    Quotient.mk (isIsomorphicSetoid C) ⁻¹' φ.coarseTSupport =
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) φ := by
+  rw [coarseTSupport_eq_image_tsupport hs hso hds ht hinv,
+    preimage_image_tsupport_eq hs hso hds ht hinv]
+
+end Saturation
 
 end RoughForm
 
@@ -251,18 +301,11 @@ under isomorphism. -/
 theorem preimage_image_tsupport_eq :
     Quotient.mk (isIsomorphicSetoid C) ⁻¹'
         (Quotient.mk (isIsomorphicSetoid C) '' _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] V) φ.val) =
-      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] V) φ.val := by
-  refine Set.Subset.antisymm ?_ (Set.subset_preimage_image _ _)
-  rw [(isIsomorphicSetoid C).preimage_image_quotientMk]
-  rintro y ⟨⟨⟨x, y⟩, ⟨e⟩⟩, hx, rfl⟩
-  have ha : (⟨x, y, e.hom⟩ : _root_.Quiver.Total C) ∈
-      _root_.Quiver.Total.left ⁻¹' _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] V) φ.val := hx
-  rw [← RoughForm.tsupport_mpullback_eq_preimage (F := V) (k := k) φ.val hs.continuous hso hds]
-    at ha
-  have hinv := congrArg Subtype.val (mem_invariantForms_iff.mp hφ)
-  rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback] at hinv
-  exact RoughForm.tsupport_mpullback_subset_preimage (F := V) (k := k) ht.continuous φ.val
-    (hinv ▸ ha)
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] V) φ.val :=
+  RoughForm.preimage_image_tsupport_eq hs.continuous hso hds ht.continuous
+    (by
+      simpa only [SmoothForm.coe_mpullback] using
+        congrArg Subtype.val (mem_invariantForms_iff.mp hφ))
 
 /-- On a smooth category whose source is smooth, open, and has pointwise surjective differential
 and whose target is smooth, the image in the coarse quotient of the topological support of an
@@ -270,18 +313,21 @@ invariant form is already closed. -/
 theorem coarseTSupport_eq_image_tsupport :
     φ.coarseTSupport =
       Quotient.mk (isIsomorphicSetoid C) '' _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] V) φ.val :=
-  IsClosed.closure_eq ((isQuotientMap_quotient_mk' (X := C)
-    (s := isIsomorphicSetoid C)).isClosed_preimage.mp <|
-      (preimage_image_tsupport_eq hso hds hφ).symm ▸
-        _root_.isClosed_tsupport (α := E [⋀^Fin k]→L[ℝ] V) φ.val)
+  RoughForm.coarseTSupport_eq_image_tsupport hs.continuous hso hds ht.continuous
+    (by
+      simpa only [SmoothForm.coe_mpullback] using
+        congrArg Subtype.val (mem_invariantForms_iff.mp hφ))
 
 /-- On a smooth category whose source is smooth, open, and has pointwise surjective differential
 and whose target is smooth, pulling the coarse support of an invariant form back to objects
 recovers its exact topological support. -/
 theorem preimage_coarseTSupport_eq_tsupport :
     Quotient.mk (isIsomorphicSetoid C) ⁻¹' φ.coarseTSupport =
-      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] V) φ.val := by
-  rw [coarseTSupport_eq_image_tsupport hso hds hφ, preimage_image_tsupport_eq hso hds hφ]
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] V) φ.val :=
+  RoughForm.preimage_coarseTSupport_eq_tsupport hs.continuous hso hds ht.continuous
+    (by
+      simpa only [SmoothForm.coe_mpullback] using
+        congrArg Subtype.val (mem_invariantForms_iff.mp hφ))
 
 end Saturation
 
@@ -417,47 +463,36 @@ theorem coarseTSupport_mpullback_subset_preimage {F : Type*} [AddCommGroup F] [M
     [TopologicalSpace F] (Φ : C ⥤ D) (hΦ : Continuous Φ.obj) (φ : RoughForm I' D F k) :
     (mpullback (F := F) (k := k) I I' Φ.obj φ).coarseTSupport ⊆
       isomorphismClasses.map Φ.toCatHom ⁻¹' φ.coarseTSupport := by
-  refine closure_minimal ?_
+  refine closure_minimal (Set.image_subset_iff.mpr ?_)
     ((RoughForm.isClosed_coarseTSupport φ).preimage (Φ.continuous_isomorphismClasses_map hΦ))
-  rintro _ ⟨x, hx, rfl⟩
-  have hmem : Quotient.mk (isIsomorphicSetoid D) (Φ.obj x) ∈ φ.coarseTSupport :=
-    subset_closure ⟨Φ.obj x,
-      RoughForm.tsupport_mpullback_subset_preimage (F := F) (k := k) hΦ φ hx, rfl⟩
-  rw [← Φ.isomorphismClasses_map_mk x] at hmem
-  exact hmem
+  have hpre : Quotient.mk (isIsomorphicSetoid C) ⁻¹'
+      (isomorphismClasses.map Φ.toCatHom ⁻¹' φ.coarseTSupport) =
+      Φ.obj ⁻¹' (Quotient.mk (isIsomorphicSetoid D) ⁻¹' φ.coarseTSupport) :=
+    congrArg (· ⁻¹' φ.coarseTSupport) Φ.isomorphismClasses_map_comp_mk
+  exact ((RoughForm.tsupport_mpullback_subset_preimage (F := F) (k := k) hΦ φ).trans
+    (Set.preimage_mono (RoughForm.tsupport_subset_preimage_coarseTSupport φ))).trans_eq hpre.symm
 
-/-- Along a functor into a smooth category with smooth, open source having pointwise surjective
-differential and smooth target, whose object map is smooth, open, and has pointwise surjective
-differential, the coarse support of the pullback of an invariant form is the exact preimage of its
-coarse support. -/
-theorem coarseTSupport_mpullback_eq_preimage {A' K' : Type*}
-    [NormedAddCommGroup A'] [NormedSpace ℝ A'] [TopologicalSpace K']
-    [TopologicalSpace (Quiver.Total D)] [ChartedSpace K' (Quiver.Total D)]
-    {J' : ModelWithCorners ℝ A' K'} [IsManifold I ∞ C] [IsManifold I' ∞ D]
-    [IsManifold J' ∞ (Quiver.Total D)] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    (Φ : C ⥤ D)
-    {hs' : ContMDiff J' I' ∞ (Quiver.Total.left : Quiver.Total D → D)}
-    (hs'o : IsOpenMap (Quiver.Total.left : Quiver.Total D → D))
-    (hds' : ∀ a, Function.Surjective (mfderiv J' I' (Quiver.Total.left : Quiver.Total D → D) a))
-    {ht' : ContMDiff J' I' ∞ (Quiver.Total.right : Quiver.Total D → D)}
-    (hΦ : ContMDiff I I' ∞ Φ.obj) (hΦo : IsOpenMap Φ.obj)
-    (hdΦ : ∀ x, Function.Surjective (mfderiv I I' Φ.obj x))
-    {φ : SmoothForm I' D V k} (hφ : φ ∈ invariantForms I' J' hs' ht' V k) :
-    (SmoothForm.mpullback Φ.obj hΦ φ).coarseTSupport =
+/-- Along a functor whose object map is continuous, open, and has pointwise surjective
+differential, pulling back a rough form whose coarse support pulls back to its exact topological
+support pulls its coarse support back to the exact preimage under the induced coarse map. -/
+theorem coarseTSupport_mpullback_eq_preimage {F : Type*} [AddCommGroup F] [Module ℝ F]
+    [TopologicalSpace F] (Φ : C ⥤ D) (hΦ : Continuous Φ.obj) (hΦo : IsOpenMap Φ.obj)
+    (hdΦ : ∀ x, Function.Surjective (mfderiv I I' Φ.obj x)) {φ : RoughForm I' D F k}
+    (hφ : Quotient.mk (isIsomorphicSetoid D) ⁻¹' φ.coarseTSupport =
+      _root_.tsupport (α := E' [⋀^Fin k]→L[ℝ] F) φ) :
+    (mpullback (F := F) (k := k) I I' Φ.obj φ).coarseTSupport =
       isomorphismClasses.map Φ.toCatHom ⁻¹' φ.coarseTSupport := by
-  rw [SmoothForm.coarseTSupport_def, SmoothForm.coe_mpullback]
-  refine (Φ.coarseTSupport_mpullback_subset_preimage (I := I) (F := V)
-    hΦ.continuous φ.val).antisymm fun q hq ↦ ?_
-  induction q using Quotient.inductionOn with
-  | h x =>
-    have hq' : (isomorphismClasses.map Φ.toCatHom (Quotient.mk (isIsomorphicSetoid C) x) :
-        Quotient (isIsomorphicSetoid D)) ∈ φ.coarseTSupport := hq
-    rw [Φ.isomorphismClasses_map_mk] at hq'
-    have hΦx : Φ.obj x ∈ _root_.tsupport (α := E' [⋀^Fin k]→L[ℝ] V) φ.val := by
-      rw [← TauCeti.Quiver.preimage_coarseTSupport_eq_tsupport hs'o hds' hφ]
-      exact hq'
-    refine subset_closure ⟨x, ?_, rfl⟩
-    rwa [RoughForm.tsupport_mpullback_eq_preimage (F := V) (k := k) φ.val hΦ.continuous hΦo hdΦ]
+  refine (Φ.coarseTSupport_mpullback_subset_preimage hΦ φ).antisymm ?_
+  rw [← (Quotient.mk_surjective (s := isIsomorphicSetoid C)).preimage_subset_preimage_iff]
+  have hpre : Quotient.mk (isIsomorphicSetoid C) ⁻¹'
+      (isomorphismClasses.map Φ.toCatHom ⁻¹' φ.coarseTSupport) =
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (mpullback (F := F) (k := k) I I' Φ.obj φ) := by
+    have hcomp : Quotient.mk (isIsomorphicSetoid C) ⁻¹'
+        (isomorphismClasses.map Φ.toCatHom ⁻¹' φ.coarseTSupport) =
+        Φ.obj ⁻¹' (Quotient.mk (isIsomorphicSetoid D) ⁻¹' φ.coarseTSupport) :=
+      congrArg (· ⁻¹' φ.coarseTSupport) Φ.isomorphismClasses_map_comp_mk
+    rw [hcomp, hφ, RoughForm.tsupport_mpullback_eq_preimage (F := F) (k := k) φ hΦ hΦo hdΦ]
+  exact hpre.trans_subset (RoughForm.tsupport_subset_preimage_coarseTSupport _)
 
 end CategoryTheory.Functor
 
@@ -473,7 +508,47 @@ theorem coarseTSupport_mpullback_subset_preimage [IsManifold I 1 C] [IsManifold 
   rw [SmoothForm.coarseTSupport_def, SmoothForm.coe_mpullback]
   exact Φ.coarseTSupport_mpullback_subset_preimage (I := I) (F := V) hΦ.continuous φ.val
 
+/-- Along a functor whose object map is smooth, open, and has pointwise surjective differential,
+pulling back a smooth form whose coarse support pulls back to its exact topological support pulls
+its coarse support back to the exact preimage under the induced coarse map. -/
+theorem coarseTSupport_mpullback_eq_preimage [IsManifold I 1 C] [IsManifold I' 1 D]
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] (Φ : C ⥤ D)
+    (hΦ : ContMDiff I I' ∞ Φ.obj) (hΦo : IsOpenMap Φ.obj)
+    (hdΦ : ∀ x, Function.Surjective (mfderiv I I' Φ.obj x)) {φ : SmoothForm I' D V k}
+    (hφ : Quotient.mk (isIsomorphicSetoid D) ⁻¹' φ.coarseTSupport =
+      _root_.tsupport (α := E' [⋀^Fin k]→L[ℝ] V) φ.val) :
+    (SmoothForm.mpullback Φ.obj hΦ φ).coarseTSupport =
+      isomorphismClasses.map Φ.toCatHom ⁻¹' φ.coarseTSupport := by
+  rw [SmoothForm.coarseTSupport_def, SmoothForm.coe_mpullback]
+  exact Φ.coarseTSupport_mpullback_eq_preimage (I := I) (F := V) hΦ.continuous hΦo hdΦ hφ
+
 end TauCeti.SmoothForm
+
+namespace CategoryTheory.Functor
+
+/-- Along a functor into a smooth category with smooth, open source having pointwise surjective
+differential and smooth target, whose object map is smooth, open, and has pointwise surjective
+differential, the coarse support of the pullback of an invariant form is the exact preimage of its
+coarse support. -/
+theorem coarseTSupport_mpullback_eq_preimage_of_mem_invariantForms {A' K' : Type*}
+    [NormedAddCommGroup A'] [NormedSpace ℝ A'] [TopologicalSpace K']
+    [TopologicalSpace (Quiver.Total D)] [ChartedSpace K' (Quiver.Total D)]
+    {J' : ModelWithCorners ℝ A' K'} [IsManifold I 1 C] [IsManifold I' ∞ D]
+    [IsManifold J' ∞ (Quiver.Total D)] {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (Φ : C ⥤ D)
+    {hs' : ContMDiff J' I' ∞ (Quiver.Total.left : Quiver.Total D → D)}
+    (hs'o : IsOpenMap (Quiver.Total.left : Quiver.Total D → D))
+    (hds' : ∀ a, Function.Surjective (mfderiv J' I' (Quiver.Total.left : Quiver.Total D → D) a))
+    {ht' : ContMDiff J' I' ∞ (Quiver.Total.right : Quiver.Total D → D)}
+    (hΦ : ContMDiff I I' ∞ Φ.obj) (hΦo : IsOpenMap Φ.obj)
+    (hdΦ : ∀ x, Function.Surjective (mfderiv I I' Φ.obj x))
+    {φ : SmoothForm I' D V k} (hφ : φ ∈ invariantForms I' J' hs' ht' V k) :
+    (SmoothForm.mpullback Φ.obj hΦ φ).coarseTSupport =
+      isomorphismClasses.map Φ.toCatHom ⁻¹' φ.coarseTSupport :=
+  SmoothForm.coarseTSupport_mpullback_eq_preimage Φ hΦ hΦo hdΦ
+    (TauCeti.Quiver.preimage_coarseTSupport_eq_tsupport hs'o hds' hφ)
+
+end CategoryTheory.Functor
 
 section SmoothPresentations
 
@@ -555,11 +630,7 @@ end SingleProper
 @[simp]
 theorem compactlySupportedInvariantFormsPullback_id :
     (𝟭 C).compactlySupportedInvariantFormsPullback (hs := hs) (ht := ht) (hs' := hs) (ht' := ht)
-        (V := V) (k := k) contMDiff_id contMDiff_id
-        (by
-          have hid : (𝟭 C).toCatHom = 𝟙 (Cat.of C) := Cat.ext (by simp)
-          rw [hid, isomorphismClasses.map_id]
-          exact isProperMap_id) =
+        (V := V) (k := k) contMDiff_id contMDiff_id isProperMap_isomorphismClasses_map_id =
       LinearMap.id :=
   LinearMap.ext fun φ ↦ Subtype.ext (LinearMap.congr_fun SmoothForm.mpullback_id φ.val)
 
@@ -594,10 +665,7 @@ theorem compactlySupportedInvariantFormsPullback_comp
     (Φ ⋙ Ψ).compactlySupportedInvariantFormsPullback (hs := hs) (ht := ht)
         (hs' := hs'') (ht' := ht'') (V := V) (k := k) (hΨ.comp hΦ)
         (Prefunctor.mapTotal_comp Φ.toPrefunctor Ψ.toPrefunctor ▸ hΨ₁.comp hΦ₁)
-        (by
-          have hcomp : (Φ ⋙ Ψ).toCatHom = Φ.toCatHom ≫ Ψ.toCatHom := Cat.ext (by simp)
-          rw [hcomp, isomorphismClasses.map_comp]
-          exact hpΨ.comp hpΦ) =
+        (isProperMap_isomorphismClasses_map_comp Φ Ψ hpΦ hpΨ) =
       (Φ.compactlySupportedInvariantFormsPullback (hs' := hs') (ht' := ht') hΦ hΦ₁ hpΦ).comp
         (Ψ.compactlySupportedInvariantFormsPullback hΨ hΨ₁ hpΨ) := by
   dsimp only [compactlySupportedInvariantFormsPullback]
@@ -658,7 +726,7 @@ theorem Quiver.exists_not_isCompact_coarseTSupport_mpullback_of_not_compactSpace
     [ChartedSpace H C] [ChartedSpace H' D] [ChartedSpace K' (_root_.Quiver.Total D)]
     {I : ModelWithCorners ℝ E H}
     {I' : ModelWithCorners ℝ E' H'} {J' : ModelWithCorners ℝ A' K'}
-    [IsManifold I ∞ C] [IsManifold I' ∞ D] [IsManifold J' ∞ (_root_.Quiver.Total D)]
+    [IsManifold I 1 C] [IsManifold I' ∞ D] [IsManifold J' ∞ (_root_.Quiver.Total D)]
     (hs' : ContMDiff J' I' ∞ (_root_.Quiver.Total.left : _root_.Quiver.Total D → D))
     (ht' : ContMDiff J' I' ∞ (_root_.Quiver.Total.right : _root_.Quiver.Total D → D))
     [CompactSpace (Quotient (isIsomorphicSetoid D))]
@@ -680,13 +748,17 @@ theorem Quiver.exists_not_isCompact_coarseTSupport_mpullback_of_not_compactSpace
     fun hcomp ↦ hnc ⟨?_⟩⟩
   have huniv : (SmoothForm.mpullback f hf φ).coarseTSupport = Set.univ := by
     rw [SmoothForm.coarseTSupport_def]
-    refine RoughForm.coarseTSupport_eq_univ_of_support_eq_univ (I := I) (F := V) ?_
-    ext x
-    simp only [Set.mem_univ, iff_true, SmoothForm.coe_mpullback, hφ_coe, mpullback_ofFunction]
-    intro h
-    have hx := congrArg (· (0 : Fin 0 → E)) h
-    rw [RoughForm.ofFunction_apply_eq_constOfIsEmpty] at hx
-    exact hv hx
+    refine RoughForm.coarseTSupport_eq_univ_of_tsupport_eq_univ (I := I) (F := V) ?_
+    have hsupp : Function.support (M := E [⋀^Fin 0]→L[ℝ] V)
+        (SmoothForm.mpullback f hf φ).val = Set.univ := by
+      ext x
+      simp only [Set.mem_univ, iff_true, SmoothForm.coe_mpullback, hφ_coe, mpullback_ofFunction]
+      intro h
+      have hx := congrArg (· (0 : Fin 0 → E)) h
+      rw [RoughForm.ofFunction_apply_eq_constOfIsEmpty] at hx
+      exact hv hx
+    dsimp only [_root_.tsupport]
+    rw [hsupp, closure_univ]
   exact huniv ▸ hcomp
 
 end TauCeti

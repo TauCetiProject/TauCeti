@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Manifold.FiberProduct.Submersion
 public import TauCeti.Topology.CategoryTheory.Groupoid.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Geometry.Manifold.Etale.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph
 
@@ -242,23 +243,18 @@ theorem contMDiff_source : ContMDiff J I ∞ (Quiver.Total.left : Quiver.Total C
 
 include I in
 /-- Groupoid inversion is an involutive `C^∞` diffeomorphism of the total-arrow manifold. -/
-def inverseDiffeomorph : Quiver.Total C ≃ₘ^∞⟮J, J⟯ Quiver.Total C where
-  toFun a := ⟨a.right, a.left, inv a.hom⟩
-  invFun a := ⟨a.right, a.left, inv a.hom⟩
-  left_inv a := by cases a; simp
-  right_inv a := by cases a; simp
-  contMDiff_toFun := contMDiff_inverse (I := I) (J := J) (C := C)
-  contMDiff_invFun := contMDiff_inverse (I := I) (J := J) (C := C)
+def inverseDiffeomorph : Quiver.Total C ≃ₘ^∞⟮J, J⟯ Quiver.Total C :=
+  inverseDiffeomorphOfContMDiff J C (contMDiff_inverse (I := I) (J := J) (C := C))
 
 @[simp]
 theorem inverseDiffeomorph_apply (a : Quiver.Total C) :
     inverseDiffeomorph I J C a = ⟨a.right, a.left, inv a.hom⟩ :=
-  (rfl)
+  inverseDiffeomorphOfContMDiff_apply J C (contMDiff_inverse (I := I) (J := J) (C := C)) a
 
 @[simp]
 theorem inverseDiffeomorph_symm :
     (inverseDiffeomorph I J C).symm = inverseDiffeomorph I J C :=
-  (rfl)
+  inverseDiffeomorphOfContMDiff_symm J C (contMDiff_inverse (I := I) (J := J) (C := C))
 
 /-- The target projection of a Lie groupoid is smooth. -/
 theorem contMDiff_target : ContMDiff J I ∞ (Quiver.Total.right : Quiver.Total C → C) :=
@@ -267,8 +263,12 @@ theorem contMDiff_target : ContMDiff J I ∞ (Quiver.Total.right : Quiver.Total 
 /-- The target projection of a Lie groupoid is a smooth submersion, since it is the source
 projection precomposed with the inversion diffeomorphism. -/
 theorem isSubmersion_target :
-    Manifold.IsSubmersion J I ∞ (Quiver.Total.right : Quiver.Total C → C) :=
-  (inverseDiffeomorph I J C).isLocalDiffeomorph.isSubmersion_comp
+    Manifold.IsSubmersion J I ∞ (Quiver.Total.right : Quiver.Total C → C) := by
+  have hcomp :
+      (Quiver.Total.left : Quiver.Total C → C) ∘ ⇑(inverseDiffeomorph I J C) =
+        Quiver.Total.right :=
+    funext fun a ↦ congrArg Quiver.Total.left (inverseDiffeomorph_apply I J C a)
+  exact hcomp ▸ (inverseDiffeomorph I J C).isLocalDiffeomorph.isSubmersion_comp
     (isSubmersion_source (I := I) (J := J) (C := C))
 
 /-- The differential of the source projection of a Lie groupoid is surjective at every arrow. -/
@@ -347,12 +347,8 @@ theorem isLocalDiffeomorph_source_iff_finrank_eq [Nonempty C] :
 groupoid inversion is a diffeomorphism exchanging them. -/
 theorem isLocalDiffeomorph_source_iff_target :
     IsLocalDiffeomorph J I ∞ (Quiver.Total.left : Quiver.Total C → C) ↔
-      IsLocalDiffeomorph J I ∞ (Quiver.Total.right : Quiver.Total C → C) := by
-  constructor <;> intro h a
-  · exact ((inverseDiffeomorph I J C).isLocalDiffeomorph a).comp I C
-      (h (inverseDiffeomorph I J C a))
-  · exact ((inverseDiffeomorph I J C).isLocalDiffeomorph a).comp I C
-      (h (inverseDiffeomorph I J C a))
+      IsLocalDiffeomorph J I ∞ (Quiver.Total.right : Quiver.Total C → C) :=
+  isLocalDiffeomorph_source_iff_target_of_contMDiff (contMDiff_inverse (I := I) (J := J) (C := C))
 
 /-! ### Composable pairs, same-source pairs, left shear, and submersion property of composition -/
 

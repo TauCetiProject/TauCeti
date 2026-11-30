@@ -31,8 +31,9 @@ section
 
 variable {C : Type*} [Category C] [TopologicalSpace (Quiver.Total C)]
 
-/-- Given two arrow families continuous at `x₀` whose endpoints match on a neighbourhood of `x₀`,
-there is an arrow family continuous at `x₀` agreeing with their composite near `x₀`. -/
+/-- When composition is continuous on the subspace of composable arrow pairs, given two arrow
+families continuous at `x₀` whose endpoints match on a neighbourhood of `x₀`, there is an arrow
+family continuous at `x₀` agreeing with their composite near `x₀`. -/
 theorem exists_continuousAt_comp
     (hc : Continuous fun p : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦
       p.val.1.comp p.val.2 p.property)
@@ -74,18 +75,17 @@ theorem eventually_comp_mem
     (hxT : (σ x).right ∈ T) {O : Set (Quiver.Total C)} (hO : IsOpen O)
     (hOx : ∀ h, (σ x).comp (τ (σ x).right) h ∈ O) :
     ∀ᶠ y in 𝓝 x, ∀ h : (σ y).right = (τ (σ y).right).left, (σ y).comp (τ (σ y).right) h ∈ O := by
-  have hσr : ContinuousOn (fun y ↦ (σ y).right) S := ht.comp_continuousOn hσ
-  set D := S ∩ (fun y ↦ (σ y).right) ⁻¹' T
-  have hD : IsOpen D := hσr.isOpen_inter_preimage hS hT
-  -- On `D` both sections are defined, and their composite is continuous.
-  let Φ : D → Quiver.Total C := fun y ↦ (σ y).comp (τ (σ y).right) (hτl _ y.property.2).symm
-  have hΦ : Continuous Φ := hc.comp <| Continuous.subtype_mk
-    ((hσ.comp_continuous continuous_subtypeVal fun y ↦ y.property.1).prodMk
-      (hτ.comp_continuous (hσr.comp_continuous continuous_subtypeVal fun y ↦ y.property.1)
-        fun y ↦ y.property.2)) fun y ↦ (hτl _ y.property.2).symm
-  rw [← hD.isOpenMap_subtypeVal.map_nhds_eq continuous_subtypeVal.continuousAt
-    (x := ⟨x, hxS, hxT⟩)]
-  exact Filter.eventually_map.2
-    ((hΦ.continuousAt.eventually_mem (hO.mem_nhds (hOx _))).mono fun y hy _ ↦ hy)
+  have hσx : ContinuousAt σ x := hσ.continuousAt (hS.mem_nhds hxS)
+  have hσrx : ContinuousAt (fun y ↦ (σ y).right) x := ht.continuousAt.comp hσx
+  have hτx : ContinuousAt (fun y ↦ τ (σ y).right) x :=
+    (hτ.continuousAt (hT.mem_nhds hxT)).comp (f := fun y ↦ (σ y).right) hσrx
+  have hmatch : ∀ᶠ y in 𝓝 x, (σ y).right = (τ (σ y).right).left :=
+    (hσrx.eventually_mem (hT.mem_nhds hxT)).mono fun y hy ↦ (hτl _ hy).symm
+  obtain ⟨γ, hγ, hγeq⟩ := exists_continuousAt_comp hc hσx hτx hmatch
+  have hγx : γ x ∈ O := by
+    rw [hγeq.self_of_nhds (hτl _ hxT).symm]
+    exact hOx _
+  filter_upwards [hγ.eventually_mem (hO.mem_nhds hγx), hγeq] with y hyO hy h
+  exact (hy h).symm ▸ hyO
 
 end TauCeti

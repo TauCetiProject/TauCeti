@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.CategoryTheory.IsomorphismClasses
 public import TauCeti.Topology.CategoryTheory.IsomorphismClasses
 import Mathlib.Topology.Homeomorph.Lemmas
@@ -54,6 +55,27 @@ theorem continuous_isomorphismClasses_map (F : C ⥤ D) (hF : Continuous F.obj) 
       (Y := Quotient (isIsomorphicSetoid D)) (isomorphismClasses.map F.toCatHom) := by
   exact (isQuotientMap_quotient_mk' (X := C) (s := isIsomorphicSetoid C)).continuous_iff.2
     (F.isomorphismClasses_map_comp_mk.symm ▸ continuous_quotient_mk'.comp hF)
+
+/-- The map on isomorphism classes induced by the identity functor is proper. -/
+theorem isProperMap_isomorphismClasses_map_id :
+    IsProperMap (X := Quotient (isIsomorphicSetoid C))
+      (Y := Quotient (isIsomorphicSetoid C)) (isomorphismClasses.map (𝟭 C).toCatHom) := by
+  have hid : (𝟭 C).toCatHom = 𝟙 (Cat.of C) := Cat.ext (by simp)
+  rw [hid, isomorphismClasses.map_id]
+  exact isProperMap_id
+
+/-- Composition of functors with proper induced maps on isomorphism classes has proper induced map
+on isomorphism classes. -/
+theorem isProperMap_isomorphismClasses_map_comp (F : C ⥤ D) (G : D ⥤ E)
+    (hF : IsProperMap (X := Quotient (isIsomorphicSetoid C))
+      (Y := Quotient (isIsomorphicSetoid D)) (isomorphismClasses.map F.toCatHom))
+    (hG : IsProperMap (X := Quotient (isIsomorphicSetoid D))
+      (Y := Quotient (isIsomorphicSetoid E)) (isomorphismClasses.map G.toCatHom)) :
+    IsProperMap (X := Quotient (isIsomorphicSetoid C))
+      (Y := Quotient (isIsomorphicSetoid E)) (isomorphismClasses.map (F ⋙ G).toCatHom) := by
+  have hcomp : (F ⋙ G).toCatHom = F.toCatHom ≫ G.toCatHom := Cat.ext (by simp)
+  rw [hcomp, isomorphismClasses.map_comp]
+  exact hG.comp hF
 
 /-- A functor whose object map is quotient induces a quotient map on isomorphism classes. -/
 theorem isQuotientMap_isomorphismClasses_map (F : C ⥤ D) (hF : IsQuotientMap F.obj) :
@@ -119,23 +141,6 @@ theorem isHomeomorph_isomorphismClasses_map (F : C ⥤ D) [F.Full] [F.ReflectsIs
     simp only [hφ]
     exact hF' _ (hW.preimage continuous_quotient_mk')
   bijective := ⟨F.isomorphismClasses_map_injective, F.isomorphismClasses_map_surjective⟩
-
-/-- A full, essentially surjective functor reflecting isomorphisms whose object map is
-continuous and open into a groupoid with continuous source and open target induces a homeomorphism
-on isomorphism classes. -/
-theorem isHomeomorph_isomorphismClasses_map_of_isOpenMap [IsGroupoid D]
-    [TopologicalSpace (Quiver.Total D)] (F : C ⥤ D) [F.Full] [F.EssSurj]
-    [F.ReflectsIsomorphisms]
-    (hs : Continuous (Quiver.Total.left : Quiver.Total D → D))
-    (ht : IsOpenMap (Quiver.Total.right : Quiver.Total D → D))
-    (hF : Continuous F.obj) (hF' : IsOpenMap F.obj) :
-    IsHomeomorph (X := Quotient (isIsomorphicSetoid C))
-      (Y := Quotient (isIsomorphicSetoid D)) (isomorphismClasses.map F.toCatHom) :=
-  -- `IsGroupoid D` is required so `isOpenQuotientMap_isomorphismClassesMk` applies via
-  -- `Groupoid.isIsomorphic_iff_nonempty_hom`.
-  F.isHomeomorph_isomorphismClasses_map hF
-    ((@TauCeti.isOpenQuotientMap_isomorphismClassesMk _ Groupoid.ofIsGroupoid _ _
-      hs ht).isOpenMap.comp hF')
 
 /-- A full functor reflecting isomorphisms, for instance a fully faithful functor, with quotient
 object map identifies the spaces of isomorphism classes homeomorphically. For groupoids this is

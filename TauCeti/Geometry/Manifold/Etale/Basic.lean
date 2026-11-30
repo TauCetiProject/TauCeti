@@ -125,6 +125,61 @@ theorem exists_contMDiff_isotropy_action_of_proper_source_target [T2Space (Quive
     have h := congrArg Quiver.Total.right (hcentre g)
     exact (congrFun (htarget g) ⟨x, hxU⟩).symm.trans h
 
+section Inversion
+
+variable {D : Type*} [Category D] [IsGroupoid D]
+  [TopologicalSpace (Quiver.Total D)] [ChartedSpace H' (Quiver.Total D)]
+
+/-- Inversion on the total arrows of a groupoid is a `C^n` diffeomorphism whenever it is `C^n`. -/
+noncomputable def inverseDiffeomorphOfContMDiff (J : ModelWithCorners 𝕜 E' H') (D : Type*)
+    [Category D] [IsGroupoid D] [TopologicalSpace (Quiver.Total D)]
+    [ChartedSpace H' (Quiver.Total D)] {n : ℕ∞ω}
+    (hinv : ContMDiff J J n fun a : Quiver.Total D ↦
+      (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total D)) :
+    Quiver.Total D ≃ₘ^n⟮J, J⟯ Quiver.Total D where
+  toFun a := ⟨a.right, a.left, inv a.hom⟩
+  invFun a := ⟨a.right, a.left, inv a.hom⟩
+  left_inv a := by cases a; simp
+  right_inv a := by cases a; simp
+  contMDiff_toFun := hinv
+  contMDiff_invFun := hinv
+
+/-- Evaluating `inverseDiffeomorphOfContMDiff` inverts the arrow and swaps endpoints. -/
+@[simp]
+theorem inverseDiffeomorphOfContMDiff_apply (J : ModelWithCorners 𝕜 E' H') (D : Type*)
+    [Category D] [IsGroupoid D] [TopologicalSpace (Quiver.Total D)]
+    [ChartedSpace H' (Quiver.Total D)] {n : ℕ∞ω}
+    (hinv : ContMDiff J J n fun a : Quiver.Total D ↦
+      (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total D))
+    (a : Quiver.Total D) :
+    inverseDiffeomorphOfContMDiff J D hinv a = ⟨a.right, a.left, inv a.hom⟩ := (rfl)
+
+/-- The inverse of `inverseDiffeomorphOfContMDiff` is itself. -/
+@[simp]
+theorem inverseDiffeomorphOfContMDiff_symm (J : ModelWithCorners 𝕜 E' H') (D : Type*)
+    [Category D] [IsGroupoid D] [TopologicalSpace (Quiver.Total D)]
+    [ChartedSpace H' (Quiver.Total D)] {n : ℕ∞ω}
+    (hinv : ContMDiff J J n fun a : Quiver.Total D ↦
+      (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total D)) :
+    (inverseDiffeomorphOfContMDiff J D hinv).symm = inverseDiffeomorphOfContMDiff J D hinv := (rfl)
+
+/-- When inversion is `C^n`, the source projection is a `C^n` local diffeomorphism if and only if
+the target projection is. -/
+theorem isLocalDiffeomorph_source_iff_target_of_contMDiff
+    {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 E' H'}
+    [TopologicalSpace D] [ChartedSpace H D] {n : ℕ∞ω}
+    (hinv : ContMDiff J J n fun a : Quiver.Total D ↦
+      (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total D)) :
+    IsLocalDiffeomorph J I n (Quiver.Total.left : Quiver.Total D → D) ↔
+      IsLocalDiffeomorph J I n (Quiver.Total.right : Quiver.Total D → D) := by
+  constructor <;> intro h a
+  · exact ((inverseDiffeomorphOfContMDiff J D hinv).isLocalDiffeomorph a).comp I D
+      (h (inverseDiffeomorphOfContMDiff J D hinv a))
+  · exact ((inverseDiffeomorphOfContMDiff J D hinv).isLocalDiffeomorph a).comp I D
+      (h (inverseDiffeomorphOfContMDiff J D hinv a))
+
+end Inversion
+
 namespace IsTopologicalGroupoid
 
 section StructureMaps
@@ -149,6 +204,24 @@ theorem contMDiff_unit
     ContMDiff I J n fun x : D ↦ (⟨x, x, 𝟙 x⟩ : Quiver.Total D) :=
   (isLocalDiffeomorph_unit hs).contMDiff
 
+/-- In a topological groupoid whose source is a `C^n` local diffeomorphism and whose target is
+`C^n`, the target is automatically a `C^n` local diffeomorphism. -/
+theorem isLocalDiffeomorph_target
+    (hs : IsLocalDiffeomorph J I n (Quiver.Total.left : Quiver.Total D → D))
+    (ht : ContMDiff J I n (Quiver.Total.right : Quiver.Total D → D)) :
+    IsLocalDiffeomorph J I n (Quiver.Total.right : Quiver.Total D → D) := by
+  have hinv : ContMDiff J J n fun a : Quiver.Total D ↦
+      (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total D) := by
+    intro a₀
+    let a₀' : Quiver.Total D := ⟨a₀.right, a₀.left, inv a₀.hom⟩
+    have hev : (fun a : Quiver.Total D ↦ (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total D)) =ᶠ[𝓝 a₀]
+        (hs a₀').localInverse ∘ Quiver.Total.right := by
+      filter_upwards [continuous_inverse.continuousAt.tendsto.eventually
+        (hs a₀').localInverse_eventuallyEq_left] with a ha
+      exact ha.symm
+    exact (((hs a₀').contMDiffAt_localInverse).comp a₀ (ht a₀)).congr_of_eventuallyEq hev
+  exact (isLocalDiffeomorph_source_iff_target_of_contMDiff hinv).mp hs
+
 /-- In a topological groupoid whose source and target are `C^n` local diffeomorphisms, inversion is
 a `C^n` local diffeomorphism. -/
 theorem isLocalDiffeomorph_inverse
@@ -172,13 +245,8 @@ source and target is a `C^n` diffeomorphism. -/
 noncomputable def inverseDiffeomorph
     (hs : IsLocalDiffeomorph J I n (Quiver.Total.left : Quiver.Total D → D))
     (ht : IsLocalDiffeomorph J I n (Quiver.Total.right : Quiver.Total D → D)) :
-    Quiver.Total D ≃ₘ^n⟮J, J⟯ Quiver.Total D where
-  toFun a := ⟨a.right, a.left, inv a.hom⟩
-  invFun a := ⟨a.right, a.left, inv a.hom⟩
-  left_inv a := by cases a; simp
-  right_inv a := by cases a; simp
-  contMDiff_toFun := contMDiff_inverse hs ht
-  contMDiff_invFun := contMDiff_inverse hs ht
+    Quiver.Total D ≃ₘ^n⟮J, J⟯ Quiver.Total D :=
+  inverseDiffeomorphOfContMDiff J D (contMDiff_inverse hs ht)
 
 @[simp]
 theorem inverseDiffeomorph_apply
