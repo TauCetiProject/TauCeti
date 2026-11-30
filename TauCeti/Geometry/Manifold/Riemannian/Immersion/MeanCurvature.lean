@@ -65,12 +65,13 @@ form `B_x : T_xM × T_xM → T_{f x}N` (`TauCeti.immersionSecondFundamentalFormA
 * `TauCeti.det_immersionShapeOperatorAt_smul`, `TauCeti.det_immersionShapeOperatorAt_neg`:
   `det S_{c ν} = c ^ m det S_ν`, so `det S_{-ν} = det S_ν` in even dimension `m`.
 * `TauCeti.isSymmetric_immersionShapeOperatorAt`: `S_ν` is self-adjoint for a torsion-free `∇`.
-* `TauCeti.immersionShapeOperator_eq_mfderiv_immersionShapeOperatorAt`: for a field `ν` normal
-  near `x` and a metric on `M` for which `df_x` is isometric, the field-level shape operator is
-  `A_ν X = df_x (S_ν X)`.
-* `TauCeti.inner_immersionShapeOperator_sub_inner_immersionShapeOperator`: for a torsion-free `∇`,
-  `⟪A_η Y, A_ξ X⟫ - ⟪A_η X, A_ξ Y⟫ = ⟪⁅S_η, S_ξ⁆ X, Y⟫`, the shape-operator terms of the Ricci
-  equation.
+* `TauCeti.immersionShapeOperator_eq_mfderiv_immersionShapeOperatorAt`: for a metric-compatible
+  `∇`, a field `ν` normal near `x` and a metric on `M` for which `df_x` is isometric, the
+  field-level shape operator is `A_ν X = df_x (S_ν X)`.
+* `TauCeti.inner_immersionShapeOperator_sub_inner_immersionShapeOperator`: for a
+  metric-compatible torsion-free `∇`, a metric on `M` for which `df_x` is isometric and fields
+  `η`, `ξ` normal near `x`, `⟪A_η Y, A_ξ X⟫ - ⟪A_η X, A_ξ Y⟫ = ⟪⁅S_η, S_ξ⁆ X, Y⟫`, the
+  shape-operator terms of the Ricci equation.
 * `TauCeti.hasEigenvalue_immersionShapeOperatorAt_immersionPrincipalCurvatures`,
   `TauCeti.immersionPrincipalCurvatures_eq_of_eigenbasis`: the principal curvatures are the
   eigenvalues of `S_ν`, and a decreasing diagonalization of `S_ν` computes them.
@@ -430,10 +431,11 @@ theorem inner_immersionShapeOperator_sub_inner_immersionShapeOperator
   simp only [immersionShapeOperator_eq_mfderiv_immersionShapeOperatorAt hcov hf hg hη hηn,
     immersionShapeOperator_eq_mfderiv_immersionShapeOperatorAt hcov hf hg hξ hξn, hg,
     Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, inner_sub_left]
-  rw [isSymmetric_immersionShapeOperatorAt ht (η x), real_inner_comm,
-    isSymmetric_immersionShapeOperatorAt ht (ξ x)
-      (immersionShapeOperatorAt (I := I) cov f x (η x) (X x)),
-    real_inner_comm (Y x)]
+  have hη' := isSymmetric_immersionShapeOperatorAt ht (η x)
+    (immersionShapeOperatorAt (I := I) cov f x (ξ x) (X x)) (Y x)
+  have hξ' := isSymmetric_immersionShapeOperatorAt ht (ξ x)
+    (immersionShapeOperatorAt (I := I) cov f x (η x) (X x)) (Y x)
+  rw [hη', hξ', real_inner_comm (immersionShapeOperatorAt (I := I) cov f x (ξ x) (X x))]
 
 end FieldLevel
 
