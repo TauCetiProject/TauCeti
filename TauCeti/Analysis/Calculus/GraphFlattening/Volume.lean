@@ -42,7 +42,25 @@ open scoped InnerProductSpace
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {γ : E → ℝ} {ν : E}
+  {γ : E → ℝ} {ν : E}
+
+/-- Linear coordinates `L : E ≃ E' × ℝ` in which a nonzero vector `ν` is the last basis vector
+`(0, 1)`. This construction follows Mathlib's
+`integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable`
+(`Mathlib/Analysis/Calculus/LineDeriv/IntegrationByParts.lean`). -/
+private lemma exists_continuousLinearEquiv_prod_apply_eq (hν : ν ≠ 0) :
+    ∃ L : E ≃L[ℝ] (Fin (finrank ℝ E - 1) → ℝ) × ℝ, L ν = (0, 1) := by
+  have : Nontrivial E := nontrivial_iff.2 ⟨ν, 0, hν⟩
+  have hdim : finrank ℝ ((Fin (finrank ℝ E - 1) → ℝ) × ℝ) = finrank ℝ E := by
+    simpa using Nat.sub_add_cancel finrank_pos
+  let L₀ : E ≃L[ℝ] (Fin (finrank ℝ E - 1) → ℝ) × ℝ :=
+    (ContinuousLinearEquiv.ofFinrankEq hdim).symm
+  obtain ⟨M, hM⟩ : ∃ M : ((Fin (finrank ℝ E - 1) → ℝ) × ℝ) ≃L[ℝ] (Fin (finrank ℝ E - 1) → ℝ) × ℝ,
+      M (L₀ ν) = (0, 1) :=
+    SeparatingDual.exists_continuousLinearEquiv_apply_eq (by simpa using hν) (by simp)
+  exact ⟨L₀.trans M, by simp [hM]⟩
+
+variable [MeasurableSpace E] [BorelSpace E]
 
 /-- **The shear along a direction preserves volume.** If `γ` is measurable and invariant under
 translation along `ν`, the shear `z ↦ z + γ z • ν` preserves every additive Haar measure. -/
@@ -52,19 +70,10 @@ theorem measurePreserving_shearAlong (μ : Measure E) [μ.IsAddHaarMeasure]
   rcases eq_or_ne ν 0 with rfl | hν
   · have h : shearAlong γ 0 = id := funext fun z => by simp [shearAlong_def]
     exact h ▸ MeasurePreserving.id μ
-  -- Linear coordinates `L : E ≃ E' × ℝ` in which `ν` is the last basis vector `(0, 1)`. This
-  -- construction follows Mathlib's
-  -- `integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable`
-  -- (`Mathlib/Analysis/Calculus/LineDeriv/IntegrationByParts.lean`).
-  have : Nontrivial E := nontrivial_iff.2 ⟨ν, 0, hν⟩
+  -- Linear coordinates `L : E ≃ E' × ℝ` in which `ν` is the last basis vector `(0, 1)`.
   let E' := Fin (finrank ℝ E - 1) → ℝ
-  obtain ⟨L, hL⟩ : ∃ L : E ≃L[ℝ] (E' × ℝ), L ν = (0, 1) := by
-    have hdim : finrank ℝ (E' × ℝ) = finrank ℝ E := by
-      simpa [E'] using Nat.sub_add_cancel finrank_pos
-    let L₀ : E ≃L[ℝ] (E' × ℝ) := (ContinuousLinearEquiv.ofFinrankEq hdim).symm
-    obtain ⟨M, hM⟩ : ∃ M : (E' × ℝ) ≃L[ℝ] (E' × ℝ), M (L₀ ν) = (0, 1) :=
-      SeparatingDual.exists_continuousLinearEquiv_apply_eq (by simpa using hν) (by simp)
-    exact ⟨L₀.trans M, by simp [hM]⟩
+  obtain ⟨L, hL⟩ : ∃ L : E ≃L[ℝ] (E' × ℝ), L ν = (0, 1) :=
+    exists_continuousLinearEquiv_prod_apply_eq hν
   -- In these coordinates the shear is the skew product `S (x, t) = (x, t + g x)`.
   let g : E' → ℝ := fun x => γ (L.symm (x, 0))
   have hg : Measurable g := hγ.comp (L.symm.continuous.comp (Continuous.prodMk_left 0)).measurable
@@ -85,7 +94,7 @@ theorem measurePreserving_shearAlong (μ : Measure E) [μ.IsAddHaarMeasure]
   have hL' := L.continuous.measurable.measurePreserving μ
   have hLs := MeasurableEquiv.measurePreserving_symm μ L.toHomeomorph.toMeasurableEquiv
   -- Unfold the measurable-equivalence wrapper back to `L` and `L.symm`.
-  rw [Homeomorph.toMeasurableEquiv_symm_coe, ContinuousLinearEquiv.coe_symm_toHomeomorph,
+  simp only [Homeomorph.toMeasurableEquiv_symm_coe, ContinuousLinearEquiv.coe_symm_toHomeomorph,
     Homeomorph.toMeasurableEquiv_coe, ContinuousLinearEquiv.coe_toHomeomorph] at hLs
   rw [show shearAlong γ ν = L.symm ∘ (fun p : E' × ℝ => (p.1, p.2 + g p.1)) ∘ L from
     funext hshear]
