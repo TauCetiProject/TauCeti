@@ -31,6 +31,8 @@ localization is.
 * `HomogeneousLocalization.Away.promoteNumerator`: raising a numerator to a larger power of the
   denominator.
 * `HomogeneousLocalization.Away.lift`: the ring homomorphism `A_{(f)} →+* R` induced by `φ`.
+* `HomogeneousLocalization.Away.equivOfEq`: the identification `A_{(f)} ≃ₐ[R] A_{(g)}` along an
+  equation `f = g`.
 
 ## Main results
 
@@ -323,6 +325,27 @@ theorem Away.algHom_ext {B : Type*} [Semiring B] [Algebra R B] {f : A} {d : ι} 
   AlgHom.ext fun z ↦ by
     obtain ⟨n, a, ha, rfl⟩ := Away.mk_surjective 𝒜 hf z
     exact h n a ha
+
+variable (𝒜) in
+/-- Homogeneous localizations away from equal elements agree: the transport of `A_{(f)}` along
+an equation `f = g`. -/
+def Away.equivOfEq {f g : A} (h : f = g) : Away 𝒜 f ≃ₐ[R] Away 𝒜 g :=
+  h ▸ AlgEquiv.refl
+
+/-- Transport along `f = g` keeps the homogeneous fraction `a / fⁿ` unchanged. -/
+@[simp]
+theorem Away.equivOfEq_mk {f g : A} (h : f = g) {d : ι} (hf : f ∈ 𝒜 d) (n : ℕ) {a : A}
+    (ha : a ∈ 𝒜 (n • d)) :
+    Away.equivOfEq 𝒜 h (Away.mk 𝒜 hf n a ha) = Away.mk 𝒜 (h ▸ hf) n a ha := by
+  subst h
+  rfl
+
+/-- The inverse of the transport along `f = g` is the transport along `g = f`. -/
+@[simp]
+theorem Away.equivOfEq_symm {f g : A} (h : f = g) :
+    (Away.equivOfEq 𝒜 h).symm = Away.equivOfEq 𝒜 h.symm := by
+  subst h
+  rfl
 
 /-- Raise the denominator of a homogeneous fraction without changing the fraction. -/
 def Away.promoteNumerator {f : A} {d : ι} (hf : f ∈ 𝒜 d)

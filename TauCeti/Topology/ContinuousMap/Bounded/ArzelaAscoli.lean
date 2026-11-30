@@ -31,6 +31,10 @@ Montel's theorem.
 In sequential form, a sequence of functions on a compact set `S` with a common modulus of
 continuity, whose values on `S` are uniformly close to compact sets, has a subsequence that is
 uniformly Cauchy on `S` (`IsCompact.exists_subseq_uniformCauchySeqOn_of_continuity_modulus`).
+
+On a domain that is only totally bounded, such as a bounded open set of a finite-dimensional space,
+a uniformly equicontinuous set of bounded continuous functions with values in a totally bounded set
+is totally bounded for the supremum distance (`TauCeti.totallyBounded_of_uniformEquicontinuous`).
 -/
 
 public section
@@ -130,3 +134,43 @@ theorem IsCompact.isCompactOperator_of_equicontinuousOn {K : Set α} (hK : IsCom
   refine ⟨_, hQ.image (continuous_compContinuous σ),
     Filter.mem_of_superset (Filter.inter_mem hV hRQ) fun f hf => ⟨_, hf.right, ext fun z => ?_⟩⟩
   simp [p, hf.left, hT, σ]
+
+namespace TauCeti
+
+/-- **Arzelà–Ascoli on a totally bounded space.** Let `X` be a totally bounded pseudometric space.
+A set of bounded continuous functions `X → Y` that is uniformly equicontinuous and takes its values
+in a totally bounded set is totally bounded for the supremum distance. Compactness of `X` is not
+needed once equicontinuity is uniform: the values on a finite `δ`-dense set, rounded to a finite
+net of the values, determine a function of the set up to a small error. -/
+theorem totallyBounded_of_uniformEquicontinuous {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] (hX : TotallyBounded (univ : Set X)) {s : Set Y} (hs : TotallyBounded s)
+    {A : Set (X →ᵇ Y)} (hAs : ∀ f ∈ A, ∀ x, f x ∈ s)
+    (hA : UniformEquicontinuous fun f : A ↦ ((f : X →ᵇ Y) : X → Y)) : TotallyBounded A := by
+  classical
+  refine Metric.totallyBounded_of_finite_discretization fun ε hε ↦ ?_
+  have hε' : 0 < ε / 8 := by positivity
+  obtain ⟨δ, hδ, hA⟩ := Metric.uniformEquicontinuous_iff.1 hA _ hε'
+  obtain ⟨tX, -, htXfin, htX⟩ := Metric.finite_approx_of_totallyBounded hX δ hδ
+  obtain ⟨tY, -, htYfin, htY⟩ := Metric.finite_approx_of_totallyBounded hs _ hε'
+  have := htXfin.fintype
+  have := htYfin.fintype
+  -- Round each value in `s` to a point of the finite net `tY`.
+  choose r hrt hr using fun y : s ↦ mem_iUnion₂.1 (htY y.property)
+  -- A function of `A` is recorded by the rounded values at the points of the finite net `tX`.
+  set R : A → X → Y := fun f a ↦ r ⟨f.val a, hAs f.val f.property a⟩
+  have hR : ∀ f : A, ∀ a, dist (f.val a) (R f a) < ε / 8 := fun f a ↦ Metric.mem_ball.1 (hr _)
+  refine ⟨tX → tY, inferInstance, fun f a ↦ ⟨R f a, hrt _⟩, fun f g hfg ↦ ?_⟩
+  refine ((BoundedContinuousFunction.dist_le (by positivity : 0 ≤ ε / 2)).2 fun x ↦ ?_).trans_lt
+    (by linarith)
+  obtain ⟨a, ha, hxa⟩ := mem_iUnion₂.1 (htX (mem_univ x))
+  have hf : dist (f.val x) (f.val a) < ε / 8 := hA x a (Metric.mem_ball.1 hxa) f
+  have hg : dist (g.val x) (g.val a) < ε / 8 := hA x a (Metric.mem_ball.1 hxa) g
+  have hfg : R f a = R g a := congrArg Subtype.val (congrFun hfg ⟨a, ha⟩)
+  have hfr := hR f a
+  have hgr := hR g a
+  rw [hfg] at hfr
+  have h₁ := dist_triangle4 (f.val x) (f.val a) (R g a) (g.val x)
+  have h₂ := dist_triangle_left (R g a) (g.val x) (g.val a)
+  linarith [dist_comm (g.val a) (g.val x)]
+
+end TauCeti
