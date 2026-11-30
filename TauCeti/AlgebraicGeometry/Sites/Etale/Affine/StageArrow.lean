@@ -26,11 +26,11 @@ universe u
 
 noncomputable section
 
-namespace AlgebraicGeometry.Scheme
+namespace TauCeti.AlgebraicGeometry.Scheme
 
 variable {I : Type u} [SmallCategory I] {D : I ⥤ AffineScheme.{u}ᵒᵖ} (c : Cocone D)
 
-local notation "F" => TauCeti.AlgebraicGeometry.Scheme.affineEtalePseudofunctor
+local notation "F" => affineEtalePseudofunctor
 
 variable (U : ∀ i, (D.obj i).unop.obj.AffineEtaleSource)
 variable (X : c.pt.unop.obj.AffineEtaleSource)
@@ -51,4 +51,4 @@ theorem ι_affineEtaleStageArrowKanComparison (a : Arrow I)
       (((F).stageArrowLimitWeightComparison c U X δ a).app x.unop.obj x.unop.val).op :=
   (F).ι_stageArrowKanComparison c U X δ a P _ _ x
 
-end AlgebraicGeometry.Scheme
+end TauCeti.AlgebraicGeometry.Scheme

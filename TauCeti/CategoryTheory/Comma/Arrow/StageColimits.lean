@@ -64,6 +64,7 @@ theorem identityArrow_map_right {i j : I} (f : i ⟶ j) :
   simp only [Category.id_comp, Category.comp_id]
 
 /-- The identity-arrow map, transported to the displayed identity arrows. -/
+@[simp]
 theorem identityArrow_map_transported {i j : I} (f : i ⟶ j) :
     eqToHom (identityArrow_obj i).symm ≫ (identityArrow : I ⥤ Arrow I).map f ≫
       eqToHom (identityArrow_obj j) = Arrow.homMk f f (by simp) := by

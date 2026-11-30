@@ -14,7 +14,10 @@ public import TauCeti.CategoryTheory.Elements.CostructuredArrow
 A family of objects over the stages and an object over the limit give a map
 from each stage arrow weight to the Hom weight at the limit. These maps give a
 natural comparison from weighted stage colimits to evaluations of the pointwise
-Kan extensions from their source stages.
+Kan extensions from their source stages. On identity arrows this compares the
+sections at the stages with the Kan extensions evaluated at the limit object: when
+spans of stages can be completed and every fixed-source row of the comparison is a
+colimit, a colimit of the evaluated Kan extensions is a colimit of the stage sections.
 
 ## References
 
@@ -139,9 +142,14 @@ def stageArrowLimitWeightComparison (a : Arrow I) :
     simp only [Functor.map_comp, Category.assoc, h]
 
 /-- The canonical stage-to-limit map sends a generator to its base change. -/
+@[simp]
 theorem stageArrowLimitWeightComparison_app_apply (a : Arrow I)
-    (V : F.obj (.mk (D.obj a.left))) (g : (F.stageArrowWeight D U a).obj V) :
-    (F.stageArrowLimitWeightComparison c U X δ a).app V g =
+    (V : F.obj (.mk (D.obj a.left))) (g : U a.right ⟶ (F.stageFunctor D a.hom).obj V) :
+    -- The ascription states the component between the unfolded Hom types, the simp normal form
+    -- of the objects of the two Hom weights.
+    (show (U a.right ⟶ (F.stageFunctor D a.hom).obj V) ⟶
+        (X ⟶ (F.stageLimitFunctor c a.left).obj V) from
+      (F.stageArrowLimitWeightComparison c U X δ a).app V) g =
       δ a.right ≫ (F.stageLimitFunctor c a.right).map g ≫
         (F.stageLimitFunctorIso c a.hom).hom.app V := by
   unfold stageArrowLimitWeightComparison
@@ -156,6 +164,8 @@ def stageLimitWeightTransition {i j : I} (a : i ⟶ j) :
 @[simp]
 theorem stageLimitWeightTransition_app_apply {i j : I} (a : i ⟶ j)
     (V : F.obj (.mk (D.obj i))) (g : X ⟶ (F.stageLimitFunctor c i).obj V) :
+    -- The ascription states the component between the unfolded Hom types, the simp normal form
+    -- of the objects of the composite Hom weights.
     (show (X ⟶ (F.stageLimitFunctor c i).obj V) ⟶
         (X ⟶ (F.stageLimitFunctor c j).obj ((F.stageFunctor D a).obj V)) from
       (F.stageLimitWeightTransition c X a).app V) g =
@@ -360,7 +370,58 @@ theorem ι_stageArrowKanDiagramComparison_app (a : Arrow I)
   exact F.ι_stageArrowKanComparison c U X δ a (P a.left)
     (LeftExtension.mk (G.obj a.left) (η a.left)) (hE a.left) x
 
-end KanDiagramComparison
+local notation "S" => stageSectionDiagram F D U (fun {_ _} h ↦ μ h) μId μComp P
+  (fun {_ _} h ↦ p h) pId (fun {_ _ _} f g ↦ pComp f g)
+local notation "dIso" => stageArrowWeightedDiagramDiagonalIso F D U (fun {_ _} h ↦ μ h)
+  μId μComp P (fun {_ _} h ↦ p h) pId (fun {_ _ _} f g ↦ pComp f g)
 
+/-- A cocone on the Kan extensions evaluated at the limit object restricts, along the arrow
+comparison on identity arrows, to a cocone on the stage sections. -/
+def stageSectionKanCocone (s : Cocone (G ⋙ (evaluation _ _).obj (op X))) : Cocone (S) :=
+  (Cocone.precompose (dIso).inv).obj
+    ((TauCeti.mapSourceCocone (kanComp) s).whisker TauCeti.identityArrow)
+
+/-- The stage-section cocone has the vertex of the evaluated Kan extension cocone. -/
+@[simp]
+theorem stageSectionKanCocone_pt (s : Cocone (G ⋙ (evaluation _ _).obj (op X))) :
+    (F.stageSectionKanCocone c U X δ P G η hE (fun {_ _} h ↦ μ h) μId μComp
+      (fun {_ _} f ↦ hδ f) (fun {_ _} h ↦ p h) pId (fun {_ _ _} f g ↦ pComp f g)
+      (fun {_ _} f ↦ hG f) s).pt = s.pt := by
+  unfold stageSectionKanCocone
+  simp only [Cocone.precompose_obj_pt, Cocone.whisker_pt, TauCeti.mapSourceCocone_pt]
+
+/-- The stage-section cocone sends the section at a stage, through the diagonal
+comparison, to the arrow comparison at the identity arrow. -/
+theorem stageSectionKanCocone_ι_app (s : Cocone (G ⋙ (evaluation _ _).obj (op X))) (i : I) :
+    (F.stageSectionKanCocone c U X δ P G η hE (fun {_ _} h ↦ μ h) μId μComp
+      (fun {_ _} f ↦ hδ f) (fun {_ _} h ↦ p h) pId (fun {_ _ _} f g ↦ pComp f g)
+      (fun {_ _} f ↦ hG f) s).ι.app i =
+      (dIso).inv.app i ≫ (kanComp).app (TauCeti.identityArrow.obj i) ≫
+        s.ι.app (TauCeti.identityArrow.obj i).left ≫
+          eqToHom (F.stageSectionKanCocone_pt c U X δ P G η hE (fun {_ _} h ↦ μ h) μId μComp
+            (fun {_ _} f ↦ hδ f) (fun {_ _} h ↦ p h) pId (fun {_ _ _} f g ↦ pComp f g)
+            (fun {_ _} f ↦ hG f) s).symm := by
+  unfold stageSectionKanCocone
+  simp only [Cocone.precompose_obj_pt, Cocone.whisker_pt, Functor.const_obj_obj,
+    Cocone.precompose_obj_ι, Cocone.whisker_ι, NatTrans.comp_app, Functor.comp_obj,
+    Functor.whiskerLeft_app, TauCeti.mapSourceCocone_ι_app, Arrow.leftFunc_obj,
+    evaluation_obj_obj, Category.assoc]
+
+/-- When spans of stages can be completed and each fixed-source row of the arrow comparison is
+a colimit, the stage sections have the colimit of the Kan extensions evaluated at the limit
+object as their colimit. A filtered stage category gives such completions. -/
+def isColimitStageSectionKanCocone
+    (completeSpan : ∀ ⦃i j k : I⦄ (f : i ⟶ j) (g : i ⟶ k),
+      ∃ (l : I) (u : j ⟶ l) (v : k ⟶ l), f ≫ u = g ≫ v)
+    (hRow : ∀ i, IsColimit (TauCeti.sourceRowCocone (kanComp) i))
+    {s : Cocone (G ⋙ (evaluation _ _).obj (op X))} (hs : IsColimit s) :
+    IsColimit (F.stageSectionKanCocone c U X δ P G η hE (fun {_ _} h ↦ μ h) μId μComp
+      (fun {_ _} f ↦ hδ f) (fun {_ _} h ↦ p h) pId (fun {_ _ _} f g ↦ pComp f g)
+      (fun {_ _} f ↦ hG f) s) :=
+  (IsColimit.precomposeInvEquiv (dIso) _).symm
+    ((Functor.Final.isColimitWhiskerEquiv TauCeti.identityArrow _).symm
+      (TauCeti.isColimitMapSourceCocone completeSpan _ hRow hs))
+
+end KanDiagramComparison
 
 end CategoryTheory.Pseudofunctor

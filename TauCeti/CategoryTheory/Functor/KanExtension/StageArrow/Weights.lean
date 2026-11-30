@@ -107,9 +107,14 @@ def stageArrowWeightMap {a b : Arrow I} (g : a ⟶ b) :
     simp only [Functor.map_comp, Category.assoc, h]
 
 /-- A weight element is mapped by changing the target stage and using the square comparison. -/
+@[simp]
 theorem stageArrowWeightMap_app_apply {a b : Arrow I} (g : a ⟶ b)
-    (X : F.obj (.mk (D.obj a.left))) (s : (F.stageArrowWeight D U a).obj X) :
-    (F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) g).app X s =
+    (X : F.obj (.mk (D.obj a.left))) (s : U a.right ⟶ (F.stageFunctor D a.hom).obj X) :
+    -- The ascription states the component between the unfolded Hom types, the simp normal form
+    -- of the objects of the two Hom weights.
+    (show (U a.right ⟶ (F.stageFunctor D a.hom).obj X) ⟶
+        (U b.right ⟶ (F.stageFunctor D b.hom).obj ((F.stageFunctor D g.left).obj X)) from
+      (F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) g).app X) s =
       μ g.right ≫ (F.stageFunctor D g.right).map s ≫
         (F.stageArrowSquareIso D g).hom.app X := by
   unfold stageArrowWeightMap
@@ -118,13 +123,10 @@ theorem stageArrowWeightMap_app_apply {a b : Arrow I} (g : a ⟶ b)
 private lemma stageArrowSquareIso_id_app (a : Arrow I) (X : F.obj (.mk (D.obj a.left))) :
     (F.stageArrowSquareIso D (𝟙 a)).hom.app X ≫
       (F.stageFunctor D a.hom).map ((F.stageFunctorId D a.left).hom.app X) =
-      (F.stageFunctorId D a.right).hom.app ((F.stageFunctor D a.hom).obj X) := by
-  have h := F.isoMapOfCommSq_hom_whiskerRight_mapId' (stageArrowCommSq D (𝟙 a)).toLoc
+      (F.stageFunctorId D a.right).hom.app ((F.stageFunctor D a.hom).obj X) :=
+  F.isoMapOfCommSq_hom_whiskerRight_mapId'_app (stageArrowCommSq D (𝟙 a)).toLoc
     (congrArg Quiver.Hom.toLoc (D.map_id a.left))
-    (congrArg Quiver.Hom.toLoc (D.map_id a.right))
-  have hX := congrArg (fun g ↦ Cat.Hom₂.toNatTrans g |>.app X) h
-  simpa only [stageArrowSquareIso, Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app,
-    Cat.rightUnitor_hom_app, Cat.leftUnitor_inv_app, eqToHom_refl, Category.comp_id] using! hX
+    (congrArg Quiver.Hom.toLoc (D.map_id a.right)) X
 
 private lemma stageArrowSquareIso_comp_app {a b c : Arrow I} (f : a ⟶ b) (g : b ⟶ c)
     (X : F.obj (.mk (D.obj a.left))) :
@@ -132,13 +134,11 @@ private lemma stageArrowSquareIso_comp_app {a b c : Arrow I} (f : a ⟶ b) (g : 
       (F.stageFunctor D c.hom).map ((F.stageFunctorComp D f.left g.left).hom.app X) =
       (F.stageFunctorComp D f.right g.right).hom.app ((F.stageFunctor D a.hom).obj X) ≫
         (F.stageFunctor D g.right).map ((F.stageArrowSquareIso D f).hom.app X) ≫
-          (F.stageArrowSquareIso D g).hom.app ((F.stageFunctor D f.left).obj X) := by
-  have h := F.isoMapOfCommSq_hom_whiskerRight_mapComp'_app
+          (F.stageArrowSquareIso D g).hom.app ((F.stageFunctor D f.left).obj X) :=
+  F.isoMapOfCommSq_hom_whiskerRight_mapComp'_app
     (stageArrowCommSq D f).toLoc (stageArrowCommSq D g).toLoc (stageArrowCommSq D (f ≫ g)).toLoc
     (congrArg Quiver.Hom.toLoc (D.map_comp f.left g.left).symm)
     (congrArg Quiver.Hom.toLoc (D.map_comp f.right g.right).symm) X
-  simpa only [stageArrowSquareIso, Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app,
-    Cat.associator_hom_app, Cat.associator_inv_app, Category.comp_id, Category.assoc] using! h
 
 variable (μId : ∀ i, μ (𝟙 i) ≫ (F.stageFunctorId D i).hom.app (U i) = 𝟙 (U i))
 variable (μComp : ∀ ⦃i j k : I⦄ (f : i ⟶ j) (g : j ⟶ k),
@@ -212,18 +212,11 @@ theorem stageArrowSquareIso_diagonal {i j : I} (f : i ⟶ j)
     (F.stageArrowSquareIso D
         (Arrow.homMk f f (by simp) : Arrow.mk (𝟙 i) ⟶ Arrow.mk (𝟙 j))).hom.app V ≫
       (F.stageFunctorId D j).hom.app ((F.stageFunctor D f).obj V) =
-      (F.stageFunctor D f).map ((F.stageFunctorId D i).hom.app V) := by
-  let g : Arrow.mk (𝟙 i) ⟶ Arrow.mk (𝟙 j) := Arrow.homMk f f (by simp)
-  have h := F.isoMapOfCommSq_hom_whiskerLeft_mapId'
-    (stageArrowCommSq D g).toLoc
+      (F.stageFunctor D f).map ((F.stageFunctorId D i).hom.app V) :=
+  F.isoMapOfCommSq_hom_whiskerLeft_mapId'_app
+    (stageArrowCommSq D (Arrow.homMk f f (by simp) : Arrow.mk (𝟙 i) ⟶ Arrow.mk (𝟙 j))).toLoc
     (congrArg Quiver.Hom.toLoc (D.map_id i))
-    (congrArg Quiver.Hom.toLoc (D.map_id j))
-  have ha := NatTrans.congr_app (congrArg Cat.Hom₂.toNatTrans h) V
-  simp only [Cat.Hom.toNatTrans_comp, Cat.whiskerLeft_toNatTrans,
-    Cat.whiskerRight_toNatTrans, NatTrans.comp_app, Functor.whiskerLeft_app,
-    Functor.whiskerRight_app, Cat.leftUnitor_hom_toNatTrans, Cat.rightUnitor_inv_toNatTrans,
-    Functor.leftUnitor_hom_app, Functor.rightUnitor_inv_app, Category.comp_id] at ha
-  exact ha.trans (Category.comp_id _)
+    (congrArg Quiver.Hom.toLoc (D.map_id j)) V
 
 /-- The square comparison on a fixed-source row becomes the inverse
 factorization comparison after removing the source identity. -/
@@ -446,7 +439,8 @@ def stageArrowWeightedDiagramDiagonalIso
     rw [← Functor.map_comp, ← op_comp]
     apply congrArg (fun t : U j ⟶ (F.stageFunctor D f).obj x.unop.obj ↦ (P j).map t.op)
     -- The elements map transports the Hom element by the square comparison.
-    change (F.stageArrowWeightMap D U (fun {_ _} h ↦ μ h) g).app x.unop.obj x.unop.val ≫
+    change (μ f ≫ (F.stageFunctor D f).map x.unop.val ≫
+        (F.stageArrowSquareIso D g).hom.app x.unop.obj) ≫
       (F.stageFunctorId D j).hom.app ((F.stageFunctor D f).obj x.unop.obj) =
       μ f ≫ (F.stageFunctor D f).map s
     have hSquare := F.stageArrowSquareIso_diagonal D f x.unop.obj
@@ -454,9 +448,7 @@ def stageArrowWeightedDiagramDiagonalIso
     change (F.stageArrowSquareIso D g).hom.app x.unop.obj ≫
       (F.stageFunctorId D j).hom.app ((F.stageFunctor D f).obj x.unop.obj) =
       (F.stageFunctor D f).map ((F.stageFunctorId D i).hom.app x.unop.obj) at hSquare
-    simp only [stageArrowWeightMap_app_apply, Category.assoc, s, Functor.map_comp]
-    erw [hSquare]
-    rfl
+    simp only [Category.assoc, s, Functor.map_comp, hSquare]
 
 
 section DiagramFormulas
@@ -526,6 +518,21 @@ theorem stageArrowWeightedDiagramDiagonalIso_hom_app (i : I) :
   erw [eqToHom_map]
   erw [eqToHom_refl, Category.comp_id]
   rfl
+
+/-- At each stage the inverse diagonal comparison is the inverse identity-arrow evaluation,
+which `identityArrowWeightColimitIso_inv` identifies with the distinguished generator. -/
+theorem stageArrowWeightedDiagramDiagonalIso_inv_app (i : I) :
+    letI : HasColimit ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙ P i) :=
+      inferInstanceAs (HasColimit ((Elements.π (F.stageArrowWeight D U (.mk (𝟙 i)))).op ⋙
+        P (Arrow.mk (𝟙 i)).left))
+    (dIso).inv.app i =
+      eqToHom (sObj i) ≫ (F.identityArrowWeightColimitIso D U i (P i)).inv ≫
+        eqToHom ((congrArg (W).obj (TauCeti.identityArrow_obj i)).trans
+          (wObj (.mk (𝟙 i)))).symm := by
+  rw [← cancel_epi ((dIso).hom.app i), Iso.hom_inv_id_app,
+    stageArrowWeightedDiagramDiagonalIso_hom_app]
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp,
+    Iso.hom_inv_id_assoc, eqToHom_trans]
 
 end DiagramFormulas
 
