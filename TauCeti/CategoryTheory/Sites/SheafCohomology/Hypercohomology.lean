@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 
 /-!
 # Hypercohomology of complexes of abelian sheaves
@@ -45,10 +45,7 @@ noncomputable def singleFunctorCompHypercohomologyShiftIso (p : ℕ) :
     singleFunctor (Sheaf J AddCommGrpCat.{v}) 0 ⋙
         (hypercohomology (J := J)).shift (p : ℤ) ≅ Sheaf.functorH J p :=
   isoWhiskerLeft _ ((hypercohomology (J := J)).isoShift (p : ℤ)).symm ≪≫
-    (Abelian.extFunctorObjIsoPreadditiveCoyoneda _ p).symm ≪≫
-    NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun f ↦ by
-      ext x
-      exact (Sheaf.H.map_apply f x).symm)
+    (Abelian.extFunctorObjIsoPreadditiveCoyoneda _ p).symm ≪≫ extFunctorObjIsoFunctorH p
 
 /-- The comparison with sheaf cohomology undoes the shift identification and takes the `Ext`
 class of the resulting shifted morphism. -/
@@ -58,7 +55,8 @@ lemma singleFunctorCompHypercohomologyShiftIso_hom_app_apply (p : ℕ)
     (singleFunctorCompHypercohomologyShiftIso p).hom.app F x =
       Abelian.Ext.homAddEquiv.symm
         (((hypercohomology (J := J)).isoShift (p : ℤ)).inv.app _ x) := by
-  exact Abelian.extFunctorObjIsoPreadditiveCoyoneda_inv_app_apply _ _ _
+  exact (extFunctorObjIsoFunctorH_hom_app_apply p _).trans
+    (Abelian.extFunctorObjIsoPreadditiveCoyoneda_inv_app_apply _ _ _)
 
 /-- The inverse comparison sends a cohomology class to its underlying shifted morphism, followed
 by the shift identification. -/
@@ -67,7 +65,8 @@ lemma singleFunctorCompHypercohomologyShiftIso_inv_app_apply (p : ℕ)
     (singleFunctorCompHypercohomologyShiftIso p).inv.app F x =
       ((hypercohomology (J := J)).isoShift (p : ℤ)).hom.app _ x.hom := by
   exact congrArg (((hypercohomology (J := J)).isoShift (p : ℤ)).hom.app _)
-    (Abelian.extFunctorObjIsoPreadditiveCoyoneda_hom_app_apply _ _ x)
+    ((congrArg _ (extFunctorObjIsoFunctorH_inv_app_apply p x)).trans
+      (Abelian.extFunctorObjIsoPreadditiveCoyoneda_hom_app_apply _ _ x))
 
 end TauCeti.CategoryTheory
 
