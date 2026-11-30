@@ -57,10 +57,7 @@ theorem IsTree.exists_ne_and_degree_eq_one [Finite Γ.V] (h : Γ.IsTree) {a b : 
     -- A dart at the end other than the reverse of `g` extends `q.cons g` to a longer reduced path.
     intro e hes
     by_contra her
-    have hr : Path.IsReduced Γ ((q.cons g).cons ⟨e, hes, rfl⟩) :=
-      (Path.isReduced_cons_cons Γ _ _ _).2 ⟨hq, her⟩
-    have hlen' := h.isAcyclic.dist_eq_length hr
-    simp only [Quiver.Path.length_cons] at hlen'
+    have hlen' := h.isAcyclic.dist_tgt_eq_succ hq hes her
     have := hmax (Set.mem_univ (Γ.tgt e)) (by omega)
     omega
 

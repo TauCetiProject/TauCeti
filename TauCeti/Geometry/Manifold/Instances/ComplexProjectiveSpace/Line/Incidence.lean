@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.Irreducible
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.LineClass
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Class
 public import TauCeti.LinearAlgebra.Projectivization.MarkedLine
 public import TauCeti.Topology.Compactification.OnePoint.MultipleTransitivity
 
@@ -96,25 +96,6 @@ theorem exists_forall_eq_and_isEmpty_of_normalizationClass_eq {L : Type*} {m : M
   exact ⟨i₀, eq_of_isTree_of_injective_comp_point hT hm hconst fun i hi ↦ hstab i (hconst i hi),
     isEmpty_of_isTree_of_injective_comp_point hT hm hconst fun i hi ↦ hstab i (hconst i hi)⟩
 
-/-- A point of `H` and two distinct points `p` and `q` off `H` are pairwise distinct. -/
-private theorem injective_of_mem_ker {W : Type*} [AddCommGroup W] [Module ℂ W]
-    {φ : Module.Dual ℂ W} {p q : ℙ ℂ W} (hpq : p ≠ q)
-    (hp : p ∉ (LinearMap.ker φ).projectivization) (hq : q ∉ (LinearMap.ker φ).projectivization)
-    {P : Fin 3 → ℙ ℂ W} (h₀ : P 0 ∈ (LinearMap.ker φ).projectivization) (h₁ : P 1 = p)
-    (h₂ : P 2 = q) : Injective P := by
-  have h01 : P 0 ≠ P 1 := h₁ ▸ fun h ↦ hp (h ▸ h₀)
-  have h02 : P 0 ≠ P 2 := h₂ ▸ fun h ↦ hq (h ▸ h₀)
-  have h12 : P 1 ≠ P 2 := h₁ ▸ h₂ ▸ hpq
-  intro l l' hll'
-  match l, l', hll' with
-  | 0, 0, _ | 1, 1, _ | 2, 2, _ => rfl
-  | 0, 1, h => exact absurd h h01
-  | 1, 0, h => exact absurd h.symm h01
-  | 0, 2, h => exact absurd h h02
-  | 2, 0, h => exact absurd h.symm h02
-  | 1, 2, h => exact absurd h h12
-  | 2, 1, h => exact absurd h.symm h12
-
 include e hu hv h hT in
 /-- **The stable maps in the line class through a hyperplane and two points.** Let `u` be a
 genus-zero stable map to `CPⁿ⁺¹` with three marks, in the class `v_*[S²]` of a sphere `v` of
@@ -142,7 +123,7 @@ theorem exists_eq_map_markedLine_of_normalizationClass_eq {m : Marking d (Fin 3)
   classical
   -- The marks have pairwise distinct images: the first on `H`, the others at `p` and `q`.
   have hm : Injective (u ∘ m.point) := Injective.of_comp (f := homeomorphProjectivization (n + 1))
-    (injective_of_mem_ker hpq hp hq (P := homeomorphProjectivization (n + 1) ∘ u ∘ m.point)
+    (injective_of_mem_ker_of_ne hpq hp hq (P := homeomorphProjectivization (n + 1) ∘ u ∘ m.point)
       h₀ h₁ h₂)
   obtain ⟨i₀, hall, hflag⟩ :=
     exists_forall_eq_and_isEmpty_of_normalizationClass_eq e hu hv h hT hstab hm
