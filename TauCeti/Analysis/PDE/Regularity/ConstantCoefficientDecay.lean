@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Decay estimates for elliptic equations with constant coefficients
@@ -96,6 +97,9 @@ classically, whose gradient is the weak gradient almost everywhere
   and `TauCeti.PDE.setIntegral_ball_norm_gradient_sq_le_add_of_forall_energyFormH1_eq`: the
   comparison with the frozen problem for `-div(A ∇u) = -div G` with `G ∈ L²`, for the mean
   oscillation and for the `L²` mass of the gradient.
+* `TauCeti.PDE.setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero`: for a weak
+  solution on `B(x₀, 2 r)`, the mean square of the gradient on every ball of radius at most `r`
+  about a point of `B(x₀, r)` is bounded by its mean square on `B(x₀, 2 r)`.
 * `TauCeti.PDE.setIntegral_norm_gradient_sq_le_add_of_frozen` and
   `TauCeti.PDE.setIntegral_norm_gradient_sub_setAverage_sq_le_add_of_frozen`: decay of the `L²`
   mass and of the `L²` mean oscillation of the weak gradient of any `u ∈ H¹(Ω)`, up to its
@@ -597,6 +601,59 @@ theorem setIntegral_ball_norm_gradient_sq_le_add_of_forall_energyFormH1_eq
     hρ hρr).trans (add_le_add le_rfl ?_)
   rw [div_mul_eq_mul_div, mul_div_assoc]
   exact mul_le_mul_of_nonneg_left hE (by positivity)
+
+/-- **Bounded averages of the gradient of a constant-coefficient solution.** If `w` solves
+`-div(A ∇w) = 0` weakly on `B(x₀, R)`, `R = 2 r`, for a constant matrix `A` with
+`λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²`, then on every ball of radius `ρ ≤ r` about a point of `B(x₀, r)` the
+mean square of `∇w` is at most `D` times its mean square on `B(x₀, R)`, with
+`D = 2^(2 (n + 1)) (Λ / λ)^((n + 1) / 2)`. -/
+theorem setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero (hlam : 0 < lam)
+    (hAl : ∀ ξ : EuclideanSpace ℝ (Fin (n + 1)), lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
+    (hAu : ∀ ξ : EuclideanSpace ℝ (Fin (n + 1)), A.toQuadraticForm' ξ ≤ Lam * ‖ξ‖ ^ 2) {R r ρ : ℝ}
+    (hR : R = 2 * r)
+    {w : W1p volume (⟨ball x₀ R, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2}
+    (hw0 : ∀ v : W1p0 volume (⟨ball x₀ R, isOpen_ball⟩ :
+        Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2,
+      energyFormH1 (fun _ => A) 0 0 w (v : W1p volume _ 2) = 0)
+    {x : EuclideanSpace ℝ (Fin (n + 1))} (hx : x ∈ ball x₀ r) (hρ : 0 < ρ) (hρr : ρ ≤ r) :
+    ⨍ z in ball x ρ, ‖W1p.gradient w z‖ ^ 2 ≤
+      2 ^ (2 * (n + 1)) * √(Lam / lam) ^ (n + 1) *
+        ⨍ z in ball x₀ R, ‖W1p.gradient w z‖ ^ 2 := by
+  subst hR
+  have hr : 0 < r := hρ.trans_le hρr
+  have hsub : ball x r ⊆ ball x₀ (2 * r) := fun z hz => by
+    rw [mem_ball] at hz hx ⊢
+    linarith [dist_triangle z x x₀]
+  have hdec := setIntegral_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero hlam hAl hAu
+    hw0 (x₀ := x) (R := r) hsub hρ.le hρr
+  rw [Fintype.card_fin] at hdec
+  have hint : Integrable (fun z => ‖W1p.gradient w z‖ ^ 2) (volume.restrict (ball x₀ (2 * r))) :=
+    (Lp.memLp (W1p.gradient w)).integrable_norm_pow two_ne_zero
+  have hmono : ∫ z in ball x r, ‖W1p.gradient w z‖ ^ 2 ≤
+      ∫ z in ball x₀ (2 * r), ‖W1p.gradient w z‖ ^ 2 :=
+    setIntegral_mono_set hint (ae_of_all _ fun _ => by positivity)
+      (Filter.Eventually.of_forall fun _ hz => hsub hz)
+  have hVρ : volume.real (ball x ρ) = (ρ / r) ^ (n + 1) * volume.real (ball x₀ r) := by
+    simp only [Measure.addHaar_real_ball_of_pos _ _ hρ, Measure.addHaar_real_ball_of_pos _ _ hr,
+      finrank_euclideanSpace_fin, div_pow]
+    field_simp
+  have hV2 : volume.real (ball x₀ (2 * r)) = 2 ^ (n + 1) * volume.real (ball x₀ r) := by
+    simp only [Measure.addHaar_real_ball_of_pos _ _ (by positivity : 0 < 2 * r),
+      Measure.addHaar_real_ball_of_pos _ _ hr, finrank_euclideanSpace_fin, mul_pow]
+    ring
+  have hV : 0 < volume.real (ball x₀ r) :=
+    ENNReal.toReal_pos (measure_ball_pos volume x₀ hr).ne' measure_ball_lt_top.ne
+  rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, hVρ, hV2]
+  calc ((ρ / r) ^ (n + 1) * volume.real (ball x₀ r))⁻¹ *
+        ∫ z in ball x ρ, ‖W1p.gradient w z‖ ^ 2
+      ≤ ((ρ / r) ^ (n + 1) * volume.real (ball x₀ r))⁻¹ *
+        (2 ^ (n + 1) * √(Lam / lam) ^ (n + 1) * (ρ / r) ^ (n + 1) *
+          ∫ z in ball x₀ (2 * r), ‖W1p.gradient w z‖ ^ 2) :=
+        mul_le_mul_of_nonneg_left (hdec.trans (mul_le_mul_of_nonneg_left hmono (by positivity)))
+          (by positivity)
+    _ = _ := by
+        field_simp
+        ring
 
 end Comparison
 
