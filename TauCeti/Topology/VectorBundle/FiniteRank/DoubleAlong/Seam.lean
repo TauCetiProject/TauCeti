@@ -18,6 +18,11 @@ identification is the identity, so the first-to-second transition has matrix
 `star(A) ∘ A⁻¹`, where `A` is the fibre map of the original trivialization and `star` denotes
 coordinatewise complex conjugation. This transition is a continuous automorphism of the
 trivial core over the seam.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Appendix C.3, the doubled bundle.
 -/
 
 public noncomputable section
@@ -46,43 +51,47 @@ def doubleAlongInrTrivialIso :
 theorem fiberMap_doubleAlongInlTrivialIso_hom (x : X) :
     (doubleAlongInlTrivialIso hC e).hom.fiberMap x = e.hom.fiberMap x := by
   rw [doubleAlongInlTrivialIso, Iso.trans_hom, fiberMap_comp, fiberMap_doubleAlongInlIso_hom]
+  -- The first-sheet and pulled-back fibres both have coordinates `Fin C.rank → ℂ`.
   exact ContinuousLinearMap.comp_id _
 
 @[simp]
 theorem fiberMap_doubleAlongInlTrivialIso_inv (x : X) :
     (doubleAlongInlTrivialIso hC e).inv.fiberMap x = e.inv.fiberMap x := by
   rw [doubleAlongInlTrivialIso, Iso.trans_inv, fiberMap_comp, fiberMap_doubleAlongInlIso_inv]
+  -- The inverse first-sheet comparison is the identity on the same fixed fibre.
   exact ContinuousLinearMap.id_comp _
 
 @[simp]
 theorem fiberMap_doubleAlongInrTrivialIso_hom (x : X) :
     (doubleAlongInrTrivialIso hC e).hom.fiberMap x =
       (star (toConv (e.hom.fiberMap x))).ofConv := by
-  let f := (C.doubleAlongInrIso hC).hom
-  let g := (conjugate X).map e.hom
-  let h : (conjugate X).obj (trivial ℂ X n) ⟶ trivial ℂ X n :=
-    (CoordinateFunctor.conjugate.mapCoreTrivialIso X n).hom
-  have hh : h.fiberMap x = ContinuousLinearMap.id ℂ (Fin n → ℂ) :=
-    CoordinateFunctor.fiberMap_mapCoreTrivialIso_hom (B := X) CoordinateFunctor.conjugate n x
-  have hg : g.fiberMap x = (star (toConv (e.hom.fiberMap x))).ofConv :=
-    fiberMap_conjugate_map e.hom x
-  have hf : f.fiberMap x = ContinuousLinearMap.id ℂ (Fin C.rank → ℂ) :=
-    fiberMap_doubleAlongInrIso_hom C hC x
-  change ((f ≫ g) ≫ h).fiberMap x = _
-  calc
-    _ = (h.fiberMap x).comp ((g.fiberMap x).comp (f.fiberMap x)) :=
-      (fiberMap_comp (f ≫ g) h x).trans (congrArg (h.fiberMap x).comp (fiberMap_comp f g x))
-    _ = _ := by
-      let f₀ : (Fin C.rank → ℂ) →L[ℂ] (Fin C.rank → ℂ) := f.fiberMap x
-      let g₀ : (Fin C.rank → ℂ) →L[ℂ] (Fin n → ℂ) := g.fiberMap x
-      let h₀ : (Fin n → ℂ) →L[ℂ] (Fin n → ℂ) := h.fiberMap x
-      let g₁ : (Fin C.rank → ℂ) →L[ℂ] (Fin n → ℂ) :=
-        (star (toConv (e.hom.fiberMap x))).ofConv
-      have hf₀ : f₀ = ContinuousLinearMap.id ℂ (Fin C.rank → ℂ) := hf
-      have hg₀ : g₀ = g₁ := hg
-      have hh₀ : h₀ = ContinuousLinearMap.id ℂ (Fin n → ℂ) := hh
-      change h₀.comp (g₀.comp f₀) = g₁
-      rw [hf₀, hg₀, hh₀, ContinuousLinearMap.comp_id, ContinuousLinearMap.id_comp]
+  -- The conjugate, its trivial model, and the pulled-back double have the same
+  -- coordinate ranks by `rank_conjugate_obj`, `rank_pullback`, and `rank_doubleAlong`.
+  erw [doubleAlongInrTrivialIso, Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom,
+    fiberMap_comp, fiberMap_comp]
+  apply ContinuousLinearMap.ext
+  intro u
+  erw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    fiberMap_doubleAlongInrIso_hom, fiberMap_conjugate_map,
+    CoordinateFunctor.fiberMap_mapCoreTrivialIso_hom]
+  -- The two identity fibre maps now evaluate to their inputs.
+  rfl
+
+@[simp]
+theorem fiberMap_doubleAlongInrTrivialIso_inv (x : X) :
+    (doubleAlongInrTrivialIso hC e).inv.fiberMap x =
+      (star (toConv (e.inv.fiberMap x))).ofConv := by
+  -- The conjugate, its trivial model, and the pulled-back double have the same
+  -- coordinate ranks by `rank_conjugate_obj`, `rank_pullback`, and `rank_doubleAlong`.
+  erw [doubleAlongInrTrivialIso, Iso.trans_inv, Iso.trans_inv, Functor.mapIso_inv,
+    fiberMap_comp, fiberMap_comp]
+  apply ContinuousLinearMap.ext
+  intro u
+  erw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    fiberMap_doubleAlongInrIso_inv, fiberMap_conjugate_map,
+    CoordinateFunctor.fiberMap_mapCoreTrivialIso_inv]
+  -- The two identity fibre maps now evaluate to their inputs.
+  rfl
 
 private theorem doubleAlong_pullback_inl_seam_eq_inr :
     ((C.doubleAlong hC).pullback (DoubleAlong.inl A)).pullback (ContinuousMap.subtypeVal A) =
@@ -97,6 +106,11 @@ private theorem fiberMap_doubleAlong_seam_compare_apply (x : A) (u : Fin C.rank 
   funext i
   exact fiberMap_eqToHom_apply (doubleAlong_pullback_inl_seam_eq_inr hC) x u i
 
+private theorem fiberMap_doubleAlong_seam_compare_inv_apply (x : A) (u : Fin C.rank → ℂ) :
+    (eqToHom (doubleAlong_pullback_inl_seam_eq_inr hC).symm).fiberMap x u = u := by
+  funext i
+  exact fiberMap_eqToHom_apply (doubleAlong_pullback_inl_seam_eq_inr hC).symm x u i
+
 /-- Transition from the first-sheet trivialization to the second-sheet trivialization on the
 actual seam. The middle isomorphism compares pullbacks of the same doubled core by the equal
 seam inclusions into the double. -/
@@ -107,47 +121,35 @@ def doubleAlongSeamTransition : trivial ℂ A n ≅ trivial ℂ A n :=
 
 /-- The actual first-to-second seam transition sends `u` to the conjugate of the original
 trivialization applied to `A⁻¹u`, where `A` is its fibre map at the seam point. -/
+@[simp]
 theorem fiberMap_doubleAlongSeamTransition_hom_apply (x : A) (u : Fin n → ℂ) :
     (doubleAlongSeamTransition hC e).hom.fiberMap x u =
       (star (toConv (e.hom.fiberMap x.val))).ofConv (e.inv.fiberMap x.val u) := by
-  let f := ((pullbackFunctor (ContinuousMap.subtypeVal A)).mapIso
-    (doubleAlongInlTrivialIso hC e)).inv
-  let g := eqToHom (doubleAlong_pullback_inl_seam_eq_inr hC)
-  let h := ((pullbackFunctor (ContinuousMap.subtypeVal A)).mapIso
-    (doubleAlongInrTrivialIso hC e)).hom
-  have hf : f.fiberMap x = e.inv.fiberMap x.val :=
-    (fiberMap_pullbackMap (doubleAlongInlTrivialIso hC e).inv _ x).trans
-      (fiberMap_doubleAlongInlTrivialIso_inv hC e x.val)
-  have hh : h.fiberMap x = (star (toConv (e.hom.fiberMap x.val))).ofConv :=
-    (fiberMap_pullbackMap (doubleAlongInrTrivialIso hC e).hom _ x).trans
-      (fiberMap_doubleAlongInrTrivialIso_hom hC e x.val)
-  change (f ≫ (g ≫ h)).fiberMap x u = _
-  calc
-    _ = (g ≫ h).fiberMap x (f.fiberMap x u) :=
-      DFunLike.congr_fun (fiberMap_comp f (g ≫ h) x) u
-    _ = h.fiberMap x (g.fiberMap x (f.fiberMap x u)) :=
-      DFunLike.congr_fun (fiberMap_comp g h x) (f.fiberMap x u)
-    _ = _ := by
-      rw [show g.fiberMap x (f.fiberMap x u) = f.fiberMap x u from
-        fiberMap_doubleAlong_seam_compare_apply hC x (f.fiberMap x u)]
-      rw [hf, hh]
-      rfl
+  erw [doubleAlongSeamTransition, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
+    Functor.mapIso_hom, Functor.mapIso_inv, eqToIso.hom, fiberMap_comp, fiberMap_comp,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    fiberMap_pullbackMap, fiberMap_pullbackMap, fiberMap_doubleAlong_seam_compare_apply,
+    fiberMap_doubleAlongInlTrivialIso_inv, fiberMap_doubleAlongInrTrivialIso_hom]
+  rfl -- The bundled seam inclusion `ContinuousMap.subtypeVal` is `Subtype.val`.
+
+/-- The second-to-first seam transition uses the conjugate of the inverse trivialization
+followed by the original trivialization. -/
+@[simp]
+theorem fiberMap_doubleAlongSeamTransition_inv_apply (x : A) (u : Fin n → ℂ) :
+    (doubleAlongSeamTransition hC e).inv.fiberMap x u =
+      e.hom.fiberMap x.val ((star (toConv (e.inv.fiberMap x.val))).ofConv u) := by
+  erw [doubleAlongSeamTransition, Iso.trans_inv, Iso.trans_inv, Iso.symm_inv,
+    Functor.mapIso_inv, Functor.mapIso_hom, eqToIso.inv, fiberMap_comp, fiberMap_comp,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    fiberMap_pullbackMap, fiberMap_pullbackMap, fiberMap_doubleAlong_seam_compare_inv_apply,
+    fiberMap_doubleAlongInrTrivialIso_inv, fiberMap_doubleAlongInlTrivialIso_hom]
+  rfl -- The bundled seam inclusion `ContinuousMap.subtypeVal` is `Subtype.val`.
 
 /-- The fibre maps of the actual seam transition are continuous as complex linear operators
 on the fixed trivial fibre. -/
 theorem continuous_fiberMap_doubleAlongSeamTransition :
-    Continuous (fun x : A ↦ (doubleAlongSeamTransition hC e).hom.fiberMap x) := by
-  refine continuous_iff_continuousAt.2 fun x ↦ ?_
-  let f := (doubleAlongSeamTransition hC e).hom
-  have hc := VectorBundleCore.continuousOn_inChartCoordinates
-    (Z := (trivial ℂ A n).core) (W := (trivial ℂ A n).core) (i := x) (j := x)
-    f.continuous_fiberMap.continuousOn
-  change ContinuousOn _ ((univ : Set A) ∩ univ) at hc
-  rw [univ_inter] at hc
-  refine (hc.congr fun y _ ↦ ?_).continuousAt Filter.univ_mem
-  rw [inChartCoordinates_core, coordChange_trivial, coordChange_trivial]
-  let t : (Fin n → ℂ) →L[ℂ] (Fin n → ℂ) := f.fiberMap y
-  exact ((ContinuousLinearMap.id_comp _).trans (ContinuousLinearMap.comp_id t)).symm
+    Continuous (fun x : A ↦ (doubleAlongSeamTransition hC e).hom.fiberMap x) :=
+  continuous_fiberMap_trivial_trivial (doubleAlongSeamTransition hC e).hom
 
 /-- In particular, the complex determinant is continuous on the actual seam. -/
 theorem continuous_det_doubleAlongSeamTransition :
@@ -156,10 +158,7 @@ theorem continuous_det_doubleAlongSeamTransition :
 
 /-- The seam determinant is nowhere zero because the actual transition is a bundle isomorphism. -/
 theorem det_doubleAlongSeamTransition_ne_zero (x : A) :
-    ((doubleAlongSeamTransition hC e).hom.fiberMap x).det ≠ 0 := by
-  let f := (doubleAlongSeamTransition hC e).hom
-  have hf := (isIso_iff_bijective f).1 inferInstance x
-  exact fun h ↦ (LinearMap.det_eq_zero_iff_ker_ne_bot.1 h)
-    (LinearMap.ker_eq_bot.2 hf.injective)
+    ((doubleAlongSeamTransition hC e).hom.fiberMap x).det ≠ 0 :=
+  det_fiberMap_hom_ne_zero (doubleAlongSeamTransition hC e) x
 
 end TauCeti.FiniteRankBundleCore
