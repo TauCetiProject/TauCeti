@@ -67,8 +67,7 @@ theorem hadamardPerron_cone_step
 
 omit [NormedSpace ℝ U] in
 /-- In the complementary cone, the stable increment grows by at most
-`λ + (1 + γ⁻¹) * δ`, the factor λ′ of Climenhaga and Pesin (2016), Theorem 11.1.
-This bound compares a backward orbit with one in the invariant graph. -/
+`λ + (1 + γ⁻¹) * δ`, the factor λ′ of Climenhaga and Pesin (2016), Theorem 11.1. -/
 theorem hadamardPerron_stable_increment_le
     (B : S →L[ℝ] S) {lam δ γ : ℝ} (hB : ∀ v, ‖B v‖ ≤ lam * ‖v‖)
     (hδ : 0 ≤ δ) (hγ : 0 < γ)
