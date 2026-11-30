@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Canonical
-public import TauCeti.Topology.VectorBundle.Dual
 import TauCeti.Topology.VectorBundle.Hom
 
 /-!
@@ -36,12 +35,10 @@ private def curveIndex : Fin (finrank ℂ ℂ) := ⟨0, by rw [finrank_self]; de
 tangent space. -/
 def complexCurveDualEquiv (x : M) :
     CanonicalBundle 𝓘(ℂ) M x ≃L[ℂ] StrongDual ℂ (TangentSpace 𝓘(ℂ) x) := by
-  letI : NormedAddCommGroup (TangentSpace 𝓘(ℂ) x) := by
-    change NormedAddCommGroup ℂ
-    infer_instance
-  letI : NormedSpace ℂ (TangentSpace 𝓘(ℂ) x) := by
-    change NormedSpace ℂ ℂ
-    infer_instance
+  -- The norm is local to the isometric equivalence construction. The tangent fibre is the
+  -- model type synonym and retains its existing topology and complex scalar multiplication.
+  letI : NormedAddCommGroup (TangentSpace 𝓘(ℂ) x) := inferInstanceAs (NormedAddCommGroup ℂ)
+  letI : NormedSpace ℂ (TangentSpace 𝓘(ℂ) x) := inferInstanceAs (NormedSpace ℂ ℂ)
   exact (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℂ) (E := TangentSpace 𝓘(ℂ) x)
     (F := ℂ) curveIndex).symm.toContinuousLinearEquiv
 
@@ -49,6 +46,8 @@ def complexCurveDualEquiv (x : M) :
 @[simp]
 theorem complexCurveDualEquiv_apply (x : M) (ω : CanonicalBundle 𝓘(ℂ) M x)
     (v : TangentSpace 𝓘(ℂ) x) : complexCurveDualEquiv x ω v = ω (fun _ ↦ v) := by
+  -- Evaluation uses the underlying degree-one alternating-map equivalence. The isometry and
+  -- continuous linear equivalence wrappers have definitionally the same inverse function.
   change (ContinuousAlternatingMap.ofSubsingleton ℂ (TangentSpace 𝓘(ℂ) x) ℂ curveIndex).symm
     ω v = _
   rw [ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply]
@@ -57,6 +56,22 @@ private theorem complexCurveDualEquiv_symm_apply (x : M) (η : StrongDual ℂ (T
     (complexCurveDualEquiv x).symm η =
       ContinuousAlternatingMap.ofSubsingleton ℂ (TangentSpace 𝓘(ℂ) x) ℂ curveIndex η :=
   rfl
+
+/-- The alternating covector of a functional evaluates it on the unique tuple entry. -/
+theorem complexCurveDualEquiv_symm_apply_apply_at (x : M)
+    (η : StrongDual ℂ (TangentSpace 𝓘(ℂ) x))
+    (v : Fin (finrank ℂ ℂ) → TangentSpace 𝓘(ℂ) x) (i : Fin (finrank ℂ ℂ)) :
+    ((complexCurveDualEquiv x).symm η) v = η (v i) := by
+  rw [complexCurveDualEquiv_symm_apply, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+    Subsingleton.elim curveIndex i]
+
+/-- The inverse fibre equivalence evaluates the functional on the entry at index zero. -/
+@[simp]
+theorem complexCurveDualEquiv_symm_apply_apply (x : M)
+    (η : StrongDual ℂ (TangentSpace 𝓘(ℂ) x))
+    (v : Fin (finrank ℂ ℂ) → TangentSpace 𝓘(ℂ) x) :
+    ((complexCurveDualEquiv x).symm η) v = η (v ⟨0, by rw [finrank_self]; decide⟩) :=
+  complexCurveDualEquiv_symm_apply_apply_at x η v _
 
 variable [IsManifold 𝓘(ℂ) 1 M]
 
