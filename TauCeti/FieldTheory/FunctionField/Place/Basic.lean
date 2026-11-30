@@ -760,7 +760,8 @@ noncomputable def rationalEval (hP : P.IsRational) : P.integers →ₐ[k] k :=
 
 /-- Computing `rationalEval` at `z` reduces `z` modulo the maximal ideal, then identifies
 the residue with a constant via `residueFieldEquivOfDegreeEqOne` (Stichtenoth, Remark 1.1.17). -/
--- Not `@[simp]`: keep evaluation abstract so the algebra map and vanishing rules can fire.
+-- Let the algebra-hom simp rules handle constants and ring operations first.
+@[simp low]
 theorem rationalEval_apply (hP : P.IsRational) (z : P.integers) :
     P.rationalEval hP z =
       (P.residueFieldEquivOfDegreeEqOne (P.isRational_iff_degree_eq_one.mp hP)).symm
@@ -770,7 +771,8 @@ theorem rationalEval_apply (hP : P.IsRational) (z : P.integers) :
 
 /-- Evaluation at a rational place `P` vanishes exactly when the valuation is less than `1`
 (Stichtenoth, Remark 1.1.17). -/
-@[simp]
+-- Rewrite the equality before `rationalEval_apply` expands its left side.
+@[simp↓]
 theorem rationalEval_eq_zero_iff (hP : P.IsRational) (z : P.integers) :
     P.rationalEval hP z = 0 ↔ P.valuation (z : F) < 1 := by
   have hdeg : P.degree = 1 := P.isRational_iff_degree_eq_one.mp hP
@@ -778,28 +780,25 @@ theorem rationalEval_eq_zero_iff (hP : P.IsRational) (z : P.integers) :
     map_eq_zero_iff _ (P.residueFieldEquivOfDegreeEqOne hdeg).symm.injective,
     P.residue_eq_zero_iff_valuation_lt_one]
 
--- Not `@[simp]`: comparisons with arbitrary right-hand sides should remain algebraic.
 /-- Evaluation at a rational place `P` equals `c` exactly when `z - c` has valuation less
 than `1` (Stichtenoth, Remark 1.1.17). -/
+-- Not `@[simp]`: keep arbitrary equalities in the residue field algebraic.
 theorem rationalEval_eq_iff (hP : P.IsRational) (z : P.integers) (c : k) :
     P.rationalEval hP z = c ↔ P.valuation ((z : F) - algebraMap k F c) < 1 := by
-  have h := P.rationalEval_eq_zero_iff hP (z - algebraMap k P.integers c)
-  rwa [_root_.map_sub, AlgHom.commutes, Algebra.algebraMap_self_apply, sub_eq_zero,
-    AddSubgroupClass.coe_sub, P.coe_algebraMap_constants] at h
+  simpa [-rationalEval_apply, -rationalEval_eq_zero_iff, sub_eq_zero] using
+    P.rationalEval_eq_zero_iff hP (z - algebraMap k P.integers c)
 
 /-- Evaluation at a rational place `P` is the unique `k`-algebra map from its valuation
 ring to `k`. -/
 theorem eq_rationalEval (hP : P.IsRational) (f : P.integers →ₐ[k] k) : f = P.rationalEval hP := by
   have hsurj : Function.Surjective (f : P.integers →+* k) :=
-    fun c ↦ ⟨algebraMap k P.integers c, by
-      rw [AlgHom.coe_toRingHom, f.commutes, Algebra.algebraMap_self_apply]⟩
+    fun c ↦ ⟨algebraMap k P.integers c, by simp⟩
   have hker : RingHom.ker (f : P.integers →+* k) = IsLocalRing.maximalIdeal P.integers :=
     IsLocalRing.ker_eq_maximalIdeal _ hsurj
   ext z
   symm
   apply (P.rationalEval_eq_iff hP z (f z)).mpr
-  have hzero : f (z - algebraMap k P.integers (f z)) = 0 := by
-    rw [_root_.map_sub, f.commutes, Algebra.algebraMap_self_apply, sub_self]
+  have hzero : f (z - algebraMap k P.integers (f z)) = 0 := by simp
   have hmem : z - algebraMap k P.integers (f z) ∈ IsLocalRing.maximalIdeal P.integers := by
     rwa [← hker, RingHom.mem_ker, AlgHom.coe_toRingHom]
   simpa only [AddSubgroupClass.coe_sub, P.coe_algebraMap_constants] using
