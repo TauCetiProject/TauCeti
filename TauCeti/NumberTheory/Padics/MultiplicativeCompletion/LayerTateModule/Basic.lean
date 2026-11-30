@@ -236,13 +236,8 @@ private theorem exists_exact_splittingModule {L K : Type} [CommSemiring L] [Comm
   have hι : Function.Injective ι := (Rep.mono_iff_injective _).1 hse.mono_f
   have hπ : Function.Surjective π := by
     rintro ⟨x, hx⟩
-    have haug := Rep.augmentationSES_shortExact ℤ_[p] (L ≃ₐ[K] L)
-    rw [Rep.augmentationSES_def] at haug
-    have hexact := haug.exact.map (forget₂ (Rep ℤ_[p] (L ≃ₐ[K] L)) (ModuleCat ℤ_[p]))
-    rw [ShortComplex.ShortExact.moduleCat_exact_iff_function_exact] at hexact
-    obtain ⟨z, hz⟩ : ∃ z : Rep.augmentationIdeal ℤ_[p] (L ≃ₐ[K] L),
-        (Rep.augmentationι ℤ_[p] (L ≃ₐ[K] L)).hom z = x :=
-      (hexact x).1 ((Rep.augmentation_hom_apply _ _ x).trans hx)
+    obtain ⟨z, hz⟩ := (TauCeti.AugmentationIdeal.exact_augmentationι_augmentation _ _ x).1
+      ((Rep.augmentation_hom_apply _ _ x).trans hx)
     obtain ⟨y, rfl⟩ := (Rep.epi_iff_surjective _).1 hse.epi_g z
     exact ⟨y, Subtype.ext hz⟩
   have hιπ : Function.Exact ι π := by
