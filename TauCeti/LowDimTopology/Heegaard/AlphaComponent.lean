@@ -394,6 +394,20 @@ section Balanced
 variable {H} [Fintype Basepoint]
 
 omit [Fintype Basepoint] in
+/-- When the basepoints picked out by `ι` lie in distinct components of `Σ - α`, the combination
+`∑ᵢ cᵢ A(z_{ι i})` of the domains of their components takes the value `cⱼ` on the component of the
+basepoint `z_{ι j}`. -/
+theorem sum_smul_alphaComponentDomain_basepoint_apply {W : Type*} [Fintype W] {ι : W → Basepoint}
+    (hι : ∀ i j, H.SameAlphaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
+    (c : W → ℤ) {r : Region} {j : W} (hr : H.SameAlphaComponent r (H.basepoint (ι j))) :
+    (∑ i, c i • H.alphaComponentDomain (H.basepoint (ι i))) r = c j := by
+  simp only [Finset.sum_apply, Pi.smul_apply]
+  rw [sum_eq_single j (fun i _ hij => by
+      rw [alphaComponentDomain_of_not_sameAlphaComponent fun h => hij (hι _ _ (h.symm.trans hr)),
+        smul_zero]) (fun h => absurd (mem_univ j) h),
+    alphaComponentDomain_of_sameAlphaComponent hr, smul_eq_mul, mul_one]
+
+omit [Fintype Basepoint] in
 /-- When the basepoints picked out by `ι` lie in distinct components of `Σ - α`, the domains of the
 components of these basepoints, weighted by the multiplicities of a domain `E` at them, have the
 multiplicities of `E` at these basepoints. -/
@@ -402,13 +416,8 @@ theorem sum_smul_alphaComponentDomain_basepoint_apply_basepoint {W : Type*} [Fin
     (hι : ∀ i j, H.SameAlphaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
     (E : Region → ℤ) (j : W) :
     (∑ i, E (H.basepoint (ι i)) • H.alphaComponentDomain (H.basepoint (ι i))) (H.basepoint (ι j)) =
-      E (H.basepoint (ι j)) := by
-  simp only [Finset.sum_apply]
-  rw [sum_eq_single j (fun i _ hij => by
-      rw [Pi.smul_apply,
-        alphaComponentDomain_of_not_sameAlphaComponent fun h => hij (hι _ _ h).symm, smul_zero])
-    (fun h => absurd (mem_univ j) h), Pi.smul_apply, alphaComponentDomain_self, smul_eq_mul,
-    mul_one]
+      E (H.basepoint (ι j)) :=
+  sum_smul_alphaComponentDomain_basepoint_apply hι (fun i => E (H.basepoint (ι i))) (.refl _)
 
 /-- **Domains from a generator to itself in a multipointed diagram.** When distinct basepoints lie
 in distinct components of `Σ - α`, a domain `E` connects a generator to itself exactly when
@@ -434,10 +443,7 @@ theorem sum_alphaComponentDomain_basepoint
     ∑ z, H.alphaComponentDomain (H.basepoint z) = 1 := by
   ext r
   obtain ⟨z₀, hz₀⟩ := hcover r
-  simp only [Finset.sum_apply]
-  rw [sum_eq_single z₀ (fun z _ hzz₀ => alphaComponentDomain_of_not_sameAlphaComponent
-      fun h => hzz₀ (hz _ _ (h.symm.trans hz₀))) (fun h => absurd (mem_univ z₀) h),
-    alphaComponentDomain_of_sameAlphaComponent hz₀, Pi.one_apply]
+  simpa using sum_smul_alphaComponentDomain_basepoint_apply (ι := fun z => z) hz 1 hz₀
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] {χ : Region → ℤ}
 
