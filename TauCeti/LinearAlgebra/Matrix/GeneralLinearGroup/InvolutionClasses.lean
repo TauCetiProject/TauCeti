@@ -11,6 +11,7 @@ import TauCeti.Algebra.Ring.Units
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm
 import Mathlib.Data.Fin.VecNotation
 
@@ -27,9 +28,8 @@ Over a field `F` in which `2 ≠ 0`, an involution of `GL₂(F)` of determinant 
 eigenvalues `1` and `-1` and is conjugate to `diag(1, -1)`
 (`TauCeti.isConj_diagGL_of_trace_of_det`).
 The scalars `1` and `-1` and the non-scalar `diag(1, -1)` are pairwise non-conjugate
-(`TauCeti.not_isConj_one_neg_one_GL`, `TauCeti.not_isConj_one_diagGL` and
-`TauCeti.not_isConj_neg_one_diagGL`), so the classes of homomorphisms `ℤ/2 → GL₂(F)` are the three
-classes of `1`, `-1` and `diag(1, -1)`
+(`TauCeti.isConj_scalar_iff` and `TauCeti.not_isConj_scalar_diagGL`), so the classes of
+homomorphisms `ℤ/2 → GL₂(F)` are the three classes of `1`, `-1` and `diag(1, -1)`
 (`TauCeti.natCard_conjugacyClass_mzmod_two_GL_fin_two`).
 
 ## Main results
@@ -100,12 +100,12 @@ theorem natCard_conjugacyClass_mzmod_two_GL_fin_two :
     fin_cases i <;> fin_cases j <;>
       simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, hv0, hv1, hv2] at key ⊢
     all_goals first
-      | exact absurd key (not_isConj_one_neg_one_GL hF)
-      | exact absurd key.symm (not_isConj_one_neg_one_GL hF)
-      | exact absurd key (not_isConj_one_diagGL h1)
-      | exact absurd key.symm (not_isConj_one_diagGL h1)
-      | exact absurd key (not_isConj_neg_one_diagGL h1)
-      | exact absurd key.symm (not_isConj_neg_one_diagGL h1)
+      | exact absurd key (by simpa using (isConj_scalar_iff (n := Fin 2) 1 (-1)).not.mpr h1)
+      | exact absurd key.symm (by simpa using (isConj_scalar_iff (n := Fin 2) 1 (-1)).not.mpr h1)
+      | exact absurd key (by simpa using not_isConj_scalar_diagGL 1 h1)
+      | exact absurd key.symm (by simpa using not_isConj_scalar_diagGL 1 h1)
+      | exact absurd key (by simpa using not_isConj_scalar_diagGL (-1) h1)
+      | exact absurd key.symm (by simpa using not_isConj_scalar_diagGL (-1) h1)
   have hsurj : Function.Surjective f := by
     intro c
     refine c.induction_on fun ρ ↦ ?_
