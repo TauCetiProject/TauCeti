@@ -12,9 +12,8 @@ import Mathlib.Tactic.FinCases
 # The square root of a symmetric `2 × 2` matrix
 
 The symmetric matrix `T = !![2, 1; 1, 2]` has eigenvalues `3` and `1`, and its positive square
-root is `½ !![√3 + 1, √3 - 1; √3 - 1, √3 + 1]`. This is the first Check of
-TauCetiRoadmap `SymmetricHyperbolicSystems` §7.1, whose derivative bounds are
-`Matrix.exists_bound_iteratedFDeriv_sqrt_comp`.
+root is `½ !![√3 + 1, √3 - 1; √3 - 1, √3 + 1]`. This explicit value illustrates the matrix square
+root `CFC.sqrt` whose derivatives are bounded in `Matrix.exists_bound_iteratedFDeriv_sqrt_comp`.
 -/
 
 public section
@@ -53,9 +52,11 @@ theorem sqrt_two_one :
     · simpa using (Matrix.posSemidef_vecMulVec_self_star ![(1 : ℝ), -1]).smul
         (by norm_num : (0 : ℝ) ≤ 1 / 2)
   rw [CFC.sqrt_eq_iff _ _ hT hS]
+  -- Each entry of the square is a polynomial in `√3`, equal to the claimed entry modulo
+  -- `√3 * √3 = 3`.
   have h3 : √3 * √3 = 3 := Real.mul_self_sqrt (by norm_num)
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring_nf <;> nlinarith [h3]
+    simp [Matrix.mul_apply, Fin.sum_univ_two] <;> linear_combination (1 / 2 : ℝ) * h3
 
 end TauCeti.MatrixSqrtExample
