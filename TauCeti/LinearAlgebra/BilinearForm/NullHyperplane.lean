@@ -27,12 +27,13 @@ line `K x` and the hyperplane `x^⊥`, so a vector of negative square gives `x^�
 `(p, q − 1)` and one of positive square `(p − 1, q)`, where `(p, q)` are the indices of `b`.
 
 For a nondegenerate `b` and a covector `ξ`, write `ξ^♯ = (b.toDual hb).symm ξ` for the vector
-with `b ξ^♯ = ξ`. Then `ker ξ = (K ξ^♯)^⊥` and, for reflexive `b`, `(ker ξ)^⊥ = K ξ^♯`. For
-`ξ ≠ 0`, the restriction of `b` to the hyperplane `ker ξ` is degenerate exactly when `ξ^♯` is
-null, and then its radical is the line `K ξ^♯`. A negative normal (`b ξ^♯ ξ^♯ < 0`) gives `ker ξ`
-the indices `(p, q − 1)`, a positive normal `(p − 1, q)`, and, for symmetric `b`, a null normal
-`(p − 1, q − 1)`. In the null case these are also the indices of the quotient of `ker ξ` by its
-radical, by `QuadraticForm.sigPos_lift_radical` and `QuadraticForm.sigNeg_lift_radical`.
+with `b ξ^♯ = ξ`. Then `ker ξ = (K ξ^♯)^⊥`. The remaining results need `b` reflexive as well as
+nondegenerate. Then `(ker ξ)^⊥ = K ξ^♯`; for `ξ ≠ 0`, the restriction of `b` to the hyperplane
+`ker ξ` is degenerate exactly when `ξ^♯` is null, and then its radical is the line `K ξ^♯`. A
+negative normal (`b ξ^♯ ξ^♯ < 0`) gives `ker ξ` the indices `(p, q − 1)` and a positive normal
+`(p − 1, q)`. For symmetric nondegenerate `b`, a null normal gives `(p − 1, q − 1)`; these are
+also the indices of the quotient of `ker ξ` by its radical, by `QuadraticForm.sigPos_lift_radical`
+and `QuadraticForm.sigNeg_lift_radical`.
 
 ## Main results
 
@@ -145,7 +146,7 @@ theorem map_subtype_ker_restrict_ker_eq_span (hr : b.IsRefl) {ξ : Module.Dual K
 variable [LinearOrder K] [IsStrictOrderedRing K]
 
 include hb in
-/-- **Negative unit normal.** If `ξ^♯` has negative square, the kernel of `ξ` keeps the positive
+/-- **Negative normal.** If `ξ^♯` has negative square, the kernel of `ξ` keeps the positive
 index of a reflexive nondegenerate form and has negative index one less. -/
 theorem sigPos_sigNeg_restrict_ker_of_neg (hr : b.IsRefl) {ξ : Module.Dual K V}
     (hxx : b ((b.toDual hb).symm ξ) ((b.toDual hb).symm ξ) < 0) :
@@ -155,7 +156,7 @@ theorem sigPos_sigNeg_restrict_ker_of_neg (hr : b.IsRefl) {ξ : Module.Dual K V}
   exact sigPos_sigNeg_restrict_orthogonal_span_of_neg hr hxx
 
 include hb in
-/-- **Positive unit normal.** If `ξ^♯` has positive square, the kernel of `ξ` has positive index
+/-- **Positive normal.** If `ξ^♯` has positive square, the kernel of `ξ` has positive index
 one less than a reflexive nondegenerate form and keeps its negative index. -/
 theorem sigPos_sigNeg_restrict_ker_of_pos (hr : b.IsRefl) {ξ : Module.Dual K V}
     (hxx : 0 < b ((b.toDual hb).symm ξ) ((b.toDual hb).symm ξ)) :

@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.QuadraticForm.Prod
 
 /-!
 # Definiteness and the signature of a quadratic form
@@ -419,29 +420,21 @@ theorem sigNeg_prod (Q : _root_.QuadraticForm K M) (Q' : _root_.QuadraticForm K 
     simp only [QuadraticMap.prod_apply, neg_apply, neg_add]
   rw [← sigPos_neg, ← hneg, sigPos_prod, sigPos_neg, sigPos_neg]
 
-omit [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensional K M] in
-/-- Along `A × B ≃ M`, a quadratic form for which the complementary subspaces `A` and `B` are
-polar-orthogonal is the orthogonal sum of its restrictions. -/
-theorem equivalent_prod_restrict_of_isCompl (Q : _root_.QuadraticForm K M) {A B : Submodule K M}
-    (hAB : IsCompl A B) (horth : ∀ a ∈ A, ∀ c ∈ B, polar Q a c = 0) :
-    ((Q.restrict A).prod (Q.restrict B)).Equivalent Q :=
-  ⟨{ Submodule.prodEquivOfIsCompl A B hAB with
-      map_app' := fun p ↦ by
-        simp [QuadraticMap.map_add Q, horth _ p.fst.property _ p.snd.property] }⟩
-
 /-- The positive index of a quadratic form is the sum of those of its restrictions to two
 complementary polar-orthogonal subspaces. -/
 theorem sigPos_eq_add_of_isCompl (Q : _root_.QuadraticForm K M) {A B : Submodule K M}
     (hAB : IsCompl A B) (horth : ∀ a ∈ A, ∀ c ∈ B, polar Q a c = 0) :
     sigPos Q = sigPos (Q.restrict A) + sigPos (Q.restrict B) := by
-  rw [← (equivalent_prod_restrict_of_isCompl Q hAB horth).sigPos_eq, sigPos_prod]
+  rw [← QuadraticMap.Equivalent.sigPos_eq ⟨IsometryEquiv.prodRestrictOfIsCompl Q hAB horth⟩,
+    sigPos_prod]
 
 /-- The negative index of a quadratic form is the sum of those of its restrictions to two
 complementary polar-orthogonal subspaces. -/
 theorem sigNeg_eq_add_of_isCompl (Q : _root_.QuadraticForm K M) {A B : Submodule K M}
     (hAB : IsCompl A B) (horth : ∀ a ∈ A, ∀ c ∈ B, polar Q a c = 0) :
     sigNeg Q = sigNeg (Q.restrict A) + sigNeg (Q.restrict B) := by
-  rw [← (equivalent_prod_restrict_of_isCompl Q hAB horth).sigNeg_eq, sigNeg_prod]
+  rw [← QuadraticMap.Equivalent.sigNeg_eq ⟨IsometryEquiv.prodRestrictOfIsCompl Q hAB horth⟩,
+    sigNeg_prod]
 
 end Prod
 
