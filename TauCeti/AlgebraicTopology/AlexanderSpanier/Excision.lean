@@ -101,26 +101,42 @@ lemma relativeCochainComplexι_f_excisionMap_f_apply (n : ℕ)
       ((restriction R M B).f n).hom (((relativeCochainComplexι R M A).f n).hom c) :=
   relativeCochainComplexι_f_relativeCochainComplexMap_f_apply R M A _ _ _ n c
 
-/-- The excision map is **injective** in every degree when the interiors of `A` and `B` cover
-`X`: a relative cochain of `(X, A)` whose restriction to `B` is locally zero on `B` is itself
-locally zero. -/
-theorem excisionMap_f_injective (hAB : interior A ∪ interior B = Set.univ) (n : ℕ) :
+/-- A relative cochain `c` of `(X, A)` represented by a function `φ` on `X^{n+1}` lies in the
+kernel of the excision map exactly when the restriction of `φ` to `B^{n+1}` is locally zero. -/
+lemma excisionMap_f_eq_zero_iff {n : ℕ} {c : (relativeCochainComplex R M A).X n}
+    {φ : (Fin (n + 1) → X) → M}
+    (hφ : ((relativeCochainComplexι R M A).f n).hom c = cochainClass R X M n φ) :
+    ((excisionMap R M A B).f n).hom c = 0 ↔
+      IsLocallyZero fun y : Fin (n + 1) → B ↦ φ (Subtype.val ∘ y) := by
+  rw [← map_eq_zero_iff _ (relativeCochainComplexι_f_injective R M (B ↓∩ A) n),
+    relativeCochainComplexι_f_excisionMap_f_apply, hφ, restriction_f_cochainClass,
+    cochainClass_eq_zero_iff]
+
+/-- The excision map is injective in degree `n` as soon as every function on `X^{n+1}` whose
+restrictions to `A^{n+1}` and to `B^{n+1}` are locally zero is itself locally zero. -/
+private lemma excisionMap_f_injective_of_isLocallyZero {n : ℕ}
+    (h : ∀ φ : (Fin (n + 1) → X) → M,
+      (IsLocallyZero fun y : Fin (n + 1) → A ↦ φ (Subtype.val ∘ y)) →
+      (IsLocallyZero fun y : Fin (n + 1) → B ↦ φ (Subtype.val ∘ y)) → IsLocallyZero φ) :
     Function.Injective ((excisionMap R M A B).f n).hom := by
   refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
   obtain ⟨φ, hφ⟩ := cochainClass_surjective n (((relativeCochainComplexι R M A).f n).hom c)
   have hφA : IsLocallyZero fun y : Fin (n + 1) → A ↦ φ (Subtype.val ∘ y) :=
     mem_range_relativeCochainComplexι_f_iff.1 (hφ ▸ LinearMap.mem_range_self _ c)
-  have hφB : IsLocallyZero fun y : Fin (n + 1) → B ↦ φ (Subtype.val ∘ y) := by
-    have := congrArg ((relativeCochainComplexι R M (B ↓∩ A)).f n).hom hc
-    rwa [relativeCochainComplexι_f_excisionMap_f_apply, ← hφ, restriction_f_cochainClass,
-      map_zero, cochainClass_eq_zero_iff] at this
-  have hφX : IsLocallyZero φ := isLocallyZero_of_forall_nhds fun x ↦ by
+  refine relativeCochainComplexι_f_injective R M A n ?_
+  rw [map_zero, ← hφ, cochainClass_eq_zero_iff]
+  exact h φ hφA ((excisionMap_f_eq_zero_iff hφ.symm).1 hc)
+
+/-- The excision map is **injective** in every degree when the interiors of `A` and `B` cover
+`X`: a relative cochain of `(X, A)` whose restriction to `B` is locally zero on `B` is itself
+locally zero. -/
+theorem excisionMap_f_injective (hAB : interior A ∪ interior B = Set.univ) (n : ℕ) :
+    Function.Injective ((excisionMap R M A B).f n).hom :=
+  excisionMap_f_injective_of_isLocallyZero fun _ hφA hφB ↦ isLocallyZero_of_forall_nhds fun x ↦ by
     have hx : x ∈ interior A ∪ interior B := hAB ▸ Set.mem_univ x
     rcases hx with hx | hx
     · exact ⟨A, mem_interior_iff_mem_nhds.1 hx, hφA⟩
     · exact ⟨B, mem_interior_iff_mem_nhds.1 hx, hφB⟩
-  refine relativeCochainComplexι_f_injective R M A n ?_
-  rwa [map_zero, ← hφ, cochainClass_eq_zero_iff]
 
 /-- The excision map is **surjective** in every degree when `B ∩ A` is closed in `B`: every
 relative cochain of `(B, B ∩ A)` is the restriction of a cochain of `X` that vanishes on
@@ -159,25 +175,16 @@ theorem excisionMap_f_surjective (hA : IsClosed (B ↓∩ A)) (n : ℕ) :
 /-- In degree zero the excision map is injective as soon as `A ∪ B = X`: a function on points
 that vanishes on `A` and on `B` vanishes. -/
 private lemma excisionMap_f_zero_injective (hAB : A ∪ B = Set.univ) :
-    Function.Injective ((excisionMap R M A B).f 0).hom := by
-  refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
-  obtain ⟨φ, hφ⟩ := cochainClass_surjective 0 (((relativeCochainComplexι R M A).f 0).hom c)
-  have hφA : IsLocallyZero fun y : Fin 1 → A ↦ φ (Subtype.val ∘ y) :=
-    mem_range_relativeCochainComplexι_f_iff.1 (hφ ▸ LinearMap.mem_range_self _ c)
-  have hφB : IsLocallyZero fun y : Fin 1 → B ↦ φ (Subtype.val ∘ y) := by
-    have := congrArg ((relativeCochainComplexι R M (B ↓∩ A)).f 0).hom hc
-    rwa [relativeCochainComplexι_f_excisionMap_f_apply, ← hφ, restriction_f_cochainClass,
-      map_zero, cochainClass_eq_zero_iff] at this
-  -- A one-element tuple of points of `X` is a constant tuple of points of `A` or of `B`.
-  have hφX : IsLocallyZero φ := isLocallyZero_iff.2 fun _ ↦ ⟨Set.univ, Filter.univ_mem, fun y _ ↦ by
-    have hy : y = fun _ ↦ y 0 := funext fun i ↦ by rw [Subsingleton.elim (α := Fin 1) i 0]
-    rcases (hAB ▸ Set.mem_univ (y 0) : y 0 ∈ A ∪ B) with h | h
-    · rw [hy]
-      exact hφA.apply_const ⟨y 0, h⟩
-    · rw [hy]
-      exact hφB.apply_const ⟨y 0, h⟩⟩
-  refine relativeCochainComplexι_f_injective R M A 0 ?_
-  rwa [map_zero, ← hφ, cochainClass_eq_zero_iff]
+    Function.Injective ((excisionMap R M A B).f 0).hom :=
+  excisionMap_f_injective_of_isLocallyZero fun φ hφA hφB ↦
+    -- A one-element tuple of points of `X` is a constant tuple of points of `A` or of `B`.
+    isLocallyZero_iff.2 fun _ ↦ ⟨Set.univ, Filter.univ_mem, fun y _ ↦ by
+      have hy : y = fun _ ↦ y 0 := funext fun i ↦ by rw [Subsingleton.elim (α := Fin 1) i 0]
+      rcases (hAB ▸ Set.mem_univ (y 0) : y 0 ∈ A ∪ B) with h | h
+      · rw [hy]
+        exact hφA.apply_const ⟨y 0, h⟩
+      · rw [hy]
+        exact hφB.apply_const ⟨y 0, h⟩⟩
 
 /-- **Excision for Alexander–Spanier cochains.** If `B ∩ A` is closed in `B` (for instance, if `A`
 is closed) and the interiors of `A` and `B` cover `X`, restriction along the inclusion
@@ -289,10 +296,8 @@ private lemma exists_excisionMap_f_eq_zero_d_eq (hC : IsCompact (A ∩ B)) (hA :
     ∃ e, ((excisionMap R M A B).f m).hom e = 0 ∧
       ((relativeCochainComplex R M A).d m (m + 1)).hom e = c := by
   obtain ⟨φ, hφ, hφA⟩ := exists_relativeCochainComplexι_f_eq_cochainClass_of_isClosed hA c
-  have hφB : IsLocallyZero fun y : Fin (m + 2) → B ↦ φ (Subtype.val ∘ y) := by
-    have := congrArg ((relativeCochainComplexι R M (B ↓∩ A)).f (m + 1)).hom hc
-    rwa [relativeCochainComplexι_f_excisionMap_f_apply, hφ, restriction_f_cochainClass,
-      map_zero, cochainClass_eq_zero_iff] at this
+  have hφB : IsLocallyZero fun y : Fin (m + 2) → B ↦ φ (Subtype.val ∘ y) :=
+    (excisionMap_f_eq_zero_iff hφ).1 hc
   have hδ : IsLocallyZero fun y : Fin (m + 3) → X ↦
       ∑ i : Fin (m + 3), (-1 : ℤ) ^ (i : ℕ) • φ (y ∘ Fin.succAbove i) := by
     rw [← cochainClass_eq_zero_iff (R := R), ← cochainComplex_d_cochainClass, ← hφ,
@@ -302,12 +307,10 @@ private lemma exists_excisionMap_f_eq_zero_d_eq (hC : IsCompact (A ∩ B)) (hA :
       LinearMap.range ((relativeCochainComplexι R M A).f m).hom :=
     mem_range_relativeCochainComplexι_f_iff.2 <| isLocallyZero_iff.2 fun _ ↦
       ⟨Set.univ, Filter.univ_mem, fun y _ ↦ hψA _ fun i ↦ (y i).property⟩
-  refine ⟨e, relativeCochainComplexι_f_injective R M _ m ?_,
+  refine ⟨e, (excisionMap_f_eq_zero_iff he).2 hψB,
     relativeCochainComplexι_f_injective R M A (m + 1) ?_⟩
-  · rwa [relativeCochainComplexι_f_excisionMap_f_apply, he, restriction_f_cochainClass, map_zero,
-      cochainClass_eq_zero_iff]
-  · rwa [← HomologicalComplex.Hom.comm_apply, he, cochainComplex_d_cochainClass, hφ,
-      cochainClass_eq_cochainClass_iff]
+  rwa [← HomologicalComplex.Hom.comm_apply, he, cochainComplex_d_cochainClass, hφ,
+    cochainClass_eq_cochainClass_iff]
 
 variable (R M) in
 /-- **Excision for closed covers, on cochains.** Let `X = A ∪ B` be a uniform space covered by two
