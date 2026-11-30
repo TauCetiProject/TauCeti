@@ -39,7 +39,9 @@ at most every exponent `r` beyond the endpoint, `1 + (n - 1) / r < (n - 1) / 2`
 `1 + (n - 1) / r ≤ (n - 1) / 2` (`TauCeti.exists_waveEndpoint_le_of_le`). The power of `2^j` is
 the one dictated by scaling, as at the non-endpoint pairs of `TauCeti.Analysis.PDE.Wave.Strichartz`.
 
-In dimension `3` the boundary pair with `q = 2` is `(2, ∞)`, which is excluded; there the time
+In dimension `3` the boundary pair with `q = 2` is `(2, ∞)`, which is excluded, and below
+dimension `3` there is no pair with `q = 2`: a pair `(2, r)` with `r ≠ 0` and `r < ∞` exists only
+in dimension `n ≥ 4` (`TauCeti.three_lt_of_waveAdmissible_of_ne_top`). In dimension `3` the time
 decay `|t|^(-1)` of the dispersive estimate is not integrable at infinity, and the argument below
 needs a decay rate above `1`.
 
@@ -295,6 +297,18 @@ theorem exists_waveEndpoint_le_of_le {n : ℝ} (hn : 3 < n) (hr0 : r ≠ 0)
     (hr : 1 + (n - 1) * (r⁻¹).toReal ≤ (n - 1) / 2) :
     ∃ r₀ : ℝ≥0∞, 1 + (n - 1) * (r₀⁻¹).toReal = (n - 1) / 2 ∧ r₀ ≤ r :=
   hr.lt_or_eq.elim (exists_waveEndpoint_le hn hr0) fun h ↦ ⟨r, h, le_rfl⟩
+
+/-- In dimension `n ≥ 1`, a pair `(2, r)` with `r ≠ 0` and `r < ∞` on or beyond the endpoint line,
+`1 + (n - 1) / r ≤ (n - 1) / 2`, exists only when `n > 3`: for `n = 3` the inequality forces
+`1 / r = 0`, and for `n < 3` it has no solution. -/
+theorem three_lt_of_waveAdmissible_of_ne_top {n : ℝ} (hn : 1 ≤ n) (hr0 : r ≠ 0)
+    (hr_top : r ≠ (∞ : ℝ≥0∞)) (hr : 1 + (n - 1) * (r⁻¹).toReal ≤ (n - 1) / 2) : 3 < n := by
+  have hx : 0 < (r⁻¹).toReal :=
+    ENNReal.toReal_pos (ENNReal.inv_ne_zero.2 hr_top) (ENNReal.inv_ne_top.2 hr0)
+  have h3 : 3 ≤ n := by nlinarith
+  rcases h3.lt_or_eq with h | rfl
+  · exact h
+  · linarith
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- In positive dimension `n`, a wave-admissible pair `2 / q + (n - 1) / r ≤ (n - 1) / 2` with
