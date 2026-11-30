@@ -168,6 +168,18 @@ theorem natCard_preimage_powCover (b : Circle) : Nat.card (powCover n ⁻¹' {b}
   obtain ⟨e, he⟩ := (isQuotientCoveringMap_npow n).surjective b
   exact (Nat.card_congr (powCoverFiberPointEquiv b ⟨e, he⟩)).symm.trans (Nat.card_zmod n)
 
+/-- **The fibres of the `n`-fold covering `z ↦ zⁿ` of the unit circle of `ℝ²` have `n`
+points.** -/
+theorem natCard_preimage_powCoverSphere (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
+    Nat.card (powCoverSphere n ⁻¹' {x}) = n := by
+  have : powCoverSphere n ⁻¹' {x} =
+      powCover n ⁻¹' {TauCeti.EuclideanSpace.sphereHomeomorphCircle x} := by
+    ext z
+    rw [Set.mem_preimage, Set.mem_singleton_iff, powCoverSphere_apply,
+      Homeomorph.symm_apply_eq]
+    simp
+  rw [this, natCard_preimage_powCover]
+
 variable (b) in
 /-- **The path components of the fibre of `z ↦ zⁿ`.** Given a point `e` of the fibre over `b`, the
 path components of the fibre are the points `e · e^{2πij/n}`, `j ∈ ℤ/n`

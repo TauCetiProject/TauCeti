@@ -32,9 +32,8 @@ circle again, so `E²_{0,0} ≅ R` and `E²_{1,0} ≅ R`
 `TauCeti.TopCat.powCoverSerreSpectralSequenceSecondPageXIsoTopCell`): the spectral sequence
 converges to the homology of the circle. On the first page, by contrast, the column `0` is the
 homology of the fibre over the pole, the free module on its `m` points
-(`TauCeti.TopCat.powCoverSerreSpectralSequenceFirstPageXIsoPole`; the fibre of
-`Circle.powCoverSphere m` over `x` is the fibre of `Circle.powCover m` over
-`sphereHomeomorphCircle x`, which has `m` points by `Circle.natCard_preimage_powCover`).
+(`TauCeti.TopCat.powCoverSerreSpectralSequenceFirstPageXIsoPole`; the fibres of
+`Circle.powCoverSphere m` have `m` points by `Circle.natCard_preimage_powCoverSphere`).
 Classically `E²_{k,q} = H_k(S¹; H_q(F; R))` is the homology of the circle with coefficients in the
 free module on the fibre, on which the generator of `π₁(S¹)` acts by the cyclic permutation of the
 `m` roots, for the double cover by their swap, and `E²_{0,0}` is the module of coinvariants of this
@@ -81,7 +80,7 @@ namespace TopCat
 
 section PowCover
 
-variable (m : ℕ) [NeZero m] (R : Type) [Ring R]
+variable (m : ℕ) (R : Type) [Ring R]
 
 /-- **The Serre spectral sequence of the `m`-fold covering `z ↦ zᵐ` of the circle**, for the CW
 structure on the circle with one `0`-cell and one `1`-cell. -/
@@ -90,14 +89,15 @@ abbrev powCoverSerreSpectralSequence :=
 
 /-- **The second page of the Serre spectral sequence of the `m`-fold covering of the circle**
 vanishes outside the classical positions `(0, 0)` and `(1, 0)`. -/
-theorem isZero_powCoverSerreSpectralSequence_page_three_X (pq : ℤ × ℤ) (h₀ : pq ≠ (1, -1))
-    (h₁ : pq ≠ (-1, 0)) : IsZero (((powCoverSerreSpectralSequence m R).page 3).X pq) :=
+theorem isZero_powCoverSerreSpectralSequence_page_three_X [NeZero m] (pq : ℤ × ℤ)
+    (h₀ : pq ≠ (1, -1)) (h₁ : pq ≠ (-1, 0)) :
+    IsZero (((powCoverSerreSpectralSequence m R).page 3).X pq) :=
   isZero_sphereSerreSpectralSequence_page_X_of_totallyDisconnectedSpace rfl R le_rfl
     (Circle.mem_serreFibrations_powCoverSphere m) 3 (by lia) pq h₀ (by simpa using h₁)
 
 /-- **The object `E²_{0,0}` of the Serre spectral sequence of the `m`-fold covering of the circle**
 is `H₀(S¹; R) ≅ R`. -/
-def powCoverSerreSpectralSequenceSecondPageXIsoPole :
+def powCoverSerreSpectralSequenceSecondPageXIsoPole [NeZero m] :
     ((powCoverSerreSpectralSequence m R).page 3).X (1, -1) ≅ ModuleCat.of R R :=
   sphereSerreSpectralSequencePageXIsoHomologyZero rfl R
       (Circle.mem_serreFibrations_powCoverSphere m) (1, -1) rfl rfl ≪≫
@@ -105,7 +105,7 @@ def powCoverSerreSpectralSequenceSecondPageXIsoPole :
 
 /-- **The object `E²_{1,0}` of the Serre spectral sequence of the `m`-fold covering of the circle**
 is `H₁(S¹; R) ≅ R`. -/
-def powCoverSerreSpectralSequenceSecondPageXIsoTopCell :
+def powCoverSerreSpectralSequenceSecondPageXIsoTopCell [NeZero m] :
     ((powCoverSerreSpectralSequence m R).page 3).X (-1, 0) ≅ ModuleCat.of R R :=
   sphereSerreSpectralSequencePageXIsoHomologyTop rfl _ R
       (AlgebraicTopology.isZero_singularHomologyFunctor_of_totallyDisconnectedSpace _ 1 _ _
@@ -115,7 +115,7 @@ def powCoverSerreSpectralSequenceSecondPageXIsoTopCell :
 
 /-- **The object `E¹_{0,0}` of the Serre spectral sequence of the `m`-fold covering of the circle**
 is `H₀` of the fibre over the pole, the free module on its points. -/
-def powCoverSerreSpectralSequenceFirstPageXIsoPole :
+def powCoverSerreSpectralSequenceFirstPageXIsoPole [NeZero m] :
     ((powCoverSerreSpectralSequence m R).page 2).X (1, -1) ≅
       ModuleCat.of R (Circle.powCoverSphere m ⁻¹' {spherePolePoint rfl} →₀ R) :=
   sphereSerreSpectralSequenceFirstPageXIsoPole rfl _ R le_rfl 0 (1, -1) rfl rfl ≪≫
