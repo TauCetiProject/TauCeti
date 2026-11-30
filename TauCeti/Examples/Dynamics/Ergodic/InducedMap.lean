@@ -37,7 +37,7 @@ noncomputable def rotThird (x : UnitAddCircle) : UnitAddCircle :=
 noncomputable def arcThird : Set UnitAddCircle :=
   ((↑) : ℝ → UnitAddCircle) '' Ico 0 (1 / 3)
 
-theorem rotThird_def (x : UnitAddCircle) : rotThird x = ((1 / 3 : ℝ) : UnitAddCircle) + x :=
+theorem rotThird_def : rotThird = (((1 / 3 : ℝ) : UnitAddCircle) + ·) :=
   (rfl)
 
 theorem arcThird_def : arcThird = ((↑) : ℝ → UnitAddCircle) '' Ico 0 (1 / 3) :=
@@ -46,8 +46,8 @@ theorem arcThird_def : arcThird = ((↑) : ℝ → UnitAddCircle) '' Ico 0 (1 / 
 /-- Iterates of the rotation on a lift: `rotThird^[n] t = t + n / 3`. -/
 theorem iterate_rotThird_coe (n : ℕ) (t : ℝ) :
     rotThird^[n] (t : UnitAddCircle) = ((t + n / 3 : ℝ) : UnitAddCircle) := by
-  rw [show rotThird = (((1 / 3 : ℝ) : UnitAddCircle) + ·) from rfl, add_left_iterate_apply,
-    ← AddCircle.coe_nsmul, ← AddCircle.coe_add, nsmul_eq_mul, add_comm]
+  rw [rotThird_def, add_left_iterate_apply, ← AddCircle.coe_nsmul, ← AddCircle.coe_add,
+    nsmul_eq_mul, add_comm]
   congr 2
   ring
 
@@ -55,8 +55,7 @@ theorem iterate_rotThird_coe (n : ℕ) (t : ℝ) :
 theorem iterate_three_rotThird : rotThird^[3] = id := by
   have h := AddCircle.addOrderOf_period_div (p := (1 : ℝ)) (n := 3) three_pos
   rw [Nat.cast_ofNat] at h
-  rw [show rotThird = (((1 / 3 : ℝ) : UnitAddCircle) + ·) from rfl, add_left_iterate, ← h,
-    addOrderOf_nsmul_eq_zero]
+  rw [rotThird_def, add_left_iterate, ← h, addOrderOf_nsmul_eq_zero]
   funext x
   exact zero_add x
 
