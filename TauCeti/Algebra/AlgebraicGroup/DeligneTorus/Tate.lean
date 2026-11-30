@@ -71,18 +71,15 @@ the norm character. -/
 theorem normBialgHom_T_one :
     NormTorus.normBialgHom ℝ ℂ (LaurentPolynomial.T 1) = (normUnit : S) := by
   have h := NormTorus.ofConv_normBialgHom_T_one (k := ℝ) (k' := ℂ) (toConv (AlgHom.id ℝ S))
-  rw [ofConv_toConv, AlgHom.id_apply] at h
+  rw [ofConv_toConv, AlgHom.id_apply, multiplicativeGroupPoints_eq_pointsMulEquiv] at h
   rw [h, normUnit, norm_apply]
-  congr 2
-  exact Units.ext (by simp)
 
 /-- **A point of `S` sends the norm character to its norm.** -/
 @[simp]
 theorem apply_normUnit {R : Type*} [CommRing R] [Algebra ℝ R] (g : WithConv (S →ₐ[ℝ] R)) :
     g.ofConv (normUnit : S) = (norm R g : R) := by
-  rw [← normBialgHom_T_one, NormTorus.ofConv_normBialgHom_T_one, norm_apply]
-  congr 2
-  exact Units.ext (by simp)
+  rw [← normBialgHom_T_one, NormTorus.ofConv_normBialgHom_T_one,
+    multiplicativeGroupPoints_eq_pointsMulEquiv, norm_apply]
 
 /-- **The norm character is group-like**: `ε(Nm) = 1` and `Δ(Nm) = Nm ⊗ Nm`. -/
 theorem isGroupLikeElem_normUnit : IsGroupLikeElem ℝ (normUnit : S) where

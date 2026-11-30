@@ -124,12 +124,8 @@ theorem baseChangeSplitTorusBialgEquiv_single
     baseChangeSplitTorusBialgEquiv (MonoidAlgebra.single m r) =
       splittingBialgEquiv.symm
         (MonoidAlgebra.single (.ofAdd (m.toAdd ⟨0⟩, m.toAdd ⟨1⟩)) r) := by
-  rw [baseChangeSplitTorusBialgEquiv, BialgEquiv.trans_apply]
-  exact congrArg splittingBialgEquiv.symm <| by
-    change MonoidAlgebra.domCongr ℂ ℂ
-        (AddEquiv.toMultiplicative (Finsupp.uliftFinTwoAddEquiv ℤ))
-        (MonoidAlgebra.single m r) = _
-    simp
+  rw [baseChangeSplitTorusBialgEquiv, ← BialgEquiv.coe_toBialgHom, BialgEquiv.trans_toBialgHom]
+  simp [MonoidAlgebra.domCongrBialgEquiv]
 
 /-- **Isomorphism between the base change of `S` to `ℂ` and the rank-two split torus.** -/
 noncomputable def baseChangeSplitTorusIso :
@@ -151,19 +147,12 @@ theorem pointsMulEquiv_mapDomain_baseChangeSplitTorusIso {R : Type*} [CommRing R
     (SplitTorus.pointsMulEquiv (BialgHom.mapDomain baseChangeSplitTorusIso.hom.hom.hom g) ⟨0⟩,
       SplitTorus.pointsMulEquiv (BialgHom.mapDomain baseChangeSplitTorusIso.hom.hom.hom g) ⟨1⟩) =
       complexSplitting R (baseChangeComplexPointsMulEquiv R g) := by
-  apply Prod.ext <;> apply Units.ext
-  · rw [SplitTorus.pointsMulEquiv_apply_coe, BialgHom.mapDomain_apply_apply,
+  apply Prod.ext <;> apply Units.ext <;>
+    (rw [SplitTorus.pointsMulEquiv_apply_coe, BialgHom.mapDomain_apply_apply,
       baseChangeSplitTorusIso_hom_hom_hom, BialgEquiv.toBialgHom_eq_coe,
       BialgEquiv.coe_toBialgHom, baseChangeSplitTorusBialgEquiv_single, toAdd_ofAdd,
-      Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by decide),
       ofConv_splittingBialgEquiv_symm_single]
-    simp
-  · rw [SplitTorus.pointsMulEquiv_apply_coe, BialgHom.mapDomain_apply_apply,
-      baseChangeSplitTorusIso_hom_hom_hom, BialgEquiv.toBialgHom_eq_coe,
-      BialgEquiv.coe_toBialgHom, baseChangeSplitTorusBialgEquiv_single, toAdd_ofAdd,
-      Finsupp.single_eq_of_ne (by decide), Finsupp.single_eq_same,
-      ofConv_splittingBialgEquiv_symm_single]
-    simp
+     simp)
 
 /-- **Scheme-level complex splitting of the Deligne torus**:
 `baseChangeComplex ≃ₐc[ℂ] ℂ[T;T⁻¹] ⊗[ℂ] ℂ[T;T⁻¹]` as commutative Hopf `ℂ`-algebras, derived from
@@ -185,10 +174,9 @@ theorem baseChangeComplexBialgEquiv_splittingBialgEquiv_symm_single (p q : ℤ) 
           (MonoidAlgebra.single (.ofAdd ((Finsupp.uliftFinTwoAddEquiv ℤ).symm (p, q))) r) := by
     rw [baseChangeSplitTorusBialgEquiv_single]
     simp
-  rw [baseChangeComplexBialgEquiv, BialgEquiv.trans_apply, hsingle]
-  change (SplitTorus.rankTwoTensorBialgEquiv.{0} ℂ)
-      (baseChangeSplitTorusBialgEquiv.symm (baseChangeSplitTorusBialgEquiv _)) = _
-  rw [BialgEquiv.symm_apply_apply, SplitTorus.rankTwoTensorBialgEquiv_single]
+  rw [baseChangeComplexBialgEquiv, ← BialgEquiv.coe_toBialgHom, BialgEquiv.trans_toBialgHom,
+    BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, BialgEquiv.coe_toBialgHom, hsingle,
+    BialgEquiv.symm_apply_apply, SplitTorus.rankTwoTensorBialgEquiv_single]
   simp
 
 /-- **Compatibility of `baseChangeComplexBialgEquiv` with `complexSplitting` on points** over every

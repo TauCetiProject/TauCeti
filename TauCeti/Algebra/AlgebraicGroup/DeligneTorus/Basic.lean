@@ -103,6 +103,12 @@ theorem coe_pointsMulEquiv (f : WithConv (S →ₐ[ℝ] R)) :
       WeilRestriction.homEquiv ℝ ℂ ℂ[T;T⁻¹] R f.ofConv (LaurentPolynomial.T 1) :=
   WeilRestriction.multiplicativeGroupPoints_apply f
 
+/-- `TauCeti.Algebra.WeilRestriction.multiplicativeGroupPoints ℝ ℂ R` agrees with
+`TauCeti.DeligneTorus.pointsMulEquiv R`. -/
+theorem multiplicativeGroupPoints_eq_pointsMulEquiv (f : WithConv (S →ₐ[ℝ] R)) :
+    WeilRestriction.multiplicativeGroupPoints ℝ ℂ R f = pointsMulEquiv R f :=
+  Units.ext (by simp)
+
 /-- The point of `S` attached to a unit `u` of `ℂ ⊗[ℝ] R` classifies evaluation of Laurent
 polynomials at `u`. -/
 @[simp]
