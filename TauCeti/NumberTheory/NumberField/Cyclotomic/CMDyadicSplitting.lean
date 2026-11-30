@@ -36,12 +36,9 @@ open scoped Pointwise
 
 namespace TauCeti.IsCyclotomicExtension.Rat
 
-variable {N : ℕ} [NeZero N] {L : Type*} [Field L] [NumberField L]
-  [_root_.IsCyclotomicExtension {N} ℚ L]
-
 /-- An odd character `χ` of level `m` with `χ p = -1` is trivial on the class of `-u`, for a unit
 `u` reducing to `p ^ i` at level `m`, only when `i` is odd. -/
-private theorem odd_of_changeLevel_neg_eq_one {m p i : ℕ} (hm : m ∣ N) (hpm : p.Coprime m)
+private theorem odd_of_changeLevel_neg_eq_one {N m p i : ℕ} (hm : m ∣ N) (hpm : p.Coprime m)
     (χ : DirichletCharacter ℂ m) (hodd : χ (-1) = -1) (hpχ : χ p = -1) {u : (ZMod N)ˣ}
     (hu : ZMod.unitsMap hm u = ZMod.unitOfCoprime p hpm ^ i)
     (h : χ.changeLevel hm ((-u : (ZMod N)ˣ) : ZMod N) = 1) : Odd i := by
@@ -53,6 +50,9 @@ private theorem odd_of_changeLevel_neg_eq_one {m p i : ℕ} (hm : m ∣ N) (hpm 
     rw [neg_eq_neg_one_mul ((p : ZMod m) ^ i), map_mul, map_pow, hodd, hpχ, neg_one_mul]
   rw [hval, neg_eq_iff_eq_neg] at h
   exact (neg_one_pow_eq_neg_one_iff_odd (by norm_num : (-1 : ℂ) ≠ 1)).mp h
+
+variable {N : ℕ} [NeZero N] {L : Type*} [Field L] [NumberField L]
+  [_root_.IsCyclotomicExtension {N} ℚ L]
 
 /-- Suppose `E` contains the real cyclotomic subfield of level `2^(n+1)` and its character group
 contains the lift of a character of level `m` taking the value `-1` at both `-1` and `p`. Then
