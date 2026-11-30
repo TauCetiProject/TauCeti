@@ -270,7 +270,8 @@ private theorem log_character_bound_of_nonpos {s : n → ℤˣ} {u : n → ℤ} 
     hsum_all (fun k _ hk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hsign k)).1 hk)
     (fun k _ hk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hsign k)).2 hk)
   rw [one_mul, hsum_pos] at hgap
-  nlinarith
+  have hprod : 0 ≤ (B - 2⁻¹) * η := mul_nonneg (sub_nonneg.mpr hB₂) hη
+  linarith
 
 /-- The `0 ≤ τ` branch of `log_character_bound_of_sign_weight`, using
 `Finset.abs_sum_le_sum_abs`. -/
@@ -278,8 +279,7 @@ private theorem log_character_bound_of_nonneg {s : n → ℤˣ} {u : n → ℤ} 
     (hB : ∀ i : n, |(u i : ℝ)| ≤ B) (hB₂ : 2⁻¹ ≤ B) (hsum_all : ∑ k : n, L k = 0)
     (hsign : ∀ k : n, (s k : ℝ) * L k ≤ 0)
     (hsum_pos : ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k = Real.log (y - η))
-    (hlog_ge : Real.log y - 2 * η ≤ Real.log (y - η)) (hy : 1 ≤ y) (hy_sub_pos : 0 < y - η)
-    (hy_sub_le : y - η ≤ 1) :
+    (hlog_ge : Real.log y - 2 * η ≤ Real.log (y - η)) (hy : 1 ≤ y) :
     (∑ k : n, L k * u k) / 2 ≤ 2 * (B * η) - Real.log y * 2⁻¹ := by
   have habs_L : ∑ k : n, |L k| = -(2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) := by
     have h := sum_abs_eq_two_mul_sum_filter_eq_one (S := Finset.univ) (s := s) (x := fun k ↦ -L k)
@@ -296,9 +296,11 @@ private theorem log_character_bound_of_nonneg {s : n → ℤˣ} {u : n → ℤ} 
       _ = (∑ k : n, |L k|) * B := (Finset.sum_mul _ _ _).symm
       _ = -(2 * B * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) := by rw [habs_L]; ring
   have hlog_nonneg : 0 ≤ Real.log y := Real.log_nonneg hy
-  have hlog_nonpos : Real.log (y - η) ≤ 0 := Real.log_nonpos hy_sub_pos.le hy_sub_le
+  have hprod₁ : 0 ≤ B * (Real.log (y - η) - Real.log y + 2 * η) :=
+    mul_nonneg (by linarith) (by linarith)
+  have hprod₂ : 0 ≤ (2 * B - 1) * Real.log y := mul_nonneg (by linarith) hlog_nonneg
   rw [hsum_pos] at hbound
-  nlinarith
+  linarith
 
 /-- Logarithmic character bound for a positive-first ordering and gap-`1` weight. -/
 private theorem log_character_bound_of_sign_weight {s : n → ℤˣ} {o : n → α} {u : n → ℤ}
@@ -351,12 +353,7 @@ private theorem log_character_bound_of_sign_weight {s : n → ℤˣ} {o : n → 
         rw [hdiff k, hmul]
         exact mul_nonneg hτ (hx_sign k))
       linarith
-    have hy_sub_le : y - η ≤ 1 := by
-      have hnn : 0 ≤ ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k :=
-        Finset.sum_nonneg fun k hk ↦ by simpa [(Finset.mem_filter.mp hk).2] using hx_sign k
-      nlinarith
-    exact log_character_bound_of_nonneg hB hB₂ hsum_all hsign hsum_pos hlog_ge hy (by linarith)
-      hy_sub_le
+    exact log_character_bound_of_nonneg hB hB₂ hsum_all hsign hsum_pos hlog_ge hy
 
 /-- **Completing-squares factorization with diagonal character decay.** Let `o : n → α` be an
 injective ranking into a linear order putting signs `+1` before `-1`, let `u : n → ℤ` have gap `1`

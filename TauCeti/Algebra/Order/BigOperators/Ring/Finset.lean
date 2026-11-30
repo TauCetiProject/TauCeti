@@ -231,11 +231,12 @@ theorem sum_abs_eq_two_mul_sum_filter_eq_one {ι R : Type*} [CommRing R] [Linear
 /-- Positivity of any down-closed prefix factor `1 - c * ∑ l ∈ S with q l, x l` for a zero-sum
 signed family satisfying `1 - c * ∑ l ∈ S with s l = 1, x l = r` with `0 < r`. -/
 theorem one_sub_mul_sum_filter_pos {ι R : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R]
-    [Nontrivial R] {S : Finset ι} {s : ι → ℤˣ} {x : ι → R} {c r : R}
+    {S : Finset ι} {s : ι → ℤˣ} {x : ι → R} {c r : R}
     (hx_sign : ∀ k ∈ S, 0 ≤ (s k : R) * x k) (hsum_x : ∑ k ∈ S, x k = 0)
     (hpos_eq : 1 - c * ∑ l ∈ S with s l = 1, x l = r) (hr : 0 < r)
     (q : ι → Prop) [DecidablePred q] (hq : ∀ i ∈ S, ∀ j ∈ S, s i = 1 → s j = -1 → q j → q i) :
     0 < 1 - c * ∑ l ∈ S with q l, x l := by
+  have := nontrivial_of_lt _ _ hr
   have hnn : 0 ≤ ∑ l ∈ S with q l, x l :=
     sum_filter_nonneg_of_sum_eq_zero (S := S) (p := fun k ↦ s k = 1) (q := q)
       (fun i hi j hj hsi hsj hqj ↦ hq i hi j hj hsi (Int.units_ne_iff_eq_neg.mp hsj) hqj)
