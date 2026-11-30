@@ -105,28 +105,29 @@ section GaussGreen
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- The bulk side of the Gauss–Green formula is a continuous function of `w ∈ W^{1,p}(H)`: it pairs
+/-- The bulk side of the Gauss–Green formula is continuous in `w ∈ W^{1,p}(U)`. It pairs
 the value and gradient of `w` with fixed `Lᵠ` factors built from `χ`, for the conjugate
 exponent `q`. -/
-private theorem continuous_halfSpaceBulkPairing (a : ℝ)
+theorem W1p.continuous_setIntegral_fderiv_mul_value_add_mul_inner_gradient
+    (U : Opens (WithLp 2 (ℝ × E)))
     {χ : WithLp 2 (ℝ × E) → ℝ} (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ)
     (v : WithLp 2 (ℝ × E)) :
-    Continuous fun w : W1p (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace (E := E) a) p ↦
-      ∫ x in normalHalfSpace (E := E) a,
+    Continuous fun w : W1p (volume : Measure (WithLp 2 (ℝ × E))) U p ↦
+      ∫ x in (U : Set (WithLp 2 (ℝ × E))),
         (fderiv ℝ χ x v * W1p.value w x + χ x * ⟪v, W1p.gradient w x⟫_ℝ) := by
   let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   have hdc : Continuous fun x ↦ fderiv ℝ χ x v :=
     (hχ.continuous_fderiv one_ne_zero).clm_apply continuous_const
   have hD : MemLp (fun x ↦ fderiv ℝ χ x v) p.conjExponent
-      (volume.restrict (normalHalfSpace (E := E) a)) :=
+      (volume.restrict U) :=
     (hdc.memLp_of_hasCompactSupport (hχc.fderiv_apply (𝕜 := ℝ) v)).restrict _
   have hG : MemLp (fun x ↦ χ x • v) p.conjExponent
-      (volume.restrict (normalHalfSpace (E := E) a)) :=
+      (volume.restrict U) :=
     ((hχ.continuous.smul continuous_const).memLp_of_hasCompactSupport hχc.smul_right).restrict _
   let D := (ContinuousLinearMap.mul ℝ ℝ).lpPairing _ p.conjExponent p (hD.toLp _)
   let G := (innerSL ℝ).lpPairing _ p.conjExponent p (hG.toLp _)
-  have hL (w : W1p (volume : Measure (WithLp 2 (ℝ × E))) (normalHalfSpace (E := E) a) p) :
-      ∫ x in normalHalfSpace (E := E) a,
+  have hL (w : W1p (volume : Measure (WithLp 2 (ℝ × E))) U p) :
+      ∫ x in (U : Set (WithLp 2 (ℝ × E))),
           (fderiv ℝ χ x v * W1p.value w x + χ x * ⟪v, W1p.gradient w x⟫_ℝ) =
         D (W1p.value w) + G (W1p.gradient w) := by
     simp only [D, G, ContinuousLinearMap.lpPairing_eq_integral]
@@ -187,7 +188,8 @@ private theorem setIntegral_restrictL_fderiv_mul_value_add_mul_inner_gradient
       ∫ x in normalHalfSpace (E := E) a,
         (fderiv ℝ χ x v * W1p.value (W1p.restrictL (U := normalHalfSpace (E := E) a) le_top w) x +
           χ x * ⟪v, W1p.gradient (W1p.restrictL (U := normalHalfSpace (E := E) a) le_top w) x⟫_ℝ) :=
-    (continuous_halfSpaceBulkPairing a hχ hχc v).comp
+    (W1p.continuous_setIntegral_fderiv_mul_value_add_mul_inner_gradient
+      (normalHalfSpace a) hχ hχc v).comp
       (W1p.restrictL (U := normalHalfSpace (E := E) a) (Omega := ⊤)
         (p := p) (mu := volume) le_top).continuous
   have hcR : Continuous fun w : W1p (volume : Measure (WithLp 2 (ℝ × E))) ⊤ p ↦
