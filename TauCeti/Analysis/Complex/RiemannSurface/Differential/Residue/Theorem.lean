@@ -171,13 +171,137 @@ theorem indicator_inChartAt_smul_mapCoeff_mextDeriv (L : ℂ →L[ℝ] ℝ)
       simp
     · rw [indicator_of_notMem hzc]
 
-variable [CompactSpace X]
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- A function `θX` on `X` whose support closes up inside the source of the chart at `p`, and which
+is the bump `θ` read in that chart, is `θ ∘ chartAt ℂ p` on the source and `0` off it. -/
+private theorem eq_indicator_comp_chartAt {θ : ContDiffBump (chartAt ℂ p p)} {θX : X → ℝ}
+    (hθXs : tsupport θX ⊆ (chartAt ℂ p).source)
+    (hθXθ : ∀ z ∈ (chartAt ℂ p).target, θX ((chartAt ℂ p).symm z) = θ z) :
+    θX = (chartAt ℂ p).source.indicator (θ ∘ chartAt ℂ p) := by
+  ext x
+  by_cases hx : x ∈ (chartAt ℂ p).source
+  · rw [indicator_of_mem hx, comp_apply, ← hθXθ _ ((chartAt ℂ p).map_source hx),
+      (chartAt ℂ p).left_inv hx]
+  · rw [indicator_of_notMem hx, image_eq_zero_of_notMem_tsupport fun h ↦ hx (hθXs h)]
 
-/-- **The contribution of one pole.** Let `ψ` be a smooth cutoff, vanishing near the points where
-`ω` is not holomorphic and equal to `1 - χ` on a coordinate disc of radius `R` about `p`, and let
-`θ` be a smooth bump equal to `1` on the support of `χ` and supported in that disc. Then the
-integral of `θ · L(d(ψ ω))` is `L (2πi · Res_p ω)`, for every real-linear functional `L`. -/
-theorem integralTopForm_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
+/-- A function read in the chart at `p` as a smooth function `g`, and `0` off the chart's source,
+is smooth if its support closes up inside the source. -/
+private theorem contMDiff_indicator_comp_chartAt {g : ℂ → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g)
+    (hs : tsupport ((chartAt ℂ p).source.indicator (g ∘ chartAt ℂ p)) ⊆ (chartAt ℂ p).source) :
+    ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) (⊤ : ℕ∞) ((chartAt ℂ p).source.indicator (g ∘ chartAt ℂ p)) := by
+  have : IsManifold 𝓘(ℝ, ℂ) (⊤ : ℕ∞) X := IsManifold.restrictScalars_of_ne_zero _ one_ne_zero ‹_›
+  refine contMDiff_of_tsupport fun x hx ↦ ?_
+  have hx' : x ∈ (chartAt ℂ p).source := hs hx
+  refine ContMDiffAt.congr_of_eventuallyEq
+    (hg.contDiffAt.contMDiffAt.comp _ (contMDiffAt_extChartAt' hx')) ?_
+  filter_upwards [(chartAt ℂ p).open_source.mem_nhds hx'] with y hy
+  simp [indicator_of_mem hy]
+
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- A function `θX` whose support closes up inside the source of the chart at `p`, and which is the
+bump `θ` read in that chart, has compact support if the closed disc of radius `θ.rOut` lies in the
+chart's target. -/
+private theorem isCompact_tsupport_of_eq_comp_chartAt {θ : ContDiffBump (chartAt ℂ p p)}
+    {θX : X → ℝ} (hθ : closedBall (chartAt ℂ p p) θ.rOut ⊆ (chartAt ℂ p).target)
+    (hθXs : tsupport θX ⊆ (chartAt ℂ p).source)
+    (hθXθ : ∀ z ∈ (chartAt ℂ p).target, θX ((chartAt ℂ p).symm z) = θ z) :
+    IsCompact (tsupport θX) := by
+  refine ((isCompact_closedBall _ _).image_of_continuousOn
+    ((chartAt ℂ p).continuousOn_symm.mono hθ)).of_isClosed_subset (isClosed_tsupport _)
+    fun x hx ↦ ⟨chartAt ℂ p x, ?_, (chartAt ℂ p).left_inv (hθXs hx)⟩
+  -- Off the closed disc, `θX` vanishes near `x`.
+  by_contra h
+  refine notMem_tsupport_iff_eventuallyEq.2 ?_ hx
+  filter_upwards [(chartAt ℂ p).open_source.mem_nhds (hθXs hx),
+    (chartAt ℂ p).continuousAt (hθXs hx) (isClosed_closedBall.isOpen_compl.mem_nhds h)]
+    with y hy hyθ
+  rw [eq_indicator_comp_chartAt hθXs hθXθ, indicator_of_mem hy, comp_apply, Pi.zero_apply,
+    θ.zero_of_le_dist (not_le.1 (mt mem_closedBall.2 hyθ)).le]
+
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- Near a point of the coordinate disc of radius `R` about `p` on which `ψ = 1 - χ`, `ψ` is
+`1 - χ` read in the chart at `p`. -/
+private theorem eventuallyEq_one_sub_comp_chartAt {χ : ContDiffBump (chartAt ℂ p p)} {ψ : X → ℝ}
+    (hψχ : ∀ z ∈ ball (chartAt ℂ p p) R, ψ ((chartAt ℂ p).symm z) = 1 - χ z) {x : X}
+    (hx : x ∈ (chartAt ℂ p).source) (hxR : chartAt ℂ p x ∈ ball (chartAt ℂ p p) R) :
+    ψ =ᶠ[𝓝 x] fun y ↦ 1 - χ (chartAt ℂ p y) := by
+  filter_upwards [(chartAt ℂ p).open_source.mem_nhds hx,
+    (chartAt ℂ p).continuousAt hx (isOpen_ball.mem_nhds hxR)] with y hy hyR
+  rw [← hψχ _ hyR, (chartAt ℂ p).left_inv hy]
+
+/-- Let `θ` be a bump supported in the coordinate disc of radius `R` about `p`, over which `ω` is
+holomorphic away from `p` and `ψ = 1 - χ`. Off the closed disc of radius `χ.rOut`, the integrand
+`θ · L(d(ψ ω))`, with `θ` read in the chart at `p`, vanishes. -/
+private theorem indicator_smul_mapCoeff_mextDeriv_eq_zero (L : ℂ →L[ℝ] ℝ)
+    {χ θ : ContDiffBump (chartAt ℂ p p)}
+    (hhol : ∀ y ∈ (chartAt ℂ p).source, chartAt ℂ p y ∈ closedBall (chartAt ℂ p p) R → y ≠ p →
+      ω.HolomorphicAt y)
+    (hθR : θ.rOut ≤ R) {ψ : X → ℝ}
+    (hψχ : ∀ z ∈ ball (chartAt ℂ p p) R, ψ ((chartAt ℂ p).symm z) = 1 - χ z) {x : X}
+    (hx : x ∈ (chartAt ℂ p).source → χ.rOut < dist (chartAt ℂ p x) (chartAt ℂ p p)) :
+    (chartAt ℂ p).source.indicator (θ ∘ chartAt ℂ p) x •
+      RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x = 0 := by
+  by_cases hxs : x ∈ (chartAt ℂ p).source
+  swap
+  · rw [indicator_of_notMem hxs, zero_smul]
+  rw [indicator_of_mem hxs, comp_apply]
+  rcases le_or_gt R (dist (chartAt ℂ p x) (chartAt ℂ p p)) with hxR | hxR
+  · rw [θ.zero_of_le_dist (hθR.trans hxR), zero_smul]
+  -- In the disc, `ψ = 1` near `x`, where `ω` is holomorphic: the real form of `ψ ω` is closed.
+  have hxp : x ≠ p := fun h ↦ (χ.rOut_pos.trans (hx hxs)).ne' (by rw [h, dist_self])
+  have hψ : ψ =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) := by
+    filter_upwards [eventuallyEq_one_sub_comp_chartAt hψχ hxs (mem_ball.2 hxR),
+      (chartAt ℂ p).continuousAt hxs
+        (isClosed_closedBall.isOpen_compl.mem_nhds (mt mem_closedBall.1 (hx hxs).not_ge))]
+      with y hy hyχ
+    rw [hy, χ.zero_of_le_dist (not_le.1 (mt mem_closedBall.2 hyχ)).le, sub_zero]
+  have h0 := mextDeriv_smul_toRoughForm_eq_zero hψ fun _ ↦
+    hhol x hxs (mem_closedBall.2 hxR.le) hxp
+  have hmap : RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x = 0 := by
+    ext v
+    simp [h0]
+  rw [hmap, smul_zero]
+
+/-- Two bumps and cutoffs as in `integralTopForm_smul_mapCoeff_mextDeriv_eq`, on coordinate discs of
+radii `r ≤ R` about `p`, give the same integrand: on the closed disc of radius `χ.rOut` both bumps
+are `1` and the cutoffs agree near each point, and off it both integrands vanish. -/
+private theorem indicator_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
+    {χ θ θ' : ContDiffBump (chartAt ℂ p p)} {r : ℝ}
+    (hhol : ∀ y ∈ (chartAt ℂ p).source, chartAt ℂ p y ∈ closedBall (chartAt ℂ p p) R → y ≠ p →
+      ω.HolomorphicAt y)
+    (hχθ : χ.rOut ≤ θ.rIn) (hθR : θ.rOut ≤ R) (hχθ' : χ.rOut ≤ θ'.rIn) (hθ'r : θ'.rOut ≤ r)
+    (hrR : r ≤ R) {ψ ψ' : X → ℝ}
+    (hψχ : ∀ z ∈ ball (chartAt ℂ p p) R, ψ ((chartAt ℂ p).symm z) = 1 - χ z)
+    (hψ'χ : ∀ z ∈ ball (chartAt ℂ p p) r, ψ' ((chartAt ℂ p).symm z) = 1 - χ z) (x : X) :
+    (chartAt ℂ p).source.indicator (θ ∘ chartAt ℂ p) x •
+        RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x =
+      (chartAt ℂ p).source.indicator (θ' ∘ chartAt ℂ p) x •
+        RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ' x • ω.toRoughForm x) x := by
+  by_cases hx : x ∈ (chartAt ℂ p).source ∧ dist (chartAt ℂ p x) (chartAt ℂ p p) ≤ χ.rOut
+  · obtain ⟨hxs, hxχ⟩ := hx
+    have hxr : chartAt ℂ p x ∈ ball (chartAt ℂ p p) r :=
+      mem_ball.2 (hxχ.trans_lt ((hχθ'.trans_lt θ'.rIn_lt_rOut).trans_le hθ'r))
+    have hψψ' : ∀ᶠ y in 𝓝 x, ψ y • ω.toRoughForm y = ψ' y • ω.toRoughForm y := by
+      filter_upwards [eventuallyEq_one_sub_comp_chartAt hψχ hxs (ball_subset_ball hrR hxr),
+        eventuallyEq_one_sub_comp_chartAt hψ'χ hxs hxr] with y hy hy'
+      rw [hy, hy']
+    have hD : RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x =
+        RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ' x • ω.toRoughForm x) x := by
+      ext v
+      simp [mextDeriv_congr_of_eventuallyEq hψψ']
+    rw [indicator_of_mem hxs, indicator_of_mem hxs, comp_apply, comp_apply,
+      θ.one_of_mem_closedBall (mem_closedBall.2 (hxχ.trans hχθ)),
+      θ'.one_of_mem_closedBall (mem_closedBall.2 (hxχ.trans hχθ')), hD]
+  have hx' : x ∈ (chartAt ℂ p).source → χ.rOut < dist (chartAt ℂ p x) (chartAt ℂ p p) :=
+    fun hxs ↦ not_le.1 fun h ↦ hx ⟨hxs, h⟩
+  rw [indicator_smul_mapCoeff_mextDeriv_eq_zero L hhol hθR hψχ hx',
+    indicator_smul_mapCoeff_mextDeriv_eq_zero L (fun y hy hyr ↦ hhol y hy
+      (closedBall_subset_closedBall hrR hyr)) hθ'r hψ'χ hx']
+
+/-- The contribution of one pole, for a smooth cutoff `ψ` vanishing near the points where `ω` is not
+holomorphic: the case of `integralTopForm_smul_mapCoeff_mextDeriv_eq` that the chart computation
+handles directly. -/
+private theorem integralTopForm_smul_mapCoeff_mextDeriv_eq_of_contMDiff (L : ℂ →L[ℝ] ℝ)
     {χ θ : ContDiffBump (chartAt ℂ p p)}
     (hsub : closedBall (chartAt ℂ p p) R ⊆ (chartAt ℂ p).target)
     (hhol : ∀ y ∈ (chartAt ℂ p).source, chartAt ℂ p y ∈ closedBall (chartAt ℂ p p) R → y ≠ p →
@@ -194,14 +318,9 @@ theorem integralTopForm_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
   have : IsManifold 𝓘(ℝ, ℂ) (⊤ : ℕ∞) X := IsManifold.restrictScalars_of_ne_zero _ one_ne_zero ‹_›
   -- On the chart's source, which contains its support, `θX` is `θ` read in the chart at `p`.
   have hθX : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) (⊤ : ℕ∞) θX := by
-    refine contMDiff_of_tsupport fun x hx ↦ ?_
-    have hx' : x ∈ (chartAt ℂ p).source := hθXs hx
-    refine ContMDiffAt.congr_of_eventuallyEq
-      (θ.contDiffAt.contMDiffAt.comp _ (contMDiffAt_extChartAt' hx')) ?_
-    filter_upwards [(chartAt ℂ p).open_source.mem_nhds hx'] with y hy
-    have h := hθXθ _ ((chartAt ℂ p).map_source hy)
-    rw [(chartAt ℂ p).left_inv hy] at h
-    simpa using h
+    have h := eq_indicator_comp_chartAt hθXs hθXθ
+    rw [h] at hθXs ⊢
+    exact contMDiff_indicator_comp_chartAt θ.contDiff hθXs
   have hR : 0 < R := θ.rOut_pos.trans_le hθR
   have hα : IsSmoothForm 𝓘(ℝ, ℂ) (⊤ : ℕ∞) fun x ↦ ψ x • ω.toRoughForm x :=
     isSmoothForm_smul_toRoughForm hψ hψω
@@ -209,7 +328,9 @@ theorem integralTopForm_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
       (fun x ↦ θX x • RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x) :=
     ((isSmoothForm_mextDeriv hα (n := 0) (by simp)).mapCoeff L).fun_smul (hθX.of_le (by simp))
   rw [integralTopForm_reindex_complexManifoldOrientation_eq_integral hD
-      (isClosed_tsupport _).isCompact p ((tsupport_smul_subset_left _ _).trans hθXs),
+      ((isCompact_tsupport_of_eq_comp_chartAt ((closedBall_subset_closedBall hθR).trans hsub) hθXs
+        hθXθ).of_isClosed_subset (isClosed_tsupport _) (tsupport_smul_subset_left _ _)) p
+      ((tsupport_smul_subset_left _ _).trans hθXs),
     integral_congr_ae (ae_of_all _ (indicator_inChartAt_smul_mapCoeff_mextDeriv L hsub hhol hχθ
       hθR (hψ.of_le (by simp)) hψω hψχ hθXθ)),
     integral_indicator measurableSet_closedBall,
@@ -219,6 +340,104 @@ theorem integralTopForm_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
       χ.eventuallyEq_one fun z hz ↦ χ.zero_of_le_dist ?_]
   rw [mem_sphere.1 hz]
   exact hχθ.trans (θ.rIn_lt_rOut.le.trans hθR)
+
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- A function read in the chart at `p` as `g`, supported in the disc of radius `θ.rOut`, has
+support closing up in the chart's source, as that of `θX`, the bump `θ` read in the chart, does. -/
+private theorem tsupport_indicator_comp_chartAt_subset {θ : ContDiffBump (chartAt ℂ p p)}
+    {θX : X → ℝ} (hθXs : tsupport θX ⊆ (chartAt ℂ p).source)
+    (hθXθ : ∀ z ∈ (chartAt ℂ p).target, θX ((chartAt ℂ p).symm z) = θ z) {g : ℂ → ℝ}
+    (hg : support g ⊆ ball (chartAt ℂ p p) θ.rOut) :
+    tsupport ((chartAt ℂ p).source.indicator (g ∘ chartAt ℂ p)) ⊆ (chartAt ℂ p).source := by
+  refine (closure_mono fun x hx ↦ ?_).trans hθXs
+  have hxs : x ∈ (chartAt ℂ p).source := by_contra fun h ↦ hx (indicator_of_notMem h _)
+  rw [mem_support, indicator_of_mem hxs, comp_apply] at hx
+  rw [eq_indicator_comp_chartAt hθXs hθXθ, mem_support, indicator_of_mem hxs, comp_apply]
+  exact (θ.pos_of_mem_ball (hg hx)).ne'
+
+/-- Let `θX` be the bump `θ` read in the chart at `p`, with support closing up in the chart's
+source, and supported in a coordinate disc of radius `R` over which `ω` is holomorphic away from
+`p`. For `χ.rOut < r < θ.rOut` there is a smooth function `ψ'` on `X`, with `ω` holomorphic on its
+support, equal to `1 - χ` on the coordinate disc of radius `r`: the product of `1 - χ` with a bump
+of radii `r` and `(r + θ.rOut) / 2`, read in the chart. -/
+private theorem exists_contMDiff_eq_one_sub {χ θ : ContDiffBump (chartAt ℂ p p)}
+    (hsub : closedBall (chartAt ℂ p p) R ⊆ (chartAt ℂ p).target)
+    (hhol : ∀ y ∈ (chartAt ℂ p).source, chartAt ℂ p y ∈ closedBall (chartAt ℂ p p) R → y ≠ p →
+      ω.HolomorphicAt y)
+    (hθR : θ.rOut ≤ R) {θX : X → ℝ} (hθXs : tsupport θX ⊆ (chartAt ℂ p).source)
+    (hθXθ : ∀ z ∈ (chartAt ℂ p).target, θX ((chartAt ℂ p).symm z) = θ z) {r : ℝ}
+    (hχr : χ.rOut < r) (hrθ : r < θ.rOut) :
+    ∃ ψ' : X → ℝ, ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) (⊤ : ℕ∞) ψ' ∧ (∀ x ∈ tsupport ψ', ω.HolomorphicAt x) ∧
+      ∀ z ∈ ball (chartAt ℂ p p) r, ψ' ((chartAt ℂ p).symm z) = 1 - χ z := by
+  let ζ : ContDiffBump (chartAt ℂ p p) :=
+    ⟨r, (r + θ.rOut) / 2, χ.rOut_pos.trans hχr, by linarith⟩
+  have hζ : ζ.rOut < θ.rOut := by
+    change (r + θ.rOut) / 2 < θ.rOut
+    linarith
+  have hψ's := tsupport_indicator_comp_chartAt_subset hθXs hθXθ
+    (g := fun z ↦ (1 - χ z) * ζ z) fun z hz ↦ by
+      have hzζ : z ∈ support ζ := right_ne_zero_of_mul hz
+      rw [ζ.support_eq] at hzζ
+      exact ball_subset_ball hζ.le hzζ
+  refine ⟨_, contMDiff_indicator_comp_chartAt ((contDiff_const.sub χ.contDiff).mul ζ.contDiff)
+    hψ's, fun x hx ↦ ?_, fun z hz ↦ ?_⟩
+  · -- `ψ'` vanishes off the closed disc of radius `ζ.rOut` and near `p`.
+    have hxs := hψ's hx
+    refine hhol x hxs (by_contra fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hx) fun hxp ↦ ?_
+    · have h' : chartAt ℂ p x ∉ closedBall (chartAt ℂ p p) ζ.rOut :=
+        fun h'' ↦ h (closedBall_subset_closedBall (hζ.le.trans hθR) h'')
+      filter_upwards [(chartAt ℂ p).open_source.mem_nhds hxs,
+        (chartAt ℂ p).continuousAt hxs (isClosed_closedBall.isOpen_compl.mem_nhds h')] with y hy hyζ
+      rw [indicator_of_mem hy, comp_apply,
+        ζ.zero_of_le_dist (not_le.1 (mt mem_closedBall.2 hyζ)).le, mul_zero, Pi.zero_apply]
+    · rw [hxp] at hx hxs
+      refine notMem_tsupport_iff_eventuallyEq.2 ?_ hx
+      filter_upwards [(chartAt ℂ p).open_source.mem_nhds hxs,
+        (chartAt ℂ p).continuousAt hxs χ.eventuallyEq_one] with y hy hyχ
+      rw [indicator_of_mem hy, comp_apply, hyχ, Pi.one_apply, sub_self, zero_mul, Pi.zero_apply]
+  · have hzt := hsub (closedBall_subset_closedBall (hrθ.le.trans hθR) (ball_subset_closedBall hz))
+    rw [indicator_of_mem ((chartAt ℂ p).map_target hzt), comp_apply,
+      (chartAt ℂ p).right_inv hzt, ζ.one_of_mem_closedBall (ball_subset_closedBall hz), mul_one]
+
+/-- **The contribution of one pole.** Let `ψ` be equal to `1 - χ` on a coordinate disc of radius `R`
+about `p`, over which `ω` is holomorphic away from `p`, and let `θ` be a bump equal to `1` on the
+support of `χ` and supported in that disc. Then the integral of `θ · L(d(ψ ω))` is
+`L (2πi · Res_p ω)`, for every real-linear functional `L`. Off the disc `ψ` is arbitrary. -/
+theorem integralTopForm_smul_mapCoeff_mextDeriv_eq (L : ℂ →L[ℝ] ℝ)
+    {χ θ : ContDiffBump (chartAt ℂ p p)}
+    (hsub : closedBall (chartAt ℂ p p) R ⊆ (chartAt ℂ p).target)
+    (hhol : ∀ y ∈ (chartAt ℂ p).source, chartAt ℂ p y ∈ closedBall (chartAt ℂ p p) R → y ≠ p →
+      ω.HolomorphicAt y)
+    (hχθ : χ.rOut ≤ θ.rIn) (hθR : θ.rOut ≤ R) {ψ : X → ℝ}
+    (hψχ : ∀ z ∈ ball (chartAt ℂ p p) R, ψ ((chartAt ℂ p).symm z) = 1 - χ z)
+    {θX : X → ℝ} (hθXs : tsupport θX ⊆ (chartAt ℂ p).source)
+    (hθXθ : ∀ z ∈ (chartAt ℂ p).target, θX ((chartAt ℂ p).symm z) = θ z) :
+    integralTopForm ((complexManifoldOrientation ℂ X).reindex
+        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
+      (fun x ↦ θX x • RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x) =
+      L (2 * π * I * ω.residue p) := by
+  -- For `χ.rOut < r < θ.rOut`, the bump `θ'` of radii `χ.rOut` and `r` and a smooth cutoff `ψ'`
+  -- equal to `1 - χ` on the disc of radius `r`, both read in the chart at `p`, give the same
+  -- integrand, to which the smooth case applies.
+  have hχθ' : χ.rOut < θ.rOut := hχθ.trans_lt θ.rIn_lt_rOut
+  set r := (χ.rOut + θ.rOut) / 2 with hr
+  have hχr : χ.rOut < r := by linarith
+  have hrθ : r < θ.rOut := by linarith
+  have hrR : r ≤ R := hrθ.le.trans hθR
+  let θ' : ContDiffBump (chartAt ℂ p p) := ⟨χ.rOut, r, χ.rOut_pos, hχr⟩
+  obtain ⟨ψ', hψ', hψ'ω, hψ'χ⟩ := exists_contMDiff_eq_one_sub hsub hhol hθR hθXs hθXθ hχr hrθ
+  have hint : (fun x ↦ θX x • RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ x • ω.toRoughForm x) x) =
+      fun x ↦ (chartAt ℂ p).source.indicator (θ' ∘ chartAt ℂ p) x •
+        RoughForm.mapCoeff L (mextDeriv fun x ↦ ψ' x • ω.toRoughForm x) x := funext fun x ↦ by
+    rw [eq_indicator_comp_chartAt hθXs hθXθ]
+    exact indicator_smul_mapCoeff_mextDeriv_eq L hhol hχθ hθR le_rfl le_rfl hrR hψχ hψ'χ x
+  rw [hint]
+  exact integralTopForm_smul_mapCoeff_mextDeriv_eq_of_contMDiff L (χ := χ) (θ := θ')
+    ((closedBall_subset_closedBall hrR).trans hsub)
+    (fun y hy hyr ↦ hhol y hy (closedBall_subset_closedBall hrR hyr)) le_rfl le_rfl hψ' hψ'ω hψ'χ
+    (tsupport_indicator_comp_chartAt_subset hθXs hθXθ (θ'.support_eq ▸ ball_subset_ball hrθ.le))
+    fun z hz ↦ by
+      rw [indicator_of_mem ((chartAt ℂ p).map_target hz), comp_apply, (chartAt ℂ p).right_inv hz]
 
 end Pole
 
@@ -438,8 +657,7 @@ theorem sum_residue_eq_zero_of_forall_notMem (s : Finset X) (hs : ∀ x ∉ s, �
       (χ := (d.χ p).toContDiffBump) (θ := (d.θ p).toContDiffBump)
       (d.closedBall_subset_target p) (fun y hy hyR hyp ↦
         d.holomorphicAt_of_mem_disc hs hp hy hyR hyp) ((d.χ_rOut p).trans (d.θ_rIn p).symm).le
-      (d.θ_rOut p).le d.contMDiff_ψ
-      (fun _ ↦ d.holomorphicAt_of_mem_tsupport_ψ hs) (fun z hz ↦ d.ψ_symm_eq hp hz)
+      (d.θ_rOut p).le (fun z hz ↦ d.ψ_symm_eq hp hz)
       (d.θ p).tsupport_subset_chartAt_source
       fun z hz ↦ (d.θ p).apply_chartAt_symm hz).symm
   have h0 : 2 * π * I * ∑ p ∈ s, ω.residue p = 0 :=
