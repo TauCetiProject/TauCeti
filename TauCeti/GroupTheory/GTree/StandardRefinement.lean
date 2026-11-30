@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GTree.FixedPoint
 public import TauCeti.GroupTheory.GTree.JSJ
 public import TauCeti.GroupTheory.GTree.Refinement
 
@@ -144,12 +143,12 @@ theorem IsStandardRefinement.isEllipticSubgroup_iff (h : T.IsStandardRefinement 
       (fun _ _ _ _ => T.nonempty_path _ _) fun e hs ht =>
         .inr (hdart e ((Set.mem_singleton_iff.mp hs).trans (Set.mem_singleton_iff.mp ht).symm))
   obtain ⟨y₀, hy₀⟩ := hp.surjective v
-  obtain ⟨_, ⟨y, hy, rfl⟩, hfy⟩ := h₂.exists_mem_le_stabilizer hC ⟨f y₀, y₀, hy₀, rfl⟩
+  obtain ⟨_, ⟨y, hy, rfl⟩, hfy⟩ := h₂.exists_fixed_mem_of_isConvex hC ⟨f y₀, y₀, hy₀, rfl⟩
     fun g hg _ ⟨y, hy, hfy⟩ => ⟨g • y, hY g hg y hy, by rw [map_smul, hfy]⟩
   -- Since `f` is injective on `Y`, `H` fixes `y`.
   refine GTree.isEllipticSubgroup_iff.mpr ⟨y, fun g hg => mem_stabilizer_iff.mpr ?_⟩
   exact hinj _ _ ((hY g hg y hy).trans (Set.mem_singleton_iff.mp hy).symm)
-    (by rw [map_smul, mem_stabilizer_iff.mp (hfy hg)])
+    (by rw [map_smul, hfy g hg])
 
 /-- Any two standard refinements of `T₁` dominating `T₂` lie in the same deformation space. -/
 theorem IsStandardRefinement.sameDeformationSpace {T' : GTree.{u₃, v₃} G}

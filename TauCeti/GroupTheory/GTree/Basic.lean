@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Combinatorics.Graph.Serre.Between
 
 /-!
 # Group actions on trees
@@ -395,21 +396,15 @@ preserves: the vertex of the set nearest to a fixed vertex. -/
 theorem IsEllipticSubgroup.exists_fixed_mem_of_isConvex {H : Subgroup G}
     (hH : T.IsEllipticSubgroup H) {C : Set T.V} (hC : T.IsConvex C) (hne : C.Nonempty)
     (hinv : ∀ h ∈ H, ∀ x ∈ C, h • x ∈ C) : ∃ x ∈ C, ∀ h ∈ H, h • x = x := by
-  -- Let `a` be a vertex of `C` nearest to a vertex `v` fixed by `H`, and `h ∈ H`. The reduced path
-  -- from `v` to `a` meets `C` only at its end, so it continues to `h • a` without backtracking;
-  -- since `h • a` is as near to `v` as `a`, the continuation is trivial.
+  -- Let `a` be a vertex of `C` nearest to a vertex `v` fixed by `H`, and `h ∈ H`. Then `a` lies
+  -- between `v` and `h • a`, which is as near to `v` as `a`; so `h • a = a`.
   obtain ⟨v, hv⟩ := isEllipticSubgroup_iff_forall.mp hH
   obtain ⟨a, ha, hmin⟩ := exists_forall_dist_le hne v
   refine ⟨a, ha, fun h hh => ?_⟩
-  obtain ⟨q, hq, -⟩ := T.isTree.existsUnique_isReduced v a
-  obtain ⟨r, hr, -⟩ := T.isTree.existsUnique_isReduced a (h • a)
-  have hqr := T.isAcyclic.dist_eq_length (hC.isReduced_comp ha (hinv h hh a ha) hq
-    (fun e he => T.isAcyclic.src_notMem_of_forall_dist_le hmin hq (List.mem_of_mem_getLast? he))
-    hr)
+  have hb := (hC.isBetween_of_forall_dist_le ha hmin (hinv h hh a ha)
+    (T.nonempty_path _ _) (T.nonempty_path _ _)).dist_add_dist
   have hdist := T.dist_smul h v a
   rw [hv h hh] at hdist
-  rw [Quiver.Path.length_comp, ← T.isAcyclic.dist_eq_length hq,
-    ← T.isAcyclic.dist_eq_length hr] at hqr
   exact ((dist_eq_zero_iff (T.nonempty_path _ _)).mp (by lia)).symm
 
 /-- A `G`-set whose point stabilizers are elliptic in `T` has an equivariant map to the vertices

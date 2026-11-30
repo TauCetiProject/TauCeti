@@ -496,16 +496,10 @@ preserves betweenness, as long as the images of the two ends are joined by a pat
 theorem IsAcyclic.isBetween_of_isConvex_preimage {Δ : SerreGraph} (h : Γ.IsAcyclic)
     {f : Δ.V → Γ.V} (hf : ∀ S : Set Γ.V, Γ.IsConvex S → Δ.IsConvex (f ⁻¹' S)) {a x b : Δ.V}
     (hab : Nonempty (Γ.Path (f a) (f b))) (hx : Δ.IsBetween a x b) :
-    Γ.IsBetween (f a) (f x) (f b) := by
-  -- The vertices between `f a` and `f b` form a convex set. Its preimage is convex and contains
-  -- `a` and `b`, so it contains the vertices of a shortest path from `a` to `b` through `x`.
-  obtain ⟨p, hp, hxp⟩ := isBetween_iff_exists_length_eq_dist.mp hx
-  have hC := hf _ (h.isConvex_setOf_isBetween (f a) (f b))
-  have ha : a ∈ f ⁻¹' {y | Γ.IsBetween (f a) y (f b)} := isBetween_left hab
-  have hb : b ∈ f ⁻¹' {y | Γ.IsBetween (f a) y (f b)} := isBetween_right hab
-  rcases Path.eq_or_exists_tgt_eq_of_mem_vertices Δ p hxp with rfl | ⟨e, he, rfl⟩
-  · exact ha
-  · exact hC.tgt_mem ha hb (Path.isReduced_of_length_le_dist hp.le) he
+    Γ.IsBetween (f a) (f x) (f b) :=
+  -- The preimage of the convex set of vertices between `f a` and `f b` contains `a` and `b`.
+  (hf _ (h.isConvex_setOf_isBetween (f a) (f b))).mem_of_isBetween (a := a) (b := b)
+    (isBetween_left hab) (isBetween_right hab) hx
 
 /-- In an acyclic graph, a vertex between `a` and `b` is determined by its distance from `a`. -/
 theorem IsAcyclic.eq_of_isBetween_of_dist_eq (h : Γ.IsAcyclic) {y : Γ.V}
