@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.ExteriorPower.BaseChange
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Pullback
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Pullback.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Pullback.Stalk
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Affine
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 
@@ -16,9 +17,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 For a morphism of schemes `f : X ⟶ Y`, `Scheme.Modules.pullbackExteriorPowerComparison f n` is the
 canonical natural map `f^* (⋀ⁿ M) ⟶ ⋀ⁿ (f^* M)`, the scheme case of
 `SheafOfModules.pullbackExteriorPowerComparison`. It is characterized by its transpose
-under the pullback--pushforward adjunction, and it is an isomorphism in degree one. In degree zero
-it is the identification `f^* 𝒪_Y ≅ 𝒪_X` of `SheafOfModules.pullbackObjUnitToUnit`, so it is an
-isomorphism at every module, quasi-coherent or not.
+under the pullback--pushforward adjunction, and it is an isomorphism in every degree `n` at
+every module, quasi-coherent or not (`isIso_pullbackExteriorPowerComparison`). In degree zero
+it is the identification `f^* 𝒪_Y ≅ 𝒪_X` of `SheafOfModules.pullbackObjUnitToUnit`.
 
 For a ring map `φ : R ⟶ S`, pullback along `Spec φ` commutes with exterior powers of the
 sheaf associated with any `R`-module. The comparison is natural in the module and does not
@@ -193,6 +194,12 @@ instance isIso_pullbackExteriorPowerComparison_zero :
   -- Instance search does not find Mathlib's `IsIso` instance for `pullbackObjUnitToUnit`.
   SheafOfModules.isIso_pullbackExteriorPowerComparison_zero (pullbackPushforwardAdjunction f)
     (SheafOfModules.instIsIsoPullbackObjUnitToUnitOfFinal _)
+
+/-- The pullback comparison for modules on schemes is an isomorphism in every degree, at every
+module and not only at quasi-coherent ones. -/
+instance isIso_pullbackExteriorPowerComparison (n : ℕ) :
+    IsIso (pullbackExteriorPowerComparison f n) :=
+  SheafOfModules.isIso_pullbackExteriorPowerComparison f.toRingCatSheafHom n
 
 end
 

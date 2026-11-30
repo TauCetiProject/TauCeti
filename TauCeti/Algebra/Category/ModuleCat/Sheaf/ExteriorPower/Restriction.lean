@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Pullback
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Pullback.Basic
 
 /-!
 # Exterior powers and pushforward along a left adjoint of sites
