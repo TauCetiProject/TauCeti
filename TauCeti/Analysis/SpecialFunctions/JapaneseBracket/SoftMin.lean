@@ -10,7 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
 
@@ -155,8 +154,7 @@ theorem softMinDist_le_infDist_add_sqrt :
     (Finset.coe_nonempty.2 hs) z
   refine (softMinDist_le_sqrt (Finset.mem_coe.1 ha)).trans ?_
   rw [hd, dist_eq_norm]
-  calc √(b + ‖z - a‖ ^ 2) ≤ √b + √(‖z - a‖ ^ 2) := Real.sqrt_add_le_add_sqrt b _
-    _ = ‖z - a‖ + √b := by rw [Real.sqrt_sq (norm_nonneg _), add_comm]
+  exact sqrt_add_norm_sub_sq_le_norm_sub_add_sqrt b a z
 
 /-- The soft minimum of the regularized distances to a set of at most `m` points is within
 `√b + log m` of the distance to the set. -/
