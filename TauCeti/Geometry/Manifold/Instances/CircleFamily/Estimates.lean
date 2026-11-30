@@ -45,7 +45,9 @@ components of a map into a finite product bounds the iterated derivative of the 
 (`TauCeti.norm_iteratedFDeriv_pi_le`).
 In both cases `T` is the fibrewise multiplication `(b, t) ↦ (b, t * g b)` in the normed algebra
 `ℝ` or `ι → ℝ`, for `g b = (p i b)⁻¹ᵢ` or `g b = (p i b)ᵢ`, and a single Leibniz estimate
-(`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le`) serves both.
+(`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le`) serves both, through its
+consequences `TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_inv` and
+`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_le`.
 
 The estimates are carried through base change. For a `C^n` map `f : E' → E` with
 `‖D^i f b'‖ ≤ D^i` for `1 ≤ i ≤ k`, `1 ≤ D`, and periods with `‖D^i p_j (f b')‖ ≤ C` for `i ≤ k`,
@@ -54,8 +56,8 @@ pulled-back periods `p_j ∘ f` by `k! C D^k`. With this constant in place of `C
 for the real normalization of the pulled-back family
 (`TauCeti.TorusFamily.norm_iteratedFDeriv_realNormalization_comp_le`,
 `TauCeti.TorusFamily.norm_iteratedFDeriv_realNormalization_comp_symm_le`). Here the upper bound
-`p_j (f b') ≤ C`, the case `i = 0`, is needed even for `T`, since the chain rule multiplies
-derivatives of `p_j` of every order.
+`p_j (f b') ≤ C`, the case `i = 0`, is assumed even for `T`, because Mathlib's
+`norm_iteratedFDeriv_comp_le` asks for its derivative bound at every order `i ≤ k`.
 
 The lower bound `ε` on the period is essential: a positive period alone bounds neither `t / p` nor
 its derivatives, and the derivative bounds of `p` are retained as hypotheses, since a positive
@@ -85,90 +87,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ∞ω}
 private theorem contDiff_coe_period {p : E → PositivePeriod} (hp : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n p) :
     ContDiff ℝ n (fun x ↦ (p x : ℝ)) :=
   contMDiff_iff_contDiff.mp (contMDiff_subtypeVal.comp hp)
-
-/-- The bound `(k!)^2 C^k / ε^(k+1)` of `TauCeti.norm_iteratedFDeriv_inv_comp_le` is at least one
-when `0 < ε ≤ 1` and `1 ≤ C`. -/
-private theorem one_le_factorial_sq_mul_pow_div_pow (k : ℕ) {ε C : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1)
-    (hC : 1 ≤ C) : 1 ≤ (k ! : ℝ) ^ 2 * C ^ k / ε ^ (k + 1) := by
-  rw [one_le_div (by positivity)]
-  calc ε ^ (k + 1) ≤ 1 := pow_le_one₀ hε.le hε₁
-    _ ≤ (k ! : ℝ) ^ 2 * C ^ k :=
-      one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by exact_mod_cast k.factorial_pos))
-        (one_le_pow₀ hC)
-
-/-- For `0 < ε ≤ 1` and `1 ≤ C`, `k + 1` times the bound `(k!)^2 C^k / ε^(k+1)` of
-`TauCeti.norm_iteratedFDeriv_inv_comp_le` is at most the bound of order `k + 1`. -/
-private theorem succ_mul_factorial_sq_mul_pow_div_pow_le (k : ℕ) {ε C : ℝ} (hε : 0 < ε)
-    (hε₁ : ε ≤ 1) (hC : 1 ≤ C) :
-    ((k + 1 : ℕ) : ℝ) * ((k ! : ℝ) ^ 2 * C ^ k / ε ^ (k + 1)) ≤
-      ((k + 1) ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1 + 1) := by
-  have hk : (1 : ℝ) ≤ (k + 1 : ℕ) := by exact_mod_cast Nat.le_add_left 1 k
-  calc ((k + 1 : ℕ) : ℝ) * ((k ! : ℝ) ^ 2 * C ^ k / ε ^ (k + 1))
-      ≤ ((k + 1 : ℕ) : ℝ) * ((k ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1 + 1)) := by
-        gcongr _ * (_ * ?_ / ?_)
-        · exact pow_le_pow_right₀ hC k.le_succ
-        · exact pow_le_pow_of_le_one hε.le hε₁ (k + 1).le_succ
-    _ ≤ ((k + 1 : ℕ) : ℝ) * ((k + 1 : ℕ) * ((k ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1 + 1))) := by
-        gcongr
-        exact le_mul_of_one_le_left (by positivity) hk
-    _ = ((k + 1) ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1 + 1) := by
-        rw [Nat.factorial_succ]
-        push_cast
-        ring
-
-section FiberwiseMul
-
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] {g : E → A} {k : ℕ} {z : E × A}
-
-/-- The derivative bound for the fibrewise multiplication `(b, t) ↦ (b, t * g b)` by a function
-`g` whose derivatives are bounded like those of the reciprocal of a period, as in
-`TauCeti.norm_iteratedFDeriv_inv_comp_le`. -/
-private theorem norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_inv (hg : ContDiff ℝ k g)
-    (hk : 1 ≤ k) {R ε C : ℝ} (hz : ‖z.2‖ ≤ R) (hε : 0 < ε) (hε₁ : ε ≤ 1) (hC : 1 ≤ C)
-    (hD : ∀ j, j ≤ k → ‖iteratedFDeriv ℝ j g z.1‖ ≤ (j ! : ℝ) ^ 2 * C ^ j / ε ^ (j + 1)) :
-    ‖iteratedFDeriv ℝ k (fun w : E × A ↦ (w.1, w.2 * g w.1)) z‖ ≤
-      (k ! : ℝ) ^ 2 * C ^ k * (R + 1) / ε ^ (k + 1) := by
-  have hR : 0 ≤ R := (norm_nonneg _).trans hz
-  refine (norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le hg hk z).trans ?_
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  -- The bound `X` on the last derivative of `g`, which dominates the previous one.
-  set X : ℝ := ((m + 1) ! : ℝ) ^ 2 * C ^ (m + 1) / ε ^ (m + 1 + 1) with hX
-  have hX₁ : 1 ≤ X := one_le_factorial_sq_mul_pow_div_pow (m + 1) hε hε₁ hC
-  have hlast : ‖iteratedFDeriv ℝ (m + 1) g z.1‖ ≤ X := hD (m + 1) le_rfl
-  have hprev : ((m + 1 : ℕ) : ℝ) * ‖iteratedFDeriv ℝ m g z.1‖ ≤ X :=
-    calc ((m + 1 : ℕ) : ℝ) * ‖iteratedFDeriv ℝ m g z.1‖
-        ≤ ((m + 1 : ℕ) : ℝ) * ((m ! : ℝ) ^ 2 * C ^ m / ε ^ (m + 1)) := by
-          gcongr
-          exact hD m m.le_succ
-      _ ≤ X := succ_mul_factorial_sq_mul_pow_div_pow_le m hε hε₁ hC
-  refine max_le ?_ ?_
-  · calc (1 : ℝ) ≤ X := hX₁
-      _ ≤ X * (R + 1) := le_mul_of_one_le_right (by positivity) (by linarith)
-      _ = _ := by rw [hX]; ring
-  · rw [Nat.add_sub_cancel]
-    calc ‖z.2‖ * ‖iteratedFDeriv ℝ (m + 1) g z.1‖ +
-          ((m + 1 : ℕ) : ℝ) * ‖iteratedFDeriv ℝ m g z.1‖
-        ≤ R * X + X := by gcongr
-      _ = _ := by rw [hX]; ring
-
-/-- The derivative bound for the fibrewise multiplication `(b, θ) ↦ (b, θ * g b)` by a function
-`g` whose derivatives of order at most `k` are bounded by `C`. -/
-private theorem norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_le (hg : ContDiff ℝ k g)
-    (hk : 1 ≤ k) {Θ C : ℝ} (hz : ‖z.2‖ ≤ Θ) (hC : 1 ≤ C)
-    (hD : ∀ j, j ≤ k → ‖iteratedFDeriv ℝ j g z.1‖ ≤ C) :
-    ‖iteratedFDeriv ℝ k (fun w : E × A ↦ (w.1, w.2 * g w.1)) z‖ ≤ (Θ + k) * C := by
-  have hΘ : 0 ≤ Θ := (norm_nonneg _).trans hz
-  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  refine (norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le hg hk z).trans (max_le ?_ ?_)
-  · nlinarith
-  · calc ‖z.2‖ * ‖iteratedFDeriv ℝ k g z.1‖ + (k : ℝ) * ‖iteratedFDeriv ℝ (k - 1) g z.1‖
-        ≤ Θ * C + k * C := by
-          gcongr
-          · exact hD k le_rfl
-          · exact hD (k - 1) (Nat.sub_le k 1)
-      _ = (Θ + k) * C := by ring
-
-end FiberwiseMul
 
 namespace CircleFamily.Pullback
 
