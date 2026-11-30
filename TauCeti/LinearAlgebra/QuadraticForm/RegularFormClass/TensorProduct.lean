@@ -172,17 +172,13 @@ private noncomputable def presentedFormTensorBasis (p q : RegularFormPresentatio
   ((Pi.basisFun K (Fin p.1)).tensorProduct (Pi.basisFun K (Fin q.1))).reindex
     (presentedFormTensorIndexEquiv p q)
 
-private theorem isOrthoᵢ_associated_presentedForm_basisFun (p : RegularFormPresentation K) :
-    (associated (R := K) (presentedForm p)).IsOrthoᵢ (Pi.basisFun K (Fin p.1)) := fun i j h ↦ by
-  rw [Function.onFun, associated_presentedForm_basisFun]
-  simp [h]
-
 private theorem presentedFormTensorBasis_isOrtho (p q : RegularFormPresentation K) :
     (associated (R := K) ((presentedForm p).tmul (presentedForm q))).IsOrthoᵢ
       (presentedFormTensorBasis p q) := fun i j hij ↦ by
+  rw [presentedForm_eq_weightedSumSquares, presentedForm_eq_weightedSumSquares]
   simpa only [Function.onFun, presentedFormTensorBasis, Module.Basis.reindex_apply] using
     QuadraticForm.isOrthoᵢ_associated_tmul_tensorProduct
-      (isOrthoᵢ_associated_presentedForm_basisFun p) (isOrthoᵢ_associated_presentedForm_basisFun q)
+      (isOrthoᵢ_associated_weightedSumSquares _) (isOrthoᵢ_associated_weightedSumSquares _)
       ((presentedFormTensorIndexEquiv p q).symm.injective.ne hij)
 
 /-- Tensoring two diagonal presentations presents the tensor product of their quadratic forms. -/

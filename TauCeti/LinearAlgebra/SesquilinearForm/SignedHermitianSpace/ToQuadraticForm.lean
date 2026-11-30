@@ -28,8 +28,9 @@ form, `TauCeti.SignedHermitianSpace.nondegenerate_traceForm_trace`.
 
 For a quadratic extension with its nontrivial conjugation `σ`, the quadratic form recovers the
 Hermitian diagonal values (`TauCeti.SignedHermitianSpace.algebraMap_toQuadraticForm`), so the two
-forms have the same isotropic vectors. For the identity automorphism this fails: then
-`Tr (h x x) = 2 h x x`, which need not lie in `F`. Jacobson's theorem, that the quadratic form
+forms have the same isotropic vectors. For the identity automorphism this fails: then `h x x` need
+not be fixed by the nontrivial conjugation `τ` of `E/F`, so the image `½ (h x x + τ (h x x))` of
+`½ Tr (h x x)` in `E` need not equal `h x x`. Jacobson's theorem, that the quadratic form
 determines the Hermitian isometry class, is in
 `TauCeti/LinearAlgebra/SesquilinearForm/SignedHermitianSpace/Jacobson.lean`.
 -/
