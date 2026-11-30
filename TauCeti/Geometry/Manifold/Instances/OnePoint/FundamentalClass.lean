@@ -107,12 +107,17 @@ theorem exists_uliftIntIso_mapFundamentalClass_eq_zsmul :
     (complexHomologicalOrientation (OnePoint ℂ)).map_uliftIntIso_mapFundamentalClass
       Complex.finrank_real_complex v
   rw [HomologicalOrientation.intFundamentalClass_def, ← complexFundamentalClass_def] at hnat
-  rcases uliftIntIso_complexFundamentalClass_eq_or_eq_neg with h | h
-  · refine ⟨1, Or.inl rfl, fun v ↦ ?_⟩
-    rw [hnat, h, one_smul]
-    exact (hurewiczIntHom_map v rfl _).symm
-  · refine ⟨-1, Or.inr rfl, fun v ↦ ?_⟩
-    rw [hnat, h, map_neg, neg_one_zsmul]
-    exact congrArg Neg.neg (hurewiczIntHom_map v rfl _).symm
+  -- Write the two cases `[S²] = ±h` as `[S²] = ε • h` for a sign `ε`.
+  obtain ⟨ε, hε, h⟩ : ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).map uliftIntIso.hom).app
+        (TopCat.of (OnePoint ℂ))).hom (complexFundamentalClass (OnePoint ℂ)) =
+        ε • hurewiczIntHom (OnePoint ℂ) ∞ 1
+          (Additive.ofMul (⟦riemannSphereSquare⟧ : π_ 2 (OnePoint ℂ) ∞)) := by
+    rcases uliftIntIso_complexFundamentalClass_eq_or_eq_neg with h | h
+    · exact ⟨1, Or.inl rfl, h.trans (one_smul _ _).symm⟩
+    · exact ⟨-1, Or.inr rfl, h.trans (neg_one_zsmul _).symm⟩
+  refine ⟨ε, hε, fun v ↦ ?_⟩
+  rw [hnat, h, map_zsmul]
+  exact congrArg (ε • ·) (hurewiczIntHom_map v rfl _).symm
 
 end TauCeti

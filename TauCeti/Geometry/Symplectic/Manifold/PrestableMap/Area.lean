@@ -129,14 +129,10 @@ theorem sum_sphereIntegral_eq_sum_sphereIntegral_of_normalizationClass_eq
         (map ((u'.comp ⟨Sigma.mk j, continuous_sigmaMk⟩).comp
           ((e' j).toHomeomorph : C(OnePoint ℂ, C' j))) rfl ⟦riemannSphereSquare⟧) := by
   obtain ⟨P, ε, hε, harea⟩ := exists_map_mapFundamentalClass_eq_smul hφ hdφ
-  have hsum := congrArg (fun c ↦ P ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).map
-    uliftIntIso.hom).app (TopCat.of M)).hom c)) h
-  simp only [map_normalizationClass_eq_smul_sum harea e,
-    map_normalizationClass_eq_smul_sum harea e'] at hsum
-  -- `ε = ±1`, so the sign cancels.
-  rcases hε with rfl | rfl
-  · simpa using hsum
-  · simpa using hsum
+  -- `ε = ±1` is a unit, so the sign cancels.
+  refine (Int.isUnit_iff.2 hε).smul_left_cancel.1 ?_
+  rw [← map_normalizationClass_eq_smul_sum harea e, ← map_normalizationClass_eq_smul_sum harea e',
+    h]
 
 /-- **The total area of a genus-zero map is determined by its class.** Let `u : Σ i, C i → M` be a
 continuous map from the normalization of a nodal curve whose components are Riemann spheres,
@@ -154,12 +150,8 @@ theorem sum_sphereIntegral_eq_of_normalizationClass_eq (hφ : IsSmoothForm I 1 �
           ((e i).toHomeomorph : C(OnePoint ℂ, C i))) rfl ⟦riemannSphereSquare⟧) =
       sphereIntegral φ (v OnePoint.infty) (map v rfl ⟦riemannSphereSquare⟧) := by
   obtain ⟨P, ε, hε, harea⟩ := exists_map_mapFundamentalClass_eq_smul hφ hdφ
-  have hsum := congrArg (fun c ↦ P ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).map
-    uliftIntIso.hom).app (TopCat.of M)).hom c)) h
-  simp only [map_normalizationClass_eq_smul_sum harea e, harea] at hsum
-  -- `ε = ±1`, so the sign cancels.
-  rcases hε with rfl | rfl
-  · simpa using hsum
-  · simpa using hsum
+  -- `ε = ±1` is a unit, so the sign cancels.
+  refine (Int.isUnit_iff.2 hε).smul_left_cancel.1 ?_
+  rw [← map_normalizationClass_eq_smul_sum harea e, ← harea v, h]
 
 end TauCeti

@@ -832,10 +832,13 @@ theorem map_uliftIntIso_mapFundamentalClass {X : Type} [TopologicalSpace X] (f :
     (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map uliftIntIso.hom).app (TopCat.of X)).hom
         (o.mapFundamentalClass hn f) =
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ ℤ)).map
-        (TopCat.ofHom f)).hom (o.intFundamentalClass hn) :=
-  congrArg (fun φ ↦ φ.hom (o.fundamentalClass hn))
+        (TopCat.ofHom f)).hom (o.intFundamentalClass hn) := by
+  have hnat := congrArg (fun φ ↦ φ.hom (o.fundamentalClass hn))
     (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map uliftIntIso.hom).naturality
       (TopCat.ofHom f))
+  simp only [ModuleCat.hom_comp] at hnat
+  rw [mapFundamentalClass_def, intFundamentalClass_def]
+  exact hnat
 
 /-- Reversing the orientation negates the integral fundamental class. -/
 @[simp]
