@@ -281,19 +281,13 @@ theorem not_accPt_parametrizedPairSlice (h : IsParametrizedMorseSmalePair hX₀ 
       (hΦ.hasMFDerivAt.hasMFDerivWithinAt.mapsTo_mtangentConeAt hv))
   -- The derivative followed by the quotient by `T W^s(b)` is onto from `W`, by transversality, and
   -- the two spaces have the same dimension, so it is injective.
-  let g : W →ₗ[ℝ] E ⧸ S := S.mkQ ∘ₗ d ∘ₗ W.subtype
   have hdim : Module.finrank ℝ W = Module.finrank ℝ (E ⧸ S) := by
     have hle := h.manifoldMorseIndex_le_add_one hf₀ hz
     rw [hX₀.finrank_prod_span_mtangentConeAt_unstableSet hf₀ hz.2.1,
       hX₁.finrank_quotient_span_mtangentConeAt_stableSet hz.2.2]
     omega
-  have hinj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).2
-    (surjective_mkQ_comp_mfderiv_comp_subtype h hz)
-  have hgv : g ⟨v, hvW⟩ = 0 := by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero]
-    exact hvS
-  exact hv0 (congrArg Subtype.val (hinj (hgv.trans (map_zero g).symm)))
+  exact hv0 (Submodule.eq_zero_of_map_sup_eq_top_of_finrank_eq (d := d)
+    (h.map_sup_span_mtangentConeAt_eq_top hz) hdim hvW hvS)
 
 /-- **Rigid parametrized intersections are discrete.** For a Morse–Smale family with
 `(λ, y) ↦ Φ λ y` differentiable at the points of the parametrized intersection from `a` to `b`, if

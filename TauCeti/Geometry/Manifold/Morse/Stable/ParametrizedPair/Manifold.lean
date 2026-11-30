@@ -384,20 +384,13 @@ private theorem eq_zero_of_mem_parametrizedPairTangent_of_fst_eq_zero (hf₀ : I
     (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))
   set S := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2))
   set d : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap
-  set g : W →ₗ[ℝ] E ⧸ S := S.mkQ ∘ₗ d ∘ₗ W.subtype
   have hdim : Module.finrank ℝ W = Module.finrank ℝ (E ⧸ S) := by
     rw [(Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod, finrank_bot, zero_add,
       hX₀.finrank_span_mtangentConeAt_unstableSet hf₀ hzu,
       hX₁.finrank_quotient_span_mtangentConeAt_stableSet hzs, hind]
-  have hinj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).2
-    (Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top hslice)
   rw [mem_parametrizedPairTangent] at hv
-  have hvW : v ∈ W := Submodule.mem_prod.2 ⟨(Submodule.mem_bot ℝ).2 hv₁, hv.1⟩
-  have hgv : g ⟨v, hvW⟩ = 0 := by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero]
-    exact hv.2
-  exact congrArg Subtype.val (hinj (hgv.trans (map_zero g).symm))
+  exact Submodule.eq_zero_of_map_sup_eq_top_of_finrank_eq (d := d) hslice hdim
+    (Submodule.mem_prod.2 ⟨(Submodule.mem_bot ℝ).2 hv₁, hv.1⟩) hv.2
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- The inverse of a chart `q` of the maximal atlas of `ℝ × M`, read on the model vector space
