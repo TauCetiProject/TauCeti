@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.MeasuredSets
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
@@ -12,12 +13,19 @@ import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 
 /-!
-# The purely infinite part and the σ-finite part of a separable measure
+# Separable measures: finite-measure sets and the purely infinite part
 
 A measure `μ` is separable (`MeasureTheory.IsSeparable`) when countably many measurable sets
 approximate every measurable set of finite measure, in the sense that the measure of the symmetric
-difference can be made arbitrarily small. This file characterizes separable measures by a
-measurable decomposition `X = S₀ ⊔ S₁` of the space:
+difference can be made arbitrarily small.
+
+This file first identifies separability of `μ` with separability of the space of measurable sets of
+finite measure with the pseudo-distance `μ(s ∆ t)`, the finite-measure part of Mathlib's
+`MeasureTheory.MeasuredSets`. This is a pseudometric space, not a metric space: distinct sets that
+agree almost everywhere are at distance zero. The statement here is about the pseudometric space
+itself, not about its metric quotient, which identifies sets that are equal almost everywhere.
+
+It then characterizes separable measures by a measurable decomposition `X = S₀ ⊔ S₁` of the space:
 
 * the *purely infinite* part `S₀`: every measurable subset of `S₀` has measure zero or infinity;
 * the *countably generated* part `S₁ = ⋃₀ 𝒢`, the union of a countable family `𝒢` of measurable
@@ -34,6 +42,11 @@ constant function one is a nonzero class of `L∞`.
 
 ## Main statements
 
+* `TauCeti.mem_closure_iff_measure_symmDiff_lt`: closure in the finite-measure sets is
+  approximation in the measure of the symmetric difference.
+* `TauCeti.isSeparable_iff_separableSpace_measuredSets_measure_ne_top`: `μ` is separable exactly
+  when the measurable sets of finite measure, with the pseudo-distance `μ(s ∆ t)`, form a
+  separable space.
 * `TauCeti.isSeparable_iff_exists_countably_generated_part`: the decomposition characterizing
   separable measures.
 * `TauCeti.exists_measurableSet_generateFrom_ae_eq`: a set that a family `𝒢` approximates
@@ -75,6 +88,48 @@ theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top (f : Lp E p μ) (hp
 end MeasureTheory.Lp
 
 namespace TauCeti
+
+section MeasuredSets
+
+open TopologicalSpace
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- In the measurable sets of finite measure with the pseudo-distance `μ(s ∆ t)`, a set `s` lies
+in the closure of a family `D` exactly when every `ε > 0` admits some `t ∈ D` with
+`μ(s ∆ t) < ε`. -/
+theorem mem_closure_iff_measure_symmDiff_lt {s : {s : MeasuredSets μ // μ s ≠ ∞}}
+    {D : Set {s : MeasuredSets μ // μ s ≠ ∞}} :
+    s ∈ closure D ↔ ∀ ε : ℝ, 0 < ε →
+      ∃ t ∈ D, μ (((s : MeasuredSets μ) : Set α) ∆ (t : MeasuredSets μ)) < ENNReal.ofReal ε := by
+  simp only [EMetric.mem_closure_iff, Subtype.edist_eq, MeasuredSets.edist_def]
+  refine ⟨fun h ε hε ↦ h _ (ENNReal.ofReal_pos.2 hε), fun h ε hε ↦ ?_⟩
+  obtain ⟨r, -, hr0, hrε⟩ := ENNReal.lt_iff_exists_real_btwn.1 hε
+  obtain ⟨t, htD, hst⟩ := h r (ENNReal.ofReal_pos.1 hr0)
+  exact ⟨t, htD, hst.trans hrε⟩
+
+/-- A measure `μ` is separable exactly when the measurable sets of finite measure, with the
+pseudo-distance `μ(s ∆ t)` of `MeasureTheory.MeasuredSets`, form a separable space. -/
+theorem isSeparable_iff_separableSpace_measuredSets_measure_ne_top :
+    IsSeparable μ ↔ SeparableSpace {s : MeasuredSets μ // μ s ≠ ∞} := by
+  constructor
+  · intro _
+    obtain ⟨𝒜, h𝒜c, h𝒜⟩ := exists_countable_measureDense μ
+    refine ⟨{s | ((s : MeasuredSets μ) : Set α) ∈ 𝒜}, ?_, ?_⟩
+    · exact h𝒜c.preimage (SetLike.coe_injective.comp Subtype.val_injective)
+    · refine fun s ↦ mem_closure_iff_measure_symmDiff_lt.2 fun ε hε ↦ ?_
+      obtain ⟨t, ht𝒜, hμt, hst⟩ := h𝒜.fin_meas_approx s.val.property s.property ε hε
+      exact ⟨⟨⟨t, h𝒜.measurable t ht𝒜⟩, hμt⟩, ht𝒜, hst⟩
+  · rintro ⟨D, hDc, hD⟩
+    refine ⟨⟨(fun s : {s : MeasuredSets μ // μ s ≠ ∞} ↦ (s.val : Set α)) '' D, hDc.image _, ?_,
+      ?_⟩⟩
+    · rintro - ⟨s, -, rfl⟩
+      exact s.val.property
+    · intro s hs hμs ε hε
+      obtain ⟨t, htD, hst⟩ := mem_closure_iff_measure_symmDiff_lt.1 (hD ⟨⟨s, hs⟩, hμs⟩) ε hε
+      exact ⟨_, ⟨t, htD, rfl⟩, hst⟩
+
+end MeasuredSets
 
 variable {X : Type*} [m : MeasurableSpace X] {μ : Measure X}
 
