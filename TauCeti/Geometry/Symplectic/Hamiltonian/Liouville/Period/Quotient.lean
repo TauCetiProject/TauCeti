@@ -95,7 +95,7 @@ variable {E H M F H' B : Type*}
   [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
-  [T2Space B] [BoundarylessManifold J B]
+  [T2Space B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
 
 variable (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
@@ -108,6 +108,8 @@ dual `F →L[ℝ] ℝ` of the model space. This is the form in which lattice fam
 stated (`TauCeti.CotangentBundle.IsClosedLatticeFamily`, `TauCeti.CotangentBundle.TorusBundle`). -/
 abbrev periodLatticeFamily (b : B) : AddSubgroup (TangentSpace J b →L[ℝ] ℝ) :=
   h.periodLattice hσc b
+
+variable [BoundarylessManifold J B]
 
 /-- **The period lattice is a closed lattice family.** Every point of the base has an open
 neighbourhood on which the period lattice is spanned over `ℤ` by a frame of closed one-forms. -/

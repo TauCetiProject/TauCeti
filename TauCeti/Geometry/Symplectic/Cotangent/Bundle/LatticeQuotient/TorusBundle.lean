@@ -162,6 +162,13 @@ def IsClosedLatticeFamily (Λ : ∀ x : B, AddSubgroup (TangentSpace I x →L[�
 
 variable {Λ : ∀ x : B, AddSubgroup (TangentSpace I x →L[ℝ] ℝ)}
 
+/-- A family of subgroups `Λ x ≤ T*_x B` is a smooth lattice family exactly when every point of
+`B` has an open neighbourhood on which `Λ` has a lattice frame. -/
+theorem isSmoothLatticeFamily_iff :
+    IsSmoothLatticeFamily ι Λ ↔ ∀ x : B, ∃ U : Set B, IsOpen U ∧ x ∈ U ∧
+      ∃ α : ι → SmoothForm I B ℝ 1, IsLatticeFrameOn Λ α U :=
+  Iff.rfl
+
 /-- A family of subgroups `Λ x ≤ T*_x B` is a closed lattice family exactly when every point of
 `B` has an open neighbourhood on which `Λ` has a lattice frame of one-forms that are closed
 there. -/
