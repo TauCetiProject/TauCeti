@@ -24,8 +24,9 @@ ball (`TauCeti.isRegularValue_exp_inner_mul_one_sub_norm_sq`,
 `{ρ ≥ 0} = {-ρ ≤ 0}` from this defining function (`TauCeti.expInnerBallFun` for `-ρ`, with the
 atlas `TauCeti.expInnerBallChartedSpace` and the pulled-back metric
 `TauCeti.expInnerBallRiemannianBundle`), whose boundary is the unit sphere
-(`TauCeti.mem_boundary_expInnerBall_iff`), and computes its boundary geometry with the formulas of
-`TauCeti.boundarySecondFundamentalForm_scalarRegularSublevel_apply`.
+(`TauCeti.mem_boundary_expInnerBall_iff`) with tangent vectors orthogonal to the point
+(`TauCeti.inner_mfderiv_subtypeVal_expInnerBall_boundary`), and computes its boundary geometry with
+the formulas of `TauCeti.boundarySecondFundamentalForm_scalarRegularSublevel_apply`.
 
 On the unit sphere and for vectors `U`, `W` orthogonal to the point `x`, the multiplier `e^{⟪e, x⟫}`
 multiplies both the tangential Hessian and the length of the gradient of `-ρ`:
@@ -186,6 +187,30 @@ theorem isManifold_expInnerBall :
   isManifold_scalarRegularSublevel (isRegularValue_expInnerBallFun e) hn ENat.LEInfty.out
     (contMDiff_expInnerBallFun e)
 
+/-- At a point `q` of the boundary sphere of the closed unit ball `{-ρ ≤ 0}`, the tangent vectors
+of the boundary, read in `E`, are orthogonal to `q`. -/
+theorem inner_mfderiv_subtypeVal_expInnerBall_boundary
+    (q : letI := expInnerBallChartedSpace e hn
+      (𝓡∂ (n + 1)).boundary {x : E | expInnerBallFun e x ≤ 0})
+    (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
+    letI := expInnerBallChartedSpace e hn
+    ⟪((q : {x : E | expInnerBallFun e x ≤ 0}) : E),
+      NormedSpace.fromTangentSpace ((q : {x : E | expInnerBallFun e x ≤ 0}) : E)
+        (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) (Subtype.val : {x : E | expInnerBallFun e x ≤ 0} → E) q
+          (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+            (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | expInnerBallFun e x ≤ 0} →
+              {x : E | expInnerBallFun e x ≤ 0}) q u))⟫ = 0 := by
+  let := expInnerBallChartedSpace e hn
+  have := isManifold_expInnerBall e hn
+  have h0 := (mvfderiv_mfderiv_subtypeVal_scalarRegularSublevel_eq_zero_iff
+    ((contMDiff_expInnerBallFun e).of_le ENat.LEInfty.out) hn
+    (isRegularValue_expInnerBallFun e) _).2
+    (mfderiv_subtypeVal_mem_boundaryTangentSpace q u)
+  rw [mvfderiv_eq_fderiv_apply, (hasFDerivAt_expInnerBallFun e _).fderiv] at h0
+  rw [NormedSpace.fromTangentSpace_apply]
+  exact (expInnerBallDeriv_apply_eq_zero_iff e
+    (norm_eq_one_of_mem_boundary_expInnerBall e hn q) _).1 h0
+
 /-- The flat metric pulled back to the closed unit ball `{-ρ ≤ 0}` along its inclusion, as a
 Riemannian bundle structure. -/
 abbrev expInnerBallRiemannianBundle :
@@ -223,26 +248,14 @@ theorem boundarySecondFundamentalForm_expInnerBall
   let := expInnerBallRiemannianBundle e hn
   have := isContMDiffRiemannianBundle_expInnerBall e hn
   have hq1 := norm_eq_one_of_mem_boundary_expInnerBall e hn q
-  -- Tangent vectors of the boundary are orthogonal to the point.
-  have htan (u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
-      ⟪(q : E), NormedSpace.fromTangentSpace (q : E)
-        (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) (Subtype.val : {x : E | expInnerBallFun e x ≤ 0} → E) q
-          (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-            (Subtype.val : (𝓡∂ (n + 1)).boundary {x : E | expInnerBallFun e x ≤ 0} →
-              {x : E | expInnerBallFun e x ≤ 0}) q u))⟫ = 0 := by
-    have h0 := (mvfderiv_mfderiv_subtypeVal_scalarRegularSublevel_eq_zero_iff
-      ((contMDiff_expInnerBallFun e).of_le ENat.LEInfty.out) hn
-      (isRegularValue_expInnerBallFun e) _).2
-      (mfderiv_subtypeVal_mem_boundaryTangentSpace q u)
-    rw [mvfderiv_eq_fderiv_apply, (hasFDerivAt_expInnerBallFun e _).fderiv] at h0
-    rw [NormedSpace.fromTangentSpace_apply]
-    exact (expInnerBallDeriv_apply_eq_zero_iff e hq1 _).1 h0
   ext u w
   rw [boundarySecondFundamentalForm_scalarRegularSublevel_apply (contMDiff_expInnerBallFun e)
       (isRegularValue_expInnerBallFun e) hn q u w,
     boundaryInducedForm_scalarRegularSublevel_apply (contMDiff_expInnerBallFun e)
       (isRegularValue_expInnerBallFun e) hn q u w,
-    hessian_expInnerBallFun e hq1 (htan u) (htan w), norm_mgradient_expInnerBallFun e hq1,
+    hessian_expInnerBallFun e hq1 (inner_mfderiv_subtypeVal_expInnerBall_boundary e hn q u)
+      (inner_mfderiv_subtypeVal_expInnerBall_boundary e hn q w),
+    norm_mgradient_expInnerBallFun e hq1,
     TauCeti.Manifold.inner_tangentSpace_vectorSpace]
   have hexp := (Real.exp_pos ⟪e, (q : E)⟫).ne'
   field_simp
