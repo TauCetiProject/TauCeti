@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.CWComplex.Classical.Pushout
 public import TauCeti.Topology.CWComplex.Classical.Sigma
-public import TauCeti.Topology.Homeomorph.Sigma
+public import TauCeti.Topology.Category.TopCat.Limits.Basic
 
 /-!
 # Gluing a family of relative CW complexes to a space
@@ -23,7 +23,8 @@ map of such a cell is that of the cell of `C a` followed by the map `C a → P`
 (`CategoryTheory.IsPushout.sigmaRelCWComplex_map_apply`).
 
 The coproduct of the inclusions is identified with the inclusion of the base of the disjoint union
-of the relative CW complexes (`Topology.RelCWComplex.sigma`), as subsets of `Σ a, X a`, and the
+of the relative CW complexes (`Topology.RelCWComplex.sigma`), as subsets of `Σ a, X a`, through
+the identification `TauCeti.TopCat.sigmaIsoUnivSigma` of coproducts of subspaces, and the
 relative CW structure is then that of a pushout of a single relative CW complex
 (`CategoryTheory.IsPushout.relCWComplex`). The summands may have cells in different dimensions, and
 no CW structure on `Z` is needed.
@@ -62,47 +63,23 @@ variable {ι : Type u} {X : ι → Type u} [∀ a, TopologicalSpace (X a)] [∀ 
   {g : (∐ fun a ↦ TopCat.of (D a)) ⟶ Z} {i : (∐ fun a ↦ TopCat.of (C a)) ⟶ P} {j : Z ⟶ P}
   (h : IsPushout (Limits.Sigma.map fun a ↦ relCWBaseInclusion (C a)) g i j)
 
-/-- The coproduct in `TopCat` of subsets `D a` is their disjoint union, as a subset of
-`Σ a, X a`. -/
-private def coproductIsoSigma (D : ∀ a, Set (X a)) :
-    (∐ fun a ↦ TopCat.of (D a)) ≅ TopCat.of (univ.sigma D) :=
-  TopCat.sigmaIsoSigma _ ≪≫ TopCat.isoOfHomeo (Homeomorph.Set.univSigma D).symm
-
-omit [∀ a, T2Space (X a)] in
-private theorem coe_coproductIsoSigma_hom_ι_apply (D : ∀ a, Set (X a)) (a : ι) (x : D a) :
-    ((coproductIsoSigma D).hom ((Sigma.ι (fun a ↦ TopCat.of (D a)) a :) x) : Σ a, X a) =
-      ⟨a, x⟩ := by
-  rw [coproductIsoSigma, Iso.trans_hom, ConcreteCategory.comp_apply,
-    TopCat.sigmaIsoSigma_hom_ι_apply]
-  simp
-
-omit [∀ a, T2Space (X a)] in
-private theorem coproductIsoSigma_inv_apply (D : ∀ a, Set (X a)) (a : ι) (x : X a)
-    (hx : (⟨a, x⟩ : Σ a, X a) ∈ univ.sigma D) :
-    (coproductIsoSigma D).inv ⟨⟨a, x⟩, hx⟩ =
-      (Sigma.ι (fun a ↦ TopCat.of (D a)) a :) ⟨x, (mem_sigma_iff.1 hx).2⟩ := by
-  rw [← Iso.hom_inv_id_apply (coproductIsoSigma D)
-    ((Sigma.ι (fun a ↦ TopCat.of (D a)) a :) ⟨x, (mem_sigma_iff.1 hx).2⟩)]
-  exact congrArg _ (Subtype.ext
-    (coe_coproductIsoSigma_hom_ι_apply D a ⟨x, (mem_sigma_iff.1 hx).2⟩).symm)
-
 omit [∀ a, T2Space (X a)] in
 include h in
 /-- A pushout of a coproduct of base inclusions is a pushout of the base inclusion of the
 disjoint union. -/
 private theorem isPushout_relCWBaseInclusion_sigma :
     letI := RelCWComplex.sigma C D
-    IsPushout (relCWBaseInclusion (univ.sigma C)) ((coproductIsoSigma D).inv ≫ g)
-      ((coproductIsoSigma C).inv ≫ i) j :=
+    IsPushout (relCWBaseInclusion (univ.sigma C)) ((TopCat.sigmaIsoUnivSigma D).inv ≫ g)
+      ((TopCat.sigmaIsoUnivSigma C).inv ≫ i) j :=
   letI := RelCWComplex.sigma C D
-  h.of_iso (coproductIsoSigma D) (coproductIsoSigma C) (.refl _) (.refl _)
+  h.of_iso (TopCat.sigmaIsoUnivSigma D) (TopCat.sigmaIsoUnivSigma C) (.refl _) (.refl _)
     (Sigma.hom_ext _ _ fun a ↦ by
       rw [Sigma.ι_map_assoc]
       refine ConcreteCategory.hom_ext _ _ fun x ↦ Subtype.ext ?_
       -- Both sides send `x : D a` to the point `⟨a, x⟩` of `Σ a, X a`.
       rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-        coe_coproductIsoSigma_hom_ι_apply]
-      exact (coe_coproductIsoSigma_hom_ι_apply D a x).symm)
+        TopCat.coe_sigmaIsoUnivSigma_hom_ι_apply]
+      exact (TopCat.coe_sigmaIsoUnivSigma_hom_ι_apply D a x).symm)
     (by simp) (by simp) (by simp)
 
 /-- **Gluing a family of relative CW complexes, for any pushout square.** Let `C a` be relative
@@ -142,6 +119,6 @@ theorem sigmaRelCWComplex_map_apply (n : ℕ) (a : ι) (c : cell (C a) n)
         ⟨a, c⟩ := by
     rw [sigmaRelCWComplexCellEquiv, Equiv.symm_trans_apply, Equiv.apply_symm_apply]
   simp only [hc, RelCWComplex.coe_map_sigma, Function.comp_apply, ConcreteCategory.comp_apply]
-  exact congrArg i (coproductIsoSigma_inv_apply C a _ _)
+  exact congrArg i (TopCat.sigmaIsoUnivSigma_inv_apply C a _ _)
 
 end CategoryTheory.IsPushout

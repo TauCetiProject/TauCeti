@@ -180,12 +180,14 @@ private theorem exists_relCWComplex_univ_union_iUnion_negativeDiscBundle
     hsq.flip.of_iso (Limits.Sigma.mapIso fun a ↦ (TopCat.isoOfHomeo (eS a)).symm)
       (Limits.Sigma.mapIso fun a ↦ (TopCat.isoOfHomeo (eD a)).symm) (Iso.refl _) (Iso.refl _)
       (Limits.Sigma.hom_ext _ _ fun a ↦ by
-        rw [Limits.Sigma.ι_map_assoc, Limits.Sigma.ι_mapIso_hom, Limits.Sigma.ι_mapIso_hom_assoc,
-          Limits.Sigma.ι_map, ← Category.assoc, ← Category.assoc]
-        congr 1
-        ext x : 1
-        -- Both sides are the vector `x` of `S_ε(i a)`, read in `ν⁻ a`.
-        exact Subtype.ext (by simp [eD, eS]; rfl))
+        simp only [Limits.Sigma.ι_map_assoc, Limits.Sigma.ι_mapIso_hom,
+          Limits.Sigma.ι_mapIso_hom_assoc, Limits.Sigma.ι_map, TopCat.ext_iff,
+          ConcreteCategory.comp_apply, Iso.symm_hom, TopCat.isoOfHomeo_inv]
+        refine fun x ↦ congrArg _ (Subtype.ext ?_)
+        simp only [eD, eS, ConcreteCategory.hom_ofHom, ContinuousMap.coe_mk,
+          coe_subbundleTotalSpaceHomeomorph_symm_apply, ContinuousMap.inclusion_apply_coe]
+        -- Both are `x` in `ν⁻ a`: `inclusion` keeps it, inside a pair `simp` cannot rewrite in.
+        rfl)
       (by simp) (by simp) (by simp)
   exact ⟨hpush.sigmaRelCWComplex, fun k ↦ ⟨(hpush.sigmaRelCWComplexCellEquiv k).trans
     (Equiv.sigmaCongrRight fun a ↦ (relCWComplexDiscBundleSphereBundleCellEquiv _ _ k).trans

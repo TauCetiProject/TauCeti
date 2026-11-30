@@ -33,11 +33,8 @@ noncomputable def Homeomorph.Set.univSigma (t : ∀ i, Set (X i)) :
     (_root_.Set.univ.sigma t) ≃ₜ Σ i, t i :=
   ((isEmbedding_sigmaMap (f₁ := id) (f₂ := fun i (x : t i) ↦ (x : X i)) Function.injective_id).2
       fun _ ↦ IsEmbedding.subtypeVal).toHomeomorph.trans
-    (Homeomorph.setCongr <| by
-      ext ⟨i, x⟩
-      refine ⟨?_, fun hx ↦ ⟨⟨i, x, hx.2⟩, rfl⟩⟩
-      rintro ⟨⟨j, y⟩, ⟨⟩⟩
-      exact ⟨mem_univ _, y.property⟩)
+    (Homeomorph.setCongr <| (sigma_univ_range_eq (f := fun i (x : t i) ↦ (x : X i))).symm.trans <|
+      by simp only [Subtype.range_coe])
     |>.symm
 
 /-- The inverse of `Homeomorph.Set.univSigma` sends the point `x` of the subspace `t i` to the
