@@ -70,7 +70,6 @@ variable (p : ℕ) [Fact p.Prime] (O : Type*) [CommRing O] [IsAdicComplete (Idea
 /-- The `O`-algebra map `O⟦X⟧ →ₐ[O] Matrix (Fin p) (Fin p) O⟦X⟧` of left multiplication in
 `frobeniusBasis O p`: entry `(i, j)` is `c_{i - j}(f)` (`j ≤ i`) and `c_{p + i - j}(f) * (1 + X)`
 (`i < j`). -/
-@[expose]
 def leftMulMatrix : O⟦X⟧ →ₐ[O] Matrix (Fin p) (Fin p) O⟦X⟧ :=
   @AlgHom.restrictScalars O O⟦X⟧ O⟦X⟧ (Matrix (Fin p) (Fin p) O⟦X⟧)
     _ _ _ _ _ (frobeniusAlgebra O p) _ _ _
@@ -82,19 +81,16 @@ def leftMulMatrix : O⟦X⟧ →ₐ[O] Matrix (Fin p) (Fin p) O⟦X⟧ :=
 
 /-- Coleman's multiplicative norm `N : O⟦X⟧ →* O⟦X⟧` for prime `p` and `(p)`-adically complete `O`,
 defined as `@Algebra.norm O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p)`. -/
-@[expose]
 def norm : O⟦X⟧ →* O⟦X⟧ :=
   @Algebra.norm O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p)
 
 /-- Coleman's multiplicative norm restricted to units, `O⟦X⟧ˣ →* O⟦X⟧ˣ`, defined as
 `@TauCeti.Algebra.normUnits O⟦X⟧ _ O⟦X⟧ _ (frobeniusAlgebra O p)`. -/
-@[expose]
 def normUnits : O⟦X⟧ˣ →* O⟦X⟧ˣ :=
   @TauCeti.Algebra.normUnits O⟦X⟧ _ O⟦X⟧ _ (frobeniusAlgebra O p)
 
 /-- Coleman's trace `τ : O⟦X⟧ →ₗ[O] O⟦X⟧` for prime `p` and `(p)`-adically complete `O`, defined
 as `@Algebra.trace O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p)` restricted to `O`. -/
-@[expose]
 def trace : O⟦X⟧ →ₗ[O] O⟦X⟧ :=
   @LinearMap.restrictScalars O O⟦X⟧ O⟦X⟧ O⟦X⟧
     _ _ _ _ _ _
@@ -179,6 +175,18 @@ def adjoinRootEquiv [Nontrivial O] :
   @AlgEquiv.ofBijective O⟦X⟧ _ O⟦X⟧ _ _ _ _ (frobeniusAlgebra O p) (adjoinRootLiftHom p O) hbij
 
 variable {p O}
+
+omit [Fact (Nat.Prime p)] [IsAdicComplete (Ideal.span {(p : O)}) O] in
+/-- Definitional characterization of `Coleman.norm` as `Algebra.norm` for `frobeniusAlgebra O p`. -/
+theorem norm_def : norm p O = @Algebra.norm O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p) :=
+  (rfl)
+
+omit [Fact (Nat.Prime p)] [IsAdicComplete (Ideal.span {(p : O)}) O] in
+/-- Definitional characterization of `Coleman.trace` as `Algebra.trace` for
+`frobeniusAlgebra O p`. -/
+theorem trace_def (f : O⟦X⟧) :
+    trace p O f = @Algebra.trace O⟦X⟧ O⟦X⟧ _ _ (frobeniusAlgebra O p) f :=
+  (rfl)
 
 omit [Fact (Nat.Prime p)] [IsAdicComplete (Ideal.span {(p : O)}) O] in
 /-- The underlying power series of `normUnits p O f` is `norm p O f`. -/

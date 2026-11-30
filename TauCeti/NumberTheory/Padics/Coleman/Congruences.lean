@@ -68,6 +68,7 @@ private theorem norm_eq_map_frobenius_of_isDomain {R : Type*} [CommRing R] [IsDo
   let : Module R⟦X⟧ R⟦X⟧ := (frobeniusAlgebra R p).toModule
   have : Module.Free R⟦X⟧ R⟦X⟧ := module_free_frobeniusAlgebra p
   have : ExpChar R⟦X⟧ p := .prime Fact.out
+  rw [norm_def]
   refine TauCeti.Algebra.norm_eq_of_pow_eq_algebraMap p (finrank_frobeniusAlgebra p) ?_
   rw [algebraMap_frobeniusAlgebra_apply, frobeniusSubst_eq_expand p (CharP.cast_eq_zero R p),
     ← PowerSeries.map_expand, PowerSeries.map_frobenius_expand p (Fact.out : p.Prime).ne_zero]
@@ -100,10 +101,8 @@ theorem norm_sub_norm_mem_span_pow {k : ℕ} {f g : O⟦X⟧}
     dsimp only [I]
     rw [Ideal.span_singleton_pow, Ideal.map_span, Set.image_singleton,
       algebraMap_frobeniusAlgebra_apply, map_pow, map_natCast]
-  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
-  change Ideal.Quotient.mk I (Algebra.norm O⟦X⟧ f) =
-    Ideal.Quotient.mk I (Algebra.norm O⟦X⟧ g)
-  rw [← TauCeti.Algebra.norm_quotient_mk I f, ← TauCeti.Algebra.norm_quotient_mk I g]
+  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero, norm_def,
+    ← TauCeti.Algebra.norm_quotient_mk I f, ← TauCeti.Algebra.norm_quotient_mk I g]
   congr 1
   exact Ideal.Quotient.eq.mpr (hmap.symm ▸ hfg)
 

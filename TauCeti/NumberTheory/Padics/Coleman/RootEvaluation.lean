@@ -173,12 +173,14 @@ private theorem trace_and_norm_eval₂_map
   constructor
   · have htr := hfull.trace_eq_sum b
     simp_rw [hsb] at htr
-    rw [← htr, ← Algebra.trace_eq_of_algEquiv e, heb, TauCeti.Algebra.trace_baseChange_tmul]
-    rfl
+    rw [← htr, ← Algebra.trace_eq_of_algEquiv e, heb, TauCeti.Algebra.trace_baseChange_tmul,
+      trace_def, RingHom.algebraMap_toAlgebra]
+    dsimp only [ψ, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
   · have hnm := hfull.norm_eq_prod b
     simp_rw [hsb] at hnm
-    rw [← hnm, ← Algebra.norm_eq_of_algEquiv e, heb, TauCeti.Algebra.norm_baseChange_tmul]
-    rfl
+    rw [← hnm, ← Algebra.norm_eq_of_algEquiv e, heb, TauCeti.Algebra.norm_baseChange_tmul,
+      norm_def, RingHom.algebraMap_toAlgebra]
+    dsimp only [ψ, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- **Root-of-unity sum equals Frobenius of Coleman's trace** (Sharifi, Lemma 5.4.14; RJW,
 Lemma 10.8): for prime `p`, `(p)`-adically complete `O`, a homomorphism `ρ : O →+* S` into a
