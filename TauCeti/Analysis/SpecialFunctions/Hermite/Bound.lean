@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.Analysis.SpecialFunctions.Erf.Series
+import TauCeti.Analysis.SpecialFunctions.Gamma.FractionalMoment
 import TauCeti.Analysis.SpecialFunctions.Hermite.FourierIntegral
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -103,31 +104,10 @@ theorem abs_aeval_hermite_mul_exp_div_factorial_le (n : ℕ) (y : ℝ) :
         rw [mul_inv_cancel_left₀ (by positivity : Real.sqrt (2 * Real.pi) ≠ 0)]
       _ = _ := by rw [hm]
   -- Legendre duplication converts the moment divided by `n!` to the desired coefficient.
-  have hcoefficient :
-      (2 : ℝ) ^ ((n : ℝ) / 2) * Real.Gamma (((n : ℝ) + 1) / 2) /
-        Real.sqrt Real.pi / (n.factorial : ℝ) =
-        (2 : ℝ) ^ (-(n : ℝ) / 2) / Real.Gamma ((n : ℝ) / 2 + 1) := by
-    have hd := Real.Gamma_mul_Gamma_add_half (((n : ℝ) + 1) / 2)
-    have harg : ((n : ℝ) + 1) / 2 + 1 / 2 = (n : ℝ) / 2 + 1 := by ring
-    have harg' : 2 * (((n : ℝ) + 1) / 2) = (n : ℝ) + 1 := by ring
-    have hexp : 1 - ((n : ℝ) + 1) = -(n : ℝ) := by ring
-    rw [harg, harg', hexp, Real.Gamma_nat_eq_factorial] at hd
-    have hp : (2 : ℝ) ^ ((n : ℝ) / 2) * (2 : ℝ) ^ (-(n : ℝ)) =
-        (2 : ℝ) ^ (-(n : ℝ) / 2) := by
-      rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
-      congr 1
-      ring
-    have hg : Real.Gamma ((n : ℝ) / 2 + 1) ≠ 0 :=
-      (Real.Gamma_pos_of_pos (by positivity)).ne'
-    have hs : Real.sqrt Real.pi ≠ 0 := (Real.sqrt_pos.mpr Real.pi_pos).ne'
-    have hf : (n.factorial : ℝ) ≠ 0 := by positivity
-    apply (eq_div_iff hg).2
-    calc
-      _ = (2 : ℝ) ^ ((n : ℝ) / 2) *
-          (Real.Gamma (((n : ℝ) + 1) / 2) * Real.Gamma ((n : ℝ) / 2 + 1)) /
-          Real.sqrt Real.pi / (n.factorial : ℝ) := by ring
-      _ = _ := by rw [hd]; field_simp; simpa only [neg_div] using hp
-  rw [← hcoefficient]
+  have hcoef := Real.two_rpow_mul_Gamma_div_sqrt_pi_div_Gamma_add_one (q := n)
+    (Real.Gamma_pos_of_pos (by positivity)).ne'
+  rw [Real.Gamma_nat_eq_factorial] at hcoef
+  rw [← hcoef]
   apply div_le_div_of_nonneg_right _ (by positivity)
   apply le_of_mul_le_mul_left _ (by positivity : 0 < Real.sqrt (2 * Real.pi))
   rw [← hmoment]
