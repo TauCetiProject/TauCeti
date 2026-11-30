@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.Topology.JacobsonSpace
+import TauCeti.RingTheory.FiniteType.ULift
 
 /-!
 # Closed points in the image of a finite-type morphism
@@ -24,7 +25,8 @@ source, `Scheme.Hom.exists_finite_affine_charts` gives a finite family of such c
 morphism `Spec B ⟶ Spec k` of a `k`-algebra `B` is locally of finite type exactly when `B` is of
 finite type over `k` (`LocallyOfFiniteType.Spec_algebraMap_iff`, a case of
 `LocallyOfFiniteType.SpecMap_iff` for any ring map), and it is registered as an instance in the
-finite-type case (`LocallyOfFiniteType.Spec_algebraMap`).
+finite-type case (`LocallyOfFiniteType.Spec_algebraMap`), also after lifting both rings to a higher
+universe (`LocallyOfFiniteType.SpecMap_ulift_algebraMap`).
 
 This complements Mathlib's `Scheme.Hom.closedPoints_subset_preimage_closedPoints` with the
 lifting direction, needed to compare rational and topological orbit images.
@@ -40,7 +42,7 @@ open CategoryTheory Topology
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-universe u
+universe u v
 
 section Chart
 
@@ -88,6 +90,14 @@ instance _root_.AlgebraicGeometry.LocallyOfFiniteType.Spec_algebraMap {k B : Typ
     [CommRing k] [CommRing B] [Algebra k B] [Algebra.FiniteType k B] :
     LocallyOfFiniteType (Spec.algebraMap k B) :=
   LocallyOfFiniteType.Spec_algebraMap_iff.mpr inferInstance
+
+/-- The morphism `Spec (ULift B) ⟶ Spec (ULift k)` induced by the structure map of a `k`-algebra
+`B` of finite type, lifted to a higher universe, is locally of finite type. -/
+instance _root_.AlgebraicGeometry.LocallyOfFiniteType.SpecMap_ulift_algebraMap {k B : Type v}
+    [CommRing k] [CommRing B] [Algebra k B] [Algebra.FiniteType k B] :
+    LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (algebraMap k B).ulift.{u, u})) :=
+  (LocallyOfFiniteType.SpecMap_iff _).mpr
+    (RingHom.FiniteType.ulift (RingHom.finiteType_algebraMap.mpr inferInstance))
 
 /-- A quasi-compact scheme locally of finite type over `K` is covered by finitely many open
 charts `Spec (A i)`, each `A i` a finitely generated `K`-algebra compatibly with the structure

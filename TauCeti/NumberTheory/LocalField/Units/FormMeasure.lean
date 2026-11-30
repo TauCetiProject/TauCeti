@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.MeasureTheory.Group.Units
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 
 /-!
 # The form measure on the units of a local field

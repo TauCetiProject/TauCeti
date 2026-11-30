@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
 public import TauCeti.CategoryTheory.Bicategory.Path.Functor
+public import TauCeti.CategoryTheory.Bicategory.Functor.Co
 
 /-!
 # Vertical representations of left-adjoint squares
@@ -21,7 +22,9 @@ of a hom-category of Mathlib's bicategory of specified adjunctions.
 This evaluation is fully faithful. It lifts the identity comparisons of binary
 and nullary evaluated adjunctions to invertible vertical globular cells, giving
 the chosen vertical representation. The representing generator of an arbitrary
-path is its full evaluated adjunction, including the unit and counit.
+path is its full evaluated adjunction, including the unit and counit. The reversed
+left-component evaluation uses the local functor of the 2-cell dual of path evaluation;
+that pseudofunctor also retains the compatibility with whiskering and coherence.
 
 ## References
 
@@ -44,7 +47,7 @@ private def verticalLeftEvaluation (a b : B) :
     (leftAdjointDoubleCategory B).VerticalGlobular a b ⥤ (a ⟶ b)ᵒᵖ :=
   (leftAdjointDoubleProjection B).verticalGlobularFunctor a b ⋙
     quintet.verticalGlobularEvaluation (B := Paths B) ⟨a⟩ ⟨b⟩ ⋙
-      ((Paths.evaluation B).mapFunctor ⟨a⟩ ⟨b⟩).op
+      (Paths.evaluation B).co.mapFunctor (Co.co ⟨a⟩) (Co.co ⟨b⟩)
 
 variable {B} {a b : B}
 
@@ -55,6 +58,14 @@ def verticalCellEquiv (l r : @Path B (adjunctionQuiver B) a b) :
       (r.evalAdjunction.l ⟶ l.evalAdjunction.l) :=
   (quintet.verticalCellEquiv (B := Paths B) l.leftAdjoints r.leftAdjoints).trans
     (Iso.homCongr (eqToIso r.leftAdjoints_eval) (eqToIso l.leftAdjoints_eval))
+
+/-- Vertical evaluation is quintet evaluation with the evaluated left-adjoint paths
+identified with the left adjoints of the fully evaluated adjunctions. -/
+theorem verticalCellEquiv_projection (l r : @Path B (adjunctionQuiver B) a b)
+    (α : (leftAdjointDoubleCategory B).Cell Path.nil Path.nil l r) :
+    verticalCellEquiv l r α = eqToHom r.leftAdjoints_eval.symm ≫
+      quintet.verticalCellEquiv (B := Paths B) l.leftAdjoints r.leftAdjoints
+        ((leftAdjointDoubleProjection B).map α) ≫ eqToHom l.leftAdjoints_eval := (rfl)
 
 /-- Removing the horizontal unitors gives the reversed left component in the original
 bicategory, with the same convention as conjugate adjunction maps. -/
