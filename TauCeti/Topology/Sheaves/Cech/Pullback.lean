@@ -104,16 +104,21 @@ instance isIso_cechComplexPullback (α : P ⟶ (TopCat.Presheaf.pushforward A f)
   rw [cechComplexPullback]
   infer_instance
 
+/-- The refinement of inverse-image families induced by a refinement `φ` of families of opens of
+`Y`: it has the same index map, with each inclusion pulled back along `f`. -/
+abbrev comapRefinement {ι₁ ι₂ : Type u} {U₁ : ι₁ → Opens Y} {U₂ : ι₂ → Opens Y}
+    (φ : FormalCoproduct.mk _ U₁ ⟶ FormalCoproduct.mk _ U₂) :
+    FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (U₁ i)) ⟶
+      FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (U₂ i)) :=
+  ⟨φ.f, fun i ↦ (Opens.map f).map (φ.φ i)⟩
+
 /-- Pullback commutes with every actual refinement, not just with its induced cohomology map. -/
 @[reassoc]
 theorem cechComplexMap_comp_cechComplexPullback {κ : Type u} {V : κ → Opens Y}
     (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V)
     (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) :
     cechComplexMap P φ ≫ cechComplexPullback f U α =
-      cechComplexPullback f V α ≫ cechComplexMap Q
-        (⟨φ.f, fun i ↦ (Opens.map f).map (φ.φ i)⟩ :
-          FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (U i)) ⟶
-            FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (V i))) := by
+      cechComplexPullback f V α ≫ cechComplexMap Q (comapRefinement f φ) := by
   rw [← cancel_mono (cechComplexCompIso (Opens.map f) U Q (fun _ _ ↦ inferInstance)).hom]
   simp only [Category.assoc, cechComplexPullback_comp_comparison]
   have h := cechComplexMap_comp_cechComplexCompIso_hom (Opens.map f) U Q
@@ -130,11 +135,7 @@ theorem cechComplexPullback_f_comp_cechComplexMapHomotopy_hom {κ : Type u} {V :
     (φ ψ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V)
     (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) (i j : ℕ) :
     (cechComplexPullback f V α).f i ≫
-        (cechComplexMapHomotopy Q
-          (⟨φ.f, fun i ↦ (Opens.map f).map (φ.φ i)⟩ :
-            FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (U i)) ⟶
-              FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (V i)))
-          ⟨ψ.f, fun i ↦ (Opens.map f).map (ψ.φ i)⟩).hom i j =
+        (cechComplexMapHomotopy Q (comapRefinement f φ) (comapRefinement f ψ)).hom i j =
       (cechComplexMapHomotopy P φ ψ).hom i j ≫ (cechComplexPullback f U α).f j := by
   rw [← cancel_mono ((cechComplexCompIso (Opens.map f) U Q (fun _ _ ↦ inferInstance)).hom.f j),
     Category.assoc, Category.assoc,
@@ -208,9 +209,7 @@ theorem cechComplexMap_comp_cechComplexRestrict (W : Opens X) (U : ι → Opens 
     cechComplexMap P φ ≫ cechComplexRestrict W U P =
       cechComplexRestrict W V P ≫
         cechComplexMap (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P)
-          (⟨φ.f, fun i ↦ (Opens.map W.inclusion').map (φ.φ i)⟩ :
-            FormalCoproduct.mk _ (fun i ↦ (Opens.map W.inclusion').obj (U i)) ⟶
-              FormalCoproduct.mk _ (fun i ↦ (Opens.map W.inclusion').obj (V i))) :=
+          (comapRefinement W.inclusion' φ) :=
   cechComplexMap_comp_cechComplexPullback W.inclusion' U φ _
 
 /-- Restricting a cover commutes with the homotopy between the maps induced by two actual
@@ -221,10 +220,7 @@ theorem cechComplexRestrict_f_comp_cechComplexMapHomotopy_hom (W : Opens X) (U :
     (φ ψ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) (i j : ℕ) :
     (cechComplexRestrict W V P).f i ≫
         (cechComplexMapHomotopy (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P)
-          (⟨φ.f, fun i ↦ (Opens.map W.inclusion').map (φ.φ i)⟩ :
-            FormalCoproduct.mk _ (fun i ↦ (Opens.map W.inclusion').obj (U i)) ⟶
-              FormalCoproduct.mk _ (fun i ↦ (Opens.map W.inclusion').obj (V i)))
-          ⟨ψ.f, fun i ↦ (Opens.map W.inclusion').map (ψ.φ i)⟩).hom i j =
+          (comapRefinement W.inclusion' φ) (comapRefinement W.inclusion' ψ)).hom i j =
       (cechComplexMapHomotopy P φ ψ).hom i j ≫ (cechComplexRestrict W U P).f j :=
   cechComplexPullback_f_comp_cechComplexMapHomotopy_hom W.inclusion' U φ ψ _ i j
 

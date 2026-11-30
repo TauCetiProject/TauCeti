@@ -21,9 +21,11 @@ curve, is computed on the component.
 For a cover `U` of `Y`, the Čech complex of `f_* Q` for `U` is the Čech complex of `Q` for the
 inverse-image family `f⁻¹ U`, so the pullback is computed cover by cover. Its inverse extends
 covers of `X` to covers of `Y`: a point-neighborhood cover `V` of `X` gives the cover of `Y`
-assigning to a point `f x` of the range the open `f (V x) ∪ (range f)ᶜ`, and to a point outside
-the range the open complement of the range. Since `f` is inducing, the inverse image of this
-cover is `V` together with empty members, so the two have the same Čech cohomology.
+assigning to each point `y` the open `f (V x) ∪ (range f)ᶜ`, where `x = invFun f y` is a preimage
+of `y` when there is one and an arbitrary point of `X` otherwise. Since `f` is inducing, the
+inverse image of `f (V x) ∪ (range f)ᶜ` is `V x`, so the inverse image of this cover is the family
+`y ↦ V (invFun f y)`. It refines `V` through `invFun f`, and the proof compares the two covers
+through this refinement and common refinements.
 
 The space `X` must be nonempty: if `X` is empty and `Y` is a point, the degree `0` Čech cohomology
 of `f_* Q` is `Q(∅)`, while every Čech cohomology group on the empty space vanishes.
@@ -62,27 +64,32 @@ section Extension
 
 variable {f : X ⟶ Y} (hf : IsInducing f) (hr : IsClosed (Set.range f))
 
+/-- The union `f V ∪ (range f)ᶜ` is `O ∪ (range f)ᶜ` for any `O` with `f⁻¹ O = V`. -/
+private theorem image_union_compl_range {V : Set X} {O : Set Y} (hOV : f ⁻¹' O = V) :
+    f '' V ∪ (Set.range f)ᶜ = O ∪ (Set.range f)ᶜ := by
+  rw [← hOV, Set.image_preimage_eq_inter_range]
+  ext y
+  by_cases hy : y ∈ Set.range f <;> simp [hy]
+
 /-- The open `f V ∪ (range f)ᶜ` of `Y` extending an open `V` of `X`. -/
 private def extendOpen (V : Opens X) : Opens Y :=
   ⟨f '' V ∪ (Set.range f)ᶜ, by
     obtain ⟨O, hO, hOV⟩ := hf.isOpen_iff.1 V.isOpen
-    have h : f '' V ∪ (Set.range f)ᶜ = O ∪ (Set.range f)ᶜ := by
-      rw [← hOV, Set.image_preimage_eq_inter_range]
-      ext y
-      by_cases hy : y ∈ Set.range f <;> simp [hy]
-    exact h ▸ hO.union hr.isOpen_compl⟩
+    exact image_union_compl_range hOV ▸ hO.union hr.isOpen_compl⟩
 
 /-- The inverse image of the extended open is the original open. -/
 private theorem map_extendOpen (V : Opens X) : (Opens.map f).obj (extendOpen hf hr V) = V := by
   obtain ⟨O, -, hOV⟩ := hf.isOpen_iff.1 V.isOpen
   refine Opens.ext ?_
-  rw [Opens.map_coe, extendOpen, Opens.coe_mk, Set.preimage_union, Set.preimage_compl,
-    Set.preimage_range, Set.compl_univ, Set.union_empty, ← hOV, Set.preimage_image_preimage]
+  simp only [Opens.map_coe, extendOpen, Opens.coe_mk, image_union_compl_range hOV]
+  simp [← hOV]
 
 variable [Nonempty X]
 
 /-- The cover of `Y` extending a point-neighborhood cover `V` of `X`: the point `y` is assigned the
-extension of the open of `V` at a preimage of `y`, if there is one. -/
+extension of the open of `V` at `invFun f y`. This is a preimage of `y` when there is one, and
+otherwise an arbitrary point of `X` (which uses `Nonempty X`); then `y` lies in the complement of
+the range. -/
 private def extendCover (V : PointOpenCover X) : PointOpenCover Y where
   opens y := extendOpen hf hr (V.opens (Function.invFun f y))
   mem_opens y := by
@@ -101,14 +108,6 @@ end Extension
 variable {f : X ⟶ Y} (n : ℕ) {P : Y.Presheaf A} {Q : X.Presheaf A}
   (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q)
 
-/-- The refinement of inverse-image families induced by a refinement `r` of families of opens
-of `Y`. -/
-private abbrev comapRefinement {ι κ : Type u} {U : ι → Opens Y} {V : κ → Opens Y}
-    (r : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U) :
-    FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (V i)) ⟶
-      FormalCoproduct.mk _ (fun i ↦ (Opens.map f).obj (U i)) :=
-  ⟨r.f, fun i ↦ (Opens.map f).map (r.φ i)⟩
-
 /-- On homology, the inverse of the pullback commutes with refinement maps. -/
 @[reassoc]
 private theorem inv_homologyMap_cechComplexPullback_comp [IsIso α] {ι κ : Type u}
@@ -116,7 +115,7 @@ private theorem inv_homologyMap_cechComplexPullback_comp [IsIso α] {ι κ : Typ
     (r : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U) :
     inv (HomologicalComplex.homologyMap (cechComplexPullback f U α) n) ≫
         HomologicalComplex.homologyMap (cechComplexMap P r) n =
-      HomologicalComplex.homologyMap (cechComplexMap Q (comapRefinement r)) n ≫
+      HomologicalComplex.homologyMap (cechComplexMap Q (comapRefinement f r)) n ≫
         inv (HomologicalComplex.homologyMap (cechComplexPullback f V α) n) := by
   rw [IsIso.inv_comp_eq, ← Category.assoc, IsIso.eq_comp_inv,
     ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
@@ -161,9 +160,9 @@ private theorem homologyMap_cechComplexMap_comp_pushforwardLeg {V W : PointOpenC
   let r₁ := ((extendCover hf hr V).le_inter_left (extendCover hf hr W)).some
   let r₂ := ((extendCover hf hr V).le_inter_right (extendCover hf hr W)).some
   rw [pushforwardLeg_eq n α hf hr V T.isOpenCover r₁
-      (comapRefinement r₂ ≫ extendCoverRefinement hf hr W ≫ φ),
+      (comapRefinement f r₂ ≫ extendCoverRefinement hf hr W ≫ φ),
     pushforwardLeg_eq n α hf hr W T.isOpenCover r₂
-      (comapRefinement r₂ ≫ extendCoverRefinement hf hr W),
+      (comapRefinement f r₂ ≫ extendCoverRefinement hf hr W),
     ← HomologicalComplex.homologyMap_comp_assoc, ← cechComplexMap_comp, Category.assoc]
 
 variable [HasColimitsOfShape (PointOpenCover X) A]
@@ -219,8 +218,8 @@ private theorem cechCohomologyPullback_comp_pushforwardInv :
   -- the refinements from `f⁻¹ W` to `f⁻¹ U` through `V` and directly agree on homology
   have key : HomologicalComplex.homologyMap (cechComplexMap Q φ) n ≫
       HomologicalComplex.homologyMap
-        (cechComplexMap Q (comapRefinement r₂ ≫ extendCoverRefinement hf hr V)) n =
-      HomologicalComplex.homologyMap (cechComplexMap Q (comapRefinement r₁)) n := by
+        (cechComplexMap Q (comapRefinement f r₂ ≫ extendCoverRefinement hf hr V)) n =
+      HomologicalComplex.homologyMap (cechComplexMap Q (comapRefinement f r₁)) n := by
     rw [← HomologicalComplex.homologyMap_comp, ← cechComplexMap_comp]
     exact (cechComplexMapHomotopy Q _ _).homologyMap_eq n
   have h : (TauCeti.Topology.toCechCohomology A n U.opens U.isOpenCover).app P ≫
@@ -235,7 +234,7 @@ private theorem cechCohomologyPullback_comp_pushforwardInv :
       ← homologyMap_cechComplexMap_comp_toCechCohomology_app A n φ hU V.isOpenCover,
       Category.assoc, toCechCohomology_app_comp_pushforwardInv,
       pushforwardLeg_eq n α hf hr V W.isOpenCover r₂
-        (comapRefinement r₂ ≫ extendCoverRefinement hf hr V),
+        (comapRefinement f r₂ ≫ extendCoverRefinement hf hr V),
       reassoc_of% key, ← inv_homologyMap_cechComplexPullback_comp_assoc, IsIso.hom_inv_id_assoc,
       homologyMap_cechComplexMap_comp_toCechCohomology_app]
   rw [← toCechCohomology_opens]
