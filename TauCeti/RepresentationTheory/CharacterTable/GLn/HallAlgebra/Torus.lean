@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
+public import TauCeti.LinearAlgebra.End.ConjLmul
 public import TauCeti.LinearAlgebra.End.MulGenerator
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspidal
@@ -40,8 +41,8 @@ The torus identity is the form in which `C_η` is used: for a finite extension `
 characteristic polynomial a power of an irreducible polynomial (by
 `TauCeti.HallAlgebra.IsCuspidal.exists_charpoly_eq_pow` and
 `Module.End.isSemisimple_of_moebius_ne_zero`), and these are the conjugates of multiplication by
-an element `y` of `L`; there `C_η · μ` is computed by the first part, applied to the field `k(y)`
-acting on `L`.
+an element `y` of `L` (by `Module.End.IsSemisimple.exists_conj_lmul_eq`); there `C_η · μ` is
+computed by the first part, applied to the field `k(y)` acting on `L`.
 
 ## Main results
 
@@ -61,7 +62,7 @@ acting on `L`.
 * Adapted from `src/Lib/LocalGL/Green/CuspidalFunctions.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
   `New.moebius_and_greenCuspidal_lsmul`, `New.moebius_simClassOf_lsmul`,
-  `New.mulMoebius_greenCuspidal_lsmul`, `New.card_GL_eq_prod`, `New.exists_conj_mulLeft_eq` and
+  `New.mulMoebius_greenCuspidal_lsmul`, `New.card_GL_eq_prod` and
   `New.rankInner_greenCuspidal_mulMoebius`.
 -/
 
@@ -127,12 +128,51 @@ private theorem eigenvalueSum_ofEnd_invtRestrict_lsmul (hz : Algebra.adjoin k {z
   rw [h, eigenvalueSum_ofEnd, Module.End.charpoly_lsmul_eq_minpoly_pow hz, aroots_pow,
     Multiset.map_nsmul, Multiset.sum_nsmul, nsmul_eq_mul]
 
+omit [Finite F] in
+open scoped Classical in
+/-- With `g` multiplication by a generator `z` of `F`, the polynomial `∑_W μ(g|_{V/W}) X ^ dim_F W`
+over the `g`-invariant subspaces `W` vanishes at `|F| ^ j` for `j < dim_F V`: there
+`(|F| ^ j) ^ dim_F W` counts the `j`-tuples of vectors of `W`, and each tuple contributes the sum of
+`μ(g|_{V/W})` over the `W` containing its span, which is `0` as that span is not `V`. -/
+private theorem eval_sum_monomial_moebius_eq_zero (hz : Algebra.adjoin k {z} = ⊤)
+    [Fintype (Algebra.lsmul k k V z).invtSubmodule] {j : ℕ} (hj : j < finrank F V) :
+    (∑ W : (Algebra.lsmul k k V z).invtSubmodule,
+        monomial (finrank F (Module.End.invtSubmoduleLsmulOrderIso V hz W))
+          (moebius (ofEnd ((Algebra.lsmul k k V z).invtQuot W.prop)))).eval
+      ((Nat.card F : ℂ) ^ j) = 0 := by
+  set e := Module.End.invtSubmoduleLsmulOrderIso V hz
+  have : Module.Finite F V := .of_restrictScalars_finite k F V
+  have : Finite V := Module.finite_of_finite k
+  have := Fintype.ofFinite V
+  have h_count (W : (Algebra.lsmul k k V z).invtSubmodule) :
+      ((Nat.card F : ℂ) ^ j) ^ finrank F (e W) =
+      ∑ v : Fin j → V, if Submodule.span F (Set.range v) ≤ e W then 1 else 0 := by
+    simp_rw [Submodule.span_le, Set.range_subset_iff, SetLike.mem_coe]
+    rw [Finset.sum_boole, ← Fintype.card_subtype, Fintype.card_eq_nat_card,
+      Nat.card_congr Equiv.subtypePiEquivPi, Nat.card_pi, Finset.prod_const, Finset.card_univ,
+      Fintype.card_fin, Module.natCard_eq_pow_finrank (K := F) (V := e W)]
+    push_cast
+    ring
+  simp_rw [eval_finsetSum, eval_monomial, h_count, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_eq_zero fun v _ ↦ ?_
+  simp only [mul_ite, mul_one, mul_zero]
+  rw [← Finset.sum_filter]
+  -- The span of `v` is an invariant subspace other than `V`.
+  have hU : e.symm (Submodule.span F (Set.range v)) ≠ ⊤ := by
+    intro h
+    have h_top : Submodule.span F (Set.range v) = ⊤ := by
+      rw [← e.apply_symm_apply (Submodule.span F _), h, e.map_top]
+    have := finrank_range_le_card (R := F) v
+    rw [Set.finrank, h_top, finrank_top, Fintype.card_fin] at this
+    omega
+  rw [← sum_moebius_invtQuot_ge_eq_zero _ hU]
+  exact Finset.sum_congr (Finset.filter_congr fun W _ ↦ e.symm_apply_le.symm) fun _ _ ↦ rfl
+
 open scoped Classical in
 /-- With `g` multiplication by a generator `z` of `F`, the polynomial `∑_W μ(g|_{V/W}) X ^ dim_F W`
 over the `g`-invariant subspaces `W` is `N = ∏_{0 ≤ i < dim_F V} (X - |F| ^ i)`: both are monic of
-degree `dim_F V`, and the first vanishes at `|F| ^ j` for `j < dim_F V`, where it counts the
-`j`-tuples of vectors of `V`, each weighted by the sum of `μ(g|_{V/W})` over the `W` containing the
-span of the tuple. -/
+degree `dim_F V`, and both vanish at `|F| ^ j` for `j < dim_F V`. -/
 private theorem sum_monomial_moebius_eq_nodal (hz : Algebra.adjoin k {z} = ⊤)
     [Fintype (Algebra.lsmul k k V z).invtSubmodule] :
     ∑ W : (Algebra.lsmul k k V z).invtSubmodule,
@@ -142,8 +182,6 @@ private theorem sum_monomial_moebius_eq_nodal (hz : Algebra.adjoin k {z} = ⊤)
   set e := Module.End.invtSubmoduleLsmulOrderIso V hz
   set N : ℂ[X] := nodal (range (finrank F V)) fun i ↦ (Nat.card F : ℂ) ^ i
   have : Module.Finite F V := .of_restrictScalars_finite k F V
-  have : Finite V := Module.finite_of_finite k
-  have := Fintype.ofFinite V
   set M : ℂ[X] := ∑ W : (Algebra.lsmul k k V z).invtSubmodule,
     monomial (finrank F (e W)) (moebius (ofEnd ((Algebra.lsmul k k V z).invtQuot W.prop))) with hM
   have h_lt (W : (Algebra.lsmul k k V z).invtSubmodule) (hW : W ≠ ⊤) :
@@ -158,37 +196,13 @@ private theorem sum_monomial_moebius_eq_nodal (hz : Algebra.adjoin k {z} = ⊤)
         (⊤ : (Algebra.lsmul k k V z).invtSubmodule).prop)) = 1 := by
       refine moebius_eq_one_of_dim_eq_zero ?_
       rw [dim_ofEnd]
+      -- The top invariant subspace is `⊤ : Submodule k V` by definition of the `BoundedOrder` on
+      -- `invtSubmodule`, which has no `coe_top` lemma, so the quotient is the trivial `V ⧸ ⊤`.
       change finrank k (V ⧸ (⊤ : Submodule k V)) = 0
       exact finrank_zero_of_subsingleton
     rcases hn.eq_or_lt with rfl | hn
     · rw [coeff_monomial_same, h_one, ← hN, (nodal_monic : N.Monic).coeff_natDegree, sub_self]
     · rw [coeff_monomial_of_ne _ hn.ne', coeff_eq_zero_of_natDegree_lt (hN ▸ hn), sub_zero]
-  -- At `|F| ^ j` with `j < dim_F V`: `(|F| ^ j) ^ dim_F W` counts the `j`-tuples in `W`.
-  have h_root (j : ℕ) (hj : j < finrank F V) : M.eval ((Nat.card F : ℂ) ^ j) = 0 := by
-    have h_count (W : (Algebra.lsmul k k V z).invtSubmodule) :
-        ((Nat.card F : ℂ) ^ j) ^ finrank F (e W) =
-        ∑ v : Fin j → V, if Submodule.span F (Set.range v) ≤ e W then 1 else 0 := by
-      simp_rw [Submodule.span_le, Set.range_subset_iff, SetLike.mem_coe]
-      rw [Finset.sum_boole, ← Fintype.card_subtype, Fintype.card_eq_nat_card,
-        Nat.card_congr Equiv.subtypePiEquivPi, Nat.card_pi, Finset.prod_const, Finset.card_univ,
-        Fintype.card_fin, Module.natCard_eq_pow_finrank (K := F) (V := e W)]
-      push_cast
-      ring
-    simp_rw [hM, eval_finsetSum, eval_monomial, h_count, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun v _ ↦ ?_
-    simp only [mul_ite, mul_one, mul_zero]
-    rw [← Finset.sum_filter]
-    -- The span of `v` is an invariant subspace other than `V`.
-    have hU : e.symm (Submodule.span F (Set.range v)) ≠ ⊤ := by
-      intro h
-      have h_top : Submodule.span F (Set.range v) = ⊤ := by
-        rw [← e.apply_symm_apply (Submodule.span F _), h, e.map_top]
-      have := finrank_range_le_card (R := F) v
-      rw [Set.finrank, h_top, finrank_top, Fintype.card_fin] at this
-      omega
-    rw [← sum_moebius_invtQuot_ge_eq_zero _ hU]
-    exact Finset.sum_congr (Finset.filter_congr fun W _ ↦ e.symm_apply_le.symm) fun _ _ ↦ rfl
   -- `N` and the sum agree in degrees `≥ dim_F V` and at the `dim_F V` nodes `|F| ^ j`.
   have h_card : 1 < Nat.card F := Finite.one_lt_card
   refine (eq_of_degree_sub_lt_of_eval_index_eq (range (finrank F V))
@@ -199,7 +213,7 @@ private theorem sum_monomial_moebius_eq_nodal (hz : Algebra.adjoin k {z} = ⊤)
   · rw [Finset.card_range, degree_lt_iff_coeff_zero]
     exact h_coeff
   · intro j hj
-    rw [eval_nodal_at_node hj, h_root j (mem_range.1 hj)]
+    rw [eval_nodal_at_node hj, hM, eval_sum_monomial_moebius_eq_zero hz (mem_range.1 hj)]
 
 /-- Let `z` generate the finite extension `F = k[z]`, and let `g` be multiplication by `z` on an
 `F`-vector space `V`, viewed as a `k`-linear map. Then `μ(g) = N(0)` for
@@ -306,39 +320,6 @@ end Generator
 
 section Torus
 
-/-- Over a finite field `k`, a semisimple endomorphism `g` of a finite extension `L` of `k` whose
-characteristic polynomial is a power `P ^ j` of an irreducible `P` is conjugate to multiplication
-by an element of `L`: `g` makes `L` a vector space over the field `k[X]/(P)`, which embeds in `L`
-and so makes `L` a vector space over `k[X]/(P)` of the same dimension. -/
-private theorem exists_conj_lmul_eq {L : Type*} [Field L] [Finite L] [Algebra k L]
-    {g : Module.End k L} {P : k[X]} {j : ℕ} (hg : g.IsSemisimple) (hP : Irreducible P)
-    (h_charpoly : g.charpoly = P ^ j) :
-    ∃ (e : L ≃ₗ[k] L) (y : L), e.conj (Algebra.lmul k L y) = g := by
-  -- The minimal polynomial is squarefree and divides `P ^ j`, so `P` kills `g`.
-  have h_aeval : aeval g P = 0 := minpoly.dvd_iff.mp
-    (hg.minpoly_squarefree.isRadical j P ((LinearMap.minpoly_dvd_charpoly g).trans h_charpoly.dvd))
-  have : Fact (Irreducible P) := ⟨hP⟩
-  have : Module.Finite k (AdjoinRoot P) := (AdjoinRoot.powerBasis hP.ne_zero).finite
-  -- `V` is `L` as a module over `k[X]/(P)` through `g`.
-  let V : Type _ := Module.AEval' g
-  have : Finite V := inferInstanceAs (Finite L)
-  let : Module (AdjoinRoot P) V := Module.IsTorsionBy.module fun x ↦ LinearMap.congr_fun h_aeval x
-  have : IsScalarTower k (AdjoinRoot P) V := Module.IsTorsionBySet.isScalarTower _
-  have h_V : finrank k (AdjoinRoot P) * finrank (AdjoinRoot P) V = finrank k L :=
-    finrank_mul_finrank k (AdjoinRoot P) V
-  -- So the degree of `P` divides that of `L`, and `k[X]/(P)` embeds in `L`.
-  let : Algebra (AdjoinRoot P) L :=
-    (FiniteField.nonempty_algHom_of_finrank_dvd ⟨_, h_V.symm⟩).some.toAlgebra
-  have h_L : finrank k (AdjoinRoot P) * finrank (AdjoinRoot P) L = finrank k L :=
-    finrank_mul_finrank k (AdjoinRoot P) L
-  -- The two structures have the same dimension; `t` carries `g` to the product with the root.
-  let t : V ≃ₗ[AdjoinRoot P] L :=
-    LinearEquiv.ofFinrankEq _ _ (mul_left_cancel₀ finrank_pos.ne' (h_V.trans h_L.symm))
-  refine ⟨t.symm.restrictScalars k, algebraMap _ L (AdjoinRoot.root P), LinearMap.ext fun x ↦ ?_⟩
-  have h_root (x : V) : t.symm (AdjoinRoot.root P • t x) = AdjoinRoot.root P • x :=
-    t.symm_apply_eq.mpr (t.map_smul _ x).symm
-  exact (h_root _).trans (Module.AEval'.X_smul_of g _)
-
 variable [Finite k] {K : Type*} [Field K] [Algebra k K] (η : K → ℂ) {L : Type*} [Field L]
   [Finite L] [Algebra k L]
 
@@ -360,7 +341,8 @@ private theorem card_units_mul_greenCuspidal_mul_moebius_lmul (y : L) :
         Nat.card {h : L ≃ₗ[k] L // ∀ x, h (y * x) = y * h x} := by
   have hy : IsIntegral k y := .of_finite k y
   let pb := IntermediateField.adjoin.powerBasis hy
-  have h_lmul : Algebra.lmul k L y = Algebra.lsmul k k L pb.gen := rfl
+  have h_lmul : Algebra.lmul k L y = Algebra.lsmul k k L pb.gen := LinearMap.ext fun x ↦ by
+    simp [pb, IntermediateField.adjoin.powerBasis_gen, Algebra.smul_def]
   have h_card := greenCuspidal_mul_moebius_ofEnd_lsmul (V := L) pb.adjoin_gen_eq_top η
   rw [← h_lmul, IntermediateField.adjoin.powerBasis_gen, IntermediateField.minpoly_gen,
     ← Nat.card_units] at h_card
@@ -399,7 +381,7 @@ private theorem card_units_mul_greenCuspidal_mul_moebius (φ : L →ₐ[k] K) (g
       by_contra h_ne
       obtain ⟨hC, hμ⟩ := mul_ne_zero_iff.mp h_ne
       obtain ⟨P, j, hP, hg⟩ := (isCuspidal_greenCuspidal K η).exists_charpoly_eq_pow hC
-      exact h (exists_conj_lmul_eq (Module.End.isSemisimple_of_moebius_ne_zero g hμ) hP hg)
+      exact h ((Module.End.isSemisimple_of_moebius_ne_zero g hμ).exists_conj_lmul_eq rfl hP hg)
     rw [h_zero, mul_zero]
     refine (Finset.sum_eq_zero fun z _ ↦ ?_).symm
     have : IsEmpty {e : L ≃ₗ[k] L // conjLmul e z = g} := ⟨fun e ↦ h ⟨e.val, z, e.property⟩⟩
@@ -425,8 +407,8 @@ private theorem card_units_mul_greenCuspidal_mul_moebius (φ : L →ₐ[k] K) (g
       minpoly.exists_algEquiv_of_root (.of_finite k y) (mem_aroots.1 hz).2
     let E : (L ≃ₗ[k] L) ≃ (L ≃ₗ[k] L) :=
       (Equiv.mulRight (c.toLinearEquiv : L ≃ₗ[k] L)).trans (Equiv.mulLeft a)
-    rw [Nat.card_congr (E.subtypeEquiv fun h ↦ ?_)]
-    · rfl
+    rw [Function.comp_apply, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom, Nat.card_congr (E.subtypeEquiv fun h ↦ ?_)]
     have h_iff (v : L) : h (c z * v) = c z * h v ↔
         conjLmul (E h) z ((a * h) v) = conjLmul a (c z) ((a * h) v) := by
       simp [E, conjLmul_apply, LinearEquiv.conj_apply, LinearEquiv.mul_eq_trans]
@@ -442,9 +424,7 @@ private theorem sum_card_conjLmul_eq_mul (B : HallAlgebra k) (z : L) :
       if z = 0 then 0 else Nat.card (Module.End k L)ˣ * B (ofEnd (Algebra.lmul k L z)) := by
   have h_count (g : (Module.End k L)ˣ) : (Nat.card {e : L ≃ₗ[k] L // conjLmul e z = g} : ℂ) =
       ∑ e : L ≃ₗ[k] L, if conjLmul e z = g then 1 else 0 := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
-    push_cast
-    rfl
+    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.natCast_card_filter]
   simp_rw [h_count, Finset.sum_mul]
   rw [Finset.sum_comm]
   split_ifs with hz
@@ -457,9 +437,8 @@ private theorem sum_card_conjLmul_eq_mul (B : HallAlgebra k) (z : L) :
       (Units.ext_iff (u := g₀ e) (v := g)).symm
     simp only [h, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
     rw [Finset.sum_congr rfl fun e _ ↦ by
-      rw [show ((g₀ e : (Module.End k L)ˣ) : Module.End k L) = e.conj (Algebra.lmul k L z) from rfl,
-        ofEnd_conj], Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-      ← Nat.card_eq_fintype_card, Nat.card_congr
+      rw [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mk0, conjLmul_apply, ofEnd_conj],
+      Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card, Nat.card_congr
         (LinearMap.GeneralLinearGroup.generalLinearEquiv k L).toEquiv]
 
 variable [Fintype k] [DecidableEq k] in
@@ -504,11 +483,13 @@ theorem rankInner_greenCuspidal_fun_mul_moebius (φ : L →ₐ[k] K) (B : HallAl
       Finset.sum_subtype _ (p := fun z : L ↦ z ≠ 0) (fun z ↦ by simp) _,
       ← Fintype.sum_equiv unitsEquivNeZero _ _ fun _ ↦ rfl]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
-    change conj (η (φ u)) * (_ * B (ofEnd (Algebra.lmul k L u))) = _
+    rw [unitsEquivNeZero_apply_coe]
     ring
-  rw [h_units]
-  field_simp
-  convert rfl
+  rw [h_units, div_right_comm, mul_div_cancel_left₀ _ h_cardG]
+  -- The two sums differ only in their `Fintype Lˣ` instances, one from `classical` and one from
+  -- `Fintype.ofFinite`; `Fintype Lˣ` is a subsingleton.
+  congr 2
+  exact congrArg (@Finset.univ Lˣ) (Subsingleton.elim _ _)
 
 end Torus
 

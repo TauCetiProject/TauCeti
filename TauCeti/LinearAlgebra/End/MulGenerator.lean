@@ -170,10 +170,9 @@ theorem charpoly_lsmul_eq_minpoly_pow [FiniteDimensional k F] [Module.Finite k V
   have h_deg : (minpoly k z).natDegree = finrank k F := by
     rw [← IntermediateField.adjoin.finrank hz_int,
       IntermediateField.adjoin_eq_top_of_algebra k {z} hz, IntermediateField.finrank_top']
-  have h_dim : j * finrank k F = finrank k F * finrank F V := by
-    rw [Module.finrank_mul_finrank k F V, ← h_deg, ← natDegree_pow, ← hj,
+  have h_dim : finrank k F * j = finrank k F * finrank F V := by
+    rw [Module.finrank_mul_finrank k F V, mul_comm, ← h_deg, ← natDegree_pow, ← hj,
       LinearMap.charpoly_natDegree]
-  rw [hj, Nat.eq_of_mul_eq_mul_left (finrank_pos (R := k) (M := F))
-    (show finrank k F * j = finrank k F * finrank F V by rw [mul_comm]; exact h_dim)]
+  rw [hj, Nat.eq_of_mul_eq_mul_left (finrank_pos (R := k) (M := F)) h_dim]
 
 end Module.End
