@@ -18,6 +18,7 @@ public import Mathlib.Data.Set.Function
   `s ∩ f ⁻¹' t`.
 * `Set.mapsTo_preimage_of_apply_eq`: a map compatible with maps `q` and `q'` to a common type
   carries preimages under `q` into preimages under `q'`.
+* `Set.mem_univ_pi_sdiff_update_iff`: membership in `univ.pi A \ univ.pi (Function.update A k B)`.
 * `Set.bijOn_preimage_iff`: a map restricts to a bijection from the preimage of `t` onto `t` if
   and only if it is injective on that preimage and `t` is contained in its range.
 * `Set.BijOn.preimage_eq_of_injective`: an injective map carrying `s` bijectively onto `t` has
@@ -30,6 +31,8 @@ public import Mathlib.Data.Set.Function
   outside the pair `{f b, f c}`.
 * `Function.Injective.val_mem_of_subset_insert`: an injective map into a set `T ⊆ insert z₀ S`
   sends every point other than a preimage of `z₀` into `S`.
+* `Function.Injective.eq_of_apply_eq_of_range_inter_subset_singleton`: if `f` is injective,
+  `range f ∩ range g ⊆ {z}`, `f x₀ = z`, and `f x = g y`, then `x = x₀`.
 -/
 
 public section
@@ -60,6 +63,18 @@ carries preimages under `q` into preimages under `q'`. -/
 theorem mapsTo_preimage_of_apply_eq {γ : Type*} (f : α → β) {q : α → γ} {q' : β → γ}
     (hf : ∀ x, q' (f x) = q x) (S : Set γ) : MapsTo f (q ⁻¹' S) (q' ⁻¹' S) :=
   fun x hx ↦ by rw [mem_preimage, hf]; exact hx
+
+/-- Removing from a full product `univ.pi A` the subproduct with coordinate `k` updated to `B`
+leaves the tuples in `univ.pi A` whose `k`-th coordinate lies outside `B`. -/
+theorem mem_univ_pi_sdiff_update_iff {ι : Type*} [DecidableEq ι] {γ : ι → Type*}
+    (A : ∀ i, Set (γ i)) (k : ι) (B : Set (γ k)) {x : ∀ i, γ i} :
+    x ∈ univ.pi A \ univ.pi (Function.update A k B) ↔ (∀ i, x i ∈ A i) ∧ x k ∉ B := by
+  rw [mem_sdiff, mem_univ_pi, mem_univ_pi]
+  refine and_congr_right fun hx ↦ not_congr ?_
+  refine ⟨fun h ↦ by simpa only [Function.update_self] using h k, fun h i ↦ ?_⟩
+  rcases eq_or_ne i k with rfl | hik
+  · simpa only [Function.update_self] using h
+  · simpa only [Function.update_of_ne hik] using hx i
 
 /-- A map restricts to a bijection from the preimage of `t` onto `t` if and only if it is
 injective on that preimage and `t` is contained in its range. -/
@@ -104,5 +119,11 @@ theorem val_mem_of_subset_insert {α : Sort*} {β : Type*} {T S : Set β} {z₀ 
     (he : Injective e) (hT : T ⊆ insert z₀ S) {a₀ a : α} (he₀ : (e a₀).val = z₀)
     (ha : a ≠ a₀) : (e a).val ∈ S :=
   mem_of_mem_insert_of_ne (hT (e a).property) fun h ↦ ha (he (Subtype.ext (h.trans he₀.symm)))
+
+/-- If `f` is injective, `range f ∩ range g ⊆ {z}`, `f x₀ = z`, and `f x = g y`, then `x = x₀`. -/
+theorem eq_of_apply_eq_of_range_inter_subset_singleton {α β : Sort*} {γ : Type*}
+    {f : α → γ} {g : β → γ} (hf : Injective f) {z : γ} {x₀ x : α} {y : β}
+    (hfg : range f ∩ range g ⊆ {z}) (hx₀ : f x₀ = z) (h : f x = g y) : x = x₀ :=
+  hf ((mem_singleton_iff.mp (hfg ⟨mem_range_self x, h ▸ mem_range_self y⟩)).trans hx₀.symm)
 
 end Function.Injective

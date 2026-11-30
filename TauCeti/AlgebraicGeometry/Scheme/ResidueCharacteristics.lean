@@ -16,6 +16,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.ZeroLocusComponents
 public import TauCeti.Data.Nat.Prime.Basic
 public import TauCeti.Topology.Constructible.Basic
 public import TauCeti.Topology.Sober
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
 # Residue characteristics of a scheme

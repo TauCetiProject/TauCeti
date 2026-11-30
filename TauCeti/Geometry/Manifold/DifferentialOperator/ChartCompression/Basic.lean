@@ -210,6 +210,18 @@ theorem exists_tsupport_subset_source_and_eq_one [FiniteDimensional ℝ E]
     rw [cutoffPullback_one_apply_of_mem he _ (e.map_target hyt), e.right_inv hyt]
     exact hχ.self_of_nhdsSet y hy
 
+omit he [ChartedSpace E M] [T2Space M] in
+/-- **A chart cutoff equal to `1` over a compact set.** For a compact subset `K` of the source of
+the chart `e`, some cutoff `Φ` with compact support in the chart target equals `1` at `e p` for
+every `p ∈ K`. -/
+theorem exists_testFunction_forall_mem_eq_one [FiniteDimensional ℝ E] {K : Set M}
+    (hK : IsCompact K) (hKe : K ⊆ e.source) :
+    ∃ Φ : 𝓓(⟨e.target, e.open_target⟩, ℝ), ∀ p ∈ K, Φ (e p) = 1 := by
+  obtain ⟨Φ, hΦ1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    (Ω := ⟨e.target, e.open_target⟩) (hK.image_of_continuousOn (e.continuousOn.mono hKe))
+    (image_subset_iff.2 fun p hp ↦ e.map_source (hKe hp))
+  exact ⟨Φ, fun p hp ↦ hΦ1.self_of_nhdsSet _ (mem_image_of_mem _ hp)⟩
+
 /-- **Pushing a function on the manifold forward to a chart.** For a cutoff `φ` with compact
 support in the target of the chart `e`, the smooth function `φ · (h ∘ e⁻¹)` on `E`, which vanishes
 outside the chart target, as a linear map `C^∞(M) → C^∞(E)` in `h`. -/
