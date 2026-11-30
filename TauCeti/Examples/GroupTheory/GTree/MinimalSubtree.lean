@@ -43,10 +43,8 @@ example {a b : α} (hab : a ≠ b) :
     (cayley α).minimalSubtree (Subgroup.zpowers (FreeGroup.of a)) ≠ Set.univ := by
   rw [(cayley_isHyperbolic_iff.mpr (FreeGroup.of_ne_one a)).minimalSubtree_zpowers_eq_axis,
     cayley_axis_of]
-  simp only [Set.ne_univ_iff_exists_notMem, Set.mem_ofPred_eq, Subgroup.mem_zpowers_iff,
-    not_exists]
-  refine ⟨SerreGraph.cayleyVertexEquiv.symm (FreeGroup.of b), fun n hn ↦ ?_⟩
-  rw [Equiv.apply_symm_apply, ← zpow_one (FreeGroup.of b)] at hn
-  exact one_ne_zero (FreeGroup.eq_of_of_zpow_eq_of_zpow hab hn).2
+  simp only [Set.ne_univ_iff_exists_notMem, Set.mem_ofPred_eq]
+  exact ⟨SerreGraph.cayleyVertexEquiv.symm (FreeGroup.of b), by
+    simpa [FreeGroup.of_mem_zpowers_of_iff] using hab.symm⟩
 
 end TauCeti.Examples.GTreeMinimalSubtree

@@ -23,7 +23,10 @@ The action is free: the stabilizers of vertices and of darts are trivial, so eve
 element is hyperbolic. The translation length of an element is the length of its cyclic
 reduction, the least length of a conjugate (`GTree.cayley_translationLength`); for basis elements
 `a` and `b`, the element `a bⁿ` has translation length `n + 1`, and `a b a⁻¹` has translation
-length `1`. The Cayley tree is minimal, since the action is transitive on vertices.
+length `1`. The Cayley tree is minimal, since the action is transitive on vertices. A basis element
+`a` has translation length `1` and moves the identity vertex by one step, so its axis is the orbit
+of the identity vertex under the powers of `a`, that is, the set of powers of `a`; the axes of two
+distinct basis elements meet only in the identity vertex.
 
 Since the action is free and minimal, the Cayley tree is a JSJ tree of the free group over every
 family of subgroups containing the trivial subgroup, relative to a family of trivial subgroups
@@ -43,6 +46,8 @@ JSJ deformation space (`GTree.IsJSJ.sameDeformationSpace`).
 
 * `TauCeti.GTree.cayley`: the Cayley tree of `FreeGroup α`, a tree for `FreeGroup α`, with
   identity vertex `TauCeti.GTree.cayleyBaseVertex`.
+* `TauCeti.GTree.orbit_cayleyBaseVertex`: the orbit of the identity vertex under a subgroup `H`
+  consists of the elements of `H`.
 * `TauCeti.GTree.cayley_stabilizer_vertex`, `TauCeti.GTree.cayley_stabilizer_dart`: the action is
   free.
 * `TauCeti.GTree.cayley_isHyperbolic_iff`: the hyperbolic elements are the nontrivial ones.
@@ -50,7 +55,7 @@ JSJ deformation space (`GTree.IsJSJ.sameDeformationSpace`).
   reduction.
 * `TauCeti.GTree.cayley_axis_of`, `TauCeti.GTree.cayley_axis_of_inter_axis_of`: the axis of a basis
   element `a` consists of the powers of `a`, and the axes of two distinct basis elements meet only
-  in the identity.
+  in the identity vertex.
 * `TauCeti.GTree.cayley_isJSJ`: the Cayley tree is a JSJ tree of the free group, over a family
   containing the trivial subgroup and relative to trivial subgroups.
 * `TauCeti.GTree.isJSJ_iff_forall_stabilizer_eq_bot_freeGroup`: over the same families, the JSJ
@@ -62,7 +67,7 @@ JSJ deformation space (`GTree.IsJSJ.sameDeformationSpace`).
 ## References
 
 * J.-P. Serre, *Trees*, Chapter I, §3.2 and §6.4.
-* V. Guirardel and G. Levitt, *JSJ decompositions of groups*, Astérisque 395 (2017), §1.1,
+* V. Guirardel and G. Levitt, *JSJ decompositions of groups*, Astérisque 395 (2017), §1.2,
   §3.1, and the paragraph on uniqueness in the Introduction.
 -/
 
@@ -106,6 +111,16 @@ def cayleyBaseVertex (α : Type u) : (cayley α).V :=
 @[simp] theorem cayleyVertexEquiv_cayleyBaseVertex (α : Type u) :
     cayleyVertexEquiv (cayleyBaseVertex α) = 1 :=
   Equiv.apply_symm_apply _ 1
+
+/-- The orbit of the identity vertex of the Cayley tree under a subgroup `H` of the free group
+consists of the elements of `H`. -/
+theorem orbit_cayleyBaseVertex {H : Subgroup (FreeGroup α)} :
+    orbit H (cayleyBaseVertex α) = {v : (cayley α).V | cayleyVertexEquiv v ∈ H} := by
+  ext v
+  simp only [mem_orbit_iff, Set.mem_ofPred_eq]
+  refine ⟨?_, fun hv => ⟨⟨_, hv⟩, cayleyVertexEquiv.injective (by simp)⟩⟩
+  rintro ⟨h, rfl⟩
+  simp [Subgroup.smul_def]
 
 /-! ### The action is free -/
 
@@ -202,29 +217,26 @@ theorem cayley_translationLength_of_mul_of_mul_inv_of (a b : α) :
 theorem cayley_axis_of (a : α) : (cayley α).axis (FreeGroup.of a) =
     {v : (cayley α).V | cayleyVertexEquiv v ∈ Subgroup.zpowers (FreeGroup.of a)} := by
   classical
-  obtain ⟨c, hc⟩ : ∃ c : ℤ → (cayley α).V, ∀ n, cayleyVertexEquiv (c n) = FreeGroup.of a ^ n :=
-    ⟨fun n => cayleyVertexEquiv.symm _, fun n => Equiv.apply_symm_apply _ _⟩
-  -- The powers of `a` form a geodesic line, translated by one step by `a`.
-  have hdist (m n : ℤ) : (cayley α).dist (c m) (c n) = (m - n).natAbs := by
-    refine (SerreGraph.cayley_dist _ _).trans ?_
-    rw [hc, hc, ← zpow_neg, ← zpow_add, FreeGroup.norm_of_zpow]
-    lia
-  rw [axis_eq_range_of_smul_eq_add hdist one_ne_zero fun n => cayleyVertexEquiv.injective (by
-    rw [cayleyVertexEquiv_cayley_smul, hc, hc, mul_self_zpow])]
-  ext v
-  simp only [Set.mem_range, Set.mem_ofPred_eq, Subgroup.mem_zpowers_iff, ← hc]
-  exact exists_congr fun n => cayleyVertexEquiv.injective.eq_iff.symm
+  -- `a` translates the Cayley tree by one step and moves the identity vertex by one step, so its
+  -- axis is the orbit of the identity vertex under the powers of `a`.
+  rw [← orbit_cayleyBaseVertex,
+    orbit_zpowers_eq_axis_of_translationLength_eq_one (cayley_translationLength_of a)]
+  exact mem_axis_iff.mpr
+    ((SerreGraph.cayley_dist _ _).trans (by simp [cayley_translationLength_of]))
 
 /-- The axes of two distinct basis elements in the Cayley tree meet in exactly one vertex, the
-identity. -/
-theorem cayley_axis_of_inter_axis_of {a b : α} (hab : a ≠ b) :
+identity vertex. -/
+@[simp] theorem cayley_axis_of_inter_axis_of {a b : α} (hab : a ≠ b) :
     (cayley α).axis (FreeGroup.of a) ∩ (cayley α).axis (FreeGroup.of b) =
-      {v : (cayley α).V | cayleyVertexEquiv v = 1} := by
-  ext v
-  simp only [cayley_axis_of, Set.mem_inter_iff, Set.mem_ofPred_eq, Subgroup.mem_zpowers_iff]
-  refine ⟨fun ⟨⟨n, hn⟩, m, hm⟩ => ?_, fun h => ⟨⟨0, by rw [h, zpow_zero]⟩, 0, by rw [h, zpow_zero]⟩⟩
-  obtain ⟨rfl, -⟩ := FreeGroup.eq_of_of_zpow_eq_of_zpow hab (hn.trans hm.symm)
-  rw [← hn, zpow_zero]
+      {cayleyBaseVertex α} := by
+  -- The cyclic subgroups generated by distinct basis elements meet trivially.
+  have h : Subgroup.zpowers (FreeGroup.of a) ⊓ Subgroup.zpowers (FreeGroup.of b) = ⊥ := by
+    simpa [Subgroup.zpowers_eq_closure, (Set.disjoint_singleton.mpr hab).inter_eq] using
+      (FreeGroup.closure_image_of_inter {a} {b}).symm
+  refine Set.eq_singleton_iff_unique_mem.mpr
+    ⟨by simp [cayley_axis_of], fun v hv => cayleyVertexEquiv.injective ?_⟩
+  rw [cayleyVertexEquiv_cayleyBaseVertex, ← Subgroup.mem_bot, ← h]
+  simpa [cayley_axis_of] using hv
 
 /-! ### The Cayley tree is a JSJ tree -/
 

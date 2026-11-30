@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.GTree.FixedPoint
 public import TauCeti.GroupTheory.GTree.Line
 public import TauCeti.Combinatorics.Graph.Serre.GeodesicLine
 public import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
 /-!
 # The axis of a hyperbolic automorphism of a tree
@@ -17,9 +18,10 @@ Let `g` act on a tree without inversions, with translation length `ℓ(g) = min_
 *characteristic set* `GTree.axis g` consists of the vertices moved by exactly `ℓ(g)`. For an
 elliptic element it is the set of fixed vertices. For a hyperbolic element it is the *axis*: a
 geodesic line `c : ℤ → V`, with `d(c m, c n) = |m - n|`, on which `g` acts as the translation
-`g • c n = c (n + ℓ(g))`. The axis is the only geodesic line invariant under `g`, it is contained
-in every nonempty convex set of vertices invariant under `g`, so that it is the convex hull of the
-orbit of any of its vertices under the powers of `g`, and every vertex `v` satisfies
+`g • c n = c (n + ℓ(g))`; in particular, when `ℓ(g) = 1`, the axis is the orbit of any of its
+vertices under the powers of `g`. The axis is the only geodesic line invariant under `g`, it is
+contained in every nonempty convex set of vertices invariant under `g`, so that it is the convex
+hull of the orbit of any of its vertices under the powers of `g`, and every vertex `v` satisfies
 `d(v, g v) = ℓ(g) + 2 d(v, axis)`.
 
 The argument follows Serre. At a vertex `x` moved by `ℓ(g)`, the geodesic from `x` to `g • x`
@@ -51,6 +53,8 @@ nonzero power of a hyperbolic element has the same axis.
   lies in every nonempty convex invariant set, and it is the unique invariant geodesic line.
 * `TauCeti.GTree.IsHyperbolic.orbitHull_zpowers_eq_axis`: the axis is the convex hull of the orbit
   of any of its vertices under the powers of `g`.
+* `TauCeti.GTree.orbit_zpowers_eq_axis_of_translationLength_eq_one`: if `ℓ(g) = 1`, the axis is
+  the orbit of any of its vertices under the powers of `g`.
 * `TauCeti.GTree.axis_eq_range_of_smul_eq_add`, `TauCeti.GTree.isHyperbolic_of_smul_eq_add`: a
   geodesic line translated by `g` by a nonzero amount `t` is the axis of `g`, which is then
   hyperbolic; `TauCeti.GTree.translationLength_eq_natAbs_of_smul_eq_add`: `ℓ(g) = |t|` for every
@@ -64,7 +68,7 @@ nonzero power of a hyperbolic element has the same axis.
 ## References
 
 * J.-P. Serre, *Trees*, Chapter I, §6.4, Propositions 24 and 25.
-* V. Guirardel and G. Levitt, *JSJ decompositions of groups*, Astérisque 395 (2017), §1.1 and
+* V. Guirardel and G. Levitt, *JSJ decompositions of groups*, Astérisque 395 (2017), §1.2 and
   the appendix.
 -/
 
@@ -451,6 +455,18 @@ theorem IsHyperbolic.orbitHull_zpowers_eq_axis {g : G} (hg : T.IsHyperbolic g) {
       (fun _ => smul_mem_orbitHull_iff (Subgroup.mem_zpowers g)) (orbitHull_nonempty T _ x))
   obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp hh
   exact (zpow_smul_mem_axis_iff n).mpr hx
+
+/-- The axis of an element `g` of translation length one is the orbit of any of its vertices under
+the powers of `g`. -/
+theorem orbit_zpowers_eq_axis_of_translationLength_eq_one {g : G}
+    (hg : T.translationLength g = 1) {x : T.V} (hx : x ∈ T.axis g) :
+    orbit (Subgroup.zpowers g) x = T.axis g := by
+  -- The axis is a geodesic line through `x`, on which `g` acts as the translation by one step.
+  obtain ⟨c, rfl, -, hgc, hc⟩ :=
+    (translationLength_pos_iff.mp (by omega) : T.IsHyperbolic g).exists_range_eq_axis hx
+  rw [hg, Nat.cast_one] at hgc
+  ext v
+  simp [← hc, mem_orbit_zpowers_iff, zpow_smul_eq_add_zsmul hgc]
 
 /-! ### Displacement and the distance to the characteristic set -/
 
