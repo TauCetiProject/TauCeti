@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+public import TauCeti.Topology.Algebra.Module.Quotient
+public import TauCeti.Topology.Algebra.Module.Submodule
 import Mathlib.Tactic.Abel
+import Mathlib.Topology.Algebra.Module.Equiv.Prod
 
 /-!
 # Schur complements of block operators
@@ -18,7 +22,7 @@ A continuous linear map `M : E₁ × E₂ → F₁ × F₂` is a `2 × 2` block 
 written `((A.coprod B).prod (C.coprod D))`. When the block `A : E₁ ≃L[R] F₁` is invertible, the
 equation `M x = y` can be solved for `x₁ = A⁻¹ (y₁ - B x₂)`, and what remains is an equation for
 `x₂` alone, governed by the **Schur complement** `S = D - C A⁻¹ B : E₂ → F₂`
-(`ContinuousLinearEquiv.schurComplement`):
+(`ContinuousLinearMap.schurComplement`):
 
 `S x₂ = y₂ - C A⁻¹ y₁`
 
@@ -32,14 +36,18 @@ Explicitly, `M` has the LDU factorization
 
 `M = (1 0; C A⁻¹ 1) ∘ (A ⊕ S) ∘ (1 A⁻¹ B; 0 1)`
 
-(`ContinuousLinearEquiv.coprod_prod_coprod_eq_comp`), in which the outer factors are continuous
-linear equivalences. Consequently every invertibility property of `M` is the corresponding
-property of `S`:
+(`ContinuousLinearEquiv.coprod_prod_coprod_eq_comp` and the unitriangular shear form
+`ContinuousLinearEquiv.coprod_prod_coprod_eq_schurLowerEquiv_comp_prodMap_comp_schurUpperEquiv`),
+in which the outer factors are continuous linear equivalences. Consequently every invertibility
+property of `M` is the corresponding property of `S`:
 
 * `x` lies in the kernel of `M` exactly when `x₂` lies in the kernel of `S` and
-  `x₁ = -A⁻¹ B x₂` (`ContinuousLinearEquiv.mem_ker_coprod_prod_coprod_iff`);
+  `x₁ = -A⁻¹ B x₂` (`ContinuousLinearEquiv.mem_ker_coprod_prod_coprod_iff`), giving a continuous
+  linear equivalence `M.ker ≃L[R] S.ker` (`ContinuousLinearEquiv.kerCoprodProdCoprodEquiv`);
 * `y` lies in the range of `M` exactly when `y₂ - C A⁻¹ y₁` lies in the range of `S`
-  (`ContinuousLinearEquiv.mem_range_coprod_prod_coprod_iff`);
+  (`ContinuousLinearEquiv.mem_range_coprod_prod_coprod_iff`), giving a continuous linear
+  equivalence `(F₁ × F₂) ⧸ M.range ≃L[R] F₂ ⧸ S.range`
+  (`ContinuousLinearEquiv.cokerCoprodProdCoprodEquiv`);
 * `M` is injective, surjective, or invertible exactly when `S` is
   (`ContinuousLinearEquiv.injective_coprod_prod_coprod_iff`,
   `ContinuousLinearEquiv.surjective_coprod_prod_coprod_iff`,
@@ -66,6 +74,99 @@ public section
 
 open ContinuousLinearMap
 
+namespace ContinuousLinearMap
+
+section SchurComplement
+
+variable {R E₁ E₂ F₁ F₂ : Type*} [Ring R]
+  [TopologicalSpace E₁] [AddCommGroup E₁] [Module R E₁]
+  [TopologicalSpace E₂] [AddCommGroup E₂] [Module R E₂]
+  [TopologicalSpace F₁] [AddCommGroup F₁] [Module R F₁]
+  [TopologicalSpace F₂] [AddCommGroup F₂] [Module R F₂] [IsTopologicalAddGroup F₂]
+
+variable (A : E₁ →L[R] F₁) (B : E₂ →L[R] F₁) (C : E₁ →L[R] F₂) (D : E₂ →L[R] F₂)
+
+/-- The **Schur complement** `D - C A⁻¹ B : E₂ → F₂` of the block `A` in the block operator
+`(A B; C D) : E₁ × E₂ → F₁ × F₂`, using `ContinuousLinearMap.inverse` (which is `0` when `A` is
+not invertible). -/
+noncomputable def schurComplement : E₂ →L[R] F₂ :=
+  D - C ∘L A.inverse ∘L B
+
+/-- Defining formula for `ContinuousLinearMap.schurComplement`. -/
+theorem schurComplement_def :
+    A.schurComplement B C D = D - C ∘L A.inverse ∘L B :=
+  (rfl)
+
+/-- Pointwise formula for `ContinuousLinearMap.schurComplement`. -/
+@[simp]
+theorem schurComplement_apply (x : E₂) :
+    A.schurComplement B C D x = D x - C (A.inverse (B x)) :=
+  (rfl)
+
+/-- The lower unitriangular shear equivalence `(y₁, y₂) ↦ (y₁, y₂ + C (A.inverse y₁))` used in
+block row-elimination for the Schur complement. -/
+noncomputable def schurLowerEquiv (A : E₁ →L[R] F₁) (C : E₁ →L[R] F₂) :
+    (F₁ × F₂) ≃L[R] (F₁ × F₂) :=
+  (ContinuousLinearEquiv.refl R F₁).skewProd (.refl R F₂) (C ∘L A.inverse)
+
+/-- Pointwise formula for `ContinuousLinearMap.schurLowerEquiv`. -/
+@[simp]
+theorem schurLowerEquiv_apply (A : E₁ →L[R] F₁) (C : E₁ →L[R] F₂) (y : F₁ × F₂) :
+    A.schurLowerEquiv C y = (y.1, y.2 + C (A.inverse y.1)) := by
+  simp [schurLowerEquiv, ContinuousLinearEquiv.skewProd_apply]
+
+/-- Pointwise formula for `(ContinuousLinearMap.schurLowerEquiv).symm`. -/
+@[simp]
+theorem schurLowerEquiv_symm_apply (A : E₁ →L[R] F₁) (C : E₁ →L[R] F₂) (y : F₁ × F₂) :
+    (A.schurLowerEquiv C).symm y = (y.1, y.2 - C (A.inverse y.1)) := by
+  simp [schurLowerEquiv, ContinuousLinearEquiv.skewProd_symm_apply]
+
+/-- When the bottom-left block vanishes, `schurLowerEquiv` is the identity equivalence. -/
+@[simp]
+theorem schurLowerEquiv_zero_right (A : E₁ →L[R] F₁) :
+    A.schurLowerEquiv (0 : E₁ →L[R] F₂) = .refl R (F₁ × F₂) := by
+  ext y <;> simp
+
+section UpperShear
+
+variable [IsTopologicalAddGroup E₁]
+
+omit [IsTopologicalAddGroup F₂] in
+/-- The upper unitriangular shear equivalence `(x₁, x₂) ↦ (x₁ + A.inverse (B x₂), x₂)` used in
+block column-elimination for the Schur complement. -/
+noncomputable def schurUpperEquiv (A : E₁ →L[R] F₁) (B : E₂ →L[R] F₁) :
+    (E₁ × E₂) ≃L[R] (E₁ × E₂) :=
+  ((ContinuousLinearEquiv.prodComm R E₁ E₂).trans
+    ((ContinuousLinearEquiv.refl R E₂).skewProd (.refl R E₁) (A.inverse ∘L B))).trans
+    (.prodComm R E₂ E₁)
+
+omit [IsTopologicalAddGroup F₂] in
+/-- Pointwise formula for `ContinuousLinearMap.schurUpperEquiv`. -/
+@[simp]
+theorem schurUpperEquiv_apply (A : E₁ →L[R] F₁) (B : E₂ →L[R] F₁) (x : E₁ × E₂) :
+    A.schurUpperEquiv B x = (x.1 + A.inverse (B x.2), x.2) := by
+  simp [schurUpperEquiv, ContinuousLinearEquiv.skewProd_apply]
+
+omit [IsTopologicalAddGroup F₂] in
+/-- Pointwise formula for `(ContinuousLinearMap.schurUpperEquiv).symm`. -/
+@[simp]
+theorem schurUpperEquiv_symm_apply (A : E₁ →L[R] F₁) (B : E₂ →L[R] F₁) (x : E₁ × E₂) :
+    (A.schurUpperEquiv B).symm x = (x.1 - A.inverse (B x.2), x.2) := by
+  simp [schurUpperEquiv, ContinuousLinearEquiv.skewProd_symm_apply]
+
+omit [IsTopologicalAddGroup F₂] in
+/-- When the top-right block vanishes, `schurUpperEquiv` is the identity equivalence. -/
+@[simp]
+theorem schurUpperEquiv_zero_right (A : E₁ →L[R] F₁) :
+    A.schurUpperEquiv (0 : E₂ →L[R] F₁) = .refl R (E₁ × E₂) := by
+  ext x <;> simp
+
+end UpperShear
+
+end SchurComplement
+
+end ContinuousLinearMap
+
 namespace ContinuousLinearEquiv
 
 variable {R E₁ E₂ F₁ F₂ : Type*} [Ring R]
@@ -76,27 +177,6 @@ variable {R E₁ E₂ F₁ F₂ : Type*} [Ring R]
 
 variable (A : E₁ ≃L[R] F₁) (B : E₂ →L[R] F₁) (C : E₁ →L[R] F₂) (D : E₂ →L[R] F₂)
 
-/-- The **Schur complement** `D - C A⁻¹ B : E₂ → F₂` of the invertible block `A` in the block
-operator `(A B; C D) : E₁ × E₂ → F₁ × F₂`. -/
-def schurComplement : E₂ →L[R] F₂ :=
-  D - C ∘L (A.symm : F₁ →L[R] E₁) ∘L B
-
-theorem schurComplement_def :
-    A.schurComplement B C D = D - C ∘L (A.symm : F₁ →L[R] E₁) ∘L B :=
-  (rfl)
-
-@[simp]
-theorem schurComplement_apply (x : E₂) :
-    A.schurComplement B C D x = D x - C (A.symm (B x)) :=
-  (rfl)
-
-/-- The Schur complement written with the inverse `ContinuousLinearMap.inverse` of the block `A`
-viewed as a continuous linear map. This is the form taken by the Schur complement of a family of
-block operators whose upper left block is invertible at the points of interest. -/
-theorem schurComplement_eq_sub_comp_inverse :
-    A.schurComplement B C D = D - C ∘L (A : E₁ →L[R] F₁).inverse ∘L B := by
-  rw [inverse_equiv, schurComplement_def]
-
 variable [ContinuousAdd F₁]
 
 /-- **Solving a block system.** With `A` invertible, `M (x₁, x₂) = (y₁, y₂)` determines
@@ -105,11 +185,11 @@ complement `S = D - C A⁻¹ B`. -/
 theorem coprod_prod_coprod_apply_eq_iff {x : E₁ × E₂} {y : F₁ × F₂} :
     ((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) x = y ↔
       x.1 = A.symm (y.1 - B x.2) ∧
-        (A.schurComplement B C D) x.2 = y.2 - C (A.symm y.1) := by
+        ((A : E₁ →L[R] F₁).schurComplement B C D) x.2 = y.2 - C (A.symm y.1) := by
   obtain ⟨x₁, x₂⟩ := x
   obtain ⟨y₁, y₂⟩ := y
   simp only [ContinuousLinearMap.prod_apply, coprod_apply, coe_coe, Prod.mk.injEq,
-    schurComplement_apply]
+    schurComplement_apply, inverse_equiv]
   constructor
   · rintro ⟨rfl, rfl⟩
     refine ⟨by simp, ?_⟩
@@ -125,7 +205,7 @@ when its second component `x₂` lies in the kernel of the Schur complement `D -
 first component is `-A⁻¹ B x₂`. -/
 theorem mem_ker_coprod_prod_coprod_iff {x : E₁ × E₂} :
     x ∈ (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).ker ↔
-      x.1 = -A.symm (B x.2) ∧ x.2 ∈ (A.schurComplement B C D).ker := by
+      x.1 = -A.symm (B x.2) ∧ x.2 ∈ ((A : E₁ →L[R] F₁).schurComplement B C D).ker := by
   rw [LinearMap.mem_ker, LinearMap.mem_ker]
   exact (coprod_prod_coprod_apply_eq_iff A B C D (y := 0)).trans (by simp)
 
@@ -133,7 +213,7 @@ theorem mem_ker_coprod_prod_coprod_iff {x : E₁ × E₂} :
 complement `D - C A⁻¹ B` is. -/
 theorem injective_coprod_prod_coprod_iff :
     Function.Injective (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)) ↔
-      Function.Injective (A.schurComplement B C D) := by
+      Function.Injective ((A : E₁ →L[R] F₁).schurComplement B C D) := by
   simp only [injective_iff_map_eq_zero]
   constructor
   · intro h z hz
@@ -148,7 +228,7 @@ theorem injective_coprod_prod_coprod_iff :
 exactly when `y₂ - C A⁻¹ y₁` lies in the range of its Schur complement `D - C A⁻¹ B`. -/
 theorem mem_range_coprod_prod_coprod_iff {y : F₁ × F₂} :
     y ∈ (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).range ↔
-      y.2 - C (A.symm y.1) ∈ (A.schurComplement B C D).range := by
+      y.2 - C (A.symm y.1) ∈ ((A : E₁ →L[R] F₁).schurComplement B C D).range := by
   simp only [LinearMap.mem_range]
   constructor
   · rintro ⟨x, hx⟩
@@ -160,7 +240,7 @@ theorem mem_range_coprod_prod_coprod_iff {y : F₁ × F₂} :
 complement `D - C A⁻¹ B` is. -/
 theorem surjective_coprod_prod_coprod_iff :
     Function.Surjective (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)) ↔
-      Function.Surjective (A.schurComplement B C D) := by
+      Function.Surjective ((A : E₁ →L[R] F₁).schurComplement B C D) := by
   constructor
   · intro h z
     obtain ⟨x₂, hx₂⟩ := (mem_range_coprod_prod_coprod_iff A B C D (y := (0, z))).1 (h _)
@@ -168,9 +248,113 @@ theorem surjective_coprod_prod_coprod_iff :
   · intro h y
     exact (mem_range_coprod_prod_coprod_iff A B C D).2 (h _)
 
-section Factorization
+/-- **Cokernel reduction for a block operator.** The row-elimination equivalence `schurLowerEquiv`
+induces a continuous linear equivalence between the cokernel of a block operator with invertible
+upper left block `A` and the cokernel of its Schur complement `D - C A⁻¹ B`. -/
+noncomputable def cokerCoprodProdCoprodEquiv :
+    ((F₁ × F₂) ⧸ (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).range) ≃L[R]
+      (F₂ ⧸ ((A : E₁ →L[R] F₁).schurComplement B C D).range) :=
+  let M := ((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)
+  let S := (A : E₁ →L[R] F₁).schurComplement B C D
+  let L := (A : E₁ →L[R] F₁).schurLowerEquiv C
+  have hrange : M.range.map L.symm.toLinearMap = (A : E₁ →L[R] F₁).range.prod S.range := by
+    ext y
+    have htop : (A : E₁ →L[R] F₁).range = ⊤ := LinearMap.range_eq_top.mpr A.surjective
+    simp only [Submodule.mem_map, Submodule.mem_prod, htop, Submodule.mem_top, true_and]
+    constructor
+    · rintro ⟨z, hz, rfl⟩
+      simpa [L, S] using (mem_range_coprod_prod_coprod_iff A B C D).mp hz
+    · intro hy
+      refine ⟨L y, (mem_range_coprod_prod_coprod_iff A B C D).mpr ?_, L.symm_apply_apply y⟩
+      simpa [L, S] using hy
+  have htop : (A : E₁ →L[R] F₁).range = ⊤ := LinearMap.range_eq_top.mpr A.surjective
+  haveI : Subsingleton (F₁ ⧸ (A : E₁ →L[R] F₁).range) := by
+    rw [htop]
+    infer_instance
+  letI : Unique (F₁ ⧸ (A : E₁ →L[R] F₁).range) := uniqueOfSubsingleton 0
+  (L.symm.quotientEquiv M.range ((A : E₁ →L[R] F₁).range.prod S.range) hrange).trans
+    (((A : E₁ →L[R] F₁).range.quotientProdContEquiv S.range).trans
+      (ContinuousLinearEquiv.uniqueProd R (F₂ ⧸ S.range) (F₁ ⧸ (A : E₁ →L[R] F₁).range)))
 
-variable [ContinuousAdd E₂]
+/-- On a quotient representative `y : F₁ × F₂`, `cokerCoprodProdCoprodEquiv` takes the class of
+`y.2 - C (A.symm y.1)`. -/
+theorem cokerCoprodProdCoprodEquiv_apply_mk (y : F₁ × F₂) :
+    cokerCoprodProdCoprodEquiv A B C D (Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (y.2 - C (A.symm y.1)) := by
+  rw [cokerCoprodProdCoprodEquiv, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.quotientEquiv_mk,
+    ContinuousLinearMap.schurLowerEquiv_symm_apply, ContinuousLinearMap.inverse_equiv,
+    Submodule.quotientProdContEquiv_apply_mk, ContinuousLinearEquiv.uniqueProd_apply]
+  simp only [ContinuousLinearEquiv.coe_coe]
+
+/-- `(cokerCoprodProdCoprodEquiv A B C D).symm` sends the class of `y₀ : F₂` to the class of
+`(0, y₀)`. -/
+theorem cokerCoprodProdCoprodEquiv_symm_apply_mk (y₀ : F₂) :
+    (cokerCoprodProdCoprodEquiv A B C D).symm (Submodule.Quotient.mk y₀) =
+      Submodule.Quotient.mk (0, y₀) := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, cokerCoprodProdCoprodEquiv_apply_mk]
+  simp
+
+section KernelEquiv
+
+variable [IsTopologicalAddGroup E₁]
+
+/-- **Kernel reduction for a block operator.** The column-elimination equivalence `schurUpperEquiv`
+induces a continuous linear equivalence between the kernel of a block operator with invertible upper
+left block `A` and the kernel of its Schur complement `D - C A⁻¹ B`. -/
+noncomputable def kerCoprodProdCoprodEquiv :
+    (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).ker ≃L[R]
+      ((A : E₁ →L[R] F₁).schurComplement B C D).ker :=
+  let M := ((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)
+  let S := (A : E₁ →L[R] F₁).schurComplement B C D
+  let U := (A : E₁ →L[R] F₁).schurUpperEquiv B
+  have hker : M.ker.map (U : (E₁ × E₂) →ₗ[R] E₁ × E₂) = (A : E₁ →L[R] F₁).ker.prod S.ker := by
+    ext x
+    have hbot : (A : E₁ →L[R] F₁).ker = ⊥ := LinearMap.ker_eq_bot.mpr A.injective
+    simp only [Submodule.mem_map, Submodule.mem_prod, hbot, Submodule.mem_bot]
+    constructor
+    · rintro ⟨z, hz, rfl⟩
+      obtain ⟨hz₁, hz₂⟩ := (mem_ker_coprod_prod_coprod_iff A B C D).mp hz
+      refine ⟨?_, ?_⟩
+      · simp [U, hz₁]
+      · simpa [U, S] using hz₂
+    · rintro ⟨hx₁, hx₂⟩
+      refine ⟨U.symm x, (mem_ker_coprod_prod_coprod_iff A B C D).mpr ?_, U.apply_symm_apply x⟩
+      refine ⟨?_, ?_⟩
+      · simp [U, hx₁]
+      · simpa [U, S] using hx₂
+  have hbot : (A : E₁ →L[R] F₁).ker = ⊥ := LinearMap.ker_eq_bot.mpr A.injective
+  haveI : Subsingleton (A : E₁ →L[R] F₁).ker := by
+    rw [hbot]
+    infer_instance
+  letI : Unique (A : E₁ →L[R] F₁).ker := uniqueOfSubsingleton 0
+  (U.ofSubmodules M.ker ((A : E₁ →L[R] F₁).ker.prod S.ker) hker).trans
+    (((A : E₁ →L[R] F₁).ker.prodContEquiv S.ker).trans
+      (ContinuousLinearEquiv.uniqueProd R S.ker (A : E₁ →L[R] F₁).ker))
+
+/-- `kerCoprodProdCoprodEquiv` projects a kernel vector to its second component. -/
+theorem coe_kerCoprodProdCoprodEquiv_apply
+    (x : (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).ker) :
+    (kerCoprodProdCoprodEquiv A B C D x : E₂) = (x : E₁ × E₂).2 := by
+  rw [kerCoprodProdCoprodEquiv, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.uniqueProd_apply,
+    Submodule.coe_prodContEquiv_apply_snd, ContinuousLinearEquiv.ofSubmodules_apply,
+    ContinuousLinearMap.schurUpperEquiv_apply]
+
+/-- `(kerCoprodProdCoprodEquiv A B C D).symm` lifts `k` in the Schur kernel to
+`(-A.symm (B k), k)`. -/
+theorem coe_kerCoprodProdCoprodEquiv_symm_apply
+    (k : ((A : E₁ →L[R] F₁).schurComplement B C D).ker) :
+    ((kerCoprodProdCoprodEquiv A B C D).symm k : E₁ × E₂) = (-A.symm (B k), (k : E₂)) := by
+  let v : (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).ker :=
+    ⟨(-A.symm (B k), (k : E₂)), (mem_ker_coprod_prod_coprod_iff A B C D).mpr ⟨rfl, k.property⟩⟩
+  have hv : kerCoprodProdCoprodEquiv A B C D v = k :=
+    Subtype.ext (coe_kerCoprodProdCoprodEquiv_apply A B C D v)
+  exact congrArg Subtype.val ((ContinuousLinearEquiv.symm_apply_eq _).mpr hv.symm)
+
+end KernelEquiv
+
+section Factorization
 
 section ContinuousAdd
 
@@ -181,43 +365,44 @@ the composite of a lower unitriangular operator, the block-diagonal operator `A 
 Schur complement `S = D - C A⁻¹ B`, and an upper unitriangular operator. -/
 theorem coprod_prod_coprod_eq_comp :
     ((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) =
-      (((ContinuousLinearMap.id R F₁).coprod 0).prod
+      ((ContinuousLinearMap.fst R F₁ F₂).prod
           ((C ∘L (A.symm : F₁ →L[R] E₁)).coprod (.id R F₂))) ∘L
-        ((A : E₁ →L[R] F₁).prodMap (A.schurComplement B C D)) ∘L
+        ((A : E₁ →L[R] F₁).prodMap ((A : E₁ →L[R] F₁).schurComplement B C D)) ∘L
           (((ContinuousLinearMap.id R E₁).coprod ((A.symm : F₁ →L[R] E₁) ∘L B)).prod
-            ((0 : E₁ →L[R] E₂).coprod (.id R E₂))) := by
-  ext x <;> simp
+            (ContinuousLinearMap.snd R E₁ E₂)) := by
+  ext x <;> simp [inverse_equiv]
 
 end ContinuousAdd
 
 variable [IsTopologicalAddGroup E₁]
 
-/-- A block operator with invertible upper left block `A` is the block-diagonal operator `A ⊕ S`,
-with the Schur complement `S = D - C A⁻¹ B`, up to continuous linear equivalences of its domain
-and codomain. The equivalences are the unitriangular factors of
-`ContinuousLinearEquiv.coprod_prod_coprod_eq_comp`. -/
-theorem exists_coprod_prod_coprod_eq_comp_prodMap_comp :
-    ∃ (L : (F₁ × F₂) ≃L[R] F₁ × F₂) (U : (E₁ × E₂) ≃L[R] E₁ × E₂),
-      ((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) =
-        (L : F₁ × F₂ →L[R] F₁ × F₂) ∘L
-          ((A : E₁ →L[R] F₁).prodMap (A.schurComplement B C D)) ∘L
-            (U : E₁ × E₂ →L[R] E₁ × E₂) := by
-  let T : E₂ →L[R] E₁ := (A.symm : F₁ →L[R] E₁) ∘L B
-  refine ⟨(ContinuousLinearEquiv.refl R F₁).skewProd (.refl R F₂) (C ∘L (A.symm : F₁ →L[R] E₁)),
-    .ofContinuousLinearMap (((ContinuousLinearMap.id R E₁).coprod T).prod (snd R E₁ E₂))
-      (((ContinuousLinearMap.id R E₁).coprod (-T)).prod (snd R E₁ E₂)) ?_ ?_, ?_⟩
-  · ext x <;> simp
-  · ext x <;> simp
-  · rw [coprod_prod_coprod_eq_comp]
-    ext x <;> simp [T, add_comm]
+/-- Explicit LDU factorization of a block operator with invertible upper left block `A` using
+the named unitriangular shear equivalences `ContinuousLinearMap.schurLowerEquiv` and
+`ContinuousLinearMap.schurUpperEquiv`. -/
+theorem coprod_prod_coprod_eq_schurLowerEquiv_comp_prodMap_comp_schurUpperEquiv :
+    ((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D) =
+      ((A : E₁ →L[R] F₁).schurLowerEquiv C : (F₁ × F₂) →L[R] F₁ × F₂) ∘L
+        ((A : E₁ →L[R] F₁).prodMap ((A : E₁ →L[R] F₁).schurComplement B C D)) ∘L
+          ((A : E₁ →L[R] F₁).schurUpperEquiv B : (E₁ × E₂) →L[R] E₁ × E₂) := by
+  have hL :
+      ((ContinuousLinearMap.fst R F₁ F₂).prod
+          ((C ∘L (A.symm : F₁ →L[R] E₁)).coprod (.id R F₂))) =
+        ((A : E₁ →L[R] F₁).schurLowerEquiv C : (F₁ × F₂) →L[R] F₁ × F₂) := by
+    ext y <;> simp [schurLowerEquiv_apply, inverse_equiv, add_comm]
+  have hU :
+      (((ContinuousLinearMap.id R E₁).coprod ((A.symm : F₁ →L[R] E₁) ∘L B)).prod
+          (ContinuousLinearMap.snd R E₁ E₂)) =
+        ((A : E₁ →L[R] F₁).schurUpperEquiv B : (E₁ × E₂) →L[R] E₁ × E₂) := by
+    ext x <;> simp [schurUpperEquiv_apply, inverse_equiv]
+  rw [coprod_prod_coprod_eq_comp A B C D, hL, hU]
 
 /-- A block operator with invertible upper left block `A` is invertible exactly when its Schur
 complement `D - C A⁻¹ B` is. -/
 theorem isInvertible_coprod_prod_coprod_iff :
     (((A : E₁ →L[R] F₁).coprod B).prod (C.coprod D)).IsInvertible ↔
-      (A.schurComplement B C D).IsInvertible := by
-  obtain ⟨L, U, h⟩ := exists_coprod_prod_coprod_eq_comp_prodMap_comp A B C D
-  rw [h, isInvertible_equiv_comp, isInvertible_comp_equiv, isInvertible_prodMap_iff]
+      ((A : E₁ →L[R] F₁).schurComplement B C D).IsInvertible := by
+  rw [coprod_prod_coprod_eq_schurLowerEquiv_comp_prodMap_comp_schurUpperEquiv,
+    isInvertible_equiv_comp, isInvertible_comp_equiv, isInvertible_prodMap_iff]
   simp
 
 end Factorization
@@ -237,14 +422,14 @@ Each term on the right contains one difference of blocks, so the Schur complemen
 blocks as long as the inverse `A⁻¹` stays bounded. -/
 theorem schurComplement_sub_schurComplement (A' : E₁ ≃L[R] F₁) (B' : E₂ →L[R] F₁)
     (C' : E₁ →L[R] F₂) (D' : E₂ →L[R] F₂) :
-    A.schurComplement B C D - A'.schurComplement B' C' D' =
+    (A : E₁ →L[R] F₁).schurComplement B C D - (A' : E₁ →L[R] F₁).schurComplement B' C' D' =
       D - D' - (C - C') ∘L (A.symm : F₁ →L[R] E₁) ∘L B +
         C' ∘L (A'.symm : F₁ →L[R] E₁) ∘L ((A : E₁ →L[R] F₁) - (A' : E₁ →L[R] F₁)) ∘L
           (A.symm : F₁ →L[R] E₁) ∘L B -
         C' ∘L (A'.symm : F₁ →L[R] E₁) ∘L (B - B') := by
   ext x
-  simp only [sub_apply, add_apply, comp_apply, schurComplement_apply, coe_coe, map_sub,
-    apply_symm_apply, symm_apply_apply]
+  simp only [sub_apply, add_apply, comp_apply, schurComplement_apply, inverse_equiv, coe_coe,
+    map_sub, apply_symm_apply, symm_apply_apply]
   rw [C'.map_sub, C'.map_sub]
   abel
 

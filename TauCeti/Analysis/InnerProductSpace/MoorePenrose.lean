@@ -49,8 +49,10 @@ equivalence.
 
 * `LinearMap.IsMoorePenroseInverse.unique`: Moore–Penrose inverses are unique. This holds in
   arbitrary inner product spaces.
-* `LinearMap.isMoorePenroseInverse_adjoint_iff`: `B` is a Moore–Penrose inverse of `A` if and
-  only if `B†` is one of `A†`.
+* `LinearMap.isMoorePenroseInverse_adjoint_iff` and
+  `ContinuousLinearMap.isMoorePenroseInverse_adjoint_iff`: `B` is a Moore–Penrose inverse of `A`
+  if and only if `B†` is one of `A†` (for finite-dimensional linear maps and for bounded operators
+  between Hilbert spaces, respectively).
 * `LinearMap.isMoorePenroseInverse_moorePenroseInverse`: the singular-system construction
   satisfies the Penrose equations.
 * `LinearMap.isMoorePenroseInverse_iff_eq_moorePenroseInverse`: the Penrose equations
@@ -68,11 +70,11 @@ public section
 
 open Module InnerProductSpace
 
-namespace LinearMap
-
 variable {𝕜 E F : Type*} [RCLike 𝕜]
 
 local notation "⟪" x ", " y "⟫" => inner 𝕜 x y
+
+namespace LinearMap
 
 section Seminormed
 
@@ -176,18 +178,69 @@ theorem unique (hB : IsMoorePenroseInverse A B) (hC : IsMoorePenroseInverse A C)
   rw [← hB.apply_apply_apply' y, ← hC.apply_apply_apply' y]
   exact (LinearMap.congr_fun hBA (B y)).trans (congrArg C (LinearMap.congr_fun hAB y))
 
+end IsMoorePenroseInverse
+
+end LinearMap
+
+namespace ContinuousLinearMap
+
+open scoped InnerProduct
+
+variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+
+/-- For bounded operators between Hilbert spaces, the Moore–Penrose relation is preserved by taking
+Hilbert adjoints. -/
+theorem isMoorePenroseInverse_adjoint {A : E →L[𝕜] F} {B : F →L[𝕜] E}
+    (h : LinearMap.IsMoorePenroseInverse (A : E →ₗ[𝕜] F) (B : F →ₗ[𝕜] E)) :
+    LinearMap.IsMoorePenroseInverse (A† : F →ₗ[𝕜] E) (B† : E →ₗ[𝕜] F) where
+  comp_comp_self := by
+    simpa only [← toLinearMap_comp] using congrArg ContinuousLinearMap.toLinearMap <|
+      adjoint_comp_comp_self (coe_inj.mp (by simpa only [toLinearMap_comp] using h.comp_comp_self))
+  comp_comp_self' := by
+    simpa only [← toLinearMap_comp] using congrArg ContinuousLinearMap.toLinearMap <|
+      adjoint_comp_comp_self (coe_inj.mp (by simpa only [toLinearMap_comp] using h.comp_comp_self'))
+  isSymmetric_comp := by
+    rw [← toLinearMap_comp,
+      adjoint_comp_adjoint_of_isSelfAdjoint
+        (by simpa only [isSelfAdjoint_iff_isSymmetric, toLinearMap_comp] using h.isSymmetric_comp'),
+      toLinearMap_comp]
+    exact h.isSymmetric_comp'
+  isSymmetric_comp' := by
+    rw [← toLinearMap_comp,
+      adjoint_comp_adjoint_of_isSelfAdjoint
+        (by simpa only [isSelfAdjoint_iff_isSymmetric, toLinearMap_comp] using h.isSymmetric_comp),
+      toLinearMap_comp]
+    exact h.isSymmetric_comp
+
+/-- For bounded operators between Hilbert spaces, `B†` is a Moore–Penrose inverse of `A†` if and
+only if `B` is a Moore–Penrose inverse of `A`. -/
+@[simp]
+theorem isMoorePenroseInverse_adjoint_iff {A : E →L[𝕜] F} {B : F →L[𝕜] E} :
+    LinearMap.IsMoorePenroseInverse (A† : F →ₗ[𝕜] E) (B† : E →ₗ[𝕜] F) ↔
+      LinearMap.IsMoorePenroseInverse (A : E →ₗ[𝕜] F) (B : F →ₗ[𝕜] E) :=
+  ⟨fun h ↦ by simpa using isMoorePenroseInverse_adjoint h, isMoorePenroseInverse_adjoint⟩
+
+end ContinuousLinearMap
+
+namespace LinearMap
+
+variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+namespace IsMoorePenroseInverse
+
+variable {A : E →ₗ[𝕜] F} {B : F →ₗ[𝕜] E}
+
 /-- The Moore–Penrose relation is compatible with adjoints: if `B` is a Moore–Penrose inverse of
 `A`, then `B†` is a Moore–Penrose inverse of `A†`. -/
 protected theorem adjoint [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
-    (h : IsMoorePenroseInverse A B) : IsMoorePenroseInverse A.adjoint B.adjoint where
-  comp_comp_self := by rw [← adjoint_comp, ← adjoint_comp, comp_assoc, h.comp_comp_self]
-  comp_comp_self' := by rw [← adjoint_comp, ← adjoint_comp, comp_assoc, h.comp_comp_self']
-  isSymmetric_comp := by
-    rw [← adjoint_comp, h.isSymmetric_comp'.adjoint_eq]
-    exact h.isSymmetric_comp'
-  isSymmetric_comp' := by
-    rw [← adjoint_comp, h.isSymmetric_comp.adjoint_eq]
-    exact h.isSymmetric_comp
+    (h : IsMoorePenroseInverse A B) : IsMoorePenroseInverse A.adjoint B.adjoint := by
+  have := FiniteDimensional.completeSpace 𝕜 E
+  have := FiniteDimensional.completeSpace 𝕜 F
+  rw [adjoint_eq_toCLM_adjoint, adjoint_eq_toCLM_adjoint]
+  exact ContinuousLinearMap.isMoorePenroseInverse_adjoint (A := A.toContinuousLinearMap)
+    (B := B.toContinuousLinearMap) (by simpa only [coe_toContinuousLinearMap] using h)
 
 end IsMoorePenroseInverse
 
@@ -195,8 +248,13 @@ end IsMoorePenroseInverse
 of `A†`. -/
 theorem isMoorePenroseInverse_adjoint_iff [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
     {A : E →ₗ[𝕜] F} {B : F →ₗ[𝕜] E} :
-    IsMoorePenroseInverse A.adjoint B.adjoint ↔ IsMoorePenroseInverse A B :=
-  ⟨fun h ↦ by simpa using h.adjoint, .adjoint⟩
+    IsMoorePenroseInverse A.adjoint B.adjoint ↔ IsMoorePenroseInverse A B := by
+  have := FiniteDimensional.completeSpace 𝕜 E
+  have := FiniteDimensional.completeSpace 𝕜 F
+  rw [adjoint_eq_toCLM_adjoint, adjoint_eq_toCLM_adjoint]
+  simpa only [coe_toContinuousLinearMap] using
+    ContinuousLinearMap.isMoorePenroseInverse_adjoint_iff (A := A.toContinuousLinearMap)
+      (B := B.toContinuousLinearMap)
 
 /-! ### The singular-system construction -/
 

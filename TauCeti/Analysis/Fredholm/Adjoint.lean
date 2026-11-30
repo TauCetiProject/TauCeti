@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.ClosedRange
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
+public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
@@ -32,12 +33,28 @@ surjective, which removes the closure from Mathlib's general identity
   closed-range theorem for adjoints.
 * `ContinuousLinearMap.range_eq_orthogonal_ker_adjoint_of_isClosed_range`: a closed range is the
   orthogonal complement of the adjoint kernel.
-* `ContinuousLinearMap.exists_comp_eq_starProjection_orthogonal_ker`: a closed-range operator has
-  a bounded left inverse on the orthogonal complement of its kernel.
+* `ContinuousLinearMap.orthogonalQuasiInverse`,
+  `ContinuousLinearMap.orthogonalQuasiInverse_comp_self`,
+  `ContinuousLinearMap.self_comp_orthogonalQuasiInverse`,
+  `ContinuousLinearMap.isMoorePenroseInverse_orthogonalQuasiInverse`, and
+  `ContinuousLinearMap.adjoint_orthogonalQuasiInverse`: the canonical orthogonal quasi-inverse
+  of a closed-range operator, its orthogonal-projection products, its Moore–Penrose
+  characterization, and adjoint compatibility.
 * `ContinuousLinearMap.isClosed_range_of_forall_exists_mem_ker_norm_sub_le`: an operator has
   closed range if every vector lies within `C ‖T x‖` of its kernel.
 * `ContinuousLinearMap.isClosed_range_adjoint_iff`: an operator has closed range if and
   only if its adjoint does.
+* `ContinuousLinearMap.range_adjoint_comp_self_of_isClosed_range` and
+  `ContinuousLinearMap.range_adjoint_comp_self_eq_orthogonal_ker_of_isClosed_range`: for a
+  closed-range operator, `range (T† ∘L T) = range (T†) = (ker T)ᗮ`.
+* `ContinuousLinearMap.isClosed_range_adjoint_comp_self_iff` and
+  `ContinuousLinearMap.isClosed_range_self_comp_adjoint_iff`: `T† ∘L T` (or `T ∘L T†`) has closed
+  range if and only if `T` does.
+* `ContinuousLinearMap.isTopCompl_range_ker_adjoint`,
+  `ContinuousLinearMap.projectionOntoL_range_ker_adjoint_eq_orthogonalProjectionOnto`, and
+  `ContinuousLinearMap.projectionOntoL_ker_adjoint_range_eq_orthogonalProjectionOnto`: the range of
+  a closed-range operator and the kernel of its adjoint are topological complements whose
+  associated projections agree with the Hilbert-space orthogonal projections.
 * `ContinuousLinearMap.rank_adjoint_le_iff`: an operator has rank at most `n` if and only if
   its adjoint does.
 * `ContinuousLinearMap.IsFredholm.adjoint`: the adjoint of a Fredholm operator is Fredholm.
@@ -216,6 +233,92 @@ theorem _root_.ContinuousLinearMap.isClosed_range_adjoint_iff (T : E →L[𝕜] 
     simpa using ContinuousLinearMap.isClosed_range_adjoint_of_isClosed_range (T†) hT
   · exact ContinuousLinearMap.isClosed_range_adjoint_of_isClosed_range T
 
+/-- For a closed-range operator between Hilbert spaces, the Gram operator `T† ∘L T` has the same
+range as `T†`. -/
+theorem _root_.ContinuousLinearMap.range_adjoint_comp_self_of_isClosed_range (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) :
+    LinearMap.range ((T† ∘L T : E →L[𝕜] E) : E →ₗ[𝕜] E) =
+      LinearMap.range (T† : F →ₗ[𝕜] E) := by
+  have : CompleteSpace (LinearMap.range (T : E →ₗ[𝕜] F)) := hT.completeSpace_coe
+  rw [ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp,
+    ← (LinearMap.range (T : E →ₗ[𝕜] F)).orthogonal_orthogonal, T.orthogonal_range]
+  exact LinearMap.map_orthogonal_ker_eq_range (T† : F →ₗ[𝕜] E)
+
+/-- For a closed-range operator between Hilbert spaces, the range of the Gram operator `T† ∘L T`
+is the orthogonal complement of the kernel of `T`. -/
+theorem _root_.ContinuousLinearMap.range_adjoint_comp_self_eq_orthogonal_ker_of_isClosed_range
+    (T : E →L[𝕜] F) (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) :
+    LinearMap.range ((T† ∘L T : E →L[𝕜] E) : E →ₗ[𝕜] E) =
+      (LinearMap.ker (T : E →ₗ[𝕜] F))ᗮ := by
+  rw [T.range_adjoint_comp_self_of_isClosed_range hT,
+    T.range_adjoint_eq_orthogonal_ker_of_isClosed_range hT]
+
+/-- For a continuous linear map between Hilbert spaces, the Gram operator `T† ∘L T` has closed
+range if and only if `T` does. -/
+theorem _root_.ContinuousLinearMap.isClosed_range_adjoint_comp_self_iff (T : E →L[𝕜] F) :
+    IsClosed (LinearMap.range ((T† ∘L T : E →L[𝕜] E) : E →ₗ[𝕜] E) : Set E) ↔
+      IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F) := by
+  refine ⟨fun h ↦ ?_, fun hT ↦ ?_⟩
+  · have hadj : (T† ∘L T)† = T† ∘L T := by simp
+    have hrange := ContinuousLinearMap.range_adjoint_eq_orthogonal_ker_of_isClosed_range (T† ∘L T) h
+    rw [hadj, ContinuousLinearMap.ker_adjoint_comp_self] at hrange
+    have hTadj : LinearMap.range (T† : F →ₗ[𝕜] E) = (LinearMap.ker (T : E →ₗ[𝕜] F))ᗮ := by
+      refine le_antisymm ?_ (hrange ▸ LinearMap.range_comp_le_range _ _)
+      rintro _ ⟨y, rfl⟩
+      exact T.adjoint_apply_mem_orthogonal_ker y
+    rw [← T.isClosed_range_adjoint_iff, hTadj]
+    exact (LinearMap.ker (T : E →ₗ[𝕜] F)).isClosed_orthogonal
+  · rw [T.range_adjoint_comp_self_eq_orthogonal_ker_of_isClosed_range hT]
+    exact (LinearMap.ker (T : E →ₗ[𝕜] F)).isClosed_orthogonal
+
+/-- For a closed-range operator between Hilbert spaces, `T ∘L T†` has the same range as `T`. -/
+theorem _root_.ContinuousLinearMap.range_self_comp_adjoint_of_isClosed_range (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) :
+    LinearMap.range ((T ∘L T† : F →L[𝕜] F) : F →ₗ[𝕜] F) =
+      LinearMap.range (T : E →ₗ[𝕜] F) := by
+  let R := LinearMap.range (T : E →ₗ[𝕜] F)
+  have : CompleteSpace R := hT.completeSpace_coe
+  simpa [← T.orthogonal_range, R.orthogonal_orthogonal] using
+    (T†).range_adjoint_comp_self_eq_orthogonal_ker_of_isClosed_range
+      (T.isClosed_range_adjoint_of_isClosed_range hT)
+
+/-- For a continuous linear map between Hilbert spaces, `T ∘L T†` has closed range if and only if
+`T` does. -/
+theorem _root_.ContinuousLinearMap.isClosed_range_self_comp_adjoint_iff (T : E →L[𝕜] F) :
+    IsClosed (LinearMap.range ((T ∘L T† : F →L[𝕜] F) : F →ₗ[𝕜] F) : Set F) ↔
+      IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F) := by
+  simpa using (T†).isClosed_range_adjoint_comp_self_iff.trans T.isClosed_range_adjoint_iff
+
+/-- The range of a closed-range operator between Hilbert spaces and the kernel of its adjoint are
+topological complements. -/
+theorem _root_.ContinuousLinearMap.isTopCompl_range_ker_adjoint {T : E →L[𝕜] F}
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) :
+    (LinearMap.range (T : E →ₗ[𝕜] F)).IsTopCompl (LinearMap.ker (T† : F →ₗ[𝕜] E)) := by
+  let R := LinearMap.range (T : E →ₗ[𝕜] F)
+  have : CompleteSpace R := hT.completeSpace_coe
+  exact T.orthogonal_range ▸ R.isTopCompl_orthogonal
+
+/-- For a closed-range operator between Hilbert spaces, the topological projection onto `range T`
+along `ker T†` agrees with the orthogonal projection onto `range T`. -/
+theorem _root_.ContinuousLinearMap.projectionOntoL_range_ker_adjoint_eq_orthogonalProjectionOnto
+    {T : E →L[𝕜] F} (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F))
+    [(LinearMap.range (T : E →ₗ[𝕜] F)).HasOrthogonalProjection] :
+    (LinearMap.range (T : E →ₗ[𝕜] F)).projectionOntoL (LinearMap.ker (T† : F →ₗ[𝕜] E))
+        (T.isTopCompl_range_ker_adjoint hT) =
+      (LinearMap.range (T : E →ₗ[𝕜] F)).orthogonalProjectionOnto := by
+  simp only [Submodule.orthogonalProjectionOnto, ← T.orthogonal_range]
+
+/-- For a closed-range operator between Hilbert spaces, the topological projection onto `ker T†`
+along `range T` agrees with the orthogonal projection onto `ker T†`. -/
+theorem _root_.ContinuousLinearMap.projectionOntoL_ker_adjoint_range_eq_orthogonalProjectionOnto
+    {T : E →L[𝕜] F} (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) :
+    (LinearMap.ker (T† : F →ₗ[𝕜] E)).projectionOntoL (LinearMap.range (T : E →ₗ[𝕜] F))
+        (T.isTopCompl_range_ker_adjoint hT).symm =
+      (LinearMap.ker (T† : F →ₗ[𝕜] E)).orthogonalProjectionOnto := by
+  have : CompleteSpace (LinearMap.range (T : E →ₗ[𝕜] F)) := hT.completeSpace_coe
+  simp only [Submodule.orthogonalProjectionOnto,
+    ← T.range_eq_orthogonal_ker_adjoint_of_isClosed_range hT]
+
 /-- An operator of rank at most `n` has an adjoint of rank at most `n`: its range is closed, so
 the range of `T†` is `(ker T)ᗮ`, which `T` maps isomorphically onto the range of `T`. -/
 private theorem _root_.ContinuousLinearMap.rank_adjoint_le_of_rank_le {T : E →L[𝕜] F} {n : ℕ}
@@ -238,25 +341,126 @@ theorem _root_.ContinuousLinearMap.rank_adjoint_le_iff (T : E →L[𝕜] F) {n :
 
 
 
-/-- A closed-range operator has a bounded left inverse on the orthogonal complement of its kernel:
-some `R` satisfies `R ∘ T = Πᗮ`, the orthogonal projection onto `(ker T)ᗮ`. -/
-theorem _root_.ContinuousLinearMap.exists_comp_eq_starProjection_orthogonal_ker (T : E →L[𝕜] F)
+/-- The canonical orthogonal quasi-inverse of a closed-range operator `T : E →L[𝕜] F` between
+Hilbert spaces: orthogonal projection onto `range T`, followed by the inverse of
+`T.orthogonalKerEquivRange`, followed by inclusion of `(ker T)ᗮ` into `E`. -/
+noncomputable def _root_.ContinuousLinearMap.orthogonalQuasiInverse (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) : F →L[𝕜] E :=
+  letI : CompleteSpace (LinearMap.range (T : E →ₗ[𝕜] F)) := hT.completeSpace_coe
+  (LinearMap.ker (T : E →ₗ[𝕜] F))ᗮ.subtypeL ∘L
+    ((T.orthogonalKerEquivRange hT).symm :
+      LinearMap.range (T : E →ₗ[𝕜] F) →L[𝕜] (LinearMap.ker (T : E →ₗ[𝕜] F))ᗮ) ∘L
+      (LinearMap.range (T : E →ₗ[𝕜] F)).orthogonalProjectionOnto
+
+/-- Pointwise formula for `ContinuousLinearMap.orthogonalQuasiInverse`. -/
+theorem _root_.ContinuousLinearMap.orthogonalQuasiInverse_apply (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F))
+    [(LinearMap.range (T : E →ₗ[𝕜] F)).HasOrthogonalProjection] (y : F) :
+    T.orthogonalQuasiInverse hT y =
+      ((T.orthogonalKerEquivRange hT).symm
+        ((LinearMap.range (T : E →ₗ[𝕜] F)).orthogonalProjectionOnto y) : E) := by
+  simp [ContinuousLinearMap.orthogonalQuasiInverse]
+
+/-- Every value of the canonical orthogonal quasi-inverse lies in `(ker T)ᗮ`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.orthogonalQuasiInverse_apply_mem_orthogonal_ker (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) (y : F) :
+    T.orthogonalQuasiInverse hT y ∈ (LinearMap.ker (T : E →ₗ[𝕜] F))ᗮ := by
+  simp only [ContinuousLinearMap.orthogonalQuasiInverse, ContinuousLinearMap.comp_apply,
+    Submodule.subtypeL_apply]
+  exact Submodule.coe_mem _
+
+/-- The canonical orthogonal quasi-inverse vanishes on `ker T†`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.orthogonalQuasiInverse_apply_of_mem_ker_adjoint (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F))
+    {y : F} (hy : y ∈ LinearMap.ker (T† : F →ₗ[𝕜] E)) :
+    T.orthogonalQuasiInverse hT y = 0 := by
+  have : CompleteSpace (LinearMap.range (T : E →ₗ[𝕜] F)) := hT.completeSpace_coe
+  have hy' : y ∈ (LinearMap.range (T : E →ₗ[𝕜] F))ᗮ := T.orthogonal_range.symm ▸ hy
+  simp [ContinuousLinearMap.orthogonalQuasiInverse,
+    (LinearMap.range (T : E →ₗ[𝕜] F)).orthogonalProjectionOnto_eq_zero_iff.mpr hy']
+
+/-- Restricting the canonical orthogonal quasi-inverse to `ker T†` gives the zero operator. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.orthogonalQuasiInverse_comp_subtypeL_ker_adjoint (T : E →L[𝕜] F)
     (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) :
-    ∃ R : F →L[𝕜] E, R ∘L T = (LinearMap.ker (T : E →ₗ[𝕜] F))ᗮ.starProjection := by
+    T.orthogonalQuasiInverse hT ∘L (LinearMap.ker (T† : F →ₗ[𝕜] E)).subtypeL = 0 := by
+  ext y
+  simp [T.orthogonalQuasiInverse_apply_of_mem_ker_adjoint hT y.property]
+
+/-- Precomposing the canonical orthogonal quasi-inverse of a closed-range operator with `T` gives
+the orthogonal projection onto `(ker T)ᗮ`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.orthogonalQuasiInverse_comp_self (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) :
+    T.orthogonalQuasiInverse hT ∘L T = (LinearMap.ker (T : E →ₗ[𝕜] F))ᗮ.starProjection := by
   let K := LinearMap.ker (T : E →ₗ[𝕜] F)
   let range := LinearMap.range (T : E →ₗ[𝕜] F)
   have : CompleteSpace range := hT.completeSpace_coe
-  refine ⟨Kᗮ.subtypeL ∘L (T.orthogonalKerEquivRange hT).symm.toContinuousLinearMap ∘L
-    range.orthogonalProjectionOnto, ContinuousLinearMap.ext fun x ↦ ?_⟩
+  refine ContinuousLinearMap.ext fun x ↦ ?_
   -- `T x = T (Πᗮ x)`, since `T` vanishes on `ker T`.
   have hTx : T (Kᗮ.starProjection x) = T x := congr($(T.comp_starProjection_orthogonal_ker) x)
   have hx : (T.orthogonalKerEquivRange hT).symm ⟨T x, x, rfl⟩ = Kᗮ.orthogonalProjectionOnto x := by
     rw [ContinuousLinearEquiv.symm_apply_eq]
     ext
     rw [ContinuousLinearMap.orthogonalKerEquivRange_apply, ← Submodule.starProjection_apply, hTx]
-  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply]
+  simp only [ContinuousLinearMap.orthogonalQuasiInverse, ContinuousLinearMap.coe_comp,
+    Function.comp_apply]
   rw [range.orthogonalProjectionOnto_mem_subspace_eq_self ⟨T x, x, rfl⟩,
     ContinuousLinearEquiv.coe_coe, hx, Submodule.subtypeL_apply, Submodule.starProjection_apply]
+
+/-- Postcomposing the canonical orthogonal quasi-inverse of a closed-range operator with `T` gives
+the orthogonal projection onto `range T`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.self_comp_orthogonalQuasiInverse (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F))
+    [(LinearMap.range (T : E →ₗ[𝕜] F)).HasOrthogonalProjection] :
+    T ∘L T.orthogonalQuasiInverse hT = (LinearMap.range (T : E →ₗ[𝕜] F)).starProjection := by
+  ext y
+  rw [ContinuousLinearMap.comp_apply, T.orthogonalQuasiInverse_apply hT,
+    T.orthogonalKerEquivRange_symm_apply hT, Submodule.starProjection_apply]
+
+/-- Pointwise form of `ContinuousLinearMap.self_comp_orthogonalQuasiInverse`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.apply_orthogonalQuasiInverse (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F))
+    [(LinearMap.range (T : E →ₗ[𝕜] F)).HasOrthogonalProjection] (y : F) :
+    T (T.orthogonalQuasiInverse hT y) = (LinearMap.range (T : E →ₗ[𝕜] F)).starProjection y := by
+  rw [← ContinuousLinearMap.comp_apply, T.self_comp_orthogonalQuasiInverse hT]
+
+/-- **Moore–Penrose characterization of the orthogonal quasi-inverse.** For any closed-range
+operator `T : E →L[𝕜] F` between Hilbert spaces, `T.orthogonalQuasiInverse hT` satisfies all four
+Penrose equations for `T`. -/
+theorem _root_.ContinuousLinearMap.isMoorePenroseInverse_orthogonalQuasiInverse (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) :
+    LinearMap.IsMoorePenroseInverse (T : E →ₗ[𝕜] F) (T.orthogonalQuasiInverse hT : F →ₗ[𝕜] E) := by
+  have : CompleteSpace (LinearMap.range (T : E →ₗ[𝕜] F)) := hT.completeSpace_coe
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [← ContinuousLinearMap.toLinearMap_comp, ← ContinuousLinearMap.toLinearMap_comp,
+      T.orthogonalQuasiInverse_comp_self hT, T.comp_starProjection_orthogonal_ker]
+  · refine LinearMap.ext fun y ↦ ?_
+    exact congr($(T.orthogonalQuasiInverse_comp_self hT)
+        (T.orthogonalQuasiInverse hT y)).trans
+      (Submodule.starProjection_eq_self_iff.mpr
+        (T.orthogonalQuasiInverse_apply_mem_orthogonal_ker hT y))
+  · rw [← ContinuousLinearMap.toLinearMap_comp, T.self_comp_orthogonalQuasiInverse hT]
+    exact (LinearMap.range (T : E →ₗ[𝕜] F)).starProjection_isSymmetric
+  · rw [← ContinuousLinearMap.toLinearMap_comp, T.orthogonalQuasiInverse_comp_self hT]
+    exact (LinearMap.ker (T : E →ₗ[𝕜] F))ᗮ.starProjection_isSymmetric
+
+/-- Taking the Hilbert adjoint commutes with forming the canonical orthogonal quasi-inverse of a
+closed-range operator. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.adjoint_orthogonalQuasiInverse (T : E →L[𝕜] F)
+    (hT : IsClosed (LinearMap.range (T : E →ₗ[𝕜] F) : Set F)) :
+    (T.orthogonalQuasiInverse hT)† =
+      (T†).orthogonalQuasiInverse (T.isClosed_range_adjoint_of_isClosed_range hT) :=
+  ContinuousLinearMap.coe_inj.mp <|
+    (ContinuousLinearMap.isMoorePenroseInverse_adjoint
+      (T.isMoorePenroseInverse_orthogonalQuasiInverse hT)).unique
+        ((T†).isMoorePenroseInverse_orthogonalQuasiInverse
+          (T.isClosed_range_adjoint_of_isClosed_range hT))
 
 /-- The cokernel of a closed-range operator is continuously linearly equivalent to the kernel of
 its adjoint. -/

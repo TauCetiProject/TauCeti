@@ -15,9 +15,11 @@ public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplemen
 Let `M = ((A.coprod B).prod (C.coprod D)) : E₁ × E₂ → F₁ × F₂` be a `2 × 2` block operator whose
 upper left block `A : E₁ ≃L[K] F₁` is invertible, with Schur complement `S = D - C A⁻¹ B`.
 Up to continuous linear equivalences of domain and codomain, `M` is the block-diagonal operator
-`A ⊕ S` (`ContinuousLinearEquiv.exists_coprod_prod_coprod_eq_comp_prodMap_comp`). Hence `M` is
-Fredholm exactly when `S` is (`ContinuousLinearEquiv.isFredholm_coprod_prod_coprod_iff`), and
-then the two indices agree (`ContinuousLinearEquiv.index_coprod_prod_coprod`).
+`A ⊕ S`
+(`ContinuousLinearEquiv.coprod_prod_coprod_eq_schurLowerEquiv_comp_prodMap_comp_schurUpperEquiv`).
+Hence `M` is Fredholm exactly when `S` is
+(`ContinuousLinearEquiv.isFredholm_coprod_prod_coprod_iff`), and their indices agree
+(`ContinuousLinearEquiv.index_coprod_prod_coprod`).
 
 This is how the Fredholm theory of an operator with an invertible *fast* block is reduced to that
 of its *slow* Schur complement.
@@ -52,23 +54,26 @@ variable (A : E₁ ≃L[K] F₁) (B : E₂ →L[K] F₁) (C : E₁ →L[K] F₂)
 complement `D - C A⁻¹ B` is. -/
 theorem isFredholm_coprod_prod_coprod_iff :
     (((A : E₁ →L[K] F₁).coprod B).prod (C.coprod D)).IsFredholm ↔
-      (A.schurComplement B C D).IsFredholm := by
-  obtain ⟨L, U, h⟩ := exists_coprod_prod_coprod_eq_comp_prodMap_comp A B C D
+      ((A : E₁ →L[K] F₁).schurComplement B C D).IsFredholm := by
+  have h := coprod_prod_coprod_eq_schurLowerEquiv_comp_prodMap_comp_schurUpperEquiv A B C D
+  let L := (A : E₁ →L[K] F₁).schurLowerEquiv C
+  let U := (A : E₁ →L[K] F₁).schurUpperEquiv B
   have hL : (L.symm : F₁ × F₂ →L[K] F₁ × F₂) ∘L ((A : E₁ →L[K] F₁).coprod B).prod (C.coprod D) =
-      ((A : E₁ →L[K] F₁).prodMap (A.schurComplement B C D)) ∘L
+      ((A : E₁ →L[K] F₁).prodMap ((A : E₁ →L[K] F₁).schurComplement B C D)) ∘L
         (U : E₁ × E₂ →L[K] E₁ × E₂) := by
     rw [h]
-    ext x <;> simp
+    ext x <;> simp [L, U]
   rw [isFredholm_iff_of_comp_eq U L.symm hL, isFredholm_prodMap_iff, and_iff_right A.isFredholm]
 
+omit [IsTopologicalAddGroup E₂] in
 /-- The index of a block operator with invertible upper left block `A` is the index of its Schur
-complement `D - C A⁻¹ B`, when the latter is Fredholm. -/
-theorem index_coprod_prod_coprod (hS : (A.schurComplement B C D).IsFredholm) :
+complement `D - C A⁻¹ B`. -/
+theorem index_coprod_prod_coprod :
     (((A : E₁ →L[K] F₁).coprod B).prod (C.coprod D)).index =
-      (A.schurComplement B C D).index := by
-  obtain ⟨L, U, h⟩ := exists_coprod_prod_coprod_eq_comp_prodMap_comp A B C D
-  rw [h, index_equiv_comp, index_comp_equiv, A.isFredholm.index_prodMap hS,
-    A.index_eq_zero, zero_add]
+      ((A : E₁ →L[K] F₁).schurComplement B C D).index := by
+  rw [ContinuousLinearMap.index_eq_finrank_sub, ContinuousLinearMap.index_eq_finrank_sub,
+    (kerCoprodProdCoprodEquiv A B C D).toLinearEquiv.finrank_eq,
+    (cokerCoprodProdCoprodEquiv A B C D).toLinearEquiv.finrank_eq]
 
 end ContinuousLinearEquiv
 
@@ -98,10 +103,10 @@ theorem isFredholm_coprod_iff_of_isInvertible_comp (h : (P ∘L L).IsInvertible)
         (P.ker.projectionOntoL L.range (isTopCompl_range_ker_of_isInvertible_comp h).symm ∘L
           B)) := by
     ext x <;> simp [hA, snd_equivOfRightInverse_eq_projectionOntoL h]
-  have hschur : A.schurComplement (P ∘L B) 0
+  have hschur : (A : E →L[K] Y).schurComplement (P ∘L B) 0
       (P.ker.projectionOntoL L.range (isTopCompl_range_ker_of_isInvertible_comp h).symm ∘L B) =
       P.ker.projectionOntoL L.range (isTopCompl_range_ker_of_isInvertible_comp h).symm ∘L B := by
-    simp [ContinuousLinearEquiv.schurComplement_def]
+    simp [ContinuousLinearMap.schurComplement_def]
   rw [isFredholm_iff_of_comp_eq (.refl K (E × G)) (.equivOfRightInverse P _ hr)
     (hblock.trans (comp_id _).symm), ContinuousLinearEquiv.isFredholm_coprod_prod_coprod_iff,
     hschur]
