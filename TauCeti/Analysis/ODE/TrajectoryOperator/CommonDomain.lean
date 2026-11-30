@@ -17,7 +17,6 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Normed.Operator.Basic
-import TauCeti.Analysis.Normed.Operator.CompactFamily
 import TauCeti.Analysis.Sobolev.WeakDeriv.Bilinear.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Basic
@@ -53,9 +52,7 @@ parts `⟪(ι ∘ u)', ι ∘ w⟫ = -⟪ι ∘ u, (ι ∘ w)'⟫`, the Pythagor
 the coercive estimate `‖u‖ ≤ max C 1 ‖(∂s ∘ ι + A) u‖` and closed range under `‖x‖ ≤ C ‖A x‖`,
 invertibility of `∂s ± A` with inverse norm `≤ max ‖A⁻¹‖ 1` for invertible `A`, and (for injective
 `ι` and `[CompleteSpace D]`) failure of closed range when `A.ker ≠ ⊥` and equivalence of closed
-range / Fredholmness / invertibility with `A.IsInvertible` for index-`0` Fredholm `A`, together
-with compact-family perturbation stability
-(`exists_pos_isInvertible_domainTrajectoryOperator_sub_smul_norm_inverse_le`). Adapts
+range / Fredholmness / invertibility with `A.IsInvertible` for index-`0` Fredholm `A`. Adapts
 `TauCeti/Analysis/ODE/TrajectoryOperator.lean`,
 `TauCeti/Analysis/Sobolev/GraphStep/Coordinates.lean`,
 `TauCeti/Analysis/ODE/EnergyEstimate/Cokernel.lean`, and
@@ -796,13 +793,6 @@ theorem norm_inverse_domainTrajectoryOperator_le (hSymm : ∀ x y : D, ⟪A x, �
       (bijective_domainTrajectoryOperator hSymm hA).2
       (norm_le_max_mul_norm_domainTrajectoryOperator hSymm hA.norm_le_norm_inverse_mul_norm))
 
-/-- Invertibility of `∂s ∘ ι - A` on `L²(ℝ)` when `A` is `ι`-symmetric and invertible. -/
-theorem isInvertible_domainTrajectoryOperator_neg
-    (hSymm : ∀ x y : D, ⟪A x, ι y⟫_ℝ = ⟪ι x, A y⟫_ℝ) (hA : A.IsInvertible) :
-    (domainTrajectoryOperator (mu := volume) (Omega := ⊤) (p := 2) ι (-A)).IsInvertible :=
-  (isInvertible_domainTrajectoryOperator_neg_iff (mu := volume) (p := 2) ι A).mpr
-    (isInvertible_domainTrajectoryOperator hSymm hA)
-
 /-- On `L²(ℝ)`, when `A` is `ι`-symmetric and invertible, `∂s ∘ ι + A` is Fredholm. -/
 theorem isFredholm_domainTrajectoryOperator (hSymm : ∀ x y : D, ⟪A x, ι y⟫_ℝ = ⟪ι x, A y⟫_ℝ)
     (hA : A.IsInvertible) :
@@ -886,37 +876,5 @@ theorem isInvertible_domainTrajectoryOperator_iff (hι : Function.Injective ι)
 end Fredholm
 
 end Symmetric
-
-section CompactFamily
-
-variable {P D H : Type*} [TopologicalSpace P]
-  [NormedAddCommGroup D] [NormedSpace ℝ D]
-  [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H]
-
-/-- **Uniform invertibility and inverse bounds for small perturbations on a compact family.**
-For `ι : D →L[ℝ] H` into a Banach space `H` and `A, B` continuous on a compact set `K` with each
-`∂s ∘ ι + A q` invertible, there exist `ε > 0` and `C ≥ 0` such that `∂s ∘ ι + (A q - δ • B q)`
-is invertible with inverse norm at most `C` for all `q ∈ K` and `|δ| ≤ ε`. -/
-theorem exists_pos_isInvertible_domainTrajectoryOperator_sub_smul_norm_inverse_le
-    {mu : Measure ℝ} [IsFiniteMeasureOnCompacts mu] {Omega : Opens ℝ}
-    {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (ι : D →L[ℝ] H) {K : Set P} (hK : IsCompact K) (A B : P → D →L[ℝ] H)
-    (hAcont : ContinuousOn A K) (hBcont : ContinuousOn B K)
-    (hinv : ∀ q ∈ K,
-      (domainTrajectoryOperator (mu := mu) (Omega := Omega) (p := p) ι (A q)).IsInvertible) :
-    ∃ ε > 0, ∃ C ≥ 0, ∀ q ∈ K, ∀ δ : ℝ, |δ| ≤ ε →
-      (domainTrajectoryOperator (mu := mu) (Omega := Omega) (p := p) ι
-          (A q - δ • B q)).IsInvertible ∧
-        ‖(domainTrajectoryOperator (mu := mu) (Omega := Omega) (p := p) ι
-          (A q - δ • B q)).inverse‖ ≤ C := by
-  rcases K.eq_empty_or_nonempty with rfl | ⟨q₀, hq₀⟩
-  · exact ⟨1, zero_lt_one, 0, le_rfl, fun _ hq ↦ False.elim hq⟩
-  have : CompleteSpace (WeakDerivStep mu Omega p (ι.compLpL p (mu.restrict Omega))) :=
-    ContinuousLinearMap.completeSpace_of_isInvertible (hinv q₀ hq₀)
-  exact hK.exists_pos_isInvertible_map_sub_smul_norm_inverse_le
-    (continuous_domainTrajectoryOperator (mu := mu) (Omega := Omega) (p := p) ι)
-    A B hAcont hBcont hinv
-
-end CompactFamily
 
 end TauCeti.WeakDerivStep
