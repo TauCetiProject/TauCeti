@@ -41,6 +41,7 @@ elements unique up to units in the rigidity of maps of prisms (Bhatt and Scholze
   lie in the Jacobson radical of `B`.
 * `TauCeti.Prism.isBounded_of_isLeftRegular` and `TauCeti.Prism.isBounded_of_pow_eq_zero`:
   a prism is bounded if `B ⧸ J` has no `p`-torsion, or if a power of `p` vanishes in `B ⧸ J`.
+* `TauCeti.Prism.isBounded_of_natCast_mem`: a prism whose ideal contains `p` is bounded.
 
 ## References
 
@@ -96,6 +97,12 @@ theorem isBounded_of_isLeftRegular (h : IsLeftRegular (p : B ⧸ P.ideal)) : P.I
 /-- A prism `(B, J)` in which some power of `p` vanishes in `B ⧸ J` is bounded. -/
 theorem isBounded_of_pow_eq_zero {n : ℕ} (h : (p : B ⧸ P.ideal) ^ n = 0) : P.IsBounded :=
   ⟨n, fun x _ ↦ by rw [h, zero_mul]⟩
+
+/-- A prism whose ideal contains `p` is bounded: `p = 0` in `B ⧸ J`. -/
+theorem isBounded_of_natCast_mem (h : (p : B) ∈ P.ideal) : P.IsBounded :=
+  isBounded_of_pow_eq_zero (n := 1) P <| by
+    rw [pow_one, ← map_natCast (Ideal.Quotient.mk P.ideal)]
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr h
 
 /-- **The ideal of a prism lies in the Jacobson radical.** -/
 theorem ideal_le_jacobson : P.ideal ≤ Ring.jacobson B :=
