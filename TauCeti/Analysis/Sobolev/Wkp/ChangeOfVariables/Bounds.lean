@@ -52,6 +52,8 @@ and weak Hessian of `u ∘ Φ`, and the transfer of local `W^{k,p}` regularity o
   `M`-Lipschitz.
 * `TauCeti.Wkp.iteratedGradient_compL_smul_add_const_ae`: the weak Hessian under a homothety
   `Φ y = R y + a` is `R² D²u ∘ Φ`.
+* `TauCeti.Wkp.exists_value_ae_eq_comp_of_isCompact_closure`: a Sobolev representative pulls
+  back along a sufficiently smooth change of variables on a relatively compact patch.
 * `TauCeti.Wkp.exists_value_eq_value_restrictL_of_w1pCompL`: if `u ∘ Φ` is `W^{k,p}` near a
   point, then so is `u` near its image.
 * `TauCeti.Wkp.IsChangeOfVariables.exists_w1p0_value_ae_eq_mul_value_of_ae_eq` and
@@ -203,6 +205,20 @@ end IsChangeOfVariables
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {U V : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)] {Φ : E → E} {k : ℕ} {L c : ℝ}
+
+/-- Pulling a Sobolev representative back along an injective `Cⁿ` map preserves its order `k`
+on a relatively compact patch, provided `k ≤ n`, `1 ≤ n` and the Jacobian determinant does not
+vanish on the patch closure. -/
+theorem exists_value_ae_eq_comp_of_isCompact_closure {n : WithTop ℕ∞} {S : Set E}
+    (hS : IsOpen S) (hΦ : ContDiffOn ℝ n Φ S) (hk : k ≤ n) (hn : 1 ≤ n) (hinj : InjOn Φ U)
+    (hdet : ∀ x ∈ closure (U : Set E), (fderiv ℝ Φ x).det ≠ 0)
+    (hUc : IsCompact (closure (U : Set E))) (hUS : closure (U : Set E) ⊆ S)
+    (hUV : MapsTo Φ U V) {f : E → ℝ} {w : Wkp mu V p k}
+    (hw : value k w =ᵐ[mu.restrict V] f) :
+    ∃ w' : Wkp mu U p k, value k w' =ᵐ[mu.restrict U] f ∘ Φ := by
+  obtain ⟨L, c, h⟩ := IsChangeOfVariables.exists_of_isCompact_closure
+    hS hΦ hk hn hinj hdet hUc hUS hUV
+  exact ⟨compL h w, (value_compL_ae h w).trans (h.ae_comp hw)⟩
 
 omit [Fact (1 ≤ p)] in
 /-- If `g ∈ Lᵖ(U)` is dominated pointwise by `M ‖f ∘ Φ‖` for some `f ∈ Lᵖ(V)` and `M ≥ 0`, then
