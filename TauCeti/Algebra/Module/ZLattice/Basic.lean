@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
+import TauCeti.Algebra.Module.ZLattice.BaseChange
 import TauCeti.LinearAlgebra.Basis.RestrictScalars
 
 /-!
@@ -39,6 +40,8 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
 
 ## Main results
 
+* `ZLattice.isAddFundamentalDomain_op`: a lattice basis parallelepiped is a fundamental domain
+  for right translations.
 * `ZSpan.convex_fundamentalDomain`: the fundamental domain of a real basis is convex.
 * `ZSpan.eq_of_sub_mem_fundamentalDomain`: two integer-span translates placing a point in the
   fundamental domain are equal.
@@ -50,6 +53,8 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
   tiled by the lattice translates of a bounded convex cell of arbitrarily large measure.
 * `Module.Basis.mem_span_basisFun_iff`: a point of `ℝ^ι` lies in the standard lattice `ℤ^ι`
   exactly when it is the coordinate vector of an element of `Λ` in a `ℤ`-basis of `Λ`.
+* `Module.Basis.ofZLatticeBasis_restrictScalars_piBasisFun`: the real basis of the standard
+  lattice `ℤ^ι` given by its standard `ℤ`-basis is the standard basis of `ι → ℝ`.
 * `TauCeti.summable_pi_int_iff_summable_span`: for a finite index type `d`, summability over
   the integer vectors `d → ℤ` is summability over the standard lattice `ℤ^d ⊆ ℝ^d`.
 * `ZLattice.exists_basis_span_eq`: a full lattice is the `ℤ`-span of a basis of the ambient space.
@@ -74,6 +79,8 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
   full lattice are linearly independent.
 * `ZLattice.instDiscreteTopologySpanSingleton`: the `ℤ`-span of a single vector in a real normed
   space is discrete.
+* `AddMonoidHom.exists_continuousLinearMap_eq_on_lattice`: an additive homomorphism from a full
+  lattice into a real topological vector space extends to a continuous `ℝ`-linear map.
 -/
 
 public section
@@ -199,6 +206,15 @@ theorem _root_.Module.Basis.mem_span_basisFun_iff [Finite ι] {Λ : Type*} [AddC
     exact ⟨b.equivFun.symm z, funext fun i ↦ by rw [congrFun hrepr i]; simpa using hz i⟩
   · rintro ⟨l, rfl⟩ i
     simp
+
+/-- The real basis of the standard lattice `ℤ^ι` determined by its standard `ℤ`-basis is the
+standard basis of `ι → ℝ`. -/
+@[simp]
+theorem _root_.Module.Basis.ofZLatticeBasis_restrictScalars_piBasisFun [Fintype ι] :
+    ((Pi.basisFun ℝ ι).restrictScalars ℤ).ofZLatticeBasis ℝ
+        (Submodule.span ℤ (range (Pi.basisFun ℝ ι))) = Pi.basisFun ℝ ι :=
+  Basis.eq_of_apply_eq fun i ↦ by
+    rw [Basis.ofZLatticeBasis_apply, Basis.restrictScalars_apply]
 
 /-- For a finite index type `d`, through `n ↦ (fun i ↦ (n i : ℝ))`, the integer vectors `d → ℤ`
 are the standard lattice `ℤ^d ⊆ ℝ^d`, the `ℤ`-span of the standard basis. So a function on `d → ℝ`
@@ -374,3 +390,38 @@ theorem module_free_and_finite_of_injective {Λ : Type*} [AddCommGroup Λ] (f : 
     Module.Finite.equiv (LinearEquiv.ofInjective f hf).symm⟩
 
 end ZLattice
+
+namespace AddMonoidHom
+
+/-- Every additive homomorphism `F : L →+ W` from a full lattice `L` of a finite-dimensional real
+normed space `E` into a real topological vector space `W` extends to a continuous `ℝ`-linear map
+`E →L[ℝ] W` via the base-change universal property of the lattice inclusion. -/
+theorem exists_continuousLinearMap_eq_on_lattice {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {L : Submodule ℤ E} [DiscreteTopology L]
+    [IsZLattice ℝ L] {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] [ContinuousSMul ℝ W] (F : L →+ W) :
+    ∃ B : E →L[ℝ] W, ∀ l : L, B l = F l := by
+  let h := ZLattice.isBaseChange_subtype ℝ L
+  exact ⟨LinearMap.toContinuousLinearMap (h.lift F.toIntLinearMap),
+    fun l ↦ h.lift_eq F.toIntLinearMap l⟩
+
+end AddMonoidHom
+
+section
+
+open MeasureTheory
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {L : Submodule ℤ E} [DiscreteTopology L] [IsZLattice ℝ L]
+
+/-- A lattice basis parallelepiped is also a fundamental domain for right translation. -/
+theorem ZLattice.isAddFundamentalDomain_op {ι : Type*} [Finite ι] [MeasurableSpace E]
+    [OpensMeasurableSpace E] (b : Module.Basis ι ℤ L) (μ : Measure E) :
+    IsAddFundamentalDomain L.toAddSubgroup.op
+      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ := by
+  have hF : IsAddFundamentalDomain L.toAddSubgroup
+      (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ)) μ := ZLattice.isAddFundamentalDomain b μ
+  exact hF.preimage_of_equiv (MeasurePreserving.id μ).quasiMeasurePreserving
+    L.toAddSubgroup.equivOp.bijective fun g x ↦ add_comm x (g : E)
+
+end

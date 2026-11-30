@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Submodule.Zeta
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 
+import TauCeti.LinearAlgebra.Matrix.Range
+
 /-!
 # Lattices in the finite adeles of a number field and sums over their sublattices
 
@@ -84,9 +86,8 @@ private theorem range_colMap (B : Matrix κ (Fin r) 𝔸ᶠ[E]) :
 private theorem colMap_col (B : Matrix κ (Fin r) 𝔸ᶠ[E])
     (A : Matrix (Fin r) (Fin r) (integralAdeles (𝓞 E) E)) (j : Fin r) :
     colMap B (A.col j) = (B * A.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E])).col j := by
-  funext k
-  simp [Fintype.linearCombination_apply, Finset.sum_apply, Subalgebra.smul_def, Matrix.mul_apply,
-    mul_comm]
+  rw [Matrix.linearCombination_col_eq_mulVec, Matrix.col_mul_eq_mulVec_col, Matrix.col_map,
+    Function.comp_def]
 
 /-- In the coordinates of `B`, the columns of `B A` span the image of the columns of `A`. -/
 private theorem map_colMap_span_col (B : Matrix κ (Fin r) 𝔸ᶠ[E])

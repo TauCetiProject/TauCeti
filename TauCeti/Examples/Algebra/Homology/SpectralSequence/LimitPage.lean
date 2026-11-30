@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Homology.HomologicalComplex.Double
 public import TauCeti.Algebra.Homology.SpectralSequence.LimitPage
-public import TauCeti.Examples.Algebra.Homology.SpectralObject.Tower.TimesTwo
+public import TauCeti.Examples.Algebra.Homology.SpectralObject.Tower.TimesTwo.Basic
 import TauCeti.Algebra.Category.ModuleCat.Int
 
 /-!

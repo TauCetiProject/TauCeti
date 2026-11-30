@@ -63,6 +63,8 @@ instance on a compact group.
 * `ContinuousMap.eq_compactIntegral_iff`: the integral is the unique vector whose image under every
   continuous linear functional is the integral of the functional applied to `f`.
 * `Seminorm.apply_compactIntegral_le`: `p (∫ f) ≤ ∫ x, p (f x) ∂μ` for a continuous seminorm `p`.
+* `ContinuousMap.compactIntegral_smul_const`: `∫ x, u x • v = (∫ u) • v` for a scalar function
+  `u`.
 * `MeasureTheory.MeasurePreserving.compactIntegral_comp`: change of variables along a continuous
   measure-preserving map.
 * `ContinuousMap.compactIntegral_comp_mulLeft`, `ContinuousMap.compactIntegral_comp_mulRight`,
@@ -487,5 +489,19 @@ theorem compactIntegral_comp_inv [InvolutiveInv G] [ContinuousInv G] [Measurable
 end Group
 
 end LocallyConvex
+
+/-- The integral of `x ↦ u x • v`, for a scalar function `u` and a fixed vector `v`, is
+`(∫ x, u x ∂μ) • v`: the map `c ↦ c • v` is continuous and linear. -/
+theorem compactIntegral_smul_const {K : Type*} [TopologicalSpace K] [MeasurableSpace K]
+    [CompactSpace K] [OpensMeasurableSpace K] {μ : Measure K} [IsFiniteMeasure μ] {𝕜 E : Type*}
+    [RCLike 𝕜] [AddCommGroup E] [Module ℝ E] [Module 𝕜 E] [IsScalarTower ℝ 𝕜 E]
+    [TopologicalSpace E] [T2Space E] [ContinuousSMul 𝕜 E] (u : C(K, 𝕜)) (v : E) :
+    (⟨fun x ↦ u x • v, u.continuous.smul continuous_const⟩ : C(K, E)).compactIntegral μ =
+      (∫ x, u x ∂μ) • v := by
+  have hu : (⟨fun x ↦ u x • v, u.continuous.smul continuous_const⟩ : C(K, E)) =
+      (ContinuousLinearMap.toSpanSingleton 𝕜 v : C(𝕜, E)).comp u :=
+    ContinuousMap.ext fun x ↦ by simp
+  rw [hu, ContinuousLinearMap.compactIntegral_comp_comm, compactIntegral_eq_integral,
+    ContinuousLinearMap.toSpanSingleton_apply]
 
 end ContinuousMap

@@ -56,6 +56,9 @@ the `p`-subsets and, for `k + p = N`, exactly one subset is the top block, so
   corrected minimal vectors lie in the wedge domain.
 * `TauCeti.NumberField.approxWeight_wedgeExponent` and
   `TauCeti.NumberField.rpow_approxWeight_wedgeExponent`: the exact weight of the wedge domain.
+* `TauCeti.NumberField.wedgeExponent_abs`, `TauCeti.NumberField.wedgeExponent_zero` and
+  `TauCeti.NumberField.approxWeight_wedgeExponent_zero`: changing the sign leaves the exponents
+  unchanged, and a zero constant removes the correction.
 
 ## References
 
@@ -110,6 +113,23 @@ theorem wedgeExponent_of_not_isNonarchimedean (hv : ¬IsNonarchimedean v)
       Real.logb Q (C * ((if ∀ t ∈ (T : Finset ι), k ≤ ((σ v).symm t : ℕ) then μ (k - 1) / μ k
         else 1) * ∏ t ∈ (T : Finset ι), μ ((σ v).symm t))) := by
   simp [wedgeExponent, hv]
+
+/-- With zero wedge constant the exponent is the subset sum at every absolute value. -/
+@[simp]
+theorem wedgeExponent_zero (T : Set.powersetCard ι p) :
+    wedgeExponent c p k σ μ 0 Q v T = ∑ t ∈ (T : Finset ι), c v t := by
+  by_cases hv : IsNonarchimedean v
+  · exact wedgeExponent_of_isNonarchimedean hv T
+  · rw [wedgeExponent_of_not_isNonarchimedean hv, zero_mul, Real.logb_zero, add_zero]
+
+/-- Taking the absolute value of the wedge constant does not change the exponents. -/
+@[simp]
+theorem wedgeExponent_abs : wedgeExponent c p k σ μ |C| Q = wedgeExponent c p k σ μ C Q := by
+  funext v T
+  by_cases hv : IsNonarchimedean v
+  · simp only [wedgeExponent_of_isNonarchimedean hv]
+  · simp only [wedgeExponent_of_not_isNonarchimedean hv, ← Real.logb_abs Q (C * _),
+      abs_mul, ← Real.logb_abs Q (|C| * _), abs_abs]
 
 /-- The product of the minima attached to a nonempty set of forms, with the gain on the top
 block, is positive when the first `card ι` minima are. -/
@@ -293,64 +313,60 @@ private theorem prod_wedgeGain (σ : Fin (Fintype.card ι) ≃ ι) (hp : 0 < p)
   ring
 
 omit [NumberField K] in
-/-- The wedge exponents of all wedge forms at an archimedean absolute value sum to
-`e · ∑ i, c v i + logb Q (C ^ M · (∏ l, μ l) ^ e · μ (k - 1) / μ k)`. -/
-private theorem sum_wedgeExponent_of_not_isNonarchimedean (hv : ¬IsNonarchimedean v)
-    (hp : 0 < p) (hkp : k + p = Fintype.card ι) (hμ : ∀ l < Fintype.card ι, μ l ≠ 0)
-    (hC : C ≠ 0) :
-    ∑ T : Set.powersetCard ι p, wedgeExponent c p k σ μ C Q v T =
-      (Fintype.card ι - 1).choose (p - 1) * ∑ i, c v i +
-        Real.logb Q (C ^ (Fintype.card ι).choose p *
-          (∏ l : Fin (Fintype.card ι), μ l) ^ (Fintype.card ι - 1).choose (p - 1) *
-            (μ (k - 1) / μ k)) := by
+/-- At an archimedean absolute value, for `0 < p`, `k + p = card ι` and nonzero minima below
+`card ι`, the sum of the corrections is the logarithm of the product of the full per-subset
+arguments to `Real.logb`: the constant times the gain times the product of the attached minima. -/
+private theorem sum_wedgeExponent_sub_zero (hv : ¬IsNonarchimedean v) (hp : 0 < p)
+    (hkp : k + p = Fintype.card ι) (hμ : ∀ l < Fintype.card ι, μ l ≠ 0) :
+    ∑ T : Set.powersetCard ι p, (wedgeExponent c p k σ μ C Q v T -
+        wedgeExponent c p k σ μ 0 Q v T) =
+      Real.logb Q (C ^ (Fintype.card ι).choose p *
+        (∏ l : Fin (Fintype.card ι), μ l) ^ (Fintype.card ι - 1).choose (p - 1) *
+          (μ (k - 1) / μ k)) := by
   classical
-  have hk : k < Fintype.card ι := by omega
-  simp_rw [wedgeExponent_of_not_isNonarchimedean hv]
-  rw [sum_add_distrib, Set.powersetCard.sum_sum hp, nsmul_eq_mul, ← prod_wedgeGain (σ v) hp hkp,
-    Real.logb_prod]
+  by_cases hC : C = 0
+  · have hM : (Fintype.card ι).choose p ≠ 0 := (Nat.choose_pos (by omega)).ne'
+    simp only [hC, sub_self, sum_const_zero, zero_pow hM, zero_mul, Real.logb_zero]
+  rw [← prod_wedgeGain (σ v) hp hkp]
+  simp_rw [wedgeExponent_zero, wedgeExponent_of_not_isNonarchimedean hv, add_sub_cancel_left]
+  rw [Real.logb_prod]
   intro T _
   refine mul_ne_zero hC (mul_ne_zero ?_ (prod_ne_zero_iff.2 fun t _ ↦ hμ _ ((σ v).symm t).isLt))
   split_ifs
-  · exact div_ne_zero (hμ _ (by omega)) (hμ _ hk)
+  · exact div_ne_zero (hμ _ (by omega)) (hμ _ (by omega))
   · exact one_ne_zero
 
-omit [NumberField K] in
-/-- The wedge exponents of all wedge forms at a nonarchimedean absolute value sum to
-`e · ∑ i, c v i`. -/
-private theorem sum_wedgeExponent_of_isNonarchimedean (hv : IsNonarchimedean v) (hp : 0 < p) :
-    ∑ T : Set.powersetCard ι p, wedgeExponent c p k σ μ C Q v T =
-      (Fintype.card ι - 1).choose (p - 1) * ∑ i, c v i := by
-  simp_rw [wedgeExponent_of_isNonarchimedean hv]
-  rw [Set.powersetCard.sum_sum hp, nsmul_eq_mul]
+/-- For `0 < p` and zero wedge constant, the weight is the original weight times the number of
+`p`-subsets containing each index. No condition on the minima is needed. -/
+@[simp]
+theorem approxWeight_wedgeExponent_zero {S₀ : Finset (FinitePlace K)} (hp : 0 < p) :
+    approxWeight S₀ (wedgeExponent c p k σ μ 0 Q) =
+      (Fintype.card ι - 1).choose (p - 1) * approxWeight S₀ c := by
+  simp only [approxWeight_def]
+  simp_rw [wedgeExponent_zero, Set.powersetCard.sum_sum hp, nsmul_eq_mul,
+    mul_left_comm (_ : ℝ) ((Fintype.card ι - 1).choose (p - 1) : ℝ), ← mul_sum, mul_add]
 
 /-- **The weight of the wedge domain** (Bombieri–Gubler 7.5.30). For `0 < p` and `k + p = card ι`,
-with the minima `μ l`, `l < card ι`, and the constant nonzero, the weight of the wedge exponents is
+with the minima `μ l`, `l < card ι`, nonzero, the weight of the wedge exponents is
 `e · approxWeight S₀ c + [K : ℚ] · logb Q (C ^ M · (∏ l, μ l) ^ e · μ (k - 1) / μ k)`, where
 `e = (card ι - 1).choose (p - 1)` is the number of `p`-subsets containing a given index and
-`M = (card ι).choose p` is the number of `p`-subsets. -/
+`M = (card ι).choose p` is the number of `p`-subsets. The correction vanishes when `C = 0`. -/
 theorem approxWeight_wedgeExponent (S₀ : Finset (FinitePlace K)) (c : AbsoluteValue K ℝ → ι → ℝ)
     (hp : 0 < p) (hkp : k + p = Fintype.card ι) (σ : AbsoluteValue K ℝ → Fin (Fintype.card ι) ≃ ι)
-    (hμ : ∀ l < Fintype.card ι, μ l ≠ 0) (hC : C ≠ 0) (Q : ℝ) :
+    (hμ : ∀ l < Fintype.card ι, μ l ≠ 0) (Q : ℝ) :
     approxWeight S₀ (wedgeExponent c p k σ μ C Q) =
       (Fintype.card ι - 1).choose (p - 1) * approxWeight S₀ c +
         finrank ℚ K * Real.logb Q (C ^ (Fintype.card ι).choose p *
           (∏ l : Fin (Fintype.card ι), μ l) ^ (Fintype.card ι - 1).choose (p - 1) *
             (μ (k - 1) / μ k)) := by
-  have hna (v : FinitePlace K) : IsNonarchimedean v.val := v.add_le
-  simp only [approxWeight_def]
-  simp_rw [sum_wedgeExponent_of_not_isNonarchimedean (InfinitePlace.not_isNonarchimedean _) hp hkp
-    hμ hC, sum_wedgeExponent_of_isNonarchimedean (hna _) hp]
-  -- Both sides are linear in the local sums `∑ i, c v i` and in the common logarithm.
-  have key (E X : ℝ) (m a : InfinitePlace K → ℝ) (b : FinitePlace K → ℝ) :
-      ∑ v, m v * (E * a v + X) + ∑ v ∈ S₀, E * b v =
-        E * (∑ v, m v * a v + ∑ v ∈ S₀, b v) + (∑ v, m v) * X := by
-    have h : ∑ v, m v * (E * a v + X) = E * ∑ v, m v * a v + (∑ v, m v) * X := by
-      rw [mul_sum, sum_mul, ← sum_add_distrib]
-      exact sum_congr rfl fun v _ ↦ by ring
-    rw [h, ← mul_sum]
-    ring
-  rw [← InfinitePlace.sum_mult_eq, Nat.cast_sum]
-  exact key _ _ (fun v ↦ (v.mult : ℝ)) (fun v ↦ ∑ i, c v.val i) fun v ↦ ∑ i, c v.val i
+  rw [← approxWeight_wedgeExponent_zero hp (k := k) (σ := σ) (μ := μ) (Q := Q), add_comm,
+    ← sub_eq_iff_eq_add, ← approxWeight_sub, approxWeight_def]
+  have hfin (v : FinitePlace K) (T : Set.powersetCard ι p) :
+      (wedgeExponent c p k σ μ C Q - wedgeExponent c p k σ μ 0 Q) v.val T = 0 := by
+    simp only [Pi.sub_apply, wedgeExponent_of_isNonarchimedean v.add_le, sub_self]
+  simp_rw [hfin, sum_const_zero, add_zero, Pi.sub_apply,
+    sum_wedgeExponent_sub_zero (InfinitePlace.not_isNonarchimedean _) hp hkp hμ, ← sum_mul,
+    ← Nat.cast_sum, InfinitePlace.sum_mult_eq]
 
 /-- **The weight of the wedge domain, multiplicatively** (Bombieri–Gubler 7.5.30). For
 `0 < Q ≠ 1`, `0 < p`, `k + p = card ι`, positive minima `μ l`, `l < card ι`, and `0 < C`,
@@ -366,7 +382,7 @@ theorem rpow_approxWeight_wedgeExponent (S₀ : Finset (FinitePlace K))
         (C ^ (Fintype.card ι).choose p *
           (∏ l : Fin (Fintype.card ι), μ l) ^ (Fintype.card ι - 1).choose (p - 1) *
             (μ (k - 1) / μ k)) ^ finrank ℚ K := by
-  rw [approxWeight_wedgeExponent S₀ c hp hkp σ (fun l hl ↦ (hμ l hl).ne') hC.ne',
+  rw [approxWeight_wedgeExponent S₀ c hp hkp σ (fun l hl ↦ (hμ l hl).ne'),
     Real.rpow_add hQ]
   set X := C ^ (Fintype.card ι).choose p *
     (∏ l : Fin (Fintype.card ι), μ l) ^ (Fintype.card ι - 1).choose (p - 1) *
