@@ -82,15 +82,16 @@ end LowerLine
 
 variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] {l u z c d : 𝕜}
 
-/-- For `l < u`, a point `z ∈ [l, u]` is `lineMap l u t` for `t = (z - l) / (u - l) ∈ [0, 1]`,
-and the upper chord takes the value `lineMap 0 u t` at `z`. -/
-private theorem exists_lineMap_eq_and_chord_eq [IsStrictOrderedRing 𝕜] (hlu : l < u)
-    (hz : z ∈ Icc l u) :
+/-- A point `z ∈ [l, u]` is `lineMap l u t` for `t = (z - l) / (u - l) ∈ [0, 1]`, and the upper
+chord takes the value `lineMap 0 u t` at `z`. -/
+private theorem exists_lineMap_eq_and_chord_eq [IsStrictOrderedRing 𝕜] (hz : z ∈ Icc l u) :
     ∃ t ∈ Icc (0 : 𝕜) 1, lineMap l u t = z ∧ u / (u - l) * (z - l) = lineMap 0 u t := by
+  rcases (hz.1.trans hz.2).eq_or_lt with rfl | hlu
+  · exact ⟨0, ⟨le_rfl, zero_le_one⟩, by simp [le_antisymm hz.2 hz.1], by simp⟩
   have h := sub_pos.2 hlu
   refine ⟨(z - l) / (u - l), ⟨div_nonneg (sub_nonneg.2 hz.1) h.le,
     div_le_one_of_le₀ (sub_le_sub_right hz.2 l) h.le⟩, ?_, ?_⟩
-  · rw [lineMap_apply_ring', div_mul_cancel₀ _ h.ne', sub_add_cancel]
+  · simp [lineMap_apply_ring', h.ne']
   · rw [lineMap_apply_ring']
     ring
 
@@ -98,9 +99,7 @@ private theorem exists_lineMap_eq_and_chord_eq [IsStrictOrderedRing 𝕜] (hlu :
 `l ≤ 0 ≤ u`. -/
 theorem max_zero_le_chord [IsStrictOrderedRing 𝕜] (hl : l ≤ 0) (hu : 0 ≤ u) (hz : z ∈ Icc l u) :
     max 0 z ≤ u / (u - l) * (z - l) := by
-  rcases (hz.1.trans hz.2).eq_or_lt with rfl | hlu
-  · simpa using hz.2.trans hl
-  obtain ⟨t, ⟨ht0, ht1⟩, rfl, h⟩ := exists_lineMap_eq_and_chord_eq hlu hz
+  obtain ⟨t, ⟨ht0, ht1⟩, rfl, h⟩ := exists_lineMap_eq_and_chord_eq hz
   rw [h]
   exact max_le (by simpa using lineMap_mono_endpoints (a := (0 : 𝕜)) le_rfl hu ht0 ht1)
     (lineMap_mono_endpoints hl le_rfl ht0 ht1)
@@ -125,13 +124,11 @@ theorem chord_eq_max_zero_iff (hl : l < 0) (hu : 0 < u) :
 
 /-- At each point of `[l, u]`, the upper chord `z ↦ u / (u - l) * (z - l)` lies below every
 affine function `z ↦ c * z + d` with `0 ≤ c * l + d` and `u ≤ c * u + d`. Each affine function
-that lies above `max 0 z` at `l` and at `u` has these two properties, so the upper chord is the
-least affine upper bound of `max 0 z` on `[l, u]`. -/
+that lies above `max 0 z` at `l` and at `u` has these two properties. With `max_zero_le_chord`,
+for `l ≤ 0 ≤ u` the upper chord is thus the least affine upper bound of `max 0 z` on `[l, u]`. -/
 theorem chord_le_of_nonneg_of_le [IsStrictOrderedRing 𝕜] (hl : 0 ≤ c * l + d)
     (hu : u ≤ c * u + d) (hz : z ∈ Icc l u) : u / (u - l) * (z - l) ≤ c * z + d := by
-  rcases (hz.1.trans hz.2).eq_or_lt with rfl | hlu
-  · simpa [le_antisymm hz.2 hz.1] using hl
-  obtain ⟨t, ⟨ht0, ht1⟩, rfl, h⟩ := exists_lineMap_eq_and_chord_eq hlu hz
+  obtain ⟨t, ⟨ht0, ht1⟩, rfl, h⟩ := exists_lineMap_eq_and_chord_eq hz
   rw [h]
   calc lineMap 0 u t ≤ lineMap (c * l + d) (c * u + d) t := lineMap_mono_endpoints hl hu ht0 ht1
     _ = c * lineMap l u t + d := by
