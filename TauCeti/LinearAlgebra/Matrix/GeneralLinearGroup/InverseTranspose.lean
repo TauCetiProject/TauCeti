@@ -156,7 +156,7 @@ variable {R n : Type*} [CommSemiring R] [StarRing R] [Fintype n] [DecidableEq n]
 theorem inverseTranspose_mem_unitaryGroupOf {S K : Matrix n n R} (hSK : S * K = 1)
     {g : GL n R} (hg : g ∈ unitaryGroupOf S) :
     GeneralLinearGroup.inverseTranspose g ∈ unitaryGroupOf Kᵀ := by
-  have h := mem_unitaryGroupOf_iff.mp (conjTranspose_inv_mem_unitaryGroupOf hSK hg)
+  have h := mem_unitaryGroupOf_iff.mp (star_inv_mem_unitaryGroupOf hSK hg)
   rw [mem_unitaryGroupOf_iff]
   simpa [GeneralLinearGroup.coe_inverseTranspose, Matrix.transpose_mul, Matrix.mul_assoc,
     star_eq_conjTranspose, conjTranspose_transpose_eq_transpose_conjTranspose] using

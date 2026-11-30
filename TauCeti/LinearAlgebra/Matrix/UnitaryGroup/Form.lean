@@ -56,7 +56,7 @@ These are the facts shared by the indefinite unitary groups `U(p, q)`
 * `Matrix.map_mem_unitaryGroupOf`: a ring homomorphism commuting with the involutions maps
   `unitaryGroupOf A` into `unitaryGroupOf (A.map f)`.
 * `Matrix.val_inv_of_mem_unitaryGroupOf`: the inverse of `g` is `A⁻¹ * star g * A`.
-* `Matrix.conjTranspose_inv_mem_unitaryGroupOf`: for `S * K = 1` over a commutative star semiring,
+* `Matrix.star_inv_mem_unitaryGroupOf`: for `S * K = 1` over a commutative star semiring,
   `g ∈ unitaryGroupOf S` implies `star g⁻¹ ∈ unitaryGroupOf K`.
 Base change along a star-preserving ring map is bundled as `Matrix.unitaryGroupOf.map`.
 A change of frame is bundled as `Matrix.unitaryGroupOf.frameEquiv`, over any star semiring;
@@ -200,7 +200,7 @@ variable {R : Type*} [CommSemiring R] [StarRing R]
 
 /-- If `S * K = 1` over a commutative star semiring, then `g ∈ unitaryGroupOf S` implies
 `star g⁻¹ ∈ unitaryGroupOf K` (i.e. `g⁻¹ * K * (g⁻¹)ᴴ = K`). -/
-theorem conjTranspose_inv_mem_unitaryGroupOf {S K : Matrix n n R} (hSK : S * K = 1)
+theorem star_inv_mem_unitaryGroupOf {S K : Matrix n n R} (hSK : S * K = 1)
     {g : GL n R} (hg : g ∈ unitaryGroupOf S) :
     star g⁻¹ ∈ unitaryGroupOf K := by
   have hKS : K * S = 1 := mul_eq_one_comm.mp hSK
