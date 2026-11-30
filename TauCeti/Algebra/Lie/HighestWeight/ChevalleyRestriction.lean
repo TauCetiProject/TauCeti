@@ -65,8 +65,9 @@ acts on `H` by inner automorphisms
 * `LieSubalgebra.map_lieInvariants_lieCartanRestriction`: the image of `S(L)^L` is `S(H)^W`.
 * `LieSubalgebra.lieChevalleyRestrictionIso_mem_homogeneousSubmodule_iff`: the isomorphism
   preserves degrees in both directions.
-* `LieSubalgebra.lieChevalleyRestrictionIso_mem_wordFiltration_iff`: the isomorphism preserves the
-  degree filtration in both directions.
+* `LieSubalgebra.lieChevalleyRestrictionIso_mem_wordFiltration_iff` and
+  `LieSubalgebra.lieChevalleyRestrictionIso_mem_wordFiltrationPrevious_iff`: the isomorphism
+  preserves the degree filtration and the strict degree filtration in both directions.
 * `TauCeti.forall_mem_lieInvariants_lift_eval_eq_iff_exists_weylGroup`: two elements of `H` agree
   on `S(L*)^L` if and only if they are conjugate under the Weyl group.
 * `TauCeti.exists_coweightEquiv_eq_of_smul_eq`: if `g ∈ Int(L)` carries `x ∈ H` to `y ∈ H`, some
@@ -243,6 +244,23 @@ theorem lieChevalleyRestrictionIso_mem_wordFiltration_iff {p : lieInvariants K L
     exact coe_decompose_eq_zero_of_mem_wordFiltration hm hq
   · rw [lieCartanRestriction_ι]
     exact TauCeti.Algebra.apply_mem_wordFiltration_one _ _
+
+/-- **The Chevalley isomorphism preserves the strict degree filtration**: an invariant has degree
+below `n` exactly when its restriction to `H` has. -/
+theorem lieChevalleyRestrictionIso_mem_wordFiltrationPrevious_iff {p : lieInvariants K L L}
+    {n : ℕ} :
+    (lieChevalleyRestrictionIso H p : _root_.SymmetricAlgebra K H) ∈
+        TauCeti.Algebra.wordFiltrationPrevious (_root_.SymmetricAlgebra.ι K H) n ↔
+      (p : _root_.SymmetricAlgebra K L) ∈
+        TauCeti.Algebra.wordFiltrationPrevious (_root_.SymmetricAlgebra.ι K L) n := by
+  cases n with
+  | zero =>
+      rw [TauCeti.Algebra.wordFiltrationPrevious_zero, TauCeti.Algebra.wordFiltrationPrevious_zero,
+        Submodule.mem_bot, Submodule.mem_bot, ZeroMemClass.coe_eq_zero, ZeroMemClass.coe_eq_zero,
+        map_eq_zero_iff _ (lieChevalleyRestrictionIso H).injective]
+  | succ n =>
+      rw [TauCeti.Algebra.wordFiltrationPrevious_succ, TauCeti.Algebra.wordFiltrationPrevious_succ,
+        lieChevalleyRestrictionIso_mem_wordFiltration_iff]
 
 end Surjective
 

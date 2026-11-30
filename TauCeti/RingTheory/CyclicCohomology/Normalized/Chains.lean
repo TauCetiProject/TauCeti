@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Basic
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import Mathlib.Algebra.Module.BigOperators
 
@@ -418,7 +419,30 @@ theorem chainComplex_d (n : ℕ) :
       (chainComplexXIso R A (n + 1)).hom ≫ ModuleCat.ofHom (b R A n) := by
   simp [chainComplex, chainComplexXIso]
 
+open CategoryTheory in
+/-- Cycles of the normalized Hochschild complex are determined by their underlying chains. -/
+theorem cycles_ext {n : ℕ} {z₁ z₂ : (chainComplex R A).cycles n}
+    (h : (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₁) =
+      (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₂)) : z₁ = z₂ :=
+  (chainComplex R A).moduleCat_iCycles_injective n
+    ((chainComplexXIso R A n).toLinearEquiv.injective h)
+
 end Associative
+
+section CommutativeComplex
+
+variable (R A : Type*) [CommRing R] [CommRing A] [Module R A]
+  [IsScalarTower R A A] [SMulCommClass R A A]
+
+open CategoryTheory in
+/-- For commutative multiplication, every normalized one-chain is a cycle. -/
+theorem d_one_chainComplexXIso_inv (t : normalizedHochschildChains R A 1) :
+    (chainComplex R A).d 1 0 ((chainComplexXIso R A 1).inv t) = 0 := by
+  rw [← (chainComplexXIso R A 0).toLinearEquiv.map_eq_zero_iff, Iso.toLinearEquiv_apply,
+    chainComplex_d_apply, Iso.inv_hom_id_apply, b_zero_eq_zero]
+  exact LinearMap.zero_apply t
+
+end CommutativeComplex
 
 end normalizedHochschildChains
 
