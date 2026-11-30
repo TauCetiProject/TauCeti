@@ -63,6 +63,7 @@ column and a corner, the transpose of the column filling the last row.
 
 ## Main results
 
+* `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
 * `Matrix.IsSymm.mul_mul_transpose`: a congruence `P A Pᵀ` of a symmetric matrix is symmetric.
 * `Matrix.IsSymm.add_dotProduct_mulVec_add` and `Matrix.IsSymm.sub_dotProduct_mulVec_sub`: the
   polarization identities for a symmetric matrix.
@@ -100,6 +101,11 @@ public section
 namespace Matrix
 
 open Finset
+
+/-- The outer product `v vᵀ` of a vector `v` with itself is symmetric. -/
+theorem isSymm_vecMulVec_self {n α : Type*} [CommMagma α] (v : n → α) :
+    (vecMulVec v v).IsSymm :=
+  transpose_vecMulVec v v
 
 /-- A congruence `P A Pᵀ` of a symmetric matrix `A` is symmetric. -/
 theorem IsSymm.mul_mul_transpose {m n R : Type*} [Fintype n] [NonUnitalCommSemiring R]
