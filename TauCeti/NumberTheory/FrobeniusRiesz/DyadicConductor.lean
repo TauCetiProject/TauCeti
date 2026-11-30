@@ -32,9 +32,9 @@ namespace TauCeti.ClassFieldTheory
 
 /-- The finite conductor of the compositum of the real dyadic layer, the field of `χ`, and the
 fields of the Legendre characters at `q` and `d` is the least common multiple of their conductors.
-For a primitive base character and distinct auxiliary primes not dividing its level, this is
+For a primitive base character and distinct odd auxiliary primes not dividing its level, this is
 `lcm(2 ^ (n + 3), M) * q * d`. -/
-theorem absNorm_abelianConductor_dyadic_host
+theorem absNorm_abelianConductor_finitePart_realCyclotomicSubfield_sup_eq_lcm
     {N M n q d : ℕ} [NeZero N] [Fact q.Prime] [Fact d.Prime]
     {L : Type} [Field L] [NumberField L] [IsCyclotomicExtension {N} ℚ L] [IsAbelianGalois ℚ L]
     (h₂ : 2 ^ (n + 3) ∣ N) (hM : M ∣ N) (hq : q ∣ N) (hd : d ∣ N)

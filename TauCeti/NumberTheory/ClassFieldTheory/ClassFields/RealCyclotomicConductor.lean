@@ -15,7 +15,7 @@ The maximal real subfield at dyadic level `2 ^ (n + 3)` has that same finite con
 An embedding at a smaller dyadic level would land in the maximal real subfield there, whose
 degree is too small. This uses the least-level characterization of the conductor from
 `nonempty_algHom_iff_absNorm_abelianConductor_finitePart_dvd` and the real degree formula
-`IsCyclotomicExtension.Rat.finrank_rat_maximalRealSubfield`.
+`IsCyclotomicExtension.Rat.finrank_rat_maximalRealSubfield_two_pow`.
 -/
 
 public section
@@ -38,6 +38,9 @@ theorem absNorm_abelianConductor_finitePart_realCyclotomicSubfield_two_pow
   let K := ℚ⟮IsCyclotomicExtension.zeta N ℚ L ^ (N / 2 ^ (n + 3))⟯
   have : IsCyclotomicExtension {2 ^ (n + 3)} ℚ K :=
     hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
+  -- `Subfield.toIntermediateField` keeps the carrier and the field operations, so the type of `R`
+  -- is definitionally that of `maximalRealSubfield K`; this transfers total reality to `R`, and
+  -- below compares degrees of `R` and `S` with those of the maximal real subfields.
   let R := (maximalRealSubfield K).toIntermediateField (K := ℚ)
     fun x ↦ SubfieldClass.ratCast_mem _ x
   have : IsTotallyReal R := inferInstanceAs (IsTotallyReal (maximalRealSubfield K))
@@ -63,17 +66,12 @@ theorem absNorm_abelianConductor_finitePart_realCyclotomicSubfield_two_pow
       IsTotallyReal.ofRingEquiv g.equivFieldRange.toRingEquiv
     exact IsTotallyReal.le_maximalRealSubfield _
   let r := g.codRestrict S.toSubalgebra fun x ↦ hreal (AlgHom.mem_fieldRange.mpr ⟨x, rfl⟩)
-  have hdim := r.toLinearMap.finrank_le_finrank_of_injective r.injective
-  have hpow (k : ℕ) : 2 < (2 : ℕ) ^ (k + 2) :=
-    (by decide : 2 < (2 : ℕ) ^ 2).trans_le (Nat.pow_le_pow_right (by decide) (by omega))
-  have hdim' : Module.finrank ℚ (maximalRealSubfield K) ≤
-      Module.finrank ℚ (maximalRealSubfield K') := hdim
-  rw [finrank_rat_maximalRealSubfield _ K (hpow (n + 1)),
-    finrank_rat_maximalRealSubfield _ K' (hpow n)] at hdim'
-  have hquot (k : ℕ) : ((2 : ℕ) ^ (k + 2)).totient / 2 = 2 ^ k := by
-    rw [Nat.totient_prime_pow_succ Nat.prime_two]
-    simp [pow_succ' (2 : ℕ) k]
-  rw [hquot (n + 1), hquot n] at hdim'
-  exact (not_le_of_gt (Nat.pow_lt_pow_right (by decide : 1 < (2 : ℕ)) (Nat.lt_succ_self n))) hdim'
+  -- The degrees of `R` and `S` are those of the maximal real subfields, as noted above.
+  have hdim : Module.finrank ℚ (maximalRealSubfield K) ≤
+      Module.finrank ℚ (maximalRealSubfield K') :=
+    r.toLinearMap.finrank_le_finrank_of_injective r.injective
+  rw [finrank_rat_maximalRealSubfield_two_pow (n + 1) K,
+    finrank_rat_maximalRealSubfield_two_pow n K'] at hdim
+  exact (Nat.pow_lt_pow_right (by decide : 1 < 2) (Nat.lt_succ_self n)).not_ge hdim
 
 end TauCeti.ClassFieldTheory
