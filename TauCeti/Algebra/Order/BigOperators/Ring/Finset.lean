@@ -18,6 +18,11 @@ along a monotone prefix in a partially ordered ring, bounding the sum of their s
 the endpoint difference `t n - t 0` times a common upper bound.
 These bounds convert sums of squared partition increments into mesh bounds by telescoping.
 
+`Finset.sum_filter_one_le_le_sum_mul` is Markov's inequality for finite sums in a partially
+ordered, not necessarily associative semiring: for nonnegative `c` and `g` on `s`, the indices
+`i ∈ s` with `1 ≤ g i` have total weight `∑ c i` at most `∑ i ∈ s, c i * g i`. It bounds the cost
+of a threshold rounding.
+
 `Finset.prod_abs_eq_neg_one_pow_card_filter_neg_mul_prod` computes the sign of a finite product in
 a linearly ordered commutative ring: the product of the absolute values is the product times `-1`
 to the number of negative factors.
@@ -48,6 +53,18 @@ theorem sum_sq_le_sum_mul {ι R : Type*} [Semiring R] [PartialOrder R] [IsOrdere
   rw [sum_mul]
   exact sum_le_sum fun i hi ↦ by
     simpa only [pow_two] using mul_le_mul_of_nonneg_left (hδ i hi) (hf i hi)
+
+/-- Markov's inequality for finite sums. If `c` and `g` are nonnegative on `s`, then the indices
+`i ∈ s` with `1 ≤ g i` have total weight at most `∑ i ∈ s, c i * g i`. -/
+theorem sum_filter_one_le_le_sum_mul {ι R : Type*} [NonAssocSemiring R] [PartialOrder R]
+    [IsOrderedAddMonoid R] [PosMulMono R] (s : Finset ι) {c g : ι → R}
+    [DecidablePred fun i ↦ 1 ≤ g i]
+    (hc : ∀ i ∈ s, 0 ≤ c i) (hg : ∀ i ∈ s, 0 ≤ g i) :
+    ∑ i ∈ s with 1 ≤ g i, c i ≤ ∑ i ∈ s, c i * g i := by
+  refine (sum_le_sum fun i hi ↦ ?_).trans
+    (sum_le_sum_of_subset_of_nonneg (filter_subset _ s) fun i hi _ ↦ mul_nonneg (hc i hi) (hg i hi))
+  obtain ⟨his, hgi⟩ := mem_filter.mp hi
+  exact le_mul_of_one_le_right (hc i his) hgi
 
 /-- Along a monotone prefix, the sum of squared successive differences is at most the
 endpoint difference times any common upper bound on the successive differences. -/
