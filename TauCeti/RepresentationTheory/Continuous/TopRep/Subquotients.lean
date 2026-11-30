@@ -145,6 +145,12 @@ theorem quotientπ_surjective (X : TopRep R G) (W : Submodule R X.V)
     Function.Surjective (quotientπ X W hW).hom :=
   Submodule.mkQ_surjective W
 
+/-- The quotient by an open invariant submodule is discrete. -/
+theorem discreteTopology_quotient (X : TopRep R G) (W : Submodule R X.V)
+    (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) (hWo : IsOpen (W : Set X)) :
+    DiscreteTopology (quotient X W hW) :=
+  QuotientAddGroup.discreteTopology (N := W.toAddSubgroup) hWo
+
 /-- Factor a morphism through a quotient when it vanishes on the invariant submodule. -/
 def quotientDesc (X : TopRep R G) (W : Submodule R X.V)
     (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) (f : X ⟶ Y)
