@@ -92,10 +92,9 @@ gives `s · x ∈ U`, then conversely `s · x ∈ U` gives `x = π x · (s · x)
 theorem isStable_of_forall_mem {U : X.left.Opens}
     (h : ∀ z, pullback.snd p (X.hom ≫ p) z ∈ U → D.act z ∈ U) : D.IsStable U := by
   refine isStable_iff.mpr fun z ↦ ⟨fun hz ↦ ?_, h z⟩
-  have := h (pullback.lift (pullback.snd p (X.hom ≫ p) ≫ X.hom) D.act
-    (by rw [Category.assoc, D.act_comp_hom_comp]) z) (by rwa [← Scheme.Hom.comp_apply,
-      pullback.lift_snd])
-  rwa [← Scheme.Hom.comp_apply, lift_act_comp_act] at this
+  have := h (D.isEquivalenceRelation.symm z) (by
+    rwa [← Scheme.Hom.comp_apply, IsEquivalenceRelation.symmetry₂])
+  rwa [← Scheme.Hom.comp_apply, IsEquivalenceRelation.symmetry₁] at this
 
 @[simp]
 theorem isStable_top : D.IsStable ⊤ := by

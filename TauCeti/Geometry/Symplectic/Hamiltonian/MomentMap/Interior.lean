@@ -20,8 +20,8 @@ import Mathlib.Analysis.LocallyConvex.SeparatingDual
 Let a compact commutative Lie group `G` with Lie algebra `𝔤`, such as a torus, act smoothly and
 effectively on a compact connected symplectic manifold `(M, σ)` without boundary, preserving `σ`,
 with moment map `μ : M → 𝔤*`, and suppose that `dim M = 2 dim G`. So `(M, σ, μ)` is a symplectic
-toric manifold. This file proves that `G` acts freely at every point `x` whose image `μ(x)` lies in
-the interior of the moment polytope `conv μ(M)`
+toric manifold; the results below only use `dim M ≤ 2 dim G`. This file proves that `G` acts
+freely at every point `x` whose image `μ(x)` lies in the interior of the moment polytope `conv μ(M)`
 (`TauCeti.SmoothTwoForm.IsMomentMap.stabilizer_eq_bot_of_mem_interior_convexHull_range`).
 
 Since locally free points of a symplectic toric manifold are free
@@ -29,8 +29,7 @@ Since locally free points of a symplectic toric manifold are free
 that a point `x` with nonzero isotropy algebra `𝔥 = 𝔤_x` maps to the boundary. Effectiveness is
 used only to pass from locally free to free; the boundary argument, and
 `TauCeti.SmoothTwoForm.IsMomentMap.isotropy_eq_bot_of_mem_interior_convexHull_range`, do not need
-it, and they only use `dim M ≤ 2 dim G`. Such a point is a global minimum of a component `μ^ξ`
-for some nonzero `ξ ∈ 𝔥`
+it. Such a point is a global minimum of a component `μ^ξ` for some nonzero `ξ ∈ 𝔥`
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_ne_zero_isMinOn_of_isotropy_ne_bot`):
 
 * **The linearized isotropy action.** Every `ξ ∈ 𝔥` acts on `T_x M` by the generator `A_ξ` of
@@ -230,19 +229,19 @@ theorem isotropy_eq_bot_of_mem_interior_convexHull_range
 /-- **The torus acts freely over the interior of the moment polytope.** Let a compact commutative
 Lie group `G`, such as a torus, act smoothly and effectively on a compact connected symplectic
 manifold `(M, σ)` without boundary, preserving `σ`, with moment map `μ`, and with
-`dim M = 2 dim G`. If `μ(x)`, read in the continuous dual `𝔤*`, is an interior point of the moment
+`dim M ≤ 2 dim G`. If `μ(x)`, read in the continuous dual `𝔤*`, is an interior point of the moment
 polytope `conv μ(M)`, then the stabilizer of `x` is trivial. -/
 theorem stabilizer_eq_bot_of_mem_interior_convexHull_range [FaithfulSMul G M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
     (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    (hdim : finrank ℝ E' = 2 * finrank ℝ E) {x : M}
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M}
     (hx : (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈
       interior (convexHull ℝ
         (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))) :
     MulAction.stabilizer G x = ⊥ :=
   h.stabilizer_eq_bot_of_isotropy_eq_bot hσ hG hdim
-    (h.isotropy_eq_bot_of_mem_interior_convexHull_range hσ hG hdim.le hx)
+    (h.isotropy_eq_bot_of_mem_interior_convexHull_range hσ hG hdim hx)
 
 end TauCeti.SmoothTwoForm.IsMomentMap

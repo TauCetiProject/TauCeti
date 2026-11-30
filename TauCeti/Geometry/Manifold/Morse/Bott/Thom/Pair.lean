@@ -339,7 +339,7 @@ private def discSpherePairIso (hε : 0 < ε) :
     (gaugeDiscBundle
       fun v : TotalSpace (Fin r → ℝ) (fun s ↦ h.negativeNormalSpace hn g s) ↦ ‖v.snd‖)
     (h.negativeDiscBundle hn P g ε)
-    (fun v ↦ (mem_gaugeDiscBundle.trans mem_discBundle.symm).trans
+    (fun v ↦ ((mem_gaugeDiscBundle (v := v)).trans mem_discBundle.symm).trans
       (h.mem_discBundle_iff_mem_negativeDiscBundle hn P g r hε v))
     fun _ hx ↦ mem_negativeNormalSpace_of_mem_negativeDiscBundle hn hx
   let eS := subbundleTotalSpaceHomeomorph P (h.negativeNormalSpace hn g)
