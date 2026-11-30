@@ -8,7 +8,10 @@ module
 public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Torus
 
+import Mathlib.Topology.Algebra.Group.OpenMapping
+import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Kronecker
+import TauCeti.Geometry.Lie.Exponential.Trotter
 
 /-!
 # Closed one-parameter subgroups
@@ -36,6 +39,14 @@ subgroup of an element of its Lie algebra
 (`TauCeti.Lie.IsTorus.exists_closedZpowers_eq`) is the exponential of some `μ ∈ Lie(T)`, and then
 `T_μ = T`.
 
+Inside the Lie algebra `𝔱` of a torus `T ≤ G`, for an arbitrary Lie group `G`, such generators are
+generic as well: the `X ∈ 𝔱` with `exp X` a topological generator of `T`, and hence those with
+`T_X = T`, are dense in `𝔱` (`TauCeti.Lie.IsTorus.dense_setOf_closedZpowers_lieExp_eq`,
+`TauCeti.Lie.IsTorus.dense_setOf_closedOneParameterSubgroup_eq`). The exponential restricts to a
+continuous homomorphism from `𝔱` onto the compact group `T`, which is open by the open mapping
+theorem for σ-compact groups, and it pulls the dense set of topological generators of `T` back to
+a dense subset of `𝔱`.
+
 ## Main definitions
 
 * `TauCeti.Lie.closedOneParameterSubgroup ξ`: the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}`.
@@ -52,6 +63,10 @@ subgroup of an element of its Lie algebra
 * `TauCeti.Lie.dense_setOf_closedOneParameterSubgroup_eq_top`: in a compact connected commutative
   Lie group, the `ξ` with `T_ξ = G` are dense.
 * `TauCeti.Lie.IsTorus.exists_closedOneParameterSubgroup_eq`: every torus is `T_μ` for some `μ`.
+* `TauCeti.Lie.IsTorus.dense_setOf_closedZpowers_lieExp_eq`: for a torus `T`, the `X ∈ 𝔱` with
+  `exp X` a topological generator of `T` are dense in `𝔱`.
+* `TauCeti.Lie.IsTorus.dense_setOf_closedOneParameterSubgroup_eq`: for a torus `T`, the `X ∈ 𝔱`
+  with `T_X = T` are dense in `𝔱`.
 
 ## References
 
@@ -228,6 +243,72 @@ theorem IsTorus.exists_closedOneParameterSubgroup_eq {T : Subgroup G} (hT : IsTo
     (ht ▸ closedZpowers_mulInvariantExp_le _)⟩
   rw [← map_smul, ← lieExp_eq_mulInvariantExp]
   exact (mem_lieSubalgebraOfSubgroup hT.isClosed).1 hX s
+
+variable (I) in
+/-- **Kronecker's theorem in the Lie algebra of a torus.** For a torus `T ≤ G` with Lie algebra
+`𝔱`, the `X ∈ 𝔱` whose exponential `exp X` is a topological generator of `T` are dense in `𝔱`.
+The ambient group `G` need not be commutative or compact. -/
+theorem IsTorus.dense_setOf_closedZpowers_lieExp_eq {T : Subgroup G} (hT : IsTorus T) :
+    Dense {X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule |
+      closedZpowers (lieExp (I := I) (X : LeftInvariantDerivation I G)) = T} := by
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  have := hT.isMulCommutative
+  have : CompactSpace T := isCompact_iff_compactSpace.mp hT.isCompact
+  have hmem (X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
+      lieExp (I := I) (X : LeftInvariantDerivation I G) ∈ T := by
+    simpa using (mem_lieSubalgebraOfSubgroup hT.isClosed).1 X.property 1
+  -- The exponential restricts to a continuous homomorphism from `𝔱` onto the torus `T`.
+  let f : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule →+ Additive T :=
+    { toFun X := Additive.ofMul ⟨_, hmem X⟩
+      map_zero' := by simp [lieExp_zero]
+      map_add' X Y := by
+        rw [← ofMul_mul]
+        congr 1
+        exact Subtype.ext (lieExp_add_of_commute fun t ↦
+          Subtype.ext_iff.1 (IsMulCommutative.is_comm.comm (⟨_, hmem (t • X)⟩ : T)
+            ⟨_, hmem (t • Y)⟩)) }
+  have hsurj : Function.Surjective f := by
+    rintro ⟨g, hg⟩
+    rw [← SetLike.mem_coe, ← hT.image_lieExp_lieSubalgebraOfSubgroup (I := I)] at hg
+    obtain ⟨X, hX, rfl⟩ := hg
+    exact ⟨⟨X, hX⟩, rfl⟩
+  have hcont : Continuous f := continuous_ofMul.comp
+    (((contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtypeVal).subtype_mk _)
+  -- By the open mapping theorem it is open, so it pulls the dense set of topological generators
+  -- of `T` back to a dense subset of `𝔱`.
+  -- Mathlib has no `T2Space` instance for `Additive`.
+  have : T2Space (Additive T) := inferInstanceAs (T2Space T)
+  have hopen : IsOpenMap fun X ↦ Additive.toMul (f X) :=
+    isOpenMap_toMul.comp (f.isOpenMap_of_sigmaCompact hsurj hcont)
+  have hgen : Dense {t : T | closedZpowers t = ⊤} := hT.elim (I := I) fun d ↦ by
+    intros
+    exact dense_setOfPred_closedZpowers_eq_top
+      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
+  refine (hgen.preimage hopen).mono fun X hX ↦ ?_
+  -- The closed cyclic subgroup of `exp X` in the compact group `T` maps onto that in `G`.
+  have h := T.subtype.map_closedZpowers continuous_subtypeVal
+    (isClosed_closedZpowers (⟨_, hmem X⟩ : T)).isCompact
+  rw [show closedZpowers (⟨_, hmem X⟩ : T) = ⊤ from hX, ← MonoidHom.range_eq_map,
+    Subgroup.range_subtype] at h
+  exact h.symm
+
+variable (I) in
+/-- **Generic one-parameter subgroups of a torus are dense in it.** For a torus `T ≤ G` with Lie
+algebra `𝔱`, the `X ∈ 𝔱` whose closed one-parameter subgroup `T_X`, the closure of
+`{exp (t X) | t ∈ ℝ}`, is all of `T` are dense in `𝔱`. A point fixed by the flow `exp (t X)` of
+such an `X` in a continuous action is then fixed by `T` (`closedOneParameterSubgroup_le`). -/
+theorem IsTorus.dense_setOf_closedOneParameterSubgroup_eq {T : Subgroup G} (hT : IsTorus T) :
+    Dense {X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule |
+      closedOneParameterSubgroup (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint (X : LeftInvariantDerivation I G)) = T} := by
+  refine (hT.dense_setOf_closedZpowers_lieExp_eq I).mono fun X hX ↦ le_antisymm
+    ((closedOneParameterSubgroup_le hT.isClosed).2 fun s ↦ ?_) ?_
+  · rw [← map_smul, ← lieExp_eq_mulInvariantExp]
+    exact (mem_lieSubalgebraOfSubgroup hT.isClosed).1 X.property s
+  · refine hX.out.symm.trans_le ?_
+    rw [lieExp_eq_mulInvariantExp]
+    exact closedZpowers_mulInvariantExp_le _
 
 end Torus
 

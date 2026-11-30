@@ -54,6 +54,13 @@ every `X₀`; uniqueness fails without regularity, since `X₀ = 0` gives `C = �
   `X + s X₀` to `Y + s v w X₀`, both in the open chamber, so `v w = 1` and `X = v w X = v Y = Y`.
   This is a direct argument for the closed chamber, with walls, not only for the open one.
 
+Every open chamber `{X ∈ 𝔱 | 0 < α_i(X₀) α_i(X) for every i}` of a regular `X₀` is a nonempty
+open subset of `𝔱`, so it contains an `X` whose one-parameter subgroup is dense in `T`
+(`TauCeti.Lie.IsTorus.exists_forall_pos_mul_and_closedOneParameterSubgroup_eq`), since such `X`
+are dense in `𝔱`. The points fixed by the flow `exp (t X)` of such an `X` in a continuous action
+are exactly the points fixed by `T`, because stabilizers are closed
+(`TauCeti.Lie.closedOneParameterSubgroup_le`). This needs neither roots nor compactness of `G`.
+
 The same three steps, for any finite group acting linearly with reflections in a family of
 hyperplanes and freely on the regular points, give the generic strict fundamental domain theorem
 `Representation.existsUnique_mem_closedChamber_orbitRel` of
@@ -87,6 +94,8 @@ space `𝔤* / Ad* G`, placing `X ∈ C` at the coadjoint orbit of its covector 
 
 * `TauCeti.Lie.IsMaximalTorus.exists_weylAdjointRepresentation_mem_sameSideChamber`: every Weyl
   orbit meets the closed chamber.
+* `TauCeti.Lie.IsTorus.exists_forall_pos_mul_and_closedOneParameterSubgroup_eq`: every open
+  chamber of `𝔱` contains an `X` whose one-parameter subgroup is dense in `T`.
 * `TauCeti.Lie.IsMaximalTorus.apply_weylAdjointRepresentation_ne_zero`: for a compact connected
   group, the Weyl group preserves the regular elements.
 * `TauCeti.Lie.IsMaximalTorus.eq_one_of_weylAdjointRepresentation_apply_eq_self`: for a compact
@@ -241,6 +250,32 @@ theorem IsMaximalTorus.exists_weylAdjointRepresentation_mem_sameSideChamber
   have := hw (r * w)
   rw [map_mul, mul_apply_eq_comp, hr] at this
   nlinarith [mul_pos hk (neg_pos.2 hneg)]
+
+/-! ### Generators of the torus in the open chambers -/
+
+omit [CompactSpace G] [IsMulCommutative T] in
+/-- **Every open chamber contains a generator of the torus.** Let `T` be a torus with Lie algebra
+`𝔱`, let `α_i` be finitely many linear forms on `𝔱`, such as the roots, and let `X₀ ∈ 𝔱` be an
+element at which no `α_i` vanishes. Then the open chamber `{X | 0 < α_i(X₀) α_i(X) for every i}`
+of `X₀` contains an `X` whose closed one-parameter subgroup `T_X`, the closure of
+`{exp (t X) | t ∈ ℝ}`, is all of `T`. -/
+theorem IsTorus.exists_forall_pos_mul_and_closedOneParameterSubgroup_eq [IsTopologicalGroup G]
+    [Finite ι] (hT : IsTorus T) {X₀ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule}
+    (hX₀ : ∀ i, α i X₀ ≠ 0) :
+    ∃ X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule, (∀ i, 0 < α i X₀ * α i X) ∧
+      closedOneParameterSubgroup (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint (X : LeftInvariantDerivation I G)) = T := by
+  have : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+  -- The open chamber is an open set containing `X₀`, so it meets the dense set of generators.
+  have hopen : IsOpen {X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule |
+      ∀ i, 0 < α i X₀ * α i X} := by
+    simp only [Set.ofPred_forall]
+    exact isOpen_iInter_of_finite fun i ↦ isOpen_lt continuous_const
+      (continuous_const.mul (LinearMap.continuous_of_finiteDimensional (α i)))
+  obtain ⟨X, hX, hXT⟩ := (hT.dense_setOf_closedOneParameterSubgroup_eq I).inter_open_nonempty _
+    hopen ⟨X₀, fun i ↦ mul_self_pos.2 (hX₀ i)⟩
+  exact ⟨X, hX, hXT⟩
 
 /-! ### The open chambers of a compact connected group -/
 
