@@ -49,6 +49,8 @@ No boundedness or boundary regularity of `Ω` is assumed.
   bundled bilinearly in the direction and function as `TauCeti.Wkp.lineDerivBilinL`.
 * `TauCeti.Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn`: if the weak derivatives of
   `u ∈ Lᵖ(Ω)` along an orthonormal basis lie in `W^{k,p}(Ω)`, then `u ∈ W^{k+1,p}(Ω)`.
+* `TauCeti.Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn`: the same with
+  given derivatives `d i ∈ W^{k,p}(Ω)`, identifying `Wkp.lineDerivL (b i) k` of the result as `d i`.
 * `TauCeti.Wkp.exists_value_eq_iff_forall_exists_hasWeakLineDerivOn`: the two combined.
 * `TauCeti.Wkp.exists_value_ae_eq_of_forall_hasWeakLineDerivOn`: the reverse direction for a
   function representative, with weak derivatives in every direction.
@@ -546,6 +548,20 @@ theorem Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn (b : OrthonormalBasis �
       obtain ⟨w, hw, -⟩ := Wkp.exists_wkp_succ_of_forall b u k d hd
       exact ⟨w, hw⟩
 
+/-- **Sobolev functions with prescribed directional derivatives.** If, along every vector `b i` of
+an orthonormal basis, `u ∈ Lᵖ(Ω)` has the value of `d i ∈ W^{k,p}(Ω)` as a weak derivative, then
+`u` is the value of an element of `W^{k+1,p}(Ω)` whose directional derivatives
+`TauCeti.Wkp.lineDerivL` along the `b i` are the given `d i`. -/
+theorem Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn
+    (b : OrthonormalBasis ι ℝ E) (u : Lp ℝ p (mu.restrict Omega)) (k : ℕ)
+    (d : ι → Wkp mu Omega p k)
+    (hd : ∀ i, HasWeakLineDerivOn mu Omega u (Wkp.value k (d i)) (b i)) :
+    ∃ w : Wkp mu Omega p (k + 1), Wkp.value (k + 1) w = u ∧
+      ∀ i, Wkp.lineDerivL (b i) k w = d i := by
+  obtain ⟨w, hw⟩ :=
+    Wkp.exists_value_eq_of_forall_hasWeakLineDerivOn b u k fun i => ⟨d i, hd i⟩
+  exact ⟨w, hw, fun i => Wkp.lineDerivL_eq_of_hasWeakLineDerivOn (by rw [hw]; exact hd i)⟩
+
 end Assembly
 
 /-- **The Sobolev scale by first derivatives.** A function `u ∈ Lᵖ(Ω)` is the value of an element
@@ -773,28 +789,17 @@ theorem Wkp.iteratedGradient_lineDerivL_ae (v : E) (j : ℕ) (u : Wkp mu Omega p
 /-- **Second order from weak derivatives in `W^{1,p}`.** Let `b` be an orthonormal basis. If
 `v ∈ W^{1,p}(Ω)` has, along each `b i`, a weak derivative `d i ∈ W^{1,p}(Ω)`, then `v` is the
 first-order part of an element of `W^{2,p}(Ω)` whose weak Hessian in the direction `b i` is the
-weak gradient of `d i`. -/
+weak gradient of `d i`. This is the second-order case of
+`TauCeti.Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn`. -/
 theorem W1p.exists_lowerOrder_eq_and_iteratedGradient_ae_eq_of_forall_hasWeakLineDerivOn
     {ι : Type*} [Fintype ι] (v : W1p mu Omega p) (b : OrthonormalBasis ι ℝ E)
     (d : ι → W1p mu Omega p)
     (hd : ∀ i, HasWeakLineDerivOn mu Omega (W1p.value v) (W1p.value (d i)) (b i)) :
     ∃ V : Wkp mu Omega p 2, Wkp.lowerOrder 1 V = v ∧ ∀ i, ∀ᵐ x ∂mu.restrict Omega,
       Wkp.iteratedGradient 1 V x (b i) = W1p.gradient (d i) x := by
-  have hdv (j : ι) :
-      (fun x => ⟪W1p.gradient v x, b j⟫_ℝ) =ᵐ[mu.restrict Omega] W1p.value (d j) :=
-    (W1p.hasWeakLineDerivOn_inner_gradient v (b j)).ae_eq (hd j)
-  obtain ⟨V, hV⟩ := W1p.exists_lowerOrder_eq_of_forall_hasWeakLineDerivOn v b fun i j =>
-    ⟨(innerSL ℝ (b i)).compLp (W1p.gradient (d j)),
-      (((W1p.hasWeakLineDerivOn_inner_gradient (d j) (b i)).congr_ae (hdv j).symm)
-        |>.congr_ae_deriv) (by
-          filter_upwards [(innerSL ℝ (b i)).coeFn_compLp (W1p.gradient (d j))] with x hx
-          rw [hx, innerSL_apply_apply, real_inner_comm])⟩
-  -- The weak derivative of `V` in the direction `b i` is `d i`.
-  have hlin (i : ι) : Wkp.lineDerivL (b i) 1 V = d i :=
-    Wkp.lineDerivL_eq_of_hasWeakLineDerivOn (by
-      rw [← Wkp.value_lowerOrder_one, hV, Wkp.value_one (d i)]
-      exact hd i)
-  refine ⟨V, hV, fun i => ?_⟩
+  obtain ⟨V, hV, hlin⟩ := Wkp.exists_value_eq_and_lineDerivL_eq_of_forall_hasWeakLineDerivOn b
+    (W1p.value v) 1 d fun i => by rw [Wkp.value_one (d i)]; exact hd i
+  refine ⟨V, W1p.ext_value ((Wkp.value_lowerOrder_one V).trans hV), fun i => ?_⟩
   filter_upwards [Wkp.iteratedGradient_lineDerivL_ae (b i) 0 V] with x h1
   rw [← h1, Wkp.iteratedGradient_zero, hlin i]
 

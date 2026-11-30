@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.Wkp.ClosedGraph
@@ -303,12 +304,9 @@ theorem exists_holderOnWith_iteratedGradient_compL {α : ℝ≥0}
   -- `holderOnWith_flip_apply` rather than `exists_holderOnWith_comp₂_of_isBounded`: the latter
   -- does not elaborate for the identity of the space of bilinear maps `E →L[ℝ] E →L[ℝ] E`.
   have hPΦ := hP.comp_lipschitzOnWith hΦL hΦK
-  obtain ⟨MA, hMA⟩ := isBounded_iff_forall_norm_le.1 (hA.isBounded_image hK)
-  obtain ⟨MP, hMP⟩ := isBounded_iff_forall_norm_le.1 (hPΦ.isBounded_image hK)
-  have h₃ := ContinuousLinearMap.holderOnWith_flip_apply hA hPΦ (Mf := MA.toNNReal)
-    (Mg := MP.toNNReal)
-    (fun x hx => (hMA _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal MA))
-    (fun x hx => (hMP _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal MP))
+  obtain ⟨MA, hMA⟩ := (hA.isBounded_image hK).exists_nnreal_forall_norm_le
+  obtain ⟨MP, hMP⟩ := (hPΦ.isBounded_image hK).exists_nnreal_forall_norm_le
+  have h₃ := ContinuousLinearMap.holderOnWith_flip_apply hA hPΦ hMA hMP
   refine ⟨⟨_, h₂.add h₃⟩, ?_⟩
   filter_upwards [inner_iteratedGradient_compL_ae h hp u, h.ae_comp hGae, h.ae_comp hPae]
     with x h1 h2 h3

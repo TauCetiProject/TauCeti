@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.Boundary.SecondDerivatives
-public import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
-public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Hessian
+public import Mathlib.Topology.MetricSpace.Holder
+public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
+public import TauCeti.Analysis.Sobolev.W1p.Restriction
+public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import TauCeti.Analysis.Holder.MeanValue
+import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables.Holder
+import TauCeti.Analysis.PDE.Regularity.Boundary.SecondDerivatives
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Flattening
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
+import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Hessian
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -44,7 +48,7 @@ for divergence-form equations).
 
 * **Flattening.** The function `v = u ∘ Φ` lies in `H¹` of the flat half-ball `H ∩ B(y₀, r)`,
   vanishes on its flat boundary, and solves `-∂ᵢ(a'ⁱʲ ∂ⱼv) = f ∘ Φ` weakly there
-  (`energyFormH1_compL_eq_setIntegral`), with the pulled-back coefficient
+  (`energyFormH1_w1pCompL_restrictL_eq_setIntegral_comp`), with the pulled-back coefficient
   `a' = DΨ(Φ ·) a(Φ ·) DΨ(Φ ·)ᵀ`. It is uniformly elliptic, and its entries are `C¹`
   (`contDiffOn_pullbackPrincipal_apply`) with `α`-Hölder derivatives
   (`exists_holderOnWith_fderiv_pullbackPrincipal_apply`). The datum `f ∘ Φ` is
@@ -155,16 +159,16 @@ private theorem flat_hypotheses_of_isChangeOfVariables
     fun y (hy : y ∈ ball x ρ ∩ {y | c₀ ≤ ⟪y, ν⟫_ℝ}) => ⟨(hρs (ball_subset_closedBall hy.1)).2,
       hΦcl (hBU' (hρs (ball_subset_closedBall hy.1)).1) hy.2⟩⟩
 
-/-- **The flattened problem.** In the setting of
-`exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_isChangeOfVariables`, on a
-ball `B(y₀, r)` whose closure lies in `U'` and is mapped into `W` by `Φ`, the function `v = u ∘ Φ`
-on `H ∩ B(y₀, r)` lies in `H¹`, vanishes on the flat boundary and solves
+/-- **The flattened problem.** Let `Φ` and `Ψ` be changes of variables of order one between open
+sets `U'` and `U`, inverse to each other, with Jacobian determinant one, such that `Φ` maps the part
+of `U'` in an open set `H` onto `Ω ∩ U`, and let `u ∈ H¹(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f` that vanishes on `∂Ω ∩ W`. On an open `B ⊆ U'` that `Φ` maps into `W`, the
+function `v = u ∘ Φ` on `H ∩ B` lies in `H¹`, vanishes on `∂H ∩ B` and solves
 `-∂ᵢ(a'ⁱʲ ∂ⱼv) = f ∘ Φ` weakly, with `f ∘ Φ` square integrable. -/
-private theorem exists_flattened_problem {Ω W U' U : Opens E} {Φ Ψ : E → E} {L L' : ℝ}
-    (hΦ : Wkp.IsChangeOfVariables 2 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 2 U U' Ψ L' 1)
-    (hΨΦ : LeftInvOn Ψ Φ U') (hΦΨ : RightInvOn Ψ Φ U) {ν : E} {c₀ : ℝ} {H : Opens E}
-    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
-    (himage : Φ '' ({x | c₀ < ⟪x, ν⟫_ℝ} ∩ U') = (Ω : Set E) ∩ U)
+private theorem exists_flattened_problem {Ω W U' U H B : Opens E} {Φ Ψ : E → E} {L L' : ℝ}
+    (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L' 1)
+    (hΨΦ : LeftInvOn Ψ Φ U') (hΦΨ : RightInvOn Ψ Φ U)
+    (himage : Φ '' ((H : Set E) ∩ U') = (Ω : Set E) ∩ U)
     {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {f : E → ℝ}
     (hf : MemLp f 2 (volume.restrict Ω)) {u : W1p volume Ω 2}
     (hu : ∀ v : W1p0 volume Ω 2, energyFormH1 a 0 0 u (v : W1p volume Ω 2) =
@@ -172,54 +176,34 @@ private theorem exists_flattened_problem {Ω W U' U : Opens E} {Φ Ψ : E → E}
     (hu0 : ∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ W →
       ∃ v : W1p0 volume Ω 2,
         W1p.value (v : W1p volume Ω 2) =ᵐ[volume.restrict Ω] fun x => ψ x * W1p.value u x)
-    {y₀ : E} {r : ℝ} (hrB : closedBall y₀ r ⊆ (U' : Set E) ∩ Φ ⁻¹' W) :
-    ∃ v : W1p volume (H ⊓ ⟨ball y₀ r, isOpen_ball⟩) 2,
-      (W1p.value v : E → ℝ) =ᵐ[volume.restrict ((H : Set E) ∩ ball y₀ r)]
+    (hBU' : (B : Set E) ⊆ U') (hBW : MapsTo Φ B W) :
+    ∃ v : W1p volume (H ⊓ B) 2,
+      (W1p.value v : E → ℝ) =ᵐ[volume.restrict ((H : Set E) ∩ B)]
         (fun y => W1p.value u (Φ y)) ∧
-      (∀ w : W1p0 volume (H ⊓ ⟨ball y₀ r, isOpen_ball⟩) 2,
-        energyFormH1 (pullbackPrincipal Φ a) 0 0 v
-            (w : W1p volume (H ⊓ ⟨ball y₀ r, isOpen_ball⟩) 2) =
-          ∫ x in (H : Set E) ∩ ball y₀ r,
-            f (Φ x) * W1p.value (w : W1p volume (H ⊓ ⟨ball y₀ r, isOpen_ball⟩) 2) x) ∧
-      (∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ ball y₀ r →
-        ∃ w : W1p0 volume (H ⊓ ⟨ball y₀ r, isOpen_ball⟩) 2,
-          W1p.value (w : W1p volume (H ⊓ ⟨ball y₀ r, isOpen_ball⟩) 2)
-            =ᵐ[volume.restrict ((H : Set E) ∩ ball y₀ r)] fun x => ψ x * W1p.value v x) ∧
-      MemLp (fun y => f (Φ y)) 2 (volume.restrict ((H : Set E) ∩ ball y₀ r)) := by
-  have hBU' : ball y₀ r ⊆ U' := ball_subset_closedBall.trans (hrB.trans inter_subset_left)
-  have himage' : Φ '' ((H : Set E) ∩ U') = (Ω : Set E) ∩ U := by
-    rwa [(Set.ext hH : (H : Set E) = {x | c₀ < ⟪x, ν⟫_ℝ})]
-  -- The flat domain `Ω' = H ∩ B(y₀, r)` and the curved one `D = Ω ∩ O`, `O = U ∩ Ψ⁻¹ B(y₀, r)`.
-  let Ω' : Opens E := H ⊓ ⟨ball y₀ r, isOpen_ball⟩
-  obtain ⟨O, hO, hΦB, hΦD, hΨ'⟩ := exists_isChangeOfVariables_inf_of_image_eq
-    (B := ⟨ball y₀ r, isOpen_ball⟩) hΦ hΨ hΨΦ himage' hBU'
-  replace hO : (O : Set E) = (U : Set E) ∩ Ψ ⁻¹' ball y₀ r := hO
-  let D : Opens E := Ω ⊓ O
-  have hΨΦ' : LeftInvOn Ψ Φ Ω' := hΨΦ.mono fun x hx => hBU' hx.2
-  have hΦΨ' : RightInvOn Ψ Φ D := hΦΨ.mono fun y hy => (hO.subset hy.2).1
-  have hΦ' : Wkp.IsChangeOfVariables 1 Ω' D Φ L 1 := hΦD.mono one_le_two
-  have hdet (x : E) (hx : x ∈ (Ω' : Set E)) : pullbackDensity Φ f x = f (Φ x) := by
-    rw [pullbackDensity_apply, hΦ'.abs_det_fderiv_eq_one hΨ' hΨΦ' hΦΨ' hx, one_mul]
-  refine ⟨hΦ'.w1pCompL ENNReal.ofNat_ne_top (W1p.restrictL (inf_le_left : D ≤ Ω) u), ?_,
+      (∀ w : W1p0 volume (H ⊓ B) 2,
+        energyFormH1 (pullbackPrincipal Φ a) 0 0 v (w : W1p volume (H ⊓ B) 2) =
+          ∫ x in (H : Set E) ∩ B, f (Φ x) * W1p.value (w : W1p volume (H ⊓ B) 2) x) ∧
+      (∀ ψ : E → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ B →
+        ∃ w : W1p0 volume (H ⊓ B) 2, W1p.value (w : W1p volume (H ⊓ B) 2)
+          =ᵐ[volume.restrict ((H : Set E) ∩ B)] fun x => ψ x * W1p.value v x) ∧
+      MemLp (fun y => f (Φ y)) 2 (volume.restrict ((H : Set E) ∩ B)) := by
+  -- The flat domain is `H ∩ B` and the curved one is `Ω ∩ O`, with `O = U ∩ Ψ⁻¹ B`.
+  obtain ⟨O, hO, hΦB, hΦ', hΨ', hΨΦB, hΦΨO, -⟩ :=
+    exists_isChangeOfVariables_inf_of_image_eq hΦ hΨ hΨΦ hΦΨ himage hBU'
+  have hΨΦ' : LeftInvOn Ψ Φ (H ⊓ B : Opens E) := hΨΦB.mono inter_subset_right
+  have hOW : (O : Set E) ⊆ W := fun y hy => hΦΨO hy ▸ hBW (hO.subset hy).2
+  refine ⟨hΦ'.w1pCompL ENNReal.ofNat_ne_top (W1p.restrictL (inf_le_left : Ω ⊓ O ≤ Ω) u), ?_,
     fun w => ?_, hΦ'.exists_w1p0_value_ae_eq_mul_value_w1pCompL ENNReal.ofNat_ne_top
-      (hΦ.contDiffOn.continuousOn.mono hBU')
-      (hΨ.contDiffOn.continuousOn.mono fun y hy => (hO.subset hy.2).1) hΨ'.mapsTo hΨΦ'
-      hΦB.mapsTo (fun χ hχ hχc hχs => hu0 χ hχ hχc (hχs.trans fun y hy => by
-        have hy' := hO.subset hy
-        have h := (hrB (ball_subset_closedBall hy'.2)).2
-        rwa [mem_preimage, hΦΨ hy'.1] at h)), ?_⟩
+      hΦB.differentiableOn.continuousOn hΨ'.differentiableOn.continuousOn hΨ'.mapsTo hΨΦ'
+      hΦB.mapsTo fun χ hχ hχc hχs => hu0 χ hχ hχc (hχs.trans hOW), ?_⟩
   · filter_upwards [hΦ'.value_w1pCompL_ae ENNReal.ofNat_ne_top
-      (W1p.restrictL (inf_le_left : D ≤ Ω) u),
-      hΦ'.ae_comp (W1p.value_restrictL_ae (inf_le_left : D ≤ Ω) u)] with x h1 h2
+      (W1p.restrictL (inf_le_left : Ω ⊓ O ≤ Ω) u),
+      hΦ'.ae_comp (W1p.value_restrictL_ae (inf_le_left : Ω ⊓ O ≤ Ω) u)] with x h1 h2
     rw [h1, h2]
-  · -- The transformed equation, with `pullbackDensity Φ f = f ∘ Φ` since `|det DΦ| = 1`.
-    have h := energyFormH1_compL_eq_setIntegral hΦ'.differentiableOn hΦ'.injOn hΦ'.mapsTo
-      hΦ'.norm_fderiv_le hΦ'.pos hΦ'.le_abs_det hΨ'.differentiableOn hΨ'.mapsTo
-      hΨ'.norm_fderiv_le hΨ'.pos hΨ'.le_abs_det hΨΦ' hΦΨ'
-      (energyFormH1_restrictL_eq_setIntegral (inf_le_left : D ≤ Ω) hu) w
-    rw [pullbackDrift_zero, pullbackDensity_zero] at h
-    exact h.trans (setIntegral_congr_fun Ω'.isOpen.measurableSet fun x hx => by rw [hdet x hx])
-  · exact hΦ'.memLp_comp Ω'.isOpen.measurableSet subset_rfl (fun y hy => (hΦ'.mapsTo hy).1) hf
+  · have h := energyFormH1_w1pCompL_restrictL_eq_setIntegral_comp (inf_le_left : Ω ⊓ O ≤ Ω) hΦ'
+      hΨ' hΨΦ' (hΦΨO.mono inter_subset_right) hu w
+    rwa [pullbackDrift_zero, pullbackDensity_zero] at h
+  · exact hΦ'.memLp_comp (H ⊓ B).isOpen.measurableSet subset_rfl (fun y hy => (hΦ'.mapsTo hy).1) hf
 
 /-- **The flattened solution has a Hölder Hessian up to the flat boundary.** Under the hypotheses of
 `exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_isChangeOfVariables`, there is
@@ -264,11 +248,12 @@ private theorem exists_flat_of_isChangeOfVariables
   obtain ⟨r, hr, hrB⟩ := nhds_basis_closedBall.mem_iff.1
     ((hΦ.contDiffOn.continuousOn.isOpen_inter_preimage U'.isOpen W.isOpen).mem_nhds ⟨hy₀, hy₀W⟩)
   have hBU' : ball y₀ r ⊆ U' := ball_subset_closedBall.trans (hrB.trans inter_subset_left)
+  have hBW : MapsTo Φ (ball y₀ r) W := fun x hx => (hrB (ball_subset_closedBall hx)).2
   obtain ⟨ha', ⟨lam', Lam', hell'⟩, hda', hfH'⟩ := flat_hypotheses_of_isChangeOfVariables hα1
-    hΦ hΨ hΨΦ hΦΨ hν himage hT ha hell hda hfH hr hBU'
-    fun x hx => (hrB (ball_subset_closedBall hx)).2
-  obtain ⟨v, hvu, hv, hv0, hf'⟩ :=
-    exists_flattened_problem hΦ hΨ hΨΦ hΦΨ hH himage hf hu hu0 hrB
+    hΦ hΨ hΨΦ hΦΨ hν himage hT ha hell hda hfH hr hBU' hBW
+  obtain ⟨v, hvu, hv, hv0, hf'⟩ := exists_flattened_problem (H := H)
+    (B := ⟨ball y₀ r, isOpen_ball⟩) (hΦ.mono one_le_two) (hΨ.mono one_le_two) hΨΦ hΦΨ
+    (by rwa [(Set.ext hH : (H : Set E) = {x | c₀ < ⟪x, ν⟫_ℝ})]) hf hu hu0 hBU' hBW
   have hΩ' : ((H ⊓ ⟨ball y₀ r, isOpen_ball⟩ : Opens E) : Set E) ∩ ball y₀ r =
       (H : Set E) ∩ ball y₀ r := by
     rw [Opens.coe_inf, inter_assoc]
@@ -413,12 +398,8 @@ theorem exists_lowerOrder_eq_restrictL_and_holderOnWith_iteratedGradient_of_isCh
     hΨ'' hT hΨcl hr hρU V2 hCG hCP hGvae hPae
   refine ⟨V, hx₀V, Wkp.compL hΨ'' V2, ?_, hQ, hG⟩
   -- The first-order part of `V2 ∘ Ψ` is `u`.
-  refine W1p.ext_value (Lp.ext ?_)
-  rw [Wkp.value_lowerOrder_one]
-  filter_upwards [Wkp.value_compL_ae hΨ'' V2, hΨ''.ae_comp hval,
-    W1p.value_restrictL_ae (inf_le_left : Ω ⊓ V ≤ Ω) u,
-    ae_restrict_mem (Ω ⊓ V).isOpen.measurableSet] with x h1 h2 h3 hx
-  rw [h1, h2, hΦΨ hx.2.1.1, h3]
+  exact W1p.ext_value ((Wkp.value_lowerOrder_one _).trans
+    (Wkp.value_compL_eq_value_restrictL inf_le_left hΨ'' (hΦΨ.mono fun y hy => hy.2.1.1) hval))
 
 end Curved
 

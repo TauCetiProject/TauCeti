@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Topology.MetricSpace.Holder
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -114,11 +115,9 @@ theorem exists_holderOnWith_comp₂_of_isBounded_image (B : E →SL[σ₁₃] F 
     (hg : HolderOnWith Kg α g s) (hfs : Bornology.IsBounded (f '' s))
     (hgs : Bornology.IsBounded (g '' s)) :
     ∃ C, HolderOnWith C α (fun x ↦ B (f x) (g x)) s := by
-  obtain ⟨Mf, hMf⟩ := isBounded_iff_forall_norm_le.1 hfs
-  obtain ⟨Mg, hMg⟩ := isBounded_iff_forall_norm_le.1 hgs
-  exact ⟨_, B.holderOnWith_comp₂ hf hg (Mf := Mf.toNNReal) (Mg := Mg.toNNReal)
-    (fun x hx ↦ (hMf _ (mem_image_of_mem f hx)).trans (Real.le_coe_toNNReal Mf))
-    (fun x hx ↦ (hMg _ (mem_image_of_mem g hx)).trans (Real.le_coe_toNNReal Mg))⟩
+  obtain ⟨Mf, hMf⟩ := hfs.exists_nnreal_forall_norm_le
+  obtain ⟨Mg, hMg⟩ := hgs.exists_nnreal_forall_norm_le
+  exact ⟨_, B.holderOnWith_comp₂ hf hg hMf hMg⟩
 
 /-- On a compact set, a bilinear map sends two functions that are `α`-Hölder there, with
 `0 < α`, to an `α`-Hölder function: Hölder functions of positive exponent are continuous, hence

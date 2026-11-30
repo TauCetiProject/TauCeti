@@ -202,8 +202,8 @@ private theorem exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat {
   let Ω' : Opens (EuclideanSpace ℝ ι) := H ⊓ B''
   have hBU' : (B'' : Set (EuclideanSpace ℝ ι)) ⊆ U' :=
     ball_subset_closedBall.trans (hrB.trans inter_subset_left)
-  obtain ⟨O, hO, hΦB, hΦk, hΨk⟩ :=
-    exists_isChangeOfVariables_inf_of_image_eq (H := H) hΦ hΨ (fun x _ => hΨΦ x) himage hBU'
+  obtain ⟨O, hO, hΦB, hΦk, hΨk, -⟩ := exists_isChangeOfVariables_inf_of_image_eq (H := H) hΦ hΨ
+    (fun x _ => hΨΦ x) (fun y _ => hΦΨ y) himage hBU'
   replace hO : (O : Set (EuclideanSpace ℝ ι)) = (U : Set (EuclideanSpace ℝ ι)) ∩ Ψ ⁻¹' ball y₀ r :=
     hO
   let D : Opens (EuclideanSpace ℝ ι) := Omega ⊓ O
@@ -236,7 +236,7 @@ private theorem exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat {
     exact ⟨hy.1, hO.symm.subset
       ⟨hy.2.1, mem_preimage.2 (ball_subset_ball (half_le_self hr.le) hy.2.2)⟩⟩
   exact ⟨V, ⟨hΦ.mapsTo hy₀, by rw [mem_preimage, hΨΦ]; exact mem_ball_self (half_pos hr)⟩,
-    Wkp.exists_value_eq_value_restrictL_of_w1pCompL ENNReal.ofNat_ne_top inf_le_left hVD hΦ'
+    Wkp.exists_value_eq_value_restrictL_of_w1pCompL ENNReal.ofNat_ne_top inf_le_left hΦ'
       (hΨ.mono_set (hVD.trans hDU) fun y hy => ⟨hΨmaps (hVD hy), hy.2.2⟩) (fun y _ => hΦΨ y)
       hw''⟩
 

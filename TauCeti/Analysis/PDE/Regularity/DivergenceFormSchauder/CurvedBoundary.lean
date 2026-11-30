@@ -690,8 +690,8 @@ theorem exists_holderOnWith_gradient_of_isChangeOfVariables
       ⟨hy.2, hrU' hy.1⟩,
       hΦball hy.1⟩
   have hy₀s : y₀ ∈ ball y₀ r ∩ {y | c₀ ≤ ⟪y, ν⟫_ℝ} := ⟨mem_ball_self hr, hy₀ν.ge⟩
-  obtain ⟨V, hV, hΦB, hΦD, hΨD⟩ :=
-    exists_isChangeOfVariables_inf_of_image_eq (H := H) (B := B) hΦ hΨ hΨΦ himage hrU'
+  obtain ⟨V, hV, hΦB, hΦD, hΨD, hΨΦB', hΦΨV, -⟩ :=
+    exists_isChangeOfVariables_inf_of_image_eq (H := H) (B := B) hΦ hΨ hΨΦ hΦΨ himage hrU'
   rw [inf_comm H B] at hΦD hΨD
   set D' : Opens (EuclideanSpace ℝ (Fin (n + 1))) := Ω ⊓ V
   have hVB (x : EuclideanSpace ℝ (Fin (n + 1))) (hx : x ∈ (V : Set _)) : Ψ x ∈ B :=
@@ -702,8 +702,8 @@ theorem exists_holderOnWith_gradient_of_isChangeOfVariables
   have hsubD (x : EuclideanSpace ℝ (Fin (n + 1))) (hx : x ∈ (Ω : Set _) ∩ U) (hxB : Ψ x ∈ B) :
       x ∈ D' := ⟨hx.1, hV.symm.subset ⟨hx.2, hxB⟩⟩
   have hD'U : D' ≤ U := hDV.trans hVU
-  have hΨΦB : LeftInvOn Ψ Φ (B ⊓ H) := hΨΦ.mono fun y hy => hrU' hy.1
-  have hΦΨD : RightInvOn Ψ Φ D' := hΦΨ.mono hD'U
+  have hΨΦB : LeftInvOn Ψ Φ (B ⊓ H) := hΨΦB'.mono inter_subset_left
+  have hΦΨD : RightInvOn Ψ Φ D' := hΦΨV.mono hDV
   have hVρ : (V : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ ball (Φ y₀) ρ := fun x hx => by
     rw [← hΦΨ (hVU hx)]
     exact hΦball (hVB x hx)

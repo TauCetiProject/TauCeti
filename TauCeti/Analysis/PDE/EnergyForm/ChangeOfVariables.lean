@@ -126,6 +126,9 @@ formulation transfers (`TauCeti.PDE.energyFormH1_compL_eq_setIntegral`).
 * `TauCeti.PDE.exists_forall_energyFormH1_compL_restrictL_eq`: a weak solution, restricted to an
   open subset and carried by a change of variables with an inverse, solves the transformed
   equation, with bounded lower-order coefficients and square-integrable right-hand side.
+* `TauCeti.PDE.energyFormH1_w1pCompL_restrictL_eq_setIntegral_comp`: for Jacobian determinants of
+  absolute value one, the transformed right-hand side of an equation with right-hand side `f` is
+  `f ∘ Φ`, for any function `f`.
 * `TauCeti.PDE.energyFormH1_w1pCompL_restrictL_eq_setIntegral`: for a pure divergence-form
   equation with a right-hand side `F ∈ W^{m,2}` and Jacobian determinants of absolute value one,
   the transformed right-hand side is `F ∘ Φ ∈ W^{m,2}`.
@@ -976,6 +979,30 @@ theorem exists_forall_energyFormH1_compL_restrictL_eq
     hΨ.pos hΨ.le_abs_det hΨΦ hΦΨ (energyFormH1_restrictL_eq_setIntegral hD hu) v]
   exact integral_congr_ae (hf'.coeFn_toLp.mono fun x hx => by simp only [hx])
 
+/-- **Transforming a weak solution along a volume-preserving chart.** Let `Φ` be a change of
+variables from `Ω'` into an open `D ⊆ Ω`, with inverse change of variables `Ψ`, both with Jacobian
+determinants at least one in absolute value. If `u ∈ H¹(Ω)` is a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = f` in `Ω`, then `u ∘ Φ` is a weak solution in `Ω'` of the
+transformed equation with right-hand side `f ∘ Φ`: the Jacobian determinants have absolute value
+one, so no density appears. -/
+theorem energyFormH1_w1pCompL_restrictL_eq_setIntegral_comp
+    {Omega D Ω' : Opens (EuclideanSpace ℝ ι)} (hD : D ≤ Omega)
+    (hΦ : Wkp.IsChangeOfVariables 1 Ω' D Φ L 1) (hΨ : Wkp.IsChangeOfVariables 1 D Ω' Ψ L' 1)
+    (hΨΦ : LeftInvOn Ψ Φ Ω') (hΦΨ : RightInvOn Ψ Φ D) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f : EuclideanSpace ℝ ι → ℝ}
+    {u : W1p mu Omega 2}
+    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+      ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu)
+    (v : W1p0 mu Ω' 2) :
+    energyFormH1 (pullbackPrincipal Φ a) (pullbackDrift Φ b) (pullbackDensity Φ c)
+        (hΦ.w1pCompL ENNReal.ofNat_ne_top (W1p.restrictL hD u)) (v : W1p mu Ω' 2) =
+      ∫ x in Ω', f (Φ x) * W1p.value (v : W1p mu Ω' 2) x ∂mu :=
+  (energyFormH1_compL_eq_setIntegral hΦ.differentiableOn hΦ.injOn hΦ.mapsTo hΦ.norm_fderiv_le
+    hΦ.pos hΦ.le_abs_det hΨ.differentiableOn hΨ.mapsTo hΨ.norm_fderiv_le hΨ.pos hΨ.le_abs_det
+    hΨΦ hΦΨ (energyFormH1_restrictL_eq_setIntegral hD hu) v).trans
+    (setIntegral_congr_fun Ω'.isOpen.measurableSet fun x hx => by
+      rw [pullbackDensity_apply, hΦ.abs_det_fderiv_eq_one hΨ hΨΦ hΦΨ hx, one_mul])
+
 /-- **Transforming a weak solution with a `W^{m,2}` right-hand side.** Let `Φ` be a change of
 variables of order `k ≥ max 1 m` from `Ω'` into an open `D ⊆ Ω`, with inverse change of variables
 `Ψ`, both with Jacobian determinants at least one in absolute value. If `u ∈ H¹(Ω)` is a weak
@@ -995,17 +1022,12 @@ theorem energyFormH1_w1pCompL_restrictL_eq_setIntegral {k m : ℕ}
         ((hΦ.mono hk).w1pCompL ENNReal.ofNat_ne_top (W1p.restrictL hD u)) (v : W1p mu Ω' 2) =
       ∫ x in Ω', Wkp.value m (Wkp.compL (hΦ.mono hmk) (Wkp.restrictL hD m F)) x *
         W1p.value (v : W1p mu Ω' 2) x ∂mu := by
-  have hΦ1 := hΦ.mono hk
-  have h := energyFormH1_compL_eq_setIntegral hΦ1.differentiableOn hΦ1.injOn hΦ1.mapsTo
-    hΦ1.norm_fderiv_le hΦ1.pos hΦ1.le_abs_det hΨ.differentiableOn hΨ.mapsTo hΨ.norm_fderiv_le
-    hΨ.pos hΨ.le_abs_det hΨΦ hΦΨ (energyFormH1_restrictL_eq_setIntegral hD hu) v
+  have h := energyFormH1_w1pCompL_restrictL_eq_setIntegral_comp hD (hΦ.mono hk) hΨ hΨΦ hΦΨ hu v
   rw [pullbackDrift_zero, pullbackDensity_zero] at h
-  -- Since `|det DΦ| = 1`, the pulled-back density of `F` is `F ∘ Φ`.
   refine h.trans (integral_congr_ae ?_)
   filter_upwards [Wkp.value_compL_ae (hΦ.mono hmk) (Wkp.restrictL hD m F),
-    hΦ.ae_comp (Wkp.value_restrictL_ae hD m F), ae_restrict_mem Ω'.isOpen.measurableSet]
-    with x h1 h2 hx
-  rw [pullbackDensity_apply, hΦ1.abs_det_fderiv_eq_one hΨ hΨΦ hΦΨ hx, one_mul, h1, h2]
+    hΦ.ae_comp (Wkp.value_restrictL_ae hD m F)] with x h1 h2
+  rw [h1, h2]
 
 omit [DecidableEq ι] in
 /-- **The `Lᵖ` norm of a pulled-back density.** For mutually inverse changes of variables of
