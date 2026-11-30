@@ -315,6 +315,67 @@ theorem zero_tmul (X : C) (y : N.eval X e) : tmul (M := M) (d := d) X 0 y = 0 :=
   simpa only [LinearMap.flip_apply, tmulLinear_apply] using
     ((tmulLinear (M := M) (d := d) X).flip y).map_zero
 
+/-- Negating the second entry of a bimodule pure tensor negates the tensor. -/
+@[simp]
+theorem tmul_neg (X : C) (x : M.eval d X) (y : N.eval X e) :
+    tmul X x (-y) = -tmul X x y := by
+  simpa only [tmulLinear_apply] using map_neg (tmulLinear X x) y
+
+/-- Negating the first entry of a bimodule pure tensor negates the tensor. -/
+@[simp]
+theorem neg_tmul (X : C) (x : M.eval d X) (y : N.eval X e) :
+    tmul X (-x) y = -tmul X x y := by
+  simpa only [LinearMap.flip_apply, tmulLinear_apply] using map_neg ((tmulLinear X).flip y) x
+
+/-- A bimodule pure tensor distributes over subtraction in its second entry. -/
+@[simp]
+theorem tmul_sub (X : C) (x : M.eval d X) (y z : N.eval X e) :
+    tmul X x (y - z) = tmul X x y - tmul X x z := by
+  simpa only [tmulLinear_apply] using map_sub (tmulLinear X x) y z
+
+/-- A bimodule pure tensor distributes over subtraction in its first entry. -/
+@[simp]
+theorem sub_tmul (X : C) (x y : M.eval d X) (z : N.eval X e) :
+    tmul X (x - y) z = tmul X x z - tmul X y z := by
+  simpa only [LinearMap.flip_apply, tmulLinear_apply] using map_sub ((tmulLinear X).flip z) x y
+
+/-- Extend a balanced family of bilinear maps to the value of the bimodule tensor at `(d, e)`. -/
+def tensorObjDesc {A : AddCommGrpCat.{w}}
+    (b : ∀ X : C, M.eval d X →ₗ[ℤ] N.eval X e →ₗ[ℤ] A)
+    (hb : ∀ ⦃X Y : C⦄ (f : X ⟶ Y) (x : M.eval d X) (y : N.eval Y e),
+      b Y ((M.sliceRight d).obj.map f.op.op x) y = b X x ((N.sliceLeft e).obj.map f.op y)) :
+    (tensorObj M N).eval d e ⟶ A :=
+  (tensorObjEvalIso M N d e).hom ≫ ModCat.tensorDesc b hb
+
+/-- The homomorphism induced by a balanced family agrees with that family on pure tensors. -/
+@[simp]
+theorem tensorObjDesc_tmul {A : AddCommGrpCat.{w}}
+    (b : ∀ X : C, M.eval d X →ₗ[ℤ] N.eval X e →ₗ[ℤ] A)
+    (hb : ∀ ⦃X Y : C⦄ (f : X ⟶ Y) (x : M.eval d X) (y : N.eval Y e),
+      b Y ((M.sliceRight d).obj.map f.op.op x) y = b X x ((N.sliceLeft e).obj.map f.op y))
+    (X : C) (x : M.eval d X) (y : N.eval X e) :
+    tensorObjDesc b hb (tmul X x y) = b X x y := by
+  rw [tensorObjDesc, ConcreteCategory.comp_apply, tensorObjEvalIso_hom_tmul]
+  exact ModCat.tensorDesc_tmul (G := M.sliceRight d) (F := N.sliceLeft e) b hb X x y
+
+/-- Pure tensors generate each value of the bimodule tensor as an additive group. -/
+@[elab_as_elim]
+theorem tensorObj_eval_induction_on {p : (tensorObj M N).eval d e → Prop}
+    (z : (tensorObj M N).eval d e) (zero : p 0)
+    (add : ∀ a b, p a → p b → p (a + b)) (neg : ∀ a, p a → p (-a))
+    (pure : ∀ X x y, p (tmul X x y)) : p z := by
+  obtain ⟨a, rfl⟩ := (ConcreteCategory.bijective_of_isIso (tensorObjEvalIso M N d e).inv).2 z
+  refine ModCat.tensorObj_induction_on (p := fun a ↦ p ((tensorObjEvalIso M N d e).inv a))
+    a ?_ ?_ ?_ ?_
+  · simpa only [map_zero] using zero
+  · intro a b ha hb
+    simpa only [_root_.map_add] using add _ _ ha hb
+  · intro a ha
+    simpa only [_root_.map_neg] using neg _ ha
+  · intro X x y
+    rw [tensorObjEvalIso_inv_tmul (M := M) (N := N) (d := d) (e := e) X x y]
+    exact pure X x y
+
 end BimodulePureTensors
 
 /-- A map of evaluated tensors that corresponds, through the evaluation comparisons, to a map of
@@ -485,6 +546,75 @@ theorem zero_tensorLeftTmul (M : Bimod.{w} D C) (F : ModCat.{w} C) (d : D)
     (X : C) (y : F.obj.obj (op X)) : tensorLeftTmul M F d X 0 y = 0 := by
   simpa only [LinearMap.flip_apply, tensorLeftTmulLinear_apply] using
     ((tensorLeftTmulLinear M F d X).flip y).map_zero
+
+/-- Negating the second entry of a pure tensor of the left tensor negates the tensor. -/
+@[simp]
+theorem tensorLeftTmul_neg (M : Bimod.{w} D C) (F : ModCat.{w} C) (d : D)
+    (X : C) (x : M.eval d X) (y : F.obj.obj (op X)) :
+    tensorLeftTmul M F d X x (-y) = -tensorLeftTmul M F d X x y := by
+  simpa only [tensorLeftTmulLinear_apply] using map_neg (tensorLeftTmulLinear M F d X x) y
+
+/-- Negating the first entry of a pure tensor of the left tensor negates the tensor. -/
+@[simp]
+theorem neg_tensorLeftTmul (M : Bimod.{w} D C) (F : ModCat.{w} C) (d : D)
+    (X : C) (x : M.eval d X) (y : F.obj.obj (op X)) :
+    tensorLeftTmul M F d X (-x) y = -tensorLeftTmul M F d X x y := by
+  simpa only [LinearMap.flip_apply, tensorLeftTmulLinear_apply] using
+    map_neg ((tensorLeftTmulLinear M F d X).flip y) x
+
+/-- A pure tensor of the left tensor distributes over subtraction in its second entry. -/
+@[simp]
+theorem tensorLeftTmul_sub (M : Bimod.{w} D C) (F : ModCat.{w} C) (d : D)
+    (X : C) (x : M.eval d X) (y z : F.obj.obj (op X)) :
+    tensorLeftTmul M F d X x (y - z) = tensorLeftTmul M F d X x y - tensorLeftTmul M F d X x z := by
+  simpa only [tensorLeftTmulLinear_apply] using map_sub (tensorLeftTmulLinear M F d X x) y z
+
+/-- A pure tensor of the left tensor distributes over subtraction in its first entry. -/
+@[simp]
+theorem sub_tensorLeftTmul (M : Bimod.{w} D C) (F : ModCat.{w} C) (d : D)
+    (X : C) (x y : M.eval d X) (z : F.obj.obj (op X)) :
+    tensorLeftTmul M F d X (x - y) z = tensorLeftTmul M F d X x z - tensorLeftTmul M F d X y z := by
+  simpa only [LinearMap.flip_apply, tensorLeftTmulLinear_apply] using
+    map_sub ((tensorLeftTmulLinear M F d X).flip z) x y
+
+/-- Extend a balanced family of bilinear maps to the value of the left tensor at `d`. -/
+def tensorLeftDesc (M : Bimod.{w} D C) (F : ModCat.{w} C) (d : D) {A : AddCommGrpCat.{w}}
+    (b : ∀ X : C, M.eval d X →ₗ[ℤ] F.obj.obj (op X) →ₗ[ℤ] A)
+    (hb : ∀ ⦃X Y : C⦄ (f : X ⟶ Y) (x : M.eval d X) (y : F.obj.obj (op Y)),
+      b Y ((M.sliceRight d).obj.map f.op.op x) y = b X x (F.obj.map f.op y)) :
+    ((tensorLeft M).obj F).obj.obj (op d) ⟶ A :=
+  ((tensorLeftCompEvaluationIso M d).app F).hom ≫ ModCat.tensorDesc b hb
+
+/-- The homomorphism induced by a balanced family agrees with that family on left pure tensors. -/
+@[simp]
+theorem tensorLeftDesc_tmul (M : Bimod.{w} D C) (F : ModCat.{w} C) (d : D) {A : AddCommGrpCat.{w}}
+    (b : ∀ X : C, M.eval d X →ₗ[ℤ] F.obj.obj (op X) →ₗ[ℤ] A)
+    (hb : ∀ ⦃X Y : C⦄ (f : X ⟶ Y) (x : M.eval d X) (y : F.obj.obj (op Y)),
+      b Y ((M.sliceRight d).obj.map f.op.op x) y = b X x (F.obj.map f.op y))
+    (X : C) (x : M.eval d X) (y : F.obj.obj (op X)) :
+    tensorLeftDesc M F d b hb (tensorLeftTmul M F d X x y) = b X x y := by
+  rw [tensorLeftDesc, ConcreteCategory.comp_apply, Iso.app_hom,
+    tensorLeftCompEvaluationIso_hom_app_tmul]
+  exact ModCat.tensorDesc_tmul (G := M.sliceRight d) (F := F) b hb X x y
+
+/-- Pure tensors generate each value of the left tensor as an additive group. -/
+@[elab_as_elim]
+theorem tensorLeft_obj_obj_induction_on {M : Bimod.{w} D C} {F : ModCat.{w} C} {d : D}
+    {p : ((tensorLeft M).obj F).obj.obj (op d) → Prop} (z : ((tensorLeft M).obj F).obj.obj (op d))
+    (zero : p 0) (add : ∀ a b, p a → p b → p (a + b)) (neg : ∀ a, p a → p (-a))
+    (pure : ∀ X x y, p (tensorLeftTmul M F d X x y)) : p z := by
+  let i := (tensorLeftCompEvaluationIso M d).app F
+  obtain ⟨a, rfl⟩ := (ConcreteCategory.bijective_of_isIso i.inv).2 z
+  refine ModCat.tensorObj_induction_on (p := fun a ↦ p (i.inv a)) a ?_ ?_ ?_ ?_
+  · simpa only [map_zero] using zero
+  · intro a b ha hb
+    simpa only [_root_.map_add] using add _ _ ha hb
+  · intro a ha
+    simpa only [_root_.map_neg] using neg _ ha
+  · intro X x y
+    simp only [i, Iso.app_inv]
+    rw [tensorLeftCompEvaluationIso_inv_app_tmul M F d X x y]
+    exact pure X x y
 
 /-- A map of left modules acts on the second entry of a pure tensor of the left tensor. -/
 @[simp]
