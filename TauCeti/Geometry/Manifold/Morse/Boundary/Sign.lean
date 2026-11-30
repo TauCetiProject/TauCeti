@@ -140,6 +140,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
+namespace MorseBottChart
+
+/-- The centre of a Morse–Bott chart is a critical point of `f`. -/
+theorem mem_criticalPoints {x : M} (φ : MorseBottChart E f x) :
+    x ∈ criticalPoints 𝓘(ℝ, E) f :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.2 φ.mfderiv_self
+
+end MorseBottChart
+
 namespace MorseChart
 
 variable {x : M} (φ : MorseChart E f x)
