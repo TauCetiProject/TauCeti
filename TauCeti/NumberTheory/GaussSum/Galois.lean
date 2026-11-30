@@ -29,7 +29,7 @@ A ring endomorphism `σ` of `R'` with `σ μ = μ ^ t` and `σ ζ = ζ ^ c` acts
 `σ ∘ χ = χ ^ t` and `σ ∘ ψ = ψ ^ c` (`MulChar.ringHomComp_eq_pow`,
 `MonoidHom.compAddChar_eq_pow`), and `ψ ^ c` is the shift `x ↦ ψ (c x)`. So if `c` is a unit of
 `R`, then `σ (g(χ, ψ)) = (χ ^ t)⁻¹ (c) g(χ ^ t, ψ)`; this needs only the action on the two
-characters, for values in any commutative ring (`TauCeti.map_gaussSum_of_ringHomComp_eq_pow` in
+characters, for values in any commutative ring (`TauCeti.map_gaussSum_of_compAddChar_eq_pow` in
 `TauCeti.NumberTheory.GaussSum.Basic`). The two special cases are an endomorphism `σ_c` that fixes
 `μ`, which multiplies `g(χ, ψ)` by `χ⁻¹ (c)`, and an endomorphism `τ_t` that fixes `ζ`, which
 sends `g(χ, ψ)` to `g(χ ^ t, ψ)`.
@@ -87,7 +87,7 @@ theorem map_gaussSum_of_apply_eq_pow {χ : MulChar R R'} {ψ : AddChar R R'} {m 
     (hζ : IsPrimitiveRoot ζ n) {σ : R' →+* R'} {t c : ℕ} (hσμ : σ μ = μ ^ t)
     (hσζ : σ ζ = ζ ^ c) (hc : IsUnit (c : R)) :
     σ (gaussSum χ ψ) = (χ ^ t)⁻¹ c * gaussSum (χ ^ t) ψ :=
-  map_gaussSum_of_ringHomComp_eq_pow (MulChar.ringHomComp_eq_pow hχ hμ hσμ)
+  map_gaussSum_of_compAddChar_eq_pow (MulChar.ringHomComp_eq_pow hχ hμ hσμ)
     (MonoidHom.compAddChar_eq_pow hψ hζ (σ := σ.toMonoidHom) hσζ) hc
 
 /-- **The endomorphism `σ_c`.** If `σ` fixes the primitive `m`-th root of unity `μ`, with

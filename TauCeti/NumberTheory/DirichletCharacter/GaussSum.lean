@@ -163,7 +163,7 @@ theorem map_gaussSumOfPrimitiveRoot (χ : DirichletCharacter ℤ N) {ζ : L}
   have hψ : AddChar.zmodChar N hζ.pow_eq_one ^ N = 1 := by
     ext x
     simp
-  have h := TauCeti.map_gaussSum_of_ringHomComp_eq_pow hχ
+  have h := TauCeti.map_gaussSum_of_compAddChar_eq_pow hχ
     (MonoidHom.compAddChar_eq_pow hψ hζ (σ := ((σ : L →+* L) : L →* L))
       (hζ.autToPow_spec ℚ σ).symm)
     (by rw [ZMod.natCast_zmod_val]; exact Units.isUnit _)
