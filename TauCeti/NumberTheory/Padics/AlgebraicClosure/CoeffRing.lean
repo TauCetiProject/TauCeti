@@ -90,12 +90,26 @@ noncomputable section
 open IsDiscreteValuationRing IsLocalRing Valued
 open scoped NNReal
 
-namespace TauCeti.PadicAlgCl
-
 variable {p : ℕ} [Fact p.Prime]
 
 private lemma one_lt_p : (1 : ℝ) < p :=
   Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt
+
+namespace PadicAlgCl
+
+/-- Multiplying any element `x : PadicAlgCl p` by a sufficiently large power of `p` puts it in the
+closed unit ball. -/
+theorem exists_pow_mul_norm_le_one (x : PadicAlgCl p) :
+    ∃ m : ℕ, ‖(p : PadicAlgCl p) ^ m * x‖ ≤ 1 := by
+  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ‖x‖ (one_lt_p (p := p))
+  refine ⟨m, ?_⟩
+  rw [norm_mul, norm_pow, TauCeti.norm_natCast_p, inv_pow,
+    inv_mul_le_iff₀ (pow_pos (zero_lt_one.trans one_lt_p) m), mul_one]
+  exact hm.le
+
+end PadicAlgCl
+
+namespace TauCeti.PadicAlgCl
 
 /-- The valuation ring `𝒪[PadicAlgCl p]` viewed as a `ℤ_p`-subalgebra of `PadicAlgCl p`. -/
 def integerSubalgebra (p : ℕ) [Fact p.Prime] : Subalgebra ℤ_[p] (PadicAlgCl p) :=
@@ -109,16 +123,6 @@ def integerSubalgebra (p : ℕ) [Fact p.Prime] : Subalgebra ℤ_[p] (PadicAlgCl 
 @[simp]
 theorem mem_integerSubalgebra_iff {x : PadicAlgCl p} : x ∈ integerSubalgebra p ↔ ‖x‖ ≤ 1 :=
   Valued.integer.mem_iff
-
-/-- Multiplying any element `x : PadicAlgCl p` by a sufficiently large power of `p` puts it in the
-closed unit ball. -/
-theorem exists_pow_mul_norm_le_one (x : PadicAlgCl p) :
-    ∃ m : ℕ, ‖(p : PadicAlgCl p) ^ m * x‖ ≤ 1 := by
-  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ‖x‖ (one_lt_p (p := p))
-  refine ⟨m, ?_⟩
-  rw [norm_mul, norm_pow, TauCeti.norm_natCast_p, inv_pow,
-    inv_mul_le_iff₀ (pow_pos (zero_lt_one.trans one_lt_p) m), mul_one]
-  exact hm.le
 
 /-- The p-adic coefficient rings inside `PadicAlgCl p`: the `ℤ_p`-subalgebras cut out as
 `𝒪[PadicAlgCl p] ∩ K` for finite Galois extensions `K` of `ℚ_p` inside `PadicAlgCl p`. -/
@@ -166,7 +170,7 @@ theorem ofField_le_iff {K₁ K₂ : FiniteGaloisIntermediateField ℚ_[p] (Padic
     ofField K₁ ≤ ofField K₂ ↔ K₁ ≤ K₂ := by
   refine ⟨fun h x hx ↦ ?_, fun h x hx ↦
     mem_ofField_iff.2 ⟨(mem_ofField_iff.1 hx).1, h (mem_ofField_iff.1 hx).2⟩⟩
-  obtain ⟨m, hm⟩ := exists_pow_mul_norm_le_one x
+  obtain ⟨m, hm⟩ := PadicAlgCl.exists_pow_mul_norm_le_one x
   have hpx_mem : (p : PadicAlgCl p) ^ m * x ∈ (ofField K₁).val :=
     mem_ofField_iff.2 ⟨hm, mul_mem (pow_mem (natCast_mem _ p) m) hx⟩
   have hpx_K₂ : (p : PadicAlgCl p) ^ m * x ∈ K₂.toIntermediateField :=
