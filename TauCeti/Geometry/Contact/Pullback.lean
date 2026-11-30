@@ -128,7 +128,8 @@ theorem injective_mfderiv_of_isContactFormAt_mpullback {f : M → N} {x : M}
   refine h.nondegenerate w (RoughForm.mem_ker.2 ?_) fun w' _ ↦ ?_
   · rw [mpullback_apply_one, hw]
     exact (α (f x)).map_coord_zero 0 rfl
-  · rw [← mpullback_mextDeriv_at hf hα, mpullback_apply_pair, hw]
+  · rw [← mpullback_mextDeriv_at hf (hα.mdifferentiableAt one_ne_zero), mpullback_apply_pair,
+      hw]
     exact (mextDeriv α (f x)).map_coord_zero 0 rfl
 
 namespace SmoothForm
