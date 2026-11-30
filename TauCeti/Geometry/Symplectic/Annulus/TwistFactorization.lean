@@ -19,6 +19,7 @@ import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Topology.Algebra.Module.Determinant
@@ -76,7 +77,7 @@ maps `F_0, F_1, …` with `F_(2j) = N_j = R_c⁻¹ ∘ φ_(t_(j+1)) ∘ φ_(t_j)
 `ℝ × [0, 1]` and each of its boundary lines onto itself, commutes with the deck translation and has
 Jacobian determinant `1` on the strip, so do all `2K` factors
 (`TauCeti.stripTwistChain_mem_strip`, `TauCeti.stripTwistChain_apply_snd`,
-`TauCeti.stripTwistChain_add_fst`, `TauCeti.det_fderiv_stripTwistChain`), and for `K` large the
+`TauCeti.stripTwistChain_add_fst`, `TauCeti.det_fderiv_stripTwistChain`), and for some `K > 0` the
 factors are alternately negative and positive twist maps: the first component of every factor is
 strictly increasing in `x` along each line `y = t`, and in `y ∈ [0, 1]` it is strictly decreasing
 for the factors `N_j` and strictly increasing for `R_c`
@@ -109,7 +110,7 @@ negative for `c = 1` but positive for `c = 1 / 8` (see the examples at the end o
 * `TauCeti.stripTwistChain_mem_strip`, `TauCeti.stripTwistChain_apply_snd`,
   `TauCeti.stripTwistChain_add_fst`, `TauCeti.det_fderiv_stripTwistChain`: its factors preserve the
   strip, both boundary lines, the deck translation and area.
-* `TauCeti.exists_pos_forall_strictMono_stripTwistChain`: for a fine partition its factors are
+* `TauCeti.exists_pos_forall_strictMono_stripTwistChain`: there is `K > 0` such that the factors are
   alternately negative and positive twist maps.
 
 ## References
@@ -393,12 +394,6 @@ private theorem div_mem_Icc_of_two_mul_lt {j : ℕ} (hj : 2 * j < 2 * K) :
   have hjK : (j : ℝ) + 1 ≤ K := by exact_mod_cast (show j + 1 ≤ K by omega)
   exact ⟨⟨by positivity, (div_le_one hK).2 (by linarith)⟩, ⟨by positivity, (div_le_one hK).2 hjK⟩⟩
 
-/-- A homeomorphism `ψ` of the plane carrying a set `A` onto itself carries it onto itself under
-`ψ⁻¹` too. -/
-private theorem symm_mem_of_image_eq {ψ : ℝ × ℝ ≃ₜ ℝ × ℝ} {A : Set (ℝ × ℝ)} (hA : ψ '' A = A)
-    {p : ℝ × ℝ} (hp : p ∈ A) : ψ.symm p ∈ A := by
-  rwa [← mem_preimage, ← ψ.image_eq_preimage_symm, hA]
-
 /-- **The factors of the twist chain preserve each boundary line** `y = 0` and `y = 1` of the strip,
 when every `φ_t`, `t ∈ [0, 1]`, maps each of them onto itself. -/
 theorem stripTwistChain_apply_snd
@@ -408,8 +403,9 @@ theorem stripTwistChain_apply_snd
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
   · obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hk
     rw [stripTwistChain_two_mul]
-    have hq := (hline _ ht y hy).subset
-      (mem_image_of_mem _ (symm_mem_of_image_eq (hline _ hs y hy) (show (x, y).2 = y from rfl)))
+    have hp : (φ (j / K)).symm (x, y) ∈ {p : ℝ × ℝ | p.2 = y} := by
+      rw [← mem_preimage, Homeomorph.preimage_symm, hline _ hs y hy, mem_ofPred_eq]
+    have hq := (hline _ ht y hy).subset (mem_image_of_mem _ hp)
     simpa [stripShear_symm_apply] using hq
   · simp [stripTwistChain_two_mul_add_one, stripShear_apply]
 
@@ -418,6 +414,11 @@ section Boundary
 variable (hS : ∀ t ∈ Icc (0 : ℝ) 1, φ t '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1)
 include hS
 
+/-- The inverse of a map `φ_t`, `t ∈ [0, 1]`, of the path maps the strip into itself. -/
+private theorem symm_mem_strip {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) {p : ℝ × ℝ}
+    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) : (φ t).symm p ∈ univ ×ˢ Icc (0 : ℝ) 1 := by
+  rwa [← mem_preimage, Homeomorph.preimage_symm, hS t ht]
+
 /-- **The factors of the twist chain preserve the strip** `ℝ × [0, 1]`, when every `φ_t`,
 `t ∈ [0, 1]`, maps the strip onto itself. -/
 theorem stripTwistChain_mem_strip {k : ℕ} (hk : k < 2 * K) {p : ℝ × ℝ}
@@ -425,7 +426,7 @@ theorem stripTwistChain_mem_strip {k : ℕ} (hk : k < 2 * K) {p : ℝ × ℝ}
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
   · obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hk
     rw [stripTwistChain_two_mul]
-    have hq := (hS _ ht).subset (mem_image_of_mem _ (symm_mem_of_image_eq (hS _ hs) hp))
+    have hq := (hS _ ht).subset (mem_image_of_mem _ (symm_mem_strip hS hs hp))
     exact ⟨mem_univ _, by simpa [stripShear_symm_apply] using hq.2⟩
   · rw [stripTwistChain_two_mul_add_one]
     exact ⟨mem_univ _, by simpa [stripShear_apply] using hp.2⟩
@@ -438,7 +439,7 @@ theorem stripTwistChain_add_fst
     stripTwistChain φ c K k (p + (1, 0)) = stripTwistChain φ c K k p + (1, 0) := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
   · obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hk
-    have hq := symm_mem_of_image_eq (hS _ hs) hp
+    have hq := symm_mem_strip hS hs hp
     have hsymm : (φ (j / K)).symm (p + (1, 0)) = (φ (j / K)).symm p + (1, 0) := by
       rw [Homeomorph.symm_apply_eq, hadd _ hs _ hq, Homeomorph.apply_symm_apply]
     simp only [stripTwistChain_two_mul, Function.comp_apply, hsymm, hadd _ ht _ hq,
@@ -452,59 +453,62 @@ end Boundary
 section Derivative
 
 variable (hS : ∀ t ∈ Icc (0 : ℝ) 1, φ t '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1)
-  (hdiff : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, DifferentiableAt ℝ (φ t) p)
   (hdet : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (φ t) p).det = 1)
-include hS hdiff hdet
+include hS hdet
+
+omit hS in
+/-- An area-preserving `φ_t` has a derivative of nonzero determinant at every point of the strip. -/
+private theorem det_fderiv_ne_zero {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) {p : ℝ × ℝ}
+    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) : (fderiv ℝ (φ t) p).det ≠ 0 := by
+  rw [hdet t ht p hp]
+  exact one_ne_zero
 
 /-- The inverse of an area-preserving `φ_t` has, at a point `q` of the strip, the inverse of the
 derivative of `φ_t` at `φ_t⁻¹ q` as its derivative. -/
 private theorem hasFDerivAt_symm {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) {q : ℝ × ℝ}
     (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) :
     HasFDerivAt (φ t).symm (((fderiv ℝ (φ t) ((φ t).symm q)).toContinuousLinearEquivOfDetNeZero
-      (by rw [hdet t ht _ (symm_mem_of_image_eq (hS t ht) hq)]; exact one_ne_zero)).symm :
-        ℝ × ℝ →L[ℝ] ℝ × ℝ) q := by
+      (det_fderiv_ne_zero hdet ht (symm_mem_strip hS ht hq))).symm : ℝ × ℝ →L[ℝ] ℝ × ℝ) q := by
   refine HasFDerivAt.of_local_left_inverse (φ t).symm.continuous.continuousAt ?_
     (Eventually.of_forall fun y ↦ (φ t).apply_symm_apply y)
   rw [ContinuousLinearMap.coe_toContinuousLinearEquivOfDetNeZero]
-  exact (hdiff t ht _ (symm_mem_of_image_eq (hS t ht) hq)).hasFDerivAt
+  exact (differentiableAt_of_det_fderiv_ne_zero
+    (det_fderiv_ne_zero hdet ht (symm_mem_strip hS ht hq))).hasFDerivAt
 
-/-- The increment `φ_(t_(j+1)) ∘ φ_(t_j)⁻¹` of an area-preserving path is differentiable at every
-point of the strip, with derivative `Dφ_(t_(j+1))(p) ∘ Dφ_(t_j)(p)⁻¹` at `φ_(t_j) p`. -/
-private theorem hasFDerivAt_comp_symm {j : ℕ} (hj : 2 * j < 2 * K) {q : ℝ × ℝ}
-    (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) :
-    HasFDerivAt (φ ((j + 1) / K) ∘ (φ (j / K)).symm)
-      ((fderiv ℝ (φ ((j + 1) / K)) ((φ (j / K)).symm q)).comp
-        (((fderiv ℝ (φ (j / K)) ((φ (j / K)).symm q)).toContinuousLinearEquivOfDetNeZero
-          (by rw [hdet _ (div_mem_Icc_of_two_mul_lt hj).1 _
-            (symm_mem_of_image_eq (hS _ (div_mem_Icc_of_two_mul_lt hj).1) hq)]
-              exact one_ne_zero)).symm : ℝ × ℝ →L[ℝ] ℝ × ℝ)) q :=
-  (hdiff _ (div_mem_Icc_of_two_mul_lt hj).2 _
-    (symm_mem_of_image_eq (hS _ (div_mem_Icc_of_two_mul_lt hj).1) hq)).hasFDerivAt.comp q
-    (hasFDerivAt_symm hS hdiff hdet (div_mem_Icc_of_two_mul_lt hj).1 hq)
+/-- An increment `φ_t ∘ φ_s⁻¹`, `s, t ∈ [0, 1]`, of an area-preserving path is differentiable at
+every point `q` of the strip, with derivative `Dφ_t(p) ∘ Dφ_s(p)⁻¹` for `p = φ_s⁻¹ q`. -/
+private theorem hasFDerivAt_comp_symm {s t : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (ht : t ∈ Icc (0 : ℝ) 1)
+    {q : ℝ × ℝ} (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) :
+    HasFDerivAt (φ t ∘ (φ s).symm)
+      ((fderiv ℝ (φ t) ((φ s).symm q)).comp
+        (((fderiv ℝ (φ s) ((φ s).symm q)).toContinuousLinearEquivOfDetNeZero
+          (det_fderiv_ne_zero hdet hs (symm_mem_strip hS hs hq))).symm : ℝ × ℝ →L[ℝ] ℝ × ℝ)) q :=
+  (differentiableAt_of_det_fderiv_ne_zero
+    (det_fderiv_ne_zero hdet ht (symm_mem_strip hS hs hq))).hasFDerivAt.comp q
+    (hasFDerivAt_symm hS hdet hs hq)
 
 /-- The factor `N_j = R_c⁻¹ ∘ φ_(t_(j+1)) ∘ φ_(t_j)⁻¹` of the twist chain has Jacobian
 determinant `1` at every point of the strip. -/
 private theorem det_fderiv_stripTwistChain_two_mul {j : ℕ} (hj : 2 * j < 2 * K) {q : ℝ × ℝ}
     (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) : (fderiv ℝ (stripTwistChain φ c K (2 * j)) q).det = 1 := by
   obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hj
-  have hp := symm_mem_of_image_eq (hS _ hs) hq
+  have hp := symm_mem_strip hS hs hq
   rw [stripTwistChain_two_mul, det_fderiv_stripShear_symm_comp,
-    (hasFDerivAt_comp_symm hS hdiff hdet hj hq).fderiv, ContinuousLinearMap.det_comp,
-    ContinuousLinearEquiv.det_coe_symm, ContinuousLinearMap.coe_toContinuousLinearEquivOfDetNeZero,
-    hdet _ ht _ hp, hdet _ hs _ hp, inv_one, one_mul]
+    (hasFDerivAt_comp_symm hS hdet hs ht hq).fderiv]
+  simp [ContinuousLinearMap.det_comp, hdet _ ht _ hp, hdet _ hs _ hp]
 
 /-- **The factors of the twist chain preserve area**: at every point of the strip each factor has
-Jacobian determinant `1`, when every `φ_t`, `t ∈ [0, 1]`, maps the strip onto itself and is
-differentiable with Jacobian determinant `1` at its points. -/
+Jacobian determinant `1`, when every `φ_t`, `t ∈ [0, 1]`, maps the strip onto itself and has
+Jacobian determinant `1` at its points. -/
 theorem det_fderiv_stripTwistChain {k : ℕ} (hk : k < 2 * K) {q : ℝ × ℝ}
     (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) : (fderiv ℝ (stripTwistChain φ c K k) q).det = 1 := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · exact det_fderiv_stripTwistChain_two_mul hS hdiff hdet hk hq
+  · exact det_fderiv_stripTwistChain_two_mul hS hdet hk hq
   · rw [stripTwistChain_two_mul_add_one, ContinuousLinearEquiv.fderiv, det_stripShear]
 
 /-- **The twist chain alternates negative and positive twist maps.** Let `t ↦ φ_t` be a path of
-homeomorphisms of the plane, each mapping the strip `ℝ × [0, 1]` onto itself, differentiable with
-Jacobian determinant `1` at the points of the strip, with derivatives `Dφ_t(p)` jointly continuous
+homeomorphisms of the plane, each mapping the strip `ℝ × [0, 1]` onto itself, with Jacobian
+determinant `1` at the points of the strip, with derivatives `Dφ_t(p)` jointly continuous
 over the unit square and invariant under the deck translation `(x, y) ↦ (x + 1, y)`. Then for every
 twist `c > 0` there is `K > 0` such that on the strip the first component `X` of every factor of
 the twist chain of `φ` is strictly increasing in `x` along every line `y = t`, `t ∈ [0, 1]`, and in
@@ -522,9 +526,7 @@ theorem exists_pos_forall_strictMono_stripTwistChain
       (Odd k → ∀ x, StrictMonoOn (fun t ↦ (stripTwistChain φ c K k (x, t)).1) (Icc 0 1)) := by
   have hunit (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (p : ℝ × ℝ) (hp : p ∈ Icc (0 : ℝ) 1 ×ˢ Icc 0 1) :
       IsUnit (fderiv ℝ (φ t) p) := by
-    have hne : (fderiv ℝ (φ t) p).det ≠ 0 := by
-      rw [hdet t ht p ⟨mem_univ _, hp.2⟩]
-      exact one_ne_zero
+    have hne := det_fderiv_ne_zero hdet ht ⟨mem_univ _, hp.2⟩
     exact ⟨((fderiv ℝ (φ t) p).toContinuousLinearEquivOfDetNeZero hne).toUnit,
       (fderiv ℝ (φ t) p).coe_toContinuousLinearEquivOfDetNeZero hne⟩
   obtain ⟨K, hK, htwist⟩ :=
@@ -538,9 +540,9 @@ theorem exists_pos_forall_strictMono_stripTwistChain
         DifferentiableAt ℝ (stripTwistChain φ c K (2 * j)) q ∧
           0 < (fderiv ℝ (stripTwistChain φ c K (2 * j)) q (1, 0)).1 ∧
           (fderiv ℝ (stripTwistChain φ c K (2 * j)) q (0, 1)).1 < 0 := by
-      obtain ⟨hs, -⟩ := div_mem_Icc_of_two_mul_lt hk
-      have hH := (hasFDerivAt_comp_symm hS hdiff hdet hk hq).differentiableAt
-      have hp := symm_mem_of_image_eq (hS _ hs) hq
+      obtain ⟨hs, ht⟩ := div_mem_Icc_of_two_mul_lt hk
+      have hH := (hasFDerivAt_comp_symm hS hdet hs ht hq).differentiableAt
+      have hp := symm_mem_strip hS hs hq
       have := htwist j (by omega) _ hp.2 _ (by rwa [Homeomorph.apply_symm_apply])
         (Eventually.of_forall fun y ↦ by simp)
       rw [Homeomorph.apply_symm_apply] at this
