@@ -77,8 +77,8 @@ section Monoid
 
 variable [Monoid G] [IsAlgClosed k]
 
-/-- **The characters of pairwise inequivalent irreducible representations are linearly
-independent**, over an algebraically closed field of any characteristic. -/
+/-- **The characters of pairwise inequivalent finite-dimensional irreducible representations are
+linearly independent**, over an algebraically closed field of any characteristic. -/
 theorem linearIndependent_character (ρ : ∀ i, Representation k G (V i))
     [∀ i, (ρ i).IsIrreducible] (h : Pairwise fun i j ↦ IsEmpty ((ρ i).Equiv (ρ j))) :
     LinearIndependent k fun i ↦ (ρ i).character := by

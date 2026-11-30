@@ -10,9 +10,9 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.Algebra.MonoidAlgebra.Cyclic
-import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 import TauCeti.RepresentationTheory.Character.LinearIndependent
+import TauCeti.RepresentationTheory.CharacterTable.Values
 
 /-!
 # Linear independence of the irreducible Brauer characters
@@ -131,11 +131,9 @@ theorem linearIndependent_brauerCharacter {G : Type*} [Group G] [Finite G] [IsAl
   -- The image in `k` is the trace: every root of the characteristic polynomial is an `m`-th root
   -- of unity, and the characteristic polynomial splits.
   have hf (i : ι) (g : {g : G // p.Coprime (orderOf g)}) : f (Φ i g) = (ρ i).character g := by
-    have hpow : ρ i g ^ m = 1 := by
-      rw [← map_pow, orderOf_dvd_iff_pow_eq_one.mp (hdvd g g.property), map_one]
     have hred (x : k) (hx : x ∈ (ρ i g).charpoly.roots) : f (red x) = x := by
-      have hxm : x ^ m = 1 := Module.End.pow_eq_one_of_isRoot_charpoly hpow
-        (mem_roots (LinearMap.charpoly_monic _).ne_zero |>.mp hx)
+      have hxm : x ^ m = 1 := (ρ i).pow_eq_one_of_mem_roots_charpoly
+        (orderOf_dvd_iff_pow_eq_one.mp (hdvd g g.property)) hx
       simp [red, f, hxm]
     rw [map_multiset_sum, Multiset.map_map,
       Multiset.map_congr rfl fun x hx ↦ by rw [Function.comp_apply, hred x hx],
