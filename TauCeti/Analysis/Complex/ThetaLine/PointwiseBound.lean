@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import TauCeti.Algebra.Module.ZLattice.Covolume
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.SpecialFunctions.Gaussian.MeanValue
 import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -50,19 +52,6 @@ open scoped ENNReal Pointwise
 attribute [local instance] InnerProductSpace.complexToReal
 
 namespace TauCeti
-
-/-- Translation by vectors of a lattice `Λ` preserves volume. Mathlib provides this for the
-additive subgroup `Λ.toAddSubgroup`; the translation action of the submodule `Λ` is the same
-action, since both act through the coercion to `EuclideanSpace ℂ (Fin g)`. -/
-private instance vaddInvariantMeasure_volume {g : ℕ} (Λ : Submodule ℤ (EuclideanSpace ℂ (Fin g))) :
-    VAddInvariantMeasure Λ (EuclideanSpace ℂ (Fin g)) volume :=
-  inferInstanceAs (VAddInvariantMeasure Λ.toAddSubgroup (EuclideanSpace ℂ (Fin g)) volume)
-
-/-- `ℂ^g` has real dimension `2 * g`. -/
-private theorem finrank_real_euclideanSpace_complex (g : ℕ) :
-    Module.finrank ℝ (EuclideanSpace ℂ (Fin g)) = 2 * g := by
-  rw [finrank_real_of_complex]
-  simp
 
 /-- The Gaussian mass of a theta function on the quotient by `Λ`, computed by integrating its
 Gaussian squared modulus over a fundamental parallelepiped for ambient Euclidean volume. For a
@@ -164,7 +153,7 @@ private theorem exp_div_volume_real_ball_le {g : ℕ} (z : EuclideanSpace ℂ (F
         calc
           _ = 4 * ((g : ℝ) / h) := by ring
           _ ≤ _ := by linarith
-  rw [volume_real_ball_of_finrank_eq_two_mul (finrank_real_euclideanSpace_complex g) z hr,
+  rw [volume_real_ball_of_finrank_eq_two_mul (finrank_real_euclideanSpace_complex_fin g) z hr,
     div_div_eq_mul_div]
   calc
     _ ≤ Real.exp (g : ℝ) * (g : ℝ) ^ g / (Real.pi * r ^ 2) ^ g := by
@@ -226,7 +215,7 @@ theorem norm_sq_mul_exp_neg_le_mul_gaussianThetaMass {g : ℕ}
       (setIntegral_ball_le_of_periodic (ZLattice.isAddFundamentalDomain
         (Module.Free.chooseBasis ℤ Λ) volume) hper hw hball hfund hsep) (Real.exp_pos _).le)
   have hvol_pos : 0 < volume.real (ball z r) := by
-    rw [volume_real_ball_of_finrank_eq_two_mul (finrank_real_euclideanSpace_complex g) z hr]
+    rw [volume_real_ball_of_finrank_eq_two_mul (finrank_real_euclideanSpace_complex_fin g) z hr]
     positivity
   calc w z ≤ (Real.exp (g : ℝ) / volume.real (ball z r)) * gaussianThetaMass Λ f := by
         rw [div_mul_eq_mul_div]
