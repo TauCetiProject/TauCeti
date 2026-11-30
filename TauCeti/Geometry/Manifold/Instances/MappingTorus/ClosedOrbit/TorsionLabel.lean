@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Torus.FirstHomology
 public import TauCeti.Dynamics.TorusAutomorphism
-public import TauCeti.Dynamics.TorusAutomorphism.TorsionLabel
+public import TauCeti.Dynamics.TorusAutomorphism.Torsion.Basic
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Homology
 import TauCeti.Algebra.AddCircle
@@ -37,7 +37,7 @@ is the image of `1 - φ_*` (`TauCeti.MappingTorus.ker_homologyMap_fibreInclusion
 `1 - A⁻¹ = (1 - A) (-A⁻¹)` has the same image as `1 - A`. So two points of period `d` have closed
 orbits of the same integral class exactly when they have the same torsion label
 (`TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_closedOrbitHomologyClass_iff`). The
-counting laws of the labels in `TauCeti.Dynamics.TorusAutomorphism.TorsionLabel` thus describe how
+counting laws of the labels in `TauCeti.Dynamics.TorusAutomorphism.Torsion.Basic` thus describe how
 the closed orbits of each period are distributed over the integral classes of `H₁(Y_φ; ℤ)` lying
 over the same period.
 
