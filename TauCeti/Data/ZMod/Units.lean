@@ -13,6 +13,8 @@ import TauCeti.Data.ZMod.OrderOf
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.Data.ZMod.Units
 public import TauCeti.Data.Nat.GCD
+import TauCeti.Data.ZMod.GCD
+import TauCeti.Data.ZMod.MulCastHom
 
 /-!
 # Units and coprimality over `ZMod d`
@@ -82,6 +84,9 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `Q` of the modulus reduces to `ZMod.unitOfCoprime n` inverted, respectively to `1`, modulo `Q`.
   Their consumer is the diamond label of the Atkin-Lehner matrices in
   `TauCeti/NumberTheory/ModularForms/AtkinLehner/Hecke.lean`.
+* `ZMod.unit_mul_eq_self_of_mem_ker_unitsMap` — a unit that reduces to `1` modulo
+  `N / gcd(t, N)` fixes `t`. Its consumer is the vanishing of the Dirichlet convolution at a
+  nonunit in `TauCeti/NumberTheory/DirichletCharacter/Basic.lean`.
 * `ZMod.zmultiples_coe_unit_eq_top` — a unit of `ZMod d` generates `ZMod d` additively, so that
   translation by it is a single cycle; its consumer is the genus-one Heegaard diagram of a lens
   space in `TauCeti/LowDimTopology/Heegaard/LensSpace/Diagram.lean`.
@@ -345,6 +350,18 @@ theorem ZMod.unitsMap_eq_one_of_intCast_eq {N d : ℕ} (hdN : d ∣ N) {u : (ZMo
   rw [ZMod.unitsMap_val, hu, ZMod.cast_intCast hdN, Units.val_one, hc]
   simp only [Int.cast_add, Int.cast_mul, Int.cast_natCast, ZMod.natCast_self, zero_mul, add_zero,
     Int.cast_one]
+
+/-- **A unit `u ≡ 1` modulo `N / gcd(t, N)` fixes `t`.** If the unit `u` of `ZMod N` reduces to
+`1` modulo `N / gcd(t, N)`, then `u t = t`. -/
+theorem ZMod.unit_mul_eq_self_of_mem_ker_unitsMap {N : ℕ} {t : ZMod N} {u : (ZMod N)ˣ}
+    (hu : u ∈ (ZMod.unitsMap (Nat.div_dvd_of_dvd (Nat.gcd_dvd_right t.val N))).ker) :
+    (u : ZMod N) * t = t := by
+  have hg : t.val.gcd N ∣ N := Nat.gcd_dvd_right _ _
+  rw [MonoidHom.mem_ker, Units.ext_iff, ZMod.unitsMap_val, Units.val_one] at hu
+  -- `t` is `gcd(t, N)` times a class `a` modulo `N / gcd(t, N)`, and `u` reduces to `1` there.
+  obtain ⟨a, ha⟩ := (ZMod.exact_mulCastHom_castHom _ (Nat.div_mul_cancel hg) t).mp
+    ((t.dvd_gcd_val_iff_castHom_eq_zero hg).mp dvd_rfl)
+  rw [← ha, ← ZMod.mulCastHom_castHom_mul, ZMod.castHom_apply, hu, one_mul]
 
 /-- A unit of `ZMod d` generates `ZMod d` as an additive group. -/
 theorem ZMod.zmultiples_coe_unit_eq_top (u : (ZMod d)ˣ) :

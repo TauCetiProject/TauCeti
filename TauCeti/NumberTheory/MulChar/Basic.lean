@@ -68,6 +68,10 @@ when `∏ⱼ yⱼ = 0` (`MulChar.prod_apply_eq_zero_of_prod_eq_zero`).
 A character vanishes off the units, so a sum `∑ₐ χ(a) f(a)` over a finite monoid is the same sum
 over its units (`MulChar.sum_mul_eq_sum_units`). On the units, the restriction
 `(χ : M →* R).comp (Units.coeHom M)` of `χ` is evaluated by `MulChar.coe_comp_coeHom_apply`.
+
+On a finite commutative ring, the convolution `S(t) = ∑ x, χ x ψ (t - x)` of two characters
+satisfies `S(u t) = (χ ψ)(u) S(t)` for every unit `u` (`MulChar.sum_mul_apply_mul_sub_eq`), with
+values in any commutative semiring.
 -/
 
 public section
@@ -267,6 +271,19 @@ theorem sum_mul_eq_sum_units {M R : Type*} [CommMonoid M] [CommSemiring R] [Fint
   · rfl
   · have ha' : ¬ IsUnit a := fun ⟨u, hu⟩ ↦ ha (by simp [← hu])
     simp [χ.map_nonunit ha']
+
+/-- **Scaling the shift of a convolution.** On a finite commutative ring, for a unit `u` and any
+`t`, `∑ x, χ x ψ (u t - x) = (χ ψ)(u) ∑ x, χ x ψ (t - x)`, by the substitution `x = u y`. This is
+the two-character case of `TauCeti.multiJacobiSum_mul_of_isUnit`, with values in a commutative
+semiring. -/
+theorem sum_mul_apply_mul_sub_eq {F R : Type*} [CommRing F] [Fintype F] [CommSemiring R]
+    (χ ψ : MulChar F R) (u : Fˣ) (t : F) :
+    ∑ x, χ x * ψ (u * t - x) = (χ * ψ) u * ∑ x, χ x * ψ (t - x) := by
+  rw [Finset.mul_sum,
+    ← Fintype.sum_bijective ((u : F) * ·) u.mulLeft_bijective _ _ fun _ ↦ rfl]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [← mul_sub, map_mul, map_mul, mul_apply]
+  ring
 
 section Transport
 
