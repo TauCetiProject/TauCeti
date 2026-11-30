@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.TopHo
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.FundamentalGroup.Classification
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
 public import TauCeti.Geometry.Manifold.Orientation.ThomClass
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ThomClass
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 
 /-!
@@ -42,9 +43,12 @@ not orientable as a smooth manifold either
 `TauCeti.orientable_iff_nonempty_vectorBundleOrientation`, its tangent bundle then has no
 orientation as a vector bundle, and by `TauCeti.orientable_iff_exists_isThomClass` no Thom class
 with integral coefficients
-(`TauCeti.RealProjectiveSpace.not_exists_isThomClass_tangentSpace_projectivization`). So the
-integral Thom isomorphism of the tangent bundle of `ℝℙ²` needs coefficients twisted by the
-orientation local system.
+(`TauCeti.RealProjectiveSpace.not_exists_isThomClass_tangentSpace_projectivization`). Through
+the Riesz isomorphisms of a Riemannian metric the cotangent bundle has no integral Thom class
+either (`TauCeti.CotangentBundle.orientable_iff_exists_isThomClass`,
+`TauCeti.RealProjectiveSpace.not_exists_isThomClass_cotangentSpace_projectivization`). So the
+integral Thom isomorphisms of the tangent and cotangent bundles of `ℝℙ²` need coefficients twisted
+by the orientation local system.
 
 ## Main results
 
@@ -64,6 +68,8 @@ orientation local system.
   `ℝℙᴺ` is not orientable as a smooth manifold.
 * `TauCeti.RealProjectiveSpace.not_exists_isThomClass_tangentSpace_projectivization`: for `N` even
   and positive, the tangent bundle of `ℝℙᴺ` has no integral Thom class.
+* `TauCeti.RealProjectiveSpace.not_exists_isThomClass_cotangentSpace_projectivization`: for `N`
+  even and positive, the cotangent bundle of `ℝℙᴺ` has no integral Thom class.
 
 ## References
 
@@ -177,6 +183,20 @@ theorem not_exists_isThomClass_tangentSpace_projectivization (hN : Even N) (hN0 
       IsThomClass (Fin N → ℝ) (TangentSpace 𝓘(ℝ, Fin N → ℝ) : ℙ ℝ (Fin (N + 1) → ℝ) → Type) u := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN0
   rw [← orientable_iff_exists_isThomClass (Module.finrank_fin_fun ℝ)]
+  exact not_orientable_projectivization_of_even hN hN0
+
+/-- **The cotangent bundle of an even-dimensional real projective space has no integral Thom
+class.** For `N` even and positive, no class of `Hᴺ(T*ℝℙᴺ, T*ℝℙᴺ ∖ 0; ℤ)` restricts to a generator
+of the local cohomology of every cotangent space, since `ℝℙᴺ` is not orientable. -/
+theorem not_exists_isThomClass_cotangentSpace_projectivization (hN : Even N) (hN0 : N ≠ 0) :
+    ¬ ∃ u : (thomPair ((Fin N → ℝ) →L[ℝ] ℝ)
+        (fun x : ℙ ℝ (Fin (N + 1) → ℝ) ↦ TangentSpace 𝓘(ℝ, Fin N → ℝ) x →L[ℝ] ℝ)).singularCohomology
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (Module.finrank ℝ ((Fin N → ℝ) →L[ℝ] ℝ)),
+      IsThomClass ((Fin N → ℝ) →L[ℝ] ℝ)
+        (fun x : ℙ ℝ (Fin (N + 1) → ℝ) ↦ TangentSpace 𝓘(ℝ, Fin N → ℝ) x →L[ℝ] ℝ) u := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN0
+  rw [← CotangentBundle.orientable_iff_exists_isThomClass (Module.finrank_fin_fun ℝ)]
   exact not_orientable_projectivization_of_even hN hN0
 
 end TauCeti.RealProjectiveSpace
