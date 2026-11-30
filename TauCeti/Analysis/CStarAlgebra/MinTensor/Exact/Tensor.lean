@@ -27,8 +27,8 @@ of `A`. By exactness of `B`, the map `B ⊗min J → B ⊗min D` is a star isomo
 `A ⊗min (B ⊗min J)`.
 
 With `M_n(A) ≅ M_n(ℂ) ⊗min A` (`TauCeti.MinTensorProduct.cstarMatrixEquiv`) and exactness of
-`M_n(ℂ)` (`TauCeti.CStarAlgebra.isExact_cstarMatrix`), matrix algebras over exact C*-algebras
-are exact.
+`M_n(ℂ)` (`TauCeti.CStarAlgebra.isExact_cstarMatrix_complex`), matrix algebras over exact
+C*-algebras are exact.
 
 ## Main declarations
 
