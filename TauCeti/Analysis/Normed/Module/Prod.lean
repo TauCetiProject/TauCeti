@@ -82,23 +82,26 @@ theorem exists_range_comp_prod_eq_top_and_disjoint_ker {𝕜 E C : Type*} [RCLik
   obtain ⟨C', hC'⟩ := (𝕜 ∙ A (1, 0)).exists_isCompl
   set Q : C →ₗ[𝕜] C' := C'.projectionOnto (𝕜 ∙ A (1, 0)) hC'.symm
   have hQker : LinearMap.ker Q = 𝕜 ∙ A (1, 0) := Submodule.ker_projectionOnto hC'.symm
+  set B : E →L[𝕜] C := A ∘L (-(ℓ ∘L A ∘L .inr 𝕜 𝕜 E)).prod (.id 𝕜 E)
   obtain ⟨hrange, hdisj⟩ := LinearMap.range_comp_eq_top_and_disjoint_ker (A : 𝕜 × E →ₗ[𝕜] C) hA
     hinj (ℓ : C →ₗ[𝕜] 𝕜) hℓ Q (Submodule.projectionOnto_surjective hC'.symm) hQker
-    (A ∘L (-(ℓ ∘L A ∘L .inr 𝕜 𝕜 E)).prod (.id 𝕜 E) : E →L[𝕜] C) fun v ↦ by simp
-  refine ⟨ℓ, C', Q.toContinuousLinearMap, hℓ, fun c hQc hℓc ↦ ?_, hrange, hdisj, ?_⟩
+    (B : E →ₗ[𝕜] C) fun v ↦ by simp [B]
+  -- The composite of the statement, bundled as a continuous linear map, has the range and kernel
+  -- of the linear map `Q ∘ₗ B`.
+  have hrange' :
+      (Q.toContinuousLinearMap ∘L B).range = LinearMap.range (Q ∘ₗ (B : E →ₗ[𝕜] C)) := by
+    ext; simp
+  have hker : (Q.toContinuousLinearMap ∘L B).ker = LinearMap.ker (Q ∘ₗ (B : E →ₗ[𝕜] C)) := by
+    ext; simp
+  refine ⟨ℓ, C', Q.toContinuousLinearMap, hℓ, fun c hQc hℓc ↦ ?_, hrange' ▸ hrange,
+    hker ▸ hdisj, ?_⟩
   · obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 (hQker ▸ LinearMap.mem_ker.2 hQc)
     simp_all
   · have h := Submodule.finrank_add_eq_of_isCompl hC'
     rw [finrank_span_singleton hv₀] at h
-    have h₁ := LinearMap.finrank_range_add_finrank_ker
-      (Q ∘ₗ ((A ∘L (-(ℓ ∘L A ∘L .inr 𝕜 𝕜 E)).prod (.id 𝕜 E) : E →L[𝕜] C) : E →ₗ[𝕜] C))
+    have h₁ := LinearMap.finrank_range_add_finrank_ker (Q ∘ₗ (B : E →ₗ[𝕜] C))
     rw [hrange, finrank_top] at h₁
-    -- The kernel in the statement is that of the same map, bundled as a continuous linear map.
-    have h₂ : Module.finrank 𝕜
-        (Q.toContinuousLinearMap ∘L A ∘L (-(ℓ ∘L A ∘L .inr 𝕜 𝕜 E)).prod (.id 𝕜 E)).ker =
-        Module.finrank 𝕜 (LinearMap.ker
-          (Q ∘ₗ ((A ∘L (-(ℓ ∘L A ∘L .inr 𝕜 𝕜 E)).prod (.id 𝕜 E) : E →L[𝕜] C) : E →ₗ[𝕜] C))) :=
-      rfl
+    rw [hker]
     omega
 
 end ContinuousLinearMap
