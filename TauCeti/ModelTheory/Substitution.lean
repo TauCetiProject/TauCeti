@@ -116,16 +116,17 @@ theorem subst_ex (φ : L.BoundedFormula α (n + 1)) (f : α → L.Term β) :
 /-- Substituting each free variable by itself leaves a formula unchanged. -/
 @[simp]
 theorem subst_var (φ : L.BoundedFormula α n) : φ.subst Term.var = φ := by
-  have h : ∀ k, (Sum.elim (Term.relabel Sum.inl ∘ Term.var) (Term.var ∘ Sum.inr) :
-      α ⊕ Fin k → L.Term (α ⊕ Fin k)) = Term.var := fun k => by
-    funext x
-    rcases x with a | i <;> rfl
-  induction φ with
-  | falsum => rfl
-  | equal t₁ t₂ => simp [h]
-  | rel R ts => simp [h]
-  | imp φ ψ ihφ ihψ => simp [ihφ, ihψ]
-  | all φ ih => simp [ih]
+  -- Under the bound positions, the term map is the identity, so this is `mapTermRel_id_id_id`.
+  have h : (fun k (t : L.Term (α ⊕ Fin k)) =>
+      t.subst (Sum.elim (Term.relabel Sum.inl ∘ Term.var) (Term.var ∘ Sum.inr))) =
+        fun _ => id := by
+    funext k t
+    rw [show (Sum.elim (Term.relabel Sum.inl ∘ Term.var) (Term.var ∘ Sum.inr) :
+        α ⊕ Fin k → L.Term (α ⊕ Fin k)) = Term.var from
+          funext fun x => by rcases x with a | i <;> rfl,
+      Term.subst_var]
+    rfl
+  simp only [subst, h, mapTermRel_id_id_id]
 
 /-- Two substitutions that agree on the free variables of a formula agree on the formula. -/
 theorem subst_congr [DecidableEq α] {φ : L.BoundedFormula α n} {f g : α → L.Term β}

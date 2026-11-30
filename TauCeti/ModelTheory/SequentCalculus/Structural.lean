@@ -209,8 +209,8 @@ private theorem exists_impR_inversion_aux {φ ψ : L.Formula ℕ} {Δ₀ : Finse
     subst hΔ₀
     obtain ⟨d, h₁, c₁⟩ := exists_insert_comm_right (ih (insert _ Δ) (Finset.insert_comm _ _ _))
     -- The eigenvariable is fresh for `φ → ψ`, hence for `φ` and for `ψ`.
-    have hφψ := hy (φ.imp ψ) (by simp)
-    simp only [freeVarFinset, Finset.mem_union, not_or] at hφψ
+    have hφψ : y ∉ φ.freeVarFinset ∧ y ∉ ψ.freeVarFinset := by
+      simpa using hy (φ.imp ψ) (by simp)
     exact ⟨allR χ y (by grind) (by grind) d, by simp; omega, by simp; omega⟩
   | ref t _ ih =>
     obtain ⟨d, h₁, c₁⟩ := exists_insert_comm_left (ih Δ hΔ₀)
@@ -268,8 +268,8 @@ private theorem exists_impL_inversion_left_aux {φ ψ : L.Formula ℕ} {Γ₀ : 
     subst hΓ₀
     obtain ⟨d, h₁, c₁⟩ := exists_insert_comm_right (ih Γ rfl)
     -- The eigenvariable is fresh for `φ → ψ`, hence for `φ`.
-    have hφψ := hy (φ.imp ψ) (by simp)
-    simp only [freeVarFinset, Finset.mem_union, not_or] at hφψ
+    have hφψ : y ∉ φ.freeVarFinset ∧ y ∉ ψ.freeVarFinset := by
+      simpa using hy (φ.imp ψ) (by simp)
     exact ⟨allR χ y (Finset.mem_insert_of_mem h) (by grind) d, by simp; omega, by simp; omega⟩
   | ref t _ ih =>
     obtain ⟨d, h₁, c₁⟩ := ih (insert (t.equal t) Γ) (by grind)
@@ -327,8 +327,8 @@ private theorem exists_impL_inversion_right_aux {φ ψ : L.Formula ℕ} {Γ₀ :
     subst hΓ₀
     obtain ⟨d, h₁, c₁⟩ := ih Γ rfl
     -- The eigenvariable is fresh for `φ → ψ`, hence for `ψ`.
-    have hφψ := hy (φ.imp ψ) (by simp)
-    simp only [freeVarFinset, Finset.mem_union, not_or] at hφψ
+    have hφψ : y ∉ φ.freeVarFinset ∧ y ∉ ψ.freeVarFinset := by
+      simpa using hy (φ.imp ψ) (by simp)
     exact ⟨allR χ y h (by grind) d, by simp; omega, by simp; omega⟩
   | ref t _ ih =>
     obtain ⟨d, h₁, c₁⟩ := exists_insert_comm_left (ih (insert (t.equal t) Γ) (by grind))
