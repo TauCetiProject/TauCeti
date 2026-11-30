@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Form
 import TauCeti.Data.Setoid.Basic
-import TauCeti.Geometry.Manifold.Submersion.Split
 
 /-!
 # Orbit spaces of a Lie subgroup over the orbit space of the group
@@ -25,8 +24,9 @@ projection
 the map `Setoid.map_of_le` of the inequality of orbit relations `MulAction.orbitRel_subgroup_le`,
 with `σ ∘ ρ_K = ρ_G` for the two orbit projections. It is a smooth surjective submersion
 (`TauCeti.Lie.EmbeddedLieSubgroupData.contMDiff_orbitRel_map_of_le`,
-`TauCeti.Lie.EmbeddedLieSubgroupData.isSubmersion_orbitRel_map_of_le`), because `ρ_K` is a
-surjective submersion and `σ ∘ ρ_K = ρ_G` is a submersion.
+`TauCeti.Lie.EmbeddedLieSubgroupData.isSubmersion_orbitRel_map_of_le`), because it is the map of
+orbit spaces induced by the identity of `M`, equivariant along the inclusion `K → G`
+(`ProperSMul.contMDiff_orbitRelQuotientMap`, `ProperSMul.isSubmersion_orbitRelQuotientMap`).
 
 The second part of the file descends exterior derivatives along `ρ_K`. Let `α` be a one-form on `M`
 which is invariant under `K` and pairs every fundamental vector field of `G` with a constant,
@@ -140,12 +140,13 @@ theorem isSubmersion_orbitRel_map_of_le :
   have := d.contMDiffSMul (I'' := I') (M := M)
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have := d.isClosed
-  let _ := ProperSMul.orbitRelQuotientChartedSpace 𝓘(ℝ, F) K I' M
-  let _ := ProperSMul.orbitRelQuotientChartedSpace I G I' M
-  refine IsSubmersion.of_comp ?_ ProperSMul.contMDiff_quotientMk Quotient.mk_surjective
-    (d.contMDiff_orbitRel_map_of_le) (by simp)
-  rw [Setoid.map_of_le_comp_mk]
-  exact ProperSMul.isSubmersion_quotientMk
+  convert ProperSMul.isSubmersion_orbitRelQuotientMap (I := 𝓘(ℝ, F)) (I₂ := I) le_rfl (by simp)
+    (φ := (⟨id, fun _ _ ↦ rfl⟩ : M →ₑ[(Subtype.val : K → G)] M)) (IsSubmersion.id (I := I'))
+    using 1
+  refine Quotient.mk_surjective.injective_comp_right ?_
+  dsimp only
+  rw [Setoid.map_of_le_comp_mk, MulActionHom.orbitRelQuotientMap_comp_mk]
+  exact (Function.comp_id _).symm
 
 end Smooth
 
