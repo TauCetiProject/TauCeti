@@ -11,6 +11,8 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
+import Mathlib.Analysis.Calculus.TaylorIntegral
+
 /-!
 # Equations of state for compressible Euler
 
@@ -116,10 +118,13 @@ theorem densityDerivative_def (e : EquationOfState) (z : ℝ × ℝ) :
 /-- The density derivative is the pressure differential applied to the density direction. -/
 theorem densityDerivative_eq_fderiv (e : EquationOfState) {z : ℝ × ℝ} (hz : z ∈ e.domain) :
     e.densityDerivative z = fderiv ℝ e.pressure z (1, 0) := by
-  have hs := e.contDiffOn_pressure.contDiffAt (e.isOpen_domain.mem_nhds hz)
-  have h := hs.differentiableAt (by simp)
-  exact (h.hasFDerivAt.comp_hasDerivAt z.1
-    ((hasDerivAt_id z.1).prodMk (hasDerivAt_const z.1 z.2))).deriv
+  have hline (r : ℝ) : (0, z.2) + r • ((1, 0) : ℝ × ℝ) = (r, z.2) := by
+    ext <;> simp
+  have hd : DifferentiableAt ℝ e.pressure ((0, z.2) + z.1 • ((1, 0) : ℝ × ℝ)) := by
+    rw [hline, Prod.mk.eta]
+    exact (e.contDiffOn_pressure.contDiffAt
+      (e.isOpen_domain.mem_nhds hz)).differentiableAt (by simp)
+  simpa only [densityDerivative_def, hline, Prod.mk.eta] using hd.deriv_comp_add_smul
 
 /-- The density derivative is smooth on the constitutive domain. -/
 theorem contDiffOn_densityDerivative (e : EquationOfState) :
@@ -158,14 +163,16 @@ def entropySlice (e : EquationOfState) (s : ℝ) (I : Set ℝ)
   domain := I
   isOpen_domain := hI
   ordConnected_domain := hord
-  domain_subset := fun x hx ↦ (e.domain_subset (hsub (show (x, s) ∈ I ×ˢ {s} from
-    ⟨hx, mem_singleton _⟩))).1
+  domain_subset := fun x hx ↦ by
+    have hx' : (x, s) ∈ e.domain := hsub ⟨hx, mem_singleton s⟩
+    exact (e.domain_subset hx').1
   pressure ρ := e.pressure (ρ, s)
   contDiffOn_pressure := e.contDiffOn_pressure.comp
     (contDiff_id.prodMk contDiff_const).contDiffOn fun _ hx ↦ hsub ⟨hx, mem_singleton _⟩
   deriv_pressure_pos ρ hρ := e.deriv_density_pos (ρ, s) (hsub ⟨hρ, mem_singleton _⟩)
 
 /-- The sound speed on an entropy slice agrees with the original sound speed. -/
+@[simp]
 theorem soundSpeed_entropySlice (e : EquationOfState) (s : ℝ) (I : Set ℝ)
     (hI : IsOpen I) (hord : I.OrdConnected) (hsub : I ×ˢ {s} ⊆ e.domain) (ρ : ℝ) :
     (e.entropySlice s I hI hord hsub).soundSpeed ρ = e.soundSpeed (ρ, s) := (rfl)
@@ -173,14 +180,10 @@ theorem soundSpeed_entropySlice (e : EquationOfState) (s : ℝ) (I : Set ℝ)
 end EquationOfState
 
 /-- An entropy-independent extension keeps the barotropic sound speed. -/
+@[simp]
 theorem BarotropicEquationOfState.soundSpeed_toEquationOfState
     (e : BarotropicEquationOfState) (z : ℝ × ℝ) :
     e.toEquationOfState.soundSpeed z = e.soundSpeed z.1 := (rfl)
-
-private theorem deriv_pressure_rpow (k γ : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
-    deriv (fun p ↦ k * p ^ γ) ρ = k * γ * ρ ^ (γ - 1) := by
-  rw [mul_assoc]
-  exact ((Real.hasDerivAt_rpow_const (.inl hρ.ne')).const_mul k).deriv
 
 namespace BarotropicEquationOfState
 
@@ -193,7 +196,7 @@ noncomputable def polytropic (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) : Barotrop
   pressure ρ := k * ρ ^ γ
   contDiffOn_pressure := contDiffOn_const.mul (contDiffOn_id.rpow_const_of_ne fun _ h ↦ h.ne')
   deriv_pressure_pos ρ hρ := by
-    rw [deriv_pressure_rpow k γ hρ]
+    rw [deriv_const_mul_field, Real.deriv_rpow_const, ← mul_assoc]
     exact mul_pos (mul_pos hk hγ) (Real.rpow_pos_of_pos hρ _)
 
 /-- The squared polytropic sound speed is the derivative of the power law. -/
@@ -201,7 +204,9 @@ theorem soundSpeed_polytropic_sq {k γ ρ : ℝ} (hk : 0 < k) (hγ : 0 < γ)
     (hρ : 0 < ρ) :
     (polytropic k γ hk hγ).soundSpeed ρ ^ 2 = k * γ * ρ ^ (γ - 1) := by
   rw [soundSpeed_sq _ hρ]
-  exact deriv_pressure_rpow k γ hρ
+  -- The polytropic pressure field is the scalar multiple of the real power.
+  change deriv (fun r ↦ k * r ^ γ) ρ = _
+  rw [deriv_const_mul_field, Real.deriv_rpow_const, ← mul_assoc]
 
 end BarotropicEquationOfState
 
@@ -217,7 +222,9 @@ noncomputable def idealGas (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) : EquationOf
     (Real.contDiff_exp.comp contDiff_snd).contDiffOn).mul
       (contDiff_fst.contDiffOn.rpow_const_of_ne fun _ hz ↦ hz.1.ne')
   deriv_density_pos z hz := by
-    rw [deriv_pressure_rpow (k * Real.exp z.2) γ hz.1]
+    -- Holding entropy fixed makes the exponential factor constant.
+    change 0 < deriv (fun r ↦ (k * Real.exp z.2) * r ^ γ) z.1
+    rw [deriv_const_mul_field, Real.deriv_rpow_const, ← mul_assoc]
     exact mul_pos (mul_pos (mul_pos hk (Real.exp_pos _)) hγ) (Real.rpow_pos_of_pos hz.1 _)
 
 /-- The squared ideal-gas sound speed carries the exponential entropy factor. -/
@@ -225,22 +232,28 @@ theorem soundSpeed_idealGas_sq {k γ : ℝ} (hk : 0 < k) (hγ : 0 < γ)
     {z : ℝ × ℝ} (hz : 0 < z.1) :
     (idealGas k γ hk hγ).soundSpeed z ^ 2 = k * Real.exp z.2 * γ * z.1 ^ (γ - 1) := by
   have hmem : z ∈ (idealGas k γ hk hγ).domain := ⟨hz, mem_univ _⟩
-  rw [soundSpeed_sq _ hmem]
-  exact deriv_pressure_rpow (k * Real.exp z.2) γ hz
+  rw [soundSpeed_sq _ hmem, densityDerivative_def]
+  -- Holding entropy fixed makes the exponential factor constant.
+  change deriv (fun r ↦ (k * Real.exp z.2) * r ^ γ) z.1 = _
+  rw [deriv_const_mul_field, Real.deriv_rpow_const, ← mul_assoc]
 
 end EquationOfState
 
 namespace BarotropicEquationOfState
 
+/-- The entropy-independent extension admits every entropy at an admissible density. -/
 @[simp] theorem toEquationOfState_domain (e : BarotropicEquationOfState) :
     e.toEquationOfState.domain = e.domain ×ˢ univ := (rfl)
 
+/-- The extended pressure is the original pressure of the density. -/
 @[simp] theorem toEquationOfState_pressure (e : BarotropicEquationOfState) (z : ℝ × ℝ) :
     e.toEquationOfState.pressure z = e.pressure z.1 := (rfl)
 
+/-- The polytropic law is defined at every positive density. -/
 @[simp] theorem polytropic_domain (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) :
     (polytropic k γ hk hγ).domain = Ioi 0 := (rfl)
 
+/-- The polytropic pressure is the coefficient times the real power of the density. -/
 @[simp] theorem polytropic_pressure (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) (ρ : ℝ) :
     (polytropic k γ hk hγ).pressure ρ = k * ρ ^ γ := (rfl)
 
@@ -248,17 +261,21 @@ end BarotropicEquationOfState
 
 namespace EquationOfState
 
+/-- The entropy slice has the prescribed density interval as its domain. -/
 @[simp] theorem entropySlice_domain (e : EquationOfState) (s : ℝ) (I : Set ℝ)
     (hI : IsOpen I) (hord : I.OrdConnected) (hsub : I ×ˢ {s} ⊆ e.domain) :
     (e.entropySlice s I hI hord hsub).domain = I := (rfl)
 
+/-- The slice evaluates the original pressure at the fixed entropy. -/
 @[simp] theorem entropySlice_pressure (e : EquationOfState) (s : ℝ) (I : Set ℝ)
     (hI : IsOpen I) (hord : I.OrdConnected) (hsub : I ×ˢ {s} ⊆ e.domain) (ρ : ℝ) :
     (e.entropySlice s I hI hord hsub).pressure ρ = e.pressure (ρ, s) := (rfl)
 
+/-- The ideal-gas law admits every entropy at a positive density. -/
 @[simp] theorem idealGas_domain (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) :
     (idealGas k γ hk hγ).domain = Ioi 0 ×ˢ univ := (rfl)
 
+/-- The ideal-gas pressure is a power of density times an exponential in entropy. -/
 @[simp] theorem idealGas_pressure (k γ : ℝ) (hk : 0 < k) (hγ : 0 < γ) (z : ℝ × ℝ) :
     (idealGas k γ hk hγ).pressure z = k * Real.exp z.2 * z.1 ^ γ := (rfl)
 
