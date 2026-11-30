@@ -6,35 +6,34 @@ Authors: Riccardo Brasca
 module
 
 public import Mathlib.Analysis.Normed.Lp.ProdLp
-public import Mathlib.Analysis.Normed.Operator.Banach
-public import TauCeti.Analysis.Calculus.InverseFunctionTheorem
+public import Mathlib.Analysis.Calculus.FDeriv.Basic
+
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 
 /-!
 # Common local graph presentations of touching hypersurfaces
 
-Let `E` and `F` be Banach spaces and `P = E × ℝ` with the `L²` product norm, the model of an
-ambient chart split into a horizontal and a vertical direction. A map `f : F → P` which is
-`Cᵏ`, for `k ≠ 0`, on an open set `U` and whose horizontal derivative
-`v ↦ (df_a v).1` is bijective at `a ∈ U` is, near `a`, the graph of a `Cᵏ` height function
-over an open set of `E`: the inverse function theorem applied to the horizontal component of `f`.
+A graph presentation writes a parametrized surface in `E × ℝ` as the graph of a height
+function over a subset of `E`, using the horizontal projection as parameter.
 
-Two such parametrized hypersurfaces through a common point are then graphs over one common open
-set of `E`. If the second one lies in `{0 ≤ ρ}` for a function `ρ` whose derivative at the
-contact point is positive on the vertical direction, and the first one lies in `{ρ ≤ 0}`, the
-heights are ordered: `u₁ ≤ u₂`. This turns one-sidedness of two touching hypersurfaces into the
-order of two graph heights over a common domain, the form in which comparison principles apply.
+Two graph presentations through a common point restrict to graphs over one common open set
+of `E`. If the second lies in `{0 ≤ ρ}` for a function `ρ` whose derivative at the contact
+point is positive on the vertical direction, and the first lies in `{ρ ≤ 0}`, the heights
+are ordered: `u₁ ≤ u₂`. This turns one-sidedness of two touching surfaces into the order of
+two graph heights over a common domain, the form in which comparison principles apply.
+
+Local graph presentations of smooth maps with bijective horizontal derivative are constructed
+in `TauCeti.Analysis.Calculus.CommonGraph.ManifoldSource`.
 
 ## Main declarations
 
 * `TauCeti.IsGraphPresentation`: `f` maps `V` bijectively onto the graph of `u` over `D`, with
   `TauCeti.isGraphPresentation_graph` for the graph map itself.
-* `TauCeti.exists_isGraphPresentation`: a hypersurface with a non-vertical tangent plane is
-  locally the graph of a `Cᵏ` height, for `k ≠ 0`.
 * `TauCeti.eventually_le_of_hasStrictFDerivAt`: graph heights lying in `{ρ ≤ 0}` and in
   `{0 ≤ ρ}` are ordered near a contact point.
-* `TauCeti.exists_common_isGraphPresentation_le`: two touching hypersurfaces, the first
-  in `{ρ ≤ 0}` and the second in `{0 ≤ ρ}`, are graphs of ordered `Cᵏ` heights over a common
-  open set, for `k ≠ 0`.
+* `TauCeti.IsGraphPresentation.exists_common_le`: two graph presentations through a common
+  point restrict to ordered graphs over a common open base.
 -/
 
 public section
@@ -132,38 +131,6 @@ end IsGraphPresentation
   snd_eq _ _ := by simp
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- **Local graph presentation.** A map `f : F → E × ℝ`, `Cᵏ` for `k ≠ 0` on an open set
-`U`, whose horizontal derivative is bijective at `a ∈ U`, maps an open neighbourhood `V ⊆ U` of `a`
-bijectively onto the graph of a height `u`, `Cᵏ` on the open image `D` of `V` in `E`. -/
-theorem exists_isGraphPresentation [CompleteSpace E] [CompleteSpace F]
-    {f : F → WithLp 2 (E × ℝ)} {U : Set F} {a : F} {k : WithTop ℕ∞} (hk : k ≠ 0)
-    (hU : IsOpen U) (ha : a ∈ U) (hf : ContDiffOn ℝ k f U)
-    (hbij : Bijective fun v ↦ (fderiv ℝ f a v).fst) :
-    ∃ V ⊆ U, IsOpen V ∧ a ∈ V ∧ ∃ D : Set E, IsOpen D ∧ ∃ u : E → ℝ,
-      ContDiffOn ℝ k u D ∧ IsGraphPresentation f V D u := by
-  let π := WithLp.fstL 2 ℝ E ℝ
-  let ν := WithLp.sndL 2 ℝ E ℝ
-  let g := fun x ↦ (f x).fst
-  have hg : ContDiffOn ℝ k g U := π.contDiff.comp_contDiffOn hf
-  have hfd {x : F} (hx : x ∈ U) : HasFDerivAt g (π.comp (fderiv ℝ f x)) x :=
-    π.hasFDerivAt.comp x ((hf.contDiffAt (hU.mem_nhds hx)).differentiableAt hk).hasFDerivAt
-  let L₀ : F ≃L[ℝ] E := ContinuousLinearEquiv.ofBijective (π.comp (fderiv ℝ f a))
-    (LinearMap.ker_eq_bot.mpr hbij.1) (LinearMap.range_eq_top.mpr hbij.2)
-  have hL₀ : HasFDerivAt g (L₀ : F →L[ℝ] E) a := by
-    rw [ContinuousLinearEquiv.coe_ofBijective]
-    exact hfd ha
-  have hk1 : 1 ≤ k := ENat.one_le_iff_ne_zero_withTop.mpr hk
-  obtain ⟨φ, hφ, haφ, hφU, hφc⟩ := ContDiffOn.exists_openPartialHomeomorph hg hU ha hk1
-    (e := L₀) hL₀.fderiv.symm
-  refine ⟨φ.source, hφU, φ.open_source, haφ, φ.target, φ.open_target,
-    fun y ↦ ν (f (φ.symm y)), ?_, ⟨?_, ?_, fun x hx ↦ ?_⟩⟩
-  · exact (ν.contDiff.comp_contDiffOn hf).comp hφc (φ.mapsTo_symm.mono_right hφU)
-  · simpa only [hφ] using φ.injOn
-  · simpa only [hφ] using φ.image_source_eq_target
-  · have hgx : (f x).fst = φ x := congrFun hφ.symm x
-    simp only [hgx, φ.left_inv hx, ν, WithLp.sndL_apply]
 
 /-- **One-sidedness gives ordered heights.** Let `ρ` be strictly differentiable at
 `(x₀, t₀)`, with derivative positive on the vertical direction. If the graph of `u₂` lies in
@@ -211,66 +178,51 @@ theorem eventually_le_of_hasStrictFDerivAt {ρ : WithLp 2 (E × ℝ) → ℝ}
     field_simp
   linarith [mul_pos hdpos hρv]
 
-/-- **Common graph presentation of two touching hypersurfaces.** Let `f₁` and `f₂` be maps into
-`E × ℝ`, `Cᵏ` for `k ≠ 0` on open sets `U₁` and `U₂`, with bijective horizontal derivatives
-at `a₁ ∈ U₁` and `a₂ ∈ U₂`, and `f₁ a₁ = f₂ a₂ = p`. Assume that `f₂` takes values in `{0 ≤ ρ}`
-for a function `ρ` strictly differentiable at `p` with derivative positive on the vertical
-direction, and that `f₁` takes values in `{ρ ≤ 0}`. Then there are an open set `D` containing
-the base point of `p` and open neighbourhoods `Vᵢ ⊆ Uᵢ` of `aᵢ` such that `fᵢ` maps `Vᵢ` bijectively
-onto the graph of a `Cᵏ` height `uᵢ` over `D`, and `u₁ ≤ u₂` on `D`. -/
-theorem exists_common_isGraphPresentation_le [CompleteSpace E] [CompleteSpace F]
-    {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [CompleteSpace F₂]
-    {f₁ : F → WithLp 2 (E × ℝ)} {f₂ : F₂ → WithLp 2 (E × ℝ)} {U₁ : Set F} {U₂ : Set F₂}
-    {a₁ : F} {a₂ : F₂}
-    {k : WithTop ℕ∞} (hk : k ≠ 0) (hU₁ : IsOpen U₁) (hU₂ : IsOpen U₂) (ha₁ : a₁ ∈ U₁)
-    (ha₂ : a₂ ∈ U₂) (hf₁ : ContDiffOn ℝ k f₁ U₁) (hf₂ : ContDiffOn ℝ k f₂ U₂)
-    (hbij₁ : Bijective fun v ↦ (fderiv ℝ f₁ a₁ v).fst)
-    (hbij₂ : Bijective fun v ↦ (fderiv ℝ f₂ a₂ v).fst) (hp : f₁ a₁ = f₂ a₂)
+/-- Two graph presentations through a common point restrict to ordered graphs over a common
+open base when a transverse defining function has opposite signs on their images.
+Only continuity of the heights and horizontal projections is needed; the sources may be
+arbitrary topological spaces. -/
+theorem IsGraphPresentation.exists_common_le
+    {F₁ F₂ : Type*} [TopologicalSpace F₁] [TopologicalSpace F₂]
+    {f₁ : F₁ → WithLp 2 (E × ℝ)} {f₂ : F₂ → WithLp 2 (E × ℝ)}
+    {V₁ : Set F₁} {V₂ : Set F₂} {D₁ D₂ : Set E} {u₁ u₂ : E → ℝ}
+    (hG₁ : IsGraphPresentation f₁ V₁ D₁ u₁) (hG₂ : IsGraphPresentation f₂ V₂ D₂ u₂)
+    (hV₁ : IsOpen V₁) (hV₂ : IsOpen V₂) (hD₁ : IsOpen D₁) (hD₂ : IsOpen D₂)
+    (hu₁ : ContinuousOn u₁ D₁) (hu₂ : ContinuousOn u₂ D₂)
+    (hf₁ : ContinuousOn (fun x ↦ (f₁ x).fst) V₁)
+    (hf₂ : ContinuousOn (fun x ↦ (f₂ x).fst) V₂)
+    {a₁ : F₁} {a₂ : F₂} (ha₁ : a₁ ∈ V₁) (ha₂ : a₂ ∈ V₂) (hp : f₁ a₁ = f₂ a₂)
     {ρ : WithLp 2 (E × ℝ) → ℝ} {ρ' : WithLp 2 (E × ℝ) →L[ℝ] ℝ}
     (hρ : HasStrictFDerivAt ρ ρ' (f₁ a₁)) (hρv : 0 < ρ' (WithLp.toLp 2 (0, 1)))
-    (hρ₁ : ∀ x ∈ U₁, ρ (f₁ x) ≤ 0) (hρ₂ : ∀ x ∈ U₂, 0 ≤ ρ (f₂ x)) :
-    ∃ D : Set E, IsOpen D ∧ (f₁ a₁).fst ∈ D ∧
-      ∃ V₁ ⊆ U₁, IsOpen V₁ ∧ a₁ ∈ V₁ ∧ ∃ V₂ ⊆ U₂, IsOpen V₂ ∧ a₂ ∈ V₂ ∧
-      ∃ u₁ u₂ : E → ℝ, ContDiffOn ℝ k u₁ D ∧ ContDiffOn ℝ k u₂ D ∧
-        IsGraphPresentation f₁ V₁ D u₁ ∧ IsGraphPresentation f₂ V₂ D u₂ ∧
+    (hρ₁ : ∀ x ∈ V₁, ρ (f₁ x) ≤ 0) (hρ₂ : ∀ x ∈ V₂, 0 ≤ ρ (f₂ x)) :
+    ∃ D ⊆ D₁ ∩ D₂, IsOpen D ∧ (f₁ a₁).fst ∈ D ∧
+      ∃ W₁ ⊆ V₁, IsOpen W₁ ∧ a₁ ∈ W₁ ∧ ∃ W₂ ⊆ V₂, IsOpen W₂ ∧ a₂ ∈ W₂ ∧
+        IsGraphPresentation f₁ W₁ D u₁ ∧ IsGraphPresentation f₂ W₂ D u₂ ∧
         ∀ y ∈ D, u₁ y ≤ u₂ y := by
-  obtain ⟨V₁, hV₁U, hV₁, haV₁, D₁, hD₁, u₁, hu₁, hG₁⟩ :=
-    exists_isGraphPresentation hk hU₁ ha₁ hf₁ hbij₁
-  obtain ⟨V₂, hV₂U, hV₂, haV₂, D₂, hD₂, u₂, hu₂, hG₂⟩ :=
-    exists_isGraphPresentation hk hU₂ ha₂ hf₂ hbij₂
-  set x₀ : E := (f₁ a₁).fst with hx₀
-  set t₀ : ℝ := (f₁ a₁).snd with ht₀
+  set x₀ := (f₁ a₁).fst with hx₀
+  set t₀ := (f₁ a₁).snd with ht₀
   have hx₀₂ : (f₂ a₂).fst = x₀ := by rw [hx₀, hp]
-  have hx₀D₁ : x₀ ∈ D₁ := hG₁.mapsTo haV₁
-  have hx₀D₂ : x₀ ∈ D₂ := hx₀₂ ▸ hG₂.mapsTo haV₂
-  have hu₁₀ : u₁ x₀ = t₀ := (hG₁.snd_eq a₁ haV₁).symm
+  have hx₀D₁ : x₀ ∈ D₁ := hG₁.mapsTo ha₁
+  have hx₀D₂ : x₀ ∈ D₂ := hx₀₂ ▸ hG₂.mapsTo ha₂
+  have hu₁₀ : u₁ x₀ = t₀ := (hG₁.snd_eq a₁ ha₁).symm
   have hu₂₀ : u₂ x₀ = t₀ := by
-    rw [← hx₀₂, ← hG₂.snd_eq a₂ haV₂, ht₀, hp]
-  have hD : IsOpen (D₁ ∩ D₂) := hD₁.inter hD₂
-  have hx₀D : x₀ ∈ D₁ ∩ D₂ := ⟨hx₀D₁, hx₀D₂⟩
-  have hρ₁' := hG₁.forall_graph_of_forall (P := fun z ↦ ρ z ≤ 0)
-    (fun x hx ↦ hρ₁ x (hV₁U hx))
-  have hρ₂' := hG₂.forall_graph_of_forall (P := fun z ↦ 0 ≤ ρ z)
-    (fun x hx ↦ hρ₂ x (hV₂U hx))
+    rw [← hx₀₂, ← hG₂.snd_eq a₂ ha₂, ht₀, hp]
   have hρp : HasStrictFDerivAt ρ ρ' (WithLp.toLp 2 (x₀, t₀)) := by
     simpa only [WithLp.ofLp_fst, WithLp.ofLp_snd] using
       (WithLp.toLp_ofLp 2 (f₁ a₁)) ▸ hρ
   have hle := eventually_le_of_hasStrictFDerivAt hρp hρv
-    ((hu₁.continuousOn.continuousAt (hD₁.mem_nhds hx₀D₁)))
-    ((hu₂.continuousOn.continuousAt (hD₂.mem_nhds hx₀D₂))) hu₁₀ hu₂₀
-    (eventually_of_mem (hD₁.mem_nhds hx₀D₁) hρ₁') (eventually_of_mem (hD₂.mem_nhds hx₀D₂) hρ₂')
+    (hu₁.continuousAt (hD₁.mem_nhds hx₀D₁)) (hu₂.continuousAt (hD₂.mem_nhds hx₀D₂)) hu₁₀ hu₂₀
+    (eventually_of_mem (hD₁.mem_nhds hx₀D₁) (hG₁.forall_graph_of_forall (P := fun z ↦ ρ z ≤ 0) hρ₁))
+    (eventually_of_mem (hD₂.mem_nhds hx₀D₂) (hG₂.forall_graph_of_forall (P := fun z ↦ 0 ≤ ρ z) hρ₂))
   obtain ⟨O, hOle, hO, hx₀O⟩ := eventually_nhds_iff.mp hle
   let D := (D₁ ∩ D₂) ∩ O
-  have hDo : IsOpen D := hD.inter hO
-  refine ⟨D, hDo, ⟨hx₀D, hx₀O⟩,
-    V₁ ∩ (fun x ↦ (f₁ x).fst) ⁻¹' D, fun x hx ↦ hV₁U hx.1,
-    ((WithLp.continuous_fst 2 E ℝ).comp_continuousOn
-      (hf₁.continuousOn.mono hV₁U)).isOpen_inter_preimage hV₁ hDo, ⟨haV₁, hx₀D, hx₀O⟩,
-    V₂ ∩ (fun x ↦ (f₂ x).fst) ⁻¹' D, fun x hx ↦ hV₂U hx.1,
-    ((WithLp.continuous_fst 2 E ℝ).comp_continuousOn
-      (hf₂.continuousOn.mono hV₂U)).isOpen_inter_preimage hV₂ hDo,
-    ⟨haV₂, by rw [mem_preimage, hx₀₂]; exact ⟨hx₀D, hx₀O⟩⟩,
-    u₁, u₂, hu₁.mono fun y hy ↦ hy.1.1, hu₂.mono fun y hy ↦ hy.1.2,
+  have hDo : IsOpen D := (hD₁.inter hD₂).inter hO
+  refine ⟨D, inter_subset_left, hDo, ⟨⟨hx₀D₁, hx₀D₂⟩, hx₀O⟩,
+    V₁ ∩ (fun x ↦ (f₁ x).fst) ⁻¹' D, inter_subset_left,
+    hf₁.isOpen_inter_preimage hV₁ hDo, ⟨ha₁, ⟨hx₀D₁, hx₀D₂⟩, hx₀O⟩,
+    V₂ ∩ (fun x ↦ (f₂ x).fst) ⁻¹' D, inter_subset_left,
+    hf₂.isOpen_inter_preimage hV₂ hDo,
+    ⟨ha₂, by rw [mem_preimage, hx₀₂]; exact ⟨⟨hx₀D₁, hx₀D₂⟩, hx₀O⟩⟩,
     hG₁.restrict fun y hy ↦ hy.1.1, hG₂.restrict fun y hy ↦ hy.1.2,
     fun y hy ↦ hOle y hy.2⟩
 

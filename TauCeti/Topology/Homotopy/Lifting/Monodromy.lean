@@ -144,7 +144,7 @@ private theorem joined_of_lifts_of_eq (hp : HasHomotopyLiftingProperty p I) {x y
     (Path.mk Γ rfl rfl : Path (Γ 0) (Γ 1)).symm.trans (Path.mk Γ' h₀.symm rfl)
   let F := (Path.Homotopy.reflSymmTrans γ).symm
   have hδ : p ∘ δ = γ.symm.trans γ :=
-    Path.comp_trans_eq_of_comp_eq (funext fun t ↦ congrFun hΓ (σ t)) hΓ'
+    Path.comp_trans_eq_trans_iff.2 ⟨funext fun t ↦ congrFun hΓ (σ t), hΓ'⟩
   exact joined_of_homotopy_const hp δ F (fun t ↦ (F.apply_zero t).trans (congrFun hδ t).symm)
     (fun t ↦ F.apply_one t) (fun s ↦ F.source s) (fun s ↦ F.target s) (δ.source.trans hw)
     (δ.target.trans hw')
@@ -258,7 +258,7 @@ theorem fiberMonodromy_trans_apply (hp : HasHomotopyLiftingProperty p I) {x y z 
   set Γ' := lift hp γ' ⟨Γ 1, hΓy⟩
   have hΓz : p (Γ' 1) = z := (congrFun hΓ' 1).trans γ'.target
   let Γ'' : Path (Γ 0) (Γ' 1) := (Path.mk Γ rfl rfl : Path (Γ 0) (Γ 1)).trans (Path.mk Γ' he' rfl)
-  have hΓ'' : p ∘ Γ'' = γ.trans γ' := Path.comp_trans_eq_of_comp_eq hΓ hΓ'
+  have hΓ'' : p ∘ Γ'' = γ.trans γ' := Path.comp_trans_eq_trans_iff.2 ⟨hΓ, hΓ'⟩
   rw [← Path.Homotopic.Quotient.mk_trans, fiberMonodromy_mk hp _ hΓ'' (Γ''.source.trans he)
     (w := ⟨Γ' 1, hΓz⟩) Γ''.target, fiberMonodromy_mk hp γ hΓ he (w := ⟨Γ 1, hΓy⟩) rfl,
     fiberMonodromy_mk hp γ' hΓ' he' (w := ⟨Γ' 1, hΓz⟩) rfl]
@@ -345,7 +345,7 @@ theorem fiberMonodromy_eq_mk_iff (hp : HasHomotopyLiftingProperty p I) {x y : B}
     obtain ⟨α⟩ := ZerothHomotopy.mk_eq_mk_iff.1 hγ
     let δ : Path (z : E) w := (Path.mk Γ hz rfl).trans (α.map continuous_subtypeVal)
     have hδ : (δ.map p.continuous).cast z.property.symm w.property.symm = γ.trans (Path.refl y) :=
-      Path.ext (Path.comp_trans_eq_of_comp_eq hΓ (funext fun t ↦ (α t).property))
+      Path.ext (Path.comp_trans_eq_trans_iff.2 ⟨hΓ, funext fun t ↦ (α t).property⟩)
     refine ⟨.mk δ, ?_⟩
     rw [← Path.Homotopic.Quotient.mk_map, ← Path.Homotopic.Quotient.mk_cast, hδ,
       Path.Homotopic.Quotient.eq]
