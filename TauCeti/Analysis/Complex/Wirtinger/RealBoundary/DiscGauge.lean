@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Weak
-public import TauCeti.Analysis.Normed.Module.Ball.Opens
+public import TauCeti.Analysis.Normed.Module.Ball.Measure
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Examples.Disc
-import TauCeti.Analysis.Complex.Euclidean.Plane
 import TauCeti.Analysis.Complex.Wirtinger.CompactPerturbationExamples
 import TauCeti.Analysis.Complex.Wirtinger.Weyl
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
@@ -16,18 +15,20 @@ import TauCeti.Analysis.Sobolev.W1p.Multiplication
 /-!
 # The real-trace Sobolev gauge for the disc
 
-The imaginary component belongs to the zero-boundary submodule, the Sobolev closure of compactly
-supported smooth functions. At finite exponents this submodule is the kernel of the unit-circle
-trace. At exponent infinity the submodule is strictly smaller than the class of Sobolev functions
-whose continuous representatives vanish on the circle.
+This file studies complex functions on the unit disc `D = unitBallOpens ℂ` built from a pair of
+real `W^{1,p}` components (`RealTracePair p`), the imaginary one in the zero-boundary submodule
+`W^{1,p}_0(D)`, the Sobolev closure of compactly supported smooth functions. At finite exponents
+this submodule is the kernel of the unit-circle trace
+(`TauCeti.DiscRealTraceGauge.mem_w1p0Submodule_iff_frontierTraceL_eq_zero`). At exponent infinity
+it is strictly smaller than the class of Sobolev functions whose continuous representatives vanish
+on the circle.
 
-Multiplication by the real positive weight `exp (2 * t * z.re)` is an automorphism of the domain
-and reduces the weak
-equation `\bar∂u + t * u = 0` to the unperturbed equation. Weyl's lemma gives the antiholomorphic
-exponential times a holomorphic function.
-
-For `t = 1`, the positive real function `exp (-2 * z.re)` solves the weak equation, and the
-constant section one leaves the kernel.
+Multiplication of both components by the positive real weight `exp (2 * t * z.re)` is a bounded
+real-linear automorphism of `RealTracePair p` (`TauCeti.DiscRealTraceGauge.gaugeEquiv`). It
+conjugates the weak equation `∂̄u + t * u = 0` (`TauCeti.DiscRealTraceGauge.Solves t`) to the
+unperturbed equation `∂̄u = 0`. Weyl's lemma then writes every solution as the antiholomorphic
+exponential `exp (-t * conj z)` times a holomorphic function, and the gauge of the constant section
+one is a nonzero solution for every `t`.
 
 ## References
 
@@ -54,11 +55,17 @@ private theorem fderiv_weight (t : ℝ) (z : ℂ) :
     fderiv ℝ (weight t) z = (2 * t * weight t z) • Complex.reCLM := by
   have hd : HasFDerivAt (fun z : ℂ ↦ 2 * t * z.re) ((2 * t) • Complex.reCLM) z :=
     Complex.reCLM.hasFDerivAt.const_mul (2 * t)
-  have he := HasDerivAt.comp_hasFDerivAt_of_eq (𝕜 := ℝ) (𝕜' := ℝ)
-    (f := fun z : ℂ ↦ 2 * t * z.re) z (Real.hasDerivAt_exp (2 * t * z.re)) hd rfl
-  rw [show weight t = Real.exp ∘ (fun z : ℂ ↦ 2 * t * z.re) from rfl]
-  simpa only [weight, smul_smul, Function.comp_apply, mul_comm (Real.exp (2 * t * z.re))]
-    using he.fderiv
+  unfold weight
+  rw [hd.exp.fderiv, smul_smul, mul_comm]
+
+/-- The conjugate Wirtinger derivative of the weight `exp (2 * t * z.re)` is `t` times the
+weight. -/
+private theorem conjWirtinger_weight (t : ℝ) (z : ℂ) :
+    (2⁻¹ : ℂ) * ((fderiv ℝ (weight t) z 1 : ℂ) + I * (fderiv ℝ (weight t) z I : ℂ)) =
+      t * weight t z := by
+  simp only [fderiv_weight, smul_apply, Complex.reCLM_apply, Complex.one_re, Complex.I_re,
+    smul_eq_mul, mul_one, mul_zero, ofReal_zero, mul_zero, add_zero, ofReal_mul, ofReal_ofNat]
+  ring
 
 private theorem weight_bounds (t : ℝ) : ∃ M : ℝ, 0 ≤ M ∧
     (∀ z ∈ D, |weight t z| ≤ M) ∧ (∀ z ∈ D, ‖∇ (weight t) z‖ ≤ M) := by
@@ -76,10 +83,27 @@ private theorem weight_bounds (t : ℝ) : ∃ M : ℝ, 0 ≤ M ∧
     exact (hB z (ball_subset_closedBall (mem_unitBallOpens_iff_mem_ball.1 hz))).trans
       (le_max_right _ _ |>.trans (le_max_right _ _))
 
+/-- A common bound for the weight and its gradient on the disc. -/
+private def weightBound (t : ℝ) : ℝ := (weight_bounds t).choose
+
+private theorem weightBound_nonneg (t : ℝ) : 0 ≤ weightBound t :=
+  (weight_bounds t).choose_spec.1
+
+private theorem abs_weight_le (t : ℝ) : ∀ z ∈ D, |weight t z| ≤ weightBound t :=
+  (weight_bounds t).choose_spec.2.1
+
+private theorem norm_gradient_weight_le (t : ℝ) : ∀ z ∈ D, ‖∇ (weight t) z‖ ≤ weightBound t :=
+  (weight_bounds t).choose_spec.2.2
+
 private theorem weight_mul_neg (t : ℝ) (z : ℂ) : weight (-t) z * weight t z = 1 := by
   rw [weight, weight, ← Real.exp_add]
   convert Real.exp_zero using 1
   ring_nf
+
+/-- Multiplying by the weights for `t` and `-t` cancels. -/
+private theorem weight_neg_smul_weight_smul {M : Type*} [AddCommGroup M] [Module ℝ M]
+    (t : ℝ) (z : ℂ) (a : M) : weight (-t) z • weight t z • a = a := by
+  rw [smul_smul, weight_mul_neg, one_smul]
 
 /-- A pair of real Sobolev components on the disc whose imaginary component is in `W^{1,p}_0`.
 For finite `p` this is the zero imaginary frontier trace condition. At infinity the
@@ -95,6 +119,42 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 def pairValue (u : RealTracePair p) (z : ℂ) : ℂ :=
   (W1p.value u.1 z : ℂ) + (W1p.value u.2.val z : ℂ) * I
 
+theorem pairValue_apply (u : RealTracePair p) (z : ℂ) :
+    pairValue u z = (W1p.value u.1 z : ℂ) + (W1p.value u.2.val z : ℂ) * I :=
+  (rfl)
+
+/-- The complex value of the zero pair vanishes almost everywhere. -/
+theorem pairValue_zero : pairValue (0 : RealTracePair p) =ᵐ[volume.restrict D] 0 := by
+  filter_upwards [W1p.value_zero_ae (mu := volume) (Omega := D) (p := p)] with z hz
+  rw [pairValue_apply, Prod.fst_zero, Prod.snd_zero, ZeroMemClass.coe_zero, hz]
+  simp
+
+/-- The complex value of a sum of pairs is almost everywhere the sum of their values. -/
+theorem pairValue_add (u v : RealTracePair p) :
+    pairValue (u + v) =ᵐ[volume.restrict D] pairValue u + pairValue v := by
+  filter_upwards [W1p.value_add_ae u.1 v.1, W1p.value_add_ae u.2.val v.2.val] with z h₁ h₂
+  rw [pairValue_apply, Prod.fst_add, Prod.snd_add, Submodule.coe_add, h₁, h₂, Pi.add_apply,
+    Pi.add_apply, Pi.add_apply, pairValue_apply, pairValue_apply]
+  push_cast
+  ring
+
+/-- The complex value of a real multiple of a pair is almost everywhere the multiple of its
+value. -/
+theorem pairValue_smul (c : ℝ) (u : RealTracePair p) :
+    pairValue (c • u) =ᵐ[volume.restrict D] c • pairValue u := by
+  filter_upwards [W1p.value_smul_ae c u.1, W1p.value_smul_ae c u.2.val] with z h₁ h₂
+  rw [pairValue_apply, Prod.smul_fst, Prod.smul_snd, Submodule.coe_smul, h₁, h₂, Pi.smul_apply,
+    Pi.smul_apply, Pi.smul_apply, pairValue_apply, smul_eq_mul, smul_eq_mul, Complex.real_smul]
+  push_cast
+  ring
+
+/-- The complex value of the negation of a pair is almost everywhere the negation of its
+value. -/
+theorem pairValue_neg (u : RealTracePair p) :
+    pairValue (-u) =ᵐ[volume.restrict D] -pairValue u := by
+  filter_upwards [pairValue_smul (-1) u] with z hz
+  rw [← neg_one_smul ℝ u, hz, Pi.smul_apply, Pi.neg_apply, neg_one_smul]
+
 private def pairDerivative (u : RealTracePair p) (z : ℂ) : ℂ →L[ℝ] ℂ :=
   Complex.ofRealCLM.comp (innerSL ℝ (W1p.gradient u.1 z)) +
     (I • Complex.ofRealCLM).comp (innerSL ℝ (W1p.gradient u.2.val z))
@@ -108,26 +168,34 @@ private theorem hasWeakFDerivOn_pairValue (u : RealTracePair p) :
     smul_eq_mul, mul_comm I] using hR.add hI
 
 private def gaugeComponentL (t : ℝ) : W1p volume D p →L[ℝ] W1p volume D p :=
-  W1p.contDiffSMulL (weight t) (contDiff_weight t) (weight_bounds t).choose_spec.1
-    (weight_bounds t).choose_spec.2.1 (weight_bounds t).choose_spec.2.2
+  W1p.contDiffSMulL (weight t) (contDiff_weight t) (weightBound_nonneg t) (abs_weight_le t)
+    (norm_gradient_weight_le t)
 
 private theorem gaugeComponent_mem (t : ℝ) {u : W1p volume D p}
     (hu : u ∈ w1p0Submodule volume D p) :
     gaugeComponentL t u ∈ w1p0Submodule volume D p := by
   rw [gaugeComponentL, W1p.contDiffSMulL_apply]
-  exact W1p.contDiffSMul_mem_w1p0Submodule (contDiff_weight t) (weight_bounds t).choose_spec.1
-    (weight_bounds t).choose_spec.2.1 (weight_bounds t).choose_spec.2.2 hu
+  exact W1p.contDiffSMul_mem_w1p0Submodule (contDiff_weight t) (weightBound_nonneg t)
+    (abs_weight_le t) (norm_gradient_weight_le t) hu
 
 private def gaugeL (t : ℝ) : RealTracePair p →L[ℝ] RealTracePair p :=
   (gaugeComponentL t).prodMap
     (((gaugeComponentL t).comp (w1p0Submodule volume D p).subtypeL).codRestrict _
       (fun u ↦ gaugeComponent_mem t u.property))
 
+private theorem gaugeL_fst (t : ℝ) (u : RealTracePair p) :
+    (gaugeL t u).1 = gaugeComponentL t u.1 :=
+  (rfl)
+
+private theorem coe_gaugeL_snd (t : ℝ) (u : RealTracePair p) :
+    ((gaugeL t u).2 : W1p volume D p) = gaugeComponentL t u.2.val :=
+  (rfl)
+
 private theorem value_gaugeComponentL (t : ℝ) (u : W1p volume D p) :
     W1p.value (gaugeComponentL t u) =ᵐ[volume.restrict D] fun z ↦ weight t z * W1p.value u z := by
   rw [gaugeComponentL, W1p.contDiffSMulL_apply]
-  exact W1p.value_contDiffSMul_ae (contDiff_weight t) (weight_bounds t).choose_spec.1
-    (weight_bounds t).choose_spec.2.1 (weight_bounds t).choose_spec.2.2 u
+  exact W1p.value_contDiffSMul_ae (contDiff_weight t) (weightBound_nonneg t) (abs_weight_le t)
+    (norm_gradient_weight_le t) u
 
 private theorem gaugeComponentL_neg_apply (t : ℝ) (u : W1p volume D p) :
     gaugeComponentL (-t) (gaugeComponentL t u) = u := by
@@ -135,7 +203,8 @@ private theorem gaugeComponentL_neg_apply (t : ℝ) (u : W1p volume D p) :
   apply Lp.ext
   filter_upwards [value_gaugeComponentL (-t) (gaugeComponentL t u),
     value_gaugeComponentL t u] with z houter hinner
-  rw [houter, hinner, ← mul_assoc, weight_mul_neg, one_mul]
+  rw [houter, hinner]
+  exact weight_neg_smul_weight_smul t z _
 
 private theorem gaugeL_neg_apply (t : ℝ) (u : RealTracePair p) :
     gaugeL (-t) (gaugeL t u) = u :=
@@ -144,39 +213,58 @@ private theorem gaugeL_neg_apply (t : ℝ) (u : RealTracePair p) :
 
 /-- Multiplication by the real weight `exp (2 * t * z.re)` preserves the condition
 that the imaginary component belongs to `W^{1,p}_0`. The bounded inverse uses `-t`. -/
-def gaugeEquiv (t : ℝ) : RealTracePair p ≃L[ℝ] RealTracePair p where
-  __ := (gaugeL (p := p) t).toLinearMap
-  invFun := gaugeL (p := p) (-t)
-  left_inv := gaugeL_neg_apply t
-  right_inv u := by
-    change gaugeL t (gaugeL (-t) u) = u
-    simpa only [neg_neg] using gaugeL_neg_apply (-t) u
-  continuous_toFun := (gaugeL (p := p) t).continuous
-  continuous_invFun := (gaugeL (p := p) (-t)).continuous
+def gaugeEquiv (t : ℝ) : RealTracePair p ≃L[ℝ] RealTracePair p :=
+  ContinuousLinearEquiv.ofContinuousLinearMap (gaugeL t) (gaugeL (-t))
+    (ContinuousLinearMap.ext fun u ↦ by
+      simpa only [neg_neg, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] using
+        gaugeL_neg_apply (-t) u)
+    (ContinuousLinearMap.ext fun u ↦ by
+      simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] using
+        gaugeL_neg_apply t u)
+
+private theorem gaugeEquiv_apply (t : ℝ) (u : RealTracePair p) :
+    gaugeEquiv t u = gaugeL t u :=
+  congrFun (ContinuousLinearEquiv.coe_ofContinuousLinearMap _ _ _ _) u
+
+private theorem gaugeEquiv_symm_apply (t : ℝ) (u : RealTracePair p) :
+    (gaugeEquiv (p := p) t).symm u = gaugeL (-t) u := by
+  refine (ContinuousLinearEquiv.symm_apply_eq _).2 ?_
+  have h := gaugeL_neg_apply (-t) u
+  rw [neg_neg] at h
+  exact ((gaugeEquiv_apply t (gaugeL (-t) u)).trans h).symm
 
 private theorem pairValue_gaugeL (t : ℝ) (u : RealTracePair p) :
     pairValue (gaugeL t u) =ᵐ[volume.restrict D] fun z ↦ weight t z • pairValue u z := by
   filter_upwards [value_gaugeComponentL t u.1, value_gaugeComponentL t u.2.val] with z hr hi
-  change ((W1p.value (gaugeComponentL t u.1) z : ℝ) : ℂ) +
-    ((W1p.value (gaugeComponentL t u.2.val) z : ℝ) : ℂ) * I = _
-  rw [hr, hi, pairValue, Complex.real_smul, ofReal_mul, ofReal_mul, mul_add, mul_assoc]
+  rw [pairValue_apply, gaugeL_fst, coe_gaugeL_snd, hr, hi, pairValue_apply, Complex.real_smul,
+    ofReal_mul, ofReal_mul, mul_add, mul_assoc]
 
 /-- The forward gauge multiplies the complex value by the positive real exponential. -/
 theorem pairValue_gaugeEquiv (t : ℝ) (u : RealTracePair p) :
     pairValue (gaugeEquiv t u) =ᵐ[volume.restrict D]
-      fun z ↦ Real.exp (2 * t * z.re) • pairValue u z :=
-  pairValue_gaugeL t u
+      fun z ↦ Real.exp (2 * t * z.re) • pairValue u z := by
+  rw [gaugeEquiv_apply]
+  exact pairValue_gaugeL t u
 
 /-- The inverse gauge uses the opposite parameter. -/
 theorem pairValue_gaugeEquiv_symm (t : ℝ) (u : RealTracePair p) :
     pairValue ((gaugeEquiv (p := p) t).symm u) =ᵐ[volume.restrict D]
       fun z ↦ Real.exp (-(2 * t * z.re)) • pairValue u z := by
-  change pairValue (gaugeL (-t) u) =ᵐ[volume.restrict D] _
+  rw [gaugeEquiv_symm_apply]
   simpa only [weight, mul_neg, neg_mul] using pairValue_gaugeL (-t) u
 
-/-- The weak equation `\bar∂u + t * u = 0` on the disc. -/
+/-- The weak equation `∂̄u + t * u = 0` on the disc. -/
 def Solves (t : ℝ) (u : RealTracePair p) : Prop :=
   HasWeakConjWirtingerDerivOn volume D (pairValue u) (fun z ↦ -(t : ℂ) * pairValue u z)
+
+theorem solves_iff (t : ℝ) (u : RealTracePair p) :
+    Solves t u ↔
+      HasWeakConjWirtingerDerivOn volume D (pairValue u) (fun z ↦ -(t : ℂ) * pairValue u z) :=
+  Iff.rfl
+
+theorem solves_zero_iff (u : RealTracePair p) :
+    Solves 0 u ↔ HasWeakConjWirtingerDerivOn volume D (pairValue u) 0 := by
+  simp only [solves_iff, ofReal_zero, neg_zero, zero_mul, Pi.zero_def]
 
 private theorem hasWeakConjWirtingerDerivOn_weight_smul {u g : ℂ → ℂ}
     {du : ℂ → ℂ →L[ℝ] ℂ} (hu : HasWeakFDerivOn volume D u du)
@@ -187,15 +275,15 @@ private theorem hasWeakConjWirtingerDerivOn_weight_smul {u g : ℂ → ℂ}
   refine h.congr_ae_deriv ?_
   filter_upwards [hu.hasWeakConjWirtingerDerivOn.ae_eq hg] with z hz
   rw [← hz]
-  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, fderiv_weight,
-    Complex.reCLM_apply, Complex.one_re, Complex.I_re, smul_eq_mul, Complex.real_smul,
-    ofReal_mul, ofReal_ofNat, ofReal_zero, ofReal_one]
-  ring_nf
+  have hw := conjWirtinger_weight t z
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, smul_eq_mul,
+    Complex.real_smul]
+  linear_combination (u z) * hw
 
 /-- The real gauge conjugates the perturbed weak equation to the unperturbed equation. -/
-theorem solves_iff_gaugeEquiv (t : ℝ) (u : RealTracePair p) :
+theorem solves_iff_solves_zero_gaugeEquiv (t : ℝ) (u : RealTracePair p) :
     Solves t u ↔ Solves 0 (gaugeEquiv t u) := by
-  change Solves t u ↔ Solves 0 (gaugeL t u)
+  rw [gaugeEquiv_apply]
   constructor
   · intro hu
     have h := hasWeakConjWirtingerDerivOn_weight_smul (hasWeakFDerivOn_pairValue u) hu t
@@ -208,7 +296,7 @@ theorem solves_iff_gaugeEquiv (t : ℝ) (u : RealTracePair p) :
     have hback : (fun z ↦ weight (-t) z • pairValue (gaugeL t u) z) =ᵐ[volume.restrict D]
         pairValue u := by
       filter_upwards [hval] with z hz
-      rw [hz, smul_smul, weight_mul_neg, one_smul]
+      rw [hz, weight_neg_smul_weight_smul]
     refine (h.congr_ae hback).congr_ae_deriv ?_
     filter_upwards [hval] with z hz
     rw [hz, ofReal_neg]
@@ -220,12 +308,17 @@ theorem solves_iff_gaugeEquiv (t : ℝ) (u : RealTracePair p) :
 private def realPlane : ℂ ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × ℝ) :=
   Complex.equivRealProdL2.toAffineIsometryEquiv
 
+private theorem realPlane_symm_apply (x : WithLp 2 (ℝ × ℝ)) :
+    realPlane.symm x = Complex.equivRealProdL2.symm x :=
+  realPlane.symm_apply_eq.2 (by
+    rw [realPlane, LinearIsometryEquiv.coe_toAffineIsometryEquiv,
+      LinearIsometryEquiv.apply_symm_apply])
+
 private theorem unitDisc_eq_preimage :
     (unitDisc : Set (WithLp 2 (ℝ × ℝ))) = realPlane.symm ⁻¹' (D : Set ℂ) := by
-  rw [coe_unitDisc, coe_unitBallOpens]
+  rw [unitDisc_eq_preimage_equivRealProdL2]
   ext x
-  change x ∈ ball 0 1 ↔ Complex.equivRealProdL2.symm x ∈ ball 0 1
-  simp only [mem_ball_zero_iff, LinearIsometryEquiv.norm_map]
+  rw [mem_preimage, mem_preimage, realPlane_symm_apply]
 
 /-- The arc-length trace of a real Sobolev component, using the Euclidean unit disc. -/
 def frontierTraceL (hp : p ≠ (⊤ : ℝ≥0∞)) : W1p volume D p →L[ℝ]
@@ -251,105 +344,63 @@ private theorem ofReal_weight_neg (t : ℝ) (z : ℂ) :
   rw [weight, h, Complex.ofReal_exp_neg_two_mul_re]
   simp only [map_mul, conj_ofReal, ← neg_mul]
 
-/-- A solution agrees almost everywhere with `exp (-t * conj z) * h z` for a holomorphic `h`. -/
-theorem exists_holomorphic_factor {t : ℝ} {u : RealTracePair p} (hu : Solves t u) :
+/-- A solution agrees almost everywhere with `exp (-t * conj z) * h z` for a function `h`
+differentiable on the disc. -/
+theorem Solves.exists_differentiableOn_ae_eq_cexp_mul {t : ℝ} {u : RealTracePair p}
+    (hu : Solves t u) :
     ∃ h : ℂ → ℂ, DifferentiableOn ℂ h D ∧
       pairValue u =ᵐ[volume.restrict D] fun z ↦ Complex.exp (-(t : ℂ) * conj z) * h z := by
-  have h0 : HasWeakConjWirtingerDerivOn volume D (pairValue (gaugeEquiv t u)) 0 := by
-    simpa only [Solves, ofReal_zero, neg_zero, zero_mul, Pi.zero_def] using
-      (solves_iff_gaugeEquiv t u).1 hu
+  have h0 := (solves_zero_iff _).1 ((solves_iff_solves_zero_gaugeEquiv t u).1 hu)
   obtain ⟨v, hv, hval⟩ := h0.exists_differentiableOn_ae_eq
   let h : ℂ → ℂ := fun z ↦ Complex.exp (-(t : ℂ) * z) * v z
   refine ⟨h, (differentiable_id.const_mul (-(t : ℂ))).cexp.differentiableOn.mul hv, ?_⟩
   filter_upwards [hval, pairValue_gaugeEquiv t u] with z hz ha
   have hrecover : pairValue u z = weight (-t) z • v z := by
-    rw [← hz, ha, smul_smul]
-    exact Eq.symm (show (weight (-t) z * weight t z) • pairValue u z = pairValue u z by
-      rw [weight_mul_neg, one_smul])
+    rw [← hz, ha]
+    exact (weight_neg_smul_weight_smul t z _).symm
   rw [hrecover, Complex.real_smul, ofReal_weight_neg, mul_assoc]
-
-private instance discFiniteMeasure : IsFiniteMeasure (volume.restrict (D : Set ℂ)) := by
-  rw [coe_unitBallOpens]
-  exact isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
 
 /-- The constant real section one, with zero imaginary component. -/
 def constantOne : RealTracePair p := ⟨W1p.const 1, 0⟩
 
-private theorem ae_value_zero :
-    (W1p.value (0 : W1p volume D p) : ℂ → ℝ) =ᵐ[volume.restrict D] 0 := by
-  rw [W1p.value_zero]
-  exact Lp.coeFn_zero _ _ _
+theorem constantOne_fst : (constantOne (p := p)).1 = W1p.const 1 :=
+  (rfl)
+
+theorem coe_constantOne_snd : ((constantOne (p := p)).2 : W1p volume D p) = 0 :=
+  (rfl)
 
 /-- The section `constantOne` has complex value one almost everywhere. -/
 theorem pairValue_constantOne :
     pairValue (constantOne (p := p)) =ᵐ[volume.restrict D] fun _ ↦ (1 : ℂ) := by
   filter_upwards [W1p.value_const_ae (mu := volume) (Omega := D) (p := p) 1,
-    ae_value_zero (p := p)] with z hz him
-  change (W1p.value (W1p.const 1 : W1p volume D p) z : ℂ) +
-    (W1p.value (0 : W1p volume D p) z : ℂ) * I = _
-  simp only [Pi.zero_apply] at him
-  rw [hz, him]
-  simp
-
-private theorem pairValue_zero :
-    pairValue (0 : RealTracePair p) =ᵐ[volume.restrict D] 0 := by
-  filter_upwards [ae_value_zero (p := p)] with z hz
-  change (W1p.value (0 : W1p volume D p) z : ℂ) +
-    (W1p.value (0 : W1p volume D p) z : ℂ) * I = _
-  simp only [Pi.zero_apply] at hz ⊢
-  rw [hz]
+    W1p.value_zero_ae (mu := volume) (Omega := D) (p := p)] with z hz him
+  rw [pairValue_apply, constantOne_fst, coe_constantOne_snd, hz, him]
   simp
 
 /-- The constant real section one solves the unperturbed equation. -/
 theorem solves_zero_constantOne : Solves 0 (constantOne (p := p)) := by
-  have hc : HasWeakConjWirtingerDerivOn volume D (fun _ ↦ (1 : ℂ)) 0 := by
-    exact (hasWeakConjWirtingerDerivOn_zero_iff_of_contDiffOn
+  have hc : HasWeakConjWirtingerDerivOn volume D (fun _ ↦ (1 : ℂ)) 0 :=
+    (hasWeakConjWirtingerDerivOn_zero_iff_of_contDiffOn
       (μ := volume) (Ω := D) (u := fun _ ↦ (1 : ℂ)) contDiffOn_const).2 (differentiableOn_const 1)
-  simpa only [Solves, ofReal_zero, neg_zero, zero_mul, Pi.zero_def] using
-    hc.congr_ae (pairValue_constantOne (p := p)).symm
+  exact (solves_zero_iff _).2 (hc.congr_ae (pairValue_constantOne (p := p)).symm)
 
-private theorem disc_measure_ne_zero : volume.restrict (D : Set ℂ) ≠ 0 := by
-  rw [coe_unitBallOpens]
-  intro h
-  exact (isOpen_ball.measure_pos volume (nonempty_ball.2 one_pos)).ne'
-    (Measure.restrict_eq_zero.1 h)
-
-/-- The constant real section one fails the equation `\bar∂u + u = 0`. -/
-theorem not_solves_one_constantOne : ¬ Solves 1 (constantOne (p := p)) := by
-  intro h
-  let : NeZero (volume.restrict (D : Set ℂ)) := ⟨disc_measure_ne_zero⟩
-  have he := (solves_zero_constantOne (p := p)).ae_eq h
-  have hval : ∀ᵐ _ ∂volume.restrict (D : Set ℂ), (0 : ℂ) = -1 := by
-    filter_upwards [he, pairValue_constantOne (p := p)] with z hz hval
-    simp [hval] at hz
-  obtain ⟨_, hz⟩ := hval.exists
-  norm_num at hz
-
-/-- The perturbed equation has the nonzero real Sobolev solution `exp (-2 * z.re)`. -/
-theorem exists_nonzero_solves_one : ∃ u : RealTracePair p, u ≠ 0 ∧ Solves 1 u ∧
-    pairValue u =ᵐ[volume.restrict D] fun z : ℂ ↦ ((Real.exp (-2 * z.re) : ℝ) : ℂ) := by
-  let u := (gaugeEquiv (p := p) 1).symm constantOne
-  have hval : pairValue u =ᵐ[volume.restrict D] fun z : ℂ ↦ ((Real.exp (-2 * z.re) : ℝ) : ℂ) := by
-    filter_upwards [pairValue_gaugeEquiv_symm 1 (constantOne (p := p)),
+/-- For every `t`, the weak equation `∂̄u + t * u = 0` has the nonzero real Sobolev solution
+`exp (-2 * t * z.re)`, the inverse gauge of the constant section one. -/
+theorem exists_nonzero_solves (t : ℝ) : ∃ u : RealTracePair p, u ≠ 0 ∧ Solves t u ∧
+    pairValue u =ᵐ[volume.restrict D] fun z : ℂ ↦ ((Real.exp (-2 * t * z.re) : ℝ) : ℂ) := by
+  let u := (gaugeEquiv (p := p) t).symm constantOne
+  have hval :
+      pairValue u =ᵐ[volume.restrict D] fun z : ℂ ↦ ((Real.exp (-2 * t * z.re) : ℝ) : ℂ) := by
+    filter_upwards [pairValue_gaugeEquiv_symm t (constantOne (p := p)),
       pairValue_constantOne (p := p)] with z hz ho
     simpa only [u, ho, Complex.real_smul, mul_one, ofReal_one, neg_mul] using hz
-  refine ⟨u, ?_, (solves_iff_gaugeEquiv 1 u).2 ?_, hval⟩
+  refine ⟨u, ?_, (solves_iff_solves_zero_gaugeEquiv t u).2 ?_, hval⟩
   · intro hz
-    let : NeZero (volume.restrict (D : Set ℂ)) := ⟨disc_measure_ne_zero⟩
     have hv := (hz ▸ hval).symm.trans (pairValue_zero (p := p))
     obtain ⟨z, h⟩ := hv.exists
     exact (Complex.ofReal_ne_zero.2 (Real.exp_pos _).ne') h
-  · change Solves 0 (gaugeEquiv 1 ((gaugeEquiv (p := p) 1).symm constantOne))
-    rw [ContinuousLinearEquiv.apply_symm_apply]
+  · rw [ContinuousLinearEquiv.apply_symm_apply]
     exact solves_zero_constantOne
-
-/-- At finite exponents the nonzero exponential solution has zero imaginary frontier trace. -/
-theorem exists_nonzero_solves_one_frontier (hp : p ≠ (⊤ : ℝ≥0∞)) :
-    ∃ u : RealTracePair p, u ≠ 0 ∧ Solves 1 u ∧
-      (pairValue u =ᵐ[volume.restrict D] fun z : ℂ ↦ ((Real.exp (-2 * z.re) : ℝ) : ℂ)) ∧
-      frontierTraceL hp u.2.val = 0 := by
-  obtain ⟨u, hu, hs, hv⟩ := exists_nonzero_solves_one (p := p)
-  exact ⟨u, hu, hs, hv, (mem_w1p0Submodule_iff_frontierTraceL_eq_zero hp u.2.val).1 u.2.property⟩
 
 end Exponent
 

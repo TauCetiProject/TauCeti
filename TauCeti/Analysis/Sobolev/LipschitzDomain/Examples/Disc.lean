@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Euclidean.Plane
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
@@ -23,6 +25,10 @@ for the closed disc in the analysis of pseudoholomorphic curves:
 * a bounded trace operator `W^{1,p}(D) → Lᵖ(S¹)` for arc-length measure on the unit circle, which
   restricts functions continuous on the closed disc to the circle;
 * the identity of `W^{1,p}(D)` is not compact, so Rellich compactness genuinely loses a derivative.
+
+Under the coordinates `Complex.equivRealProdL2`, the Euclidean disc is the complex unit disc
+`unitBallOpens ℂ` (`TauCeti.unitDisc_eq_preimage_equivRealProdL2`), which transports these results
+to functions on the complex disc.
 
 ## References
 
@@ -46,6 +52,13 @@ def unitDisc : Opens (WithLp 2 (ℝ × ℝ)) :=
 @[simp]
 theorem coe_unitDisc : (unitDisc : Set (WithLp 2 (ℝ × ℝ))) = ball 0 1 :=
   (rfl)
+
+/-- In the coordinates `z ↦ (re z, im z)`, the Euclidean unit disc is the complex unit disc. -/
+theorem unitDisc_eq_preimage_equivRealProdL2 :
+    (unitDisc : Set (WithLp 2 (ℝ × ℝ))) =
+      Complex.equivRealProdL2.symm ⁻¹' (unitBallOpens ℂ : Set ℂ) := by
+  rw [coe_unitDisc, coe_unitBallOpens, LinearIsometryEquiv.preimage_ball,
+    LinearIsometryEquiv.symm_symm, map_zero]
 
 /-- The frontier of the unit disc is the unit circle. -/
 theorem frontier_unitDisc : frontier (unitDisc : Set (WithLp 2 (ℝ × ℝ))) = sphere 0 1 :=

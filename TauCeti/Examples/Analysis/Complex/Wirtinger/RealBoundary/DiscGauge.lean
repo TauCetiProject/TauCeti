@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Wirtinger.DiscRealTraceGauge
+public import TauCeti.Analysis.Complex.Wirtinger.RealBoundary.DiscGauge
 public import TauCeti.Analysis.Sobolev.W1p.Infinity
 
 /-!
 # Endpoint checks for the real-trace disc kernel
 
-At exponent one the perturbed equation has a nonzero Sobolev solution with zero imaginary
-frontier trace. At exponent two the constant one leaves the kernel under the perturbation.
+At exponent one the perturbed equation with `t = 1` has a nonzero Sobolev solution with zero
+imaginary frontier trace. At exponent two the constant one leaves the kernel under any nonzero
+perturbation.
 At exponent infinity the distance to the complement vanishes on the unit circle and gives an
 imaginary component outside the required zero-boundary Sobolev submodule.
 -/
@@ -31,13 +32,24 @@ local instance : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
 
 example : ∃ u : RealTracePair 1, u ≠ 0 ∧ Solves 1 u ∧
     (pairValue u =ᵐ[volume.restrict (unitBallOpens ℂ : Set ℂ)]
-      fun z : ℂ ↦ (Real.exp (-2 * z.re) : ℂ)) ∧
-    frontierTraceL (by norm_num : (1 : ℝ≥0∞) ≠ ⊤) u.2.val = 0 :=
-  exists_nonzero_solves_one_frontier (by norm_num)
+      fun z : ℂ ↦ (Real.exp (-2 * 1 * z.re) : ℂ)) ∧
+    frontierTraceL (by norm_num : (1 : ℝ≥0∞) ≠ ⊤) u.2.val = 0 := by
+  obtain ⟨u, hu, hs, hv⟩ := exists_nonzero_solves (p := 1) 1
+  exact ⟨u, hu, hs, hv, (mem_w1p0Submodule_iff_frontierTraceL_eq_zero _ u.2.val).1 u.2.property⟩
 
-example :
-    Solves 0 (constantOne (p := 2)) ∧ ¬ Solves 1 (constantOne (p := 2)) :=
-  ⟨solves_zero_constantOne, not_solves_one_constantOne⟩
+/-- For `t ≠ 0` the constant section one is not a solution: its conjugate derivative is `0`,
+not `-t`. -/
+theorem not_solves_constantOne {t : ℝ} (ht : t ≠ 0) : ¬ Solves t (constantOne (p := 2)) := by
+  intro h
+  have he := ((solves_zero_iff _).1 (solves_zero_constantOne (p := 2))).ae_eq ((solves_iff _ _).1 h)
+  have hval : ∀ᵐ _ ∂volume.restrict (unitBallOpens ℂ : Set ℂ), (0 : ℂ) = -(t : ℂ) := by
+    filter_upwards [he, pairValue_constantOne (p := 2)] with z hz hval
+    simpa [hval] using hz
+  obtain ⟨_, hz⟩ := hval.exists
+  exact ht (by exact_mod_cast neg_eq_zero.1 hz.symm)
+
+example : Solves 0 (constantOne (p := 2)) ∧ ¬ Solves 1 (constantOne (p := 2)) :=
+  ⟨solves_zero_constantOne, not_solves_constantOne one_ne_zero⟩
 
 example : ∃ u : W1p volume (unitBallOpens ℂ) (⊤ : ℝ≥0∞),
     (W1p.value u =ᵐ[volume.restrict (unitBallOpens ℂ : Set ℂ)]
