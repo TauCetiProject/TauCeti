@@ -44,7 +44,7 @@ theorem lozengeSlope_torusMeasure {n : ℕ} (hn : 0 < n) {s t : ℝ} (hs : 0 ≤
     (hst : s + t ≤ 1) :
     lozengeSlope (torusMeasure n s t) = ((⌊n * s⌋₊ : ℝ) / n, (⌊n * t⌋₊ : ℝ) / n) := by
   rw [torusMeasure_def, lozengeSlope_torusHeightMeasure hn hn
-    (mul_floor_add_mul_floor_le n hs ht hst)]
+    (mul_floor_add_mul_floor_le_mul_self_of_add_le_one n hs ht hst)]
 
 /-- **The slopes of `μ^{s,t}_n` tend to `(s, t)`** as `n → ∞`, for `(s, t)` in the closed slope
 triangle. -/
