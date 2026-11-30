@@ -226,21 +226,17 @@ def restrict (hp : ∀ C E D, p C → p D → ¬p E → B.pushforward E D ∘ₗ
 variable (hp : ∀ C E D, p C → p D → ¬p E → B.pushforward E D ∘ₗ B.pushforward C E = 0)
 
 @[simp]
-theorem restrict_rank : (B.restrict p hp).rank = B.rank :=
-  (rfl)
+theorem restrict_rank : (B.restrict p hp).rank = B.rank := (rfl)
 
 @[simp]
-theorem restrict_dim : (B.restrict p hp).dim = B.dim :=
-  (rfl)
+theorem restrict_dim : (B.restrict p hp).dim = B.dim := (rfl)
 
 @[simp]
-theorem restrict_boundary : (B.restrict p hp).boundary = B.boundary :=
-  (rfl)
+theorem restrict_boundary : (B.restrict p hp).boundary = B.boundary := (rfl)
 
 @[simp]
 theorem restrict_pushforward (C D : ι) :
-    (B.restrict p hp).pushforward C D = if p C ∧ p D then B.pushforward C D else 0 :=
-  (rfl)
+    (B.restrict p hp).pushforward C D = if p C ∧ p D then B.pushforward C D else 0 := (rfl)
 
 /-- The signed correspondences of the Bott data of `p` are those of `B` between components of `p`,
 and zero otherwise. -/
@@ -369,8 +365,7 @@ noncomputable def chainComplexOn : ChainComplex (ModuleCat R) ℤ :=
 components of `p` of total degree `k`. -/
 theorem chainComplexOn_X (k : ℤ) :
     (B.chainComplexOn p hp hboundary hpushforward).X k =
-      ModuleCat.of R ((B.restrict p hp).totalDegree (restrictGrading p S) k) :=
-  (rfl)
+      ModuleCat.of R ((B.restrict p hp).totalDegree (restrictGrading p S) k) := (rfl)
 
 /-- A chain of total degree `k` on the components of `p` vanishes on the components outside
 `p`. -/
@@ -452,8 +447,7 @@ theorem chainComplexOnInclusion_f_apply (hpq : ∀ C, p C → q C)
     (hlow : ∀ C D, p C → q D → ¬p D → B.pushforward C D = 0) (k : ℤ)
     (x : (B.restrict p hp).totalDegree (restrictGrading p S) k) :
     ((B.chainComplexOnInclusion p hp hboundary hpushforward hq hpq hlow).f k).hom x =
-      Submodule.inclusion (B.restrict_totalDegree_le p hp hq hpq k) x :=
-  (rfl)
+      Submodule.inclusion (B.restrict_totalDegree_le p hp hq hpq k) x := (rfl)
 
 instance mono_chainComplexOnInclusion (hpq : ∀ C, p C → q C)
     (hlow : ∀ C D, p C → q D → ¬p D → B.pushforward C D = 0) :
@@ -494,8 +488,7 @@ theorem chainComplexOnRestriction_f_apply_coe (hpq : ∀ C, p C → q C)
     (x : (B.restrict q hq).totalDegree (restrictGrading q S) k) :
     (((B.chainComplexOnRestriction p hp hboundary hpushforward hq hpq hup).f k).hom x :
         (B.restrict p hp).totalDegree (restrictGrading p S) k).val =
-      restrictProj R p x.val :=
-  (rfl)
+      restrictProj R p x.val := (rfl)
 
 /-- A chain on the components of `p ⊆ q` is the projection of itself, seen as a chain on the
 components of `q`. -/
@@ -539,8 +532,7 @@ noncomputable def chainComplexOnι (hlow : ∀ C D, p C → ¬p D → B.pushforw
 theorem chainComplexOnι_f_apply (hlow : ∀ C D, p C → ¬p D → B.pushforward C D = 0) (k : ℤ)
     (x : (B.restrict p hp).totalDegree (restrictGrading p S) k) :
     ((B.chainComplexOnι p hp hboundary hpushforward hlow).f k).hom x =
-      Submodule.inclusion (B.restrict_totalDegree_le_totalDegree p hp k) x :=
-  (rfl)
+      Submodule.inclusion (B.restrict_totalDegree_le_totalDegree p hp k) x := (rfl)
 
 instance mono_chainComplexOnι (hlow : ∀ C D, p C → ¬p D → B.pushforward C D = 0) :
     Mono (B.chainComplexOnι p hp hboundary hpushforward hlow) :=
@@ -598,16 +590,14 @@ noncomputable abbrev chainComplexOnShortComplex : ShortComplex (ChainComplex (Mo
 @[simp]
 theorem chainComplexOnShortComplex_f :
     (B.chainComplexOnShortComplex p hp hboundary hpushforward hq hr hpq hrq hpr hlow).f =
-      B.chainComplexOnInclusion p hp hboundary hpushforward hq hpq hlow :=
-  (rfl)
+      B.chainComplexOnInclusion p hp hboundary hpushforward hq hpq hlow := (rfl)
 
 /-- The second map of the sequence of a lower part and its complement is the restriction. -/
 @[simp]
 theorem chainComplexOnShortComplex_g :
     (B.chainComplexOnShortComplex p hp hboundary hpushforward hq hr hpq hrq hpr hlow).g =
       B.chainComplexOnRestriction r hr hboundary hpushforward hq hrq
-        (B.pushforward_eq_zero_of_compl p hrq hpr hlow) :=
-  (rfl)
+        (B.pushforward_eq_zero_of_compl p hrq hpr hlow) := (rfl)
 
 /-- **The sequence of a lower part and its complement is short exact**: the chains on the
 components of `q` whose projection to `r` vanishes are the chains on the components of `p`. -/
@@ -858,8 +848,7 @@ noncomputable def filtrationι (b : ℝ) :
 theorem filtrationι_def (b : ℝ) :
     B.filtrationι v hv hboundary hpushforward b =
       restrictionMap (B.chainComplexOnι _ _ hboundary hpushforward
-        fun _ _ hC hD ↦ B.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v hv hC hD) _ :=
-  (rfl)
+        fun _ _ hC hD ↦ B.pushforward_eq_zero_of_mem_Iic_of_notMem_Iic v hv hC hD) _ := (rfl)
 
 instance mono_filtrationι (b : ℝ) : Mono (B.filtrationι v hv hboundary hpushforward b) :=
   mono_of_mono_f _ fun k ↦ (ModuleCat.mono_iff_injective _).2
@@ -1018,39 +1007,81 @@ theorem filtration_eq_top {q : ℤ} (hq : ∀ C, v C ≤ a q) :
   have := Hom.isIso_of_components (B.filtrationι v hv hboundary hpushforward (a q))
   exact Subobject.mk_eq_top_of_isIso _
 
+/-- **Two stages with the same components agree.** If no critical component has value in
+`Ioc (a i) (a j)`, the stages `a i ≤ a j` of the critical-value filtration are equal. -/
+theorem filtration_eq_of_forall_notMem_Ioc {i j : ℤ} (hij : a i ≤ a j)
+    (h : ∀ C, v C ∉ Ioc (a i) (a j)) :
+    B.filtration v hv hboundary hpushforward a i = B.filtration v hv hboundary hpushforward a j :=
+  le_antisymm (B.filtration_mono v hv hboundary hpushforward hij) <| by
+    rw [filtration_eq_mk, filtration_eq_mk]
+    refine Subobject.mk_le_mk_of_comm (restrictionMap (B.chainComplexOnInclusion _
+      (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv (Iic (a j))) hboundary
+      hpushforward (B.pushforward_comp_pushforward_eq_zero_of_ordConnected v hv (Iic (a i)))
+      (fun C hC ↦ not_lt.1 fun h' ↦ h C ⟨h', hC⟩)
+      (fun _ _ _ hD hD' ↦ absurd (le_trans (mem_Iic.1 hD) hij) hD'))
+      ComplexShape.embeddingUpIntDownInt) ?_
+    rw [filtrationι_def, filtrationι_def, ← restrictionMap_comp,
+      chainComplexOnInclusion_comp_chainComplexOnι]
+
 variable (ha : Monotone a)
 
-/-- **The graded pieces of the critical-value filtration are the band complexes.** The quotient of
-the stage `a (q + 1)` of the filtration by the stage `a q`, as the cokernel of a transition map of
-the functor `CochainComplex.filtrationFunctor` of the filtration, is the regraded Bott complex of
-the components with value in `Ioc (a q) (a (q + 1))`. The isomorphism is induced by restricting
-chains to the band. -/
-noncomputable def filtrationCokernelIso (q : ℤ) :
+/-- The stage `m` of the critical-value filtration, as an object of the functor of the filtration,
+is the regraded Bott complex of the components with value at most `a m`. -/
+noncomputable abbrev stageIso (m : ℤ) :=
+  CochainComplex.filtrationFunctorObjIsoOfEqMk _
+    (B.monotone_filtration v hv hboundary hpushforward ha)
+    (B.filtrationι v hv hboundary hpushforward (a m))
+    (B.filtration_eq_mk v hv hboundary hpushforward a m)
+
+/-- Under `TauCeti.BottChainData.stageIso`, the transition maps of the functor of the filtration are
+the inclusions of sublevel complexes. -/
+@[reassoc]
+theorem filtrationFunctor_map_comp_stageIso_hom {i j : ℤ} (hij : i ≤ j) :
+    (CochainComplex.filtrationFunctor _ (B.monotone_filtration v hv hboundary hpushforward ha)).map
+        (eIntHomOfLE hij) ≫ (B.stageIso v hv hboundary hpushforward ha j).hom =
+      (B.stageIso v hv hboundary hpushforward ha i).hom ≫
+        restrictionMap (B.sublevelInclusion v hv hboundary hpushforward (ha hij))
+          ComplexShape.embeddingUpIntDownInt :=
+  CochainComplex.filtrationFunctor_map_comp_objIsoOfEqMk_hom _ _ _
+    (B.filtration_eq_mk v hv hboundary hpushforward a) hij _
+    (B.restrictionMap_sublevelInclusion_comp_filtrationι v hv hboundary hpushforward _)
+
+/-- If no critical component has value in `Ioc (a i) (a j)`, the transition map from the stage
+`a i` to the stage `a j` of the functor of the filtration is an isomorphism. -/
+theorem isIso_filtrationFunctor_map {i j : ℤ} (hij : i ≤ j) (h : ∀ C, v C ∉ Ioc (a i) (a j)) :
+    IsIso ((CochainComplex.filtrationFunctor _
+      (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hij)) :=
+  CochainComplex.isIso_filtrationFunctor_map_of_eq _ _ (eIntHomOfLE hij) (by
+    rw [CochainComplex.filtrationEInt_coe, CochainComplex.filtrationEInt_coe]
+    exact B.filtration_eq_of_forall_notMem_Ioc v hv hboundary hpushforward (ha hij) h)
+
+/-- **The quotient of two stages of the critical-value filtration is a band complex.** For `i ≤ j`,
+the quotient of the stage `a j` of the filtration by the stage `a i`, as the cokernel of a
+transition map of the functor `CochainComplex.filtrationFunctor` of the filtration, is the
+regraded Bott complex of the components with value in `Ioc (a i) (a j)`. The isomorphism is
+induced by restricting chains to the band. For `j = i + 1` these are the graded pieces of the
+filtration. -/
+noncomputable def filtrationCokernelIsoOfLE {i j : ℤ} (hij : i ≤ j) :
     cokernel ((CochainComplex.filtrationFunctor _
-        (B.monotone_filtration v hv hboundary hpushforward ha)).map
-        (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : q = q) rfl))) ≅
-      (B.complexOn v hv hboundary hpushforward (Ioc (a q) (a (q + 1)))).restriction
+        (B.monotone_filtration v hv hboundary hpushforward ha)).map (eIntHomOfLE hij)) ≅
+      (B.complexOn v hv hboundary hpushforward (Ioc (a i) (a j))).restriction
         ComplexShape.embeddingUpIntDownInt :=
   CochainComplex.cokernelFiltrationFunctorMapIsoOfIsColimit _ _
     (fun q ↦ B.filtrationι v hv hboundary hpushforward (a q))
-    (B.filtration_eq_mk v hv hboundary hpushforward a) q _
-    (B.restrictionMap_sublevelInclusion_comp_filtrationι v hv hboundary hpushforward
-      (ha (Int.le_add_one le_rfl))) _ _
-    ((B.bandSequence_shortExact v hv hboundary hpushforward
-      (ha (Int.le_add_one le_rfl))).restriction ComplexShape.embeddingUpIntDownInt).gIsCokernel
+    (B.filtration_eq_mk v hv hboundary hpushforward a) hij _
+    (B.restrictionMap_sublevelInclusion_comp_filtrationι v hv hboundary hpushforward (ha hij)) _ _
+    ((B.bandSequence_shortExact v hv hboundary hpushforward (ha hij)).restriction
+      ComplexShape.embeddingUpIntDownInt).gIsCokernel
 
-/-- The identification of the graded piece of the critical-value filtration with the band complex
-restricts chains to the band: under the identification of the stage `a (q + 1)` with the sublevel
-chains, the cokernel projection is the restriction to the band `Ioc (a q) (a (q + 1))`. -/
+/-- The identification of the quotient of two stages with the band complex restricts chains to the
+band: under the identification of the stage `a j` with the sublevel chains, the cokernel projection
+is the restriction to the band `Ioc (a i) (a j)`. -/
 @[reassoc (attr := simp)]
-theorem π_filtrationCokernelIso_hom (q : ℤ) :
-    cokernel.π _ ≫ (B.filtrationCokernelIso v hv hboundary hpushforward ha q).hom =
-      (CochainComplex.filtrationFunctorObjIsoOfEqMk _
-          (B.monotone_filtration v hv hboundary hpushforward ha)
-          (B.filtrationι v hv hboundary hpushforward (a (q + 1)))
-          (B.filtration_eq_mk v hv hboundary hpushforward a (q + 1))).hom ≫
-        restrictionMap (B.bandSequence v hv hboundary hpushforward
-          (ha (Int.le_add_one le_rfl : q ≤ q + 1))).g ComplexShape.embeddingUpIntDownInt :=
+theorem π_filtrationCokernelIsoOfLE_hom {i j : ℤ} (hij : i ≤ j) :
+    cokernel.π _ ≫ (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha hij).hom =
+      (B.stageIso v hv hboundary hpushforward ha j).hom ≫
+        restrictionMap (B.bandSequence v hv hboundary hpushforward (ha hij)).g
+          ComplexShape.embeddingUpIntDownInt :=
   CochainComplex.π_cokernelFiltrationFunctorMapIsoOfIsColimit_hom _ _ _ _ _ _ _ _ _ _
 
 /-- **The critical-value spectral sequence of the Bott complex.** For monotone cut values
@@ -1069,7 +1100,8 @@ noncomputable def spectralSequenceFirstPageXIso (pq : ℤ × ℤ) (n : ℤ) (hn 
     ((B.spectralSequence v hv hboundary hpushforward ha).page 2).X pq ≅
       (B.complexOn v hv hboundary hpushforward (Ioc (a pq.2) (a (pq.2 + 1)))).homology n :=
   CochainComplex.spectralSequenceFirstPageXIsoCokernel _ pq pq.2 (pq.2 + 1) rfl rfl _ rfl ≪≫
-    (homologyFunctor _ _ _).mapIso (B.filtrationCokernelIso v hv hboundary hpushforward ha pq.2) ≪≫
+    (homologyFunctor _ _ _).mapIso (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha
+      (Int.le_add_one le_rfl : pq.2 ≤ pq.2 + 1)) ≪≫
     HomologicalComplex.restrictionHomologyIso _ _ (pq.1 + pq.2 - 1) (pq.1 + pq.2)
       (pq.1 + pq.2 + 1) (by simp) (by simp) (i' := n + 1) (k' := n - 1) (by simp; omega)
       (by simp; omega) (by simp; omega) (by simp) (by simp)
@@ -1077,13 +1109,14 @@ noncomputable def spectralSequenceFirstPageXIso (pq : ℤ × ℤ) (n : ℤ) (hn 
 /-- The identification of the first page of the critical-value spectral sequence with the homology
 of a band is that of the first page of a filtered complex with the homology of its graded piece
 (`CochainComplex.spectralSequenceFirstPageXIsoCokernel`), followed by the identification of the
-graded piece with the band complex (`TauCeti.BottChainData.filtrationCokernelIso`) and the
+graded piece with the band complex (`TauCeti.BottChainData.filtrationCokernelIsoOfLE`) and the
 regrading along `n ↦ -n`. -/
 theorem spectralSequenceFirstPageXIso_def (pq : ℤ × ℤ) (n : ℤ) (hn : pq.1 + pq.2 = -n) :
     B.spectralSequenceFirstPageXIso v hv hboundary hpushforward ha pq n hn =
       CochainComplex.spectralSequenceFirstPageXIsoCokernel _ pq pq.2 (pq.2 + 1) rfl rfl _ rfl ≪≫
         (homologyFunctor _ _ _).mapIso
-          (B.filtrationCokernelIso v hv hboundary hpushforward ha pq.2) ≪≫
+          (B.filtrationCokernelIsoOfLE v hv hboundary hpushforward ha
+            (Int.le_add_one le_rfl : pq.2 ≤ pq.2 + 1)) ≪≫
         HomologicalComplex.restrictionHomologyIso _ _ (pq.1 + pq.2 - 1) (pq.1 + pq.2)
           (pq.1 + pq.2 + 1) (by simp) (by simp) (i' := n + 1) (k' := n - 1) (by simp; omega)
           (by simp; omega) (by simp; omega) (by simp) (by simp) :=
@@ -1156,8 +1189,7 @@ noncomputable def componentChains (C : ι) : ChainComplex (ModuleCat R) ℤ :=
 /-- The term of the chain complex of `C` in degree `j` consists of the chains of degree `j` on
 `C`. -/
 theorem componentChains_X (C : ι) (j : ℤ) :
-    (B.componentChains hboundary C).X j = ModuleCat.of R (S C j) :=
-  (rfl)
+    (B.componentChains hboundary C).X j = ModuleCat.of R (S C j) := (rfl)
 
 /-- The differential of the chain complex of `C` is the boundary of `C`. -/
 theorem componentChains_d_apply (C : ι) {i k : ℤ} (hik : i = k + 1) (x : S C i) :
