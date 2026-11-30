@@ -9,11 +9,13 @@ public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Distribution.TestFunction
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Triangle
 import TauCeti.Topology.Order.ProjIcc
 
 /-!
@@ -68,6 +70,18 @@ which are close to `f x` and `f y` by continuity.
   and `C¹` regularity from test-function interval integrals on `(a, b)`.
 * `ContinuousOn.monotoneOn_of_integral_deriv_mul_nonpos`: a continuous function with nonnegative
   distributional derivative is monotone.
+* `TauCeti.ae_eq_setIntegral_sub_smul_of_forall_setIntegral_deriv_deriv_smul_eq`: a weak solution
+  of `a'' = b` on `[0, T]` with zero Cauchy data at `0` is `a(t) = ∫_{(0,t]} (t - s) b(s) ds`.
+
+## Second-order equations with Cauchy data
+
+A function `a` integrable on `[0, T]` solves `a'' = b` with `a(0) = a'(0) = 0` weakly when
+`∫_{[0,T]} θ'' a = ∫_{[0,T]} θ b` for every `C²` function `θ` with `θ(T) = θ'(T) = 0`: integrating
+by parts twice, the boundary terms at `T` vanish with `θ`, and those at `0` with the Cauchy data.
+Then `a(t) = ∫_{(0,t]} (t - s) b(s) ds` almost everywhere. Every continuous `g` is `θ''` for the
+second primitive `θ(t) = ∫_t^T (s - t) g(s) ds`, and Fubini's theorem on the triangle
+`0 ≤ t ≤ s ≤ T` turns `∫ θ b` into `∫ g A` with `A(s) = ∫_{(0,s]} (s - t) b(t) dt`. So
+`∫ g (a - A) = 0` for every test function `g` on `(0, T)`, and the zeroth-order lemma applies.
 -/
 
 public section
@@ -566,5 +580,178 @@ theorem _root_.ContinuousOn.contDiffOn_one_Icc_of_integral_deriv_smul_add_eq_zer
   exact ((contDiff_const (c := c)).add hG).contDiffOn.congr fun t ht ↦ sub_eq_iff_eq_add.mp <|
     hc.of_subset_closure (hf.sub hG.continuous.continuousOn) continuousOn_const
       Ioo_subset_Icc_self (closure_Ioo hab.ne).ge ht
+
+/-! ### Second-order equations with Cauchy data at the left endpoint -/
+
+section CauchyData
+
+open MeasureTheory Set Filter Topology _root_.intervalIntegral
+open scoped ContDiff
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+
+/-- The second primitive `θ(t) = t ∫_T^t g - ∫_T^t s g(s) ds = ∫_t^T (s - t) g(s) ds` of a
+continuous `g` has derivative `∫_T^t g`. -/
+private theorem hasDerivAt_mul_integral_sub_integral_mul {g : ℝ → ℝ} (hg : Continuous g)
+    (T t : ℝ) :
+    HasDerivAt (fun t ↦ t * (∫ s in T..t, g s) - ∫ s in T..t, s * g s) (∫ s in T..t, g s) t := by
+  have h1 := (hg.integral_hasStrictDerivAt T t).hasDerivAt
+  have h2 : HasDerivAt (fun u ↦ ∫ s in T..u, s * g s) (t * g t) t :=
+    ((continuous_id.mul hg).integral_hasStrictDerivAt T t).hasDerivAt
+  convert ((hasDerivAt_id' t).fun_mul h1).fun_sub h2 using 1
+  ring
+
+/-- The second primitive `θ(t) = ∫_t^T (s - t) g(s) ds` of a continuous `g` is `C²`, vanishes with
+its derivative at `T`, and has second derivative `g`. -/
+private theorem contDiff_two_mul_integral_sub_integral_mul {g : ℝ → ℝ} (hg : Continuous g)
+    (T : ℝ) :
+    ContDiff ℝ 2 (fun t ↦ t * (∫ s in T..t, g s) - ∫ s in T..t, s * g s) ∧
+      deriv (fun t ↦ t * (∫ s in T..t, g s) - ∫ s in T..t, s * g s) T = 0 ∧
+      deriv (deriv (fun t ↦ t * (∫ s in T..t, g s) - ∫ s in T..t, s * g s)) = g := by
+  have hd : deriv (fun t ↦ t * (∫ s in T..t, g s) - ∫ s in T..t, s * g s) =
+      fun t ↦ ∫ s in T..t, g s :=
+    funext fun t ↦ (hasDerivAt_mul_integral_sub_integral_mul hg T t).deriv
+  refine ⟨contDiff_succ_iff_deriv (n := 1).2 ⟨fun t ↦
+    (hasDerivAt_mul_integral_sub_integral_mul hg T t).differentiableAt, by simp,
+    hd ▸ hg.contDiff_one_primitive T⟩, by rw [hd]; simp, ?_⟩
+  rw [hd]
+  exact funext (hg.deriv_integral g T)
+
+/-- The second primitive `t ∫_T^t g - ∫_T^t s g(s) ds` is `∫_t^T (s - t) g(s) ds`. -/
+private theorem mul_integral_sub_integral_mul_eq_integral {g : ℝ → ℝ} (hg : Continuous g)
+    (T t : ℝ) :
+    t * (∫ s in T..t, g s) - ∫ s in T..t, s * g s = ∫ s in t..T, (s - t) * g s := by
+  rw [integral_symm t T, integral_symm t T]
+  simp_rw [sub_mul]
+  rw [_root_.intervalIntegral.integral_sub (f := fun x ↦ x * g x) (g := fun x ↦ t * g x)
+    ((continuous_id.mul hg).intervalIntegrable _ _)
+    ((continuous_const.mul hg).intervalIntegrable _ _), _root_.intervalIntegral.integral_const_mul]
+  ring
+
+omit [CompleteSpace F] in
+/-- On `[0, T]`, the integral of `(s - t) b(t)` over the `t ∈ [0, T]` with `t ≤ s` is the integral
+over `(0, s]`. -/
+private theorem setIntegral_indicator_Iic_eq {b : ℝ → F} {T s : ℝ} (hs : s ∈ Icc 0 T) :
+    ∫ t in Icc 0 T, (Iic s).indicator (fun t ↦ (s - t) • b t) t =
+      ∫ t in Ioc 0 s, (s - t) • b t := by
+  have hI : Icc 0 T ∩ Iic s = Icc 0 s := by
+    ext x
+    simp only [mem_inter_iff, mem_Icc, mem_Iic]
+    exact ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, h.2.trans hs.2⟩, h.2⟩⟩
+  rw [setIntegral_indicator measurableSet_Iic, hI, integral_Icc_eq_integral_Ioc]
+
+omit [CompleteSpace F] in
+/-- The kernel `(t, s) ↦ 1_{t ≤ s} (s - t) b(t)` is integrable on `[0, T]²`. -/
+private theorem integrable_indicator_sub_smul {b : ℝ → F} {T : ℝ}
+    (hb : IntegrableOn b (Icc 0 T)) :
+    Integrable (fun p : ℝ × ℝ ↦ (Iic p.2).indicator (fun t ↦ (p.2 - t) • b t) p.1)
+      ((volume.restrict (Icc 0 T)).prod (volume.restrict (Icc 0 T))) := by
+  have hmem : ∀ᵐ p ∂(volume.restrict (Icc 0 T)).prod (volume.restrict (Icc 0 T)),
+      p ∈ Icc 0 T ×ˢ Icc 0 T := by
+    rw [Measure.prod_restrict]
+    exact ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc)
+  have heq : (fun p : ℝ × ℝ ↦ (Iic p.2).indicator (fun t ↦ (p.2 - t) • b t) p.1) =
+      {p : ℝ × ℝ | p.1 ≤ p.2}.indicator fun p ↦ (p.2 - p.1) • b p.1 := by
+    ext p
+    simp [indicator_apply]
+  refine Integrable.mono' ((hb.norm.const_mul T).comp_fst _) ?_ ?_
+  · rw [heq]
+    exact (((continuous_snd.sub continuous_fst).aestronglyMeasurable).smul
+      hb.aestronglyMeasurable.comp_fst).indicator (measurableSet_le measurable_fst measurable_snd)
+  · filter_upwards [hmem] with p hp
+    rw [norm_indicator_eq_indicator_norm]
+    refine indicator_apply_le' (fun ht ↦ ?_)
+      (fun _ ↦ mul_nonneg (hp.1.1.trans hp.1.2) (norm_nonneg _))
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 (mem_Iic.1 ht))]
+    exact mul_le_mul_of_nonneg_right (by linarith [hp.1.1, hp.2.2]) (norm_nonneg _)
+
+/-- **Fubini for the second primitive.** For a continuous `g` and `b` integrable on `[0, T]`,
+`∫_0^T θ(t) b(t) dt = ∫_0^T g(s) ∫_{(0,s]} (s - t) b(t) dt ds`, where
+`θ(t) = ∫_t^T (s - t) g(s) ds`. -/
+private theorem setIntegral_mul_integral_sub_integral_mul_smul_eq {g : ℝ → ℝ} (hg : Continuous g)
+    {b : ℝ → F} {T : ℝ} (hb : IntegrableOn b (Icc 0 T)) :
+    ∫ t in Icc 0 T, (t * (∫ s in T..t, g s) - ∫ s in T..t, s * g s) • b t =
+      ∫ s in Icc 0 T, g s • ∫ t in Ioc 0 s, (s - t) • b t := by
+  rcases lt_or_ge T 0 with hT | hT
+  · simp [Icc_eq_empty (not_le.2 hT)]
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (hg.continuousOn (s := Icc 0 T))
+  -- The integrand `g(s) (s - t) b(t)` is integrable on the square `[0, T]²`.
+  have hG : IntegrableOn (Function.uncurry fun s t ↦ g s • ((s - t) • b t))
+      (uIcc 0 T ×ˢ uIcc 0 T) := by
+    have hmem : ∀ᵐ p ∂(volume.restrict (Icc 0 T)).prod (volume.restrict (Icc 0 T)),
+        p ∈ Icc 0 T ×ˢ Icc 0 T := by
+      rw [Measure.prod_restrict]
+      exact ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc)
+    rw [uIcc_of_le hT, IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict]
+    refine Integrable.mono' ((hb.norm.const_mul (C * T)).comp_snd _) ?_ ?_
+    · exact (hg.comp continuous_fst).aestronglyMeasurable.smul
+        ((continuous_fst.sub continuous_snd).aestronglyMeasurable.smul
+          hb.aestronglyMeasurable.comp_snd)
+    · filter_upwards [hmem] with p hp
+      have habs : |p.1 - p.2| ≤ T :=
+        abs_sub_le_iff.2 ⟨by linarith [hp.1.2, hp.2.1], by linarith [hp.1.1, hp.2.2]⟩
+      simp only [Function.uncurry_def, norm_smul, Real.norm_eq_abs]
+      calc ‖g p.1‖ * (|p.1 - p.2| * ‖b p.2‖) ≤ C * (T * ‖b p.2‖) :=
+            mul_le_mul (hC _ hp.1) (mul_le_mul_of_nonneg_right habs (norm_nonneg _))
+              (by positivity) ((norm_nonneg _).trans (hC _ hp.1))
+        _ = C * T * ‖b p.2‖ := by ring
+  rw [integral_Icc_eq_integral_Ioc, integral_Icc_eq_integral_Ioc, ← integral_of_le hT,
+    ← integral_of_le hT]
+  calc ∫ t in 0..T, (t * (∫ s in T..t, g s) - ∫ s in T..t, s * g s) • b t
+      = ∫ t in 0..T, ∫ s in t..T, g s • ((s - t) • b t) :=
+        _root_.intervalIntegral.integral_congr fun t _ ↦ by
+          rw [mul_integral_sub_integral_mul_eq_integral hg,
+            ← _root_.intervalIntegral.integral_smul_const]
+          exact _root_.intervalIntegral.integral_congr fun s _ ↦ by
+            simp only [smul_smul, mul_comm]
+    _ = ∫ s in 0..T, ∫ t in 0..s, g s • ((s - t) • b t) :=
+        (integral_integral_swap_triangle hG).symm
+    _ = ∫ s in 0..T, g s • ∫ t in Ioc 0 s, (s - t) • b t :=
+        _root_.intervalIntegral.integral_congr fun s hs ↦ by
+          rw [_root_.intervalIntegral.integral_smul,
+            integral_of_le (uIcc_of_le hT ▸ hs).1]
+
+/-- **Weak solutions of `a'' = b` with zero Cauchy data at the left endpoint.** Let `a, b` be
+integrable on `[0, T]`. If
+
+`∫_{[0,T]} θ''(t) a(t) dt = ∫_{[0,T]} θ(t) b(t) dt`
+
+for every `C²` function `θ` with `θ(T) = θ'(T) = 0`, then for almost every `t ∈ [0, T]`,
+
+`a(t) = ∫_{(0,t]} (t - s) b(s) ds`.
+
+The test functions are not required to vanish near `0`: this is what imposes the Cauchy data
+`a(0) = a'(0) = 0`, which enter the weak formulation through the boundary terms
+`θ(0) a'(0) - θ'(0) a(0)` of the integration by parts. -/
+theorem ae_eq_setIntegral_sub_smul_of_forall_setIntegral_deriv_deriv_smul_eq {a b : ℝ → F}
+    {T : ℝ} (ha : IntegrableOn a (Icc 0 T)) (hb : IntegrableOn b (Icc 0 T))
+    (h : ∀ θ : ℝ → ℝ, ContDiff ℝ 2 θ → θ T = 0 → deriv θ T = 0 →
+      ∫ t in Icc 0 T, deriv (deriv θ) t • a t = ∫ t in Icc 0 T, θ t • b t) :
+    ∀ᵐ t ∂volume.restrict (Icc 0 T), a t = ∫ s in Ioc 0 t, (t - s) • b s := by
+  set A : ℝ → F := fun t ↦ ∫ s in Ioc 0 t, (t - s) • b s
+  -- `A` is integrable on `[0, T]`, as a partial integral of an integrable kernel.
+  have hA : IntegrableOn A (Icc 0 T) := by
+    refine (integrable_indicator_sub_smul hb).integral_prod_right.congr ?_
+    filter_upwards [ae_restrict_mem measurableSet_Icc] with s hs
+    exact setIntegral_indicator_Iic_eq hs
+  -- `a - A` vanishes against every test function on `(0, T)`.
+  have key : ∀ g : ℝ → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ Ioo 0 T →
+      ∫ x, g x • (a x - A x) = 0 := by
+    intro g hg _ hgs
+    obtain ⟨hθ, hθ'T, hθ''⟩ := contDiff_two_mul_integral_sub_integral_mul hg.continuous T
+    have hθ := h _ hθ (by simp) hθ'T
+    rw [hθ'', setIntegral_mul_integral_sub_integral_mul_smul_eq hg.continuous hb] at hθ
+    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
+      rw [image_eq_zero_of_notMem_tsupport fun hm ↦ hx (Ioo_subset_Icc_self (hgs hm)), zero_smul]]
+    simp_rw [smul_sub]
+    rw [MeasureTheory.integral_sub (ha.continuousOn_smul hg.continuous.continuousOn isCompact_Icc)
+      (hA.continuousOn_smul hg.continuous.continuousOn isCompact_Icc), hθ, sub_self]
+  have h0 := isOpen_Ioo.ae_eq_zero_of_integral_contDiff_smul_eq_zero
+    (((ha.sub hA).mono_set Ioo_subset_Icc_self).locallyIntegrableOn) key
+  rw [← Measure.restrict_congr_set Ioo_ae_eq_Icc, ae_restrict_iff' measurableSet_Ioo]
+  filter_upwards [h0] with x hx hxI
+  exact sub_eq_zero.1 (hx hxI)
+
+end CauchyData
 
 end TauCeti
