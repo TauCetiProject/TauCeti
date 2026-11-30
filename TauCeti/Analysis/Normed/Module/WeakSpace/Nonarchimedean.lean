@@ -61,21 +61,6 @@ namespace TauCeti
 
 section Helpers
 
-private theorem exists_strongDual_eq_zero_apply_eq_one_norm_le_of_proj {K V : Type*}
-    [NormedField K] [IsUltrametricDist K] [SphericallyCompleteSpace K]
-    [SeminormedAddCommGroup V] [NormedSpace K V] [IsUltrametricDist V]
-    {F : Submodule K V} (P : V →L[K] F) (hPF : ∀ y : F, P y = y)
-    (hP : ∀ x, ‖P x‖ ≤ ‖x‖) {v : V} {c : ℝ} (hc : 0 < c) (hv : c ≤ ‖v‖)
-    (hPv : ‖(P v : V)‖ < c) :
-    ∃ h : StrongDual K V, (∀ y ∈ F, h y = 0) ∧ h v = 1 ∧ ∀ x, ‖h x‖ ≤ c⁻¹ * ‖x‖ := by
-  have hinf : c ≤ Metric.infDist v (F : Set V) :=
-    hv.trans_eq (F.infDist_eq_norm_of_proj_norm_le P.toLinearMap hPF hP (hPv.trans_le hv)).symm
-  have hdist (y : V) (hy : y ∈ F) : c ≤ (normSeminorm K V) (y - v) :=
-    hinf.trans (by simpa only [coe_normSeminorm, ← dist_eq_norm, dist_comm] using
-      Metric.infDist_le_dist_of_mem hy (x := v))
-  exact F.exists_strongDual_eq_zero_apply_eq_one_norm_le_of_isNonarchimedean
-    IsUltrametricDist.isNonarchimedean_norm continuous_norm hc hdist
-
 private structure GlidingState (K V : Type*) [NormedField K]
     [SeminormedAddCommGroup V] [NormedSpace K V] (u : ℕ → V) (c : ℝ) (k : ℕ) where
   idx : Fin (k + 1) → ℕ
@@ -111,8 +96,8 @@ private theorem exists_next_glidingState {K V : Type*} [NormedField K]
         ((hPu.norm).eventually (gt_mem_nhds (by simpa using hc))))
   obtain ⟨m, hcm, hm_lt, hgm, hPm⟩ := (hfreq.and_eventually hev).exists
   -- Separate `u m` from `F` and adjust `st.g` so it takes `1` at `u m` without changing `F`.
-  obtain ⟨h, hhF, hhm, hh_le⟩ := exists_strongDual_eq_zero_apply_eq_one_norm_le_of_proj P hPF hP hc
-    hcm hPm
+  obtain ⟨h, hhF, hhm, hh_le⟩ := F.exists_strongDual_eq_zero_apply_eq_one_norm_le_of_proj
+    P.toLinearMap hPF hP hc hcm hPm
   have hcoeff_norm : ‖1 - st.g (u m)‖ = 1 := norm_one_sub_of_norm_lt_one hgm
   let g' : StrongDual K V := st.g + (1 - st.g (u m)) • h
   have hg'_norm (x : V) : ‖g' x‖ ≤ c⁻¹ * ‖x‖ := by
@@ -190,13 +175,14 @@ private theorem exists_strongDual_subseq_apply_eq_one {K V : Type*} [NormedField
     rintro _ ⟨k₁, rfl⟩ _ ⟨k₂, rfl⟩
     exact ⟨p (max k₁ k₂), ⟨_, rfl⟩, hp_le (le_max_left _ _), hp_le (le_max_right _ _)⟩
   let f : V →ₗ.[K] K := LinearPMap.sSup (Set.range p) hc_dir
+  have hf_apply (k : ℕ) {x : V} (hx : x ∈ (p k).domain) (hx' : x ∈ f.domain) :
+      f ⟨x, hx'⟩ = g k x := by
+    simpa [f, p] using LinearPMap.sSup_apply hc_dir ⟨k, rfl⟩ ⟨x, hx⟩
   let cInv : NNReal := ⟨c⁻¹, inv_nonneg.2 hc.le⟩
   have hf_bound (x : f.domain) : ‖f x‖ ≤ (cInv • normSeminorm K V) x := by
     obtain ⟨_, ⟨k, rfl⟩, hx⟩ :=
       (LinearPMap.mem_domain_sSup_iff (Set.range_nonempty p) hc_dir).1 x.property
-    have hfx : f x = g k x := by
-      simpa [f, p] using LinearPMap.sSup_apply hc_dir ⟨k, rfl⟩ ⟨x, hx⟩
-    rw [hfx]
+    rw [hf_apply k hx x.property]
     exact hg_norm k x
   obtain ⟨G, hGf, -⟩ := f.toFun.exists_continuous_extension_norm_le_of_isNonarchimedean
     (IsNonarchimedean.smul_seminorm (p := normSeminorm K V)
@@ -206,8 +192,7 @@ private theorem exists_strongDual_subseq_apply_eq_one {K V : Type*} [NormedField
   have hmemj : u (n j) ∈ (p j).domain := Submodule.subset_span ⟨j, Set.mem_Iic.2 le_rfl, rfl⟩
   let xj : f.domain := ⟨u (n j), (LinearPMap.le_sSup hc_dir ⟨j, rfl⟩).1 hmemj⟩
   calc G (u (n j)) = f xj := hGf xj
-    _ = g j (u (n j)) := by
-      simpa [f, p, xj] using LinearPMap.sSup_apply hc_dir ⟨j, rfl⟩ ⟨u (n j), hmemj⟩
+    _ = g j (u (n j)) := hf_apply j hmemj xj.property
     _ = 1 := hg_one j j le_rfl
 
 private theorem tendsto_zero_of_forall_strongDual_tendsto_normed {K V : Type*}

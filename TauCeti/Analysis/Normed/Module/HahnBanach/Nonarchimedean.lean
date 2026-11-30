@@ -61,6 +61,9 @@ corollaries:
   subspaces.
 * `Submodule.infDist_eq_norm_of_proj_norm_le`: exact distance to a submodule from a contractive
   projection with `‖(P v : V)‖ < ‖v‖`.
+* `Submodule.exists_strongDual_eq_zero_apply_eq_one_norm_le_of_proj`: separation of a vector with
+  `‖(P v : V)‖ < c ≤ ‖v‖` from a submodule with a contractive projection `P`, giving a functional
+  of norm at most `c⁻¹`.
 
 ## References
 
@@ -368,17 +371,35 @@ theorem infDist_eq_norm_of_proj_norm_le {K V : Type*} [Semiring K]
     rw [sub_eq_add_neg, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hne, norm_neg,
       max_eq_left hPv.le]
   refine hdiff_norm.symm.trans_le ((Metric.le_infDist ⟨0, F.zero_mem⟩).2 fun z hz ↦ ?_)
-  have hPz : (P (v - z) : V) = P v - z := by
-    have hadd : P ((v - z) + z) = P (v - z) + P z := P.map_add (v - z) z
-    have hadd' : (P v : V) = (P (v - z) : V) + z := by
-      simpa only [sub_add_cancel, Submodule.coe_add, hPF ⟨z, hz⟩] using congrArg Subtype.val hadd
-    exact eq_sub_of_add_eq hadd'.symm
+  -- Over `[Semiring K]`, `F` is only an `AddCommMonoid`, so use `map_add` on `(v - z) + z`.
+  have hPz : (P (v - z) : V) = P v - z := eq_sub_of_add_eq <| by
+    simpa only [sub_add_cancel, Submodule.coe_add, hPF ⟨z, hz⟩] using
+      congrArg Subtype.val (P.map_add (v - z) z).symm
   have hrew : v - (P v : V) = (v - z) - (P (v - z) : V) := by
     rw [hPz]
     abel
   rw [hrew, dist_eq_norm, sub_eq_add_neg]
   exact (IsUltrametricDist.norm_add_le_max (v - z) (-(P (v - z) : V))).trans
     (max_le le_rfl (by rw [norm_neg]; exact hP (v - z)))
+
+/-- Given a contractive linear projection `P : V →ₗ[K] F` onto a submodule `F` of an
+ultrapseudometric seminormed space over a spherically complete ultrametric field, and a vector `v`
+with `‖(P v : V)‖ < c ≤ ‖v‖` (`0 < c`), there exists a continuous linear functional vanishing on
+`F`, taking the value `1` at `v`, and bounded by `c⁻¹ * ‖x‖` everywhere. -/
+theorem exists_strongDual_eq_zero_apply_eq_one_norm_le_of_proj {K V : Type*}
+    [NormedField K] [IsUltrametricDist K] [TauCeti.SphericallyCompleteSpace K]
+    [SeminormedAddCommGroup V] [NormedSpace K V] [IsUltrametricDist V]
+    {F : Submodule K V} (P : V →ₗ[K] F) (hPF : ∀ y : F, P y = y)
+    (hP : ∀ x, ‖(P x : V)‖ ≤ ‖x‖) {v : V} {c : ℝ} (hc : 0 < c) (hv : c ≤ ‖v‖)
+    (hPv : ‖(P v : V)‖ < c) :
+    ∃ h : StrongDual K V, (∀ y ∈ F, h y = 0) ∧ h v = 1 ∧ ∀ x, ‖h x‖ ≤ c⁻¹ * ‖x‖ := by
+  have hinf : c ≤ Metric.infDist v (F : Set V) :=
+    hv.trans_eq (F.infDist_eq_norm_of_proj_norm_le P hPF hP (hPv.trans_le hv)).symm
+  have hdist (y : V) (hy : y ∈ F) : c ≤ (normSeminorm K V) (y - v) :=
+    hinf.trans (by simpa only [coe_normSeminorm, ← dist_eq_norm, dist_comm] using
+      Metric.infDist_le_dist_of_mem hy (x := v))
+  exact F.exists_strongDual_eq_zero_apply_eq_one_norm_le_of_isNonarchimedean
+    IsUltrametricDist.isNonarchimedean_norm continuous_norm hc hdist
 
 end InfDistProjections
 
