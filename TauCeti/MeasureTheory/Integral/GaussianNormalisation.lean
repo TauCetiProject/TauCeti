@@ -11,13 +11,14 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 
-import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
 # Volumes normalised by a Gaussian integral
@@ -26,73 +27,44 @@ A basis-free way to record the normalisation of a volume measure: a `MeasureSpac
 `TauCeti.HasGaussianIntegral a q` when for every `t > 0`,
 `∫ x : V, Real.exp (-t * q x) = (π / t) ^ a`.
 
-This normalisation holds for `ℝ` (`q x = x ^ 2`, `a = 1 / 2`) and `ℂ` (`q z = ‖z‖ ^ 2`, `a = 1`),
-automatically implies σ-finiteness of `volume` (`TauCeti.HasGaussianIntegral.sigmaFinite`), and
-passes to binary products (`a + b`, `q x.1 + q' x.2`) and finite powers
-(`a * Fintype.card ι`, `∑ i, q (x i)`). Combined with the Gamma integral as a lower Lebesgue
-integral, it yields the explicit formula `TauCeti.lintegral_inv_add_rpow` for
-`∫⁻ x, ENNReal.ofReal ((c + q x)⁻¹ ^ s)` when `0 < c`, `0 < s`, and `a < s`.
+This normalisation implies integrability of `x ↦ exp (-t * q x)` for every `t > 0`
+(`TauCeti.HasGaussianIntegral.integrable_exp`), automatically implies σ-finiteness of `volume`
+(`TauCeti.HasGaussianIntegral.sigmaFinite`, registered as an instance), and forces `0 ≤ a` whenever
+`0 ≤ᵐ[volume] q` (`TauCeti.HasGaussianIntegral.exponent_nonneg`). It holds for any
+finite-dimensional real inner product space with exponent `finrank ℝ V / 2`
+(`TauCeti.HasGaussianIntegral.of_innerProductSpace`), specializing to `ℝ` (`q x = x ^ 2`,
+`a = 1 / 2`) and `ℂ` (`q z = ‖z‖ ^ 2`, `a = 1`), and passes to binary products (`a + b`,
+`q x.1 + q' x.2`) and finite powers (`a * Fintype.card ι`, `∑ i, q (x i)`). Combined with the
+Gamma integral as a lower Lebesgue integral
+(`MeasureTheory.lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi`), it yields the explicit formula
+`TauCeti.lintegral_inv_add_rpow` for `∫⁻ x, ENNReal.ofReal ((c + q x)⁻¹ ^ s)` when `0 < c`,
+`a < s`, and `0 ≤ᵐ[volume] q`.
 
 ## Main definitions and results
 
-* `MeasureTheory.lintegral_ofReal_eq_of_integral_eq`: a nonnegative a.e. function whose Bochner
-  integral is `v ≠ 0` has lower Lebesgue integral `ENNReal.ofReal v` (integrability follows from
-  `v ≠ 0`).
-* `MeasureTheory.lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi`: the Gamma integral
-  `∫⁻ t ∈ Ioi 0, ENNReal.ofReal (K * (t ^ (b - 1) * rexp (-(r * t))))` equals
-  `ENNReal.ofReal (K * ((1 / r) ^ b * Gamma b))` for `b, r > 0` and any `K : ℝ`.
 * `TauCeti.HasGaussianIntegral`: typeclass recording `∫ x, exp (-t * q x) = (π / t) ^ a` for
-  `0 < t`, together with `HasGaussianIntegral.sigmaFinite` and instances for `ℝ`, `ℂ`, products
-  `V × W`, and finite powers `ι → V`.
-* `TauCeti.lintegral_inv_add_rpow`: for a `HasGaussianIntegral a q` space with `q ≥ 0` a.e. and
-  `AEMeasurable q`, `∫⁻ x, ENNReal.ofReal ((c + q x)⁻¹ ^ s)` equals
+  `0 < t`, together with `HasGaussianIntegral.integrable_exp`, `HasGaussianIntegral.sigmaFinite`
+  (instance), `HasGaussianIntegral.exponent_nonneg`, `HasGaussianIntegral.of_innerProductSpace`,
+  and instances for `ℝ`, `ℂ`, products `V × W`, and finite powers `ι → V`.
+* `TauCeti.lintegral_inv_add_rpow`: for a `HasGaussianIntegral a q` space with `0 ≤ᵐ[volume] q`,
+  `0 < c`, and `a < s`, `∫⁻ x, ENNReal.ofReal ((c + q x)⁻¹ ^ s)` equals
   `ENNReal.ofReal (π ^ a / Gamma s * ((1 / c) ^ (s - a) * Gamma (s - a)))`.
 
 ## Provenance
 
-Adapted from `New.lintegral_ofReal_eq_of_integral_eq`,
-`New.lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi`, `New.HasGaussianIntegral`,
-`New.lintegral_inv_add_rpow`, and the `ℝ`, `ℂ`, product, and finite-power instances in
-`grh/src/Lib/General/Measure/HaarNormalisation.lean`
+Adapted from `New.HasGaussianIntegral`, `New.lintegral_inv_add_rpow`, and the `ℝ`, `ℂ`, product,
+and finite-power instances in `grh/src/Lib/General/Measure/HaarNormalisation.lean`
 (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/HaarNormalisation.lean)
 of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to universe-polymorphic
-spaces `V`, `W`, and index types `ι`.
+spaces `V`, `W`, and index types `ι`, arbitrary finite-dimensional real inner product spaces, and
+without redundant positivity or measurability hypotheses on `lintegral_inv_add_rpow`.
 -/
 
 public section
 
-namespace MeasureTheory
-
-open Real
-
-/-- If `f` is nonnegative almost everywhere and its Bochner integral is `v ≠ 0`, then its lower
-Lebesgue integral is `ENNReal.ofReal v`. Integrability follows automatically from `v ≠ 0`. -/
-theorem lintegral_ofReal_eq_of_integral_eq {β : Type*} [MeasurableSpace β] {ν : Measure β}
-    {f : β → ℝ} {v : ℝ} (hv : ∫ x : β, f x ∂ν = v) (hv_ne : v ≠ 0) (hf : 0 ≤ᵐ[ν] f) :
-    ∫⁻ x : β, ENNReal.ofReal (f x) ∂ν = ENNReal.ofReal v := by
-  rw [← ofReal_integral_eq_lintegral_ofReal (.of_integral_ne_zero (hv.trans_ne hv_ne)) hf, hv]
-
-/-- The Gamma integral as a lower Lebesgue integral: for positive `b` and `r` and any `K : ℝ`, the
-lower integral of `K * t ^ (b - 1) * exp (-(r * t))` over `t > 0` is
-`ENNReal.ofReal (K * ((1 / r) ^ b * Γ(b)))`. -/
-theorem lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi {b r : ℝ} (hb : 0 < b) (hr : 0 < r) (K : ℝ) :
-    ∫⁻ t : ℝ in Set.Ioi 0, ENNReal.ofReal (K * (t ^ (b - 1) * rexp (-(r * t)))) =
-      ENNReal.ofReal (K * ((1 / r) ^ b * Gamma b)) := by
-  rcases le_or_gt K 0 with hK | hK
-  · have h1 : ∀ t ∈ Set.Ioi (0 : ℝ), ENNReal.ofReal (K * (t ^ (b - 1) * rexp (-(r * t)))) = 0 :=
-      fun t (ht : 0 < t) ↦
-        ENNReal.ofReal_eq_zero.mpr (mul_nonpos_of_nonpos_of_nonneg hK (by positivity))
-    rw [setLIntegral_congr_fun measurableSet_Ioi h1, lintegral_zero,
-      ENNReal.ofReal_eq_zero.mpr (mul_nonpos_of_nonpos_of_nonneg hK (by positivity))]
-  · refine lintegral_ofReal_eq_of_integral_eq ?_ (by positivity)
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : 0 < t) ↦ by positivity)
-    rw [integral_const_mul, integral_rpow_mul_exp_neg_mul_Ioi hb hr]
-
-end MeasureTheory
+open MeasureTheory Real GaussianFourier
 
 namespace TauCeti
-
-open MeasureTheory Real GaussianFourier
 
 /-- Gaussian normalisation of the volume on `V` for a real function `q` with exponent `a`: for
 every `t > 0`, the integral of `exp (-t * q x)` over `V` equals `(π / t) ^ a`. -/
@@ -101,13 +73,19 @@ class HasGaussianIntegral {V : Type*} [MeasureSpace V] (a : outParam ℝ) (q : o
   /-- For `t > 0`, the integral of `exp (-t * q x)` over `V` is `(π / t) ^ a`. -/
   integral_exp_eq {t : ℝ} : 0 < t → ∫ x : V, exp (-t * q x) = (π / t) ^ a
 
+/-- In a `HasGaussianIntegral a q` space, `x ↦ exp (-t * q x)` is integrable for every `t > 0`,
+since its Bochner integral `(π / t) ^ a` is nonzero. -/
+theorem HasGaussianIntegral.integrable_exp {V : Type*} [MeasureSpace V] {a : ℝ} {q : V → ℝ}
+    [h : HasGaussianIntegral a q] {t : ℝ} (ht : 0 < t) :
+    Integrable (fun x : V ↦ exp (-t * q x)) :=
+  .of_integral_ne_zero (by rw [h.integral_exp_eq ht]; positivity)
+
 /-- Any measure space satisfying `HasGaussianIntegral a q` has σ-finite volume, since
 `x ↦ exp (-1 * q x)` is everywhere positive and integrable. -/
-theorem HasGaussianIntegral.sigmaFinite {V : Type*} [MeasureSpace V] {a : ℝ} {q : V → ℝ}
-    [h : HasGaussianIntegral a q] : SigmaFinite (volume : Measure V) := by
-  have hint : Integrable (fun x : V ↦ exp (-1 * q x)) :=
-    .of_integral_ne_zero (by rw [h.integral_exp_eq one_pos]; positivity)
-  obtain ⟨t, ht, hzero, hσ⟩ := hint.aefinStronglyMeasurable.exists_set_sigmaFinite
+instance (priority := 100) HasGaussianIntegral.sigmaFinite {V : Type*} [MeasureSpace V] {a : ℝ}
+    {q : V → ℝ} [h : HasGaussianIntegral a q] : SigmaFinite (volume : Measure V) := by
+  obtain ⟨t, ht, hzero, hσ⟩ :=
+    (h.integrable_exp one_pos).aefinStronglyMeasurable.exists_set_sigmaFinite
   have hmem : ∀ᵐ x : V, x ∈ t := by
     rw [Filter.EventuallyEq, ae_restrict_iff' ht.compl] at hzero
     filter_upwards [hzero] with x hx
@@ -115,15 +93,34 @@ theorem HasGaussianIntegral.sigmaFinite {V : Type*} [MeasureSpace V] {a : ℝ} {
     exact (exp_pos _).ne' (hx hxt)
   rwa [Measure.restrict_eq_self_of_ae_mem hmem] at hσ
 
-/-- Let the volume on `V` satisfy `∫ exp (-t * q) = (π / t) ^ a` for all `t > 0`, and let `q` be
-a.e. nonnegative and a.e. measurable. For `c > 0`, `s > 0`, and `a < s`, the lower integral of
-`(c + q)⁻¹ ^ s` is `π ^ a / Γ(s) * ((1 / c) ^ (s - a) * Γ(s - a))`. -/
+/-- In a `HasGaussianIntegral a q` space with `0 ≤ᵐ[volume] q`, the Gaussian exponent `a` is
+nonnegative, since `t ↦ ∫ exp (-t * q)` is non-increasing on `(0, ∞)`. -/
+theorem HasGaussianIntegral.exponent_nonneg {V : Type*} [MeasureSpace V] {a : ℝ} {q : V → ℝ}
+    [h : HasGaussianIntegral a q] (hq_nonneg : 0 ≤ᵐ[volume] q) : 0 ≤ a := by
+  have hle : ∫ x : V, exp (-(2 : ℝ) * q x) ≤ ∫ x : V, exp (-(1 : ℝ) * q x) :=
+    integral_mono_ae (h.integrable_exp two_pos) (h.integrable_exp one_pos)
+      (hq_nonneg.mono fun x (hx : 0 ≤ q x) ↦ exp_le_exp.mpr (by linarith))
+  rw [h.integral_exp_eq two_pos, h.integral_exp_eq one_pos] at hle
+  by_contra ha
+  push Not at ha
+  have hlt : (π / 1) ^ a < (π / 2) ^ a :=
+    rpow_lt_rpow_of_neg (by positivity) (by linarith [pi_pos]) ha
+  exact hlt.not_ge hle
+
+/-- Let the volume on `V` satisfy `∫ exp (-t * q) = (π / t) ^ a` for all `t > 0`, with `q` a.e.
+nonnegative. For `c > 0` and `a < s`, the lower integral of `(c + q)⁻¹ ^ s` is
+`π ^ a / Γ(s) * ((1 / c) ^ (s - a) * Γ(s - a))`. -/
 theorem lintegral_inv_add_rpow {V : Type*} [MeasureSpace V] {q : V → ℝ} {a : ℝ}
     [h : HasGaussianIntegral a q] {s c : ℝ} (hc : 0 < c) (ha : a < s)
-    (hq_nonneg : 0 ≤ᵐ[volume] q) (hs : 0 < s) (hq : AEMeasurable q := by fun_prop) :
+    (hq_nonneg : 0 ≤ᵐ[volume] q) :
     ∫⁻ x : V, ENNReal.ofReal ((c + q x)⁻¹ ^ s) =
       ENNReal.ofReal (π ^ a / Gamma s * ((1 / c) ^ (s - a) * Gamma (s - a))) := by
-  have : SigmaFinite (volume : Measure V) := h.sigmaFinite
+  have hs : 0 < s := (h.exponent_nonneg hq_nonneg).trans_lt ha
+  have hq : AEMeasurable q := by
+    have hm : AEMeasurable (fun x : V ↦ exp (-1 * q x)) :=
+      (h.integrable_exp one_pos).aestronglyMeasurable.aemeasurable
+    simpa [Function.comp_def, Real.log_exp] using
+      (measurable_neg.comp Real.measurable_log).comp_aemeasurable hm
   -- Replace `q` by a nonnegative measurable representative `q'` equal to `q` a.e.
   let q' : V → ℝ := fun x ↦ max (hq.mk q x) 0
   have hq'_meas : Measurable q' := hq.measurable_mk.max measurable_const
@@ -161,14 +158,23 @@ theorem lintegral_inv_add_rpow {V : Type*} [MeasureSpace V] {q : V → ℝ} {a :
     lintegral_lintegral_swap (by fun_prop), setLIntegral_congr_fun measurableSet_Ioi h_slice,
     lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi (sub_pos.2 ha) hc]
 
+/-- Any finite-dimensional real inner product space with its canonical Lebesgue measure satisfies
+`HasGaussianIntegral (Module.finrank ℝ V / 2) (‖·‖ ^ 2)`. Stated as a theorem rather than an
+instance to avoid `outParam` clashes with `HasGaussianIntegral.real`. -/
+theorem HasGaussianIntegral.of_innerProductSpace {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] :
+    HasGaussianIntegral ((Module.finrank ℝ V : ℝ) / 2) fun v : V ↦ ‖v‖ ^ 2 where
+  integral_exp_eq ht := integral_rexp_neg_mul_sq_norm ht
+
 /-- The Gaussian integral on `ℝ`: the integral of `exp (-t * x ^ 2)` is `(π / t) ^ (1 / 2)`. -/
 instance HasGaussianIntegral.real : HasGaussianIntegral (1 / 2) fun x : ℝ ↦ x ^ 2 where
   integral_exp_eq {t} _ := by rw [integral_gaussian t, sqrt_eq_rpow]
 
 /-- The Gaussian integral on `ℂ`: the integral of `exp (-t * ‖z‖ ^ 2)` is `π / t`. -/
 instance HasGaussianIntegral.complex : HasGaussianIntegral 1 fun z : ℂ ↦ ‖z‖ ^ 2 where
-  integral_exp_eq ht := by
-    simpa [Complex.finrank_real_complex] using integral_rexp_neg_mul_sq_norm (V := ℂ) ht
+  integral_exp_eq {t} ht := by
+    simpa [Complex.finrank_real_complex] using
+      (HasGaussianIntegral.of_innerProductSpace (V := ℂ)).integral_exp_eq ht
 
 /-- If the volumes on `V` and `W` satisfy `∫ exp (-t * q) = (π / t) ^ a` and
 `∫ exp (-t * q') = (π / t) ^ b` for all `t > 0`, then the product volume on `V × W` satisfies the
@@ -178,8 +184,6 @@ instance HasGaussianIntegral.prod {V W : Type*} [MeasureSpace V] [MeasureSpace W
     [h' : HasGaussianIntegral b q'] :
     HasGaussianIntegral (a + b) fun x : V × W ↦ q x.1 + q' x.2 where
   integral_exp_eq {t} ht := by
-    have : SigmaFinite (volume : Measure V) := h.sigmaFinite
-    have : SigmaFinite (volume : Measure W) := h'.sigmaFinite
     calc ∫ x : V × W, exp (-t * (q x.1 + q' x.2))
         = (∫ v : V, exp (-t * q v)) * ∫ w : W, exp (-t * q' w) := by
           simp only [mul_add, exp_add, Measure.volume_eq_prod, ← integral_prod_mul]
@@ -193,7 +197,6 @@ instance HasGaussianIntegral.pi {V ι : Type*} [MeasureSpace V] [Fintype ι] {q 
     [h : HasGaussianIntegral a q] :
     HasGaussianIntegral (a * Fintype.card ι) fun x : ι → V ↦ ∑ i, q (x i) where
   integral_exp_eq {t} ht := by
-    have : SigmaFinite (volume : Measure V) := h.sigmaFinite
     calc ∫ x : ι → V, exp (-t * ∑ i, q (x i))
         = ∫ x : ι → V, ∏ i, exp (-t * q (x i)) := by simp only [Finset.mul_sum, exp_sum]
       _ = ((π / t) ^ a) ^ Fintype.card ι := by

@@ -296,6 +296,13 @@ theorem lintegral_add_integral_le_of_ae {Ω : Type*} [MeasurableSpace Ω]
   simpa only [← EReal.coe_add, sub_add_cancel] using
     add_le_add he (le_refl ((∫ x, F x ∂μ : ℝ) : EReal))
 
+/-- If `f` is nonnegative almost everywhere and its Bochner integral is `v ≠ 0`, then its lower
+Lebesgue integral is `ENNReal.ofReal v`. Integrability follows automatically from `v ≠ 0`. -/
+theorem lintegral_ofReal_eq_of_integral_eq {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    {f : β → ℝ} {v : ℝ} (hv : ∫ x : β, f x ∂ν = v) (hv_ne : v ≠ 0) (hf : 0 ≤ᵐ[ν] f) :
+    ∫⁻ x : β, ENNReal.ofReal (f x) ∂ν = ENNReal.ofReal v := by
+  rw [← ofReal_integral_eq_lintegral_ofReal (.of_integral_ne_zero (hv.trans_ne hv_ne)) hf, hv]
+
 end MeasureTheory
 
 namespace Multiset

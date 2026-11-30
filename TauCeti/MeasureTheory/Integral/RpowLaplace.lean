@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Negative powers as Gamma mixtures of exponentials
@@ -37,6 +38,8 @@ normalization of the inverse-gamma density; averaging Gaussians `exp (-π ‖z�
 
 * `TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi`: the integrand of Euler's integral
   `∫ t in Ioi 0, t ^ (a - 1) * exp (-(r * t))` is integrable.
+* `MeasureTheory.lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi`: Euler's integral as a lower
+  Lebesgue integral for any scalar `K : ℝ`.
 * `TauCeti.integral_rpow_mul_exp_neg_div_Ioi`, `TauCeti.integrableOn_rpow_mul_exp_neg_div_Ioi`:
   Euler's integral in the inverted variable.
 * `TauCeti.integrable_rpow_mul_exp_neg_mul_smul_prod`: the joint integrand of the Gamma-mixture
@@ -78,6 +81,23 @@ theorem integrableOn_rpow_mul_exp_neg_mul_Ioi {a r : ℝ} (ha : 0 < a) (hr : 0 <
   refine (integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (s := a - 1) (by linarith)
     one_pos hr).congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
   simp [neg_mul]
+
+/-- The Gamma integral as a lower Lebesgue integral: for positive `b` and `r` and any `K : ℝ`, the
+lower integral of `K * t ^ (b - 1) * exp (-(r * t))` over `t > 0` is
+`ENNReal.ofReal (K * ((1 / r) ^ b * Γ(b)))`. -/
+theorem _root_.MeasureTheory.lintegral_const_mul_rpow_mul_exp_neg_mul_Ioi {b r : ℝ}
+    (hb : 0 < b) (hr : 0 < r) (K : ℝ) :
+    ∫⁻ t : ℝ in Set.Ioi 0, ENNReal.ofReal (K * (t ^ (b - 1) * rexp (-(r * t)))) =
+      ENNReal.ofReal (K * ((1 / r) ^ b * Gamma b)) := by
+  rcases le_or_gt K 0 with hK | hK
+  · have h1 : ∀ t ∈ Set.Ioi (0 : ℝ), ENNReal.ofReal (K * (t ^ (b - 1) * rexp (-(r * t)))) = 0 :=
+      fun t (ht : 0 < t) ↦
+        ENNReal.ofReal_eq_zero.mpr (mul_nonpos_of_nonpos_of_nonneg hK (by positivity))
+    rw [setLIntegral_congr_fun measurableSet_Ioi h1, lintegral_zero,
+      ENNReal.ofReal_eq_zero.mpr (mul_nonpos_of_nonpos_of_nonneg hK (by positivity))]
+  · refine lintegral_ofReal_eq_of_integral_eq ?_ (by positivity)
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun t (ht : 0 < t) ↦ by positivity)
+    rw [integral_const_mul, integral_rpow_mul_exp_neg_mul_Ioi hb hr]
 
 /-- The substitution `t ↦ t⁻¹` turns the integrand `t ^ (a - 1) exp (-r t)` of Euler's integral,
 multiplied by the Jacobian `t⁻²`, into `t ^ (-(a + 1)) exp (-r / t)`. -/
