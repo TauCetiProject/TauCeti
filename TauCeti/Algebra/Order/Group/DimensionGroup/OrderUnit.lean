@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Defs
+public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Algebra.Order.Hom.Monoid
-public import TauCeti.Algebra.Order.Group.DimensionGroup.Scale
+public import Mathlib.Algebra.Order.Pi
+public import Mathlib.Basic.Finite.Defs
+public import Mathlib.Order.Directed
 import Mathlib.Algebra.Order.Archimedean.Basic
-import Mathlib.Algebra.Order.Group.Int
-import Mathlib.Algebra.Order.Pi
+import Mathlib.Data.Finset.Lattice.Fold
+import Mathlib.Data.Fintype.Basic
 
 /-!
 # Order units of preordered additive monoids and groups
@@ -19,8 +22,7 @@ An *order unit* (with respect to natural-number multiples) of a preordered addit
 nonnegative element `u` such that every element `g : G` satisfies `g ≤ n • u` for some `n : ℕ`.
 In a preordered abelian group `G`, an element `u ≥ 0` is an order unit iff `-(n • u) ≤ g ≤ n • u`
 holds for every `g : G` (for some `n : ℕ`); admitting an order unit forces `G` to be upward
-directed, and in a directed interpolation group `[0, u]` is a scale iff `u` is an order unit
-(`isScale_Icc_iff_isNatOrderUnit`).
+directed.
 
 ## Main definitions
 
@@ -39,8 +41,6 @@ directed, and in a directed interpolation group `[0, u]` is a scale iff `u` is a
 * `TauCeti.IsNatOrderUnit.map`: surjective monotone homomorphisms preserve order units.
 * `TauCeti.isNatOrderUnit_int_iff` and `TauCeti.isNatOrderUnit_pi_iff`: characterizations on `ℤ`
   and finite products.
-* `TauCeti.isScale_Icc_iff_isNatOrderUnit`: `[0, u]` is a scale iff `u` is an order unit, under
-  Riesz interpolation and directedness.
 
 ## References
 
@@ -243,18 +243,6 @@ theorem isNatOrderUnit_pi_iff {ι : Type*} [Finite ι] {G : ι → Type*}
     choose n hn using fun i ↦ (hu i).exists_le_nsmul (g i)
     refine ⟨Finset.univ.sup n, fun i ↦ ?_⟩
     exact (hn i).trans (nsmul_le_nsmul_left (hu i).nonneg (Finset.le_sup (Finset.mem_univ i)))
-
-/-- In an interpolation group, `[0, u]` is a scale for every order unit `u`. -/
-theorem IsNatOrderUnit.isScale_Icc {G : Type*} [AddCommGroup G] [Preorder G]
-    [IsOrderedAddMonoid G] (h : HasRieszInterpolation G) {u : G} (hu : IsNatOrderUnit u) :
-    IsScale (Set.Icc 0 u) :=
-  (isScale_Icc_iff h).2 ⟨hu.nonneg, fun _ _ ↦ hu.exists_le_nsmul _⟩
-
-/-- In a directed interpolation group, `[0, u]` is a scale iff `u` is an order unit. -/
-theorem isScale_Icc_iff_isNatOrderUnit {G : Type*} [AddCommGroup G] [Preorder G]
-    [IsOrderedAddMonoid G] (h : HasRieszInterpolation G) [IsDirectedOrder G] {u : G} :
-    IsScale (Set.Icc 0 u) ↔ IsNatOrderUnit u :=
-  (isScale_Icc_iff h).trans isNatOrderUnit_iff_forall_nonneg_exists_le_nsmul.symm
 
 end Examples
 

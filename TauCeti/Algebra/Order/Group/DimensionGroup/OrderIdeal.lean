@@ -9,10 +9,11 @@ public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.Algebra.Order.Hom.Monoid
 public import Mathlib.Order.Atoms
+public import TauCeti.Algebra.Order.Group.DimensionGroup.Basic
 public import TauCeti.Algebra.Order.Group.DimensionGroup.OrderUnit
 public import TauCeti.Order.Hereditary
 import Mathlib.Algebra.Group.Submonoid.Membership
-import Mathlib.Order.Bounds.Defs
+import TauCeti.Algebra.Order.Monoid.Submonoid
 
 /-!
 # Order ideals of partially ordered abelian groups
@@ -379,10 +380,10 @@ def closure (S : Set G) (hS : ∀ s ∈ S, 0 ≤ s) : OrderIdeal G :=
       neg_mem' := fun {x} ⟨s, hs, hsx, hxs⟩ ↦
         ⟨s, hs, neg_le_neg_iff.2 hxs, neg_le.1 hsx⟩ }
     (fun _ ⟨s, hs, _, hxs⟩ ↦
-      have hs0 : 0 ≤ s := nonneg_of_mem_addSubmonoidClosure hS hs
+      have hs0 : 0 ≤ s := AddSubmonoid.nonneg_of_mem_closure hS hs
       ⟨s, ⟨s, hs, (neg_nonpos.2 hs0).trans hs0, le_rfl⟩, hs0, hxs⟩)
     (isHereditary_def.2 fun _ _ ha hab ⟨s, hs, _, hbs⟩ ↦
-      have hs0 : 0 ≤ s := nonneg_of_mem_addSubmonoidClosure hS hs
+      have hs0 : 0 ≤ s := AddSubmonoid.nonneg_of_mem_closure hS hs
       ⟨s, hs, (neg_nonpos.2 hs0).trans ha, hab.trans hbs⟩)
 
 theorem mem_closure {S : Set G} {hS : ∀ s ∈ S, 0 ≤ s} {g : G} :
@@ -561,7 +562,7 @@ def sSup (h : HasRieszInterpolation G) (S : Set (OrderIdeal G)) : OrderIdeal G :
     (fun _ hx ↦ by
       obtain ⟨c, hc, hxc, _⟩ := sSup_exists_le_mem_closure S hx
       exact ⟨c, (AddSubgroup.mem_toAddSubmonoid _ _).1 (hT_le hc),
-        nonneg_of_mem_addSubmonoidClosure hT_nonneg hc, hxc⟩)
+        AddSubmonoid.nonneg_of_mem_closure hT_nonneg hc, hxc⟩)
     (isHereditary_def.2 fun _ _ hg hgb hb ↦ by
       obtain ⟨c, hc, hbc, _⟩ := sSup_exists_le_mem_closure S hb
       have hT_her : ∀ ⦃g s⦄, 0 ≤ g → g ≤ s → s ∈ T → g ∈ T := fun g s hg' hgs hs ↦ by
