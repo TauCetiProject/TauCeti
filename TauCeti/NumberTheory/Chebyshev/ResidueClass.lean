@@ -150,6 +150,17 @@ theorem thetaAP_le_psiAP (q : ℕ) (a : ZMod q) (x : ℝ) : thetaAP q a x ≤ ps
   · rw [vonMangoldt_apply_prime (Nat.prime_of_mem_primesLE (mem_filter.1 hp).1)]
   · exact mem_Ioc.2 ⟨(Nat.prime_of_mem_primesLE hp).pos, Nat.le_of_mem_primesLE hp⟩
 
+/-- The contribution of higher prime powers in one residue class is at most their total
+contribution over all classes. -/
+theorem psiAP_sub_thetaAP_le (q : ℕ) (a : ZMod q) (x : ℝ) :
+    psiAP q a x - thetaAP q a x ≤ ψ x - θ x := by
+  rw [psiAP_def, thetaAP_def, psi_sub_theta_eq_sum_not_prime, Nat.primesLE_eq_filter_Ioc_zero,
+    filter_filter]
+  simp only [sum_filter, ← sum_sub_distrib]
+  refine sum_le_sum fun n _ ↦ ?_
+  by_cases hp : n.Prime <;> by_cases ha : (n : ZMod q) = a <;>
+    simp [hp, ha, vonMangoldt_apply_prime, vonMangoldt_nonneg]
+
 theorem psiAP_eq_zero_of_lt_two (hx : x < 2) : psiAP q a x = 0 :=
   le_antisymm ((psiAP_le_psi q a x).trans_eq (psi_eq_zero_of_lt_two hx)) (psiAP_nonneg q a x)
 
