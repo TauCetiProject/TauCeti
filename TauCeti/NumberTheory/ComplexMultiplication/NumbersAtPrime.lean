@@ -116,9 +116,7 @@ theorem piPrime_of_ne (h : p ≠ d) : piPrime d p = p := by
 
 /-- The square of `√-d` is `-d`. -/
 @[simp] theorem piPrime_self_sq : piPrime d d ^ 2 = -d := by
-  rw [piPrime_self, sq, QuadraticAlgebra.sqrtRadicand_mul_self]
-  push_cast
-  rfl
+  rw [piPrime_self, sq, QuadraticAlgebra.sqrtRadicand_mul_self, Rat.cast_neg, Rat.cast_natCast]
 
 /-- `π_p ≠ 0` for `p ≠ 0`. -/
 theorem piPrime_ne_zero (hp : p ≠ 0) : piPrime d p ≠ 0 := by
@@ -154,8 +152,8 @@ theorem piPrime_dvd_natCast_in_complexOrder (hD : -(d : ℤ) % 4 = 0 ∨ -(d : �
   by_cases h : p = d
   · subst h
     refine ⟨-⟨piPrime p p, piPrime_mem_complexOrder hD⟩, Subtype.ext ?_⟩
-    rw [SubringClass.coe_natCast, Subalgebra.coe_mul, Subalgebra.coe_neg, Subtype.coe_mk, mul_neg,
-      ← sq, piPrime_self_sq, neg_neg]
+    push_cast
+    rw [mul_neg, ← sq, piPrime_self_sq, neg_neg]
   · refine ⟨1, Subtype.ext ?_⟩
     rw [SubringClass.coe_natCast, mul_one, Subtype.coe_mk, piPrime_of_ne h]
 
@@ -407,10 +405,9 @@ variable {K : Type*} [Field K] [NumberField K] {x : K}
 theorem absNorm_eq_primeNorm (hd : d % 4 = 3) (hx : x ^ 2 = algebraMap ℤ K (-(d : ℤ)))
     (hgen : Algebra.adjoin ℚ {x} = ⊤) [Fact p.Prime] (𝔭 : Ideal (𝓞 K)) [𝔭.IsPrime]
     [𝔭.LiesOver (Ideal.span {(p : ℤ)})] : Ideal.absNorm 𝔭 = primeNorm d p := by
-  have hK := NumberField.finrank_rat_eq_two_of_sq_of_neg hx
-    (by simpa using (Fact.out : d.Prime).pos) hgen
-  have hχ := Multiquadratic.fundamentalDiscriminantChar_discr_eq_legendreSym hd hx hgen p
-  rw [Int.cast_natCast] at hχ
+  have hK := NumberField.finrank_rat_eq_two_of_sq_eq_neg_natCast hx
+    (Fact.out : d.Prime).ne_zero hgen
+  have hχ := Multiquadratic.fundamentalDiscriminantChar_discr_natCast_eq_legendreSym hd hx hgen p
   by_cases h : legendreSym d p = -1
   · rw [primeNorm_of_legendreSym_eq_neg_one h,
       Multiquadratic.absNorm_eq_sq_of_fundamentalDiscriminantChar_discr_eq_neg_one hK p 𝔭
