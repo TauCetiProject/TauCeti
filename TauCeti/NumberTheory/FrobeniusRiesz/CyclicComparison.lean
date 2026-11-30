@@ -226,8 +226,7 @@ theorem exists_cyclicFamily_riesz_le_of_frobeniusRiesz (ψ : PrimitiveDirichletC
   -- The scalar in front of the projected sum is real, so its real part factors out.
   have hscalar : (steps.card : ℂ) * (b : ℂ) * T.card / J.card =
       ((steps.card * b * T.card / J.card : ℝ) : ℂ) := by
-    push_cast
-    rfl
+    norm_cast
   rw [hscalar, Complex.sub_re, Complex.re_ofReal_mul] at hle
   simp only [Complex.re_expect, Complex.re_sum, Complex.sub_re, ← Complex.ofReal_ofNat,
     ← Complex.ofReal_mul, Complex.ofReal_re] at hle
