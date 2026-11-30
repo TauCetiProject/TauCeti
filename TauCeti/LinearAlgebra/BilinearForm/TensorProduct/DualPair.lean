@@ -21,16 +21,16 @@ The tensor action `(g, h) ↦ g ⊗ h` maps the product of the isometry groups o
 the isometry group of `b ⊗ ω` (`LinearMap.BilinForm.orthogonalSymplecticEmbedding`). For `b`
 symmetric and `ω` alternating, both nondegenerate on finite-dimensional vector spaces, this is
 the map `O(V) × Sp(W) → Sp(V ⊗ W)` of the orthogonal–symplectic dual pair. It is called an
-embedding by convention, but it is not injective. The images of the two factors commute. Over a
-field and for nonzero `V` and `W`, its kernel consists of the scalar pairs `(a, a⁻¹)` lying in
-both groups (`LinearMap.BilinForm.mem_ker_orthogonalSymplecticEmbedding_iff`), because
-`g ⊗ h = 1` forces `g` and `h` to be scalars (`TensorProduct.congr_eq_refl_iff`). In particular
-`(-1, -1)` acts trivially.
+embedding by convention, but it is in general not injective. The images of the two factors
+commute. Over a field and for nonzero `V` and `W`, its kernel consists of the scalar pairs
+`(a, a⁻¹)` lying in both groups (`LinearMap.BilinForm.mem_ker_orthogonalSymplecticEmbedding_iff`),
+because `g ⊗ h = 1` forces `g` and `h` to be scalars (`TensorProduct.congr_eq_refl_iff`). In
+particular `(-1, -1)` acts trivially, and over a field with `(2 : K) ≠ 0` and for nonzero `V`
+and `W` it is a nontrivial element of the kernel.
 
 Tensoring two alternating forms instead gives a symmetric form
-(`LinearMap.BilinForm.IsAlt.tmul_isSymm`), and it pairs `x ⊗ y - y ⊗ x` with itself to
-`2 ω(x, y)²` (`LinearMap.BilinForm.tmul_apply_tmul_sub_tmul_self`). So when `2 ≠ 0` and
-`ω(x, y) ≠ 0` this form is not alternating.
+(`LinearMap.BilinForm.IsAlt.tmul_isSymm`), which need not be alternating
+(`LinearMap.BilinForm.tmul_apply_tmul_sub_tmul_self`).
 
 ## Main definitions
 
@@ -74,8 +74,9 @@ theorem congr_mem_isometryGroup_tmul {g : V ≃ₗ[K] V} {h : W ≃ₗ[K] W}
 /-- The **orthogonal–symplectic embedding**: the tensor action `(g, h) ↦ g ⊗ h` of the product of
 the isometry groups of `b` and `ω` on `V ⊗ W`, as a homomorphism into the isometry group of
 `b ⊗ ω`. For symmetric `b` and alternating `ω`, both nondegenerate on finite-dimensional vector
-spaces, this is `O(V) × Sp(W) → Sp(V ⊗ W)`. The name is conventional: the map is not injective,
-since `(-1, -1)` lies in its kernel. -/
+spaces, this is `O(V) × Sp(W) → Sp(V ⊗ W)`. The name is conventional: the map is in general
+not injective: over a field with `(2 : K) ≠ 0` and for nonzero `V` and `W`, `(-1, -1)` is a
+nontrivial element of its kernel. -/
 noncomputable def orthogonalSymplecticEmbedding :
     b.isometryGroup × ω.isometryGroup →* (b.tmul ω).isometryGroup where
   toFun p :=
@@ -109,14 +110,6 @@ section CommRing
 
 variable {K V W : Type*} [CommRing K] [AddCommGroup V] [Module K V] [AddCommGroup W]
   [Module K W]
-
-/-- For an alternating form `ω`, the tensor square `ω ⊗ ω` pairs `x ⊗ y - y ⊗ x` with itself
-to `2 ω(x, y)²`. -/
-theorem tmul_apply_tmul_sub_tmul_self {ω : BilinForm K W} (hω : ω.IsAlt) (x y : W) :
-    ω.tmul ω (x ⊗ₜ y - y ⊗ₜ x) (x ⊗ₜ y - y ⊗ₜ x) = 2 * ω x y ^ 2 := by
-  have hyx : ω y x = -ω x y := (LinearMap.IsAlt.neg hω x y).symm
-  simp only [map_sub, LinearMap.sub_apply, tmul_apply_tmul, hω.self_eq_zero, hyx]
-  ring
 
 variable (b : BilinForm K V) (ω : BilinForm K W)
 

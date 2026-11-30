@@ -18,6 +18,9 @@ import TauCeti.LinearAlgebra.BilinearForm.Basic
 Tensoring a symmetric bilinear form over a commutative `R`-algebra `A` with an alternating
 form over `R` gives an alternating form over `A` (`LinearMap.BilinForm.IsSymm.tmul_isAlt`), and
 tensoring two alternating forms gives a symmetric form (`LinearMap.BilinForm.IsAlt.tmul_isSymm`).
+For an alternating form `ω`, the symmetric form `ω ⊗ ω` pairs `x ⊗ y - y ⊗ x` with itself to
+`2 ω(x, y)²` (`LinearMap.BilinForm.tmul_apply_tmul_sub_tmul_self`), so it is not alternating as
+soon as `2 ω(x, y)² ≠ 0`, for instance over a domain with `2 ≠ 0` and `ω(x, y) ≠ 0`.
 
 The Gram matrix of a tensor product of two forms in a product basis is the Kronecker product of
 their Gram matrices (`LinearMap.BilinForm.toMatrix_tmul`). Taking determinants, the tensor product
@@ -84,12 +87,22 @@ variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N]
 
 /-- The tensor product of two alternating forms is symmetric. -/
-theorem IsAlt.tmul_isSymm {B : BilinForm R M} {C : BilinForm R N}
+theorem IsAlt.tmul_isSymm {A : Type*} [CommRing A] [Algebra R A] [Module A M]
+    [IsScalarTower R A M] {B : BilinForm A M} {C : BilinForm R N}
     (hB : B.IsAlt) (hC : C.IsAlt) : (B.tmul C).IsSymm := by
   rw [LinearMap.isSymm_iff_eq_flip]
-  refine TensorProduct.ext' fun m n ↦ TensorProduct.ext' fun m' n' ↦ ?_
-  rw [LinearMap.flip_apply, tmul_apply_tmul, tmul_apply_tmul, ← LinearMap.IsAlt.neg hB,
-    ← LinearMap.IsAlt.neg hC, neg_mul_neg]
+  refine TensorProduct.AlgebraTensorModule.ext fun m n ↦
+    TensorProduct.AlgebraTensorModule.ext fun m' n' ↦ ?_
+  rw [LinearMap.flip_apply, BilinForm.tensorDistrib_tmul, BilinForm.tensorDistrib_tmul,
+    ← LinearMap.IsAlt.neg hB, ← LinearMap.IsAlt.neg hC, neg_smul_neg]
+
+/-- For an alternating form `ω`, the tensor square `ω ⊗ ω` pairs `x ⊗ y - y ⊗ x` with itself
+to `2 ω(x, y)²`. -/
+theorem tmul_apply_tmul_sub_tmul_self {ω : BilinForm R N} (hω : ω.IsAlt) (x y : N) :
+    ω.tmul ω (x ⊗ₜ y - y ⊗ₜ x) (x ⊗ₜ y - y ⊗ₜ x) = 2 * ω x y ^ 2 := by
+  have hyx : ω y x = -ω x y := (LinearMap.IsAlt.neg hω x y).symm
+  simp only [map_sub, LinearMap.sub_apply, tmul_apply_tmul, hω.self_eq_zero, hyx]
+  ring
 
 /-- The tensor product of nondegenerate bilinear forms on free finite modules over a domain is
 nondegenerate. -/
