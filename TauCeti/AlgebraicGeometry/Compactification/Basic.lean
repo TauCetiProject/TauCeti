@@ -184,7 +184,7 @@ abbrev identity [IsProper f] : Compactification f :=
 /-- The factorisation underlying `identity f` is Mathlib’s `Factorisation.initial`. -/
 @[simp↓]
 theorem identity_obj_eq_initial [IsProper f] :
-    (identity f).obj = Factorisation.initial := rfl
+    (identity f).obj = Factorisation.initial := (rfl)
 
 /-- The identity compactification is initial: its map to any compactification is the
 specified open immersion. -/
@@ -195,7 +195,7 @@ noncomputable def isInitialIdentity [IsProper f] : Limits.IsInitial (identity f)
 @[simp]
 theorem isInitialIdentity_to_hom_h [IsProper f] (C : Compactification f) :
     ((isInitialIdentity f).to C).hom.h = C.j := by
-  simpa only [Category.id_comp] using ((isInitialIdentity f).to C).hom.ι_h
+  simpa using ((isInitialIdentity f).to C).hom.ι_h
 
 end Compactification
 

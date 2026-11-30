@@ -212,8 +212,8 @@ theorem coprodSelf_p [IsProper f] : (coprodSelf f).p = codiag X ≫ f :=
 noncomputable def coprodSelfCodiag [IsProper f] : coprodSelf f ⟶ identity f :=
   ObjectProperty.homMk
     { h := codiag X
-      ι_h := coprod.inl_desc _ _
-      h_π := rfl }
+      ι_h := by simp [codiag]
+      h_π := by simp }
 
 @[simp]
 theorem coprodSelfCodiag_hom_h [IsProper f] : (coprodSelfCodiag f).hom.h = codiag X :=
@@ -227,8 +227,7 @@ theorem not_strict_coprodSelfCodiag [IsProper f] [Nonempty X] :
   obtain ⟨x⟩ := ‹Nonempty X›
   have hx : (coprod.inr : X ⟶ X ⨿ X) x ∈ (coprodSelfCodiag f).hom.h ⁻¹ᵁ
       (identity f).j.opensRange := by
-    simp only [Scheme.Hom.opensRange_of_isIso (𝟙 X), Scheme.Hom.preimage_top,
-      TopologicalSpace.Opens.mem_top]
+    simp
   rw [hh] at hx
   obtain ⟨y, hy⟩ := Scheme.Hom.mem_opensRange.mp hx
   exact inl_ne_inr X X y x hy
