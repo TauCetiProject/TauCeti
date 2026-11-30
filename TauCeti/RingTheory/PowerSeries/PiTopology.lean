@@ -6,28 +6,33 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.PiTopology
+public import Mathlib.Topology.Algebra.Module.Equiv.Pi
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
+public import TauCeti.RingTheory.MvPowerSeries.PiTopology
+public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
+import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 /-!
-# Infinite sums, products, and the `(X)`-adic topology on power series
+# Power series in the coefficientwise topology
 
-If all but finitely many factors agree with `1` to each prescribed degree, their product
-converges coefficientwise. Each coefficient is computed from any finite cutoff containing all
-factors that can affect it. Over a discrete commutative ring, the coefficientwise topology on
-`R⟦X⟧` coincides with the `(X)`-adic topology.
-
-## Main results
+Tools for `S⟦X⟧` under `open scoped PowerSeries.WithPiTopology`:
 
 * `TauCeti.hasSum_X_pow_mk_of_finite_fibers`: coefficientwise convergence of monomials
   with finite degree fibres, using Mathlib's `PowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff`
   and `hasSum_sum_of_ne_finset_zero`. For distinct degrees,
   `TauCeti.hasSum_X_pow_mk_range` gives the range indicator as the coefficient function.
-
-* `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
-  coefficients for products whose factors approach `1` modulo increasing powers of `X`.
+* `PowerSeries.WithPiTopology.continuousLinearEquivPi`: topological `R`-linear isomorphism
+  `S⟦X⟧ ≃L[R] (ℕ → S)` via `PowerSeries.coeff` and `PowerSeries.mk`.
+* `PowerSeries.WithPiTopology.continuousLinearEquivPi_symm_single`: the inverse equivalence sends
+  the `n`-th unit coordinate vector `Pi.single n 1` to `X ^ n` (also simplified by `simp` via
+  `continuousLinearEquivPi_symm_apply` and `PowerSeries.mk_single_one`).
+* `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: infinite products through finite
+  cutoffs when factors converge to `1` `(X)`-adically.
+* `PowerSeries.WithPiTopology.isAdic_map_C_sup_span_X`: over an `I`-adic commutative ring `R`,
+  the coefficientwise topology on `R⟦X⟧` coincides with the `(I, X)`-adic topology.
 * `PowerSeries.WithPiTopology.isAdic_span_X`: over a discrete commutative ring, the
-  coefficientwise topology on `R⟦X⟧` is `(X)`-adic.
+  coefficientwise topology on `R⟦X⟧` coincides with the `(X)`-adic topology.
 -/
 
 public section
@@ -87,6 +92,41 @@ end TauCeti
 
 namespace PowerSeries.WithPiTopology
 
+section Semiring
+
+variable (R S : Type*) [Semiring R] [Semiring S] [Module R S] [TopologicalSpace S]
+
+/-- With the product topology on coefficients (`open scoped PowerSeries.WithPiTopology`), `S⟦X⟧` is
+continuously `R`-linearly isomorphic to `ℕ → S` via `PowerSeries.coeff` and `PowerSeries.mk`. -/
+noncomputable def continuousLinearEquivPi : S⟦X⟧ ≃L[R] (ℕ → S) :=
+  ContinuousLinearEquiv.piCongrLeft R (fun _ : ℕ ↦ S) (Finsupp.uniqueEquiv ())
+
+@[simp, grind =]
+theorem continuousLinearEquivPi_apply (f : S⟦X⟧) (n : ℕ) :
+    continuousLinearEquivPi R S f n = PowerSeries.coeff n f := by
+  have h := ContinuousLinearEquiv.piCongrLeft_const_apply R S (Finsupp.uniqueEquiv ()) f n
+  rw [Finsupp.uniqueEquiv_symm_apply] at h
+  exact h.trans (PowerSeries.coeff_coeToMvPowerSeries n)
+
+@[simp, grind =]
+theorem continuousLinearEquivPi_symm_apply (c : ℕ → S) :
+    (continuousLinearEquivPi R S).symm c = PowerSeries.mk c := by
+  ext n
+  rw [← continuousLinearEquivPi_apply R S, ContinuousLinearEquiv.apply_symm_apply,
+    PowerSeries.coeff_mk]
+
+-- Not `@[simp]`: `continuousLinearEquivPi_symm_apply` already simplifies the left-hand side to
+-- `PowerSeries.mk (Pi.single n 1)`, which `PowerSeries.mk_single_one` then simplifies to `X ^ n`.
+/-- Under `(continuousLinearEquivPi R S).symm`, the `n`-th unit coordinate vector `Pi.single n 1`
+maps to the monomial `X ^ n`. -/
+theorem continuousLinearEquivPi_symm_single (n : ℕ) :
+    (continuousLinearEquivPi R S).symm (Pi.single n (1 : S)) = (PowerSeries.X : S⟦X⟧) ^ n := by
+  rw [continuousLinearEquivPi_symm_apply, PowerSeries.mk_single_one]
+
+end Semiring
+
+section CommRing
+
 variable {R ι : Type*} [CommRing R] [TopologicalSpace R]
 
 /-- **Infinite products through finite cutoffs.** If, for each `n`, every factor `g i` with
@@ -101,32 +141,19 @@ theorem hasProd_of_X_pow_dvd_sub_one {g : ι → R⟦X⟧} (F : ℕ → Finset �
   rw [coeff_mk]
   exact coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one hs fun i hi ↦ hF n i (mem_sdiff.1 hi).2
 
+/-- Over an `I`-adic commutative ring `R`, the coefficientwise product topology on `R⟦X⟧` coincides
+with the adic topology defined by `I.map C ⊔ Ideal.span {X}`. -/
+theorem isAdic_map_C_sup_span_X {I : Ideal R} (hI : IsAdic I) :
+    IsAdic (I.map (C : R →+* R⟦X⟧) ⊔ Ideal.span {(X : R⟦X⟧)}) := by
+  have h : IsAdic (I.map (C : R →+* R⟦X⟧) ⊔ Ideal.span (Set.range fun _ : Unit ↦ (X : R⟦X⟧))) :=
+    MvPowerSeries.WithPiTopology.isAdic_map_C_sup_span_range_X (σ := Unit) hI
+  simpa [Set.range_unique] using h
+
 /-- **The coefficientwise topology over a discrete ring is `(X)`-adic.** -/
 theorem isAdic_span_X [DiscreteTopology R] :
     IsAdic (Ideal.span {(X : R⟦X⟧)}) := by
-  rw [isAdic_iff]
-  refine ⟨fun n ↦ ?_, fun s hs ↦ ?_⟩
-  · have hset : ((Ideal.span {(X : R⟦X⟧)} ^ n : Ideal R⟦X⟧) : Set R⟦X⟧) =
-        ⋂ d ∈ Finset.range n, (coeff (R := R) d) ⁻¹' {0} := by
-      ext f
-      simp only [SetLike.mem_coe, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
-        X_pow_dvd_iff, Set.mem_iInter, Finset.mem_range, Set.mem_preimage, Set.mem_singleton_iff]
-    rw [hset]
-    exact isOpen_biInter_finset fun d _ ↦
-      (isOpen_discrete _).preimage (continuous_coeff R d)
-  · let f : ℕ → Set R⟦X⟧ := fun n ↦ ((Ideal.span {(X : R⟦X⟧)} ^ n : Ideal R⟦X⟧) : Set R⟦X⟧)
-    have hf_anti : Antitone f := fun _ _ h ↦ Ideal.pow_le_pow_right h
-    have hle : (⨅ n, Filter.principal (f n)) ≤ 𝓝 (0 : R⟦X⟧) := by
-      rw [← Filter.tendsto_id', tendsto_iff_coeff_tendsto]
-      intro d
-      rw [map_zero, nhds_discrete, Filter.tendsto_pure]
-      refine Filter.mem_iInf_of_mem (d + 1) (Filter.mem_principal.mpr fun g hg ↦ ?_)
-      rw [SetLike.mem_coe, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
-        X_pow_dvd_iff] at hg
-      exact hg d (Nat.lt_succ_self d)
-    have hdir : Directed (· ≥ ·) (fun n ↦ Filter.principal (f n)) := fun i j ↦
-      ⟨max i j, Filter.principal_mono.mpr (hf_anti (le_max_left _ _)),
-        Filter.principal_mono.mpr (hf_anti (le_max_right _ _))⟩
-    simpa only [Filter.mem_principal] using (Filter.mem_iInf_of_directed hdir s).mp (hle hs)
+  simpa using isAdic_map_C_sup_span_X (is_bot_adic_iff.mpr inferInstance)
+
+end CommRing
 
 end PowerSeries.WithPiTopology

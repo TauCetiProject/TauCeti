@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 
 /-!
-# The underlying bijection of a continuous linear equivalence, and `ULift`
+# Bijections, `ULift`, and compact-to-Hausdorff continuous linear equivalences
 
 A continuous linear equivalence `e : M₁ ≃SL[σ₁₂] M₂` has an underlying bijection `e.toEquiv`,
 reached through `e.toLinearEquiv`. This file records that, as functions, `e.toEquiv` is `e` and
@@ -21,9 +21,12 @@ It also evaluates Mathlib's `ContinuousLinearEquiv.ulift : ULift M ≃L[R] M` an
 `ContinuousLinearEquiv.ulift_symm_apply`), as `ULift.moduleEquiv_apply` and
 `ULift.moduleEquiv_symm_apply` do for the linear equivalence.
 
-Finally, it records that continuous linear equivalences `e` and `e'` intertwine continuous linear
+It also records that continuous linear equivalences `e` and `e'` intertwine continuous linear
 maps `f` and `g`, `g ∘ e = e' ∘ f`, exactly when their inverses intertwine them the other way
 round, `f ∘ e⁻¹ = e'⁻¹ ∘ g` (`ContinuousLinearEquiv.comp_symm_eq_symm_comp_iff`).
+
+Finally, it provides `ContinuousLinearEquiv.ofBijectiveOfCompactSpace`: a bijective continuous
+(semi)linear map from a compact space to a Hausdorff space is a continuous (semi)linear equivalence.
 -/
 
 public section
@@ -81,5 +84,37 @@ theorem comp_symm_eq_symm_comp_iff (e : N₁ ≃L[R] N₂) (e' : P₁ ≃L[R] P�
     simpa using congr($h (e.symm y)).symm
 
 end Intertwine
+
+section OfBijective
+
+variable {R₁ R₂ M N : Type*} [Semiring R₁] [Semiring R₂] {σ₁₂ : R₁ →+* R₂} {σ₂₁ : R₂ →+* R₁}
+  [RingHomInvPair σ₁₂ σ₂₁] [RingHomInvPair σ₂₁ σ₁₂]
+  [TopologicalSpace M] [AddCommMonoid M] [Module R₁ M] [CompactSpace M]
+  [TopologicalSpace N] [AddCommMonoid N] [Module R₂ N] [T2Space N]
+
+/-- A bijective continuous (semi)linear map from a compact space to a Hausdorff space is a
+continuous (semi)linear equivalence. -/
+noncomputable def ofBijectiveOfCompactSpace (f : M →SL[σ₁₂] N) (hf : Function.Bijective f) :
+    M ≃SL[σ₁₂] N :=
+  let e := LinearEquiv.ofBijective f.toLinearMap hf
+  ofIsHomeomorph e (isHomeomorph_iff_continuous_bijective.mpr ⟨f.continuous, e.bijective⟩)
+
+@[simp]
+theorem toContinuousLinearMap_ofBijectiveOfCompactSpace (f : M →SL[σ₁₂] N)
+    (hf : Function.Bijective f) :
+    (ofBijectiveOfCompactSpace f hf : M →SL[σ₁₂] N) = f :=
+  (rfl)
+
+@[simp, grind =]
+theorem ofBijectiveOfCompactSpace_apply (f : M →SL[σ₁₂] N) (hf : Function.Bijective f) (m : M) :
+    ofBijectiveOfCompactSpace f hf m = f m :=
+  (rfl)
+
+@[simp, grind =]
+theorem apply_ofBijectiveOfCompactSpace_symm (f : M →SL[σ₁₂] N) (hf : Function.Bijective f)
+    (n : N) : f ((ofBijectiveOfCompactSpace f hf).symm n) = n := by
+  rw [← ofBijectiveOfCompactSpace_apply f hf, ContinuousLinearEquiv.apply_symm_apply]
+
+end OfBijective
 
 end ContinuousLinearEquiv

@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Pi
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.RingTheory.Ideal.Operations.Pi
 
 /-!
 # Componentwise quotient maps of products
@@ -21,7 +24,9 @@ For ideals `I i` of a ring `A` and exponents `n i`, the factors of `∏ i, A ⧸
 Conversely, for an arbitrary family of rings `R i` and two-sided ideals `I i`, the quotient of
 `∏ i, R i` by the product ideal `Ideal.pi I` is canonically ring-isomorphic to `∏ i, R i ⧸ I i`
 (`Ideal.piQuotRingEquiv`), and for a principal ideal `(d)` in a product of commutative rings this
-gives `(∏ i, R i) ⧸ (d) ≃+* ∏ i, R i ⧸ (d i)` (`Ideal.quotientSpanSingletonPiEquiv`).
+gives `(∏ i, R i) ⧸ (d) ≃+* ∏ i, R i ⧸ (d i)` (`Ideal.quotientSpanSingletonPiEquiv`). For a
+finitely generated ideal `J` of a commutative ring `R`, `(ι → R) ⧸ (J • ⊤)` is `R`-linearly
+isomorphic to `ι → R ⧸ J` (`Ideal.FG.quotientSmulTopEquivPi`).
 
 ## Main declarations
 
@@ -30,8 +35,13 @@ gives `(∏ i, R i) ⧸ (d) ≃+* ∏ i, R i ⧸ (d i)` (`Ideal.quotientSpanSing
 * `TauCeti.Ideal.Quotient.bijective_pi_restrict_pow`: dropping the factors `A ⧸ I ^ 0 = 0` from
   `∏ i, A ⧸ I i ^ n i` is a linear bijection.
 * `Ideal.piQuotRingEquiv`: `(∏ i, R i) ⧸ Ideal.pi I ≃+* ∏ i, (R i ⧸ I i)`.
+* `Ideal.modulePi_smul_mk`: representative formula for the `R ⧸ J`-scalar action on
+  `(ι → R) ⧸ Ideal.pi fun _ ↦ J`.
+* `Ideal.piQuotEquiv_mk`: evaluating `Ideal.piQuotEquiv` on a representative.
 * `Ideal.quotientSpanSingletonPiEquiv`:
   `(∏ i, R i) ⧸ Ideal.span {d} ≃+* ∏ i, R i ⧸ Ideal.span {d i}`.
+* `Ideal.FG.quotientSmulTopEquivPi`: for a finitely generated ideal `J` of a commutative ring `R`,
+  `(ι → R) ⧸ (J • ⊤)` is `R`-linearly isomorphic to `ι → R ⧸ J`.
 -/
 
 public section
@@ -120,6 +130,25 @@ theorem piQuotRingEquiv_symm_mk (x : ∀ i, R i) :
 
 end Ring
 
+section ConstRing
+
+/-- Scalar multiplication by `Ideal.Quotient.mk J s` on `(ι → R) ⧸ Ideal.pi fun _ ↦ J` acts on
+representatives by coordinatewise scalar multiplication. -/
+@[simp]
+theorem modulePi_smul_mk {R ι : Type*} [Ring R] {J : Ideal R} [J.IsTwoSided]
+    (s : R) (x : ι → R) :
+    Ideal.Quotient.mk J s • Ideal.Quotient.mk (Ideal.pi fun _ : ι ↦ J) x =
+      Ideal.Quotient.mk (Ideal.pi fun _ : ι ↦ J) (s • x) := rfl
+
+/-- Evaluating `Ideal.piQuotEquiv` on a residue class gives the coordinatewise residue classes. -/
+@[simp]
+theorem piQuotEquiv_mk {R : Type*} [Ring R] (ι : Type*) (J : Ideal R) [J.IsTwoSided]
+    (x : ι → R) :
+    Ideal.piQuotEquiv ι J (Ideal.Quotient.mk (Ideal.pi fun _ : ι ↦ J) x) =
+      fun i ↦ Ideal.Quotient.mk J (x i) := rfl
+
+end ConstRing
+
 section CommRing
 
 variable {ι : Type*} {R : ι → Type*} [∀ i, CommRing (R i)]
@@ -146,5 +175,36 @@ theorem quotientSpanSingletonPiEquiv_symm_mk (d x : ∀ i, R i) :
   (quotientSpanSingletonPiEquiv d).symm_apply_eq.mpr (rfl)
 
 end CommRing
+
+/-- For a finitely generated ideal `J` of a commutative ring `R`, the quotient `(ι → R) ⧸ (J • ⊤)`
+is `R`-linearly isomorphic to `ι → R ⧸ J`. -/
+noncomputable def FG.quotientSmulTopEquivPi {R : Type*} [CommRing R] (ι : Type*)
+    {J : Ideal R} (hJ : J.FG) :
+    ((ι → R) ⧸ (J • (⊤ : Submodule R (ι → R)))) ≃ₗ[R] (ι → R ⧸ J) :=
+  have hpi : J • (⊤ : Submodule R (ι → R)) =
+      (Ideal.pi fun _ : ι ↦ J).restrictScalars R := by
+    rw [hJ.smul_top_pi_self_eq_pi]
+    ext; simp [Ideal.mem_pi]
+  haveI : IsScalarTower R (R ⧸ J) ((ι → R) ⧸ Ideal.pi fun _ : ι ↦ J) :=
+    ⟨fun r s x ↦ by
+      obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s
+      obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+      have hrs : r • Ideal.Quotient.mk J s = Ideal.Quotient.mk J (r • s) := by
+        rw [← Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, Ideal.Quotient.mk_eq_mk]
+      rw [hrs, modulePi_smul_mk, modulePi_smul_mk, smul_assoc,
+        ← Ideal.Quotient.mk_eq_mk (I := Ideal.pi fun _ : ι ↦ J) (s • x),
+        ← Submodule.Quotient.mk_smul, Ideal.Quotient.mk_eq_mk]⟩
+  Submodule.quotEquivOfEqRestrictScalars _ (Ideal.pi fun _ : ι ↦ J) hpi ≪≫ₗ
+    (Ideal.piQuotEquiv ι J).restrictScalars R
+
+/-- Evaluating `Ideal.FG.quotientSmulTopEquivPi` on a residue class gives the coordinatewise residue
+classes. -/
+@[simp]
+theorem FG.quotientSmulTopEquivPi_mk {R : Type*} [CommRing R] (ι : Type*)
+    {J : Ideal R} (hJ : J.FG) (x : ι → R) (i : ι) :
+    hJ.quotientSmulTopEquivPi ι (Submodule.Quotient.mk x) i = Ideal.Quotient.mk J (x i) := by
+  simp only [FG.quotientSmulTopEquivPi, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEqRestrictScalars_mk, LinearEquiv.restrictScalars_apply,
+    Ideal.Quotient.mk_eq_mk, piQuotEquiv_mk]
 
 end Ideal

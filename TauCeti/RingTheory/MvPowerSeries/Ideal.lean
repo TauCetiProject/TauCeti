@@ -47,6 +47,11 @@ arbitrary `S` by Dickson's lemma.
   of at least the given total-degree order in finitely many variables.
 * `MvPowerSeries.mem_span_range_X_iff`: membership in the finite-variable ideal is equivalent
   to vanishing constant coefficient.
+* `MvPowerSeries.map_C_sup_span_range_X_eq_comap_constantCoeff`: in finitely many variables,
+  `I.map C ⊔ Ideal.span (Set.range X)` is the preimage of `I` under `constantCoeff`.
+* `MvPowerSeries.mem_pow_map_C_sup_span_range_X_iff`: in finitely many variables, membership in
+  `(I.map C ⊔ Ideal.span (Set.range X)) ^ N` is equivalent to `coeff d f ∈ I ^ (N - d.degree)`
+  for every `d`.
 * `MvPowerSeries.maximalIdeal_eq_ker_constantCoeff`: over a field, the maximal ideal is the
   kernel of the constant-coefficient map.
 * `MvPowerSeries.bijective_algebraMap_residueField`: over a field `k`, the residue field is `k`.
@@ -149,6 +154,74 @@ theorem mem_span_range_X_iff {f : MvPowerSeries σ R} :
     f ∈ (Ideal.span (Set.range X) : Ideal (MvPowerSeries σ R)) ↔ constantCoeff f = 0 := by
   simpa only [pow_one, Nat.cast_one, one_le_order_iff_constCoeff_eq_zero] using
     (mem_pow_span_range_X_iff_le_order (f := f) (n := 1))
+
+/-- In finitely many variables, the mixed ideal `I.map C ⊔ Ideal.span (Set.range X)` is the
+preimage of `I` under `constantCoeff`. -/
+theorem map_C_sup_span_range_X_eq_comap_constantCoeff (I : Ideal R) :
+    I.map (C : R →+* MvPowerSeries σ R) ⊔ Ideal.span (Set.range X) = I.comap constantCoeff := by
+  refine le_antisymm (sup_le (Ideal.map_le_iff_le_comap.mpr fun a ha ↦ by simpa using ha)
+    (Ideal.span_le.mpr ?_)) fun f hf ↦ ?_
+  · rintro _ ⟨s, rfl⟩
+    simp
+  · rw [← add_sub_cancel (C (constantCoeff f)) f]
+    refine Ideal.add_mem _ (Ideal.mem_sup_left (Ideal.mem_map_of_mem C hf))
+      (Ideal.mem_sup_right (mem_span_range_X_iff.mpr (by simp)))
+
+/-- In finitely many variables, a formal power series lies in
+`(I.map C ⊔ Ideal.span (Set.range X)) ^ N` if and only if every coefficient `coeff d f` lies in
+`I ^ (N - d.degree)`. -/
+theorem mem_pow_map_C_sup_span_range_X_iff {I : Ideal R} {N : ℕ} {f : MvPowerSeries σ R} :
+    f ∈ (I.map (C : R →+* MvPowerSeries σ R) ⊔ Ideal.span (Set.range X)) ^ N ↔
+      ∀ d : σ →₀ ℕ, coeff d f ∈ I ^ (N - d.degree) := by
+  classical
+  let J : Ideal (MvPowerSeries σ R) := I.map C ⊔ Ideal.span (Set.range X)
+  have hJ_eq : J = I.comap constantCoeff := map_C_sup_span_range_X_eq_comap_constantCoeff I
+  constructor
+  · intro hf
+    induction N generalizing f with
+    | zero => simp
+    | succ N ih =>
+      rw [pow_succ] at hf
+      refine Submodule.mul_induction_on hf (fun a ha b hb d ↦ ?_)
+        (fun a b ha hb d ↦ by rw [map_add]; exact add_mem (ha d) (hb d))
+      rw [coeff_mul]
+      refine Ideal.sum_mem _ fun pq hpq ↦ ?_
+      rw [Finset.mem_antidiagonal] at hpq
+      have hb' : coeff pq.2 b ∈ I ^ (1 - pq.2.degree) := by
+        rcases eq_or_ne pq.2 0 with h0 | hne
+        · rw [h0, map_zero, Nat.sub_zero, pow_one, coeff_zero_eq_constantCoeff_apply]
+          exact Ideal.mem_comap.mp (hJ_eq ▸ hb)
+        · have hpos : 0 < pq.2.degree := Nat.pos_of_ne_zero fun hdeg ↦
+            hne ((Finsupp.degree_eq_zero_iff pq.2).mp hdeg)
+          simp [Nat.sub_eq_zero_of_le hpos]
+      have hdeg : N + 1 - d.degree ≤ (N - pq.1.degree) + (1 - pq.2.degree) := by
+        have : d.degree = pq.1.degree + pq.2.degree := by rw [← hpq, map_add]
+        omega
+      refine Ideal.pow_le_pow_right hdeg ?_
+      rw [pow_add]
+      exact Ideal.mul_mem_mul (ih ha pq.1) hb'
+  · intro hf
+    rw [← add_sub_cancel (f.truncTotal N : MvPowerSeries σ R) f]
+    refine Ideal.add_mem _ ?_ (Ideal.pow_right_mono le_sup_right N ?_)
+    · rw [MvPolynomial.as_sum (f.truncTotal N),
+        ← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_sum]
+      refine Ideal.sum_mem _ fun d hd ↦ ?_
+      have hd_lt : d.degree < N := by
+        by_contra! hle
+        exact MvPolynomial.mem_support_iff.mp hd (coeff_truncTotal_eq_zero f hle)
+      rw [MvPolynomial.coeToMvPowerSeries.ringHom_apply, MvPolynomial.coe_monomial,
+        coeff_truncTotal f hd_lt, ← mul_one (coeff d f), ← smul_eq_mul, (monomial d).map_smul,
+        smul_eq_C_mul]
+      have hC : C (coeff d f) ∈ J ^ (N - d.degree) :=
+        Ideal.pow_right_mono le_sup_left (N - d.degree)
+          (Ideal.map_pow C I (N - d.degree) ▸ Ideal.mem_map_of_mem C (hf d))
+      have hmon : monomial d (1 : R) ∈ J ^ d.degree :=
+        Ideal.pow_right_mono le_sup_right d.degree
+          (mem_pow_span_range_X_iff_le_order.mpr
+            (nat_le_order fun _ he ↦ coeff_monomial_ne (ne_of_apply_ne Finsupp.degree he.ne) 1))
+      simpa [← pow_add, Nat.sub_add_cancel hd_lt.le] using Ideal.mul_mem_mul hC hmon
+    · refine mem_pow_span_range_X_iff_le_order.mpr (nat_le_order fun d hd ↦ ?_)
+      simp [coeff_truncTotal f hd]
 
 end CommRing
 
