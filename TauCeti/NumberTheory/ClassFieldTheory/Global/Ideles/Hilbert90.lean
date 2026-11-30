@@ -33,10 +33,11 @@ For finite ideles, lifting via `IdeleGroup.ofFiniteIdele` and projecting back gi
 single-automorphism form (`RingEquiv.exists_isUnit_mul_finiteAdeleEquiv_eq` and
 `AlgEquiv.exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff_prod_range_orderOf`, adapted
 from `New.hilbert90_finite_idele` in `grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean` of
-[lsernau/grh-lean][short-proof], Apache 2.0, Copyright 2026 Anthropic, PBC). The quadratic
-specializations (`exists_idele_div_smul_eq_iff` and
-`exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff`) correspond to `New.divStar_surjective`
-in `grh/src/Lib/ClassField/HeckeCharacter/Basic.lean`.
+[lsernau/grh-lean][short-proof], Apache 2.0, Copyright 2026 Anthropic, PBC). In the quadratic
+case, `exists_idele_div_smul_eq_iff` corresponds to
+`New.divStar_surjective` and `exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff`
+corresponds to `New.exists_snd_div_divStar_finIdeleIncl_eq_one` in
+`grh/src/Lib/ClassField/HeckeCharacter/Basic.lean`.
 
 [short-proof]: https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207
 -/
