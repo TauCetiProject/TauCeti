@@ -50,7 +50,7 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
 * `Equiv.Perm.consFin`, `Equiv.Perm.snocFin`: ordered insertion and its sign in every
   dimension, including the empty tail missing from the primed Mathlib decomposition.
 * `Equiv.Perm.insertLastEquiv`: order-preserving insertion of `Fin.last n` at a prescribed
-  position, obtained by inverting `snocFinEquiv n`.
+  position, obtained by conjugating `snocFinEquiv n` with permutation inversion.
 * `TauCeti.sum_sign_smul_eq_sum_consFin`: reindex a signed permutation sum through ordered
   first-coordinate insertion, including dimension zero.
 * `Equiv.Perm.card_filter_val_lt`: a permutation of `Fin n` maps `min n m` indices below `m`.

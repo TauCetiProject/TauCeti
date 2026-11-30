@@ -54,7 +54,9 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
 * `TauCeti.add_one_pow_eq_sum_eulerianNumber_mul_choose` — Worpitzky's identity
   `(q + 1) ^ n = ∑ j ∈ Finset.range (q + 1), A(n, j) * Nat.choose (n + q - j) n`.
 * `TauCeti.eulerianNumber_one_right` — `A(n, 1) = 2 ^ n - n - 1`.
-* `TauCeti.eulerianNumber_le_succ_of_two_mul_le` — unimodality of each Eulerian row.
+* `TauCeti.eulerianNumber_le_succ_of_two_mul_le`, `TauCeti.eulerianNumber_le_of_le_of_two_mul_le`,
+  `TauCeti.eulerianNumber_le_of_le_of_le_two_mul_add_two` — unimodality of each Eulerian row
+  (rising and falling halves).
 * `TauCeti.eulerianNumber_le_add_one_pow`, `TauCeti.eulerianNumber_le_factorial`,
   `TauCeti.sub_le_eulerianNumber` — power and factorial bounds on `A(n, q)`.
 * `TauCeti.coeff_eulerianPolynomial` — agreement with the coefficients of
