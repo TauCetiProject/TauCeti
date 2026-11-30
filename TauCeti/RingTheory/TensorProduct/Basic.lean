@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.LinearAlgebra.LinearIndependent.Basic
 
 /-!
 # Products of pure tensors
@@ -20,6 +22,13 @@ neither factor needs to be commutative. Likewise, multiplying two adjacent entri
 pure tensors (`Fin.contractNth`) multiplies the adjacent entries of both factor tuples.
 Commuting the factors turns the action of `a : A` on `A ⊗[R] B` into multiplication by `1 ⊗ₜ a`
 (`Algebra.TensorProduct.comm_smul_left`).
+
+Multiplying `a ⊗ₜ b` by `k : ℕ` scales the right factor (`Algebra.TensorProduct.natCast_mul_tmul`),
+so `k * (a ⊗ₜ k⁻¹) = a ⊗ₜ 1` in a division semiring
+(`Algebra.TensorProduct.natCast_mul_tmul_natCast_inv`,
+`Algebra.TensorProduct.factorial_mul_tmul_factorial_inv`). Combining this with coordinate
+projections shows that rescaling a `B`-basis of `T` by `(d j : K)⁻¹` preserves `B`-linear
+independence (`Algebra.TensorProduct.linearIndependent_basis_tmul_natCast_inv`).
 
 For any `A ⊗[R] B`-algebra `Q` forming scalar towers with both `A` and `B`,
 `TauCeti.algebraMap_tensorProduct_tmul` expands `algebraMap (A ⊗[R] B) Q (a ⊗ₜ b)` as the product
@@ -97,6 +106,32 @@ theorem factorial_mul_tmul_factorial_inv {R A B : Type*} [CommSemiring R] [Semir
     [DivisionSemiring B] [CharZero B] [Algebra R A] [Algebra R B] (a : A) (n : ℕ) :
     (n.factorial : A ⊗[R] B) * (a ⊗ₜ[R] (n.factorial : B)⁻¹) = a ⊗ₜ[R] (1 : B) :=
   natCast_mul_tmul_natCast_inv (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)) a
+
+/-- If `b` is a `B`-basis of `T`, `includeLeft : B →ₐ[R] B ⊗[R] K` is injective, and
+`(d j : K) ≠ 0` for all `j`, then the elements `b j ⊗ₜ[R] (d j : K)⁻¹` are `B`-linearly
+independent in `T ⊗[R] K`. -/
+theorem linearIndependent_basis_tmul_natCast_inv {R B T K κ : Type*}
+    [CommSemiring R] [CommRing B] [Ring T] [DivisionSemiring K]
+    [Algebra R B] [Algebra B T] [Algebra R T] [IsScalarTower R B T] [Algebra R K]
+    (hinj : Function.Injective (includeLeft : B →ₐ[R] B ⊗[R] K))
+    (b : Module.Basis κ B T) (d : κ → ℕ) (hd : ∀ j, (d j : K) ≠ 0) :
+    LinearIndependent B (fun j : κ => b j ⊗ₜ[R] (d j : K)⁻¹) := by
+  classical
+  refine linearIndependent_iff'.mpr fun s g hg i hi => ?_
+  apply hinj
+  let f : T ⊗[R] K →ₗ[R] B ⊗[R] K :=
+    _root_.TensorProduct.map ((b.coord i).restrictScalars R) LinearMap.id
+  have hcoord := congrArg (fun e : T ⊗[R] K => (d i : B ⊗[R] K) * f e) hg
+  have hsingle : ∀ j ∈ s, f (g j • (b j ⊗ₜ[R] (d j : K)⁻¹)) =
+      if j = i then g j ⊗ₜ[R] (d j : K)⁻¹ else 0 := by
+    intro j _
+    rw [TensorProduct.smul_tmul']
+    refine (_root_.TensorProduct.map_tmul ((b.coord i).restrictScalars R)
+      (LinearMap.id (R := R) (M := K)) (g j • b j) (d j : K)⁻¹).trans ?_
+    by_cases hji : j = i <;> simp [hji]
+  rw [map_sum, Finset.sum_congr rfl hsingle] at hcoord
+  simp only [Finset.sum_ite_eq', hi, ↓reduceIte, map_zero, mul_zero] at hcoord
+  simpa [includeLeft_apply, natCast_mul_tmul_natCast_inv (hd i) (g i)] using hcoord
 
 end Algebra.TensorProduct
 

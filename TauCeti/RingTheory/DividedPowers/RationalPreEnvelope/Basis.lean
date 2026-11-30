@@ -135,30 +135,6 @@ theorem span_mul_dpowGen_eq_top (u : I → T) (z : T)
       exact ihb _ (iha s hs)
   simpa only [one_mul] using hmem 1 h1
 
-private lemma linearIndependent_basis_tmul_inv {κ : Type*} [Module.IsTorsionFree ℤ B]
-    (b : Module.Basis κ B T) (d : κ → ℕ) (hd : ∀ j, d j ≠ 0) :
-    LinearIndependent B (fun j : κ => b j ⊗ₜ[ℤ] (d j : ℚ)⁻¹) := by
-  classical
-  refine linearIndependent_iff'.mpr fun s g hg i hi => ?_
-  apply Algebra.TensorProduct.includeLeft_injective (S := ℤ) (A := B) (B := ℚ) Int.cast_injective
-  let f : T ⊗[ℤ] ℚ →ₗ[ℤ] B ⊗[ℤ] ℚ :=
-    TensorProduct.map ((b.coord i).restrictScalars ℤ) LinearMap.id
-  have hcoord := congrArg (fun e : T ⊗[ℤ] ℚ => f e * (d i : B ⊗[ℤ] ℚ)) hg
-  have hsingle : ∀ j ∈ s, f (g j • (b j ⊗ₜ[ℤ] (d j : ℚ)⁻¹)) =
-      if j = i then g j ⊗ₜ[ℤ] (d j : ℚ)⁻¹ else 0 := by
-    intro j _
-    rw [TensorProduct.smul_tmul']
-    refine (TensorProduct.map_tmul ((b.coord i).restrictScalars ℤ)
-      (LinearMap.id (R := ℤ) (M := ℚ)) (g j • b j) (d j : ℚ)⁻¹).trans ?_
-    by_cases hji : j = i <;> simp [hji]
-  rw [map_sum, Finset.sum_congr rfl hsingle] at hcoord
-  simp only [Finset.sum_ite_eq', hi, ↓reduceIte, map_zero, zero_mul] at hcoord
-  have hcancel : (g i ⊗ₜ[ℤ] (d i : ℚ)⁻¹) * (d i : B ⊗[ℤ] ℚ) = g i ⊗ₜ[ℤ] (1 : ℚ) := by
-    rw [mul_comm]
-    exact Algebra.TensorProduct.natCast_mul_tmul_natCast_inv (R := ℤ) (B := ℚ)
-      (Nat.cast_ne_zero.mpr (hd i)) (g i)
-  simpa [Algebra.TensorProduct.includeLeft_apply, hcancel] using hcoord
-
 /-- If `B` is `ℤ`-torsion-free and `T` has a `B`-basis `b (a, n) = u a * z ^ n`, then the
 elements `algebraMap T _ (u a) * dpowGen (Set.mem_singleton z) n` are `B`-linearly independent in
 `rationalPDPreEnvelope T {z}`. -/
@@ -170,8 +146,9 @@ theorem linearIndependent_mul_dpowGen [Module.IsTorsionFree ℤ B]
         dpowGen (Set.mem_singleton z) j.snd) := by
   refine LinearIndependent.of_comp ((rationalPDPreEnvelope T {z}).val.restrictScalars B).toLinearMap
     ?_
-  convert linearIndependent_basis_tmul_inv b (fun j => j.snd !) (fun j => Nat.factorial_ne_zero _)
-    using 1
+  convert Algebra.TensorProduct.linearIndependent_basis_tmul_natCast_inv
+    (Algebra.TensorProduct.includeLeft_injective (S := ℤ) (A := B) (B := ℚ) Int.cast_injective)
+    b (fun j => j.snd !) (fun j => Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)) using 1
   ext ⟨a, n⟩
   simp [hb, val_dpowGen, Algebra.TensorProduct.algebraMap_apply,
     Algebra.TensorProduct.tmul_mul_tmul]
