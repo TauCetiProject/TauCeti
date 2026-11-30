@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.LinearAlgebra.Matrix.Reindex
+import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Order.Preorder.Finite
 
@@ -149,19 +150,11 @@ theorem BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt {m α R : Type*} [Com
     (ho : Function.Injective o) (hD : D.BlockTriangular o) (k : m) :
     (D.toSquareBlockProp fun j ↦ o j ≤ o k).det =
       D k k * (D.toSquareBlockProp fun j ↦ o j < o k).det := by
-  classical
-  let _ : LinearOrder m := LinearOrder.lift' o ho
-  let _ : LocallyFiniteOrderBot m :=
-    LocallyFiniteOrderBot.ofIic' m (fun a ↦ Finset.univ.filter (· ≤ a)) (fun _ _ ↦ by simp)
   have hD_le : (D.toSquareBlockProp fun j ↦ o j ≤ o k).det = ∏ j : {j // o j ≤ o k}, D j j :=
     hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
   have hD_lt : (D.toSquareBlockProp fun j ↦ o j < o k).det = ∏ j : {j // o j < o k}, D j j :=
     hD.submatrix.det_eq_prod_diag (ho.comp Subtype.val_injective)
-  have hle : (∏ j : {j // o j ≤ o k}, D j j) = ∏ j ∈ Finset.Iic k, D j j :=
-    (Finset.prod_subtype (Finset.Iic k) (fun _ ↦ Finset.mem_Iic) (fun j ↦ D j j)).symm
-  have hlt : (∏ j : {j // o j < o k}, D j j) = ∏ j ∈ Finset.Iio k, D j j :=
-    (Finset.prod_subtype (Finset.Iio k) (fun _ ↦ Finset.mem_Iio) (fun j ↦ D j j)).symm
-  rw [hD_le, hD_lt, hle, hlt, ← Finset.mul_prod_Iio_eq_prod_Iic]
+  rw [hD_le, hD_lt, Finset.prod_subtype_le_eq_mul_lt ho (fun j ↦ D j j) k]
 
 /-- A square matrix is upper unitriangular when it is upper triangular and every diagonal entry
 is one. -/

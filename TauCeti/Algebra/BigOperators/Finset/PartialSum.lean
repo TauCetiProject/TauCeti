@@ -32,6 +32,8 @@ This file contains basic facts about finite partial sums.
 * `TauCeti.sum_sub_prefixSum`, `TauCeti.sum_sub_sum_filter_le_filter_lt`: successive differences
   of a function of the prefix sums (or of initial-segment sums along an injective ranking)
   telescope.
+* `Finset.prod_subtype_le_eq_mul_lt`, `Finset.sum_subtype_le_eq_add_lt`: for an injective ranking,
+  the product (or sum) over `{j // o j ≤ o k}` splits off the `k`-th factor from `{j // o j < o k}`.
 * `TauCeti.eq_of_forall_prefixSum_eq`, `TauCeti.monotone_prefixSum`: a tuple is determined by its
   prefix sums, which are monotone in the length for nonnegative tuples.
 * `TauCeti.prefixSum_eq_sum_castLE`, `TauCeti.prefixSum_comp_rev`: up to `n`, prefix sums are sums
@@ -147,11 +149,8 @@ theorem sum_sub_sum_filter_le_filter_lt {ι α G : Type*} [Fintype ι]
     exact (hlt_iff l k).symm.trans e.lt_iff_lt.symm
   have hle_eq (k : ι) :
       ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l = prefixSum ((e k).val + 1) y := by
-    have hsplit : Finset.univ.filter (fun l ↦ o l ≤ o k) =
-        insert k (Finset.univ.filter fun l ↦ o l < o k) := by
-      simp_rw [← hle_iff, ← hlt_iff, Finset.filter_ge_eq_Iic, Finset.filter_gt_eq_Iio]
-      exact (Finset.insert_Iio k).symm
-    rw [prefixSum_succ (e k).isLt, ← hlt_eq k, hsplit, Finset.sum_insert (by simp), add_comm]
+    rw [prefixSum_succ (e k).isLt, ← hlt_eq k, Finset.filter_le_eq_insert_filter_lt ho k,
+      Finset.sum_insert (by simp), add_comm]
     simp [y]
   have hT_down : ∀ a b : ι, a ≤ b → b ∈ T → a ∈ T := fun a b hab hb ↦
     by_contra fun ha ↦ ((hle_iff a b).mp hab |>.trans_lt (hT a ha b hb)).false
@@ -162,6 +161,22 @@ theorem sum_sub_sum_filter_le_filter_lt {ι α G : Type*} [Fintype ι]
   have htelesc := sum_sub_prefixSum F T.card y
   rw [← hsumT, ← hT_eq, Finset.sum_image (fun _ _ _ _ h ↦ e.injective h)] at htelesc
   exact (Finset.sum_congr rfl fun k _ ↦ by rw [hle_eq k, hlt_eq k]).trans htelesc
+
+/-- For an injective ranking `o : ι → α` into a linear order, the product over the closed initial
+segment `{j // o j ≤ o k}` equals `f k` times the product over the strict initial segment
+`{j // o j < o k}`. -/
+@[to_additive /-- For an injective ranking `o : ι → α` into a linear order, the sum over the closed
+initial segment `{j // o j ≤ o k}` equals `f k` plus the sum over the strict initial segment
+`{j // o j < o k}`. -/]
+theorem _root_.Finset.prod_subtype_le_eq_mul_lt {ι α N : Type*} [Fintype ι] [LinearOrder α]
+    [CommMonoid N] {o : ι → α} (ho : Function.Injective o) (f : ι → N) (k : ι) :
+    (∏ j : {j // o j ≤ o k}, f j) = f k * ∏ j : {j // o j < o k}, f j := by
+  classical
+  rw [← Finset.prod_subtype (Finset.univ.filter fun j ↦ o j ≤ o k)
+        (fun _ ↦ Finset.mem_filter_univ _) f,
+      ← Finset.prod_subtype (Finset.univ.filter fun j ↦ o j < o k)
+        (fun _ ↦ Finset.mem_filter_univ _) f,
+      Finset.filter_le_eq_insert_filter_lt ho k, Finset.prod_insert (by simp)]
 
 /-- A tuple is determined by its prefix sums. -/
 theorem eq_of_forall_prefixSum_eq [IsLeftCancelAdd M] {x y : Fin n → M}

@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
-import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
 import TauCeti.Algebra.Order.Ring.Units
@@ -19,6 +18,7 @@ import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.Data.Fintype.Sort
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.LDU
@@ -38,8 +38,9 @@ For an injective ranking `o : n → α` into a linear order, the leading block m
 are `(∏ j with o j ≤ o k, d j) * (1 - 2 * t.re * ∑ l with o l ≤ o k, d l * ‖v l‖ ^ 2)` on the
 closed initial segment `{l | o l ≤ o k}` and
 `(∏ j with o j < o k, d j) * (1 - 2 * t.re * ∑ l with o l < o k, d l * ‖v l‖ ^ 2)` on the strict
-initial segment `{l | o l < o k}` (`TauCeti.det_one_add_smul_vecMulVec`). When these prefix factors
-are all positive, Hermitian block `LDU` factorization (`Matrix.IsHermitian.exists_blockLDU`,
+initial segment `{l | o l < o k}` (`TauCeti.det_one_add_smul_vecMulVec`). When the closed prefix
+factors are all positive (which automatically implies positivity of the strict prefix factors),
+Hermitian block `LDU` factorization (`Matrix.IsHermitian.exists_blockLDU`,
 `Matrix.det_toSquareBlockProp_blockLDU`) yields `M = h * b` with `h ∈ Matrix.unitaryGroupOf J`, `b`
 invertible and block upper triangular for `o`, and diagonal entries
 `b k k = exp ((log (p_le k) - log (p_lt k)) / 2)`
@@ -88,12 +89,6 @@ section BlockLDU
 
 variable {n α : Type*} [Fintype n] [DecidableEq n]
 
-omit [DecidableEq n] in
-/-- A product of nonzero real numbers cast to `ℂ` over any subtype is nonzero. -/
-private theorem prod_ofReal_ne_zero {d : n → ℝ} (hd : ∀ i : n, d i ≠ 0) (P : n → Prop)
-    [DecidablePred P] : (∏ i : {i // P i}, (d i : ℂ)) ≠ 0 :=
-  Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.ofReal_ne_zero.mpr (hd i)
-
 /-- Principal minor formula for the Gram matrix `Mᴴ * J * M` of an isotropic unitary transvection
 `M = J.unitaryTransvection (starRingEnd ℂ) v (-t)` with `J = diagonal (fun i ↦ (d i : ℂ))`. -/
 private theorem det_toSquareBlockProp_gram_unitaryTransvection {d : n → ℝ} {v : n → ℂ} {t : ℂ}
@@ -141,8 +136,6 @@ explicit diagonal entries `D k k = d k * (p_le k / p_lt k)`. -/
 private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} {o : n → α} {v : n → ℂ}
     {t : ℂ} (hd : ∀ i : n, d i ≠ 0) (ho : Function.Injective o)
     (hv : star v ⬝ᵥ diagonal (fun i ↦ (d i : ℂ)) *ᵥ v = 0)
-    (hp_lt : ∀ k : n,
-      0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2)
     (hp_le : ∀ k : n,
       0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), d l * ‖v l‖ ^ 2) :
     ∃ U D : Matrix n n ℂ,
@@ -155,6 +148,11 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
         (((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), d l * ‖v l‖ ^ 2) /
           (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2) : ℝ) :
             ℂ) := by
+  have hp_lt (k : n) :
+      0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2 := by
+    rcases Finset.filter_lt_eq_empty_or_exists_filter_le o k with h | ⟨m, h⟩
+    · simp [h]
+    · rw [h]; exact hp_le m
   set J : Matrix n n ℂ := diagonal fun i ↦ (d i : ℂ)
   set G : Matrix n n ℂ :=
     (J.unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ * J *
@@ -162,7 +160,8 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
   -- Every closed initial-segment principal minor of `G` is nonzero, so `G` admits a Hermitian LDU.
   have hminors : ∀ k : n, IsUnit (G.toSquareBlockProp fun j ↦ o j ≤ o k).det := fun k ↦ by
     rw [det_toSquareBlockProp_gram_unitaryTransvection hv]
-    exact isUnit_iff_ne_zero.mpr (mul_ne_zero (prod_ofReal_ne_zero hd _)
+    exact isUnit_iff_ne_zero.mpr (mul_ne_zero
+      (Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.ofReal_ne_zero.mpr (hd i))
       (Complex.ofReal_ne_zero.mpr (hp_le k).ne'))
   obtain ⟨D, U, hD, hD₁, -, -, hU, hLDU⟩ :=
     Matrix.IsHermitian.exists_blockLDU (G := G)
@@ -177,39 +176,27 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
     (p := fun j ↦ o j < o k) (fun _ _ hji hi ↦ hji.trans_lt hi)
   rw [← hLDU, det_toSquareBlockProp_gram_unitaryTransvection hv] at hdet_le hdet_lt
   have hrel := hD.det_toSquareBlockProp_le_eq_mul_lt ho k
-  have hprod_split :
-      (∏ j : {j // o j ≤ o k}, (d j : ℂ)) =
-        (d k : ℂ) * ∏ j : {j // o j < o k}, (d j : ℂ) := by
-    let _ : LinearOrder n := LinearOrder.lift' o ho
-    let _ : LocallyFiniteOrderBot n :=
-      LocallyFiniteOrderBot.ofIic' n (fun a ↦ Finset.univ.filter (· ≤ a)) (fun _ _ ↦ by simp)
-    have hle : (∏ j : {j // o j ≤ o k}, (d j : ℂ)) = ∏ j ∈ Finset.Iic k, (d j : ℂ) :=
-      (Finset.prod_subtype (Finset.Iic k) (fun _ ↦ Finset.mem_Iic) (fun j ↦ (d j : ℂ))).symm
-    have hlt : (∏ j : {j // o j < o k}, (d j : ℂ)) = ∏ j ∈ Finset.Iio k, (d j : ℂ) :=
-      (Finset.prod_subtype (Finset.Iio k) (fun _ ↦ Finset.mem_Iio) (fun j ↦ (d j : ℂ))).symm
-    rw [hle, hlt, ← Finset.mul_prod_Iio_eq_prod_Iic]
-  rw [← hdet_le, ← hdet_lt, hprod_split] at hrel
+  rw [← hdet_le, ← hdet_lt, Finset.prod_subtype_le_eq_mul_lt ho (fun j ↦ (d j : ℂ)) k] at hrel
   have hDkk : D k k * ((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k),
         d l * ‖v l‖ ^ 2 : ℝ) : ℂ) =
       (d k : ℂ) * ((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k),
         d l * ‖v l‖ ^ 2 : ℝ) : ℂ) :=
-    mul_left_cancel₀ (prod_ofReal_ne_zero hd _) (by linear_combination -hrel)
+    mul_left_cancel₀ (Finset.prod_ne_zero_iff (s := (Finset.univ : Finset {j // o j < o k})).mpr
+      fun i _ ↦ Complex.ofReal_ne_zero.mpr (hd i)) (by linear_combination -hrel)
   rw [Complex.ofReal_div, ← mul_div_assoc]
   exact eq_div_of_mul_eq (Complex.ofReal_ne_zero.mpr (hp_lt k).ne') hDkk
 
 /-- **Completing-squares factorization for an isotropic unitary transvection.** Let
 `J = diagonal (fun i ↦ (d i : ℂ))` for nonzero `d : n → ℝ`, let `o : n → α` be an injective
-ranking into a linear order, and let `v : n → ℂ` be isotropic for `J`. If every prefix factor
-`p_lt k = 1 - 2 * t.re * ∑ l with o l < o k, d l * ‖v l‖ ^ 2` and
-`p_le k = 1 - 2 * t.re * ∑ l with o l ≤ o k, d l * ‖v l‖ ^ 2` is positive, then
+ranking into a linear order, and let `v : n → ℂ` be isotropic for `J`. If every closed prefix
+factor `p_le k = 1 - 2 * t.re * ∑ l with o l ≤ o k, d l * ‖v l‖ ^ 2` is positive (which
+automatically implies positivity of the strict prefix factors `p_lt k`), then
 `J.unitaryTransvection (starRingEnd ℂ) v (-t) = h * b` with `h ∈ Matrix.unitaryGroupOf J`,
 `b` invertible and block upper triangular for `o`, and diagonal entries
 `b k k = exp ((log (p_le k) - log (p_lt k)) / 2)`. -/
 theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular [LinearOrder α]
     {d : n → ℝ} {o : n → α} {v : n → ℂ} {t : ℂ} (hd : ∀ i : n, d i ≠ 0)
     (ho : Function.Injective o) (hv : star v ⬝ᵥ diagonal (fun i ↦ (d i : ℂ)) *ᵥ v = 0)
-    (hp_lt : ∀ k : n,
-      0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2)
     (hp_le : ∀ k : n,
       0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), d l * ‖v l‖ ^ 2) :
     ∃ (h : Matrix.unitaryGroupOf (diagonal (fun i ↦ (d i : ℂ)))) (b : Matrix n n ℂ),
@@ -220,9 +207,14 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular [Linear
         ((Real.log (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), d l * ‖v l‖ ^ 2) -
           Real.log (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2)) /
             2) := by
+  have hp_lt (k : n) :
+      0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2 := by
+    rcases Finset.filter_lt_eq_empty_or_exists_filter_le o k with h | ⟨m, h⟩
+    · simp [h]
+    · rw [h]; exact hp_le m
   let J : Matrix n n ℂ := diagonal fun i ↦ (d i : ℂ)
   let M : Matrix n n ℂ := J.unitaryTransvection (starRingEnd ℂ) v (-t)
-  obtain ⟨U, D, hU, hD, hD₁, hG, hD_diag⟩ := exists_hermitian_blockLDU_gram hd ho hv hp_lt hp_le
+  obtain ⟨U, D, hU, hD, hD₁, hG, hD_diag⟩ := exists_hermitian_blockLDU_gram hd ho hv hp_le
   let q (k : n) : ℝ :=
     (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), d l * ‖v l‖ ^ 2) /
       (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2)
@@ -290,19 +282,6 @@ private theorem log_character_bound_of_nonpos {s : n → ℤˣ} {u : n → ℤ} 
   have hprod : 0 ≤ (B - 2⁻¹) * η := mul_nonneg (sub_nonneg.mpr hB₂) hη
   linarith
 
-/-- For a balanced (`∑ k, f k = 0`), sign-coherent (`0 ≤ s k * f k`) family `f : n → ℝ`,
-twice the sum over the `+1` indices equals the `L¹` norm `∑ k, |f k|`. -/
-private theorem two_mul_sum_filter_pos_eq_sum_abs {s : n → ℤˣ} {f : n → ℝ}
-    (hsum : ∑ k : n, f k = 0) (hsign : ∀ k : n, 0 ≤ (s k : ℝ) * f k) :
-    2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), f k = ∑ k : n, |f k| := by
-  have hbal := Finset.two_nsmul_sum_max_eq_sum_abs Finset.univ f hsum
-  have hmax : ∑ k : n, max (f k) 0 = ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), f k := by
-    rw [Finset.sum_filter]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hs := Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hsign k)
-    split_ifs with hsk <;> [exact max_eq_left (hs.1 hsk); exact max_eq_right (hs.2 hsk)]
-  rwa [hmax, two_nsmul, ← two_mul] at hbal
-
 /-- The `0 ≤ τ` branch of `log_character_bound_of_sign_weight`, using
 `Finset.abs_sum_le_sum_abs`. -/
 private theorem log_character_bound_of_nonneg {s : n → ℤˣ} {u : n → ℤ} {B η y : ℝ} {L : n → ℝ}
@@ -312,9 +291,13 @@ private theorem log_character_bound_of_nonneg {s : n → ℤˣ} {u : n → ℤ} 
     (hlog_ge : Real.log y - 2 * η ≤ Real.log (y - η)) (hy : 1 ≤ y) :
     (∑ k : n, L k * u k) / 2 ≤ 2 * (B * η) - Real.log y * 2⁻¹ := by
   have habs_L : ∑ k : n, |L k| = -(2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) := by
-    have hbal := two_mul_sum_filter_pos_eq_sum_abs (s := s) (f := fun k ↦ -L k)
-      (by simp only [Finset.sum_neg_distrib, hsum_all, neg_zero]) (fun k ↦ by linarith [hsign k])
-    simpa only [abs_neg, Finset.sum_neg_distrib, mul_neg] using hbal.symm
+    have hbal := Finset.two_nsmul_sum_filter_eq_sum_abs Finset.univ (p := fun k ↦ s k = 1)
+      (fun k ↦ -L k) (by simp only [Finset.sum_neg_distrib, hsum_all, neg_zero])
+      (fun k _ hk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (s := s k)
+        (by linarith [hsign k])).1 hk)
+      (fun k _ hk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (s := s k)
+        (by linarith [hsign k])).2 hk)
+    simpa only [abs_neg, Finset.sum_neg_distrib, two_nsmul, ← two_mul, mul_neg] using hbal.symm
   have hbound :
       ∑ k : n, L k * u k ≤ -(2 * B * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) :=
     calc ∑ k : n, L k * u k ≤ |∑ k : n, L k * u k| := le_abs_self _
@@ -338,7 +321,6 @@ private theorem log_character_bound_of_sign_weight {s : n → ℤˣ} {o : n → 
     (hu : ∀ i j, s i = 1 → s j = -1 → u i + 1 ≤ u j)
     (hB : ∀ i : n, |(u i : ℝ)| ≤ B) (hB₂ : 2⁻¹ ≤ B) (hx_sign : ∀ k : n, 0 ≤ (s k : ℝ) * x k)
     (hsum_x : ∑ k : n, x k = 0)
-    (hp_lt : ∀ k : n, 0 < 1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l)
     (hp_le : ∀ k : n, 0 < 1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l)
     (hpos_eq : 1 - τ * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = y - η)
     (hy : 1 ≤ y) (hη : 0 ≤ η) (hη' : η ≤ 2⁻¹) :
@@ -347,6 +329,11 @@ private theorem log_character_bound_of_sign_weight {s : n → ℤˣ} {o : n → 
         Real.log (1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l)) * u k) / 2 ≤
       2 * (B * η) - Real.log y * 2⁻¹ := by
   classical
+  have hp_lt (k : n) :
+      0 < 1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l := by
+    rcases Finset.filter_lt_eq_empty_or_exists_filter_le o k with h | ⟨m, h⟩
+    · simp [h]
+    · rw [h]; exact hp_le m
   -- Telescope `L k` across all indices (sum `0`) and across the `+1` indices (sum `log (y - η)`).
   let L (k : n) : ℝ :=
     Real.log (1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l) -
@@ -354,16 +341,7 @@ private theorem log_character_bound_of_sign_weight {s : n → ℤˣ} {o : n → 
   have hdiff (k : n) :
       (1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l) -
         (1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l) = -(τ * x k) := by
-    let _ : LinearOrder n := LinearOrder.lift' o ho_inj
-    let _ : LocallyFiniteOrderBot n :=
-      LocallyFiniteOrderBot.ofIic' n (fun a ↦ Finset.univ.filter (· ≤ a)) (fun _ _ ↦ by simp)
-    have hle_iff (a b : n) : a ≤ b ↔ o a ≤ o b := Iff.rfl
-    have hlt_iff (a b : n) : a < b ↔ o a < o b := Iff.rfl
-    have hsplit : Finset.univ.filter (fun l ↦ o l ≤ o k) =
-        insert k (Finset.univ.filter fun l ↦ o l < o k) := by
-      simp_rw [← hle_iff, ← hlt_iff, Finset.filter_ge_eq_Iic, Finset.filter_gt_eq_Iio]
-      exact (Finset.insert_Iio k).symm
-    rw [hsplit, Finset.sum_insert (by simp)]; ring
+    rw [Finset.filter_le_eq_insert_filter_lt ho_inj k, Finset.sum_insert (by simp)]; ring
   have hsum_all : ∑ k : n, L k = 0 := by
     simpa only [L, hsum_x, mul_zero, sub_zero, Real.log_one] using
       sum_sub_sum_filter_le_filter_lt (fun r : ℝ ↦ Real.log (1 - τ * r)) ho_inj x Finset.univ
@@ -397,34 +375,6 @@ private theorem log_character_bound_of_sign_weight {s : n → ℤˣ} {o : n → 
       linarith
     exact log_character_bound_of_nonneg hB hB₂ hsum_all hsign hsum_pos hlog_ge hy
 
-/-- Positivity of `1 - τ * ∑_{l ∈ q} x l` for any sign-downward-closed predicate `q` on a
-zero-sum, sign-coherent family `x` when `0 < 1 - τ * ∑_{s l = 1} x l`. -/
-private lemma one_sub_mul_sum_filter_pos {s : n → ℤˣ} {x : n → ℝ} {τ : ℝ}
-    (hx_sign : ∀ k : n, 0 ≤ (s k : ℝ) * x k) (hsum_x : ∑ k : n, x k = 0)
-    (hpos : 0 < 1 - τ * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k)
-    (q : n → Prop) [DecidablePred q] (hq : ∀ i j, s i = 1 → s j = -1 → q j → q i) :
-    0 < 1 - τ * ∑ l ∈ Finset.univ.filter q, x l := by
-  have hnn : 0 ≤ ∑ l ∈ Finset.univ.filter q, x l :=
-    sum_filter_nonneg_of_sum_eq_zero (S := Finset.univ) (p := fun k ↦ s k = 1) (q := q)
-      (fun i _ j _ hsi hsj hqj ↦ hq i j hsi (Int.units_ne_iff_eq_neg.mp hsj) hqj)
-      hsum_x (fun k _ hsk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k)).1 hsk)
-      (fun k _ hsk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k)).2 hsk)
-  have hle : ∑ l ∈ Finset.univ.filter q, x l ≤
-      ∑ l ∈ Finset.univ.filter (fun l ↦ s l = 1), x l := by
-    rw [Finset.sum_filter, Finset.sum_filter]
-    refine Finset.sum_le_sum fun l _ ↦ ?_
-    have hs := Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign l)
-    split_ifs with hql hsl hsl
-    · exact le_rfl
-    · exact hs.2 hsl
-    · exact hs.1 hsl
-    · exact le_rfl
-  rcases le_total τ 0 with hc | hc
-  · have hcmul := mul_nonpos_of_nonpos_of_nonneg hc hnn
-    linarith
-  · have hcmul := mul_le_mul_of_nonneg_left hle hc
-    linarith
-
 /-- **Completing-squares factorization with diagonal character decay.** Let `o : n → α` be an
 injective ranking into a linear order putting signs `+1` before `-1`, let `u : n → ℤ` have gap `1`
 across signs and `|u i| ≤ B` with `2⁻¹ ≤ B`, and let `v` be isotropic for
@@ -455,29 +405,32 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
   have hsum_x : ∑ k : n, x k = 0 := by
     simpa only [← hx] using
       sum_mul_norm_sq_eq_zero_of_isotropic (d := d) (by simpa [hd_def] using hv)
-  have hsum_pos_eq : 2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = ∑ k : n, ‖v k‖ ^ 2 :=
-    (two_mul_sum_filter_pos_eq_sum_abs hsum_x hx_sign).trans (Finset.sum_congr rfl fun k _ ↦ by
+  have hsum_pos_eq : 2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = ∑ k : n, ‖v k‖ ^ 2 := by
+    have hbal := Finset.two_nsmul_sum_filter_eq_sum_abs Finset.univ (p := fun k ↦ s k = 1) x hsum_x
+      (fun k _ hk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k)).1 hk)
+      (fun k _ hk ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k)).2 hk)
+    rw [two_nsmul, ← two_mul] at hbal
+    exact hbal.trans (Finset.sum_congr rfl fun k _ ↦ by
       rcases Int.units_eq_one_or (s k) with h | h <;> simp [hx, hd_def, h])
   have hpos_eq : 1 - 2 * t.re * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = y - η := by
     rw [← hsum_pos_eq] at ht; linarith
   -- 2. Verify positivity of all prefix Gram minors and invoke the completing-squares factorization.
-  have hp_lt (k : n) :
-      0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l :=
-    one_sub_mul_sum_filter_pos hx_sign hsum_x (by linarith) (fun l ↦ o l < o k)
-      (fun i j hi hj hjk ↦ (ho_pos i j hi hj).trans hjk)
   have hp_le (k : n) :
       0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l :=
-    one_sub_mul_sum_filter_pos hx_sign hsum_x (by linarith) (fun l ↦ o l ≤ o k)
-      (fun i j hi hj hjk ↦ (ho_pos i j hi hj).le.trans hjk)
+    one_sub_mul_sum_filter_pos (S := Finset.univ) (p := fun l ↦ s l = 1) (q := fun l ↦ o l ≤ o k)
+      (fun i _ j _ hi hj hjk ↦ (ho_pos i j hi (Int.units_ne_iff_eq_neg.mp hj)).le.trans hjk)
+      hsum_x
+      (fun l _ hl ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign l)).1 hl)
+      (fun l _ hl ↦ (Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign l)).2 hl)
+      (by linarith)
   obtain ⟨h, b, hb_tri, hb_det, h_eq, hb_diag⟩ :=
     exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular hd ho_inj
-      (by rwa [hd_coe]) (fun k ↦ by simpa only [hx] using hp_lt k)
-      (fun k ↦ by simpa only [hx] using hp_le k)
+      (by rwa [hd_coe]) (fun k ↦ by simpa only [hx] using hp_le k)
   refine ⟨⟨h.val, by simpa only [hd_coe] using h.property⟩, b, hb_tri, hb_det,
     by simpa only [hd_coe] using h_eq, ?_⟩
   -- 3. Exponentiate the logarithmic character bound to control `‖∏ k, b k k ^ u k‖`.
   have hlog_bound := log_character_bound_of_sign_weight ho_inj ho_pos hu hB hB₂ hx_sign hsum_x
-    hp_lt hp_le hpos_eq hy hη hη'
+    hp_le hpos_eq hy hη hη'
   calc ‖∏ k : n, b k k ^ u k‖
       = Real.exp ((∑ k : n,
           (Real.log (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l) -
