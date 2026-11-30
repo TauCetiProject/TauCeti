@@ -425,18 +425,6 @@ theorem spectralSequencePageXMap_comp_terminalMiddleIso_hom :
   rw [shortComplexMapOfHom_τ₂]
   exact spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom E₂ φ pq _ _ rfl rfl _ rfl
 
-/-- `EMap φ` is the map in homology of `shortComplexMapOfHom φ`. -/
-private theorem EMap_eq_homologyMap {i j k l : EInt} (f₁ : i ⟶ j) (f₂ : j ⟶ k) (f₃ : k ⟶ l)
-    (n₀ n₁ n₂ : ℤ) (hn₁ : n₀ + 1 = n₁) (hn₂ : n₁ + 1 = n₂) :
-    EMap φ f₁ f₂ f₃ n₀ n₁ n₂ hn₁ hn₂ =
-      ShortComplex.homologyMap (shortComplexMapOfHom φ f₁ f₂ f₃ n₀ n₁ n₂ hn₁ hn₂) := by
-  rw [← cancel_epi (X.πE f₁ f₂ f₃ n₀ n₁ n₂ hn₁ hn₂), πE_EMap]
-  dsimp only [πE]
-  -- as in `πE_EMap`, the short complexes `X.shortComplex` match the generic lemmas only up to
-  -- unfolding of instances, hence `erw`.
-  erw [Category.assoc, ShortComplex.homologyπ_naturality,
-    cyclesIso_inv_cyclesMap_shortComplexMapOfHom_assoc φ f₁ f₂ n₁ f₃ n₀ n₂ hn₁ hn₂]
-
 /-- The morphism of terminal page complexes induced by `φ`: the page map in the middle. -/
 private noncomputable def terminalPageComplexMap :
     X.terminalPageComplex pq ⟶ Y.terminalPageComplex pq where
@@ -466,24 +454,19 @@ theorem terminalPresentation_mapsTo :
   refine ((X.terminalPageComplex pq).homologyPresentation_mapsTo
     (terminalPageComplexMap φ pq)).mapIso ?_
   rw [EMap_eq_homologyMap]
+  -- `terminalPageComplexIso` lands in `terminalShortComplex`, which is `X.shortComplex …` only
+  -- after unfolding a definition, so `Functor.mapIso_hom` cannot rewrite the goal; restate it.
   change ShortComplex.homologyMap _ ≫ ShortComplex.homologyMap (Y.terminalPageComplexIso pq).hom =
     ShortComplex.homologyMap (X.terminalPageComplexIso pq).hom ≫
       ShortComplex.homologyMap (terminalShortComplexMap φ pq)
   rw [← ShortComplex.homologyMap_comp, ← ShortComplex.homologyMap_comp]
   congr 1
+  -- For the same reason the `simps` lemmas of `ShortComplex.isoMk` do not fire on the components
+  -- of `terminalPageComplexIso`; these are `𝟙`, `terminalMiddleIso` and `𝟙` by definition.
   ext
-  · simp only [ShortComplex.comp_τ₁, shortComplexMapOfHom_τ₁]
-    change (terminalShortComplexMap φ pq).τ₁ ≫ 𝟙 _ = 𝟙 _ ≫ _
-    rw [Category.comp_id, shortComplexMapOfHom_τ₁]
-    exact (Category.id_comp _).symm
-  · have h := spectralSequencePageXMap_comp_terminalMiddleIso_hom φ pq
-    rw [shortComplexMapOfHom_τ₂] at h
-    simp only [ShortComplex.comp_τ₂, shortComplexMapOfHom_τ₂]
-    exact h
-  · simp only [ShortComplex.comp_τ₃, shortComplexMapOfHom_τ₃]
-    change (terminalShortComplexMap φ pq).τ₃ ≫ 𝟙 _ = 𝟙 _ ≫ _
-    rw [Category.comp_id, shortComplexMapOfHom_τ₃]
-    exact (Category.id_comp _).symm
+  · exact (Category.comp_id _).trans (Category.id_comp _).symm
+  · exact spectralSequencePageXMap_comp_terminalMiddleIso_hom φ pq
+  · exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- **Naturality of the terminal cycles**: the morphism of initial pages induced by `φ` maps the
 terminal cycles of `X` into those of `Y`. -/
