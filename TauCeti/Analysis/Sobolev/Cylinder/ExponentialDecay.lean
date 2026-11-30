@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Cylinder.Parametrix
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Sqrt
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -41,10 +40,10 @@ The argument conjugates `D` by the weight. Multiplication by `β = e^{-κ(s)}` p
 applied to `β ζ` is `β` times the operator of the coefficient field `G - κ'(s) G ∘ sSlot`, which
 differs from `G` by at most `δ ‖G‖_∞` in essential supremum. For `δ` small this perturbed
 operator is invertible with inverse at most twice that of `D`, uniformly in `κ`
-(`ContinuousLinearMap.IsInvertible.norm_inverse_le_of_mul_norm_sub_lt`). Given `ξ` with
-`e^{κ} D ξ ∈ Lᵖ`, let `ζ` be the preimage of `e^{κ} D ξ` under the perturbed operator; then
-`D (β ζ) = D ξ`, so `ξ = β ζ` by injectivity of `D`, and `e^{κ} ξ` is `ζ` corrected by `κ' ζ` in
-the `s` slot.
+(`TauCeti.CylinderSobolev.isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le`).
+Given `ξ` with `e^{κ} D ξ ∈ Lᵖ`, let `ζ` be the preimage of `e^{κ} D ξ` under the perturbed
+operator; then `D (β ζ) = D ξ`, so `ξ = β ζ` by injectivity of `D`, and `e^{κ} ξ` is `ζ` corrected
+by `κ' ζ` in the `s` slot.
 
 ## Main results
 
@@ -100,9 +99,8 @@ private theorem norm_exp_smul_cutoffCoeff_exp_neg_le {κ : ℝ → ℝ} {z : ℝ
       (1 + |deriv κ z.1|) * ‖v‖ := by
   have h := apply_cutoffCoeff_exp_neg (ContinuousLinearMap.id ℝ (V × V × V)) hκ v
   rw [ContinuousLinearMap.id_apply] at h
-  rw [h, smul_smul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_smul,
-    add_apply, smul_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.id_apply, ContinuousLinearMap.id_apply, add_mul, one_mul]
+  rw [h, Real.exp_neg, smul_inv_smul₀ (Real.exp_ne_zero _), add_mul, one_mul]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
   have hsv : ‖sSlot V v‖ ≤ ‖v‖ := by simp [Prod.norm_def]
   refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
   rw [norm_smul, Real.norm_eq_abs, abs_neg]
@@ -126,35 +124,6 @@ private theorem jetOperator_jetOperator_cutoffCoeff_exp_neg_ae_eq
   rw [h₁, h₂, h₃, apply_cutoffCoeff_exp_neg (G z) (hκ z.1), Pi.add_apply]
 
 end Conjugation
-
-/-! ### Small perturbations with a uniform bound on the inverse -/
-
-/-- A perturbation of an invertible first-order operator by a coefficient field of essential
-supremum at most `ε`, with `‖D⁻¹‖ ε ≤ 1 / 2`, is invertible, with inverse at most `2 ‖D⁻¹‖`. -/
-private theorem isInvertible_and_norm_inverse_le [CompleteSpace V]
-    {G P : ℝ × ℝ → V × V × V →L[ℝ] W} (hG : MemLp G ∞ stripMeasure) (hP : MemLp P ∞ stripMeasure)
-    (hD : ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL).IsInvertible) {ε : ℝ}
-    (hε : 0 ≤ ε) (hPb : ∀ᵐ z ∂stripMeasure, ‖P z‖ ≤ ε)
-    (hsmall : ‖((jetOperator p stripMeasure G).comp (W1p V p).subtypeL).inverse‖ * ε ≤ 1 / 2) :
-    ((jetOperator p stripMeasure (G + P)).comp (W1p V p).subtypeL).IsInvertible ∧
-      ‖((jetOperator p stripMeasure (G + P)).comp (W1p V p).subtypeL).inverse‖ ≤
-        2 * ‖((jetOperator p stripMeasure G).comp (W1p V p).subtypeL).inverse‖ := by
-  have hnorm : ‖(jetOperator p stripMeasure (G + P)).comp (W1p V p).subtypeL -
-      (jetOperator p stripMeasure G).comp (W1p V p).subtypeL‖ ≤ ε := by
-    rw [jetOperator_add hG hP, ContinuousLinearMap.add_comp,
-      add_sub_cancel_left ((jetOperator p stripMeasure G).comp (W1p V p).subtypeL)]
-    refine ContinuousLinearMap.opNorm_le_bound _ hε fun x ↦ ?_
-    rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ← Submodule.norm_coe x]
-    exact norm_jetOperator_apply_le hP hPb _
-  set D := (jetOperator p stripMeasure G).comp (W1p V p).subtypeL
-  set M := ‖D.inverse‖
-  have hM : 0 ≤ M := ContinuousLinearMap.opNorm_nonneg _
-  have hMB : M * ‖(jetOperator p stripMeasure (G + P)).comp (W1p V p).subtypeL - D‖ ≤ 1 / 2 :=
-    (mul_le_mul_of_nonneg_left hnorm hM).trans hsmall
-  refine ⟨hD.of_mul_norm_sub_lt le_rfl (by linarith),
-    (hD.norm_inverse_le_of_mul_norm_sub_lt le_rfl (by linarith)).trans ?_⟩
-  rw [div_le_iff₀ (by linarith)]
-  nlinarith
 
 /-! ### The weighted estimate -/
 
@@ -214,7 +183,7 @@ private theorem coe_ae_eq_cutoffCoeff_exp_neg {G : ℝ × ℝ → V × V × V �
     filter_upwards [jetOperator_jetOperator_cutoffCoeff_exp_neg_ae_eq hG hκ₁ hβm hP
         (ζ : Lp (V × V × V) p stripMeasure), h] with z h₁ h₂
     simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, coe_cutoffL]
-    rw [h₁, h₂, smul_smul, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_smul]
+    rw [h₁, h₂, Real.exp_neg, inv_smul_smul₀ (Real.exp_ne_zero _)]
   rw [← hD hDy, coe_cutoffL]
   exact coeFn_jetOperator hβm _
 
@@ -269,7 +238,8 @@ theorem exists_pos_forall_eLpNorm_exp_smul_le [CompleteSpace V]
     have h : M * (δ * K) = M * K / (2 * (M + 1) * (K + 1)) := by simp only [δ]; ring
     rw [h, div_le_iff₀ (by positivity)]
     nlinarith
-  obtain ⟨hB, hBn⟩ := isInvertible_and_norm_inverse_le hG hP hD (by positivity) hPb hsmall
+  obtain ⟨hB, hBn⟩ := isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le hG hP hD
+    (by positivity) hPb hsmall
   set B := (jetOperator p stripMeasure (G + fun z ↦ -deriv κ z.1 • (G z).comp (sSlot V))).comp
     (W1p V p).subtypeL
   -- `ζ` solves the conjugated equation, and `ξ = e^{-κ} ζ`.
@@ -297,21 +267,6 @@ theorem exists_pos_forall_eLpNorm_exp_smul_le [CompleteSpace V]
 
 /-! ### Exponential decay away from the support of the data -/
 
-/-- The weight `δ √(1 + (s - a)²)`, a smooth function comparable to `δ |s - a|`, has slope at most
-`δ`. -/
-private theorem abs_deriv_mul_sqrt_one_add_sq_le {δ : ℝ} (hδ : 0 ≤ δ) (a s : ℝ) :
-    |deriv (fun s ↦ δ * √(1 + (s - a) ^ 2)) s| ≤ δ := by
-  have hq : 1 + (s - a) ^ 2 ≠ 0 := by positivity
-  have h₁ : HasDerivAt (fun s ↦ 1 + (s - a) ^ 2) (2 * (s - a)) s := by
-    convert (((hasDerivAt_id' s).sub_const a).pow 2).const_add 1 using 1
-    ring
-  have h : HasDerivAt (fun s ↦ δ * √(1 + (s - a) ^ 2)) (δ * ((s - a) / √(1 + (s - a) ^ 2))) s := by
-    convert (h₁.sqrt hq).const_mul δ using 2
-    field_simp
-  rw [h.deriv, abs_mul, abs_of_nonneg hδ, abs_div, abs_of_nonneg (Real.sqrt_nonneg _)]
-  exact mul_le_of_le_one_right hδ ((div_le_one₀ (Real.sqrt_pos.2 (by positivity))).2
-    (Real.abs_le_sqrt (by linarith [sq_nonneg (s - a)])))
-
 /-- **Exponential decay for invertible first-order operators on the cylinder.** Let `G` be an
 essentially bounded coefficient field whose operator `D : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, W)` is
 an isomorphism of Banach spaces. There are `δ > 0` and `C` such that, whenever `D ξ` vanishes
@@ -332,8 +287,11 @@ theorem exists_pos_forall_eLpNorm_exp_mul_abs_smul_le [CompleteSpace V]
   obtain ⟨δ, hδ, C, h⟩ := exists_pos_forall_eLpNorm_exp_smul_le hG hD
   refine ⟨δ, hδ, C * Real.toNNReal (Real.exp δ), fun a r x hx ↦ ?_⟩
   set κ : ℝ → ℝ := fun s ↦ δ * √(1 + (s - a) ^ 2)
-  have hκ : ContDiff ℝ 2 κ := contDiff_const.mul
-    ((contDiff_const.add ((contDiff_id.sub contDiff_const).pow 2)).sqrt fun s ↦ by positivity)
+  have hκ : ContDiff ℝ 2 κ :=
+    contDiff_const.mul (Real.contDiff_sqrt_one_add_sq.comp (contDiff_id.sub contDiff_const))
+  have hκ' (s : ℝ) : |deriv κ s| ≤ δ := by
+    rw [deriv_comp_sub_const (f := fun t ↦ δ * √(1 + t ^ 2))]
+    exact (Real.abs_deriv_mul_sqrt_one_add_sq_le δ (s - a)).trans_eq (abs_of_pos hδ)
   have hκb : BddBelow (range κ) := ⟨0, by rintro _ ⟨s, rfl⟩; positivity⟩
   -- `√(1 + u²)` lies between `|u|` and `|u| + 1`.
   have habs (u : ℝ) : |u| ≤ √(1 + u ^ 2) := Real.abs_le_sqrt (by linarith [sq_nonneg u])
@@ -368,7 +326,7 @@ theorem exists_pos_forall_eLpNorm_exp_mul_abs_smul_le [CompleteSpace V]
     exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left
       ((hsq _).trans (by linarith)) hδ.le)) (norm_nonneg _)
   calc _ ≤ _ := hle₁
-    _ ≤ _ := h hκ hκb (abs_deriv_mul_sqrt_one_add_sq_le hδ.le a) x
+    _ ≤ _ := h hκ hκb hκ' x
     _ ≤ C * (ENNReal.ofReal (Real.exp (δ * (r + 1))) *
           eLpNorm (jetOperator p stripMeasure G (x : Lp (V × V × V) p stripMeasure)) p
             stripMeasure) := by gcongr
