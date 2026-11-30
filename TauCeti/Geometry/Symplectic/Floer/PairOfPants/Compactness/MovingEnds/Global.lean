@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.Manifold.Affine
 import Mathlib.Algebra.Order.Field.Pi
 import TauCeti.Data.ENNReal.NatCastDiv
-import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.Compactness.Compact
