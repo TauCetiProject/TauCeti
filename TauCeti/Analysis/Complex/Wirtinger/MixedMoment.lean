@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.NewtonIdentities
 public import TauCeti.MeasureTheory.Measure.NewtonMoments
-public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+public import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # The remainder of the equation of the Newton coefficients in `Lᵖ`
@@ -104,23 +104,20 @@ theorem eLpNorm_conjWirtingerDeriv_add_esymm_erase_le_of_newton {b M Q : ℕ →
     (conjWirtingerDeriv (M k) x + (k * M k x) • ν x + (k * Q (k - 1) x) • μ x)
   rcases K.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
   · simp
-  -- Without measurability `‖A_j‖_{Lᵖ(K)}` is infinite.
-  by_cases! hA : ¬AEStronglyMeasurable A (ρ.restrict K)
-  · simp [eLpNorm_of_not_aestronglyMeasurable hA]
+  -- Without a finite `‖A_j‖_{Lᵖ(K)}` there is nothing to prove.
+  by_cases hA : eLpNorm A p (ρ.restrict K) = ⊤
+  · simp [hA]
   -- The constants are nonnegative, as bounds of norms at a point of `K`.
   have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB x₀ hx₀ 0 hj)
   have hη₀ : 0 ≤ η := (norm_nonneg _).trans (hq x₀ hx₀ 0 hj)
-  have hΛ₀ : 0 ≤ Λ := (norm_nonneg _).trans (hμ x₀ hx₀)
   -- At each point of `K` the remainder is `A_j` up to `μ` times the Newton combination of the
   -- mixed-moment errors, of norm at most `j B η Λ`.
-  have hpt : ∀ x ∈ K, ‖conjWirtingerDeriv (b j) x + (j * b j x) • ν x +
-      ((R x).map fun w ↦ conj w * ((R x).erase w).esymm (j - 1)).sum • μ x‖ ≤
-        ‖A x‖ + j * B * η * Λ := by
+  have hpt : ∀ x ∈ K, ‖(conjWirtingerDeriv (b j) x + (j * b j x) • ν x +
+      ((R x).map fun w ↦ conj w * ((R x).erase w).esymm (j - 1)).sum • μ x) - A x‖ ≤
+        j * B * η * Λ := by
     intro x hx
     rw [conjWirtingerDeriv_add_esymm_erase_eq_of_newton (hb₀ x hx) (hb x hx) (hM x hx) (ν x)
-      (μ x) (fun ℓ ↦ Q ℓ x) (hR x hx) hj]
-    refine (norm_sub_le _ _).trans (add_le_add_right ?_ _)
-    rw [norm_smul]
+      (μ x) (fun ℓ ↦ Q ℓ x) (hR x hx) hj, sub_sub_cancel_left, norm_neg, norm_smul]
     have hsum : ‖∑ k ∈ Icc 1 j, (-1) ^ (k - 1) * b (j - k) x *
         (Q (k - 1) x - ((R x).map fun w ↦ w ^ (k - 1) * conj w).sum)‖ ≤ j * (B * η) := by
       refine (norm_sum_le_of_le (n := fun _ ↦ B * η) _ fun k hk ↦ ?_).trans_eq (by simp)
@@ -129,19 +126,8 @@ theorem eLpNorm_conjWirtingerDeriv_add_esymm_erase_le_of_newton {b M Q : ℕ →
       exact mul_le_mul (hB x hx _ (by omega)) (hq x hx _ (by omega)) (norm_nonneg _) hB₀
     rw [show (j : ℝ) * B * η * Λ = j * (B * η) * Λ by ring]
     exact mul_le_mul hsum (hμ x hx) (norm_nonneg _) (by positivity)
-  have hc : 0 ≤ (j : ℝ) * B * η * Λ := by positivity
-  calc eLpNorm _ p (ρ.restrict K)
-      ≤ eLpNorm (fun x ↦ ‖A x‖ + j * B * η * Λ) p (ρ.restrict K) :=
-        eLpNorm_mono_ae_real hr ((ae_restrict_mem hK).mono hpt)
-    _ ≤ eLpNorm (fun x ↦ ‖A x‖) p (ρ.restrict K) +
-          eLpNorm (fun _ ↦ (j : ℝ) * B * η * Λ) p (ρ.restrict K) :=
-        eLpNorm_add_le hp
-    _ ≤ eLpNorm A p (ρ.restrict K) + ρ K ^ p.toReal⁻¹ * ENNReal.ofReal (j * B * η * Λ) := by
-        rw [eLpNorm_norm A hA]
-        gcongr
-        simpa [Measure.restrict_apply_univ] using eLpNorm_le_of_ae_bound (p := p)
-          (μ := ρ.restrict K) (aestronglyMeasurable_const (b := (j : ℝ) * B * η * Λ))
-          (ae_of_all _ fun _ ↦ (Real.norm_of_nonneg hc).le)
+  rw [add_comm, ← ENNReal.coe_toNNReal hA]
+  exact eLpNorm_restrict_le_of_norm_sub_le hp hK hr hpt (by rw [ENNReal.coe_toNNReal hA])
 
 /-- The Newton coefficients `b_i`, `i ≤ j`, of a signed measure `σ - τ` of mass `m` carried by the
 closed disc of radius `R ≥ 0`, with negative part `τ(ℂ) ≤ 1`, are bounded by `((m + 3) R + 1)ʲ`. -/
