@@ -94,9 +94,11 @@ theorem measurableSet_setOf_forall_mem [Countable ι] {s : ∀ i, Set (β i)}
 
 /-- The inclusion `PiLp.single p i` of the `i`-th coordinate is measurable. -/
 theorem measurable_single [DecidableEq ι] [∀ i, Zero (β i)] (i : ι) :
-    Measurable (single p (β := β) i) :=
-  -- `PiLp.single p i` is `toLp p` applied to `Pi.single i`, which is `Function.update 0 i`.
-  (WithLp.measurable_toLp p _).comp (measurable_update 0 (a := i))
+    Measurable (single p (β := β) i) := by
+  rw [show single p (β := β) i = WithLp.toLp p ∘ Pi.single i from
+    funext fun a ↦ (toLp_single p i a).symm]
+  -- `Pi.single i` is defined as `Function.update 0 i`.
+  exact (WithLp.measurable_toLp p _).comp (measurable_update 0)
 
 end Coordinates
 
