@@ -71,8 +71,7 @@ theorem eventually_norm_le_inv_pow_of_hasLaplace_dslope {E : Type*} [NormedAddCo
     rw [← Real.sqrt_sq (x := u ^ (B + 2)) (by positivity), ← pow_mul, ← hexponent]
     exact Real.sqrt_le_sqrt (by simpa only [Nat.cast_add, Nat.cast_one] using hfloor.le)
   have hcancel (n : ℕ) : u * (u ^ (n + 1))⁻¹ = (u ^ n)⁻¹ := by
-    rw [pow_succ]
-    field_simp
+    rw [pow_succ, mul_inv_rev, mul_inv_cancel_left₀ hu₀.ne']
   have herror : ‖c - f u‖ ≤ (K : ℝ) * (u ^ (B + 1))⁻¹ := calc
     _ ≤ (K : ℝ) * √(k + 1 : ℕ) / H := happrox
     _ = (K : ℝ) * u / √(k + 1 : ℕ) := by
