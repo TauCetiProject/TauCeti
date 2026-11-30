@@ -13,11 +13,11 @@ import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 For a map `A` out of a finite-dimensional inner product space, the squared Hilbert–Schmidt
 norm of `A† A - 1` bounds the dimension of its kernel. Consequently the image of any
-subspace loses at most that much dimension. Applied to a subspace of new forms, this shows
-that the Poincaré map is nonzero there as soon as the defect is smaller than the dimension
-of the new subspace.
+subspace loses at most that much dimension, and the map is nonzero on any subspace whose
+dimension exceeds the defect. This strict criterion is the shape used to show that a
+Poincaré-type map is nonzero on a subspace of new forms whose dimension exceeds the defect.
 
-The Poincaré-series application is from Levent Alpöge's `Formalism.MainNotions.Lnk.dall_pos`
+This nonvanishing argument follows Levent Alpöge's `Formalism.MainNotions.Lnk.dall_pos`
 and `Formalism.MainNotions.Lnk.unfolding_constant_pos_of_diagonal` in
 [`TopDensityNGeSixteen.lean`][formalproof].
 
