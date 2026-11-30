@@ -89,6 +89,23 @@ private lemma zero_rpow_mul_zero_rpow_one_sub (α : ℝ) : (0 : ℝ≥0∞) ^ α
   · rw [ENNReal.zero_rpow_of_pos h, zero_mul]
   · rw [ENNReal.zero_rpow_of_pos (y := 1 - α) (by linarith), mul_zero]
 
+/-- In `ℝ≥0∞`, a real power distributes over a product whose right factor is neither `0`
+nor `∞`. -/
+private lemma mul_rpow_of_ne_zero_of_ne_top (c : ℝ≥0∞) {r : ℝ≥0∞} (hr0 : r ≠ 0) (hr : r ≠ ∞)
+    (z : ℝ) : (c * r) ^ z = c ^ z * r ^ z := by
+  rw [ENNReal.mul_rpow_eq_ite, ite_eq_right_iff]
+  simp [hr0, hr]
+
+/-- The exponent identity `(p^α q^(1-α))^(1/α) q^(1 - 1/α) = p` behind the lower bound for
+`α ≥ 1`, valid where `0 < q < ∞`. -/
+private lemma rpow_mul_rpow_one_sub_rpow_inv_mul_rpow (p : ℝ≥0∞) {q : ℝ≥0∞} (hq0 : q ≠ 0)
+    (hq : q ≠ ∞) {α : ℝ} (hα : α ≠ 0) :
+    (p ^ α * q ^ (1 - α)) ^ α⁻¹ * q ^ (1 - α⁻¹) = p := by
+  rw [mul_rpow_of_ne_zero_of_ne_top _ (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hq0) hq).ne'
+      (ENNReal.rpow_ne_top_of_ne_zero hq0 hq), ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
+    mul_inv_cancel₀ hα, ENNReal.rpow_one, mul_assoc, ← ENNReal.rpow_add _ _ hq0 hq,
+    show (1 - α) * α⁻¹ + (1 - α⁻¹) = 0 by field_simp; ring, ENNReal.rpow_zero, mul_one]
+
 private lemma measurable_rnDeriv_rpow_mul_rpow (α : ℝ) (P Q μ : Measure X) :
     Measurable fun x ↦ P.rnDeriv μ x ^ α * Q.rnDeriv μ x ^ (1 - α) :=
   ((P.measurable_rnDeriv μ).pow_const α).mul ((Q.measurable_rnDeriv μ).pow_const (1 - α))
@@ -110,10 +127,8 @@ theorem hellingerIntegral_eq_lintegral {P Q μ : Measure X} [SigmaFinite P] [Sig
   set r := (P + Q).rnDeriv μ x
   by_cases hr0 : r = 0
   · rw [hr0, mul_zero, mul_zero, zero_mul, zero_rpow_mul_zero_rpow_one_sub]
-  have hmul (c : ℝ≥0∞) (z : ℝ) : (c * r) ^ z = c ^ z * r ^ z := by
-    rw [ENNReal.mul_rpow_eq_ite, ite_eq_right_iff]
-    simp [hr0, hr.ne]
-  rw [hmul, hmul, mul_mul_mul_comm, ← ENNReal.rpow_add _ _ hr0 hr.ne, add_sub_cancel,
+  rw [mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne, mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne,
+    mul_mul_mul_comm, ← ENNReal.rpow_add _ _ hr0 hr.ne, add_sub_cancel,
     ENNReal.rpow_one, mul_comm]
 
 /-- The Hellinger integral of a σ-finite measure with itself is its total mass, for every
@@ -162,11 +177,8 @@ theorem hellingerIntegral_eq_lintegral_rnDeriv_rpow {P Q : Measure X} [SigmaFini
         filter_upwards [h0, Q.rnDeriv_lt_top (P + Q)] with x h0x hq
         by_cases hq0 : Q.rnDeriv (P + Q) x = 0
         · rw [h0x hq0, hq0, zero_mul]
-        have hmul : (P.rnDeriv (P + Q) x * (Q.rnDeriv (P + Q) x)⁻¹) ^ α =
-            P.rnDeriv (P + Q) x ^ α * (Q.rnDeriv (P + Q) x)⁻¹ ^ α := by
-          rw [ENNReal.mul_rpow_eq_ite, ite_eq_right_iff]
-          simp [hq0, hq.ne]
-        rw [div_eq_mul_inv, hmul, ENNReal.inv_rpow, ENNReal.rpow_sub _ _ hq0 hq.ne,
+        rw [div_eq_mul_inv, mul_rpow_of_ne_zero_of_ne_top _ (ENNReal.inv_ne_zero.mpr hq.ne)
+          (ENNReal.inv_ne_top.mpr hq0), ENNReal.inv_rpow, ENNReal.rpow_sub _ _ hq0 hq.ne,
           ENNReal.rpow_one, div_eq_mul_inv]
         ring
     _ = ∫⁻ x, (P.rnDeriv (P + Q) x / Q.rnDeriv (P + Q) x) ^ α ∂Q :=
@@ -262,21 +274,17 @@ theorem mul_le_hellingerIntegral_add_mul {P Q : Measure X} [SigmaFinite P] [Sigm
           (p ^ α * q ^ (1 - α)) q
           (by rw [← Real.toNNReal_add hw₁ hw₂, add_sub_cancel, Real.toNNReal_one])
         rw [Real.coe_toNNReal _ hw₁, Real.coe_toNNReal _ hw₂,
-          ENNReal.mul_rpow_of_ne_top (ENNReal.rpow_ne_top_of_nonneg hα0.le hp.ne)
-            (ENNReal.rpow_ne_top_of_nonneg' (pos_iff_ne_zero.mpr hq0) hq.ne),
-          ← ENNReal.rpow_mul, ← ENNReal.rpow_mul, mul_inv_cancel₀ hα0.ne', ENNReal.rpow_one,
-          mul_assoc, ← ENNReal.rpow_add _ _ hq0 hq.ne,
-          show (1 - α) * α⁻¹ + (1 - α⁻¹) = 0 by field_simp; ring, ENNReal.rpow_zero,
-          mul_one] at hamgm
+          rpow_mul_rpow_one_sub_rpow_inv_mul_rpow p hq0 hq.ne hα0.ne'] at hamgm
         calc ENNReal.ofReal α * p
             ≤ ENNReal.ofReal α * (ENNReal.ofReal α⁻¹ * (p ^ α * q ^ (1 - α)) +
                 ENNReal.ofReal (1 - α⁻¹) * q) := by gcongr; exact hamgm
           _ = p ^ α * q ^ (1 - α) + ENNReal.ofReal (α - 1) * q := by
-            rw [mul_add, ← mul_assoc (ENNReal.ofReal α) (ENNReal.ofReal α⁻¹),
-              ← mul_assoc (ENNReal.ofReal α) (ENNReal.ofReal (1 - α⁻¹)),
-              ← ENNReal.ofReal_mul hα0.le,
-              ← ENNReal.ofReal_mul hα0.le, mul_inv_cancel₀ hα0.ne', ENNReal.ofReal_one, one_mul,
-              mul_sub, mul_one, mul_inv_cancel₀ hα0.ne']
+            have h₁ : ENNReal.ofReal α * ENNReal.ofReal α⁻¹ = 1 := by
+              rw [← ENNReal.ofReal_mul hα0.le, mul_inv_cancel₀ hα0.ne', ENNReal.ofReal_one]
+            have h₂ : ENNReal.ofReal α * ENNReal.ofReal (1 - α⁻¹) = ENNReal.ofReal (α - 1) := by
+              rw [← ENNReal.ofReal_mul hα0.le]; congr 1; field_simp
+            rw [mul_add, ← mul_assoc _ (ENNReal.ofReal α⁻¹), h₁, one_mul,
+              ← mul_assoc _ (ENNReal.ofReal (1 - α⁻¹)), h₂]
     _ = hellingerIntegral α P Q + ENNReal.ofReal (α - 1) * Q univ := by
         rw [lintegral_add_left (measurable_rnDeriv_rpow_mul_rpow α P Q (P + Q)),
           lintegral_const_mul _ (Q.measurable_rnDeriv _),
