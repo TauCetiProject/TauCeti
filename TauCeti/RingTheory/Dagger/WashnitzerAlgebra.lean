@@ -12,8 +12,6 @@ public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Coefficients
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Radius
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Units
 
-import Mathlib.Analysis.Normed.Ring.Units
-
 /-!
 # The Monsky–Washnitzer algebra of overconvergent power series
 
@@ -69,7 +67,7 @@ the Tate algebra `T = R{X/1}` and carries the restricted Gauss norm.
   `TauCeti.Dagger.eventually_isRestricted_forall_norm_coeff_mul_pow_lt` at every radius close
   enough to `1`.
 * `TauCeti.Dagger.isUnit_washnitzerAlgebra_iff` and
-  `TauCeti.Dagger.washnitzerAlgebra.isUnit_toTate_iff`: over a complete ultrametric field an
+  `TauCeti.Dagger.washnitzerAlgebra.isUnit_toTate_iff`: over an ultrametric field an
   overconvergent series is a unit of `W` iff it is a unit of the Tate algebra, iff its constant
   coefficient is nonzero and strictly dominates all others, so `toTate` is a local homomorphism
   (`TauCeti.Dagger.washnitzerAlgebra.isLocalHom_toTate`). In Gauss norm form,
@@ -534,9 +532,7 @@ private theorem constantCoeff_ne_zero_of_isUnit_toTate {f : washnitzerAlgebra σ
   (hf.map (constantCoeff.comp
     (IsRestricted.subring (R := K) (fun _ : σ ↦ (1 : ℝ))).subtype)).ne_zero
 
-variable [CompleteSpace K]
-
-/-- **Units of the Monsky–Washnitzer algebra.** Over a complete ultrametric normed field, an
+/-- **Units of the Monsky–Washnitzer algebra.** Over an ultrametric normed field, an
 overconvergent series is a unit of `W` iff its constant coefficient is nonzero and strictly
 dominates the norm of every other coefficient. -/
 theorem isUnit_washnitzerAlgebra_iff (f : washnitzerAlgebra σ K) :
@@ -597,16 +593,39 @@ theorem isUnit_washnitzerAlgebra_iff_norm_sub_lt (f : washnitzerAlgebra σ K) :
     ← forall_norm_coeff_sub_C_lt_iff]
   simp [coe_algebraMap_isRestrictedSubring]
 
-/-- **Small perturbations of `1` are units.** Over a complete ultrametric normed field, for every
+/-- **Small perturbations of `1` are units.** Over an ultrametric normed field, for every
 overconvergent series `f`, `1 + c • f` is a unit of the Monsky–Washnitzer algebra for all scalars
 `c` near `0`. -/
 theorem washnitzerAlgebra.eventually_isUnit_one_add_smul (f : washnitzerAlgebra σ K) :
     ∀ᶠ c in 𝓝 (0 : K), IsUnit (1 + c • f) := by
-  -- Units of the complete Tate algebra form an open set containing `1 = 1 + 0 • f`.
-  have hcont : Continuous fun c : K ↦ 1 + c • washnitzerAlgebra.toTate σ K f :=
-    continuous_const.add (continuous_id.smul continuous_const)
-  filter_upwards [(hcont.tendsto 0).eventually (Units.isOpen.mem_nhds (by simp))] with c hc
-  exact (washnitzerAlgebra.isUnit_toTate_iff _).1 (by simpa using hc)
+  -- Once `‖c‖ M < 1` for a bound `M` on the coefficients of `f`, every coefficient of `c • f` has
+  -- norm less than one, so the constant coefficient `1 + c f(0)` has norm one and dominates.
+  set M := ‖washnitzerAlgebra.toTate σ K f‖
+  have hM (t : σ →₀ ℕ) : ‖coeff t (f : MvPowerSeries σ K)‖ ≤ M := by
+    simpa using MvPowerSeries.norm_coeff_mul_prod_le (washnitzerAlgebra.toTate σ K f) t
+  have hc : ∀ᶠ c in 𝓝 (0 : K), ‖c‖ * M < 1 :=
+    ((continuous_norm.mul continuous_const).tendsto' (0 : K) 0 (by simp)).eventually
+      (gt_mem_nhds zero_lt_one)
+  filter_upwards [hc] with c hc
+  have hlt (t : σ →₀ ℕ) : ‖c * coeff t (f : MvPowerSeries σ K)‖ < 1 := by
+    rw [norm_mul]
+    exact (mul_le_mul_of_nonneg_left (hM t) (norm_nonneg c)).trans_lt hc
+  have h0 : ‖1 + c * constantCoeff (f : MvPowerSeries σ K)‖ = 1 := by
+    have h := hlt 0
+    rw [coeff_zero_eq_constantCoeff_apply] at h
+    rw [IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm (by simpa using h.ne'), norm_one,
+      max_eq_left h.le]
+  have hcoe : ((1 + c • f : washnitzerAlgebra σ K) : MvPowerSeries σ K) =
+      1 + c • (f : MvPowerSeries σ K) := rfl
+  have hconst : constantCoeff ((1 + c • f : washnitzerAlgebra σ K) : MvPowerSeries σ K) =
+      1 + c * constantCoeff (f : MvPowerSeries σ K) := by
+    rw [hcoe, map_add, map_one, constantCoeff_smul, smul_eq_mul]
+  classical
+  refine (isUnit_washnitzerAlgebra_iff _).2 ⟨fun h ↦ ?_, fun t ht ↦ ?_⟩
+  · rw [hconst] at h
+    simp [h] at h0
+  · rw [hconst, h0, hcoe, map_add, coeff_one, ite_eq_right ht, zero_add, coeff_smul]
+    exact hlt t
 
 end Units
 

@@ -54,7 +54,7 @@ namespace TauCeti.Dagger.washnitzerAlgebra
 
 open _root_.MvPowerSeries
 
-variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+variable {K : Type*} [NormedField K] [IsUltrametricDist K]
 
 local notation "W " σ:max => washnitzerAlgebra σ K
 
@@ -87,6 +87,8 @@ private theorem jacobson_option_eq_bot {σ : Type*} :
   have hlt := hu.2 (t + Finsupp.single none 1) (by simp)
   rw [h0, h1] at hlt
   exact hlt.false
+
+variable [CompleteSpace K]
 
 /-- The inductive step: if `K⟨X⟩†` is Jacobson, so is `K⟨X, Y⟩†`. -/
 private theorem isJacobsonRing_option {σ : Type*} [Finite σ] [IsJacobsonRing (W σ)] :

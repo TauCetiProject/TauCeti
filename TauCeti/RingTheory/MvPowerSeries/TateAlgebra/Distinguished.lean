@@ -22,8 +22,8 @@ restricted power series in `Y` over the Tate algebra in the variables `σ`
 this picture: its dominant coefficients may all involve the other variables. This file shows that
 an isometric `R`-algebra automorphism of the Tate algebra repairs this. Every nonzero series is
 carried to one which is distinguished in `Y`, and whose dominant `Y`-coefficient differs from a
-constant of the same norm by less than that norm. Over a complete nonarchimedean field this
-dominant coefficient is therefore a unit.
+constant of the same norm by less than that norm. Over a nonarchimedean field this dominant
+coefficient is therefore a unit.
 
 This is the input that Weierstrass division in `Y`, with coefficients in the Tate algebra in the
 remaining variables, needs in order to prove that Tate algebras are noetherian.
@@ -55,8 +55,8 @@ automorphism distinguishing all of them at once.
 * `TauCeti.MvPowerSeries.exists_restrictedTriangularEquiv_forall_isDistinguished_isUnit` and
   `TauCeti.MvPowerSeries.exists_algEquiv_forall_isDistinguished_isUnit`, with their single-series
   cases `TauCeti.MvPowerSeries.exists_restrictedTriangularEquiv_isDistinguished_isUnit` and
-  `TauCeti.MvPowerSeries.exists_algEquiv_isDistinguished_isUnit`: over a complete nonarchimedean
-  field, the dominant coefficients are moreover units.
+  `TauCeti.MvPowerSeries.exists_algEquiv_isDistinguished_isUnit`: over a nonarchimedean field,
+  the dominant coefficients are moreover units.
 * `TauCeti.MvPowerSeries.isDistinguished_isUnit_of_norm_coeff_lt`: at any radii, a series over
   restricted series is distinguished with a unit coefficient when the constant term of that
   coefficient strictly dominates all other weighted coefficients.
@@ -414,13 +414,13 @@ theorem exists_restrictedTriangularEquiv_isDistinguished [Finite σ] (f : ExtraT
 end
 
 /-- **Distinguishing automorphisms of Tate algebras over a field, for finitely many series at
-once.** Over a complete nonarchimedean field `K`, for finite `σ` and a finite family `f` of
+once.** Over a nonarchimedean field `K`, for finite `σ` and a finite family `f` of
 nonzero elements of the Tate algebra in the variables `Option σ`, a single triangular
 automorphism `Y ↦ Y`, `Xᵢ ↦ Xᵢ + Y ^ α i` carries every `f j` to a series which, as a restricted
 series in the variable `Y = none` over the Tate algebra in the variables `σ`, is distinguished of
 some degree `s` with a unit coefficient in degree `s`. -/
 theorem exists_restrictedTriangularEquiv_forall_isDistinguished_isUnit {K : Type*}
-    [NormedField K] [IsUltrametricDist K] [CompleteSpace K] [Finite σ] {ι : Type*} [Finite ι]
+    [NormedField K] [IsUltrametricDist K] [Finite σ] {ι : Type*} [Finite ι]
     (f : ι → IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1)) (hf : ∀ j, f j ≠ 0) :
     ∃ (α : σ → ℕ) (hα : ∀ i, α i ≠ 0), ∀ j, ∃ s : ℕ,
       PowerSeries.IsDistinguished 1 s (restrictedOptionEquiv
@@ -432,25 +432,18 @@ theorem exists_restrictedTriangularEquiv_forall_isDistinguished_isUnit {K : Type
   obtain ⟨α, hα, h⟩ := exists_restrictedTriangularEquiv_forall_isDistinguished f hf
   refine ⟨α, hα, fun j ↦ ?_⟩
   obtain ⟨s, a, ha, hd, hclose⟩ := h j
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    exact hf j (norm_eq_zero.mp (by simpa using ha.symm))
-  let u : (IsRestricted.subring (R := K) (fun _ : σ ↦ 1))ˣ :=
-    Units.map (algebraMap K _).toMonoidHom (Units.mk0 a ha0)
-  have hu : ‖((u⁻¹ : (IsRestricted.subring (R := K) (fun _ : σ ↦ 1))ˣ) :
-      IsRestricted.subring (R := K) (fun _ : σ ↦ 1))‖⁻¹ = ‖f j‖ := by
-    simp [u, norm_algebraMap', ha]
-  exact ⟨s, hd, (Units.ofNearby u _ (hu ▸ hclose)).isUnit⟩
+  rw [algebraMap_isRestrictedSubring_eq_mk_C, ← ha] at hclose
+  exact ⟨s, hd, isUnit_of_norm_sub_C_lt hclose⟩
 
-/-- **Distinguishing automorphisms of Tate algebras over a field.** Over a complete
-nonarchimedean field `K`, every nonzero element `f` of the Tate algebra in the variables
+/-- **Distinguishing automorphisms of Tate algebras over a field.** Over a nonarchimedean
+field `K`, every nonzero element `f` of the Tate algebra in the variables
 `Option σ`, for finite `σ`, is carried by a triangular automorphism `Y ↦ Y`, `Xᵢ ↦ Xᵢ + Y ^ α i`
 to a series which, as a restricted series in the variable `Y = none` over the Tate algebra in the
 variables `σ`, is distinguished of some degree `s` with a unit coefficient in degree `s`. These are
 the hypotheses of Weierstrass division and preparation over the Tate algebra in the variables
 `σ`. -/
 theorem exists_restrictedTriangularEquiv_isDistinguished_isUnit {K : Type*} [NormedField K]
-    [IsUltrametricDist K] [CompleteSpace K] [Finite σ]
+    [IsUltrametricDist K] [Finite σ]
     (f : IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1)) (hf : f ≠ 0) :
     ∃ (α : σ → ℕ) (hα : ∀ i, α i ≠ 0) (s : ℕ),
       PowerSeries.IsDistinguished 1 s (restrictedOptionEquiv
@@ -468,7 +461,7 @@ once**, in the form consumed by Weierstrass division: some `K`-algebra automorph
 member of a finite family of nonzero elements distinguished in the variable `none`, each with a
 unit coefficient in its distinguished degree. -/
 theorem exists_algEquiv_forall_isDistinguished_isUnit {K : Type*} [NormedField K]
-    [IsUltrametricDist K] [CompleteSpace K] [Finite σ] {ι : Type*} [Finite ι]
+    [IsUltrametricDist K] [Finite σ] {ι : Type*} [Finite ι]
     (f : ι → IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1)) (hf : ∀ j, f j ≠ 0) :
     ∃ e : IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1) ≃ₐ[K]
         IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1), ∀ j, ∃ s : ℕ,
@@ -483,8 +476,7 @@ theorem exists_algEquiv_forall_isDistinguished_isUnit {K : Type*} [NormedField K
 Weierstrass division: some `K`-algebra automorphism makes a nonzero element distinguished in the
 variable `none`, with a unit coefficient in the distinguished degree. -/
 theorem exists_algEquiv_isDistinguished_isUnit {K : Type*} [NormedField K] [IsUltrametricDist K]
-    [CompleteSpace K] [Finite σ] (f : IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1))
-    (hf : f ≠ 0) :
+    [Finite σ] (f : IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1)) (hf : f ≠ 0) :
     ∃ (e : IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1) ≃ₐ[K]
         IsRestricted.subring (R := K) (fun _ : Option σ ↦ 1)) (s : ℕ),
       PowerSeries.IsDistinguished 1 s (restrictedOptionEquiv (e f) :
@@ -496,7 +488,7 @@ theorem exists_algEquiv_isDistinguished_isUnit {K : Type*} [NormedField K] [IsUl
 
 section Field
 
-variable {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
+variable {K : Type*} [NormedField K] [IsUltrametricDist K]
 
 /-- A series over a ring of restricted series is distinguished of degree `s` at radius `r > 0`,
 with a unit coefficient in degree `s`, when the constant term `a` of that coefficient strictly
