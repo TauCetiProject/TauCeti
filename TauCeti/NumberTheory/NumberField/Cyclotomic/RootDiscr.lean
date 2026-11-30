@@ -84,6 +84,34 @@ theorem Rat.rootDiscr_le (n : ℕ) [NeZero n] (F : Type*) [Field F] [NumberField
     _ = n := Real.pow_rpow_inv_natCast (Nat.cast_nonneg n)
       (Nat.totient_pos.mpr (NeZero.pos n)).ne'
 
+/-- The root discriminant of an even-level cyclotomic field over `ℚ` is at most half the
+level. The prime `2` alone contributes the factor of two in the discriminant formula. -/
+theorem Rat.rootDiscr_le_half (n : ℕ) [NeZero n] (F : Type*) [Field F] [NumberField F]
+    [IsCyclotomicExtension {n} ℚ F] (hn : 2 ∣ n) : rootDiscr F ≤ (n : ℝ) / 2 := by
+  have htwo : 2 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two, hn, NeZero.ne n⟩
+  have hdvd : 2 ^ n.totient ∣ (∏ p ∈ n.primeFactors, p ^ (n.totient / (p - 1))) := by
+    simpa using Finset.dvd_prod_of_mem (fun p : ℕ ↦ p ^ (n.totient / (p - 1))) htwo
+  have hden : 2 ^ n.totient ≤ ∏ p ∈ n.primeFactors, p ^ (n.totient / (p - 1)) :=
+    Nat.le_of_dvd (Finset.prod_pos fun p hp ↦ pow_pos (Nat.prime_of_mem_primeFactors hp).pos _) hdvd
+  have habs : ((NumberField.discr F).natAbs : ℝ) ≤ ((n : ℝ) / 2) ^ n.totient := by
+    have h : n ^ n.totient / (∏ p ∈ n.primeFactors, p ^ (n.totient / (p - 1))) ≤
+        n ^ n.totient / 2 ^ n.totient :=
+      Nat.div_le_div_left hden (by positivity)
+    rw [Rat.natAbs_discr n F]
+    obtain ⟨m, hm⟩ := hn
+    have heq : n ^ n.totient / 2 ^ n.totient = m ^ n.totient := by
+      rw [show n ^ n.totient = 2 ^ n.totient * m ^ n.totient by rw [← mul_pow, ← hm],
+        Nat.mul_div_cancel_left _ (by positivity)]
+    have hcast : (n : ℝ) / 2 = m := by rw [hm, Nat.cast_mul, Nat.cast_ofNat]; ring
+    rw [heq] at h
+    rw [hcast]
+    exact_mod_cast h
+  rw [rootDiscr_def, Rat.finrank n F, ← Int.natCast_natAbs, Int.cast_natCast]
+  calc
+    _ ≤ (((n : ℝ) / 2) ^ n.totient) ^ (n.totient : ℝ)⁻¹ :=
+      Real.rpow_le_rpow (by positivity) habs (by positivity)
+    _ = _ := Real.pow_rpow_inv_natCast (by positivity) (Nat.totient_pos.mpr (NeZero.pos n)).ne'
+
 /-- Adjoining the `n`-th roots of unity to a number field whose discriminant is coprime to `n`
 multiplies the root discriminant by the root discriminant of `ℚ(μₙ)`. -/
 theorem rootDiscr_eq_mul_of_coprime_level (K L : Type*) [Field K] [Field L]
