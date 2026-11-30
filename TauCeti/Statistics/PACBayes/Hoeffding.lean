@@ -1,0 +1,120 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Claude
+-/
+module
+
+public import Mathlib.Probability.Moments.SubGaussian
+public import TauCeti.Statistics.PACBayes.Risk
+
+/-!
+# Hoeffding's exponential moment bound for the empirical risk
+
+For a loss with values in `[0, 1]` at a hypothesis `θ` and an i.i.d. sample of size `n ≥ 1`, the
+deviation of the empirical risk from the risk has a sub-Gaussian moment generating function with
+parameter `1 / (4n)`, so for every real `β`
+`E exp (β (risk − empirical risk)) ≤ exp (β² / (8n))`, and likewise with the two risks exchanged.
+These are the exponential moment bounds for a single hypothesis that, combined with the
+PAC-Bayesian change of measure inequality `TauCeti.measure_exists_integral_gt_klDiv_add_log_le`,
+give Catoni's bound at a fixed inverse temperature.
+
+The proof combines Hoeffding's lemma `ProbabilityTheory.hasSubgaussianMGF_of_mem_Icc` for each
+coordinate of the sample, the independence of the coordinates under the product law
+(`ProbabilityTheory.iIndepFun_pi`), and the additivity of sub-Gaussian parameters over
+independent sums (`ProbabilityTheory.HasSubgaussianMGF.sum_of_iIndepFun`).
+
+## References
+
+* W. Hoeffding, *Probability inequalities for sums of bounded random variables*, J. Amer.
+  Statist. Assoc. 58 (1963).
+* P. Alquier, *User-friendly introduction to PAC-Bayes bounds*, Foundations and Trends in
+  Machine Learning 17 (2024), arXiv:2110.11216, Lemma 1.1 and the proof of Theorem 2.1.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Set
+open Real (exp)
+open scoped NNReal
+
+namespace TauCeti.PACBayes
+
+variable {Θ Z : Type*} [MeasurableSpace Z] {P : Measure Z} [IsProbabilityMeasure P]
+  {ℓ : Θ → Z → ℝ} {θ : Θ} {n : ℕ}
+
+/-- **Hoeffding's inequality for the empirical risk**, in sub-Gaussian form. For a loss with
+values in `[0, 1]` at `θ` and a sample of size `n ≠ 0` drawn from the product of `P`, the
+deviation of the empirical risk from the risk at `θ` has a sub-Gaussian moment generating function
+with parameter `1 / (4n)`. -/
+theorem hasSubgaussianMGF_empiricalRisk_sub_risk (hn : n ≠ 0) (hm : AEMeasurable (ℓ θ) P)
+    (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1) :
+    HasSubgaussianMGF (fun S ↦ empiricalRisk ℓ S θ - risk P ℓ θ) (4 * n : ℝ≥0)⁻¹
+      (Measure.pi fun _ : Fin n ↦ P) := by
+  -- each coordinate of the sample, scaled by `1 / n` and centred, takes values in an interval
+  -- of length `1 / n`, so it is sub-Gaussian with parameter `1 / (4n²)` (Hoeffding's lemma)
+  have hb' : ∀ᵐ z ∂P, ℓ θ z / n ∈ Icc 0 (n : ℝ)⁻¹ := by
+    filter_upwards [hb] with z hz
+    exact ⟨div_nonneg hz.1 n.cast_nonneg,
+      by simpa using div_le_div_of_nonneg_right hz.2 n.cast_nonneg⟩
+  have hcoord (i : Fin n) : HasSubgaussianMGF (fun S : Fin n → Z ↦ ℓ θ (S i) / n - risk P ℓ θ / n)
+      ((‖(n : ℝ)⁻¹ - 0‖₊ / 2) ^ 2) (Measure.pi fun _ : Fin n ↦ P) := by
+    have hqmp := (measurePreserving_eval (fun _ : Fin n ↦ P) i).quasiMeasurePreserving
+    have h := hasSubgaussianMGF_of_mem_Icc
+      ((hm.div_const _).comp_quasiMeasurePreserving hqmp) (hqmp.ae hb')
+    simpa [Function.comp_def, integral_div,
+      integral_comp_eval (μ := fun _ : Fin n ↦ P) hm.aestronglyMeasurable, risk_def] using h
+  -- the coordinates are independent, so the parameters add up to `1 / (4n)`
+  have hsum := HasSubgaussianMGF.sum_of_iIndepFun
+    (iIndepFun_pi (X := fun _ z ↦ ℓ θ z / n - risk P ℓ θ / n) fun _ ↦
+      (hm.div_const _).sub_const _) (s := Finset.univ) fun i _ ↦ hcoord i
+  convert hsum.congr (ae_of_all _ fun S ↦ ?_) using 1
+  · apply NNReal.eq
+    simp
+    field_simp
+    norm_num
+  · simp [empiricalRisk_def, Finset.sum_sub_distrib, Finset.sum_div]
+    field_simp
+
+/-- **Hoeffding's inequality for the empirical risk**, in sub-Gaussian form, for the deviation of
+the risk from the empirical risk. -/
+theorem hasSubgaussianMGF_risk_sub_empiricalRisk (hn : n ≠ 0) (hm : AEMeasurable (ℓ θ) P)
+    (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1) :
+    HasSubgaussianMGF (fun S ↦ risk P ℓ θ - empiricalRisk ℓ S θ) (4 * n : ℝ≥0)⁻¹
+      (Measure.pi fun _ : Fin n ↦ P) :=
+  (hasSubgaussianMGF_empiricalRisk_sub_risk hn hm hb).neg.congr
+    (ae_of_all _ fun _ ↦ by simp)
+
+/-- **Hoeffding's exponential moment bound.** For a loss with values in `[0, 1]` at `θ`, a sample
+of size `n ≠ 0` drawn from the product of `P` and every real `β`,
+`E exp (β (risk − empirical risk)) ≤ exp (β² / (8n))`. -/
+theorem integral_exp_mul_risk_sub_empiricalRisk_le (hn : n ≠ 0) (hm : AEMeasurable (ℓ θ) P)
+    (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1) (β : ℝ) :
+    ∫ S, exp (β * (risk P ℓ θ - empiricalRisk ℓ S θ)) ∂(Measure.pi fun _ : Fin n ↦ P) ≤
+      exp (β ^ 2 / (8 * n)) := by
+  calc _ = mgf (fun S ↦ risk P ℓ θ - empiricalRisk ℓ S θ) (Measure.pi fun _ : Fin n ↦ P) β := by
+        rw [mgf]
+    _ ≤ _ := (hasSubgaussianMGF_risk_sub_empiricalRisk hn hm hb).mgf_le β
+    _ = _ := by
+      congr 1
+      push_cast
+      field_simp
+      ring
+
+/-- **Hoeffding's exponential moment bound** with the two risks exchanged: for a loss with values
+in `[0, 1]` at `θ`, a sample of size `n ≠ 0` drawn from the product of `P` and every real `β`,
+`E exp (β (empirical risk − risk)) ≤ exp (β² / (8n))`. -/
+theorem integral_exp_mul_empiricalRisk_sub_risk_le (hn : n ≠ 0) (hm : AEMeasurable (ℓ θ) P)
+    (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1) (β : ℝ) :
+    ∫ S, exp (β * (empiricalRisk ℓ S θ - risk P ℓ θ)) ∂(Measure.pi fun _ : Fin n ↦ P) ≤
+      exp (β ^ 2 / (8 * n)) := by
+  calc _ = mgf (fun S ↦ empiricalRisk ℓ S θ - risk P ℓ θ) (Measure.pi fun _ : Fin n ↦ P) β := by
+        rw [mgf]
+    _ ≤ _ := (hasSubgaussianMGF_empiricalRisk_sub_risk hn hm hb).mgf_le β
+    _ = _ := by
+      congr 1
+      push_cast
+      field_simp
+      ring
+
+end TauCeti.PACBayes
