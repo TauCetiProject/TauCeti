@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Recursion
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.SpecialValues
 
 /-!
@@ -24,6 +25,8 @@ showing that each ingredient of the definitions is needed. Recall that
 * The dimension count, and its failure without the parity condition.
 * The selection rule `m = m₁ + m₂` is not a consequence of Racah's sum.
 * The special values of Edmonds (3.5.12)–(3.5.13) and of the stretched coefficients.
+* The lowering recursion of Edmonds (3.5.9) at `½ ⊗ ½ → 1`, and the failure of its variant with
+  the wrong matrix entry; the raising recursion (3.5.10) at the singlet.
 -/
 
 public section
@@ -114,3 +117,39 @@ example : clebschGordan 1 1 0 0 1 0 = -1 / Real.sqrt 2 := by
 
 /-- Coupling with spin zero is the identity: `(1 0 0 0 | 1 0) = 1`. -/
 example : clebschGordan 2 0 2 1 0 1 = 1 := clebschGordan_zero_right one_le_two
+
+/-! ### Recursions -/
+
+/-- The lowering recursion at `j₁ = j₂ = ½`, `j = 1`, `m = -1`:
+`√2 · (½ -½ ½ -½ | 1 -1) = (½ ½ ½ -½ | 1 0) + (½ -½ ½ ½ | 1 0)`, that is `√2 · 1 = 1/√2 + 1/√2`. -/
+example : clebschGordan 1 1 2 0 0 0 = 1 ∧ clebschGordan 1 1 2 1 0 1 = 1 / Real.sqrt 2 ∧
+    clebschGordan 1 1 2 0 1 1 = 1 / Real.sqrt 2 ∧
+    Real.sqrt 2 * clebschGordan 1 1 2 0 0 0 =
+      clebschGordan 1 1 2 1 0 1 + clebschGordan 1 1 2 0 1 1 := by
+  refine ⟨?_, ?_, ?_, by simpa using clebschGordan_lowering 1 1 2 0 0 0⟩
+  · rw [clebschGordan_stretched (d₁ := 1) (d₂ := 1) (i₁ := 0) (i₂ := 0) zero_le_one zero_le_one]
+    norm_num [Nat.factorial]
+  · rw [clebschGordan_stretched (d₁ := 1) (d₂ := 1) (i₁ := 1) (i₂ := 0) le_rfl zero_le_one]
+    norm_num [Nat.factorial]
+  · rw [clebschGordan_stretched (d₁ := 1) (d₂ := 1) (i₁ := 0) (i₂ := 1) zero_le_one le_rfl]
+    norm_num [Nat.factorial]
+
+/-- Negative control: with the matrix entry `√((j + m + 1)(j - m))` on the left replaced by
+`j - m`, the same instance would read `2 · 1 = 1/√2 + 1/√2`, which fails. -/
+example :
+    2 * clebschGordan 1 1 2 0 0 0 ≠ clebschGordan 1 1 2 1 0 1 + clebschGordan 1 1 2 0 1 1 := by
+  rw [← (by simpa using clebschGordan_lowering 1 1 2 0 0 0 :
+    Real.sqrt 2 * clebschGordan 1 1 2 0 0 0 =
+      clebschGordan 1 1 2 1 0 1 + clebschGordan 1 1 2 0 1 1),
+    clebschGordan_stretched (d₁ := 1) (d₂ := 1) (i₁ := 0) (i₂ := 0) zero_le_one zero_le_one]
+  norm_num [Nat.factorial]
+  intro h
+  have h2 := Real.sq_sqrt (zero_le_two (α := ℝ))
+  rw [← h] at h2
+  norm_num at h2
+
+/-- The raising recursion at the singlet `j₁ = j₂ = ½`, `j = m = 0`, where its left side has the
+factor `j - m = 0`: the raising operator annihilates the singlet, so
+`(½ -½ ½ ½ | 0 0) + (½ ½ ½ -½ | 0 0) = -1/√2 + 1/√2 = 0`. -/
+example : clebschGordan 1 1 0 0 1 0 + clebschGordan 1 1 0 1 0 0 = 0 := by
+  simpa using (clebschGordan_raising 1 1 0 0 0 0).symm
