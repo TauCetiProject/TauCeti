@@ -151,7 +151,6 @@ theorem restrictCarrier_def (e : homeomorphPreservingSet (S.punctures : Set X)) 
   rfl
 
 /-- Restriction identifies marked compact-surface and punctured-surface ambient mapping classes. -/
-@[expose]
 noncomputable def restrictMappingClassEquiv :
     (homeomorphPreservingSet (S.punctures : Set X) ⧸
       ambientIsotopicToIdRelSubgroup (S.punctures : Set X)) ≃*
@@ -159,12 +158,22 @@ noncomputable def restrictMappingClassEquiv :
   have := S.compactSpace
   restrictComplAmbientMappingClassEquiv S.punctures.finite_toSet S.hasConnectedPunctureBasis
 
+/-- Restriction of mapping classes is the native finite-puncture restriction equivalence. -/
+theorem restrictMappingClassEquiv_apply
+    (a : homeomorphPreservingSet (S.punctures : Set X) ⧸
+      ambientIsotopicToIdRelSubgroup (S.punctures : Set X)) :
+    letI := S.compactSpace
+    S.restrictMappingClassEquiv a =
+      restrictComplAmbientMappingClassEquiv S.punctures.finite_toSet
+        S.hasConnectedPunctureBasis a := by
+  unfold restrictMappingClassEquiv
+  rfl
+
 @[simp]
 theorem restrictMappingClassEquiv_mk (e : homeomorphPreservingSet (S.punctures : Set X)) :
     S.restrictMappingClassEquiv (QuotientGroup.mk e) = QuotientGroup.mk (S.restrictCarrier e) := by
   have := S.compactSpace
-  unfold restrictMappingClassEquiv
-  rw [S.restrictCarrier_def e]
+  rw [S.restrictMappingClassEquiv_apply, S.restrictCarrier_def e]
   exact restrictComplAmbientMappingClassEquiv_mk
     S.punctures.finite_toSet S.hasConnectedPunctureBasis e
 
