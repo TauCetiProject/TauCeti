@@ -26,8 +26,8 @@ instance needs `IsLocalHom (algebraMap R S)`; an example is the integral closure
 a field whenever that closure is local.
 
 Incomparability over the zero ideal: an ideal of a `P`-algebra `B` lying over the zero ideal of `P`
-is minimal as soon as it contains a minimal prime `p` with `B ⧸ p` algebraic over `P`. More
-generally, along an integral algebra a prime lying over a prime minimal over an ideal `I` is
+is minimal as soon as it contains a minimal prime `p` with `B ⧸ p` algebraic over `P`.
+Separately, along an integral algebra a prime lying over a prime minimal over an ideal `I` is
 minimal over the extension of `I`.
 
 ## Main results
