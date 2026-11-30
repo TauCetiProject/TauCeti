@@ -118,28 +118,21 @@ lemma cotangentMap_mul (a b : A) :
         counit (R := R) b • cotangentMap R A a := by
   let ε := _root_.Bialgebra.counitAlgHom R A
   let π := ε.augmentationProjection
-  have hmem_sq : (π a : A) * (π b : A) ∈ AugmentationIdeal R A ^ 2 :=
-    pow_two (AugmentationIdeal R A) ▸ Ideal.mul_mem_mul (π a).prop (π b).prop
-  have hmem : (π a : A) * (π b : A) ∈ AugmentationIdeal R A :=
-    Ideal.mul_le_left (Ideal.mul_mem_mul (π a).prop (π b).prop)
-  have hzero : (AugmentationIdeal R A).toCotangent ⟨(π a : A) * (π b : A), hmem⟩ = 0 :=
-    ((AugmentationIdeal R A).toCotangent_eq_zero _).mpr hmem_sq
-  have heq : (⟨(π (a * b) : A), (π (a * b)).prop⟩ : AugmentationIdeal R A) =
-      counit (R := R) a • ⟨(π b : A), (π b).prop⟩ +
-        counit (R := R) b • ⟨(π a : A), (π a).prop⟩ +
-        ⟨(π a : A) * (π b : A), hmem⟩ := by
-    ext
-    exact congrArg Subtype.val (ε.augmentationProjection_mul a b)
-  have hmul : ((AugmentationIdeal R A).toCotangent.restrictScalars R)
-      ⟨(π (a * b) : A), (π (a * b)).prop⟩ =
-      counit (R := R) a • cotangentMap R A b + counit (R := R) b • cotangentMap R A a +
-        (AugmentationIdeal R A).toCotangent ⟨(π a : A) * (π b : A), hmem⟩ := by
-    rw [heq, map_add, map_add, map_smul, map_smul]
-    simp [cotangentMap_apply, π, ε]
-  have h_lhs : cotangentMap R A (a * b) = ((AugmentationIdeal R A).toCotangent.restrictScalars R)
-      ⟨(π (a * b) : A), (π (a * b)).prop⟩ := by
-    simp [cotangentMap_apply, π, ε]
-  exact h_lhs.trans (hmul.trans (by rw [hzero, add_zero]))
+  rw [cotangentMap_apply, cotangentMap_apply, cotangentMap_apply, ← LinearMap.map_smul_of_tower,
+    ← LinearMap.map_smul_of_tower, ← map_add, (AugmentationIdeal R A).toCotangent_eq, pow_two]
+  have hmul : (π a : A) * (π b : A) ∈ AugmentationIdeal R A * AugmentationIdeal R A :=
+    Ideal.mul_mem_mul (π a).prop (π b).prop
+  have heq : a * b - algebraMap R A (counit (R := R) (a * b)) -
+      (counit (R := R) a • (b - algebraMap R A (counit (R := R) b)) +
+        counit (R := R) b • (a - algebraMap R A (counit (R := R) a))) =
+      (π a : A) * (π b : A) := by
+    have h := congrArg Subtype.val (ε.augmentationProjection_mul a b)
+    simp only [ε, AlgHom.coe_augmentationProjection, Submodule.coe_add,
+      Submodule.coe_smul_of_tower, smul_eq_mul, _root_.Bialgebra.counitAlgHom_apply] at h
+    rw [h]
+    simp only [π, ε, AlgHom.coe_augmentationProjection, _root_.Bialgebra.counitAlgHom_apply]
+    abel
+  exact heq ▸ hmul
 
 /-- The preimage of the augmentation ideal of `K` under a bialgebra map `f : H → K` is the
 augmentation ideal of `H`, because `f` commutes with the counits. -/

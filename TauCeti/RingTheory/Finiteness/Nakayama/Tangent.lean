@@ -11,10 +11,11 @@ public import Mathlib.RingTheory.Ideal.Colon
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.Algebra.DualNumber.Map
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
-import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
 # Tangent-space Nakayama criterion for colon ideals
@@ -66,8 +67,7 @@ private theorem exists_mem_colon_and_apply_ne_zero_of_tangent_of_isDomain {V S k
   let K := FractionRing k
   let : Algebra S K := ((algebraMap k K).comp o.toRingHom).toAlgebra
   have h_alg (r : S) : algebraMap S K r = algebraMap k K (o r) := by
-    rw [RingHom.algebraMap_toAlgebra]
-    rfl
+    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
   by_contra! h_colon
   have hnt : Nontrivial (TensorProduct S K M) := not_subsingleton_iff_nontrivial.mp fun hsub ↦ by
     obtain ⟨b, hbo, hbm⟩ := Module.exists_algebraMap_ne_zero_and_smul_eq_zero (M := M) hsub
@@ -77,7 +77,7 @@ private theorem exists_mem_colon_and_apply_ne_zero_of_tangent_of_isDomain {V S k
   have : Nontrivial (M →ₗ[S] K) :=
     (LinearMap.liftBaseChangeEquiv K).nontrivial_congr.2 ((Module.nontrivial_dual_iff K).2 hnt)
   obtain ⟨l, hl⟩ := exists_ne (0 : M →ₗ[S] K)
-  obtain ⟨l₀, hl₀⟩ := exists_semilinear_ne_zero o.toRingHom l hl
+  obtain ⟨l₀, hl₀⟩ := o.toRingHom.exists_semilinearMap_ne_zero_of_fractionRing l hl
   let g := (I.mkQ : S →ₗ[S] S ⧸ I).domRestrict (RingHom.ker x)
   let q : RingHom.ker x →ₗ[S] M :=
     (LinearEquiv.ofEq g.range M (LinearMap.range_domRestrict (RingHom.ker x) _)).toLinearMap.comp
@@ -118,29 +118,22 @@ theorem exists_mem_colon_and_apply_ne_zero_of_tangent {V S k : Type*} [CommSemir
         AlgHom.comp_apply, Algebra.ofId_apply, sub_self]
     simpa [q, Algebra.ofId_apply, Ideal.Quotient.mkₐ_eq_mk] using
       (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mpr hdiff
-  let φ : S ⧸ p →ₐ[V] k :=
-    { toRingHom := (o : S →+* k).kerLift
-      commutes' v := by
-        change (o : S →+* k).kerLift (Ideal.Quotient.mk p (algebraMap V S v)) = algebraMap V k v
-        rw [RingHom.kerLift_mk, RingHom.coe_coe, o.commutes] }
-  let liftMap : DualNumber (S ⧸ p) →ₐ[V] DualNumber k :=
-    { toFun z := TrivSqZeroExt.inl (φ z.fst) + TrivSqZeroExt.inr (φ z.snd)
-      map_one' := by simp
-      map_mul' a b := by ext <;> simp
-      map_zero' := by simp
-      map_add' a b := by ext <;> simp
-      commutes' v := by simp [TrivSqZeroExt.algebraMap_eq_inl'] }
+  let φ : S ⧸ p →ₐ[V] k := Ideal.kerLiftAlg o
+  let liftMap : DualNumber (S ⧸ p) →ₐ[V] DualNumber k := φ.dualNumberMap
   have h_tan_q : ∀ w : S →ₐ[V] DualNumber (S ⧸ p), (∀ s : S, (w s).fst = q s) →
       I ≤ RingHom.ker w → ∀ s : S, (w s).snd = 0 := by
     intro w hw_fst hw_ker s
     have hw'_fst (t : S) : ((liftMap.comp w) t).fst = o t := by
-      simp [liftMap, hw_fst t, q, φ, p, Ideal.Quotient.mkₐ_eq_mk, RingHom.kerLift_mk]
+      rw [AlgHom.comp_apply, AlgHom.dualNumberMap_fst, hw_fst t]
+      dsimp only [φ, q, p]
+      rw [Ideal.Quotient.mkₐ_eq_mk]
+      exact Ideal.kerLiftAlg_mk o t
     have hw'_ker : I ≤ RingHom.ker (liftMap.comp w) := fun t ht ↦ by
       simp [RingHom.mem_ker.mp (hw_ker ht)]
     have h_snd := h_tan (liftMap.comp w) hw'_fst hw'_ker s
-    have hφ_snd : (o : S →+* k).kerLift (w s).snd = 0 := by
-      simpa [liftMap, φ] using h_snd
-    exact RingHom.kerLift_injective (o : S →+* k) (hφ_snd.trans (map_zero _).symm)
+    have hφ_snd : φ (w s).snd = 0 := by
+      rwa [AlgHom.comp_apply, AlgHom.dualNumberMap_snd] at h_snd
+    exact Ideal.kerLiftAlg_injective o (hφ_snd.trans (map_zero _).symm)
   obtain ⟨b, hb_mem, hqb⟩ :=
     exists_mem_colon_and_apply_ne_zero_of_tangent_of_isDomain hq hI h_tan_q
   refine ⟨b, hb_mem, fun hbo ↦ hqb ?_⟩
