@@ -34,6 +34,23 @@ public section
 
 open Matrix Polynomial TauCeti.TypeAHeckeAlgebra
 
+namespace YoungDiagram
+
+/-- At `Q > 0`, the additive content at `(√Q) ^ 2` of a chosen addable cell differs from
+that of every other cell in `μ.addables.erase c.val`. -/
+theorem additiveContent_sq_sqrt_ne_of_mem_erase {μ : YoungDiagram}
+    (c : {c // μ.IsAddable c}) {Q : ℝ} (hQ : 0 < Q) :
+    ∀ d ∈ μ.addables.erase c.val,
+      additiveContent (Real.sqrt Q ^ 2) (cellContent c.val) ≠
+        additiveContent (Real.sqrt Q ^ 2) (cellContent d) := by
+  rw [Real.sq_sqrt hQ.le]
+  intro d hd h
+  obtain ⟨hne, hd⟩ := Finset.mem_erase.mp hd
+  exact hne (μ.injOn_additiveContent_cellContent hQ c.property
+    (mem_addables.mp hd) h).symm
+
+end YoungDiagram
+
 namespace CoxeterSystem
 
 variable {K W : Type*} [Field K] [Group W] [Fintype W] [DecidableEq W] {n : ℕ}
@@ -88,9 +105,9 @@ Jucys–Murphy eigenvectors. In the specialization `s = √Q`, separation holds 
 @[simp↓]
 theorem additiveContentSelectorMatrix_mulVec_self (i : Fin (n + 1)) {μ : YoungDiagram}
     (c : {c // μ.IsAddable c}) {s : K}
-    (hsep : ∀ e, μ.IsAddable e → e ≠ c.val →
+    (hsep : ∀ d ∈ μ.addables.erase c.val,
       additiveContent (s ^ 2) (YoungDiagram.cellContent c.val) ≠
-        additiveContent (s ^ 2) (YoungDiagram.cellContent e))
+        additiveContent (s ^ 2) (YoungDiagram.cellContent d))
     {v : W → K}
     (hv : cs.additiveJucysMurphyMatrix s i *ᵥ v =
       additiveContent (s ^ 2) (YoungDiagram.cellContent c.val) • v) :
@@ -98,17 +115,15 @@ theorem additiveContentSelectorMatrix_mulVec_self (i : Fin (n + 1)) {μ : YoungD
   rw [cs.additiveContentSelectorMatrix_mulVec_eq_eval_smul i c hv,
     Lagrange.eval_basis_self_of_ne
       (v := fun d => additiveContent (s ^ 2) (YoungDiagram.cellContent d)), one_smul]
-  intro e he
-  obtain ⟨hne, he⟩ := Finset.mem_erase.mp he
-  exact hsep e (YoungDiagram.mem_addables.mp he) hne
+  exact hsep
 
 /-- If the chosen additive content differs from the other addable contents, the selector
 fixes vectors of the chosen content and kills vectors of the other addable contents. -/
 theorem additiveContentSelectorMatrix_mulVec (i : Fin (n + 1)) {μ : YoungDiagram}
     (c : {c // μ.IsAddable c}) {s : K}
-    (hsep : ∀ e, μ.IsAddable e → e ≠ c.val →
+    (hsep : ∀ d ∈ μ.addables.erase c.val,
       additiveContent (s ^ 2) (YoungDiagram.cellContent c.val) ≠
-        additiveContent (s ^ 2) (YoungDiagram.cellContent e))
+        additiveContent (s ^ 2) (YoungDiagram.cellContent d))
     {d : ℕ × ℕ} (hd : μ.IsAddable d) {v : W → K}
     (hv : cs.additiveJucysMurphyMatrix s i *ᵥ v =
       additiveContent (s ^ 2) (YoungDiagram.cellContent d) • v) :
@@ -154,10 +169,9 @@ theorem additiveContentSelectorMatrix_sqrt_mulVec (i : Fin (n + 1)) {μ : YoungD
     (hv : cs.additiveJucysMurphyMatrix (√Q) i *ᵥ v =
       additiveContent Q (YoungDiagram.cellContent d) • v) :
     cs.additiveContentSelectorMatrix i c (√Q) *ᵥ v = if c.val = d then v else 0 := by
-  refine cs.additiveContentSelectorMatrix_mulVec i c ?_ hd ?_
-  · rw [Real.sq_sqrt hQ.le]
-    exact fun e he hne h => hne (μ.injOn_additiveContent_cellContent hQ c.property he h).symm
-  · rwa [Real.sq_sqrt hQ.le]
+  refine cs.additiveContentSelectorMatrix_mulVec i c
+    (YoungDiagram.additiveContent_sq_sqrt_ne_of_mem_erase c hQ) hd ?_
+  rwa [Real.sq_sqrt hQ.le]
 
 /-- Over a topological field, the selector is continuous at nonzero parameters where
 the chosen additive content is separated from those of the other addable boxes. -/
@@ -188,11 +202,6 @@ theorem continuousOn_additiveContentSelectorMatrix (i : Fin (n + 1)) {μ : Young
   refine (cs.continuousOn_additiveContentSelectorMatrix_of_separated (K := ℝ) i c).comp
     Real.continuous_sqrt.continuousOn ?_
   intro Q hQ
-  refine ⟨(Real.sqrt_pos.2 hQ).ne', ?_⟩
-  intro d hd h
-  obtain ⟨hne, hd⟩ := Finset.mem_erase.mp hd
-  rw [Real.sq_sqrt hQ.le] at h
-  exact hne (μ.injOn_additiveContent_cellContent hQ c.property
-    (YoungDiagram.mem_addables.mp hd) h).symm
+  exact ⟨(Real.sqrt_pos.2 hQ).ne', YoungDiagram.additiveContent_sq_sqrt_ne_of_mem_erase c hQ⟩
 
 end CoxeterSystem
