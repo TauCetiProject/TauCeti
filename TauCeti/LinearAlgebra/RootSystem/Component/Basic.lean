@@ -40,7 +40,6 @@ root system is irreducible exactly when its graph is connected.
 * `RootPairing.Equiv.nonorthogonalGraphIso`: the graph isomorphism induced by an equivalence.
 * `RootPairing.Equiv.componentHom`: the group homomorphism from `P.Aut` to permutations of
   `P.Component`.
-* `RootPairing.Equiv.suppEquiv`: the bijection between root blocks of corresponding components.
 
 ## Main results
 
@@ -516,19 +515,6 @@ theorem Equiv.indexEquiv_mem_supp_iff (e : P.Equiv Q) {C : P.Component} {i : ι}
     e.indexEquiv i ∈ (e.componentEquiv C).supp ↔ i ∈ C.supp := by
   simp only [SimpleGraph.ConnectedComponent.mem_supp_iff, ← e.componentEquiv_componentOf,
     e.componentEquiv.apply_eq_iff_eq]
-
-/-- The bijection `C.supp ≃ (e.componentEquiv C).supp` induced by an equivalence. -/
-def Equiv.suppEquiv (e : P.Equiv Q) (C : P.Component) : C.supp ≃ (e.componentEquiv C).supp :=
-  e.indexEquiv.subtypeEquiv fun _ ↦ e.indexEquiv_mem_supp_iff.symm
-
-/-- `Equiv.suppEquiv` acts on root indices by `e.indexEquiv`. -/
-@[simp] theorem Equiv.coe_suppEquiv_apply (e : P.Equiv Q) (C : P.Component) (i : C.supp) :
-    (e.suppEquiv C i : ι₂) = e.indexEquiv i := (rfl)
-
-/-- `(Equiv.suppEquiv C).symm` acts on root indices by `e.indexEquiv.symm`. -/
-@[simp] theorem Equiv.coe_suppEquiv_symm_apply (e : P.Equiv Q) (C : P.Component)
-    (j : (e.componentEquiv C).supp) :
-    ((e.suppEquiv C).symm j : ι) = e.indexEquiv.symm j := (rfl)
 
 /-- An equivalence maps the root block of `C` onto the root block of `e.componentEquiv C`. -/
 theorem Equiv.image_indexEquiv_supp (e : P.Equiv Q) (C : P.Component) :
