@@ -102,7 +102,7 @@ theorem torusCurveClass_eq_singularHomologyMap (p q : ℤ) :
 /-- The class of the `(p, q)` curve is its Hurewicz class in `H₁(Y; ℤ)`. -/
 theorem torusCurveClass_def (p q : ℤ) :
     torusCurveClass e p q =
-      H₁AddEquivHomology (TopCat.of Y) (loopClass ((torusCurve p q).map e.continuous)) :=
+      H₁AddEquivHomology ℤ (TopCat.of Y) (loopClass ℤ ((torusCurve p q).map e.continuous)) :=
   singularHomologyMap_torusClass (e : C(Circle × Circle, Y)) p q
 
 /-- **The coordinates of the `(p, q)` curve.** For the torus framed by a parametrization `e`, the
@@ -114,8 +114,7 @@ theorem coord_torusCurveClass (p q : ℤ) :
   have hE : (ofHomeomorph e).basis.equivFun (torusCurveClass e p q) = ![p, q] :=
     (congrArg (· (torusCurveClass e p q))
       (Module.Basis.equivFun_ofEquivFun (circleProdFirstHomologyEquiv e))).trans
-      ((congrArg (circleProdFirstHomologyEquiv e) (torusCurveClass_def e p q)).trans
-        (circleProdFirstHomologyEquiv_torusCurve e p q))
+      (circleProdFirstHomologyEquiv_singularHomologyMap_torusClass e p q)
   rw [← LinearEquiv.eq_symm_apply, coord_symm_apply]
   apply (ofHomeomorph e).basis.equivFun.injective
   rw [hE]
