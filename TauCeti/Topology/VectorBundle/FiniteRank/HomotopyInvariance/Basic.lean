@@ -101,6 +101,12 @@ noncomputable def cylinderIso (A : FiniteRankBundleCore 𝕜 (X × I))
       (Bundle.Pullback.continuous_iff.2 ⟨Pullback.continuous_proj _ _ _, hΦ⟩)).trans
       (eqToIso (pullback_id A)))
 
+omit [CompleteSpace 𝕜] in
+private theorem fiberMap_eqToHom_self {B₁ B₂ : FiniteRankBundleCore 𝕜 (X × I)}
+    (h : B₁ = B₂) (q : X × I) (v : Fin B₁.rank → 𝕜) :
+    (eqToHom h).fiberMap q v = fun i ↦ v (Fin.cast (congrArg rank h).symm i) :=
+  funext (fiberMap_eqToHom_apply h q v)
+
 /-- The forward fibre map of `cylinderIso A Φ hΦ` at `q` acts as `Φ q`. -/
 @[simp]
 theorem fiberMap_cylinderIso_hom (A : FiniteRankBundleCore 𝕜 (X × I))
@@ -110,14 +116,7 @@ theorem fiberMap_cylinderIso_hom (A : FiniteRankBundleCore 𝕜 (X × I))
       TotalSpace.mk' (Fin A.rank → 𝕜) (E := A.core.Fiber) p.proj (Φ p.proj p.snd))
     (q : X × I) (v : Fin A.rank → 𝕜) :
     (cylinderIso A Φ hΦ).hom.fiberMap q v = Φ q v := by
-  dsimp only [cylinderIso]
-  rw [Iso.trans_hom, Iso.trans_hom, fiberMap_comp, fiberMap_comp,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, eqToIso.hom, eqToIso.hom,
-    fiberMap_pullbackIsoOfTotalSpaceContinuous_hom, ContinuousLinearEquiv.coe_coe,
-    fiberMap_eqToHom_pullback (f := (cylinderSlice X 0).comp ContinuousMap.fst)
-      (g := cylinderZero X)]
-  ext i
-  simp only [fiberMap_eqToHom_apply, Fin.cast_eq_self]
+  simp [cylinderIso, fiberMap_eqToHom_self]
   -- `((A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst).rank` reduces definitionally
   -- to `A.rank`, and `A.core.Fiber` is definitionally `Fin A.rank → 𝕜`.
   rfl
@@ -131,17 +130,10 @@ theorem fiberMap_cylinderIso_inv (A : FiniteRankBundleCore 𝕜 (X × I))
       TotalSpace.mk' (Fin A.rank → 𝕜) (E := A.core.Fiber) p.proj (Φ p.proj p.snd))
     (q : X × I) (v : Fin A.rank → 𝕜) :
     (cylinderIso A Φ hΦ).inv.fiberMap q v = (Φ q).symm v := by
-  dsimp only [cylinderIso]
-  rw [Iso.trans_inv, Iso.trans_inv, fiberMap_comp, fiberMap_comp,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, eqToIso.inv, eqToIso.inv,
-    fiberMap_pullbackIsoOfTotalSpaceContinuous_inv, ContinuousLinearEquiv.coe_coe,
-    fiberMap_eqToHom_pullback (f := cylinderZero X)
-      (g := (cylinderSlice X 0).comp ContinuousMap.fst)]
-  have heq : (eqToHom (pullback_id A).symm).fiberMap q v = v := by
-    ext i
-    simp only [fiberMap_eqToHom_apply, Fin.cast_eq_self]
-  -- `A.core.Fiber` is definitionally `Fin A.rank → 𝕜`.
-  exact (ContinuousLinearMap.id_apply _).trans (congrArg (cylinderModelEquiv A Φ q).symm heq)
+  simp [cylinderIso, fiberMap_eqToHom_self]
+  -- `((A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst).rank` reduces definitionally
+  -- to `A.rank`, and `A.core.Fiber` is definitionally `Fin A.rank → 𝕜`.
+  rfl
 
 end CylinderIso
 

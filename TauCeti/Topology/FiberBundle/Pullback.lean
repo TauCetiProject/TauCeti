@@ -13,7 +13,7 @@ public import TauCeti.Topology.Constructions.Basic
 /-!
 # Pullbacks of fibre bundles
 
-Eight facts about Mathlib's pullback bundle `f *ᵖ E`, whose fibre over `x` is the fibre of `E` over
+Seven facts about Mathlib's pullback bundle `f *ᵖ E`, whose fibre over `x` is the fibre of `E` over
 `f x`, needed to pull back bundles with extra structure on their fibres or on their atlas.
 
 * The fibres of `f *ᵖ E` carry the scalar operations and monoid actions on the fibres of `E`

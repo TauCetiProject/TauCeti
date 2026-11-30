@@ -51,17 +51,34 @@ universe u v
 variable {𝕜 : Type v} [RCLike 𝕜]
   {X : Type u} [TopologicalSpace X]
 
+private noncomputable def partialCylinderIso {s : Set X} (A : FiniteRankBundleCore 𝕜 (X × I))
+    (e₀ : ((A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst).pullback
+        (cylinderSetIncl s) ≅ A.pullback (cylinderSetIncl s)) :
+    (A.pullback (cylinderZero X)).pullback (cylinderSetIncl s) ≅
+      A.pullback (cylinderSetIncl s) :=
+  let eZ : (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst ≅
+      A.pullback (cylinderZero X) :=
+    eqToIso (by rw [pullback_comp, cylinderSlice_zero_comp_fst])
+  ((pullbackFunctor (cylinderSetIncl s)).mapIso eZ).symm ≪≫ e₀
+
+@[simp]
+private theorem fiberMap_partialCylinderIso_hom {s : Set X} (A : FiniteRankBundleCore 𝕜 (X × I))
+    (e₀ : ((A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst).pullback
+        (cylinderSetIncl s) ≅ A.pullback (cylinderSetIncl s))
+    (q : s × I) (v : Fin A.rank → 𝕜) :
+    (partialCylinderIso A e₀).hom.fiberMap q v = e₀.hom.fiberMap q v := by
+  dsimp only [partialCylinderIso]
+  rw [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, fiberMap_comp,
+    ContinuousLinearMap.comp_apply, fiberMap_pullbackMap, cylinderSetIncl_apply, eqToIso.inv,
+    fiberMap_eqToHom_pullback (f := cylinderZero X)
+      (g := (cylinderSlice X 0).comp ContinuousMap.fst)]
+  rfl
+
 private noncomputable def partialCylinderEquiv {s : Set X} (A : FiniteRankBundleCore 𝕜 (X × I))
     (e₀ : ((A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst).pullback
         (cylinderSetIncl s) ≅ A.pullback (cylinderSetIncl s))
     (q : s × I) : A.core.Fiber (q.1.val, 0) ≃L[𝕜] A.core.Fiber (q.1.val, q.2) :=
-  let eZ : (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst ≅
-      A.pullback (cylinderZero X) :=
-    eqToIso (by rw [pullback_comp, cylinderSlice_zero_comp_fst])
-  let e₀' : (A.pullback (cylinderZero X)).pullback (cylinderSetIncl s) ≅
-      A.pullback (cylinderSetIncl s) :=
-    ((pullbackFunctor (cylinderSetIncl s)).mapIso eZ).symm ≪≫ e₀
-  let Φ₀ := isoFiberEquiv e₀'
+  let Φ₀ := isoFiberEquiv (partialCylinderIso A e₀)
   Φ₀ q
 
 private theorem partialCylinderEquiv_apply {s : Set X} (A : FiniteRankBundleCore 𝕜 (X × I))
@@ -69,27 +86,9 @@ private theorem partialCylinderEquiv_apply {s : Set X} (A : FiniteRankBundleCore
         (cylinderSetIncl s) ≅ A.pullback (cylinderSetIncl s))
     (q : s × I) (v : Fin A.rank → 𝕜) :
     (partialCylinderEquiv A e₀ q : A.core.Fiber (q.1.val, 0) ≃L[𝕜] A.core.Fiber (q.1.val, q.2)) v =
-      e₀.hom.fiberMap q v := by
-  let eZ : (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst ≅
-      A.pullback (cylinderZero X) :=
-    eqToIso (by rw [pullback_comp, cylinderSlice_zero_comp_fst])
-  let e₀' : (A.pullback (cylinderZero X)).pullback (cylinderSetIncl s) ≅
-      A.pullback (cylinderSetIncl s) :=
-    ((pullbackFunctor (cylinderSetIncl s)).mapIso eZ).symm ≪≫ e₀
-  have h : (partialCylinderEquiv A e₀ q :
-      A.core.Fiber (q.1.val, 0) ≃L[𝕜] A.core.Fiber (q.1.val, q.2)) v =
-      e₀'.hom.fiberMap q v := isoFiberEquiv_apply e₀' q v
-  dsimp only [e₀'] at h
-  rw [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, fiberMap_comp,
-    ContinuousLinearMap.comp_apply, fiberMap_pullbackMap, cylinderSetIncl_apply] at h
-  have heZ : eZ.inv.fiberMap (q.1.val, q.2) v = v :=
-    (DFunLike.congr_fun (fiberMap_eqToHom_pullback
-      (f := cylinderZero X) (g := (cylinderSlice X 0).comp ContinuousMap.fst)
-      (by rw [pullback_comp, cylinderSlice_zero_comp_fst] :
-        A.pullback (cylinderZero X) =
-          (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst) (q.1.val, q.2)) v).trans
-      (ContinuousLinearMap.id_apply v)
-  exact h.trans (congrArg (e₀.hom.fiberMap q) heZ)
+      e₀.hom.fiberMap q v :=
+  (isoFiberEquiv_apply (partialCylinderIso A e₀) q v).trans
+    (fiberMap_partialCylinderIso_hom A e₀ q v)
 
 private theorem continuous_partialCylinderEquiv {s : Set X} (A : FiniteRankBundleCore 𝕜 (X × I))
     (e₀ : ((A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst).pullback
@@ -98,12 +97,7 @@ private theorem continuous_partialCylinderEquiv {s : Set X} (A : FiniteRankBundl
         ((((cylinderZero X).comp (cylinderSetIncl s) : s × I → X × I)) *ᵖ A.core.Fiber) ↦
       TotalSpace.mk' (Fin A.rank → 𝕜) (E := (cylinderSetIncl s : s × I → X × I) *ᵖ A.core.Fiber)
         v.proj (partialCylinderEquiv A e₀ v.proj v.snd) := by
-  let eZ : (A.pullback (cylinderSlice X 0)).pullback ContinuousMap.fst ≅
-      A.pullback (cylinderZero X) :=
-    eqToIso (by rw [pullback_comp, cylinderSlice_zero_comp_fst])
-  let e₀' : (A.pullback (cylinderZero X)).pullback (cylinderSetIncl s) ≅
-      A.pullback (cylinderSetIncl s) :=
-    ((pullbackFunctor (cylinderSetIncl s)).mapIso eZ).symm ≪≫ e₀
+  let e₀' := partialCylinderIso A e₀
   let eS₀ := pullbackHomeomorph A ((cylinderZero X).comp (cylinderSetIncl s))
   let eS₁ := pullbackHomeomorph A (cylinderSetIncl s)
   refine (eS₁.continuous.comp (e₀'.hom.continuous_totalSpaceMap.comp eS₀.symm.continuous)).congr

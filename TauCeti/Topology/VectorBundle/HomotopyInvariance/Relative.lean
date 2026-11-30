@@ -165,10 +165,6 @@ private theorem exists_compressed_transition_equiv [CompleteSpace F]
       rfl
     · -- Off `s`, `α` is the identity on `E (x, 0)`, matching `((cylinderZero X : _) *ᵖ E) (x, 0)`.
       exact dite_eq_right hx
-  have : ∀ z : X × I, @ContinuousConstSMul 𝕜 (((cylinderZero X : X × I → X × I) *ᵖ E) z) _
-      (inferInstance : Module 𝕜 (((cylinderZero X : X × I → X × I) *ᵖ E) z)).toSMul := fun z ↦
-    @ContinuousSMul.continuousConstSMul _ _ _ _ _
-      (Bundle.Pullback.instContinuousSMul (⇑(cylinderZero X)) z)
   obtain ⟨β, hβ, hβα⟩ := exists_continuous_section_extension 𝕜
     (F := F →L[𝕜] F)
     (E := fun z : X × I ↦

@@ -68,6 +68,14 @@ instance instContinuousSMul {R : Type*} [Semiring R] [TopologicalSpace R]
     [∀ b, ContinuousSMul R (E b)] (x : B') : ContinuousSMul R ((f *ᵖ E) x) :=
   inferInstanceAs (ContinuousSMul R (E (f x)))
 
+/-- Constant scalar multiplication on a pullback fibre is continuous for the pullback `Module`
+structure when it is on the original fibre. -/
+instance instContinuousConstSMul {R : Type*} [Semiring R]
+    [∀ b, AddCommMonoid (E b)] [∀ b, Module R (E b)] [∀ b, TopologicalSpace (E b)]
+    [∀ b, ContinuousConstSMul R (E b)] (x : B') :
+    @ContinuousConstSMul R ((f *ᵖ E) x) _ (inferInstance : Module R ((f *ᵖ E) x)).toSMul :=
+  inferInstanceAs (ContinuousConstSMul R (E (f x)))
+
 /-- Scalar multiplications on a pullback fibre form a tower when they do on the original fibre,
 for instance the real and complex scalar multiplications of a complex vector bundle. -/
 instance instIsScalarTower {R S : Type*} [Semiring R] [Semiring S] [SMul R S]

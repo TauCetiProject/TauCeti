@@ -467,9 +467,9 @@ namespace TauCeti
 
 section BanachOfHom
 
-/-- A fibrewise continuous linear equivalence whose underlying continuous linear maps form a
-continuous Hom-bundle section is continuous on total spaces, and when the model source `F₁` is
-complete its inverse is continuous on total spaces as well. -/
+/-- For a complete model source `F₁`, a fibrewise continuous linear equivalence whose underlying
+continuous linear maps form a continuous Hom-bundle section is continuous on total spaces,
+together with its inverse. -/
 theorem continuous_bundle_of_hom [CompleteSpace F₁]
     (e : ∀ x, E₁ x ≃L[𝕜] E₂ x)
     (he : Continuous (fun x ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂)
