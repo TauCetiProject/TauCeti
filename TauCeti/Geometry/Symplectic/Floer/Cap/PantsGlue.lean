@@ -288,11 +288,10 @@ theorem pantsGlue_transportAlong_left
           inv (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
             (F.basepointPath.conjLoopTransPath p₁ (orbitLoop x₃))))) (𝟙 _)) q₃ q₂ := by
   refine toSphericalCapClass.injective ?_
-  rw [toSphericalCapClass_pantsGlue, toSphericalCapClass_pantsGlue,
-    toSphericalCapClass_transportAlong, SphericalCapClass.transportAlong_def,
-    SphericalCapClass.transport_glue, SphericalCapClass.transport_trans,
-    ← SphericalCapClass.pantsGlue_glue_glue, SphericalCapClass.glue_id,
-    SphericalCapClass.glue_comp, ← SphericalCapClass.glue_comp (inv _), IsIso.inv_hom_id,
+  simp only [toSphericalCapClass_pantsGlue, toSphericalCapClass_transportAlong,
+    SphericalCapClass.transportAlong_def, SphericalCapClass.transport_glue,
+    SphericalCapClass.transport_trans, ← SphericalCapClass.pantsGlue_glue_glue,
+    ← SphericalCapClass.glue_comp, Category.assoc, IsIso.inv_hom_id, Category.comp_id,
     SphericalCapClass.glue_id]
 
 /-- **A cylinder glued into the second input of a seamed pair of pants.** Lifting a cap class of
@@ -308,11 +307,10 @@ theorem pantsGlue_transportAlong_right
           inv (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk
             (F.basepointPath.conjLoopTransPath p₂ (orbitLoop x₃)))))) q₁ q₃ := by
   refine toSphericalCapClass.injective ?_
-  rw [toSphericalCapClass_pantsGlue, toSphericalCapClass_pantsGlue,
-    toSphericalCapClass_transportAlong, SphericalCapClass.transportAlong_def,
-    SphericalCapClass.transport_glue, SphericalCapClass.transport_trans,
-    ← SphericalCapClass.pantsGlue_glue_glue, SphericalCapClass.glue_id,
-    SphericalCapClass.glue_comp, ← SphericalCapClass.glue_comp (inv _), IsIso.inv_hom_id,
+  simp only [toSphericalCapClass_pantsGlue, toSphericalCapClass_transportAlong,
+    SphericalCapClass.transportAlong_def, SphericalCapClass.transport_glue,
+    SphericalCapClass.transport_trans, ← SphericalCapClass.pantsGlue_glue_glue,
+    ← SphericalCapClass.glue_comp, Category.assoc, IsIso.inv_hom_id, Category.comp_id,
     SphericalCapClass.glue_id]
 
 variable [PathConnectedSpace M]
