@@ -59,7 +59,7 @@ normalization the Leibniz remainder `(1 / 2) J_N (dg (j v) [ξ] - dg v J_N [ξ])
 
 **Differentiability.** A section of the complex normal bundle that is differentiable at `x` in its
 complex charts is differentiable as a section of the real normal bundle
-(`TauCeti.Bundle.ContinuousComplexStructure.mdifferentiableAt_totalSpace_fiberEquiv`), because
+(`TauCeti.Bundle.ContinuousComplexStructure.mdifferentiableAt_section_fiberEquiv`), because
 `J_N` is smooth; its orthogonal lift is then differentiable, so its chart lift is differentiable at
 the chart centre (`TauCeti.SmoothEmbedding.differentiableAt_normalChartLift`). This is where the
 embedding is assumed `C²` and the metric `C¹`.
@@ -354,7 +354,7 @@ omit [RiemannianBundle (fun y : X ↦ TangentSpace I' y)] [I.Boundaryless]
   [I'.Boundaryless] [IsContMDiffRiemannianBundle I' 1 V (fun y : X ↦ TangentSpace I' y)] in
 /-- A section of the complex normal bundle that is differentiable at `x` is differentiable at `x`
 as a section of the real normal bundle. -/
-private theorem mdifferentiableAt_totalSpace_fiberEquiv (h2 : 2 ≤ n)
+private theorem mdifferentiableAt_section_fiberEquiv (h2 : 2 ≤ n)
     (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ E)
     (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
       (f.isImmersion.tangentRange x hn))
@@ -379,7 +379,7 @@ private theorem mdifferentiableAt_totalSpace_fiberEquiv (h2 : 2 ≤ n)
         (f.normalComplexStructure hn J hdim hJ b)) x := by
     convert hJN using 3 with b
     exact ContinuousLinearMap.ext fun w ↦ normalComplexStructure_apply f hn J hdim hJ b w
-  exact (f.normalComplexStructure hn J hdim hJ).mdifferentiableAt_totalSpace_fiberEquiv G hJN' hν
+  exact (f.normalComplexStructure hn J hdim hJ).mdifferentiableAt_section_fiberEquiv G hJN' hν
 
 omit [I'.Boundaryless] in
 /-- A section of the complex normal bundle that is differentiable at `x` has a chart lift that is
@@ -399,7 +399,7 @@ private theorem differentiableAt_normalChartLift_fiberEquiv (h2 : 2 ≤ n)
     DifferentiableAt ℝ (f.normalChartLift hn
       (fun y ↦ (f.normalComplexStructure hn J hdim hJ).fiberEquiv y (ν y)) x)
       (extChartAt I x x) :=
-  differentiableAt_normalChartLift h2 hdim (mdifferentiableAt_totalSpace_fiberEquiv h2 hdim hJ hν)
+  differentiableAt_normalChartLift h2 hdim (mdifferentiableAt_section_fiberEquiv h2 hdim hJ hν)
 
 variable (P G) in
 /-- **The normal Cauchy–Riemann operator is a real Cauchy–Riemann operator.** For a `C²`
@@ -597,7 +597,7 @@ theorem normalCauchyRiemannOperator_congr_riemannianBundle (h2 : 2 ≤ n)
   rw [(let := g; fiberEquiv_normalCauchyRiemannOperator_apply hdim hJ ν x v),
     (let := g'; fiberEquiv_normalCauchyRiemannOperator_apply hdim hJ ν x v),
     normalClass_normalChartLinearization_congr_riemannianBundle h2 hdim hf g g' hg hg'
-      (mdifferentiableAt_totalSpace_fiberEquiv h2 hdim hJ hν)]
+      (mdifferentiableAt_section_fiberEquiv h2 hdim hJ hν)]
 
 /-! ### Independence of the lift -/
 
