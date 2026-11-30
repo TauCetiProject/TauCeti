@@ -61,7 +61,6 @@ theorem deriv_deriv_add_mul_deriv_add_mul_mul_log_sub
     have hdw' : DifferentiableAt ℂ (deriv w) ((z - z₀) + z₀) := by
       simpa [sub_add_cancel] using hdw
     exact hdw'.comp (z - z₀) (differentiableAt_id.add_const z₀)
-  have hd1_shift := Complex.deriv_mul_log hv.self_of_nhds hzs
   have hd2_shift := Complex.deriv_deriv_mul_log hv hdv hzs
   have hd1_fun : ∀ u, deriv (fun x ↦ w x * Complex.log (x - z₀)) u =
       deriv (fun y ↦ v y * Complex.log y) (u - z₀) := fun u ↦ by
@@ -72,8 +71,7 @@ theorem deriv_deriv_add_mul_deriv_add_mul_mul_log_sub
     exact deriv_comp_sub_const (fun y ↦ v y * Complex.log y) z₀ u
   have hd1 : deriv (fun u ↦ w u * Complex.log (u - z₀)) z =
       deriv w z * Complex.log (z - z₀) + w z * (z - z₀)⁻¹ := by
-    rw [hd1_fun z, hd1_shift, deriv_comp_add_const]
-    simp [v, sub_add_cancel]
+    simpa [mul_comm] using (hw.self_of_nhds.hasDerivAt.mul_log_sub hzs).deriv
   have hd2 : deriv (deriv fun u ↦ w u * Complex.log (u - z₀)) z =
       deriv (deriv w) z * Complex.log (z - z₀) + 2 * deriv w z * (z - z₀)⁻¹ -
         w z * ((z - z₀) ^ 2)⁻¹ := by

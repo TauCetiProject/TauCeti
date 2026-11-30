@@ -100,6 +100,30 @@ def regularSingularEquation {z₀ : ℂ} {r : ℝ} {f g : ℂ → ℂ} {fs gs : 
 /-- The order-zero coefficient of `regularSingularEquation hf hg` evaluates to `g` on
 `regularSingularSlitDisc z₀ r`. -/
 @[simp]
+theorem regularSingularEquation_coeff_zero_apply {z₀ : ℂ} {r : ℝ} {f g : ℂ → ℂ} {fs gs : ℕ → ℂ}
+    (hf : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
+      HasSum (fun s => fs s * (z - z₀) ^ s) ((z - z₀) * f z))
+    (hg : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
+      HasSum (fun s => gs s * (z - z₀) ^ s) ((z - z₀) ^ 2 * g z))
+    (z : regularSingularSlitDisc z₀ r) :
+    ((regularSingularEquation hf hg).coeff 0).val z = g z := by
+  simp [regularSingularEquation]
+
+/-- The order-one coefficient of `regularSingularEquation hf hg` evaluates to `f` on
+`regularSingularSlitDisc z₀ r`. -/
+@[simp]
+theorem regularSingularEquation_coeff_one_apply {z₀ : ℂ} {r : ℝ} {f g : ℂ → ℂ} {fs gs : ℕ → ℂ}
+    (hf : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
+      HasSum (fun s => fs s * (z - z₀) ^ s) ((z - z₀) * f z))
+    (hg : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
+      HasSum (fun s => gs s * (z - z₀) ^ s) ((z - z₀) ^ 2 * g z))
+    (z : regularSingularSlitDisc z₀ r) :
+    ((regularSingularEquation hf hg).coeff 1).val z = f z := by
+  simp [regularSingularEquation]
+
+/-- The order-zero coefficient of `regularSingularEquation hf hg` evaluates to `g` on
+`regularSingularSlitDisc z₀ r`. -/
+@[simp]
 theorem extend_regularSingularEquation_coeff_zero {z₀ : ℂ} {r : ℝ} {f g : ℂ → ℂ}
     {fs gs : ℕ → ℂ}
     (hf : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →

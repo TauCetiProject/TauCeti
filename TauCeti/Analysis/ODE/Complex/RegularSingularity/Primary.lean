@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.Analysis.ODE.Complex.RegularSingularity.Defs
 
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
-import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Analysis.Complex.PowerSeries.BranchCut
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Group.Basic
@@ -32,7 +32,7 @@ This file records power-series and pointwise identities for the second-order dif
   `Q(α) = TauCeti.indicialPoly (fs 0) (gs 0) α`.
 * `TauCeti.deriv_deriv_add_mul_deriv_add_mul_cpow_mul_tsum`: pointwise operator identity on the
   slit punctured disc `{z | z - z₀ ∈ Complex.slitPlane ∧ ‖z - z₀‖ < r}`.
-* `TauCeti.hasSum_regularSingularLogCoeff_ofScalars` and
+* `TauCeti.hasSum_unshiftedLogForcing_ofScalars` and
   `TauCeti.hasSum_regularSingularLogForcing_ofScalars`: series expansions for the unshifted and
   `N`-shifted logarithmic forcing operators.
 * `TauCeti.deriv_deriv_add_mul_deriv_add_mul_cpow_mul_tsum_add_log`: shared holomorphy, series
@@ -96,11 +96,14 @@ theorem hasSum_eulerOperator_ofScalars {𝕜 : Type*} [NontriviallyNormedField �
   have htotal := ((((h0.mul_left (σ * (σ - 1))).add (h1.mul_left (2 * σ))).add h2).add hC1).add hC2
   rw [mul_comm (σ * S ζ + ζ * deriv S ζ) F, mul_comm (S ζ) G] at htotal
   refine htotal.congr_fun fun s ↦ ?_
-  rw [sum_range_succ_mul_pow (fun k ↦ (σ + k) * c k) fs ζ s, sum_range_succ_mul_pow c gs ζ s]
-  have hsum : ((∑ k ∈ range s, (σ + k) * c k * fs (s - k)) +
-      ∑ k ∈ range s, c k * gs (s - k)) * ζ ^ s =
+  rw [sum_range_mul_pow_mul_mul_pow_sub ζ (fun k ↦ (σ + k) * c k) fs s,
+    sum_range_mul_pow_mul_mul_pow_sub ζ c gs s,
+    sum_range_succ (fun k ↦ (σ + k) * c k * fs (s - k)),
+    sum_range_succ (fun k ↦ c k * gs (s - k)), Nat.sub_self]
+  have hsum : ζ ^ s * ((∑ k ∈ range s, (σ + k) * c k * fs (s - k)) +
+      ∑ k ∈ range s, c k * gs (s - k)) =
       (∑ k ∈ range s, ((σ + k) * fs (s - k) + gs (s - k)) * c k) * ζ ^ s := by
-    rw [← sum_add_distrib]
+    rw [← sum_add_distrib, mul_comm]
     exact congrArg (· * ζ ^ s) (sum_congr rfl fun _ _ ↦ by ring)
   simp only [indicialPoly_def]
   linear_combination -hsum
@@ -122,8 +125,8 @@ theorem hasSum_eulerOperator_ofScalars_of_norm_sub_lt {z₀ σ : ℂ} {r : ℝ} 
         (∑' s, c s * u ^ s) * (∑' s, gs s * u ^ s)) := by
   have hr : 0 < r := (norm_nonneg u).trans_lt hu
   have hue : ‖u‖ₑ < ENNReal.ofReal r := eNorm_lt_ofReal_iff.mpr hu
-  have hpA := hasFPowerSeriesOnBall_tsum_mul_pow c (ENNReal.ofReal_pos.mpr hr)
-    (le_radius_ofScalars_of_summable_sub c fun z _ hzr ↦ hc z hzr)
+  have hpA := hasFPowerSeriesOnBall_tsum_ofScalars_of_summable c (ENNReal.ofReal_pos.mpr hr)
+    fun w _ hwr ↦ by simpa using hc (z₀ + w) (by simpa using eNorm_lt_ofReal_iff.mp hwr)
   have hfr := le_radius_ofScalars_of_summable_sub fs hf
   have hgr := le_radius_ofScalars_of_summable_sub gs hg
   have hf_sum := (summable_norm_mul_pow_of_lt_radius fs (hue.trans_le hfr)).of_norm
@@ -156,8 +159,9 @@ theorem deriv_deriv_add_mul_deriv_add_mul_cpow_mul_tsum {z₀ σ : ℂ} {r : ℝ
   set u : ℂ := z - z₀
   have hr : 0 < r := (norm_nonneg u).trans_lt hzb
   have hu0 : u ≠ 0 := Complex.slitPlane_ne_zero hzs
-  have han := (hasFPowerSeriesOnBall_tsum_mul_pow c (ENNReal.ofReal_pos.mpr hr)
-    (le_radius_ofScalars_of_summable_sub c fun w _ hwr ↦ hc w hwr)).analyticOnNhd
+  have han := (hasFPowerSeriesOnBall_tsum_ofScalars_of_summable c (ENNReal.ofReal_pos.mpr hr)
+    fun w _ hwr ↦
+      by simpa using hc (z₀ + w) (by simpa using eNorm_lt_ofReal_iff.mp hwr)).analyticOnNhd
   have hu_mem : u ∈ Metric.eball (0 : ℂ) (ENNReal.ofReal r) := by
     simpa [Metric.mem_eball, edist_zero_right] using eNorm_lt_ofReal_iff.mpr hzb
   have hsub : HasDerivAt (fun w : ℂ ↦ w - z₀) 1 z := (hasDerivAt_id z).sub_const z₀
@@ -192,7 +196,7 @@ theorem deriv_deriv_add_mul_deriv_add_mul_cpow_mul_tsum {z₀ σ : ℂ} {r : ℝ
 `2 α S(ζ) + 2 ζ S'(ζ) - S(ζ) + F S(ζ)` applied to `S(ζ) = ∑ a_s ζ^s`: inside the radii of
 convergence of `S` and `fs`, it is the sum of the series with `n`-th coefficient
 `(2 (α + n) - 1) a_n + ∑_{k ≤ n} fs_{n - k} a_k`. -/
-theorem hasSum_regularSingularLogCoeff_ofScalars {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+theorem hasSum_unshiftedLogForcing_ofScalars {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     [CompleteSpace 𝕜] {α ζ F : 𝕜} {fs a : ℕ → 𝕜} {S : 𝕜 → 𝕜} {R : ℝ≥0∞}
     (hS : HasFPowerSeriesOnBall S (ofScalars 𝕜 a) 0 R) (hζ : ‖ζ‖ₑ < R)
     (hζf : ‖ζ‖ₑ < (ofScalars 𝕜 fs).radius) (hF : HasSum (fun s ↦ fs s * ζ ^ s) F) :
@@ -206,7 +210,7 @@ theorem hasSum_regularSingularLogCoeff_ofScalars {𝕜 : Type*} [NontriviallyNor
   rw [h0.tsum_eq, hF.tsum_eq, mul_comm] at hC
   convert (((h0.mul_left (2 * α)).add (h1.mul_left 2)).sub h0).add hC using 1
   ext n
-  rw [sum_range_succ_mul_pow a fs ζ n, sum_range_succ, Nat.sub_self,
+  rw [sum_range_mul_pow_mul_mul_pow_sub ζ a fs n,
     sum_congr rfl fun k _ ↦ mul_comm (a k) (fs (n - k))]
   ring
 
@@ -219,7 +223,7 @@ theorem hasSum_regularSingularLogForcing_ofScalars {α₂ c ζ F : ℂ} {N : ℕ
     (hζf : ‖ζ‖ₑ < (ofScalars ℂ fs).radius) (hF : HasSum (fun s ↦ fs s * ζ ^ s) F) :
     HasSum (fun s ↦ (c * regularSingularLogForcing fs a α₂ N s) * ζ ^ s)
       (c * ζ ^ N * (2 * (α₂ + N) * S ζ + 2 * (ζ * deriv S ζ) - S ζ + F * S ζ)) := by
-  have hD := hasSum_regularSingularLogCoeff_ofScalars (α := α₂ + N) hS hζ hζf hF
+  have hD := hasSum_unshiftedLogForcing_ofScalars (α := α₂ + N) hS hζ hζf hF
   refine (hasSum_nat_add_iff' N).mp ?_
   rw [sum_eq_zero fun i hi ↦ by simp [regularSingularLogForcing_of_lt _ _ _ (mem_range.mp hi)],
     sub_zero]
@@ -277,7 +281,6 @@ theorem deriv_deriv_add_mul_deriv_add_mul_cpow_mul_tsum_add_log {z₀ α₂ c : 
   obtain ⟨hΦ_diff, hΦ_op⟩ :=
     operator_mul_log (z₀ := z₀) hopen (fun _ hz ↦ hz.1) hw₁_diff (fun z hz ↦ hw₁_op z hz.1 hz.2)
   have hfr := le_radius_ofScalars_of_summable_sub fs fun w hw0 hwr ↦ (hf w hw0 hwr).summable
-  have har := le_radius_ofScalars_of_summable_sub a fun w _ hwr ↦ ha_sum w hwr
   have hlog_hasSum : ∀ {u F : ℂ} (hu : ‖u‖ < r) (hF : HasSum (fun s ↦ fs s * u ^ s) F),
       HasSum (fun s ↦ (c * regularSingularLogForcing fs a α₂ N s) * u ^ s)
         (c * u ^ N * (2 * (α₂ + N) * (∑' s, a s * u ^ s) +
@@ -285,7 +288,8 @@ theorem deriv_deriv_add_mul_deriv_add_mul_cpow_mul_tsum_add_log {z₀ α₂ c : 
           (∑' s, a s * u ^ s) + F * ∑' s, a s * u ^ s)) := fun {u F} hu hF ↦ by
     have hr : 0 < r := (norm_nonneg u).trans_lt hu
     have hue : ‖u‖ₑ < ENNReal.ofReal r := eNorm_lt_ofReal_iff.mpr hu
-    have hpA := hasFPowerSeriesOnBall_tsum_mul_pow a (ENNReal.ofReal_pos.mpr hr) har
+    have hpA := hasFPowerSeriesOnBall_tsum_ofScalars_of_summable a (ENNReal.ofReal_pos.mpr hr)
+      fun w _ hwr ↦ by simpa using ha_sum (z₀ + w) (by simpa using eNorm_lt_ofReal_iff.mp hwr)
     exact hasSum_regularSingularLogForcing_ofScalars (α₂ := α₂) (c := c) (N := N) hpA hue
       (hue.trans_le hfr) hF
   have hD_hasSum : ∀ {u F : ℂ} (hu : ‖u‖ < r) (hF : HasSum (fun s ↦ fs s * u ^ s) F),

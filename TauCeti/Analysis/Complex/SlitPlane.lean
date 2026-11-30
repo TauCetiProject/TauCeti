@@ -115,7 +115,8 @@ half-plane.
 * `TauCeti.exists_norm_inv_ofReal_add_le` -- `(t + p)⁻¹ = O((1 + t)⁻¹)` for `p ∈ slitPlane`
 * `TauCeti.starConvex_ofReal_slitPlane_inter_ball`, `TauCeti.isPreconnected_slitPlane_inter_ball`
 * `TauCeti.isOpen_setOf_sub_mem_slitPlane_and_norm_sub_lt`,
-  `TauCeti.isPreconnected_setOf_sub_mem_slitPlane_and_norm_sub_lt`
+  `TauCeti.isPreconnected_setOf_sub_mem_slitPlane_and_norm_sub_lt`,
+  `TauCeti.add_ofReal_mem_slitDisc`
 -/
 
 public section
@@ -505,6 +506,12 @@ theorem isPreconnected_setOf_sub_mem_slitPlane_and_norm_sub_lt (z₀ : ℂ) (r :
     (isPreconnected_slitPlane_inter_ball r) using 1
   ext z
   simp [Metric.mem_ball, dist_eq_norm]
+
+/-- The points `z₀ + t` with `0 < t < r` lie in the slit punctured disc. -/
+theorem add_ofReal_mem_slitDisc {z₀ : ℂ} {t r : ℝ} (ht : 0 < t) (htr : t < r) :
+    z₀ + t ∈ {z | z - z₀ ∈ slitPlane ∧ ‖z - z₀‖ < r} := by
+  refine ⟨by simpa using ofReal_mem_slitPlane.2 ht, ?_⟩
+  rwa [add_sub_cancel_left, norm_real, Real.norm_of_nonneg ht.le]
 
 end TauCeti
 

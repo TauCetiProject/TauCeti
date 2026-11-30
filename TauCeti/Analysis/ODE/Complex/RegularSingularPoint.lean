@@ -17,6 +17,7 @@ import TauCeti.Analysis.Complex.PowerSeries.BranchCut
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.ODE.Complex.RegularSingularity.Primary
+import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Data.Nat.Choose.Sum
 
 /-!
@@ -481,52 +482,30 @@ example {z : ℂ} (hz : z ∈ slitPlane) :
 
 /-! ### The Wronskian -/
 
-/-- The points `z₀ + t` with `0 < t < r` lie in the slit punctured disc. -/
-private theorem add_ofReal_mem_slitDisc {z₀ : ℂ} {t r : ℝ} (ht : 0 < t) (htr : t < r) :
-    z₀ + t ∈ {z | z - z₀ ∈ slitPlane ∧ ‖z - z₀‖ < r} := by
-  refine ⟨by simpa using ofReal_mem_slitPlane.2 ht, ?_⟩
-  rwa [add_sub_cancel_left, norm_real, Real.norm_of_nonneg ht.le]
-
-/-- **Abel's identity with its integrating factor.** In the setting of
-`TauCeti.exists_wronskian_eq_of_regularSingular`, the product of the Wronskian `W = w₁ w₂' - w₁' w₂`
-with `(z - z₀)^{f₀} exp(Φ(z - z₀))`, where `Φ(ζ) = ∑_{s ≥ 1} fₛ ζˢ / s`, has derivative zero at
-every point of the slit punctured disc: `W' = -f W` and `f = f₀ / ζ + Φ'(ζ)`. -/
-private theorem hasDerivAt_abelExponent_mul_wronskian {z₀ x : ℂ} {r : ℝ} {f g w₁ w₂ : ℂ → ℂ}
-    {fs : ℕ → ℂ}
+/-- **Derivative of Abel's integrating factor.** In the setting of
+`TauCeti.exists_wronskian_eq_of_regularSingular`,
+`μ(z) = (z - z₀)^{f₀} exp(∑_{s ≥ 1} fₛ (z - z₀)ˢ / s)` satisfies `μ' = μ * f` on the slit
+punctured disc. -/
+private theorem hasDerivAt_abelExponent {z₀ x : ℂ} {r : ℝ} {f : ℂ → ℂ} {fs : ℕ → ℂ}
     (hf : ∀ z, 0 < ‖z - z₀‖ → ‖z - z₀‖ < r →
       HasSum (fun s ↦ fs s * (z - z₀) ^ s) ((z - z₀) * f z))
-    (hd₁ : DifferentiableOn ℂ w₁ {z | z - z₀ ∈ slitPlane ∧ ‖z - z₀‖ < r})
-    (hd₂ : DifferentiableOn ℂ w₂ {z | z - z₀ ∈ slitPlane ∧ ‖z - z₀‖ < r})
-    (he₁ : ∀ z, z - z₀ ∈ slitPlane → ‖z - z₀‖ < r →
-      deriv (deriv w₁) z + f z * deriv w₁ z + g z * w₁ z = 0)
-    (he₂ : ∀ z, z - z₀ ∈ slitPlane → ‖z - z₀‖ < r →
-      deriv (deriv w₂) z + f z * deriv w₂ z + g z * w₂ z = 0)
     (hx : x ∈ {z | z - z₀ ∈ slitPlane ∧ ‖z - z₀‖ < r}) :
     HasDerivAt (fun z ↦ (z - z₀) ^ fs 0 *
-      cexp (∑' s : ℕ, fs (s + 1) / (s + 1) * (z - z₀) ^ (s + 1)) *
-      (w₁ z * deriv w₂ z - deriv w₁ z * w₂ z)) 0 x := by
-  have hDo := isOpen_setOf_sub_mem_slitPlane_and_norm_sub_lt z₀ r
+        cexp (∑' s : ℕ, fs (s + 1) / (s + 1) * (z - z₀) ^ (s + 1)))
+      ((x - z₀) ^ fs 0 * cexp (∑' s : ℕ, fs (s + 1) / (s + 1) * (x - z₀) ^ (s + 1)) * f x) x := by
   have hfr := le_radius_ofScalars_of_summable_sub fs fun z h0 hz ↦ (hf z h0 hz).summable
-  have hU := hDo.mem_nhds hx
   obtain ⟨hx, hxr⟩ := hx
   have hx0 : x - z₀ ≠ 0 := slitPlane_ne_zero hx
-  have h1 := (hd₁.differentiableAt hU).hasDerivAt
-  have h2 := (hd₂.differentiableAt hU).hasDerivAt
-  have h1' := ((hd₁.deriv hDo).differentiableAt hU).hasDerivAt
-  have h2' := ((hd₂.deriv hDo).differentiableAt hU).hasDerivAt
   have hp := ((hasDerivAt_id' x).sub_const z₀).cpow_const (c := fs 0) hx
   have hE := ((hasDerivAt_tsum_div_mul_pow_succ hx0 ((eNorm_lt_ofReal_iff.2 hxr).trans_le hfr)
     (hf x (norm_pos_iff.2 hx0) hxr)).comp_sub_const x z₀).cexp
-  convert (hp.fun_mul hE).fun_mul ((h1.fun_mul h2').fun_sub (h1'.fun_mul h2)) using 1
+  convert hp.fun_mul hE using 1
   have ep : (x - z₀) ^ (fs 0 - 1) = (x - z₀) ^ fs 0 * (x - z₀)⁻¹ := by
     rw [cpow_sub _ _ hx0, cpow_one, div_eq_mul_inv]
   rw [ep]
-  -- `W' = w₁ w₂'' - w₁'' w₂ = -f W` by the equation, and the factor contributes
-  -- `(f₀ / ζ + Φ'(ζ)) = f` times itself, with `Φ'(ζ) = (ζ f - f₀) / ζ`
   linear_combination
-    (-((x - z₀) ^ fs 0 * cexp (∑' s : ℕ, fs (s + 1) / (s + 1) * (x - z₀) ^ (s + 1)))) *
-    (w₁ x * he₂ x hx hxr - w₂ x * he₁ x hx hxr +
-      f x * (w₁ x * deriv w₂ x - deriv w₁ x * w₂ x) * mul_inv_cancel₀ hx0)
+    -((x - z₀) ^ fs 0 * cexp (∑' s : ℕ, fs (s + 1) / (s + 1) * (x - z₀) ^ (s + 1))) * f x *
+      mul_inv_cancel₀ hx0
 
 /-- **Abel's formula at a regular singularity.** Suppose that `(z - z₀) f(z) = ∑ fₛ (z - z₀)ˢ` on
 the punctured disc `0 < ‖z - z₀‖ < r`, and let `w₁` and `w₂` be holomorphic solutions of
@@ -550,19 +529,23 @@ theorem exists_wronskian_eq_of_regularSingular {z₀ : ℂ} {r : ℝ} {f g w₁ 
   set D := {z | z - z₀ ∈ slitPlane ∧ ‖z - z₀‖ < r}
   rcases le_or_gt r 0 with hr | hr
   · exact ⟨0, fun z _ hz ↦ absurd ((norm_nonneg _).trans_lt hz) hr.not_gt⟩
+  have hDo : IsOpen D := isOpen_setOf_sub_mem_slitPlane_and_norm_sub_lt z₀ r
   have hz₁ : z₀ + ((r / 2 : ℝ) : ℂ) ∈ D := add_ofReal_mem_slitDisc (by positivity) (by linarith)
   have hDc : IsPreconnected D := isPreconnected_setOf_sub_mem_slitPlane_and_norm_sub_lt z₀ r
-  -- `K = (z - z₀)^{f₀} exp(Φ(z - z₀)) W` has derivative zero on `D`, by Abel's identity
-  set K : ℂ → ℂ := fun z ↦ (z - z₀) ^ fs 0 *
-    cexp (∑' s : ℕ, fs (s + 1) / (s + 1) * (z - z₀) ^ (s + 1)) *
-    (w₁ z * deriv w₂ z - deriv w₁ z * w₂ z)
-  have hK (x : ℂ) (hx : x ∈ D) : HasDerivAt K 0 x :=
-    hasDerivAt_abelExponent_mul_wronskian hf hd₁ hd₂ he₁ he₂ hx
-  refine ⟨K (z₀ + ((r / 2 : ℝ) : ℂ)), fun z hz hzr ↦ ?_⟩
-  rw [← (isOpen_setOf_sub_mem_slitPlane_and_norm_sub_lt z₀ r).is_const_of_deriv_eq_zero hDc
-    (fun x hx ↦ (hK x hx).differentiableAt.differentiableWithinAt) (fun x hx ↦ (hK x hx).deriv)
-    ⟨hz, hzr⟩ hz₁]
-  simp only [K]
+  set μ : ℂ → ℂ := fun z ↦ (z - z₀) ^ fs 0 *
+    cexp (∑' s : ℕ, fs (s + 1) / (s + 1) * (z - z₀) ^ (s + 1))
+  have hconst {x y : ℂ} (hx : x ∈ D) (hy : y ∈ D) :=
+    mul_wronskian_eq_of_sturmLiouville (p := μ) (p' := fun z ↦ μ z * f z)
+      (q := fun z ↦ μ z * g z) hDo hDc
+      (fun w hw ↦ hasDerivAt_abelExponent hf hw)
+      hd₁ (hd₁.deriv hDo) hd₂ (hd₂.deriv hDo)
+      (fun w hw ↦ by linear_combination μ w * he₁ w hw.1 hw.2)
+      (fun w hw ↦ by linear_combination μ w * he₂ w hw.1 hw.2) hx hy
+  refine ⟨μ (z₀ + ((r / 2 : ℝ) : ℂ)) * (w₁ (z₀ + ((r / 2 : ℝ) : ℂ)) *
+      deriv w₂ (z₀ + ((r / 2 : ℝ) : ℂ)) -
+    deriv w₁ (z₀ + ((r / 2 : ℝ) : ℂ)) * w₂ (z₀ + ((r / 2 : ℝ) : ℂ))), fun z hz hzr ↦ ?_⟩
+  rw [← hconst ⟨hz, hzr⟩ hz₁]
+  simp only [μ]
   have hz0 : z - z₀ ≠ 0 := slitPlane_ne_zero hz
   have hp0 : (z - z₀) ^ fs 0 ≠ 0 := cpow_ne_zero_iff.2 (Or.inl hz0)
   rw [cpow_neg, Complex.exp_neg]
@@ -640,10 +623,12 @@ private theorem wronskian_eq_of_regularSingular_of_tsum {z₀ α₁ α₂ c : �
   -- the two series as functions on the disc of radius `r` about the origin
   set S : ℂ → ℂ := fun y ↦ ∑' s, a s * y ^ s
   set T : ℂ → ℂ := fun y ↦ ∑' s, b s * y ^ s
-  have hS := hasFPowerSeriesOnBall_tsum_mul_pow a (ENNReal.ofReal_pos.2 hr)
-    (le_radius_ofScalars_of_summable_sub a fun z _ hz ↦ hsa z hz)
-  have hT := hasFPowerSeriesOnBall_tsum_mul_pow b (ENNReal.ofReal_pos.2 hr)
-    (le_radius_ofScalars_of_summable_sub b fun z _ hz ↦ hsb z hz)
+  have hS := FormalMultilinearSeries.hasFPowerSeriesOnBall_tsum_ofScalars_of_summable a
+    (ENNReal.ofReal_pos.2 hr) fun u _ hu ↦ by
+      simpa using hsa (z₀ + u) (by simpa using eNorm_lt_ofReal_iff.mp hu)
+  have hT := FormalMultilinearSeries.hasFPowerSeriesOnBall_tsum_ofScalars_of_summable b
+    (ENNReal.ofReal_pos.2 hr) fun u _ hu ↦ by
+      simpa using hsb (z₀ + u) (by simpa using eNorm_lt_ofReal_iff.mp hu)
   have hcS := hS.analyticAt.continuousAt
   have hcT := hT.analyticAt.continuousAt
   have hcS' := hS.analyticAt.deriv.continuousAt

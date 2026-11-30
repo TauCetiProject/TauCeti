@@ -673,6 +673,20 @@ def ofTwo {U : Opens ℂ} (f g : ℂ → ℂ) (hf : DifferentiableOn ℂ f U)
 
 /-- The zero-order coefficient of `LinearEquation.ofTwo f g hf hg` evaluates to `g` on `U`. -/
 @[simp]
+theorem ofTwo_coeff_zero_apply {U : Opens ℂ} {f g : ℂ → ℂ} (hf : DifferentiableOn ℂ f U)
+    (hg : DifferentiableOn ℂ g U) (z : U) :
+    ((ofTwo f g hf hg).coeff 0).val z = g z := by
+  simp [ofTwo]
+
+/-- The first-order coefficient of `LinearEquation.ofTwo f g hf hg` evaluates to `f` on `U`. -/
+@[simp]
+theorem ofTwo_coeff_one_apply {U : Opens ℂ} {f g : ℂ → ℂ} (hf : DifferentiableOn ℂ f U)
+    (hg : DifferentiableOn ℂ g U) (z : U) :
+    ((ofTwo f g hf hg).coeff 1).val z = f z := by
+  simp [ofTwo]
+
+/-- The zero-order coefficient of `LinearEquation.ofTwo f g hf hg` evaluates to `g` on `U`. -/
+@[simp]
 theorem extend_ofTwo_coeff_zero {U : Opens ℂ} {f g : ℂ → ℂ} (hf : DifferentiableOn ℂ f U)
     (hg : DifferentiableOn ℂ g U) {z : ℂ} (hz : z ∈ U) :
     HolomorphicFunctions.extend ((ofTwo f g hf hg).coeff 0) z = g z := by

@@ -457,6 +457,13 @@ def regularSingularSecondCoeff (fs gs : ℕ → ℂ) (α₂ : ℂ) (N s : ℕ) :
   regularSingularLogCoeff fs gs (regularSingularCoeff fs gs (α₂ + N)) α₂
     (regularSingularLogMultiplier fs gs α₂ N) N s
 
+/-- Explicit characterization of `regularSingularSecondCoeff` as the specialization of
+`regularSingularLogCoeff` to the canonical primary sequence and log multiplier. -/
+theorem regularSingularSecondCoeff_def (fs gs : ℕ → ℂ) (α₂ : ℂ) (N s : ℕ) :
+    regularSingularSecondCoeff fs gs α₂ N s =
+      regularSingularLogCoeff fs gs (regularSingularCoeff fs gs (α₂ + N)) α₂
+        (regularSingularLogMultiplier fs gs α₂ N) N s := (rfl)
+
 @[simp]
 theorem regularSingularSecondCoeff_self (fs gs : ℕ → ℂ) (α₂ : ℂ) (N : ℕ) :
     regularSingularSecondCoeff fs gs α₂ N N = 0 :=
