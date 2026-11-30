@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 
@@ -52,10 +51,6 @@ inside the ball carry no data. The size of the derivatives is measured by the op
 
 * `TauCeti.norm_mfderiv_sq_eq_sum_pullbackMetricCoeff`: the squared length `‖dφ_x v‖²` is the
   quadratic form `Σᵢⱼ g_ij(x) vᵢ vⱼ` of the pulled-back metric coefficients.
-* `TauCeti.pullbackMetricCoeff_comp_smul`: precomposing with a scalar dilation `y ↦ a • y` scales
-  `pullbackMetricCoeff` by `a ^ 2`, evaluated at `a • x`.
-* `TauCeti.IsAsymptoticallyEuclideanEnd.finiteDimensional`: the model space of an end is
-  finite-dimensional.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.isOpen_image_of_subset`: an end maps open subsets of the
   exterior of its ball to open subsets of `M`.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.toPartialDiffeomorph_symm_apply_apply`: the inverse of an
@@ -207,23 +202,6 @@ theorem pullbackMetricCoeff_id (x : EuclideanSpace ℝ (Fin n)) :
   rw [pullbackMetricCoeff_eq_gram_fderiv, fderiv_id]
   exact Matrix.gram_eq_one_iff_orthonormal.2 (EuclideanSpace.basisFun (Fin n) ℝ).orthonormal
 
-/-- Precomposing `φ : ℝⁿ → M` with a scalar dilation `y ↦ a • y` multiplies its pulled-back metric
-coefficients at `x` by `a ^ 2`, evaluated at `a • x`. -/
-theorem pullbackMetricCoeff_comp_smul (φ : EuclideanSpace ℝ (Fin n) → M) (a : ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) :
-    pullbackMetricCoeff I (fun y ↦ φ (a • y)) x =
-      a ^ 2 • pullbackMetricCoeff I φ (a • x) := by
-  have hderiv (k : Fin n) :
-      mfderiv (𝓡 n) I (fun y ↦ φ (a • y)) x (EuclideanSpace.basisFun (Fin n) ℝ k) =
-        a • mfderiv (𝓡 n) I φ (a • x) (EuclideanSpace.basisFun (Fin n) ℝ k) := by
-    rw [show (fun y : EuclideanSpace ℝ (Fin n) ↦ φ (a • y)) = fun y ↦ φ (0 + a • y) from
-      funext fun y ↦ by rw [zero_add]]
-    exact (mfderiv_comp_const_add_smul_apply (I := I) φ 0 x a _).trans (by rw [zero_add])
-  ext i j
-  rw [Matrix.smul_apply, smul_eq_mul, pullbackMetricCoeff_apply, pullbackMetricCoeff_apply,
-    hderiv i, hderiv j, real_inner_smul_left, real_inner_smul_right]
-  ring
-
 /-! ### Asymptotically Euclidean ends -/
 
 variable (I) in
@@ -316,15 +294,6 @@ theorem nonempty_image (h : IsAsymptoticallyEuclideanEnd I t R φ) :
   have : Nonempty (Fin n) := ⟨⟨0, h.dim_pos⟩⟩
   obtain ⟨x, hx⟩ := NormedSpace.exists_lt_norm ℝ (EuclideanSpace ℝ (Fin n)) R
   exact ⟨φ x, x, by simpa using hx, rfl⟩
-
-/-- The model space `E` of a manifold admitting an asymptotically Euclidean end is
-finite-dimensional, since `mfderiv` at any exterior point gives a continuous linear equivalence from
-`EuclideanSpace ℝ (Fin n)` to `E`. -/
-theorem finiteDimensional (h : IsAsymptoticallyEuclideanEnd I t R φ) : FiniteDimensional ℝ E := by
-  have : Nonempty (Fin n) := ⟨⟨0, h.dim_pos⟩⟩
-  obtain ⟨x, hx⟩ := NormedSpace.exists_lt_norm ℝ (EuclideanSpace ℝ (Fin n)) R
-  obtain ⟨e, -⟩ := h.isInvertible_mfderiv x (by simpa using hx)
-  exact e.toLinearEquiv.finiteDimensional
 
 /-- Every point of `M` lies outside the image of the exterior of all large balls: by injectivity
 of the end, a point `φ z` of its image is not the image of a point outside the ball of radius
@@ -515,6 +484,20 @@ theorem isAsymptoticallyEuclideanEnd_id (hn : 0 < n) (t : ℝ) {R : ℝ} (hR : 0
     rw [← Pi.zero_def, iteratedFDeriv_zero]
     simp⟩
 
+/-- The pulled-back coefficients of the dilation `x ↦ 2 • x` of flat Euclidean space are
+`4 δ_ij`. -/
+private theorem pullbackMetricCoeff_two_smul (x : EuclideanSpace ℝ (Fin n)) (i j : Fin n) :
+    pullbackMetricCoeff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (fun y ↦ (2 : ℝ) • y) x i j =
+      4 * if i = j then 1 else 0 := by
+  have hd : HasFDerivAt (fun y : EuclideanSpace ℝ (Fin n) ↦ (2 : ℝ) • y)
+      ((2 : ℝ) • ContinuousLinearMap.id ℝ _) x :=
+    (hasFDerivAt_id x).const_smul (2 : ℝ)
+  rw [pullbackMetricCoeff_eq_gram_fderiv, hd.fderiv, Matrix.gram_apply]
+  simp only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.coe_id', id_eq]
+  rw [real_inner_smul_left, real_inner_smul_right,
+    orthonormal_iff_ite.mp (EuclideanSpace.basisFun (Fin n) ℝ).orthonormal i j]
+  ring
+
 /-- The dilation `x ↦ 2 • x` of flat Euclidean space is not an asymptotically Euclidean end of
 any positive order: its coefficients `4 δ_ij` are bounded, but `g_ii - 1 = 3` does not
 decay. -/
@@ -533,16 +516,8 @@ theorem not_isAsymptoticallyEuclideanEnd_two_smul {t : ℝ} (ht : 0 < t) (R : �
       Real.norm_of_nonneg hs0.le]
   have h0 := hC 0 (by norm_num) i i (s • EuclideanSpace.basisFun (Fin n) ℝ i)
     (by rwa [mem_compl_iff, mem_closedBall_zero_iff, not_le, hnorm])
-  have hcoeff :
-      pullbackMetricCoeff 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
-          (fun y : EuclideanSpace ℝ (Fin n) ↦ (2 : ℝ) • y)
-          (s • EuclideanSpace.basisFun (Fin n) ℝ i) = (4 : ℝ) • 1 := by
-    simpa only [id_eq] using
-      (pullbackMetricCoeff_comp_smul (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) id (2 : ℝ)
-        (s • EuclideanSpace.basisFun (Fin n) ℝ i)).trans
-        (by rw [pullbackMetricCoeff_id]; norm_num)
-  rw [norm_iteratedFDeriv_zero, Matrix.sub_apply, hcoeff, Matrix.smul_apply, Matrix.one_apply_eq,
-    smul_eq_mul, mul_one, hnorm] at h0
+  rw [norm_iteratedFDeriv_zero, Matrix.sub_apply, pullbackMetricCoeff_two_smul, Matrix.one_apply,
+    hnorm] at h0
   norm_num at h0 hsC
   linarith
 

@@ -7,16 +7,14 @@ module
 
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Distance
-public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Rescale
-import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Finite-ended asymptotically Euclidean manifolds
 
 This module extends `TauCeti.IsFiniteEndedAsymptoticallyEuclidean` (from
-`TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Basic`) with topological, compact
-truncation, compact exhaustion, and scaling results.
+`TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Basic`) with compact truncation and
+compact exhaustion results on `C¹` and complete extended-metric Riemannian manifolds.
 
 Note that `IsFiniteEndedAsymptoticallyEuclidean.isCompact_compl_iUnion` controls only the complement
 of the initial cover at radii `R`; cutting the ends at larger radii `R' ≥ R` need not leave a
@@ -26,11 +24,6 @@ order, truncating the ends at radii `R a + k` yields a `CompactExhaustion M`.
 
 ## Main results
 
-* `TauCeti.IsFiniteEndedAsymptoticallyEuclidean.nonempty_manifold`: a manifold carrying a
-  finite-ended asymptotically Euclidean structure is nonempty.
-* `TauCeti.IsFiniteEndedAsymptoticallyEuclidean.finiteDimensional` and
-  `TauCeti.IsFiniteEndedAsymptoticallyEuclidean.lindelofSpace`: its model space is
-  finite-dimensional and the manifold is Lindelöf.
 * `TauCeti.IsFiniteEndedAsymptoticallyEuclidean.isOpen_iUnion_image`: the union of the end
   images is open on any `C¹` manifold.
 * `TauCeti.IsFiniteEndedAsymptoticallyEuclidean.isCompact_compl_iUnion_of_compact_collar`,
@@ -38,10 +31,10 @@ order, truncating the ends at radii `R a + k` yields a `CompactExhaustion M`.
   `TauCeti.IsFiniteEndedAsymptoticallyEuclidean.mono_radius_of_completeSpace`: cutting the ends at
   larger radii preserves compactness of the complement under a compact-collar or completeness
   hypothesis.
-* `TauCeti.IsFiniteEndedAsymptoticallyEuclidean.compactExhaustion`: on a complete Riemannian
-  manifold of positive order, cutting the ends at radii `R a + k` gives a `CompactExhaustion M`.
-* `TauCeti.IsFiniteEndedAsymptoticallyEuclidean.rescale`: constant metric rescaling `g ↦ c • g`
-  preserves finite-ended asymptotically Euclidean structures.
+* `TauCeti.IsFiniteEndedAsymptoticallyEuclidean.compactExhaustion` and
+  `TauCeti.IsFiniteEndedAsymptoticallyEuclidean.compactExhaustion_apply`: on a complete
+  extended-metric `C¹` Riemannian manifold of positive order, cutting the ends at radii `R a + k`
+  gives a `CompactExhaustion M`.
 
 ## References
 
@@ -56,7 +49,7 @@ public section
 noncomputable section
 
 open Bornology Bundle Filter Metric Set TopologicalSpace
-open scoped ContDiff Manifold Pointwise Topology
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -68,33 +61,6 @@ variable {n : ℕ}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {ι : Type*} {t : ℝ} {R : ι → ℝ} {φ : ι → EuclideanSpace ℝ (Fin n) → M}
-
-/-- Any manifold carrying a finite-ended asymptotically Euclidean structure is nonempty. -/
-theorem nonempty_manifold (h : IsFiniteEndedAsymptoticallyEuclidean I t R φ) : Nonempty M := by
-  obtain ⟨e⟩ := h.nonempty
-  obtain ⟨y, _, -⟩ := (h.isAsymptoticallyEuclideanEnd e).nonempty_image
-  exact ⟨y⟩
-
-/-- The model space `E` of a finite-ended asymptotically Euclidean manifold is finite-dimensional,
-derived from one of its ends. -/
-theorem finiteDimensional (h : IsFiniteEndedAsymptoticallyEuclidean I t R φ) :
-    FiniteDimensional ℝ E :=
-  let ⟨e⟩ := h.nonempty
-  (h.isAsymptoticallyEuclideanEnd e).finiteDimensional
-
-/-- Every finite-ended asymptotically Euclidean manifold is Lindelöf, as a finite union of
-continuous images of subspaces of `ℝⁿ` together with a compact remainder. -/
-theorem lindelofSpace (h : IsFiniteEndedAsymptoticallyEuclidean I t R φ) : LindelofSpace M := by
-  have := h.finite
-  have hend (a : ι) :
-      IsLindelof (φ a '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) (R a))ᶜ) := by
-    rw [← Subtype.coe_image_univ (closedBall (0 : EuclideanSpace ℝ (Fin n)) (R a))ᶜ, ← image_comp]
-    exact isLindelof_univ.image
-      ((h.isAsymptoticallyEuclideanEnd a).contMDiffOn.continuousOn.comp_continuous
-        continuous_subtypeVal fun x ↦ x.property)
-  rw [← isLindelof_univ_iff,
-    ← union_compl_self (⋃ a, φ a '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) (R a))ᶜ)]
-  exact (isLindelof_iUnion hend).union h.isCompact_compl_iUnion.isLindelof
 
 /-- The union of the images of the ends of a finite-ended asymptotically Euclidean structure is
 open in any `C¹` manifold `M`. -/
@@ -271,50 +237,6 @@ theorem compactExhaustion_apply {M : Type*} [PseudoEMetricSpace M] [ChartedSpace
     h.compactExhaustion ht k =
       (⋃ a, φ a '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) (R a + k))ᶜ)ᶜ := by
   rfl
-
-/-- Constant metric rescaling `g ↦ c • g` preserves finite-ended asymptotically Euclidean
-structures, rescaling each excised radius by `√c` and each parametrization by
-`y ↦ toWithMetric _ (φ a ((√c)⁻¹ • y))`. -/
-theorem rescale (m : ℕ∞ω) [IsManifold I 1 M]
-    [IsContMDiffRiemannianBundle I m E (fun x : M ↦ TangentSpace I x)] {c : ℝ} (hc : 0 < c)
-    (h : IsFiniteEndedAsymptoticallyEuclidean I t R φ) :
-    let _ := h.finiteDimensional
-    IsFiniteEndedAsymptoticallyEuclidean I t (fun a ↦ Real.sqrt c * R a)
-      (fun a y ↦ WithMetric.toWithMetric (rescaledMetric I M m hc)
-        (φ a ((Real.sqrt c)⁻¹ • y))) := by
-  have : FiniteDimensional ℝ E := h.finiteDimensional
-  set g_c := rescaledMetric I M m hc
-  set s := Real.sqrt c
-  have hs : 0 < s := Real.sqrt_pos.2 hc
-  have himage (a : ι) :
-      (fun y ↦ WithMetric.toWithMetric g_c (φ a (s⁻¹ • y))) ''
-          (closedBall (0 : EuclideanSpace ℝ (Fin n)) (s * R a))ᶜ =
-        WithMetric.toWithMetric g_c '' (φ a '' (closedBall 0 (R a))ᶜ) := by
-    have hcomp :
-        (fun y ↦ WithMetric.toWithMetric g_c (φ a (s⁻¹ • y))) =
-          WithMetric.toWithMetric g_c ∘ φ a ∘ (s⁻¹ • ·) :=
-      funext fun y ↦ by simp only [Function.comp_apply]
-    rw [hcomp, image_comp, image_comp, Set.image_smul, smul_compl_closedBall (inv_ne_zero hs.ne'),
-      smul_zero, Real.norm_of_nonneg (inv_nonneg.2 hs.le), inv_mul_cancel_left₀ hs.ne']
-  refine
-    { finite := h.finite
-      nonempty := h.nonempty
-      isAsymptoticallyEuclideanEnd a := (h.isAsymptoticallyEuclideanEnd a).rescale m hc
-      pairwise_disjoint a b hab := by
-        dsimp only
-        rw [himage a, himage b]
-        exact (h.pairwise_disjoint hab).image (WithMetric.toWithMetric_injective g_c).injOn
-          (subset_univ _) (subset_univ _)
-      isCompact_compl_iUnion := by
-        have hU :
-            (⋃ a, (fun y ↦ WithMetric.toWithMetric g_c (φ a (s⁻¹ • y))) ''
-                (closedBall (0 : EuclideanSpace ℝ (Fin n)) (s * R a))ᶜ) =
-              WithMetric.toWithMetric g_c ''
-                (⋃ a, φ a '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) (R a))ᶜ) := by
-          simp_rw [himage, ← image_iUnion]
-        rw [hU, ← WithMetric.coe_homeomorph_symm g_c,
-          ← (WithMetric.homeomorph g_c).symm.image_compl]
-        exact h.isCompact_compl_iUnion.image (WithMetric.homeomorph g_c).symm.continuous }
 
 end IsFiniteEndedAsymptoticallyEuclidean
 
