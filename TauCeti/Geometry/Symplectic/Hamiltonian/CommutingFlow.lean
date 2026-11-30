@@ -421,10 +421,11 @@ time `s`. Then `ψ` through `φₛ x` is defined at time `t`, and `ψₜ (φₛ 
 completeness is assumed.
 
 The hypothesis on the whole segment of times cannot be weakened to the existence of the two
-composites. Remove from `T*ℝ²` the cotangent fibre over the origin and pass to a twofold cover:
-the lifts of the momenta `p₁` and `p₂` Poisson-commute and their flows translate `q₁` and `q₂`,
-but the two composites move a point along opposite sides of a square around the removed fibre and
-end on different sheets. -/
+composites. On the cotangent bundle of the universal cover `ζ ↦ exp ζ` of `ℝ² ∖ {0}`, the lifts
+of the momenta `p₁` and `p₂` Poisson-commute and their flows cover the translations in `q₁` and
+`q₂`, but the two composites move a point along opposite sides of a square around the puncture and
+end at different lifts of the same corner. This counterexample is formalised as
+`TauCeti.Examples.CommutingFlow.not_forall_flowOf_flowOf_comm`. -/
 theorem flowOf_flowOf_comm (hf : ContMDiff I 𝓘(ℝ) 3 f) (hg : ContMDiff I 𝓘(ℝ) 2 g)
     (hfg : σ.IsFirstIntegral f g) {s t : ℝ} {x : M}
     (h : ∀ u ∈ Set.uIcc 0 t, (u, x) ∈ flowDomain (σ.hamiltonianVectorField g) ∧
