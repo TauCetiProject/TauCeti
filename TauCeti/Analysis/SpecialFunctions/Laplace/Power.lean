@@ -20,7 +20,7 @@ Integrability and exact evaluation of complex Laplace transforms on `(0, ∞)`:
 * `TauCeti.integrableOn_mul_exp_neg_mul_Ioi`: if `E : ℝ → ℝ` is measurable with exponential growth
   `|E v| ≤ C * Real.exp (a * v)` on `[0, ∞)` and `a < s.re`, then
   `v ↦ (E v : ℂ) * Complex.exp (-s * v)` is integrable on `Set.Ioi 0`.
-* `TauCeti.integral_pow_mul_exp_neg_mul_Ioi`: for `0 < s.re` and `k : ℕ`,
+* `TauCeti.integral_pow_mul_cexp_neg_mul_Ioi`: for `0 < s.re` and `k : ℕ`,
   `∫ t in Set.Ioi 0, (t : ℂ) ^ k * Complex.exp (-s * t) = k ! / s ^ (k + 1)`.
 * `TauCeti.IsPolar`: the Tauberian/Landau predicate asserting that `E : ℝ → ℝ` is measurable with
   `|E v| ≤ C * Real.exp v` on `[0, ∞)` and that `∫ v in Set.Ioi 0, E v * exp ((1 - s) * v)`
@@ -62,7 +62,7 @@ theorem integrableOn_mul_exp_neg_mul_Ioi {E : ℝ → ℝ} {C a : ℝ} {s : ℂ}
 
 /-- **Complex Laplace transform of a power.** For `0 < s.re` and `k : ℕ`,
 `∫ t in Set.Ioi 0, (t : ℂ) ^ k * Complex.exp (-s * t) = k ! / s ^ (k + 1)`. -/
-theorem integral_pow_mul_exp_neg_mul_Ioi {s : ℂ} (hs : 0 < s.re) (k : ℕ) :
+theorem integral_pow_mul_cexp_neg_mul_Ioi {s : ℂ} (hs : 0 < s.re) (k : ℕ) :
     ∫ t : ℝ in Ioi 0, (t : ℂ) ^ k * Complex.exp (-s * t) = k ! / s ^ (k + 1) := by
   let μ : Measure ℝ := volume.restrict (Ioi (0 : ℝ))
   have hs_neg : (-s).re < 0 := neg_neg_of_pos hs
@@ -104,7 +104,7 @@ theorem isPolar_const_one :
     simpa using Real.one_le_exp hv
   · intro s hs
     have hre : 0 < (s - 1).re := by simp; linarith
-    have h := integral_pow_mul_exp_neg_mul_Ioi hre 0
+    have h := integral_pow_mul_cexp_neg_mul_Ioi hre 0
     simpa [neg_sub] using h.symm
   · intro ρ _
     by_cases hρ : ρ = 1
