@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Sites.Descent.Action.Quotient.Trivial
 /-!
 # The fppf quotient by the trivial group
 
-Check for SchemeAndStackFoundations §1.21 (quotient stacks): for the trivial group, `[X/1] = X`.
+For the trivial group, `[X/1] = X`.
 For an `S`-scheme `X`, the trivial group scheme `𝟙_ (Over S) = S` acts on `X` through the left
 unitor, and the projection from the discrete stack of `X` to the fppf quotient stack
 `Over.actionQuotient (𝟙_ (Over S)) X` is an equivalence of pseudofunctors

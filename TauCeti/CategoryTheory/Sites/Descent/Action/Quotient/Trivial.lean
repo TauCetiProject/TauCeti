@@ -90,4 +90,9 @@ def equivalenceOfSubsingleton :
       (actionQuotient G X J) :=
   (π J (G := G) (X := X)).equivalenceOfIsEquivalence
 
+/-- The forward strong transformation of `equivalenceOfSubsingleton` is the projection `π`. -/
+@[simp]
+theorem equivalenceOfSubsingleton_hom :
+    (equivalenceOfSubsingleton J (G := G) (X := X)).hom = π J := (rfl)
+
 end CategoryTheory.ModObj.actionQuotient
