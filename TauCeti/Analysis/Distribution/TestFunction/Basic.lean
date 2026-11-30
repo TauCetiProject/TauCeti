@@ -39,8 +39,8 @@ function on `M` vanishing off the source of `e` and wherever `φ ∘ e` vanishes
   open set does not change the underlying function.
 * `TestFunction.exists_monoCLM_eq_of_tsupport_subset`: a test function supported in a smaller
   open set is the extension by zero of a test function on that set.
-* `TestFunction.exists_coe_eq_of_tsupport_subset`: a `C^n` function supported in the support of a
-  test function on `Ω` is a test function on `Ω`.
+* `TestFunction.exists_coe_eq_of_tsupport_subset`: a function `C^n` on `Ω` and supported in the
+  support of a test function on `Ω` is a test function on `Ω`.
 * `TestFunction.exists_coe_eq_smul_of_contDiffOn`: the product of a `C^n` test function on `Ω`
   with a function `C^n` on `Ω` is a `C^n` test function on `Ω`.
 * `TestFunction.tsupport_subset_inter_of_apply_eq_smul`: a test function with values `g x • φ x`
@@ -108,17 +108,23 @@ theorem coe_monoCLM_of_le {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedS
   simp [monoCLM_apply, hn, hΩ]
 
 /-- A test function on `Ω` supported in an open set `Ω' ≤ Ω` is the extension by zero of a test
-function on `Ω'`. -/
-theorem exists_monoCLM_eq_of_tsupport_subset {Ω' : Opens E} (h : Ω' ≤ Ω) {φ : 𝓓^{n}(Ω, F)}
-    (hφ : tsupport φ ⊆ Ω') : ∃ ψ : 𝓓^{n}(Ω', F), monoCLM ℝ ψ = φ :=
+function on `Ω'`, as `monoCLM 𝕜` for any field of scalars `𝕜`. -/
+theorem exists_monoCLM_eq_of_tsupport_subset (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 F] [Algebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 F] {Ω' : Opens E} (h : Ω' ≤ Ω)
+    {φ : 𝓓^{n}(Ω, F)} (hφ : tsupport φ ⊆ Ω') : ∃ ψ : 𝓓^{n}(Ω', F), monoCLM 𝕜 ψ = φ :=
   ⟨⟨φ, φ.contDiff, φ.hasCompactSupport, hφ⟩, TestFunction.ext fun x ↦ by simp [h]⟩
 
-/-- A `C^n` function supported in the support of a test function on `Ω` is a `C^n` test function
-on `Ω`. -/
+/-- A function that is `C^n` on `Ω` and supported in the support of a test function on `Ω` is a
+`C^n` test function on `Ω`. No condition off `Ω` is needed, since the function vanishes near every
+point outside its support. -/
 theorem exists_coe_eq_of_tsupport_subset {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {m : ℕ∞} {f : E → F} (hf : ContDiff ℝ n f) {φ : 𝓓^{m}(Ω, G)} (h : tsupport f ⊆ tsupport φ) :
-    ∃ ψ : 𝓓^{n}(Ω, F), ⇑ψ = f :=
-  ⟨⟨f, hf, φ.hasCompactSupport.of_isClosed_subset (isClosed_tsupport _) h,
+    {m : ℕ∞} {f : E → F} (hf : ContDiffOn ℝ n f Ω) {φ : 𝓓^{m}(Ω, G)}
+    (h : tsupport f ⊆ tsupport φ) : ∃ ψ : 𝓓^{n}(Ω, F), ⇑ψ = f :=
+  ⟨⟨f, contDiff_of_contDiffOn_union_of_isOpen hf
+      (contDiffOn_const.congr fun _ hx => image_eq_zero_of_notMem_tsupport hx)
+      (Set.eq_univ_of_forall fun x => (em (x ∈ tsupport f)).imp
+        (fun hx => φ.tsupport_subset (h hx)) id) Ω.isOpen (isClosed_tsupport f).isOpen_compl,
+    φ.hasCompactSupport.of_isClosed_subset (isClosed_tsupport _) h,
     h.trans φ.tsupport_subset⟩, rfl⟩
 
 /-- **A test function times a function `C^n` on `Ω` is a test function.** If `g` is `C^n` on
@@ -131,8 +137,9 @@ action, and no bound on its norm, is assumed: the action is then a continuous re
 theorem exists_coe_eq_smul_of_contDiffOn {R : Type*} [NormedRing R] [NormedSpace ℝ R]
     [Module R F] [ContinuousSMul R F] {g : E → R}
     (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n}(Ω, F)) : ∃ ψ : 𝓓^{n}(Ω, F), ⇑ψ = fun x => g x • φ x :=
-  ⟨⟨fun x => g x • φ x, (lsmulReal R F).contDiff_of_tsupport_subset_right hg
-      φ.contDiff.contDiffOn Ω.isOpen φ.tsupport_subset, φ.hasCompactSupport.smul_left,
+  ⟨⟨fun x => g x • φ x, by
+      simpa only [lsmulReal_apply] using (lsmulReal R F).contDiff_of_tsupport_subset_right hg
+        φ.contDiff.contDiffOn Ω.isOpen φ.tsupport_subset, φ.hasCompactSupport.smul_left,
     (tsupport_smul_subset_right _ _).trans φ.tsupport_subset⟩, rfl⟩
 
 /-- A test function with values `g x • φ x` is supported both in the support of `g` and in the
@@ -142,7 +149,7 @@ theorem tsupport_subset_inter_of_apply_eq_smul {R : Type*} [Zero R] [SMulWithZer
     {Ω' : Opens E} {m : ℕ∞} {g : E → R}
     {φ : 𝓓^{m}(Ω', F)} {ψ : 𝓓^{n}(Ω, F)} (h : ∀ x, ψ x = g x • φ x) :
     tsupport ψ ⊆ tsupport g ∩ tsupport φ := by
-  rw [show ⇑ψ = g • ⇑φ from funext h]
+  rw [funext h]
   exact Set.subset_inter (tsupport_smul_subset_left g φ) (tsupport_smul_subset_right g φ)
 
 /-- **A test function vanishes somewhere in a noncompact domain.** If `Ω` is not compact, then the
@@ -241,7 +248,7 @@ theorem tsupport_compOfIsProperMap_subset {D : Type*} [NormedAddCommGroup D] [No
 @[simp]
 theorem compOfIsProperMap_id (ψ : 𝓓^{n}(Ω, F)) (hΩ : (id : E → E) ⁻¹' Ω ⊆ Ω) :
     ψ.compOfIsProperMap contDiffOn_id isProperMap_id hΩ = ψ :=
-  (rfl)
+  TestFunction.ext fun x => ψ.compOfIsProperMap_apply contDiffOn_id isProperMap_id hΩ x
 
 /-- Composing with `f` and then with `g` is composing with `f ∘ g`. -/
 theorem compOfIsProperMap_compOfIsProperMap {D D' : Type*} [NormedAddCommGroup D]
@@ -252,7 +259,7 @@ theorem compOfIsProperMap_compOfIsProperMap {D D' : Type*} [NormedAddCommGroup D
     (ψ.compOfIsProperMap hf hfp hΩ).compOfIsProperMap hg hgp hΩ' =
       ψ.compOfIsProperMap (hf.comp (hg.mono (Set.preimage_mono hΩ)) fun _ hx => hx)
         (hfp.comp hgp) ((Set.preimage_mono hΩ).trans hΩ') :=
-  (rfl)
+  TestFunction.ext fun x => by simp only [compOfIsProperMap_apply, Function.comp_apply]
 
 /-- The composite of the zero test function with a proper map is zero. -/
 @[simp]
@@ -297,7 +304,7 @@ theorem compOfIsClosedEmbedding_apply {D : Type*} [NormedAddCommGroup D] [Normed
     (ψ : 𝓓^{n}(Ω, F)) {f : D → E} (hf : ContDiffOn ℝ n f (f ⁻¹' Ω)) (hfe : IsClosedEmbedding f)
     (x : D) :
     ψ.compOfIsClosedEmbedding hf hfe x = ψ (f x) :=
-  (rfl)
+  ψ.compOfIsProperMap_apply hf hfe.isProperMap _ x
 
 /-- The support of the pullback of `ψ` along `f` lies in the preimage of the support of `ψ`. -/
 theorem tsupport_compOfIsClosedEmbedding_subset {D : Type*} [NormedAddCommGroup D]
@@ -360,7 +367,7 @@ noncomputable def lineTestFunction (ψ : 𝓓^{n}(Ω, F)) (y e : E) (he : e ≠ 
 @[simp]
 theorem lineTestFunction_apply (ψ : 𝓓^{n}(Ω, F)) (y e : E) (he : e ≠ 0) (t : ℝ) :
     ψ.lineTestFunction y e he t = ψ (y + t • e) :=
-  (rfl)
+  ψ.compOfIsClosedEmbedding_apply _ _ t
 
 /-- The support of the restriction of `ψ` to a line lies in the parameters `t` with
 `y + t • e ∈ tsupport ψ`. -/

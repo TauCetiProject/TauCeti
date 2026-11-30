@@ -39,7 +39,7 @@ topological vector space, on a Hausdorff real topological vector space `F`, as a
 real-bilinear map. The action is real-linear in each argument by `map_real_smul`, without any
 compatibility between the real structures and the action, and the curried map is continuous by
 `ContinuousLinearMap.continuous_of_continuous_uncurry`. -/
-@[expose] def lsmulReal : R →L[ℝ] F →L[ℝ] F :=
+def lsmulReal : R →L[ℝ] F →L[ℝ] F :=
   let B : R →ₗ[ℝ] F →L[ℝ] F :=
     { toFun r := (smulAddHom R F r).toRealLinearMap (continuous_const_smul r)
       map_add' r s := ext fun x ↦ add_smul r s x
@@ -49,6 +49,6 @@ compatibility between the real structures and the action, and the curried map is
 
 @[simp]
 theorem lsmulReal_apply (r : R) (x : F) : lsmulReal R F r x = r • x :=
-  rfl
+  (rfl)
 
 end ContinuousLinearMap
