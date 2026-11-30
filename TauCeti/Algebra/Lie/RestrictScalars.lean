@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.Quotient
 public import Mathlib.Algebra.Module.Submodule.RestrictScalars
 
@@ -18,6 +19,8 @@ an `S`-Lie algebra remains an ideal for a compatible `R`-Lie algebra structure.
 The quotient by the restricted ideal is canonically isomorphic to the scalar
 restriction of the original quotient. Lie homomorphisms also restrict scalars,
 and the quotient comparison commutes with the canonical quotient maps.
+`RestrictScalars.lieHom` transports a Lie homomorphism to the `RestrictScalars` types
+with their Lie algebra structures from `Mathlib.Algebra.Lie.BaseChange`.
 
 The quotient comparison refines Mathlib's
 `Submodule.Quotient.restrictScalarsEquiv` by retaining the Lie bracket.
@@ -153,6 +156,28 @@ theorem restrictScalars_comp (g : L' →ₗ⁅S⁆ L'') (f : L →ₗ⁅S⁆ L')
   rfl
 
 end LieHom
+
+namespace RestrictScalars
+
+variable {S L L' : Type*} [CommRing S] [LieRing L] [LieRing L']
+  [LieAlgebra S L] [LieAlgebra S L'] (R : Type*) [CommRing R] [Algebra R S]
+
+/-- An `S`-linear Lie homomorphism acting on the carriers `RestrictScalars R S L`
+and `RestrictScalars R S L'`. -/
+def lieHom (f : L →ₗ⁅S⁆ L') : RestrictScalars R S L →ₗ⁅R⁆ RestrictScalars R S L' where
+  toFun x := (RestrictScalars.addEquiv R S L').symm (f (RestrictScalars.addEquiv R S L x))
+  map_add' x y := f.map_add x y
+  map_smul' r x := f.map_smul (algebraMap R S r) x
+  map_lie' {x y} := f.map_lie x y
+
+/-- On elements, `RestrictScalars.lieHom` applies the original map between the carrier
+identifications. -/
+@[simp]
+theorem lieHom_apply (f : L →ₗ⁅S⁆ L') (x : RestrictScalars R S L) :
+    lieHom R f x = (addEquiv R S L').symm (f (addEquiv R S L x)) :=
+  (rfl)
+
+end RestrictScalars
 
 namespace LieIdeal
 
