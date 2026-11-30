@@ -43,21 +43,21 @@ variable {r : ℕ} {I : ModelWithCorners 𝕜 E H} (b : Basis (Fin r) 𝕜 E)
 
 section ManifoldOne
 variable [IsManifold I 1 M]
-
 /-- The tangent core in a `Fin r`-indexed basis has rank `r`. -/
 @[simp] theorem rank_tangentCore : (tangentCore I b M).rank = r := (rfl)
-
+/-- Definitional equation identifying `tangentCore` with its `ofLinearEquiv` presentation. -/
+theorem tangentCore_def :
+    tangentCore I b M =
+      FiniteRankBundleCore.ofLinearEquiv b.equivFunL (TangentSpace I : M → Type _) := (rfl)
 /-- The chart domain of `tangentCore I b M` at `x₀` is `(chartAt H x₀).source`. -/
 theorem baseSet_tangentCore (x₀ : M) :
     (tangentCore I b M).core.baseSet x₀ = (chartAt H x₀).source := by
   rw [tangentCore, FiniteRankBundleCore.baseSet_ofLinearEquiv,
     TangentBundle.trivializationAt_baseSet]
-
 /-- The base set of `(tangentCore I b M).core.localTriv x₀` is `(chartAt H x₀).source`. -/
 @[simp] theorem localTriv_baseSet_tangentCore (x₀ : M) :
     ((tangentCore I b M).core.localTriv x₀).baseSet = (chartAt H x₀).source :=
   baseSet_tangentCore b x₀
-
 /-- The transition of `tangentCore I b M` on a chart overlap is `tangentCoordChange I x₀ x₁ x`
 written in `b`. -/
 theorem coordChange_tangentCore {x₀ x₁ x : M}
@@ -70,14 +70,13 @@ theorem coordChange_tangentCore {x₀ x₁ x : M}
     congrArg (b.equivFunL.arrowCongr b.equivFunL)
       ((tangentBundleCore I M).trivializationAt_coordChangeL hx)
 end ManifoldOne
-
 /-- On a `C^(k+1)` manifold, `tangentCore I b M` is a `C^k` core. -/
 theorem isContMDiff_tangentCore {k : ℕ∞ω} [IsManifold I (k + 1) M] :
     haveI : IsManifold I 1 M := .of_le (n := k + 1) le_add_self
     (tangentCore I b M).core.IsContMDiff I k := by
-  have : IsManifold I 1 M := .of_le (n := k + 1) le_add_self
+  let : IsManifold I 1 M := .of_le (n := k + 1) le_add_self
   let : ContMDiffVectorBundle k E (TangentSpace I : M → Type _) I :=
     TangentBundle.contMDiffVectorBundle
-  exact FiniteRankBundleCore.isContMDiff_ofLinearEquiv b.equivFunL (TangentSpace I : M → Type _)
+  exact FiniteRankBundleCore.isContMDiff_ofLinearEquiv b.equivFunL _
 end Basic
 end TauCeti

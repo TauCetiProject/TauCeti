@@ -736,11 +736,9 @@ end Wedge
 /-! ### Comparison with the determinant of finite-rank cores -/
 
 section FiniteRank
-
 variable [TopologicalSpace B] [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
   [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace F E)]
   [FiberBundle F E] [VectorBundle 𝕜 F E] (E) {r : ℕ} (e : F ≃L[𝕜] (Fin r → 𝕜))
-
 omit [CompleteSpace 𝕜] in
 /-- Determinant chart scale relating `Module.finBasis 𝕜 F` coordinates on `DetBundle 𝕜 F E`
 to `FiniteRankBundleCore.ofLinearEquiv e E`. -/
@@ -751,14 +749,12 @@ omit [CompleteSpace 𝕜] in
 theorem ofLinearEquivDetScale_eq (e : F ≃L[𝕜] (Fin r → 𝕜)) :
     ofLinearEquivDetScale e = (Module.finBasis 𝕜 F).det (fun j ↦ e.symm (Pi.single
       (Fin.cast (e.toLinearEquiv.finrank_eq.trans (Module.finrank_fin_fun 𝕜)) j) 1)) :=
-  congrArg (Module.finBasis 𝕜 F).det
-    (funext (Module.Basis.ofEquivFunFinrank_apply e.toLinearEquiv))
+  congrArg (Module.finBasis 𝕜 F).det (funext (Module.Basis.ofEquivFunFinrank_apply e.toLinearEquiv))
 omit [CompleteSpace 𝕜] in
 /-- The determinant chart scale `ofLinearEquivDetScale e` is nonzero. -/
 @[simp] theorem ofLinearEquivDetScale_ne_zero (e : F ≃L[𝕜] (Fin r → 𝕜)) :
     ofLinearEquivDetScale e ≠ 0 :=
-  ((Module.finBasis 𝕜 F).isUnit_det
-    (Module.Basis.ofEquivFunFinrank e.toLinearEquiv)).ne_zero
+  ((Module.finBasis 𝕜 F).isUnit_det (Module.Basis.ofEquivFunFinrank e.toLinearEquiv)).ne_zero
 omit [CompleteSpace 𝕜] in
 /-- Changing the coordinate equivalence `e₁` to `e₂` scales `ofLinearEquivDetScale` by
 `(e₁.symm.trans e₂).det`. -/
@@ -766,18 +762,15 @@ theorem ofLinearEquivDetScale_mul_det {e₁ e₂ : F ≃L[𝕜] (Fin r → 𝕜)
     ofLinearEquivDetScale e₂ * (e₁.symm.trans e₂ : (Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜)).det =
       ofLinearEquivDetScale e₁ := by
   simp only [ofLinearEquivDetScale_eq]
-  let T : F →ₗ[𝕜] F :=
-    e₂.symm.toLinearMap.comp ((e₁.symm.trans e₂).toLinearMap.comp e₂.toLinearMap)
+  let T : F →ₗ[𝕜] F := e₂.symm.toLinearMap.comp ((e₁.symm.trans e₂).toLinearMap.comp e₂.toLinearMap)
   have hTdet : LinearMap.det T = (e₁.symm.trans e₂ : (Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜)).det :=
     LinearMap.det_conj ((e₁.symm.trans e₂ : (Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜)).toLinearMap)
       e₂.toLinearEquiv.symm
-  have hTcomp : (T ∘ fun j ↦ e₂.symm (Pi.single
-      (Fin.cast (e₂.toLinearEquiv.finrank_eq.trans (Module.finrank_fin_fun 𝕜)) j) 1)) =
-      fun j ↦ e₁.symm (Pi.single
-        (Fin.cast (e₁.toLinearEquiv.finrank_eq.trans (Module.finrank_fin_fun 𝕜)) j) 1) := by
-    ext j; simp [T, Function.comp_apply]
+  have hTcomp : (T ∘ fun j ↦ e₂.symm (Pi.single (Fin.cast
+      (e₂.toLinearEquiv.finrank_eq.trans (Module.finrank_fin_fun 𝕜)) j) 1)) = fun j ↦ e₁.symm
+        (Pi.single (Fin.cast (e₁.toLinearEquiv.finrank_eq.trans
+          (Module.finrank_fin_fun 𝕜)) j) 1) := by ext j; simp [T, Function.comp_apply]
   rw [← hTcomp, (Module.finBasis 𝕜 F).det_comp, hTdet, mul_comm]
-
 omit [CompleteSpace 𝕜] in
 /-- Fibre equivalence identifying `(FiniteRankBundleCore.ofLinearEquiv e E).det.core.Fiber x`
 with `DetBundle 𝕜 F E x` by mapping `1` to the wedge of standard basis vectors. -/
@@ -795,30 +788,25 @@ theorem ofLinearEquivDetFiberEquiv_apply (x : B)
     ofLinearEquivDetFiberEquiv E e x v =
       FiniteRankBundleCore.detScalarEquiv (FiniteRankBundleCore.ofLinearEquiv e E) v •
         (linearEquiv 𝕜 F E x).symm (exteriorPower.ιMulti 𝕜 (finrank 𝕜 F) fun j ↦
-          FiniteRankBundleCore.ofLinearEquivFiberEquiv e E x (Pi.single
-            (Fin.cast (e.toLinearEquiv.finrank_eq.trans (Module.finrank_fin_fun 𝕜)) j) 1)) := by
-  refine (congrFun (LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology _)
-    (FiniteRankBundleCore.detScalarEquiv (FiniteRankBundleCore.ofLinearEquiv e E) v)).trans ?_
+          FiniteRankBundleCore.ofLinearEquivFiberEquiv e E x (Pi.single (Fin.cast
+            (e.toLinearEquiv.finrank_eq.trans (Module.finrank_fin_fun 𝕜)) j) 1)) := by
+  refine (congrFun (LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology _) _).trans ?_
   rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     Module.Basis.exteriorPowerTopEquiv_symm_apply, map_smul, map_smul,
-    LinearEquiv.exteriorPower_apply_ιMulti]
-  congr 3; ext j : 1
+    LinearEquiv.exteriorPower_apply_ιMulti]; congr 3; ext j : 1
   rw [Function.comp_apply, Module.Basis.ofEquivFunFinrank_apply,
-    FiniteRankBundleCore.ofLinearEquivFiberEquiv_apply,
-    Trivialization.linearEquivAt_symm_apply, ← ContinuousLinearEquiv.toLinearEquiv_symm,
-    ContinuousLinearEquiv.coe_toLinearEquiv]
+    FiniteRankBundleCore.ofLinearEquivFiberEquiv_apply, Trivialization.linearEquivAt_symm_apply,
+    ← ContinuousLinearEquiv.toLinearEquiv_symm, ContinuousLinearEquiv.coe_toLinearEquiv]
 omit [CompleteSpace 𝕜] in
 /-- In the preferred chart of `E`, `ofLinearEquivDetFiberEquiv` scales `detScalarEquiv` by
 `ofLinearEquivDetScale e`. -/
 theorem chartCoord_ofLinearEquivDetFiberEquiv (x : B)
     (v : (FiniteRankBundleCore.ofLinearEquiv e E).det.core.Fiber x) :
     chartCoord (trivializationAt F E x) (mem_baseSet_trivializationAt F E x)
-        (ofLinearEquivDetFiberEquiv E e x v) =
-      ofLinearEquivDetScale e *
-        FiniteRankBundleCore.detScalarEquiv (FiniteRankBundleCore.ofLinearEquiv e E) v := by
+        (ofLinearEquivDetFiberEquiv E e x v) = ofLinearEquivDetScale e *
+      FiniteRankBundleCore.detScalarEquiv (FiniteRankBundleCore.ofLinearEquiv e E) v := by
   rw [ofLinearEquivDetFiberEquiv_apply, map_smul, chartCoord_ιMulti, smul_eq_mul, mul_comm,
-    ofLinearEquivDetScale_eq]
-  congr 2; ext j : 1
+    ofLinearEquivDetScale_eq]; congr 2; ext j : 1
   rw [FiniteRankBundleCore.ofLinearEquivFiberEquiv_apply,
     (trivializationAt F E x).apply_mk_symm (mem_baseSet_trivializationAt F E x)]
 omit [CompleteSpace 𝕜] in
@@ -829,21 +817,18 @@ theorem ofLinearEquivDetFiberEquiv_symm_apply (x : B) (w : DetBundle 𝕜 F E x)
         ((ofLinearEquivDetScale e)⁻¹ *
           chartCoord (trivializationAt F E x) (mem_baseSet_trivializationAt F E x) w) := by
   apply (ofLinearEquivDetFiberEquiv E e x).injective
-  apply (chartCoord (trivializationAt F E x) (mem_baseSet_trivializationAt F E x)).injective
-  refine (congrArg (chartCoord (trivializationAt F E x) (mem_baseSet_trivializationAt F E x))
-    ((ofLinearEquivDetFiberEquiv E e x).apply_symm_apply w)).trans
-    ((chartCoord_ofLinearEquivDetFiberEquiv E e x _).trans ?_).symm
-  rw [(FiniteRankBundleCore.detScalarEquiv
-      (FiniteRankBundleCore.ofLinearEquiv e E)).apply_symm_apply,
+  let χ := chartCoord (𝕜 := 𝕜) (trivializationAt F E x) (mem_baseSet_trivializationAt F E x)
+  apply χ.injective; refine (congrArg χ ((ofLinearEquivDetFiberEquiv E e x).apply_symm_apply
+    w)).trans ((chartCoord_ofLinearEquivDetFiberEquiv E e x _).trans ?_).symm
+  rw [(FiniteRankBundleCore.detScalarEquiv _).apply_symm_apply,
     mul_inv_cancel_left₀ (ofLinearEquivDetScale_ne_zero e)]
 omit [CompleteSpace 𝕜] in
 /-- On scalar determinant coordinates, `(ofLinearEquivDetFiberEquiv E e x).symm` reads the
 preferred chart coordinate scaled by `(ofLinearEquivDetScale e)⁻¹`. -/
 theorem detScalarEquiv_ofLinearEquivDetFiberEquiv_symm (x : B) (w : DetBundle 𝕜 F E x) :
     FiniteRankBundleCore.detScalarEquiv (FiniteRankBundleCore.ofLinearEquiv e E)
-        ((ofLinearEquivDetFiberEquiv E e x).symm w) =
-      (ofLinearEquivDetScale e)⁻¹ *
-        chartCoord (trivializationAt F E x) (mem_baseSet_trivializationAt F E x) w := by
+        ((ofLinearEquivDetFiberEquiv E e x).symm w) = (ofLinearEquivDetScale e)⁻¹ *
+      chartCoord (trivializationAt F E x) (mem_baseSet_trivializationAt F E x) w := by
   rw [ofLinearEquivDetFiberEquiv_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
 omit [CompleteSpace 𝕜] in
 /-- Fibrewise commutation of `ofLinearEquivDetFiberEquiv` with `ofLinearEquivChangeIso`. -/
@@ -859,30 +844,25 @@ theorem ofLinearEquivDetFiberEquiv_changeIso_hom {e₁ e₂ : F ≃L[𝕜] (Fin 
     (.trans ?_ (chartCoord_ofLinearEquivDetFiberEquiv E e₁ x v).symm)
   rw [FiniteRankBundleCore.detScalarEquiv_fiberMap_ofLinearEquivChangeIso_hom e₁ e₂ E x v,
     ← mul_assoc, ofLinearEquivDetScale_mul_det]
-
 private theorem trivializationAt_mk_ofLinearEquivDetFiberEquiv (b : B)
     (p : (FiniteRankBundleCore.ofLinearEquiv e E).det.core.TotalSpace)
     (hp : p.proj ∈ (FiniteRankBundleCore.ofLinearEquiv e E).det.core.baseSet b) :
-    (trivializationAt 𝕜 (DetBundle 𝕜 F E) b
-        ⟨p.proj, ofLinearEquivDetFiberEquiv E e p.proj p.snd⟩).2 =
-      ofLinearEquivDetScale e * FiniteRankBundleCore.detScalarEquiv
-        (FiniteRankBundleCore.ofLinearEquiv e E)
-        (((FiniteRankBundleCore.ofLinearEquiv e E).det.core.localTriv b p).2) := by
-  rcases p with ⟨x, v⟩
-  have hx : x ∈ (trivializationAt F E b).baseSet := by
+    (trivializationAt 𝕜 (DetBundle 𝕜 F E) b ⟨p.proj, ofLinearEquivDetFiberEquiv E e p.proj
+        p.snd⟩).2 = ofLinearEquivDetScale e * FiniteRankBundleCore.detScalarEquiv
+      (FiniteRankBundleCore.ofLinearEquiv e E)
+      (((FiniteRankBundleCore.ofLinearEquiv e E).det.core.localTriv b p).2) := by
+  rcases p with ⟨x, v⟩; have hx : x ∈ (trivializationAt F E b).baseSet := by
     rwa [FiniteRankBundleCore.baseSet_det, FiniteRankBundleCore.baseSet_ofLinearEquiv] at hp
-  dsimp only
-  rw [trivializationAt_eq, trivialization_apply_mk _ hx,
+  dsimp only; rw [trivializationAt_eq, trivialization_apply_mk _ hx,
     ← (chartCoord (trivializationAt F E x) (mem_baseSet_trivializationAt F E x)).symm_apply_apply
-      (ofLinearEquivDetFiberEquiv E e x v),
-    chartCoord_chartCoord_symm, chartCoord_ofLinearEquivDetFiberEquiv]
+      (ofLinearEquivDetFiberEquiv E e x v), chartCoord_chartCoord_symm,
+    chartCoord_ofLinearEquivDetFiberEquiv]
   refine (mul_left_comm _ _ _).trans (congrArg (_ * ·) ?_)
   rw [VectorBundleCore.localTriv_apply]; dsimp only
   rw [(FiniteRankBundleCore.ofLinearEquiv e E).det.indexAt_eq,
     FiniteRankBundleCore.coordChange_ofLinearEquiv_det e E]
   exact ((map_smul _ _ (v : Fin (FiniteRankBundleCore.ofLinearEquiv e E).det.rank → 𝕜)).trans
     (smul_eq_mul _ _)).symm
-
 /-- **Comparison with the determinant of finite-rank cores.** For a bundle `E` with
 finite-dimensional model `F` and `e : F ≃L[𝕜] (Fin r → 𝕜)`,
 `(FiniteRankBundleCore.ofLinearEquiv e E).det.core.TotalSpace` is homeomorphic to
@@ -891,21 +871,18 @@ def ofLinearEquivDetHomeomorph :
     (FiniteRankBundleCore.ofLinearEquiv e E).det.core.TotalSpace ≃ₜ
       TotalSpace 𝕜 (DetBundle 𝕜 F E) :=
   bundleHomeomorph (ofLinearEquivDetFiberEquiv E e) <|
-    FiniteRankBundleCore.continuous_of_localTriv_snd
-      (FiniteRankBundleCore.ofLinearEquiv e E).det _ (fun _ ↦ rfl)
-      (ofLinearEquivDetScale e • (FiniteRankBundleCore.detScalarEquiv
+    FiniteRankBundleCore.continuous_of_localTriv_snd (FiniteRankBundleCore.ofLinearEquiv e E).det
+      _ (fun _ ↦ rfl) (ofLinearEquivDetScale e • (FiniteRankBundleCore.detScalarEquiv
         (FiniteRankBundleCore.ofLinearEquiv e E)).toContinuousLinearMap)
-      fun b p hp ↦ by
-        simpa only [smul_apply, ContinuousLinearEquiv.coe_coe, smul_eq_mul] using
-          trivializationAt_mk_ofLinearEquivDetFiberEquiv E e b p hp
+      fun b p hp ↦ by simpa only [smul_apply, ContinuousLinearEquiv.coe_coe, smul_eq_mul] using
+        trivializationAt_mk_ofLinearEquivDetFiberEquiv E e b p hp
 @[simp] theorem ofLinearEquivDetHomeomorph_apply
     (p : (FiniteRankBundleCore.ofLinearEquiv e E).det.core.TotalSpace) :
     ofLinearEquivDetHomeomorph E e p = ⟨p.proj, ofLinearEquivDetFiberEquiv E e p.proj p.snd⟩ :=
   bundleHomeomorph_apply _ _ p
 @[simp] theorem ofLinearEquivDetHomeomorph_symm_apply (p : TotalSpace 𝕜 (DetBundle 𝕜 F E)) :
-    (ofLinearEquivDetHomeomorph E e).symm p =
-      ⟨p.proj, (ofLinearEquivDetFiberEquiv E e p.proj).symm p.snd⟩ :=
-  bundleHomeomorph_symm_apply _ _ p
+    (ofLinearEquivDetHomeomorph E e).symm p = ⟨p.proj, (ofLinearEquivDetFiberEquiv E e
+      p.proj).symm p.snd⟩ := bundleHomeomorph_symm_apply _ _ p
 /-- Over `b`'s chart domain, `ofLinearEquivDetHomeomorph` sends the core chart coordinate at `b`
 to the preferred `DetBundle` trivialization coordinate at `b`, scaled by `ofLinearEquivDetScale e`.
 -/
@@ -915,15 +892,14 @@ theorem trivializationAt_ofLinearEquivDetHomeomorph (b : B)
     (trivializationAt 𝕜 (DetBundle 𝕜 F E) b (ofLinearEquivDetHomeomorph E e p)).2 =
       ofLinearEquivDetScale e * FiniteRankBundleCore.detScalarEquiv
         (FiniteRankBundleCore.ofLinearEquiv e E)
-        (((FiniteRankBundleCore.ofLinearEquiv e E).det.core.localTriv b p).2) := by
-  rw [ofLinearEquivDetHomeomorph_apply]
-  refine trivializationAt_mk_ofLinearEquivDetFiberEquiv E e b p ?_
-  rwa [FiniteRankBundleCore.baseSet_det, FiniteRankBundleCore.baseSet_ofLinearEquiv]
+        (((FiniteRankBundleCore.ofLinearEquiv e E).det.core.localTriv b p).2) :=
+  ofLinearEquivDetHomeomorph_apply E e p ▸ trivializationAt_mk_ofLinearEquivDetFiberEquiv E e b p
+    (by rwa [FiniteRankBundleCore.baseSet_det, FiniteRankBundleCore.baseSet_ofLinearEquiv])
 /-- Over `b`'s chart domain, `(ofLinearEquivDetHomeomorph E e).symm` sends the preferred
 `DetBundle` trivialization coordinate at `b` to the core chart coordinate scaled by
 `(ofLinearEquivDetScale e)⁻¹`. -/
-theorem localTriv_ofLinearEquivDetHomeomorph_symm (b : B)
-    (q : TotalSpace 𝕜 (DetBundle 𝕜 F E)) (hq : q.proj ∈ (trivializationAt F E b).baseSet) :
+theorem localTriv_ofLinearEquivDetHomeomorph_symm (b : B) (q : TotalSpace 𝕜 (DetBundle 𝕜 F E))
+    (hq : q.proj ∈ (trivializationAt F E b).baseSet) :
     ((FiniteRankBundleCore.ofLinearEquiv e E).det.core.localTriv b
         ((ofLinearEquivDetHomeomorph E e).symm q)).2 =
       (FiniteRankBundleCore.detScalarEquiv (FiniteRankBundleCore.ofLinearEquiv e E)).symm
@@ -932,7 +908,7 @@ theorem localTriv_ofLinearEquivDetHomeomorph_symm (b : B)
     ((ofLinearEquivDetHomeomorph E e).symm q)
     (by simpa only [ofLinearEquivDetHomeomorph_symm_apply] using hq)
   rw [Homeomorph.apply_symm_apply] at htriv
-  exact ((FiniteRankBundleCore.detScalarEquiv _).eq_symm_apply).mpr
+  exact (ContinuousLinearEquiv.eq_symm_apply _).mpr
     ((inv_mul_eq_iff_eq_mul₀ (ofLinearEquivDetScale_ne_zero e)).mpr htriv).symm
 /-- Total-space commutation of `ofLinearEquivDetHomeomorph` with `ofLinearEquivChangeIso`. -/
 theorem ofLinearEquivDetHomeomorph_changeIso_hom {e₁ e₂ : F ≃L[𝕜] (Fin r → 𝕜)}
@@ -942,11 +918,9 @@ theorem ofLinearEquivDetHomeomorph_changeIso_hom {e₁ e₂ : F ≃L[𝕜] (Fin 
           (FiniteRankBundleCore.rank_ofLinearEquiv e₁ E)
           (FiniteRankBundleCore.rank_ofLinearEquiv e₂ E)).hom.totalSpaceMap p) =
       ofLinearEquivDetHomeomorph E e₁ p := by
-  rcases p with ⟨x, v⟩
-  rw [VectorBundleCore.CoordinateHom.totalSpaceMap_mk, ofLinearEquivDetHomeomorph_apply,
-    ofLinearEquivDetHomeomorph_apply]
+  rcases p with ⟨x, v⟩; rw [VectorBundleCore.CoordinateHom.totalSpaceMap_mk,
+    ofLinearEquivDetHomeomorph_apply, ofLinearEquivDetHomeomorph_apply]
   exact congrArg (TotalSpace.mk' 𝕜 x) (ofLinearEquivDetFiberEquiv_changeIso_hom E x _)
-
 end FiniteRank
 
 universe u v₁ v₂ w w₁ w₂ v₁' w₁'
@@ -1126,6 +1100,84 @@ theorem congrModelHomeomorph_symm_apply (e : ∀ x, E₁ x ≃L[K] E' x)
   bundleHomeomorph_symm_apply _ _ p
 
 end ModelCongrContinuous
+
+section OfLinearEquivIso
+variable [CompleteSpace 𝕜] {n : ℕ}
+  {F₀ F₁ : Type*} [NormedAddCommGroup F₀] [NormedSpace 𝕜 F₀] [FiniteDimensional 𝕜 F₀]
+  [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [FiniteDimensional 𝕜 F₁]
+  (c₀ : F₀ ≃L[𝕜] (Fin n → 𝕜)) (c₁ : F₁ ≃L[𝕜] (Fin n → 𝕜))
+  {E₀ E₁ : B → Type*} [∀ x, AddCommGroup (E₀ x)] [∀ x, Module 𝕜 (E₀ x)]
+  [∀ x, TopologicalSpace (E₀ x)] [TopologicalSpace (TotalSpace F₀ E₀)]
+  [FiberBundle F₀ E₀] [VectorBundle 𝕜 F₀ E₀]
+  [∀ x, AddCommGroup (E₁ x)] [∀ x, Module 𝕜 (E₁ x)] [∀ x, TopologicalSpace (E₁ x)]
+  [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁]
+  (Φ : ∀ x, E₀ x ≃L[𝕜] E₁ x)
+  (hΦ : Continuous fun p : TotalSpace F₀ E₀ ↦ TotalSpace.mk' F₁ (E := E₁) p.proj (Φ p.proj p.snd))
+/-- `ofLinearEquivDetFiberEquiv` intertwines `detIso` of `ofLinearEquivIso` with
+`DetBundle.congrModelEquiv`. -/
+theorem ofLinearEquivDetFiberEquiv_ofLinearEquivIso_hom (x : B)
+    (v : (FiniteRankBundleCore.ofLinearEquiv c₀ E₀).det.core.Fiber x) :
+    ofLinearEquivDetFiberEquiv E₁ c₁ x
+        ((FiniteRankBundleCore.detIso n (FiniteRankBundleCore.ofLinearEquivIso c₀ c₁ Φ hΦ)
+          (FiniteRankBundleCore.rank_ofLinearEquiv c₀ E₀)
+          (FiniteRankBundleCore.rank_ofLinearEquiv c₁ E₁)).hom.fiberMap x v) =
+      congrModelEquiv Φ x (ofLinearEquivDetFiberEquiv E₀ c₀ x v) := by
+  apply (chartCoord (trivializationAt F₁ E₁ x) (mem_baseSet_trivializationAt F₁ E₁ x)).injective
+  let ψ : (Fin n → 𝕜) ≃L[𝕜] (Fin n → 𝕜) :=
+    (FiniteRankBundleCore.ofLinearEquivFiberEquiv c₀ E₀ x).trans
+      ((Φ x).trans (FiniteRankBundleCore.ofLinearEquivFiberEquiv c₁ E₁ x).symm)
+  let β := FiniteRankBundleCore.ofLinearEquivIso c₀ c₁ Φ hΦ
+  let r₀ := FiniteRankBundleCore.rank_ofLinearEquiv c₀ E₀
+  let r₁ := FiniteRankBundleCore.rank_ofLinearEquiv c₁ E₁
+  have hnorm : FiniteRankBundleCore.normalizedFiberMap β.hom r₀ r₁ x = ψ.toContinuousLinearMap :=
+    FiniteRankBundleCore.normalizedFiberMap_eq_of_heq _ _ _ _ _
+      (heq_of_eq (FiniteRankBundleCore.fiberMap_ofLinearEquivIso_hom c₀ c₁ Φ hΦ x))
+  let w : Fin (FiniteRankBundleCore.ofLinearEquiv c₀ E₀).det.rank → 𝕜 := v
+  have hlhs : chartCoord (trivializationAt F₁ E₁ x) (mem_baseSet_trivializationAt F₁ E₁ x)
+        (ofLinearEquivDetFiberEquiv E₁ c₁ x
+          ((FiniteRankBundleCore.detIso n β r₀ r₁).hom.fiberMap x w)) =
+      ofLinearEquivDetScale c₁ * (ψ.toContinuousLinearMap.det *
+        FiniteRankBundleCore.detScalarEquiv (FiniteRankBundleCore.ofLinearEquiv c₀ E₀) w) := by
+    refine (chartCoord_ofLinearEquivDetFiberEquiv E₁ c₁ x _).trans
+      (congrArg (ofLinearEquivDetScale c₁ * ·) ?_)
+    have hm := DFunLike.congr_fun (congrFun (congrArg VectorBundleCore.CoordinateHom.fiberMap
+      (FiniteRankBundleCore.detIso_hom n β r₀ r₁)) x) w
+    rw [hm, FiniteRankBundleCore.detScalarEquiv_fiberMap_detMap, hnorm]
+  have hr : finrank 𝕜 F₀ = finrank 𝕜 F₁ :=
+    c₀.toLinearEquiv.finrank_eq.trans c₁.toLinearEquiv.finrank_eq.symm
+  let T : F₁ →ₗ[𝕜] F₁ := c₁.symm.toLinearMap.comp (ψ.toLinearMap.comp c₁.toLinearMap)
+  let e₀ := fun j ↦ Pi.single (M := fun _ ↦ 𝕜) (Fin.cast (c₀.toLinearEquiv.finrank_eq.trans
+    (Module.finrank_fin_fun 𝕜)) (Fin.cast hr.symm j)) 1
+  let e₁ := fun j ↦ Pi.single (M := fun _ ↦ 𝕜)
+    (Fin.cast (c₁.toLinearEquiv.finrank_eq.trans (Module.finrank_fin_fun 𝕜)) j) 1
+  have hTcomp : (T ∘ fun j ↦ c₁.symm (e₁ j)) = fun j ↦ (trivializationAt F₁ E₁ x
+      ⟨x, Φ x (FiniteRankBundleCore.ofLinearEquivFiberEquiv c₀ E₀ x (e₀ j))⟩).2 := by
+    ext j; change c₁.symm (ψ (c₁ (c₁.symm (e₁ j)))) = _
+    rw [c₁.apply_symm_apply, show ψ (e₁ j) = (FiniteRankBundleCore.ofLinearEquivFiberEquiv
+        c₁ E₁ x).symm (Φ x (FiniteRankBundleCore.ofLinearEquivFiberEquiv c₀ E₀ x (e₀ j)))
+      from rfl, FiniteRankBundleCore.ofLinearEquivFiberEquiv_symm_apply, c₁.symm_apply_apply]
+  have hrhs : chartCoord (trivializationAt F₁ E₁ x) (mem_baseSet_trivializationAt F₁ E₁ x)
+        (congrModelEquiv Φ x (ofLinearEquivDetFiberEquiv E₀ c₀ x v)) =
+      FiniteRankBundleCore.detScalarEquiv (FiniteRankBundleCore.ofLinearEquiv c₀ E₀) w *
+        (ψ.toContinuousLinearMap.det * ofLinearEquivDetScale c₁) := by
+    rw [ofLinearEquivDetFiberEquiv_apply, map_smul, congrModelEquiv_ιMulti Φ x hr, map_smul,
+      chartCoord_ιMulti, smul_eq_mul, ← hTcomp, (Module.finBasis 𝕜 F₁).det_comp,
+      show LinearMap.det T = ψ.toContinuousLinearMap.det from
+        LinearMap.det_conj ψ.toLinearMap c₁.toLinearEquiv.symm, ofLinearEquivDetScale_eq]
+  rw [hlhs, hrhs]; ring
+/-- Total-space commutation of `ofLinearEquivDetHomeomorph` with `ofLinearEquivIso`. -/
+theorem ofLinearEquivDetHomeomorph_ofLinearEquivIso_hom
+    (p : (FiniteRankBundleCore.ofLinearEquiv c₀ E₀).det.core.TotalSpace) :
+    ofLinearEquivDetHomeomorph E₁ c₁
+        ((FiniteRankBundleCore.detIso n (FiniteRankBundleCore.ofLinearEquivIso c₀ c₁ Φ hΦ)
+          (FiniteRankBundleCore.rank_ofLinearEquiv c₀ E₀)
+          (FiniteRankBundleCore.rank_ofLinearEquiv c₁ E₁)).hom.totalSpaceMap p) =
+      congrModelHomeomorph Φ hΦ (ofLinearEquivDetHomeomorph E₀ c₀ p) := by
+  rcases p with ⟨x, v⟩; rw [VectorBundleCore.CoordinateHom.totalSpaceMap_mk,
+    ofLinearEquivDetHomeomorph_apply, ofLinearEquivDetHomeomorph_apply, congrModelHomeomorph_apply]
+  exact congrArg (TotalSpace.mk' 𝕜 x)
+    (ofLinearEquivDetFiberEquiv_ofLinearEquivIso_hom c₀ c₁ Φ hΦ x v)
+end OfLinearEquivIso
 
 section SameModel
 

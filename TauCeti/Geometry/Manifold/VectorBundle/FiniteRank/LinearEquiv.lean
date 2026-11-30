@@ -39,15 +39,13 @@ instance isContMDiff_ofLinearEquiv {r : ℕ} (e : F ≃L[𝕜] (Fin r → 𝕜))
   contMDiffOn_coordChange b c := by
     rw [baseSet_ofLinearEquiv, baseSet_ofLinearEquiv]
     exact ((e.arrowCongr e).contDiff.contMDiff.comp_contMDiffOn
-      (contMDiffOn_coordChangeL (IB := I) (n := n)
-        (trivializationAt F V b) (trivializationAt F V c))).congr fun x _ ↦
-      coordChange_ofLinearEquiv e V b c x
+      (contMDiffOn_coordChangeL (IB := I) (n := n) (trivializationAt F V b)
+        (trivializationAt F V c))).congr fun x _ ↦ coordChange_ofLinearEquiv e V b c x
 
 section TotalSpace
 variable {r : ℕ} (e : F ≃L[𝕜] (Fin r → 𝕜)) (V : B → Type z)
   [∀ x, AddCommMonoid (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle 𝕜 F V]
-
 /-- Forward map of `ofLinearEquivTotalSpaceHomeomorph` is `C^n` at every order. -/
 theorem contMDiff_ofLinearEquivTotalSpaceHomeomorph :
     ContMDiff (I.prod 𝓘(𝕜, Fin (ofLinearEquiv e V).rank → 𝕜)) (I.prod 𝓘(𝕜, F)) n
@@ -73,15 +71,12 @@ noncomputable def ofLinearEquivTotalSpaceDiffeomorph (I : ModelWithCorners 𝕜 
 @[simp] theorem ofLinearEquivTotalSpaceDiffeomorph_toHomeomorph :
     (ofLinearEquivTotalSpaceDiffeomorph e V I n).toHomeomorph =
       ofLinearEquivTotalSpaceHomeomorph e V := Homeomorph.ext fun _ ↦ rfl
-@[simp] theorem ofLinearEquivTotalSpaceDiffeomorph_apply
-    (p : (ofLinearEquiv e V).core.TotalSpace) :
-    ofLinearEquivTotalSpaceDiffeomorph e V I n p =
-      ⟨p.proj, ofLinearEquivFiberEquiv e V p.proj p.snd⟩ :=
-  ofLinearEquivTotalSpaceHomeomorph_apply e V p
+@[simp] theorem ofLinearEquivTotalSpaceDiffeomorph_apply (p : (ofLinearEquiv e V).core.TotalSpace) :
+    ofLinearEquivTotalSpaceDiffeomorph e V I n p = ⟨p.proj, ofLinearEquivFiberEquiv e V p.proj
+      p.snd⟩ := ofLinearEquivTotalSpaceHomeomorph_apply e V p
 @[simp] theorem ofLinearEquivTotalSpaceDiffeomorph_symm_apply (p : TotalSpace F V) :
-    (ofLinearEquivTotalSpaceDiffeomorph e V I n).symm p =
-      ⟨p.proj, (ofLinearEquivFiberEquiv e V p.proj).symm p.snd⟩ :=
-  ofLinearEquivTotalSpaceHomeomorph_symm_apply e V p
+    (ofLinearEquivTotalSpaceDiffeomorph e V I n).symm p = ⟨p.proj, (ofLinearEquivFiberEquiv e V
+      p.proj).symm p.snd⟩ := ofLinearEquivTotalSpaceHomeomorph_symm_apply e V p
 end TotalSpace
 
 section Change
@@ -89,7 +84,6 @@ variable {r₁ r₂ r₃ : ℕ} (e₁ : F ≃L[𝕜] (Fin r₁ → 𝕜)) (e₂ 
   (e₃ : F ≃L[𝕜] (Fin r₃ → 𝕜)) (V : B → Type z)
   [∀ x, AddCommMonoid (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle 𝕜 F V]
-
 /-- Forward total-space map of `ofLinearEquivChangeIso e₁ e₂ V` is `C^n` at every regularity. -/
 theorem contMDiff_totalSpaceMap_ofLinearEquivChangeIso_hom :
     ContMDiff (I.prod 𝓘(𝕜, Fin (ofLinearEquiv e₁ V).rank → 𝕜))
@@ -113,8 +107,7 @@ noncomputable def ofLinearEquivChangeDiffeomorph (I : ModelWithCorners 𝕜 EB H
   isoToDiffeomorph (ofLinearEquivChangeIso e₁ e₂ V)
     (contMDiff_totalSpaceMap_ofLinearEquivChangeIso_hom e₁ e₂ V)
     (contMDiff_totalSpaceMap_ofLinearEquivChangeIso_inv e₁ e₂ V)
-@[simp] theorem coe_ofLinearEquivChangeDiffeomorph :
-    ⇑(ofLinearEquivChangeDiffeomorph e₁ e₂ V I n) =
+@[simp] theorem coe_ofLinearEquivChangeDiffeomorph : ⇑(ofLinearEquivChangeDiffeomorph e₁ e₂ V I n) =
       (ofLinearEquivChangeIso e₁ e₂ V).hom.totalSpaceMap := coe_isoToDiffeomorph _ _ _
 theorem coe_ofLinearEquivChangeDiffeomorph_symm :
     ⇑(ofLinearEquivChangeDiffeomorph e₁ e₂ V I n).symm =
@@ -139,11 +132,10 @@ theorem coe_ofLinearEquivChangeDiffeomorph_symm :
     (ofLinearEquivChangeDiffeomorph e₁ e₂ V I n).trans
         (ofLinearEquivChangeDiffeomorph e₂ e₃ V I n) = ofLinearEquivChangeDiffeomorph e₁ e₃ V I n :=
   (isoToDiffeomorph_trans (ofLinearEquivChangeIso e₁ e₂ V) (ofLinearEquivChangeIso e₂ e₃ V)
-    _ _ _ _
-    (by rw [ofLinearEquivChangeIso_trans]
-        exact contMDiff_totalSpaceMap_ofLinearEquivChangeIso_hom e₁ e₃ V)
-    (by rw [ofLinearEquivChangeIso_trans]
-        exact contMDiff_totalSpaceMap_ofLinearEquivChangeIso_inv e₁ e₃ V)).trans
+    _ _ _ _ (ofLinearEquivChangeIso_trans e₁ e₂ e₃ V ▸
+      contMDiff_totalSpaceMap_ofLinearEquivChangeIso_hom e₁ e₃ V)
+    (ofLinearEquivChangeIso_trans e₁ e₂ e₃ V ▸
+      contMDiff_totalSpaceMap_ofLinearEquivChangeIso_inv e₁ e₃ V)).trans
     (isoToDiffeomorph_congr (ofLinearEquivChangeIso_trans e₁ e₂ e₃ V) _ _ _ _)
 /-- `ofLinearEquivChangeDiffeomorph` commutes with `ofLinearEquivTotalSpaceDiffeomorph`. -/
 theorem ofLinearEquivTotalSpaceDiffeomorph_changeDiffeomorph
@@ -160,29 +152,24 @@ section Dual
 variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {B : Type u} [TopologicalSpace B] {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
   [TopologicalSpace HB] [ChartedSpace HB B] {I : ModelWithCorners 𝕜 EB HB} {n : ℕ∞ω}
-  {F : Type w} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {r : ℕ} (e : F ≃L[𝕜] (Fin r → 𝕜)) (V : B → Type z)
-  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
+  {F : Type w} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {r : ℕ} (e : F ≃L[𝕜] (Fin r → 𝕜))
+  (V : B → Type z) [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle 𝕜 F V]
-
 /-- Forward total-space map of `ofLinearEquivDualIso e V` is `C^n` at every regularity. -/
 theorem contMDiff_totalSpaceMap_ofLinearEquivDualIso_hom :
     ContMDiff (I.prod 𝓘(𝕜, Fin (ofLinearEquiv e V).dual.rank → 𝕜))
       (I.prod 𝓘(𝕜, Fin (ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)).rank → 𝕜)) n
-      (ofLinearEquivDualIso e V).hom.totalSpaceMap := by
-  rw [ofLinearEquivDualIso_def]
-  exact contMDiff_totalSpaceMap_constIso_hom (fun i ↦ (baseSet_ofLinearEquiv_dual_eq e V i).le)
-    (ContinuousLinearEquiv.refl 𝕜 (Fin r → 𝕜))
+      (ofLinearEquivDualIso e V).hom.totalSpaceMap :=
+  ofLinearEquivDualIso_def e V ▸ contMDiff_totalSpaceMap_constIso_hom
+    (fun i ↦ (baseSet_ofLinearEquiv_dual_eq e V i).le) (ContinuousLinearEquiv.refl 𝕜 _)
     fun _ _ _ hi hj ↦ coordChange_comp_ofLinearEquiv_dualCoords e V hi hj
 /-- Inverse total-space map of `ofLinearEquivDualIso e V` is `C^n` at every regularity. -/
 theorem contMDiff_totalSpaceMap_ofLinearEquivDualIso_inv :
-    ContMDiff
-      (I.prod 𝓘(𝕜, Fin (ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)).rank → 𝕜))
+    ContMDiff (I.prod 𝓘(𝕜, Fin (ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)).rank → 𝕜))
       (I.prod 𝓘(𝕜, Fin (ofLinearEquiv e V).dual.rank → 𝕜)) n
-      (ofLinearEquivDualIso e V).inv.totalSpaceMap := by
-  rw [ofLinearEquivDualIso_def]
-  exact contMDiff_totalSpaceMap_constIso_inv (baseSet_ofLinearEquiv_dual_eq e V)
-    (ContinuousLinearEquiv.refl 𝕜 (Fin r → 𝕜))
+      (ofLinearEquivDualIso e V).inv.totalSpaceMap :=
+  ofLinearEquivDualIso_def e V ▸ contMDiff_totalSpaceMap_constIso_inv
+    (baseSet_ofLinearEquiv_dual_eq e V) (ContinuousLinearEquiv.refl 𝕜 _)
     fun _ _ _ hi hj ↦ coordChange_comp_ofLinearEquiv_dualCoords e V hi hj
 /-- `(ofLinearEquiv e V).dual` is `C^n` diffeomorphic on total spaces to
 `ofLinearEquiv e.dualCoords (fun x ↦ V x →L[𝕜] 𝕜)`. -/
@@ -191,12 +178,10 @@ noncomputable def ofLinearEquivDualDiffeomorph (I : ModelWithCorners 𝕜 EB HB)
       I.prod 𝓘(𝕜, Fin (ofLinearEquiv e V).dual.rank → 𝕜),
       I.prod 𝓘(𝕜, Fin (ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)).rank → 𝕜)⟯
         (ofLinearEquiv e.dualCoords (fun y ↦ V y →L[𝕜] 𝕜)).core.TotalSpace :=
-  isoToDiffeomorph (ofLinearEquivDualIso e V)
-    (contMDiff_totalSpaceMap_ofLinearEquivDualIso_hom e V)
+  isoToDiffeomorph (ofLinearEquivDualIso e V) (contMDiff_totalSpaceMap_ofLinearEquivDualIso_hom e V)
     (contMDiff_totalSpaceMap_ofLinearEquivDualIso_inv e V)
-@[simp] theorem coe_ofLinearEquivDualDiffeomorph :
-    ⇑(ofLinearEquivDualDiffeomorph e V I n) = (ofLinearEquivDualIso e V).hom.totalSpaceMap :=
-  coe_isoToDiffeomorph _ _ _
+@[simp] theorem coe_ofLinearEquivDualDiffeomorph : ⇑(ofLinearEquivDualDiffeomorph e V I n) =
+    (ofLinearEquivDualIso e V).hom.totalSpaceMap := coe_isoToDiffeomorph _ _ _
 @[simp] theorem coe_ofLinearEquivDualDiffeomorph_symm :
     ⇑(ofLinearEquivDualDiffeomorph e V I n).symm = (ofLinearEquivDualIso e V).inv.totalSpaceMap :=
   coe_isoToDiffeomorph_symm _ _ _

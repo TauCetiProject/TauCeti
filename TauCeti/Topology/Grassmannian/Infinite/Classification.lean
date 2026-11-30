@@ -281,12 +281,38 @@ theorem exists_continuousLinearEquiv_pullback_of_pullback_iso {k : ℕ}
     ∃ Φ : ∀ x, Tautological 𝕜 k (f₀ x) ≃L[𝕜] Tautological 𝕜 k (f₁ x),
       Continuous fun p : TotalSpace (Fin k → 𝕜) ((f₀ : _ → _) *ᵖ (Tautological 𝕜 k)) ↦
         TotalSpace.mk' (Fin k → 𝕜) (E := (f₁ : _ → _) *ᵖ (Tautological 𝕜 k))
-          p.proj (Φ p.proj p.snd) :=
-  FiniteRankBundleCore.exists_continuousLinearEquiv_of_ofLinearEquiv_iso
-    (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-    (E₀ := (f₀ : _ → _) *ᵖ (Tautological 𝕜 k)) (E₁ := (f₁ : _ → _) *ᵖ (Tautological 𝕜 k))
-    ((eqToIso (pullback_ofLinearEquiv _ _ f₀)).symm.trans
-      (α.trans (eqToIso (pullback_ofLinearEquiv _ _ f₁))))
+          p.proj (Φ p.proj p.snd) := by
+  let β := (eqToIso (pullback_ofLinearEquiv _ _ f₀)).symm.trans
+    (α.trans (eqToIso (pullback_ofLinearEquiv _ _ f₁)))
+  let c := ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)
+  let e₀ (x : X) : (Fin k → 𝕜) ≃L[𝕜] Tautological 𝕜 k (f₀ x) :=
+    ofLinearEquivFiberEquiv c ((f₀ : _ → _) *ᵖ (Tautological 𝕜 k)) x
+  let e₁ (x : X) : (Fin k → 𝕜) ≃L[𝕜] Tautological 𝕜 k (f₁ x) :=
+    ofLinearEquivFiberEquiv c ((f₁ : _ → _) *ᵖ (Tautological 𝕜 k)) x
+  let f (x : X) : Tautological 𝕜 k (f₀ x) →L[𝕜] Tautological 𝕜 k (f₁ x) :=
+    (e₁ x).toContinuousLinearMap.comp ((β.hom.fiberMap x).comp (e₀ x).symm.toContinuousLinearMap)
+  let g (x : X) : Tautological 𝕜 k (f₁ x) →L[𝕜] Tautological 𝕜 k (f₀ x) :=
+    (e₀ x).toContinuousLinearMap.comp ((β.inv.fiberMap x).comp (e₁ x).symm.toContinuousLinearMap)
+  refine ⟨fun x ↦ ContinuousLinearEquiv.ofContinuousLinearMap (f x) (g x)
+      (ContinuousLinearMap.ext fun w ↦ by
+        simp only [f, g, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+          ContinuousLinearEquiv.symm_apply_apply, CategoryTheory.Iso.fiberMap_inv_hom_id_apply,
+          ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearMap.id_apply])
+      (ContinuousLinearMap.ext fun v ↦ by
+        simp only [f, g, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+          ContinuousLinearEquiv.symm_apply_apply, CategoryTheory.Iso.fiberMap_hom_inv_id_apply,
+          ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearMap.id_apply]),
+    ((FiniteRankBundleCore.ofLinearEquivTotalSpaceHomeomorph c _).continuous.comp
+      (β.hom.continuous_totalSpaceMap.comp
+        (FiniteRankBundleCore.ofLinearEquivTotalSpaceHomeomorph c _).symm.continuous)).congr
+      fun p ↦ by
+      rw [Function.comp_apply, Function.comp_apply,
+        FiniteRankBundleCore.ofLinearEquivTotalSpaceHomeomorph_symm_apply,
+        VectorBundleCore.CoordinateHom.totalSpaceMap_mk,
+        FiniteRankBundleCore.ofLinearEquivTotalSpaceHomeomorph_apply]
+      exact congrArg (TotalSpace.mk' (Fin k → 𝕜) p.proj)
+        (congrFun (ContinuousLinearEquiv.coe_ofContinuousLinearMap (f p.proj) (g p.proj) _ _)
+          p.snd).symm⟩
 
 section OfClassifying
 variable [CompleteSpace 𝕜] {k : ℕ} {A : FiniteRankBundleCore 𝕜 X} (hA : A.rank = k)
@@ -310,9 +336,8 @@ def tautologicalPullbackIsoOfClassifyingCoordinates :
       ContinuousLinearEquiv.toContinuousLinearMap
         ((ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (Tautological 𝕜 k)
           (hj.classify ((Module.finrank_fin_fun 𝕜).trans hA) x)).trans
-            (hj.classifyTautologicalEquiv ((Module.finrank_fin_fun 𝕜).trans hA) x).symm) := by
-  rw [tautologicalPullbackIsoOfClassifyingCoordinates]
-  exact fiberMap_isoOfContinuousEquiv_hom (𝕜 := 𝕜) _ _ x
+            (hj.classifyTautologicalEquiv ((Module.finrank_fin_fun 𝕜).trans hA) x).symm) :=
+  fiberMap_isoOfContinuousEquiv_hom (𝕜 := 𝕜) _ _ x
 @[simp] theorem fiberMap_tautologicalPullbackIsoOfClassifyingCoordinates_inv (x : X) :
     (tautologicalPullbackIsoOfClassifyingCoordinates hA hj).inv.fiberMap x =
       ContinuousLinearEquiv.toContinuousLinearMap
@@ -320,8 +345,7 @@ def tautologicalPullbackIsoOfClassifyingCoordinates :
           (ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (Tautological 𝕜 k)
             (hj.classify ((Module.finrank_fin_fun 𝕜).trans hA) x)).symm) :=
   (fiberMap_isoOfContinuousEquiv_inv (𝕜 := 𝕜) _ _ x).trans <|
-    ContinuousLinearMap.ext fun (v : Fin A.rank → 𝕜) ↦
-      ContinuousLinearEquiv.symm_trans_apply _ _ v
+    ContinuousLinearMap.ext fun (v : Fin A.rank → 𝕜) ↦ ContinuousLinearEquiv.symm_trans_apply _ _ v
 end OfClassifying
 
 /-- Over a paracompact normal base, every rank-`k` core is isomorphic to a `tautologicalCore`
@@ -350,59 +374,52 @@ def _root_.TauCeti.finiteGrassmannian.pullbackTautologicalCoreIso (k n : ℕ) :
     (tautologicalCore 𝕜 k).pullback (toInfiniteContinuousMap (𝕜 := 𝕜) (k := k) (n := n)) ≅
       ofLinearEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
         (finiteGrassmannian.Tautological 𝕜 k n) :=
-  (eqToIso (pullback_ofLinearEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (Tautological 𝕜 k)
+  let c := ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)
+  (eqToIso (pullback_ofLinearEquiv c (Tautological 𝕜 k)
     (toInfiniteContinuousMap (𝕜 := 𝕜) (k := k) (n := n)))).trans
-    (ofLinearEquivIso (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-      (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-      (E₀ := finiteGrassmannian.Tautological 𝕜 k n) (E₁ := stagePullback k n)
+    (ofLinearEquivIso c c (E₀ := finiteGrassmannian.Tautological 𝕜 k n) (E₁ := stagePullback k n)
       toInfiniteTautologicalEquiv (continuous_toInfiniteTautologicalEquiv k n)).symm
 @[simp] theorem _root_.TauCeti.finiteGrassmannian.fiberMap_pullbackTautologicalCoreIso_hom
     (k n : ℕ) (V : finiteGrassmannian 𝕜 k n) :
     (finiteGrassmannian.pullbackTautologicalCoreIso (𝕜 := 𝕜) k n).hom.fiberMap V =
-      ContinuousLinearEquiv.toContinuousLinearMap
-        ((ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-          (Tautological 𝕜 k) V.toInfinite).trans
-          (V.toInfiniteTautologicalEquiv.symm.trans
-            (ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-              (finiteGrassmannian.Tautological 𝕜 k n) V).symm)) := by
+      ContinuousLinearEquiv.toContinuousLinearMap ((ofLinearEquivFiberEquiv
+        (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (Tautological 𝕜 k) V.toInfinite).trans
+          (V.toInfiniteTautologicalEquiv.symm.trans (ofLinearEquivFiberEquiv
+            (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
+            (finiteGrassmannian.Tautological 𝕜 k n) V).symm)) := by
+  let c := ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)
   rw [finiteGrassmannian.pullbackTautologicalCoreIso, Iso.trans_hom, Iso.symm_hom, eqToIso.hom,
     fiberMap_comp]
-  have hIso := DFunLike.congr_fun (fiberMap_ofLinearEquivIso_inv
-    (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
+  have hIso := DFunLike.congr_fun (fiberMap_ofLinearEquivIso_inv c c
     (E₀ := finiteGrassmannian.Tautological 𝕜 k n) (E₁ := stagePullback k n)
     toInfiniteTautologicalEquiv (continuous_toInfiniteTautologicalEquiv k n) V)
   refine ContinuousLinearMap.ext fun v ↦ ?_
-  have hv : (eqToHom (pullback_ofLinearEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-      (Tautological 𝕜 k) (toInfiniteContinuousMap (𝕜 := 𝕜) (k := k) (n := n)))).fiberMap V v =
-      v :=
+  have hv : (eqToHom (pullback_ofLinearEquiv c (Tautological 𝕜 k)
+      (toInfiniteContinuousMap (𝕜 := 𝕜) (k := k) (n := n)))).fiberMap V v = v :=
     funext fun _ ↦ by simp only [fiberMap_eqToHom_apply, Fin.cast_refl, id_eq]
   rw [ContinuousLinearMap.comp_apply, hv, hIso]
-  exact congrArg ((ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-      (finiteGrassmannian.Tautological 𝕜 k n) V).symm ∘ V.toInfiniteTautologicalEquiv.symm)
-    (FiniteRankBundleCore.ofLinearEquivFiberEquiv_pullback_apply
-      (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (Tautological 𝕜 k)
+  exact congrArg ((ofLinearEquivFiberEquiv c (finiteGrassmannian.Tautological 𝕜 k n) V).symm ∘
+    V.toInfiniteTautologicalEquiv.symm)
+    (FiniteRankBundleCore.ofLinearEquivFiberEquiv_pullback_apply c (Tautological 𝕜 k)
       toInfiniteContinuousMap V v)
 @[simp] theorem _root_.TauCeti.finiteGrassmannian.fiberMap_pullbackTautologicalCoreIso_inv
     (k n : ℕ) (V : finiteGrassmannian 𝕜 k n) :
     (finiteGrassmannian.pullbackTautologicalCoreIso (𝕜 := 𝕜) k n).inv.fiberMap V =
-      ContinuousLinearEquiv.toContinuousLinearMap
-        ((ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-          (finiteGrassmannian.Tautological 𝕜 k n) V).trans
-          (V.toInfiniteTautologicalEquiv.trans
-            (ofLinearEquivFiberEquiv (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
-              (Tautological 𝕜 k) V.toInfinite).symm)) := by
+      ContinuousLinearEquiv.toContinuousLinearMap ((ofLinearEquivFiberEquiv
+        (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (finiteGrassmannian.Tautological 𝕜 k n) V).trans
+          (V.toInfiniteTautologicalEquiv.trans (ofLinearEquivFiberEquiv
+            (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (Tautological 𝕜 k) V.toInfinite).symm)) := by
+  let c := ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)
   rw [finiteGrassmannian.pullbackTautologicalCoreIso, Iso.trans_inv, Iso.symm_inv, eqToIso.inv,
     fiberMap_comp]
-  have hIso := DFunLike.congr_fun (fiberMap_ofLinearEquivIso_hom
-    (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜))
+  have hIso := DFunLike.congr_fun (fiberMap_ofLinearEquivIso_hom c c
     (E₀ := finiteGrassmannian.Tautological 𝕜 k n) (E₁ := stagePullback k n)
     toInfiniteTautologicalEquiv (continuous_toInfiniteTautologicalEquiv k n) V)
   refine ContinuousLinearMap.ext fun v ↦ funext fun i ↦ ?_
   rw [ContinuousLinearMap.comp_apply, fiberMap_eqToHom_apply, hIso]
   simp only [Fin.cast_refl, id_eq]
   exact congrArg (· i) (FiniteRankBundleCore.ofLinearEquivFiberEquiv_pullback_symm_apply
-    (ContinuousLinearEquiv.refl 𝕜 (Fin k → 𝕜)) (Tautological 𝕜 k)
-    toInfiniteContinuousMap V _)
+    c (Tautological 𝕜 k) toInfiniteContinuousMap V _)
 
 section Paracompact
 variable [ParacompactSpace X] [R1Space X]

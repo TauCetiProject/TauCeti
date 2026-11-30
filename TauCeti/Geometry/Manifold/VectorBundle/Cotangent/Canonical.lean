@@ -194,7 +194,6 @@ theorem continuousLinearEquivAt_symm_continuousDet (x : M) (b : Basis (Fin (finr
     ← trivializationAt_apply_snd_coordForm (I := I) (b := b) (mem_chart_source H x),
     Trivialization.symm_apply_apply_mk _
       (mem_baseSet_trivializationAt (E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜) (CanonicalBundle I M) x)]
-
 /-- Read in the trivialization of its own chart, a multiple `c` of the coordinate form is `c` times
 the constant determinant form of the basis. -/
 theorem trivializationAt_apply_snd_smul_coordForm (hx : x ∈ (chartAt H x₀).source) (c : 𝕜) :
@@ -204,7 +203,6 @@ theorem trivializationAt_apply_snd_smul_coordForm (hx : x ∈ (chartAt H x₀).s
     ← ContinuousAlternatingMap.compContinuousLinearMapₗ_apply, map_smul,
     ContinuousAlternatingMap.compContinuousLinearMapₗ_apply,
     coordForm_compContinuousLinearMap_symmL hx]
-
 /-- The coordinate form does not vanish on the source of its chart. -/
 @[simp]
 theorem coordForm_ne_zero (hx : x ∈ (chartAt H x₀).source) : coordForm I x₀ b x ≠ 0 := by
@@ -212,7 +210,6 @@ theorem coordForm_ne_zero (hx : x ∈ (chartAt H x₀).source) : coordForm I x�
   have := congrArg (fun ω : CanonicalBundle I M x ↦
     (trivializationAt (E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜) (CanonicalBundle I M) x₀ ⟨x, ω⟩).2 b) h
   simp [trivializationAt_apply_snd_coordForm hx, b.det_self] at this
-
 /-- On the source of the chart at `x₀`, every top-degree form is a multiple of the coordinate form
 of that chart, with coefficient the value of the form read in the trivialization of the chart. -/
 theorem eq_smul_coordForm (hx : x ∈ (chartAt H x₀).source) (ω : CanonicalBundle I M x) :
@@ -229,7 +226,6 @@ theorem eq_smul_coordForm (hx : x ∈ (chartAt H x₀).source) (ω : CanonicalBu
     FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
     ContinuousAlternatingMap.compContinuousLinearMap_apply, mul_comm]
   exact h
-
 /-- The coordinate forms of two charts differ by the Jacobian determinant of the coordinate change:
 `dz⁰₁ ∧ ⋯ ∧ dz⁰ₙ = det (∂z⁰/∂z¹) dz¹₁ ∧ ⋯ ∧ dz¹ₙ`, where `tangentCoordChange I x₁ x₀ x` is the
 derivative of the change from the coordinates `z¹` at `x₁` to the coordinates `z⁰` at `x₀`. -/
@@ -240,18 +236,14 @@ theorem coordForm_eq_det_smul_coordForm (hx₀ : x ∈ (chartAt H x₀).source)
   conv_lhs => rw [eq_smul_coordForm (x₀ := x₁) (b := b) hx₁ (coordForm I x₀ b x)]
   rw [trivializationAt_apply_snd_basis_eq_det_mul hx₀ hx₁, trivializationAt_apply_snd_coordForm hx₀]
   simp [b.det_self]
-
 /-- Changing the model basis from `b₁` to `b₂` rescales `coordForm` by `b₁.det b₂`. -/
 theorem coordForm_eq_basis_det_smul_coordForm (x₀ : M)
     (b₁ b₂ : Basis (Fin (finrank 𝕜 E)) 𝕜 E) (x : M) :
     coordForm I x₀ b₁ x = (b₁.det b₂) • coordForm I x₀ b₂ x := by
-  ext v
-  simp only [coordForm, ContinuousAlternatingMap.compContinuousLinearMap_apply,
+  ext v; simp only [coordForm, ContinuousAlternatingMap.compContinuousLinearMap_apply,
     b₁.continuousDet_eq_det_smul b₂, ContinuousAlternatingMap.smul_apply]
-
 variable {k : WithTop ℕ∞}
   [ContMDiffVectorBundle k (E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜) (CanonicalBundle I M) I]
-
 /-- The coordinate form is a `C^k` section of the canonical bundle over the source of its chart,
 whenever the canonical bundle is a `C^k` vector bundle; for a complex manifold it is
 holomorphic. -/
@@ -262,9 +254,7 @@ theorem contMDiffOn_coordForm (x₀ : M) (b : Basis (Fin (finrank 𝕜 E)) 𝕜 
   rw [(trivializationAt (E [⋀^Fin (finrank 𝕜 E)]→L[𝕜] 𝕜) (CanonicalBundle I M)
     x₀).contMDiffOn_section_iff (chartAt H x₀).open_source (by simp)]
   exact contMDiffOn_const.congr fun x hx ↦ trivializationAt_apply_snd_coordForm hx
-
 end CoordForm
-
 end CanonicalBundle
 
 end TauCeti

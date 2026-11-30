@@ -147,4 +147,31 @@ theorem trivializationAt_continuousAlternatingMap_apply_snd (x₀ : B) {x : B}
   ext v
   simp [trivializationAt_continuousAlternatingMap_apply, ContinuousAlternatingMap.inCoordinates]
 
+/-- In the inverse trivialization at `x₀` of the bundle of alternating maps from `V` to a fixed
+space `F`, evaluating at `w` composes `η` with the trivialization of `V` at `x₀`. -/
+theorem trivializationAt_continuousAlternatingMap_symm_apply {x₀ x : B}
+    (hx : x ∈ (trivializationAt F₁ V x₀).baseSet) (η : F₁ [⋀^ι]→L[𝕜] F) (w : ι → V x) :
+    ((trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun y ↦ V y [⋀^ι]→L[𝕜] F) x₀).symm x η) w =
+      η (fun j ↦ (trivializationAt F₁ V x₀).continuousLinearMapAt 𝕜 x (w j)) := by
+  have hx' : x ∈ (trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun y ↦ V y [⋀^ι]→L[𝕜] F) x₀).baseSet := by
+    simpa [FiberBundle.trivializationAt_continuousAlternatingMap_baseSet] using hx
+  have htriv := congrArg (fun p : B × (F₁ [⋀^ι]→L[𝕜] F) ↦
+      p.2 (fun j ↦ (trivializationAt F₁ V x₀).continuousLinearMapAt 𝕜 x (w j)))
+    ((trivializationAt (F₁ [⋀^ι]→L[𝕜] F) (fun y ↦ V y [⋀^ι]→L[𝕜] F) x₀).apply_mk_symm hx' η)
+  simpa only [trivializationAt_continuousAlternatingMap_apply_snd,
+    ContinuousAlternatingMap.compContinuousLinearMap_apply, Function.comp_def,
+    Trivialization.symmL_continuousLinearMapAt _ hx] using htriv
+
+/-- Inverse preferred trivialization formula for `VectorBundle.continuousLinearEquivAt` on a bundle
+of alternating maps from `V` to a fixed space `F`. -/
+theorem continuousLinearEquivAt_symm_continuousAlternatingMap_apply (x : B)
+    (η : F₁ [⋀^ι]→L[𝕜] F) (w : ι → V x) :
+    (VectorBundle.continuousLinearEquivAt 𝕜 (F₁ [⋀^ι]→L[𝕜] F)
+      (fun y ↦ V y [⋀^ι]→L[𝕜] F) x).symm η w =
+      η (fun j ↦ (trivializationAt F₁ V x).continuousLinearEquivAt
+        𝕜 x (mem_baseSet_trivializationAt F₁ V x) (w j)) := by
+  simpa [VectorBundle.continuousLinearEquivAt, Trivialization.symmL_apply,
+    Trivialization.linearMapAt_apply, mem_baseSet_trivializationAt] using
+    trivializationAt_continuousAlternatingMap_symm_apply (mem_baseSet_trivializationAt F₁ V x) η w
+
 end FiberBundle

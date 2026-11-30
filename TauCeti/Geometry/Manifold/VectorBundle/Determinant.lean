@@ -36,7 +36,6 @@ variable {𝕜 B : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 
 section ContMDiff
 variable [ContMDiffVectorBundle n F E I]
-
 /-- If `E` is `C^n`, then `DetBundle.vectorPrebundle 𝕜 F E` has `C^n` coordinate changes. -/
 instance isContMDiff_vectorPrebundle : (vectorPrebundle 𝕜 F E).IsContMDiff I n where
   exists_contMDiffCoordChange := by
@@ -59,7 +58,6 @@ end ContMDiff
 
 section FiniteRank
 variable (E) {r : ℕ} (e : F ≃L[𝕜] (Fin r → 𝕜))
-
 /-- Forward map of `ofLinearEquivDetHomeomorph` is `C^n` at every order. -/
 theorem contMDiff_ofLinearEquivDetHomeomorph :
     ContMDiff (I.prod 𝓘(𝕜, Fin (FiniteRankBundleCore.ofLinearEquiv e E).det.rank → 𝕜))
@@ -100,8 +98,8 @@ noncomputable def ofLinearEquivDetDiffeomorph (I : ModelWithCorners 𝕜 EB HB) 
   Homeomorph.ext fun _ ↦ rfl
 @[simp] theorem ofLinearEquivDetDiffeomorph_apply
     (p : (FiniteRankBundleCore.ofLinearEquiv e E).det.core.TotalSpace) :
-    ofLinearEquivDetDiffeomorph E e I n p = ⟨p.proj, ofLinearEquivDetFiberEquiv E e p.proj p.snd⟩ :=
-  ofLinearEquivDetHomeomorph_apply E e p
+    ofLinearEquivDetDiffeomorph E e I n p = ⟨p.proj, ofLinearEquivDetFiberEquiv E e p.proj p.snd⟩
+  := ofLinearEquivDetHomeomorph_apply E e p
 @[simp] theorem ofLinearEquivDetDiffeomorph_symm_apply (p : TotalSpace 𝕜 (DetBundle 𝕜 F E)) :
     (ofLinearEquivDetDiffeomorph E e I n).symm p =
       ⟨p.proj, (ofLinearEquivDetFiberEquiv E e p.proj).symm p.snd⟩ :=

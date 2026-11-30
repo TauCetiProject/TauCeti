@@ -44,8 +44,7 @@ noncomputable def detExteriorPowerDiffeomorph (A : FiniteRankBundleCore 𝕜 B) 
     ⇑(detExteriorPowerDiffeomorph A hr I n) = (detExteriorPowerIso A hr).hom.totalSpaceMap :=
   coe_isoToDiffeomorph _ _ _
 @[simp] theorem coe_detExteriorPowerDiffeomorph_symm (A : FiniteRankBundleCore 𝕜 B) {r : ℕ}
-    (hr : A.rank = r) :
-    ⇑(detExteriorPowerDiffeomorph A hr I n).symm =
+    (hr : A.rank = r) : ⇑(detExteriorPowerDiffeomorph A hr I n).symm =
       (detExteriorPowerIso A hr).inv.totalSpaceMap := coe_isoToDiffeomorph_symm _ _ _
 /-- A bundle map between `C^n` cores of rank `r` with `C^n` total-space map induces a `C^n`
 total-space map on determinant line cores. -/
@@ -68,7 +67,6 @@ section Dual
 variable {𝕜 B : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [TopologicalSpace B]
   {EB HB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
   [TopologicalSpace HB] [ChartedSpace HB B] {I : ModelWithCorners 𝕜 EB HB} {n : ℕ∞ω}
-
 /-- Over a complete field, `(A.dual).det` and `(A.det).dual` are `C^n` diffeomorphic on total
 spaces, upgrading `dualDetIso A`. -/
 noncomputable def dualDetDiffeomorph (A : FiniteRankBundleCore 𝕜 B)
@@ -112,10 +110,8 @@ noncomputable def dualDetTopFormTotalSpaceDiffeomorph (A : FiniteRankBundleCore 
   Homeomorph.ext fun p ↦ (bundleDiffeomorph_apply ..).trans
     (dualDetTopFormTotalSpaceHomeomorph_apply A p).symm
 @[simp] theorem dualDetTopFormTotalSpaceDiffeomorph_apply (A : FiniteRankBundleCore 𝕜 B)
-    (p : A.dual.det.core.TotalSpace) :
-    dualDetTopFormTotalSpaceDiffeomorph A I n p =
-      ⟨p.proj, dualDetTopFormFiberEquiv A p.proj p.snd⟩ :=
-  bundleDiffeomorph_apply _ _ p
+    (p : A.dual.det.core.TotalSpace) : dualDetTopFormTotalSpaceDiffeomorph A I n p =
+      ⟨p.proj, dualDetTopFormFiberEquiv A p.proj p.snd⟩ := bundleDiffeomorph_apply _ _ p
 @[simp] theorem dualDetTopFormTotalSpaceDiffeomorph_symm_apply (A : FiniteRankBundleCore 𝕜 B)
     (p : TotalSpace ((Fin A.rank → 𝕜) [⋀^Fin A.rank]→L[𝕜] 𝕜)
       (fun x ↦ A.core.Fiber x [⋀^Fin A.rank]→L[𝕜] 𝕜)) :

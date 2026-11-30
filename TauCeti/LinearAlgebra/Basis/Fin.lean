@@ -111,6 +111,15 @@ def ofEquivFunFinrank {R M : Type*} [Semiring R] [StrongRankCondition R] [AddCom
       e.symm (Pi.single (Fin.cast (e.finrank_eq.trans (finrank_fin_fun R)) j) 1) := by
   simp [ofEquivFunFinrank, Basis.coe_ofEquivFun]
 
+/-- Reading the `j`-th coordinate of `x` in `ofEquivFunFinrank e` yields `e x` at the
+corresponding cast index. -/
+@[simp] theorem ofEquivFunFinrank_repr_apply {R M : Type*} [Semiring R] [StrongRankCondition R]
+    [AddCommMonoid M] [Module R M] {r : ℕ} (e : M ≃ₗ[R] (Fin r → R))
+    (x : M) (j : Fin (finrank R M)) :
+    (ofEquivFunFinrank e).repr x j =
+      e x (Fin.cast (e.finrank_eq.trans (finrank_fin_fun R)) j) := by
+  simp [ofEquivFunFinrank]
+
 section Prod
 
 variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]

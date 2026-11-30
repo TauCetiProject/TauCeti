@@ -163,16 +163,14 @@ variable {m m' n n' : ℕ}
 /-- On `Fin (_ * _) → 𝕜`, `S.piTranspose.kronecker R` equals operator conjugation
 `homCoordConj S R`. -/
 theorem piTranspose_kronecker_eq_homCoordConj (S : (Fin m' → 𝕜) →L[𝕜] (Fin m → 𝕜))
-    (R : (Fin n → 𝕜) →L[𝕜] (Fin n' → 𝕜)) :
-    S.piTranspose.kronecker R = homCoordConj S R := by
+    (R : (Fin n → 𝕜) →L[𝕜] (Fin n' → 𝕜)) : S.piTranspose.kronecker R = homCoordConj S R := by
   refine ContinuousLinearMap.ext fun v ↦ funext fun k' ↦ ?_
   obtain ⟨⟨i', j'⟩, rfl⟩ := finProdFinEquiv.surjective k'
   rw [kronecker_apply, homCoordConj_apply, piTranspose_apply]
   have hv : (fun j : Fin n ↦ ∑ i : Fin m, S (Pi.single i' 1) i * v (finProdFinEquiv (i, j))) =
       ∑ i : Fin m, S (Pi.single i' 1) i • fun j : Fin n ↦ v (finProdFinEquiv (i, j)) := by
     ext j; simp [Finset.sum_apply, smul_eq_mul]
-  rw [hv, map_sum]
-  simp [Finset.sum_apply, smul_eq_mul]
+  rw [hv, map_sum]; simp [Finset.sum_apply, smul_eq_mul]
 
 end Kronecker
 
@@ -197,8 +195,7 @@ theorem sum_mul_dualCoords_apply (e : F ≃L[𝕜] (ι → 𝕜)) (p : F →L[�
     ∑ i, v i * e.dualCoords p i = p (e.symm v) := by
   have hv : (∑ i, v i • Pi.single i (1 : 𝕜)) = v := by ext j; simp [Pi.single_apply]
   calc ∑ i, v i * e.dualCoords p i
-      = p (e.symm (∑ i, v i • Pi.single i 1)) := by
-        simp [dualCoords_apply, ← smul_eq_mul, map_sum, _root_.map_smul]
+      = p (e.symm (∑ i, v i • Pi.single i 1)) := by simp [← smul_eq_mul, map_sum, _root_.map_smul]
     _ = p (e.symm v) := by rw [hv]
 /-- Changing dual coordinates from `e₁` to `e₂` is the transpose of `e₂.symm.trans e₁`. -/
 theorem dualCoords_symm_trans_dualCoords (e₁ : F ≃L[𝕜] (ι → 𝕜)) (e₂ : F ≃L[𝕜] (κ → 𝕜)) :
@@ -212,9 +209,9 @@ end ContinuousLinearEquiv
 
 namespace Module.Basis
 section DualCoords
-variable {𝕜 F ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
-  [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] [T2Space F] [Fintype ι] [DecidableEq ι]
+variable {𝕜 F ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup F]
+  [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F]
+  [T2Space F] [Fintype ι] [DecidableEq ι]
 
 /-- In `b.equivFunL.dualCoords`, the `i`th coordinate of `p : F →L[𝕜] 𝕜` is `p (b i)`. -/
 theorem dualCoords_equivFunL_apply (b : Module.Basis ι 𝕜 F) (p : F →L[𝕜] 𝕜) (i : ι) :
@@ -226,13 +223,12 @@ theorem dualCoords_equivFunL_symm_apply (b : Module.Basis ι 𝕜 F) (w : ι →
   b.equivFunL.dualCoords_symm_apply w v
 /-- Changing dual coordinates from `b₁` to `b₂` has determinant `b₁.det b₂`. -/
 theorem det_dualCoords_equivFunL_symm_trans (b₁ b₂ : Module.Basis ι 𝕜 F) :
-    ((b₁.equivFunL.dualCoords.symm.trans
-      b₂.equivFunL.dualCoords).toContinuousLinearMap).det = b₁.det b₂ := by
+    ((b₁.equivFunL.dualCoords.symm.trans b₂.equivFunL.dualCoords).toContinuousLinearMap).det =
+      b₁.det b₂ := by
   rw [ContinuousLinearEquiv.dualCoords_symm_trans_dualCoords, ContinuousLinearMap.det_piTranspose]
   have hconj : ((b₂.equivFunL.symm.trans b₁.equivFunL : (ι → 𝕜) →L[𝕜] (ι → 𝕜)) :
-      (ι → 𝕜) →ₗ[𝕜] (ι → 𝕜)) =
-      b₁.equivFun.toLinearMap ∘ₗ (b₁.equiv b₂ (Equiv.refl ι)).toLinearMap ∘ₗ
-        b₁.equivFun.symm.toLinearMap :=
+      (ι → 𝕜) →ₗ[𝕜] (ι → 𝕜)) = b₁.equivFun.toLinearMap ∘ₗ
+        (b₁.equiv b₂ (Equiv.refl ι)).toLinearMap ∘ₗ b₁.equivFun.symm.toLinearMap :=
     LinearMap.ext fun v ↦ by simp [Module.Basis.equivFun_symm_apply, map_sum, map_smul]
   rw [ContinuousLinearMap.det, hconj, LinearMap.det_conj _ b₁.equivFun, b₂.det_basis b₁]
 end DualCoords

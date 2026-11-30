@@ -48,6 +48,11 @@ variable [IsManifold I 1 M]
 
 /-- The cotangent core in a `Fin r`-indexed basis has rank `r`. -/
 @[simp] theorem rank_cotangentCore : (cotangentCore I b M).rank = r := (rfl)
+/-- Definitional equation identifying `cotangentCore` with its `ofLinearEquiv` presentation. -/
+theorem cotangentCore_def :
+    cotangentCore I b M =
+      FiniteRankBundleCore.ofLinearEquiv b.equivFunL.dualCoords
+        (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) := (rfl)
 /-- The chart domain of `cotangentCore I b M` at `x₀` is `(chartAt H x₀).source`. -/
 theorem baseSet_cotangentCore (x₀ : M) :
     (cotangentCore I b M).core.baseSet x₀ = (chartAt H x₀).source := by
@@ -66,15 +71,13 @@ theorem coordChange_cotangentCore {x₀ x₁ x : M}
     (TangentSpace I : M → Type _) (by simpa using hx₀) (by simpa using hx₁)).trans ?_
   rw [FiniteRankBundleCore.coordChange_dual]
   exact congrArg ContinuousLinearMap.piTranspose (coordChange_tangentCore b hx₁ hx₀)
-
 /-- `C^k` diffeomorphism from `(cotangentCore I b M).core.TotalSpace` to `CotangentBundle I M`. -/
 noncomputable def cotangentCoreTotalSpaceDiffeomorph (I : ModelWithCorners 𝕜 E H)
     (b : Basis (Fin r) 𝕜 E) (M : Type*) [TopologicalSpace M] [ChartedSpace H M]
     [IsManifold I 1 M] (k : ℕ∞ω) :
     (cotangentCore I b M).core.TotalSpace ≃ₘ^k⟮I.prod 𝓘(𝕜, Fin (cotangentCore I b M).rank → 𝕜),
       I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)⟯ CotangentBundle I M :=
-  FiniteRankBundleCore.ofLinearEquivTotalSpaceDiffeomorph b.equivFunL.dualCoords
-    (fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜) I k
+  FiniteRankBundleCore.ofLinearEquivTotalSpaceDiffeomorph b.equivFunL.dualCoords _ I k
 /-- At `p.proj`, `cotangentCoreTotalSpaceDiffeomorph` pulls `b.equivFunL.dualCoords.symm p.snd`
 back through the tangent trivialization. -/
 @[simp] theorem cotangentCoreTotalSpaceDiffeomorph_apply (k : ℕ∞ω)
@@ -83,20 +86,17 @@ back through the tangent trivialization. -/
       ⟨p.proj, (b.equivFunL.dualCoords.symm p.snd).comp
         ((trivializationAt E (TangentSpace I) p.proj).continuousLinearMapAt 𝕜 p.proj)⟩ := by
   -- Unfold `cotangentCore` (in instances) and `Fiber` so `ofLinearEquiv` lemmas match.
-  dsimp +instances only [cotangentCore] at p ⊢
+  dsimp +instances only [cotangentCore] at p ⊢; rcases p with ⟨x, u⟩
   simp only [cotangentCoreTotalSpaceDiffeomorph,
     FiniteRankBundleCore.ofLinearEquivTotalSpaceDiffeomorph_apply]
-  rcases p with ⟨x, u⟩
   dsimp only [VectorBundleCore.Fiber, FiberBundleCore.Fiber] at u
-  simp [FiniteRankBundleCore.ofLinearEquivFiberEquiv_apply,
-    trivializationAt_dual_symm_eq (TangentSpace I : M → Type _)
-      (mem_baseSet_trivializationAt E (TangentSpace I) x)]
+  simp [FiniteRankBundleCore.ofLinearEquivFiberEquiv_apply, trivializationAt_dual_symm_eq
+    (TangentSpace I : M → Type _) (mem_baseSet_trivializationAt E (TangentSpace I) x)]
 /-- At `p.proj`, `(cotangentCoreTotalSpaceDiffeomorph I b M k).symm` evaluates `p.snd` on
 `(trivializationAt E (TangentSpace I) p.proj).symmL 𝕜 p.proj (b i)`. -/
 @[simp] theorem cotangentCoreTotalSpaceDiffeomorph_symm_apply (k : ℕ∞ω) (p : CotangentBundle I M) :
-    (cotangentCoreTotalSpaceDiffeomorph I b M k).symm p =
-      ⟨p.proj, fun i ↦
-        p.snd ((trivializationAt E (TangentSpace I) p.proj).symmL 𝕜 p.proj (b i))⟩ := by
+    (cotangentCoreTotalSpaceDiffeomorph I b M k).symm p = ⟨p.proj, fun i ↦
+      p.snd ((trivializationAt E (TangentSpace I) p.proj).symmL 𝕜 p.proj (b i))⟩ := by
   rcases p with ⟨x, q⟩
   refine (FiniteRankBundleCore.ofLinearEquivTotalSpaceDiffeomorph_symm_apply b.equivFunL.dualCoords
     (fun y : M ↦ TangentSpace I y →L[𝕜] 𝕜) (I := I) (n := k) ⟨x, q⟩).trans ?_
@@ -107,7 +107,6 @@ back through the tangent trivialization. -/
   rw [Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ (mem_baseSet_trivializationAt
     (E →L[𝕜] 𝕜) (fun y : M ↦ TangentSpace I y →L[𝕜] 𝕜) x)] at hself
   exact congrArg (· (b i)) hself
-
 /-- Canonical isomorphism `(tangentCore I b M).dual ≅ cotangentCore I b M` by identity on fibres. -/
 noncomputable def tangentDualCotangentIso (I : ModelWithCorners 𝕜 E H) (b : Basis (Fin r) 𝕜 E)
     (M : Type*) [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M] :
@@ -116,53 +115,45 @@ noncomputable def tangentDualCotangentIso (I : ModelWithCorners 𝕜 E H) (b : B
 /-- On every fibre, `(tangentDualCotangentIso I b M).hom` is the identity on coordinates. -/
 @[simp] theorem fiberMap_tangentDualCotangentIso_hom (x : M) :
     (tangentDualCotangentIso I b M).hom.fiberMap x = ContinuousLinearMap.id 𝕜 (Fin r → 𝕜) :=
-  FiniteRankBundleCore.fiberMap_ofLinearEquivDualIso_hom b.equivFunL (TangentSpace I : M → Type _) x
+  FiniteRankBundleCore.fiberMap_ofLinearEquivDualIso_hom b.equivFunL _ x
 /-- On every fibre, `(tangentDualCotangentIso I b M).inv` is the identity on coordinates. -/
 @[simp] theorem fiberMap_tangentDualCotangentIso_inv (x : M) :
     (tangentDualCotangentIso I b M).inv.fiberMap x = ContinuousLinearMap.id 𝕜 (Fin r → 𝕜) :=
-  FiniteRankBundleCore.fiberMap_ofLinearEquivDualIso_inv b.equivFunL (TangentSpace I : M → Type _) x
+  FiniteRankBundleCore.fiberMap_ofLinearEquivDualIso_inv b.equivFunL _ x
 /-- The `C^k` diffeomorphism of total spaces induced by `tangentDualCotangentIso`. -/
 noncomputable def tangentDualCotangentDiffeomorph (I : ModelWithCorners 𝕜 E H)
     (b : Basis (Fin r) 𝕜 E) (M : Type*) [TopologicalSpace M] [ChartedSpace H M]
     [IsManifold I 1 M] (k : ℕ∞ω) :
     (tangentCore I b M).dual.core.TotalSpace ≃ₘ^k⟮
       I.prod 𝓘(𝕜, Fin (tangentCore I b M).dual.rank → 𝕜),
-      I.prod 𝓘(𝕜, Fin (cotangentCore I b M).rank → 𝕜)⟯
-        (cotangentCore I b M).core.TotalSpace :=
+      I.prod 𝓘(𝕜, Fin (cotangentCore I b M).rank → 𝕜)⟯ (cotangentCore I b M).core.TotalSpace :=
   FiniteRankBundleCore.ofLinearEquivDualDiffeomorph b.equivFunL (TangentSpace I : M → Type _) I k
 /-- On total spaces, `tangentDualCotangentDiffeomorph` acts as the identity. -/
 @[simp] theorem tangentDualCotangentDiffeomorph_apply (k : ℕ∞ω)
     (p : (tangentCore I b M).dual.core.TotalSpace) :
     tangentDualCotangentDiffeomorph I b M k p = ⟨p.proj, p.snd⟩ := by
-  -- Unfold cores (in instances) and `Fiber` so `coe_ofLinearEquivDualDiffeomorph` and `fiberMap`
-  -- lemmas match; `ContinuousLinearMap.id_apply` and `Fiber`/`rank` defeq close by `rfl`.
-  dsimp +instances only [tangentCore, cotangentCore] at p ⊢
-  rcases p with ⟨x, u⟩
+  -- Unfold cores (in instances) and `Fiber` so `coe_ofLinearEquivDualDiffeomorph` matches.
+  dsimp +instances only [tangentCore, cotangentCore] at p ⊢; rcases p with ⟨x, u⟩
   simp only [tangentDualCotangentDiffeomorph,
     FiniteRankBundleCore.coe_ofLinearEquivDualDiffeomorph, CoordinateHom.totalSpaceMap_mk]
   dsimp only [VectorBundleCore.Fiber, FiberBundleCore.Fiber] at u
-  simp only [FiniteRankBundleCore.fiberMap_ofLinearEquivDualIso_hom]
-  rfl
+  simp only [FiniteRankBundleCore.fiberMap_ofLinearEquivDualIso_hom]; rfl
 /-- On total spaces, `(tangentDualCotangentDiffeomorph I b M k).symm` acts as the identity. -/
 @[simp] theorem tangentDualCotangentDiffeomorph_symm_apply (k : ℕ∞ω)
     (p : (cotangentCore I b M).core.TotalSpace) :
     (tangentDualCotangentDiffeomorph I b M k).symm p = ⟨p.proj, p.snd⟩ := by
-  -- Unfold cores (in instances) and `Fiber` so `coe_ofLinearEquivDualDiffeomorph_symm` matches;
-  -- `ContinuousLinearMap.id_apply` and `Fiber`/`rank` defeq close by `rfl`.
-  dsimp +instances only [tangentCore, cotangentCore] at p ⊢
-  rcases p with ⟨x, u⟩
+  -- Unfold cores (in instances) and `Fiber` so `coe_ofLinearEquivDualDiffeomorph_symm` matches.
+  dsimp +instances only [tangentCore, cotangentCore] at p ⊢; rcases p with ⟨x, u⟩
   simp only [tangentDualCotangentDiffeomorph,
     FiniteRankBundleCore.coe_ofLinearEquivDualDiffeomorph_symm, CoordinateHom.totalSpaceMap_mk]
   dsimp only [VectorBundleCore.Fiber, FiberBundleCore.Fiber] at u
-  simp only [FiniteRankBundleCore.fiberMap_ofLinearEquivDualIso_inv]
-  rfl
+  simp only [FiniteRankBundleCore.fiberMap_ofLinearEquivDualIso_inv]; rfl
 end ManifoldOne
-
 /-- On a `C^(k+1)` manifold, `cotangentCore I b M` is a `C^k` core. -/
 theorem isContMDiff_cotangentCore {k : ℕ∞ω} [IsManifold I (k + 1) M] :
     haveI : IsManifold I 1 M := .of_le (n := k + 1) le_add_self
     (cotangentCore I b M).core.IsContMDiff I k := by
-  have : IsManifold I 1 M := .of_le (n := k + 1) le_add_self
+  let : IsManifold I 1 M := .of_le (n := k + 1) le_add_self
   let : ContMDiffVectorBundle k E (TangentSpace I : M → Type _) I :=
     TangentBundle.contMDiffVectorBundle
   -- `Trivial M 𝕜 x` is definitionally `𝕜`, supplying the `ContMDiffVectorBundle` instance on duals.

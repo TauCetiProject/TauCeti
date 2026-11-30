@@ -84,8 +84,7 @@ theorem trivializationAt_dual_coordChangeL {i j x : M}
   ext v
   simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
     Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_comp,
-    ContinuousLinearMap.comp_apply]
-  rw [Trivialization.continuousLinearMapAt_apply_of_mem _ _ hi,
+    ContinuousLinearMap.comp_apply, Trivialization.continuousLinearMapAt_apply_of_mem _ _ hi,
     Trivialization.symmL_apply (R := 𝕜) _ hj,
     ← Trivialization.coordChangeL_apply (R := 𝕜) _ _ ⟨hj, hi⟩, ContinuousLinearEquiv.coe_coe]
 

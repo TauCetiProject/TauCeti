@@ -533,17 +533,14 @@ pulled-back Whitney sum. -/
 end WhitneySum
 
 section OfLinearEquiv
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {r : ℕ} (e : F ≃L[𝕜] (Fin r → 𝕜)) (E : Y → Type*)
-  [∀ y, AddCommMonoid (E y)] [∀ y, Module 𝕜 (E y)]
-  [∀ y, TopologicalSpace (E y)] [TopologicalSpace (TotalSpace F E)]
-  [FiberBundle F E] [VectorBundle 𝕜 F E] (f : C(X, Y))
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {r : ℕ} (e : F ≃L[𝕜] (Fin r → 𝕜))
+  (E : Y → Type*) [∀ y, AddCommMonoid (E y)] [∀ y, Module 𝕜 (E y)] [∀ y, TopologicalSpace (E y)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle 𝕜 F E] (f : C(X, Y))
 /-- Pulling back `ofLinearEquiv e E` along `f` agrees strictly with
 `ofLinearEquiv e ((⇑f) *ᵖ E)`. -/
 @[simp] theorem pullback_ofLinearEquiv :
     (ofLinearEquiv e E).pullback f = ofLinearEquiv e ((⇑f) *ᵖ E) := by
-  have htriv (k : X) : trivializationAt F ((⇑f) *ᵖ E) k =
-      (trivializationAt F E (f k)).pullback f :=
+  have htriv (k : X) : trivializationAt F ((⇑f) *ᵖ E) k = (trivializationAt F E (f k)).pullback f :=
     FiberBundle.pullback_trivializationAt' (F := F) (E := E) f k
   dsimp only [pullback, ofLinearEquiv]; congr
   · funext i
@@ -551,13 +548,10 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
       VectorBundleCore.baseSet_at, VectorBundleCore.baseSet_at,
       pointIndexedCore_localTriv_baseSet, pointIndexedCore_localTriv_baseSet, htriv i,
       Trivialization.pullback_baseSet]
-  · funext x
-    exact ((VectorBundleCore.indexAt_congrModel _ _ x).trans
+  · funext x; exact ((VectorBundleCore.indexAt_congrModel _ _ x).trans
       (pointIndexedCore_indexAt 𝕜 F ((⇑f) *ᵖ E) x)).symm
-  · funext i j x
-    simp only [VectorBundleCore.coordChange_congrModel, pointIndexedCore_coordChange, htriv,
-      Trivialization.coordChangeL_pullback]
-
+  · funext i j x; simp only [VectorBundleCore.coordChange_congrModel,
+      pointIndexedCore_coordChange, htriv, Trivialization.coordChangeL_pullback]
 /-- Reconstruction of `(ofLinearEquiv e E).pullback f` is homeomorphic to Mathlib's pullback
 bundle `TotalSpace F ((⇑f) *ᵖ E)`, acting via `ofLinearEquivFiberEquiv e E` at `f x`. -/
 noncomputable def pullbackOfLinearEquivHomeomorph :
@@ -575,37 +569,32 @@ noncomputable def pullbackOfLinearEquivHomeomorph :
         (continuous_pullbackLift (ofLinearEquiv e E) f)).congr fun ⟨x, v⟩ ↦
           ofLinearEquivTotalSpaceHomeomorph_apply e E ⟨f x, v⟩)
   continuous_invFun := (continuous_core_pullback_iff (ofLinearEquiv e E) f).2
-    ⟨Pullback.continuous_proj F E f,
-      (((ofLinearEquivTotalSpaceHomeomorph e E).symm.continuous.comp
-        (Pullback.continuous_lift F E f)).congr fun ⟨x, v⟩ ↦
-          ofLinearEquivTotalSpaceHomeomorph_symm_apply e E ⟨f x, v⟩)⟩
+    ⟨Pullback.continuous_proj F E f, (((ofLinearEquivTotalSpaceHomeomorph e E).symm.continuous.comp
+      (Pullback.continuous_lift F E f)).congr fun ⟨x, v⟩ ↦
+        ofLinearEquivTotalSpaceHomeomorph_symm_apply e E ⟨f x, v⟩)⟩
 @[simp] theorem pullbackOfLinearEquivHomeomorph_apply
     (p : ((ofLinearEquiv e E).pullback f).core.TotalSpace) :
     pullbackOfLinearEquivHomeomorph e E f p =
       ⟨p.proj, ofLinearEquivFiberEquiv e E (f p.proj) p.snd⟩ := (rfl)
-@[simp] theorem pullbackOfLinearEquivHomeomorph_symm_apply
-    (p : TotalSpace F ((⇑f) *ᵖ E)) :
+@[simp] theorem pullbackOfLinearEquivHomeomorph_symm_apply (p : TotalSpace F ((⇑f) *ᵖ E)) :
     (pullbackOfLinearEquivHomeomorph e E f).symm p =
       ⟨p.proj, (ofLinearEquivFiberEquiv e E (f p.proj)).symm p.snd⟩ := (rfl)
-
 /-- On a pullback bundle, the inverse fibre equivalence of `ofLinearEquiv` at `x` agrees with
 the original inverse fibre equivalence at `f x`. -/
 theorem ofLinearEquivFiberEquiv_pullback_symm_apply (x : X) (w : ((⇑f) *ᵖ E) x) :
     (ofLinearEquivFiberEquiv e ((⇑f) *ᵖ E) x).symm w =
       (ofLinearEquivFiberEquiv e E (f x)).symm w := by
-  rw [ofLinearEquivFiberEquiv_symm_apply, trivializationAt,
-    FiberBundle.pullback_trivializationAt', Trivialization.pullback_apply,
-    Pullback.lift_mk (F := F) (E := E) (⇑f) x w]
+  rw [ofLinearEquivFiberEquiv_symm_apply, trivializationAt, FiberBundle.pullback_trivializationAt',
+    Trivialization.pullback_apply, Pullback.lift_mk (F := F) (E := E) (⇑f) x w]
   exact (ofLinearEquivFiberEquiv_symm_apply e E (f x) w).symm
-
 /-- On a pullback bundle, the fibre equivalence `ofLinearEquivFiberEquiv` at `x` agrees with the
 original fibre equivalence at `f x`. -/
 theorem ofLinearEquivFiberEquiv_pullback_apply (x : X) (v : Fin r → 𝕜) :
-    ofLinearEquivFiberEquiv e ((⇑f) *ᵖ E) x v = ofLinearEquivFiberEquiv e E (f x) v := by
-  let eP := ofLinearEquivFiberEquiv e ((⇑f) *ᵖ E) x
-  let eE := ofLinearEquivFiberEquiv e E (f x)
-  exact eE.symm.injective <| (ofLinearEquivFiberEquiv_pullback_symm_apply e E f x _).symm.trans <|
-    (eP.symm_apply_apply v).trans (eE.symm_apply_apply v).symm
+    ofLinearEquivFiberEquiv e ((⇑f) *ᵖ E) x v = ofLinearEquivFiberEquiv e E (f x) v :=
+  (ofLinearEquivFiberEquiv e E (f x)).symm.injective <|
+    (ofLinearEquivFiberEquiv_pullback_symm_apply e E f x _).symm.trans <|
+      ((ofLinearEquivFiberEquiv e ((⇑f) *ᵖ E) x).symm_apply_apply v).trans
+        ((ofLinearEquivFiberEquiv e E (f x)).symm_apply_apply v).symm
 end OfLinearEquiv
 
 variable (𝕜) in
