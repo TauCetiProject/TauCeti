@@ -12,9 +12,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Nega
 # Vanishing orders under a negative point twist
 
 A section vanishing at the twisting point defines a section of the negative twist.
-Its preferred chart reading at the twisting point is the analytic divided difference.
-The analytic order decreases by one there and is unchanged at all other points.
-Extended natural orders record the case of an identically zero germ.
+Its preferred chart reading at the twisting point is the divided difference. If the
+original reading is analytic there, the analytic order decreases by one at the twisting
+point. It is unchanged at all other points. Extended natural orders record the case of
+an identically zero germ.
 
 This is the local order calculation for the point-twist step in the Riemann–Roch
 argument for Cauchy–Riemann operators.
@@ -74,8 +75,9 @@ theorem analyticAt_preferredChartReading_negPointTwistOfZero (hσx : σ x = 0)
       (preferredChartReading_negPointTwistOfZero_eventuallyEq_dslope hσx).symm
   · exact hσ.congr (preferredChartReading_negPointTwistOfZero_eventuallyEq_of_ne hy).symm
 
-/-- Adding one to the quotient section's analytic order at the twisting point gives the
-original section's analytic order, including the case of an identically zero germ. -/
+/-- For a section vanishing at the twisting point whose preferred chart reading is analytic
+there, adding one to the quotient section's analytic order gives the original order.
+This includes the case of an identically zero germ. -/
 theorem analyticOrderAt_negPointTwistOfZero_add_one (hσx : σ x = 0)
     (hσ : AnalyticAt ℂ (preferredChartReading ℂ F σ x) (chartAt ℂ x x)) :
     analyticOrderAt (preferredChartReading ℂ F (negPointTwistOfZero F x σ) x) (chartAt ℂ x x)
