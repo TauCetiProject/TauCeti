@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
+public import TauCeti.Algebra.Module.Submodule.IInfKer
 public import TauCeti.RingTheory.Spectrum.Prime.Jacobson
 
 /-!
@@ -17,24 +18,23 @@ only element of `M` killed by every equivariant map `M → Vᵢ*` is `0`: the co
 tests is zero. This file develops the algebra of that argument for an arbitrary family of linear
 maps `T i ⊆ (M →ₗ[A] W i)` whose kernels have zero intersection.
 
-First, a scalar or a linear map into `M` killed after composition with every test is zero
-(Emerton–Paškūnas, Lemma 2.7). Second, the density criterion (Emerton–Paškūnas, Lemma 2.10,
-Proposition 2.11 and Remark 2.13). Let `R → S` be a map of commutative rings and `M` an
-`S`-module. For each `i` let `Iᵢ ⊆ S` be an ideal whose elements kill the `i`-th tests, for example
-the annihilator of the corresponding testing module. Suppose each `Bᵢ = S ⧸ Iᵢ` is reduced, an
-element `ϖ ∈ R` is a non-zero-divisor on it and `Bᵢ[1/ϖ]` is a Jacobson ring, and that the image in
-`Spec R` of every closed point of every `Spec Bᵢ[1/ϖ]` lies in a set `P`. Then the vanishing ideal
-of `P` is contained in the annihilator of `M` in `R`. If `P ⊆ V(Ann_R M)`, the closure of `P` is
-`V(Ann_R M)`; if `R` acts faithfully, the vanishing ideal of `P` is zero and `P` is Zariski dense
-in `Spec R`.
+That a scalar or a linear map into `M` killed after composition with every test is zero
+(Emerton–Paškūnas, Lemma 2.7) is general linear algebra, proved in
+`TauCeti.Algebra.Module.Submodule.IInfKer`. This file proves the density criterion
+(Emerton–Paškūnas, Lemma 2.10, Proposition 2.11 and Remark 2.13). Let `R → S` be a map of
+commutative rings and `M` an `S`-module. For each `i` let `Iᵢ ⊆ S` be an ideal whose elements kill
+the `i`-th tests, for example the annihilator of the corresponding testing module. Suppose each
+`Bᵢ = S ⧸ Iᵢ` is reduced, an element `ϖ ∈ R` is a non-zero-divisor on it and `Bᵢ[1/ϖ]` is a
+Jacobson ring, and that the image in `Spec R` of every closed point of every `Spec Bᵢ[1/ϖ]` lies in
+a set `P`. Then the vanishing ideal of `P` is contained in the annihilator of `M` in `R`. If
+`P ⊆ V(Ann_R M)`, the closure of `P` is `V(Ann_R M)`; if `R` acts faithfully, the vanishing ideal
+of `P` is zero and `P` is Zariski dense in `Spec R`.
 
 In the application `R` is a framed local Galois deformation ring, `S` a patched ring and `M` a
 patched module, and density is meant in the whole of `Spec R`, special fibre included.
 
 ## Main results
 
-* `TauCeti.smul_eq_zero_of_iInf_ker_eq_bot`, `TauCeti.eq_zero_of_comp_eq_zero_of_iInf_ker_eq_bot`:
-  a scalar or a linear map killed by every test is zero.
 * `TauCeti.vanishingIdeal_le_annihilator_of_iInf_ker_eq_bot`: the vanishing ideal of `P` lies in
   `Ann_R M`.
 * `TauCeti.closure_eq_zeroLocus_annihilator_of_iInf_ker_eq_bot`: the closure of `P` is
@@ -44,9 +44,9 @@ patched module, and density is meant in the whole of `Spec R`, special fibre inc
 
 ## References
 
-* [M. Emerton, V. Paškūnas, *On the density of supercuspidal points of fixed regular weight in
-  local deformation rings and global Hecke algebras*][emerton-paskunas2020], §2.
-* [G. Böckle, A. Iyengar, V. Paškūnas, *On local Galois deformation rings*][bip2023], proof of
+* M. Emerton and V. Paškūnas, *On the density of supercuspidal points of fixed regular weight in
+  local deformation rings and global Hecke algebras* (2020), §2.
+* G. Böckle, A. Iyengar and V. Paškūnas, *On local Galois deformation rings* (2023), proof of
   Theorem 6.1.
 -/
 
@@ -59,34 +59,6 @@ namespace TauCeti
 variable {A M : Type*} [Semiring A] [AddCommMonoid M] [Module A M]
   {ι : Type*} {W : ι → Type*} [∀ i, AddCommMonoid (W i)] [∀ i, Module A (W i)]
   {T : ∀ i, Set (M →ₗ[A] W i)}
-
-/-- If the tests `T` have zero common kernel, an element killed by every test is zero. -/
-theorem eq_zero_of_iInf_ker_eq_bot (hT : ⨅ i, ⨅ f ∈ T i, LinearMap.ker f = ⊥) {m : M}
-    (hm : ∀ i, ∀ f ∈ T i, f m = 0) : m = 0 := by
-  rw [← Submodule.mem_bot A, ← hT]
-  simpa only [Submodule.mem_iInf, LinearMap.mem_ker] using hm
-
-/-- If the tests `T` have zero common kernel, a linear map into `M` whose composite with every
-test vanishes is zero. -/
-theorem eq_zero_of_comp_eq_zero_of_iInf_ker_eq_bot (hT : ⨅ i, ⨅ f ∈ T i, LinearMap.ker f = ⊥)
-    {N : Type*} [AddCommMonoid N] [Module A N] {φ : N →ₗ[A] M}
-    (hφ : ∀ i, ∀ f ∈ T i, f ∘ₗ φ = 0) : φ = 0 :=
-  LinearMap.ext fun n ↦ eq_zero_of_iInf_ker_eq_bot hT fun i f hf ↦ by
-    simpa using congr($(hφ i f hf) n)
-
-/-- If the tests `T` have zero common kernel, a scalar `s` such that every test kills `s • m` for
-all `m` acts on `M` as zero. -/
-theorem smul_eq_zero_of_iInf_ker_eq_bot {S : Type*} [SMul S M]
-    (hT : ⨅ i, ⨅ f ∈ T i, LinearMap.ker f = ⊥) {s : S}
-    (hs : ∀ i, ∀ f ∈ T i, ∀ m, f (s • m) = 0) (m : M) : s • m = 0 :=
-  eq_zero_of_iInf_ker_eq_bot hT fun i f hf ↦ hs i f hf m
-
-/-- If the tests `T` have zero common kernel, a scalar `s` such that every test kills `s • m` for
-all `m` annihilates `M`. -/
-theorem mem_annihilator_of_iInf_ker_eq_bot {S : Type*} [CommSemiring S] [Module S M]
-    (hT : ⨅ i, ⨅ f ∈ T i, LinearMap.ker f = ⊥) {s : S}
-    (hs : ∀ i, ∀ f ∈ T i, ∀ m, f (s • m) = 0) : s ∈ Module.annihilator S M :=
-  Module.mem_annihilator.mpr (smul_eq_zero_of_iInf_ker_eq_bot hT hs)
 
 section Density
 
