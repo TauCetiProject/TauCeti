@@ -79,11 +79,15 @@ instance isLightSolid_isLocal_isMonoidal : (IsLightSolid (R := R)).isLocal.IsMon
 coefficient ring, viewed as a solid module. -/
 noncomputable abbrev lightSolidUnitIso :
     (IsLightSolid (R := R)).ι.leftAdjoint.obj (𝟙_ (LightCondMod R)) ≅
-      (⟨𝟙_ (LightCondMod R), by exact ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩ :
-        (IsLightSolid (R := R)).FullSubcategory) := by
-  simpa only [Functor.comp_obj, Functor.id_obj, ObjectProperty.ι_obj] using
-    asIso ((Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).counit.app
-      ⟨𝟙_ (LightCondMod R), by exact ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩)
+      (⟨(LightCondensed.discrete (ModuleCat R)).obj (ModuleCat.of R R),
+        by exact ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩ :
+        (IsLightSolid (R := R)).FullSubcategory) :=
+  let unit : (IsLightSolid (R := R)).FullSubcategory :=
+    ⟨(LightCondensed.discrete (ModuleCat R)).obj (ModuleCat.of R R),
+      by exact ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩
+  let unitIso := asIso ((Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).counit.app unit)
+  -- The ambient unit sheafifies the pointwise unit, the constant presheaf at `ModuleCat.of R R`.
+  unitIso
 
 /-- The symmetric monoidal tensor product of light solid modules, obtained by solidification. -/
 noncomputable instance isLightSolidMonoidalCategory :
@@ -92,14 +96,12 @@ noncomputable instance isLightSolidMonoidalCategory :
     (LocalizedMonoidal (L := (IsLightSolid (R := R)).ι.leftAdjoint)
       (W := (IsLightSolid (R := R)).isLocal) (lightSolidUnitIso R)))
 
-/-- The localized monoidal structure takes the target of `lightSolidUnitIso` as its unit.
-The ambient tensor unit in that target is the discrete coefficient ring. -/
+/-- The localized monoidal structure takes the explicit target of `lightSolidUnitIso` as its
+tensor unit. -/
 private lemma lightSolid_tensorUnit_eq :
     𝟙_ (IsLightSolid (R := R)).FullSubcategory =
       ⟨(LightCondensed.discrete (ModuleCat R)).obj (ModuleCat.of R R),
-        ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩ := by
-  unfold isLightSolidMonoidalCategory
-  rfl
+        ModuleCat.isLightSolid_discrete (ModuleCat.of R R)⟩ := rfl
 
 /-- The symmetry of the solid tensor product is induced by the ambient symmetry. -/
 noncomputable instance isLightSolidSymmetricCategory :
