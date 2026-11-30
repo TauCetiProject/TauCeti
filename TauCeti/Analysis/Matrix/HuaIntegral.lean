@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Marginal
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Matrix.Order
@@ -29,6 +30,8 @@ complex matrices, where `M` is positive definite.
 * `TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le`: two-sided affine Hua bound over
   `ι → κ → ℂ` matrices for any exponent `r + card ι` (`r ≥ card κ`), invertible `S` and `T`, and
   positive definite `G`.
+* `Matrix.PosDef.integrable_norm_det_add_conjTranspose_mul_inv_pow`: Bochner integrability of the
+  negative determinant power in the two-sided affine bound.
 * `Matrix.PosDef.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_card_eq_zero_or_seven_le`:
   the two-sided affine bound without the factor `(π ^ card κ / (card κ)!) ^ card ι`
   when `card κ = 0` or `7 ≤ card κ`.
@@ -220,6 +223,23 @@ theorem lintegral_norm_det_add_conjTranspose_mul_inv_pow_le {ι κ : Type*} [Fin
 end TauCeti
 
 namespace Matrix.PosDef
+
+/-- The negative power in Hua's two-sided affine estimate is integrable whenever the exponent
+is at least the sum of the row and column dimensions. -/
+theorem integrable_norm_det_add_conjTranspose_mul_inv_pow {ι κ : Type*} [Fintype ι]
+    [DecidableEq ι] [Fintype κ] [DecidableEq κ] {G : Matrix κ κ ℂ} (hG : G.PosDef)
+    {S : Matrix ι ι ℂ} (hS : S.det ≠ 0) {T : Matrix κ κ ℂ} (hT : T.det ≠ 0)
+    (c : Matrix ι κ ℂ) {r : ℕ} (hr : card κ ≤ r) :
+    Integrable (fun X : ι → κ → ℂ ↦ ‖(G + (S * of X * T + c)ᴴ *
+      (S * of X * T + c)).det‖⁻¹ ^ (r + card ι)) := by
+  have hcont : Continuous (fun X : ι → κ → ℂ ↦
+      (G + (S * of X * T + c)ᴴ * (S * of X * T + c)).det) := by
+    fun_prop
+  have hm := hcont.measurable.norm.inv.pow_const (r + card ι)
+  refine (lintegral_ofReal_ne_top_iff_integrable hm.aestronglyMeasurable
+    (.of_forall fun X ↦ pow_nonneg (inv_nonneg.mpr (norm_nonneg _)) _)).mp ?_
+  exact ((TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le hS hT c hG hr).trans_lt
+    ENNReal.ofReal_lt_top).ne
 
 /-- For positive definite `G`, invertible `S` and `T`, and `r ≥ card κ`, the two-sided affine
 bound `TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le` holds without the factor
