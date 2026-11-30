@@ -45,7 +45,8 @@ simplicial module is assembled from its faces and degeneracies through Mathlib's
 
 Every element of `HHₙ(A, M)` is the class of a cycle (`HomologicalComplex.homologyπ` is surjective,
 `HomologicalComplex.moduleCat_homologyπ_surjective`), and two cycles have the same class exactly
-when their difference is the Hochschild boundary of a chain (`TauCeti.hochschildHomologyπ_eq_iff`).
+when their difference is the Hochschild boundary of a chain
+(`TauCeti.hochschildChainComplex_homologyπ_eq_iff`).
 
 ## Main definitions
 
@@ -59,12 +60,14 @@ when their difference is the Hochschild boundary of a chain (`TauCeti.hochschild
 
 ## Main results
 
-* `TauCeti.hochschildChainFace_comp_hochschildChainFace` and the five lemmas following it: the
-  simplicial identities.
+* `TauCeti.hochschildChainFace_comp_hochschildChainFace`,
+  `TauCeti.hochschildChainDegeneracy_comp_hochschildChainDegeneracy` and the four lemmas
+  following the first one, which relate faces to degeneracies: the simplicial identities.
 * `TauCeti.hochschildChainComplex_d`: the differential of the chain complex is `b`.
 * `TauCeti.hochschildBoundary_tmul_tprod`: the explicit formula for `b` on pure tensors.
 * `TauCeti.hochschildChainsZeroEquiv_hochschildBoundary_zero`: `b(m ⊗ a) = m a - a m` in degree one.
-* `TauCeti.hochschildBoundary_comp_hochschildBoundary`: `b ∘ b = 0`.
+* `TauCeti.hochschildBoundary_hochschildBoundary`,
+  `TauCeti.hochschildBoundary_comp_hochschildBoundary`: `b ∘ b = 0`.
 * `TauCeti.hochschildBoundary_zero_eq_zero`: for a symmetric bimodule, such as a commutative
   algebra with coefficients in itself, the boundary out of degree one vanishes.
 * `TauCeti.hochschildChainsZeroEquiv_hochschildBoundary_matrix`: for `A = M = Mat₂(k)`,
@@ -468,14 +471,21 @@ theorem hochschildChainComplex_d (n : ℕ) :
     (congrArg _ (congrArg ModuleCat.Hom.hom (hochschildSimplicial_δ k A M i)))
 
 variable {k A M} in
-/-- The Hochschild boundary squares to zero. -/
+/-- The Hochschild boundary squares to zero: `b (b x) = 0`. -/
 @[simp]
-theorem hochschildBoundary_comp_hochschildBoundary (n : ℕ) :
-    hochschildBoundary k A M n ∘ₗ hochschildBoundary k A M (n + 1) = 0 := by
+theorem hochschildBoundary_hochschildBoundary (n : ℕ) (x : hochschildChains k A M (n + 2)) :
+    hochschildBoundary k A M n (hochschildBoundary k A M (n + 1) x) = 0 := by
   have h := (hochschildChainComplex k A M).d_comp_d (n + 1 + 1) (n + 1) n
   rw [hochschildChainComplex_d, hochschildChainComplex_d] at h
-  exact (ModuleCat.hom_comp _ _).symm.trans
-    ((congrArg ModuleCat.Hom.hom h).trans ModuleCat.hom_zero)
+  exact LinearMap.congr_fun ((ModuleCat.hom_comp _ _).symm.trans
+    ((congrArg ModuleCat.Hom.hom h).trans ModuleCat.hom_zero)) x
+
+variable {k A M} in
+/-- The Hochschild boundary squares to zero, as a composite of linear maps. -/
+@[simp]
+theorem hochschildBoundary_comp_hochschildBoundary (n : ℕ) :
+    hochschildBoundary k A M n ∘ₗ hochschildBoundary k A M (n + 1) = 0 :=
+  LinearMap.ext (hochschildBoundary_hochschildBoundary n)
 
 /-- Hochschild homology `HHₙ(A, M)` of a `k`-algebra `A` with coefficients in an `A`-bimodule `M`:
 the homology in degree `n` of the Hochschild chain complex. -/
@@ -486,7 +496,8 @@ variable {k A M}
 
 /-- Two cycles of degree `n` have the same class in `HHₙ(A, M)` exactly when their difference is
 the Hochschild boundary of an `(n + 1)`-chain. -/
-theorem hochschildHomologyπ_eq_iff {n : ℕ} (z w : (hochschildChainComplex k A M).cycles n) :
+theorem hochschildChainComplex_homologyπ_eq_iff {n : ℕ}
+    (z w : (hochschildChainComplex k A M).cycles n) :
     (hochschildChainComplex k A M).homologyπ n z = (hochschildChainComplex k A M).homologyπ n w ↔
       ∃ y : hochschildChains k A M (n + 1), hochschildBoundary k A M n y =
         (hochschildChainComplex k A M).iCycles n z -

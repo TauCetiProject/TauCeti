@@ -233,8 +233,8 @@ theorem comp_hochschildBimoduleCofaceFun {N : Type*} {l r : A → M → M} {l' r
 
 variable {l r} in
 /-- Inserting an entry after the entries that the coface `∂ᵢ` acts on commutes with `∂ᵢ`. This is
-the identity `∂ᵢ ∘ σ_j = σ_j ∘ ∂ᵢ` for `i ≤ j` between cofaces and codegeneracies, the codegeneracy
-`σ_j` precomposing with the insertion of `x` at position `j`. -/
+the identity `σ_{j+1} ∘ ∂ᵢ = ∂ᵢ ∘ σ_j` for `i ≤ j` between cofaces and codegeneracies, the
+codegeneracy `σ_j` precomposing with the insertion of `x` at position `j`. -/
 theorem hochschildBimoduleCofaceFun_castSucc_insertNth_succ (f : (Fin (n + 1) → A) → M) (x : A)
     {i : Fin (n + 2)} {j : Fin (n + 1)} (hij : i ≤ j.castSucc) (a : Fin (n + 1) → A) :
     hochschildBimoduleCofaceFun l r f i.castSucc (j.succ.insertNth x a) =
@@ -255,7 +255,7 @@ theorem hochschildBimoduleCofaceFun_castSucc_insertNth_succ (f : (Fin (n + 1) �
 
 variable {l r} in
 /-- Inserting an entry before the entries that the coface `∂ᵢ` acts on commutes with `∂ᵢ`, up to
-the shift of `i`. This is the identity `∂ᵢ₊₁ ∘ σ_j = σ_j ∘ ∂ᵢ` for `j < i` between cofaces and
+the shift of `i`. This is the identity `σ_j ∘ ∂ᵢ₊₁ = ∂ᵢ ∘ σ_j` for `j < i` between cofaces and
 codegeneracies, the codegeneracy `σ_j` precomposing with the insertion of `x` at position `j`. -/
 theorem hochschildBimoduleCofaceFun_succ_insertNth_castSucc (f : (Fin (n + 1) → A) → M) (x : A)
     {i : Fin (n + 2)} {j : Fin (n + 1)} (hji : j.castSucc < i) (a : Fin (n + 1) → A) :

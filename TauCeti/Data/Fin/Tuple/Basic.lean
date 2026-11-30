@@ -795,6 +795,13 @@ theorem init_insertNth_castSucc (j : Fin (n + 1)) (x : α) (a : Fin (n + 1) → 
 
 variable (op : α → α → α)
 
+/-- Contracting the adjacent entries at `k` and `k + 1` of a tuple read off a sequence `g` indexed
+by `ℕ` gives the tuple read off another sequence `G` indexed by `ℕ`. -/
+private theorem exists_contractNth_castSucc_comp_val (k : Fin n) (g : ℕ → α) :
+    ∃ G : ℕ → α, contractNth k.castSucc op (g ∘ val) = (fun t : Fin n ↦ G t) ∧
+      G = fun t : ℕ ↦ if t < k then g t else if t = k then op (g t) (g (t + 1)) else g (t + 1) :=
+  ⟨_, funext fun t ↦ by simp [contractNth], rfl⟩
+
 /-- Inserting an entry after a contracted pair of adjacent entries commutes with the
 contraction. -/
 theorem contractNth_castSucc_castSucc_insertNth_succ {j : Fin (n + 1)} {k : Fin n}
@@ -804,11 +811,7 @@ theorem contractNth_castSucc_castSucc_insertNth_succ {j : Fin (n + 1)} {k : Fin 
   obtain ⟨g, rfl⟩ := val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
   -- Write both tuples as restrictions of sequences indexed by `ℕ`, and compare entries by
   -- the arithmetic of their indices.
-  set G : ℕ → α := fun t ↦ if t < k then g t else if t = k then op (g t) (g (t + 1))
-    else g (t + 1) with hG
-  have hc : contractNth k.castSucc op (g ∘ val) = fun t : Fin n ↦ G t := by
-    funext t
-    simp [hG, contractNth]
+  obtain ⟨G, hc, hG⟩ := exists_contractNth_castSucc_comp_val op k g
   funext i
   rw [hc, insertNth_comp_val_apply]
   simp only [Function.comp_def, contractNth, insertNth_comp_val_apply, val_castSucc, val_succ,
@@ -824,11 +827,7 @@ theorem contractNth_succ_castSucc_insertNth_castSucc {j : Fin (n + 1)} {k : Fin 
       j.insertNth x (contractNth k.castSucc op a) := by
   obtain ⟨g, rfl⟩ := val_injective.surjective_comp_right' (fun _ : ℕ ↦ x) a
   -- As in `contractNth_castSucc_castSucc_insertNth_succ`, compare entries through `ℕ`.
-  set G : ℕ → α := fun t ↦ if t < k then g t else if t = k then op (g t) (g (t + 1))
-    else g (t + 1) with hG
-  have hc : contractNth k.castSucc op (g ∘ val) = fun t : Fin n ↦ G t := by
-    funext t
-    simp [hG, contractNth]
+  obtain ⟨G, hc, hG⟩ := exists_contractNth_castSucc_comp_val op k g
   funext i
   rw [hc, insertNth_comp_val_apply]
   simp only [Function.comp_def, contractNth, insertNth_comp_val_apply, val_castSucc, val_succ,

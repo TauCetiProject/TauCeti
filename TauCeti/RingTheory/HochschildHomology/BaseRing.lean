@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.PiTensorProduct
 public import TauCeti.RingTheory.HochschildHomology.Basic
 import Mathlib.Algebra.Module.BigOperators
-import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.CyclicCohomology.Cochain
 
 /-!
@@ -103,11 +102,10 @@ theorem hochschildChainsBaseRingEquiv_hochschildBoundary (n : ℕ)
   simp_rw [map_zsmul, hochschildChainsBaseRingEquiv_hochschildChainFace]
 
 /-- For even `n`, the Hochschild boundary `Cₙ₊₁(k, k) → Cₙ(k, k)` vanishes. -/
-theorem hochschildBoundary_baseRing_of_even {n : ℕ} (hn : Even n) :
+theorem hochschildBoundary_baseRing_eq_zero_of_even {n : ℕ} (hn : Even n) :
     hochschildBoundary k k k n = 0 := by
   refine LinearMap.ext fun x ↦ (hochschildChainsBaseRingEquiv k n).injective ?_
-  rw [hochschildChainsBaseRingEquiv_hochschildBoundary, Fin.sum_univ_eq_sum_range
-    (fun i ↦ (-1 : ℤ) ^ i), neg_one_geom_sum]
+  rw [hochschildChainsBaseRingEquiv_hochschildBoundary, Fin.sum_neg_one_pow]
   simp [Nat.even_add_one, hn]
 
 /-- For odd `n`, the Hochschild boundary `Cₙ₊₁(k, k) → Cₙ(k, k)` is bijective. -/
@@ -117,8 +115,7 @@ theorem hochschildBoundary_baseRing_bijective_of_odd {n : ℕ} (hn : Odd n) :
       (hochschildChainsBaseRingEquiv k n).symm ∘ hochschildChainsBaseRingEquiv k (n + 1) := by
     funext x
     apply (hochschildChainsBaseRingEquiv k n).injective
-    rw [hochschildChainsBaseRingEquiv_hochschildBoundary, Fin.sum_univ_eq_sum_range
-      (fun i ↦ (-1 : ℤ) ^ i), neg_one_geom_sum]
+    rw [hochschildChainsBaseRingEquiv_hochschildBoundary, Fin.sum_neg_one_pow]
     simp [Nat.even_add_one, Nat.not_even_iff_odd.2 hn]
   rw [h]
   exact (hochschildChainsBaseRingEquiv k n).symm.bijective.comp
@@ -130,9 +127,9 @@ theorem range_hochschildBoundary_baseRing_succ_eq_ker (n : ℕ) :
     LinearMap.range (hochschildBoundary k k k (n + 1)) =
       LinearMap.ker (hochschildBoundary k k k n) := by
   rcases Nat.even_or_odd n with hn | hn
-  · rw [hochschildBoundary_baseRing_of_even hn, LinearMap.ker_zero, LinearMap.range_eq_top]
+  · rw [hochschildBoundary_baseRing_eq_zero_of_even hn, LinearMap.ker_zero, LinearMap.range_eq_top]
     exact (hochschildBoundary_baseRing_bijective_of_odd hn.add_one).2
-  · rw [hochschildBoundary_baseRing_of_even hn.add_one, LinearMap.range_zero, eq_comm,
+  · rw [hochschildBoundary_baseRing_eq_zero_of_even hn.add_one, LinearMap.range_zero, eq_comm,
       LinearMap.ker_eq_bot]
     exact (hochschildBoundary_baseRing_bijective_of_odd hn).1
 
@@ -143,7 +140,7 @@ vanishes. -/
 private theorem hochschildChainComplex_baseRing_d_one_zero :
     (hochschildChainComplex k k k).d 1 0 = 0 := by
   rw [hochschildChainComplex_d]
-  exact (congrArg ModuleCat.ofHom (hochschildBoundary_baseRing_of_even ⟨0, rfl⟩)).trans
+  exact (congrArg ModuleCat.ofHom (hochschildBoundary_baseRing_eq_zero_of_even ⟨0, rfl⟩)).trans
     ModuleCat.ofHom_zero
 
 /-- The Hochschild homology of the base ring in degree zero is the base ring: the boundary into
