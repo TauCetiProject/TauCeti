@@ -82,6 +82,8 @@ this file to restate both.
 * `Submodule.surjective_smul_quotient_of_sup_smul_top_eq_top`: if `P + r M = M`, then `r` acts
   surjectively on `M ⧸ S` for every `S ≥ P`.
 * `Submodule.neg_smul_eq_smul`: over a ring of scalars, `(-a) • N = a • N`.
+* `Submodule.smul_top_eq_span_singleton`: pointwise scaling of `⊤ : Submodule R R` by `e` equals
+  `Ideal.span {e}`.
 * `Ideal.span_singleton_eq_op_smul_top`: the left ideal `A e` is `MulOpposite.op e • ⊤`.
 * `Submodule.mem_stabilizer_units_iff`: a unit `u` of a ring stabilizes an additive subgroup `L`
   under the pointwise action exactly when multiplication by `u` and by `u⁻¹` carries `L` into
@@ -361,6 +363,12 @@ theorem mem_stabilizer_units_iff {R : Type*} [Ring R] {L : Submodule ℤ R} {u :
     rwa [smul_inv_smul] at this
 
 end Ring
+
+/-- Pointwise scaling of `⊤ : Submodule R R` by a single element `e : R` equals the principal ideal
+`Ideal.span {e}`. -/
+theorem smul_top_eq_span_singleton {R : Type*} [CommSemiring R] (e : R) :
+    e • (⊤ : Submodule R R) = Ideal.span {e} :=
+  (singleton_set_smul (⊤ : Submodule R R) e).symm.trans (set_smul_top_eq_span {e})
 
 end Submodule
 

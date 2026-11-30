@@ -184,16 +184,29 @@ def idDiffeomorph :
   contMDiff_toFun := contMDiff_lift _ contMDiff_id
   contMDiff_invFun := (contMDiff_iff _ contMDiff_id).2 ⟨contMDiff_proj E, contMDiff_id⟩
 
+-- Specify the simp-normal identity map in the coercions, retaining the bundled bundle instance.
+-- A type annotation alone leaves the original pullback type in the elaborated coercion.
+noncomputable section
+
 @[simp]
 theorem idDiffeomorph_apply
     (p : TotalSpace F ((ContMDiffMap.id : C^m⟮I, B; I, B⟯) *ᵖ E)) :
-    idDiffeomorph (I := I) (n := n) E p = ⟨p.proj, p.snd⟩ :=
+    letI : FiberBundle F (id *ᵖ E) :=
+      inferInstanceAs (FiberBundle F ((ContMDiffMap.id : C^m⟮I, B; I, B⟯) *ᵖ E))
+    DFunLike.coe (F := TotalSpace F (id *ᵖ E) ≃ₘ^n⟮I.prod 𝓘(𝕜, F), I.prod 𝓘(𝕜, F)⟯
+      TotalSpace F E) (idDiffeomorph (I := I) (m := m) (n := n) E) p = ⟨p.proj, p.snd⟩ :=
   (rfl)
 
 @[simp]
 theorem idDiffeomorph_symm_apply (p : TotalSpace F E) :
-    (idDiffeomorph (I := I) (m := m) (n := n) E).symm p = ⟨p.proj, p.snd⟩ :=
+    letI : FiberBundle F (id *ᵖ E) :=
+      inferInstanceAs (FiberBundle F ((ContMDiffMap.id : C^m⟮I, B; I, B⟯) *ᵖ E))
+    DFunLike.coe (F := TotalSpace F E ≃ₘ^n⟮I.prod 𝓘(𝕜, F), I.prod 𝓘(𝕜, F)⟯
+      TotalSpace F (id *ᵖ E)) (Diffeomorph.symm (M := TotalSpace F (id *ᵖ E))
+        (idDiffeomorph (I := I) (m := m) (n := n) E)) p = ⟨p.proj, p.snd⟩ :=
   (rfl)
+
+end
 
 variable {EM'' H'' B'' : Type*} [NormedAddCommGroup EM''] [NormedSpace 𝕜 EM'']
   [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 EM'' H''}
