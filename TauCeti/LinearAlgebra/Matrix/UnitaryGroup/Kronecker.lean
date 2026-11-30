@@ -17,8 +17,9 @@ import Mathlib.LinearAlgebra.Matrix.Kronecker
 For sesquilinear forms with Gram matrices `S` (invertible, with two-sided inverse `K`) and `T`
 over a commutative star semiring `R`, the contragredient-tensor action `(g, h) ↦ (x ↦ h x g⁻¹)`
 on matrices is represented in product-basis coordinates by the Kronecker product `h ⊗ₖ (g⁻¹)ᵀ`,
-which preserves the tensor-product form `T ⊗ₖ Kᵀ`. This is the dual-pair embedding
-`U(S) × U(T) →* U(T ⊗ₖ Kᵀ)` used in the construction of theta lifts for unitary dual pairs.
+which preserves the tensor-product form `T ⊗ₖ Kᵀ`. This is the dual-pair homomorphism
+`U(S) × U(T) →* U(T ⊗ₖ Kᵀ)` used in the construction of theta lifts for unitary dual pairs;
+diagonal scalar isometries `(λ • 1, λ • 1)` (with `star λ * λ = 1`) lie in its kernel.
 
 ## Main definitions
 
