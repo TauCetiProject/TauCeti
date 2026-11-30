@@ -86,7 +86,7 @@ theorem exists_signed_extension_eq_on_coset_of_norm_eq_one {G : Type} [Group G]
   have hvirt : (ofFDRep V).val ∈ virtualCharacters ℂ G := by
     rw [funext (ofFDRep_apply V)]
     exact character_mem_virtualCharacters V
-  exact exists_int_modEq_of_characterPairing_eq_smul_on_coset hp hX hvirt
+  exact exists_int_modEq_characterPairing_of_eq_smul_on_coset hp hX hvirt
     (fun n ↦ by simpa only [ofFDRep_apply] using hsign n) hY hYx
 
 end TauCeti

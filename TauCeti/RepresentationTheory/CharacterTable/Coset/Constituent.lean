@@ -213,7 +213,7 @@ theorem exists_index_dvd_characterPairing_of_vanishes_on_coset {k : Type*} [Fiel
 /-- When `X` is `s` times `Z` on `xN`, the pairing of `X|ₙ` against an `x`-stable virtual
 character is `s` times the corresponding pairing for `Z|ₙ`, modulo the prime index. In particular,
 if the first pairing is nonzero modulo the index, the second pairing is nonzero. -/
-theorem exists_int_modEq_of_characterPairing_eq_smul_on_coset {k : Type*} [Field k] [CharZero k]
+theorem exists_int_modEq_characterPairing_of_eq_smul_on_coset {k : Type*} [Field k] [CharZero k]
     (hp : N.index.Prime) {x : G} {X Z : ClassFunction k G}
     (hX : X.val ∈ virtualCharacters k G) (hZ : Z.val ∈ virtualCharacters k G)
     {s : ℤ} (hcos : ∀ n : N, X.val (x * n) = (s : k) * Z.val (x * n))
