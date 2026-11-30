@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 public import TauCeti.MeasureTheory.Group.LocalFieldScaling
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
+public import TauCeti.NumberTheory.LocalField.CoordinateBox
 public import TauCeti.NumberTheory.LocalField.AddChar.SelfDualMeasure
 import TauCeti.LinearAlgebra.Matrix.Dual
 import TauCeti.NumberTheory.LocalField.Topology
@@ -30,6 +31,9 @@ Writing `q` for the residue cardinality and `ν` for the conductor exponent, the
 have volume `q^(-nν/2)` and the integral square matrices have volume `q^(-n²ν/2)`. These are the
 normalizations of the test functions in the equal-rank Rankin–Selberg and Godement–Jacquet
 integrals. The same product volume calculation applies to rectangular matrices.
+
+The coordinate boxes `TauCeti.valuationBox K ι m = (P ^ m)^ι` have the volume of `P ^ m` raised
+to the number of coordinates (`AddChar.pi_selfDualMeasure_valuationBox`).
 -/
 
 public section
@@ -77,6 +81,13 @@ theorem map_pi_selfDualMeasure_matrix_integer (r s : Type*) [Fintype r] [Fintype
   congr 1
   push_cast
   ring
+
+/-- The product of the scalar self-dual measures gives the coordinate box `(P ^ m)^ι` the volume
+of `P ^ m` raised to the number of coordinates. -/
+theorem pi_selfDualMeasure_valuationBox (ι : Type*) [Fintype ι] (m : ℤ) :
+    (Measure.pi fun _ : ι ↦ ψ.selfDualMeasure) (valuationBox K ι m) =
+      ψ.selfDualMeasure {x | valuation K x ≤ uniformizer K ^ m} ^ Fintype.card ι := by
+  simp [coe_valuationBox, Measure.pi_pi]
 
 end Volume
 
@@ -128,18 +139,13 @@ theorem fourierIntegral_fourierIntegral_dotProductBilin {ι : Type*} [Fintype ι
     VectorFourier.fourierIntegral ψ μ (dotProductBilin K K)
       (VectorFourier.fourierIntegral ψ μ (dotProductBilin K K) ⇑(f : LocallyConstant (ι → K) E)) x =
         (f : LocallyConstant (ι → K) E) (-x) := by
-  let U (m : ℤ) := (valuation K).leAddSubgroup (uniformizer K ^ m)
   refine inversion_of_coordinate_boxes _ _ (LinearMap.BilinForm.isSymm_iff_flip.mp
-    isSymm_dotProductBilin) (continuous_fst.dotProduct continuous_snd) hψ
-    (fun m ↦ AddSubgroup.pi univ fun _ ↦ U m) ?_ ?_ (Fintype.card ι) ?_ f x
-  · rw [nhds_pi]
-    exact (hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).pi_self_of_finite
-  · intro m
-    ext y
-    simpa [AddSubgroup.mem_characterAnnihilator, AddSubgroup.mem_pi, U] using
-      forall_dotProduct_eq_one_iff_forall_valuation_le (setOf_eq_one_mem_nhds_zero hψ) h1 m y
-  · intro m
-    simp [AddSubgroup.coe_pi, Measure.pi_pi, U, Valuation.coe_leAddSubgroup]
+    isSymm_dotProductBilin) (continuous_fst.dotProduct continuous_snd) hψ (valuationBox K ι)
+    (hasBasis_nhds_zero_valuationBox K ι) (fun m ↦ ?_) (Fintype.card ι)
+    (pi_selfDualMeasure_valuationBox ψ ι) f x
+  ext y
+  simpa [AddSubgroup.mem_characterAnnihilator] using
+    forall_dotProduct_eq_one_iff_forall_valuation_le (setOf_eq_one_mem_nhds_zero hψ) h1 m y
 
 /-- Fourier inversion on square matrices for the trace pairing and the product of the scalar
 self-dual measures on their entries. -/
