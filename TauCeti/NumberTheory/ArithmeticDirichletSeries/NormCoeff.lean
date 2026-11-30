@@ -86,7 +86,7 @@ theorem normCoeff_apply (f : IdealArithmeticFunction K) (n : ℕ) :
   (rfl)
 
 /-- The value of `normCoeff f` as a sum over the finite absolute-norm fibre. -/
-theorem normCoeff_eq_sum_normFiber (f : IdealArithmeticFunction K) (n : ℕ) :
+theorem normCoeff_eq_sum_absNormFiber (f : IdealArithmeticFunction K) (n : ℕ) :
     normCoeff K f n = ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, f I := by
   have hfiber : (Ideal.absNormFiber (𝓞 K) n : Set _) =
       {I : (Ideal (𝓞 K))⁰ | Ideal.absNorm (I : Ideal (𝓞 K)) = n} :=
@@ -102,7 +102,7 @@ theorem hasFiniteSupport_normCoeff_summand (f : IdealArithmeticFunction K) (n : 
 /-- The norm coefficient at `1` is the value at the unit ideal. -/
 @[simp]
 theorem normCoeff_apply_one (f : IdealArithmeticFunction K) : normCoeff K f 1 = f 1 := by
-  rw [normCoeff_eq_sum_normFiber, Ideal.absNormFiber_one]
+  rw [normCoeff_eq_sum_absNormFiber, Ideal.absNormFiber_one]
   simp
 
 /-- Regrouping commutes with coefficientwise complex conjugation. -/
@@ -117,7 +117,7 @@ fibre summed over is exactly the ideals of absolute norm `n`, so such a factor i
 @[simp]
 theorem normCoeff_fun_mul_comp_absNorm (f : IdealArithmeticFunction K) (g : ℕ → ℂ) (n : ℕ) :
     normCoeff K (fun I ↦ f I * g (Ideal.absNorm (I : Ideal (𝓞 K)))) n = normCoeff K f n * g n := by
-  rw [normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber, Finset.sum_mul]
+  rw [normCoeff_eq_sum_absNormFiber, normCoeff_eq_sum_absNormFiber, Finset.sum_mul]
   exact Finset.sum_congr rfl fun I hI ↦ by rw [Ideal.mem_absNormFiber.1 hI]
 
 /-- **Regrouping absorbs a norm twist.** Twisting an ideal arithmetic function by `N(I) ^ (-z)`
@@ -139,7 +139,7 @@ theorem normCoeff_map {L : Type*} [Field L] [NumberField L] (e : K ≃+* L)
     (f : IdealArithmeticFunction K) (n : ℕ) :
     normCoeff L (IdealArithmeticFunction.map e f) n = normCoeff K f n := by
   classical
-  rw [normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber]
+  rw [normCoeff_eq_sum_absNormFiber, normCoeff_eq_sum_absNormFiber]
   refine Finset.sum_nbij'
     (fun J ↦ ⟨Ideal.comap (RingOfIntegers.mapRingEquiv e) (J : Ideal (𝓞 L)),
       mem_nonZeroDivisors_of_ne_zero (by
@@ -165,7 +165,7 @@ the absolute value of a norm coefficient is the sum of the absolute values over 
 theorem norm_normCoeff_eq_sum_norm_of_nonneg (f : IdealArithmeticFunction K) (hf : ∀ I, 0 ≤ f I)
     (n : ℕ) : ‖normCoeff K f n‖ = ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, ‖f I‖ := by
   have h : normCoeff K f n = ((∑ I ∈ Ideal.absNormFiber (𝓞 K) n, ‖f I‖ : ℝ) : ℂ) := by
-    rw [normCoeff_eq_sum_normFiber]
+    rw [normCoeff_eq_sum_absNormFiber]
     push_cast
     exact Finset.sum_congr rfl fun I _ ↦ Complex.eq_coe_norm_of_nonneg (hf I)
   rw [h, Complex.norm_real, Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
@@ -180,7 +180,7 @@ theorem normCoeff_ite_eq_zero {A B : (Ideal (𝓞 K))⁰} (hAB : A ≠ B)
     (hN : Ideal.absNorm (A : Ideal (𝓞 K)) = Ideal.absNorm (B : Ideal (𝓞 K))) :
     normCoeff K (fun I ↦ if I = A then -1 else if I = B then 1 else 0) = 0 := by
   ext n
-  rw [normCoeff_eq_sum_normFiber, _root_.zero_apply]
+  rw [normCoeff_eq_sum_absNormFiber, _root_.zero_apply]
   have hf0 : ∀ I, I ≠ A → I ≠ B →
       (if I = A then (-1 : ℂ) else if I = B then 1 else 0) = 0 := by
     intro I h₁ h₂
@@ -219,7 +219,7 @@ variable {K}
 
 /-- In degree one over `ℚ`, the absolute-norm fibre at `n ≠ 0` consists solely of the principal
 ideal `(n : 𝓞 K)`. -/
-theorem normFiber_of_finrank_eq_one (hK : Module.finrank ℚ K = 1) {n : ℕ} (hn : n ≠ 0) :
+theorem absNormFiber_of_finrank_eq_one (hK : Module.finrank ℚ K = 1) {n : ℕ} (hn : n ≠ 0) :
     Ideal.absNormFiber (𝓞 K) n =
       {⟨Ideal.span {(n : 𝓞 K)},
         mem_nonZeroDivisors_of_ne_zero
@@ -243,7 +243,7 @@ theorem normCoeff_apply_of_finrank_eq_one (hK : Module.finrank ℚ K = 1)
     normCoeff K f n = f.zeroExtend (Ideal.span {(n : 𝓞 K)}) := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  · rw [normCoeff_eq_sum_normFiber, normFiber_of_finrank_eq_one hK hn, Finset.sum_singleton]
+  · rw [normCoeff_eq_sum_absNormFiber, absNormFiber_of_finrank_eq_one hK hn, Finset.sum_singleton]
     exact (f.zeroExtend_coe ⟨Ideal.span {(n : 𝓞 K)}, _⟩).symm
 
 end DegreeOne

@@ -39,7 +39,7 @@ variable {K : Type*} [Field K] [NumberField K]
 theorem normCoeff_vonMangoldtTransform_eq_zero_of_not_isPrimePow
     (f : IdealArithmeticFunction K) {n : ℕ} (hn : ¬ IsPrimePow n) :
     normCoeff K f.vonMangoldtTransform n = 0 := by
-  rw [normCoeff_eq_sum_normFiber]
+  rw [normCoeff_eq_sum_absNormFiber]
   refine Finset.sum_eq_zero fun A hA ↦ ?_
   rw [f.vonMangoldtTransform_apply, vonMangoldt_eq_zero_of_not_isPrimePow, mul_zero]
   intro hA'
@@ -84,7 +84,7 @@ theorem normCoeff_vonMangoldtTransform_prime_pow (f : IdealArithmeticFunction K)
           Real.log (absNorm P.val) := by
   classical
   let P₀ : Ideal ℤ := span {(p : ℤ)}
-  rw [normCoeff_eq_sum_normFiber, ← Finset.sum_filter_of_ne (p :=
+  rw [normCoeff_eq_sum_absNormFiber, ← Finset.sum_filter_of_ne (p :=
     fun A : (Ideal (𝓞 K))⁰ ↦ IsPrimePow (A : Ideal (𝓞 K)))
     (fun _ _ hA ↦ ((f.vonMangoldtTransform_ne_zero_iff).mp hA).1)]
   symm

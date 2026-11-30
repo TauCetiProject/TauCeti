@@ -402,7 +402,7 @@ theorem normCoeff_delta : normCoeff K IdealArithmeticFunction.delta = 1 := by
   · subst n
     rw [normCoeff_apply_one, IdealArithmeticFunction.delta_one]
     simp
-  · simp only [normCoeff_eq_sum_normFiber, ArithmeticFunction.one_apply, hn]
+  · simp only [normCoeff_eq_sum_absNormFiber, ArithmeticFunction.one_apply, hn]
     apply Finset.sum_eq_zero
     intro I hI
     apply IdealArithmeticFunction.delta_of_ne_one
@@ -419,7 +419,7 @@ theorem normCoeff_convolution (f g : IdealArithmeticFunction K) :
   ext n
   rcases n with _ | n
   · simp
-  simp only [normCoeff_eq_sum_normFiber, IdealArithmeticFunction.convolution_apply,
+  simp only [normCoeff_eq_sum_absNormFiber, IdealArithmeticFunction.convolution_apply,
     ArithmeticFunction.mul_apply, Finset.sum_mul_sum, Finset.sum_sigma']
   -- Reindex `(A, (B, C))` by `((N B, N C), (B, C))`, with inverse
   -- `(d, (B, C)) ↦ (B * C, (B, C))`; `map_mul` makes both maps preserve the norm fibre.

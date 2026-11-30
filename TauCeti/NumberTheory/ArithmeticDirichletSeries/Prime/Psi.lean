@@ -512,7 +512,7 @@ read in `ℂ`. -/
 theorem normCoeff_ofReal_primeVonMangoldtWeight (S : Set (HeightOneSpectrum (𝓞 K))) (n : ℕ) :
     normCoeff K (fun I ↦ ((primeVonMangoldtWeight K S I : ℝ) : ℂ)) n =
       ((primeVonMangoldtCoeff K S n : ℝ) : ℂ) := by
-  rw [normCoeff_eq_sum_normFiber, primeVonMangoldtCoeff_apply, Complex.ofReal_sum]
+  rw [normCoeff_eq_sum_absNormFiber, primeVonMangoldtCoeff_apply, Complex.ofReal_sum]
 
 /-- **Over all height-one primes the coefficient system regroups the ideal von Mangoldt function**
 of Layer 2 by absolute norm. -/
@@ -533,7 +533,7 @@ theorem primePsi_eq_sum_range (S : Set (HeightOneSpectrum (𝓞 K))) (x : ℝ) :
   rw [primePsi, ← idealSummatory_eq_primePowerSummatory K (primeVonMangoldtWeight K S) _
       (primeVonMangoldtWeight_idealPrimePower S)
       (fun _ hI ↦ primeVonMangoldtWeight_eq_zero_of_not_isPrimePow hI),
-    idealSummatory_eq_sum_range_normFiber]
+    idealSummatory_eq_sum_range_absNormFiber]
   exact Finset.sum_congr rfl fun n _ ↦ (primeVonMangoldtCoeff_apply S n).symm
 
 /-- Chebyshev's `ψ` at a natural cutoff, the form in which the coefficient system is summed. -/
@@ -558,7 +558,7 @@ theorem primeVonMangoldtCoeff_rat_natGenerator_pow (S : Set (HeightOneSpectrum (
       if v ∈ S then Real.log (Rat.HeightOneSpectrum.natGenerator v) else 0 := by
   -- over `ℚ` every norm fibre is a singleton, so this one is `{v ^ k}`
   rw [← Rat.HeightOneSpectrum.absNorm_asIdeal, ← map_pow, primeVonMangoldtCoeff_apply,
-    normFiber_rat_absNorm ⟨v.asIdeal ^ k, pow_mem (mem_nonZeroDivisors_of_ne_zero v.ne_bot) k⟩,
+    absNormFiber_rat_absNorm ⟨v.asIdeal ^ k, pow_mem (mem_nonZeroDivisors_of_ne_zero v.ne_bot) k⟩,
     Finset.sum_singleton]
   split_ifs with h
   · exact primeVonMangoldtWeight_of_pow_of_mem h hk rfl

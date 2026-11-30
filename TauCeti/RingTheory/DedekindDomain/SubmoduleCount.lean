@@ -143,17 +143,6 @@ private noncomputable def indexEquivPi {ι : Type*} [Fintype ι]
 private noncomputable abbrev multiplicityAt (J : Ideal R) (P : HeightOneSpectrum R) :=
   (Associates.mk P.asIdeal).count (Associates.mk J).factors
 
-/-- A product of prime powers over `S` is a nonzero ideal `J` supported on `S` exactly when its
-exponents are the multiplicities of `J`. -/
-private theorem prod_pow_eq_iff {S : Finset (HeightOneSpectrum R)} {J : Ideal R} (hJ : J ≠ 0)
-    (hS : ∀ P ∉ S, multiplicityAt J P = 0) (e : S → ℕ) :
-    ∏ P : S, P.val.asIdeal ^ e P = J ↔ ∀ P, e P = multiplicityAt J P.val := by
-  refine ⟨fun h P ↦ ?_, fun h ↦ ?_⟩
-  · rw [← h]
-    exact (count_prod_asIdeal_pow e P).symm
-  · rw [← prod_asIdeal_pow_count_eq hJ S hS]
-    exact Finset.prod_congr rfl fun P _ ↦ by rw [h P]
-
 /-- The nonzero ideal whose multiplicity at each `P ∈ S` is the length of the `P`-th local
 quotient. -/
 private noncomputable def lengthIdeal {S : Finset (HeightOneSpectrum R)}
@@ -180,9 +169,9 @@ private theorem lengthIdeal_eq_iff [Ring.HasFiniteQuotients R]
     lengthIdeal N = J ↔
       ∀ P, (N P).cardQuot = absNorm P.val.asIdeal ^ multiplicityAt (J : Ideal R) P.val := by
   -- `lengthIdeal N` is definitionally the product of prime powers, so `Subtype.ext_iff` exposes
-  -- that product for `prod_pow_eq_iff`.
+  -- that product for `Ideal.prod_asIdeal_pow_eq_iff`.
   rw [Subtype.ext_iff, lengthIdeal,
-    prod_pow_eq_iff (mem_nonZeroDivisors_iff_ne_zero.mp J.property) hS]
+    Ideal.prod_asIdeal_pow_eq_iff (mem_nonZeroDivisors_iff_ne_zero.mp J.property) hS]
   exact forall_congr' fun P ↦ by
     rw [cardQuot_eq_pow_length (hN P), ← P.val.absNorm_eq_residueCard]
     exact (Nat.pow_right_injective P.val.one_lt_absNorm).eq_iff.symm

@@ -75,7 +75,7 @@ theorem card_submodule_cardQuot_le_rpow
   calc
     _ ≤ ((Ideal.absNormFiber (𝓞 E) i).card : ℝ) * (i : ℝ) ^ (j + 1) := by exact_mod_cast hsum
     _ ≤ (i : ℝ) ^ Real.logb 2 (finrank ℚ E) * (i : ℝ) ^ (j + 1) := by
-      rw [card_normFiber_eq_dedekindZetaCoeff E hi]
+      rw [card_absNormFiber_eq_dedekindZetaCoeff E hi]
       exact mul_le_mul_of_nonneg_right
         (dedekindZetaCoeff_le_rpow_logb_finrank (K := E) hi) (by positivity)
     _ = _ := by

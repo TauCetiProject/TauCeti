@@ -365,7 +365,7 @@ theorem frobeniusVonMangoldtCoeff_rat_natGenerator_pow {L : Type*} [Field L] [Nu
     frobeniusVonMangoldtCoeff ℚ L C (Rat.HeightOneSpectrum.natGenerator 𝔭 ^ (k + 1)) =
       frobeniusPrimePowerWeight ℚ L C (𝔭.idealPrimePowerOf k) := by
   rw [← Rat.HeightOneSpectrum.absNorm_asIdeal, ← map_pow, frobeniusVonMangoldtCoeff_apply,
-    ← HeightOneSpectrum.coe_idealPrimePowerOf, normFiber_rat_absNorm, Finset.sum_singleton,
+    ← HeightOneSpectrum.coe_idealPrimePowerOf, absNormFiber_rat_absNorm, Finset.sum_singleton,
     frobeniusVonMangoldtWeight_idealPrimePower]
 
 /-- Frobenius `ψ` is the inclusive partial sum of the Frobenius von Mangoldt coefficients. -/
@@ -376,7 +376,7 @@ theorem frobeniusPsi_eq_sum_range (C : ConjClasses (L ≃ₐ[K] L)) (x : ℝ) :
     ← idealSummatory_eq_primePowerSummatory K (frobeniusVonMangoldtWeight K L C)
       (frobeniusPrimePowerWeight K L C) (frobeniusVonMangoldtWeight_idealPrimePower C)
       (fun _ hI ↦ frobeniusVonMangoldtWeight_eq_zero_of_not_isPrimePow C hI),
-    idealSummatory_eq_sum_range_normFiber]
+    idealSummatory_eq_sum_range_absNormFiber]
   exact Finset.sum_congr rfl fun n _ ↦ (frobeniusVonMangoldtCoeff_apply C n).symm
 
 /-- Frobenius `ψ` is the sum of its von Mangoldt coefficients indexed from `1`. -/

@@ -74,9 +74,9 @@ theorem tsum_normCoeff_mul_perronStep (f : IdealArithmeticFunction K) (x : ℝ) 
     rw [perronStep_of_lt_one ((div_lt_one hn0).2 (Nat.lt_of_floor_lt hlt)), mul_zero]
   rw [tsum_eq_sum hzero,
     ← idealSummatory_apply K (fun I ↦ f I * perronStep (x / Ideal.absNorm (I : Ideal (𝓞 K)))),
-    idealSummatory_eq_sum_range_normFiber]
+    idealSummatory_eq_sum_range_absNormFiber]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [normCoeff_eq_sum_normFiber, Finset.sum_mul]
+  rw [normCoeff_eq_sum_absNormFiber, Finset.sum_mul]
   refine Finset.sum_congr rfl fun I hI ↦ ?_
   rw [Ideal.mem_absNormFiber.mp hI]
 
@@ -124,7 +124,7 @@ inclusive ideal sum less half of the norm coefficient at `N`. -/
     exact fun hI ↦
       (mem_normLE_natCast fun I : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (I : Ideal (𝓞 K))).mpr hI.le
   rw [Finset.sum_congr rfl hstep, Finset.sum_sub_distrib, ← Finset.sum_div, ← Finset.sum_filter,
-    hfib, ← normCoeff_eq_sum_normFiber, ← idealSummatory_apply]
+    hfib, ← normCoeff_eq_sum_absNormFiber, ← idealSummatory_apply]
 
 /-- The step-weighted ideal sum equals the inclusive sum whenever the norm coefficient at a
 possible endpoint vanishes. -/
@@ -149,7 +149,7 @@ private theorem normCoeff_ne_imp_ne_of_forall_absNorm_ne
   obtain ⟨I, hI⟩ : (Ideal.absNormFiber (𝓞 K) n).Nonempty := by
     rw [← Finset.ne_empty_iff_nonempty]
     rintro h0
-    rw [normCoeff_eq_sum_normFiber, h0, Finset.sum_empty] at hn
+    rw [normCoeff_eq_sum_absNormFiber, h0, Finset.sum_empty] at hn
     exact hn rfl
   exact hoff I (by rw [Ideal.mem_absNormFiber.mp hI])
 

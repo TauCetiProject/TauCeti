@@ -259,14 +259,14 @@ theorem two_mul_card_idealsLE_le (x : ℝ) : 2 * (idealsLE K x).card ≤ ⌊x⌋
   classical
   have hsum : (idealsLE K x).card =
       ∑ n ∈ Finset.range (⌊x⌋₊ + 1), (Ideal.absNormFiber (𝓞 K) n).card := by
-    have h := idealSummatory_eq_sum_range_normFiber K (fun _ ↦ 1) x
+    have h := idealSummatory_eq_sum_range_absNormFiber K (fun _ ↦ 1) x
     rw [idealSummatory_apply] at h
     simpa only [Finset.card_eq_sum_ones] using h
   -- There are at most `n` ideals of norm `n`, so at most `∑_{n ≤ ⌊x⌋} n` in all.
   have hfib (n : ℕ) : (Ideal.absNormFiber (𝓞 K) n).card ≤ n := by
     rcases eq_or_ne n 0 with rfl | hn
     · simp [Ideal.absNormFiber_zero]
-    · rw [card_normFiber_eq_dedekindZetaCoeff K hn]
+    · rw [card_absNormFiber_eq_dedekindZetaCoeff K hn]
       exact (dedekindZetaCoeff_le_card_divisors hK hn).trans (Nat.card_divisors_le_self n)
   have hle := Finset.sum_le_sum fun n (_ : n ∈ Finset.range (⌊x⌋₊ + 1)) ↦ hfib n
   have hgauss := Finset.sum_range_id_mul_two (⌊x⌋₊ + 1)

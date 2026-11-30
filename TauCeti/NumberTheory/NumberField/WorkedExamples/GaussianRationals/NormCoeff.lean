@@ -55,7 +55,7 @@ theorem dedekindZetaCoeff_five (hmin : minpoly ℤ θ = X ^ 2 + 1)
       exact hI
     · intro hJ
       exact ⟨⟨J, by rw [← absNorm_ne_zero_iff_mem_nonZeroDivisors, hJ]; norm_num⟩, hJ, rfl⟩
-  rw [← card_normFiber_eq_dedekindZetaCoeff K (by norm_num),
+  rw [← card_absNormFiber_eq_dedekindZetaCoeff K (by norm_num),
     ← Finset.card_map (Function.Embedding.subtype _), hfiber,
     Finset.card_pair (span_two_add_ne_span_two_sub hmin)]
 
@@ -66,7 +66,7 @@ theorem exists_normCoeff_eq_zero_not_forall_nonneg (hmin : minpoly ℤ θ = X ^ 
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
     ∃ f : IdealArithmeticFunction K, f ≠ 0 ∧ normCoeff K f = 0 ∧ ¬ ∀ I, 0 ≤ f I := by
   have hcard : 1 < (Ideal.absNormFiber (𝓞 K) 5).card := by
-    rw [card_normFiber_eq_dedekindZetaCoeff K (by norm_num), dedekindZetaCoeff_five hmin hgen]
+    rw [card_absNormFiber_eq_dedekindZetaCoeff K (by norm_num), dedekindZetaCoeff_five hmin hgen]
     norm_num
   obtain ⟨A, hA, B, hB, hAB⟩ := Finset.one_lt_card.mp hcard
   exact exists_forall_normCoeff_nonneg_not_forall_nonneg K hAB

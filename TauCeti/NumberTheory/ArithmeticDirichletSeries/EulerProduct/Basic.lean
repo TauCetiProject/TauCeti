@@ -442,7 +442,7 @@ theorem normCoeff_supportedPart_singleton (f : IdealArithmeticFunction K)
     normCoeff K (supportedPart f {P}) = localArithmeticFactor f P := by
   have h2 : 2 ≤ Ideal.absNorm P.asIdeal := NumberField.HeightOneSpectrum.one_lt_absNorm P
   ext n
-  rw [normCoeff_eq_sum_normFiber]
+  rw [normCoeff_eq_sum_absNormFiber]
   by_cases hn : ∃ k : ℕ, Ideal.absNorm P.asIdeal ^ k = n
   · obtain ⟨k, rfl⟩ := hn
     have hCmem : P.primeIdealPow k ∈ Ideal.absNormFiber (𝓞 K) (Ideal.absNorm P.asIdeal ^ k) := by
@@ -492,7 +492,7 @@ theorem eventually_normCoeff_supportedPart_eq (f : IdealArithmeticFunction K) (n
         normCoeff K f n := by
   filter_upwards [(Filter.eventually_all_finset (Ideal.absNormFiber (𝓞 K) n)).mpr
     fun A _ ↦ Ideal.eventually_isPrimeTo_compl (nonZeroDivisors.coe_ne_zero A)] with S hS
-  rw [normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber]
+  rw [normCoeff_eq_sum_absNormFiber, normCoeff_eq_sum_absNormFiber]
   exact Finset.sum_congr rfl fun A hA ↦ supportedPart_apply_of_isPrimeTo_compl (hS A hA)
 
 /-- **The formal Euler product of norm coefficients.** The norm coefficients of a multiplicative
@@ -520,7 +520,7 @@ theorem normCoeff_apply_prime_pow_eq_prod_localArithmeticFactor (hf : f.IsMultip
     {p : ℕ} (hp : p.Prime) (S : Finset (HeightOneSpectrum (𝓞 K)))
     (hS : ∀ P : HeightOneSpectrum (𝓞 K), (p : 𝓞 K) ∈ P.asIdeal → P ∈ S) (k : ℕ) :
     normCoeff K f (p ^ k) = (∏ P ∈ S, localArithmeticFactor f P) (p ^ k) := by
-  rw [← normCoeff_supportedPart hf, normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber]
+  rw [← normCoeff_supportedPart hf, normCoeff_eq_sum_absNormFiber, normCoeff_eq_sum_absNormFiber]
   refine Finset.sum_congr rfl fun A hA ↦ (supportedPart_apply_of_isPrimeTo_compl ?_).symm
   refine Ideal.isPrimeTo_iff.mpr ⟨nonZeroDivisors.coe_ne_zero A, fun P hP hdvd ↦ hP (hS P ?_)⟩
   -- `N(P)` divides `N(A) = p ^ k`, so it is a positive power of `p`, and `p ∈ P`.

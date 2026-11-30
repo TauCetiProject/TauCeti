@@ -109,7 +109,7 @@ private def normFiberSubtypeEquiv {n : ℕ} (hn : n ≠ 0) :
 
 /-- Away from zero, the cardinality of the finite nonzero-ideal norm fibre is the corresponding
 Dedekind zeta coefficient. -/
-theorem card_normFiber_eq_dedekindZetaCoeff {n : ℕ} (hn : n ≠ 0) :
+theorem card_absNormFiber_eq_dedekindZetaCoeff {n : ℕ} (hn : n ≠ 0) :
     (Ideal.absNormFiber (𝓞 K) n).card = dedekindZetaCoeff K n := by
   rw [← Nat.card_eq_finsetCard, dedekindZetaCoeff]
   exact Nat.card_congr <|
@@ -124,8 +124,8 @@ theorem normCoeff_one_apply (n : ℕ) :
       if n = 0 then 0 else dedekindZetaCoeff K n := by
   by_cases hn : n = 0
   · simp [hn]
-  · rw [ite_eq_right hn, normCoeff_eq_sum_normFiber]
-    simp [card_normFiber_eq_dedekindZetaCoeff K hn]
+  · rw [ite_eq_right hn, normCoeff_eq_sum_absNormFiber]
+    simp [card_absNormFiber_eq_dedekindZetaCoeff K hn]
 
 /-- The number of nonzero ideals of norm at most `x` is the partial sum of the coefficients
 `dedekindZetaCoeff K n` over `1 ≤ n ≤ x`. -/
@@ -207,7 +207,7 @@ theorem dedekindZetaCoeff_rat (n : ℕ) :
 
 /-- Over `ℚ`, a nonzero integral ideal is the only one of its absolute norm. -/
 @[simp]
-theorem normFiber_rat_absNorm (I : (Ideal (𝓞 ℚ))⁰) :
+theorem absNormFiber_rat_absNorm (I : (Ideal (𝓞 ℚ))⁰) :
     Ideal.absNormFiber (𝓞 ℚ) (Ideal.absNorm (I : Ideal (𝓞 ℚ))) = {I} := by
   refine Finset.eq_singleton_iff_unique_mem.mpr ⟨Ideal.mem_absNormFiber.mpr rfl, fun J hJ ↦ ?_⟩
   have := rat_normFiber_subsingleton (Ideal.absNorm (I : Ideal (𝓞 ℚ)))

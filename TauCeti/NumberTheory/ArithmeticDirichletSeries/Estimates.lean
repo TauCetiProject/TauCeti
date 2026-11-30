@@ -248,7 +248,7 @@ theorem card_primePowersLE_isBigO (K : Type*) [Field K] [NumberField K] :
 given absolute norm, so its absolute value is that count. -/
 theorem norm_normCoeff_one (n : ℕ) :
     ‖normCoeff K (1 : IdealArithmeticFunction K) n‖ = (Ideal.absNormFiber (𝓞 K) n).card := by
-  rw [normCoeff_eq_sum_normFiber]
+  rw [normCoeff_eq_sum_absNormFiber]
   simp
 
 /-- The norm coefficients of a unitary weight are bounded in modulus by those of the trivial
@@ -256,7 +256,7 @@ weight, which count the ideals of each norm. -/
 theorem UnitaryIdealWeight.norm_normCoeff_le_norm_normCoeff_one (χ : UnitaryIdealWeight K) (n : ℕ) :
     ‖normCoeff K χ.toIdealArithmeticFunction n‖ ≤
       ‖normCoeff K (1 : IdealArithmeticFunction K) n‖ := by
-  rw [norm_normCoeff_one, normCoeff_eq_sum_normFiber]
+  rw [norm_normCoeff_one, normCoeff_eq_sum_absNormFiber]
   refine (norm_sum_le _ _).trans ?_
   simpa using Finset.sum_le_sum fun I (_ : I ∈ Ideal.absNormFiber (𝓞 K) n) ↦
     χ.norm_le_one (I : Ideal (𝓞 K))

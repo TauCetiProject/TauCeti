@@ -42,6 +42,8 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
   powers is its exponent.
 * `Ideal.prod_asIdeal_pow_count_eq`: the prime-power factorisation over a finite set containing the
   support.
+* `Ideal.prod_asIdeal_pow_eq_iff`: a finite product of prime powers over `S` equals a nonzero
+  ideal exactly when each exponent is its multiplicity in the ideal.
 * `Ideal.count_eq_zero_of_notMem_finite_factors`: primes outside the finite factor set have
   multiplicity zero.
 * `Ideal.exists_prod_asIdeal_pow_eq`: a nonzero ideal is the product `∏_{𝔭 ∈ S} 𝔭 ^ e 𝔭` over
@@ -219,6 +221,19 @@ theorem count_prod_asIdeal_pow {S : Finset (HeightOneSpectrum R)} (e : S → ℕ
   rw [finprod_eq_finsetProd_of_mulSupport_subset _ hS, ← Finset.prod_coe_sort] at he
   have h (Q : S) : e' Q.val = e Q := dite_eq_left Q.property
   simpa only [h] using he
+
+/-- A product of prime powers over a finite set equals a nonzero ideal exactly when its exponents
+are the multiplicities of that ideal. -/
+theorem prod_asIdeal_pow_eq_iff {S : Finset (HeightOneSpectrum R)} {J : Ideal R} (hJ : J ≠ 0)
+    (hS : ∀ P ∉ S, (Associates.mk P.asIdeal).count (Associates.mk J).factors = 0)
+    (e : S → ℕ) :
+    (∏ P : S, P.val.asIdeal ^ e P = J) ↔
+      ∀ P, e P = (Associates.mk P.val.asIdeal).count (Associates.mk J).factors := by
+  refine ⟨fun h P ↦ ?_, fun h ↦ ?_⟩
+  · rw [← h]
+    exact (count_prod_asIdeal_pow e P).symm
+  · rw [← prod_asIdeal_pow_count_eq hJ S hS]
+    exact Finset.prod_congr rfl fun P _ ↦ by rw [h P]
 
 /-- The multiplicity of a height-one prime outside the finite set of factors of a nonzero
 ideal is zero. -/

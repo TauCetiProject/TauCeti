@@ -159,16 +159,16 @@ theorem summable_log_absNorm_mul_norm_idealTerm_of_re_lt_re
 
 /-- The `n`-th term of the regrouped `LSeries` is the finite sum of the ideal terms over the
 absolute-norm fibre of `n`. -/
-theorem term_normCoeff_eq_sum_normFiber (f : IdealArithmeticFunction K) (s : ℂ) (n : ℕ) :
+theorem term_normCoeff_eq_sum_absNormFiber (f : IdealArithmeticFunction K) (s : ℂ) (n : ℕ) :
     LSeries.term (normCoeff K f) s n = ∑ I ∈ Ideal.absNormFiber (𝓞 K) n, idealTerm K f s I := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  rw [LSeries.term_of_ne_zero hn, normCoeff_eq_sum_normFiber, Finset.sum_div]
+  rw [LSeries.term_of_ne_zero hn, normCoeff_eq_sum_absNormFiber, Finset.sum_div]
   refine Finset.sum_congr rfl fun I hI ↦ ?_
   rw [idealTerm_def, Ideal.mem_absNormFiber.mp hI]
 
 /-- The regrouped `LSeries` terms as the fibrewise sums of the ideal terms along the absolute
-norm. This is the form consumed by `HasSum.tsum_fiberwise`; `term_normCoeff_eq_sum_normFiber` is
+norm. This is the form consumed by `HasSum.tsum_fiberwise`; `term_normCoeff_eq_sum_absNormFiber` is
 the usable finite-fibre formula. -/
 private theorem term_normCoeff (f : IdealArithmeticFunction K) (s : ℂ) :
     LSeries.term (normCoeff K f) s = fun n ↦
@@ -176,7 +176,7 @@ private theorem term_normCoeff (f : IdealArithmeticFunction K) (s : ℂ) :
         idealTerm K f s I := by
   funext n
   rw [← Ideal.coe_absNormFiber, Finset.tsum_subtype' (Ideal.absNormFiber (𝓞 K) n) (idealTerm K f s)]
-  exact term_normCoeff_eq_sum_normFiber K f s n
+  exact term_normCoeff_eq_sum_absNormFiber K f s n
 
 /-- **Regrouping by absolute norm.** If the Dirichlet series indexed by the nonzero integral ideals
 converges absolutely at `s` with sum `L`, then the Mathlib `LSeries` of the regrouped coefficients
