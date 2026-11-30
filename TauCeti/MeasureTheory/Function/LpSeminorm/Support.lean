@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 
 /-!
 # `Lᵖ` norms of functions supported in a set
@@ -63,24 +64,9 @@ theorem eLpNorm_restrict_eq_of_ae_compl_eq_zero {ε : Type*} [TopologicalSpace �
       rw [← hxg, hx hxs, eNorm_zero]
     rw [eLpNorm_congr_ae (ae_restrict_of_ae hfg), eLpNorm_congr_ae hfg, ← key (μ.restrict s),
       ← key μ, Measure.restrict_restrict hu, Measure.restrict_congr_set hus]
-  · -- Both sides are `∞`: a strongly measurable `g` equal to `f` almost everywhere on `s` would
-    -- make `f` almost everywhere equal to the strongly measurable function `g` on `Mᶜ` and `0`
-    -- on `M`, where `M` is a measurable hull of `{f ≠ g}`.
-    rw [eLpNorm_of_not_aestronglyMeasurable hfm, eLpNorm_of_not_aestronglyMeasurable]
-    rintro ⟨g, hg, hfg⟩
-    set M := toMeasurable (μ.restrict s) {x | f x ≠ g x}
-    have hM : MeasurableSet M := measurableSet_toMeasurable _ _
-    have hMs : ∀ᵐ x ∂μ, x ∉ M ∩ s := by
-      rw [← measure_eq_zero_iff_ae_notMem, ← Measure.restrict_apply hM, measure_toMeasurable]
-      exact ae_iff.1 hfg
-    refine hfm ⟨Mᶜ.indicator g, hg.indicator hM.compl, ?_⟩
-    filter_upwards [hf, hMs] with x hx hxM
-    by_cases hxM' : x ∈ M
-    · rw [Set.indicator_of_notMem (Set.notMem_compl_iff.2 hxM')]
-      exact hx fun hxs ↦ hxM ⟨hxM', hxs⟩
-    · rw [Set.indicator_of_mem hxM']
-      by_contra h
-      exact hxM' (subset_toMeasurable _ _ h)
+  · -- Both sides are `∞`, since `f` is not a.e. strongly measurable for `μ.restrict s` either.
+    rw [eLpNorm_of_not_aestronglyMeasurable hfm, eLpNorm_of_not_aestronglyMeasurable
+      fun h ↦ hfm (h.of_restrict_of_ae_compl_eq aestronglyMeasurable_const hf)]
 
 /-- A function bounded by `C` almost everywhere in extended norm and vanishing almost everywhere
 outside a set `s` has `Lᵖ` seminorm at most `C μ(s)^(1/p)`. -/

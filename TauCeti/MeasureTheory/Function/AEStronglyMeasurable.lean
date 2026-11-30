@@ -37,6 +37,9 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.AEStronglyMeasurable.comp_aemeasurable_of_map_absolutelyContinuous`: if
   `μ.map f ≪ ν`, precomposition with an a.e.-measurable `f` preserves almost-everywhere strong
   measurability.
+- `MeasureTheory.AEStronglyMeasurable.of_restrict_of_ae_compl_eq`: a function that is a.e.
+  strongly measurable for `μ.restrict s` and agrees almost everywhere off `s` with an a.e.
+  strongly measurable function is a.e. strongly measurable for `μ`, even if `s` is not measurable.
 - `MeasureTheory.AEStronglyMeasurable.comp_prod_sub`: a measurable family of translations
   preserves a.e. strong measurability for the product measure.
 - `MeasureTheory.aestronglyMeasurable_uncurry_sum_indicator`: a function of two variables that is
@@ -207,6 +210,32 @@ theorem AEStronglyMeasurable.comp_aemeasurable_of_map_absolutelyContinuous
     (hg : AEStronglyMeasurable g ν) (hf : AEMeasurable f μ) (hmap : μ.map f ≪ ν) :
     AEStronglyMeasurable (g ∘ f) μ :=
   (hg.mono_ac hmap).comp_aemeasurable hf
+
+/-- A function `u` that is almost everywhere strongly measurable for `μ.restrict s`, and agrees
+almost everywhere outside `s` with a function `v` almost everywhere strongly measurable for `μ`,
+is almost everywhere strongly measurable for `μ`. The set `s` need not be measurable. -/
+theorem AEStronglyMeasurable.of_restrict_of_ae_compl_eq {u v : α → F} {s : Set α}
+    (hu : AEStronglyMeasurable u (μ.restrict s)) (hv : AEStronglyMeasurable v μ)
+    (huv : ∀ᵐ x ∂μ, x ∉ s → u x = v x) : AEStronglyMeasurable u μ := by
+  classical
+  -- Glue a representative `u'` of `u` on `μ.restrict s` and a representative `v'` of `v` along a
+  -- measurable hull `M` of `{u ≠ u'}` for `μ.restrict s`: use `v'` on `M` and `u'` off `M`.
+  -- Almost every point of `M` lies outside `s`, where `u = v`.
+  obtain ⟨u', hu', huu'⟩ := hu
+  obtain ⟨v', hv', hvv'⟩ := hv
+  set M := toMeasurable (μ.restrict s) {x | u x ≠ u' x}
+  have hM : MeasurableSet M := measurableSet_toMeasurable _ _
+  have hMs : ∀ᵐ x ∂μ, x ∉ M ∩ s := by
+    rw [← measure_eq_zero_iff_ae_notMem, ← Measure.restrict_apply hM, measure_toMeasurable]
+    exact ae_iff.1 huu'
+  refine ⟨M.piecewise v' u', hv'.piecewise hM hu', ?_⟩
+  filter_upwards [huv, hvv', hMs] with x hx hxv hxM
+  by_cases hxM' : x ∈ M
+  · rw [Set.piecewise_eq_of_mem _ _ _ hxM', ← hxv]
+    exact hx fun hxs ↦ hxM ⟨hxM', hxs⟩
+  · rw [Set.piecewise_eq_of_notMem _ _ _ hxM']
+    by_contra h
+    exact hxM' (subset_toMeasurable _ _ h)
 
 /-- A measurable family of translations preserves a.e. strong measurability for the product
 measure when the measure on the translated variable is right invariant. -/
