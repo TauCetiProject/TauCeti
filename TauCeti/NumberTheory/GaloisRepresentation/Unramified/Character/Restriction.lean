@@ -19,10 +19,10 @@ Let `K` be a nonarchimedean local field and `λ(α) : G_K → M` the unramified 
 * **The Weil group.** Composed with `W_K → G_K`, the Galois character `λ(α)` is the unramified
   Weil character `w ↦ α ^ deg w` (`TauCeti.GaloisRep.weilUnramifiedCharacter`), which is defined
   for every `α`.
-* **Restriction.** For a finite extension `L/K` of residue degree `f = f(L/K)`, embedded in a
-  separable closure of `K`, the restriction of `λ(α)` to `G_L` is the unramified character
-  `λ(α ^ f)` of `L`: an arithmetic Frobenius lift of `L` acts on `K^{ur}` as the `f`-th power of
-  the arithmetic Frobenius of `K`.
+* **Restriction.** For Hausdorff `M` and a finite extension `L/K` of residue degree
+  `f = f(L/K)`, with `L` in the same universe as `K` and embedded in a separable closure of `K`,
+  the restriction of `λ(α)` to `G_L` is the unramified character `λ(α ^ f)` of `L`: an arithmetic
+  Frobenius lift of `L` acts on `K^{ur}` as the `f`-th power of the arithmetic Frobenius of `K`.
 
 ## Main results
 
@@ -30,9 +30,9 @@ Let `K` be a nonarchimedean local field and `λ(α) : G_K → M` the unramified 
   unramified Weil character of `α`.
 * `TauCeti.GaloisRep.unramifiedCharacter_apply_absoluteGaloisGroupExtend_of_isArithFrobeniusLift`:
   `λ(α)` takes the value `α ^ f` at the image in `G_K` of an arithmetic Frobenius lift of `L`.
-* `TauCeti.GaloisRep.unramifiedCharacter_comp_continuousAbsoluteGaloisGroupExtend`: the
-  restriction of `λ(α)` to `G_L` is `λ(α ^ f)`; `TauCeti.zHat.exists_hom_gen_pow` supplies the
-  hypothesis for `α ^ f`.
+* `TauCeti.GaloisRep.unramifiedCharacter_comp_continuousAbsoluteGaloisGroupExtend`: for
+  Hausdorff `M` and `L` in the same universe as `K`, the restriction of `λ(α)` to `G_L` is
+  `λ(α ^ f)`; `TauCeti.zHat.exists_hom_gen_pow` supplies the hypothesis for `α ^ f`.
 
 ## References
 
@@ -118,9 +118,10 @@ variable {L : Type u} [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [FiniteDimensional K L]
   (ι : L →ₐ[K] SeparableClosure K)
 
-/-- **Restriction of unramified characters.** For a finite extension `L/K` of residue degree
-`f = f(L/K)`, the restriction of the unramified character `λ(α)` of `K` to `G_L` is the unramified
-character `λ(α ^ f)` of `L`; `zHat.exists_hom_gen_pow` supplies the hypothesis for `α ^ f`. -/
+/-- **Restriction of unramified characters.** For Hausdorff `M` and a finite extension `L/K` of
+residue degree `f = f(L/K)`, the restriction of the unramified character `λ(α)` of `K` to `G_L`
+is the unramified character `λ(α ^ f)` of `L`; `zHat.exists_hom_gen_pow` supplies the hypothesis
+for `α ^ f`. -/
 theorem unramifiedCharacter_comp_continuousAbsoluteGaloisGroupExtend [T2Space M] (α : M)
     (hα : ∃ ψ : zHat.{u} →ₜ* M, ψ zHat.gen = α) :
     (unramifiedCharacter K α hα).comp (continuousAbsoluteGaloisGroupExtend K L ι) =
