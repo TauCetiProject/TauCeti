@@ -148,7 +148,8 @@ theorem boundariesSubobject_eq_imageSubobject_towerBoundaryMap (pq : ℤ × ℤ)
 
 /-- The terminal boundary map restricts to the boundary maps, by naturality of `δ`. -/
 @[reassoc]
-theorem terminalTopCocone_ι_app_comp_terminalShortComplex_f (pq : ℤ × ℤ) (k : ℕ) :
+theorem terminalTopCocone_ι_app_comp_terminalShortComplex_f_comp_terminalMiddleIso_inv
+    (pq : ℤ × ℤ) (k : ℕ) :
     (X.terminalTopCocone pq).ι.app k ≫ (X.terminalShortComplex pq).f ≫
         (X.terminalMiddleIso pq).inv =
       X.towerBoundaryMap pq k := by
@@ -184,15 +185,16 @@ theorem isLUB_terminalBoundaries_of_epi (pq : ℤ × ℤ)
         simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.comp_id]
         rw [← cancel_mono U.arrow]
         simp only [Category.assoc, Subobject.factorThru_arrow]
-        rw [← X.terminalTopCocone_ι_app_comp_terminalShortComplex_f pq k,
-          ← X.terminalTopCocone_ι_app_comp_terminalShortComplex_f pq k']
+        rw [← X.terminalTopCocone_ι_app_comp_terminalShortComplex_f_comp_terminalMiddleIso_inv pq k,
+          ← X.terminalTopCocone_ι_app_comp_terminalShortComplex_f_comp_terminalMiddleIso_inv pq k']
         exact (X.terminalTopCocone pq).w_assoc f _ }
   rw [terminalBoundaries_eq_imageSubobject]
   refine (le_of_eq (imageSubobject_comp_eq_of_epi
     (colimit.desc (X.terminalTopDiagram pq) (X.terminalTopCocone pq)) _).symm).trans ?_
   refine imageSubobject_le _ (colimit.desc _ c) (colimit.hom_ext fun k ↦ ?_)
   simp only [colimit.ι_desc_assoc, c, Subobject.factorThru_arrow]
-  exact (X.terminalTopCocone_ι_app_comp_terminalShortComplex_f pq k).symm.trans
+  exact Eq.trans
+    (X.terminalTopCocone_ι_app_comp_terminalShortComplex_f_comp_terminalMiddleIso_inv pq k).symm
     (colimit.ι_desc_assoc _ _ _).symm
 
 /-- Under continuity at `⊤`, the boundary tower has a least upper bound. -/
