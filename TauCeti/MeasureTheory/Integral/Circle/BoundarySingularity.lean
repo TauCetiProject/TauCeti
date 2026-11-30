@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.CircleAverage
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -134,7 +135,7 @@ theorem tendsto_fourierCoeffOn_circleMap [NormedSpace ℂ E] {f : ℂ → E} {c 
       ((hSfin.countable.preimage_circleMap c (hρ.trans hρr).ne').measure_zero _)] with θ hθ _
     refine Tendsto.const_smul (((hc _ (hmem r θ ⟨hρr.le, le_rfl⟩ (Or.inr hθ))).tendsto.comp
       (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩))) _
-    · exact ((continuous_circleMap_uncurry c).comp
+    · exact ((Real.circleMap.continuous (c := c)).comp
         (Continuous.prodMk_left θ)).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
     · filter_upwards [Ioo_mem_nhdsLT hρr] with s hs
       exact hmem s θ (Ioo_subset_Icc_self hs) (Or.inl hs.2)
