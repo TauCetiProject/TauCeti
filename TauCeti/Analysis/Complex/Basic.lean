@@ -449,12 +449,7 @@ theorem div_im_eq_im_mul_conj_div_normSq (z w : ℂ) :
   simp only [div_im, mul_im, conj_re, conj_im, mul_neg]
   ring
 
-/-- For `δ = Im (conj a c) ≠ 0`, completing the square writes `Im (conj (b + w a) (d + w c))` as
-`δ ‖w - c₀‖² - ‖a d - b c‖² / (4 δ)` with an explicit centre `c₀`
-(`Complex.imConjAffineMulCenter`, `Complex.im_conj_mul_mul_norm_sub_imConjAffineMulCenter_sq`),
-so for `δ > 0` the set where this imaginary part is nonpositive is a closed disc.
-
-The real part of `exp (θ * I) ^ j` is `cos (j θ)`: the real part of de Moivre's formula. -/
+/-- The real part of `exp (θ * I) ^ j` is `cos (j θ)`: the real part of de Moivre's formula. -/
 @[simp]
 theorem re_exp_ofReal_mul_I_pow (θ : ℝ) (j : ℕ) : (exp (θ * I) ^ j).re = Real.cos (j * θ) := by
   rw [← exp_natCast_mul, ← mul_assoc, ← ofReal_natCast, ← ofReal_mul, exp_ofReal_mul_I_re]

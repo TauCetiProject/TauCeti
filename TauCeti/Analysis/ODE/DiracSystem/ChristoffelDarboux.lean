@@ -34,8 +34,11 @@ and of the Dirichlet solution `Φ = (B, D)`:
 (`TauCeti.im_conj_mul_diracFundamentalMatrix`), the identity behind the Hermite–Biehler property
 of `A - iC` and `B - iD`.
 
-The same flux identity holds for any fixed initial vector, by testing the operator identity
-against that vector.
+The same flux identity holds for any fixed initial vector `v`, by testing the operator identity
+against that vector: for `X = M(·, z) v`,
+`Im (conj X₀(t) X₁(t)) - Im (conj v₀ v₁) = Im z ∫₀ᵗ |X(s)|² ds`
+(`TauCeti.im_conj_mul_diracFundamentalMatrix_mulVec_sub`). For `t > 0` and `Im z > 0` the flux
+of each column is therefore positive (`TauCeti.im_conj_mul_diracFundamentalMatrix_pos`).
 
 The proof differentiates `G(s) = M(s, λ)* Ω M(s, z)`. Writing `P_w(s) = -Ω(w - Q_q(s))` for the
 coefficient, at almost every `s` the derivative is `M(s, λ)* (P_λ(s)* Ω + Ω P_z(s)) M(s, z)`, and
@@ -196,7 +199,9 @@ private theorem im_inner_diracJ (v : V) :
     add_im, mul_im, neg_im, conj_re, conj_im]
   ring
 
-/-- The symplectic flux increase for any solution with a fixed initial vector. -/
+/-- **The kernel identity for a fixed initial vector.** If `q` is integrable on `[0, t]` (or
+`[t, 0]`), then for every initial vector `v` the solution `X = M_q(·, z) v` satisfies
+`Im (conj X₀(t) X₁(t)) - Im (conj v₀ v₁) = Im z ∫₀ᵗ (|X₀(s)|² + |X₁(s)|²) ds`. -/
 theorem im_conj_mul_diracFundamentalMatrix_mulVec_sub
     (hq : IntegrableOn q (uIcc 0 t)) (z : ℂ)
     (v : Fin 2 → ℂ) :
@@ -256,6 +261,18 @@ theorem im_conj_mul_diracFundamentalMatrix (hq : IntegrableOn q (uIcc 0 t)) (z :
       z.im * ∫ s in (0 : ℝ)..t,
         (‖diracFundamentalMatrix q s z 0 j‖ ^ 2 + ‖diracFundamentalMatrix q s z 1 j‖ ^ 2) := by
   have h := im_conj_mul_diracFundamentalMatrix_mulVec_sub hq z (Pi.single j (1 : ℂ))
-  fin_cases j <;> simpa [Matrix.mulVec_single_one, Matrix.col_apply, Pi.single_apply] using h
+  -- The initial vector `eⱼ` has one vanishing coordinate, so its own flux is zero.
+  have h0 : conj ((Pi.single j 1 : Fin 2 → ℂ) 0) * (Pi.single j 1 : Fin 2 → ℂ) 1 = 0 := by
+    fin_cases j <;> simp
+  simpa only [mulVec_single_one, col_apply, h0, Complex.zero_im, sub_zero] using h
+
+/-- **Positivity of the symplectic flux.** For `t > 0`, `q` integrable on `[0, t]` and `Im z > 0`,
+the `j`-th column `X = (X₀, X₁)` of the fundamental matrix satisfies
+`Im (conj X₀(t, z) X₁(t, z)) > 0`. -/
+theorem im_conj_mul_diracFundamentalMatrix_pos (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t)
+    {z : ℂ} (hz : 0 < z.im) (j : Fin 2) :
+    0 < (conj (diracFundamentalMatrix q t z 0 j) * diracFundamentalMatrix q t z 1 j).im := by
+  rw [im_conj_mul_diracFundamentalMatrix (by rwa [uIcc_of_le ht.le]) z j]
+  exact mul_pos hz (integral_norm_sq_diracFundamentalMatrix_pos hq ht z j)
 
 end TauCeti
