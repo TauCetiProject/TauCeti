@@ -161,6 +161,19 @@ theorem intEquivConjClasses_symm_mk (h : H) :
   rw [Equiv.symm_apply_eq, intEquivConjClasses_conjugacyClass, ← zpowersHom_symm_apply,
     Equiv.symm_apply_apply]
 
+/-- Changing the target group along `f` corresponds to the map `ConjClasses.map f` of conjugacy
+classes. -/
+@[simp]
+theorem intEquivConjClasses_postcomp {L : Type*} [Group L] (f : H →* L)
+    (c : ConjugacyClass (Multiplicative ℤ) H) :
+    intEquivConjClasses (postcomp f c) = ConjClasses.map f (intEquivConjClasses c) := by
+  refine c.induction_on fun ρ ↦ ?_
+  rw [postcomp_conjugacyClass, intEquivConjClasses_conjugacyClass,
+    intEquivConjClasses_conjugacyClass]
+  -- `ConjClasses.map f` is a `Quotient.lift`, so it sends `ConjClasses.mk a` to
+  -- `ConjClasses.mk (f a)` by definition.
+  rfl
+
 end Int
 
 section Checks
