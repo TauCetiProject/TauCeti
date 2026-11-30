@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.DualSubmodule
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.Localization.Integer
 import Mathlib.RingTheory.Localization.Module
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
@@ -59,8 +58,8 @@ basis of `V` inside `L` and its dual basis for `B` (`LinearMap.exists_dualBasis`
   domain.
 * `LinearMap.dualSubmodule_inf`: over a Dedekind domain, `(L ⊓ M)^∨ = L^∨ ⊔ M^∨` for full lattices.
 * `LinearMap.dualSubmodule_comap_subtype`: for `V = Z ⊕ Z^⊥` with projection `P` onto `Z`, the dual
-  of `M ∩ Z` inside `Z` is `P (M^∨)`; `LinearMap.isFullLattice_comap_subtype`: `M ∩ Z` is a full
-  lattice of `Z`.
+  of `M ∩ Z` inside `Z` is `P (M^∨)`. (That `M ∩ Z` is a full lattice of `Z` is the special case
+  `Submodule.isFullLattice_comap M Z.subtype Z.injective_subtype`.)
 -/
 
 public section
@@ -163,32 +162,6 @@ theorem exists_mem_dualSubmodule_apply_eq (hσs : Function.Surjective σ) (hB : 
   rw [hx, show y = ((⟨y, hy⟩ : L) : V) from rfl, hfK]
   exact Submodule.mem_one.2 ⟨_, rfl⟩
 
-/-- A linear map into `K` whose values lie in `R` is the image of a linear map into `R`. -/
-theorem exists_algebraMap_comp_eq {M : Type*} [AddCommGroup M] [Module R M] (φ : M →ₗ[R] K)
-    (h : ∀ m, φ m ∈ (1 : Submodule R K)) : ∃ g : M →ₗ[R] R, ∀ m, algebraMap R K (g m) = φ m := by
-  let e := LinearEquiv.ofInjective (Algebra.linearMap R K) (IsFractionRing.injective R K)
-  refine ⟨e.symm.toLinearMap ∘ₗ
-    φ.codRestrict (LinearMap.range (Algebra.linearMap R K)) fun m ↦ ?_, fun m ↦ ?_⟩
-  · simpa [Submodule.one_eq_range] using h m
-  · exact LinearEquiv.ofInjective_symm_apply (f := Algebra.linearMap R K)
-      (h := IsFractionRing.injective R K) ⟨φ m, by simpa [Submodule.one_eq_range] using h m⟩
-
-/-- Clearing denominators: for a finitely generated `R`-submodule `L` and a `K`-linear form `F`,
-some nonzero scalar `c ∈ R` multiplies `F` into a form with values in `R` on `L`. -/
-theorem exists_smul_apply_mem_one {L : Submodule R V} (hL : L.FG) (F : Dual K V) :
-    ∃ c ∈ nonZeroDivisors R, ∀ y ∈ L, algebraMap R K c * F y ∈ (1 : Submodule R K) := by
-  classical
-  obtain ⟨s, rfl⟩ := hL
-  obtain ⟨⟨c, hc⟩, hcs⟩ :=
-    IsLocalization.exist_integer_multiples_of_finset (nonZeroDivisors R) (s.image F)
-  refine ⟨c, hc, fun y hy ↦ ?_⟩
-  let G : V →ₗ[R] K := ((algebraMap R K c) • F).restrictScalars R
-  have hle : Submodule.span R (s : Set V) ≤ (1 : Submodule R K).comap G := by
-    refine Submodule.span_le.2 fun v hv ↦ ?_
-    obtain ⟨r, hr⟩ := hcs (F v) (Finset.mem_image_of_mem F hv)
-    exact Submodule.mem_one.2 ⟨r, by simpa [G, Algebra.smul_def] using hr⟩
-  simpa [G, Algebra.smul_def] using hle hy
-
 /-- **Integral forms separate vectors.** If every `K`-linear form taking values in `R` on a
 finitely generated `R`-submodule `L` vanishes at `v`, then `v = 0`: clearing denominators makes any
 form integral on `L` after multiplication by a nonzero scalar. -/
@@ -196,8 +169,12 @@ theorem eq_zero_of_forall_dual_apply_eq_zero {L : Submodule R V} (hL : L.FG)
     {v : V} (h : ∀ F : Dual K V, (∀ y ∈ L, F y ∈ (1 : Submodule R K)) → F v = 0) : v = 0 := by
   have : IsDomain R := (IsFractionRing.isDomain_iff_isField (R := R) (K := K)).2 (Field.toIsField K)
   refine (Module.forall_dual_apply_eq_zero_iff K v).1 fun F ↦ ?_
-  obtain ⟨c, hc, hcL⟩ := exists_smul_apply_mem_one hL F
-  have := h (algebraMap R K c • F) fun y hy ↦ by simpa [Algebra.smul_def] using hcL y hy
+  obtain ⟨c, hc, hcL⟩ := (hL.map (F.restrictScalars R)).exists_smul_mem_of_le_span (F := K)
+    (nonZeroDivisors R) (M := 1) fun x _ ↦ by
+      simpa using Submodule.smul_mem _ x
+        (Submodule.subset_span (Submodule.mem_one.2 ⟨(1 : R), map_one (algebraMap R K)⟩))
+  have := h (algebraMap R K c • F) fun y hy ↦ by
+    simpa [Algebra.smul_def] using hcL _ (Submodule.mem_map_of_mem hy)
   rw [LinearMap.smul_apply, smul_eq_mul] at this
   exact (mul_eq_zero.1 this).resolve_left (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hc)
 
@@ -293,13 +270,16 @@ theorem isFullLattice_dualSubmodule (hB : ∀ v w, B w v = ε • σ (B v w))
     Submodule.IsLattice.of_fg K (Submodule.fg_span (Set.finite_range e))
   have : (B.dualSubmodule hσ L).IsLattice K := Submodule.IsLattice.mono K hle
   refine ⟨eq_top_iff.2 fun v _ ↦ ?_⟩
-  obtain ⟨c, hc, hcL⟩ :=
-    exists_smul_apply_mem_one (Submodule.IsLattice.fg (A := K) L) (B v)
+  obtain ⟨c, hc, hcL⟩ := ((Submodule.IsLattice.fg (A := K) L).map
+    ((B v).restrictScalars R)).exists_smul_mem_of_le_span (F := K) (nonZeroDivisors R) (M := 1)
+    fun x _ ↦ by
+      simpa using Submodule.smul_mem _ x
+        (Submodule.subset_span (Submodule.mem_one.2 ⟨(1 : R), map_one (algebraMap R K)⟩))
   have hc0 : algebraMap R K c ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hc
   have hmem : σ (algebraMap R K c) • v ∈ B.dualSubmodule hσ L :=
     mem_dualSubmodule.2 fun y hy ↦ by
-      rw [map_smulₛₗ, LinearMap.smul_apply, hσ₂, smul_eq_mul]
-      exact hcL y hy
+      rw [map_smulₛₗ, LinearMap.smul_apply, hσ₂, smul_eq_mul, ← Algebra.smul_def]
+      exact hcL _ (Submodule.mem_map_of_mem hy)
   have hσc : σ (algebraMap R K c) ≠ 0 := (map_ne_zero σ).2 hc0
   have := Submodule.smul_mem (Submodule.span K (B.dualSubmodule hσ L : Set V))
     (σ (algebraMap R K c))⁻¹ (Submodule.subset_span hmem)
@@ -316,7 +296,6 @@ theorem dualSubmodule_dualSubmodule_of_projective (hB : ∀ v w, B w v = ε • 
   · exact Subsingleton.elim _ _
   have hσ₂ := apply_apply_eq_self_of_separatingLeft hB hnd
   have : IsDomain R := (IsFractionRing.isDomain_iff_isField (R := R) (K := K)).2 (Field.toIsField K)
-  have := Module.Finite.of_isFullLattice (A := K) L
   have : Module.Finite R L := Submodule.IsLattice.finite (A := K) L
   have hσs : Function.Surjective σ := fun a ↦ ⟨σ a, hσ₂ a⟩
   have hsep := separatingRight_of_separatingLeft hB hnd
@@ -339,24 +318,25 @@ theorem dualSubmodule_dualSubmodule_of_projective (hB : ∀ v w, B w v = ε • 
       exact hxg ⟨v, hv⟩
     exact this ▸ hy' x hx
   let φ : Dual R L →ₗ[R] K := (LinearMap.applyₗ y).restrictScalars R ∘ₗ ext
-  obtain ⟨ev, hev⟩ := exists_algebraMap_comp_eq φ hint
+  let ev := φ.codLift (Algebra.linearMap R K) (IsFractionRing.injective R K)
+    fun g ↦ Submodule.mem_one.1 (hint g)
   -- reflexivity of the projective module `L`
   let l : L := (Module.evalEquiv R L).symm ev
-  have hl (g : Dual R L) : g l = ev g := by
-    have : Module.evalEquiv R L l = ev := (Module.evalEquiv R L).apply_symm_apply ev
-    rw [← this, Module.evalEquiv_apply, Module.Dual.eval_apply]
+  have hl (g : Dual R L) : g l = ev g :=
+    LinearMap.congr_fun ((Module.evalEquiv R L).apply_symm_apply ev) g
   -- `y - l` is killed by every linear form, hence is zero
   have hzero : y - l = 0 := by
     refine eq_zero_of_forall_dual_apply_eq_zero (K := K) (Submodule.IsLattice.fg (A := K) L)
       fun F hF ↦ ?_
-    obtain ⟨g, hg⟩ := exists_algebraMap_comp_eq (F.restrictScalars R ∘ₗ L.subtype)
-      fun v ↦ hF v v.property
+    let G : L →ₗ[R] K := F.restrictScalars R ∘ₗ L.subtype
+    let g := G.codLift (Algebra.linearMap R K) (IsFractionRing.injective R K)
+      fun v ↦ Submodule.mem_one.1 (hF v v.property)
     have hgF : ext g = F := LinearMap.ext_on hspan fun v hv ↦ by
       rw [show v = ((⟨v, hv⟩ : L) : V) from rfl, hext]
-      exact hg ⟨v, hv⟩
+      exact LinearMap.congr_fun (G.comp_codLift (Algebra.linearMap R K) _ _) ⟨v, hv⟩
     have h1 : ext g y = algebraMap R K (g l) := by
-      rw [hl, hev]
-      rfl
+      rw [hl]
+      exact (LinearMap.congr_fun (φ.comp_codLift (Algebra.linearMap R K) _ _) g).symm
     rw [← hgF, map_sub, h1, hext, sub_self]
   rw [sub_eq_zero.1 hzero]
   exact l.property
@@ -375,14 +355,7 @@ finitely generated and torsion-free. -/
 theorem projective_of_isFullLattice (L : Submodule R V) [L.IsFullLattice K] :
     Module.Projective R L := by
   have : Module.Finite R L := Submodule.IsLattice.finite (A := K) L
-  have : Module.IsTorsionFree R L := by
-    refine Module.isTorsionFree_iff_smul_eq_zero.2 fun r v h ↦ ?_
-    have h' : algebraMap R K r • (v : V) = 0 := by
-      rw [algebraMap_smul]
-      exact congrArg Subtype.val h
-    rcases smul_eq_zero.1 h' with h₁ | h₂
-    · exact Or.inl ((map_eq_zero_iff _ (IsFractionRing.injective R K)).1 h₁)
-    · exact Or.inr (Subtype.ext h₂)
+  have := Module.IsTorsionFree.trans_faithfulSMul R K V
   have : Module.FinitePresentation R L := Module.finitePresentation_of_finite R L
   exact Module.Flat.projective_of_finitePresentation
 
@@ -426,26 +399,6 @@ theorem dualSubmodule_comap_subtype (hB : ∀ v w, B w v = ε • σ (B v w))
   rw [← dualSubmodule_dualSubmodule (hσ := hσ) hZB hZnd
       ((B.dualSubmodule hσ M).map ((Z.projectionOnto _ h).restrictScalars R)),
     dualSubmodule_map_projectionOnto_orthogonalBilin, dualSubmodule_dualSubmodule hB hnd]
-
-/-- In the setting of `LinearMap.dualSubmodule_comap_subtype`, the intersection `M ∩ Z` of a full
-lattice of `V` with a subspace `Z` satisfying `V = Z ⊕ Z^⊥` is a full lattice of `Z`, being the
-dual of the full lattice `P (M^∨)`. (The projection `P M` is a full lattice of `Z` by
-`Submodule.isFullLattice_map`.) -/
-theorem isFullLattice_comap_subtype (hσ : ∀ r : R, σ (algebraMap R K r) ∈ (1 : Submodule R K))
-    (hB : ∀ v w, B w v = ε • σ (B v w))
-    (hnd : B.SeparatingLeft) {Z : Submodule K V} (h : IsCompl Z (Z.orthogonalBilin B))
-    (M : Submodule R V) [M.IsFullLattice K] :
-    (M.comap (Z.subtype.restrictScalars R)).IsFullLattice K := by
-  have := isFullLattice_dualSubmodule (hσ := hσ) hB hnd M
-  have := Submodule.isFullLattice_map (A := K) (B.dualSubmodule hσ M) (Z.projectionOnto _ h)
-    (Submodule.projectionOnto_surjective h)
-  have hZB : ∀ v w : Z, B.domRestrict₁₂ Z Z w v = ε • σ (B.domRestrict₁₂ Z Z v w) :=
-    fun v w ↦ hB v w
-  have hZnd := separatingLeft_domRestrict₁₂_of_isCompl hnd h
-  have hdual := (dualSubmodule_map_projectionOnto_orthogonalBilin B hσ h
-    (B.dualSubmodule hσ M)).trans (by rw [dualSubmodule_dualSubmodule hB hnd])
-  rw [← hdual]
-  exact isFullLattice_dualSubmodule hZB hZnd _
 
 end Dedekind
 
