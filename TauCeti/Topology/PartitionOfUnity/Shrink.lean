@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.PartitionOfUnity
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.Order
 import TauCeti.Topology.Order.Lattice
 
@@ -176,7 +177,7 @@ private theorem eventually_tail_lt_and_half_lt_finSup_of_hasSum_one (f : ι → 
   have : Nonempty ι := ⟨i₀⟩
   let m₀ : ℝ := ⨆ i, f i x₀
   have hm₀ : 0 < m₀ := hi₀.trans_le (le_ciSup (bddAbove_range_of_hasSum_one f hnn hsum x₀) i₀)
-  obtain ⟨i₁, hi₁⟩ := exists_lt_of_lt_ciSup (half_lt_self hm₀)
+  obtain ⟨_, ⟨i₁, rfl⟩, hi₁⟩ := TauCeti.exists_half_lt_csSup (Set.range_nonempty _) hm₀
   obtain ⟨I₀, hI₀⟩ :=
     Filter.mem_atTop_sets.mp ((hsum x₀) (Ioi_mem_nhds (by linarith : 1 - m₀ / 4 < 1)))
   let I : Finset ι := insert i₁ I₀
@@ -325,10 +326,13 @@ private theorem maxWeight_pos (ρ : PartitionOfUnity ι X) (x : X) :
   hi₀.trans_le (le_maxWeight ρ i₀ x)
 
 private theorem exists_half_maxWeight_lt (ρ : PartitionOfUnity ι X) (x : X) :
-    ∃ i, maxWeight ρ x / 2 < ρ i x :=
-  let ⟨i₀, hi₀⟩ := ρ.exists_pos (mem_univ x)
-  haveI : Nonempty ι := ⟨i₀⟩
-  exists_lt_of_lt_ciSup (half_lt_self (hi₀.trans_le (le_maxWeight ρ i₀ x)))
+    ∃ i, maxWeight ρ x / 2 < ρ i x := by
+  obtain ⟨i₀, hi₀⟩ := ρ.exists_pos (mem_univ x)
+  have : Nonempty ι := ⟨i₀⟩
+  obtain ⟨_, ⟨i, rfl⟩, hi⟩ :=
+    TauCeti.exists_half_lt_csSup (Set.range_nonempty fun j ↦ ρ j x)
+      (hi₀.trans_le (le_maxWeight ρ i₀ x))
+  exact ⟨i, hi⟩
 
 /-- Shrink a partition of unity `ρ` on `X` by truncating each weight below half of the pointwise
 maximum weight and renormalizing, so that every closed support lies in the corresponding open

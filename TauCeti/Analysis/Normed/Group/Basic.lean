@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.MetricSpace.Bounded
+import TauCeti.Algebra.Order.Field.Basic
 
 /-!
 # Basic facts about seminormed groups
@@ -57,6 +58,13 @@ A point off a finite set stays farther than `ε` from all of its points for ever
 A fixed point `v` of a map `T` with `‖T v‖ ≤ R + γ ‖v‖` and `γ < 1` has norm at most
 `R / (1 - γ)`.
 
+A **peak** (`TauCeti.IsPeak`) of a bounded function `F : X → E` is a point `x : X` where `‖F x‖`
+strictly exceeds half of `⨆ y, ‖F y‖`, so `‖F y‖ ≤ 2 * ‖F x‖` for all `y`. In particular, any
+point whose norm is less than half the norm at some test point cannot be a peak, so regional upper
+bounds can rule out peaks there and localize where large values occur. Every bounded function taking
+a strictly positive norm has a peak (`TauCeti.exists_isPeak_of_norm_pos`), and in particular every
+nonzero bounded function into a normed additive group attains a peak (`TauCeti.exists_isPeak`).
+
 ## Main declarations
 
 * `TauCeti.norm_sub_sq_le_two_mul` -- the squared triangle inequality through an intermediate
@@ -98,6 +106,21 @@ A fixed point `v` of a map `T` with `‖T v‖ ≤ R + γ ‖v‖` and `γ < 1` 
   enough `ε > 0`, farther than `ε` from each point of `S`.
 * `TauCeti.norm_le_div_of_isFixedPt` -- a fixed point `v` of `T` with `‖T v‖ ≤ R + γ ‖v‖` and
   `γ < 1` satisfies `‖v‖ ≤ R / (1 - γ)`.
+* `TauCeti.IsPeak`, `TauCeti.isPeak_iff`, `TauCeti.IsPeak.norm_le`, `TauCeti.IsPeak.ne_zero`,
+  `TauCeti.IsPeak.of_norm_le`, `TauCeti.exists_isPeak_of_norm_pos`, `TauCeti.exists_isPeak` --
+  peaks of bounded norm-valued functions, their basic bounds, and their existence.
+
+## Attribution
+
+`TauCeti.IsPeak`, `TauCeti.IsPeak.norm_le`, `TauCeti.IsPeak.ne_zero`, `TauCeti.IsPeak.of_norm_le`,
+`TauCeti.exists_isPeak_of_norm_pos`, and `TauCeti.exists_isPeak` are adapted from
+`New.Rows.IsPeak`, `New.Rows.IsPeak.norm_le`, `New.Rows.IsPeak.ne_zero`,
+`New.Rows.IsPeak.of_norm_le`, and `New.Rows.exists_isPeak` in
+`grh/src/Lib/DiscreteSeries/Holomorphic/PeaksAwayFromCusp.lean`
+(https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/DiscreteSeries/Holomorphic/PeaksAwayFromCusp.lean)
+of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to `[Norm E]` and
+(for `IsPeak.ne_zero` / `exists_isPeak`) to arbitrary `[SeminormedAddGroup E]` /
+`[NormedAddGroup E]`.
 -/
 
 public section
@@ -310,5 +333,56 @@ theorem norm_le_div_of_isFixedPt {E : Type*} [Norm E] {T : E → E} {v : E} {R �
   rw [hv.eq] at hT
   rw [le_div_iff₀ (sub_pos.2 hγ)]
   linarith
+
+/-- A **peak** of a bounded function `F : X → E` is a point `x : X` where `‖F x‖` exceeds half
+of `⨆ y, ‖F y‖`. -/
+structure IsPeak {X E : Type*} [Norm E] (F : X → E) (x : X) : Prop where
+  /-- The norms `‖F y‖` are bounded above. -/
+  bddAbove : BddAbove (Set.range fun y : X ↦ ‖F y‖)
+  /-- The norm at `x` strictly exceeds half of the supremum. -/
+  half_lt : (⨆ y : X, ‖F y‖) / 2 < ‖F x‖
+
+/-- A point `x` is a peak of `F` if and only if `y ↦ ‖F y‖` is bounded above and
+`(⨆ y, ‖F y‖) / 2 < ‖F x‖`. -/
+theorem isPeak_iff {X E : Type*} [Norm E] {F : X → E} {x : X} :
+    IsPeak F x ↔ BddAbove (Set.range fun y : X ↦ ‖F y‖) ∧ (⨆ y : X, ‖F y‖) / 2 < ‖F x‖ :=
+  ⟨fun h ↦ ⟨h.bddAbove, h.half_lt⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+
+namespace IsPeak
+
+/-- At a peak `x` of `F`, every value has norm at most `2 * ‖F x‖`. -/
+theorem norm_le {X E : Type*} [Norm E] {F : X → E} {x : X} (hx : IsPeak F x) (y : X) :
+    ‖F y‖ ≤ 2 * ‖F x‖ := by
+  linarith [le_ciSup hx.bddAbove y, hx.half_lt]
+
+/-- A function is nonzero at any peak. -/
+@[grind →]
+theorem ne_zero {X E : Type*} [SeminormedAddGroup E] {F : X → E} {x : X} (hx : IsPeak F x) :
+    F x ≠ 0 :=
+  ne_zero_of_norm_ne_zero (by linarith [le_ciSup hx.bddAbove x, hx.half_lt])
+
+/-- Any point where `‖F‖` is at least as large as at a peak is also a peak. -/
+theorem of_norm_le {X E : Type*} [Norm E] {F : X → E} {x y : X} (hx : IsPeak F x)
+    (hxy : ‖F x‖ ≤ ‖F y‖) : IsPeak F y :=
+  ⟨hx.bddAbove, hx.half_lt.trans_le hxy⟩
+
+end IsPeak
+
+/-- Every bounded function `F : X → E` taking a value of strictly positive norm has a peak. -/
+theorem exists_isPeak_of_norm_pos {X E : Type*} [Norm E] {F : X → E}
+    (hbdd : BddAbove (Set.range fun y : X ↦ ‖F y‖)) (hpos : ∃ y : X, 0 < ‖F y‖) :
+    ∃ x : X, IsPeak F x := by
+  obtain ⟨y, hy⟩ := hpos
+  have hsup : 0 < ⨆ y : X, ‖F y‖ := hy.trans_le (le_ciSup hbdd y)
+  have _ : Nonempty X := ⟨y⟩
+  obtain ⟨_, ⟨x, rfl⟩, hx⟩ := exists_half_lt_csSup (Set.range_nonempty fun y : X ↦ ‖F y‖) hsup
+  exact ⟨x, hbdd, hx⟩
+
+/-- Every nonzero bounded function `F : X → E` into a normed additive group has a peak. -/
+theorem exists_isPeak {X E : Type*} [NormedAddGroup E] {F : X → E}
+    (hbdd : BddAbove (Set.range fun y : X ↦ ‖F y‖)) (hF₀ : F ≠ 0) : ∃ x : X, IsPeak F x :=
+  exists_isPeak_of_norm_pos hbdd <| by
+    obtain ⟨y, hy⟩ := Function.ne_iff.mp hF₀
+    exact ⟨y, norm_pos_iff.mpr hy⟩
 
 end TauCeti

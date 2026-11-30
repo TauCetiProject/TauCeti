@@ -9,6 +9,7 @@ public import TauCeti.Topology.FiberBundle.Principal.Basic
 public import TauCeti.Topology.FiberBundle.Principal.MilnorJoin.Contractible
 public import TauCeti.Topology.PartitionOfUnity.Shrink
 import Mathlib.Topology.LocalAtTarget
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -223,7 +224,11 @@ def milnorPartitionOfUnity (G : Type u) [Group G] [TopologicalSpace G] :
       (fun i b ↦ MilnorClassifyingSpace.baseWeight_nonneg i b)
       MilnorClassifyingSpace.hasSum_baseWeight
       MilnorClassifyingSpace.maxBaseWeight_apply)
-    fun b ↦ exists_lt_of_lt_ciSup (half_lt_self (MilnorClassifyingSpace.maxBaseWeight_pos b))
+    fun b ↦
+      let ⟨_, ⟨i, rfl⟩, hi⟩ :=
+        exists_half_lt_csSup (Set.range_nonempty fun j ↦ MilnorClassifyingSpace.baseWeight G j b)
+          (MilnorClassifyingSpace.maxBaseWeight_pos b)
+      ⟨i, hi⟩
 
 /-- Pointwise formula for the `i`-th weight of `milnorPartitionOfUnity G` at `b`. -/
 theorem milnorPartitionOfUnity_apply (G : Type u) [Group G] [TopologicalSpace G]
