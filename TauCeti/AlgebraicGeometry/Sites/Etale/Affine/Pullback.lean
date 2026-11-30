@@ -43,8 +43,8 @@ variable [(f.smallEtalePushforward A).IsRightAdjoint]
 /-- The square of small étale and affine-source sheaf inverse images commutes up to
 a natural isomorphism for an affine morphism. This is
 `CategoryTheory.Iso.restrictPullbackIso` at the commuting square
-`affineEtaleSourceBaseChangeCompιIso`, so its characterization
-`CategoryTheory.Iso.homEquiv_restrictPullbackIso_hom_app` applies. -/
+`affineEtaleSourceBaseChangeCompιIso`, so its section lemmas
+`CategoryTheory.Iso.restrictPullbackIso_hom_app` and `_inv_app` apply. -/
 noncomputable abbrev affineEtaleSourceRestrictPullbackIso :
     haveI := f.affineEtaleSourceBaseChangeCompιIso.isRightAdjoint_sheafPushforwardContinuous A
       Y.affineEtaleSourceTopology Y.smallEtaleTopology X.affineEtaleSourceTopology
