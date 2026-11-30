@@ -50,8 +50,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   image of the acting group exactly when it is fixed by the action.
 * `SemidirectProduct.mulEquivKerRightHom`: `SemidirectProduct.inl` is an isomorphism from the
   normal factor onto the kernel of the projection to the acting group.
-* `SemidirectProduct.natCard_ker_rightHom`: that kernel has the cardinality of the normal factor.
-* `SemidirectProduct.isComplement'_ker_rightHom_of_natCard`: for finite factors of coprime orders,
+* `SemidirectProduct.card_ker_rightHom`: that kernel has the cardinality of the normal factor.
+* `SemidirectProduct.isComplement'_ker_rightHom_of_card_eq`: for finite factors of coprime orders,
   a subgroup of the order of the acting group complements that kernel.
 * `SemidirectProduct.coprime_card_index_ker_rightHom`: if the two factors have coprime orders, that
   kernel has order coprime to its index.
@@ -277,19 +277,20 @@ theorem mulEquivKerRightHom_symm_apply {N Q : Type*} [Group N] [Group Q] {φ : Q
   · simpa using MonoidHom.mem_ker.mp x.property
 
 /-- The kernel of the projection to the acting group has the cardinality of the normal factor. -/
-theorem natCard_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} :
+theorem card_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} :
     Nat.card (rightHom : N ⋊[φ] Q →* Q).ker = Nat.card N :=
   (Nat.card_congr (mulEquivKerRightHom (φ := φ)).toEquiv).symm
 
 /-- In a semidirect product of finite groups of coprime orders, every subgroup of the order of the
 acting group is a complement of the kernel of the projection to the acting group. -/
-theorem isComplement'_ker_rightHom_of_natCard {N Q : Type*} [Group N] [Group Q]
+theorem isComplement'_ker_rightHom_of_card_eq {N Q : Type*} [Group N] [Group Q]
     {φ : Q →* MulAut N} [Finite N] [Finite Q] {L : Subgroup (N ⋊[φ] Q)}
     (hL : Nat.card L = Nat.card Q) (hcop : Nat.Coprime (Nat.card N) (Nat.card Q)) :
     (rightHom : N ⋊[φ] Q →* Q).ker.IsComplement' L := by
   apply Subgroup.isComplement'_of_coprime
-  · rw [natCard_ker_rightHom, hL, card]
-  · rwa [natCard_ker_rightHom, hL]
+  · rw [card_ker_rightHom, hL, card]
+  · rwa [card_ker_rightHom, hL]
+
 /-- If the orders of the acting group and the normal factor are coprime, the kernel of
 `SemidirectProduct.rightHom`, the image of the normal factor, has order coprime to its index. -/
 theorem coprime_card_index_ker_rightHom {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}

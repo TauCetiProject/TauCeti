@@ -127,7 +127,7 @@ private theorem exists_conj_pow_natCard_eq_inr_pow_natCard [Finite X] [Finite S]
   let N := (rightHom : X ⋊[MulDistribMulAction.toMulAut S X] S →* S).ker
   let A := (inr : S →* X ⋊[MulDistribMulAction.toMulAut S X] S).range
   have hK : N.IsComplement' (zpowers (g ^ Nat.card X)) :=
-    isComplement'_ker_rightHom_of_natCard (natCard_zpowers_pow_natCard hg ha hcop) hcop
+    isComplement'_ker_rightHom_of_card_eq (natCard_zpowers_pow_natCard hg ha hcop) hcop
   have hA : N.IsComplement' A := isComplement'_ker_rightHom_range_inr
   have hN : Nat.Coprime (Nat.card N) N.index := coprime_card_index_ker_rightHom hcop.symm
   -- A cyclic acting group is solvable, so the quotient by `N` is solvable.
