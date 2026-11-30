@@ -656,8 +656,8 @@ private theorem movingEnds_moved (ω : SymplecticForm V) {H : ι → ℝ → V �
   · exact contDiffAt_movedHamiltonian (hKs μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
   · exact ω.contDiffAt_movedTimeHamiltonian (hKt μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
   · -- Along `u + d(μ, ·)` the operator is that of the moved data along `u`.
-    refine ω.floerConformalSobolevOperator_fun_add_eq_comp_add_right
-      (isWeight_movingEndsWeight c).isOpen.measurableSet _ _ _
+    refine ω.floerConformalSobolevOperator_fun_add_eq_moved
+      (isWeight_movingEndsWeight c).isOpen.measurableSet _ _ _ μ
       (fun z hz ↦ (hu z hz).differentiableAt (by norm_num))
       (fun z hz ↦ ((hd μ hμ z hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
         (by norm_num)) fun z hz ↦ ?_
@@ -837,18 +837,21 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_fun
     (Ks₁ := movedHamiltonian Ks₁ d₁) (Kt₁ := movedTimeHamiltonian ω Kt₁ d₁)
     (Ks₂ := movedHamiltonian Ks₂ d₂) (Kt₂ := movedTimeHamiltonian ω Kt₂ d₂)
     hJeq₁' hJeq₂' hJoutq₁' hJoutq₂' hK₁' hK₂' hKout₁' hKout₂' hJ₁' hJ₂' hKs₁' hKt₁' hKs₂' hKt₂'
-    (fun p y ↦ hJt₁ p _) (fun p y ↦ hJt₂ p _) hc₁ hc₂ hu
+    (fun p y ↦ by rw [movedAlmostComplex_apply]; exact hJt₁ p _)
+    (fun p y ↦ by rw [movedAlmostComplex_apply]; exact hJt₂ p _)
+    (fun μ hμ z hz ↦ by rw [movedAlmostComplex_apply]; exact hc₁ μ hμ z hz)
+    (fun μ hμ z hz ↦ by rw [movedAlmostComplex_apply]; exact hc₂ μ hμ z hz) hu
     (fun μ hμ i ζ hζ ↦ isComplexLinearMap_moved
       (moved_eq_of_eventuallyEq_zero ω J₁ Ks₁ Kt₁ (hd₁₀ μ hμ i ζ hζ)) (hF₁ μ hμ i ζ hζ))
     (fun μ hμ ζ hζ ↦ isComplexLinearMap_moved
       (moved_eq_of_eventuallyEq_zero ω J₁ Ks₁ Kt₁ (hd₁₀out μ hμ ζ hζ)) (hFout₁ μ hμ ζ hζ))
     hux hδ huxout hδout
-    (fun w ↦ by unfold movedAlmostComplex; simp only [hJa, hda])
-    (fun w ↦ by unfold movedHamiltonian; simp only [hKsa, hda])
-    (fun w ↦ by unfold movedTimeHamiltonian; simp only [hKta, hda])
-    (fun w ↦ by unfold movedAlmostComplex; simp only [hJb, hdb])
-    (fun w ↦ by unfold movedHamiltonian; simp only [hKsb, hdb])
-    (fun w ↦ by unfold movedTimeHamiltonian; simp only [hKtb, hdb])
+    (fun w ↦ funext fun y ↦ by simp only [movedAlmostComplex_apply, hJa, hda])
+    (fun w ↦ funext fun y ↦ by simp only [movedHamiltonian_apply, hKsa, hda])
+    (fun w ↦ funext fun y ↦ by simp only [movedTimeHamiltonian_apply, hKta, hda])
+    (fun w ↦ funext fun y ↦ by simp only [movedAlmostComplex_apply, hJb, hdb])
+    (fun w ↦ funext fun y ↦ by simp only [movedHamiltonian_apply, hKsb, hdb])
+    (fun w ↦ funext fun y ↦ by simp only [movedTimeHamiltonian_apply, hKtb, hdb])
     (hT₁.congr fun μ hμ ↦ (heq₁ μ hμ).symm) (fun μ hμ ↦ heq₁ μ hμ ▸ hFr₁ μ hμ)
     (hT₂.congr fun μ hμ ↦ (heq₂ μ hμ).symm) (fun μ hμ ↦ heq₂ μ hμ ▸ hFr₂ μ hμ)
   -- Transport along each path of maps is transport along its moved path of data.

@@ -415,7 +415,7 @@ private theorem pairOfPants_moved (ω : SymplecticForm V) {H : Puncture → ℝ 
       (by linarith [le_max_left R₀ 0, le_max_right R₁ (max R₀ 0 + 1)])
     exact moved_eq_of_eq_zero_of_fderiv_eq_zero ω J Ks Kt hd₂ hd₁
   refine ⟨hdata, fun μ hμ q ζ hζ ↦ ?_, fun μ hμ q z hz hzR ↦ ?_, fun μ hμ z hz ↦ ?_,
-    fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ hc μ hμ z hz, fun μ hμ ↦ ?_⟩
+    fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ ↦ ?_⟩
   · have hpos : 0 < ζ.1 := by linarith [le_max_right R₀ 0, le_max_right R₁ (max R₀ 0 + 1)]
     rw [(hdata μ hμ q _ (positiveEndChart_mem_thricePuncturedSphereReal hpos)
       (by rwa [fst_positiveEndCoord_positiveEndChart])).1,
@@ -424,13 +424,17 @@ private theorem pairOfPants_moved (ω : SymplecticForm V) {H : Puncture → ℝ 
     exact hK μ hμ q z hz ((le_max_left _ _).trans hzR)
   · exact contDiffAt_movedAlmostComplex (hJ μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
   · exact contDiffAt_movedHamiltonian (hKs μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
-  · exact ω.contDiffAt_movedTimeHamiltonian (hKt μ hμ z hz) (hd μ hμ z hz)
+  · exact ω.contDiffAt_movedTimeHamiltonian (hKt μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
+  · rw [movedAlmostComplex_apply]
+    exact hc μ hμ z hz
   · -- Along `u + d(μ, ·)` the operator is that of the moved data along `u`.
-    exact floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right ω
-      (Kt := fun z ↦ Kt (μ, z)) (fun z hz ↦ (hu z hz).differentiableAt one_ne_zero)
-      (fun z hz ↦ (((hd μ hμ z hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
-        (by norm_num))) fun z hz ↦ (hKt μ hμ z hz).comp (z, u z + d (μ, z))
-        ((contDiffAt_const.prodMk contDiffAt_fst).prodMk contDiffAt_snd)
+    exact ω.floerConformalSobolevOperator_fun_add_eq_moved
+      isOpen_thricePuncturedSphereReal.measurableSet _ _ _ μ
+      (fun z hz ↦ (hu z hz).differentiableAt one_ne_zero)
+      (fun z hz ↦ ((hd μ hμ z hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
+        (by norm_num)) fun z hz ↦ (((hKt μ hμ z hz).comp (u z + d (μ, z))
+          (contDiffAt_const.prodMk contDiffAt_id)).eventually (by simp)).mono
+            fun y hy ↦ hy.differentiableAt (by norm_num)
 
 /-- **Orientation transport for the pair-of-pants operator depends only on the endpoints of the
 path of data and maps.** Let `H_q`, `J_q(t)`, `u` and the orbits `x_q` be as in
@@ -543,15 +547,16 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_fu
   -- Along `u`, transport along the two moved paths of data agrees.
   have key := detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_congr ω hH hHs
     hX hx hnd hJe hJex hJeq₁' hJeq₂' hK₁' hK₂' hJ₁' hJ₂' hKs₁' hKt₁' hKs₂' hKt₂'
-    (fun p y ↦ hJt₁ p _) (fun p y ↦ hJt₂ p _) hc₁' hc₂' hu
+    (fun p y ↦ by rw [movedAlmostComplex_apply]; exact hJt₁ p _)
+    (fun p y ↦ by rw [movedAlmostComplex_apply]; exact hJt₂ p _) hc₁' hc₂' hu
     (fun μ hμ q z hz hzR ↦ isComplexLinearMap_moved (hdata₁ μ hμ q z hz hzR)
       (hF₁ μ hμ q z hz ((le_max_left _ _).trans hzR))) hux hδ
-    (fun w ↦ by unfold movedAlmostComplex; simp only [hJa, hda])
-    (fun w ↦ by unfold movedHamiltonian; simp only [hKsa, hda])
-    (fun w ↦ by unfold movedTimeHamiltonian; simp only [hKta, hda])
-    (fun w ↦ by unfold movedAlmostComplex; simp only [hJb, hdb])
-    (fun w ↦ by unfold movedHamiltonian; simp only [hKsb, hdb])
-    (fun w ↦ by unfold movedTimeHamiltonian; simp only [hKtb, hdb])
+    (fun w ↦ funext fun y ↦ by simp only [movedAlmostComplex_apply, hJa, hda])
+    (fun w ↦ funext fun y ↦ by simp only [movedHamiltonian_apply, hKsa, hda])
+    (fun w ↦ funext fun y ↦ by simp only [movedTimeHamiltonian_apply, hKta, hda])
+    (fun w ↦ funext fun y ↦ by simp only [movedAlmostComplex_apply, hJb, hdb])
+    (fun w ↦ funext fun y ↦ by simp only [movedHamiltonian_apply, hKsb, hdb])
+    (fun w ↦ funext fun y ↦ by simp only [movedTimeHamiltonian_apply, hKtb, hdb])
     (hT₁.congr fun μ hμ ↦ (heq₁ μ hμ).symm) (fun μ hμ ↦ heq₁ μ hμ ▸ hFr₁ μ hμ)
     (hT₂.congr fun μ hμ ↦ (heq₂ μ hμ).symm) (fun μ hμ ↦ heq₂ μ hμ ▸ hFr₂ μ hμ)
   -- Transport along each path of maps is transport along its moved path of data.

@@ -53,8 +53,10 @@ the data read at the moved target point `y + d(z)`, with `K_t` corrected by the 
 `-ω(∂t d(z), ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`). For a family
 `d` of maps over `P × (ℝ × ℝ)`, these moved data are `TauCeti.SymplecticForm.movedAlmostComplex`,
-`TauCeti.SymplecticForm.movedHamiltonian` and `TauCeti.SymplecticForm.movedTimeHamiltonian`. They
-are the original data where `d(μ, ·)` vanishes near the domain point
+`TauCeti.SymplecticForm.movedHamiltonian` and `TauCeti.SymplecticForm.movedTimeHamiltonian`, and
+the realization along `u + d(μ, ·)` is that along `u` of the moved data at `μ`
+(`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_moved`). They are the original
+data where `d(μ, ·)` vanishes near the domain point
 (`TauCeti.SymplecticForm.moved_eq_of_eventuallyEq_zero`), so that there a solution of the Floer
 equation of the original data solves that of the moved data
 (`TauCeti.SymplecticForm.isComplexLinearMap_moved`), and they are as regular as the original data
@@ -544,22 +546,61 @@ variable {X P : Type*}
 
 /-- The almost complex structures of a family of data read at the target point moved by a family
 `d` of maps: `(p, y) ↦ J p (y + d p)`. -/
-@[expose] def movedAlmostComplex (J : X → V → AlmostComplexStructure V) (d : X → V) :
+def movedAlmostComplex (J : X → V → AlmostComplexStructure V) (d : X → V) :
     X → V → AlmostComplexStructure V :=
   fun p y ↦ J p (y + d p)
 
 /-- The `ds`-Hamiltonians of a family of data read at the target point moved by a family `d` of
 maps: `(p, y) ↦ K p (y + d p)`. -/
-@[expose] def movedHamiltonian (K : X → V → ℝ) (d : X → V) : X → V → ℝ :=
+def movedHamiltonian (K : X → V → ℝ) (d : X → V) : X → V → ℝ :=
   fun p y ↦ K p (y + d p)
 
 /-- The `dt`-Hamiltonians of a family of data over `P × (ℝ × ℝ)` read at the target point moved
 by a family `d` of maps, corrected by the linear function `-ω(∂t d(μ, z), ·)`. Along `u`, these
 are the `dt`-Hamiltonians whose operator is that of the original data along `u + d(μ, ·)`
 (`floerConformalSobolevOperator_fun_add_eq_comp_add_right`). -/
-@[expose] def movedTimeHamiltonian (ω : SymplecticForm V) (K : P × (ℝ × ℝ) → V → ℝ)
+def movedTimeHamiltonian (ω : SymplecticForm V) (K : P × (ℝ × ℝ) → V → ℝ)
     (d : P × (ℝ × ℝ) → V) : P × (ℝ × ℝ) → V → ℝ :=
   fun p y ↦ K p (y + d p) - ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y
+
+omit [FiniteDimensional ℝ V] in
+@[simp]
+theorem movedAlmostComplex_apply (J : X → V → AlmostComplexStructure V) (d : X → V) (p : X)
+    (y : V) :
+    movedAlmostComplex J d p y = J p (y + d p) :=
+  (rfl)
+
+omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
+@[simp]
+theorem movedHamiltonian_apply (K : X → V → ℝ) (d : X → V) (p : X) (y : V) :
+    movedHamiltonian K d p y = K p (y + d p) :=
+  (rfl)
+
+omit [FiniteDimensional ℝ V] in
+@[simp]
+theorem movedTimeHamiltonian_apply (ω : SymplecticForm V) (K : P × (ℝ × ℝ) → V → ℝ)
+    (d : P × (ℝ × ℝ) → V) (p : P × (ℝ × ℝ)) (y : V) :
+    ω.movedTimeHamiltonian K d p y =
+      K p (y + d p) - ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y :=
+  (rfl)
+
+/-- **Moving the map is moving the data**, for a family `d` of maps at the parameter `μ`: on a
+measurable set `U` on which `u` and `d(μ, ·)` are differentiable and each `K_t(μ, z)` is
+differentiable near `u(z) + d(μ, z)`, the conformal Sobolev realization of the linearized Floer
+operator along `u + d(μ, ·)` is that along `u` of the moved data at `μ`
+(`floerConformalSobolevOperator_fun_add_eq_comp_add_right`). -/
+theorem floerConformalSobolevOperator_fun_add_eq_moved (ω : SymplecticForm V)
+    (hU : MeasurableSet U) (J : P × (ℝ × ℝ) → V → AlmostComplexStructure V)
+    (Ks Kt : P × (ℝ × ℝ) → V → ℝ) {u : ℝ × ℝ → V} {d : P × (ℝ × ℝ) → V} (μ : P)
+    (hu : ∀ z ∈ U, DifferentiableAt ℝ u z)
+    (hd : ∀ z ∈ U, DifferentiableAt ℝ (fun w ↦ d (μ, w)) z)
+    (hKt : ∀ z ∈ U, ∀ᶠ y in 𝓝 (u z + d (μ, z)), DifferentiableAt ℝ (Kt (μ, z)) y) :
+    ω.floerConformalSobolevOperator U ρ (fun z y ↦ (J (μ, z) y).toLinearMap.toContinuousLinearMap)
+        (fun z ↦ Ks (μ, z)) (fun z ↦ Kt (μ, z)) (fun w ↦ u w + d (μ, w)) =
+      ω.floerConformalSobolevOperator U ρ
+        (fun z y ↦ (movedAlmostComplex J d (μ, z) y).toLinearMap.toContinuousLinearMap)
+        (fun z ↦ movedHamiltonian Ks d (μ, z)) (fun z ↦ ω.movedTimeHamiltonian Kt d (μ, z)) u :=
+  ω.floerConformalSobolevOperator_fun_add_eq_comp_add_right hU _ _ _ hu hd hKt
 
 omit [FiniteDimensional ℝ V] in
 /-- Where a family `d` of maps and its derivative along the domain vanish at `p`, the moved data at
