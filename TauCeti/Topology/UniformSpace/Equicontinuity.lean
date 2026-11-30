@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.UniformSpace.Equicontinuity
+import Mathlib.Topology.Homeomorph.Lemmas
+import Mathlib.Topology.UniformSpace.HeineCantor
 
 /-!
 # Equicontinuity of a sequence from equicontinuity of a tail
@@ -20,11 +22,15 @@ control into equicontinuity of the original sequence.
 
 Equicontinuity within a neighbourhood of `x₀` is equicontinuity at `x₀`
 (`EquicontinuousWithinAt.equicontinuousAt`), as for continuity.
+
+`EquicontinuousOn.of_injOn_comp` transfers equicontinuity through a continuous map injective
+on a common compact image. A continuous injection of a compact uniform space into a Hausdorff
+one is uniformly inducing.
 -/
 
 public section
 
-open Filter Topology
+open Filter Function Set Topology
 
 variable {ι X α : Type*} [TopologicalSpace X] [UniformSpace α]
 
@@ -32,6 +38,36 @@ variable {ι X α : Type*} [TopologicalSpace X] [UniformSpace α]
 theorem EquicontinuousWithinAt.equicontinuousAt {F : ι → X → α} {S : Set X} {x₀ : X}
     (hF : EquicontinuousWithinAt F S x₀) (hS : S ∈ 𝓝 x₀) : EquicontinuousAt F x₀ := by
   rwa [EquicontinuousWithinAt, nhdsWithin_eq_nhds.2 hS] at hF
+
+/-- A continuous injection from a compact uniform space into a Hausdorff uniform
+space induces the source uniformity. -/
+theorem Continuous.isUniformInducing_of_injective [CompactSpace α]
+    {β : Type*} [UniformSpace β] [T2Space β] {f : α → β}
+    (hf : Continuous f) (hfi : Injective f) : IsUniformInducing f := by
+  have : CompactSpace (range f) := isCompact_iff_compactSpace.1 (isCompact_range hf)
+  let e := (hf.isClosedEmbedding hfi).isEmbedding.toHomeomorph
+  have hcomp : e.symm ∘ e = id := funext e.symm_apply_apply
+  have he : IsUniformInducing e :=
+    IsUniformInducing.of_comp (CompactSpace.uniformContinuous_of_continuous e.continuous)
+      (CompactSpace.uniformContinuous_of_continuous e.symm.continuous)
+      (hcomp ▸ IsUniformInducing.id)
+  exact (isUniformInducing_val (range f)).comp he
+
+/-- Equicontinuity of a family composed with a continuous map injective on its common
+compact image implies equicontinuity of the original family. -/
+theorem EquicontinuousOn.of_injOn_comp {β : Type*} [UniformSpace β] [T2Space β]
+    {u : ι → X → α} {f : α → β} {s : Set X} {K : Set α}
+    (he : EquicontinuousOn (fun i ↦ f ∘ u i) s)
+    (hK : IsCompact K) (hf : ContinuousOn f K) (hfi : InjOn f K)
+    (hKmap : ∀ i, MapsTo (u i) s K) : EquicontinuousOn u s := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have hf' : IsUniformInducing (f ∘ (Subtype.val : K → α)) :=
+    hf.domRestrict.isUniformInducing_of_injective hfi.injective
+  let uK (i : ι) (x : s) : K := ⟨u i x, hKmap i x.property⟩
+  have hcomp : (fun i ↦ (f ∘ Subtype.val) ∘ uK i) = s.domRestrict ∘ (fun i ↦ f ∘ u i) := rfl
+  have huK := hf'.equicontinuous_iff.2
+    (hcomp ▸ (equicontinuous_restrict_iff (fun i ↦ f ∘ u i)).2 he)
+  exact (equicontinuous_restrict_iff u).1 ((isUniformInducing_val K).equicontinuous_iff.1 huK)
 
 namespace TauCeti
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 public import Mathlib.Analysis.Normed.Module.Normalize
+import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -43,6 +44,8 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   analytic.
 * `TauCeti.mdifferentiableAt_of_inner_mfderiv`: a map whose tangent map preserves the inner
   products is differentiable.
+* `IsCompact.exists_norm_mvfderiv_le`: a `C¹` Euclidean-valued map has bounded differential on a
+  compact subset of a manifold with continuous Riemannian metric.
 * `ContMDiffOn.continuousOn_norm_mfderiv_apply`: the norm `‖df_z ξ‖` is jointly continuous
   in `z` and `ξ` on an open domain.
 * `ContMDiffOn.continuousOn_norm_mfderiv`: for a `C¹` map `f` from an open subset of a normed space
@@ -62,7 +65,7 @@ differentiability criterion for maps whose tangent maps preserve inner products.
 public section
 
 open Bundle Manifold
-open scoped Bundle ContDiff Manifold
+open scoped Bundle ContDiff Manifold NNReal
 
 noncomputable section
 
@@ -269,6 +272,23 @@ variable
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The differential of a `C¹` Euclidean-valued map is bounded on a compact set
+in the continuous Riemannian norm on the source tangent spaces. -/
+theorem IsCompact.exists_norm_mvfderiv_le
+    [FiniteDimensional ℝ E] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    {f : M → F} {K : Set M} (hK : IsCompact K) (hf : ContMDiff I 𝓘(ℝ, F) 1 f) :
+    ∃ C : ℝ≥0, ∀ y ∈ K, ‖mvfderiv I f y‖ ≤ (C : ℝ) := by
+  let g : TangentBundle I M → F := fun z ↦
+    ((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, F)) (tangentMap I 𝓘(ℝ, F) f z)).2
+  have hg : Continuous g :=
+    continuous_snd.comp ((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, F)).continuous.comp
+      (hf.continuous_tangentMap le_rfl))
+  obtain ⟨B, hB⟩ := ((hK.norm_le_bundle (F := E) (E := TangentSpace I) 1).image hg.norm).bddAbove
+  refine ⟨B.toNNReal, fun y hy ↦ ContinuousLinearMap.opNorm_le_of_unit_norm (by positivity) ?_⟩
+  intro v hv
+  have h : ‖g ⟨y, v⟩‖ ≤ B := hB (Set.mem_image_of_mem _ ⟨hy, hv.le⟩)
+  exact h.trans (Real.le_coe_toNNReal B)
 
 /-- The Riemannian norm of the differential of a `C¹` map on an open subset of a normed
 space is jointly continuous in the base point and the tangent vector. -/

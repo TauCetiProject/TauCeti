@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Filter.EventuallyConst
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.OpenPartialHomeomorph.Continuity
+public import Mathlib.Topology.UniformSpace.Equicontinuity
 
 /-!
 # Continuity and punctured neighbourhoods under open partial homeomorphisms
@@ -149,5 +150,19 @@ theorem not_eventuallyConst_comp_symm {Z W : Type*} [TopologicalSpace Z] [Topolo
     (e.continuousAt hx).tendsto.eventually hZ2] with y hy hy'
   rw [e.left_inv hy] at hy'
   simp only [Function.comp_apply, e.left_inv hy, e'.left_inv hy']
+
+/-- Pull equicontinuity of maps in chart coordinates back to the corresponding part
+of the source of an open partial homeomorphism. -/
+theorem equicontinuousOn_source_inter_preimage
+    {M ι : Type*} [UniformSpace M]
+    (q : OpenPartialHomeomorph X Y) {u : ι → X → M} {W : Set Y}
+    (he : EquicontinuousOn (fun i ↦ u i ∘ q.symm) W) :
+    EquicontinuousOn u (q.source ∩ q ⁻¹' W) := by
+  intro x hx R hR
+  have h := he (q x) hx.2 R hR
+  have hq := ((q.continuousOn.mono inter_subset_left) x hx).tendsto_nhdsWithin
+    (show MapsTo q (q.source ∩ q ⁻¹' W) W from fun _ hy ↦ hy.2)
+  filter_upwards [hq.eventually h, self_mem_nhdsWithin] with y hy hy' i
+  simpa only [Function.comp_apply, q.left_inv hx.1, q.left_inv hy'.1] using hy i
 
 end OpenPartialHomeomorph
