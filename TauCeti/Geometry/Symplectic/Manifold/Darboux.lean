@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Darboux.Basic
 import TauCeti.Geometry.Symplectic.PolarCompatible
 import TauCeti.Geometry.Symplectic.WittExtension
@@ -43,8 +42,8 @@ straightens any prescribed nonzero tangent vector at `x₀` to `(0, EuclideanSpa
 `(EuclideanSpace.single 0 1, 0)`.
 
 Composing instead with a linear isomorphism onto any real inner product space `W` of the same
-dimension, with the model form chosen as the Kähler form `⟪J₀ ·, ·⟫` of the polar normalization
-`J₀` of a symplectic form on `W` (`TauCeti.AlmostComplexStructure.kahlerSymplecticForm`,
+dimension, with the model form chosen as the symplectic form `⟪J₀ ·, ·⟫` of the polar
+normalization `J₀` of a symplectic form on `W` (`TauCeti.AlmostComplexStructure.symplecticForm`,
 `TauCeti.SymplecticForm.polarComplexStructure`), gives Darboux charts into `W` whose constant form
 `form₀` has the inner product of `W` as compatible metric, `form₀(v, J₀ w) = ⟪v, w⟫`
 (`IsSymplectic.exists_compatibleDarbouxChart`). These are the constant data with which the
@@ -380,8 +379,8 @@ interior point `x₀` of `(M, form)` there are a smooth partial diffeomorphism `
 `W` whose compatible metric is the inner product of `W`: `form₀(v, J₀ w) = ⟪v, w⟫`.
 
 The structure `J₀` is the polar normalization of a model symplectic form transported to `W`
-(`TauCeti.SymplecticForm.polarComplexStructure`), which is orthogonal, and `form₀` is its Kähler
-form `⟪J₀ ·, ·⟫` (`TauCeti.AlmostComplexStructure.kahlerSymplecticForm`). -/
+(`TauCeti.SymplecticForm.polarComplexStructure`), which is orthogonal, and `form₀` is its
+symplectic form `⟪J₀ ·, ·⟫` (`TauCeti.AlmostComplexStructure.symplecticForm`). -/
 theorem IsSymplectic.exists_compatibleDarbouxChart_of_isInteriorPoint {W : Type*}
     [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
     (hW : Module.finrank ℝ W = Module.finrank ℝ E) {form : SmoothTwoForm I M}
@@ -396,7 +395,7 @@ theorem IsSymplectic.exists_compatibleDarbouxChart_of_isInteriorPoint {W : Type*
   let f : E ≃L[ℝ] W := (LinearEquiv.ofFinrankEq E W hW.symm).toContinuousLinearEquiv
   set ω₂ := ω₁.transport f.toLinearEquiv
   set J₀ := ω₂.polarComplexStructure
-  set form₀ := J₀.kahlerSymplecticForm ω₂.inner_polarComplexStructure_apply_apply
+  set form₀ := J₀.symplecticForm ω₂.inner_polarComplexStructure_apply_apply
   -- A Darboux chart into `E` for `form₀` read through `f`, followed by `f`.
   obtain ⟨chart, hx₀', h0, hchart⟩ :=
     hform.exists_darbouxChart_of_symplecticForm_of_isInteriorPoint
@@ -404,7 +403,7 @@ theorem IsSymplectic.exists_compatibleDarbouxChart_of_isInteriorPoint {W : Type*
   obtain ⟨hx₀'', h0', -, hpull⟩ := trans_toDiffeomorph_darboux hx₀' h0 hchart f
     (SymplecticForm.isSymplectomorphism_iff_transport_eq.2
       (form₀.transport_transport_symm f.toLinearEquiv))
-  exact ⟨_, form₀, J₀, J₀.kahlerSymplecticForm_apply_apply _, hx₀'', h0', hpull⟩
+  exact ⟨_, form₀, J₀, J₀.symplecticForm_associatedBilinForm_apply _, hx₀'', h0', hpull⟩
 
 /-- **Standard Euclidean Darboux coordinates at an interior point.** Around any interior point `x₀`
 of `(M, form)`, there are `n : ℕ` and a smooth partial diffeomorphism onto an open neighborhood of
