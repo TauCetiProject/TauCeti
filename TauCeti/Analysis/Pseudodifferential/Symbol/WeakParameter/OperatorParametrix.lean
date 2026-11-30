@@ -36,15 +36,13 @@ is `O(‖r‖) = O(‖λ‖⁻¹)`, with a gain of `N - d` Sobolev orders.
 Two expansions enter. The composition `Op(Bₙ(r)) Op(p) = Op(Bₙ(r) # p)` is expanded to `N` terms
 with the remainder `R_N(Bₙ(r), p)` of order `d - N`. Its seminorms are bounded by products of
 seminorms of `Bₙ(r)` and of `p` (`TauCeti.Symbol.exists_seminorm_sharpRemainder_le`), hence
-uniformly in `r`. The first `N` terms of the expansion of `Bₙ(r)` with the symbol `1 - r p` add up
-to `1 + r σ(r)` for a weakly parameter-dependent `σ` of frequency order `d - N`, and only the term
-without derivatives sees the constant `1`. The remainder symbol is `T(r) = σ(r) - R_N(Bₙ(r), p)`.
+uniformly in `r` (`TauCeti.WeakParameterSymbol.bddAbove_seminorm_sharpRemainder_toSymbol`). The
+first `N` terms of the expansion of `Bₙ(r)` with the symbol `1 - r p` add up to `1 + r σ(r)` for a
+weakly parameter-dependent `σ` of frequency order `d - N`, and only the term without derivatives
+sees the constant `1`. The remainder symbol is `T(r) = σ(r) - R_N(Bₙ(r), p)`.
 
 ## Main results
 
-* `TauCeti.WeakParameterSymbol.bddAbove_seminorm_sharpRemainder_toSymbol`: the remainders of the
-  composition expansions of the values of a weakly parameter-dependent symbol with a fixed symbol
-  of compact spatial support are bounded uniformly in the parameter.
 * `exists_quantizeSchwartzValue_leftNormalizedResolventParametrix_eq_add`, in the namespace
   `TauCeti.WeakParameterSymbol`: the truncated left parametrix identity, with a remainder of order
   `d - N` bounded uniformly in the parameter.
@@ -73,28 +71,6 @@ namespace TauCeti
 namespace WeakParameterSymbol
 
 variable {n : ℕ} {R : Opens ℂ}
-
-/-! ### Uniform bounds for the composition remainder -/
-
-section Remainder
-
-variable {V W U : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
-  [NormedSpace ℂ W] [CompleteSpace W] [NormedAddCommGroup U] [NormedSpace ℂ U] [CompleteSpace U]
-  {d μ ν : ℝ}
-
-/-- **Uniform bounds for the composition remainder.** For a weakly parameter-dependent symbol `c`
-and a symbol `b` with compact spatial support, the remainders
-`R_N(c(r), b) = c(r) # b - ∑_{k < N} sharpTerm c(r) b k` of the composition expansions of the
-values of `c` with `b`, symbols of order `μ + ν - N`, have every seminorm bounded uniformly in the
-parameter `r ∈ R`. -/
-theorem bddAbove_seminorm_sharpRemainder_toSymbol (c : WeakParameterSymbol n R W U d μ)
-    {b : Symbol n V W ν} (hb : b.HasCompactSpatialSupport) (N : ℕ)
-    (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
-    BddAbove (Set.range fun r : R ↦
-      Symbol.seminorm K α β ((c.toSymbol r.property).sharpRemainder b hb N)) :=
-  Symbol.bddAbove_seminorm_sharpRemainder c.bddAbove_seminorm_toSymbol hb N K α β
-
-end Remainder
 
 /-! ### The left parametrix as an operator -/
 
