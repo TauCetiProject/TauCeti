@@ -14,7 +14,7 @@ import TauCeti.AlgebraicTopology.Cohomology.Collar
 import TauCeti.AlgebraicTopology.Cohomology.Manifold
 import TauCeti.AlgebraicTopology.Singular.Collar
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.BoundaryFundamentalClass
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.FundamentalClass
 import TauCeti.CategoryTheory.Linear.Int
 import TauCeti.Geometry.Manifold.Boundary.Collar.Retraction
 
