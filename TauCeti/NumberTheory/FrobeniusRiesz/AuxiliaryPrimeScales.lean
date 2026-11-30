@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Chebyshev
 public import TauCeti.NumberTheory.FrobeniusRiesz.AdmissiblePair
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.NumberTheory.LSeries.Quadratic.FixedWidthScales
 
 /-!
 # Search scales for auxiliary prime pairs
@@ -97,24 +98,17 @@ theorem eventually_second_twist_selection_height {ε b : ℝ} (hε : 0 < ε) (hb
   have hrate : 0 < ε / 5 := by positivity
   have hcast : (1 : ℝ) ≤ N := by exact_mod_cast hN
   have hpos : 0 < (N : ℝ) := by positivity
-  have hsmall := ((isLittleO_log_rpow_rpow_atTop 2 (sub_pos.mpr hb)).const_mul_left 3).eventuallyLE
   filter_upwards [eventually_ge_atTop (1 : ℝ), tendsto_log_atTop.eventually_ge_atTop 2,
-    (tendsto_rpow_atTop hrate).eventually_ge_atTop (log N), hsmall] with Y hY hlog hNlog hs
+    (tendsto_rpow_atTop hrate).eventually_ge_atTop (log N),
+    eventually_log_mul_le_rpow_of_fixedWidth hb] with Y hY hlog hNlog hheight
   dsimp only
   have hB : 0 ≤ Y ^ (ε / 5) := rpow_nonneg (zero_le_one.trans hY) _
-  rw [rpow_two, Real.norm_of_nonneg (by positivity),
-    Real.norm_of_nonneg (rpow_nonneg (zero_le_one.trans hY) _)] at hs
   have hsq : 4 ≤ log Y ^ 2 := by nlinarith only [hlog, sq_nonneg (log Y - 2)]
-  refine ⟨one_le_mul_of_one_le_of_one_le hcast (one_le_exp hB), ?_, ?_⟩
-  · rw [sqrt_eq_rpow, ← exp_mul, ← exp_log hpos, ← exp_add, exp_le_exp]
+  have hF : 1 ≤ (N : ℝ) * exp (Y ^ (ε / 5)) := one_le_mul_of_one_le_of_one_le hcast (one_le_exp hB)
+  have hFU : (N : ℝ) * exp (Y ^ (ε / 5)) ≤ √(exp (Y ^ (ε / 5) * log Y ^ 2)) := by
+    rw [sqrt_eq_rpow, ← exp_mul, ← exp_log hpos, ← exp_add, exp_le_exp]
     nlinarith only [hNlog, mul_nonneg hB (sub_nonneg.mpr hsq)]
-  · rw [log_mul (by positivity) (exp_ne_zero _), log_mul hpos.ne' (exp_ne_zero _),
-      log_exp, log_exp]
-    calc
-      _ ≤ Y ^ (ε / 5) * (3 * log Y ^ 2) := by
-        nlinarith only [hNlog, hB, mul_nonneg hB (sub_nonneg.mpr hsq)]
-      _ ≤ Y ^ (ε / 5) * Y ^ (b - ε / 5) := mul_le_mul_of_nonneg_left hs hB
-      _ = Y ^ b := by rw [← rpow_add (zero_lt_one.trans_le hY), add_sub_cancel]
+  exact ⟨hF, hFU, hheight (log_exp _).le (zero_le_one.trans hF) hFU⟩
 
 /-- Uniformly in the first prime `q` selected in `(√(exp B), exp B]`, the second search
 uses a reduced class encoding exactly sharp admissibility. Its modulus satisfies the fixed-width

@@ -41,6 +41,8 @@ those with `p > y`, of which there are at most `log n / log y` when `y > 1`, by
 ## Main results
 
 * `TauCeti.exists_pow_card_primeFactors_le_mul_rpow`: `C ^ ω(n) ≤ A n ^ ε` for `n ≠ 0`.
+* `TauCeti.eventually_card_primeFactors_le_of_log_le_mul`: for fixed `c` and all sufficiently
+  large `X`, every `m` with `log m ≤ c X` has `ω(m) ≤ X`.
 * `TauCeti.norm_prod_primeFactors_one_sub_cpow_neg_le`: `‖∏_{p ∣ N} (1 - p⁻ˢ)‖ ≤ N` for `N ≠ 0` and
   `Re s ≥ 0`.
 * `Nat.sum_primeFactors_log_le`, `Nat.sum_primeFactors_log_div_le`: elementary bounds
@@ -98,6 +100,32 @@ theorem exists_pow_card_primeFactors_le_mul_rpow {C ε : ℝ} (hC : 1 ≤ C) (h�
       rw [prod_mul_distrib, ← prod_filter, prod_const, Real.finsetProd_rpow]
       exact fun _ _ ↦ Nat.cast_nonneg _
     _ ≤ C ^ P * (n : ℝ) ^ ε := by gcongr
+
+/-- For every fixed `c` and all sufficiently large `X`, every natural number `m` with
+`log m ≤ c * X` has at most `X` distinct prime factors, uniformly in `m`. This follows from
+`TauCeti.exists_pow_card_primeFactors_le_mul_rpow` with `C = e`, which gives
+`ω(m) ≤ log A + ε log m`. -/
+theorem eventually_card_primeFactors_le_of_log_le_mul (c : ℝ) :
+    ∀ᶠ X : ℝ in atTop, ∀ m : ℕ, Real.log m ≤ c * X → (m.primeFactors.card : ℝ) ≤ X := by
+  let c' := max c 1
+  have hc' : 0 < c' := zero_lt_one.trans_le (le_max_right _ _)
+  obtain ⟨A, hA, hcount⟩ := exists_pow_card_primeFactors_le_mul_rpow (C := Real.exp 1)
+    (ε := 1 / (2 * c')) (Real.one_le_exp zero_le_one) (by positivity)
+  filter_upwards [eventually_ge_atTop (0 : ℝ), eventually_ge_atTop (2 * Real.log A)] with
+    X hX hlarge
+  intro m hm
+  rcases eq_or_ne m 0 with rfl | hm₀
+  · simpa using hX
+  have hpos : (0 : ℝ) < m := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hm₀)
+  have hlog := Real.log_le_log (pow_pos (Real.exp_pos 1) _) (hcount m hm₀)
+  rw [Real.log_pow, Real.log_exp, mul_one, Real.log_mul hA.ne' (Real.rpow_pos_of_pos hpos _).ne',
+    Real.log_rpow hpos] at hlog
+  have hm' : 1 / (2 * c') * Real.log m ≤ X / 2 := calc
+    _ ≤ 1 / (2 * c') * (c' * X) := by
+      gcongr
+      exact hm.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hX)
+    _ = X / 2 := by field_simp
+  linarith only [hlog, hm', hlarge]
 
 /-- On the closed right half-plane `Re s ≥ 0`, the finite Euler-factor product
 `∏ p ∈ N.primeFactors, (1 - p⁻ˢ)` for `N ≠ 0` has norm at most `N`, since each factor at a prime
