@@ -33,7 +33,8 @@ continuous square-integrable function `h` with `∫ conj (h x) * h x = 0` vanish
 measure positive on nonempty open sets.
 It also bounds the integral over a measurable set `S` by integrals over unions with disjoint sets,
 that a pointwise bound `m ≤ K σ` on `[a, a + K]` gives `m ≤ ∫_a^{a+K} σ`, that a pointwise
-bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` integrates to the same bound for the integrals, and turns a bound
+bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` integrates to the same bound for the integrals, also when `g₂` is
+only controlled through its lower integral, and turns a bound
 on the Lebesgue integral of a nonnegative function into integrability and a bound on its Bochner
 integral. Finally, the set integrals of two integrable functions over any set differ by at most
 their `L¹` distance.
@@ -54,6 +55,8 @@ their `L¹` distance.
   `m ≤ ∫_a^{a+K} σ`.
 * `TauCeti.setIntegral_le_mul_add_mul_of_le`: a pointwise bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` on a
   measurable set integrates to `∫_s f ≤ c₁ ∫_s g₁ + c₂ ∫_s g₂`.
+* `TauCeti.integral_le_mul_add_mul_of_lintegral_ofReal_le`: a pointwise bound
+  `0 ≤ f ≤ c₁ g₁ + c₂ g₂` with `∫⁻ g₂ ≤ E` integrates to `∫ f ≤ c₁ ∫ g₁ + c₂ E`.
 * `TauCeti.setIntegral_sq_le_of_support_subset_closedBall`: a function bounded by `K` on a closed
   ball `B` and vanishing off it has `∫_s ψ² ≤ K² |B|` over every set `s`.
 * `TauCeti.integral_norm_le_of_forall_compl_eq_zero`: a function bounded by `K` on a set `s` of
@@ -260,6 +263,33 @@ theorem setIntegral_le_mul_add_mul_of_le {α : Type*} [MeasurableSpace α] {μ :
     ← integral_add (hg₁.const_mul c₁) (hg₂.const_mul c₂)]
   exact integral_mono_of_nonneg (ae_restrict_of_forall_mem hs hf)
     ((hg₁.const_mul c₁).add (hg₂.const_mul c₂)) (ae_restrict_of_forall_mem hs h)
+
+/-- **Integrating a bound whose second part is only controlled in lower integral.** If
+`0 ≤ f ≤ c₁ g₁ + c₂ g₂` with `f` and `0 ≤ g₁` integrable and `c₁, c₂ ≥ 0`, and the lower integral
+of `g₂` is at most `E ≥ 0`, then `∫ f ≤ c₁ ∫ g₁ + c₂ E`. No integrability of `g₂` is needed. -/
+theorem integral_le_mul_add_mul_of_lintegral_ofReal_le {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {f g₁ g₂ : α → ℝ} {c₁ c₂ E : ℝ} (hc₁ : 0 ≤ c₁) (hc₂ : 0 ≤ c₂)
+    (hf : Integrable f μ) (hg₁ : Integrable g₁ μ) (hf0 : ∀ x, 0 ≤ f x) (hg₁0 : ∀ x, 0 ≤ g₁ x)
+    (h : ∀ x, f x ≤ c₁ * g₁ x + c₂ * g₂ x) (hE0 : 0 ≤ E)
+    (hE : ∫⁻ x, ENNReal.ofReal (g₂ x) ∂μ ≤ ENNReal.ofReal E) :
+    ∫ x, f x ∂μ ≤ c₁ * (∫ x, g₁ x ∂μ) + c₂ * E := by
+  have hI : 0 ≤ c₁ * ∫ x, g₁ x ∂μ := mul_nonneg hc₁ (integral_nonneg hg₁0)
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hf0) hf.aestronglyMeasurable]
+  refine ENNReal.toReal_le_of_le_ofReal (add_nonneg hI (mul_nonneg hc₂ hE0)) ?_
+  calc ∫⁻ x, ENNReal.ofReal (f x) ∂μ
+      ≤ ∫⁻ x, (ENNReal.ofReal (c₁ * g₁ x) + ENNReal.ofReal c₂ * ENNReal.ofReal (g₂ x)) ∂μ := by
+        refine lintegral_mono fun x ↦ (ENNReal.ofReal_le_ofReal (h x)).trans ?_
+        rw [← ENNReal.ofReal_mul hc₂]
+        exact ENNReal.ofReal_add_le
+    _ = ENNReal.ofReal (c₁ * ∫ x, g₁ x ∂μ) +
+          ENNReal.ofReal c₂ * ∫⁻ x, ENNReal.ofReal (g₂ x) ∂μ := by
+        rw [lintegral_add_left' (hg₁.aemeasurable.const_mul c₁).ennreal_ofReal,
+          lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← integral_const_mul,
+          ofReal_integral_eq_lintegral_ofReal (hg₁.const_mul c₁)
+            (ae_of_all _ fun x ↦ mul_nonneg hc₁ (hg₁0 x))]
+    _ ≤ ENNReal.ofReal (c₁ * ∫ x, g₁ x ∂μ) + ENNReal.ofReal c₂ * ENNReal.ofReal E := by gcongr
+    _ = ENNReal.ofReal (c₁ * (∫ x, g₁ x ∂μ) + c₂ * E) := by
+        rw [← ENNReal.ofReal_mul hc₂, ENNReal.ofReal_add hI (mul_nonneg hc₂ hE0)]
 
 open Metric in
 /-- A function bounded by `K` on a closed ball and vanishing off it has `∫_s ψ² ≤ K² |B|` over
