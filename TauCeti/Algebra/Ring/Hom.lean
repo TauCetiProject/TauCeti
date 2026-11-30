@@ -17,7 +17,8 @@ import Mathlib.Tactic.Abel
 The element `-1` squares to `1`. A multiplicative map into a ring without zero divisors
 therefore sends it to `1` or `-1`. This applies to ordinary ring-valued maps as well as to
 unit-valued characters after composing with the coercion homomorphism.
-Similarly, a ring homomorphism sends a square root of an integer `D` to a square root of `D`.
+Similarly, a ring homomorphism sends a square root of an integer `D` to a square root of `D`, and
+a square root of `-1` to a square root of `-1`.
 
 Any multiplicative map `f` from a unital magma into a (possibly non-associative) ring sends `1` to
 an idempotent `f 1`, and the complementary idempotent `1 - f 1` annihilates every image `f a` on
@@ -42,15 +43,24 @@ along field and completion isomorphisms.
 * `TauCeti.map_neg_one_eq_one_or_eq_neg_one`: the image of `-1` is `1` or `-1`.
 * `TauCeti.sq_map_of_sq_eq_intCast`: the image of a square root of an integer `D` is a square
   root of `D`.
+* `TauCeti.mul_self_map_of_mul_self_eq_neg_one`: the image of a square root of `-1` is a square
+  root of `-1`.
 * `TauCeti.one_sub_map_one_mul_apply` and `TauCeti.apply_mul_one_sub_map_one`: `1 - f 1`
   annihilates `f a` on the left and right for any multiplicative map `f`.
 * `MulHom.unitize`: the unitization `a ↦ f a + (1 - f 1)` of a multiplicative map from a monoid
   to a ring, which is a monoid homomorphism.
+* `TauCeti.val_inv_add_map_val_inv`: for a ring endomorphism `σ` of a commutative semiring,
+  `z⁻¹ + σ z⁻¹ = (z + σ z) * (z⁻¹ * σ z⁻¹)` for every unit `z`.
 * `Set.MapsTo.natCast_pow_mul_apply_mem`: if a ring homomorphism `f` maps `A` into `B`, then
   `n ^ k * x ∈ A` implies `n ^ k * f x ∈ B`.
 * `Set.MapsTo.ringHom_pow`: if a ring endomorphism `f` maps `A` into itself, so does `f ^ n`.
 * `RingEquiv.exists_eq_sq_sub_mul_sq_map_iff`: a ring equivalence preserves solvability of
   `b = x² - a y²`.
+* `RingHom.toMonoidHom_comp`: converting a composite ring homomorphism to a monoid homomorphism
+  gives the composite of the converted monoid homomorphisms.
+* `RingHom.isDomain_of_forall_map_pow_mul_map_pow_eq_one`: a nontrivial ring admitting two
+  homomorphisms into a nontrivial commutative semiring satisfying `g x ^ d * g' x ^ n = 1`
+  (`d ≠ 0 ∨ n ≠ 0`) on nonzero elements is a domain.
 -/
 
 public section
@@ -70,6 +80,11 @@ theorem sq_map_of_sq_eq_intCast {R S F : Type*} [Ring R] [Ring S] [FunLike F R S
     [RingHomClass F R S] (f : F) {D : ℤ} {δ : R} (hδ : δ ^ 2 = (D : R)) : f δ ^ 2 = (D : S) := by
   rw [← map_pow, hδ, map_intCast]
 
+/-- A ring homomorphism sends a square root of `-1` to a square root of `-1`. -/
+theorem mul_self_map_of_mul_self_eq_neg_one {R S F : Type*} [NonAssocRing R] [NonAssocRing S]
+    [FunLike F R S] [RingHomClass F R S] (f : F) {i : R} (hi : i * i = -1) : f i * f i = -1 := by
+  rw [← map_mul, hi, map_neg, map_one]
+
 /-- For any multiplicative map `f` from a unital magma into a (possibly non-associative) ring,
 the complementary idempotent `1 - f 1` annihilates `f a` on the left. -/
 @[simp]
@@ -85,6 +100,27 @@ theorem apply_mul_one_sub_map_one {F M R : Type*} [MulOneClass M] [NonAssocRing 
     [FunLike F M R] [MulHomClass F M R] (f : F) (a : M) :
     f a * (1 - f 1) = 0 := by
   rw [mul_sub, mul_one, ← map_mul, mul_one, sub_self]
+
+/-- For any ring endomorphism `σ` of a commutative semiring, the trace `z⁻¹ + σ z⁻¹` of a unit's
+inverse equals the trace `z + σ z` of the unit multiplied by the norm `z⁻¹ * σ z⁻¹` of its
+inverse. -/
+theorem val_inv_add_map_val_inv {R F : Type*} [CommSemiring R] [FunLike F R R]
+    [RingHomClass F R R] (σ : F) (z : Rˣ) :
+    ((z⁻¹ : Rˣ) : R) + σ ((z⁻¹ : Rˣ) : R) =
+      ((z : R) + σ (z : R)) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R)) := by
+  have h1 : (z : R) * ((z⁻¹ : Rˣ) : R) = 1 := z.mul_inv
+  have h2 : σ (z : R) * σ ((z⁻¹ : Rˣ) : R) = 1 := map_mul_eq_one σ z.mul_inv
+  have hs1 : (z : R) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R)) = σ ((z⁻¹ : Rˣ) : R) := by
+    calc (z : R) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R))
+        = (z : R) * ((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R) := by ac_rfl
+      _ = σ ((z⁻¹ : Rˣ) : R) := by simp [h1]
+  have hs2 : σ (z : R) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R)) = ((z⁻¹ : Rˣ) : R) := by
+    calc σ (z : R) * (((z⁻¹ : Rˣ) : R) * σ ((z⁻¹ : Rˣ) : R))
+        = (σ (z : R) * σ ((z⁻¹ : Rˣ) : R)) * ((z⁻¹ : Rˣ) : R) := by ac_rfl
+      _ = ((z⁻¹ : Rˣ) : R) := by simp [h2]
+  symm
+  rw [add_mul, hs1, hs2]
+  ac_rfl
 
 end TauCeti
 
@@ -146,3 +182,31 @@ theorem exists_eq_sq_sub_mul_sq_map_iff {R S : Type*} [Ring R] [Ring S] (e : R �
     exact ⟨e x, e y, by simp [h]⟩
 
 end RingEquiv
+
+namespace RingHom
+
+/-- Viewing a composite ring homomorphism as a monoid homomorphism gives the composite of the
+converted monoid homomorphisms. -/
+theorem toMonoidHom_comp {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [NonAssocSemiring T] (g : S →+* T) (f : R →+* S) :
+    (g.comp f).toMonoidHom = g.toMonoidHom.comp f.toMonoidHom :=
+  MonoidHom.ext fun _ ↦ by simp [RingHom.toMonoidHom_eq_coe]
+
+/-- If two ring homomorphisms `g, g' : R →+* S` into a nontrivial commutative semiring satisfy
+`g x ^ d * g' x ^ n = 1` (`d ≠ 0 ∨ n ≠ 0`) on every nonzero element `x` of a nontrivial ring `R`,
+then `R` is a domain. -/
+theorem isDomain_of_forall_map_pow_mul_map_pow_eq_one {R S : Type*} [Ring R]
+    [Nontrivial R] [CommSemiring S] [Nontrivial S] (g g' : R →+* S) {d n : ℕ}
+    (hdn : d ≠ 0 ∨ n ≠ 0) (h : ∀ x : R, x ≠ 0 → g x ^ d * g' x ^ n = 1) : IsDomain R :=
+  let _ : NoZeroDivisors R := ⟨fun {a b} hab => by_contra fun hne => by
+    rw [not_or] at hne
+    have h1 : (g a ^ d * g' a ^ n) * (g b ^ d * g' b ^ n) = 1 := by
+      rw [h a hne.1, h b hne.2, mul_one]
+    rw [mul_mul_mul_comm, ← mul_pow, ← mul_pow, ← map_mul, ← map_mul, hab, map_zero,
+      map_zero] at h1
+    rcases hdn with hd | hn
+    · rw [zero_pow hd, zero_mul] at h1; exact zero_ne_one h1
+    · rw [zero_pow hn, mul_zero] at h1; exact zero_ne_one h1⟩
+  NoZeroDivisors.to_isDomain R
+
+end RingHom

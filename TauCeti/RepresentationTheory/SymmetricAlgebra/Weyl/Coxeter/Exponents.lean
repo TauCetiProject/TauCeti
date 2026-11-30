@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Conj
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Orbit
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Number
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Weyl.CoprimeExponents
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Weyl.Coxeter.Element
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Exponents
@@ -21,6 +22,7 @@ import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Plane
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.FixedPoints
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Weyl.BaseChange
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # The exponents of a Weyl group
@@ -33,9 +35,12 @@ its order, the **Coxeter number**. The root-count identity `|Φ| = r h` already 
 degrees `dᵢ` and exponents `eᵢ = dᵢ - 1` of a homogeneous basic invariant system of `Sym(M*)^W`.
 
 Over an algebraically closed field `K` containing `ℝ` (such as `ℂ`), this file first proves
-the exponent bound `dᵢ - 1 < h` (via the orbit-sum upper bound `|Φ| ≤ r h`). It then extends
-this bound and the remaining exponent theorems to arbitrary characteristic-zero fields `K` via base
-change from the rational model `b.rationalModel` to `ℂ`
+the exponent bound `dᵢ - 1 < h` (via the orbit-sum upper bound `|Φ| ≤ r h`), and identifies the
+exponents `dᵢ - 1` and degrees `dᵢ` with `(classifiedDynkinType b).exponents` and
+`(classifiedDynkinType b).degrees` by comparing with the Coxeter-matrix factorization from
+`TauCeti.Coxeter.map_charpoly_coxeterElement_eq_prod`. It then extends the exponent bound and the
+remaining exponent theorems to arbitrary characteristic-zero fields `K` via base change from the
+rational model `b.rationalModel` to `ℂ`
 (`TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.BaseChange` and
 `TauCeti.RepresentationTheory.SymmetricAlgebra.Weyl.BaseChange`), together with the regular
 eigenvector for `exp (-2πi / h)` from the Coxeter plane construction
@@ -45,6 +50,8 @@ eigenvector for `exp (-2πi / h)` from the Coxeter plane construction
 
 * Exponent upper bound `dᵢ - 1 < h` (hence `dᵢ ≤ h`, complementing `2 ≤ dᵢ` from
   `RootPairing.two_le_of_injective_aeval_weylGroupRootRep_dual`).
+* Identification of the exponents and degrees with `(classifiedDynkinType b).exponents` and
+  `(classifiedDynkinType b).degrees`.
 * Exponent duality `dᵢ - 1 ↦ h - (dᵢ - 1)`.
 * The crystallographic coprime-exponent theorem (including `2` and `h`).
 * `(P.weylGroupRootRep c).charpoly = ∏ i, (X - C (ζ ^ (dᵢ - 1)))` for any primitive `h`-th
@@ -72,6 +79,9 @@ and the rational characteristic polynomial descend from `ℂ` to `K`.
 
 ## Main results
 
+* `RootPairing.map_sub_one_eq_exponents_classifiedDynkinType` and
+  `RootPairing.map_eq_degrees_classifiedDynkinType`: the multiset of exponents `dᵢ - 1` and degrees
+  `dᵢ` equal `(classifiedDynkinType b).exponents` and `(classifiedDynkinType b).degrees`.
 * `RootPairing.degree_sub_one_lt_orderOf_wordProd`: over any characteristic-zero field, every
   exponent `dᵢ - 1` of a homogeneous basic invariant system is less than `h`.
 * `RootPairing.map_sub_one_eq_map_orderOf_sub_of_bijective_aeval_weylGroupRootRep_dual`: exponent
@@ -171,6 +181,86 @@ private theorem degree_sub_one_lt_orderOf_wordProd_aux [Finite κ] (b : P.Base)
   obtain ⟨c⟩ := nonempty_coloring_graph_coxeterMatrixOfBase P b
   rw [← P.orderOf_bipartiteCoxeterElement_eq_orderOf_wordProd b c hl hl']
   exact P.degree_sub_one_lt_orderOf_bipartiteCoxeterElement b c hf hbij k
+
+/-- **The basic-invariant exponents of `Sym(M*)^W` equal the exponents of the classified Dynkin
+type.** For any base `b` of a finite irreducible reduced crystallographic root system over an
+algebraically closed field containing `ℝ`, and any finite homogeneous basic invariant system of
+`Sym(M*)^W` with degrees `d`, the multiset of exponents `d k - 1` equals
+`Multiset.ofList (classifiedDynkinType b).exponents`. -/
+theorem map_sub_one_eq_exponents_classifiedDynkinType [Fintype κ] (b : P.Base)
+    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants} {d : κ → ℕ}
+    (hf : ∀ k, (f k : SymmetricAlgebra K (Module.Dual K M)) ∈
+      homogeneousSubmodule K (Module.Dual K M) (d k))
+    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
+    Finset.univ.val.map (fun k ↦ d k - 1) = Multiset.ofList (classifiedDynkinType b).exponents := by
+  classical
+  have := P.finite_weight_of_isRootSystem
+  obtain ⟨c⟩ := nonempty_coloring_graph_coxeterMatrixOfBase P b
+  have := P.finite_weylGroup_of_base b
+  obtain ⟨ζ, hζ, hchar⟩ :=
+    P.exists_isPrimitiveRoot_charpoly_bipartiteCoxeterElement_eq_prod b c hf hbij
+  obtain ⟨l₁, l₂, -, -, hnd, hall, hw⟩ :=
+    (weylCoxeterSystem P b).exists_wordProd_eq_bipartiteCoxeterElement c
+  rw [weylCoxeterSystem_wordProd] at hw
+  set l := l₁ ++ l₂
+  set g := (weylCoxeterSystem P b).bipartiteCoxeterElement c
+  let t := classifiedDynkinType b
+  have ht : t.Valid := valid_classifiedDynkinType b
+  have hct : HasCartanType P b t := hasCartanType_classifiedDynkinType b
+  have hh : orderOf g = t.coxeterNumber := by
+    rw [← hw]
+    exact b.orderOf_wordProd_eq_coxeterNumber_classifiedDynkinType hnd hall
+  have hcharCox : (P.weylGroupRootRep g).charpoly =
+      (Matrix.coxeterElement t.cartanMatrix).charpoly.map (Int.castRingHom K) := by
+    rw [← hw, (b.actsBy_wordProd l).charpoly_weylGroupRootRep,
+      Coxeter.charpoly_of_hasCartanType_of_actsBy hct hnd hall (b.actsBy_wordProd l)]
+  have hprodK := hchar.symm.trans (hcharCox.trans
+    (Coxeter.map_charpoly_coxeterElement_eq_prod ht (hh ▸ hζ)))
+  have hrootsEq := congrArg Polynomial.roots hprodK
+  simp only [roots_prod_X_sub_C_map] at hrootsEq
+  let s₁ : Multiset ℕ := Finset.univ.val.map fun k ↦ d k - 1
+  let s₂ : Multiset ℕ := Finset.univ.val.map fun i : Fin t.exponents.length ↦ t.exponents[i]
+  have hs₂ : s₂ = Multiset.ofList t.exponents := by
+    dsimp only [s₂]
+    rw [Fin.univ_val_map]
+    exact congrArg Multiset.ofList List.ofFn_getElem
+  rw [← hs₂]
+  have hlt_bipartite := P.degree_sub_one_lt_orderOf_bipartiteCoxeterElement b c hf hbij
+  have hlt₁ : ∀ a ∈ s₁, a < orderOf g := by
+    intro a ha
+    rw [Multiset.mem_map] at ha
+    obtain ⟨k, -, rfl⟩ := ha
+    exact hlt_bipartite k
+  have hlt₂ : ∀ a ∈ s₂, a < orderOf g := by
+    intro a ha
+    rw [hs₂, Multiset.mem_coe] at ha
+    exact hh ▸ t.lt_coxeterNumber_of_mem_exponents ht ha
+  have hfin : s₁.pmap Fin.mk hlt₁ = s₂.pmap Fin.mk hlt₂ := by
+    refine Multiset.map_injective
+      (fun a b hab ↦ Fin.ext (hζ.pow_inj a.isLt b.isLt hab)) ?_
+    simpa [s₁, s₂, Multiset.map_pmap, Multiset.pmap_eq_map, Multiset.map_map,
+      Function.comp_def] using hrootsEq
+  simpa [Multiset.map_pmap, Multiset.pmap_eq_map] using congrArg (Multiset.map Fin.val) hfin
+
+/-- **The basic invariant degrees of `Sym(M*)^W` equal the fundamental degrees of the classified
+Dynkin type.** For any base `b` of a finite irreducible reduced crystallographic root system over
+an algebraically closed field containing `ℝ`, and any finite homogeneous basic invariant system of
+`Sym(M*)^W` with degrees `d`, the multiset of degrees `d k` equals
+`Multiset.ofList (classifiedDynkinType b).degrees`. -/
+theorem map_eq_degrees_classifiedDynkinType [Fintype κ] (b : P.Base)
+    {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants} {d : κ → ℕ}
+    (hf : ∀ k, (f k : SymmetricAlgebra K (Module.Dual K M)) ∈
+      homogeneousSubmodule K (Module.Dual K M) (d k))
+    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
+    Finset.univ.val.map d = Multiset.ofList (classifiedDynkinType b).degrees := by
+  have heq : (Finset.univ.val.map (fun k ↦ d k - 1)).map (· + 1) =
+      (Multiset.ofList (classifiedDynkinType b).exponents).map (· + 1) :=
+    congrArg (Multiset.map (· + 1)) (P.map_sub_one_eq_exponents_classifiedDynkinType b hf hbij)
+  rw [Multiset.map_coe, ← DynkinType.degrees_def, Multiset.map_map] at heq
+  refine (Multiset.map_congr rfl fun k _ ↦ ?_).symm.trans heq
+  have h2 := P.two_le_of_injective_aeval_weylGroupRootRep_dual hf hbij.injective k
+  dsimp only [Function.comp_apply]
+  omega
 
 section ExponentsAndEigenvalues
 

@@ -66,8 +66,9 @@ taking invariants under it.
   by the original intertwining map on the underlying types.
 * `Representation.IntertwiningMap.stabilizer_apply_eq_of_injective`: an injective intertwining
   map preserves stabilizers exactly, not only up to the inclusion `IntertwiningMap.stabilizer_le`.
-* `Representation.IntertwiningMap.apply_asAlgebraHom`: an intertwining map commutes with the
-  action of the monoid algebra, not only with that of the group elements.
+* `Representation.IntertwiningMap.apply_asAlgebraHom`, `Representation.Equiv.apply_asAlgebraHom`:
+  an intertwining map or equivalence commutes with the action of the monoid algebra, not only
+  with that of the group elements.
 * `Representation.IsIntertwiningMap.dualMap`: the transpose of an intertwining map intertwines
   the dual representations.
 * `Representation.Equiv.dual_comp_apply`: if `e` intertwines `ρ` with `τ.comp f`, then `e.dual`
@@ -75,6 +76,8 @@ taking invariants under it.
 * `Representation.Equiv.ker_eq`: equivalent representations have the same kernel.
 * `Representation.IntertwiningMap.ker_le_ker_of_surjective`: an element acting trivially in a
   representation acts trivially in each of its quotients.
+* `Representation.IntertwiningMap.ker_le_ker_of_injective`: an element acting trivially in a
+  representation acts trivially in each of its subrepresentations.
 * `Representation.mul_mul_inv_eq_smul_of_mul_eq_smul_mul`: a relation `ρ g * f = c • (f * ρ g)`
   says that conjugation by `ρ g` scales `f` by `c`.
 * `Representation.isIntertwiningMap_iff_of_closure_eq_top`: equivariance may be tested on a
@@ -291,6 +294,15 @@ theorem ker_le_ker_of_surjective (f : IntertwiningMap ρ σ) (hf : Function.Surj
   refine LinearMap.ext fun w ↦ ?_
   obtain ⟨v, rfl⟩ := hf w
   rw [← isIntertwining _ _ f g v, hg, one_apply_eq_self, one_apply_eq_self]
+
+/-- **A subrepresentation acts trivially wherever the ambient representation does.** If
+`f : ρ → σ` is an injective intertwining map, every element acting trivially in `σ` acts
+trivially in `ρ`, since `f (ρ g v) = σ g (f v) = f v`. -/
+theorem ker_le_ker_of_injective (f : IntertwiningMap ρ σ) (hf : Function.Injective f) :
+    σ.ker ≤ ρ.ker := fun g hg ↦ by
+  rw [MonoidHom.mem_ker] at hg ⊢
+  refine LinearMap.ext fun v ↦ hf ?_
+  rw [isIntertwining _ _ f g v, hg, one_apply_eq_self, one_apply_eq_self]
 
 end Kernel
 
@@ -561,6 +573,21 @@ theorem intertwiningMapCongr_symm_apply (e₁ : Equiv ρ ρ') (e₂ : Equiv σ �
   (rfl)
 
 end Congr
+
+section MonoidAlgebra
+
+variable {A G V W : Type*} [CommSemiring A] [Monoid G]
+  [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W]
+  {ρ : Representation A G V} {σ : Representation A G W}
+
+/-- **An equivalence of representations commutes with the action of the monoid algebra**, not only
+with that of the group elements. -/
+@[simp]
+theorem apply_asAlgebraHom (e : Equiv ρ σ) (r : MonoidAlgebra A G) (v : V) :
+    e (ρ.asAlgebraHom r v) = σ.asAlgebraHom r (e v) :=
+  e.toIntertwiningMap.apply_asAlgebraHom r v
+
+end MonoidAlgebra
 
 end Representation.Equiv
 

@@ -29,7 +29,7 @@ of unity `ξ` (`IsPrimitiveRoot.map_eq_prod_of_map_eq_prod`). Each coefficient o
 rational polynomial expression in `ζ`, and agreeing with a rational number at `ζ` it does so at
 every root of the cyclotomic polynomial, the minimal polynomial of `ζ`.
 
-The ambient ring can be any domain that is a rational algebra. The proof reuses
+The ambient rings can be any domains that are rational algebras. The proof reuses
 `TauCeti.RingTheory.Polynomial.Cyclotomic.Roots`, which reduces both facts to Mathlib's
 `IsPrimitiveRoot.minpoly_eq_cyclotomic_of_irreducible` and irreducibility of cyclotomic
 polynomials over the rationals.

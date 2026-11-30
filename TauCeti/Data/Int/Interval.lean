@@ -16,6 +16,7 @@ import Mathlib.Algebra.Order.Group.Int
 /-!
 # Integer intervals: translation boundaries and absolute-value balls
 
+The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCast_natCast`).
 Translating a finite integer interval by `k` changes at most `2 * k.natAbs` of its elements.
 This bound is independent of the endpoints, including when the interval is empty. It gives
 vanishing relative boundary for intervals whose lengths tend to infinity.
@@ -24,6 +25,10 @@ For a cutoff `Y` in an ordered ring with a floor, the integers `c` with `|c| < Y
 interval `(-⌈Y⌉, ⌈Y⌉)` (`TauCeti.setOf_abs_intCast_lt_eq_Ioo`). They are therefore finitely many,
 and at most `3 Y` of them once `Y ≥ 1`. This is the one-coefficient count behind boxes of integer
 polynomials with real coefficient bounds.
+
+The only integer in the half-open interval `(q - 1, q]` of an ordered ring is `q`
+(`TauCeti.intCast_mem_Ioc_sub_one_iff`), and the cut values `q ↦ q - c` are monotone
+(`TauCeti.monotone_intCast_sub`).
 -/
 
 public section
@@ -61,9 +66,25 @@ theorem card_image_add_left_Icc_symmDiff_le (k a b : ℤ) :
   rw [Finset.symmDiff_def, card_union_of_disjoint disjoint_sdiff_sdiff, hdiff]
   omega
 
+/-- The symmetric interval `[-n, n]` of integers has `2 n + 1` elements. -/
+theorem card_Icc_neg_natCast_natCast (n : ℕ) : #(Icc (-(n : ℤ)) n) = 2 * n + 1 := by
+  rw [card_Icc]
+  omega
+
 end Int
 
 namespace TauCeti
+
+/-- **The only integer in `(q - 1, q]` is `q`**, in any strictly ordered ring. -/
+theorem intCast_mem_Ioc_sub_one_iff {K : Type*} [Ring K] [LinearOrder K] [IsStrictOrderedRing K]
+    {m q : ℤ} : (m : K) ∈ Set.Ioc ((q : K) - 1) q ↔ m = q := by
+  rw [Set.mem_Ioc, ← Int.cast_one, ← Int.cast_sub, Int.cast_lt, Int.cast_le]
+  omega
+
+/-- The map `q ↦ q - c` from the integers to an ordered ring is monotone. -/
+theorem monotone_intCast_sub {K : Type*} [Ring K] [PartialOrder K] [IsOrderedRing K] (c : K) :
+    Monotone fun q : ℤ ↦ (q : K) - c :=
+  fun _ _ h ↦ sub_le_sub_right (Int.cast_mono h) c
 
 section Ring
 
