@@ -355,10 +355,7 @@ theorem coe_integralProj_apply (w : HeightOneSpectrum (𝓞 E))
         w.adicCompletion E) =
       (((g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j w := by
   obtain ⟨h, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective g
-  rw [coe_integralAdelicUnitaryGroupEquiv, FiniteAdeleRing.integralGL_apply, integralProj,
-    MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    MulEquiv.symm_apply_apply, GeneralLinearGroup.map_apply,
-    FiniteAdeleRing.coe_integralProj_apply, Subgroup.coe_subtype]
+  simp [integralProj, FiniteAdeleRing.integralGL_apply, FiniteAdeleRing.coe_integralProj_apply]
 
 /-- The integral component of `g ∈ K₀` at `w`, read in `GL_n(E_w)`, is the component `g_w`. -/
 @[simp]
