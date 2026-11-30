@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
 /-!
 # The Laplacian of formally adjoint pairs on a compact manifold
 
-Let `V`, `W` and `U` be real vector bundles over a compact manifold `M` whose fibres carry inner
+Let `V`, `W` and `U` be real vector bundles over a manifold `M` whose fibres carry inner
 products varying continuously, and `μ` a measure on `M` that is finite on compact sets. Consider
 operators `P : Γ(V) → Γ(W)` and `R : Γ(W) → Γ(U)` between smooth sections, with formal adjoints
 `Q : Γ(W) → Γ(V)` and `S : Γ(U) → Γ(W)` for `μ` (`LinearMap.IsFormalAdjoint`). For a complex
@@ -18,24 +18,25 @@ operators `P : Γ(V) → Γ(W)` and `R : Γ(W) → Γ(U)` between smooth section
 
 `Δ = P Q + S R : Γ(W) → Γ(W)`
 
-is its Laplacian at `W`, such as the Hodge Laplacian `d d* + d* d` of the de Rham complex. Every
-section of a compact manifold has compact support, so the adjoint identities apply to all sections
-and give its quadratic form
+is its Laplacian at `W`, such as the Hodge Laplacian `d d* + d* d` of the de Rham complex. The
+adjoint identities apply to compactly supported sections `u` and give its quadratic form
 
 `∫ ⟪Δ u, u⟫ dμ = ∫ ‖Q u‖² dμ + ∫ ‖R u‖² dμ`
 
-(`LinearMap.IsFormalAdjoint.integral_inner_comp_add_comp_apply_self`). For a measure that is
-moreover positive on nonempty open sets, a continuous section with `∫ ‖s‖² dμ = 0` vanishes, so the
-smooth **harmonic sections**, the solutions of `Δ u = 0`, are exactly the sections with `Q u = 0`
+(`LinearMap.IsFormalAdjoint.integral_inner_comp_add_comp_apply_self`). Every section of a compact
+manifold has compact support. For a measure that is moreover positive on nonempty open sets, a
+compactly supported section with `∫ ‖s‖² dμ = 0` vanishes
+(`ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero`), so on a compact manifold the smooth
+**harmonic sections**, the solutions of `Δ u = 0`, are exactly the sections with `Q u = 0`
 and `R u = 0` (`LinearMap.IsFormalAdjoint.comp_add_comp_apply_eq_zero_iff`). Neither statement uses
 that `R P = 0`.
 
 ## Main results
 
 * `LinearMap.IsFormalAdjoint.integral_inner_comp_add_comp_apply_self`: the quadratic form of
-  `P Q + S R`.
-* `LinearMap.IsFormalAdjoint.comp_add_comp_apply_eq_zero_iff`: the kernel of `P Q + S R` is the
-  common kernel of `Q` and `R`.
+  `P Q + S R` on compactly supported sections.
+* `LinearMap.IsFormalAdjoint.comp_add_comp_apply_eq_zero_iff`: on a compact manifold, the kernel of
+  `P Q + S R` is the common kernel of `Q` and `R`.
 
 ## References
 
@@ -50,7 +51,7 @@ open scoped ContDiff Manifold RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
@@ -69,16 +70,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace LinearMap
 
-/-- **The quadratic form of the Laplacian.** On a compact manifold, if `Q` is a formal adjoint of
-`P : Γ(V) → Γ(W)` and `S` one of `R : Γ(W) → Γ(U)`, then the Laplacian `P Q + S R` at `W` has the
-quadratic form
+/-- **The quadratic form of the Laplacian.** If `Q` is a formal adjoint of `P : Γ(V) → Γ(W)` and
+`S` one of `R : Γ(W) → Γ(U)`, then on a compactly supported section `u` of `W` the Laplacian
+`P Q + S R` at `W` has the quadratic form
 
 `∫ ⟪(P Q + S R) u, u⟫ dμ = ∫ ⟪Q u, Q u⟫ dμ + ∫ ⟪R u, R u⟫ dμ`. -/
 theorem IsFormalAdjoint.integral_inner_comp_add_comp_apply_self (hPQ : P.IsFormalAdjoint Q μ)
-    (hRS : R.IsFormalAdjoint S μ) (u : Cₛ^∞⟮I; F', W⟯) :
+    (hRS : R.IsFormalAdjoint S μ) {u : Cₛ^∞⟮I; F', W⟯} (hu : IsCompact u.tsupport) :
     ∫ x, ⟪(P ∘ₗ Q + S ∘ₗ R) u x, u x⟫ ∂μ =
       ∫ x, ⟪Q u x, Q u x⟫ ∂μ + ∫ x, ⟪R u x, R u x⟫ ∂μ := by
-  have hu : IsCompact u.tsupport := u.isClosed_tsupport.isCompact
   simp only [LinearMap.add_apply, LinearMap.comp_apply, ContMDiffSection.coe_add, Pi.add_apply,
     inner_add_left]
   rw [integral_add (ContMDiffSection.integrable_inner (Or.inr hu))
@@ -90,30 +90,21 @@ variable [IsContinuousRiemannianBundle F V] [IsContinuousRiemannianBundle F'' U]
 /-- **Harmonic sections.** On a compact manifold with a measure `μ` positive on nonempty open sets,
 if `Q` is a formal adjoint of `P : Γ(V) → Γ(W)` and `S` one of `R : Γ(W) → Γ(U)`, then a smooth
 section `u` of `W` satisfies `(P Q + S R) u = 0` exactly when `Q u = 0` and `R u = 0`. -/
-theorem IsFormalAdjoint.comp_add_comp_apply_eq_zero_iff [μ.IsOpenPosMeasure]
+theorem IsFormalAdjoint.comp_add_comp_apply_eq_zero_iff [CompactSpace M] [μ.IsOpenPosMeasure]
     (hPQ : P.IsFormalAdjoint Q μ) (hRS : R.IsFormalAdjoint S μ) (u : Cₛ^∞⟮I; F', W⟯) :
     (P ∘ₗ Q + S ∘ₗ R) u = 0 ↔ Q u = 0 ∧ R u = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h.1, h.2]⟩
-  have h0 := hPQ.integral_inner_comp_add_comp_apply_self hRS u
+  have h0 := hPQ.integral_inner_comp_add_comp_apply_self hRS u.isClosed_tsupport.isCompact
   rw [h, ContMDiffSection.coe_zero] at h0
   simp only [Pi.zero_apply, inner_zero_left, integral_zero] at h0
-  -- Both integrals are nonnegative and add up to `0`, so both vanish. A continuous function
-  -- `⟪s, s⟫ ≥ 0` with integral `0` vanishes everywhere, since `μ` is positive on open sets.
+  -- Both integrals are nonnegative and add up to `0`, so both vanish.
   have hQ := integral_nonneg (μ := μ) (f := fun x ↦ ⟪Q u x, Q u x⟫)
     fun x ↦ real_inner_self_nonneg
   have hR := integral_nonneg (μ := μ) (f := fun x ↦ ⟪R u x, R u x⟫)
     fun x ↦ real_inner_self_nonneg
-  have hQ0 := (integral_eq_zero_iff_of_nonneg (f := fun x ↦ ⟪Q u x, Q u x⟫)
-    (fun x ↦ real_inner_self_nonneg)
-    (ContMDiffSection.integrable_inner (Or.inl (Q u).isClosed_tsupport.isCompact))).1
-      (by linarith)
-  have hR0 := (integral_eq_zero_iff_of_nonneg (f := fun x ↦ ⟪R u x, R u x⟫)
-    (fun x ↦ real_inner_self_nonneg)
-    (ContMDiffSection.integrable_inner (Or.inl (R u).isClosed_tsupport.isCompact))).1
-      (by linarith)
-  replace hQ0 := ((ContMDiffSection.continuous_inner _ _).ae_eq_iff_eq μ continuous_zero).1 hQ0
-  replace hR0 := ((ContMDiffSection.continuous_inner _ _).ae_eq_iff_eq μ continuous_zero).1 hR0
-  exact ⟨ContMDiffSection.ext fun x ↦ inner_self_eq_zero.1 (congr_fun hQ0 x),
-    ContMDiffSection.ext fun x ↦ inner_self_eq_zero.1 (congr_fun hR0 x)⟩
+  exact ⟨ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (μ := μ)
+      (Q u).isClosed_tsupport.isCompact (by linarith),
+    ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (μ := μ)
+      (R u).isClosed_tsupport.isCompact (by linarith)⟩
 
 end LinearMap
