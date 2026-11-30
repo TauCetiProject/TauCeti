@@ -316,8 +316,15 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 
 noncomputable instance : Ring (QuantizedEnvelopingAlgebra D q) :=
   inferInstanceAs (Ring (RingQuot (Rel D q)))
-noncomputable instance : Algebra K (QuantizedEnvelopingAlgebra D q) :=
-  inferInstanceAs (Algebra K (RingQuot (Rel D q)))
+/-- `QuantizedEnvelopingAlgebra D q` is an algebra over every commutative semiring `R` acting on
+`K`, for instance over `ℤ[v, v⁻¹]` when `K` is a field of fractions of it; for `R = K` this is the
+`K`-algebra structure of the quotient. -/
+noncomputable instance {R : Type*} [CommSemiring R] [Algebra R K] :
+    Algebra R (QuantizedEnvelopingAlgebra D q) :=
+  inferInstanceAs (Algebra R (RingQuot (Rel D q)))
+instance {R : Type*} [CommSemiring R] [Algebra R K] :
+    IsScalarTower R K (QuantizedEnvelopingAlgebra D q) :=
+  inferInstanceAs (IsScalarTower R K (RingQuot (Rel D q)))
 noncomputable instance : Inhabited (QuantizedEnvelopingAlgebra D q) := ⟨0⟩
 
 /-- The quotient algebra map from the free algebra onto `QuantizedEnvelopingAlgebra D q`. -/
@@ -405,6 +412,9 @@ theorem isUnit_k (y : Y) : IsUnit (k D q y) := ⟨kUnitsHom D q (.ofAdd y), rfl�
 @[simp] theorem k_pow (y : Y) (n : ℕ) : k D q y ^ n = k D q (n • y) := by
   have h := congrArg Units.val ((kUnitsHom D q).map_pow (.ofAdd y) n)
   simpa only [Units.val_pow_eq_pow_val, val_kUnitsHom, ← ofAdd_nsmul] using h.symm
+theorem kUnitsHom_zpow (y : Y) (n : ℤ) :
+    kUnitsHom D q (.ofAdd y) ^ n = kUnitsHom D q (.ofAdd (n • y)) := by
+  rw [← map_zpow, ofAdd_zsmul]
 theorem simpleK_pow (i : ι) (n : ℕ) : simpleK D q i ^ n = k D q (n • D.simpleTorus i) := by
   rw [simpleK_def, k_pow]
 theorem simpleKInv_pow (i : ι) (n : ℕ) :
