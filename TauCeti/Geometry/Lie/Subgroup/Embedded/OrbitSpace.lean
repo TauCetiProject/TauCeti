@@ -40,7 +40,8 @@ and the descent theorem for free proper actions
 (`ProperSMul.existsUnique_mpullback_quotientMk_eq_mextDerivₗ`) applies to `K`. If `α'` is a
 second such one-form, with the same `c`, then `α' - α` is the pullback of a one-form `γ` on
 `M ⧸ K`, and the descended two-forms differ by the exact form `dγ`
-(`TauCeti.Lie.EmbeddedLieSubgroupData.exists_mpullback_quotientMk_eq_sub_and_eq_add_mextDerivₗ`).
+(`TauCeti.Lie.EmbeddedLieSubgroupData.exists_mpullback_quotientMk_eq_sub_and_eq_add_mextDerivₗ`),
+which is `ProperSMul.exists_mpullback_quotientMk_eq_sub_and_eq_add_mextDerivₗ` applied to `K`.
 
 The motivating case is cotangent bundle reduction at a value `c` that is not fixed by the coadjoint
 action: `K` is the coadjoint stabilizer `G_c`, and `α = ⟨c, A⟩` for a principal connection `A` of
@@ -116,8 +117,9 @@ theorem contMDiff_orbitRel_map_of_le :
   rw [Setoid.map_of_le_comp_mk]
   exact ProperSMul.contMDiff_quotientMk
 
-/-- **The projection `M ⧸ K → M ⧸ G` is a submersion.** Its composite with the orbit projection
-`M → M ⧸ K` is the orbit projection `M → M ⧸ G`, which is a submersion. -/
+/-- **The projection `M ⧸ K → M ⧸ G` is a submersion**, for the charts of the quotient manifold
+theorem on both orbit spaces, those of `M ⧸ K` built from the embedded Lie subgroup structure `d`
+of `K`. -/
 theorem isSubmersion_orbitRel_map_of_le :
     letI := d.chartedSpace
     haveI := d.lieGroup
@@ -223,25 +225,9 @@ theorem exists_mpullback_quotientMk_eq_sub_and_eq_add_mextDerivₗ
   have := d.lieGroup
   have := d.finiteDimensional
   have := d.contMDiffSMul (I'' := I') (M := M)
-  let _ := ProperSMul.orbitRelQuotientChartedSpace 𝓘(ℝ, F) K I' M
-  have hπ := ProperSMul.isSubmersion_quotientMk (I := 𝓘(ℝ, F)) (G := K) (I' := I') (M := M)
-  intro β β' hβ hβ'
-  -- The difference `α' - α` is `K`-invariant and annihilates the `K`-orbit directions.
-  obtain ⟨γ, hγ, -⟩ := ProperSMul.existsUnique_mpullback_quotientMk_eq (I := 𝓘(ℝ, F)) (G := K)
-    (α := α' - α) (fun k ↦ by rw [map_sub, hα'inv, hαinv]) fun x v j hj ↦ by
-      obtain ⟨ξ, hξ⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ _).1 hj
-      rw [InfinitesimalAction.fundamental_apply] at hξ
-      obtain rfl : j = 0 := Subsingleton.elim j 0
-      have hv : v = ![fundamentalVectorField I' ξ x] := by
-        ext i
-        rw [Subsingleton.elim i 0, ← hξ]
-        rfl
-      simp [hv, d.apply_fundamentalVectorField_subgroup hα,
-        d.apply_fundamentalVectorField_subgroup hα']
-  refine ⟨γ, hγ, SmoothForm.mpullback_injective_of_surjective hπ.contMDiff Quotient.mk_surjective
-    (fun x ↦ hπ.surjective_mfderiv (by simp) x) ?_⟩
-  -- Both sides pull back to `dα'`, since `d` commutes with pullback.
-  rw [hβ', map_add, hβ, ← SmoothForm.mextDerivₗ_mpullback, hγ, map_sub, add_sub_cancel]
+  intro β β'
+  exact ProperSMul.exists_mpullback_quotientMk_eq_sub_and_eq_add_mextDerivₗ hαinv hα'inv
+    (d.apply_fundamentalVectorField_subgroup hα) (d.apply_fundamentalVectorField_subgroup hα')
 
 end Descent
 
