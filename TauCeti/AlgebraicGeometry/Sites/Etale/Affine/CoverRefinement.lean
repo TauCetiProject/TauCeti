@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.LimitCover
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.FiniteHypercovers
 
 import Mathlib.CategoryTheory.Sites.Equivalence
+import TauCeti.CategoryTheory.Sites.Hypercover.Zero
 
 /-!
 # Refinements of limit covers by affine étale stage covers
@@ -34,12 +35,9 @@ private theorem ofArrows_cover_of_iso_family {C : Type*} [Category* C]
     (h : ∀ l, g l ≫ e.hom = (eV l).hom ≫ f l)
     (cover : Sieve.ofArrows _ f ∈ J X) :
     Sieve.ofArrows _ g ∈ J Y := by
-  apply J.superset_covering _ (J.pullback_stable e.hom cover)
-  intro T k hk
-  obtain ⟨l, q, he⟩ := (Sieve.mem_ofArrows_iff _ _ _).mp hk
-  refine (Sieve.mem_ofArrows_iff _ _ _).mpr ⟨l, q ≫ (eV l).inv, ?_⟩
-  apply (cancel_mono e.hom).mp
-  rw [he, Category.assoc, h, Category.assoc, Iso.inv_hom_id_assoc]
+  rw [Sieve.ofArrows_eq_pullback_of_isPullback f
+    (p₂ := fun l ↦ (eV l).hom) (fun l ↦ IsPullback.of_vert_isIso ⟨h l⟩)]
+  exact J.pullback_stable e.hom cover
 
 namespace AlgebraicGeometry.Scheme
 
@@ -63,45 +61,22 @@ theorem exists_finite_cover_affineEtaleSourceTopology (X : Scheme.{u})
     rwa [Sieve.functorPushforward_inverse R e] at h
   obtain ⟨H, hH, hle⟩ := GrothendieckTopology.OneHypercoverFamily.IsGenerating.le
     (H := AffineEtale.finiteOneHypercoverFamily X) R' hR'
-  let E : PreZeroHypercover.{u} U :=
-    { I₀ := H.I₀
-      X := fun i ↦ L.obj (H.X i)
-      f := fun i ↦ L.map (H.f i) ≫ p.hom }
-  have hE : Sieve.ofArrows _ (fun i ↦ L.map (H.f i)) ∈ X.affineEtaleSourceTopology (L.obj V) := by
-    rw [← Sieve.functorPushforward_ofArrows]
-    exact (L.functorPushforward_mem_iff (AffineEtale.topology X)
-      X.affineEtaleSourceTopology).mpr H.mem₀
+  let H₀ := H.toPreOneHypercover.toPreZeroHypercover
+  let E : PreZeroHypercover.{u} U := (H₀.map L).pushforward p.hom
   refine ⟨E, ((AffineEtale.finiteOneHypercoverFamily_iff H).mp hH).1, ?_, ?_⟩
-  · have h := X.affineEtaleSourceTopology.pullback_stable p.inv hE
-    have hEq := Sieve.pullback_ofArrows_of_iso _ (fun i ↦ L.map (H.f i)) p.symm
-    erw [hEq] at h
-    exact h
-  · intro T a ha
-    obtain ⟨i, b, rfl⟩ := (Sieve.mem_ofArrows_iff _ _ _).mp ha
-    exact R.downward_closed (hle _ (Sieve.ofArrows_mk _ _ i)) b
-
-/-- The affine-source inclusion detects coverings defined by families of morphisms. -/
-theorem ofArrows_mem_affineEtaleSourceTopology_iff (X : Scheme.{u})
-    {V : X.AffineEtaleSource} {ι : Type*} {W : ι → X.AffineEtaleSource}
-    (g : ∀ l, W l ⟶ V) :
-    Sieve.ofArrows _ g ∈ X.affineEtaleSourceTopology V ↔
-      Sieve.ofArrows _ (fun l ↦ X.affineEtaleSource.ι.map (g l)) ∈
-        X.smallEtaleTopology (X.affineEtaleSource.ι.obj V) := by
-  rw [← Sieve.functorPushforward_ofArrows]
-  exact (X.affineEtaleSource.ι.functorPushforward_mem_iff _ _).symm
+  · unfold E
+    rw [PreZeroHypercover.sieve₀_pushforward_hom, PreZeroHypercover.sieve₀_map]
+    exact X.affineEtaleSourceTopology.pullback_stable p.inv
+      ((L.functorPushforward_mem_iff (AffineEtale.topology X)
+        X.affineEtaleSourceTopology).mpr H.mem₀)
+  · rw [PreZeroHypercover.sieve₀, Sieve.ofArrows, Sieve.generate_le_iff,
+      Presieve.ofArrows_le_iff]
+    intro l
+    exact hle _ (Sieve.ofArrows_mk _ _ l)
 
 end AlgebraicGeometry.Scheme
 
 namespace TauCeti.AlgebraicGeometry.Scheme
-
-private noncomputable def affineEtaleMapCompιIso {X Y : AffineScheme.{u}} (f : X ⟶ Y) :
-    (affineEtalePseudofunctor.map f.op.toLoc).toFunctor ⋙ X.obj.affineEtaleSource.ι ≅
-      Y.obj.affineEtaleSource.ι ⋙ (AffineScheme.forgetToScheme.map f).smallEtaleBaseChange := by
-  have : IsAffine (AffineScheme.forgetToScheme.obj X) := inferInstanceAs (IsAffine X.obj)
-  have : IsAffine (AffineScheme.forgetToScheme.obj Y) := inferInstanceAs (IsAffine Y.obj)
-  have : IsAffineHom (AffineScheme.forgetToScheme.map f) := isAffineHom_of_isAffine _
-  rw [affineEtalePseudofunctor_map_toFunctor]
-  exact (AffineScheme.forgetToScheme.map f).affineEtaleSourceBaseChangeCompιIso
 
 private theorem ofArrows_affineEtale_map_mem_iff {X Y : AffineScheme.{u}} (f : X ⟶ Y)
     {V : Y.obj.AffineEtaleSource} {ι : Type*} {W : ι → Y.obj.AffineEtaleSource}
@@ -114,22 +89,18 @@ private theorem ofArrows_affineEtale_map_mem_iff {X Y : AffineScheme.{u}} (f : X
       X.obj.smallEtaleTopology
         ((AffineScheme.forgetToScheme.map f).smallEtaleBaseChange.obj
           (Y.obj.affineEtaleSource.ι.obj V)) := by
-  erw [AlgebraicGeometry.Scheme.ofArrows_mem_affineEtaleSourceTopology_iff]
-  let e := affineEtaleMapCompιIso f
+  let Q := (affineEtalePseudofunctor.map f.op.toLoc).toFunctor
+  let ιX := X.obj.affineEtaleSource.ι
+  have hpush := (ιX.functorPushforward_mem_iff X.obj.affineEtaleSourceTopology
+    X.obj.smallEtaleTopology (S := Sieve.ofArrows _ (fun l ↦ Q.map (g l)))).symm
+  erw [Sieve.functorPushforward_ofArrows] at hpush
+  refine hpush.trans ?_
+  let e := Cat.Hom.toNatIso (affineEtalePseudofunctorInclusion.naturality f.op.toLoc)
   constructor
   · exact ofArrows_cover_of_iso_family _ _ _ (e.symm.app V) (fun l ↦ e.symm.app (W l))
       (fun l ↦ (e.inv.naturality (g l)))
   · exact ofArrows_cover_of_iso_family _ _ _ (e.app V) (fun l ↦ e.app (W l))
       (fun l ↦ (e.hom.naturality (g l)))
-
-private theorem comp_map_hom_of_compIso {A B C : Type*} [Category* A] [Category* B]
-    [Category* C] {Q : A ⥤ B} {L : B ⥤ C} {F : A ⥤ C} (e : Q ⋙ L ≅ F)
-    {V W : A} (g : W ⟶ V) {X Y : C} (f : Y ⟶ X) (eV : F.obj V ≅ X) (eW : F.obj W ≅ Y)
-    (h : F.map g ≫ eV.hom = eW.hom ≫ f) :
-    L.map (Q.map g) ≫ (e.app V ≪≫ eV).hom = (e.app W ≪≫ eW).hom ≫ f := by
-  -- Evaluating the comparison of composite functors leaves the two chosen object isomorphisms.
-  change (Q ⋙ L).map g ≫ (e.hom.app V ≫ eV.hom) = (e.hom.app W ≫ eW.hom) ≫ f
-  rw [← Category.assoc, e.hom.naturality, Category.assoc, h, Category.assoc]
 
 /-- Every affine-source covering sieve at the limit is refined by the base change of a
 finite covering family at a stage over any prescribed original stage. -/
@@ -163,22 +134,20 @@ theorem exists_affineEtaleStageCover {I : Type u} [SmallCategory I] [IsCofiltere
   let Q := (affineEtalePseudofunctor.map (D.map q).op.toLoc).toFunctor
   let eo := affineEtaleConeStageCompIso D q (c := c)
   let e' := eo.app V ≪≫ e
-  let E' : PreZeroHypercover.{u} (Q.obj V) :=
-    { I₀ := E.I₀, X := fun l ↦ Q.obj (W l), f := fun l ↦ Q.map (g l) }
+  let E₀ : PreZeroHypercover.{u} V := { I₀ := E.I₀, X := W, f := g }
+  let E' := E₀.map Q
   refine ⟨Over.mk (q ≫ a.hom), Q.obj V, e', E', hfinite,
     (ofArrows_affineEtale_map_mem_iff (D.map q) g).mpr hq, ?_⟩
-  intro T k hk
-  obtain ⟨l, t, rfl⟩ := (Sieve.mem_ofArrows_iff _ _ _).mp hk
+  rw [PreZeroHypercover.sieve₀, Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+  intro l
   have hl := hsub _ (Sieve.ofArrows_mk E.X E.f l)
-  have hEq := comp_map_hom_of_compIso eo (g l) (E.f l) e (eW l) (he l)
-  have hm : (t ≫ (affineEtaleConeStage D c j).map (Q.map (g l))) ≫ e'.hom =
-      (t ≫ (eo.app (W l) ≪≫ eW l).hom) ≫ E.f l := by
-    calc
-      _ = t ≫ ((affineEtaleConeStage D c j).map (Q.map (g l)) ≫ e'.hom) := Category.assoc _ _ _
-      _ = _ := (congrArg (t ≫ ·) hEq).trans (Category.assoc _ _ _).symm
-  -- Membership in the pulled-back sieve is membership after postcomposition by the comparison.
-  change R ((t ≫ (affineEtaleConeStage D c j).map (Q.map (g l))) ≫ e'.hom)
-  rw [hm]
-  exact R.downward_closed hl _
+  have hEq : (affineEtaleConeStage D c j).map (Q.map (g l)) ≫ e'.hom =
+      (eo.app (W l) ≪≫ eW l).hom ≫ E.f l := by
+    dsimp only [e', Iso.trans_hom, Iso.app_hom]
+    exact (eo.hom.naturality_assoc (g l) e.hom).trans <|
+      (congrArg ((eo.hom.app (W l)) ≫ ·) (he l)).trans (Category.assoc _ _ _).symm
+  have hmem : R ((affineEtaleConeStage D c j).map (Q.map (g l)) ≫ e'.hom) :=
+    (congrArg (fun k ↦ R.arrows k) hEq).mpr (R.downward_closed hl (eo.app (W l) ≪≫ eW l).hom)
+  exact hmem
 
 end TauCeti.AlgebraicGeometry.Scheme
