@@ -26,7 +26,7 @@ morphism `Spec B ⟶ Spec k` of a `k`-algebra `B` is locally of finite type exac
 finite type over `k` (`LocallyOfFiniteType.Spec_algebraMap_iff`, a case of
 `LocallyOfFiniteType.SpecMap_iff` for any ring map), and it is registered as an instance in the
 finite-type case (`LocallyOfFiniteType.Spec_algebraMap`), also after lifting both rings to a higher
-universe (`LocallyOfFiniteType.Spec_map_ulift_algebraMap`).
+universe (`LocallyOfFiniteType.SpecMap_ulift_algebraMap`).
 
 This complements Mathlib's `Scheme.Hom.closedPoints_subset_preimage_closedPoints` with the
 lifting direction, needed to compare rational and topological orbit images.
@@ -93,7 +93,7 @@ instance _root_.AlgebraicGeometry.LocallyOfFiniteType.Spec_algebraMap {k B : Typ
 
 /-- The morphism `Spec (ULift B) ⟶ Spec (ULift k)` induced by the structure map of a `k`-algebra
 `B` of finite type, lifted to a higher universe, is locally of finite type. -/
-instance _root_.AlgebraicGeometry.LocallyOfFiniteType.Spec_map_ulift_algebraMap {k B : Type v}
+instance _root_.AlgebraicGeometry.LocallyOfFiniteType.SpecMap_ulift_algebraMap {k B : Type v}
     [CommRing k] [CommRing B] [Algebra k B] [Algebra.FiniteType k B] :
     LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (algebraMap k B).ulift.{u, u})) :=
   (LocallyOfFiniteType.SpecMap_iff _).mpr

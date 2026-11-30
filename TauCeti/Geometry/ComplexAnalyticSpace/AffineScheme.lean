@@ -38,7 +38,7 @@ classes vanishing at `z`. It is injective (`Ideal.toSpecQuotient_base_injective`
 exactly the set of closed points of the spectrum (`Ideal.range_toSpecQuotient_base`); surjectivity
 onto the closed points is Hilbert's Nullstellensatz
 (`MvPolynomial.isMaximal_iff_eq_vanishingIdeal_singleton`). The preimage of the basic open set of
-a polynomial class is the open set where the polynomial does not vanish
+a polynomial class is the set where the polynomial does not vanish
 (`Ideal.preimage_toSpecQuotient_base_basicOpen`).
 
 Since `ULift ℂ` is algebraically closed, Mathlib's `AlgebraicGeometry.pointEquivClosedPoint`
@@ -292,8 +292,9 @@ theorem range_toSpecQuotient_base (I : Ideal 𝒫) :
   rw [toSpecQuotient_mem_asIdeal_iff, Homeomorph.apply_symm_apply, ← hmem, hz]
   simp
 
-/-- **Principal algebraic opens are analytic opens.** The preimage under the comparison of the
-basic open set of a polynomial class is the set of points where the polynomial does not vanish. -/
+/-- **The preimage of a basic open set is the nonvanishing locus.** The preimage under the
+comparison of the basic open set of a polynomial class is the set of points where the polynomial
+does not vanish. -/
 theorem preimage_toSpecQuotient_base_basicOpen (I : Ideal 𝒫) (p : 𝒫) :
     (toSpecQuotient.{u} I).left.base ⁻¹'
         (PrimeSpectrum.basicOpen (ULift.up (Ideal.Quotient.mk I p)) :

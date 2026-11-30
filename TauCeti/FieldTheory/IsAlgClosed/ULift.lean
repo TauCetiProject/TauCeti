@@ -11,27 +11,33 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 /-!
 # The universe lift of an algebraically closed field
 
-The universe lift `ULift k` of an algebraically closed field `k` is algebraically closed.
-Mathlib's `IsAlgClosed.of_ringEquiv` only transports algebraic closedness between fields in the
-same universe, so it does not apply to `ULift.{v} k` for an arbitrary universe `v`. Instead, a
-polynomial over `ULift k` is mapped to `k` along `ULift.ringEquiv`, a root is found there, and it
-is lifted back. This lets results over an algebraically closed base field, such as
-`AlgebraicGeometry.pointEquivClosedPoint`, be applied over `ULift ℂ` in every universe.
+Algebraic closedness transports along a ring isomorphism between fields in possibly different
+universes (`IsAlgClosed.of_ringEquiv'`); Mathlib's `IsAlgClosed.of_ringEquiv` only transports it
+between fields in the same universe. A polynomial is mapped back along the isomorphism, a root is
+found there, and it is transported forward. In particular the universe lift `ULift k` of an
+algebraically closed field `k` is algebraically closed (`IsAlgClosed.ulift`). This lets results
+over an algebraically closed base field, such as `AlgebraicGeometry.pointEquivClosedPoint`, be
+applied over `ULift ℂ` in every universe.
 -/
 
 public section
 
-universe v
+universe u v
+
+/-- Algebraic closedness transports along a ring isomorphism between fields in possibly
+different universes. -/
+theorem IsAlgClosed.of_ringEquiv' {k : Type u} {k' : Type v} [Field k] [Field k']
+    (e : k ≃+* k') [IsAlgClosed k] : IsAlgClosed k' :=
+  IsAlgClosed.of_exists_root _ fun p _ hirr ↦ by
+    obtain ⟨x, hx⟩ := IsAlgClosed.exists_root (p.map e.symm.toRingHom)
+      (by
+        rw [Polynomial.degree_map_eq_of_injective e.symm.injective]
+        exact (Polynomial.degree_pos_of_irreducible hirr).ne')
+    refine ⟨e x, e.symm.injective ?_⟩
+    rw [map_zero, ← RingEquiv.coe_toRingHom, ← Polynomial.eval₂_hom, RingEquiv.coe_toRingHom,
+      RingEquiv.symm_apply_apply]
+    exact (Polynomial.eval_map _ _).symm.trans hx
 
 /-- **The universe lift of an algebraically closed field is algebraically closed.** -/
-instance IsAlgClosed.ulift {k : Type*} [Field k] [IsAlgClosed k] : IsAlgClosed (ULift.{v} k) :=
-  IsAlgClosed.of_exists_root _ fun p _ hirr ↦ by
-    let e : ULift.{v} k ≃+* k := ULift.ringEquiv
-    obtain ⟨x, hx⟩ := IsAlgClosed.exists_root (p.map e.toRingHom)
-      (by
-        rw [Polynomial.degree_map_eq_of_injective e.injective]
-        exact (Polynomial.degree_pos_of_irreducible hirr).ne')
-    refine ⟨ULift.up x, e.injective ?_⟩
-    rw [map_zero, ← RingEquiv.coe_toRingHom, ← Polynomial.eval₂_hom]
-    -- `e (ULift.up x)` is `x` by definition of `ULift.ringEquiv`.
-    exact (Polynomial.eval_map _ _).symm.trans hx
+instance IsAlgClosed.ulift {k : Type u} [Field k] [IsAlgClosed k] : IsAlgClosed (ULift.{v} k) :=
+  .of_ringEquiv' ULift.ringEquiv.symm
