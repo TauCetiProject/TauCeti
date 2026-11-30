@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.NormalSubbundle
 public import TauCeti.Topology.VectorBundle.Orientation.LocalSystem
 
@@ -40,7 +39,7 @@ The computation of the homology across a level gives the negative normal spaces 
 structures of arbitrary local frames, indexed by any finite type, so the isomorphism
 `o(ν⁻_g) ≅ o(ν⁻_{g'})` is stated for any such frames. It induces
 `Hₚ(S; o(ν⁻_g) ⊗ R) ≅ Hₚ(S; o(ν⁻_{g'}) ⊗ R)`, in every degree and over every ring `R`, `ℤ`
-included (`negativeNormalSpaceTwistedHomologyIso`).
+included (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientIso`).
 
 ## Main definitions
 
@@ -48,8 +47,6 @@ In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
 
 * `negativeNormalSpaceSignLocalSystemIso`: the isomorphism between the orientation local systems
   of the negative normal bundles of two fibre metrics, for any local frames.
-* `negativeNormalSpaceTwistedHomologyIso`: the isomorphism between the homologies of `S` with
-  coefficients in these orientation local systems, over every ring.
 
 ## Main results
 
@@ -59,8 +56,6 @@ In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
   one induced by projecting along the positive normal spaces of `g`.
 * `nonempty_vectorBundleOrientation_negativeNormalSpace_iff`: the negative normal bundles of two
   fibre metrics are orientable together.
-* `negativeNormalSpaceTwistedHomologyIso_hom`: the isomorphism of twisted homologies is the map
-  induced by the isomorphism of orientation local systems.
 
 ## References
 
@@ -78,11 +73,11 @@ noncomputable section
 
 namespace TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
 
-universe u uE uS w
+universe u w
 
-variable {E : Type uE} {H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  {E' H' : Type*} {S : Type uS} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S]
   {f : M → ℝ} {n : ℕ∞ω} {i : SmoothEmbedding J I n S M} (hn : n ≠ 0)
   [I.Boundaryless] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
@@ -252,111 +247,5 @@ theorem nonempty_vectorBundleOrientation_negativeNormalSpace_iff
     (φ := fun s ↦ (h.negativeNormalSpaceEquiv hn g.toRiemannianMetric
       g'.toRiemannianMetric s).toContinuousLinearEquiv) (by simp)
     (h.continuous_negativeNormalSpaceEquiv hn hk hf hdim g' g hr)
-
-open CategoryTheory LocalCoefficientSystem in
-/-- **The twisted homology of a Morse–Bott submanifold does not depend on the fibre metric.** In
-the setting of `negativeNormalSpaceSignLocalSystemIso`, the homology of `S` with coefficients in
-the orientation local systems of the negative normal bundles relative to `g` and to `g'` is the
-same, `Hₚ(S; o(ν⁻_g) ⊗ R) ≅ Hₚ(S; o(ν⁻_{g'}) ⊗ R)`, in every degree `p` and over every ring `R`,
-`ℤ` included: it is the map induced by the isomorphism of orientation local systems. -/
-def negativeNormalSpaceTwistedHomologyIso
-    (h : i.IsNondegenerateCriticalSubmanifold f) (hk : k + 1 ≤ n)
-    (hf : ∀ s, ContMDiffAt I 𝓘(ℝ) (k + 2) f (i s))
-    (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')
-    (g g' : haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
-      haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
-      letI := i.normalSpaceFiberBundle hn hdim
-      letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn)
-    {κ : Type w} [Fintype κ]
-    (hV : haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
-      haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
-      haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
-      letI := i.normalSpaceFiberBundle hn hdim
-      letI := i.normalSpaceVectorBundle hn hdim
-      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g.toRiemannianMetric))
-    (hV' : haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
-      haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
-      haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
-      letI := i.normalSpaceFiberBundle hn hdim
-      letI := i.normalSpaceVectorBundle hn hdim
-      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g'.toRiemannianMetric))
-    (p : ℕ) :
-    haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
-    haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
-    haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
-    letI := i.normalSpaceFiberBundle hn hdim
-    letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-    letI := hV.fiberBundle
-    haveI := hV.vectorBundle
-    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
-    letI := hV'.fiberBundle
-    haveI := hV'.vectorBundle
-    -- The universe of the coefficient modules is fixed as `max u uE w`, so that it is the one of
-    -- the orientation local systems, which unification does not infer.
-    twistedHomology.{u, uS, max u uE w} (VectorBundleOrientationCover.signLocalSystem (κ → ℝ)
-        (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) R
-        (finrank_fintype_fun_eq_card ℝ).symm) p ≅
-      twistedHomology.{u, uS, max u uE w} (VectorBundleOrientationCover.signLocalSystem (κ → ℝ)
-        (fun s ↦ h.negativeNormalSpace hn g'.toRiemannianMetric s) R
-        (finrank_fintype_fun_eq_card ℝ).symm) p :=
-  haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
-  haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
-  haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
-  letI := i.normalSpaceFiberBundle hn hdim
-  letI := i.normalSpaceVectorBundle hn hdim
-  letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-  letI := hV.fiberBundle
-  haveI := hV.vectorBundle
-  letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
-  letI := hV'.fiberBundle
-  haveI := hV'.vectorBundle
-  asIso (twistedHomologyCoefficientMap
-    (h.negativeNormalSpaceSignLocalSystemIso hn R hk hf hdim g g' hV hV').hom p)
-
-open CategoryTheory LocalCoefficientSystem in
-/-- The isomorphism between the homologies of `S` with coefficients in the orientation local
-systems of the negative normal bundles of two fibre metrics is the map induced by the isomorphism
-of these local systems (`negativeNormalSpaceSignLocalSystemIso`). -/
-@[simp]
-theorem negativeNormalSpaceTwistedHomologyIso_hom
-    (h : i.IsNondegenerateCriticalSubmanifold f) (hk : k + 1 ≤ n)
-    (hf : ∀ s, ContMDiffAt I 𝓘(ℝ) (k + 2) f (i s))
-    (hdim : finrank ℝ P = finrank ℝ E - finrank ℝ E')
-    (g g' : haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
-      haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
-      letI := i.normalSpaceFiberBundle hn hdim
-      letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn)
-    {κ : Type w} [Fintype κ]
-    (hV : haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
-      haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
-      haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
-      letI := i.normalSpaceFiberBundle hn hdim
-      letI := i.normalSpaceVectorBundle hn hdim
-      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g.toRiemannianMetric))
-    (hV' : haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
-      haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
-      haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
-      letI := i.normalSpaceFiberBundle hn hdim
-      letI := i.normalSpaceVectorBundle hn hdim
-      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g'.toRiemannianMetric))
-    (p : ℕ) :
-    haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
-    haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
-    haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
-    letI := i.normalSpaceFiberBundle hn hdim
-    letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-    letI := hV.fiberBundle
-    haveI := hV.vectorBundle
-    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
-    letI := hV'.fiberBundle
-    haveI := hV'.vectorBundle
-    (h.negativeNormalSpaceTwistedHomologyIso hn R hk hf hdim g g' hV hV' p).hom =
-      twistedHomologyCoefficientMap
-        (h.negativeNormalSpaceSignLocalSystemIso hn R hk hf hdim g g' hV hV').hom p :=
-  (rfl)
 
 end TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold

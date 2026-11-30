@@ -85,9 +85,10 @@ vector bundle of rank `r j`; such frames exist exactly when `r j` is the Morse i
 `IsNondegenerateCriticalSubmanifold.hasLocalContMDiffSubbundleFrames_negativeNormalSpace`).
 The negative normal spaces depend on the fibre metrics `g j`, but the twisted Betti numbers do
 not: the negative normal bundles of two metrics are isomorphic, and so are their orientation local
-systems and the twisted homologies over every ring (in the namespace
-`TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`,
-`negativeNormalSpaceTwistedHomologyIso`), whence `twistedBettiNumber_congr_metric`.
+systems (in the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`,
+`negativeNormalSpaceSignLocalSystemIso`), and so are the twisted homologies over every ring
+(`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientIso`), whence
+`twistedBettiNumber_congr_metric`.
 So the counts `cₙ` do not depend on the metrics.
 The manifolds, the pieces, the model space `E` of `M` and the coefficient field lie in one
 universe. The band computation reads `ν⁻ j` through frames relabelled by `ULift (Fin (r j))`, whose
@@ -262,9 +263,10 @@ theorem twistedBettiNumber_congr_metric
   have : IsManifold (J j) (∞ + 1) (S j) := by
     simpa using (inferInstance : IsManifold (J j) ∞ (S j))
   rw [twistedBettiNumber_def, twistedBettiNumber_def]
-  exact ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpaceTwistedHomologyIso hn K
-    (k := ∞) (by simp) (fun s ↦ (h.contMDiff (i j s)).of_le (by simp)) (hdim j) (g j) (g' j)
-    (hV j) (hV' j) k).toLinearEquiv.finrank_eq
+  exact (twistedHomologyCoefficientIso
+    ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpaceSignLocalSystemIso hn K
+      (k := ∞) (by simp) (fun s ↦ (h.contMDiff (i j s)).of_le (by simp)) (hdim j) (g j) (g' j)
+      (hV j) (hV' j)) k).toLinearEquiv.finrank_eq
 
 omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
   [∀ j, (J j).Boundaryless] in
