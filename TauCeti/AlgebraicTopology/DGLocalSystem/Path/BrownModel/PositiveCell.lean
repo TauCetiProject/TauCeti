@@ -23,8 +23,9 @@ the skeleta of `C`, and the comparison is a quasi-isomorphism as soon as it is o
 pieces
 (`BrownModel.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_forall_exists`
 in the namespace `TauCeti`). This file proves the cellular statement from which the cases of that
-hypothesis in every positive dimension `m + 1` are to be derived, once the graded piece of Brown's
-model of index `m + 1` is identified with the coefficient vectors on the `(m + 1)`-cells.
+hypothesis in every positive dimension `m + 1` are derived, once the graded piece of Brown's
+model of index `m + 1` is identified with the coefficient vectors on the `(m + 1)`-cells
+(`TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.QuasiIso`).
 
 Choose a Moore path from `b` to the centre of each `(m + 1)`-cell `j`, and let `cⱼ` be the cube of
 paths that follows it and then the radial segments of the disk of `j`
@@ -369,8 +370,9 @@ over the `m`-skeleton.
 This is the cellular statement from which the case of index `m + 1` of the hypothesis `hgr` of
 `BrownModel.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_forall_exists`
 (in the namespace `TauCeti`), for Brown's model with coefficients in the DG local system of `p`, is
-to be derived, once the graded piece of index `m + 1` of that model is identified with the
-coefficient vectors on the `(m + 1)`-cells. For the inclusion of a point it is
+derived in `TauCeti.exists_coefficientDifferential_eq_and_brownModel_fibrationComparison_add_eq`,
+once the graded piece of index `m + 1` of that model is identified with the coefficient vectors on
+the `(m + 1)`-cells. For the inclusion of a point it is
 `exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFromChainSkeleton_succ`. -/
 theorem exists_mapRange_eq_and_coefficientPairing_add_differential_sub_mem_preimageSkeleton_succ
     (y : cell C (m + 1) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R)
