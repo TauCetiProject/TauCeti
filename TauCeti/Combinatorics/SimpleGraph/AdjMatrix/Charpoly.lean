@@ -48,13 +48,16 @@ that of the graph induced on the other vertices. -/
 theorem charpoly_adjMatrix_of_degree_eq_zero (R : Type*) [CommRing R] {v : V}
     (hv : G.degree v = 0) :
     (G.adjMatrix R).charpoly = X * ((G.induce ({v}ᶜ : Set V)).adjMatrix R).charpoly := by
-  have hcol (w : V) (_ : w ≠ v) : G.adjMatrix R w v = 0 :=
-    ite_eq_right_iff.2 fun h ↦ absurd h.symm ((G.degree_eq_zero v).1 hv w)
-  rw [charpoly_eq_X_sub_C_mul_charpoly_toSquareBlockProp hcol,
-    ← charpoly_reindex (Equiv.subtypeEquivRight fun _ ↦ Set.mem_compl_singleton_iff.symm)]
-  -- The reindexed block of `A` off `v` is the adjacency matrix of the induced graph by
-  -- definition, so `congr 1` closes that factor and leaves the entry `A v v = 0`.
-  congr 1
-  simp
+  have hcol (w : V) (_ : w ≠ v) : G.adjMatrix R w v = 0 := by
+    simp [adjMatrix_apply, G.adj_comm w v, (G.degree_eq_zero v).1 hv w]
+  let e : {w // w ≠ v} ≃ ({v}ᶜ : Set V) :=
+    Equiv.subtypeEquivRight fun _ ↦ Set.mem_compl_singleton_iff.symm
+  -- The block of `A` off `v`, reindexed by `e`, is the adjacency matrix of the induced graph.
+  have hblock : reindex e e ((G.adjMatrix R).toSquareBlockProp (· ≠ v)) =
+      (G.induce ({v}ᶜ : Set V)).adjMatrix R := by
+    ext i j
+    simp [e, reindex_apply, toSquareBlockProp_def, adjMatrix_apply]
+  rw [charpoly_eq_X_sub_C_mul_charpoly_toSquareBlockProp hcol, ← charpoly_reindex e, hblock]
+  simp [adjMatrix_apply]
 
 end SimpleGraph
