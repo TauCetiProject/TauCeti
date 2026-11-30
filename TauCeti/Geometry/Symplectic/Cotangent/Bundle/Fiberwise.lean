@@ -25,6 +25,8 @@ constructions.
   `α`. It satisfies `τ_α^*λ = λ + π^*α` and `τ_α^*ω = ω - π^*dα`, where `π : T*M → M` is the
   bundle projection. Hence `τ_α` preserves `ω` exactly when `α` is closed
   (`TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_symplecticForm_eq_self_iff`).
+  Pointwise, `τ_α` preserves `ω` at every covector over a point where `dα` vanishes:
+  `TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_symplecticForm_apply_eq_self`
 * The **fibre dilation** by a nonzero real number `c`, `p ↦ c • p`: this is
   `TauCeti.vectorBundleScalarDiffeomorph` for the constant function `c`. It satisfies
   `(c •)^*λ = c • λ` and `(c •)^*ω = c • ω`. For `c = -1` this is the fibre negation, which
@@ -157,6 +159,20 @@ theorem mpullback_vectorBundleTranslateDiffeomorph_symplecticForm_eq_self_iff
   rw [mpullback_vectorBundleTranslateDiffeomorph_symplecticForm, sub_eq_self,
     map_eq_zero_iff _ SmoothForm.mpullback_proj_injective, SmoothForm.isClosed_def,
     ← mextDerivₗ_apply I 1 α, ZeroMemClass.coe_eq_zero]
+
+/-- **Fibre translation preserves the canonical symplectic form where the one-form is closed.** At
+a covector over a point where the exterior derivative of `α` vanishes, translating the fibres of
+the cotangent bundle by `α` pulls the canonical symplectic form back to itself. -/
+theorem mpullback_vectorBundleTranslateDiffeomorph_symplecticForm_apply_eq_self
+    (α : SmoothForm I M ℝ 1) {z : CotangentBundle I M} (hz : (mextDerivₗ I 1 α).val z.proj = 0) :
+    (SmoothForm.mpullback _
+        (vectorBundleTranslateDiffeomorph (SmoothForm.degreeOneEquiv α)
+          (SmoothForm.degreeOneEquiv α).contMDiff).contMDiff (symplecticForm I M)).val z =
+      (symplecticForm I M).val z := by
+  have hd : mextDeriv α.val z.proj = 0 := by simpa using hz
+  rw [mpullback_vectorBundleTranslateDiffeomorph_symplecticForm]
+  ext v
+  simp [SmoothForm.coe_mpullback, mpullback_apply, hd]
 
 end Symplectic
 

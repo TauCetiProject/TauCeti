@@ -210,7 +210,7 @@ Jacobson radical of `S`. If for every `n` the kernel of `J ⊗[R] M → M` comes
 `(J ⊓ I ^ n) ⊗[R] M`, then `M` is flat over `R`: by Artin–Rees and Krull's intersection theorem. -/
 private theorem Flat.of_forall_mem_range_rTensor_inclusion_inf_pow [IsNoetherianRing R]
     {S : Type*} [CommRing S] [IsNoetherianRing S] [Algebra R S] [Module S M] [IsScalarTower R S M]
-    [Module.Finite S M] {I : Ideal R} (hIS : I.map (algebraMap R S) ≤ (⊥ : Ideal S).jacobson)
+    [Module.Finite S M] {I : Ideal R} (hIS : I.map (algebraMap R S) ≤ Ring.jacobson S)
     (hker : ∀ (n : ℕ) (J : Ideal R) (t : J ⊗[R] M), J.subtype.rTensor M t = 0 →
       t ∈ range ((Submodule.inclusion (inf_le_left : J ⊓ I ^ n ≤ J)).rTensor M)) :
     Flat R M := by
@@ -228,8 +228,7 @@ private theorem Flat.of_forall_mem_range_rTensor_inclusion_inf_pow [IsNoetherian
     have hle (n : ℕ) : (I ^ n • ⊤ : Submodule R (M ⊗[R] J)) ≤
         (IS ^ n • (⊤ : Submodule S (M ⊗[R] J))).restrictScalars R := by
       rw [← Ideal.map_pow, Ideal.smul_restrictScalars, Submodule.restrictScalars_top]
-    have hbot := Ideal.iInf_pow_smul_eq_bot_of_le_jacobson IS
-      (by simpa only [Ideal.jacobson_bot] using hIS) (M := M ⊗[R] J)
+    have hbot := Ideal.iInf_pow_smul_eq_bot_of_le_jacobson IS hIS (M := M ⊗[R] J)
     have : TensorProduct.comm R J M t ∈ ⨅ n : ℕ, IS ^ n • (⊤ : Submodule S (M ⊗[R] J)) :=
       Submodule.mem_iInf _ |>.mpr fun n ↦ hle n (hcomm n)
     simpa [hbot] using this
@@ -266,7 +265,7 @@ Jacobson radical of `S`. If `M ⧸ I ^ n M` is flat over `R ⧸ I ^ n` for every
 over `R`. -/
 theorem Flat.of_forall_flat_quotient_pow [IsNoetherianRing R] {S : Type*} [CommRing S]
     [IsNoetherianRing S] [Algebra R S] [Module S M] [IsScalarTower R S M] [Module.Finite S M]
-    {I : Ideal R} (hIS : I.map (algebraMap R S) ≤ (⊥ : Ideal S).jacobson)
+    {I : Ideal R} (hIS : I.map (algebraMap R S) ≤ Ring.jacobson S)
     (hflat : ∀ n, Flat (R ⧸ I ^ n) (M ⧸ I ^ n • (⊤ : Submodule R M))) : Flat R M :=
   of_forall_mem_range_rTensor_inclusion_inf_pow hIS fun n _ _ ht ↦
     have := hflat n
@@ -276,7 +275,7 @@ theorem Flat.of_forall_flat_quotient_pow [IsNoetherianRing R] {S : Type*} [CommR
 only if `M ⧸ I ^ n M` is flat over `R ⧸ I ^ n` for every `n`. -/
 theorem flat_iff_forall_flat_quotient_pow [IsNoetherianRing R] {S : Type*} [CommRing S]
     [IsNoetherianRing S] [Algebra R S] [Module S M] [IsScalarTower R S M] [Module.Finite S M]
-    {I : Ideal R} (hIS : I.map (algebraMap R S) ≤ (⊥ : Ideal S).jacobson) :
+    {I : Ideal R} (hIS : I.map (algebraMap R S) ≤ Ring.jacobson S) :
     Flat R M ↔ ∀ n, Flat (R ⧸ I ^ n) (M ⧸ I ^ n • (⊤ : Submodule R M)) :=
   ⟨fun _ _ ↦ inferInstance, Flat.of_forall_flat_quotient_pow hIS⟩
 
@@ -291,7 +290,7 @@ injective, that is `Tor₁ᴿ(R ⧸ I, M) = 0`, and `M ⧸ I M` is flat over `R 
 @[stacks 00MK "with `I S` in the Jacobson radical in place of a local homomorphism"]
 theorem Flat.of_subtype_rTensor_injective [IsNoetherianRing R] {S : Type*} [CommRing S]
     [IsNoetherianRing S] [Algebra R S] [Module S M] [IsScalarTower R S M] [Module.Finite S M]
-    (hIS : I.map (algebraMap R S) ≤ (⊥ : Ideal S).jacobson)
+    (hIS : I.map (algebraMap R S) ≤ Ring.jacobson S)
     (hI : Function.Injective (I.subtype.rTensor M)) : Flat R M :=
   of_forall_mem_range_rTensor_inclusion_inf_pow hIS fun n _ _ ht ↦
     I.mem_range_rTensor_inclusion_inf_pow hI n ht
@@ -337,7 +336,7 @@ This is the local flatness criterion with quotient flatness expressed as a tenso
 theorem Flat.of_lTensor_injective [IsNoetherianRing R]
     {S : Type*} [CommRing S] [Algebra R S] [Module S M] [IsScalarTower R S M]
     [IsNoetherianRing S] [Module.Finite S M] (I : Ideal R)
-    (hIS : I.map (algebraMap R S) ≤ (⊥ : Ideal S).jacobson)
+    (hIS : I.map (algebraMap R S) ≤ Ring.jacobson S)
     (h : ∀ (N : Type uTensorCriterion) [AddCommGroup N] [Module R N],
       (∀ r ∈ I, ∀ n : N, r • n = 0) →
         ∀ N' : Submodule R N, Function.Injective (N'.subtype.lTensor M))
@@ -355,7 +354,7 @@ over `S`. -/
 theorem Flat.of_flat_quotient_map {S T : Type*} [CommRing S] [IsNoetherianRing S]
     [Algebra R S] [Module S M] [IsScalarTower R S M] [CommRing T] [IsNoetherianRing T]
     [Algebra S T] [Module T M] [IsScalarTower S T M] [Module.Finite T M] [Flat R M] {J : Ideal R}
-    (hJ : (J.map (algebraMap R S)).map (algebraMap S T) ≤ (⊥ : Ideal T).jacobson)
+    (hJ : (J.map (algebraMap R S)).map (algebraMap S T) ≤ Ring.jacobson T)
     [Flat (S ⧸ J.map (algebraMap R S)) (M ⧸ J.map (algebraMap R S) • (⊤ : Submodule S M))] :
     Flat S M :=
   of_subtype_rTensor_injective hJ (map_subtype_rTensor_injective J)
@@ -371,7 +370,7 @@ flat over `R`. -/
 @[stacks 00ML "the case of a principal ideal"]
 theorem Flat.of_flat_quotSMulTop [IsNoetherianRing R] {S : Type*} [CommRing S]
     [IsNoetherianRing S] [Algebra R S] [Module S M] [IsScalarTower R S M] [Module.Finite S M]
-    (hx : algebraMap R S x ∈ (⊥ : Ideal S).jacobson) (reg : IsSMulRegular M x)
+    (hx : algebraMap R S x ∈ Ring.jacobson S) (reg : IsSMulRegular M x)
     [Flat (R ⧸ Ideal.span {x}) (QuotSMulTop x M)] : Flat R M := by
   have : Flat (R ⧸ Ideal.span {x}) (M ⧸ Ideal.span {x} • (⊤ : Submodule R M)) :=
     .of_linearEquiv ((Submodule.quotEquivOfEq _ _ (Submodule.ideal_span_singleton_smul x ⊤)
@@ -390,14 +389,14 @@ theorem Flat.of_flat_quotSMulTop_of_isLocalHom [IsLocalRing R] [IsNoetherianRing
     (hx : x ∈ IsLocalRing.maximalIdeal R) (reg : IsSMulRegular M x)
     [Flat (R ⧸ Ideal.span {x}) (QuotSMulTop x M)] : Flat R M :=
   of_flat_quotSMulTop (S := S) (by
-    rw [IsLocalRing.jacobson_eq_maximalIdeal ⊥ bot_ne_top]
+    rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
     exact map_nonunit (algebraMap R S) x hx) reg
 
 /-- For an `M`-regular element `x` as in `Module.Flat.of_flat_quotSMulTop`, `M ⧸ x M` is flat over
 `R ⧸ (x)` if and only if `M` is flat over `R`. -/
 theorem flat_quotSMulTop_iff_flat [IsNoetherianRing R] {S : Type*} [CommRing S]
     [IsNoetherianRing S] [Algebra R S] [Module S M] [IsScalarTower R S M] [Module.Finite S M]
-    (hx : algebraMap R S x ∈ (⊥ : Ideal S).jacobson) (reg : IsSMulRegular M x) :
+    (hx : algebraMap R S x ∈ Ring.jacobson S) (reg : IsSMulRegular M x) :
     Flat (R ⧸ Ideal.span {x}) (QuotSMulTop x M) ↔ Flat R M :=
   ⟨fun _ ↦ Flat.of_flat_quotSMulTop hx reg, fun _ ↦ inferInstance⟩
 
@@ -410,7 +409,7 @@ flat over `R`, then so is `M`. Unlike `Module.Flat.of_flat_quotSMulTop`, the ele
 come from `R`, and `R` need not be Noetherian. -/
 theorem Flat.of_flat_quotSMulTop_of_isSMulRegular {S : Type*} [CommRing S] [IsNoetherianRing S]
     [Algebra R S] [Module S M] [IsScalarTower R S M] [Module.Finite S M] {x : S}
-    (hx : x ∈ (⊥ : Ideal S).jacobson) (reg : IsSMulRegular M x)
+    (hx : x ∈ Ring.jacobson S) (reg : IsSMulRegular M x)
     [Flat R (QuotSMulTop x M)] : Flat R M := by
   refine Flat.iff_lTensor_injective.mpr fun I hI ↦ ?_
   have : Module.Finite R I := Module.Finite.iff_fg.mpr hI
@@ -430,7 +429,7 @@ theorem Flat.of_flat_quotSMulTop_of_isSMulRegular {S : Type*} [CommRing S] [IsNo
     | add a b ha hb => simp [ha, hb, smul_add]
   refine Submodule.eq_bot_of_le_smul_of_le_jacobson (Ideal.span {x}) _
     (IsNoetherian.noetherian _) (fun k hk ↦ ?_)
-    (by rwa [Ideal.span_singleton_le_iff_mem, ← Ideal.jacobson_bot])
+    ((Ideal.span_singleton_le_iff_mem _).mpr hx)
   -- The image of `k` in `(M ⧸ x M) ⊗ I` dies in `(M ⧸ x M) ⊗ R`, hence vanishes by flatness.
   have hπk : π.rTensor I k = 0 := by
     apply Flat.lTensor_preserves_injective_linearMap (M := QuotSMulTop x M) I.subtype
@@ -467,7 +466,7 @@ theorem RingHom.Flat.of_comp_of_map_maximalIdeal_eq {R S T : Type*} [CommRing R]
   have hg' : (maximalIdeal R).map (algebraMap R S) = maximalIdeal S := hg
   rw [← hg'] at this
   refine Module.Flat.of_flat_quotient_map (R := R) (M := T) (T := T) (J := maximalIdeal R) ?_
-  rw [IsLocalRing.jacobson_eq_maximalIdeal ⊥ bot_ne_top]
+  rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
   exact (Ideal.map_mono hg.le).trans (map_maximalIdeal_le f)
 
 open IsLocalRing RingTheory.Sequence Pointwise
