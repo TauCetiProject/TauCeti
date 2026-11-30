@@ -183,7 +183,7 @@ section Coordinates
 variable (s : Finset ι)
 
 /-- The coordinates `zₖ`, `k ∈ s`, of `ℂ^ι = ℝ^ι × ℝ^ι`. -/
-@[expose] noncomputable def finsetCoord :
+noncomputable def finsetCoord :
     (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] EuclideanSpace ℝ s × EuclideanSpace ℝ s :=
   LinearMap.toContinuousLinearMap
     { toFun := fun v ↦ (WithLp.toLp 2 fun k ↦ v.1 k.val, WithLp.toLp 2 fun k ↦ v.2 k.val)
@@ -194,33 +194,51 @@ variable (s : Finset ι)
 @[simp]
 theorem finsetCoord_apply_fst (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (k : s) :
     (finsetCoord s v).1 k = v.1 k.val :=
-  rfl
+  (rfl)
 
 /-- The `p`-coordinates of `TauCeti.finsetCoord s v` are those of `v` indexed by `s`. -/
 @[simp]
 theorem finsetCoord_apply_snd (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (k : s) :
     (finsetCoord s v).2 k = v.2 k.val :=
-  rfl
+  (rfl)
 
 /-- The extension by zero of a vector given in the coordinates `zₖ`, `k ∈ s`. -/
-@[expose] def extendFinsetCoord [DecidableEq ι] (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
+def extendFinsetCoord [DecidableEq ι] (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
     EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
   (WithLp.toLp 2 fun k ↦ if h : k ∈ s then z.1 ⟨k, h⟩ else 0,
     WithLp.toLp 2 fun k ↦ if h : k ∈ s then z.2 ⟨k, h⟩ else 0)
+
+omit [Fintype ι] in
+/-- The `q`-coordinates of `TauCeti.extendFinsetCoord s z` are those of `z` on `s` and vanish
+outside `s`. -/
+@[simp]
+theorem extendFinsetCoord_apply_fst [DecidableEq ι]
+    (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) (k : ι) :
+    (extendFinsetCoord s z).1 k = if h : k ∈ s then z.1 ⟨k, h⟩ else 0 :=
+  (rfl)
+
+omit [Fintype ι] in
+/-- The `p`-coordinates of `TauCeti.extendFinsetCoord s z` are those of `z` on `s` and vanish
+outside `s`. -/
+@[simp]
+theorem extendFinsetCoord_apply_snd [DecidableEq ι]
+    (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) (k : ι) :
+    (extendFinsetCoord s z).2 k = if h : k ∈ s then z.2 ⟨k, h⟩ else 0 :=
+  (rfl)
 
 /-- Reading the extension by zero in the coordinates indexed by `s` recovers the vector. -/
 @[simp]
 theorem finsetCoord_extendFinsetCoord [DecidableEq ι]
     (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
     finsetCoord s (extendFinsetCoord s z) = z := by
-  ext k <;> simp [extendFinsetCoord, k.property]
+  ext k <;> simp [k.property]
 
 omit [Fintype ι] in
 /-- The extension by zero vanishes at the coordinates outside `s`. -/
 theorem extendFinsetCoord_apply_of_notMem [DecidableEq ι]
     (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) {k : ι} (hk : k ∉ s) :
     (extendFinsetCoord s z).1 k = 0 ∧ (extendFinsetCoord s z).2 k = 0 := by
-  simp [extendFinsetCoord, hk]
+  simp [hk]
 
 /-- The weight model moment map only sees the coordinates of nonzero weight: if `βₖ = 0` for
 `k ∉ s`, then `μ_β` composed with a continuous linear map `r` is the weight model moment map of
@@ -474,7 +492,9 @@ private theorem range_prod_eq_top {i : 𝔥 →L[ℝ] 𝔱} {r : 𝔱 →L[ℝ] 
   rintro ⟨l, z⟩
   set e := ContinuousLinearMap.kerPrecompEquivOfLeftInverse ℝ i r hr
   obtain ⟨v, hv⟩ := hrange (e.symm l) (LinearMap.mem_ker.1 (e.symm l).property)
-  have hl : dualRestrict r.ker.subtypeL (e.symm l) = l := e.apply_symm_apply l
+  have hl : dualRestrict r.ker.subtypeL (e.symm l) = l := by
+    ext m
+    simp [dualRestrict_apply, e]
   have h0 (z) : D (extendFinsetCoord s z) = 0 :=
     hvan _ fun _ hk ↦ extendFinsetCoord_apply_of_notMem s z hk
   refine ⟨v - extendFinsetCoord s (finsetCoord s v) + extendFinsetCoord s z, ?_⟩

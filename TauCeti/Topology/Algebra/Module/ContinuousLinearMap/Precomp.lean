@@ -173,7 +173,7 @@ range of `i` with the maps on `ker P`. The inverse extends a map on `ker P` alon
 `ContinuousLinearMap.projKerOfRightInverse` of `F` onto `ker P` along the range of `i`. For
 `G = 𝕜`, this identifies the annihilator of the range of `i` with the continuous dual of `ker P`.
 -/
-@[expose] noncomputable def kerPrecompEquivOfLeftInverse (i : E →L[𝕜] F) (P : F →L[𝕜] E)
+noncomputable def kerPrecompEquivOfLeftInverse (i : E →L[𝕜] F) (P : F →L[𝕜] E)
     (h : Function.LeftInverse P i) :
     (precomp G i : (F →L[𝕜] G) →L[𝕜] E →L[𝕜] G).ker ≃L[𝕜] (P.ker →L[𝕜] G) :=
   .ofContinuousLinearMap ((precomp G P.ker.subtypeL).comp (Submodule.subtypeL _))
@@ -200,7 +200,7 @@ theorem kerPrecompEquivOfLeftInverse_apply {i : E →L[𝕜] F} {P : F →L[𝕜
     (h : Function.LeftInverse P i)
     (ν : (precomp G i : (F →L[𝕜] G) →L[𝕜] E →L[𝕜] G).ker) (m : P.ker) :
     kerPrecompEquivOfLeftInverse G i P h ν m = (ν : F →L[𝕜] G) m :=
-  rfl
+  (rfl)
 
 /-- The inverse of `ContinuousLinearMap.kerPrecompEquivOfLeftInverse` extends a map on `ker P`
 along the projection onto `ker P` along the range of `i`. -/
@@ -209,7 +209,7 @@ theorem coe_kerPrecompEquivOfLeftInverse_symm_apply {i : E →L[𝕜] F} {P : F 
     (h : Function.LeftInverse P i) (l : P.ker →L[𝕜] G) :
     ((kerPrecompEquivOfLeftInverse G i P h).symm l : F →L[𝕜] G) =
       l.comp (P.projKerOfRightInverse i h) :=
-  rfl
+  (rfl)
 
 /-- Restricting a map `ν` to `ker P` and extending it back along the projection onto `ker P` along
 the range of `i` gives `ν - ν ∘ i ∘ P`. -/
