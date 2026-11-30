@@ -41,6 +41,7 @@ similar to `g`, since the Sylvester map `y ↦ g y - y g` between the two blocks
 * `TauCeti.HallAlgebra.blockAverage_moebius`: `δμ(a, ·) = μ(a) · μ`.
 * `TauCeti.HallAlgebra.blockAverage_fun_mul_moebius`: `δ(B · μ)(a, b) = μ(a) μ(b) B(a ⊕ b)`.
 * `TauCeti.HallAlgebra.conj_moebius`: `μ` is real.
+* `TauCeti.HallAlgebra.greenCuspidal_eq_neg_moebius_mul`: `C_η = -(μ ∗ β_η)`.
 * `TauCeti.HallAlgebra.greenCuspidal_mul_constOne`: `C_η ∗ 𝟙 = -β_η`.
 * `TauCeti.HallAlgebra.greenCuspidal_eq_zero_of_dim_eq_zero`,
   `TauCeti.HallAlgebra.isCuspidal_greenCuspidal`: `C_η` vanishes in size `0` and is cuspidal.
@@ -290,10 +291,12 @@ variable (K : Type*) [Field K] [Algebra k K] (η : K → ℂ)
 
 variable [Finite k]
 
-/-- `C_η = -(μ ∗ β_η)`: at `g`, the terms `β(g|_U) μ(g|_U) + μ(g|_U) β(g|_{V/U}) = β(g) μ(g|_U)`
-add up to `β(g) · 1(g) = 0`. -/
-private theorem greenCuspidal_eq_neg_moebius_mul :
+/-- **`C_η = -(μ ∗ β_η)`**, expressing Green's cuspidal function `greenCuspidal K η` as minus
+the Hall induction product (`*`) of the Möbius function `moebius` with the eigenvalue sum
+`eigenvalueSum K η`. -/
+theorem greenCuspidal_eq_neg_moebius_mul :
     (greenCuspidal K η : HallAlgebra k) = -(moebius * eigenvalueSum K η) := by
+  -- At `g`, `β(g|_U) μ(g|_U) + μ(g|_U) β(g|_{V/U}) = β(g) μ(g|_U)` sums to `β(g) · 1(g) = 0`.
   refine ext_ofEnd fun _ g ↦ ?_
   have := Fintype.ofFinite g.invtSubmodule
   rw [neg_apply, eq_neg_iff_add_eq_zero, greenCuspidal_ofEnd, mul_ofEnd_eq_sum,
