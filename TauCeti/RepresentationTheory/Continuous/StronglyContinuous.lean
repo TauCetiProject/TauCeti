@@ -28,12 +28,12 @@ continuous representations.
 * `ContRepresentation.continuous_subrepresentation_apply` and
   `ContRepresentation.continuous_quotient_apply`: restriction to an invariant submodule and descent
   to the quotient by it preserve strong continuity.
-* `ContRepresentation.continuous_apply_of_continuous_prod`: a jointly continuous action is
+* `ContRepresentation.continuous_apply_of_continuous_apply_prod`: a jointly continuous action is
   strongly continuous.
-* `ContRepresentation.continuous_trivial_prod` and `ContRepresentation.continuous_trivial`: the
-  trivial representation acts jointly continuously, and is continuous into the operators.
-* `ContRepresentation.continuous_prod_of_continuous`: a representation that is continuous in the
-  operator norm acts jointly continuously.
+* `ContRepresentation.continuous_apply_prod_trivial` and `ContRepresentation.continuous_trivial`:
+  the trivial representation acts jointly continuously, and is continuous into the operators.
+* `ContRepresentation.continuous_apply_prod_of_continuous`: a representation that is continuous in
+  the operator norm acts jointly continuously.
 * `ContRepresentation.exists_norm_le_of_isCompact`: the operators of a strongly continuous
   representation on a Banach space are uniformly bounded on compact sets.
 * `ContRepresentation.exists_norm_apply_le_of_isCompact`: the same bound in the form
@@ -55,13 +55,14 @@ variable {R G V : Type*} [Ring R] [Monoid G] [TopologicalSpace G] [AddCommGroup 
   {π : ContRepresentation R G V} {W : Submodule R V} {hW : ∀ g, ∀ v ∈ W, π g v ∈ W}
 
 /-- A representation whose action `(g, v) ↦ π g v` is jointly continuous is strongly continuous. -/
-theorem continuous_apply_of_continuous_prod (hπ : Continuous fun p : G × V ↦ π p.1 p.2) (v : V) :
+theorem continuous_apply_of_continuous_apply_prod (hπ : Continuous fun p : G × V ↦ π p.1 p.2)
+    (v : V) :
     Continuous fun g ↦ π g v :=
   hπ.comp (continuous_id.prodMk continuous_const)
 
 variable (R G V) in
 /-- The trivial representation acts jointly continuously: `(g, v) ↦ v`. -/
-theorem continuous_trivial_prod : Continuous fun p : G × V ↦ trivial R G V p.1 p.2 := by
+theorem continuous_apply_prod_trivial : Continuous fun p : G × V ↦ trivial R G V p.1 p.2 := by
   simpa only [trivial_apply] using continuous_snd
 
 /-- Restricting a strongly continuous representation to an invariant submodule gives a strongly
@@ -100,7 +101,7 @@ variable {𝕜 G V : Type*} [NontriviallyNormedField 𝕜] [Monoid G] [Topologic
 
 /-- A representation that is continuous in the operator norm has a jointly continuous action
 `(g, v) ↦ π g v`. -/
-theorem continuous_prod_of_continuous (hπ : Continuous π) :
+theorem continuous_apply_prod_of_continuous (hπ : Continuous π) :
     Continuous fun p : G × V ↦ π p.1 p.2 :=
   hπ.fst'.clm_apply continuous_snd
 

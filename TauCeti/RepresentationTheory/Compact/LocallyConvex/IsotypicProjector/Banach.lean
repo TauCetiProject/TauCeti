@@ -77,9 +77,10 @@ theorem locallyConvexIsotypicProjector_apply_of_mem (σ : ContRepresentation k G
       (isotypicProjector (π.subrepresentation S.toSubmodule
           fun g _ hu ↦ S.apply_mem_toSubmodule g hu)
         (continuous_subrepresentation_of_finiteDimensional
-          (continuous_apply_of_continuous_prod hπ)) σ hσ ⟨v, hv⟩ : V) :=
+          (continuous_apply_of_continuous_apply_prod hπ)) σ hσ ⟨v, hv⟩ : V) :=
   locallyConvexIsotypicProjector_apply_eq_apply_isotypicProjector π hπ _
-    (continuous_subrepresentation_of_finiteDimensional (continuous_apply_of_continuous_prod hπ))
+    (continuous_subrepresentation_of_finiteDimensional
+      (continuous_apply_of_continuous_apply_prod hπ))
     S.toSubmodule.subtypeL (fun g x ↦ coe_subrepresentation_apply g x) σ hσ ⟨v, hv⟩
 
 end ContRepresentation

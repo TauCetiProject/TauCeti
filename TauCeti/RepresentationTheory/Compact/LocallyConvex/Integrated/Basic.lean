@@ -84,7 +84,7 @@ def locallyConvexIntegratedOperator (f : C(G, k)) : E →L[k] E where
 /-- The defining integral formula for `π(f)`. -/
 theorem locallyConvexIntegratedOperator_apply (f : C(G, k)) (v : E) :
     locallyConvexIntegratedOperator π hπ f v =
-      (⟨fun g ↦ f g • π g v, f.continuous.smul (continuous_apply_of_continuous_prod hπ v)⟩ :
+      (⟨fun g ↦ f g • π g v, f.continuous.smul (continuous_apply_of_continuous_apply_prod hπ v)⟩ :
         C(G, E)).compactIntegral (haarProb G) :=
   (rfl)
 

@@ -122,7 +122,7 @@ theorem locallyConvexIsotypicProjector_apply_eq_apply_isotypicProjector {V : Typ
     (x : V) :
     locallyConvexIsotypicProjector π hπ σ hσ (T x) = T (isotypicProjector ρ hρ σ hσ x) := by
   have : CompleteSpace V := FiniteDimensional.completeSpace k V
-  have hρ' := continuous_prod_of_continuous hρ
+  have hρ' := continuous_apply_prod_of_continuous hρ
   rw [locallyConvexIsotypicProjector_apply, ← apply_locallyConvexIntegratedOperator_apply π hπ ρ hρ'
     T hT, isotypicProjector_apply, locallyConvexIntegratedOperator_apply_eq_integral]
 
@@ -139,9 +139,9 @@ private theorem locallyConvexIsotypicProjector_comp_eq_of_model (σ : ContRepres
       A := by
   refine ContIntertwiningMap.toContinuousLinearMap_injective
     (continuousLinearMap_ext_of_isGFinite_of_locallyConvexSpace π
-      (continuous_apply_of_continuous_prod hπ) fun v hv ↦ ?_)
+      (continuous_apply_of_continuous_apply_prod hπ) fun v hv ↦ ?_)
   obtain ⟨n, ρ, hρ, T, hT, x, rfl⟩ := exists_model_of_isGFinite π
-    (continuous_apply_of_continuous_prod hπ) hv
+    (continuous_apply_of_continuous_apply_prod hπ) hv
   rw [ContIntertwiningMap.toContinuousLinearMap_apply,
     ContIntertwiningMap.toContinuousLinearMap_apply, ContIntertwiningMap.comp_apply,
     hA n ρ hρ T hT x,
@@ -306,7 +306,7 @@ theorem gFiniteSubmodule_le_iSup_locallyConvexIsotypicRange {ι : Type*}
       ⨆ i, locallyConvexIsotypicRange π hπ (models i).rep (models i).continuous_rep := by
   intro v hv
   obtain ⟨n, ρ, hρ, T, hT, x, rfl⟩ := exists_model_of_isGFinite π
-    (continuous_apply_of_continuous_prod hπ) ((Representation.mem_gFiniteSubmodule _).1 hv)
+    (continuous_apply_of_continuous_apply_prod hπ) ((Representation.mem_gFiniteSubmodule _).1 hv)
   -- `T` carries the isotypic projectors of `ρ`, whose ranges span its carrier, to those of `π`.
   have hmem := (iSup_range_isotypicProjector_eq_top ρ hρ h).ge (Submodule.mem_top (x := x))
   refine Submodule.iSup_induction _ (motive := fun x ↦ T x ∈
