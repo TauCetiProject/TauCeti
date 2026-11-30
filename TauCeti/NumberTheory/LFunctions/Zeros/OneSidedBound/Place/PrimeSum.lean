@@ -10,14 +10,20 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 /-!
 # Capped prime sums at cyclotomic places
 
+For the ShortGRH roadmap step in `ShortGRH/README.md`, “The prime sums at one length”,
+fix the cutoff, caps, and place and write `S y` for the sum at order `y`.
+Both order estimates use `primeWeight_nonneg`.
+In the remaining jet-size estimate (cf. `New.Data.jetSize_sub_primeSum_mem_Icc`),
+`placePrimeSum_nonneg` gives `J - S y ≤ J` for the jet size `J` at order `y`.
+An upper bound for the full-order sum `S a` also bounds the amount subtracted
+at any smaller order: `placePrimeSum_monotone` gives `J - S a ≤ J - S y`
+for `y ≤ a` at the same cutoff and caps.
+
 At a place `τ`, each prime power `n` is charged against the cutoff weight at the
 translated place `[-n] * τ`. The cap can therefore depend on `n`, unlike in a Riesz
 sum with a single cutoff. A common lower bound on the weights shows when enlarging
 the ambient cutoff does not change the sum. This lets the same finite sum be used
 at the full order and at smaller derivative orders.
-
-`placePrimeSum_nonneg` and `placePrimeSum_monotone` use `primeWeight_nonneg` to
-show that the sum is nonnegative and increases with the order, for arbitrary caps.
 
 The convention is that of `New.Data.primeSum` in
 `grh/src/New/Reduction/Data/AdmissibleData.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
@@ -43,6 +49,12 @@ theorem placePrimeSum_def (P : Parameters) (s N : ℕ)
       ∑ n ∈ Icc 1 N, primeWeight P.d 1 n * max (y / n - κ (P.placeOfInt s (-(n : ℤ)) * τ)) 0 :=
   (rfl)
 
+/-- At order zero, nonnegative cap weights give no contribution. -/
+@[simp] theorem placePrimeSum_zero (P : Parameters) {s : ℕ} (N : ℕ)
+    {κ : (ZMod (P.q₁ s))ˣ → ℝ} (hκ : ∀ τ, 0 ≤ κ τ) (τ : (ZMod (P.q₁ s))ˣ) :
+    P.placePrimeSum s N κ 0 τ = 0 := by
+  simp [placePrimeSum_def, max_eq_right (neg_nonpos.mpr (hκ _))]
+
 /-- The capped prime sum at `τ` is nonnegative at every real order `y`. -/
 theorem placePrimeSum_nonneg (P : Parameters) {s : ℕ} (N : ℕ)
     (κ : (ZMod (P.q₁ s))ˣ → ℝ) (y : ℝ) (τ : (ZMod (P.q₁ s))ˣ) :
@@ -60,12 +72,6 @@ theorem placePrimeSum_monotone (P : Parameters) {s : ℕ} (N : ℕ)
   refine Finset.sum_le_sum fun n _ ↦ ?_
   have hweight : 0 ≤ primeWeight P.d 1 n := primeWeight_nonneg P.d 1 n
   gcongr
-
-/-- At order zero, nonnegative cap weights give no contribution. -/
-@[simp] theorem placePrimeSum_zero (P : Parameters) {s : ℕ} (N : ℕ)
-    {κ : (ZMod (P.q₁ s))ˣ → ℝ} (hκ : ∀ τ, 0 ≤ κ τ) (τ : (ZMod (P.q₁ s))ˣ) :
-    P.placePrimeSum s N κ 0 τ = 0 := by
-  simp [placePrimeSum_def, max_eq_right (neg_nonpos.mpr (hκ _))]
 
 /-- Scaling the order and all cap weights by the same nonnegative factor scales the prime
 sum by that factor. -/
