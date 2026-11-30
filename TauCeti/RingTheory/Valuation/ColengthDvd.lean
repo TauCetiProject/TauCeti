@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Submodule.ColengthDvd
+public import TauCeti.Algebra.Module.Submodule.IntegralVectors
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -29,12 +30,18 @@ isomorphism `ι : ℂ ≃ PadicAlgCl ℓ`, with the absolute value of `PadicAlgC
   `O ^ ι ⊸_z L`. This rests on the Smith normal form over such a ring,
   `Matrix.exists_mul_mul_eq_diagonal_of_preValuationRing`.
 * `Submodule.colengthDvd_inf_comap_span`: for a linear form `f`, `M ⊸_a {v ∈ M : a ∣ f v}`.
-* `Submodule.colengthDvd_map_biInf_comap_span_pow`: the sum of the exponents bounds the
-  colength cost of finitely many divisibility conditions on coordinates defined on `M`.
+* `Submodule.colengthDvd_inf_biInf_comap_span`, `Submodule.colengthDvd_map_biInf_comap_span`:
+  finitely many coordinate divisibility conditions cost the product of their divisors, whether
+  the coordinates are defined on the ambient module or just on `M`.
 * `Submodule.colengthDvd_top_smul_top`: `O ^ ι ⊸_{a ^ #ι} a • O ^ ι`.
 * `Submodule.colengthDvd_top_smul_inf_comap_span`: combining coordinate scaling and a
   linear congruence multiplies their colength bounds.
 * `Submodule.colengthDvd_sup_span`: `(N + span S) ⊸_{z ^ #S} (N + z • V)` for a finite set `S`.
+* `Submodule.map_smul_le_integralVectors`: reciprocal valuation bounds put the scaled image
+  in the integral vectors.
+* `Submodule.ColengthDvd.map_smul_integralVectors`: the same colength witness passes to the
+  scaled image. For a real absolute value at a prime `p`, bounds
+  `p ^ (-g)` and `p ^ ⌊g⌋` suffice, since `p ^ ⌊g⌋ ≤ p ^ g`.
 
 ## References
 
@@ -43,6 +50,9 @@ Adapted from the formal proof of the Riemann hypothesis for Dirichlet L-function
 72fead102f663d5c7a407964a13dc0cf9d977207, file `grh/src/New/Reduction/Lattices/Colength.lean`
 (`New.ColengthDvd.of_det_dvd`, `New.colengthDvd_inf_comap_span`, `New.colengthDvd_top_smul_top`,
 `New.colengthDvd_sup_span`).
+
+The scaled-image application follows `New.Data.normalizedPoincare_mem_integralVectors` in
+`grh/src/New/Reduction/ShortAndEnough.lean` of lsernau/grh-lean (commit `72fead1`).
 -/
 
 public section
@@ -50,6 +60,35 @@ public section
 open Matrix Finset Pointwise
 
 namespace Submodule
+
+/-- If the coordinates of `f` on `S` have valuation at most `b⁻¹` and `v c ≤ b`, then scaling `f`
+by `c` sends `S` into the integral vectors for those coordinate tests. -/
+theorem map_smul_le_integralVectors {K Γ₀ V U : Type*} [CommRing K]
+    [LinearOrderedCommGroupWithZero Γ₀] [AddCommMonoid V] [Module K V]
+    [AddCommMonoid U] [Module K U] {v : Valuation K Γ₀} (S : Submodule v.integer V)
+    {I : Sort*} (a : I → U →ₗ[K] K) (f : V →ₗ[K] U) {c : K} {b : Γ₀}
+    (hc : v c ≤ b) (hS : ∀ x ∈ S, ∀ i, v (a i (f x)) ≤ b⁻¹) :
+    S.map ((c • f).restrictScalars v.integer) ≤
+      integralVectors v.integer (fun i ↦ (a i).restrictScalars v.integer) := by
+  intro x hx
+  obtain ⟨y, hy, rfl⟩ := mem_map.mp hx
+  simp only [SubsemiringClass.mem_integralVectors_iff, Valuation.mem_integer_iff,
+    LinearMap.restrictScalars_apply, LinearMap.smul_apply, map_smul, smul_eq_mul, map_mul]
+  intro i
+  exact (mul_le_mul' hc (hS y hy i)).trans mul_inv_le_one
+
+/-- Under reciprocal valuation bounds on the scalar `c` and the coordinates of `f` on `S`,
+`M ⊸_z S` implies that the integral vectors have colength dividing `z` in the scaled image of
+`M`. The bounds hold for every coordinate, with no finiteness assumption on the family of tests. -/
+theorem ColengthDvd.map_smul_integralVectors {K Γ₀ V U : Type*} [CommRing K]
+    [LinearOrderedCommGroupWithZero Γ₀] [AddCommMonoid V] [Module K V]
+    [AddCommMonoid U] [Module K U] {v : Valuation K Γ₀}
+    {M S : Submodule v.integer V} {z : v.integer} (h : M.ColengthDvd S z)
+    {I : Sort*} (a : I → U →ₗ[K] K) (f : V →ₗ[K] U) {c : K} {b : Γ₀}
+    (hc : v c ≤ b) (hS : ∀ x ∈ S, ∀ i, v (a i (f x)) ≤ b⁻¹) :
+    (M.map ((c • f).restrictScalars v.integer)).ColengthDvd
+      (integralVectors v.integer (fun i ↦ (a i).restrictScalars v.integer)) z :=
+  h.map _ le_sup_left (S.map_smul_le_integralVectors a f hc hS)
 
 variable {O V ι : Type*} [CommRing O] [PreValuationRing O] [AddCommMonoid V] [Module O V] {z : O}
 
@@ -78,18 +117,24 @@ theorem colengthDvd_inf_comap_span (M : Submodule O V) (f : V →ₗ[O] O) (a : 
   rw [SetLike.mem_coe, mem_comap, h_comb]
   split_ifs <;> simp [Ideal.mem_span_singleton, hc i, mul_comm]
 
-/-- If coordinates are defined only on `M`, imposing divisibility by `a ^ (e j)` in those
-coordinates costs at most `a` to the sum of the exponents. -/
-theorem colengthDvd_map_biInf_comap_span_pow (M : Submodule O V) (s : Finset ι)
-    (f : ι → M →ₗ[O] O) (a : O) (e : ι → ℕ) :
-    M.ColengthDvd ((⨅ j ∈ s, Submodule.comap (f j) (Ideal.span {a ^ e j})).map M.subtype)
-      (a ^ ∑ j ∈ s, e j) := by
-  have h : (⊤ : Submodule O M).ColengthDvd
-      (⨅ j ∈ s, Submodule.comap (f j) (Ideal.span {a ^ e j})) (a ^ ∑ j ∈ s, e j) := by
-    rw [← prod_pow_eq_pow_sum]
-    exact s.colengthDvd_biInf fun j _ ↦
-      (colengthDvd_inf_comap_span ⊤ (f j) (a ^ e j)).mono le_rfl inf_le_right
-  exact h.map M.subtype (by simp [Submodule.map_top]) le_rfl
+/-- The vectors of `M` satisfying `a j ∣ f j v` at each coordinate in `s` have colength
+in `M` dividing the product of the `a j`. -/
+theorem colengthDvd_inf_biInf_comap_span (M : Submodule O V) (s : Finset ι)
+    (f : ι → V →ₗ[O] O) (a : ι → O) :
+    M.ColengthDvd (M ⊓ ⨅ j ∈ s, Submodule.comap (f j) (Ideal.span {a j}))
+      (∏ j ∈ s, a j) := by
+  have h := s.colengthDvd_biInf fun j _ ↦
+    (M.colengthDvd_inf_comap_span (f j) (a j)).mono le_rfl inf_le_right
+  simpa only [one_mul] using (colengthDvd_self M 1).inf h
+
+/-- The product of the coordinate divisors also bounds the colength when the coordinates are
+linear forms on `M` itself, rather than on its ambient module. -/
+theorem colengthDvd_map_biInf_comap_span (M : Submodule O V) (s : Finset ι)
+    (f : ι → M →ₗ[O] O) (a : ι → O) :
+    M.ColengthDvd ((⨅ j ∈ s, Submodule.comap (f j) (Ideal.span {a j})).map M.subtype)
+      (∏ j ∈ s, a j) := by
+  have h := (⊤ : Submodule O M).colengthDvd_inf_biInf_comap_span s f a
+  simpa only [top_inf_eq] using h.map M.subtype (by simp [Submodule.map_top]) le_rfl
 
 /-- **The image of a square matrix.** Over a commutative ring with total divisibility, if a square
 matrix `A` has `det A ∣ z` and the submodule `L` of `ι → O` contains its image, then
@@ -103,9 +148,9 @@ theorem ColengthDvd.of_det_dvd [Fintype ι] [DecidableEq ι] {A : Matrix ι ι O
   obtain ⟨L₀, Q₀, d, hL₀, hQ₀, h⟩ := exists_mul_mul_eq_diagonal_of_preValuationRing A
   let f (j : ι) : (ι → O) →ₗ[O] O := .proj j ∘ₗ L₀.mulVecLin
   let S (s : Finset ι) : Submodule O (ι → O) := ⨅ j ∈ s, Submodule.comap (f j) (Ideal.span {d j})
-  have h_chain (s : Finset ι) : ColengthDvd ⊤ (S s) (∏ j ∈ s, d j) :=
-    s.colengthDvd_biInf fun j _ ↦
-      (colengthDvd_inf_comap_span ⊤ (f j) (d j)).mono le_rfl inf_le_right
+  have h_chain : ColengthDvd ⊤ (S univ) (∏ j, d j) := by
+    simpa only [S, top_inf_eq] using
+      (⊤ : Submodule O (ι → O)).colengthDvd_inf_biInf_comap_span univ f d
   -- the last submodule lies in the image of `A = L₀⁻¹ * diagonal d * Q₀⁻¹`
   have h_image : S univ ≤ LinearMap.range A.mulVecLin := by
     intro x hx
@@ -126,7 +171,7 @@ theorem ColengthDvd.of_det_dvd [Fintype ι] [DecidableEq ι] {A : Matrix ι ι O
     rw [← det_diagonal, ← h, det_mul, det_mul, mul_comm L₀.det, mul_assoc]
     exact associated_mul_unit_right _ _ (hL₀.mul hQ₀)
   have h_prod : ∏ j, d j ∣ z := h_assoc.symm.dvd.trans h_dvd
-  simpa using ((h_chain univ).trans_dvd h_prod).trans (.of_le (h_image.trans h_le))
+  simpa only [mul_one] using (h_chain.trans_dvd h_prod).trans (.of_le (h_image.trans h_le))
 
 /-- Over a commutative ring with total divisibility, `a • O ^ ι` has colength dividing `a ^ #ι` in
 `O ^ ι`. -/

@@ -25,7 +25,7 @@ public section
 
 open Finset
 
-namespace TauCeti.OneSidedBound
+namespace Module.End
 
 /-- If the sum of the coordinate degrees is at most `B`, the preimage of the rescaled source
 lattice under `U ^ (m / 2)` has colength dividing `p ^ e` for `e ≤ m * B`. The coordinates are
@@ -37,11 +37,13 @@ theorem exists_colengthDvd_comap_half_pow {O V ι : Type*} [CommRing O] [PreValu
     (hcoord : (⨅ j ∈ s, Submodule.comap (coord j) (Ideal.span {p ^ d j})).map M.subtype ≤ L)
     (hU : L.map U ≤ M) (hm : 0 < m) (hsum : ∑ j ∈ s, d j ≤ B) :
     ∃ e ≤ m * B, M.ColengthDvd (L.comap (U ^ (m / 2) : Module.End O V)) (p ^ e) := by
-  have h := (Submodule.colengthDvd_map_biInf_comap_span_pow M s coord p d).mono le_rfl hcoord
+  have h : M.ColengthDvd L (p ^ ∑ j ∈ s, d j) := by
+    rw [← prod_pow_eq_pow_sum]
+    exact (M.colengthDvd_map_biInf_comap_span s coord (fun j ↦ p ^ d j)).mono le_rfl hcoord
   refine ⟨(∑ j ∈ s, d j) * (m / 2 + 1), ?_, ?_⟩
   · rw [Nat.mul_comm m B]
     exact Nat.mul_le_mul hsum (by omega)
   · rw [pow_mul]
     exact h.comap_pow hU (m / 2)
 
-end TauCeti.OneSidedBound
+end Module.End
