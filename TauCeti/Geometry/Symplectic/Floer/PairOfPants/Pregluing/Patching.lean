@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm
-import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -110,10 +109,10 @@ private theorem hasFDerivAt_gluingCutoff (q : Puncture) (a b : ℝ) {z : ℝ × 
     simp only [gluingCutoff, div_eq_mul_inv]
   · simp only [div_eq_mul_inv]
 
-private theorem contDiffAt_gluingCutoff (q : Puncture) (a b : ℝ) {z : ℝ × ℝ}
-    (hz : z ∈ thricePuncturedSphereReal) {n : ℕ∞} : ContDiffAt ℝ n (gluingCutoff q a b) z :=
-  Real.smoothTransition.contDiff.contDiffAt.comp z
-    (((contDiffAt_fst_positiveEndCoord_of_mem q hz).sub contDiffAt_const).div_const _)
+private theorem contDiffOn_gluingCutoff (q : Puncture) (a b : ℝ) {n : ℕ∞} :
+    ContDiffOn ℝ n (gluingCutoff q a b) thricePuncturedSphereReal := fun z hz ↦
+  (Real.smoothTransition.contDiff.contDiffAt.comp z (((contDiffAt_fst_positiveEndCoord_of_mem q
+    hz).sub contDiffAt_const).div_const _)).contDiffWithinAt
 
 private theorem gluingCutoff_mem_Icc (q : Puncture) (a b : ℝ) (z : ℝ × ℝ) :
     gluingCutoff q a b z ∈ Icc 0 1 :=
@@ -328,51 +327,51 @@ private theorem lintegral_inv_cylindricalWeight_mul_norm_sq_le (ω : SymplecticF
 
 /-! ### The adjoint on the two cut pieces -/
 
-omit [FiniteDimensional ℝ V] in
-/-- A function `C²` on `S` times a `C²` covector field supported in `S` is `C²`. -/
-private theorem contDiff_smul_of_tsupport_subset {f : ℝ × ℝ → ℝ}
-    (hf : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 f z) {η : ℝ × ℝ → V →L[ℝ] ℝ}
-    (hη : ContDiff ℝ 2 η) (hηS : tsupport η ⊆ thricePuncturedSphereReal) :
-    ContDiff ℝ 2 fun z ↦ f z • η z :=
-  (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
-    (fun z hz ↦ (hf z hz).contDiffWithinAt) hη.contDiffOn isOpen_thricePuncturedSphereReal hηS
-
-/-- If `F ≤ 2 P + 2 G` pointwise, with `F` and `P` integrable and nonnegative, and the lower
-integral of `G ≥ 0` is at most `E`, then `∫ F ≤ 2 ∫ P + 2 E`. -/
-private theorem integral_le_two_mul_add_two_mul {F P G : ℝ × ℝ → ℝ} (hF : Integrable F)
-    (hP : Integrable P) (hF0 : ∀ z, 0 ≤ F z) (hP0 : ∀ z, 0 ≤ P z)
-    (h : ∀ z, F z ≤ 2 * P z + 2 * G z) {E : ℝ} (hE0 : 0 ≤ E)
-    (hE : ∫⁻ z, ENNReal.ofReal (G z) ≤ ENNReal.ofReal E) :
-    ∫ z, F z ≤ 2 * (∫ z, P z) + 2 * E := by
-  have hIP : 0 ≤ ∫ z, P z := integral_nonneg hP0
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hF0) hF.aestronglyMeasurable]
-  refine ENNReal.toReal_le_of_le_ofReal (by linarith) ?_
-  calc ∫⁻ z, ENNReal.ofReal (F z)
-      ≤ ∫⁻ z, (ENNReal.ofReal (2 * P z) + 2 * ENNReal.ofReal (G z)) := by
-        refine lintegral_mono fun z ↦ (ENNReal.ofReal_le_ofReal (h z)).trans ?_
-        rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by norm_num)]
-        exact ENNReal.ofReal_add_le
-    _ = ENNReal.ofReal (2 * ∫ z, P z) + 2 * ∫⁻ z, ENNReal.ofReal (G z) := by
-        rw [lintegral_add_left' (hP.aemeasurable.const_mul 2).ennreal_ofReal,
-          lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, ← integral_const_mul,
-          ofReal_integral_eq_lintegral_ofReal (hP.const_mul 2)
-            (ae_of_all _ fun z ↦ by have := hP0 z; positivity)]
-    _ ≤ ENNReal.ofReal (2 * ∫ z, P z) + 2 * ENNReal.ofReal E := by gcongr
-    _ = ENNReal.ofReal (2 * (∫ z, P z) + 2 * E) := by
-        rw [ENNReal.ofReal_add (by positivity) (by positivity)]
-        congr 1
-        rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
-
-omit [FiniteDimensional ℝ V] in
-/-- `‖c x + y‖² ≤ 2 ‖x‖² + 2 ‖y‖²` for `|c| ≤ 1`. -/
-private theorem norm_smul_add_sq_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    {c : ℝ} (hc : |c| ≤ 1) (x y : E) : ‖c • x + y‖ ^ 2 ≤ 2 * ‖x‖ ^ 2 + 2 * ‖y‖ ^ 2 := by
-  have hcx : ‖c • x‖ ≤ ‖x‖ := by
+/-- **The adjoint on a cut piece, pointwise.** For the cutoff `f` of the neck of the end `q` and
+`g = f` or `g = 1 - f`, the formal adjoint on `g η` is at most that on `η` plus the error
+`D^*(f η) - f D^* η` of the cutoff, at every point. -/
+private theorem norm_floerLinearizationAdjoint_cut_le (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 (uncurry J) (z, w z))
+    (hw : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 w z) (q : Puncture) (a b : ℝ)
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : Differentiable ℝ η)
+    (hfη : Differentiable ℝ fun z ↦ gluingCutoff q a b z • η z)
+    (hηS : tsupport η ⊆ thricePuncturedSphereReal) {g : ℝ × ℝ → ℝ}
+    (hg : g = gluingCutoff q a b ∨ g = fun z ↦ 1 - gluingCutoff q a b z) (z : ℝ × ℝ) :
+    ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ g z • η z) z‖ ≤
+      ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ +
+        ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ gluingCutoff q a b z • η z) z -
+          gluingCutoff q a b z • ω.floerLinearizationAdjoint J Ks Kt w η z‖ := by
+  set f := gluingCutoff q a b
+  set err := ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z -
+    f z • ω.floerLinearizationAdjoint J Ks Kt w η z
+  have hsmul {c : ℝ} (hc : |c| ≤ 1) (θ : V →L[ℝ] ℝ) : ‖c • θ‖ ≤ ‖θ‖ := by
     rw [norm_smul, Real.norm_eq_abs]
     exact mul_le_of_le_one_left (norm_nonneg _) hc
-  have := (pow_le_pow_left₀ (norm_nonneg _)
-    ((norm_add_le (c • x) y).trans (add_le_add hcx le_rfl)) 2).trans add_sq_le
-  linarith
+  have hf01 := gluingCutoff_mem_Icc q a b z
+  -- `D^* (g η) = g D^* η ± err` with `|g| ≤ 1`.
+  rcases hg with rfl | rfl
+  · rw [show ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z =
+        f z • ω.floerLinearizationAdjoint J Ks Kt w η z + err by simp [err]]
+    exact (norm_add_le _ _).trans
+      (add_le_add_left (hsmul (abs_le.2 ⟨by linarith [hf01.1], hf01.2⟩) _) _)
+  · by_cases hz : z ∈ tsupport η
+    · have hzS := hηS hz
+      have hJw : DifferentiableAt ℝ (fun z ↦ J z (w z)) z :=
+        ((hJ z hzS).comp₂ contDiffAt_id (hw z hzS)).differentiableAt one_ne_zero
+      have h1f : (fun z ↦ (1 - f z) • η z) = η - fun z ↦ f z • η z :=
+        funext fun z ↦ by rw [Pi.sub_apply]; module
+      rw [h1f, floerLinearizationAdjoint_sub (hη z) (hfη z) hJw,
+        show ω.floerLinearizationAdjoint J Ks Kt w η z -
+            ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z =
+          (1 - f z) • ω.floerLinearizationAdjoint J Ks Kt w η z + -err by
+          simp only [err]; module]
+      refine (norm_add_le _ _).trans ?_
+      rw [norm_neg]
+      exact add_le_add_left (hsmul (abs_le.2 ⟨by linarith [hf01.2], by linarith [hf01.1]⟩) _) _
+    · rw [floerLinearizationAdjoint_of_notMem_tsupport
+        (fun h ↦ hz (tsupport_smul_subset_right _ _ h)), norm_zero]
+      positivity
 
 /-- **The adjoint on the two pieces of a cut covector field.** For a `C²` covector field `η` with
 compact support in `S` and `0 < a < b`, cut by the cutoff `f` of the neck `a ≤ ±s ≤ b` of the end
@@ -394,49 +393,28 @@ private theorem integral_floerLinearizationAdjoint_cut_le (ω : SymplecticForm V
         2 * (((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2 *
           ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1,
             ‖covectorPullback (positiveEndChart q) J w η ζ‖ ^ 2) := by
-  set f := gluingCutoff q a b
-  set err := fun z ↦ ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z -
-    f z • ω.floerLinearizationAdjoint J Ks Kt w η z
-  have hf : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 f z :=
-    fun z hz ↦ contDiffAt_gluingCutoff q a b hz
-  have hg2 : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 g z := by
+  have hf : ContDiffOn ℝ 2 (gluingCutoff q a b) thricePuncturedSphereReal :=
+    contDiffOn_gluingCutoff q a b
+  have hg2 : ContDiffOn ℝ 2 g thricePuncturedSphereReal := by
     rcases hg with rfl | rfl
-    exacts [hf, fun z hz ↦ contDiffAt_const.sub (hf z hz)]
-  have hθ := contDiff_smul_of_tsupport_subset hg2 hη hηS
+    exacts [hf, contDiffOn_const.sub hf]
+  have hθ : ContDiff ℝ 2 fun z ↦ g z • η z :=
+    (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hg2 hη.contDiffOn
+      isOpen_thricePuncturedSphereReal hηS
+  have hfη : ContDiff ℝ 2 fun z ↦ gluingCutoff q a b z • η z :=
+    (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hf hη.contDiffOn
+      isOpen_thricePuncturedSphereReal hηS
   have hρ (z : ℝ × ℝ) : 0 ≤ (cylindricalWeight z)⁻¹ := inv_nonneg.2 (cylindricalWeight_nonneg z)
-  -- Pointwise, `D^* (g η) = g D^* η ± err` with `|g| ≤ 1`.
-  have hpt (z : ℝ × ℝ) : ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ g z • η z) z‖ ^ 2 ≤
-      2 * ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2 + 2 * ‖err z‖ ^ 2 := by
-    have hf01 := gluingCutoff_mem_Icc q a b z
-    rcases hg with rfl | rfl
-    · rw [show ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z =
-          f z • ω.floerLinearizationAdjoint J Ks Kt w η z + err z by simp [err]]
-      exact norm_smul_add_sq_le (abs_le.2 ⟨by linarith [hf01.1], hf01.2⟩) _ _
-    · by_cases hz : z ∈ tsupport η
-      · have hzS := hηS hz
-        have hJw : DifferentiableAt ℝ (fun z ↦ J z (w z)) z :=
-          ((hJ z hzS).comp₂ contDiffAt_id (hw z hzS)).differentiableAt one_ne_zero
-        have h1f : (fun z ↦ (1 - f z) • η z) = η - fun z ↦ f z • η z :=
-          funext fun z ↦ by rw [Pi.sub_apply]; module
-        rw [h1f, floerLinearizationAdjoint_sub (hη.differentiable two_ne_zero z)
-          ((contDiff_smul_of_tsupport_subset hf hη hηS).differentiable two_ne_zero z) hJw,
-          show ω.floerLinearizationAdjoint J Ks Kt w η z -
-              ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z =
-            (1 - f z) • ω.floerLinearizationAdjoint J Ks Kt w η z + -err z by
-            simp only [err]; module]
-        have := norm_smul_add_sq_le (c := 1 - f z)
-          (abs_le.2 ⟨by linarith [hf01.2], by linarith [hf01.1]⟩)
-          (ω.floerLinearizationAdjoint J Ks Kt w η z) (-err z)
-        rwa [norm_neg] at this
-      · rw [floerLinearizationAdjoint_of_notMem_tsupport
-          (fun h ↦ hz (tsupport_smul_subset_right _ _ h))]
-        simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]
-        positivity
+  -- Pointwise, the adjoint on `g η` squared is at most twice that on `η` plus twice the error.
+  have hpt (z : ℝ × ℝ) := (pow_le_pow_left₀ (norm_nonneg _)
+    (norm_floerLinearizationAdjoint_cut_le ω (Ks := Ks) (Kt := Kt) hJ hw q a b
+      (hη.differentiable two_ne_zero) (hfη.differentiable two_ne_zero) hηS hg z) 2).trans add_sq_le
   have hint (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ1 : ContDiff ℝ 1 θ) (hθη : tsupport θ ⊆ tsupport η) :=
     ω.integrable_mul_norm_floerLinearizationAdjoint_sq isOpen_thricePuncturedSphereReal hJ hKs hKt
       hw continuousOn_inv_cylindricalWeight hθ1 hθη hηc hηS
-  exact integral_le_two_mul_add_two_mul (hint _ (hθ.of_le one_le_two)
-      (tsupport_smul_subset_right _ _)) (hint _ (hη.of_le one_le_two) subset_rfl)
+  exact integral_le_mul_add_mul_of_lintegral_ofReal_le zero_le_two zero_le_two
+    (hint _ (hθ.of_le one_le_two) (tsupport_smul_subset_right _ _))
+    (hint _ (hη.of_le one_le_two) subset_rfl)
     (fun z ↦ mul_nonneg (hρ z) (sq_nonneg _)) (fun z ↦ mul_nonneg (hρ z) (sq_nonneg _))
     (fun z ↦ (mul_le_mul_of_nonneg_left (hpt z) (hρ z)).trans_eq (by ring))
     (mul_nonneg (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _))
@@ -501,68 +479,26 @@ private theorem adjointEnergy_le_of_tsupport_subset {J : ℝ × ℝ → V → V 
     (ae_of_all _ fun _ hx ↦ prod_mono (Ioi_subset_Ioi hT) subset_rfl hx)
 
 omit [FiniteDimensional ℝ V] in
-/-- **The near piece only sees `u`.** If `w` agrees with `u` near every point of a set `U`
-containing the support of `θ`, the pullbacks of `θ` along `w` and along `u` agree. -/
-private theorem covectorPullback_congr_of_tsupport_subset {J : ℝ × ℝ → V → V →L[ℝ] V}
-    {u w : ℝ × ℝ → V} {θ : ℝ × ℝ → V →L[ℝ] ℝ} {U : Set (ℝ × ℝ)} (hθU : tsupport θ ⊆ U)
-    (hwu : ∀ z ∈ U, w =ᶠ[𝓝 z] u) (φ : ℝ × ℝ → ℝ × ℝ) :
-    covectorPullback φ J w θ = covectorPullback φ J u θ := by
-  funext ζ
-  by_cases h : φ ζ ∈ tsupport θ
-  · rw [covectorPullback_apply, covectorPullback_apply, (hwu _ (hθU h)).eq_of_nhds]
-  · have h0 := image_eq_zero_of_notMem_tsupport h
-    rw [covectorPullback_eq_zero_of_apply_eq_zero _ _ _ h0,
-      covectorPullback_eq_zero_of_apply_eq_zero _ _ _ h0]
-
-/-- If `w` agrees with `u` near every point of a set `U` containing the support of `θ`, the formal
-adjoints of `θ` along `w` and along `u` agree. -/
-private theorem floerLinearizationAdjoint_congr_of_tsupport_subset (ω : SymplecticForm V)
-    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u w : ℝ × ℝ → V}
-    {θ : ℝ × ℝ → V →L[ℝ] ℝ} {U : Set (ℝ × ℝ)} (hθU : tsupport θ ⊆ U)
-    (hwu : ∀ z ∈ U, w =ᶠ[𝓝 z] u) :
-    ω.floerLinearizationAdjoint J Ks Kt w θ = ω.floerLinearizationAdjoint J Ks Kt u θ := by
-  funext z
-  by_cases h : z ∈ tsupport θ
-  · have hz := hwu z (hθU h)
-    have hc : (fun y ↦ (θ y).comp (J y (w y))) =ᶠ[𝓝 z] fun y ↦ (θ y).comp (J y (u y)) :=
-      hz.mono fun _ hy ↦ by simp only [hy]
-    rw [floerLinearizationAdjoint_def, floerLinearizationAdjoint_def, hc.fderiv_eq,
-      ω.floerLinearizationCoeff_congr_of_eventuallyEq J Ks Kt hz]
-  · rw [floerLinearizationAdjoint_of_notMem_tsupport h,
-      floerLinearizationAdjoint_of_notMem_tsupport h]
-
-omit [FiniteDimensional ℝ V] in
-/-- The energy of a sum of two `C¹` fields over a measurable set is at most twice the sum of their
-energies: `TauCeti.Floer.sobolevDensity_add_le`, integrated. -/
-private theorem setIntegral_sobolevDensity_add_le {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {F₁ F₂ : ℝ × ℝ → E}
-    (h₁ : ContDiff ℝ 1 F₁) (h₂ : ContDiff ℝ 1 F₂) (hi₁ : IntegrableOn (sobolevDensity F₁) s)
-    (hi₂ : IntegrableOn (sobolevDensity F₂) s) :
-    ∫ z in s, sobolevDensity (F₁ + F₂) z ≤
-      2 * (∫ z in s, sobolevDensity F₁ z) + 2 * ∫ z in s, sobolevDensity F₂ z :=
-  setIntegral_le_mul_add_mul_of_le hs (fun _ _ ↦ sobolevDensity_nonneg _ _) hi₁ hi₂ fun z _ ↦
-    sobolevDensity_add_le (h₁.differentiable one_ne_zero z) (h₂.differentiable one_ne_zero z)
-
-omit [FiniteDimensional ℝ V] in
 /-- **Splitting the energy.** For `C²` functions `f` on `S`, the energy of a `C²` covector field
 `η` with compact support in `S` is at most twice the sum of the energies of `f η` and
 `(1 - f) η`. -/
 private theorem adjointEnergy_le_add {J : ℝ × ℝ → V → V →L[ℝ] V} {w : ℝ × ℝ → V}
     (hJ : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 (uncurry J) (z, w z))
     (hw : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 w z) (T : ℝ) {f : ℝ × ℝ → ℝ}
-    (hf : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 f z) {η : ℝ × ℝ → V →L[ℝ] ℝ}
+    (hf : ContDiffOn ℝ 2 f thricePuncturedSphereReal) {η : ℝ × ℝ → V →L[ℝ] ℝ}
     (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η)
     (hηS : tsupport η ⊆ thricePuncturedSphereReal) :
     adjointEnergy J w T η ≤ 2 * adjointEnergy J w T (fun z ↦ f z • η z) +
       2 * adjointEnergy J w T (fun z ↦ (1 - f z) • η z) := by
-  have hpiece {g : ℝ × ℝ → ℝ} (hg : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 g z) :
+  have hpiece {g : ℝ × ℝ → ℝ} (hg : ContDiffOn ℝ 2 g thricePuncturedSphereReal) :
       ContDiff ℝ 1 (fun z ↦ g z • η z) ∧ HasCompactSupport (fun z ↦ g z • η z) ∧
         tsupport (fun z ↦ g z • η z) ⊆ thricePuncturedSphereReal :=
-    ⟨(contDiff_smul_of_tsupport_subset hg hη hηS).of_le one_le_two,
+    ⟨((ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hg hη.contDiffOn
+      isOpen_thricePuncturedSphereReal hηS).of_le one_le_two,
       hηc.mono' ((subset_tsupport _).trans (tsupport_smul_subset_right _ _)),
       (tsupport_smul_subset_right _ _).trans hηS⟩
   obtain ⟨h₁, h₁c, h₁S⟩ := hpiece hf
-  obtain ⟨h₂, h₂c, h₂S⟩ := hpiece fun z hz ↦ (contDiffAt_const (c := (1 : ℝ))).sub (hf z hz)
+  obtain ⟨h₂, h₂c, h₂S⟩ := hpiece (contDiffOn_const.sub hf)
   have hsum : η = (fun z ↦ f z • η z) + fun z ↦ (1 - f z) • η z :=
     funext fun z ↦ by rw [Pi.add_apply]; module
   have hpb (q : Puncture) : covectorPullback (positiveEndChart q) J w η =
@@ -590,10 +526,13 @@ private theorem adjointEnergy_le_add {J : ℝ × ℝ → V → V →L[ℝ] V} {w
       2 * ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
         sobolevDensity (covectorPullback (positiveEndChart q) J w (fun z ↦ (1 - f z) • η z)) ζ :=
     fun q _ ↦ hpb q ▸ setIntegral_sobolevDensity_add_le (measurableSet_Ioi.prod measurableSet_Icc)
-      (hC _ h₁ h₁S q) (hC _ h₂ h₂S q)
+      (fun ζ _ ↦ (hC _ h₁ h₁S q).differentiable one_ne_zero ζ)
+      (fun ζ _ ↦ (hC _ h₂ h₂S q).differentiable one_ne_zero ζ)
       (hI _ h₁ h₁c h₁S q) (hI _ h₂ h₂c h₂S q)
   have hcore := setIntegral_sobolevDensity_add_le
-    (isCompact_preimage_truncation T).isClosed.measurableSet h₁ h₂ (hK _ h₁) (hK _ h₂)
+    (isCompact_preimage_truncation T).isClosed.measurableSet
+    (fun z _ ↦ h₁.differentiable one_ne_zero z) (fun z _ ↦ h₂.differentiable one_ne_zero z)
+    (hK _ h₁) (hK _ h₂)
   rw [← hsum] at hcore
   have := add_le_add (Finset.sum_le_sum hends) hcore
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at this
@@ -673,14 +612,7 @@ private theorem setIntegral_norm_covectorPullback_sq_le_adjointEnergy
 
 If `0 ≤ T ≤ r < a < b` and the neck `[a, b]` is long, `8 (C₀ + C₁) M² ≤ (b - a)²` for the
 supremum `M` of the derivative of the smooth transition function, then `D^*_w` satisfies the
-injectivity estimate `E_w(η) ≤ 8 (C₀ + C₁) ∫ ρ⁻¹ ‖D^*_w η‖²` on all of `S`.
-
-The covector field is cut as `η = f η + (1 - f) η` by a cutoff `f` of `±s` rising from `0` to `1`
-on `[a, b]`. The cutoff only differentiates in `s`, and on the end its derivative is `β'` times the
-inverse of the conformal factor of `φ'_q`, so the error `D^*(f η) - f D^* η` is `β'` times `η'`
-divided by the Jacobian of `φ'_q`; in the norm `∫ ρ⁻¹ ‖·‖²` one Jacobian is absorbed by the change
-of variables and the other by `ρ⁻¹ ≤ |z - c_q|²`. Since `|β'| ≤ M / (b - a)`, the error is at most
-`(M / (b - a))²` times the energy of `η`, and a long neck absorbs it. -/
+injectivity estimate `E_w(η) ≤ 8 (C₀ + C₁) ∫ ρ⁻¹ ‖D^*_w η‖²` on all of `S`. -/
 theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq
     (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
     {u w : ℝ × ℝ → V}
@@ -710,13 +642,13 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
       ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity η z ≤
     8 * (C₀ + C₁) *
       ∫ z, (cylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2 := by
+  -- The left side is `adjointEnergy J w T η` by definition.
   change adjointEnergy J w T η ≤ _
   set f := gluingCutoff q a b
   set X := ∫ z, (cylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2
   set κ := ((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2 with hκdef
   set B := ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1, ‖covectorPullback (positiveEndChart q) J w η ζ‖ ^ 2
-  have hf : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 f z :=
-    fun z hz ↦ contDiffAt_gluingCutoff q a b hz
+  have hf : ContDiffOn ℝ 2 f thricePuncturedSphereReal := contDiffOn_gluingCutoff q a b
   have hc (g : ℝ × ℝ → ℝ) : HasCompactSupport (fun z ↦ g z • η z) :=
     hηc.mono' ((subset_tsupport _).trans (tsupport_smul_subset_right _ _))
   have hX (g) := integral_floerLinearizationAdjoint_cut_le ω hJ hKs hKt hw q
@@ -725,7 +657,9 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
   have hfarS : tsupport (fun z ↦ f z • η z) ⊆
       {z | z ∈ thricePuncturedSphereReal ∧ r < (positiveEndCoord q z).1} :=
     tsupport_gluingCutoff_smul_subset hra hab hηS
-  have h₁ := contDiff_smul_of_tsupport_subset hf hη hηS
+  have h₁ : ContDiff ℝ 2 fun z ↦ f z • η z :=
+    (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hf hη.contDiffOn
+      isOpen_thricePuncturedSphereReal hηS
   have hfar' : adjointEnergy J w T (fun z ↦ f z • η z) ≤ C₁ * (2 * X + 2 * (κ * B)) :=
     (adjointEnergy_le_of_tsupport_subset hJ hw q hT hTr (h₁.of_le one_le_two) (hc f) hfarS).trans
       ((hfar h₁ (hc f) hfarS).trans (mul_le_mul_of_nonneg_left (hX f (Or.inl rfl)) hC₁))
@@ -733,14 +667,19 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
   have hnearS : tsupport (fun z ↦ (1 - f z) • η z) ⊆
       {z | z ∈ thricePuncturedSphereReal ∧ (positiveEndCoord q z).1 ≤ b} :=
     tsupport_one_sub_gluingCutoff_smul_subset hab hηS
-  have hwu' : ∀ z ∈ {z | z ∈ thricePuncturedSphereReal ∧ (positiveEndCoord q z).1 ≤ b},
-      w =ᶠ[𝓝 z] u := fun z hz ↦ hwu z hz.1 hz.2
+  have hwu' : ∀ z ∈ tsupport (fun z ↦ (1 - f z) • η z), w =ᶠ[𝓝 z] u :=
+    fun z hz ↦ hwu z (hnearS hz).1 (hnearS hz).2
+  have hpb (φ : ℝ × ℝ → ℝ × ℝ) : covectorPullback φ J w (fun z ↦ (1 - f z) • η z) =
+      covectorPullback φ J u (fun z ↦ (1 - f z) • η z) :=
+    covectorPullback_congr_map_of_support φ J _ fun z hz ↦
+      (hwu' z (subset_tsupport _ hz)).eq_of_nhds
   have hnear' : adjointEnergy J w T (fun z ↦ (1 - f z) • η z) ≤ C₀ * (2 * X + 2 * (κ * B)) := by
-    have h := hu (contDiff_smul_of_tsupport_subset
-      (fun z hz ↦ (contDiffAt_const (c := (1 : ℝ))).sub (hf z hz)) hη hηS) (hc _)
-      (fun z hz ↦ (hnearS hz).1)
-    rw [← floerLinearizationAdjoint_congr_of_tsupport_subset ω J Ks Kt hnearS hwu'] at h
-    simp only [← covectorPullback_congr_of_tsupport_subset hnearS hwu'] at h
+    have h₂ : ContDiff ℝ 2 fun z ↦ (1 - f z) • η z :=
+      (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
+        (contDiffOn_const.sub hf) hη.contDiffOn isOpen_thricePuncturedSphereReal hηS
+    have h := hu h₂ (hc _) (fun z hz ↦ (hnearS hz).1)
+    rw [← ω.floerLinearizationAdjoint_congr_map_of_tsupport J Ks Kt _ hwu'] at h
+    simp only [← hpb] at h
     exact h.trans (mul_le_mul_of_nonneg_left (hX _ (Or.inr rfl)) hC₀)
   -- The neck term is part of the energy of `η`, and the long neck absorbs it.
   have hB := setIntegral_norm_covectorPullback_sq_le_adjointEnergy hJ hw q (b := b)
@@ -766,9 +705,7 @@ controls, with the constant `C₁`, the energy in the end chart of covector fiel
 part `±s > R / 2` of the end `q`, then `D^*_{w_R}` satisfies the injectivity estimate on all of `S`
 with the constant `8 (C₀ + C₁)`, which does not depend on `R`.
 
-The neck of the cutoff is `[R / 2 + 1, R - 2]`, below the height `R - 1` up to which `w_R = u`,
-and its length `R / 2 - 3` eventually absorbs the error of the cutoff. The far estimate is what
-the estimate for `D^*_v` gives along the translate of `v` by `2 R`. -/
+The neck of the cutoff is `[R / 2 + 1, R - 2]`, below the height `R - 1` up to which `w_R = u`. -/
 theorem
   eventually_sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_preglueEnd
     (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
