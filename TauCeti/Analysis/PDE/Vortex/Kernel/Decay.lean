@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Vortex.FiniteKernel
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.Truncation
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.SoftMin
 import TauCeti.MeasureTheory.Function.L2Space
@@ -461,13 +462,14 @@ theorem exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_mem_gaugeFixedKernel (m
     linarith
   obtain ⟨ρ, hρ⟩ :=
     exists_forall_integral_norm_sq_gaugeFixedOperator_ge_of_forall_le_norm_sub (μ := volume) m hc₁
+  -- `s₀` keeps the `√b + r` form, with `b = 1`, of `le_norm_sub_of_lt_abs_softMinDist_sub`; `ρ`
+  -- may be negative, so `A` below uses `|s₀|`.
   set s₀ : ℝ := √1 + ρ
   obtain ⟨K, hK⟩ := exists_forall_eLpNorm_exp_mul_sub_smul_le_of_mul_integral_norm_sq_le hd0
     (show d < c₁ by simp only [c₁]; linarith) (le_max_right (ρ + Real.log m) 0)
   set A : ℝ := |s₀| + (√1 + Real.log m)
   refine ⟨Real.toNNReal (Real.exp (d * A)) * K, fun x D hx hsol hframe hD y hyK ↦ ?_⟩
-  have hcard : D.toFinset.card ≤ m :=
-    (Multiset.toFinset_card_le D).trans (hD.card_eq_of_tendsto_mul_inv_pow hframe).le
+  have hcard : D.toFinset.card ≤ m := hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe
   set Φ : ℂ → ℝ := softMinDist 1 D.toFinset
   have h := hK Φ (contDiff_softMinDist one_pos _) (norm_fderiv_softMinDist_le_one one_pos _) s₀ x
     hx.continuous (fun u hu huc hu0 ↦ hρ x D hx hsol hframe hD u hu huc fun z hz a ha ↦
@@ -482,18 +484,16 @@ theorem exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_mem_gaugeFixedKernel (m
       (mem_gaugeFixedKernel.1 hyK).1.continuous).aestronglyMeasurable
     (.of_forall fun z ↦ ?_) 2).trans ?_
   · rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le,
-      Real.norm_of_nonneg (Real.exp_pos _).le, ← mul_assoc, ← Real.exp_add]
-    have hcmp := abs_softMinDist_sub_infDist_le zero_le_one hcard z
-    have h₁ : infDist z (D.toFinset : Set ℂ) ≤ A + (Φ z - s₀) := by
-      have := neg_abs_le s₀
-      rw [abs_le] at hcmp
-      simp only [A, Φ] at hcmp ⊢
-      linarith [le_abs_self s₀]
-    gcongr
-    calc c * infDist z (D.toFinset : Set ℂ) ≤ d * infDist z (D.toFinset : Set ℂ) :=
-          mul_le_mul_of_nonneg_right (le_max_left c 0) infDist_nonneg
-      _ ≤ d * (A + (Φ z - s₀)) := mul_le_mul_of_nonneg_left h₁ hd0
-      _ = d * A + d * (Φ z - s₀) := mul_add _ _ _
+      Real.norm_of_nonneg (Real.exp_pos _).le, ← mul_assoc]
+    have hA : |infDist z (D.toFinset : Set ℂ) - (Φ z - s₀)| ≤ A := by
+      have := abs_softMinDist_sub_infDist_le zero_le_one hcard z
+      rw [abs_sub_comm] at this
+      calc _ = |(infDist z (D.toFinset : Set ℂ) - Φ z) + s₀| := by congr 1; ring
+        _ ≤ _ := abs_add_le _ _
+        _ ≤ A := by simp only [A, Φ] at this ⊢; linarith
+    refine mul_le_mul_of_nonneg_right ((Real.exp_le_exp.2
+      (mul_le_mul_of_nonneg_right (le_max_left c 0) infDist_nonneg)).trans ?_) (norm_nonneg _)
+    simpa only [abs_of_nonneg hd0] using exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le (c := d) hA
   · rw [ENNReal.coe_mul, mul_assoc]
     exact mul_le_mul_right h _
 

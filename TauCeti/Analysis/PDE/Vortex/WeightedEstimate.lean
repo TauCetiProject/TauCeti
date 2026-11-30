@@ -633,12 +633,6 @@ theorem exists_integral_exp_mul_norm_sq_gaugeFixedAdjoint_le_mul_integral_exp_mu
 
 /-! ### Weights centred on the zeros, uniformly over the moduli space -/
 
-/-- A vortex with the degree-`m` end framing has at most `m` distinct zeros. -/
-private theorem card_toFinset_le_of_tendsto {m : ℕ} {D : Multiset ℂ}
-    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
-    (hD : IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z)) : D.toFinset.card ≤ m :=
-  (Multiset.toFinset_card_le D).trans (hD.card_eq_of_tendsto_mul_inv_pow hframe).le
-
 /-- At a vortex with the degree-`m` end framing and zero divisor `D`, let `16 m < C`, `a < 1 / 4`
 and `ρ = √(m C / (1 - 4a))`. Wherever the soft distance to the zeros differs from `√b + ρ` by more
 than `ρ + log m`, every zero is at distance at least `ρ` and the mass `|α|² / 4` is at least `a`. -/
@@ -651,7 +645,8 @@ private theorem le_mass_of_lt_abs_softMinDist_sub (hx : ContDiff ℝ ∞ x)
       |softMinDist b D.toFinset z - (√b + √(m * C / (1 - 4 * a)))|) :
     a ≤ x z 2 ^ 2 + x z 3 ^ 2 := by
   have := one_sub_lt_normSq_of_forall_le_norm_sub hx hsol hframe hD hC ha (z := z) fun a' ha' ↦
-    le_norm_sub_of_lt_abs_softMinDist_sub (card_toFinset_le_of_tendsto hframe hD) hz
+    le_norm_sub_of_lt_abs_softMinDist_sub (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
+      hz
       (Multiset.mem_toFinset.2 ha')
   linarith
 
@@ -718,8 +713,9 @@ theorem exists_pos_forall_mul_integral_sq_mul_norm_sq_le_gaugeFixedOperator_of_s
   · exact (hdV₂ z).trans (mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (sq_nonneg c)
       (pow_le_one₀ (norm_nonneg _) (norm_fderiv_softMinDist_le_one hb _ z))) (sq_nonneg _))
   · -- Where `θ` is not `π / 2`, `Φ ≤ √b + r₁ + R₂` and the gradient of `Φ` is at most `ε`.
-    have hΦS : ‖fderiv ℝ Φ z‖ ≤ ε := hflat _ (card_toFinset_le_of_tendsto hframe hD) z (by
-      simp only [Set.mem_ofPred_eq, s₀, r₁] at hz ⊢; linarith)
+    have hΦS : ‖fderiv ℝ Φ z‖ ≤ ε :=
+      hflat _ (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe) z (by
+        simp only [Set.mem_ofPred_eq, s₀, r₁] at hz ⊢; linarith)
     exact (hdV₂ z).trans (mul_le_mul_of_nonneg_right ((mul_le_of_le_one_left (sq_nonneg _)
       (by linarith)).trans (sq_le_div_sixteen_of_le_sqrt_div_four (norm_nonneg _) hm.le hΦS))
       (sq_nonneg _))
@@ -757,7 +753,8 @@ theorem exists_integral_exp_mul_infDist_sq_mul_norm_sq_le_mul_integral_gaugeFixe
   have hx₁ : ContDiff ℝ 1 x := hx.of_le (by simp)
   -- The two weights are comparable, since the soft minimum is within `√b + log m` of the
   -- distance to the zeros.
-  have hcmp := abs_softMinDist_sub_infDist_le hb.le (card_toFinset_le_of_tendsto hframe hD)
+  have hcmp :=
+    abs_softMinDist_sub_infDist_le hb.le (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
   have hw : Continuous fun z ↦ Real.exp (c * Metric.infDist z (D.toFinset : Set ℂ)) :=
     (continuous_const.mul (Metric.continuous_infDist_pt _)).rexp
   have hV : Continuous fun z ↦ Real.exp (c * softMinDist b D.toFinset z) :=
@@ -816,7 +813,8 @@ theorem exists_integral_exp_mul_infDist_sq_mul_norm_sq_gaugeFixedAdjoint_le_mul_
   have hA := integral_sq_mul_norm_sq_gaugeFixedAdjoint_le_add (μ := μ) hx₁ hη hηc hW
     (norm_fderiv_exp_mul_softMinDist_sq_le one_pos _ c)
   -- The comparison of the weights.
-  have hcmp := abs_softMinDist_sub_infDist_le zero_le_one (card_toFinset_le_of_tendsto hframe hD)
+  have hcmp :=
+    abs_softMinDist_sub_infDist_le zero_le_one (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
   rw [Real.sqrt_one] at hcmp
   have hle {F : ℂ → EuclideanSpace ℝ (Fin 4)} (hF : Continuous F) (hFs : HasCompactSupport F) :=
     integral_mul_norm_sq_le_mul_of_le (ν := μ) (w := fun z ↦ W z ^ 2) (fun z ↦ sq_nonneg _)
