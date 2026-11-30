@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Complex.Finrank
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Analysis.Normed.Operator.Splitting.Family
 import TauCeti.Analysis.Fredholm.Stabilization
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # Complex orientations of determinant lines of complex-linear Fredholm operators
@@ -57,10 +58,10 @@ onto with finite-dimensional kernel, a continuous complex-linear projection `P` 
 stabilizer (`ContinuousLinearMap.exists_isInvertible_prod_restrictScalars_of_surjective`), and it
 remains one throughout a neighbourhood of `S` in a continuous family
 (`ContinuousLinearMap.exists_isOpen_isInvertible_prod_coprod_of_surjective`). At a complex-linear
-operator `T₀` whose underlying real operator is Fredholm, lifting a complex basis of its cokernel
-gives a complex-linear stabilization `D₂ : ℂⁿ →L[ℂ] F` with `T₀.coprod D₂` onto, and the
-coordinate of that onto operator gives a complex kernel chart of `T₀`, valid at every real
-operator near `T₀` (`ContinuousLinearMap.exists_isOpen_isInvertible_prod_coprod_of_isFredholm`).
+operator `T₀` whose underlying real operator is Fredholm, finitely many vectors spanning `F` modulo
+the range of `T₀` give a complex-linear stabilization `D₂ : ℂⁿ →L[ℂ] F` with `T₀.coprod D₂` onto,
+and the coordinate of that onto operator gives a complex kernel chart of `T₀`, valid at every real
+operator near `T₀` (`ContinuousLinearMap.IsFredholm.exists_isOpen_isInvertible_prod_coprod`).
 Complex kernel charts are kernel charts of the underlying real operators. Since the transitions
 between kernel charts are continuous and nowhere zero
 (`ContinuousLinearMap.exists_continuous_detLineChartEquiv_symm_eq_smul`), over a preconnected
@@ -120,7 +121,7 @@ sums.
   `ContinuousLinearMap.exists_isOpen_isInvertible_prod_coprod_of_surjective`: at an onto
   complex-linear operator with finite-dimensional kernel there is a complex kernel chart with
   trivial stabilizer, without a complex norm.
-* `ContinuousLinearMap.exists_isOpen_isInvertible_prod_coprod_of_isFredholm`: at a complex-linear
+* `ContinuousLinearMap.IsFredholm.exists_isOpen_isInvertible_prod_coprod`: at a complex-linear
   operator which is Fredholm as a real operator there is a complex kernel chart, valid at all
   nearby real operators, without a complex norm.
 * `TauCeti.isDetLineCoherentOn_of_isComplexPositiveDetLine`: complex orientations of a continuous
@@ -348,7 +349,7 @@ elements of all the determinant lines of the family are read as positive multipl
 vector `w`. In other words, the complex orientations of the determinant lines form a continuous
 orientation of the determinant line bundle of the family. Complex kernel charts exist near every
 complex-linear operator whose underlying real operator is Fredholm
-(`ContinuousLinearMap.exists_isOpen_isInvertible_prod_coprod_of_isFredholm`). -/
+(`ContinuousLinearMap.IsFredholm.exists_isOpen_isInvertible_prod_coprod`). -/
 theorem exists_forall_isComplexPositiveDetLine_detLineChartEquiv_eq_smul
     (hT : Continuous fun x ↦ (T x).restrictScalars ℝ)
     (h : ∀ x, (((T x).coprod D₂).prod q).IsInvertible)
@@ -489,41 +490,26 @@ real Banach spaces with compatible complex structures, `E` with continuous multi
 whose underlying real operator is Fredholm. Then `T₀` has a complex kernel chart: a complex-linear
 stabilization `D₂ : ℂⁿ →L[ℂ] F` and a complex-linear kernel coordinate `q : E × ℂⁿ →L[ℂ] ℂᵐ` for
 which the pair `(A.coprod D₂, q)` of real operators is invertible for every real operator `A` in an
-open neighbourhood of `T₀`. The stabilization lifts a complex basis of the cokernel of `T₀`, and
-the coordinate is that of
+open neighbourhood of `T₀`. The stabilization sends the standard basis of `ℂⁿ` to vectors spanning
+`F` modulo the range of `T₀`, and the coordinate is that of
 `ContinuousLinearMap.exists_isInvertible_prod_restrictScalars_of_surjective` at the onto operator
 `T₀.coprod D₂`. This is `ContinuousLinearMap.IsFredholm.exists_isOpen_kernelChart` with a
 complex chart, without a complex norm on `E` or `F`. -/
-theorem exists_isOpen_isInvertible_prod_coprod_of_isFredholm {T₀ : E →L[ℂ] F}
+theorem IsFredholm.exists_isOpen_isInvertible_prod_coprod {T₀ : E →L[ℂ] F}
     (hF : IsFredholm (T₀.restrictScalars ℝ)) :
     ∃ (n m : ℕ) (D₂ : (Fin n → ℂ) →L[ℂ] F) (q : E × (Fin n → ℂ) →L[ℂ] (Fin m → ℂ))
       (U : Set (E →L[ℝ] F)), IsOpen U ∧ T₀.restrictScalars ℝ ∈ U ∧
       ∀ A ∈ U, ((A.coprod (D₂.restrictScalars ℝ)).prod (q.restrictScalars ℝ)).IsInvertible := by
   have : FiniteDimensional ℂ (F ⧸ LinearMap.range (T₀ : E →ₗ[ℂ] F)) :=
     hF.finiteDimensional_quotient_range_of_restrictScalars_eq (f := (T₀ : E →ₗ[ℂ] F)) rfl
-  -- The stabilization sends the standard basis of `ℂⁿ` to lifts `y i` of a complex basis of the
-  -- cokernel; it is continuous since `ℂⁿ` is finite-dimensional.
-  let b := Module.finBasis ℂ (F ⧸ LinearMap.range (T₀ : E →ₗ[ℂ] F))
-  choose y hy using fun i ↦ Submodule.Quotient.mk_surjective _ (b i)
-  let D := Fintype.linearCombination ℂ y
-  let D₂ : (Fin (finrank ℂ (F ⧸ LinearMap.range (T₀ : E →ₗ[ℂ] F))) → ℂ) →L[ℂ] F :=
-    ⟨D, LinearMap.continuous_of_finiteDimensional (D.restrictScalars ℝ)⟩
-  have hD (c : Fin (finrank ℂ (F ⧸ LinearMap.range (T₀ : E →ₗ[ℂ] F))) → ℂ) :
-      Submodule.Quotient.mk (D₂ c) = b.equivFun.symm c := by
-    have hc : D₂ c = ∑ i, c i • y i := Fintype.linearCombination_apply ℂ y c
-    rw [hc, Basis.equivFun_symm_apply, ← Submodule.mkQ_apply, map_sum]
-    simp only [map_smul, Submodule.mkQ_apply, hy]
-  -- `T₀.coprod D₂` is onto: modulo the range of `T₀`, every `f` is a combination of the `y i`.
-  have hsurj : Function.Surjective ((T₀.coprod D₂).restrictScalars ℝ) := by
-    intro f
-    obtain ⟨e, he⟩ : f - D₂ (b.equivFun (Submodule.Quotient.mk f)) ∈
-        LinearMap.range (T₀ : E →ₗ[ℂ] F) := by
-      rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_sub, hD,
-        LinearEquiv.symm_apply_apply, sub_self]
-    have he' : T₀ e = f - D₂ (b.equivFun (Submodule.Quotient.mk f)) := he
-    refine ⟨(e, b.equivFun (Submodule.Quotient.mk f)), ?_⟩
-    simp only [coe_restrictScalars', coprod_apply]
-    rw [he', sub_add_cancel]
+  -- Finitely many vectors `v i` span `F` modulo the range of `T₀`; they give a stabilization
+  -- `D₂`, continuous since `ℂⁿ` is finite-dimensional, with `T₀.coprod D₂` onto (as a function it
+  -- is the onto map `hv`).
+  obtain ⟨n, v, -, hv⟩ := LinearMap.exists_surjective_coprod_fintypeLinearCombination
+    (f := (T₀ : E →ₗ[ℂ] F)) (S := Set.univ) (by simp)
+  let D₂ : (Fin n → ℂ) →L[ℂ] F := ⟨Fintype.linearCombination ℂ v,
+    LinearMap.continuous_of_finiteDimensional ((Fintype.linearCombination ℂ v).restrictScalars ℝ)⟩
+  have hsurj : Function.Surjective ((T₀.coprod D₂).restrictScalars ℝ) := hv
   have hSℝ : (T₀.coprod D₂).restrictScalars ℝ =
       (T₀.restrictScalars ℝ).coprod (D₂.restrictScalars ℝ) := by
     ext <;> simp
@@ -601,7 +587,7 @@ theorem isDetLineCoherentOn_of_isComplexPositiveDetLine
   refine isDetLineCoherentOn_iff.2 fun x₀ hx₀ ↦ ?_
   -- A complex kernel chart of `T x₀`, valid near it, is a kernel chart of the real operators.
   obtain ⟨n, m, D₂, q, U, hU, hxU, hinv⟩ :=
-    exists_isOpen_isInvertible_prod_coprod_of_isFredholm (hF x₀ hx₀)
+    (hF x₀ hx₀).exists_isOpen_isInvertible_prod_coprod
   have := (hF x₀ hx₀).finiteDimensional_quotient_range_of_restrictScalars_eq
     (f := (T x₀ : E →ₗ[ℂ] F)) rfl
   refine isDetLineCoherentWithinAt_of_eventually_sameRay (hT x₀ hx₀) (hF x₀ hx₀)
