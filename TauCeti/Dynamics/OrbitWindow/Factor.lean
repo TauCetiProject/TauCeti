@@ -18,7 +18,7 @@ the orbit entourages.
 
 ## Main results
 
-* `TauCeti.orbitLabel_comp`, `TauCeti.windowSum_comp`, `TauCeti.orbitSigma_comp`,
+* `TauCeti.orbitLabel_comp`, `TauCeti.windowSum_comp`, `TauCeti.orbitMeasurableSpace_comp`,
   `TauCeti.orbitEntourage_preimage`, `TauCeti.mapsTo_orbitEntourage`: factor compatibility.
 * `TauCeti.orbitLabel_prod`, `TauCeti.windowSum_fst_add_snd`,
   `TauCeti.orbitEntourage_entourageProd`: product compatibility.
@@ -96,9 +96,10 @@ variable [MeasurableSpace A]
 
 /-- The orbit σ-algebra of `η ∘ π` is the pullback along an equivariant `π` of the orbit
 σ-algebra of `η`. -/
-theorem orbitSigma_comp (hπ : ∀ (g : M) (x : X), π (g • x) = g • π x) (F : Finset M)
-    (η : Y → A) : orbitSigma F (η ∘ π) = (orbitSigma F η).comap π := by
-  rw [orbitSigma_def, orbitSigma_def, orbitLabel_comp hπ, MeasurableSpace.comap_comp]
+theorem orbitMeasurableSpace_comp (hπ : ∀ (g : M) (x : X), π (g • x) = g • π x) (F : Finset M)
+    (η : Y → A) : orbitMeasurableSpace F (η ∘ π) = (orbitMeasurableSpace F η).comap π := by
+  rw [orbitMeasurableSpace_def, orbitMeasurableSpace_def, orbitLabel_comp hπ,
+    MeasurableSpace.comap_comp]
 
 end SMul
 
