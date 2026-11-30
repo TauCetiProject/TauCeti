@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Expansion
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity
+public import TauCeti.Analysis.PDE.Vortex.WeakKernel
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Function.L2Space
 
@@ -81,6 +82,11 @@ onto the kernel is exactly the kernel field `E⁻¹ (2 ∂bar σ)`
 (`starProjection_pairedBaseCoupling_fderiv_normalizedVortex`). In particular `P` is orthogonal to
 the kernel exactly when `σ` satisfies the Cauchy–Riemann equation `∂_s σ + i ∂_t σ = 0` at `w`
 (`forall_integral_inner_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero_iff`).
+The projection onto the closed weak `L²` kernel `TauCeti.Vortex.weakGaugeFixedKernel` at
+`y_{σ w}`, which needs no orthogonal-projection hypothesis, is the class of the same kernel field
+(`starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex`), and it vanishes
+exactly when `∂bar σ = 0` at `w`
+(`starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero_iff`).
 
 ## Main results
 
@@ -104,6 +110,10 @@ the kernel exactly when `σ` satisfies the Cauchy–Riemann equation `∂_s σ +
 * `forall_integral_inner_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero_iff`, in the
   namespace `TauCeti.SeibergWitten`: `∂_s Φ + J ∂_t Φ` is `L²`-orthogonal to that kernel exactly
   when `∂bar σ = 0` at `w`.
+* `starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex` and
+  `starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero_iff`, in
+  the namespace `TauCeti.SeibergWitten`: the projection onto the weak `L²` kernel is the same
+  kernel field, and it vanishes exactly when `∂bar σ = 0` at `w`.
 
 ## References
 
@@ -460,6 +470,7 @@ end NormalizedVortex
 section KernelComponent
 
 open _root_.MeasureTheory
+open scoped ContDiff
 
 variable {m : ℕ} {σ : ℂ → Fin m → ℂ} {w : ℂ}
 
@@ -577,6 +588,48 @@ theorem forall_integral_inner_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero
     rwa [LinearEquiv.symm_apply_eq, map_zero] at hK
   · rw [integral_inner_pairedBaseCoupling_fderiv_normalizedVortex hm hσ hκ, h, map_zero]
     simp
+
+/-- **The projection of the defect of the moving normalized vortices onto the weak kernel.** For
+`m ≥ 1` and `σ : ℂ → ℂᵐ` real differentiable at `w`, the `L²`-orthogonal projection onto the weak
+`L²` kernel of the gauge-fixed operator at `y_{σ w}` sends the base coupling
+`P = ∂_s Φ + J ∂_t Φ` of the family `Φ (w', z) = y_{σ w'} (z)` to the class of the kernel field
+`E⁻¹ (∂_s σ + i ∂_t σ)`, where `E` is the divisor coordinates of the kernel
+(`TauCeti.Vortex.normalizedVortexKernelEquiv`). Unlike
+`starProjection_pairedBaseCoupling_fderiv_normalizedVortex`, no orthogonal-projection hypothesis is
+needed, since the weak kernel is closed. -/
+theorem starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex
+    (hm : 0 < m) (hσ : DifferentiableAt ℝ σ w) :
+    (Vortex.weakGaugeFixedKernel (Vortex.normalizedVortex (σ w))).starProjection
+        ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hm hσ).toLp _) =
+      Vortex.gaugeFixedKernelToLp _ ((Vortex.normalizedVortexKernelEquiv hm (σ w)).symm
+        (fderiv ℝ σ w 1 + I • fderiv ℝ σ w I)) := by
+  set x := Vortex.normalizedVortex (σ w)
+  have hxc : ContDiff ℝ ∞ x := Vortex.contDiff_normalizedVortex (σ w)
+  set K := (Vortex.normalizedVortexKernelEquiv hm (σ w)).symm
+    (fderiv ℝ σ w 1 + I • fderiv ℝ σ w I)
+  refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero
+    (Vortex.gaugeFixedKernelToLp_mem_weakGaugeFixedKernel hxc.continuous K) fun v hv ↦ ?_
+  -- The weak kernel consists of the classes of the classical kernel elements.
+  rw [← Vortex.range_gaugeFixedKernelToLp hxc fun i n _ ↦
+    Vortex.exists_bound_iteratedFDeriv_normalizedVortex hm (σ w) i n] at hv
+  obtain ⟨y, rfl⟩ := hv
+  rw [inner_sub_left, Vortex.gaugeFixedKernelToLp_apply K,
+    L2.toLp_inner_of_ae_eq _ (Vortex.coeFn_gaugeFixedKernelToLp y),
+    L2.toLp_inner_of_ae_eq _ (Vortex.coeFn_gaugeFixedKernelToLp y),
+    integral_inner_pairedBaseCoupling_fderiv_normalizedVortex hm hσ y.property, sub_self]
+
+/-- **The kernel component of the defect of the moving normalized vortices vanishes exactly when
+`∂bar σ = 0`.** For `m ≥ 1` and `σ : ℂ → ℂᵐ` real differentiable at `w`, the `L²`-orthogonal
+projection of the base coupling `∂_s Φ + J ∂_t Φ` of `Φ (w', z) = y_{σ w'} (z)` onto the weak `L²`
+kernel of the gauge-fixed operator at `y_{σ w}` vanishes if and only if `∂_s σ + i ∂_t σ = 0` at
+`w`. -/
+theorem starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex_eq_zero_iff
+    (hm : 0 < m) (hσ : DifferentiableAt ℝ σ w) :
+    (Vortex.weakGaugeFixedKernel (Vortex.normalizedVortex (σ w))).starProjection
+        ((memLp_pairedBaseCoupling_fderiv_normalizedVortex hm hσ).toLp _) = 0 ↔
+      fderiv ℝ σ w 1 + I • fderiv ℝ σ w I = 0 := by
+  rw [starProjection_weakGaugeFixedKernel_pairedBaseCoupling_fderiv_normalizedVortex hm hσ,
+    map_eq_zero_iff _ (Vortex.gaugeFixedKernelToLp_injective _), LinearEquiv.map_eq_zero_iff]
 
 end KernelComponent
 

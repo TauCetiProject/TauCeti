@@ -34,6 +34,12 @@ pro-étale cohomology, then applies the inverse image of the inclusion of sites.
   sheaves. Its forward and inverse maps are described by
   `Scheme.proetaleComparisonAddCommGrpConstantSheafIso_hom` and
   `Scheme.proetaleComparisonAddCommGrpConstantSheafIso_inv`.
+* `Scheme.proetaleComparisonConstantSheafIso`: likewise, the comparison for modules over `Λ`
+  sends the constant sheaf with value `M` to the constant pro-étale sheaf with value the universe
+  lift of `M`, as the universe lift of modules preserves sheafification on the small étale site
+  (`Scheme.preservesSheafification_smallEtaleTopology_moduleCat_uliftFunctor`). Its forward and
+  inverse maps are described by `Scheme.proetaleComparisonConstantSheafIso_hom` and
+  `Scheme.proetaleComparisonConstantSheafIso_inv`.
 -/
 
 public section
@@ -140,5 +146,53 @@ theorem proetaleComparisonAddCommGrpConstantSheafIso_inv (M : AddCommGrpCat.{u})
           ((constantCommuteCompose _ AddCommGrpCat.uliftFunctor.{u + 1}).inv.app M) ≫
         (proetaleComparisonAddCommGrpIso X).inv.app _ := by
   rfl
+
+section
+
+-- Instance search for `HasLimits (ModuleCat.{u + 1} Λ)` gets stuck on a universe constraint in
+-- the declarations below, so Mathlib's instance is tried first.
+attribute [local instance high] ModuleCat.hasLimits
+
+/-- **The comparison of constant sheaves of modules.** The étale to pro-étale comparison for
+modules over `Λ` sends the constant étale sheaf with value `M` to the constant pro-étale sheaf with
+value the universe lift of `M`: the universe lift commutes with constant sheaves, as it preserves
+sheafification, and the inverse image along the final inclusion `toProEt X` preserves constant
+sheaves. -/
+noncomputable def proetaleComparisonConstantSheafIso (M : ModuleCat.{u} Λ) :
+    (proetaleComparison X Λ).obj ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M) ≅
+      (constantSheaf (ProEt.topology X) (ModuleCat.{u + 1} Λ)).obj
+        ((ModuleCat.uliftFunctor.{u + 1, u} Λ).obj M) :=
+  (proetalePullback X (ModuleCat.{u + 1} Λ)).mapIso
+      ((constantCommuteCompose (smallEtaleTopology X) (ModuleCat.uliftFunctor.{u + 1, u} Λ)).app
+        M) ≪≫
+    (toProEt X).sheafPullbackConstantSheafIso (ModuleCat.{u + 1} Λ) (smallEtaleTopology X)
+      (ProEt.topology X) _
+
+/-- The forward map of `proetaleComparisonConstantSheafIso`: the identification of
+`proetaleComparison_def`, then the inverse image of the comparison of the lifted constant sheaf
+with the constant sheaf of the lift, followed by the inverse image of constant sheaves along
+`toProEt X`. -/
+theorem proetaleComparisonConstantSheafIso_hom (M : ModuleCat.{u} Λ) :
+    (proetaleComparisonConstantSheafIso X Λ M).hom =
+      eqToHom (Functor.congr_obj (proetaleComparison_def X Λ) _) ≫
+        (proetalePullback X (ModuleCat.{u + 1} Λ)).map
+          ((constantCommuteCompose (smallEtaleTopology X)
+            (ModuleCat.uliftFunctor.{u + 1, u} Λ)).hom.app M) ≫
+        ((toProEt X).sheafPullbackConstantSheafIso (ModuleCat.{u + 1} Λ) (smallEtaleTopology X)
+          (ProEt.topology X) _).hom := by
+  rfl
+
+/-- The inverse map of `proetaleComparisonConstantSheafIso`. -/
+theorem proetaleComparisonConstantSheafIso_inv (M : ModuleCat.{u} Λ) :
+    (proetaleComparisonConstantSheafIso X Λ M).inv =
+      ((toProEt X).sheafPullbackConstantSheafIso (ModuleCat.{u + 1} Λ) (smallEtaleTopology X)
+          (ProEt.topology X) _).inv ≫
+        (proetalePullback X (ModuleCat.{u + 1} Λ)).map
+          ((constantCommuteCompose (smallEtaleTopology X)
+            (ModuleCat.uliftFunctor.{u + 1, u} Λ)).inv.app M) ≫
+        eqToHom (Functor.congr_obj (proetaleComparison_def X Λ) _).symm := by
+  rfl
+
+end
 
 end AlgebraicGeometry.Scheme
