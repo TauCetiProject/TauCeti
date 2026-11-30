@@ -33,13 +33,10 @@ of the chain, `meanLogWeight` is the mean of the logarithmic weights, `M` is the
 def logLevelMin (m : ℕ) (meanLogWeight M D L : ℝ) : ℝ :=
   m * meanLogWeight + ((m : ℝ) - 1) * log (M * D / (2 * π)) - (15 / 2) * L
 
-/-- Expand the lower endpoint for the logarithm of the level prime in terms of the chain
-length `m`, mean log weight, auxiliary level `M`, root discriminant `D`, and log scale `L`. -/
-@[simp]
+/-- The logarithmic lower endpoint in terms of the weight, auxiliary level and discriminant. -/
 theorem logLevelMin_def (m : ℕ) (meanLogWeight M D L : ℝ) :
     logLevelMin m meanLogWeight M D L =
-      m * meanLogWeight + ((m : ℝ) - 1) * log (M * D / (2 * π)) - (15 / 2) * L := by
-  rw [logLevelMin]
+      m * meanLogWeight + ((m : ℝ) - 1) * log (M * D / (2 * π)) - (15 / 2) * L := (rfl)
 
 /-- The lower endpoint is between `m * L` and `24 * m * L` when `2 ≤ m`, `log (2 * π) ≤ L`,
 the mean log weight is in `[0,L]`, the auxiliary level is in `[exp(20L),exp(22L)]` and the

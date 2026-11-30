@@ -28,7 +28,8 @@ These facts transfer power-law tail constants between proportional or translated
 On a seminormed group, as `‖s‖ → ∞`:
 
 * `exp (c * ‖s‖ ^ a)` is `O(exp ‖s‖ ^ b)` whenever `a < b`, for every real `c`;
-* `Real.isLittleO_pow_exp_rpow_atTop` shows that `x ^ n = o(exp (x ^ b))` as `x → +∞` for `0 < b`;
+* `Real.isLittleO_rpow_exp_rpow_atTop` and `Real.isLittleO_pow_exp_rpow_atTop` show that
+  real and natural powers are little-o of `exp (x ^ b)` as `x → +∞` for `0 < b`;
 * every power `‖s‖ ^ n` is `O(exp ‖s‖ ^ b)` whenever `0 < b`, and `o(exp (c ‖s‖))` whenever
   `0 < c`, so a polynomial weight turns `O(exp (-c ‖s‖))` decay into `O(exp (-a ‖s‖))` decay for
   every `a < c`;
@@ -164,14 +165,19 @@ open Asymptotics Bornology
 
 namespace Real
 
-/-- As `x → +∞`, every natural power `x ^ n` is little-o of `exp (x ^ b)` for `0 < b`.
+/-- As `x → +∞`, every real power `x ^ s` is little-o of `exp (x ^ b)` for `0 < b`.
 This follows from `isLittleO_rpow_exp_atTop` by substituting `x ^ b`. -/
-theorem isLittleO_pow_exp_rpow_atTop (n : ℕ) {b : ℝ} (hb : 0 < b) :
-    (fun x : ℝ ↦ x ^ n) =o[atTop] (fun x ↦ exp (x ^ b)) := by
-  refine ((isLittleO_rpow_exp_atTop (n / b)).comp_tendsto
+theorem isLittleO_rpow_exp_rpow_atTop (s : ℝ) {b : ℝ} (hb : 0 < b) :
+    (fun x : ℝ ↦ x ^ s) =o[atTop] (fun x ↦ exp (x ^ b)) := by
+  refine ((isLittleO_rpow_exp_atTop (s / b)).comp_tendsto
     (tendsto_rpow_atTop hb)).congr' ?_ EventuallyEq.rfl
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
-  rw [Function.comp_apply, ← rpow_mul hx, mul_div_cancel₀ _ hb.ne', rpow_natCast]
+  rw [Function.comp_apply, ← rpow_mul hx, mul_div_cancel₀ _ hb.ne']
+
+/-- The natural-power case of `isLittleO_rpow_exp_rpow_atTop` for `0 < b`. -/
+theorem isLittleO_pow_exp_rpow_atTop (n : ℕ) {b : ℝ} (hb : 0 < b) :
+    (fun x : ℝ ↦ x ^ n) =o[atTop] (fun x ↦ exp (x ^ b)) := by
+  simpa only [rpow_natCast] using isLittleO_rpow_exp_rpow_atTop n hb
 
 end Real
 
