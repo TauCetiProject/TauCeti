@@ -289,6 +289,24 @@ lemma singularChainComplexπ_pair_naturality
     ((SSetPair.chainComplexFunctorπ C).app M).naturality (toSSetPair.map f)
   rwa [toSSetPair_map_right] at h
 
+/-- The relative chain map of a map of pairs `f` sends the class of a simplex `σ` of the ambient
+space of `P` to the class of the simplex `f ∘ σ`. -/
+-- No `reassoc`: the domain of `singularChainComplexπ` is the ambient chain complex only up to
+-- unfolding `toSSetPair`, so the reassociated lemma would come out unassociated.
+lemma ιChainComplex_singularChainComplexπ_f_singularChainComplexMap_f
+    {P Q : TopPair.{w}} (f : P ⟶ Q) (M : C) {n : ℕ} (σ : (TopCat.toSSet.obj P.fst) _⦋n⦌) :
+    (toSSetPair.obj P).right.ιChainComplex σ ≫ (P.singularChainComplexπ M).f n ≫
+        (singularChainComplexMap f M).f n =
+      (toSSetPair.obj Q).right.ιChainComplex ((TopCat.toSSet.map (Hom.fst f)).app _ σ) ≫
+        (Q.singularChainComplexπ M).f n := by
+  have h := (toSSetPair.obj P).right.ιChainComplex (R := M) σ ≫=
+    congrArg (·.f n) (singularChainComplexπ_pair_naturality f M)
+  rw [HomologicalComplex.comp_f] at h
+  -- `erw`: the chain map of `f` lands in the singular chains of `Q.fst`, which are the source of
+  -- the quotient map of `Q` only up to unfolding `toSSetPair`
+  erw [HomologicalComplex.comp_f, SSet.ι_chainComplexMap_f_assoc] at h
+  exact h.symm
+
 /-- The quotient map from ambient to relative singular chains is natural in the map of pairs of
 subsets `(X, B) ⟶ (Y, B')` induced by a continuous map `g : X ⟶ Y` carrying `B` into `B'`. -/
 lemma singularChainComplexπ_ofSubsetMap_naturality {X Y : TopCat.{w}} (g : X ⟶ Y) {B : Set X}
