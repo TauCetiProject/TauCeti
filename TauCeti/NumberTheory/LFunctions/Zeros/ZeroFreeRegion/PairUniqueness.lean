@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.ModulusRefinement
-import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.ExceptionalSplit
 import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.LandauPage
 
@@ -16,7 +15,8 @@ import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.LandauPage
 The exceptional term in a prime progression count uses at most one character and one real zero
 per modulus. Landau–Page separates the characters, and the classical zero-free region supplies
 uniqueness for an individual character. Under refinement, a descending fine pair agrees with
-the coarse pair, while a non-descending fine pair forces the coarse zero below the fine cutoff.
+the coarse pair, while a non-descending fine pair forces the coarse zero at or
+below the fine cutoff.
 
 For the role of the exceptional term, see Gallagher, *A large sieve density estimate near
 σ = 1*, Invent. Math. 11 (1970), 329–339. The refinement comparison is used in the quadratic
@@ -78,7 +78,7 @@ theorem eq_changeLevel_and_eq_of_factorsThrough (hψ : ψ.IsExceptionalPair c γ
 /-- When both levels have unique exceptional pairs, the fine character descends exactly when
 the coarse zero lies in the fine exceptional window. In particular, if the fine character
 is new at the refinement, the coarse zero is at or below the fine cutoff. -/
-theorem factorsThrough_iff_coarse_cutoff_lt (hψ : ψ.IsExceptionalPair c γ)
+theorem factorsThrough_iff_cutoff_lt (hψ : ψ.IsExceptionalPair c γ)
     (hχ : χ.IsExceptionalPair c β) (hm : m ∣ M) (hγ : γ ≠ 0)
     (hmuniq : Set.Subsingleton {p : DirichletCharacter ℂ m × ℝ | p.1.IsExceptionalPair c p.2})
     (hMuniq : Set.Subsingleton {p : DirichletCharacter ℂ M × ℝ | p.1.IsExceptionalPair c p.2}) :
