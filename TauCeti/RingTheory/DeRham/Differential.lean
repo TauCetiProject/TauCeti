@@ -148,8 +148,7 @@ theorem d_comp_d : d A B (n + 1) ∘ₗ d A B n = 0 := by
   refine forms_hom_ext fun c v => ?_
   have h : (ιMulti B (n + 1) (Fin.cons (D A B c) fun i => D A B (v i)) :
       Forms A B (n + 1)) = elementary A 1 (Fin.cons c v) := by
-    rw [elementary_def, one_smul]
-    exact congrArg _ (Fin.comp_cons (D A B) c v).symm
+    rw [elementary_one, Fin.comp_cons, Function.comp_def]
   simp only [LinearMap.comp_apply, LinearMap.zero_apply, d_elementary, h,
     Derivation.map_one_eq_zero]
   exact AlternatingMap.map_coord_zero _ 0 (Fin.cons_zero _ _)

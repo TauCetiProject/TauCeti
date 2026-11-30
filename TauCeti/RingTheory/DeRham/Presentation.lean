@@ -103,6 +103,17 @@ theorem elementary_def (c : B) (v : Fin n → B) :
     elementary A c v = c • exteriorPower.ιMulti B n fun i => D A B (v i) :=
   (rfl)
 
+/-- The elementary form with coefficient `1` is the wedge `dv₀ ∧ ⋯ ∧ dvₙ₋₁`. -/
+@[simp]
+theorem elementary_one (v : Fin n → B) :
+    elementary A 1 v = exteriorPower.ιMulti B n (D A B ∘ v) := by
+  rw [elementary_def, one_smul, Function.comp_def]
+
+/-- Scaling an elementary form multiplies its coefficient. -/
+theorem smul_elementary (x c : B) (v : Fin n → B) :
+    x • elementary A c v = elementary A (x * c) v := by
+  rw [elementary_def, elementary_def, smul_smul]
+
 omit [CommRing B] [Algebra A B] in
 variable {A} in
 /-- `A`-linear maps out of the symbols agree once they agree on every basis symbol `[c; v]`. -/

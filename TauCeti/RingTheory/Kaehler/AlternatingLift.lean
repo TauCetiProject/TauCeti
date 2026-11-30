@@ -122,10 +122,8 @@ noncomputable def liftExteriorPower {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M)
     | zero => rw [smul_zero, map_zero, smul_zero]
     | add ω η hω hη => rw [smul_add, map_add, map_add, hω, hη, smul_add]
     | elem c v =>
-      rw [show x • elementary R c v = elementary R (x * c) v by
-          rw [elementary_def, elementary_def, smul_smul],
-        liftSymbols_elementary, liftSymbols_elementary, symbolLift_sym, symbolLift_sym, mul_smul,
-        RingHom.id_apply]
+      rw [smul_elementary, liftSymbols_elementary, liftSymbols_elementary, symbolLift_sym,
+        symbolLift_sym, mul_smul, RingHom.id_apply]
 
 /-- The induced map on exterior powers sends a wedge of differentials to the value of `f`. -/
 @[simp]
@@ -133,10 +131,8 @@ theorem liftExteriorPower_ιMulti_D {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M)
     (hf : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
       f (update a i (x * y)) = x • f (update a i y) + y • f (update a i x)) (a : Fin n → A) :
     liftExteriorPower f hf (exteriorPower.ιMulti A n (D R A ∘ a)) = f a := by
-  rw [show exteriorPower.ιMulti A n (D R A ∘ a) = elementary R 1 a by
-    rw [elementary_def, one_smul]; rfl]
-  exact (liftSymbols_elementary (symbolLift f) (symbolRelations_le_ker_symbolLift f hf) 1 a).trans
-    ((symbolLift_sym f 1 a).trans (one_smul A _))
+  rw [← elementary_one, liftExteriorPower, LinearMap.coe_mk, AddHom.coe_mk,
+    liftSymbols_elementary, symbolLift_sym, one_smul]
 
 /-- The `A`-alternating map on `Ω[A⁄R]` lifting an alternating multiderivation `f`, so that
 `liftAlternating f hf (da₁, …, daₙ) = f (a₁, …, aₙ)`. -/
@@ -155,7 +151,7 @@ theorem liftAlternating_comp_D {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M)
   liftExteriorPower_ιMulti_D f hf a
 
 /-- The lift of an alternating multiderivation is the only alternating map on `Ω[A⁄R]` restricting
-to it along `d`. -/
+to it along `D R A`. -/
 theorem eq_liftAlternating {n : ℕ} (f : A [⋀^Fin n]→ₗ[R] M)
     (hf : ∀ (a : Fin n → A) (i : Fin n) (x y : A),
       f (update a i (x * y)) = x • f (update a i y) + y • f (update a i x))
