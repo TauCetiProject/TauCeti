@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Basic facts about the real logarithm
@@ -22,7 +21,6 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 * `Real.mul_log_sub_nonneg`: if `0 < a`, `0 < b`, and `0 ≤ c * (b - a)`, then
   `0 ≤ c * (log b - log a)`.
 * `Real.log_sub_two_mul_le_log_sub`: for `1 ≤ y` and `0 ≤ η ≤ 2⁻¹`, `log y - 2 * η ≤ log (y - η)`.
-* `Real.sqrt_eq_exp_log_div_two`: for `0 < x`, `√x = exp (log x / 2)`.
 
 ## Upper boundedness of `Real.log` on bounded and compact sets
 
@@ -75,11 +73,6 @@ theorem log_sub_two_mul_le_log_sub {y η : ℝ} (hy : 1 ≤ y) (hη : 0 ≤ η) 
       (by rw [div_sub_one hy_sub_pos.ne', div_le_iff₀ hy_sub_pos]; nlinarith)
   rw [log_div (by linarith) hy_sub_pos.ne'] at h1
   linarith
-
-/-- For `0 < x`, `√x = exp (log x / 2)`. -/
-theorem sqrt_eq_exp_log_div_two {x : ℝ} (hx : 0 < x) :
-    √x = exp (log x / 2) := by
-  rw [sqrt_eq_rpow, rpow_def_of_pos hx, one_div, div_eq_mul_inv]
 
 end Real
 

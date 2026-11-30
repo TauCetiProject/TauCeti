@@ -10,10 +10,10 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Algebra.Order.Ring.Units
-import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
@@ -240,7 +240,8 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular [Linear
   · rw [Matrix.unitaryGroupOf.val_ofMatrix, Matrix.mul_assoc,
       Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hb_det), Matrix.mul_one]
   · simp only [b, Matrix.diagonal_mul, hU.apply_of_eq rfl, Matrix.one_apply_eq, mul_one]
-    rw [Real.sqrt_eq_exp_log_div_two (hq_pos k), Real.log_div (hp_le k).ne' (hp_lt k).ne']
+    congr 1
+    rw [← Real.log_div (hp_le k).ne' (hp_lt k).ne', Real.exp_half, Real.exp_log (hq_pos k)]
 
 end BlockLDU
 
@@ -418,7 +419,7 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
         exact Finset.sum_congr rfl fun k _ ↦ by ring
     _ ≤ Real.exp (2 * (B * η) - Real.log y * 2⁻¹) := Real.exp_le_exp.mpr hlog_bound
     _ = Real.exp (2 * B * η) / √y := by
-        rw [Real.exp_sub, ← div_eq_mul_inv, ← Real.sqrt_eq_exp_log_div_two (by linarith), mul_assoc]
+        rw [Real.exp_sub, ← div_eq_mul_inv, Real.exp_half, Real.exp_log (by linarith), mul_assoc]
 
 end CharacterDecay
 
