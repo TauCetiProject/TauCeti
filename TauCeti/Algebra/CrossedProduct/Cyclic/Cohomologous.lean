@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 public import TauCeti.Algebra.CrossedProduct.Cohomologous
 import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.CyclicCarry
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.CyclicCarry.Representative
 
 /-!
 # Cyclic representatives of Galois `2`-cocycles
@@ -59,7 +59,7 @@ theorem exists_cohomologous_cyclic [IsGalois K L] [Finite (L ≃ₐ[K] L)] (z : 
   rw [cohomologous_def]
   have hconv : ∀ p : (L ≃ₐ[K] L) × (L ≃ₐ[K] L),
       (cyclic hg a).toFun p.1 p.2 = cyclicCarry g hg aL p := fun p ↦ by
-    rw [cyclic_toFun_apply, cyclicCarry_apply, ha]
+    rw [cyclic_toFun_eq_cyclicCarry, ha]
   simpa only [hconv] using hcob
 
 end CyclicRepresentative

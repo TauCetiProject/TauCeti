@@ -482,20 +482,24 @@ theorem basis_mul_basis (σ τ : L ≃ₐ[K] L) :
 variable (c) in
 /-- The unit coefficient of `CrossedProduct.basis c σ ^ k` relative to
 `CrossedProduct.basis c (σ ^ k)`. -/
-def powBasisCoeff (σ : L ≃ₐ[K] L) : ℕ → Lˣ
-  | 0 => (c.toFun 1 1)⁻¹
-  | k + 1 => powBasisCoeff σ k * c.toFun (σ ^ k) σ
+def powBasisCoeff (σ : L ≃ₐ[K] L) (k : ℕ) : Lˣ :=
+  (c.toFun 1 1)⁻¹ * ∏ j ∈ Finset.range k, c.toFun (σ ^ j) σ
+
+/-- The defining formula for `CrossedProduct.powBasisCoeff`. -/
+theorem powBasisCoeff_def (σ : L ≃ₐ[K] L) (k : ℕ) :
+    powBasisCoeff c σ k = (c.toFun 1 1)⁻¹ * ∏ j ∈ Finset.range k, c.toFun (σ ^ j) σ := by
+  rfl
 
 /-- At zero, `CrossedProduct.powBasisCoeff` is `c(1, 1)⁻¹`. -/
 @[simp]
 theorem powBasisCoeff_zero (σ : L ≃ₐ[K] L) : powBasisCoeff c σ 0 = (c.toFun 1 1)⁻¹ := by
-  rw [powBasisCoeff]
+  simp [powBasisCoeff]
 
 /-- Successor step for `CrossedProduct.powBasisCoeff`. -/
 @[simp]
 theorem powBasisCoeff_succ (σ : L ≃ₐ[K] L) (k : ℕ) :
     powBasisCoeff c σ (k + 1) = powBasisCoeff c σ k * c.toFun (σ ^ k) σ := by
-  rw [powBasisCoeff]
+  simp only [powBasisCoeff, Finset.prod_range_succ, mul_assoc]
 
 /-- Every natural power of a basis vector `u_σ` is a unit multiple of `u_{σ ^ k}`. -/
 theorem pow_basis_eq_smul_basis (σ : L ≃ₐ[K] L) (k : ℕ) :

@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CrossedProduct.Basic
-public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
+public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Carry
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Group.Semiconj
-import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.CyclicCarry
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.CyclicCarry.Basic
 
 /-!
 # Cyclic `2`-cocycles and cyclic crossed-product algebras
@@ -29,13 +28,14 @@ The crossed product `CrossedProduct (TwoCocycle.cyclic hg a)` is the classical *
 `(L/K, g, a)`: its generator `u = basis _ g` is a unit (`TauCeti.CrossedProduct.isUnit_basis`)
 satisfying `u · x = g(x) · u` for all `x ∈ L`, `uⁱ = basis _ (gⁱ)` for `i < n`
 (`TauCeti.CrossedProduct.pow_basis_cyclic_of_lt`), and `uⁿ = a` when `1 < n`
-(`TauCeti.CrossedProduct.pow_basis_cyclic_orderOf_gen_eq_algebraMap`), with `L`-basis
+(`TauCeti.CrossedProduct.pow_basis_cyclic_orderOf_automorphism_eq_algebraMap`), with `L`-basis
 `1, u, …, uⁿ⁻¹` (`TauCeti.CrossedProduct.cyclicBasis`). Using the distinguished generator
 `TauCeti.CrossedProduct.cyclicGen hg a` (`basis _ g` for `1 < n` and `algebraMap K _ a` for
 `n = 1`), these single-generator relations hold uniformly in every order
 (`TauCeti.CrossedProduct.isUnit_cyclicGen`, `TauCeti.CrossedProduct.cyclicGen_mul_inc`,
-`TauCeti.CrossedProduct.pow_cyclicGen_of_lt`, `TauCeti.CrossedProduct.pow_cyclicGen_orderOf`) and
-give its universal property (`TauCeti.CrossedProduct.liftCyclic`).
+`TauCeti.CrossedProduct.pow_cyclicGen_of_lt`,
+`TauCeti.CrossedProduct.pow_cyclicGen_orderOf_automorphism_eq_algebraMap`) and give its universal
+property (`TauCeti.CrossedProduct.liftCyclic`).
 
 ## Main definitions
 
@@ -53,17 +53,19 @@ give its universal property (`TauCeti.CrossedProduct.liftCyclic`).
 
 ## Main results
 
-* `TauCeti.CrossedProduct.exists_pow_orderOf_basis_eq_algebraMap`: for any `2`-cocycle of a cyclic
-  Galois extension, `basis z g ^ orderOf g` lies in `Kˣ`.
+* `TauCeti.TwoCocycle.cyclic_toFun_eq_cyclicCarry`: `TwoCocycle.cyclic` agrees with
+  `TauCeti.cyclicCarry`.
 * `TauCeti.CrossedProduct.isUnit_cyclicGen`, `TauCeti.CrossedProduct.cyclicGen_mul_inc`,
-  `TauCeti.CrossedProduct.pow_cyclicGen_of_lt`, `TauCeti.CrossedProduct.pow_cyclicGen_orderOf`:
+  `TauCeti.CrossedProduct.pow_cyclicGen_of_lt`,
+  `TauCeti.CrossedProduct.pow_cyclicGen_orderOf_automorphism_eq_algebraMap`:
   unit, intertwining, and power relations for `cyclicGen hg a`.
 * `TauCeti.CrossedProduct.pow_basis_cyclic_of_lt`,
-  `TauCeti.CrossedProduct.pow_basis_cyclic_orderOf_gen_eq_algebraMap`: power relations for
-  `basis _ g`.
-* `TauCeti.CrossedProduct.algHom_ext_cyclic`, `TauCeti.CrossedProduct.liftCyclic_unique`:
-  a `K`-algebra homomorphism out of the cyclic crossed product is determined by its values on `L`
-  and on `basis _ g` (respectively `cyclicGen hg a`).
+  `TauCeti.CrossedProduct.pow_basis_cyclic_orderOf_automorphism_eq_algebraMap`: power relations
+  for `basis _ g`.
+* `TauCeti.CrossedProduct.algHom_ext_of_forall_mem_zpowers`,
+  `TauCeti.CrossedProduct.algHom_ext_cyclic`, `TauCeti.CrossedProduct.liftCyclic_unique`:
+  a `K`-algebra homomorphism out of a crossed product over a finite cyclic automorphism group is
+  determined by its values on `L` and on `basis _ g` (respectively `cyclicGen hg a`).
 * `TauCeti.CrossedProduct.sum_inc_mul_pow_cyclicGen_bijective`,
   `TauCeti.CrossedProduct.sum_pow_cyclicGen_mul_inc_bijective`: the left and right
   `L`-coordinate decompositions `(Fin (orderOf g) → L) → CrossedProduct (TwoCocycle.cyclic hg a)`.
@@ -99,6 +101,11 @@ This is the multiplicative counterpart of `Rep.FiniteCyclicGroup.carryCocycle`, 
 def cyclic (a : Kˣ) : TwoCocycle K L where
   toFun σ τ := cyclicCarry g hg (Units.map (algebraMap K L : K →* L) a) (σ, τ)
   isMulCocycle₂ := isMulCocycle₂_cyclicCarry hg (Units.ext (AlgEquiv.commutes g a))
+
+/-- The cyclic `2`-cocycle evaluates to `TauCeti.cyclicCarry` at the embedded unit. -/
+theorem cyclic_toFun_eq_cyclicCarry (a : Kˣ) (σ τ : L ≃ₐ[K] L) :
+    (cyclic hg a).toFun σ τ = cyclicCarry g hg (Units.map (algebraMap K L : K →* L) a) (σ, τ) := by
+  rfl
 
 /-- Evaluation of `TwoCocycle.cyclic` in terms of `TauCeti.cyclicLog`. -/
 @[simp low]
@@ -184,31 +191,28 @@ end Cocycle
 
 namespace CrossedProduct
 
-section ArbitraryCocycle
+section ZPowersExt
 
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] [IsGalois K L]
-  {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zpowers g)
+variable {K L R : Type*} [CommSemiring K] [CommRing L] [Algebra K L] [Semiring R] [Algebra K R]
 
-include hg in
-/-- **For any `2`-cocycle of a cyclic Galois extension, the `orderOf g`-th power of the
-generator basis element is a scalar from `Kˣ`.** -/
-theorem exists_pow_orderOf_basis_eq_algebraMap (z : TwoCocycle K L) :
-    ∃ a : Kˣ, basis z g ^ orderOf g = algebraMap K (CrossedProduct z) (a : K) := by
-  let aL : Lˣ := powBasisCoeff z g (orderOf g) * z.toFun 1 1
-  have haL : basis z g ^ orderOf g = inc z (aL : L) := by
-    rw [pow_basis_eq_smul_basis, pow_orderOf_eq_one, basis_one, smul_def, ← map_mul,
-      ← Units.val_mul]
-  have hcomm : basis z g * inc z (aL : L) = inc z (aL : L) * basis z g := by
-    rw [← haL, ← pow_succ', ← pow_succ]
-  rw [basis_mul_inc] at hcomm
-  have hinc : inc z (g (aL : L)) = inc z (aL : L) :=
-    (isUnit_basis z g).mul_left_inj.1 hcomm
-  have hfix : g • aL = aL := Units.ext ((inc z).toRingHom.injective hinc)
-  obtain ⟨a, ha⟩ := exists_unitsMap_eq_of_smul_eq hg hfix
-  refine ⟨a, haL.trans ?_⟩
-  rw [← ha, Units.coe_map, MonoidHom.coe_ofClass, (inc z).commutes]
+/-- **Uniqueness for any crossed product over a finite cyclic automorphism group**: a
+`K`-algebra homomorphism out of `CrossedProduct c` is determined by its values on `inc c` and on
+the generator basis element `basis c g`. -/
+theorem algHom_ext_of_forall_mem_zpowers [Finite (L ≃ₐ[K] L)] {g : L ≃ₐ[K] L}
+    (hg : ∀ σ, σ ∈ Subgroup.zpowers g) {c : TwoCocycle K L}
+    {F G : CrossedProduct c →ₐ[K] R} (hinc : ∀ x, F (inc c x) = G (inc c x))
+    (hbasis : F (basis c g) = G (basis c g)) :
+    F = G :=
+  algHom_ext hinc fun σ ↦ by
+    let k := cyclicLog g hg σ
+    have hpow : basis c g ^ k = inc c (powBasisCoeff c g k : L) * basis c σ := by
+      rw [pow_basis_eq_smul_basis, smul_def, pow_cyclicLog g hg σ]
+    have hbasis_eq : basis c σ = inc c (((powBasisCoeff c g k)⁻¹ : Lˣ) : L) * basis c g ^ k := by
+      rw [hpow, ← mul_assoc, ← map_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, map_one,
+        one_mul]
+    rw [hbasis_eq, map_mul, map_mul, map_pow, map_pow, hinc, hbasis]
 
-end ArbitraryCocycle
+end ZPowersExt
 
 section CyclicAlgebra
 
@@ -225,19 +229,20 @@ theorem basis_cyclic_one (a : Kˣ) : basis (TwoCocycle.cyclic hg a) 1 = 1 := by
 @[simp]
 theorem pow_basis_cyclic_of_lt (a : Kˣ) {i : ℕ} (hi : i < orderOf g) :
     basis (TwoCocycle.cyclic hg a) g ^ i = basis (TwoCocycle.cyclic hg a) (g ^ i) := by
-  induction i with
-  | zero => simp
-  | succ i ih =>
-    have hi_lt : i < orderOf g := Nat.lt_of_succ_lt hi
-    have h1_lt : 1 < orderOf g := Nat.lt_of_le_of_lt (Nat.succ_le_succ (Nat.zero_le i)) hi
-    have hc : (TwoCocycle.cyclic hg a).toFun (g ^ i) g = 1 := by
-      simpa [Nat.not_le.mpr hi] using TwoCocycle.cyclic_toFun_pow hg a hi_lt h1_lt
-    simp only [pow_succ, ih hi_lt, basis_mul_basis, hc, Units.val_one, map_one, one_mul]
+  have hcoeff : powBasisCoeff (TwoCocycle.cyclic hg a) g i = 1 := by
+    rw [powBasisCoeff_def, TwoCocycle.cyclic_toFun_one_right, inv_one, one_mul]
+    refine Finset.prod_eq_one fun j hj ↦ ?_
+    have hj_lt : j < i := Finset.mem_range.1 hj
+    have hj_ord : j < orderOf g := hj_lt.trans hi
+    have h1_ord : 1 < orderOf g := by omega
+    have hpow := TwoCocycle.cyclic_toFun_pow hg a hj_ord h1_ord
+    simpa [pow_one, show ¬orderOf g ≤ j + 1 by omega] using hpow
+  rw [pow_basis_eq_smul_basis, hcoeff, Units.val_one, one_smul]
 
 /-- When `1 < orderOf g`, raising the cyclic generator `u = basis _ g` to `orderOf g` yields the
 twisting parameter `a ∈ Kˣ` inside `CrossedProduct (TwoCocycle.cyclic hg a)`. -/
 @[simp]
-theorem pow_basis_cyclic_orderOf_gen_eq_algebraMap (hg1 : 1 < orderOf g) (a : Kˣ) :
+theorem pow_basis_cyclic_orderOf_automorphism_eq_algebraMap (hg1 : 1 < orderOf g) (a : Kˣ) :
     basis (TwoCocycle.cyclic hg a) g ^ orderOf g =
       algebraMap K (CrossedProduct (TwoCocycle.cyclic hg a)) (a : K) := by
   let c := TwoCocycle.cyclic hg a
@@ -310,11 +315,12 @@ theorem pow_cyclicGen_of_lt (a : Kˣ) {i : ℕ} (hi : i < orderOf g) :
 /-- Raising the distinguished generator `CrossedProduct.cyclicGen hg a` to `orderOf g` yields
 `algebraMap K _ a` in every order. -/
 @[simp]
-theorem pow_cyclicGen_orderOf (a : Kˣ) :
+theorem pow_cyclicGen_orderOf_automorphism_eq_algebraMap (a : Kˣ) :
     cyclicGen hg a ^ orderOf g =
       algebraMap K (CrossedProduct (TwoCocycle.cyclic hg a)) (a : K) := by
   by_cases hg1 : 1 < orderOf g
-  · rw [cyclicGen_of_one_lt hg hg1 a, pow_basis_cyclic_orderOf_gen_eq_algebraMap hg hg1 a]
+  · rw [cyclicGen_of_one_lt hg hg1 a,
+      pow_basis_cyclic_orderOf_automorphism_eq_algebraMap hg hg1 a]
   · have hord : orderOf g = 1 := by have := orderOf_pos g; omega
     rw [cyclicGen_of_orderOf_eq_one hg hord a, hord, pow_one]
 
@@ -378,15 +384,18 @@ theorem liftCyclic_basis_gen (hg1 : 1 < orderOf g) :
 
 /-- **Uniqueness in the universal property of the cyclic crossed product**: a `K`-algebra
 homomorphism out of `CrossedProduct (TwoCocycle.cyclic hg a)` is determined by its values on
-`inc _` and on the single generator `basis _ g`. -/
+`inc _` and on the distinguished generator `CrossedProduct.cyclicGen hg a`. -/
 @[ext]
 theorem algHom_ext_cyclic {F G : CrossedProduct (TwoCocycle.cyclic hg a) →ₐ[K] R}
     (hinc : ∀ x, F (inc (TwoCocycle.cyclic hg a) x) = G (inc (TwoCocycle.cyclic hg a) x))
-    (hbasis : F (basis (TwoCocycle.cyclic hg a) g) = G (basis (TwoCocycle.cyclic hg a) g)) :
+    (hgen : F (cyclicGen hg a) = G (cyclicGen hg a)) :
     F = G :=
-  algHom_ext hinc fun σ ↦ by
-    rw [← pow_cyclicLog g hg σ, ← pow_basis_cyclic_of_lt hg a (cyclicLog_lt g hg σ), map_pow,
-      map_pow, hbasis]
+  algHom_ext_of_forall_mem_zpowers hg hinc <| by
+    by_cases hg1 : 1 < orderOf g
+    · rwa [← cyclicGen_of_one_lt hg hg1 a]
+    · have hg_one : g = 1 := orderOf_eq_one_iff.1 (by have := orderOf_pos g; omega)
+      subst hg_one
+      rw [basis_cyclic_one, map_one, map_one]
 
 /-- `CrossedProduct.liftCyclic` is the unique `K`-algebra homomorphism restricting to `f` on
 `inc _` and sending `CrossedProduct.cyclicGen hg a` to `u`. -/
@@ -394,9 +403,7 @@ theorem liftCyclic_unique (F : CrossedProduct (TwoCocycle.cyclic hg a) →ₐ[K]
     (hinc : ∀ x, F (inc (TwoCocycle.cyclic hg a) x) = f x)
     (hgen : F (cyclicGen hg a) = u) :
     F = liftCyclic hg a f u hf hu :=
-  algHom_ext (fun x ↦ by rw [hinc, liftCyclic_inc]) fun σ ↦ by
-    rw [← pow_cyclicLog g hg σ, ← pow_cyclicGen_of_lt hg a (cyclicLog_lt g hg σ), map_pow,
-      map_pow, hgen, liftCyclic_cyclicGen]
+  algHom_ext_cyclic hg a (fun x ↦ by rw [hinc, liftCyclic_inc]) (by rw [hgen, liftCyclic_cyclicGen])
 
 end LiftCyclic
 

@@ -141,7 +141,7 @@ theorem exists_cyclicPresentation {A : Type u} [Ring A] [Algebra K A] [Algebra.I
       congrArg e (CrossedProduct.cyclicGen_mul_inc hg a x)
   · have hpow : CrossedProduct.cyclicGen hg a ^ Module.finrank K L =
         algebraMap K (CrossedProduct (TwoCocycle.cyclic hg a)) (a : K) := by
-      rw [← hord, CrossedProduct.pow_cyclicGen_orderOf]
+      rw [← hord, CrossedProduct.pow_cyclicGen_orderOf_automorphism_eq_algebraMap]
     rw [hu, ← map_pow, hpow, AlgEquiv.commutes]
   · let reindex : (Fin (Module.finrank K L) → L) ≃ (Fin (orderOf g) → L) :=
       Equiv.arrowCongr (finCongr hord.symm) (Equiv.refl L)

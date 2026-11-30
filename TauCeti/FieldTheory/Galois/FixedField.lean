@@ -904,9 +904,7 @@ theorem exists_unitsMap_eq_of_smul_eq {K L : Type*} [Field K] [Field L] [Algebra
     (hx : g • x = x) :
     ∃ a : Kˣ, Units.map (algebraMap K L : K →* L) a = x :=
   exists_unitsMap_eq_of_forall_apply_eq fun σ ↦
-    congrArg Units.val
-      ((Subgroup.zpowers_le (H := MulAction.stabilizer _ x)).mpr
-        (MulAction.mem_stabilizer_iff.mpr hx) (hg σ))
+    congrArg Units.val (smul_eq_self_of_mem_zpowers (hg σ) hx)
 
 end FixedUnits
 

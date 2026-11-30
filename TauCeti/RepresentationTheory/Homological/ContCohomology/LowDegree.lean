@@ -582,32 +582,9 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [Fintype G]
 /-- The additive map sending a finite-group `2`-cocycle `f` to the invariant
 `∑ x, f (x, g)` obtained by summing it over its first argument. -/
 def sumCocycle (g : G) : Z2 G M →+ H0 G M where
-  toFun f := ⟨∑ x : G, (f : G × G → M) (x, g), by
-    rw [FixedPoints.mem_addSubgroup]
-    intro y
-    have hf := (mem_Z2_iff.mp f.property).2
-    calc
-      y • ∑ x : G, (f : G × G → M) (x, g) =
-          ∑ x : G, y • (f : G × G → M) (x, g) := by rw [Finset.smul_sum]
-      _ = ∑ x : G, ((f : G × G → M) (y * x, g) +
-          (f : G × G → M) (y, x) - (f : G × G → M) (y, x * g)) := by
-        apply Finset.sum_congr rfl
-        intro x _
-        have h := hf y x g
-        rw [eq_sub_iff_add_eq]
-        exact h.symm
-      _ = (∑ x : G, (f : G × G → M) (y * x, g)) +
-          ∑ x : G, (f : G × G → M) (y, x) -
-            ∑ x : G, (f : G × G → M) (y, x * g) := by
-        simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib]
-      _ = ∑ x : G, (f : G × G → M) (x, g) := by
-        have hleft : (∑ x : G, (f : G × G → M) (y * x, g)) =
-            ∑ x : G, (f : G × G → M) (x, g) :=
-          Fintype.sum_bijective _ (Group.mulLeft_bijective y) _ _ (fun _ ↦ rfl)
-        have hright : (∑ x : G, (f : G × G → M) (y, x * g)) =
-            ∑ x : G, (f : G × G → M) (y, x) :=
-          Fintype.sum_bijective _ (Group.mulRight_bijective g) _ _ (fun _ ↦ rfl)
-        rw [hleft, hright, add_sub_cancel_right]⟩
+  toFun f := ⟨∑ x : G, (f : G × G → M) (x, g),
+    (FixedPoints.mem_addSubgroup G M _).2 fun y ↦
+      smul_sum_apply_eq_of_isCocycle₂ g (mem_Z2_iff.mp f.property).2 y⟩
   map_zero' := Subtype.ext (by simp)
   map_add' f f' := Subtype.ext (by simp [Finset.sum_add_distrib])
 

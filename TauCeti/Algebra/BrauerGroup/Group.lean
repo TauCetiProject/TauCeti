@@ -60,7 +60,9 @@ stated in the universe-polymorphic form.
 * `TauCeti.isBrauerEquivalent_op_congr`: passing to the opposite algebra respects Brauer
   equivalence, so it descends to the classes.
 * `TauCeti.BrauerGroup.mk`: the Brauer class of a central simple algebra, with
-  `TauCeti.BrauerGroup.inductionOn` its elimination principle.
+  `TauCeti.BrauerGroup.inductionOn` its elimination principle and
+  `TauCeti.BrauerGroup.mk_eq_mk_of_algEquiv_matrix` transporting classes along matrix
+  isomorphisms.
 * `TauCeti.BrauerGroup.instCommGroup`: **the Brauer group of a field is a commutative group**, with
   multiplication induced by `⊗[K]`, identity the class of `K`, and the class of `Aᵐᵒᵖ` inverse to
   the class of `A`.
@@ -155,6 +157,11 @@ theorem mk_eq_mk_of_algEquiv {A B : CSA.{u, v} K} (e : A ≃ₐ[K] B) : mk A = m
 @[simp]
 theorem mk_matrix (A : CSA.{u, v} K) (n : ℕ) [NeZero n] : mk (CSA.matrix A n) = mk A :=
   mk_eq_mk_iff.2 (isBrauerEquivalent_matrix K A n)
+
+/-- An algebra isomorphism `A ≃ₐ[K] Mₙ(B)` identifies the Brauer classes of `A` and `B`. -/
+theorem mk_eq_mk_of_algEquiv_matrix {A B : CSA.{u, v} K} {n : ℕ} [NeZero n]
+    (e : A ≃ₐ[K] Matrix (Fin n) (Fin n) B) : mk A = mk B :=
+  (mk_eq_mk_of_algEquiv (A := A) (B := CSA.matrix B n) e).trans (mk_matrix B n)
 
 /-! ### The group structure -/
 

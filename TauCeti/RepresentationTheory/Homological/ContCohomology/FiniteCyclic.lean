@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.CyclicCarry
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.CyclicCarry.Basic
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.CyclicCarry.Representative
 
 /-!
 # Cohomology of finite cyclic groups with topological coefficients

@@ -87,6 +87,12 @@ def quadratic (b : Kˣ) : TwoCocycle K L :=
   let _ : Finite (L ≃ₐ[K] L) := Nat.finite_of_card_ne_zero (by omega)
   cyclic (exists_forall_mem_zpowers h).choose_spec b
 
+/-- `TwoCocycle.quadratic` is `TwoCocycle.cyclic` for the chosen generator of the order-two
+automorphism group. -/
+private theorem quadratic_eq_cyclic [Finite (L ≃ₐ[K] L)] (b : Kˣ) :
+    quadratic h b = cyclic (exists_forall_mem_zpowers h).choose_spec b := by
+  rfl
+
 /-- The quadratic cocycle is trivial when its second argument is; with
 `TauCeti.TwoCocycle.toFun_one_left`, it is also trivial when its first argument is. -/
 @[simp]
@@ -104,9 +110,9 @@ theorem quadratic_toFun_of_ne_one_of_ne_one (b : Kˣ) {σ τ : L ≃ₐ[K] L} (h
   have hord : orderOf (exists_forall_mem_zpowers h).choose = 2 :=
     (orderOf_eq_card_of_forall_mem_zpowers (exists_forall_mem_zpowers h).choose_spec).trans h
   have hσ1 :=
-    cyclicLog_eq_one_of_orderOf_eq_two _ (exists_forall_mem_zpowers h).choose_spec hord hσ
+    cyclicLog_eq_one_of_orderOf_eq_two_of_ne_one _ (exists_forall_mem_zpowers h).choose_spec hord hσ
   have hτ1 :=
-    cyclicLog_eq_one_of_orderOf_eq_two _ (exists_forall_mem_zpowers h).choose_spec hord hτ
+    cyclicLog_eq_one_of_orderOf_eq_two_of_ne_one _ (exists_forall_mem_zpowers h).choose_spec hord hτ
   simp [quadratic, cyclic_toFun_apply, hord, hσ1, hτ1]
 
 /-- In order two, the cyclic cocycle agrees with `TwoCocycle.quadratic`. -/
@@ -123,6 +129,7 @@ theorem cyclic_eq_quadratic {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zp
       orderOf_eq_card_of_forall_mem_zpowers (exists_forall_mem_zpowers h).choose_spec, h]
     decide
   have heq : g = (exists_forall_mem_zpowers h).choose := (hu g hg1).trans (hu _ hq1).symm
+  rw [quadratic_eq_cyclic h a]
   subst heq
   rfl
 

@@ -44,6 +44,8 @@ representation:
   determined by its values with the generator as second argument.
 * `TauCeti.sum_smul_apply_eq_zero_of_isCocycle₁`: on a finite group, the group norm kills
   every value of a one-cocycle.
+* `TauCeti.smul_sum_apply_eq_of_isCocycle₂`: on a finite group, the sum `∑ x, f (x, g)` of a
+  `2`-cocycle is `G`-invariant.
 * `TauCeti.apply_mem_span_range_of_cocycle`: if `z (g * h) = z g + σ g (z h)` for `O`-linear
   endomorphisms `σ g`, each `σ g` sends the span of the values of `z` into itself.
 
@@ -397,5 +399,23 @@ theorem sum_smul_apply_eq_zero_of_isCocycle₁ [SMul G M] [Fintype G] {f : G →
         (Fintype.sum_bijective _ (Group.mulRight_bijective g) _ _ (fun _ ↦ rfl)).symm
       _ = _ := by simp only [hf _ _, Finset.sum_add_distrib]
   exact (add_right_cancel (hsum.symm.trans (zero_add _).symm))
+
+omit [MulAction G M] in
+/-- The sum over the first argument of a `2`-cocycle on a finite group is `G`-invariant. -/
+theorem smul_sum_apply_eq_of_isCocycle₂ [DistribMulAction G M] [Fintype G] (g : G)
+    {f : G × G → M} (hf : IsCocycle₂ f) (y : G) :
+    y • ∑ x : G, f (x, g) = ∑ x : G, f (x, g) := by
+  calc
+    y • ∑ x : G, f (x, g) = ∑ x : G, y • f (x, g) := Finset.smul_sum
+    _ = ∑ x : G, (f (y * x, g) + f (y, x) - f (y, x * g)) :=
+      Finset.sum_congr rfl fun x _ ↦ (eq_sub_iff_add_eq.2 (hf y x g).symm)
+    _ = (∑ x : G, f (y * x, g)) + (∑ x : G, f (y, x)) - ∑ x : G, f (y, x * g) := by
+      simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib]
+    _ = ∑ x : G, f (x, g) := by
+      have h1 : ∑ x : G, f (y * x, g) = ∑ x : G, f (x, g) :=
+        Equiv.sum_comp (Equiv.mulLeft y) (fun x ↦ f (x, g))
+      have h2 : ∑ x : G, f (y, x * g) = ∑ x : G, f (y, x) :=
+        Equiv.sum_comp (Equiv.mulRight g) (fun x ↦ f (y, x))
+      rw [h1, h2, add_sub_cancel_right]
 
 end TauCeti

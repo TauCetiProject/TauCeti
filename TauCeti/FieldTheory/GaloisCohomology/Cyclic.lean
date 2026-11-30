@@ -154,6 +154,8 @@ private theorem cyclicClass_apply_unitsToFixedUnits [inst : Fintype (L ≃ₐ[K]
   let _ : CommGroup (L ≃ₐ[K] L) := IsCyclic.commGroup
   dsimp only [cyclicClass]
   rw [AddMonoidHom.comp_apply]
+  -- `cyclicClass` locally synthesizes `Fintype.ofFinite`; eliminating equality with `inst` makes
+  -- both sides definitionally equal.
   cases Subsingleton.elim (Fintype.ofFinite (L ≃ₐ[K] L)) inst
   rfl
 
@@ -168,6 +170,8 @@ theorem cyclicClass_apply [inst : Fintype (L ≃ₐ[K] L)] (a : Kˣ) :
           LinearMap.mem_ker.2 (by
             simp only [Rep.sub_hom, Representation.IntertwiningMap.sub_toLinearMap,
               LinearMap.sub_apply, sub_eq_zero]
+            apply Rep.toAdditive.injective
+            apply Additive.toMul.injective
             exact Units.ext (AlgEquiv.commutes _ _))⟩ := by
   let _ : IsCyclic (L ≃ₐ[K] L) := isCyclic_of_forall_mem_zpowers hg
   let _ : CommGroup (L ≃ₐ[K] L) := IsCyclic.commGroup
@@ -181,6 +185,28 @@ end Periodic
 section Finite
 
 variable [Finite (L ≃ₐ[K] L)]
+
+/-- Evaluating the carry cocycle of `unitsToFixedUnits g (Additive.ofMul a)` at `(g ^ i, g ^ j)`
+gives `a` if `orderOf g ≤ i + j` and `1` otherwise. -/
+private theorem toMul_carryCocycle_unitsToFixedUnits (a : Kˣ) {i j : ℕ}
+    (hi : i < orderOf g) (hj : j < orderOf g) :
+    let _ : IsCyclic (L ≃ₐ[K] L) := isCyclic_of_forall_mem_zpowers hg
+    let _ : CommGroup (L ≃ₐ[K] L) := IsCyclic.commGroup
+    Additive.toMul (Rep.toAdditive
+        ((carryCocycle (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) g hg
+          (unitsToFixedUnits g (Additive.ofMul a)) :
+            (L ≃ₐ[K] L) × (L ≃ₐ[K] L) → Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ)
+          (g ^ i, g ^ j))) =
+      if orderOf g ≤ i + j then Units.map (algebraMap K L : K →* L) a else 1 := by
+  dsimp only
+  let _ : IsCyclic (L ≃ₐ[K] L) := isCyclic_of_forall_mem_zpowers hg
+  let _ : CommGroup (L ≃ₐ[K] L) := IsCyclic.commGroup
+  have hpow := carryCocycle_apply_pow (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) g hg
+    (unitsToFixedUnits g (Additive.ofMul a)) hi hj
+  rw [hpow, coe_unitsToFixedUnits]
+  split_ifs
+  · exact (congrArg Additive.toMul (Rep.toAdditive.apply_symm_apply _)).trans (toMul_ofMul _)
+  · exact (congrArg Additive.toMul (map_zero Rep.toAdditive)).trans toMul_zero
 
 /-- **The class of `a` is the class of its carry cocycle.** A `2`-cocycle `z` of `Aut_K(L)` with
 values in `Lˣ` whose values at `(gⁱ, gʲ)`, for `0 ≤ i, j < n` with `n` the order of `g`, are `a` if
@@ -201,10 +227,11 @@ theorem H2π_eq_cyclicClass (z : cocycles₂ (Rep.ofMulDistribMulAction (L ≃�
   obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 (mem_zpowers_iff_mem_range_orderOf.1 (hg x))
   obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 (mem_zpowers_iff_mem_range_orderOf.1 (hg y))
   rw [Finset.mem_range] at hi hj
-  rw [carryCocycle_apply_pow _ g hg _ hi hj, coe_unitsToFixedUnits]
+  apply Rep.toAdditive.injective
   apply Additive.toMul.injective
-  rw [hz i j hi hj]
-  split_ifs <;> rfl
+  rw [toMul_carryCocycle_unitsToFixedUnits hg a hi hj, ← hz i j hi hj]
+  -- `Rep.toAdditive` is definitionally `AddEquiv.refl _`.
+  rfl
 
 /-- **The class of `a` has a carry representative**: some `2`-cocycle of `Aut_K(L)` with values in
 `Lˣ` represents `cyclicClass hg a` and takes the value `a` at `(gⁱ, gʲ)` if `i + j ≥ n` and `1`
@@ -217,12 +244,14 @@ theorem exists_H2π_eq_cyclicClass (a : Kˣ) :
   classical
   have := isCyclic_of_forall_mem_zpowers hg
   let := IsCyclic.commGroup (α := L ≃ₐ[K] L)
-  have := Fintype.ofFinite (L ≃ₐ[K] L)
   have hz : ∀ i j, i < orderOf g → j < orderOf g →
-      Additive.toMul (carryCocycle _ g hg (unitsToFixedUnits g (Additive.ofMul a)) (g ^ i, g ^ j)) =
-        if orderOf g ≤ i + j then Units.map (algebraMap K L : K →* L) a else 1 := fun i j hi hj ↦ by
-    rw [carryCocycle_apply_pow _ g hg _ hi hj, coe_unitsToFixedUnits]
-    split_ifs <;> rfl
+      Additive.toMul ((carryCocycle (Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) g hg
+        (unitsToFixedUnits g (Additive.ofMul a)) :
+          (L ≃ₐ[K] L) × (L ≃ₐ[K] L) → Rep.ofMulDistribMulAction (L ≃ₐ[K] L) Lˣ) (g ^ i, g ^ j)) =
+        if orderOf g ≤ i + j then Units.map (algebraMap K L : K →* L) a else 1 :=
+    fun i j hi hj ↦
+      -- `Rep.toAdditive` is definitionally `AddEquiv.refl _`.
+      toMul_carryCocycle_unitsToFixedUnits hg a hi hj
   exact ⟨_, H2π_eq_cyclicClass hg _ a hz, hz⟩
 
 end Finite
