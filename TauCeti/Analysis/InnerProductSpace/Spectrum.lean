@@ -15,6 +15,7 @@ public import TauCeti.Data.Fin.Tuple.Sort
 public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 /-!
@@ -66,6 +67,9 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
 * `LinearMap.IsSymmetric.inner_sub_apply_of_apply_eq_smul_of_apply_eq_smul`: the cross term of
   the difference of two operators on eigenvectors is the eigenvalue difference times their inner
   product.
+* `LinearMap.IsSymmetric.exists_orthonormalBasis_append_orthogonal`: extends an orthonormal family
+  of eigenvectors of `T` to an orthonormal eigenbasis of `E` by diagonalizing on the orthogonal
+  complement.
 * `LinearMap.IsSymmetric.eigenvectorSpan`: the span of the eigenvectors of the ordered
   eigenbasis whose indices lie in a specified set.
 * `LinearMap.IsSymmetric.negativeSpectralSubspace` and
@@ -583,6 +587,54 @@ theorem det_smul_id_add_smul (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = 
     hT.toMatrix_eigenvectorBasis hn, Matrix.smul_one_eq_diagonal, ← Matrix.diagonal_smul,
     Matrix.diagonal_add, Matrix.det_diagonal]
   simp [smul_eq_mul]
+
+/-- Extends an orthonormal family `u : ι → E` of eigenvectors of a symmetric operator `T` on a
+finite-dimensional inner product space `E` to an orthonormal eigenbasis `f` indexed by
+`ι ⊕ Fin m`, by diagonalizing `T` on `(Submodule.span 𝕜 (Set.range u))ᗮ`. -/
+theorem exists_orthonormalBasis_append_orthogonal {ι : Type*} [Fintype ι]
+    (hT : T.IsSymmetric) {u : ι → E} (hu : Orthonormal 𝕜 u) {μ : ι → ℝ}
+    (hu_eig : ∀ i, T (u i) = (μ i : 𝕜) • u i) :
+    ∃ (m : ℕ) (f : OrthonormalBasis (ι ⊕ Fin m) 𝕜 E) (ν : ι ⊕ Fin m → ℝ),
+      (∀ i, f (Sum.inl i) = u i) ∧
+      (∀ k, f (Sum.inr k) ∈ (Submodule.span 𝕜 (Set.range u))ᗮ) ∧
+      (∀ x, T (f x) = (ν x : 𝕜) • f x) ∧ (∀ i, ν (Sum.inl i) = μ i) := by
+  classical
+  let W := Submodule.span 𝕜 (Set.range u)
+  have hTWperp : ∀ x ∈ Wᗮ, T x ∈ Wᗮ := fun x hx y hy ↦ by
+    rw [← hT y x]
+    refine hx _ (Submodule.span_induction (fun z hz ↦ ?_) (by simp)
+      (fun _ _ _ _ ha hb ↦ by rw [map_add]; exact W.add_mem ha hb)
+      (fun a _ _ hy' ↦ by rw [map_smul]; exact W.smul_mem a hy') hy)
+    rcases hz with ⟨i, rfl⟩
+    rw [hu_eig i]
+    exact W.smul_mem _ (Submodule.subset_span ⟨i, rfl⟩)
+  let TK : Module.End 𝕜 Wᗮ := T.restrict hTWperp
+  have hTK : TK.IsSymmetric := fun x y ↦ hT x.val y.val
+  let bK := hTK.eigenvectorBasis rfl
+  let νK := hTK.eigenvalues rfl
+  let fvec : ι ⊕ Fin (Module.finrank 𝕜 Wᗮ) → E := Sum.elim u (fun k ↦ (bK k : E))
+  have hfvec : Orthonormal 𝕜 fvec := by
+    rw [orthonormal_iff_ite]
+    rintro (i | i) (j | j)
+    · simpa [fvec] using orthonormal_iff_ite.mp hu i j
+    · simp only [fvec, Sum.elim_inl, Sum.elim_inr, reduceCtorEq, ↓reduceIte]
+      exact (bK j).property _ (Submodule.subset_span ⟨i, rfl⟩)
+    · simp only [fvec, Sum.elim_inr, Sum.elim_inl, reduceCtorEq, ↓reduceIte]
+      exact inner_eq_zero_symm.mp ((bK i).property _ (Submodule.subset_span ⟨j, rfl⟩))
+    · simpa [fvec] using orthonormal_iff_ite.mp bK.orthonormal i j
+  have hcard : Module.finrank 𝕜 E = Fintype.card (ι ⊕ Fin (Module.finrank 𝕜 Wᗮ)) := by
+    rw [Fintype.card_sum, Fintype.card_fin]
+    have hWdim : Module.finrank 𝕜 W = Fintype.card ι := by
+      simpa [W] using finrank_span_eq_card hu.linearIndependent
+    linarith [W.finrank_add_finrank_orthogonal]
+  obtain ⟨f, hf_eq⟩ := hfvec.exists_orthonormalBasis_coe_eq hcard
+  let ν : ι ⊕ Fin (Module.finrank 𝕜 Wᗮ) → ℝ := Sum.elim μ νK
+  refine ⟨Module.finrank 𝕜 Wᗮ, f, ν, fun i ↦ by simp [hf_eq, fvec],
+    fun k ↦ by simp [hf_eq, fvec], fun x ↦ ?_, fun i ↦ rfl⟩
+  rcases x with i | k
+  · simp [hf_eq, fvec, ν, hu_eig i]
+  · simp only [hf_eq, fvec, Sum.elim_inr, ν]
+    exact congr_arg Subtype.val (hTK.apply_eigenvectorBasis rfl k)
 
 end LinearMap.IsSymmetric
 

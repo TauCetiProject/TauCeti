@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Sharp
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Compact
 import TauCeti.Analysis.ODE.ExistUnique
+import TauCeti.Topology.Order.Compact
 
 /-!
 # The reaction ODE `R' = Q(R)` on four-tensors
@@ -370,43 +371,6 @@ theorem isReactionInvariant_setOf_smul_constantCurvature :
 
 /-! ### Invariance of the curvature-operator cones -/
 
-/-- The positive tangent cone at any point is closed. -/
-private theorem isClosed_posTangentConeAt {E : Type*} [AddCommGroup E] [Module ℝ E]
-    [TopologicalSpace E] (s : Set E) (x : E) : IsClosed (posTangentConeAt s x) := by
-  rw [posTangentConeAt, tangentConeAt_eq_biInter_closure]
-  exact isClosed_biInter fun _ _ ↦ isClosed_closure
-
-/-- If `f, g : α → ℝ` are continuous on a compact first-countable set `S`, `f ≥ 0` on `S`, and
-`g > 0` wherever `f = 0` on `S`, then `f + t * g ≥ 0` on `S` for some `t > 0`. -/
-private theorem exists_pos_add_mul_nonneg_of_continuousOn {α : Type*} [TopologicalSpace α]
-    [FirstCountableTopology α] {S : Set α} (hS : IsCompact S) {f g : α → ℝ}
-    (hf : ContinuousOn f S) (hg : ContinuousOn g S)
-    (hf₀ : ∀ a ∈ S, 0 ≤ f a) (hg₀ : ∀ a ∈ S, f a = 0 → 0 < g a) :
-    ∃ t : ℝ, 0 < t ∧ ∀ a ∈ S, 0 ≤ f a + t * g a := by
-  by_contra! hbad
-  have hneg (n : ℕ) : ∃ a ∈ S, f a + (n + 1 : ℝ)⁻¹ * g a < 0 := hbad _ (by positivity)
-  choose a haS haneg using hneg
-  obtain ⟨a₀, ha₀, u, hu_mono, hu_tend⟩ := hS.tendsto_subseq haS
-  have hu : Tendsto (fun k ↦ a (u k)) atTop (𝓝[S] a₀) :=
-    tendsto_nhdsWithin_iff.2 ⟨hu_tend, Eventually.of_forall fun k ↦ haS (u k)⟩
-  have hfu : Tendsto (fun k ↦ f (a (u k))) atTop (𝓝 (f a₀)) :=
-    (hf.continuousWithinAt ha₀).tendsto.comp hu
-  have hgu : Tendsto (fun k ↦ g (a (u k))) atTop (𝓝 (g a₀)) :=
-    (hg.continuousWithinAt ha₀).tendsto.comp hu
-  have hinv : Tendsto (fun k : ℕ ↦ ((u k + 1 : ℝ)⁻¹)) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp
-      ((tendsto_natCast_atTop_atTop.comp hu_mono.tendsto_atTop).atTop_add tendsto_const_nhds)
-  have hf0 : f a₀ = 0 := by
-    refine le_antisymm ?_ (hf₀ a₀ ha₀)
-    simpa using le_of_tendsto (hfu.add (hinv.mul hgu))
-      (Eventually.of_forall fun k ↦ (haneg (u k)).le)
-  have hgle : g a₀ ≤ 0 := le_of_tendsto hgu (Eventually.of_forall fun k ↦ by
-    have hk := haneg (u k)
-    have hfk := hf₀ _ (haS (u k))
-    have hposk : (0 : ℝ) < (u k + 1 : ℝ)⁻¹ := by positivity
-    nlinarith)
-  exact absurd (hg₀ a₀ ha₀ hf0) hgle.not_gt
-
 /-- A closed convex cone `C` in `algebraicCurvatureSubmodule V` embeds as a closed convex set in
 `FourTensor V` and is invariant under `R' = Q(R)` once `reactionTensor r.val` lies in its
 positive tangent cone in `FourTensor V` at every `r ∈ C`. -/
@@ -476,8 +440,8 @@ private theorem reactionTensor_add_smul_mem_posTangentConeAt_twoNonneg
   have hR := (mem_algebraicCurvatureSubmodule.mp r.property).isSymmetric_curvatureEndomorphism
   have hBiv := (mem_algebraicCurvatureSubmodule.mp r.property).isBivectorSymmetric
   have h2 := mem_twoNonnegCurvatureOperatorCone.mp hr
-  obtain ⟨t, ht, hmem⟩ := exists_pos_add_mul_nonneg_of_continuousOn
-    isCompact_setOfPred_orthonormal (hcont r.val) (hcont (q + ε • roundSub).val)
+  obtain ⟨t, ht, hmem⟩ := isCompact_setOfPred_orthonormal.exists_pos_add_mul_nonneg_of_continuousOn
+    (hcont r.val) (hcont (q + ε • roundSub).val)
     (fun ω hω ↦ h2 _ _ (hω.pair zero_ne_one)) fun ω hω hzero ↦ by
       have hsharp := hR.inner_bivectorSharp_twoNonneg_add_nonneg h2 (hω.pair zero_ne_one) hzero
       have hq : 0 ≤ ⟪curvatureEndomorphism q.val (ω 0), ω 0⟫ +
@@ -528,7 +492,7 @@ theorem isReactionInvariant_twoNonnegCurvatureOperatorCone :
   have hlim : Tendsto (fun ε : ℝ ↦ reactionTensor r.val + ε • constantCurvature V)
       (𝓝[>] 0) (𝓝 (reactionTensor r.val)) := by
     simpa using (hcont.continuousWithinAt (s := Ioi 0) (x := 0)).tendsto
-  exact (isClosed_posTangentConeAt
+  exact (isClosed_tangentConeAt
     (Subtype.val '' (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V)))
     r.val).mem_of_tendsto hlim
     (eventually_mem_nhdsWithin.mono fun ε hε ↦

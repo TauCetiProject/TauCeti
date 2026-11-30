@@ -55,6 +55,7 @@ cones, which lets chart transitions of a manifold with corners compare the corne
   in a set, just after the base time, is a positive tangent vector of that set.
 * `TauCeti.fderiv_apply_eq_self_of_mem_tangentConeAt`: a map fixing a set has derivative the
   identity on the tangent cone of that set.
+* `TauCeti.isClosed_tangentConeAt`: the tangent cone at any point is closed.
 -/
 
 public section
@@ -62,6 +63,12 @@ public section
 open Filter Set Topology
 
 variable {𝕜 E : Type*}
+
+/-- The tangent cone `tangentConeAt 𝕜 s x` at any point `x` is a closed set. -/
+theorem TauCeti.isClosed_tangentConeAt [AddCommGroup E] [SMul 𝕜 E] [TopologicalSpace E]
+    (s : Set E) (x : E) : IsClosed (tangentConeAt 𝕜 s x) := by
+  rw [tangentConeAt_eq_biInter_closure]
+  exact isClosed_biInter fun _ _ ↦ isClosed_closure
 
 namespace Submodule
 

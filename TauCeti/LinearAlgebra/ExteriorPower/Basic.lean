@@ -70,8 +70,8 @@ and moving the remaining factors by vectors of that subspace does not change the
   the exterior power of a finitely generated submodule.
 * `exteriorPower.map_smul_eq_pow_smul`: the map induced by `c • f` on the `n`th exterior power is
   `c ^ n` times the map induced by `f`.
-* `exteriorPower.map_smulRight`: any rank-one linear map `x ↦ φ x • a` vanishes on `⋀ⁿ M` for
-  `2 ≤ n`.
+* `exteriorPower.map_smulRight`: for `2 ≤ n`, the map induced on `⋀ⁿ M` by a rank-one linear
+  map `x ↦ φ x • a` is zero.
 * `exteriorPower.ofEq_ιMulti`: the identification of exterior powers of equal degree renumbers the
   factors of an exterior product.
 * `Submodule.ιMulti_eq_zero_of_finrank_lt`: an exterior product vanishes when more of its factors
@@ -426,7 +426,7 @@ theorem exists_finite_mem_range_map {n : ℕ} (X : ⋀[R]^n M) :
   simp only [LinearMap.compAlternatingMap_apply, map_apply_ιMulti, LinearMap.smul_apply, hm,
     AlternatingMap.map_smul_univ, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
-/-- Any rank-one linear map `x ↦ φ x • a` vanishes on `⋀ⁿ M` for `2 ≤ n`. -/
+/-- For `2 ≤ n`, the map induced on `⋀ⁿ M` by a rank-one linear map `x ↦ φ x • a` is zero. -/
 theorem map_smulRight {n : ℕ} (hn : 2 ≤ n) (φ : M →ₗ[R] R) (a : N) :
     map n (φ.smulRight a) = 0 := by
   apply linearMap_ext

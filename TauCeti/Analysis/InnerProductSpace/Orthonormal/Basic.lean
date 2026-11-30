@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Topology.Bases
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Topology.Algebra.Module.Span
 
 /-!
@@ -32,7 +33,8 @@ Hilbert-basis cardinality.
 
 The file also records elementary constructions: nonemptiness of `{f : ι → E | Orthonormal 𝕜 f}`
 in finite dimension (`TauCeti.nonempty_setOfPred_orthonormal_iff`), extracting orthonormal pairs
-(`Orthonormal.pair`), normalized orthogonal sums from a real orthonormal four-tuple
+(`Orthonormal.pair`), rotating an orthonormal pair in the plane (`Orthonormal.rotate_pair`,
+`LinearMap.sum_inner_rotate_eq`), normalized orthogonal sums from a real orthonormal four-tuple
 (`Orthonormal.inv_sqrt_two_add_pair`), and orthonormal bases from orthonormal families of `dim E`
 vectors (`Orthonormal.exists_orthonormalBasis_coe_eq`).
 
@@ -63,6 +65,18 @@ theorem nonempty_setOfPred_orthonormal_iff [Fintype ι] [FiniteDimensional 𝕜 
     (stdOrthonormalBasis 𝕜 E).orthonormal.comp emb emb.injective⟩
 
 end TauCeti
+
+/-- Rotating a pair `(ω₁, ω₂)` by `(c₁, c₂)` with `c₁ ^ 2 + c₂ ^ 2 = 1` preserves the sum of the
+diagonal pairings `⟪T ω₁, ω₁⟫ + ⟪T ω₂, ω₂⟫` for any linear endomorphism `T`. -/
+theorem LinearMap.sum_inner_rotate_eq {E : Type*} [SeminormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (T : E →ₗ[ℝ] E) {c₁ c₂ : ℝ} (hc : c₁ ^ 2 + c₂ ^ 2 = 1)
+    (ω₁ ω₂ : E) :
+    ⟪T (c₁ • ω₁ + c₂ • ω₂), c₁ • ω₁ + c₂ • ω₂⟫_ℝ +
+        ⟪T ((-c₂) • ω₁ + c₁ • ω₂), (-c₂) • ω₁ + c₁ • ω₂⟫_ℝ =
+      ⟪T ω₁, ω₁⟫_ℝ + ⟪T ω₂, ω₂⟫_ℝ := by
+  simp only [map_add, map_smul, inner_add_left, inner_add_right, real_inner_smul_left,
+    real_inner_smul_right]
+  linear_combination (⟪T ω₁, ω₁⟫_ℝ + ⟪T ω₂, ω₂⟫_ℝ) * hc
 
 namespace Orthonormal
 
@@ -174,6 +188,29 @@ theorem inv_sqrt_two_add_pair {V : Type*} [NormedAddCommGroup V] [InnerProductSp
   rcases h with ⟨h1, ⟨h12, h13, h14⟩, h2, ⟨h23, h24⟩, h3, h34, h4⟩
   simp [-smul_add, hnorm h1 h2 h12, hnorm h3 h4 h34, inner_add_left, inner_add_right,
     real_inner_smul_left, real_inner_smul_right, h13, h14, h23, h24]
+
+/-- Rotating an orthonormal pair `(ω₁, ω₂)` by `(c₁, c₂)` with `c₁ ^ 2 + c₂ ^ 2 = 1` yields an
+orthonormal pair `(c₁ • ω₁ + c₂ • ω₂, (-c₂) • ω₁ + c₁ • ω₂)`. -/
+theorem rotate_pair {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {ω₁ ω₂ : E} (hω : Orthonormal ℝ ![ω₁, ω₂]) {c₁ c₂ : ℝ} (hc : c₁ ^ 2 + c₂ ^ 2 = 1) :
+    Orthonormal ℝ ![c₁ • ω₁ + c₂ • ω₂, (-c₂) • ω₁ + c₁ • ω₂] := by
+  have h00 : ⟪ω₁, ω₁⟫_ℝ = 1 := by
+    have h0 : ‖ω₁‖ = 1 := by simpa using hω.1 0
+    rw [real_inner_self_eq_norm_sq, h0, one_pow]
+  have h11 : ⟪ω₂, ω₂⟫_ℝ = 1 := by
+    have h1 : ‖ω₂‖ = 1 := by simpa using hω.1 1
+    rw [real_inner_self_eq_norm_sq, h1, one_pow]
+  have h01 : ⟪ω₁, ω₂⟫_ℝ = 0 := hω.2 (by decide : (0 : Fin 2) ≠ 1)
+  have h10 : ⟪ω₂, ω₁⟫_ℝ = 0 := hω.2 (by decide : (1 : Fin 2) ≠ 0)
+  rw [orthonormal_iff_ite]
+  intro i j
+  fin_cases i <;> fin_cases j <;> dsimp <;>
+    simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
+      h00, h11, h01, h10]
+  · linear_combination hc
+  · ring
+  · ring
+  · linear_combination hc
 
 /-- In a finite-dimensional inner product space, an orthonormal family with as many vectors as the
 dimension is an orthonormal basis. -/
