@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Int.Interval
 public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
 
 /-!
@@ -77,12 +78,13 @@ noncomputable abbrev indexSpectralSequence :=
   B.spectralSequence (fun C ↦ (B.rank C : ℝ)) (B.pushforward_eq_zero_of_natCast_rank_le hrank)
     hboundary hpushforward (a := fun q : ℤ ↦ (q : ℝ)) Int.cast_mono
 
-/-- A natural number lies in the band `Ioc q (q + 1)` of the index filtration exactly when it
-is `q + 1`. -/
-private theorem natCast_mem_Ioc_intCast_iff (m : ℕ) (q : ℤ) :
-    (m : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ) ↔ (m : ℤ) = q + 1 := by
-  rw [mem_Ioc, show (m : ℝ) = ((m : ℤ) : ℝ) by norm_cast, Int.cast_lt, Int.cast_le]
-  lia
+/-- Two components in the same band `Ioc q (q + 1)` of the index filtration have the same
+negative-normal rank. -/
+theorem natCast_rank_eq_of_mem_Ioc (q : ℤ) {C D : ι}
+    (hC : (B.rank C : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ))
+    (hD : (B.rank D : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ)) : (B.rank C : ℝ) = B.rank D := by
+  rw [natCast_mem_Ioc_intCast_iff] at hC hD
+  exact_mod_cast hC.trans hD.symm
 
 /-- **The first page of the index spectral sequence.** The object at `(p, q)` on the first page
 (numbered `2`, as in `CochainComplex.spectralSequence`), with `p + q = -n`, is the direct sum
@@ -95,9 +97,7 @@ noncomputable def indexSpectralSequenceFirstPageXIso [DecidableEq ι] (pq : ℤ 
       ⨁ fun C : {C // (B.rank C : ℤ) = pq.2 + 1} ↦ (ModuleCat.uliftFunctor R).obj
         ((B.componentChains hboundary C.val).homology (n - B.rank C.val)) :=
   B.spectralSequenceFirstPageXIsoBiproduct _ _ hboundary hpushforward Int.cast_mono pq n hn
-      (fun C D hC hD ↦ by
-        rw [natCast_mem_Ioc_intCast_iff] at hC hD
-        exact_mod_cast hC.trans hD.symm) ≪≫
+      (fun _ _ ↦ B.natCast_rank_eq_of_mem_Ioc pq.2) ≪≫
     biproduct.whiskerEquiv
       (g := fun C : {C // (B.rank C : ℤ) = pq.2 + 1} ↦ (ModuleCat.uliftFunctor R).obj
         ((B.componentChains hboundary C.val).homology (n - B.rank C.val)))
