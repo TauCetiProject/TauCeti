@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Real.Sqrt
@@ -46,7 +47,9 @@ at most `|c|` everywhere (`TauCeti.norm_fderiv_exp_mul_softMinDist_le`) and arbi
 `s`, uniformly over sets of at most `m` points once `b` is large
 (`TauCeti.exists_pos_forall_norm_fderiv_softMinDist_le`). Such weights measure exponential decay
 away from a finite configuration of points that may spread apart, for instance away from the
-zeros of a plane vortex uniformly over its moduli space.
+zeros of a plane vortex uniformly over its moduli space. Weighted `L^p` bounds with
+`exp (c · infDist z s)` pass to `exp (c Φ)` with `b = 1` at the cost of a factor depending only on
+`c` and the number of points (`TauCeti.eLpNorm_exp_mul_softMinDist_smul_le`).
 
 All its higher derivatives are bounded too, by constants depending only on `b` and the order, not
 on `s` (`TauCeti.exists_forall_norm_iteratedFDeriv_softMinDist_le`). The derivative of `Φ` is
@@ -174,6 +177,44 @@ theorem abs_softMinDist_sub_infDist_le (hb : 0 ≤ b) {m : ℕ} (hs : s.card ≤
   have : 0 ≤ Real.log s.card := Real.log_nonneg hk
   rw [abs_le]
   constructor <;> linarith [Real.sqrt_nonneg b]
+
+open MeasureTheory in
+/-- **From the distance to the soft distance in a weighted `L^p` bound.** A bound
+`‖exp(c d_s) y‖_p ≤ K₀ ‖exp(c d_s) f‖_p` with the weight `exp(c d_s)`, `d_s` the distance to a set
+`s` of at most `m` points, gives one with the weight `exp(c Φ_s)`, `Φ_s = softMinDist 1 s`, at the
+cost of the factor `E² = exp(|c| (1 + log m))²`, since `|Φ_s - d_s| ≤ 1 + log m`
+(`abs_softMinDist_sub_infDist_le`). -/
+theorem eLpNorm_exp_mul_softMinDist_smul_le [MeasurableSpace E] [OpensMeasurableSpace E]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} {p : ENNReal} {m : ℕ}
+    (hs : s.card ≤ m) {c : ℝ} {K₀ : NNReal} {f y : E → F} (hf : AEStronglyMeasurable f μ)
+    (hy : AEStronglyMeasurable y μ)
+    (h : eLpNorm (fun z ↦ Real.exp (c * infDist z (s : Set E)) • y z) p μ ≤
+      K₀ * eLpNorm (fun z ↦ Real.exp (c * infDist z (s : Set E)) • f z) p μ) :
+    eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 s z) • y z) p μ ≤
+      (Real.toNNReal (Real.exp (|c| * (1 + Real.log m))) * K₀ *
+        Real.toNNReal (Real.exp (|c| * (1 + Real.log m))) : NNReal) *
+        eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 s z) • f z) p μ := by
+  have hcmp (z : E) : |softMinDist 1 s z - infDist z (s : Set E)| ≤ 1 + Real.log m :=
+    (abs_softMinDist_sub_infDist_le zero_le_one hs z).trans_eq (by rw [Real.sqrt_one])
+  have hΦ : Continuous (softMinDist 1 s) := by
+    rcases s.eq_empty_or_nonempty with rfl | hne
+    · simpa [funext fun z : E ↦ softMinDist_empty 1 z] using continuous_const (y := (0 : ℝ))
+    exact (Continuous.log (by fun_prop) fun t ↦ (sum_exp_pos hne).ne').neg
+  calc _ ≤ ENNReal.ofReal (Real.exp (|c| * (1 + Real.log m))) *
+        eLpNorm (fun z ↦ Real.exp (c * infDist z (s : Set E)) • y z) p μ :=
+        eLpNorm_exp_mul_smul_le_of_abs_sub_le hΦ.aestronglyMeasurable hy hcmp p
+    _ ≤ ENNReal.ofReal (Real.exp (|c| * (1 + Real.log m))) * (K₀ *
+        (ENNReal.ofReal (Real.exp (|c| * (1 + Real.log m))) *
+          eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 s z) • f z) p μ)) := by
+        gcongr
+        refine h.trans ?_
+        gcongr
+        exact eLpNorm_exp_mul_smul_le_of_abs_sub_le
+          (continuous_infDist_pt _).aestronglyMeasurable hf
+          (fun z ↦ by rw [abs_sub_comm]; exact hcmp z) p
+    _ = _ := by
+        simp only [ENNReal.ofReal, ENNReal.coe_mul]
+        ring
 
 /-- Where the soft minimum is at least `√b + r`, every point of `s` is at distance at least `r`. -/
 theorem le_norm_sub_of_sqrt_add_le_softMinDist {r : ℝ} (h : √b + r ≤ softMinDist b s z)
