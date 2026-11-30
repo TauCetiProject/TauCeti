@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Ring.Units
+public import TauCeti.Algebra.Ring.Commute
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.K2
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl
