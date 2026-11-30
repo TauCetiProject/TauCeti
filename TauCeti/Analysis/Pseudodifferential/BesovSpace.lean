@@ -547,8 +547,7 @@ theorem memBesov_toDistr_quantizeSobolev {V W : Type*} [NormedAddCommGroup V]
     (a.quantizeSobolev ha t u).toDistr.MemBesov φ (s - m) p q := by
   refine (memBesov_iff_forall_postcomp_coord (Module.finBasis ℂ W)).2 fun k ↦ ?_
   rw [postcomp_toDistr_quantizeSobolev ha (Module.finBasis ℂ V)]
-  exact Finset.sum_induction _ (MemBesov φ (s - m) p q) (fun _ _ ↦ MemBesov.add) MemBesov.zero
-    fun j _ ↦ (hu.postcomp _).quantizeTempered _
+  exact MemBesov.sum fun j _ ↦ (hu.postcomp _).quantizeTempered _
 
 end Besov
 

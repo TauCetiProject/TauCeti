@@ -83,8 +83,7 @@ theorem memBesov_iff_forall_postcomp_coord [FiniteDimensional ℂ F] {ι : Type*
       ContinuousLinearMap.toSpanSingleton_apply]
     exact (b.sum_repr (u ψ)).symm
   rw [hu]
-  exact Finset.sum_induction _ (MemBesov φ s p q) (fun _ _ ↦ MemBesov.add) MemBesov.zero
-    fun j _ ↦ (h j).postcomp _
+  exact MemBesov.sum fun j _ ↦ (h j).postcomp _
 
 end TemperedDistribution
 

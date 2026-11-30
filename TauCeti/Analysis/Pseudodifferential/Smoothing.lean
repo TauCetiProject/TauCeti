@@ -386,8 +386,7 @@ theorem IsSmoothing.memBesov_toDistr_quantizeSobolev {V W : Type*} [NormedAddCom
     (r.quantizeSobolev hr t u).toDistr.MemBesov φ s p q := by
   refine (memBesov_iff_forall_postcomp_coord (Module.finBasis ℂ W)).2 fun k ↦ ?_
   rw [postcomp_toDistr_quantizeSobolev hr (Module.finBasis ℂ V)]
-  exact Finset.sum_induction _ (MemBesov φ s p q) (fun _ _ ↦ MemBesov.add) MemBesov.zero
-    fun j _ ↦ (hsm.map _).memBesov_quantizeTempered (hr.map _) _ φ s p hq
+  exact MemBesov.sum fun j _ ↦ (hsm.map _).memBesov_quantizeTempered (hr.map _) _ φ s p hq
 
 end Tempered
 

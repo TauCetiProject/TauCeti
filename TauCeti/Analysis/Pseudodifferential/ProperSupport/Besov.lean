@@ -168,10 +168,7 @@ theorem isLocallyMemBesovAt_mapCLM_of_quantizeDistribution {a : Symbol n V W m}
       (fun y hy ↦ hχψ y (Metric.self_subset_cthickening _ (hφψ hy))) u hu j]
     exact hreg.postcomp _
   rw [mapCLM_eq_sum_basis bV]
-  exact Finset.sum_induction _ (fun S : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ) ↦
-      S.IsLocallyMemBesovAt φ (s + m) p q x)
-    (fun _ _ ↦ IsLocallyMemBesovAt.add) (isLocallyMemBesovAt_zero_iff.2 (mem_univ x))
-    fun j _ ↦ (hj j).smul _
+  exact IsLocallyMemBesovAt.sum (mem_univ x) fun j _ ↦ (hj j).smul _
 
 /-- **Local Schauder regularity of properly supported systems.** Let `a` be a symbol of order `m`
 with values in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`, whose
