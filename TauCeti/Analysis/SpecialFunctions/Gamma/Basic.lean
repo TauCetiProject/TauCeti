@@ -65,6 +65,7 @@ valid for every `s`, is the form from which the growth of hypergeometric coeffic
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
 * `Real.Gamma_three_halves` — `Γ(3 / 2) = √π / 2`.
+* `Complex.Gamma_natCast_add_three_halves` — `Γ(k + 3 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`.
 * `Real.isEquivalent_Gamma_natCast_add_one_add` — `Γ(n + 1 + s) ~ n ^ s * n!` as `n → ∞`.
 * `Real.tendsto_Gamma_natCast_add_div_Gamma_natCast_add_atTop` — `Γ(n + a) / Γ(n + b) → 0` for
   `a < b`.
@@ -298,6 +299,25 @@ theorem Gamma_natCast_add_half_eq_factorial (n : ℕ) :
   rw [← Gamma_ofReal] at h
   push_cast at h
   exact h
+
+open scoped Real in
+/-- The complex half-integer value `Γ(k + 3 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, the double
+factorial form of `Complex.Gamma_natCast_add_half_eq_factorial` at `k + 1`. -/
+theorem Gamma_natCast_add_three_halves (k : ℕ) :
+    Gamma (k + 3 / 2) = ((2 * k + 1)‼ : ℂ) * (√π : ℝ) / 2 ^ (k + 1) := by
+  have h := Gamma_natCast_add_half_eq_factorial (k + 1)
+  -- `(2k + 2)! = (2k + 2)‼ (2k + 1)‼ = 2^{k+1} (k + 1)! (2k + 1)‼`
+  have hfac : (2 * (k + 1))! = 2 ^ (k + 1) * (k + 1)! * (2 * k + 1)‼ := by
+    rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring, Nat.factorial_eq_mul_doubleFactorial,
+      show 2 * k + 1 + 1 = 2 * (k + 1) by ring, Nat.doubleFactorial_two_mul]
+  have h4 : (4 : ℂ) ^ (k + 1) = 2 ^ (k + 1) * 2 ^ (k + 1) := by
+    rw [← mul_pow]
+    norm_num
+  rw [show ((k + 1 : ℕ) : ℂ) + 1 / 2 = k + 3 / 2 by push_cast; ring, hfac, h4] at h
+  rw [h]
+  have hk : ((k + 1)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
+  push_cast
+  field_simp
 
 /-- `Γ(c + k) = (c)ₖ Γ(c)` for `c` off the poles of `Γ`. -/
 theorem Gamma_add_natCast_eq_ascPochhammer_eval_mul {c : ℂ} (hc : ∀ m : ℕ, c ≠ -m) (k : ℕ) :

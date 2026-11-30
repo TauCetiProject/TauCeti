@@ -65,6 +65,8 @@ with no condition on the lower parameters.
   termwise differentiated series.
 * `Complex.hasDerivAt_regularizedHGFun_zero_singleton` — the derivative of `₀F₁(; b; z)` is
   `₀F₁(; b + 1; z)`, the `a = 0`, `b = {b}` case of Mathlib's `Complex.hasDerivAt_regularizedHGFun`.
+* `Complex.regularizedHGFun_eq_ofScalarsSum`, `Complex.regularizedHGFun_eq_tsum` —
+  `regularizedHGFun a b` is the sum of the scalar power series of its coefficients.
 * `Complex.regularizedHGFun_of_zero_mem` — when `0 ∈ a`, `regularizedHGFun a b` is constant and
   equals `(b.map Gamma).prod⁻¹`.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
@@ -144,6 +146,19 @@ open scoped Nat Topology ENNReal
 
 namespace Complex
 
+/-- `regularizedHGFun a b` is the sum of the scalar power series with the coefficients
+`regularizedHGFunCoeff a b`. -/
+theorem regularizedHGFun_eq_ofScalarsSum (a b : Multiset ℂ) :
+    regularizedHGFun a b = FormalMultilinearSeries.ofScalarsSum (regularizedHGFunCoeff a b) :=
+  (rfl)
+
+/-- `regularizedHGFun a b z` is the sum `∑' n, regularizedHGFunCoeff a b n * z ^ n` of its
+coefficient series (the junk value `0` where that series does not converge). -/
+theorem regularizedHGFun_eq_tsum (a b : Multiset ℂ) (z : ℂ) :
+    regularizedHGFun a b z = ∑' n, regularizedHGFunCoeff a b n * z ^ n := by
+  rw [regularizedHGFun_eq_ofScalarsSum, FormalMultilinearSeries.ofScalars_sum_eq]
+  simp only [smul_eq_mul]
+
 /-- The coefficients of `₀F₁(; b; z)` are `1 / (n! Γ(b + n))`. -/
 @[simp]
 theorem regularizedHGFunCoeff_zero_singleton (b : ℂ) (n : ℕ) :
@@ -163,7 +178,7 @@ theorem regularizedHGFun_zero_singleton_ofReal_zero_re (b : ℝ) :
 series vanish, so `regularizedHGFun a b z = (b.map Gamma).prod⁻¹`. -/
 theorem regularizedHGFun_of_zero_mem {a b : Multiset ℂ} (h : (0 : ℂ) ∈ a) (z : ℂ) :
     regularizedHGFun a b z = (b.map Gamma).prod⁻¹ := by
-  rw [regularizedHGFun, regularizedHGFunSeries, FormalMultilinearSeries.sum, tsum_eq_single 0]
+  rw [regularizedHGFun_eq_tsum, tsum_eq_single 0]
   · simp [regularizedHGFunCoeff]
   · intro n hn
     simp [regularizedHGFunCoeff_eq_zero_left a b n 0 (by simpa using h) (Nat.pos_of_ne_zero hn)]
@@ -320,10 +335,9 @@ theorem regularizedHGFun_ofReal_im {a b : Multiset ℂ} (ha : ∀ x ∈ a, x.im 
     rw [Multiset.map_map]
     exact (Multiset.map_congr rfl fun x hx => ext (by simp) (by simp [hs x hx])).trans
       (Multiset.map_id s)
-  rw [← hmap a ha, ← hmap b hb, regularizedHGFun, regularizedHGFunSeries,
-    ← FormalMultilinearSeries.ofScalarsSum, FormalMultilinearSeries.ofScalars_sum_eq]
-  simp only [regularizedHGFunCoeff_map_ofReal, smul_eq_mul, ← ofReal_pow, ← ofReal_mul,
-    ← ofReal_tsum, ofReal_im]
+  rw [← hmap a ha, ← hmap b hb, regularizedHGFun_eq_tsum]
+  simp only [regularizedHGFunCoeff_map_ofReal, ← ofReal_pow, ← ofReal_mul, ← ofReal_tsum,
+    ofReal_im]
 
 /-- The complex-valued `₀F₁` series at real parameters and arguments sums to its regularized
 hypergeometric value. -/
@@ -536,10 +550,9 @@ theorem regularizedHGFun_eq_sum_range_of_neg_natCast_mem {a b : Multiset ℂ} {n
     (ha : -(n : ℂ) ∈ a) (z : ℂ) :
     regularizedHGFun a b z =
       ∑ k ∈ Finset.range (n + 1), regularizedHGFunCoeff a b k * z ^ k := by
-  rw [regularizedHGFun, (regularizedHGFunSeries a b).sum_of_finite (n := n + 1) (fun m hm =>
-    regularizedHGFunSeries_eq_zero.2 (regularizedHGFunCoeff_eq_zero_left a b m n ha hm)) z]
-  simp only [FormalMultilinearSeries.partialSum, regularizedHGFunSeries,
-    FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul]
+  rw [regularizedHGFun_eq_tsum]
+  refine tsum_eq_sum fun m hm => ?_
+  rw [regularizedHGFunCoeff_eq_zero_left a b m n ha (by simp at hm; omega), zero_mul]
 
 open Polynomial in
 /-- If `-n` is an upper parameter, `regularizedHGFun a b` is a polynomial of degree at most `n`,
