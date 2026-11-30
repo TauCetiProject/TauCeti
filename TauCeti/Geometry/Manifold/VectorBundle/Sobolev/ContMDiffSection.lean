@@ -31,6 +31,11 @@ the open set of points whose preimage lies in the base set of the bundle chart
 (`TauCeti.Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact`). The resulting tuple consists of
 the components of `s` (`TauCeti.SectionChartData.ofComponents`).
 
+Conversely, when `M` and `V` are smooth, a Sobolev section whose chart data agree almost everywhere
+with smooth functions is the Sobolev class of a smooth section
+(`TauCeti.SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL`). This is the gluing step
+of the regularity theorems for Cauchy–Riemann operators.
+
 ## Main definitions
 
 * `TauCeti.SobolevSection.ofContMDiffSection`: the linear map from `Cᵏ` sections of `V` to
@@ -46,6 +51,9 @@ the components of `s` (`TauCeti.SectionChartData.ofComponents`).
   norms of the classical derivatives of the chart components.
 * `TauCeti.SobolevSection.ofContMDiffSection_injective`: distinct `Cᵏ` sections give distinct
   Sobolev sections.
+* `TauCeti.SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL`: for smooth `M` and `V`,
+  a Sobolev section whose chart data agree almost everywhere with smooth functions is the Sobolev
+  class of a smooth section.
 * `TauCeti.SectionChartData.exists_eLpNormWkp_le_of_chartValueL_ae_eq`,
   `TauCeti.SectionChartData.exists_ofReal_norm_le_eLpNormWkp_of_chartValueL_ae_eq`: for planar
   charts, the norm of the chart-`i` components of a tuple whose chart data agree with a `Cᵏ`

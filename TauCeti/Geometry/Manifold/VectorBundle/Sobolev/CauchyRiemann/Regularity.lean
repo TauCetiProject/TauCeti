@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Annihilator.Basi
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Deriv
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Local
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.AEEq
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothRange
 
 /-!
 # Regularity of the kernel and cokernel of smooth real Cauchy–Riemann operators
@@ -27,15 +28,14 @@ planar theory.
 
 * **Kernel.** For `1 < p ≤ ∞`, an element `w` of `W^{1,p}(Σ, V)` with `D w = 0`
   (`TauCeti.IsRealCauchyRiemannOperator.sobolevL`) is a smooth section `s` with `D s = 0`
-  (`TauCeti.IsRealCauchyRiemannOperator.exists_contMDiff_of_sobolevL_eq_zero`). In chart `i`, the
-  chart data `u` of `w` and their weak derivative solve `∂ₛu + i ∂ₜu + 2 Zᵢ(u)(1) = 0` almost
-  everywhere, so `u` agrees almost everywhere with a smooth function
-  (`TauCeti.IsRealCauchyRiemannOperator.exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_zero`).
-  The planar theorem behind this,
-  `TauCeti.exists_contDiffOn_ae_eq_of_hasWeakFDerivOn_cauchyRiemann`, works by duality and needs
-  no exponent above `2`. The smooth chart functions glue to a smooth section
-  (`TauCeti.FiniteBundleAtlas.exists_continuous_coord_eqOn_of_ae_eq`,
-  `TauCeti.FiniteBundleAtlas.contMDiff_of_forall_contDiffOn_coord`).
+  (`TauCeti.IsRealCauchyRiemannOperator.exists_contMDiff_of_sobolevL_eq_zero`). This is the case
+  of the zero form in the smooth range regularity of `CauchyRiemann/SmoothRange.lean`
+  (`TauCeti.IsRealCauchyRiemannOperator.exists_contMDiffSection_of_sobolevL_eq_ofContMDiffSection`):
+  in chart `i`, the chart data `u` of `w` and their weak derivative solve
+  `∂ₛu + i ∂ₜu + 2 Zᵢ(u)(1) = 0` almost everywhere, so `u` agrees almost everywhere with a smooth
+  function. The planar theorem behind this works by duality and needs no exponent above `2`. The
+  smooth chart functions glue to a smooth section
+  (`TauCeti.SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL`).
 * **Independence of the exponent.** Conversely, the Sobolev section of a `C¹` section `s` with
   `D s = 0` is in the kernel at every exponent
   (`TauCeti.IsRealCauchyRiemannOperator.ofContMDiffSection_mem_ker_sobolevL_iff`). So for
@@ -53,8 +53,6 @@ planar theory.
 
 ## Main results
 
-* `TauCeti.IsRealCauchyRiemannOperator.exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_zero`:
-  the chart data of a kernel element agree almost everywhere with smooth functions.
 * `TauCeti.IsRealCauchyRiemannOperator.exists_contMDiff_of_sobolevL_eq_zero`: a kernel element of
   the `W^{1,p} → Lᵖ` realization, `p > 1`, is the Sobolev section of a smooth section in the
   kernel of `D`.
@@ -142,33 +140,6 @@ theorem apply_eq_zero_of_sobolevL_ofContMDiffSection_eq_zero {s : Cₛ^1⟮𝓘(
     (A.image_tangentHom i ▸ hyi)).symm
 
 include hD hDs in
-/-- **The chart data of a kernel element are smooth.** For `1 < p ≤ ∞` and `w ∈ W^{1,p}(Σ, V)` with
-`D w = 0`, the chart data of `w` in chart `i` agree almost everywhere on the chart image with a
-smooth function. They solve `∂ₛu + i ∂ₜu + 2 Zᵢ(u)(1) = 0` almost everywhere, for their weak
-derivative, so the planar regularity theorem applies with no lower bound on `p` beyond `1`. -/
-theorem exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_zero (hp : 1 < p)
-    {w : SobolevSection A volume p 1} (hw : hD.sobolevL A hDs volume p w = 0) (i : Fin A.n) :
-    ∃ g : ℂ → F, ContDiffOn ℝ ∞ g (A.image i) ∧
-      A.sectionChartData.chartValueL volume p 1 i w =ᵐ[volume.restrict (A.image i)] g := by
-  have hDu := A.sectionChartData.hasWeakFDerivOn_chartValueL volume p i w
-  have hchart := chartValueL_sobolevL_ae A hD hDs volume p w hDu
-  rw [hw] at hchart
-  refine exists_contDiffOn_ae_eq_of_hasWeakFDerivOn_cauchyRiemann (ℓ := ⊤)
-    (J := fun _ ↦ lsmul ℝ ℂ Complex.I) (S := fun z ↦ (2 : ℝ) •
-      (ContinuousLinearMap.apply ℝ F (1 : ℂ)).comp (A.chartZeroOrder D i z))
-    contDiffOn_const
-    ((contDiffOn_const.clm_comp (A.contDiffOn_chartZeroOrder_image hD hDs i)).const_smul _)
-    (fun _ _ ↦ lsmul_I_mul_lsmul_I) hp (Lp.memLp _).memLpLoc hDu ?_
-  filter_upwards [hchart,
-    chartValueL_zero_zeroOneSobolevSections_ae (A := A) (μ := volume) (p := p) (k := 0) i]
-    with y h₁ h₂
-  rw [h₂] at h₁
-  have h1 := congrArg (fun L : ℂ →L[ℝ] F ↦ L 1) h₁
-  simp only [Pi.zero_apply, zero_apply, add_apply, complexAntilinearPartL_apply_one] at h1
-  simp only [smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply]
-  linear_combination (norm := module) (-2 : ℝ) • h1
-
-include hD hDs in
 /-- **Kernel regularity on closed surfaces** (McDuff–Salamon, Theorem C.1.10 (i), proved as
 Theorem C.2.3, for smooth operators). For `1 < p ≤ ∞`, an element `w` of the kernel of the
 realization `W^{1,p}(Σ, V) → Lᵖ(Σ, Λ^{0,1} ⊗ V)` of a smooth real Cauchy–Riemann operator `D` is
@@ -178,13 +149,17 @@ theorem exists_contMDiff_of_sobolevL_eq_zero (hp : 1 < p) {w : SobolevSection A 
     ∃ (s : Π x : M, V x) (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ (T% s)),
       w = SobolevSection.ofContMDiffSection A volume p 1 ⟨s, hs.of_le (by simp)⟩ ∧
         ∀ x, D s x = 0 := by
-  -- The smooth chart representatives glue to a smooth section.
-  choose g hg hwg using exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_zero A hD hDs hp hw
-  obtain ⟨s, hws⟩ := SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL
-    A volume p 1 hg hwg
-  exact ⟨s, s.contMDiff, hws,
-    apply_eq_zero_of_sobolevL_ofContMDiffSection_eq_zero A hD hDs
-      (s := ⟨s, s.contMDiff.of_le ENat.LEInfty.out⟩) s.contMDiff (hws ▸ hw)⟩
+  -- The kernel is the Sobolev preimage of the zero form.
+  have hw₀ : (hD.sobolevL A hDs volume p w : SobolevSection A.tangentHom volume p 0) =
+      SobolevSection.ofContMDiffSection A.tangentHom volume p 0
+        ⟨(0 : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F, fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯),
+          (0 : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
+            fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯).contMDiff.of_le (by simp)⟩ := by
+    rw [hw, ZeroMemClass.coe_zero]
+    exact (map_zero _).symm
+  obtain ⟨s, hws, hDs₀⟩ :=
+    exists_contMDiffSection_of_sobolevL_eq_ofContMDiffSection A hD hDs hp hw₀
+  exact ⟨s, s.contMDiff, hws, fun x ↦ congrFun hDs₀ x⟩
 
 /-! ### Independence of the exponent -/
 

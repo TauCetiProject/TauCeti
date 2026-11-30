@@ -18,6 +18,18 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Density
 The map from a smooth `(0,1)`-form to its Sobolev class identifies the two cokernels.
 Smooth range regularity proves injectivity. Density of smooth forms and the Fredholm property
 of the Sobolev realization prove surjectivity for finite exponents.
+
+## Main results
+
+* `TauCeti.smoothZeroOneSectionsToSobolev`: smooth `(0,1)`-forms as Sobolev forms, with dense
+  range for `p ≠ ∞` (`TauCeti.denseRange_smoothZeroOneSectionsToSobolev`).
+* `TauCeti.IsRealCauchyRiemannOperator.cokerSmoothLEquivSobolevL`: for `1 < p < ∞` the smooth and
+  Sobolev cokernels are linearly equivalent.
+
+## References
+
+* D. McDuff, D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Theorem C.1.10 (i) (regularity of the cokernel).
 -/
 
 public noncomputable section
@@ -63,9 +75,16 @@ theorem coe_smoothZeroOneSectionsToSobolev (η : smoothZeroOneSections F V) :
       SobolevSection.ofContMDiffSection A.tangentHom volume p 0
         ⟨η.val, η.val.contMDiff.of_le (by simp)⟩ := by
   simp only [smoothZeroOneSectionsToSobolev, LinearMap.codRestrict_apply, LinearMap.comp_apply,
-    Submodule.subtype_apply]
-  apply congrArg (SobolevSection.ofContMDiffSection A.tangentHom volume p 0)
-  exact ContMDiffSection.ext fun x ↦ congrFun (ContMDiffSection.coe_ofLE _ _) x
+    Submodule.subtype_apply, ContMDiffSection.ofLE_eq_mk]
+
+variable [T2Space M] in
+/-- For `p ≠ ∞`, smooth `(0,1)`-forms are dense in the Sobolev `(0,1)`-forms of order zero. -/
+theorem denseRange_smoothZeroOneSectionsToSobolev (hp_top : p ≠ ⊤) :
+    DenseRange (smoothZeroOneSectionsToSobolev A p) :=
+  (dense_ofContMDiffSection_zeroOneSobolevSections A volume 0 hp_top).mono <| by
+    rintro w ⟨σ, hσ, hw⟩
+    refine ⟨⟨σ, mem_smoothZeroOneSections_iff.2 hσ⟩, Subtype.ext ?_⟩
+    rw [coe_smoothZeroOneSectionsToSobolev, hw, ContMDiffSection.ofLE_eq_mk]
 
 namespace IsRealCauchyRiemannOperator
 
@@ -77,17 +96,10 @@ theorem sobolevL_ofContMDiffSection (s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯) :
     hD.sobolevL A hDs volume p
       (SobolevSection.ofContMDiffSection A volume p 1 ⟨s, s.contMDiff.of_le (by simp)⟩) =
       smoothZeroOneSectionsToSobolev A p (hD.smoothL hDs s) := by
-  refine Subtype.ext (SectionChartData.eq_of_chartValueL_ae_eq fun (i : Fin A.n) ↦ ?_)
-  have hs := chartValueL_sobolevL_ofContMDiffSection_ae A hD hDs volume p
-    ⟨s, s.contMDiff.of_le (by simp)⟩ i
-  have hη := SobolevSection.chartValueL_ofContMDiffSection_ae A.tangentHom volume p 0
-    ⟨(hD.smoothL hDs s).val, (hD.smoothL hDs s).val.contMDiff.of_le (by simp)⟩ i
-  rw [coe_smoothZeroOneSectionsToSobolev]
-  apply (A.ae_image_tangentHom_iff volume i).2
-  have hValue : (fun x ↦ (hD.smoothL hDs s).val x) = D s := funext (hD.smoothL_apply hDs s)
-  rw [A.image_tangentHom] at hη
-  exact hs.trans (hη.trans (Filter.EventuallyEq.of_eq
-    (congrArg (A.tangentHom.coord i) hValue))).symm
+  refine Subtype.ext ((coe_sobolevL_ofContMDiffSection A hD hDs volume p
+    (η := ⟨(hD.smoothL hDs s).val, (hD.smoothL hDs s).val.contMDiff.of_le (by simp)⟩)
+    fun x ↦ (hD.smoothL_apply hDs s x).symm).trans
+      (coe_smoothZeroOneSectionsToSobolev A _).symm)
 
 include hD hDs in
 /-- A smooth `(0,1)`-form is in the smooth image of `D` exactly when its Sobolev section is in
@@ -115,15 +127,6 @@ private theorem ker_mkQ_comp_smoothZeroOneSectionsToSobolev (hp : 1 < p) :
   rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
     smoothZeroOneSectionsToSobolev_mem_range_sobolevL_iff A hD hDs hp]
 
-private theorem denseRange_smoothZeroOneSectionsToSobolev (hp_top : p ≠ ⊤) :
-    DenseRange (smoothZeroOneSectionsToSobolev A p) :=
-  (dense_ofContMDiffSection_zeroOneSobolevSections A volume 0 hp_top).mono <| by
-    rintro w ⟨σ, hσ, hw⟩
-    refine ⟨⟨σ, mem_smoothZeroOneSections_iff.2 hσ⟩, Subtype.ext ?_⟩
-    rw [coe_smoothZeroOneSectionsToSobolev, hw]
-    exact congrArg (SobolevSection.ofContMDiffSection A.tangentHom volume p 0)
-      (ContMDiffSection.ext fun x ↦ (congrFun (ContMDiffSection.coe_ofLE _ σ) x).symm)
-
 include hD hDs in
 private theorem surjective_mkQ_comp_smoothZeroOneSectionsToSobolev (hp : 1 < p) (hp_top : p ≠ ⊤) :
     Function.Surjective
@@ -131,7 +134,7 @@ private theorem surjective_mkQ_comp_smoothZeroOneSectionsToSobolev (hp : 1 < p) 
   let P := (hD.sobolevL A hDs volume p).range
   have hsup : P ⊔ (smoothZeroOneSectionsToSobolev A p).range = ⊤ :=
     (isFredholm_sobolevL A hD hDs hp hp_top).range_sup_range_eq_top
-      (denseRange_smoothZeroOneSectionsToSobolev A hp_top)
+      (TauCeti.denseRange_smoothZeroOneSectionsToSobolev A hp_top)
   intro y
   obtain ⟨w, rfl⟩ := P.mkQ_surjective y
   have hw : w ∈ P ⊔ (smoothZeroOneSectionsToSobolev A p).range := by
@@ -146,9 +149,10 @@ private theorem surjective_mkQ_comp_smoothZeroOneSectionsToSobolev (hp : 1 < p) 
     _ = P.mkQ w := congrArg P.mkQ hab
 
 include hD hDs in
-/-- On a closed Riemann surface the natural map identifies the smooth and Sobolev cokernels
-of a real Cauchy–Riemann operator for `1 < p < ∞`. -/
-def smoothCokernelEquivSobolev (hp : 1 < p) (hp_top : p ≠ ⊤) :
+/-- **Cokernel regularity** (McDuff–Salamon, Theorem C.1.10 (i)). On a closed Riemann surface the
+natural map identifies the smooth and Sobolev cokernels of a real Cauchy–Riemann operator for
+`1 < p < ∞`. -/
+def cokerSmoothLEquivSobolevL (hp : 1 < p) (hp_top : p ≠ ⊤) :
     (smoothZeroOneSections F V ⧸ (hD.smoothL hDs).range) ≃ₗ[ℝ]
       zeroOneSobolevSections A volume p 0 ⧸ (hD.sobolevL A hDs volume p).range := by
   let L := (hD.sobolevL A hDs volume p).range.mkQ ∘ₗ smoothZeroOneSectionsToSobolev A p
@@ -158,11 +162,11 @@ def smoothCokernelEquivSobolev (hp : 1 < p) (hp_top : p ≠ ⊤) :
       (surjective_mkQ_comp_smoothZeroOneSectionsToSobolev A hD hDs hp hp_top))
 
 @[simp]
-theorem smoothCokernelEquivSobolev_apply_mk (hp : 1 < p) (hp_top : p ≠ ⊤)
+theorem cokerSmoothLEquivSobolevL_mk (hp : 1 < p) (hp_top : p ≠ ⊤)
     (η : smoothZeroOneSections F V) :
-    hD.smoothCokernelEquivSobolev A hDs hp hp_top (Submodule.Quotient.mk η) =
+    hD.cokerSmoothLEquivSobolevL A hDs hp hp_top (Submodule.Quotient.mk η) =
       Submodule.Quotient.mk (smoothZeroOneSectionsToSobolev A p η) := by
-  unfold smoothCokernelEquivSobolev
+  unfold cokerSmoothLEquivSobolevL
   rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
     LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.comp_apply, Submodule.mkQ_apply]
 

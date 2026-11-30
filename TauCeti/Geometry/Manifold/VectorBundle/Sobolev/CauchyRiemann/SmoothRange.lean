@@ -17,7 +17,27 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Local
 
 A Sobolev section whose image under a smooth real Cauchy–Riemann operator is the Sobolev
 representative of a smooth form has a smooth representative satisfying the equation everywhere.
-This applies to arbitrary finite bundle atlases and all `1 < p ≤ ∞`.
+This applies to arbitrary finite bundle atlases and all `1 < p ≤ ∞`. The kernel case, a smooth
+form equal to zero, is `TauCeti.IsRealCauchyRiemannOperator.exists_contMDiff_of_sobolevL_eq_zero`.
+
+In chart `i` the chart data `u` of the section solve the inhomogeneous equation
+`∂ₛu + i ∂ₜu + 2 Zᵢ(u)(1) = 2 ηᵢ(1)` almost everywhere, with `ηᵢ` the smooth chart reading of
+the form, so they agree almost everywhere with a smooth function; these smooth chart functions
+glue to a smooth section (`TauCeti.SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL`).
+
+## Main results
+
+In the namespace `TauCeti.IsRealCauchyRiemannOperator`:
+
+* `exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_ofContMDiffSection`: the chart data of a
+  Sobolev preimage of a smooth form are smooth almost everywhere.
+* `exists_contMDiffSection_of_sobolevL_eq_ofContMDiffSection`: a Sobolev preimage of a smooth
+  form is the Sobolev class of a smooth preimage.
+
+## References
+
+* D. McDuff, D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Theorem C.1.10 (i) and its proof, Theorem C.2.3.
 -/
 
 public noncomputable section
@@ -51,7 +71,11 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas �
   {w : SobolevSection A volume p 1}
 
 include hD hDs in
-private theorem exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_ofContMDiffSection
+/-- **The chart data of a Sobolev preimage of a smooth form are smooth.** For `1 < p ≤ ∞`, if the
+realization of `D` sends `w ∈ W^{1,p}(Σ, V)` to the Sobolev class of a smooth form `η`, then the
+chart data of `w` in chart `i` agree almost everywhere on the chart image with a smooth
+function. -/
+theorem exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_ofContMDiffSection
     (hp : 1 < p)
     (hw : (hD.sobolevL A hDs volume p w : SobolevSection A.tangentHom volume p 0) =
       SobolevSection.ofContMDiffSection A.tangentHom volume p 0 ⟨η, η.contMDiff.of_le (by simp)⟩)
@@ -61,9 +85,8 @@ private theorem exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_ofContMDiffSe
   have hDu := A.sectionChartData.hasWeakFDerivOn_chartValueL volume p i w
   have hChart := chartValueL_sobolevL_ae A hD hDs volume p w hDu
   rw [hw] at hChart
-  have hEta := SobolevSection.chartValueL_ofContMDiffSection_ae A.tangentHom volume p 0
+  have hEta := SobolevSection.chartValueL_ofContMDiffSection_tangentHom_ae A volume p 0
     ⟨η, η.contMDiff.of_le (by simp)⟩ i
-  rw [A.image_tangentHom] at hEta
   have hSmooth : ContDiffOn ℝ ∞ (A.tangentHom.coord i η) (A.image i) := by
     rw [← A.image_tangentHom i]
     exact (A.tangentHom.contDiffOn_coord η.contMDiff i).mono
@@ -104,9 +127,9 @@ theorem exists_contMDiffSection_of_sobolevL_eq_ofContMDiffSection (hp : 1 < p)
   have hws₁ : w = SobolevSection.ofContMDiffSection A volume p 1 s₁ := hws
   have hChart := chartValueL_sobolevL_ofContMDiffSection_ae A hD hDs volume p s₁ i
   rw [← hws₁, hw] at hChart
-  have hEta := SobolevSection.chartValueL_ofContMDiffSection_ae A.tangentHom volume p 0
+  have hEta := SobolevSection.chartValueL_ofContMDiffSection_tangentHom_ae A volume p 0
     ⟨η, η.contMDiff.of_le (by simp)⟩ i
-  rw [A.image_tangentHom] at hEta ⊢
+  rw [A.image_tangentHom]
   exact hChart.symm.trans hEta
 
 end TauCeti.IsRealCauchyRiemannOperator
