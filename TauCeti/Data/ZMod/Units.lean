@@ -67,7 +67,7 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
 * `ZMod.unitsMap_unitOfCoprime` — `ZMod.unitsMap` sends the class of `a` modulo `n` to the
   class of `a` modulo a divisor of `n`.
 * `ZMod.unitsMap_neg` — `ZMod.unitsMap` commutes with negation. Its consumer is the signed
-  Frobenius criterion in `TauCeti/NumberTheory/NumberField/Cyclotomic/RealSubfield.lean`.
+  Frobenius criterion in `TauCeti/NumberTheory/NumberField/Cyclotomic/RealSubfield/Basic.lean`.
 * `ZMod.unitOfCoprime_mem_ker_unitsMap_iff` — the class of `a` prime to `n` lies in the kernel
   of `ZMod.unitsMap` to a divisor `m` of `n` exactly when `a ≡ 1 (mod m)`. Its consumer is the
   group form of the Jacobi symbol on the class of `1` in
