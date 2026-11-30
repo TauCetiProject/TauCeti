@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Basic
+public import TauCeti.Algebra.MonoidAlgebra.CyclicTwo
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.NormalizedExtension
 
 /-!
@@ -28,30 +28,20 @@ namespace TauCeti.Examples.RepresentationTheory.NormalizedExtension
 
 /-! ### `Γ = 1` and `A = C₂` over `ℚ` -/
 
-/-- The sign character of `C₂ = Multiplicative (ZMod 2)`, as a representation on `ℚ`: the
-generator acts by `-1`. -/
-private def signHom : Multiplicative (ZMod 2) →* Module.End ℚ ℚ where
-  toFun a := if a = 1 then 1 else -1
-  map_one' := by simp
-  map_mul' a b := by
-    have key : a * b = 1 ↔ (a = 1 ↔ b = 1) := by revert a b; decide
-    by_cases ha : a = 1 <;> by_cases hb : b = 1 <;> simp [ha, hb, key]
-
 /-- The sign of `A = C₂` as a representation of `1 ⋊ C₂` on `ℚ`. -/
 def signRep (φ : Multiplicative (ZMod 2) →* MulAut Unit) :
     Representation ℚ (Unit ⋊[φ] Multiplicative (ZMod 2)) ℚ :=
-  signHom.comp (rightHom)
+  (cyclicTwoSign (Module.End ℚ ℚ)).comp rightHom
 
 /-- The sign representation extends the trivial representation of `Γ = 1`. -/
 example (φ : Multiplicative (ZMod 2) →* MulAut Unit) (g : Unit) :
     signRep φ (inl g) = 1 := by
-  simp [signRep, signHom]
+  simp [signRep]
 
 /-- The sign representation has determinant `-1` at the generator of `C₂`. -/
 example (φ : Multiplicative (ZMod 2) →* MulAut Unit) :
     (signRep φ (inr (Multiplicative.ofAdd 1))).det = -1 := by
-  have h : (Multiplicative.ofAdd (1 : ZMod 2)) ≠ 1 := by decide
-  simp [signRep, signHom, h]
+  simp [signRep]
 
 /-- **The normalized extension over `Γ = 1` is trivial on `A = C₂`**: a representation of
 `1 ⋊ C₂` on `ℚ` acting with determinant `1` on `C₂` is trivial, since `|C₂| = 2` is coprime to
