@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.Analysis.Normed.Lp.MeasurableSpace
-public import TauCeti.Analysis.Normed.Lp.PiLp.TopologicalAddGroup
+public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Measures on `L^p` products
