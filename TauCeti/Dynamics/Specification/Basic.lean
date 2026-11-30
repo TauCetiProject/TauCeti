@@ -9,6 +9,8 @@ public import TauCeti.Dynamics.Flow.Transitive
 public import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Topology.MetricSpace.Basic
 
+import TauCeti.Data.Fin.Basic
+
 /-!
 # Weak and strong specification
 
@@ -72,32 +74,6 @@ namespace TauCeti
 
 variable {X : Type*} [PseudoMetricSpace X]
 
-/-- Successive start times with prescribed gaps are exactly the partial sums of the lengths and
-gaps of the earlier segments. -/
-private theorem start_eq_sum_iff {M : Type*} [AddCommMonoid M] {k : ℕ}
-    (start length gap : Fin k → M) :
-    ((∀ i : Fin k, i.val = 0 → start i = 0) ∧
-      ∀ i j : Fin k, j.val = i.val + 1 → start j = start i + length i + gap i) ↔
-    ∀ i, start i = ∑ l ∈ Finset.Iio i, (length l + gap l) := by
-  have hzero (i : Fin k) (hi : i.val = 0) : Finset.Iio i = ∅ := by
-    ext l
-    simp [Fin.lt_def, hi]
-  have hstep (i j : Fin k) (hij : j.val = i.val + 1) : Finset.Iio j = insert i (Finset.Iio i) := by
-    ext l
-    simp only [Finset.mem_Iio, Finset.mem_insert, Fin.lt_def, Fin.ext_iff]
-    omega
-  have hsum (i j : Fin k) (hij : j.val = i.val + 1) :
-      ∑ l ∈ Finset.Iio j, (length l + gap l) =
-        ∑ l ∈ Finset.Iio i, (length l + gap l) + length i + gap i := by
-    rw [hstep i j hij, Finset.sum_insert (by simp), add_comm, add_assoc]
-  refine ⟨fun ⟨h0, hs⟩ ↦ ?_, fun h ↦ ⟨fun i hi ↦ by simp [h i, hzero i hi],
-    fun i j hij ↦ by rw [h i, h j, hsum i j hij]⟩⟩
-  rintro ⟨i, hi⟩
-  induction i with
-  | zero => simp [h0 ⟨0, hi⟩ rfl, hzero ⟨0, hi⟩ rfl]
-  | succ i ih =>
-    rw [hs ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl, ih (by omega), hsum ⟨i, by omega⟩ ⟨i + 1, hi⟩ rfl]
-
 /-- A map `T` has *weak specification* when for every `ε > 0` there is a gap bound `τ`,
 independent of the list, such that every finite list of orbit segments is `ε`-shadowed by one
 orbit with successive gaps in `[0, τ]`. -/
@@ -152,18 +128,20 @@ theorem hasWeakSpecification_iff {T : X → X} :
     ⟨fun ⟨y, start, hzero, hstep, hclose⟩ ↦ ?_, fun ⟨y, gap, hgap, hclose⟩ ↦ ?_⟩
   · let gap (i : Fin k) : ℕ :=
       if h : i.val + 1 < k then start ⟨i.val + 1, h⟩ - (start i + length i) else 0
-    have hsum := (start_eq_sum_iff start length gap).1 ⟨hzero, fun i j hij ↦ by
-      have hj : i.val + 1 < k := hij ▸ j.isLt
-      have := (hstep i j hij).1
-      simp only [gap, hj, ↓reduceDIte, show (⟨i.val + 1, hj⟩ : Fin k) = j from Fin.ext hij.symm]
-      omega⟩
+    have hsum := (Fin.forall_eq_sum_Iio_iff start fun l ↦ length l + gap l).2
+      ⟨hzero, fun i j hij ↦ by
+        have hj : i.val + 1 < k := hij ▸ j.isLt
+        have := (hstep i j hij).1
+        simp only [gap, hj, ↓reduceDIte, show (⟨i.val + 1, hj⟩ : Fin k) = j from Fin.ext hij.symm]
+        omega⟩
     refine ⟨y, gap, fun i ↦ ?_, fun i n hn ↦ hsum i ▸ hclose i n hn⟩
     by_cases h : i.val + 1 < k
     · have := (hstep i ⟨i.val + 1, h⟩ rfl).2
       simp only [gap, h, ↓reduceDIte]
       omega
     · simp [gap, h]
-  · obtain ⟨hzero, hstep⟩ := (start_eq_sum_iff _ length gap).2 fun _ ↦ rfl
+  · obtain ⟨hzero, hstep⟩ := (Fin.forall_eq_sum_Iio_iff _ fun l ↦ length l + gap l).1
+      fun _ ↦ rfl
     refine ⟨y, _, hzero, fun i j hij ↦ ?_, hclose⟩
     have := hgap i
     rw [hstep i j hij]
@@ -178,10 +156,11 @@ theorem hasStrongSpecification_iff {T : X → X} :
           dist (T^[(∑ l ∈ Finset.Iio i, (length l + τ)) + n] y) (T^[n] (x i)) < ε := by
   refine forall₂_congr fun ε _ ↦ exists_congr fun τ ↦ forall₃_congr fun k x length ↦
     ⟨fun ⟨y, start, hzero, hstep, hclose⟩ ↦ ?_, fun ⟨y, hclose⟩ ↦ ?_⟩
-  · have hsum := (start_eq_sum_iff start length fun _ ↦ τ).1 ⟨hzero, hstep⟩
+  · have hsum := (Fin.forall_eq_sum_Iio_iff start fun l ↦ length l + τ).2
+      ⟨hzero, fun i j hij ↦ (hstep i j hij).trans (add_assoc _ _ _)⟩
     exact ⟨y, fun i n hn ↦ hsum i ▸ hclose i n hn⟩
-  · obtain ⟨hzero, hstep⟩ := (start_eq_sum_iff _ length fun _ ↦ τ).2 fun _ ↦ rfl
-    exact ⟨y, _, hzero, hstep, hclose⟩
+  · obtain ⟨hzero, hstep⟩ := (Fin.forall_eq_sum_Iio_iff _ fun l ↦ length l + τ).1 fun _ ↦ rfl
+    exact ⟨y, _, hzero, fun i j hij ↦ (hstep i j hij).trans (add_assoc _ _ _).symm, hclose⟩
 
 /-- Strong specification implies weak specification with the same gap bound. -/
 theorem HasStrongSpecification.hasWeakSpecification {T : X → X}
@@ -329,17 +308,19 @@ theorem hasWeakSpecification_iff {g : Flow ℝ X} :
       ⟨fun ⟨y, start, hzero, hstep, hclose⟩ ↦ ?_, fun ⟨y, gap, hgap, hclose⟩ ↦ ?_⟩
   · let gap (i : Fin k) : ℝ :=
       if h : i.val + 1 < k then start ⟨i.val + 1, h⟩ - start i - length i else 0
-    have hsum := (TauCeti.start_eq_sum_iff start length gap).1 ⟨hzero, fun i j hij ↦ by
-      have hj : i.val + 1 < k := hij ▸ j.isLt
-      simp only [gap, hj, ↓reduceDIte, show (⟨i.val + 1, hj⟩ : Fin k) = j from Fin.ext hij.symm]
-      ring⟩
+    have hsum := (Fin.forall_eq_sum_Iio_iff start fun l ↦ length l + gap l).2
+      ⟨hzero, fun i j hij ↦ by
+        have hj : i.val + 1 < k := hij ▸ j.isLt
+        simp only [gap, hj, ↓reduceDIte, show (⟨i.val + 1, hj⟩ : Fin k) = j from Fin.ext hij.symm]
+        ring⟩
     refine ⟨y, gap, fun i ↦ ?_, fun i t ht ↦ hsum i ▸ hclose i t ht⟩
     by_cases h : i.val + 1 < k
     · have := hstep i ⟨i.val + 1, h⟩ rfl
       simp only [gap, h, ↓reduceDIte, mem_Icc]
       constructor <;> linarith
     · simp [gap, h, hτ]
-  · obtain ⟨hzero, hstep⟩ := (TauCeti.start_eq_sum_iff _ length gap).2 fun _ ↦ rfl
+  · obtain ⟨hzero, hstep⟩ := (Fin.forall_eq_sum_Iio_iff _ fun l ↦ length l + gap l).1
+      fun _ ↦ rfl
     refine ⟨y, _, hzero, fun i j hij ↦ ?_, hclose⟩
     have := hgap i
     rw [hstep i j hij]
@@ -356,10 +337,11 @@ theorem hasStrongSpecification_iff {g : Flow ℝ X} :
   refine forall₂_congr fun ε _ ↦ exists_congr fun τ ↦ and_congr_right fun _ ↦
     forall₄_congr fun k x length _ ↦
       ⟨fun ⟨y, start, hzero, hstep, hclose⟩ ↦ ?_, fun ⟨y, hclose⟩ ↦ ?_⟩
-  · have hsum := (TauCeti.start_eq_sum_iff start length fun _ ↦ τ).1 ⟨hzero, hstep⟩
+  · have hsum := (Fin.forall_eq_sum_Iio_iff start fun l ↦ length l + τ).2
+      ⟨hzero, fun i j hij ↦ (hstep i j hij).trans (add_assoc _ _ _)⟩
     exact ⟨y, fun i t ht ↦ hsum i ▸ hclose i t ht⟩
-  · obtain ⟨hzero, hstep⟩ := (TauCeti.start_eq_sum_iff _ length fun _ ↦ τ).2 fun _ ↦ rfl
-    exact ⟨y, _, hzero, hstep, hclose⟩
+  · obtain ⟨hzero, hstep⟩ := (Fin.forall_eq_sum_Iio_iff _ fun l ↦ length l + τ).1 fun _ ↦ rfl
+    exact ⟨y, _, hzero, fun i j hij ↦ (hstep i j hij).trans (add_assoc _ _ _).symm, hclose⟩
 
 /-- Strong flow specification implies weak flow specification with the same real gap bound. -/
 theorem HasStrongSpecification.hasWeakSpecification {g : Flow ℝ X}
