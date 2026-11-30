@@ -125,7 +125,8 @@ private theorem eLpNorm_exp_mul_smul_sobolevFieldValues_sum_holderL_le {c : ℝ}
     (ENNReal.sum_natCast_mul_le_coe_mul _ (N - ·) (fun i ↦ i) (fun i hi ↦ ?_) fun i hi ↦ ?_)
   · exact Nat.sub_add_cancel (Finset.mem_range.1 hi).le
   have hi' := Finset.mem_range.1 hi
-  refine (eLpNorm_exp_mul_smul_sobolevFieldValues_holderL_le hQ _ (hy i hi')).trans ?_
+  refine (eLpNorm_exp_mul_smul_sobolevFieldValues_holderL_le (by fun_prop) hQ _
+    (hy i hi')).trans ?_
   gcongr
   exact hb _ (Finset.mem_Icc.2 ⟨by omega, by omega⟩)
 
