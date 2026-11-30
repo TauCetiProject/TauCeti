@@ -7,11 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LogCard
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TowerDegreeBounds
+import TauCeti.NumberTheory.ModularForms.ThetaLift.ChosenGroupOrder
 import TauCeti.NumberTheory.NumberField.Ideal.LogNorm
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
@@ -66,33 +67,51 @@ def auxiliaryPrimePlaces : Finset (HeightOneSpectrum (𝓞 E)) := by
   simp only [auxiliaryPrimePlaces, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
     span_singleton_le_iff_mem]
 
+private theorem prod_natCard_auxiliaryResidue_le :
+    (∏ w : D.auxiliaryPrimePlaces, Nat.card (𝓞 E ⧸ w.val.asIdeal)) ≤
+      (D.p₀ * D.p₁) ^ finrank ℚ E := by
+  classical
+  let S := D.auxiliaryPrimePlaces
+  let I : Ideal (𝓞 E) := span {((D.p₀ * D.p₁ : ℕ) : 𝓞 E)}
+  let e : HeightOneSpectrum (𝓞 E) ↪ Ideal (𝓞 E) :=
+    ⟨HeightOneSpectrum.asIdeal, HeightOneSpectrum.asIdeal_injective⟩
+  have hI : I ≠ ⊥ := by simp [I, D.prime_p₀.ne_zero, D.prime_p₁.ne_zero]
+  have hprime : ∀ J ∈ S.map e, Prime J := by
+    intro J hJ
+    obtain ⟨w, _, rfl⟩ := Finset.mem_map.mp hJ
+    exact w.prime
+  have hdvd : ∀ J ∈ S.map e, J ∣ I := by
+    intro J hJ
+    obtain ⟨w, hw, rfl⟩ := Finset.mem_map.mp hJ
+    rw [Ideal.dvd_iff_le, span_singleton_le_iff_mem, ← D.auxiliaryFactor_mul]
+    exact w.asIdeal.mul_mem_left _ (D.mem_auxiliaryPrimePlaces_iff.mp hw)
+  calc
+    _ = ∏ J ∈ S.map e, absNorm J := by
+      simp only [Finset.prod_map, ← absNorm_eq_natCard, e, Function.Embedding.coeFn_mk]
+      exact Finset.prod_attach S (fun w ↦ absNorm w.asIdeal)
+    _ ≤ absNorm I := prod_absNorm_le_absNorm hI hprime hdvd
+    _ = _ := by
+      dsimp only [I]
+      rw [absNorm_span_natCast, RingOfIntegers.rank]
+
 /-- Bound the log order of the auxiliary reduction group of any rank `n` by the rational
 auxiliary modulus. -/
 theorem log_natCard_auxiliaryReduction_le (n : ℕ) :
     log (Nat.card ((w : D.auxiliaryPrimePlaces) → GL (Fin n) (𝓞 E ⧸ w.val.asIdeal))) ≤
       (n : ℝ) ^ 2 * (finrank ℚ E * log ((D.p₀ : ℝ) * D.p₁)) := by
   classical
-  let S := D.auxiliaryPrimePlaces
-  have hS (w) (hw : w ∈ S) : w.asIdeal ∣ span {((D.p₀ * D.p₁ : ℕ) : 𝓞 E)} := by
-    rw [Ideal.dvd_iff_le, span_singleton_le_iff_mem, ← D.auxiliaryFactor_mul]
-    exact w.asIdeal.mul_mem_left _ (D.mem_auxiliaryPrimePlaces_iff.mp hw)
-  have hI : span {((D.p₀ * D.p₁ : ℕ) : 𝓞 E)} ≠ ⊥ := by
-    simp [D.prime_p₀.ne_zero, D.prime_p₁.ne_zero]
-  let (w : S) : Finite (𝓞 E ⧸ w.val.asIdeal) :=
+  let R (w : D.auxiliaryPrimePlaces) := 𝓞 E ⧸ w.val.asIdeal
+  let (w : D.auxiliaryPrimePlaces) : Finite (R w) :=
     Ring.HasFiniteQuotients.finiteQuotient w.val.ne_bot
-  calc
-    _ ≤ (n : ℝ) ^ 2 * ∑ w : S, log (Nat.card (𝓞 E ⧸ w.val.asIdeal)) := by
-      simpa using (Matrix.GeneralLinearGroup.log_natCard_pi_le (n := Fin n)
-        (R := fun w : S ↦ 𝓞 E ⧸ w.val.asIdeal))
-    _ = (n : ℝ) ^ 2 * ∑ w ∈ S, log (absNorm w.asIdeal) := by
-      simp only [← absNorm_eq_natCard]
-      congr 1
-      exact Finset.sum_attach S (fun w ↦ log (absNorm w.asIdeal))
-    _ ≤ (n : ℝ) ^ 2 * log (absNorm (span {((D.p₀ * D.p₁ : ℕ) : 𝓞 E)})) :=
-      mul_le_mul_of_nonneg_left (sum_log_absNorm_le_log_absNorm hI S hS) (sq_nonneg _)
-    _ = _ := by rw [absNorm_span_natCast, RingOfIntegers.rank, Nat.cast_pow, log_pow, Nat.cast_mul]
+  have hprod : log (∏ w, (Nat.card (R w) : ℝ)) ≤ finrank ℚ E * log ((D.p₀ : ℝ) * D.p₁) := by
+    rw [← log_pow, ← Nat.cast_mul, ← Nat.cast_pow, ← Nat.cast_prod]
+    refine log_le_log (Nat.cast_pos.mpr (Finset.prod_pos fun w _ ↦ Nat.card_pos (α := R w))) ?_
+    exact Nat.cast_le.mpr D.prod_natCard_auxiliaryResidue_le
+  simpa only [Nat.card_fin] using
+    (log_natCard_pi_GL_le (n := Fin n) R).trans (mul_le_mul_of_nonneg_left hprod (sq_nonneg _))
 
-private theorem hostDegree_le : (finrank ℚ E : ℝ) ≤ 2 * (x : ℝ) ^ 11 * log (D.b : ℝ) ^ 2 := by
+private theorem twiceTowerDeg_le :
+    ((2 * towerDeg (22 * D.e) : ℕ) : ℝ) ≤ (x : ℝ) ^ 11 * log (D.b : ℝ) := by
   have hL := D.sixty_four_le_log_b
   have hC : (64 : ℝ) ≤ P.constantBound C := (le_max_left _ _).trans (P.max_le_constantBound C)
   have hdeep : (10 : ℝ) ^ 7 ≤ log (log (D.b : ℝ)) := by linarith only [D.constant_le, hC]
@@ -109,25 +128,26 @@ private theorem hostDegree_le : (finrank ℚ E : ℝ) ≤ 2 * (x : ℝ) ^ 11 * l
       _ = (((2 : ℝ) ^ D.e) ^ 2) ^ 11 := by
         rw [← pow_mul, ← pow_mul, Nat.mul_comm 22 D.e]
       _ ≤ _ := pow_le_pow_left₀ (by positivity) hsq 11
-  have hϕ : (P.q₀.totient : ℝ) ≤ log (D.b : ℝ) :=
-    (P.totient_le_constantBound C).trans (P.constantBound_le_log C D.constant_le)
-  have hplaces : Fintype.card (InfinitePlace E) = InfinitePlace.nrComplexPlaces E := by
-    rw [InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
-      IsTotallyComplex.nrRealPlaces_eq_zero, zero_add]
-  rw [IsTotallyComplex.finrank, Nat.cast_mul, Nat.cast_two, ← hplaces,
-    Fintype.card_congr (P.hostPlaceEquiv (22 * D.e)), ZMod.card_units_eq_totient, P.totient_q₁,
-    Nat.cast_mul]
+  -- Count the quadratic base in the tower bound: the logarithmic exponent leaves room for two.
+  have hsqrt : 2 ≤ √(log (D.b : ℝ)) := le_sqrt_of_sq_le (by linarith)
+  have hroot : log (D.b : ℝ) ^ (1 / 5 : ℝ) ≤ √(log (D.b : ℝ)) := by
+    rw [sqrt_eq_rpow]
+    exact rpow_le_rpow_of_exponent_le (by linarith) (by norm_num)
+  have hlog : 2 * log (D.b : ℝ) ^ (1 / 5 : ℝ) ≤ log (D.b : ℝ) := calc
+    _ ≤ √(log (D.b : ℝ)) * √(log (D.b : ℝ)) :=
+      mul_le_mul hsqrt hroot (by positivity) (sqrt_nonneg _)
+    _ = _ := by rw [← sq, sq_sqrt (by linarith)]
+  push_cast
   calc
-    _ ≤ 2 * ((x : ℝ) ^ 11 * log (D.b : ℝ) ^ (1 / 5 : ℝ) * log (D.b : ℝ)) := by
+    _ ≤ 2 * ((x : ℝ) ^ 11 * log (D.b : ℝ) ^ (1 / 5 : ℝ)) := by
       gcongr
       exact towerDeg_le_pow_mul_log_rpow hdyadic hscale hdeep
-    _ ≤ _ := by
-      have h : log (D.b : ℝ) ^ (1 / 5 : ℝ) ≤ log (D.b : ℝ) :=
-        rpow_le_self_of_one_le (by linarith) (by norm_num)
-      rw [sq, mul_assoc ((x : ℝ) ^ 11), mul_assoc 2]
-      gcongr
+    _ = (x : ℝ) ^ 11 * (2 * log (D.b : ℝ) ^ (1 / 5 : ℝ)) := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left hlog (by positivity)
 
-private theorem log_auxiliaryModulus_le : log ((D.p₀ : ℝ) * D.p₁) ≤ 22 * log (D.b : ℝ) := by
+private theorem log_auxiliaryModulus_le :
+    log ((D.p₀ * D.p₁ : ℕ) : ℝ) ≤ 22 * log (D.b : ℝ) := by
+  rw [Nat.cast_mul]
   have h₀ : (D.p₀ : ℝ) ≤ (D.b : ℝ) ^ 11 := by exact_mod_cast D.p₀_mem.2
   have h₁ : (D.p₁ : ℝ) ≤ (D.b : ℝ) ^ 11 := by exact_mod_cast D.p₁_mem.2
   calc
@@ -143,31 +163,28 @@ theorem log_natCard_auxiliaryReduction_le_cutoff_pow {n : ℕ}
     (hn : n ≤ 5 * ((3 : ℕ) ^ D.e') ^ 2) :
     log (Nat.card ((w : D.auxiliaryPrimePlaces) → GL (Fin n) (𝓞 E ⧸ w.val.asIdeal))) ≤
       (x : ℝ) ^ 32 := by
-  let L := log (D.b : ℝ)
-  have hL : 64 ≤ L := D.sixty_four_le_log_b
-  have hr : ((3 : ℕ) ^ D.e' : ℝ) ≤ 3 * (x : ℝ) ^ 5 := by exact_mod_cast D.rank_mem.2
-  have hn' : (n : ℝ) ≤ 45 * (x : ℝ) ^ 10 := calc
-    (n : ℝ) ≤ 5 * ((3 : ℕ) ^ D.e' : ℝ) ^ 2 := by exact_mod_cast hn
-    _ ≤ 5 * (3 * (x : ℝ) ^ 5) ^ 2 := by gcongr
-    _ = _ := by ring
-  have hlog : 0 ≤ log ((D.p₀ : ℝ) * D.p₁) := by rw [← Nat.cast_mul]; exact log_natCast_nonneg _
-  have hbudget : 89100 * L ^ 3 ≤ x := calc
-    _ ≤ L ^ 3 * L ^ 3 := by
-      have h : (89100 : ℝ) ≤ L ^ 3 := (by norm_num : (89100 : ℝ) ≤ 64 ^ 3).trans (by gcongr)
-      rw [mul_comm]
-      exact mul_le_mul_of_nonneg_left h (by positivity)
-    _ = L ^ 6 := by ring
-    _ ≤ L ^ 100 := pow_le_pow_right₀ (by linarith) (by decide)
-    _ ≤ x := D.log_b_pow_le
+  classical
+  let R (w : D.auxiliaryPrimePlaces) := 𝓞 E ⧸ w.val.asIdeal
+  let (w : D.auxiliaryPrimePlaces) : Finite (R w) :=
+    Ring.HasFiniteQuotients.finiteQuotient w.val.ne_bot
+  let r := (3 : ℕ) ^ D.e'
+  let T := 2 * towerDeg (22 * D.e)
+  have hL : (2 : ℝ) ≤ log (D.b : ℝ) := (by norm_num : (2 : ℝ) ≤ 64).trans D.sixty_four_le_log_b
+  have hr : (r : ℝ) ≤ 3 * (x : ℝ) ^ 5 := by exact_mod_cast D.rank_mem.2
+  have hϕ : (P.q₀.totient : ℝ) ≤ log (D.b : ℝ) :=
+    (P.totient_le_constantBound C).trans (P.constantBound_le_log C D.constant_le)
+  have hdegree : finrank ℚ E = P.q₀.totient * T := by
+    rw [P.finrank_hostField, P.totient_q₁]
+    dsimp only [T]
+    ac_rfl
+  have hres : (∏ w, Nat.card (R w)) ≤ (D.p₀ * D.p₁) ^ (P.q₀.totient * T) :=
+    hdegree ▸ D.prod_natCard_auxiliaryResidue_le
+  have hn' : n ≤ r * (5 * r) := hn.trans_eq (by dsimp only [r]; ring)
+  have hcard := Nat.le_of_dvd Nat.card_pos ((Fin.castLEEmb hn').natCard_pi_GL_dvd R)
   calc
-    _ ≤ (n : ℝ) ^ 2 * (finrank ℚ E * log ((D.p₀ : ℝ) * D.p₁)) :=
-      D.log_natCard_auxiliaryReduction_le n
-    _ ≤ (45 * (x : ℝ) ^ 10) ^ 2 * ((2 * (x : ℝ) ^ 11 * L ^ 2) * (22 * L)) :=
-      mul_le_mul (pow_le_pow_left₀ (by positivity) hn' 2)
-        (mul_le_mul D.hostDegree_le D.log_auxiliaryModulus_le hlog (by positivity))
-        (mul_nonneg (by positivity) hlog) (by positivity)
-    _ = (x : ℝ) ^ 31 * (89100 * L ^ 3) := by ring
-    _ ≤ (x : ℝ) ^ 31 * x := mul_le_mul_of_nonneg_left hbudget (by positivity)
-    _ = _ := by ring
+    _ ≤ log (Nat.card (∀ w, GL (Fin (r * (5 * r))) (R w))) :=
+      log_le_log (Nat.cast_pos.mpr Nat.card_pos) (Nat.cast_le.mpr hcard)
+    _ ≤ _ := ThetaLift.log_natCard_pi_GL_le_pow R hL D.log_b_pow_le hr hϕ
+      D.twiceTowerDeg_le D.log_auxiliaryModulus_le hres
 
 end TauCeti.OneSidedBound.AdmissibleData
