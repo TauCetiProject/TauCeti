@@ -494,21 +494,17 @@ theorem CoordGroup.isSeparatedBy_mapCoeff (hf : IsSeparatedBy f (.id G)) :
   have hρ (u : GX G' X) : ρ u = (Monoid.Coprod.map (ψ : G' →* G) (FreeGroup.map id) u :
       CoordGroup ((MonoidHom.id G').comp f) S) :=
     QuotientGroup.map_mk _ _ _ _ u
-  have hψf : (Monoid.Coprod.map (ψ : G' →* G) (FreeGroup.map id)).comp
-      (Monoid.Coprod.map f (FreeGroup.map (id : X → X))) = .id _ := by
-    rw [Monoid.Coprod.map_comp_map, ψ.comp_coeff, ← Monoid.Coprod.map_id_id]
-    congr 1
-    exact MonoidHom.ext fun w => (FreeGroup.map.comp _ _ w).trans (FreeGroup.map.id w)
-  refine ⟨⟨ρ, fun c => ?_⟩, ?_⟩
-  · induction c using QuotientGroup.induction_on with | H w₀ => ?_
-    simp only [OneHom.toFun_eq_coe, MonoidHom.toOneHom_coe, MonoidHom.coe_ofClass, mapCoeff_mk,
-      hρ, MonoidHom.id_apply]
-    rw [← MonoidHom.comp_apply, hψf, MonoidHom.id_apply]
-  · -- `w` survives at the solution `ψ ∘ v` of `S` over `G`
-    rw [V_image_map, MonoidHom.id_comp] at hv
-    rw [GHom.coe_mk, Ne, hρ, QuotientGroup.eq_one_iff, hRad, mem_Rad]
-    push Not
-    exact ⟨ψ ∘ v, ψ.comp_mem_V hv, by simpa [hom_eval] using hψ⟩
+  -- it is a left inverse of the change of coefficients, since `ψ ∘ f` is the identity of `G`
+  have hρf (c : CoordGroup ((MonoidHom.id G').comp f) S) : ρ (mapCoeff f (.id G') S c) = c := by
+    induction c using QuotientGroup.induction_on with | H w₀ => ?_
+    rw [mapCoeff_mk, hρ]
+    simp [GX.map_map]
+  refine ⟨⟨ρ, hρf⟩, ?_⟩
+  -- `w` survives at the solution `ψ ∘ v` of `S` over `G`
+  rw [V_image_map, MonoidHom.id_comp] at hv
+  rw [GHom.coe_mk, Ne, hρ, QuotientGroup.eq_one_iff, hRad, mem_Rad]
+  push Not
+  exact ⟨ψ ∘ v, ψ.comp_mem_V hv, by simpa [hom_eval] using hψ⟩
 
 end CoeffChange
 

@@ -194,10 +194,7 @@ theorem equations_map {Y : Type v} (U : System G Y) :
         (Monoid.Coprod.map f (FreeGroup.map id)) =
         (Monoid.Coprod.map f (FreeGroup.map id)).comp
           (Monoid.Coprod.map (.id G) (FreeGroup.map Sum.inr)) := by
-      rw [map_comp_map, map_comp_map, MonoidHom.id_comp, MonoidHom.comp_id]
-      congr 1
-      exact MonoidHom.ext fun w =>
-        (FreeGroup.map.comp id Sum.inr w).trans (FreeGroup.map.comp Sum.inr id w).symm
+      simp [GX.map_comp_map]
     have h₂ : (eval (Monoid.Coprod.map (.id G') (FreeGroup.map (Sum.inr : Z → X ⊕ Z)))
           fun x ↦ inr (FreeGroup.of (Sum.inl x))).comp
         (Monoid.Coprod.map (Monoid.Coprod.map f (FreeGroup.map id)) (FreeGroup.map id)) =
@@ -215,12 +212,7 @@ theorem equations_map {Y : Type v} (U : System G Y) :
 theorem map_id {Y : Type v} (U : System G Y) : U.map (.id G) Function.injective_id = U := by
   induction U with
   | nil => rfl
-  | @cons Z S X _ L ih =>
-    have h : Monoid.Coprod.map (.id G) (FreeGroup.map (id : Z → Z)) = .id _ := by
-      rw [← map_id_id]
-      congr 1
-      exact MonoidHom.ext FreeGroup.map.id
-    simp [ih, h]
+  | cons S X L ih => simp [ih]
 
 /-- Changing the coefficients of a system along `f` and then along `g` is changing them along
 `g ∘ f`. -/
@@ -229,14 +221,7 @@ theorem map_map {G'' : Type*} [Group G''] (g : G' →* G'') (hg : Function.Injec
     {Y : Type v} (U : System G Y) : (U.map f hf).map g hg = U.map (g.comp f) (hg.comp hf) := by
   induction U with
   | nil => rfl
-  | @cons Z S X _ L ih =>
-    have h : (Monoid.Coprod.map g (FreeGroup.map (id : Z → Z))).comp
-        (Monoid.Coprod.map f (FreeGroup.map id)) =
-          Monoid.Coprod.map (g.comp f) (FreeGroup.map id) := by
-      rw [map_comp_map]
-      congr 1
-      exact MonoidHom.ext (FreeGroup.map.comp _ _)
-    simp [ih, h]
+  | cons S X L ih => simp [ih, GX.map_comp_map]
 
 variable {f}
 

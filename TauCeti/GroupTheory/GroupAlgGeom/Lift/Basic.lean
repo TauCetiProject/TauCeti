@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupAlgGeom.AlgebraicSet
 import TauCeti.GroupTheory.FreeGroup.ProperPower.Basic
+import TauCeti.GroupTheory.GroupAlgGeom.CoeffExtension
 
 /-!
 # Compatible equations and lifts to the generic point
@@ -252,18 +253,15 @@ theorem HasLiftNe.exists_sumElim_mem_V_of_gHom (h : HasLiftNe ι S T W)
 agree: the two coordinate groups are the same quotient of `G[X]`. -/
 private theorem HasLift.of_Rad_eq (hR : Rad ι S = Rad κ S) (h : HasLift ι S T) :
     HasLift κ S T :=
-  hasLift_iff.2 <| h.exists_sumElim_mem_V_of_gHom
-    ⟨(QuotientGroup.quotientMulEquivOfEq hR).toMonoidHom, CoordGroup.quotientMulEquivOfEq_coeff hR⟩
-    (funext (CoordGroup.quotientMulEquivOfEq_genericPoint hR))
+  hasLift_iff.2 <| h.exists_sumElim_mem_V_of_gHom (CoordGroup.homOfRadEq hR)
+    (CoordGroup.homOfRadEq_comp_genericPoint hR)
 
 /-- A lift of `T = 1 ∧ W ≠ 1` through `ι` is one through `κ` when the radicals of `S` over `H`
 and over `K` agree. -/
 private theorem HasLiftNe.of_Rad_eq (hR : Rad ι S = Rad κ S) (h : HasLiftNe ι S T W) :
     HasLiftNe κ S T W :=
-  hasLiftNe_iff.2 <| h.exists_sumElim_mem_V_of_gHom
-    ⟨(QuotientGroup.quotientMulEquivOfEq hR).toMonoidHom, CoordGroup.quotientMulEquivOfEq_coeff hR⟩
-    (QuotientGroup.quotientMulEquivOfEq hR).injective
-    (funext (CoordGroup.quotientMulEquivOfEq_genericPoint hR))
+  hasLiftNe_iff.2 <| h.exists_sumElim_mem_V_of_gHom (CoordGroup.homOfRadEq hR)
+    (CoordGroup.homOfRadEq_bijective hR).injective (CoordGroup.homOfRadEq_comp_genericPoint hR)
 
 /-- A system admits a lift to the generic point of `S` over `H` exactly when it admits one over
 `K`, if `S` has the same radical over `H` and over `K`. -/

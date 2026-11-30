@@ -73,7 +73,9 @@ injectivity.
 * `TauCeti.GroupAlgGeom.GX.not_commute_inl_inr_of`: a nontrivial coefficient does not commute
   with a variable, so the inclusions of `G` and `F(X)` do not commute in `G[X]`.
 * `TauCeti.GroupAlgGeom.GX.not_commute_inr_of_inr_of`: two distinct variables do not commute.
-* `TauCeti.GroupAlgGeom.GX.map_map`: renamings of the variables compose.
+* `TauCeti.GroupAlgGeom.GX.map_map`, `TauCeti.GroupAlgGeom.GX.map_comp_map`,
+  `TauCeti.GroupAlgGeom.GX.map_id_id`: renamings of the variables, together with changes of the
+  coefficients, compose, and the identities induce the identity of `G[X]`.
 * `TauCeti.GroupAlgGeom.GHom.mem_range_of_pow_mem_range`: if a group with unique roots admits a
   `G`-homomorphism back to `G`, the image of `G` in it is closed under roots.
 * `TauCeti.GroupAlgGeom.mapsTo_wordMap_id`, `TauCeti.GroupAlgGeom.mapsTo_wordMap_comp`: the tuple
@@ -681,6 +683,19 @@ theorem GX.map_map {Y Z : Type*} (f : K →* G) (f' : G →* L) (e : Y → X) (e
   rw [Monoid.Coprod.map_map]
   congr 2
   exact FreeGroup.ext_hom _ _ fun _ => rfl
+
+/-- Changing the coefficients along `f` and renaming the variables along `e`, then along `f'` and
+`e'`, is the homomorphism `K[Y] →* L[Z]` for `f' ∘ f` and `e' ∘ e`. -/
+theorem GX.map_comp_map {Y Z : Type*} (f : K →* G) (f' : G →* L) (e : Y → X) (e' : X → Z) :
+    (Monoid.Coprod.map f' (FreeGroup.map e')).comp (Monoid.Coprod.map f (FreeGroup.map e)) =
+      Monoid.Coprod.map (f'.comp f) (FreeGroup.map (e' ∘ e)) :=
+  MonoidHom.ext (GX.map_map f f' e e')
+
+/-- Changing the coefficients along the identity of `G` and renaming the variables along the
+identity of `X` is the identity of `G[X]`. -/
+@[simp]
+theorem GX.map_id_id : Monoid.Coprod.map (.id G) (FreeGroup.map (id : X → X)) = .id (GX G X) := by
+  ext <;> simp
 
 /-! ### Extending a word homomorphism by further variables -/
 
