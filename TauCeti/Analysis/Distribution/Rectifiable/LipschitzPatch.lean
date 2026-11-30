@@ -99,7 +99,7 @@ theorem exists_measurable_oriented_frame_of_continuousOn {f : D → V} {s : Set 
   · intro x hx
     rw [hτ_at x hx, hA_at x hx]
     refine ⟨?_, fun ω ↦
-      ω.apply_comp_orthonormalBasis_eq_normDet_mul (fderiv ℝ f x).toLinearMap b⟩
+      ω.apply_comp_orthonormalBasis_eq_normDet_mul_gramSchmidtNormed (fderiv ℝ f x).toLinearMap b⟩
     rw [InnerProductSpace.span_gramSchmidtNormed_range, InnerProductSpace.span_gramSchmidt]
     simpa only [OrthonormalBasis.coe_toBasis, ContinuousLinearMap.coe_coe] using
       (b.toBasis.range_eq_span_comp (fderiv ℝ f x).toLinearMap).symm
@@ -186,7 +186,7 @@ theorem exists_isIntegerRectifiable_of_bilipschitz {Ω : Opens V} {f : D → V} 
   have hzero : (fderiv ℝ f x).normDet = 0 := by
     by_contra hne
     exact hbad.2 ⟨hbad.1, hx, hne⟩
-  have h := (ω (f x)).apply_comp_orthonormalBasis_eq_normDet_mul
+  have h := (ω (f x)).apply_comp_orthonormalBasis_eq_normDet_mul_gramSchmidtNormed
     (fderiv ℝ f x).toLinearMap (EuclideanSpace.basisFun (Fin k) ℝ)
   rw [hzero, zero_mul] at h
   exact h
