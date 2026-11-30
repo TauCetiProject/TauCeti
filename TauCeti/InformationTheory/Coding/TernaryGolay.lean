@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Coding.GeneratorParityCheck
+public import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
 public import TauCeti.InformationTheory.Coding.Weight.Divisibility
 public import TauCeti.InformationTheory.Coding.Weight.Enumerator
+public import TauCeti.InformationTheory.Hamming.SpherePacking
 public import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -233,6 +235,55 @@ theorem weightPolynomial_code :
       1 + 264 * Polynomial.X ^ 6 + 440 * Polynomial.X ^ 9 + 24 * Polynomial.X ^ 12 := by
   rw [← Set.aeval_weightEnumerator, weightEnumerator_code]
   simp
+
+private lemma exists_row_hammingNorm_eq_six_and_apply_ne_zero :
+    ∀ i : Fin 12, ∃ r : Fin 6, hammingNorm (generator.row r) = 6 ∧ generator.row r i ≠ 0 := by
+  decide
+
+/-- Every coordinate of the extended ternary Golay code is met by a codeword of weight six. -/
+theorem exists_mem_code_hammingNorm_eq_six_and_apply_ne_zero (i : Fin 12) :
+    ∃ x ∈ code, hammingNorm x = 6 ∧ x i ≠ 0 := by
+  obtain ⟨r, hrw, hri⟩ := exists_row_hammingNorm_eq_six_and_apply_ne_zero i
+  exact ⟨generator.row r, code_def ▸ Matrix.row_mem_generatedBy generator r, hrw, hri⟩
+
+/-- A punctured ternary Golay code of length eleven has dimension six. -/
+@[simp]
+theorem finrank_punctureAt_code (i : Fin 12) :
+    Module.finrank (ZMod 3) (punctureAt code i) = 6 := by
+  rw [finrank_punctureAt_eq code i (by rw [hammingMinDist_code]; norm_num), finrank_code]
+
+/-- A punctured ternary Golay code of length eleven has 729 words. -/
+@[simp↓]
+theorem natCard_punctureAt_code (i : Fin 12) : Nat.card (punctureAt code i) = 729 := by
+  rw [Module.natCard_eq_pow_finrank (K := ZMod 3), finrank_punctureAt_code, Nat.card_zmod]
+  norm_num
+
+/-- A punctured ternary Golay code of length eleven has minimum distance five. -/
+@[simp]
+theorem hammingMinDist_punctureAt_code (i : Fin 12) :
+    Set.hammingMinDist (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)) = 5 := by
+  obtain ⟨x, hx, hxw, hxi⟩ := exists_mem_code_hammingNorm_eq_six_and_apply_ne_zero i
+  have h := hammingMinDist_punctureAt_add_one_eq code i
+    (by rw [hammingMinDist_code]; norm_num) hx (by simpa [hammingMinDist_code] using hxw) hxi
+  rw [hammingMinDist_code] at h
+  omega
+
+/-- Every punctured ternary Golay code of length eleven is perfect of radius two. -/
+@[simp]
+theorem isPerfect_punctureAt_code (i : Fin 12) :
+    IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)) 2 := by
+  have hsep : ∀ x ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)),
+      ∀ y ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)),
+        x ≠ y → 2 * 2 < hammingDist x y := by
+    intro x hx y hy hxy
+    have hd := Set.hammingMinDist_le hx hy hxy
+    rw [hammingMinDist_punctureAt_code] at hd
+    omega
+  rw [← natCard_mul_hammingBallVolume_eq_iff _ 2 hsep, SetLike.coe_sort_coe,
+    natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin, Fintype.card_unique,
+    Nat.card_zmod]
+  simp only [Nat.hammingBallVolume_def]
+  decide
 
 end TernaryGolay
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.Coding.Binary.Golay.Basic
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
 public import TauCeti.InformationTheory.Coding.ParityExtension
+public import TauCeti.InformationTheory.Hamming.SpherePacking
 
 /-!
 # The binary Golay code of length twenty-three
@@ -76,5 +77,33 @@ theorem isPermutationEquivalent_parityExtension_punctureAt_code :
     IsPermutationEquivalent (parityExtension (punctureAt code i)) code :=
   parityExtension_punctureAt_code i ▸ isPermutationEquivalent_reindex code
     (Equiv.optionSubtypeNe i)
+
+/-- Every punctured binary Golay code of length twenty-three is perfect of radius three. -/
+@[simp]
+theorem isPerfect_punctureAt_code :
+    IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) 3 := by
+  have hsep : ∀ x ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)),
+      ∀ y ∈ (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)),
+        x ≠ y → 2 * 3 < hammingDist x y := by
+    intro x hx y hy hxy
+    have hd := Set.hammingMinDist_le hx hy hxy
+    rw [hammingMinDist_punctureAt_code] at hd
+    omega
+  rw [← natCard_mul_hammingBallVolume_eq_iff _ 3 hsep, SetLike.coe_sort_coe,
+    natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin, Fintype.card_unique,
+    Nat.card_zmod]
+  simp only [Nat.hammingBallVolume_def]
+  decide
+
+/-! ### Checks -/
+
+/-- The extended binary Golay code of length `24` is not perfect of radius `3`:
+`4096 · V_2(24, 3) = 4096 · 2325 < 2^24`. -/
+example : ¬ IsPerfect (code : Set (Fin 24 → ZMod 2)) 3 := by
+  intro h
+  have heq := h.natCard_mul_hammingBallVolume_eq
+  rw [SetLike.coe_sort_coe, natCard_code, Fintype.card_fin, Nat.card_zmod] at heq
+  simp only [Nat.hammingBallVolume_def] at heq
+  exact absurd heq (by decide)
 
 end TauCeti.BinaryGolay
