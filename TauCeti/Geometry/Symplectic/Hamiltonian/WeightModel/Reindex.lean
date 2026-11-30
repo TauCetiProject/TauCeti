@@ -81,6 +81,12 @@ theorem weightReindex_symm : (weightReindex e).symm = weightReindex e.symm := by
   ext x k <;> simp [weightReindex, LinearIsometryEquiv.piLpCongrLeft_symm,
     LinearIsometryEquiv.piLpCongrLeft_apply]
 
+/-- The reindexing along the identity is the identity. -/
+@[simp]
+theorem weightReindex_refl :
+    weightReindex (Equiv.refl ι) = ContinuousLinearEquiv.refl ℝ _ := by
+  ext x k <;> simp
+
 /-- **Reindexing preserves the standard symplectic form.** -/
 theorem stdSymplecticForm_weightReindex (x y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
     stdSymplecticForm (weightReindex e x) (weightReindex e y) = stdSymplecticForm x y := by
