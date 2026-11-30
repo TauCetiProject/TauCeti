@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt.CoordChange
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # Measurability for extended charts and coordinate changes
@@ -95,15 +96,9 @@ is measurable whenever open subsets of `M` are measurable. -/
 theorem measurableSet_preimage_extend_inter [MeasurableSpace E] [BorelSpace E]
     [MeasurableSpace M] [OpensMeasurableSpace M] (e : OpenPartialHomeomorph M H)
     (I : ModelWithCorners 𝕜 E H) {A : Set E} (hA : MeasurableSet A) :
-    MeasurableSet (e.extend I ⁻¹' A ∩ e.source) := by
-  have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
-    .subtypeVal e.open_source.measurableSet
-  have hseq : e.extend I ⁻¹' A ∩ e.source =
-      Subtype.val '' (e.source.domRestrict (e.extend I) ⁻¹' A) := by
-    ext x
-    simp [and_comm]
-  rw [hseq]
-  exact hval.measurableSet_image.2 ((e.continuous_domRestrict_extend I).measurable hA)
+    MeasurableSet (e.extend I ⁻¹' A ∩ e.source) :=
+  (e.extend_source (I := I) ▸ e.continuousOn_extend).measurableSet_preimage_inter
+    e.open_source.measurableSet hA
 
 end OpenPartialHomeomorph
 

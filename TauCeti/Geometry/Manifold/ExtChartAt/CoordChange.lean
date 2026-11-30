@@ -23,8 +23,6 @@ countable-subcover lemmas for extended charts `e.extend I` and extended coordina
 * `ModelWithCorners.extendCoordChange_apply`, `ModelWithCorners.extend_symm_extendCoordChange`,
   and `ModelWithCorners.extendCoordChange_comp_apply`: evaluation, cancellation, and
   triple-overlap composition of `I.extendCoordChange`.
-* `OpenPartialHomeomorph.continuous_domRestrict_extend`: `e.extend I` restricted to `e.source` is
-  continuous.
 * `OpenPartialHomeomorph.image_extend_preimage_inter`: transporting a preimage under `e₀.extend I`
   intersected with two chart sources into `e₁` equals the coordinate-change image.
 * `ModelWithCorners.exists_countable_subcover_extendCoordChange_source`: extracting a countable
@@ -141,13 +139,6 @@ theorem exists_countable_subcover_extendCoordChange_source
 end ModelWithCorners
 
 namespace OpenPartialHomeomorph
-
-/-- Restricting an extended chart `e.extend I` to `e.source` gives a continuous map. -/
-theorem continuous_domRestrict_extend (e : OpenPartialHomeomorph M H)
-    (I : ModelWithCorners 𝕜 E H) :
-    Continuous (e.source.domRestrict (e.extend I)) := by
-  rw [← continuousOn_iff_continuous_domRestrict, ← e.extend_source (I := I)]
-  exact e.continuousOn_extend
 
 /-- Transporting the intersection of a preimage under `e₀.extend I` and two chart sources into `e₁`
 agrees with the image under `I.extendCoordChange e₀ e₁` restricted to its source. -/

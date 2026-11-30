@@ -20,15 +20,15 @@ Every Hausdorff paracompact finite-dimensional real `C¹` manifold `M` (possibly
 corners) admits a positive continuous density measure (`TauCeti.exists_isPositiveDensityMeasure`),
 built by summing chart-localized additive Haar measures (`OpenPartialHomeomorph.localChartMeasure`)
 weighted by a continuous partition of unity subordinate to a covering `C¹` atlas
-(`TauCeti.isPositiveDensityMeasure_sum_localChartMeasure`). In particular, every Hausdorff Lindelöf
-`C¹` manifold admits one (`TauCeti.exists_isPositiveDensityMeasure_of_lindelof`).
+(`MeasureTheory.Measure.isPositiveDensityMeasure_sum_localChartMeasure`). In particular, every
+Hausdorff Lindelöf `C¹` manifold admits one (`TauCeti.exists_isPositiveDensityMeasure_of_lindelof`).
 
 ## Main results
 
-* `TauCeti.isPositiveDensityMeasure_sum_localChartMeasure`: summing `localChartMeasure` weighted by
-  a supplied continuous partition of unity subordinate to any family of charts in the `C¹` maximal
-  atlas produces a positive continuous density measure, with no Hausdorff or paracompactness
-  assumption.
+* `MeasureTheory.Measure.isPositiveDensityMeasure_sum_localChartMeasure`: summing
+  `localChartMeasure` weighted by a supplied continuous partition of unity subordinate to any family
+  of charts in the `C¹` maximal atlas produces a positive continuous density measure, with no
+  Hausdorff or paracompactness assumption.
 * `TauCeti.exists_isPositiveDensityMeasure`: existence of a positive continuous density measure on
   every Hausdorff paracompact `C¹` manifold via a partition of unity.
 * `TauCeti.exists_isPositiveDensityMeasure_of_lindelof`: existence on every Hausdorff Lindelöf `C¹`
@@ -211,7 +211,8 @@ private theorem map_restrict_sum_localChartMeasure (ν : Measure E) [ν.IsAddHaa
 /-- **Partition-of-unity sum measure.** Given an additive Haar measure `ν` on the model and a
 continuous partition of unity `ρ` subordinate to a family of charts `φ` in the `C¹` maximal atlas,
 summing the weighted local chart measures yields a positive continuous density measure. -/
-theorem isPositiveDensityMeasure_sum_localChartMeasure (ν : Measure E) [ν.IsAddHaarMeasure]
+theorem _root_.MeasureTheory.Measure.isPositiveDensityMeasure_sum_localChartMeasure
+    (ν : Measure E) [ν.IsAddHaarMeasure]
     {ι : Type*} (φ : ι → OpenPartialHomeomorph M H) (hφ : ∀ i, φ i ∈ IsManifold.maximalAtlas I 1 M)
     (ρ : PartitionOfUnity ι M univ) (hρ : ρ.IsSubordinate fun i ↦ (φ i).source) :
     IsPositiveDensityMeasure I
@@ -240,9 +241,8 @@ theorem exists_isPositiveDensityMeasure [T2Space M] [ParacompactSpace M] :
   obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate (X := M) isClosed_univ
     (fun x : M ↦ (chartAt H x).source) (fun x ↦ (chartAt H x).open_source)
     fun x _ ↦ mem_iUnion.2 ⟨x, mem_chart_source H x⟩
-  exact ⟨_, isPositiveDensityMeasure_sum_localChartMeasure (I := I)
-    (Module.finBasis ℝ E).addHaar (chartAt H)
-    (fun x ↦ IsManifold.chart_mem_maximalAtlas x) ρ hρ⟩
+  exact ⟨_, (Module.finBasis ℝ E).addHaar.isPositiveDensityMeasure_sum_localChartMeasure (I := I)
+    (chartAt H) (fun x ↦ IsManifold.chart_mem_maximalAtlas x) ρ hρ⟩
 
 /-- Every Hausdorff Lindelöf finite-dimensional `C¹` manifold admits a positive continuous density
 measure. -/

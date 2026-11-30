@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
-public import TauCeti.Geometry.Manifold.ExtChartAt
+public import TauCeti.Geometry.Manifold.ExtChartAt.Measurable
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Data.Set.Restrict
-import TauCeti.Geometry.Manifold.ExtChartAt.Measurable
+import TauCeti.Geometry.Manifold.ExtChartAt.CoordChange
 import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
@@ -71,8 +72,8 @@ theorem aemeasurable_extend_restrict [MeasurableSpace E] [BorelSpace E]
     [MeasurableSpace M] [OpensMeasurableSpace M] (e : OpenPartialHomeomorph M H)
     (I : ModelWithCorners 𝕜 E H) (μ : Measure M) :
     AEMeasurable (e.extend I) (μ.restrict e.source) :=
-  aemeasurable_restrict_of_measurable_subtype e.open_source.measurableSet
-    (e.continuous_domRestrict_extend I).measurable
+  ContinuousOn.aemeasurable (e.extend_source (I := I) ▸ e.continuousOn_extend)
+    e.open_source.measurableSet
 
 /-- Evaluation of the pushforward of a measure restricted to a chart source along the
 extended chart `e.extend I`. -/
@@ -237,8 +238,8 @@ theorem localChartMeasure_apply_compl_source [MeasurableSpace E]
     [MeasurableSpace M] [OpensMeasurableSpace M] (e : OpenPartialHomeomorph M H)
     (I : ModelWithCorners 𝕜 E H) (ν : Measure E) (g : E → ℝ≥0∞) :
     e.localChartMeasure I ν g e.sourceᶜ = 0 := by
-  rw [← e.restrict_source_localChartMeasure I ν g,
-    Measure.restrict_apply e.open_source.measurableSet.compl, compl_inter_self, measure_empty]
+  rw [localChartMeasure]
+  exact Measure.map_subtype_coe_compl_eq_zero _ e.open_source.measurableSet
 
 /-- Pushing `e.localChartMeasure I ν g` forward along `e.extend I` recovers the defining weighted
 restriction of `ν`. -/

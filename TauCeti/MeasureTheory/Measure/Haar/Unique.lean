@@ -39,7 +39,7 @@ a single set of positive finite measure are equal.
   `MeasureTheory.Measure.withDensity_eq_withDensity_addHaarScalarFactor_mul`.
 * `MeasureTheory.Measure.restrict_withDensity_ofReal_eq_withDensity_ofReal_haarScalarFactor_mul`,
   `MeasureTheory.Measure.restrict_withDensity_ofReal_eq_withDensity_ofReal_addHaarScalarFactor_mul`:
-  the same identity for a measure restricted to a measurable set with a real-valued weight `w`,
+  the same identity for a measure restricted to a set with a real-valued weight `w`,
   multiplying `w` by the scalar factor before applying `ENNReal.ofReal`.
 * `MeasureTheory.Measure.isMulLeftInvariant_eq_of_measure_univ_eq`: a left-invariant measure
   with the same total mass as a finite Haar measure coincides with it.
@@ -210,23 +210,25 @@ theorem withDensity_eq_withDensity_haarScalarFactor_mul {G : Type*} [Group G] [T
   rw [withDensity_smul_measure, ← withDensity_smul' _ _ ENNReal.coe_ne_top]
   simp only [Pi.smul_def, smul_eq_mul]
 
-/-- Changing the reference Haar measure on a measurable subset `s` multiplies a real-valued
+/-- Changing the reference Haar measure on a subset `s` multiplies a real-valued
 weight `w` by `Measure.haarScalarFactor` before applying `ENNReal.ofReal`. -/
 @[to_additive restrict_withDensity_ofReal_eq_withDensity_ofReal_addHaarScalarFactor_mul
-/-- Changing the reference additive Haar measure on a measurable subset `s` multiplies a
+/-- Changing the reference additive Haar measure on a subset `s` multiplies a
 real-valued weight `w` by `Measure.addHaarScalarFactor` before applying `ENNReal.ofReal`. -/]
 theorem restrict_withDensity_ofReal_eq_withDensity_ofReal_haarScalarFactor_mul
     {G : Type*} [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
     [MeasurableSpace G] [BorelSpace G]
     (μ' μ : Measure G) [IsHaarMeasure μ] [IsMulLeftInvariant μ'] [Regular μ] [Regular μ']
-    {s : Set G} (hs : MeasurableSet s) (w : G → ℝ) :
+    (s : Set G) (w : G → ℝ) :
     (μ'.restrict s).withDensity (fun x ↦ ENNReal.ofReal (w x)) =
       (μ.restrict s).withDensity fun x ↦ ENNReal.ofReal ((haarScalarFactor μ' μ : ℝ) * w x) := by
-  rw [← restrict_withDensity hs, withDensity_eq_withDensity_haarScalarFactor_mul μ' μ,
-    restrict_withDensity hs]
+  have hμ : μ' = (haarScalarFactor μ' μ : ℝ≥0∞) • μ := isMulLeftInvariant_eq_smul_of_regular μ' μ
+  conv_lhs => rw [hμ]
+  rw [Measure.restrict_smul, withDensity_smul_measure, ← withDensity_smul' _ _ ENNReal.coe_ne_top]
   refine congrArg (μ.restrict s).withDensity (funext fun x ↦ ?_)
-  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
+  simp only [Pi.smul_def, smul_eq_mul, ← ENNReal.ofReal_coe_nnreal,
+    ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
 
 end MeasureTheory.Measure
 

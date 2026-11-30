@@ -89,7 +89,7 @@ chart it reads as every additive Haar measure `ν` on the model weighted by a st
 continuous function: the pushforward by `extChartAt I x` of `μ` restricted to the chart source is
 `ν` restricted to the chart target, with a density `y ↦ w y` that is continuous and positive on
 the target. -/
-def IsPositiveDensityMeasure (μ : Measure M) : Prop :=
+@[expose] def IsPositiveDensityMeasure (μ : Measure M) : Prop :=
   ∀ x : M, ∀ (ν : Measure E) [ν.IsAddHaarMeasure], ∃ w : E → ℝ,
     ContinuousOn w (extChartAt I x).target ∧ (∀ y ∈ (extChartAt I x).target, 0 < w y) ∧
     (μ.restrict (extChartAt I x).source).map (extChartAt I x) =
@@ -120,7 +120,7 @@ theorem isPositiveDensityMeasure_iff_of_isAddHaarMeasure [BorelSpace E] [FiniteD
   refine ⟨fun y ↦ (Measure.addHaarScalarFactor ν ν' : ℝ) * w y, continuousOn_const.mul hwc,
     fun y hy ↦ mul_pos (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure ν ν') (hwpos y hy), ?_⟩
   rw [hw, Measure.restrict_withDensity_ofReal_eq_withDensity_ofReal_addHaarScalarFactor_mul ν ν'
-    (measurableSet_extChartAt_target x)]
+    (extChartAt I x).target]
 
 variable [BorelSpace M] [BorelSpace E]
 

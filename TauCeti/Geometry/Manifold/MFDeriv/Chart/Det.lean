@@ -47,8 +47,8 @@ theorem ModelWithCorners.det_fderiv_extendCoordChange_ne_zero
     (fderiv 𝕜 (φ.extend I ∘ (φ'.extend I).symm) w).det ≠ 0 := by
   have hsrc : (I.extendCoordChange φ' φ).source =
       (φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source := by
-    rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_source, PartialEquiv.symm_source,
-      φ.extend_source]
+    ext z
+    exact I.mem_extendCoordChange_source_iff
   rcases I.isInvertible_fderivWithin_extendCoordChange hn hφ' hφ (hsrc ▸ interior_subset hw) with
     ⟨L, hL⟩
   rw [fderivWithin_of_mem_nhds (hsrc ▸ Filter.mem_of_superset (isOpen_interior.mem_nhds hw)

@@ -21,7 +21,8 @@ On a relatively open subset `I.symm ⁻¹' U ∩ Set.range I` of the range of a
 ## Main results
 
 * `ModelWithCorners.eqOn_of_withDensity_ofReal_eq`: continuous nonnegative real weights presenting
-  the same weighted measure on a relatively open subset of `Set.range I` agree pointwise there.
+  the same weighted measure on a relatively open subset of `Set.range I` relative to a σ-finite
+  reference measure positive on every nonempty open set agree pointwise there.
 -/
 
 public section
@@ -32,7 +33,8 @@ open scoped ENNReal
 namespace ModelWithCorners
 
 /-- Continuous nonnegative real weights presenting the same weighted measure on a relatively open
-subset of `range I` agree pointwise there. -/
+subset of `range I` relative to a σ-finite reference measure `ν` positive on every nonempty open
+set agree pointwise there. -/
 theorem eqOn_of_withDensity_ofReal_eq {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
