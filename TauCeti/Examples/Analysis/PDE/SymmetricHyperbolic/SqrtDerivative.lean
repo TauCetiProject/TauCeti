@@ -26,7 +26,7 @@ public section
 
 open Real
 
-namespace TauCeti.SymmetricHyperbolic.SqrtDerivativeExamples
+namespace TauCeti.Examples.SymmetricHyperbolicSqrtDerivative
 
 /-- The derivative of `(2 + sin x)^{-1/2}` is `-½ cos x (2 + sin x)^{-3/2}`. -/
 theorem hasDerivAt_two_add_sin_rpow (x : ℝ) :
@@ -77,4 +77,4 @@ theorem deriv_deriv_sqrt_sin_sq_add_zero {ε : ℝ} (hε : 0 < ε) :
   rw [(hnum.fun_div hsq hne).deriv]
   simp [sq_sqrt hε.le, sqrt_div_self]
 
-end TauCeti.SymmetricHyperbolic.SqrtDerivativeExamples
+end TauCeti.Examples.SymmetricHyperbolicSqrtDerivative
