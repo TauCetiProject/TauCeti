@@ -14,7 +14,10 @@ import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Calculus.DSlope.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
+import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.HermiteInterpolation
+import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 /-!
 # Loewner matrices and the Daleckii–Krein formula
@@ -111,15 +114,12 @@ private theorem hasDerivAt_aeval_diagonal_add_smul (d : n → ℝ) (K : Matrix n
   have haeval (q : ℝ[X]) :
       aeval (diagonal (RCLike.ofReal ∘ d) : Matrix n n 𝕜) q =
         diagonal fun i ↦ ((q.eval (d i) : ℝ) : 𝕜) := by
-    let φ : (n → ℝ) →ₐ[ℝ] Matrix n n 𝕜 :=
-      (diagonalAlgHom ℝ).comp ((Algebra.ofId ℝ 𝕜).compLeft n)
-    have hφ (v : n → ℝ) : φ v = diagonal (RCLike.ofReal ∘ v) := by
-      ext i j
-      simp [φ, diagonal_apply]
-    rw [← hφ, aeval_algHom_apply, hφ]
-    congr 1
-    ext k
-    simp [aeval_fn_apply]
+    have hd : (diagonal (RCLike.ofReal ∘ d) : Matrix n n 𝕜) =
+        (Algebra.ofId ℝ 𝕜).mapMatrix (diagonal d) := by
+      rw [AlgHom.mapMatrix_apply, diagonal_map (map_zero _)]
+      rfl
+    rw [hd, aeval_algHom_apply, aeval_diagonal, AlgHom.mapMatrix_apply, diagonal_map (map_zero _)]
+    rfl
   induction p using Polynomial.induction_on with
   | C c =>
     simp only [aeval_C]
@@ -192,7 +192,7 @@ private theorem hasDerivAt_cfc_add_smul_of_eq_zero {A H : Matrix n n 𝕜} (hA :
     have h := isBigO_eigenvalues₀_sub (M := fun t : ℝ ↦ A + t • H) (x₀ := 0) hM
       fun a b ↦ by simp
     have h0 := IsHermitian.eigenvalues₀_congr (by simp) (hM 0) hA
-    simpa [IsHermitian.eigenvalues, h0] using isBigO_pi.1 h _
+    simpa [← IsHermitian.eigenvalues₀_equivOfCardEq_symm, h0] using isBigO_pi.1 h _
   -- Hence `g` is `o(t)` at each eigenvalue of `A + t • H`.
   have ho (k : n) : (fun t : ℝ ↦ g ((hM t).eigenvalues k)) =o[𝓝 0] fun t ↦ t := by
     have hT : Tendsto (fun t : ℝ ↦ (hM t).eigenvalues k) (𝓝 0) (𝓝 (hA.eigenvalues k)) := by
@@ -209,14 +209,7 @@ private theorem hasDerivAt_cfc_add_smul_of_eq_zero {A H : Matrix n n 𝕜} (hA :
   simp only [zero_add, zero_smul, add_zero, hcfcA, sub_zero, smul_zero]
   -- Each entry of `cfc g (A + t • H)` is a sum of bounded multiples of the `g (μₖ)`.
   refine isLittleO_pi.2 fun a ↦ isLittleO_pi.2 fun b ↦ ?_
-  have hentry (t : ℝ) : cfc g (A + t • H) a b =
-      ∑ k, ((hM t).eigenvectorUnitary : Matrix n n 𝕜) a k *
-        star (((hM t).eigenvectorUnitary : Matrix n n 𝕜) b k) * (g ((hM t).eigenvalues k) : 𝕜) := by
-    rw [(hM t).cfc_eq, IsHermitian.cfc, Unitary.conjStarAlgAut_apply, Matrix.mul_apply]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [mul_diagonal, star_apply, Function.comp_apply]
-    ring
-  simp only [hentry]
+  simp only [fun t ↦ (hM t).cfc_apply g a b]
   refine IsLittleO.fun_sum fun k _ ↦ ?_
   have hb : (fun t : ℝ ↦ ((hM t).eigenvectorUnitary : Matrix n n 𝕜) a k *
       star (((hM t).eigenvectorUnitary : Matrix n n 𝕜) b k)) =O[𝓝 0] fun _ ↦ (1 : ℝ) := by
@@ -227,7 +220,7 @@ private theorem hasDerivAt_cfc_add_smul_of_eq_zero {A H : Matrix n n 𝕜} (hA :
       zero_le_one).trans_eq (one_mul 1)
   have hs : (fun t : ℝ ↦ (g ((hM t).eigenvalues k) : 𝕜)) =o[𝓝 0] fun t ↦ t :=
     IsLittleO.of_norm_left (by simpa using (ho k).norm_left)
-  simpa using hb.mul_isLittleO hs
+  simpa [mul_right_comm] using hb.mul_isLittleO hs
 
 /-- **The Daleckii–Krein formula.** Let `A` and `H` be Hermitian and let `f` be differentiable at
 every eigenvalue of `A`. Then `t ↦ cfc f (A + t • H)` is differentiable at `0`, with derivative
