@@ -393,9 +393,10 @@ private lemma exists_limit_const_of_penalizedConvex [CompleteSpace X]
   -- Choose reference scale `τ' < min τ₀ τ₁` with `|lam| * τ' ≤ 1 / 4` and dyadic steps `τc j`.
   obtain ⟨τ'r, hτ'r, hτ'min, hlamτ'r⟩ :=
     exists_pos_abs_mul_le lam (by norm_num : (0 : ℝ) < 1 / 4) (NNReal.coe_pos.2 (lt_min hτ₀ hτ₁))
-  let τ' : ℝ≥0 := ⟨τ'r, hτ'r.le⟩
-  have hτ' : 0 < τ' := hτ'r
-  have hτ'min' : τ' < min τ₀ τ₁ := NNReal.coe_lt_coe.1 hτ'min
+  let τ' : ℝ≥0 := τ'r.toNNReal
+  have hτ'eq : (τ' : ℝ) = τ'r := Real.coe_toNNReal τ'r hτ'r.le
+  have hτ' : 0 < τ' := Real.toNNReal_pos.2 hτ'r
+  have hτ'min' : τ' < min τ₀ τ₁ := NNReal.coe_lt_coe.1 (by rw [hτ'eq]; exact hτ'min)
   have hτ'τ₀ : τ' < τ₀ := hτ'min'.trans_le (min_le_left _ _)
   have hτ'τ₁ : τ' < τ₁ := hτ'min'.trans_le (min_le_right _ _)
   obtain ⟨hA, hE⟩ := moreauYosida_and_apply_eq_toReal hτ'τ₀ h₀ hx₀
@@ -407,8 +408,8 @@ private lemma exists_limit_const_of_penalizedConvex [CompleteSpace X]
   have hτc0 : Tendsto τc atTop (𝓝 0) :=
     (tendsto_add_atTop_iff_nat 1).2 (tendsto_const_div_atTop_nhds_zero_nat (τ' / 4))
   have hlam_abs (j) : |lam| * (τc j : ℝ) ≤ 1 / 2 := ((mul_le_mul_of_nonneg_left
-    (NNReal.coe_le_coe.2 (le_of_four_mul_le (hτcτ' j))) (abs_nonneg _)).trans
-      (hlamτ'r le_rfl)).trans (by norm_num)
+    ((NNReal.coe_le_coe.2 (le_of_four_mul_le (hτcτ' j))).trans_eq hτ'eq)
+      (abs_nonneg _)).trans (hlamτ'r le_rfl)).trans (by norm_num)
   have hlam_neg (j) : (-lam) * (τc j : ℝ) ≤ 1 / 2 :=
     (mul_le_mul_of_nonneg_right (neg_le_abs lam) (NNReal.coe_nonneg _)).trans (hlam_abs j)
   choose Jc hJc0 hJc using fun j ↦ PenalizedConvex.exists_forall_mem_moreauYosidaResolvent

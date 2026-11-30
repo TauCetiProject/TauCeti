@@ -639,7 +639,8 @@ private lemma exists_moreauYosida_ne_bot_of (m : ℝ) {φ : X → EReal} {x : X}
     (h : ∀ τ : ℝ≥0, 0 < 1 + m * τ → moreauYosida φ τ x ≠ ⊥) :
     ∃ τ₀ : ℝ≥0, 0 < τ₀ ∧ moreauYosida φ τ₀ x ≠ ⊥ :=
   let ⟨τ₀, hτ₀, hm⟩ := exists_pos_forall_one_add_mul_pos m
-  ⟨⟨τ₀, hτ₀.le⟩, hτ₀, h ⟨τ₀, hτ₀.le⟩ (hm hτ₀.le le_rfl)⟩
+  ⟨τ₀.toNNReal, Real.toNNReal_pos.2 hτ₀,
+    h τ₀.toNNReal (by rw [Real.coe_toNNReal _ hτ₀.le]; exact hm hτ₀.le le_rfl)⟩
 
 end Existence
 

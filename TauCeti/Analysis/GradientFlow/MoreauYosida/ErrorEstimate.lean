@@ -96,7 +96,7 @@ private theorem div_sub_half_dist_sq_le {X : Type*} [PseudoMetricSpace X] {m : �
         m * (dist (U (n + 1)) v ^ 2 / 2) := by
   have hvi := h.apply_add_le_of_mem_moreauYosidaResolvent hτ (hU n) (hev ▸ EReal.coe_ne_top ev)
   rw [heU (n + 1), hev, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at hvi
-  have hτr : (0 : ℝ) < τ := hτ
+  have hτr : (0 : ℝ) < τ := NNReal.coe_pos.2 hτ
   rw [div_le_iff₀ hτr]; have := mul_le_mul_of_nonneg_right hvi hτr.le
   field_simp at this ⊢; linarith
 
