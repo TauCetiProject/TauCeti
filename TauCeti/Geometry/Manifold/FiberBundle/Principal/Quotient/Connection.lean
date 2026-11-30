@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
-public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature
+public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient
@@ -72,8 +72,6 @@ magnetic term of cotangent reduction at `ν` for the connection `A`.
   `⟨ν, A_M⟩(ξ_M) = -ν(ξ)`.
 * `ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm`: the one-form `⟨ν, A_M⟩` is invariant
   under every `g` fixing `ν`.
-* `TauCeti.Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ`: `⟨ν, F_α⟩ = d⟨ν, α⟩` for a
-  coadjoint-fixed `ν` and every `𝔤`-valued one-form `α`.
 * `ProperSMul.existsUnique_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`,
   `ProperSMul.isClosed_of_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`: the curvature pairing
   `⟨ν, F_(A_M)⟩` descends to a unique two-form on `M ⧸ G`, which is closed.
@@ -93,37 +91,6 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite TauCeti
 open scoped ContDiff Manifold
-
-namespace TauCeti.Lie
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H']
-  {I' : ModelWithCorners ℝ E' H'} {M : Type*} [TopologicalSpace M] [ChartedSpace H' M]
-  [IsManifold I' 2 M]
-
-/-- **The curvature pairing with a coadjoint-fixed covector is exact.** Let `β` be the bracket of
-the Lie algebra `𝔤` of `G`, read on the model space, and let `ν ∈ 𝔤*` be fixed by the coadjoint
-action. Then `ν` vanishes on all brackets, so pairing the curvature `F_α = dα + ½ [α ∧ α]` of a
-`𝔤`-valued one-form `α` with `ν` gives the exterior derivative: `⟨ν, F_α⟩ = d⟨ν, α⟩`. -/
-theorem mapCoeff_gaugeCurvature_eq_mextDerivₗ {β : E →L[ℝ] E →L[ℝ] E}
-    (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) {ν : Module.Dual ℝ (GroupLieAlgebra I G)}
-    (hν : ∀ g : G, coadjointRepresentation ℝ I G g ν = ν) (α : SmoothForm I' M E 1) :
-    SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) (gaugeCurvature β α) =
-      mextDerivₗ I' 1 (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) α) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  -- Every one-parameter subgroup fixes `ν`, so every element of `𝔤` annihilates `ν`.
-  have hann : lieAnnihilator ℝ (GroupLieAlgebra I G) ν = ⊤ :=
-    eq_top_iff.2 fun ξ _ ↦ mulInvariantExp_smul_mem_stabilizer_coadjointRepresentation_iff.1
-      fun _ ↦ Representation.mem_stabilizer.2 (hν _)
-  -- The continuous functional `ν` on the model space applies `ν` to the bracket `β a b = ⁅a, b⁆`.
-  exact TauCeti.mapCoeff_gaugeCurvature_eq_mextDerivₗ β _ (fun a b ↦ (congrArg ν (hβ a b)).trans
-    (apply_lie_eq_zero_of_lieAnnihilator_eq_top hann a b)) α
-
-end TauCeti.Lie
 
 namespace ProperSMul
 
