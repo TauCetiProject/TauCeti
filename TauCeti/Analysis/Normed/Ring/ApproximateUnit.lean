@@ -29,9 +29,9 @@ We prove:
 * Dixon's combination: if `(e)` is a left approximate identity bounded by `C` and `(f)` a right
   one bounded by `D`, then `e + f - f * e` is a two-sided approximate identity bounded by
   `C + D + C * D`. In the unitization, `1 - (e + f - f * e) = (1 - f) * (1 - e)`;
-* dense-set criteria: if a filter is eventually norm bounded and left- or right-approximates
-  every element of a dense set, then it does so on the whole ring
-  (`TauCeti.tendsto_mul_right_of_dense`, `TauCeti.tendsto_mul_left_of_dense`);
+* `TauCeti.tendsto_mul_right_of_dense`, `TauCeti.tendsto_mul_left_of_dense`, and
+  `TauCeti.tendsto_commutator_of_dense`: extending left/right approximate-unit convergence and
+  commutator convergence from a dense subset for any eventually norm-bounded family;
 * transfer under continuous multiplicative maps with dense range, provided the image of the
   approximate unit is eventually norm bounded. This allows a bounded approximate unit of a
   dense subalgebra to serve in its completion;
@@ -205,28 +205,6 @@ theorem exists_isApproximateUnit_of_left_of_right
   exact ⟨_, isApproximateUnit_map_add_sub_mul h₁ hC h₂ hD,
     eventually_map.2 (eventually_norm_add_sub_mul_le hC hD)⟩
 
-/-- If `l` is eventually norm-bounded in a nonunital seminormed ring `A` and `e * x → x` along `l`
-for every `x` in a dense set `s`, then `e * a → a` along `l` for every `a : A`. -/
-theorem tendsto_mul_right_of_dense {l : Filter A} (hC : ∀ᶠ e in l, ‖e‖ ≤ C)
-    {s : Set A} (hs : Dense s) (h : ∀ x ∈ s, Tendsto (· * x) l (𝓝 x)) (a : A) :
-    Tendsto (· * a) l (𝓝 a) := by
-  refine Metric.tendsto_of_dense_of_eventually_dist_le (F := fun e x => e * x) (f := id)
-    (C := C) ?_ hs a continuousWithinAt_id h
-  refine hC.mono fun e he x y => ?_
-  rw [dist_eq_norm, dist_eq_norm, ← mul_sub]
-  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right he (norm_nonneg _))
-
-/-- If `l` is eventually norm-bounded in a nonunital seminormed ring `A` and `x * e → x` along `l`
-for every `x` in a dense set `s`, then `a * e → a` along `l` for every `a : A`. -/
-theorem tendsto_mul_left_of_dense {l : Filter A} (hC : ∀ᶠ e in l, ‖e‖ ≤ C)
-    {s : Set A} (hs : Dense s) (h : ∀ x ∈ s, Tendsto (x * ·) l (𝓝 x)) (a : A) :
-    Tendsto (a * ·) l (𝓝 a) := by
-  refine Metric.tendsto_of_dense_of_eventually_dist_le (F := fun e x => x * e) (f := id)
-    (C := C) ?_ hs a continuousWithinAt_id h
-  refine hC.mono fun e he x y => ?_
-  rw [dist_eq_norm, dist_eq_norm, ← sub_mul]
-  exact (norm_mul_le _ _).trans (by rw [mul_comm]; gcongr)
-
 /-- If `u` is eventually norm bounded along `l`, `u i * a → a`, and `a * v i → a`, then the
 two-sided products `u i * a * v i` tend to `a`. -/
 theorem tendsto_mul_mul_of_isBoundedUnder {ι : Type*} {l : Filter ι} {u v : ι → A} {a : A}
@@ -237,6 +215,56 @@ theorem tendsto_mul_mul_of_isBoundedUnder {ι : Type*} {l : Filter ι} {u v : ι
   have hzero : Tendsto (fun i => u i * (a * v i - a)) l (𝓝 0) :=
     Filter.isBoundedUnder_le_mul_tendsto_zero hu (by simpa using hright.sub_const a)
   simpa only [mul_sub, ← mul_assoc, sub_add_cancel, zero_add] using hzero.add hleft
+
+/-- If `u` is eventually norm-bounded along `l` and `u i * d → d` for every `d` in a dense set `D`
+of a seminormed ring, then `u i * x → x` for every `x`. -/
+theorem tendsto_mul_right_of_dense {ι : Type*} {l : Filter ι} {u : ι → A} {D : Set A}
+    (hD : Dense D) (hC : ∀ᶠ i in l, ‖u i‖ ≤ C)
+    (hlim : ∀ d ∈ D, Tendsto (fun i => u i * d) l (𝓝 d)) (x : A) :
+    Tendsto (fun i => u i * x) l (𝓝 x) := by
+  refine tendsto_of_dense_of_eventually_lipschitz (F := fun i y => u i * y) (g := id) hD
+    (K := ‖C‖₊) ?_ continuousAt_id hlim
+  filter_upwards [hC] with i hi
+  refine LipschitzWith.of_dist_le_mul fun x y => ?_
+  rw [dist_eq_norm, dist_eq_norm, ← mul_sub]
+  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (hi.trans (le_abs_self C))
+    (norm_nonneg _))
+
+/-- If `u` is eventually norm-bounded along `l` and `d * u i → d` for every `d` in a dense set `D`
+of a seminormed ring, then `x * u i → x` for every `x`. -/
+theorem tendsto_mul_left_of_dense {ι : Type*} {l : Filter ι} {u : ι → A} {D : Set A}
+    (hD : Dense D) (hC : ∀ᶠ i in l, ‖u i‖ ≤ C)
+    (hlim : ∀ d ∈ D, Tendsto (fun i => d * u i) l (𝓝 d)) (x : A) :
+    Tendsto (fun i => x * u i) l (𝓝 x) := by
+  refine tendsto_of_dense_of_eventually_lipschitz (F := fun i y => y * u i) (g := id) hD
+    (K := ‖C‖₊) ?_ continuousAt_id hlim
+  filter_upwards [hC] with i hi
+  refine LipschitzWith.of_dist_le_mul fun x y => ?_
+  rw [dist_eq_norm, dist_eq_norm, ← sub_mul, mul_comm (‖C‖₊ : ℝ)]
+  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left (hi.trans (le_abs_self C))
+    (norm_nonneg _))
+
+/-- If `u` is eventually norm-bounded along `l` and `u i * d - d * u i → 0` for every `d` in a
+dense set `D` of a seminormed ring, then `u i * x - x * u i → 0` for every `x`. -/
+theorem tendsto_commutator_of_dense {ι : Type*} {l : Filter ι} {u : ι → A} {D : Set A}
+    (hD : Dense D) (hC : ∀ᶠ i in l, ‖u i‖ ≤ C)
+    (hlim : ∀ d ∈ D, Tendsto (fun i => u i * d - d * u i) l (𝓝 0)) (x : A) :
+    Tendsto (fun i => u i * x - x * u i) l (𝓝 0) := by
+  refine tendsto_of_dense_of_eventually_lipschitz (F := fun i y => u i * y - y * u i)
+    (g := fun _ => 0) hD (K := 2 * ‖C‖₊) ?_ continuousAt_const hlim
+  filter_upwards [hC] with i hi
+  refine LipschitzWith.of_dist_le_mul fun x y => ?_
+  rw [dist_eq_norm, dist_eq_norm]
+  have hsub : (u i * x - x * u i) - (u i * y - y * u i) =
+      u i * (x - y) - (x - y) * u i := by
+    simp only [mul_sub, sub_mul]
+    abel
+  rw [hsub]
+  have h1 := norm_mul_le (u i) (x - y)
+  have h2 := norm_mul_le (x - y) (u i)
+  have h3 : ‖u i‖ ≤ ‖C‖ := hi.trans (le_abs_self C)
+  push_cast
+  exact (norm_sub_le _ _).trans (by nlinarith [norm_nonneg (x - y)])
 
 end TauCeti
 
@@ -252,11 +280,11 @@ theorem map_of_denseRange {l : Filter A} (hl : l.IsApproximateUnit) (f : F)
     (hf : Continuous f) (hd : DenseRange f) {C : ℝ} (hC : ∀ᶠ e in l, ‖f e‖ ≤ C) :
     (l.map f).IsApproximateUnit where
   tendsto_mul_left :=
-    TauCeti.tendsto_mul_left_of_dense (eventually_map.mpr hC) hd fun _ ⟨a, ha⟩ => by
+    TauCeti.tendsto_mul_left_of_dense hd (eventually_map.mpr hC) fun _ ⟨a, ha⟩ => by
       rw [← ha, tendsto_map'_iff]
       simpa only [Function.comp_def, ← map_mul] using (hf.tendsto a).comp (hl.tendsto_mul_left a)
   tendsto_mul_right :=
-    TauCeti.tendsto_mul_right_of_dense (eventually_map.mpr hC) hd fun _ ⟨a, ha⟩ => by
+    TauCeti.tendsto_mul_right_of_dense hd (eventually_map.mpr hC) fun _ ⟨a, ha⟩ => by
       rw [← ha, tendsto_map'_iff]
       simpa only [Function.comp_def, ← map_mul] using (hf.tendsto a).comp (hl.tendsto_mul_right a)
   neBot := hl.neBot.map f

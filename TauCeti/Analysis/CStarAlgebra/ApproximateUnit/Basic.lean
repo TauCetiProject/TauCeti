@@ -56,6 +56,11 @@ contraction `e`: `‖e * star a - star a‖ ^ 2 ≤ ‖star a * a - e * (star a 
 `TauCeti.CStarAlgebra.norm_sub_mul_le_of_star_mul_self_le`, `‖x - x * e‖ ≤ ‖y - y * e‖` whenever
 `star x * x ≤ star y * y`, drive the quotient C⋆-identity and order-heredity arguments.
 
+`Filter.IsIncreasingApproximateUnit.mono` records that any proper filter finer than an increasing
+approximate unit is again an increasing approximate unit, and
+`Filter.IsIncreasingApproximateUnit.of_tendsto_mul_right` shows that any proper filter of positive
+contractions forming a left approximate unit is an increasing approximate unit.
+
 `TauCeti.CStarAlgebra.norm_sub_mul_sq_le_of_star_mul_self_le` compares an element `y` with a
 dominating `b ≥ star y * y`: `‖y - y * e‖ ^ 2 ≤ 2 * ‖b - b * e‖` for a self-adjoint contraction
 `e`. Hence a right approximate unit for `b` is one for `y`,
@@ -181,6 +186,33 @@ section Uniform
 
 variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
 
+/-- A proper filter finer than an increasing approximate unit of a (possibly nonunital) C⋆-algebra
+is again an increasing approximate unit. -/
+theorem mono {l l' : Filter A} (hl : l.IsIncreasingApproximateUnit) (hle : l' ≤ l) [l'.NeBot] :
+    l'.IsIncreasingApproximateUnit where
+  tendsto_mul_left m := (hl.tendsto_mul_left m).mono_left hle
+  tendsto_mul_right m := (hl.tendsto_mul_right m).mono_left hle
+  eventually_nonneg := hl.eventually_nonneg.filter_mono hle
+  eventually_norm := hl.eventually_norm.filter_mono hle
+
+/-- A proper filter of positive contractions on a C⋆-algebra that forms a left approximate unit
+is an increasing approximate unit. -/
+theorem of_tendsto_mul_right [StarOrderedRing A] {l : Filter A} [l.NeBot]
+    (hnonneg : ∀ᶠ e in l, 0 ≤ e) (hnorm : ∀ᶠ e in l, ‖e‖ ≤ 1)
+    (hmul : ∀ a : A, Tendsto (· * a) l (𝓝 a)) :
+    l.IsIncreasingApproximateUnit where
+  tendsto_mul_left := (CStarAlgebra.tendsto_mul_left_iff_tendsto_mul_right
+    (hnonneg.mono fun _ => IsSelfAdjoint.of_nonneg)).mpr hmul
+  tendsto_mul_right := hmul
+  neBot := ‹_›
+  eventually_nonneg := hnonneg
+  eventually_norm := hnorm
+
+/-- Along an increasing approximate unit, two-sided compression `e * a * e` tends to `a`. -/
+theorem tendsto_mul_self {l : Filter A} (hl : l.IsIncreasingApproximateUnit) (a : A) :
+    Tendsto (fun e => e * a * e) l (𝓝 a) :=
+  hl.toIsApproximateUnit.tendsto_mul_mul a
+
 /-- Along an increasing approximate unit, `e * a → a` uniformly for `a` in a compact set. -/
 theorem tendstoUniformlyOn_mul_right {l : Filter A} (hl : l.IsIncreasingApproximateUnit)
     {K : Set A} (hK : IsCompact K) : TendstoUniformlyOn (fun e a => e * a) id l K := by
@@ -248,31 +280,6 @@ theorem map {l : Filter A} (hl : l.IsIncreasingApproximateUnit) (f : F)
 
 end Map
 
-/-- Any proper subfilter (subnet) of an increasing approximate unit is an increasing approximate
-unit. -/
-theorem mono {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] {l l' : Filter A}
-    (hl : l.IsIncreasingApproximateUnit) (hle : l' ≤ l) [l'.NeBot] :
-    l'.IsIncreasingApproximateUnit where
-  tendsto_mul_left a := (hl.tendsto_mul_left a).mono_left hle
-  tendsto_mul_right a := (hl.tendsto_mul_right a).mono_left hle
-  eventually_nonneg := hl.eventually_nonneg.filter_mono hle
-  eventually_norm := hl.eventually_norm.filter_mono hle
-
-/-- Construct `l.IsIncreasingApproximateUnit` from right-multiplication convergence, eventual
-nonnegativity, and eventual contractivity, deriving self-adjointness and left-multiplication
-convergence automatically. -/
-theorem of_tendsto_mul_right {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
-    [StarOrderedRing A] {l : Filter A} [l.NeBot]
-    (hright : ∀ a : A, Tendsto (· * a) l (𝓝 a))
-    (hnonneg : ∀ᶠ x in l, 0 ≤ x) (hnorm : ∀ᶠ x in l, ‖x‖ ≤ 1) :
-    l.IsIncreasingApproximateUnit where
-  tendsto_mul_left :=
-    (CStarAlgebra.tendsto_mul_left_iff_tendsto_mul_right
-      (hnonneg.mono fun _ hx => hx.isSelfAdjoint)).mpr hright
-  tendsto_mul_right := hright
-  eventually_nonneg := hnonneg
-  eventually_norm := hnorm
-
 /-- An eventually nonnegative, eventually contractive proper filter `l` is an increasing
 approximate unit as soon as `e * x → x` along `l` for every `x` in a dense set `s`. -/
 theorem of_tendsto_mul_right_of_dense {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
@@ -280,8 +287,7 @@ theorem of_tendsto_mul_right_of_dense {A : Type*} [NonUnitalCStarAlgebra A] [Par
     (hright : ∀ x ∈ s, Tendsto (· * x) l (𝓝 x))
     (hnonneg : ∀ᶠ x in l, 0 ≤ x) (hnorm : ∀ᶠ x in l, ‖x‖ ≤ 1) :
     l.IsIncreasingApproximateUnit :=
-  of_tendsto_mul_right (fun a => TauCeti.tendsto_mul_right_of_dense hnorm hs hright a)
-    hnonneg hnorm
+  of_tendsto_mul_right hnonneg hnorm (TauCeti.tendsto_mul_right_of_dense hs hnorm hright)
 
 /-- Convexification of an increasing approximate unit: replacing every member of `l` by its real
 convex hull yields a coarser increasing approximate unit. -/
@@ -477,6 +483,27 @@ theorem tendsto_coe_mul_star_of_tendsto_mul_coe [StarOrderedRing A] {l : Filter 
   filter_upwards [hl.eventually_nonneg] with e he
   simp only [Function.comp_def, star_mul,
     (IsSelfAdjoint.of_nonneg (Subtype.coe_le_coe.mpr he)).star_eq]
+
+/-- If `star x * x` belongs to a closed `⋆`-subalgebra `B`, then `(e : A) * star x → star x` along
+any increasing approximate unit `l` of `B`. -/
+theorem tendsto_mul_star_of_star_mul_self_mem {l : Filter B} (hl : l.IsIncreasingApproximateUnit)
+    {x : A} (hx : star x * x ∈ B) :
+    Tendsto (fun e : B => (e : A) * star x) l (𝓝 (star x)) :=
+  hl.toIsApproximateUnit.tendsto_mul_right_star_of_star_mul_self_mem hx
+
+/-- If `star x * x` belongs to a closed `⋆`-subalgebra `B`, then `x * (e : A) → x` along any
+increasing approximate unit `l` of `B`. -/
+theorem tendsto_mul_of_star_mul_self_mem {l : Filter B} (hl : l.IsIncreasingApproximateUnit)
+    {x : A} (hx : star x * x ∈ B) :
+    Tendsto (fun e : B => x * (e : A)) l (𝓝 x) :=
+  hl.toIsApproximateUnit.tendsto_mul_left_of_star_mul_self_mem hx
+
+/-- If `x * star x` belongs to a closed `⋆`-subalgebra `B`, then `(e : A) * x → x` along any
+increasing approximate unit `l` of `B`. -/
+theorem tendsto_mul_of_mul_star_self_mem {l : Filter B} (hl : l.IsIncreasingApproximateUnit)
+    {x : A} (hx : x * star x ∈ B) :
+    Tendsto (fun e : B => (e : A) * x) l (𝓝 x) :=
+  hl.toIsApproximateUnit.tendsto_mul_right_of_mul_star_self_mem hx
 
 end Subalgebra
 

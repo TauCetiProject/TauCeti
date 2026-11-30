@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
-import TauCeti.Topology.MetricSpace.Equicontinuity
 import Mathlib.Algebra.Ring.Idempotent
 
 /-!
@@ -15,12 +14,12 @@ import Mathlib.Algebra.Ring.Idempotent
 This file records elementary consequences of the submultiplicativity of the norm (for instance, a
 nonzero idempotent has norm at least `1`: `IsIdempotentElem.one_le_norm`, forcing an idempotent
 of norm `< 1` to be `0` and one within `< 1` of `1` to be `1`), including its form
-`‖a * b‖ₑ ≤ ‖a‖ₑ * ‖b‖ₑ` for the extended norm (`TauCeti.eNorm_mul_le`), exact positive-power
-norms without `NormOneClass` (so `‖qⁿ‖ < 1 ↔ ‖q‖ < 1` for `n ≠ 0`, `TauCeti.norm_pow_lt_one_iff`),
+`‖a * b‖ₑ ≤ ‖a‖ₑ * ‖b‖ₑ` for the extended norm (`TauCeti.eNorm_mul_le`), `‖1‖ ≤ 1`
+(`TauCeti.norm_one_le_one`) and exact positive-power norms for multiplicative norms without
+`NormOneClass` (so `‖qⁿ‖ < 1 ↔ ‖q‖ < 1` for `n ≠ 0`, `TauCeti.norm_pow_lt_one_iff`),
 an estimate for `‖w - 1‖` with `‖w‖ = 1` when the norm is
 multiplicative, the commutator bound `‖a * b - b * a‖ ≤ 2 * ‖a‖ * ‖b‖`
-(`TauCeti.norm_commutator_le`), the density criterion for asymptotic centrality along eventually
-norm-bounded filters (`TauCeti.tendsto_commutator_of_dense`), convergence to `0` of finite partial
+(`TauCeti.norm_commutator_le`), convergence to `0` of finite partial
 products when factors tend to `0` cofinitely (`TauCeti.tendsto_finsetProd_cofinite_zero`), and norm
 bounds for powers of units — including the shell lemma `Units.exists_lt_norm_zpow_lt` showing that
 the norms of integer powers of a unit `u` with `‖u‖ < 1` in a nontrivial normed ring visit every
@@ -263,6 +262,16 @@ theorem _root_.Finset.norm_mul_prod_pow_le {ι R : Type*} [SeminormedCommRing R]
     rw [Finset.prod_insert ht, Finset.prod_insert ht, ← mul_assoc, ← mul_assoc]
     exact (ih _).trans (by gcongr; exact norm_mul_pow_le _ _ _)
 
+/-- Without the normalisation `‖1‖ = 1`, a multiplicative norm still satisfies `‖(1 : M)‖ ≤ 1`
+(since `‖1‖ * ‖1‖ = ‖1‖` forces `‖1‖ = 0` or `‖1‖ = 1`). -/
+@[simp]
+theorem norm_one_le_one {M : Type*} [Norm M] [MulOneClass M] [NormMulClass M] :
+    ‖(1 : M)‖ ≤ 1 := by
+  have hmul : ‖(1 : M)‖ * ‖(1 : M)‖ = ‖(1 : M)‖ := by simpa using (norm_mul (1 : M) 1).symm
+  rcases eq_or_ne ‖(1 : M)‖ 0 with h0 | h0
+  · exact h0.trans_le zero_le_one
+  · exact ((mul_eq_right₀ h0).mp hmul).le
+
 /-- Without the normalisation `‖1‖ = 1`, positive powers under a multiplicative norm satisfy
 `‖x ^ (n + 1)‖ = ‖x‖ ^ (n + 1)`. -/
 theorem norm_pow_succ {M : Type*} [Norm M] [Monoid M] [NormMulClass M] (x : M) (n : ℕ) :
@@ -343,22 +352,6 @@ theorem norm_commutator_le {R : Type*} [NonUnitalSeminormedRing R] (a b : R) :
     _ ≤ ‖a‖ * ‖b‖ + ‖b‖ * ‖a‖ := add_le_add (norm_mul_le _ _) (norm_mul_le _ _)
     _ = 2 * ‖a‖ * ‖b‖ := by rw [mul_comm ‖b‖, ← two_mul, mul_assoc]
 
-/-- If `l` is eventually norm-bounded in a nonunital seminormed ring `R` and the commutator
-`e * x - x * e` tends to `0` along `l` for every `x` in a dense set `s`, then `e * a - a * e → 0`
-along `l` for every `a : R`. -/
-theorem tendsto_commutator_of_dense {R : Type*} [NonUnitalSeminormedRing R]
-    {l : Filter R} {C : ℝ} (hC : ∀ᶠ e in l, ‖e‖ ≤ C) {s : Set R} (hs : Dense s)
-    (h : ∀ x ∈ s, Filter.Tendsto (fun e => e * x - x * e) l (nhds 0)) (a : R) :
-    Filter.Tendsto (fun e => e * a - a * e) l (nhds 0) := by
-  refine Metric.tendsto_of_dense_of_eventually_dist_le (F := fun e x => e * x - x * e)
-    (f := 0) (C := 2 * C) ?_ hs a tendsto_const_nhds h
-  refine hC.mono fun e he x y => ?_
-  rw [dist_eq_norm, dist_eq_norm]
-  have hsub : (e * x - x * e) - (e * y - y * e) = e * (x - y) - (x - y) * e := by
-    simp only [mul_sub, sub_mul]; abel
-  rw [hsub]
-  exact (norm_commutator_le e (x - y)).trans (by gcongr)
-
 /-- An element of norm less than `1` is not `1`, that is, `1 - x ≠ 0`. -/
 theorem one_sub_ne_zero_of_norm_lt_one {R : Type*} [SeminormedRing R] [NormOneClass R] {x : R}
     (hx : ‖x‖ < 1) : 1 - x ≠ 0 :=
@@ -416,6 +409,20 @@ theorem tendsto_finsetProd_cofinite_zero {ι R : Type*} [SeminormedCommRing R] {
       _ < ε / M * M := mul_lt_mul_of_pos_right hjlt (zero_lt_one.trans_le hM1)
       _ = ε := div_mul_cancel₀ ε (zero_lt_one.trans_le hM1).ne'
   exact hs.not_gt hprod
+
+/-- In a space with `Norm` whose nonzero norms are integer powers of `b > 1`, every element has
+norm either at most `b ^ k` or at least `b ^ (k + 1)`, so the open interval `(b ^ k, b ^ (k + 1))`
+contains no norms. -/
+theorem norm_le_zpow_or_zpow_succ_le_of_disc {A : Type*} [Norm A] {b : ℝ} (hb : 1 < b)
+    (hdisc : ∀ y : A, ‖y‖ ≠ 0 → ∃ m : ℤ, ‖y‖ = b ^ m) (k : ℤ) (y : A) :
+    ‖y‖ ≤ b ^ k ∨ b ^ (k + 1) ≤ ‖y‖ := by
+  rcases eq_or_ne ‖y‖ 0 with hy0 | hy0
+  · exact Or.inl (hy0 ▸ (zpow_pos (zero_lt_one.trans hb) k).le)
+  · obtain ⟨m, hm⟩ := hdisc y hy0
+    rw [hm]
+    rcases le_or_gt m k with hmk | hkm
+    · exact Or.inl (zpow_le_zpow_right₀ hb.le hmk)
+    · exact Or.inr (zpow_le_zpow_right₀ hb.le (by omega))
 
 end TauCeti
 
