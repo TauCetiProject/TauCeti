@@ -264,11 +264,11 @@ private theorem norm_le_of_norm_le_const_ae_of_lt {C : ℝ} (hab : a < b)
     · simpa only [indicator_of_mem hx] using hx.2
     · simpa only [indicator_of_notMem hx, norm_zero] using hC0
   have hbox := (hasHenstockIntervalIntegral_iff_of_lt hab).mp hg
-  have hnorm := norm_integral_le_of_le_const (I := intervalBox a b hab)
-    (l := IntegrationParams.Henstock) (fun x _ ↦ hle x) volume
-  rw [← BoxAdditiveMap.volume, hbox.integral_eq, ← Measure.toBoxAdditive_apply,
-    Box.volume_apply] at hnorm
-  simpa [abs_of_pos (sub_pos.2 hab), mul_comm] using hnorm
+  have hnorm : ‖integral (intervalBox a b hab) IntegrationParams.Henstock
+      (fun x ↦ S.indicator f (x 0)) BoxAdditiveMap.volume‖ ≤
+        volume.real (intervalBox a b hab : Set (Fin 1 → ℝ)) * C :=
+    norm_integral_le_of_le_const (fun x _ ↦ hle x) volume
+  rwa [hbox.integral_eq, volume_real_intervalBox, mul_comm, ← abs_of_pos (sub_pos.2 hab)] at hnorm
 
 /-- An almost everywhere bound on the norm of the integrand on the interval bounds the norm of
 its oriented Henstock integral. The integrand need not be Bochner integrable. -/
