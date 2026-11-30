@@ -565,28 +565,22 @@ algebra of its conjugate `g K g⁻¹` (`lieSubalgebraOfSubgroup_map_conj`). -/
 def lieSubalgebraOfSubgroupMapConjEquiv (K : Subgroup G) (g : G) :
     (lieSubalgebraOfSubgroup (I := I) K).toSubmodule ≃ₗ[ℝ]
       (lieSubalgebraOfSubgroup (I := I) (K.map (MulAut.conj g).toMonoidHom)).toSubmodule :=
-  (Ad (I := I) g).toLinearEquiv.ofSubmodules _ _ <| by
-    ext X
-    rw [lieSubalgebraOfSubgroup_map_conj, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map,
-      Submodule.mem_map]
-    simp only [LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv, LieSubalgebra.mem_toSubmodule,
-      LieEquiv.coe_toLieHom]
+  ((Ad (I := I) g).ofSubalgebras _ _ (lieSubalgebraOfSubgroup_map_conj g).symm).toLinearEquiv
 
 /-- `lieSubalgebraOfSubgroupMapConjEquiv K g` acts as `Ad g`. -/
 theorem coe_lieSubalgebraOfSubgroupMapConjEquiv_apply (K : Subgroup G) (g : G)
     (X : (lieSubalgebraOfSubgroup (I := I) K).toSubmodule) :
     (lieSubalgebraOfSubgroupMapConjEquiv K g X : LeftInvariantDerivation I G) =
-      Ad (I := I) g X := by
-  rw [lieSubalgebraOfSubgroupMapConjEquiv, LinearEquiv.ofSubmodules_apply,
-    LieEquiv.coe_toLinearEquiv]
+      Ad (I := I) g X :=
+  LieEquiv.ofSubalgebras_apply _ _ _ (lieSubalgebraOfSubgroup_map_conj g).symm X
 
 /-- The inverse of `lieSubalgebraOfSubgroupMapConjEquiv K g` acts as `Ad g⁻¹`. -/
 theorem coe_lieSubalgebraOfSubgroupMapConjEquiv_symm_apply (K : Subgroup G) (g : G)
     (X : (lieSubalgebraOfSubgroup (I := I) (K.map (MulAut.conj g).toMonoidHom)).toSubmodule) :
     ((lieSubalgebraOfSubgroupMapConjEquiv K g).symm X : LeftInvariantDerivation I G) =
-      Ad (I := I) g⁻¹ X := by
-  rw [lieSubalgebraOfSubgroupMapConjEquiv, LinearEquiv.ofSubmodules_symm_apply, Ad_inv,
-    LinearEquiv.symm_apply_eq, LieEquiv.coe_toLinearEquiv, LieEquiv.apply_symm_apply]
+      Ad (I := I) g⁻¹ X :=
+  (LieEquiv.ofSubalgebras_symm_apply _ _ _ (lieSubalgebraOfSubgroup_map_conj g).symm X).trans
+    (by rw [Ad_inv])
 
 /-- **Conjugation transports the kernel of the exponential.** For `X` in the Lie algebra of `K`,
 `exp(Ad g X) = 1` exactly when `exp X = 1`. So `Ad g` carries the period lattice

@@ -36,8 +36,8 @@ to the corresponding data of `T'`:
 * **rank-one homomorphisms**: if `φ : SU(2) → G` is a rank-one homomorphism of the root `α` with
   root vectors `u, w` (`TauCeti.IsRankOneMorphism`), then its conjugate `x ↦ g φ(x) g⁻¹` is a
   rank-one homomorphism of the root `α ∘ e⁻¹` with root vectors `Ad g u, Ad g w`
-  (`TauCeti.IsRankOneMorphism.map_conj`). Its differential is `Ad g ∘ dφ` (`lieMap_conj`), so it
-  sends `diag(i, -i)` to the conjugate coroot.
+  (`TauCeti.IsRankOneMorphism.map_conj`). Its differential is `Ad g ∘ dφ`
+  (`ContMDiffMonoidMorphism.lieMap_conj`), so it sends `diag(i, -i)` to the conjugate coroot.
 
 An invariant form obtained by averaging over a compact group, as in
 `TauCeti.Lie.exists_isSymm_bilinForm_Ad_invariant`, is `Ad g`-invariant for every `g`. Nothing here
@@ -213,7 +213,7 @@ theorem map_conj (hφ : IsRankOneMorphism B (lieSubalgebraOfSubgroup (I := I) T)
   set e := lieSubalgebraOfSubgroupMapConjEquiv (I := I) T g
   -- The differential of the conjugate is `Ad g ∘ dφ`.
   have hL (X) : lieMap (φ.conj g) X = Ad (I := I) g (lieMap φ X) := by
-    rw [lieMap_conj, LieHom.comp_apply, LieEquiv.coe_toLieHom]
+    rw [φ.lieMap_conj, LieHom.comp_apply, LieEquiv.coe_toLieHom]
   have hψt : lieMap (φ.conj g) SU2.torusGenerator = e ⟨_, hφ.torusGenerator_mem⟩ := by
     rw [hL, coe_lieSubalgebraOfSubgroupMapConjEquiv_apply]
   have hmem := hψt ▸ (e ⟨_, hφ.torusGenerator_mem⟩).property

@@ -14,7 +14,8 @@ import TauCeti.Geometry.Lie.Exponential.Classification
 
 Let `φ : K → G` be a smooth homomorphism of Lie groups and `g ∈ G`. The homomorphism
 `ψ x = g φ(x) g⁻¹` has differential `dψ = Ad g ∘ dφ` at the identity
-(`lieMap_eq_Ad_comp_of_apply_eq`, and `lieMap_conj` for `ContMDiffMonoidMorphism.conj`): both
+(`ContMDiffMonoidMorphism.lieMap_eq_Ad_comp_of_apply_eq`, and `ContMDiffMonoidMorphism.lieMap_conj`
+for `ContMDiffMonoidMorphism.conj`): both
 sides carry the one-parameter subgroup `exp(t X)` of `K` to the one-parameter subgroup
 `g exp(t dφ X) g⁻¹ = exp(t Ad g (dφ X))` of `G`, and a one-parameter subgroup determines its
 generator. In particular, conjugating a homomorphism by `g` transports the
@@ -40,6 +41,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {K : Type*} [TopologicalSpace K] [ChartedSpace H' K] [Group K]
   [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [LieGroup I ∞ G] [LieGroup I' ∞ K]
 
+namespace ContMDiffMonoidMorphism
+
 /-- **The Lie map of a conjugated homomorphism.** If the smooth homomorphisms `φ ψ : K → G`
 satisfy `ψ x = g φ(x) g⁻¹` for every `x`, then `dψ = Ad g ∘ dφ`. -/
 theorem lieMap_eq_Ad_comp_of_apply_eq (φ ψ : ContMDiffMonoidMorphism I' I ∞ K G) (g : G)
@@ -58,3 +61,5 @@ theorem lieMap_eq_Ad_comp_of_apply_eq (φ ψ : ContMDiffMonoidMorphism I' I ∞ 
 theorem lieMap_conj (φ : ContMDiffMonoidMorphism I' I ∞ K G) (g : G) :
     lieMap (φ.conj g) = (Ad (I := I) g).toLieHom.comp (lieMap φ) :=
   lieMap_eq_Ad_comp_of_apply_eq φ _ g (φ.conj_apply g)
+
+end ContMDiffMonoidMorphism
