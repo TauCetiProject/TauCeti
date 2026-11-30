@@ -233,6 +233,14 @@ theorem twistedHatBockstein_homologyπ
       (H.twistedHatDifferential r χ).homologyπ hd ⟨a, ha⟩ :=
   LinearMap.bockstein_homologyπ _ _ _ _ _ _ hab hb ha
 
+/-- **The Bockstein map is semilinear in the reverse direction**: scaling a hat class by the
+augmentation of `s` scales its Bockstein by `s`. -/
+theorem twistedHatBockstein_smul (s : MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains))
+    (x : (H.hatDifferential χ).homology (hatDifferential_comp_self_eq_zero_of_twisted hd)) :
+    twistedHatBockstein hgen hP hd (augmentation (ZMod 2) _ s • x) =
+      s • twistedHatBockstein hgen hP hd x :=
+  LinearMap.bockstein_smul _ _ _ _ _ _ s x
+
 include hgen hP in
 /-- **Exactness at the twisted homology.** A twisted class reduces to zero in the hat homology
 exactly when it is a multiple of `1 + t^P`. -/
