@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Regular.Category
 public import TauCeti.AlgebraicGeometry.Sites.Big.Sheaf.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.RightExact
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
@@ -163,28 +164,14 @@ local instance : PreservesFiniteColimits (tilde.functor (R k)) := by
   have h (A : CommRingCat.{u}) : PreservesFiniteColimits (tilde.functor A) := inferInstance
   exact h _
 
-/-- The quotient map `k[t] ⟶ k[t]/(t)`. -/
-noncomputable abbrev quotT :
-    ModuleCat.of (R k) (R k) ⟶ ModuleCat.of (R k) ((R k) ⧸ Ideal.span {(X : R k)}) :=
-  ModuleCat.ofHom (Submodule.mkQ _)
-
-/-- The sequence `k[t] --t--> k[t] ⟶ k[t]/(t)` of `k[t]`-modules. -/
+/-- The exact sequence `k[t] --t--> k[t] ⟶ k[t]/(t)` of `k[t]`-modules, Mathlib's
+`ModuleCat.smulShortComplex` for `t` acting on `k[t]`. -/
 noncomputable abbrev mulTComplex : ShortComplex (ModuleCat.{u} (R k)) :=
-  ShortComplex.mk (mulT k) (quotT k) (by
-    ext
-    exact (Submodule.Quotient.mk_eq_zero _).2
-      (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)))
+  (ModuleCat.of (R k) (R k)).smulShortComplex X
 
-/-- The sequence `k[t] --t--> k[t] ⟶ k[t]/(t)` is exact. -/
-theorem exact_mulTComplex : (mulTComplex k).Exact := by
-  rw [ShortComplex.moduleCat_exact_iff_ker_sub_range]
-  intro x hx
-  obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.1 ((Submodule.Quotient.mk_eq_zero _).1 hx)
-  exact ⟨y, mul_comm _ _⟩
-
-/-- The quotient map `k[t] ⟶ k[t]/(t)` is an epimorphism. -/
-instance epi_quotT : Epi (quotT k) :=
-  (ModuleCat.epi_iff_surjective _).2 (Submodule.mkQ_surjective _)
+/-- The quotient map `k[t] ⟶ k[t]/(t)`, the second map of `mulTComplex`. -/
+noncomputable abbrev quotT : ModuleCat.of (R k) (R k) ⟶ (mulTComplex k).X₃ :=
+  (mulTComplex k).g
 
 /-- The quotient map `𝒪_S ⟶ (k[t]/(t))~` is an epimorphism. -/
 instance epi_tilde_map_quotT : Epi (tilde.map (quotT k)) :=
@@ -192,7 +179,8 @@ instance epi_tilde_map_quotT : Epi (tilde.map (quotT k)) :=
 
 /-- The sequence `𝒪_S --t--> 𝒪_S ⟶ (k[t]/(t))~` is exact, as `M ↦ M~` is right exact. -/
 theorem exact_map_tilde_mulTComplex : ((mulTComplex k).map (tilde.functor (R k))).Exact :=
-  (exact_mulTComplex k).map_of_epi_of_preservesCokernel _ inferInstance inferInstance
+  (ModuleCat.smulShortComplex_exact _ X).map_of_epi_of_preservesCokernel _ inferInstance
+    inferInstance
 
 /-- **The pullback of the quotient map to the origin is an isomorphism.** Pullback to the origin
 keeps `𝒪_S --t--> 𝒪_S ⟶ (k[t]/(t))~ ⟶ 0` right exact, and its first map becomes zero
@@ -221,8 +209,7 @@ instance isIso_bigPresheafFunctor_map_app_origin_quotT :
 /-- The sections of `((k[t]/(t))~)^a` over the origin are nonzero: they are isomorphic to those of
 `𝒪_S^a`, which are `k`. -/
 theorem nontrivial_bigPresheaf_obj_origin_quotient :
-    Nontrivial ((tilde (ModuleCat.of (R k) ((R k) ⧸ Ideal.span {(X : R k)}))).bigPresheaf.obj
-      (op (origin k))) :=
+    Nontrivial ((tilde (mulTComplex k).X₃).bigPresheaf.obj (op (origin k))) :=
   @Equiv.nontrivial _ _ ((forget _).mapIso
     (asIso (((bigPresheafFunctor _).map (tilde.map (quotT k))).app (op (origin k))))).toEquiv.symm
     (nontrivial_bigPresheaf_obj_origin k)
