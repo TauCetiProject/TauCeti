@@ -12,7 +12,9 @@ public import Mathlib.Analysis.Normed.Module.Basic
 
 In a real seminormed space, the rescaling `w ↦ c + ε • w` with `ε > 0` maps the ball of radius
 `r` about `0` into the ball of radius `ε r` about `c` (`TauCeti.add_smul_mem_ball`), and likewise
-for closed balls with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`).
+for closed balls with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`). Every vector `u` has a short
+initial segment `[0, σ] • u` in a given ball about `0`, with `σ` below any positive bound
+(`TauCeti.exists_forall_smul_mem_ball`).
 
 The ball of radius `‖z - z₀‖ / 2` about a point `z ≠ z₀` stays away from `z₀` and within
 `2 ‖z - z₀‖` of it (`TauCeti.ball_half_norm_sub_subset`), and the ball of radius `‖z‖ / 2` about
@@ -43,6 +45,20 @@ theorem add_smul_mem_closedBall (hε : 0 ≤ ε) (hw : w ∈ closedBall 0 r) :
     c + ε • w ∈ closedBall c (ε * r) := by
   rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hε]
   exact mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hw) hε
+
+/-- For every vector `u`, a short initial segment `[0, σ] • u`, with `0 < σ < c`, lies in a given
+ball about `0`. -/
+theorem exists_forall_smul_mem_ball (u : E) (hr : 0 < r) {c : ℝ} (hc : 0 < c) :
+    ∃ σ, 0 < σ ∧ σ < c ∧ ∀ τ ∈ Icc 0 σ, τ • u ∈ ball (0 : E) r := by
+  refine ⟨min (r / (2 * (‖u‖ + 1))) (c / 2), lt_min (by positivity) (by positivity),
+    (min_le_right _ _).trans_lt (by linarith), fun τ hτ ↦ ?_⟩
+  rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg hτ.1]
+  calc τ * ‖u‖ ≤ r / (2 * (‖u‖ + 1)) * (‖u‖ + 1) := by
+        gcongr
+        · exact hτ.2.trans (min_le_left _ _)
+        · linarith
+    _ = r / 2 := by field_simp
+    _ < r := by linarith
 
 end Seminormed
 

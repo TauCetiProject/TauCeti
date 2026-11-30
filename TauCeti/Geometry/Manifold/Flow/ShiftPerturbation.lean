@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.PartialDiffeomorph
+import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.Flow.Straightening
 import TauCeti.Geometry.Manifold.Flow.Transverse.Shift
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -242,7 +243,8 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
   -- In a chart `φ` centred at `p`, `v` is the constant field `u` and the trajectory of `p` runs
   -- along the axis segment `[0, σ] • u` up to time `σ`.
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, -⟩ :=
-    exists_partialDiffeomorph_flowOf_eq_symm_smul hv hT₀ hmin hN
+    exists_partialDiffeomorph_flowOf_eq_symm_smul hv
+      (apply_ne_zero_of_forall_flowOf_ne hv1 hT₀ hmin) hT₀ hN
   -- The shift family `W` is supported in the ball, away from the rest of the trajectory, which
   -- does not meet the open axis segment `(0, σ) • u` since `p` does not return before time `T₀`.
   obtain ⟨V, hV, hσV, hVR⟩ := exists_isOpen_forall_flowOf_ne_symm hv1 hP hmin φ hσ.le
@@ -274,7 +276,7 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
   obtain ⟨hy_box, hy_dom, hy_K⟩ := hεy y hy
   -- Both fields carry their initial points through the box to `φ⁻¹ (y + σ • u)`, and from there
   -- the perturbed field agrees with `v` along the trajectory.
-  obtain ⟨hv_dom, hv_eq⟩ := flowOf_symm_eq_symm_add_smul (by simp) φ hv1 hφv hσ.le hy_box
+  obtain ⟨hv_dom, hv_eq⟩ := φ.flowOf_symm_eq_symm_add_smul (by simp) hv1 hφv hσ.le hy_box
   obtain ⟨hv_dom', hv_eq'⟩ := flowOf_add hv1 hv_dom (hv_eq ▸ hy_dom)
   obtain ⟨hw_dom, hw_eq⟩ := hshift w z (hw.trans_le (min_le_left _ _))
     (hz.trans_le (min_le_left _ _))

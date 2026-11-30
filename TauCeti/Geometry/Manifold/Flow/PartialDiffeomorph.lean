@@ -28,7 +28,10 @@ as long as the trajectory of `Y` stays in the target:
 the target, so only this direction holds in general. Since the trajectories of points near `x`
 stay in the target for the same times, the identity holds near `x`
 (`PartialDiffeomorph.eventually_flowOf_eq_symm_flowOf`), and the time-`t` maps have corresponding
-derivatives (`PartialDiffeomorph.hasMFDerivAt_flowOf`).
+derivatives (`PartialDiffeomorph.hasMFDerivAt_flowOf`). In particular, if `Φ` is centred at `p`,
+with values in the model space, and the trajectory of `Y` through `0` runs along an axis segment
+`[0, σ] • u` in the target, then `Φ⁻¹` carries that segment onto the trajectory of `X` through `p`
+(`PartialDiffeomorph.flowOf_eq_symm_smul_of_axis`).
 
 This is how the flow of a vector field on a manifold is computed in a chart: near a point where
 the field does not vanish, a straightening chart carries it to a constant field, whose flow is
@@ -43,6 +46,9 @@ space and carried to the manifold by `PartialDiffeomorph.exists_contMDiff_mfderi
   point.
 * `PartialDiffeomorph.hasMFDerivAt_flowOf`: the derivative of the time-`t` map of `X` is that of
   `Y` conjugated by the differentials of `Φ`.
+* `PartialDiffeomorph.flowOf_eq_symm_smul_of_axis`: a trajectory along an axis segment, read
+  through a centred partial diffeomorphism into the model space, and the derivative of its time
+  map.
 
 ## References
 
@@ -142,5 +148,53 @@ theorem hasMFDerivAt_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBun
   ((Φ.symm.mdifferentiableAt hn (htarget t right_mem_uIcc)).hasMFDerivAt.comp x
     (hL.comp x (Φ.mdifferentiableAt hn hx).hasMFDerivAt)).congr_of_eventuallyEq
     ((Φ.eventually_flowOf_eq_symm_flowOf hn hX hY hXY hx ht htarget).mono fun _ hz ↦ hz.2)
+
+end PartialDiffeomorph
+
+/-! ### Trajectories along an axis of the model space -/
+
+namespace PartialDiffeomorph
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+
+/-- **A trajectory along the axis, read through a centred partial diffeomorphism.** Let `φ` be a
+partial diffeomorphism with `φ p = 0`, carrying a `C¹` field `w` on `M` to a `C¹` field `F` on `E`
+whose trajectory through `0` runs along the axis segment `[0, σ] • u` inside the target of `φ`.
+Then up to time `σ` the trajectory of `w` through `p` is the image of that segment under `φ⁻¹`,
+and if the time-`σ` map of `F` has derivative `L` at `0`, then that of `w` has derivative
+`dφ⁻¹ ∘ L ∘ dφ_p` at `p`. -/
+theorem flowOf_eq_symm_smul_of_axis {n : ℕ∞ω} (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E n)
+    (hn : n ≠ 0) {u : E} {p : M}
+    (hpφ : p ∈ φ.source) (hφp : φ p = 0) {w : (x : M) → TangentSpace I x} {F : E → E}
+    (hw : CMDiff 1 (fun x ↦ (⟨x, w x⟩ : TangentBundle I M)))
+    (hF : CMDiff 1 (fun z : E ↦ (⟨z, F z⟩ : TangentBundle 𝓘(ℝ, E) E)))
+    (hrel : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (w y) = F (φ y)) {σ : ℝ} (hσ : 0 ≤ σ)
+    (htarget : ∀ t ∈ Icc 0 σ, t • u ∈ φ.target)
+    (haxis : ∀ t ∈ Icc 0 σ, (t, (0 : E)) ∈ flowDomain (I := 𝓘(ℝ, E)) F ∧
+      flowOf (I := 𝓘(ℝ, E)) F t 0 = t • u)
+    {L : E →L[ℝ] E} (hL : HasFDerivAt (flowOf (I := 𝓘(ℝ, E)) F σ) L 0) :
+    (∀ t ∈ Icc 0 σ, (t, p) ∈ flowDomain w ∧ flowOf w t p = φ.symm (t • u)) ∧
+      ∀ ξ : TangentSpace I p, @Eq E (mfderiv I I (flowOf w σ) p ξ)
+        (mfderiv 𝓘(ℝ, E) I φ.symm (σ • u) (L (mfderiv I 𝓘(ℝ, E) φ p ξ))) := by
+  have htgt {t : ℝ} (ht : t ∈ Icc 0 σ) :
+      ∀ s ∈ uIcc 0 t, flowOf (I := 𝓘(ℝ, E)) F s (φ p) ∈ φ.target := fun s hs ↦ by
+    rw [uIcc_of_le ht.1] at hs
+    have hsσ : s ∈ Icc 0 σ := ⟨hs.1, hs.2.trans ht.2⟩
+    rw [hφp, (haxis s hsσ).2]
+    exact htarget s hsσ
+  refine ⟨fun t ht ↦ ?_, fun ξ ↦ ?_⟩
+  · have h := φ.flowOf_eq_symm_flowOf hn hw hF hrel hpφ (hφp ▸ (haxis t ht).1) (htgt ht)
+    rwa [hφp, (haxis t ht).2] at h
+  · have hσσ : σ ∈ Icc 0 σ := ⟨hσ, le_rfl⟩
+    rw [(φ.hasMFDerivAt_flowOf hn hw hF hrel hpφ (hφp ▸ (haxis σ hσσ).1) (htgt hσσ)
+      (hφp ▸ hL.hasMFDerivAt)).mfderiv, hφp, (haxis σ hσσ).2]
+    -- The rewrites only changed the base points of tangent spaces, which are all definitionally
+    -- `E`, so the two sides agree by `rfl`.
+    rfl
 
 end PartialDiffeomorph

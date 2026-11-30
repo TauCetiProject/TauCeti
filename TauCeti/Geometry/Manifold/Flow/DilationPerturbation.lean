@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Flow.Transverse.Dilation
 public import TauCeti.LinearAlgebra.Eigenspace.Smul
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.PartialDiffeomorph
@@ -463,7 +464,8 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
   -- In a chart `φ` centred at `p`, `v` is the constant field `u` and the orbit runs along the axis
   -- segment `[0, σ] • u` up to time `σ`; the dilation acts across `[σ / 3, 2 * σ / 3]`.
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, hv_deriv⟩ :=
-    exists_partialDiffeomorph_flowOf_eq_symm_smul hv hT₀ hmin hN
+    exists_partialDiffeomorph_flowOf_eq_symm_smul hv
+      (apply_ne_zero_of_forall_flowOf_ne hv1 hT₀ hmin) hT₀ hN
   have hσσ : σ ∈ Icc 0 σ := ⟨hσ.le, le_rfl⟩
   obtain ⟨Ψ, hΨ, hΨ₀, hΨ₁, -, Z, hZ, hZout, hZaxis, hZa⟩ :=
     exists_contDiff_hasFDerivAt_flowOf_add_smul (E := E) hℓ (s₀ := σ / 3) (s₁ := 2 * σ / 3)
@@ -495,7 +497,7 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
     (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) (fun _ _ ↦ rfl) a
   have hw : CMDiff 1 (fun x ↦ (⟨x, (v + a • W) x⟩ : TangentBundle I M)) :=
     (hv.add_section hW.const_smul_section).of_le (by simp)
-  obtain ⟨hw_axis, hw_deriv⟩ := flowOf_eq_symm_smul_of_axis hn φ hpφ hφp hw hF (fun y hy ↦ by
+  obtain ⟨hw_axis, hw_deriv⟩ := φ.flowOf_eq_symm_smul_of_axis hn hpφ hφp hw hF (fun y hy ↦ by
     rw [Pi.add_apply, Pi.smul_apply, map_add, map_smul, hφv y hy, hWφ y hy]
     -- The tangent spaces of `E` are definitionally `E`, so the sums agree by `rfl`.
     rfl) hσ.le (fun t ht ↦ (hrO (hball t ht)).1) hF_axis hF_deriv
