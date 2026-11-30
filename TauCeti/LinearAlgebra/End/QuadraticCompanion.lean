@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Prod
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # The companion operator of a quadratic with operator coefficients
@@ -26,8 +27,8 @@ quadratic splits as `(X - a)(X - b)` with commuting `a` and `b`, the companion o
 This is the operator through which Boxer, Calegari, Gee and Pilloni double ordinary forms of
 weight two on Hilbert–Siegel varieties: with `T` the Klingen operator and `U` the second `U`
 operator at a place above `p`, the doubling map `(f, g) ↦ f + Z g` intertwines `C` with the
-Iwahori operator, and the eigenvector description above turns an eigenvector of `C` in its kernel
-into an eigenform `f` with `T f = ξ f + ξ⁻¹ U f`.
+Iwahori operator, and the eigenvector description above turns an eigenvector of `C` in the kernel
+of the doubling map into an eigenform `f` with `T f = ξ f + ξ⁻¹ U f`.
 
 ## Main declarations
 
@@ -40,10 +41,10 @@ into an eigenform `f` with `T f = ξ f + ξ⁻¹ U f`.
 * `Module.End.quadraticCompanionUnit`: for a unit `U`, the companion operator as a unit, with
   inverse `(x, y) ↦ (-y, U⁻¹ x + U⁻¹ (T y))`.
 * `Module.End.isUnit_quadraticCompanion_iff`: `C` is invertible exactly when `U` is.
-* `Module.End.quadraticCompanion_apply_eq_prodMap_apply_iff` and
-  `Module.End.mem_eigenspace_quadraticCompanion_iff`: the eigenvectors of `C` for an invertible
-  endomorphism, respectively an invertible scalar, are the graphs `(f, -ξ⁻¹ f)` with
-  `T f = ξ f + ξ⁻¹ U f`.
+* `Module.End.quadraticCompanion_apply_eq_prodMap_apply_iff`: the eigenvectors of `C` for an
+  invertible endomorphism `ξ` are the graphs `(f, -ξ⁻¹ f)` with `T f = ξ f + U (ξ⁻¹ f)`.
+* `Module.End.mem_eigenspace_quadraticCompanion_iff`: the eigenvectors of `C` for an invertible
+  scalar `ξ` are the graphs `(f, -ξ⁻¹ f)` with `T f = ξ f + ξ⁻¹ U f`.
 
 ## References
 
@@ -113,14 +114,8 @@ def quadraticCompanionUnit (T : Module.End R M) (U : (Module.End R M)ˣ) :
     (Module.End R (M × M))ˣ where
   val := quadraticCompanion T U
   inv := (-LinearMap.snd R M M).prod (↑U⁻¹ ∘ₗ (LinearMap.fst R M M + T ∘ₗ LinearMap.snd R M M))
-  val_inv := by
-    have h (m : M) : (U : Module.End R M) ((↑U⁻¹ : Module.End R M) m) = m := by
-      rw [← mul_apply_eq_comp, Units.mul_inv, one_apply_eq_self]
-    ext z <;> simp [h]
-  inv_val := by
-    have h (m : M) : (↑U⁻¹ : Module.End R M) ((U : Module.End R M) m) = m := by
-      rw [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self]
-    ext z <;> simp [h]
+  val_inv := by ext z <;> simp
+  inv_val := by ext z <;> simp
 
 /-- The underlying endomorphism of `quadraticCompanionUnit T U` is the companion operator. -/
 @[simp]
@@ -155,21 +150,17 @@ theorem quadraticCompanion_apply_eq_prodMap_apply_iff {T U : Module.End R M}
       z.2 = -(↑ξ⁻¹ : Module.End R M) z.1 ∧
         T z.1 = (ξ : Module.End R M) z.1 + U ((↑ξ⁻¹ : Module.End R M) z.1) := by
   obtain ⟨f, g⟩ := z
-  have hξ : ∀ m : M, (ξ : Module.End R M) ((↑ξ⁻¹ : Module.End R M) m) = m := fun m ↦ by
-    rw [← mul_apply_eq_comp, Units.mul_inv, one_apply_eq_self]
-  have hξ' : ∀ m : M, (↑ξ⁻¹ : Module.End R M) ((ξ : Module.End R M) m) = m := fun m ↦ by
-    rw [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self]
   simp only [quadraticCompanion_apply, prodMap_apply, Prod.mk.injEq]
   constructor
   · rintro ⟨h₁, h₂⟩
     have hg : g = -(↑ξ⁻¹ : Module.End R M) f := by
-      rw [← map_neg (↑ξ⁻¹ : Module.End R M) f, h₂, hξ']
+      rw [← map_neg (↑ξ⁻¹ : Module.End R M) f, h₂, units_inv_apply_apply]
     refine ⟨hg, ?_⟩
     rw [hg, map_neg] at h₁
     rw [← h₁]
     abel
   · rintro ⟨hg, hT⟩
-    refine ⟨?_, by rw [hg, map_neg, hξ]⟩
+    refine ⟨?_, by rw [hg, map_neg, units_apply_inv_apply]⟩
     rw [hT, hg, map_neg]
     abel
 
