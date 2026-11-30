@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Basic
+import Mathlib.LinearAlgebra.Reflection
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 
 /-!
@@ -37,9 +38,10 @@ hyperbolic distance. This is the coordinate form of `TauCeti.hyperboloid` for
 
 ## Implementation notes
 
-Transitivity is proved with Lorentz reflections `v ↦ v - (2 [u, v] / [u, u]) u`: for `x ∈ ℍⁿ` the
-product of the reflections in `x + o` and in `o` maps `o` to `x`, has determinant `1`
-(`TauCeti.det_one_sub_vecMulVec`), preserves the Lorentz form and maps `ℍⁿ` onto itself.
+Transitivity is proved with Lorentz reflections `v ↦ v - (2 [u, v] / [u, u]) u`, the matrices of
+`Module.reflection`: for `x ∈ ℍⁿ` the product of the reflections in `x + o` and in `o` maps `o`
+to `x`, has determinant `1` (`TauCeti.det_one_sub_vecMulVec`), preserves the Lorentz form and
+maps `ℍⁿ` onto itself.
 
 The definitions and the proofs of transitivity and invariance are adapted from lean-SFVK
 (<https://github.com/bjbraams/lean-SFVK>): `SFVK/RankOne/Basic/Hyperbolic.lean` (the
@@ -108,11 +110,13 @@ theorem basePoint_def (n : ℕ) : basePoint n = Pi.single 0 1 := by
   rw [basePoint]
 
 /-- Pairing with the base point gives the time coordinate: `[o, x] = x₀`. -/
+@[simp]
 theorem lorentz_basePoint_left {n : ℕ} (x : Fin (n + 1) → ℝ) :
     lorentz (basePoint n) x = x 0 := by
   simp [lorentz_def, basePoint_def, Fin.succ_ne_zero]
 
 /-- The base point lies in `ℍⁿ`. -/
+@[simp]
 theorem basePoint_mem_hyperboloid (n : ℕ) : basePoint n ∈ hyperboloid n := by
   rw [mem_hyperboloid, lorentz_basePoint_left]
   simp [basePoint_def]
@@ -126,6 +130,7 @@ theorem hyperbolicDist_def {n : ℕ} (x y : Fin (n + 1) → ℝ) :
   rw [hyperbolicDist]
 
 /-- The distance from the base point is `d(o, x) = arcosh x₀`. -/
+@[simp]
 theorem hyperbolicDist_basePoint_left {n : ℕ} (x : Fin (n + 1) → ℝ) :
     hyperbolicDist (basePoint n) x = Real.arcosh (x 0) := by
   rw [hyperbolicDist_def, lorentz_basePoint_left]
@@ -151,8 +156,9 @@ private theorem time_mul_sq {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hy
   have hx1 := hx.1
   have hy1 := hy.1
   rw [lorentz_def] at hx1 hy1
-  rw [mul_mul_mul_comm, show x 0 * x 0 = 1 + ∑ i : Fin n, x i.succ * x i.succ by linarith,
-    show y 0 * y 0 = 1 + ∑ i : Fin n, y i.succ * y i.succ by linarith]
+  have hxx : x 0 * x 0 = 1 + ∑ i : Fin n, x i.succ * x i.succ := by linarith
+  have hyy : y 0 * y 0 = 1 + ∑ i : Fin n, y i.succ * y i.succ := by linarith
+  rw [mul_mul_mul_comm, hxx, hyy]
 
 /-- **The reverse Cauchy–Schwarz inequality** on `ℍⁿ`: `[x, y] ≥ 1`. -/
 theorem one_le_lorentz {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)
@@ -174,7 +180,8 @@ theorem lorentz_eq_one_iff {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyp
   have hab := time_mul_sq hx hy
   have hd : 0 ≤ ∑ i : Fin n, (x i.succ - y i.succ) ^ 2 := by positivity
   rw [lorentz_def] at h
-  rw [show x 0 * y 0 = 1 + ∑ i : Fin n, x i.succ * y i.succ by linarith] at hab
+  have hxy : x 0 * y 0 = 1 + ∑ i : Fin n, x i.succ * y i.succ := by linarith
+  rw [hxy] at hab
   -- the spatial parts agree
   have hz : ∑ i : Fin n, (x i.succ - y i.succ) ^ 2 = 0 := by nlinarith
   have hsp (i : Fin n) : x i.succ = y i.succ := by
@@ -292,6 +299,7 @@ theorem orbitMap_one (n : ℕ) : orbitMap n 1 = basePoint n := by
   simp [orbitMap_def]
 
 /-- The orbit map takes values in `ℍⁿ`. -/
+@[simp]
 theorem orbitMap_mem_hyperboloid (n : ℕ) (g : lorentzGroup n) : orbitMap n g ∈ hyperboloid n :=
   mulVec_mem_hyperboloid g (basePoint_mem_hyperboloid n)
 
@@ -306,26 +314,47 @@ private theorem signedCoordinates_dotProduct {n : ℕ} (x y : Fin (n + 1) → �
   simp only [signedCoordinates, dotProduct, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
     neg_mul, Finset.sum_neg_distrib, lorentz_def, sub_eq_add_neg]
 
-/-- The Lorentz reflection `v ↦ v - (2 [u, v] / [u, u]) u` in a non-null vector `u`. -/
-private noncomputable def reflection {n : ℕ} (u : Fin (n + 1) → ℝ) :
-    Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
-  1 - vecMulVec u ((2 / lorentz u u) • signedCoordinates u)
+/-- The linear functional `v ↦ 2 [u, v] / [u, u]`. -/
+private noncomputable def reflectionDual {n : ℕ} (u : Fin (n + 1) → ℝ) :
+    Module.Dual ℝ (Fin (n + 1) → ℝ) :=
+  dotProductBilin ℝ ℝ ((2 / lorentz u u) • signedCoordinates u)
 
-private theorem reflection_mulVec {n : ℕ} (u v : Fin (n + 1) → ℝ) :
-    reflection u *ᵥ v = v - ((2 / lorentz u u) * lorentz u v) • u := by
-  rw [reflection, sub_mulVec, one_mulVec, vecMulVec_mulVec, smul_dotProduct,
-    signedCoordinates_dotProduct, smul_eq_mul, op_smul_eq_smul]
+private theorem reflectionDual_apply {n : ℕ} (u v : Fin (n + 1) → ℝ) :
+    reflectionDual u v = 2 / lorentz u u * lorentz u v := by
+  rw [reflectionDual, dotProductBilin_apply_apply, smul_dotProduct, signedCoordinates_dotProduct,
+    smul_eq_mul]
+
+private theorem reflectionDual_self {n : ℕ} {u : Fin (n + 1) → ℝ} (hu : lorentz u u ≠ 0) :
+    reflectionDual u u = 2 := by
+  rw [reflectionDual_apply]
+  field_simp
+
+/-- The matrix of the Lorentz reflection `v ↦ v - (2 [u, v] / [u, u]) u` in a non-null vector
+`u`, the coordinate form of `Module.reflection`. -/
+private noncomputable def reflection {n : ℕ} {u : Fin (n + 1) → ℝ} (hu : lorentz u u ≠ 0) :
+    Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
+  LinearMap.toMatrix' (Module.reflection (reflectionDual_self hu)).toLinearMap
+
+private theorem reflection_mulVec {n : ℕ} {u : Fin (n + 1) → ℝ} (hu : lorentz u u ≠ 0)
+    (v : Fin (n + 1) → ℝ) :
+    reflection hu *ᵥ v = v - ((2 / lorentz u u) * lorentz u v) • u := by
+  rw [reflection, LinearMap.toMatrix'_mulVec, LinearEquiv.coe_coe, Module.reflection_apply,
+    reflectionDual_apply]
 
 private theorem det_reflection {n : ℕ} {u : Fin (n + 1) → ℝ} (hu : lorentz u u ≠ 0) :
-    (reflection u).det = -1 := by
-  rw [reflection, det_one_sub_vecMulVec, smul_dotProduct, signedCoordinates_dotProduct,
-    smul_eq_mul]
+    (reflection hu).det = -1 := by
+  -- In coordinates the reflection is `1 - u wᵀ` with `w ⬝ v = 2 [u, v] / [u, u]`.
+  have h : reflection hu = 1 - vecMulVec u ((2 / lorentz u u) • signedCoordinates u) :=
+    ext_of_mulVec_single fun i ↦ by
+      rw [reflection_mulVec, sub_mulVec, one_mulVec, vecMulVec_mulVec, smul_dotProduct,
+        signedCoordinates_dotProduct, smul_eq_mul, op_smul_eq_smul]
+  rw [h, det_one_sub_vecMulVec, smul_dotProduct, signedCoordinates_dotProduct, smul_eq_mul]
   field_simp
   ring
 
 private theorem lorentz_reflection_mulVec {n : ℕ} {u : Fin (n + 1) → ℝ} (hu : lorentz u u ≠ 0)
     (v w : Fin (n + 1) → ℝ) :
-    lorentz (reflection u *ᵥ v) (reflection u *ᵥ w) = lorentz v w := by
+    lorentz (reflection hu *ᵥ v) (reflection hu *ᵥ w) = lorentz v w := by
   simp only [reflection_mulVec, lorentz_sub_left, lorentz_sub_right, lorentz_smul_left,
     lorentz_smul_right, lorentz_comm v u]
   field_simp
@@ -333,13 +362,9 @@ private theorem lorentz_reflection_mulVec {n : ℕ} {u : Fin (n + 1) → ℝ} (h
 
 private theorem reflection_mulVec_reflection_mulVec {n : ℕ} {u : Fin (n + 1) → ℝ}
     (hu : lorentz u u ≠ 0) (v : Fin (n + 1) → ℝ) :
-    reflection u *ᵥ (reflection u *ᵥ v) = v := by
-  simp only [reflection_mulVec, lorentz_sub_right, lorentz_smul_right]
-  have hcoeff : 2 / lorentz u u * (lorentz u v - 2 / lorentz u u * lorentz u v * lorentz u u) =
-      -(2 / lorentz u u * lorentz u v) := by
-    field_simp
-    ring
-  rw [hcoeff, neg_smul, sub_neg_eq_add, sub_add_cancel]
+    reflection hu *ᵥ (reflection hu *ᵥ v) = v := by
+  rw [reflection, LinearMap.toMatrix'_mulVec, LinearMap.toMatrix'_mulVec]
+  exact Module.involutive_reflection _ v
 
 /-- A vector with `[y, y] = 1` that pairs positively with a point of `ℍⁿ` lies in `ℍⁿ`. -/
 private theorem mem_hyperboloid_of_lorentz_pos {n : ℕ} {x y : Fin (n + 1) → ℝ}
@@ -381,19 +406,19 @@ private theorem exists_mem_lorentzGroup_mulVec_basePoint {n : ℕ} {x : Fin (n +
     ring
   have ho₀ : lorentz o o ≠ 0 := by rw [hoo]; norm_num
   have hu₀ : lorentz (x + o) (x + o) ≠ 0 := by rw [huu]; linarith [hx.2]
-  refine ⟨reflection (x + o) * reflection o, ?_, fun y z ↦ ?_, fun z ↦ ⟨reflection o *ᵥ
-    (reflection (x + o) *ᵥ z), ?_⟩, ?_⟩
+  refine ⟨reflection hu₀ * reflection ho₀, ?_, fun y z ↦ ?_, fun z ↦ ⟨reflection ho₀ *ᵥ
+    (reflection hu₀ *ᵥ z), ?_⟩, ?_⟩
   · rw [det_mul, det_reflection hu₀, det_reflection ho₀]
     norm_num
   · rw [← mulVec_mulVec, ← mulVec_mulVec, lorentz_reflection_mulVec hu₀,
       lorentz_reflection_mulVec ho₀]
   · rw [← mulVec_mulVec, reflection_mulVec_reflection_mulVec ho₀,
       reflection_mulVec_reflection_mulVec hu₀]
-  · have hRo : reflection o *ᵥ o = -o := by
+  · have hRo : reflection ho₀ *ᵥ o = -o := by
       rw [reflection_mulVec, hoo]
       norm_num
       module
-    have hRu : reflection (x + o) *ᵥ o = -x := by
+    have hRu : reflection hu₀ *ᵥ o = -x := by
       have hc : 2 / (2 * (x 0 + 1)) * (x 0 + 1) = 1 := by
         have : x 0 + 1 ≠ 0 := by linarith [hx.2]
         field_simp
