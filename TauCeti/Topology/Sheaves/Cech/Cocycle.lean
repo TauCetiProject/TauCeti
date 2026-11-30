@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Category.ModuleCat.Products
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.CategoryTheory.Limits.Lattice
 public import Mathlib.Topology.Sheaves.Presheaf
+public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
 public import TauCeti.Topology.Sheaves.Presheaf
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Degree one Čech cohomology of a cover as cocycles modulo coboundaries
@@ -62,6 +64,9 @@ the Čech complex exist. For `ι = Fin 2` this allows modules in any universe.
   `TauCeti.Topology.CechOne.cocyclesMap₁OfHom_comp`: the maps of cocycles are functorial; they
   send coboundaries to coboundaries (`TauCeti.Topology.CechOne.cocyclesMap₁_coboundary`) and
   commute with each other (`TauCeti.Topology.CechOne.cocyclesMap₁OfHom_comp_cocyclesMap₁`).
+* `TauCeti.Topology.CechOne.exists_d₀₁_eq_of_d₀₁_eq_cochainsMap₁`: for a sheaf, a cocycle whose
+  restriction along a refinement by an open cover is a coboundary is already a coboundary; that is,
+  refinement is injective in degree one (Forster, Lemma 12.4).
 * `TauCeti.Topology.CechOne.toHomology_cocyclesMap₁`: compatibility with the map
   `HomologicalComplex.homologyMap (TauCeti.CategoryTheory.cechComplexMap P φ) 1` on Čech
   cohomology induced by a refinement `φ`.
@@ -81,7 +86,7 @@ the Čech complex exist. For `ι = Fin 2` this allows modules in any universe.
 ## References
 
 * O. Forster, *Lectures on Riemann Surfaces*, Graduate Texts in Mathematics 81, Springer, 1981,
-  §12.
+  §12, including Lemma 12.4 for the injectivity of refinement in degree one.
 -/
 
 public section
@@ -312,6 +317,61 @@ theorem cocyclesMap₁_comp : cocyclesMap₁ (P := P) (ψ ≫ φ) = cocyclesMap�
   simp only [cocyclesMap₁_apply_coe, LinearMap.comp_apply, cochainsMap₁_comp]
 
 end Refinement
+
+section Sheaf
+
+/-! For a sheaf, the gluing of local sections shows that restriction of cocycles along a
+refinement by an open cover detects coboundaries (Forster, §12, Lemma 12.4). -/
+
+variable {R : Type u} [Ring R]
+
+/-- **Refinement is injective in degree one.** Let `F` be a sheaf of modules on `X`, `c` a cocycle
+of `F` for a family of opens `U`, and `φ` a refinement of `U` by an open cover `V` of `X`. If the
+restriction of `c` along `φ` is a coboundary, then `c` is already a coboundary for `U`. -/
+theorem exists_d₀₁_eq_of_d₀₁_eq_cochainsMap₁ (F : TopCat.Sheaf (ModuleCat.{u} R) X)
+    {ι κ : Type w} {U : ι → Opens X} {V : κ → Opens X} (hV : IsOpenCover V)
+    (φ : FormalCoproduct.mk κ V ⟶ FormalCoproduct.mk ι U) {c : ∀ i j, F.obj.obj (op (U i ⊓ U j))}
+    (hc : c ∈ cocycles₁ F.obj U) {b : ∀ k, F.obj.obj (op (V k))}
+    (hb : d₀₁ F.obj V b = cochainsMap₁ φ c) :
+    ∃ a, d₀₁ F.obj U a = c := by
+  have hle (i : ι) (k : κ) : V k ⊓ U i ≤ U (φ.f k) ⊓ U i := inf_le_inf_right _ (leOfHom (φ.φ k))
+  -- over `U i`, the sections `b k + c (φ.f k) i` on the pieces `V k ⊓ U i` glue
+  let s (i : ι) (k : κ) : F.obj.obj (op (V k ⊓ U i)) :=
+    F.obj.map (homOfLE inf_le_left).op (b k) + F.obj.map (homOfLE (hle i k)).op (c (φ.f k) i)
+  have hcover (W : Opens X) : W ≤ ⨆ k, V k ⊓ W := fun z hz ↦ by
+    obtain ⟨k, hk⟩ := Opens.mem_iSup.mp (hV.symm ▸ Set.mem_univ z : z ∈ ⨆ k, V k)
+    exact Opens.mem_iSup.mpr ⟨k, hk, hz⟩
+  have hcompat (i : ι) : TopCat.Presheaf.IsCompatible F.obj (fun k ↦ V k ⊓ U i) (s i) := by
+    intro k l
+    have e₁ := congrArg (F.obj.map (homOfLE (inf_le_inf inf_le_left inf_le_left :
+      (V k ⊓ U i) ⊓ (V l ⊓ U i) ≤ V k ⊓ V l)).op) (congrFun (congrFun hb k) l)
+    have e₂ := map_sub_map_add_map_eq_zero hc (i := φ.f k) (j := φ.f l) (k := i)
+      (W := (V k ⊓ U i) ⊓ (V l ⊓ U i)) (le_inf (le_inf (inf_le_left.trans ((hle i k).trans
+        inf_le_left)) (inf_le_right.trans ((hle i l).trans inf_le_left)))
+        (inf_le_left.trans inf_le_right))
+    simp only [s, Opens.infLELeft, Opens.infLERight, d₀₁_apply, cochainsMap₁_apply, map_add,
+      map_sub, ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
+      at e₁ e₂ ⊢
+    linear_combination (norm := abel) -e₁ - e₂
+  choose a ha using fun i ↦ (F.existsUnique_gluing' (fun k ↦ V k ⊓ U i) (U i)
+    (fun _ ↦ homOfLE inf_le_right) (hcover (U i)) (s i) (hcompat i)).exists
+  refine ⟨a, funext fun i ↦ funext fun j ↦ ?_⟩
+  -- compare `a j - a i` with `c i j` on the pieces `V k ⊓ (U i ⊓ U j)`
+  refine F.eq_of_locally_eq' (fun k ↦ V k ⊓ (U i ⊓ U j)) _ (fun _ ↦ homOfLE inf_le_right)
+    (hcover _) _ _ fun k ↦ ?_
+  have e₁ := congrArg (F.obj.map (homOfLE (inf_le_inf_left _ inf_le_left :
+    V k ⊓ (U i ⊓ U j) ≤ V k ⊓ U i)).op) (ha i k)
+  have e₂ := congrArg (F.obj.map (homOfLE (inf_le_inf_left _ inf_le_right :
+    V k ⊓ (U i ⊓ U j) ≤ V k ⊓ U j)).op) (ha j k)
+  have e₃ := map_sub_map_add_map_eq_zero hc (i := φ.f k) (j := i) (k := j)
+    (W := V k ⊓ (U i ⊓ U j)) (le_inf (le_inf (inf_le_left.trans (leOfHom (φ.φ k)))
+      (inf_le_right.trans inf_le_left)) (inf_le_right.trans inf_le_right))
+  simp only [s, d₀₁_apply, map_add, map_sub, ← ConcreteCategory.comp_apply, ← Functor.map_comp,
+    ← op_comp, homOfLE_comp] at e₁ e₂ ⊢
+  rw [e₁, e₂]
+  linear_combination (norm := abel) -e₃
+
+end Sheaf
 
 section Presheaf
 
