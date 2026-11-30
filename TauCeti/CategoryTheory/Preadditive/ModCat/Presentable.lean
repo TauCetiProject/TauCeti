@@ -75,10 +75,12 @@ section EssentiallySmall
 
 variable [EssentiallySmall.{v} C]
 
-private noncomputable abbrev smallYoneda : SmallModel.{v} C ⥤ ModCat.{v} C :=
+/-- The Yoneda embedding indexed by a small model of the source category. -/
+noncomputable abbrev smallYoneda : SmallModel.{v} C ⥤ ModCat.{v} C :=
   (equivSmallModel.{v} C).inverse ⋙ yoneda C
 
-private lemma isStrongGenerator_smallYoneda :
+/-- The representable modules indexed by a small model form a strong generator of `ModCat C`. -/
+lemma isStrongGenerator_smallYoneda :
     (ObjectProperty.ofObj (smallYoneda (C := C)).obj).IsStrongGenerator := by
   have hsep : (ObjectProperty.ofObj (smallYoneda (C := C)).obj).IsSeparating := by
     intro F G f g h
@@ -90,7 +92,8 @@ private lemma isStrongGenerator_smallYoneda :
   exact ObjectProperty.isStrongGenerator_iff.2
     ⟨hsep, fun _ _ i _ hi ↦ (hsep.isDetecting.isIso_iff_of_mono i).2 hi⟩
 
-private lemma smallYoneda_le_isCardinalPresentable :
+/-- Every module in the small Yoneda family is finitely presentable. -/
+lemma smallYoneda_le_isCardinalPresentable :
     ObjectProperty.ofObj (smallYoneda (C := C)).obj ≤
       isCardinalPresentable (ModCat.{v} C) Cardinal.aleph0.{v} := by
   rintro _ ⟨X⟩
