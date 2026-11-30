@@ -14,8 +14,8 @@ import Mathlib.RingTheory.LocalProperties.Reduced
 # Normality from the Hartogs property
 
 Let `W` be an open subset of `Spec B` such that every section of `Spec B` over `W` comes from a
-unique element of `B`, and such that `B_q` is an integrally closed domain at every point `q` of `W`.
-Then `B` is integrally closed in each localization `E` of `B` at nonzerodivisors. Indeed, an
+unique element of `B`, and such that `B_q` is integrally closed at every point `q` of `W`. Then `B`
+is integrally closed in each localization `E` of `B` at nonzerodivisors. Indeed, an
 element `x / t` of `E` which is integral over `B` lies in `B_q` for every `q ∈ W`, these local
 fractions glue to a section of `Spec B` over `W`, and the element `c` of `B` restricting to this
 section satisfies `c t = x`, because `c t - x` vanishes at every point of `W`.
@@ -78,8 +78,7 @@ private theorem mul_mul_eq_of_mul_eq_mul {t x b₁ u₁ w₁ b₂ u₂ w₂ : B}
 `Spec B` viewed on the topological space `PrimeSpectrum B`. -/
 private theorem isIntegrallyClosedIn_of_toOpenₗ_bijective (hT : T ≤ B⁰)
     (U : Opens (PrimeSpectrum.Top B))
-    (hU : ∀ p : PrimeSpectrum B, p ∈ U → IsDomain (Localization.AtPrime p.asIdeal) ∧
-      IsIntegrallyClosed (Localization.AtPrime p.asIdeal))
+    (hU : ∀ p : PrimeSpectrum B, p ∈ U → IsIntegrallyClosed (Localization.AtPrime p.asIdeal))
     (hbij : Function.Bijective (toOpenₗ B B U)) :
     IsIntegrallyClosedIn B E := by
   refine isIntegrallyClosedIn_iff.mpr ⟨IsLocalization.injective E hT, fun {e} he ↦ ?_⟩
@@ -87,7 +86,7 @@ private theorem isIntegrallyClosedIn_of_toOpenₗ_bijective (hT : T ≤ B⁰)
   -- At each point `q` of `U`, `x / t` is a fraction `b q / u q` of `B_q`.
   have key (q : U) : ∃ b u w : B, u ∉ q.val.asIdeal ∧ w ∉ q.val.asIdeal ∧
       w * (b * t) = w * (u * x) := by
-    obtain ⟨_, _⟩ := hU q.val q.property
+    have := hU q.val q.property
     exact IsLocalization.exists_mul_eq_mul_of_isIntegral_mk' hT x t he q.val.asIdeal.primeCompl
   choose b u w hu hw hbu using key
   -- These fractions glue to a section of `Spec B` over `U`.
@@ -126,12 +125,11 @@ private theorem isIntegrallyClosedIn_of_toOpenₗ_bijective (hT : T ≤ B⁰)
   linear_combination (w q * t) * hv + v * hbu q
 
 /-- Let `W` be an open subset of `Spec B` such that restriction of sections of `Spec B` to `W` is
-bijective and `B_q` is an integrally closed domain at every point `q` of `W`. Then `B` is
-integrally closed in every localization of `B` at a submonoid of nonzerodivisors. -/
+bijective and `B_q` is integrally closed at every point `q` of `W`. Then `B` is integrally closed
+in every localization of `B` at a submonoid of nonzerodivisors. -/
 theorem isIntegrallyClosedIn_of_presheaf_map_leTop_bijective (hT : T ≤ B⁰)
     (W : (Spec (.of B)).Opens)
-    (hW : ∀ p : PrimeSpectrum B, p ∈ W → IsDomain (Localization.AtPrime p.asIdeal) ∧
-      IsIntegrallyClosed (Localization.AtPrime p.asIdeal))
+    (hW : ∀ p : PrimeSpectrum B, p ∈ W → IsIntegrallyClosed (Localization.AtPrime p.asIdeal))
     (hbij : Function.Bijective ((Spec (.of B)).presheaf.map W.leTop.op)) :
     IsIntegrallyClosedIn B E :=
   isIntegrallyClosedIn_of_toOpenₗ_bijective hT W hW
@@ -156,11 +154,10 @@ theorem isReduced_of_presheaf_map_leTop_injective (W : (Spec (.of B)).Opens)
     (LocalizedModule.zero_mk 1)
 
 /-- Let `W` be an open subset of `Spec B` such that restriction of sections of `Spec B` to `W` is
-bijective and `B_q` is an integrally closed domain at every point `q` of `W`. Then `B` is
-integrally closed in its total ring of fractions. -/
+bijective and `B_q` is integrally closed at every point `q` of `W`. Then `B` is integrally closed
+in its total ring of fractions. -/
 theorem isIntegrallyClosed_of_presheaf_map_leTop_bijective (W : (Spec (.of B)).Opens)
-    (hW : ∀ p : PrimeSpectrum B, p ∈ W → IsDomain (Localization.AtPrime p.asIdeal) ∧
-      IsIntegrallyClosed (Localization.AtPrime p.asIdeal))
+    (hW : ∀ p : PrimeSpectrum B, p ∈ W → IsIntegrallyClosed (Localization.AtPrime p.asIdeal))
     (hbij : Function.Bijective ((Spec (.of B)).presheaf.map W.leTop.op)) :
     IsIntegrallyClosed B :=
   (isIntegrallyClosed_iff_isIntegrallyClosedIn (FractionRing B)).mpr
@@ -205,7 +202,8 @@ theorem isDomain_and_isIntegrallyClosed_localization_atPrime_of_isEtaleAt {A : T
       (Localization (Algebra.algebraMapSubmonoid B A⁰))).toRingHom
     (IsLocalization.algEquiv _ _ _).injective
   -- `B` is integrally closed in `E`, so it is normal.
-  have := isIntegrallyClosedIn_of_presheaf_map_leTop_bijective (E := E) hT W hW hbij
+  have := isIntegrallyClosedIn_of_presheaf_map_leTop_bijective (E := E) hT W
+    (fun p hp ↦ (hW p hp).2) hbij
   exact ⟨IsIntegrallyClosedIn.isDomain_localization_atPrime E q,
     IsIntegrallyClosedIn.isIntegrallyClosed_localization_atPrime E q⟩
 
