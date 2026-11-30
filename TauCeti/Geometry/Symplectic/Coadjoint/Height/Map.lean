@@ -73,7 +73,7 @@ theorem orbitMap_comp_groupLieAlgebraMap_apply_eq_comp :
         φ.coadjointOrbitQuotientMap hdφ ν := by
   funext x
   rw [← φ.orbitMap_coadjointOrbitQuotientMap_comp_groupLieAlgebraMap hdφ ν x]
-  rfl
+  simp only [Function.comp_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
 
 variable {ν ξ}
   {x : K ⧸ (coadjointRepresentation ℝ J K).stabilizer
@@ -167,12 +167,8 @@ theorem isMorse_orbitMap_comp_groupLieAlgebraMap_apply_iff
           (ν.comp (φ.groupLieAlgebraMap J I).toLinearMap) y ξ) ↔
       IsMorse 𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y (φ.groupLieAlgebraMap J I ξ)) := by
-  refine ⟨fun h ↦ ?_, φ.isMorse_orbitMap_comp_groupLieAlgebraMap_apply hdφ⟩
-  -- Push the height forward along the inverse of the diffeomorphism of coadjoint orbits.
-  have h' := h.comp_isLocalDiffeomorph
-    (φ.coadjointOrbitDiffeomorph hdφ ν hφ).symm.isLocalDiffeomorph
-  rwa [φ.orbitMap_comp_groupLieAlgebraMap_apply_eq_comp hdφ,
-    ← φ.coe_coadjointOrbitDiffeomorph hdφ ν hφ, Function.comp_assoc, ← Diffeomorph.coe_trans,
-    Diffeomorph.symm_trans_self, Diffeomorph.coe_refl, Function.comp_id] at h'
+  rw [φ.orbitMap_comp_groupLieAlgebraMap_apply_eq_comp hdφ,
+    ← φ.coe_coadjointOrbitDiffeomorph hdφ ν hφ]
+  exact isMorse_comp_diffeomorph_iff _
 
 end MonoidHom
