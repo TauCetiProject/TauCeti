@@ -185,19 +185,6 @@ theorem fromPath_eq_one_iff_degree_map_sphericalPendulumDirection_eq_zero
     FundamentalGroup.map_fromPath, Circle.fundamentalGroupMulEquiv_fromPath, ← ofAdd_zero,
     Multiplicative.ofAdd.apply_eq_iff_eq]
 
-/-- A loop of regular values is homotopic to the `k`-th power of a loop of degree one, where `k`
-is its own degree. -/
-private theorem fromPath_eq_zpow_of_degree_eq_one {x₀ : sphericalPendulumRegularValues}
-    {c : Path x₀ x₀} (hc : Circle.degree (c.map sphericalPendulumDirection.continuous) = 1)
-    (ℓ : Path x₀ x₀) :
-    FundamentalGroup.fromPath (.mk ℓ) = FundamentalGroup.fromPath (.mk c) ^
-      Circle.degree (ℓ.map sphericalPendulumDirection.continuous) := by
-  rw [← (fundamentalGroup_map_sphericalPendulumDirection_bijective x₀).injective.eq_iff,
-    ← (Circle.fundamentalGroupMulEquiv _).injective.eq_iff, map_zpow, map_zpow,
-    FundamentalGroup.map_fromPath, FundamentalGroup.map_fromPath,
-    Circle.fundamentalGroupMulEquiv_fromPath, Circle.fundamentalGroupMulEquiv_fromPath, hc,
-    ← ofAdd_zsmul, smul_eq_mul, mul_one]
-
 /-! ### The monodromy along every loop -/
 
 variable {r : ℝ}
@@ -275,7 +262,9 @@ theorem latticeMonodromy_sphericalPendulum_period_eq_add_zsmul (hr : 0 < r)
         one_zsmul, add_assoc, add_comm (⟨αJ, hJ⟩ : Λ)])
     (Circle.degree (ℓ.map sphericalPendulumDirection.continuous)) 0
   simp only [zero_smul, add_zero, zero_add, smul_eq_mul, mul_one, ← map_zpow,
-    ← fromPath_eq_zpow_of_degree_eq_one hc ℓ, Units.smul_def, Module.End.smul_def] at hpow
+    ← Circle.fromPath_eq_zpow_of_degree_map_eq_one
+      (fundamentalGroup_map_sphericalPendulumDirection_bijective x₀).injective hc ℓ,
+    Units.smul_def, Module.End.smul_def] at hpow
   exact_mod_cast congrArg Subtype.val ((latticeMonodromyHom_apply hL x₀ _ _).symm.trans hpow)
 
 /-- **The linear monodromy of the spherical pendulum is faithful.** Let `B` be the open set of
