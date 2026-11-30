@@ -484,12 +484,15 @@ def genericFiberAut : (K ≃ₐ[R] K) →* (Aut (Over.mk (genericFiberι R K toB
     (genericFiberMap_genericFiberι R _ toBase)
   map_one' := by
     refine MulOpposite.unop_injective (Aut.ext (Iso.ext (Over.OverMorphism.ext ?_)))
-    exact (congrArg (genericFiberMap R · toBase) (AlgHom.ext AlgEquiv.one_apply)).trans
-      (genericFiberMap_id R toBase)
+    simp only [MulOpposite.unop_op, Over.isoMk_hom_left, MulOpposite.unop_one, Aut.one_asIso,
+      Iso.refl_hom, Over.id_left, Over.mk_left, AlgEquiv.aut_one, AlgEquiv.refl_toAlgHom,
+      genericFiberMap_id]
   map_mul' σ τ := by
     refine MulOpposite.unop_injective (Aut.ext (Iso.ext (Over.OverMorphism.ext ?_)))
-    exact (congrArg (genericFiberMap R · toBase) (AlgHom.ext (AlgEquiv.mul_apply σ τ))).trans
-      (genericFiberMap_comp R (τ : K →ₐ[R] K) toBase (σ : K →ₐ[R] K))
+    -- `σ * τ = τ.trans σ` and `(σ * τ)_X = σ_X ≫ τ_X`: the order reverses twice.
+    simp only [MulOpposite.unop_op, Over.isoMk_hom_left, MulOpposite.unop_mul, Aut.mul_asIso,
+      Iso.trans_hom, Over.comp_left, AlgEquiv.aut_mul, ← genericFiberMap_comp]
+    exact congrArg (genericFiberMap R · toBase) (AlgHom.ext (AlgEquiv.trans_apply τ σ))
 
 /-- `σ ∈ Aut_R(K)` acts on `X_K` by the comparison map `genericFiberMap R σ toBase`. -/
 @[simp]

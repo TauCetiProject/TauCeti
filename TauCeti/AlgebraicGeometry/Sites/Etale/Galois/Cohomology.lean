@@ -27,7 +27,7 @@ homomorphisms of short exact sequences of sheaves on `X`.
 
 For a field `k` and `Ω = k^sep = SeparableClosure k`, composing with restriction from the absolute
 Galois group `G_k = Field.absoluteGaloisGroup k` gives the Galois action of `G_k` on the étale
-cohomology `Hⁿ(X_{k^sep}, pr⁻¹ F)` of the geometric fibre of a `k`-scheme. For
+cohomology `Hⁿ(X_{k^sep}, pr⁻¹ F)` of the base change of a `k`-scheme to `k^sep`. For
 `Ω = AlgebraicClosure k` the group `Aut_k(Ω)` is `G_k` itself, and the same construction acts on
 the étale cohomology of the base change of `X` to an algebraic closure of `k`.
 
@@ -120,7 +120,7 @@ variable [HasExt.{w}
   (Sheaf ((genericFiber k (SeparableClosure k) toBase).left.smallEtaleTopology) AddCommGrpCat.{u})]
 variable (F : Sheaf X.smallEtaleTopology AddCommGrpCat.{u})
 
-/-- **The Galois action on the étale cohomology of the geometric fibre.** For a scheme `X` over a
+/-- **The Galois action on the étale cohomology of `X_{k^sep}`.** For a scheme `X` over a
 field `k` and an abelian sheaf `F` on the small étale site of `X`, the left action of the absolute
 Galois group `G_k = Field.absoluteGaloisGroup k` on `Hⁿ(X_{k^sep}, pr⁻¹ F)`, where
 `X_{k^sep} = X ×_{Spec k} Spec k^sep` for the separable closure `k^sep = SeparableClosure k`:
