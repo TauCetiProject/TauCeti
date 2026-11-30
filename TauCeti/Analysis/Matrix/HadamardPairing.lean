@@ -111,8 +111,9 @@ theorem sqrt_hadamardPairing_le_sum {ι A : Type*} {B : A → Type*} [Fintype ι
   exact norm_sum_le _ _
 
 /-- Coefficient sums against a family of vectors are bounded by the Gram pairing: if
-`K - ∑ ρ ∈ R, c ρ (c ρ)ᴴ` is positive semidefinite and `G` agrees with the Gram matrix of `V` on the
-support of `K`, then `∑ ρ ∈ R, ‖∑ p, c ρ p • V p‖ ^ 2` is at most the pairing of `G` and `K`. -/
+`K - ∑ ρ ∈ R, c ρ (c ρ)ᴴ` is positive semidefinite and `G` agrees on the support of `K`
+with the transpose of the Gram matrix of `V`, that is `G p q = ⟪V q, V p⟫`, then
+`∑ ρ ∈ R, ‖∑ p, c ρ p • V p‖ ^ 2` is at most the pairing of `G` and `K`. -/
 theorem sum_norm_sq_le_hadamardPairing {ι α F : Type*} [Fintype ι] [NormedAddCommGroup F]
     [InnerProductSpace ℂ F] (V : ι → F) (c : α → ι → ℂ) (R : Finset α)
     (G K : Matrix ι ι ℂ) (hK : (K - ∑ ρ ∈ R,

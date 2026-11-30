@@ -508,7 +508,7 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
   rw [hrewrite]
   obtain ⟨Th, hTh⟩ := H.periodic fun _ _ => S
   obtain ⟨hJ, hper, hsum⟩ := hTh j.isLt hi Y (fun p hp => fits_of_mem_towerLevel S hp)
-  have he : 0 ≤ 1 + D.error (i + 1) := by linarith [(H.error_mem (i + 1)).1]
+  have he : 0 ≤ 1 + D.error (i + 1) := by linarith [H.error_nonneg (i + 1)]
   have hδ : 0 ≤ D.latticeError C₁ := by
     simpa using H.wave_sum (i + 1) (by omega) hi ∅ (by simp)
   have hb (u : W) (hu : D.letters u ≤ D.letters w + D.exponent) :
@@ -605,9 +605,9 @@ private theorem errorProduct_mono : Monotone (errorProduct D) := by
   intro i j hij
   apply Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.range_mono hij)
   · intro k _
-    linarith [(H.error_mem (k + 1)).1]
+    linarith [H.error_nonneg (k + 1)]
   · intro k _ _
-    linarith [(H.error_mem (k + 1)).1]
+    linarith [H.error_nonneg (k + 1)]
 
 include H in
 private theorem energy_zero (S : Finset Eˣ) (w : W) :
@@ -664,7 +664,7 @@ private theorem finite_iteration (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C₄)
       have hstep := finite_layer H hε h₄ hn S w hw M (fun j _ => hM₀ j)
         (fun j hj u hu => ih j (by omega) (by omega) u hu)
       let B := (1 + D.error (i + 1)) * M i
-      have he : 0 ≤ 1 + D.error (i + 1) := by linarith [(H.error_mem (i + 1)).1]
+      have he : 0 ≤ 1 + D.error (i + 1) := by linarith [H.error_nonneg (i + 1)]
       have hB : 0 ≤ B := mul_nonneg he (hM₀ i)
       have hterm (j : Fin (i + 1)) :
           √((1 + (3 : ℝ) ^ f * D.latticeError C₁) *
@@ -852,8 +852,17 @@ private theorem finite_coefficient_bound {E W F α : Type*} [Field E] [Fintype W
         Tendsto (fun η : ℝ => B * (jmath + η)) (𝓝[>] 0) (𝓝 (B * (jmath + 0))))
   exact ge_of_tendsto hlim <| eventually_mem_nhdsWithin.mono hfinite
 
-/-- The abstract tower inequality, with constants uniform in the height,
-the number of lattice coordinates, the pivot sets, and the coefficients. -/
+/-- The abstract tower inequality. Let `D` be tower data of height `L + 1` satisfying
+`TowerBounds D C₁ C₄ jmath`, let `V` assign a vector of a complex Hilbert space to each point of
+the top level `L + 1`, and let `c ρ` be coefficient families with `∑' p, c ρ p • V p` absolutely
+summable. Assume that for every finite set `R` of indices the top-level kernel dominates
+`∑ ρ ∈ R, c ρ (c ρ)ᴴ` on every finite set of points, and that for small `ε > 0` the top-level
+Gram kernel of the empty string is `⟪V q, V p⟫` wherever the top-level kernel is nonzero. Then
+`∑ ρ ∈ R, ‖∑' p, c ρ p • V p‖ ^ 2` is at most
+`(1 + C * (L + 1) * (C / D.separation) ^ f) * ∏ i < L + 1, (1 + D.error (i + 1)) * jmath`,
+provided `1 ≤ f`, `C' ≤ D.separation` and `L * (C / D.separation) ^ f ≤ 1`. The constants `C`
+and `C'` depend only on `C₁` and `C₄`, so they are uniform in the height, the number of lattice
+coordinates, the pivot sets and the coefficients. -/
 theorem tower_inequality (C₁ C₄ : ℝ) (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C₄) :
     ∃ C C' : ℝ, 1 ≤ C ∧ 1 ≤ C' ∧
       ∀ {E W F α : Type*} [Field E] [Fintype W] [NormedAddCommGroup F]
@@ -887,7 +896,7 @@ theorem tower_inequality (C₁ C₄ : ℝ) (h₁ : 1 ≤ C₁) (h₄ : 1 ≤ C�
   have hP : 0 ≤ errorProduct D (L + 1) := by
     apply Finset.prod_nonneg
     intro i _
-    linarith [(H.error_mem (i + 1)).1]
+    linarith [H.error_nonneg (i + 1)]
   have htend : Tendsto (fun S : Finset Eˣ =>
       ∑ ρ ∈ R, ‖∑ p ∈ towerLevel S (L + 1), c ρ p • V p‖ ^ 2) atTop
       (𝓝 (∑ ρ ∈ R, ‖∑' p, c ρ p • V p‖ ^ 2)) := by
