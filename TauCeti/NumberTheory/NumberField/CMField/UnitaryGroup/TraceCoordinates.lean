@@ -38,7 +38,7 @@ variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [De
 
 /-- The trace of the Hermitian pairing in a definite frame is twice the real Euclidean
 inner product of the archimedean coordinates. -/
-theorem trace_gram_eq_two_inner_archCoords (V : FramedHermitianSpace E (1 : ι → ℤˣ))
+theorem trace_gram_eq_two_mul_inner_archCoords (V : FramedHermitianSpace E (1 : ι → ℤˣ))
     (x y : ι → E) :
     (Algebra.trace ℚ E (star x ⬝ᵥ V.gram *ᵥ y) : ℝ) =
       2 * ⟪V.archCoords x, V.archCoords y⟫ := by
@@ -60,16 +60,15 @@ theorem trace_gram_eq_two_inner_archCoords (V : FramedHermitianSpace E (1 : ι �
       ← star_dotProduct_conjTranspose_mul_mul_mulVec, hA, one_mulVec]
   have hinner : ⟪V.archCoords x, V.archCoords y⟫ =
       ∑ w : InfinitePlace E, ∑ i : ι, ⟪V.archCoords x (i, w), V.archCoords y (i, w)⟫ := by
-    rw [← Fintype.sum_prod_type', PiLp.inner_apply]
-    exact (Equiv.sum_comp (Equiv.prodComm (InfinitePlace E) ι)
-      (fun p ↦ ⟪V.archCoords x p, V.archCoords y p⟫)).symm
+    rw [PiLp.inner_apply, Fintype.sum_prod_type_right]
   rw [← infiniteAdeleTrace_algebraMap, hpair, infiniteAdeleTrace_apply, hinner, Finset.mul_sum]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [((inferInstance : IsTotallyComplex E).isComplex w).mult_eq_two, Nat.cast_ofNat]
   congr 1
   let φ := (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
-  have hφ (a : InfiniteAdeleRing E) : φ a = InfinitePlace.Completion.extensionEmbedding w (a w) :=
-    (rfl)
+  have hφ (a : InfiniteAdeleRing E) :
+      φ a = InfinitePlace.Completion.extensionEmbedding w (a w) := by
+    simp [φ]
   rw [← hφ, RingHom.map_dotProduct, dotProduct, Complex.re_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [Function.comp_apply, Pi.star_apply, hφ,
@@ -81,7 +80,7 @@ theorem trace_gram_eq_two_inner_archCoords (V : FramedHermitianSpace E (1 : ι �
 theorem trace_gram_self_eq_two_mul_vectorLength_sq (V : FramedHermitianSpace E (1 : ι → ℤˣ))
     (x : ι → E) :
     (Algebra.trace ℚ E (star x ⬝ᵥ V.gram *ᵥ x) : ℝ) = 2 * V.vectorLength x ^ 2 := by
-  rw [V.trace_gram_eq_two_inner_archCoords, real_inner_self_eq_norm_sq, vectorLength_def]
+  rw [V.trace_gram_eq_two_mul_inner_archCoords, real_inner_self_eq_norm_sq, vectorLength_def]
 
 variable (V : FramedHermitianSpace E (1 : ι → ℤˣ))
 
@@ -103,18 +102,17 @@ theorem traceCoords_injective : Function.Injective V.traceCoords := by
   exact V.archCoords_injective ((smul_right_injective _ (by positivity : √(2 : ℝ) ≠ 0)) h)
 
 /-- In the normalized coordinates the real inner product is the field trace of the pairing. -/
-theorem inner_traceCoords (x y : ι → E) :
+@[simp] theorem inner_traceCoords (x y : ι → E) :
     ⟪V.traceCoords x, V.traceCoords y⟫ =
       (Algebra.trace ℚ E (star x ⬝ᵥ V.gram *ᵥ y) : ℝ) := by
   rw [traceCoords_apply, traceCoords_apply, real_inner_smul_left, real_inner_smul_right,
-    ← mul_assoc, Real.mul_self_sqrt (by norm_num), trace_gram_eq_two_inner_archCoords]
+    ← mul_assoc, Real.mul_self_sqrt (by norm_num), trace_gram_eq_two_mul_inner_archCoords]
 
 /-- The rational points are dense in the trace coordinates. -/
 theorem denseRange_traceCoords : DenseRange V.traceCoords := by
   let A := V.frame.1
-  let F : (ι → InfiniteAdeleRing E) → EuclideanSpace ℂ (ι × InfinitePlace E) := fun z ↦
-    √(2 : ℝ) • WithLp.toLp 2 (fun p ↦ InfinitePlace.Completion.extensionEmbedding p.2
-      (((↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z) p.1 p.2))
+  let F : (ι → InfiniteAdeleRing E) → EuclideanSpace ℂ (ι × InfinitePlace E) :=
+    fun z ↦ √(2 : ℝ) • V.adeleCoords z
   have hF : Function.Surjective F := by
     intro u
     have h (i : ι) (w : InfinitePlace E) : ∃ z : w.Completion,
@@ -124,29 +122,33 @@ theorem denseRange_traceCoords : DenseRange V.traceCoords := by
     choose z hz using h
     refine ⟨(A : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z, ?_⟩
     ext ⟨i, w⟩
-    simp [F, mulVec_mulVec, hz]
+    simp [F, A, mulVec_mulVec, hz]
   have hcont : Continuous F := by
-    have hc : Continuous fun z : ι → InfiniteAdeleRing E ↦
-        fun p : ι × InfinitePlace E ↦ InfinitePlace.Completion.extensionEmbedding p.2
-          (((↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ z) p.1 p.2) := by
-      refine continuous_pi fun p ↦
-        (InfinitePlace.Completion.isometry_extensionEmbedding p.2).continuous.comp ?_
-      exact (continuous_apply p.2).comp ((continuous_apply p.1).comp
-        (continuous_const.matrix_mulVec continuous_id))
-    exact ((PiLp.continuous_toLp 2 _).comp hc).const_smul (√(2 : ℝ))
+    have h : V.adeleCoords =
+        WithLp.toLp 2 ∘ fun z (p : ι × InfinitePlace E) ↦ V.adeleCoords z p := by
+      funext z
+      exact (WithLp.toLp_ofLp 2 _).symm
+    have hc : Continuous V.adeleCoords := by
+      rw [h]
+      refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun ⟨i, w⟩ ↦ ?_)
+      simp only [adeleCoords_apply]
+      exact (InfinitePlace.Completion.isometry_extensionEmbedding w).continuous.comp
+        ((continuous_apply w).comp ((continuous_apply i).comp
+          (continuous_const.matrix_mulVec continuous_id)))
+    exact hc.const_smul (√(2 : ℝ))
   have hcomp : ⇑V.traceCoords = F ∘ Pi.map (fun _ : ι ↦ algebraMap E (InfiniteAdeleRing E)) := by
     funext x
-    rw [V.traceCoords_apply]
-    congr 1
-    ext ⟨i, w⟩
-    rw [V.archCoords_apply]
-    rfl
+    rw [Function.comp_apply, V.traceCoords_apply, V.archCoords_eq_adeleCoords]
+    have hx : Pi.map (fun _ : ι ↦ algebraMap E (InfiniteAdeleRing E)) x =
+        algebraMap E (InfiniteAdeleRing E) ∘ x :=
+      funext fun i ↦ by rw [Pi.map_apply, Function.comp_apply]
+    rw [hx]
   rw [hcomp]
   exact hF.denseRange.comp (DenseRange.piMap fun _ : ι ↦ InfiniteAdeleRing.denseRange_algebraMap E)
     hcont
 
 /-- The rational bilinear form obtained by taking the trace of the Hermitian pairing. -/
-noncomputable def traceGram : LinearMap.BilinForm ℚ (ι → E) :=
+noncomputable def traceForm : LinearMap.BilinForm ℚ (ι → E) :=
   LinearMap.mk₂ ℚ (fun x y ↦ Algebra.trace ℚ E (star x ⬝ᵥ V.gram *ᵥ y))
     (fun x x' y ↦ by
       apply Rat.cast_injective (α := ℝ)
@@ -164,13 +166,13 @@ noncomputable def traceGram : LinearMap.BilinForm ℚ (ι → E) :=
         ← Rat.cast_smul_eq_qsmul ℝ, real_inner_smul_right])
 
 /-- Evaluate the rational form by taking the trace of the Hermitian pairing. -/
-@[simp] theorem traceGram_apply (x y : ι → E) :
-    V.traceGram x y = Algebra.trace ℚ E (star x ⬝ᵥ V.gram *ᵥ y) := (rfl)
+@[simp] theorem traceForm_apply (x y : ι → E) :
+    V.traceForm x y = Algebra.trace ℚ E (star x ⬝ᵥ V.gram *ᵥ y) := (rfl)
 
 /-- The trace form of a definite framed space is nondegenerate. -/
-theorem nondegenerate_traceGram : V.traceGram.Nondegenerate := by
-  have h (x : ι → E) (hx : V.traceGram x x = 0) : x = 0 := by
-    simpa only [V.traceGram_apply, ← V.inner_traceCoords, Rat.cast_zero, inner_self_eq_zero,
+theorem nondegenerate_traceForm : V.traceForm.Nondegenerate := by
+  have h (x : ι → E) (hx : V.traceForm x x = 0) : x = 0 := by
+    simpa only [V.traceForm_apply, ← V.inner_traceCoords, Rat.cast_zero, inner_self_eq_zero,
       ← V.traceCoords.map_zero, V.traceCoords_injective.eq_iff] using congrArg ((↑) : ℚ → ℝ) hx
   exact ⟨fun x hx ↦ h x (hx x), fun x hx ↦ h x (hx x)⟩
 
@@ -178,9 +180,9 @@ theorem nondegenerate_traceGram : V.traceGram.Nondegenerate := by
 an integer submodule that does not span. -/
 theorem traceCoords_mem_dual_iff (L : Submodule ℤ (ι → E)) (x : ι → E) :
     V.traceCoords x ∈ ZLattice.dual (L.map (V.traceCoords.restrictScalars ℤ)) ↔
-      x ∈ V.traceGram.dualSubmodule L := by
+      x ∈ V.traceForm.dualSubmodule L := by
   rw [ZLattice.mem_dual, LinearMap.BilinForm.mem_dualSubmodule]
-  simp only [Submodule.mem_one, V.traceGram_apply]
+  simp only [Submodule.mem_one, V.traceForm_apply]
   constructor
   · intro h y hy
     obtain ⟨n, hn⟩ := h (V.traceCoords y) (Submodule.mem_map_of_mem hy)
@@ -199,7 +201,7 @@ Euclidean dual comes from a vector over the number field. -/
 theorem dual_map_traceCoords (L : Submodule ℤ (ι → E))
     (hL : Submodule.span ℚ (L : Set (ι → E)) = ⊤) :
     ZLattice.dual (L.map (V.traceCoords.restrictScalars ℤ)) =
-      (V.traceGram.dualSubmodule L).map (V.traceCoords.restrictScalars ℤ) := by
+      (V.traceForm.dualSubmodule L).map (V.traceCoords.restrictScalars ℤ) := by
   ext u
   constructor
   · intro hu
@@ -209,25 +211,21 @@ theorem dual_map_traceCoords (L : Submodule ℤ (ι → E))
     choose n hn using fun i ↦ ZLattice.mem_dual.mp hu (V.traceCoords (b i))
       (Submodule.mem_map_of_mem (hb i) :
         V.traceCoords (b i) ∈ L.map (V.traceCoords.restrictScalars ℤ))
-    let x := (V.traceGram.toDual V.nondegenerate_traceGram).symm (b.constr ℚ fun i ↦ (n i : ℚ))
-    have hx i : V.traceGram x (b i) = n i := by
+    let x := (V.traceForm.toDual V.nondegenerate_traceForm).symm (b.constr ℚ fun i ↦ (n i : ℚ))
+    have hx i : V.traceForm x (b i) = n i := by
       rw [LinearMap.BilinForm.apply_toDual_symm_apply, Module.Basis.constr_basis]
     let f (v : EuclideanSpace ℂ (ι × InfinitePlace E)) : (ι → E) →ₗ[ℚ] ℝ :=
       ((innerₗ _ v).restrictScalars ℚ).comp V.traceCoords
     have heq : f (V.traceCoords x) = f u := b.ext fun i ↦ by
       simp only [f, LinearMap.comp_apply, LinearMap.restrictScalars_apply, innerₗ_apply_apply]
-      rw [V.inner_traceCoords, ← V.traceGram_apply, hx, hn, Rat.cast_intCast]
+      rw [V.inner_traceCoords, ← V.traceForm_apply, hx, hn, Rat.cast_intCast]
     -- Pairing against the dense rational image determines the ambient Euclidean vector.
     have hu' : V.traceCoords x = u := by
       have heval (y : ι → E) : ⟪V.traceCoords x, V.traceCoords y⟫ = ⟪u, V.traceCoords y⟫ :=
         LinearMap.congr_fun heq y
       have h := V.denseRange_traceCoords.equalizer (continuous_const.inner continuous_id)
         (continuous_const.inner continuous_id) (funext heval)
-      have he (z : EuclideanSpace ℂ (ι × InfinitePlace E)) :
-          ⟪V.traceCoords x, z⟫ = ⟪u, z⟫ := congrFun h z
-      have hh : ⟪V.traceCoords x - u, V.traceCoords x - u⟫ = 0 := by
-        rw [inner_sub_left, he, sub_self]
-      exact sub_eq_zero.mp (inner_self_eq_zero.mp hh)
+      exact ext_inner_right ℝ fun z ↦ congrFun h z
     exact Submodule.mem_map.mpr ⟨x, (V.traceCoords_mem_dual_iff L x).mp (hu' ▸ hu), hu'⟩
   · intro hu
     obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hu
