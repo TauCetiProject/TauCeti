@@ -75,13 +75,10 @@ theorem rid_toFun_aeval_eq_prod_aroots [IsDomain S]
       Algebra.ofId_apply] using h)
   have heval : f.toLinearMap.rTensor R (aeval (1 ⊗ₜ[A] x) q) =
       aeval (1 ⊗ₜ[A] x) (q.map (algebraMap S K)) := by
+    -- Use the tensor map over S for evaluation of q : S[X].
     let g := Algebra.TensorProduct.rTensor (R := A) R (Algebra.ofId S K)
-    have hmap (z : S ⊗[A] R) : g z = f.toLinearMap.rTensor R z := by
-      dsimp only [g, f]
-      rw [← AlgHom.toLinearMap_apply, Algebra.TensorProduct.toLinearMap_map,
-        AlgHom.toLinearMap_id, AlgHom.toLinearMap_restrictScalars]
-      exact congrFun (TensorProduct.AlgebraTensorModule.coe_rTensor
-        (R := A) (N := R) (Algebra.ofId S K).toLinearMap) z
+    have hmap (z : S ⊗[A] R) : g z = f.toLinearMap.rTensor R z :=
+      (f.rTensor_toLinearMap_apply R z).symm
     rw [← hmap, aeval_map_algebraMap K, ← aeval_algHom_apply]
     simp only [g, Algebra.TensorProduct.map_tmul, _root_.map_one, AlgHom.id_apply]
   apply hf
