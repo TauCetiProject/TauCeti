@@ -293,6 +293,15 @@ theorem homConstEquiv_π_comp {i : I} (g : profiniteCompletion.obj (G.obj i) ⟶
       Pro.π G i ≫ Pro.const.map (ProfiniteCompletion.adjunction.homEquiv _ _ g) := by
   simp [homConstEquiv]
 
+/-- The inverse of `homConstEquiv` sends the class of a homomorphism `g : G_i ⟶ A` to the
+composite of `π G i` with the continuous extension of `g` to the completion of `G_i`. -/
+@[simp]
+theorem homConstEquiv_symm_π_comp_const_map {i : I}
+    (g : G.obj i ⟶ (forget₂ ProfiniteGrp GrpCat).obj A) :
+    (homConstEquiv G A).symm (Pro.π G i ≫ Pro.const.map g) =
+      π G i ≫ (ProfiniteCompletion.adjunction.homEquiv _ _).symm g := by
+  rw [Equiv.symm_apply_eq, homConstEquiv_π_comp, Equiv.apply_symm_apply]
+
 /-- `homConstEquiv` is natural in the finite target. -/
 theorem homConstEquiv_comp (f : proGroupProfiniteCompletion G ⟶ A) (h : A ⟶ B) :
     homConstEquiv G B (f ≫ h) =
