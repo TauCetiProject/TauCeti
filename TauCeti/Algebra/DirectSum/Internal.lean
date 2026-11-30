@@ -66,9 +66,11 @@ terms are equal at every index of that `Finset` (`DirectSum.IsInternal.eq_of_fin
 `DirectSum.support_decompose_nonempty_iff` and `DirectSum.mem_support_decompose_iff` characterize
 nonemptiness and membership in `(DirectSum.decompose ℳ x).support` in terms of nonvanishing of `x`
 and its homogeneous components `(DirectSum.decompose ℳ x i : M)`.
-`DirectSum.coe_decompose_smul_add_of_right_mem`, `DirectSum.decompose_smul_eq_zero_of_lt`, and
-`DirectSum.decompose_smul_of_le` compute the components of a scalar action on a homogeneous
-element when the scalar and module decompositions are compatible.
+`DirectSum.coe_decompose_smul_add_of_right_mem` computes the components of a scalar action on a
+homogeneous element when the scalar and module decompositions are compatible, and
+`DirectSum.decompose_map_eq_zero_of_lt` and `DirectSum.decompose_map_of_le` compute the components
+of the image of an additive map from an `ℕ`-graded to a `ℤ`-graded additive monoid that raises
+degrees by a fixed integer, such as `b ↦ b • m` for a homogeneous `m`.
 When the ambient carrier is an additive commutative group, `DirectSum.coe_decompose_neg` shows that
 homogeneous projections commute with negation even when the summand type carries only
 `AddSubmonoidClass` (such as submodules over a semiring), giving closure of each summand under
@@ -686,38 +688,35 @@ end DirectSum
 
 namespace DirectSum
 
-/-- For a `ℤ`-graded module over an `ℕ`-graded semiring, the degree-`d` component of `b • m`
-vanishes whenever `m ∈ ℳ j` and `d < j`. -/
-theorem decompose_smul_eq_zero_of_lt {B M σB σM : Type*} [Semiring B] [SetLike σB B]
-    [AddSubmonoidClass σB B] (ℬ : ℕ → σB) [Decomposition ℬ] [AddCommMonoid M] [Module B M]
+/-- Let `g` be an additive map from an `ℕ`-graded additive monoid to a `ℤ`-graded one which
+raises degrees by `j`, carrying `ℬ i` into `ℳ (j + i)`. Then the degree-`d` component of `g b`
+vanishes whenever `d < j`. For example, `g` may be `b ↦ b • m` for a homogeneous `m ∈ ℳ j` of a
+graded module, or a nonunital graded action such as multiplication by a positive-degree ideal. -/
+theorem decompose_map_eq_zero_of_lt {B M σB σM : Type*} [AddCommMonoid B] [SetLike σB B]
+    [AddSubmonoidClass σB B] (ℬ : ℕ → σB) [Decomposition ℬ] [AddCommMonoid M]
     [SetLike σM M] [AddSubmonoidClass σM M] (ℳ : ℤ → σM) [Decomposition ℳ]
-    (hgraded : ∀ (i : ℕ) (j : ℤ) (b : B), b ∈ ℬ i → ∀ m ∈ ℳ j, b • m ∈ ℳ (j + i))
-    {j d : ℤ} (hdj : d < j) (b : B) {m : M} (hm : m ∈ ℳ j) :
-    (decompose ℳ (b • m) d : M) = 0 := by
+    {j : ℤ} (g : B →+ M) (hg : ∀ (i : ℕ) (b : B), b ∈ ℬ i → g b ∈ ℳ (j + i))
+    {d : ℤ} (hdj : d < j) (b : B) :
+    (decompose ℳ (g b) d : M) = 0 := by
   induction b using Decomposition.inductionOn ℬ with
   | zero => simp
-  | @homogeneous i b => exact decompose_of_mem_ne ℳ (hgraded i j b b.property m hm) (by omega)
-  | add b₁ b₂ hb₁ hb₂ => simp [add_smul, hb₁, hb₂]
+  | @homogeneous i b => exact decompose_of_mem_ne ℳ (hg i b b.property) (by omega)
+  | add b₁ b₂ hb₁ hb₂ => simp [hb₁, hb₂]
 
-/-- For a `ℤ`-graded module over an `ℕ`-graded semiring, the degree-`d` component of `b • m` for
-`m ∈ ℳ j` with `j ≤ d` equals the degree-`(d - j)` component of `b` acting on `m`. -/
-theorem decompose_smul_of_le {B M σB σM : Type*} [Semiring B] [SetLike σB B]
-    [AddSubmonoidClass σB B] (ℬ : ℕ → σB) [Decomposition ℬ] [AddCommMonoid M] [Module B M]
+/-- Let `g` be an additive map from an `ℕ`-graded additive monoid to a `ℤ`-graded one which
+raises degrees by `j`, carrying `ℬ i` into `ℳ (j + i)`. For `j ≤ d`, the degree-`d` component of
+`g b` is the image under `g` of the degree-`(d - j)` component of `b`. For example, `g` may be
+`b ↦ b • m` for a homogeneous `m ∈ ℳ j` of a graded module. -/
+theorem decompose_map_of_le {B M σB σM : Type*} [AddCommMonoid B] [SetLike σB B]
+    [AddSubmonoidClass σB B] (ℬ : ℕ → σB) [Decomposition ℬ] [AddCommMonoid M]
     [SetLike σM M] [AddSubmonoidClass σM M] (ℳ : ℤ → σM) [Decomposition ℳ]
-    (hgraded : ∀ (i : ℕ) (j : ℤ) (b : B), b ∈ ℬ i → ∀ m ∈ ℳ j, b • m ∈ ℳ (j + i))
-    {j d : ℤ} (hjd : j ≤ d) (b : B) {m : M} (hm : m ∈ ℳ j) :
-    (decompose ℳ (b • m) d : M) = (decompose ℬ b (d - j).toNat : B) • m := by
-  induction b using Decomposition.inductionOn ℬ with
-  | zero => simp
-  | @homogeneous i b =>
-    have hmem : (b : B) • m ∈ ℳ (j + i) := hgraded i j b b.property m hm
-    by_cases hi : i = (d - j).toNat
-    · subst hi
-      rw [decompose_of_mem_same ℬ b.property]
-      rw [Int.toNat_of_nonneg (sub_nonneg.mpr hjd), add_sub_cancel] at hmem
-      exact decompose_of_mem_same ℳ hmem
-    · rw [decompose_of_mem_ne ℳ hmem (by omega), decompose_of_mem_ne ℬ b.property hi, zero_smul]
-  | add b₁ b₂ hb₁ hb₂ => simp [add_smul, hb₁, hb₂]
+    {j : ℤ} (g : B →+ M) (hg : ∀ (i : ℕ) (b : B), b ∈ ℬ i → g b ∈ ℳ (j + i))
+    {d : ℤ} (hjd : j ≤ d) (b : B) :
+    (decompose ℳ (g b) d : M) = g (decompose ℬ b (d - j).toNat : B) := by
+  have h := map_decompose_shift ℬ ℳ g (fun i : ℕ ↦ j + i)
+    (fun _ _ hab ↦ by simpa using hab) hg (d - j).toNat b
+  rw [Int.toNat_of_nonneg (sub_nonneg.mpr hjd), add_sub_cancel] at h
+  exact h.symm
 
 section Support
 
