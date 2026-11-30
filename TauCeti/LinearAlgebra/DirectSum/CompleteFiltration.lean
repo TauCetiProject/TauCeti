@@ -70,7 +70,8 @@ def inclusion : (Π₀ i, M i) →ₗ[R] filteredDirectSum F :=
 @[simp]
 theorem inclusion_apply (x : Π₀ i, M i) (i : ι) : inclusion F x i = x i := by
   unfold inclusion
-  rfl
+  exact congrFun ((LinearMap.codRestrict_apply (filteredDirectSum F)
+    (DFinsupp.coeFnLinearMap R) x).trans (DFinsupp.coeFnLinearMap_apply x)) i
 
 /-- The canonical direct-sum inclusion is injective. -/
 theorem inclusion_injective : Function.Injective (inclusion F) := by
@@ -139,7 +140,7 @@ theorem sub_inclusion_truncate_mem_filtration (n : ℕ) (x : filteredDirectSum F
   · simp
 
 /-- Coordinatewise complete separated filtrations give a complete separated energy completion. -/
-theorem isCompleteFiltration (hF : ∀ i, IsCompleteFiltration (F i)) :
+theorem isCompleteFiltration_filtration (hF : ∀ i, IsCompleteFiltration (F i)) :
     IsCompleteFiltration (filtration F) where
   antitone := filtration_antitone F fun i ↦ (hF i).antitone
   eq_zero_of_forall_mem x hx := Subtype.ext <| funext fun i ↦
