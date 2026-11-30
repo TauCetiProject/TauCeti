@@ -39,8 +39,8 @@ the properties of [Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X):
 * its off-diagonal entries are nonnegative.
 
 Since the multiplicities are positive, the intersection form `x ↦ xᵀ A x` is therefore negative
-semidefinite over every linearly ordered ring, commutative or not: the integer entries of `A` and
-of `m` commute with the entries of `x`.
+semidefinite over every ring with a linear order making it an ordered ring (`IsOrderedRing`),
+commutative or not: the integer entries of `A` and of `m` commute with the entries of `x`.
 
 Distinct components `Cᵢ ≠ Cⱼ` have `aᵢⱼ > 0` exactly when they meet, the scheme-theoretic
 intersection `Cᵢ ∩ Cⱼ` being finite over `κ` of length `aᵢⱼ`. The components are finitely many
@@ -48,8 +48,9 @@ closed sets covering the special fibre, so the special fibre is connected exactl
 on the components with an edge wherever `aᵢⱼ > 0` is connected; this is the connectedness condition
 on the intersection matrix of a numerical type
 ([Stacks, Tag 0C6Z](https://stacks.math.columbia.edu/tag/0C6Z)). The intersection form then vanishes
-exactly on the vectors proportional to `m` (over a field, its multiples): a vertical divisor
-`D = Σᵢ xᵢ Cᵢ` has `D² = 0` if and only if it is a rational multiple of the special fibre
+exactly on the vectors proportional to `m` over every ring with a linear order making it a strict
+ordered ring (`IsStrictOrderedRing`), and over a field these are the multiples of `m`: a vertical
+divisor `D = Σᵢ xᵢ Cᵢ` has `D² = 0` if and only if it is a rational multiple of the special fibre
 `Σᵢ mᵢ Cᵢ`.
 
 ## Main declarations
@@ -364,7 +365,7 @@ include hπ hreg in
 /-- **The intersection form of the special fibre is negative semidefinite.** Under the hypotheses
 of `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity`,
 the intersection matrix `A` of the special fibre satisfies `xᵀ A x ≤ 0` for every vector `x` over
-a linearly ordered ring, commutative or not
+a ring with a linear order making it an ordered ring (`IsOrderedRing`), commutative or not
 ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
 theorem dotProduct_mulVec_specialFiberIntersectionMatrix_nonpos [IsOrderedRing K]
     (x : (toBase.finite_setOf_base_eq_closedPoint
@@ -380,11 +381,12 @@ include hπ hreg in
 /-- **The isotropic vectors of the intersection form of a connected special fibre.** Under the
 hypotheses of
 `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity`, if
-the special fibre is connected then a vector `x` over a linearly ordered ring, commutative or not,
-satisfies `xᵀ A x = 0` exactly when it is proportional to the vector `m` of multiplicities of the
-components, that is, `mⱼ xᵢ = mᵢ xⱼ` for all `i` and `j`; over a field, these are the multiples of
-`m`. For a vertical divisor `D = Σᵢ xᵢ Cᵢ` this says that `D² = 0` if and only if `D` is a rational
-multiple of the special fibre `Σᵢ mᵢ Cᵢ`
+the special fibre is connected then a vector `x` over a ring with a linear order making it a strict
+ordered ring (`IsStrictOrderedRing`), commutative or not, satisfies `xᵀ A x = 0` exactly when it
+is proportional to the vector `m` of multiplicities of the components, that is, `mⱼ xᵢ = mᵢ xⱼ`
+for all `i` and `j`; over a field, these are the multiples of `m`. For a vertical divisor
+`D = Σᵢ xᵢ Cᵢ` this says that `D² = 0` if and only if `D` is a rational multiple of the special
+fibre `Σᵢ mᵢ Cᵢ`
 ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X); Liu, Theorem 9.1.23). -/
 theorem dotProduct_mulVec_specialFiberIntersectionMatrix_eq_zero_iff [IsStrictOrderedRing K]
     (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R}))

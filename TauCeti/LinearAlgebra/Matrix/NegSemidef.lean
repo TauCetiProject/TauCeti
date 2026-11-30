@@ -39,8 +39,10 @@ its multiple by `∏ₖ mₖ` is.
 
 Over a noncommutative ring the criterion needs central coefficients. For a symmetric integer
 matrix `A` killing a positive integer vector `m`, such as the intersection matrix of a special
-fibre, the same identity and the same conclusions hold over every linearly ordered ring,
-commutative or not.
+fibre, the same identity holds over every ring, commutative or not. Negative semidefiniteness then
+holds over every ring with a linear order making it an ordered ring (`IsOrderedRing`), and the
+characterization of the isotropic vectors over every such ring that is moreover a strict ordered
+ring (`IsStrictOrderedRing`).
 
 ## Main results
 
@@ -52,7 +54,8 @@ commutative or not.
 * `Matrix.two_mul_dotProduct_map_intCast_mulVec_eq_neg_sum`,
   `Matrix.dotProduct_map_intCast_mulVec_nonpos_of_mulVec_eq_zero`,
   `Matrix.dotProduct_map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero`: the same three results for
-  a symmetric integer matrix, over a possibly noncommutative linearly ordered ring.
+  a symmetric integer matrix, over a possibly noncommutative ring, linearly ordered as an ordered
+  ring for the second and as a strict ordered ring for the third.
 -/
 
 public section
@@ -179,8 +182,10 @@ section IntCast
 
 Over a noncommutative ring, the identity behind the criterion needs the coefficients `aᵢⱼ` and
 `mᵢ` to commute with the entries of the vector, and it then produces `xᵀ A x + xᵀ Aᵀ x` rather
-than `2 xᵀ A x`. Both issues disappear for a symmetric integer matrix killing an integer vector,
-and the criterion then holds over every linearly ordered ring.
+than `2 xᵀ A x`. Both issues disappear for a symmetric integer matrix killing an integer vector.
+Negative semidefiniteness then holds over every ring with a linear order making it an ordered ring
+(`IsOrderedRing`), and the characterization of the isotropic vectors over every such ring that is
+moreover a strict ordered ring (`IsStrictOrderedRing`), commutative or not.
 
 The coefficients cannot be arbitrary: if `t > 0` and `x` do not commute, the symmetric matrix
 `!![-t ^ 2, t; t, -1]` kills `(1, t)` on both sides, yet its quadratic form at `(2 x, x t + t x)`
@@ -246,8 +251,8 @@ private lemma exists_prod_smul_eq_mul_and_two_mul_eq_neg_sum_of_isSymm {A : Matr
   rw [← hscale, hy, two_mul_dotProduct_map_intCast_mulVec_eq_neg_sum hA hAm]
 
 /-- The quadratic form of a symmetric integer matrix with nonnegative off-diagonal entries is
-negative semidefinite over every linearly ordered ring, commutative or not, as soon as the matrix
-kills a vector with positive entries
+negative semidefinite over every ring with a linear order making it an ordered ring
+(`IsOrderedRing`), commutative or not, as soon as the matrix kills a vector with positive entries
 ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
 theorem dotProduct_map_intCast_mulVec_nonpos_of_mulVec_eq_zero [LinearOrder K] [IsOrderedRing K]
     {A : Matrix C C ℤ} (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j) {m : C → ℤ} (hm : ∀ i, 0 < m i)
@@ -267,9 +272,10 @@ theorem dotProduct_map_intCast_mulVec_nonpos_of_mulVec_eq_zero [LinearOrder K] [
   exact hscaled.not_gt (zsmul_pos hpos (pow_pos (prod_pos fun k _ ↦ hm k) 2))
 
 /-- Let `A` be a symmetric integer matrix with nonnegative off-diagonal entries and connected
-positive-entry graph, killing a vector `m` with positive entries. Then over every linearly ordered
-ring, commutative or not, its quadratic form vanishes exactly at the vectors `x` proportional to
-`m`, that is, with `mⱼ xᵢ = mᵢ xⱼ` for all `i` and `j`
+positive-entry graph, killing a vector `m` with positive entries. Then over every ring with a
+linear order making it a strict ordered ring (`IsStrictOrderedRing`), commutative or not, its
+quadratic form vanishes exactly at the vectors `x` proportional to `m`, that is, with
+`mⱼ xᵢ = mᵢ xⱼ` for all `i` and `j`
 ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
 theorem dotProduct_map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero [LinearOrder K]
     [IsStrictOrderedRing K] {A : Matrix C C ℤ} (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j)
