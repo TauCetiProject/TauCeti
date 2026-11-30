@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.Matrix.Permanent
 import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
-import TauCeti.LinearAlgebra.Multilinear.Polarization
 
 /-!
 # Iterated covariant derivatives
@@ -378,11 +377,8 @@ theorem sectionCommutatorSymbol_iteratedCovariantDerivativeLinearMap_apply
     sectionCommutatorSymbol I hx ⟨iteratedCovariantDerivativeLinearMap covT cov j,
       iteratedCovariantDerivativeLinearMap_mem_differentialOperators covT cov j⟩ ξ v u =
       (Matrix.of fun i k ↦ ξ i (u k)).permanent • v := by
-  have := HasUniqueDiv.of_isTorsionFree ℝ (V x)
-  -- Both sides are symmetric multilinear maps of `ξ` agreeing on the diagonal, where the
-  -- commutator symbol is `j!` times the principal symbol; they agree by polarization.
-  set S := sectionCommutatorSymbol I hx ⟨iteratedCovariantDerivativeLinearMap covT cov j,
-      iteratedCovariantDerivativeLinearMap_mem_differentialOperators covT cov j⟩
+  -- Both sides are symmetric multilinear maps of `ξ` which on the diagonal are `j!` times the
+  -- principal symbol, so they agree by polarization.
   let ev : (V x →ₗ[ℝ] ContinuousMultilinearMap ℝ (fun _ : Fin j ↦ TangentSpace I x) (V x)) →ₗ[ℝ]
       V x :=
     (ContinuousMultilinearMap.apply ℝ (fun _ : Fin j ↦ TangentSpace I x) (V x) u).toLinearMap ∘ₗ
@@ -396,24 +392,20 @@ theorem sectionCommutatorSymbol_iteratedCovariantDerivativeLinearMap_apply
   have hR (η : Fin j → TangentSpace I x →L[ℝ] ℝ) :
       R η = (Matrix.of fun i k ↦ η i (u k)).permanent • v := by
     simp [R, evu, Matrix.permanent, Finset.sum_smul]
-  have h : ev.compMultilinearMap S - R = 0 := by
-    refine MultilinearMap.eq_zero_of_apply_const_eq_zero (fun η τ ↦ ?_) fun η ↦ ?_
-    · have hS : S (η ∘ τ) = S η := sectionCommutatorSymbol_comp_perm hx _ η τ
-      have hM : (Matrix.of fun i k ↦ (η ∘ τ) i (u k)) =
-          (Matrix.of fun i k ↦ η i (u k)).submatrix τ id := by
-        ext
-        simp
-      rw [sub_apply, sub_apply, LinearMap.compMultilinearMap_apply,
-        LinearMap.compMultilinearMap_apply, hS, hR, hR, hM, Matrix.permanent_permute_cols]
-    · have hS : S (fun _ ↦ η) = (j.factorial : ℝ) • sectionPrincipalSymbol I hx
-          ⟨iteratedCovariantDerivativeLinearMap covT cov j,
-            iteratedCovariantDerivativeLinearMap_mem_differentialOperators covT cov j⟩ η := by
-        rw [sectionPrincipalSymbol_def, smul_inv_smul₀ (by positivity)]
-      have hperm : (Matrix.of fun _ k ↦ η (u k) : Matrix (Fin j) (Fin j) ℝ).permanent =
-          (j.factorial : ℝ) * ∏ k, η (u k) := by
-        simp [Matrix.permanent, Fintype.card_perm]
-      simp [ev, hS, hR, hperm, mul_smul]
-  simpa [ev, sub_eq_zero, hR] using congr($h ξ)
+  have h := compMultilinearMap_sectionCommutatorSymbol_eq_of_apply_const hx
+    ⟨iteratedCovariantDerivativeLinearMap covT cov j,
+      iteratedCovariantDerivativeLinearMap_mem_differentialOperators covT cov j⟩ ev R
+    (fun η τ ↦ ?_) fun η ↦ ?_
+  · simpa [ev, hR] using congr($h ξ)
+  · have hM : (Matrix.of fun i k ↦ (η ∘ τ) i (u k)) =
+        (Matrix.of fun i k ↦ η i (u k)).submatrix τ id := by
+      ext
+      simp
+    simp only [hR, hM, Matrix.permanent_permute_cols]
+  · have hperm : (Matrix.of fun _ k ↦ η (u k) : Matrix (Fin j) (Fin j) ℝ).permanent =
+        (j.factorial : ℝ) * ∏ k, η (u k) := by
+      simp [Matrix.permanent, Fintype.card_perm]
+    simp [ev, hR, hperm, mul_smul]
 
 /-- **The commutator symbol of the `j`-th covariant derivative** is the symmetric product of the
 covectors: `[⋯[∇ʲ, ξ₁], …, ξ_j] v = ∑_τ ξ_{τ 1} ⊗ ⋯ ⊗ ξ_{τ j} ⊗ v`, the sum over the permutations

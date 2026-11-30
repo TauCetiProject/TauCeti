@@ -147,11 +147,10 @@ theorem sectionCommutatorSymbol_eq_of_forall_apply_eq_sum {m : ℕ}
   have hD : ∀ σ, (P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) σ x = ∑ j ∈ Finset.range (m + 1),
       A j x (iteratedCovariantDerivativeLinearMap covT cov j σ x) := by simpa using h
   obtain ⟨f, σ, -, rfl, rfl⟩ := exists_mvfderiv_eq_and_apply_eq (F := F) x ξ v
-  rw [← sectionCommutatorSymbol_iteratedCovariantDerivativeLinearMap covT cov hx,
-    sectionCommutatorSymbol_mvfderiv, sectionCommutatorSymbol_mvfderiv,
-    commutatorSymbol_apply_apply, commutatorSymbol_apply_apply,
-    list_prod_smulCommutator_apply_of_forall_apply_eq_sum _ A hD,
-    Finset.sum_range_succ, add_eq_right]
+  rw [← sectionCommutatorSymbol_iteratedCovariantDerivativeLinearMap covT cov hx]
+  simp only [sectionCommutatorSymbol_mvfderiv, commutatorSymbol_apply_apply,
+    list_prod_smulCommutator_apply_of_forall_apply_eq_sum _ A hD, Finset.sum_range_succ,
+    add_eq_right]
   refine Finset.sum_eq_zero fun j hj ↦ ?_
   -- For `j < m`, `∇ʲ` has order at most `m - 1`, so its `m`-fold commutators vanish.
   rw [list_prod_smulCommutator_iteratedCovariantDerivativeLinearMap_eq_zero covT cov
@@ -205,9 +204,8 @@ theorem sectionPrincipalSymbol_eq_of_forall_apply_eq_sum {m : ℕ}
     sectionPrincipalSymbol I hx P ξ v =
       A m x ((ContinuousMultilinearMap.mkPiRing ℝ (Fin m) v).compContinuousLinearMap
         fun _ ↦ ξ) := by
-  rw [← sectionPrincipalSymbol_iteratedCovariantDerivativeLinearMap covT cov hx,
-    sectionPrincipalSymbol_def, sectionPrincipalSymbol_def, LinearMap.smul_apply,
-    LinearMap.smul_apply, map_smul,
+  rw [← sectionPrincipalSymbol_iteratedCovariantDerivativeLinearMap covT cov hx]
+  simp [sectionPrincipalSymbol_def,
     sectionCommutatorSymbol_eq_of_forall_apply_eq_sum covT cov P A h,
     sectionCommutatorSymbol_iteratedCovariantDerivativeLinearMap]
 

@@ -70,6 +70,9 @@ symbol is its fibre map.
 * `TauCeti.sectionCommutatorSymbol_comp_perm`: the commutator symbol is symmetric.
   For an operator of order at most two this reads `[[P, ξ], η] = [[P, η], ξ]`
   (`TauCeti.sectionCommutatorSymbol_comm`).
+* `TauCeti.compMultilinearMap_sectionCommutatorSymbol_eq_of_apply_const`: by polarization, the
+  commutator symbol is the symmetric multilinear map equal to `m!` times the principal symbol on
+  the diagonal.
 * `TauCeti.smoothSectionFiberEquiv_cotangentSymbol`: comparison with the cotangent symbol of the
   vanishing ideal, through `I_x / I_x² ≃ T_x*M` and `Γ(V) / I_x Γ(V) ≃ V_x`.
 * `TauCeti.sectionPrincipalSymbol_smul_covector`: the principal symbol is homogeneous of degree
@@ -475,6 +478,23 @@ theorem sectionPrincipalSymbol_eq_zero_of_mem_differentialOperators (hx : I.IsIn
   simp [sectionPrincipalSymbol_def,
     sectionCommutatorSymbol_eq_zero_of_mem_differentialOperators hx P hP]
 
+/-- **The commutator symbol is determined by the principal symbol**, by polarization. Let
+`ev : Hom(V_x, W_x) → N` be linear, with `N` a real vector space. A symmetric multilinear map `R`
+of covectors with values in `N` that equals `m!` times the image of the principal symbol on the
+diagonal, `R (ξ, …, ξ) = m! • ev (σ(P)(ξ))`, is the image of the commutator symbol under `ev`. -/
+theorem compMultilinearMap_sectionCommutatorSymbol_eq_of_apply_const (hx : I.IsInteriorPoint x)
+    {m : ℕ} (P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m)
+    {N : Type*} [AddCommGroup N] [Module ℝ N] (ev : (V x →ₗ[ℝ] W x) →ₗ[ℝ] N)
+    (R : MultilinearMap (RingHom.id ℝ) (fun _ : Fin m ↦ TangentSpace I x →L[ℝ] ℝ) N)
+    (hR : ∀ (ξ : Fin m → TangentSpace I x →L[ℝ] ℝ) (σ : Equiv.Perm (Fin m)), R (ξ ∘ σ) = R ξ)
+    (hdiag : ∀ ξ : TangentSpace I x →L[ℝ] ℝ,
+      R (fun _ ↦ ξ) = (m.factorial : ℝ) • ev (sectionPrincipalSymbol I hx P ξ)) :
+    ev.compMultilinearMap (sectionCommutatorSymbol I hx P) = R := by
+  have := HasUniqueDiv.of_isTorsionFree ℝ N
+  refine sub_eq_zero.1 (MultilinearMap.eq_zero_of_apply_const_eq_zero (fun ξ σ ↦ ?_) fun ξ ↦ ?_)
+  · simp [sectionCommutatorSymbol_comp_perm, hR]
+  · simp [hdiag, sectionPrincipalSymbol_def, smul_smul, Nat.factorial_ne_zero]
+
 /-- On a boundaryless manifold, an operator of order at most `m + 1` has vanishing principal symbol
 at every point if and only if it has order at most `m`. -/
 theorem forall_sectionPrincipalSymbol_eq_zero_iff [BoundarylessManifold I M] {m : ℕ}
@@ -485,14 +505,9 @@ theorem forall_sectionPrincipalSymbol_eq_zero_iff [BoundarylessManifold I M] {m 
         differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m := by
   refine ⟨fun h ↦ (forall_sectionCommutatorSymbol_eq_zero_iff P).1 fun x ↦ ?_,
     fun hP x ↦ sectionPrincipalSymbol_eq_zero_of_mem_differentialOperators _ P hP⟩
-  -- The commutator symbol is symmetric and vanishes on the diagonal, so it vanishes by
-  -- polarization.
-  have := HasUniqueDiv.of_isTorsionFree ℝ (V x →ₗ[ℝ] W x)
-  refine MultilinearMap.eq_zero_of_apply_const_eq_zero
-    (sectionCommutatorSymbol_comp_perm BoundarylessManifold.isInteriorPoint P) fun ξ ↦ ?_
-  have hξ := h x ξ
-  rw [sectionPrincipalSymbol_def, smul_eq_zero, inv_eq_zero] at hξ
-  exact hξ.resolve_left (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _))
+  -- The commutator symbol is determined by the principal symbol, which vanishes.
+  simpa using compMultilinearMap_sectionCommutatorSymbol_eq_of_apply_const
+    BoundarylessManifold.isInteriorPoint P LinearMap.id 0 (by simp) (by simp [h x])
 
 /-- **The principal symbol of an operator of order zero.** A `C^∞(M)`-linear map `L` of sections,
 viewed as a differential operator of order zero, has principal symbol its fibre map at `x` at
