@@ -473,6 +473,11 @@ theorem one_sub_re_mul_conj_nonneg {a b : ℂ} (h : ‖a‖ * ‖b‖ ≤ 1) : 0
   refine sub_nonneg.2 ((re_le_norm _).trans ?_)
   rwa [norm_mul, RCLike.norm_conj]
 
+/-- For `a`, `b` in the closed unit disc, `0 ≤ 1 - Re (a * conj b)`. -/
+theorem one_sub_re_mul_conj_nonneg_of_norm_le_one {a b : ℂ} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1) :
+    0 ≤ 1 - (a * conj b).re :=
+  one_sub_re_mul_conj_nonneg ((mul_le_of_le_one_left (norm_nonneg b) ha).trans hb)
+
 /-- For `a`, `b` in the closed unit disc, `Re (a * conj b) = 1` exactly when `a = b` has modulus
 `1`: indeed `‖a - b‖² = ‖a‖² + ‖b‖² - 2 Re (a * conj b)`. -/
 theorem re_mul_conj_eq_one_iff {a b : ℂ} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1) :
@@ -493,10 +498,8 @@ theorem re_mul_conj_eq_one_iff {a b : ℂ} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ �
     rw [mul_conj, ofReal_re, normSq_eq_norm_sq, h1, one_pow]
 
 /-- **Three-point inequality in the unit disc.** For `a`, `b`, `c` in the closed unit disc,
-`1 - Re (a conj c) ≤ (√(1 - Re (a conj b)) + √(1 - Re (b conj c)))²`, written out. In real
-coordinates, with `P = 1 - a · b`, `Q = 1 - b · c`, `d = (a - b) · (b - c)` and `t = 1 - |b|²`,
-the difference `(1 - a · c) - P - Q` is `d - t`, and
-`(d - t)² ≤ (|a - b|² + t) (|b - c|² + t) ≤ 4 P Q` when `d ≥ t`. -/
+`1 - Re (a conj c) ≤ (√(1 - Re (a conj b)) + √(1 - Re (b conj c)))²`, with the square on the
+right written out. -/
 theorem one_sub_re_mul_conj_le {a b c : ℂ} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1) (hc : ‖c‖ ≤ 1) :
     1 - (a * conj c).re ≤ (1 - (a * conj b).re) + (1 - (b * conj c).re) +
       2 * (√(1 - (a * conj b).re) * √(1 - (b * conj c).re)) := by
@@ -506,8 +509,12 @@ theorem one_sub_re_mul_conj_le {a b c : ℂ} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ 
   have ha' := hsq ha
   have hb' := hsq hb
   have hc' := hsq hc
-  have hP := one_sub_re_mul_conj_nonneg ((mul_le_of_le_one_left (norm_nonneg b) ha).trans hb)
-  have hQ := one_sub_re_mul_conj_nonneg ((mul_le_of_le_one_left (norm_nonneg c) hb).trans hc)
+  have hP := one_sub_re_mul_conj_nonneg_of_norm_le_one ha hb
+  have hQ := one_sub_re_mul_conj_nonneg_of_norm_le_one hb hc
+  -- In real coordinates, write `⟨u, v⟩` for the dot product, `P = 1 - ⟨a, b⟩`,
+  -- `Q = 1 - ⟨b, c⟩`, `d = ⟨a - b, b - c⟩` and `t = 1 - |b|²`. Then
+  -- `(1 - ⟨a, c⟩) - P - Q = d - t`, and for `d ≥ t` Cauchy–Schwarz gives
+  -- `(d - t)² ≤ (|a - b|² + t) (|b - c|² + t) ≤ 4 P Q`.
   simp only [mul_re, conj_re, conj_im, mul_neg, sub_neg_eq_add] at hP hQ ⊢
   generalize a.re = a₁, a.im = a₂, b.re = b₁, b.im = b₂, c.re = c₁, c.im = c₂
     at ha' hb' hc' hP hQ ⊢
@@ -544,8 +551,8 @@ theorem one_sub_re_mul_conj_le {a b c : ℂ} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ 
 theorem sqrt_one_sub_re_mul_conj_le {a b c : ℂ} (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1) (hc : ‖c‖ ≤ 1) :
     √(1 - (a * conj c).re) ≤ √(1 - (a * conj b).re) + √(1 - (b * conj c).re) := by
   rw [Real.sqrt_le_iff, add_sq,
-    Real.sq_sqrt (one_sub_re_mul_conj_nonneg ((mul_le_of_le_one_left (norm_nonneg b) ha).trans hb)),
-    Real.sq_sqrt (one_sub_re_mul_conj_nonneg ((mul_le_of_le_one_left (norm_nonneg c) hb).trans hc))]
+    Real.sq_sqrt (one_sub_re_mul_conj_nonneg_of_norm_le_one ha hb),
+    Real.sq_sqrt (one_sub_re_mul_conj_nonneg_of_norm_le_one hb hc)]
   exact ⟨by positivity, by linarith [one_sub_re_mul_conj_le ha hb hc]⟩
 
 /-- For `z`, `w` in the closed unit disc, `√(1 - Re (z w)) ≤ √(1 - Re z) + √(1 - Re w)`. -/

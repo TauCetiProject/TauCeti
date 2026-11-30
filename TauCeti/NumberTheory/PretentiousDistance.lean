@@ -32,9 +32,9 @@ inequality for products, `D(f₁ f₂, g₁ g₂; x) ≤ D(f₁, g₁; x) + D(f�
 inequality `D(f, h; x) ≤ D(f, g; x) + D(g, h; x)`. The second is usually deduced from the first
 when `|g(p)| = 1`; here it is proved for every `g` with values in the unit disc, from the
 three-point inequality `Complex.sqrt_one_sub_re_mul_conj_le`. In all statements the hypotheses
-are only required at the primes up to the cutoff, and they are no stronger than each proof uses:
-the product inequality needs only `|f₁(p) conj(g₁(p))| ≤ 1` and `|f₂(p) conj(g₂(p))| ≤ 1`, and
-monotonicity in the cutoff needs only `Re (f(p) conj(g(p))) ≤ 1` at the new primes.
+are only required at the primes up to the cutoff: the product inequality assumes
+`|f₁(p) conj(g₁(p))| ≤ 1` and `|f₂(p) conj(g₂(p))| ≤ 1`, and monotonicity in the cutoff assumes
+`Re (f(p) conj(g(p))) ≤ 1` at the new primes.
 
 ## Main definitions
 
@@ -52,7 +52,7 @@ monotonicity in the cutoff needs only `Re (f(p) conj(g(p))) ≤ 1` at the new pr
 * `TauCeti.pretentiousDist_eq_zero_iff`, `TauCeti.pretentiousDist_self`: for functions with
   values in the closed unit disc, `D(f, g; x) = 0` exactly when `f(p) = g(p)` has modulus `1` at
   every prime `p ≤ x`; in particular `D(f, f; x) = 0` for `f` of modulus `1` at the primes.
-* `TauCeti.pretentiousDist_mul_le`: the triangle inequality for products.
+* `TauCeti.pretentiousDist_mul_mul_le`: the triangle inequality for products.
 * `TauCeti.pretentiousDist_triangle`: the triangle inequality.
 
 ## References
@@ -87,14 +87,29 @@ theorem pretentiousDist_nonneg (f g : ℕ → ℂ) (x : ℝ) : 0 ≤ pretentious
   rw [pretentiousDist_def]
   exact Real.sqrt_nonneg _
 
+/-- If `Re (f(p) conj(g(p))) ≤ 1` at the primes up to `x`, then every summand of `D(f, g; x)²` is
+nonnegative. -/
+theorem one_sub_re_mul_conj_div_nonneg_of_re_le_one
+    (h : ∀ p : ℕ, p.Prime → p ≤ ⌊x⌋₊ → (f p * conj (g p)).re ≤ 1) {p : ℕ}
+    (hp : p ∈ Nat.primesLE ⌊x⌋₊) : 0 ≤ (1 - (f p * conj (g p)).re) / p :=
+  div_nonneg (sub_nonneg.2 (h p (Nat.prime_of_mem_primesLE hp) (Nat.le_of_mem_primesLE hp)))
+    (Nat.cast_nonneg p)
+
+/-- If `f` and `g` take values in the closed unit disc at the primes up to `x`, then every summand
+of `D(f, g; x)²` is nonnegative. -/
+theorem one_sub_re_mul_conj_div_nonneg_of_norm_le_one
+    (hf : ∀ p : ℕ, p.Prime → p ≤ ⌊x⌋₊ → ‖f p‖ ≤ 1)
+    (hg : ∀ p : ℕ, p.Prime → p ≤ ⌊x⌋₊ → ‖g p‖ ≤ 1) {p : ℕ} (hp : p ∈ Nat.primesLE ⌊x⌋₊) :
+    0 ≤ (1 - (f p * conj (g p)).re) / p :=
+  one_sub_re_mul_conj_div_nonneg_of_re_le_one (fun p hp hpx ↦ sub_nonneg.1
+    (Complex.one_sub_re_mul_conj_nonneg_of_norm_le_one (hf p hp hpx) (hg p hp hpx))) hp
+
 /-- The sum under the square root of `D(f, g; x)` is nonnegative when `Re (f(p) conj(g(p))) ≤ 1`
 at the primes `p ≤ x`, in particular for `f`, `g` with values in the closed unit disc there. -/
 theorem sum_primesLE_one_sub_re_mul_conj_div_nonneg
     (h : ∀ p : ℕ, p.Prime → p ≤ ⌊x⌋₊ → (f p * conj (g p)).re ≤ 1) :
     0 ≤ ∑ p ∈ Nat.primesLE ⌊x⌋₊, (1 - (f p * conj (g p)).re) / p :=
-  sum_nonneg fun p hp ↦ div_nonneg
-    (sub_nonneg.2 (h p (Nat.prime_of_mem_primesLE hp) (Nat.le_of_mem_primesLE hp)))
-    (Nat.cast_nonneg p)
+  sum_nonneg fun _ hp ↦ one_sub_re_mul_conj_div_nonneg_of_re_le_one h hp
 
 /-- If the sum `∑_{p ≤ x} (1 - Re (f(p) conj(g(p)))) / p` is nonnegative, it is `D(f, g; x)²`. -/
 theorem sq_pretentiousDist
@@ -152,11 +167,8 @@ prime `p ≤ x`. -/
 theorem pretentiousDist_eq_zero_iff (hf : ∀ p : ℕ, p.Prime → p ≤ ⌊x⌋₊ → ‖f p‖ ≤ 1)
     (hg : ∀ p : ℕ, p.Prime → p ≤ ⌊x⌋₊ → ‖g p‖ ≤ 1) :
     pretentiousDist f g x = 0 ↔ ∀ p : ℕ, p.Prime → p ≤ ⌊x⌋₊ → f p = g p ∧ ‖f p‖ = 1 := by
-  have hnn : ∀ p ∈ Nat.primesLE ⌊x⌋₊, 0 ≤ (1 - (f p * conj (g p)).re) / p := fun p hp ↦ by
-    obtain ⟨hpx, hp⟩ := Nat.mem_primesLE.1 hp
-    exact div_nonneg (Complex.one_sub_re_mul_conj_nonneg
-      ((mul_le_of_le_one_left (norm_nonneg _) (hf p hp hpx)).trans (hg p hp hpx)))
-      (Nat.cast_nonneg p)
+  have hnn : ∀ p ∈ Nat.primesLE ⌊x⌋₊, 0 ≤ (1 - (f p * conj (g p)).re) / p := fun _ hp ↦
+    one_sub_re_mul_conj_div_nonneg_of_norm_le_one hf hg hp
   rw [pretentiousDist_def, Real.sqrt_eq_zero (sum_nonneg hnn), sum_eq_zero_iff_of_nonneg hnn]
   refine forall_congr' fun p ↦ ⟨fun h hp hpx ↦ ?_, fun h hp ↦ ?_⟩
   · have h0 := h (Nat.mem_primesLE.2 ⟨hpx, hp⟩)
@@ -180,18 +192,16 @@ theorem pretentiousDist_self (hf : ∀ p : ℕ, p.Prime → p ≤ ⌊x⌋₊ →
 /-- **The triangle inequality for products**: if `f₁ conj(g₁)` and `f₂ conj(g₂)` take values in
 the closed unit disc at the primes up to `x`, in particular if `f₁`, `f₂`, `g₁`, `g₂` do, then
 `D(f₁ f₂, g₁ g₂; x) ≤ D(f₁, g₁; x) + D(f₂, g₂; x)`. -/
-theorem pretentiousDist_mul_le
+theorem pretentiousDist_mul_mul_le
     (h₁ : ∀ p : ℕ, p.Prime → p ≤ ⌊x⌋₊ → ‖f₁ p * conj (g₁ p)‖ ≤ 1)
     (h₂ : ∀ p : ℕ, p.Prime → p ≤ ⌊x⌋₊ → ‖f₂ p * conj (g₂ p)‖ ≤ 1) :
     pretentiousDist (f₁ * f₂) (g₁ * g₂) x ≤ pretentiousDist f₁ g₁ x + pretentiousDist f₂ g₂ x := by
   rw [pretentiousDist_def, pretentiousDist_def, pretentiousDist_def]
-  refine Real.sqrt_sum_le_sqrt_sum_add_sqrt_sum (fun p hp ↦ ?_) (fun p hp ↦ ?_) fun p hp ↦ ?_
-  · obtain ⟨hpx, hp⟩ := Nat.mem_primesLE.1 hp
-    exact div_nonneg (sub_nonneg.2 ((Complex.re_le_norm _).trans (h₁ p hp hpx)))
-      (Nat.cast_nonneg p)
-  · obtain ⟨hpx, hp⟩ := Nat.mem_primesLE.1 hp
-    exact div_nonneg (sub_nonneg.2 ((Complex.re_le_norm _).trans (h₂ p hp hpx)))
-      (Nat.cast_nonneg p)
+  refine Real.sqrt_sum_le_sqrt_sum_add_sqrt_sum
+    (fun _ hp ↦ one_sub_re_mul_conj_div_nonneg_of_re_le_one
+      (fun p hp hpx ↦ (Complex.re_le_norm _).trans (h₁ p hp hpx)) hp)
+    (fun _ hp ↦ one_sub_re_mul_conj_div_nonneg_of_re_le_one
+      (fun p hp hpx ↦ (Complex.re_le_norm _).trans (h₂ p hp hpx)) hp) fun p hp ↦ ?_
   · obtain ⟨hpx, hp⟩ := Nat.mem_primesLE.1 hp
     rw [Pi.mul_apply, Pi.mul_apply, map_mul, mul_mul_mul_comm]
     exact Real.sqrt_div_le_sqrt_div_add_sqrt_div
@@ -204,15 +214,9 @@ theorem pretentiousDist_triangle (hf : ∀ p : ℕ, p.Prime → p ≤ ⌊x⌋₊
     (hh : ∀ p : ℕ, p.Prime → p ≤ ⌊x⌋₊ → ‖h p‖ ≤ 1) :
     pretentiousDist f h x ≤ pretentiousDist f g x + pretentiousDist g h x := by
   rw [pretentiousDist_def, pretentiousDist_def, pretentiousDist_def]
-  refine Real.sqrt_sum_le_sqrt_sum_add_sqrt_sum (fun p hp ↦ ?_) (fun p hp ↦ ?_) fun p hp ↦ ?_
-  · obtain ⟨hpx, hp⟩ := Nat.mem_primesLE.1 hp
-    exact div_nonneg (Complex.one_sub_re_mul_conj_nonneg
-      ((mul_le_of_le_one_left (norm_nonneg _) (hf p hp hpx)).trans (hg p hp hpx)))
-      (Nat.cast_nonneg p)
-  · obtain ⟨hpx, hp⟩ := Nat.mem_primesLE.1 hp
-    exact div_nonneg (Complex.one_sub_re_mul_conj_nonneg
-      ((mul_le_of_le_one_left (norm_nonneg _) (hg p hp hpx)).trans (hh p hp hpx)))
-      (Nat.cast_nonneg p)
+  refine Real.sqrt_sum_le_sqrt_sum_add_sqrt_sum
+    (fun _ hp ↦ one_sub_re_mul_conj_div_nonneg_of_norm_le_one hf hg hp)
+    (fun _ hp ↦ one_sub_re_mul_conj_div_nonneg_of_norm_le_one hg hh hp) fun p hp ↦ ?_
   · obtain ⟨hpx, hp⟩ := Nat.mem_primesLE.1 hp
     exact Real.sqrt_div_le_sqrt_div_add_sqrt_div (Complex.sqrt_one_sub_re_mul_conj_le
       (hf p hp hpx) (hg p hp hpx) (hh p hp hpx)) (Nat.cast_nonneg p)
