@@ -16,10 +16,11 @@ import TauCeti.RepresentationTheory.Intertwining
 /-!
 # The augmentation ideal and the augmentation sequence
 
-For a group `G` and a commutative ring `k`, the **augmentation** `k[G] ⟶ k` sends a group ring
-element to the sum of its coefficients, and its kernel `I_G` is the **augmentation ideal**, here
-taken as a representation of `G`. The **augmentation sequence** `0 ⟶ I_G ⟶ k[G] ⟶ k ⟶ 0` is short
-exact, and stays short exact after restriction along any monoid homomorphism.
+For a monoid `G` and a ring `k`, the **augmentation** `k[G] ⟶ k` sends a monoid ring element to
+the sum of its coefficients, and its kernel `I_G` is the **augmentation ideal**, here taken as a
+representation of `G`. The **augmentation sequence** `0 ⟶ I_G ⟶ k[G] ⟶ k ⟶ 0` is short exact, and
+stays short exact after restriction along any monoid homomorphism. The comparison with the
+module-theoretic kernel and the action of `k[G]` on `I_G` take `G` a group and `k` commutative.
 
 Nothing here mentions cohomology: the cohomological consequences live in
 `TauCeti.RepresentationTheory.Homological.TateCohomology.Augmentation`, which imports this file.
@@ -37,11 +38,13 @@ Nothing here mentions cohomology: the cohomological consequences live in
 
 * `Rep.augmentationSES_shortExact`, `Rep.augmentationSES_res_shortExact`: the augmentation
   sequence is short exact, also after restriction along a monoid homomorphism.
+* `TauCeti.AugmentationIdeal.exact_augmentationι_augmentation`: the augmentation sequence is
+  exact on underlying elements.
 * `TauCeti.AugmentationIdeal.singleSub`, `TauCeti.AugmentationIdeal.ι_singleSub`:
   an element mapping to
   `[g] a - [1] a` and its image under the inclusion.
 * `TauCeti.AugmentationIdeal.ρ_singleSub`, `TauCeti.AugmentationIdeal.singleSub_one`:
-  the group action and value at the identity.
+  the action of `G` and the value at the identity.
 * `TauCeti.AugmentationIdeal.ι_asAlgebraHom_singleSub`: the action of `r ∈ k[G]` on
   `[g] a - [1] a`, computed in `k[G]`.
 * `TauCeti.AugmentationIdeal.span_range_singleSub_eq_top`: if the `σ i` generate `G`, the
@@ -68,9 +71,15 @@ open CategoryTheory Limits
 
 namespace Rep
 
-variable (k G : Type u) [CommRing k] [Group G]
+section Monoid
 
-/-- The **augmentation** `k[G] ⟶ k`, the map of representations sending a group ring element to
+variable (k G : Type u) [Monoid G]
+
+section Ring
+
+variable [Ring k]
+
+/-- The **augmentation** `k[G] ⟶ k`, the map of representations sending a monoid ring element to
 the sum of its coefficients; it is the map out of the left regular representation attached to
 `1 : k`. -/
 abbrev augmentation : leftRegular k G ⟶ trivial k G k := leftRegularHom (trivial k G k) 1
@@ -156,7 +165,15 @@ theorem augmentationSES_shortExact : (augmentationSES k G).ShortExact where
 `f : H →* G`. -/
 theorem augmentationSES_res_shortExact {H : Type*} [Monoid H] (f : H →* G) :
     ((augmentationSES k G).map (resFunctor f)).ShortExact :=
-  (shortExact_res f).mpr (augmentationSES_shortExact k G)
+  (augmentationSES_shortExact k G).map_of_exact (resFunctor f)
+
+end Ring
+
+end Monoid
+
+section Group
+
+variable (k G : Type u) [CommRing k] [Group G]
 
 /-- The inclusion `I_G → k[G]` of the module-theoretic augmentation kernel, as a morphism to the
 left regular representation. -/
@@ -229,15 +246,21 @@ theorem augmentationι_augmentationKerIso_hom_apply
   exact (ConcreteCategory.comp_apply _ _ x).symm.trans
     ((ConcreteCategory.congr_hom h' x).trans rfl)
 
+end Group
+
 end Rep
 
 namespace TauCeti.AugmentationIdeal
 
 open _root_.Rep
 
-variable (k G : Type u) [CommRing k] [Group G]
+section Monoid
 
-private theorem exact_augmentation :
+variable (k G : Type u) [Ring k] [Monoid G]
+
+/-- The augmentation sequence `I_G → k[G] → k` is exact on underlying elements: an element of
+`k[G]` has coefficient sum zero exactly when it lies in the image of the augmentation ideal. -/
+theorem exact_augmentationι_augmentation :
     Function.Exact (augmentationι k G).hom (augmentation k G).hom := by
   have h := (augmentationSES_shortExact k G).exact.map (forget₂ (Rep k G) (ModuleCat k))
   rw [ShortComplex.ShortExact.moduleCat_exact_iff_function_exact] at h
@@ -250,14 +273,16 @@ private theorem augmentation_single_sub (a : k) (g : G) :
 
 /-- The element of the augmentation ideal whose image in `k[G]` is `[g] a - [1] a`. -/
 def singleSub (a : k) (g : G) : augmentationIdeal k G :=
-  Classical.choose <| (exact_augmentation k G _).1 (augmentation_single_sub k G a g)
+  Classical.choose <|
+    (exact_augmentationι_augmentation k G _).1 (augmentation_single_sub k G a g)
 
 /-- The image of `singleSub a g` under the inclusion into `k[G]`. -/
 @[simp]
 theorem ι_singleSub (a : k) (g : G) :
     (augmentationι k G).hom (singleSub k G a g) =
       MonoidAlgebra.single g a - MonoidAlgebra.single 1 a :=
-  Classical.choose_spec <| (exact_augmentation k G _).1 (augmentation_single_sub k G a g)
+  Classical.choose_spec <|
+    (exact_augmentationι_augmentation k G _).1 (augmentation_single_sub k G a g)
 
 /-- The inclusion of the augmentation ideal into `k[G]` is injective. -/
 theorem augmentationι_injective : Function.Injective (augmentationι k G).hom :=
@@ -276,6 +301,10 @@ theorem ρ_singleSub (a : k) (x y : G) :
 theorem singleSub_one (a : k) : singleSub k G a (1 : G) = 0 := by
   apply augmentationι_injective k G
   rw [ι_singleSub, sub_self, map_zero]
+
+end Monoid
+
+variable (k G : Type u) [CommRing k] [Group G]
 
 /-- The inclusion `I_G → k[G]` sends the action of `r ∈ k[G]` on the element `[g] a - [1] a` of
 the augmentation ideal to the product `r * ([g] a - [1] a)`. -/
