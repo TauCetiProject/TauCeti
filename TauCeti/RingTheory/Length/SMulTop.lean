@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
@@ -12,8 +13,11 @@ import Mathlib.Data.ENat.BigOperators
 import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.LinearAlgebra.Quotient.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
+import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.Finiteness.Ideal
+import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.RingTheory.DedekindDomain.ModuleDecomposition
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Operations.Pi
 import TauCeti.RingTheory.Length
@@ -95,6 +99,63 @@ theorem length_pi_quotient_smul_top {A : Type*} [CommRing A] {ι : Type*} [Finty
       ∑ i, Module.length A (M i ⧸ I • (⊤ : Submodule A (M i))) := by
   classical
   rw [Submodule.smul_top_eq_pi, length_quotient_pi]
+
+end TauCeti
+
+open Submodule in
+/-- Over a Dedekind domain, the length of `J / IJ` is bounded by the length of `O / I`. -/
+theorem Ideal.length_quotient_smul_top_le {O : Type*} [CommRing O] [IsDedekindDomain O]
+    (J I : Ideal O) :
+    Module.length O (↥J ⧸ I • (⊤ : Submodule O J)) ≤ Module.length O (O ⧸ I) := by
+  rcases eq_or_ne J ⊥ with rfl | hJ
+  · simp
+  rcases eq_or_ne I ⊥ with rfl | hI
+  · rw [bot_smul, (quotEquivOfEqBot (⊥ : Submodule O J) rfl).length_eq,
+      (quotEquivOfEqBot (⊥ : Submodule O O) rfl).length_eq]
+    exact Module.length_le_of_injective J.subtype J.injective_subtype
+  obtain ⟨a, ha⟩ := IsDedekindDomain.exists_sup_span_eq (Ideal.mul_le_right : I * J ≤ J)
+    (fun h ↦ (Ideal.mul_eq_bot.mp h).elim hI hJ)
+  let L : Submodule O J := I • ⊤
+  have hab : a ∈ J := by
+    rw [← ha]
+    exact (le_sup_right : Ideal.span {a} ≤ I * J ⊔ _) (Ideal.mem_span_singleton_self a)
+  let b : J := ⟨a, hab⟩
+  let f : O →ₗ[O] J ⧸ L := L.mkQ.comp (LinearMap.toSpanSingleton O J b)
+  have hf (r : O) : f r = L.mkQ (r • b) := by simp [f]
+  have hker : I ≤ f.ker := by
+    intro r hr
+    rw [LinearMap.mem_ker, hf, ← LinearMap.mem_ker, Submodule.ker_mkQ]
+    exact smul_mem_smul hr mem_top
+  refine Module.length_le_of_surjective (I.liftQ f hker) ?_
+  intro q
+  obtain ⟨j, rfl⟩ := L.mkQ_surjective q
+  have hj : (j : O) ∈ I * J ⊔ Ideal.span {a} := ha.symm ▸ j.property
+  obtain ⟨u, hu, v, hv, huv⟩ := mem_sup.mp hj
+  obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp hv
+  have hdiff : j - r • b ∈ L := by
+    rw [Submodule.mem_smul_top_iff I J]
+    simpa [b, smul_eq_mul, hr, ← huv] using hu
+  have hzero : L.mkQ (j - r • b) = 0 := by
+    rwa [← LinearMap.mem_ker, Submodule.ker_mkQ]
+  refine ⟨Submodule.Quotient.mk r, ?_⟩
+  rw [Submodule.liftQ_apply, hf]
+  exact (sub_eq_zero.mp ((map_sub _ _ _).symm.trans hzero)).symm
+
+namespace TauCeti
+
+/-- Over a Dedekind domain, the length of `E / IE` for a finite torsion-free module is
+bounded by the rank of `E` times the length of `O / I`. -/
+theorem length_quotient_smul_top_le_finrank_mul {O E : Type*} [CommRing O]
+    [IsDedekindDomain O] [AddCommGroup E] [Module O E] [Module.Finite O E]
+    [Module.IsTorsionFree O E] (I : Ideal O) :
+    Module.length O (E ⧸ I • (⊤ : Submodule O E)) ≤
+      (Module.finrank O E : ℕ∞) * Module.length O (O ⧸ I) := by
+  classical
+  obtain ⟨J, _, ⟨e⟩⟩ := Module.exists_linearEquiv_pi_ideal O (FractionRing O) E
+  rw [length_quotient_smul_top_congr e I, length_pi_quotient_smul_top]
+  refine (Finset.sum_le_sum fun i _ ↦ (J i).length_quotient_smul_top_le I).trans_eq ?_
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    (TensorProduct.isBaseChange O E (FractionRing O)).finrank_eq]
 
 section Tensor
 

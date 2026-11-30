@@ -131,6 +131,17 @@ theorem coe_supportIdeal (s : Set ι) :
 theorem supportIdeal_mono {s t : Set ι} (h : s ⊆ t) : A.supportIdeal s ≤ A.supportIdeal t :=
   fun _ hf ↦ mem_supportIdeal.mpr fun i hi ↦ mem_supportIdeal.mp hf i fun hs ↦ hi (h hs)
 
+/-- Inserting a point leaves the support ideal unchanged if every element supported on the
+enlarged set already vanishes at that point. -/
+theorem supportIdeal_insert_eq_of_forall_eval_eq_zero {s : Set ι} {i : ι}
+    (h : ∀ f ∈ A.supportIdeal (insert i s), (f : ι → R) i = 0) :
+    A.supportIdeal (insert i s) = A.supportIdeal s := by
+  refine le_antisymm (fun f hf ↦ mem_supportIdeal.mpr fun j hj ↦ ?_)
+    (supportIdeal_mono (Set.subset_insert i s))
+  rcases eq_or_ne j i with rfl | hji
+  · exact h f hf
+  · exact mem_supportIdeal.mp hf j (by simp [hji, hj])
+
 @[simp]
 theorem supportIdeal_empty : A.supportIdeal ∅ = ⊥ := by
   ext f

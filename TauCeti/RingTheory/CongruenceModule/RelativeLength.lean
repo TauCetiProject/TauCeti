@@ -246,11 +246,23 @@ theorem mem_torsionBySet_supportIdeal_insert_iff
   rw [hbm, sub_zero, smul_comm (g : A) ((b : X → O) x) m] at h
   exact hbx (h.trans (smul_zero _).symm)
 
-/-- For a separated point of a finite product, the singleton relative quotient of a torsion-free
+/-- An element supported on `insert x S` sends the torsion of `A.supportIdeal S` into the
+torsion of the elements vanishing at `x`. -/
+theorem smul_mem_torsionBySet_eval_eq_zero {S : Set X} {x : X} {b : A}
+    (hb : b ∈ A.supportIdeal (insert x S)) {m : M} (hm : m ∈ torsionBySet A M (A.supportIdeal S)) :
+    b • m ∈ torsionBySet A M {f : A | (f : X → O) x = 0} := by
+  apply (mem_torsionBySet_iff _ _).mpr
+  intro k
+  have hk : ((k : A) : X → O) x = 0 := k.property
+  have heq := (mem_torsionBySet_iff _ _).mp
+    (smul_sub_smul_mem_torsionBySet_insert hm (k : A)) ⟨b, hb⟩
+  rwa [hk, zero_smul, zero_sub, smul_neg, neg_eq_zero, smul_comm b (k : A) m] at heq
+
+/-- If the singleton relative ideal is nonzero, the singleton relative quotient of a torsion-free
 module agrees with the congruence module of coordinate evaluation. -/
 noncomputable def relCongruenceModuleSingletonEquiv (A : Subalgebra O (X → O)) (M : Type*)
     [AddCommGroup M] [Module A M] [Module O M] [IsScalarTower O A M] [Module.IsTorsionFree O M]
-    [IsDomain O] [Finite X] (x : X) (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
+    [IsDomain O] (x : X) (h : A.relCongruenceIdeal {x} x ≠ ⊥) :
     (M ⧸ A.relCongruenceSubmodule M {x}) ≃ₗ[O]
       ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val).congruenceModule M := by
   let φ := evalAt A x
@@ -264,15 +276,13 @@ noncomputable def relCongruenceModuleSingletonEquiv (A : Subalgebra O (X → O))
     rw [mem_relCongruenceSubmodule, LinearMap.mem_ker, AlgHom.congruenceModuleMk_eq_zero_iff, hker]
     constructor
     · rintro ⟨n, hn, z, hz, rfl⟩
-      obtain ⟨b, hbA, hb, hbx⟩ := A.exists_support_eq_singleton_of_separates_point x h
-      let g : A := ⟨b, hbA⟩
-      have hg : g ∈ A.supportIdeal {x} :=
-        mem_supportIdeal.mpr fun y hy ↦ hb y (Set.mem_singleton_iff.not.mp hy)
-      let c := algebraMap O A (b x) - g
-      have hc : c ∈ RingHom.ker φ := by simp [RingHom.mem_ker, c, φ, g]
+      obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+      obtain ⟨g, hg, hgx⟩ := mem_relCongruenceIdeal.mp ha
+      let c := algebraMap O A a - g
+      have hc : c ∈ RingHom.ker φ := by simp [RingHom.mem_ker, c, φ, hgx]
       have hgz : g • z = 0 := (mem_torsionBySet_iff _ _).mp hz ⟨g, hg⟩
-      have hcz : c • z = b x • z := by simp [c, sub_smul, algebraMap_smul, hgz]
-      refine ⟨n, hn, b x, mem_nonZeroDivisors_of_ne_zero hbx, ?_⟩
+      have hcz : c • z = a • z := by simp [c, sub_smul, algebraMap_smul, hgz]
+      refine ⟨n, hn, a, mem_nonZeroDivisors_of_ne_zero ha0, ?_⟩
       rw [add_sub_cancel_left, ← hcz]
       exact smul_mem_smul hc mem_top
     · rintro ⟨n, hn, a, ha, h⟩
@@ -282,25 +292,6 @@ noncomputable def relCongruenceModuleSingletonEquiv (A : Subalgebra O (X → O))
       exact (IsSMulRegular.of_ne_zero (nonZeroDivisors.ne_zero ha)) (hk.trans (smul_zero _).symm)
   exact (Submodule.quotEquivOfEq _ _ heq).trans
     ((φ.congruenceModuleMk M).quotKerEquivOfSurjective (φ.congruenceModuleMk_surjective M))
-
-private theorem smul_mem_torsionBySet_eval_eq_zero {S : Set X} {x : X} {b : A}
-    (hb : b ∈ A.supportIdeal (insert x S)) {m : M} (hm : m ∈ torsionBySet A M (A.supportIdeal S)) :
-    b • m ∈ torsionBySet A M {f : A | (f : X → O) x = 0} := by
-  apply (mem_torsionBySet_iff _ _).mpr
-  intro k
-  have hk : ((k : A) : X → O) x = 0 := k.property
-  have heq := (mem_torsionBySet_iff _ _).mp
-    (smul_sub_smul_mem_torsionBySet_insert hm (k : A)) ⟨b, hb⟩
-  rwa [hk, zero_smul, zero_sub, smul_neg, neg_eq_zero, smul_comm b (k : A) m] at heq
-
-private theorem supportIdeal_insert_eq_of_forall_eval_eq_zero {S : Set X} {x : X}
-    (h : ∀ b ∈ A.supportIdeal (insert x S), (b : X → O) x = 0) :
-    A.supportIdeal (insert x S) = A.supportIdeal S := by
-  refine le_antisymm (fun b hb ↦ mem_supportIdeal.mpr fun y hy ↦ ?_)
-    (supportIdeal_mono (Set.subset_insert x S))
-  rcases eq_or_ne y x with rfl | hyx
-  · exact h b hb
-  · exact mem_supportIdeal.mp hb y (by simp [hyx, hy])
 
 variable [IsDedekindDomain O] [Module.Finite O M] [Module.IsTorsionFree O M]
 
