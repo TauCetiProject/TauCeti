@@ -211,8 +211,10 @@ private theorem lintegral_superlevelTrunc_rpow_ne_top {p : ℝ} (hp0 : 0 < p) {u
       exact ENNReal.rpow_le_rpow (min_le_right _ _) hp0.le
     · simp [superlevelTrunc, indicator_of_notMem hx, ENNReal.zero_rpow_of_pos hp0]
 
-/-- The truncations of `u` inherit the strict-superlevel inequality, with the integral of `v`
-over a set read as the measure `μ.withDensity v` of that set. -/
+/-- The truncations of `u` inherit the strict-superlevel inequality with the bound
+`A * (μ.withDensity v) S` on the right, `S` the superlevel set of the truncation. That set is empty
+or a superlevel set of `u`, and the set integral of `v` over it in `hle` is at most
+`(μ.withDensity v) S` (`withDensity_apply_le`); no measurability of `u` is needed. -/
 private theorem mul_meas_superlevelTrunc_le {u v : α → ℝ≥0∞} {A : ℝ≥0∞}
     (hle : ∀ t : ℝ, 0 < t →
       ENNReal.ofReal t * μ {x | ENNReal.ofReal t < u x} ≤
