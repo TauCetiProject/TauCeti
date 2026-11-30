@@ -20,19 +20,20 @@ complex vector bundles over `M`, smooth as a section of the real hom bundle. A r
 operator `D` on `V` is transported to the operator `σ ↦ Φ ∘ D (Φ⁻¹ σ)` on `W`
 (`TauCeti.sectionTransport`), which is again a real Cauchy–Riemann operator, smooth when `D` is
 (`TauCeti.contMDiffCovariantDerivativeOn_sectionTransport`).
-This file shows that on a closed surface the realizations of `D` and of its transport,
-`W^{1,p} → L^p` for `1 < p < ∞`, have the same index (McDuff–Salamon, proof of Theorem C.1.10,
-step 1: the index is invariant under bundle isomorphisms).
+This file proves that on a closed surface the realizations of `D` and of its transport,
+`W^{k+1,p} → W^{k,p}` for every finite order `k` and finite exponent `p ≥ 1`, have the same
+index (McDuff–Salamon, proof of Theorem C.1.10, step 1).
 
-The Sobolev spaces of `W` are built on the charts of the finite bundle atlas `A` of `V`, as the
-atlas `A.ofBaseSet h`. The isomorphism `Φ` induces isomorphisms of Banach spaces
-`W^{1,p}(V) ≃ W^{1,p}(W)` (`TauCeti.SobolevSection.bundleEquivL`) and
-`L^p(Λ^{0,1} ⊗ V) ≃ L^p(Λ^{0,1} ⊗ W)` (`TauCeti.zeroOneTransportEquivL`), the latter since a
-complex linear map sends `(0,1)`-forms to `(0,1)`-forms. They intertwine the two realizations
-(`TauCeti.IsRealCauchyRiemannOperator.zeroOneTransportEquivL_comp_sobolevL`): on smooth sections
-the realizations are the operators themselves, and smooth sections are dense in `W^{1,p}`
-(`TauCeti.SobolevSection.denseRange_ofContMDiffSection`). Conjugation by isomorphisms preserves
-Fredholmness and the index.
+The Sobolev spaces of `W` use the charts of the finite bundle atlas `A` of `V`, via
+`A.ofBaseSet h`. The isomorphism `Φ` induces `TauCeti.SobolevSection.bundleEquivL` at order
+`k + 1` on sections and `TauCeti.zeroOneTransportEquivL` at order `k` on `(0,1)`-forms.
+Complex linearity ensures that the latter sends `(0,1)`-forms to `(0,1)`-forms. These
+isomorphisms intertwine the two realizations by
+`TauCeti.IsRealCauchyRiemannOperator.zeroOneTransportEquivL_comp_sobolevSuccL`. They
+intertwine on smooth sections by the smooth operator identity, and smooth sections are dense
+in `W^{k+1,p}` (`TauCeti.SobolevSection.denseRange_ofContMDiffSection`). Conjugation by
+isomorphisms preserves Fredholmness and the index. The `W^{1,p} → L^p` results are the case
+`k = 0`.
 
 ## Main definitions
 
