@@ -446,10 +446,8 @@ commutative group, then the sum of `f^[i] (x - f x)` over `i ∈ range n` telesc
 theorem prod_range_iterate_div_eq_one_of_iterate_eq {F M : Type*} [CommGroup M]
     [FunLike F M M] [MonoidHomClass F M M] (f : F) {n : ℕ} {x : M} (hx : f^[n] x = x) :
     ∏ i ∈ Finset.range n, f^[i] (x / f x) = 1 := by
-  have h := congrArg Inv.inv (map_prod_iterate_div f n x)
-  rw [hx, div_self', inv_one, inv_div, map_prod, ← Finset.prod_div_distrib] at h
-  refine (Finset.prod_congr rfl fun i _ ↦ ?_).trans h
-  rw [iterate_map_div, ← Function.iterate_succ_apply, Function.iterate_succ_apply']
+  simp only [iterate_map_div, ← Function.iterate_succ_apply, Finset.prod_range_div',
+    Function.iterate_zero_apply, hx, div_self']
 
 /-- Replacing a summation over `Finset.Ioo 0 n` by one over `Finset.range n`, provided the
 summand at `0` vanishes. -/

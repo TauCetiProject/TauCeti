@@ -181,6 +181,9 @@ theorem exists_isUnit_mul_finiteAdeleEquiv_eq {L : Type*} [Field L] [NumberField
     (σ : L ≃+* L) {u : FiniteAdeleRing (𝓞 L) L}
     (hu : ∏ i ∈ Finset.range (orderOf σ), finiteAdeleEquiv L L (σ ^ i) u = 1) :
     ∃ c : FiniteAdeleRing (𝓞 L) L, IsUnit c ∧ u * finiteAdeleEquiv L L σ c = c := by
+  -- `ideleNormMap_eq_one_iff_exists_div_smul` (and `exists_isUnit_mul_finiteAdeleEquiv_eq_aux`)
+  -- require `L : Type`, so we transport `σ` and `u` along `Shrink.ringEquiv L` to `L₀ : Type`,
+  -- apply the `Type`-level lemma, and transport the witness back to `L`.
   have : Small.{0} L := Module.Finite.small.{0} ℚ L
   let L₀ : Type := Shrink.{0} L; let e : L₀ ≃+* L := Shrink.ringEquiv L
   have : NumberField L₀ := .of_ringEquiv L L₀ e.symm
@@ -221,6 +224,22 @@ namespace AlgEquiv
 
 open TauCeti.GlobalNumberFields
 
+/-- The Galois action of `σ ^ i` on bundled finite ideles equals the `i`-th iterate of the action
+of `σ`. -/
+private theorem units_map_finiteAdeleGaloisAction_pow {K L : Type*} [Field K] [Field L]
+    [NumberField L] [Algebra K L] (σ : L ≃ₐ[K] L) (i : ℕ) (z : (FiniteAdeleRing (𝓞 L) L)ˣ) :
+    Units.map (finiteAdeleGaloisAction K L (σ ^ i) :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) z =
+      (Units.map (finiteAdeleGaloisAction K L σ :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L))^[i] z := by
+  apply Units.ext
+  have hsc : Function.Semiconj Units.val
+      (Units.map (finiteAdeleGaloisAction K L σ :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L))
+      (finiteAdeleGaloisAction K L σ) :=
+    fun u ↦ by simp only [Units.coe_map, MonoidHom.coe_ofClass]
+  rw [Units.coe_map, MonoidHom.coe_ofClass, map_pow, RingAut.coe_pow, ← hsc.iterate_right i]
+
 /-- **Cyclic Hilbert's Theorem 90 on bundled finite ideles.** For any algebra automorphism
 `σ : L ≃ₐ[K] L` of a number field `L`, a finite idele `x` is of the form `y / σ(y)` if and only if
 its twisted norm product over `Finset.range (orderOf σ)` is `1`. -/
@@ -233,20 +252,10 @@ theorem exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff_prod_range_ord
           FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) x = 1 := by
   constructor
   · rintro ⟨y, rfl⟩
-    let τ : (FiniteAdeleRing (𝓞 L) L)ˣ →* (FiniteAdeleRing (𝓞 L) L)ˣ :=
-      Units.map (finiteAdeleGaloisAction K L σ :
-        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L)
-    have hiter (i : ℕ) (z : (FiniteAdeleRing (𝓞 L) L)ˣ) :
-        Units.map (finiteAdeleGaloisAction K L (σ ^ i) :
-          FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) z = τ^[i] z := by
-      apply Units.ext
-      have hsc : Function.Semiconj Units.val τ (finiteAdeleGaloisAction K L σ) :=
-        fun u ↦ by simp only [τ, Units.coe_map, MonoidHom.coe_ofClass]
-      rw [Units.coe_map, MonoidHom.coe_ofClass, map_pow, RingAut.coe_pow, ← hsc.iterate_right i]
-    rw [Finset.prod_congr rfl fun i _ ↦ hiter i (y / τ y)]
-    refine TauCeti.prod_range_iterate_div_eq_one_of_iterate_eq τ ?_
-    rw [← hiter, pow_orderOf_eq_one, map_one]
-    exact Units.ext (by simp only [Units.coe_map, MonoidHom.coe_ofClass, RingAut.one_apply])
+    rw [Finset.prod_congr rfl fun i _ ↦ units_map_finiteAdeleGaloisAction_pow σ i _]
+    refine TauCeti.prod_range_iterate_div_eq_one_of_iterate_eq _ ?_
+    rw [← units_map_finiteAdeleGaloisAction_pow, pow_orderOf_eq_one,
+      ← pow_zero σ, units_map_finiteAdeleGaloisAction_pow, Function.iterate_zero_apply]
   · intro hx
     have hval := (prod_range_units_map_finiteAdeleGaloisAction_eq_one_iff σ x).mp hx
     obtain ⟨c, hc_unit, hc⟩ := σ.toRingEquiv.exists_isUnit_mul_finiteAdeleEquiv_eq hval
@@ -267,10 +276,7 @@ theorem exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff {K L : Type*} 
       x * Units.map (finiteAdeleGaloisAction K L g : _ →* _) x = 1 := by
   rw [g.exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff_prod_range_orderOf,
     Algebra.IsQuadraticExtension.orderOf_algEquiv_eq_two K L hg,
-    Finset.prod_range_succ, Finset.prod_range_one, pow_zero, pow_one, map_one]
-  have h1 : Units.map ((1 : FiniteAdeleRing (𝓞 L) L ≃+* FiniteAdeleRing (𝓞 L) L) :
-      FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) x = x :=
-    Units.ext (by simp only [Units.coe_map, MonoidHom.coe_ofClass, RingAut.one_apply])
-  rw [h1]
+    Finset.prod_range_succ, Finset.prod_range_one, pow_one,
+    AlgEquiv.units_map_finiteAdeleGaloisAction_pow, Function.iterate_zero_apply]
 
 end TauCeti.GlobalNumberFields
