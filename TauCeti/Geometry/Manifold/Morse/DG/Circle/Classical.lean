@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Circle.Basic
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Classical.EssImage
 public import TauCeti.Algebra.Homology.DG.Twisted.TwoGenerators
+public import TauCeti.LinearAlgebra.Prod.Swap
 
 /-!
 # DG Morse homology of the circle with coefficients concentrated in degree zero
@@ -34,31 +35,38 @@ differential of `𝓕` vanishes.
 * **Cycles are invariants.** For a unit `r`, a vector `u` of the complex is a cycle exactly when
   its coefficient at the maximum is fixed by `t`
   (`TauCeti.IsAdaptedPseudoGradient.twistedDifferential_circleCos_eq_zero_iff`).
-* **Boundaries are the image of `t - 1`.** If moreover `g` commutes with `t`, for instance when
-  `t` generates `π₁(Y, y₀)`, then `u` is a boundary exactly when its coefficient at the maximum
-  vanishes and its coefficient at the minimum lies in the range of `ρ(t) - 1`
+* **Boundaries are the image of `t - 1`.** For a unit `r`, `u` is a boundary exactly when its
+  coefficient at the maximum vanishes and `ρ(g)` sends its coefficient at the minimum into the
+  range of `ρ(t) - 1`
   (`TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_circleCos_iff`).
+  If moreover `g` commutes with `t`, for instance when `t` generates `π₁(Y, y₀)`, the coefficient
+  at the minimum itself lies in that range
+  (`TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_circleCos_iff_of_commute`).
 
 So DG Morse homology `H_*(S¹; 𝓕)` is the module of invariants `ker (ρ(t) - 1)` in the degree of
-the maximum and the module of coinvariants `𝓕 ⧸ range (ρ(t) - 1)` in the degree of the minimum,
-the classical homology of the circle with local coefficients. The same modules are the homology of
-the twisted complex of Brown's cocycle of the circle (`TauCeti.loopCellCocycleHomologyZeroIso`,
-`TauCeti.loopCellCocycleHomologyNegOneIso`). The hypothesis that `g` commutes with `t` holds for
-instance when `θ` collapses the upper half-circle to `y₀`, so that `g = 1`
+the maximum and, through `ρ(g)`, the module of coinvariants `𝓕 ⧸ range (ρ(t) - 1)` in the degree
+of the minimum, the classical homology of the circle with local coefficients. The same modules are
+the homology of the twisted complex of Brown's cocycle of the circle
+(`TauCeti.loopCellCocycleHomologyZeroIso`, `TauCeti.loopCellCocycleHomologyNegOneIso`). The class
+`g` is trivial for instance when `θ` collapses the upper half-circle to `y₀`
 (`TauCeti.fundamentalGroupHom_circleCosHalfLoop_one_eq_one`).
 
 This is the computation behind the fibration theorem for a covering of the circle. The DG local
-system of the double cover of the circle is `R²`, with the generator of the fundamental group
-exchanging the two coordinates
-(`TauCeti.representation_liftingLocalSystemEquiv_addCircleDoubleCover`).
-For every `𝓕 ≅ R²` on which `t` acts by exchanging the two coordinates, a vector of the complex is
-a cycle exactly when the two coordinates of its coefficient at the maximum agree
+system of the double cover `x ↦ 2 • x` of `ℝ ⧸ ℤ` is `R²`, with the generator of the fundamental
+group exchanging the two coordinates
+(`TauCeti.representation_liftingLocalSystemEquiv_addCircleDoubleCover`). The results below take as
+a hypothesis that `t` acts on `𝓕 ≅ R²` by exchanging the two coordinates; that the image `t` of the
+loop around `ℝ ⧸ 2πℤ` under a given `θ` acts in this way on the DG local system of a double cover
+is not proved here. Under this hypothesis, and when `S` gives the two trajectories from the maximum
+to the minimum opposite unit coefficients `r` and `-r`, a vector of the complex is a cycle exactly
+when the two coordinates of its coefficient at the maximum agree
 (`TauCeti.IsAdaptedPseudoGradient.twistedDifferential_circleCos_eq_zero_iff_of_swap`), and a
-boundary exactly when its coefficient at the maximum vanishes and the two coordinates of its
-coefficient at the minimum sum to zero
+boundary exactly when its coefficient at the maximum vanishes and the two coordinates of the image
+under `ρ(g)` of its coefficient at the minimum sum to zero
 (`TauCeti.IsAdaptedPseudoGradient.exists_twistedDifferential_eq_circleCos_iff_of_swap`). So the
 homology is `R` in the degrees of both critical points, that of the total space `S¹` of the double
-cover. With the trivial action of `t` instead, as for the trivial double cover `S¹ ⊔ S¹`, the
+cover. If instead `t` acts trivially on `𝓕`, as the generator does on the DG local system `R²` of
+the trivial double cover `S¹ ⊔ S¹`, and `S` gives the two trajectories opposite coefficients, the
 differential vanishes
 (`TauCeti.IsAdaptedPseudoGradient.twistedDifferential_circleCos_eq_zero_of_representation_eq_one`)
 and the homology is `𝓕` in both degrees, so the monodromy is visible in DG Morse homology.
@@ -72,10 +80,13 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `twistedDifferential_circleCos_eq_zero_iff`: its cycles are the vectors whose coefficient at the
   maximum is invariant under `t`.
 * `exists_twistedDifferential_eq_circleCos_iff`: its boundaries are the vectors supported at the
-  minimum with coefficient in the range of `ρ(t) - 1`.
+  minimum whose coefficient, moved by `ρ(g)`, lies in the range of `ρ(t) - 1`.
+* `exists_twistedDifferential_eq_circleCos_iff_of_commute`: when `g` commutes with `t`, the
+  boundaries are the vectors supported at the minimum with coefficient in the range of `ρ(t) - 1`.
 * `twistedDifferential_circleCos_eq_zero_iff_of_swap`,
   `exists_twistedDifferential_eq_circleCos_iff_of_swap`: the case of `t` exchanging the two
-  coordinates of `𝓕 ≅ R²`, as for the double cover.
+  coordinates of `𝓕 ≅ R²`, as for the double cover, through the invariants and coinvariants of the
+  swap (`TauCeti.ker_sub_one_eq_range_of_swap`, `TauCeti.range_sub_one_eq_ker_of_swap`).
 * `twistedDifferential_circleCos_eq_zero_of_representation_eq_one`: with the trivial action of `t`
   the differential vanishes.
 
@@ -218,36 +229,53 @@ theorem twistedDifferential_circleCos_eq_zero_iff (u : criticalPoints 𝓘(ℝ) 
     exact (h𝓕.representation.inv_self_apply _ _).symm
 
 /-- **The boundaries of the DG Morse complex of the cosine with coefficients concentrated in degree
-zero are the image of `t - 1`.** When `S` gives the two trajectories from the maximum to the minimum
-opposite unit coefficients `r` and `-r`, and the class `g` of the loop traced by `θ` along the upper
-half-circle commutes with the image `t` under `θ` of the class of the loop once around the circle,
-a vector `u` is a boundary exactly when its coefficient at the maximum vanishes and its coefficient
-at the minimum lies in the range of `ρ(t) - 1`. -/
-theorem exists_twistedDifferential_eq_circleCos_iff (hgt : Commute g t)
+zero are the image of `t - 1`, up to `g`.** When `S` gives the two trajectories from the maximum to
+the minimum opposite unit coefficients `r` and `-r`, a vector `u` is a boundary exactly when its
+coefficient at the maximum vanishes and its coefficient at the minimum, moved by `ρ(g)`, lies in the
+range of `ρ(t) - 1`. Here `t` is the image under `θ` of the class of the loop once around the circle
+and `g` the class of the loop traced by `θ` along the upper half-circle. -/
+theorem exists_twistedDifferential_eq_circleCos_iff (u : criticalPoints 𝓘(ℝ) circleCos → 𝓕) :
+    (∃ v, twistedDifferential (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m
+        𝓕.grading 𝓕.differential v = u) ↔
+      u circleCosMaxCrit = 0 ∧
+        h𝓕.representation g (u circleCosMinCrit) ∈ LinearMap.range (h𝓕.representation t - 1) := by
+  simp only [hX.twistedDifferential_circleCos_of_isConcentratedInDegreeZero hdense hθ hc S h𝓕 hind,
+    hX.op_smul_barraudCorneaCocycle_m_circleCos hdense hθ hc S h𝓕 hS₁ hS₂]
+  refine ⟨?_, fun ⟨hmax, z, hz⟩ ↦ ?_⟩
+  · -- `ρ(g) (r ρ(g⁻¹) (α - ρ(t⁻¹) α)) = (ρ(t) - 1) (r ρ(t⁻¹) α)`.
+    rintro ⟨v, rfl⟩
+    refine ⟨Pi.single_eq_of_ne circleCosMaxCrit_ne_circleCosMinCrit _,
+      r • h𝓕.representation t⁻¹ (v circleCosMaxCrit), ?_⟩
+    simp [smul_sub]
+  · -- The coefficient `r⁻¹ ρ(t) z` at the maximum has boundary `ρ(g⁻¹) ((ρ(t) - 1) z)` at the
+    -- minimum.
+    refine ⟨Pi.single circleCosMaxCrit (((hr.unit⁻¹ : Rˣ) : R) • h𝓕.representation t z),
+      funext fun y ↦ ?_⟩
+    rcases eq_circleCosMaxCrit_or_eq_circleCosMinCrit y with rfl | rfl
+    · rw [Pi.single_eq_of_ne circleCosMaxCrit_ne_circleCosMinCrit, hmax]
+    · rw [← h𝓕.representation.inv_self_apply g (u circleCosMinCrit), ← hz]
+      simp [← smul_sub, smul_smul]
+
+/-- **The boundaries of the DG Morse complex of the cosine when `g` commutes with `t`.** When `S`
+gives the two trajectories from the maximum to the minimum opposite unit coefficients `r` and `-r`,
+and the class `g` of the loop traced by `θ` along the upper half-circle commutes with the image `t`
+under `θ` of the class of the loop once around the circle, for instance when `g = 1`, a vector `u`
+is a boundary exactly when its coefficient at the maximum vanishes and its coefficient at the
+minimum lies in the range of `ρ(t) - 1`. -/
+theorem exists_twistedDifferential_eq_circleCos_iff_of_commute (hgt : Commute g t)
     (u : criticalPoints 𝓘(ℝ) circleCos → 𝓕) :
     (∃ v, twistedDifferential (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m
         𝓕.grading 𝓕.differential v = u) ↔
       u circleCosMaxCrit = 0 ∧
         u circleCosMinCrit ∈ LinearMap.range (h𝓕.representation t - 1) := by
   set ρ := h𝓕.representation
-  -- `ρ(g⁻¹)` commutes with `ρ(t)`.
-  have hGT (z : 𝓕) : ρ t (ρ g⁻¹ z) = ρ g⁻¹ (ρ t z) := by
-    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul, hgt.inv_left.eq]
-  simp only [hX.twistedDifferential_circleCos_of_isConcentratedInDegreeZero hdense hθ hc S h𝓕 hind,
-    hX.op_smul_barraudCorneaCocycle_m_circleCos hdense hθ hc S h𝓕 hS₁ hS₂]
-  refine ⟨?_, fun ⟨hmax, z, hz⟩ ↦ ?_⟩
-  · rintro ⟨v, rfl⟩
-    refine ⟨Pi.single_eq_of_ne circleCosMaxCrit_ne_circleCosMinCrit _,
-      r • ρ g⁻¹ (ρ t⁻¹ (v circleCosMaxCrit)), ?_⟩
-    rw [Pi.single_eq_same, LinearMap.sub_apply, one_apply_eq_self, map_smul, hGT,
-      ρ.self_inv_apply, map_sub, smul_sub]
-  · -- The coefficient `r⁻¹ ρ(t g) z` at the maximum has boundary `(ρ(t) - 1) z` at the minimum.
-    refine ⟨Pi.single circleCosMaxCrit (((hr.unit⁻¹ : Rˣ) : R) • ρ t (ρ g z)), funext fun y ↦ ?_⟩
-    rcases eq_circleCosMaxCrit_or_eq_circleCosMinCrit y with rfl | rfl
-    · rw [Pi.single_eq_of_ne circleCosMaxCrit_ne_circleCosMinCrit, hmax]
-    · rw [Pi.single_eq_same, Pi.single_eq_same, ← hz, map_smul, ρ.inv_self_apply, ← smul_sub,
-        map_smul, map_sub, ← hGT, ρ.inv_self_apply, smul_smul, IsUnit.mul_val_inv, one_smul,
-        LinearMap.sub_apply, one_apply_eq_self]
+  rw [hX.exists_twistedDifferential_eq_circleCos_iff hdense hθ hc S h𝓕 hS₁ hS₂ hind hr]
+  -- An element commuting with `t` acts by a map commuting with `ρ(t) - 1`.
+  have h (k) (hk : Commute k t) (z : 𝓕) : ρ k ((ρ t - 1) z) = (ρ t - 1) (ρ k z) :=
+    LinearMap.congr_fun ((hk.map ρ).sub_right (Commute.one_right _)).eq z
+  refine and_congr_right fun _ ↦ ⟨fun ⟨z, hz⟩ ↦ ⟨ρ g⁻¹ z, ?_⟩, fun ⟨z, hz⟩ ↦ ⟨ρ g z, ?_⟩⟩
+  · rw [← h _ hgt.inv_left, hz, ρ.inv_self_apply]
+  · rw [← h _ hgt, hz]
 
 /-! ### The double cover and the trivial double cover -/
 
@@ -266,36 +294,32 @@ theorem twistedDifferential_circleCos_eq_zero_iff_of_swap (e : (R × R) ≃ₗ[R
       (e.symm (u circleCosMaxCrit)).1 = (e.symm (u circleCosMaxCrit)).2 := by
   rw [hX.twistedDifferential_circleCos_eq_zero_iff hdense hθ hc S h𝓕 hS₁ hS₂ hind hr]
   obtain ⟨⟨a, b⟩, hab⟩ := e.surjective (u circleCosMaxCrit)
-  rw [← hab, he, e.symm_apply_apply, e.injective.eq_iff, Prod.mk.injEq]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.symm, h⟩⟩
+  -- The vectors fixed by the swap are the diagonal.
+  have h := SetLike.ext_iff.1 (ker_sub_one_eq_range_of_swap he) (e (a, b))
+  rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero] at h
+  rw [← hab, h, e.symm_apply_apply]
+  refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun (hab : a = b) ↦ ⟨a, by rw [← hab]; rfl⟩⟩
+  cases e.injective hc
+  rfl
 
 /-- **With a swap of two basis vectors, the boundaries at the minimum are the vectors of coordinate
-sum zero.** Let `t` act on `𝓕 ≅ R²` by exchanging the two coordinates, as for the DG local system
-`R[ℤ/2]` of the double cover of the circle. When `S` gives the two trajectories from the maximum to
-the minimum opposite unit coefficients and `g` commutes with `t`, a vector of the DG Morse complex
-of the cosine is a boundary exactly when its coefficient at the maximum vanishes and the two
-coordinates of its coefficient at the minimum sum to zero. So the homology in the degree of the
-minimum is `R`, through the sum of the coordinates. -/
-theorem exists_twistedDifferential_eq_circleCos_iff_of_swap (hgt : Commute g t)
-    (e : (R × R) ≃ₗ[R] 𝓕) (he : ∀ a b, h𝓕.representation t (e (a, b)) = e (b, a))
+sum zero, up to `g`.** Let `t` act on `𝓕 ≅ R²` by exchanging the two coordinates, as for the DG
+local system `R[ℤ/2]` of the double cover of the circle. When `S` gives the two trajectories from
+the maximum to the minimum opposite unit coefficients, a vector of the DG Morse complex of the
+cosine is a boundary exactly when its coefficient at the maximum vanishes and the two coordinates
+of its coefficient at the minimum, moved by `ρ(g)`, sum to zero. So the homology in the degree of
+the minimum is `R`, through the sum of the coordinates after `ρ(g)`. -/
+theorem exists_twistedDifferential_eq_circleCos_iff_of_swap (e : (R × R) ≃ₗ[R] 𝓕)
+    (he : ∀ a b, h𝓕.representation t (e (a, b)) = e (b, a))
     (u : criticalPoints 𝓘(ℝ) circleCos → 𝓕) :
     (∃ v, twistedDifferential (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m
         𝓕.grading 𝓕.differential v = u) ↔
       u circleCosMaxCrit = 0 ∧
-        (e.symm (u circleCosMinCrit)).1 + (e.symm (u circleCosMinCrit)).2 = 0 := by
-  rw [hX.exists_twistedDifferential_eq_circleCos_iff hdense hθ hc S h𝓕 hS₁ hS₂ hind hr hgt]
-  refine and_congr_right fun _ ↦ ?_
-  obtain ⟨⟨a, b⟩, hab⟩ := e.surjective (u circleCosMinCrit)
-  rw [← hab, e.symm_apply_apply]
-  refine ⟨fun ⟨z, hz⟩ ↦ ?_, fun h ↦ ⟨e (0, a), ?_⟩⟩
-  · obtain ⟨⟨a', b'⟩, rfl⟩ := e.surjective z
-    rw [LinearMap.sub_apply, he, one_apply_eq_self, ← map_sub, e.injective.eq_iff,
-      Prod.mk_sub_mk, Prod.mk.injEq] at hz
-    rw [← hz.1, ← hz.2]
-    ring
-  · rw [LinearMap.sub_apply, he, one_apply_eq_self, ← map_sub, Prod.mk_sub_mk, sub_zero]
-    congr 2
-    linear_combination -h
+        (e.symm (h𝓕.representation g (u circleCosMinCrit))).1 +
+          (e.symm (h𝓕.representation g (u circleCosMinCrit))).2 = 0 := by
+  rw [hX.exists_twistedDifferential_eq_circleCos_iff hdense hθ hc S h𝓕 hS₁ hS₂ hind hr,
+    range_sub_one_eq_ker_of_swap he]
+  rfl
 
 end Action
 
