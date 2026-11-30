@@ -239,6 +239,13 @@ theorem hammingNorm_const {A : Type*} [Fintype ι] [Zero A] [DecidableEq A] (a :
     hammingNorm (Function.const ι a) = if a = 0 then 0 else Fintype.card ι := by
   by_cases ha : a = 0 <;> simp [hammingNorm, Function.const, ha]
 
+/-- Two constant words are at full distance unless their constant values are equal. -/
+@[simp]
+theorem hammingDist_const {A : Type*} [Fintype ι] [DecidableEq A] (a b : A) :
+    hammingDist (Function.const ι a) (Function.const ι b) =
+      if a = b then 0 else Fintype.card ι := by
+  by_cases hab : a = b <;> simp [hammingDist, Function.const, hab]
+
 /-- The Hamming weight of an integer vector is bounded by its sum of squares. -/
 theorem hammingNorm_le_sum_sq [Fintype ι] (z : ι → ℤ) : (hammingNorm z : ℤ) ≤ ∑ i, z i ^ 2 := by
   have hsum : ∑ i, (if z i ≠ 0 then (1 : ℤ) else 0) ≤ ∑ i, z i ^ 2 := by

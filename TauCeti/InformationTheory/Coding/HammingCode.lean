@@ -96,6 +96,38 @@ theorem ne_zero [NeZero (1 : F)] (p : HammingPoint F r) : (p : Fin r → F) ≠ 
   obtain ⟨i, hi, -⟩ := p.exists_first_one
   exact one_ne_zero (hi.symm.trans (congrFun h i))
 
+/-- The first coordinate index where `p` equals `1`. -/
+noncomputable def pivot (p : HammingPoint F r) : Fin r :=
+  Classical.choose p.exists_first_one
+
+/-- At `p.pivot`, `p` equals `1` and every earlier coordinate vanishes. -/
+theorem pivot_spec (p : HammingPoint F r) :
+    p p.pivot = 1 ∧ ∀ j : Fin r, j < p.pivot → p j = 0 :=
+  Classical.choose_spec p.exists_first_one
+
+/-- The coordinate `p.pivot` of `p` equals `1`. -/
+@[simp]
+theorem apply_pivot (p : HammingPoint F r) : p p.pivot = 1 :=
+  p.pivot_spec.1
+
+/-- Every coordinate strictly preceding `p.pivot` vanishes. -/
+theorem apply_eq_zero_of_lt_pivot (p : HammingPoint F r) {j : Fin r} (hj : j < p.pivot) :
+    p j = 0 :=
+  p.pivot_spec.2 j hj
+
+omit [One F] in
+private lemma eq_of_ne_zero_of_forall_lt_eq_zero {v : Fin r → F} {i j : Fin r}
+    (hi : v i ≠ 0) (hi0 : ∀ k < i, v k = 0) (hj : v j ≠ 0) (hj0 : ∀ k < j, v k = 0) :
+    i = j :=
+  le_antisymm (not_lt.mp fun hgt ↦ hj (hi0 j hgt)) (not_lt.mp fun hlt ↦ hi (hj0 i hlt))
+
+/-- Any index at which `p` equals `1` and all earlier coordinates vanish must be `p.pivot`. -/
+theorem eq_pivot_of_eq_one [NeZero (1 : F)] (p : HammingPoint F r) {i : Fin r}
+    (hi1 : p i = 1) (hi0 : ∀ j < i, p j = 0) : i = p.pivot :=
+  eq_of_ne_zero_of_forall_lt_eq_zero (v := p)
+    (hi1 ▸ one_ne_zero) hi0 (p.apply_pivot ▸ one_ne_zero) fun _ hj ↦
+      p.apply_eq_zero_of_lt_pivot hj
+
 /-- The `i`-th standard basis vector as a Hamming point. -/
 noncomputable def single (F : Type*) [Zero F] [One F] {r : ℕ}
     (i : Fin r) : HammingPoint F r where
@@ -121,31 +153,59 @@ nonzero scalars is cancellative. -/
 theorem eq_of_smul_eq_smul {F : Type*} [MulZeroOneClass F] [IsLeftCancelMulZero F]
     {p q : HammingPoint F r} {a b : F} (ha : a ≠ 0)
     (h : a • (p : Fin r → F) = b • (q : Fin r → F)) : p = q := by
-  obtain ⟨i, hi1, hi0⟩ := p.exists_first_one
-  obtain ⟨j, hj1, hj0⟩ := q.exists_first_one
-  simp only [toFun_eq_coe] at hi1 hi0 hj1 hj0
   have hb : b ≠ 0 := by
     intro hb0
-    have hc := congrFun h i
-    simp only [Pi.smul_apply, smul_eq_mul, hi1, mul_one, hb0, zero_mul] at hc
+    have hc := congrFun h p.pivot
+    simp only [Pi.smul_apply, smul_eq_mul, apply_pivot, mul_one, hb0, zero_mul] at hc
     exact ha hc
-  have hij : i = j := by
-    refine le_antisymm (not_lt.mp fun hgt ↦ ?_) (not_lt.mp fun hlt ↦ ?_)
-    · have hc := congrFun h j
-      simp only [Pi.smul_apply, smul_eq_mul, hi0 j hgt, mul_zero, hj1, mul_one] at hc
-      exact hb hc.symm
-    · have hc := congrFun h i
-      simp only [Pi.smul_apply, smul_eq_mul, hi1, mul_one, hj0 i hlt, mul_zero] at hc
-      exact ha hc
-  subst hij
+  have hpiv : p.pivot = q.pivot := by
+    refine eq_of_ne_zero_of_forall_lt_eq_zero (v := a • (p : Fin r → F)) ?_ ?_ ?_ ?_
+    · simpa only [Pi.smul_apply, smul_eq_mul, apply_pivot, mul_one] using ha
+    · intro k hk
+      simp only [Pi.smul_apply, smul_eq_mul, p.apply_eq_zero_of_lt_pivot hk, mul_zero]
+    · rw [h]
+      simpa only [Pi.smul_apply, smul_eq_mul, apply_pivot, mul_one] using hb
+    · intro k hk
+      rw [h]
+      simp only [Pi.smul_apply, smul_eq_mul, q.apply_eq_zero_of_lt_pivot hk, mul_zero]
   have hab : a = b := by
-    have hc := congrFun h i
-    simpa only [Pi.smul_apply, smul_eq_mul, hi1, hj1, mul_one] using hc
+    have hc := congrFun h p.pivot
+    rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, p.apply_pivot, hpiv,
+      q.apply_pivot, mul_one, mul_one] at hc
+    exact hc
   subst hab
   ext k
   have hc := congrFun h k
   simp only [Pi.smul_apply, smul_eq_mul] at hc
   exact mul_left_cancel₀ ha hc
+
+/-- Every nonzero vector in `Fin r → F` over a group with zero (in particular, over a field)
+is a nonzero scalar multiple of a unique Hamming point. -/
+theorem existsUnique_eq_smul {F : Type*} [GroupWithZero F] {r : ℕ}
+    {v : Fin r → F} (hv : v ≠ 0) :
+    ∃! p : HammingPoint F r, ∃ a : F, a ≠ 0 ∧ v = a • (p : Fin r → F) := by
+  classical
+  let s : Finset (Fin r) := Finset.univ.filter fun i ↦ v i ≠ 0
+  have hne : s.Nonempty := by
+    by_contra h
+    rw [Finset.not_nonempty_iff_eq_empty, Finset.filter_eq_empty_iff] at h
+    exact hv (funext fun i ↦ not_not.mp (h (Finset.mem_univ i)))
+  let i₀ := s.min' hne
+  have hi₀ : v i₀ ≠ 0 := (Finset.mem_filter.mp (Finset.min'_mem s hne)).2
+  have hlt0 : ∀ j : Fin r, j < i₀ → v j = 0 := fun j hj ↦ by
+    by_contra hj0
+    exact absurd (Finset.min'_le s j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj0⟩))
+      (not_le_of_gt hj)
+  let p : HammingPoint F r :=
+    { toFun := (v i₀)⁻¹ • v
+      exists_first_one := ⟨i₀, by simp [inv_mul_cancel₀ hi₀], fun j hj ↦ by
+        simp [hlt0 j hj]⟩ }
+  have hp : v = v i₀ • (p : Fin r → F) := by
+    ext j
+    simp [p, mul_inv_cancel_left₀ hi₀]
+  refine ⟨p, ⟨v i₀, hi₀, hp⟩, ?_⟩
+  rintro q ⟨b, hb, hq⟩
+  exact eq_of_smul_eq_smul hb (hq.symm.trans hp)
 
 instance [Finite F] (r : ℕ) : Finite (HammingPoint F r) :=
   Finite.of_injective _ coe_injective
@@ -170,41 +230,33 @@ private lemma sigmaToFun_spec {F : Type*} [Zero F] [One F] {r : ℕ}
 
 private noncomputable def equivSigma (F : Type*) [Zero F] [One F] [NeZero (1 : F)] (r : ℕ) :
     HammingPoint F r ≃ Σ i : Fin r, {j : Fin r // i < j} → F where
-  toFun p := ⟨Classical.choose p.exists_first_one, fun j ↦ p j.val⟩
+  toFun p := ⟨p.pivot, fun j ↦ p j.val⟩
   invFun x := ⟨sigmaToFun x, ⟨x.1, sigmaToFun_spec x⟩⟩
   left_inv p := by
-    obtain ⟨hp1, hp0⟩ := Classical.choose_spec p.exists_first_one
     ext j
-    rcases lt_trichotomy (Classical.choose p.exists_first_one) j with hlt | rfl | hgt
+    rcases lt_trichotomy p.pivot j with hlt | rfl | hgt
     · simp [sigmaToFun, hlt]
     · simp only [coe_mk, sigmaToFun, lt_self_iff_false, ↓reduceDIte, ↓reduceIte]
-      exact hp1.symm
+      exact p.apply_pivot.symm
     · simp only [coe_mk, sigmaToFun, not_lt_of_gt hgt, ↓reduceDIte, Fin.ne_of_lt hgt, ↓reduceIte]
-      exact (hp0 j hgt).symm
+      exact (p.apply_eq_zero_of_lt_pivot hgt).symm
   right_inv x := by
     rcases x with ⟨i, f⟩
     dsimp only
     let p : HammingPoint F r := ⟨sigmaToFun ⟨i, f⟩, ⟨i, sigmaToFun_spec ⟨i, f⟩⟩⟩
-    obtain ⟨hp1, hp0⟩ := Classical.choose_spec p.exists_first_one
-    have hi : Classical.choose p.exists_first_one = i := by
-      refine le_antisymm (not_lt.mp fun hgt ↦ ?_) (not_lt.mp fun hlt ↦ ?_)
-      · have h0 := hp0 i hgt
-        simp only [p] at h0
-        rw [(sigmaToFun_spec ⟨i, f⟩).1] at h0
-        exact one_ne_zero h0
-      · have h0 := (sigmaToFun_spec ⟨i, f⟩).2 _ hlt
-        simp only [p] at hp1
-        rw [hp1] at h0
-        exact one_ne_zero h0
-    set i' := Classical.choose p.exists_first_one
-    clear_value i'
+    change (⟨p.pivot, fun j ↦ p j.val⟩ : Σ i : Fin r, {j : Fin r // i < j} → F) = ⟨i, f⟩
+    generalize hpiv : p.pivot = i'
+    have hi : i' = i :=
+      hpiv.symm.trans
+        (p.eq_pivot_of_eq_one (sigmaToFun_spec ⟨i, f⟩).1 (sigmaToFun_spec ⟨i, f⟩).2).symm
     subst hi
     refine Sigma.ext rfl (heq_of_eq ?_)
     funext ⟨j, hj⟩
-    simp [sigmaToFun, hj]
+    simp [p, sigmaToFun, hj]
 
 /-- There are `1 + q + ⋯ + q^(r - 1)` Hamming points of dimension `r` over a finite field of
 size `q` (more generally whenever `1 ≠ 0` in a finite type). -/
+@[simp↓]
 theorem natCard_hammingPoint (F : Type*) [Zero F] [One F] [NeZero (1 : F)] [Finite F] (r : ℕ) :
     Nat.card (HammingPoint F r) = ∑ i ∈ Finset.range r, Nat.card F ^ i := by
   classical
@@ -390,16 +442,11 @@ theorem isPerfect_hammingCode (F : Type*) [Field F] [Finite F] [DecidableEq F] (
       Nat.card F ^ Fintype.card (HammingPoint F r) := by
     rw [SetLike.coe_sort_coe, Module.natCard_eq_pow_finrank (K := F), hvol, ← pow_add, hdim,
       Nat.card_eq_fintype_card (α := HammingPoint F r)]
-  by_cases hr : 2 ≤ r
-  · exact Set.IsPerfect.of_lt_hammingMinDist
-      (by rw [hammingMinDist_hammingCode hr]; decide) heq
-  · -- For `r < 2`, `hammingCode F r = ⊥` has `hammingMinDist = 0`, so we derive separation
-    -- directly from `three_le_hammingNorm_of_mem_hammingCode` (vacuously).
-    refine (Set.natCard_mul_hammingBallVolume_eq_iff _ 1 fun x hx y hy hxy ↦ ?_).mp heq
-    have hdiff : y - x ∈ hammingCode F r := (hammingCode F r).sub_mem hy hx
-    have hwt := three_le_hammingNorm_of_mem_hammingCode hdiff (sub_ne_zero.mpr hxy.symm)
-    rw [hammingDist_eq_hammingNorm, neg_add_eq_sub]
-    omega
+  refine (Set.natCard_mul_hammingBallVolume_eq_iff _ 1 fun x hx y hy hxy ↦ ?_).mp heq
+  have hdiff : y - x ∈ hammingCode F r := (hammingCode F r).sub_mem hy hx
+  have hwt := three_le_hammingNorm_of_mem_hammingCode hdiff (sub_ne_zero.mpr hxy.symm)
+  rw [hammingDist_eq_hammingNorm, neg_add_eq_sub]
+  omega
 
 end Code
 
@@ -516,7 +563,7 @@ example (F : Type*) [Field F] [Finite F] [DecidableEq F] :
 example (F : Type*) [Field F] [Finite F] [DecidableEq F] :
     IsEmpty (HammingPoint F 0) ∧
       Set.IsPerfect (hammingCode F 0 : Set (HammingPoint F 0 → F)) 1 :=
-  ⟨⟨fun p ↦ Fin.elim0 (Classical.choose p.exists_first_one)⟩, isPerfect_hammingCode F 0⟩
+  ⟨⟨fun p ↦ Fin.elim0 p.pivot⟩, isPerfect_hammingCode F 0⟩
 
 end Checks
 

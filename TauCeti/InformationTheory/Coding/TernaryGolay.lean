@@ -277,11 +277,11 @@ theorem hammingMinDist_punctureAt_code (i : Fin 12) :
 @[simp]
 theorem isPerfect_punctureAt_code (i : Fin 12) :
     Set.IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)) 2 := by
-  refine Set.IsPerfect.of_lt_hammingMinDist (by rw [hammingMinDist_punctureAt_code]; decide) ?_
-  rw [SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin,
-    Fintype.card_unique, Nat.card_zmod]
-  simp only [Nat.hammingBallVolume_def]
-  decide
+  refine Set.IsPerfect.of_lt_hammingMinDist_of_natCard_mul_hammingBallVolume_eq
+    (by rw [hammingMinDist_punctureAt_code]; decide) ?_
+  rw [SetLike.coe_sort_coe, Fintype.card_compl_set]
+  simpa using (by rw [Nat.hammingBallVolume_def]; decide :
+    729 * Nat.hammingBallVolume 3 11 2 = 3 ^ 11)
 
 end TernaryGolay
 end TauCeti

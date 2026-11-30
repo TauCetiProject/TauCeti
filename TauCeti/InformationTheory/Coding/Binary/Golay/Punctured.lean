@@ -83,11 +83,11 @@ theorem isPermutationEquivalent_parityExtension_punctureAt_code :
 @[simp]
 theorem isPerfect_punctureAt_code :
     Set.IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) 3 := by
-  refine Set.IsPerfect.of_lt_hammingMinDist (by rw [hammingMinDist_punctureAt_code]; decide) ?_
-  rw [SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin,
-    Fintype.card_unique, Nat.card_zmod]
-  simp only [Nat.hammingBallVolume_def]
-  decide
+  refine Set.IsPerfect.of_lt_hammingMinDist_of_natCard_mul_hammingBallVolume_eq
+    (by rw [hammingMinDist_punctureAt_code]; decide) ?_
+  rw [SetLike.coe_sort_coe, Fintype.card_compl_set]
+  simpa using (by rw [Nat.hammingBallVolume_def]; decide :
+    4096 * Nat.hammingBallVolume 2 23 3 = 2 ^ 23)
 
 /-! ### Checks -/
 
@@ -96,8 +96,10 @@ theorem isPerfect_punctureAt_code :
 example : ¬ Set.IsPerfect (code : Set (Fin 24 → ZMod 2)) 3 := by
   intro h
   have heq := h.natCard_mul_hammingBallVolume_eq
-  rw [SetLike.coe_sort_coe, natCard_code, Fintype.card_fin, Nat.card_zmod] at heq
-  simp only [Nat.hammingBallVolume_def] at heq
-  exact absurd heq (by decide)
+  rw [SetLike.coe_sort_coe, natCard_code] at heq
+  have hne : 4096 * Nat.hammingBallVolume 2 24 3 ≠ 2 ^ 24 := by
+    rw [Nat.hammingBallVolume_def]
+    decide
+  exact hne (by simpa using heq)
 
 end TauCeti.BinaryGolay
