@@ -396,14 +396,6 @@ private theorem mfderiv_proj_apply_congr {z z' : CotangentBundle I M} (h : z = z
   subst h
   rfl
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
-/-- Two points equal in the base carry the same canonical symplectic form. -/
-private theorem symplecticForm_eval₂_congr {z z' : CotangentBundle I M} (h : z = z')
-    (u u' : E × (E →L[ℝ] ℝ)) :
-    (symplecticForm I M).eval₂ z u u' = (symplecticForm I M).eval₂ z' u u' := by
-  subst h
-  rfl
-
 omit [FiniteDimensional ℝ E] in
 /-- **Closing up a vertical frame.** Along a loop `γ`, a vertical symplectic frame with model
 `(F × F, ω_std, 0 × F)` whose horizontal part is a periodic frame `ψ` of `TM` along `π ∘ γ` is
@@ -450,7 +442,8 @@ private theorem exists_periodic_isSymplecticFrame_of_mfderiv_proj_apply_eq
   have hSω (v w : F × F) : stdSymplecticForm (v + N v) (w + N w) = stdSymplecticForm v w := by
     have hvN (u : F × F) : u + N u = S u := by simp [N]
     rw [hvN, hvN, ← hχ.apply_apply 1, hS, hS]
-    exact (symplecticForm_eval₂_congr hγ₀₁.symm _ _).trans (hχ.apply_apply 0 v w)
+    exact (SmoothForm.eval₂_congr_basePoint (symplecticForm I M) hγ₀₁.symm _ _).trans
+      (hχ.apply_apply 0 v w)
   -- The path of shears `H t = id + t N`.
   let h := fun t : unitInterval ↦ ContinuousLinearMap.id ℝ (F × F) + (t : ℝ) • N
   have hh (t : unitInterval) (v w : F × F) :
