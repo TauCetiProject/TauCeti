@@ -21,8 +21,6 @@ public import TauCeti.Probability.Distributions.MatrixNormal.Basic
 public import TauCeti.Probability.Distributions.Wishart.Moments
 public import TauCeti.Probability.Independence.Matrix
 
-import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Probability.Distributions.Gaussian.Isotropic
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
 
 /-!
@@ -350,19 +348,11 @@ theorem measurePreserving_ginibreComplexOfCoordinates (m n : ℕ) :
     simp only [ginibreComplexOfCoordinates_apply]
     fun_prop
   refine ⟨hc.measurable, ?_⟩
-  have htwo : 0 ≤ (2 : ℝ) := by norm_num
-  have hs : (2 : ℝ)⁻¹ = (Real.sqrt 2)⁻¹ ^ 2 := by
-    simpa only [mul_one, one_pow, one_div] using (Real.inv_sqrt_mul_sq htwo 1).symm
-  rw [ginibreComplex_eq_map_properComplexGaussianMeasure, properComplexGaussianMeasure_def,
-    map_zero, complexGaussianRealCovariance_def, Matrix.realify_one, hs,
-    EuclideanSpace.multivariateGaussian_sq_smul_one_eq_map_stdGaussian, ← map_pi_eq_stdGaussian]
-  rw [Measure.map_map (by fun_prop) (by fun_prop),
-    Measure.map_map (by fun_prop) (by fun_prop),
+  rw [ginibreComplex_eq_map_properComplexGaussianMeasure,
+    properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal,
     Measure.map_map (by fun_prop) (by fun_prop)]
+  -- The composition is the defining entry formula for `ginibreComplexOfCoordinates`.
   congr 1
-  funext x
-  ext i j
-  simp [Function.comp_def, complexToRealEuclidean_symm_apply, Complex.real_smul, mul_assoc]
 
 /-- The real and imaginary parts of a complex Ginibre entry have their joint product Gaussian
 law. -/

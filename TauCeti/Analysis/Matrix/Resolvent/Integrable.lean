@@ -19,7 +19,7 @@ import TauCeti.Topology.Instances.Matrix
 
 At a fixed nonreal spectral parameter, the resolvent norm bound gives integrability of the
 resolvent, its entries and their pairwise products, its trace and normalized trace, and the
-trace times the resolvent for continuous Hermitian families under finite measures.
+resolvent weighted by either trace for continuous Hermitian families under finite measures.
 
 In positive dimension, the normalized Hermitian resolvent trace has positive imaginary part
 in the upper half-plane, as does its integral under a nonzero finite measure. At an imaginary
@@ -99,6 +99,17 @@ theorem Continuous.integrable_normalizedTraceCLM_inv_sub_smul_one {X n 𝕜 : Ty
     {z : 𝕜} (hz : RCLike.im z ≠ 0) :
     Integrable (fun x ↦ normalizedTraceCLM (H x - z • 1)⁻¹) ρ :=
   (@normalizedTraceCLM n 𝕜 _ _).integrable_comp (hc.integrable_inv_sub_smul_one hH hz)
+
+/-- The resolvent of a continuous Hermitian family weighted by its normalized trace is
+integrable at any nonreal spectral parameter under a finite measure. -/
+theorem Continuous.integrable_normalizedTraceCLM_smul_inv_sub_smul_one {X n 𝕜 : Type*}
+    [Fintype n] [DecidableEq n] [RCLike 𝕜] [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {ρ : Measure X} [IsFiniteMeasure ρ]
+    {H : X → Matrix n n 𝕜} (hc : Continuous H) (hH : ∀ x, (H x).IsHermitian)
+    {z : 𝕜} (hz : RCLike.im z ≠ 0) :
+    Integrable (fun x ↦ normalizedTraceCLM (H x - z • 1)⁻¹ • (H x - z • 1)⁻¹) ρ := by
+  simpa only [normalizedTraceCLM_apply, smul_smul] using
+    (hc.integrable_trace_smul_inv_sub_smul_one hH hz).fun_smul (Fintype.card n : 𝕜)⁻¹
 
 /-- The normalized trace of a Hermitian resolvent in positive dimension has positive imaginary
 part at every spectral parameter in the upper half-plane. -/

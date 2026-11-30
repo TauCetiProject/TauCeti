@@ -22,9 +22,9 @@ import TauCeti.Probability.Distributions.Gaussian.Poincare
 For a shifted complex Gaussian matrix, integration by parts expresses the expected product
 of the Gaussian part of the Hermitian dilation and its resolvent through the diagonal block
 traces. Gaussian Poincaré controls the fluctuation of the normalized resolvent trace.
-For a scalar shift in positive dimension, each sample's normalized resolvent trace at `iη` is
-the Stieltjes transform of its symmetrized empirical singular-value law at `iη`. The imaginary
-part of the expected trace satisfies an explicit cubic residual bound.
+For a scalar shift in positive dimension, the imaginary part of the expected normalized
+resolvent trace at `iη` satisfies an explicit cubic residual bound. This bound is motivated by
+the Stieltjes-transform approach to symmetrized singular values in Bordenave and Chafaï, §4.5.
 
 ## References
 
@@ -443,13 +443,17 @@ theorem mul_integral_ginibreComplex_dilationResolvent_eq {n : ℕ}
   have hN : Integrable (fun G ↦ N G * R G) P :=
     ((integrable_const 1).sub (L.integrable_comp hint)).congr (.of_forall fun G ↦ (hnoise G).symm)
   have hC : Integrable C P := by
-    have ht : Integrable (fun G ↦ (R G).trace • R G) P :=
-      Continuous.integrable_trace_smul_inv_sub_smul_one (by fun_prop)
+    have ht : Integrable (fun G ↦ normalizedTraceCLM (R G) • R G) P :=
+      Continuous.integrable_normalizedTraceCLM_smul_inv_sub_smul_one (by fun_prop)
         (isHermitian_ginibreDilation D a) (by simpa using hw)
-    refine (ht.fun_smul (2 : ℂ)⁻¹).congr (.of_forall fun G ↦ ?_)
-    have htrace : (R G).trace = 2 * (R G).toBlocks₁₁.trace :=
-      trace_inv_fromBlocks_zero_sub_smul_one_eq_two_mul _ _ w
-    simp only [C, htrace, smul_smul, inv_mul_cancel_left₀ (two_ne_zero : (2 : ℂ) ≠ 0)]
+    refine (ht.fun_smul (n : ℂ)).congr (.of_forall fun G ↦ ?_)
+    have htrace : normalizedTraceCLM (R G) = normalizedTraceCLM (R G).toBlocks₁₁ :=
+      normalizedTraceCLM_inv_fromBlocks_zero_sub_smul_one_eq _ _ w
+    simp only [C, htrace, normalizedTraceCLM_apply, Fintype.card_fin, smul_smul]
+    by_cases hn : n = 0
+    · subst n
+      simp [trace_eq_zero_of_isEmpty]
+    · rw [mul_inv_cancel_left₀ (Nat.cast_ne_zero.mpr hn)]
   have hsum : (∫ G, N G * R G ∂P) = -((a : ℂ) ^ 2) • ∫ G, C G ∂P := by
     ext i k
     let e := (entryLinearMap ℝ ℂ i k).toContinuousLinearMap
@@ -689,12 +693,9 @@ private theorem mul_integral_normalized_ginibreResolvent_eq {n : ℕ}
   let H := fromBlocks 0 D Dᴴ 0
   let a := (Real.sqrt ((n : ℝ) + 1))⁻¹
   have hint : Integrable R P := integrable_ginibreResolvent D a hw
-  have htR : Integrable (fun G ↦ t G • R G) P := by
-    have ht : Integrable (fun G ↦ (R G).trace • R G) P :=
-      Continuous.integrable_trace_smul_inv_sub_smul_one (by fun_prop)
-        (isHermitian_ginibreDilation D a) (by simpa using hw)
-    simpa only [t, normalizedTraceCLM_apply, smul_smul] using
-      ht.fun_smul (Fintype.card (DilationIndex (n + 1)) : ℂ)⁻¹
+  have htR : Integrable (fun G ↦ t G • R G) P :=
+    Continuous.integrable_normalizedTraceCLM_smul_inv_sub_smul_one (by fun_prop)
+      (isHermitian_ginibreDilation D a) (by simpa using hw)
   have ha : (a : ℂ) ^ 2 = ((n + 1 : ℕ) : ℂ)⁻¹ := by
     have ha' : a ^ 2 = (((n + 1 : ℕ) : ℝ))⁻¹ := by
       simp only [a, inv_pow, Real.sq_sqrt (by positivity : 0 ≤ (n : ℝ) + 1), Nat.cast_succ]
@@ -784,10 +785,10 @@ private theorem norm_mean_normalizedDilationTrace_polynomial_le (n : ℕ) (z : �
     _ ≤ _ := by rw [add_assoc]; gcongr
 
 /-- For `η > 0`, let `u` be the imaginary part of the expected normalized dilation resolvent
-trace at `iη`. For each draw `G`, that trace is the Stieltjes transform at `iη` of the symmetrized
-empirical singular-value law of `G / √(n+1) - z • 1`. Then `u` is positive and the
-residual in `u * ((η + u)^2 + ‖z‖^2) = η + u` has an explicit bound of order
-`1 / √(n+1)` at fixed `η` and `z`. -/
+trace at `iη` for `G / √(n+1) - z • 1`. Then `u` is positive and the residual in
+`u * ((η + u)^2 + ‖z‖^2) = η + u` has an explicit bound of order `1 / √(n+1)` at fixed
+`η` and `z`. The motivation is the samplewise Stieltjes-transform interpretation for
+symmetrized singular values in Bordenave and Chafaï, §4.5. -/
 theorem abs_ginibreComplex_shifted_resolvent_cubic_sub_le (n : ℕ) (z : ℂ) {η : ℝ} (hη : 0 < η) :
     let X (G : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :=
       (Real.sqrt (n + 1))⁻¹ • G - z • 1
