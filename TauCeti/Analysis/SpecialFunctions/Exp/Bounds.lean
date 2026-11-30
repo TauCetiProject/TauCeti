@@ -42,7 +42,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.sq_add_add_half_div_sq_sub_add_half_le_exp_two_div`:
   the quadratic quotient `(t² + t + 1/2) / (t² - t + 1/2)` is bounded by `exp (2 / t)`
   for `t ≥ 0`.
-* `TauCeti.min_one_div_two_le_one_sub_exp_neg`: `min 1 t / 2 ≤ 1 - exp (-t)` for `0 ≤ t`.
+* `TauCeti.min_one_div_two_le_one_sub_exp_neg`: `min 1 t / 2 ≤ 1 - exp (-t)` for `0 ≤ t`, and its
+  half-scale form `TauCeti.min_one_div_four_le_one_sub_exp_neg_half`.
 * `TauCeti.exp_neg_le_rpow_iff`: `exp (-t) ≤ y ^ ε ↔ exp (-(t / ε)) ≤ y` for `0 ≤ y`, `0 < ε`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
@@ -237,6 +238,16 @@ theorem min_one_div_two_le_one_sub_exp_neg {t : ℝ} (ht : 0 ≤ t) :
     _ ≤ t / (1 + t) := hfrac
     _ = 1 - (1 + t)⁻¹ := by field_simp; ring
     _ ≤ _ := sub_le_sub_left hinv _
+
+/-- For nonnegative `u`, the gap `1 - exp (-(u / 2))` is at least a quarter of `min 1 u`: the
+half-scale form of `TauCeti.min_one_div_two_le_one_sub_exp_neg`. -/
+theorem min_one_div_four_le_one_sub_exp_neg_half {u : ℝ} (hu : 0 ≤ u) :
+    min 1 u / 4 ≤ 1 - exp (-(u / 2)) := by
+  have hmin : min 1 u / 2 ≤ min 1 (u / 2) :=
+    le_min (by linarith [min_le_left (1 : ℝ) u]) (by linarith [min_le_right (1 : ℝ) u])
+  calc
+    _ ≤ min 1 (u / 2) / 2 := by linarith
+    _ ≤ _ := min_one_div_two_le_one_sub_exp_neg (by positivity)
 
 /-- For `0 ≤ y` and `0 < ε`, the power `y ^ ε` reaches the level `exp (-t)` exactly when `y`
 reaches the level `exp (-(t / ε))`. -/
