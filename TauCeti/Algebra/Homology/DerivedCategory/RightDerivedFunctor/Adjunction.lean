@@ -13,10 +13,11 @@ public import Mathlib.CategoryTheory.Functor.Derived.PointwiseLeftDerived
 /-!
 # Derived adjunction for an exact left adjoint
 
-An adjunction of additive functors descends to homotopy categories. If the left adjoint is exact,
-it inverts quasi-isomorphisms after passing to the derived category. Its induced derived-category
-functor is therefore left adjoint to the total right derived functor of its right adjoint, by
-Mathlib's `CategoryTheory.Adjunction.derived`.
+The derived-category functor of an exact left adjoint is left adjoint to the total right
+derived functor of its right adjoint (`Adjunction.mapDerivedCategoryAdjunction`). It is
+obtained from the adjunction on homotopy categories `Adjunction.mapHomotopyCategory` by
+Mathlib's `CategoryTheory.Adjunction.derived`; its unit and counit are characterized on objects
+of the homotopy category.
 -/
 
 public section
@@ -50,5 +51,27 @@ noncomputable def mapDerivedCategoryAdjunction :
         L.mapDerivedCategoryFactorsh R.rightDerivedFunctor)
   exact (a.mapHomotopyCategory (.up ℤ)).derived (HomotopyCategory.quasiIso C (.up ℤ))
     (HomotopyCategory.quasiIso D (.up ℤ)) α R.rightDerivedFunctorUnith
+
+/-- The unit of the derived adjunction is induced by the unit of the adjunction on homotopy
+categories. -/
+@[reassoc]
+lemma mapDerivedCategoryAdjunction_unit_fac_app (K : HomotopyCategory C (.up ℤ)) :
+    letI := a.right_adjoint_additive
+    a.mapDerivedCategoryAdjunction.unit.app (Qh.obj K) ≫
+        R.rightDerivedFunctor.map (L.mapDerivedCategoryFactorsh.hom.app K) =
+      Qh.map ((a.mapHomotopyCategory (.up ℤ)).unit.app K) ≫
+        R.rightDerivedFunctorUnith.app ((L.mapHomotopyCategory (.up ℤ)).obj K) := by
+  simp [mapDerivedCategoryAdjunction]
+
+/-- The counit of the derived adjunction is induced by the counit of the adjunction on
+homotopy categories. -/
+@[reassoc]
+lemma mapDerivedCategoryAdjunction_counit_fac_app (K : HomotopyCategory D (.up ℤ)) :
+    letI := a.right_adjoint_additive
+    L.mapDerivedCategory.map (R.rightDerivedFunctorUnith.app K) ≫
+        a.mapDerivedCategoryAdjunction.counit.app (Qh.obj K) =
+      L.mapDerivedCategoryFactorsh.hom.app ((R.mapHomotopyCategory (.up ℤ)).obj K) ≫
+        Qh.map ((a.mapHomotopyCategory (.up ℤ)).counit.app K) := by
+  simp [mapDerivedCategoryAdjunction]
 
 end CategoryTheory.Adjunction

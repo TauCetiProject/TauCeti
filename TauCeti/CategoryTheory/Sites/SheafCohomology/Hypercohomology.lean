@@ -5,17 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Shift.ShiftSequence
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import Mathlib.CategoryTheory.Triangulated.Yoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
 
 /-!
-# Derived global sections of abelian sheaves
+# Hypercohomology of complexes of abelian sheaves
 
-The constant integral sheaf in degree zero represents derived sections. Shifting and
-restricting to degree-zero sheaves recovers ordinary sheaf cohomology.
+The degree-zero hypercohomology of an object `K` of the derived category of abelian sheaves is
+`Hom(ℤ[0], K)`, the morphisms from the constant integral sheaf placed in degree zero. Its shifts
+are the higher hypercohomology groups. On degree-zero objects they recover ordinary sheaf
+cohomology, and along an exact left adjoint carrying the constant integral sheaf to the constant
+integral sheaf they commute with the total right derived functor of its right adjoint.
 -/
 
 public section
@@ -29,37 +31,22 @@ universe v w
 variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
   [HasSheafify J AddCommGrpCat.{v}] [HasDerivedCategory.{w} (Sheaf J AddCommGrpCat.{v})]
 
-/-- Derived global sections, before shifting, are represented by the constant integral sheaf
-placed in degree zero. -/
-noncomputable def derivedGlobalSections :
+/-- Degree-zero hypercohomology, the functor `Hom(ℤ[0], -)` on the derived category of abelian
+sheaves. Its shifts `(hypercohomology (J := J)).shift n` are the higher hypercohomology groups. -/
+noncomputable abbrev hypercohomology :
     DerivedCategory (Sheaf J AddCommGrpCat.{v}) ⥤ AddCommGrpCat.{w} :=
   preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj
     ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))))
 
-/-- Derived sections are computed by the coyoneda functor of the constant integral sheaf. -/
-theorem derivedGlobalSections_def :
-    derivedGlobalSections (J := J) =
-      preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj
-        ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ))))) :=
-  (rfl)
-
-/-- Derived sections are homological by representability in the derived category. -/
-noncomputable instance : (derivedGlobalSections (J := J)).IsHomological :=
-  inferInstanceAs (preadditiveCoyoneda.obj _).IsHomological
-
-/-- Shifting the input defines the degree-indexed derived sections functors. -/
-noncomputable instance : (derivedGlobalSections (J := J)).ShiftSequence ℤ :=
-  Functor.ShiftSequence.tautological _ _
-
 variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
-/-- On degree-zero objects, shifted derived global sections are ordinary sheaf cohomology. -/
-noncomputable def derivedGlobalSectionsSingleIso (p : ℕ) :
+/-- On degree-zero objects, degree-`p` hypercohomology is ordinary sheaf cohomology. -/
+noncomputable def singleFunctorCompHypercohomologyShiftIso (p : ℕ) :
     singleFunctor (Sheaf J AddCommGrpCat.{v}) 0 ⋙
-        (derivedGlobalSections (J := J)).shift (p : ℤ) ≅
+        (hypercohomology (J := J)).shift (p : ℤ) ≅
       Abelian.extFunctorObj
         ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ))) p :=
-  isoWhiskerLeft _ ((derivedGlobalSections (J := J)).isoShift (p : ℤ)) ≪≫
+  isoWhiskerLeft _ ((hypercohomology (J := J)).isoShift (p : ℤ)) ≪≫
     (Abelian.extFunctorObjIsoPreadditiveCoyoneda _ p).symm
 
 variable {D : Type*} [Category* D] {K : GrothendieckTopology D}
@@ -73,12 +60,12 @@ variable {pb : Sheaf J AddCommGrpCat.{v} ⥤ Sheaf K AddCommGrpCat.{v}}
   (c : (constantSheaf K AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)) ≅
     pb.obj ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ))))
 
-/-- Derived global sections commute with total derived pushforward when the exact pullback
+/-- Hypercohomology commutes with the total derived pushforward when the exact pullback
 carries the constant integral sheaf to the constant integral sheaf. -/
-noncomputable def derivedPushforwardCompGlobalSectionsIso (n : ℤ) :
+noncomputable def rightDerivedFunctorCompHypercohomologyShiftIso (n : ℤ) :
     letI := adj.right_adjoint_additive
-    pf.rightDerivedFunctor ⋙ ((derivedGlobalSections (J := J)).shift n) ≅
-      (derivedGlobalSections (J := K)).shift n := by
+    pf.rightDerivedFunctor ⋙ ((hypercohomology (J := J)).shift n) ≅
+      (hypercohomology (J := K)).shift n := by
   letI := adj.right_adjoint_additive
   let Z := (singleFunctor (Sheaf J AddCommGrpCat.{v}) 0).obj
     ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))
@@ -87,18 +74,18 @@ noncomputable def derivedPushforwardCompGlobalSectionsIso (n : ℤ) :
   let e : Z' ≅ pb.mapDerivedCategory.obj Z :=
     (singleFunctor _ 0).mapIso c ≪≫ (pb.mapDerivedCategorySingleFunctor 0).symm.app _
   let a := adj.mapDerivedCategoryAdjunction
-  let η : pf.rightDerivedFunctor ⋙ (derivedGlobalSections (J := J)) ≅
+  let η : pf.rightDerivedFunctor ⋙ (hypercohomology (J := J)) ≅
       preadditiveCoyoneda.obj (Opposite.op (pb.mapDerivedCategory.obj Z)) :=
     NatIso.ofComponents (fun X ↦ (a.homAddEquiv Z X).symm.toAddCommGrpIso) (fun f ↦ by
       ext x
       exact a.homEquiv_naturality_right_symm x f)
-  let ζ : pf.rightDerivedFunctor ⋙ (derivedGlobalSections (J := J)) ≅
-      derivedGlobalSections (J := K) :=
+  let ζ : pf.rightDerivedFunctor ⋙ (hypercohomology (J := J)) ≅
+      hypercohomology (J := K) :=
     η ≪≫ preadditiveCoyoneda.mapIso e.op
-  exact isoWhiskerLeft _ ((derivedGlobalSections (J := J)).isoShift n) ≪≫
+  exact isoWhiskerLeft _ ((hypercohomology (J := J)).isoShift n) ≪≫
     (Functor.associator _ _ _).symm ≪≫
     isoWhiskerRight (pf.rightDerivedFunctor.commShiftIso n).symm _ ≪≫
     Functor.associator _ _ _ ≪≫ isoWhiskerLeft _ ζ ≪≫
-    ((derivedGlobalSections (J := K)).isoShift n).symm
+    ((hypercohomology (J := K)).isoShift n).symm
 
 end CategoryTheory.Sheaf

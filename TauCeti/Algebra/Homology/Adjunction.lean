@@ -18,8 +18,12 @@ of any fixed shape. Its unit, counit and transposition of chain maps are compute
 In particular, applying this construction to extension and restriction of scalars gives the
 adjunction on unbounded module complexes used to derive extension of scalars.
 
-The construction uses Mathlib's `NatTrans.mapHomologicalComplex` for the unit and counit;
-no exactness, boundedness or existence of homology is required.
+The construction on complexes uses Mathlib's `NatTrans.mapHomologicalComplex` for the unit
+and counit; no exactness, boundedness or existence of homology is required.
+
+An adjunction of additive functors also descends to homotopy categories
+(`Adjunction.mapHomotopyCategory`) when the quotient functors localize at homotopy
+equivalences. Its unit and counit are the images of those on complexes.
 -/
 
 public section
@@ -99,6 +103,25 @@ noncomputable def mapHomotopyCategory :
   exact
   (a.mapHomologicalComplex c).localization (HomotopyCategory.quotient _ _)
     (homotopyEquivalences _ _) (HomotopyCategory.quotient _ _) (homotopyEquivalences _ _) _ _
+
+/-- The unit of the adjunction on homotopy categories is the image of the unit on complexes. -/
+@[simp]
+lemma mapHomotopyCategory_unit_app (K : HomologicalComplex C c) :
+    letI := a.right_adjoint_additive
+    (a.mapHomotopyCategory c).unit.app ((HomotopyCategory.quotient C c).obj K) =
+      (HomotopyCategory.quotient C c).map ((a.mapHomologicalComplex c).unit.app K) := by
+  simp [mapHomotopyCategory, Functor.mapHomotopyCategoryFactors]
+
+/-- The counit of the adjunction on homotopy categories is the image of the counit on
+complexes. -/
+@[simp]
+lemma mapHomotopyCategory_counit_app (K : HomologicalComplex D c) :
+    letI := a.right_adjoint_additive
+    (a.mapHomotopyCategory c).counit.app ((HomotopyCategory.quotient D c).obj K) =
+      (HomotopyCategory.quotient D c).map ((a.mapHomologicalComplex c).counit.app K) := by
+  simp only [mapHomotopyCategory, localization_counit_app, Iso.symm_inv,
+    Functor.mapHomotopyCategoryFactors_hom_app]
+  exact (Functor.map_id _ _ =≫ _).trans ((Category.id_comp _).trans (Category.id_comp _))
 
 end Homotopy
 

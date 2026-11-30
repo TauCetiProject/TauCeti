@@ -38,4 +38,18 @@ noncomputable def extFunctorObjIsoPreadditiveCoyoneda (Z : C) (n : ℕ) :
     rw [Ext.mk₀_hom, ShiftedHom.comp_mk₀]
     rfl
 
+/-- The comparison sends an `Ext` class to its underlying shifted morphism. This is not a
+`simp` lemma: `simp` rewrites the types in its left-hand side. -/
+lemma extFunctorObjIsoPreadditiveCoyoneda_hom_app_apply (Z : C) (n : ℕ) {X : C}
+    (x : Ext Z X n) :
+    (extFunctorObjIsoPreadditiveCoyoneda Z n).hom.app X x = x.hom := by
+  rfl
+
+/-- The inverse comparison sends a shifted morphism to its `Ext` class. This is not a `simp`
+lemma: `simp` rewrites the types in its left-hand side. -/
+lemma extFunctorObjIsoPreadditiveCoyoneda_inv_app_apply (Z : C) (n : ℕ) {X : C}
+    (x : (singleFunctor C 0).obj Z ⟶ ((singleFunctor C 0).obj X)⟦(n : ℤ)⟧) :
+    (extFunctorObjIsoPreadditiveCoyoneda Z n).inv.app X x = Ext.homAddEquiv.symm x := by
+  rfl
+
 end CategoryTheory.Abelian

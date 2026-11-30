@@ -116,10 +116,9 @@ variable [HasDerivedCategory.{w} C] [TauCeti.HasKInjectiveResolutions C]
   {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{w'} D]
   (F : C ⥤ D) [F.Additive]
 
-/-- The total right derived functor of an additive functor takes an object in degree zero to
-a connective complex. An ordinary injective resolution represents the value, and the functor
-preserves the zero terms in negative degrees. -/
-lemma rightDerivedFunctor_obj_single_isGE_zero (X : C) :
+/-- The total right derived functor of an additive functor sends an object placed in degree
+zero to a complex in `D^{≥0}`: its cohomology vanishes in negative degrees. -/
+lemma isGE_rightDerivedFunctor_obj_singleFunctor_obj (X : C) :
     (F.rightDerivedFunctor.obj ((singleFunctor C 0).obj X)).IsGE 0 := by
   let I := (injectiveResolution X).cochainComplex
   have : I.IsKInjective := CochainComplex.isKInjective_of_injective I 0
