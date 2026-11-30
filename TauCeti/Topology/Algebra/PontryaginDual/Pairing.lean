@@ -46,13 +46,20 @@ This file reduces the Pontryagin self-duality of `V` to the case `V = F` of the 
   module topology over a locally compact σ-compact field
   (`AddChar.pairingContinuousMulEquivOfModuleTopology`).
 
+A continuous additive character `χ` of an additive monoid `A` is an element
+`AddChar.toPontryaginDual χ hχ` of the Pontryagin dual of `Multiplicative A`, and every element of
+the dual arises in this way from `PontryaginDual.toAddChar`.
+
 For the field itself, if every continuous character is `ψ (a ·)` for some `a`, then `a` is unique
 as soon as `ψ` is nontrivial (`AddChar.existsUnique_eq_mulShift_of_exists`).
 
 ## Main definitions
 
+* `AddChar.toPontryaginDual`, `PontryaginDual.toAddChar`: a continuous additive character of `A`
+  as an element of the Pontryagin dual of `Multiplicative A`, and back.
 * `AddChar.addPairingDual`: `y ↦ (x ↦ ψ (B x y))` for a biadditive pairing `B`.
-* `AddChar.addPairingContinuousMulEquiv`: its inverse as a topological isomorphism, when bijective.
+* `AddChar.addPairingContinuousMulEquiv`: `addPairingDual` as an isomorphism of topological groups,
+  when it is bijective and `V` is locally compact and σ-compact.
 * `AddChar.pairingDual`: `y ↦ (x ↦ ψ (B x y))` for a bilinear pairing `B`.
 * `AddChar.pairingContinuousMulEquiv`: the topological isomorphism of `V` onto its Pontryagin dual.
 * `AddChar.pairingContinuousMulEquivOfModuleTopology`: the same for `V` finite dimensional with its
@@ -88,6 +95,74 @@ theorem existsUnique_eq_mulShift_of_exists {F : Type*} [Field F] {ψ : AddChar F
   obtain ⟨a, rfl⟩ := h
   exact ⟨a, rfl, fun b hb ↦ (to_mulShift_inj_of_isPrimitive (IsPrimitive.of_ne_one h1) hb).symm⟩
 
+section Character
+
+variable {A : Type*} [AddMonoid A] [TopologicalSpace A]
+
+/-- A continuous additive character of `A`, as an element of the Pontryagin dual of
+`Multiplicative A`. -/
+def toPontryaginDual (χ : AddChar A Circle) (hχ : Continuous χ) :
+    PontryaginDual (Multiplicative A) where
+  toMonoidHom := toMonoidHomEquiv χ
+  continuous_toFun := hχ.comp continuous_toAdd
+
+/-- `toPontryaginDual` evaluates the character. -/
+@[simp]
+theorem toPontryaginDual_apply (χ : AddChar A Circle) (hχ : Continuous χ) (x : A) :
+    χ.toPontryaginDual hχ (.ofAdd x) = χ x :=
+  (rfl)
+
+/-- An element of the Pontryagin dual of `Multiplicative A`, as an additive character of `A`. -/
+def _root_.PontryaginDual.toAddChar (χ : PontryaginDual (Multiplicative A)) : AddChar A Circle :=
+  toMonoidHomEquiv.symm χ.toMonoidHom
+
+/-- `PontryaginDual.toAddChar` evaluates the character. -/
+@[simp]
+theorem _root_.PontryaginDual.toAddChar_apply (χ : PontryaginDual (Multiplicative A)) (x : A) :
+    χ.toAddChar x = χ (.ofAdd x) :=
+  (rfl)
+
+/-- `PontryaginDual.toAddChar` gives continuous characters. -/
+theorem _root_.PontryaginDual.continuous_toAddChar (χ : PontryaginDual (Multiplicative A)) :
+    Continuous χ.toAddChar :=
+  χ.continuous.comp continuous_ofAdd
+
+/-- `toPontryaginDual` is a left inverse of `PontryaginDual.toAddChar`. -/
+@[simp]
+theorem toPontryaginDual_toAddChar (χ : PontryaginDual (Multiplicative A)) :
+    χ.toAddChar.toPontryaginDual χ.continuous_toAddChar = χ :=
+  PontryaginDual.ext fun x ↦ by
+    rw [← ofAdd_toAdd x, toPontryaginDual_apply, PontryaginDual.toAddChar_apply]
+
+/-- `PontryaginDual.toAddChar` is a left inverse of `toPontryaginDual`. -/
+@[simp]
+theorem _root_.PontryaginDual.toAddChar_toPontryaginDual (χ : AddChar A Circle)
+    (hχ : Continuous χ) : (χ.toPontryaginDual hχ).toAddChar = χ :=
+  DFunLike.ext _ _ fun x ↦ by rw [PontryaginDual.toAddChar_apply, toPontryaginDual_apply]
+
+/-- Distinct continuous characters give distinct elements of the dual. -/
+theorem toPontryaginDual_injective {χ χ' : AddChar A Circle} (hχ : Continuous χ)
+    (hχ' : Continuous χ') (h : χ.toPontryaginDual hχ = χ'.toPontryaginDual hχ') : χ = χ' := by
+  rw [← PontryaginDual.toAddChar_toPontryaginDual χ hχ, h,
+    PontryaginDual.toAddChar_toPontryaginDual]
+
+/-- `toPontryaginDual` sends only the trivial character to the trivial element of the dual. -/
+@[simp]
+theorem toPontryaginDual_eq_one_iff {χ : AddChar A Circle} (hχ : Continuous χ) :
+    χ.toPontryaginDual hχ = 1 ↔ χ = 1 := by
+  refine ⟨fun h ↦ DFunLike.ext _ _ fun x ↦ ?_, fun h ↦ PontryaginDual.ext fun x ↦ ?_⟩
+  · rw [← toPontryaginDual_apply χ hχ, h, PontryaginDual.one_apply, one_apply]
+  · rw [← ofAdd_toAdd x, toPontryaginDual_apply, h, one_apply, PontryaginDual.one_apply]
+
+/-- `PontryaginDual.toAddChar` sends only the trivial element of the dual to the trivial
+character. -/
+@[simp]
+theorem _root_.PontryaginDual.toAddChar_eq_one_iff {χ : PontryaginDual (Multiplicative A)} :
+    χ.toAddChar = 1 ↔ χ = 1 := by
+  rw [← toPontryaginDual_eq_one_iff χ.continuous_toAddChar, toPontryaginDual_toAddChar]
+
+end Character
+
 section Additive
 
 variable {R V : Type*} [AddCommGroup R] [AddCommGroup V] [TopologicalSpace V]
@@ -98,15 +173,15 @@ variable, and a character `ψ` of `R` such that `(x, y) ↦ ψ (B x y)` is conti
 homomorphism `y ↦ (x ↦ ψ (B x y))` from `V` to its Pontryagin dual. -/
 def addPairingDual (hB : Continuous fun p : V × V ↦ ψ (B p.1 p.2)) :
     Multiplicative V →* PontryaginDual (Multiplicative V) where
-  toFun y :=
-    { toFun x := ψ (B x.toAdd y.toAdd)
-      map_one' := by simp
-      map_mul' x x' := by simp [AddChar.map_add_eq_mul]
-      continuous_toFun := hB.comp (continuous_toAdd.prodMk continuous_const) }
-  map_one' := PontryaginDual.ext fun x ↦ show ψ (B x.toAdd 0) = 1 by simp
-  map_mul' y y' := PontryaginDual.ext fun x ↦
-    show ψ (B x.toAdd (y.toAdd + y'.toAdd)) = ψ (B x.toAdd y.toAdd) * ψ (B x.toAdd y'.toAdd) by
-      simp [AddChar.map_add_eq_mul]
+  toFun y := (ψ.compAddMonoidHom (B.flip y.toAdd)).toPontryaginDual <| by
+    simpa [Function.comp_def] using hB.comp (continuous_id.prodMk (continuous_const (y := y.toAdd)))
+  map_one' := PontryaginDual.ext fun x ↦ by
+    rw [← ofAdd_toAdd x, toPontryaginDual_apply, PontryaginDual.one_apply]
+    simp
+  map_mul' y y' := PontryaginDual.ext fun x ↦ by
+    rw [← ofAdd_toAdd x, PontryaginDual.mul_apply, toPontryaginDual_apply,
+      toPontryaginDual_apply, toPontryaginDual_apply]
+    simp [AddChar.map_add_eq_mul]
 
 @[simp]
 theorem addPairingDual_apply_apply (hB : Continuous fun p : V × V ↦ ψ (B p.1 p.2)) (y x : V) :

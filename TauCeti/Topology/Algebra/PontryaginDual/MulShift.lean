@@ -21,8 +21,6 @@ isomorphism of topological groups (`AddChar.mulShiftContinuousMulEquiv`).
 
 ## Main definitions
 
-* `AddChar.toPontryaginDual`: a continuous additive character as an element of the Pontryagin
-  dual.
 * `AddChar.mulShiftDual`: `y ↦ (x ↦ ψ (x y))`.
 * `AddChar.mulShiftContinuousMulEquiv`: the topological isomorphism of `A` onto its Pontryagin
   dual.
@@ -40,25 +38,6 @@ noncomputable section
 open Function
 
 namespace AddChar
-
-section Group
-
-variable {A : Type*} [AddCommGroup A] [TopologicalSpace A]
-
-/-- A continuous additive character of `A`, as an element of the Pontryagin dual of
-`Multiplicative A`. -/
-@[expose] def toPontryaginDual (χ : AddChar A Circle) (hχ : Continuous χ) :
-    PontryaginDual (Multiplicative A) where
-  toMonoidHom := toMonoidHomEquiv χ
-  continuous_toFun := hχ.comp continuous_toAdd
-
-/-- `toPontryaginDual` evaluates the character. -/
-@[simp]
-theorem toPontryaginDual_apply (χ : AddChar A Circle) (hχ : Continuous χ) (x : A) :
-    χ.toPontryaginDual hχ (.ofAdd x) = χ x :=
-  (rfl)
-
-end Group
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (ψ : AddChar A Circle)
@@ -92,11 +71,10 @@ theorem mulShiftDual_surjective (hψ : Continuous ψ)
     (hsurj : ∀ χ : AddChar A Circle, Continuous χ → ∃ a, χ = ψ.mulShift a) :
     Surjective (mulShiftDual ψ hψ) := by
   intro χ
-  obtain ⟨a, ha⟩ := hsurj (toMonoidHomEquiv.symm χ.toMonoidHom) (χ.continuous.comp continuous_ofAdd)
+  obtain ⟨a, ha⟩ := hsurj χ.toAddChar χ.continuous_toAddChar
   refine ⟨.ofAdd a, PontryaginDual.ext fun x ↦ ?_⟩
   obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-  rw [mulShiftDual_apply_apply, mul_comm, ← mulShift_apply, ← ha]
-  rfl
+  rw [mulShiftDual_apply_apply, mul_comm, ← mulShift_apply, ← ha, PontryaginDual.toAddChar_apply]
 
 section OpenMapping
 

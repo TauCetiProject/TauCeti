@@ -135,8 +135,7 @@ theorem exists_eq_infiniteAdeleAddChar_mulShift {χ : AddChar (InfiniteAdeleRing
   rw [← ofAdd_toAdd y, pairingDual_apply_apply, hB_apply, ContinuousAddEquiv.symm_apply_apply]
     at this
   rw [mulShift_apply, infiniteAdeleAddChar_apply, mul_comm, this]
-  change χ x = χ (Φ.symm (Φ x))
-  rw [ContinuousAddEquiv.symm_apply_apply]
+  simp
 
 /-! ### The finite adeles -/
 
@@ -169,6 +168,16 @@ private def toMulRestrictedProduct (y : FiniteAdeleRing (𝓞 K) K) :
     Filter.tendsto_id
     (fun _ ↦ Multiplicative.ofAdd) (.of_forall fun _ _ h ↦ h) y
 
+/-- `ofMulRestrictedProduct` undoes `toMulRestrictedProduct`. -/
+private theorem ofMulRestrictedProduct_toMulRestrictedProduct (y : FiniteAdeleRing (𝓞 K) K) :
+    ofMulRestrictedProduct K (toMulRestrictedProduct K y) = .ofAdd y :=
+  (rfl)
+
+/-- The `v`-component of `toMulRestrictedProduct K y` is `y v`. -/
+private theorem toMulRestrictedProduct_apply (y : FiniteAdeleRing (𝓞 K) K)
+    (v : HeightOneSpectrum (𝓞 K)) : toMulRestrictedProduct K y v = .ofAdd (y v) :=
+  (rfl)
+
 /-- **Every continuous additive character of the finite adeles is `ψ_f (a ·)`.** -/
 theorem exists_eq_finiteAdeleAddChar_mulShift {χ : AddChar (FiniteAdeleRing (𝓞 K) K) Circle}
     (hχ : Continuous χ) : ∃ a, χ = (finiteAdeleAddChar K).mulShift a := by
@@ -194,28 +203,31 @@ theorem exists_eq_finiteAdeleAddChar_mulShift {χ : AddChar (FiniteAdeleRing (�
     intro x hx
     rw [← ha]
     exact Subgroup.mem_pontryaginAnnihilator.mp hv _ hx
-  let a' : FiniteAdeleRing (𝓞 K) K := ⟨a, hint⟩
+  -- The finite adele with components `a v`.
+  obtain ⟨a', ha'⟩ : ∃ a' : FiniteAdeleRing (𝓞 K) K, ∀ v, a' v = a v := ⟨⟨a, hint⟩, fun _ ↦ rfl⟩
   refine ⟨a', DFunLike.ext _ _ fun y ↦ ?_⟩
   have hfin : {v | (a' * y) v ∉ v.adicCompletionIntegers K}.Finite :=
     Filter.eventually_cofinite.mp (a' * y).property
   rw [mulShift_apply, finiteAdeleAddChar_eq_prod _ hfin.toFinset fun w hw ↦ by simpa using hw,
     ← finprod_eq_prod_of_mulSupport_subset _ fun v hv ↦ hfin.mem_toFinset.2 fun h ↦
       hv (adicCompletionAddChar_apply_of_mem h)]
-  have hy : χ y = χ' (toMulRestrictedProduct K y) := rfl
-  rw [hy]
-  rw [← (PontryaginDual.restrictedProductMulEquiv (integersSubgroup K)).symm_apply_apply χ',
+  have hy : χ y = χ' (toMulRestrictedProduct K y) := by
+    rw [← toPontryaginDual_apply χ hχ, ← ofMulRestrictedProduct_toMulRestrictedProduct]
+    exact (ContinuousMonoidHom.comp_toFun _ _ _).symm
+  rw [hy, ← (PontryaginDual.restrictedProductMulEquiv (integersSubgroup K)).symm_apply_apply χ',
     PontryaginDual.restrictedProductMulEquiv_symm_apply_apply]
   refine finprod_congr fun v ↦ ?_
-  rw [PontryaginDual.restrictedProductMulEquiv_apply]
-  change PontryaginDual.restrictMulSingle (integersSubgroup K) v χ' (.ofAdd (y v)) = _
-  rw [ha, FiniteAdeleRing.mul_apply, mul_comm]
-  rfl
+  rw [PontryaginDual.restrictedProductMulEquiv_apply, toMulRestrictedProduct_apply, ha,
+    FiniteAdeleRing.mul_apply, mul_comm]
+  rw [ha']
 
 /-! ### The adeles -/
 
 /-- **Every continuous additive character of the adeles is `ψ (a ·)`.** -/
 theorem exists_eq_adeleAddChar_mulShift {χ : AddChar 𝔸[K] Circle} (hχ : Continuous χ) :
     ∃ a, χ = (adeleAddChar K).mulShift a := by
+  -- `𝔸[K]` is by definition the product `K∞ × 𝔸ᶠ`; `χ'` is `χ` seen on that product, so that
+  -- `AddChar.coprodEquiv` applies.
   let χ' : AddChar (InfiniteAdeleRing K × FiniteAdeleRing (𝓞 K) K) Circle := χ
   have h1 : ⇑(coprodEquiv.symm χ').1 = fun x ↦ χ (x, 0) := funext (coprodEquiv_symm_apply_fst χ')
   have h2 : ⇑(coprodEquiv.symm χ').2 = fun x ↦ χ (0, x) := funext (coprodEquiv_symm_apply_snd χ')
@@ -225,9 +237,8 @@ theorem exists_eq_adeleAddChar_mulShift {χ : AddChar 𝔸[K] Circle} (hχ : Con
     (h2 ▸ hχ.comp (continuous_const.prodMk continuous_id))
   refine ⟨(b, c), DFunLike.ext _ _ fun x ↦ ?_⟩
   change χ' x = _
-  rw [← coprodEquiv.apply_symm_apply χ', coprodEquiv_apply, hb, hc]
-  simp only [mulShift_apply, adeleAddChar_apply]
-  rfl
+  rw [← coprodEquiv.apply_symm_apply χ', coprodEquiv_apply, hb, hc, mulShift_apply,
+    mulShift_apply, mulShift_apply, adeleAddChar_apply, Prod.fst_mul, Prod.snd_mul]
 
 /-- **Pontryagin duality of the adeles, as a statement about characters**: every continuous
 additive character of `𝔸` is `ψ (a ·)` for exactly one adele `a`. -/
@@ -321,16 +332,19 @@ theorem adeleRing_selfDual :
   refine ⟨⟨(adeleAddChar K).toPontryaginDual continuous_adeleAddChar, fun h ↦ ?_,
     fun ξ ↦ by simp⟩, fun ψ h1 hK ↦ ?_⟩
   · have : Nontrivial 𝔸[K] := inferInstanceAs (Nontrivial (InfiniteAdeleRing K × _))
-    exact (isPrimitive_adeleAddChar (K := K)).ne_one (DFunLike.ext _ _ fun x ↦ by
-      simpa using DFunLike.congr_fun h (.ofAdd x))
-  set ψ' : AddChar 𝔸[K] Circle := toMonoidHomEquiv.symm ψ.toMonoidHom
-  have hψ' : Continuous ψ' := ψ.continuous.comp continuous_ofAdd
-  have h1' : ψ' ≠ 1 := fun h ↦ h1 (PontryaginDual.ext fun x ↦ DFunLike.congr_fun h x.toAdd)
-  obtain ⟨a, ha, hψa⟩ := exists_ne_zero_eq_adeleAddChar_mulShift_algebraMap hψ' h1' hK
-  refine ⟨(Homeomorph.smulOfNeZero a ha).trans (adeleContinuousMulEquiv K).toHomeomorph,
-    fun x y ↦ ?_, forall_algebraMap_mul_eq_one_iff_of_forall_algebraMap_eq_one hψ' h1' hK⟩
-  change adeleContinuousMulEquiv K (.ofAdd (a • y)) (.ofAdd x) = ψ' (x * y)
-  rw [adeleContinuousMulEquiv_apply_apply, hψa, mulShift_apply, Algebra.smul_def,
-    mul_left_comm]
+    exact (isPrimitive_adeleAddChar (K := K)).ne_one ((toPontryaginDual_eq_one_iff _).1 h)
+  have h1' : ψ.toAddChar ≠ 1 := by rwa [Ne, PontryaginDual.toAddChar_eq_one_iff]
+  have hK' (ξ : K) : ψ.toAddChar (algebraMap K 𝔸[K] ξ) = 1 := by
+    rw [PontryaginDual.toAddChar_apply, hK]
+  obtain ⟨a, ha, hψa⟩ := exists_ne_zero_eq_adeleAddChar_mulShift_algebraMap
+    ψ.continuous_toAddChar h1' hK'
+  refine ⟨((Homeomorph.smulOfNeZero a ha).trans (Homeomorph.ofAdd)).trans
+    (adeleContinuousMulEquiv K).toHomeomorph, fun x y ↦ ?_, fun y ↦ ?_⟩
+  · simp only [Homeomorph.trans_apply, Homeomorph.smulOfNeZero_apply, Homeomorph.ofAdd_apply,
+      ContinuousMulEquiv.toHomeomorph_eq_coe, Homeomorph.coe_ofClass]
+    rw [adeleContinuousMulEquiv_apply_apply, ← PontryaginDual.toAddChar_apply, hψa,
+      mulShift_apply, Algebra.smul_def, mul_left_comm]
+  · simpa only [PontryaginDual.toAddChar_apply] using
+      forall_algebraMap_mul_eq_one_iff_of_forall_algebraMap_eq_one ψ.continuous_toAddChar h1' hK' y
 
 end TauCeti.GlobalNumberFields
