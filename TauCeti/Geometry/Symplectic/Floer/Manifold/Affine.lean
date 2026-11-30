@@ -48,7 +48,7 @@ public section
 open Complex Filter Function MeasureTheory Set Topology
 open scoped Manifold
 open TauCeti.Complex (realChart realChart_apply realChart_add_mul_realChart_sub_div
-  realChart_sub_div_realChart_add_mul injective_realChart_add_mul tendsto_realChart_add_mul
+  realChart_sub_div_realChart_add_mul realChart_add_mul_injective tendsto_realChart_add_mul
   tendsto_realChart_sub_div)
 
 namespace TauCeti.SmoothTwoForm
@@ -75,7 +75,7 @@ private theorem perturbationPullback_realChart_add_mul (K : ℂ → M → ℂ �
         (equivRealProdCLM.symm v) := by
   funext z x
   rw [perturbationPullback_realChart K (hasDerivAt_add_mul c a _)]
-  rfl
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply']
 
 omit [TopologicalSpace M] in
 private theorem perturbationPullback_realChart_add_mul_stdComplexLineReal
@@ -175,7 +175,7 @@ theorem setLIntegral_floerEnergyDensity_comp_realChart_add_mul
     (equivRealProdCLM.symm z))
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hs
-    (fun z _ ↦ (hφ z).hasFDerivWithinAt) (injective_realChart_add_mul ha).injOn]
+    (fun z _ ↦ (hφ z).hasFDerivWithinAt) (realChart_add_mul_injective ha).injOn]
   refine setLIntegral_congr_fun hs fun z hz ↦ ?_
   have hsymm := TauCeti.Complex.equivRealProdCLM_symm_realChart (fun w ↦ c + a * w) z
   obtain ⟨hu, hK1, hKI⟩ := hd _ (mem_image_of_mem _ hz)

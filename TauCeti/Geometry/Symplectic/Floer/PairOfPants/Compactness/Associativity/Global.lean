@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.MovingEnds.Global
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity
-import TauCeti.Topology.Separation.Basic
 
 /-!
 # Compactness of the associativity family on the whole domain

@@ -49,7 +49,7 @@ of its image (`TauCeti.Complex.image_realChart_preimage`).
 An affine map `w ↦ c + a w` with `a ≠ 0` is inverted in real coordinates by `w ↦ (w - c) / a`
 (`TauCeti.Complex.realChart_add_mul_realChart_sub_div`,
 `TauCeti.Complex.realChart_sub_div_realChart_add_mul`), so it is injective and open there
-(`TauCeti.Complex.injective_realChart_add_mul`, `TauCeti.Complex.isOpenMap_realChart_add_mul`);
+(`TauCeti.Complex.realChart_add_mul_injective`, `TauCeti.Complex.isOpenMap_realChart_add_mul`);
 affine maps with converging coefficients converge jointly in the point, and so do their inverses
 when the limit scale is nonzero (`TauCeti.Complex.tendsto_realChart_add_mul`,
 `TauCeti.Complex.tendsto_realChart_sub_div`).
@@ -307,7 +307,7 @@ theorem realChart_sub_div_realChart_add_mul {c a : ℂ} (ha : a ≠ 0) (z : ℝ 
   rw [add_sub_cancel_left, mul_div_cancel_left₀ _ ha, ContinuousLinearEquiv.apply_symm_apply]
 
 /-- The affine map `w ↦ c + a w`, `a ≠ 0`, is injective in real coordinates. -/
-theorem injective_realChart_add_mul {c a : ℂ} (ha : a ≠ 0) :
+theorem realChart_add_mul_injective {c a : ℂ} (ha : a ≠ 0) :
     Injective (realChart fun w ↦ c + a * w) := fun z z' h ↦ by
   rw [← realChart_sub_div_realChart_add_mul (c := c) ha z, h,
     realChart_sub_div_realChart_add_mul ha]

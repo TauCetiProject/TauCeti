@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.EndWindow
 import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.Geometry.Symplectic.Floer.Compactness.EndWindow
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -129,46 +129,6 @@ public section
 
 open Complex Filter Function MeasureTheory Metric Set Topology TauCeti.ThricePuncturedSphere
 open scoped Manifold
-
-namespace TauCeti.Floer
-
-/-- A point at least `T + 2` out along the end `q` lies in the image of an end window under
-`y ↦ φ'_q(y + (m, 0))` for some `m ∈ ℕ`. -/
-theorem exists_mem_image_positiveEndChart_add {q : Puncture} {z : ℝ × ℝ}
-    (hz : equivRealProdCLM.symm z ≠ q.endCenter) {T : ℝ}
-    (hT : T + 2 ≤ (positiveEndCoord q z).1) :
-    ∃ (m : ℕ) (b : Bool),
-      z ∈ (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) '' endWindow T b := by
-  set s := (positiveEndCoord q z).1
-  set t := (positiveEndCoord q z).2
-  have hzc : positiveEndChart q (s, t) = z := positiveEndChart_positiveEndCoord q hz
-  -- Translate `(s, t)` into an end window, using that `φ'_q` has period one in `t`.
-  obtain ⟨m, k, b, hy⟩ := exists_sub_mem_endWindow (by linarith : T + 1 < s) t
-  have hper : Periodic (fun t ↦ positiveEndChart q (s, t)) 1 := positiveEndChart_add_one q s
-  exact ⟨m, b, (s - m, t - k), hy, by simpa [hzc] using hper.sub_int_mul_eq k (x := t)⟩
-
-/-- **Convergence on a window of an end, read on the domain.** Let `g(y) = φ'_q(y + (m, 0))` be the
-translated positive end chart of the end `q`, and let `Ω` be an open window whose translate by
-`(m, 0)` lies in a band of angular width one beyond `0`. If the readings `fₙ ∘ g` converge locally
-uniformly on `Ω \ Z`, then the `fₙ` converge locally uniformly on `g(Ω) \ g(Z)`. -/
-theorem exists_tendstoLocallyUniformlyOn_image_positiveEndChart_add {α : Type*}
-    [UniformSpace α] {q : Puncture} {m : ℕ} {T t₀ : ℝ} {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω)
-    (hΩT : ∀ z ∈ Ω, z + ((m : ℝ), 0) ∈ Ioi (max T 0) ×ˢ Ioo t₀ (t₀ + 1)) {Z : Finset (ℝ × ℝ)}
-    (hZ : ↑Z ⊆ Ω) {f : ℕ → ℝ × ℝ → α} {v : ℝ × ℝ → α}
-    (hv : TendstoLocallyUniformlyOn (fun n z ↦ f n (positiveEndChart q (z + ((m : ℝ), 0)))) v
-      atTop (Ω \ ↑Z)) :
-    ∃ v' : ℝ × ℝ → α, TendstoLocallyUniformlyOn f v' atTop
-      ((fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) '' Ω \
-        (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) '' ↑Z) := by
-  have hinj : InjOn (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))) Ω := fun a ha b hb hab ↦
-    add_right_cancel (injOn_positiveEndChart q t₀ ⟨mem_univ _, Ioo_subset_Ico_self (hΩT a ha).2⟩
-      ⟨mem_univ _, Ioo_subset_Ico_self (hΩT b hb).2⟩ hab)
-  rw [← hinj.image_sdiff_subset hZ]
-  exact ⟨_, hv.image_of_isOpenMap (hΩ.sdiff Z.finite_toSet.isClosed)
-    ((isOpenMap_positiveEndChart q).comp (Homeomorph.addRight _).isOpenMap)
-    (hinj.mono sdiff_subset)⟩
-
-end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.Manifold.Affine
+import Mathlib.Algebra.Order.Field.Pi
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.MeasureTheory.Measure.BubblingSet
@@ -95,7 +96,7 @@ public section
 open Complex Filter Function MeasureTheory Metric Set Topology TauCeti.ThricePuncturedSphere
 open scoped Manifold
 open TauCeti.Complex (realChart realChart_apply realChart_add_mul_realChart_sub_div
-  realChart_sub_div_realChart_add_mul injective_realChart_add_mul isOpenMap_realChart_add_mul
+  realChart_sub_div_realChart_add_mul realChart_add_mul_injective isOpenMap_realChart_add_mul
   tendsto_realChart_sub_div)
 
 namespace TauCeti.SmoothTwoForm
@@ -250,7 +251,7 @@ private theorem concentration_and_tendstoLocallyUniformlyOn_window_realChart_add
       (realChart_add_mul_realChart_sub_div ha₀)) _
   have hset : (fun y ↦ A₀ (g y)) '' endWindow T b \ (fun y ↦ A₀ (g y)) '' ↑Z =
       A₀ '' (g '' endWindow T b \ g '' ↑Z) := by
-    rw [image_sdiff (injective_realChart_add_mul ha₀), image_image, image_image]
+    rw [image_sdiff (realChart_add_mul_injective ha₀), image_image, image_image]
   refine ⟨(fun y ↦ A₀ (g y)) '' ↑Z, ?_, ?_, ?_⟩
   · -- The concentration of the readings moves to the solutions along the affine maps.
     rintro _ ⟨z, hz, rfl⟩
@@ -562,18 +563,6 @@ private theorem iUnion_movingWindow {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
     exact mem_iUnion.2 ⟨some (none, m, b), y, hy, by
       simpa only [realChart_endCentre_none, endPuncture, Option.elim] using hyz⟩
 
-/-- Finitely many positive numbers have a positive lower bound. -/
-private theorem exists_pos_forall_le [Finite ι] {f : ι → ℝ} (hf : ∀ i, 0 < f i) :
-    ∃ r > 0, ∀ i, r ≤ f i := by
-  have := Fintype.ofFinite ι
-  exact ⟨(insert 1 (Finset.univ.image f)).min' (by simp),
-    (Finset.lt_min'_iff _ _).2 fun y hy ↦ by
-      rcases Finset.mem_insert.1 hy with rfl | hy
-      · exact one_pos
-      · obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hy
-        exact hf i,
-    fun i ↦ Finset.min'_le _ _ (by simp)⟩
-
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
 omit [NormedSpace ℝ P] in
@@ -590,8 +579,9 @@ private theorem exists_isCompact_movingWindow_none_subset [Finite ι] {C : Set P
         (∀ p' ∈ C', D ⊆ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c p' i}) ∧
         ∀ p' ∈ C', movingWindow T (c p') (a p') none ⊆ D := by
   set ε := Real.exp (-(2 * Real.pi * (T + 2)))
-  obtain ⟨r, hr, hri⟩ := exists_pos_forall_le (f := fun i ↦ ‖a p i‖ * ε / 8)
-    fun i ↦ by have := norm_pos_iff.2 (ha0 p hp i); positivity
+  obtain ⟨r, hr, hri⟩ := Pi.exists_forall_pos_add_lt (x := 0) (y := fun i ↦ ‖a p i‖ * ε / 8)
+    fun i ↦ by have := norm_pos_iff.2 (ha0 p hp i); rw [Pi.zero_apply]; positivity
+  simp only [Pi.zero_apply, zero_add] at hri
   -- Near `p` within `C`, the centres move by less than `r / 2` and the scales do not halve.
   have hev : ∀ᶠ p' in 𝓝[C] p, ∀ i, ‖c p' i - c p i‖ < r / 2 ∧ ‖a p i‖ < 2 * ‖a p' i‖ := by
     refine eventually_all.2 fun i ↦ ?_
@@ -852,9 +842,10 @@ private theorem exists_pos_forall_movingWindow [Finite ι] [FiniteDimensional �
       fun p' hp' z hz x ↦ (hBc r (p', z) ⟨hp', hz⟩ x).2
   obtain ⟨t, ht⟩ := hC.elim_finite_subcover (fun p : C ↦ O p) (fun p ↦ hO p)
     fun p hp ↦ mem_iUnion.2 ⟨⟨p, hp⟩, hpO _⟩
-  obtain ⟨δ, hδ, hδle⟩ := exists_pos_forall_le (ι := {p // p ∈ t} ⊕ (Option ι × Bool))
-    (f := Sum.elim (fun p ↦ δc p.val) fun jb ↦ δe jb.1 jb.2)
+  obtain ⟨δ, hδ, hδle⟩ := Pi.exists_forall_pos_add_lt (ι := {p // p ∈ t} ⊕ (Option ι × Bool))
+    (x := 0) (y := Sum.elim (fun p ↦ δc p.val) fun jb ↦ δe jb.1 jb.2)
     fun x ↦ by rcases x with p | jb <;> simp [hδc, hδe]
+  simp only [Pi.zero_apply, zero_add] at hδle
   refine ⟨δ, hδ, fun p u E p₀ hpC hp₀ hp hu hfl h0 hint hE0 hEl hE i ψ hψ ↦ ?_⟩
   rcases i with _ | ⟨j, m, b⟩
   · -- The core window lies in the compact window `D q` of a member `q` of the cover.
@@ -880,7 +871,7 @@ private theorem exists_pos_forall_movingWindow [Finite ι] [FiniteDimensional �
       filter_upwards [hconc z hz ε hε] with n hn
       exact TauCeti.MeasureTheory.ofReal_le_withDensity_of_le_setIntegral
         (measurableSet_ball.inter hΩo.measurableSet) (inter_subset_right.trans (hΩS (φ n)))
-        (inter_subset_left.trans hεN) ((hδle (.inl ⟨q, hqt⟩)).trans hn)
+        (inter_subset_left.trans hεN) ((hδle (.inl ⟨q, hqt⟩)).le.trans hn)
     · -- A compact neighbourhood of a point off the bubbling points carries a bound.
       exact forall_exists_mem_nhds_eventually_forall_le_of_isCompact
         (hΩo.sdiff Z.finite_toSet.isClosed) fun L hLc hLΩ ↦
@@ -899,7 +890,7 @@ private theorem exists_pos_forall_movingWindow [Finite ι] [FiniteDimensional �
       (fun k ↦ hu _) (fun k ↦ hfl _) hE0 (fun k ↦ hEl _) m
     rw [movingWindow_some]
     exact ⟨φ, hφ, Z, fun z hz N hN ↦ (hconc z hz N hN).mono fun n hn ↦
-      (ENNReal.ofReal_le_ofReal (hδle (.inr (j, b)))).trans hn, hbd, v, hv⟩
+      (ENNReal.ofReal_le_ofReal (hδle (.inr (j, b))).le).trans hn, hbd, v, hv⟩
 
 omit [NormedSpace ℝ P] in
 /-- For centres continuous on a compact set `C`, beyond every `T₀` there is a height `T > 0` such
@@ -981,9 +972,10 @@ private theorem continuousOn_of_tendstoLocallyUniformlyOn_of_tendsto_centre [Fin
     (hf : ∀ n, ContinuousOn (f n) {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c n i})
     {g : ℝ × ℝ → X} (h : TendstoLocallyUniformlyOn f g atTop s) : ContinuousOn g s := by
   intro z hz
-  obtain ⟨r, hr, hri⟩ := exists_pos_forall_le
-    (f := fun i ↦ ‖equivRealProdCLM.symm z - c₀ i‖ / 2)
+  obtain ⟨r, hr, hri⟩ := Pi.exists_forall_pos_add_lt (x := 0)
+    (y := fun i ↦ ‖equivRealProdCLM.symm z - c₀ i‖ / 2)
     fun i ↦ half_pos (norm_pos_iff.2 (sub_ne_zero.2 (hsc hz i)))
+  simp only [Pi.zero_apply, zero_add] at hri
   have hcn : ∀ᶠ n in atTop, ∀ i, ‖c n i - c₀ i‖ < r := eventually_all.2 fun i ↦ by
     simpa [dist_eq_norm] using (hc i).eventually (Metric.ball_mem_nhds _ hr)
   -- Near `z`, the plane minus the centres `cₙ` eventually contains a neighbourhood of `z`.
