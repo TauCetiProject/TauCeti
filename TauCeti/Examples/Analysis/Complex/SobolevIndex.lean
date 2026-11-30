@@ -74,7 +74,8 @@ theorem exists_radial_quadratic_sobolevConjWirtingerL :
       simpa only [u] using hzv
     have hre : W1p.gradient u.1 = 0 := W1p.gradient_zero
     rw [hz, hre, hz₀, Pi.zero_apply, hv']
-    simp [Complex.real_smul]
+    simp only [neg_smul, real_smul, ofReal_ofNat, mul_neg, zero_add, smul_neg, ofReal_inv,
+      neg_mul, neg_inj]
     ring
   refine ⟨u, W1p.value_zero, hv, hderiv, ?_⟩
   intro h
