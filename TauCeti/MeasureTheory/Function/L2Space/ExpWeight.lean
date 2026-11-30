@@ -180,8 +180,8 @@ and `V` a subspace of `L²(μ; F)` with an orthogonal projection `Π`, on which 
 `‖exp(c φ) Π f‖₂ ≤ K ‖exp(c φ) f‖₂`,
 
 where either side may be infinite. For `c ≥ 0` the projection maps functions decaying like
-`exp(-c φ)` in `L²` to functions decaying at the same rate; for `c ≤ 0` it maps functions growing at
-most like `exp(|c| φ)` into `L²`. -/
+`exp(-c φ)` in `L²` to functions decaying at the same rate; for `c ≤ 0` it bounds
+`‖exp(-|c| φ) Π f‖₂` by `K ‖exp(-|c| φ) f‖₂`, which is control in the weaker weighted norm. -/
 theorem eLpNorm_exp_mul_smul_starProjection_le (V : Submodule ℝ (Lp F 2 μ))
     [V.HasOrthogonalProjection] (hφ : AEStronglyMeasurable φ μ) (hφ₀ : 0 ≤ᵐ[μ] φ) {c : ℝ}
     {K : ℝ≥0} (hK : ∀ u ∈ V, eLpNorm (fun z ↦ Real.exp (|c| * φ z) • u z) 2 μ ≤ K * eLpNorm u 2 μ)
