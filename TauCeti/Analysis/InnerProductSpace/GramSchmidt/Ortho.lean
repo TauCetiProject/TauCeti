@@ -95,9 +95,10 @@ open InnerProductSpace Finset
 variable {𝕜 E F ι : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-  [LinearOrder ι] [LocallyFiniteOrderBot ι] [WellFoundedLT ι]
+  [LinearOrder ι] [LocallyFiniteOrderBot ι]
 
 /-- Applying a linear isometry to a family commutes with its Gram-Schmidt process. -/
+@[simp]
 theorem map_gramSchmidt (L : E →ₗᵢ[𝕜] F) (v : ι → E) (i : ι) :
     L (gramSchmidt 𝕜 v i) = gramSchmidt 𝕜 (L ∘ v) i := by
   symm
@@ -111,9 +112,10 @@ theorem map_gramSchmidt (L : E →ₗᵢ[𝕜] F) (v : ι → E) (i : ι) :
     rw [ih j (mem_Iio.mp hj), L.norm_map, L.inner_map_map]
 
 /-- Linear isometries also commute with the normalized Gram-Schmidt process. -/
+@[simp]
 theorem map_gramSchmidtNormed (L : E →ₗᵢ[𝕜] F) (v : ι → E) (i : ι) :
     L (gramSchmidtNormed 𝕜 v i) = gramSchmidtNormed 𝕜 (L ∘ v) i := by
-  simp [gramSchmidtNormed, ← L.map_gramSchmidt]
+  simp only [gramSchmidtNormed, ← L.map_gramSchmidt, L.norm_map, map_smul]
 
 end LinearIsometry
 
