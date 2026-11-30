@@ -143,14 +143,14 @@ theorem disjoint_morseTrajectoryPairs_morseBrokenTrajectoryPairs (p r : M) (c₁
 to `r` by its point on the level `c₁` identifies the pairs of its points on the levels `c₁` and
 `c₂`, for `f r < c₂ < f p`, with the level slice `W^u(p) ∩ W^s(r) ∩ {f = c₁}`. -/
 theorem exists_homeomorph_morseTrajectoryPairs {p r : M}
-    (hpr : p ≠ r) {c₁ c₂ : ℝ} (hr₂ : f r < c₂) (h₂p : c₂ < f p) :
+    {c₁ c₂ : ℝ} (hr₂ : f r < c₂) (h₂p : c₂ < f p) :
     ∃ Φ : hX.morseTrajectoryPairs p r c₁ c₂ ≃ₜ
         ↥(hX.flow.unstableSet p ∩ hX.flow.stableSet r ∩ {y | f y = c₁}),
       ∀ w, (Φ w : M) = (w : M × M).1 := by
   -- The orbit of each point of the slice meets the level `c₂` at a unique time `τ y`.
   have hτ (y : ↥(hX.flow.unstableSet p ∩ hX.flow.stableSet r ∩ {y | f y = c₁})) :
       ∃! t, f (hX.flow t y) = c₂ :=
-    hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpr y.property.1 hr₂ h₂p
+    hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet y.property.1 hr₂ h₂p
   choose τ hτ' using fun y ↦ (hτ y).exists
   -- The point of the level `c₂` depends continuously on the point of the level `c₁`.
   have hg : Continuous fun y ↦ hX.flow (τ y) (y : M) := by
@@ -196,9 +196,9 @@ private theorem exists_mem_morseBrokenTrajectorySet_of_mem_morseBrokenTrajectory
   have hy' := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpq' hy
   have hz' := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hqr' hz
   -- Move the two points to the middle levels of their components.
-  obtain ⟨t₁, ht₁⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hpq' hy
+  obtain ⟨t₁, ht₁⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy
     (c := (f p + f q) / 2) (by linarith [hy'.1, hy'.2]) (by linarith [hy'.1, hy'.2])).exists
-  obtain ⟨t₂, ht₂⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hqr' hz
+  obtain ⟨t₂, ht₂⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hz
     (c := (f q + f r) / 2) (by linarith [hz'.1, hz'.2]) (by linarith [hz'.1, hz'.2])).exists
   exact ⟨(⟨q, mem_criticalPoints_iff_mfderiv_eq_zero.2 hq⟩, hX.flow t₁ w.1, hX.flow t₂ w.2),
     mem_morseBrokenTrajectorySet'.2 ⟨hpq, hqr,
@@ -224,8 +224,8 @@ theorem ncard_morseBrokenTrajectoryPairs
     have h₂ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (hne hqr) hz₂.1
     have hq := hgap q q.property
       ⟨h₂.1.trans h₂.2, h₁.1.trans h₁.2⟩
-    exact ⟨(hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hne hpq) hz₁.1 hq.2
-      h₁p).exists, (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet (hne hqr)
+    exact ⟨(hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hz₁.1 hq.2
+      h₁p).exists, (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet
       hz₂.1 hr₂ hq.1).exists⟩
   choose! τ₁ hτ₁ using fun x hx ↦ (hcross x hx).1
   choose! τ₂ hτ₂ using fun x hx ↦ (hcross x hx).2
@@ -374,7 +374,7 @@ theorem exists_nhds_homeomorph_of_mem_morseTrajectoryPairs {p r : M}
     ∃ N ∈ 𝓝 (⟨w, hw⟩ : closure (hX.morseTrajectoryPairs p r c₁ c₂)),
       ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
   have hpr : p ≠ r := by rintro rfl; omega
-  obtain ⟨Φ, _⟩ := hX.exists_homeomorph_morseTrajectoryPairs hpr hr₂ (h₂₁.trans h₁p)
+  obtain ⟨Φ, _⟩ := hX.exists_homeomorph_morseTrajectoryPairs hr₂ (h₂₁.trans h₁p)
   -- The level slice is a manifold modelled on a line `L`.
   obtain ⟨L, hL, C, -, -⟩ := h.exists_unstableSet_inter_stableSet_level_isManifold hf hpr
     ⟨w.1, hwP.1, hwP.2.1⟩

@@ -42,7 +42,9 @@ every `g` with `Ad*_g ν = ν`, that is `ν ∘ Ad(g) = ν`
 (`ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm`); so for `ν` fixed by the coadjoint
 action it is `G`-invariant. These are the two properties asked of the one-form that shifts the
 level `μ⁻¹(ν)` of the cotangent moment map to its zero level in magnetic cotangent reduction at a
-coadjoint-fixed value.
+coadjoint-fixed value. Since connection forms exist when `M` is σ-compact, so does, for every `ν`,
+a one-form invariant under the coadjoint stabilizer of `ν` and pairing every `ξ_M` with `-ν(ξ)`
+(`ProperSMul.exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg`).
 
 ## Main definitions
 
@@ -58,6 +60,9 @@ coadjoint-fixed value.
   `⟨ν, A_M⟩(ξ_M) = -ν(ξ)`.
 * `ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm`: the one-form `⟨ν, A_M⟩` is invariant
   under every `g` fixing `ν`.
+* `ProperSMul.exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg`: on a σ-compact
+  `M`, a one-form invariant under the coadjoint stabilizer of `ν` and pairing every fundamental
+  vector field with `-ν` exists.
 
 ## References
 
@@ -273,6 +278,33 @@ theorem mpullback_smul_mapCoeff_orbitConnectionForm
     ← LinearMap.comp_apply, ← SmoothForm.mapCoeff_comp (F := E) (G := E)
       (LinearMap.toContinuousLinearMap ν) (Lie.adjointContinuousLinearMap (I := I) g)]
   exact congrArg (fun L : E →L[ℝ] ℝ ↦ SmoothForm.mapCoeff L (orbitConnectionForm A)) hνg
+
+/-- **A stabilizer-invariant one-form pairing the fundamental vector fields with `-ν` exists.** On
+a σ-compact manifold `M` and for any `ν ∈ 𝔤*`, some one-form `α` on `M` is invariant under the
+coadjoint stabilizer `G_ν` of `ν` and pairs every fundamental vector field with `-ν`. It is the
+pairing `α = ⟨ν, A_M⟩` with a connection form `A` of the bundle of orbits, read on `M`
+(`ProperSMul.orbitConnectionForm`), which exists by
+`TauCeti.PrincipalBundle.exists_isConnectionForm`. -/
+theorem exists_mpullback_smul_eq_and_apply_fundamentalVectorField_eq_neg [SigmaCompactSpace M]
+    (ν : Module.Dual ℝ (GroupLieAlgebra I G)) :
+    ∃ α : SmoothForm I' M ℝ 1,
+      (∀ g ∈ (Lie.coadjointRepresentation ℝ I G).stabilizer ν,
+        SmoothForm.mpullback (fun x : M ↦ g • x) (ContMDiffSMul.contMDiff_const_smul (I := I) g)
+          α = α) ∧
+      ∀ x ξ, α.val x ![fundamentalVectorField I' ξ x] = -ν ξ := by
+  let _ := orbitRelQuotientChartedSpace I G I' M
+  let _ := orbitRelFiberBundle I G I' M
+  have := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
+  have := principalBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := M)
+  -- The orbit space is Hausdorff and σ-compact, so the bundle of orbits has a connection form.
+  have : SigmaCompactSpace (MulAction.orbitRel.Quotient G M) :=
+    isSigmaCompact_univ_iff.1 (Quotient.mk_surjective.range_eq ▸
+      isSigmaCompact_range continuous_quotient_mk')
+  obtain ⟨A, hA⟩ := PrincipalBundle.exists_isConnectionForm (B := MulAction.orbitRel.Quotient G M)
+    (G := G) (IB := 𝓘(ℝ, QuotientModelSpace E E')) (IG := I) (P := orbitRelFiber G M)
+  exact ⟨_, fun g hg ↦ mpullback_smul_mapCoeff_orbitConnectionForm hA
+    (Representation.mem_stabilizer.1 hg),
+    mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA ν⟩
 
 end ConnectionForm
 
