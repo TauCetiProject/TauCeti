@@ -178,6 +178,12 @@ theorem mem_sections_iff (x : D.left × D.right) :
     x ∈ D.sections ↔ D.transition (1 ⊗ₜ x.1) = 1 ⊗ₜ x.2 := by
   simp [sections, add_neg_eq_zero]
 
+/-- The transition carries `l ⊗ x₁` to `l ⊗ x₂` for every section `(x₁, x₂)` and every `l : L`. -/
+theorem transition_tmul_of_mem_sections {x : D.left × D.right} (hx : x ∈ D.sections) (l : L) :
+    D.transition (l ⊗ₜ x.1) = l ⊗ₜ x.2 := by
+  rw [← mul_one l, ← smul_eq_mul, ← smul_tmul', ← smul_tmul', map_smul,
+    (D.mem_sections_iff x).mp hx]
+
 /-- Two sections agree when their two coordinates agree. -/
 @[ext]
 theorem sections_ext {x y : D.sections}
@@ -399,6 +405,40 @@ theorem transition_comp_baseChange_compareLeft :
 theorem canMap_sectionsMap_comp_compareHom {E : PatchingData R R₁ R₂ L} (f : D ⟶ E) :
     canMap R₁ R₂ L (sectionsMap f) ≫ E.compareHom = D.compareHom ≫ f := by
   ext x <;> simp
+
+/-- The first comparison map is natural with respect to morphisms of patching data. -/
+theorem left_comp_compareLeft {E : PatchingData R R₁ R₂ L} (f : D ⟶ E) :
+    Hom.left f ∘ₗ D.compareLeft = E.compareLeft ∘ₗ (sectionsMap f).baseChange R₁ := by
+  simpa only [comp_left, canMap_left, compareHom_left] using
+    congr(Hom.left $(canMap_sectionsMap_comp_compareHom D f)).symm
+
+/-- The second comparison map is natural with respect to morphisms of patching data. -/
+theorem right_comp_compareRight {E : PatchingData R R₁ R₂ L} (f : D ⟶ E) :
+    Hom.right f ∘ₗ D.compareRight = E.compareRight ∘ₗ (sectionsMap f).baseChange R₂ := by
+  simpa only [comp_right, canMap_right, compareHom_right] using
+    congr(Hom.right $(canMap_sectionsMap_comp_compareHom D f)).symm
+
+variable {N} in
+/-- The comparison map of a canonical datum is a left inverse of the scalar extension of the unit
+`N → sections (Can N)`, on the piece over `R₁`: a triangle identity of `Can ⊣ sections`. -/
+theorem compareLeft_can_comp_baseChange_canUnit :
+    (can R R₁ R₂ L N).compareLeft ∘ₗ (canUnit R R₁ R₂ L N).baseChange R₁ = LinearMap.id := by
+  ext n
+  simp only [AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
+    LinearMap.restrictScalars_apply, LinearMap.comp_apply, LinearMap.baseChange_tmul,
+    LinearMap.id_apply]
+  rw [compareLeft_tmul, coe_canUnit_apply, one_smul]
+
+variable {N} in
+/-- The comparison map of a canonical datum is a left inverse of the scalar extension of the unit
+`N → sections (Can N)`, on the piece over `R₂`. -/
+theorem compareRight_can_comp_baseChange_canUnit :
+    (can R R₁ R₂ L N).compareRight ∘ₗ (canUnit R R₁ R₂ L N).baseChange R₂ = LinearMap.id := by
+  ext n
+  simp only [AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
+    LinearMap.restrictScalars_apply, LinearMap.comp_apply, LinearMap.baseChange_tmul,
+    LinearMap.id_apply]
+  rw [compareRight_tmul, coe_canUnit_apply, one_smul]
 
 variable (R R₁ R₂ L) in
 /-- The canonical datum is left adjoint to the sections: `Can ⊣ sections`. -/
