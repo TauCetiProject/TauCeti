@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.Analysis.Calculus.FDeriv.DifferenceQuotient
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
@@ -28,7 +29,7 @@ Mathlib's `measurable_fderiv_with_param` gives this when `K` is jointly continuo
 assumed jointly measurable. The row divergence is then replaced by the limit of the difference
 quotients `(n + 1) (Kᵢⱼ(t, x + eⱼ / (n + 1)) - Kᵢⱼ(t, x))`, where it exists, which is jointly
 measurable (`MeasureTheory.StronglyMeasurable.limUnder`) and is the row divergence wherever `K t` is
-differentiable.
+differentiable (`DifferentiableAt.tendsto_natCast_add_one_mul_sub`).
 
 ## Main results
 
@@ -89,38 +90,6 @@ theorem norm_le_of_eq_sum_fderiv_of_lipschitzOnWith {L : ℝ≥0} {s : Set (Eucl
       simpa using norm_fderiv_le_of_lipschitzOn ℝ hs (hK i j)
   exact norm_le_of_eq_sum_of_norm_le hg hentry
 
-/-- At a point of differentiability of `f`, the difference quotients
-`(n + 1) (f (x + v / (n + 1)) - f x)` converge to `Df(x) v`. -/
-private theorem tendsto_natCast_add_one_mul_sub {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : E → ℝ} {x : E} (hf : DifferentiableAt ℝ f x) (v : E) :
-    Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) * (f (x + ((n : ℝ) + 1)⁻¹ • v) - f x)) atTop
-      (𝓝 (fderiv ℝ f x v)) := by
-  have hc : Tendsto (fun n : ℕ ↦ ‖(n : ℝ) + 1‖) atTop atTop :=
-    (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).congr' (.of_forall fun n ↦
-      (Real.norm_of_nonneg (by positivity)).symm)
-  simpa [smul_eq_mul] using hf.hasFDerivAt.lim v hc
-
-/-- A limit of the difference quotients `(n + 1) (f (x + v / (n + 1)) - f x)` along a unit vector
-`v`, of a function `f` that is `L`-Lipschitz near `x`, is at most `L` in absolute value. -/
-private theorem abs_le_of_tendsto_natCast_add_one_mul_sub {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : E → ℝ} {x v : E} {L : ℝ≥0} {s : Set E} (hs : s ∈ 𝓝 x)
-    (hf : LipschitzOnWith L f s) (hv : ‖v‖ = 1) {c : ℝ}
-    (hc : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) * (f (x + ((n : ℝ) + 1)⁻¹ • v) - f x)) atTop
-      (𝓝 c)) :
-    |c| ≤ L := by
-  have hshift : Tendsto (fun n : ℕ ↦ x + ((n : ℝ) + 1)⁻¹ • v) atTop (𝓝 x) := by
-    simpa using tendsto_const_nhds.add
-      ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).smul_const v)
-  refine le_of_tendsto hc.abs ((hshift.eventually_mem hs).mono fun n hn ↦ ?_)
-  have hd := hf.dist_le_mul _ hn x (mem_of_mem_nhds hs)
-  rw [Real.dist_eq, dist_eq_norm, add_sub_cancel_left, norm_smul, hv, mul_one,
-    Real.norm_of_nonneg (by positivity)] at hd
-  have hn1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  rw [abs_mul, abs_of_pos hn1]
-  calc ((n : ℝ) + 1) * |f (x + ((n : ℝ) + 1)⁻¹ • v) - f x|
-      ≤ ((n : ℝ) + 1) * (L * ((n : ℝ) + 1)⁻¹) := by gcongr
-    _ = L := by field_simp
-
 /-- **A jointly measurable row divergence of a family of matrix fields.** Let
 `K : α → ℝⁿ → Matrix ι ι ℝ` have jointly measurable entries. There is a jointly strongly measurable
 `g : α → ℝⁿ → ℝⁿ` such that `g t x` is the row divergence `gᵢ = ∑ⱼ ∂ⱼ (K t)ᵢⱼ` at every `x` at
@@ -159,7 +128,7 @@ theorem exists_stronglyMeasurable_uncurry_eq_sum_fderiv {α : Type*} [Measurable
       Finset.measurable_fun_sum _ fun j _ ↦ (hG i j).measurable)).stronglyMeasurable
   · -- At a point of differentiability the difference quotients converge to the partial derivatives.
     exact fun t x hdiff i ↦ Finset.sum_congr rfl fun j _ ↦
-      hGlim (tendsto_natCast_add_one_mul_sub (hdiff i j) _)
+      hGlim ((hdiff i j).tendsto_natCast_add_one_mul_sub _)
   · -- Near a point where the entries are `L`-Lipschitz, the difference quotients are bounded by
     -- `L`.
     intro t x L s hs hKL
@@ -168,7 +137,7 @@ theorem exists_stronglyMeasurable_uncurry_eq_sum_fderiv {α : Type*} [Measurable
       by_cases hconv : ∃ c, Tendsto (q i j · (t, x)) atTop (𝓝 c)
       · obtain ⟨c, hc⟩ := hconv
         rw [hGlim hc]
-        exact abs_le_of_tendsto_natCast_add_one_mul_sub hs (hKL i j) (by simp) hc
+        exact (hKL i j).abs_le_of_tendsto_natCast_add_one_mul_sub hs (by simp) hc
       · have hp : (t, x) ∉ {p | ∃ c, Tendsto (q i j · p) atTop (𝓝 c)} := hconv
         have hG0 : G i j (t, x) = 0 := Set.piecewise_eq_of_notMem _ _ _ hp
         rw [hG0, abs_zero]
