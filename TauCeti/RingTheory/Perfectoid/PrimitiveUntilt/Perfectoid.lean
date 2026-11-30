@@ -391,7 +391,7 @@ private theorem mem_range_toTiltHom_of_forall_mem_untiltPlus [hξ : Fact ξ.IsPr
       exact SModEq.rfl
   have hu_eq : Ideal.Quotient.mk J (teichmuller p ((iterateFrobeniusEquiv P.plus p n).symm a)) =
       u n := by
-    rw [← hξ.out.isDistinguished.preTiltEquivQuotient_untilt,
+    rw [← hξ.out.isDistinguished.untilt_preTiltEquivQuotient,
       ← RingEquiv.coe_toRingHom e, RingHom.map_iterateFrobeniusEquiv_symm,
       iterateFrobeniusEquiv_symm_apply_eq_iterate, RingEquiv.coe_toRingHom, ha, hzn_untilt]
   rw [coeff_toTiltHom, ← Subring.coe_iterateFrobeniusEquiv_symm, sharp_apply, hu_eq, hu_map]
@@ -418,12 +418,12 @@ private theorem coeff_mul_toTiltHom_mem_untiltPlus [hξ : Fact ξ.IsPrimitive]
       algebraMap A₀ A ((((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) (e w.varpi)).untilt) := by
     rw [← iterateFrobeniusEquiv_symm_apply_eq_iterate, ← RingEquiv.coe_toRingHom e,
       ← RingHom.map_iterateFrobeniusEquiv_symm, RingEquiv.coe_toRingHom,
-      hξ.out.isDistinguished.preTiltEquivQuotient_untilt,
+      hξ.out.isDistinguished.untilt_preTiltEquivQuotient,
       coeff_toTiltHom, ← Subring.coe_iterateFrobeniusEquiv_symm, sharp_apply]
   rw [map_mul, hcoeff]
   obtain ⟨b, hb⟩ := (isPowerBounded_iff_forall_untilt_mul_mem_range
     (hasBasis_nhds_zero w.isPseudoUniformizer) w.nonZeroDivisor hroot
-    (Associated.of_eq (hξ.out.isDistinguished.preTiltEquivQuotient_untilt w.varpi).symm)).mp hz n
+    (Associated.of_eq (hξ.out.isDistinguished.untilt_preTiltEquivQuotient w.varpi).symm)).mp hz n
   exact mem_untiltPlus.mpr ⟨b, hb⟩
 
 /-- `toTiltHom` is surjective. -/
