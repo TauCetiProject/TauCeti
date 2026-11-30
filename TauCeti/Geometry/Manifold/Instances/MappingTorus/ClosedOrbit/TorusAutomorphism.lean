@@ -293,15 +293,10 @@ private theorem sign_det_id_sub_fixedPointDerivative_iterate {m : ℕ} {y : ι �
     (SignType.sign (LinearMap.det (LinearMap.id -
         fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (⇑φ)^[m] ⟨y, hy⟩)) : ℤ) =
       SignType.sign (1 - (A : Matrix ι ι ℤ) ^ m).det := by
-  -- The sign only sees the map `(⇑φ)^[m] = fun z ↦ Aᵐ • z`, which the fixed point depends on.
-  suffices key : ∀ (g : (ι → AddCircle p) → ι → AddCircle p) (hg : g y = y),
-      g = (fun z ↦ (A ^ m) • z) →
-      (SignType.sign (LinearMap.det (LinearMap.id -
-        fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) g ⟨y, hg⟩)) : ℤ) =
-        SignType.sign (1 - (A : Matrix ι ι ℤ) ^ m).det from
-    key _ hy (by rw [hφ, smul_iterate])
-  rintro g hg rfl
-  rw [AddCircle.det_id_sub_fixedPointDerivative_generalLinearGroup_smul p (A ^ m) ⟨y, hg⟩,
+  have hφm : (⇑φ)^[m] = fun z ↦ (A ^ m) • z := by rw [hφ, smul_iterate]
+  have hy' : (A ^ m) • y = y := by rwa [hφm] at hy
+  rw [det_id_sub_fixedPointDerivative_congr hy hy' hφm rfl,
+    AddCircle.det_id_sub_fixedPointDerivative_generalLinearGroup_smul p (A ^ m) ⟨y, hy'⟩,
     sign_intCast, Units.val_pow_eq_pow_val]
 
 include hA hd hrep in
@@ -361,15 +356,15 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_of_coe_eq_smul (h0 : IsPeriodicPt 
   rw [orbitZeta_closedOrbitHomologyClass_eq_mapRingHom hφ hA hxd hd hrep K h0,
     AddCircle.orbitZeta_torsionLabel_eq (Fact.out : 0 < p).ne' hA K (hφ ▸ hxd) hd (hφ ▸ hmin)
       (hφ ▸ hrep)]
-  -- The exponent `e^(0, 1)` goes to `e^[γ₀]`, and `e^(c, 0)` to `e^(-ι c)`.
-  have hγ₀ : ∀ γ (hγ : 0 < timePeriodHom φ γ), γ = closedOrbitHomologyClass h0 →
-      ∀ f : K⟦X⟧, ofPowerSeries γ hγ f = ofPowerSeries (closedOrbitHomologyClass h0)
-        (timePeriodHom_closedOrbitHomologyClass_pos h0 one_pos) f := by
-    rintro γ hγ rfl f
-    rfl
-  rw [_root_.map_add, _root_.map_one, _root_.map_mul, _root_.map_sub, _root_.map_one,
-    mapRingHom_ofPowerSeries (hφγ := by simp [torsionPeriodHom_apply]), PowerSeries.map_id, id_eq,
-    hγ₀ _ _ (by simp [torsionPeriodHom_apply]), map_finsum _ (Set.toFinite _)]
+  -- The exponent `e^(0, 1)` goes to `e^[γ₀]`, and `e^(c, 0)` to `e^(-ι c)`. Rewriting with `hγ₀`,
+  -- `simp` transports `ofPowerSeries` along the equality of exponents.
+  have hγ₀ : torsionPeriodHom hφ h0 (0, 1) = closedOrbitHomologyClass h0 := by
+    simp [torsionPeriodHom_apply]
+  have hpos : 0 < timePeriodHom φ (torsionPeriodHom hφ h0 (0, 1)) :=
+    hγ₀ ▸ timePeriodHom_closedOrbitHomologyClass_pos h0 one_pos
+  simp only [_root_.map_add, _root_.map_one, _root_.map_mul, _root_.map_sub]
+  rw [mapRingHom_ofPowerSeries (hφγ := hpos), map_finsum _ (Set.toFinite _)]
+  simp only [PowerSeries.map_id, id_eq, hγ₀]
   congr 2
   rw [← finsum_comp_equiv (Equiv.neg _)]
   refine finsum_congr fun c ↦ ?_

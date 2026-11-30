@@ -262,14 +262,9 @@ theorem closedOrbitHomologyClass_eq_nsmul_sub_fiberCokernelHom (hφ : ⇑φ = fu
   have h0d : Function.IsPeriodicPt φ d 0 :=
     hφ ▸ AddCircle.isPeriodicPt_generalLinearGroup_smul_zero p A d
   -- The closed orbit of period `d` through `0` is the `d`-fold cover of the one of period `1`;
-  -- the period `d * 1` of the cover is `d` only propositionally.
+  -- `simp` transports its class along the propositional equality `d * 1 = d` of periods.
   have hcover : closedOrbitHomologyClass h0d = d • closedOrbitHomologyClass h0 := by
-    rw [← closedOrbitHomologyClass_const_mul h0 d]
-    have key : ∀ m (hm : Function.IsPeriodicPt φ m 0), m = d →
-        closedOrbitHomologyClass h0d = closedOrbitHomologyClass hm := by
-      rintro m hm rfl
-      rfl
-    exact key _ _ (mul_one d)
+    simpa only [mul_one] using closedOrbitHomologyClass_const_mul h0 d
   rw [← hcover, sub_eq_add_neg,
     ← closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero hφ hd hy h0d]
   abel
