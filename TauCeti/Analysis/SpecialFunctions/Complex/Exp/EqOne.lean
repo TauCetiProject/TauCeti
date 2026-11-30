@@ -23,6 +23,8 @@ small, namely `t = π / k`.
 * `Complex.pi_le_norm_of_exp_eq_neg_one`: `exp ν = -1` implies `π ≤ ‖ν‖`.
 * `Complex.exists_abs_lt_and_exp_mul_I_pow_eq_neg_one`: for every `ε > 0` there are `|t| < ε`
   and `k` with `exp (t * I) ^ k = -1`.
+* `TauCeti.exp_ofReal_mul_I_ne_one_of_mem_Ioo`: the small-norm result excludes `1` for positive
+  angles less than `2π`.
 -/
 
 public section
@@ -73,3 +75,21 @@ theorem exists_abs_lt_and_exp_mul_I_pow_eq_neg_one {ε : ℝ} (hε : 0 < ε) :
     rw [← exp_natCast_mul, h, exp_pi_mul_I]
 
 end Complex
+
+namespace TauCeti
+
+open Complex
+open scoped Real
+
+/-- For `0 < θ < 2π`, the point `exp (θ i)` is not `1`. -/
+theorem exp_ofReal_mul_I_ne_one_of_mem_Ioo {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 (2 * π)) :
+    exp (θ * I) ≠ 1 := by
+  obtain ⟨hθ₀, hθ₂π⟩ := Set.mem_Ioo.mp hθ
+  intro hexp
+  have hnorm : ‖(θ : ℂ) * I‖ < 2 * π := by
+    simpa only [norm_mul, norm_real, Real.norm_of_nonneg hθ₀.le, norm_I, mul_one] using hθ₂π
+  have him := congrArg im (eq_zero_of_exp_eq_one_of_norm_lt hexp hnorm)
+  simp only [mul_I_im, ofReal_re, zero_im] at him
+  exact hθ₀.ne' him
+
+end TauCeti
