@@ -5,17 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Basic
-public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.Equicontinuity
 public import Mathlib.Topology.MetricSpace.HolderNorm
 public import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.Topology.ExtendFrom
 
 import Mathlib.Analysis.MeanInequalitiesPow
-import Mathlib.Analysis.Normed.Affine.AddTorsor
-import Mathlib.Topology.Algebra.Affine
-import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.Analysis.SpecificLimits.DyadicSum
@@ -52,8 +47,6 @@ multiplied by `‖a‖₊`; the reciprocal of a Hölder function bounded away fr
 second differences `f (x + h) + f (x - h) - 2 f x` of a Hölder function on a normed group are
 bounded by twice its constant times `‖h‖ ^ r`; and a pointwise limit of Hölder functions with a
 common constant is Hölder with that constant.
-On a convex set, Hölder bounds on the two sides of a level set of a continuous function glue,
-with the sum of the constants: the segment between points on opposite sides crosses the level set.
 For `0 < α < 1`, a series of pieces bounded by `a 2^{-jα}` and Lipschitz with constants
 `b 2^{j(1-α)}` is `α`-Hölder; this is the dyadic summation behind the Hölder regularity of
 Littlewood–Paley series.
@@ -123,9 +116,6 @@ every compact subset of an open subset of a locally compact space is continuous 
 * `HolderOnWith.congr`: Hölder continuity on a set transfers to a function agreeing there.
 * `HolderOnWith.prodMk`: a pair of Hölder functions with a common exponent is Hölder.
 * `HolderOnWith.add`: sums of Hölder functions on a set.
-* `HolderOnWith.of_inter_le_of_inter_ge`: Hölder bounds on the parts `{ℓ ≤ 0}` and `{0 ≤ ℓ}` of a
-  convex set, `ℓ` continuous, glue to a Hölder bound on the whole set with the sum of the
-  constants.
 * `TauCeti.exists_forall_holderOnWith_of_finite`: finitely many Hölder functions on a set have
   a common Hölder constant.
 * `HolderOnWith.smul`: scalar multiples of Hölder functions on a set.
@@ -491,44 +481,6 @@ theorem HolderOnWith.fintype_sum {ι X Y : Type*} [Fintype ι] [PseudoMetricSpac
     (hf : ∀ i, HolderOnWith C r (f i) t) :
     HolderOnWith (Fintype.card ι * C) r (fun x => ∑ i, f i x) t := by
   simpa using HolderOnWith.sum (s := Finset.univ) fun i _ => hf i
-
-/-- **Hölder bounds glue across a level set.** Let `s` be convex and `ℓ` continuous. If `f` is
-`r`-Hölder with constant `C₁` on the part of `s` where `ℓ ≤ 0` and with constant `C₂` on the part
-where `0 ≤ ℓ`, then `f` is `r`-Hölder on `s` with constant `C₁ + C₂`. -/
-theorem HolderOnWith.of_inter_le_of_inter_ge {E Y : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] [PseudoMetricSpace Y] {s : Set E} {ℓ : E → ℝ} {f : E → Y} {C₁ C₂ r : ℝ≥0}
-    (hs : Convex ℝ s) (hℓ : Continuous ℓ) (h₁ : HolderOnWith C₁ r f (s ∩ {x | ℓ x ≤ 0}))
-    (h₂ : HolderOnWith C₂ r f (s ∩ {x | 0 ≤ ℓ x})) : HolderOnWith (C₁ + C₂) r f s := by
-  -- Points `x` and `y` with `ℓ x ≤ 0 ≤ ℓ y` are compared through a point of `[x, y]` on `ℓ = 0`,
-  -- whose distances to `x` and to `y` are at most `dist x y`.
-  have key : ∀ x ∈ s, ∀ y ∈ s, ℓ x ≤ 0 → 0 ≤ ℓ y →
-      dist (f x) (f y) ≤ (C₁ + C₂ : ℝ≥0) * dist x y ^ (r : ℝ) := by
-    intro x hx y hy hxl hyl
-    obtain ⟨t, ht, hzt⟩ : ∃ t ∈ Icc (0 : ℝ) 1, ℓ (AffineMap.lineMap x y t) = 0 :=
-      intermediate_value_Icc zero_le_one (hℓ.comp AffineMap.lineMap_continuous).continuousOn
-        ⟨by simpa using hxl, by simpa using hyl⟩
-    have hz : AffineMap.lineMap x y t ∈ s := hs.lineMap_mem hx hy ht
-    have hxz : dist x (AffineMap.lineMap x y t) ≤ dist x y := by
-      rw [dist_left_lineMap, Real.norm_eq_abs, abs_of_nonneg ht.1]
-      exact mul_le_of_le_one_left dist_nonneg ht.2
-    have hzy : dist (AffineMap.lineMap x y t) y ≤ dist x y := by
-      rw [dist_lineMap_right, Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 ht.2)]
-      exact mul_le_of_le_one_left dist_nonneg (by linarith [ht.1])
-    calc dist (f x) (f y)
-        ≤ dist (f x) (f (AffineMap.lineMap x y t)) + dist (f (AffineMap.lineMap x y t)) (f y) :=
-          dist_triangle _ _ _
-      _ ≤ C₁ * dist x y ^ (r : ℝ) + C₂ * dist x y ^ (r : ℝ) := by
-          gcongr
-          · exact (h₁.dist_le ⟨hx, hxl⟩ ⟨hz, hzt.le⟩).trans (by gcongr)
-          · exact (h₂.dist_le ⟨hz, hzt.ge⟩ ⟨hy, hyl⟩).trans (by gcongr)
-      _ = (C₁ + C₂ : ℝ≥0) * dist x y ^ (r : ℝ) := by push_cast; ring
-  refine HolderOnWith.of_dist_le fun x hx y hy => ?_
-  rcases le_total (ℓ x) 0 with hxl | hxl <;> rcases le_total (ℓ y) 0 with hyl | hyl
-  · exact (h₁.dist_le ⟨hx, hxl⟩ ⟨hy, hyl⟩).trans (by gcongr; exact le_self_add)
-  · exact key x hx y hy hxl hyl
-  · rw [dist_comm, dist_comm x]
-    exact key y hy x hx hyl hxl
-  · exact (h₂.dist_le ⟨hx, hxl⟩ ⟨hy, hyl⟩).trans (by gcongr; exact le_add_self)
 
 namespace TauCeti
 

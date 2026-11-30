@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Sobolev.Trace.Reflection.HalfSpace
 public import TauCeti.Topology.MetricSpace.Holder
 
+import TauCeti.Analysis.Holder.MeanValue
+
 /-!
 # Hölder derivatives of the two-term reflection across a hyperplane
 
