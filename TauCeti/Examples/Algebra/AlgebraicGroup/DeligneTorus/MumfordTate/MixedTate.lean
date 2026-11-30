@@ -158,11 +158,9 @@ theorem genericMatrix_one_one_sub_one_notMem_mumfordTateHopfIdeal_mixedTateComod
 /-- **The Mumford–Tate group of `ℚ(0) ⊕ ℚ(1)` is not trivial.** -/
 theorem mumfordTateHopfIdeal_mixedTateComodule_ne_augmentation :
     mumfordTateHopfIdeal h₀ ≠ HopfIdeal.augmentation ℚ (coordinateHopfAlgebra ℚ 2) := by
-  rw [Ne, mumfordTateHopfIdeal_eq_augmentation_iff]
   intro h
-  have := h ((1 : ℝ) ⊗ₜ[ℚ] genericMatrix ℚ 2 1 1)
-  rw [← rationalCoordinateMap_apply, rationalCoordinateMap_genericMatrix_mixedTateComodule] at this
-  exact val_normGroupLike_ne_one (by simpa [genericMatrix_apply] using this)
+  refine genericMatrix_one_one_sub_one_notMem_mumfordTateHopfIdeal_mixedTateComodule ?_
+  simp [h, HopfIdeal.mem_augmentation]
 
 /-- **The Mumford–Tate group of `ℚ(0) ⊕ ℚ(1)` meets the scalars only in `1`.** A point of `GL₂`
 with values in a commutative `ℚ`-algebra `A` that lies in the Mumford–Tate group and is a scalar

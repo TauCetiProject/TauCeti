@@ -200,11 +200,8 @@ theorem stabilizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom
   -- the coaction fixes `v` exactly when the coefficient matrix does
   have hfix : (Comodule.coefficientMatrix (C := S) b).mulVec (algebraMap ℚ S ∘ v) =
       algebraMap ℚ S ∘ v := by
-    ext i
-    have := congr(TensorProduct.lid ℝ S ((b.coord i).rTensor S $hv))
-    simpa [Module.Basis.equivFun_symm_apply, Comodule.coact_basis_eq_sum_coefficientMatrix,
-      Matrix.mulVec, dotProduct, Finsupp.single_apply, Algebra.smul_def, mul_comm,
-      IsScalarTower.algebraMap_apply ℚ ℝ S] using this
+    rw [IsScalarTower.algebraMap_eq ℚ ℝ S, RingHom.coe_comp, Function.comp_assoc]
+    exact (b.coact_equivFun_symm_eq_tmul_one_iff _).mp hv
   have hker : rationalCoordinateKernel (comoduleDeligneHom b) = RingHom.ker g.ofConv := by
     ext x
     simp [mem_rationalCoordinateKernel, g]
