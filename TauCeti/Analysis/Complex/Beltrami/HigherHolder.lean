@@ -551,7 +551,7 @@ theorem exists_pos_lipschitzOnWith_ckHolder_beltrami_source
   · exact exists_beltrami_sources_of_nonneg k hα hα1 c r hr
   have hdisc : closedBall c r = ∅ := closedBall_eq_empty.mpr (lt_of_not_ge hr)
   have hψ : (fun z : ℂ ↦ z + cauchyTransform ((0 : S) : CkHolderSpace k α ℂ ℂ) z) = id := by
-    change (fun z ↦ z + cauchyTransform ((0 : S) : CkHolderSpace k α ℂ ℂ) z) = fun z ↦ z
+    funext z
     simp [CkHolderSpace.coe_zero, cauchyTransform_zero]
   refine ⟨1, zero_lt_one, 0, fun _ ↦ 0, ?_, ?_, ?_⟩
   · exact ((LipschitzWith.const (0 : S)).weaken (by norm_num)).lipschitzOnWith
