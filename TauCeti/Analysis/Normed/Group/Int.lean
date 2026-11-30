@@ -13,8 +13,8 @@ public import Mathlib.Analysis.Normed.Module.Basic
 The norm on `ℤ` is the restriction of the norm on `ℝ` (`Int.norm_cast_real`), and more generally of
 the norm on any seminormed ring `α` with `‖1‖ = 1` and `‖n • a‖ = ‖n‖ * ‖a‖` for `n : ℤ`.
 Coordinatewise, the sup norm of an integer vector `z : ι → ℤ` is the sup norm of the vector over
-`α` with the same coordinates (`TauCeti.pi_norm_intCast`). A nonzero integer vector has sup norm at
-least `1` (`TauCeti.one_le_pi_norm_of_ne_zero`).
+`α` with the same coordinates (`TauCeti.pi_norm_intCast`). An integer vector has sup norm at least
+`1` exactly when it is nonzero (`TauCeti.one_le_pi_norm_iff_ne_zero`).
 -/
 
 public section
@@ -30,9 +30,10 @@ theorem pi_norm_intCast {ι α : Type*} [Fintype ι] [SeminormedRing α] [NormOn
     simp [norm_intCast_eq_abs_mul_norm_one, Int.norm_eq_abs]
   simp only [Pi.norm_def, h]
 
-/-- A nonzero integer vector has sup norm at least `1`. -/
-theorem one_le_pi_norm_of_ne_zero {ι : Type*} [Fintype ι] {z : ι → ℤ} (hz : z ≠ 0) :
-    1 ≤ ‖z‖ := by
+/-- An integer vector has sup norm at least `1` if and only if it is nonzero. -/
+theorem one_le_pi_norm_iff_ne_zero {ι : Type*} [Fintype ι] {z : ι → ℤ} :
+    1 ≤ ‖z‖ ↔ z ≠ 0 := by
+  refine ⟨fun h hz ↦ by norm_num [hz] at h, fun hz ↦ ?_⟩
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hz
   refine le_trans ?_ (norm_le_pi_norm z i)
   rw [Int.norm_eq_abs]
