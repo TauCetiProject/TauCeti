@@ -69,7 +69,7 @@ theorem exists_notMem_forall_le_of_mem_minimalPrimes {A : Type*} [CommSemiring A
 
 /-- In a reduced ring with finitely many minimal primes, every minimal prime `P` is killed by a
 single element outside `P`: an element of the other minimal primes not in `P`. -/
-theorem exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes {A : Type*} [CommRing A]
+theorem exists_notMem_forall_mul_eq_zero_of_mem_minimalPrimes {A : Type*} [CommSemiring A]
     [IsReduced A] (hfin : (minimalPrimes A).Finite) {P : Ideal A} (hP : P ∈ minimalPrimes A) :
     ∃ s ∉ P, ∀ x ∈ P, s * x = 0 := by
   obtain ⟨s, hsP, hs⟩ := exists_notMem_forall_le_of_mem_minimalPrimes ⊥ hfin hP
