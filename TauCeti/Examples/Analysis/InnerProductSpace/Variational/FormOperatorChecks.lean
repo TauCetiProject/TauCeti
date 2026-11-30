@@ -51,21 +51,6 @@ private theorem formOperator_eq_of_mul {B : ℝ →L[ℝ] ℝ →L[ℝ] ℝ} (hB
   · intro h
     simpa using h 1
 
-/-- On the real line, the solution operator of a coercive multiplication form divides by its
-coefficient. -/
-private theorem formSolutionOperator_apply_of_mul {B : ℝ →L[ℝ] ℝ →L[ℝ] ℝ}
-    (hB : IsCoercive B) {b : ℝ} (hBb : ∀ u v, B u v = b * u * v) (h : ℝ) :
-    hB.formSolutionOperator (ContinuousLinearMap.id ℝ ℝ) h = b⁻¹ * h := by
-  have hb : b ≠ 0 := by
-    obtain ⟨C, hC, hcoer⟩ := hB
-    have h1 := hcoer 1
-    simp [hBb] at h1
-    linarith
-  rw [formSolutionOperator_apply, ContinuousLinearMap.id_apply]
-  refine (hB.eq_formSolutionMap _ fun v ↦ ?_).symm
-  simp [hBb, RCLike.inner_apply]
-  field_simp
-
 end IsCoercive
 
 namespace TauCeti.Examples.FormOperatorChecks
@@ -77,9 +62,10 @@ open LaxMilgram
 /-- For `Q(u, v) = 2 u v` and `c = 0`, the solution operator is `S = ½ Id`. -/
 example (h : ℝ) :
     isCoercive_twoMul.formSolutionOperator (ContinuousLinearMap.id ℝ ℝ) h = h / 2 := by
-  rw [IsCoercive.formSolutionOperator_apply_of_mul _ (b := 2)
-    (fun u v ↦ by simp [twoMul, mul_assoc]),
-    inv_mul_eq_div]
+  simpa [smul_eq_mul, inv_mul_eq_div] using
+    isCoercive_twoMul.formSolutionOperator_apply_eq_inv_smul
+      (J := ContinuousLinearMap.id ℝ ℝ) (u := h) (κ := 2) (by norm_num)
+      (fun v ↦ by simp [twoMul, RCLike.inner_apply]; ring)
 
 /-- For `Q(u, v) = 2 u v` and `c = 0`, the form operator is `A = 2 Id` on all of `ℝ`. -/
 theorem formOperator_twoMul_zero :
@@ -101,8 +87,9 @@ example {B : ℝ →L[ℝ] ℝ →L[ℝ] ℝ}
 /-- For `Q(u, v) = -u v` and `c = 2`, the solution operator is `S = Id`. -/
 example (h : ℝ) :
     (isCoercive_innerSL (V := ℝ)).formSolutionOperator (ContinuousLinearMap.id ℝ ℝ) h = h := by
-  simpa using IsCoercive.formSolutionOperator_apply_of_mul (isCoercive_innerSL (V := ℝ))
-    (b := 1) (fun u v ↦ by rw [innerSL_apply_apply]; simp [RCLike.inner_apply, mul_comm]) h
+  simpa using (isCoercive_innerSL (V := ℝ)).formSolutionOperator_apply_eq_inv_smul
+    (J := ContinuousLinearMap.id ℝ ℝ) (u := h) (κ := 1) one_ne_zero
+    (fun v ↦ by rw [innerSL_apply_apply]; simp)
 
 /-- For `Q(u, v) = -u v` and `c = 2`, the form operator is `A = -Id` on all of `ℝ`. -/
 example :
