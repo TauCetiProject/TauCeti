@@ -135,11 +135,6 @@ theorem restrict_r_apply (D : LocalWeilDeligneParameter K E V) (w : WeilGroup L)
 theorem restrict_N (D : LocalWeilDeligneParameter K E V) : (restrict ι D).N = D.N := by
   simp [restrict]
 
-/-- The residue field of a nonarchimedean local field has a nonzero number of elements in a
-field of characteristic zero. -/
-theorem natCard_residueField_ne_zero [CharZero E] : (Nat.card 𝓀[K] : E) ≠ 0 :=
-  Nat.cast_ne_zero.2 Nat.card_pos.ne'
-
 /-- The **induction** of a local Weil–Deligne parameter `(V', r', N')` of the finite extension `L`
 embedded by `ι` to `K`, given that `q_K` is invertible in `E`: the coinduced representation along
 the Weil transfer, with monodromy `(N F)(w) = q_K ^ deg w • N' (F w)`. -/

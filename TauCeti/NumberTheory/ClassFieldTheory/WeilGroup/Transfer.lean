@@ -163,11 +163,8 @@ theorem isEmbedding_weilTransfer : IsEmbedding (weilTransfer K L ι) := by
   have hext : IsEmbedding (absoluteGaloisGroupExtend K L ι) :=
     ((continuous_absoluteGaloisGroupExtend K L ι).isClosedEmbedding
       (injective_absoluteGaloisGroupExtend K L ι)).isEmbedding
-  have hinj : Function.Injective fun n : Multiplicative ℤ ↦ n ^ inertiaDegree K L := fun a b h ↦ by
-    have := congrArg Multiplicative.toAdd h
-    simp only [toAdd_pow, nsmul_eq_mul] at this
-    exact Multiplicative.toAdd.injective
-      (mul_left_cancel₀ (by exact_mod_cast (inertiaDegree_pos (K := K) (L := L)).ne') this)
+  have hinj : Function.Injective fun n : Multiplicative ℤ ↦ n ^ inertiaDegree K L :=
+    pow_left_injective (inertiaDegree_pos (K := K) (L := L)).ne'
   have hpow : IsEmbedding fun n : Multiplicative ℤ ↦ n ^ inertiaDegree K L := by
     refine .mk' _ hinj fun x ↦ ?_
     rw [nhds_discrete, Filter.comap_pure, ← Filter.principal_singleton]
