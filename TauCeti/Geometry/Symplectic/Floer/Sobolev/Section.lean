@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.QuasilinearSection.Newton
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # The Floer section on spaces of `W^{1,p}` jets
@@ -540,9 +541,7 @@ theorem exists_rightInverse_fderiv_floerSection_of_mul_norm_le (hp : 2 < p) (hpt
     hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt] at hQ
   -- `J` is `K`-Lipschitz in `y`, as its derivative is bounded by `K`.
   have hJL (z : ℝ × ℝ) : LipschitzWith K (J z) :=
-    lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hJ z y).differentiableAt) fun y ↦ by
-      rw [(hJ z y).fderiv]
-      exact NNReal.coe_le_coe.1 (hJ'K z y)
+    lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z)
   rw [(hasStrictFDerivAt_floerSection (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hwB
     hJC hJ hJ'K (LipschitzWith.uniformEquicontinuous J' M hJ'L) hG hG'K
     (LipschitzWith.uniformEquicontinuous G' N hG'L) x).hasFDerivAt.fderiv]
