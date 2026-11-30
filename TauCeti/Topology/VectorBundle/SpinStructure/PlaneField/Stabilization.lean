@@ -151,6 +151,7 @@ theorem stabilize_mem_unitaryFrames (hJ₂ : ∀ x v, J x (J x v) = -v)
   have c₃ : q.frame ((J₀ : ℝ⁴ →L[ℝ] ℝ⁴) (EuclideanSpace.single 3 1)) =
       J x (q.frame (EuclideanSpace.single 3 1)) := by
     rw [h₃, map_neg, e₂, e₃, ← hφJ, hJ₂]
+    -- The fibre of `q` is `E' x` once `q` is unfolded.
     rfl
   -- Both `q ∘ J₀` and `J ∘ q` are linear, so they agree everywhere.
   have key : q.frame.toLinearMap ∘ₗ (J₀ : ℝ⁴ →L[ℝ] ℝ⁴).toLinearMap =
@@ -243,6 +244,9 @@ theorem continuous_stabilizedPlaneFieldUnitaryFrame :
     (planeFieldFrameLift s o hR hR₁ hF).continuous_toFrame).congr fun p ↦ ?_
   simp only [Function.comp_def, coe_reductionTotalSpaceHomeomorph,
     coe_reductionTotalSpaceEquiv_apply]
+  -- The fibres `(unitaryFrameLift …).P` and `ReductionFiber (unitaryFrames …)` agree only after
+  -- unfolding, so `stabilizedPlaneFieldUnitaryFrame_frame` cannot rewrite this goal; `rfl` unfolds
+  -- `stabilizedPlaneFieldUnitaryFrame`, `Fiber.ofFrame` and the frame map of the adapted lift.
   rfl
 
 /-- The rotation of the stabilized plane-field lift `SO(2) → Spinᶜ(3) → Spinᶜ(4)` fixes the first

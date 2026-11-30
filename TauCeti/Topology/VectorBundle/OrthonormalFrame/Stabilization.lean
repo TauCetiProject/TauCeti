@@ -179,6 +179,7 @@ private theorem totalSpaceMk_stabilize_frame
         ((OrthonormalFrameBundle.stabilize hT₁ hTι hF' p).frame (WithLp.toLp 2 (Fin.cons r v))) =
       consMap (F := F) (T := T) (ι := ι) r ⟨p.proj, p.frame (WithLp.toLp 2 v)⟩ := by
   rw [OrthonormalFrameBundle.stabilize_frame_toLp_cons]
+  -- Both sides are `⟨p.proj, r • T p.proj + ι p.proj (p.frame v)⟩` once `consMap` is unfolded.
   rfl
 
 variable [TopologicalSpace (TotalSpace F E)] {G : Type*} [Group G] [TopologicalSpace G]
