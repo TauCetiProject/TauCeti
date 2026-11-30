@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Analysis.Normed.Field.UnitBall
+public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.Analysis.Normed.Ring.Ultra
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.Multiplicity
@@ -47,6 +48,8 @@ tend to `1` lies strictly within distance one of `1`.
 
 ## Main results
 
+* `IsUltrametricDist.of_module_of_norm_ne_zero`: a seminormed ring acting with `‖a • v‖ = ‖a‖ * ‖v‖`
+  on an ultrapseudometric module having a vector of nonzero norm is itself ultrametric.
 * `IsUltrametricDist.norm_le_one_of_isIntegral`: algebraic integers lie in the closed unit ball of
   an ultrametric seminormed ring whose seminorm is power-multiplicative.
 * `IsUltrametricDist.exists_lt_norm_natCast_eq_one`: arbitrarily large natural numbers have norm
@@ -106,6 +109,18 @@ tend to `1` lies strictly within distance one of `1`.
 -/
 
 public section
+
+/-- If a seminormed ring `K` acts on an ultrapseudometric module `V` with `‖a • v‖ = ‖a‖ * ‖v‖`
+and `V` has a vector of nonzero norm, then `K` is itself ultrametric. -/
+theorem IsUltrametricDist.of_module_of_norm_ne_zero {K V : Type*} [SeminormedRing K]
+    [SeminormedAddCommGroup V] [Module K V] [NormSMulClass K V] [IsUltrametricDist V]
+    {v : V} (hv : ‖v‖ ≠ 0) : IsUltrametricDist K :=
+  isUltrametricDist_of_isNonarchimedean_norm fun a b ↦ by
+    have hvpos : 0 < ‖v‖ := (norm_nonneg v).lt_of_ne' hv
+    have hle : ‖(a + b) • v‖ ≤ max ‖a • v‖ ‖b • v‖ :=
+      (add_smul a b v).symm ▸ norm_add_le_max (a • v) (b • v)
+    simp only [norm_smul, ← max_mul_of_nonneg _ _ (norm_nonneg v)] at hle
+    exact le_of_mul_le_mul_right hle hvpos
 
 /-- Integer casts in an ultrametric seminormed ring have norm at most the norm of one. -/
 theorem IsUltrametricDist.norm_intCast_le_norm_one {R : Type*} [SeminormedRing R]
