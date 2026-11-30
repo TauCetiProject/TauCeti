@@ -19,7 +19,6 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.LinearAlgebra.Span.PowSup
-import TauCeti.Order.Interval.Basic
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Henselian.Lifting
 import TauCeti.RingTheory.Idempotents.Combination
@@ -131,7 +130,10 @@ private theorem exists_isNoetherian_pow_le_fg (hts : algebraMap B D t * algebraM
     M i j, ⟨h_le, ?_⟩, Submodule.fg_span (toFinite _), by simpa using h_mul k j i (-k)⟩
   simp only [M, ← Submodule.span_union, ← Set.union_mul, ← Set.image_union]
   exact Submodule.span_mono (Set.mul_subset_mul_right (Set.image_mono
-    (Set.Icc_subset_Icc_union_Icc_union_Icc i j (-k) k)))
+    ((Set.Icc_subset_Icc_union_Icc (b := -k)).trans fun x hx ↦ hx.elim
+      (fun h ↦ Or.inl (Or.inr h)) fun h ↦
+      (Set.Icc_subset_Icc_union_Icc (b := k) h).elim (fun h' ↦ Or.inr h')
+        fun h' ↦ Or.inl (Or.inl h'))))
 
 /-- Lift a pair of idempotents `x : B` and `y : C` modulo `I` whose cross-differences in `D` are
 divisible by `ϖ ∈ I` to a single element `k : A` congruent to `x` and `y` modulo `I`. -/
