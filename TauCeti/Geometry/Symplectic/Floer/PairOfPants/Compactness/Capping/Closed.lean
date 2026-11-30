@@ -199,10 +199,8 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 𝓘(ℝ) ((2 : ℕ∞) + 1)
         (uncurry fun (p : ℝ × (ℝ × ℝ)) x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one
           p.1 (equivRealProdCLM.symm p.2) x w) (p, x) :=
-    (((contMDiffAt_plumbedPerturbation_single_inf_family (n := 3) (q := one) (by simp) hHb hHbs
-      hp.1 (eq_endCenter_one_or_of_ne_zero hp.2) x).comp (p, x)
-        contMDiff_prodMk_equivRealProdCLM_symm.contMDiffAt).clm_apply contMDiffAt_const).of_le
-          (by norm_num)
+    (contMDiffAt_uncurry_plumbedPerturbation_single_inf_apply (n := 3) (q := one) (by simp) hHb
+      hHbs w hp.1 (eq_endCenter_one_or_of_ne_zero hp.2) x).of_le (by norm_num)
   have hS₀ : IsOpen S₀ := isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const
   have hWS : IsOpen (W ∩ Ioi 4 ×ˢ S₀) := hW.inter (isOpen_Ioi.prod hS₀)
   have hCDWS : C ×ˢ D ⊆ W ∩ Ioi 4 ×ˢ S₀ := subset_inter hCDW (prod_mono hC₄ hD₀)

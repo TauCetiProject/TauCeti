@@ -162,26 +162,12 @@ theorem norm_intervalIntegral_le_of_rpow_bounds {f : ℝ → F} {a b A B d t : �
       (mul_le_mul_of_nonneg_left (rpow_le_rpow ht htd ha.le) (div_nonneg hA ha.le))
       (by positivity)
   · have hdt : d ≤ t := (lt_of_not_ge htd).le
-    have hp : ∀ r ∈ uIcc d t, r ≠ (0 : ℝ) := by
-      intro r hr
-      rw [uIcc_of_le hdt] at hr
-      exact (hd.trans_le hr.1).ne'
-    have htail : ‖∫ r in d..t, f r‖ ≤ B / b * d ^ (-b) := by
-      calc
-        ‖∫ r in d..t, f r‖ ≤ ∫ r in d..t, B * r ^ (-b - 1) :=
-          intervalIntegral.norm_integral_le_of_norm_le hdt
-            (hfar'.mono fun r hr hrs => hr ⟨hd.trans hrs.1, hrs.2⟩)
-            (((continuousOn_id.rpow_const (fun r hr => Or.inl (hp r hr))).intervalIntegrable)
-              |>.const_mul B)
-        _ = B / b * (d ^ (-b) - t ^ (-b)) := by
-          rw [intervalIntegral.integral_const_mul,
-            integral_rpow (Or.inr ⟨by linarith, fun h => hp 0 h rfl⟩)]
-          simp only [sub_add_cancel]
-          field_simp
-          ring
-        _ ≤ B / b * d ^ (-b) := by
-          exact mul_le_mul_of_nonneg_left (sub_le_self _ (rpow_nonneg ht _))
-            (div_nonneg hB hb.le)
+    -- On `[d, t]`, integrate the second power bound `B * r ^ (-b - 1)`.
+    have htail : ‖∫ r in d..t, f r‖ ≤ B / b * d ^ (-b) :=
+      (TauCeti.intervalIntegral.norm_integral_le_of_norm_le_mul_rpow_of_lt_neg_one
+        (f := f) (u := -b - 1) (by linarith) hd hdt hB ((ae_restrict_iff' measurableSet_Ioc).mpr
+          (hfar'.mono fun r hr hrs => hr ⟨hd.trans hrs.1, hrs.2⟩))).trans_eq
+        (by rw [sub_add_cancel, neg_div_neg_eq]; ring)
     have hfd : IntervalIntegrable f volume 0 d := hf.mono_set (by
       rw [uIcc_of_le hd.le, uIcc_of_le ht]
       exact Icc_subset_Icc le_rfl hdt)

@@ -166,8 +166,9 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   every `Lᵖ` on any bounded set, without requiring the set to be measurable.
 * `Continuous.integrable_of_support_subset_isCompact`: a continuous function supported in a
   compact set is integrable, without a separation assumption on the domain.
-* `Continuous.integrable_norm_sq_of_hasCompactSupport`: the squared norm of a continuous
-  compactly supported function is integrable.
+* `Continuous.integrable_norm_pow_of_hasCompactSupport` and
+  `Continuous.integrable_norm_sq_of_hasCompactSupport`: a positive power, in particular the
+  square, of the norm of a continuous compactly supported function is integrable.
 * `Continuous.integrable_sq_of_hasCompactSupport` and
   `ContDiff.integrable_deriv_sq_of_hasCompactSupport`: the square of a continuous compactly
   supported real function, and of the derivative of a `C¹` compactly supported function on `ℝ`,
@@ -683,13 +684,20 @@ theorem Continuous.integrable_of_support_subset_isCompact {f : X → E} {K : Set
     hsupp ((measure_mono hsupp).trans_lt hK.measure_lt_top).ne).integrable_of_forall_notMem_eq_zero
     (fun _ hx ↦ Function.notMem_support.mp hx)
 
+/-- A positive power of the norm of a continuous compactly supported function is integrable for
+any measure finite on compact sets. -/
+theorem Continuous.integrable_norm_pow_of_hasCompactSupport {F : Type*}
+    [SeminormedAddCommGroup F] {f : X → F} (hf : Continuous f) (hcf : HasCompactSupport f)
+    {n : ℕ} (hn : n ≠ 0) : Integrable (fun x ↦ ‖f x‖ ^ n) μ := by
+  apply Continuous.integrable_of_hasCompactSupport (by fun_prop)
+  exact hcf.comp_left (g := fun v ↦ ‖v‖ ^ n) (by simp [hn])
+
 /-- The squared norm of a continuous compactly supported function is integrable for any measure
 finite on compact sets. -/
 theorem Continuous.integrable_norm_sq_of_hasCompactSupport {F : Type*}
     [SeminormedAddCommGroup F] {f : X → F}
-    (hf : Continuous f) (hcf : HasCompactSupport f) : Integrable (fun x ↦ ‖f x‖ ^ 2) μ := by
-  apply Continuous.integrable_of_hasCompactSupport (by fun_prop)
-  exact hcf.comp_left (g := fun v ↦ ‖v‖ ^ 2) (by simp)
+    (hf : Continuous f) (hcf : HasCompactSupport f) : Integrable (fun x ↦ ‖f x‖ ^ 2) μ :=
+  hf.integrable_norm_pow_of_hasCompactSupport hcf two_ne_zero
 
 /-- The square of a continuous compactly supported real function is integrable for any measure
 finite on compact sets. -/
