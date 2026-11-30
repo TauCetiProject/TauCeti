@@ -152,7 +152,7 @@ costs at most `kc`, `kn` on the kernel at the rates `c`, `-c`, and at most `qn` 
 `-c`, then the kernel component of `y` costs at most `kc qn ‖Z‖ ‖b‖∞ kn ‖exp(c φ) A‖₂`:
 
 `‖exp(c φ) y‖₂ ≤ kc qn ‖Z‖ ‖b‖∞ kn ‖exp(c φ) A‖₂ + ‖exp(c φ) (y - π y)‖₂`. -/
-theorem eLpNorm_exp_mul_smul_sobolevFieldValues_le_of_abs_inner_le
+private theorem eLpNorm_exp_mul_smul_sobolevFieldValues_le_of_abs_inner_le
     (hφ : AEStronglyMeasurable φ μ⊤) {c : ℝ} {kc kn qn : ℝ≥0}
     {T : (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤}
     {Q : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ →L[ℝ] (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2)}
@@ -184,7 +184,7 @@ theorem eLpNorm_exp_mul_smul_sobolevFieldValues_le_of_abs_inner_le
 
 /-- If `‖exp(c φ) π e‖₂ ≤ kπ ‖exp(c φ) e‖₂`, then
 `‖exp(c φ) (e - π e)‖₂ ≤ (1 + kπ) ‖exp(c φ) e‖₂`. -/
-theorem eLpNorm_exp_mul_smul_sobolevFieldValues_sub_le {c : ℝ} {kπ : ℝ≥0}
+private theorem eLpNorm_exp_mul_smul_sobolevFieldValues_sub_le {c : ℝ} {kπ : ℝ≥0}
     {π : (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ] (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2)}
     {e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2}
     (h : eLpNorm (fun z ↦ Real.exp (c * φ z) • sobolevFieldValues (π e) z) 2 μ⊤ ≤
@@ -240,7 +240,7 @@ kernel at the rate `-c`. Suppose that the component of `y` orthogonal to the ker
 `|⟪Q (Z(b₀, k) + Z(b₁, P₁ k) + Z(b₂, P₂ k)), A₀⟫| + |⟪P₁ k, A₁⟫| + |⟪P₂ k, A₂⟫|`, where the `gᵢ`
 and `Aᵢ` cost at most `rᵢ N` and `sᵢ N` at the rate `c`. Then `y` costs at most an explicit
 multiple of `N` at the rate `c`. -/
-theorem eLpNorm_exp_mul_smul_sobolevFieldValues_le_of_sub_and_abs_inner_le
+private theorem eLpNorm_exp_mul_smul_sobolevFieldValues_le_of_sub_and_abs_inner_le
     (hφ : AEStronglyMeasurable φ μ⊤) {c : ℝ} {kc kn qc qn p₁ p₂ r₀ r₁ r₂ s₀ s₁ s₂ : ℝ≥0}
     {N : ℝ≥0∞}
     {T : (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤}
