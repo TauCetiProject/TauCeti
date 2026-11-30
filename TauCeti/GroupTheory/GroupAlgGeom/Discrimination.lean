@@ -68,7 +68,8 @@ to `F₂` keeping `(1, b)` nontrivial makes the images of `(a, 1)` and `(b, 1)` 
 * `TauCeti.GroupAlgGeom.isSeparatedBy_iff_iInf_ker`: separation by `H` means the kernels of all
   coefficient-preserving homomorphisms to `H` intersect trivially.
 * `TauCeti.GroupAlgGeom.isDiscriminatedBy_pi`: every power `A^ι` of a torsion-free abelian group
-  `A`, for instance the free abelian group `ℤⁿ`, is discriminated by `A`.
+  `A`, for instance the free abelian group `ℤⁿ`, is discriminated by `A`, with trivial
+  coefficients.
 
 ## References
 
