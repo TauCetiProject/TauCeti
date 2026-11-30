@@ -35,13 +35,6 @@ and its derivative is invertible on `s`, then almost-everywhere properties on `t
 `f` to almost-everywhere properties on `s` (`MeasureTheory.ae_restrict_comp_of_differentiableOn`).
 They also pull back whenever `f` has a differentiable left inverse on `t`
 (`MeasureTheory.ae_restrict_comp_of_leftInvOn`).
-Injectivity can be dropped for a `C¹` map with invertible derivative on `s`, which is injective
-near each point by the inverse function theorem: almost-everywhere properties pull back
-(`MeasureTheory.ae_restrict_comp_of_contDiffOn`), the pushforward of `μ` on `s` is absolutely
-continuous with respect to `μ` on `t`, preimages of null sets meet `s` in null sets, and
-precomposition preserves almost-everywhere strong measurability
-(`MeasureTheory.AEStronglyMeasurable.comp_contDiffOn_diffeo`). This holds for the covering
-`z ↦ z²` of `ℂ ∖ {0}` and for `x ↦ eˣ`, whose derivative is unbounded.
 Conversely, if `f` is `μ`-almost everywhere measurable and admits a differentiable left inverse `g`
 with `|det Dg| ≤ J` everywhere, then `μ.map f ≤ J • μ`
 (`MeasureTheory.map_addHaar_le_smul_of_leftInverse`). More locally, without differentiability of
@@ -96,12 +89,6 @@ a permutation of the vertices of a simplex, acts on integrals over it.
   set `t`, without differentiability of `f`.
 * `MeasureTheory.ae_restrict_comp_of_differentiableOn`: almost-everywhere properties pull back
   along a map that is injective with invertible derivative on an open set.
-* `MeasureTheory.ae_restrict_comp_of_contDiffOn`,
-  `MeasureTheory.map_restrict_absolutelyContinuous_of_contDiffOn`,
-  `MeasureTheory.measure_inter_preimage_eq_zero_of_contDiffOn`,
-  `MeasureTheory.AEStronglyMeasurable.comp_contDiffOn_diffeo`: for a `C¹` map with invertible
-  derivative on an open set, not necessarily injective, almost-everywhere properties, null sets and
-  almost-everywhere strong measurability pull back.
 * `MeasureTheory.exists_det_bounds_of_isCompact`: Jacobian and derivative bounds on a compact
   set.
 * `MeasureTheory.memLp_restrict_of_forall_injOn`: `Lᵖ` membership on a compact set from its
@@ -307,68 +294,6 @@ theorem ae_restrict_comp_of_leftInvOn {P : E → Prop} {g : E → E} (hs : Measu
     (addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ (hg.mono inter_subset_right) h)
   rintro x ⟨hP, hx⟩
   exact ⟨f x, ⟨hP, hmaps hx⟩, hinv x hx⟩
-
-/-- **Null sets pull back along a `C¹` map with invertible derivative.** If `f` is `C¹` on an open
-set `s`, with invertible derivative there, and maps `s` into `t`, then a property holding
-`μ`-almost everywhere on `t` holds at `f x` for `μ`-almost every `x ∈ s`. The map need not be
-injective: by the inverse function theorem it is injective near each point of `s`, and countably
-many such neighbourhoods cover `s`. -/
-theorem ae_restrict_comp_of_contDiffOn {P : E → Prop} (hs : IsOpen s) (hf : ContDiffOn ℝ 1 f s)
-    (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) (hmaps : MapsTo f s t)
-    (h : ∀ᵐ y ∂μ.restrict t, P y) : ∀ᵐ x ∂μ.restrict s, P (f x) := by
-  have hloc : ∀ x ∈ s, ∃ W, IsOpen W ∧ x ∈ W ∧ W ⊆ s ∧ InjOn f W := fun x hx => by
-    obtain ⟨W, hW, hinj⟩ := (hf.contDiffAt (hs.mem_nhds hx)).exists_mem_nhds_injOn one_ne_zero
-      ⟨_, ContinuousLinearMap.coe_toContinuousLinearEquivOfDetNeZero _ (hdet x hx)⟩
-    obtain ⟨V, hV, hVo, hxV⟩ := mem_nhds_iff.1 (Filter.inter_mem (hs.mem_nhds hx) hW)
-    exact ⟨V, hVo, hxV, hV.trans inter_subset_left, hinj.mono (hV.trans inter_subset_right)⟩
-  choose! W hWo hxW hWs hinj using hloc
-  obtain ⟨T, hTs, hTc, hT⟩ := TopologicalSpace.isOpen_biUnion_countable s W hWo
-  have hsT : s = ⋃ x ∈ T, W x := by
-    rw [hT]
-    exact Subset.antisymm (fun x hx => mem_biUnion hx (hxW x hx)) (iUnion₂_subset hWs)
-  rw [hsT, ae_restrict_biUnion_iff _ hTc]
-  intro x hx
-  have hWxs := hWs x (hTs hx)
-  exact ae_restrict_comp_of_differentiableOn μ (hWo x (hTs hx))
-    ((hf.differentiableOn one_ne_zero).mono hWxs) (hinj x (hTs hx))
-    (fun y hy => hdet y (hWxs hy)) (hmaps.mono_left hWxs) h
-
-/-- **Absolute continuity of the pushforward along a `C¹` map with invertible derivative.** If `f`
-is `C¹` on an open set `s`, with invertible derivative there, and maps `s` into `t`, then the
-pushforward along `f` of `μ` on `s` is absolutely continuous with respect to `μ` on `t`. The map
-need not be injective. -/
-theorem map_restrict_absolutelyContinuous_of_contDiffOn (hs : IsOpen s) (hf : ContDiffOn ℝ 1 f s)
-    (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) (hmaps : MapsTo f s t) :
-    (μ.restrict s).map f ≪ μ.restrict t := by
-  refine Measure.AbsolutelyContinuous.mk fun A hA hA0 => ?_
-  rw [Measure.map_apply_of_aemeasurable (hf.continuousOn.aemeasurable hs.measurableSet) hA]
-  exact measure_eq_zero_iff_ae_notMem.2
-    (ae_restrict_comp_of_contDiffOn μ hs hf hdet hmaps (measure_eq_zero_iff_ae_notMem.1 hA0))
-
-/-- **Preimages of null sets under a `C¹` map with invertible derivative.** If `f` is `C¹` on an
-open set `s`, with invertible derivative there, then the part in `s` of the preimage of a `μ`-null
-set is `μ`-null. Equivalently, the local inverses of `f` carry null sets to null sets; the image of
-a null set under a differentiable map is null by
-`MeasureTheory.addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero`. -/
-theorem measure_inter_preimage_eq_zero_of_contDiffOn {A : Set E} (hs : IsOpen s)
-    (hf : ContDiffOn ℝ 1 f s) (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) (hA : μ A = 0) :
-    μ (s ∩ f ⁻¹' A) = 0 := by
-  have h := ae_restrict_comp_of_contDiffOn μ hs hf hdet (mapsTo_univ f s)
-    (P := fun y => y ∉ A) (by rw [Measure.restrict_univ]; exact measure_eq_zero_iff_ae_notMem.1 hA)
-  rw [inter_comm, ← Measure.restrict_apply' hs.measurableSet]
-  exact measure_eq_zero_iff_ae_notMem.2 h
-
-variable {μ} in
-/-- **Almost-everywhere strong measurability under a `C¹` change of variables.** If `f` is `C¹` on
-an open set `s`, with invertible derivative there, and maps `s` into `t`, then precomposition with
-`f` carries functions almost everywhere strongly measurable for `μ` on `t` to functions almost
-everywhere strongly measurable for `μ` on `s`. The map need not be injective. -/
-theorem AEStronglyMeasurable.comp_contDiffOn_diffeo {X : Type*} [TopologicalSpace X] {u : E → X}
-    (hu : AEStronglyMeasurable u (μ.restrict t)) (hs : IsOpen s) (hf : ContDiffOn ℝ 1 f s)
-    (hdet : ∀ x ∈ s, (fderiv ℝ f x).det ≠ 0) (hmaps : MapsTo f s t) :
-    AEStronglyMeasurable (fun x => u (f x)) (μ.restrict s) := by
-  have hac := map_restrict_absolutelyContinuous_of_contDiffOn μ hs hf hdet hmaps
-  exact (hu.mono_ac hac).comp_aemeasurable (hf.continuousOn.aemeasurable hs.measurableSet)
 
 /-! ### Jacobian bounds on compact sets and `Lᵖ` bounds for precomposition -/
 

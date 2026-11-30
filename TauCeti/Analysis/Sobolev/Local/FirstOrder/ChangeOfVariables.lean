@@ -29,9 +29,10 @@ product. Each ingredient is local: on a compact subset of `Ω'` the derivative o
 its Jacobian is bounded below, and `Φ` is injective near each point by the inverse function
 theorem. The local `Lᵖ` conditions on `u ∘ Φ` and on the transformed derivative are
 `TauCeti.MemLpLoc.comp_contDiffOn_diffeo` and `TauCeti.MemLpLoc.comp_fderiv_contDiffOn_diffeo`.
-Along the same maps, null sets and almost-everywhere strong measurability pull back
-(`MeasureTheory.measure_inter_preimage_eq_zero_of_contDiffOn`,
-`MeasureTheory.AEStronglyMeasurable.comp_contDiffOn_diffeo`).
+Along the same maps, null sets and almost-everywhere strong measurability pull back, since an
+invertible derivative is surjective
+(`ContDiffOn.addHaar_preimage_inter_eq_zero_of_surjective_fderiv`,
+`MeasureTheory.AEStronglyMeasurable.comp_contDiffOn_of_surjective_fderiv`).
 
 Two examples show that neither bound nor injectivity is needed: the exponential map carries `ℝ`
 into `(0, ∞)` with unbounded derivative (`TauCeti.MemW1pLoc.comp_exp`), and `z ↦ z²` is a
