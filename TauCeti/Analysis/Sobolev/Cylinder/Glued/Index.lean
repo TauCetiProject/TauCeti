@@ -861,11 +861,9 @@ theorem gluingKerMap_kerCoprodMap (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l)
   refine Subtype.ext ?_
   simp only [coe_gluingKerMap_apply, ContinuousLinearMap.coe_kerCoprodMap,
     ContinuousLinearMap.coe_coe]
-  rw [neckPreglue_prodMap_prodMap, Prod.mk.eta, Prod.mk.eta,
-    coprod_gluedStabilizer_prodMap_apply hκ₁ hκ₂, ContinuousLinearMap.comp_apply, ← map_sub,
-    ContinuousLinearMap.coe_prodMap', Prod.map_apply', LinearMap.prodMap_apply,
-    ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, ContinuousLinearMap.id_apply,
-    ContinuousLinearMap.coe_prodMap', Prod.map_apply']
+  simp only [neckPreglue_prodMap_prodMap, coprod_gluedStabilizer_prodMap_apply hκ₁ hκ₂,
+    ContinuousLinearMap.comp_apply, ← map_sub]
+  rfl
 
 /-- Along the enlarged right inverse `(id × (κ₁ × κ₂)) ∘ Q`, the gluing map changes the stabilizer
 components of its argument only by elements of the images of `κ₁` and `κ₂`. -/

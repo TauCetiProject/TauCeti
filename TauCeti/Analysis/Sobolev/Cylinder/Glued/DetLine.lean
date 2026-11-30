@@ -337,16 +337,11 @@ first-order operators on the cylinder whose coefficient fields are essentially b
 matching ends, and let `(ι₁, ι₂)` and `(ι₁', ι₂')` be two choices of finite-dimensional stabilizers
 which both factor through a third choice `(ι₁'', ι₂'')`, as `ιᵢ = ιᵢ'' ∘ κᵢ` and `ιᵢ' = ιᵢ'' ∘ κᵢ'`
 for injective `κᵢ` and `κᵢ'`. Suppose that all three are supported away from the glued ends and
-make the stabilized pieces onto with bounded right inverses. Fix a bound `C`. Then for every
-sufficiently long neck, and any right inverses `Q` and `Q'` of norm at most `C` of the glued
-operator stabilized by the first and by the second choice, the gluing maps along `Q` and `Q'` are
-isomorphisms, and the gluing isomorphisms `det D₁ ⊗ det D₂ ≃ det D_R` that they induce differ by a
-positive factor.
-
-Each gluing isomorphism equals that of the third choice along the enlarged right inverse
-(`TauCeti.CylinderSobolev.gluingDetLineEquiv_rightInverse_prodMap_comp`), and the two enlarged
-right inverses give gluing isomorphisms differing by a positive factor
-(`TauCeti.CylinderSobolev.exists_pos_gluingDetLineEquiv_apply_eq_smul`). -/
+that the first two make the stabilized pieces onto with bounded right inverses. Fix a bound `C`.
+Then for every sufficiently long neck, and any right inverses `Q` and `Q'` of norm at most `C` of
+the glued operator stabilized by the first and by the second choice, the gluing maps along `Q` and
+`Q'` are isomorphisms, and the gluing isomorphisms `det D₁ ⊗ det D₂ ≃ det D_R` that they induce
+differ by a positive factor. -/
 theorem exists_forall_ge_exists_pos_gluingDetLineEquiv_apply_eq_smul_of_enlargement
     {S₁'' S₂'' : Type*} [NormedAddCommGroup S₁''] [NormedSpace ℝ S₁''] [NormedAddCommGroup S₂'']
     [NormedSpace ℝ S₂''] [FiniteDimensional ℝ S₁''] [FiniteDimensional ℝ S₂'']
@@ -367,7 +362,6 @@ theorem exists_forall_ge_exists_pos_gluingDetLineEquiv_apply_eq_smul_of_enlargem
     (hι₂'' : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -T'' → ι₂'' σ z = 0)
     {Q₁ : Lp W 2 stripMeasure →L[ℝ] H1 V × S₁} {Q₂ : Lp W 2 stripMeasure →L[ℝ] H1 V × S₂}
     {Q₁' : Lp W 2 stripMeasure →L[ℝ] H1 V × S₁'} {Q₂' : Lp W 2 stripMeasure →L[ℝ] H1 V × S₂'}
-    {Q₁'' : Lp W 2 stripMeasure →L[ℝ] H1 V × S₁''} {Q₂'' : Lp W 2 stripMeasure →L[ℝ] H1 V × S₂''}
     (hQ₁ : (((jetOperator 2 stripMeasure M₁).comp (H1 V).subtypeL).coprod ι₁).comp Q₁ =
       ContinuousLinearMap.id ℝ _)
     (hQ₂ : (((jetOperator 2 stripMeasure M₂).comp (H1 V).subtypeL).coprod ι₂).comp Q₂ =
@@ -375,10 +369,6 @@ theorem exists_forall_ge_exists_pos_gluingDetLineEquiv_apply_eq_smul_of_enlargem
     (hQ₁' : (((jetOperator 2 stripMeasure M₁).comp (H1 V).subtypeL).coprod ι₁').comp Q₁' =
       ContinuousLinearMap.id ℝ _)
     (hQ₂' : (((jetOperator 2 stripMeasure M₂).comp (H1 V).subtypeL).coprod ι₂').comp Q₂' =
-      ContinuousLinearMap.id ℝ _)
-    (hQ₁'' : (((jetOperator 2 stripMeasure M₁).comp (H1 V).subtypeL).coprod ι₁'').comp Q₁'' =
-      ContinuousLinearMap.id ℝ _)
-    (hQ₂'' : (((jetOperator 2 stripMeasure M₂).comp (H1 V).subtypeL).coprod ι₂'').comp Q₂'' =
       ContinuousLinearMap.id ℝ _) (C : ℝ) :
     ∃ R₀ : ℝ, ∀ R ≥ R₀, ∀ (Q : Lp W 2 stripMeasure →L[ℝ] H1 V × (S₁ × S₂))
       (Q' : Lp W 2 stripMeasure →L[ℝ] H1 V × (S₁' × S₂'))
@@ -400,6 +390,15 @@ theorem exists_forall_ge_exists_pos_gluingDetLineEquiv_apply_eq_smul_of_enlargem
             (hA₂' : Function.Surjective
               (((jetOperator 2 stripMeasure M₂).comp (H1 V).subtypeL).coprod ι₂')) t,
             gluingDetLineEquiv hQ' hA₁' hA₂' h' t = c • gluingDetLineEquiv hQ hA₁ hA₂ h t := by
+  -- Each gluing isomorphism equals that of the third choice along the enlarged right inverse,
+  -- and the two enlarged right inverses give gluing isomorphisms differing by a positive factor.
+  -- The right inverses `(id × κᵢ) ∘ Qᵢ` of the pieces stabilized by the third choice:
+  have hQ₁'' : (((jetOperator 2 stripMeasure M₁).comp (H1 V).subtypeL).coprod ι₁'').comp
+      (((ContinuousLinearMap.id ℝ (H1 V)).prodMap κ₁).comp Q₁) = ContinuousLinearMap.id ℝ _ :=
+    ContinuousLinearMap.ext fun y ↦ by simpa [hκ₁] using DFunLike.congr_fun hQ₁ y
+  have hQ₂'' : (((jetOperator 2 stripMeasure M₂).comp (H1 V).subtypeL).coprod ι₂'').comp
+      (((ContinuousLinearMap.id ℝ (H1 V)).prodMap κ₂).comp Q₂) = ContinuousLinearMap.id ℝ _ :=
+    ContinuousLinearMap.ext fun y ↦ by simpa [hκ₂] using DFunLike.congr_fun hQ₂ y
   -- Long necks for the two choices with the bound `C`, and for the enlargement with the bound
   -- `C''` of the enlarged right inverses `Φ ∘ Q` and `Φ' ∘ Q'`.
   set Φ := (ContinuousLinearMap.id ℝ (H1 V)).prodMap (κ₁.prodMap κ₂)
@@ -448,11 +447,7 @@ inverses. Fix a bound `C`. Then for every sufficiently long neck, and any right 
 the gluing maps along `Q` and `Q'` are isomorphisms, and the gluing isomorphisms
 `det D₁ ⊗ det D₂ ≃ det D_R` that they induce differ by a positive factor. So the orientation of
 `det D_R` glued from orientations of `det D₁` and `det D₂` depends neither on the stabilizers nor
-on the right inverses.
-
-Both choices factor through their common enlargement, stabilized by `ι₁ + ι₁'` on `S₁ × S₁'` and
-by `ι₂ + ι₂'` on `S₂ × S₂'`, to which
-`exists_forall_ge_exists_pos_gluingDetLineEquiv_apply_eq_smul_of_enlargement` applies. -/
+on the right inverses. -/
 theorem exists_forall_ge_exists_pos_gluingDetLineEquiv_apply_eq_smul_of_stabilizers
     {M : ℝ → V × V × V →L[ℝ] W} (hM₁ : MemLp M₁ ∞ stripMeasure) (hM₂ : MemLp M₂ ∞ stripMeasure)
     (h₁ : TendstoUniformlyOn (Function.curry M₁) M Filter.atTop (Set.Icc 0 1))
@@ -491,26 +486,18 @@ theorem exists_forall_ge_exists_pos_gluingDetLineEquiv_apply_eq_smul_of_stabiliz
             (hA₂' : Function.Surjective
               (((jetOperator 2 stripMeasure M₂).comp (H1 V).subtypeL).coprod ι₂')) t,
             gluingDetLineEquiv hQ' hA₁' hA₂' h' t = c • gluingDetLineEquiv hQ hA₁ hA₂ h t := by
-  -- The enlarged stabilizers `ι₁ + ι₁'` and `ι₂ + ι₂'` are supported away from the glued ends,
-  -- and `(id × inl) ∘ Qᵢ` are right inverses of the enlarged stabilized pieces.
+  -- Both choices factor through their common enlargement, stabilized by `ι₁ + ι₁'` on `S₁ × S₁'`
+  -- and by `ι₂ + ι₂'` on `S₂ × S₂'`, which is supported away from the glued ends.
   have hι₁'' : ∀ σ, ∀ᵐ z ∂stripMeasure, max T T' < z.1 → ι₁.coprod ι₁' σ z = 0 :=
     ae_coprod_apply_eq_zero_of_max_lt hι₁ hι₁'
   have hι₂'' : ∀ σ, ∀ᵐ z ∂stripMeasure, z.1 < -max T T' → ι₂.coprod ι₂' σ z = 0 :=
     ae_coprod_apply_eq_zero_of_lt_neg_max hι₂ hι₂'
-  have hQ₁'' : (((jetOperator 2 stripMeasure M₁).comp (H1 V).subtypeL).coprod
-      (ι₁.coprod ι₁')).comp (((ContinuousLinearMap.id ℝ (H1 V)).prodMap
-        (ContinuousLinearMap.inl ℝ S₁ S₁')).comp Q₁) = ContinuousLinearMap.id ℝ _ :=
-    ContinuousLinearMap.ext fun y ↦ by simpa using DFunLike.congr_fun hQ₁ y
-  have hQ₂'' : (((jetOperator 2 stripMeasure M₂).comp (H1 V).subtypeL).coprod
-      (ι₂.coprod ι₂')).comp (((ContinuousLinearMap.id ℝ (H1 V)).prodMap
-        (ContinuousLinearMap.inl ℝ S₂ S₂')).comp Q₂) = ContinuousLinearMap.id ℝ _ :=
-    ContinuousLinearMap.ext fun y ↦ by simpa using DFunLike.congr_fun hQ₂ y
   exact exists_forall_ge_exists_pos_gluingDetLineEquiv_apply_eq_smul_of_enlargement
     (κ₁ := ContinuousLinearMap.inl ℝ S₁ S₁') (κ₂ := ContinuousLinearMap.inl ℝ S₂ S₂')
     (κ₁' := ContinuousLinearMap.inr ℝ S₁ S₁') (κ₂' := ContinuousLinearMap.inr ℝ S₂ S₂')
     (by simp) (by simp) (by simp) (by simp) LinearMap.inl_injective LinearMap.inl_injective
     LinearMap.inr_injective LinearMap.inr_injective hM₁ hM₂ h₁ h₂ hι₁ hι₂ hι₁' hι₂' hι₁'' hι₂''
-    hQ₁ hQ₂ hQ₁' hQ₂' hQ₁'' hQ₂'' C
+    hQ₁ hQ₂ hQ₁' hQ₂' C
 
 end Stabilizer
 
