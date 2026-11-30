@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.Chart
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ClosedImmersion.Basic
 public import TauCeti.RingTheory.Huber.TensorProduct.Multiplication
 
 /-!
@@ -17,7 +17,8 @@ completed tensor square `(B, B⁺) ⊗̂_A (B, B⁺)` is sheafy, so that `Spa` o
 `Spa(B, B⁺) ×_{Spa(A, A⁺)} Spa(B, B⁺)` (`TauCeti.AdicSpace.affinoid_isPullback`). The diagonal of
 `Spa(B, B⁺) ⟶ Spa(A, A⁺)` is `Spa` of the multiplication morphism
 `(B, B⁺) ⊗̂_A (B, B⁺) → (B, B⁺)` (`TauCeti.Huber.Pair.completedTensor.mul`), a quotient mapping of
-Huber pairs with closed kernel. Hence the diagonal is a closed immersion.
+Huber pairs with closed kernel. Hence the diagonal is a closed immersion
+(`TauCeti.AdicSpace.isClosedImmersion_comapOfPair_of_isQuotientMapping`).
 
 The same holds over affinoid charts of an arbitrary morphism. If `f : X ⟶ S` is given on charts
 `U ≅ Spa(B, B⁺)` of `X` and `W ≅ Spa(A, A⁺)` of `S` by an adic morphism of Huber pairs with sheafy
@@ -30,8 +31,6 @@ union of these chart products, hence a locally closed immersion.
 
 ## Main results
 
-* `TauCeti.AdicSpace.isClosedImmersion_comapOfPair_of_isQuotientMapping`: a quotient mapping of
-  sheafy Huber pairs with closed kernel induces a closed immersion of adic spectra.
 * `TauCeti.AdicSpace.affinoid_isPullback_lift_id_id`: the diagonal of
   `Spa(B, B⁺) ⟶ Spa(A, A⁺)` into `Spa((B, B⁺) ⊗̂_A (B, B⁺))` is `Spa` of the multiplication
   morphism.
@@ -59,36 +58,6 @@ namespace TauCeti.AdicSpace
 open Huber
 
 universe u
-
-section QuotientMapping
-
-variable {A B : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
-  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
-
-open ValuationSpectrum in
-/-- **A quotient mapping of sheafy Huber pairs induces a closed immersion.** If
-`φ : (A, A⁺) → (B, B⁺)` is an open surjection with closed kernel and `B⁺` the integral closure of
-the image of `A⁺`, then `Spa(B, B⁺) ⟶ Spa(A, A⁺)` is a closed immersion. -/
-theorem isClosedImmersion_comapOfPair_of_isQuotientMapping {S : Pair A} {T : Pair B}
-    (hS : IsSheafyForEveryPresentation S.plus) (hT : IsSheafyForEveryPresentation T.plus)
-    {φ : Pair.Hom S T} (hφ : φ.IsQuotientMapping)
-    (hker : IsClosed (RingHom.ker φ.toRingHom : Set A)) :
-    PreAdicSpace.IsClosedImmersion (comapOfPair hS hT φ).hom := by
-  obtain ⟨P, hP, -⟩ := hS.exists_compatible_isSheaf
-  obtain ⟨P', hP', -⟩ := hT.exists_compatible_isSheaf
-  -- transport along the comparison isomorphisms with the chosen presentations
-  have hsq := congrArg InducedCategory.Hom.hom
-    (ofPairIsoOfPresentation_hom_comapOfPresentation hS hT P hP P' hP' φ)
-  simp only [ObjectProperty.FullSubcategory.comp_hom, comapOfPresentation_hom,
-    presentationLimitPreAdicSpacePairComap_def] at hsq
-  have hiso : PreAdicSpace.IsClosedImmersion
-      ((comapOfPair hS hT φ).hom ≫ (ofPairIsoOfPresentation S hS P hP).hom.hom) := by
-    rw [← hsq, MorphismProperty.cancel_left_of_respectsIso (@PreAdicSpace.IsClosedImmersion.{u})]
-    exact isClosedImmersion_presentationLimitPreAdicSpaceComap_of_isQuotientMapping S P hP P' hP'
-      φ hφ hker (hT.isSheaf P' hP')
-  rwa [MorphismProperty.cancel_right_of_respectsIso (@PreAdicSpace.IsClosedImmersion.{u})] at hiso
-
-end QuotientMapping
 
 section Multiplication
 
@@ -188,11 +157,9 @@ theorem le_map_lift_id_id (hs : IsPullback p q f f) (U : Opens X.obj) :
       ((Opens.map p.hom.base).obj U ⊓ (Opens.map q.hom.base).obj U) := by
   intro x hx
   have hp : p.hom.base ((hs.lift (𝟙 X) (𝟙 X) rfl).hom.base x) = x := by
-    rw [← comp_hom_base_apply, IsPullback.lift_fst, ObjectProperty.FullSubcategory.id_hom,
-      PreAdicSpace.id_base_apply]
+    simp [← comp_hom_base_apply]
   have hq : q.hom.base ((hs.lift (𝟙 X) (𝟙 X) rfl).hom.base x) = x := by
-    rw [← comp_hom_base_apply, IsPullback.lift_snd, ObjectProperty.FullSubcategory.id_hom,
-      PreAdicSpace.id_base_apply]
+    simp [← comp_hom_base_apply]
   exact Opens.mem_map.mpr ⟨Opens.mem_map.mpr (by rwa [hp]), Opens.mem_map.mpr (by rwa [hq])⟩
 
 /-- **The diagonal over an affinoid chart is `Spa` of multiplication.** Let `IsPullback p q f f`
@@ -210,18 +177,13 @@ theorem liftRestrict_lift_id_id_comp_restrictInfIsoCompletedTensor_hom (hs : IsP
   -- both sides are morphisms into the chart fibre product, compared on the two projections
   have hpull := isPullback_comapOfPair_completedTensor_of_iso hTT hφ hφ hf hf
   -- the restricted diagonal is a section of both restricted projections
-  have hsec (r : Z ⟶ X) (hr : hs.lift (𝟙 X) (𝟙 X) rfl ≫ r = 𝟙 X)
-      (hle : (Opens.map p.hom.base).obj U ⊓ (Opens.map q.hom.base).obj U ≤
-        (Opens.map r.hom.base).obj U) :
-      liftRestrict (hs.lift (𝟙 X) (𝟙 X) rfl) (le_map_lift_id_id hs U) ≫ liftRestrict r hle =
-        𝟙 _ := by
-    rw [← cancel_mono (X.ofRestrict U), Category.assoc, liftRestrict_ofRestrict,
-      liftRestrict_ofRestrict_assoc, hr, Category.comp_id, Category.id_comp]
   apply hpull.hom_ext
-  · rw [Category.assoc, restrictInfIsoCompletedTensor_hom_inl, hsec p (hs.lift_fst _ _ _),
-      Category.assoc, comapOfPair_mul_comp_inl_assoc, Iso.hom_inv_id]
-  · rw [Category.assoc, restrictInfIsoCompletedTensor_hom_inr, hsec q (hs.lift_snd _ _ _),
-      Category.assoc, comapOfPair_mul_comp_inr_assoc, Iso.hom_inv_id]
+  · rw [Category.assoc, restrictInfIsoCompletedTensor_hom_inl,
+      liftRestrict_comp_liftRestrict_eq_id _ _ (hs.lift_fst _ _ _), Category.assoc,
+      comapOfPair_mul_comp_inl_assoc, Iso.hom_inv_id]
+  · rw [Category.assoc, restrictInfIsoCompletedTensor_hom_inr,
+      liftRestrict_comp_liftRestrict_eq_id _ _ (hs.lift_snd _ _ _), Category.assoc,
+      comapOfPair_mul_comp_inr_assoc, Iso.hom_inv_id]
 
 /-- **The diagonal is a closed immersion over affinoid charts.** Let `IsPullback p q f f` be a
 fibre product square in `AdicSpace`, and let `f` be given on charts `U ≅ Spa(B, B⁺)` of `X` and

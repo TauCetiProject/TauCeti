@@ -77,14 +77,14 @@ theorem mul_comp_inr : (mul A T).comp (inr A T T) = Hom.id T :=
   lift_comp_inr _ _ _
 
 /-- **The multiplication morphism is a quotient mapping of Huber pairs**: the ring map
-`B ⊗̂_A B → B` is an open surjection, and `B⁺` is the image of the plus ring of the completed
-tensor square. -/
+`B ⊗̂_A B → B` is an open surjection, and `B⁺` is the integral closure of the image of the plus
+ring of the completed tensor square. -/
 theorem isQuotientMapping_mul : (mul A T).IsQuotientMapping :=
   Hom.isQuotientMapping_of_comp_eq_id (mul_comp_inl A T)
 
 /-- The kernel of the multiplication morphism is closed, since `B` is Hausdorff. -/
 theorem isClosed_ker_mul :
     IsClosed (RingHom.ker (mul A T).toRingHom : Set (CompletedTensor A B B)) :=
-  RingHom.ker_eq (mul A T).toRingHom ▸ isClosed_singleton.preimage (mul A T).continuous_toRingHom
+  RingHom.isClosed_ker (mul A T).continuous_toRingHom
 
 end TauCeti.Huber.Pair.completedTensor

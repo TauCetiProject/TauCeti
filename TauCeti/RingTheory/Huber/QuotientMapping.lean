@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.Topology.Algebra.Ring.Ideal
-import TauCeti.Topology.Algebra.Group.OpenQuotientMap
 
 /-!
 # Quotient mappings of Huber pairs
@@ -172,17 +171,16 @@ theorem IsQuotientMapping.quotientLift_toRingHom_quotientKerInverse {f : Hom S T
     DFunLike.congr_fun (congrArg Hom.toRingHom hf.quotientLift_comp_quotientKerInverse) b
 
 /-- A morphism of Huber pairs that admits a right inverse as a morphism of Huber pairs is a
-quotient mapping. The right inverse is a continuous additive section, so the underlying ring
-homomorphism is an open quotient map (`AddMonoidHom.isOpenQuotientMap_of_rightInverse`), and it
-carries the source plus ring onto the target plus ring. -/
+quotient mapping. -/
 theorem isQuotientMapping_of_comp_eq_id {f : Hom S T} {g : Hom T S} (hfg : f.comp g = id T) :
     IsQuotientMapping f := by
   have hfg' (b : B) : f.toRingHom (g.toRingHom b) = b := by
     simpa only [toRingHom_comp, RingHom.comp_apply, toRingHom_id, RingHom.id_apply] using
       congrArg (fun k : Hom T T ↦ k.toRingHom b) hfg
   refine (isQuotientMapping_iff_isOpenQuotientMap_and_isIntegral f).mpr ⟨?_, fun b hb ↦ ?_⟩
-  · exact f.toRingHom.toAddMonoidHom.isOpenQuotientMap_of_rightInverse
-      g.toRingHom.toAddMonoidHom f.continuous_toRingHom g.continuous_toRingHom hfg'
+  · -- the right inverse is a continuous section, so `f` is a quotient map of additive groups
+    exact AddMonoidHom.isOpenQuotientMap_of_isQuotientMap
+      (Topology.IsQuotientMap.of_inverse g.continuous_toRingHom f.continuous_toRingHom hfg')
   · have hmem : b ∈ S.plus.map f.toRingHom := ⟨g.toRingHom b, g.map_mem_plus b hb, hfg' b⟩
     exact isIntegral_algebraMap (R := S.plus.map f.toRingHom) (x := ⟨b, hmem⟩)
 
