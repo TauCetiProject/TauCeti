@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AuxiliaryPrimes
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LargeScale
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level
@@ -139,10 +137,22 @@ def placeWeight (D : AdmissibleData P vacuumBound x) (σ : (ZMod (P.q₁ (22 * D
   if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁
 
 /-- Compute `placeWeight` by testing membership in the sparse set `D.bPlaces`. -/
-@[simp] theorem placeWeight_def (D : AdmissibleData P vacuumBound x)
+theorem placeWeight_def (D : AdmissibleData P vacuumBound x)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     D.placeWeight σ = (if σ ∈ D.bPlaces then D.b else x * D.b / D.x₁) :=
   (rfl)
+
+/-- At a sparse place, the cap weight is `D.b`. -/
+@[simp] theorem placeWeight_of_mem (D : AdmissibleData P vacuumBound x)
+    (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) (h : σ ∈ D.bPlaces) :
+    D.placeWeight σ = D.b := by
+  simp only [placeWeight_def, ite_eq_left h]
+
+/-- At a place outside the sparse set, the cap weight is `x * D.b / D.x₁`. -/
+@[simp] theorem placeWeight_of_notMem (D : AdmissibleData P vacuumBound x)
+    (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) (h : σ ∉ D.bPlaces) :
+    D.placeWeight σ = x * D.b / D.x₁ := by
+  simp only [placeWeight_def, ite_eq_right h]
 
 end AdmissibleData
 
