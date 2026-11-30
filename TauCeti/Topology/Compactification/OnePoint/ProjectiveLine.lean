@@ -13,7 +13,7 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 -- `sl2zToPSL2R` occurs in `TauCeti.sl2zToPSL2R_smul_infty_eq_infty_iff`.
-public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 -- `IsAlgClosed` occurs in `Matrix.ProjectiveSpecialLinearGroup.exists_smul_eq_self`.
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 
@@ -233,6 +233,15 @@ noncomputable instance instMulActionPSL : MulAction PSL(2, K) (OnePoint K) :=
 lemma pslMk_smul (g : SL(2, K)) (c : OnePoint K) :
     (g : PSL(2, K)) • c = (g : GL (Fin 2) K) • c :=
   (rfl)
+
+/-- The image of a matrix of `SL(2, K)` under `Matrix.SpecialLinearGroup.mapGL K` acts on
+`OnePoint K` as its class in `PSL(2, K)`. -/
+lemma mapGL_smul (g : SL(2, K)) (c : OnePoint K) :
+    Matrix.SpecialLinearGroup.mapGL K g • c = (g : PSL(2, K)) • c := by
+  have h : Matrix.SpecialLinearGroup.mapGL K g = (g : GL (Fin 2) K) := by
+    ext i j
+    simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
+  rw [pslMk_smul, h]
 
 /-- If a matrix `A` of `SL(2, K)` sends homogeneous coordinates `v` of a point `x` to a multiple
 of `w`, then its class in `PSL(2, K)` moves `x` to the point with homogeneous coordinates `w`. -/

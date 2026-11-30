@@ -46,7 +46,8 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.integral_norm_rpow_ball`: the exact radial integral.
 * `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`,
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
-  ball, and `TauCeti.integral_norm_rpow_compl_closedBall`: the exact integral there for
+  ball, `TauCeti.integrableAtFilter_norm_rpow_cobounded`: integrability at infinity for
+  `s < -d`, and `TauCeti.integral_norm_rpow_compl_closedBall`: the exact integral there for
   `s < -d`.
 * `MeasureTheory.Measure.not_integrable_norm_sub_rpow`: a power of the distance to a point is
   never integrable over the whole space, for an additive Haar measure on a nontrivial space.
@@ -198,6 +199,15 @@ theorem integrableOn_norm_rpow_compl_closedBall_iff [Nontrivial E] {s R : ℝ} (
     integrableOn_iff_integrable_of_support_subset hsupp,
     integrable_indicator_iff measurableSet_Ioi, integrableOn_Ioi_rpow_iff hR] at hrad
   exact hrad.trans (by dsimp [d]; constructor <;> intro h <;> linarith)
+
+/-- A norm power is integrable at infinity when its exponent is below the negative dimension. -/
+theorem integrableAtFilter_norm_rpow_cobounded {s : ℝ} (hs : s < -(Module.finrank ℝ E : ℝ)) :
+    IntegrableAtFilter (fun x : E => ‖x‖ ^ s) (Bornology.cobounded E) mu := by
+  refine ⟨(closedBall 0 1)ᶜ, (hasBasis_cobounded_compl_closedBall 0).mem_of_mem trivial, ?_⟩
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- On the trivial space, the exterior of the unit ball is empty.
+    exact integrableOn_empty.mono_set fun x hx => hx (by simp [Subsingleton.elim x 0])
+  · exact (integrableOn_norm_rpow_compl_closedBall_iff one_pos).2 hs
 
 /-- For a finite nonzero exponent `p`, a norm power lies in `Lᵖ` outside a positive-radius closed
 ball exactly when `s p < -dim E`. -/
@@ -642,6 +652,42 @@ theorem setLIntegral_closedBall_enorm_ofReal_sub_rpow_lt_top (e : ℂ) {s : ℝ}
             measure_closedBall_lt_top
 
 end Complex
+
+namespace MeasureTheory.Measure
+
+open MeasureTheory Metric
+
+/-- The quadratic radial profile `(1 - ‖x‖²) / 2` integrates over the unit ball to
+the ball measure divided by dimension plus two. -/
+theorem integral_one_sub_norm_sq_div_two_unitBall {A : Type*}
+    [NormedAddCommGroup A] [NormedSpace ℝ A] [FiniteDimensional ℝ A]
+    [MeasurableSpace A] [BorelSpace A] (μ : Measure A) [μ.IsAddHaarMeasure] :
+    (∫ y in ball (0 : A) 1, (1 - ‖y‖ ^ 2) / 2 ∂μ) =
+      μ.real (ball 0 1) / (Module.finrank ℝ A + 2) := by
+  let d : ℝ := Module.finrank ℝ A
+  have hd : 0 < d + 2 := by dsimp [d]; positivity
+  have hint : IntegrableOn (fun y : A ↦ ‖y‖ ^ 2) (ball 0 1) μ := by
+    refine (?_ : IntegrableOn (fun y : A ↦ ‖y‖ ^ (2 : ℕ)) (closedBall 0 1) μ).mono_set
+      ball_subset_closedBall
+    exact (continuous_norm.pow 2).continuousOn.integrableOn_compact (isCompact_closedBall _ _)
+  have hp : (∫ y in ball (0 : A) 1, ‖y‖ ^ (2 : ℕ) ∂μ) =
+      d * μ.real (ball 0 1) / (d + 2) := by
+    have hdim : 0 ≤ d := by dsimp [d]; positivity
+    have hpow := TauCeti.integral_norm_rpow_ball (mu := μ) (s := 2)
+      (by exact (neg_nonpos.2 hdim).trans_lt (by norm_num)) (R := 1) zero_le_one
+    simpa only [Real.rpow_two, Real.one_rpow, one_mul, one_div, div_eq_mul_inv] using hpow
+  simp_rw [div_eq_mul_inv]
+  rw [integral_mul_const, integral_sub (integrableOn_const measure_ball_lt_top.ne) hint,
+    integral_const, hp]
+  simp only [smul_eq_mul, mul_one, Measure.real, Measure.restrict_apply_univ]
+  -- Identify the dimension cast with `d` for the scalar simplification.
+  change ((μ (ball 0 1)).toReal -
+    d * (μ (ball 0 1)).toReal / (d + 2)) * 2⁻¹ =
+    (μ (ball 0 1)).toReal * (d + 2)⁻¹
+  field_simp
+  ring
+
+end MeasureTheory.Measure
 
 namespace TauCeti
 

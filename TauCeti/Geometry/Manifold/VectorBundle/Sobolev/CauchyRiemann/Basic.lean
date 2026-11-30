@@ -62,10 +62,14 @@ sections the realization agrees with `D`
   `∂bar uᵢ + Zᵢ uᵢ`, for the weak derivative of the chart data `uᵢ`.
 * `TauCeti.IsRealCauchyRiemannOperator.chartValueL_sobolevL_ofContMDiffSection_ae`: on `C¹`
   sections the realization is `D`.
+* `TauCeti.IsRealCauchyRiemannOperator.coe_sobolevL_ofContMDiffSection`: if `D s` is a continuous
+  one-form `η`, the realization sends the Sobolev section of `s` to that of `η`.
 * `TauCeti.IsRealCauchyRiemannOperator.chartValueL_sobolevL_sub_ae`: the realizations of two
   smooth real Cauchy–Riemann operators differ by the zeroth-order term `(Zᵢ' - Zᵢ) uᵢ`.
 * `TauCeti.IsRealCauchyRiemannOperator.lowerOrderL_zeroOrderL`: the zeroth-order term commutes
   with forgetting the highest weak derivative.
+* `TauCeti.FiniteBundleAtlas.chartZeroOrder_apply_I_smul`: the zeroth-order term `Zᵢ` takes values
+  in complex antilinear maps.
 
 ## References
 
@@ -109,6 +113,17 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas �
   (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
   (μ : Measure ℂ) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)]
+
+omit [T2Space M] in
+include hD in
+/-- **The zeroth-order term is a `(0,1)`-form.** On the image of chart `i`, the zeroth-order term
+of a real Cauchy–Riemann operator takes values in complex antilinear maps. -/
+theorem FiniteBundleAtlas.chartZeroOrder_apply_I_smul {i : Fin A.n} {y : ℂ} (hy : y ∈ A.image i)
+    (u : F) (v : ℂ) :
+    A.chartZeroOrder D i y u (Complex.I • v) = -(Complex.I • A.chartZeroOrder D i y u v) := by
+  have : ∀ x, ContinuousSMul ℂ (V x) := VectorBundle.continuousSMul ℂ F V
+  rw [A.chartZeroOrder_apply_eq_coord_tangentHom hD hy]
+  exact (A.isZeroOneForm_iff_coord_tangentHom i _ hy).1 (hD.isZeroOneForm _ _) v
 
 namespace IsRealCauchyRiemannOperator
 
@@ -326,13 +341,9 @@ private theorem dataL_mem_zeroOne (w : A.sectionChartData.sobolevSections μ p 1
   refine mem_zeroOneSobolevSections_iff.2 fun i ↦ (ae_image_tangentHom_iff A μ i).2 ?_
   filter_upwards [chartValueL_dataL_ae A hD hDs μ p w i,
     ae_restrict_mem (A.image i).isOpen.measurableSet] with y h hy v
-  have hZ (u : F) : A.chartZeroOrder D i y u (Complex.I • v) =
-      -(Complex.I • A.chartZeroOrder D i y u v) := by
-    rw [A.chartZeroOrder_apply_eq_coord_tangentHom hD hy]
-    exact (A.isZeroOneForm_iff_coord_tangentHom i _ hy).1 (hD.isZeroOneForm _ _) v
   rw [h]
-  simp only [add_apply, complexAntilinearPartL_apply_I_smul, hZ, smul_add,
-    neg_add]
+  simp only [add_apply, complexAntilinearPartL_apply_I_smul,
+    A.chartZeroOrder_apply_I_smul hD hy, smul_add, neg_add]
 
 include hD in
 /-- **The realization of a smooth real Cauchy–Riemann operator** `D` as a bounded operator
@@ -381,6 +392,24 @@ theorem chartValueL_sobolevL_ofContMDiffSection_ae (s : Cₛ^1⟮𝓘(ℝ, ℂ);
   rw [h, hc']
   exact (A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hy
     ((s.contMDiff _).mdifferentiableAt one_ne_zero)).symm
+
+/-- **The realization on smooth sections.** If `D s` is a continuous one-form `η` for a `C¹`
+section `s`, then the realization of `D` sends the Sobolev section of `s` to the Sobolev section of
+`η`. -/
+theorem coe_sobolevL_ofContMDiffSection {s : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯}
+    {η : Cₛ^((0 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x⟯}
+    (h : ∀ x, D s x = η x) :
+    (hD.sobolevL A hDs μ p (SobolevSection.ofContMDiffSection A μ p 1 s) :
+        SobolevSection A.tangentHom μ p 0) =
+      SobolevSection.ofContMDiffSection A.tangentHom μ p 0 η := by
+  refine SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ (ae_image_tangentHom_iff A μ i).2 ?_
+  filter_upwards [chartValueL_sobolevL_ofContMDiffSection_ae A hD hDs μ p s i,
+    (SobolevSection.chartValueL_ofContMDiffSection_ae A.tangentHom μ p 0 η i).filter_mono
+      (ae_mono (Measure.restrict_mono (by rw [A.image_tangentHom i]) le_rfl))]
+    with y h₁ h₂
+  rw [h₁, h₂]
+  exact congrArg (fun σ ↦ A.tangentHom.coord i σ y) (funext h)
 
 /-- **Zeroth-order perturbations.** The realizations of two smooth real Cauchy–Riemann operators `D`
 and `D'` differ by a zeroth-order term: in chart `i`, the difference sends a Sobolev section with

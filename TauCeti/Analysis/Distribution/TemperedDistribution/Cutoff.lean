@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import TauCeti.Analysis.Distribution.ComplexPairing
 public import TauCeti.Analysis.Distribution.Restriction
 public import TauCeti.Analysis.Distribution.SmulLeft
+public import TauCeti.Analysis.Distribution.TemperedDistribution.Conjugation
 public import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
@@ -53,6 +54,10 @@ on `Ω` be replaced by one acting on the tempered distribution `χ T`.
 * `Distribution.cutoffTempered_congr`: independence of the cutoff near the support of `T`.
 * `Distribution.cutoffTempered_zero`, `Distribution.cutoffTempered_add`,
   `Distribution.cutoffTempered_smul`, `Distribution.cutoffTempered_sum`: `φ T` is linear in `T`.
+* `Distribution.cutoffTempered_mapCLM_conjCLE`: cutting off the complex conjugate of `T` by `φ`
+  is conjugating the cut-off of `T` by `conj ∘ φ`.
+* `Distribution.cutoffTempered_eq_zero_of_disjoint`: `φ T = 0` when `φ` vanishes near the support
+  of `T`.
 * `Distribution.cutoffTempered_induction`: a property of tempered distributions that holds for `0`
   and is preserved by sums passes from the cut-off distributions `ψ T` with `ψ` supported near
   each point of the support of `χ` to `χ T`.
@@ -71,6 +76,8 @@ on `Ω` be replaced by one acting on the tempered distribution `χ T`.
   with `φ`.
 * `Distribution.isVanishingOn_sub_toDistribution_cutoffTempered`: `χ T` agrees with `T` where
   `χ = 1`.
+* `Distribution.restrictCLM_toDistribution_cutoffTempered`: on an open set where `χ = 1`, the
+  restriction of `χ T` to any larger open set, for instance to all of `E`, agrees with `T`.
 * `Distribution.exists_mem_nhds_forall_cutoffTempered_restrictCLM_iff`,
   `Distribution.exists_mem_nhds_forall_cutoffTempered_iff_exists_ne_zero` and their companions:
   the basic properties of the local predicate "`P (ψ T)` for every test function `ψ` supported
@@ -258,6 +265,34 @@ theorem cutoffTempered_smul_cutoff (T : 𝓓'(Ω, ℂ)) (c : ℂ) (φ : 𝓓(Ω,
   ext ψ
   simp only [smul_apply, cutoffTempered_def, map_smul, smul_eq_mul]
 
+/-- **Conjugating a cut-off distribution.** Cutting off the complex conjugate of `T` by `φ` gives
+the complex conjugate `ψ ↦ conj (u (conj ψ))` of the tempered distribution `u` obtained by cutting
+off `T` by the conjugate test function `conj ∘ φ`. -/
+theorem cutoffTempered_mapCLM_conjCLE (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)) :
+    (mapCLM conjCLE.toContinuousLinearMap T).cutoffTempered φ =
+      TemperedDistribution.conjPostcompCLM (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap
+        (T.cutoffTempered (postcompCLM (𝕜 := ℝ) conjCLE.toContinuousLinearMap φ)) := by
+  ext ψ
+  rw [cutoffTempered_def, complexPairing_mapCLM_conjCLE,
+    TemperedDistribution.conjPostcompCLM_apply_apply, cutoffTempered_def]
+  simp only [ContinuousLinearEquiv.coe_coe, starL_apply, RCLike.star_def]
+  congr 2
+  ext x
+  simp [bilinLeftCLM_apply]
+
+/-- The cut-off `φ T` vanishes when `φ` vanishes near the support of `T`. -/
+theorem cutoffTempered_eq_zero_of_disjoint (T : 𝓓'(Ω, ℂ)) {φ : 𝓓(Ω, ℂ)}
+    (h : Disjoint (tsupport φ) (dsupport T)) : T.cutoffTempered φ = 0 := by
+  -- `φ` vanishes on the open set `(tsupport φ)ᶜ`, a neighbourhood of the support of `T`.
+  have h0 : (φ : E → ℂ) =ᶠ[𝓝ˢ (dsupport T)] ((0 : 𝓓(Ω, ℂ)) : E → ℂ) :=
+    eventually_nhdsSet_iff_forall.2 fun y hy ↦ by
+      filter_upwards [(isClosed_tsupport φ).isOpen_compl.mem_nhds
+        (h.subset_compl_left hy)] with z hz
+      simp [image_eq_zero_of_notMem_tsupport hz]
+  rw [cutoffTempered_congr T h0]
+  ext ψ
+  simp [cutoffTempered_def]
+
 /-- **From local to global properties of cut-off distributions.** Let `P` be a property of
 tempered distributions that holds for `0` and is preserved by sums. If every point of the support
 of `χ` has a neighbourhood `U` such that `P (ψ T)` holds for every test function `ψ` supported in
@@ -422,6 +457,22 @@ theorem isVanishingOn_sub_toDistribution_cutoffTempered (T : 𝓓'(Ω, ℂ)) {χ
   · simp [hχ x (hφ hx)]
   · simp [image_eq_zero_of_notMem_tsupport hx]
 
+/-- **A distribution agrees with its cut-off where the cutoff is one.** If `χ = 1` on an open set
+`B ≤ Ω`, then `T` and the tempered distribution `χ T`, restricted to any open set `Ω' ≥ B`, have
+the same restriction to `B`. For `Ω' = E` this extends `T` from a neighbourhood of a point to a
+distribution on all of `E`. -/
+theorem restrictCLM_toDistribution_cutoffTempered (T : 𝓓'(Ω, ℂ)) {χ : 𝓓(Ω, ℂ)}
+    {Ω' B : Opens E} (hBΩ : B ≤ Ω) (hBΩ' : B ≤ Ω') (hχ : ∀ x ∈ B, χ x = 1) :
+    (restrictCLM (TemperedDistribution.toDistribution Ω' (T.cutoffTempered χ)) : 𝓓'(B, ℂ)) =
+      restrictCLM T := by
+  ext φ
+  rw [restrictCLM_apply, restrictCLM_apply, TemperedDistribution.toDistribution_apply,
+    cutoffTempered_apply T χ (χ := TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM
+      (TestFunction.monoCLM ℝ φ)) fun x ↦ ?_, complexPairing_postcompCLM_ofRealCLM]
+  by_cases hx : x ∈ tsupport φ
+  · simp [TestFunction.monoCLM_apply, hBΩ, hBΩ', hχ x (φ.tsupport_subset hx)]
+  · simp [TestFunction.monoCLM_apply, hBΩ, hBΩ', image_eq_zero_of_notMem_tsupport hx]
+
 end ToDistribution
 
 /-! ### Local properties of cut-off distributions
@@ -560,6 +611,29 @@ theorem exists_mem_nhds_forall_cutoffTempered_toDistribution
   ⟨Ω, Ω.isOpen.mem_nhds hx, subset_rfl, fun ψ _ ↦ by
     rw [cutoffTempered_toDistribution]
     exact hP u ψ hu⟩
+
+/-- If `P 0` holds, the cut-off distributions of `T` satisfy `P` near every point of `Ω` outside
+the support of `T`, since they vanish there. -/
+theorem exists_mem_nhds_forall_cutoffTempered_of_notMem_dsupport (hP : P 0) (hx : x ∈ Ω)
+    (hxT : x ∉ dsupport T) :
+    ∃ U ∈ 𝓝 x, U ⊆ Ω ∧ ∀ ψ : 𝓓(Ω, ℂ), tsupport ψ ⊆ U → P (T.cutoffTempered ψ) :=
+  ⟨Ω ∩ (dsupport T)ᶜ, (Ω.isOpen.inter isClosed_dsupport.isOpen_compl).mem_nhds ⟨hx, hxT⟩,
+    inter_subset_left, fun ψ hψ ↦ by
+      rwa [cutoffTempered_eq_zero_of_disjoint T
+        (Set.subset_compl_iff_disjoint_right.1 (hψ.trans inter_subset_right))]⟩
+
+/-- If `P` is preserved by complex conjugation of tempered distributions, then so is the property
+that the cut-off distributions near `x` satisfy `P`. -/
+theorem exists_mem_nhds_forall_cutoffTempered_mapCLM_conjCLE
+    (hP : ∀ u, P u →
+      P (TemperedDistribution.conjPostcompCLM (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap u))
+    (h : ∃ U ∈ 𝓝 x, U ⊆ Ω ∧ ∀ ψ : 𝓓(Ω, ℂ), tsupport ψ ⊆ U → P (T.cutoffTempered ψ)) :
+    ∃ U ∈ 𝓝 x, U ⊆ Ω ∧ ∀ ψ : 𝓓(Ω, ℂ), tsupport ψ ⊆ U →
+      P ((mapCLM conjCLE.toContinuousLinearMap T).cutoffTempered ψ) :=
+  let ⟨U, hU, hUΩ, hT⟩ := h
+  ⟨U, hU, hUΩ, fun ψ hψ ↦ by
+    rw [cutoffTempered_mapCLM_conjCLE]
+    exact hP _ (hT _ ((tsupport_comp_subset (map_zero conjCLE) ψ).trans hψ))⟩
 
 end LocalProperty
 

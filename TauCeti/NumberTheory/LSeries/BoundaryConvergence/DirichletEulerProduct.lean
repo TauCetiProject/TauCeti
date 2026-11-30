@@ -109,7 +109,7 @@ theorem norm_LFunction_one_sub_sum_Icc_div_le [NeZero N] (hχ : χ ≠ 1) {B : �
   have hw : AntitoneOn (fun n : ℕ ↦ (n : ℝ)⁻¹) (Set.Ioi K) := fun m hm n _ hmn ↦
     inv_anti₀ (Nat.cast_pos.mpr (Nat.zero_lt_of_lt hm)) (Nat.cast_le.mpr hmn)
   have h := TauCeti.norm_sub_sum_Icc_smul_le_of_tendsto (a := fun n ↦ χ n) hw
-    (fun n _ ↦ inv_nonneg.mpr n.cast_nonneg) hB
+    (fun n _ ↦ inv_nonneg.mpr n.cast_nonneg) (fun n _ ↦ hB n)
     (by simpa only [hsmul] using χ.tendsto_sum_Icc_div_LFunction_one hχ)
   simp only [hsmul] at h
   rwa [Nat.cast_add, Nat.cast_one, ← div_eq_mul_inv] at h

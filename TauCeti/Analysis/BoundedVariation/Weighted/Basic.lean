@@ -53,7 +53,9 @@ perimeter has neither defect (`TauCeti.weightedPerimeter_compl`,
 * `TauCeti.weightedMeasure W`: the measure `e^{−W} · volume`, absolutely continuous with
   respect to `volume` (`TauCeti.weightedMeasure_absolutelyContinuous`), and, for an almost
   everywhere measurable weight, conversely
-  (`TauCeti.volume_absolutelyContinuous_weightedMeasure`).
+  (`TauCeti.volume_absolutelyContinuous_weightedMeasure`); when it is finite and `E` is
+  nontrivial, the measure of a ball is strictly increasing in the radius
+  (`TauCeti.strictMonoOn_weightedMeasure_ball`).
 * `LinearIsometryEquiv.gaussianWeight_apply`, `LinearIsometryEquiv.gaussianWeight_comp`: the
   Gaussian weight is invariant under linear isometry equivalences.
 * `TauCeti.weightedVariation_eq_iSup_trace_fderiv`: for a differentiable weight, the weighted
@@ -254,6 +256,30 @@ theorem volume_absolutelyContinuous_weightedMeasure (hW : AEMeasurable W volume)
   exact withDensity_absolutelyContinuous' hW.neg.exp.ennreal_ofReal
     (.of_forall fun x => (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne')
 
+/-- In dimension at least one, for an almost everywhere measurable weight with finite measure, the
+measure of the ball `B(x, r)` is strictly increasing in `r ≥ 0`: the shell between two radii
+contains a nonempty open set, which has positive measure since `e^{−W} > 0`. -/
+theorem strictMonoOn_weightedMeasure_ball [Nontrivial E] (hW : AEMeasurable W volume)
+    [IsFiniteMeasure (weightedMeasure W)] (x : E) :
+    StrictMonoOn (fun r => weightedMeasure W (Metric.ball x r)) (Ici 0) := by
+  intro r hr r' _ hrr
+  obtain ⟨y, hy⟩ := exists_norm_eq E (show 0 ≤ (r + r') / 2 by simp only [mem_Ici] at hr; linarith)
+  have hne : (Metric.ball x r' \ Metric.closedBall x r).Nonempty :=
+    ⟨x + y, by rw [Metric.mem_ball, dist_self_add_left, hy]; linarith,
+      by rw [Metric.mem_closedBall, dist_self_add_left, hy]; intro h; linarith⟩
+  have hpos : weightedMeasure W (Metric.ball x r' \ Metric.closedBall x r) ≠ 0 := fun h =>
+    (Metric.isOpen_ball.sdiff Metric.isClosed_closedBall).measure_ne_zero volume hne
+      (volume_absolutelyContinuous_weightedMeasure hW h)
+  calc weightedMeasure W (Metric.ball x r)
+      < weightedMeasure W (Metric.ball x r) +
+          weightedMeasure W (Metric.ball x r' \ Metric.closedBall x r) :=
+        ENNReal.lt_add_right (measure_ne_top _ _) hpos
+    _ = weightedMeasure W (Metric.ball x r ∪ (Metric.ball x r' \ Metric.closedBall x r)) :=
+        (measure_union (disjoint_sdiff_right.mono_left Metric.ball_subset_closedBall)
+          (measurableSet_ball.diff measurableSet_closedBall)).symm
+    _ ≤ weightedMeasure W (Metric.ball x r') :=
+        measure_mono (union_subset (Metric.ball_subset_ball hrr.le) sdiff_subset)
+
 /-! ### Admissible fields -/
 
 /-- An admissible test vector field bounds the weighted variation from below. -/
@@ -360,8 +386,8 @@ theorem ofReal_integral_le_weightedVariation_of_contDiff (hW : ContDiff ℝ 1 W)
         (LinearMap.trace ℝ E (fderiv ℝ Y x : E →ₗ[ℝ] E) - fderiv ℝ W x (Y x)) *
           Real.exp (-W x) :=
     trace_fderiv_exp_neg_smul (hWd x) (hY.differentiable one_ne_zero x)
-  have key := ofReal_integral_trace_fderiv_fun_smul_mul_le_iSup hu (contDiff_exp_neg hW)
-    continuousOn_const (fun _ _ => one_pos) hX hXc hXΩ hX1
+  have key := ofReal_integral_trace_fderiv_fun_smul_mul_le_iSup hu (contDiff_exp_neg hW) hX hXc
+    hXΩ (fun _ _ => ⟨1, one_pos, .of_forall fun _ => le_rfl⟩) hX1
   simp_rw [hdiv hX] at key
   refine key.trans (iSup₂_le fun φ hφ => ?_)
   simp_rw [hdiv (φ.contDiff.of_le (by simp)), ← divergenceCLM_apply]
@@ -401,9 +427,11 @@ theorem weightedVariation_eq_iSup_norm_le_exp_neg (hW : ContDiff ℝ 1 W)
     refine iSup₂_le fun X hX => ?_
     -- The field `e^{−W} X` is only `C¹`; approximate it by test fields bounded by `e^{−W}`.
     have key := ofReal_integral_trace_fderiv_fun_smul_mul_le_iSup (g := fun _ => 1) hu
-      contDiff_const (contDiff_exp_neg hW).continuous.continuousOn (fun _ _ => Real.exp_pos _)
-      ((contDiff_exp_neg hW).fun_smul (X.contDiff.of_le (by simp))) X.hasCompactSupport.smul_left
-      ((tsupport_smul_subset_right _ _).trans X.tsupport_subset) fun x => by
+      contDiff_const ((contDiff_exp_neg hW).fun_smul (X.contDiff.of_le (by simp)))
+      X.hasCompactSupport.smul_left ((tsupport_smul_subset_right _ _).trans X.tsupport_subset)
+      (fun x _ => ⟨_, half_pos (Real.exp_pos (-W x)),
+        ((contDiff_exp_neg hW).continuous.tendsto x).eventually_const_le
+          (half_lt_self (Real.exp_pos _))⟩) fun x => by
         rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
         exact mul_le_of_le_one_right (Real.exp_pos _).le (hX x)
     simp only [one_smul] at key

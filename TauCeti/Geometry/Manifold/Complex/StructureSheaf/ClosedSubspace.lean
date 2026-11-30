@@ -29,13 +29,15 @@ The structure sheaf is the sheaf `TopCat.Presheaf.quotientIdealSheaf` of the hol
 sheaf, `J` and `V(J)`, which reads the stalks as the quotients `𝒪_{X,x} ⧸ J_x`
 (`TauCeti.closedAnalyticSubspace.stalkEquiv`). What is specific to holomorphic functions is
 that `J_x` is proper exactly at the points of `V(J)` (`stalkIdeal_ne_top_iff`), so that these
-stalks are local rings.
+stalks are local rings. The criterion `isUnit_quotient_mk_stalkIdeal_iff` uses
+`holomorphicStructureSheaf.isUnit_stalk_iff` to detect units by evaluation on the zero locus.
 
 ## Main definitions
 
 * `TauCeti.closedAnalyticSubspace.zeroLocus J`: the common zero locus `V(J)`, a closed subset.
 * `TauCeti.closedAnalyticSubspace J`: the locally ringed space `(V(J), (𝒪_X ⧸ J 𝒪_X)|_{V(J)})`.
 * `TauCeti.closedAnalyticSubspace.stalkEquiv J z`: its stalk at `z` is `𝒪_{X,z} ⧸ J_z`.
+* `TauCeti.closedAnalyticSubspace.constRingHom J`: the constant functions on it.
 
 ## Main results
 
@@ -157,6 +159,22 @@ theorem stalkIdeal_ne_top_iff {x : X} :
     rw [RingHom.mem_ker, map_one] at h1
     exact one_ne_zero h1
 
+variable {J} in
+/-- At a point of the zero locus of `J`, the class of an ambient germ in the quotient
+by `J_z` is a unit exactly when the germ has nonzero value at the point. -/
+-- Use the rule with a zero-locus witness, which the quotient expression alone does not give.
+theorem isUnit_quotient_mk_stalkIdeal_iff {z : zeroLocus J}
+    {g : (holomorphicStructureSheaf I X).presheaf.stalk z.val} :
+    IsUnit (Ideal.Quotient.mk ((holomorphicStructureSheaf I X).presheaf.stalkIdeal J z.val) g) ↔
+      holomorphicStructureSheaf.eval I X z.val g ≠ 0 := by
+  let K := (holomorphicStructureSheaf I X).presheaf.stalkIdeal J z.val
+  have : Nontrivial ((holomorphicStructureSheaf I X).presheaf.stalk z.val ⧸ K) :=
+    Ideal.Quotient.nontrivial_iff.mpr (stalkIdeal_ne_top_iff.mpr z.property)
+  have : IsLocalHom (Ideal.Quotient.mk K) :=
+    IsLocalHom.of_surjective _ Ideal.Quotient.mk_surjective
+  exact (isUnit_map_iff (Ideal.Quotient.mk K) g).trans
+    (holomorphicStructureSheaf.isUnit_stalk_iff I X g)
+
 end closedAnalyticSubspace
 
 /-- **The closed analytic subspace cut out by an ideal of holomorphic functions.** The locally
@@ -230,6 +248,27 @@ theorem stalkEquiv_germ {z : zeroLocus J} {W : Opens (TopCat.of (zeroLocus J))} 
     stalkEquiv J z ((closedAnalyticSubspace J).presheaf.germ W z hz f) =
       (TopCat.Presheaf.quotientIdealSheaf.sectionsEquiv _ J (zeroLocus J) W f).val ⟨z, hz⟩ :=
   TopCat.Presheaf.quotientIdealSheaf.stalkEquiv_germ hz f
+
+end
+
+/-! ### Constant functions -/
+
+section
+
+variable (J : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)))
+
+/-- The constant functions on the closed analytic subspace cut out by `J`: a complex number goes
+to the global section whose value at each point is the class of the germ of the constant
+function. -/
+def constRingHom : ℂ →+* (closedAnalyticSubspace J).presheaf.obj (op ⊤) :=
+  (TopCat.Presheaf.quotientIdealSheaf.restrictRingHom _ J (zeroLocus J) ⊤).comp
+    (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)))
+
+/-- The constant function `c` is the restriction of the constant holomorphic function `c`. -/
+theorem constRingHom_apply (c : ℂ) :
+    constRingHom J c = TopCat.Presheaf.quotientIdealSheaf.restrictRingHom _ J (zeroLocus J) ⊤
+      (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) c) :=
+  (rfl)
 
 end
 
