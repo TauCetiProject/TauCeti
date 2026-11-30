@@ -12,19 +12,19 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 /-!
 # Euclidean coordinates on a finite-dimensional space
 
-A finite-dimensional real normed space `E` carries no preferred inner product, but the coordinates
-in the basis `Module.finBasis ℝ E` identify it with the Euclidean space of the same dimension
-(`TauCeti.finBasisEuclideanEquiv`). This identification sends the vectors of the basis to the
+A finite-dimensional real normed space `E` carries no preferred inner product, but a finite
+basis `b : Module.Basis ι ℝ E` identifies it with `EuclideanSpace ℝ ι` through
+`Module.Basis.euclideanEquiv`. This identification sends the vectors of the basis to the
 standard basis, and carries the Haar measure of the basis to Lebesgue measure.
 
-This is how a function on the model space of a manifold, such as a function read in a chart, is
-handed to the analysis on Euclidean domains, which is stated on `EuclideanSpace ℝ ι`.
+In particular, choosing `b := Module.finBasis ℝ E` hands a function on the model space of a
+manifold, such as a function read in a chart, to the analysis on Euclidean domains.
 
 ## Main declarations
 
-* `TauCeti.finBasisEuclideanEquiv`: the coordinates in `Module.finBasis ℝ E`, as a continuous
-  linear equivalence with `EuclideanSpace ℝ (Fin (finrank ℝ E))`.
-* `TauCeti.measurePreserving_finBasisEuclideanEquiv_symm`: its inverse carries Lebesgue measure to
+* `Module.Basis.euclideanEquiv`: the coordinates in a finite basis, as a continuous linear
+  equivalence with `EuclideanSpace ℝ ι`.
+* `Module.Basis.measurePreserving_euclideanEquiv_symm`: its inverse carries Lebesgue measure to
   the Haar measure of the basis.
 -/
 
@@ -34,58 +34,71 @@ open Module MeasureTheory
 
 noncomputable section
 
-namespace TauCeti
+namespace Module.Basis
 
-variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (b : Basis ι ℝ E)
 
-/-- The coordinates of a finite-dimensional space `E` in the basis `Module.finBasis ℝ E`, as a
-continuous linear equivalence with the Euclidean space of the same dimension. -/
-def finBasisEuclideanEquiv : E ≃L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)) :=
-  (Module.finBasis ℝ E).equivFunL.trans (EuclideanSpace.equiv _ ℝ).symm
+/-- The coordinates in a finite basis `b`, as a continuous linear equivalence with Euclidean
+space on the same index type. -/
+def euclideanEquiv : E ≃L[ℝ] EuclideanSpace ℝ ι :=
+  b.equivFunL.trans (EuclideanSpace.equiv ι ℝ).symm
 
-variable {E}
-
-/-- The Euclidean coordinates send the vectors of `Module.finBasis ℝ E` to the standard basis. -/
+/-- The Euclidean coordinates of a point are its coefficients in the basis. -/
 @[simp]
-theorem finBasisEuclideanEquiv_symm_single (i : Fin (finrank ℝ E)) :
-    (finBasisEuclideanEquiv E).symm (EuclideanSpace.single i 1) = Module.finBasis ℝ E i := by
+theorem euclideanEquiv_apply (x : E) (i : ι) :
+    b.euclideanEquiv x i = b.repr x i := by
+  simp [euclideanEquiv]
+
+section
+
+variable [DecidableEq ι]
+
+/-- The inverse Euclidean coordinates send the standard basis to the vectors of `b`. -/
+@[simp]
+theorem euclideanEquiv_symm_single (i : ι) :
+    b.euclideanEquiv.symm (EuclideanSpace.single i 1) = b i := by
+  classical
   rw [ContinuousLinearEquiv.symm_apply_eq]
   ext j
-  simp [finBasisEuclideanEquiv, Finsupp.single_apply, eq_comm]
+  simp [Finsupp.single_apply, eq_comm]
+
+/-- The Euclidean coordinates send the vectors of `b` to the standard basis. -/
+@[simp]
+theorem euclideanEquiv_basis (i : ι) :
+    b.euclideanEquiv (b i) = EuclideanSpace.single i 1 := by
+  rw [← euclideanEquiv_symm_single b i, ContinuousLinearEquiv.apply_symm_apply]
 
 /-- The derivative of a function read in Euclidean coordinates, along the `i`-th standard basis
-vector, is the derivative of the function along the `i`-th vector of `Module.finBasis ℝ E`. -/
-theorem fderiv_comp_finBasisEuclideanEquiv_symm_single {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (f : E → F) (z : EuclideanSpace ℝ (Fin (finrank ℝ E)))
-    (i : Fin (finrank ℝ E)) :
-    fderiv ℝ (f ∘ (finBasisEuclideanEquiv E).symm) z (EuclideanSpace.single i 1) =
-      fderiv ℝ f ((finBasisEuclideanEquiv E).symm z) (Module.finBasis ℝ E i) := by
+vector, is the derivative of the function along the `i`-th vector of `b`. -/
+theorem fderiv_comp_euclideanEquiv_symm_single {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (f : E → F) (z : EuclideanSpace ℝ ι) (i : ι) :
+    fderiv ℝ (f ∘ b.euclideanEquiv.symm) z (EuclideanSpace.single i 1) =
+      fderiv ℝ f (b.euclideanEquiv.symm z) (b i) := by
   rw [ContinuousLinearEquiv.comp_right_fderiv, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, finBasisEuclideanEquiv_symm_single]
+    ContinuousLinearEquiv.coe_coe, euclideanEquiv_symm_single]
+
+end
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- The Euclidean coordinates carry the Haar measure of `Module.finBasis ℝ E` to Lebesgue
-measure. -/
-theorem map_finBasisEuclideanEquiv_addHaar :
-    (Module.finBasis ℝ E).addHaar.map (finBasisEuclideanEquiv E) = volume := by
+/-- The Euclidean coordinates carry the Haar measure of `b` to Lebesgue measure. -/
+theorem map_euclideanEquiv_addHaar :
+    b.addHaar.map b.euclideanEquiv = volume := by
+  classical
   rw [Module.Basis.map_addHaar]
-  have hb : (Module.finBasis ℝ E).map (finBasisEuclideanEquiv E).toLinearEquiv =
-      (EuclideanSpace.basisFun _ ℝ).toBasis := by
+  have hb : b.map b.euclideanEquiv.toLinearEquiv =
+      (EuclideanSpace.basisFun ι ℝ).toBasis := by
     ext i
-    rw [Module.Basis.map_apply, OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply,
-      ContinuousLinearEquiv.coe_toLinearEquiv, ← finBasisEuclideanEquiv_symm_single,
-      ContinuousLinearEquiv.apply_symm_apply]
+    simp [EuclideanSpace.basisFun_apply]
   rw [hb, OrthonormalBasis.addHaar_eq_volume]
 
-/-- The inverse of the Euclidean coordinates carries Lebesgue measure to the Haar measure of
-`Module.finBasis ℝ E`. -/
-theorem measurePreserving_finBasisEuclideanEquiv_symm :
-    MeasurePreserving (finBasisEuclideanEquiv E).symm volume (Module.finBasis ℝ E).addHaar := by
-  refine ⟨(finBasisEuclideanEquiv E).symm.continuous.measurable, ?_⟩
-  rw [← map_finBasisEuclideanEquiv_addHaar, Measure.map_map
-    (finBasisEuclideanEquiv E).symm.continuous.measurable
-    (finBasisEuclideanEquiv E).continuous.measurable]
+/-- The inverse Euclidean coordinates carry Lebesgue measure to the Haar measure of `b`. -/
+theorem measurePreserving_euclideanEquiv_symm :
+    MeasurePreserving b.euclideanEquiv.symm volume b.addHaar := by
+  refine ⟨b.euclideanEquiv.symm.continuous.measurable, ?_⟩
+  rw [← map_euclideanEquiv_addHaar b, Measure.map_map
+    b.euclideanEquiv.symm.continuous.measurable b.euclideanEquiv.continuous.measurable]
   simp
 
-end TauCeti
+end Module.Basis
