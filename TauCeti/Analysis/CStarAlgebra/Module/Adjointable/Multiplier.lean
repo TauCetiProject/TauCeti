@@ -302,50 +302,6 @@ theorem adjoint_multiplierStarAlgEquiv_symm
     ((multiplierStarAlgEquiv A E).symm m).adjoint = (multiplierStarAlgEquiv A E).symm (star m) := by
   rw [← star_eq_adjoint, ← map_star]
 
-/-- Along any right-multiplication approximate unit `l` of
-`(compactOperatorIdeal A E).toNonUnitalStarSubalgebra`, the compact operators `m.fst e` converge
-pointwise on `E` to `(multiplierStarAlgEquiv A E).symm m`. -/
-theorem tendsto_fst_apply_multiplierStarAlgEquiv_symm_apply_of_tendsto_mul_right
-    {l : Filter (compactOperatorIdeal A E).toNonUnitalStarSubalgebra}
-    (hl : ∀ k : (compactOperatorIdeal A E).toNonUnitalStarSubalgebra, Tendsto (· * k) l (𝓝 k))
-    (m : 𝓜(ℂ, (compactOperatorIdeal A E).toNonUnitalStarSubalgebra)) (x : E) :
-    Tendsto (fun e : (compactOperatorIdeal A E).toNonUnitalStarSubalgebra ↦
-        ((m.fst e : AdjointableMap A E E) x)) l
-      (𝓝 ((multiplierStarAlgEquiv A E).symm m x)) := by
-  obtain ⟨k, y, hk⟩ := exists_compactOperatorIdeal_toNonUnitalStarSubalgebra_apply_eq (A := A) x
-  rw [← hk]
-  have heval : Continuous fun e : (compactOperatorIdeal A E).toNonUnitalStarSubalgebra ↦
-      ((m.fst e : AdjointableMap A E E) y) :=
-    ((continuous_eval_const y).comp continuous_subtypeVal).comp m.fst.continuous
-  rw [multiplierStarAlgEquiv_symm_apply_coe_apply]
-  refine ((heval.tendsto k).comp (hl k)).congr fun e ↦ ?_
-  rw [Function.comp_apply, DoubleCentralizer.fst_mul]
-  simp [mul_apply_eq_comp]
-
-/-- Along any approximate unit `l` of `K_A(E)`, `e x → x` in `E` for every `x : E`
-(Lance, Proposition 2.2). -/
-theorem tendsto_compactOperatorIdeal_apply_of_isApproximateUnit
-    {l : Filter (compactOperatorIdeal A E)} (hl : l.IsApproximateUnit) (x : E) :
-    Tendsto (fun e : compactOperatorIdeal A E ↦ (e : AdjointableMap A E E) x) l (𝓝 x) := by
-  have hlim := (tendsto_fst_apply_multiplierStarAlgEquiv_symm_apply_of_tendsto_mul_right
-    (hl.map (compactOperatorIdeal A E).toNonUnitalStarSubalgebraEquiv.toNonUnitalStarAlgHom
-      (continuous_induced_rng.mpr (continuous_subtypeVal.congr fun u ↦
-        (TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_apply _ u).symm))
-      (compactOperatorIdeal A E).toNonUnitalStarSubalgebraEquiv.surjective).tendsto_mul_right
-    1 x).comp tendsto_map
-  rw [map_one, one_def, id_apply] at hlim
-  exact hlim.congr fun u ↦ by
-    simp only [Function.comp_apply, DoubleCentralizer.one_fst, one_apply_eq_self,
-      StarAlgEquiv.toNonUnitalStarAlgHom_apply,
-      TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_apply]
-
-/-- Along the canonical increasing approximate unit of `K_A(E)`, `e x → x` for every `x : E`. -/
-theorem tendsto_approximateUnit_compactOperatorIdeal_apply (x : E) :
-    Tendsto (fun e : compactOperatorIdeal A E ↦ (e : AdjointableMap A E E) x)
-      (CStarAlgebra.approximateUnit (compactOperatorIdeal A E)) (𝓝 x) :=
-  tendsto_compactOperatorIdeal_apply_of_isApproximateUnit
-    (CStarAlgebra.increasingApproximateUnit (compactOperatorIdeal A E)).toIsApproximateUnit x
-
 /-- Under `L_A(E) ≃⋆ₐ[ℂ] 𝓜(ℂ, K_A(E))`, the module-compact operators `K_A(E)`
 correspond to the canonical image of `K_A(E)` in its multiplier algebra. -/
 theorem mem_compactOperator_iff_exists_coe_eq_multiplierStarAlgEquiv
@@ -569,6 +525,40 @@ theorem induced_multiplierStrictStarAlgEquiv_eq_induced_pointwiseConvergenceCLM_
 end Complete
 
 end StrictTopology
+
+/-! ### Approximate-unit action of `K_A(E)` -/
+
+section ApproximateUnit
+
+variable {A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E] [CompleteSpace E]
+
+/-- Along any approximate unit `l` of `K_A(E)`, `e x → x` in `E` for every `x : E`
+(Lance, Proposition 2.2). -/
+theorem tendsto_compactOperatorIdeal_apply_of_isApproximateUnit
+    {l : Filter (compactOperatorIdeal A E)} (hl : l.IsApproximateUnit) (x : E) :
+    Tendsto (fun e : compactOperatorIdeal A E ↦ (e : AdjointableMap A E E) x) l (𝓝 x) := by
+  let e := (compactOperatorIdeal A E).toNonUnitalStarSubalgebraEquiv
+  have hlim := ((continuous_apply_multiplierStrictStarAlgEquiv_symm (A := A) x).tendsto 1).comp
+    ((DoubleCentralizerStrict.tendsto_coe_one_of_isApproximateUnit
+      (hl.map e.toNonUnitalStarAlgHom
+        (continuous_induced_rng.mpr (continuous_subtypeVal.congr fun u ↦
+          (TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_apply _ u).symm))
+        e.surjective)).comp tendsto_map)
+  rw [map_one, one_def, id_apply] at hlim
+  exact hlim.congr fun u ↦ by
+    simp only [Function.comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply,
+      multiplierStrictStarAlgEquiv_symm_coe,
+      TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_apply, e]
+
+/-- Along the canonical increasing approximate unit of `K_A(E)`, `e x → x` for every `x : E`. -/
+theorem tendsto_approximateUnit_compactOperatorIdeal_apply (x : E) :
+    Tendsto (fun e : compactOperatorIdeal A E ↦ (e : AdjointableMap A E E) x)
+      (CStarAlgebra.approximateUnit (compactOperatorIdeal A E)) (𝓝 x) :=
+  tendsto_compactOperatorIdeal_apply_of_isApproximateUnit
+    (CStarAlgebra.increasingApproximateUnit (compactOperatorIdeal A E)).toIsApproximateUnit x
+
+end ApproximateUnit
 
 end AdjointableMap
 
