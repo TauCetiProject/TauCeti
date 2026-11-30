@@ -485,7 +485,7 @@ variable {G : Type*} [Group G] {S : Type*} [CommRing S] [IsDomain S] [IsDiscrete
 /-- For a separable residue extension, the lower index of an element of `G_0` acting on a discrete
 valuation ring is read at a uniformizer: `i_G(σ) = v (σ π - π)`. -/
 theorem lowerIndex_eq_addVal_smul_sub (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
-    [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
+    [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] {π : S} (hπ : Irreducible π) {σ : G}
     (hσ : σ ∈ ramificationGroup G S 0) :
     lowerIndex S σ = IsDiscreteValuationRing.addVal S (σ • π - π) := by
@@ -494,10 +494,15 @@ theorem lowerIndex_eq_addVal_smul_sub (R : Type*) [CommRing R] [IsLocalRing R] [
   cases m with
   | zero => simp [ramificationGroup_eq_top_of_le_neg_one]
   | succ m =>
-    rw [(by push_cast; ring : ((m + 1 : ℕ) : ℤ) - 1 = m),
-      mem_ramificationGroup_natCast_iff_smul_sub_mem R hπ.maximalIdeal_eq hσ,
-      TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal]
-    exact hm
+    have hσ₀ : (⟨σ, hσ⟩ : ramificationGroup G S 0) ∈
+        ramificationGroup (ramificationGroup G S 0) S 0 := by
+      rw [← subgroupOf_ramificationGroup]
+      exact hσ
+    rw [← TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal] at hm
+    have hm' := (mem_ramificationGroup_natCast_iff_smul_sub_mem
+      (G := ramificationGroup G S 0) R hπ.maximalIdeal_eq hσ₀ (n := m)).mpr hm
+    rw [← subgroupOf_ramificationGroup, Subgroup.mem_subgroupOf] at hm'
+    simpa [add_sub_cancel_right] using hm'
 
 /-! ### The tame character -/
 
@@ -807,9 +812,9 @@ theorem ramificationGroup_add_one_subgroupOf_le_ker_ramificationGroupToResidueFi
   rwa [(by omega : ((n : ℤ) + 1 + 1 + 1).toNat = n + 3)] at h
 
 /-- **The kernel of the positive-depth homomorphism is `G_{n+2}`**, viewed inside `G_{n+1}`, when
-the residue extension over a local ring `R` fixed by `G` is separable. -/
+the residue extension over a local ring `R` fixed by `G_0` is separable. -/
 theorem ker_ramificationGroupToResidueField (R : Type*) [CommRing R] [IsLocalRing R] [Algebra R S]
-    [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
+    [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] {π : S} (hπ : Irreducible π)
     (n : ℕ) :
     (ramificationGroupToResidueField hπ n).ker =
@@ -818,10 +823,15 @@ theorem ker_ramificationGroupToResidueField (R : Type*) [CommRing R] [IsLocalRin
   refine le_antisymm (fun σ hσ ↦ ?_)
     (ramificationGroup_add_one_subgroupOf_le_ker_ramificationGroupToResidueField hπ n)
   rw [MonoidHom.mem_ker, ramificationGroupToResidueField_eq_one_iff hπ] at hσ
-  rw [Subgroup.mem_subgroupOf, (by push_cast; ring : (n : ℤ) + 1 + 1 = (n + 2 : ℕ)),
-    mem_ramificationGroup_natCast_iff_smul_sub_mem R hπ.maximalIdeal_eq
-      (ramificationGroup_antitone G S (by omega) σ.property)]
-  exact hσ
+  have hσ₀ : (⟨(σ : G), ramificationGroup_antitone G S (by omega) σ.property⟩ :
+      ramificationGroup G S 0) ∈ ramificationGroup (ramificationGroup G S 0) S 0 := by
+    rw [← subgroupOf_ramificationGroup]
+    exact ramificationGroup_antitone G S (by omega) σ.property
+  have hσ₂ := (mem_ramificationGroup_natCast_iff_smul_sub_mem
+    (G := ramificationGroup G S 0) R hπ.maximalIdeal_eq hσ₀ (n := n + 2)).mpr hσ
+  rw [← subgroupOf_ramificationGroup, Subgroup.mem_subgroupOf] at hσ₂
+  rw [Subgroup.mem_subgroupOf]
+  exact_mod_cast hσ₂
 
 /-- The positive-depth homomorphism on the graded piece `G_{n+1} / G_{n+2}`. -/
 noncomputable def ramificationGroupGradedToResidueField {π : S} (hπ : Irreducible π) (n : ℕ) :
@@ -849,7 +859,7 @@ theorem ramificationGroupGradedToResidueField_injective_iff {π : S} (hπ : Irre
 /-- For a separable residue extension, the positive-depth graded piece `G_{n+1} / G_{n+2}` embeds
 into the additive group of the residue field. -/
 theorem ramificationGroupGradedToResidueField_injective (R : Type*) [CommRing R] [IsLocalRing R]
-    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass G R S]
+    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
     [Algebra.IsSeparable (ResidueField R) (ResidueField S)] {π : S} (hπ : Irreducible π)
     (n : ℕ) : Function.Injective (ramificationGroupGradedToResidueField (G := G) hπ n) :=
   (ramificationGroupGradedToResidueField_injective_iff hπ n).mpr
@@ -961,11 +971,11 @@ private theorem isSeparable_residueField_fixedPoints_of_charZero :
   let R := FixedPoints.subalgebra ℤ S (ramificationGroup G S 0)
   have : Algebra.IsInvariant R S (ramificationGroup G S 0) := inferInstance
   have : Algebra.IsIntegral R S := Algebra.IsInvariant.isIntegral R S (ramificationGroup G S 0)
-  have : Algebra.IsIntegral (ResidueField R) (ResidueField S) := by
-    -- No `Algebra.IsIntegral` instance is registered on `ResidueField`; use the quotient
-    -- instance (`Ideal.Quotient.algebra_isIntegral_of_liesOver`) via `ResidueField = _ ⧸ 𝔪`.
-    change Algebra.IsIntegral (R ⧸ maximalIdeal R) (S ⧸ maximalIdeal S)
-    infer_instance
+  have : Algebra.IsIntegral S (ResidueField S) :=
+    .of_surjective (Algebra.ofId S (ResidueField S)) residue_surjective
+  have : Algebra.IsIntegral R (ResidueField S) := .trans S
+  have : IsScalarTower R (ResidueField R) (ResidueField S) := .of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsIntegral (ResidueField R) (ResidueField S) := .tower_top R
   have : CharZero (ResidueField R) :=
     (algebraMap (ResidueField R) (ResidueField S)).charZero
   infer_instance

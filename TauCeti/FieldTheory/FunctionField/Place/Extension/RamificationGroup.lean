@@ -38,10 +38,11 @@ congruent to `1` at `P`, and one in `G_0(P)` does not move residues at all, so t
 produced by expanding `(στ) z - z` disappear on reduction.
 
 Consequently every quotient `G_{i+1}(P) / G_{i+2}(P)` embeds in the additive group of functions
-from `𝒪_P` to the residue field: it is abelian, and in characteristic `p` it is killed by `p`, while
-in characteristic zero it is torsion-free.  When `G_1(P)` is finite the last statement forces
-`G_{i+1}(P) = G_{i+2}(P)` for every `i`, and hence — the groups meeting in `1` — `G_1(P)` is
-trivial.
+from `𝒪_P` to the residue field: it is abelian, and in characteristic `p` it is killed by `p`.
+In characteristic zero, the torsion-freeness of `G_{i+1}(P) / G_{i+2}(P)` and the triviality of a
+finite `G_1(P)` are proved for the valuation ring `𝒪_P` in
+`TauCeti.IsLocalRing.isMulTorsionFree_ramificationGroupGraded` and
+`TauCeti.IsLocalRing.ramificationGroup_one_eq_bot_of_charZero`.
 
 This is Stichtenoth, Definition 3.8.4 and Proposition 3.8.5.  Nothing here consumes perfectness of
 the residue fields; the complementary statement that `G_0(P) / G_1(P)` is cyclic of order prime to
