@@ -79,7 +79,7 @@ noncomputable abbrev indexSpectralSequence :=
 
 /-- A natural number lies in the band `Ioc q (q + 1)` of the index filtration exactly when it
 is `q + 1`. -/
-private theorem natCast_mem_Ioc_intCast_iff (m : ℕ) (q : ℤ) :
+theorem natCast_mem_Ioc_intCast_iff (m : ℕ) (q : ℤ) :
     (m : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ) ↔ (m : ℤ) = q + 1 := by
   rw [mem_Ioc, show (m : ℝ) = ((m : ℤ) : ℝ) by norm_cast, Int.cast_lt, Int.cast_le]
   lia
