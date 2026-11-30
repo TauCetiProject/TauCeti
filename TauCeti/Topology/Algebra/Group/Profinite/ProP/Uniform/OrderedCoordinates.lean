@@ -152,8 +152,9 @@ theorem padicPowProd_mem_pLowerCentralSeries {n : ℕ} {x : Fin d → ℤ_[p]}
 
 /-- Every coordinate of `p ^ n • z` is divisible by `p ^ n`. -/
 private theorem pow_dvd_pow_smul_apply (n : ℕ) (z : Fin d → ℤ_[p]) (i : Fin d) :
-    (p : ℤ_[p]) ^ n ∣ ((p : ℤ_[p]) ^ n • z) i :=
-  ⟨z i, rfl⟩
+    (p : ℤ_[p]) ^ n ∣ ((p : ℤ_[p]) ^ n • z) i := by
+  rw [Pi.smul_apply, smul_eq_mul]
+  exact dvd_mul_right _ _
 
 /-- An ordered product with coordinates `p ^ n • z` lies in `λ_n`. -/
 theorem padicPowProd_pow_smul_mem_pLowerCentralSeries (n : ℕ) (z : Fin d → ℤ_[p]) :
@@ -205,24 +206,6 @@ theorem gradedMk_padicPowProd_pow_smul (hG : IsProP p G) (hP : IsPowerful p G) {
     gradedMk p G n ⟨hG.padicPowProd u ((p : ℤ_[p]) ^ n • z),
         hG.padicPowProd_pow_smul_mem_pLowerCentralSeries u n z⟩ =
       gradedPowIter p G n (gradedMkZero p G (hG.padicPowProd u z)) := by
-  have hpow (g : G) : g ^ p ^ n ∈ pLowerCentralSeries p G n := by
-    simpa using pow_pow_mem_pLowerCentralSeries (mem_pLowerCentralSeries_zero p g) n
-  -- The class of a product of `p ^ n`-th powers is `π^n` of the class of the product.
-  have hl (l : List G) (hmem : (l.map (· ^ p ^ n)).prod ∈ pLowerCentralSeries p G n) :
-      gradedMk p G n ⟨_, hmem⟩ = gradedPowIter p G n (gradedMkZero p G l.prod) := by
-    induction l with
-    | nil =>
-      rw [show (⟨_, hmem⟩ : pLowerCentralSeries p G n) = 1 from Subtype.ext (by simp),
-        gradedMk_one, List.prod_nil, gradedMkZero_one, gradedPowIter_zero_right]
-    | cons g l ih =>
-      have hl : (l.map (· ^ p ^ n)).prod ∈ pLowerCentralSeries p G n :=
-        list_prod_mem fun y hy ↦ by
-          obtain ⟨y, -, rfl⟩ := List.mem_map.mp hy
-          exact hpow y
-      rw [show (⟨_, hmem⟩ : pLowerCentralSeries p G n) =
-          ⟨g ^ p ^ n, hpow g⟩ * ⟨(l.map (· ^ p ^ n)).prod, hl⟩ from Subtype.ext (by simp),
-        gradedMk_mul, ih hl, List.prod_cons, gradedMkZero_mul,
-        hP.gradedPowIter_add hp.out, gradedPowIter_gradedMkZero n g]
   have heq : hG.padicPowProd u ((p : ℤ_[p]) ^ n • z) =
       ((List.ofFn fun i ↦ hG.padicPow (u i) (z i)).map (· ^ p ^ n)).prod := by
     rw [padicPowProd_def, List.map_ofFn]
@@ -234,7 +217,7 @@ theorem gradedMk_padicPowProd_pow_smul (hG : IsProP p G) (hP : IsPowerful p G) {
       pLowerCentralSeries p G n :=
     heq ▸ hG.padicPowProd_pow_smul_mem_pLowerCentralSeries u n z
   rw [show (⟨hG.padicPowProd u ((p : ℤ_[p]) ^ n • z), _⟩ : pLowerCentralSeries p G n) =
-    ⟨_, hmem⟩ from Subtype.ext heq, hl, padicPowProd_def]
+    ⟨_, hmem⟩ from Subtype.ext heq, hP.gradedMk_list_prod_pow hp.out, padicPowProd_def]
 
 /-! ### Minimal topological generating families -/
 
