@@ -121,27 +121,19 @@ namespace TauCeti.AffineDynkinType
 
 /-! ## An invariant of graph automorphisms -/
 
-/-- The multiset of the triples `(aᵢ, deg i, ∑_{j ∼ i} aⱼ)` over the vertices of a graph. The degree
-and the neighbour sum are written as sums over all vertices, which evaluate by `decide` on the
-explicit diagrams. -/
+/-- The multiset of the triples `(aᵢ, deg i, ∑_{j ∼ i} aⱼ)` over the vertices of a graph. -/
 private def localProfile {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (a : V → ℕ) : Multiset (ℕ × ℕ × ℕ) :=
-  univ.val.map fun i ↦
-    (a i, ∑ j, if G.Adj i j then 1 else 0, ∑ j, if G.Adj i j then a j else 0)
+  univ.val.map fun i ↦ (a i, G.degree i, ∑ j ∈ G.neighborFinset i, a j)
 
 /-- Relabelling by a graph automorphism does not change `localProfile`. -/
 private theorem localProfile_comp {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj]
     (σ : G ≃g G) (a : V → ℕ) : localProfile G (a ∘ σ) = localProfile G a := by
-  have h (i : V) (b : V → ℕ) :
-      ∑ j, (if G.Adj i j then b (σ j) else 0) = ∑ j, if G.Adj (σ i) j then b j else 0 := by
-    rw [← Equiv.sum_comp σ.toEquiv (fun j ↦ if G.Adj (σ i) j then b j else 0)]
-    simp only [RelIso.coe_fn_toEquiv, σ.map_adj_iff]
   rw [localProfile, localProfile]
   conv_rhs => rw [← Multiset.map_univ_val_equiv σ.toEquiv, Multiset.map_map]
   congr 1
   funext i
-  simp only [Function.comp_apply, RelIso.coe_fn_toEquiv]
-  exact Prod.ext rfl (Prod.ext (by simpa using h i fun _ ↦ 1) (h i a))
+  simp only [Function.comp_apply, RelIso.coe_fn_toEquiv, σ.degree_eq, σ.sum_neighborFinset_comp]
 
 /-- If a family of vectors has pairwise distinct `localProfile`s, then a vector lies in the
 automorphism orbit of at most one member of the family. -/
@@ -235,7 +227,8 @@ private theorem coe_reverseD_eight :
 /-- The six representatives on `D₈` have pairwise distinct `localProfile`s. -/
 private theorem injective_localProfile_degreeTwoRepD8 :
     Function.Injective fun j ↦ localProfile (D 8).graph (degreeTwoRepD8 j) := by
-  simp only [localProfile, graph_D8_adj]
+  simp only [localProfile, ← SimpleGraph.card_neighborFinset_eq_degree,
+    SimpleGraph.neighborFinset_eq_filter, graph_D8_adj]
   decide +kernel
 
 /-- **Every vector of weighted degree two on `D₈` lies in the automorphism orbit of exactly one of
@@ -319,7 +312,8 @@ private def swapArmsE7 : E7.graph ≃g E7.graph :=
 /-- The four representatives on `E₇` have pairwise distinct `localProfile`s. -/
 private theorem injective_localProfile_degreeTwoRepE7 :
     Function.Injective fun j ↦ localProfile E7.graph (degreeTwoRepE7 j) := by
-  simp only [localProfile, graph_E7_adj]
+  simp only [localProfile, ← SimpleGraph.card_neighborFinset_eq_degree,
+    SimpleGraph.neighborFinset_eq_filter, graph_E7_adj]
   decide +kernel
 
 /-- **Every vector of weighted degree two on `E₇` lies in the automorphism orbit of exactly one of
