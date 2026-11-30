@@ -55,8 +55,7 @@ only if `a` and `b` commute. -/
 `2 • (a + b) = 0` if and only if `a` and `b` commute. -/]
 theorem mul_sq_eq_one_iff_commute (ha : a⁻¹ = a) (hb : b⁻¹ = b) :
     (a * b) ^ 2 = 1 ↔ Commute a b := by
-  rw [sq, mul_eq_one_iff_eq_inv, mul_inv_rev, ha, hb]
-  rfl
+  rw [sq, mul_eq_one_iff_eq_inv, mul_inv_rev, ha, hb, commute_iff_eq]
 
 end
 

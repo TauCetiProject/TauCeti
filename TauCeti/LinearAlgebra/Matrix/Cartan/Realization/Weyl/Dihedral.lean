@@ -188,7 +188,10 @@ theorem weylSimple_mul_weylSimple_apply_root_affine_A_one {K H : Type*} [Field K
         R.weylGroup (diag_map_intCast (A := !![(2 : ℤ), -2; -2, 2]) (by decide))) :
         Dual K H ≃ₗ[K] Dual K H) (R.root 1) =
       R.root 1 - (2 : K) • (R.root 0 + R.root 1) := by
-  simp [mul_apply_eq_comp]
+  simp only [Int.reduceNeg, Fin.isValue, Subgroup.coe_mul, coe_weylSimple, mul_apply_eq_comp,
+    simpleReflection_root_self, map_neg, simpleReflection_root, Matrix.map_apply, Matrix.of_apply,
+    Matrix.cons_val', Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val_zero,
+    Int.cast_neg, Int.cast_ofNat, neg_sub, smul_add]
   module
 
 end RankTwo
