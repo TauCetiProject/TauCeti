@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
+public import TauCeti.LinearAlgebra.LinearPMap.Basic
+public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
+
+/-!
+# Cores under relatively bounded perturbations
+
+Let `V` be relatively bounded with respect to a partial linear map `A` between normed spaces:
+`dom A ⊆ dom V` and `‖V x‖ ≤ a ‖x‖ + b ‖A x‖` on `dom A`. If `S` is a core of `A` and `A + V`
+is closed, then `S` is a core of `A + V`
+(`LinearPMap.HasCore.add_of_isRelativelyBounded`). No condition on the constants is needed: if
+`x_n ∈ S` converge to `x ∈ dom A` with `A x_n → A x`, the relative bound applied to `x_n - x`
+gives `V x_n → V x`, so `(A + V) x_n → (A + V) x`.
+
+By the Kato–Rellich theorem (`IsSelfAdjoint.add_of_isRelativelyBounded`) this applies to a
+self-adjoint `A` and a symmetric `V` with relative bound `b < 1`, and in particular to a bounded
+self-adjoint `V` (`ContinuousLinearMap.isRelativelyBounded_toPMap`): every core of `A` is a core
+of `A + V`.
+
+## Main results
+
+* `LinearPMap.HasCore.add_of_isRelativelyBounded`: cores of `A` are cores of a closed `A + V`.
+* `LinearPMap.HasCore.vadd_of_isClosed`: the same for a bounded perturbation written `T +ᵥ A`.
+-/
+
+public section
+
+open Filter Topology
+
+namespace LinearPMap
+
+variable {𝕜 E F : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {A V : E →ₗ.[𝕜] F} {a b : ℝ}
+
+/-- **Cores survive relatively bounded perturbations.** If `V` is relatively bounded with respect
+to `A`, `S` is a core of `A` and `A + V` is closed, then `S` is a core of `A + V`. -/
+theorem HasCore.add_of_isRelativelyBounded {S : Submodule 𝕜 E} (hS : A.HasCore S)
+    (hAV : V.IsRelativelyBounded A a b) (hT : (A + V).IsClosed) : (A + V).HasCore S := by
+  have hSle : S ≤ (A + V).domain := hAV.domain_add ▸ hS.le_domain
+  rw [hT.hasCore_iff_graph_subset_closure hSle]
+  intro p hp
+  obtain ⟨x, hx₁, hx₂⟩ := (A + V).mem_graph_iff.1 hp
+  obtain rfl : p = ((x : E), (A + V) x) := Prod.ext hx₁.symm hx₂.symm
+  have hxA : (x : E) ∈ A.domain := hAV.domain_add ▸ x.property
+  -- Approximate `(x, A x)` by points `(z n, A (z n))` with `z n ∈ S`.
+  obtain ⟨z, hzS, hfst, hsnd⟩ := hS.exists_seq_tendsto ⟨x, hxA⟩
+  have hzT (n : ℕ) : (z n : E) ∈ (A + V).domain := hAV.domain_add.ge (z n).property
+  have hVlim := hAV.tendsto_apply hfst hsnd
+  refine mem_closure_of_tendsto (f := fun n ↦ ((z n : E), (A + V) ⟨z n, hzT n⟩))
+    (hfst.prodMk_nhds ?_) (.of_forall fun n ↦ ((A + V).domRestrict S).mem_graph_iff.2
+      ⟨⟨z n, hzS n, hzT n⟩, rfl, domRestrict_apply rfl⟩)
+  have hx : (A + V) x = A ⟨x, hxA⟩ + V ⟨x, hAV.domain_le hxA⟩ := add_apply ..
+  rw [hx]
+  exact (hsnd.add hVlim).congr fun n ↦ (add_apply ..).symm
+
+section Bounded
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {A : E →ₗ.[𝕜] F}
+
+/-- **Cores survive bounded perturbations.** If `T` is a bounded operator, `S` is a core of `A`
+and `T +ᵥ A` is closed, then `S` is a core of `T +ᵥ A`. -/
+theorem HasCore.vadd_of_isClosed {S : Submodule 𝕜 E} (hS : A.HasCore S) (T : E →L[𝕜] F)
+    (hT : ((T : E →ₗ[𝕜] F) +ᵥ A).IsClosed) : ((T : E →ₗ[𝕜] F) +ᵥ A).HasCore S := by
+  rw [vadd_eq_add_toPMap_top] at hT ⊢
+  exact hS.add_of_isRelativelyBounded (T.isRelativelyBounded_toPMap le_top) hT
+
+end Bounded
+
+end LinearPMap
