@@ -390,36 +390,22 @@ private theorem bddAbove_seminorm_cutoffRemainder (ha : a.IsElliptic) (d N : ℕ
   set r := a.rightParametrixRemainder ha d N
   set Φ : ParameterSymbol n Λ W W 0 := parameterInputCutoff hφ
   -- The terms `sharpTerm rₙ φ k` are parameter-dependent symbols of order `-N - k`.
-  have hterm (k : ℕ) : ∃ C, ∀ z : Λ, Symbol.seminorm K α β
+  have hterm (k : ℕ) : BddAbove (Set.range fun z : Λ => Symbol.seminorm K α β
       (Symbol.inclusion (by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)])
-        ((r.sharpTerm Φ k).toSymbol z) : Symbol n W W (-N)) ≤ C := by
-    have hk : (-N + 0 - k : ℝ) ≤ -N := by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
-    obtain ⟨C, hC, h⟩ := exists_seminorm_inclusion_toSymbol_le (r.sharpTerm Φ k) hk
-      (by simp) K α β
-    refine ⟨C, fun z => (h z z.property).trans ?_⟩
-    refine mul_le_of_le_one_right hC (Real.rpow_le_one_of_one_le_of_nonpos ?_ (by linarith))
-    linarith [Real.sqrt_nonneg ‖(z : ℂ)‖]
+        ((r.sharpTerm Φ k).toSymbol z) : Symbol n W W (-N))) :=
+    (r.sharpTerm Φ k).bddAbove_seminorm_inclusion_toSymbol _ (by simp) K α β
+  choose C hC using hterm
   -- The cut-off compositions are parameter-dependent symbols of order `0`, so their remainders
   -- are bounded too.
-  have hCp (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)) : BddAbove (Set.range
-      fun z : Λ => Symbol.seminorm K α β ((sharpCutoffRightParametrix ha d N hψ).toSymbol z)) := by
-    obtain ⟨C, -, h⟩ := exists_seminorm_inclusion_toSymbol_le
-      (sharpCutoffRightParametrix ha d N hψ) le_rfl le_rfl K α β
-    refine ⟨C, ?_⟩
-    rintro _ ⟨z, rfl⟩
-    have he : Symbol.inclusion le_rfl ((sharpCutoffRightParametrix ha d N hψ).toSymbol z) =
-        (sharpCutoffRightParametrix ha d N hψ).toSymbol z :=
-      Symbol.ext (Symbol.coefficient_inclusion _ _)
-    simpa [he] using h z z.property
-  choose C hC using hterm
-  obtain ⟨M, hM⟩ := Symbol.bddAbove_seminorm_sharpRemainder hCp
+  obtain ⟨M, hM⟩ := Symbol.bddAbove_seminorm_sharpRemainder
+    (fun K α β => (sharpCutoffRightParametrix ha d N hψ).bddAbove_seminorm_toSymbol le_rfl K α β)
     (hasCompactSpatialSupport_inputCutoff hφ hφc) N K α β
   refine ⟨∑ k ∈ range N, C k + M, ?_⟩
   rintro _ ⟨z, rfl⟩
   refine (map_add_le_add _ _ _).trans (add_le_add ?_ ((Symbol.seminorm_inclusion_le _ _ _ _ _).trans
     (hM ⟨z, rfl⟩)))
   exact (Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _).trans
-    (Finset.sum_le_sum fun k _ => hC k z)
+    (Finset.sum_le_sum fun k _ => hC k ⟨z, rfl⟩)
 
 /-- **The right parametrix of a differential operator with parameter, with a cutoff on the
 input.** Let `a` be a symbol of order `m` elliptic with parameter and polynomial of degree less
