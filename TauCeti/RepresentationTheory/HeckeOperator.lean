@@ -8,10 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.Topology.Algebra.OpenSubgroup
+public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
-import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 
 /-!
@@ -37,7 +37,8 @@ For `K` compact and open, the indicator of a double coset `K g K` lives on finit
 operator `[K g K]`, preserves `W^K`
 (`Representation.doubleCosetOperator_apply_mem_weightSpace`). On `W^K`, `[K g K]` is the sum of
 the translates `ρ(q g)` over representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`
-(`Representation.doubleCosetOperator_apply_eq_finsum`).
+(`Representation.doubleCosetOperator_apply_eq_finsum`) or over any finite coset system
+(`Representation.doubleCosetOperator_apply_eq_sum_of_isCosetSystem`).
 
 ## Main definitions
 
@@ -214,6 +215,22 @@ private theorem indicator_doubleCoset_mul_right (g x : G) {k : G} (hk : k ∈ K)
   classical
   simp only [Set.indicator_apply, Pi.one_apply, DoubleCoset.mul_mem_doubleCoset_iff_right hk]
 
+/-- On a `K`-fixed vector, any finite coset system of `K g K` computes its double coset
+operator, with one translate and no normalization for each coset. -/
+theorem doubleCosetOperator_apply_eq_sum_of_isCosetSystem {ι : Type*} [Fintype ι]
+    {g : G} {r : ι → G} (hr : K.IsCosetSystem K g r)
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g v = ∑ i, ρ (r i) v := by
+  classical
+  have hcover (x : G) (hx : (DoubleCoset.doubleCoset g K K).indicator (1 : G → A) x ≠ 0) :
+      ∃ i ∈ Finset.univ, (r i : G ⧸ K) = x := by
+    obtain ⟨i, hi⟩ := (Subgroup.isCosetSystem_iff_injective_and_range_eq.1 hr).2.ge
+      ⟨x, Set.mem_of_indicator_ne_zero hx, rfl⟩
+    exact ⟨i, Finset.mem_univ i, hi⟩
+  rw [doubleCosetOperator_def, heckeOperator_apply_eq_sum
+    (indicator_doubleCoset_mul_right g) hv hr.injective.injOn hcover]
+  simp [Set.indicator_of_mem, hr.mem_doubleCoset]
+
 open Pointwise in
 /-- On `W^K`, the double coset operator `[K g K]` is the sum of the translates `ρ(q g) v` over
 representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`: the cosets `q g K` are the distinct cosets making up
@@ -222,25 +239,13 @@ theorem doubleCosetOperator_apply_eq_finsum (g : G) (hv : v ∈ weightSpace (ρ.
     ρ.doubleCosetOperator K g v =
       ∑ᶠ q : K ⧸ (ConjAct.toConjAct g • K).subgroupOf K, ρ ((q.out : G) * g) v := by
   classical
-  -- the elements `q g` form the canonical coset system of `K g K`
   have h := Subgroup.isCosetSystem_out_mul K K g
-  have hright (x k : G) (hk : k ∈ K) := indicator_doubleCoset_mul_right (A := A) g x hk
-  -- every `q g` lies in `K g K`, where the indicator is `1`
-  have hterm (q : K ⧸ (ConjAct.toConjAct g • K).subgroupOf K) :
-      (DoubleCoset.doubleCoset g K K).indicator (1 : G → A) ((q.out : G) * g) = 1 := by
-    rw [Set.indicator_of_mem (h.mem_doubleCoset q), Pi.one_apply]
   cases finite_or_infinite (K ⧸ (ConjAct.toConjAct g • K).subgroupOf K) with
   | inl hfin =>
     have := Fintype.ofFinite (K ⧸ (ConjAct.toConjAct g • K).subgroupOf K)
-    rw [doubleCosetOperator_def, heckeOperator_apply_eq_sum hright hv (s := Finset.univ)
-      h.injective.injOn fun x hx ↦ ?_, finsum_eq_sum_of_fintype]
-    · simp only [hterm, one_smul]
-    -- every coset in `K g K` is some `q g K`
-    obtain ⟨q, hq⟩ := (Subgroup.isCosetSystem_iff_injective_and_range_eq.1 h).2.ge
-      ⟨x, Set.mem_of_indicator_ne_zero hx, rfl⟩
-    exact ⟨q, Finset.mem_univ q, hq⟩
+    rw [finsum_eq_sum_of_fintype, doubleCosetOperator_apply_eq_sum_of_isCosetSystem h hv]
   | inr hinf =>
-    -- for `v ≠ 0` both sums have infinitely many nonzero terms, as each `ρ(x)` is injective
+    -- For `v ≠ 0`, both sums have infinitely many nonzero terms as each `ρ(x)` is injective.
     rcases eq_or_ne v 0 with rfl | hv0
     · simp
     have hne (x : G) : ρ x v ≠ 0 := fun h0 ↦ hv0 (by simpa [h0] using (ρ.inv_self_apply x v).symm)
@@ -249,7 +254,8 @@ theorem doubleCosetOperator_apply_eq_finsum (g : G) (hv : v ∈ weightSpace (ρ.
       finsum_of_infinite_support ((Set.infinite_range_of_injective h.injective).mono ?_),
       LinearMap.zero_apply]
     rintro _ ⟨q, rfl⟩
-    rw [Function.mem_support, QuotientGroup.apply_out_mk hright, hterm, one_smul]
+    rw [Function.mem_support, QuotientGroup.apply_out_mk (indicator_doubleCoset_mul_right g),
+      Set.indicator_of_mem (h.mem_doubleCoset q), Pi.one_apply, one_smul]
     exact fun h0 ↦ hne _ (LinearMap.congr_fun h0 v)
 
 /-- For a compact open subgroup `K`, the double coset operator `[K g K]` preserves `W^K`. -/
