@@ -11,9 +11,10 @@ public import TauCeti.Analysis.Meromorphic.Counting.Basic
 /-!
 # Closed-ball zero counts and logarithmic counting increments
 
-`TauCeti.zeroCount_mul_log_le_logCounting_sub` applies
-`Function.locallyFinsuppWithin.sum_mul_log_le_logCounting_sub` to the positive part of
-the meromorphic divisor, relating `TauCeti.zeroCount` to `ValueDistribution.logCounting`.
+`TauCeti.zeroCount_mul_log_le_logCounting_sub` bounds `TauCeti.zeroCount` in the closed ball of
+radius `r`, weighted by `Real.log (R / r)`, by the increment of the Nevanlinna zero-counting
+function `ValueDistribution.logCounting f 0` between radii `0 < r ≤ R`. This converts bounds on the
+logarithmic counting increment into bounds on the number of zeros when `r < R`.
 
 See Calegari, Dimitrov, and Tang, *The unbounded denominators conjecture*, §6.1.1.
 -/
@@ -24,28 +25,25 @@ open Function MeromorphicOn Set
 
 namespace TauCeti
 
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [ProperSpace 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+
 /-- The zero count in `Metric.closedBall 0 r`, weighted by `Real.log (R / r)`, is bounded by
 the increment of `ValueDistribution.logCounting f 0` between radii `0 < r ≤ R`.
 Both counts use the same totalized divisor, so no meromorphicity hypothesis is needed. -/
-theorem zeroCount_mul_log_le_logCounting_sub (f : ℂ → ℂ) {r R : ℝ} (hr : 0 < r)
+theorem zeroCount_mul_log_le_logCounting_sub (f : 𝕜 → E) {r R : ℝ} (hr : 0 < r)
     (hrR : r ≤ R) :
     (zeroCount f Set.univ (Metric.closedBall 0 r) : ℝ) * Real.log (R / r) ≤
       ValueDistribution.logCounting f 0 R - ValueDistribution.logCounting f 0 r := by
   classical
-  have hfin : (Metric.closedBall (0 : ℂ) r ∩
-      support (fun z ↦ (divisor f univ z).toNat)).Finite :=
-    zeroCount_support_finite <|
-      divisor_finite_inter_support_of_isCompact
-        (isCompact_closedBall 0 r) (subset_univ _) subset_rfl
-  have hs : ∀ z ∈ hfin.toFinset, ‖z‖ ≤ r := by
-    intro z hz
-    exact mem_closedBall_zero_iff.mp (hfin.mem_toFinset.mp hz).1
-  have hsum : (zeroCount f univ (Metric.closedBall 0 r) : ℝ) =
-      ∑ z ∈ hfin.toFinset, ((divisor f univ)⁺ z : ℝ) := by
-    rw [zeroCount_def, finsum_mem_eq_sum _ hfin, Nat.cast_sum]
-    refine Finset.sum_congr rfl fun z _ ↦ ?_
-    rw [locallyFinsuppWithin.posPart_apply, posPart_def, ← Int.toNat_eq_max, Int.cast_natCast]
-  rw [hsum, ValueDistribution.logCounting_zero]
+  have hfin : (Metric.closedBall (0 : 𝕜) r ∩
+      support (fun z ↦ ((divisor f univ)⁺ z : ℝ))).Finite :=
+    ((locallyFinsupp.locallyFiniteSupport (divisor f univ)⁺).finite_inter_support_of_isCompact
+      (isCompact_closedBall 0 r)).subset <|
+        inter_subset_inter_right _ (support_comp_subset Int.cast_zero _)
+  have hs : ∀ z ∈ hfin.toFinset, ‖z‖ ≤ r := fun z hz ↦
+    mem_closedBall_zero_iff.mp (hfin.mem_toFinset.mp hz).1
+  rw [zeroCount_eq_finsum_posPart, finsum_mem_eq_sum _ hfin, ValueDistribution.logCounting_zero]
   exact locallyFinsuppWithin.sum_mul_log_le_logCounting_sub
     (fun z _ ↦ by simp only [locallyFinsuppWithin.posPart_apply, posPart_nonneg]) hr hrR _ hs
 
