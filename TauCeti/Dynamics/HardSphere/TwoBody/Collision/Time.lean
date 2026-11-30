@@ -47,6 +47,14 @@ theorem collisionTime_def (ε : ℝ) (a u : E) :
     collisionTime ε a u =
       (-inner ℝ a u - Real.sqrt (collisionDiscriminant ε a u)) / ‖u‖ ^ 2 := (rfl)
 
+/-- The relative displacement at the smaller contact root. -/
+noncomputable def collisionPoint (ε : ℝ) (a u : E) : E :=
+  a + collisionTime ε a u • u
+
+/-- The contact point is the displacement at the smaller root of the contact equation. -/
+theorem collisionPoint_def (ε : ℝ) (a u : E) :
+    collisionPoint ε a u = a + collisionTime ε a u • u := (rfl)
+
 /-- Completing the square for the relative free trajectory. -/
 theorem norm_sq_sub_radius_sq_mul_velocity_sq (ε : ℝ) (a u : E) (t : ℝ) :
     ‖u‖ ^ 2 * (‖a + t • u‖ ^ 2 - ε ^ 2) =
@@ -56,9 +64,9 @@ theorem norm_sq_sub_radius_sq_mul_velocity_sq (ε : ℝ) (a u : E) (t : ℝ) :
 
 /-- The radial inner product evaluated at the smaller-root formula. -/
 @[simp]
-theorem inner_collisionTime_velocity (ε : ℝ) (a : E) {u : E} (hu : u ≠ 0) :
-    inner ℝ (a + collisionTime ε a u • u) u = -Real.sqrt (collisionDiscriminant ε a u) := by
-  rw [inner_add_smul_self_right, collisionTime_def,
+theorem inner_collisionPoint_velocity (ε : ℝ) (a : E) {u : E} (hu : u ≠ 0) :
+    inner ℝ (collisionPoint ε a u) u = -Real.sqrt (collisionDiscriminant ε a u) := by
+  rw [collisionPoint_def, inner_add_smul_self_right, collisionTime_def,
     div_mul_cancel₀ _ (pow_ne_zero _ (norm_ne_zero_iff.2 hu))]
   ring
 
@@ -78,19 +86,20 @@ theorem collisionTime_nonneg {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε ≤ 
   exact div_nonneg (sub_nonneg.mpr hroot) (sq_nonneg _)
 
 /-- The squared distance at the smaller root is the squared collision radius. -/
-theorem norm_sq_collisionTime {ε : ℝ} {a u : E} (hu : u ≠ 0)
+theorem norm_sq_collisionPoint {ε : ℝ} {a u : E} (hu : u ≠ 0)
     (hD : 0 ≤ collisionDiscriminant ε a u) :
-    ‖a + collisionTime ε a u • u‖ ^ 2 = ε ^ 2 := by
+    ‖collisionPoint ε a u‖ ^ 2 = ε ^ 2 := by
   have h := norm_sq_sub_radius_sq_mul_velocity_sq ε a u (collisionTime ε a u)
-  rw [inner_collisionTime_velocity ε a hu, neg_sq, Real.sq_sqrt hD, sub_self] at h
+  rw [← collisionPoint_def, inner_collisionPoint_velocity ε a hu, neg_sq, Real.sq_sqrt hD,
+    sub_self] at h
   exact sub_eq_zero.mp ((mul_eq_zero.mp h).resolve_left (pow_ne_zero _ (norm_ne_zero_iff.2 hu)))
 
 /-- The distance at the smaller root is the collision radius. -/
 @[simp]
-theorem norm_collisionTime {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (hu : u ≠ 0)
+theorem norm_collisionPoint {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (hu : u ≠ 0)
     (hD : 0 ≤ collisionDiscriminant ε a u) :
-    ‖a + collisionTime ε a u • u‖ = ε :=
-  (sq_eq_sq₀ (norm_nonneg _) hε).mp (norm_sq_collisionTime hu hD)
+    ‖collisionPoint ε a u‖ = ε :=
+  (sq_eq_sq₀ (norm_nonneg _) hε).mp (norm_sq_collisionPoint hu hD)
 
 /-- The smaller-root formula is a lower bound for every time satisfying the contact equation. -/
 theorem collisionTime_le_of_norm_eq {ε : ℝ} {a u : E} (hu : u ≠ 0)
@@ -100,7 +109,7 @@ theorem collisionTime_le_of_norm_eq {ε : ℝ} {a u : E} (hu : u ≠ 0)
   rw [ht, sub_self, mul_zero, eq_comm, sub_eq_zero] at h
   have hlow : -Real.sqrt (collisionDiscriminant ε a u) ≤ inner ℝ (a + t • u) u :=
     Real.neg_sqrt_le_of_sq_le h.le
-  rw [← inner_collisionTime_velocity ε a hu, inner_add_smul_self_right,
+  rw [← inner_collisionPoint_velocity ε a hu, collisionPoint_def, inner_add_smul_self_right,
     inner_add_smul_self_right] at hlow
   exact le_of_mul_le_mul_right (le_of_add_le_add_left hlow)
     (sq_pos_of_ne_zero (norm_ne_zero_iff.2 hu))
@@ -111,8 +120,10 @@ theorem isLeast_collisionTimes {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε �
     (happ : inner ℝ a u < 0) (hD : 0 ≤ collisionDiscriminant ε a u) :
     IsLeast {t : ℝ | 0 ≤ t ∧ ‖a + t • u‖ = ε} (collisionTime ε a u) := by
   have hu : u ≠ 0 := fun he ↦ by simp [he] at happ
-  exact ⟨⟨collisionTime_nonneg hε ha happ.le, norm_collisionTime hε hu hD⟩,
+  refine ⟨⟨collisionTime_nonneg hε ha happ.le, ?_⟩,
     fun _ ht ↦ collisionTime_le_of_norm_eq hu ht.2⟩
+  rw [← collisionPoint_def]
+  exact norm_collisionPoint hε hu hD
 
 /-- A negative discriminant rules out contacts at all times. -/
 theorem norm_ne_radius_of_collisionDiscriminant_neg {ε : ℝ} {a u : E}
@@ -133,46 +144,14 @@ theorem norm_ne_radius_of_outgoing {ε : ℝ} {a u : E} (ha : ε < ‖a‖)
 
 /-- The radial inner product at the smaller-root formula is strictly negative exactly when
 the reduced discriminant is positive. -/
-theorem inner_collisionTime_velocity_lt_zero_iff {ε : ℝ} {a u : E} (hu : u ≠ 0) :
-    inner ℝ (a + collisionTime ε a u • u) u < 0 ↔ 0 < collisionDiscriminant ε a u := by
-  rw [inner_collisionTime_velocity ε a hu, neg_lt_zero, Real.sqrt_pos]
+theorem inner_collisionPoint_velocity_lt_zero_iff {ε : ℝ} {a u : E} (hu : u ≠ 0) :
+    inner ℝ (collisionPoint ε a u) u < 0 ↔ 0 < collisionDiscriminant ε a u := by
+  rw [inner_collisionPoint_velocity ε a hu, neg_lt_zero, Real.sqrt_pos]
 
 /-- A positive reduced discriminant forces a nonzero relative velocity. -/
 theorem ne_zero_of_collisionDiscriminant_pos {ε : ℝ} {a u : E}
     (hD : 0 < collisionDiscriminant ε a u) : u ≠ 0 :=
   fun h ↦ by simp [collisionDiscriminant_def, h] at hD
-
-/-- The relative displacement at the smaller contact root. -/
-noncomputable def collisionPoint (ε : ℝ) (a u : E) : E :=
-  a + collisionTime ε a u • u
-
-/-- The contact point is the displacement at the smaller root of the contact equation. -/
-theorem collisionPoint_def (ε : ℝ) (a u : E) :
-    collisionPoint ε a u = a + collisionTime ε a u • u := (rfl)
-
-/-- The contact point lies on the sphere of the collision radius. -/
-theorem norm_sq_collisionPoint {ε : ℝ} {a u : E} (hu : u ≠ 0)
-    (hD : 0 ≤ collisionDiscriminant ε a u) : ‖collisionPoint ε a u‖ ^ 2 = ε ^ 2 :=
-  norm_sq_collisionTime hu hD
-
-/-- The contact point has norm equal to a nonnegative collision radius. -/
-@[simp]
-theorem norm_collisionPoint {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (hu : u ≠ 0)
-    (hD : 0 ≤ collisionDiscriminant ε a u) : ‖collisionPoint ε a u‖ = ε :=
-  norm_collisionTime hε hu hD
-
-/-- The radial inner product at the contact point is the negative square root of the reduced
-discriminant. -/
-@[simp]
-theorem inner_collisionPoint_velocity (ε : ℝ) (a : E) {u : E} (hu : u ≠ 0) :
-    inner ℝ (collisionPoint ε a u) u = -Real.sqrt (collisionDiscriminant ε a u) :=
-  inner_collisionTime_velocity ε a hu
-
-/-- The radial inner product at the contact point is strictly negative exactly when the reduced
-discriminant is positive. -/
-theorem inner_collisionPoint_velocity_lt_zero_iff {ε : ℝ} {a u : E} (hu : u ≠ 0) :
-    inner ℝ (collisionPoint ε a u) u < 0 ↔ 0 < collisionDiscriminant ε a u :=
-  inner_collisionTime_velocity_lt_zero_iff hu
 
 /-- The reduced discriminant is a smooth function of the relative displacement and velocity. -/
 theorem contDiff_collisionDiscriminant {n : WithTop ℕ∞} (ε : ℝ) :
