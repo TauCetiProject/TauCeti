@@ -31,27 +31,24 @@ namespace TauCeti.TopCat
 
 section ExtendedMetric
 
-variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [EMetricSpace M] [MeasurableSpace M] [BorelSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [EMetricSpace M] [MeasurableSpace M] [BorelSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun q : M ↦ TangentSpace I q)] [IsRiemannianManifold I M]
-  [IsContinuousRiemannianBundle E (fun q : M ↦ TangentSpace I q)] {n : ℕ}
+  {n : ℕ}
 
 local notation "D" => EuclideanSpace ℝ (Fin n)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [MeasurableSpace M] [BorelSpace M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun q : M ↦ TangentSpace I q)] [IsRiemannianManifold I M]
-  [IsContinuousRiemannianBundle E (fun q : M ↦ TangentSpace I q)] in
-private theorem extChartAt_symm_simplexInChart_of_mem
-    {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
-    (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source) {t : D} (ht : t ∈ fullSimplex n) :
-    (extChartAt I x).symm (simplexInChart (I := I) σ x t) = simplexOnFull σ ⟨t, ht⟩ := by
-  rw [simplexInChart_apply_of_mem _ _ ht]
-  exact (extChartAt I x).left_inv (hx (mem_range_self _))
+section C1
+
+variable [IsManifold I 1 M]
+  [IsContinuousRiemannianBundle E (fun q : M ↦ TangentSpace I q)]
 
 omit [MeasurableSpace M] [BorelSpace M] [IsRiemannianManifold I M]
   [IsContinuousRiemannianBundle E (fun q : M ↦ TangentSpace I q)] in
-private theorem ae_simplexChartJacobian_eq
+/-- Almost everywhere on the simplex, the coordinate Jacobian equals the Riemannian
+Jacobian of the simplex composed with the inverse chart. -/
+theorem ae_simplexChartJacobian_eq
     {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
     (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source) {K : ℝ≥0}
     (hK : LipschitzOnWith K (simplexInChart (I := I) σ x) (fullSimplex n)) :
@@ -68,9 +65,7 @@ private theorem ae_simplexChartJacobian_eq
   filter_upwards [hInt, hK.ae_differentiableWithinAt hs.measurableSet] with t ht hd
   have ht' : t ∈ fullSimplex n := interior_subset ht
   have hnhds : fullSimplex n ∈ 𝓝 t := mem_interior_iff_mem_nhds.mp ht
-  have htarget : simplexInChart (I := I) σ x t ∈ (extChartAt I x).target := by
-    rw [simplexInChart_apply_of_mem _ _ ht']
-    exact (extChartAt I x).map_source (hx (mem_range_self _))
+  have htarget := simplexInChart_mem_target_of_mem hx ht'
   have hInv : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I x).symm
       (simplexInChart (I := I) σ x t) := by
     simpa only [I.range_eq_univ, mdifferentiableWithinAt_univ] using
@@ -125,6 +120,11 @@ theorem lintegral_simplexChartJacobian_eq_lipschitzSimplexVolume
       exact hv
   rw [hset, Subtype.val_injective.encard_image, encard_preimage_of_bijective a.bijective]
 
+end C1
+
+variable [IsManifold I ∞ M]
+  [IsContinuousRiemannianBundle E (fun q : M ↦ TangentSpace I q)]
+
 /-- Whenever the coordinates are Lipschitz, unit-comass evaluation in the chart is bounded by
 the geometric simplex volume. -/
 theorem eNorm_simplexChartCurrent_apply_le_lipschitzSimplexVolume_of_lipschitzOnWith
@@ -140,7 +140,7 @@ theorem eNorm_simplexChartCurrent_apply_le_lipschitzSimplexVolume_of_lipschitzOn
 
 end ExtendedMetric
 
-variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [MetricSpace M] [MeasurableSpace M] [BorelSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun q : M ↦ TangentSpace I q)] [IsRiemannianManifold I M]

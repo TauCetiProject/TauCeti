@@ -28,7 +28,7 @@ open scoped Bundle ContDiff ENNReal Manifold NNReal Simplicial Topology
 
 namespace TauCeti.TopCat
 
-variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [PseudoEMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun q : M ↦ TangentSpace I q)] {n : ℕ}
@@ -51,6 +51,13 @@ theorem simplexChartJacobian_def (σ : (lipschitzSingularSubcomplex M).obj (.op 
       (((mfderivWithin 𝓘(ℝ, E) I (extChartAt I x).symm (range I) (f t)).comp
         (fderivWithin ℝ f (fullSimplex n) t)).toLinearMap).normDet := (rfl)
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] in
+/-- The Jacobian in simplex coordinates is nonnegative. -/
+theorem simplexChartJacobian_nonneg (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌))
+    (x : M) (t : D) : 0 ≤ simplexChartJacobian (I := I) σ x t := by
+  rw [simplexChartJacobian_def]
+  exact LinearMap.normDet_nonneg _
+
 /-- A chart simplex current evaluates a unit-comass form by at most its integrated Jacobian. -/
 theorem eNorm_simplexChartCurrentWith_apply_le_lintegral_jacobian
     {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
@@ -66,14 +73,8 @@ theorem eNorm_simplexChartCurrentWith_apply_le_lintegral_jacobian
   filter_upwards [ae_restrict_mem (isCompact_fullSimplex n).measurableSet] with t ht
   let f := simplexInChart (I := I) σ x
   let q := (extChartAt I x).symm (f t)
-  have hq : q = simplexOnFull σ ⟨t, ht⟩ := by
-    dsimp only [q, f]
-    rw [simplexInChart_apply_of_mem _ _ ht]
-    exact (extChartAt I x).left_inv (hx (mem_range_self _))
-  have hf : f t ∈ (extChartAt I x).target := by
-    dsimp only [f]
-    rw [simplexInChart_apply_of_mem _ _ ht]
-    exact (extChartAt I x).map_source (hx (mem_range_self _))
+  have hq : q = simplexOnFull σ ⟨t, ht⟩ := extChartAt_symm_simplexInChart_of_mem hx ht
+  have hf : f t ∈ (extChartAt I x).target := simplexInChart_mem_target_of_mem hx ht
   have hcut : c.cutoff q = 1 := c.eq_one.self_of_nhdsSet _ (hq ▸ mem_range_self _)
   let L : D →L[ℝ] TangentSpace I q := (mfderivWithin 𝓘(ℝ, E) I (extChartAt I x).symm
     (range I) (f t)).comp (fderivWithin ℝ f (fullSimplex n) t)

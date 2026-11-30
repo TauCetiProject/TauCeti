@@ -53,6 +53,24 @@ theorem simplexInChart_apply_of_mem
   unfold simplexInChart
   exact dite_eq_left ht
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] in
+/-- The coordinates of a simplex contained in the chart source lie in its target. -/
+theorem simplexInChart_mem_target_of_mem
+    {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
+    (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source) {t : D} (ht : t ∈ fullSimplex n) :
+    simplexInChart (I := I) σ x t ∈ (extChartAt I x).target := by
+  rw [simplexInChart_apply_of_mem _ _ ht]
+  exact (extChartAt I x).map_source (hx (mem_range_self _))
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] in
+/-- The inverse chart recovers the original simplex on its parameter domain. -/
+theorem extChartAt_symm_simplexInChart_of_mem
+    {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
+    (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source) {t : D} (ht : t ∈ fullSimplex n) :
+    (extChartAt I x).symm (simplexInChart (I := I) σ x t) = simplexOnFull σ ⟨t, ht⟩ := by
+  rw [simplexInChart_apply_of_mem _ _ ht]
+  exact (extChartAt I x).left_inv (hx (mem_range_self _))
+
 /-- A smooth cutoff for a chart simplex, with compact coordinate support and identically one
 near the simplex image. -/
 structure SimplexChartCutoff (I : ModelWithCorners ℝ E H) [IsManifold I ∞ M]
@@ -137,9 +155,8 @@ private theorem simplexInChart_eqOn_transition
       ((extChartAt I y ∘ (extChartAt I x).symm) ∘ simplexInChart (I := I) σ x)
       (fullSimplex n) := by
   intro t ht
-  have hq := hx (mem_range_self (f := simplexOnFull σ) ⟨t, ht⟩)
-  simp only [Function.comp_apply, simplexInChart_apply_of_mem σ _ ht,
-    (extChartAt I x).left_inv hq]
+  simp only [Function.comp_apply, extChartAt_symm_simplexInChart_of_mem hx ht,
+    simplexInChart_apply_of_mem σ y ht]
 
 omit [FiniteDimensional ℝ E] in
 /-- If a simplex has a Lipschitz coordinate map in one chart, its coordinate map is Lipschitz
@@ -209,10 +226,11 @@ theorem simplexChartCurrentWith_eq_of_chart_overlap
       (fderiv ℝ e (f t)).comp (fderivWithin ℝ f (fullSimplex n) t) :=
     ((he.hasFDerivAt.comp_hasFDerivWithinAt t htD.hasFDerivWithinAt).congr hfg
       (hfg ht)).fderivWithin (uniqueDiffOn_fullSimplex n t ht)
-  have hpre : (extChartAt I x).symm (f t) = q := hfq ▸ (extChartAt I x).left_inv hqx
+  have hpre : (extChartAt I x).symm (f t) = q := extChartAt_symm_simplexInChart_of_mem hx ht
+  have hf : f t ∈ (extChartAt I x).target := simplexInChart_mem_target_of_mem hx ht
   have hforms := TestForm.chartPullbackCLM_overlap x c.cutoff c.compact c.subset_target
     c.support_mapsTo d.subset_target d.support_mapsTo η
-    (hfq ▸ (extChartAt I x).map_source hqx) (hpre ▸ hqy)
+    hf (hpre ▸ hqy)
     (hpre ▸ (c.eq_one.self_of_nhdsSet q hq).trans (d.eq_one.self_of_nhdsSet q hq).symm)
   -- Name the two coordinate maps to use the derivative and overlap equations above.
   change
