@@ -21,8 +21,10 @@ compact hyperbolic sets of one to those of the other.
 * `TauCeti.HyperbolicSplitting.map`: the image of a hyperbolic splitting of `f` over `Λ` under a
   conjugacy `h` from `f` to `g`, a hyperbolic splitting of `g` over `h '' Λ`. Its stable and
   unstable subspaces are the images under `Dh` (`TauCeti.HyperbolicSplitting.stable_map`,
-  `TauCeti.HyperbolicSplitting.unstable_map`), its rate is unchanged, and its constant is scaled
-  by bounds for `‖Dh‖` on `Λ` and `‖D(h⁻¹)‖` on `h '' Λ`.
+  `TauCeti.HyperbolicSplitting.unstable_map`), equivalently the preimages under `D(h⁻¹)` at an
+  arbitrary point of `h '' Λ` (`TauCeti.HyperbolicSplitting.stable_map_eq_comap`,
+  `TauCeti.HyperbolicSplitting.unstable_map_eq_comap`), its rate is unchanged, and its constant is
+  scaled by bounds for `‖Dh‖` on `Λ` and `‖D(h⁻¹)‖` on `h '' Λ`.
 
 ## Main results
 
@@ -76,6 +78,26 @@ private theorem pushSubspace_apply_image
   let W (z : Λ) : Submodule ℝ (TangentSpace J (h x)) :=
     (V z).map (mfderiv I J h z).toLinearMap
   exact congrArg W ((h.toEquiv.image Λ).symm_apply_apply ⟨x, hx⟩)
+
+/-- At an arbitrary point `y` of the image set, the pushed subspace is the preimage of the subspace
+at `h⁻¹ y` under `D(h⁻¹)_y`. -/
+private theorem pushSubspace_eq_comap
+    (V : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M))) (y : h '' Λ) :
+    pushSubspace h V y =
+      (V ⟨h.symm y, mem_image_equiv.mp y.property⟩).comap (mfderiv J I h.symm y).toLinearMap := by
+  obtain ⟨_, x, hx, rfl⟩ := y
+  -- `V` is evaluated at `h.symm (h x)`, which is the point `x`; every `TangentSpace I z` is `E`,
+  -- so the subspaces at the two base points are compared along `congrArg`, as intended.
+  let W (z : Λ) : Submodule ℝ (TangentSpace J (h x)) :=
+    (V z).comap (mfderiv J I h.symm (h x)).toLinearMap
+  have hsx : (⟨x, hx⟩ : Λ) = ⟨h.symm (h x), by simpa using hx⟩ :=
+    Subtype.ext (h.symm_apply_apply x).symm
+  refine Eq.trans ?_ (congrArg W hsx)
+  rw [pushSubspace_apply_image V hx]
+  ext v
+  refine ⟨?_, fun hv ↦ ⟨_, hv, h.mfderiv_apply_mfderiv_symm_apply (by simp) x v⟩⟩
+  rintro ⟨w, hw, rfl⟩
+  exact Submodule.mem_comap.mpr ((h.mfderiv_symm_apply_mfderiv_apply (by simp) x w).symm ▸ hw)
 
 /-- Invariance of a subspace family transfers to its image under the conjugating derivative. -/
 private theorem map_pushSubspace {f : M → M} {g : N → N}
@@ -219,6 +241,22 @@ theorem unstable_map {x : M} (hx : x ∈ Λ) :
       (S.unstable ⟨x, hx⟩).map (mfderiv I J h x).toLinearMap := by
   unfold map; exact pushSubspace_apply_image _ hx
 
+/-- The stable subspace of `S.map h hc himage hA hB hAB hBA` at an arbitrary point `y` of `h '' Λ`
+is the preimage of the stable subspace of `S` at `h⁻¹ y` under `D(h⁻¹)_y`. -/
+theorem stable_map_eq_comap (y : h '' Λ) :
+    (S.map h hc himage hA hB hAB hBA).stable y =
+      (S.stable ⟨h.symm y, mem_image_equiv.mp y.property⟩).comap
+        (mfderiv J I h.symm y).toLinearMap := by
+  unfold map; exact pushSubspace_eq_comap _ y
+
+/-- The unstable subspace of `S.map h hc himage hA hB hAB hBA` at an arbitrary point `y` of
+`h '' Λ` is the preimage of the unstable subspace of `S` at `h⁻¹ y` under `D(h⁻¹)_y`. -/
+theorem unstable_map_eq_comap (y : h '' Λ) :
+    (S.map h hc himage hA hB hAB hBA).unstable y =
+      (S.unstable ⟨h.symm y, mem_image_equiv.mp y.property⟩).comap
+        (mfderiv J I h.symm y).toLinearMap := by
+  unfold map; exact pushSubspace_eq_comap _ y
+
 end Map
 
 end HyperbolicSplitting
@@ -240,8 +278,8 @@ theorem IsHyperbolicSet.image_of_semiconj
   let _ := hΛ.isContinuousRiemannianBundle
   obtain ⟨S⟩ := hΛ.nonempty_hyperbolicSplitting
   have hK := hΛ.isCompact.image h.continuous
-  have hginv : g '' (h '' Λ) = h '' Λ := by
-    rw [Set.image_image, ← funext hc, ← Set.image_image, hΛ.image_eq]
+  have hginv : g '' (h '' Λ) = h '' Λ :=
+    (hc.set_image Λ).symm.trans (congrArg (Set.image h) hΛ.image_eq)
   obtain ⟨A, hA, hAB⟩ := hΛ.isCompact.exists_pos_bound_norm_mfderiv
     (fun x _ ↦ h.contMDiffAt (x := x))
   obtain ⟨B, hB, hBA⟩ := hK.exists_pos_bound_norm_mfderiv
