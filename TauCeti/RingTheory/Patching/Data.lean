@@ -50,7 +50,9 @@ This is the two-module presentation of a glueing datum `(M₁, M₂, M₁₂, ψ
   difference map `(R₁ ⊗[R] N) × (R₂ ⊗[R] N) → L ⊗[R] N`.
 * `TauCeti.ExactSquare.bijective_canUnit`: over an exact square, a module whose patching
   diagonal is injective (for instance a flat module, or any module when the overlap is flat) is
-  recovered as the sections of its canonical datum.
+  recovered as the sections of its canonical datum. Both comparison maps of its canonical datum
+  are then bijective (`TauCeti.ExactSquare.bijective_compareLeft_can`,
+  `TauCeti.ExactSquare.bijective_compareRight_can`).
 * `TauCeti.ExactSquare.canHomEquiv`: over an exact square, morphisms of canonical data
   `Can M ⟶ Can N` are exactly the `R`-linear maps `M → N` when the patching diagonal of `N` is
   injective. A morphism `f` of canonical data is the scalar extension of `canHomEquiv f`
@@ -181,8 +183,7 @@ theorem mem_sections_iff (x : D.left × D.right) :
 /-- The transition carries `l ⊗ x₁` to `l ⊗ x₂` for every section `(x₁, x₂)` and every `l : L`. -/
 theorem transition_tmul_of_mem_sections {x : D.left × D.right} (hx : x ∈ D.sections) (l : L) :
     D.transition (l ⊗ₜ x.1) = l ⊗ₜ x.2 := by
-  rw [← mul_one l, ← smul_eq_mul, ← smul_tmul', ← smul_tmul', map_smul,
-    (D.mem_sections_iff x).mp hx]
+  simpa [smul_tmul', ← map_smul] using congr(l • $((D.mem_sections_iff x).mp hx))
 
 /-- Two sections agree when their two coordinates agree. -/
 @[ext]
@@ -506,6 +507,33 @@ theorem coe_canUnitEquiv_apply (N : Type u) [AddCommGroup N] [Module R N]
     (hN : Function.Injective (patchingDiagonal R R₁ R₂ N)) (n : N) :
     (h.canUnitEquiv N hN n : (R₁ ⊗[R] N) × (R₂ ⊗[R] N)) = (1 ⊗ₜ n, 1 ⊗ₜ n) :=
   coe_canUnit_apply N n
+
+/-- A left inverse of the scalar extension of the unit `N → sections (Can N)` is bijective, because
+that scalar extension is surjective. -/
+private theorem bijective_of_comp_baseChange_canUnit {S : Type u} [CommRing S] [Algebra R S]
+    (N : Type u) [AddCommGroup N] [Module R N]
+    (hN : Function.Injective (patchingDiagonal R R₁ R₂ N))
+    (c : S ⊗[R] (can R R₁ R₂ L N).sections →ₗ[S] S ⊗[R] N)
+    (hc : c ∘ₗ (canUnit R R₁ R₂ L N).baseChange S = LinearMap.id) : Function.Bijective c := by
+  have hl : Function.LeftInverse c ((canUnit R R₁ R₂ L N).baseChange S) := fun x ↦ congr($hc x)
+  have he := LinearMap.baseChange_surjective S (h.bijective_canUnit N hN).surjective
+  exact ⟨(hl.rightInverse_of_surjective he).injective, hl.surjective⟩
+
+/-- Over an exact square, the first comparison map `R₁ ⊗[R] sections (Can N) → R₁ ⊗[R] N` of the
+canonical datum is bijective when the patching diagonal of `N` is injective, for instance when `N`
+is flat. -/
+theorem bijective_compareLeft_can (N : Type u) [AddCommGroup N] [Module R N]
+    (hN : Function.Injective (patchingDiagonal R R₁ R₂ N)) :
+    Function.Bijective (can R R₁ R₂ L N).compareLeft :=
+  h.bijective_of_comp_baseChange_canUnit N hN _ compareLeft_can_comp_baseChange_canUnit
+
+/-- Over an exact square, the second comparison map `R₂ ⊗[R] sections (Can N) → R₂ ⊗[R] N` of the
+canonical datum is bijective when the patching diagonal of `N` is injective, for instance when `N`
+is flat. -/
+theorem bijective_compareRight_can (N : Type u) [AddCommGroup N] [Module R N]
+    (hN : Function.Injective (patchingDiagonal R R₁ R₂ N)) :
+    Function.Bijective (can R R₁ R₂ L N).compareRight :=
+  h.bijective_of_comp_baseChange_canUnit N hN _ compareRight_can_comp_baseChange_canUnit
 
 /-- Over an exact square, morphisms of canonical patching data `Can M ⟶ Can N` are exactly the
 `R`-linear maps `M → N` when the patching diagonal of `N` is injective, for instance when `N` or

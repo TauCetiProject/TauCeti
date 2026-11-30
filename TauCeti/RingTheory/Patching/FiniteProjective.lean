@@ -233,17 +233,9 @@ theorem exists_fg_surjective_compareLeft_compareRight [Module.Finite R₁ D.left
   obtain ⟨N₁, hN₁, h₁⟩ := D.compareLeft.exists_fg_surjective_comp_baseChange_subtype hD
   obtain ⟨N₂, hN₂, h₂⟩ :=
     D.compareRight.exists_fg_surjective_comp_baseChange_subtype (h.surjective_compareRight hD)
-  -- Enlarging the submodule keeps the restricted comparison maps surjective.
-  have mono : ∀ {S : Type u} [CommRing S] [Algebra R S] {P : Type u} [AddCommGroup P]
-      [Module S P] (c : S ⊗[R] D.sections →ₗ[S] P) {N N' : Submodule R D.sections},
-      N ≤ N' →
-      Function.Surjective (c ∘ₗ N.subtype.baseChange S) →
-        Function.Surjective (c ∘ₗ N'.subtype.baseChange S) := by
-    intro S _ _ P _ _ c N N' hN hc y
-    obtain ⟨x, rfl⟩ := hc y
-    exact ⟨(Submodule.inclusion hN).baseChange S x, by
-      rw [← Submodule.subtype_comp_inclusion N N' hN, LinearMap.baseChange_comp]; rfl⟩
-  exact ⟨N₁ ⊔ N₂, hN₁.sup hN₂, mono _ le_sup_left h₁, mono _ le_sup_right h₂⟩
+  exact ⟨N₁ ⊔ N₂, hN₁.sup hN₂,
+    D.compareLeft.surjective_comp_baseChange_subtype_of_le le_sup_left h₁,
+    D.compareRight.surjective_comp_baseChange_subtype_of_le le_sup_right h₂⟩
 
 end ExactSquare
 
@@ -255,6 +247,21 @@ Over an exact square the second comparison map is then surjective as well
 def UniversalPatching : Prop :=
   ∀ D : PatchingData R R₁ R₂ L, Module.Finite R₁ D.left → Module.Projective R₁ D.left →
     Module.Finite R₂ D.right → Module.Projective R₂ D.right → Function.Surjective D.compareLeft
+
+/-- Unfold `UniversalPatching`, to prove it for a specific square. -/
+theorem universalPatching_iff : UniversalPatching R R₁ R₂ L ↔
+    ∀ D : PatchingData R R₁ R₂ L, Module.Finite R₁ D.left → Module.Projective R₁ D.left →
+      Module.Finite R₂ D.right → Module.Projective R₂ D.right →
+        Function.Surjective D.compareLeft :=
+  .rfl
+
+/-- Under `UniversalPatching`, the first comparison map of a patching datum with finite projective
+pieces is surjective. -/
+theorem UniversalPatching.surjective_compareLeft (hs : UniversalPatching R R₁ R₂ L)
+    (D : PatchingData R R₁ R₂ L) [Module.Finite R₁ D.left] [Module.Projective R₁ D.left]
+    [Module.Finite R₂ D.right] [Module.Projective R₂ D.right] :
+    Function.Surjective D.compareLeft :=
+  universalPatching_iff.mp hs D ‹_› ‹_› ‹_› ‹_›
 
 /-! ### Sections of the kernel datum -/
 
@@ -332,25 +339,6 @@ namespace ExactSquare
 variable (h : ExactSquare R R₁ R₂ L) {D : PatchingData R R₁ R₂ L}
 include h
 
-/-- The comparison maps of the canonical datum of a flat module are bijective. -/
-private theorem bijective_compareLeft_can (F : Type u) [AddCommGroup F] [Module R F]
-    [Module.Flat R F] : Function.Bijective (can R R₁ R₂ L F).compareLeft := by
-  have hl : Function.LeftInverse (can R R₁ R₂ L F).compareLeft
-      ((canUnit R R₁ R₂ L F).baseChange R₁) :=
-    fun x ↦ congr($(compareLeft_can_comp_baseChange_canUnit) x)
-  have he := LinearMap.baseChange_surjective R₁
-    (h.bijective_canUnit F (h.injective_patchingDiagonal F)).surjective
-  exact ⟨(hl.rightInverse_of_surjective he).injective, hl.surjective⟩
-
-private theorem bijective_compareRight_can (F : Type u) [AddCommGroup F] [Module R F]
-    [Module.Flat R F] : Function.Bijective (can R R₁ R₂ L F).compareRight := by
-  have hl : Function.LeftInverse (can R R₁ R₂ L F).compareRight
-      ((canUnit R R₁ R₂ L F).baseChange R₂) :=
-    fun x ↦ congr($(compareRight_can_comp_baseChange_canUnit) x)
-  have he := LinearMap.baseChange_surjective R₂
-    (h.bijective_canUnit F (h.injective_patchingDiagonal F)).surjective
-  exact ⟨(hl.rightInverse_of_surjective he).injective, hl.surjective⟩
-
 /-- A finite patching datum with surjective first comparison map receives a morphism with
 surjective components from the canonical datum of a finite free module (Kedlaya–Liu, proof of
 Lemma 1.3.9). -/
@@ -378,29 +366,43 @@ private theorem exists_hom_can_surjective [Module.Finite R₁ D.left] [Module.Fi
 variable [Module.Finite R₁ D.left] [Module.Projective R₁ D.left] [Module.Finite R₂ D.right]
   [Module.Projective R₂ D.right]
 
+/-- Under `UniversalPatching`, a finite projective patching datum is presented by the canonical
+datum of a finite free module: there is a morphism `Can (R^n) ⟶ D` with surjective components
+whose kernel datum is again finite projective, with surjective first comparison map, and which is
+surjective on sections. -/
+private theorem exists_presentation (hs : UniversalPatching R R₁ R₂ L) :
+    ∃ (n : ℕ) (φ : can R R₁ R₂ L (Fin n → R) ⟶ D) (hφ₁ : Function.Surjective (Hom.left φ))
+      (hφ₂ : Function.Surjective (Hom.right φ)),
+      (Module.Finite R₁ (kerData φ hφ₁ hφ₂).left ∧ Module.Projective R₁ (kerData φ hφ₁ hφ₂).left ∧
+        Module.Finite R₂ (kerData φ hφ₁ hφ₂).right ∧
+          Module.Projective R₂ (kerData φ hφ₁ hφ₂).right) ∧
+      Function.Surjective (kerData φ hφ₁ hφ₂).compareLeft ∧
+      Function.Surjective (sectionsMap φ) := by
+  obtain ⟨n, φ, hφ₁, hφ₂⟩ := h.exists_hom_can_surjective (hs.surjective_compareLeft D)
+  obtain ⟨_, _⟩ := finite_projective_kerData_left φ hφ₁ hφ₂
+  obtain ⟨_, _⟩ := finite_projective_kerData_right φ hφ₁ hφ₂
+  have hK := hs.surjective_compareLeft (kerData φ hφ₁ hφ₂)
+  exact ⟨n, φ, hφ₁, hφ₂, ⟨‹_›, ‹_›, ‹_›, ‹_›⟩, hK, surjective_sectionsMap φ hφ₁ hφ₂ h hK⟩
+
 /-- Under `UniversalPatching`, the sections of a finite projective patching datum over an exact
 square form a finitely generated module (Kedlaya–Liu, Lemma 1.3.9(a)). -/
 theorem finite_sections (hs : UniversalPatching R R₁ R₂ L) : Module.Finite R D.sections := by
-  obtain ⟨n, φ, hφ₁, hφ₂⟩ := h.exists_hom_can_surjective (hs D ‹_› ‹_› ‹_› ‹_›)
-  obtain ⟨_, _⟩ := finite_projective_kerData_left φ hφ₁ hφ₂
-  obtain ⟨_, _⟩ := finite_projective_kerData_right φ hφ₁ hφ₂
+  obtain ⟨n, φ, _, _, _, _, hsec⟩ := h.exists_presentation (D := D) hs
   have := Module.Finite.equiv (h.canUnitEquiv (L := L) (Fin n → R)
     (h.injective_patchingDiagonal (Fin n → R)))
-  exact .of_surjective _ (surjective_sectionsMap φ hφ₁ hφ₂ h (hs _ ‹_› ‹_› ‹_› ‹_›))
+  exact .of_surjective _ hsec
 
 /-- **Kedlaya–Liu, Lemma 1.3.9(a)**: under `UniversalPatching`, the sections of a finite
 projective patching datum over an exact square form a finitely presented module. -/
 theorem finitePresentation_sections (hs : UniversalPatching R R₁ R₂ L) :
     Module.FinitePresentation R D.sections := by
-  obtain ⟨n, φ, hφ₁, hφ₂⟩ := h.exists_hom_can_surjective (hs D ‹_› ‹_› ‹_› ‹_›)
-  obtain ⟨_, _⟩ := finite_projective_kerData_left φ hφ₁ hφ₂
-  obtain ⟨_, _⟩ := finite_projective_kerData_right φ hφ₁ hφ₂
+  obtain ⟨n, φ, hφ₁, hφ₂, ⟨_, _, _, _⟩, _, hsec⟩ := h.exists_presentation (D := D) hs
   -- Present the sections by `R^n`. The kernel of the presentation is the image of the sections
   -- of the kernel datum, which are finitely generated by `finite_sections`.
   have := h.finite_sections (D := kerData φ hφ₁ hφ₂) hs
   let e := h.canUnitEquiv (L := L) (Fin n → R) (h.injective_patchingDiagonal (Fin n → R))
   refine Module.finitePresentation_of_surjective (sectionsMap φ ∘ₗ e.toLinearMap)
-    ((surjective_sectionsMap φ hφ₁ hφ₂ h (hs _ ‹_› ‹_› ‹_› ‹_›)).comp e.surjective) ?_
+    (hsec.comp e.surjective) ?_
   rw [LinearMap.ker_comp, (exact_sectionsMap_kerHom φ hφ₁ hφ₂).linearMap_ker_eq,
     Submodule.comap_equiv_eq_map_symm]
   exact (Submodule.fg_range _).map _
@@ -410,11 +412,7 @@ theorem finitePresentation_sections (hs : UniversalPatching R R₁ R₂ L) :
 bijective. -/
 theorem bijective_compareLeft (hs : UniversalPatching R R₁ R₂ L) :
     Function.Bijective D.compareLeft := by
-  obtain ⟨n, φ, hφ₁, hφ₂⟩ := h.exists_hom_can_surjective (hs D ‹_› ‹_› ‹_› ‹_›)
-  obtain ⟨_, _⟩ := finite_projective_kerData_left φ hφ₁ hφ₂
-  obtain ⟨_, _⟩ := finite_projective_kerData_right φ hφ₁ hφ₂
-  have hK := hs (kerData φ hφ₁ hφ₂) ‹_› ‹_› ‹_› ‹_›
-  have hsec := surjective_sectionsMap φ hφ₁ hφ₂ h hK
+  obtain ⟨n, φ, hφ₁, hφ₂, _, hK, hsec⟩ := h.exists_presentation (D := D) hs
   -- Five lemma: compare `R₁ ⊗ sections (ker φ) → R₁ ⊗ R^n → R₁ ⊗ sections D → 0` with
   -- `0 → ker φ₁ → R₁ ⊗ R^n → M₁ → 0`.
   exact LinearMap.bijective_of_surjective_of_bijective_of_right_exact
@@ -422,7 +420,8 @@ theorem bijective_compareLeft (hs : UniversalPatching R R₁ R₂ L) :
     (Hom.left (kerHom φ hφ₁ hφ₂)) (Hom.left φ) (kerData φ hφ₁ hφ₂).compareLeft
     (can R R₁ R₂ L (Fin n → R)).compareLeft D.compareLeft (left_comp_compareLeft _ _)
     (left_comp_compareLeft _ _) (exact_baseChange_sectionsMap φ hφ₁ hφ₂ R₁ hsec)
-    (exact_left_kerHom φ hφ₁ hφ₂) hK (h.bijective_compareLeft_can _)
+    (exact_left_kerHom φ hφ₁ hφ₂) hK
+    (h.bijective_compareLeft_can _ (h.injective_patchingDiagonal _))
     (LinearMap.baseChange_surjective R₁ hsec) hφ₁
 
 /-- **Kedlaya–Liu, Lemma 1.3.9(a)**: under `UniversalPatching`, the second comparison map
@@ -430,11 +429,7 @@ theorem bijective_compareLeft (hs : UniversalPatching R R₁ R₂ L) :
 bijective. -/
 theorem bijective_compareRight (hs : UniversalPatching R R₁ R₂ L) :
     Function.Bijective D.compareRight := by
-  obtain ⟨n, φ, hφ₁, hφ₂⟩ := h.exists_hom_can_surjective (hs D ‹_› ‹_› ‹_› ‹_›)
-  obtain ⟨_, _⟩ := finite_projective_kerData_left φ hφ₁ hφ₂
-  obtain ⟨_, _⟩ := finite_projective_kerData_right φ hφ₁ hφ₂
-  have hK := hs (kerData φ hφ₁ hφ₂) ‹_› ‹_› ‹_› ‹_›
-  have hsec := surjective_sectionsMap φ hφ₁ hφ₂ h hK
+  obtain ⟨n, φ, hφ₁, hφ₂, _, hK, hsec⟩ := h.exists_presentation (D := D) hs
   -- Five lemma: compare `R₂ ⊗ sections (ker φ) → R₂ ⊗ R^n → R₂ ⊗ sections D → 0` with
   -- `0 → ker φ₂ → R₂ ⊗ R^n → M₂ → 0`.
   exact LinearMap.bijective_of_surjective_of_bijective_of_right_exact
@@ -443,7 +438,8 @@ theorem bijective_compareRight (hs : UniversalPatching R R₁ R₂ L) :
     (can R R₁ R₂ L (Fin n → R)).compareRight D.compareRight (right_comp_compareRight _ _)
     (right_comp_compareRight _ _) (exact_baseChange_sectionsMap φ hφ₁ hφ₂ R₂ hsec)
     (exact_right_kerHom φ hφ₁ hφ₂) (h.surjective_compareRight hK)
-    (h.bijective_compareRight_can _) (LinearMap.baseChange_surjective R₂ hsec) hφ₂
+    (h.bijective_compareRight_can _ (h.injective_patchingDiagonal _))
+    (LinearMap.baseChange_surjective R₂ hsec) hφ₂
 
 end ExactSquare
 
