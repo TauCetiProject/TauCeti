@@ -88,7 +88,7 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- On the whole space, the shifted energy form of `w ∈ H¹` against a test function `φ` is
 `∫ ⟨∇φ, a ∇w⟩ + κ w φ`. -/
-private theorem energyFormH1_ofTestFunctionₗ_eq_integral
+theorem energyFormH1_ofTestFunctionₗ_eq_integral
     (a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (κ : ℝ) (w : W1p volume (⊤ : Opens E) 2)
     (φ : 𝓓((⊤ : Opens E), ℝ)) :
     energyFormH1 a 0 (fun _ => κ) w (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =

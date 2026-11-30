@@ -697,7 +697,7 @@ private theorem integral_matrixBilinearForm_gradient_mul_eq
 So `ζ (u - m)` solves an equation of the same form, with divergence datum `ζ G + (u - m) a ∇ζ` and
 the additional scalar datum `⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫`, which is supported where `∇ζ` is. The first
 integrand on the right is integrable. -/
-private theorem integral_matrixBilinearForm_cutoff_eq
+theorem integral_matrixBilinearForm_cutoff_eq
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam : ℝ}
     (ha : AEStronglyMeasurable a volume) (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
     (hLam : 0 ≤ Lam)
@@ -1031,7 +1031,7 @@ private theorem memLp_cutoff_gradient {Ω : Opens (EuclideanSpace ℝ (Fin (n + 
 
 /-- Where the cutoff `ζ` is one with vanishing gradient, the gradient `ζ ∇u + (u - m) ∇ζ` of
 `ζ (u - m)` is `∇u`, so the `Lᵖ` norm of `∇u` there is at most that of the whole gradient. -/
-private theorem eLpNorm_gradient_le_of_ae_eq_cutoff {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+theorem eLpNorm_gradient_le_of_ae_eq_cutoff {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
     (u : W1p volume Ω 2) {S : Set (EuclideanSpace ℝ (Fin (n + 1)))} (hS : MeasurableSet S)
     {v : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2}
     {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {m : ℝ}
