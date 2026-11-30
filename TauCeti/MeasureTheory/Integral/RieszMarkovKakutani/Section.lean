@@ -64,7 +64,8 @@ measure and unit section (`Bundle.Trivialization.exists_local_apply_eq_integral_
 uniqueness gives uniqueness on each open subset of the domain
 (`Bundle.Trivialization.restrict_eq_and_ae_eq_of_local_apply_eq_integral_inner`). Countably many
 such domains cover `B`; the local pairs agree on overlaps, so they glue
-(`TauCeti.existsUnique_restrict_eq`, `TauCeti.ae_restrict_find_eq`). A partition of unity
+(`TauCeti.existsUnique_restrict_eq`,
+`TauCeti.exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter`). A partition of unity
 subordinate to the cover splits each section into finitely many local ones, which gives the
 representation. For the formula on an open set `W`, a cutoff of a compact `K ⊆ W` is split by the
 partition of unity, and on each piece a nearly optimal local section exists by the local formula;
@@ -319,7 +320,6 @@ private theorem exists_glued [SecondCountableTopology B]
       tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ K → (∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) → L X ≤ C) :
     ∃ (μ : Measure B) (η : ∀ x, E x) (V : ℕ → Set B), (∀ n, IsOpen (V n)) ∧ ⋃ n, V n = univ ∧
       (∀ n, IsRepOn L (V n) μ η) ∧ ∀ n W, IsOpen W → W ⊆ V n → μ W = supOn L W := by
-  classical
   choose U hUo hxU hrep huniq using exists_nhds_isRepOn (H := H) hL
   choose μ η _ hrepμ hsup using hrep
   obtain ⟨s, hs⟩ := exists_seq_iUnion_eq_univ_of_mem_nhds fun x ↦ (hUo x).mem_nhds (hxU x)
@@ -328,14 +328,13 @@ private theorem exists_glued [SecondCountableTopology B]
   have hVm (n : ℕ) : MeasurableSet (V n) := (hVo n).measurableSet
   have compat (m n : ℕ) := huniq (s m) _ ((hVo m).inter (hVo n)) inter_subset_left _ _ _ _
     ((hrepμ (s m)).mono inter_subset_left) ((hrepμ (s n)).mono inter_subset_right)
-  have hcov (x : B) : ∃ n, x ∈ V n := mem_iUnion.1 (hs ▸ mem_univ x)
   obtain ⟨μ', hres, -⟩ := existsUnique_restrict_eq (μ := fun n ↦ μ (s n)) hVm countable_univ
     (by simpa using hs) fun m _ n ↦ (compat m n).1
-  set η' : ∀ x, E x := fun x ↦ η (s (Nat.find (hcov x))) x
-  have hae (n : ℕ) : ∀ᵐ x ∂μ'.restrict (V n), η' x = η (s n) x := by
-    rw [hres]
-    exact ae_restrict_find_eq hVm (fun m n ↦ (compat m n).1) (fun n ↦ η (s n))
-      (fun m n ↦ (compat m n).2) hcov n
+  obtain ⟨η', hae⟩ := exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter (μ := μ') hVm
+    (a := fun n ↦ η (s n)) fun m n ↦ by
+      rw [← Measure.restrict_restrict_of_subset inter_subset_left, hres,
+        Measure.restrict_restrict_of_subset inter_subset_left]
+      exact (compat m n).2
   have hηm : AEStronglyMeasurableSection ℝ F μ' η' := by
     rw [← Measure.restrict_univ (μ := μ'), ← hs]
     refine aestronglyMeasurableSection_iUnion_iff.2 fun n ↦ ?_
@@ -488,7 +487,7 @@ private theorem exists_integral_sub_le_apply [LocallyCompactSpace B] [IsFiniteMe
       (∀ x, ‖(Y : ∀ x, E x) x‖ ≤ 1) ∧ ∫ x, χ x ∂μ - ε ≤ L Y := by
   classical
   obtain ⟨ρ, hρ⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ V hVo (hVu ▸ subset_rfl)
-  set t := (ρ.locallyFinite.finite_nonempty_inter_compact hχc).toFinset
+  obtain ⟨t, ht, -⟩ := ρ.exists_finset_eq_sum_smul χ hχc (subset_univ _)
   have hSfin (i : ℕ) : μ (W' ∩ V i) < ∞ :=
     (measure_mono (inter_subset_left.trans subset_closure)).trans_lt hW'c.measure_lt_top
   set δ : ℝ := ε / (t.card + 1)
@@ -500,10 +499,7 @@ private theorem exists_integral_sub_le_apply [LocallyCompactSpace B] [IsFiniteMe
   have ha1 (i : ℕ) (x : B) : a i x ≤ 1 := by
     nlinarith [(hχ01 x).1, (hχ01 x).2, ρ.nonneg i x, ρ.le_one i x]
   have hsa (x : B) : ∑ i ∈ t, a i x = χ x := by
-    simp only [a, ← Finset.mul_sum]
-    by_cases hx : x ∈ tsupport χ
-    · rw [ρ.sum_finite_inter_compact_eq_one hχc (mem_univ x) hx, mul_one]
-    · rw [image_eq_zero_of_notMem_tsupport hx, zero_mul]
+    simpa only [a, smul_eq_mul, mul_comm] using (congrFun ht x).symm
   have haS (i : ℕ) (x : B) (hx : x ∉ W' ∩ V i) : a i x = 0 := by
     by_contra h
     have hx' := subset_tsupport _ (mem_support.2 h)

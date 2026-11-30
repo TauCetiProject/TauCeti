@@ -38,10 +38,7 @@ interior and up to the boundary, into global ones.
 
 * `TauCeti.exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter`: functions on a sequence of
   measurable sets which agree almost everywhere on the pairwise intersections glue to a single
-  function.
-* `TauCeti.ae_restrict_find_eq`: functions that agree almost everywhere on the overlaps of a
-  countable measurable cover glue, by taking at each point the function of the first set
-  containing it.
+  function. The functions may be dependent, such as sections of a bundle.
 * `TauCeti.ae_restrict_of_subset_iUnion_isOpen`: almost-everywhere statements on the members of an
   open cover hold almost everywhere on the covered set.
 * `IsLindelof.exists_ae_eq_and_eqOn_of_forall_ae_eq_continuousOn`: continuous local
@@ -64,11 +61,12 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
 /-- **Gluing along a sequence of sets.** If `L` is a sequence of measurable sets and the functions
 `a m` are compatible, in the sense that `a k = a m` almost everywhere on `L k ∩ L m`, then a single
-function agrees almost everywhere on each `L m` with `a m`. -/
-theorem exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter {Y : Type*} {L : ℕ → Set X}
-    (hL : ∀ m, MeasurableSet (L m)) {a : ℕ → X → Y}
-    (ha : ∀ k m, a k =ᵐ[μ.restrict (L k ∩ L m)] a m) :
-    ∃ v : X → Y, ∀ m, v =ᵐ[μ.restrict (L m)] a m := by
+function agrees almost everywhere on each `L m` with `a m`. The functions may be dependent, such as
+sections of a bundle. -/
+theorem exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter {Y : X → Type*} {L : ℕ → Set X}
+    (hL : ∀ m, MeasurableSet (L m)) {a : ℕ → ∀ x, Y x}
+    (ha : ∀ k m, ∀ᵐ x ∂μ.restrict (L k ∩ L m), a k x = a m x) :
+    ∃ v : ∀ x, Y x, ∀ m, ∀ᵐ x ∂μ.restrict (L m), v x = a m x := by
   classical
   -- On the points of `⋃ k, L k`, take `v = a k` for the least `k` with the point in `L k`.
   refine ⟨fun y => if h : ∃ m, y ∈ L m then a (Nat.find h) y else a 0 y, fun m => ?_⟩
@@ -80,34 +78,6 @@ theorem exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter {Y : Type*} {L : �
   have h : ∃ m, y ∈ L m := ⟨m, hym⟩
   rw [dite_eq_left h]
   exact hy _ (Nat.find_spec h)
-
-/-- **Gluing functions along a countable cover.** Let measures `μ n` agree on the overlaps of the
-measurable sets `V n` covering the space, and let functions `f n` agree almost everywhere on the
-overlaps. The function equal at `x` to `f n x` for the first `n` with `x ∈ V n` agrees with each
-`f n` almost everywhere on `V n` for `μ n`. -/
-theorem ae_restrict_find_eq {V : ℕ → Set X} {μ : ℕ → Measure X} {E : X → Type*}
-    [∀ x n, Decidable (x ∈ V n)] (hVm : ∀ n, MeasurableSet (V n))
-    (h : ∀ m n, (μ m).restrict (V m ∩ V n) = (μ n).restrict (V m ∩ V n)) (f : ℕ → ∀ x, E x)
-    (hf : ∀ m n, ∀ᵐ x ∂(μ m).restrict (V m ∩ V n), f m x = f n x)
-    (hcov : ∀ x, ∃ n, x ∈ V n) (n : ℕ) :
-    ∀ᵐ x ∂(μ n).restrict (V n), f (Nat.find (hcov x)) x = f n x := by
-  have hVD : V n = ⋃ k, disjointed V k ∩ V n := by
-    rw [← iUnion_inter, iUnion_disjointed, eq_univ_of_forall fun x ↦ mem_iUnion.2 (hcov x),
-      univ_inter]
-  rw [hVD, ae_restrict_iUnion_iff]
-  intro k
-  have h₁ : ∀ᵐ x ∂(μ n).restrict (disjointed V k ∩ V n), f k x = f n x := by
-    have h' := hf k n
-    rw [h k n] at h'
-    exact ae_restrict_of_ae_restrict_of_subset
-      (subset_inter (inter_subset_left.trans (disjointed_subset V k)) inter_subset_right) h'
-  filter_upwards [h₁, ae_restrict_mem ((MeasurableSet.disjointed hVm k).inter (hVm n))]
-    with x hx hxD
-  have hk : Nat.find (hcov x) = k := by
-    have := hxD.1
-    rw [← preimage_find_eq_disjointed V hcov k, mem_preimage, mem_singleton_iff] at this
-    exact this
-  rw [hk, hx]
 
 /-- **Almost everywhere along an open cover.** In a second-countable space, a property holding
 almost everywhere on each member of a family of open sets covering `s` holds almost everywhere on
