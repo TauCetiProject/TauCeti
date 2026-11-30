@@ -78,7 +78,9 @@ never compact at the critical order. For instance, the multiplier `(1 + n²) ^ (
 * `TauCeti.CircleSobolev.isCompactOperator_fourierMultiplier_of_lt`: multipliers of order
   `m < t - s` are compact `H^t → H^s`, and
   `TauCeti.CircleSobolev.isCompactOperator_fourierMultiplier_one_add_sq_rpow`: in particular the
-  multipliers `(1 + n²) ^ r`, `r < 0`, are compact on `H^s`.
+  multipliers `(1 + n²) ^ r`, of order `2 * r` by
+  `TauCeti.CircleSobolev.isTheta_one_add_sq_rpow`, are compact `H^t → H^s` for `s + 2 * r < t`,
+  and so on `H^s` for `r < 0`.
 * `TauCeti.CircleSobolev.not_isCompactOperator_fourierMultiplier`: elliptic multipliers are not
   compact at the critical order.
 
@@ -163,15 +165,21 @@ theorem isLittleO_weight_of_lt {r r' : ℝ} (h : r < r') : weight r =o[cofinite]
   rw [heq]
   simpa using ((isLittleO_one_iff ℝ).2 hlim).mul_isBigO (isBigO_refl (weight r') cofinite)
 
-/-- For `r ≤ 0`, the symbol `(1 + n²) ^ r` has order `r`: on the integers `1 + |n| ≤ 1 + n²`. -/
-theorem isBigO_one_add_sq_rpow {r : ℝ} (hr : r ≤ 0) :
-    (fun n : ℤ ↦ (((1 + (n : ℝ) ^ 2) ^ r : ℝ) : ℂ)) =O[cofinite] weight r := by
-  refine IsBigO.of_bound 1 (Eventually.of_forall fun n ↦ ?_)
-  have habs : |(n : ℝ)| ≤ (n : ℝ) ^ 2 := by
-    have h : (|n| : ℤ) ≤ n ^ 2 := Int.abs_eq_natAbs n ▸ Int.natAbs_le_self_sq n
-    exact_mod_cast h
-  rw [Complex.norm_real, Real.norm_of_nonneg (by positivity), norm_weight, one_mul, weight_def]
-  exact Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) hr
+/-- The symbol `(1 + n²) ^ r` is elliptic of order `2 * r`: on the integers
+`(1 + |n|) ^ 2 ≤ 2 * (1 + n²)` and `1 + n² ≤ (1 + |n|) ^ 2`. -/
+theorem isTheta_one_add_sq_rpow (r : ℝ) :
+    (fun n : ℤ ↦ (((1 + (n : ℝ) ^ 2) ^ r : ℝ) : ℂ)) =Θ[cofinite] weight (2 * r) := by
+  have h2 : (fun n : ℤ ↦ 1 + (n : ℝ) ^ 2) =Θ[cofinite] fun n ↦ (1 + |(n : ℝ)|) ^ (2 : ℝ) := by
+    refine ⟨IsBigO.of_bound 1 (Eventually.of_forall fun n ↦ ?_),
+      IsBigO.of_bound 2 (Eventually.of_forall fun n ↦ ?_)⟩ <;>
+    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), Real.rpow_two] <;>
+    nlinarith [abs_nonneg (n : ℝ), sq_abs (n : ℝ), sq_nonneg (|(n : ℝ)| - 1)]
+  refine (IsTheta.of_norm_eventuallyEq_norm (Eventually.of_forall fun n ↦ ?_)).trans
+    ((h2.rpow (r := r) (Eventually.of_forall fun n ↦ by positivity)
+      (Eventually.of_forall fun n ↦ by positivity)).trans_eventuallyEq
+      (Eventually.of_forall fun n ↦ ?_))
+  · exact (Complex.norm_real _).trans (Real.norm_eq_abs _)
+  · rw [weight_def, Real.rpow_mul (by positivity)]
 
 /-! ### The multiplier -/
 
@@ -656,15 +664,16 @@ theorem not_isCompactOperator_fourierMultiplier [Nontrivial E] (hp : p =Θ[cofin
   refine isLittleO_irrefl' ?_ (hp.2.trans_isLittleO ho)
   exact Frequently.of_forall fun n ↦ by simp [(weight_pos m n).ne']
 
-/-- For `r < 0`, the Fourier multiplier `(1 + n²) ^ r` of negative order `r` is compact
-`H^s → H^s` when `E` is finite-dimensional. For `r = -1/2` this is the operator
-`(1 - ∂²) ^ (-1/2)` on the circle of length `2π`. By contrast the identity, the multiplier with
-symbol `1`, is not compact (`TauCeti.CircleSobolev.not_isCompactOperator_fourierMultiplier`). -/
+/-- The Fourier multiplier `(1 + n²) ^ r` of order `2 * r` is compact `H^t → H^s` whenever
+`s + 2 * r < t` and `E` is finite-dimensional. In particular, for `r < 0` it is compact
+`H^s → H^s`; for `r = -1/2` this is the operator `(1 - ∂²) ^ (-1/2)` on the circle of length `2π`.
+By contrast the identity, the multiplier with symbol `1`, is not compact
+(`TauCeti.CircleSobolev.not_isCompactOperator_fourierMultiplier`). -/
 theorem isCompactOperator_fourierMultiplier_one_add_sq_rpow [FiniteDimensional ℂ E] {r : ℝ}
-    (hr : r < 0) :
-    IsCompactOperator (fourierMultiplier _ (isBigO_one_add_sq_rpow hr.le)
-      (add_le_of_nonpos_right hr.le) : CircleSobolev s E →L[ℂ] CircleSobolev s E) :=
-  isCompactOperator_fourierMultiplier_of_lt _ (add_lt_of_neg_right s hr)
+    (h : s + 2 * r < t) :
+    IsCompactOperator (fourierMultiplier _ (isTheta_one_add_sq_rpow r).1 h.le :
+      CircleSobolev t E →L[ℂ] CircleSobolev s E) :=
+  isCompactOperator_fourierMultiplier_of_lt _ h
 
 end CircleSobolev
 
