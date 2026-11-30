@@ -109,6 +109,18 @@ theorem crossingEventProduct_eq_crossingWalls (e : x ⟶ y) (t : ℝ) :
   · intro _ _
     rfl
 
+/-- Positive rescalings of the normals preserve the simultaneous event product. -/
+@[simp]
+theorem crossingEventProduct_smul_pos (r : ι → ℝ) (hr : ∀ i, 0 < r i)
+    (e : x ⟶ y) (t : ℝ) :
+    crossingEventProduct (fun i => r i • ν i) label hcomm e t =
+      crossingEventProduct ν label hcomm e t := by
+  rw [crossingEventProduct_eq_noncommProd _ _ _ e t
+    (signedCrossingEvent_pairwise (fun i => r i • ν i) label hcomm e t),
+    crossingEventProduct_eq_noncommProd ν label hcomm e t
+      (signedCrossingEvent_pairwise ν label hcomm e t)]
+  exact Finset.noncommProd_congr (signedCrossingEvent_smul ν r hr x y t) (fun _ _ => rfl) _
+
 /-- A time with no signed crossing contributes the identity. -/
 @[simp]
 theorem crossingEventProduct_empty (e : x ⟶ y) (t : ℝ)
@@ -213,6 +225,15 @@ def segmentPathProduct (e : x ⟶ y) : G :=
 theorem segmentPathProduct_def (e : x ⟶ y) :
     segmentPathProduct ν label hcomm e =
       ((orderedCrossingTimes e).reverse.map (crossingEventProduct ν label hcomm e)).prod := (rfl)
+
+/-- Positive rescalings of the normals preserve segment transport. -/
+@[simp]
+theorem segmentPathProduct_smul_pos (r : ι → ℝ) (hr : ∀ i, 0 < r i) (e : x ⟶ y) :
+    segmentPathProduct (fun i => r i • ν i) label hcomm e =
+      segmentPathProduct ν label hcomm e := by
+  simp only [segmentPathProduct_def]
+  congr 1
+  exact List.map_congr_left fun t _ => crossingEventProduct_smul_pos ν label hcomm r hr e t
 
 /-- Any strictly increasing list containing every crossing time computes the
 segment product. Additional times contribute identity factors. -/
@@ -427,6 +448,14 @@ theorem wallPathProduct_eq_prod_signedCrossingEvents (p : AdmissiblePLPath x y) 
   | cons p e ih =>
     simp only [wallPathProduct_cons, signedCrossingEvents_cons, List.reverse_append,
       List.map_append, List.prod_append, ih, he]
+
+/-- Positive rescaling of the individual normal representatives leaves polygonal wall
+transport unchanged. -/
+@[simp]
+theorem wallPathProduct_smul_pos (r : ι → ℝ) (hr : ∀ i, 0 < r i) (p : AdmissiblePLPath x y) :
+    p.wallPathProduct (fun i => r i • ν i) label hcomm = p.wallPathProduct ν label hcomm := by
+  rw [wallPathProduct_eq_prod_signedCrossingEvents, wallPathProduct_eq_prod_signedCrossingEvents,
+    signedCrossingEvents_smul _ _ hr]
 
 /-- Flatten the signed events, in reverse traversal order, into a single list of indexed
 crossings whose signed labels multiply to the polygonal transport. -/

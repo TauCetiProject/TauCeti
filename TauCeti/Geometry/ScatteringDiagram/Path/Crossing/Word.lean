@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.Product
 public import TauCeti.Geometry.ScatteringDiagram.Path.Subdivision
 public import Mathlib.GroupTheory.FreeGroup.Basic
-import TauCeti.Algebra.Group.Pow
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Signed crossing words through the walls of a polyhedral complex
@@ -224,14 +224,16 @@ theorem crossingLetter_smul (ν : C.walls → V →ₗ[ℝ] ℝ) (r : C.walls �
   simp [crossingLetter_def, mul_pos_iff_of_pos_left (hr P)]
 
 /-- Inverting a negatively rescaled generator recovers the original letter when the scale
-and the normal evaluation at this wall are nonzero. -/
+and the difference of the normal's endpoint evaluations are nonzero. -/
+@[simp]
 theorem lift_crossingLetter_smul_coorientation (ν : C.walls → V →ₗ[ℝ] ℝ)
-    (r : C.walls → ℝ) (P : C.walls) (hν : ν P (y.val - x.val) ≠ 0) (hr : r P ≠ 0) :
+    (r : C.walls → ℝ) (P : C.walls) (hν : ν P y.val - ν P x.val ≠ 0) (hr : r P ≠ 0) :
     FreeGroup.lift (fun Q => if 0 < r Q then FreeGroup.of Q else (FreeGroup.of Q)⁻¹)
         (C.crossingLetter (fun Q => r Q • ν Q) x y P) = C.crossingLetter ν x y P := by
+  have hv : ν P (y.val - x.val) ≠ 0 := by simpa only [map_sub] using hν
   simp only [crossingLetter_eq_zpow, map_zpow, FreeGroup.lift_apply_of, LinearMap.smul_apply,
     smul_eq_mul]
-  exact ite_inv_zpow_ite_mul_pos hν hr _
+  exact ite_inv_zpow_ite_mul_pos hv hr (FreeGroup.of P)
 
 /-- Moving the end of a segment to an interior point at positive time preserves the crossing
 letters. -/
@@ -313,7 +315,7 @@ theorem lift_segmentCrossingWord_smul_coorientation (ν : C.walls → V →ₗ[�
   congr 1
   refine List.map_congr_left fun a ha =>
     C.lift_crossingLetter_smul_coorientation ν r a.1 ?_ (hr a.1)
-  exact e.down.apply_sub_ne_zero_of_mem_crossings
+  simpa only [map_sub] using e.down.apply_sub_ne_zero_of_mem_crossings
     ((C.mem_orderedCrossings e a).mp (List.mem_reverse.mp ha)) (hν a.1)
 
 /-- Inserting an allowed vertex at a time in `[0, 1]` splits a segment word into the words of
