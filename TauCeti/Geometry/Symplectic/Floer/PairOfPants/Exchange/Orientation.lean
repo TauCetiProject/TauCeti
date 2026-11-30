@@ -37,15 +37,17 @@ along the two paths agree, once the determinant lines of the equal operators at 
 identified. In particular transport around a loop of data is trivial
 (`detLineOrientationTransport_floerConformalSobolevOperator_recentered_eq_map`), so the
 determinant lines are orientable over every loop of data with fixed recentred end data. With
-`c = 0` the data are pair-of-pants data far out on every end, the case treated in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Orientation`.
+`c = 0` the data are pair-of-pants data far out on every end, and
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Orientation` derives the pair-of-pants
+statements as this case.
 
-The proof is that of the pair of pants. The two paths are joined by a homotopy of data relative to
+The two paths are joined by a homotopy of data relative to
 the endpoints, whose almost complex structures at `(σ, μ)` run along the path of Cayley
 coordinates (`TauCeti.Floer.pathAlmostComplex`) from those of the first path at `μ` to those of the
 second, and whose Hamiltonians run along the segment between them
 (`TauCeti.Floer.pathHamiltonian`). Far out on the ends every member of the homotopy is the end
-data (`TauCeti.SymplecticForm.pathAlmostComplex_pathHamiltonian_eq_recentered_endData`), so every
+data (`TauCeti.SymplecticForm.pathAlmostComplex_eq_recentered_endData`,
+`TauCeti.SymplecticForm.pathHamiltonian_eq_recentered_endData`), so every
 member is Fredholm, by the invariance of the Fredholm property under a change of the data over the
 core (`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_iff_of_recentered_data`),
 and the members depend continuously on `(σ, μ)`. Orientation transport is invariant under such a
@@ -205,11 +207,18 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_recentered_con
   have h₀ := hcomp₁ a left_mem_uIcc (2, 0)
     (by norm_num [mem_thricePuncturedSphereReal_iff, Complex.ext_iff])
   -- Every member `p = (σ, μ)` of the homotopy is the end data beyond `R`, and regular along `u`.
-  have hdata (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) :=
-    pathAlmostComplex_pathHamiltonian_eq_recentered_endData ω h₀ (ι := fun w ↦ (p.2, w)) hJt₁
-      hJt₂ (Ks := Ks₁) (Kt := Kt₁) (Ks' := Ks₂) (Kt' := Kt₂) hR₁ hR₂ hR (hJeq₁ p.2 hp)
-      (hJeq_inf₁ p.2 hp) (hJeq₂ p.2 hp) (hJeq_inf₂ p.2 hp) (hK₁ p.2 hp) (hK_inf₁ p.2 hp)
-      (hK₂ p.2 hp) (hK_inf₂ p.2 hp) (hF₁ p.2 hp) (hF_inf₁ p.2 hp) p.1
+  have hJend (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) :=
+    pathAlmostComplex_eq_recentered_endData h₀ (ι := fun w ↦ (p.2, w)) hJt₁ hJt₂ hR₁ hR₂
+      (hJeq₁ p.2 hp) (hJeq_inf₁ p.2 hp) (hJeq₂ p.2 hp) (hJeq_inf₂ p.2 hp) p.1
+  have hKend (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) :=
+    pathHamiltonian_eq_recentered_endData (ι := fun w ↦ (p.2, w)) (Ks := Ks₁) (Kt := Kt₁)
+      (Ks' := Ks₂) (Kt' := Kt₂) hR₁ hR₂ (hK₁ p.2 hp) (hK_inf₁ p.2 hp) (hK₂ p.2 hp)
+      (hK_inf₂ p.2 hp) p.1
+  have hFend (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) :=
+    isComplexLinearMap_pathAlmostComplex_perturbedFDeriv_of_recentered_endData ω h₀
+      (ι := fun w ↦ (p.2, w)) hJt₁ hJt₂ (Ks := Ks₁) (Kt := Kt₁) (Ks' := Ks₂) (Kt' := Kt₂) hR₁ hR₂
+      hR (hJeq₁ p.2 hp) (hJeq_inf₁ p.2 hp) (hJeq₂ p.2 hp) (hJeq_inf₂ p.2 hp) (hK₁ p.2 hp)
+      (hK_inf₁ p.2 hp) (hK₂ p.2 hp) (hK_inf₂ p.2 hp) (hF₁ p.2 hp) (hF_inf₁ p.2 hp) p.1
   have hreg (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
     And.intro (contDiffAt_pathAlmostComplex_comp_prodAssoc (μ := p.1) h₀ hJt₁ hJt₂
       (hJ₁ p.2 hp z hz) (hJ₂ p.2 hp z hz))
@@ -231,17 +240,17 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_recentered_con
       (J := fun r ↦ pathAlmostComplex h₀ hJt₁ hJt₂ (r.1.1, (r.1.2, r.2)))
       (Ks := fun r ↦ pathHamiltonian Ks₁ Ks₂ (r.1.1, (r.1.2, r.2)))
       (Kt := fun r ↦ pathHamiltonian Kt₁ Kt₂ (r.1.1, (r.1.2, r.2)))
-      (fun p hp ↦ (hdata p hp.2).1) (fun p hp ↦ (hdata p hp.2).2.1)
-      (fun p hp ↦ (hdata p hp.2).2.2.1) (fun p hp ↦ (hdata p hp.2).2.2.2.1)
+      (fun p hp ↦ (hJend p hp.2).1) (fun p hp ↦ (hJend p hp.2).2)
+      (fun p hp ↦ (hKend p hp.2).1) (fun p hp ↦ (hKend p hp.2).2)
       (fun p hp z hz ↦ (hreg p hp.2 z hz).1) (fun p hp z hz ↦ (hreg p hp.2 z hz).2.1)
-      (fun p hp z hz ↦ (hreg p hp.2 z hz).2.2) hu (fun p hp ↦ (hdata p hp.2).2.2.2.2.1)
-      (fun p hp ↦ (hdata p hp.2).2.2.2.2.2) hux hux_inf hδ hδ_inf
+      (fun p hp z hz ↦ (hreg p hp.2 z hz).2.2) hu (fun p hp ↦ (hFend p hp.2).1)
+      (fun p hp ↦ (hFend p hp.2).2) hux hux_inf hδ hδ_inf
   -- Each member differs from the data of the first path at `μ` only over the core of `S`.
   · exact fun p hp ↦ (isFredholm_floerConformalSobolevOperator_iff_of_recentered_data ω hH hHs hc₀
       hc₁ hX hx hnd hJe hJex (J := fun z ↦ J₁ (p.2, z))
       (J' := fun z ↦ pathAlmostComplex h₀ hJt₁ hJt₂ (p.1, (p.2, z))) (hJeq₁ p.2 hp.2)
-      (hJeq_inf₁ p.2 hp.2) (hdata p hp.2).1 (hdata p hp.2).2.1 (hK₁ p.2 hp.2) (hK_inf₁ p.2 hp.2)
-      (hdata p hp.2).2.2.1 (hdata p hp.2).2.2.2.1
+      (hJeq_inf₁ p.2 hp.2) (hJend p hp.2).1 (hJend p hp.2).2 (hK₁ p.2 hp.2) (hK_inf₁ p.2 hp.2)
+      (hKend p hp.2).1 (hKend p hp.2).2
       (fun z hz ↦ (hJ₁ p.2 hp.2 z hz).comp_prodMap_prodMk_right)
       (fun z hz ↦ (hreg p hp.2 z hz).1.comp_prodMap_prodMk_right)
       (fun z hz ↦ (hKs₁ p.2 hp.2 z hz).comp_prodMap_prodMk_right)
