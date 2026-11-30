@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.Analysis.ODE.DiracSystem.ChristoffelDarboux
 public import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Basic
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
 import TauCeti.Analysis.ODE.DiracSystem.ZeroFree
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -38,7 +38,7 @@ namespace TauCeti
 /-- The finite-time Dirac Weyl set: the parameters `w` for which the solution
 `X = M_q(·, z) (w, 1)` (the Dirichlet solution plus `w` times the Neumann solution) satisfies
 `Im z ∫₀ᵗ |X(s)|² ds ≤ Im w`. For `t > 0` and `Im z > 0` it is a closed disc
-(`TauCeti.exists_diracWeylDisc_eq_closedBall`); at `t = 0` it is the closed upper half-plane. -/
+(`TauCeti.diracWeylDisc_eq_closedBall`); at `t = 0` it is the closed upper half-plane. -/
 noncomputable def diracWeylDisc (q : ℝ → ℂ) (t : ℝ) (z : ℂ) : Set ℂ :=
   {w | z.im * ∫ r in (0 : ℝ)..t,
     (‖(diracFundamentalMatrix q r z *ᵥ ![w, 1]) 0‖ ^ 2 +
@@ -75,10 +75,13 @@ private theorem diracWeylDisc_geometry
     let flux := fun w ↦
       (conj ((diracFundamentalMatrix q t z *ᵥ ![w, 1]) 0) *
         (diracFundamentalMatrix q t z *ᵥ ![w, 1]) 1).im
-    ∃ c : ℂ, diracWeylDisc q t z = Metric.closedBall c r ∧
+    let c := imConjAffineMulCenter (diracFundamentalMatrix q t z 0 0)
+      (diracFundamentalMatrix q t z 0 1) (diracFundamentalMatrix q t z 1 0)
+      (diracFundamentalMatrix q t z 1 1)
+    diracWeylDisc q t z = Metric.closedBall c r ∧
       (∀ w, w ∈ Metric.sphere c r ↔ flux w = 0) ∧
       (∀ w, w ∈ Metric.ball c r ↔ flux w < 0) := by
-  dsimp only
+  intro r flux c
   let M := diracFundamentalMatrix q t z
   let δ : ℝ := (conj (M 0 0) * M 1 0).im
   have hq' : IntegrableOn q (uIcc 0 t) := by rwa [uIcc_of_le ht.le]
@@ -86,15 +89,13 @@ private theorem diracWeylDisc_geometry
       (‖diracFundamentalMatrix q r z 0 0‖ ^ 2 + ‖diracFundamentalMatrix q r z 1 0‖ ^ 2) :=
     im_conj_mul_diracFundamentalMatrix hq' z 0
   have hpos : 0 < δ := im_conj_mul_diracFundamentalMatrix_pos hq ht hz 0
-  rw [← hδ]
-  let c := imConjAffineMulCenter (M 0 0) (M 0 1) (M 1 0) (M 1 1)
-  let r := 1 / (2 * δ)
-  have hr : 0 < r := by dsimp only [r]; positivity
+  have hr' : r = 1 / (2 * δ) := by rw [hδ]
+  have hr : 0 < r := by rw [hr']; positivity
   have hdet : M 0 0 * M 1 1 - M 0 1 * M 1 0 = 1 := by
     have hd : M.det = 1 := det_diracFundamentalMatrix hq' z
     rwa [Matrix.det_fin_two] at hd
   have hrad : δ * r ^ 2 = 1 / (4 * δ) := by
-    dsimp only [r]
+    rw [hr']
     field_simp [hpos.ne']
     ring
   have H (w : ℂ) : δ * ‖w - c‖ ^ 2 =
@@ -108,7 +109,7 @@ private theorem diracWeylDisc_geometry
     · ring
   -- Multiplying by `δ > 0` and applying `H` turns each comparison of `‖w - c‖` with `r` into the
   -- same comparison of the terminal flux with zero.
-  refine ⟨c, Set.ext fun w ↦ ?_, fun w ↦ ?_, fun w ↦ ?_⟩
+  refine ⟨Set.ext fun w ↦ ?_, fun w ↦ ?_, fun w ↦ ?_⟩
   · rw [Metric.mem_closedBall, dist_eq_norm, ← sq_le_sq₀ (norm_nonneg _) hr.le,
       ← mul_le_mul_iff_of_pos_left hpos, H w, add_le_iff_nonpos_left,
       mem_diracWeylDisc_iff_im_conj_mul_mulVec_nonpos hq']
@@ -117,16 +118,18 @@ private theorem diracWeylDisc_geometry
   · rw [Metric.mem_ball, dist_eq_norm, ← sq_lt_sq₀ (norm_nonneg _) hr.le,
       ← mul_lt_mul_iff_of_pos_left hpos, H w, add_lt_iff_neg_right]
 
-/-- At every positive time the Weyl disc is a closed Euclidean disc of radius
+/-- At every positive time the Weyl disc is the closed Euclidean disc centred at
+`Complex.imConjAffineMulCenter` of the terminal fundamental matrix entries, with radius
 one over twice the spectral height times the integrated squared Neumann solution. -/
-theorem exists_diracWeylDisc_eq_closedBall
+theorem diracWeylDisc_eq_closedBall
     {q : ℝ → ℂ} {t : ℝ} {z : ℂ} (hq : IntegrableOn q (Icc 0 t)) (ht : 0 < t)
     (hz : 0 < z.im) :
-    ∃ c : ℂ, diracWeylDisc q t z =
-      Metric.closedBall c (1 / (2 * (z.im * ∫ r in (0 : ℝ)..t,
-        (‖diracFundamentalMatrix q r z 0 0‖ ^ 2 + ‖diracFundamentalMatrix q r z 1 0‖ ^ 2)))):= by
-  obtain ⟨c, hc, -, -⟩ := diracWeylDisc_geometry hq ht hz
-  exact ⟨c, hc⟩
+    diracWeylDisc q t z = Metric.closedBall
+      (imConjAffineMulCenter (diracFundamentalMatrix q t z 0 0) (diracFundamentalMatrix q t z 0 1)
+        (diracFundamentalMatrix q t z 1 0) (diracFundamentalMatrix q t z 1 1))
+      (1 / (2 * (z.im * ∫ r in (0 : ℝ)..t,
+        (‖diracFundamentalMatrix q r z 0 0‖ ^ 2 + ‖diracFundamentalMatrix q r z 1 0‖ ^ 2)))) :=
+  (diracWeylDisc_geometry hq ht hz).1
 
 /-- The boundary of the finite Weyl disc is the zero level set of the terminal flux. -/
 theorem mem_frontier_diracWeylDisc_iff_im_conj_mul_mulVec_eq_zero
@@ -135,7 +138,7 @@ theorem mem_frontier_diracWeylDisc_iff_im_conj_mul_mulVec_eq_zero
     w ∈ frontier (diracWeylDisc q t z) ↔
       (conj ((diracFundamentalMatrix q t z *ᵥ ![w, 1]) 0) *
         (diracFundamentalMatrix q t z *ᵥ ![w, 1]) 1).im = 0 := by
-  obtain ⟨c, hc, hb, -⟩ := diracWeylDisc_geometry hq ht hz
+  obtain ⟨hc, hb, -⟩ := diracWeylDisc_geometry hq ht hz
   rw [hc, frontier_closedBall']
   exact hb w
 
@@ -146,7 +149,7 @@ theorem mem_interior_diracWeylDisc_iff_im_conj_mul_mulVec_neg
     w ∈ interior (diracWeylDisc q t z) ↔
       (conj ((diracFundamentalMatrix q t z *ᵥ ![w, 1]) 0) *
         (diracFundamentalMatrix q t z *ᵥ ![w, 1]) 1).im < 0 := by
-  obtain ⟨c, hc, -, hi⟩ := diracWeylDisc_geometry hq ht hz
+  obtain ⟨hc, -, hi⟩ := diracWeylDisc_geometry hq ht hz
   rw [hc, interior_closedBall']
   exact hi w
 
