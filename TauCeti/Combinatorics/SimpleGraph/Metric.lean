@@ -30,10 +30,8 @@ theorem exists_adj_dist_eq_of_dist_eq_add_one {x w : V} {i : ℕ} (h : G.dist x 
     ∃ u, G.Adj u w ∧ G.dist x u = i := by
   obtain ⟨p, hp⟩ := exists_walk_of_dist_ne_zero (by omega : G.dist x w ≠ 0)
   have hnil : ¬p.Nil := Walk.not_nil_iff_lt_length.mpr (by omega)
-  refine ⟨p.penultimate, Walk.adj_penultimate hnil, le_antisymm ?_ ?_⟩
-  · exact (dist_le p.dropLast).trans (by rw [Walk.length_dropLast]; omega)
-  · have := (Walk.adj_penultimate hnil).reachable.dist_triangle_right x
-    rw [dist_eq_one_iff_adj.mpr (Walk.adj_penultimate hnil)] at this
-    omega
+  refine ⟨p.penultimate, Walk.adj_penultimate hnil, ?_⟩
+  rw [← length_eq_dist_of_subwalk hp (Walk.isSubwalk_rfl p).dropLast, Walk.length_dropLast]
+  omega
 
 end SimpleGraph
