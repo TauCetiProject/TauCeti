@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.GridExponential.Basic
 public import TauCeti.Probability.BrownianMotion.Integral.Energy.Bound
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
@@ -124,13 +125,8 @@ private theorem sq_integral_abs_gridExponential_sub_le_of_bound :
         elementaryEnergy τ (fun j ω ↦ θ j ω - η j ω) n ω ∂P := by
   have hiA := hW.integrable_gridExponential hτ hθ
   have hiB := hW.integrable_gridExponential hτ hη
-  have hs (a : ℕ → Ω → ℝ) (hi : Integrable (gridExponential τ a W n) P) :
-      MemLp (fun ω ↦ √(gridExponential τ a W n ω)) 2 P := by
-    simpa only [Real.sqrt_eq_rpow, norm_eq_abs, abs_of_pos (gridExponential_pos τ a W n _),
-      ENNReal.toReal_inv, ENNReal.toReal_ofNat, div_eq_mul_inv, inv_inv, one_mul] using
-      (memLp_one_iff_integrable.mpr hi).norm_rpow_div (2 : ℝ≥0∞)⁻¹
-  have hsA := hs θ hiA
-  have hsB := hs η hiB
+  have hsA := hiA.memLp_two_sqrt
+  have hsB := hiB.memLp_two_sqrt
   have hCS := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq
     (hsA.sub hsB).norm (hsA.add hsB).norm
   have heq (ω : Ω) :

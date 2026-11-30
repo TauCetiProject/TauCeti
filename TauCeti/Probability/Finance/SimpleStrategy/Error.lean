@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # Weighted errors for stock gains
@@ -125,18 +126,8 @@ private theorem drift_error_estimate
   let E := fun x ↦ (|D x| / (1 + |a x|) + V x ^ 2) * e x ^ 2
   have hA0 (x) : 0 ≤ A x := by dsimp [A]; positivity
   have hE0 (x) : 0 ≤ E x := by dsimp [E]; positivity
-  have hsA : MemLp (fun x ↦ √(A x)) 2 μ := by
-    apply (memLp_two_iff_integrable_sq
-      (continuous_sqrt.comp_aestronglyMeasurable hA.aestronglyMeasurable)).2
-    convert hA using 1
-    ext x
-    exact sq_sqrt (hA0 x)
-  have hsE : MemLp (fun x ↦ √(E x)) 2 μ := by
-    apply (memLp_two_iff_integrable_sq
-      (continuous_sqrt.comp_aestronglyMeasurable hE.aestronglyMeasurable)).2
-    convert hE using 1
-    ext x
-    exact sq_sqrt (hE0 x)
+  have hsA : MemLp (fun x ↦ √(A x)) 2 μ := hA.memLp_two_sqrt
+  have hsE : MemLp (fun x ↦ √(E x)) 2 μ := hE.memLp_two_sqrt
   have hprod : Integrable (fun x ↦ √(A x) * √(E x)) μ := hsA.integrable_mul hsE
   -- The first summand of the error weight pairs exactly with the drift mass.
   have hpoint (x) : |e x * D x| ≤ √(A x) * √(E x) := by

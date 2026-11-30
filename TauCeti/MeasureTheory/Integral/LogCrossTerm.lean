@@ -13,8 +13,10 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 # Integration of logarithmic cross terms
 
 The logarithmic denominator arising in a fractional linear composition of functions valued in
-the unit disc is absolutely integrable whenever the two logarithmic defects are integrable.
-The integral is controlled by the geometric mean of their logarithmic energies.
+the unit disc is absolutely integrable whenever the two functions have norm less than one almost
+everywhere, their product is almost everywhere strongly measurable, and the two logarithmic
+defects are integrable. Without the measurability hypothesis, the integral of its absolute value
+is controlled by the geometric mean of the integrals of the two logarithmic defects.
 
 ## References
 
@@ -37,7 +39,8 @@ omit [NormOneClass R] in
 private theorem logDefect_nonneg {z : R} (hz : ‖z‖ < 1) : 0 ≤ logDefect(z) :=
   neg_nonneg.mpr (Real.log_nonpos (by nlinarith [norm_nonneg z]) (by nlinarith))
 
-/-- The logarithmic cross term for functions of norm less than one is integrable when their
+/-- The logarithmic cross term for functions of norm less than one almost everywhere is
+integrable when their product `a * b` is almost everywhere strongly measurable and their
 logarithmic defects are integrable. -/
 theorem integrable_log_norm_one_add_mul
     (hab : AEStronglyMeasurable (fun x ↦ a x * b x) μ)
@@ -49,7 +52,7 @@ theorem integrable_log_norm_one_add_mul
   have hMb := hLb.memLp_two_sqrt
   have hdom := hMa.integrable_mul hMb
   have hbound := ha.and hb |>.mono fun x hx ↦
-    abs_log_norm_one_add_mul_le_sqrt_mul_sqrt hx.1 hx.2
+    TauCeti.abs_log_norm_one_add_mul_le_sqrt_mul_sqrt hx.1 hx.2
   have hmeas : AEStronglyMeasurable (fun x ↦ Real.log ‖1 + a x * b x‖) μ :=
     (Real.measurable_log.comp_aemeasurable
       (hab.const_add 1).norm.aemeasurable).aestronglyMeasurable
@@ -71,7 +74,7 @@ theorem integral_abs_log_norm_one_add_mul_le
   have hNb := lpNorm_two_sqrt_eq_sqrt_integral hLb.aestronglyMeasurable hnonnegB
   have hdom := hMa.integrable_mul hMb
   have hbound := ha.and hb |>.mono fun x hx ↦
-    abs_log_norm_one_add_mul_le_sqrt_mul_sqrt hx.1 hx.2
+    TauCeti.abs_log_norm_one_add_mul_le_sqrt_mul_sqrt hx.1 hx.2
   refine (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ abs_nonneg _) hdom hbound).trans ?_
   have h := hMa.integral_norm_mul_norm_le_lpNorm_mul_lpNorm hMb
   simpa only [Real.norm_of_nonneg (Real.sqrt_nonneg _), Pi.mul_apply, hNa, hNb] using h

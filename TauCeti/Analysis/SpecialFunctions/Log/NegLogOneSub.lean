@@ -52,8 +52,8 @@ of two elements in the open unit ball.
 
 * `Real.neg_log_one_sub_mul_le_sqrt_mul_sqrt`: for `|a|, |b| < 1`, `-log (1 - a * b)`
   is at most `√(-log (1 - a²)) * √(-log (1 - b²))`.
-* `abs_log_norm_one_add_le_neg_log_one_sub_norm` and
-  `abs_log_norm_one_add_mul_le_sqrt_mul_sqrt`: bounds for `|log ‖1 + w‖|`
+* `TauCeti.abs_log_norm_one_add_le_neg_log_one_sub_norm` and
+  `TauCeti.abs_log_norm_one_add_mul_le_sqrt_mul_sqrt`: bounds for `|log ‖1 + w‖|`
   in a seminormed additive group with a unit-norm `1`, and the product bound for `w = a * b`
   in a seminormed ring with `‖1‖ = 1`.
 
@@ -306,6 +306,38 @@ theorem neg_log_one_sub_mul_le_sqrt_mul_sqrt {a b : ℝ}
 
 end Real
 
+namespace Complex
+
+/-- For complex `z` with `‖z‖ ≤ 1 / 2`, the quadratic remainder `-log (1 - z) - z` has norm at most
+`‖z‖ ^ 2`. -/
+theorem norm_neg_log_one_sub_sub_le {z : ℂ} (hz : ‖z‖ ≤ 1 / 2) :
+    ‖-log (1 - z) - z‖ ≤ ‖z‖ ^ 2 := by
+  have h := norm_log_one_add_sub_self_le (z := -z) (by simpa using hz.trans_lt one_half_lt_one)
+  rw [norm_neg, ← sub_eq_add_neg, ← norm_neg, sub_neg_eq_add, neg_add] at h
+  have h2 : (1 - ‖z‖)⁻¹ ≤ 2 := by
+    rw [inv_le_comm₀ (by linarith) two_pos]
+    linarith
+  calc ‖-log (1 - z) - z‖ ≤ ‖z‖ ^ 2 * (1 - ‖z‖)⁻¹ / 2 := by
+        rwa [sub_eq_add_neg]
+    _ ≤ ‖z‖ ^ 2 * 2 / 2 := by gcongr
+    _ = ‖z‖ ^ 2 := by ring
+
+end Complex
+
+namespace TauCeti
+
+open Real in
+/-- For `c > 0`, `|u| < 1`, and `n : ℕ`, the Taylor remainder of `log (c * (1 - u))` around `u = 0`
+satisfies `|log (c * (1 - u)) - (log c - ∑ i ∈ range n, u ^ (i + 1) / (i + 1))| ≤`
+`|u| ^ (n + 1) / (1 - |u|)`. -/
+theorem abs_log_mul_one_sub_sub_le {c u : ℝ} (hc : 0 < c) (hu : |u| < 1) (n : ℕ) :
+    |log (c * (1 - u)) - (log c - ∑ i ∈ Finset.range n, u ^ (i + 1) / ((i : ℝ) + 1))| ≤
+      |u| ^ (n + 1) / (1 - |u|) := by
+  have h1u : 0 < 1 - u := sub_pos.mpr (abs_lt.mp hu).2
+  rw [log_mul hc.ne' h1u.ne']
+  convert abs_log_sub_add_sum_range_le hu n using 2
+  ring
+
 /-- For `‖w‖ < 1`, the absolute logarithm `|log ‖1 + w‖|` is at most `-log (1 - ‖w‖)`. -/
 theorem abs_log_norm_one_add_le_neg_log_one_sub_norm {R : Type*} [SeminormedAddGroup R]
     [One R] [NormOneClass R] {w : R} (hw : ‖w‖ < 1) :
@@ -340,37 +372,5 @@ theorem abs_log_norm_one_add_mul_le_sqrt_mul_sqrt {R : Type*} [SeminormedRing R]
     _ ≤ _ := Real.neg_log_one_sub_mul_le_sqrt_mul_sqrt
       (by simpa only [abs_of_nonneg (norm_nonneg a)] using ha)
       (by simpa only [abs_of_nonneg (norm_nonneg b)] using hb)
-
-namespace Complex
-
-/-- For complex `z` with `‖z‖ ≤ 1 / 2`, the quadratic remainder `-log (1 - z) - z` has norm at most
-`‖z‖ ^ 2`. -/
-theorem norm_neg_log_one_sub_sub_le {z : ℂ} (hz : ‖z‖ ≤ 1 / 2) :
-    ‖-log (1 - z) - z‖ ≤ ‖z‖ ^ 2 := by
-  have h := norm_log_one_add_sub_self_le (z := -z) (by simpa using hz.trans_lt one_half_lt_one)
-  rw [norm_neg, ← sub_eq_add_neg, ← norm_neg, sub_neg_eq_add, neg_add] at h
-  have h2 : (1 - ‖z‖)⁻¹ ≤ 2 := by
-    rw [inv_le_comm₀ (by linarith) two_pos]
-    linarith
-  calc ‖-log (1 - z) - z‖ ≤ ‖z‖ ^ 2 * (1 - ‖z‖)⁻¹ / 2 := by
-        rwa [sub_eq_add_neg]
-    _ ≤ ‖z‖ ^ 2 * 2 / 2 := by gcongr
-    _ = ‖z‖ ^ 2 := by ring
-
-end Complex
-
-namespace TauCeti
-
-open Real in
-/-- For `c > 0`, `|u| < 1`, and `n : ℕ`, the Taylor remainder of `log (c * (1 - u))` around `u = 0`
-satisfies `|log (c * (1 - u)) - (log c - ∑ i ∈ range n, u ^ (i + 1) / (i + 1))| ≤`
-`|u| ^ (n + 1) / (1 - |u|)`. -/
-theorem abs_log_mul_one_sub_sub_le {c u : ℝ} (hc : 0 < c) (hu : |u| < 1) (n : ℕ) :
-    |log (c * (1 - u)) - (log c - ∑ i ∈ Finset.range n, u ^ (i + 1) / ((i : ℝ) + 1))| ≤
-      |u| ^ (n + 1) / (1 - |u|) := by
-  have h1u : 0 < 1 - u := sub_pos.mpr (abs_lt.mp hu).2
-  rw [log_mul hc.ne' h1u.ne']
-  convert abs_log_sub_add_sum_range_le hu n using 2
-  ring
 
 end TauCeti
