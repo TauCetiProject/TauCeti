@@ -19,7 +19,8 @@ completed enveloping `R`-algebra of a Lie lattice. The positive-order quotient c
 of `AlgFiltration` retains
 `U(L) / I^(k+1) U(L)` at order `k`.
 
-When the Lie algebra is free, its PBW basis makes the ordinary enveloping algebra free over `R`.
+When the underlying `R`-module of the Lie algebra is free, its PBW basis makes the ordinary
+enveloping algebra free over `R`.
 Thus `I`-adic separatedness of `R` implies separatedness of the enveloping algebra, giving an
 embedding into its completion without finite-rank or noetherian hypotheses.
 See `TauCeti.Algebra.Lie.UniversalEnveloping.Adic.PBW` for finitely supported PBW coordinates
@@ -52,8 +53,8 @@ abbrev envelopingAdicCompletion := (I.envelopingAdicFiltration L).completion
 abbrev envelopingAdicToCompletionₐ : U →ₐ[R] I.envelopingAdicCompletion L :=
   I.extendedIdealToCompletionₐ U
 
-/-- Freeness of the Lie algebra and separatedness of the base suffice for the ordinary
-inclusion into the integral completion; finite rank and completeness are not needed. -/
+/-- The canonical map into the integral completion is injective when `L` is free as an
+`R`-module and `R` is `I`-adically separated. Finite rank and completeness are not needed. -/
 theorem envelopingAdicToCompletionₐ_injective [Module.Free R L] [IsHausdorff I R] :
     Function.Injective (I.envelopingAdicToCompletionₐ L) := by
   classical
