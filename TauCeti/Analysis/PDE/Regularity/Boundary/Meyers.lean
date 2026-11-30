@@ -114,6 +114,8 @@ This density argument holds for any such estimate on square integrable data and 
   place of the `L²` norm of `F`.
 * `TauCeti.PDE.exists_eLpNorm_gradient_conjExponent_le_divergence`: the global estimate below
   `2`, for weak solutions in `W^{1,p}_0(Ω)`.
+* `TauCeti.PDE.eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose`: the duality argument,
+  an `Lᵖ` gradient estimate from an `L^q` gradient estimate for the adjoint problem.
 * `TauCeti.PDE.exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence`: existence
   of a weak solution in `W^{1,p}_0(Ω)` below `2`, unique among the solutions tested against every
   `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)`.
@@ -365,6 +367,63 @@ private theorem setIntegral_matrixBilinearForm_eq_of_forall_energyFormH1_eq
   have hu := hsub u.property
   rwa [Set.mem_ofPred_eq, innerLpCLM_flux_comp_gradientL_apply, hΨ] at hu
 
+/-- **The duality argument.** Let `a` be measurable and uniformly elliptic on `Ω`, of finite
+measure, let `p` and `q` be conjugate exponents, and suppose the adjoint problem obeys
+an `L^q` gradient estimate: every `v ∈ H¹₀(Ω)` solving `-∂ⱼ(aⁱʲ ∂ᵢv) = ∂ᵢgⁱ` with
+`g ∈ L² ∩ L^q` has `∇v ∈ L^q(Ω)` and `‖∇v‖_{L^q} ≤ D ‖g‖_{L^q}`. Then every `u ∈ W^{1,p}_0(Ω)`
+with `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` satisfies
+
+`‖∇u‖_{Lᵖ(Ω)} ≤ D ‖F‖_{Lᵖ(Ω)}`.
+
+Testing the equation of `u` with the adjoint solution for a bounded field `g` gives
+`∫_Ω ⟪∇u, g⟫ = ∫_Ω ⟪F, ∇v⟫`, which Hölder's inequality bounds by `D ‖F‖_{Lᵖ} ‖g‖_{L^q}`; such
+fields `g` norm `Lᵖ`. The same argument with the roles of `p` and `q` exchanged, for `H¹₀(Ω)`
+solutions, is `TauCeti.PDE.exists_eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose`. -/
+theorem eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose [Nonempty ι]
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate q] {Omega : Opens (EuclideanSpace ℝ ι)}
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (hfin : mu Omega ≠ ∞) {D : ℝ≥0∞}
+    (hadj : ∀ (v : W1p0 mu Omega 2) (g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
+      MemLp g 2 (mu.restrict Omega) → MemLp g q (mu.restrict Omega) →
+      (∀ w : W1p0 mu Omega 2, energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p mu Omega 2)
+        (w : W1p mu Omega 2) = -∫ x in Omega, ⟪g x, W1p.gradient (w : W1p mu Omega 2) x⟫_ℝ ∂mu) →
+      MemLp (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega) ∧
+        eLpNorm (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega) ≤
+          D * eLpNorm g q (mu.restrict Omega))
+    {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p0 mu Omega p}
+    (hu : ∀ v : W1p0 mu Omega 2,
+      MemLp (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega) →
+      ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Omega 2) x)
+        (W1p.gradient (u : W1p mu Omega p) x) ∂mu =
+          -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) :
+    eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) ≤
+      D * eLpNorm F p (mu.restrict Omega) := by
+  have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
+    isFiniteMeasure_restrict.2 hfin
+  -- Norm `∇u` in `Lᵖ` against bounded test fields `g`, which lie in `L²(Ω)` and `L^q(Ω)`.
+  refine (Lp.aestronglyMeasurable _).eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℝ)
+    (q' := q) fun g s _ _ hg => ?_
+  have hg2 : MemLp g 2 (mu.restrict Omega) := hg.mono_exponent le_top
+  have hgq : MemLp g q (mu.restrict Omega) := hg.mono_exponent le_top
+  -- Test the equation of `u` with the solution `v` of the adjoint problem with datum `g`.
+  obtain ⟨v, hv⟩ := h.transpose.exists_forall_energyFormH1_eq_divergence_of_measure_ne_top
+    (continuous_id.matrix_transpose.comp_aestronglyMeasurable ha) hfin hg2
+  obtain ⟨hvQ, hvq⟩ := hadj v g hg2 hgq hv
+  have hid : ∫ x in Omega, ⟪W1p.gradient (u : W1p mu Omega p) x, g x⟫_ℝ ∂mu =
+      ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
+    have hvu := setIntegral_matrixBilinearForm_eq_of_forall_energyFormH1_eq h ha hgq hvQ hv u
+    rw [hu v hvQ, neg_inj] at hvu
+    simp_rw [real_inner_comm (g _) (W1p.gradient (u : W1p mu Omega p) _)]
+    exact hvu.symm
+  -- Hölder's inequality and the adjoint estimate.
+  rw [hid]
+  refine (enorm_integral_inner_le (p := p) (q := q)).trans ?_
+  calc eLpNorm F p (mu.restrict Omega) *
+        eLpNorm (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega)
+      ≤ eLpNorm F p (mu.restrict Omega) * (D * eLpNorm g q (mu.restrict Omega)) := by gcongr
+    _ = D * eLpNorm F p (mu.restrict Omega) * eLpNorm g q (mu.restrict Omega) := by ring
+
 /-- The weak formulation in `W^{1,p}_0(Ω)` is linear: if `u₁` and `u₂` solve it with data
 `F₁, F₂ ∈ Lᵖ(Ω)`, then `u₁ - u₂` solves it with datum `F₁ - F₂`. -/
 private theorem forall_setIntegral_matrixBilinearForm_sub {p q : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -562,42 +621,21 @@ theorem exists_eLpNorm_gradient_conjExponent_le_divergence [Nonempty ι] :
   refine ⟨A, fun K θ hθ ε hε hεle => ?_⟩
   obtain ⟨C, hC⟩ := hM K hθ ε hε hεle
   refine ⟨C, fun {p _ _ Omega a lam Lam F u r₀} h hK ha hu hdens hr₀ hfin => ?_⟩
-  have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
-    isFiniteMeasure_restrict.2 hfin
   have hha : AEStronglyMeasurable (fun x => (a x)ᵀ) (mu.restrict Omega) :=
     continuous_id.matrix_transpose.comp_aestronglyMeasurable ha
   set D := (C : ℝ≥0∞) * (1 + (mu Omega / mu (ball 0 r₀)) ^ (ε / 2))
   have hD : D ≠ ∞ := coe_mul_one_add_div_rpow_ne_top C hfin hr₀ hε.le
-  -- Norm `∇u` in `Lᵖ` against bounded test fields `g`, which lie in `L²(Ω)` and `L^{2+ε}(Ω)`.
-  refine (Lp.aestronglyMeasurable _).eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℝ)
-    (q' := ENNReal.ofReal (2 + ε)) fun g s _ _ hg => ?_
-  have hg2 : MemLp g 2 (mu.restrict Omega) := hg.mono_exponent le_top
-  have hgq : MemLp g (ENNReal.ofReal (2 + ε)) (mu.restrict Omega) := hg.mono_exponent le_top
-  -- Test the equation of `u` with the solution `v` of the adjoint problem with datum `g`, whose
-  -- gradient lies in `L^{2+ε}` by the estimate above `2`.
-  obtain ⟨v, hv⟩ :=
-    h.transpose.exists_forall_energyFormH1_eq_divergence_of_measure_ne_top hha hfin hg2
+  -- The adjoint solutions have gradients in `L^{2+ε}` by the estimate above `2`.
+  refine (eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose
+    (D := D ^ (2 + ε)⁻¹ / ENNReal.ofReal lam) h ha hfin (fun v g hg2 hgq hv => ?_) hu).trans_eq
+    (by simp only [div_eq_mul_inv]; ring)
   have hvq : eLpNorm (W1p.gradient (v : W1p mu Omega 2)) (ENNReal.ofReal (2 + ε))
-      (mu.restrict Omega) ≤
-        D ^ (2 + ε)⁻¹ * (eLpNorm g (ENNReal.ofReal (2 + ε)) (mu.restrict Omega) /
-          ENNReal.ofReal lam) := by
-    simpa only [mul_div_assoc] using hC h.transpose hK hha hg2 hv hdens hr₀
-  have hvQ : MemLp (W1p.gradient (v : W1p mu Omega 2)) (ENNReal.ofReal (2 + ε))
-      (mu.restrict Omega) :=
-    hvq.trans_lt (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by positivity) hD)
-      (ENNReal.div_lt_top hgq.eLpNorm_ne_top (ENNReal.ofReal_pos.2 h.pos).ne'))
-  have hid : ∫ x in Omega, ⟪W1p.gradient (u : W1p mu Omega p) x, g x⟫_ℝ ∂mu =
-      ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
-    have hvu := setIntegral_matrixBilinearForm_eq_of_forall_energyFormH1_eq h ha hgq hvQ hv u
-    rw [hu v hvQ, neg_inj] at hvu
-    simp_rw [real_inner_comm (g _) (W1p.gradient (u : W1p mu Omega p) _)]
-    exact hvu.symm
-  -- Hölder's inequality and the estimate above `2` for `v`.
-  rw [hid]
-  refine (enorm_integral_inner_le (p := p) (q := ENNReal.ofReal (2 + ε))).trans
-    ((mul_le_mul_of_nonneg_left hvq zero_le).trans_eq ?_)
-  simp only [div_eq_mul_inv]
-  ring
+      (mu.restrict Omega) ≤ D ^ (2 + ε)⁻¹ / ENNReal.ofReal lam *
+        eLpNorm g (ENNReal.ofReal (2 + ε)) (mu.restrict Omega) :=
+    (hC h.transpose hK hha hg2 hv hdens hr₀).trans_eq (by simp only [D, div_eq_mul_inv]; ring)
+  exact ⟨hvq.trans_lt (ENNReal.mul_lt_top (ENNReal.div_lt_top
+    (ENNReal.rpow_ne_top_of_nonneg (by positivity) hD) (ENNReal.ofReal_pos.2 h.pos).ne')
+    hgq.eLpNorm_lt_top), hvq⟩
 
 /-- **Existence, and uniqueness in a solution class, for the Dirichlet problem in `W^{1,p}_0`
 below the exponent `2`.** Let `K` bound
