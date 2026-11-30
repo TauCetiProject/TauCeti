@@ -96,7 +96,8 @@ theorem coeff_principalPart_succ_eq_circleIntegral {φ : meromorphicGerms ℂ a}
   have han {z : ℂ} (hz : z ∈ Metric.closedBall a ρ) (hza : z ≠ a) :
       AnalyticAt ℂ (fun z ↦ (z - a) ^ k * f z) z :=
     hεF ((Metric.mem_closedBall.1 hz).trans_lt hρε) hza
-  rw [Contour.circleIntegral_eq_residue (Metric.mem_ball_self hρ) fun _ ↦ han, ← mul_assoc,
-    inv_mul_cancel₀ two_pi_I_ne_zero, one_mul, coeff_principalPart_succ_eq_residue hφ k]
+  rw [Contour.circleIntegral_eq_residue (Metric.mem_ball_self hρ) fun _ ↦ han, smul_eq_mul,
+    ← mul_assoc, inv_mul_cancel₀ two_pi_I_ne_zero, one_mul,
+    coeff_principalPart_succ_eq_residue hφ k]
 
 end TauCeti.meromorphicGerms

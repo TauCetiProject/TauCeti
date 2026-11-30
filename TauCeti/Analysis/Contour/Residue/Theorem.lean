@@ -35,8 +35,9 @@ stated up to that normal form.
   meromorphic order to lie in `S`; a direct corollary since residues at non-poles vanish.
 * `TauCeti.Contour.circleIntegral_eq_residue_of_meromorphicOrderAt_nonneg` — a single pole `z₀`
   inside the circle: `∮_{C(c,R)} f = 2πi · residue f z₀`;
-  `TauCeti.Contour.circleIntegral_eq_residue` is the form asking only that `f` be holomorphic at
-  the other points of the closed disc, `z₀` being an isolated singularity of any kind.
+  `TauCeti.Contour.circleIntegral_eq_residue` is the form asking only that `f`, with values in any
+  complex normed space, be holomorphic at the other points of the closed disc, `z₀` being an
+  isolated singularity of any kind.
 
 This is the special case of the Hungerbühler–Wasem generalized residue theorem (HW Thm 3.3) for a
 round circle.
@@ -376,13 +377,19 @@ theorem circleIntegral_eq_residue_of_meromorphicOrderAt_nonneg {f : ℂ → ℂ}
   by_contra hzz₀
   exact (hord z hz (by simpa using hzz₀)).not_gt hneg
 
-/-- **The residue theorem for a single singularity on a circle**, holomorphic form. If `f` is
-holomorphic at every point of the closed disc of radius `R` about `c` other than a point `z₀` of
-the open disc, then `∮_{|z - c| = R} f dz = 2πi · Res_{z₀} f`. The singularity at `z₀` may be of any
+/-- **The residue theorem for a single singularity on a circle**, holomorphic form. If `f : ℂ → E`
+is holomorphic at every point of the closed disc of radius `R` about `c` other than a point `z₀` of
+the open disc, then `∮_{|z - c| = R} f dz = 2πi • Res_{z₀} f`. The singularity at `z₀` may be of any
 kind: removable, a pole or essential. -/
-theorem circleIntegral_eq_residue {f : ℂ → ℂ} {c z₀ : ℂ} {R : ℝ} (hz₀ : z₀ ∈ ball c R)
+theorem circleIntegral_eq_residue {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E}
+    {c z₀ : ℂ} {R : ℝ} (hz₀ : z₀ ∈ ball c R)
     (hfa : ∀ z ∈ closedBall c R, z ≠ z₀ → AnalyticAt ℂ f z) :
-    circleIntegral f c R = 2 * π * I * residue f z₀ := by
+    circleIntegral f c R = (2 * π * I : ℂ) • residue f z₀ := by
+  -- For an incomplete `E` both sides are `0`.
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [residue_of_not_completeSpace hE, circleIntegral, intervalIntegral,
+      MeasureTheory.integral_of_not_completeSpace hE]
   have hR : 0 < R := pos_of_mem_ball hz₀
   -- Off `z₀`, `f` is holomorphic on the open set of points of the open disc or of analyticity.
   have hU : IsOpen (ball c R ∪ {z | AnalyticAt ℂ f z}) := isOpen_ball.union (isOpen_analyticAt ℂ f)
@@ -398,8 +405,7 @@ theorem circleIntegral_eq_residue {f : ℂ → ℂ} {c z₀ : ℂ} {R : ℝ} (hz
     (isNullHomologous_iff.mpr fun w hw ↦ windingNumber_circleMap_eq_zero_of_lt_dist hR.le <|
       lt_of_le_of_ne (not_lt.1 fun h ↦ hw (Or.inl h)) fun h ↦ hw (Or.inr (hfa w
         (mem_closedBall.2 h.ge) fun hw₀ ↦ (mem_ball.1 hz₀).ne (hw₀ ▸ h.symm))))
-  rw [Finset.sum_singleton, windingNumber_circleMap_eq_one_of_dist_lt hz₀, one_smul,
-    smul_eq_mul] at hres
+  rw [Finset.sum_singleton, windingNumber_circleMap_eq_one_of_dist_lt hz₀, one_smul] at hres
   exact hres
 
 end TauCeti.Contour

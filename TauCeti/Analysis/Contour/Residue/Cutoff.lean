@@ -92,7 +92,8 @@ theorem integral_extDeriv_one_sub_mul_smul_dzForm_closedBall_eq_residue (hz₀ :
     by_cases hzz₀ : z = z₀
     · exact .inr (hzz₀ ▸ hχz₀)
     · exact .inl ((hfa z hz hzz₀).contDiffAt.restrict_scalars ℝ)
-  rw [integral_extDeriv_closedBall hR hω, ← circleIntegral_eq_residue hz₀ hfa,
+  rw [integral_extDeriv_closedBall hR hω, ← smul_eq_mul (2 * π * I : ℂ),
+    ← circleIntegral_eq_residue hz₀ hfa,
     ← integral_neg_pi_pi_eq_circleIntegral]
   refine intervalIntegral.integral_congr fun θ _ ↦ ?_
   simp [hχR _ (circleMap_mem_sphere c hR θ), mul_comm]

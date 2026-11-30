@@ -87,7 +87,7 @@ theorem rectangle_boundary_integral_eq_residues {σ₁ σ₂ t₁ t₂ : ℝ} (h
   simp only [smul_eq_mul] at hcirc
   rw [hcirc, Finset.mul_sum]
   refine Finset.sum_congr rfl fun p hp ↦ ?_
-  refine circleIntegral_eq_residue (mem_ball_self hr) fun z hz hzp ↦ ?_
+  refine (circleIntegral_eq_residue (mem_ball_self hr) fun z hz hzp ↦ ?_).trans (smul_eq_mul _ _)
   have hzUP : z ∈ U \ P := ⟨hP_ball p hp hz, fun hzP ↦
     disjoint_left.1 (hdisj hp hzP hzp.symm) hz (mem_closedBall_self hr.le)⟩
   exact hd.analyticAt ((hU.sdiff P.finite_toSet.isClosed).mem_nhds hzUP)

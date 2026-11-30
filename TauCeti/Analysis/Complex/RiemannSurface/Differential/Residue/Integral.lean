@@ -98,7 +98,8 @@ theorem circleIntegral_coeff_eq_residue (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X) 
     (hhol : ∀ y ∈ e.source, e y ∈ closedBall c R → y ≠ x → ω.HolomorphicAt y) :
     circleIntegral (ω.coeff e) c R = 2 * π * I * ω.residue x := by
   rw [residue_eq_of_mem_maximalAtlas he hx]
-  exact Contour.circleIntegral_eq_residue hc (coeff_hypotheses he hsub hhol)
+  exact (Contour.circleIntegral_eq_residue hc (coeff_hypotheses he hsub hhol)).trans
+    (smul_eq_mul _ _)
 
 variable {χ : ℂ → ℝ}
 
