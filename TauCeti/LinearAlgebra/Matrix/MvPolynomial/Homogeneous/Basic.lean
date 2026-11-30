@@ -40,7 +40,7 @@ theorem isHomogeneous_kroneckerPower {σ R m n κ : Type*} [CommSemiring R] [Fin
     (M : Matrix m n (MvPolynomial σ R)) (hM : ∀ i j, (M i j).IsHomogeneous k)
     (a : κ → m) (b : κ → n) :
     (M.kroneckerPower κ a b).IsHomogeneous (Fintype.card κ * k) := by
-  rw [kroneckerPower, TauCeti.kroneckerPi_apply]
+  rw [kroneckerPower_eq_kroneckerPi, TauCeti.kroneckerPi_apply]
   simpa using IsHomogeneous.prod Finset.univ (fun i ↦ M (a i) (b i)) (fun _ ↦ k)
     (fun i _ ↦ hM (a i) (b i))
 

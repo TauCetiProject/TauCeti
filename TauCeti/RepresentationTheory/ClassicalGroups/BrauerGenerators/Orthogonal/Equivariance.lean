@@ -120,8 +120,9 @@ theorem commute_orthogonalActionMatrix_kroneckerPower (D : BrauerDiagram k)
       rw [Fintype.prod_sum_type, mul_comm]
       simp only [Sum.elim_inl, Sum.elim_inr]
     rw [Matrix.mul_apply]
-    simp only [K, M, Matrix.mul_apply, Matrix.transpose_apply, TauCeti.kroneckerPi_apply,
-      orthogonalActionMatrix_apply, mul_ite, mul_one, mul_zero, Finset.sum_mul, ite_mul, zero_mul]
+    simp only [K, M, Matrix.mul_apply, Matrix.transpose_apply, kroneckerPower_eq_kroneckerPi,
+      TauCeti.kroneckerPi_apply, orthogonalActionMatrix_apply, mul_ite, mul_one, mul_zero,
+      Finset.sum_mul, ite_mul, zero_mul]
     rw [← D.sum_isConstantOnArcs_prod_apply (mul_eq_one_comm.mp hA)
       (Sum.elim u v), Finset.sum_filter,
       ← (Equiv.sumArrowEquivProdArrow (Fin k) (Fin k) ι).symm.sum_comp, Fintype.sum_prod_type]

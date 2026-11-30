@@ -193,7 +193,8 @@ private theorem eq_zero_of_commute_smul_diagonalTensorMatrix [NoZeroDivisors R] 
   have hent := congrFun (congrFun hA.eq ![a, a]) ![a, b]
   simp only [diagonalTensorMatrix, Matrix.mul_apply, Matrix.smul_apply, Matrix.of_apply,
     smul_eq_mul, mul_ite, mul_one, mul_zero, ite_mul, zero_mul, ite_and, Finset.sum_ite_eq,
-    Finset.sum_ite_eq', Finset.mem_univ, ite_true, TauCeti.kroneckerPi_apply, Fin.prod_univ_two,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true, kroneckerPower_eq_kroneckerPi,
+    TauCeti.kroneckerPi_apply, Fin.prod_univ_two,
     Matrix.cons_val_zero, Matrix.cons_val_one, hab, ite_false] at hent
   exact (mul_eq_zero.mp hent).resolve_right hAab
 

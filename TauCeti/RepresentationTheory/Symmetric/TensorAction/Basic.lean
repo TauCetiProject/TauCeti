@@ -241,7 +241,7 @@ theorem _root_.Matrix.piTensorProductMap_tensorPowerBasis {R : Type u} [CommSemi
     simp [Matrix.col_apply]
   simp only [tensorPowerBasis_apply, PiTensorProduct.map_tprod, hcol,
     MultilinearMap.map_sum_finset, MultilinearMap.map_smul_univ]
-  simp
+  simp [Matrix.kroneckerPower_eq_kroneckerPi]
 
 /-- **The matrix of `A^{⊗d}` in the monomial basis is the Kronecker power of `A`.** The matrix of
 `A` acting in every tensor factor of `(Rⁿ)^{⊗d}`, in the basis `TauCeti.tensorPowerBasis`, is

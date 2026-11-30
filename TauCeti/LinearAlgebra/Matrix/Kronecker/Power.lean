@@ -32,6 +32,8 @@ diagonal, and that of the matrix of an equivalence `f` is the matrix of the equi
 
 ## Main results
 
+* `Matrix.kroneckerPower_eq_kroneckerPi`: expresses `kroneckerPower` as a constant-family
+  `TauCeti.kroneckerPi`.
 * `Matrix.reindex_kroneckerPower`: the Kronecker power commutes with reindexing.
 * `Matrix.transpose_kroneckerPower_mul_self`: the Kronecker power of a matrix with `Aᵀ * A = 1`
   satisfies the same identity.
@@ -53,8 +55,13 @@ variable {R : Type*} {l m n : Type*} (κ : Type*)
 `κ → m` and columns indexed by `κ → n` whose `(v, u)` entry is `∏ i, A (v i) (u i)`, the matrix of
 `A` acting in every factor of the `κ`-indexed tensor power. This is the constant-family special
 case of `TauCeti.kroneckerPi`. -/
-abbrev kroneckerPower [CommMonoid R] [Fintype κ] (A : Matrix m n R) : Matrix (κ → m) (κ → n) R :=
+def kroneckerPower [CommMonoid R] [Fintype κ] (A : Matrix m n R) : Matrix (κ → m) (κ → n) R :=
   TauCeti.kroneckerPi fun _ : κ ↦ A
+
+/-- The Kronecker power is the constant-family special case of `TauCeti.kroneckerPi`. -/
+theorem kroneckerPower_eq_kroneckerPi [CommMonoid R] [Fintype κ] (A : Matrix m n R) :
+    A.kroneckerPower κ = TauCeti.kroneckerPi fun _ : κ ↦ A := by
+  rfl
 
 variable {κ}
 
@@ -65,14 +72,14 @@ theorem reindex_kroneckerPower [CommMonoid R] [Fintype κ] {m' n' : Type*}
     Matrix.reindex (Equiv.piCongrRight fun _ : κ => eₘ) (Equiv.piCongrRight fun _ : κ => eₙ)
         (A.kroneckerPower κ) =
       (Matrix.reindex eₘ eₙ A).kroneckerPower κ := by
-  ext v u
-  simp [TauCeti.kroneckerPi_apply]
+  simp only [kroneckerPower_eq_kroneckerPi, TauCeti.reindex_kroneckerPi]
 
 /-- The Kronecker power of a matrix `A` with `Aᵀ * A = 1` satisfies the same identity. -/
 theorem transpose_kroneckerPower_mul_self [CommSemiring R] [Fintype n] [DecidableEq n]
     [Fintype κ] [DecidableEq κ] {A : Matrix n n R} (hA : Aᵀ * A = 1) :
     (A.kroneckerPower κ)ᵀ * A.kroneckerPower κ = 1 := by
-  rw [← TauCeti.kroneckerPi_transpose, ← TauCeti.kroneckerPi_mul, hA, TauCeti.kroneckerPi_one]
+  rw [kroneckerPower_eq_kroneckerPi, TauCeti.transpose_kroneckerPi, ← TauCeti.kroneckerPi_mul, hA,
+    TauCeti.kroneckerPi_one]
 
 /-- **The Kronecker power is the matrix of the tensor power.** The matrix of `A` acting in every
 factor of the `κ`-indexed tensor power of `m → R`, in the monomial basis built from the standard
@@ -84,7 +91,7 @@ theorem toMatrix_piTensorProductMap_mulVecLin [CommSemiring R] [Fintype m] [Deci
         (PiTensorProduct.map fun _ : κ => A.mulVecLin) =
       A.kroneckerPower κ := by
   ext v u
-  simp [LinearMap.toMatrix_apply]
+  simp [LinearMap.toMatrix_apply, kroneckerPower_eq_kroneckerPi]
 
 /-- **Commuting with the Kronecker power of a monomial matrix.** Let `A` be the monomial matrix
 sending the `y`-th basis vector to `d y` times the `π y`-th one, so `A x y = d y` when `x = π y`
@@ -103,7 +110,7 @@ theorem apply_comp_mul_prod_of_commute_kroneckerPower [CommSemiring R] [Fintype 
   have hK (w x : κ → m) :
       (Matrix.of fun x y => if x = π y then d y else 0).kroneckerPower κ w x =
         if w = π ∘ x then ∏ i, d (x i) else 0 := by
-    simp [Finset.prod_ite_zero, funext_iff]
+    simp [kroneckerPower_eq_kroneckerPi, Finset.prod_ite_zero, funext_iff]
   have h := congrFun (congrFun hM.eq (π ∘ v)) u
   have hinj (w : κ → m) : (π ∘ v = π ∘ w) ↔ v = w := π.injective.comp_left.eq_iff
   simp only [Matrix.mul_apply, hK, mul_ite, mul_zero, ite_mul, zero_mul, hinj] at h
@@ -114,7 +121,7 @@ the index function `v`. -/
 theorem kroneckerPower_diagonal [CommMonoidWithZero R] [DecidableEq n] [Fintype κ] (d : n → R) :
     (diagonal d).kroneckerPower κ = diagonal fun v : κ → n => ∏ i, d (v i) := by
   ext v u
-  simp [diagonal_apply, Finset.prod_ite_zero, funext_iff]
+  simp [kroneckerPower_eq_kroneckerPi, diagonal_apply, Finset.prod_ite_zero, funext_iff]
 
 /-- The Kronecker power of the matrix of an equivalence `f : m ≃ n` is the matrix of the
 equivalence `v ↦ f ∘ v` it induces on the index functions. -/
@@ -124,6 +131,6 @@ theorem kroneckerPower_toMatrix_toPEquiv [CommMonoidWithZero R] [DecidableEq n] 
     (f.toPEquiv.toMatrix : Matrix m n R).kroneckerPower κ =
       (Equiv.piCongrRight fun _ : κ => f).toPEquiv.toMatrix := by
   ext v u
-  simp [Fintype.prod_boole, funext_iff]
+  simp [kroneckerPower_eq_kroneckerPi, Fintype.prod_boole, funext_iff]
 
 end Matrix

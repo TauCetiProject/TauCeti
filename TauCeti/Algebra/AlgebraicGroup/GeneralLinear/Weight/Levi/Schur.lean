@@ -71,7 +71,7 @@ theorem blockSchurMap_aeval (w : n → α) (y : n × n → R) :
       ((weightLeviPolynomialGenericMatrix R w).map (eval (y ∘ Subtype.val))).kroneckerPower
         (Fin d) := by
   ext a b
-  simp [eval_rename, TauCeti.kroneckerPi_apply]
+  simp [eval_rename, kroneckerPower_eq_kroneckerPi]
 
 variable [Fintype n] [DecidableEq n] {W : Type*} [CommRing W]
 

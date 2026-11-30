@@ -416,8 +416,8 @@ private theorem relation_transvection
   have h := congrFun (congrFun (hM _ (SymplecticGroup.fromBlocks_upper_mem
     (B := Matrix.single i₀ i₀ (1 : K)) (by simp))).eq ![Sum.inl i₀, Sum.inl i₀])
     ![Sum.inl i₀, Sum.inr i₀]
-  simp only [Matrix.mul_apply, TauCeti.kroneckerPi_apply, Fin.prod_univ_two,
-    Fintype.sum_finTwoArrow,
+  simp only [Matrix.mul_apply, kroneckerPower_eq_kroneckerPi, TauCeti.kroneckerPi_apply,
+    Fin.prod_univ_two, Fintype.sum_finTwoArrow,
     Fintype.sum_sum_type, Matrix.cons_val_zero, Matrix.cons_val_one, fromBlocks_apply₁₁,
     fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂, Matrix.one_apply,
     Matrix.single_apply, Matrix.zero_apply] at h
@@ -445,8 +445,8 @@ private theorem relation_mixed
   have hc := (hM _ (SymplecticGroup.fromBlocks_upper_mem hB)).eq
   have h₁ := congrFun (congrFun hc ![Sum.inl i₀, Sum.inl j₀]) ![Sum.inl i₀, Sum.inr i₀]
   have h₂ := congrFun (congrFun hc ![Sum.inl j₀, Sum.inl i₀]) ![Sum.inl i₀, Sum.inr i₀]
-  simp only [Matrix.mul_apply, TauCeti.kroneckerPi_apply, Fin.prod_univ_two,
-    Fintype.sum_finTwoArrow,
+  simp only [Matrix.mul_apply, kroneckerPower_eq_kroneckerPi, TauCeti.kroneckerPi_apply,
+    Fin.prod_univ_two, Fintype.sum_finTwoArrow,
     Fintype.sum_sum_type, Matrix.cons_val_zero, Matrix.cons_val_one, fromBlocks_apply₁₁,
     fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂, Matrix.one_apply,
     Matrix.add_apply, Matrix.single_apply, Matrix.zero_apply] at h₁ h₂
