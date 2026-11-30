@@ -138,6 +138,11 @@ theorem mem_circleCellGrading_iff {j : ℤ} {x : R × R} :
   rw [circleCellGrading, Submodule.mem_prod]
   split_ifs <;> simp_all
 
+/-- The cellular chains of the circle have no nonzero piece of degree `j ∉ {0, 1}`. -/
+theorem circleCellGrading_eq_bot {j : ℤ} (h0 : j ≠ 0) (h1 : j ≠ 1) :
+    circleCellGrading R j = ⊥ := by
+  simp [circleCellGrading, h0, h1]
+
 variable (R) in
 /-- **The cellular boundary of the circle with coefficients in a rank-one local system** of
 monodromy `u = ±1`. With one vertex `v`, one positively oriented edge `e` and coefficient frames
@@ -200,7 +205,7 @@ theorem circleCellGradingEquiv_apply (i : Fin 2) {j : ℤ} (h : (i : ℤ) = j)
   (rfl)
 
 @[simp]
-theorem coe_circleCellGradingEquiv_symm_apply (i : Fin 2) {j : ℤ} (h : (i : ℤ) = j) (r : R) :
+theorem circleCellGradingEquiv_symm_apply_coe (i : Fin 2) {j : ℤ} (h : (i : ℤ) = j) (r : R) :
     ((circleCellGradingEquiv i h).symm r : R × R) = ![(r, 0), (0, r)] i :=
   (rfl)
 
@@ -245,6 +250,11 @@ system of monodromy `u`. -/
 theorem circleMappingTorus_boundary_one :
     (circleMappingTorus R u).boundary 1 = circleCellBoundary R u :=
   congrFun (ofBoundary_boundary ..) 1
+
+/-- With trivial monodromy, the torus, the cellular boundaries of both circles vanish. -/
+theorem circleMappingTorus_one_boundary_eq_zero (C : Fin 2) :
+    (circleMappingTorus R 1).boundary C = 0 := by
+  fin_cases C <;> simp
 
 @[simp]
 theorem circleMappingTorus_pushforward (C D : Fin 2) :

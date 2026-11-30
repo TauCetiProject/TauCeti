@@ -99,27 +99,6 @@ theorem circleMappingTorus_mem_band_iff_eq (C D : Fin 2) :
       D = C := by
   rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff, Nat.cast_inj, Fin.val_inj]
 
-/-- **The Bott complex of a set of circles of the model vanishes off the cells.** It is zero in
-total degree `k` when neither the vertex, in chain degree `0`, nor the edge, in chain degree `1`,
-of any circle `C` of the set has total degree `k = j + λ_C`. -/
-theorem isZero_chainComplexOn_X_circleMappingTorus (p : Fin 2 → Prop) [DecidablePred p]
-    (hp : ∀ C E D, p C → p D → ¬p E →
-      (circleMappingTorus R u).pushforward E D ∘ₗ (circleMappingTorus R u).pushforward C E = 0)
-    {k : ℤ} (h : ∀ C, p C → k - ((C : ℕ) : ℤ) ≠ 0 ∧ k - ((C : ℕ) : ℤ) ≠ 1) :
-    IsZero (((circleMappingTorus R u).chainComplexOn p hp (circleMappingTorus_boundary_mem u)
-      (circleMappingTorus_pushforward_mem u)).X k) := by
-  have hzero {x : Fin 2 → R × R} (hx : x ∈ ((circleMappingTorus R u).restrict p hp).totalDegree
-      (restrictGrading p fun _ ↦ circleCellGrading R) k) : x = 0 := by
-    refine funext fun C ↦ ?_
-    have hxC := (mem_totalDegree_iff _ _).1 hx C
-    by_cases hC : p C
-    · rw [restrictGrading_of_pos _ hC, restrict_rank, circleMappingTorus_rank,
-        mem_circleCellGrading_iff] at hxC
-      exact Prod.ext (hxC.1 (h C hC).1) (hxC.2 (h C hC).2)
-    · exact eq_zero_of_mem_restrictGrading _ hxC hC
-  exact @ModuleCat.isZero_of_subsingleton _ _ _
-    ⟨fun x y ↦ Subtype.ext ((hzero x.property).trans (hzero y.property).symm)⟩
-
 variable (R) in
 /-- **The critical-value spectral sequence of the model** of `cos θ` on the mapping torus with
 monodromy `u`, for the levels `0` of `C₀` and `1` of `C₁` and the cut values `q - 1`. -/
@@ -137,14 +116,15 @@ theorem isZero_circleMappingTorusSpectralSequence_page_two_X (pq : ℤ × ℤ) (
     IsZero (((circleMappingTorusSpectralSequence R u).page 2).X pq) := by
   refine IsZero.of_iso (ShortComplex.isZero_homology_of_isZero_X₂ _ ?_)
     ((circleMappingTorus R u).spectralSequenceFirstPageXIso _ _ _ _ _ pq _ (neg_neg _).symm)
-  refine isZero_chainComplexOn_X_circleMappingTorus u _ _ fun C hC ↦ ?_
+  refine (circleMappingTorus R u).isZero_chainComplexOn_X _ _ (circleMappingTorus_boundary_mem u)
+    (circleMappingTorus_pushforward_mem u) fun C hC ↦ ?_
   rw [intCast_mem_Ioc_sub_one_add_one_sub_one_iff] at hC
   obtain ⟨p, q⟩ := pq
-  simp only [ne_eq, Prod.mk.injEq] at h₀ h₁ h₂ h₃ hC ⊢
-  fin_cases C <;> simp at hC ⊢ <;> omega
+  simp only [ne_eq, Prod.mk.injEq] at h₀ h₁ h₂ h₃ hC
+  refine circleCellGrading_eq_bot ?_ ?_ <;> fin_cases C <;> simp at hC ⊢ <;> omega
 
 /-- The first page of the model vanishes outside the bands `0` and `1` of the two circles. -/
-theorem isZero_circleMappingTorusSpectralSequence_page_two_X_of_band (pq : ℤ × ℤ)
+theorem isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne (pq : ℤ × ℤ)
     (h : pq.2 ≠ 0 ∧ pq.2 ≠ 1) :
     IsZero (((circleMappingTorusSpectralSequence R u).page 2).X pq) :=
   isZero_circleMappingTorusSpectralSequence_page_two_X u pq
@@ -211,14 +191,15 @@ theorem circleMappingTorusSpectralSequence_degeneratesAt :
         simpa using h
       · refine (circleMappingTorusSpectralSequence R u).page_d_eq_zero_of_le le_rfl ?_ 2 le_rfl
         by_cases hq₀ : q = 0
-        · exact Or.inr (isZero_circleMappingTorusSpectralSequence_page_two_X_of_band u _
+        · exact Or.inr (isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u _
             (by simp only; omega))
-        · exact Or.inl (isZero_circleMappingTorusSpectralSequence_page_two_X_of_band u _ ⟨hq₀, hq⟩)
+        · exact Or.inl
+            (isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u _ ⟨hq₀, hq⟩)
     · refine (circleMappingTorusSpectralSequence R u).page_d_eq_zero_of_le le_rfl ?_ r hr
       by_cases hq : q = 0 ∨ q = 1
-      · exact Or.inr (isZero_circleMappingTorusSpectralSequence_page_two_X_of_band u _
+      · exact Or.inr (isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u _
           (by simp only; omega))
-      · exact Or.inl (isZero_circleMappingTorusSpectralSequence_page_two_X_of_band u _
+      · exact Or.inl (isZero_circleMappingTorusSpectralSequence_page_two_X_of_snd_ne u _
           (by simp only; omega))
   · exact HomologicalComplex.shape _ _ _ hrel
 
@@ -239,11 +220,6 @@ theorem isZero_circleMappingTorusSpectralSequence_page_X (r : ℤ) (hr : 2 ≤ r
     (isZero_circleMappingTorusSpectralSequence_page_two_X u pq h₀ h₁ h₂ h₃) r hr
 
 /-! ### The torus -/
-
-/-- With trivial monodromy, the torus, the cellular boundaries of both circles vanish. -/
-theorem circleMappingTorus_one_boundary_eq_zero (C : Fin 2) :
-    (circleMappingTorus R 1).boundary C = 0 := by
-  fin_cases C <;> simp
 
 variable (R) in
 /-- **The first page of the torus model** at `(p, q)`, with `p + q = -n`, is the module of
@@ -289,6 +265,17 @@ theorem circleMappingTorusFirstPageEquiv_apply (C i : Fin 2) (pq : ℤ × ℤ) (
       (circleMappingTorus_mem_band_iff_eq C) (j := i) (by simp [hn])
       ((circleMappingTorusFirstPageXIsoX R _ n (by ring)).hom.hom x)))
 
+/-- The class on the first page of the torus model at the cell `i` of `C` corresponding to `a : R`
+is that of the chain of the band with coefficient `a` on that cell. -/
+theorem circleMappingTorusFirstPageEquiv_symm_apply (C i : Fin 2) (pq : ℤ × ℤ) (n : ℤ)
+    (hn : n = (i : ℤ) + (C : ℤ)) (hpq : pq = (-n - (C : ℤ), (C : ℤ))) (a : R) :
+    (circleMappingTorusFirstPageEquiv R C i pq n hn hpq).symm a =
+      (circleMappingTorusFirstPageXIsoX R pq n (by rw [hpq]; ring)).inv.hom
+        (((circleMappingTorus R 1).restrictTotalDegreeEquiv _ _ (C := C)
+          (by subst hpq; exact circleMappingTorus_mem_band_iff_eq C) (j := i)
+          (by simp [hn])).symm ((circleCellGradingEquiv i rfl).symm a)) :=
+  (rfl)
+
 variable (R) in
 /-- **`E^∞` of the torus model at a cell.** On every page `r ≥ 2` the object at the position
 `pq = (-n - C, C)` of the cell `i` of the circle `C` is `R`, by the coefficient of that cell on the
@@ -308,6 +295,15 @@ theorem circleMappingTorusPageEquiv_apply (C i : Fin 2) (pq : ℤ × ℤ) (n : �
     circleMappingTorusPageEquiv R C i pq n hn hpq r hr x =
       circleMappingTorusFirstPageEquiv R C i pq n hn hpq
         ((circleMappingTorusPageXIso R 1 r hr pq).hom.hom x) :=
+  (rfl)
+
+@[simp]
+theorem circleMappingTorusPageEquiv_symm_apply (C i : Fin 2) (pq : ℤ × ℤ) (n : ℤ)
+    (hn : n = (i : ℤ) + (C : ℤ)) (hpq : pq = (-n - (C : ℤ), (C : ℤ))) (r : ℤ) (hr : 2 ≤ r)
+    (a : R) :
+    (circleMappingTorusPageEquiv R C i pq n hn hpq r hr).symm a =
+      (circleMappingTorusPageXIso R 1 r hr pq).inv.hom
+        ((circleMappingTorusFirstPageEquiv R C i pq n hn hpq).symm a) :=
   (rfl)
 
 /-! ### The abutment -/
@@ -370,6 +366,15 @@ theorem circleMappingTorusGradedEquiv_apply (C i : Fin 2) (pq : ℤ × ℤ) (n :
       circleMappingTorusPageEquiv R C i pq n hn hpq 3 (by norm_num)
         ((circleMappingTorusPageXIsoGraded R 1 3 (by norm_num) pq
           (by subst hpq; fin_cases C <;> simp) (by subst hpq; fin_cases C <;> simp)).inv.hom x) :=
+  (rfl)
+
+@[simp]
+theorem circleMappingTorusGradedEquiv_symm_apply (C i : Fin 2) (pq : ℤ × ℤ) (n : ℤ)
+    (hn : n = (i : ℤ) + (C : ℤ)) (hpq : pq = (-n - (C : ℤ), (C : ℤ))) (a : R) :
+    (circleMappingTorusGradedEquiv R C i pq n hn hpq).symm a =
+      (circleMappingTorusPageXIsoGraded R 1 3 (by norm_num) pq
+          (by subst hpq; fin_cases C <;> simp) (by subst hpq; fin_cases C <;> simp)).hom.hom
+        ((circleMappingTorusPageEquiv R C i pq n hn hpq 3 (by norm_num)).symm a) :=
   (rfl)
 
 end BottChainData
