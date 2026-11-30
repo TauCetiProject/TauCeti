@@ -48,22 +48,24 @@ section Antipode
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
   (D : CartanDatum ι X Y) (q : K)
 
-/-- `(-(Kᵢ⁻¹ Eᵢ))^(n) = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n))`. -/
-theorem quantumDividedPower_neg_simpleKInv_mul_e (i : ι) (n : ℕ) :
-    quantumDividedPower (q ^ D.symmetrizer i) (-(simpleKInv D q i * e D q i)) n =
+/-- `(-(Kᵢ⁻¹ Eᵢ))^(n) = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n))` at arbitrary divided-power
+parameter `q' : K`. -/
+theorem quantumDividedPower_neg_simpleKInv_mul_e (q' : K) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (-(simpleKInv D q i * e D q i)) n =
       ((-1 : K) ^ n * (q ^ D.symmetrizer i) ^ (n * (n - 1))) •
-        (simpleKInv D q i ^ n * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) := by
+        (simpleKInv D q i ^ n * quantumDividedPower q' (e D q i) n) := by
   have hcomm : e D q i * simpleKInv D q i =
       (q ^ D.symmetrizer i) ^ 2 • (simpleKInv D q i * e D q i) := by
     rw [e_mul_simpleKInv, D.cartan_apply_self, zpow_two, ← pow_two]
   rw [← neg_one_smul K (simpleKInv D q i * e D q i), quantumDividedPower_smul,
     quantumDividedPower_mul_of_mul_eq_sq_smul_mul _ hcomm, smul_smul]
 
-/-- `(-(Fᵢ Kᵢ))^(n) = ((-1)^n qᵢ^(-n(n - 1))) • (Fᵢ^(n) Kᵢ^n)`. -/
-theorem quantumDividedPower_neg_f_mul_simpleK (i : ι) (n : ℕ) :
-    quantumDividedPower (q ^ D.symmetrizer i) (-(f D q i * simpleK D q i)) n =
+/-- `(-(Fᵢ Kᵢ))^(n) = ((-1)^n qᵢ^(-n(n - 1))) • (Fᵢ^(n) Kᵢ^n)` at arbitrary divided-power
+parameter `q' : K`. -/
+theorem quantumDividedPower_neg_f_mul_simpleK (q' : K) (i : ι) (n : ℕ) :
+    quantumDividedPower q' (-(f D q i * simpleK D q i)) n =
       ((-1 : K) ^ n * ((q ^ D.symmetrizer i)⁻¹) ^ (n * (n - 1))) •
-        (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n * simpleK D q i ^ n) := by
+        (quantumDividedPower q' (f D q i) n * simpleK D q i ^ n) := by
   have hcomm : simpleK D q i * f D q i =
       ((q ^ D.symmetrizer i)⁻¹) ^ 2 • (f D q i * simpleK D q i) := by
     rw [simpleK_mul_f, D.cartan_apply_self, zpow_neg, zpow_two, ← pow_two, inv_pow]
@@ -271,6 +273,15 @@ noncomputable def antipodeSqEquiv :
 theorem antipodeSqEquiv_zero : antipodeSqEquiv D (0 : K) = AlgEquiv.refl := by
   apply AlgEquiv.coe_toAlgHom_injective; apply hom_ext <;> intro a <;> simp
 
+/-- At `q ≠ 0`, `antipodeSqEquiv D q` is the diagonal rescaling by `qᵢ⁻²`. -/
+theorem antipodeSqEquiv_eq_rescale (hq : q ≠ 0) :
+    antipodeSqEquiv D q =
+      rescale D q (fun i => (Units.mk0 (q ^ D.symmetrizer i) (pow_ne_zero _ hq))⁻¹ ^ 2) := by
+  rw [antipodeSqEquiv]
+  congr 1
+  funext i
+  simp only [antipodeSqUnit, hq, ↓reduceDIte]
+
 private theorem opComm_antipodeOp_comp_antipodeOp :
     (AlgHom.opComm (antipodeOp D q)).comp (antipodeOp D q) = (antipodeSqEquiv D q).toAlgHom := by
   apply hom_ext <;> intro x <;>
@@ -331,15 +342,6 @@ theorem antipodeLinearEquiv_apply (x : QuantizedEnvelopingAlgebra D q) :
 @[simp] theorem antipodeLinearEquiv_simpleKInv (i : ι) :
     antipodeLinearEquiv D q (simpleKInv D q i) = simpleK D q i := by
   simp [simpleK_def, simpleKInv_def]
-/-- Express `S(Eᵢ)` as `-normalizedE D q i`, unconditionally in `q : K`. -/
-theorem antipodeLinearEquiv_e_eq_neg_normalizedE (i : ι) :
-    antipodeLinearEquiv D q (e D q i) = -normalizedE D q i := by
-  rw [antipodeLinearEquiv_e, normalizedE_def]
-
-/-- Express `S(Fᵢ)` as `-normalizedF D q i`, unconditionally in `q : K`. -/
-theorem antipodeLinearEquiv_f_eq_neg_normalizedF (i : ι) :
-    antipodeLinearEquiv D q (f D q i) = -normalizedF D q i := by
-  rw [antipodeLinearEquiv_f, normalizedF_def]
 
 /-- Applying `antipodeLinearEquiv` twice agrees with `antipodeSqEquiv`. -/
 theorem antipodeLinearEquiv_antipodeLinearEquiv (x : QuantizedEnvelopingAlgebra D q) :
@@ -371,12 +373,15 @@ theorem antipodeLinearEquiv_antipodeLinearEquiv_of_pairing_root {y : Y}
         = x := by rw [antipodeSqEquiv_zero, AlgEquiv.coe_refl, id_eq]
       _ = x * (k D (0 : K) (-y) * k D (0 : K) y) := by rw [k_neg_mul_k, mul_one]
       _ = k D (0 : K) (-y) * x * k D (0 : K) y := by rw [← mul_assoc, hcomm.eq]
-  · have hc : antipodeSqUnit D q = fun i => Units.mk0 q hq ^ D.pairing (D.root i) (-y) := by
+  · have hc : (fun i => (Units.mk0 (q ^ D.symmetrizer i) (pow_ne_zero _ hq))⁻¹ ^ 2) =
+        fun i => Units.mk0 q hq ^ D.pairing (D.root i) (-y) := by
       ext i
-      simp [antipodeSqUnit, hq, hρ i, zpow_neg, zpow_mul]
-      ring
-    rw [antipodeSqEquiv, hc, ← toAlgEquiv_conjAct_kUnitsHom hq (-y)]
-    simp [ConjAct.units_smul_def, mul_assoc]
+      rw [Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val, Units.val_mk0,
+        Units.val_zpow_eq_zpow_val, Units.val_mk0, map_neg, hρ i, zpow_neg, zpow_mul,
+        zpow_natCast, zpow_ofNat, inv_pow, ← pow_mul, ← pow_mul, mul_comm 2]
+    rw [antipodeSqEquiv_eq_rescale D q hq, hc, ← toAlgEquiv_conjAct_kUnitsHom hq (-y)]
+    simp only [MulSemiringAction.toAlgEquiv_apply, ConjAct.units_smul_def,
+      ConjAct.ofConjAct_toConjAct, val_kUnitsHom, val_inv_kUnitsHom, neg_neg, mul_assoc]
 
 /-- `S(ω(S x)) = ω x`, equivalently `ω ∘ S = S⁻¹ ∘ ω`. -/
 theorem antipodeLinearEquiv_chevalleyInvolution_antipodeLinearEquiv
@@ -407,21 +412,21 @@ theorem antipodeLinearEquiv_chevalleyInvolution_antipodeLinearEquiv
     (antipodeLinearEquiv D q).symm (simpleKInv D q i) = simpleK D q i := by
   simp [simpleK_def, simpleKInv_def]
 
-/-- **Antipode of raising divided powers**:
+/-- **Antipode of raising divided powers** at arbitrary divided-power parameter `q' : K`:
 `S(Eᵢ^(n)) = ((-1)^n qᵢ^(n(n - 1))) • (Kᵢ^(-n) Eᵢ^(n))`. -/
-theorem antipodeLinearEquiv_quantumDividedPower_e (i : ι) (n : ℕ) :
-    antipodeLinearEquiv D q (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) =
+theorem antipodeLinearEquiv_quantumDividedPower_e (q' : K) (i : ι) (n : ℕ) :
+    antipodeLinearEquiv D q (quantumDividedPower q' (e D q i) n) =
       ((-1 : K) ^ n * (q ^ D.symmetrizer i) ^ (n * (n - 1))) •
-        (simpleKInv D q i ^ n * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) := by
+        (simpleKInv D q i ^ n * quantumDividedPower q' (e D q i) n) := by
   rw [antipodeLinearEquiv_apply, map_quantumDividedPower, antipodeOp_e, unop_quantumDividedPower,
     MulOpposite.unop_op, quantumDividedPower_neg_simpleKInv_mul_e]
 
-/-- **Antipode of lowering divided powers**:
+/-- **Antipode of lowering divided powers** at arbitrary divided-power parameter `q' : K`:
 `S(Fᵢ^(n)) = ((-1)^n qᵢ^(-n(n - 1))) • (Fᵢ^(n) Kᵢ^n)`. -/
-theorem antipodeLinearEquiv_quantumDividedPower_f (i : ι) (n : ℕ) :
-    antipodeLinearEquiv D q (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n) =
+theorem antipodeLinearEquiv_quantumDividedPower_f (q' : K) (i : ι) (n : ℕ) :
+    antipodeLinearEquiv D q (quantumDividedPower q' (f D q i) n) =
       ((-1 : K) ^ n * ((q ^ D.symmetrizer i)⁻¹) ^ (n * (n - 1))) •
-        (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n * simpleK D q i ^ n) := by
+        (quantumDividedPower q' (f D q i) n * simpleK D q i ^ n) := by
   rw [antipodeLinearEquiv_apply, map_quantumDividedPower, antipodeOp_f, unop_quantumDividedPower,
     MulOpposite.unop_op, quantumDividedPower_neg_f_mul_simpleK]
 

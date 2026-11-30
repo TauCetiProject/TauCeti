@@ -306,9 +306,8 @@ theorem mul_quantumDividedPower_of_mul_eq_smul_mul (q : K) {c : K} {u x : A}
 theorem quantumDividedPower_mul_of_mul_eq_smul_mul (q : K) {c : K} {u x : A}
     (h : x * u = c • (u * x)) (n : ℕ) :
     quantumDividedPower q x n * u = c ^ n • (u * quantumDividedPower q x n) := by
-  have hux : SemiconjBy u (c • x) x := by rw [SemiconjBy, mul_smul_comm, h]
-  rw [quantumDividedPower_def, smul_mul_assoc, ← (hux.pow_right n).eq, smul_pow,
-    mul_smul_comm, mul_smul_comm, smul_comm]
+  rw [quantumDividedPower_def, smul_mul_assoc, pow_mul_of_mul_eq_smul_mul h, mul_smul_comm,
+    smul_comm]
 
 theorem quantumDividedPower_mul_of_mul_eq_sq_smul_mul (q : K) {r : K} {u x : A}
     (h : x * u = r ^ 2 • (u * x)) (n : ℕ) :

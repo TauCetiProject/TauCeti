@@ -855,19 +855,6 @@ noncomputable def chevalleyInvolution :
 @[simp] theorem chevalleyInvolution_simpleKInv (i : ι) :
     chevalleyInvolution D q (simpleKInv D q i) = simpleK D q i := by
   rw [simpleKInv_def, chevalleyInvolution_k, neg_neg, simpleK_def]
-/-- The Chevalley involution exchanges raising and lowering divided powers at the same arbitrary
-parameter `q' : K`, with no genericity assumption on `q` or `q'`. -/
-theorem chevalleyInvolution_quantumDividedPower_e (q' : K) (i : ι) (n : ℕ) :
-    chevalleyInvolution D q (quantumDividedPower q' (e D q i) n) =
-      quantumDividedPower q' (f D q i) n := by
-  simp
-
-/-- The Chevalley involution exchanges lowering and raising divided powers at the same arbitrary
-parameter `q' : K`, with no genericity assumption on `q` or `q'`. -/
-theorem chevalleyInvolution_quantumDividedPower_f (q' : K) (i : ι) (n : ℕ) :
-    chevalleyInvolution D q (quantumDividedPower q' (f D q i) n) =
-      quantumDividedPower q' (e D q i) n := by
-  simp
 @[simp] theorem chevalleyInvolution_symm :
     (chevalleyInvolution D q).symm = chevalleyInvolution D q := by ext; rfl
 @[simp] theorem chevalleyInvolution_chevalleyInvolution (u : QuantizedEnvelopingAlgebra D q) :
