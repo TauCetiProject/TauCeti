@@ -84,6 +84,12 @@ noncomputable def equiv : PadicQuotientTwist χ ≃+ D where
 
 @[simp] theorem val_sub (x y : PadicQuotientTwist χ) : (x - y).val = x.val - y.val := (rfl)
 
+@[simp] theorem val_nsmul (k : ℕ) (x : PadicQuotientTwist χ) : (k • x).val = k • x.val :=
+  map_nsmul (equiv χ) k x
+
+@[simp] theorem val_zsmul (k : ℤ) (x : PadicQuotientTwist χ) : (k • x).val = k • x.val :=
+  map_zsmul (equiv χ) k x
+
 instance : TopologicalSpace (PadicQuotientTwist χ) := ⊥
 
 instance : DiscreteTopology (PadicQuotientTwist χ) := ⟨rfl⟩
