@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Topology.VectorBundle.Coordinates
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -140,5 +141,29 @@ theorem DensityBundle.baseSet_trivializationAt [IsManifold I 1 M] (x : M) :
     (trivializationAt ℝ (DensityBundle I M) x).baseSet = (chartAt H x).source := by
   rw [Density.trivializationAt_eq, Trivialization.density_baseSet,
     TangentBundle.trivializationAt_baseSet]
+
+variable {I} in
+/-- The preferred density frames change by the absolute determinant of the tangent coordinate
+change: reading in the frame at `x₁` the density equal to `1` in the frame at `x₂`. -/
+theorem densityBundle_coordChangeL_apply_one [IsManifold I 1 M] {x₁ x₂ p : M}
+    (hp : p ∈ (chartAt H x₁).source ∩ (chartAt H x₂).source) :
+    (trivializationAt ℝ (DensityBundle I M) x₂).coordChangeL ℝ
+        (trivializationAt ℝ (DensityBundle I M) x₁) p 1 =
+      |(tangentCoordChange I x₁ x₂ p).det| := by
+  have hp' : p ∈ (trivializationAt ℝ (DensityBundle I M) x₂).baseSet ∩
+      (trivializationAt ℝ (DensityBundle I M) x₁).baseSet := by
+    simpa [DensityBundle.baseSet_trivializationAt] using And.symm hp
+  -- The preferred density frames are the density frames of the preferred tangent frames.
+  have h := congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L 1) (Trivialization.density_coordChangeL
+    (trivializationAt E (TangentSpace I) x₂) (trivializationAt E (TangentSpace I) x₁) (x := p)
+    (by simpa using hp'))
+  simp only [ContinuousLinearEquiv.coe_coe, Trivialization.densityCoordChange_apply,
+    mul_one] at h
+  simp only [Density.trivializationAt_eq]
+  refine h.trans ?_
+  congr 2
+  have hB := (tangentBundleCore I M).trivializationAt_coordChangeL (α := x₁) (β := x₂) (x := p) hp
+  rw [tangentBundleCore_indexAt, tangentBundleCore_indexAt] at hB
+  exact congrArg (fun L : E →L[ℝ] E ↦ (L : E →ₗ[ℝ] E)) hB
 
 end TauCeti

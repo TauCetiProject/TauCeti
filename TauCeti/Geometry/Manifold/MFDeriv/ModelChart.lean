@@ -78,7 +78,9 @@ open set.
   the transition from a chart to itself is the identity on the chart target.
 * `OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm_eq_zero_iff`: in an open partial
   homeomorphism `c` into a real Hilbert space, smooth with smooth inverse, a covector at a point of
-  the source is read as zero exactly when it is zero.
+  the source is read as zero exactly when it is zero, and
+  `OpenPartialHomeomorph.toDual_symm_comp_mfderiv_symm`: the covector `⟪η, ·⟫ ∘ dc_x` is read in
+  `c` as `η`.
 * `OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm`: for a map `f` read in
   open partial homeomorphisms `c`, `c'` into real Hilbert spaces, the transpose of the derivative of
   `c' ∘ f ∘ c⁻¹` pulls a covector `η` read in `c'` back to `η ∘ df` read in `c`.
@@ -565,6 +567,20 @@ theorem toDual_symm_comp_mfderiv_symm_eq_zero_iff (c : OpenPartialHomeomorph M V
     fun h ↦ by subst h; exact ContinuousLinearMap.zero_comp _⟩
   rw [← c.mfderiv_symm_apply_mfderiv_apply hx hcx hcsx v]
   exact congr($h (mfderiv IV 𝓘(ℝ, V) c x v))
+
+/-- **Covectors read in a chart.** In an open partial homeomorphism `c` into a real Hilbert space,
+differentiable at `x ∈ c.source` with inverse differentiable at `c x`, the covector
+`⟪η, ·⟫ ∘ dc_x` at `x` is read in `c` as the vector `η`. -/
+theorem toDual_symm_comp_mfderiv_symm (c : OpenPartialHomeomorph M V) {x : M} (hx : x ∈ c.source)
+    (hc : MDifferentiableAt IV 𝓘(ℝ, V) c x) (hcs : MDifferentiableAt 𝓘(ℝ, V) IV c.symm (c x))
+    (η : V) :
+    (toDual ℝ V).symm (((toDual ℝ V η : V →L[ℝ] ℝ) ∘L mfderiv IV 𝓘(ℝ, V) c x) ∘L
+      mfderiv 𝓘(ℝ, V) IV c.symm (c x)) = η := by
+  refine (toDual ℝ V).symm_apply_eq.2 (ContinuousLinearMap.ext fun w ↦ ?_)
+  have h := c.mfderiv_apply_mfderiv_symm_apply (c.map_source hx) (by rwa [c.left_inv hx]) hcs w
+  rw [c.left_inv hx] at h
+  -- The composite is evaluated through `TangentSpace IV x = V`.
+  exact congrArg (toDual ℝ V η) h
 
 /-- **Covectors along a map, read in charts.** For a map `f : M → N`, open partial homeomorphisms
 `c` at `x` and `c'` at `f x` into real Hilbert spaces, and a covector `η` at `f x`, the transpose of

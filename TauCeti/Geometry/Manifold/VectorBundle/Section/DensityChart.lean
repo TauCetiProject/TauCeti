@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Density
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
 # Distributions read in preferred density charts
@@ -39,12 +38,13 @@ such as pullback along smooth maps, glue to operations on `M`.
 
 * `TauCeti.densityChart`: the preferred density chart at a point, with its smoothness and the
   derivative of the transitions (`TauCeti.fderiv_densityChart_symm_trans`).
-* `TauCeti.toDual_symm_comp_mfderiv_densityChart_symm`: covectors `η ∘ D c(p)` are read in the
-  chart `c` as `η`.
 * `TauCeti.BundleTest.densityChartComponent`: the reading of a distribution in the preferred
   density chart at a point.
 * `TauCeti.BundleTest.restrictCLM_densityChartComponent`: readings in two preferred density charts
   differ by the pullback along the chart transition.
+* `TauCeti.BundleTest.restrictCLM_densityChartComponent_congr`,
+  `TauCeti.BundleTest.isVanishingOn_sub_of_restrictCLM_densityChartComponent_eq`: functionals agree
+  on the density tests supported in an open set exactly when their readings agree there.
 
 ## References
 
@@ -69,30 +69,6 @@ section DensityChart
 variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-
-omit [I.Boundaryless] [IsManifold I ∞ M] in
-/-- The preferred density frames change by the absolute determinant of the tangent coordinate
-change: reading in the frame at `x₁` the density equal to `1` in the frame at `x₂`. -/
-theorem densityBundle_coordChangeL_apply_one [IsManifold I 1 M] {x₁ x₂ p : M}
-    (hp : p ∈ (chartAt H x₁).source ∩ (chartAt H x₂).source) :
-    (trivializationAt ℝ (DensityBundle I M) x₂).coordChangeL ℝ
-        (trivializationAt ℝ (DensityBundle I M) x₁) p 1 =
-      |(tangentCoordChange I x₁ x₂ p).det| := by
-  have hp' : p ∈ (trivializationAt ℝ (DensityBundle I M) x₂).baseSet ∩
-      (trivializationAt ℝ (DensityBundle I M) x₁).baseSet := by
-    simpa [DensityBundle.baseSet_trivializationAt] using And.symm hp
-  -- The preferred density frames are the density frames of the preferred tangent frames.
-  have h := congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L 1) (Trivialization.density_coordChangeL
-    (trivializationAt E (TangentSpace I) x₂) (trivializationAt E (TangentSpace I) x₁) (x := p)
-    (by simpa using hp'))
-  simp only [ContinuousLinearEquiv.coe_coe, Trivialization.densityCoordChange_apply,
-    mul_one] at h
-  simp only [Density.trivializationAt_eq]
-  refine h.trans ?_
-  congr 2
-  have hB := (tangentBundleCore I M).trivializationAt_coordChangeL (α := x₁) (β := x₂) (x := p) hp
-  rw [tangentBundleCore_indexAt, tangentBundleCore_indexAt] at hB
-  exact congrArg (fun L : E →L[ℝ] E ↦ (L : E →ₗ[ℝ] E)) hB
 
 variable (I M) in
 /-- The **preferred density chart** of `M` at `x`: the preferred chart at `x`, read in the model
@@ -136,22 +112,6 @@ theorem mdifferentiableAt_densityChart_symm {x : M} {z : E} (hz : z ∈ (density
     MDifferentiableAt 𝓘(ℝ, E) I (densityChart I M x).symm z :=
   ((contMDiffOn_densityChart_symm x).mdifferentiableOn (by simp) _ hz).mdifferentiableAt
     ((densityChart I M x).open_target.mem_nhds hz)
-
-/-- **Covectors read in a preferred density chart.** The covector `η ∘ D c(p)` at a point `p` of
-the source of the preferred density chart `c` at `x` is read in `c` as the vector `η`. -/
-theorem toDual_symm_comp_mfderiv_densityChart_symm {x p : M}
-    (hp : p ∈ (densityChart I M x).source) (η : E) :
-    (InnerProductSpace.toDual ℝ E).symm
-      (((InnerProductSpace.toDual ℝ E η : E →L[ℝ] ℝ) ∘L mfderiv I 𝓘(ℝ, E) (densityChart I M x) p)
-        ∘L mfderiv 𝓘(ℝ, E) I (densityChart I M x).symm (densityChart I M x p)) = η := by
-  set c := densityChart I M x
-  refine (InnerProductSpace.toDual ℝ E).symm_apply_eq.2 (ContinuousLinearMap.ext fun w ↦ ?_)
-  have h := c.mfderiv_apply_mfderiv_symm_apply (c.map_source hp)
-    (by rw [c.left_inv hp]; exact mdifferentiableAt_densityChart hp)
-    (mdifferentiableAt_densityChart_symm (c.map_source hp)) w
-  rw [c.left_inv hp] at h
-  -- The composite is evaluated through `TangentSpace I p = E`.
-  exact congrArg (InnerProductSpace.toDual ℝ E η) h
 
 /-- The transition `κ = c₁ ∘ c₂⁻¹` between two preferred density charts is smooth. -/
 theorem contDiffOn_densityChart_symm_trans (x₁ x₂ : M) :
@@ -256,6 +216,50 @@ theorem densityChartComponent_apply (T : BundleTest I ℝ (DensityBundle I M) �
         (contMDiffOn_densityChart x) (densityChart_source_subset x)
         (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (1 : ℝ)) φ)) : ℂ) := by
   rw [densityChartComponent_def, Bundle.Trivialization.chartComponent_apply]
+
+/-- Functionals agreeing on the density tests supported in an open set `W` have the same readings
+in the preferred density chart at `x` over `W`. -/
+theorem restrictCLM_densityChartComponent_congr
+    {T T' : BundleTest I ℝ (DensityBundle I M) →L_c[ℝ] ℝ} {W : Set M} (hW : IsOpen W)
+    (h : ∀ s : BundleTest I ℝ (DensityBundle I M), closure {y | s y ≠ 0} ⊆ W → T s = T' s)
+    (x : M) :
+    (restrictCLM (densityChartComponent T x) :
+        𝓓'(⟨(densityChart I M x).target ∩ (densityChart I M x).symm ⁻¹' W,
+          (densityChart I M x).isOpen_inter_preimage_symm hW⟩, ℂ)) =
+      restrictCLM (densityChartComponent T' x) := by
+  have hvan : BundleTest.IsVanishingOn ⇑(T - T') W := BundleTest.isVanishingOn_iff.2 fun s hs ↦ by
+    rw [_root_.sub_apply, h s hs, sub_self]
+  have h' := (trivializationAt ℝ (DensityBundle I M) x).isVanishingOn_chartComponent
+    (densityChart I M x) (contMDiffOn_densityChart x) (densityChart_source_subset x) hvan 1
+  have hle : (⟨(densityChart I M x).target ∩ (densityChart I M x).symm ⁻¹' W,
+      (densityChart I M x).isOpen_inter_preimage_symm hW⟩ : Opens E) ≤
+      ⟨(densityChart I M x).target, (densityChart I M x).open_target⟩ := fun _ hz ↦ hz.1
+  ext φ
+  have hφ := h' (TestFunction.monoCLM ℝ φ) (by
+    rw [TestFunction.coe_monoCLM_of_le le_rfl hle]
+    exact φ.tsupport_subset)
+  rw [Bundle.Trivialization.chartComponent_sub, _root_.sub_apply, sub_eq_zero] at hφ
+  simpa only [restrictCLM_apply, densityChartComponent_def] using hφ
+
+/-- Functionals whose readings in the preferred density chart `c` at `x` agree on an open set `R`
+of the target of `c` agree on the density tests supported in `c⁻¹ R`: their difference vanishes
+there. -/
+theorem isVanishingOn_sub_of_restrictCLM_densityChartComponent_eq
+    {T T' : BundleTest I ℝ (DensityBundle I M) →L_c[ℝ] ℝ} {x : M} {R : Opens E}
+    (hR : R ≤ ⟨(densityChart I M x).target, (densityChart I M x).open_target⟩)
+    (h : (restrictCLM (densityChartComponent T x) : 𝓓'(R, ℂ)) =
+      restrictCLM (densityChartComponent T' x)) :
+    BundleTest.IsVanishingOn ⇑(T - T')
+      ((densityChart I M x).source ∩ densityChart I M x ⁻¹' R) := by
+  refine Bundle.Trivialization.isVanishingOn_of_isVanishingOn_chartDistributionCLM
+    (trivializationAt ℝ (DensityBundle I M) x) (contMDiffOn_densityChart x)
+    (densityChart_source_subset x) (contMDiffOn_densityChart_symm x) R.isOpen fun φ hφ ↦ ?_
+  obtain ⟨φ', rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset hR hφ
+  have h' := congrArg (fun S : 𝓓'(R, ℂ) ↦ (S φ').re) h
+  simp only [restrictCLM_apply, densityChartComponent_apply, Complex.ofReal_re] at h'
+  ext
+  rw [Bundle.Trivialization.chartDistributionCLM_apply_apply, _root_.zero_apply, _root_.sub_apply]
+  exact sub_eq_zero.2 h'
 
 /-- **Distributions transform without a Jacobian factor.** On an open set `B` of the source of the
 transition `κ = c₁ ∘ c₂⁻¹` between the preferred density charts at `x₁` and `x₂`, the reading of a
