@@ -1276,10 +1276,11 @@ theorem IsOpen.prefix {d : G.EarDecomposition H} (hd : d.IsOpen)
 
 private theorem set_graphAfter_eq_union_biUnion {γ : Type*} (d : G.EarDecomposition H)
     (f : Graph α β → Set γ)
-    (hadd : ∀ {K : Graph α β} (e : G.Ear K), f e.add = f K ∪ f e.toGraph)
+    (c : ∀ {K : Graph α β}, G.Ear K → Set γ)
+    (hadd : ∀ {K : Graph α β} (e : G.Ear K), f e.add = f K ∪ c e)
     (i : Fin (d.length + 1)) :
     f (d.graphAfter i) =
-      f d.initial ∪ ⋃ (j : Fin d.length) (_ : j.castSucc < i), f (d.earAt j).2.toGraph := by
+      f d.initial ∪ ⋃ (j : Fin d.length) (_ : j.castSucc < i), c (d.earAt j).2 := by
   induction i using Fin.induction with
   | zero =>
       simp
@@ -1305,7 +1306,8 @@ theorem vertexSet_graphAfter_eq_union_biUnion (d : G.EarDecomposition H)
     (i : Fin (d.length + 1)) :
     V(d.graphAfter i) =
       V(d.initial) ∪ ⋃ (j : Fin d.length) (_ : j.castSucc < i), V((d.earAt j).2.toGraph) :=
-  d.set_graphAfter_eq_union_biUnion vertexSet (fun e ↦ e.vertexSet_add) i
+  d.set_graphAfter_eq_union_biUnion vertexSet (fun e ↦ V(e.toGraph))
+    (fun e ↦ e.vertexSet_add) i
 
 /-- An ear decomposition covers every actual vertex of its final graph by its initial graph and
 displayed ears. -/
@@ -1320,7 +1322,8 @@ theorem edgeSet_graphAfter_eq_union_biUnion (d : G.EarDecomposition H)
     (i : Fin (d.length + 1)) :
     E(d.graphAfter i) =
       E(d.initial) ∪ ⋃ (j : Fin d.length) (_ : j.castSucc < i), E((d.earAt j).2.toGraph) :=
-  d.set_graphAfter_eq_union_biUnion edgeSet (fun e ↦ e.edgeSet_add) i
+  d.set_graphAfter_eq_union_biUnion edgeSet (fun e ↦ E(e.toGraph))
+    (fun e ↦ e.edgeSet_add) i
 
 /-- An ear decomposition covers every actual edge of its final graph by its initial graph and
 displayed ears. -/
@@ -1397,34 +1400,10 @@ theorem vertexSet_graphAfter_eq_union_biUnion_sdiff (d : G.EarDecomposition H)
     (k : Fin (d.length + 1)) :
     V(d.graphAfter k) = V(d.initial) ∪
       ⋃ i : Fin d.length, ⋃ (_ : i.castSucc < k),
-        V((d.earAt i).2.toGraph) \ V((d.earAt i).1) := by
-  let S : Fin (d.length + 1) → Set α := fun i ↦ V(d.graphAfter i)
-  have hS : Monotone S := fun _ _ hij ↦ (d.monotone_graphAfter hij).vertexSet_mono
-  have hprefix : (⋃ j ∈ Finset.Iic k, disjointed S j) = S k := by
-    rw [biUnion_Iic_disjointed, hS.partialSups_eq]
-  calc
-    V(d.graphAfter k) = S k := rfl
-    _ = ⋃ j ∈ Finset.Iic k, disjointed S j := hprefix.symm
-    _ = disjointed S 0 ∪
-        ⋃ i : Fin d.length, ⋃ (_ : i.castSucc < k), disjointed S i.succ := by
-      ext x
-      simp only [Set.mem_iUnion, Finset.mem_Iic, Set.mem_union]
-      constructor
-      · rintro ⟨j, hjk, hx⟩
-        rcases j.eq_zero_or_eq_succ with rfl | ⟨i, rfl⟩
-        · exact Or.inl hx
-        · exact Or.inr ⟨i, Fin.castSucc_lt_iff_succ_le.mpr hjk, hx⟩
-      · rintro (hx | ⟨i, hi, hx⟩)
-        · exact ⟨0, Fin.zero_le _, hx⟩
-        · exact ⟨i.succ, Fin.castSucc_lt_iff_succ_le.mp hi, hx⟩
-    _ = V(d.initial) ∪
-        ⋃ i : Fin d.length, ⋃ (_ : i.castSucc < k),
-          V((d.earAt i).2.toGraph) \ V((d.earAt i).1) := by
-      rw [← bot_eq_zero, disjointed_bot]
-      exact congrArg₂ (· ∪ ·)
-        (by simpa only [S] using (congrArg vertexSet d.initial_eq_graphAfter).symm)
-        (Set.iUnion_congr fun i ↦ Set.iUnion_congr fun _ ↦
-          (d.vertexSet_sdiff_earAt_eq_disjointed i).symm)
+        V((d.earAt i).2.toGraph) \ V((d.earAt i).1) :=
+  d.set_graphAfter_eq_union_biUnion vertexSet
+    (fun {K} e ↦ V(e.toGraph) \ V(K))
+    (fun e ↦ by rw [e.vertexSet_add, Set.union_sdiff_self]) k
 
 /-- The final vertex set is the union of the initial vertex set and the internal vertices of the
 displayed ears. -/
@@ -1444,11 +1423,7 @@ theorem existsUnique_castSucc_lt_and_mem_vertexSet_toGraph_sdiff_earAt
     ∃! i : Fin d.length,
       i.castSucc < k ∧ x ∈ V((d.earAt i).2.toGraph) \ V((d.earAt i).1) := by
   rw [d.vertexSet_graphAfter_eq_union_biUnion_sdiff] at hx
-  have hxears := hx.resolve_left hx0
-  rw [Set.mem_iUnion] at hxears
-  obtain ⟨i, hxears⟩ := hxears
-  rw [Set.mem_iUnion] at hxears
-  obtain ⟨hi, hxi⟩ := hxears
+  obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.mp (hx.resolve_left hx0)
   refine ⟨i, ⟨hi, hxi⟩, fun j hj ↦ ?_⟩
   by_contra hji
   exact Set.disjoint_left.mp (d.pairwise_disjoint_vertexSet_sdiff_earAt hji) hj.2 hxi
