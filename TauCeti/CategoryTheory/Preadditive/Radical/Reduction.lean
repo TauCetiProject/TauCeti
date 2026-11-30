@@ -80,9 +80,7 @@ private theorem ker_mapEndRingHom_radicalQuotient (X : C) :
     RingHom.ker ((jacobsonRadicalIdeal C).quotientFunctor.mapEndRingHom X) =
       Ring.jacobson (End X) := by
   ext f
-  rw [RingHom.mem_ker, End.ext_iff, Functor.mapEndRingHom_apply_asHom, End.zero_asHom,
-    MorphismIdeal.quotientFunctor_map_eq_zero_iff, jacobsonRadicalIdeal_hom,
-    mem_jacobsonRadical_self_iff_mem_jacobson]
+  simp [End.ext_iff, mem_jacobsonRadical_self_iff_mem_jacobson]
 
 /-- Endomorphisms of the image of `X` in the radical quotient form the quotient of
 `End X` by its Jacobson radical. -/

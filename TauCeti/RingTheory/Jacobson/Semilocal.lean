@@ -32,4 +32,8 @@ theorem isSemilocalRing_mulOpposite_iff (R : Type*) [Ring R] :
   rw [isSemilocalRing_iff, isSemilocalRing_iff,
     TauCeti.Ring.isSemisimpleRing_quotient_jacobson_mulOpposite_iff]
 
+/-- The opposite of a semilocal ring is semilocal. -/
+instance (R : Type*) [Ring R] [IsSemilocalRing R] : IsSemilocalRing Rᵐᵒᵖ :=
+  (isSemilocalRing_mulOpposite_iff R).mpr ‹IsSemilocalRing R›
+
 end TauCeti

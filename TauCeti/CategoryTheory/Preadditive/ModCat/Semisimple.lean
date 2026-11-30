@@ -95,7 +95,9 @@ def yonedaSubmoduleOrderIsoRightIdeal [IsVonNeumannRegularCategory C] :
     refine AddSubgroup.mem_iInf.trans ⟨fun h ↦ ?_, fun h g ↦ ?_⟩
     · have h₁ : MulOpposite.op (End.of (𝟙 X ≫ a.unop.asHom)) ∈ I := h (𝟙 X)
       rwa [Category.id_comp] at h₁
-    · exact I.mul_mem_left (MulOpposite.op (End.of g)) h
+    · -- Opposite multiplication reverses the product in `End X`, whose product reverses
+      -- composition. Thus `op (End.of g) * a` is the endomorphism `g ≫ a.unop.asHom` in `I`.
+      exact I.mul_mem_left (MulOpposite.op (End.of g)) h
   map_rel_iff' {S T} := by
     refine ⟨fun h ↦ Submodule.le_def.mpr fun Y f hf ↦ ?_,
       fun h a ha ↦ Submodule.le_def.mp h (op X) ha⟩
