@@ -46,7 +46,7 @@ homomorphism on `K₁(CircleRing k)` is not injective.
 ## References
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
-  Mathematics 145 (2013), Chapter III, Example 1.5.4 (p. 185).
+  Mathematics 145 (2013), Chapter III, Example 1.5.4.
 -/
 
 public section
@@ -102,13 +102,12 @@ See `TauCeti.specialAlgebraicK1_circleRing_ne_bot` for the resulting nontriviali
 theorem circle_rotation_not_stably_elementary {k : Type*} [CommRing k] (f : k →+* ℝ) :
     AlgebraicK1.mk (CircleRing k) 2
       (SpecialLinearGroup.toGL (CircleRing.rotation (k := k))) ≠ 1 := by
-  intro h
-  apply CircleRing.mk_rotation_ne_one
-  have hmap := congrArg (AlgebraicK1.map (CircleRing.map f)) h
-  rw [AlgebraicK1.map_mk, map_one] at hmap
+  refine ne_one_of_map (f := AlgebraicK1.map (CircleRing.map f)) ?_
   -- `AlgebraicK1.map_mk` produces `Units.map (CircleRing.map f).mapMatrix.toMonoidHom`, which is
   -- definitionally `GeneralLinearGroup.map (CircleRing.map f)`.
-  rwa [← GeneralLinearGroup.map, ← SpecialLinearGroup.toGL_map, CircleRing.map_rotation f] at hmap
+  rw [AlgebraicK1.map_mk, ← GeneralLinearGroup.map, ← SpecialLinearGroup.toGL_map,
+    CircleRing.map_rotation f]
+  exact CircleRing.mk_rotation_ne_one
 
 /-- **No identity stabilization of `CircleRing.rotation` is elementary** when `k` admits a ring
 homomorphism `k →+* ℝ`. -/
