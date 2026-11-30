@@ -236,7 +236,8 @@ theorem pow_basis_cyclic_of_lt (a : Kˣ) {i : ℕ} (hi : i < orderOf g) :
     have hj_ord : j < orderOf g := hj_lt.trans hi
     have h1_ord : 1 < orderOf g := by omega
     have hpow := TwoCocycle.cyclic_toFun_pow hg a hj_ord h1_ord
-    simpa [pow_one, show ¬orderOf g ≤ j + 1 by omega] using hpow
+    have hno : ¬ orderOf g ≤ j + 1 := by omega
+    simpa [pow_one, hno] using hpow
   rw [pow_basis_eq_smul_basis, hcoeff, Units.val_one, one_smul]
 
 /-- When `1 < orderOf g`, raising the cyclic generator `u = basis _ g` to `orderOf g` yields the
