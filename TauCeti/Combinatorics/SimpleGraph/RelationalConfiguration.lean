@@ -401,16 +401,6 @@ theorem relationalConfigurationEquiv_symm_restrict (f : V → W)
 
 /-! ### Measurable graph events -/
 
-/-- The graphs whose coded configuration lies in `modelsOf φ` are those satisfying `φ`. -/
-@[simp]
-theorem preimage_toRelationalConfiguration_modelsOf {ι : Type*}
-    (φ : Language.graph.SentenceInf ι) :
-    (toRelationalConfiguration : SimpleGraph V → RelationalConfiguration Language.graph V) ⁻¹'
-        modelsOf φ =
-      {G : SimpleGraph V | @Language.SentenceInf.Realize Language.graph ι φ V G.structure} := by
-  ext G
-  rw [Set.mem_preimage, mem_modelsOf, Set.mem_ofPred_eq, toStructure_toRelationalConfiguration]
-
 /-- **Measurability of infinitary graph formulas.** On a countable vertex type (finite and empty
 types included), the simple graphs realizing an infinitary formula with countable branching at
 fixed valuations of its free and bound variables form a measurable set. -/
@@ -418,10 +408,11 @@ theorem measurableSet_setOf_realize {ι α : Type*} {n : ℕ} [Countable ι] [Co
     (φ : Language.graph.BoundedFormulaInf ι α n) (v : α → V) (xs : Fin n → V) :
     MeasurableSet {G : SimpleGraph V |
       @Language.BoundedFormulaInf.Realize Language.graph ι α V G.structure n φ v xs} := by
-  convert (RelationalConfiguration.measurableSet_setOf_realize (V := V) φ v xs).preimage
-    measurable_toRelationalConfiguration using 1
-  ext G
-  rw [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_ofPred_eq, toStructure_toRelationalConfiguration]
+  have h := (RelationalConfiguration.measurableSet_setOf_realize (V := V) φ v xs).preimage
+    measurable_toRelationalConfiguration
+  rw [Set.preimage_ofPred_eq] at h
+  convert h using 3
+  rw [toStructure_toRelationalConfiguration]
 
 /-- **Measurability of infinitary graph sentences.** On a countable vertex type (finite and empty
 types included), satisfaction of an infinitary sentence with countable branching (in particular of
@@ -430,7 +421,7 @@ theorem measurableSet_setOf_realize_sentenceInf {ι : Type*} [Countable ι] [Cou
     (φ : Language.graph.SentenceInf ι) :
     MeasurableSet {G : SimpleGraph V |
       @Language.SentenceInf.Realize Language.graph ι φ V G.structure} := by
-  rw [← preimage_toRelationalConfiguration_modelsOf]
-  exact (measurableSet_modelsOf (V := V) φ).preimage measurable_toRelationalConfiguration
+  simpa only [Language.SentenceInf.realize_def, Language.FormulaInf.realize_def] using
+    measurableSet_setOf_realize φ Empty.elim default
 
 end SimpleGraph
