@@ -14,8 +14,8 @@ import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 `QuadraticAlgebra.isPrimitiveRoot_omega_gaussian` and
 `QuadraticAlgebra.isPrimitiveRoot_omega_eisenstein` compute the orders of the Gaussian and
-Eisenstein coordinates over a commutative ring where `2 ≠ 0`. The proofs use the prime-power
-order criterion and `TauCeti.isPrimitiveRoot_six_of_sq_eq_sub_one`, respectively.
+Eisenstein coordinates over a commutative ring where `2 ≠ 0`. The Eisenstein result is a
+coordinate case of `TauCeti.isPrimitiveRoot_six_of_sq_eq_sub_one`.
 -/
 
 public section
