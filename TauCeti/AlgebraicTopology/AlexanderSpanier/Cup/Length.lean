@@ -42,6 +42,8 @@ input of the cup-length bound for flows with a Lyapunov function on compact spac
   positive-degree classes vanishes on a union of open sets on which its factors vanish.
 * `TauCeti.AlexanderSpanier.le_cupLength`, `TauCeti.AlexanderSpanier.cupLength_le_iff`,
   `TauCeti.AlexanderSpanier.cupLength_add_le_iff`: the defining bounds of the cup length.
+* `TauCeti.AlexanderSpanier.one_le_cupLength_of_ne_zero`: a nonzero class of positive degree
+  gives cup length at least one.
 
 ## References
 
@@ -95,6 +97,11 @@ positive-degree classes. -/
 theorem le_cupLength {n d : ℕ} {x : cohomology R X Λ d}
     (hx : IsPositiveDegreeCupProduct R X Λ n x) (hx0 : x ≠ 0) : (n : ℕ∞) ≤ cupLength R X Λ :=
   le_iSup₂_of_le (f := fun (n : ℕ) _ ↦ (n : ℕ∞)) n ⟨d, x, hx, hx0⟩ le_rfl
+
+/-- A space with a nonzero cohomology class of positive degree has cup length at least one. -/
+theorem one_le_cupLength_of_ne_zero {d : ℕ} (hd : d ≠ 0) {x : cohomology R X Λ d} (hx : x ≠ 0) :
+    1 ≤ cupLength R X Λ := by
+  exact_mod_cast le_cupLength (.single hd x) hx
 
 /-- The cup length is at most `m` exactly when every nonzero product of positive-degree classes has
 length at most `m`. -/
