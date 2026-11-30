@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Examples.NumberTheory.NumberField.CMType.GaussianRationals
+public import TauCeti.Examples.NumberTheory.NumberField.CMType.GaussianRationals.Basic
 public import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.Norm.Basic
@@ -36,11 +36,11 @@ namespace TauCeti.GaussianRationalsCMType
 /-- `√2` is not in the reflex field `ℚ(I)` of `{i ↦ I}`. -/
 theorem sqrt_two_notMem_reflexField : ((√2 : ℝ) : ℂ) ∉ Φ.reflexField := by
   rw [CMType.reflexField_eq_fieldRange_of_coe_eq_singleton coe_Φ]
-  rintro ⟨c, hc⟩
+  intro h
+  obtain ⟨c, hc⟩ := AlgHom.mem_fieldRange.1 h
   have htr := Φ.typeTrace_add_typeTrace_star_eq_trace c
   rw [CMType.typeTrace_star, CMType.typeTrace_eq_of_coe_eq_singleton coe_Φ] at htr
-  have hc' : φ c = ((√2 : ℝ) : ℂ) := hc
-  rw [hc', Complex.conj_ofReal] at htr
+  rw [← RingHom.toRatAlgHom_apply, hc, Complex.conj_ofReal] at htr
   refine irrational_sqrt_two ⟨Algebra.trace ℚ K c / 2, ?_⟩
   have := congrArg Complex.re htr
   simp only [Complex.add_re, Complex.ofReal_re, eq_ratCast, Complex.ratCast_re] at this
@@ -70,7 +70,8 @@ theorem minpoly_sqrt_two :
   refine (minpoly.eq_of_irreducible_of_monic (irreducible_X_pow_sub_C_of_prime Nat.prime_two
     fun b hb ↦ ?_) ?_ (monic_X_pow_sub_C _ two_ne_zero)).symm
   · have hb' : ((b : ℂ) - (√2 : ℝ)) * ((b : ℂ) + (√2 : ℝ)) = 0 := by
-      have h : (b : ℂ) ^ 2 = 2 := by rw [← IntermediateField.coe_pow, hb]; rfl
+      have h : (b : ℂ) ^ 2 = 2 := by
+        rw [← IntermediateField.coe_pow, hb, ← IntermediateField.algebraMap_apply, map_ofNat]
       have h2 : ((√2 : ℝ) : ℂ) ^ 2 = 2 := by
         rw [← Complex.ofReal_pow, Real.sq_sqrt zero_le_two, Complex.ofReal_ofNat]
       linear_combination h - h2
@@ -81,7 +82,7 @@ theorem minpoly_sqrt_two :
       exact neg_mem b.property
   · simp only [map_sub, map_pow, aeval_X, aeval_C]
     rw [← Complex.ofReal_pow, Real.sq_sqrt zero_le_two, Complex.ofReal_ofNat, sub_eq_zero]
-    rfl
+    exact (map_ofNat _ 2).symm
 
 -- `ℚ(i)` is formally unramified over `ℚ`, so its reflex norms are defined.
 attribute [local instance] Algebra.FormallyUnramified.of_isSeparable
@@ -101,6 +102,9 @@ theorem norm_sqrt_two :
     rw [← adjoin.powerBasis_gen hint, Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly,
       adjoin.powerBasis_dim, adjoin.powerBasis_gen, minpoly_gen, minpoly_sqrt_two]
     simp
+  -- `restrictScalars` keeps the carrier, so `k` and `ℚ(I)(√2)` are the same subset of `ℂ`
+  -- and `RingEquiv.refl` identifies them; both algebra maps from `ℚ(I)` send `x` to `x` in
+  -- that subset, so the square commutes by `rfl`.
   let e : gaussianSqrtTwo ≃+* reflexFieldSqrtTwo := RingEquiv.refl _
   exact (Algebra.norm_eq_of_equiv_equiv (RingEquiv.refl _) e (RingHom.ext fun _ ↦ rfl) _).trans hL
 
@@ -109,6 +113,8 @@ theorem reflexNorm_gaussianSqrtTwo_sqrt_two :
     Φ.reflexNorm reflexField_le_gaussianSqrtTwo ⟨((√2 : ℝ) : ℂ), mem_adjoin_simple_self _ _⟩ =
       -2 := by
   rw [CMType.reflexNorm_apply_eq_reflexNorm_norm, norm_sqrt_two]
-  exact reflexNorm_Φ (by simp [map_ofNat]; rfl)
+  exact reflexNorm_Φ (by
+    rw [IntermediateField.coe_neg, ← IntermediateField.algebraMap_apply, map_neg, map_ofNat,
+      map_ofNat])
 
 end TauCeti.GaussianRationalsCMType
