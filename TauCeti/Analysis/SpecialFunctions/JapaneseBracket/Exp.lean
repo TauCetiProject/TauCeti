@@ -26,6 +26,12 @@ factor. Its truncations `W / (1 + ε W)`, `ε > 0`, are smooth and have logarith
 that of `W`; this holds for every positive weight `W` and is proved in
 `TauCeti.Analysis.Calculus.FDeriv.Truncation`.
 
+Exponential weights whose exponents differ by a bounded amount are comparable in every `Lᵖ`: if
+`|φ - ψ| ≤ A` then `‖exp(c φ) g‖_p ≤ exp(|c| A) ‖exp(c ψ) g‖_p`
+(`eLpNorm_exp_mul_smul_le_of_abs_sub_le`). For instance changing `b` changes the radial weight by a
+bounded factor, and a smooth weight within a constant of the distance to a set can replace that
+distance.
+
 The weights `exp(c √(b + ‖z‖²))` and `exp(-c √(b + ‖z‖²))` are reciprocal, so either can be moved
 across the `L²` pairing: `|⟪e, f⟫| ≤ ‖exp(-c ρ) e‖₂ ‖exp(c ρ) f‖₂`
 (`abs_inner_le_of_memLp_exp_mul_smul`). So if `‖u‖₂² ≤ |⟪e, A⟫|`, where the weight `exp(-c ρ)`
@@ -116,6 +122,31 @@ theorem sq_exp_mul_sqrt_add_norm_sq_le (c s t : ℝ) (z : E) :
   refine sq_exp_mul_le_of_abs_sub_le ?_
   have hd := Real.abs_sqrt_sub_sqrt_le (s + ‖z‖ ^ 2) (t + ‖z‖ ^ 2)
   rwa [add_sub_add_right_eq_sub] at hd
+
+section Comparison
+
+open MeasureTheory
+
+/-- **Comparable exponential weights.** If two real functions `φ` and `ψ` differ by at most `A`
+everywhere, the weights `exp(c φ)` and `exp(c ψ)` differ by at most the factor `exp(|c| A)`, so
+`‖exp(c φ) g‖_p ≤ exp(|c| A) ‖exp(c ψ) g‖_p` for every function `g`, where either side may be
+infinite. -/
+theorem eLpNorm_exp_mul_smul_le_of_abs_sub_le {X F : Type*} [MeasurableSpace X] {μ : Measure X}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {φ ψ : X → ℝ} (hφ : AEStronglyMeasurable φ μ)
+    {g : X → F} (hg : AEStronglyMeasurable g μ) {c A : ℝ} (h : ∀ x, |φ x - ψ x| ≤ A)
+    (p : ENNReal) :
+    eLpNorm (fun x ↦ Real.exp (c * φ x) • g x) p μ ≤
+      ENNReal.ofReal (Real.exp (|c| * A)) * eLpNorm (fun x ↦ Real.exp (c * ψ x) • g x) p μ := by
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul (f := fun x ↦ Real.exp (c * φ x) • g x)
+    (g := fun x ↦ Real.exp (c * ψ x) • g x)
+    ((Real.continuous_exp.comp_aestronglyMeasurable (hφ.const_mul c)).smul hg)
+    (.of_forall fun x ↦ ?_) p
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le,
+    Real.norm_of_nonneg (Real.exp_pos _).le, ← mul_assoc]
+  gcongr
+  exact exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le (h x)
+
+end Comparison
 
 section L2
 

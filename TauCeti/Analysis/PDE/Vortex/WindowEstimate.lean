@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Vortex.EllipticEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.PDE.Vortex.Multiplier
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
 import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Real
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -57,6 +58,24 @@ with `g = f + A' y` raises the order of the bound on `y` one step at a time, fro
 `H^(k+1)`. The adjoint `L_x*` is treated in the same way
 (`TauCeti.Vortex.exists_forall_norm_le_mul_add_of_integral_inner_gaugeFixedOperator_eq_add`).
 
+**Weights centred on the zeros.** The weight `exp(c ρ)` is centred at the origin, so these
+constants are uniform only over compact windows of divisors. With the smooth soft minimum
+`Φ_D = softMinDist 1 D.toFinset` of the regularized distances to the zeros, within `1 + log m` of
+the distance to the zeros, in place of `ρ`, the same estimates hold with constants depending only on
+`m`, `B`, `c` and `k`, uniformly over the whole moduli space, for clusters of zeros that collide,
+separate or move off to infinity
+(`TauCeti.Vortex.exists_forall_norm_exp_mul_softMinDist_smul_le_mul_norm`,
+`TauCeti.Vortex.exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm`). The
+weighted `L²` estimates with the distance to the zeros are uniform in this sense
+(`TauCeti.Vortex.`
+`exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_integral_inner_gaugeFixedAdjoint_eq`,
+`TauCeti.Vortex.exists_forall_eLpNorm_exp_mul_infDist_smul_adjoint_apply_le`), and they pass to the
+comparable weight `exp(c Φ_D)`. The commutator of `L_x` with `exp(c Φ_D)` is multiplication by the
+matrix `TauCeti.Vortex.fderivWeightCoeff Φ_D c`, whose entries are `c` times derivatives of `Φ_D`,
+and the derivatives of the soft minimum of every order are bounded independently of the set of
+points (`TauCeti.exists_forall_norm_iteratedFDeriv_softMinDist_le`). So the uniform elliptic
+estimate applies with a bound that does not see the zeros.
+
 Sobolev norms are those of the coordinates in Mathlib's Bessel-potential spaces `H^s(ℂ)`, as in
 `TauCeti.Analysis.PDE.Vortex.EllipticEstimate`.
 
@@ -78,6 +97,11 @@ Sobolev norms are those of the coordinates in Mathlib's Bessel-potential spaces 
   a fixed disc and derivatives bounded by `B`.
 * `TauCeti.Vortex.exists_forall_norm_exp_mul_smul_adjoint_apply_le_mul_norm_of_forall_mem_norm_le`:
   the same for the adjoint of the right inverse.
+* `TauCeti.Vortex.exists_forall_norm_exp_mul_softMinDist_smul_le_mul_norm`,
+  `TauCeti.Vortex.exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm`: the
+  weighted Sobolev estimates for the right inverse and its adjoint with weights centred on the
+  zeros, uniformly over the whole moduli space of vortices of degree `m` with derivatives bounded
+  by `B`.
 
 ## References
 
@@ -621,5 +645,189 @@ theorem exists_forall_norm_exp_mul_smul_adjoint_apply_le_mul_norm_of_forall_mem_
   refine ⟨u, hu, hun.trans ?_⟩
   calc K₁ * (‖v‖ + _) ≤ K₁ * (‖v‖ + K₀ * (4 * ‖v‖)) := by gcongr
     _ = K₁ * (1 + 4 * K₀) * ‖v‖ := by ring
+
+/-! ### Weights centred on the zeros -/
+
+/-- A weighted `L²` bound with the weight `exp(c d_D)`, `d_D` the distance to a set `D` of at most
+`m` points, gives one with the smooth weight `exp(c Φ_D)`, `Φ_D = softMinDist 1 D`, at the cost of
+the factor `E² = exp(|c| (1 + log m))²`, since `|Φ_D - d_D| ≤ 1 + log m`. -/
+private theorem eLpNorm_exp_mul_softMinDist_smul_le {m : ℕ} {D : Finset ℂ} (hD : D.card ≤ m)
+    {c : ℝ} {K₀ : ℝ≥0} {f y : ℂ → EuclideanSpace ℝ (Fin 4)} (hf : AEStronglyMeasurable f volume)
+    (hy : AEStronglyMeasurable y volume)
+    (h : eLpNorm (fun z ↦ Real.exp (c * Metric.infDist z (D : Set ℂ)) • y z) 2 volume ≤
+      K₀ * eLpNorm (fun z ↦ Real.exp (c * Metric.infDist z (D : Set ℂ)) • f z) 2 volume) :
+    eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 D z) • y z) 2 volume ≤
+      (Real.toNNReal (Real.exp (|c| * (√1 + Real.log m))) * K₀ *
+        Real.toNNReal (Real.exp (|c| * (√1 + Real.log m))) : ℝ≥0) *
+        eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 D z) • f z) 2 volume := by
+  have hcmp := abs_softMinDist_sub_infDist_le zero_le_one hD
+  calc _ ≤ ENNReal.ofReal (Real.exp (|c| * (√1 + Real.log m))) *
+        eLpNorm (fun z ↦ Real.exp (c * Metric.infDist z (D : Set ℂ)) • y z) 2 volume :=
+        eLpNorm_exp_mul_smul_le_of_abs_sub_le
+          (contDiff_softMinDist one_pos D (n := 0)).continuous.aestronglyMeasurable hy hcmp 2
+    _ ≤ ENNReal.ofReal (Real.exp (|c| * (√1 + Real.log m))) * (K₀ *
+        (ENNReal.ofReal (Real.exp (|c| * (√1 + Real.log m))) *
+          eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 D z) • f z) 2 volume)) := by
+        gcongr
+        refine h.trans ?_
+        gcongr
+        exact eLpNorm_exp_mul_smul_le_of_abs_sub_le
+          (Metric.continuous_infDist_pt _).aestronglyMeasurable hf
+          (fun z ↦ by rw [abs_sub_comm]; exact hcmp z) 2
+    _ = _ := by
+        simp only [ENNReal.ofReal, ENNReal.coe_mul]
+        ring
+
+/-- **The weighted Sobolev estimate for the right inverse with weights centred on the zeros,
+uniformly over the moduli space.** For every degree `m`, bound `B`, rate `|c| < 1/2` and order `k`
+there is a constant `K` with the following property. Let `x` be a smooth plane vortex with the
+degree-`m` end framing and zero divisor `D`, whose coordinates have derivatives bounded by `B`
+through order `k`, and let `Φ_D = softMinDist 1 D.toFinset`, a smooth function within `1 + log m`
+of the distance to the zeros. Let `y` be the square-integrable weak solution of `L_x y = f`
+orthogonal to the weak kernel of `L_x`, that is the value at `f` of the weak right inverse. If the
+coordinates of `exp(c Φ_D) f` are given by `v : Fin 4 → H^k(ℂ)`, then those of `exp(c Φ_D) y` are
+given by some `u : Fin 4 → H^(k+1)(ℂ)` with `‖u‖ ≤ K ‖v‖`. That is,
+
+`‖exp(c Φ_D) Q f‖_(H^(k+1)) ≤ K ‖exp(c Φ_D) f‖_(H^k)`,
+
+with `K` depending only on `m`, `B`, `c` and `k`, not on the position of the zeros. Unlike
+`exists_forall_norm_exp_mul_smul_le_mul_norm_of_forall_mem_norm_le`, whose weight is centred at
+the origin, this holds over the whole noncompact moduli space, for clusters of zeros that collide,
+separate or move off to infinity. -/
+theorem exists_forall_norm_exp_mul_softMinDist_smul_le_mul_norm (m : ℕ) (B : ℝ) {c : ℝ}
+    (hc : |c| < 1 / 2) (k : ℕ) :
+    ∃ K ≥ 0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ B) →
+      ∀ f y : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
+      (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
+        ∫ z, ⟪y z, gaugeFixedAdjoint x η z⟫ = ∫ z, ⟪f z, η z⟫) →
+      (∀ w : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
+        (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
+          ∫ z, ⟪w z, gaugeFixedAdjoint x η z⟫ = 0) →
+        ∫ z, ⟪y z, w z⟫ = 0) →
+      ∀ v : Fin 4 → H^{(k : ℝ)}(ℂ),
+      (∀ a, ⇑(inclusionLp (Nat.cast_nonneg k) (v a)) =ᵐ[volume]
+        fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) • f z) a : ℂ)) →
+      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+        (∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume]
+          fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) • y z) a : ℂ)) ∧
+        ‖u‖ ≤ K * ‖v‖ := by
+  -- The weighted `L²` estimate with the distance to the zeros, moved to the comparable smooth
+  -- weight `exp(c Φ_D)`, and the uniform elliptic estimate for the commutator with that weight,
+  -- whose coefficients have derivatives bounded independently of the zeros.
+  obtain ⟨K₀, hK₀⟩ :=
+    exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_integral_inner_gaugeFixedAdjoint_eq
+      (μ := volume) m hc
+  obtain ⟨M, hM0, hM⟩ :=
+    exists_forall_norm_iteratedFDeriv_fderivWeightCoeff_softMinDist_le one_pos c k
+  obtain ⟨K₁, hK₁, hK₁b⟩ :=
+    exists_forall_norm_le_mul_add_of_integral_inner_gaugeFixedAdjoint_eq_add k (max B M)
+  set E : ℝ≥0 := Real.toNNReal (Real.exp (|c| * (√1 + Real.log m)))
+  refine ⟨K₁ * (1 + 4 * (E * K₀ * E)), by positivity,
+    fun x D hx hsol hframe hD hxb f y hweak horth v hv ↦ ?_⟩
+  have hΦ : ContDiff ℝ ∞ (softMinDist 1 D.toFinset) := contDiff_softMinDist one_pos _
+  obtain ⟨hm, hn⟩ := memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul (by positivity)
+    (eLpNorm_exp_mul_softMinDist_smul_le (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
+      (Lp.aestronglyMeasurable f) (Lp.aestronglyMeasurable y)
+      (hK₀ x D hx hsol hframe hD f y hweak horth))
+    (eLpNorm_le_of_forall_inclusionLp_ae_eq (Nat.cast_nonneg k) hv)
+  have hweak' (η : ℂ → EuclideanSpace ℝ (Fin 4)) (hη : ContDiff ℝ ∞ η)
+      (hηc : HasCompactSupport η) :=
+    integral_inner_exp_mul_smul_gaugeFixedAdjoint_eq_fderivWeightCoeff (c := c) hx.continuous hΦ
+      (Lp.memLp y) (Lp.memLp f) (fun η hη hηc ↦ hweak η (hη.of_le (by norm_cast)) hηc) hη hηc
+  obtain ⟨u, hu⟩ := (mem_sobolevFields_iff_exists_inclusionLp_ae_eq (by positivity)).1
+    (mem_sobolevFields_natCast_add_one_of_integral_inner_gaugeFixedAdjoint_eq_add k hx
+      (fun i n hn ↦ ⟨B, hxb i n hn⟩) (fun i j ↦ contDiff_fderivWeightCoeff hΦ c i j)
+      (fun i j ↦ ⟨M, hM0, fun n hn z ↦ hM _ i j n hn z⟩) hm
+      ((mem_sobolevFields_iff_exists_inclusionLp_ae_eq (Nat.cast_nonneg k)).2 ⟨v, hv⟩) hweak')
+  refine ⟨u, hu, (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
+    (fun i j ↦ contDiff_fderivWeightCoeff hΦ c i j)
+    (fun i j n hn z ↦ (hM _ i j n hn z).trans (le_max_right _ _)) _ _ u v hu hv hweak').trans ?_⟩
+  calc K₁ * (‖v‖ + _) ≤ K₁ * (‖v‖ + (E * K₀ * E : ℝ≥0) * (4 * ‖v‖)) := by gcongr
+    _ = K₁ * (1 + 4 * (E * K₀ * E)) * ‖v‖ := by push_cast; ring
+
+/-- **The weighted Sobolev estimate for the adjoint of the right inverse with weights centred on
+the zeros, uniformly over the moduli space.** For every degree `m`, bound `B`, rate `|c| < 1/2` and
+order `k` there is a constant `K` with the following property. Let `x` be a smooth plane vortex
+with the degree-`m` end framing and zero divisor `D`, whose coordinates have derivatives bounded by
+`B` through order `k`, and let `Φ_D = softMinDist 1 D.toFinset`. Let `Q` be a bounded operator on
+`L²(ℂ; ℝ⁴)` such that `Q f` is a weak solution of `L_x y = f` orthogonal to the weak kernel of
+`L_x` for every `f`, and let `g ∈ L²` be orthogonal to the weak kernel of `L_x`. If the coordinates
+of `exp(c Φ_D) g` are given by `v : Fin 4 → H^k(ℂ)`, then those of `exp(c Φ_D) Q† g` are given by
+some `u : Fin 4 → H^(k+1)(ℂ)` with `‖u‖ ≤ K ‖v‖`. That is,
+
+`‖exp(c Φ_D) Q† g‖_(H^(k+1)) ≤ K ‖exp(c Φ_D) g‖_(H^k)`
+
+on the `L²`-orthogonal complement of the weak kernel, with `K` depending only on `m`, `B`, `c` and
+`k`, not on the position of the zeros. Over a window of divisors with the weight centred at the
+origin this is `exists_forall_norm_exp_mul_smul_adjoint_apply_le_mul_norm_of_forall_mem_norm_le`. -/
+theorem exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm (m : ℕ) (B : ℝ)
+    {c : ℝ} (hc : |c| < 1 / 2) (k : ℕ) :
+    ∃ K ≥ 0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ B) →
+      ∀ Q : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume →L[ℝ]
+        Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
+      (∀ f η, ContDiff ℝ 2 η → HasCompactSupport η →
+        ∫ z, ⟪Q f z, gaugeFixedAdjoint x η z⟫ = ∫ z, ⟪f z, η z⟫) →
+      (∀ f w : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
+        (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
+          ∫ z, ⟪w z, gaugeFixedAdjoint x η z⟫ = 0) →
+        ∫ z, ⟪Q f z, w z⟫ = 0) →
+      ∀ g : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
+      (∀ w : Lp (EuclideanSpace ℝ (Fin 4)) 2 volume,
+        (∀ η, ContDiff ℝ 2 η → HasCompactSupport η →
+          ∫ z, ⟪w z, gaugeFixedAdjoint x η z⟫ = 0) →
+        ∫ z, ⟪g z, w z⟫ = 0) →
+      ∀ v : Fin 4 → H^{(k : ℝ)}(ℂ),
+      (∀ a, ⇑(inclusionLp (Nat.cast_nonneg k) (v a)) =ᵐ[volume]
+        fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) • g z) a : ℂ)) →
+      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+        (∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume]
+          fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) •
+            ContinuousLinearMap.adjoint Q g z) a : ℂ)) ∧
+        ‖u‖ ≤ K * ‖v‖ := by
+  -- As for `Q`, with the weighted `L²` estimate for `Q†` and the uniform elliptic estimate for
+  -- `L_x*`, whose commutator with the weight is minus the transpose of that of `L_x`.
+  obtain ⟨K₀, hK₀⟩ := exists_forall_eLpNorm_exp_mul_infDist_smul_adjoint_apply_le
+    (μ := volume) m hc
+  obtain ⟨M, hM0, hM⟩ :=
+    exists_forall_norm_iteratedFDeriv_fderivWeightCoeff_softMinDist_le one_pos c k
+  obtain ⟨K₁, hK₁, hK₁b⟩ :=
+    exists_forall_norm_le_mul_add_of_integral_inner_gaugeFixedOperator_eq_add k (max B M)
+  set E : ℝ≥0 := Real.toNNReal (Real.exp (|c| * (√1 + Real.log m)))
+  refine ⟨K₁ * (1 + 4 * (E * K₀ * E)), by positivity,
+    fun x D hx hsol hframe hD hxb Q hweak horth g hg v hv ↦ ?_⟩
+  have hΦ : ContDiff ℝ ∞ (softMinDist 1 D.toFinset) := contDiff_softMinDist one_pos _
+  have hA (i j : Fin 4) :
+      ContDiff ℝ ∞ fun z ↦ -fderivWeightCoeff (softMinDist 1 D.toFinset) c j i z :=
+    (contDiff_fderivWeightCoeff hΦ c j i).neg
+  have hAb (i j : Fin 4) (n : ℕ) (hn : n ≤ k) (z : ℂ) :
+      ‖iteratedFDeriv ℝ n (fun z ↦ -fderivWeightCoeff (softMinDist 1 D.toFinset) c j i z) z‖ ≤
+        M := by
+    simpa using hM _ j i n hn z
+  obtain ⟨hm, hn⟩ := memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul (by positivity)
+    (eLpNorm_exp_mul_softMinDist_smul_le (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
+      (Lp.aestronglyMeasurable g) (Lp.aestronglyMeasurable _)
+      (hK₀ x D hx hsol hframe hD Q hweak horth g))
+    (eLpNorm_le_of_forall_inclusionLp_ae_eq (Nat.cast_nonneg k) hv)
+  have hHweak (w : ℂ → EuclideanSpace ℝ (Fin 4)) (hw : ContDiff ℝ ∞ w)
+      (hwc : HasCompactSupport w) :=
+    integral_inner_exp_mul_smul_gaugeFixedOperator_eq_fderivWeightCoeff (c := c) hx.continuous hΦ
+      (Lp.memLp _) (Lp.memLp g) (fun w hw hwc ↦ integral_inner_adjoint_apply_gaugeFixedOperator_eq
+        hx.continuous hweak hg (hw.of_le (by exact_mod_cast le_top)) hwc) hw hwc
+  obtain ⟨u, hu⟩ := (mem_sobolevFields_iff_exists_inclusionLp_ae_eq (by positivity)).1
+    (mem_sobolevFields_natCast_add_one_of_integral_inner_gaugeFixedOperator_eq_add k hx
+      (fun i n hn ↦ ⟨B, hxb i n hn⟩) hA (fun i j ↦ ⟨M, hM0, hAb i j⟩) hm
+      ((mem_sobolevFields_iff_exists_inclusionLp_ae_eq (Nat.cast_nonneg k)).2 ⟨v, hv⟩) hHweak)
+  refine ⟨u, hu, (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _)) hA
+    (fun i j n hn z ↦ (hAb i j n hn z).trans (le_max_right _ _)) _ _ u v hu hv hHweak).trans ?_⟩
+  calc K₁ * (‖v‖ + _) ≤ K₁ * (‖v‖ + (E * K₀ * E : ℝ≥0) * (4 * ‖v‖)) := by gcongr
+    _ = K₁ * (1 + 4 * (E * K₀ * E)) * ‖v‖ := by push_cast; ring
 
 end TauCeti.Vortex
