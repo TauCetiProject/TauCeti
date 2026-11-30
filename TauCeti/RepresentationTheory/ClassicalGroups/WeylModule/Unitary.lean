@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Star.Unitary
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
-import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Irreducible
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rationality
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Weight.HighestWeight
 
@@ -16,7 +15,25 @@ import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Weight.HighestWei
 # Schur modules on the unitary group
 
 Weyl's unitarian trick preserves irreducibility and distinguishes the nonzero Schur modules
-by their Young diagrams after restriction from `GL n ℂ` to `U(n)`.
+by their Young diagrams after restriction from `GL n ℂ` to `U(n)`. Both statements are the
+`GL n ℂ` ones transported along `TauCeti.IsRationalRep.isIrreducible_comp_toUnits_iff` and
+`TauCeti.IsRationalRep.nonempty_equiv_comp_toUnits_iff`.
+
+## Main results
+
+* `TauCeti.isIrreducible_weylRepOfShape_comp_toUnits_iff`: the restriction to `U(n)` of the Schur
+  module of `μ` is irreducible exactly when `μ` has at most `n` rows.
+* `TauCeti.nonempty_equiv_weylRepOfShape_comp_toUnits_iff`: on `U(n)`, a nonzero Schur module
+  determines its shape.
+
+## References
+
+* The pairing of unitary irreducibility with shape recognition is that of
+  `GlobalTheory.GLDuality.irreducibleDistinct_unitary` in Levent Alpöge's Lean formalization of
+  the Riemann hypothesis for Dirichlet L-functions,
+  <https://github.com/leanprover-community/riemann-hypothesis>, commit `9c9f665`, in
+  `src/Development/AbelianVarietyTheory/PublishedTheorems/TwistedTraceFormula/`
+  `IrreducibleDistinctUnitary.lean`.
 -/
 
 public section
@@ -34,18 +51,13 @@ at most `n` rows. -/
     (isIrreducible_weylRepOfShape_iff μ)
 
 /-- On the unitary group, a nonzero Schur module still determines its shape. -/
-theorem nonempty_equiv_weylRepOfShape_comp_toUnits_iff {n : ℕ} {μ ν : YoungDiagram}
+@[simp] theorem nonempty_equiv_weylRepOfShape_comp_toUnits_iff {n : ℕ} {μ ν : YoungDiagram}
     (hμ : μ.colLen 0 ≤ n) :
     Nonempty (Representation.Equiv ((weylRepOfShape ℂ n μ).comp Unitary.toUnits)
       ((weylRepOfShape ℂ n ν).comp Unitary.toUnits)) ↔ μ = ν := by
-  refine ⟨fun ⟨e⟩ ↦ ?_, fun h ↦ h ▸ ⟨.refl _⟩⟩
-  have hρ := (isPolynomialRep_weylRepOfShape n μ).isRationalRep
-  have hσ := (isPolynomialRep_weylRepOfShape n ν).isRationalRep
-  refine (nonempty_equiv_weylRepOfShape_iff ℂ hμ).mp ⟨.mk e.toLinearEquiv fun g ↦ ?_⟩
-  apply LinearMap.ext
-  exact (IsRationalRep.isIntertwiningMap_of_comp_toUnits
-    (W := (weylModuleOfShape ℂ n μ).toSubmodule)
-    (W' := (weylModuleOfShape ℂ n ν).toSubmodule) hρ hσ
-    ⟨fun u x ↦ LinearMap.congr_fun (e.toIntertwiningMap.isIntertwining' u) x⟩).isIntertwining g
+  rw [← nonempty_equiv_weylRepOfShape_iff ℂ hμ]
+  exact IsRationalRep.nonempty_equiv_comp_toUnits_iff (W := (weylModuleOfShape ℂ n μ).toSubmodule)
+    (W' := (weylModuleOfShape ℂ n ν).toSubmodule) (isPolynomialRep_weylRepOfShape n μ).isRationalRep
+    (isPolynomialRep_weylRepOfShape n ν).isRationalRep
 
 end TauCeti
