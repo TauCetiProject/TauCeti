@@ -326,6 +326,19 @@ def localHomologySingletonLinearEquiv [T1Space M] {E : Type w} [NormedAddCommGro
   ((hn ▸ singularHomologyComplSingletonFinrankIso N (chartAt E x) (mem_chart_source E x) :
     localHomology N ({x} : Set M) n ≅ N).toLinearEquiv).trans eN
 
+/-- The chart at `z` gives an integer coordinate on the local homology of a manifold of
+dimension `d`. We transport the chart to a real coordinate space in the universe of `M` to
+apply `TauCeti.localHomologySingletonLinearEquiv` with lifted integral coefficients. -/
+def localHomologySingletonIntAddEquiv [T1Space M] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {d : ℕ}
+    (hd : Module.finrank ℝ E = d) (z : M) :
+    (localHomology (ModuleCat.of (ULift.{w} ℤ) (ULift.{w} ℤ)) {z} d :
+      ModuleCat.{w} (ULift.{w} ℤ)) ≃+ ℤ :=
+  let F := ULift.{w} (Fin d) → ℝ
+  letI : ChartedSpace F M := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [F, hd])
+  (localHomologySingletonLinearEquiv (ModuleCat.of (ULift.{w} ℤ) (ULift.{w} ℤ))
+    (E := F) (n := d) (by simp [F]) (LinearEquiv.refl _ _) z).toAddEquiv.trans AddEquiv.ulift
+
 /-- The local class of `μ` at a point `x` of a set `S` is the restriction to `x` of the image of
 `μ` in the local homology `Hₖ(M, M ∖ S; N)` along `S`. -/
 theorem singularHomologyToLocalHomology_eq_localHomologyRestriction {S : Set M} {x : M}

@@ -67,6 +67,7 @@ Hurewicz image. The integer assigned by `TauCeti.singularHomologyTopAddEquivOfSi
 uses the chart at the reference point `z`, which determines the sign. -/
 def homotopyGroupThreeManifoldAddEquiv (hd : finrank ℝ E = 3) (z x : M) :
     Additive (HomotopyGroup (Fin 3) M x) ≃+ ℤ :=
+  haveI : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
   (HomotopyGroup.hurewiczUliftAddEquiv (n := 1)
     (fun _ ↦ subsingleton_homotopyGroup_threeManifold_of_lt hd x)).trans
     (singularHomologyTopAddEquivOfSimplyConnectedSpace hd z)
@@ -74,6 +75,7 @@ def homotopyGroupThreeManifoldAddEquiv (hd : finrank ℝ E = 3) (z x : M) :
 /-- The integer coordinate is the local coordinate at `z` of the Hurewicz image evaluated at one. -/
 theorem homotopyGroupThreeManifoldAddEquiv_apply (hd : finrank ℝ E = 3) (z x : M)
     (a : Additive (HomotopyGroup (Fin 3) M x)) :
+    haveI : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
     homotopyGroupThreeManifoldAddEquiv hd z x a =
       singularHomologyTopAddEquivOfSimplyConnectedSpace hd z
         (HomotopyGroup.hurewiczUliftIntHom M x 2 a) := by

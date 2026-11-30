@@ -50,11 +50,15 @@ with the orientation restricted from `o`, that its duality map is bijective in e
   isomorphism.
 * `TauCeti.HomologicalOrientation.bijective_singularCapAddHom_fundamentalClass`: for a closed
   oriented manifold, the cap product with the fundamental class is bijective.
+* `TauCeti.HomologicalOrientation.isZero_singularHomology_codim_one_of_isZero`: if first integral
+  homology vanishes on a closed oriented manifold, so does its codimension-one homology with
+  every abelian coefficient group.
 
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Section 3.3, Theorem 3.35 and Lemma 3.36, and Theorem 3.30 for closed manifolds.
+  Section 3.3, Theorem 3.35 and Lemma 3.36, Theorem 3.30 for closed manifolds, and Theorem 3.2
+  for the universal coefficient theorem.
 * R. Bott and L. W. Tu, *Differential Forms in Algebraic Topology*, Graduate Texts in
   Mathematics 82, Springer, 1982, §5, the Mayer–Vietoris argument for Poincaré duality.
 -/
@@ -63,7 +67,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits MonoidalCategory Module TopologicalSpace Topology Set
+open AlgebraicTopology CategoryTheory Limits MonoidalCategory Module TopologicalSpace Topology Set
 open scoped Manifold
 
 namespace TauCeti
@@ -133,6 +137,24 @@ theorem bijective_singularCapAddHom_fundamentalClass [CompactSpace M] (p q : ℕ
   funext α
   exact (TopCat.singularCapAddHom_apply ..).trans
     (o.dualityMap_compactSupportCohomologyIsoOfCompactSpace_inv hn L p q h α).symm
+
+/-- On a closed oriented manifold with vanishing first integral homology, codimension-one
+homology vanishes with every abelian coefficient group. -/
+theorem isZero_singularHomology_codim_one_of_isZero [CompactSpace M]
+    {q : ℕ} (o : HomologicalOrientation M E (q + 1)) (hd : finrank ℝ E = q + 1)
+    (L : ModuleCat ℤ) (h₁ : IsZero (((singularHomologyFunctor (ModuleCat ℤ) 1).obj
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj (TopCat.of M))) :
+    IsZero (((singularHomologyFunctor (ModuleCat ℤ) q).obj L).obj (TopCat.of M)) := by
+  have hc := (TopCat.of M).isZero_singularCohomology_succ_of_projective_homology
+    (ModuleCat.of ℤ (ULift.{0} ℤ)) L 0 h₁
+  -- Duality uses the preadditive ℤ-linear structure, while the universal coefficient theorem
+  -- uses the module-category structure. Uniqueness identifies the two cohomology objects.
+  let e := eqToIso (congrArg (fun A : Linear ℤ (ModuleCat.{0} ℤ) ↦
+    @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ A L (TopCat.of M) 1)
+    (Subsingleton.elim Linear.preadditiveIntLinear ModuleCat.instLinear))
+  have := ModuleCat.subsingleton_of_isZero (hc.of_iso e)
+  exact ModuleCat.isZero_iff_subsingleton.mpr
+    (o.bijective_singularCapAddHom_fundamentalClass hd L 1 q (Nat.add_comm ..)).2.subsingleton
 
 end HomologicalOrientation
 
