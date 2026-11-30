@@ -33,9 +33,7 @@ arbitrary charted spaces conjugate accordingly
 derivative is simply followed by the linear equivalence
 (`ModelWithCorners.mfderiv_transContinuousLinearEquiv_right`).
 Mathlib's `ContinuousLinearEquiv.toTransContinuousLinearEquiv` supplies the identity comparison
-diffeomorphism on any charted manifold, with underlying map `id` in both directions; as a smooth
-map it is proper (`ContinuousLinearEquiv.isProperMap_toTransContinuousLinearEquiv`), so
-functionals on compactly supported functions push forward along it.
+diffeomorphism on any charted manifold, with underlying map `id` in both directions.
 
 ## References
 
@@ -312,11 +310,5 @@ theorem coe_toTransContinuousLinearEquiv (e : E ≃L[𝕜] F) :
 @[simp]
 theorem coe_toTransContinuousLinearEquiv_symm (e : E ≃L[𝕜] F) :
     ⇑(toTransContinuousLinearEquiv (n := n) I M e).symm = id := (rfl)
-
-/-- The comparison diffeomorphism `toTransContinuousLinearEquiv`, as a smooth map, is proper. -/
-theorem isProperMap_toTransContinuousLinearEquiv (e : E ≃L[𝕜] F) :
-    IsProperMap (toTransContinuousLinearEquiv (n := n) I M e : C^n⟮I, M;
-      I.transContinuousLinearEquiv e, M⟯) :=
-  isProperMap_id
 
 end ContinuousLinearEquiv

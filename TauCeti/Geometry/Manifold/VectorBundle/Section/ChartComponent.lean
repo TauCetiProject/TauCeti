@@ -65,7 +65,9 @@ which carries the Jacobian `|det Dκ⁻¹|` (`TestFunction.pushforwardCLM`), giv
   support of the functional.
 * `Bundle.Trivialization.isVanishingOn_of_isVanishingOn_chartDistributionCLM`: conversely, a
   functional on bundle tests vanishes over the part of a chart where its local representative
-  vanishes.
+  vanishes; so a point of the support of `T` in the chart source is read in the support of the
+  component along some vector of a basis of the model fibre
+  (`Bundle.Trivialization.exists_mem_dsupport_chartComponent`).
 * `Bundle.Trivialization.restrictCLM_chartComponent_eq_sum`: the change of chart and frame for the
   components.
 * `Bundle.Trivialization.contDiffOn_abs_det_fderiv_mul_coord_coordChangeL`: the smoothness of the
@@ -441,6 +443,45 @@ theorem isVanishingOn_of_isVanishingOn_chartDistributionCLM
 
 end Bundle.Trivialization
 
+/-! ### Supports read in a chart -/
+
+namespace Bundle.Trivialization
+
+open TauCeti
+
+variable {E H M F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  (t : Trivialization F (π F V)) [MemTrivializationAtlas t] {c : OpenPartialHomeomorph M E}
+  (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source) (hct : c.source ⊆ t.baseSet)
+
+/-- A point `x` of the chart source lies in the support of `T` only if `c x` lies in the support of
+the component of `T` along some vector `b i` of a basis of the model fibre. This is the converse of
+`Bundle.Trivialization.dsupport_chartComponent_inter_target_subset`: over the chart target, the
+union of the supports of the components along a basis is the chart image of the support of `T`. -/
+theorem exists_mem_dsupport_chartComponent {ι : Type*} [Finite ι] (b : Module.Basis ι ℝ F)
+    (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target) {T : BundleTest I F V →L_c[ℝ] ℝ} {x : M}
+    (hx : x ∈ c.source) (hT : x ∈ BundleTest.dsupport T) :
+    ∃ i, c x ∈ Distribution.dsupport (t.chartComponent c hc hct T (b i)) := by
+  by_contra! h
+  choose B hB hBo hxB using fun i ↦ (Distribution.notMem_dsupport_iff _).1 (h i)
+  -- All components vanish on the open neighbourhood `⋂ i, B i` of `c x`, hence so does `T`.
+  refine BundleTest.notMem_dsupport_iff.2 ⟨c.source ∩ c ⁻¹' ⋂ i, B i,
+    c.isOpen_inter_preimage (isOpen_iInter_of_finite hBo), ⟨hx, mem_iInter.2 hxB⟩,
+    t.isVanishingOn_of_isVanishingOn_chartDistributionCLM hc hct hcs
+      (isOpen_iInter_of_finite hBo) fun φ hφ ↦ coe_injective (b.ext fun i ↦ ?_)⟩ hT
+  have hφ' := hB i φ (hφ.trans (iInter_subset _ i))
+  rw [chartComponent_apply] at hφ'
+  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, chartDistributionCLM_apply_apply,
+    zero_apply]
+  exact_mod_cast hφ'
+
+end Bundle.Trivialization
+
 /-! ### Line bundles -/
 
 namespace Bundle.Trivialization
@@ -461,23 +502,5 @@ along `1`: `Bundle.Trivialization.chartComponent_eq_sum` for the basis `1` of `�
 theorem chartComponent_eq_smul_chartComponent_one (T : BundleTest I ℝ V →L_c[ℝ] ℝ) (v : ℝ) :
     t.chartComponent c hc hct T v = (v : ℂ) • t.chartComponent c hc hct T 1 := by
   simpa using t.chartComponent_eq_sum c hc hct (Module.Basis.singleton (Fin 1) ℝ) T v
-
-/-- For a bundle with model fibre `ℝ`, a point `x` of the chart source lies in the support of `T`
-only if `c x` lies in the support of the component of `T` along `1`. Together with
-`Bundle.Trivialization.dsupport_chartComponent_inter_target_subset`, the support of this component
-is the chart image of the support of `T`, over the chart target. -/
-theorem mem_dsupport_chartComponent_one (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
-    {T : BundleTest I ℝ V →L_c[ℝ] ℝ} {x : M} (hx : x ∈ c.source)
-    (hT : x ∈ BundleTest.dsupport T) :
-    c x ∈ Distribution.dsupport (t.chartComponent c hc hct T 1) := by
-  by_contra h
-  obtain ⟨B, hB, hBo, hxB⟩ := (Distribution.notMem_dsupport_iff _).1 h
-  refine BundleTest.notMem_dsupport_iff.2 ⟨c.source ∩ c ⁻¹' B, c.isOpen_inter_preimage hBo,
-    ⟨hx, hxB⟩, t.isVanishingOn_of_isVanishingOn_chartDistributionCLM hc hct hcs hBo
-      fun φ hφ ↦ ContinuousLinearMap.ext_ring ?_⟩ hT
-  have hφ' := hB φ hφ
-  rw [chartComponent_apply] at hφ'
-  rw [chartDistributionCLM_apply_apply, zero_apply]
-  exact_mod_cast hφ'
 
 end Bundle.Trivialization

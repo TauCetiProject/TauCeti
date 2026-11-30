@@ -38,7 +38,8 @@ of the two factors. The dimension of `WithLp p (M × M')` is the sum of the dime
 factors.
 
 Continuous linear maps on `WithLp p (α × β)` are determined by their restrictions to the two
-factors (`ContinuousLinearMap.withLpProd_ext`).
+factors along the inclusions `WithLp.inlL` and `WithLp.inrL`
+(`ContinuousLinearMap.withLpProd_ext`).
 
 Finally, it bundles the componentwise action of two continuous linear maps `f` and `g` on
 `WithLp p (α × β)` as a continuous linear map `f.withLpProdMap p g`, the continuous counterpart of
@@ -73,6 +74,7 @@ linear maps is identified with the product of their sources.
 * `TauCeti.isBounded_range_toLp` — `Set.range (fun i ↦ WithLp.toLp p (f i, g i))` is bounded if
   and only if `Set.range f` and `Set.range g` are bounded.
 * `TauCeti.toLp_prodMk_eq_add` — `x ↦ (f x, u x)` is `x ↦ ι₁ (f x) + ι₂ (u x)`.
+* `WithLp.inlL`, `WithLp.inrL` — the inclusions of the two factors into `WithLp p (α × β)`.
 * `ContinuousLinearMap.withLpProd_ext` — continuous linear maps on `WithLp p (α × β)` agreeing on
   both factors are equal.
 * `ContinuousLinearMap.withLpProdMap` — the block sum `f ⊕ g` on `WithLp p (α × β)`.
@@ -313,6 +315,38 @@ theorem WithLp.finrank_prod {p : ℝ≥0∞} {R M M' : Type*} [Ring R] [StrongRa
     Module.finrank R (WithLp p (M × M')) = Module.finrank R M + Module.finrank R M' := by
   rw [(WithLp.linearEquiv p R (M × M')).finrank_eq, Module.finrank_prod]
 
+namespace WithLp
+
+section Inclusions
+
+variable (p : ℝ≥0∞) (𝕜 α β : Type*) [Semiring 𝕜]
+  [TopologicalSpace α] [AddCommGroup α] [Module 𝕜 α]
+  [TopologicalSpace β] [AddCommGroup β] [Module 𝕜 β]
+
+/-- The inclusion `x ↦ (x, 0)` of the first factor into `WithLp p (α × β)`, as a continuous linear
+map. -/
+def inlL : α →L[𝕜] WithLp p (α × β) :=
+  (prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap ∘L ContinuousLinearMap.inl 𝕜 α β
+
+/-- The inclusion `y ↦ (0, y)` of the second factor into `WithLp p (α × β)`, as a continuous linear
+map. -/
+def inrL : β →L[𝕜] WithLp p (α × β) :=
+  (prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap ∘L ContinuousLinearMap.inr 𝕜 α β
+
+variable {p 𝕜 α β}
+
+@[simp]
+theorem inlL_apply (x : α) : inlL p 𝕜 α β x = toLp p (x, 0) :=
+  (rfl)
+
+@[simp]
+theorem inrL_apply (y : β) : inrL p 𝕜 α β y = toLp p (0, y) :=
+  (rfl)
+
+end Inclusions
+
+end WithLp
+
 namespace ContinuousLinearMap
 
 section Topological
@@ -343,18 +377,13 @@ variable {p}
 /-- Two continuous linear maps on `WithLp p (α × β)` that agree on the inclusions of both factors
 are equal. -/
 theorem withLpProd_ext {γ : Type*} [TopologicalSpace γ] [AddCommMonoid γ] [Module 𝕜 γ]
-    {f g : WithLp p (α × β) →L[𝕜] γ}
-    (hl : f ∘L (WithLp.prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap ∘L
-        inl 𝕜 α β =
-      g ∘L (WithLp.prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap ∘L inl 𝕜 α β)
-    (hr : f ∘L (WithLp.prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap ∘L
-        inr 𝕜 α β =
-      g ∘L (WithLp.prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap ∘L inr 𝕜 α β) :
+    {f g : WithLp p (α × β) →L[𝕜] γ} (hl : f ∘L WithLp.inlL p 𝕜 α β = g ∘L WithLp.inlL p 𝕜 α β)
+    (hr : f ∘L WithLp.inrL p 𝕜 α β = g ∘L WithLp.inrL p 𝕜 α β) :
     f = g := by
   have h : f ∘L (WithLp.prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap =
       g ∘L (WithLp.prodContinuousLinearEquiv p 𝕜 α β).symm.toContinuousLinearMap :=
-    prod_ext (by simpa only [comp_assoc] using hl) (by simpa only [comp_assoc] using hr)
-  ext x
+    prod_ext (by rw [comp_assoc, comp_assoc]; exact hl) (by rw [comp_assoc, comp_assoc]; exact hr)
+  refine coe_injective (LinearMap.ext fun x ↦ ?_)
   simpa using congr($h (WithLp.prodContinuousLinearEquiv p 𝕜 α β x))
 
 @[simp]
