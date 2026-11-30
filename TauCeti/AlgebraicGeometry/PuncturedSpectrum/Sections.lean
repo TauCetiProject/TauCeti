@@ -140,6 +140,7 @@ theorem presheaf_map_leTop_bijective_of_isIntegrallyClosed [IsLocalRing A] [IsNo
   refine presheaf_map_leTop_bijective_of_isIntegral (fun 𝔮 _ ↦ ?_) W hW
   obtain ⟨_, _⟩ := hnormal 𝔮
   -- By going down, `B_𝔮` has the dimension of `A`.
+  have := Algebra.HasGoingDown.trans A B (Localization.AtPrime 𝔮)
   refine two_le_depth_of_isIntegrallyClosed ?_
   rw [Ideal.ringKrullDim_localization_atPrime_eq_height_under A,
     eq_maximalIdeal (inferInstance : (𝔮.under A).IsMaximal),

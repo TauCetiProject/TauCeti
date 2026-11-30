@@ -364,6 +364,7 @@ theorem isRegular_map_algebraMap_localization {𝔮 : Ideal B} [𝔮.IsMaximal]
     rw [← under_def, ← under_under (B := B), Localization.AtPrime.under_maximalIdeal, hunder]
   have : IsLocalHom (algebraMap A (Localization.AtPrime 𝔮)) :=
     ((IsLocalRing.local_hom_tfae (algebraMap A (Localization.AtPrime 𝔮))).out 1 5).mpr hmax
+  have := Algebra.HasGoingDown.trans A B (Localization.AtPrime 𝔮)
   refine h.isRegular_map_algebraMap hrs ?_
   rw [ringKrullDim_localization_atPrime_quotient_map_eq_zero (maximalIdeal A) 𝔮, zero_add, hlen,
     ringKrullDim_localization_atPrime_eq_height_under A, hunder,
@@ -388,6 +389,7 @@ theorem isRegular_pair_localization_of_isIntegrallyClosed (hdim : ringKrullDim A
   have : IsNoetherianRing B := IsNoetherianRing.of_finite A B
   -- Going down gives `B_𝔮` the dimension two of `A`, so the normal domain `B_𝔮` is
   -- Cohen–Macaulay.
+  have := Algebra.HasGoingDown.trans A B (Localization.AtPrime 𝔮)
   have : Ring.KrullDimLE 2 (Localization.AtPrime 𝔮) := by
     rw [Ring.krullDimLE_iff, Ideal.ringKrullDim_localization_atPrime_eq_height_under A,
       eq_maximalIdeal (inferInstance : (𝔮.under A).IsMaximal),

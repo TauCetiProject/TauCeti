@@ -48,9 +48,9 @@ No Noetherian hypothesis is needed.
   down, for instance an étale algebra, the height of an ideal `P` equals the height of `P ∩ R`.
 * `Ideal.height_le_height_of_quasiFiniteAt`: a prime `q` at which the algebra is quasi-finite has
   height at most that of the prime below it.
-* `Ideal.ringKrullDim_localization_atPrime_eq_height_under`: along an algebra with going down, the
-  localization at a prime `P` at which the algebra is quasi-finite has Krull dimension the height
-  of the prime below `P`.
+* `Ideal.ringKrullDim_localization_atPrime_eq_height_under`: if the localization `S_P` at a prime
+  `P` is quasi-finite over `R` and satisfies going down, it has Krull dimension the height of the
+  prime below `P`.
 * `Ideal.height_eq_height_of_quasiFiniteAt`: equality, for a domain containing `R` and a normal
   local ring `R_p`, without going down.
 
@@ -107,16 +107,15 @@ theorem height_le_height_of_quasiFiniteAt (p : Ideal R) (q : Ideal S) [q.IsPrime
     ← IsLocalization.height_under q.primeCompl, Localization.AtPrime.under_maximalIdeal] at h
 
 variable (R) in
-/-- Let `S` be an `R`-algebra satisfying going down, for instance a flat algebra, and `P` a prime
-of `S` at which `S` is quasi-finite over `R`. Then the localization of `S` at `P` has Krull
-dimension the height of the prime of `R` below `P`. -/
-theorem ringKrullDim_localization_atPrime_eq_height_under [Algebra.HasGoingDown R S]
-    (P : Ideal S) [P.IsPrime] [Algebra.QuasiFiniteAt R P] :
+/-- Let `P` be a prime of an `R`-algebra `S` such that the localization `S_P` is quasi-finite over
+`R` and satisfies going down, for instance when `S` is flat over `R` and quasi-finite at `P`. Then
+`S_P` has Krull dimension the height of the prime of `R` below `P`. -/
+theorem ringKrullDim_localization_atPrime_eq_height_under (P : Ideal S) [P.IsPrime]
+    [Algebra.HasGoingDown R (Localization.AtPrime P)] [Algebra.QuasiFiniteAt R P] :
     ringKrullDim (Localization.AtPrime P) = (P.under R).height := by
-  have : P.LiesOver (P.under R) := ⟨rfl⟩
-  rw [IsLocalization.AtPrime.ringKrullDim_eq_height P,
-    (height_le_height_of_quasiFiniteAt (P.under R) P).antisymm
-      (height_under_le_height_of_hasGoingDown P)]
+  rw [← IsLocalRing.maximalIdeal_height_eq_ringKrullDim,
+    height_eq_height_under_of_quasiFinite (R := R), ← under_under (B := S),
+    Localization.AtPrime.under_maximalIdeal]
 
 /-- Let `S` be a finite type `R`-algebra which is a domain containing `R`, and `q` a prime of `S`
 over `p` at which `S` is quasi-finite over `R`. If `R_p` is integrally closed, then `q` and `p`
