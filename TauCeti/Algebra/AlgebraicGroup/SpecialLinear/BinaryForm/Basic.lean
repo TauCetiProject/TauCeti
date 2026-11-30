@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Coaction
-public import TauCeti.Algebra.Polynomial.Homogenize
+public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Polynomial
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial

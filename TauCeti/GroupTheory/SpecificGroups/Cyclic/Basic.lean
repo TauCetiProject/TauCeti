@@ -38,6 +38,9 @@ by the powers of a generator.
 * `IsCyclic.exists_monoidHom_apply_eq_of_orderOf_dvd_natCard`: for a cyclic group `G` and an
   element `y` of a group `M` with `orderOf y ∣ Nat.card G`, there exist a homomorphism `f : G →* M`
   and an element `g : G` with `f g = y`.
+* `Subgroup.card_le_card_mul_of_forall_pow_eq_one`: if `G ⧸ T` is cyclic, a subgroup of a finite
+  commutative group `G` all of whose elements satisfy `x ^ e = 1` has at most `Nat.card T * e`
+  elements.
 
 ## References
 
@@ -138,3 +141,31 @@ theorem exists_monoidHom_apply_eq_of_orderOf_dvd_natCard {G M : Type*} [Group G]
     monoidHomOfForallMemZpowers_apply_gen hgen hord⟩
 
 end IsCyclic
+
+namespace Subgroup
+
+/-- **Torsion through a cyclic quotient.** Let `T` be a subgroup of a finite commutative group `G`
+with `G ⧸ T` cyclic. A subgroup `H` all of whose elements satisfy `x ^ e = 1`, with `e > 0`, has at
+most `Nat.card T * e` elements: the kernel of `H → G ⧸ T` lies in `T`, and its image lies in the
+`e`-torsion of the cyclic group `G ⧸ T`, which has at most `e` elements. -/
+theorem card_le_card_mul_of_forall_pow_eq_one {G : Type*} [CommGroup G] [Finite G]
+    {T H : Subgroup G} [IsCyclic (G ⧸ T)] {e : ℕ} (he : 0 < e) (hH : ∀ x ∈ H, x ^ e = 1) :
+    Nat.card H ≤ Nat.card T * e := by
+  let f := (QuotientGroup.mk' T).comp H.subtype
+  have hker : Nat.card f.ker ≤ Nat.card T := by
+    refine Nat.card_le_card_of_injective (fun x : f.ker ↦ (⟨x.val.val, ?_⟩ : T)) ?_
+    · simpa only [f, MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype,
+        QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] using x.property
+    · intro x y hxy
+      exact Subtype.ext (Subtype.ext (congrArg (fun z : T ↦ z.val) hxy))
+  have hrange : Nat.card f.range ≤ e := by
+    have hle : f.range ≤ (powMonoidHom (α := G ⧸ T) e).ker := by
+      rintro _ ⟨x, rfl⟩
+      have hx : (x : G) ^ e = 1 := hH x x.property
+      simp only [MonoidHom.mem_ker, powMonoidHom_apply, ← map_pow, f, MonoidHom.comp_apply,
+        Subgroup.coe_subtype, hx, map_one]
+    exact (Nat.card_le_card_of_injective _ (Subgroup.inclusion_injective hle)).trans
+      ((IsCyclic.card_powMonoidHom_ker (G ⧸ T) e).trans_le (Nat.gcd_le_right _ he))
+  exact (Subgroup.card_ker_mul_card_range f).symm.trans_le (Nat.mul_le_mul hker hrange)
+
+end Subgroup

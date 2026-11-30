@@ -242,4 +242,20 @@ theorem IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul (hK : IsCompa
   simpa [add_sub_add_left_eq_sub] using
     (convex_closedBall (x p) m).norm_image_sub_le_of_norm_fderiv_le' hdiff' hbound hxb hxa
 
+/-- **Quadratic remainder at a point.** If `f : E → G` is `C²` at `x₀`, there are `δ > 0` and `L`
+such that `‖f (x₀ + a) - f (x₀ + b) - fderiv ℝ f x₀ (a - b)‖ ≤ L max ‖a‖ ‖b‖ ‖a - b‖` for all
+increments `a`, `b` of norm at most `δ`. This is
+`IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul` for a single map. -/
+theorem ContDiffAt.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul {f : E → G} {x₀ : E}
+    (hf : ContDiffAt ℝ 2 f x₀) :
+    ∃ δ > 0, ∃ L, ∀ a b : E, ‖a‖ ≤ δ → ‖b‖ ≤ δ →
+      ‖f (x₀ + a) - f (x₀ + b) - fderiv ℝ f x₀ (a - b)‖ ≤ L * max ‖a‖ ‖b‖ * ‖a - b‖ := by
+  -- The constant family `fun _ : ℝ ↦ f` over the compact parameter set `{0}`.
+  obtain ⟨δ, hδ, L, hL⟩ := isCompact_singleton.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul
+    (F := fun (_ : ℝ) ↦ f) (x := fun _ ↦ x₀) (K := {0})
+    (fun p _ ↦ by
+      simpa [Function.uncurry_def, Function.comp_def] using hf.comp (p, x₀) contDiffAt_snd)
+    continuousOn_const
+  exact ⟨δ, hδ, L, hL 0 (mem_singleton 0)⟩
+
 end CompactFamily

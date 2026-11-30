@@ -40,12 +40,15 @@ These two properties need no Noetherian, reducedness or irreducibility hypothesi
 scheme-theoretic density replaces topological density, and the quasi-compactness of `U ⟶ X`
 (with `q` quasi-separated) keeps it under restriction to opens.
 
-Further results use such hypotheses. For `X` reduced, the graph restricted to a dense open
-`V ⊆ U`, which is the graph of the restriction of `g` to `V` (`homOfLE_comp_opensGraph`), has the
-same kernel, hence the same scheme-theoretic image (`ker_opensGraph_homOfLE_comp`). For `q`
-separated and `U ⟶ X` quasi-compact, the inclusion of `U` into the graph closure is an open
-immersion; hence over a field, for `X` irreducible, `U` nonempty and `f`, `q` locally of finite
-type, the graph closure has the dimension of `X`.
+The graph restricted to an open `V ⊆ U` whose inclusion into `U` is scheme-theoretically dominant
+(for instance `U` reduced and `V` dense in `U`), which is the graph of the restriction of `g` to
+`V` (`homOfLE_comp_opensGraph`), has the same kernel, hence the same scheme-theoretic image
+(`ker_opensGraph_homOfLE_comp`).
+
+For `q` separated and `U ⟶ X` quasi-compact, the inclusion of `U` into the graph closure is an
+open immersion. Adding an irreducibility hypothesis, this gives the dimension: over a field, for
+`X` irreducible, `U` nonempty and `f`, `q` locally of finite type, the graph closure has the
+dimension of `X`.
 
 ## Main definitions
 
@@ -60,8 +63,9 @@ type, the graph closure has the dimension of `X`.
 
 * `TauCeti.AlgebraicGeometry.isIso_graphClosureFst_restrict`: for `q` separated and `U ⟶ X`
   quasi-compact, the projection to `X` is an isomorphism over `U`.
-* `TauCeti.AlgebraicGeometry.ker_opensGraph_homOfLE_comp`: for `X` reduced and `V ⊆ U` a dense
-  open, the graph of the restriction of `g` to `V` has the same kernel as the graph of `g`.
+* `TauCeti.AlgebraicGeometry.ker_opensGraph_homOfLE_comp`: for an open `V ⊆ U` whose inclusion
+  into `U` is scheme-theoretically dominant, the graph of the restriction of `g` to `V` has the
+  same kernel as the graph of `g`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_graphClosure`: over a field, for `X` irreducible,
   `U` nonempty with `U ⟶ X` quasi-compact, `q` quasi-separated and `f`, `q` locally of finite
   type, the graph closure has the dimension of `X`.
@@ -129,14 +133,16 @@ theorem homOfLE_comp_opensGraph {V : X.Opens} (hVU : V ≤ U) :
   apply pullback.hom_ext <;> simp
 
 variable {f q U g hg} in
-/-- For `X` reduced and `V ⊆ U` a dense open, the graph of the restriction of `g` to `V` has the
-same kernel as the graph of `g`, hence the same scheme-theoretic image. -/
-theorem ker_opensGraph_homOfLE_comp [IsReduced X] {V : X.Opens} (hV : Dense (V : Set X))
-    (hVU : V ≤ U) :
+/-- For an open `V ⊆ U` whose inclusion into `U` is scheme-theoretically dominant (for instance
+`U` reduced and `V` dense in `U`, `AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE`),
+the graph of the restriction of `g` to `V` has the same kernel as the graph of `g`, hence the same
+scheme-theoretic image. -/
+theorem ker_opensGraph_homOfLE_comp {V : X.Opens} (hVU : V ≤ U)
+    [IsSchemeTheoreticallyDominant (X.homOfLE hVU)] :
     (opensGraph f q V (X.homOfLE hVU ≫ g)
         (by rw [Category.assoc, hg, Scheme.homOfLE_ι_assoc])).ker =
       (opensGraph f q U g hg).ker := by
-  rw [← homOfLE_comp_opensGraph, Scheme.Hom.ker_homOfLE_comp hV]
+  rw [← homOfLE_comp_opensGraph, Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant]
 
 /-- The *graph closure* of `g : U ⟶ P` over `S`: the scheme-theoretic image of the graph of `g`
 in `X ×_S P`. -/
