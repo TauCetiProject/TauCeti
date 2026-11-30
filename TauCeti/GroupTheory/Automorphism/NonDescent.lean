@@ -17,10 +17,11 @@ fixes `ρ` exactly when `ρ g` commutes with every value of `ρ`
 
 This gives the **non-descent theorem**: the action of `MulAut G` on `G →* K` factors through the
 outer automorphism group `TauCeti.OuterAut G` exactly when the values of every homomorphism
-`G → K` commute pairwise, that is, when every such homomorphism has commutative image
-(`MonoidHom.forall_commute_iff_isMulCommutative_range`). In particular, for commutative `K` the
-outer automorphism group acts on `G →* K` (the action on `H¹` with constant coefficients,
-`MonoidHom.outerAutMulActionOfCommMonoid` in `TauCeti.GroupTheory.Automorphism.Outer`). The
+`G → K` commute pairwise; when `K` is a group, this says that every such homomorphism has
+commutative image (`MonoidHom.forall_commute_iff_isMulCommutative_range`). In particular, for
+commutative `K` the outer automorphism group acts on `G →* K`
+(`MonoidHom.outerAutMulActionOfCommMonoid` in `TauCeti.GroupTheory.Automorphism.Outer`); for a
+commutative group `K` this is the action on `H¹` with constant coefficients. The
 check that the based action of `MulAut F₂` on `F₂ →* S₃` does not descend is in
 `TauCeti.GroupTheory.Automorphism.NonDescent.Examples`.
 
