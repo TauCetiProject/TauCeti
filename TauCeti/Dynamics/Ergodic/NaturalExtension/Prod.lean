@@ -57,12 +57,16 @@ def naturalExtensionProdEquiv :
   measurable_toFun := by
     refine Measurable.prodMk (Measurable.subtype_mk (measurable_pi_iff.2 fun k ↦ ?_))
       (Measurable.subtype_mk (measurable_pi_iff.2 fun k ↦ ?_))
-    · exact measurable_fst.comp ((measurable_pi_apply k).comp measurable_subtypeVal)
-    · exact measurable_snd.comp ((measurable_pi_apply k).comp measurable_subtypeVal)
+    · simpa only [naturalExtensionCoordinate_eq_eval] using
+        (measurable_naturalExtensionCoordinate (T := Prod.map T S) k).fst
+    · simpa only [naturalExtensionCoordinate_eq_eval] using
+        (measurable_naturalExtensionCoordinate (T := Prod.map T S) k).snd
   measurable_invFun := by
     refine Measurable.subtype_mk (measurable_pi_iff.2 fun k ↦ Measurable.prodMk ?_ ?_)
-    · exact ((measurable_pi_apply k).comp measurable_subtypeVal).comp measurable_fst
-    · exact ((measurable_pi_apply k).comp measurable_subtypeVal).comp measurable_snd
+    · simpa only [Function.comp_def, naturalExtensionCoordinate_eq_eval] using
+        (measurable_naturalExtensionCoordinate (T := T) k).comp measurable_fst
+    · simpa only [Function.comp_def, naturalExtensionCoordinate_eq_eval] using
+        (measurable_naturalExtensionCoordinate (T := S) k).comp measurable_snd
 
 /-- The first coordinate history reads the first components. -/
 @[simp]
@@ -175,7 +179,6 @@ theorem measurePreserving_naturalExtensionProdEquiv (hT : MeasurePreserving T μ
         ((measurePreserving_naturalExtensionProjection hT).prod
           (measurePreserving_naturalExtensionProjection hS)).map_eq]
   rw [← hlaw]
-  simpa only [MeasurableEquiv.symm_symm] using
-    MeasurePreserving.symm e.symm (e.symm.measurable.measurePreserving P)
+  simpa only [MeasurableEquiv.symm_symm] using e.symm.measurePreserving_symm P
 
 end TauCeti
