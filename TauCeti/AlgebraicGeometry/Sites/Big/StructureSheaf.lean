@@ -179,6 +179,15 @@ lemma gaObjSpecEquiv_apply (R : CommRingCat.{u}) (h : Spec R ⟶ S) (a : Γ(Spec
 lemma gaObjSpecEquiv_symm_apply (R : CommRingCat.{u}) (h : Spec R ⟶ S) (r : R) :
     (gaObjSpecEquiv S R h).symm r = (Scheme.ΓSpecIso R).inv r := (rfl)
 
+/-- Under `gaObjSpecEquiv`, restricting `𝔾_a` along a morphism of affine `S`-schemes induced by
+a ring map `f` applies `f`. -/
+lemma gaObjSpecEquiv_map_apply {R R' : CommRingCat.{u}} {h : Spec R ⟶ S} {h' : Spec R' ⟶ S}
+    (g : Over.mk h' ⟶ Over.mk h) (f : R ⟶ R') (hg : g.left = Spec.map f)
+    (a : Γ(Spec R, ⊤)) :
+    gaObjSpecEquiv S R' h' ((Ga S).obj.map g.op a) = f (gaObjSpecEquiv S R h a) := by
+  rw [Ga_map_apply, gaObjSpecEquiv_apply, gaObjSpecEquiv_apply, hg, ← CommRingCat.comp_apply,
+    ΓSpecIso_naturality, CommRingCat.comp_apply]
+
 /-- The multiplicative group `𝔾_m : T ↦ Γ(T, O_T)ˣ` on the big fpqc site over `S`, written
 additively so that it is a sheaf of abelian groups. -/
 @[expose]
