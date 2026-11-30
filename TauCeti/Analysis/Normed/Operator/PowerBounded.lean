@@ -55,16 +55,9 @@ private theorem exists_units_restrict_of_norm_pow_le (hF : IsClosed (F : Set E))
     (resolvent T z).restrict fun _ hx ↦ resolvent_apply_mem_of_norm_pow_le hF hT hM hz hx,
     ?_, ?_⟩, rfl, rfl⟩
   · ext x
-    have hx := congr($h₁ x)
-    rw [mul_apply_eq_comp, _root_.sub_apply, algebraMap_apply, one_apply_eq_self] at hx
-    rw [mul_apply_eq_comp, _root_.sub_apply, Submodule.coe_sub, algebraMap_apply,
-      Submodule.coe_smul, coe_restrict_apply, coe_restrict_apply, coe_restrict_apply,
-      one_apply_eq_self, hx]
+    simpa using congr($h₁ x)
   · ext x
-    have hx := congr($h₂ x)
-    rw [mul_apply_eq_comp, _root_.sub_apply, algebraMap_apply, one_apply_eq_self] at hx
-    rw [mul_apply_eq_comp, coe_restrict_apply, _root_.sub_apply, algebraMap_apply,
-      Submodule.coe_sub, Submodule.coe_smul, coe_restrict_apply, one_apply_eq_self, hx]
+    simpa using congr($h₂ x)
 
 /-- If the powers of a bounded operator `T` are bounded and `F` is a closed `T`-invariant
 subspace, then every `‖z‖ > 1` lies in the resolvent set of the restriction of `T` to `F`. -/
