@@ -186,10 +186,11 @@ theorem floerSobolevOperator_div_two_mul_norm_sq (c : ℝ → ℝ) (u : ℝ × �
 /-! ### Comparison with the zero mode -/
 
 omit [FiniteDimensional ℂ F] in
-/-- The quadratic Hamiltonians `H_s(y) = (c(s) / 2) ‖y‖²` of a `C²` coefficient are jointly
+/-- The quadratic Hamiltonians `H_x(y) = (c(x) / 2) ‖y‖²` of a `C²` coefficient are jointly
 `C²`. -/
-private theorem contDiff_uncurry_div_two_mul_norm_sq {c : ℝ → ℝ} (hc : ContDiff ℝ 2 c) :
-    ContDiff ℝ 2 (Function.uncurry fun s (y : F) ↦ c s / 2 * ‖y‖ ^ 2) := by
+theorem contDiff_uncurry_div_two_mul_norm_sq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {c : E → ℝ} (hc : ContDiff ℝ 2 c) :
+    ContDiff ℝ 2 (Function.uncurry fun x (y : F) ↦ c x / 2 * ‖y‖ ^ 2) := by
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   exact ((hc.comp contDiff_fst).div_const 2).mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
 

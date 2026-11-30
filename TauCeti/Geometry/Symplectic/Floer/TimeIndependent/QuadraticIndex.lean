@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Neck
+import TauCeti.Analysis.Normed.Operator.RotationLoop
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Analysis.Sobolev.Cylinder.Frame
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Catenation
@@ -19,8 +20,8 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 Let `F` be a finite-dimensional complex inner product space of complex dimension `n`, with the
 symplectic form `ω = Im ⟪·, ·⟫` and the complex structure `i`. For `c ∈ ℝ` the quadratic
 Hamiltonian `(c / 2) ‖y‖²` has the Hamiltonian vector field `-c i y`, whose flow turns `F` by the
-angle `-c t`. Its only one-periodic orbit is the constant orbit at the origin, nondegenerate
-exactly when `c ∉ 2π ℤ`, and of Conley–Zehnder index `-n (2 ⌊c / 2π⌋ + 1)` there
+angle `-c t`. For `c ∉ 2π ℤ` its only one-periodic orbit is the constant orbit at the origin,
+which is nondegenerate, of Conley–Zehnder index `-n (2 ⌊c / 2π⌋ + 1)`
 (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq`). This file computes the index of the linearized
 Floer operator between two such orbits, at every pair of non-resonant rates `c₋, c₊ ∉ 2π ℤ`:
 
@@ -42,7 +43,8 @@ The case `|c₋|, |c₊| < 2π`, where the nonzero Fourier modes carry neither k
 namespace `TauCeti.SymplecticForm`.
 The other rates are reduced to it in two steps.
 
-* **Rotation.** Reading `∂s + i ∂t - c(s)` in the loop of frames `t ↦ e^{2π i k t}` gives
+* **Rotation.** Reading `∂s + i ∂t - c(s)` in the loop of frames `t ↦ e^{2π i k t}`
+  (`TauCeti.windingRotationLoop`) gives
   `∂s + i ∂t - (c(s) + 2π k)`, and the two operators have the same index
   (`TauCeti.CylinderSobolev.index_scalarCauchyRiemannOperator_add_two_pi_mul_intCast`, from
   `TauCeti.CylinderSobolev.index_jetOperator_firstOrderJetCoeff_trivializedCoeff`). So the index
@@ -90,55 +92,6 @@ section Rotation
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
 
 variable (F) in
-/-- The loop of rotations `t ↦ e^{2π i k t}` of `F`, as real-linear maps. -/
-private def rotationLoop (k : ℤ) (t : ℝ) : F →L[ℝ] F :=
-  (ContinuousLinearMap.lsmul ℝ ℂ : ℂ →L[ℝ] F →L[ℝ] F) (Complex.exp (t * (k * (2 * π * Complex.I))))
-
-omit [FiniteDimensional ℂ F] in
-/-- The derivative of the loop of rotations `t ↦ e^{2π i k t}`. -/
-private theorem hasDerivAt_rotationLoop (k : ℤ) (t : ℝ) :
-    HasDerivAt (rotationLoop F k) ((ContinuousLinearMap.lsmul ℝ ℂ : ℂ →L[ℝ] F →L[ℝ] F)
-      (Complex.exp (t * (k * (2 * π * Complex.I))) * (k * (2 * π * Complex.I)))) t := by
-  have hg : HasDerivAt (fun r : ℝ ↦ Complex.exp (r * (k * (2 * π * Complex.I))))
-      (Complex.exp (t * (k * (2 * π * Complex.I))) * (k * (2 * π * Complex.I))) t := by
-    simpa using ((hasDerivAt_id t).ofReal_comp.mul_const (k * (2 * π * Complex.I))).cexp
-  exact (ContinuousLinearMap.lsmul ℝ ℂ : ℂ →L[ℝ] F →L[ℝ] F).hasFDerivAt.comp_hasDerivAt t hg
-
-omit [FiniteDimensional ℂ F] in
-private theorem contDiff_rotationLoop (k : ℤ) : ContDiff ℝ 2 (rotationLoop F k) := by
-  have hof : ContDiff ℝ 2 fun x : ℝ ↦ (x : ℂ) := Complex.ofRealCLM.contDiff
-  exact (ContinuousLinearMap.lsmul ℝ ℂ : ℂ →L[ℝ] F →L[ℝ] F).contDiff.comp
-    ((hof.mul contDiff_const).cexp)
-
-omit [FiniteDimensional ℂ F] in
-private theorem periodic_rotationLoop (k : ℤ) : Periodic (rotationLoop F k) 1 := fun t ↦ by
-  simp only [rotationLoop]
-  rw [Complex.ofReal_add, Complex.ofReal_one, add_mul, one_mul, Complex.exp_add,
-    Complex.exp_int_mul_two_pi_mul_I, mul_one]
-
-omit [FiniteDimensional ℂ F] in
-/-- The rotation by `e^{2π i k t}` is inverted by the rotation by `e^{-2π i k t}`. -/
-private theorem rotationLoop_comp (k : ℤ) (t : ℝ) :
-    (rotationLoop F k t).comp
-      ((ContinuousLinearMap.lsmul ℝ ℂ : ℂ →L[ℝ] F →L[ℝ] F)
-        (Complex.exp (-(t * (k * (2 * π * Complex.I)))))) =
-        ContinuousLinearMap.id ℝ F := by
-  ext v
-  simp [rotationLoop, smul_smul, ← Complex.exp_add]
-
-omit [FiniteDimensional ℂ F] in
-private theorem comp_rotationLoop (k : ℤ) (t : ℝ) :
-    ((ContinuousLinearMap.lsmul ℝ ℂ : ℂ →L[ℝ] F →L[ℝ] F)
-      (Complex.exp (-(t * (k * (2 * π * Complex.I)))))).comp (rotationLoop F k t) =
-        ContinuousLinearMap.id ℝ F := by
-  ext v
-  simp [rotationLoop, smul_smul, ← Complex.exp_add]
-
-omit [FiniteDimensional ℂ F] in
-private theorem isInvertible_rotationLoop (k : ℤ) (t : ℝ) : (rotationLoop F k t).IsInvertible :=
-  .of_inverse (rotationLoop_comp k t) (comp_rotationLoop k t)
-
-variable (F) in
 /-- Multiplication by `i`, as a real-linear map. -/
 private abbrev complexI : F →L[ℝ] F :=
   (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
@@ -147,28 +100,29 @@ private theorem complexI_apply (v : F) : complexI F v = Complex.I • v := by
   simp [AlmostComplexStructure.ofComplexModule_apply]
 
 /-- The rotations commute with multiplication by `i`. -/
-private theorem complexI_comp_rotationLoop (k : ℤ) (t : ℝ) :
-    (complexI F).comp (rotationLoop F k t) = (rotationLoop F k t).comp (complexI F) := by
+private theorem complexI_comp_windingRotationLoop (k : ℤ) (t : ℝ) :
+    (complexI F).comp (windingRotationLoop F k t) =
+      (windingRotationLoop F k t).comp (complexI F) := by
   ext v
-  simp [rotationLoop, complexI_apply, smul_comm Complex.I]
+  simp only [ContinuousLinearMap.comp_apply, complexI_apply, windingRotationLoop_apply_smul]
 
 /-- **The coefficient of `∂s + i ∂t - c` in the rotating frame.** Writing `∂s + i ∂t - c` as
 `∂s + i (∂t - S)` with `S = -c i`, the trivialization of `S` along the loop of rotations
 `t ↦ e^{2π i k t}` is `-(c + 2π k) i`. -/
-private theorem trivializedCoeff_rotationLoop (k : ℤ) (c t : ℝ) :
-    trivializedCoeff (rotationLoop F k) (fun _ ↦ -c • complexI F) t =
+private theorem trivializedCoeff_windingRotationLoop (k : ℤ) (c t : ℝ) :
+    trivializedCoeff (windingRotationLoop F k) (fun _ ↦ -c • complexI F) t =
       -(c + 2 * π * k) • complexI F := by
-  rw [trivializedCoeff_def, ContinuousLinearMap.inverse_eq (rotationLoop_comp k t)
-    (comp_rotationLoop k t), (hasDerivAt_rotationLoop k t).deriv]
+  rw [trivializedCoeff_def, ContinuousLinearMap.inverse_eq (windingRotationLoop_comp_neg k t)
+    (windingRotationLoop_neg_comp k t), (hasDerivAt_windingRotationLoop k t).deriv]
   ext v
-  simp only [rotationLoop, ContinuousLinearMap.comp_apply, FunLike.coe_sub,
+  simp only [windingRotationLoop_apply, ContinuousLinearMap.comp_apply, FunLike.coe_sub,
     Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.lsmul_apply,
     complexI_apply, ← Complex.coe_smul, smul_smul, ← sub_smul]
   congr 1
-  have hx : Complex.exp (-(t * (k * (2 * π * Complex.I)))) *
+  have hx : Complex.exp (t * (((-k : ℤ) : ℂ) * (2 * π * Complex.I))) *
       Complex.exp (t * (k * (2 * π * Complex.I))) = 1 := by
-    rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
-  push_cast
+    rw [← Complex.exp_add, Int.cast_neg, neg_mul, mul_neg, neg_add_cancel, Complex.exp_zero]
+  push_cast at hx ⊢
   linear_combination (-(c : ℂ) * Complex.I - k * (2 * π * Complex.I)) * hx
 
 /-- The coefficient field of `∂s + i ∂t - c(s)`, written as `∂s + i (∂t - S)` with `S = -c i`. -/
@@ -192,10 +146,11 @@ private theorem index_scalarCauchyRiemannOperator_add_two_pi_mul_intCast_of_memL
     (scalarCauchyRiemannOperator F fun s ↦ c s + 2 * π * k).index =
       (scalarCauchyRiemannOperator F c).index := by
   rw [← funext fun z : ℝ × ℝ ↦ firstOrderJetCoeff_neg_comp_neg_smul (F := F) (c z.1)] at hM
-  have h := index_jetOperator_firstOrderJetCoeff_trivializedCoeff (contDiff_rotationLoop k)
-    (periodic_rotationLoop k) (isInvertible_rotationLoop k) (J := fun _ ↦ complexI F)
-    (J₀ := fun _ ↦ complexI F) (complexI_comp_rotationLoop k) (S := fun z ↦ -c z.1 • complexI F) hM
-  simp only [trivializedCoeff_rotationLoop, firstOrderJetCoeff_neg_comp_neg_smul] at h
+  have h := index_jetOperator_firstOrderJetCoeff_trivializedCoeff
+    (contDiff_windingRotationLoop F k) (periodic_windingRotationLoop F k)
+    (isInvertible_windingRotationLoop k) (J := fun _ ↦ complexI F) (J₀ := fun _ ↦ complexI F)
+    (complexI_comp_windingRotationLoop k) (S := fun z ↦ -c z.1 • complexI F) hM
+  simp only [trivializedCoeff_windingRotationLoop, firstOrderJetCoeff_neg_comp_neg_smul] at h
   rw [scalarCauchyRiemannOperator_def, scalarCauchyRiemannOperator_def]
   exact h
 
@@ -241,13 +196,6 @@ private theorem contDiff_div_two_mul_norm_sq (c : ℝ) :
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   exact contDiff_const.mul (contDiff_norm_sq ℝ)
 
-omit [FiniteDimensional ℂ F] in
-/-- The Hamiltonians `H_s(y) = (c(s) / 2) ‖y‖²` of a `C²` coefficient `c`, on the cylinder. -/
-private theorem contDiff_uncurry_div_two_mul_norm_sq {c : ℝ → ℝ} (hc : ContDiff ℝ 2 c) :
-    ContDiff ℝ 2 (uncurry fun (z : ℝ × ℝ) (y : F) ↦ c z.1 / 2 * ‖y‖ ^ 2) := by
-  let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
-  exact ((hc.comp contDiff_fst.fst).div_const 2).mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
-
 /-- The constant loop at the origin is a one-periodic orbit of `(c / 2) ‖y‖²`. -/
 private theorem hasDerivAt_const_zero_div_two_mul_norm_sq (c t : ℝ) :
     HasDerivAt (fun _ : ℝ ↦ (0 : F))
@@ -283,7 +231,29 @@ private theorem isCylindricalNearEnds_div_two_mul_norm_sq {c : ℝ → ℝ} (hc 
   hamiltonianT_eq_of_le z hz := by simp only [hcp z.1 hz]
   contDiffAt_almostComplex _ := contDiffAt_const
   contDiffAt_hamiltonianS _ := contDiffAt_const
-  contDiffAt_hamiltonianT _ := (contDiff_uncurry_div_two_mul_norm_sq hc).contDiffAt
+  contDiffAt_hamiltonianT _ :=
+    (contDiff_uncurry_div_two_mul_norm_sq (c := fun z : ℝ × ℝ ↦ c z.1)
+      (hc.comp contDiff_fst)).contDiffAt
+
+omit [FiniteDimensional ℂ F] in
+/-- The Hamiltonians `H_s(y) = (c(s) / 2) ‖y‖²` along the smooth path `c` from `a` to `b`, on the
+cylinder. -/
+private theorem contDiff_uncurry_smoothSegmentPath_div_two_mul_norm_sq (a b : ℝ) :
+    ContDiff ℝ 2 (uncurry fun (z : ℝ × ℝ) (y : F) ↦ smoothSegmentPath a b z.1 / 2 * ‖y‖ ^ 2) :=
+  contDiff_uncurry_div_two_mul_norm_sq (c := fun z : ℝ × ℝ ↦ smoothSegmentPath a b z.1)
+    ((contDiff_smoothSegmentPath a b).comp contDiff_fst)
+
+/-- The data `(i, 0, (c(s) / 2) ‖y‖²)` along the smooth path `c` from `a` to `b` are cylindrical
+near the ends `|s| ≥ 1`, with the Hamiltonians `(a / 2) ‖y‖²` and `(b / 2) ‖y‖²`. -/
+private theorem isCylindricalNearEnds_smoothSegmentPath (a b : ℝ) (v : ℝ × ℝ → F) :
+    Floer.IsCylindricalNearEnds (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+      (fun _ _ ↦ 0) (fun z y ↦ smoothSegmentPath a b z.1 / 2 * ‖y‖ ^ 2)
+      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ y ↦ a / 2 * ‖y‖ ^ 2)
+      (fun _ y ↦ b / 2 * ‖y‖ ^ 2) 1 v :=
+  isCylindricalNearEnds_div_two_mul_norm_sq (contDiff_smoothSegmentPath a b)
+    (fun _ hs ↦ smoothSegmentPath_of_nonpos a b (by linarith))
+    (fun _ hs ↦ smoothSegmentPath_of_one_le a b hs) v
 
 /-- The constant map at the origin has vanishing slice defects for `(c / 2) ‖y‖²`. -/
 private theorem tendstoUniformlyOn_sliceDefect_const_zero (c : ℝ) (l : Filter ℝ) :
@@ -318,16 +288,10 @@ private theorem index_floerSobolevOperator_eq_index_scalarCauchyRiemannOperator 
     ((imInnerSymplecticForm F).floerSobolevOperator 2
         (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u).index =
       (scalarCauchyRiemannOperator F (smoothSegmentPath cm cp)).index := by
-  have hJc₀ (_ : ℝ × ℝ) (_ : F) :
-      (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
-    imInnerSymplecticForm_compatible
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   set ω := imInnerSymplecticForm F
-  have hc : ContDiff ℝ 2 (smoothSegmentPath cm cp) := contDiff_smoothSegmentPath cm cp
-  have hcyl₀ := isCylindricalNearEnds_div_two_mul_norm_sq (F := F) hc (R := 1)
-    (fun _ hs ↦ smoothSegmentPath_of_nonpos cm cp (by linarith))
-    (fun _ hs ↦ smoothSegmentPath_of_one_le cm cp hs)
-  have hKt₀ := contDiff_uncurry_div_two_mul_norm_sq (F := F) hc
+  have hcyl₀ := isCylindricalNearEnds_smoothSegmentPath (F := F) cm cp
+  have hKt₀ := contDiff_uncurry_smoothSegmentPath_div_two_mul_norm_sq (F := F) cm cp
   have hXm := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cm / 2)
   have hXp := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cp / 2)
   have hndm := isNondegenerateFixedPt_div_two_mul_norm_sq hcm hXm
@@ -337,16 +301,18 @@ private theorem index_floerSobolevOperator_eq_index_scalarCauchyRiemannOperator 
   -- The data `(i, 0, (c(s) / 2) ‖y‖²)` along `u` have a Fredholm operator, of the index of `D_u`.
   have h₀ := ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible
     imInnerSymplecticForm_apply (hcyl₀ u) contDiff_const contDiff_const hKt₀
-    hJc₀ hu hXm ((contDiff_div_two_mul_norm_sq cm).comp contDiff_snd)
+    (fun _ _ ↦ imInnerSymplecticForm_compatible) hu hXm
+    ((contDiff_div_two_mul_norm_sq cm).comp contDiff_snd)
     (fun _ ↦ rfl) hxm (fun _ ↦ rfl) hndm hum hδm hXp
     ((contDiff_div_two_mul_norm_sq cp).comp contDiff_snd) (fun _ ↦ rfl) hxp (fun _ ↦ rfl) hndp
     hup hδp
   have hdata := index_floerSobolevOperator_eq_of_cylindrical_data ω (hcyl₀ u) hcyl contDiff_const
-    contDiff_const hKt₀ hJ hKs hKt hJc₀ hJc hu hXm hxm hndm hum hδm hXp hxp
-    hndp hup hδp h₀
+    contDiff_const hKt₀ hJ hKs hKt (fun _ _ ↦ imInnerSymplecticForm_compatible) hJc hu hXm hxm
+    hndm hum hδm hXp hxp hndp hup hδp h₀
   -- Along the constant map at the origin, these data have the operator `∂s + i ∂t - c(s)`.
   have hmap := index_floerSobolevOperator_eq_of_cylindrical ω (hcyl₀ u) contDiff_const
-    contDiff_const hKt₀ hJc₀ hu contDiff_const hXm hxm hndm hum hδm
+    contDiff_const hKt₀ (fun _ _ ↦ imInnerSymplecticForm_compatible) hu contDiff_const hXm hxm hndm
+    hum hδm
     (tendstoUniformlyOn_const _ _ _) (tendstoUniformlyOn_sliceDefect_const_zero cm _) hXp hxp hndp
     hup hδp (tendstoUniformlyOn_const _ _ _) (tendstoUniformlyOn_sliceDefect_const_zero cp _) h₀
   rw [hdata, ← hmap, floerSobolevOperator_div_two_mul_norm_sq]
@@ -359,15 +325,8 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add {c₁
     (scalarCauchyRiemannOperator F (smoothSegmentPath c₁ c₃)).index =
       (scalarCauchyRiemannOperator F (smoothSegmentPath c₁ c₂)).index +
         (scalarCauchyRiemannOperator F (smoothSegmentPath c₂ c₃)).index := by
-  have hJc₀ (_ : ℝ × ℝ) (_ : F) :
-      (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
-    imInnerSymplecticForm_compatible
-  have hcyl₀ (a b : ℝ) := isCylindricalNearEnds_div_two_mul_norm_sq
-    (contDiff_smoothSegmentPath (n := 2) a b) (R := 1)
-    (fun _ hs ↦ smoothSegmentPath_of_nonpos a b (by linarith))
-    (fun _ hs ↦ smoothSegmentPath_of_one_le a b hs) (fun _ : ℝ × ℝ ↦ (0 : F))
-  have hKt₀ (a b : ℝ) :=
-    contDiff_uncurry_div_two_mul_norm_sq (F := F) (contDiff_smoothSegmentPath (n := 2) a b)
+  have hcyl₀ (a b : ℝ) := isCylindricalNearEnds_smoothSegmentPath a b fun _ : ℝ × ℝ ↦ (0 : F)
+  have hKt₀ (a b : ℝ) := contDiff_uncurry_smoothSegmentPath_div_two_mul_norm_sq (F := F) a b
   have hX (c : ℝ) := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (c / 2)
   have hH (c : ℝ) := (contDiff_div_two_mul_norm_sq (F := F) c).comp (contDiff_snd (E := ℝ))
   have h := index_floerSobolevOperator_eq_add (imInnerSymplecticForm F)
@@ -378,15 +337,18 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add {c₁
     (isNondegenerateFixedPt_div_two_mul_norm_sq h₂ (hX c₂))
     (hasDerivAt_const_zero_div_two_mul_norm_sq c₃) (fun _ ↦ rfl)
     (isNondegenerateFixedPt_div_two_mul_norm_sq h₃ (hX c₃))
-    (hcyl₀ c₁ c₃) contDiff_const contDiff_const (hKt₀ c₁ c₃) hJc₀
-    contDiff_const (tendstoUniformlyOn_const _ _ _) (tendstoUniformlyOn_sliceDefect_const_zero _ _)
-    (tendstoUniformlyOn_const _ _ _) (tendstoUniformlyOn_sliceDefect_const_zero _ _)
-    (hcyl₀ c₁ c₂) contDiff_const contDiff_const (hKt₀ c₁ c₂) hJc₀
-    contDiff_const (tendstoUniformlyOn_const _ _ _) (tendstoUniformlyOn_sliceDefect_const_zero _ _)
-    (tendstoUniformlyOn_const _ _ _) (tendstoUniformlyOn_sliceDefect_const_zero _ _)
-    (hcyl₀ c₂ c₃) contDiff_const contDiff_const (hKt₀ c₂ c₃) hJc₀
-    contDiff_const (tendstoUniformlyOn_const _ _ _) (tendstoUniformlyOn_sliceDefect_const_zero _ _)
-    (tendstoUniformlyOn_const _ _ _) (tendstoUniformlyOn_sliceDefect_const_zero _ _)
+    (hcyl₀ c₁ c₃) contDiff_const contDiff_const (hKt₀ c₁ c₃)
+    (fun _ _ ↦ imInnerSymplecticForm_compatible) contDiff_const (tendstoUniformlyOn_const _ _ _)
+    (tendstoUniformlyOn_sliceDefect_const_zero _ _) (tendstoUniformlyOn_const _ _ _)
+    (tendstoUniformlyOn_sliceDefect_const_zero _ _)
+    (hcyl₀ c₁ c₂) contDiff_const contDiff_const (hKt₀ c₁ c₂)
+    (fun _ _ ↦ imInnerSymplecticForm_compatible) contDiff_const (tendstoUniformlyOn_const _ _ _)
+    (tendstoUniformlyOn_sliceDefect_const_zero _ _) (tendstoUniformlyOn_const _ _ _)
+    (tendstoUniformlyOn_sliceDefect_const_zero _ _)
+    (hcyl₀ c₂ c₃) contDiff_const contDiff_const (hKt₀ c₂ c₃)
+    (fun _ _ ↦ imInnerSymplecticForm_compatible) contDiff_const (tendstoUniformlyOn_const _ _ _)
+    (tendstoUniformlyOn_sliceDefect_const_zero _ _) (tendstoUniformlyOn_const _ _ _)
+    (tendstoUniformlyOn_sliceDefect_const_zero _ _)
   simpa only [floerSobolevOperator_div_two_mul_norm_sq] using h
 
 /-- For a non-resonant rate `c`, `c / 2π` is not an integer, so its ceiling is its floor plus
@@ -405,16 +367,12 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_lt {c
     (hcp' : |cp| < 2 * π) :
     (scalarCauchyRiemannOperator F (smoothSegmentPath cm cp)).index =
       2 * finrank ℂ F * (⌊cm / (2 * π)⌋ - ⌊cp / (2 * π)⌋) := by
-  have hJc₀ (_ : ℝ × ℝ) (_ : F) :
-      (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
-    imInnerSymplecticForm_compatible
   let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   have hg := imInnerSymplecticForm_apply_ofComplexModule_eq_inner (E := F)
   have hpm (c : ℝ) : fderiv ℝ (fun y : F ↦ c / 2 * ‖y‖ ^ 2) 0 = 0 := by
     simpa using ((hasStrictFDerivAt_norm_sq (0 : F)).hasFDerivAt.const_mul (c / 2)).fderiv
   have hXm := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cm / 2)
   have hXp := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cp / 2)
-  have hc := contDiff_smoothSegmentPath (n := 2) cm cp
   have h := index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_orbitConleyZehnderIndex
     (ω := imInnerSymplecticForm F) imInnerSymplecticForm_apply (contDiff_div_two_mul_norm_sq cm)
     (contDiff_div_two_mul_norm_sq cp) hXm hXp
@@ -422,11 +380,9 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_lt {c
     ((norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le hg cp 0).trans_lt hcp')
     (hpm cm) (isNondegenerateFixedPt_div_two_mul_norm_sq hcm hXm) (hpm cp)
     (isNondegenerateFixedPt_div_two_mul_norm_sq hcp hXp)
-    (isCylindricalNearEnds_div_two_mul_norm_sq hc (R := 1)
-      (fun _ hs ↦ smoothSegmentPath_of_nonpos cm cp (by linarith))
-      (fun _ hs ↦ smoothSegmentPath_of_one_le cm cp hs) fun _ ↦ 0)
-    contDiff_const contDiff_const (contDiff_uncurry_div_two_mul_norm_sq hc)
-    hJc₀ contDiff_const (tendstoUniformlyOn_const _ _ _)
+    (isCylindricalNearEnds_smoothSegmentPath cm cp fun _ ↦ 0) contDiff_const contDiff_const
+    (contDiff_uncurry_smoothSegmentPath_div_two_mul_norm_sq cm cp)
+    (fun _ _ ↦ imInnerSymplecticForm_compatible) contDiff_const (tendstoUniformlyOn_const _ _ _)
     (tendstoUniformlyOn_sliceDefect_const_zero _ _) (tendstoUniformlyOn_const _ _ _)
     (tendstoUniformlyOn_sliceDefect_const_zero _ _)
   rw [floerSobolevOperator_div_two_mul_norm_sq] at h
@@ -639,9 +595,6 @@ theorem index_scalarCauchyRiemannOperator {c : ℝ → ℝ} (hc : ContDiff ℝ 2
     (hcm' : ∀ k : ℤ, cm ≠ 2 * π * k) (hcp' : ∀ k : ℤ, cp ≠ 2 * π * k) :
     (scalarCauchyRiemannOperator F c).index =
       2 * finrank ℂ F * (⌊cm / (2 * π)⌋ - ⌊cp / (2 * π)⌋) := by
-  have hJc₀ (_ : ℝ × ℝ) (_ : F) :
-      (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
-    imInnerSymplecticForm_compatible
   obtain ⟨a, ha⟩ := eventually_atBot.1 hcm
   obtain ⟨b, hb⟩ := eventually_atTop.1 hcp
   have hcyl := SymplecticForm.isCylindricalNearEnds_div_two_mul_norm_sq (F := F) hc
@@ -649,8 +602,9 @@ theorem index_scalarCauchyRiemannOperator {c : ℝ → ℝ} (hc : ContDiff ℝ 2
     (fun s hs ↦ hb s ((le_max_right _ _).trans hs)) fun _ ↦ 0
   rw [← floerSobolevOperator_div_two_mul_norm_sq c fun _ ↦ 0]
   exact SymplecticForm.index_floerSobolevOperator_div_two_mul_norm_sq hcm' hcp' hcyl
-    contDiff_const contDiff_const (SymplecticForm.contDiff_uncurry_div_two_mul_norm_sq hc)
-    hJc₀ contDiff_const
+    contDiff_const contDiff_const
+    (contDiff_uncurry_div_two_mul_norm_sq (c := fun z : ℝ × ℝ ↦ c z.1) (hc.comp contDiff_fst))
+    (fun _ _ ↦ imInnerSymplecticForm_compatible) contDiff_const
     (tendstoUniformlyOn_const _ _ _)
     (SymplecticForm.tendstoUniformlyOn_sliceDefect_const_zero _ _)
     (tendstoUniformlyOn_const _ _ _)
