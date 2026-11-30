@@ -13,12 +13,15 @@ public import TauCeti.Topology.UnitInterval.PathConnected
 # The flux transgression of loops of seamed paths
 
 Let `φ` be a homeomorphism of a manifold `M`, with mapping torus `Y_φ`, and let `θ` be a closed
-`C¹` one-form on `M`. A loop `s ↦ γ_s` of `φ`-seamed paths sweeps out a torus
-`(t, s) ↦ [γ_s(t), t]` in `Y_φ` (`TauCeti.SeamedPath.torusClassHom`), and the mapping-torus
-boundary `∂ : H₂(Y_φ; ℤ) → H₁(M; ℤ)`, the Wang boundary up to the sign `ε = torusWangSign`, sends
-its class to the class of the loop `s ↦ γ_s(0)` of start points
-(`TauCeti.SeamedPath.torusWangSign_smul_wangδ_torusClassHom_ofMul_mk`). The **flux
-transgression** of `θ` (`TauCeti.MappingTorus.fluxTransgression`) is the homomorphism
+`C¹` one-form on `M` with local primitives (`TauCeti.HasLocalPrimitives`, automatic on a
+finite-dimensional Hausdorff smooth manifold with complete coefficients via the Poincaré lemma;
+otherwise the transgression defaults to `0`, see
+`TauCeti.MappingTorus.fluxTransgression_eq_zero_of_not_hasLocalPrimitives`). A loop `s ↦ γ_s` of
+`φ`-seamed paths sweeps out a torus `(t, s) ↦ [γ_s(t), t]` in `Y_φ`
+(`TauCeti.SeamedPath.torusClassHom`), and the mapping-torus boundary `∂ : H₂(Y_φ; ℤ) → H₁(M; ℤ)`,
+the Wang boundary up to the sign `ε = torusWangSign`, sends its class to the class of the loop
+`s ↦ γ_s(0)` of start points (`TauCeti.SeamedPath.torusWangSign_smul_wangδ_torusClassHom_ofMul_mk`).
+The **flux transgression** of `θ` (`TauCeti.MappingTorus.fluxTransgression`) is the homomorphism
 
 `H₂(Y_φ; ℤ) → F`,  `A ↦ ⟨[θ], ε • ∂ A⟩`,
 
@@ -47,7 +50,7 @@ fibre form.
 ## Main definitions
 
 * `TauCeti.MappingTorus.fluxTransgression φ θ`: the homomorphism `A ↦ ⟨[θ], ε • ∂ A⟩` from
-  `H₂(Y_φ; ℤ)`.
+  `H₂(Y_φ; ℤ)` (meaningful for closed `C¹` forms with local primitives, and `0` otherwise).
 
 ## Main results
 
@@ -91,7 +94,10 @@ variable (φ : M ≃ₜ M)
 /-- **The flux transgression** of a one-form `θ` on `M`: the homomorphism
 `H₂(Y_φ; ℤ) → F`, `A ↦ ⟨[θ], ε • ∂ A⟩`, the period of `θ` on the mapping-torus boundary of `A`,
 the Wang boundary `∂` with the sign `ε = torusWangSign`, which sends the torus swept out by a loop
-of seamed paths to its loop of start points. It is meaningful for closed `C¹` forms. -/
+of seamed paths to its loop of start points. It is meaningful for closed `C¹` forms with local
+primitives (`TauCeti.HasLocalPrimitives`, automatic via the Poincaré lemma under the
+finite-dimensional Hausdorff smooth manifold and complete-coefficient assumptions), and defaults
+to `0` otherwise (`TauCeti.MappingTorus.fluxTransgression_eq_zero_of_not_hasLocalPrimitives`). -/
 def fluxTransgression (θ : RoughForm I M F 1) :
     ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
       (TopCat.of (MappingTorus φ)) →+ F :=
@@ -106,6 +112,14 @@ theorem fluxTransgression_apply
     fluxTransgression φ θ A =
       homologyPeriodHom θ (torusWangSign • (wangδ φ (ModuleCat.of ℤ ℤ) 1).hom A) :=
   (rfl)
+
+omit [FiniteDimensional ℝ E] [T2Space M] [CompleteSpace F] in
+/-- The flux transgression of a one-form without local primitives is `0` by convention. -/
+theorem fluxTransgression_eq_zero_of_not_hasLocalPrimitives (h : ¬HasLocalPrimitives θ) :
+    fluxTransgression φ θ = 0 :=
+  AddMonoidHom.ext fun A ↦ by
+    rw [fluxTransgression_apply, homologyPeriodHom_eq_zero_of_not_hasLocalPrimitives h,
+      AddMonoidHom.zero_apply, AddMonoidHom.zero_apply]
 
 omit [FiniteDimensional ℝ E] [T2Space M] [CompleteSpace F] in
 /-- The flux transgression of an exact form vanishes. -/

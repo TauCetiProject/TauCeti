@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Poincare
 public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Topology.Covering.Basic
+public import Mathlib.Topology.Sets.OpenCover
 public import Mathlib.Topology.WithTopology
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
@@ -478,13 +479,13 @@ theorem hasLocalPrimitives_mpullback_subtypeVal_iff {U : Opens M} (φ : RoughFor
 /-- **Locality of local primitives on an open cover.** A `1`-form `φ` on `M` has local primitives
 iff its restriction to every member of an open cover has local primitives on that open
 submanifold. -/
-theorem hasLocalPrimitives_iff_of_openCover {ι : Type*} {U : ι → Opens M}
-    (hcover : ∀ x : M, ∃ i, x ∈ U i) (φ : RoughForm I M F 1) :
+theorem hasLocalPrimitives_iff_of_isOpenCover {ι : Type*} {U : ι → Opens M}
+    (hU : IsOpenCover U) (φ : RoughForm I M F 1) :
     HasLocalPrimitives φ ↔
       ∀ i, HasLocalPrimitives (mpullback I I (Subtype.val : U i → M) φ) := by
   rw [hasLocalPrimitives_iff]
   simp only [hasLocalPrimitives_mpullback_subtypeVal_iff, hasLocalPrimitivesOn_iff]
-  exact ⟨fun h _ x _ ↦ h x, fun h x ↦ let ⟨i, hi⟩ := hcover x; h i x hi⟩
+  exact ⟨fun h _ x _ ↦ h x, fun h x ↦ let ⟨i, hi⟩ := hU.exists_mem x; h i x hi⟩
 
 end Opens
 

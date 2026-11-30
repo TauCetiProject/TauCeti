@@ -71,7 +71,7 @@ theorem DifferentiableOn.isExactOn_of_isSimplyConnected [CompleteSpace F] {f : �
     {Ω : Set ℂ} (hf : DifferentiableOn ℂ f Ω) (hΩ : IsOpen Ω) (hΩc : IsSimplyConnected Ω) :
     Complex.IsExactOn f Ω :=
   hf.isExactOn_of_isSimplyConnected_connectedComponentIn hΩ
-    fun _ hz ↦ (hΩc.isPathConnected.isConnected.isPreconnected.connectedComponentIn hz).symm ▸ hΩc
+    fun _ ↦ hΩc.connectedComponentIn
 
 /-- **Morera's theorem on simply connected domains.** A continuous function with values in a
 complete complex normed space on a simply connected open subset `s ⊆ ℂ`, whose contour integrals

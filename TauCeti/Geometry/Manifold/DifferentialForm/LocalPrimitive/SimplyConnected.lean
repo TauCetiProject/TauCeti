@@ -105,9 +105,7 @@ theorem exists_isPrimitiveOn_of_isSimplyConnected [IsManifold I 1 M]
     (hφ : HasLocalPrimitivesOn φ U) :
     ∃ g : M → F, IsPrimitiveOn φ g U :=
   exists_isPrimitiveOn_of_isSimplyConnected_connectedComponentIn hU
-    (fun _ hx ↦
-      (hUsc.isPathConnected.isConnected.isPreconnected.connectedComponentIn hx).symm ▸ hUsc)
-    hφ
+    (fun _ ↦ hUsc.connectedComponentIn) hφ
 
 /-- A covector field with local `C¹` potentials (`TauCeti.HasLocalPotentials`) on an open subset
 `s ⊆ E` whose connected components are all simply connected has a global Fréchet primitive on `s`.

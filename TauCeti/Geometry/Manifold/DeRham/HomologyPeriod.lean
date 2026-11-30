@@ -13,11 +13,15 @@ import TauCeti.Topology.Connected.PathConnected
 /-!
 # Periods of closed `1`-forms on the first singular homology group
 
-A closed `C¹` `1`-form `φ` on a manifold `M` can be integrated along every singular `1`-simplex,
-read as a continuous path (`TauCeti.pathClassIntegral`), and hence along every singular
-`1`-chain. The integral is additive under concatenation of paths, so it vanishes on the boundaries
-of singular `2`-simplices and descends to a homomorphism `TauCeti.homologyPeriodHom φ` from the
-first singular homology group `H₁(M; ℤ)` to the coefficients.
+A closed `C¹` `1`-form `φ` with local primitives (`TauCeti.HasLocalPrimitives`)—in particular,
+any closed `C¹` `1`-form on a finite-dimensional Hausdorff smooth manifold with complete
+coefficients, by the Poincaré lemma—can be integrated along every singular `1`-simplex, read as a
+continuous path (`TauCeti.pathClassIntegral`), and hence along every singular `1`-chain. The
+integral is additive under concatenation of paths, so it vanishes on the boundaries of singular
+`2`-simplices and descends to a homomorphism `TauCeti.homologyPeriodHom φ` from the first singular
+homology group `H₁(M; ℤ)` to the coefficients. If `φ` is not a closed `C¹` form or lacks local
+primitives, `TauCeti.homologyPeriodHom φ` defaults to `0` (`TauCeti.homologyPeriodHom_undef`,
+`TauCeti.homologyPeriodHom_eq_zero_of_not_hasLocalPrimitives`).
 
 Unlike the period homomorphism `TauCeti.periodHom φ x` on the fundamental group, it needs no base
 point, and it recovers the periods on loops at every base point: the period homomorphism factors
@@ -41,7 +45,8 @@ in `Type`.
 ## Main declarations
 
 * `TauCeti.homologyPeriodHom φ`: the integral of a closed `C¹` `1`-form on singular `1`-cycles, as
-  a homomorphism from `H₁(M; ℤ)` to the coefficients.
+  a homomorphism from `H₁(M; ℤ)` to the coefficients (meaningful when `φ` has local primitives,
+  and `0` otherwise).
 * `TauCeti.homologyPeriodHom_homologyπ`: its value on the class of a cycle `Σ nᵢ σᵢ` is
   `Σ nᵢ ∫_{σᵢ} φ`.
 * `TauCeti.homologyPeriodHom_hurewicz₁`: the period of a loop is the value on its Hurewicz class.
@@ -88,7 +93,10 @@ variable (φ) in
 /-- The **period homomorphism on singular homology** of a `1`-form `φ`: the integral of `φ` on
 singular `1`-cycles of `M`, as a homomorphism from `H₁(M; ℤ)` to the coefficients. A singular
 `1`-simplex is integrated as the continuous path it traces (`TauCeti.pathClassIntegral`). It is
-meaningful for closed `C¹` forms, and `0` otherwise. -/
+meaningful for closed `C¹` forms with local primitives (`TauCeti.HasLocalPrimitives`, automatic via
+the Poincaré lemma on finite-dimensional Hausdorff smooth manifolds with complete coefficients), and
+defaults to `0` otherwise (`TauCeti.homologyPeriodHom_undef`,
+`TauCeti.homologyPeriodHom_eq_zero_of_not_hasLocalPrimitives`). -/
 def homologyPeriodHom : ((singularChains ℤ).obj (.of M)).homology 1 →+ F :=
   (H₁.liftPathClass ℤ (X := .of M) (f := fun q ↦ pathClassIntegral φ q)
     fun p q ↦ pathClassIntegral_trans p q).comp (H₁AddEquivHomology ℤ (.of M)).symm.toAddMonoidHom
@@ -171,6 +179,15 @@ theorem homologyPeriodHom_undef (h : ¬(IsSmoothForm I 1 φ ∧ mextDeriv φ = 0
     rw [homologyPeriodHom_H₁AddEquivHomology_mk, AddMonoidHom.zero_apply]
     refine LinearMap.congr_fun (singularChains_linearMap_ext (L' := 0) fun s ↦ ?_) _
     rw [chainsDesc_simplexChain_one, pathClassIntegral_undef h, LinearMap.zero_apply]
+
+/-- The periods of a `1`-form without local primitives are `0` by convention. -/
+theorem homologyPeriodHom_eq_zero_of_not_hasLocalPrimitives (h : ¬HasLocalPrimitives φ) :
+    homologyPeriodHom φ = 0 :=
+  homology_one_addMonoidHom_ext fun c ↦ by
+    rw [homologyPeriodHom_H₁AddEquivHomology_mk, AddMonoidHom.zero_apply]
+    refine LinearMap.congr_fun (singularChains_linearMap_ext (L' := 0) fun s ↦ ?_) _
+    rw [chainsDesc_simplexChain_one, pathClassIntegral_eq_zero_of_not_hasLocalPrimitives h,
+      LinearMap.zero_apply]
 
 /-- The periods of the zero form vanish. -/
 @[simp]

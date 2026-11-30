@@ -15,15 +15,19 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 /-!
 # Integrals of closed `1`-forms along continuous paths, and periods
 
-A closed `C¹` `1`-form `φ` can be integrated along every continuous path, and the integral only
-depends on the homotopy class of the path relative to its endpoints. The integral along a path
-`γ` from `x` to `y` is `TauCeti.pathClassIntegral φ γ`. It is computed by lifting `γ` to the
-covering space `TauCeti.PrimitiveSpace φ` of local primitives: a lift is a primitive of `φ` along
-the path, and the integral is the change of its value (`TauCeti.pathClassIntegral_mk_eq_sub`).
-Equivalently, the monodromy of the covering along `γ` translates values by the integral
-(`TauCeti.PrimitiveSpace.value_monodromy`), which gives homotopy invariance for free. On the
-class of a path `γ` it is the integral `TauCeti.monodromyIntegral φ γ` of a `1`-form with local
-primitives along `γ` (`TauCeti.monodromyIntegral_eq_pathClassIntegral`).
+A closed `C¹` `1`-form `φ` with local primitives (`TauCeti.HasLocalPrimitives`)—in particular,
+any closed `C¹` `1`-form on a finite-dimensional Hausdorff smooth manifold with complete
+coefficients, by the Poincaré lemma—can be integrated along every continuous path, and the integral
+only depends on the homotopy class of the path relative to its endpoints. The integral along a path
+`γ` from `x` to `y` is `TauCeti.pathClassIntegral φ γ`. When `φ` has local primitives, it is
+computed by lifting `γ` to the covering space `TauCeti.PrimitiveSpace φ` of local primitives: a
+lift is a primitive of `φ` along the path, and the integral is the change of its value
+(`TauCeti.pathClassIntegral_mk_eq_sub`). Equivalently, the monodromy of the covering along `γ`
+translates values by the integral (`TauCeti.PrimitiveSpace.value_monodromy`), which gives homotopy
+invariance for free. On the class of a path `γ`, `TauCeti.pathClassIntegral` agrees with
+`TauCeti.monodromyIntegral φ γ` (`TauCeti.monodromyIntegral_eq_pathClassIntegral`), and both
+default to `0` if `φ` is not a closed `C¹` form or lacks local primitives
+(`TauCeti.pathClassIntegral_undef`, `TauCeti.pathClassIntegral_eq_zero_of_not_hasLocalPrimitives`).
 
 The integral is additive under concatenation (`TauCeti.pathClassIntegral_trans`), linear in the
 form (`TauCeti.pathClassIntegral_smul_add_smul`), natural in the coefficients
@@ -54,10 +58,12 @@ is the subgroup of loops lifting to loops, so this decides which covers make a c
 ## Main declarations
 
 * `TauCeti.pathClassIntegral φ γ`: the integral of a closed `C¹` `1`-form along a homotopy class
-  of paths.
-* `TauCeti.monodromyIntegral_eq_pathClassIntegral`: on the class of a path it is the integral
-  along the path of a form with local primitives.
-* `TauCeti.periodHom φ x`: the period homomorphism of `φ` on the fundamental group at `x`.
+  of paths (meaningful when `φ` has local primitives, and `0` otherwise).
+* `TauCeti.monodromyIntegral_eq_pathClassIntegral`: on the class of a path, `pathClassIntegral`
+  agrees with `monodromyIntegral` (both given by a lift to `PrimitiveSpace φ` when `φ` has local
+  primitives, and `0` otherwise).
+* `TauCeti.periodHom φ x`: the period homomorphism of `φ` on the fundamental group at `x`
+  (meaningful for closed `C¹` forms with local primitives, and `0` otherwise).
 * `TauCeti.mem_exactForms_one_iff_periodHom_eq_zero`: a closed smooth real `1`-form on a connected
   manifold is exact exactly when its periods vanish.
 * `TauCeti.deRhamCohomology.period`: the periods of de Rham classes in degree one, an injective
@@ -100,8 +106,12 @@ variable [IsManifold I 1 M]
 
 open Classical in
 /-- The integral of a closed `C¹` `1`-form `φ` along a homotopy class `γ` of paths from `x` to `y`:
-the value at the end of the lift of `γ` to the covering space of local primitives of `φ` which
-starts at `x` with value `0`. It is `0` when `φ` is not a closed `C¹` form. -/
+when `φ` is a closed `C¹` form with local primitives (`TauCeti.HasLocalPrimitives`), the value at
+the end of the lift of `γ` to the covering space of local primitives of `φ` which starts at `x`
+with value `0`. By the Poincaré lemma, local primitives are automatic on finite-dimensional
+Hausdorff smooth manifolds with complete coefficients. It defaults to `0` when `φ` is not a closed
+`C¹` form (`TauCeti.pathClassIntegral_undef`) or does not have local primitives
+(`TauCeti.pathClassIntegral_eq_zero_of_not_hasLocalPrimitives`). -/
 def pathClassIntegral (φ : RoughForm I M F 1) (γ : Path.Homotopic.Quotient x y) : F :=
   if _ : IsSmoothForm I 1 φ ∧ mextDeriv φ = 0 then
     Quotient.lift (monodromyIntegral φ) (fun _ _ h ↦ monodromyIntegral_eq_of_homotopic h) γ
@@ -112,14 +122,25 @@ theorem pathClassIntegral_undef (h : ¬(IsSmoothForm I 1 φ ∧ mextDeriv φ = 0
     (γ : Path.Homotopic.Quotient x y) : pathClassIntegral φ γ = 0 :=
   dite_eq_right h
 
-/-- **Path classes and continuous paths.** For a closed `C¹` form, the integral along the class of
-a path is the integral `TauCeti.monodromyIntegral` along the path, both being the change of value
-along a lift to the covering space of local primitives. -/
+/-- The integral of a `1`-form without local primitives is `0` by convention. -/
+theorem pathClassIntegral_eq_zero_of_not_hasLocalPrimitives (h : ¬HasLocalPrimitives φ)
+    (γ : Path.Homotopic.Quotient x y) : pathClassIntegral φ γ = 0 := by
+  by_cases hφ : IsSmoothForm I 1 φ ∧ mextDeriv φ = 0
+  · rw [pathClassIntegral, dite_eq_left hφ]
+    induction γ with | mk γ =>
+    exact monodromyIntegral_undef h γ
+  · exact pathClassIntegral_undef hφ γ
+
+/-- **Path classes and continuous paths.** For a closed `C¹` form `φ`, the integral along the class
+of a path is the integral `TauCeti.monodromyIntegral` along the path. When `φ` has local
+primitives (`TauCeti.HasLocalPrimitives`), both equal the change of value along a lift to the
+covering space `TauCeti.PrimitiveSpace φ`; otherwise both default to `0`. -/
 theorem monodromyIntegral_eq_pathClassIntegral (hφ : IsSmoothForm I 1 φ)
     (hclosed : mextDeriv φ = 0) (γ : Path x y) :
     monodromyIntegral φ γ = pathClassIntegral φ (.mk γ) := by
-  rw [pathClassIntegral, dite_eq_left (⟨hφ, hclosed⟩ : IsSmoothForm I 1 φ ∧ mextDeriv φ = 0)]
-  rfl
+  rw [pathClassIntegral, dite_eq_left (⟨hφ, hclosed⟩ : IsSmoothForm I 1 φ ∧ mextDeriv φ = 0),
+    ← Path.Homotopic.Quotient.mk'_eq_mk]
+  exact (Quotient.lift_mk _ _ _).symm
 
 /-- The integral along a constant path vanishes. -/
 @[simp]
@@ -192,7 +213,9 @@ theorem pathClassIntegral_smul (a : ℝ) (γ : Path.Homotopic.Quotient x y) :
 variable (φ) in
 /-- The **period homomorphism** of a `1`-form `φ` at `x`: the integral of `φ` along loops at `x`,
 as a homomorphism from the fundamental group to the coefficients. It is meaningful for closed
-`C¹` forms, and `0` otherwise. -/
+`C¹` forms with local primitives (`TauCeti.HasLocalPrimitives`, automatic via the Poincaré lemma on
+finite-dimensional Hausdorff smooth manifolds with complete coefficients), and defaults to `0`
+otherwise (`TauCeti.periodHom_eq_zero_of_not_hasLocalPrimitives`). -/
 def periodHom (x : M) : Additive (FundamentalGroup M x) →+ F where
   toFun γ := pathClassIntegral φ (Additive.toMul γ).toPath
   map_zero' := pathClassIntegral_refl x
@@ -204,6 +227,11 @@ def periodHom (x : M) : Additive (FundamentalGroup M x) →+ F where
 theorem periodHom_apply (x : M) (γ : Additive (FundamentalGroup M x)) :
     periodHom φ x γ = pathClassIntegral φ (Additive.toMul γ).toPath :=
   (rfl)
+
+/-- The periods of a `1`-form without local primitives are `0` by convention. -/
+theorem periodHom_eq_zero_of_not_hasLocalPrimitives (h : ¬HasLocalPrimitives φ) (x : M) :
+    periodHom φ x = 0 :=
+  AddMonoidHom.ext fun _ ↦ pathClassIntegral_eq_zero_of_not_hasLocalPrimitives h _
 
 /-- The periods of a real multiple of a form are the multiples of its periods. -/
 @[simp]

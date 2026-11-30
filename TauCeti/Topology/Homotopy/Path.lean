@@ -1138,6 +1138,11 @@ theorem IsSimplyConnected.isPathHomotopyTrivial {U : Set X} (hU : IsSimplyConnec
       (range_subset_iff.1 hp) (range_subset_iff.1 hq)
     ⟨K⟩
 
+/-- Every connected component of a simply connected set is simply connected. -/
+theorem _root_.IsSimplyConnected.connectedComponentIn {s : Set X} (h : IsSimplyConnected s)
+    {x : X} (hx : x ∈ s) : IsSimplyConnected (connectedComponentIn s x) :=
+  (h.isPathConnected.isConnected.isPreconnected.connectedComponentIn hx).symm ▸ h
+
 /-- A loop in a subset `U` is null-homotopic inside `U` if the connected component of its basepoint
 in `U` is simply connected. -/
 theorem _root_.IsSimplyConnected.homotopic_refl_of_connectedComponentIn
