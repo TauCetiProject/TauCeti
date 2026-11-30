@@ -40,7 +40,8 @@ on `Complex.UnitDisc`, which is `TauCeti.instFaithfulSMulCircleUnitDisc` in
   classification and this uniqueness together as an `∃!`.
 * `TauCeti.unitDiscAutEquivProd` — the resulting bijection `Aut(𝔻) ≃ Circle × 𝔻`, with
   `TauCeti.unitDiscAutEquivProd_apply_snd` naming the centre coordinate as `e⁻¹ 0`, and
-  `TauCeti.unitDiscAutEquivProd_symm_smul_snd` sending it back to `0`;
+  `TauCeti.unitDiscAutEquivProd_symm_smul` evaluating the action of the automorphism with given
+  parameters and `TauCeti.unitDiscAutEquivProd_symm_smul_snd` sending its centre back to `0`;
   `TauCeti.unitDiscAut_smul_eq_unitDiscStandardAutomorphismEquiv` evaluates the action of an
   automorphism through its standard form.
 * `TauCeti.eq_one_of_mem_unitDiscAut_of_isFixedPt` — a holomorphic automorphism of the disc with
@@ -188,12 +189,16 @@ theorem unitDiscAut_smul_eq_unitDiscStandardAutomorphismEquiv {e : unitDiscAut} 
     (z : Complex.UnitDisc) : e • z = unitDiscStandardAutomorphismEquiv u a z := by
   rw [Subgroup.smul_def, Equiv.Perm.smul_def, he]
 
-/-- The automorphism with parameters `p = (u, a)` sends its centre `a` to the origin. -/
+/-- The action on the disc of the automorphism with parameters `p = (u, a)`. -/
 @[simp]
+theorem unitDiscAutEquivProd_symm_smul (p : Circle × Complex.UnitDisc) (z : Complex.UnitDisc) :
+    unitDiscAutEquivProd.symm p • z = unitDiscStandardAutomorphismEquiv p.1 p.2 z :=
+  unitDiscAut_smul_eq_unitDiscStandardAutomorphismEquiv (coe_unitDiscAutEquivProd_symm_apply p) z
+
+/-- The automorphism with parameters `p = (u, a)` sends its centre `a` to the origin. -/
 theorem unitDiscAutEquivProd_symm_smul_snd (p : Circle × Complex.UnitDisc) :
     unitDiscAutEquivProd.symm p • p.2 = 0 := by
-  rw [unitDiscAut_smul_eq_unitDiscStandardAutomorphismEquiv
-    (coe_unitDiscAutEquivProd_symm_apply p), unitDiscStandardAutomorphismEquiv_self]
+  rw [unitDiscAutEquivProd_symm_smul, unitDiscStandardAutomorphismEquiv_self]
 
 /-! ### Rigidity: two fixed points force the identity -/
 
