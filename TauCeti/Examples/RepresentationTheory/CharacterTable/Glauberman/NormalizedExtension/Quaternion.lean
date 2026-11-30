@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Quaternion.ComplexMatrix
 public import TauCeti.Examples.RepresentationTheory.CharacterTable.Automorphism
 public import TauCeti.Examples.RepresentationTheory.CharacterTable.Glauberman.Invariant
-public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Hamilton
+public import TauCeti.GroupTheory.SpecificGroups.Quaternion.ComplexMatrix
 public import TauCeti.RepresentationTheory.CharacterTable.Determined
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.NormalizedExtension
 public import TauCeti.RepresentationTheory.Intertwining
@@ -17,11 +16,10 @@ public import TauCeti.RepresentationTheory.SU2.BinaryTetrahedral
 /-!
 # Checks for Gallagher's normalized extension over `Q₈`
 
-Let `ρ` be the two-dimensional complex representation of `Q₈ = QuaternionGroup 2` given by its
-embedding in Hamilton's quaternions (`quaternionGroupTwoToQuaternion`) followed by the matrices of
-quaternions (`Quaternion.toComplexMatrix`): `i = a 1 ↦ !![√-1, 0; 0, -√-1]` and
-`j = xa 0 ↦ !![0, 1; -1, 0]` (`quaternionMatrix`). Its commutant is the scalars. These examples
-check Gallagher's normalized extension
+Let `ρ` be the two-dimensional complex representation `TauCeti.quaternionGroupTwoRep` of
+`Q₈ = QuaternionGroup 2`, with matrices `TauCeti.quaternionGroupTwoMatrix`:
+`i = a 1 ↦ !![√-1, 0; 0, -√-1]` and `j = xa 0 ↦ !![0, 1; -1, 0]`. Its commutant is the scalars.
+These examples check Gallagher's normalized extension
 (`Representation.existsUnique_semidirectProduct_extension_det_eq_one`) for two actions on `Q₈`.
 
 * **The coprimality is needed.** `A = C₂` acting by conjugation by `i`: every extension of `ρ` to
@@ -44,108 +42,40 @@ namespace TauCeti.Examples.RepresentationTheory.NormalizedExtensionQuaternion
 
 open InvariantCharacters SU2
 
-/-! ### The two-dimensional representation of `Q₈` -/
-
-/-- The two-dimensional complex representation of `Q₈ = QuaternionGroup 2`, as matrices: the
-standard homomorphism `quaternionGroupTwoToQuaternion` to Hamilton's quaternions (`a 1 ↦ i`,
-`xa 0 ↦ j`) followed by the matrices `Quaternion.toComplexMatrix` of quaternions. -/
-@[expose] noncomputable def quaternionMatrix : QuaternionGroup 2 →* Matrix (Fin 2) (Fin 2) ℂ :=
-  (Quaternion.toComplexMatrix : ℍ[ℝ] →* Matrix (Fin 2) (Fin 2) ℂ).comp
-    quaternionGroupTwoToQuaternion
-
-/-- `ρ(g)` is the matrix of the quaternion of `g`. -/
-theorem quaternionMatrix_apply (g : QuaternionGroup 2) :
-    quaternionMatrix g = Quaternion.toComplexMatrix (quaternionGroupTwoToQuaternion g) := rfl
-
-/-- `ρ(i) = !![√-1, 0; 0, -√-1]`. -/
-theorem quaternionMatrix_a_one : quaternionMatrix (a 1) = !![I, 0; 0, -I] := by
-  have h1 : (1 : ZMod (2 * 2)).val = 1 := rfl
-  rw [quaternionMatrix_apply, quaternionGroupTwoToQuaternion_a, h1, pow_one,
-    Quaternion.toComplexMatrix_apply]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Quaternion.coe_ofComplex, Quaternion.coeComplex]
-
-/-- `ρ(j) = !![0, 1; -1, 0]`. -/
-theorem quaternionMatrix_xa_zero : quaternionMatrix (xa 0) = !![0, 1; -1, 0] := by
-  rw [quaternionMatrix_apply, quaternionGroupTwoToQuaternion_xa, ZMod.val_zero, pow_zero,
-    map_one, mul_one, Quaternion.toComplexMatrix_apply]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
-
-/-- The two-dimensional complex representation of `Q₈` on `Fin 2 → ℂ`. -/
-@[expose] noncomputable def quaternionRep : Representation ℂ (QuaternionGroup 2) (Fin 2 → ℂ) :=
-  (MonoidHom.ofClass (Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin 2))).comp quaternionMatrix
-
-/-- The matrix of `quaternionRep g` is `quaternionMatrix g`. -/
-theorem toMatrix'_quaternionRep (g : QuaternionGroup 2) :
-    LinearMap.toMatrix' (quaternionRep g) = quaternionMatrix g := by
-  simp only [quaternionRep, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
-  exact LinearMap.toMatrix'_toLin' _
-
-/-- A matrix commuting with `ρ(i)` and `ρ(j)` is a scalar. -/
-theorem exists_eq_smul_one_of_commute {N : Matrix (Fin 2) (Fin 2) ℂ}
-    (h₁ : Commute N (quaternionMatrix (a 1))) (h₂ : Commute N (quaternionMatrix (xa 0))) :
-    ∃ c : ℂ, N = c • 1 := by
-  rw [quaternionMatrix_a_one] at h₁
-  rw [quaternionMatrix_xa_zero] at h₂
-  have h01 : -(N 0 1 * I) = I * N 0 1 := by
-    simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun h₁.eq 0) 1
-  have h10 : N 1 0 * I = -(I * N 1 0) := by
-    simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun h₁.eq 1) 0
-  have s01 : N 0 0 = N 1 1 := by
-    simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun h₂.eq 0) 1
-  have n01 : N 0 1 = 0 := by
-    have h : 2 * I * N 0 1 = 0 := by linear_combination -h01
-    simpa [I_ne_zero] using h
-  have n10 : N 1 0 = 0 := by
-    have h : 2 * I * N 1 0 = 0 := by linear_combination h10
-    simpa [I_ne_zero] using h
-  refine ⟨N 0 0, ?_⟩
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [n01, n10, s01]
-
-/-- The commutant of `quaternionRep` is the scalars. -/
-theorem quaternionRep_commutant (f : Module.End ℂ (Fin 2 → ℂ))
-    (hf : ∀ g, Commute f (quaternionRep g)) :
-    ∃ c : ℂ, f = algebraMap ℂ (Module.End ℂ (Fin 2 → ℂ)) c := by
-  have hc (g : QuaternionGroup 2) :
-      Commute (LinearMap.toMatrix' f) (quaternionMatrix g) := by
-    rw [← toMatrix'_quaternionRep]
-    exact (hf g).map (LinearMap.toMatrixAlgEquiv' (R := ℂ) (n := Fin 2))
-  obtain ⟨c, hc⟩ := exists_eq_smul_one_of_commute (hc (a 1)) (hc (xa 0))
-  refine ⟨c, LinearMap.toMatrix'.injective ?_⟩
-  rw [hc, LinearMap.toMatrix'_algebraMap, Matrix.scalar_apply, Matrix.smul_one_eq_diagonal]
-
-/-- **Extensions of `quaternionRep` are determined up to a scalar.** Let `A` act on `Q₈` through
-`φ`, `ρ'` a representation of `Q₈ ⋊[φ] A` on `Fin 2 → ℂ` extending `quaternionRep`, and `s ∈ A`.
-If an invertible matrix `T` satisfies `T ρ(g) = ρ(φ(s)(g)) T` for every `g`, then the matrix of
-`ρ'(s)` is `c • T` for a scalar `c`: both intertwine `ρ` with `ρ ∘ φ(s)`, whose commutant is the
-scalars (`Representation.exists_unit_smul_of_intertwines`). -/
+/-- **Extensions of `quaternionGroupTwoRep` are determined up to a scalar.** Let `A` act on `Q₈`
+through `φ`, `ρ'` a representation of `Q₈ ⋊[φ] A` on `Fin 2 → ℂ` extending `quaternionGroupTwoRep`,
+and `s ∈ A`. If an invertible matrix `T` satisfies `T ρ(g) = ρ(φ(s)(g)) T` for every `g`, then the
+matrix of `ρ'(s)` is `c • T` for a scalar `c`. -/
 theorem exists_toMatrix'_eq_smul {A : Type*} [Group A] {φ : A →* MulAut (QuaternionGroup 2)}
     (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[φ] A) (Fin 2 → ℂ))
-    (h : ∀ g, ρ' (inl g) = quaternionRep g) (s : A) {T : Matrix (Fin 2) (Fin 2) ℂ}
-    (hT : IsUnit T.det) (hTg : ∀ g, T * quaternionMatrix g = quaternionMatrix (φ s g) * T) :
+    (h : ∀ g, ρ' (inl g) = quaternionGroupTwoRep g) (s : A) {T : Matrix (Fin 2) (Fin 2) ℂ}
+    (hT : IsUnit T.det)
+    (hTg : ∀ g, T * quaternionGroupTwoMatrix g = quaternionGroupTwoMatrix (φ s g) * T) :
     ∃ c : ℂ, LinearMap.toMatrix' (ρ' (inr s)) = c • T := by
-  -- `ρ'(s) ρ(g) = ρ(φ(s)(g)) ρ'(s)`.
-  have ha (g : QuaternionGroup 2) (x : Fin 2 → ℂ) :
-      ρ' (inr s) (quaternionRep g x) = quaternionRep (φ s g) (ρ' (inr s) x) := by
-    have hx : (inr s * inl g : QuaternionGroup 2 ⋊[φ] A) = inl (φ s g) * inr s := by
-      rw [inl_aut]
-      simp [mul_assoc]
-    rw [← h, ← h, ← mul_apply_eq_comp, ← map_mul, hx, map_mul, mul_apply_eq_comp]
+  -- Both `ρ'(s)` and `T` intertwine `ρ` with `ρ ∘ φ(s)`, whose commutant is the scalars.
   have hb (g : QuaternionGroup 2) (x : Fin 2 → ℂ) :
-      Matrix.toLin' T (quaternionRep g x) = quaternionRep (φ s g) (Matrix.toLin' T x) := by
-    simp only [quaternionRep, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
-      Matrix.toLinAlgEquiv'_apply, Matrix.toLin'_apply, Matrix.mulVec_mulVec, hTg]
-  obtain ⟨c, hc⟩ := Representation.exists_unit_smul_of_intertwines quaternionRep_commutant
-    (σ := quaternionRep.comp (φ s).toMonoidHom)
+      Matrix.toLin' T (quaternionGroupTwoRep g x) =
+        quaternionGroupTwoRep (φ s g) (Matrix.toLin' T x) := by
+    simp only [quaternionGroupTwoRep_apply, Matrix.toLin'_apply, Matrix.mulVec_mulVec, hTg]
+  obtain ⟨c, hc⟩ := Representation.exists_unit_smul_of_intertwines
+    exists_eq_algebraMap_of_commute_quaternionGroupTwoRep
+    (σ := quaternionGroupTwoRep.comp (φ s).toMonoidHom)
     (LinearMap.GeneralLinearGroup.toLinearEquiv (ρ'.asGroupHom (inr s)))
     (T.toLinearEquiv' (T.invertibleOfIsUnitDet hT))
-    (fun g x ↦ ha g x) (fun g x ↦ hb g x)
+    (fun g x ↦ LinearMap.congr_fun (Representation.extension_inr_mul h s g) x)
+    (fun g x ↦ hb g x)
   refine ⟨c, ?_⟩
   rw [← LinearMap.toMatrix'_toLin' T, ← map_smul]
   congr 1
   exact LinearMap.ext hc
+
+/-- If `s ^ n = 1`, the matrix of `ρ'(s)` has `n`-th power `1`. -/
+theorem toMatrix'_inr_pow_eq_one {A : Type*} [Group A] {φ : A →* MulAut (QuaternionGroup 2)}
+    (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[φ] A) (Fin 2 → ℂ)) {s : A} {n : ℕ}
+    (hs : s ^ n = 1) : LinearMap.toMatrix' (ρ' (inr s)) ^ n = 1 := by
+  have h := map_pow (LinearMap.toMatrixAlgEquiv' (R := ℂ) (n := Fin 2)) (ρ' (inr s)) n
+  rw [← map_pow, ← map_pow, hs, map_one, map_one, map_one] at h
+  exact h.symm
 
 /-! ### `A = C₂` acting by conjugation by `i`: the coprimality is needed -/
 
@@ -176,24 +106,19 @@ example : ¬ (Nat.card conjIGroup).Coprime (Module.finrank ℂ (Fin 2 → ℂ)) 
   decide
 
 /-- **Every extension sends the generator of `C₂` to an operator of determinant `-1`.** For `C₂`
-acting on `Q₈` by conjugation by `i`, an extension `ρ'` of `quaternionRep` to `Q₈ ⋊ C₂` sends the
-generator to `c ρ(i)` with `c² = -1` (it squares to `1`), of determinant `-1`. -/
+acting on `Q₈` by conjugation by `i`, an extension `ρ'` of `quaternionGroupTwoRep` to `Q₈ ⋊ C₂`
+sends the generator to `c ρ(i)` with `c² = -1`, of determinant `-1`. -/
 theorem det_inr_conjI (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[conjIGroup.subtype] conjIGroup)
-    (Fin 2 → ℂ)) (h : ∀ g, ρ' (inl g) = quaternionRep g) : (ρ' (inr conjI)).det = -1 := by
-  have hdet : (quaternionMatrix (a 1)).det = 1 := by
-    simp [quaternionMatrix_a_one, Matrix.det_fin_two]
-  have hT (g : QuaternionGroup 2) : quaternionMatrix (a 1) * quaternionMatrix g =
-      quaternionMatrix (conjIGroup.subtype conjI g) * quaternionMatrix (a 1) := by
+    (Fin 2 → ℂ)) (h : ∀ g, ρ' (inl g) = quaternionGroupTwoRep g) : (ρ' (inr conjI)).det = -1 := by
+  have hdet : (quaternionGroupTwoMatrix (a 1)).det = 1 := by
+    simp [quaternionGroupTwoMatrix_a_one, Matrix.det_fin_two]
+  have hT (g : QuaternionGroup 2) : quaternionGroupTwoMatrix (a 1) * quaternionGroupTwoMatrix g =
+      quaternionGroupTwoMatrix (conjIGroup.subtype conjI g) * quaternionGroupTwoMatrix (a 1) := by
     rw [Subgroup.subtype_apply, MulAut.conj_apply, ← map_mul, ← map_mul, inv_mul_cancel_right]
   obtain ⟨c, hc⟩ := exists_toMatrix'_eq_smul ρ' h conjI (by simp [hdet]) hT
   -- `conjI² = 1`, so `(c ρ(i))² = -c² = 1`.
-  have hsq : conjI ^ 2 = 1 := Subtype.ext conj_a_one_sq
-  have h2 := congrArg (fun x ↦ LinearMap.toMatrix' (ρ' (inr x))) hsq
-  simp only [map_pow, map_one, LinearMap.toMatrix'_one] at h2
-  rw [show LinearMap.toMatrix' (ρ' (inr conjI) ^ 2) =
-      LinearMap.toMatrix' (ρ' (inr conjI)) ^ 2 from
-      map_pow (LinearMap.toMatrixAlgEquiv' (R := ℂ) (n := Fin 2)) _ 2, hc, smul_pow,
-    quaternionMatrix_a_one] at h2
+  have h2 := toMatrix'_inr_pow_eq_one ρ' (Subtype.ext conj_a_one_sq : conjI ^ 2 = 1)
+  rw [hc, smul_pow, quaternionGroupTwoMatrix_a_one] at h2
   have hc2 : c ^ 2 = -1 := by
     have := congrFun (congrFun h2 0) 0
     simp [sq, I_mul_I] at this
@@ -201,109 +126,62 @@ theorem det_inr_conjI (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[conjIGrou
   rw [← LinearMap.det_toMatrix', hc, Matrix.det_smul, hdet]
   simp [hc2]
 
-/-- **No extension of `quaternionRep` to `Q₈ ⋊ C₂` has determinant `1` on `C₂`.** -/
+/-- **No extension of `quaternionGroupTwoRep` to `Q₈ ⋊ C₂` has determinant `1` on `C₂`.** -/
 example : ¬ ∃ ρ' : Representation ℂ (QuaternionGroup 2 ⋊[conjIGroup.subtype] conjIGroup)
-    (Fin 2 → ℂ), (∀ g, ρ' (inl g) = quaternionRep g) ∧ ∀ s, (ρ' (inr s)).det = 1 := by
+    (Fin 2 → ℂ), (∀ g, ρ' (inl g) = quaternionGroupTwoRep g) ∧ ∀ s, (ρ' (inr s)).det = 1 := by
   rintro ⟨ρ', h, hd⟩
   have := (det_inr_conjI ρ' h).symm.trans (hd conjI)
   norm_num at this
 
 /-! ### `A = C₃` acting as in `SL(2, 3)` -/
 
-/-- `ω⁻¹` is the matrix of the quaternion `-(1 + i + j + k)/2`. -/
-private theorem coe_binaryTetrahedralOmega_inv :
-    ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) =
-      Quaternion.toComplexMatrix ⟨-1 / 2, -1 / 2, -1 / 2, -1 / 2⟩ := by
-  change star (binaryTetrahedralOmega : Matrix (Fin 2) (Fin 2) ℂ) = _
-  rw [coe_binaryTetrahedralOmega, ← map_star]
-  congr 1
-  ext <;> norm_num
-
 /-- `ω⁻¹ = -(1 + ρ(i) + ρ(j) + ρ(k))/2`, for `ω = (-1 + i + j + k)/2` of order `3` in the binary
 tetrahedral group. -/
 example : ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) =
-    -(1 / 2 : ℂ) • (1 + quaternionMatrix (a 1) + quaternionMatrix (xa 0) +
-      quaternionMatrix (xa 3)) := by
+    -(1 / 2 : ℂ) • (1 + quaternionGroupTwoMatrix (a 1) + quaternionGroupTwoMatrix (xa 0) +
+      quaternionGroupTwoMatrix (xa 3)) := by
   have h3 : (3 : ZMod (2 * 2)).val = 3 := rfl
-  rw [coe_binaryTetrahedralOmega_inv, quaternionMatrix_a_one, quaternionMatrix_xa_zero,
-    quaternionMatrix_apply, quaternionGroupTwoToQuaternion_xa, h3,
-    Quaternion.toComplexMatrix_apply, Quaternion.toComplexMatrix_apply]
+  rw [coe_binaryTetrahedralOmega_inv, quaternionGroupTwoMatrix_a_one,
+    quaternionGroupTwoMatrix_xa_zero, quaternionGroupTwoMatrix_apply,
+    quaternionGroupTwoToQuaternion_xa, h3, Quaternion.toComplexMatrix_apply,
+    Quaternion.toComplexMatrix_apply]
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [Quaternion.coe_ofComplex, Quaternion.coeComplex, pow_three] <;> ring
 
 /-- **`ω⁻¹` normalizes `ρ(Q₈)` through `quaternionCycle`**: `ω⁻¹ ρ(g) = ρ(σ(g)) ω⁻¹` for the
 automorphism `σ = quaternionCycle`, `i ↦ j ↦ k ↦ i`. -/
-theorem binaryTetrahedralOmega_inv_mul_quaternionMatrix (g : QuaternionGroup 2) :
-    ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) * quaternionMatrix g =
-      quaternionMatrix (Automorphism.quaternionCycle g) *
+theorem binaryTetrahedralOmega_inv_mul_quaternionGroupTwoMatrix (g : QuaternionGroup 2) :
+    ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) * quaternionGroupTwoMatrix g =
+      quaternionGroupTwoMatrix (Automorphism.quaternionCycle g) *
         ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) := by
   have h1 : (1 : ZMod (2 * 2)).val = 1 := rfl
   have h3 : (3 : ZMod (2 * 2)).val = 3 := rfl
   -- It suffices to check `i ↦ j` and `j ↦ k`, as `i` and `j` generate `Q₈`.
   have hi : SemiconjBy ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ)
-      (quaternionMatrix (a 1)) (quaternionMatrix (Automorphism.quaternionCycle (a 1))) := by
+      (quaternionGroupTwoMatrix (a 1))
+      (quaternionGroupTwoMatrix (Automorphism.quaternionCycle (a 1))) := by
     rw [show Automorphism.quaternionCycle (a 1) = xa 0 from rfl, SemiconjBy,
-      coe_binaryTetrahedralOmega_inv, quaternionMatrix_apply, quaternionMatrix_apply, ← map_mul,
-      ← map_mul]
+      coe_binaryTetrahedralOmega_inv, quaternionGroupTwoMatrix_apply,
+      quaternionGroupTwoMatrix_apply, ← map_mul, ← map_mul]
     congr 1
     ext <;> norm_num [Quaternion.coe_ofComplex, Quaternion.coeComplex, h1]
   have hj : SemiconjBy ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ)
-      (quaternionMatrix (xa 0)) (quaternionMatrix (Automorphism.quaternionCycle (xa 0))) := by
+      (quaternionGroupTwoMatrix (xa 0))
+      (quaternionGroupTwoMatrix (Automorphism.quaternionCycle (xa 0))) := by
     rw [show Automorphism.quaternionCycle (xa 0) = xa 3 from rfl, SemiconjBy,
-      coe_binaryTetrahedralOmega_inv, quaternionMatrix_apply, quaternionMatrix_apply, ← map_mul,
-      ← map_mul]
+      coe_binaryTetrahedralOmega_inv, quaternionGroupTwoMatrix_apply,
+      quaternionGroupTwoMatrix_apply, ← map_mul, ← map_mul]
     congr 1
     ext <;> norm_num [Quaternion.coe_ofComplex, Quaternion.coeComplex, h3, pow_three]
   have ha (n : ℕ) : SemiconjBy ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ)
-      (quaternionMatrix (a n)) (quaternionMatrix (Automorphism.quaternionCycle (a n))) := by
+      (quaternionGroupTwoMatrix (a n))
+      (quaternionGroupTwoMatrix (Automorphism.quaternionCycle (a n))) := by
     simpa only [← a_one_pow, map_pow] using hi.pow_right n
   rcases g with i | i
   · simpa only [ZMod.natCast_zmod_val] using (ha i.val).eq
   · simpa only [← map_mul, xa_mul_a, zero_add, ZMod.natCast_zmod_val] using
       (hj.mul_right (ha i.val)).eq
-
-/-- The character of `quaternionRep` is the trace of `quaternionMatrix`. -/
-theorem character_quaternionRep (g : QuaternionGroup 2) :
-    quaternionRep.character g = (quaternionMatrix g).trace := by
-  rw [Representation.character, ← toMatrix'_quaternionRep, LinearMap.trace_eq_matrix_trace ℂ
-    (Pi.basisFun ℂ (Fin 2)), LinearMap.toMatrix_eq_toMatrix']
-
-/-- The trace of `ρ(g)` is `2` at `1`, `-2` at `-1 = a 2` and `0` elsewhere. -/
-theorem trace_quaternionMatrix (g : QuaternionGroup 2) :
-    (quaternionMatrix g).trace = if g = 1 then 2 else if g = a 2 then -2 else 0 := by
-  rw [quaternionMatrix_apply, Quaternion.trace_toComplexMatrix]
-  rcases g with i | i
-  · have h1 : (1 : ZMod (2 * 2)).val = 1 := rfl
-    have h2 : (2 : ZMod (2 * 2)).val = 2 := rfl
-    have h3 : (3 : ZMod (2 * 2)).val = 3 := rfl
-    obtain rfl | rfl | rfl | rfl : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by revert i; decide
-    · rw [ite_eq_left (by decide)]
-      norm_num [Quaternion.coe_ofComplex, Quaternion.coeComplex]
-    · rw [ite_eq_right (by decide), ite_eq_right (by decide)]
-      norm_num [Quaternion.coe_ofComplex, Quaternion.coeComplex, h1]
-    · rw [ite_eq_right (by decide), ite_eq_left rfl]
-      norm_num [Quaternion.coe_ofComplex, Quaternion.coeComplex, h2]
-    · rw [ite_eq_right (by decide), ite_eq_right (by decide)]
-      norm_num [Quaternion.coe_ofComplex, Quaternion.coeComplex, h3, pow_three]
-  · have h1 : xa i ≠ 1 := by revert i; decide
-    have h2 : xa i ≠ a 2 := by revert i; decide
-    rw [ite_eq_right h1, ite_eq_right h2]
-    simp [Quaternion.coe_ofComplex, Quaternion.coeComplex]
-
-/-- **The character of `ρ` is invariant under every automorphism of `Q₈`**: an automorphism fixes
-`1` and `-1 = a 2`, the only element of order `2`. -/
-theorem character_quaternionRep_apply (τ : MulAut (QuaternionGroup 2)) (g : QuaternionGroup 2) :
-    quaternionRep.character (τ g) = quaternionRep.character g := by
-  have key : ∀ x : QuaternionGroup 2, x * x = 1 → x = 1 ∨ x = a 2 := by decide
-  have hτ : τ (a 2) = a 2 := by
-    have h2 : τ (a 2) * τ (a 2) = 1 := by
-      rw [← map_mul, show (a 2 * a 2 : QuaternionGroup 2) = 1 by decide, map_one]
-    refine (key _ h2).resolve_left fun h ↦ ?_
-    rw [map_eq_one_iff _ τ.injective] at h
-    exact absurd h (by decide)
-  have h' : τ g = a 2 ↔ g = a 2 := ⟨fun h ↦ τ.injective (h.trans hτ.symm), fun h ↦ h ▸ hτ⟩
-  simp only [character_quaternionRep, trace_quaternionMatrix, map_eq_one_iff _ τ.injective, h']
 
 /-- **Gallagher's normalized extension for `Q₈ ⋊ C₃ ≅ SL(2, 3)` exists and is unique**: `|C₃| = 3`
 is coprime to `dim ρ = 2`, the commutant of `ρ` is the scalars, and `ρ` is invariant under every
@@ -311,47 +189,42 @@ automorphism of `Q₈`. -/
 theorem existsUnique_extension_quaternionCycleGroup :
     ∃! ρ' : Representation ℂ (QuaternionGroup 2 ⋊[quaternionCycleGroup.subtype]
       quaternionCycleGroup) (Fin 2 → ℂ),
-      (∀ g, ρ' (inl g) = quaternionRep g) ∧ ∀ s, (ρ' (inr s)).det = 1 := by
+      (∀ g, ρ' (inl g) = quaternionGroupTwoRep g) ∧ ∀ s, (ρ' (inr s)).det = 1 := by
   refine Representation.existsUnique_semidirectProduct_extension_det_eq_one
-    quaternionRep_commutant ?_ fun s ↦ ?_
+    exists_eq_algebraMap_of_commute_quaternionGroupTwoRep ?_ fun s ↦ ?_
   · rw [Nat.card_zpowers, Automorphism.orderOf_quaternionCycle, Module.finrank_fin_fun]
     decide
   · exact Representation.nonempty_equiv_of_character_eq _ _ <| funext fun g ↦
-      (character_quaternionRep_apply _ g).symm
+      (character_quaternionGroupTwoRep_mulAut_apply _ g).symm
 
 /-- For `C₂` acting by conjugation by `i`, `ρ` is invariant too: only the coprimality fails. -/
-example (s : conjIGroup) :
-    Nonempty (quaternionRep.Equiv (quaternionRep.comp (conjIGroup.subtype s).toMonoidHom)) :=
+example (s : conjIGroup) : Nonempty (quaternionGroupTwoRep.Equiv
+    (quaternionGroupTwoRep.comp (conjIGroup.subtype s).toMonoidHom)) :=
   Representation.nonempty_equiv_of_character_eq _ _ <| funext fun g ↦
-    (character_quaternionRep_apply _ g).symm
+    (character_quaternionGroupTwoRep_mulAut_apply _ g).symm
 
 /-- The generator `quaternionCycle` of `quaternionCycleGroup`. -/
 abbrev cycleGen : quaternionCycleGroup := ⟨Automorphism.quaternionCycle, Subgroup.mem_zpowers _⟩
 
 /-- **The normalized extension sends the generator of `C₃` to `ω⁻¹`**, for
-`ω = binaryTetrahedralOmega`: an element of order `3` with trace `-1` and determinant `1`, so with
-eigenvalues the two primitive cube roots of unity: the extension is the natural representation of
-`SL(2, 3)` on `ℂ²`. The proof: the matrix is `c ω⁻¹` for a scalar `c` (`exists_toMatrix'_eq_smul`),
-with `c³ = 1` as the generator has order `3` and `ω³ = 1`, and `c² = 1` as `det ω⁻¹ = 1`; so
-`c = 1`. -/
+`ω = binaryTetrahedralOmega`: an extension `ρ'` of `quaternionGroupTwoRep` to `Q₈ ⋊ C₃` in which
+the generator acts with determinant `1` sends it to the matrix `ω⁻¹`, of order `3`, trace `-1` and
+determinant `1` (as in the natural representation of `SL(2, 3)` on `ℂ²`). -/
 theorem toMatrix'_inr_cycleGen
     (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[quaternionCycleGroup.subtype]
       quaternionCycleGroup) (Fin 2 → ℂ))
-    (h : ∀ g, ρ' (inl g) = quaternionRep g) (hd : (ρ' (inr cycleGen)).det = 1) :
+    (h : ∀ g, ρ' (inl g) = quaternionGroupTwoRep g) (hd : (ρ' (inr cycleGen)).det = 1) :
     LinearMap.toMatrix' (ρ' (inr cycleGen)) = (binaryTetrahedralOmega⁻¹ : SU2) := by
   have hdet : ((binaryTetrahedralOmega⁻¹ : SU2) : Matrix (Fin 2) (Fin 2) ℂ).det = 1 :=
     (Matrix.mem_specialUnitaryGroup_iff.1 (binaryTetrahedralOmega⁻¹).property).2
+  -- The matrix is `c ω⁻¹` with `c³ = 1`, as `ω³ = 1`, and `c² = 1`, as `det ω⁻¹ = 1`; so `c = 1`.
   obtain ⟨c, hc⟩ := exists_toMatrix'_eq_smul ρ' h cycleGen (by simp [hdet])
-    binaryTetrahedralOmega_inv_mul_quaternionMatrix
+    binaryTetrahedralOmega_inv_mul_quaternionGroupTwoMatrix
   have hpow : cycleGen ^ 3 = 1 := by
     rw [← Automorphism.orderOf_quaternionCycle]
     exact Subtype.ext (pow_orderOf_eq_one _)
-  have h3 := congrArg (fun x ↦ LinearMap.toMatrix' (ρ' (inr x))) hpow
-  simp only [map_pow, map_one, LinearMap.toMatrix'_one] at h3
-  rw [show LinearMap.toMatrix' (ρ' (inr cycleGen) ^ 3) =
-      LinearMap.toMatrix' (ρ' (inr cycleGen)) ^ 3 from
-      map_pow (LinearMap.toMatrixAlgEquiv' (R := ℂ) (n := Fin 2)) _ 3, hc, smul_pow,
-    ← SubmonoidClass.coe_pow, inv_pow, binaryTetrahedralOmega_pow_three, inv_one,
+  have h3 := toMatrix'_inr_pow_eq_one ρ' hpow
+  rw [hc, smul_pow, ← SubmonoidClass.coe_pow, inv_pow, binaryTetrahedralOmega_pow_three, inv_one,
     OneMemClass.coe_one] at h3
   have hc3 : c ^ 3 = 1 := by
     simpa using congrFun (congrFun h3 0) 0
@@ -365,7 +238,7 @@ theorem toMatrix'_inr_cycleGen
 /-- The generator of `C₃` acts in the normalized extension with trace `-1`. -/
 example (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[quaternionCycleGroup.subtype]
       quaternionCycleGroup) (Fin 2 → ℂ))
-    (h : ∀ g, ρ' (inl g) = quaternionRep g) (hd : ∀ s, (ρ' (inr s)).det = 1) :
+    (h : ∀ g, ρ' (inl g) = quaternionGroupTwoRep g) (hd : ∀ s, (ρ' (inr s)).det = 1) :
     LinearMap.trace ℂ _ (ρ' (inr cycleGen)) = -1 := by
   rw [LinearMap.trace_eq_matrix_trace ℂ (Pi.basisFun ℂ (Fin 2)), LinearMap.toMatrix_eq_toMatrix',
     toMatrix'_inr_cycleGen ρ' h (hd _), coe_binaryTetrahedralOmega_inv,
