@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Lipschitz.FullSimplex
 public import TauCeti.Analysis.Distribution.Flat.LipschitzPushforward
 public import TauCeti.Analysis.Distribution.TestFunction.SimplexCurrent
 public import TauCeti.Geometry.Manifold.Current.ChartPullback
-import TauCeti.Analysis.Distribution.Flat.SimplexPushforward
+import TauCeti.Analysis.Distribution.Flat.Simplex.Pushforward
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
