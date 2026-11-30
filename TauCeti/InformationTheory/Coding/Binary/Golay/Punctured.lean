@@ -84,11 +84,9 @@ theorem isPermutationEquivalent_parityExtension_punctureAt_code :
 @[simp]
 theorem isPerfect_punctureAt_code :
     Set.IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) 3 := by
-  rw [← natCard_mul_hammingBallVolume_eq_iff_of_lt_hammingMinDist
-      (by rw [hammingMinDist_punctureAt_code]; norm_num),
-    SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin,
-    Fintype.card_unique, Nat.card_zmod]
-  simp only [Nat.hammingBallVolume_def]
+  rw [← natCard_mul_hammingBallVolume_eq_iff_of_lt_hammingMinDist (by simp)]
+  simp only [SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set,
+    Fintype.card_fin, Fintype.card_unique, Nat.card_zmod, Nat.hammingBallVolume_def]
   decide
 
 /-! ### Checks -/

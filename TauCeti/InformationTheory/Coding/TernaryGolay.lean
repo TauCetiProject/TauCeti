@@ -277,11 +277,9 @@ theorem hammingMinDist_punctureAt_code (i : Fin 12) :
 @[simp]
 theorem isPerfect_punctureAt_code (i : Fin 12) :
     Set.IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 12)) → ZMod 3)) 2 := by
-  rw [← natCard_mul_hammingBallVolume_eq_iff_of_lt_hammingMinDist
-      (by rw [hammingMinDist_punctureAt_code]; norm_num),
-    SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set, Fintype.card_fin,
-    Fintype.card_unique, Nat.card_zmod]
-  simp only [Nat.hammingBallVolume_def]
+  rw [← natCard_mul_hammingBallVolume_eq_iff_of_lt_hammingMinDist (by simp)]
+  simp only [SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set,
+    Fintype.card_fin, Fintype.card_unique, Nat.card_zmod, Nat.hammingBallVolume_def]
   decide
 
 end TernaryGolay
