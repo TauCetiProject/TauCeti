@@ -56,6 +56,8 @@ the homology of a space exhausted by subspaces whose successive relative homolog
   isomorphism.
 * `TauCeti.ModuleCat.exists_injective_of_iso_sigma`: a module isomorphic to a nonempty coproduct
   of copies of `R` receives an injective linear map from `R`.
+* `ModuleCat.finite_cokernel`: the cokernel of a morphism with finitely generated target is
+  finitely generated.
 * `ModuleCat.telescopeDiff`: the map `⨁ₙ Fₙ → ⨁ₙ Fₙ`, `x ↦ x - φₙ(x)`, which is injective
   (`ModuleCat.telescopeDiff_injective`), and equals `F.sequenceDifference` under
   `coprodIsoDirectSum` (`ModuleCat.ofHom_telescopeDiff`).
@@ -185,9 +187,12 @@ namespace ModuleCat
 
 open CategoryTheory Limits DirectSum
 
-variable {R : Type u} [Ring R]
+/-- The cokernel of a module morphism with finitely generated target is finitely generated. -/
+instance finite_cokernel {R : Type*} [Ring R] {M N : ModuleCat.{v} R}
+    [Module.Finite R N] (f : M ⟶ N) : Module.Finite R (cokernel f : ModuleCat.{v} R) :=
+  Module.Finite.of_surjective (cokernel.π f).hom ((epi_iff_surjective _).mp inferInstance)
 
-variable (F : ℕ ⥤ ModuleCat.{v} R)
+variable {R : Type u} [Ring R] (F : ℕ ⥤ ModuleCat.{v} R)
 
 /-- The difference map of the telescope of a sequence `F₀ → F₁ → ⋯` of modules: the endomorphism
 of `⨁ₙ Fₙ` sending `x` in the summand `Fₙ` to `x - φₙ(x)`, where `φₙ(x)` lies in the summand

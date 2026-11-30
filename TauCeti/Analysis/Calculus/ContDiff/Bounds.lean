@@ -11,9 +11,11 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Data.Nat.Choose.Bounds
 
@@ -53,6 +55,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   compact set is bounded on that set.
 * `IsCompact.exists_forall_norm_fderiv_le`: one constant bounds on a compact set the derivatives of
   finitely many maps `β e` that are `C^1` there and of any `g` with `D g = -∑_e D β_e`.
+* `ContDiff.exists_forall_norm_fderiv_le_and_norm_le`: a `C^1` map `f (t, y)` and its derivative in
+  `y` are bounded on a closed neighbourhood of the graph of a continuous map over a compact set.
 * `ContDiffOn.exists_nonneg_bound_iteratedFDeriv_uncurry_of_isOpen`: for a family `f p` that is
   `C^n` jointly in `(p, x)`, the derivatives of order at most `n` of the partial maps `f p` are
   bounded on a compact set by one constant, uniformly for `p` in a compact set.
@@ -60,6 +64,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   derivatives of order at most `n` of finitely many `C^n` maps on a compact set.
 * `HasCompactSupport.exists_bound_iteratedFDeriv_of_contDiff`: the derivatives of order at most `n`
   of a compactly supported `C^n` map are bounded by one constant.
+* `ContDiffOn.exists_forall_norm_fderiv_le_of_hasCompactSupport`: a map that is `C¹` on an open set
+  `s` and has compact support inside `s` has bounded derivative on `s`.
 * `ContDiff.exists_forall_sum_fderiv_single_sq_le_of_hasCompactSupport_fderiv`: a `C¹` function on
   `ℝ^ι` whose derivative has compact support has bounded squared gradient.
 * `ContDiffAt.exists_ball_bound_iteratedFDeriv`: on some ball around a point where a map is
@@ -94,6 +100,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
 * `ContDiff.norm_iteratedFDeriv_sq_sub_self_le_two_pow`: the resulting bound for `f ^ 2 - f`.
 * `ContDiffAt.norm_iteratedFDeriv_smul_const_le`: the order-`k` derivative of `y ↦ f y • v` is at
   most that of `f` times `‖v‖`.
+* `ContDiffAt.norm_iteratedFDeriv_smul_const`: for `𝕜`-valued `f`, it equals that of `f` times
+  `‖v‖`.
 * `ContDiff.norm_iteratedFDeriv_comp_const_smul_le`: rescaling the variable by `c` with
   `1 ≤ ‖c‖` multiplies uniform derivative bounds of order at most `N` by at most `‖c‖ ^ N`.
 * `ContinuousLinearMap.isBigO_iteratedFDeriv_of_bilinear`: along any filter, if the derivatives of
@@ -175,6 +183,26 @@ theorem IsCompact.exists_forall_norm_fderiv_le {ι : Type*} [Fintype ι] {K : Se
   rw [hg z hz, norm_neg]
   exact (norm_sum_le _ _).trans (hMs z hz)
 
+/-- A `C¹` map `f (t, y)` and its derivative in `y` are bounded on the `r`-neighbourhood
+`{(t, y) | t ∈ K, ‖y - x t‖ ≤ r}` of the graph of a continuous map `x` over a compact set `K`. -/
+theorem ContDiff.exists_forall_norm_fderiv_le_and_norm_le [ProperSpace F] {f : E × F → G}
+    (hf : ContDiff 𝕜 1 f) {K : Set E} (hK : IsCompact K) {x : E → F} (hx : Continuous x) (r : ℝ) :
+    ∃ M B : ℝ, 0 ≤ M ∧ 0 ≤ B ∧ ∀ t ∈ K, ∀ y, ‖y - x t‖ ≤ r →
+      ‖fderiv 𝕜 (fun y' ↦ f (t, y')) y‖ ≤ M ∧ ‖f (t, y)‖ ≤ B := by
+  set S := (fun p : E × F ↦ (p.1, x p.1 + p.2)) '' (K ×ˢ Metric.closedBall 0 r)
+  have hS : IsCompact S := (hK.prod (isCompact_closedBall 0 r)).image
+    (continuous_fst.prodMk ((hx.comp continuous_fst).add continuous_snd))
+  have hc : Continuous fun p : E × F ↦ ‖(fderiv 𝕜 f p).comp (ContinuousLinearMap.inr 𝕜 E F)‖ :=
+    ((hf.continuous_fderiv one_ne_zero).clm_comp continuous_const).norm
+  obtain ⟨M, hM⟩ := hS.exists_bound_of_continuousOn hc.continuousOn
+  obtain ⟨B, hB⟩ := hS.exists_bound_of_continuousOn hf.continuous.continuousOn
+  refine ⟨max M 0, max B 0, le_max_right _ _, le_max_right _ _, fun t ht y hy ↦ ?_⟩
+  have hmem : (t, y) ∈ S := ⟨(t, y - x t), ⟨ht, by simpa using hy⟩, by simp⟩
+  refine ⟨?_, (hB _ hmem).trans (le_max_left _ _)⟩
+  -- The derivative in `y` is the derivative of `f` on the second factor.
+  rw [TauCeti.fderiv_slice_right (hf.differentiable one_ne_zero (t, y))]
+  exact (Real.le_norm_self _).trans ((hM _ hmem).trans (le_max_left _ _))
+
 /-- On a compact subset `K` of an open set `s`, the derivatives of order at most `n` of a map that
 is `C^n` on `s` are bounded by a single nonnegative constant. -/
 theorem ContDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen {u : E → F} {s K : Set E} {n : ℕ}
@@ -217,6 +245,14 @@ theorem HasCompactSupport.exists_bound_iteratedFDeriv_of_contDiff {f : E → F} 
     rcases Nat.lt_or_eq_of_le hi with hi | rfl
     · exact (hN i (by omega) y).trans (le_max_left _ _)
     · exact (hC y).trans (le_max_right _ _)
+
+/-- A map `C¹` on an open set `s`, with compact support inside `s`, has bounded derivative
+on `s`. -/
+theorem ContDiffOn.exists_forall_norm_fderiv_le_of_hasCompactSupport {f : E → F} {s : Set E}
+    (hf : ContDiffOn 𝕜 1 f s) (hs : IsOpen s) (hc : HasCompactSupport f) (hfs : tsupport f ⊆ s) :
+    ∃ C, ∀ x ∈ s, ‖fderiv 𝕜 f x‖ ≤ C :=
+  (hf.continuousOn_fderiv_of_isOpen hs le_rfl).exists_forall_norm_le_of_hasCompactSupport hs
+    (hc.fderiv 𝕜) ((tsupport_fderiv_subset 𝕜).trans hfs)
 
 /-- A `C¹` function `u` on `ℝ^ι` whose derivative has compact support has bounded squared gradient
 `∑ᵢ (∂ᵢ u)²`. -/
@@ -515,6 +551,15 @@ theorem ContDiffAt.norm_iteratedFDeriv_smul_const_le {A : Type*} [NormedRing A]
   gcongr
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg v) fun z ↦ ?_
   simpa [mul_comm] using norm_smul_le z v
+
+/-- The order-`k` derivative of `y ↦ f y • v` at `x`, for a `𝕜`-valued `f` that is `C^k` at `x`
+and a fixed vector `v`, has norm that of `f` times `‖v‖`. -/
+theorem ContDiffAt.norm_iteratedFDeriv_smul_const {f : E → 𝕜} {k : ℕ} {x : E}
+    (hf : ContDiffAt 𝕜 k f x) (v : F) :
+    ‖iteratedFDeriv 𝕜 k (fun y ↦ f y • v) x‖ = ‖iteratedFDeriv 𝕜 k f x‖ * ‖v‖ := by
+  rw [iteratedFDeriv_smul_const_apply hf, ← ContinuousMultilinearMap.norm_smulRight]
+  -- `ContinuousMultilinearMap.smulRight` is this composition by definition.
+  rfl
 
 open Asymptotics in
 /-- **Asymptotic bounds on the derivatives of a bilinear expression.** Along any filter, if the
