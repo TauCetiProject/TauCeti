@@ -35,9 +35,10 @@ backwards:
   output, replaces variables by words `τ x` in variables and letters and keeps the letters. If an
   equation is obtained from another one in this way, with the same values of the letters, and the
   value of each `τ x` is the prescribed value of `x`, then composition with `τ` maps its solutions
-  to solutions of the original equation (`TauCeti.InvWordEq.IsSolution.substituteVars`),
-  multiplying their lengths by at most a bound on the lengths of the words `τ x`
-  (`TauCeti.InvWordEq.HasSolutionLE.of_substituteVars`).
+  to solutions of the original equation (`TauCeti.InvWordEq.IsSolution.substituteVars`). If the
+  words `τ x` have length at most `k`, a solution by words of length at most `s` gives one by words
+  of length at most `k * max 1 s`, since every letter of `τ x` stays a letter even when the
+  solution assigns empty words (`TauCeti.InvWordEq.HasSolutionLE.of_substituteVars`).
 
 These are the two parts of the inverse operators by which solutions are transported back along
 the steps of recompression in [DJP16, §2.2, §3], for the steps that create no letter equal to its
