@@ -182,6 +182,7 @@ abbrev identity [IsProper f] : Compactification f :=
   ofHom (𝟙 X) f (by simp)
 
 /-- The factorisation underlying `identity f` is Mathlib’s `Factorisation.initial`. -/
+@[simp↓]
 theorem identity_obj_eq_initial [IsProper f] :
     (identity f).obj = Factorisation.initial := rfl
 
@@ -194,7 +195,7 @@ noncomputable def isInitialIdentity [IsProper f] : Limits.IsInitial (identity f)
 @[simp]
 theorem isInitialIdentity_to_hom_h [IsProper f] (C : Compactification f) :
     ((isInitialIdentity f).to C).hom.h = C.j := by
-  simpa using ((isInitialIdentity f).to C).hom.ι_h
+  simpa only [Category.id_comp] using ((isInitialIdentity f).to C).hom.ι_h
 
 end Compactification
 
