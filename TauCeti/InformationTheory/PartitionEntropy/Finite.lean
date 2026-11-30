@@ -18,6 +18,8 @@ import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 On a label with finitely many values, the extended partition entropies
 `TauCeti.countablePartitionEntropy` and `TauCeti.conditionalPartitionEntropy` are the real
 finite-label entropies `TauCeti.labelEntropy` and `TauCeti.condLabelEntropy`, mapped into `ℝ≥0∞`.
+A label that takes finitely many values almost everywhere, or only finitely many values on each
+fibre of a conditioning label, has its entropy bounded by the logarithm of that number of values.
 
 ## Main results
 
@@ -33,6 +35,11 @@ finite-label entropies `TauCeti.labelEntropy` and `TauCeti.condLabelEntropy`, ma
 * `TauCeti.countablePartitionEntropy_le_ofReal_log_card`: under a probability (or zero) measure, a
   measurable label `a` with `a x ∈ s` for every `x`, for a finite set `s`, has
   `H(a) ≤ log (card s)`.
+* `TauCeti.countablePartitionEntropy_le_ofReal_log_card_of_ae`: the same bound when `a x ∈ s`
+  holds only for almost every `x`.
+* `TauCeti.conditionalPartitionEntropy_le_ofReal_log_card`: under a probability (or zero)
+  measure, if a measurable label `a` takes at most `N` values on every fibre of a measurable
+  countable label `b`, then `H(a | b) ≤ log N`; the alphabet of `a` may be infinite.
 -/
 
 public section
@@ -100,6 +107,24 @@ theorem countablePartitionEntropy_le_ofReal_log_card {ι : Type*} [IsZeroOrProba
   refine ENNReal.ofReal_le_ofReal ?_
   simpa using (labelEntropy_nonneg_le_log_card hb).2
 
+/-- **Almost-everywhere support bound.** Under a probability measure (or the zero measure), a
+measurable label whose values lie almost everywhere in a finite set `s` has entropy at most
+`log (card s)`. -/
+theorem countablePartitionEntropy_le_ofReal_log_card_of_ae {ι : Type*}
+    [IsZeroOrProbabilityMeasure μ] [MeasurableSpace ι] [MeasurableSingletonClass ι] {a : X → ι}
+    (ha : Measurable a) (s : Finset ι) (hs : ∀ᵐ x ∂μ, a x ∈ s) :
+    countablePartitionEntropy μ a ≤ ENNReal.ofReal (Real.log s.card) := by
+  classical
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp
+  obtain ⟨x₀, hx₀⟩ := hs.exists
+  -- Redirect the null set of points outside `s` to a value inside `s`.
+  set a' : X → ι := fun x ↦ if a x ∈ s then a x else a x₀
+  have ha' : Measurable a' := Measurable.ite (ha s.measurableSet) ha measurable_const
+  rw [countablePartitionEntropy_congr_ae (a' := a') (hs.mono fun x hx ↦ by simp [a', hx])]
+  exact countablePartitionEntropy_le_ofReal_log_card ha' s fun x ↦ by
+    by_cases hx : a x ∈ s <;> simp [a', hx, hx₀]
+
 open Set ProbabilityTheory in
 /-- If a measurable label has at most `N` values on each atom of a measurable
 countable label, its conditional entropy is at most `log N`. -/
@@ -109,32 +134,21 @@ theorem conditionalPartitionEntropy_le_ofReal_log_card {A B : Type*}
     {a : X → A} {b : X → B} (ha : Measurable a) (hb : Measurable b) (N : ℕ)
     (hs : ∀ j, ∃ s : Finset A, s.card ≤ N ∧ ∀ x, b x = j → a x ∈ s) :
     conditionalPartitionEntropy μ a b ≤ ENNReal.ofReal (log N) := by
-  classical
   rw [conditionalPartitionEntropy_eq_tsum_cond a hb]
   calc
     _ ≤ ∑' j, μ (b ⁻¹' {j}) * ENNReal.ofReal (log N) := by
       refine tsum_le_tsum fun j ↦ ?_
       obtain ⟨s, hcard, hmem⟩ := hs j
-      let F := b ⁻¹' {j}
+      set F := b ⁻¹' {j}
       have hF : MeasurableSet F := hb (measurableSet_singleton j)
       by_cases h0 : μ F = 0
-      · simp [show μ (b ⁻¹' {j}) = 0 from h0]
+      · simp [h0]
       obtain ⟨x, hx⟩ := nonempty_of_measure_ne_zero h0
-      have hax : a x ∈ s := hmem x hx
-      let a' := fun y ↦ if y ∈ F then a y else a x
-      have ha' : Measurable a' := Measurable.ite hF ha measurable_const
-      have heq : a =ᵐ[μ[|F]] a' := by
-        filter_upwards [ProbabilityTheory.ae_cond_mem (μ := μ) hF] with y hy
-        simp [a', hy]
       gcongr
-      change countablePartitionEntropy μ[|F] a ≤ _
-      rw [countablePartitionEntropy_congr_ae heq]
-      refine (countablePartitionEntropy_le_ofReal_log_card ha' s fun y ↦ ?_).trans ?_
-      · by_cases hy : y ∈ F
-        · simpa [a', hy] using hmem y hy
-        · simpa [a', hy] using hax
-      · exact ENNReal.ofReal_le_ofReal
-          (log_le_log (by exact_mod_cast Finset.card_pos.mpr ⟨a x, hax⟩) (by exact_mod_cast hcard))
+      refine (countablePartitionEntropy_le_ofReal_log_card_of_ae ha s
+        ((ae_cond_mem hF).mono fun y hy ↦ hmem y hy)).trans ?_
+      exact ENNReal.ofReal_le_ofReal (log_le_log
+        (by exact_mod_cast Finset.card_pos.mpr ⟨a x, hmem x hx⟩) (by exact_mod_cast hcard))
     _ ≤ _ := by
       rw [ENNReal.tsum_mul_right, tsum_measure_preimage_singleton_eq_measure_univ hb]
       obtain rfl | _ := eq_zero_or_isProbabilityMeasure (μ := μ) <;> simp
