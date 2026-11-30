@@ -15,7 +15,6 @@ public import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Derived
 
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 import TauCeti.Algebra.Category.FGModuleCat.Projective
-import TauCeti.Algebra.Category.ModuleCat.Ext.FiniteLength
 
 /-!
 # Degree-one extensions of finitely generated modules
@@ -23,8 +22,8 @@ import TauCeti.Algebra.Category.ModuleCat.Ext.FiniteLength
 Over a left Noetherian ring, the inclusion of finitely generated modules into all modules
 induces a linear equivalence on Yoneda `Ext¹`. It commutes with base and cobase change, so
 dualities expressed via ambient module extensions can be transported to the exact category of
-finitely generated modules. In particular, over an Artin algebra its Yoneda `Ext¹` has finite
-length over the base ring.
+finitely generated modules. Finite length of this `Ext¹` over an Artin algebra is
+`FGModuleCat.isFiniteLength_ext1` in `TauCeti/Algebra/Category/FGModuleCat/Ext/FiniteLength.lean`.
 
 The comparison uses the linear identification of Yoneda extensions with derived `Ext¹` and
 Mathlib's bijectivity theorem for a fully faithful exact functor preserving projectives.
