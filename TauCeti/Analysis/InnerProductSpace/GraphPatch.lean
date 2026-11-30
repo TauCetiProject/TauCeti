@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.Topology.EMetricSpace.Lipschitz
@@ -57,6 +58,11 @@ proper space therefore satisfies a *uniform cone condition*
 of it with all segments from `x` to the closed ball of radius `θ ε` about `p` inside
 `closure Ω`. Interpolation inequalities up to the boundary use this
 to reach a point of the boundary from inside the domain.
+
+A set `Ω` has *`C¹` graph boundary* (`Set.HasC1GraphBoundary`) if it has such a patch, on a ball
+and with `‖ν‖ = 1` and `γ` a `C¹` function with bounded derivative, at every frontier point. These
+are the domains of the global `W^{1,p}` estimate in
+`TauCeti/Analysis/PDE/Regularity/Boundary/GraphGradientLp.lean`.
 -/
 
 public section
@@ -354,6 +360,25 @@ theorem hasLipschitzGraphBoundary_iff {Ω : Set E} :
     Ω.HasLipschitzGraphBoundary ↔ ∀ x ∈ frontier Ω, ∃ (ν : E) (γ : E → ℝ) (G : ℝ≥0) (r : ℝ),
       ‖ν‖ = 1 ∧ LipschitzWith G γ ∧ (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧ 0 < r ∧
       ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ} :=
+  Iff.rfl
+
+open Metric in
+/-- A set `Ω` has **`C¹` graph boundary** if near every point `x` of its frontier, in some ball
+`B(x, r)`, it is the region `{z | γ z < ⟪z, ν⟫}` above the graph of a `C¹` function over the
+hyperplane `ν^⊥`: `ν` is a unit vector and `γ` is a `C¹` function invariant along `ν` whose
+derivative is bounded by `G`. -/
+def HasC1GraphBoundary (Ω : Set E) : Prop :=
+  ∀ x ∈ frontier Ω, ∃ (ν : E) (γ : E → ℝ) (G : ℝ≥0) (r : ℝ), ‖ν‖ = 1 ∧ ContDiff ℝ 1 γ ∧
+    (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧ (∀ z, ‖fderiv ℝ γ z‖ ≤ G) ∧ 0 < r ∧
+    ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ}
+
+open Metric in
+/-- A set has `C¹` graph boundary exactly when every frontier point has a ball in which the set is
+the region above the graph of a `C¹` function with bounded derivative. -/
+theorem hasC1GraphBoundary_iff {Ω : Set E} :
+    Ω.HasC1GraphBoundary ↔ ∀ x ∈ frontier Ω, ∃ (ν : E) (γ : E → ℝ) (G : ℝ≥0) (r : ℝ),
+      ‖ν‖ = 1 ∧ ContDiff ℝ 1 γ ∧ (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧
+      (∀ z, ‖fderiv ℝ γ z‖ ≤ G) ∧ 0 < r ∧ ball x r ∩ Ω = ball x r ∩ {z | γ z < ⟪z, ν⟫_ℝ} :=
   Iff.rfl
 
 end Set
