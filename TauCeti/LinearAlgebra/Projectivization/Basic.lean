@@ -98,13 +98,12 @@ theorem subsingleton_iff_rank_le_one :
     · exact ⟨0, by rw [hv, zero_smul]⟩
     exact (mk_eq_mk_iff' K _ _ hv hv₀).1 (Subsingleton.elim _ _)
   obtain ⟨v₀, hv₀⟩ := rank_le_one_iff.1 h
-  refine ⟨fun x y ↦ ?_⟩
-  induction x using ind with | h v hv =>
-  induction y using ind with | h w hw =>
-  obtain ⟨a, rfl⟩ := hv₀ v
-  obtain ⟨b, rfl⟩ := hv₀ w
-  have hb : b ≠ 0 := by rintro rfl; simp at hw
-  exact (mk_eq_mk_iff' K _ _ hv hw).2 ⟨a * b⁻¹, by rw [smul_smul, inv_mul_cancel_right₀ hb]⟩
+  have htop : ∀ p : Projectivization K V, p.submodule = ⊤ := fun p ↦ by
+    obtain ⟨a, ha⟩ := hv₀ p.rep
+    have ha0 : a ≠ 0 := by rintro rfl; exact p.rep_ne_zero (by rw [← ha, zero_smul])
+    rw [submodule_eq, ← ha, Submodule.span_singleton_smul_eq (IsUnit.mk0 a ha0),
+      (Submodule.span_singleton_eq_top_iff K v₀).2 hv₀]
+  exact ⟨fun x y ↦ submodule_injective ((htop x).trans (htop y).symm)⟩
 
 variable {K} in
 /-- Two nonzero vectors of a subspace of dimension at most one give the same projective point. -/
