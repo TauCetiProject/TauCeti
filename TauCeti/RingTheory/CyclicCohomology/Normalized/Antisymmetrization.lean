@@ -69,6 +69,14 @@ theorem antisymmetrizedChain_one (a₀ : A) (a : Fin 1 → A) :
   rw [antisymmetrizedChain_apply, Fintype.sum_unique]
   simp
 
+/-- An antisymmetrized chain with a unit among its noninitial entries vanishes. -/
+theorem antisymmetrizedChain_eq_zero_of_eq_one {n : ℕ} (a₀ : A) (a : Fin n → A) (i : Fin n)
+    (hi : a i = 1) : antisymmetrizedChain R A n a₀ a = 0 := by
+  rw [antisymmetrizedChain_apply]
+  refine Finset.sum_eq_zero fun σ _ ↦ ?_
+  rw [tensor_eq_zero R A _ (σ.symm i).succ (Fin.succ_ne_zero _) (by simp [hi])]
+  exact smul_zero (Perm.sign σ)
+
 end Chain
 
 section Ring
@@ -168,13 +176,6 @@ theorem b_antisymmetrizedChain (n : ℕ) (a₀ : A) (a : Fin (n + 1) → A) :
 
 open CategoryTheory CategoryTheory.Limits
 
-/-- Cycles of the normalized Hochschild complex are determined by their underlying chains. -/
-theorem cycles_ext {n : ℕ} {z₁ z₂ : (chainComplex R A).cycles n}
-    (h : (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₁) =
-      (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₂)) : z₁ = z₂ :=
-  (chainComplex R A).moduleCat_iCycles_injective n
-    ((chainComplexXIso R A n).toLinearEquiv.injective h)
-
 private def antisymmetrizedToTerm (n : ℕ) (a₀ : A) :
     A [⋀^Fin n]→ₗ[R] (chainComplex R A).X n :=
   (chainComplexXIso R A n).inv.hom.compAlternatingMap (antisymmetrizedChain R A n a₀)
@@ -224,15 +225,31 @@ theorem antisymmetrizedClass_apply (n : ℕ) (a₀ : A) (a : Fin n → A) :
       (chainComplex R A).homologyπ n (antisymmetrizedCycle R A n a₀ a) := by
   rw [antisymmetrizedClass, LinearMap.compAlternatingMap_apply]
 
+/-- A cycle whose underlying chain is the antisymmetrized chain represents the antisymmetrized
+class. -/
+theorem antisymmetrizedClass_eq_homologyπ_of_chain {n : ℕ} {a₀ : A} {a : Fin n → A}
+    {z : (chainComplex R A).cycles n}
+    (h : (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z) =
+      antisymmetrizedChain R A n a₀ a) :
+    antisymmetrizedClass R A n a₀ a = (chainComplex R A).homologyπ n z := by
+  rw [antisymmetrizedClass_apply]
+  congr 1
+  exact cycles_ext R A (by rw [iCycles_antisymmetrizedCycle, h])
+
+/-- An antisymmetrized class with a unit among its noninitial entries vanishes. -/
+theorem antisymmetrizedClass_eq_zero_of_eq_one {n : ℕ} (a₀ : A) (a : Fin n → A) (i : Fin n)
+    (hi : a i = 1) : antisymmetrizedClass R A n a₀ a = 0 := by
+  refine (antisymmetrizedClass_eq_homologyπ_of_chain R A ?_).trans (map_zero _)
+  rw [map_zero, map_zero, antisymmetrizedChain_eq_zero_of_eq_one R A a₀ a i hi]
+
 /-- **Antisymmetrized classes are linear in the coefficient**: the zeroth-factor action of `x`
 sends `ε(a₀; a)` to `ε(x a₀; a)`. -/
 theorem zerothFactorHomologyAction_antisymmetrizedClass (n : ℕ) (x a₀ : A) (a : Fin n → A) :
     zerothFactorHomologyAction R A n x (antisymmetrizedClass R A n a₀ a) =
       antisymmetrizedClass R A n (x * a₀) a := by
-  rw [antisymmetrizedClass_apply, antisymmetrizedClass_apply, zerothFactorHomologyAction_homologyπ]
-  congr 1
-  apply cycles_ext
-  rw [iCycles_zerothFactorChainMap, iCycles_antisymmetrizedCycle, iCycles_antisymmetrizedCycle,
+  rw [antisymmetrizedClass_apply, zerothFactorHomologyAction_homologyπ]
+  refine (antisymmetrizedClass_eq_homologyπ_of_chain R A ?_).symm
+  rw [iCycles_zerothFactorChainMap, iCycles_antisymmetrizedCycle,
     zerothFactorMul_antisymmetrizedChain]
 
 /-- The degree-one homology classes satisfy the Leibniz relation, with multiplication

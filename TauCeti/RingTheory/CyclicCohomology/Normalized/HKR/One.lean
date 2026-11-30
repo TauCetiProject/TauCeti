@@ -54,18 +54,12 @@ def hkrOneDerivation :
   { toLinearMap := (AlternatingMap.ofSubsingleton R A _ (0 : Fin 1)).symm
       (antisymmetrizedClass R A 1 1)
     map_one_eq_zero' := by
-      rw [AlternatingMap.ofSubsingleton_symm_apply_apply, antisymmetrizedClass_apply,
-        ← map_zero ((chainComplex R A).homologyπ 1).hom]
-      congr 1
-      apply cycles_ext
-      rw [iCycles_antisymmetrizedCycle, antisymmetrizedChain_one, map_zero, map_zero,
-        tensor_eq_zero R A _ 1 (by simp) (by simp)]
+      rw [AlternatingMap.ofSubsingleton_symm_apply_apply]
+      exact antisymmetrizedClass_eq_zero_of_eq_one R A 1 _ 0 rfl
     leibniz' x y := by
-      simp only [AlternatingMap.ofSubsingleton_symm_apply_apply]
-      rw [zerothFactorHomologyModule_smul, zerothFactorHomologyModule_smul,
-        zerothFactorHomologyAction_antisymmetrizedClass,
+      simp only [AlternatingMap.ofSubsingleton_symm_apply_apply, zerothFactorHomologyModule_smul,
         zerothFactorHomologyAction_antisymmetrizedClass, antisymmetrizedClass_one_mul, one_mul,
-        one_mul, mul_one, mul_one] }
+        mul_one] }
 
 /-- The derivation `hkrOneDerivation` sends `a` to the class of `1 ⊗ a`. -/
 @[simp]
@@ -91,8 +85,8 @@ private theorem hkrOneInv_smul_D (a₀ a : A) :
       antisymmetrizedClass R A 1 a₀ fun _ ↦ a := by
   let _ := zerothFactorHomologyModule R A 1
   have _ := zerothFactorHomologyTower R A 1
-  rw [hkrOneInv_smul, hkrOneInv, LinearMap.restrictScalars_apply,
-    Derivation.liftKaehlerDifferential_comp_D, hkrOneDerivation_apply,
+  rw [hkrOneInv_smul, hkrOneInv, LinearMap.restrictScalars_apply]
+  simp only [Derivation.liftKaehlerDifferential_comp_D, hkrOneDerivation_apply,
     zerothFactorHomologyAction_antisymmetrizedClass, mul_one]
 
 /-- The degree-one HKR projection, `[a₀ ⊗ a₁] ↦ a₀ da₁`. -/
@@ -107,25 +101,15 @@ private theorem hkrOneProj_antisymmetrizedClass (a₀ a : A) :
     hkrHomologyProjection_homologyπ, iCycles_antisymmetrizedCycle, antisymmetrizedChain_one]
   simp
 
-/-- Every normalized one-chain is a cycle. -/
-private theorem d_one_chainComplexXIso_inv (t : normalizedHochschildChains R A 1) :
-    (chainComplex R A).d 1 0 ((chainComplexXIso R A 1).inv t) = 0 := by
-  have hd := ConcreteCategory.congr_hom (chainComplex_d R A 0) ((chainComplexXIso R A 1).inv t)
-  simp only [ConcreteCategory.comp_apply, Iso.inv_hom_id_apply, b_zero_eq_zero] at hd
-  rw [← (chainComplexXIso R A 0).toLinearEquiv.map_eq_zero_iff, Iso.toLinearEquiv_apply]
-  simpa using hd
-
 /-- The homology class of a normalized one-chain. -/
 private theorem moduleCatHomologyClass_tensor (a : Fin 2 → A) :
     (chainComplex R A).moduleCatHomologyClass (ChainComplex.next_nat_succ 0)
         (chainComplexXIso R A 1).inv.hom (d_one_chainComplexXIso_inv R A) (tensor R A 1 a) =
       antisymmetrizedClass R A 1 (a 0) fun _ ↦ a 1 := by
-  rw [HomologicalComplex.moduleCatHomologyClass_apply, antisymmetrizedClass_apply]
-  congr 1
-  apply cycles_ext
-  rw [HomologicalComplex.iCycles_moduleCatCyclesMk, iCycles_antisymmetrizedCycle,
-    antisymmetrizedChain_one]
-  simp only [Iso.inv_hom_id_apply]
+  rw [HomologicalComplex.moduleCatHomologyClass_apply]
+  refine (antisymmetrizedClass_eq_homologyπ_of_chain R A ?_).symm
+  rw [HomologicalComplex.iCycles_moduleCatCyclesMk, antisymmetrizedChain_one,
+    Iso.inv_hom_id_apply]
   congr 1
   funext i
   fin_cases i <;> rfl
