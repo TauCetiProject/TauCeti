@@ -82,6 +82,11 @@ theorem map_mul_inv_cartanLift (g : G) :
     π (g * (ε (Ψ.symm (π g)).2)⁻¹) = (Ψ.symm (π g)).1 := by
   rw [map_mul, map_inv, hε, mul_inv_eq_iff_eq_mul, ← hΨ, Homeomorph.apply_symm_apply]
 
+/-- The element `g * (ε X)⁻¹`, for `X` the `P`-coordinate of `π g`, lies over `K`. -/
+theorem mul_inv_cartanLift_mem_comap (g : G) : g * (ε (Ψ.symm (π g)).2)⁻¹ ∈ K.comap π := by
+  rw [Subgroup.mem_comap, map_mul_inv_cartanLift hΨ hε]
+  exact (Ψ.symm (π g)).1.property
+
 /-- The coordinates of `π (k * ε X)`, for `k` over `K`, are `(π k, X)`. -/
 theorem symm_map_mul_cartanLift (k : K.comap π) (X : P) :
     Ψ.symm (π (k * ε X)) = (⟨π k, k.property⟩, X) := by
@@ -92,8 +97,8 @@ theorem symm_map_mul_of_mem_comap {k : G} (hk : k ∈ K.comap π) (g : G) :
     (Ψ.symm (π (k * g))).2 = (Ψ.symm (π g)).2 := by
   have h := symm_map_mul_cartanLift hΨ hε ⟨k * g * (ε (Ψ.symm (π g)).2)⁻¹, ?_⟩ (Ψ.symm (π g)).2
   · simpa only [inv_mul_cancel_right] using congrArg Prod.snd h
-  · rw [Subgroup.mem_comap, mul_assoc, map_mul, map_mul_inv_cartanLift hΨ hε]
-    exact K.mul_mem hk (Ψ.symm (π g)).1.property
+  · rw [mul_assoc]
+    exact (K.comap π).mul_mem hk (mul_inv_cartanLift_mem_comap hΨ hε g)
 
 /-- The coordinates of `π k`, for `k` over `K`, are `(π k, x₀)`, where `ε x₀ = 1`. -/
 theorem symm_map_of_mem_comap {x₀ : P} (hx₀ : ε x₀ = 1) (k : K.comap π) :
@@ -170,9 +175,8 @@ def cartanLiftHomeomorph (hΨ : ∀ p : K × P, Ψ p = p.1 * Ψ (1, p.2))
     (hε : ∀ X, π (ε X) = Ψ (1, X)) (hπ : Continuous π) (hεc : Continuous ε) :
     K.comap π × P ≃ₜ G where
   toFun p := p.1 * ε p.2
-  invFun g := (⟨g * (ε (Ψ.symm (π g)).2)⁻¹, by
-    rw [Subgroup.mem_comap, map_mul_inv_cartanLift hΨ hε]
-    exact (Ψ.symm (π g)).1.property⟩, (Ψ.symm (π g)).2)
+  invFun g :=
+    (⟨g * (ε (Ψ.symm (π g)).2)⁻¹, mul_inv_cartanLift_mem_comap hΨ hε g⟩, (Ψ.symm (π g)).2)
   left_inv p := by
     have h := symm_map_mul_cartanLift hΨ hε p.1 p.2
     refine Prod.ext (Subtype.ext ?_) ?_ <;> simp only [h, mul_inv_cancel_right]
@@ -221,9 +225,7 @@ discrete kernel of `π` which is trivial on `π⁻¹(K)` is trivial. -/
 theorem eq_one_of_map_eq_one_of_forall_mem_comap {f : G → G} (hf : Continuous f)
     (hfπ : ∀ g, π (f g) = 1) (hfK : ∀ k ∈ K.comap π, f k = 1) (g : G) : f g = 1 := by
   obtain ⟨k, X, rfl⟩ : ∃ (k : K.comap π) (X : P), (k : G) * ε X = g :=
-    ⟨⟨g * (ε (Ψ.symm (π g)).2)⁻¹, by
-      rw [Subgroup.mem_comap, map_mul_inv_cartanLift hΨ hε]
-      exact (Ψ.symm (π g)).1.property⟩, _, inv_mul_cancel_right _ _⟩
+    ⟨⟨_, mul_inv_cartanLift_mem_comap hΨ hε g⟩, _, inv_mul_cancel_right _ _⟩
   obtain ⟨⟨k₁, X₁⟩, h₁⟩ := Ψ.surjective 1
   have hX₁ : ε X₁ ∈ K.comap π := by
     rw [hΨ, mul_eq_one_iff_inv_eq] at h₁
