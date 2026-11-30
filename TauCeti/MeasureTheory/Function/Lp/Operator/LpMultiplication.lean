@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
 /-!
 # Operator-valued `L∞` multiplication operators on `Lᵖ`
@@ -41,8 +42,11 @@ Multiplication by the indicator of a measurable set `s` is the operator
 scalar `L∞`. It acts as `f ↦ 1_s f` almost everywhere (`indicatorMultiplication_ae`,
 `indicatorMultiplication_eq_iff`), it is the identity for `univ`, zero for `∅` and composes by
 intersection (`indicatorMultiplication_comp_indicatorMultiplication`), it is a contraction
-(`norm_indicatorMultiplication_le`), the `Lʳ` seminorm of `1_s f` is that of `f` on `s`
-(`eLpNorm_indicatorMultiplication`), and it is self-adjoint on `L²`
+(`norm_indicatorMultiplication_le`), so restricting an operator to a smaller set does not
+increase its norm (`norm_comp_indicatorMultiplication_le_of_subset`), the `Lʳ` seminorm of
+`1_s f` is that of `f` on `s` (`eLpNorm_indicatorMultiplication`), the `p`-th powers of the
+`Lᵖ` norms add over disjoint sets for `p < ∞` (`norm_indicatorMultiplication_add_rpow_of_disjoint`),
+and it is self-adjoint on `L²`
 (`inner_indicatorMultiplication_left`, `adjoint_indicatorMultiplication`).
 
 Compare `MeasureTheory.Lp.multiplicationOperator` and `BoundedContinuousFunction.mulLp`.
@@ -267,6 +271,16 @@ theorem indicatorMultiplication_comp_indicatorMultiplication {t : Set α} (hs : 
   rw [hst, ← Set.indicator_indicator]
   by_cases hxs : x ∈ s <;> simp [hxs, hx]
 
+/-- Multiplying `1_s f` by the indicator of a larger set `t ⊇ s` does not change it. -/
+theorem indicatorMultiplication_comp_indicatorMultiplication_of_subset {t : Set α}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) (hst : s ⊆ t) :
+    indicatorMultiplication 𝕜 p ht ∘L indicatorMultiplication 𝕜 p hs =
+      (indicatorMultiplication 𝕜 p hs : Lp E p μ →L[𝕜] Lp E p μ) := by
+  rw [indicatorMultiplication_comp_indicatorMultiplication]
+  ext1 f
+  rw [indicatorMultiplication_eq_iff, Set.inter_eq_right.2 hst]
+  exact (indicatorMultiplication_ae hs f).symm
+
 /-- Applying `indicatorMultiplication` does not increase the `Lᵖ` norm. -/
 theorem norm_indicatorMultiplication_apply_le (hs : MeasurableSet s) (f : Lp E p μ) :
     ‖indicatorMultiplication 𝕜 p hs f‖ ≤ ‖f‖ :=
@@ -280,11 +294,48 @@ theorem norm_indicatorMultiplication_le (hs : MeasurableSet s) :
   opNorm_le_bound _ zero_le_one fun f ↦ by
     simpa only [one_mul] using norm_indicatorMultiplication_apply_le hs f
 
+/-- Restricting an operator on `Lᵖ` to the functions supported in a smaller set does not increase
+its norm: `‖T ∘ 1_s‖ ≤ ‖T ∘ 1_t‖` for `s ⊆ t`. -/
+theorem norm_comp_indicatorMultiplication_le_of_subset {F : Type*} [SeminormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {t : Set α} (hs : MeasurableSet s) (ht : MeasurableSet t) (hst : s ⊆ t)
+    (T : Lp E p μ →L[𝕜] F) :
+    ‖T ∘L indicatorMultiplication 𝕜 p hs‖ ≤ ‖T ∘L indicatorMultiplication 𝕜 p ht‖ := by
+  rw [← indicatorMultiplication_comp_indicatorMultiplication_of_subset hs ht hst, ← comp_assoc]
+  exact (opNorm_comp_le _ _).trans
+    (mul_le_of_le_one_right (norm_nonneg _) (norm_indicatorMultiplication_le hs))
+
 /-- The `Lʳ` seminorm of `1_s f` is the `Lʳ` seminorm of `f` on `s`, for every exponent `r`. -/
 @[simp] theorem eLpNorm_indicatorMultiplication (hs : MeasurableSet s) (f : Lp E p μ) (r : ℝ≥0∞) :
     eLpNorm (indicatorMultiplication 𝕜 p hs f) r μ = eLpNorm f r (μ.restrict s) := by
   rw [eLpNorm_congr_ae (indicatorMultiplication_ae hs f),
     eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet]
+
+/-- For `p < ∞` and disjoint measurable sets `s` and `t`, the `p`-th power of the `Lᵖ` norm of
+`1_s f + 1_t g` is the sum of those of `1_s f` and `1_t g`: `Lᵖ(s ∪ t)` is the `ℓᵖ` sum of `Lᵖ(s)`
+and `Lᵖ(t)`. -/
+theorem norm_indicatorMultiplication_add_rpow_of_disjoint (hp : p ≠ ∞) {t : Set α}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) (hst : Disjoint s t) (f g : Lp E p μ) :
+    ‖indicatorMultiplication 𝕜 p hs f + indicatorMultiplication 𝕜 p ht g‖ ^ p.toReal =
+      ‖indicatorMultiplication 𝕜 p hs f‖ ^ p.toReal +
+        ‖indicatorMultiplication 𝕜 p ht g‖ ^ p.toReal := by
+  have hsum : eLpNorm (⇑(indicatorMultiplication 𝕜 p hs f + indicatorMultiplication 𝕜 p ht g))
+      p μ = eLpNorm (s.indicator f + t.indicator g) p μ := by
+    refine eLpNorm_congr_ae ?_
+    filter_upwards [Lp.coeFn_add (indicatorMultiplication 𝕜 p hs f)
+      (indicatorMultiplication 𝕜 p ht g), indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
+      indicatorMultiplication_ae (𝕜 := 𝕜) ht g] with x h hf hg
+    rw [h, Pi.add_apply, hf, hg, Pi.add_apply]
+  simp only [Lp.norm_def, ENNReal.toReal_rpow, hsum,
+    eLpNorm_congr_ae (indicatorMultiplication_ae (𝕜 := 𝕜) hs f),
+    eLpNorm_congr_ae (indicatorMultiplication_ae (𝕜 := 𝕜) ht g),
+    TauCeti.eLpNorm_add_rpow_of_disjoint (zero_lt_one.trans_le Fact.out).ne' hp
+      ((Lp.aestronglyMeasurable f).indicator hs) ((Lp.aestronglyMeasurable g).indicator ht)
+      (hst.mono Set.support_indicator_subset Set.support_indicator_subset)]
+  exact ENNReal.toReal_add
+    (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
+      ((Lp.memLp f).indicator hs.nullMeasurableSet).eLpNorm_ne_top)
+    (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
+      ((Lp.memLp g).indicator ht.nullMeasurableSet).eLpNorm_ne_top)
 
 end Indicator
 
