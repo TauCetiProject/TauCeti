@@ -305,6 +305,12 @@ private theorem uliftCochainComplexXIso_inv_apply (𝔤 : Type uG) [LieRing 𝔤
     (k : ℕ) (x : ULift.{uM, uG} (𝔤 [⋀^Fin k]→ₗ[ℝ] TrivialLieModule ℝ 𝔤 ℝ)) :
     (uliftCochainComplexXIso.{uM, uG} 𝔤 k).inv x = x := rfl
 
+private theorem uliftCochainComplexXIso_hom_apply (𝔤 : Type uG) [LieRing 𝔤] [LieAlgebra ℝ 𝔤]
+    (k : ℕ)
+    (x : (((ModuleCat.uliftFunctor.{uM, uG} ℝ).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+      (TauCeti.LieModule.Cohomology.cochainComplex ℝ 𝔤 (TrivialLieModule ℝ 𝔤 ℝ))).X k) :
+    (uliftCochainComplexXIso.{uM, uG} 𝔤 k).hom x = x := rfl
+
 /-- Evaluating at `x : M` as a morphism of Chevalley–Eilenberg cochain complexes from
 `(trivialLieAlgebra I M 𝔤).cochainComplex` to the universe lift of the Lie-algebra
 Chevalley–Eilenberg cochain complex of `𝔤` with trivial coefficients `ℝ`. -/
@@ -383,13 +389,13 @@ theorem trivialLieAlgebraConstCochainComplexHom_comp_eval (x : M) :
         trivialLieAlgebraEvalCochainComplexHom I M 𝔤 x =
       𝟙 _ := by
   refine HomologicalComplex.hom_ext _ _ fun k ↦ ModuleCat.hom_ext <| LinearMap.ext fun α ↦ ?_
-  change (trivialLieAlgebraEvalCochainComplexHom I M 𝔤 x).f k
-      ((trivialLieAlgebraConstCochainComplexHom I M 𝔤).f k
-        ((uliftCochainComplexXIso.{uM, uG} 𝔤 k).hom α)) = α
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+    HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply]
+  nth_rw 1 [← uliftCochainComplexXIso_hom_apply.{uM, uG} 𝔤 k α]
   rw [trivialLieAlgebraConstCochainComplexHom_f_apply,
     trivialLieAlgebraEvalCochainComplexHom_f_apply, Iso.inv_hom_id_apply,
-    trivialLieAlgebraEvalCochain_constCochain]
-  rfl
+    trivialLieAlgebraEvalCochain_constCochain, ULift.up_down,
+    uliftCochainComplexXIso_hom_apply]
 
 /-- Over a one-point manifold, the Chevalley–Eilenberg cochain complex of `trivialLieAlgebra I M 𝔤`
 is canonically isomorphic to the universe lift of the Lie-algebra Chevalley–Eilenberg cochain
