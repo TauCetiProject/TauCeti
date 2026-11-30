@@ -8,10 +8,15 @@ module
 public import Mathlib.Data.Fintype.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Jacobson.Radical
+public import Mathlib.RingTheory.KrullDimension.Module
 public import Mathlib.RingTheory.Length
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.RingTheory.Polynomial.HilbertPoly
 import Mathlib.Basic.Sign.Defs
 import Mathlib.RingTheory.Filtration
+import Mathlib.RingTheory.Ideal.AssociatedPrime.Localization
+import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
@@ -21,6 +26,9 @@ import TauCeti.Algebra.Polynomial.Eval.IntCast
 import TauCeti.RingTheory.Ideal.AssociatedGraded.Module
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
+import TauCeti.RingTheory.Length.Support
+import TauCeti.RingTheory.LocalRing.Quotient
+import TauCeti.RingTheory.LocalRing.SystemOfParameters
 import TauCeti.RingTheory.Polynomial.HilbertPoly
 import TauCeti.RingTheory.PowerSeries.Basic
 
@@ -34,9 +42,13 @@ lengths `ℓ(M / I ^ (n + 1) M)` becomes the series of graded lengths after mult
 
 Applying Hilbert–Serre (`TauCeti.GradedModule.exists_hilbertSeries_mul_one_sub_X_pow`) to the
 associated graded module `gr_I(M)` (`Ideal.AssociatedGradedModule`) shows that whenever `M / IM` is
-finite over `R` and `I` has `e` generators, the graded length series times `(1 - X) ^ e` is an
-integer polynomial (`Ideal.exists_adicGradedLengthSeries_mul_one_sub_X_pow`). When `M / IM` has
-finite length and `I` is finitely generated, this supplies the **Hilbert–Samuel polynomial**
+finite over `R` and `I` has `e` generators, the `ENat.toNat`-truncated graded length series
+`Ideal.adicGradedLengthSeries` times `(1 - X) ^ e` is an integer polynomial
+(`Ideal.exists_adicGradedLengthSeries_mul_one_sub_X_pow`). Since `Ideal.adicGradedLengthSeries`
+uses `ENat.toNat`, infinite-length graded pieces contribute `0`; when `M / IM` has finite length
+(`IsFiniteLength R (M ⧸ I • ⊤)`), every graded piece `I ^ n M / I ^ (n + 1) M` also has finite
+length (`Ideal.isFiniteLength_smul_top_quotient_smul_top`), so this is the genuine graded length
+series. Together with finite generation of `I`, this supplies the **Hilbert–Samuel polynomial**
 `Ideal.hilbertSamuelPoly I M : ℚ[X]`, of degree at most `e`, taking integer values at all
 integers (`Ideal.exists_int_eval_hilbertSamuelPoly`), and strictly positive at infinity whenever
 `M / IM` is nontrivial (`Ideal.hilbertSamuelPoly_ne_zero`,
@@ -44,9 +56,17 @@ integers (`Ideal.exists_int_eval_hilbertSamuelPoly`), and strictly positive at i
 
 The normalized multiplicity `Ideal.hilbertSamuelMult I M d := d! * coeff_d(P_I(M))` is a
 nonnegative integer whenever `natDegree (P_I(M)) ≤ d` (`Ideal.exists_natCast_hilbertSamuelMult`),
-proved via iterated forward differences, and is additive along short exact sequences of finite
-modules over a noetherian ring by the Artin–Rees lemma (`Ideal.hilbertSamuelMult_eq_add_of_exact`),
-without any local-ring hypothesis.
+proved via iterated forward differences, and is additive along a short exact sequence
+`0 → M₁ → M₂ → M₃ → 0` of finite modules over a noetherian ring whenever `M₂ / IM₂` has finite
+length and `natDegree (P_I(M₂)) ≤ d`, by the Artin–Rees lemma
+(`Ideal.hilbertSamuelMult_eq_add_of_exact`), without any local-ring hypothesis.
+
+Over a noetherian local ring `(R, 𝔪)` with `M` finite and `M / IM` of finite length, the degree of
+`P_I(M)` is bounded above by any `d ≥ Module.supportDim R M`
+(`Ideal.degree_hilbertSamuelPoly_le_of_supportDim_le`), and equals `Module.supportDim R M` whenever
+`I ≤ 𝔪` and `M` is nontrivial (`Ideal.natDegree_hilbertSamuelPoly_eq_of_supportDim_eq`). This yields
+the `Module.supportDim`-indexed vanishing, nonnegativity, top-degree positivity, integrality, and
+exact-sequence additivity theorems for `Ideal.hilbertSamuelMult`.
 
 ## Main definitions
 
@@ -323,8 +343,11 @@ theorem exists_adicGradedLengthSeries_mul_one_sub_X_pow {σ : Type*} [Fintype σ
   have hlen := (length_adicGradedIntGrading_nat I M n).symm
   convert congrArg (fun x : ℕ∞ ↦ (x.toNat : ℤ)) hlen
 
-/-- If `I` is finitely generated and `M / IM` is a finite `R`-module, then the graded length
-series is rational with denominator `(1 - X) ^ e` for some `e : ℕ`. -/
+/-- If `I` is finitely generated and `M / IM` is a finite `R`-module, then the
+`ENat.toNat`-truncated graded length series `I.adicGradedLengthSeries M ℤ` is rational with
+denominator `(1 - X) ^ e` for some `e : ℕ`. Infinite-length pieces contribute `0` via `ENat.toNat`;
+when `M / IM` has finite length (`IsFiniteLength R (M ⧸ I • ⊤)`), this is the genuine graded length
+series. -/
 theorem exists_adicGradedLengthSeries_mul_one_sub_X_pow_of_fg (I : Ideal R) (M : Type*)
     [AddCommGroup M] [Module R M] (hI : I.FG)
     [Module.Finite R (M ⧸ (I • (⊤ : Submodule R M)))] :
@@ -342,7 +365,10 @@ private theorem map_adicGradedLengthSeries (I : Ideal R) (M : Type*) [AddCommGro
   simp
 
 /-- Over any commutative ring `S`, if `a : σ → R` generates `I` and `M / IM` is finite over `R`,
-the graded length series times `(1 - X) ^ Fintype.card σ` is a polynomial obtained from `ℤ[X]`. -/
+the `ENat.toNat`-truncated graded length series `I.adicGradedLengthSeries M S` times
+`(1 - X) ^ Fintype.card σ` is a polynomial obtained from `ℤ[X]`. Infinite-length pieces contribute
+`0` via `ENat.toNat`; when `M / IM` has finite length (`IsFiniteLength R (M ⧸ I • ⊤)`), this is the
+genuine graded length series. -/
 theorem exists_adicGradedLengthSeries_mul_one_sub_X_pow_map {σ : Type*} [Fintype σ] (I : Ideal R)
     (M : Type*) [AddCommGroup M] [Module R M] {a : σ → R} (ha : ∀ i, a i ∈ I)
     (hgen : I ≤ Ideal.span (Set.range a)) [Module.Finite R (M ⧸ (I • (⊤ : Submodule R M)))]
@@ -1045,5 +1071,422 @@ theorem hilbertSamuelMult_eq_add_of_exact [IsNoetherianRing R] (I : Ideal R)
       (I.hilbertSamuelPoly M₃).coeff d from hcoeff, mul_add]
 
 end Exact
+
+section SupportDim
+
+open IsLocalRing
+
+private theorem length_quotient_map_smul_top {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] (I : Ideal R) :
+    let A := R ⧸ Module.annihilator R M
+    let _ : Module A M := Module.quotientAnnihilator (R := R) (M := M)
+    Module.length A (M ⧸ (I.map (Ideal.Quotient.mk (Module.annihilator R M)) •
+        (⊤ : Submodule A M))) =
+      Module.length R (M ⧸ (I • (⊤ : Submodule R M))) := by
+  dsimp only
+  let A := R ⧸ Module.annihilator R M
+  let _ : Module A M := Module.quotientAnnihilator (R := R) (M := M)
+  have _ : IsScalarTower R A M := (Module.isTorsionBySet_annihilator R M).isScalarTower
+  let N : Submodule A M := I.map (Ideal.Quotient.mk (Module.annihilator R M)) • ⊤
+  have hsmul : N.restrictScalars R = I • (⊤ : Submodule R M) := by
+    rw [show N = I.map (algebraMap R A) • (⊤ : Submodule A M) from rfl,
+      Submodule.restrictScalars_map_smul_eq, Submodule.restrictScalars_top]
+  let e : (M ⧸ N) ≃ₗ[R] (M ⧸ (I • (⊤ : Submodule R M))) :=
+    { toFun := fun x ↦ Quotient.liftOn' x (I • (⊤ : Submodule R M)).mkQ fun a b hab ↦
+        Quotient.sound' ((Submodule.quotientRel_def _).mpr
+          (by rw [← hsmul]; exact (Submodule.quotientRel_def N).mp hab))
+      invFun := fun x ↦ Quotient.liftOn' x N.mkQ fun a b hab ↦ Quotient.sound'
+        ((Submodule.quotientRel_def N).mpr (by
+          change a - b ∈ N.restrictScalars R; rw [hsmul]
+          exact (Submodule.quotientRel_def _).mp hab))
+      left_inv := fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl
+      right_inv := fun x ↦ Quotient.inductionOn' x fun _ ↦ rfl
+      map_add' := fun x y ↦ Quotient.inductionOn₂' x y fun _ _ ↦ rfl
+      map_smul' := fun _ x ↦ Quotient.inductionOn' x fun _ ↦ rfl }
+  rw [← Module.length_eq_of_surjective (S := R) (R := A) Ideal.Quotient.mk_surjective, e.length_eq]
+
+private theorem hilbertSamuelPoly_map_quotientAnnihilator {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] {I : Ideal R} (hI : I.FG)
+    (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) :
+    let _ := Module.quotientAnnihilator (R := R) (M := M)
+    (I.map (Ideal.Quotient.mk (Module.annihilator R M))).hilbertSamuelPoly M =
+      I.hilbertSamuelPoly M := by
+  let A := R ⧸ Module.annihilator R M
+  let _ : Module A M := Module.quotientAnnihilator (R := R) (M := M)
+  let π : R →+* A := Ideal.Quotient.mk (Module.annihilator R M)
+  have hMA : IsFiniteLength A (M ⧸ (I.map π • (⊤ : Submodule A M))) := by
+    rw [← Module.length_ne_top_iff, length_quotient_map_smul_top I]
+    exact Module.length_ne_top_iff.mpr hM
+  refine (eq_hilbertSamuelPoly_of_eventually_eval_eq (hI.map π) hMA ?_).symm
+  filter_upwards [I.eventually_eval_hilbertSamuelPoly_eq_length hI hM] with n hn
+  have heq : (M ⧸ ((I.map π) ^ (n + 1) • (⊤ : Submodule A M))) ≃ₗ[A]
+      (M ⧸ ((I ^ (n + 1)).map π • (⊤ : Submodule A M))) :=
+    Submodule.quotEquivOfEq _ _ (by rw [Ideal.map_pow])
+  rw [hn, heq.length_eq, length_quotient_map_smul_top (I ^ (n + 1))]
+
+private theorem radical_map_quotientAnnihilator_eq_maximalIdeal {R M : Type*} [CommRing R]
+    [IsNoetherianRing R] [IsLocalRing R] [AddCommGroup M] [Module R M] [Module.Finite R M]
+    [Nontrivial M] [IsLocalRing (R ⧸ Module.annihilator R M)] {I : Ideal R}
+    (hI : I ≤ maximalIdeal R) (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) :
+    (I.map (Ideal.Quotient.mk (Module.annihilator R M))).radical =
+      maximalIdeal (R ⧸ Module.annihilator R M) := by
+  let π := Ideal.Quotient.mk (Module.annihilator R M)
+  have hI_le : I.map π ≤ maximalIdeal (R ⧸ Module.annihilator R M) := by
+    rw [← map_maximalIdeal_of_surjective π Ideal.Quotient.mk_surjective]
+    exact Ideal.map_mono hI
+  refine le_antisymm
+    ((IsLocalRing.maximalIdeal.isMaximal _).isPrime.radical_le_iff.mpr hI_le) ?_
+  rw [Ideal.radical_eq_sInf, le_sInf_iff]
+  intro P ⟨hIP, hP⟩
+  let p : Ideal R := P.comap π
+  have hp : p.IsPrime := hP.comap π
+  have hann_p : Module.annihilator R M ≤ p := fun x hx ↦ by
+    change π x ∈ P; rw [(Ideal.Quotient.eq_zero_iff_mem).mpr hx]; exact P.zero_mem
+  have hp_supp : (⟨p, hp⟩ : PrimeSpectrum R) ∈
+      Module.support R (M ⧸ (I • (⊤ : Submodule R M))) := by
+    rw [Module.support_quotient]
+    exact ⟨Module.mem_support_iff_of_finite.mpr hann_p,
+      (PrimeSpectrum.mem_zeroLocus _ _).mpr (Ideal.map_le_iff_le_comap.mp hIP)⟩
+  have hm_supp : closedPoint R ∈ Module.support R (M ⧸ (I • (⊤ : Submodule R M))) := by
+    rw [Module.support_quotient]
+    exact ⟨closedPoint_mem_support R M, (PrimeSpectrum.mem_zeroLocus _ _).mpr hI⟩
+  have hp_eq : p = maximalIdeal R := by
+    refine le_antisymm (le_maximalIdeal hp.ne_top) ?_
+    by_contra hnot
+    let l : LTSeries (Module.support R (M ⧸ (I • (⊤ : Submodule R M)))) :=
+      { length := 1
+        toFun := ![⟨⟨p, hp⟩, hp_supp⟩, ⟨closedPoint R, hm_supp⟩]
+        step := fun i ↦ by fin_cases i; exact lt_of_le_not_ge (le_maximalIdeal hp.ne_top) hnot }
+    have hle : (1 : WithBot ℕ∞) ≤ Module.supportDim R (M ⧸ (I • (⊤ : Submodule R M))) :=
+      le_iSup (fun s : LTSeries _ ↦ (s.length : WithBot ℕ∞)) l
+    exact absurd (hle.trans (Module.isFiniteLength_iff_supportDim_le_zero.mp hM)) (by decide)
+  rw [← Ideal.map_comap_of_surjective π Ideal.Quotient.mk_surjective P, show P.comap π = p from rfl,
+    hp_eq, map_maximalIdeal_of_surjective π Ideal.Quotient.mk_surjective]
+
+/-- **Dimension upper bound on the Hilbert–Samuel degree.** For a finite module `M` over a
+noetherian local ring `R` and an ideal `I` with `M / IM` of finite length, any natural number
+`d ≥ Module.supportDim R M` bounds `(I.hilbertSamuelPoly M).degree`. -/
+theorem degree_hilbertSamuelPoly_le_of_supportDim_le {R : Type*} [CommRing R] [IsNoetherianRing R]
+    [IsLocalRing R] {I : Ideal R} {M : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M]
+    (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M))))
+    {d : ℕ} (hd : Module.supportDim R M ≤ d) :
+    (I.hilbertSamuelPoly M).degree ≤ d := by
+  by_cases hM0 : Subsingleton M
+  · have : Subsingleton (M ⧸ (I • (⊤ : Submodule R M))) := (Submodule.mkQ_surjective _).subsingleton
+    rw [hilbertSamuelPoly_of_subsingleton]; simp
+  by_cases hI : I ≤ maximalIdeal R
+  · have : Nontrivial M := not_subsingleton_iff_nontrivial.mp hM0
+    let A := R ⧸ Module.annihilator R M
+    let _ : IsLocalRing A :=
+      TauCeti.isLocalRing_quotient (Module.annihilator_eq_top_iff.not.mpr hM0)
+    let _ : Module A M := Module.quotientAnnihilator (R := R) (M := M)
+    have _ : IsScalarTower R A M := (Module.isTorsionBySet_annihilator R M).isScalarTower
+    have _ : Module.Finite A M := Module.Finite.of_restrictScalars_finite R A M
+    let π := Ideal.Quotient.mk (Module.annihilator R M)
+    let I_A : Ideal A := I.map π
+    have hI_fg : I.FG := IsNoetherian.noetherian I
+    have hIA_rad : I_A.radical = maximalIdeal A :=
+      radical_map_quotientAnnihilator_eq_maximalIdeal hI hM
+    obtain ⟨xs, hxs⟩ := TauCeti.exists_isSystemOfParameters A
+    have hlen_le : xs.length ≤ d := by
+      have hkrull : (xs.length : WithBot ℕ∞) ≤ d := by
+        rwa [hxs.length_eq, ← Module.supportDim_eq_ringKrullDim_quotient_annihilator]
+      exact_mod_cast hkrull
+    choose k hk using fun i : Fin xs.length ↦
+      Ideal.mem_radical_iff.mp (hIA_rad ▸ hxs.mem_maximalIdeal (List.getElem_mem ..))
+    let y : Fin xs.length → A := fun i ↦ xs[i] ^ k i
+    let J : Ideal A := Ideal.span (Set.range y)
+    have hJ_le : J ≤ I_A := Ideal.span_le.mpr (Set.range_subset_iff.mpr hk)
+    have hJ_rad : J.radical = maximalIdeal A := by
+      refine le_antisymm ((IsLocalRing.maximalIdeal.isMaximal A).isPrime.radical_le_iff.mpr
+        (hJ_le.trans (hIA_rad ▸ Ideal.le_radical))) ?_
+      rw [← hxs.radical_ofList_eq]
+      refine (Ideal.radical_mono ?_).trans_eq (Ideal.radical_idem J)
+      rw [Ideal.ofList, Ideal.span_le]
+      intro x hx
+      obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hx
+      exact Ideal.mem_radical_iff.mpr ⟨k ⟨i, hi⟩, Ideal.subset_span ⟨⟨i, hi⟩, rfl⟩⟩
+    have hMA : IsFiniteLength A (M ⧸ (I_A • (⊤ : Submodule A M))) := by
+      rw [← Module.length_ne_top_iff, length_quotient_map_smul_top I]
+      exact Module.length_ne_top_iff.mpr hM
+    have hMJ : IsFiniteLength A (M ⧸ (J • (⊤ : Submodule A M))) :=
+      J.isFiniteLength_quotient_smul_top_of_isMaximal_radical
+        (hJ_rad ▸ IsLocalRing.maximalIdeal.isMaximal A) M
+    have hdeg_J : (J.hilbertSamuelPoly M).degree ≤ d := by
+      have h1 := degree_hilbertSamuelPoly_le (I := J) (M := M) (a := y)
+        (fun i ↦ Ideal.subset_span ⟨i, rfl⟩) le_rfl hMJ
+      rw [Fintype.card_fin] at h1
+      exact h1.trans (WithBot.coe_le_coe.mpr hlen_le)
+    have hdeg_IA : (I_A.hilbertSamuelPoly M).degree ≤ (J.hilbertSamuelPoly M).degree := by
+      refine degree_le_of_eventually_le
+        ((I_A.eventually_eval_hilbertSamuelPoly_eq_length (hI_fg.map π) hMA).mono fun _ hn ↦
+          hn ▸ Nat.cast_nonneg _) ?_
+      filter_upwards [I_A.eventually_eval_hilbertSamuelPoly_eq_length (hI_fg.map π) hMA,
+        J.eventually_eval_hilbertSamuelPoly_eq_length (IsNoetherian.noetherian J) hMJ] with
+        n hnIA hnJ
+      rw [hnIA, hnJ]
+      have hfinJ : Module.length A (M ⧸ (J ^ (n + 1) • (⊤ : Submodule A M))) ≠ ⊤ :=
+        Module.length_ne_top_iff.mpr
+          (J.isFiniteLength_quotient_pow_smul_top (IsNoetherian.noetherian J) hMJ (n + 1))
+      exact_mod_cast ENat.toNat_le_toNat (TauCeti.length_quotient_anti
+        (Submodule.smul_mono_left (Ideal.pow_right_mono hJ_le (n + 1)))) hfinJ
+    rw [← hilbertSamuelPoly_map_quotientAnnihilator hI_fg hM]
+    exact hdeg_IA.trans hdeg_J
+  · rw [not_not.mp fun hne ↦ hI (le_maximalIdeal hne), hilbertSamuelPoly_top]; simp
+
+/-- **Dimension upper bound on `natDegree` of the Hilbert–Samuel polynomial.** For a finite module
+`M` over a noetherian local ring `R` and an ideal `I` with `M / IM` of finite length, any natural
+number `d ≥ Module.supportDim R M` bounds `(I.hilbertSamuelPoly M).natDegree`. -/
+theorem natDegree_hilbertSamuelPoly_le_of_supportDim_le {R : Type*} [CommRing R]
+    [IsNoetherianRing R] [IsLocalRing R] {I : Ideal R} {M : Type*} [AddCommGroup M] [Module R M]
+    [Module.Finite R M] (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M))))
+    {d : ℕ} (hd : Module.supportDim R M ≤ d) :
+    (I.hilbertSamuelPoly M).natDegree ≤ d := by
+  by_cases h0 : I.hilbertSamuelPoly M = 0
+  · simp [h0]
+  · have hdeg := degree_hilbertSamuelPoly_le_of_supportDim_le hM hd
+    rwa [Polynomial.degree_eq_natDegree h0, Nat.cast_le] at hdeg
+
+private theorem length_ltSeries_le_supportDim_quotient {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] {p : Ideal R} (l : LTSeries (Module.support R M)) (hp_le : p ≤ (l 0).val.asIdeal) :
+    (l.length : WithBot ℕ∞) ≤ Module.supportDim R (R ⧸ p) :=
+  le_iSup (fun s : LTSeries (Module.support R (R ⧸ p)) ↦ (s.length : WithBot ℕ∞))
+    { length := l.length
+      toFun := fun i ↦ ⟨(l i).val, Module.mem_support_iff_of_finite.mpr
+        (by rw [Ideal.annihilator_quotient]; exact hp_le.trans (l.monotone (Fin.zero_le i)))⟩
+      step := fun i ↦ l.step i }
+
+private theorem supportDim_le_of_natDegree_le_aux {R : Type u} [CommRing R] [IsNoetherianRing R]
+    [IsLocalRing R] : ∀ (n : ℕ) {I : Ideal R}, I ≤ maximalIdeal R →
+    ∀ (N : Type u) [AddCommGroup N] [Module R N] [Module.Finite R N],
+      IsFiniteLength R (N ⧸ (I • (⊤ : Submodule R N))) →
+      (I.hilbertSamuelPoly N).natDegree ≤ n →
+      Module.supportDim R N ≤ n
+  | 0, I, hI, N, _, _, _, hN, hdeg => by
+    by_cases hN0 : Subsingleton N
+    · simp [Module.supportDim_eq_bot_of_subsingleton]
+    have hI_fg : I.FG := IsNoetherian.noetherian I
+    have hC : I.hilbertSamuelPoly N = Polynomial.C ((I.hilbertSamuelPoly N).coeff 0) :=
+      Polynomial.eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_le_zero hdeg)
+    obtain ⟨k, hk⟩ := eventually_atTop.mp (I.eventually_eval_hilbertSamuelPoly_eq_length hI_fg hN)
+    have htoNat : (Module.length R (N ⧸ (I ^ (k + 1) • (⊤ : Submodule R N)))).toNat =
+        (Module.length R (N ⧸ (I ^ (k + 2) • (⊤ : Submodule R N)))).toNat := by
+      have hk1 := hk k le_rfl; have hk2 := hk (k + 1) (Nat.le_succ k)
+      rw [hC, Polynomial.eval_C] at hk1 hk2; exact_mod_cast hk1.symm.trans hk2
+    have hfin1 : Module.length R (N ⧸ (I ^ (k + 1) • (⊤ : Submodule R N))) ≠ ⊤ :=
+      Module.length_ne_top_iff.mpr (I.isFiniteLength_quotient_pow_smul_top hI_fg hN (k + 1))
+    have hfin2 : Module.length R (N ⧸ (I ^ (k + 2) • (⊤ : Submodule R N))) ≠ ⊤ :=
+      Module.length_ne_top_iff.mpr (I.isFiniteLength_quotient_pow_smul_top hI_fg hN (k + 2))
+    have hlen_eq : Module.length R (N ⧸ (I ^ (k + 1) • (⊤ : Submodule R N))) =
+        Module.length R (N ⧸ (I ^ (k + 2) • (⊤ : Submodule R N))) := by
+      rw [← ENat.natCast_toNat hfin1, ← ENat.natCast_toNat hfin2, htoNat]
+    have hsucc := I.length_quotient_pow_succ_smul_top (M := N) (k + 1)
+    rw [show k + 1 + 1 = k + 2 from rfl, ← hlen_eq] at hsucc
+    have hsmul_top : (I • (⊤ : Submodule R ↥(I ^ (k + 1) • (⊤ : Submodule R N)))) = ⊤ :=
+      Submodule.Quotient.subsingleton_iff.mp (Module.length_eq_zero_iff.mp
+        (WithTop.add_right_cancel hfin1 (hsucc.symm.trans (zero_add _).symm)))
+    have hle_smul : I ^ (k + 1) • (⊤ : Submodule R N) ≤ I • (I ^ (k + 1) • (⊤ : Submodule R N)) :=
+      fun x hx ↦ by
+        have hx' : (⟨x, hx⟩ : ↥(I ^ (k + 1) • (⊤ : Submodule R N))) ∈
+            (⊤ : Submodule R ↥(I ^ (k + 1) • (⊤ : Submodule R N))) := Submodule.mem_top
+        rw [← hsmul_top] at hx'; exact (Submodule.mem_smul_top_iff I _ _).mp hx'
+    have hbot : I ^ (k + 1) • (⊤ : Submodule R N) = ⊥ :=
+      Submodule.eq_bot_of_le_smul_of_le_jacobson I _ (IsNoetherian.noetherian _) hle_smul
+        (hI.trans_eq (ringJacobson_eq_maximalIdeal (R := R)).symm)
+    refine Module.isFiniteLength_iff_supportDim_le_zero.mp ?_
+    rw [← Module.length_ne_top_iff, (Submodule.quotEquivOfEqBot _ hbot).symm.length_eq]
+    exact hfin1
+  | d + 1, I, hI, N, _, _, _, hN, hdeg => by
+    rw [Module.supportDim, Order.krullDim]
+    refine iSup_le fun l ↦ ?_
+    by_cases hl0 : l.length = 0
+    · rw [hl0]; exact WithBot.coe_le_coe.mpr (by simp)
+    have hl_pos : 0 < l.length := Nat.pos_of_ne_zero hl0
+    obtain ⟨p, hp_min, hp_le⟩ :=
+      Ideal.exists_minimalPrimes_le (Module.mem_support_iff_of_finite.mp (l 0).property)
+    obtain ⟨hp_prime, f, hf⟩ := (_root_.isAssociatedPrime_iff_exists_injective_linearMap p N).mp
+      (Module.associatedPrimes.minimalPrimes_annihilator_subset_associatedPrimes R N hp_min)
+    let D := R ⧸ p
+    have hD : IsFiniteLength R (D ⧸ (I • (⊤ : Submodule R D))) :=
+      (isFiniteLength_quotient_smul_top_of_exact I hf (LinearMap.range f).mkQ_surjective hN).1
+    have hdeg_max := I.degree_hilbertSamuelPoly_eq_max_of_exact hf
+      (LinearMap.range f).mkQ_surjective (LinearMap.exact_iff.mpr (LinearMap.range f).ker_mkQ) hN
+    have hD_deg : (I.hilbertSamuelPoly D).natDegree ≤ d + 1 :=
+      Polynomial.natDegree_le_of_degree_le ((le_max_left _ _).trans (hdeg_max.symm.trans_le
+        (Polynomial.degree_le_natDegree.trans (WithBot.coe_le_coe.mpr hdeg))))
+    by_cases hD_le : (I.hilbertSamuelPoly D).natDegree ≤ d
+    · exact (length_ltSeries_le_supportDim_quotient l hp_le).trans
+        ((supportDim_le_of_natDegree_le_aux d hI D hD hD_le).trans
+          (WithBot.coe_le_coe.mpr (by exact_mod_cast Nat.le_succ d)))
+    · obtain ⟨x, hx₁, hxp⟩ :=
+        Set.exists_of_ssubset (lt_of_le_of_lt hp_le (l.step ⟨0, hl_pos⟩))
+      let μ : D →ₗ[R] D := LinearMap.lsmul R D x
+      have hμ_inj : Function.Injective μ := by
+        rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+        intro y hy
+        obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective y
+        rw [LinearMap.mem_ker, LinearMap.lsmul_apply] at hy
+        change Ideal.Quotient.mk p (x * r) = 0 at hy
+        exact (Submodule.Quotient.mk_eq_zero p).mpr
+          ((hp_prime.mem_or_mem ((Submodule.Quotient.mk_eq_zero p).mp hy)).resolve_left hxp)
+      let Q := D ⧸ LinearMap.range μ
+      have hQ : IsFiniteLength R (Q ⧸ (I • (⊤ : Submodule R Q))) :=
+        (isFiniteLength_quotient_smul_top_of_exact I hμ_inj (LinearMap.range μ).mkQ_surjective hD).2
+      have hQ_deg_max := I.degree_hilbertSamuelPoly_eq_max_of_exact hμ_inj
+        (LinearMap.range μ).mkQ_surjective (LinearMap.exact_iff.mpr (LinearMap.range μ).ker_mkQ) hD
+      have hQ_nat_le : (I.hilbertSamuelPoly Q).natDegree ≤ d + 1 :=
+        Polynomial.natDegree_le_of_degree_le ((le_max_right _ _).trans (hQ_deg_max.symm.trans_le
+          (Polynomial.degree_le_natDegree.trans (WithBot.coe_le_coe.mpr hD_deg))))
+      have hadd := I.hilbertSamuelMult_eq_add_of_exact hμ_inj (LinearMap.range μ).mkQ_surjective
+        (LinearMap.exact_iff.mpr (LinearMap.range μ).ker_mkQ) hD hD_deg
+      have hcoeff0 : (I.hilbertSamuelPoly Q).coeff (d + 1) = 0 := by
+        have hmultQ0 : I.hilbertSamuelMult Q (d + 1) = 0 := by linarith
+        rw [hilbertSamuelMult, mul_eq_zero] at hmultQ0
+        exact hmultQ0.resolve_left (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))
+      have hQ_le : (I.hilbertSamuelPoly Q).natDegree ≤ d := by
+        refine Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun k hk ↦ ?_
+        rcases eq_or_lt_of_le (Nat.succ_le_of_lt hk) with rfl | hgt
+        · exact hcoeff0
+        · exact Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hQ_nat_le hgt)
+      have hannQ : Module.annihilator R Q ≤ (l ⟨1, Nat.succ_lt_succ hl_pos⟩).val.asIdeal := by
+        intro r hr
+        obtain ⟨y, hy⟩ := (Submodule.Quotient.mk_eq_zero _).mp
+          (Module.mem_annihilator.mp hr (Submodule.Quotient.mk (Ideal.Quotient.mk p 1)))
+        obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective y
+        rw [LinearMap.lsmul_apply] at hy
+        change Ideal.Quotient.mk p (x * s) = Ideal.Quotient.mk p (r * 1) at hy
+        have hdiff : x * s - r ∈ p := by simpa using Ideal.Quotient.eq.mp hy
+        rw [show r = x * s - (x * s - r) from by ring]
+        exact sub_mem ((l ⟨1, Nat.succ_lt_succ hl_pos⟩).val.asIdeal.mul_mem_right s hx₁)
+          (l.monotone (Fin.zero_le _) (hp_le hdiff))
+      let lQ : LTSeries (Module.support R Q) :=
+        { length := l.length - 1
+          toFun := fun i ↦ ⟨(l ⟨i.val + 1, by omega⟩).val, Module.mem_support_iff_of_finite.mpr
+            (hannQ.trans (l.monotone (Fin.mk_le_mk.mpr (by omega))))⟩
+          step := fun i ↦ l.step ⟨i.val + 1, by omega⟩ }
+      have hlen_sub : l.length - 1 ≤ d := by
+        exact_mod_cast (le_iSup (fun s : LTSeries (Module.support R Q) ↦ (s.length : WithBot ℕ∞))
+          lQ).trans (supportDim_le_of_natDegree_le_aux d hI Q hQ hQ_le)
+      exact WithBot.coe_le_coe.mpr (by exact_mod_cast (by omega : l.length ≤ d + 1))
+
+/-- **Dimension lower bound on the Hilbert–Samuel degree.** For a finite module `M` over a
+noetherian local ring `(R, 𝔪)` and an ideal `I ≤ 𝔪` with `M / IM` of finite length,
+`Module.supportDim R M ≤ (I.hilbertSamuelPoly M).natDegree`. -/
+theorem supportDim_le_natDegree_hilbertSamuelPoly {R : Type*} [CommRing R] [IsNoetherianRing R]
+    [IsLocalRing R] {I : Ideal R} {M : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M]
+    (hI : I ≤ maximalIdeal R) (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) :
+    Module.supportDim R M ≤ (I.hilbertSamuelPoly M).natDegree := by
+  by_cases hM0 : Subsingleton M
+  · simp [Module.supportDim_eq_bot_of_subsingleton]
+  rw [Module.supportDim, Order.krullDim]
+  refine iSup_le fun l ↦ ?_
+  obtain ⟨p, hp_min, hp_le⟩ :=
+    Ideal.exists_minimalPrimes_le (Module.mem_support_iff_of_finite.mp (l 0).property)
+  obtain ⟨_, f, hf⟩ := (_root_.isAssociatedPrime_iff_exists_injective_linearMap p M).mp
+    (Module.associatedPrimes.minimalPrimes_annihilator_subset_associatedPrimes R M hp_min)
+  let D := R ⧸ p
+  have hD : IsFiniteLength R (D ⧸ (I • (⊤ : Submodule R D))) :=
+    (isFiniteLength_quotient_smul_top_of_exact I hf (LinearMap.range f).mkQ_surjective hM).1
+  have hdeg_max := I.degree_hilbertSamuelPoly_eq_max_of_exact hf (LinearMap.range f).mkQ_surjective
+    (LinearMap.exact_iff.mpr (LinearMap.range f).ker_mkQ) hM
+  have hD_deg : (I.hilbertSamuelPoly D).natDegree ≤ (I.hilbertSamuelPoly M).natDegree :=
+    Polynomial.natDegree_le_of_degree_le
+      ((le_max_left _ _).trans (hdeg_max.symm.trans_le Polynomial.degree_le_natDegree))
+  exact (length_ltSeries_le_supportDim_quotient l hp_le).trans
+    (supportDim_le_of_natDegree_le_aux (I.hilbertSamuelPoly M).natDegree hI D hD hD_deg)
+
+/-- **Hilbert–Samuel degree equals support dimension.** For a finite module `M` over a noetherian
+local ring `(R, 𝔪)` and an ideal `I ≤ 𝔪` with `M / IM` of finite length, if
+`Module.supportDim R M = d` for `d : ℕ`, then `(I.hilbertSamuelPoly M).natDegree = d`. -/
+theorem natDegree_hilbertSamuelPoly_eq_of_supportDim_eq {R : Type*} [CommRing R]
+    [IsNoetherianRing R] [IsLocalRing R] {I : Ideal R} {M : Type*} [AddCommGroup M] [Module R M]
+    [Module.Finite R M] (hI : I ≤ maximalIdeal R)
+    (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M))))
+    {d : ℕ} (hd : Module.supportDim R M = d) :
+    (I.hilbertSamuelPoly M).natDegree = d := by
+  refine le_antisymm (natDegree_hilbertSamuelPoly_le_of_supportDim_le hM hd.le) ?_
+  have hle := supportDim_le_natDegree_hilbertSamuelPoly hI hM
+  rw [hd] at hle
+  exact_mod_cast hle
+
+section MultiplicitySupportDim
+
+variable {R : Type*} [CommRing R] [IsNoetherianRing R] [IsLocalRing R]
+  {I : Ideal R} {M : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M]
+
+/-- Over a noetherian local ring, the normalized multiplicity vanishes in degrees strictly above
+`Module.supportDim R M`. -/
+theorem hilbertSamuelMult_eq_zero_of_supportDim_lt
+    (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M))))
+    {d : ℕ} (hd : Module.supportDim R M < d) :
+    I.hilbertSamuelMult M d = 0 := by
+  by_cases hM0 : Subsingleton M
+  · have : Subsingleton (M ⧸ (I • (⊤ : Submodule R M))) := (Submodule.mkQ_surjective _).subsingleton
+    exact hilbertSamuelMult_of_subsingleton I M d
+  have : Nontrivial M := not_subsingleton_iff_nontrivial.mp hM0
+  obtain ⟨k, hk⟩ := Module.exists_supportDim_eq_natCast (R := R) (M := M)
+  rw [hk] at hd
+  exact hilbertSamuelMult_eq_zero_of_natDegree_lt
+    ((natDegree_hilbertSamuelPoly_le_of_supportDim_le hM hk.le).trans_lt (by exact_mod_cast hd))
+
+/-- Over a noetherian local ring, the normalized multiplicity is nonnegative in every degree
+`d ≥ Module.supportDim R M`. -/
+theorem hilbertSamuelMult_nonneg_of_supportDim_le
+    (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M))))
+    {d : ℕ} (hd : Module.supportDim R M ≤ d) :
+    0 ≤ I.hilbertSamuelMult M d :=
+  hilbertSamuelMult_nonneg (natDegree_hilbertSamuelPoly_le_of_supportDim_le hM hd)
+
+/-- Over a noetherian local ring `(R, 𝔪)`, for an ideal `I ≤ 𝔪` with `M / IM` of finite length,
+the normalized multiplicity is strictly positive in degree `d = Module.supportDim R M`. -/
+theorem hilbertSamuelMult_pos_of_supportDim_eq (hI : I ≤ maximalIdeal R)
+    (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M))))
+    {d : ℕ} (hd : Module.supportDim R M = d) :
+    0 < I.hilbertSamuelMult M d := by
+  have : Nontrivial M :=
+    (Module.supportDim_ne_bot_iff_nontrivial R M).mp (by rw [hd]; exact WithBot.natCast_ne_bot d)
+  have : Nontrivial (M ⧸ (I • (⊤ : Submodule R M))) :=
+    Submodule.Quotient.nontrivial_iff.mpr fun htop ↦
+      top_ne_bot (Submodule.eq_bot_of_le_smul_of_le_jacobson I ⊤ Module.Finite.fg_top htop.symm.le
+        (hI.trans_eq (ringJacobson_eq_maximalIdeal (R := R)).symm))
+  exact hilbertSamuelMult_pos_of_natDegree_eq (IsNoetherian.noetherian I) hM
+    (natDegree_hilbertSamuelPoly_eq_of_supportDim_eq hI hM hd)
+
+variable (I M) in
+/-- Over a noetherian local ring, the normalized multiplicity `I.hilbertSamuelMult M d` is an
+integer for every `d ≥ Module.supportDim R M`. -/
+theorem exists_int_hilbertSamuelMult_of_supportDim_le
+    (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M))))
+    {d : ℕ} (hd : Module.supportDim R M ≤ d) :
+    ∃ m : ℤ, I.hilbertSamuelMult M d = m :=
+  exists_int_hilbertSamuelMult I M (natDegree_hilbertSamuelPoly_le_of_supportDim_le hM hd)
+
+variable (I M) in
+/-- Over a noetherian local ring, the normalized multiplicity `I.hilbertSamuelMult M d` is a
+natural number for every `d ≥ Module.supportDim R M`. -/
+theorem exists_natCast_hilbertSamuelMult_of_supportDim_le
+    (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M))))
+    {d : ℕ} (hd : Module.supportDim R M ≤ d) :
+    ∃ m : ℕ, I.hilbertSamuelMult M d = m :=
+  exists_natCast_hilbertSamuelMult I M (natDegree_hilbertSamuelPoly_le_of_supportDim_le hM hd)
+
+end MultiplicitySupportDim
+
+/-- **Artin–Rees additivity of multiplicity under a support-dimension bound.** For a short exact
+sequence `0 → M₁ → M₂ → M₃ → 0` of finite modules over a noetherian local ring with `M₂ / IM₂` of
+finite length, the degree-`d` normalized multiplicity is additive whenever
+`Module.supportDim R M₂ ≤ d`. -/
+theorem hilbertSamuelMult_eq_add_of_exact_of_supportDim_le {R : Type*} [CommRing R]
+    [IsNoetherianRing R] [IsLocalRing R] (I : Ideal R)
+    {M₁ M₂ M₃ : Type*} [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup M₃] [Module R M₃] [Module.Finite R M₂]
+    {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃} (hf : Function.Injective f) (hg : Function.Surjective g)
+    (hex : Function.Exact f g) (hM₂ : IsFiniteLength R (M₂ ⧸ (I • (⊤ : Submodule R M₂))))
+    {d : ℕ} (hd : Module.supportDim R M₂ ≤ d) :
+    I.hilbertSamuelMult M₂ d = I.hilbertSamuelMult M₁ d + I.hilbertSamuelMult M₃ d :=
+  I.hilbertSamuelMult_eq_add_of_exact hf hg hex hM₂
+    (natDegree_hilbertSamuelPoly_le_of_supportDim_le hM₂ hd)
+
+end SupportDim
 
 end Ideal
