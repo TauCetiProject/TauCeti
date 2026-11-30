@@ -13,15 +13,15 @@ public import Mathlib.Topology.Algebra.Module.Star
 
 This file supplements `Mathlib.Topology.Algebra.Module.Star` with the continuous linear inclusion
 `selfAdjoint.subtypeL` from `selfAdjoint A` into `A` and the identification
-`selfAdjointPartL_eq_realPart` between Mathlib's `selfAdjointPartL ℝ A` and `realPart` (`ℜ`) on a
-topological complex star module.
+`TauCeti.selfAdjointPartL_eq_realPart` between Mathlib's `selfAdjointPartL ℝ A` and `realPart` (`ℜ`)
+on a topological complex star module.
 
 ## Main definitions and results
 
 * `selfAdjoint.subtypeL`: the canonical continuous `R`-linear inclusion `selfAdjoint A →L[R] A`.
 * `selfAdjoint.subtypeL_apply`: evaluation lemma for `selfAdjoint.subtypeL`.
-* `selfAdjointPartL_eq_realPart`: `selfAdjointPartL ℝ A x = ℜ x` on a topological complex star
-  module.
+* `TauCeti.selfAdjointPartL_eq_realPart`: `selfAdjointPartL ℝ A x = ℜ x` on a topological complex
+  star module.
 -/
 
 public section
@@ -49,6 +49,8 @@ theorem subtypeL_apply {R A : Type*} [Semiring R] [StarMul R] [TrivialStar R] [A
 
 end selfAdjoint
 
+namespace TauCeti
+
 section Complex
 
 open scoped ComplexStarModule
@@ -63,3 +65,5 @@ theorem selfAdjointPartL_eq_realPart {A : Type*} [AddCommGroup A] [Module ℂ A]
   rfl
 
 end Complex
+
+end TauCeti

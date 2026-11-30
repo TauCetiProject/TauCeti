@@ -310,7 +310,7 @@ theorem ne_zero (h : IsOrderUnitNorm e) : e ≠ 0 := by
 theorem nontrivial (he : IsOrderUnitNorm e) : Nontrivial E :=
   ⟨⟨e, 0, he.ne_zero⟩⟩
 
-/-- An order-unit seminorm is automatically definite (`‖a‖ = 0 ↔ a = 0`). -/
+/-- A seminorm satisfying `IsOrderUnitNorm e` is definite (`‖a‖ = 0 ↔ a = 0`). -/
 theorem norm_eq_zero_iff (he : IsOrderUnitNorm e) {a : E} : ‖a‖ = 0 ↔ a = 0 := by
   refine ⟨fun h => ?_, fun h => by simp [h]⟩
   obtain ⟨hlo, hhi⟩ := (he.norm_le_iff le_rfl).mp h.le
