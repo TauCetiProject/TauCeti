@@ -290,18 +290,24 @@ theorem contactScatter_comp (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (F
   exact congrFun (matchingVelocityScatter_comp_equiv (contactPartner ε Z)
     (fun i ↦ contactNormal d ε (Z i).1 (Z (contactPartner ε Z i)).1) (fun i ↦ (Z i).2) e) i
 
+/-- Translating all positions by a common displacement leaves the contact pairs unchanged. -/
+@[simp]
+theorem contactPairs_translatePositions {Y V : Type*} [SeminormedAddCommGroup Y] (ε : ℝ)
+    (a : Y) (Z : Fin N → Y × V) :
+    contactPairs ε (translatePositions a Z) = contactPairs ε Z := by
+  have h : translatePositions a Z = fun i ↦ (a + (Z i).1, (Z i).2) :=
+    funext fun i ↦ by rw [translatePositions_apply, add_comm]
+  rw [h, contactPairs_translate]
+
 /-- Scattering commutes with translating all positions by a common displacement. -/
 theorem contactScatter_translatePositions (ε : ℝ) (a : X)
     (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
     contactScatter d ε (translatePositions a Z) = translatePositions a (contactScatter d ε Z) := by
-  have hp : contactPairs ε (translatePositions a Z) = contactPairs ε Z := by
-    ext q
-    induction q using Sym2.ind with
-    | h i j => simp only [mk_mem_contactPairs, translatePositions_apply, dist_add_right]
   funext i
   refine Prod.ext (by simp only [translatePositions_apply, contactScatter_fst]) ?_
   have h := contactScatter_snd_eq_matchingVelocityScatter ε (translatePositions a Z) i
-  simp only [translatePositions_apply, contactPartner_congr hp, contactNormal_add] at h
+  simp only [translatePositions_apply,
+    contactPartner_congr (contactPairs_translatePositions ε a Z), contactNormal_add] at h
   simp only [h, translatePositions_apply, contactScatter_snd_eq_matchingVelocityScatter]
 
 /-- Scattering commutes with adding a common boost to all velocities. -/
@@ -341,6 +347,7 @@ theorem reversal_boostVelocities (ε : ℝ) (c : EuclideanSpace ℝ (Fin d))
   simp only [negateVelocities_def, boostVelocities_apply, neg_add]
 
 /-- The phase-space scattering map is Borel measurable. -/
+@[fun_prop]
 theorem measurable_contactScatter (ε : ℝ) :
     Measurable (contactScatter (X := X) (N := N) d ε) := by
   classical
@@ -372,6 +379,7 @@ theorem measurable_contactScatter (ε : ℝ) :
   exact Measurable.ite (measurableSet_isContactMatching ε) hbranch measurable_id
 
 /-- Contact time reversal is Borel measurable. -/
+@[fun_prop]
 theorem measurable_reversal (ε : ℝ) :
     Measurable (reversal (X := X) (N := N) d ε) :=
   measurable_negateVelocities.comp (measurable_contactScatter ε)
@@ -407,58 +415,58 @@ theorem reversal_eq_negateVelocities_of_contactPairs_eq_empty {ε : ℝ}
     reversal d ε Z = negateVelocities Z := by
   rw [reversal, contactScatter_eq_of_contactPairs_eq_empty h]
 
-/-- The scattering map agrees almost everywhere with identity for the native phase volume. -/
-theorem contactScatter_ae_eq_id (ε : ℝ) :
+/-- The scattering map agrees almost everywhere with identity for the phase measure built from
+position volume and any σ-finite velocity measure. -/
+theorem contactScatter_ae_eq_id (μV : Measure (EuclideanSpace ℝ (Fin d))) [SigmaFinite μV]
+    (ε : ℝ) :
     contactScatter (X := X) (N := N) d ε =ᵐ[
-      Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod
-        (volume : Measure (EuclideanSpace ℝ (Fin d)))] id := by
+      Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod μV] id := by
   by_cases h : 0 < ε ∧ ENNReal.ofReal ε < FlatPositionSpace.radius d X
   · let _ : SigmaFinite (volume : Measure X) := FlatPositionSpace.sigmaFinite_volume (d := d)
     rw [Filter.EventuallyEq, ae_iff]
-    apply measure_mono_null _ (Measure.pi_anyContact_eq_zero
-      (volume : Measure X) (volume : Measure (EuclideanSpace ℝ (Fin d)))
+    apply measure_mono_null _ (Measure.pi_anyContact_eq_zero (volume : Measure X) μV
       (fun x ↦ FlatPositionSpace.volume_sphere_eq_zero x h.1 h.2) N)
     intro Z hZ
     by_contra ha
     exact hZ (contactScatter_eq_of_contactPairs_eq_empty (contactPairs_eq_empty_iff.mpr ha))
   · exact Filter.Eventually.of_forall (contactScatter_eq_of_invalid_diameter h)
 
-/-- Scattering preserves the native phase volume. -/
-theorem measurePreserving_contactScatter (ε : ℝ) :
+/-- Scattering preserves the phase measure built from position volume and any σ-finite velocity
+measure. -/
+theorem measurePreserving_contactScatter (μV : Measure (EuclideanSpace ℝ (Fin d)))
+    [SigmaFinite μV] (ε : ℝ) :
     MeasurePreserving (contactScatter (X := X) (N := N) d ε)
-      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod
-        (volume : Measure (EuclideanSpace ℝ (Fin d))))
-      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod
-        (volume : Measure (EuclideanSpace ℝ (Fin d)))) :=
+      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod μV)
+      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod μV) :=
   (MeasurePreserving.id _).congr (measurable_contactScatter ε)
-    (contactScatter_ae_eq_id ε).symm
+    (contactScatter_ae_eq_id μV ε).symm
 
-/-- Contact time reversal equals plain velocity negation almost everywhere. -/
-theorem reversal_ae_eq_negateVelocities (ε : ℝ) :
+/-- Contact time reversal equals plain velocity negation almost everywhere for the phase measure
+built from position volume and any σ-finite velocity measure. -/
+theorem reversal_ae_eq_negateVelocities (μV : Measure (EuclideanSpace ℝ (Fin d)))
+    [SigmaFinite μV] (ε : ℝ) :
     reversal (X := X) (N := N) d ε =ᵐ[
-      Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod
-        (volume : Measure (EuclideanSpace ℝ (Fin d)))] negateVelocities := by
-  filter_upwards [contactScatter_ae_eq_id (X := X) (d := d) (N := N) ε] with Z hZ
+      Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod μV] negateVelocities := by
+  filter_upwards [contactScatter_ae_eq_id (X := X) (N := N) μV ε] with Z hZ
   rw [reversal, hZ]
   rfl
 
-/-- Contact time reversal preserves the native phase volume. -/
-theorem measurePreserving_reversal (ε : ℝ) :
+/-- Contact time reversal preserves the phase measure built from position volume and any
+σ-finite velocity measure invariant under negation. -/
+theorem measurePreserving_reversal (μV : Measure (EuclideanSpace ℝ (Fin d))) [SigmaFinite μV]
+    [μV.IsNegInvariant] (ε : ℝ) :
     MeasurePreserving (reversal (X := X) (N := N) d ε)
-      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod
-        (volume : Measure (EuclideanSpace ℝ (Fin d))))
-      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod
-        (volume : Measure (EuclideanSpace ℝ (Fin d)))) := by
+      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod μV)
+      (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod μV) := by
   let _ : SigmaFinite (volume : Measure X) := FlatPositionSpace.sigmaFinite_volume (d := d)
-  exact (measurePreserving_negateVelocities _ _).comp (measurePreserving_contactScatter ε)
-
+  exact (measurePreserving_negateVelocities _ μV).comp (measurePreserving_contactScatter μV ε)
 
 /-- Scattering preserves the phase volume restricted to closed hard-core configurations. -/
 theorem measurePreserving_contactScatter_hardCoreSet (ε : ℝ) :
     MeasurePreserving (contactScatter (X := X) (N := N) d ε)
       (volume.restrict (hardCoreSet ε N)) (volume.restrict (hardCoreSet ε N)) := by
   simpa only [volume_pi, Measure.volume_eq_prod] using
-    (measurePreserving_contactScatter ε).restrict_hardCoreSet (contactScatter_fst ε)
+    (measurePreserving_contactScatter volume ε).restrict_hardCoreSet (contactScatter_fst ε)
       (isClosed_hardCoreSet ε N).measurableSet
 
 /-- Time reversal preserves the phase volume restricted to closed hard-core configurations. -/
@@ -466,7 +474,7 @@ theorem measurePreserving_reversal_hardCoreSet (ε : ℝ) :
     MeasurePreserving (reversal (X := X) (N := N) d ε)
       (volume.restrict (hardCoreSet ε N)) (volume.restrict (hardCoreSet ε N)) := by
   simpa only [volume_pi, Measure.volume_eq_prod] using
-    (measurePreserving_reversal ε).restrict_hardCoreSet (reversal_fst ε)
+    (measurePreserving_reversal volume ε).restrict_hardCoreSet (reversal_fst ε)
       (isClosed_hardCoreSet ε N).measurableSet
 
 end
