@@ -59,33 +59,38 @@ private noncomputable def fgToTop (L : {L : IntermediateField k K // L.FG}) :
     L.val ⊗[k] B →+* K ⊗[k] B :=
   (Algebra.TensorProduct.map L.val.val (AlgHom.id k B)).toRingHom
 
+/-- Composing the base change of `IntermediateField.inclusion h` with that of `f` is the base
+change of `f.comp (IntermediateField.inclusion h)`, by `Algebra.TensorProduct.map_comp`. -/
+private theorem map_map_inclusion {E : Type*} [Ring E] [Algebra k E]
+    {L M : IntermediateField k K} (h : L ≤ M) (f : M →ₐ[k] E) (g : L →ₐ[k] E)
+    (hg : f.comp (IntermediateField.inclusion h) = g) (x : L ⊗[k] B) :
+    Algebra.TensorProduct.map f (AlgHom.id k B)
+        (Algebra.TensorProduct.map (IntermediateField.inclusion h) (AlgHom.id k B) x) =
+      Algebra.TensorProduct.map g (AlgHom.id k B) x := by
+  rw [← hg, ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.comp_id]
+
 private instance directedSystem_fgTransition :
     DirectedSystem (fun L : {L : IntermediateField k K // L.FG} ↦ L.val ⊗[k] B)
       fun L M h ↦ fgTransition B L M h where
   map_self L x := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a b => rfl
-    | add x y hx hy => rw [map_add, hx, hy]
-  map_map L M N hLM hMN x := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a b => rfl
-    | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
+    rw [fgTransition, IntermediateField.inclusion_self, Algebra.TensorProduct.map_id,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.id_apply]
+  map_map _ _ _ hij hjk x :=
+    map_map_inclusion B hij (IntermediateField.inclusion hjk)
+      (IntermediateField.inclusion (hij.trans hjk))
+      (AlgHom.ext fun y ↦ IntermediateField.inclusion_inclusion hij hjk y) x
 
 private theorem fgToTop_fgTransition (L M : {L : IntermediateField k K // L.FG}) (h : L ≤ M)
-    (x : L.val ⊗[k] B) : fgToTop B M (fgTransition B L M h x) = fgToTop B L x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul a b => rfl
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
+    (x : L.val ⊗[k] B) : fgToTop B M (fgTransition B L M h x) = fgToTop B L x :=
+  map_map_inclusion B h M.val.val L.val.val
+    (AlgHom.ext fun y ↦ IntermediateField.coe_inclusion h y) x
 
 private theorem fgToTop_injective (L : {L : IntermediateField k K // L.FG}) :
     Function.Injective (fgToTop B L) := by
   -- As a function, `fgToTop B L` is the base change `rTensor` of the inclusion `L → K`.
-  have h : ⇑(fgToTop B L) = ⇑(L.val.val.toLinearMap.rTensor B) := by
-    ext x
-    induction x using TensorProduct.inductionOn with
-    | tmul a b => rfl
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
-  rw [h]
+  rw [fgToTop, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, ← AlgHom.coe_toLinearMap,
+    Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
+    AlgHom.toLinearMap_id, ← LinearMap.rTensor_def]
   exact Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective
 
 private theorem exists_fgToTop_eq (x : K ⊗[k] B) :
