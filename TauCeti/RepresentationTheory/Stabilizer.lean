@@ -47,9 +47,11 @@ For a vector `v : V`, the **orbit map** `G ⧸ stabilizer ρ v → V`, `[g] ↦ 
 (`Representation.orbitMap`), is well defined because `ρ g v` depends only on the coset
 `g (stabilizer ρ v)`. It is equivariant for the action of `G` on the cosets by left multiplication
 (`Representation.orbitMap_smul`), injective (`Representation.orbitMap_injective`), and its range is
-the orbit `{ρ g v | g ∈ G}` of `v` (`Representation.range_orbitMap`). In a trivial representation
-it is constant (`Representation.orbitMap_eq_self`) on a single coset
-(`Representation.subsingleton_quotient_stabilizer`). The coadjoint orbit `G ⧸ G_ν` of a Lie group,
+the orbit `{ρ g v | g ∈ G}` of `v` (`Representation.range_orbitMap`). For a vector fixed by
+every element of `G`, as in a trivial representation, it is constant
+(`Representation.orbitMap_eq_self_of_forall`, `Representation.orbitMap_eq_self`) on a single coset
+(`Representation.subsingleton_quotient_stabilizer_of_forall`,
+`Representation.subsingleton_quotient_stabilizer`). The coadjoint orbit `G ⧸ G_ν` of a Lie group,
 with the orbit map of the coadjoint representation, is the main instance.
 
 Let a group `G` act linearly on an `R`-module `M` through `ρ`. Every element fixing a set `s`
@@ -380,17 +382,31 @@ theorem orbitMap_injective : Function.Injective (ρ.orbitMap v) := by
   rw [map_mul, mul_apply_eq_comp, ← hxy, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel,
     map_one, one_apply_eq_self]
 
+variable {ρ v} in
+/-- The orbit map of a vector `v` fixed by every element of `G` is constant: every coset is sent
+to `v`. -/
+theorem orbitMap_eq_self_of_forall (hv : ∀ g, ρ g v = v) (x : G ⧸ ρ.stabilizer v) :
+    ρ.orbitMap v x = v := by
+  induction x using QuotientGroup.induction_on with
+  | H g => rw [orbitMap_mk, hv]
+
 /-- In a trivial representation the orbit map is constant: every coset is sent to `v`. -/
 @[simp]
-theorem orbitMap_eq_self [ρ.IsTrivial] (x : G ⧸ ρ.stabilizer v) : ρ.orbitMap v x = v := by
-  induction x using QuotientGroup.induction_on with
-  | H g => rw [orbitMap_mk, isTrivial_apply]
+theorem orbitMap_eq_self [ρ.IsTrivial] (x : G ⧸ ρ.stabilizer v) : ρ.orbitMap v x = v :=
+  orbitMap_eq_self_of_forall (fun g ↦ isTrivial_apply ρ g v) x
+
+variable {ρ v} in
+/-- The orbit of a vector `v` fixed by every element of `G` is a point: its stabilizer is `⊤`, so
+there is only one coset. -/
+theorem subsingleton_quotient_stabilizer_of_forall (hv : ∀ g, ρ g v = v) :
+    Subsingleton (G ⧸ ρ.stabilizer v) := by
+  rw [show ρ.stabilizer v = ⊤ from eq_top_iff.2 fun g _ ↦ mem_stabilizer.2 (hv g)]
+  exact QuotientGroup.subsingleton_quotient_top
 
 /-- In a trivial representation the orbit of `v` is a point: its stabilizer is `⊤`, so there is
 only one coset. -/
-instance subsingleton_quotient_stabilizer [ρ.IsTrivial] : Subsingleton (G ⧸ ρ.stabilizer v) := by
-  rw [stabilizer_eq_top]
-  exact QuotientGroup.subsingleton_quotient_top
+instance subsingleton_quotient_stabilizer [ρ.IsTrivial] : Subsingleton (G ⧸ ρ.stabilizer v) :=
+  subsingleton_quotient_stabilizer_of_forall fun g ↦ isTrivial_apply ρ g v
 
 /-- The range of the orbit map is the orbit `{ρ g v | g ∈ G}` of `v`. -/
 theorem range_orbitMap : Set.range (ρ.orbitMap v) = Set.range fun g : G ↦ ρ g v :=

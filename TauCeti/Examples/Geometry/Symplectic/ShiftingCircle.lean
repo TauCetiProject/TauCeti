@@ -179,35 +179,38 @@ theorem fundamentalLinearMap_circle_apply
         (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ξ z =
       weightGenerator (fun _ ↦ angularVelocity ξ) z := by
   rw [fundamentalLinearMap_apply, mvfderiv_apply_eq_mfderiv_apply]
-  set F := fun θ : Multiplicative (AddCircle (2 * π)) ↦ θ • z
-  set q := fun t : ℝ ↦ Multiplicative.ofAdd (t : AddCircle (2 * π))
-  have hq0 : q 0 = 1 := by simp [q]
-  -- The covering map `ℝ → S¹` has the identity as derivative; the multiplicative copy carries the
-  -- charts of `ℝ / 2πℤ`, so this is the derivative of the quotient map.
-  have hq : HasMFDerivAt 𝓘(ℝ) 𝓘(ℝ) q 0 (ContinuousLinearMap.id ℝ ℝ) :=
-    AddCircle.hasMFDerivAt_coe (2 * π) 0
-  have hF : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) F (q 0) :=
-    ((ContMDiffSMul.contMDiff_smul_const (I := 𝓘(ℝ)) z : ContMDiff _ _ ∞ F) _).mdifferentiableAt
-      (by simp)
-  -- Through the covering map, the orbit map is `t ↦ weightRotation (t • 1) z`.
-  have hFq : F ∘ q = fun t : ℝ ↦ weightRotation (t • fun _ : ι ↦ (1 : ℝ)) z := by
-    funext t
-    simp only [Function.comp_apply, F, q, smul_eq_circleRotation, circleRotation_ofAdd_coe]
-    congr 2
-    funext
-    simp
-  have hcomp := hF.hasMFDerivAt.comp 0 hq
-  rw [hFq] at hcomp
-  have hline := hasDerivAt_weightRotation_smul (fun _ : ι ↦ (1 : ℝ)) z 0
-  rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply] at hline
-  have h := (hasMFDerivAt_iff_hasFDerivAt.2 hline.hasFDerivAt).mfderiv.symm.trans hcomp.mfderiv
-  -- Evaluating at `ξ`: the composite with the identity, the span map and `angularVelocity` all
-  -- evaluate by definition.
-  have hξ : mfderiv 𝓘(ℝ) 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) F (q 0) ξ =
-      angularVelocity ξ • weightGenerator (fun _ ↦ 1) z :=
-    (congrArg (fun L ↦ L ξ) h).symm
-  rw [← hq0, hξ]
-  ext j <;> simp [mul_comm]
+  have hrot : MDifferentiableAt (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
+      (fun φ : ι → AddCircle (2 * π) ↦ torusRotation φ z) 0 :=
+    ((contMDiff_torusRotation.comp (contMDiff_id.prodMk contMDiff_const) : ContMDiff _ _ ∞ _)
+      0).mdifferentiableAt (by simp)
+  -- The multiplicative copy of the circle carries the charts of the circle, so the diagonal
+  -- `θ ↦ (θ, …, θ)` into the torus, forgetting the type tag, has the diagonal as derivative.
+  have hdiag : HasMFDerivAt 𝓘(ℝ) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (fun θ : Multiplicative (AddCircle (2 * π)) ↦ fun _ : ι ↦ θ.toAdd) 1
+      (ContinuousLinearMap.pi fun _ ↦ ContinuousLinearMap.id ℝ ℝ) :=
+    hasMFDerivAt_pi fun _ ↦ hasMFDerivAt_id (I := 𝓘(ℝ)) (1 : Multiplicative (AddCircle (2 * π)))
+  have hinv : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ) (fun θ : Multiplicative (AddCircle (2 * π)) ↦ θ⁻¹) 1 :=
+    (contMDiff_inv 𝓘(ℝ) 1).mdifferentiableAt one_ne_zero
+  -- The orbit map is the rotation torus at the diagonal of the inverse angle.
+  have hF : (fun θ : Multiplicative (AddCircle (2 * π)) ↦ θ • z) =
+      (fun φ ↦ torusRotation φ z) ∘ (fun θ ↦ fun _ : ι ↦ θ.toAdd) ∘ fun θ ↦ θ⁻¹ := by
+    funext θ
+    rw [smul_eq_circleRotation, circleRotation, Function.comp_apply, Function.comp_apply, toAdd_inv]
+  refine (congrArg (fun F : Multiplicative (AddCircle (2 * π)) →
+      EuclideanSpace ℝ ι × EuclideanSpace ℝ ι ↦
+    (mfderiv 𝓘(ℝ) 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) F 1 ξ :
+      EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) hF).trans ?_
+  rw [mfderiv_comp_apply_of_eq 1 hrot (.comp_of_eq 1 hdiag.mdifferentiableAt hinv inv_one)
+      (funext fun _ ↦ by simp) ξ,
+    mfderiv_comp_apply_of_eq 1 hdiag.mdifferentiableAt hinv inv_one ξ,
+    GroupLieAlgebra.mfderiv_inv_one_apply, hdiag.mfderiv]
+  -- The diagonal derivative sends `-ξ` to the constant family `-ξ`, by definition.
+  refine (mfderiv_torusRotation_zero z fun _ ↦ -ξ).trans ?_
+  rw [angularVelocity_apply]
+  congr 2
+  funext
+  exact neg_neg ξ
 
 /-- The **moment map of the circle action** on `ℂ^ι`: the quadratic moment map
 `μ(z)(ξ) = ½ ω(ξ_V z, z)` of the linear symplectic action. -/
@@ -261,8 +264,9 @@ theorem mem_levelSubMulAction_prod_neg_coadjointOrbitForm_iff_mem_sphere
     p ∈ (isEquivariantMomentMap_circleMomentMap.prod_neg_coadjointOrbitForm c₀).levelSubMulAction
         0 ↔
       (complexEuclideanEquivRealProd ι).symm p.1 ∈ Metric.sphere 0 1 := by
-  rw [mem_levelSubMulAction_prod_neg_coadjointOrbitForm_of_isTrivial
-      isEquivariantMomentMap_circleMomentMap, circleMomentMap_eq_smul, mem_sphere_zero_iff_norm,
+  rw [mem_levelSubMulAction_prod_neg_coadjointOrbitForm_of_forall
+      isEquivariantMomentMap_circleMomentMap fun g ↦ Representation.isTrivial_apply _ g _,
+    circleMomentMap_eq_smul, mem_sphere_zero_iff_norm,
     ← pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero,
     norm_complexEuclideanEquivRealProd_symm_sq]
   rw [smul_angularVelocity_inj]
@@ -278,12 +282,11 @@ theorem notMem_levelSubMulAction_prod_coadjointOrbitForm
           c₀) :
     p ∉
       (isEquivariantMomentMap_circleMomentMap.prod_coadjointOrbitForm c₀).levelSubMulAction 0 := by
-  rw [mem_levelSubMulAction_prod_coadjointOrbitForm_of_isTrivial
-      isEquivariantMomentMap_circleMomentMap, circleMomentMap_eq_smul]
+  rw [mem_levelSubMulAction_prod_coadjointOrbitForm_of_forall
+      isEquivariantMomentMap_circleMomentMap fun g ↦ Representation.isTrivial_apply _ g _,
+    circleMomentMap_eq_smul]
   intro h
-  -- Evaluate both sides at the angular velocity `1`.
-  have h1 : -((‖p.1.1‖ ^ 2 + ‖p.1.2‖ ^ 2) / 2) * 1 = -(-(1 / 2) * 1) :=
-    LinearMap.congr_fun h (1 : ℝ)
+  have h' := smul_angularVelocity_inj.1 (h.trans (neg_smul _ _).symm)
   nlinarith [sq_nonneg ‖p.1.1‖, sq_nonneg ‖p.1.2‖]
 
 end TauCeti.Examples.ShiftingCircle
