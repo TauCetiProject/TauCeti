@@ -343,7 +343,7 @@ variable [RiemannianBundle (fun y : M ↦ TangentSpace J y)]
 /-- If `Φ_M` is a normal-exponential chart of `i` and `Φ_N` the transported normal exponential,
 both defined along the zero section, then `Ψ = Φ_N ∘ Φ_M⁻¹` is defined along `i(Q)`, extends `g`
 along `i` and has differential `A` there. -/
-private theorem symm_trans_transportedNormalExp [I.Boundaryless] [J.Boundaryless] [T2Space M]
+private theorem symm_trans_transportedNormalExp [J.Boundaryless] [T2Space M]
     (i : SmoothEmbedding I J ∞ Q M) (hn : (∞ : ℕ∞ω) ≠ 0) {g : Q → N} (hg : ContMDiff I K ∞ g)
     {A : ∀ q, TangentSpace J (i q) →L[ℝ] TangentSpace K (g q)}
     (hA : ∀ q, ContMDiffAt I 𝓘(ℝ, V →L[ℝ] F) ∞ (inTangentCoordinates J K i g A q) q)
