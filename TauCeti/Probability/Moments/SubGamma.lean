@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.Basic
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Moments.Basic
 
@@ -24,9 +25,12 @@ parameter `c : ℝ≥0` under a measure `μ` (`TauCeti.HasSubgammaMGF X v c μ`)
 
 ## Main results
 
-* `TauCeti.HasSubgammaMGF`: right-tail sub-gamma condition on the moment-generating function;
-* `TauCeti.HasSubgammaMGF.measureReal_gt_sqrt_le`, `TauCeti.HasSubgammaMGF.measureReal_ge_le`,
-  and `TauCeti.HasSubgammaMGF.measureReal_gt_le`: sub-gamma tail bounds;
+* `TauCeti.HasSubgammaMGF` and `TauCeti.hasSubgammaMGF_iff`: right-tail sub-gamma condition on the
+  moment-generating function;
+* `TauCeti.HasSubgammaMGF.congr` and `TauCeti.HasSubgammaMGF.mono`: stability under a.e. equality
+  and monotonicity in the parameters;
+* `TauCeti.HasSubgammaMGF.measureReal_gt_sqrt_le` and `TauCeti.HasSubgammaMGF.measureReal_ge_le`:
+  sub-gamma tail bounds;
 * `TauCeti.HasSubgammaMGF.sum_of_iIndepFun`: stability under finite independent sums;
 * `TauCeti.HasSubgammaMGF.integral_sup'_le`: expected maximum of finitely many sub-gamma
   variables, without independence;
@@ -53,10 +57,19 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 /-- `X` is sub-gamma on the right with variance factor `v` and scale parameter `c`: for every
 `t ≥ 0` with `c * t < 1`, `exp (t * X)` is integrable and
 `E exp (t * X) ≤ exp (v * t ^ 2 / (2 * (1 - c * t)))`. -/
-@[expose] def HasSubgammaMGF (X : Ω → ℝ) (v c : ℝ≥0) (μ : Measure Ω) : Prop :=
+def HasSubgammaMGF (X : Ω → ℝ) (v c : ℝ≥0) (μ : Measure Ω) : Prop :=
   ∀ t : ℝ, 0 ≤ t → (c : ℝ) * t < 1 →
     Integrable (fun ω ↦ Real.exp (t * X ω)) μ ∧
       mgf X μ t ≤ Real.exp (v * t ^ 2 / (2 * (1 - c * t)))
+
+/-- Characterization of `TauCeti.HasSubgammaMGF` by its defining moment-generating function
+inequality. -/
+theorem hasSubgammaMGF_iff {X : Ω → ℝ} {v c : ℝ≥0} {μ : Measure Ω} :
+    HasSubgammaMGF X v c μ ↔
+      ∀ t : ℝ, 0 ≤ t → (c : ℝ) * t < 1 →
+        Integrable (fun ω ↦ Real.exp (t * X ω)) μ ∧
+          mgf X μ t ≤ Real.exp (v * t ^ 2 / (2 * (1 - c * t))) :=
+  Iff.rfl
 
 namespace HasSubgammaMGF
 
@@ -71,6 +84,15 @@ theorem mgf_le {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) {t
     (ht : 0 ≤ t) (hct : (c : ℝ) * t < 1) :
     mgf X μ t ≤ Real.exp (v * t ^ 2 / (2 * (1 - c * t))) :=
   (h t ht hct).2
+
+/-- A sub-gamma bound is preserved under almost everywhere equality. -/
+theorem congr {X Y : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) (hXY : X =ᵐ[μ] Y) :
+    HasSubgammaMGF Y v c μ := by
+  rw [hasSubgammaMGF_iff]
+  intro t ht hct
+  refine ⟨(h.integrable_exp_mul ht hct).congr (hXY.mono fun ω hω ↦ by simp [hω]), ?_⟩
+  rw [mgf_congr hXY.symm]
+  exact h.mgf_le ht hct
 
 /-- Monotonicity of `HasSubgammaMGF` in both the variance factor and the scale parameter. -/
 theorem mono {X : Ω → ℝ} {v₁ v₂ c₁ c₂ : ℝ≥0} (h : HasSubgammaMGF X v₁ c₁ μ)
@@ -243,13 +265,6 @@ theorem measureReal_ge_le {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X
           field_simp
           ring
 
-/-- The two tail bounds of a sub-gamma variable. -/
-theorem measureReal_gt_le {X : Ω → ℝ} {v c : ℝ≥0} (h : HasSubgammaMGF X v c μ) (t : ℝ)
-    {ε : ℝ} (hε : 0 ≤ ε) :
-    μ.real {ω | Real.sqrt (2 * v * t) + c * t < X ω} ≤ Real.exp (-t) ∧
-      μ.real {ω | ε ≤ X ω} ≤ Real.exp (-(ε ^ 2 / (2 * (v + c * ε)))) :=
-  ⟨h.measureReal_gt_sqrt_le t, h.measureReal_ge_le hε⟩
-
 /-- A finite sum of independent sub-gamma variables is sub-gamma, with the sum of the variance
 factors and any common upper bound of the scale parameters. -/
 theorem sum_of_iIndepFun {ι : Type*} {X : ι → Ω → ℝ} (h_indep : iIndepFun X μ)
@@ -277,7 +292,8 @@ private theorem integral_sup'_le_div_add [IsProbabilityMeasure μ] {ι : Type*} 
   let M : Ω → ℝ := fun ω ↦ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ Z i ω)
   have hpt (ω : Ω) : Real.exp (t * M ω) ≤ ∑ i : ι, Real.exp (t * Z i ω) := by
     obtain ⟨i₀, _, hi₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty (fun i ↦ Z i ω)
-    rw [show M ω = Z i₀ ω from hi₀]
+    dsimp only [M]
+    rw [hi₀]
     exact Finset.single_le_sum (f := fun i ↦ Real.exp (t * Z i ω))
       (fun i _ ↦ (Real.exp_pos _).le) (Finset.mem_univ i₀)
   have hsum_int : Integrable (fun ω ↦ ∑ i : ι, Real.exp (t * Z i ω)) μ :=
@@ -385,27 +401,6 @@ theorem integral_sup'_le [IsProbabilityMeasure μ] {ι : Type*} [Fintype ι] [No
 
 end HasSubgammaMGF
 
-/-- Pointwise logarithmic bound for a gamma MGF: `-log (1 - u) - u ≤ u^2 / (2 * (1 - u))` for
-`0 ≤ u < 1`. -/
-private theorem neg_log_one_sub_sub_le {u : ℝ} (hu0 : 0 ≤ u) (hu1 : u < 1) :
-    -Real.log (1 - u) - u ≤ u ^ 2 / (2 * (1 - u)) := by
-  have hs : HasSum (fun n : ℕ ↦ u ^ (n + 1) / ((n : ℝ) + 1)) (-Real.log (1 - u)) :=
-    Real.hasSum_pow_div_log_of_abs_lt_one (abs_lt.2 ⟨by linarith, hu1⟩)
-  have hs2 : HasSum (fun n : ℕ ↦ u ^ (n + 2) / ((n : ℝ) + 2)) (-Real.log (1 - u) - u) := by
-    have := (hasSum_nat_add_iff' 1).2 hs
-    simpa [Finset.sum_range_one, add_assoc, Nat.cast_add, add_comm (1 : ℝ),
-      one_add_one_eq_two] using this
-  have hg : HasSum (fun n : ℕ ↦ u ^ 2 / 2 * u ^ n) (u ^ 2 / 2 * (1 - u)⁻¹) :=
-    (hasSum_geometric_of_lt_one hu0 hu1).mul_left _
-  have hterm (n : ℕ) : u ^ (n + 2) / ((n : ℝ) + 2) ≤ u ^ 2 / 2 * u ^ n := by
-    calc u ^ (n + 2) / ((n : ℝ) + 2)
-        = u ^ 2 * (u ^ n / ((n : ℝ) + 2)) := by rw [pow_add]; ring
-      _ ≤ u ^ 2 * (u ^ n / 2) := by
-          gcongr
-          linarith
-      _ = u ^ 2 / 2 * u ^ n := by ring
-  simpa [div_eq_mul_inv, mul_assoc, mul_comm (2 : ℝ)] using hasSum_le hterm hs2 hg
-
 /-- A centred gamma variable with shape `a > 0` and rate `r > 0` is sub-gamma on the right with
 variance factor `a / r ^ 2` and scale parameter `1 / r`. -/
 theorem hasSubgammaMGF_gammaMeasure {a r : ℝ} (ha : 0 < a) (hr : 0 < r) :
@@ -430,7 +425,7 @@ theorem hasSubgammaMGF_gammaMeasure {a r : ℝ} (ha : 0 < a) (hr : 0 < r) :
     ring
   rw [hmgf, Real.exp_le_exp, Real.coe_toNNReal _ (by positivity),
     Real.coe_toNNReal _ (inv_nonneg.2 hr.le)]
-  have hlog := neg_log_one_sub_sub_le (div_nonneg ht hr.le) ((div_lt_one hr).2 htr)
+  have hlog := Real.neg_log_one_sub_sub_le (div_nonneg ht hr.le) ((div_lt_one hr).2 htr)
   calc -a * Real.log (1 - t / r) - t * (a / r)
       = a * (-Real.log (1 - t / r) - t / r) := by ring
     _ ≤ a * ((t / r) ^ 2 / (2 * (1 - t / r))) := by gcongr

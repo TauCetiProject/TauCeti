@@ -24,7 +24,7 @@ Let `X₁, …, Xₙ` be independent real random variables satisfying `∑ᵢ E 
 ## Main results
 
 * `TauCeti.hasSubgammaMGF_sum_sub_of_moment_le`: Bernstein's inequality under moment conditions,
-  complementing the bounded-above form in `TauCeti.Probability.Moments.Bernstein`.
+  complementing the bounded-above form in `TauCeti.Probability.Moments.Bernstein.Basic`.
 
 ## References
 
@@ -147,8 +147,9 @@ private theorem tsum_factorial_bound_eq {v c : ℝ≥0} {t : ℝ} (ht : 0 < t) (
     ring
   have hg := (hasSum_geometric_of_lt_one (by positivity) hct).mul_left ((v : ℝ) * t ^ 2 / 2)
   have hg1 := (hasSum_nat_add_iff' 1).2 hg
+  have hc_nonneg : 0 ≤ (c : ℝ) * t := by positivity
   have hinv : 1 ≤ (1 - (c : ℝ) * t)⁻¹ :=
-    (one_le_inv₀ (sub_pos.2 hct)).2 (by linarith [show 0 ≤ (c : ℝ) * t by positivity])
+    (one_le_inv₀ (sub_pos.2 hct)).2 (by linarith)
   have hsub : 0 ≤ (v : ℝ) * t ^ 2 / 2 * (1 - (c : ℝ) * t)⁻¹ - (v : ℝ) * t ^ 2 / 2 :=
     sub_nonneg.2
       (by simpa using mul_le_mul_of_nonneg_left hinv (by positivity : 0 ≤ (v : ℝ) * t ^ 2 / 2))
@@ -233,18 +234,19 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   have hXi_int (i : ι) (hi : i ∈ s) : Integrable (X i) μ :=
     integrable_of_lintegral_sq_le (hX i hi) ((Finset.single_le_sum (fun _ _ ↦ zero_le) hi).trans h2)
+  rw [hasSubgammaMGF_iff]
   intro t ht hct
   rcases ht.eq_or_lt with rfl | htpos
   · simp
   have hlin_sum := lintegral_exp_sub_sub_one_sum_le hX h2 hq htpos hct
+  have hnn (i : ι) (ω : Ω) : 0 ≤ Real.exp (t * X i ω) - t * X i ω - 1 := by
+    linarith [Real.add_one_le_exp (t * X i ω)]
   have hphi_int (i : ι) (hi : i ∈ s) :
       Integrable (fun ω ↦ Real.exp (t * X i ω) - t * X i ω - 1) μ := by
     have hle := (Finset.single_le_sum (fun _ _ ↦ zero_le) hi).trans hlin_sum
     refine ⟨(((Real.measurable_exp.comp_aemeasurable ((hX i hi).const_mul t)).sub
       ((hX i hi).const_mul t)).sub_const 1).aestronglyMeasurable, ?_⟩
-    have hnn (ω : Ω) : 0 ≤ Real.exp (t * X i ω) - t * X i ω - 1 := by
-      linarith [Real.add_one_le_exp (t * X i ω)]
-    simpa [hasFiniteIntegral_def, Real.eNorm_eq_ofReal (hnn _)] using
+    simpa [hasFiniteIntegral_def, Real.eNorm_eq_ofReal (hnn i _)] using
       hle.trans_lt ENNReal.ofReal_lt_top
   have hexp_int (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ Real.exp (t * X i ω)) μ := by
     have heq : (fun ω ↦ Real.exp (t * X i ω)) =
@@ -263,10 +265,9 @@ theorem hasSubgammaMGF_sum_sub_of_moment_le {ι : Type*} {X : ι → Ω → ℝ}
   refine (hcent.mgf_sum_le_exp_sum hmeas hcoord).trans (Real.exp_le_exp.2 ?_)
   have hofReal : ENNReal.ofReal (∑ i ∈ s, ∫ ω, (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ) =
       ∑ i ∈ s, ∫⁻ ω, ENNReal.ofReal (Real.exp (t * X i ω) - t * X i ω - 1) ∂μ := by
-    rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ integral_nonneg fun ω ↦ by
-      change (0 : ℝ) ≤ _; linarith [Real.add_one_le_exp (t * X i ω)]]
-    exact Finset.sum_congr rfl fun i hi ↦ ofReal_integral_eq_lintegral_ofReal (hphi_int i hi)
-      (.of_forall fun ω ↦ by change (0 : ℝ) ≤ _; linarith [Real.add_one_le_exp (t * X i ω)])
+    rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ integral_nonneg fun ω ↦ hnn i ω]
+    exact Finset.sum_congr rfl fun i hi ↦
+      ofReal_integral_eq_lintegral_ofReal (hphi_int i hi) (.of_forall (hnn i))
   exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 (hofReal.symm ▸ hlin_sum)
 
 end BernsteinMoment

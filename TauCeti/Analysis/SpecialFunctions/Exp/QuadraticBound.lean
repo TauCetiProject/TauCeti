@@ -7,6 +7,10 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Basic
 
@@ -26,6 +30,8 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
   `exp (θ * (B * u - m)) ≤ 1 + θ * (B * u - m) + 12 * B ^ 2 * θ ^ 2 * exp u`;
 * `Real.one_sub_rpow_neg_half_le_exp`: for `0 ≤ u ≤ 1 / 2`,
   `(1 - u) ^ (-1 / 2 : ℝ) ≤ exp u`.
+* `Real.exp_sub_sub_one_le_div_sq_mul`: for `x ≤ b` with `b ≠ 0`,
+  `exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1)`.
 
 The Bernstein bound applied to `t X` for a centred random variable `X ≤ b` controls the
 moment-generating function by the second moment, while the two-sided remainder bound and the
@@ -190,5 +196,85 @@ theorem one_sub_rpow_neg_half_le_exp {u : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 2
     ← rpow_mul hu1.le, (by norm_num : (-1 / 2 : ℝ) * 2 = -1), rpow_neg_one, ← exp_mul,
     mul_comm u 2, ← neg_neg (2 * u), exp_neg]
   exact inv_anti₀ (exp_pos _) hexp
+
+private theorem bennett_cubic_nonpos {x : ℝ} (hx : x ≤ 0) :
+    (x - 2) * exp x + x + 2 ≤ 0 := by
+  let h : ℝ → ℝ := fun y ↦ (y - 2) * exp y + y + 2
+  let h' : ℝ → ℝ := fun y ↦ (y - 1) * exp y + 1
+  have hh' (y : ℝ) : HasDerivAt h' (y * exp y) y := by
+    have ha : HasDerivAt (fun z : ℝ ↦ (z - 1) * exp z) (1 * exp y + (y - 1) * exp y) y :=
+      ((hasDerivAt_id y).sub_const 1).mul (hasDerivAt_exp y)
+    convert ha.add_const 1 using 1
+    ring
+  have hh'_anti : AntitoneOn h' (Set.Iic 0) :=
+    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Iic 0)
+      (fun y _ ↦ (hh' y).continuousAt.continuousWithinAt)
+      (fun y _ ↦ (hh' y).hasDerivWithinAt)
+      (fun y hy ↦ mul_nonpos_of_nonpos_of_nonneg (interior_subset hy) (exp_pos y).le)
+  have hh (y : ℝ) : HasDerivAt h (h' y) y := by
+    have ha : HasDerivAt (fun z : ℝ ↦ (z - 2) * exp z) (1 * exp y + (y - 2) * exp y) y :=
+      ((hasDerivAt_id y).sub_const 2).mul (hasDerivAt_exp y)
+    convert (ha.add (hasDerivAt_id y)).add_const 2 using 1
+    · ext z; dsimp [h]
+    · dsimp [h']; ring
+  have hh_mono : MonotoneOn h (Set.Iic 0) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iic 0)
+      (fun y _ ↦ (hh y).continuousAt.continuousWithinAt)
+      (fun y _ ↦ (hh y).hasDerivWithinAt) (fun y hy ↦ ?_)
+    have hy0 : y ≤ 0 := interior_subset hy
+    have h0 : h' 0 = 0 := by simp [h']
+    have hle : h' 0 ≤ h' y := hh'_anti hy0 (by simp : (0 : ℝ) ∈ Set.Iic 0) hy0
+    linarith [h0, hle]
+  simpa [h] using hh_mono hx (by simp : (0 : ℝ) ∈ Set.Iic 0) hx
+
+private theorem exp_sub_sub_one_div_sq_mono_neg :
+    MonotoneOn (fun x : ℝ ↦ (exp x - x - 1) / x ^ 2) (Set.Iio 0) := by
+  refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iio 0)
+    (f' := fun x ↦ ((x - 2) * exp x + x + 2) / x ^ 3) ?_ ?_ ?_
+  · intro x hx
+    exact (((continuous_exp.continuousAt.sub continuousAt_id).sub continuousAt_const).div
+      (continuous_pow 2).continuousAt (pow_ne_zero 2 (Set.mem_Iio.1 hx).ne)).continuousWithinAt
+  · intro x hx
+    have hx0 : x < 0 := interior_subset hx
+    have hnum : HasDerivAt (fun y : ℝ ↦ exp y - y - 1) (exp x - 1) x :=
+      ((hasDerivAt_exp x).sub (hasDerivAt_id x)).sub_const 1
+    have hden : HasDerivAt (fun y : ℝ ↦ y ^ 2) (2 * x) x := by simpa using hasDerivAt_pow 2 x
+    convert (hnum.div hden (pow_ne_zero 2 hx0.ne)).hasDerivWithinAt using 1
+    field_simp
+    ring
+  · intro x hx
+    have hx0 : x < 0 := interior_subset hx
+    exact div_nonneg_of_nonpos (bennett_cubic_nonpos hx0.le) ((by decide : Odd 3).pow_neg hx0).le
+
+/-- Scalar exponential comparison for Bennett's inequality: for all `x ≤ b` with `b ≠ 0`,
+`exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1)`. -/
+theorem exp_sub_sub_one_le_div_sq_mul {x b : ℝ} (hxb : x ≤ b) (hb : b ≠ 0) :
+    exp x - x - 1 ≤ (x / b) ^ 2 * (exp b - b - 1) := by
+  rcases hb.lt_or_gt with hbneg | hbpos
+  · have hx0 : x < 0 := hxb.trans_lt hbneg
+    have hmono := exp_sub_sub_one_div_sq_mono_neg hx0 hbneg hxb
+    have := mul_le_mul_of_nonneg_right hmono (sq_nonneg x)
+    rw [div_mul_cancel₀ _ (pow_ne_zero 2 hx0.ne)] at this
+    refine this.trans_eq (by ring)
+  rcases le_or_gt x 0 with hx0 | hx0
+  · have h1 := exp_le_one_add_add_sq_div_two_of_nonpos hx0
+    have h2 := quadratic_le_exp_of_nonneg hbpos.le
+    have hb2 : b ^ 2 / 2 ≤ exp b - b - 1 := by linarith
+    have h3 : (x / b) ^ 2 * (b ^ 2 / 2) ≤ (x / b) ^ 2 * (exp b - b - 1) :=
+      mul_le_mul_of_nonneg_left hb2 (sq_nonneg _)
+    have hxb2 : (x / b) ^ 2 * (b ^ 2 / 2) = x ^ 2 / 2 := by field_simp
+    linarith
+  have hs (y : ℝ) : HasSum (fun n : ℕ ↦ y ^ (n + 2) / (n + 2)!) (exp y - 1 - y) := by
+    have hexp : HasSum (fun n : ℕ ↦ y ^ n / n !) (exp y) := by
+      rw [exp_eq_exp_ℝ]; exact NormedSpace.expSeries_div_hasSum_exp y
+    simpa [Finset.sum_range_succ, sub_sub] using (hasSum_nat_add_iff' 2).2 hexp
+  have hterm (n : ℕ) : x ^ (n + 2) / (n + 2)! ≤ (x / b) ^ 2 * (b ^ (n + 2) / (n + 2)!) := by
+    have hn : x ^ n ≤ b ^ n := pow_le_pow_left₀ hx0.le hxb n
+    calc x ^ (n + 2) / (n + 2)!
+        = x ^ 2 * (x ^ n / (n + 2)!) := by rw [pow_add]; ring
+      _ ≤ x ^ 2 * (b ^ n / (n + 2)!) := by gcongr
+      _ = (x / b) ^ 2 * (b ^ (n + 2) / (n + 2)!) := by rw [pow_add]; field_simp
+  have hsum := hasSum_le hterm (hs x) ((hs b).mul_left ((x / b) ^ 2))
+  linarith
 
 end Real

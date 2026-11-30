@@ -9,7 +9,6 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
@@ -26,9 +25,10 @@ function of the centred sum `S = ∑ᵢ (Xᵢ - E Xᵢ)` at `t ≥ 0` by
 
 ## Main results
 
-* `TauCeti.bennettH`: Bennett's rate function `h (u) = (1 + u) * log (1 + u) - u`;
-* `TauCeti.bennettH_nonneg` and `TauCeti.sq_div_le_bennettH`: nonnegativity on `[-1, ∞)` and the
-  Bernstein lower bound `u² / (2 * (1 + u / 3)) ≤ bennettH u` for `u ≥ 0`;
+* `Real.bennettH` and `Real.bennettH_def`: Bennett's rate function
+  `h (u) = (1 + u) * log (1 + u) - u`;
+* `Real.bennettH_nonneg` and `Real.sq_div_le_bennettH`: nonnegativity on `[-1, ∞)` and the
+  Bernstein lower bound `u² / (2 * (1 + u / 3)) ≤ u.bennettH` for `u ≥ 0`;
 * `TauCeti.mgf_sum_sub_le_bennett`: Bennett's MGF bound;
 * `TauCeti.measureReal_sum_sub_ge_le_bennett`: Bennett's tail inequality.
 
@@ -47,42 +47,41 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Real Set
 open scoped Nat
 
-namespace TauCeti
-
-section Bennett
-
-variable {Ω : Type*} [MeasurableSpace Ω]
+namespace Real
 
 /-- Bennett's function `h (u) = (1 + u) * log (1 + u) - u`, the Legendre transform of
 `φ (λ) = exp λ - λ - 1` on `[-1, ∞)`. -/
-@[expose] def bennettH (u : ℝ) : ℝ := (1 + u) * Real.log (1 + u) - u
+def bennettH (u : ℝ) : ℝ := (1 + u) * log (1 + u) - u
+
+/-- Characteristic formula for Bennett's rate function `Real.bennettH`. -/
+theorem bennettH_def (u : ℝ) : u.bennettH = (1 + u) * log (1 + u) - u := (rfl)
 
 /-- `bennettH` vanishes at `0`. -/
 @[simp]
-theorem bennettH_zero : bennettH 0 = 0 := by simp [bennettH]
+theorem bennettH_zero : (0 : ℝ).bennettH = 0 := by simp [bennettH_def]
 
 /-- `bennettH` takes the value `1` at `-1`. -/
 @[simp]
-theorem bennettH_neg_one : bennettH (-1) = 1 := by simp [bennettH]
+theorem bennettH_neg_one : (-1 : ℝ).bennettH = 1 := by simp [bennettH_def]
 
 /-- Bennett's function is nonnegative on `[-1, ∞)`. -/
-theorem bennettH_nonneg {u : ℝ} (hu : -1 ≤ u) : 0 ≤ bennettH u := by
+theorem bennettH_nonneg {u : ℝ} (hu : -1 ≤ u) : 0 ≤ u.bennettH := by
   rcases hu.eq_or_lt with rfl | hu
   · simp
   have h1u : 0 < 1 + u := by linarith
-  have h := mul_le_mul_of_nonneg_left (Real.one_sub_inv_le_log_of_pos h1u) h1u.le
+  have h := mul_le_mul_of_nonneg_left (one_sub_inv_le_log_of_pos h1u) h1u.le
   rw [mul_sub, mul_one, mul_inv_cancel₀ h1u.ne'] at h
-  unfold bennettH
+  rw [bennettH_def]
   linarith
 
 private theorem hasDerivAt_bennettGap {u : ℝ} (hu : 0 ≤ u) :
-    HasDerivAt (fun x ↦ bennettH x - x ^ 2 / (2 * (1 + x / 3)))
-      (Real.log (1 + u) - (3 * u ^ 2 + 18 * u) / (2 * (u + 3) ^ 2)) u := by
+    HasDerivAt (fun x ↦ x.bennettH - x ^ 2 / (2 * (1 + x / 3)))
+      (log (1 + u) - (3 * u ^ 2 + 18 * u) / (2 * (u + 3) ^ 2)) u := by
   have h1u : 1 + u ≠ 0 := by linarith
   have hu3 : u + 3 ≠ 0 := by linarith
-  have h1 : HasDerivAt (fun x ↦ (1 + x) * Real.log (1 + x) - x) (Real.log (1 + u)) u := by
+  have h1 : HasDerivAt (fun x ↦ (1 + x) * log (1 + x) - x) (log (1 + u)) u := by
     have ha : HasDerivAt (fun x : ℝ ↦ 1 + x) 1 u := by simpa using (hasDerivAt_id u).const_add 1
-    have hb : HasDerivAt (fun x : ℝ ↦ Real.log (1 + x)) (1 * (1 + u)⁻¹) u := ha.log h1u
+    have hb : HasDerivAt (fun x : ℝ ↦ log (1 + x)) (1 * (1 + u)⁻¹) u := ha.log h1u
     have hmul := (ha.mul hb).sub (hasDerivAt_id u)
     convert hmul using 1
     · ext x; simp
@@ -100,14 +99,16 @@ private theorem hasDerivAt_bennettGap {u : ℝ} (hu : 0 ≤ u) :
     convert hq using 1
     field_simp
     ring
-  exact h1.sub h2
+  convert h1.sub h2 using 1
+  ext x
+  simp [bennettH_def]
 
 private theorem hasDerivAt_bennettGapDeriv {u : ℝ} (hu : 0 ≤ u) :
-    HasDerivAt (fun x ↦ Real.log (1 + x) - (3 * x ^ 2 + 18 * x) / (2 * (x + 3) ^ 2))
+    HasDerivAt (fun x ↦ log (1 + x) - (3 * x ^ 2 + 18 * x) / (2 * (x + 3) ^ 2))
       ((u ^ 3 + 9 * u ^ 2) / ((1 + u) * (u + 3) ^ 3)) u := by
   have h1u : 1 + u ≠ 0 := by linarith
   have hu3 : u + 3 ≠ 0 := by linarith
-  have h1 : HasDerivAt (fun x : ℝ ↦ Real.log (1 + x)) (1 + u)⁻¹ u := by
+  have h1 : HasDerivAt (fun x : ℝ ↦ log (1 + x)) (1 + u)⁻¹ u := by
     simpa using ((hasDerivAt_id u).const_add 1).log h1u
   have h2 : HasDerivAt (fun x : ℝ ↦ (3 * x ^ 2 + 18 * x) / (2 * (x + 3) ^ 2))
       (27 / (u + 3) ^ 3) u := by
@@ -132,11 +133,11 @@ private theorem hasDerivAt_bennettGapDeriv {u : ℝ} (hu : 0 ≤ u) :
   field_simp
   ring
 
-/-- The Bernstein comparison `u² / (2 * (1 + u / 3)) ≤ bennettH u` for `0 ≤ u`. -/
+/-- The Bernstein comparison `u² / (2 * (1 + u / 3)) ≤ u.bennettH` for `0 ≤ u`. -/
 theorem sq_div_le_bennettH {u : ℝ} (hu : 0 ≤ u) :
-    u ^ 2 / (2 * (1 + u / 3)) ≤ bennettH u := by
-  let f : ℝ → ℝ := fun x ↦ bennettH x - x ^ 2 / (2 * (1 + x / 3))
-  let g : ℝ → ℝ := fun x ↦ Real.log (1 + x) - (3 * x ^ 2 + 18 * x) / (2 * (x + 3) ^ 2)
+    u ^ 2 / (2 * (1 + u / 3)) ≤ u.bennettH := by
+  let f : ℝ → ℝ := fun x ↦ x.bennettH - x ^ 2 / (2 * (1 + x / 3))
+  let g : ℝ → ℝ := fun x ↦ log (1 + x) - (3 * x ^ 2 + 18 * x) / (2 * (x + 3) ^ 2)
   have hg_mono : MonotoneOn g (Ici 0) := by
     refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
       (fun x hx ↦ (hasDerivAt_bennettGapDeriv hx).continuousAt.continuousWithinAt)
@@ -155,89 +156,13 @@ theorem sq_div_le_bennettH {u : ℝ} (hu : 0 ≤ u) :
     simpa [f] using hf_mono (by simp : (0 : ℝ) ∈ Ici 0) hu hu
   linarith
 
-private theorem bennett_cubic_nonpos {x : ℝ} (hx : x ≤ 0) :
-    (x - 2) * Real.exp x + x + 2 ≤ 0 := by
-  let h : ℝ → ℝ := fun y ↦ (y - 2) * Real.exp y + y + 2
-  let h' : ℝ → ℝ := fun y ↦ (y - 1) * Real.exp y + 1
-  have hh' (y : ℝ) : HasDerivAt h' (y * Real.exp y) y := by
-    have ha : HasDerivAt (fun z : ℝ ↦ (z - 1) * Real.exp z)
-        (1 * Real.exp y + (y - 1) * Real.exp y) y :=
-      ((hasDerivAt_id y).sub_const 1).mul (Real.hasDerivAt_exp y)
-    convert ha.add_const 1 using 1
-    ring
-  have hh'_anti : AntitoneOn h' (Iic 0) :=
-    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Iic 0)
-      (fun y _ ↦ (hh' y).continuousAt.continuousWithinAt)
-      (fun y _ ↦ (hh' y).hasDerivWithinAt)
-      (fun y hy ↦ mul_nonpos_of_nonpos_of_nonneg (interior_subset hy) (exp_pos y).le)
-  have hh (y : ℝ) : HasDerivAt h (h' y) y := by
-    have ha : HasDerivAt (fun z : ℝ ↦ (z - 2) * Real.exp z)
-        (1 * Real.exp y + (y - 2) * Real.exp y) y :=
-      ((hasDerivAt_id y).sub_const 2).mul (Real.hasDerivAt_exp y)
-    convert (ha.add (hasDerivAt_id y)).add_const 2 using 1
-    · ext z; dsimp [h]
-    · dsimp [h']; ring
-  have hh_mono : MonotoneOn h (Iic 0) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iic 0)
-      (fun y _ ↦ (hh y).continuousAt.continuousWithinAt)
-      (fun y _ ↦ (hh y).hasDerivWithinAt) (fun y hy ↦ ?_)
-    have hy0 : y ≤ 0 := interior_subset hy
-    have h0 : h' 0 = 0 := by simp [h']
-    change 0 ≤ h' y
-    rw [← h0]
-    exact hh'_anti hy0 (by simp : (0 : ℝ) ∈ Iic 0) hy0
-  simpa [h] using hh_mono hx (by simp : (0 : ℝ) ∈ Iic 0) hx
+end Real
 
-private theorem exp_sub_sub_one_div_sq_mono_neg :
-    MonotoneOn (fun x : ℝ ↦ (Real.exp x - x - 1) / x ^ 2) (Iio 0) := by
-  refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Iio 0)
-    (f' := fun x ↦ ((x - 2) * Real.exp x + x + 2) / x ^ 3) ?_ ?_ ?_
-  · intro x hx
-    exact (((Real.continuous_exp.continuousAt.sub continuousAt_id).sub continuousAt_const).div
-      (continuous_pow 2).continuousAt (pow_ne_zero 2 (Set.mem_Iio.1 hx).ne)).continuousWithinAt
-  · intro x hx
-    have hx0 : x < 0 := interior_subset hx
-    have hnum : HasDerivAt (fun y : ℝ ↦ Real.exp y - y - 1) (Real.exp x - 1) x :=
-      ((Real.hasDerivAt_exp x).sub (hasDerivAt_id x)).sub_const 1
-    have hden : HasDerivAt (fun y : ℝ ↦ y ^ 2) (2 * x) x := by simpa using hasDerivAt_pow 2 x
-    convert (hnum.div hden (pow_ne_zero 2 hx0.ne)).hasDerivWithinAt using 1
-    field_simp
-    ring
-  · intro x hx
-    have hx0 : x < 0 := interior_subset hx
-    exact div_nonneg_of_nonpos (bennett_cubic_nonpos hx0.le) ((by decide : Odd 3).pow_neg hx0).le
+namespace TauCeti
 
-private theorem exp_sub_sub_one_le_div_sq_mul {x b : ℝ} (hxb : x ≤ b) (hb : b ≠ 0) :
-    Real.exp x - x - 1 ≤ (x / b) ^ 2 * (Real.exp b - b - 1) := by
-  rcases hb.lt_or_gt with hbneg | hbpos
-  · have hx0 : x < 0 := hxb.trans_lt hbneg
-    have hmono := exp_sub_sub_one_div_sq_mono_neg hx0 hbneg hxb
-    have hx2 : 0 ≤ x ^ 2 := sq_nonneg x
-    have := mul_le_mul_of_nonneg_right hmono hx2
-    rw [div_mul_cancel₀ _ (pow_ne_zero 2 hx0.ne)] at this
-    refine this.trans_eq (by ring)
-  rcases le_or_gt x 0 with hx0 | hx0
-  · have h1 := Real.exp_le_one_add_add_sq_div_two_of_nonpos hx0
-    have h2 := Real.quadratic_le_exp_of_nonneg hbpos.le
-    have hb2 : b ^ 2 / 2 ≤ Real.exp b - b - 1 := by linarith
-    have h3 : (x / b) ^ 2 * (b ^ 2 / 2) ≤ (x / b) ^ 2 * (Real.exp b - b - 1) :=
-      mul_le_mul_of_nonneg_left hb2 (sq_nonneg _)
-    have hxb2 : (x / b) ^ 2 * (b ^ 2 / 2) = x ^ 2 / 2 := by field_simp
-    linarith
-  have hs (y : ℝ) : HasSum (fun n : ℕ ↦ y ^ (n + 2) / (n + 2)!) (Real.exp y - 1 - y) := by
-    have hexp : HasSum (fun n : ℕ ↦ y ^ n / n !) (Real.exp y) := by
-      rw [Real.exp_eq_exp_ℝ]; exact NormedSpace.expSeries_div_hasSum_exp y
-    simpa [Finset.sum_range_succ, sub_sub] using (hasSum_nat_add_iff' 2).2 hexp
-  have hterm (n : ℕ) :
-      x ^ (n + 2) / (n + 2)! ≤ (x / b) ^ 2 * (b ^ (n + 2) / (n + 2)!) := by
-    have hn : x ^ n ≤ b ^ n := pow_le_pow_left₀ hx0.le hxb n
-    calc x ^ (n + 2) / (n + 2)!
-        = x ^ 2 * (x ^ n / (n + 2)!) := by rw [pow_add]; ring
-      _ ≤ x ^ 2 * (b ^ n / (n + 2)!) := by gcongr
-      _ = (x / b) ^ 2 * (b ^ (n + 2) / (n + 2)!) := by
-          rw [pow_add]; field_simp
-  have hsum := hasSum_le hterm (hs x) ((hs b).mul_left ((x / b) ^ 2))
-  linarith
+section Bennett
+
+variable {Ω : Type*} [MeasurableSpace Ω]
 
 private theorem mgf_sub_integral_le_bennett_single {μ : Measure Ω} [IsProbabilityMeasure μ]
     {Y : Ω → ℝ} {b t : ℝ} (hb : b ≠ 0) (ht : 0 < t) (hY : MemLp Y 2 μ) (hle : ∀ᵐ ω ∂μ, Y ω ≤ b) :
@@ -250,7 +175,7 @@ private theorem mgf_sub_integral_le_bennett_single {μ : Measure Ω} [IsProbabil
   have hpt : ∀ᵐ ω ∂μ, Real.exp (t * Y ω) - t * Y ω - 1 ≤
       (Y ω ^ 2 / b ^ 2) * (Real.exp (b * t) - b * t - 1) := by
     filter_upwards [hle] with ω hω
-    have h := exp_sub_sub_one_le_div_sq_mul (mul_le_mul_of_nonneg_left hω ht.le)
+    have h := Real.exp_sub_sub_one_le_div_sq_mul (mul_le_mul_of_nonneg_left hω ht.le)
       (mul_ne_zero ht.ne' hb)
     have hdiv : (t * Y ω / (t * b)) ^ 2 = Y ω ^ 2 / b ^ 2 := by
       rw [mul_div_mul_left _ _ ht.ne', div_pow]
@@ -315,7 +240,7 @@ private theorem measureReal_sum_sub_ge_le_bennett_of_pos {ι : Type*} {X : ι �
     (hv : ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ ≤ v) {ε : ℝ} (hε : 0 < ε) (hvpos : 0 < v)
     (h1u : 0 < 1 + b * ε / v) :
     μ.real {ω | ε ≤ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)} ≤
-      Real.exp (-(v / b ^ 2 * bennettH (b * ε / v))) := by
+      Real.exp (-(v / b ^ 2 * (b * ε / v).bennettH)) := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   set t : ℝ := Real.log (1 + b * ε / v) / b
   have ht : 0 ≤ t := by
@@ -341,11 +266,10 @@ private theorem measureReal_sum_sub_ge_le_bennett_of_pos {ι : Type*} {X : ι �
         measure_ge_le_exp_mul_mgf ε ht (integrable_exp_mul_of_le t _ ht hS_meas hS_le)
     _ ≤ Real.exp (-t * ε) * Real.exp (v / b ^ 2 * (Real.exp (b * t) - b * t - 1)) :=
         mul_le_mul_of_nonneg_left (mgf_sum_sub_le_bennett h_indep hb hX hle hv ht) (exp_pos _).le
-    _ = Real.exp (-(v / b ^ 2 * bennettH (b * ε / v))) := by
+    _ = Real.exp (-(v / b ^ 2 * (b * ε / v).bennettH)) := by
         rw [← Real.exp_add]; congr 1
         have hbt : b * t = Real.log (1 + b * ε / v) := mul_div_cancel₀ _ hb
-        rw [hbt, Real.exp_log h1u]
-        simp only [bennettH]
+        rw [hbt, Real.exp_log h1u, Real.bennettH_def]
         have ht_mul : t = Real.log (1 + b * ε / v) / b := rfl
         rw [ht_mul]
         field_simp
@@ -391,7 +315,7 @@ theorem measureReal_sum_sub_ge_le_bennett {ι : Type*} {X : ι → Ω → ℝ} {
     (hle : ∀ i ∈ s, ∀ᵐ ω ∂μ, X i ω ≤ b) (hv : ∑ i ∈ s, ∫ ω, X i ω ^ 2 ∂μ ≤ v) {ε : ℝ}
     (hε : 0 ≤ ε) :
     μ.real {ω | ε ≤ ∑ i ∈ s, (X i ω - ∫ ω', X i ω' ∂μ)} ≤
-      Real.exp (-(v / b ^ 2 * bennettH (b * ε / v))) := by
+      Real.exp (-(v / b ^ 2 * (b * ε / v).bennettH)) := by
   have : IsProbabilityMeasure μ := h_indep.isProbabilityMeasure
   rcases hε.eq_or_lt with rfl | hεpos
   · simp [measureReal_le_one]
