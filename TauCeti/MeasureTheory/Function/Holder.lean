@@ -60,9 +60,7 @@ integration-by-parts arguments:
   `TauCeti.integral_norm_mul_norm_mul_norm_le` and
   `MeasureTheory.MemLp.integrable_norm_mul_norm_mul_norm`: Hölder's inequality in three factors,
   `∫ |w| |g| |f| ≤ ‖w‖_p ‖g‖_r ‖f‖_q` for `1/p + 1/q = 1/s` and `1/r + 1/s = 1`, and the resulting
-  integrability; `MeasureTheory.MemLp.integrable_mul_mul`: the same integrability for the product
-  `f g h` of normed-ring-valued functions;
-  `TauCeti.integrable_const_add_norm_mul_norm_mul_norm`: `(C + ‖d‖) ‖g‖ ‖f‖` is
+  integrability; `TauCeti.integrable_const_add_norm_mul_norm_mul_norm`: `(C + ‖d‖) ‖g‖ ‖f‖` is
   integrable for `d ∈ Lᵖ`, `g ∈ L²` and `f ∈ L² ∩ L^q` with `1/p + 1/q = 1/2`.
 * `MeasureTheory.Lp.sum_smul` and `MeasureTheory.Lp.smul_sum`: the heterogeneous scalar
   multiplication `Lᵖ × L^q → Lʳ` distributes over finite sums in each factor.
@@ -209,14 +207,6 @@ theorem MemLp.integrable_norm_mul_norm_mul_norm {E F G : Type*} [NormedAddCommGr
     Integrable (fun x ↦ ‖w x‖ * (‖g x‖ * ‖f x‖)) μ :=
   (memLp_one_iff_integrable.1 (hg.norm.mul (hw.norm.mul hf.norm (r := s)))).congr
     (ae_of_all _ fun x ↦ by simp only [Pi.mul_apply]; ring)
-
-/-- Hölder's inequality in three factors makes the product `f g h` of normed-ring-valued functions
-integrable for `f ∈ Lᵖ`, `g ∈ L^q` and `h ∈ Lʳ` with `1/p + 1/q = 1/s` and `1/s + 1/r = 1`. -/
-theorem MemLp.integrable_mul_mul {R : Type*} [NormedRing R] {p q r s : ℝ≥0∞}
-    [p.HolderTriple q s] [s.HolderTriple r 1] {f g h : α → R} (hf : MemLp f p μ)
-    (hg : MemLp g q μ) (hh : MemLp h r μ) :
-    Integrable (fun x ↦ f x * g x * h x) μ :=
-  memLp_one_iff_integrable.1 ((hf.mul hg (r := s)).mul hh)
 
 end MeasureTheory
 
