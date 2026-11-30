@@ -43,7 +43,7 @@ private theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent_of_lipsc
     (lipschitzPushforward (simplexCurrent p ⊤) f : 𝓓(Ω, E [⋀^Fin p]→L[ℝ] ℝ) →L[ℝ] ℝ) =
       frameCurrent (fun y ↦ (signedFiberCount f (fullSimplex p) y : ℝ))
         (fun _ ↦ EuclideanSpace.basisFun (Fin p) ℝ) := by
-  have hs := (isCompact_fullSimplex p).measurableSet
+  have hs := (isCompact_fullSimplex p).measurableSet.nullMeasurableSet (μ := volume)
   have hvol := (isCompact_fullSimplex p).measure_lt_top (μ := volume)
   have hμp := EuclideanSpace.euclideanHausdorffMeasure_eq_volume p
   let b := EuclideanSpace.basisFun (Fin p) ℝ
@@ -86,7 +86,7 @@ theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent
       frameCurrent (fun y ↦ (signedFiberCount f (fullSimplex p) y : ℝ))
         (fun _ ↦ EuclideanSpace.basisFun (Fin p) ℝ) := by
   obtain ⟨g, hg, hfg⟩ := hf.extend_finite_dimension
-  have hs := (isCompact_fullSimplex p).measurableSet
+  have hs := (isCompact_fullSimplex p).measurableSet.nullMeasurableSet (μ := volume)
   have hvol := (isCompact_fullSimplex p).measure_lt_top (μ := volume)
   have hμp := EuclideanSpace.euclideanHausdorffMeasure_eq_volume p
   have hb := (EuclideanSpace.basisFun (Fin p) ℝ).orthonormal
@@ -113,8 +113,9 @@ theorem isIntegerRectifiable_lipschitzPushforward_simplexCurrent_top
   refine isIntegerRectifiable_frameCurrent_of_sub_mem_span
     (EuclideanSpace.basisFun (Fin p) ℝ).orthonormal 0 (measurable_signedFiberCount hs)
       ((EuclideanSpace.euclideanHausdorffMeasure_eq_volume p).symm ▸
-        (hf.integrable_signedFiberCount hs (isCompact_fullSimplex p).measure_lt_top
-          ).locallyIntegrable.locallyIntegrableOn _) (fun x _ ↦ ?_)
+        (hf.integrable_signedFiberCount hs.nullMeasurableSet
+          (isCompact_fullSimplex p).measure_lt_top).locallyIntegrable.locallyIntegrableOn _)
+      (fun x _ ↦ ?_)
   rw [← OrthonormalBasis.coe_toBasis, Basis.span_eq]
   exact Submodule.mem_top
 

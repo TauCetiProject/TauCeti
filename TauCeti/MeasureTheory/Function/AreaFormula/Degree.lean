@@ -166,7 +166,8 @@ theorem integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral
       (fun x hx ↦ (hd x hx.1).hasFDerivWithinAt) fun x hx ↦ hx.2
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with y hy x hx hxy hJx
     exact hy ⟨x, ⟨hx, hJx⟩, hxy⟩
-  rw [setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul U.isOpen.measurableSet
+  rw [setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul
+    U.isOpen.measurableSet.nullMeasurableSet
     hg hint, ← Int.cast_smul_eq_zsmul ℝ, ← integral_smul]
   -- At a regular value in `V`, the signed fibre count of `U` is the degree.
   refine integral_congr_ae (hsard.mono fun y hy ↦ ?_)
