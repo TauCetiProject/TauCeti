@@ -113,6 +113,8 @@ use.
   local metrics that are glued.
 * `LinearMap.continuous_apply_self`: the diagonal `v ↦ B v v` of a bilinear map on a
   finite-dimensional Hausdorff topological vector space over a complete field is continuous.
+* `ContinuousLinearMap.map_nsmul_nsmul`: scaling both arguments of a continuous bilinear map by
+  natural numbers `m` and `n` multiplies its value by `m * n`.
 -/
 
 public section
@@ -601,6 +603,17 @@ theorem _root_.LinearMap.continuous_apply_self {𝕜 : Type*} [NontriviallyNorme
   simp only [hB]
   exact continuous_finsetSum _ fun i _ ↦ ((continuous_apply i).comp
     (continuous_equivFun_basis b)).smul (B (b i)).continuous_of_finiteDimensional
+
+/-- Scaling the two arguments of a continuous bilinear map `B : M →L[R] N →L[S] P` by natural
+numbers `m` and `n` multiplies its value by `m * n`. -/
+theorem _root_.ContinuousLinearMap.map_nsmul_nsmul {R S M N P : Type*}
+    [Semiring R] [Semiring S] [AddCommMonoid M] [AddCommMonoid N] [AddCommMonoid P]
+    [Module R M] [Module S N] [Module R P] [Module S P] [SMulCommClass S R P]
+    [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace P]
+    [ContinuousConstSMul R P] [ContinuousAdd P] [TopologicalSpace (N →L[S] P)]
+    (m n : ℕ) (B : M →L[R] N →L[S] P) (u : M) (v : N) :
+    B (m • u) (n • v) = (m * n) • B u v := by
+  rw [map_nsmul B, _root_.smul_apply, map_nsmul (B u), mul_nsmul']
 
 end TauCeti
 
