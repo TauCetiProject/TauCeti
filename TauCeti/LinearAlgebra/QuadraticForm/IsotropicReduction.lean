@@ -17,7 +17,9 @@ import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 For a finite-dimensional totally isotropic subspace `X`, a maximal isotropic subspace `W`
 reduces to the image of `W ∩ Xᗮ` in the quadratic space `Xᗮ / X`. Each fibre has a unique
 member containing `X`, obtained by pulling the quotient subspace back to the ambient space.
-The full fibre consists of the subspaces `W` for which `(W ∩ Xᗮ) + X` equals this lift.
+Over a commutative ring, reduction and lift give a bijection on maximal isotropics containing
+`X`. The full fibre over a field consists of the subspaces `W` for which `(W ∩ Xᗮ) + X`
+equals this lift.
 
 ## References
 
@@ -44,11 +46,11 @@ theorem IsMaxIsotropic.map_comap_orthogonalQuotient {hX : Q.IsTotallyIsotropic X
   let D := X.orthogonalBilin Q.polarBilin
   let p := (X.comap D.subtype).mkQ
   let S := (U.comap p).map D.subtype
-  have hXS : X ≤ S := le_map_comap_orthogonalQuotient hX.le_orthogonal_polarBilin U
+  have hXS : X ≤ S := LinearMap.le_map_comap_orthogonalQuotient hX.le_orthogonal_polarBilin U
   have hS : Q.IsTotallyIsotropic S := by
-    apply isTotallyIsotropic_iff.mpr
-    rintro _ ⟨v, hv, rfl⟩
-    exact (Q.orthogonalQuotientForm_mk X hX v).symm.trans (hU.isTotallyIsotropic.apply_eq_zero hv)
+    apply isTotallyIsotropic_restrict_iff.mp
+    rw [← Q.orthogonalQuotientForm_comp_mkQ X hX]
+    exact hU.isTotallyIsotropic.comap p
   apply isMaxIsotropic_iff.mpr
   refine ⟨hS, le_antisymm (fun v hv ↦ ?_) hS.le_orthogonal_polarBilin⟩
   have hvX : v ∈ D := orthogonal_le hXS hv
@@ -56,17 +58,17 @@ theorem IsMaxIsotropic.map_comap_orthogonalQuotient {hX : Q.IsTotallyIsotropic X
   have h := comap_orthogonal_orthogonalQuotientForm hX U
   have horth : U.orthogonalBilin _ = U := hU.orthogonal_polarBilin_eq
   rw [horth] at h
-  exact h.symm.le (show (⟨v, hvX⟩ : D) ∈ (orthogonal Q.polarBilin S).comap D.subtype from hv)
+  rw [h, SetLike.mem_coe, Submodule.mem_comap, Submodule.subtype_apply]
+  exact hv
 
 /-- Reduction by a maximal isotropic submodule gives the zero module. -/
 theorem IsMaxIsotropic.subsingleton_symplecticNormal (hX : Q.IsMaxIsotropic X) :
-    Subsingleton (Q.polarBilin.SymplecticNormal X) := by
-  apply Submodule.Quotient.subsingleton_iff.mpr
-  exact top_unique fun x _ ↦ hX.orthogonal_polarBilin_eq.le x.property
+    Subsingleton (Q.polarBilin.SymplecticNormal X) :=
+  LinearMap.subsingleton_symplecticNormal_iff_orthogonalBilin_le.mpr hX.orthogonal_polarBilin_eq.le
 
 /-- The canonical lift of a maximal isotropic subspace in `Xᗮ / X` is its preimage in `Xᗮ`,
 viewed in the ambient space. -/
-def isotropicReductionLift (hX : Q.IsTotallyIsotropic X)
+def isotropicReductionLift (Q : QuadraticForm R V) (hX : Q.IsTotallyIsotropic X)
     (U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces) : Q.maxIsotropicSubspaces :=
   ⟨_, mem_maxIsotropicSubspaces.mpr
     (mem_maxIsotropicSubspaces.mp U.property).map_comap_orthogonalQuotient⟩
@@ -75,10 +77,59 @@ def isotropicReductionLift (hX : Q.IsTotallyIsotropic X)
 @[simp]
 theorem coe_isotropicReductionLift (hX : Q.IsTotallyIsotropic X)
     (U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces) :
-    (isotropicReductionLift hX U : Submodule R V) =
+    (Q.isotropicReductionLift hX U : Submodule R V) =
       ((U : Submodule R (Q.polarBilin.SymplecticNormal X)).comap
         (X.comap (X.orthogonalBilin Q.polarBilin).subtype).mkQ).map
           (X.orthogonalBilin Q.polarBilin).subtype := (rfl)
+
+/-- The canonical lift of every quotient maximal isotropic contains the reducing submodule. -/
+theorem le_isotropicReductionLift (hX : Q.IsTotallyIsotropic X)
+    (U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces) :
+    X ≤ (Q.isotropicReductionLift hX U : Submodule R V) := by
+  rw [coe_isotropicReductionLift]
+  exact LinearMap.le_map_comap_orthogonalQuotient hX.le_orthogonal_polarBilin U
+
+/-- A maximal isotropic containing `X` reduces to a maximal isotropic over any commutative ring. -/
+theorem IsMaxIsotropic.isotropicReductionSubspace_of_le {W : Submodule R V}
+    (hW : Q.IsMaxIsotropic W) (hXW : X ≤ W) :
+    (Q.orthogonalQuotientForm X (hW.isTotallyIsotropic.mono hXW)).IsMaxIsotropic
+      (Q.polarBilin.isotropicReductionSubspace X W) := by
+  let D := X.orthogonalBilin Q.polarBilin
+  let p := (X.comap D.subtype).mkQ
+  let U := Q.polarBilin.isotropicReductionSubspace X W
+  have hself : W.orthogonalBilin Q.polarBilin = W := hW.orthogonal_polarBilin_eq
+  have hpre := hW.isTotallyIsotropic.map_comap_isotropicReductionSubspace_of_le hXW
+  refine isMaxIsotropic_iff.mpr ⟨hW.isTotallyIsotropic.isotropicReductionSubspace _, ?_⟩
+  apply Submodule.comap_injective_of_surjective (X.comap D.subtype).mkQ_surjective
+  rw [orthogonal, comap_orthogonal_orthogonalQuotientForm, hpre, hself]
+  have hp := Submodule.comap_map_eq_of_injective D.subtype_injective (U.comap p)
+  rwa [hpre] at hp
+
+/-- Reduction gives a bijection from the maximal isotropics containing `X` to those in
+the orthogonal quotient. Its inverse is the canonical lift. -/
+def isotropicReductionEquiv (Q : QuadraticForm R V) (hX : Q.IsTotallyIsotropic X) :
+    {W : Q.maxIsotropicSubspaces // X ≤ (W : Submodule R V)} ≃
+      (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces where
+  toFun W := ⟨_, mem_maxIsotropicSubspaces.mpr
+    ((mem_maxIsotropicSubspaces.mp W.val.property).isotropicReductionSubspace_of_le W.property)⟩
+  invFun U := ⟨Q.isotropicReductionLift hX U, le_isotropicReductionLift hX U⟩
+  left_inv W := by
+    have hW := (mem_maxIsotropicSubspaces.mp W.val.property).isTotallyIsotropic
+    exact Subtype.ext (Subtype.ext (hW.map_comap_isotropicReductionSubspace_of_le W.property))
+  right_inv U := Subtype.ext (Q.polarBilin.isotropicReductionSubspace_map_comap X U)
+
+/-- On submodules, the reduction equivalence sends `W` to the image of its restriction to `Xᗮ`. -/
+@[simp]
+theorem coe_isotropicReductionEquiv_apply (hX : Q.IsTotallyIsotropic X)
+    (W : {W : Q.maxIsotropicSubspaces // X ≤ (W : Submodule R V)}) :
+    (Q.isotropicReductionEquiv hX W : Submodule R (Q.polarBilin.SymplecticNormal X)) =
+      Q.polarBilin.isotropicReductionSubspace X W.val := (rfl)
+
+/-- The inverse reduction equivalence pulls each maximal isotropic back to the ambient module. -/
+@[simp]
+theorem coe_isotropicReductionEquiv_symm_apply (hX : Q.IsTotallyIsotropic X)
+    (U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces) :
+    ((Q.isotropicReductionEquiv hX).symm U).val = Q.isotropicReductionLift hX U := (rfl)
 
 section Field
 
@@ -92,89 +143,118 @@ variable [FiniteDimensional K X]
 /-- Reduction by a finite-dimensional totally isotropic subspace preserves maximal isotropy. -/
 theorem IsMaxIsotropic.isotropicReductionSubspace (hW : Q.IsMaxIsotropic W)
     (hX : Q.IsTotallyIsotropic X) :
-    (Q.orthogonalQuotientForm X hX).IsMaxIsotropic (Q.isotropicReductionSubspace X W) := by
+    (Q.orthogonalQuotientForm X hX).IsMaxIsotropic
+      (Q.polarBilin.isotropicReductionSubspace X W) := by
   let D := X.orthogonalBilin Q.polarBilin
   have hself : W.orthogonalBilin Q.polarBilin = W := hW.orthogonal_polarBilin_eq
   have hXD : X ≤ D := hX.le_orthogonal_polarBilin
   have horth : (W ⊓ D).orthogonalBilin Q.polarBilin = W ⊔ X := by
     have hflip := LinearMap.isSymm_iff_eq_flip.mp (isSymm_iff.mp Q.isSymm_polarBilin)
     simpa only [← hflip, hself] using W.orthogonalBilin_inf_orthogonalBilin_flip Q.polarBilin X
-  have hp := comap_orthogonal_orthogonalQuotientForm hX (Q.isotropicReductionSubspace X W)
-  rw [map_comap_isotropicReductionSubspace, inf_eq_left.mpr hXD, Submodule.orthogonalBilin_sup,
-    horth] at hp
+  have hp := comap_orthogonal_orthogonalQuotientForm hX
+    (Q.polarBilin.isotropicReductionSubspace X W)
+  rw [LinearMap.map_comap_isotropicReductionSubspace, inf_eq_left.mpr hXD,
+    Submodule.orthogonalBilin_sup, horth] at hp
   apply isMaxIsotropic_iff.mpr
   refine ⟨hW.isTotallyIsotropic.isotropicReductionSubspace hX, ?_⟩
-  ext u
-  obtain ⟨v, rfl⟩ := (X.comap D.subtype).mkQ_surjective u
-  change v ∈ (Submodule.orthogonalBilin _ _).comap _ ↔ Submodule.Quotient.mk v ∈ _
-  rw [hp, Submodule.mem_comap, mk_mem_isotropicReductionSubspace_iff]
-  rw [sup_comm W X, sup_inf_assoc_of_le W hXD, sup_comm]
-  rfl
+  apply Submodule.comap_injective_of_surjective (X.comap D.subtype).mkQ_surjective
+  rw [orthogonal, hp, sup_comm W X, sup_inf_assoc_of_le W hXD, sup_comm X]
+  ext v
+  simp only [Submodule.mem_comap, Submodule.subtype_apply, Submodule.mkQ_apply]
+  exact (Q.polarBilin.mk_mem_isotropicReductionSubspace_iff X W v).symm
 
 /-- The isotropic reduction map on actual maximal isotropic subspaces. -/
-def isotropicReduction (hX : Q.IsTotallyIsotropic X)
+def isotropicReduction (Q : QuadraticForm K M) (hX : Q.IsTotallyIsotropic X)
     (W : Q.maxIsotropicSubspaces) : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces :=
-  ⟨Q.isotropicReductionSubspace X W, mem_maxIsotropicSubspaces.mpr
+  ⟨Q.polarBilin.isotropicReductionSubspace X W, mem_maxIsotropicSubspaces.mpr
     ((mem_maxIsotropicSubspaces.mp W.property).isotropicReductionSubspace hX)⟩
 
 /-- The underlying subspace of isotropic reduction is the quotient image of `W ∩ Xᗮ`. -/
 @[simp]
 theorem coe_isotropicReduction
     (hX : Q.IsTotallyIsotropic X) (W : Q.maxIsotropicSubspaces) :
-    (isotropicReduction hX W : Submodule K (Q.polarBilin.SymplecticNormal X)) =
-      Q.isotropicReductionSubspace X W :=
+    (Q.isotropicReduction hX W : Submodule K (Q.polarBilin.SymplecticNormal X)) =
+      Q.polarBilin.isotropicReductionSubspace X W :=
   (rfl)
+
+/-- On a maximal isotropic containing `X`, isotropic reduction agrees with the reduction
+equivalence over the base ring. -/
+theorem isotropicReduction_eq_isotropicReductionEquiv (hX : Q.IsTotallyIsotropic X)
+    (W : Q.maxIsotropicSubspaces) (hXW : X ≤ (W : Submodule K M)) :
+    Q.isotropicReduction hX W = Q.isotropicReductionEquiv hX ⟨W, hXW⟩ := (rfl)
 
 /-- Reducing the canonical lift recovers the given maximal isotropic subspace. -/
 @[simp]
 theorem isotropicReduction_isotropicReductionLift (hX : Q.IsTotallyIsotropic X)
     (U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces) :
-    isotropicReduction hX (isotropicReductionLift hX U) = U := by
-  apply Subtype.ext
-  simp only [coe_isotropicReduction, coe_isotropicReductionLift,
-    isotropicReductionSubspace_map_comap]
+    Q.isotropicReduction hX (Q.isotropicReductionLift hX U) = U := by
+  exact (Q.isotropicReductionEquiv hX).apply_symm_apply U
+
+/-- Lifting the reduction recovers any maximal isotropic containing `X`. -/
+@[simp]
+theorem isotropicReductionLift_isotropicReduction_of_le (hX : Q.IsTotallyIsotropic X)
+    (W : Q.maxIsotropicSubspaces) (hXW : X ≤ (W : Submodule K M)) :
+    Q.isotropicReductionLift hX (Q.isotropicReduction hX W) = W := by
+  rw [isotropicReduction_eq_isotropicReductionEquiv hX W hXW,
+    ← coe_isotropicReductionEquiv_symm_apply, Equiv.symm_apply_apply]
 
 /-- The fibre over `U` consists of the maximal isotropics `W` for which
 `(W ∩ Xᗮ) + X` equals the underlying submodule of the canonical lift of `U`. -/
 theorem isotropicReduction_eq_iff (hX : Q.IsTotallyIsotropic X) (W : Q.maxIsotropicSubspaces)
     (U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces) :
-    isotropicReduction hX W = U ↔
-      ((W : Submodule K M) ⊓ X.orthogonalBilin Q.polarBilin) ⊔ X = isotropicReductionLift hX U := by
+    Q.isotropicReduction hX W = U ↔
+      ((W : Submodule K M) ⊓ X.orthogonalBilin Q.polarBilin) ⊔ X =
+        Q.isotropicReductionLift hX U := by
   have hXD : X ≤ X.orthogonalBilin Q.polarBilin := hX.le_orthogonal_polarBilin
-  have hinj : Function.Injective (isotropicReductionLift hX) :=
+  have hinj : Function.Injective (Q.isotropicReductionLift hX) :=
     Function.LeftInverse.injective (isotropicReduction_isotropicReductionLift hX)
   rw [← hinj.eq_iff, Subtype.ext_iff]
   conv_lhs =>
-    rw [coe_isotropicReductionLift, coe_isotropicReduction, map_comap_isotropicReductionSubspace,
-      inf_eq_left.mpr hXD]
+    rw [coe_isotropicReductionLift, coe_isotropicReduction,
+      LinearMap.map_comap_isotropicReductionSubspace, inf_eq_left.mpr hXD]
 
 /-- Each quotient maximal isotropic has a unique maximal isotropic lift containing `X`. -/
 theorem existsUnique_le_and_isotropicReduction_eq (hX : Q.IsTotallyIsotropic X)
     (U : (Q.orthogonalQuotientForm X hX).maxIsotropicSubspaces) :
-    ∃! W : Q.maxIsotropicSubspaces, X ≤ (W : Submodule K M) ∧ isotropicReduction hX W = U := by
-  refine ⟨isotropicReductionLift hX U,
-    ⟨le_map_comap_orthogonalQuotient hX.le_orthogonal_polarBilin U,
-      isotropicReduction_isotropicReductionLift hX U⟩, ?_⟩
-  rintro W ⟨hXW, heq⟩
-  apply Subtype.ext
-  have hW := (mem_maxIsotropicSubspaces.mp W.property).isTotallyIsotropic
-  rw [← hW.map_comap_isotropicReductionSubspace_of_le hXW]
-  rw [← coe_isotropicReduction hX, heq, coe_isotropicReductionLift]
+    ∃! W : Q.maxIsotropicSubspaces, X ≤ (W : Submodule K M) ∧ Q.isotropicReduction hX W = U := by
+  refine ⟨Q.isotropicReductionLift hX U,
+    ⟨le_isotropicReductionLift hX U, isotropicReduction_isotropicReductionLift hX U⟩, ?_⟩
+  rintro W ⟨hXW, rfl⟩
+  exact (isotropicReductionLift_isotropicReduction_of_le hX W hXW).symm
 
 /-- Isotropic reduction is surjective on maximal isotropic subspaces. -/
 theorem isotropicReduction_surjective (hX : Q.IsTotallyIsotropic X) :
-    Function.Surjective (isotropicReduction hX) :=
+    Function.Surjective (Q.isotropicReduction hX) :=
   Function.RightInverse.surjective (isotropicReduction_isotropicReductionLift hX)
 
-/-- A weakly metabolic space remains weakly metabolic after isotropic reduction. -/
+/-- Reduction by a finite-dimensional totally isotropic subspace preserves weak metabolicity. -/
 theorem IsWeaklyMetabolic.orthogonalQuotientForm (hQ : Q.IsWeaklyMetabolic)
     (hX : Q.IsTotallyIsotropic X) : (Q.orthogonalQuotientForm X hX).IsWeaklyMetabolic := by
   obtain ⟨W, hW⟩ := hQ.exists_isMaxIsotropic
   apply isWeaklyMetabolic_iff.mpr
-  exact ⟨nondegenerate_polarBilin_orthogonalQuotientForm hQ.nondegenerate_polarBilin hX,
+  refine ⟨(nondegenerate_polarBilin_orthogonalQuotientForm_iff hX).2 ?_,
     ⟨_, hW.isotropicReductionSubspace hX⟩⟩
+  rw [LinearMap.separatingLeft_iff_ker_eq_bot.mp hQ.nondegenerate_polarBilin.1]
+  exact bot_le
 
 end
+
+/-- Transport under the canonical isometry identifies reduction by zero with the identity. -/
+@[simp]
+theorem orthogonalQuotientBotIsometry_maxIsotropicSubspacesEquiv_isotropicReduction
+    (W : Q.maxIsotropicSubspaces) :
+    Q.orthogonalQuotientBotIsometry.maxIsotropicSubspacesEquiv
+      (Q.isotropicReduction isTotallyIsotropic_bot W) = W := by
+  let D := (⊥ : Submodule K M).orthogonalBilin Q.polarBilin
+  have hcomp : Q.orthogonalQuotientBotIsometry.toLinearMap.comp
+      ((⊥ : Submodule K M).comap D.subtype).mkQ = D.subtype := by
+    ext v
+    exact Q.orthogonalQuotientBotIsometry_mk v
+  apply Subtype.ext
+  rw [IsometryEquiv.coe_maxIsotropicSubspacesEquiv_apply, coe_isotropicReduction,
+    LinearMap.isotropicReductionSubspace_eq_map, ← Submodule.map_comp, hcomp,
+    Submodule.map_comap_subtype]
+  simp only [D, Submodule.orthogonalBilin_bot, top_inf_eq]
 
 variable [FiniteDimensional K M]
 
@@ -182,38 +262,30 @@ variable [FiniteDimensional K M]
 subspace by `dim X`. -/
 theorem finrank_isotropicReduction (hX : Q.IsTotallyIsotropic X)
     (W : Q.maxIsotropicSubspaces) :
-    finrank K (isotropicReduction hX W : Submodule K (Q.polarBilin.SymplecticNormal X)) =
+    finrank K (Q.isotropicReduction hX W : Submodule K (Q.polarBilin.SymplecticNormal X)) =
       finrank K (W : Submodule K M) - finrank K X := by
-  let U : Submodule K (Q.polarBilin.SymplecticNormal X) := isotropicReduction hX W
+  let U := Q.isotropicReduction hX W
   let D := X.comap (X.orthogonalBilin Q.polarBilin).subtype
-  let S := (U.comap D.mkQ).map (X.orthogonalBilin Q.polarBilin).subtype
-  have hS : Q.IsMaxIsotropic S :=
-    (mem_maxIsotropicSubspaces.mp (isotropicReduction hX W).property).map_comap_orthogonalQuotient
-  have hdim (T : Submodule K M) (hT : Q.IsMaxIsotropic T) :
-      finrank K T + finrank K T = finrank K M + finrank K (orthogonal Q.polarBilin ⊤) := by
-    have hrad : orthogonal Q.polarBilin ⊤ ≤ T :=
-      hT.orthogonal_polarBilin_eq ▸ orthogonal_le le_top
-    have hd := finrank_add_finrank_orthogonal Q.isRefl_polarBilin T
-    rw [hT.orthogonal_polarBilin_eq, inf_eq_right.mpr hrad] at hd
-    exact hd
   have hXD : X ≤ X.orthogonalBilin Q.polarBilin := hX.le_orthogonal_polarBilin
-  have hpre := LinearMap.finrank_comap_of_surjective D.mkQ_surjective U
-  rw [Submodule.ker_mkQ, (Submodule.comapSubtypeEquivOfLe hXD).finrank_eq] at hpre
-  have hmap := Submodule.finrank_map_subtype_eq (X.orthogonalBilin Q.polarBilin) (U.comap D.mkQ)
-  have h₁ := hdim S hS
-  have h₂ := hdim W (mem_maxIsotropicSubspaces.mp W.property)
-  change finrank K S = _ at hmap
-  change finrank K U = _
-  rw [hmap, hpre] at h₁
-  apply Nat.eq_sub_of_add_eq
-  simpa only [← two_mul, Nat.mul_right_inj (by decide : 2 ≠ 0)] using h₁.trans (h₂.symm)
+  have hpre := LinearMap.finrank_comap_of_surjective D.mkQ_surjective U.val
+  rw [Submodule.ker_mkQ, (Submodule.comapSubtypeEquivOfLe hXD).finrank_eq]
+    at hpre
+  have hlift : finrank K (Q.isotropicReductionLift hX U : Submodule K M) =
+      finrank K U.val + finrank K X := by
+    rw [coe_isotropicReductionLift, Submodule.finrank_map_subtype_eq]
+    exact hpre
+  have hU := mem_maxIsotropicSubspaces.mp (Q.isotropicReductionLift hX U).property
+  have h₁ := hU.two_mul_finrank_eq_finrank_add_finrank_ker
+  have h₂ := (mem_maxIsotropicSubspaces.mp W.property).two_mul_finrank_eq_finrank_add_finrank_ker
+  rw [hlift] at h₁
+  exact Nat.eq_sub_of_add_eq (Nat.eq_of_mul_eq_mul_left (by decide : 0 < 2) (h₁.trans h₂.symm))
 
 /-- In ambient dimension `2n` with trivial quadratic radical, a reduced maximal
 isotropic subspace has dimension `n - dim X`. -/
 theorem finrank_isotropicReduction_of_finrank_eq_two_mul (hQ : Q.radical = ⊥)
     (hX : Q.IsTotallyIsotropic X) {n : ℕ} (hM : finrank K M = 2 * n)
     (W : Q.maxIsotropicSubspaces) :
-    finrank K (isotropicReduction hX W : Submodule K (Q.polarBilin.SymplecticNormal X)) =
+    finrank K (Q.isotropicReduction hX W : Submodule K (Q.polarBilin.SymplecticNormal X)) =
       n - finrank K X := by
   have hW := (mem_maxIsotropicSubspaces.mp W.property).two_mul_finrank_eq hQ
   rw [finrank_isotropicReduction hX, Nat.eq_of_mul_eq_mul_left (by decide : 0 < 2) (hW.trans hM)]

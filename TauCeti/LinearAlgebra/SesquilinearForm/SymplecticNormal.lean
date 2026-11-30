@@ -79,6 +79,100 @@ isotropic `W` this is `W^⊥ ⧸ W`. -/
 abbrev SymplecticNormal : Type _ :=
   W.orthogonalBilin B ⧸ W.comap (W.orthogonalBilin B).subtype
 
+section Reduction
+
+variable (B) (X : Submodule K V)
+
+/-- The image of `W ∩ Xᗮ` in the symplectic normal space of `X`. -/
+def isotropicReductionSubspace (W : Submodule K V) :
+    Submodule K (B.SymplecticNormal X) :=
+  (W.comap (X.orthogonalBilin B).subtype).map
+    (X.comap (X.orthogonalBilin B).subtype).mkQ
+
+/-- The reduced subspace is the quotient image of the pullback of `W` to the orthogonal of `X`. -/
+theorem isotropicReductionSubspace_eq_map (W : Submodule K V) :
+    B.isotropicReductionSubspace X W =
+      (W.comap (X.orthogonalBilin B).subtype).map (X.comap (X.orthogonalBilin B).subtype).mkQ :=
+  (rfl)
+
+/-- A class belongs to the reduced subspace exactly when it has a representative in `W ∩ Xᗮ`. -/
+theorem mem_isotropicReductionSubspace_iff (W : Submodule K V)
+    (u : B.SymplecticNormal X) :
+    u ∈ B.isotropicReductionSubspace X W ↔
+      ∃ v : X.orthogonalBilin B, (v : V) ∈ W ∧ Submodule.Quotient.mk v = u :=
+  Submodule.mem_map
+
+/-- In the original space the preimage of the reduced subspace is
+`(W ∩ Xᗮ) + (X ∩ Xᗮ)`. When `X ≤ Xᗮ`, this is `(W ∩ Xᗮ) + X`. -/
+theorem map_comap_isotropicReductionSubspace (W : Submodule K V) :
+    ((B.isotropicReductionSubspace X W).comap
+      (X.comap (X.orthogonalBilin B).subtype).mkQ).map
+        (X.orthogonalBilin B).subtype =
+      (W ⊓ X.orthogonalBilin B) ⊔ (X ⊓ X.orthogonalBilin B) := by
+  rw [isotropicReductionSubspace, Submodule.comap_map_mkQ, Submodule.map_sup]
+  simp only [Submodule.map_comap_subtype, inf_comm, sup_comm]
+
+/-- A representative `v ∈ Xᗮ` reduces into the image of `W` exactly when
+`v ∈ (W ∩ Xᗮ) + X`. Its membership in `Xᗮ` lets us use `X` in the sum for arbitrary `X`. -/
+@[simp]
+theorem mk_mem_isotropicReductionSubspace_iff (W : Submodule K V)
+    (v : X.orthogonalBilin B) :
+    Submodule.Quotient.mk v ∈ B.isotropicReductionSubspace X W ↔
+      (v : V) ∈ (W ⊓ X.orthogonalBilin B) ⊔ X := by
+  let Y := X.orthogonalBilin B
+  rw [← Submodule.mkQ_apply (X.comap Y.subtype), ← Submodule.mem_comap]
+  rw [← Submodule.comap_map_eq_of_injective Y.subtype_injective
+    ((B.isotropicReductionSubspace X W).comap (X.comap Y.subtype).mkQ), Submodule.mem_comap]
+  rw [map_comap_isotropicReductionSubspace, ← sup_inf_assoc_of_le X inf_le_right,
+    Submodule.mem_inf]
+  exact and_iff_left v.property
+
+/-- If `X ≤ Xᗮ`, the pullback of any submodule of the orthogonal quotient contains `X`. -/
+theorem le_map_comap_orthogonalQuotient {B : V →ₗ[K] V →ₗ[K] Q} {X : Submodule K V}
+    (hX : X ≤ X.orthogonalBilin B) (U : Submodule K (B.SymplecticNormal X)) :
+    X ≤ (U.comap (X.comap (X.orthogonalBilin B).subtype).mkQ).map
+      (X.orthogonalBilin B).subtype := by
+  simpa only [Submodule.map_comap_subtype, inf_eq_right.mpr hX] using
+    Submodule.map_mono (f := (X.orthogonalBilin B).subtype)
+      (Submodule.le_comap_mkQ (X.comap (X.orthogonalBilin B).subtype) U)
+
+/-- If `X ≤ W ≤ Xᗮ`, reduction is the ordinary quotient `W / X`, characterized by
+its preimage in the original space. -/
+theorem map_comap_isotropicReductionSubspace_of_le {B : V →ₗ[K] V →ₗ[K] Q} {X W : Submodule K V}
+    (hXW : X ≤ W) (hWX : W ≤ X.orthogonalBilin B) :
+    ((B.isotropicReductionSubspace X W).comap
+      (X.comap (X.orthogonalBilin B).subtype).mkQ).map
+        (X.orthogonalBilin B).subtype = W := by
+  rw [map_comap_isotropicReductionSubspace, inf_eq_left.mpr hWX,
+    sup_eq_left.mpr (inf_le_left.trans hXW)]
+
+-- Simplify the outer preimage before comap_bot changes the quotient presentation.
+/-- Reduction by zero is the identity, read through the quotient preimage. -/
+@[simp↓]
+theorem map_comap_isotropicReductionSubspace_bot (W : Submodule K V) :
+    ((B.isotropicReductionSubspace ⊥ W).comap
+      ((⊥ : Submodule K V).comap
+        ((⊥ : Submodule K V).orthogonalBilin B).subtype).mkQ).map
+        ((⊥ : Submodule K V).orthogonalBilin B).subtype = W := by
+  exact map_comap_isotropicReductionSubspace_of_le bot_le (by simp)
+
+/-- Reducing the pullback of any quotient submodule recovers that submodule. -/
+@[simp]
+theorem isotropicReductionSubspace_map_comap (U : Submodule K (B.SymplecticNormal X)) :
+    B.isotropicReductionSubspace X
+      ((U.comap (X.comap (X.orthogonalBilin B).subtype).mkQ).map
+        (X.orthogonalBilin B).subtype) = U := by
+  rw [isotropicReductionSubspace,
+    Submodule.comap_map_eq_of_injective (X.orthogonalBilin B).subtype_injective,
+    Submodule.map_comap_eq_of_surjective (Submodule.mkQ_surjective _)]
+
+end Reduction
+
+/-- The symplectic normal space vanishes exactly when the orthogonal is contained in `W`. -/
+theorem subsingleton_symplecticNormal_iff_orthogonalBilin_le :
+    Subsingleton (SymplecticNormal B W) ↔ W.orthogonalBilin B ≤ W :=
+  Submodule.Quotient.subsingleton_iff.trans Submodule.comap_subtype_eq_top
+
 /-- The intersection of `W` with its orthogonal pairs to zero with the whole orthogonal: this is
 what lets a reflexive form descend to the symplectic normal space. -/
 private theorem comap_le_ker_domRestrict₁₂ :
@@ -114,6 +208,22 @@ theorem IsAlt.isAlt_symplecticNormalForm (hB : B.IsAlt) :
   intro x
   induction x using Submodule.Quotient.induction_on with
   | H u => simpa using hB u
+
+/-- If the double orthogonal of `W` is `W`, the form induced on its symplectic normal
+space has trivial left kernel. -/
+theorem IsRefl.injective_symplecticNormalForm_of_orthogonalBilin_orthogonalBilin_eq (hB : B.IsRefl)
+    (hW : (W.orthogonalBilin B).orthogonalBilin B = W) :
+    Function.Injective (hB.symplecticNormalForm W) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  induction x using Submodule.Quotient.induction_on with
+  | H u =>
+    -- `u` pairs to zero with `W^⊥`, so it lies in `W^⊥⊥ = W`.
+    have hu : (u : V) ∈ (W.orthogonalBilin B).orthogonalBilin B := fun v hv ↦ by
+      have := LinearMap.congr_fun hx (Submodule.Quotient.mk ⟨v, hv⟩)
+      simp only [symplecticNormalForm_mk, LinearMap.zero_apply] at this
+      exact hB _ _ this
+    simpa only [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.coe_subtype, hW]
+      using hu
 
 /-! ### Functoriality -/
 
@@ -228,20 +338,12 @@ variable {K V Q : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensio
   [AddCommGroup Q] [Module K Q] {B : V →ₗ[K] V →ₗ[K] Q} {W : Submodule K V}
 
 /-- **The induced form on the symplectic normal space is nondegenerate.** If the reflexive
-bilinear map `B : V → Hom(V, Q)` is injective and `Q` is one-dimensional, then so is the induced
-map on the symplectic normal space of any subspace `W`. -/
+bilinear map `B : V → Hom(V, Q)` is injective, `V` is finite-dimensional and `Q` is one-dimensional,
+then the induced map on the symplectic normal space of any subspace `W` is injective. -/
 theorem IsRefl.injective_symplecticNormalForm (hB : B.IsRefl) (hinj : Function.Injective B)
     (hQ : finrank K Q = 1) : Function.Injective (hB.symplecticNormalForm W) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  induction x using Submodule.Quotient.induction_on with
-  | H u =>
-    -- `u` pairs to zero with `W^⊥`, so it lies in `W^⊥⊥ = W`.
-    have hu : (u : V) ∈ (W.orthogonalBilin B).orthogonalBilin B := fun v hv ↦ by
-      have := LinearMap.congr_fun hx (Submodule.Quotient.mk ⟨v, hv⟩)
-      simp only [symplecticNormalForm_mk] at this
-      exact hB _ _ this
-    rw [hB.orthogonalBilin_orthogonalBilin_of_injective hinj hQ W] at hu
-    simpa using hu
+  exact hB.injective_symplecticNormalForm_of_orthogonalBilin_orthogonalBilin_eq
+    (hB.orthogonalBilin_orthogonalBilin_of_injective hinj hQ W)
 
 /-- **Identifying the line with the scalars gives a nondegenerate form.** If the reflexive
 bilinear map `B : V → Hom(V, Q)` is injective, `Q` is one-dimensional and `e : Q → K` is injective,
@@ -258,23 +360,34 @@ theorem IsRefl.nondegenerate_compr₂_symplecticNormalForm (hB : B.IsRefl)
   ext y
   exact he (by simpa using hx (Submodule.Quotient.mk y))
 
+/-- In a finite-dimensional space with a scalar-valued bilinear form, the dimension of the
+symplectic normal space satisfies the orthogonal dimension formula with the correction
+`dim (W ∩ ker B)` for degeneracy. -/
+theorem finrank_symplecticNormal_add_finrank_inf_add_finrank_eq (B : LinearMap.BilinForm K V)
+    (W : Submodule K V) :
+    finrank K (SymplecticNormal B W) + finrank K ↥(W ⊓ W.orthogonalBilin B) + finrank K W =
+      finrank K V + finrank K ↥(W ⊓ B.ker) := by
+  have hquot : finrank K (SymplecticNormal B W) +
+      finrank K (W.comap (W.orthogonalBilin B).subtype) = finrank K (W.orthogonalBilin B) :=
+    Submodule.finrank_quotient_add_finrank _
+  rw [← Submodule.finrank_map_subtype_eq, Submodule.map_comap_subtype, inf_comm] at hquot
+  have horth := BilinForm.finrank_add_finrank_orthogonal' (B := B) W
+  rw [BilinForm.orthogonal] at horth
+  omega
+
 variable (W) in
-/-- **Dimension of the symplectic normal space.** If the bilinear map `B : V → Hom(V, Q)` is
-injective and `Q` is one-dimensional, then for every subspace `W`,
+/-- **Dimension of the symplectic normal space.** If `V` is finite-dimensional, the bilinear map
+`B : V → Hom(V, Q)` is injective and `Q` is one-dimensional, then for every subspace `W`,
 `dim (W^⊥ ⧸ (W ∩ W^⊥)) + dim (W ∩ W^⊥) + dim W = dim V`. -/
 theorem finrank_symplecticNormal_add_finrank_inf_add_finrank (hinj : Function.Injective B)
     (hQ : finrank K Q = 1) :
     finrank K (SymplecticNormal B W) + finrank K ↥(W ⊓ W.orthogonalBilin B) + finrank K W =
       finrank K V := by
   obtain ⟨e, hnd⟩ := exists_nondegenerate_compr₂_of_injective hinj hQ
-  have horth := BilinForm.finrank_orthogonal hnd W
-  rw [BilinForm.orthogonal, Submodule.orthogonalBilin_compr₂_of_injective e.injective] at horth
-  have hquot : finrank K (SymplecticNormal B W) +
-      finrank K (W.comap (W.orthogonalBilin B).subtype) = finrank K (W.orthogonalBilin B) :=
-    Submodule.finrank_quotient_add_finrank _
-  rw [← Submodule.finrank_map_subtype_eq, Submodule.map_comap_subtype, inf_comm] at hquot
-  have hle := Submodule.finrank_le W
-  omega
+  have h := finrank_symplecticNormal_add_finrank_inf_add_finrank_eq (B.compr₂ e.toLinearMap) W
+  dsimp only [SymplecticNormal] at h ⊢
+  rwa [hnd.ker_eq_bot, inf_bot_eq, finrank_bot, add_zero,
+    Submodule.orthogonalBilin_compr₂_of_injective (B := B) e.injective W] at h
 
 /-- **Dimension of the symplectic normal space of an isotropic subspace.** If the bilinear map
 `B : V → Hom(V, Q)` is injective, `Q` is one-dimensional and `W` is isotropic, then
@@ -286,15 +399,13 @@ theorem finrank_symplecticNormal_add_two_mul_finrank (hinj : Function.Injective 
   rw [inf_eq_left.2 hW] at this
   omega
 
-/-- If `W ≤ W^⊥` meets the kernel of a scalar-valued bilinear form trivially, the symplectic
-normal space `W^⊥ ⧸ W` has dimension `dim V - 2 dim W`. -/
+/-- In a finite-dimensional ambient space, if `W ≤ W^⊥` meets the kernel of a scalar-valued
+bilinear form trivially, the symplectic normal space has dimension `dim V - 2 dim W`. -/
 theorem finrank_symplecticNormal {B : LinearMap.BilinForm K V} (hker : W ⊓ B.ker = ⊥)
     (hW : W ≤ W.orthogonalBilin B) :
     finrank K (SymplecticNormal B W) = finrank K V - 2 * finrank K W := by
-  have horth := BilinForm.finrank_add_finrank_orthogonal' (B := B) W
-  rw [hker, finrank_bot, add_zero, BilinForm.orthogonal] at horth
-  dsimp only [SymplecticNormal]
-  rw [Submodule.finrank_quotient, (Submodule.comapSubtypeEquivOfLe hW).finrank_eq]
+  have h := finrank_symplecticNormal_add_finrank_inf_add_finrank_eq B W
+  rw [inf_eq_left.mpr hW, hker, finrank_bot, add_zero] at h
   omega
 
 /-- **The symplectic normal space of a half-dimensional isotropic subspace is zero.** If the

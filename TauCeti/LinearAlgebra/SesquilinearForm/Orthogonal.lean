@@ -63,14 +63,19 @@ the orthogonal of `S` by exactly `X`. The two orthogonals use opposite sides of 
 theorem orthogonalBilin_inf_orthogonalBilin_flip (S : Submodule K M) (B : M →ₗ[K] N →ₗ[K] K)
     (X : Submodule K N) [FiniteDimensional K X] :
     (S ⊓ X.orthogonalBilin B.flip).orthogonalBilin B = S.orthogonalBilin B ⊔ X := by
-  refine le_antisymm ?_ (sup_le (orthogonalBilin_le inf_le_left) (fun x hx s hs ↦ hs.2 x hx))
   rw [← comap_dualAnnihilator_eq_orthogonalBilin B, Subspace.dualAnnihilator_inf_eq,
     ← dualCoannihilator_map_eq_orthogonalBilin (B := B.flip) X,
-    Subspace.dualCoannihilator_dualAnnihilator_eq]
-  intro v hv
-  obtain ⟨f, hf, _, ⟨x, hx, rfl⟩, he⟩ := mem_sup.mp hv
-  refine mem_sup.mpr ⟨v - x, ?_, x, hx, sub_add_cancel _ _⟩
-  rw [← comap_dualAnnihilator_eq_orthogonalBilin B, mem_comap]
-  rwa [map_sub, ← he, add_sub_cancel_right]
+    Subspace.dualCoannihilator_dualAnnihilator_eq, ← comap_dualAnnihilator_eq_orthogonalBilin B S]
+  have h := comap_map_sup_of_comap_le (p := S.dualAnnihilator.comap B.flip ⊔ X)
+    (f := B.flip) (q := S.dualAnnihilator) le_sup_left
+  rwa [map_sup, sup_right_comm, sup_eq_right.mpr (map_comap_le B.flip S.dualAnnihilator)] at h
+
+/-- For a scalar-valued pairing, the left orthogonal of the right orthogonal of a
+finite-dimensional subspace is its sum with the left kernel of the pairing. -/
+theorem orthogonalBilin_flip_orthogonalBilin (X : Submodule K M) [FiniteDimensional K X]
+    (B : M →ₗ[K] N →ₗ[K] K) :
+    (X.orthogonalBilin B).orthogonalBilin B.flip = X ⊔ B.ker := by
+  simpa only [LinearMap.flip_flip, top_inf_eq, orthogonalBilin_top_eq_ker, sup_comm] using
+    (⊤ : Submodule K N).orthogonalBilin_inf_orthogonalBilin_flip B.flip X
 
 end Submodule
