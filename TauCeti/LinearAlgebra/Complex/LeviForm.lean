@@ -125,7 +125,7 @@ theorem im_leviForm_apply (v w : V) :
   ring
 
 /-- On the diagonal, the real part of the Levi form is quadratic under real scaling. -/
-theorem re_leviForm_smul_apply_self (c : ℝ) (v : V) :
+theorem re_leviForm_smul_smul (c : ℝ) (v : V) :
     (B.leviForm (c • v) (c • v)).re = c ^ 2 * (B.leviForm v v).re := by
   simp only [re_leviForm_apply, smul_comm I c, map_smul, LinearMap.smul_apply, smul_eq_mul]
   ring

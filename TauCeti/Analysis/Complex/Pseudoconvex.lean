@@ -282,7 +282,7 @@ theorem isOpen_setOf_re_leviForm_posOnSubspace (q : ℕ) :
     rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_of_nonneg
       (inv_nonneg.mpr (norm_nonneg u)), inv_mul_cancel₀ hnorm]
   have hc := hC _ hmem
-  rw [Submodule.coe_smul_of_tower, LinearMap.BilinForm.re_leviForm_smul_apply_self] at hc
+  rw [Submodule.coe_smul_of_tower, LinearMap.BilinForm.re_leviForm_smul_smul] at hc
   exact pos_of_mul_pos_right hc (sq_nonneg _)
 
 /-- **Strong `q`-pseudoconvexity is open in the fine `C²` topology.** Let the second derivative
