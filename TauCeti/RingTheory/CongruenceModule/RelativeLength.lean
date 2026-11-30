@@ -11,7 +11,8 @@ public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.Algebra.Subalgebra.Pi
 public import TauCeti.RingTheory.CongruenceModule.Basic
-import TauCeti.RingTheory.Length.Endomorphism
+import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.SMulTop
 
 /-!
 # Length of a relative congruence module

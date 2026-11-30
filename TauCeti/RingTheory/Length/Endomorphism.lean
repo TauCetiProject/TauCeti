@@ -7,13 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.RingTheory.Length
-import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.LinearAlgebra.Dimension.Localization
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Length
-import TauCeti.RingTheory.Length.SMulTop
 
 /-!
 # Cokernel lengths of endomorphisms
@@ -340,29 +337,3 @@ theorem length_quotient_le_mul_finrank [IsPrincipalIdealRing A] [Module.Finite A
 end Scalar
 
 end TauCeti
-
-namespace LinearMap
-
-/-- Over a Dedekind domain, if `ker f ≤ K` and `I • N ≤ K`, then the colength of `K` is at most
-the colength of `I` times the rank of the finite torsion-free codomain of `f`. -/
-theorem length_quotient_le_finrank_mul_length_of_ker_le
-    {O N E : Type*} [CommRing O] [IsDedekindDomain O] [AddCommGroup N] [Module O N]
-    [AddCommGroup E] [Module O E] [Module.Finite O E] [Module.IsTorsionFree O E]
-    (f : N →ₗ[O] E) (K : Submodule O N) (hker : f.ker ≤ K) (I : Ideal O)
-    (hK : I • (⊤ : Submodule O N) ≤ K) :
-    Module.length O (N ⧸ K) ≤ (Module.finrank O E : ℕ∞) * Module.length O (O ⧸ I) := by
-  let e := f.quotKerEquivRange
-  let g := f.range.subtype.comp e.toLinearMap
-  have hg : Function.Injective g := f.range.injective_subtype.comp e.injective
-  have := Module.Finite.of_injective g hg
-  have := hg.moduleIsTorsionFree g (map_smul g)
-  rw [← (f.ker.quotientQuotientEquivQuotient K hker).length_eq]
-  have hmap : I • (⊤ : Submodule O (N ⧸ f.ker)) ≤ K.map f.ker.mkQ := by
-    simpa only [Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ] using
-      Submodule.map_mono (f := f.ker.mkQ) hK
-  refine (Module.length_le_of_surjective _ (Submodule.factor_surjective hmap)).trans ?_
-  refine (TauCeti.length_quotient_smul_top_le_finrank_mul I).trans ?_
-  gcongr
-  exact g.finrank_le_finrank_of_injective hg
-
-end LinearMap
