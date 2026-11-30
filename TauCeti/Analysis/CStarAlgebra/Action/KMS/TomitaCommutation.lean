@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.KMS.ModularConjugation
 import TauCeti.Analysis.Calculus.Deriv.OperatorFamily
+import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Analytic
+import TauCeti.Analysis.CStarAlgebra.GNS.Conjugation.Commutant
 import TauCeti.RepresentationTheory.Continuous.Unitary.GaussianSmearing
 
 /-!
@@ -18,7 +20,9 @@ this file proves the reverse Tomita commutation inclusion `J₀ M' J₀ ⊆ M`
 hence `J₀ M J₀ = M'` for the GNS von Neumann algebra
 `M = ω.toPositiveLinearMap.gnsVonNeumannAlgebra` and its modular conjugation `J₀`.
 
-For `β = 0` (tracial states), `J₀ (R Ω) = R⋆ Ω` holds directly for every `R ∈ M'`. For `β ≠ 0`,
+For `β = 0` (tracial states), this specializes the tracial GNS conjugation theorem from
+`TauCeti.Analysis.CStarAlgebra.GNS.Conjugation.Commutant` via
+`IsKMSState.modularConjugation_eq_gnsConj`. For `β ≠ 0`,
 `ω` is invariant with strongly continuous implementing unitary group `U_t` commuting with `J₀`;
 every `R ∈ M'` is approximated strongly by Gaussian smearings `R_c(z) = ∫ k_c(t - z) U_t R U_{-t}`
 in `M'`, for which analytic continuation gives `J₀ (S(0) Ω) = S(iβ/2)⋆ Ω` and commutation of
@@ -64,65 +68,9 @@ theorem IsKMSState.modularConjugation_apply_gnsVector_of_zero (hω : α.IsKMSSta
     (hR : R ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant) :
     hω.modularConjugation (R ω.toPositiveLinearMap.gnsVector) =
       (star R) ω.toPositiveLinearMap.gnsVector := by
-  let f := ω.toPositiveLinearMap; let ρ := f.gnsNonUnitalStarAlgHom
-  refine f.denseRange_toGNS.eq_of_inner_right ℂ fun a => ?_
-  have hcomm := f.mem_gnsVonNeumannAlgebra_commutant_iff.mp (star_mem hR) (star a)
-  rw [hω.inner_modularConjugation_right, hω.modularConjugation_apply_toGNS_of_zero a]
-  calc ⟪R f.gnsVector, f.toGNS (star a)⟫_ℂ
-      = ⟪f.gnsVector, (star R * ρ (star a)) f.gnsVector⟫_ℂ := by
-        rw [mul_apply_eq_comp, star_eq_adjoint, adjoint_inner_right]
-        simp [ρ, toGNS_apply, gnsVector_def]
-    _ = ⟪f.gnsVector, (ρ (star a) * star R) f.gnsVector⟫_ℂ := by rw [← hcomm]
-    _ = ⟪f.toGNS a, (star R) f.gnsVector⟫_ℂ := by
-        rw [mul_apply_eq_comp, map_star, star_eq_adjoint, adjoint_inner_right]
-        simp [ρ, toGNS_apply, gnsVector_def]
-
-/-- Tomita commutation at `β = 0`: `J₀ R J₀ ∈ M_ω` for every `R ∈ M_ω'`. -/
-private theorem conjOperator_modularConjugation_mem_gnsVonNeumannAlgebra_of_zero
-    (hω : α.IsKMSState 0 ω)
-    {R : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS}
-    (hR : R ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant) :
-    hω.modularConjugation.conjOperator R ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra := by
-  -- Show `(J₀ R J₀)` commutes with every `R' ∈ M_ω'` on GNS classes `[a]`, using that
-  -- `R * (J₀ π(a) J₀) * R'⋆ ∈ M_ω'` and applying `J₀ (S Ω) = S⋆ Ω` for commutant operators `S`.
-  let f := ω.toPositiveLinearMap; let ρ := f.gnsNonUnitalStarAlgHom
-  rw [← f.gnsVonNeumannAlgebra.commutant_commutant, VonNeumannAlgebra.mem_commutant_iff]
-  intro R' hR'; ext v
-  refine f.denseRange_toGNS.induction_on v (isClosed_eq (by fun_prop) (by fun_prop)) fun a => ?_
-  let La := hω.modularConjugation.conjOperator (ρ a)
-  have hLa : La ∈ f.gnsVonNeumannAlgebra.commutant :=
-    hω.conjOperator_modularConjugation_gnsNonUnitalStarAlgHom_mem_commutant a
-  have hprod : R * La * star R' ∈ f.gnsVonNeumannAlgebra.commutant :=
-    mul_mem (mul_mem hR hLa) (star_mem hR')
-  have h1 : R' (f.toGNS a) = ρ a (R' f.gnsVector) := by
-    rw [f.toGNS_apply, ← f.gnsNonUnitalStarAlgHom_apply_gnsVector]
-    exact (f.mem_gnsVonNeumannAlgebra_commutant_iff_apply.mp hR' a f.gnsVector).symm
-  have h2 : hω.modularConjugation (R' (f.toGNS a)) = (La * star R') f.gnsVector := by
-    rw [h1, mul_apply_eq_comp, ← hω.modularConjugation_apply_gnsVector_of_zero hR']
-    simp [La, f, LinearIsometryEquiv.conjOperator_apply]
-  symm
-  calc (hω.modularConjugation.conjOperator R * R') (f.toGNS a)
-      = hω.modularConjugation (R (hω.modularConjugation (R' (f.toGNS a)))) := by
-        simp [mul_apply_eq_comp, LinearIsometryEquiv.conjOperator_apply]
-    _ = hω.modularConjugation ((R * La * star R') f.gnsVector) := by
-        rw [h2, ← mul_apply_eq_comp, ← mul_assoc]
-    _ = (R' * star La * star R) f.gnsVector := by
-        rw [hω.modularConjugation_apply_gnsVector_of_zero hprod, star_mul, star_mul, star_star,
-          mul_assoc]
-    _ = R' (hω.modularConjugation (ρ (star a) (R f.gnsVector))) := by
-        have hstarLa : star La = hω.modularConjugation.conjOperator (ρ (star a)) := by
-          simp [La, LinearIsometryEquiv.conjOperator_star, map_star]
-        rw [mul_apply_eq_comp, mul_apply_eq_comp,
-          ← hω.modularConjugation_apply_gnsVector_of_zero hR, hstarLa,
-          LinearIsometryEquiv.conjOperator_apply, hω.modularConjugation_symm,
-          hω.modularConjugation_modularConjugation]
-    _ = R' (hω.modularConjugation (R (hω.modularConjugation (f.toGNS a)))) := by
-        rw [f.mem_gnsVonNeumannAlgebra_commutant_iff_apply.mp hR (star a) f.gnsVector,
-          f.gnsNonUnitalStarAlgHom_apply_gnsVector, ← f.toGNS_apply,
-          ← hω.modularConjugation_apply_toGNS_of_zero a]
-    _ = (R' * hω.modularConjugation.conjOperator R) (f.toGNS a) := by
-        rw [mul_apply_eq_comp, LinearIsometryEquiv.conjOperator_apply, hω.modularConjugation_symm,
-          f.toGNS_apply]
+  rw [hω.modularConjugation_eq_gnsConj]
+  exact ω.toPositiveLinearMap.gnsConj_apply_apply_gnsVector_of_mem_commutant
+    (isKMSState_zero_iff.mp hω).2 hR
 
 /-! ### Gaussian smearing of commutant operators and the `β ≠ 0` commutation theorem -/
 
@@ -370,7 +318,7 @@ private theorem isAnalyticCommutantFamily_smearOp (hω : α.IsKMSState β ω) (h
   have hcont := α.continuous_gnsImplementingGroup_apply (fun s a => hω.apply_action hβ s a)
   refine ⟨hU.differentiable_gaussianSmear_apply hcont R c, fun v => ?_,
     hU.locallyBounded_gaussianSmear hcont R c, ?_, hU.gaussianSmear_ofReal hcont R c⟩
-  · simp only [hU.star_gaussianSmear_conj hcont R c]
+  · simp only [hU.star_gaussianSmear hcont R c, conj_conj]
     exact hU.differentiable_gaussianSmear_apply hcont (star R) c v
   · intro z
     refine f.mem_gnsVonNeumannAlgebra_commutant_iff.mpr fun a => ?_
@@ -490,7 +438,8 @@ theorem IsKMSState.conjOperator_modularConjugation_mem_gnsVonNeumannAlgebra
     (hR : R ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant) :
     hω.modularConjugation.conjOperator R ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra := by
   rcases eq_or_ne β 0 with rfl | hβ
-  · exact conjOperator_modularConjugation_mem_gnsVonNeumannAlgebra_of_zero hω hR
+  · rw [hω.modularConjugation_eq_gnsConj, ← gnsConjOperator_def]
+    exact gnsConjOperator_mem_gnsVonNeumannAlgebra _ _ hR
   · exact conjOperator_modularConjugation_mem_gnsVonNeumannAlgebra_of_ne_zero hω hβ hR
 
 /-- Conjugation by `J₀` sends an operator into `M_ω` if and only if it lies in `M_ω'`. -/

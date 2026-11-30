@@ -151,6 +151,13 @@ theorem gnsNonUnitalStarAlgHom_apply_gnsVector (f : B →ₚ[ℂ] ℂ) (a : B) :
     f.gnsNonUnitalStarAlgHom a f.gnsVector = (f.toPreGNS a : f.GNS) := by
   simp [gnsVector_def]
 
+/-- The range of the unital GNS representation equals the range of the non-unital GNS
+representation. -/
+@[simp]
+theorem range_gnsStarAlgHom (f : B →ₚ[ℂ] ℂ) :
+    Set.range f.gnsStarAlgHom = Set.range f.gnsNonUnitalStarAlgHom :=
+  congrArg Set.range (funext f.gnsStarAlgHom_apply)
+
 /-- Inner products of orbit vectors in the GNS representation recover the star pairing of
 the original functional. -/
 theorem inner_gnsStarAlgHom_gnsVector (f : B →ₚ[ℂ] ℂ) (a b : B) :

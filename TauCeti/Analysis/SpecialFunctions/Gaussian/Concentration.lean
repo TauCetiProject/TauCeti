@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import TauCeti.Analysis.PDE.HeatKernel.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 
 /-!
@@ -42,8 +38,6 @@ functions against this kernel. The complex derivative in `z` is the case `a = -c
   `(Real.gaussianDensity c (t - s) : ℂ)`.
 * `Complex.norm_cexp_neg_mul_sub_sq_le`: the Gaussian bound
   `‖exp (-(c (t - z))²)‖ ≤ exp (c² D²) exp (-(c² / 2) t²)` for `‖z‖ ≤ D`.
-* `Complex.heatKernel_one_div_four_mul_sq_eq_gaussianDensity`: identification of the
-  one-dimensional heat kernel at time `(4 c²)⁻¹` with `Real.gaussianDensity c`.
 * `Complex.differentiable_integral_gaussianKernel_smul`: integrating a bounded continuous function
   against `Complex.gaussianKernel c · z` yields an entire function of `z`.
 * `Complex.tendsto_integral_gaussianKernel_smul`: as `c → ∞`, integrating a bounded continuous
@@ -55,7 +49,7 @@ public section
 noncomputable section
 
 open Complex MeasureTheory Filter Topology Real
-open scoped ComplexConjugate Convolution
+open scoped ComplexConjugate
 
 namespace Real
 
@@ -118,9 +112,9 @@ theorem continuous_gaussianKernel (c : ℝ) (z : ℂ) :
 @[simp] theorem gaussianKernel_zero_param (t : ℝ) (z : ℂ) :
     gaussianKernel 0 t z = 0 := by simp [gaussianKernel]
 
-/-- Reflecting the complex parameter under conjugation conjugates the Gaussian kernel. -/
+/-- Conjugating the Gaussian kernel conjugates its complex parameter. -/
 @[simp] theorem gaussianKernel_conj (c t : ℝ) (z : ℂ) :
-    conj (gaussianKernel c t (conj z)) = gaussianKernel c t z := by
+    conj (gaussianKernel c t z) = gaussianKernel c t (conj z) := by
   simp [gaussianKernel, ← Complex.exp_conj]
 
 /-- At real time `s`, `Complex.gaussianKernel` reduces to the shifted real Gaussian density. -/
@@ -197,40 +191,40 @@ theorem differentiable_integral_gaussianKernel_smul {E : Type*} [NormedAddCommGr
     exact (mul_le_mul (mul_le_mul (norm_gaussianKernel_le c t (hD z hz)) hlin
       (norm_nonneg _) (by positivity)) (hB t) (norm_nonneg _) (by positivity)).trans_eq (by ring)
 
-/-- Identification of the one-dimensional heat kernel at time `(4 c²)⁻¹` with the Gaussian
-density `Real.gaussianDensity c`. -/
-theorem heatKernel_one_div_four_mul_sq_eq_gaussianDensity {c : ℝ} (hc : 0 < c) (t : ℝ) :
-    TauCeti.heatKernel (1 / (4 * c ^ 2)) t = Real.gaussianDensity c t := by
-  have hc0 : c ≠ 0 := hc.ne'
-  have hvar : 4 * π * (1 / (4 * c ^ 2)) = π / c ^ 2 := by field_simp
-  have hexp : -(t ^ 2 / (4 * (1 / (4 * c ^ 2)))) = -(c * t) ^ 2 := by field_simp
-  have hsqrt : √(4 * π * (1 / (4 * c ^ 2))) = √π / c := by
-    rw [hvar, Real.sqrt_div pi_pos.le, Real.sqrt_sq hc.le]
-  rw [TauCeti.heatKernel_apply, Real.gaussianDensity_def]
-  simp only [Module.finrank_self, Nat.cast_one, Real.norm_eq_abs, sq_abs, neg_div,
-    Real.rpow_neg (by positivity : 0 ≤ 4 * π * (1 / (4 * c ^ 2))), ← Real.sqrt_eq_rpow]
-  rw [hsqrt, hexp, inv_div]
-  ring
-
 /-- As `c → ∞`, integrating a bounded continuous function against `Complex.gaussianKernel c · 0`
 tends to `f 0`. -/
 theorem tendsto_integral_gaussianKernel_smul {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] [CompleteSpace E] {f : ℝ → E} (hf : Continuous f) {B : ℝ}
     (hB : ∀ t, ‖f t‖ ≤ B) :
     Tendsto (fun c : ℝ => ∫ t : ℝ, gaussianKernel c t 0 • f t) atTop (𝓝 (f 0)) := by
-  let g : ℝ → E := fun u => f (-u); have hg : Continuous g := hf.comp continuous_neg
-  have htime : Tendsto (fun c : ℝ => 4 * c ^ 2) atTop atTop :=
-    (tendsto_pow_atTop (by decide : 2 ≠ 0)).const_mul_atTop (by norm_num : 0 < (4 : ℝ))
-  have ht : Tendsto (fun c : ℝ => 1 / (4 * c ^ 2)) atTop (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.mpr ⟨by simpa only [one_div] using! htime.inv_tendsto_atTop,
-      (eventually_gt_atTop 0).mono fun c hc => Set.mem_Ioi.mpr (by positivity)⟩
-  have hlim := (TauCeti.tendsto_heatKernel_convolution hg.aestronglyMeasurable
-    (ae_of_all _ fun u => hB (-u)) (x₀ := 0) hg.continuousAt).comp (ht.prodMk tendsto_const_nhds)
-  simp only [g, neg_zero] at hlim
+  have hgauss_cont : Continuous (Real.gaussianDensity 1) := by unfold Real.gaussianDensity; fun_prop
+  have hgauss_int : Integrable (Real.gaussianDensity 1) := by
+    rw [Real.gaussianDensity_eq_gaussianPDFReal zero_lt_one]
+    exact ProbabilityTheory.integrable_gaussianPDFReal _ _
+  have hlim : Tendsto (fun c : ℝ => ∫ u : ℝ, Real.gaussianDensity 1 u • f (u / c)) atTop
+      (𝓝 (∫ u : ℝ, Real.gaussianDensity 1 u • f 0)) := by
+    refine tendsto_integral_filter_of_dominated_convergence
+      (fun u => Real.gaussianDensity 1 u * B)
+      (Eventually.of_forall fun c =>
+        (hgauss_cont.smul (hf.comp (continuous_id.div_const c))).aestronglyMeasurable)
+      (Eventually.of_forall fun c => ae_of_all _ fun u => by
+        rw [norm_smul, Real.norm_of_nonneg (Real.gaussianDensity_nonneg zero_le_one u)]
+        exact mul_le_mul_of_nonneg_left (hB _) (Real.gaussianDensity_nonneg zero_le_one u))
+      (hgauss_int.mul_const B)
+      (ae_of_all _ fun u => tendsto_const_nhds.smul
+        (hf.continuousAt.tendsto.comp (tendsto_const_nhds.div_atTop tendsto_id)))
+  have htarget : (∫ u : ℝ, Real.gaussianDensity 1 u • f 0) = f 0 := by
+    rw [integral_smul_const, Real.integral_gaussianDensity zero_lt_one, one_smul]
+  rw [htarget] at hlim
   refine hlim.congr' ((eventually_gt_atTop 0).mono fun c hc => ?_)
-  simp only [Function.comp_apply, convolution_def, ContinuousLinearMap.lsmul_apply, zero_sub,
-    heatKernel_one_div_four_mul_sq_eq_gaussianDensity hc, neg_neg]
-  congr 1 with t
-  rw [← Complex.ofReal_zero, gaussianKernel_ofReal, sub_zero, ← Complex.coe_smul]
+  have hpt (t : ℝ) : gaussianKernel c t 0 • f t =
+      c • (Real.gaussianDensity 1 (c * t) • f ((c * t) / c)) := by
+    rw [← Complex.ofReal_zero, gaussianKernel_ofReal, sub_zero, Complex.coe_smul,
+      Real.gaussianDensity_def, Real.gaussianDensity_def, one_mul, one_mul,
+      mul_div_cancel_left₀ _ hc.ne', mul_smul]
+  simp_rw [hpt]
+  rw [integral_smul,
+    Measure.integral_comp_mul_left (fun u : ℝ => Real.gaussianDensity 1 u • f (u / c)) c,
+    abs_of_pos (inv_pos.mpr hc), smul_smul, mul_inv_cancel₀ hc.ne', one_smul]
 
 end Complex

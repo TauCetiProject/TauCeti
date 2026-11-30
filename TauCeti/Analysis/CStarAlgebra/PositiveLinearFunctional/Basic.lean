@@ -112,7 +112,7 @@ theorem toContinuousLinearMap_smul (c : ℝ≥0) (τ : E →P[ℂ] ℂ) :
 noncomputable instance instModuleNNReal : Module ℝ≥0 (E →P[ℂ] ℂ) :=
   fast_instance% FunLike.module
 
-/-- Scaling a positive continuous functional by `t⁻¹` for `t > 0`. -/
+/-- Scaling a positive continuous functional by `t⁻¹` for `t > 0`, and by `0` when `t ≤ 0`. -/
 noncomputable def normalize (ψ : E →P[ℂ] ℂ) (t : ℝ) : E →P[ℂ] ℂ :=
   Real.toNNReal t⁻¹ • ψ
 
@@ -122,6 +122,13 @@ theorem normalize_apply (ψ : E →P[ℂ] ℂ) {t : ℝ} (ht : 0 < t) (a : E) :
     ψ.normalize t a = ((t⁻¹ : ℝ) : ℂ) * ψ a := by
   simp [normalize, NNReal.smul_def, Complex.real_smul,
     Real.coe_toNNReal _ (inv_nonneg.mpr ht.le)]
+
+/-- Normalizing a positive continuous functional by a nonpositive mass yields `0`. -/
+@[simp]
+theorem normalize_eq_zero_of_nonpos (ψ : E →P[ℂ] ℂ) {t : ℝ} (ht : t ≤ 0) :
+    ψ.normalize t = 0 := by
+  ext x
+  simp [normalize, Real.toNNReal_of_nonpos (inv_nonpos.mpr ht)]
 
 /-- Normalizing a positive functional by its positive value at `1` yields value `1` at `1`. -/
 theorem normalize_map_one [One E] (ψ : E →P[ℂ] ℂ) {t : ℝ} (ht : 0 < t)

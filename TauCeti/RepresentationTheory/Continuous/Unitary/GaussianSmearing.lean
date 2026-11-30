@@ -15,8 +15,8 @@ For a strongly continuous unitary representation `U` of `Multiplicative ℝ` on 
 product space `H` and `R : H →L[ℂ] H`, `hU.gaussianSmear hcont R c z` is the bounded operator
 `v ↦ ∫ t : ℝ, Complex.gaussianKernel c t z • U (.ofAdd t) (R (U (.ofAdd (-t)) v))`. It defines
 a locally norm-bounded strongly entire family (`differentiable_gaussianSmear_apply`,
-`locallyBounded_gaussianSmear`) satisfying `(gaussianSmear R c (conj z))⋆ = gaussianSmear R⋆ c z`
-(`star_gaussianSmear_conj`), conjugating by `U` at real times (`gaussianSmear_ofReal`), and
+`locallyBounded_gaussianSmear`) satisfying `(gaussianSmear R c z)⋆ = gaussianSmear R⋆ c (conj z)`
+(`star_gaussianSmear`), conjugating by `U` at real times (`gaussianSmear_ofReal`), and
 converging strongly to `R` at `z = 0` as `c → ∞` (`tendsto_gaussianSmear_apply`).
 
 ## Main definitions
@@ -27,7 +27,7 @@ converging strongly to `R` at `z = 0` as `c → ∞` (`tendsto_gaussianSmear_app
 
 * `ContRepresentation.IsUnitary.differentiable_gaussianSmear_apply`, `locallyBounded_gaussianSmear`,
   `opNorm_gaussianSmear_le`, `opNorm_gaussianSmear_ofReal_le`, `gaussianSmear_zero`,
-  `gaussianSmear_add`, `gaussianSmear_smul`, `star_gaussianSmear_conj`, `gaussianSmear_ofReal`,
+  `gaussianSmear_add`, `gaussianSmear_smul`, `star_gaussianSmear`, `gaussianSmear_ofReal`,
   `tendsto_gaussianSmear_apply`.
 -/
 
@@ -196,25 +196,31 @@ theorem commute_gaussianSmear_of_commute (hU : U.IsUnitary)
   congr 1 with t; rw [map_smul]; congr 1
   simpa only [mul_apply_eq_comp] using congrArg (fun Y => Y v) (hcomm t)
 
-/-- Taking the adjoint of a Gaussian-smeared operator reflects the complex parameter and takes the
-adjoint of the operator. -/
+/-- Taking the adjoint of a Gaussian-smeared operator takes the adjoint of the operator and
+conjugates the complex parameter. -/
 @[simp]
-theorem star_gaussianSmear_conj (hU : U.IsUnitary) (hcont : ∀ v, Continuous fun g => U g v)
+theorem star_gaussianSmear (hU : U.IsUnitary) (hcont : ∀ v, Continuous fun g => U g v)
     (R : H →L[ℂ] H) (c : ℝ) (z : ℂ) :
-    star (hU.gaussianSmear hcont R c (conj z)) = hU.gaussianSmear hcont (star R) c z := by
+    star (hU.gaussianSmear hcont R c z) = hU.gaussianSmear hcont (star R) c (conj z) := by
   ext v; refine ext_inner_left ℂ fun u => ?_
   rw [star_eq_adjoint, adjoint_inner_right, ← inner_conj_symm]; simp only [gaussianSmear_apply]
   rw [← innerSL_apply_apply (𝕜 := ℂ) v, ← innerSL_apply_apply (𝕜 := ℂ) u,
-    ← (innerSL ℂ v).integral_comp_comm (integrable_gaussianSmear hU hcont R c (conj z) u),
-    ← (innerSL ℂ u).integral_comp_comm (integrable_gaussianSmear hU hcont (star R) c z v),
+    ← (innerSL ℂ v).integral_comp_comm (integrable_gaussianSmear hU hcont R c z u),
+    ← (innerSL ℂ u).integral_comp_comm (integrable_gaussianSmear hU hcont (star R) c (conj z) v),
     ← integral_conj]
   congr 1 with t
+  have hstar_conj : star (U (.ofAdd t) * R * U (.ofAdd (-t))) =
+      U (.ofAdd t) * star R * U (.ofAdd (-t)) := by
+    simp only [star_mul, hU.star_eq_inv, ← ofAdd_neg, neg_neg, mul_assoc]
   simp only [innerSL_apply_apply, inner_smul_right, map_mul, Complex.gaussianKernel_conj]
-  have hstar_U (r : ℝ) : (U (.ofAdd r)).adjoint = U (.ofAdd (-r)) := by
-    rw [hU.adjoint_eq_inv, ofAdd_neg]
   congr 1
-  rw [inner_conj_symm, ← adjoint_inner_right, hstar_U, star_eq_adjoint, ← adjoint_inner_right,
-    ← adjoint_inner_right, hstar_U, neg_neg]
+  calc conj ⟪v, U (.ofAdd t) (R (U (.ofAdd (-t)) u))⟫_ℂ
+      = ⟪(U (.ofAdd t) * R * U (.ofAdd (-t))) u, v⟫_ℂ := by
+        rw [inner_conj_symm]; simp only [mul_apply_eq_comp]
+    _ = ⟪u, (star (U (.ofAdd t) * R * U (.ofAdd (-t)))) v⟫_ℂ := by
+        rw [star_eq_adjoint, adjoint_inner_right]
+    _ = ⟪u, U (.ofAdd t) ((star R) (U (.ofAdd (-t)) v))⟫_ℂ := by
+        simp only [hstar_conj, mul_apply_eq_comp]
 
 /-- At real time `s`, Gaussian smearing conjugates the `z = 0` smearing by `U_s`. -/
 theorem gaussianSmear_ofReal (hU : U.IsUnitary) (hcont : ∀ v, Continuous fun g => U g v)

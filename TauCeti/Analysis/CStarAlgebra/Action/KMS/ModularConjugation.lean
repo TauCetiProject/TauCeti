@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.GNS
 public import TauCeti.Analysis.CStarAlgebra.Action.KMS.Basic
+public import TauCeti.Analysis.CStarAlgebra.GNS.Conjugation.Basic
 public import TauCeti.Analysis.CStarAlgebra.GNS.VonNeumannAlgebra
 public import TauCeti.Analysis.InnerProductSpace.ConjOperator
-import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Analytic
 import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
 
 /-!
@@ -21,7 +22,9 @@ extends uniquely to an antiunitary involution `J₀ : H_ω ≃ₗᵢ⋆[ℂ] H_�
 (`TauCeti.CStarAction.IsKMSState.modularConjugation`). Conjugating bounded operators by `J₀` via
 `LinearIsometryEquiv.conjOperator` (`T ↦ J₀ T J₀`) satisfies `J₀ M J₀ ⊆ M'` for
 `M = ω.toPositiveLinearMap.gnsVonNeumannAlgebra`
-(`TauCeti.CStarAction.IsKMSState.conjOperator_modularConjugation_mem_commutant`). In the unital
+(`TauCeti.CStarAction.IsKMSState.conjOperator_modularConjugation_mem_commutant`). At `β = 0` it
+agrees with the tracial GNS conjugation `PositiveLinearMap.gnsConj`
+(`TauCeti.CStarAction.IsKMSState.modularConjugation_eq_gnsConj`). In the unital
 case, `J₀` fixes the cyclic GNS vector `Ω = [1]`
 (`TauCeti.CStarAction.IsKMSState.modularConjugation_gnsVector`); the reverse inclusion
 `J₀ M' J₀ ⊆ M` is proved in `TauCeti.Analysis.CStarAlgebra.Action.KMS.TomitaCommutation`.
@@ -34,6 +37,7 @@ case, `J₀` fixes the cyclic GNS vector `Ω = [1]`
 
 * `TauCeti.CStarAction.IsKMSState.modularConjugation_apply_toGNS`: `J₀ [a] = [α_{iβ/2}(a⋆)]`.
 * `TauCeti.CStarAction.IsKMSState.modularConjugation_unique`: uniqueness of `J₀`.
+* `TauCeti.CStarAction.IsKMSState.modularConjugation_eq_gnsConj`: `J₀ = gnsConj` at `β = 0`.
 * `TauCeti.CStarAction.IsKMSState.inner_modularConjugation`: `⟪J₀ u, J₀ v⟫ = ⟪v, u⟫`.
 * `TauCeti.CStarAction.IsKMSState.conjOperator_modularConjugation_mem_commutant`: `J₀ M J₀ ⊆ M'`.
 
@@ -58,11 +62,6 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
   {α : CStarAction (Multiplicative ℝ) A} {β : ℝ} {ω : A →P[ℂ] ℂ}
 
 /-! ### Construction of the modular conjugation -/
-
-/-- The classes of entire analytic elements are dense in the GNS Hilbert space. -/
-theorem denseRange_toGNS_entireAnalytic (α : CStarAction (Multiplicative ℝ) A)
-    (f : A →ₚ[ℂ] ℂ) : DenseRange (fun a : α.entireAnalytic => f.toGNS (a : A)) :=
-  f.denseRange_toGNS.comp α.dense_entireAnalytic.denseRange_subtypeVal f.toGNS.continuous
 
 /-- The pre-modular conjugation `[a] ↦ [α_{iβ/2}(a⋆)]` on the entire analytic subalgebra. -/
 private def preModularConjugation (α : CStarAction (Multiplicative ℝ) A) (β : ℝ)
@@ -208,16 +207,19 @@ theorem IsKMSState.inner_modularConjugation_left (hω : α.IsKMSState β ω)
     ⟪hω.modularConjugation u, v⟫_ℂ = ⟪hω.modularConjugation v, u⟫_ℂ := by
   simpa using hω.inner_modularConjugation u (hω.modularConjugation v)
 
+/-- At `β = 0` (tracial states), the modular conjugation equals the tracial GNS conjugation
+`PositiveLinearMap.gnsConj`. -/
+theorem IsKMSState.modularConjugation_eq_gnsConj (hω : α.IsKMSState 0 ω) :
+    hω.modularConjugation = ω.toPositiveLinearMap.gnsConj (isKMSState_zero_iff.mp hω).2 := by
+  refine (hω.modularConjugation_unique _ fun a ha => ?_).symm
+  simp [ha.star.entireExtension_apply_zero]
+
 /-- At `β = 0` (tracial states), the modular conjugation acts on every class by
 `J₀ [a] = [a⋆]`. -/
 theorem IsKMSState.modularConjugation_apply_toGNS_of_zero (hω : α.IsKMSState 0 ω) (a : A) :
     hω.modularConjugation (ω.toPositiveLinearMap.toGNS a) =
       ω.toPositiveLinearMap.toGNS (star a) := by
-  refine congrFun (Continuous.ext_on α.dense_entireAnalytic
-    (hω.modularConjugation.continuous.comp ω.toPositiveLinearMap.toGNS.continuous)
-    (ω.toPositiveLinearMap.toGNS.continuous.comp continuous_star) fun b hb => ?_) a
-  simpa [(mem_entireAnalytic.mp hb).star.entireExtension_apply_zero] using
-    hω.modularConjugation_apply_toGNS (mem_entireAnalytic.mp hb)
+  rw [hω.modularConjugation_eq_gnsConj, gnsConj_apply_toGNS]
 
 /-- For `β ≠ 0`, the modular conjugation commutes with the GNS implementing unitary group. -/
 theorem IsKMSState.modularConjugation_gnsImplementingGroup (hω : α.IsKMSState β ω)

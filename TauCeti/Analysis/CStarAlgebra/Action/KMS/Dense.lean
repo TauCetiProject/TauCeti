@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.KMS.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.CStarAlgebra.Action.GaussianSmearing
-import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Basic
 
 /-!
 # The dense analytic criterion for KMS states
@@ -158,13 +157,11 @@ theorem apply_action_of_analytic_kms {φ : A →ₚ[ℂ] ℂ} (hβ : β ≠ 0)
       φ (a * α.entireExtension b (β * I)) = φ (b * a))
     (t : Multiplicative ℝ) (a : A) : φ (α t a) = φ a := by
   let φc : A →P[ℂ] ℂ := PositiveContinuousLinearMap.ofClass φ
-  set r : ℝ := ‖(φc : A →L[ℂ] ℂ)‖
   rcases (norm_nonneg (φc : A →L[ℂ] ℂ)).eq_or_lt with hr0 | hr_pos
   · have hφc0 : (φc : A →L[ℂ] ℂ) = 0 := norm_eq_zero.mp hr0.symm
     have hφ0 (x : A) : φ x = 0 := by simpa [φc] using DFunLike.congr_fun hφc0 x
     rw [hφ0, hφ0]
-  · change 0 < r at hr_pos
-    have hψ_kms : α.IsKMSState β (φc.normalize r) := by
+  · have hψ_kms : α.IsKMSState β (φc.normalize ‖(φc : A →L[ℂ] ℂ)‖) := by
       refine isKMSState_iff_forall_isEntireAnalytic.mpr
         ⟨φc.opNorm_normalize hr_pos rfl, fun x hx y hy => ?_⟩
       rw [PositiveContinuousLinearMap.normalize_apply _ hr_pos,
