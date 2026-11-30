@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.FiberHomTransport
-public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.SelfHomTransport
+public import TauCeti.CategoryTheory.Sites.Descent.PresheafHomMap
 
 /-!
 # Transport of the fibre morphism sheaves along isomorphisms of both endpoints
@@ -20,10 +20,11 @@ is an isomorphism of sheaves with inverse the transport along `e⁻¹`, `d⁻¹`
 (`BandedMorphism.fiberHomEndpointTransportIso`), compatible with identities and composites, with
 the action of the band on sections, and with modifications, so that it is a natural isomorphism of
 functors of `X` (`BandedMorphism.fiberHomEndpointTransportNatIso`). On the diagonal `F = G`,
-`y = x`, `d = e` it is the self transport `BandedMorphism.selfHomSheafTransportIso`. When the
-fibres of `G` are groupoids, it sends the isomorphism `q : G(t) y ≅ X_T (F(t) x)` of a section to
-`G(t) d⁻¹ ≪≫ q ≪≫ X_T (F(t) e)` (`BandedMorphism.fiberHomEndpointTransport_transport`) (Olsson,
-Lemmas 31.3 and 31.4, Remark 31.5).
+`y = x`, `d = e` it is the self transport `BandedMorphism.selfHomSheafTransportIso`, which is
+defined from it. When the fibres of `G` are groupoids, it sends the isomorphism
+`q : G(t) y ≅ X_T (F(t) x)` of a section to `G(t) d⁻¹ ≪≫ q ≪≫ X_T (F(t) e)`
+(`BandedMorphism.fiberHomTransportIsoEquiv_fiberHomEndpointTransport`) (Olsson, Lemmas 31.3
+and 31.4, Remark 31.5).
 
 ## Main declarations
 
@@ -34,10 +35,10 @@ In the namespace `CategoryTheory.Pseudofunctor.BandedMorphism`:
   `fiberHomEndpointTransportIso_inv`, `fiberHomEndpointTransportIso_refl`,
   `fiberHomEndpointTransportIso_trans`, `fiberHomEndpointTransport_id`,
   `fiberHomEndpointTransport_comp`, `fiberHomEndpointTransport_equivariant`,
-  `fiberHomEndpointTransport_modification` and `fiberHomEndpointTransportIso_self`.
+  and `fiberHomEndpointTransport_modification`.
 * `fiberHomEndpointTransportNatIso e d`, with `fiberHomEndpointTransportNatIso_app`,
   `fiberHomEndpointTransportNatIso_refl` and `fiberHomEndpointTransportNatIso_trans`.
-* `fiberHomEndpointTransport_transport`, for groupoid fibres.
+* `fiberHomTransportIsoEquiv_fiberHomEndpointTransport`, for groupoid fibres.
 
 ## References
 
@@ -135,8 +136,10 @@ theorem fiberHomEndpointTransport_equivariant (X : HomCategory bF bG) (e : x ≅
   -- The band automorphism commutes with the pullback of `X_U e`, which is an isomorphism.
   have h := bG.homAct_comp_hom p ((G.map T.unop.hom.op.toLoc).toFunctor.mapIso
     ((X.obj.app (.mk (op U))).toFunctor.mapIso e)) a
-  -- As in `selfHomSheafTransport_equivariant`, the steps are chained by unification: the type of
-  -- `p` mentions `componentFunctor`, which `rw` cannot see through.
+  -- The steps are chained by unification rather than `rw`: the type of `p` mentions
+  -- `(componentFunctor bF bG U x).obj X`, which matches the section type
+  -- `(X.obj.app _).toFunctor.obj x` only after unfolding `componentFunctor`, so `rw` cannot
+  -- abstract the goal.
   exact (fiberHomEndpointTransport_hom_app X e d T _).trans <| (congrArg _ h).trans <|
     (bG.comp_homAct _ _ a).trans
       (congrArg (bG.homAct · a) (fiberHomEndpointTransport_hom_app X e d T p).symm)
@@ -151,8 +154,10 @@ theorem fiberHomEndpointTransport_modification {X Y : HomCategory bF bG} (m : X 
   rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
     fiberHomSheafFunctor_map_hom, fiberHomSheafFunctor_map_hom, fiberHomEndpointTransport_hom,
     fiberHomEndpointTransport_hom, ← presheafHomMap_id_left, ← presheafHomMap_id_left]
-  -- As in `selfHomSheafTransport_naturality`, both composites are merged by unification with
-  -- `presheafHomMap_comp`, since the middle objects agree only after unfolding.
+  -- `rw [← presheafHomMap_comp]` fails here: the middle objects
+  -- `(componentFunctor bF bG U x).obj X` and `(X.obj.app _).toFunctor.obj x` agree only after
+  -- unfolding `componentFunctor`, so both composites are merged by unification with
+  -- `presheafHomMap_comp` instead.
   refine ((presheafHomMap_comp G _ _ _ _).symm.trans ?_).trans (presheafHomMap_comp G _ _ _ _)
   rw [Category.comp_id, Category.id_comp, (m.hom.as.app (.mk (op U))).toNatTrans.naturality]
 
@@ -188,8 +193,9 @@ theorem fiberHomEndpointTransportNatIso_trans (e : x ≅ x') (e' : x' ≅ x'') (
 /-- **Endpoint transport on transported isomorphisms**: when the fibres of `G` are groupoids, the
 isomorphism `G(t) y' ≅ X_T (F(t) x')` of `T_X(e, d)(p)` is `G(t) d⁻¹ ≪≫ q ≪≫ X_T (F(t) e)`,
 where `q` is the isomorphism of `p`. -/
-theorem fiberHomEndpointTransport_transport [∀ V : C, IsGroupoid (G.obj (.mk (op V)))]
-    (X : HomCategory bF bG) (e : x ≅ x') (d : y ≅ y') (T : Over U)
+theorem fiberHomTransportIsoEquiv_fiberHomEndpointTransport
+    [∀ V : C, IsGroupoid (G.obj (.mk (op V)))] (X : HomCategory bF bG) (e : x ≅ x') (d : y ≅ y')
+    (T : Over U)
     (p : ((fiberHomSheafFunctor bF bG J U x y).obj X).obj.obj (op T)) :
     fiberHomTransportIsoEquiv x' y' X T ((fiberHomEndpointTransport X e d).hom.app (op T) p) =
       ((G.map T.hom.op.toLoc).toFunctor.mapIso d).symm ≪≫ fiberHomTransportIsoEquiv x y X T p ≪≫
@@ -204,17 +210,5 @@ theorem fiberHomEndpointTransport_transport [∀ V : C, IsGroupoid (G.obj (.mk (
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
     ((congrArg (p ≫ ·) (restrictionIso_hom_naturality T.hom X.obj e.hom)).trans
       (Category.assoc _ _ _).symm)))
-
-section Self
-
-variable {b : F.AbelianBanding J A} [F.IsPrestack J]
-
-/-- **On the diagonal**, endpoint transport is the self transport. -/
-theorem fiberHomEndpointTransportIso_self (X : HomCategory b b) (e : x ≅ x') :
-    fiberHomEndpointTransportIso X e e = selfHomSheafTransportIso X e :=
-  Iso.ext (Sheaf.hom_ext ((fiberHomEndpointTransport_hom X e e).trans
-    (selfHomSheafTransport_hom X e).symm))
-
-end Self
 
 end CategoryTheory.Pseudofunctor.BandedMorphism

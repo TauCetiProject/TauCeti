@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.EndpointTransport
+public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Fiber.HomEndpointTransport
 
 /-!
 # Checks for the endpoint transport of the fibre morphism sheaves
@@ -14,7 +14,6 @@ public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.EndpointTransp
   `X_U x`-endpoint factor.
 * The inverse sends `p` to `t^* d ≫ p ≫ t^* (X_U e⁻¹)`: both endpoint factors reverse.
 * If the sections over a slice object are empty before transport, they are empty after.
-* On the diagonal `F = G`, `d = e`, the endpoint transport is the self transport.
 -/
 
 public section
@@ -53,10 +52,5 @@ example (X : HomCategory bF bG) (e : x ≅ x') (d : y ≅ y') (T : (Over U)ᵒ�
     (h : IsEmpty (((fiberHomSheafFunctor bF bG J U x y).obj X).obj.obj T)) :
     IsEmpty (((fiberHomSheafFunctor bF bG J U x' y').obj X).obj.obj T) :=
   ⟨fun q ↦ h.false ((fiberHomEndpointTransportIso X e d).inv.hom.app T q)⟩
-
-/-- On the diagonal, the endpoint transport is the self transport, with the same inverse. -/
-example {b : F.AbelianBanding J A} [F.IsPrestack J] (X : HomCategory b b) (e : x ≅ x') :
-    (fiberHomEndpointTransportIso X e e).inv = (selfHomSheafTransportIso X e).inv := by
-  rw [fiberHomEndpointTransportIso_self]
 
 end TauCeti.Examples.EndpointTransport

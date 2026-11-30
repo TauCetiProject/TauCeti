@@ -16,6 +16,7 @@ public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.SelfHomTranspo
 * Three composable isomorphisms satisfy the cocycle equation for the transport natural
   isomorphisms.
 * The functor on the core of the fibre sends `x` to the fibre morphism sheaf functor at `x`.
+* The self transport is the endpoint transport along the same isomorphism at both endpoints.
 -/
 
 public section
@@ -68,5 +69,10 @@ example (e : x ≅ x') (f : x' ≅ x'') (g : x'' ≅ x''') :
 example (x : Core (F.obj (.mk (op U)))) :
     (selfHomSheafObjectFunctor b U).obj x = fiberHomSheafFunctor b b J U x.of x.of :=
   selfHomSheafObjectFunctor_obj x
+
+/-- The self transport is the diagonal endpoint transport, with the same inverse. -/
+example (X : HomCategory b b) (e : x ≅ x') :
+    (selfHomSheafTransportIso X e).inv = (fiberHomEndpointTransportIso X e e).inv := by
+  rw [fiberHomEndpointTransportIso_self]
 
 end TauCeti.Examples.SelfHomTransport
