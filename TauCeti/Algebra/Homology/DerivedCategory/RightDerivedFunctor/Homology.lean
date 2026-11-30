@@ -124,11 +124,6 @@ lemma isGE_rightDerivedFunctor_obj_singleFunctor_obj (X : C) :
   have : I.IsKInjective := CochainComplex.isKInjective_of_injective I 0
   let e : (singleFunctor C 0).obj X ≅ Q.obj I :=
     (singleFunctorIsoCompQ C 0).app X ≪≫ asIso (Q.map (injectiveResolution X).ι')
-  let M : CochainComplex D ℤ := (F.mapHomologicalComplex (.up ℤ)).obj I
-  have : M.IsStrictlyGE 0 := by
-    rw [CochainComplex.isStrictlyGE_iff]
-    intro i hi
-    exact F.map_isZero (I.isZero_of_isStrictlyGE 0 i hi)
   exact TStructure.t.isGE_of_iso
     (F.rightDerivedFunctor.mapIso e ≪≫ F.rightDerivedFunctorObjIso I).symm 0
 

@@ -30,16 +30,20 @@ namespace CategoryTheory.Adjunction
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
   {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{w'} D]
-  {L : C ⥤ D} {R : D ⥤ C} [L.Additive] (a : L ⊣ R)
+  {L : C ⥤ D} {R : D ⥤ C} (a : L ⊣ R)
 
-variable [PreservesFiniteLimits L] [PreservesFiniteColimits L] [TauCeti.HasKInjectiveResolutions D]
+variable [PreservesFiniteLimits L] [TauCeti.HasKInjectiveResolutions D]
 
 /-- An exact left adjoint on abelian categories induces a left adjoint on derived categories
 to the total right derived functor of its right adjoint. -/
 noncomputable def mapDerivedCategoryAdjunction :
+    letI := a.isLeftAdjoint
+    letI := L.additive_of_preserves_binary_products
     letI := a.right_adjoint_additive
     L.mapDerivedCategory ⊣ R.rightDerivedFunctor := by
-  letI := a.right_adjoint_additive
+  have := a.isLeftAdjoint
+  have := L.additive_of_preserves_binary_products
+  have := a.right_adjoint_additive
   let α := L.mapDerivedCategoryFactorsh.hom
   have : L.mapDerivedCategory.IsLeftDerivedFunctor α (HomotopyCategory.quasiIso C (.up ℤ)) :=
     Functor.isLeftDerivedFunctor_of_inverts _ _ L.mapDerivedCategoryFactorsh
@@ -54,8 +58,10 @@ noncomputable def mapDerivedCategoryAdjunction :
 
 /-- The unit of the derived adjunction is induced by the unit of the adjunction on homotopy
 categories. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma mapDerivedCategoryAdjunction_unit_fac_app (K : HomotopyCategory C (.up ℤ)) :
+    letI := a.isLeftAdjoint
+    letI := L.additive_of_preserves_binary_products
     letI := a.right_adjoint_additive
     a.mapDerivedCategoryAdjunction.unit.app (Qh.obj K) ≫
         R.rightDerivedFunctor.map (L.mapDerivedCategoryFactorsh.hom.app K) =
@@ -65,8 +71,10 @@ lemma mapDerivedCategoryAdjunction_unit_fac_app (K : HomotopyCategory C (.up ℤ
 
 /-- The counit of the derived adjunction is induced by the counit of the adjunction on
 homotopy categories. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma mapDerivedCategoryAdjunction_counit_fac_app (K : HomotopyCategory D (.up ℤ)) :
+    letI := a.isLeftAdjoint
+    letI := L.additive_of_preserves_binary_products
     letI := a.right_adjoint_additive
     L.mapDerivedCategory.map (R.rightDerivedFunctorUnith.app K) ≫
         a.mapDerivedCategoryAdjunction.counit.app (Qh.obj K) =

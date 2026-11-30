@@ -110,7 +110,11 @@ lemma mapHomotopyCategory_unit_app (K : HomologicalComplex C c) :
     letI := a.right_adjoint_additive
     (a.mapHomotopyCategory c).unit.app ((HomotopyCategory.quotient C c).obj K) =
       (HomotopyCategory.quotient C c).map ((a.mapHomologicalComplex c).unit.app K) := by
-  simp [mapHomotopyCategory, Functor.mapHomotopyCategoryFactors]
+  have := a.right_adjoint_additive
+  have hL := (L.mapHomotopyCategoryFactors c).inv_hom_id_app K
+  have hR := (R.mapHomotopyCategoryFactors c).inv_hom_id_app ((L.mapHomologicalComplex c).obj K)
+  simp only [Functor.mapHomotopyCategoryFactors_hom_app, Category.comp_id] at hL hR
+  simp [mapHomotopyCategory, hL, hR]
 
 /-- The counit of the adjunction on homotopy categories is the image of the counit on
 complexes. -/

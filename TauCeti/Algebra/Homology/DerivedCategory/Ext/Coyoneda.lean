@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
-public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 
 /-!
 # `Ext` groups as a shifted coyoneda functor
@@ -34,9 +33,7 @@ noncomputable def extFunctorObjIsoPreadditiveCoyoneda (Z : C) (n : ℕ) :
   refine NatIso.ofComponents (fun _ ↦ Ext.homAddEquiv.toAddCommGrpIso) ?_
   intro S T f
   ext x
-  exact Ext.comp_hom x (Ext.mk₀ f) (add_zero n) |>.trans <| by
-    rw [Ext.mk₀_hom, ShiftedHom.comp_mk₀]
-    rfl
+  exact (Ext.hom_comp_singleFunctor_map_shift x f).symm
 
 /-- The comparison sends an `Ext` class to its underlying shifted morphism. This is not a
 `simp` lemma: `simp` rewrites the types in its left-hand side. -/
