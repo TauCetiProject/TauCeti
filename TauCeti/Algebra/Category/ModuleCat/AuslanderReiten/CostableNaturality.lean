@@ -171,7 +171,7 @@ theorem ext1EquivDualCostableHom_apply_eq_pairing
 /-- On the stable class of a map to the dual transpose of the chosen presentation,
 the first Auslander–Reiten formula evaluates the Auslander–Reiten form on the pushout. -/
 @[simp]
-theorem ext1EquivDualCostableHom_apply
+theorem ext1EquivDualCostableHom_map_comp_inv
     (X : FinitelyPresentedStableModule.{u, max u v} A) {N : ModuleCat.{max u v} A}
     (h : IsFiniteLength R ((S).Ext1 X.obj.as N)) (ξ : (S).Ext1 X.obj.as N)
     (a : N ⟶ ModuleCat.matlisDualTranspose R E X.presentation) :
