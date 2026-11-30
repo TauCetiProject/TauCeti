@@ -35,7 +35,8 @@ differential of the tensor product of cochain complexes. That it is an isomorphi
 comes from the equivalence of all chains `C(L) ⊗ C(K) ≃ C(L ⊠ K)`
 (`TauCeti.twistedMorseChainProdEquiv`) and the decomposition of chains by Morse index: the part of
 cohomological degree `n` of `c ⊠ d` is the sum over `p` of the external products of the part of
-`c` of degree `p` and the part of `d` of degree `n - p`.
+`c` of degree `p` and the part of `d` of degree `n - p`
+(`TauCeti.twistedMorseGradingProj_twistedMorseChainProd`).
 
 This is the analogue with local coefficients of the Künneth comparison for integral Morse homology
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplexTensorIso`).
@@ -128,32 +129,6 @@ local notation "𝒫" =>
   twistedMorseComplex (hX.prod hY) (𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable)
     (L.externalTensor K) (IsMorse.comp_fst_add_comp_snd_chartedSpaceProd hf hg) hsqP
 
-omit [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] [IsManifold 𝓘(ℝ, E') ∞ N]
-  [CompactSpace N] [T2Space N] in
-include hf hg in
-/-- The external product of chains of cohomological degrees `p` and `q` has cohomological degree
-`p + q`. -/
-private theorem twistedMorseChainProd_mem {hf' : MDifferentiable 𝓘(ℝ, E) 𝓘(ℝ) f}
-    {hg' : MDifferentiable 𝓘(ℝ, E') 𝓘(ℝ) g} {p q n : ℤ} (h : p + q = n)
-    {c : (x : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (x : M))}
-    {d : (y : criticalPoints 𝓘(ℝ, E') g) → K.obj (FundamentalGroupoid.mk (y : N))}
-    (hc : c ∈ twistedMorseGrading f L p) (hd : d ∈ twistedMorseGrading g K q) :
-    twistedMorseChainProd f g L K hf' hg' c d ∈
-      twistedMorseGrading (E := E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (L.externalTensor K) n := by
-  rw [mem_twistedMorseGrading_iff]
-  intro P hP
-  obtain ⟨⟨a, b⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f g hf' hg').symm.surjective P
-  rw [manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
-    (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num))] at hP
-  rw [twistedMorseChainProd_apply]
-  by_cases ha : (manifoldMorseIndex 𝓘(ℝ, E) f a : ℤ) = -p
-  -- The fibre of `L ⊠ K` at `(a, b)` is a tensor product only up to unfolding, so its zero is
-  -- the zero of the tensor product only by `rfl`.
-  · rw [mem_twistedMorseGrading_iff.1 hd b (by push_cast at hP; omega), TensorProduct.tmul_zero]
-    rfl
-  · rw [mem_twistedMorseGrading_iff.1 hc a ha, TensorProduct.zero_tmul]
-    rfl
-
 variable {hXs hYs hf hg 𝔬 𝔬' L K hsqL hsqK}
 
 /-! ### The comparison in each degree -/
@@ -170,8 +145,9 @@ private def toProdBilin (p q n : ℤ) (h : p + q = n) :
         -- Terms mentioning the product field cannot be rewritten, since its tangent spaces are
         -- those of the product model, so the steps are chained with `Eq.trans`.
         (twistedMorseComplexToChains_ofChains n _).trans (twistedMorseGradingProj_of_mem
-          (twistedMorseChainProd_mem hf hg L K h (twistedMorseComplexToChains_mem p c)
-            (twistedMorseComplexToChains_mem q d)))⟩
+          (twistedMorseChainProd_mem_twistedMorseGrading L K (hf.contMDiff.of_le (by norm_num))
+            (hg.contMDiff.of_le (by norm_num)) h (twistedMorseComplexToChains_mem p c)
+              (twistedMorseComplexToChains_mem q d)))⟩
 
 variable (hXs hYs hf hg 𝔬 𝔬' L K hsqL hsqK) in
 /-- The comparison map from the tensor product of the Morse complexes with coefficients in `L` and
@@ -242,42 +218,6 @@ private def fromProd (n : ℤ) : (𝒫).X n ⟶ (𝒦 ⊗ ℒ).X n :=
 
 /-! ### The comparison is an isomorphism in each degree -/
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, E') ∞ N] [CompactSpace N] [T2Space N] in
-include hf hg in
-/-- The external product of chains, decomposed by Morse index: the sum over the degrees `p` of
-the external products of the parts of `c` of degree `p` and of `d` of degree `n - p` is the part of
-`c ⊠ d` of degree `n`. -/
-private theorem sum_twistedMorseChainProd_gradingProj {hf' : MDifferentiable 𝓘(ℝ, E) 𝓘(ℝ) f}
-    {hg' : MDifferentiable 𝓘(ℝ, E') 𝓘(ℝ) g} (n : ℤ)
-    (c : (x : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (x : M)))
-    (d : (y : criticalPoints 𝓘(ℝ, E') g) → K.obj (FundamentalGroupoid.mk (y : N))) :
-    ∑ p ∈ degreeSet hf,
-        twistedMorseChainProd f g L K hf' hg' (twistedMorseGradingProj f L p c)
-          (twistedMorseGradingProj g K (n - p) d) =
-      DFunLike.coe (twistedMorseGradingProj (E := E × E') (f ∘ Prod.fst + g ∘ Prod.snd)
-        (L.externalTensor K) n) (twistedMorseChainProd f g L K hf' hg' c d) := by
-  funext P
-  obtain ⟨⟨a, b⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f g hf' hg').symm.surjective P
-  refine Eq.trans ?_ (twistedMorseGradingProj_apply n _ _).symm
-  rw [manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
-    (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num)),
-    twistedMorseChainProd_apply, Finset.sum_apply]
-  simp only [twistedMorseChainProd_apply, twistedMorseGradingProj_apply]
-  -- Only the degree `p = -ind a` contributes. The sum is taken in the fibre of `L ⊠ K` at
-  -- `(a, b)`, which is a tensor product of fibres only up to unfolding, so the summands are named
-  -- explicitly and the steps are chained with `Eq.trans`.
-  refine (Finset.sum_eq_single_of_mem (f := fun p : ℤ ↦
-    (if (manifoldMorseIndex 𝓘(ℝ, E) f a : ℤ) = -p then c a else 0) ⊗ₜ[S]
-      (if (manifoldMorseIndex 𝓘(ℝ, E') g b : ℤ) = -(n - p) then d b else 0))
-    (-(manifoldMorseIndex 𝓘(ℝ, E) f a : ℤ)) (neg_mem_degreeSet a) fun p _ hp ↦ ?_).trans ?_
-  · rw [ite_eq_right (by omega), TensorProduct.zero_tmul]
-  · rw [ite_eq_left (by omega)]
-    by_cases hab : (manifoldMorseIndex 𝓘(ℝ, E) f a + manifoldMorseIndex 𝓘(ℝ, E') g b : ℤ) = -n
-    · rw [ite_eq_left (by omega)]
-      exact (ite_eq_left (by push_cast; omega)).symm
-    · rw [ite_eq_right (by omega), TensorProduct.tmul_zero]
-      exact (ite_eq_right (by push_cast; omega)).symm
-
 /-- Decomposing by Morse index the tensor product of the chains of an element of degree `p` and of
 an element of degree `q`, the only part is the summand of degrees `p` and `q`. -/
 private theorem ιTensorObj_tmul_fromChains_toChains {p q q' n : ℤ} (h : p + q = n)
@@ -316,8 +256,9 @@ private theorem toChains_toProd_fromTensorChains (n : ℤ)
     refine (Finset.sum_congr rfl fun p _ ↦ (toChains_toProd_ιTensorObj_tmul _ _ _ _ _ _).trans
       (by rw [twistedMorseComplexToChains_ofChains, twistedMorseComplexToChains_ofChains])).trans
         ?_
-    exact (sum_twistedMorseChainProd_gradingProj (hf := hf) (hg := hg) n c d).trans
-      (congrArg _ (TensorProduct.lift.tmul _ _).symm)
+    exact (twistedMorseGradingProj_twistedMorseChainProd L K (hf.contMDiff.of_le (by norm_num))
+      (hg.contMDiff.of_le (by norm_num)) neg_mem_degreeSet n c d).symm.trans
+        (congrArg _ (TensorProduct.lift.tmul _ _).symm)
   | add x y hx hy =>
     rw [map_add, map_add]
     exact (map_add _ _ _).trans ((congrArg₂ (· + ·) hx hy).trans (by rw [← map_add, ← map_add]))

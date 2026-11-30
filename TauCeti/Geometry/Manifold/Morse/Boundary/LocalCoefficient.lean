@@ -550,6 +550,7 @@ noncomputable def _root_.TauCeti.twistedMorseGradingProj (n : ℤ) :
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- The projection onto degree `n` keeps the value of a chain at a critical point of Morse index
 `-n` and replaces the other values by zero. -/
+@[simp]
 theorem _root_.TauCeti.twistedMorseGradingProj_apply (n : ℤ)
     (c : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M)))
     (p : criticalPoints 𝓘(ℝ, E) f) :
