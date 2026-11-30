@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Rectifiable.Integral
-public import TauCeti.Analysis.Distribution.Flat.SimplexPushforward
+public import TauCeti.Analysis.Distribution.Flat.Simplex.Pushforward
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.InnerProductSpace.NormDet
 import TauCeti.Analysis.Distribution.Rectifiable.CubicalGrid
-import TauCeti.Analysis.Distribution.Flat.SimplexBoundary
+import TauCeti.Analysis.Distribution.Flat.Simplex.Boundary
 
 /-!
 # Integer rectifiability of top-dimensional Lipschitz simplex currents
