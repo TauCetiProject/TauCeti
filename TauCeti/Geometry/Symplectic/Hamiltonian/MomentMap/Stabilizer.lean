@@ -128,7 +128,7 @@ private theorem eq_of_forall_apply_eq [FaithfulSMul G M] [SigmaCompactSpace M] {
   -- So `g'⁻¹ g` fixes `x` with derivative the identity, and it is `1`.
   have h1 : tangentRepresentation hd (g'⁻¹ * g) = 1 := by
     rw [map_mul, hρ, ← map_mul, inv_mul_cancel, map_one]
-  rw [tangentRepresentation_apply] at h1
+  rw [tangentRepresentation_apply, ContinuousLinearMap.one_def] at h1
   have := eq_one_of_mfderiv_eq_id I' I (p := x) (g'⁻¹ * g).property h1
   exact (inv_mul_eq_one.1 (Subtype.ext this)).symm
 
