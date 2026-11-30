@@ -30,8 +30,8 @@ half-spinors (`Orientation.HalfSpinModel.quadraticTwoForm_toPositiveHalfSpinors_
 polarization `q'(ψ, φ) = q(ψ + φ) - q(ψ) - q(φ)`, which is the real derivative of `q`
 (`TauCeti.SeibergWitten.hasFDerivAt_quadraticTwoForm`), is a real-bilinear map
 `S⁺ × S⁺ → ⋀² V` (`Orientation.HalfSpinModel.quadraticTwoFormPolarL`), equivariant in the same way
-(`Orientation.HalfSpinModel.quadraticTwoFormPolarL_smul_smul`). On the diagonal `q' = 2 q`, so `q`
-is a smooth map of the underlying real vector spaces
+(`Orientation.HalfSpinModel.quadraticTwoFormPolarL_smul_smul`). Since `q` is smooth
+(`TauCeti.SeibergWitten.contDiff_quadraticTwoForm`), so is the equivariant map
 (`Orientation.HalfSpinModel.contDiff_quadraticTwoFormHom`).
 
 **The bundle maps.** An equivariant map of model fibres descends to the associated bundles
@@ -195,23 +195,20 @@ theorem quadraticTwoFormHom_apply (ψ : o.HalfSpinModel hQ b ρ hρ 1) :
       (quadraticTwoForm o ρ hkl (toPositiveHalfSpinors o hQ b ρ hρ ψ) : ⋀[ℝ]^2 V) :=
   (rfl)
 
-/-- The model quadratic two-form is half the model polarization on the diagonal. -/
-theorem quadraticTwoFormHom_eq_smul_quadraticTwoFormPolarL (ψ : o.HalfSpinModel hQ b ρ hρ 1) :
-    quadraticTwoFormHom o hQ b ρ hρ ψ = (2 : ℝ)⁻¹ • quadraticTwoFormPolarL o hQ b ρ hρ ψ ψ := by
-  apply (toExteriorPower (hQ := hQ) (b := b)).injective
-  rw [quadraticTwoFormHom_apply, LinearIsometryEquiv.apply_symm_apply, map_smul,
-    toExteriorPower_quadraticTwoFormPolarL_self, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+/-- The model quadratic two-form is `q(ψ)`, read through `toPositiveHalfSpinors`. -/
+@[simp]
+theorem toExteriorPower_quadraticTwoFormHom_apply (ψ : o.HalfSpinModel hQ b ρ hρ 1) :
+    toExteriorPower (quadraticTwoFormHom o hQ b ρ hρ ψ) =
+      (quadraticTwoForm o ρ hkl (toPositiveHalfSpinors o hQ b ρ hρ ψ) : ⋀[ℝ]^2 V) := by
+  rw [quadraticTwoFormHom_apply, LinearIsometryEquiv.apply_symm_apply]
 
 /-- The model quadratic two-form is a smooth map of the underlying real vector spaces. -/
 theorem contDiff_quadraticTwoFormHom {n : WithTop ℕ∞} :
-    ContDiff ℝ n (quadraticTwoFormHom o hQ b ρ hρ) := by
-  have h : ⇑(quadraticTwoFormHom o hQ b ρ hρ) =
-      fun ψ ↦ (2 : ℝ)⁻¹ • quadraticTwoFormPolarL o hQ b ρ hρ ψ ψ :=
-    funext quadraticTwoFormHom_eq_smul_quadraticTwoFormPolarL
-  rw [h]
-  exact ((contDiff_const (c := (2 : ℝ)⁻¹)).smul
-    ((quadraticTwoFormPolarL o hQ b ρ hρ).isBoundedBilinearMap.contDiff.comp
-      (contDiff_id.prodMk contDiff_id)))
+    ContDiff ℝ n (quadraticTwoFormHom o hQ b ρ hρ) :=
+  ((toExteriorPower (hQ := hQ) (b := b)).symm.toLinearIsometry.comp
+    (Submodule.subtypeₗᵢ _)).toContinuousLinearMap.contDiff.comp
+      ((contDiff_quadraticTwoForm o ρ hkl).comp
+        ((toPositiveHalfSpinors o hQ b ρ hρ).toContinuousLinearEquiv.contDiff.restrict_scalars ℝ))
 
 end Orientation.HalfSpinModel
 
@@ -296,7 +293,7 @@ theorem twoFormEquiv_quadraticTwoForm (s : SpinCStructure F E 4) {x : X}
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
   apply (s.twoFormEquiv hQ b x).symm.injective
   rw [LinearEquiv.symm_apply_apply, AssociatedBundle.map_mk, twoFormEquiv_symm_mk,
-    quadraticTwoForm_mk, quadraticTwoFormHom_apply, LinearIsometryEquiv.apply_symm_apply]
+    quadraticTwoForm_mk, toExteriorPower_quadraticTwoFormHom_apply]
 
 section Smooth
 
