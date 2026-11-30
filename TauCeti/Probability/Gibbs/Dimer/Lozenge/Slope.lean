@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Height
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Basic
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Compact
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cylinder
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
 
@@ -36,6 +37,10 @@ The edge densities, hence the slope, are additive and homogeneous in `μ`
 `TauCeti.lozengeSlope_smul`), hence affine on probability measures, and they are weakly continuous
 on probability measures, since they evaluate clopen cylinder events
 (`TauCeti.continuous_lozengeEdgeDensity`, `TauCeti.continuous_lozengeSlope`).
+
+For every `p`, the slope fibre of the invariant lozenge Gibbs measures over `p` is weakly compact
+(`TauCeti.isCompact_setOf_mem_lozengeGibbsInvariant_lozengeSlope_eq`) and convex
+(`TauCeti.convex_setOf_mem_lozengeGibbsInvariant_lozengeSlope_eq`).
 
 ## References
 
@@ -350,5 +355,31 @@ theorem lozengeSlope_add_smul (μ ν : Measure (TriEdge → Bool)) [IsFiniteMeas
 theorem continuous_lozengeSlope :
     Continuous fun μ : ProbabilityMeasure (TriEdge → Bool) => lozengeSlope μ :=
   (continuous_lozengeEdgeDensity 0).prodMk (continuous_lozengeEdgeDensity 1)
+
+/-! ### Slope fibres -/
+
+/-- **The slope fibres are weakly compact.** For every `p`, the invariant lozenge Gibbs probability
+measures of slope `p` form a weakly compact set: a closed subset of the compact set
+`𝒢_inv`, the slope being continuous. -/
+theorem isCompact_setOf_mem_lozengeGibbsInvariant_lozengeSlope_eq (p : ℝ × ℝ) :
+    IsCompact {μ : ProbabilityMeasure (TriEdge → Bool) |
+      (μ : Measure (TriEdge → Bool)) ∈ lozengeGibbsInvariant ∧ lozengeSlope μ = p} :=
+  isCompact_setOf_mem_lozengeGibbsInvariant.inter_right
+    (isClosed_eq continuous_lozengeSlope continuous_const)
+
+/-- **The slope fibres are convex.** For every `p`, the invariant lozenge Gibbs measures of slope
+`p` form a convex set: the slope is affine on probability measures. -/
+theorem convex_setOf_mem_lozengeGibbsInvariant_lozengeSlope_eq (p : ℝ × ℝ) :
+    Convex ℝ≥0∞
+      {μ : Measure (TriEdge → Bool) | μ ∈ lozengeGibbsInvariant ∧ lozengeSlope μ = p} := by
+  intro μ hμ ν hν a b ha hb hab
+  refine ⟨convex_lozengeGibbsInvariant hμ.1 hν.1 ha hb hab, ?_⟩
+  have := (mem_lozengeGibbsInvariant_iff.1 hμ.1).1.isProbabilityMeasure
+  have := (mem_lozengeGibbsInvariant_iff.1 hν.1).1.isProbabilityMeasure
+  lift a to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_self_add)
+  lift b to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
+  have hab' : (a : ℝ) + b = 1 := by exact_mod_cast hab
+  rw [Measure.coe_nnreal_smul, Measure.coe_nnreal_smul, lozengeSlope_add_smul, hμ.2, hν.2,
+    ← add_smul, hab', one_smul]
 
 end TauCeti
