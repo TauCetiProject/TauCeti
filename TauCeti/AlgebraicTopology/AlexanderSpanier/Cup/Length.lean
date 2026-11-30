@@ -45,7 +45,7 @@ input of the cup-length bound for flows with a Lyapunov function on compact spac
 * `TauCeti.AlexanderSpanier.one_le_cupLength_of_ne_zero`: a nonzero class of positive degree
   gives cup length at least one.
 * `TauCeti.AlexanderSpanier.cupLength_le_cupLength_of_injective`: a continuous map `Y → X` whose
-  pullback is injective in every degree gives `cl(X) ≤ cl(Y)`.
+  pullback is injective in every positive degree gives `cl(X) ≤ cl(Y)`.
 
 ## References
 
@@ -162,6 +162,13 @@ theorem IsPositiveDegreeCupProduct.exists_factors {n d : ℕ} {x : cohomology R 
     | zero => exact subset_union_left
     | succ j => exact (subset_iUnion (fun k ↦ U k.succ) j).trans subset_union_right
 
+/-- A product of positive-degree classes has positive degree. -/
+theorem IsPositiveDegreeCupProduct.degree_ne_zero {n d : ℕ} {x : cohomology R X Λ d}
+    (hx : IsPositiveDegreeCupProduct R X Λ n x) : d ≠ 0 := by
+  cases hx with
+  | single hp a => exact hp
+  | cup hp h a _ => omega
+
 /-- The pullback of a product of `n` positive-degree classes along a continuous map is a product
 of `n` positive-degree classes, the pullbacks of the factors. -/
 theorem IsPositiveDegreeCupProduct.cohomologyMap {Y : Type u} [TopologicalSpace Y] (f : C(Y, X))
@@ -174,14 +181,14 @@ theorem IsPositiveDegreeCupProduct.cohomologyMap {Y : Type u} [TopologicalSpace 
     exact .cup hp h _ ih
 
 /-- **Monotonicity of the cup length.** If pulling back along a continuous map `f : Y → X` is
-injective on the cohomology of `X` in every degree, then the cup length of `X` is at most that of
-`Y`: the pullback of a nonzero product of positive-degree classes is a nonzero product of the same
-length. -/
+injective on the cohomology of `X` in every positive degree, then the cup length of `X` is at most
+that of `Y`: the pullback of a nonzero product of positive-degree classes is a nonzero product of
+the same length. -/
 theorem cupLength_le_cupLength_of_injective {Y : Type u} [TopologicalSpace Y] (f : C(Y, X))
-    (hf : ∀ d, Function.Injective (AlexanderSpanier.cohomologyMap R Λ f d).hom) :
+    (hf : ∀ d, d ≠ 0 → Function.Injective (AlexanderSpanier.cohomologyMap R Λ f d).hom) :
     cupLength R X Λ ≤ cupLength R Y Λ :=
   cupLength_le_iff.2 fun _ d _ hx hx0 ↦
-    le_cupLength (hx.cohomologyMap f) ((map_ne_zero_iff _ (hf d)).2 hx0)
+    le_cupLength (hx.cohomologyMap f) ((map_ne_zero_iff _ (hf d hx.degree_ne_zero)).2 hx0)
 
 end CupLength
 

@@ -93,12 +93,8 @@ private theorem injective_cohomologyMap_inclusion_setOf_forall_apply_mem {R : Ty
   let e : C(S, S') :=
     ⟨fun x ↦ ⟨⟨x, setOf_forall_apply_mem_subset x.property⟩, x.property⟩, by fun_prop⟩
   let e' : C(S', S) := ⟨fun x ↦ ⟨x, x.property⟩, by fun_prop⟩
-  have he : (cohomologyMap R Λ e n ≫ cohomologyMap R Λ e' n) = 𝟙 _ := by
-    rw [← cohomologyMap_comp, ← cohomologyMap_id]
-    exact congrArg (cohomologyMap R Λ · n) (ContinuousMap.ext fun _ ↦ rfl)
   have hinj : Function.Injective (cohomologyMap R Λ e n).hom :=
-    Function.LeftInverse.injective (g := (cohomologyMap R Λ e' n).hom) fun c ↦ by
-      rw [← ConcreteCategory.comp_apply, he, CategoryTheory.id_apply]
+    injective_cohomologyMap_of_comp_eq_id (g := e') (ContinuousMap.ext fun _ ↦ rfl) n
   have hfac : ContinuousMap.inclusion (setOf_forall_apply_mem_subset (ϕ := ϕ) (P := P)) =
       (ContinuousMap.subtypeVal S').comp e :=
     ContinuousMap.ext fun _ ↦ rfl
@@ -137,7 +133,7 @@ theorem cupLength_add_one_le_encard_setOf_mem_and_forall_apply_eq {R : Type w} [
   -- The cup-length bound for the flow on `S`, with rest points sent injectively into `P`.
   calc cupLength R P Λ + 1 ≤ cupLength R S Λ + 1 := by
         gcongr
-        exact cupLength_le_cupLength_of_injective ι hinj
+        exact cupLength_le_cupLength_of_injective ι fun d _ ↦ hinj d
     _ ≤ {x | ∀ t, ϕ.restrict hS t x = x}.encard :=
         cupLength_add_one_le_encard (R := R) (Λ := Λ) hWc.domRestrict fun (x : S) t ht hne ↦
           hW x x.property t ht fun h ↦ hne (Subtype.ext h)
