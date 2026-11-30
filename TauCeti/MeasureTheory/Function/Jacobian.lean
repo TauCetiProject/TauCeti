@@ -44,6 +44,9 @@ bound on `|det Dg|` or on `‖Dg‖ ^ n` along `f '' s`
 (`MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn`,
 `MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn_of_norm_fderiv_le`).
 
+A differentiable bijection of the whole space with `|det f'| = 1` preserves `μ`
+(`Differentiable.measurePreserving_of_abs_det_fderiv_eq_one`).
+
 Such a pushforward bound `μ.map f ≤ C • ν` gives the `eLpNorm` estimate for precomposition with
 `f` (`MeasureTheory.eLpNorm_comp_le_of_map_le_smul`). For a change of variables no upper bound on
 the Jacobian is needed, but a Jacobian that may vanish gives no such bound. On a measurable set `s`
@@ -83,6 +86,8 @@ a permutation of the vertices of a simplex, acts on integrals over it.
   differentiable on an open set `s` and mapping it into `t`, with `μ` on `t` as the target.
 * `MeasureTheory.map_addHaar_le_smul_of_leftInverse`: the pushforward `μ.map f` is at most `J • μ`
   when `f` admits a differentiable left inverse `g` with `|det (fderiv ℝ g)| ≤ J`.
+* `Differentiable.measurePreserving_of_abs_det_fderiv_eq_one`: a differentiable bijection with
+  Jacobian determinant `± 1` preserves `μ`.
 * `MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn`,
   `MeasureTheory.map_restrict_le_smul_restrict_of_leftInvOn_of_norm_fderiv_le`: pushforward bounds
   on `s` for an almost-everywhere measurable `f` from a differentiable left inverse `g` on an open
@@ -210,6 +215,17 @@ theorem map_addHaar_le_smul_of_leftInverse {g : E → E} {J : ℝ} (hf : AEMeasu
     _ ≤ ∫⁻ _ in t, ENNReal.ofReal J ∂μ :=
         setLIntegral_mono' ht fun y _ ↦ ENNReal.ofReal_le_ofReal (hJ y)
     _ = (ENNReal.ofReal J • μ) t := by simp
+
+/-- **A differentiable bijection with Jacobian determinant `± 1` preserves volume**, that is,
+every additive Haar measure. -/
+theorem _root_.Differentiable.measurePreserving_of_abs_det_fderiv_eq_one
+    (hf : Differentiable ℝ f) (hb : Function.Bijective f)
+    (hdet : ∀ x, |(fderiv ℝ f x).det| = 1) : MeasurePreserving f μ μ := by
+  refine ⟨hf.continuous.measurable, ?_⟩
+  simpa [hdet, hb.surjective.range_eq] using
+    map_withDensity_abs_det_fderiv_eq_addHaar μ (s := univ) (f' := fderiv ℝ f)
+      MeasurableSet.univ.nullMeasurableSet
+      (fun x _ ↦ (hf x).hasFDerivAt.hasFDerivWithinAt) hb.injective.injOn
 
 /-- **Pushforward bound from a differentiable left inverse.** If `f` is almost everywhere
 measurable on `s`, `g` is differentiable on an open set `t`, `f` maps `s` into `t` with
