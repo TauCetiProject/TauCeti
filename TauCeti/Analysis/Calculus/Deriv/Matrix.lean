@@ -41,9 +41,10 @@ again differentiated entrywise. Their entries may lie in any normed algebra over
 field, not necessarily commutative. Combining them differentiates the real quadratic form
 `Re ⟪w, C w⟫` along real curves over `RCLike 𝕜`
 (`Matrix.hasDerivAt_re_star_dotProduct_mulVec_of_entries`). For a symmetric matrix at the
-evaluation point, the two vector-derivative terms agree
-(`Matrix.IsSymm.hasDerivAt_dotProduct_mulVec_self`), as in the energy identity for symmetric
-hyperbolic systems (F. John, *Partial Differential Equations*, 1982, Ch. 5, §3(a)).
+evaluation point over a commutative normed algebra, the two vector-derivative terms
+agree
+(`Matrix.IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries`), as in the energy identity for
+symmetric hyperbolic systems (F. John, *Partial Differential Equations*, 1982, Ch. 5, §3(a)).
 -/
 
 public section
@@ -107,12 +108,12 @@ theorem hasDerivAt_mulVec_of_entries {𝕜 𝔸 ι κ : Type*} [NontriviallyNorm
 
 section QuadraticForm
 
-variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι]
-  {M : 𝕜 → Matrix ι ι 𝕜} {M' : Matrix ι ι 𝕜}
-  {u : 𝕜 → ι → 𝕜} {u' : ι → 𝕜} {t : 𝕜}
+variable {𝕜 𝔸 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι]
+  {M : 𝕜 → Matrix ι ι 𝔸} {M' : Matrix ι ι 𝔸}
+  {u : 𝕜 → ι → 𝔸} {u' : ι → 𝔸} {t : 𝕜}
 
 /-- The derivative of a matrix quadratic form with varying coefficients and argument. -/
-theorem hasDerivAt_dotProduct_mulVec_self
+theorem hasDerivAt_dotProduct_mulVec_self_of_entries [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
     (hM : ∀ i j, HasDerivAt (fun s ↦ M s i j) (M' i j) t)
     (hu : HasDerivAt u u' t) :
     HasDerivAt (fun s ↦ u s ⬝ᵥ (M s *ᵥ u s))
@@ -120,14 +121,15 @@ theorem hasDerivAt_dotProduct_mulVec_self
   simpa only [dotProduct_add, add_assoc] using hu.dotProduct (hasDerivAt_mulVec_of_entries hM hu)
 
 /-- Symmetry combines the two terms from differentiating the argument of the quadratic form. -/
-theorem IsSymm.hasDerivAt_dotProduct_mulVec_self (hS : (M t).IsSymm)
+theorem IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries [NormedCommRing 𝔸]
+    [NormedAlgebra 𝕜 𝔸] (hS : (M t).IsSymm)
     (hM : ∀ i j, HasDerivAt (fun s ↦ M s i j) (M' i j) t)
     (hu : HasDerivAt u u' t) :
     HasDerivAt (fun s ↦ u s ⬝ᵥ (M s *ᵥ u s))
       (u t ⬝ᵥ (M' *ᵥ u t) + 2 * (u t ⬝ᵥ (M t *ᵥ u'))) t := by
   have hswap := hS.dotProduct_mulVec_comm (x := u') (y := u t)
   simpa only [hswap, two_mul, add_left_comm, add_assoc] using
-    Matrix.hasDerivAt_dotProduct_mulVec_self hM hu
+    Matrix.hasDerivAt_dotProduct_mulVec_self_of_entries hM hu
 
 end QuadraticForm
 
