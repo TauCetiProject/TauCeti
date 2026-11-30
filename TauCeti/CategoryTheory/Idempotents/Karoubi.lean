@@ -75,6 +75,18 @@ instance : PreservesColimitsOfSize.{w, w'} (toKaroubi C) where
 
 end Idempotents
 
+/-- The inclusion of the canonical retract is the Karoubi decomposition inclusion. -/
+@[simp]
+theorem Idempotents.Karoubi.retract_i_eq_decompId_i (P : Karoubi C) :
+    P.retract.i = P.decompId_i :=
+  rfl
+
+/-- The projection of the canonical retract is the Karoubi decomposition projection. -/
+@[simp]
+theorem Idempotents.Karoubi.retract_r_eq_decompId_p (P : Karoubi C) :
+    P.retract.r = P.decompId_p :=
+  rfl
+
 /-- If `i` is a retract of the image of `a : A ⟶ B` under `toKaroubi`, then for every
 `h : P ⟶ P'` there is `k : A ⟶ P'.X` such that the span `(i, h)` is a retract of the image of the
 span `(a, k)`, with `P'` a retract of `P'.X` by `Karoubi.decompId`. -/

@@ -42,6 +42,8 @@ differences of the remaining columns.
 * `Matrix.det_eq_add_of_row_eq_add`: additivity of the determinant in one row, for matrices that
   agree in every other row.
 * `Matrix.det_sum_unique`: the determinant of a matrix on `m ⊕ n`, for singletons `m` and `n`.
+* `Matrix.det_transpose_of_cons_cons`: the determinant of the `2 × 2` matrix with columns `u` and
+  `v` is `u₀ v₁ - u₁ v₀`.
 * `Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_eq_zero`: the alternating sum of the maximal
   minors of a matrix with `n + 2` rows and `n + 1` columns whose rows sum to `1` vanishes.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
@@ -50,6 +52,8 @@ differences of the remaining columns.
   sum, over the choices of one summand in each row, of the determinants of the resulting matrices.
 * `Matrix.det_submatrix_ne_zero_of_map`: a minor whose image under a ring homomorphism is nonzero
   is nonzero, and `Matrix.det_submatrix_map_ne_zero_iff` is the converse for an injective one.
+* `Matrix.exists_isUnit_det_row_eq`: any row with a unit entry extends to a matrix with unit
+  determinant.
 * `Matrix.isUnit_det_mul_add_one_sub`: for an idempotent `P` commuting with an invertible `g`,
   the matrix `P * g + 1 - P` has invertible determinant.
 * `Matrix.isUnit_det_map_intCast`: an integer matrix with nonzero determinant has unit
@@ -94,6 +98,12 @@ end Matrix
 namespace Matrix
 
 variable {R : Type*} [CommRing R] {n : ℕ}
+
+/-- The determinant of the `2 × 2` matrix with columns `u` and `v` is `u₀ v₁ - u₁ v₀`. -/
+theorem det_transpose_of_cons_cons (u v : Fin 2 → R) :
+    (of ![u, v])ᵀ.det = u 0 * v 1 - u 1 * v 0 := by
+  rw [det_transpose, det_fin_two]
+  simp only [of_apply, cons_val_zero, cons_val_one]
 
 /-- **The alternating sum of the maximal minors of a matrix whose rows sum to one vanishes.** If
 every row of a matrix `B` with `n + 2` rows and `n + 1` columns sums to `1`, then deleting the row
@@ -210,6 +220,19 @@ theorem det_of_sum_rows {ι R : Type*} {κ : ι → Type*} [Fintype ι] [Decidab
   rw [hrow] at key
   exact key
 
+/-- **Completing a row with a unit entry to a matrix with unit determinant.** If `f j₀` is a unit
+in `R`, then `f` is row `i₀` of a square matrix over `R` with unit determinant. -/
+theorem exists_isUnit_det_row_eq {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    (i₀ : ι) {f : ι → R} {j₀ : ι} (hj₀ : IsUnit (f j₀)) :
+    ∃ A : Matrix ι ι R, IsUnit A.det ∧ A i₀ = f := by
+  let M : Matrix ι ι R := (1 : Matrix ι ι R).updateRow j₀ f
+  have hsum : (∑ k, f k • (1 : Matrix ι ι R) k) = f := by ext m; simp [Matrix.one_apply]
+  have hMdet : M.det = f j₀ := by
+    simpa [M, hsum] using det_updateRow_sum (1 : Matrix ι ι R) j₀ f
+  refine ⟨M.submatrix (Equiv.swap i₀ j₀) id, ?_, by ext m; simp [M]⟩
+  rw [det_permute, hMdet]
+  exact ((Int.castRingHom R).isUnit_map (Units.isUnit _)).mul hj₀
+
 /-- For an idempotent matrix `P` commuting with an invertible matrix `g`, the matrix
 `P * g + 1 - P`, which acts as `g` on the range of `P` and as the identity on that of `1 - P`, has
 invertible determinant. -/
@@ -232,6 +255,22 @@ theorem det_updateRow_one {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     (k : n) (v : n → R) :
     ((1 : Matrix n n R).updateRow k v).det = v k := by
   rw [← Matrix.cramer_transpose_apply, Matrix.transpose_one, Matrix.cramer_one, one_apply_eq_self]
+
+/-- Replacing the top-left entry by `z` makes the determinant affine in `z`, with the
+determinant of the complementary minor as its slope. -/
+theorem det_updateRow_zero_update_zero {R : Type*} [CommRing R] {n : ℕ}
+    (A : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (z : R) :
+    (A.updateRow 0 (Function.update (A 0) 0 z)).det =
+      z * (A.submatrix Fin.succ Fin.succ).det +
+        (A.updateRow 0 (Function.update (A 0) 0 0)).det := by
+  have hentry (v : R) (j : Fin n) : Function.update (A 0) 0 v j.succ = A 0 j.succ :=
+    Function.update_of_ne (Fin.succ_ne_zero j) v (A 0)
+  rw [det_succ_row_zero (A.updateRow 0 (Function.update (A 0) 0 z)),
+    det_succ_row_zero (A.updateRow 0 (Function.update (A 0) 0 0)),
+    Fin.sum_univ_succ, Fin.sum_univ_succ]
+  simp only [← Fin.succAbove_zero, submatrix_updateRow_succAbove]
+  simp only [Fin.succAbove_zero, updateRow_self, Function.update_self, hentry, Fin.val_zero,
+    pow_zero, one_mul, zero_mul, zero_add]
 
 end Matrix
 

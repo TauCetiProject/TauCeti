@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
+public import TauCeti.Analysis.Complex.UnitDisc.Cokernel
 public import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Boundary
 public import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Isomorphism
 public import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Pi
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Holder
+import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
-import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.Holder.Normed
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Prod
 
 /-!
 # The Cauchy–Riemann operator with rotating-line boundary values is Fredholm
@@ -26,25 +29,36 @@ on the rotating lines `e^{ikθ/2} ℝ` (`TauCeti.rotatingLineSubspace`), the Cau
 `∂/∂(conj z) : X_k → C^{0,α}(D)` (`TauCeti.rotatingLineConjWirtingerDerivL`)
 
 is the Hölder realization of the Cauchy–Riemann operator on the disc with a boundary loop of
-Maslov index `k`. This file proves that for `k ≥ -1` it is a Fredholm operator of index `k + 1`,
+Maslov index `k`. This file proves that for every `k` it is a Fredholm operator of index `k + 1`,
 which is `n χ(D) + μ` for rank `n = 1`, Euler characteristic `χ(D) = 1` and Maslov index `μ = k`,
 as the Riemann–Roch formula for discs predicts.
 
-* **Surjectivity.** For `k ≥ -1` every `α`-Hölder forcing is `∂u/∂(conj z)` for some `u ∈ X_k`
-  (`TauCeti.rotatingLineConjWirtingerDerivL_surjective`), by the solution of the inhomogeneous
-  problem with Hölder forcing
-  (`TauCeti.exists_conjWirtingerDeriv_eq_and_eq_zpow_mul_conj_of_holderOnWith`).
 * **The kernel.** The values on the closed disc identify the kernel with the space
   `TauCeti.unitDiscCauchyRiemannKernel k` of holomorphic solutions continuous up to the boundary
   (`TauCeti.rotatingLineConjWirtingerDerivKerEquiv`), which are the conjugate-reciprocal
   polynomials of degree at most `k`, of real dimension `(k + 1).toNat`
   (`TauCeti.finrank_ker_rotatingLineConjWirtingerDerivL`).
-* **Fredholm property and index.** A surjective operator between Banach spaces with
-  finite-dimensional kernel is Fredholm (`TauCeti.isFredholm_rotatingLineConjWirtingerDerivL`), of
-  index the dimension of its kernel (`TauCeti.index_rotatingLineConjWirtingerDerivL`). For
+* **The image.** `f ∈ C^{0,α}(D)` is `∂u/∂(conj z)` for some `u ∈ X_k` exactly when
+  `∫_{|z| < 1} Re (g f) = 0` for every adjoint solution `g` of `TauCeti.unitDiscAdjointKernel k`
+  (`TauCeti.range_rotatingLineConjWirtingerDerivL`): the image is the kernel of the pairing
+  `TauCeti.rotatingLineAdjointPairing` with the adjoint solutions. Necessity is Green's formula
+  against a `C^{1,α}` primitive of `f`, and sufficiency is the solution of the boundary problem
+  with Hölder forcing orthogonal to the adjoint solutions, in
+  `TauCeti/Analysis/Complex/UnitDisc/RotatingLine/Holder.lean`.
+  For `k ≥ -1` there are no adjoint solutions and the operator is onto
+  (`TauCeti.rotatingLineConjWirtingerDerivL_surjective`).
+* **The cokernel.** The pairing is onto, since an adjoint solution `g`, which is `-I` times a
+  polynomial `G`, pairs with the restriction of `conj G` to `∫_{|z| < 1} |G|²`. So it identifies
+  the cokernel with the dual of the adjoint kernel
+  (`TauCeti.rotatingLineConjWirtingerDerivCokerEquiv`), of real dimension `(-k - 1).toNat`
+  (`TauCeti.finrank_quotient_range_rotatingLineConjWirtingerDerivL`).
+* **Fredholm property and index.** With finite-dimensional kernel and cokernel the operator is
+  Fredholm (`TauCeti.isFredholm_rotatingLineConjWirtingerDerivL`), of index
+  `(k + 1).toNat - (-k - 1).toNat = k + 1` (`TauCeti.index_rotatingLineConjWirtingerDerivL`). For
   constant real boundary values, `k = 0`, this is index `1`, the real constants; for the
   normalization `k = 3` of the real-boundary disc problem it is index `4`, the four real
-  coefficients of the cubics `a₀ + a₁ z + conj a₁ z² + conj a₀ z³`.
+  coefficients of the cubics `a₀ + a₁ z + conj a₁ z² + conj a₀ z³`; for `k = -2` it is index `-1`,
+  the operator being injective with a cokernel of dimension one.
 
 **Evaluation at a boundary point.** For real boundary values, `k = 0`, the kernel consists of
 the real constants, and the real part of the value at the boundary point `1` reads them off. So
@@ -56,7 +70,7 @@ value `u(1)` itself (`TauCeti.ofReal_re_closureExtend_of_mem_rotatingLineSubspac
 
 The same holds in every rank: for a finite type `ι`, the operator `u ↦ (∂u/∂(conj z), Re u(1))`
 is a Banach isomorphism from the maps `u ∈ C^{1,α}(D, ι → ℂ)` with boundary values in `ℝ^ι`
-(`TauCeti.rotatingLinePiSubspace ι 0 α`) onto `C^{0,α}(D, ι → ℂ) × ℝ^ι`
+(`TauCeti.rotatingLinePiSubspace` with `k = 0`) onto `C^{0,α}(D, ι → ℂ) × ℝ^ι`
 (`TauCeti.rotatingLinePiZeroEvalEquiv`), coordinate by coordinate. This is the linearization at a
 constant disc `u ≡ x` of the Cauchy–Riemann equation for discs in `ℂⁿ` with boundary on a
 Lagrangian or totally real submanifold `L` with `T_x L = ℝⁿ`, together with evaluation at the
@@ -68,6 +82,10 @@ boundary marked point `1`: the kernel of `∂/∂(conj z)` is the constant maps 
 * `TauCeti.rotatingLineConjWirtingerDerivL k α`: the operator `∂/∂(conj z) : X_k → C^{0,α}(D)`.
 * `TauCeti.rotatingLineConjWirtingerDerivKerEquiv`: its kernel is the space of holomorphic
   solutions `TauCeti.unitDiscCauchyRiemannKernel k`, by the values on the closed disc.
+* `TauCeti.rotatingLineAdjointPairing k α`: the pairing `f ↦ (g ↦ ∫_{|z| < 1} Re (g f))` of
+  `C^{0,α}(D)` with the adjoint solutions.
+* `TauCeti.rotatingLineConjWirtingerDerivCokerEquiv`: the cokernel is the dual of the adjoint
+  kernel.
 * `TauCeti.rotatingLineZeroEvalEquiv`: the isomorphism `u ↦ (∂u/∂(conj z), Re u(1))` from `X_0`
   onto `C^{0,α}(D) × ℝ`.
 * `TauCeti.rotatingLinePiZeroEvalEquiv`: the same isomorphism for maps `D → ℂ^ι` with boundary
@@ -75,11 +93,17 @@ boundary marked point `1`: the kernel of `∂/∂(conj z)` is the constant maps 
 
 ## Main results
 
-* `TauCeti.rotatingLineConjWirtingerDerivL_surjective`: surjectivity for `k ≥ -1`.
 * `TauCeti.finrank_ker_rotatingLineConjWirtingerDerivL`: the kernel has dimension
   `(k + 1).toNat`.
-* `TauCeti.isFredholm_rotatingLineConjWirtingerDerivL`: the operator is Fredholm for `k ≥ -1`.
-* `TauCeti.index_rotatingLineConjWirtingerDerivL`: its index is `k + 1`.
+* `TauCeti.range_rotatingLineConjWirtingerDerivL`: the image is the kernel of the pairing with
+  the adjoint solutions.
+* `TauCeti.mem_ker_rotatingLineAdjointPairing_iff`: the kernel of the pairing consists of the
+  forcing terms orthogonal to every adjoint solution.
+* `TauCeti.rotatingLineConjWirtingerDerivL_surjective`: surjectivity for `k ≥ -1`.
+* `TauCeti.finrank_quotient_range_rotatingLineConjWirtingerDerivL`: the cokernel has dimension
+  `(-k - 1).toNat`.
+* `TauCeti.isFredholm_rotatingLineConjWirtingerDerivL`: the operator is Fredholm for every `k`.
+* `TauCeti.index_rotatingLineConjWirtingerDerivL`: its index is `k + 1` for every `k`.
 
 ## References
 
@@ -91,6 +115,8 @@ boundary marked point `1`: the kernel of `∂/∂(conj z)` is the constant maps 
 public section
 
 noncomputable section
+
+open MeasureTheory
 
 namespace TauCeti
 
@@ -123,42 +149,7 @@ theorem mem_ker_rotatingLineConjWirtingerDerivL_iff {u : rotatingLineSubspace k 
       conjWirtingerDerivL α (unitBallOpens ℂ) ℂ u = 0 :=
   LinearMap.mem_ker
 
-/-- **Surjectivity for Maslov index at least `-1`.** For `k ≥ -1` and `0 < α < 1`, every
-`α`-Hölder forcing on the open unit disc is `∂u/∂(conj z)` for some `u ∈ C^{1,α}(D)` with boundary
-values on the rotating lines `e^{ikθ/2} ℝ`. -/
-theorem rotatingLineConjWirtingerDerivL_surjective (hk : -1 ≤ k) (hα0 : 0 < α) (hα1 : α < 1) :
-    Function.Surjective (rotatingLineConjWirtingerDerivL k α) := by
-  intro f
-  -- The forcing, extended to the closed disc as an `α`-Hölder function.
-  obtain ⟨G, hGg, hG⟩ := f.exists_holderOnWith_closure hα0
-  rw [closure_unitBallOpens] at hG
-  obtain ⟨u, ⟨K, huH⟩, hud, ⟨u', K', hu'H, hu'⟩, hubar, hub⟩ :=
-    exists_conjWirtingerDeriv_eq_and_eq_zpow_mul_conj_of_holderOnWith hk hα0 hα1 hG
-  obtain ⟨U, hUk, hUe⟩ := exists_mem_rotatingLineSubspace_eventuallyEq hα0 huH hud hu'H hu' hub
-  refine ⟨⟨U, hUk⟩, HolderSpace.ext fun z ↦ ?_⟩
-  have hz := mem_unitBallOpens_iff_mem_ball.1 z.property
-  rw [rotatingLineConjWirtingerDerivL_apply, conjWirtingerDerivL_apply U z (hUe z hz),
-    hubar z hz, hGg]
-
 /-! ### The kernel -/
-
-/-- An element of the kernel of the Cauchy–Riemann operator on `X_k` extends to a function
-holomorphic on the open disc and continuous on its closure. -/
-private theorem diffContOnCl_closureExtend_of_mem_ker {u : rotatingLineSubspace k α}
-    (hu : u ∈ (rotatingLineConjWirtingerDerivL k α).ker) :
-    DiffContOnCl ℂ (u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) ℂ).closureExtend (ball 0 1) := by
-  set v : CkHolderSpaceOn 1 α (unitBallOpens ℂ) ℂ := u.val
-  refine ⟨fun z hz ↦ ?_, ?_⟩
-  · have hd : DifferentiableAt ℝ v.closureExtend z :=
-      (coe_unitBallOpens ℂ ▸ v.differentiableOn_closureExtend).differentiableAt
-        (isOpen_ball.mem_nhds hz)
-    refine ((differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero hd).2 ?_
-      ).differentiableWithinAt
-    have hz' := mem_unitBallOpens_iff_mem_ball.2 hz
-    exact (conjWirtingerDerivL_apply_eq_conjWirtingerDeriv_closureExtend v ⟨z, hz'⟩).symm.trans
-      congr($(mem_ker_rotatingLineConjWirtingerDerivL_iff.1 hu) ⟨z, hz'⟩)
-  · rw [closure_ball 0 one_ne_zero, ← closure_unitBallOpens ℂ]
-    exact v.continuousOn_closureExtend (convex_unitBallOpens ℂ)
 
 variable (k α) in
 /-- The values on the closed unit disc of the elements of `X_k`, as a real-linear map. -/
@@ -210,7 +201,9 @@ def rotatingLineConjWirtingerDerivKerEquiv (hα0 : 0 < α) (hα1 : α ≤ 1) :
   LinearEquiv.ofBijective
     ((closedDiscValuesₗ k α ∘ₗ ((rotatingLineConjWirtingerDerivL k α).ker).subtype
       ).codRestrict _ fun u ↦
-        mem_unitDiscCauchyRiemannKernel_iff.2 ⟨_, diffContOnCl_closureExtend_of_mem_ker u.property,
+        mem_unitDiscCauchyRiemannKernel_iff.2 ⟨_, coe_unitBallOpens ℂ ▸
+          diffContOnCl_closureExtend_of_conjWirtingerDerivL_eq_zero (convex_unitBallOpens ℂ)
+            (mem_ker_rotatingLineConjWirtingerDerivL_iff.1 u.property),
           mem_rotatingLineSubspace_iff.1 u.val.property,
           funext fun z ↦ (closedDiscValuesₗ_apply _ z).symm⟩)
     ⟨fun u v huv ↦ by
@@ -250,24 +243,181 @@ theorem finrank_ker_rotatingLineConjWirtingerDerivL (hα0 : 0 < α) (hα1 : α �
   (rotatingLineConjWirtingerDerivKerEquiv k α hα0 hα1).finrank_eq.trans
     (finrank_unitDiscCauchyRiemannKernel k)
 
+/-! ### The image and the cokernel -/
+
+/-- The values of an element of `C^{0,α}(D)` on the open unit disc, extended by zero to `ℂ`, as a
+real-linear map. -/
+private def ballExtendₗ : HolderSpace α (unitBallOpens ℂ) ℂ →ₗ[ℝ] ℂ → ℂ :=
+  Function.ExtendByZero.linearMap ℝ ℂ Subtype.val ∘ₗ
+    { toFun f := f
+      map_add' f g := funext (HolderSpace.add_apply f g)
+      map_smul' c f := funext (HolderSpace.smul_apply c f) }
+
+private theorem ballExtendₗ_apply (f : HolderSpace α (unitBallOpens ℂ) ℂ) {z : ℂ}
+    (hz : z ∈ ball (0 : ℂ) 1) :
+    ballExtendₗ f z = f ⟨z, mem_unitBallOpens_iff_mem_ball.2 hz⟩ := by
+  simp [ballExtendₗ, Function.extend_val_apply (mem_unitBallOpens_iff_mem_ball.2 hz)]
+
+/-- An element of `C^{0,α}(D)`, extended by zero to `ℂ`, is integrable on the open disc. -/
+private theorem integrableOn_ballExtendₗ (f : HolderSpace α (unitBallOpens ℂ) ℂ) :
+    IntegrableOn (ballExtendₗ f) (ball (0 : ℂ) 1) := by
+  have hF : ContinuousOn (ballExtendₗ f) (ball 0 1) := by
+    rw [continuousOn_iff_continuous_domRestrict]
+    convert f.continuous.comp (continuous_subtypeVal.subtype_mk
+      fun x : ball (0 : ℂ) 1 ↦ mem_unitBallOpens_iff_mem_ball.2 x.property) using 1
+    exact funext fun x ↦ ballExtendₗ_apply f x.property
+  refine ⟨hF.aestronglyMeasurable measurableSet_ball, .restrict_of_bounded (C := ‖f‖)
+    measure_ball_lt_top ((ae_restrict_iff' measurableSet_ball).2 (.of_forall fun z hz ↦ ?_))⟩
+  rw [ballExtendₗ_apply f hz]
+  exact f.norm_apply_le _
+
+variable (k α) in
+/-- **The pairing of Hölder forcing with the adjoint solutions**: `f ∈ C^{0,α}(D)` pairs with an
+adjoint solution `g` of `TauCeti.unitDiscAdjointKernel k` to `∫_{|z| < 1} Re (g f)`, the
+pairing `TauCeti.unitDiscAdjointPairingOf` for the values of `f` on the open disc. For
+`0 < α < 1` its kernel is the image of the Cauchy–Riemann operator on `X_k`
+(`TauCeti.range_rotatingLineConjWirtingerDerivL`) and it is onto
+(`TauCeti.rotatingLineAdjointPairing_surjective`), so it identifies the cokernel with the dual of
+the adjoint kernel (`TauCeti.rotatingLineConjWirtingerDerivCokerEquiv`). -/
+def rotatingLineAdjointPairing :
+    HolderSpace α (unitBallOpens ℂ) ℂ →ₗ[ℝ] Dual ℝ (unitDiscAdjointKernel k) :=
+  unitDiscAdjointPairingOf k ballExtendₗ integrableOn_ballExtendₗ
+
+/-- The values of `f ∈ C^{0,α}(D)` on the open disc, extended by zero, agree there with any `F`
+that restricts to `f`. -/
+private theorem eqOn_ballExtendₗ {f : HolderSpace α (unitBallOpens ℂ) ℂ} {F : ℂ → ℂ}
+    (hF : ∀ z : unitBallOpens ℂ, F z = f z) : EqOn (ballExtendₗ f) F (ball (0 : ℂ) 1) :=
+  fun z hz ↦ by rw [ballExtendₗ_apply f hz, ← hF]
+
+/-- The pairing of `f ∈ C^{0,α}(D)`, the restriction of `F` to the open disc, with an adjoint
+solution `g`, the restriction of `v` to the closed disc, is `∫_{|z| < 1} Re (v F)`. -/
+theorem rotatingLineAdjointPairing_apply_of_eq {f : HolderSpace α (unitBallOpens ℂ) ℂ}
+    {g : unitDiscAdjointKernel k} {F v : ℂ → ℂ} (hF : ∀ z : unitBallOpens ℂ, F z = f z)
+    (hv : (closedBall (0 : ℂ) 1).domRestrict v = g) :
+    rotatingLineAdjointPairing k α f g = ∫ z in ball (0 : ℂ) 1, (v z * F z).re :=
+  unitDiscAdjointPairingOf_apply_of_eq (eqOn_ballExtendₗ hF) hv
+
+/-- The forcing `f`, the restriction of `F` to the open disc, in the kernel of the pairing are
+those with `F` orthogonal to every adjoint solution. -/
+theorem mem_ker_rotatingLineAdjointPairing_iff {f : HolderSpace α (unitBallOpens ℂ) ℂ}
+    {F : ℂ → ℂ} (hF : ∀ z : unitBallOpens ℂ, F z = f z) :
+    f ∈ LinearMap.ker (rotatingLineAdjointPairing k α) ↔
+      ∀ v : ℂ → ℂ, (closedBall (0 : ℂ) 1).domRestrict v ∈ unitDiscAdjointKernel k →
+        ∫ z in ball (0 : ℂ) 1, (v z * F z).re = 0 :=
+  mem_ker_unitDiscAdjointPairingOf_iff (eqOn_ballExtendₗ hF)
+
+/-- **The image of the Cauchy–Riemann operator on `X_k`.** For `0 < α < 1` and every integer `k`,
+`f ∈ C^{0,α}(D)` is `∂u/∂(conj z)` for some `u ∈ X_k` exactly when `∫_{|z| < 1} Re (g f) = 0` for
+every adjoint solution `g`: the image is the kernel of the pairing with the adjoint solutions. -/
+theorem range_rotatingLineConjWirtingerDerivL (hα0 : 0 < α) (hα1 : α < 1) :
+    (rotatingLineConjWirtingerDerivL k α).range =
+      LinearMap.ker (rotatingLineAdjointPairing k α) := by
+  ext f
+  -- The forcing, extended to the closed disc as an `α`-Hölder function.
+  obtain ⟨G, hGf, hG⟩ := f.exists_holderOnWith_closure hα0
+  rw [closure_unitBallOpens] at hG
+  rw [mem_ker_rotatingLineAdjointPairing_iff hGf]
+  constructor
+  · rintro ⟨u, rfl⟩ v hv
+    set U : CkHolderSpaceOn 1 α (unitBallOpens ℂ) ℂ := u.val
+    refine integral_ball_re_mul_eq_zero_of_conjWirtingerDeriv_eq_of_holderOnWith hα0 hα1 hG
+      (closure_unitBallOpens ℂ ▸ U.continuousOn_closureExtend (convex_unitBallOpens ℂ))
+      (coe_unitBallOpens ℂ ▸ U.differentiableOn_closureExtend) (fun z hz ↦ ?_)
+      (mem_rotatingLineSubspace_iff.1 u.property) hv
+    rw [hGf ⟨z, mem_unitBallOpens_iff_mem_ball.2 hz⟩, ContinuousLinearMap.coe_coe,
+      rotatingLineConjWirtingerDerivL_apply,
+      conjWirtingerDerivL_apply_eq_conjWirtingerDeriv_closureExtend]
+  · intro H
+    obtain ⟨u, ⟨K, huH⟩, hud, ⟨u', K', hu'H, hu'⟩, hubar, hub⟩ :=
+      exists_conjWirtingerDeriv_eq_and_eq_zpow_mul_conj_of_holderOnWith_of_forall_integral_eq_zero
+        hα0 hα1 hG H
+    obtain ⟨U, hUk, hUe⟩ := exists_mem_rotatingLineSubspace_eventuallyEq hα0 huH hud hu'H hu' hub
+    refine ⟨⟨U, hUk⟩, HolderSpace.ext fun z ↦ ?_⟩
+    have hz := mem_unitBallOpens_iff_mem_ball.1 z.property
+    rw [ContinuousLinearMap.coe_coe, rotatingLineConjWirtingerDerivL_apply,
+      conjWirtingerDerivL_apply U z (hUe z hz), hubar z hz, hGf]
+
+/-- **Surjectivity for Maslov index at least `-1`.** For `k ≥ -1` and `0 < α < 1`, every
+`α`-Hölder forcing on the open unit disc is `∂u/∂(conj z)` for some `u ∈ C^{1,α}(D)` with boundary
+values on the rotating lines `e^{ikθ/2} ℝ`: there are no adjoint solutions. -/
+theorem rotatingLineConjWirtingerDerivL_surjective (hk : -1 ≤ k) (hα0 : 0 < α) (hα1 : α < 1) :
+    Function.Surjective (rotatingLineConjWirtingerDerivL k α) := by
+  have : Subsingleton (unitDiscAdjointKernel k) :=
+    Submodule.subsingleton_iff_eq_bot.2 (unitDiscAdjointKernel_eq_bot hk)
+  intro f
+  have hf : f ∈ (rotatingLineConjWirtingerDerivL k α).range := by
+    rw [range_rotatingLineConjWirtingerDerivL hα0 hα1,
+      LinearMap.ker_eq_top.2 (Subsingleton.elim _ _)]
+    trivial
+  exact LinearMap.mem_range.1 hf
+
+/-- **The pairing with the adjoint solutions is onto.** For `0 < α ≤ 1`, every functional on the
+adjoint kernel is the pairing with some `f ∈ C^{0,α}(D)`: an adjoint solution `g`, which is `-I`
+times a polynomial `G`, pairs with the restriction of `conj G` to `∫_{|z| < 1} |G|²`. -/
+theorem rotatingLineAdjointPairing_surjective (hα0 : 0 < α) (hα1 : α ≤ 1) :
+    Function.Surjective (rotatingLineAdjointPairing k α) := by
+  refine unitDiscAdjointPairingOf_surjective fun p ↦ ?_
+  have hG : ContDiff ℝ 1 fun z ↦ conj (p.eval z) :=
+    conjCLE.contDiff.comp (p.differentiable.contDiff.restrict_scalars ℝ)
+  obtain ⟨K, hGH⟩ := hG.contDiffOn.exists_holderOnWith (convex_closedBall (0 : ℂ) 1)
+    (isCompact_closedBall 0 1) hα1
+  -- The restriction of `conj p` to the open disc, as an element of `C^{0,α}(D)`.
+  refine ⟨HolderSpace.compLipschitzL
+    (fun z : unitBallOpens ℂ ↦ (⟨z, ball_subset_closedBall (mem_unitBallOpens_iff_mem_ball.1
+      z.property)⟩ : closedBall (0 : ℂ) 1))
+    (LipschitzWith.subtype_mk (LipschitzWith.subtypeVal _) _)
+    (HolderSpace.ofHolderOnWith hα0 (isCompact_closedBall 0 1) hGH), eqOn_ballExtendₗ fun _ ↦ ?_⟩
+  simp only [HolderSpace.compLipschitzL_apply, HolderSpace.ofHolderOnWith_apply]
+
+variable (k α) in
+/-- **The cokernel as the dual of the adjoint kernel.** For `0 < α < 1`, the pairing identifies
+`C^{0,α}(D)` modulo the image of the Cauchy–Riemann operator on `X_k` with the dual of the adjoint
+kernel `TauCeti.unitDiscAdjointKernel k`. -/
+def rotatingLineConjWirtingerDerivCokerEquiv (hα0 : 0 < α) (hα1 : α < 1) :
+    (HolderSpace α (unitBallOpens ℂ) ℂ ⧸ (rotatingLineConjWirtingerDerivL k α).range) ≃ₗ[ℝ]
+      Dual ℝ (unitDiscAdjointKernel k) :=
+  (Submodule.quotEquivOfEq _ _ (range_rotatingLineConjWirtingerDerivL hα0 hα1)).trans
+    ((rotatingLineAdjointPairing k α).quotKerEquivOfSurjective
+      (rotatingLineAdjointPairing_surjective hα0 hα1.le))
+
+/-- The class of `f` in the cokernel corresponds to its pairing with the adjoint solutions. -/
+@[simp]
+theorem rotatingLineConjWirtingerDerivCokerEquiv_mk (hα0 : 0 < α) (hα1 : α < 1)
+    (f : HolderSpace α (unitBallOpens ℂ) ℂ) :
+    rotatingLineConjWirtingerDerivCokerEquiv k α hα0 hα1 (Submodule.Quotient.mk f) =
+      rotatingLineAdjointPairing k α f := by
+  rw [rotatingLineConjWirtingerDerivCokerEquiv, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
+
+/-- **The dimension of the cokernel.** For `0 < α < 1`, the cokernel of the Cauchy–Riemann
+operator on `X_k` has real dimension `-1 - k` for `k ≤ -1` and `0` for `k ≥ -1`, the dimension of
+the adjoint kernel. -/
+theorem finrank_quotient_range_rotatingLineConjWirtingerDerivL (hα0 : 0 < α) (hα1 : α < 1) :
+    finrank ℝ (HolderSpace α (unitBallOpens ℂ) ℂ ⧸ (rotatingLineConjWirtingerDerivL k α).range) =
+      (-k - 1).toNat := by
+  rw [(rotatingLineConjWirtingerDerivCokerEquiv k α hα0 hα1).finrank_eq,
+    Subspace.dual_finrank_eq, finrank_unitDiscAdjointKernel]
+
 /-! ### Fredholm property and index -/
 
-/-- **The Cauchy–Riemann operator with rotating-line boundary values is Fredholm.** For `k ≥ -1`
-and `0 < α < 1`, the operator `∂/∂(conj z) : X_k → C^{0,α}(D)` is a Fredholm operator. -/
-theorem isFredholm_rotatingLineConjWirtingerDerivL (hk : -1 ≤ k) (hα0 : 0 < α) (hα1 : α < 1) :
+/-- **The Cauchy–Riemann operator with rotating-line boundary values is Fredholm.** For every
+integer `k` and `0 < α < 1`, the operator `∂/∂(conj z) : X_k → C^{0,α}(D)` is a Fredholm
+operator. -/
+theorem isFredholm_rotatingLineConjWirtingerDerivL (hα0 : 0 < α) (hα1 : α < 1) :
     (rotatingLineConjWirtingerDerivL k α).IsFredholm :=
-  have := finiteDimensional_ker_rotatingLineConjWirtingerDerivL (k := k) hα0 hα1.le
-  .of_surjective (rotatingLineConjWirtingerDerivL_surjective hk hα0 hα1)
+  .of_finite_ker_coker _ (finiteDimensional_ker_rotatingLineConjWirtingerDerivL hα0 hα1.le)
+    (rotatingLineConjWirtingerDerivCokerEquiv k α hα0 hα1).symm.finiteDimensional
 
-/-- **The Riemann–Roch formula on the disc in rank one.** For `k ≥ -1` and `0 < α < 1`, the
-Fredholm index of `∂/∂(conj z) : X_k → C^{0,α}(D)` is `k + 1 = χ(D) + μ`, for the Maslov index
-`μ = k` of the boundary loop of lines `e^{ikθ/2} ℝ`. -/
-theorem index_rotatingLineConjWirtingerDerivL (hk : -1 ≤ k) (hα0 : 0 < α) (hα1 : α < 1) :
+/-- **The Riemann–Roch formula on the disc in rank one.** For every integer `k` and `0 < α < 1`,
+the Fredholm index of `∂/∂(conj z) : X_k → C^{0,α}(D)` is `k + 1 = χ(D) + μ`, for the Maslov
+index `μ = k` of the boundary loop of lines `e^{ikθ/2} ℝ`: `(k + 1) - 0` for `k ≥ -1`, and
+`0 - (-1 - k)` for `k ≤ -1`. -/
+theorem index_rotatingLineConjWirtingerDerivL (hα0 : 0 < α) (hα1 : α < 1) :
     (rotatingLineConjWirtingerDerivL k α).index = k + 1 := by
-  rw [ContinuousLinearMap.index_of_surjective _
-      (rotatingLineConjWirtingerDerivL_surjective hk hα0 hα1),
-    finrank_ker_rotatingLineConjWirtingerDerivL hα0 hα1.le]
-  exact Int.toNat_of_nonneg (by omega)
+  rw [ContinuousLinearMap.index_eq_finrank_sub, finrank_ker_rotatingLineConjWirtingerDerivL hα0
+    hα1.le]
+  rw [finrank_quotient_range_rotatingLineConjWirtingerDerivL hα0 hα1]
+  omega
 
 /-! ### Real boundary values and evaluation at a boundary point -/
 
@@ -280,18 +430,14 @@ theorem ofReal_re_closureExtend_of_mem_rotatingLineSubspace_zero
   rw [zpow_zero, one_mul] at h
   exact conj_eq_iff_re.1 h.symm
 
-/-- The point `1` lies in the closure of the open unit disc. -/
-private theorem one_mem_closure_unitBallOpens : (1 : ℂ) ∈ closure (unitBallOpens ℂ : Set ℂ) := by
-  rw [closure_unitBallOpens]
-  simp
-
 variable (α) in
 /-- The operator `u ↦ (∂u/∂(conj z), Re u(1))` on `X_0`, before it is shown to be an
 isomorphism. -/
 private def rotatingLineZeroEvalL :
     rotatingLineSubspace 0 α →L[ℝ] HolderSpace α (unitBallOpens ℂ) ℂ × ℝ :=
   (rotatingLineConjWirtingerDerivL 0 α).prod
-    (reCLM ∘L closureEvalL (k := 0) (convex_unitBallOpens ℂ) one_mem_closure_unitBallOpens ∘L
+    (reCLM ∘L closureEvalL (k := 0) (convex_unitBallOpens ℂ)
+      (mem_closure_unitBallOpens.2 norm_one.le) ∘L
       (rotatingLineSubspace 0 α).subtypeL)
 
 private theorem rotatingLineZeroEvalL_apply (u : rotatingLineSubspace 0 α) :
@@ -343,7 +489,8 @@ def rotatingLineZeroEvalEquiv (hα0 : 0 < α) (hα1 : α < 1) :
             (u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) ℂ).closureExtend 1 -
               (v : CkHolderSpaceOn 1 α (unitBallOpens ℂ) ℂ).closureExtend 1 := by
         simpa only [closureEvalL_apply, Submodule.coe_sub] using
-          map_sub (closureEvalL (k := 0) (convex_unitBallOpens ℂ) one_mem_closure_unitBallOpens)
+          map_sub (closureEvalL (k := 0) (convex_unitBallOpens ℂ)
+            (mem_closure_unitBallOpens.2 norm_one.le))
             (u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) ℂ) v
       rw [← sub_eq_zero]
       refine Subtype.ext (CkHolderSpaceOn.ext fun x ↦ ?_)
@@ -361,7 +508,7 @@ def rotatingLineZeroEvalEquiv (hα0 : 0 < α) (hα1 : α < 1) :
           CkHolderSpaceOn 1 α (unitBallOpens ℂ) ℂ).closureExtend 1 =
             (u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) ℂ).closureExtend 1 +
               (v : CkHolderSpaceOn 1 α (unitBallOpens ℂ) ℂ).closureExtend 1 :=
-        closureExtend_add (convex_unitBallOpens ℂ) _ _ one_mem_closure_unitBallOpens
+        closureExtend_add (convex_unitBallOpens ℂ) _ _ (mem_closure_unitBallOpens.2 norm_one.le)
       have hv0 : rotatingLineConjWirtingerDerivL 0 α v = 0 := hv
       refine ⟨u + v, ?_⟩
       rw [ContinuousLinearMap.coe_coe, rotatingLineZeroEvalL_apply, map_add, hv0, add_zero, h1,
@@ -389,35 +536,33 @@ variable (ι α) in
 /-- The operator `u ↦ (∂u/∂(conj z), (Re u(1)ᵢ)ᵢ)` on the maps `D → ℂ^ι` with boundary values in
 `ℝ^ι`, before it is shown to be an isomorphism. -/
 private def rotatingLinePiZeroEvalL :
-    rotatingLinePiSubspace ι 0 α →L[ℝ] HolderSpace α (unitBallOpens ℂ) (ι → ℂ) × (ι → ℝ) :=
+    rotatingLinePiSubspace (fun _ : ι ↦ 0) α →L[ℝ]
+      HolderSpace α (unitBallOpens ℂ) (ι → ℂ) × (ι → ℝ) :=
   (conjWirtingerDerivL α (unitBallOpens ℂ) (ι → ℂ) ∘L
-      (rotatingLinePiSubspace ι 0 α).subtypeL).prod
+      (rotatingLinePiSubspace (fun _ : ι ↦ 0) α).subtypeL).prod
     (ContinuousLinearMap.pi fun i ↦ reCLM ∘L piProjₗ i ∘L
-      closureEvalL (k := 0) (convex_unitBallOpens ℂ) one_mem_closure_unitBallOpens ∘L
-        (rotatingLinePiSubspace ι 0 α).subtypeL)
+      closureEvalL (k := 0) (convex_unitBallOpens ℂ)
+        (mem_closure_unitBallOpens.2 norm_one.le) ∘L
+        (rotatingLinePiSubspace (fun _ : ι ↦ 0) α).subtypeL)
 
-private theorem rotatingLinePiZeroEvalL_apply (u : rotatingLinePiSubspace ι 0 α) :
+private theorem rotatingLinePiZeroEvalL_apply
+    (u : rotatingLinePiSubspace (fun _ : ι ↦ 0) α) :
     rotatingLinePiZeroEvalL α ι u = (conjWirtingerDerivL α (unitBallOpens ℂ) (ι → ℂ) u,
       fun i ↦ ((u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) (ι → ℂ)).closureExtend 1 i).re) := by
   simp [rotatingLinePiZeroEvalL, closureEvalL_apply]
 
-/-- The `i`-th coordinate of a map `D → ℂ^ι` with boundary values in `ℝ^ι`, a function with real
-boundary values. -/
-private def rotatingLinePiZeroCoord (i : ι) (u : rotatingLinePiSubspace ι 0 α) :
-    rotatingLineSubspace 0 α :=
-  ⟨compLeftL (piProjₗ i) u, mem_rotatingLinePiSubspace_iff_forall_compLeftL_mem.1 u.property i⟩
-
 /-- The operator `u ↦ (∂u/∂(conj z), Re u(1))` acts coordinatewise. -/
-private theorem rotatingLineZeroEvalEquiv_rotatingLinePiZeroCoord (hα0 : 0 < α) (hα1 : α < 1)
-    (i : ι) (u : rotatingLinePiSubspace ι 0 α) :
-    rotatingLineZeroEvalEquiv hα0 hα1 (rotatingLinePiZeroCoord i u) =
+private theorem rotatingLineZeroEvalEquiv_rotatingLinePiSubspaceEquiv [DecidableEq ι]
+    (hα0 : 0 < α) (hα1 : α < 1) (i : ι) (u : rotatingLinePiSubspace (fun _ : ι ↦ 0) α) :
+    rotatingLineZeroEvalEquiv hα0 hα1 (rotatingLinePiSubspaceEquiv (fun _ ↦ 0) α u i) =
       (HolderSpace.compLeftL (piProjₗ i) (rotatingLinePiZeroEvalL α ι u).1,
         (rotatingLinePiZeroEvalL α ι u).2 i) := by
   rw [rotatingLineZeroEvalEquiv_apply, rotatingLinePiZeroEvalL_apply,
-    rotatingLineConjWirtingerDerivL_apply, rotatingLinePiZeroCoord]
+    rotatingLineConjWirtingerDerivL_apply, coe_rotatingLinePiSubspaceEquiv_apply,
+    ← ContinuousLinearMap.restrictScalars_proj (A := ℂ)]
   simp only [conjWirtingerDerivL_compLeftL (ContinuousLinearMap.proj (R := ℂ)
     (φ := fun _ : ι ↦ ℂ) i), closureExtend_compLeftL (convex_unitBallOpens ℂ) _ _
-      one_mem_closure_unitBallOpens, piProjₗ, ContinuousLinearMap.coe_restrictScalars',
+      (mem_closure_unitBallOpens.2 norm_one.le), piProjₗ, ContinuousLinearMap.coe_restrictScalars',
       ContinuousLinearMap.proj_apply]
 
 variable (ι) in
@@ -429,38 +574,37 @@ submanifold `L` of `ℂ^ι` with `T_x L = ℝ^ι`, combined with evaluation at t
 point `1`: its kernel is the constant maps with values in `T_x L`, and evaluation identifies them
 with `T_x L`. -/
 def rotatingLinePiZeroEvalEquiv (hα0 : 0 < α) (hα1 : α < 1) :
-    rotatingLinePiSubspace ι 0 α ≃L[ℝ] HolderSpace α (unitBallOpens ℂ) (ι → ℂ) × (ι → ℝ) :=
+    rotatingLinePiSubspace (fun _ : ι ↦ 0) α ≃L[ℝ]
+      HolderSpace α (unitBallOpens ℂ) (ι → ℂ) × (ι → ℝ) :=
   ContinuousLinearEquiv.ofBijective (rotatingLinePiZeroEvalL α ι)
     (LinearMap.ker_eq_bot.2 fun u v huv ↦ by
+      classical
       rw [ContinuousLinearMap.coe_coe] at huv
       -- Each coordinate is determined by the rank-one isomorphism.
-      have h (i : ι) : rotatingLinePiZeroCoord i u = rotatingLinePiZeroCoord i v :=
-        (rotatingLineZeroEvalEquiv hα0 hα1).injective (by
-          rw [rotatingLineZeroEvalEquiv_rotatingLinePiZeroCoord,
-            rotatingLineZeroEvalEquiv_rotatingLinePiZeroCoord, huv])
-      refine Subtype.ext (CkHolderSpaceOn.ext fun z ↦ funext fun i ↦ ?_)
-      simpa [rotatingLinePiZeroCoord] using
-        congr_arg (fun w : rotatingLineSubspace 0 α ↦
-          (w : CkHolderSpaceOn 1 α (unitBallOpens ℂ) ℂ) z) (h i))
+      refine (rotatingLinePiSubspaceEquiv (fun _ ↦ 0) α).injective (funext fun i ↦ ?_)
+      refine (rotatingLineZeroEvalEquiv hα0 hα1).injective ?_
+      rw [rotatingLineZeroEvalEquiv_rotatingLinePiSubspaceEquiv,
+        rotatingLineZeroEvalEquiv_rotatingLinePiSubspaceEquiv, huv])
     (LinearMap.range_eq_top.2 fun y ↦ by
+      classical
       obtain ⟨f, c⟩ := y
       -- Solve the rank-one problem in each coordinate and assemble the coordinates.
-      set v : ι → rotatingLineSubspace 0 α := fun i ↦
+      set u := (rotatingLinePiSubspaceEquiv (fun _ ↦ 0) α).symm fun i ↦
         (rotatingLineZeroEvalEquiv hα0 hα1).symm (HolderSpace.compLeftL (piProjₗ i) f, c i)
-      obtain ⟨u, hmem, hu⟩ :=
-        exists_mem_rotatingLinePiSubspace_compLeftL_eq (fun i ↦ (v i).val) fun i ↦ (v i).property
-      refine ⟨⟨u, hmem⟩, ?_⟩
+      refine ⟨u, ?_⟩
       rw [ContinuousLinearMap.coe_coe]
-      have hc (i : ι) := rotatingLineZeroEvalEquiv_rotatingLinePiZeroCoord hα0 hα1 i ⟨u, hmem⟩
-      have hv (i : ι) : rotatingLinePiZeroCoord i ⟨u, hmem⟩ = v i := Subtype.ext (hu i)
-      simp only [hv, v, ContinuousLinearEquiv.apply_symm_apply, Prod.mk.injEq] at hc
+      have hu (i : ι) : rotatingLinePiSubspaceEquiv (fun _ ↦ 0) α u i =
+          (rotatingLineZeroEvalEquiv hα0 hα1).symm (HolderSpace.compLeftL (piProjₗ i) f, c i) :=
+        congrFun ((rotatingLinePiSubspaceEquiv (fun _ ↦ 0) α).apply_symm_apply _) i
+      have hc (i : ι) := rotatingLineZeroEvalEquiv_rotatingLinePiSubspaceEquiv hα0 hα1 i u
+      simp only [hu, ContinuousLinearEquiv.apply_symm_apply, Prod.mk.injEq] at hc
       refine Prod.ext (HolderSpace.ext fun z ↦ funext fun i ↦ ?_) (funext fun i ↦ (hc i).2.symm)
       simpa [HolderSpace.compLeftL_apply] using congr_arg (· z) (hc i).1.symm)
 
 /-- The isomorphism `TauCeti.rotatingLinePiZeroEvalEquiv` is `u ↦ (∂u/∂(conj z), Re u(1))`. -/
 @[simp]
 theorem rotatingLinePiZeroEvalEquiv_apply (hα0 : 0 < α) (hα1 : α < 1)
-    (u : rotatingLinePiSubspace ι 0 α) :
+    (u : rotatingLinePiSubspace (fun _ : ι ↦ 0) α) :
     rotatingLinePiZeroEvalEquiv ι hα0 hα1 u = (conjWirtingerDerivL α (unitBallOpens ℂ) (ι → ℂ) u,
       fun i ↦ ((u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) (ι → ℂ)).closureExtend 1 i).re) :=
   rotatingLinePiZeroEvalL_apply u
