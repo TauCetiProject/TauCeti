@@ -74,10 +74,16 @@ lemma tensorRestrictObjIso_hom_tmul (G : TauCeti.ModCat.{w} Cᵒᵖ) (F : TauCet
     exact (Category.id_comp _).trans
       (Functor.ι_coendWhiskerEquivalenceIso_hom_assoc (tensorDiagram G F) e.op _ _)
   -- Pass from the pure tensor class to its coend leg and use `hι`.
-  rw [h, ConcreteCategory.comp_apply, tensorObjIsoCoend_hom_tmul]
-  erw [← ConcreteCategory.comp_apply, hι, ConcreteCategory.comp_apply,
-    ← tensorObjIsoCoend_hom_tmul (G := G) (F := F)]
-  exact (tensorObjIsoCoend G F).hom_inv_id_apply _
+  rw [h, AddCommGrpCat.comp_apply, tensorObjIsoCoend_hom_tmul]
+  calc
+    _ = (tensorObjIsoCoend G F).inv
+        (coend.ι (tensorDiagram G F) (Opposite.op (e.functor.obj X)) (x ⊗ₜ[ℤ] y)) :=
+      ConcreteCategory.congr_hom hι (x ⊗ₜ[ℤ] y)
+    _ = (tensorObjIsoCoend G F).inv
+        ((tensorObjIsoCoend G F).hom (tmul (e.functor.obj X) x y)) :=
+      congrArg (fun z ↦ (tensorObjIsoCoend G F).inv z)
+        (tensorObjIsoCoend_hom_tmul (G := G) (F := F) (e.functor.obj X) x y).symm
+    _ = _ := (tensorObjIsoCoend G F).hom_inv_id_apply _
 
 private lemma tensorRestrictObjIso_hom_naturality_second (G : TauCeti.ModCat.{w} Cᵒᵖ)
     {F F' : TauCeti.ModCat.{w} C} (f : F ⟶ F') :
