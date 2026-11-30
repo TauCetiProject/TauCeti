@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Ramified.Basic
-public import Mathlib.RingTheory.WittVector.Basic
+public import TauCeti.RingTheory.WittVector.Ramified.Frobenius
+public import Mathlib.RingTheory.WittVector.Frobenius
+public import Mathlib.RingTheory.WittVector.Teichmuller
+public import Mathlib.RingTheory.WittVector.Verschiebung
 
 import Mathlib.RingTheory.MvPolynomial.Tower
 
@@ -14,14 +16,18 @@ import Mathlib.RingTheory.MvPolynomial.Tower
 # Comparison with p-typical Witt vectors
 
 When the uniformizer and residue cardinality both equal the prime `p`, the ramified
-structure polynomials are the base changes of Mathlib's `p`-typical structure polynomials.
+structure and Frobenius polynomials are the base changes of Mathlib's `p`-typical ones.
 Identifying the coordinates then gives a ghost-preserving ring equivalence on every coefficient
-algebra. The ramified Dwork criterion also specializes to the `p`-typical ghost map.
+algebra that intertwines Teichmüller lifts, Verschiebung, and Frobenius. The ramified Dwork
+criterion also specializes to the `p`-typical ghost map.
 
 ## Main results
 
 * `TauCeti.ramifiedWittStructure_natCast_eq_map_wittStructureInt` compares structure polynomials.
-* `TauCeti.RamifiedWittVector.ringEquivWittVector` gives the coordinatewise ring equivalence.
+* `TauCeti.ramifiedFrobeniusPoly_natCast_self` compares Frobenius polynomials.
+* `TauCeti.RamifiedWittVector.ringEquivWittVector` gives the coordinatewise ring equivalence,
+  together with `ringEquivWittVector_teichmuller`, `ringEquivWittVector_verschiebung`, and
+  `ringEquivWittVector_frobenius`.
 * `TauCeti.WittVector.mem_range_ghostMap_iff` gives Dwork's criterion for the `p`-typical ghost map.
 * `TauCeti.WittVector.ghostMap_injective` gives injectivity of the ghost map when `p` is regular.
 -/
@@ -101,6 +107,25 @@ theorem ramifiedWittStructure_natCast_eq_map_wittStructureInt {p : ℕ} [Fact p.
   simpa only [hq, ← aeval_ramifiedWittPolynomial, ramifiedWittPolynomial_natCast_self,
     rename_eq_aeval, Function.comp_def] using wittStructureInt_prop p Φ k
 
+/-- When the uniformizer and residue cardinality are both `p`, the ramified Frobenius polynomials
+are the base changes of Mathlib's `p`-typical ones. -/
+theorem ramifiedFrobeniusPoly_natCast_self {p : ℕ} [Fact p.Prime]
+    (hq : Nat.card (ResidueField O) = p) (hp : maximalIdeal O = Ideal.span {(p : O)})
+    (hpreg : (p : O) ∈ nonZeroDivisors O) (n : ℕ) :
+    ramifiedFrobeniusPoly hp hpreg n =
+      map (Int.castRingHom O) (_root_.WittVector.frobeniusPoly p n) := by
+  refine congrFun (eq_ramifiedFrobeniusPoly_of_ramifiedGhost_eq hp hpreg
+    (s := fun i ↦ map (Int.castRingHom O) (_root_.WittVector.frobeniusPoly p i)) fun k ↦ ?_).symm n
+  rw [hq]
+  have h1 :
+      ramifiedGhost (p : O) p k
+          (fun i ↦ map (Int.castRingHom O) (_root_.WittVector.frobeniusPoly p i)) =
+        map (Int.castRingHom O)
+          (aeval (_root_.WittVector.frobeniusPoly p) (wittPolynomial p ℤ k)) := by
+    simp [ramifiedGhost_def, wittPolynomial_eq_sum_C_mul_X_pow]
+  rw [h1, _root_.WittVector.aeval_frobeniusPoly_wittPolynomial]
+  simp [ramifiedGhost_def, wittPolynomial_eq_sum_C_mul_X_pow]
+
 namespace RamifiedWittVector
 
 variable {p : ℕ} [Fact p.Prime]
@@ -158,6 +183,33 @@ theorem ghostComponent_ringEquivWittVector (hq : Nat.card (ResidueField O) = p)
     _root_.WittVector.ghostComponent n (ringEquivWittVector hq x) = ghostComponent n x := by
   rw [ghostComponent_apply, hq, ← ramifiedGhost_natCast_self_coeff (O := O)]
   exact ramifiedGhost_congr (fun i _ ↦ coeff_ringEquivWittVector hq x i)
+
+/-- The coordinate comparison intertwines the ramified and `p`-typical Teichmüller lifts. -/
+@[simp]
+theorem ringEquivWittVector_teichmuller (hq : Nat.card (ResidueField O) = p) (a : A) :
+    ringEquivWittVector hq (teichmuller (p : O) a) = _root_.WittVector.teichmuller p a := by
+  ext n
+  cases n <;> simp
+
+/-- The coordinate comparison intertwines the ramified and `p`-typical Verschiebung operators. -/
+@[simp]
+theorem ringEquivWittVector_verschiebung (hq : Nat.card (ResidueField O) = p)
+    (x : RamifiedWittVector (p : O) A) :
+    ringEquivWittVector hq (verschiebung x) =
+      _root_.WittVector.verschiebung (ringEquivWittVector hq x) := by
+  ext n
+  cases n <;> simp
+
+/-- The coordinate comparison intertwines the ramified and `p`-typical Frobenius endomorphisms. -/
+@[simp]
+theorem ringEquivWittVector_frobenius (hq : Nat.card (ResidueField O) = p)
+    (x : RamifiedWittVector (p : O) A) :
+    ringEquivWittVector hq (frobenius x) =
+      _root_.WittVector.frobenius (ringEquivWittVector hq x) := by
+  ext n
+  rw [coeff_ringEquivWittVector, coeff_frobenius, _root_.WittVector.coeff_frobenius,
+    ramifiedFrobeniusPoly_natCast_self hq, ← algebraMap_int_eq, aeval_map_algebraMap]
+  rfl
 
 end RamifiedWittVector
 
