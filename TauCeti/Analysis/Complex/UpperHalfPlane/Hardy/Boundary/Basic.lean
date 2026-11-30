@@ -48,10 +48,22 @@ namespace TauCeti
 
 variable {p : ℝ≥0∞} {F : ℂ → ℂ} {f : ℝ → ℂ}
 
-/-- A measurable almost-everywhere vertical trace of a Hardy function has norm at most
-the Hardy norm. -/
+/-- An almost-everywhere vertical trace of a Hardy function is almost everywhere strongly
+measurable, as an almost-everywhere limit of continuous slices. -/
+theorem MemUpperHalfPlaneHardy.aestronglyMeasurable_of_ae_tendsto_slice
+    (hF : MemUpperHalfPlaneHardy p F)
+    (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
+    AEStronglyMeasurable f := by
+  have ht : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝[>] 0) :=
+    tendsto_inv_atTop_nhdsGT_zero.comp
+      (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
+  exact aestronglyMeasurable_of_tendsto_ae atTop
+    (f := fun (n : ℕ) (x : ℝ) ↦ F (x + ((n : ℝ) + 1)⁻¹ * I))
+    (fun n ↦ (hF.continuous_slice (by positivity)).aestronglyMeasurable)
+    (hlim.mono fun _ hx ↦ hx.comp ht)
+
+/-- An almost-everywhere vertical trace of a Hardy function has norm at most the Hardy norm. -/
 theorem MemUpperHalfPlaneHardy.eLpNorm_le_of_ae_tendsto_slice (hF : MemUpperHalfPlaneHardy p F)
-    (hf : AEStronglyMeasurable f)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
     eLpNorm f p volume ≤ upperHalfPlaneHardyNorm p F := by
   let g (y x : ℝ) := if 0 < y then F (x + y * I) else 0
@@ -60,7 +72,8 @@ theorem MemUpperHalfPlaneHardy.eLpNorm_le_of_ae_tendsto_slice (hF : MemUpperHalf
     · simpa only [g, ite_eq_left hy] using (hF.continuous_slice hy).aestronglyMeasurable
     · simpa only [g, ite_eq_right hy] using
         (aestronglyMeasurable_const : AEStronglyMeasurable (fun _ : ℝ ↦ (0 : ℂ)))
-  refine Lp.eLpNorm_le_of_ae_tendsto (f := g) (u := 𝓝[>] (0 : ℝ)) ?_ hg hf ?_
+  refine Lp.eLpNorm_le_of_ae_tendsto (f := g) (u := 𝓝[>] (0 : ℝ)) ?_ hg
+    (hF.aestronglyMeasurable_of_ae_tendsto_slice hlim) ?_
   · filter_upwards [self_mem_nhdsWithin] with y hy
     have hy' : 0 < y := hy
     simpa only [g, ite_eq_left hy'] using eLpNorm_le_upperHalfPlaneHardyNorm (F := F) p hy'
@@ -123,18 +136,19 @@ theorem MemUpperHalfPlaneHardy.exists_eqOn_upperHalfPlanePoissonIntegralFun
       (ENNReal.toReal_pos (zero_lt_one.trans hp).ne' hp_top) (ht (ψ n)) hz).symm)
 
 private theorem upperHalfPlaneHardyNorm_eq_eLpNorm_of_poisson
-    (hF : MemUpperHalfPlaneHardy p F) (hp : 1 ≤ p) (hf : AEStronglyMeasurable f)
+    (hF : MemUpperHalfPlaneHardy p F) (hp : 1 ≤ p)
     (heq : EqOn F (upperHalfPlanePoissonIntegralFun f) upperHalfPlaneSet)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
     upperHalfPlaneHardyNorm p F = eLpNorm f p volume := by
   refine le_antisymm (upperHalfPlaneHardyNorm_le_iff.2 fun y hy ↦ ?_)
-    (hF.eLpNorm_le_of_ae_tendsto_slice hf hlim)
+    (hF.eLpNorm_le_of_ae_tendsto_slice hlim)
   have he : (fun x : ℝ ↦ F (x + y * I)) =
       fun x : ℝ ↦ upperHalfPlanePoissonIntegralFun f (x + y * I) := by
     ext x
     exact heq (add_mul_I_mem_upperHalfPlaneSet x hy)
   rw [he]
-  exact eLpNorm_upperHalfPlanePoissonIntegralFun_add_mul_I_le hf hp hy
+  exact eLpNorm_upperHalfPlanePoissonIntegralFun_add_mul_I_le
+    (hF.aestronglyMeasurable_of_ae_tendsto_slice hlim) hp hy
 
 namespace MemUpperHalfPlaneHardy
 
@@ -160,10 +174,9 @@ theorem exists_eqOn_upperHalfPlanePoissonIntegralFun_and_tendsto_nontangentialFi
     exact (hEq (mem_nontangentialCone.1 hz).1).symm
   have hv : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)) :=
     hlim.mono fun x hx ↦ tendsto_vertical_of_tendsto_nontangentialFilter zero_lt_one (hx 1)
-  exact ⟨f, hEq, hlim, upperHalfPlaneHardyNorm_eq_eLpNorm_of_poisson hF hp.le
-    (Lp.memLp f).aestronglyMeasurable hEq hv⟩
+  exact ⟨f, hEq, hlim, upperHalfPlaneHardyNorm_eq_eLpNorm_of_poisson hF hp.le hEq hv⟩
 
-/-- For `1 < p < ∞`, any measurable almost-everywhere vertical trace of an `H^p` function
+/-- For `1 < p < ∞`, any almost-everywhere vertical trace of an `H^p` function
 reproduces it by the Poisson integral. -/
 theorem eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice
     (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (hp_top : p ≠ ∞)
@@ -178,14 +191,13 @@ theorem eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice
       (tendsto_vertical_of_tendsto_nontangentialFilter zero_lt_one (hx 1)) hf
   exact (hg hz).trans (upperHalfPlanePoissonIntegralFun_congr_ae he z)
 
-/-- For `1 < p < ∞`, the `H^p` norm is the `L^p` norm of any measurable almost-everywhere
-vertical trace. -/
+/-- For `1 < p < ∞`, the `H^p` norm is the `L^p` norm of any almost-everywhere vertical
+trace. -/
 theorem upperHalfPlaneHardyNorm_eq_eLpNorm_of_ae_tendsto_slice
     (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (hp_top : p ≠ ∞)
-    (hf : AEStronglyMeasurable f)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
     upperHalfPlaneHardyNorm p F = eLpNorm f p volume :=
-  upperHalfPlaneHardyNorm_eq_eLpNorm_of_poisson hF hp.le hf
+  upperHalfPlaneHardyNorm_eq_eLpNorm_of_poisson hF hp.le
     (fun _ hz ↦ hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hp hp_top hlim hz) hlim
 
 /-- For `1 < p < ∞`, each positive slice of an `H^p` function with an `L^p` vertical trace `f`
@@ -204,17 +216,16 @@ theorem toLp_slice_eq_convolutionLp [Fact (1 ≤ p)] (hF : MemUpperHalfPlaneHard
   exact hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hp hp_top hlim
     (add_mul_I_mem_upperHalfPlaneSet x hy)
 
-/-- For `1 < p < ∞`, the positive slices of an `H^p` function converge in `L^p` to any measurable
+/-- For `1 < p < ∞`, the positive slices of an `H^p` function converge in `L^p` to any
 almost-everywhere vertical trace. -/
 theorem tendsto_eLpNorm_sub_of_ae_tendsto_slice
     (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (hp_top : p ≠ ∞)
-    (hf : AEStronglyMeasurable f)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
     Tendsto (fun y : ℝ ↦ eLpNorm (fun x : ℝ ↦ F (x + y * I) - f x) p volume)
       (𝓝[>] 0) (𝓝 0) := by
   have : Fact (1 ≤ p) := ⟨hp.le⟩
   have hLp : MemLp f p volume := memLp_iff.mpr
-    ((hF.eLpNorm_le_of_ae_tendsto_slice hf hlim).trans_lt hF.upperHalfPlaneHardyNorm_lt_top)
+    ((hF.eLpNorm_le_of_ae_tendsto_slice hlim).trans_lt hF.upperHalfPlaneHardyNorm_lt_top)
   -- The Poisson kernels at height `y` are the dilations of the kernel at `i`, which has mass one.
   have hconv := tendsto_convolutionLp_comp_inv_smul (μ := volume) hp_top
     (isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel I) (hLp.toLp f)
