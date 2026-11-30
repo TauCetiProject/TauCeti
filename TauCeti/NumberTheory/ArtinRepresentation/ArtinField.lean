@@ -134,7 +134,7 @@ theorem finrank_artinField (ρ : ArtinRep F V) :
 
 /-- **The Artin field is a finite Galois extension of `F` whose degree equals the order of the
 image of `ρ`.** -/
-theorem finite_galois_artinField (ρ : ArtinRep F V) :
+theorem finiteDimensional_and_isGalois_and_finrank_artinField (ρ : ArtinRep F V) :
     FiniteDimensional F ρ.artinField ∧ IsGalois F ρ.artinField ∧
       Module.finrank F ρ.artinField = Nat.card ρ.range :=
   ⟨inferInstance, inferInstance, ρ.finrank_artinField⟩
@@ -149,10 +149,8 @@ theorem artinField_le_iff {ρ : ArtinRep F V} {L : IntermediateField F (Algebrai
 /-- The Artin field is trivial if and only if the representation is trivial. -/
 @[simp]
 theorem artinField_eq_bot_iff {ρ : ArtinRep F V} : ρ.artinField = ⊥ ↔ ρ.ker = ⊤ := by
-  rw [← le_bot_iff, artinField_le_iff]
-  have hbot : (⊥ : IntermediateField F (AlgebraicClosure F)).fixingSubgroup = ⊤ :=
-    IntermediateField.fixingSubgroup_bot
-  exact ⟨fun h ↦ eq_top_iff.mpr (hbot ▸ h), fun h ↦ hbot ▸ le_of_eq h.symm⟩
+  rw [← le_bot_iff, artinField_le_iff, IntermediateField.fixingSubgroup_bot]
+  exact eq_top_iff.symm
 
 /-- The Artin field of the trivial representation is `F`. -/
 @[simp]
@@ -181,24 +179,6 @@ theorem artinField_eq_of_character_eq {W : Type*} [NormedAddCommGroup W] [Normed
     [FiniteDimensional ℂ W] {ρ : ArtinRep F V} {σ : ArtinRep F W}
     (h : ρ.character = σ.character) : ρ.artinField = σ.artinField := by
   simp only [artinField, ker_eq_ker_of_character_eq h]
-
-/-- **The Artin field is cut out by the character**: `ρ.artinField` is the separable part of the
-fixed field of `{g | ρ.character g = ρ.character 1}`. -/
-theorem artinField_eq_fixedField_inf_separableClosure_character (ρ : ArtinRep F V) :
-    ρ.artinField =
-      IntermediateField.fixedField
-          (Subgroup.closure
-            {g : Field.absoluteGaloisGroup F | ρ.character g = ρ.character 1}) ⊓
-        separableClosure F (AlgebraicClosure F) := by
-  have hcl :
-      (Subgroup.closure {g : Field.absoluteGaloisGroup F | ρ.character g = ρ.character 1} :
-          Subgroup (Field.absoluteGaloisGroup F)) =
-        ρ.ker := by
-    rw [← coe_ker_eq_setOf_character_eq, Subgroup.closure_eq]
-  exact congr_arg
-    (fun H : Subgroup (Field.absoluteGaloisGroup F) ↦
-      IntermediateField.fixedField H ⊓ separableClosure F (AlgebraicClosure F))
-    hcl.symm
 
 end ArtinRep
 
