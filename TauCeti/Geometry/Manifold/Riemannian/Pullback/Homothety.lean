@@ -43,15 +43,15 @@ theorem _root_.MDifferentiableAt.injective_mfderiv_const_smul {x : M}
   rw [const_smul_mfderiv hf c]
   exact (smul_right_injective F hc).comp hinj
 
-/-- Postcomposing a Euclidean immersion by a positive homothety rescales its induced
+/-- Postcomposing a Euclidean immersion by a nonzero homothety rescales its induced
 metric by the square of the ratio. -/
 theorem pullback_euclideanHomothety
     (hf : ContMDiff I 𝓘(ℝ, F) (n + 1) f)
-    (hinj : ∀ x, Function.Injective (mfderiv I 𝓘(ℝ, F) f x)) {c : ℝ} (hc : 0 < c) :
+    (hinj : ∀ x, Function.Injective (mfderiv I 𝓘(ℝ, F) f x)) {c : ℝ} (hc : c ≠ 0) :
     (gF).pullback (c • f) ((contDiff_const_smul c).contMDiff.comp hf)
-      (fun y ↦ (hf.mdifferentiable (by simp) y).injective_mfderiv_const_smul (hinj y) hc.ne') =
+      (fun y ↦ (hf.mdifferentiable (by simp) y).injective_mfderiv_const_smul (hinj y) hc) =
       ((gF).pullback f hf hinj).rescale (fun _ ↦ c ^ 2) contMDiff_const
-        (fun _ ↦ pow_pos hc 2) := by
+        (fun _ ↦ sq_pos_of_ne_zero hc) := by
   apply ContMDiffRiemannianMetric.ext
   intro x v w
   rw [rescale_inner]
@@ -70,7 +70,7 @@ theorem relativeVolumeDensity_pullback_euclideanHomothety
       ((gF).pullback (c • f) ((contDiff_const_smul c).contMDiff.comp hf)
         (fun y ↦ (hf.mdifferentiable (by simp) y).injective_mfderiv_const_smul (hinj y) hc.ne')) x =
       c ^ Module.finrank ℝ E := by
-  rw [pullback_euclideanHomothety hf hinj hc]
+  rw [pullback_euclideanHomothety hf hinj hc.ne']
   exact relativeVolumeDensity_homothety _ hc x
 
 /- The density of the actual family of homothetic immersions through its first two derivatives.
