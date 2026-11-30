@@ -51,8 +51,8 @@ identity for functions in `L²(a, b; H¹_σ(E))` whose time derivative lies in
   (`TauCeti.SolenoidalW1p.denseRange_toLpL`).
 * `TauCeti.SolenoidalW1p.gelfandDual_toLpL_apply` and
   `TauCeti.SolenoidalW1p.gelfandDual_toLpL_injective`: the second embedding of the Gelfand triple.
-* `TauCeti.SolenoidalW1p.integral_sq_hilbertSchmidtNorm_weakFDeriv`: on `H¹_σ(E)`,
-  `‖∇u‖²_{L²} = ½ ‖∇u - (∇u)†‖²_{L²}`.
+* `TauCeti.SolenoidalW1p.integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_sub_adjoint_div_two`: on
+  `H¹_σ(E)`, `‖∇u‖²_{L²} = ½ ‖∇u - (∇u)†‖²_{L²}`.
 
 ## References
 
@@ -98,14 +98,14 @@ theorem mem_solenoidalW1pSubmodule_iff_isSolenoidalOn [IsLocallyFiniteMeasure μ
   rw [mem_solenoidalW1pSubmodule_iff, mem_solenoidalLp_iff, WeakDerivStep.coeFn_topBaseL,
     ContinuousLinearMap.id_apply]
 
+-- A separate type, so that its topology comes only from its norm. On the nested subtype, instance
+-- search has to compare two topologies and fails to find the normed structure of the dual.
 variable (E p μ) in
 /-- The **solenoidal Sobolev space** `W^{1,p}_σ(E) = W^{1,p}(E; E) ∩ Lᵖ_σ(E)`, with the norm of
 `W^{1,p}(E; E)`. For `p = 2` this is `H¹_σ(E)`.
 
-This is a type of its own, and `TauCeti.SolenoidalW1p.subtypeₗᵢ` identifies it with the closed
-subspace `TauCeti.solenoidalW1pSubmodule`. Its topology comes only from its norm. On the nested
-subtype itself, instance search has to compare two topologies, and it fails to find the normed
-structure of the dual. -/
+The isometric inclusion `TauCeti.SolenoidalW1p.subtypeₗᵢ` identifies it with the closed subspace
+`TauCeti.solenoidalW1pSubmodule`. -/
 def SolenoidalW1p : Type _ := (solenoidalW1pSubmodule E p μ).toSubmodule
 
 namespace SolenoidalW1p
@@ -143,6 +143,11 @@ def mk (u : WeakDerivStep μ ⊤ p
 /-- Including the element given by a solenoidal field returns that field. -/
 theorem subtypeₗᵢ_mk (hu : u ∈ solenoidalW1pSubmodule E p μ) :
     subtypeₗᵢ E p μ (mk u hu) = u :=
+  (rfl)
+
+/-- An element of `W^{1,p}_σ(E)` is the one given by its image in `W^{1,p}(E; E)`. -/
+theorem mk_subtypeₗᵢ (u : SolenoidalW1p E p μ) :
+    mk (subtypeₗᵢ E p μ u) u.subtypeₗᵢ_mem = u :=
   (rfl)
 
 /-- Two elements of `W^{1,p}_σ(E)` are equal when they are equal in `W^{1,p}(E; E)`. -/
@@ -248,7 +253,7 @@ theorem gelfandDual_toLpL_injective [μ.IsAddHaarMeasure] :
 
 /-- **The gradient energy on `H¹_σ(E)`.** For `u ∈ H¹_σ(E)`,
 `‖∇u‖²_{L²} = ½ ‖∇u - (∇u)†‖²_{L²}`, with pointwise Hilbert–Schmidt norms. -/
-theorem integral_sq_hilbertSchmidtNorm_weakFDeriv [μ.IsAddHaarMeasure]
+theorem integral_sq_hilbertSchmidtNorm_weakFDeriv_eq_sub_adjoint_div_two [μ.IsAddHaarMeasure]
     (u : SolenoidalW1p E 2 μ) :
     ∫ x, (WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 μ u) x).hilbertSchmidtNorm ^ 2 ∂μ =
       (∫ x, (WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 μ u) x -

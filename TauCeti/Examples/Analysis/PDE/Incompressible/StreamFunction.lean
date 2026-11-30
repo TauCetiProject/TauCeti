@@ -23,8 +23,8 @@ function. The field `u = ∇^⊥ψ = J ∇ψ` with stream function `ψ` belongs 
 `1 ≤ p ≤ ∞`, and its weak derivative is `J ∘ D²ψ`
 (`exists_solenoidalW1p_rightAngleRotation_gradient`). Since `J` is an isometry,
 `‖∇u‖₂ = ‖D²ψ‖₂ = ‖Δψ‖₂`, with pointwise Hilbert–Schmidt norms
-(`integral_sq_hilbertSchmidtNorm_rightAngleRotation_comp_hessianOperator`). In particular
-`H¹_σ(E)` is not the zero space (`nontrivial_solenoidalW1p_two`).
+(`integral_sq_hilbertSchmidtNorm_rightAngleRotation_comp_hessianOperator_eq_integral_laplacian_sq`).
+In particular `H¹_σ(E)` is not the zero space (`nontrivial_solenoidalW1p_two`).
 
 The last example applies the energy identity for Gelfand triples to
 `H¹_σ(E) ↪ L²_σ(E) ↪ (H¹_σ(E))*`, in every dimension.
@@ -84,7 +84,8 @@ private theorem hilbertSchmidtNorm_rightAngleRotation_comp (A : E →L[ℝ] E) :
 /-- **The gradient energy of a stream-function field.** For a compactly supported `C²` function
 `ψ` on an oriented plane, the derivative `J ∘ D²ψ` of `u = J ∇ψ` satisfies
 `‖∇u‖²_{L²} = ‖Δψ‖²_{L²}`, with pointwise Hilbert–Schmidt norms. -/
-theorem integral_sq_hilbertSchmidtNorm_rightAngleRotation_comp_hessianOperator
+theorem
+    integral_sq_hilbertSchmidtNorm_rightAngleRotation_comp_hessianOperator_eq_integral_laplacian_sq
     (hψ : ContDiff ℝ 2 ψ) (hc : HasCompactSupport ψ) :
     ∫ x, (J ∘L hessianOperator ψ x).hilbertSchmidtNorm ^ 2 ∂μ = ∫ x, Δ ψ x ^ 2 ∂μ := by
   simp only [hilbertSchmidtNorm_rightAngleRotation_comp]
