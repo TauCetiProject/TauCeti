@@ -11,7 +11,7 @@ import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.GroupAlgebra.PRegularClasses
 import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RingTheory.Semisimple.Burnside
+import TauCeti.RingTheory.Semisimple.Trace.Basic
 
 /-!
 # Linear independence of characters in every characteristic
@@ -59,6 +59,7 @@ variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
 
 /-- **Characters only see the `p`-regular part.** In characteristic `p`, the character of a
 representation takes the same value at `g` and at its `p`-regular part `pFreePart p g`. -/
+@[simp]
 theorem character_pFreePart (p : ℕ) [Fact p.Prime] [CharP k p] (ρ : Representation k G V)
     (g : G) : ρ.character (TauCeti.pFreePart p g) = ρ.character g := by
   have h := (LinearMap.isNilpotent_trace_of_isNilpotent
@@ -84,7 +85,7 @@ theorem linearIndependent_character (ρ : ∀ i, Representation k G (V i))
     LinearIndependent k fun i ↦ (ρ i).character := by
   classical
   rw [linearIndependent_iff']
-  intro s c hc j hj
+  intro s c hc
   -- A linear relation among the characters holds for the traces of every element of `k[G]`.
   have hA (x : MonoidAlgebra k G) :
       ∑ i ∈ s, c i * LinearMap.trace k (V i) ((ρ i).asAlgebraHom x) = 0 := by
@@ -94,33 +95,22 @@ theorem linearIndependent_character (ρ : ∀ i, Representation k G (V i))
     | add x y hx hy => simp only [map_add, mul_add, Finset.sum_add_distrib, hx, hy, add_zero]
     | smul r x hx =>
       simp only [map_smul, smul_eq_mul, mul_left_comm (c _), ← Finset.mul_sum, hx, mul_zero]
-  -- By Burnside's theorem for the pairwise inequivalent `ρ i`, `i ∈ s`, some `a` acts on `ρ j` as
-  -- a rank-one idempotent and as zero on the other `ρ i`, so it has trace `1` on `ρ j` and `0` on
-  -- the others.
-  have : Nontrivial (ρ j).asModule := IsSimpleModule.nontrivial (MonoidAlgebra k G) _
-  let B := Module.Free.chooseBasis k (ρ j).asModule
-  obtain ⟨i₀⟩ := B.index_nonempty
-  have hs : Pairwise fun i i' : s ↦
+  -- So does the corresponding relation among the trace functionals of the `(ρ i).asModule`, which
+  -- are pairwise non-isomorphic simple `k[G]`-modules; those functionals are independent.
+  have hT : Pairwise fun i i' ↦
       IsEmpty ((ρ i).asModule ≃ₗ[MonoidAlgebra k G] (ρ i').asModule) := fun i i' hii' ↦
-    ⟨fun e ↦ (h (Subtype.coe_ne_coe.mpr hii')).false
-      (TauCeti.Representation.nonempty_equiv_iff.mpr ⟨e⟩).some⟩
-  obtain ⟨a, ha⟩ := IsSemisimpleModule.exists_forall_lsmul_eq hs
-    (Pi.single ⟨j, hj⟩ ((B.coord i₀).smulRight (B i₀)) : ∀ i : s, Module.End k (ρ i).asModule)
-  have htr (i : ι) (hi : i ∈ s) :
-      LinearMap.trace k (V i) ((ρ i).asAlgebraHom a) = if i = j then 1 else 0 := by
-    have hai : (ρ i).asAlgebraHom a = (ρ i).asModuleEquiv.conj (Algebra.lsmul k k _ a) := by
+    ⟨fun e ↦ (h hii').false (TauCeti.Representation.nonempty_equiv_iff.mpr ⟨e⟩).some⟩
+  refine linearIndependent_iff'.mp (IsSemisimpleModule.linearIndependent_trace_lsmul (k := k) hT)
+    s c (LinearMap.ext fun x ↦ ?_)
+  have htr (i : ι) : LinearMap.trace k (ρ i).asModule (Algebra.lsmul k k _ x) =
+      LinearMap.trace k (V i) ((ρ i).asAlgebraHom x) := by
+    have hx : (ρ i).asAlgebraHom x = (ρ i).asModuleEquiv.conj (Algebra.lsmul k k _ x) := by
       ext v
-      obtain ⟨x, rfl⟩ := (ρ i).asModuleEquiv.surjective v
+      obtain ⟨y, rfl⟩ := (ρ i).asModuleEquiv.surjective v
       rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, Algebra.lsmul_coe,
         Representation.asModuleEquiv_map_smul]
-    rw [hai, LinearMap.trace_conj', ha ⟨i, hi⟩]
-    split_ifs with hij
-    · subst hij
-      simp [B]
-    · rw [Pi.single_eq_of_ne fun h' ↦ hij (congrArg Subtype.val h'), map_zero]
-  have := hA a
-  rw [Finset.sum_congr rfl fun i hi ↦ by rw [htr i hi]] at this
-  simpa [hj] using this
+    rw [hx, LinearMap.trace_conj']
+  simpa [htr] using hA x
 
 end Monoid
 

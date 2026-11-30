@@ -38,9 +38,8 @@ below uses them.
 
 * `TauCeti.ClassFunction.linearIndependent_ofCharacter`: **the characters of pairwise
   inequivalent irreducible representations are linearly independent** as class functions;
-  `TauCeti.ClassFunction.linearIndependent_ofFDRep` and
-  `TauCeti.ClassFunction.linearIndependent_character_fdRep` are the `FDRep` mirrors. As functions
-  on `G` the characters are linearly independent in every characteristic
+  `TauCeti.ClassFunction.linearIndependent_ofFDRep` is the `FDRep` mirror. As functions on `G`
+  the characters are linearly independent in every characteristic
   (`TauCeti.linearIndependent_character`, proved by a density argument).
 * `Representation.nonempty_equiv_of_character_eq_of_isIrreducible` and
   `FDRep.nonempty_iso_of_character_eq_of_simple`: **an irreducible representation is
@@ -113,19 +112,6 @@ theorem linearIndependent_ofFDRep (X : ι → FDRep k G) [∀ i, CategoryTheory.
       characterPairing_ofFDRep_eq_zero (X i) (X j) (h hij)) fun i => ?_
   rw [characterPairing_ofFDRep_self (X i)]
   exact one_ne_zero
-
-/-- The characters of pairwise non-isomorphic simple objects of `FDRep k G` are linearly
-independent as functions on `G`. -/
-theorem linearIndependent_character_fdRep (X : ι → FDRep k G)
-    [∀ i, CategoryTheory.Simple (X i)] (h : Pairwise fun i j => IsEmpty (X i ≅ X j)) :
-    LinearIndependent k fun i => (X i).character := by
-  have hmap := (linearIndependent_ofFDRep X h).map' (ClassFunction k G).subtype
-    (Submodule.ker_subtype _)
-  have hcoe : ⇑(ClassFunction k G).subtype ∘ (fun i => ofFDRep (X i)) =
-      fun i => (X i).character := by
-    funext i g
-    simp only [Function.comp_apply, Submodule.subtype_apply, ofFDRep_apply]
-  rwa [hcoe] at hmap
 
 end Independence
 
