@@ -42,8 +42,9 @@ theorem map_pullbackFst_pullbackGLEquiv_symm
         (MonoidHom.snd (GL n A₁.obj.left) (GL n A₂.obj.left)))) :
     GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left)
         ((RingHom.pullbackGLEquiv fRing gRing n).symm a) = a.val.1 := by
-  rw [GeneralLinearGroup.map.eq_def ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left),
-    pullbackFst_toRingHom]
+  refine (GeneralLinearGroup.map_apply_eq_unitsMap
+    ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) _).trans ?_
+  rw [pullbackFst_toRingHom]
   exact RingHom.unitsMap_pullbackFst_pullbackGLEquiv_symm _ _ a
 
 /-- The second coefficient projection of a glued invertible matrix is its second component. -/
@@ -55,8 +56,9 @@ theorem map_pullbackSnd_pullbackGLEquiv_symm
         (MonoidHom.snd (GL n A₁.obj.left) (GL n A₂.obj.left)))) :
     GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left)
         ((RingHom.pullbackGLEquiv fRing gRing n).symm a) = a.val.2 := by
-  rw [GeneralLinearGroup.map.eq_def ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left),
-    pullbackSnd_toRingHom]
+  refine (GeneralLinearGroup.map_apply_eq_unitsMap
+    ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) _).trans ?_
+  rw [pullbackSnd_toRingHom]
   exact RingHom.unitsMap_pullbackSnd_pullbackGLEquiv_symm _ _ a
 
 /-- The two coefficient projections jointly determine an invertible matrix. -/
@@ -65,10 +67,8 @@ theorem pullbackGL_ext {a b : GL n (P).obj.left}
       GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) b)
     (h₂ : GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) a =
       GeneralLinearGroup.map ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left) b) : a = b := by
-  rw [GeneralLinearGroup.map.eq_def ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left),
-    pullbackFst_toRingHom] at h₁
-  rw [GeneralLinearGroup.map.eq_def ((p₂).hom.left.hom : (P).obj.left →+* A₂.obj.left),
-    pullbackSnd_toRingHom] at h₂
+  rw [GeneralLinearGroup.map_apply_eq_unitsMap, pullbackFst_toRingHom] at h₁
+  rw [GeneralLinearGroup.map_apply_eq_unitsMap, pullbackSnd_toRingHom] at h₂
   exact RingHom.pullbackGL_ext _ _ h₁ h₂
 
 end TauCeti.Deformation.ArtinLocalAlg

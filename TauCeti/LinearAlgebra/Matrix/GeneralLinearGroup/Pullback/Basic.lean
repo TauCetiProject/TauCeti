@@ -28,6 +28,8 @@ GLₙ(D) ≃* GLₙ(A₁) ×_{GLₙ(Q)} GLₙ(A₂).
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.map_apply_eq_unitsMap`: the entrywise general linear group map
+  agrees with the units map of the matrix ring homomorphism.
 * `RingHom.mem_pullbackGLEquiv_eqLocus`: over commutative rings, a pair belongs to the
   compatible-pair subgroup exactly when its images under the general linear group maps agree.
 * `RingHom.pullbackGL_ext`: the two projections jointly determine an invertible matrix.
@@ -36,6 +38,16 @@ GLₙ(D) ≃* GLₙ(A₁) ×_{GLₙ(Q)} GLₙ(A₂).
 public section
 
 open Matrix
+
+/-- The general linear group map agrees pointwise with the units map of the entrywise matrix
+ring homomorphism. -/
+theorem Matrix.GeneralLinearGroup.map_apply_eq_unitsMap {R S : Type*}
+    [CommRing R] [CommRing S] (f : R →+* S) {n : Type*} [Fintype n] [DecidableEq n]
+    (a : GL n R) :
+    GeneralLinearGroup.map f a = Units.map (f.mapMatrix (m := n)).toMonoidHom a := by
+  apply GeneralLinearGroup.ext
+  intro i j
+  exact GeneralLinearGroup.map_apply f i j a
 
 namespace RingHom
 
@@ -65,8 +77,9 @@ theorem mem_pullbackGLEquiv_eqLocus {R S T : Type*} [CommRing R] [CommRing S] [C
       ((Units.map (g.mapMatrix (m := n)).toMonoidHom).comp
         (MonoidHom.snd (GL n R) (GL n S))) ↔
       GeneralLinearGroup.map f a.1 = GeneralLinearGroup.map g a.2 := by
-  rw [GeneralLinearGroup.map.eq_def f, GeneralLinearGroup.map.eq_def g]
-  exact MonoidHom.mem_eqLocusM
+  refine MonoidHom.mem_eqLocusM.trans ?_
+  simp only [MonoidHom.comp_apply, MonoidHom.coe_fst, MonoidHom.coe_snd,
+    GeneralLinearGroup.map_apply_eq_unitsMap]
 
 variable {n}
 

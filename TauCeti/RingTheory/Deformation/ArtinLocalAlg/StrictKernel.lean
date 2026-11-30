@@ -73,16 +73,19 @@ theorem map_mem_strictKernel_iff {A B : ArtinLocalAlg Λ k} (f : A ⟶ B)
       a ∈ A.strictKernel n := by
   rw [mem_strictKernel_iff, mem_strictKernel_iff, map_augmentation_map]
 
+private theorem strictKernel_eq_comap {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) :
+    A.strictKernel n = (B.strictKernel n).comap
+      (GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left)) := by
+  ext a
+  exact (map_mem_strictKernel_iff f).symm
+
 variable (n) in
 /-- The homomorphism `Γ̂ₙ(A) →* Γ̂ₙ(B)` of strict kernels induced by a morphism `f : A ⟶ B` of
 `C_Λ`, applying `f` to the matrix entries. -/
 def strictKernelMap {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) :
-    A.strictKernel n →* B.strictKernel n := by
-  let φ := GeneralLinearGroup.map (n := n) (f.hom.left.hom : A.obj.left →+* B.obj.left)
-  have h : A.strictKernel n = (B.strictKernel n).comap φ := by
-    ext a
-    exact (map_mem_strictKernel_iff f).symm
-  exact (φ.subgroupComap (B.strictKernel n)).comp (MulEquiv.subgroupCongr h).toMonoidHom
+    A.strictKernel n →* B.strictKernel n :=
+  ((GeneralLinearGroup.map (f.hom.left.hom : A.obj.left →+* B.obj.left)).subgroupComap
+    (B.strictKernel n)).comp (MulEquiv.subgroupCongr (strictKernel_eq_comap f)).toMonoidHom
 
 @[simp]
 theorem coe_strictKernelMap_apply {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) (a : A.strictKernel n) :
@@ -104,11 +107,19 @@ theorem strictKernelMap_comp {A B C : ArtinLocalAlg Λ k} (f : A ⟶ B) (g : B �
 theorem strictKernelMap_surjective {A B : ArtinLocalAlg Λ k}
     (f : A ⟶ B) (hf : Function.Surjective f.hom.left.hom) :
     Function.Surjective (strictKernelMap n f) := by
-  unfold strictKernelMap
-  exact ((GeneralLinearGroup.map _).subgroupComap_surjective (B.strictKernel n)
+  have h := ((GeneralLinearGroup.map _).subgroupComap_surjective (B.strictKernel n)
     (GeneralLinearGroup.map_surjective
       (f.hom.left.hom : A.obj.left →+* B.obj.left) hf)).comp
-        (MulEquiv.subgroupCongr _).surjective
+        (MulEquiv.subgroupCongr (strictKernel_eq_comap f)).surjective
+  intro b
+  obtain ⟨a, ha⟩ := h b
+  refine ⟨a, Subtype.ext ?_⟩
+  rw [coe_strictKernelMap_apply]
+  have hcoe := (GeneralLinearGroup.map
+    (f.hom.left.hom : A.obj.left →+* B.obj.left)).subgroupComap_apply_coe
+      (B.strictKernel n) (MulEquiv.subgroupCongr (strictKernel_eq_comap f) a)
+  rw [MulEquiv.subgroupCongr_apply] at hcoe
+  exact hcoe.symm.trans (congrArg Subtype.val ha)
 
 /-- Over the residue field the strict kernel is trivial: reduction to `k` is the identity. -/
 @[simp]
