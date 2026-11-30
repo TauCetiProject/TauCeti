@@ -37,51 +37,33 @@ variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [BoundarylessM
   [SMulCommClass ℝ 𝕜 V] [SMulCommClass ℝ 𝕜 W]
   {ι : Type*} {X : ι → LeftInvariantDerivation I G}
 
-private def smoothLinearMap : lieSmoothVectors I π →ₗ[𝕜] lieSmoothVectors I ρ :=
-  f.toContinuousLinearMap.toLinearMap.restrict fun _ hv ↦
-    (mem_lieSmoothVectors I ρ).2 (f.isLieSmoothVector_map ((mem_lieSmoothVectors I π).1 hv))
-
-/-- Intertwining commutes with any word of derived operators on smooth vectors. -/
-private theorem smoothLinearMap_wordAction (w : List ι) (v : lieSmoothVectors I π) :
-    f.smoothLinearMap (wordAction I π X w v) = wordAction I ρ X w (f.smoothLinearMap v) := by
-  induction w with
-  | nil => simp only [wordAction_nil, one_apply_eq_self]
-  | cons j w ih =>
-    rw [wordAction_cons, wordAction_cons, mul_apply_eq_comp, mul_apply_eq_comp, ← ih]
-    apply Subtype.ext
-    simp only [smoothLinearMap, LinearMap.coe_restrict_apply,
-      coe_lieSmoothVectorsDerivative_apply]
-    exact f.map_lieDerivative ((mem_lieSmoothVectors I π).1 (wordAction I π X w v).property) (X j)
-
 variable [Fintype ι]
 
-private theorem continuous_smoothLinearMap :
-    Continuous ((linearEquiv I ρ X).symm.toLinearMap ∘ₗ f.smoothLinearMap ∘ₗ
+private theorem continuous_mapLieSmoothVectors :
+    Continuous ((linearEquiv I ρ X).symm.toLinearMap ∘ₗ f.mapLieSmoothVectors ∘ₗ
       (linearEquiv I π X).toLinearMap) := by
-  let L := f.toContinuousLinearMap.toLinearMap.toAddMonoidHom.toRealLinearMap f.cont
   refine WithSeminorms.continuous_of_isBounded (withSeminorms I π X) (withSeminorms I ρ X) _
-    (Seminorm.IsBounded.of_real fun k ↦ ⟨{k}, ‖L‖, fun v ↦ ?_⟩)
+    (Seminorm.IsBounded.of_real fun k ↦ ⟨{k}, ‖f.toRealContinuousLinearMap‖, fun v ↦ ?_⟩)
   simp only [Finset.sup_singleton, seminormFamily_apply, LinearMap.comp_apply,
     LinearEquiv.coe_coe, linearEquiv_apply, linearEquiv_symm_apply, wordSeminorm_apply,
     Finset.mul_sum]
   refine Finset.sum_le_sum fun w _ ↦ ?_
-  rw [← smoothLinearMap_wordAction]
-  simp only [smoothLinearMap, LinearMap.coe_restrict_apply]
-  exact L.le_opNorm _
+  rw [← mapLieSmoothVectors_wordAction, coe_mapLieSmoothVectors_apply,
+    ← toRealContinuousLinearMap_apply]
+  exact f.toRealContinuousLinearMap.le_opNorm _
 
 /-- The induced continuous linear map between the word-seminorm spaces of smooth vectors. -/
 public def continuousMorphism : LieSmoothSpace I π X →L[𝕜] LieSmoothSpace I ρ X where
-  toLinearMap := (linearEquiv I ρ X).symm.toLinearMap ∘ₗ f.smoothLinearMap ∘ₗ
+  toLinearMap := (linearEquiv I ρ X).symm.toLinearMap ∘ₗ f.mapLieSmoothVectors ∘ₗ
     (linearEquiv I π X).toLinearMap
-  cont := f.continuous_smoothLinearMap
+  cont := f.continuous_mapLieSmoothVectors
 
 /-- The induced map is the original intertwiner on the underlying vectors. -/
 @[simp]
 public theorem toSmooth_continuousMorphism (v : LieSmoothSpace I π X) :
     ((f.continuousMorphism v).toSmooth : W) = f (v.toSmooth : V) := by
   simp only [continuousMorphism, ContinuousLinearMap.coe_mk', LinearMap.comp_apply,
-    LinearEquiv.coe_coe, linearEquiv_apply, linearEquiv_symm_apply, smoothLinearMap,
-    LinearMap.coe_restrict_apply, ContinuousLinearMap.coe_coe, toContinuousLinearMap_apply]
+    LinearEquiv.coe_coe, linearEquiv_apply, linearEquiv_symm_apply, coe_mapLieSmoothVectors_apply]
 
 /-- The inclusion of smooth vectors commutes with the induced map. -/
 public theorem inclusion_comp_continuousMorphism :
@@ -112,8 +94,8 @@ public theorem continuousMorphism_comp (g : ContIntertwiningMap ρ σ) :
   ext v : 1
   apply LieSmoothSpace.ext
   apply Subtype.ext
-  simp only [toSmooth_continuousMorphism, ContinuousLinearMap.comp_apply]
-  rfl
+  simp only [toSmooth_continuousMorphism, ContinuousLinearMap.comp_apply,
+    ← toContinuousLinearMap_apply, toContinuousLinearMap_comp]
 
 end Composition
 
