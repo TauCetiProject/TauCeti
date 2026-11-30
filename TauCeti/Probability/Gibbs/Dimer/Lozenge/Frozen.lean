@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.RowCode
-public import TauCeti.Probability.Gibbs.Dimer.Lozenge
+public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Basic
 public import TauCeti.Dynamics.Ergodic.Action.TimeMap
 
 /-!
