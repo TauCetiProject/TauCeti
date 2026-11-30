@@ -79,6 +79,8 @@ theorem continuous_single_smul_subquotient [ContinuousAdd V] (ρ : ContinuousRep
         (continuous_fst.prodMk ((continuous_subtypeVal (p := (· ∈ W))).comp continuous_snd))
     refine continuous_induced_rng.2 (h.congr fun p ↦ ?_)
     rw [Function.comp_apply, Submodule.coe_smul, Representation.single_smul, one_smul]
+    -- `ρ.asModule` is a type synonym of `V` and `asModuleEquiv` is the identity on terms, so
+    -- `asModuleEquiv.symm (ρ g v)` and `ρ g v` agree definitionally.
     rfl
   exact (N.continuous_mkQ.comp hW).congr fun p ↦ N.mkQ.map_smul _ _
 
@@ -137,7 +139,9 @@ noncomputable def semisimplification (ρ : ContinuousRep Γ k V) :
       ((ρ.continuous_single_smul_subquotient _ _).comp
         (continuous_fst.prodMk ((_root_.continuous_apply i).comp continuous_snd))).congr fun p ↦ ?_
     rw [Representation.semisimplification_apply]
-    rfl
+    -- `TauCeti.semisimplification` is the exposed product `seriesSemisimplification` of the
+    -- factors, whose scalar action is componentwise.
+    exact (Pi.smul_apply _ _ _).symm
 
 @[simp]
 theorem toRepresentation_semisimplification (ρ : ContinuousRep Γ k V) :
