@@ -30,6 +30,7 @@ It is in particular bijective (`stalkPullback_bijective`), as is pullback along 
 linear equivalence (`ContinuousLinearEquiv.holomorphicStalkPullback_bijective`). For a boundaryless
 model, `OpenPartialHomeomorph.holomorphicStalkEquivModelSpace` identifies a charted-space stalk
 with a stalk on a continuously linearly equivalent model space using any analytic chart, and
+when `[IsManifold I ω X]` (so that the preferred chart belongs to the analytic atlas),
 `stalkEquivModelSpace` specializes `OpenPartialHomeomorph.holomorphicStalkEquivModelSpace` to the
 preferred chart. In finite dimensions, `OpenPartialHomeomorph.holomorphicStalkEquivFin` specializes
 `OpenPartialHomeomorph.holomorphicStalkEquivModelSpace` to `Fin d → ℂ` for a `C¹` chart, which

@@ -29,9 +29,10 @@ assumption on either space.
 When the target `Y` is a finite-dimensional boundaryless complex manifold and `𝒪_{X, x}` is
 separated (`IsHausdorff`) with respect to its maximal ideal — in particular whenever `X` is a
 boundaryless complex analytic manifold (`instIsHausdorffMaximalIdealStalkOfOmega`) or any
-finite-dimensional boundaryless complex manifold — every `ℂ`-algebra homomorphism
-`ψ : 𝒪_{Y, y} →ₐ[ℂ] 𝒪_{X, x}` is induced by pullback along an analytic map germ
-`AnalyticMapGerm I J x y` unique up to `=ᶠ[𝓝 x]`:
+finite-dimensional boundaryless complex manifold (via `stalkIsNoetherianRing` and
+`Mathlib.RingTheory.AdicCompletion.Noetherian`, as in `analyticMapGermEquivStalkAlgHom_symm_id`) —
+every `ℂ`-algebra homomorphism `ψ : 𝒪_{Y, y} →ₐ[ℂ] 𝒪_{X, x}` is induced by pullback along an
+analytic map germ `AnalyticMapGerm I J x y` unique up to `=ᶠ[𝓝 x]`:
 
 * When `Y` is modelled on `𝓘(ℂ, E')` with chart `e ∈ maximalAtlas 𝓘(ℂ, E') ω Y` at `y`,
   `OpenPartialHomeomorph.exists_stalkPullbackAt_eq` constructs a local analytic map `f` with
