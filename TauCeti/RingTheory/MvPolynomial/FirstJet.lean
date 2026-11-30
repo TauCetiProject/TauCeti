@@ -28,7 +28,7 @@ a polynomial lies in `𝔪_P²` exactly when its value and all its first partial
 at `P`. This rests on the first-order Taylor expansion
 `f ≡ f(P) + ∑ⱼ ∂ⱼ f (P) (Xⱼ - Pⱼ) mod 𝔪_P²`.
 So `R[X] ⧸ 𝔪_P²` is the ring of first jets at `P`, the coordinate ring of the double point
-at `P`.
+at `P`. Over a field, the ideals of distinct points, and their squares, are coprime.
 
 ## Main definitions
 
@@ -42,6 +42,8 @@ at `P`.
 * `TauCeti.sub_sum_mem_ker_eval_sq`: the first-order Taylor expansion modulo `𝔪_P²`.
 * `TauCeti.jetAlgebra_surjective`, `TauCeti.ker_jetAlgebra`: the first jet is surjective with
   kernel `𝔪_P²`.
+* `TauCeti.isCoprime_ker_eval`, `TauCeti.isCoprime_ker_eval_sq`: the ideals of two distinct points
+  over a field, and their squares, are coprime.
 
 ## References
 
@@ -61,6 +63,10 @@ variable {σ : Type*}
 section PointIdeal
 
 variable {R : Type*} [CommRing R]
+
+/-- `Xⱼ - Pⱼ` vanishes at `P`. -/
+theorem X_sub_C_mem_ker_eval (P : σ → R) (j : σ) : X j - C (P j) ∈ RingHom.ker (eval P) := by
+  simp [RingHom.mem_ker]
 
 /-- The first-order part `∑ⱼ ∂ⱼ f (P) (Xⱼ - Pⱼ)` of the expansion of `f` at `P` after a polynomial
 `p * Xᵢ`: it is `Pᵢ` times that of `p`, plus `p(P) (Xᵢ - Pᵢ)`. -/
@@ -99,9 +105,32 @@ theorem sub_sum_mem_ker_eval_sq [Fintype σ] (P : σ → R) (f : MvPolynomial σ
       ring
     rw [key]
     exact add_mem (Ideal.mul_mem_right _ _ hp) <| Ideal.mul_mem_mul
-      (sum_mem fun j _ ↦ Ideal.mul_mem_left _ _ (by simp)) (by simp)
+      (sum_mem fun j _ ↦ Ideal.mul_mem_left _ _ (X_sub_C_mem_ker_eval P j))
+      (X_sub_C_mem_ker_eval P i)
 
 end PointIdeal
+
+section Field
+
+variable {k : Type*} [Field k]
+
+/-- Over a field, the ideals of two distinct points are coprime. -/
+theorem isCoprime_ker_eval {P Q : σ → k} (h : P ≠ Q) :
+    IsCoprime (RingHom.ker (eval P)) (RingHom.ker (eval Q)) := by
+  obtain ⟨j, hj⟩ := Function.ne_iff.1 h
+  rw [Ideal.isCoprime_iff_sup_eq]
+  refine Ideal.eq_top_of_isUnit_mem _ (x := C (Q j - P j)) ?_
+    ((isUnit_iff_ne_zero.2 (sub_ne_zero.2 hj.symm)).map C)
+  rw [show C (Q j - P j) = (X j - C (P j)) - (X j - C (Q j)) by simp [map_sub]]
+  exact Ideal.sub_mem _ (Ideal.mem_sup_left (X_sub_C_mem_ker_eval P j))
+    (Ideal.mem_sup_right (X_sub_C_mem_ker_eval Q j))
+
+/-- Over a field, the squares of the ideals of two distinct points are coprime. -/
+theorem isCoprime_ker_eval_sq {P Q : σ → k} (h : P ≠ Q) :
+    IsCoprime (RingHom.ker (eval P) ^ 2) (RingHom.ker (eval Q) ^ 2) :=
+  (isCoprime_ker_eval h).pow
+
+end Field
 
 section JetAlgebra
 

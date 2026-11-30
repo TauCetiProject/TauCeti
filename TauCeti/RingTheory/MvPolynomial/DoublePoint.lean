@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.MvPolynomial.FirstJet
 public import TauCeti.RingTheory.TrivSqZeroExt
-import TauCeti.RingTheory.MvPolynomial.Ideal.Point
 
 /-!
 # Double points in affine space
@@ -84,8 +83,8 @@ theorem doubleIdeal_eq_iInf [Finite ι] (hP : Function.Injective P) :
   have hcop {f : ι → Ideal (MvPolynomial σ k)} (hf : Pairwise (IsCoprime on f)) :
       ∏ i, f i = ⨅ i, f i := by
     simpa using Ideal.prod_eq_iInf_of_pairwise_isCoprime (s := Finset.univ) fun i _ j _ h ↦ hf h
-  rw [doubleIdeal_def, ← hcop (pairwise_isCoprime_ker_eval hP),
-    ← hcop fun i j h ↦ (pairwise_isCoprime_ker_eval hP h).pow, Finset.prod_pow]
+  rw [doubleIdeal_def, ← hcop fun i j h ↦ isCoprime_ker_eval (hP.ne h),
+    ← hcop fun i j h ↦ isCoprime_ker_eval_sq (hP.ne h), Finset.prod_pow]
 
 section JetAlgebra
 
@@ -104,7 +103,7 @@ theorem exists_forall_jetAlgebra_eq [Finite ι] (hP : Function.Injective P)
     (y : ι → TrivSqZeroExt k (σ → k)) : ∃ f : MvPolynomial σ k, ∀ i, jetAlgebra (P i) f = y i := by
   choose g hg using fun i ↦ jetAlgebra_surjective (P i) (y i)
   have hcop : Pairwise (IsCoprime on fun i ↦ RingHom.ker (jetAlgebra (P i))) := fun i j h ↦ by
-    simpa only [ker_jetAlgebra] using (pairwise_isCoprime_ker_eval hP h).pow (m := 2) (n := 2)
+    simpa only [ker_jetAlgebra] using isCoprime_ker_eval_sq (hP.ne h)
   obtain ⟨f, hf⟩ := Ideal.exists_forall_sub_mem_ideal hcop g
   refine ⟨f, fun i ↦ ?_⟩
   rw [← hg i, ← sub_eq_zero, ← map_sub]

@@ -11,18 +11,12 @@ public import Mathlib.RingTheory.Nullstellensatz
 # Ideals of rational points
 
 For a rational point `a : σ → k` of affine space over a field `k`, the vanishing ideal
-`MvPolynomial.vanishingIdeal k {a}` is the kernel of evaluation at `a`. Distinct points
-over a field have coprime evaluation kernels. For interpolation of values and higher-order
-data at finitely many distinct points, see
-`MvPolynomial.exists_forall_coeff_taylor_eq` in `TauCeti/RingTheory/MvPolynomial/TaylorJet.lean`.
+`MvPolynomial.vanishingIdeal k {a}` is the kernel of evaluation at `a`.
 
 ## Main results
 
 * `MvPolynomial.vanishingIdeal_singleton_eq_ker_eval`: the vanishing ideal of a rational point is
   the kernel of evaluation at that point.
-* `TauCeti.isCoprime_ker_eval`: two distinct points over a field have coprime evaluation kernels.
-* `TauCeti.pairwise_isCoprime_ker_eval`: the evaluation kernels of an injective family of points
-  over a field are pairwise coprime.
 
 ## References
 
@@ -32,31 +26,6 @@ data at finitely many distinct points, see
 -/
 
 public section
-
-namespace TauCeti
-
-open MvPolynomial
-
-variable {σ : Type*}
-
-/-- The evaluation kernels of two distinct points `P` and `Q` over a field are coprime. -/
-theorem isCoprime_ker_eval {k : Type*} [Field k] {P Q : σ → k} (h : P ≠ Q) :
-    IsCoprime (RingHom.ker (eval P)) (RingHom.ker (eval Q)) := by
-  obtain ⟨s, hs⟩ := Function.ne_iff.1 h
-  rw [Ideal.isCoprime_iff_sup_eq]
-  refine Ideal.eq_top_of_isUnit_mem _ (x := C (Q s - P s)) ?_
-    ((isUnit_iff_ne_zero.2 (sub_ne_zero.2 hs.symm)).map C)
-  have hC : C (Q s - P s) = (X s - C (P s)) - (X s - C (Q s)) := by
-    simp [map_sub]
-  rw [hC]
-  exact Ideal.sub_mem _ (Ideal.mem_sup_left (by simp)) (Ideal.mem_sup_right (by simp))
-
-/-- If `P` is injective, its evaluation kernels over a field are pairwise coprime. -/
-theorem pairwise_isCoprime_ker_eval {k ι : Type*} [Field k] {P : ι → σ → k}
-    (hP : P.Injective) : Pairwise (Function.onFun IsCoprime fun i ↦ RingHom.ker (eval (P i))) :=
-  fun _ _ hij ↦ isCoprime_ker_eval (hP.ne hij)
-
-end TauCeti
 
 namespace MvPolynomial
 
