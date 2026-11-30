@@ -66,34 +66,35 @@ noncomputable def lpKoopman : ContRepresentation 𝕜 G (Lp E p μ) :=
 
 variable {p μ hμ}
 
-/-- `π(g)` is the pullback along `x ↦ g⁻¹ • x`. -/
-theorem lpKoopman_apply (g : G) (f : Lp E p μ) :
-    lpKoopman 𝕜 E p μ hμ g f = Lp.compMeasurePreserving (g⁻¹ • ·) (hμ g⁻¹) f :=
-  lpPullback_apply (op g⁻¹) f
-
 /-- `π(g) = C_(g⁻¹)`: the group representation is the monoid pullback representation of `Gᵐᵒᵖ`
 restricted along `g ↦ op g⁻¹`. -/
 theorem lpKoopman_apply_eq_lpPullback (g : G) :
     lpKoopman 𝕜 E p μ hμ g = lpPullback 𝕜 E p μ hμ (op g⁻¹) :=
   ContRepresentation.restrict_apply _ _ g
 
+/-- `π(g)` is the pullback along `x ↦ g⁻¹ • x`. -/
+theorem lpKoopman_apply (g : G) (f : Lp E p μ) :
+    lpKoopman 𝕜 E p μ hμ g f = Lp.compMeasurePreserving (g⁻¹ • ·) (hμ g⁻¹) f := by
+  rw [lpKoopman_apply_eq_lpPullback, lpPullback_apply, unop_op]
+
 /-- `(π(g) f)(x) = f (g⁻¹ • x)` for almost every `x`. -/
 theorem coeFn_lpKoopman (g : G) (f : Lp E p μ) :
-    lpKoopman 𝕜 E p μ hμ g f =ᵐ[μ] fun x ↦ f (g⁻¹ • x) :=
-  coeFn_lpPullback (op g⁻¹) f
+    lpKoopman 𝕜 E p μ hμ g f =ᵐ[μ] fun x ↦ f (g⁻¹ • x) := by
+  simpa only [lpKoopman_apply_eq_lpPullback, unop_op] using coeFn_lpPullback (op g⁻¹) f
 
 /-- **The invariants of the pullback representation.** A class `f ∈ Lᵖ` is fixed by every `π(g)`
 exactly when `f (g • x) = f x` for almost every `x`, for every `g`. -/
 theorem mem_invariants_lpKoopman_iff {f : Lp E p μ} :
     f ∈ (lpKoopman 𝕜 E p μ hμ).invariants ↔ ∀ g : G, (fun x ↦ f (g • x)) =ᵐ[μ] f := by
   rw [← mem_invariants_lpPullback_iff (𝕜 := 𝕜) (hμ := hμ), ContRepresentation.mem_invariants,
-    ContRepresentation.mem_invariants, (MulEquiv.inv' G).toEquiv.symm.forall_congr_left]
-  rfl
+    ContRepresentation.mem_invariants]
+  simp only [lpKoopman_apply_eq_lpPullback]
+  exact ⟨fun h m ↦ by simpa only [inv_inv, op_unop] using h m.unop⁻¹, fun h g ↦ h _⟩
 
 /-- Each `π(g)` is an isometry. -/
 @[simp]
-theorem norm_lpKoopman_apply (g : G) (f : Lp E p μ) : ‖lpKoopman 𝕜 E p μ hμ g f‖ = ‖f‖ :=
-  norm_lpPullback_apply _ f
+theorem norm_lpKoopman_apply (g : G) (f : Lp E p μ) : ‖lpKoopman 𝕜 E p μ hμ g f‖ = ‖f‖ := by
+  rw [lpKoopman_apply_eq_lpPullback, norm_lpPullback_apply]
 
 /-- `π(g⁻¹)` moves `f` as far as `π(g)` does: `‖π(g⁻¹) f - f‖ = ‖π(g) f - f‖`. -/
 theorem norm_lpKoopman_inv_apply_sub (g : G) (f : Lp E p μ) :
