@@ -133,6 +133,12 @@ theorem offDiagonalBlock_apply (X : V₂ →ₗ[K] V₁) (v : V₁ × V₂) :
     offDiagonalBlock H₁ H₂ X v = (X v.2, -signedHermitianHomAdjoint H₂ H₁ X v.1) :=
   (rfl)
 
+/-- `δ(X)` is the two-block endomorphism `(v₁, v₂) ↦ (X v₂, (-X^τ) v₁)` of `W₁ × W₂`. -/
+theorem offDiagonalBlock_eq_prod (X : V₂ →ₗ[K] V₁) :
+    offDiagonalBlock H₁ H₂ X = (X ∘ₗ LinearMap.snd K V₁ V₂).prod
+      ((-signedHermitianHomAdjoint H₂ H₁ X) ∘ₗ LinearMap.fst K V₁ V₂) := by
+  rw [offDiagonalBlock, LinearMap.neg_comp]
+
 /-- The top-right block of `δ(X)` is `X`. -/
 @[simp]
 theorem fst_comp_offDiagonalBlock_comp_inr (X : V₂ →ₗ[K] V₁) :
@@ -199,6 +205,13 @@ theorem leftContraction_zero : leftContraction H₁ H₂ 0 = 0 := by
 @[simp]
 theorem rightContraction_zero : rightContraction H₁ H₂ 0 = 0 := by
   simp [rightContraction_def]
+
+/-- The off-diagonal block squares to the block-diagonal endomorphism of the two contractions:
+`δ(X) ^ 2 = diag(r₁(X), r₂(X))`. -/
+theorem offDiagonalBlock_sq (X : V₂ →ₗ[K] V₁) :
+    offDiagonalBlock H₁ H₂ X ^ 2 =
+      (leftContraction H₁ H₂ X).prodMap (rightContraction H₁ H₂ X) := by
+  ext v <;> simp [sq]
 
 /-! ### The adjoint and the block embedding as equivariant maps -/
 
