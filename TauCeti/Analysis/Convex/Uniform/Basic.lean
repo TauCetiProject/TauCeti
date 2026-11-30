@@ -37,6 +37,8 @@ applies to every closed subspace of a uniformly convex Banach space. Inner-produ
 * `TauCeti.surjective_inclusionInDoubleDual_of_innerProductSpace`: a complete inner-product space
   is reflexive.
 * `Submodule.uniformConvexSpace`: a subspace of a uniformly convex space is uniformly convex.
+* `InnerProductSpace.uniformConvexSpace`: an inner product space over `ℝ` or `ℂ` is uniformly
+  convex.
 
 ## Implementation notes
 
@@ -69,6 +71,13 @@ instance uniformConvexSpace (s : Submodule R E) : UniformConvexSpace s where
     exact h hx hy hxy
 
 end Submodule
+
+/-- An inner product space over `ℝ` or `ℂ` is uniformly convex, as its underlying real inner
+product space is. This is not an instance, since `𝕜` cannot be inferred from the goal. -/
+theorem InnerProductSpace.uniformConvexSpace (𝕜 : Type*) {F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] : UniformConvexSpace F := by
+  let := InnerProductSpace.rclikeToReal 𝕜 F
+  infer_instance
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [UniformConvexSpace E]
@@ -161,10 +170,7 @@ continuous bidual is surjective. It is uniformly convex, so the Milman–Pettis 
 theorem surjective_inclusionInDoubleDual_of_innerProductSpace {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace 𝕜 F] [CompleteSpace F] :
     Surjective (inclusionInDoubleDual 𝕜 F) := by
-  -- Uniform convexity is a property of the norm, so it can be read off the real inner product.
-  have : UniformConvexSpace F := by
-    let := InnerProductSpace.rclikeToReal 𝕜 F
-    infer_instance
+  have := InnerProductSpace.uniformConvexSpace 𝕜 (F := F)
   exact surjective_inclusionInDoubleDual_of_uniformConvexSpace
 
 end TauCeti

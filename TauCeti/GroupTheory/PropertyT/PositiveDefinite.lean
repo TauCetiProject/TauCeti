@@ -142,6 +142,23 @@ private theorem tendstoUniformlyOn_of_posSemidef_approx {Λ : Subgroup Γ}
   filter_upwards [hev] with i hi x hx
   simpa only [Pi.one_apply, dist_eq_norm', norm_sub_rev] using hFδ (φ i) (hpd i) (h1 i) hi x hx
 
+/-- From `¬ PosSemidefApprox Λ` and a family `(A i, δ ε i)` of finite sets and positive tolerances
+(indexed by `ε > 0`), select `ε₀ > 0`, positive-definite functions `φ i`, and subgroup elements
+`s i ∈ Λ` with `‖φ i g - 1‖ < δ ε₀ i` on `A i` yet `ε₀ ≤ ‖φ i (s i) - 1‖`. -/
+private theorem exists_bad_seq_of_not_posSemidefApprox {Λ : Subgroup Γ}
+    (hnot : ¬ PosSemidefApprox Λ) {ι : Type w} (A : ι → Finset Γ) (δ : ℝ → ι → ℝ)
+    (hδ : ∀ ε > 0, ∀ i, 0 < δ ε i) :
+    ∃ (ε₀ : ℝ), 0 < ε₀ ∧ ∃ (φ : ι → Γ → ℂ) (s : ι → Γ),
+      (∀ i, (Matrix.of fun a b : Γ ↦ φ i (a⁻¹ * b)).PosSemidef) ∧ (∀ i, φ i 1 = 1) ∧
+      (∀ i, ∀ g ∈ A i, ‖φ i g - 1‖ < δ ε₀ i) ∧ (∀ i, s i ∈ Λ) ∧
+      (∀ i, ε₀ ≤ ‖φ i (s i) - 1‖) := by
+  unfold PosSemidefApprox at hnot
+  push Not at hnot
+  obtain ⟨ε₀, hε₀, hbad⟩ := hnot
+  have hex (i : ι) := hbad (A i) (δ ε₀ i) (hδ ε₀ hε₀ i)
+  choose φ hpd h1 hF s hsΛ hsε using hex
+  exact ⟨ε₀, hε₀, φ, s, hpd, h1, hF, hsΛ, hsε⟩
+
 /-- If quantitative positive-definite approximation fails on `Λ`, any exhaustion `(A i, δ i)` along
 a nontrivial filter `l` of finite subsets of `Γ` and positive tolerances tending to `0` produces a
 family of normalized positive-definite functions converging pointwise to `1` on `Γ` but not
@@ -156,11 +173,8 @@ private theorem posSemidef_approx_of_tendstoUniformlyOn_of_exhaustion {Λ : Subg
           TendstoUniformlyOn φ 1 l Λ) :
     PosSemidefApprox Λ := by
   by_contra hnot
-  unfold PosSemidefApprox at hnot
-  push Not at hnot
-  obtain ⟨ε₀, hε₀, hbad⟩ := hnot
-  have hex (i : ι) := hbad (A i) (δ i) (hδ i)
-  choose φ hpd h1 hF h hΛ hge using hex
+  obtain ⟨ε₀, hε₀, φ, h, hpd, h1, hF, hΛ, hge⟩ :=
+    exists_bad_seq_of_not_posSemidefApprox hnot A (fun _ ↦ δ) (fun _ _ ↦ hδ)
   have hpt (g : Γ) : Tendsto (fun i : ι ↦ φ i g) l (𝓝 1) := by
     rw [Metric.tendsto_nhds]
     intro r hr
@@ -287,15 +301,12 @@ private theorem posSemidef_approx_of_relativePropertyT [Countable Γ] {Λ : Subg
   -- Fix a Kazhdan pair `(F₀, δ₀)` and assume positive-definite approximation fails at scale `ε₀`.
   obtain ⟨F₀, δ₀, hδ₀, hK⟩ := Λ.relativePropertyT_iff_exists_isKazhdanPair.{v, v}.mp hΛ
   by_contra hnot
-  unfold PosSemidefApprox at hnot
-  push Not at hnot
-  obtain ⟨ε₀, hε₀, hbad⟩ := hnot
   -- Exhaust `Γ` by finite sets `A k ⊇ F₀` to pick a bad sequence `(φ k, s k ∈ Λ)` violating `ε₀`.
   obtain ⟨B, -, hB⟩ := exists_seq_monotone_tendsto_atTop_atTop (Finset Γ)
   let A (k : ℕ) : Finset Γ := F₀ ∪ B k
-  let η (k : ℕ) : ℝ := min (1 / ((k + 1 : ℝ) * (2 : ℝ) ^ (k + 1))) (ε₀ ^ 2 / 32)
-  have hex (k : ℕ) := hbad (A k) (η k) (by positivity)
-  choose φ hpd h1 hF s hsΛ hsε using hex
+  let η (ε : ℝ) (k : ℕ) : ℝ := min (1 / ((k + 1 : ℝ) * (2 : ℝ) ^ (k + 1))) (ε ^ 2 / 32)
+  obtain ⟨ε₀, hε₀, φ, s, hpd, h1, hF, hsΛ, hsε⟩ :=
+    exists_bad_seq_of_not_posSemidefApprox hnot A η (fun _ _ _ ↦ by positivity)
   have hA_mem (g : Γ) : ∀ᶠ k in atTop, g ∈ A k :=
     (hB.eventually (eventually_finset_mem_atTop g)).mono fun _ hg ↦ Finset.mem_union_right _ hg
   -- Define the weighted series `ψ g = ∑' k, (k + 1) * (1 - φ k g)`.
@@ -320,8 +331,10 @@ private theorem posSemidef_approx_of_relativePropertyT [Countable Γ] {Λ : Subg
   -- Exponential decay of `Φ (a⁻¹ * s n * b)` along `s n` forces `invariants = ⊥`, contradiction.
   have hbot : (hΦ.gnsRepresentation.restrict Λ.subtype).invariants = ⊥ :=
     hΦ.invariants_restrict_gnsRepresentation_eq_bot Λ.subtype (s := fun n ↦ ⟨s n, hsΛ n⟩)
-      (tendsto_cexp_neg_tsum_mul_zero hA_mem hpd h1 hsumm hε₀
-        (fun k x hx ↦ (hF k x hx).trans_le (min_le_right _ _)) hsε ht)
+      fun a b ↦ by
+        simpa only [Subgroup.coe_subtype, Φ] using
+          tendsto_cexp_neg_tsum_mul_zero hA_mem hpd h1 hsumm hε₀
+            (fun k x hx ↦ (hF k x hx).trans_le (min_le_right _ _)) hsε ht a b
   exact hv0 ((Submodule.mem_bot ℂ).mp (hbot ▸ hvΛ))
 
 end Bridges

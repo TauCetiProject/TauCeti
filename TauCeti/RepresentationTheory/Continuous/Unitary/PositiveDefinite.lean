@@ -244,20 +244,34 @@ theorem tendsto_inner_gnsRepresentation_of_tendsto_mul {ι : Type*} {l : Filter 
     | add _ _ _ _ h₁ h₂ => simpa using h₁.add h₂
     | smul c _ _ h => simpa [map_smulₛₗ] using h.const_mul (σ c)
   have hgen_right (b : G) :
-      Tendsto (fun i ↦ ⟪x, hφ.gnsRepresentation (s i) (hφ.gnsVector b)⟫_𝕜) l (𝓝 0) :=
+      Tendsto (fun i ↦ ⟪x, hφ.gnsRepresentation (s i) (hφ.gnsVector b)⟫_𝕜) l (𝓝 0) := by
+    simpa only [innerSLFlip_apply_apply] using
+      tendsto_dense_span
+        (f := fun i ↦ innerSLFlip 𝕜 (hφ.gnsRepresentation (s i) (hφ.gnsVector b)))
+        (C := ‖hφ.gnsVector b‖)
+        (Eventually.of_forall fun i ↦ by
+          have hflip : ‖innerSLFlip 𝕜 (E := hφ.gnsSpace)‖ ≤ 1 := by
+            rw [innerSLFlip, LinearIsometryEquiv.norm_map]
+            exact norm_innerSL_le 𝕜
+          calc ‖innerSLFlip 𝕜 (hφ.gnsRepresentation (s i) (hφ.gnsVector b))‖
+              ≤ ‖innerSLFlip 𝕜 (E := hφ.gnsSpace)‖ *
+                  ‖hφ.gnsRepresentation (s i) (hφ.gnsVector b)‖ :=
+                ContinuousLinearMap.le_opNorm _ _
+            _ ≤ 1 * ‖hφ.gnsVector b‖ := by
+                rw [hπ.norm_map]
+                exact mul_le_mul_of_nonneg_right hflip (norm_nonneg _)
+            _ = ‖hφ.gnsVector b‖ := one_mul _)
+        (fun a ↦ by
+          simpa only [innerSLFlip_apply_apply, gnsRepresentation_gnsVector, inner_gnsVector,
+            mul_assoc] using hs a b) x
+  simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using
     tendsto_dense_span
-      (f := fun i ↦ innerSLFlip 𝕜 (hφ.gnsRepresentation (s i) (hφ.gnsVector b)))
-      (C := ‖hφ.gnsVector b‖)
-      (Eventually.of_forall fun i ↦
-        ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z ↦ by
-          simpa only [innerSLFlip_apply_apply, hπ.norm_map, mul_comm] using
-            norm_inner_le_norm (𝕜 := 𝕜) z (hφ.gnsRepresentation (s i) (hφ.gnsVector b)))
-      (fun a ↦ by simpa [mul_assoc] using hs a b) x
-  exact tendsto_dense_span
-    (f := fun i ↦ (innerSL 𝕜 x).comp (hφ.gnsRepresentation (s i)))
-    (Eventually.of_forall fun i ↦ (ContinuousLinearMap.opNorm_comp_le _ _).trans <| by
-      simpa using mul_le_of_le_one_right (norm_nonneg x) (hπ.norm_le_one (s i)))
-    hgen_right y
+      (f := fun i ↦ (innerSL 𝕜 x).comp (hφ.gnsRepresentation (s i)))
+      (Eventually.of_forall fun i ↦ (ContinuousLinearMap.opNorm_comp_le _ _).trans <| by
+        simpa using mul_le_of_le_one_right (norm_nonneg x) (hπ.norm_le_one (s i)))
+      (fun b ↦ by
+        simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using hgen_right b)
+      y
 
 /-- If all double translates `i ↦ φ (a⁻¹ * s i * b)` converge to `0` along a nontrivial filter `l`,
 then any vector in the GNS space fixed eventually by `gnsRepresentation (s i)` is zero. -/
@@ -290,7 +304,7 @@ theorem tendsto_inner_gnsRepresentation_cofinite (hφ0 : Tendsto φ cofinite (�
     Tendsto (fun g ↦ ⟪x, hφ.gnsRepresentation g y⟫_𝕜) cofinite (𝓝 0) :=
   hφ.tendsto_inner_gnsRepresentation_of_tendsto_mul (s := id) (fun a b ↦ by
     have hinj : Function.Injective fun g : G ↦ a⁻¹ * g * b :=
-      fun g k h ↦ mul_left_cancel (mul_right_cancel h)
+      (mul_left_injective b).comp (mul_right_injective a⁻¹)
     exact hφ0.comp hinj.tendsto_cofinite) x y
 
 section Continuity

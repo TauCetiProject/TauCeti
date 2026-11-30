@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.HaagerupProperty.Basic
-import TauCeti.GroupTheory.PositiveDefinite.Basic
+import TauCeti.GroupTheory.PositiveDefinite.Induced
 
 /-!
 # The Haagerup property and subgroups of finite index
@@ -50,7 +50,7 @@ theorem HasHaagerupProperty.of_finiteIndex {H : Subgroup G} [H.FiniteIndex]
   have hs (x : G ⧸ H) : (s x : G ⧸ H) = x := QuotientGroup.out_eq' x
   refine hasHaagerupProperty_iff.mpr fun F ε hε ↦ ?_
   obtain ⟨φ, hpd, h1, hlim, hF'⟩ :=
-    hasHaagerupProperty_iff.mp hH (inducedFunSamples hs F) ε hε
+    hasHaagerupProperty_iff.mp hH (lWordSamples hs F) ε hε
   exact ⟨inducedFun s φ, posSemidef_inducedFun s hpd, by rw [inducedFun_one, h1],
     tendsto_inducedFun_cofinite s hlim, norm_inducedFun_sub_one_lt_of_mem_samples hs hF'⟩
 

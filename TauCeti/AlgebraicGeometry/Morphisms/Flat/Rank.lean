@@ -117,6 +117,15 @@ universe u
 
 variable {X Y S : Scheme.{u}}
 
+/-- Over a connected base, a finite flat locally finitely presented morphism is an isomorphism
+exactly when its rank is one at a chosen point. -/
+theorem Scheme.Hom.isIso_iff_finrank_eq_one (f : X ⟶ Y) [IsFinite f] [Flat f]
+    [LocallyOfFinitePresentation f] [PreconnectedSpace Y] (y : Y) :
+    IsIso f ↔ f.finrank y = 1 := by
+  rw [f.isIso_iff_finrank_eq]
+  exact ⟨fun h ↦ congrFun h y, fun h ↦ funext fun z ↦
+    (f.isLocallyConstant_finrank.apply_eq_of_preconnectedSpace z y).trans h⟩
+
 /-- Composing a finite flat morphism with an isomorphism of targets transports its rank: the
 rank of `f ≫ e` at `e y` is the rank of `f` at `y`. -/
 @[simp]

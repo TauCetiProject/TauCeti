@@ -9,7 +9,7 @@ public import TauCeti.GroupTheory.PropertyT.KazhdanPair
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Induced
 import TauCeti.GroupTheory.PositiveDefinite.Bounds
 import TauCeti.Analysis.RCLike.Basic
-import TauCeti.GroupTheory.PositiveDefinite.Basic
+import TauCeti.GroupTheory.PositiveDefinite.Induced
 import TauCeti.GroupTheory.PropertyT.PositiveDefinite
 import TauCeti.RepresentationTheory.Continuous.Basic
 
@@ -231,9 +231,9 @@ private theorem forall_posSemidef_norm_sub_one_lt_subgroupOf {𝕜 : Type*} [RCL
   let s : Γ ⧸ H → Γ := H.leftTransversalRep ⟨S, hS⟩
   have hs : ∀ x, (s x : Γ ⧸ H) = x := H.leftTransversalRep_mk ⟨S, hS⟩
   have hs1 : s ((1 : Γ) : Γ ⧸ H) = 1 := H.leftTransversalRep_mk_of_mem ⟨S, hS⟩ h1S
-  refine ⟨TauCeti.inducedFunSamples hs F, δ, hδ,
+  refine ⟨TauCeti.lWordSamples hs F, δ, hδ,
     fun φ hφ h1 hφF h hh ↦ ?_⟩
-  -- Induce `φ` to `Γ` via `s`; closeness on `inducedFunSamples` makes `ψ` close
+  -- Induce `φ` to `Γ` via `s`; closeness on `lWordSamples` makes `ψ` close
   -- to `1` on `F`, hence on `Λ`.
   let ψ : Γ → 𝕜 := TauCeti.inducedFun s φ
   have hψF : ∀ g ∈ F, ‖ψ g - 1‖ < δ :=

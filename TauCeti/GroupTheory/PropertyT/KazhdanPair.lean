@@ -130,7 +130,8 @@ theorem IsKazhdanPair.map {G' : Type w} [Group G'] [DecidableEq G'] {Λ : Subgro
   refine (isKazhdanPair_def (Λ.map f) (F.image f) δ).mpr ?_
   rintro H _ _ _ ρ hρ ⟨ξ, hξ, hF⟩
   obtain ⟨v, hv0, hv⟩ := (isKazhdanPair_def Λ F δ).mp h H (ρ.restrict f) (hρ.restrict f)
-    ⟨ξ, hξ, fun g hg ↦ hF (f g) (Finset.mem_image_of_mem f hg)⟩
+    ⟨ξ, hξ, fun g hg ↦ by
+      simpa only [restrict_apply_apply] using hF (f g) (Finset.mem_image_of_mem f hg)⟩
   rw [mem_invariants_restrict] at hv
   refine ⟨v, hv0, mem_invariants_restrict.mpr fun g hg ↦ ?_⟩
   obtain ⟨x, hx, rfl⟩ := Subgroup.mem_map.mp hg
@@ -177,12 +178,10 @@ theorem isKazhdanPair_of_exists_invariant_norm_sub_lt_one {Λ : Subgroup Γ} {F 
 moved by less than `1` by every element gives an invariant vector within distance less than `1`
 of it, which therefore cannot vanish. -/
 theorem isKazhdanPair_top_univ_one [Fintype Γ] :
-    (⊤ : Subgroup Γ).IsKazhdanPair.{u} Finset.univ 1 := by
-  refine (isKazhdanPair_def (⊤ : Subgroup Γ) Finset.univ 1).mpr ?_
-  rintro H _ _ _ ρ - ⟨ξ, hξ, hF⟩
-  obtain ⟨w, hw, hclose⟩ := ρ.exists_invariant_norm_sub_lt fun g ↦ hF g (Finset.mem_univ g)
-  refine ⟨w, fun hw0 ↦ ?_, fun g ↦ hw g⟩
-  simp [hw0, hξ] at hclose
+    (⊤ : Subgroup Γ).IsKazhdanPair.{u} Finset.univ 1 :=
+  isKazhdanPair_of_exists_invariant_norm_sub_lt_one fun _ _ _ _ ρ _ _ _ hF ↦ by
+    obtain ⟨w, hw, hclose⟩ := ρ.exists_invariant_norm_sub_lt fun g ↦ hF g (Finset.mem_univ g)
+    exact ⟨w, by simpa only [invariants_restrict_top] using hw, hclose⟩
 
 /-- **Kazhdan pairs.** A subgroup `Λ` of a discrete group `Γ` has relative property (T) exactly
 when there are a finite set `F ⊆ Γ` and a `δ > 0` forming a Kazhdan pair for `Λ`. -/
