@@ -42,11 +42,18 @@ weak sheafification) inverse image `f.smallEtalePullback A`:
   left exactness from the conservative family of geometric points. For an étale monomorphism
   `j`, `smallEtaleMapCompFiberIso` identifies the fibre at `s ≫ j` of an étale `X`-scheme regarded
   over `Y` with its fibre at `s`.
+* **Lifts of geometric points**: a lift `s` of a geometric point `t` along `f` gives
+  `pointSmallEtaleFiberMapOfLift`, sending each lift of `t` to an étale neighbourhood to its
+  pullback. It is compatible with `smallEtaleBaseChangeComp` (`pointSmallEtaleFiberMapOfLift_comp`),
+  `smallEtaleBaseChangeCongr` (`pointSmallEtaleFiberMapOfLift_congr`) and
+  `smallEtaleBaseChangeCommSq` (`pointSmallEtaleFiberMapOfLift_square`), as in the proof of
+  Stacks Lemma 59.55.3.
 
 ## References
 
 * M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé VII, §3–4 and Exposé VIII, §3.
 * The Stacks Project, [Tag 0400](https://stacks.math.columbia.edu/tag/0400).
+* The Stacks Project, [Tag 0959](https://stacks.math.columbia.edu/tag/0959).
 -/
 
 public section
@@ -646,51 +653,6 @@ theorem pointSmallEtaleFiberMapOfLift_app_left (h : s ≫ f = t) (V : Y.Etale)
   simpa [pointSmallEtaleFiberMapOfLift] using
     f.pointSmallEtaleFiberCompIso_inv_app_left s V y
 
-private theorem lift_comp_smallEtaleBaseChangeComp
-    {W Z : Scheme.{u}} (g : Y ⟶ Z) (V : Z.Etale) (v : W ⟶ V.left)
-    (x : W ⟶ X) (z : W ⟶ pullback V.hom g) (hz₁ : z ≫ pullback.fst V.hom g = v)
-    (hz₂ : z ≫ pullback.snd V.hom g = x ≫ f) (hv : v ≫ V.hom = x ≫ (f ≫ g)) :
-    pullback.lift v x hv ≫ ((f.smallEtaleBaseChangeComp g).hom.app V).left =
-      pullback.lift z x hz₂ := by
-  let φ : pullback V.hom (f ≫ g) ⟶ pullback (pullback.snd V.hom g) f :=
-    ((f.smallEtaleBaseChangeComp g).hom.app V).left
-  let a : W ⟶ pullback V.hom (f ≫ g) :=
-    pullback.lift v x hv
-  let b : W ⟶ pullback (pullback.snd V.hom g) f :=
-    pullback.lift z x hz₂
-  -- Here `a` is the lift to the single pullback and `b` the lift to the iterated pullback.
-  change a ≫ φ = b
-  have ha₁ : a ≫ pullback.fst V.hom (f ≫ g) = v := pullback.lift_fst _ _ _
-  have ha₂ : a ≫ pullback.snd V.hom (f ≫ g) = x := pullback.lift_snd _ _ _
-  have hb₁ : b ≫ pullback.fst (pullback.snd V.hom g) f = z := pullback.lift_fst _ _ _
-  have hb₂ : b ≫ pullback.snd (pullback.snd V.hom g) f = x := pullback.lift_snd _ _ _
-  apply pullback.hom_ext
-  · apply pullback.hom_ext
-    · calc
-        ((a ≫ φ) ≫ pullback.fst (pullback.snd V.hom g) f) ≫ pullback.fst V.hom g =
-            a ≫ (φ ≫ pullback.fst (pullback.snd V.hom g) f ≫ pullback.fst V.hom g) := by
-          simp only [Category.assoc]
-        _ = a ≫ pullback.fst V.hom (f ≫ g) := congrArg (a ≫ ·)
-          (f.smallEtaleBaseChangeComp_hom_app_left_fst_fst g _ rfl V)
-        _ = (b ≫ pullback.fst (pullback.snd V.hom g) f) ≫ pullback.fst V.hom g :=
-          ha₁.trans (((congrArg (· ≫ pullback.fst V.hom g) hb₁).trans hz₁).symm)
-    · calc
-        ((a ≫ φ) ≫ pullback.fst (pullback.snd V.hom g) f) ≫ pullback.snd V.hom g =
-            a ≫ (φ ≫ pullback.fst (pullback.snd V.hom g) f ≫ pullback.snd V.hom g) := by
-          simp only [Category.assoc]
-        _ = a ≫ (pullback.snd V.hom (f ≫ g) ≫ f) := congrArg (a ≫ ·)
-          (f.smallEtaleBaseChangeComp_hom_app_left_fst_snd g _ rfl V)
-        _ = x ≫ f := (Category.assoc _ _ _).symm.trans (congrArg (· ≫ f) ha₂)
-        _ = (b ≫ pullback.fst (pullback.snd V.hom g) f) ≫ pullback.snd V.hom g :=
-          ((congrArg (· ≫ pullback.snd V.hom g) hb₁).trans hz₂).symm
-  · calc
-      (a ≫ φ) ≫ pullback.snd (pullback.snd V.hom g) f =
-        a ≫ (φ ≫ pullback.snd (pullback.snd V.hom g) f) := Category.assoc _ _ _
-      _ = a ≫ pullback.snd V.hom (f ≫ g) := congrArg (a ≫ ·)
-        (f.smallEtaleBaseChangeComp_hom_app_left_snd g _ rfl V)
-      _ = x := ha₂
-      _ = b ≫ pullback.snd (pullback.snd V.hom g) f := hb₂.symm
-
 /-- Pulling back lifts along two consecutive morphisms agrees with pulling back once along
 the composite and applying the small étale composition comparison. -/
 theorem pointSmallEtaleFiberMapOfLift_comp
@@ -715,12 +677,12 @@ theorem pointSmallEtaleFiberMapOfLift_comp
   change (((f ≫ g).pointSmallEtaleFiberMapOfLift s r hfg).app V y).left ≫
       ((f.smallEtaleBaseChangeComp g).hom.app V).left =
     ((f.pointSmallEtaleFiberMapOfLift s t h).app (g.smallEtaleBaseChange.obj V) y₁).left
-  erw [pointSmallEtaleFiberMapOfLift_app_left, pointSmallEtaleFiberMapOfLift_app_left]
+  rw [pointSmallEtaleFiberMapOfLift_app_left, pointSmallEtaleFiberMapOfLift_app_left]
   have hy : y₁.left = pullback.lift y.left t ((Over.w y).trans k.symm) :=
     g.pointSmallEtaleFiberMapOfLift_app_left t r k V y
   have hy₁ : y₁.left ≫ pullback.fst V.hom g = y.left :=
     (congrArg (· ≫ pullback.fst V.hom g) hy).trans (pullback.lift_fst _ _ _)
-  exact lift_comp_smallEtaleBaseChangeComp f g V y.left s y₁.left hy₁
+  exact pullback_lift_smallEtaleBaseChangeComp_hom_app_left f g V y.left s y₁.left hy₁
     ((Over.w y₁).trans h.symm) ((Over.w y).trans hfg.symm)
 
 /-- Pulling back lifts is compatible with the comparison for equal scheme morphisms. -/
@@ -733,7 +695,8 @@ theorem pointSmallEtaleFiberMapOfLift_congr
   simp
 
 /-- Pulling a geometric lift back along either path in a commutative square agrees under the
-canonical comparison of the two iterated small étale pullbacks. -/
+canonical comparison of the two iterated small étale pullbacks. These are the geometric component
+equations in the proof of [Stacks, Tag 0959](https://stacks.math.columbia.edu/tag/0959). -/
 theorem pointSmallEtaleFiberMapOfLift_square
     {X' Y' : Scheme.{u}} (g : Y' ⟶ Y) (f' : X' ⟶ Y') (g' : X' ⟶ X)
     (w : f' ≫ g = g' ≫ f) (x' : Spec (.of Ω) ⟶ X') :
