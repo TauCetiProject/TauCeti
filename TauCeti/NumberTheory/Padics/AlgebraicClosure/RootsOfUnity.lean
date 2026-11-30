@@ -80,6 +80,11 @@ abbrev rootsOfUnityResidueEquiv (hm : ¬ p ∣ m) :
   Valued.rootsOfUnityResidueEquiv
     (isUnit_natCast_iff_not_dvd.mpr (by rwa [ringChar.eq 𝓀[PadicAlgCl p] p]))
 
+private theorem pow_prime_pow_eq_self {k : ℕ} {ζ : PadicAlgCl p} (hζ : ζ ^ (p ^ k - 1) = 1) :
+    ζ ^ Nat.card (ResidueField (ValuativeRel.valuation ℚ_[p]).integer) ^ k = ζ := by
+  rw [Padic.natCard_residueField]
+  exact pow_eq_self_of_pow_sub_one_eq_one (pow_ne_zero k (Fact.out : p.Prime).ne_zero) hζ
+
 /-- Every `ℚ_p`-automorphism of `PadicAlgCl p` acts on all `(p ^ k - 1)`-th roots of unity
 (`k ≠ 0`) as `ζ ↦ ζ ^ p ^ j` for a single `j < k`. -/
 theorem exists_lt_forall_apply_eq_pow_prime_pow_of_pow_eq_one {k : ℕ} (hk : k ≠ 0)
@@ -87,10 +92,8 @@ theorem exists_lt_forall_apply_eq_pow_prime_pow_of_pow_eq_one {k : ℕ} (hk : k 
     ∃ j < k, ∀ ζ : PadicAlgCl p, ζ ^ (p ^ k - 1) = 1 → σ ζ = ζ ^ p ^ j := by
   obtain ⟨j, hj, hact⟩ :=
     exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self (K := ℚ_[p]) hk σ
-  refine ⟨j, hj, fun ζ hζ ↦ ?_⟩
-  simpa only [Padic.natCard_residueField] using hact ζ (by
-    simpa only [Padic.natCard_residueField] using
-      pow_eq_self_of_pow_sub_one_eq_one (pow_ne_zero k (Fact.out : p.Prime).ne_zero) hζ)
+  exact ⟨j, hj, fun ζ hζ ↦ by
+    simpa only [Padic.natCard_residueField] using hact ζ (pow_prime_pow_eq_self hζ)⟩
 
 /-- Every `ℚ_p`-automorphism of `PadicAlgCl p` acts on all `m`-th roots of unity (`¬ p ∣ m`) as
 `ζ ↦ ζ ^ p ^ j` for a single `j : ℕ`. -/
@@ -105,8 +108,6 @@ theorem exists_forall_apply_eq_pow_prime_pow_of_pow_eq_one (hm : ¬ p ∣ m)
 of degree dividing `k`. -/
 theorem natDegree_minpoly_dvd_of_pow_prime_pow_sub_one_eq_one {k : ℕ} {ζ : PadicAlgCl p}
     (hζ : ζ ^ (p ^ k - 1) = 1) : (minpoly ℚ_[p] ζ).natDegree ∣ k :=
-  natDegree_minpoly_dvd_of_pow_natCard_pow_eq_self (K := ℚ_[p])
-    (by simpa only [Padic.natCard_residueField] using
-      pow_eq_self_of_pow_sub_one_eq_one (pow_ne_zero k (Fact.out : p.Prime).ne_zero) hζ)
+  natDegree_minpoly_dvd_of_pow_natCard_pow_eq_self (K := ℚ_[p]) (pow_prime_pow_eq_self hζ)
 
 end TauCeti.PadicAlgCl
