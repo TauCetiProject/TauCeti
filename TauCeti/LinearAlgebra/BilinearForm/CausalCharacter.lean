@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.Basic.Real.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Even.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Real
+import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
@@ -202,6 +204,14 @@ omit [PartialOrder R] in
 theorem isNull_neg_iff : (-b).IsNull v ↔ b.IsNull v := by
   simp [IsNull]
 
+omit [PartialOrder R] in
+/-- A nonzero multiple of a null vector is null. -/
+theorem isNull_smul_iff [NoZeroDivisors R] [NoZeroSMulDivisors R M] {c : R} (hc : c ≠ 0) :
+    b.IsNull (c • v) ↔ b.IsNull v := by
+  have hcv : c • v ≠ 0 ↔ v ≠ 0 :=
+    ⟨fun h hv ↦ h (by simp [hv]), fun hv h ↦ (eq_zero_or_eq_zero_of_smul_eq_zero h).elim hc hv⟩
+  simp [IsNull, hc, hcv]
+
 end Defs
 
 section OrderedAddMonoid
@@ -278,10 +288,6 @@ theorem isTimelike_smul_iff (hc : c ≠ 0) : b.IsTimelike (c • v) ↔ b.IsTime
   have hcc : 0 < c * c := mul_self_pos.mpr hc
   exact ⟨fun h ↦ by nlinarith, fun h ↦ mul_neg_of_pos_of_neg hcc h⟩
 
-/-- A nonzero multiple of a null vector is null. -/
-theorem isNull_smul_iff [NoZeroSMulDivisors R M] (hc : c ≠ 0) : b.IsNull (c • v) ↔ b.IsNull v := by
-  simp [IsNull, hc]
-
 /-- A nonzero multiple of a causal vector is causal. -/
 theorem isCausal_smul_iff [NoZeroSMulDivisors R M] (hc : c ≠ 0) :
     b.IsCausal (c • v) ↔ b.IsCausal v := by
@@ -322,41 +328,37 @@ omit [FiniteDimensional K M] in
 has both a timelike and a nonzero spacelike vector. -/
 theorem exists_isTimelike_and_isSpacelike_of_isNull (hb : b.IsSymm) (hv : b.IsNull v) {w : M}
     (hw : b v w ≠ 0) : (∃ u, b.IsTimelike u) ∧ ∃ u, b.IsSpacelike u ∧ u ≠ 0 := by
-  set x := w - (b w w / (2 * b v w)) • v
-  have hvx : b v x = b v w := by simp [x, hv.1]
-  have hxv : b x v = b v w := by rw [← hb.eq, hvx]
-  have hxx : b x x = 0 := by
-    simp only [x, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
-      hv.1, ← hb.eq v w]
-    field_simp
-    ring
-  have hplus : b (v + x) (v + x) = 2 * b v w := by
-    simp only [map_add, LinearMap.add_apply, hv.1, hvx, hxv, hxx]
-    ring
-  have hminus : b (v - x) (v - x) = -(2 * b v w) := by
-    simp only [map_sub, LinearMap.sub_apply, hv.1, hvx, hxv, hxx]
-    ring
-  -- A vector `p` of positive square and a vector `n` of negative square give both conclusions.
-  have of_pos_of_neg {p n : M} (hp : 0 < b p p) (hn : b n n < 0) :
-      (∃ u, b.IsTimelike u) ∧ ∃ u, b.IsSpacelike u ∧ u ≠ 0 := by
-    refine ⟨⟨n, hn⟩, p, Or.inl hp, ?_⟩
-    rintro rfl
-    simp at hp
-  rcases hw.lt_or_gt with h | h
-  · exact of_pos_of_neg (p := v - x) (n := v + x) (by rw [hminus]; linarith)
-      (by rw [hplus]; linarith)
-  · exact of_pos_of_neg (p := v + x) (n := v - x) (by rw [hplus]; linarith)
-      (by rw [hminus]; linarith)
+  obtain ⟨e, f, hef, hee, hff⟩ := hb.exists_hyperbolic_of_apply_self_eq_zero hv.1
+    (w := (b v w)⁻¹ • w) (d := b ((b v w)⁻¹ • w) ((b v w)⁻¹ • w) / 2)
+    (by simp [hw]) (by ring)
+  have hfe : b f e = 1 := by rw [← hb.eq, hef]
+  have hplus : b (e + f) (e + f) = 2 := by
+    simp only [map_add, LinearMap.add_apply, hee, hff, hef, hfe]
+    norm_num
+  have hminus : b (e - f) (e - f) = -2 := by
+    simp only [map_sub, LinearMap.sub_apply, hee, hff, hef, hfe]
+    norm_num
+  refine ⟨⟨e - f, by rw [IsTimelike, hminus]; norm_num⟩, e + f, Or.inl (by rw [hplus]; norm_num),
+    ?_⟩
+  rintro h
+  simp [h] at hplus
 
 /-- **Null vectors force both indices.** A nondegenerate symmetric form with a null vector has
 positive negative and positive indices of inertia. -/
 theorem IsNull.sigNeg_pos_and_sigPos_pos (hb : b.IsSymm) (hnd : b.Nondegenerate)
     (hv : b.IsNull v) : 0 < sigNeg b.toQuadraticMap ∧ 0 < sigPos b.toQuadraticMap := by
-  obtain ⟨w, hw⟩ : ∃ w, b v w ≠ 0 := by
-    by_contra! h
-    exact hv.ne_zero (hnd.1 v h)
-  obtain ⟨ht, hs⟩ := exists_isTimelike_and_isSpacelike_of_isNull hb hv hw
-  exact ⟨(exists_isTimelike_iff b).mp ht, (exists_isSpacelike_ne_zero_iff b).mp hs⟩
+  have hrad : b.toQuadraticMap.radical = ⊥ := (b.radical_toQuadraticMap hb).trans hnd.ker_eq_bot
+  have hiso : ¬b.toQuadraticMap.Anisotropic :=
+    (not_anisotropic_iff_exists _).mpr ⟨v, hv.2, (isNull_iff_toQuadraticMap.mp hv).1⟩
+  obtain ⟨n, hn⟩ :=
+    (represents_iff _ _).mp <| represents_of_radical_eq_bot_of_not_anisotropic _ hrad hiso (-1)
+  obtain ⟨p, hp⟩ :=
+    (represents_iff _ _).mp <| represents_of_radical_eq_bot_of_not_anisotropic _ hrad hiso 1
+  refine ⟨(exists_isTimelike_iff b).mp ⟨n, by rw [isTimelike_iff_toQuadraticMap, hn]; norm_num⟩,
+    (exists_isSpacelike_ne_zero_iff b).mp
+      ⟨p, by rw [isSpacelike_iff_toQuadraticMap, hp]; norm_num, ?_⟩⟩
+  rintro rfl
+  simp at hp
 
 end Field
 
