@@ -43,9 +43,8 @@ namespace Subgroup
 
 variable {G : Type*} [Group G]
 
-/-- If `B` gives a composition step to `A ⊔ B`, then `A ⊓ B` gives a composition step to `A`: by
-Noether's second isomorphism theorem `QuotientGroup.quotientInfEquivProdNormalizerQuotient`, the
-two factors are isomorphic. -/
+/-- If `B` gives a composition step to `A ⊔ B`, then `A ⊓ B` gives a composition step to `A`; the
+factor `A / (A ⊓ B)` is isomorphic to `(A ⊔ B) / B` by Noether's second isomorphism theorem. -/
 theorem isCompositionStep_inf_of_isCompositionStep_sup (A B : Subgroup G)
     (hB : B.IsCompositionStep (A ⊔ B)) : (A ⊓ B).IsCompositionStep A := by
   have hle : A ≤ normalizer B :=
