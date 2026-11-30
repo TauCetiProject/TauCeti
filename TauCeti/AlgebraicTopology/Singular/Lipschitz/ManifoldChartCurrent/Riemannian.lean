@@ -32,7 +32,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   [IsContinuousRiemannianBundle E (fun q : M ↦ TangentSpace I q)]
   {n : ℕ}
 
-omit [FiniteDimensional ℝ E] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- A native Riemannian Lipschitz simplex has a Lipschitz coordinate representative in every
 preferred chart containing its image. -/
 theorem exists_lipschitzOnWith_simplexInChart_of_riemannian
