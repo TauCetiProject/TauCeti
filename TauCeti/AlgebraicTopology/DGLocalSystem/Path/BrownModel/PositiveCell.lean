@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.PositiveCell
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.ReplacementCell
 public import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Relative
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing
-import TauCeti.Algebra.Homology.ComplexShape.Basic
 
 /-!
 # The fibration comparison over the cells of positive dimension
@@ -23,8 +22,9 @@ with the chains of `E'`, through the fibration comparison
 the skeleta of `C`, and the comparison is a quasi-isomorphism as soon as it is one on the graded
 pieces
 (`BrownModel.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_forall_exists`
-in the namespace `TauCeti`). This file proves it on the graded piece of every positive dimension
-`m + 1`.
+in the namespace `TauCeti`). This file proves the cellular statement from which the cases of that
+hypothesis in every positive dimension `m + 1` are to be derived, once the graded piece of Brown's
+model of index `m + 1` is identified with the coefficient vectors on the `(m + 1)`-cells.
 
 Choose a Moore path from `b` to the centre of each `(m + 1)`-cell `j`, and let `cⱼ` be the cube of
 paths that follows it and then the radial segments of the disk of `j`
@@ -49,9 +49,11 @@ of copies of the homology of `F'_b`, one for each cell, through the chains
 `append_*(z × [Iᵐ⁺¹])` (`TauCeti.cellReplacementPullbackHomologyEquiv`). Read on chains, these say
 that a cycle of coefficient vectors whose append map bounds modulo `∂P` is itself a boundary, and
 that every relative cycle of `(P, ∂P)` is, up to a relative boundary, the append map of a cycle of
-coefficient vectors. The argument is the one for the based path space, the inclusion of a point,
-in `TauCeti.AlgebraicTopology.DGLocalSystem.Path.PositiveCell`, with the coefficients in the
-chains of the fibre in place of the chains on the Moore loops.
+coefficient vectors (`TopPair.exists_d_eq_of_sum_sub_d_mem_range`,
+`TopPair.exists_sub_sum_sub_d_mem_range`). These combine with the quasi-isomorphism onto the
+skeletal quotient by `TauCeti.exists_relative_boundary_of_comp`, as for the based path space, the
+inclusion of a point, in `TauCeti.AlgebraicTopology.DGLocalSystem.Path.PositiveCell`, with the
+coefficients in the chains of the fibre in place of the chains on the Moore loops.
 
 ## Main results
 
@@ -87,37 +89,11 @@ private abbrev cellReplacementSphere (n : ℕ) :
     Set (MooreReplacementPullback p (sigmaCellMap C n)) :=
   ContinuousMap.pullbackFst ⇑(sigmaCellMap C n) ⇑(endpoint p) ⁻¹' {q | ‖(q.2 : Fin n → ℝ)‖ = 1}
 
-section Homology
+section Chains
 
-variable {m : ℕ} (γ : ∀ j : cell C (m + 1), MoorePathBetween B b (map (m + 1) j 0))
+open Finsupp
 
-/-- **Relative boundaries of the pullback over the cells, on chains.** -/
-private theorem sub_d_mem_range_cellReplacementPullbackPair_map_f_iff {n : ℕ}
-    (x : ((normalizedCubicalChainComplex R).obj (cellReplacementPullbackPair p C (m + 1)).fst).X n)
-    (v : ((normalizedCubicalChainComplex R).obj
-      (cellReplacementPullbackPair p C (m + 1)).fst).X (n + 1)) :
-    x - ((normalizedCubicalChainComplex R).obj (cellReplacementPullbackPair p C (m + 1)).fst).d
-        (n + 1) n v ∈ LinearMap.range (((normalizedCubicalChainComplex R).map
-          (cellReplacementPullbackPair p C (m + 1)).map).f n).hom ↔
-      normalizedCubicalChainComplexXEquiv _ n x - NormalizedCubicalChain.boundary _ R n
-          (normalizedCubicalChainComplexXEquiv _ (n + 1) v) ∈
-        NormalizedCubicalChain.supportedIn R (cellReplacementSphere p C (m + 1)) n := by
-  rw [TopPair.mem_range_normalizedCubicalChainComplex_map_f_iff, TopPair.range_ofSubset_map,
-    map_sub, normalizedCubicalChainComplexXEquiv_d_apply]
-  exact Iff.rfl
-
-/-- **Relative cycles of the pullback over the cells, on chains.** -/
-private theorem d_mem_range_cellReplacementPullbackPair_map_f_iff {n : ℕ}
-    (u : ((normalizedCubicalChainComplex R).obj
-      (cellReplacementPullbackPair p C (m + 1)).fst).X (n + 1)) :
-    ((normalizedCubicalChainComplex R).obj (cellReplacementPullbackPair p C (m + 1)).fst).d
-        (n + 1) n u ∈ LinearMap.range (((normalizedCubicalChainComplex R).map
-          (cellReplacementPullbackPair p C (m + 1)).map).f n).hom ↔
-      NormalizedCubicalChain.boundary _ R n (normalizedCubicalChainComplexXEquiv _ (n + 1) u) ∈
-        NormalizedCubicalChain.supportedIn R (cellReplacementSphere p C (m + 1)) n := by
-  rw [TopPair.mem_range_normalizedCubicalChainComplex_map_f_iff, TopPair.range_ofSubset_map,
-    normalizedCubicalChainComplexXEquiv_d_apply]
-  exact Iff.rfl
+variable {m : ℕ} (γ : ∀ j : cell C (m + 1), MoorePathBetween B b (map (m + 1) j 0)) {H : Type*}
 
 /-- The chain `append_*(a × [Iᵐ⁺¹])` of the pullback over the cells, for a chain `a` of the fibre
 and an `(m + 1)`-cell `j`: the cross product with the identity cube pushed forward along appending
@@ -128,101 +104,6 @@ private def cellAppendCube (j : cell C (m + 1)) {q : ℕ}
   NormalizedCubicalChain.map R (cellAppendSection p C (m + 1) γ j) (q + (m + 1))
     (NormalizedCubicalChain.crossProduct (Fiber p b) (Fin (m + 1) → I) R q (m + 1) a
       (NormalizedCubicalChain.ofCube _ R (ContinuousMap.id _)))
-
-/-- **Injectivity of `TauCeti.cellReplacementPullbackHomologyEquiv` on chains.** If
-`∑ⱼ append_*(aⱼ × [Iᵐ⁺¹])` is a relative boundary of the pullback over the `(m + 1)`-cells, for
-`q`-cycles `aⱼ` of the fibre, then every `aⱼ` is a boundary. -/
-private theorem exists_boundary_eq_of_sum_cellAppendCube_sub_boundary_mem {q : ℕ}
-    (s : Finset (cell C (m + 1))) (a : cell C (m + 1) → NormalizedCubicalChain (Fiber p b) R q)
-    (ha : ∀ j, ((normalizedCubicalChainComplex R).obj (_root_.TopCat.of (Fiber p b))).d q
-      (q - 1) (a j) = 0)
-    (u : NormalizedCubicalChain (MooreReplacementPullback p (sigmaCellMap C (m + 1))) R
-      (q + (m + 1) + 1))
-    (hu : ∑ j ∈ s, cellAppendCube γ j (a j) -
-        NormalizedCubicalChain.boundary _ R (q + (m + 1)) u ∈
-      NormalizedCubicalChain.supportedIn R (cellReplacementSphere p C (m + 1)) (q + (m + 1))) :
-    ∀ j ∈ s, ∃ a' : NormalizedCubicalChain (Fiber p b) R (q + 1),
-      NormalizedCubicalChain.boundary _ R q a' = a j := by
-  classical
-  intro j hj
-  set K := (normalizedCubicalChainComplex R).obj (_root_.TopCat.of (Fiber p b))
-  let z (j : cell C (m + 1)) : K.cycles q :=
-    K.moduleCatCyclesMk (a j) (q - 1) (ChainComplex.next_nat q) (ha j)
-  have hz (j : cell C (m + 1)) : K.iCycles q (z j) = a j := K.iCycles_moduleCatCyclesMk _ _ _ _ _
-  have hrep := TopPair.IsCubicalRepresentative.sum (s := s) fun j _ ↦ by
-    have h := isCubicalRepresentative_cellReplacementPullbackHomologyEquiv p γ R q j (z j)
-    rwa [normalizedCubicalChainComplexXEquiv_apply, hz] at h
-  have h0 := hrep.eq_zero_iff.2
-    ⟨u, (sub_d_mem_range_cellReplacementPullbackPair_map_f_iff _ u).2 hu⟩
-  rw [← map_sum, LinearEquiv.map_eq_zero_iff] at h0
-  have hj0 : K.homologyπ q (z j) = 0 := by
-    simpa [DirectSum.lof_eq_of, DirectSum.of_apply, hj] using congrArg (fun x ↦ x j) h0
-  obtain ⟨a', ha'⟩ := (K.moduleCat_homologyπ_eq_zero_iff (m := q + 1) (by simp) (z j)).1 hj0
-  refine ⟨a', ?_⟩
-  have := congrArg (K.iCycles q) ha'
-  rw [HomologicalComplex.moduleCat_iCycles_toCycles_apply, hz] at this
-  exact (normalizedCubicalChainComplex_obj_d_apply _ q a').symm.trans this
-
-/-- **Surjectivity of `TauCeti.cellReplacementPullbackHomologyEquiv` on chains.** Every relative
-cycle of dimension `q + m + 1` of the pullback over the `(m + 1)`-cells is, up to a relative
-boundary, `∑ⱼ append_*(aⱼ × [Iᵐ⁺¹])` for `q`-cycles `aⱼ` of the fibre. -/
-private theorem exists_sub_sum_cellAppendCube_sub_boundary_mem {q : ℕ}
-    (u : NormalizedCubicalChain (MooreReplacementPullback p (sigmaCellMap C (m + 1))) R
-      (q + (m + 1)))
-    (hu : NormalizedCubicalChain.boundary _ R (q + m) u ∈
-      NormalizedCubicalChain.supportedIn R (cellReplacementSphere p C (m + 1)) (q + m)) :
-    ∃ (s : Finset (cell C (m + 1))) (a : cell C (m + 1) → NormalizedCubicalChain (Fiber p b) R q),
-      (∀ j, ((normalizedCubicalChainComplex R).obj (_root_.TopCat.of (Fiber p b))).d q
-        (q - 1) (a j) = 0) ∧
-      ∃ v : NormalizedCubicalChain (MooreReplacementPullback p (sigmaCellMap C (m + 1))) R
-          (q + (m + 1) + 1),
-        u - ∑ j ∈ s, cellAppendCube γ j (a j) -
-          NormalizedCubicalChain.boundary _ R (q + (m + 1)) v ∈
-        NormalizedCubicalChain.supportedIn R (cellReplacementSphere p C (m + 1)) (q + (m + 1)) := by
-  classical
-  set K := (normalizedCubicalChainComplex R).obj (_root_.TopCat.of (Fiber p b))
-  obtain ⟨μ, hμ⟩ := TopPair.exists_isCubicalRepresentative_of_d_mem
-    (P := cellReplacementPullbackPair p C (m + 1)) (n := q + m + 1) u (by
-      rw [Nat.add_sub_cancel]
-      exact (d_mem_range_cellReplacementPullbackPair_map_f_iff u).2 hu)
-  set ν := (cellReplacementPullbackHomologyEquiv p γ R q).symm μ
-  choose z hz using fun j ↦ K.moduleCat_homologyπ_surjective q (ν j)
-  have hrep := TopPair.IsCubicalRepresentative.sum (s := ν.support) fun j _ ↦
-    isCubicalRepresentative_cellReplacementPullbackHomologyEquiv p γ R q j (z j)
-  have hsum : ∑ j ∈ ν.support, cellReplacementPullbackHomologyEquiv p γ R q
-      (DirectSum.lof R _ _ j (K.homologyπ q (z j))) = μ := by
-    rw [← map_sum, ← (cellReplacementPullbackHomologyEquiv p γ R q).apply_symm_apply μ]
-    congr 1
-    simp_rw [hz, DirectSum.lof_eq_of]
-    exact DirectSum.sum_support_of ν
-  rw [hsum] at hrep
-  obtain ⟨v, hv⟩ := (hμ.sub hrep).eq_zero_iff.1 (sub_self μ)
-  refine ⟨ν.support, fun j ↦ normalizedCubicalChainComplexXEquiv _ q (K.iCycles q (z j)),
-    fun j ↦ K.moduleCat_d_iCycles_apply q _ (z j), v, ?_⟩
-  exact (sub_d_mem_range_cellReplacementPullbackPair_map_f_iff _ v).1 hv
-
-/-- **Relative cycles below the cell dimension bound.** A relative cycle of dimension `p < m + 1`
-of the pullback over the `(m + 1)`-cells is a relative boundary. -/
-private theorem exists_sub_boundary_mem_of_lt {n : ℕ} (hn : n < m + 1)
-    (u : NormalizedCubicalChain (MooreReplacementPullback p (sigmaCellMap C (m + 1))) R n)
-    (hu : ((normalizedCubicalChainComplex R).obj (cellReplacementPullbackPair p C (m + 1)).fst).d
-        n (n - 1) u ∈
-      LinearMap.range (((normalizedCubicalChainComplex R).map
-        (cellReplacementPullbackPair p C (m + 1)).map).f (n - 1)).hom) :
-    ∃ v : NormalizedCubicalChain (MooreReplacementPullback p (sigmaCellMap C (m + 1))) R (n + 1),
-      u - NormalizedCubicalChain.boundary _ R n v ∈
-        NormalizedCubicalChain.supportedIn R (cellReplacementSphere p C (m + 1)) n := by
-  obtain ⟨v, hv⟩ := TopPair.exists_d_sub_mem_range_of_isZero
-    (isZero_cubicalHomology_cellReplacementPullbackPair_of_lt p R hn) u hu
-  exact ⟨v, (sub_d_mem_range_cellReplacementPullbackPair_map_f_iff u v).1 hv⟩
-
-end Homology
-
-section Chains
-
-open Finsupp
-
-variable {m : ℕ} (γ : ∀ j : cell C (m + 1), MoorePathBetween B b (map (m + 1) j 0)) {H : Type*}
 
 /-- Appending the radial paths of the `(m + 1)`-cell `j` to the chains of the fibre,
 `σ ↦ append_*(σ × [Iᵐ⁺¹])`, with values in the chains of the pullback over the cells. -/
@@ -248,6 +129,10 @@ private theorem cellAppendMap_sum_single {q : ℕ} (s : Finset (cell C (m + 1)))
       cubicalChainModuleLof _ H R (q + m + 1) (∑ j ∈ s, cellAppendCube γ j (a j)) := by
   simp only [map_sum, cellAppendMap, lsum_single, cellAppendChain, LinearMap.flip_apply,
     cubicalChainPairing_lof_lof]
+  -- The two sides differ only in the dimension index: `q + (m + 1)`, the dimension of the cross
+  -- product, against `q + m + 1`. The index is a dependent argument of `cubicalChainModuleLof`, so
+  -- it cannot be rewritten; both reduce to `Nat.succ (q + m)` by the definition of `Nat.add`, so
+  -- the two terms are definitionally equal.
   rfl
 
 /-- Appending the radial paths of a cell over the boundary of the cube lands over the boundary
@@ -376,20 +261,6 @@ private theorem cubicalChainModuleLinearMap_pullbackSnd_mem_of_mem
   exact cellFrontier_subset_skeletonLT (m + 1) _ ⟨_, mem_sphere_zero_iff_norm.2 hz, rfl⟩
 
 omit [T2Space B] in
-/-- The pairing of coefficient vectors on the `(m + 1)`-cells with the chains of the cells is
-homogeneous of degree zero for the total grading. -/
-private theorem isHomogeneous_coefficientPairing_cellSectionPathChain :
-    LinearMap.IsHomogeneous
-      (coefficientPairing (cellSectionPathChain (H := H) (R := R) γ) (Fiber.appendFromMap p b))
-      (rowFiniteTotalGrading (cubicalChainModuleGrading (Fiber p b) (MooreLoopSpace B b) R)
-        fun _ : cell C (m + 1) ↦ ((m + 1 : ℕ) : ℤ))
-      (cubicalChainModuleGrading (MooreReplacement p) H R) 0 :=
-  LinearMap.isHomogeneous_def.mpr fun i y hy ↦ by
-    rw [← cubicalChainModuleLinearMap_pullbackSnd_cellAppendMap, add_zero]
-    exact cubicalChainModuleLinearMap_mem _
-      (cellAppendMap_mem γ ((mem_rowFiniteTotalGrading_iff _ _).1 hy))
-
-omit [T2Space B] in
 /-- **Injectivity on coefficient vectors.** If appending the radial paths of the cells to a cycle
 `y` of coefficient vectors on the `(m + 1)`-cells gives a relative boundary of the pullback over
 the cells, then `y` is a boundary. -/
@@ -431,8 +302,15 @@ private theorem exists_mapRange_eq_of_cellAppendMap_sub_differential_mem {i : �
   obtain ⟨u, rfl⟩ := exists_cubicalChainModuleLof_eq hu (q + m + 1 + 1) (by push_cast; omega)
   rw [hy', cellAppendMap_sum_single, cubicalChainModuleDifferential_lof_succ, ← map_sub,
     cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff] at hyu
-  choose! c hc using
-    exists_boundary_eq_of_sum_cellAppendCube_sub_boundary_mem γ y.support a hcyc u hyu
+  have hc (j : cell C (m + 1)) (hj : j ∈ y.support) :
+      ∃ c : NormalizedCubicalChain (Fiber p b) R (q + 1),
+        NormalizedCubicalChain.boundary _ R q c = a j := by
+    obtain ⟨c, hc⟩ := TopPair.exists_d_eq_of_sum_sub_d_mem_range
+      (cellReplacementPullbackHomologyEquiv p γ R q) (fun j ↦ cellAppendCube γ j)
+      (isCubicalRepresentative_cellReplacementPullbackHomologyEquiv p γ R q) y.support a hcyc u
+      ((TopPair.sub_d_mem_range_ofSubset_map_f_iff _ u).2 hyu) j hj
+    exact ⟨c, (normalizedCubicalChainComplex_obj_d_apply _ q c).symm.trans hc⟩
+  choose! c hc using hc
   refine ⟨∑ j ∈ y.support, single j (cubicalChainModuleLof _ (MooreLoopSpace B b) R (q + 1) (c j)),
     fun j ↦ ?_, ?_⟩
   · rw [Finsupp.finsetSum_apply]
@@ -472,22 +350,35 @@ private theorem exists_sub_cellAppendMap_sub_differential_mem {i : ℤ}
   obtain ⟨n, hn⟩ : ∃ n : ℕ, (n : ℤ) = -i := ⟨(-i).toNat, Int.toNat_of_nonneg (by omega)⟩
   rcases lt_or_ge n (m + 1) with hnm | hnm
   · obtain ⟨r, rfl⟩ := exists_cubicalChainModuleLof_eq hr n hn
-    obtain ⟨v, hv⟩ := exists_sub_boundary_mem_of_lt hnm r (by
-      rcases n with _ | n
-      · rw [HomologicalComplex.shape _ 0 (0 - 1) (by simp)]
-        exact zero_mem _
-      · rw [cubicalChainModuleDifferential_lof_succ,
-          cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff] at hdr
-        rw [Nat.add_sub_cancel]
-        exact (d_mem_range_cellReplacementPullbackPair_map_f_iff r).2 hdr)
+    -- Below the cell dimension the relative homology vanishes, so `r` is a relative boundary.
+    obtain ⟨v, hv⟩ : ∃ v : NormalizedCubicalChain
+        (MooreReplacementPullback p (sigmaCellMap C (m + 1))) R (n + 1), _ :=
+      TopPair.exists_d_sub_mem_range_of_isZero
+        (isZero_cubicalHomology_cellReplacementPullbackPair_of_lt p R hnm) r (by
+          rcases n with _ | n
+          · rw [HomologicalComplex.shape _ 0 (0 - 1) (by simp)]
+            exact zero_mem _
+          · rw [cubicalChainModuleDifferential_lof_succ,
+              cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff] at hdr
+            rw [Nat.add_sub_cancel]
+            exact (TopPair.d_mem_range_ofSubset_map_f_iff r).2 hdr)
     refine ⟨0, cubicalChainModuleLof _ H R (n + 1) v, map_zero _, ?_⟩
     rw [map_zero, sub_zero, cubicalChainModuleDifferential_lof_succ, ← map_sub]
-    exact cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn hv
+    exact cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn
+      ((TopPair.sub_d_mem_range_ofSubset_map_f_iff r v).1 hv)
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + (m + 1) := ⟨n - (m + 1), by omega⟩
     obtain ⟨r, rfl⟩ := exists_cubicalChainModuleLof_eq hr (q + m + 1) (by push_cast; omega)
     rw [cubicalChainModuleDifferential_lof_succ,
       cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff] at hdr
-    obtain ⟨s, a, ha, v, hv⟩ := exists_sub_sum_cellAppendCube_sub_boundary_mem γ r hdr
+    -- Above it, `r` is `∑ⱼ append_*(aⱼ × [Iᵐ⁺¹])` up to a relative boundary.
+    obtain ⟨s, a, ha, v, hv⟩ : ∃ (s : Finset (cell C (m + 1)))
+        (a : cell C (m + 1) → NormalizedCubicalChain (Fiber p b) R q), _ ∧
+        ∃ v : NormalizedCubicalChain (MooreReplacementPullback p (sigmaCellMap C (m + 1))) R
+          (q + (m + 1) + 1), _ :=
+      TopPair.exists_sub_sum_sub_d_mem_range (cellReplacementPullbackHomologyEquiv p γ R q)
+        (fun j ↦ cellAppendCube γ j)
+        (isCubicalRepresentative_cellReplacementPullbackHomologyEquiv p γ R q) r
+        ((TopPair.d_mem_range_ofSubset_map_f_iff (n := q + m) r).2 hdr)
     refine ⟨∑ j ∈ s, single j (cubicalChainModuleLof _ (MooreLoopSpace B b) R q (a j)),
       cubicalChainModuleLof _ H R (q + m + 1 + 1) v, ?_, ?_⟩
     · rw [map_sum]
@@ -498,126 +389,8 @@ private theorem exists_sub_cellAppendMap_sub_differential_mem {i : ℤ}
       rw [mapRange.linearMap_apply, mapRange_single, h, single_zero]
     · rw [cellAppendMap_sum_single, cubicalChainModuleDifferential_lof_succ, ← map_sub,
         ← map_sub]
-      exact cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn hv
-
-/-- For a relative cycle `(y, w)` of a single degree `i`, the quasi-isomorphism from the relative
-chains of the pullback over the cells onto the quotient of the skeletal filtration
-(`TauCeti.MooreReplacement.exists_add_differential_sub_mem_preimageSkeleton`) gives a chain `u₀`
-of the pullback, of degree `i - 1`, bounding the append map of `y` modulo the boundary spheres,
-and a chain `v₀` over the `(m + 1)`-skeleton with `π u₀ + d v₀ ≡ w` modulo the `m`-skeleton. -/
-private theorem exists_differential_sub_mem_of_homogeneous {i : ℤ}
-    {y : cell C (m + 1) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R}
-    (hy : ∀ j, y j ∈
-      cubicalChainModuleGrading (Fiber p b) (MooreLoopSpace B b) R (i + (m + 1 : ℕ)))
-    (hdy : mapRange.linearMap
-      (cubicalChainModuleDifferential (Fiber p b) (MooreLoopSpace B b) R) y = 0)
-    {w : cubicalChainModule (MooreReplacement p) H R}
-    (hwi : w ∈ cubicalChainModuleGrading _ H R (i - 1))
-    (hw : w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) (m + 1 : ℕ)))
-    (hyw : coefficientPairing (cellSectionPathChain (H := H) (R := R) γ)
-          (Fiber.appendFromMap p b) y - cubicalChainModuleDifferential (MooreReplacement p) H R w ∈
-      cubicalChainModuleSupportedIn H R
-        (preimageSkeleton C (endpoint p) (((m + 1 : ℕ) : ℤ) - 1))) :
-    ∃ u₀ ∈ cubicalChainModuleGrading (MooreReplacementPullback p (sigmaCellMap C (m + 1))) H R
-        (i - 1),
-      ∃ v₀ ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) (m + 1 : ℕ)),
-        cellAppendMap γ y - cubicalChainModuleDifferential _ H R u₀ ∈
-          cubicalChainModuleSupportedIn H R (cellReplacementSphere p C (m + 1)) ∧
-        cubicalChainModuleLinearMap R
-            (ContinuousMap.pullbackSnd ⇑(sigmaCellMap C (m + 1)) ⇑(endpoint p)) u₀ +
-            cubicalChainModuleDifferential _ H R v₀ - w ∈
-          cubicalChainModuleSupportedIn H R
-            (preimageSkeleton C (endpoint p) (((m + 1 : ℕ) : ℤ) - 1)) := by
-  classical
-  have hx := differential_cellAppendMap_sub_mem (H := H) γ hy
-  rw [hdy, map_zero, sub_zero] at hx
-  obtain ⟨u, v, hv, hu, huv⟩ := MooreReplacement.exists_add_differential_sub_mem_preimageSkeleton
-    (n := m + 1) hx hw (by rwa [cubicalChainModuleLinearMap_pullbackSnd_cellAppendMap])
-  have hΦy : cellAppendMap (H := H) γ y ∈ cubicalChainModuleGrading _ H R i :=
-    cellAppendMap_mem γ hy
-  have hπu : (DirectSum.decompose (cubicalChainModuleGrading _ H R)
-      (cubicalChainModuleLinearMap R
-        (ContinuousMap.pullbackSnd ⇑(sigmaCellMap C (m + 1)) ⇑(endpoint p)) u) (i - 1) :
-        cubicalChainModule (MooreReplacement p) H R) =
-      cubicalChainModuleLinearMap R
-        (ContinuousMap.pullbackSnd ⇑(sigmaCellMap C (m + 1)) ⇑(endpoint p))
-        (DirectSum.decompose (cubicalChainModuleGrading _ H R) u (i - 1) :
-          cubicalChainModule (MooreReplacementPullback p (sigmaCellMap C (m + 1))) H R) := by
-    rw [(cubicalChainModuleLinearMap_isHomogeneous _).map_decompose, add_zero]
-  -- Keep the components of `u` and `v` of the degrees of `y` and `w`.
-  refine ⟨_, SetLike.coe_mem (DirectSum.decompose (cubicalChainModuleGrading _ H R) u (i - 1)),
-    _, isHomogeneous_cubicalChainModuleSupportedIn _ (i - 1 - 1) hv, ?_, ?_⟩
-  · have h := neg_mem (isHomogeneous_cubicalChainModuleSupportedIn _ i hu)
-    rwa [DirectSum.decompose_sub, DirectSum.sub_apply, AddSubgroupClass.coe_sub,
-      DirectSum.decompose_of_mem_same _ hΦy, decompose_cubicalChainModuleDifferential, neg_sub] at h
-  · have h := isHomogeneous_cubicalChainModuleSupportedIn _ (i - 1) huv
-    rwa [DirectSum.decompose_sub, DirectSum.decompose_add, DirectSum.sub_apply,
-      DirectSum.add_apply, AddSubgroupClass.coe_sub, AddMemClass.coe_add,
-      DirectSum.decompose_of_mem_same _ hwi, hπu, decompose_cubicalChainModuleDifferential] at h
-
-/-- The quasi-isomorphism of
-`exists_mapRange_eq_and_coefficientPairing_add_differential_sub_mem_preimageSkeleton_succ`,
-for a relative cycle `(y, w)` of a single degree. -/
-private theorem exists_mapRange_eq_and_add_sub_mem_of_homogeneous {i : ℤ}
-    {y : cell C (m + 1) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R}
-    (hy : ∀ j, y j ∈
-      cubicalChainModuleGrading (Fiber p b) (MooreLoopSpace B b) R (i + (m + 1 : ℕ)))
-    (hdy : mapRange.linearMap
-      (cubicalChainModuleDifferential (Fiber p b) (MooreLoopSpace B b) R) y = 0)
-    {w : cubicalChainModule (MooreReplacement p) H R}
-    (hwi : w ∈ cubicalChainModuleGrading _ H R (i - 1))
-    (hw : w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) (m + 1 : ℕ)))
-    (hyw : coefficientPairing (cellSectionPathChain (H := H) (R := R) γ)
-          (Fiber.appendFromMap p b) y - cubicalChainModuleDifferential (MooreReplacement p) H R w ∈
-      cubicalChainModuleSupportedIn H R
-        (preimageSkeleton C (endpoint p) (((m + 1 : ℕ) : ℤ) - 1))) :
-    ∃ (y' : cell C (m + 1) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R)
-      (w' : cubicalChainModule (MooreReplacement p) H R),
-      w' ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) (m + 1 : ℕ)) ∧
-        mapRange.linearMap
-          (cubicalChainModuleDifferential (Fiber p b) (MooreLoopSpace B b) R) y' = y ∧
-          coefficientPairing (cellSectionPathChain (H := H) (R := R) γ)
-              (Fiber.appendFromMap p b) y' +
-            cubicalChainModuleDifferential (MooreReplacement p) H R w' - w ∈
-            cubicalChainModuleSupportedIn H R
-              (preimageSkeleton C (endpoint p) (((m + 1 : ℕ) : ℤ) - 1)) := by
-  obtain ⟨u₀, hu₀i, v₀, hv₀, hu₀, huv₀⟩ :=
-    exists_differential_sub_mem_of_homogeneous γ hy hdy hwi hw hyw
-  -- `y` is a boundary `d y'`, and `u₀ - Φ y'` is a relative cycle.
-  obtain ⟨y', hy'i, hy'⟩ :=
-    exists_mapRange_eq_of_cellAppendMap_sub_differential_mem γ hy hdy hu₀i hu₀
-  have hr : cubicalChainModuleDifferential _ H R (u₀ - cellAppendMap γ y') ∈
-      cubicalChainModuleSupportedIn H R (cellReplacementSphere p C (m + 1)) := by
-    have h := add_mem (differential_cellAppendMap_sub_mem (H := H) γ hy'i) hu₀
-    rw [hy'] at h
-    convert neg_mem h using 1
-    rw [map_sub]
-    abel
-  -- That relative cycle is the append map of a cycle `z`, up to a relative boundary `d u''`.
-  obtain ⟨z, u'', hz, hzu⟩ := exists_sub_cellAppendMap_sub_differential_mem γ
-    (sub_mem hu₀i (cellAppendMap_mem γ (i := i - 1) hy'i)) hr
-  refine ⟨y' + z, cubicalChainModuleLinearMap R
-      (ContinuousMap.pullbackSnd ⇑(sigmaCellMap C (m + 1)) ⇑(endpoint p)) u'' + v₀,
-    add_mem (cubicalChainModuleLinearMap_pullbackSnd_mem_succ _) hv₀,
-    by rw [map_add, hy', hz, add_zero], ?_⟩
-  have key : coefficientPairing (cellSectionPathChain (H := H) (R := R) γ)
-        (Fiber.appendFromMap p b) (y' + z) + cubicalChainModuleDifferential (MooreReplacement p) H R
-          (cubicalChainModuleLinearMap R
-            (ContinuousMap.pullbackSnd ⇑(sigmaCellMap C (m + 1)) ⇑(endpoint p)) u'' + v₀) - w =
-      (cubicalChainModuleLinearMap R
-          (ContinuousMap.pullbackSnd ⇑(sigmaCellMap C (m + 1)) ⇑(endpoint p)) u₀ +
-        cubicalChainModuleDifferential _ H R v₀ - w) -
-      cubicalChainModuleLinearMap R
-        (ContinuousMap.pullbackSnd ⇑(sigmaCellMap C (m + 1)) ⇑(endpoint p))
-        (u₀ - cellAppendMap γ y' - cellAppendMap γ z -
-          cubicalChainModuleDifferential _ H R u'') := by
-    rw [map_add, map_add, cubicalChainModuleDifferential_linearMap,
-      ← cubicalChainModuleLinearMap_pullbackSnd_cellAppendMap,
-      ← cubicalChainModuleLinearMap_pullbackSnd_cellAppendMap]
-    simp only [map_sub]
-    abel
-  rw [key]
-  exact sub_mem huv₀ (cubicalChainModuleLinearMap_pullbackSnd_mem_of_mem hzu)
+      exact cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn
+        ((TopPair.sub_d_mem_range_ofSubset_map_f_iff _ v).1 hv)
 
 namespace MooreReplacement
 
@@ -633,10 +406,11 @@ the chains of `E'` over the `(m + 1)`-skeleton by those over the `m`-skeleton: e
 `(d y', ∑ⱼ append_*(y'ⱼ × cⱼ) + d w')` with `w'` over the `(m + 1)`-skeleton, modulo the chains
 over the `m`-skeleton.
 
-This is the graded piece of index `m + 1` of the comparison between the twisted complex of Brown's
-model, with coefficients in the DG local system of `p`, and the chains of `E'`, the hypothesis of
+This is the cellular statement from which the case of index `m + 1` of the hypothesis `hgr` of
 `BrownModel.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_forall_exists`
-(in the namespace `TauCeti`). For the inclusion of a point it is
+(in the namespace `TauCeti`), for Brown's model with coefficients in the DG local system of `p`, is
+to be derived, once the graded piece of index `m + 1` of that model is identified with the
+coefficient vectors on the `(m + 1)`-cells. For the inclusion of a point it is
 `exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFromChainSkeleton_succ`. -/
 theorem exists_mapRange_eq_and_coefficientPairing_add_differential_sub_mem_preimageSkeleton_succ
     (y : cell C (m + 1) →₀ cubicalChainModule (Fiber p b) (MooreLoopSpace B b) R)
@@ -657,35 +431,38 @@ theorem exists_mapRange_eq_and_coefficientPairing_add_differential_sub_mem_preim
               (Fiber.appendFromMap p b) y' +
             cubicalChainModuleDifferential (MooreReplacement p) H R w' - w ∈
             cubicalChainModuleSupportedIn H R
-              (preimageSkeleton C (endpoint p) (((m + 1 : ℕ) : ℤ) - 1)) := by
-  -- Split the relative cycle into homogeneous pieces, and treat each one.
-  obtain ⟨y', w', hw', hy', hyw'⟩ := exists_relative_boundary_of_forall_homogeneous
+              (preimageSkeleton C (endpoint p) (((m + 1 : ℕ) : ℤ) - 1)) :=
+  exists_relative_boundary_of_comp
     (𝒢 := rowFiniteTotalGrading (cubicalChainModuleGrading (Fiber p b) (MooreLoopSpace B b) R)
       fun _ : cell C (m + 1) ↦ ((m + 1 : ℕ) : ℤ))
-    (Φ := coefficientPairing (cellSectionPathChain (H := H) (R := R) γ) (Fiber.appendFromMap p b))
-    (A := ⊥)
-    (S := cubicalChainModuleSupportedIn H R
-      (preimageSkeleton C (endpoint p) (((m + 1 : ℕ) : ℤ) - 1)))
-    (T := cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) (m + 1 : ℕ)))
-    (dM := mapRange.linearMap (cubicalChainModuleDifferential (Fiber p b) (MooreLoopSpace B b) R))
-    (dN := cubicalChainModuleDifferential (MooreReplacement p) H R)
+    (𝒦 := cubicalChainModuleGrading (MooreReplacementPullback p (sigmaCellMap C (m + 1))) H R)
+    (𝒩 := cubicalChainModuleGrading (MooreReplacement p) H R) (Ψ := cellAppendMap γ)
+    (π := cubicalChainModuleLinearMap R
+      (ContinuousMap.pullbackSnd ⇑(sigmaCellMap C (m + 1)) ⇑(endpoint p)))
+    (Z := cubicalChainModuleSupportedIn H R (cellReplacementSphere p C (m + 1)))
     (LinearMap.isHomogeneous_def.mpr fun _ _ hy ↦ (mem_rowFiniteTotalGrading_iff _ _).2 fun j ↦ by
       rw [mapRange.linearMap_apply, mapRange_apply, add_right_comm]
       exact (cubicalChainModuleDifferential_isHomogeneous _ _ R).map_mem
         ((mem_rowFiniteTotalGrading_iff _ _).1 hy j))
     (cubicalChainModuleDifferential_isHomogeneous _ H R)
-    (isHomogeneous_coefficientPairing_cellSectionPathChain γ)
-    (fun _ _ hx ↦ by
-      rw [Submodule.mem_bot] at hx ⊢
-      rw [hx, DirectSum.decompose_zero, DFinsupp.zero_apply, ZeroMemClass.coe_zero])
-    (isHomogeneous_cubicalChainModuleSupportedIn _)
-    (isHomogeneous_cubicalChainModuleSupportedIn _)
-    (fun i y hy w hw hdy hwT hyw ↦ by
-      obtain ⟨y', w', hw', hy', hyw'⟩ := exists_mapRange_eq_and_add_sub_mem_of_homogeneous γ
-        ((mem_rowFiniteTotalGrading_iff _ _).1 hy) ((Submodule.mem_bot R).1 hdy) hw hwT hyw
-      exact ⟨y', w', hw', (Submodule.mem_bot R).2 (sub_eq_zero.2 hy'), hyw'⟩)
-    ((Submodule.mem_bot R).2 hy) hw hyw
-  exact ⟨y', w', hw', sub_eq_zero.1 ((Submodule.mem_bot R).1 hy'), hyw'⟩
+    (cubicalChainModuleDifferential_isHomogeneous _ H R)
+    (LinearMap.isHomogeneous_def.mpr fun _ _ hy ↦ by
+      rw [add_zero]
+      exact cellAppendMap_mem γ ((mem_rowFiniteTotalGrading_iff _ _).1 hy))
+    (cubicalChainModuleLinearMap_isHomogeneous _)
+    (cubicalChainModuleLinearMap_pullbackSnd_cellAppendMap γ)
+    (cubicalChainModuleDifferential_linearMap _)
+    (isHomogeneous_cubicalChainModuleSupportedIn _) (isHomogeneous_cubicalChainModuleSupportedIn _)
+    (isHomogeneous_cubicalChainModuleSupportedIn _) cubicalChainModuleLinearMap_pullbackSnd_mem_succ
+    (fun _ ↦ cubicalChainModuleLinearMap_pullbackSnd_mem_of_mem)
+    (fun _ _ hy ↦ differential_cellAppendMap_sub_mem γ ((mem_rowFiniteTotalGrading_iff _ _).1 hy))
+    (fun _ hx _ hw hxw ↦
+      MooreReplacement.exists_add_differential_sub_mem_preimageSkeleton (n := m + 1) hx hw hxw)
+    (fun _ _ hy hdy _ hu hyu ↦ by
+      obtain ⟨y', hy', rfl⟩ := exists_mapRange_eq_of_cellAppendMap_sub_differential_mem γ
+        ((mem_rowFiniteTotalGrading_iff _ _).1 hy) hdy hu hyu
+      exact ⟨y', (mem_rowFiniteTotalGrading_iff _ _).2 hy', rfl⟩)
+    (fun _ _ hr hdr ↦ exists_sub_cellAppendMap_sub_differential_mem γ hr hdr) hy hw hyw
 
 end MooreReplacement
 
