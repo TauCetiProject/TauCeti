@@ -74,6 +74,13 @@ instance : Linear k G.DegreeZero where
   smul_comp _ _ _ _ _ _ := Subtype.ext (Linear.smul_comp ..)
   comp_smul _ _ _ _ _ _ := Subtype.ext (Linear.comp_smul ..)
 
+/-- The underlying identity in the degree-zero category is the original identity. -/
+@[simp] theorem val_id (X : G.DegreeZero) : (𝟙 X : X ⟶ X).val = 𝟙 X.obj := (rfl)
+
+/-- Degree-zero composition is the original composition. -/
+@[simp] theorem val_comp {X Y Z : G.DegreeZero} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    (f ≫ g).val = f.val ≫ g.val := (rfl)
+
 /-- Selecting degree zero includes faithfully into the category of all morphisms. -/
 @[expose, implicit_reducible] def forget : G.DegreeZero ⥤ C where
   obj X := X.obj
