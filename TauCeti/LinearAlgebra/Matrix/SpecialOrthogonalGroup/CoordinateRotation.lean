@@ -99,6 +99,7 @@ theorem coordinateHalfTurn_mulVec (i j : n) (hij : i ≠ j) (w : n → R) (a : n
   grind
 
 /-- A coordinate half-turn is an involution. -/
+@[simp]
 theorem coordinateHalfTurn_mul_self (i j : n) (hij : i ≠ j) :
     coordinateHalfTurn (R := R) i j hij * coordinateHalfTurn i j hij = 1 :=
   Subtype.ext <| ext_of_mulVec_single fun k ↦ funext fun l ↦ by
