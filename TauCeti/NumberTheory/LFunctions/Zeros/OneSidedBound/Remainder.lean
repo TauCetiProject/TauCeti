@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
+public import Mathlib.NumberTheory.LSeries.PrimesInAP
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.LegendreTwist
 import TauCeti.NumberTheory.Chebyshev.ResidueClass
@@ -82,6 +83,20 @@ theorem primeWeight_def (n : ℕ) :
     primeWeight d q n = if (n : ZMod q) = 1 then Λ n * (1 - (legendreSym d n : ℝ)) else 0 :=
   (rfl)
 
+/-- The signed weight in the class `1` is the restricted von Mangoldt weight scaled by
+one minus the complex-valued quadratic character. -/
+theorem residueClass_smul_one_sub_quadraticChar_eq_primeWeight (n : ℕ) :
+    ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod q) n •
+      (1 - (quadraticChar (ZMod d)).ringHomComp (Int.castRingHom ℂ) (n : ZMod d)) =
+        (primeWeight d q n : ℂ) := by
+  simp only [primeWeight_def, ArithmeticFunction.vonMangoldt.residueClass, Set.indicator_apply,
+    Set.mem_ofPred_eq]
+  split_ifs
+  · rw [Complex.real_smul, MulChar.ringHomComp_apply, legendreSym, Int.cast_natCast]
+    simp only [Complex.ofReal_mul, Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_intCast,
+      eq_intCast]
+  · rw [zero_smul, Complex.ofReal_zero]
+
 /-- At modulus one the congruence condition on `primeWeight` is automatic. -/
 theorem primeWeight_one (n : ℕ) : primeWeight d 1 n = Λ n * (1 - (legendreSym d n : ℝ)) :=
   (primeWeight_def d 1 n).trans (ite_eq_left (Subsingleton.elim _ _))
@@ -119,7 +134,23 @@ theorem quadraticTwist_eq_legendreTwist {q : ℕ} (ψ : DirichletCharacter ℂ q
     DirichletCharacter.legendreTwist_apply]
   simp [legendreSym]
 
+/-- At a natural number `n`, the quadratic twist has value `ψ(n) (n / d)`. -/
+@[simp]
+theorem quadraticTwist_apply_natCast {q : ℕ} (ψ : DirichletCharacter ℂ q) (n : ℕ) :
+    quadraticTwist d ψ n = ψ n * legendreSym d n := by
+  rw [quadraticTwist_eq_legendreTwist, DirichletCharacter.legendreTwist_apply_natCast]
+
 variable [NeZero q]
+
+/-- The signed progression weight times the totient is the sum of the differences between
+the untwisted and Legendre-twisted von Mangoldt coefficients. -/
+theorem totient_mul_primeWeight_eq_sum (n : ℕ) :
+    (q.totient : ℂ) * (primeWeight d q n : ℂ) =
+      ∑ ψ : DirichletCharacter ℂ q, (ψ n - quadraticTwist d ψ n) * (Λ n : ℂ) := by
+  simp only [quadraticTwist_apply_natCast, ← mul_one_sub, mul_assoc, ← Finset.sum_mul,
+    DirichletCharacter.sum_characters_eq]
+  by_cases hn : (n : ZMod q) = 1 <;> simp [primeWeight_def, hn, NeZero.ne q]
+  ring
 
 /-- The mean of logarithmic derivatives
 `G_q(s) = φ(q)⁻¹ (Σ_ψ (E'_{ψχ_K} / E_{ψχ_K}(s) - E'_ψ / E_ψ(s)) - 1)`, the sum over all

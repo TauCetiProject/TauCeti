@@ -62,7 +62,8 @@ datum `(B, χ_b)` (`TauCeti.AppellHumbertData.ofCanonicalSemichar`).
 The data form an additive group (`B` adds, `χ` multiplies), which corresponds to the tensor product
 of line bundles; on theta functions, products and powers land in the theta functions of the sum
 and of the multiple (`TauCeti.AppellHumbertData.mul_mem_thetaSpace_add`,
-`TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul`).
+`TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul`), and the inverse of a nowhere-vanishing
+theta function is one of the negative (`TauCeti.AppellHumbertData.inv_mem_thetaSpace_neg`).
 
 The convention for `H`, complex linear in the first variable with `E = Im H`, is that of
 `TauCeti.AlmostComplexStructure.RiemannForm.hermitian`, which builds `H` from an integral
@@ -112,6 +113,10 @@ statement in `(-1) ^ E` form and the Hermitian constructor
 and `New.ThetaTori.isAppellHumbert_canonicalMultiplier` (file
 `src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`) in grh-lean, at the same commit; the
 semicharacter is stated with the Riemann form `E = Im H` and as a map `L → U(1)`.
+`TauCeti.AppellHumbertData.apply_coe_eq_zero_of_mem_thetaSpace` is adapted from
+`New.theta_eq_zero_of_mem_lattice` (file `src/Lib/CM/Sigma/Basic.lean`) in grh-lean, at the same
+commit. There it is stated for the Hermitian form of a period pair in `ℂ`; here it holds for every
+Appell–Humbert datum.
 
 ## References
 
@@ -212,6 +217,12 @@ theorem semichar_add_eq_circleExp_mul (l m : L) :
 @[simp]
 theorem semichar_apply_zero : D.semichar 0 = 1 := by
   simpa using D.semichar_add_eq_circleExp_mul_mul 0 0
+
+/-- The semicharacter at `-l` is the inverse of its value at `l`, as `E (l, -l) = 0`. -/
+@[simp]
+theorem semichar_apply_neg (l : L) : D.semichar (-l) = (D.semichar l)⁻¹ := by
+  refine eq_inv_of_mul_eq_one_right ?_
+  simpa using (D.semichar_add_eq_circleExp_mul l (-l)).symm
 
 /-- **The Riemann form is integral on `L`**: for `l, m ∈ L`, `E (l, m)` is an integer. Comparing
 `χ (l + m)` with `χ (m + l)` gives `exp (2πi E (l, m)) = 1`. -/
@@ -534,6 +545,12 @@ theorem apply_add_of_mem_thetaSpace {f : V → ℂ} (hf : f ∈ D.thetaSpace) (l
     f (z + l) = D.factor l z * f z :=
   hf.2 l z
 
+variable {D} in
+/-- A theta function that vanishes at `0` vanishes on the lattice. -/
+theorem apply_coe_eq_zero_of_mem_thetaSpace {f : V → ℂ} (hf : f ∈ D.thetaSpace) (hf0 : f 0 = 0)
+    (l : L) : f l = 0 := by
+  simpa [hf0] using apply_add_of_mem_thetaSpace hf l 0
+
 variable {D D'} in
 /-- **The product of theta functions** of two data is a theta function of their sum. -/
 theorem mul_mem_thetaSpace_add {f g : V → ℂ} (hf : f ∈ D.thetaSpace) (hg : g ∈ D'.thetaSpace) :
@@ -548,6 +565,14 @@ theorem pow_mem_thetaSpace_nsmul {f : V → ℂ} (hf : f ∈ D.thetaSpace) (n : 
     f ^ n ∈ (n • D).thetaSpace :=
   ⟨Differentiable.pow (differentiable_of_mem_thetaSpace hf) n, fun l z ↦ by
     simp only [Pi.pow_apply, hf.2 l z, factor_nsmul, mul_pow]⟩
+
+variable {D} in
+/-- If `f` is a nowhere-vanishing theta function of an Appell–Humbert datum `D`, then `f⁻¹` is a
+theta function of `-D`. -/
+theorem inv_mem_thetaSpace_neg {f : V → ℂ} (hf : f ∈ D.thetaSpace) (hf_ne : ∀ z : V, f z ≠ 0) :
+    f⁻¹ ∈ (-D).thetaSpace :=
+  ⟨(differentiable_of_mem_thetaSpace hf).inv hf_ne, fun l z ↦ by
+    rw [Pi.inv_apply, Pi.inv_apply, apply_add_of_mem_thetaSpace hf l z, factor_neg, mul_inv]⟩
 
 variable {D D'} in
 /-- **Change of the symmetric part.** If two Appell–Humbert data have the same Riemann form and the
