@@ -9,7 +9,9 @@ public import TauCeti.Algebra.Homology.AInfinity.Algebra.DG
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Components
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Unit
-import TauCeti.LinearAlgebra.Multilinear.Span
+import TauCeti.Algebra.CharP.NegOnePow
+import TauCeti.LinearAlgebra.Multilinear.Flip
+import TauCeti.LinearAlgebra.Multilinear.Homogeneous
 
 /-!
 # Forgetting the grading of an `A∞` module in characteristic two
@@ -30,10 +32,15 @@ The comparison is the unsuspended module Stasheff equation `TauCeti.AInfinityRig
 Its signs are powers of `-1`, hence `1` in characteristic two, and over a DG algebra only the
 unary and binary operations of the algebra are nonzero. The terms in which an operation of the
 algebra of arity `s` collapses a block of inputs are therefore the differential terms for `s = 1`
-and the product terms for `s = 2`, and the composite terms are those of the ungraded relation
+and the product terms for `s = 2`
+(`TauCeti.IsNonUnitalDGAlgebra.sum_range_sum_Icc_evalNat_replaceBlock_m`, which applies to any
+family of multilinear maps indexed by their number of inputs), and the composite terms are those
+of the ungraded relation
 (`TauCeti.AInfinityRightModule.stasheffSum_eq_ungradedStasheff`). The graded equation holds on
 homogeneous inputs only, but the ungraded relation is multilinear in the algebra inputs and linear
-in the module input, so it holds everywhere, since homogeneous elements span.
+in the module input, so it holds everywhere, since homogeneous elements span
+(`MultilinearMap.eq_zero_of_forall_evalNat_apply_eq_zero`). The same two steps forget the grading of
+morphisms, in `TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.ForgetGrading`.
 
 Forgetting the grading preserves strict units
 (`TauCeti.AInfinityRightModule.StrictUnit.isStrictlyUnital_toUngradedAInfinityRightModule`), and
@@ -50,6 +57,8 @@ the differential and the right multiplication.
 
 ## Main results
 
+* `TauCeti.IsNonUnitalDGAlgebra.sum_range_sum_Icc_evalNat_replaceBlock_m`: the terms in which the
+  operations of a DG algebra collapse a block of inputs are the differential and product terms.
 * `TauCeti.AInfinityRightModule.stasheffSum_eq_ungradedStasheff`: in characteristic two, the
   unsuspended module Stasheff expression over a DG algebra is the ungraded `A∞` relation.
 * `TauCeti.AInfinityRightModule.StrictUnit.isStrictlyUnital_toUngradedAInfinityRightModule`: a
@@ -88,56 +97,53 @@ multilinear map in the algebra inputs with values in the linear endomorphisms of
 is the form of the operations of an ungraded `A∞` module
 (`TauCeti.UngradedAInfinityRightModule`). -/
 noncomputable def ungradedAct (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M) where
-  toFun a :=
-    { toFun x := MM.m (n + 1) x a
-      map_add' x y := by simp
-      map_smul' c x := by simp }
-  map_update_add' a i u v := LinearMap.ext fun x => (MM.m (n + 1) x).map_update_add a i u v
-  map_update_smul' a i c u := LinearMap.ext fun x => (MM.m (n + 1) x).map_update_smul a i c u
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M) :=
+  (MM.m (n + 1)).flipMultilinear
 
 @[simp]
 theorem ungradedAct_apply (n : ℕ) (a : Fin n → A) (x : M) :
     MM.ungradedAct n a x = MM.m (n + 1) x a :=
-  (rfl)
+  (MM.m (n + 1)).flipMultilinear_apply_apply a x
 
 end UngradedAct
 
-/-! ### The Stasheff relations in characteristic two -/
+end AInfinityRightModule
+
+/-! ### Collapsing blocks with the operations of a DG algebra -/
+
+namespace IsNonUnitalDGAlgebra
 
 variable {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜] [DirectSum.Decomposition 𝒜]
-  {d : A →ₗ[R] A} {h : IsNonUnitalDGAlgebra 𝒜 d} (MM : AInfinityRightModule h.toAInfinityAlgebra M)
+  {d : A →ₗ[R] A} (h : IsNonUnitalDGAlgebra 𝒜 d) {V : Type*} [AddCommGroup V] [Module R V]
+  (g : (k : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin k => A) V)
 
-/-- The operations only depend on the arity through its value. -/
-private theorem evalNat_m_congr {k k' : ℕ} (hk : k = k') (x : M) (b : ℕ → A) :
-    evalNat (MM.m k x) b = evalNat (MM.m k' x) b := by
+/-- A family indexed by its number of inputs only depends on the arity through its value. -/
+private theorem evalNat_congr_arity {k k' : ℕ} (hk : k = k') (b : ℕ → A) :
+    evalNat (g k) b = evalNat (g k') b := by
   subst hk
   rfl
 
-/-- The terms of the unsuspended Stasheff expression in which the algebra differential collapses
-the input at position `p` are the differential terms of the ungraded relation. -/
-private theorem evalNat_m_replaceBlock_one {n : ℕ} (p : Fin n) (x : M) (b : ℕ → A) :
-    evalNat (MM.m (p + 1 + (n - p - 1) + 1) x)
+/-- Collapsing the input at position `p` with the differential replaces it by its differential. -/
+private theorem evalNat_replaceBlock_m_one {n : ℕ} (p : Fin n) (b : ℕ → A) :
+    evalNat (g (p + 1 + (n - p - 1)))
         (replaceBlock b p 1 (evalNat (h.toAInfinityAlgebra.m 1) fun j ↦ b (p + j))) =
-      MM.ungradedAct n (Function.update (fun i : Fin n => b i) p (d (b p))) x := by
-  rw [evalNat_m_congr MM (by omega : (p : ℕ) + 1 + (n - p - 1) + 1 = n + 1), evalNat_def,
-    ungradedAct_apply, MultilinearMap.evalNat_one,
-    IsNonUnitalDGAlgebra.toAInfinityAlgebra_m_one_apply, Matrix.cons_val_zero, add_zero]
-  rw [replaceBlock_one]
+      g n (Function.update (fun i : Fin n => b i) p (d (b p))) := by
+  rw [evalNat_congr_arity g (by omega : (p : ℕ) + 1 + (n - p - 1) = n), evalNat_def,
+    MultilinearMap.evalNat_one, toAInfinityAlgebra_m_one_apply, Matrix.cons_val_zero, add_zero,
+    replaceBlock_one]
   congr 1
   funext i
   simp only [Function.update_apply, Fin.ext_iff]
 
-/-- The terms of the unsuspended Stasheff expression in which the algebra product collapses the
-inputs at positions `p` and `p + 1` are the product terms of the ungraded relation. -/
-private theorem evalNat_m_replaceBlock_two {n : ℕ} (p : Fin n) (x : M) (b : ℕ → A) :
-    evalNat (MM.m (p + 1 + (n + 1 - p - 2) + 1) x)
+/-- Collapsing the inputs at positions `p` and `p + 1` with the product replaces them by their
+product. -/
+private theorem evalNat_replaceBlock_m_two {n : ℕ} (p : Fin n) (b : ℕ → A) :
+    evalNat (g (p + 1 + (n + 1 - p - 2)))
         (replaceBlock b p 2 (evalNat (h.toAInfinityAlgebra.m 2) fun j ↦ b (p + j))) =
-      MM.ungradedAct n (Fin.contractNth p.castSucc (· * ·) fun i : Fin (n + 1) => b i) x := by
-  rw [evalNat_m_congr MM (by omega : (p : ℕ) + 1 + (n + 1 - p - 2) + 1 = n + 1),
-    evalNat_def, ungradedAct_apply, MultilinearMap.evalNat_two,
-    IsNonUnitalDGAlgebra.toAInfinityAlgebra_m_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_zero, add_zero]
+      g n (Fin.contractNth p.castSucc (· * ·) fun i : Fin (n + 1) => b i) := by
+  rw [evalNat_congr_arity g (by omega : (p : ℕ) + 1 + (n + 1 - p - 2) = n), evalNat_def,
+    MultilinearMap.evalNat_two, toAInfinityAlgebra_m_two_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_zero, add_zero]
   congr 1
   funext i
   rcases lt_trichotomy (i : ℕ) p with hlt | heq | hgt
@@ -149,34 +155,66 @@ private theorem evalNat_m_replaceBlock_two {n : ℕ} (p : Fin n) (x : M) (b : �
       replaceBlock_of_gt _ _ _ _ (by simpa using hgt), Fin.val_succ]
     congr 1
 
-/-- The terms of the unsuspended Stasheff expression in which an algebra operation of arity
-`s ≥ 3` collapses a block vanish: the DG algebra has no such operation. -/
-private theorem evalNat_m_replaceBlock_of_three_le {n p s : ℕ} (hs : 3 ≤ s) (x : M) (b : ℕ → A) :
-    evalNat (MM.m (p + 1 + (n - p - s) + 1) x)
+/-- Collapsing a block of `s ≥ 3` inputs gives zero: the DG algebra has no such operation. -/
+private theorem evalNat_replaceBlock_m_of_three_le {n p s : ℕ} (hs : 3 ≤ s) (b : ℕ → A) :
+    evalNat (g (p + 1 + (n - p - s)))
         (replaceBlock b p s (evalNat (h.toAInfinityAlgebra.m s) fun j ↦ b (p + j))) = 0 := by
   rw [h.toAInfinityAlgebra_m_of_three_le hs, evalNat_def, evalNat_def]
-  exact (MM.m (p + 1 + (n - p - s) + 1) x).map_coord_zero ⟨p, by omega⟩ (by simp)
+  exact (g (p + 1 + (n - p - s))).map_coord_zero ⟨p, by omega⟩ (by simp)
 
-/-- The inner sum of the unsuspended Stasheff expression over the arities `s` of the algebra
-operation collapsing the block at position `p`: the differential term, and the product term when
-there is an input after position `p`. -/
-private theorem sum_Icc_evalNat_m_replaceBlock {n : ℕ} (p : Fin n) (x : M) (b : ℕ → A) :
-    ∑ s ∈ Icc 1 (n - p), evalNat (MM.m (p + 1 + (n - p - s) + 1) x)
+/-- The collapses of the block starting at position `p`: by the differential, and by the product
+when there is an input after position `p`. -/
+private theorem sum_Icc_evalNat_replaceBlock_m {n : ℕ} (p : Fin n) (b : ℕ → A) :
+    ∑ s ∈ Icc 1 (n - p), evalNat (g (p + 1 + (n - p - s)))
         (replaceBlock b p s (evalNat (h.toAInfinityAlgebra.m s) fun j ↦ b (p + j))) =
-      evalNat (MM.m (p + 1 + (n - p - 1) + 1) x)
+      evalNat (g (p + 1 + (n - p - 1)))
           (replaceBlock b p 1 (evalNat (h.toAInfinityAlgebra.m 1) fun j ↦ b (p + j))) +
         if (p : ℕ) + 1 < n then
-          evalNat (MM.m (p + 1 + (n - p - 2) + 1) x)
+          evalNat (g (p + 1 + (n - p - 2)))
             (replaceBlock b p 2 (evalNat (h.toAInfinityAlgebra.m 2) fun j ↦ b (p + j)))
         else 0 := by
   have hp := p.isLt
   split_ifs with hpn
   · refine Finset.sum_eq_add 1 2 (by norm_num) (fun s hs hs12 => ?_) (fun h1 => ?_) (fun h2 => ?_)
     · rw [Finset.mem_Icc] at hs
-      exact MM.evalNat_m_replaceBlock_of_three_le (by omega) x b
+      exact h.evalNat_replaceBlock_m_of_three_le g (by omega) b
     · exact absurd (Finset.mem_Icc.2 ⟨le_rfl, by omega⟩) h1
     · exact absurd (Finset.mem_Icc.2 ⟨by norm_num, by omega⟩) h2
   · rw [show n - p = 1 by omega, Finset.Icc_self, Finset.sum_singleton, add_zero]
+
+/-- **Collapsing blocks with the operations of a DG algebra.** For a family `g` of multilinear
+maps indexed by their number of inputs, the sum over the blocks of the inputs `b 0, …, b (n - 1)`
+of `g` evaluated after an operation `m s` of the `A∞` algebra of a nonunital DG algebra `(A, d)`
+collapses the block is the sum of the differential terms `TauCeti.ungradedStasheffDiff` and of the
+product terms `TauCeti.ungradedStasheffMul` of `g`: the operations `m s`, `s ≥ 3`, vanish. These
+are the terms of the unsuspended Stasheff expressions of modules and of their morphisms in which
+the algebra acts. -/
+theorem sum_range_sum_Icc_evalNat_replaceBlock_m (n : ℕ) (b : ℕ → A) :
+    ∑ p ∈ range n, ∑ s ∈ Icc 1 (n - p), evalNat (g (p + 1 + (n - p - s)))
+        (replaceBlock b p s (evalNat (h.toAInfinityAlgebra.m s) fun j ↦ b (p + j))) =
+      ungradedStasheffDiff g d n (fun i : Fin n => b i) +
+        ungradedStasheffMul g n (fun i : Fin n => b i) := by
+  rw [Finset.sum_range (fun p => ∑ s ∈ Icc 1 (n - p), _),
+    Finset.sum_congr rfl fun p _ => h.sum_Icc_evalNat_replaceBlock_m g p b,
+    Finset.sum_add_distrib, ungradedStasheffDiff_def]
+  congr 1
+  · exact Finset.sum_congr rfl fun p _ => h.evalNat_replaceBlock_m_one g p b
+  · cases n with
+    | zero => simp
+    | succ n =>
+      rw [Fin.sum_univ_castSucc, ungradedStasheffMul_succ]
+      simp only [Fin.val_last, lt_irrefl, ↓reduceIte, add_zero, Fin.val_castSucc,
+        Nat.add_lt_add_iff_right, Fin.is_lt]
+      exact Finset.sum_congr rfl fun p _ => h.evalNat_replaceBlock_m_two g p b
+
+end IsNonUnitalDGAlgebra
+
+namespace AInfinityRightModule
+
+/-! ### The Stasheff relations in characteristic two -/
+
+variable {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜] [DirectSum.Decomposition 𝒜]
+  {d : A →ₗ[R] A} {h : IsNonUnitalDGAlgebra 𝒜 d} (MM : AInfinityRightModule h.toAInfinityAlgebra M)
 
 /-- **The Stasheff relations of a right `A∞` module over a DG algebra in characteristic two.**
 Over a ring of characteristic two, the unsuspended module Stasheff expression of arity `n + 1`
@@ -193,29 +231,18 @@ theorem stasheffSum_eq_ungradedStasheff [CharP R 2] (n : ℕ) (x : M) (e : ℤ) 
         ungradedStasheffMul MM.ungradedAct n (fun i : Fin n => b i) x := by
   -- In characteristic two every sign `(-1) ^ k` acts trivially.
   rw [stasheffSum_def]
-  simp only [← negOnePow_smul_eq_negOnePowCast_smul,
-    negOnePow_smul_eq_self_of_neg_one_eq_one (R := R) (CharTwo.neg_eq 1)]
+  simp only [negOnePowCast_smul_eq_self_of_charTwo]
   rw [add_assoc]
   congr 1
   · -- The composite terms agree on the nose.
     rw [ungradedStasheffComp_def]
-    simp only [evalNat_def, ungradedAct_apply]
-    exact (Fin.sum_univ_eq_sum_range (fun k => MM.m (n - k + 1) (MM.m (k + 1) x fun l => b l)
-      fun l => b (k + l)) (n + 1)).symm
+    simp only [ungradedAct_apply]
+    exact (MultilinearMap.sum_fin_apply_apply_eq_sum_range_evalNat (fun j => MM.m (j + 1))
+      (fun k => MM.m (k + 1) x) n b).symm
   · -- The terms collapsing a block are the differential terms and the product terms.
-    rw [Finset.sum_range (fun p => ∑ s ∈ Icc 1 (n - p), _),
-      Finset.sum_congr rfl fun p _ => MM.sum_Icc_evalNat_m_replaceBlock p x b,
-      Finset.sum_add_distrib, ungradedStasheffDiff_apply]
-    congr 1
-    · exact Finset.sum_congr rfl fun p _ => MM.evalNat_m_replaceBlock_one p x b
-    · cases n with
-      | zero => simp
-      | succ n =>
-        rw [Fin.sum_univ_castSucc, ungradedStasheffMul_succ_apply]
-        simp only [Fin.val_last, lt_irrefl, ↓reduceIte, add_zero, Fin.val_castSucc,
-          Nat.add_lt_add_iff_right, Fin.is_lt]
-        refine Finset.sum_congr rfl fun p _ => ?_
-        exact MM.evalNat_m_replaceBlock_two p x b
+    rw [h.sum_range_sum_Icc_evalNat_replaceBlock_m (fun k => MM.m (k + 1) x) n b,
+      ungradedStasheffDiff_apply_eq_of_apply_eq _ _ fun k a => MM.ungradedAct_apply k a x,
+      ungradedStasheffMul_apply_eq_of_apply_eq _ _ fun k a => MM.ungradedAct_apply k a x]
 
 /-! ### The ungraded module -/
 
@@ -241,38 +268,19 @@ noncomputable def toUngradedAInfinityRightModule [CharP R 2] :
       simp only [hΦ, _root_.add_apply, LinearMap.add_apply,
         ungradedStasheffCompMultilinear_apply, ungradedStasheffDiffMultilinear_apply,
         ungradedStasheffMulMultilinear_apply]
-    rw [← hΦa]
-    -- On homogeneous algebra inputs, the relation is the graded Stasheff equation.
-    have hhom (a : Fin n → A) (ha : a ∈ Set.univ.pi fun _ => ⋃ p, (𝒜 p : Set A)) : Φ a = 0 := by
-      simp only [Set.mem_pi, Set.mem_univ, Set.mem_iUnion, SetLike.mem_coe, forall_const] at ha
-      choose deg hdeg using ha
-      set b : ℕ → A := fun i => if hi : i < n then a ⟨i, hi⟩ else 0 with hb
-      have hab : (fun i : Fin n => b i) = a := funext fun i => by simp [hb]
-      refine LinearMap.ext fun x => ?_
-      rw [LinearMap.zero_apply]
-      induction x using DirectSum.Decomposition.inductionOn MM.grading.piece with
-      | zero => exact map_zero _
-      | @homogeneous e x =>
-        have hst := MM.stasheff n x.property
-          (fun i => if hi : i < n then deg ⟨i, hi⟩ else 0) b fun i hi => by
-            simpa [hb, hi, IsNonUnitalDGAlgebra.toAInfinityAlgebra_grading,
-              InternalGrading.ofDecomposition_piece] using hdeg ⟨i, hi⟩
-        rwa [stasheffSum_eq_ungradedStasheff, hab, ← hΦa] at hst
-      | add x x' hx hx' => rw [map_add, hx, hx', add_zero]
-    -- Homogeneous elements span the algebra, so the relation holds on all inputs.
-    have hspan := Φ.map_mem_span_image_pi (fun _ => ⋃ p, (𝒜 p : Set A)) (m := a)
-      fun _ => by
-        rw [← Submodule.iSup_eq_span, (DirectSum.Decomposition.isInternal 𝒜).submodule_iSup_eq_top]
-        exact Submodule.mem_top
-    rw [Submodule.span_eq_bot.2 (by rintro _ ⟨a', ha', rfl⟩; exact hhom a' ha')] at hspan
-    rw [(Submodule.mem_bot R).1 hspan, LinearMap.zero_apply]
+    rw [← hΦa, MultilinearMap.eq_zero_of_forall_evalNat_apply_eq_zero (𝒜 := 𝒜) (Φ := Φ)
+      MM.grading fun {x e} hx deg b hb => ?_, _root_.zero_apply, LinearMap.zero_apply]
+    -- On homogeneous inputs, the relation is the graded Stasheff equation.
+    have hst := MM.stasheff n hx deg b fun i hi =>
+      h.mem_toAInfinityAlgebra_grading_piece.2 (hb i hi)
+    rwa [stasheffSum_eq_ungradedStasheff, ← hΦa, ← evalNat_def] at hst
 
 /-- The operation `m_{n+1}` of the ungraded module is the operation `m_{n+1}` of the graded
 module. -/
 @[simp]
 theorem toUngradedAInfinityRightModule_act [CharP R 2] (n : ℕ) (a : Fin n → A) (x : M) :
     (MM.toUngradedAInfinityRightModule).act n a x = MM.m (n + 1) x a :=
-  (rfl)
+  MM.ungradedAct_apply n a x
 
 variable {MM} in
 /-- **Forgetting the grading preserves strict units.** If `e` is a strict unit of a right `A∞`
@@ -282,7 +290,9 @@ theorem StrictUnit.isStrictlyUnital_toUngradedAInfinityRightModule [CharP R 2] {
     (he : MM.StrictUnit e) :
     (MM.toUngradedAInfinityRightModule).IsStrictlyUnital fun _ : Unit => e :=
   (UngradedAInfinityRightModule.isStrictlyUnital_iff _).2 fun n hn a i _ hi =>
-    LinearMap.ext fun x => he.m_eq_zero_of_eq_unit (by omega) x a hi
+    LinearMap.ext fun x => by
+      rw [toUngradedAInfinityRightModule_act, LinearMap.zero_apply]
+      exact he.m_eq_zero_of_eq_unit (by omega) x a hi
 
 end AInfinityRightModule
 
