@@ -120,9 +120,10 @@ quadratic forms with the subgroup preserving both summands.
 * `TauCeti.LinearMap.prodSubAdd`: the endomorphism `(x, y) ↦ (x - y, x + y)` of `V × V`, and
   `TauCeti.LinearMap.det_prodSubAdd`: over a free module its determinant is `2 ^ finrank R V`,
   whether or not two is a unit.
-* `TauCeti.LinearEquiv.prodSubAdd`: the same map as a linear equivalence when two is a unit,
-  with inverse `(u, w) ↦ (2⁻¹ • (w + u), 2⁻¹ • (w - u))`, and
-  `TauCeti.LinearEquiv.det_prodSubAdd`: its determinant is the unit two raised to the finrank.
+* `TauCeti.LinearEquiv.prodSubAdd`: the same map as a linear equivalence when doubling is
+  invertible on `V`, with inverse `(u, w) ↦ (2⁻¹ (w + u), 2⁻¹ (w - u))`, and
+  `TauCeti.LinearEquiv.det_prodSubAdd`: when two is also a unit of the scalars, its determinant is
+  the unit two raised to the finrank.
 
 ## References
 
@@ -1246,51 +1247,56 @@ section SubAdd
 
 variable {R V : Type*} [Semiring R] [AddCommGroup V] [Module R V]
 
-/-- Change a pair of vectors to its difference and sum when two is invertible. The inverse halves
-the sum and the difference of the new coordinates. -/
-noncomputable def prodSubAdd (h2 : IsUnit (2 : R)) : (V × V) ≃ₗ[R] (V × V) where
+/-- Change a pair of vectors to its difference and sum when doubling is invertible on `V`. The
+inverse halves the sum and the difference of the new coordinates. -/
+noncomputable def prodSubAdd (h2 : IsUnit (2 : Module.End R V)) : (V × V) ≃ₗ[R] (V × V) where
   toLinearMap := LinearMap.prodSubAdd R V
-  invFun p := ((↑h2.unit⁻¹ : R) • (p.2 + p.1), (↑h2.unit⁻¹ : R) • (p.2 - p.1))
+  invFun p := ((↑h2.unit⁻¹ : Module.End R V) (p.2 + p.1), (↑h2.unit⁻¹ : Module.End R V) (p.2 - p.1))
   left_inv p := by
-    have h₁ : (p.1 + p.2) + (p.1 - p.2) = (2 : R) • p.1 := by rw [two_smul]; abel
-    have h₂ : (p.1 + p.2) - (p.1 - p.2) = (2 : R) • p.2 := by rw [two_smul]; abel
-    ext <;> simp only [LinearMap.toFun_eq_coe, LinearMap.prodSubAdd_apply, h₁, h₂, smul_smul,
-      h2.val_inv_mul, one_smul]
+    have h₁ : (p.1 + p.2) + (p.1 - p.2) = (2 : Module.End R V) p.1 := by
+      rw [Module.End.ofNat_apply, two_smul]; abel
+    have h₂ : (p.1 + p.2) - (p.1 - p.2) = (2 : Module.End R V) p.2 := by
+      rw [Module.End.ofNat_apply, two_smul]; abel
+    ext <;> simp only [LinearMap.toFun_eq_coe, LinearMap.prodSubAdd_apply, h₁, h₂,
+      ← mul_apply_eq_comp, h2.val_inv_mul, one_apply_eq_self]
   right_inv p := by
-    have h₁ : (p.2 + p.1) - (p.2 - p.1) = (2 : R) • p.1 := by rw [two_smul]; abel
-    have h₂ : (p.2 + p.1) + (p.2 - p.1) = (2 : R) • p.2 := by rw [two_smul]; abel
-    ext <;> simp only [LinearMap.toFun_eq_coe, LinearMap.prodSubAdd_apply, ← smul_sub, ← smul_add,
-      h₁, h₂, smul_smul, h2.val_inv_mul, one_smul]
+    have h₁ : (p.2 + p.1) - (p.2 - p.1) = (2 : Module.End R V) p.1 := by
+      rw [Module.End.ofNat_apply, two_smul]; abel
+    have h₂ : (p.2 + p.1) + (p.2 - p.1) = (2 : Module.End R V) p.2 := by
+      rw [Module.End.ofNat_apply, two_smul]; abel
+    ext <;> simp only [LinearMap.toFun_eq_coe, LinearMap.prodSubAdd_apply, ← map_sub, ← map_add,
+      h₁, h₂, ← mul_apply_eq_comp, h2.val_inv_mul, one_apply_eq_self]
 
 /-- The underlying linear map is the difference-and-sum map. -/
 @[simp]
-theorem prodSubAdd_toLinearMap (h2 : IsUnit (2 : R)) :
-    (prodSubAdd (V := V) h2).toLinearMap = LinearMap.prodSubAdd R V :=
+theorem prodSubAdd_toLinearMap (h2 : IsUnit (2 : Module.End R V)) :
+    (prodSubAdd h2).toLinearMap = LinearMap.prodSubAdd R V :=
   (rfl)
 
 /-- The first coordinate is the difference and the second is the sum. -/
 @[simp]
-theorem prodSubAdd_apply (h2 : IsUnit (2 : R)) (p : V × V) :
+theorem prodSubAdd_apply (h2 : IsUnit (2 : Module.End R V)) (p : V × V) :
     prodSubAdd h2 p = (p.1 - p.2, p.1 + p.2) :=
   (rfl)
 
 /-- Recover the original components by halving the sum and difference of the new coordinates. -/
 @[simp]
-theorem prodSubAdd_symm_apply (h2 : IsUnit (2 : R)) (p : V × V) :
-    (prodSubAdd h2).symm p = ((↑(h2.unit⁻¹) : R) • (p.2 + p.1),
-      (↑(h2.unit⁻¹) : R) • (p.2 - p.1)) :=
+theorem prodSubAdd_symm_apply (h2 : IsUnit (2 : Module.End R V)) (p : V × V) :
+    (prodSubAdd h2).symm p =
+      ((↑h2.unit⁻¹ : Module.End R V) (p.2 + p.1), (↑h2.unit⁻¹ : Module.End R V) (p.2 - p.1)) :=
   (rfl)
 
 end SubAdd
 
-/-- The determinant is the unit two raised to the finrank of `V`. -/
+/-- When two is also a unit of the scalars, the determinant is that unit raised to the finrank of
+`V`. -/
 @[simp]
 theorem det_prodSubAdd {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
-    (h2 : IsUnit (2 : R)) :
-    (prodSubAdd (V := V) h2).det = h2.unit ^ Module.finrank R V := by
+    (h2 : IsUnit (2 : Module.End R V)) (h2' : IsUnit (2 : R)) :
+    (prodSubAdd h2).det = h2'.unit ^ Module.finrank R V := by
   ext
   rw [coe_det, prodSubAdd_toLinearMap, LinearMap.det_prodSubAdd, Units.val_pow_eq_pow_val,
-    h2.unit_spec]
+    h2'.unit_spec]
 
 end LinearEquiv
 
