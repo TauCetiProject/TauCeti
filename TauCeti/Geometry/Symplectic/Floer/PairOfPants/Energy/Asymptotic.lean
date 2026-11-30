@@ -54,9 +54,10 @@ specializations to the constant form `SymplecticForm.constSmooth`.
   `TauCeti.Floer.tendsto_intervalIntegral_endLoop`,
   `TauCeti.Floer.tendsto_intervalIntegral_endChart_of_isCompact`: integrals over `S` are limits of
   integrals over its truncations, with the output end recentred at any `c` or not, and so are
-  integrals over the part of `S` beyond a given height on one end; integrals of a Hamiltonian
-  along the end loops converge to its integral along their pointwise limits, either when the
-  Hamiltonian is globally bounded or when the map takes values in a compact set.
+  integrals over the part of `S` in a measurable set, such as the part beyond a given height on
+  one end; integrals of a Hamiltonian along the end loops converge to its integral along their
+  pointwise limits, either when the Hamiltonian is globally bounded or when the map takes values
+  in a compact set.
 * `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_ne_top_of_isCompact`: when `u` maps
   `S` into a compact set `B`, a nonnegative Floer energy density has finite integral as soon as the
   area density and curvature term are integrable, without assuming convergence of the end integrals
@@ -127,16 +128,13 @@ theorem tendsto_setIntegral_truncation {f : ℝ × ℝ → ℝ}
       (𝓝 (∫ z in thricePuncturedSphereReal, f z)) := by
   simpa only [exchangeTruncation_zero] using tendsto_setIntegral_exchangeTruncation 0 hf
 
-/-- Integrals over the part of `S` beyond the height `a` on the end `q` are the limits of the
-integrals over the parts of the truncations `S_R` beyond that height. -/
+/-- Integrals over the part of `S` in a measurable set `s`, such as the part beyond a given height
+on one end, are the limits of the integrals over the parts of the truncations `S_R` in `s`. -/
 theorem tendsto_setIntegral_preimage_truncation_inter {f : ℝ × ℝ → ℝ}
-    (hf : IntegrableOn f thricePuncturedSphereReal) (q : Puncture) (a : ℝ) :
-    Tendsto (fun R : ℝ ↦ ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
-        {z | a < (positiveEndCoord q z).1}, f z) atTop
-      (𝓝 (∫ z in thricePuncturedSphereReal ∩ {z | a < (positiveEndCoord q z).1}, f z)) := by
-  have hm : MeasurableSet {z : ℝ × ℝ | a < (positiveEndCoord q z).1} :=
-    measurableSet_lt measurable_const (measurable_positiveEndCoord q).fst
-  simpa only [setIntegral_indicator hm] using tendsto_setIntegral_truncation (hf.indicator hm)
+    (hf : IntegrableOn f thricePuncturedSphereReal) {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) :
+    Tendsto (fun R : ℝ ↦ ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩ s, f z) atTop
+      (𝓝 (∫ z in thricePuncturedSphereReal ∩ s, f z)) := by
+  simpa only [setIntegral_indicator hs] using tendsto_setIntegral_truncation (hf.indicator hs)
 
 /-- If the loops of `u` along the circles `±s = R` of the end `q` converge pointwise to a loop `x`
 as `R → ∞`, then the integrals of a bounded continuous Hamiltonian along them converge to its

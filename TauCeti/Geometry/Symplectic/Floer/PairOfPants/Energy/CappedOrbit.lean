@@ -139,8 +139,9 @@ theorem tendsto_rectangleIntegral_rectangleTrans_comp_endAnnulusChart {φ : Roug
       (𝓝 (rectangleIntegral φ D (0, 0) (1, 1) +
         q.endSign * ∫ z in thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord q z).1},
           φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])) := by
-  refine (((tendsto_setIntegral_preimage_truncation_inter hA q 0).const_mul q.endSign).const_add
-    _).congr' ?_
+  refine (((tendsto_setIntegral_preimage_truncation_inter hA
+    (measurableSet_lt measurable_const (measurable_positiveEndCoord q).fst)).const_mul
+      q.endSign).const_add _).congr' ?_
   filter_upwards [eventually_ge_atTop 0] with R hR
   rw [rectangleIntegral_rectangleTrans_comp_endAnnulusChart hφ hu q hD h hR, smul_eq_mul]
 
