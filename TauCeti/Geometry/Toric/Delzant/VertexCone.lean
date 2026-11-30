@@ -208,8 +208,8 @@ private theorem mem_of_apply_eq {v v' : StrongDual ℝ V} (hv : v ∈ Δ.extreme
     obtain ⟨ε, hε0, hεΔ⟩ :=
       exists_pos_add_smul_mem hloc' fun k hk ↦ dualBasis_apply_nonneg hi hb' l hk
     have hεn : (v' + ε • w' l) (i n) = v (i n) := by
-      have h : w' l (i n) = 0 := by
-        simpa [Ne.symm hl] using dualBasis_apply_of_basis hi hb' l ⟨n, hn⟩
+      have h : w' l (i n) = 0 :=
+        (dualBasis_apply_of_basis hi hb' l ⟨n, hn⟩).trans (by simp [Ne.symm hl])
       rw [add_apply, smul_apply, h, smul_zero, add_zero, hvn]
     have h₁ := apply_eq_of_dualBasis_apply_pos hi hb hΔ hvΔ hloc hle hεΔ hεn m hm
     have h₂ := apply_eq_of_dualBasis_apply_pos hi hb hΔ hvΔ hloc hle hv'Δ hvn.symm m hm
@@ -223,7 +223,7 @@ private theorem mem_of_apply_eq {v v' : StrongDual ℝ V} (hv : v ∈ Δ.extreme
   have hmn : i m = w' ⟨n, hn⟩ (i m) • i n := by
     simpa only [hb'] using hi.eq_smul_of_dualBasis_apply_eq_zero (hedge m hm)
   have h1 : w' ⟨n, hn⟩ (i m) * w m (i n) = 1 := by
-    have hmm : w m (i m) = 1 := by simpa using dualBasis_apply_of_basis hi hb m m
+    have hmm : w m (i m) = 1 := (dualBasis_apply_of_basis hi hb m m).trans (by simp)
     have h := congrArg (w m) hmn
     rw [hmm, ContinuousLinearMap.map_smul, smul_eq_mul] at h
     exact h.symm
