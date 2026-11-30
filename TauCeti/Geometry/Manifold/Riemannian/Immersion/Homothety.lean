@@ -37,6 +37,7 @@ the inverse of its radius.
 
 * `TauCeti.mdifferentiableAt_const_smul_iff₀`, `TauCeti.contMDiffAt_const_smul_iff₀`: for `c ≠ 0`,
   `c • f` is differentiable, or `C^n`, at a point exactly when `f` is.
+* `TauCeti.mfderiv_fun_const_smul_field`: `d(c • f) = c df`, with no regularity hypothesis.
 * `TauCeti.orthogonalNormalSpace_const_smul`: `ν_{c • f} = ν_f`.
 * `TauCeti.immersionSecondFundamentalFormAt_const_smul`: `B^{c • f} = c B^f`.
 * `TauCeti.immersionMeanCurvatureVector_const_smul`: `H^{c • f} = c H^f` for the same metric.
@@ -81,6 +82,23 @@ theorem contMDiffAt_const_smul_iff₀ {n : WithTop ℕ∞} (hc : c ≠ 0) :
     Filter.Eventually.of_forall fun y ↦ ?_, fun h ↦ (contMDiffAt_const (I' := 𝓘(𝕜))).smul h⟩
   rw [Pi.smul_apply', smul_smul, inv_mul_cancel₀ hc, one_smul]
 
+/-- The derivative of `c • f` is `c` times that of `f`, with no regularity hypothesis on `f`: for
+`c ≠ 0`, the map `c • f` is differentiable exactly when `f` is, and otherwise both derivatives
+vanish; for `c = 0`, the map `c • f` is constant. -/
+theorem mfderiv_fun_const_smul_field (c : 𝕜) :
+    mfderiv I 𝓘(𝕜, F) (fun y ↦ c • f y) x = c • mfderiv I 𝓘(𝕜, F) f x := by
+  by_cases hf : MDifferentiableAt I 𝓘(𝕜, F) f x
+  · exact (hf.hasMFDerivAt.const_smul c).mfderiv
+  rcases eq_or_ne c 0 with rfl | hc
+  · exact ((hasMFDerivAt_const (I := I) (I' := 𝓘(𝕜, F)) (0 : F) x).congr_of_eventuallyEq_abuse
+      (Filter.Eventually.of_forall fun y ↦ zero_smul 𝕜 (f y))).mfderiv.trans
+      (zero_smul 𝕜 (mfderiv I 𝓘(𝕜, F) f x)).symm
+  rw [mfderiv_zero_of_not_mdifferentiableAt hf, smul_zero,
+    mfderiv_zero_of_not_mdifferentiableAt ((mdifferentiableAt_const_smul_iff₀ hc).not.2 hf)]
+  -- The two zero maps take values in the tangent spaces of `F` at `c • f x` and `f x`, which are
+  -- both `F` by definition, so they agree by `rfl`.
+  rfl
+
 end ConstSMul
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -91,15 +109,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 `f`. -/
 theorem orthogonalNormalSpace_const_smul {f : M → F} {x : M} {c : ℝ} (hc : c ≠ 0) :
     orthogonalNormalSpace I 𝓘(ℝ, F) (fun y ↦ c • f y) x = orthogonalNormalSpace I 𝓘(ℝ, F) f x := by
-  have hd : mfderiv I 𝓘(ℝ, F) (fun y ↦ c • f y) x = c • mfderiv I 𝓘(ℝ, F) f x := by
-    by_cases hf : MDifferentiableAt I 𝓘(ℝ, F) f x
-    · exact (hf.hasMFDerivAt.const_smul c).mfderiv
-    rw [mfderiv_zero_of_not_mdifferentiableAt hf, smul_zero,
-      mfderiv_zero_of_not_mdifferentiableAt ((mdifferentiableAt_const_smul_iff₀ hc).not.2 hf)]
-    -- The two zero maps take values in the tangent spaces of `F` at `c • f x` and `f x`, which are
-    -- both `F` by definition, so they agree by `rfl`.
-    rfl
-  rw [orthogonalNormalSpace_def, orthogonalNormalSpace_def, hd,
+  rw [orthogonalNormalSpace_def, orthogonalNormalSpace_def, mfderiv_fun_const_smul_field,
     ContinuousLinearMap.toLinearMap_smul]
   exact congrArg Submodule.orthogonal (LinearMap.range_smul _ _ hc)
 
@@ -130,12 +140,10 @@ theorem immersionSecondFundamentalFormAt_const_smul {f : M → F} {x : M} {c : �
   have hdW : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (W y) : F)) x := by
     simpa only [mvfderiv_apply_eq_mfderiv_apply] using
       mdifferentiableAt_mvfderiv_apply hf le_rfl hW
-  have hfn := (contMDiffAt_iff_contMDiffAt_nhds (n := 2) (by simp)).1 hf
   have heq : (fun y ↦ (mfderiv I 𝓘(ℝ, F) (fun y ↦ c • f y) y (W y) : F)) =ᶠ[𝓝 x]
-      fun y ↦ c • (mfderiv I 𝓘(ℝ, F) f y (W y) : F) := by
-    filter_upwards [hfn] with y hy
-    exact congrArg (fun L ↦ (L (W y) : F))
-      ((hy.mdifferentiableAt two_ne_zero).hasMFDerivAt.const_smul c).mfderiv
+      fun y ↦ c • (mfderiv I 𝓘(ℝ, F) f y (W y) : F) :=
+    Filter.Eventually.of_forall fun y ↦
+      congrArg (fun L ↦ (L (W y) : F)) (mfderiv_fun_const_smul_field (f := f) (x := y) c)
   have hdcW : MDifferentiableAt I 𝓘(ℝ, F)
       (fun y ↦ (mfderiv I 𝓘(ℝ, F) (fun y ↦ c • f y) y (W y) : F)) x :=
     (hdW.const_smul c).congr_of_eventuallyEq heq
