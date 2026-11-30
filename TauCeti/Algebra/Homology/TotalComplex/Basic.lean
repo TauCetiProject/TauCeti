@@ -282,6 +282,34 @@ namespace HomologicalComplex₂
 open HomologicalComplex
 open ComplexShape (embeddingDownNatAdd embeddingDownNatAdd_f)
 
+section AugmentationRows
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
+  (K : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ))
+  {E : ChainComplex C ℕ} (ε : K.X 0 ⟶ E)
+
+/-- In each degree `q`, an augmentation `ε : K.X 0 ⟶ E` of the column `0` restricts to an
+augmentation `ε.f q : (K.X 0).X q ⟶ E.X q` of the row `q`. -/
+lemma row_d_comp_f_eq_zero (hε : K.d 1 0 ≫ ε = 0) (q : ℕ) :
+    (((eval C _ q).mapHomologicalComplex _).obj K).d 1 0 ≫ ε.f q = 0 := by
+  rw [Functor.mapHomologicalComplex_obj_d, eval_map, ← comp_f, hε, zero_f]
+
+/-- The row `q` of the map from `K` to the bicomplex with the single column `E` given by an
+augmentation `ε` is, up to the identification of the row `q` of that single column with
+`E.X q` in degree `0`, the augmentation `ε.f q` of the row `q`. -/
+lemma map_eval_toSingle₀Equiv_symm [HasZeroObject C] (hε : K.d 1 0 ≫ ε = 0) (q : ℕ) :
+    ((eval C _ q).mapHomologicalComplex _).map ((ChainComplex.toSingle₀Equiv K E).symm ⟨ε, hε⟩) ≫
+        (singleMapHomologicalComplex (eval C _ q) _ 0).hom.app E =
+      (ChainComplex.toSingle₀Equiv (((eval C _ q).mapHomologicalComplex _).obj K) (E.X q)).symm
+        ⟨ε.f q, row_d_comp_f_eq_zero K ε hε q⟩ := by
+  refine to_single_hom_ext ?_
+  rw [comp_f, Functor.mapHomologicalComplex_map_f, singleMapHomologicalComplex_hom_app_self,
+    ChainComplex.toSingle₀Equiv_symm_apply_f_zero, eval_map,
+    ChainComplex.toSingle₀Equiv_symm_apply_f_zero]
+  simp
+
+end AugmentationRows
+
 section Preadditive
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteCoproducts C]
@@ -731,26 +759,6 @@ theorem quasiIso_totalAugmentation_of_rows_of_quasiIso
   infer_instance
 
 variable (K) (ε : K.X 0 ⟶ E)
-
-/-- In each degree `q`, an augmentation `ε : K.X 0 ⟶ E` of the column `0` restricts to an
-augmentation `ε.f q : (K.X 0).X q ⟶ E.X q` of the row `q`. -/
-lemma row_d_comp_f_eq_zero (hε : K.d 1 0 ≫ ε = 0) (q : ℕ) :
-    (((eval C _ q).mapHomologicalComplex _).obj K).d 1 0 ≫ ε.f q = 0 := by
-  rw [Functor.mapHomologicalComplex_obj_d, eval_map, ← comp_f, hε, zero_f]
-
-/-- The row `q` of the map from `K` to the bicomplex with the single column `E` given by an
-augmentation `ε` is, up to the identification of the row `q` of that single column with
-`E.X q` in degree `0`, the augmentation `ε.f q` of the row `q`. -/
-lemma map_eval_toSingle₀Equiv_symm (hε : K.d 1 0 ≫ ε = 0) (q : ℕ) :
-    ((eval C _ q).mapHomologicalComplex _).map ((ChainComplex.toSingle₀Equiv K E).symm ⟨ε, hε⟩) ≫
-        (singleMapHomologicalComplex (eval C _ q) _ 0).hom.app E =
-      (ChainComplex.toSingle₀Equiv (((eval C _ q).mapHomologicalComplex _).obj K) (E.X q)).symm
-        ⟨ε.f q, row_d_comp_f_eq_zero K ε hε q⟩ := by
-  refine to_single_hom_ext ?_
-  rw [comp_f, Functor.mapHomologicalComplex_map_f, singleMapHomologicalComplex_hom_app_self,
-    ChainComplex.toSingle₀Equiv_symm_apply_f_zero, eval_map,
-    ChainComplex.toSingle₀Equiv_symm_apply_f_zero]
-  simp
 
 /-- **Exact augmented rows, stated through the augmentation.** If for every `q` the augmented row
 `⋯ ⟶ (K.X 1).X q ⟶ (K.X 0).X q ⟶ E.X q ⟶ 0` is exact, that is the map of the row `q` to `E.X q`

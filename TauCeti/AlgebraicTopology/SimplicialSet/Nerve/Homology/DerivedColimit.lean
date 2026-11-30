@@ -11,14 +11,15 @@ public import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Corepresentable
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Zero
 public import TauCeti.CategoryTheory.Preadditive.Projective.FunctorCategory
-import TauCeti.Algebra.Homology.ChainComplex.Exact
+import TauCeti.Algebra.Homology.HomotopyCategory.Coproduct
 import TauCeti.Algebra.Homology.ShortComplex.Colimit
 
 /-!
 # Category homology computes the left derived functors of the colimit
 
 Let `C` be a category and `A` an abelian category with exact coproducts (`AB4OfSize.{max u v} A`)
-and enough projectives. This file identifies the homology `Hₙ(C, M)` of `C` with coefficients in
+such that `C ⥤ A` admits projective resolutions, for example if `A` has enough projectives.
+This file identifies the homology `Hₙ(C, M)` of `C` with coefficients in
 `M : C ⥤ A` with the left derived functors of `colim : (C ⥤ A) ⥤ A`:
 `TauCeti.categoryHomologyNatIsoLeftDerivedColim` is a natural isomorphism
 `Hₙ(C, -) ≅ Lₙ colim`. In degree `0` this is `TauCeti.categoryHomology₀NatIsoColim`.
@@ -30,11 +31,11 @@ The steps are the following.
   (`TauCeti.exact_categoryChainComplexε`). So `categoryChainComplex M` resolves `colimit M`,
   through `TauCeti.categoryChainComplexToSingle₀`, exactly when `Hₙ₊₁(C, M)` vanishes for all `n`
   (`TauCeti.quasiIso_categoryChainComplexToSingle₀_iff`).
-* Every projective `Q : C ⥤ A` is a retract of a coproduct of the free corepresentable functors
-  `c ↦ ∐_{X ⟶ c} V` (`CategoryTheory.sigmaDescEvaluationLeftAdjointProjectivePresentation`), whose
-  higher category homology vanishes (`TauCeti.isZero_categoryHomology_succ_evaluationLeftAdjoint`).
-  Since coproducts in `A` are exact, category homology preserves them, so `Hₙ₊₁(C, Q) = 0`
-  (`TauCeti.isZero_categoryHomology_succ_of_projective`).
+* Every projective `Q : C ⥤ A` is a retract of the coproduct of free corepresentables on
+  `Q.obj X`. Their chain homotopy equivalences with objects placed in degree zero assemble in
+  the homotopy category, so `Hₙ₊₁(C, Q) = 0`
+  (`TauCeti.isZero_categoryHomology_succ_of_projective`). This step requires neither enough
+  projectives nor exact coproducts in `A`.
 * For a projective resolution `P` of `M`, consider the bicomplex of category chains
   `(p, q) ↦ (categoryChainComplex (P.complex.X p)).X q`. Taking degree `q` chains is exact, so its
   rows resolve the chains of `M`; by the previous step its columns resolve the colimits of the
@@ -44,8 +45,9 @@ The steps are the following.
   along chain maps of resolutions
   (`CategoryTheory.ProjectiveResolution.categoryHomologyIso_hom_naturality`).
 
-The left derived functors of `colim` exist since `C ⥤ A` has enough projectives
-(`CategoryTheory.functorCategoryEnoughProjectives`) and `colim` is additive.
+The left derived functors of `colim` use projective resolutions in `C ⥤ A` and additivity of
+`colim`. When `A` has enough projectives, `TauCeti.functorCategoryHasProjectiveResolutions`
+provides these resolutions using `CategoryTheory.functorCategoryEnoughProjectives`.
 
 ## References
 
@@ -61,12 +63,31 @@ noncomputable section
 
 open CategoryTheory Category Limits HomologicalComplex
 
-universe u v u' v'
+universe u v u' v' w
 
-namespace TauCeti
+local instance {D : Type*} [Category* D] [Preadditive D] [HasCoproducts.{w} D] :
+    HasZeroObject D := Preadditive.hasZeroObject_of_hasCoproduct.{w} D
+
+section
 
 variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A]
   [HasCoproducts.{max u v} A]
+
+local instance : HasColimitsOfShape (Discrete C) A := by
+  have : HasCoproducts.{u} A := hasCoproducts_shrink.{u, v}
+  infer_instance
+
+local instance (a b : C) : HasCoproductsOfShape (a ⟶ b) A := by
+  have : HasCoproducts.{v} A := hasCoproducts_shrink.{v, u}
+  infer_instance
+
+local instance [Abelian A] : HasColimitsOfShape C A := by
+  have : HasColimitsOfSize.{max u v, max u v} A :=
+    has_colimits_of_hasCoequalizers_and_coproducts
+  have : HasColimitsOfSize.{v, u} A := hasColimitsOfSizeShrink.{v, u} A
+  infer_instance
+
+namespace TauCeti
 
 section Augmentation
 
@@ -119,9 +140,9 @@ lemma exact_categoryChainComplexε (M : C ⥤ A) [HasColimit M] :
 
 end Augmentation
 
-section Abelian
+section Preadditive
 
-variable [Abelian A]
+variable [Preadditive A]
 
 /-- The augmentation `categoryChainComplex M ⟶ colimit M`, with `colimit M` placed in degree
 `0`. -/
@@ -134,36 +155,90 @@ lemma categoryChainComplexToSingle₀_f_zero (M : C ⥤ A) [HasColimit M] :
     (categoryChainComplexToSingle₀ M).f 0 = categoryChainComplexε M :=
   ChainComplex.toSingle₀Equiv_symm_apply_f_zero _ _
 
+variable [CategoryWithHomology A]
+
 /-- **The category chain complex resolves the colimit exactly when higher homology vanishes.**
 The augmentation `categoryChainComplex M ⟶ colimit M` is a quasi-isomorphism if and only if
 `Hₙ₊₁(C, M) = 0` for every `n`. -/
 theorem quasiIso_categoryChainComplexToSingle₀_iff (M : C ⥤ A) [HasColimit M] :
     QuasiIso (categoryChainComplexToSingle₀ M) ↔ ∀ n, IsZero (categoryHomology M (n + 1)) := by
-  refine ⟨fun _ n ↦ ?_, fun h ↦ ChainComplex.quasiIso_toSingle₀Equiv_symm _ _ _
-    (exact_categoryChainComplexε M) fun n ↦ (exactAt_iff_isZero_homology _ _).2 (h n)⟩
-  exact ((quasiIsoAt_iff_exactAt' (categoryChainComplexToSingle₀ M) (n + 1)
-    (ChainComplex.exactAt_succ_single_obj _ _)).1 inferInstance).isZero_homology
+  refine ⟨fun _ n ↦ ?_, fun h ↦ ⟨fun n ↦ ?_⟩⟩
+  · exact ((quasiIsoAt_iff_exactAt' (categoryChainComplexToSingle₀ M) (n + 1)
+      (ChainComplex.exactAt_succ_single_obj _ _)).1 inferInstance).isZero_homology
+  · cases n with
+    | zero =>
+      rw [quasiIsoAt_iff_isIso_homologyMap]
+      have he : homologyMap (categoryChainComplexToSingle₀ M) 0 ≫
+          (singleObjHomologySelfIso (ComplexShape.down ℕ) 0 (colimit M)).hom =
+            (categoryHomology₀IsoColimit M).hom := by
+        rw [← cancel_epi (πCategoryHomology₀ M),
+          πCategoryHomology₀_categoryHomology₀IsoColimit_hom]
+        simp only [πCategoryHomology₀_def, assoc, ChainComplex.isoHomologyι₀_inv_naturality_assoc,
+          p_opcyclesMap_assoc, categoryChainComplexToSingle₀_f_zero]
+        rw [← homologyι_singleObjOpcyclesSelfIso_inv]
+        simp only [ChainComplex.isoHomologyι₀, isoHomologyι_inv_hom_id_assoc,
+          pOpcycles_singleObjOpcyclesSelfIso_inv]
+        simp
+      have : IsIso (homologyMap (categoryChainComplexToSingle₀ M) 0 ≫
+          (singleObjHomologySelfIso (ComplexShape.down ℕ) 0 (colimit M)).hom) := by
+        rw [he]
+        infer_instance
+      exact IsIso.of_isIso_comp_right _
+        (singleObjHomologySelfIso (ComplexShape.down ℕ) 0 (colimit M)).hom
+    | succ n =>
+      exact (quasiIsoAt_iff_exactAt' _ _ (ChainComplex.exactAt_succ_single_obj _ _)).2
+        ((exactAt_iff_isZero_homology _ _).2 (h n))
+
+end Preadditive
+
+section Abelian
+
+variable [Abelian A]
+
+/-- Coefficient diagrams admit projective resolutions if the coefficient category is abelian
+with enough projectives and coproducts of size `max u v`. The coproduct shapes needed for
+free corepresentables and their sum are obtained by universe shrinking. -/
+instance functorCategoryHasProjectiveResolutions [EnoughProjectives A] :
+    HasProjectiveResolutions (C ⥤ A) := by
+  have : EnoughProjectives (C ⥤ A) := functorCategoryEnoughProjectives
+  infer_instance
 
 section Projective
 
-variable [AB4OfSize.{max u v} A] [EnoughProjectives A]
-
 /-- **Category homology vanishes in positive degrees on projective coefficients.** A projective
-`Q : C ⥤ A` is a retract of a coproduct of free corepresentable functors `c ↦ ∐_{X ⟶ c} V`, on
-which `Hₙ₊₁(C, -)` vanishes; since coproducts in `A` are exact, `Hₙ₊₁(C, -)` preserves them. -/
+`Q : C ⥤ A` is a retract of the coproduct of free corepresentables on its values `Q.obj X`.
+Their chain homotopy equivalences with objects placed in degree zero assemble in the homotopy
+category, without exactness of coproducts or enough projectives in `A`. -/
 theorem isZero_categoryHomology_succ_of_projective (Q : C ⥤ A) [Projective Q] (n : ℕ) :
     IsZero (categoryHomology Q (n + 1)) := by
   have : HasCoproducts.{u} A := hasCoproducts_shrink.{u, v}
-  have : HasCoproducts.{v} A := hasCoproducts_shrink.{v, u}
-  have : AB4OfSize.{u} A := AB4OfSize_shrink.{u, v} A
-  let F (X : C) := (evaluationLeftAdjoint A X).obj (Projective.over (Q.obj X))
+  let F (X : C) := (evaluationLeftAdjoint A X).obj (Q.obj X)
+  let π : (∐ F) ⟶ Q := Sigma.desc fun X ↦
+    ((evaluationAdjunctionRight A X).homEquiv (Q.obj X) Q).symm (𝟙 (Q.obj X))
+  have : Epi π := by
+    have : ∀ c, Epi (π.app c) := by
+      intro c
+      have hπ : ((evaluationAdjunctionRight A c).unit.app (Q.obj c) ≫
+          (Sigma.ι F c).app c) ≫ π.app c = 𝟙 (Q.obj c) := by
+        rw [assoc, ← NatTrans.comp_app, Sigma.ι_comp_desc]
+        exact ((evaluationAdjunctionRight A c).homEquiv_unit _ _ _).symm.trans
+          (Equiv.apply_symm_apply _ _)
+      have : IsSplitEpi (π.app c) := IsSplitEpi.mk' ⟨_, hπ⟩
+      infer_instance
+    exact NatTrans.epi_of_epi_app π
   have hF : IsZero (categoryHomology (∐ F) (n + 1)) := by
-    refine IsZero.of_iso ?_ (PreservesCoproduct.iso (categoryHomologyFunctor C A (n + 1)) F)
-    exact (IsZero.iff_id_eq_zero _).2 <| Sigma.hom_ext _ _ fun X ↦
-      (isZero_categoryHomology_succ_evaluationLeftAdjoint X _ n).eq_of_src _ _
-  -- `Q` is a retract of `∐ F` along the presentation `∐ F ⟶ Q`.
-  rw [IsZero.iff_id_eq_zero, ← categoryHomologyMap_id, ← Projective.factorThru_comp (𝟙 Q)
-    (sigmaDescEvaluationLeftAdjointProjectivePresentation Q), categoryHomologyMap_comp,
+    let T := HomotopyCategory.quotient A (ComplexShape.down ℕ)
+    let e := T.mapIso (PreservesCoproduct.iso (categoryChainComplexFunctor C A) F) ≪≫
+      PreservesCoproduct.iso T (fun X ↦ categoryChainComplex (F X)) ≪≫
+      Sigma.mapIso (fun X ↦ HomotopyCategory.isoOfHomotopyEquiv
+        (categoryChainComplexHomotopyEquivSingle₀EvaluationLeftAdjoint X (Q.obj X))) ≪≫
+      (PreservesCoproduct.iso T (fun X ↦ (ChainComplex.single₀ A).obj (Q.obj X))).symm ≪≫
+      T.mapIso (PreservesCoproduct.iso (ChainComplex.single₀ A) (fun X ↦ Q.obj X)).symm
+    exact (isZero_single_obj_homology (ComplexShape.down ℕ) 0 (∐ fun X ↦ Q.obj X)
+      (n + 1) (Nat.succ_ne_zero n)).of_iso
+        ((HomotopyCategory.homotopyEquivOfIso e).toHomologyIso (n + 1))
+  rw [IsZero.iff_id_eq_zero, ← categoryHomologyMap_id,
+    ← Projective.factorThru_comp (𝟙 Q) π, categoryHomologyMap_comp,
     hF.eq_of_tgt (categoryHomologyMap _ _) 0, zero_comp]
 
 end Projective
@@ -239,8 +314,6 @@ private instance [AB4OfSize.{max u v} A] : QuasiIso (totalAugmentation₁ P) :=
   HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows _ _ _
     (quasiIso_resolutionBicomplex_row P)
 
-variable [HasColimitsOfShape C A]
-
 /-- The augmentation of the column `0` of the flip of `resolutionBicomplex P`: in each degree `p`
 it is the augmentation `categoryChainComplexε (P.complex.X p)` to `colimit (P.complex.X p)`. -/
 private def flipAugmentation :
@@ -277,8 +350,7 @@ private lemma total_map_totalAugmentation₂ {P : ProjectiveResolution M} {N : C
   ext p
   exact categoryChainComplexMap_f_zero_categoryChainComplexε (φ.f p)
 
-private instance [AB4OfSize.{max u v} A] [EnoughProjectives A] :
-    QuasiIso (totalAugmentation₂ P) :=
+private instance : QuasiIso (totalAugmentation₂ P) :=
   HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows _ _ _ fun p ↦
     -- The row `p` of the flip is by definition `categoryChainComplex (P.complex.X p)`.
     (quasiIso_categoryChainComplexToSingle₀_iff (P.complex.X p)).2
@@ -294,9 +366,9 @@ namespace CategoryTheory.ProjectiveResolution
 
 open TauCeti
 
-variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A]
-  [HasCoproducts.{max u v} A] [Abelian A] [AB4OfSize.{max u v} A] [HasColimitsOfShape C A]
-  [EnoughProjectives A] {M : C ⥤ A} (P : ProjectiveResolution M)
+variable [Abelian A] [AB4OfSize.{max u v} A]
+
+variable {M : C ⥤ A} (P : ProjectiveResolution M)
 
 /-- **Category homology is computed by the colimit of a projective resolution.** For a projective
 resolution `P` of `M : C ⥤ A`, `Hₙ(C, M)` is the `n`-th homology of the complex `colim(P)`. -/
@@ -346,17 +418,15 @@ end CategoryTheory.ProjectiveResolution
 
 namespace TauCeti
 
-variable {C : Type u} [Category.{v} C] {A : Type u'} [Category.{v'} A]
-  [HasCoproducts.{max u v} A] [Abelian A] [AB4OfSize.{max u v} A] [HasColimitsOfShape C A]
-  [EnoughProjectives A] [∀ a b : C, HasCoproductsOfShape (a ⟶ b) A]
-  [HasColimitsOfShape (Discrete C) A]
+variable [Abelian A] [AB4OfSize.{max u v} A]
+  [HasProjectiveResolutions (C ⥤ A)]
 
 variable (C A) in
 /-- **Category homology computes the left derived functors of the colimit.** If `A` is abelian
-with enough projectives and exact coproducts of size `max u v`, the homology `Hₙ(C, -)` of `C`
-with coefficients in functors `C ⥤ A` is naturally isomorphic to the `n`-th left derived functor
-`Lₙ colim` of `colim : (C ⥤ A) ⥤ A`. Its naturality is compatibility with every transformation of
-coefficients. -/
+with exact coproducts of size `max u v` and `C ⥤ A` admits projective resolutions, the homology
+`Hₙ(C, -)` of `C` with coefficients in functors `C ⥤ A` is naturally isomorphic to the `n`-th
+left derived functor `Lₙ colim` of `colim : (C ⥤ A) ⥤ A`. Its naturality is compatibility with
+every transformation of coefficients. -/
 def categoryHomologyNatIsoLeftDerivedColim (n : ℕ) :
     categoryHomologyFunctor C A n ≅ (colim : (C ⥤ A) ⥤ A).leftDerived n :=
   NatIso.ofComponents (fun M ↦ (projectiveResolution M).categoryHomologyIsoLeftDerivedObj n)
@@ -376,3 +446,5 @@ lemma categoryHomologyNatIsoLeftDerivedColim_hom_app (n : ℕ) (M : C ⥤ A) :
   (rfl)
 
 end TauCeti
+
+end
