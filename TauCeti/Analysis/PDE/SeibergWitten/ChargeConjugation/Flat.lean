@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.FlatWeitzenbock
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Basic
 import Mathlib.Analysis.Normed.Affine.MazurUlam
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
+import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Expansion
 
 /-!
 # Charge conjugation of the flat Seiberg–Witten equations
@@ -200,19 +201,10 @@ theorem flatDeformationDirac_neg_positiveHalfSpinorsConjEquiv
     flatDeformationDirac e (-b) (-b') (fun y ↦ positiveHalfSpinorsConjEquiv o ρ ρ' j hj (ψ y))
         (fun y ↦ positiveHalfSpinorsConjEquiv o ρ ρ' j hj (ζ y)) y =
       j (flatDeformationDirac e b b' ψ ζ y) := by
-  have H : fderiv ℝ (fun y ↦ j (ζ y : W)) y =
-      ((j.toIsometryEquiv.toRealLinearIsometryEquivOfMapZero (by simp)).toContinuousLinearEquiv :
-        W →L[ℝ] W').comp (fderiv ℝ (fun y ↦ (ζ y : W)) y) :=
-    (j.toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
-      (by simp)).toContinuousLinearEquiv.comp_fderiv
-  have hsmul (r : ℝ) (w : W) : j ((I * r) • w) = (I * (-r : ℝ)) • j w := by
-    rw [LinearIsometryEquiv.map_smulₛₗ, map_mul, conj_I, conj_ofReal, ofReal_neg]
-    ring_nf
-  simp only [flatDeformationDirac_def, coe_positiveHalfSpinorsConjEquiv_apply, H,
-    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-    IsometryEquiv.coe_toRealLinearIsometryEquivOfMapZero, LinearIsometryEquiv.coe_toIsometryEquiv,
-    map_sum, map_add, hj, hsmul, Pi.neg_apply, ContinuousAlternatingMap.neg_apply]
+  rw [flatDeformationDirac_eq_flatDirac_add_flatDirac ρ',
+    flatDeformationDirac_eq_flatDirac_add_flatDirac ρ, map_add,
+    flatDirac_neg_positiveHalfSpinorsConjEquiv o ρ ρ' j hj,
+    flatDirac_neg_positiveHalfSpinorsConjEquiv o ρ ρ' j hj (ψ := fun _ ↦ ψ y)]
 
 variable [FiniteDimensional ℂ W] [FiniteDimensional ℂ W'] (hkl : 2 + 2 = finrank ℝ V)
 
