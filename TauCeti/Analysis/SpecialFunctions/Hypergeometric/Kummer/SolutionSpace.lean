@@ -36,8 +36,8 @@ proves:
   `𝒲{𝐌(a, b, z), z^{1−b} 𝐌(a − b + 1, 2 − b, z)} = sin(πb) z^{−b} e^z / π` on the slit plane,
   for all `a` and `b`; it vanishes exactly at integer `b`;
 * for `b ∉ ℤ`, every solution on a preconnected open subset of the slit plane is
-  `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)`, with coefficients that are unique when
-  the subset is nonempty.
+  `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)`, and the coefficients of such a
+  combination are determined by its values on any nonempty open set.
 
 ## Main results
 
@@ -309,6 +309,19 @@ theorem wronskian_regularizedHGFun_singleton_cpow_mul (a b : ℂ) {z : ℂ} (hz 
 
 /-! ### The solution space -/
 
+/-- For `b ∉ ℤ` the Wronskian of the regularized pair does not vanish on the slit plane. -/
+private theorem wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero (a : ℂ) {b : ℂ}
+    (hb : ∀ n : ℤ, b ≠ n) {z : ℂ} (hz : z ∈ slitPlane) :
+    regularizedHGFun {a} {b} z *
+          deriv (fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z -
+        deriv (regularizedHGFun {a} {b}) z *
+          (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z) ≠ 0 := by
+  rw [wronskian_regularizedHGFun_singleton_cpow_mul a b hz]
+  exact div_ne_zero (mul_ne_zero (mul_ne_zero
+    (sin_pi_mul_ne_zero (not_exists.mpr fun n hn => hb n hn.symm))
+    (cpow_ne_zero_iff.2 (Or.inl (slitPlane_ne_zero hz)))) (exp_ne_zero _))
+    (ofReal_ne_zero.2 Real.pi_ne_zero)
+
 /-- **The regularized pair spans the solutions of Kummer's equation** for `b ∉ ℤ`: on a
 preconnected open subset `U` of the slit plane, every holomorphic solution of
 `z w'' + (b − z) w' − a w = 0` is `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` with
@@ -321,46 +334,45 @@ theorem _root_.IsOpen.exists_eq_mul_add_mul_of_kummerEquation {a b : ℂ} {U : S
       c₂ * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z) := by
   obtain rfl | ⟨z₀, hz₀⟩ := U.eq_empty_or_nonempty
   · exact ⟨0, 0, fun z hz => hz.elim⟩
-  have hsin : sin (π * b) ≠ 0 :=
-    sin_pi_mul_ne_zero (not_exists.mpr fun n hn => hb n hn.symm)
-  have hW : regularizedHGFun {a} {b} z₀ *
-        deriv (fun w => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w) z₀ -
-      deriv (regularizedHGFun {a} {b}) z₀ *
-        (z₀ ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z₀) ≠ 0 := by
-    rw [wronskian_regularizedHGFun_singleton_cpow_mul a b (hUs hz₀)]
-    exact div_ne_zero (mul_ne_zero (mul_ne_zero hsin
-      (cpow_ne_zero_iff.2 (Or.inl (slitPlane_ne_zero (hUs hz₀))))) (exp_ne_zero _))
-      (ofReal_ne_zero.2 Real.pi_ne_zero)
   exact hU.exists_eq_mul_add_mul_of_secondOrderLinearEquation hUc dense_univ (P := fun z => z)
     (Q := fun z => b - z) (R := fun _ => -a) (fun z hz => slitPlane_ne_zero (hUs hz.1))
     (differentiable_regularizedHGFun_of_card_le (by simp)).differentiableOn
     (fun z hz => (frobenius_shifted a b (hUs hz)).1.differentiableWithinAt) hw
     (kummer_secondOrder fun z _ => regularizedHGFun_singleton_ode a b z)
     (kummer_secondOrder fun z hz => cpow_mul_regularizedHGFun_singleton_ode a b (hUs hz))
-    (kummer_secondOrder hwe) hz₀ hW
+    (kummer_secondOrder hwe) hz₀
+    (wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero a hb (hUs hz₀))
+
+/-- A nonempty open set meets the slit plane. -/
+private theorem _root_.IsOpen.exists_mem_slitPlane {U : Set ℂ} (hU : IsOpen U)
+    (hne : U.Nonempty) : ∃ z ∈ U, z ∈ slitPlane := by
+  obtain ⟨z, hz⟩ := hne
+  by_cases him : z.im = 0
+  · -- move off the real axis inside a ball around `z`
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hU z hz
+    refine ⟨z + (ε / 2 : ℝ) * I, hball ?_, mem_slitPlane_iff.2 (Or.inr ?_)⟩
+    · rw [Metric.mem_ball, dist_eq, add_sub_cancel_left, norm_mul, norm_I, mul_one, norm_real,
+        Real.norm_of_nonneg (by positivity)]
+      linarith
+    · simp [him, hε.ne']
+  · exact ⟨z, hz, mem_slitPlane_iff.2 (Or.inr him)⟩
 
 /-- **The coefficients in the regularized pair are unique** for `b ∉ ℤ`: on a nonempty open
-subset `U` of the slit plane, if `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` and
+set `U`, if `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` and
 `d₁ 𝐌(a, b, z) + d₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` agree on `U`, then `c₁ = d₁` and
 `c₂ = d₂`. -/
 theorem _root_.IsOpen.eq_and_eq_of_mul_add_mul_eq_of_kummerEquation {a b : ℂ} {U : Set ℂ}
-    (hU : IsOpen U) (hb : ∀ n : ℤ, b ≠ n) (hUs : U ⊆ slitPlane) (hne : U.Nonempty)
-    {c₁ c₂ d₁ d₂ : ℂ}
+    (hU : IsOpen U) (hb : ∀ n : ℤ, b ≠ n) (hne : U.Nonempty) {c₁ c₂ d₁ d₂ : ℂ}
     (h : ∀ z ∈ U, c₁ * regularizedHGFun {a} {b} z +
         c₂ * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z) =
       d₁ * regularizedHGFun {a} {b} z +
         d₂ * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z)) :
     c₁ = d₁ ∧ c₂ = d₂ := by
-  obtain ⟨z₀, hz₀⟩ := hne
+  obtain ⟨z₀, hz₀, hz₀s⟩ := hU.exists_mem_slitPlane hne
   set u := regularizedHGFun {a} {b}
   set v := fun w : ℂ => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w
-  have hsin : sin (π * b) ≠ 0 :=
-    sin_pi_mul_ne_zero (not_exists.mpr fun n hn => hb n hn.symm)
-  have hW : u z₀ * deriv v z₀ - deriv u z₀ * v z₀ ≠ 0 := by
-    rw [wronskian_regularizedHGFun_singleton_cpow_mul a b (hUs hz₀)]
-    exact div_ne_zero (mul_ne_zero (mul_ne_zero hsin
-      (cpow_ne_zero_iff.2 (Or.inl (slitPlane_ne_zero (hUs hz₀))))) (exp_ne_zero _))
-      (ofReal_ne_zero.2 Real.pi_ne_zero)
+  have hW : u z₀ * deriv v z₀ - deriv u z₀ * v z₀ ≠ 0 :=
+    wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero a hb hz₀s
   -- `(c₁ - d₁) u + (c₂ - d₂) v` vanishes near `z₀`, and so does its derivative
   have hzero : (fun z => (c₁ - d₁) * u z + (c₂ - d₂) * v z) =ᶠ[𝓝 z₀] fun _ => 0 :=
     eventually_of_mem (hU.mem_nhds hz₀) fun z hz => by
@@ -368,7 +380,7 @@ theorem _root_.IsOpen.eq_and_eq_of_mul_add_mul_eq_of_kummerEquation {a b : ℂ} 
   have hD : HasDerivAt (fun z => (c₁ - d₁) * u z + (c₂ - d₂) * v z)
       ((c₁ - d₁) * deriv u z₀ + (c₂ - d₂) * deriv v z₀) z₀ :=
     ((differentiable_regularizedHGFun_of_card_le (by simp) z₀).hasDerivAt.const_mul _).add
-      ((frobenius_shifted a b (hUs hz₀)).1.hasDerivAt.const_mul _)
+      ((frobenius_shifted a b hz₀s).1.hasDerivAt.const_mul _)
   have hd : (c₁ - d₁) * deriv u z₀ + (c₂ - d₂) * deriv v z₀ = 0 := by
     rw [← hD.deriv, hzero.deriv_eq, deriv_const]
   have h0 : (c₁ - d₁) * u z₀ + (c₂ - d₂) * v z₀ = 0 := hzero.eq_of_nhds
