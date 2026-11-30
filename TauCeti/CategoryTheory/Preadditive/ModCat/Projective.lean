@@ -13,9 +13,9 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 /-!
 # Projective modules over a preadditive category
 
-Projective modules over an essentially small preadditive category are retracts of small
-coproducts of representable modules. Consequently a map from a finitely generated module into
+Over an essentially small preadditive category, a map from a finitely generated module into
 a projective module is fixed by an endomorphism factoring through a finite free module.
+The proof uses `ModCat.exists_retract_coproduct_yoneda`.
 -/
 
 public section
