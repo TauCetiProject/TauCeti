@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Symplectic.PolarCompatible
+public import TauCeti.Topology.VectorBundle.Complex.Structure
 import TauCeti.Analysis.InnerProductSpace.Positive.MetricChange.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
@@ -164,9 +165,9 @@ theorem contMDiff_polarComplexStructure [RiemannianBundle V]
   have hgpos (y : M) (hy : y ∈ e.baseSet) : IsStrictlyPositive (gW y)♯ :=
     isStrictlyPositive_continuousLinearMapOfBilin_of_injective
       (K := (K y hy).symm.toLinearEquiv.toLinearMap) (K y hy).symm.injective (hgW_apply y hy)
-  have hApos (y : M) (hy : y ∈ e.baseSet) := ((σ y).transport
-    (K y hy).toLinearEquiv).isStrictlyPositive_neg_mul_self_metricChangeTransport (hgpos y hy)
-      fun c d ↦ by rw [hsW_apply y hy, SymplecticForm.transport_apply]; rfl
+  have hApos (y : M) (hy : y ∈ e.baseSet) := ((σ y).transport (K y hy).toLinearEquiv)
+    |>.isStrictlyPositive_neg_mul_self_metricChangeTransport (hgpos y hy) fun c d ↦ by
+      rw [hsW_apply y hy, SymplecticForm.transport_apply, (K y hy).coe_symm_toLinearEquiv]
   -- In these coordinates the polar normalization is the smooth expression in `gW` and `sW`.
   refine (((contMDiffAt_const (c := Ts)).clm_comp (contMDiffAt_metricChangeTransport_mul_mul_sqrt
     hU (contMDiffAt_const.clm_comp (hgc.clm_comp contMDiffAt_const))
@@ -186,22 +187,28 @@ theorem contMDiff_polarComplexStructure [RiemannianBundle V]
 
 /-- **Existence of compatible complex structures on symplectic vector bundles.** A smooth vector
 bundle of finite rank over a σ-compact Hausdorff manifold, with a smooth field `σ` of symplectic
-forms on its fibres, carries a smooth complex structure compatible with `σ`: a smooth section `J`
-of its endomorphism bundle with `J x ∘ J x = -1` and `σ x` compatible with `J x` at every point.
-It is the polar normalization of `σ` for any smooth bundle metric. -/
+forms on its fibres, carries a smooth complex structure compatible with `σ`: a continuous complex
+structure `J`, smooth as a section of the endomorphism bundle, with `σ x` compatible with `J x` at
+every point. It is the polar normalization of `σ` for any smooth bundle metric. -/
 theorem exists_compatible_contMDiff [FiniteDimensional ℝ EB] [T2Space M] [SigmaCompactSpace M]
-    [IsManifold IB ∞ M] [∀ x, T2Space (V x)] [ContMDiffVectorBundle ∞ F V IB]
+    [IsManifold IB ∞ M] [ContMDiffVectorBundle ∞ F V IB]
     {Ω : Π x, V x →L[ℝ] V x →L[ℝ] ℝ}
     (hΩ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] V x →L[ℝ] ℝ) x (Ω x)))
     (σ : Π x, SymplecticForm (V x)) (hσ : ∀ x u v, Ω x u v = σ x u v) :
-    ∃ J : Π x, AlmostComplexStructure (V x), (∀ x, (σ x).Compatible (J x)) ∧
-      ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) ∞ (fun x ↦ TotalSpace.mk' (F →L[ℝ] F)
-        (E := fun x ↦ V x →L[ℝ] V x) x (LinearMap.toContinuousLinearMap (J x).toLinearMap)) := by
+    ∃ J : ContinuousComplexStructure F V, (∀ x, (σ x).Compatible (J.almostComplexStructureAt x)) ∧
+      ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+        (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ V x →L[ℝ] V x) x (J x)) := by
   obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := IB) (n := ⊤) (F := F) (E := V)
   let : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
   let : IsContMDiffRiemannianBundle IB ∞ F V := Bundle.instIsContMDiffRiemannianBundle g
-  exact ⟨fun x ↦ (σ x).polarComplexStructure,
-    fun x ↦ (σ x).compatible_polarComplexStructure, contMDiff_polarComplexStructure hΩ σ hσ⟩
+  have hJ := contMDiff_polarComplexStructure hΩ σ hσ
+  let J : ContinuousComplexStructure F V :=
+    { toFun x := LinearMap.toContinuousLinearMap (σ x).polarComplexStructure.toLinearMap
+      comp_self x := ContinuousLinearMap.ext fun v ↦ by simp
+      continuous := hJ.continuous }
+  have hJx (x : M) : J.almostComplexStructureAt x = (σ x).polarComplexStructure :=
+    AlmostComplexStructure.ext fun v ↦ by simp [J]
+  exact ⟨J, fun x ↦ hJx x ▸ (σ x).compatible_polarComplexStructure, hJ⟩
 
 end TauCeti.Bundle

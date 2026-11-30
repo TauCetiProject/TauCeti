@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Map
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal
+public import TauCeti.Topology.VectorBundle.Complex.Structure
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Polar
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 
@@ -171,19 +172,19 @@ theorem contMDiff_symplecticNormalFlat (f : SmoothEmbedding I J n M N)
   exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
 
 /-- **The symplectic normal bundle carries a smooth compatible complex structure.** For a smooth
-embedding of a σ-compact Hausdorff symplectic submanifold, there is a complex
-structure on every normal space, compatible with the normal symplectic form, which is a smooth
-section of the endomorphism bundle of the intrinsic normal bundle. -/
+embedding of a σ-compact Hausdorff symplectic submanifold, the intrinsic normal bundle carries a
+continuous complex structure, compatible with the normal symplectic form on every normal space,
+which is a smooth section of the endomorphism bundle of the intrinsic normal bundle. -/
 theorem exists_compatible_symplecticNormalForm_contMDiff [T2Space M] [SigmaCompactSpace M]
     (f : SmoothEmbedding I J n M N) (h : hσ.HasSymplecticTangentImages I f) (hn : n ≠ 0)
     (hn' : ∞ ≤ n) (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
-    ∃ Jν : Π x, AlmostComplexStructure (f.isImmersion.NormalSpace x hn),
-      (∀ x, (f.symplecticNormalForm h x hn).Compatible (Jν x)) ∧
+    ∃ Jν : Bundle.ContinuousComplexStructure P (fun x ↦ f.isImmersion.NormalSpace x hn),
+      (∀ x, (f.symplecticNormalForm h x hn).Compatible (Jν.almostComplexStructureAt x)) ∧
       ContMDiff I (I.prod 𝓘(ℝ, P →L[ℝ] P)) ∞ (fun x ↦ TotalSpace.mk' (P →L[ℝ] P)
         (E := fun x ↦ f.isImmersion.NormalSpace x hn →L[ℝ] f.isImmersion.NormalSpace x hn) x
-          (LinearMap.toContinuousLinearMap (Jν x).toLinearMap)) := by
+          (Jν x)) := by
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   have : IsManifold J (∞ + 1) N := by simpa using (inferInstance : IsManifold J ∞ N)
   have hm : (∞ : ℕ∞ω) + 1 ≤ n := by simpa using hn'
