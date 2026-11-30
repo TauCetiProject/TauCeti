@@ -26,7 +26,9 @@ derivative give a Hölder bound for every exponent at most one. Thus local `C^{k
 separate Hölder hypothesis only at their top derivative
 (`ContDiffOn.holderOnWith_iteratedFDeriv_of_le`); on a convex set of small diameter `r` the
 Hölder constant of a lower derivative field is `O(r^(1-α))`
-(`ContDiffOn.holderOnWith_iteratedFDeriv_of_lt_of_dist_le`). On the whole space, a uniform bound
+(`ContDiffOn.holderOnWith_iteratedFDeriv_of_lt_of_dist_le`), and on a bounded convex open set a
+Hölder top derivative bounds every derivative field through its order
+(`ContDiffOn.exists_norm_iteratedFDeriv_le_of_holderOnWith`). On the whole space, a uniform bound
 on the next derivative makes a derivative field Lipschitz
 (`ContDiff.lipschitzWith_iteratedFDeriv`).
 Currying preserves these bounds exactly. On an open set that need not be convex, a `C^1` map is
@@ -35,13 +37,9 @@ derivative Hölder there.
 
 `ContDiffOn.exists_ball_bounds_and_holderOnWith_iteratedFDeriv` gives common bounds and Hölder
 constants for every derivative field of local `C^{n,α}` data on a positive ball, without an extra
-derivative or finite-dimensional parameter assumption. On a compact subset of an open set, a map
-of class `C^{k+1}` has common bounds and Hölder constants for its derivative fields of orders at
-most `k` (`ContDiffOn.exists_bound_and_holderOnWith_iteratedFDeriv_of_isCompact`), and on a
-bounded convex open set a Hölder `k`-th derivative bounds all derivative fields of orders at most
-`k` (`ContDiffOn.exists_bound_iteratedFDeriv_of_holderOnWith`). Constant maps have zero Hölder
-constant at every derivative order (`TauCeti.holderWith_iteratedFDeriv_const`), and adding a
-constant keeps the Hölder constant (`TauCeti.holderOnWith_iteratedFDeriv_add_const`).
+derivative or finite-dimensional parameter assumption. Constant maps have zero Hölder constant at
+every derivative order (`TauCeti.holderWith_iteratedFDeriv_const`), and adding a constant keeps
+the Hölder constant (`TauCeti.holderOnWith_iteratedFDeriv_add_const`).
 -/
 
 public section
@@ -124,6 +122,29 @@ theorem _root_.ContDiffOn.holderOnWith_iteratedFDeriv_of_le {k j : ℕ} {s : Set
     rw [hconstant] at hlow
     exact hlow.mono_const le_add_self
 
+/-- On a bounded convex open set, a `C^k` map whose `k`-th derivative is `α`-Hölder has all its
+derivatives through order `k` bounded by one constant. -/
+theorem _root_.ContDiffOn.exists_norm_iteratedFDeriv_le_of_holderOnWith {k : ℕ} {s : Set E}
+    {f : E → F} {H α : ℝ≥0} (hf : ContDiffOn ℝ k f s) (hs : IsOpen s) (hconv : Convex ℝ s)
+    (hsb : Bornology.IsBounded s) (hH : HolderOnWith H α (iteratedFDeriv ℝ k f) s) :
+    ∃ M : ℝ≥0, ∀ i ≤ k, ∀ x ∈ s, ‖iteratedFDeriv ℝ i f x‖ ≤ M := by
+  -- A bound for the `i`-th derivative is a bounded image.
+  have hb {i : ℕ} (h : Bornology.IsBounded (iteratedFDeriv ℝ i f '' s)) :
+      ∃ M : ℝ≥0, ∀ x ∈ s, ‖iteratedFDeriv ℝ i f x‖ ≤ M := by
+    obtain ⟨C, hC⟩ := h.exists_norm_le
+    exact ⟨C.toNNReal, fun x hx ↦ (hC _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _)⟩
+  -- Downwards from order `k`, each derivative field is Lipschitz, hence bounded, on `s`.
+  have hbi (i : ℕ) (hi : i ≤ k) : ∃ M : ℝ≥0, ∀ x ∈ s, ‖iteratedFDeriv ℝ i f x‖ ≤ M := by
+    induction hi using Nat.decreasingInduction with
+    | self => exact hb (hH.isBounded_image hsb)
+    | of_succ i hik ih =>
+      obtain ⟨M, hM⟩ := ih
+      exact hb ((hf.lipschitzOnWith_iteratedFDeriv hs hconv hik hM).holderOnWith.isBounded_image
+        hsb)
+  choose! M hM using hbi
+  refine ⟨∑ i ∈ Finset.range (k + 1), M i, fun i hi x hx ↦ (hM i hi x hx).trans ?_⟩
+  exact_mod_cast Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_range.2 (by omega))
+
 /-- Every derivative field through order `k` of a `C^{k+1}` map whose derivatives through order
 `k + 1` are bounded by `N` everywhere is `α`-Hölder with constant `3 N`. -/
 theorem _root_.ContDiff.holderWith_iteratedFDeriv_of_le {k j : ℕ} {f : E → F} {N α : ℝ≥0}
@@ -175,53 +196,6 @@ theorem _root_.ContDiffOn.exists_holderOnWith_iteratedFDeriv {𝕂 E' F' : Type*
   ContDiffOn.exists_holderOnWith_of_isOpen (fun _ hx ↦
     ((hf.contDiffAt (hs.mem_nhds hx)).iteratedFDeriv_right (add_comm _ _).le).contDiffWithinAt)
     hs hα hK hKs
-
-/-- For a map of class `C^{k+1}` on an open set `s`, the derivative fields of orders at most `k`
-are bounded and `α`-Hölder on each compact subset of `s`, with common constants, for every
-`α ≤ 1`. -/
-theorem _root_.ContDiffOn.exists_bound_and_holderOnWith_iteratedFDeriv_of_isCompact
-    {𝕂 E' F' : Type*} [RCLike 𝕂] [NormedAddCommGroup E'] [NormedSpace 𝕂 E']
-    [NormedAddCommGroup F'] [NormedSpace 𝕂 F'] {k : ℕ} {s K : Set E'} {f : E' → F'} {α : ℝ≥0}
-    (hf : ContDiffOn 𝕂 (k + 1) f s) (hs : IsOpen s) (hα : α ≤ 1) (hK : IsCompact K)
-    (hKs : K ⊆ s) :
-    ∃ M H : ℝ≥0, (∀ j ≤ k, ∀ x ∈ K, ‖iteratedFDeriv 𝕂 j f x‖ ≤ M) ∧
-      ∀ j ≤ k, HolderOnWith H α (iteratedFDeriv 𝕂 j f) K := by
-  have hH (j : Fin (k + 1)) : ∃ H, HolderOnWith H α (iteratedFDeriv 𝕂 j f) K :=
-    ContDiffOn.exists_holderOnWith_iteratedFDeriv
-      (hf.of_le (by exact_mod_cast (by omega : (j : ℕ) + 1 ≤ k + 1))) hs hα hK hKs
-  obtain ⟨M, hM0, hM⟩ :=
-    (hf.of_le le_self_add).exists_nonneg_bound_iteratedFDeriv_of_isOpen hs hK hKs
-  choose H hH using hH
-  refine ⟨⟨M, hM0⟩, ∑ j, H j, hM, fun j hj ↦ ?_⟩
-  exact (hH ⟨j, by omega⟩).mono_const (Finset.single_le_sum (fun _ _ ↦ zero_le)
-    (Finset.mem_univ (⟨j, by omega⟩ : Fin (k + 1))))
-
-/-- On a bounded convex open set, a `C^k` map whose `k`-th derivative is `α`-Hölder has bounded
-derivative fields of all orders at most `k`: the top one since a Hölder function is bounded on a
-bounded set, and each lower one since it is Lipschitz with the bound of the next one
-(`ContDiffOn.lipschitzOnWith_iteratedFDeriv`). -/
-theorem _root_.ContDiffOn.exists_bound_iteratedFDeriv_of_holderOnWith {k : ℕ} {s : Set E}
-    {f : E → F} {K α : ℝ≥0} (hf : ContDiffOn ℝ k f s) (hs : IsOpen s) (hconv : Convex ℝ s)
-    (hsb : Bornology.IsBounded s) (hH : HolderOnWith K α (iteratedFDeriv ℝ k f) s) :
-    ∃ N : ℝ≥0, ∀ j ≤ k, ∀ x ∈ s, ‖iteratedFDeriv ℝ j f x‖ ≤ N := by
-  have hbd {j : ℕ} {C r : ℝ≥0} (h : HolderOnWith C r (iteratedFDeriv ℝ j f) s) :
-      ∃ N : ℝ≥0, ∀ x ∈ s, ‖iteratedFDeriv ℝ j f x‖ ≤ N := by
-    obtain ⟨N, hN⟩ := isBounded_iff_forall_norm_le.1 (h.isBounded_image hsb)
-    exact ⟨N.toNNReal, fun x hx ↦ (hN _ ⟨x, hx, rfl⟩).trans (Real.le_coe_toNNReal N)⟩
-  -- Bound the fields from the top order down.
-  have hb (m : ℕ) (hm : m ≤ k) : ∃ N : ℝ≥0, ∀ x ∈ s, ‖iteratedFDeriv ℝ (k - m) f x‖ ≤ N := by
-    induction m with
-    | zero => simpa using hbd hH
-    | succ m ih =>
-      obtain ⟨N, hN⟩ := ih (by omega)
-      rw [show k - m = k - (m + 1) + 1 by omega] at hN
-      exact hbd (holderOnWith_one.2 (hf.lipschitzOnWith_iteratedFDeriv hs hconv (by omega) hN))
-  choose! N hN using hb
-  refine ⟨∑ m ∈ Finset.range (k + 1), N m, fun j hj x hx ↦ ?_⟩
-  have h := hN (k - j) (by omega) x hx
-  rw [show k - (k - j) = j by omega] at h
-  have hmem : k - j ∈ Finset.range (k + 1) := Finset.mem_range.2 (by omega)
-  exact h.trans (by exact_mod_cast Finset.single_le_sum (f := N) (fun _ _ ↦ zero_le) hmem)
 
 /-- Every derivative field of a constant map is Hölder with constant zero, at every order
 and exponent. -/
