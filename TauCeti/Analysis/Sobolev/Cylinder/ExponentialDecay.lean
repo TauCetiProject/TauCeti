@@ -101,10 +101,9 @@ private theorem norm_exp_smul_cutoffCoeff_exp_neg_le {κ : ℝ → ℝ} {z : ℝ
   rw [ContinuousLinearMap.id_apply] at h
   rw [h, Real.exp_neg, smul_inv_smul₀ (Real.exp_ne_zero _), add_mul, one_mul]
   simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply]
-  have hsv : ‖sSlot V v‖ ≤ ‖v‖ := by simp [Prod.norm_def]
   refine (norm_add_le _ _).trans (add_le_add le_rfl ?_)
   rw [norm_smul, Real.norm_eq_abs, abs_neg]
-  exact mul_le_mul_of_nonneg_left hsv (abs_nonneg _)
+  exact mul_le_mul_of_nonneg_left (norm_sSlot_apply_le v) (abs_nonneg _)
 
 /-- The jet operator of `G` applied to multiplication by `e^{-κ(s)}` is `e^{-κ(s)}` times the jet
 operator of the conjugated coefficient field `G - κ'(s) G ∘ sSlot`. -/
@@ -137,11 +136,10 @@ private theorem memLp_and_ae_norm_le {G : ℝ × ℝ → V × V × V →L[ℝ] W
   have hb : ∀ᵐ z ∂stripMeasure,
       ‖-deriv κ z.1 • (G z).comp (sSlot V)‖ ≤ d * lpNorm G ∞ stripMeasure := by
     filter_upwards [ae_le_lpNorm_exponent_top hG] with z hz
-    have hs : ‖sSlot V‖ ≤ 1 :=
-      ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by simp [Prod.norm_def]
     rw [norm_smul, Real.norm_eq_abs, abs_neg]
     calc |deriv κ z.1| * ‖(G z).comp (sSlot V)‖ ≤ d * (‖G z‖ * 1) :=
-          mul_le_mul (hκ' _) ((G z).opNorm_comp_le _ |>.trans (by gcongr)) (norm_nonneg _) hd
+          mul_le_mul (hκ' _) ((G z).opNorm_comp_le _ |>.trans
+            (mul_le_mul_of_nonneg_left (opNorm_sSlot_le V) (norm_nonneg _))) (norm_nonneg _) hd
       _ ≤ d * lpNorm G ∞ stripMeasure := by
         rw [mul_one]; exact mul_le_mul_of_nonneg_left hz hd
   exact ⟨memLp_top_of_bound ((((hκ.continuous_deriv le_rfl).comp continuous_fst).neg
