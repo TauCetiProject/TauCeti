@@ -75,26 +75,10 @@ commutative ring in `TauCeti/LinearAlgebra/Matrix/InvSub.lean`.
 * `Matrix.PosDef.inv_sub_smul_eq_conjugate` and `Matrix.PosDef.posDef_inv_sub_smul_iff` — the same
   two statements for a scaled perturbation `c • Θ`;
 * `Matrix.PosDef.exists_generalLinearGroup_mul_transpose_eq` — every positive-definite real
-  matrix is `C * Cᵀ` for an invertible `C`;
-* `Matrix.PosDef.rpow_neg_eq_inv_rpow` — the `-x` power of a positive-definite matrix is the
-  inverse of its `x` power, with the square-root form `Matrix.PosDef.rpow_neg_half_eq_inv_sqrt`.
+  matrix is `C * Cᵀ` for an invertible `C`.
 -/
 
 public section
-
-open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator in
-/-- The `-x` power of a positive definite matrix is the inverse of its `x` power. -/
-theorem Matrix.PosDef.rpow_neg_eq_inv_rpow {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι]
-    [RCLike 𝕜] {Q : Matrix ι ι 𝕜} (hQ : Q.PosDef) (x : ℝ) :
-    Q ^ (-x) = (Q ^ x)⁻¹ := by
-  rw [Matrix.nonsing_inv_eq_ringInverse, CFC.inverse_rpow _ _ hQ.isStrictlyPositive]
-
-open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator in
-/-- The negative half power of a positive definite matrix is the inverse of its square root. -/
-theorem Matrix.PosDef.rpow_neg_half_eq_inv_sqrt {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι]
-    [RCLike 𝕜] {Q : Matrix ι ι 𝕜} (hQ : Q.PosDef) :
-    Q ^ (-(1 / 2) : ℝ) = (CFC.sqrt Q)⁻¹ := by
-  rw [CFC.sqrt_eq_rpow, hQ.rpow_neg_eq_inv_rpow]
 
 noncomputable section
 

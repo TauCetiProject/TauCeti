@@ -55,20 +55,17 @@ bound. These inverse-segment arguments are adapted from the
 * `TauCeti.continuousAt_inv_segment` and `TauCeti.continuous_inv_segment_pairs` — continuity
   of inverse segments with positive-definite endpoints;
 * `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields;
-* `Matrix.PosDef.of_pos_smul_one_le` — a matrix above `c • 1` with `0 < c` in Loewner order is
-  positive definite.
+* `Matrix.PosDef.of_le` — a matrix above a positive-definite matrix in Loewner order is positive
+  definite.
 -/
 
 public section
 
 open scoped ComplexOrder MatrixOrder in
-/-- A matrix above a positive scalar multiple of the identity in Loewner order is
-positive definite. -/
-theorem Matrix.PosDef.of_pos_smul_one_le {ι 𝕜 : Type*} [DecidableEq ι]
-    [RCLike 𝕜] {Q : Matrix ι ι 𝕜} {c : ℝ} (hc : 0 < c)
-    (hQ : c • (1 : Matrix ι ι 𝕜) ≤ Q) : Q.PosDef := by
-  have hI : (c • (1 : Matrix ι ι 𝕜)).PosDef := Matrix.PosDef.one.smul hc
-  simpa only [sub_add_cancel] using Matrix.PosDef.posSemidef_add (Matrix.le_iff.mp hQ) hI
+/-- A matrix above a positive-definite matrix in Loewner order is positive definite. -/
+theorem Matrix.PosDef.of_le {ι 𝕜 : Type*} [RCLike 𝕜] {P Q : Matrix ι ι 𝕜} (hP : P.PosDef)
+    (hPQ : P ≤ Q) : Q.PosDef := by
+  simpa only [add_sub_cancel] using hP.add_posSemidef (Matrix.le_iff.mp hPQ)
 
 noncomputable section
 
