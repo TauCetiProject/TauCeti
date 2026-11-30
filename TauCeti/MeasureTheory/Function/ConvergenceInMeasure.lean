@@ -91,6 +91,11 @@ between equivalent finite measures.
   term tending to zero for every `δ > 0` tends to zero.
 * `TauCeti.tendsto_measure_lt_of_tendstoInMeasure`: real functions tending to zero in measure
   have upper tails of measure tending to zero.
+* `TauCeti.tendsto_measure_dist_ge_of_tendsto`: for a fixed threshold `ε > 0`, a vanishing
+  concentration tail at `ε / 2` around centers `a i` converging to `c` yields a vanishing tail
+  around `c` at `ε` on possibly varying measure spaces; applying this for every `ε > 0` gives
+  vanishing tails at every positive threshold on varying spaces, and gives
+  `MeasureTheory.TendstoInMeasure` when the domain and measure are fixed.
 * `MeasureTheory.TendstoInMeasure.prodMk`: convergence in measure of paired functions,
   for arbitrary measures and filters, without measurability assumptions.
 * `MeasureTheory.TendstoInMeasure.continuous_comp`: continuous unary transformations on
@@ -226,6 +231,34 @@ theorem tendsto_measure_lt_of_tendstoInMeasure {f : ι → α → ℝ}
     (fun _ ↦ zero_le) fun i ↦ measure_mono fun x hx ↦ by
       simp only [Set.mem_ofPred_eq] at hx ⊢
       exact hx.le.trans (le_abs_self _)
+
+end TauCeti
+
+namespace TauCeti
+
+open Filter MeasureTheory
+open scoped Topology
+
+/-- **Tail transfer from center convergence and concentration.** If deterministic centers
+`a : ι → E` converge to `c` along a filter `l` and, for a fixed threshold `0 < ε`, the measure of
+the concentration tail `ε / 2 ≤ dist (X i ω) (a i)` on possibly varying measure spaces tends to
+`0`, then the measure of `ε ≤ dist (X i ω) c` tends to `0` along `l`; applying this for every
+`0 < ε` gives vanishing tails at every positive threshold on varying spaces, and gives
+`MeasureTheory.TendstoInMeasure` to `c` when the domain and measure are fixed. -/
+theorem tendsto_measure_dist_ge_of_tendsto {ι E : Type*} [PseudoMetricSpace E] {l : Filter ι}
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+    {P : (i : ι) → Measure (Ω i)}
+    {X : (i : ι) → Ω i → E} {a : ι → E} {c : E}
+    (ha : Tendsto a l (𝓝 c))
+    {ε : ℝ} (hε : 0 < ε)
+    (hfluc : Tendsto (fun i ↦ P i {ω | ε / 2 ≤ dist (X i ω) (a i)}) l (𝓝 0)) :
+    Tendsto (fun i ↦ P i {ω | ε ≤ dist (X i ω) c}) l (𝓝 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hfluc
+    (.of_forall fun _ ↦ bot_le) ?_
+  filter_upwards [Metric.tendsto_nhds.1 ha (ε / 2) (half_pos hε)] with i hi
+  refine measure_mono fun ω hω ↦ ?_
+  simp only [Set.mem_ofPred_eq] at hω ⊢
+  linarith [dist_triangle (X i ω) (a i) c]
 
 end TauCeti
 
@@ -782,6 +815,21 @@ theorem tendsto_measure_of_subset_biUnion_finset {ι J : Type*} {Ω : ι → Typ
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa using tendsto_finsetSum s hA) (fun _ ↦ zero_le) fun i ↦ ?_
   exact (measure_mono (hB i)).trans (measure_biUnion_finset_le s _)
+
+/-- Almost everywhere vanishing above a moving real threshold passes to an `Lᵖ` limit. -/
+theorem Lp.ae_eq_zero_of_lt_of_tendsto {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] {p : ENNReal} [Fact (1 ≤ p)]
+    {u : ℕ → Lp E p μ} {v : Lp E p μ} {a : ℕ → ℝ} {t : ℝ} {w : α → ℝ}
+    (hu : Tendsto u atTop (𝓝 v)) (ha : Tendsto a atTop (𝓝 t))
+    (hs : ∀ n, ∀ᵐ ξ ∂μ, a n < w ξ → u n ξ = 0) :
+    ∀ᵐ ξ ∂μ, t < w ξ → v ξ = 0 := by
+  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hu).exists_seq_tendsto_ae
+  have hall : ∀ᵐ ξ ∂μ, ∀ n, a (ns n) < w ξ → u (ns n) ξ = 0 :=
+    ae_all_iff.mpr fun n ↦ hs (ns n)
+  filter_upwards [hae, hall] with ξ hξ hξn hx
+  have he : (fun n ↦ u (ns n) ξ) =ᶠ[atTop] fun _ ↦ 0 :=
+    ((ha.comp hns.tendsto_atTop).eventually (gt_mem_nhds hx)).mono fun n hn ↦ hξn n hn
+  exact tendsto_nhds_unique hξ (tendsto_const_nhds.congr' he.symm)
 
 end MeasureTheory
 

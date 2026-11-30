@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 import Mathlib.Geometry.Manifold.Algebra.Monoid
-import TauCeti.Analysis.Normed.Module.Multilinear.Basis
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Testing sections of the bundle of continuous multilinear maps on sections

@@ -15,6 +15,7 @@ import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Data.Nat.Pow
 import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Subst
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
 
 /-!
 # Couplings and normal form of `p`-adic multivariate power series
@@ -37,12 +38,26 @@ has **normal form** `HasNormalForm p S pr ϖ l F` if
   `0 ≤ r ≤ 1`, `‖ϖ ^ (p + 1) / p‖ * r ≤ p ^ (-(p - 1)⁻¹)`, and `Z` is an integral substitution
   without constant term whose couplings `Γ_e(Z)` have norm at most `r` up to degree `B` for `e ∈ S`
   with `e ≤ p.log B`, then `F(ϖ Z)` is integral in degrees at most `B`.
+* `MvPowerSeries.HasNormalForm.of_norm_coeff_sub_le`: the exponent modulo `π`. If
+  `F(ϖ z) = W * exp ((ϖ ^ (p + 1) / p) • Ξ')` with `W` integral, `Ξ'` without constant term and the
+  coefficients of `Ξ' - Ξ` of norm at most `r`, where `‖ϖ ^ (p + 1) / p‖ * r ≤ p ^ (-(p - 1)⁻¹)`,
+  then `F` has the normal form with exponent `Ξ`.
+
+* `MvPowerSeries.HasNormalForm.mul_prod_subst_pow_of_norm_coeff_sub_le`: assemble powers of
+  a rescaled one-variable factorization with an integral prefactor and an integral rescaled
+  multiplier, substituting integral linear series. If the weighted exponent meets the bound of
+  `HasNormalForm.of_norm_coeff_sub_le`, the product has normal form. This uses the exponential
+  substitution and product formulas and `MvPowerSeries.norm_coeff_mul_prod_pow_le_one`.
 
 ## References
 
 * L. Alpöge, `New.coupling`, `New.couplingSum`, and `New.HasNormalForm` in
   `src/New/Derivatives/Divisibility/NormalForm.lean`,
   <https://github.com/leanprover-community/riemann-hypothesis/tree/dba5aded4bf7>.
+* L. Alpöge, `New.HasNormalForm.of_dvd_sub` in the same file, adapted as
+  `MvPowerSeries.HasNormalForm.of_norm_coeff_sub_le`; there divisibility by `π` in the valuation
+  ring of `ℂ_[p]`, here a bound `r` on the norms of the coefficients,
+  <https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>.
 -/
 
 public section
@@ -74,6 +89,13 @@ theorem couplingSum_def [TopologicalSpace R] (p : ℕ) (S : Set ℕ) (pr : ℕ �
     (l : ℕ → ℕ → R) :
     (couplingSum p S pr l : MvPowerSeries (Φ × c) R) =
       ∑' x : S × ℕ, l x.1 x.2 • coupling p pr x.1 ^ p ^ x.2 := by rfl
+
+/-- A coefficient map preserves the coupling for each partner rule and exponent. -/
+@[simp]
+theorem map_coupling {S : Type*} [CommRing S] (f : R →+* S)
+    (p : ℕ) (pr : ℕ → Φ → Φ) (e : ℕ) :
+    map (σ := Φ × c) f (coupling p pr e) = coupling p pr e := by
+  simp [coupling_def]
 
 /-- Substituting `Z` into `coupling p pr e`. -/
 theorem subst_coupling {p : ℕ} {pr : ℕ → Φ → Φ} {τ : Type*} {Z : Φ × c → MvPowerSeries τ R}
@@ -406,6 +428,92 @@ theorem HasNormalForm.norm_coeff_subst_le_one (hF : HasNormalForm p S pr ϖ l F)
         (fun u hu ↦ norm_coeff_subst_couplingSum_le hp hr0 hr1 hl hZ hΓ hu)
         ((Finsupp.degree_mono hd).trans hm))
   simpa [Finsupp.prod] using h1
+
+/-- **The exponent modulo `π`.** If `F(ϖ z) = W * exp ((ϖ ^ (p + 1) / p) • Ξ')` with `W` integral,
+`Ξ'` without constant term, and the coefficients of `Ξ' - Ξ` of norm at most `r`, where
+`‖ϖ ^ (p + 1) / p‖ * r ≤ p ^ (-(p - 1)⁻¹)`, then `F` has the normal form `(S, pr, ϖ, l)`: the
+factor `exp ((ϖ ^ (p + 1) / p) • (Ξ' - Ξ))` is integral and moves into `W`. -/
+theorem HasNormalForm.of_norm_coeff_sub_le {r : ℝ}
+    (hr : ‖ϖ ^ (p + 1) / p‖ * r ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) {W Ξ' : MvPowerSeries (Φ × c) K}
+    (hW : ∀ d, ‖coeff d W‖ ≤ 1) (hΞ' : constantCoeff Ξ' = 0)
+    (h_sub : ∀ d, ‖coeff d (Ξ' - couplingSum p S pr l)‖ ≤ r)
+    (hF : F.rescale (fun _ : Φ × c ↦ ϖ) =
+      W * (PowerSeries.exp K).subst ((ϖ ^ (p + 1) / p) • Ξ')) :
+    HasNormalForm p S pr ϖ l F := by
+  have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
+  have hp : 1 < p := (Fact.out : p.Prime).one_lt
+  have hG : constantCoeff (Ξ' - couplingSum p S pr l : MvPowerSeries (Φ × c) K) = 0 := by
+    simp [hΞ', constantCoeff_couplingSum hp]
+  have h_exp : (PowerSeries.exp K).subst ((ϖ ^ (p + 1) / p) • Ξ') =
+      (PowerSeries.exp K).subst ((ϖ ^ (p + 1) / p) • (Ξ' - couplingSum p S pr l)) *
+        (PowerSeries.exp K).subst ((ϖ ^ (p + 1) / p) • couplingSum p S pr l) := by
+    rw [← PowerSeries.subst_exp_add (.of_constantCoeff_zero (by simp [hG]))
+      (.of_constantCoeff_zero (by simp [constantCoeff_couplingSum hp])),
+      ← smul_add, sub_add_cancel]
+  refine ⟨_, fun d ↦ ?_, by rw [hF, h_exp, mul_assoc]⟩
+  simpa using norm_coeff_mul_le_mul hW (fun t ↦ PowerSeries.norm_coeff_subst_exp_smul_le_one hr hG
+    (B := t.degree) (fun d _ ↦ h_sub d) le_rfl) d
+
+open scoped PowerSeries in
+/-- Pull a one-variable exponential factorization back along integral linear series `L i`.
+If the multiplicity-weighted sum of the pulled-back exponents is within `r` coefficientwise
+of the coupling series, and the scaled error meets the exponential integrality threshold,
+the product has coupling normal form. The exponent `G` has zero constant coefficient by its
+type. The rescaled one-variable factorization must have an integral prefactor `W`, and the
+additional multiplier `H` must be integral after rescaling.
+
+This is the product assembly of `New.CMLattice.rescale_thetaProd_eq_mul_expSubst` and
+`New.Parameters.exists_hasNormalForm` in `New/Derivatives/FormalGroup/ThetaProducts.lean`
+of grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic, PBC,
+commit `72fead1`). -/
+theorem HasNormalForm.mul_prod_subst_pow_of_norm_coeff_sub_le {ι : Type*}
+    {s : Finset ι} {m : ι → ℕ}
+    {r : ℝ} {H : MvPowerSeries (Φ × c) K} {L : ι → MvPowerSeries (Φ × c) K}
+    {θ W : K⟦X⟧} {G : RingHom.ker (PowerSeries.constantCoeff : K⟦X⟧ →+* K)}
+    (hθ : θ.rescale ϖ = W * (PowerSeries.exp K).subst ((ϖ ^ (p + 1) / p) • (G : K⟦X⟧)))
+    (hW : ∀ n, ‖PowerSeries.coeff n W‖ ≤ 1)
+    (hL : ∀ i ∈ s, ∀ d ∈ Function.support (L i), d.degree = 1)
+    (hLint : ∀ i ∈ s, ∀ d, ‖coeff d (L i)‖ ≤ 1)
+    (hH : ∀ d, ‖coeff d (H.rescale (fun _ ↦ ϖ))‖ ≤ 1)
+    (hr : ‖ϖ ^ (p + 1) / p‖ * r ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
+    (hsub : ∀ d,
+      ‖coeff d ((∑ i ∈ s, m i • (G : K⟦X⟧).subst (L i)) - couplingSum p S pr l)‖ ≤ r) :
+    HasNormalForm p S pr ϖ l (H * ∏ i ∈ s, θ.subst (L i) ^ m i) := by
+  have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
+  have hG : PowerSeries.constantCoeff (G : K⟦X⟧) = 0 := RingHom.mem_ker.mp G.property
+  have hL₀ (i : ι) (hi : i ∈ s) : constantCoeff (L i) = 0 :=
+    (L i).constantCoeff_eq_zero_of_degree_ne_zero fun d hd ↦ by simp [hL i hi d hd]
+  have hLs (i : ι) (hi : i ∈ s) : PowerSeries.HasSubst (L i) :=
+    .of_constantCoeff_zero (hL₀ i hi)
+  have hGsub (i : ι) (hi : i ∈ s) : constantCoeff ((G : K⟦X⟧).subst (L i)) = 0 :=
+    PowerSeries.constantCoeff_subst_eq_zero (hL₀ i hi) _ hG
+  have hGsum : constantCoeff (∑ i ∈ s, m i • (G : K⟦X⟧).subst (L i)) = 0 := by
+    rw [map_sum]
+    exact Finset.sum_eq_zero fun i hi ↦ by
+      simp only [map_nsmul, hGsub i hi, nsmul_zero]
+  have hWsub (i : ι) (hi : i ∈ s) (d : (Φ × c) →₀ ℕ) :
+      ‖coeff d (W.subst (L i))‖ ≤ 1 := by
+    simpa [Finsupp.prod] using PowerSeries.norm_coeff_subst_mul_prod_le
+      (c := fun _ ↦ (1 : ℝ)) (fun _ ↦ zero_le_one) (hLs i hi) (n := d) (ρ := 1)
+      (fun e _ ↦ by simpa [Finsupp.prod] using hLint i hi e)
+      (fun n ↦ by simpa only [one_pow, mul_one] using hW n)
+  have hfactor (i : ι) (hi : i ∈ s) :
+      (θ.subst (L i)).rescale (fun _ ↦ ϖ) = W.subst (L i) *
+        (PowerSeries.exp K).subst ((ϖ ^ (p + 1) / p) • (G : K⟦X⟧).subst (L i)) := by
+    have hexp : PowerSeries.HasSubst ((ϖ ^ (p + 1) / p) • (G : K⟦X⟧)) :=
+      (PowerSeries.HasSubst.of_constantCoeff_zero hG).smul' _
+    simpa only [Function.const_def, PowerSeries.subst_smul (hLs i hi)] using
+      θ.rescale_subst_eq_mul_subst_exp_of_rescale_eq (hL i hi) hexp hθ
+  have hprod := H.rescale_mul_prod_pow_eq_mul_subst_exp (m := m)
+    (E := fun i ↦ (ϖ ^ (p + 1) / p) • (G : K⟦X⟧).subst (L i))
+    (fun i hi ↦ (PowerSeries.HasSubst.of_constantCoeff_zero (hGsub i hi)).smul' _) hfactor
+  have hsum : (∑ i ∈ s, m i • ((ϖ ^ (p + 1) / p) • (G : K⟦X⟧).subst (L i))) =
+      (ϖ ^ (p + 1) / p) • ∑ i ∈ s, m i • (G : K⟦X⟧).subst (L i) := by
+    rw [Finset.smul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ smul_comm (m i) (ϖ ^ (p + 1) / p) _
+  rw [hsum] at hprod
+  exact HasNormalForm.of_norm_coeff_sub_le hr
+    ((H.rescale fun _ ↦ ϖ).norm_coeff_mul_prod_pow_le_one m hH hWsub) hGsum hsub hprod
 
 end NormalForm
 
