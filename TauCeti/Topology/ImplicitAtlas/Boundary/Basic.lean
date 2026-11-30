@@ -43,8 +43,10 @@ near `0`, although its topological frontier in itself is empty.
 * **Atlases without boundary** (`TauCeti.ImplicitAtlas.toImplicitAtlasWithBoundary`). An implicit
   atlas is an implicit atlas with boundary `∂X = ∅` and `∂X_I = ∅`.
 
-Products with corner faces are not atlases with boundary in this sense; they are cell-like
-stratified atlases.
+The product of two atlases with boundary is an atlas with boundary on the product, with boundary
+`∂X₁ × X₂ ∪ X₁ × ∂X₂` (`TauCeti.ImplicitAtlasWithBoundary.prod`): topologically, a product of two
+half-spaces is a half-space. Such an atlas does not see the corners `∂X₁ × ∂X₂`; they and the other
+faces are recorded by a cell-like stratification.
 
 ## References
 
