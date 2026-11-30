@@ -75,6 +75,26 @@ def singletonGaCechAmitsurIso :
     obtain rfl : n + 1 = k := h
     exact cechAmitsurComponent_comm R B n
 
+/-- In degree `n`, the forward comparison transports an Amitsur cochain to tensor coordinates
+and then reads those coordinates as a Čech cochain. -/
+@[simp]
+theorem singletonGaCechAmitsurIso_hom_f (n : ℕ) :
+    (singletonGaCechAmitsurIso R B).hom.f n =
+      (tensorPowerEquiv (R := R) B n).toAddEquiv.toAddCommGrpIso.hom ≫
+        (singletonGaCechTensorIso R B n).inv := by
+  simp only [singletonGaCechAmitsurIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
+    cechAmitsurComponent, Iso.trans_hom, Iso.symm_hom]
+
+/-- In degree `n`, the inverse comparison reads the tensor coordinates of a Čech cochain
+and then interprets them as an Amitsur cochain. -/
+@[simp]
+theorem singletonGaCechAmitsurIso_inv_f (n : ℕ) :
+    (singletonGaCechAmitsurIso R B).inv.f n =
+      (singletonGaCechTensorIso R B n).hom ≫
+        (tensorPowerEquiv (R := R) B n).toAddEquiv.toAddCommGrpIso.inv := by
+  simp only [singletonGaCechAmitsurIso, HomologicalComplex.Hom.isoOfComponents_inv_f,
+    cechAmitsurComponent, Iso.trans_inv, Iso.symm_inv]
+
 /-- For a faithfully flat affine cover, the singleton Čech complex of the additive
 structure sheaf is exact in every positive degree. -/
 theorem singletonGaCech_exactAt_succ [Module.FaithfullyFlat R B] (n : ℕ) :
@@ -109,7 +129,9 @@ theorem singletonSmallEtaleGaCech_exactAt_succ_of_isAffine
   obtain ⟨φ, hφ⟩ := Spec.map_surjective (e.inv ≫ V.hom)
   let _ : Algebra R Γ(V.left, ⊤) := φ.hom.toAlgebra
   let D := CommAlgCat.of R Γ(V.left, ⊤)
-  have hmap : CommRingCat.ofHom (algebraMap R D) = φ := rfl
+  have hmap : CommRingCat.ofHom (algebraMap R D) = φ := by
+    rw [RingHom.algebraMap_toAlgebra]
+    exact CommRingCat.ofHom_hom φ
   have : Etale (Spec.map (CommRingCat.ofHom (algebraMap R D))) := by
     rw [hmap, hφ]
     infer_instance
@@ -118,8 +140,8 @@ theorem singletonSmallEtaleGaCech_exactAt_succ_of_isAffine
     infer_instance
   let W := Scheme.Etale.mk (Spec.map (CommRingCat.ofHom (algebraMap R D)))
   let e' : W ≅ V := MorphismProperty.Over.isoMk e.symm (by
-    change e.inv ≫ V.hom = Spec.map (CommRingCat.ofHom (algebraMap R D))
-    rw [hmap, hφ])
+    -- The structure map of `W` is the spectrum map used in its construction.
+    exact hφ.symm.trans (congrArg Spec.map hmap).symm)
   let U₁ : PUnit.{u + 1} → (Spec R).Etale := fun _ ↦ V
   let U₂ : PUnit.{u + 1} → (Spec R).Etale := fun _ ↦ W
   let Q := ((Scheme.restrictSmallEtale (Spec R)).obj (Scheme.Ga (Spec R))).obj
