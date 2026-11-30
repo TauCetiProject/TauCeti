@@ -38,7 +38,10 @@ On an open set `U` the perimeter measure of `H` is the Euclidean perimeter
 `P(H; U) = Hⁿ⁻¹(U ∩ {⟪x, ν⟫ = c})` (`TauCeti.perimeter_setOf_inner_lt`). For the Gaussian weight,
 the hyperplane is parametrised by `y ↦ c ν + y` on `ν^⊥`
 (`TauCeti.euclideanHausdorffMeasure_restrict_setOf_inner_eq`), and the Gaussian density at
-`c ν + y` is `φ(c)` times the Gaussian density of `ν^⊥` at `y`, which integrates to `1`.
+`c ν + y` is `φ(c)` times the Gaussian density of `ν^⊥` at `y`. Its integral over any
+measurable subset of the hyperplane is given by
+`TauCeti.setLIntegral_exp_neg_gaussianWeight_eq_gaussianPDF_mul_stdGaussian_hyperplane`.
+For the whole hyperplane the transverse Gaussian measure is `1`.
 
 ## References
 
@@ -93,21 +96,24 @@ theorem weightedPerimeter_setOf_inner_lt (hW : ContDiff ℝ 1 W) (hν : ‖ν‖
   simp only [U, Opens.coe_mk, mem_inter_iff, mem_ofPred_eq]
   tauto
 
-/-- **The Gaussian perimeter of a half-space.** For a unit vector `ν`, the half-space
-`{x | ⟪x, ν⟫ < c}` has Gaussian perimeter `φ(c)`, the standard normal density at `c`. -/
-theorem gaussianPerimeter_setOf_inner_lt (hν : ‖ν‖ = 1) (c : ℝ) :
-    gaussianPerimeter {x : E | ⟪x, ν⟫ < c} = ENNReal.ofReal (gaussianPDFReal 0 1 c) := by
-  have hν0 : ν ≠ 0 := norm_ne_zero_iff.1 (hν ▸ one_ne_zero)
+/-- The Gaussian-weighted Hausdorff measure of a measurable subset of a hyperplane is
+the standard normal density at its signed distance, multiplied by its transverse Gaussian
+measure in the hyperplane coordinates. -/
+theorem setLIntegral_exp_neg_gaussianWeight_eq_gaussianPDF_mul_stdGaussian_hyperplane
+    (hν : ‖ν‖ = 1) (c : ℝ) {A : Set E} (hA : MeasurableSet A)
+    (hsub : A ⊆ {z | ⟪z, ν⟫ = c}) :
+    (∫⁻ z in A, ENNReal.ofReal (Real.exp (-gaussianWeight E z)) ∂μHE[finrank ℝ E - 1]) =
+      ENNReal.ofReal (gaussianPDFReal 0 1 c) *
+        stdGaussian (ℝ ∙ ν)ᗮ ((fun y : (ℝ ∙ ν)ᗮ ↦ c • ν + (y : E)) ⁻¹' A) := by
+  have hν0 : ν ≠ 0 := norm_ne_zero_iff.mp (hν ▸ one_ne_zero)
   have : Nontrivial E := ⟨⟨ν, 0, hν0⟩⟩
   have hn : (finrank ℝ (ℝ ∙ ν)ᗮ : ℝ) = finrank ℝ E - 1 := by
-    have : Fact (finrank ℝ E = finrank ℝ E - 1 + 1) :=
-      ⟨(Nat.sub_add_cancel finrank_pos).symm⟩
+    let _ : Fact (finrank ℝ E = finrank ℝ E - 1 + 1) := ⟨(Nat.sub_add_cancel finrank_pos).symm⟩
     rw [Submodule.finrank_orthogonal_span_singleton (n := finrank ℝ E - 1) hν0,
       Nat.cast_sub (finrank_pos (R := ℝ) (M := E)), Nat.cast_one]
-  set ρ : (ℝ ∙ ν)ᗮ → ℝ≥0∞ := fun y =>
+  let ρ : (ℝ ∙ ν)ᗮ → ℝ≥0∞ := fun y =>
     ENNReal.ofReal ((2 * Real.pi) ^ (-(finrank ℝ (ℝ ∙ ν)ᗮ : ℝ) / 2) * Real.exp (-‖y‖ ^ 2 / 2))
   have hρ : Measurable ρ := by fun_prop
-  -- The Gaussian density at `c ν + y` is `φ(c)` times the Gaussian density of `ν^⊥` at `y`.
   have hsplit (y : (ℝ ∙ ν)ᗮ) : ENNReal.ofReal (Real.exp (-gaussianWeight E (c • ν + (y : E)))) =
       ENNReal.ofReal (gaussianPDFReal 0 1 c) * ρ y := by
     have hy : ⟪ν, (y : E)⟫ = 0 :=
@@ -124,15 +130,37 @@ theorem gaussianPerimeter_setOf_inner_lt (hν : ‖ν‖ = 1) (c : ℝ) :
       ← Real.exp_add, ← Real.exp_add]
     congr 1
     ring
-  have hmap : Measurable fun y : (ℝ ∙ ν)ᗮ => c • ν + (y : E) := by fun_prop
+  let f (y : (ℝ ∙ ν)ᗮ) : E := c • ν + (y : E)
+  have hmap : Measurable f := by fun_prop
   have hg : Measurable fun x : E => ENNReal.ofReal (Real.exp (-gaussianWeight E x)) :=
     continuous_exp_neg_gaussianWeight.measurable.ennreal_ofReal
+  let S : Set E := {z | ⟪z, ν⟫ = c}
+  have hR : (μHE[finrank ℝ E - 1]).restrict A =
+      ((μHE[finrank ℝ E - 1]).restrict S).restrict A :=
+    (Measure.restrict_restrict_of_subset hsub).symm
+  rw [hR, euclideanHausdorffMeasure_restrict_setOf_inner_eq hν c]
+  change (∫⁻ z in A, ENNReal.ofReal (Real.exp (-gaussianWeight E z)) ∂volume.map f) = _
+  rw [setLIntegral_map hA hg hmap]
+  simp_rw [f, hsplit]
+  rw [lintegral_const_mul _ hρ, Probability.stdGaussian_eq_withDensity_norm,
+    withDensity_apply _ (hmap hA)]
+/-- **The Gaussian perimeter of a half-space.** For a unit vector `ν`, the half-space
+`{x | ⟪x, ν⟫ < c}` has Gaussian perimeter `φ(c)`, the standard normal density at `c`. -/
+theorem gaussianPerimeter_setOf_inner_lt (hν : ‖ν‖ = 1) (c : ℝ) :
+    gaussianPerimeter {x : E | ⟪x, ν⟫ < c} = ENNReal.ofReal (gaussianPDFReal 0 1 c) := by
+  have hS : MeasurableSet {x : E | ⟪x, ν⟫ = c} :=
+    measurableSet_eq_fun (by fun_prop) measurable_const
   rw [gaussianPerimeter_def, weightedPerimeter_setOf_inner_lt contDiff_gaussianWeight hν c ⊤,
-    Opens.coe_top, univ_inter, euclideanHausdorffMeasure_restrict_setOf_inner_eq hν c,
-    lintegral_map hg hmap]
-  simp_rw [hsplit]
-  rw [lintegral_const_mul _ hρ, ← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ,
-    ← Probability.stdGaussian_eq_withDensity_norm, measure_univ, mul_one]
+    Opens.coe_top, univ_inter,
+    setLIntegral_exp_neg_gaussianWeight_eq_gaussianPDF_mul_stdGaussian_hyperplane hν c hS
+      Subset.rfl]
+  have hpre : (fun y : (ℝ ∙ ν)ᗮ ↦ c • ν + (y : E)) ⁻¹' {x | ⟪x, ν⟫ = c} = univ := by
+    apply eq_univ_of_forall
+    intro y
+    have hy : ⟪(y : E), ν⟫ = 0 :=
+      Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
+    simp [inner_add_left, real_inner_smul_left, hν, hy]
+  rw [hpre, measure_univ, mul_one]
 
 /-- For a nonzero vector `ν`, the half-space `{x | ⟪x, ν⟫ < c}` has Gaussian perimeter
 `φ(c / ‖ν‖)`. -/
