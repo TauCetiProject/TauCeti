@@ -11,6 +11,7 @@ import TauCeti.Analysis.Contour.Argument.Lift
 import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
 import TauCeti.Analysis.ODE.DiracSystem.ZeroFree
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The argument of the Dirac Hermite–Biehler function as a function of `(t, x)`
@@ -55,7 +56,7 @@ private theorem continuous_diracHermiteBiehler_max (hq : LocallyIntegrableOn q (
   refine continuous_iff_continuousAt.2 fun p₀ ↦ ?_
   set T := max p₀.1 0 + 1
   have hqT : IntegrableOn q (Icc 0 T) :=
-    hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+    hq.integrableOn_Icc_of_Ici _
   have hon : ContinuousOn (fun p : ℝ × ℝ ↦ diracHermiteBiehler q (max p.1 0) p.2)
       {p | p.1 < T} :=
     (continuousOn_diracHermiteBiehler_prod hqT).comp
@@ -79,7 +80,7 @@ theorem exists_continuousOn_diracHermiteBiehler_eq_norm_mul_exp_prod
   have hg0 : 0 ∉ g '' univ := by
     rintro ⟨p, -, hp⟩
     exact diracHermiteBiehler_ne_zero
-      (hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc) (le_max_right p.1 0)
+      (hq.integrableOn_Icc_of_Ici _) (le_max_right p.1 0)
       (z := p.2) (by simp) hp
   obtain ⟨L, hLc, hLg⟩ := exists_continuousOn_eqOn_exp_comp
     (convex_univ.isSimplyConnected univ_nonempty)
@@ -117,7 +118,7 @@ theorem eqOn_of_diracHermiteBiehler_eq_norm_mul_exp_prod (hq : LocallyIntegrable
     (f := fun r : ℝ × ℝ ↦ diracHermiteBiehler q r.1 r.2) (x := (0, p.2))
     ((convex_Ici 0).prod convex_univ).isPreconnected ⟨le_rfl, mem_univ _⟩ hp
     (fun r hr ↦ diracHermiteBiehler_ne_zero
-      (hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc) hr.1 (by simp)) hφ hψ
+      (hq.integrableOn_Icc_of_Ici _) hr.1 (by simp)) hφ hψ
     (fun r hr ↦ hφE r.1 hr.1 r.2) (fun r hr ↦ hψE r.1 hr.1 r.2)
   simpa [hφ0, hψ0] using h
 

@@ -415,7 +415,8 @@ theorem diracScatteringMatrix_indicator (ht : 0 ≤ t) (z : ℂ) :
   diracScatteringMatrix_congr_ae (ae_of_all _ fun _ hu ↦ indicator_of_mem
     (Ioc_subset_Icc_self (uIoc_of_le ht ▸ hu)) q) z
 
-/-- The reflection formulas for the top row, for a potential integrable on `[0, t]`. -/
+/-- The reflection formulas for the top row, for a potential integrable on `[0, t]` with
+`t ≥ 0`. -/
 private theorem diracScatteringMatrix_apply_zero (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
     (z : ℂ) :
     diracScatteringMatrix q t z 0 0 = conj (diracScatteringA q t (conj z)) ∧

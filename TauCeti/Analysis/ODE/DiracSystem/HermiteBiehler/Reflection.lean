@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Basic
 public import TauCeti.Analysis.ODE.DiracSystem.Symmetry
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Reflections of the Hermite–Biehler functions of a Dirac system
@@ -29,14 +30,14 @@ integrable on `[0, t]`, the entries of `M_q(t, ·)` are real entire functions
   (`TauCeti.diracHermiteBiehler_eq_one_add_integral_conj`,
   `TauCeti.diracHermiteBiehlerDirichlet_eq_neg_I_add_integral_conj`).
 
-**Sign of the potential.** For `q` locally integrable on `[0, ∞)`, conjugation by `Ω` changes
-the sign of the potential (`TauCeti.diracFundamentalMatrix_neg_potential`), so
+**Sign of the potential.** For `q` locally integrable on `[0, ∞)` and `t ≥ 0`, conjugation by
+`Ω` changes the sign of the potential (`TauCeti.diracFundamentalMatrix_neg_potential`), so
 `E_{-q} = i E~_q` and `E~_{-q} = -i E_q`
 (`TauCeti.diracHermiteBiehler_neg_potential`, `TauCeti.diracHermiteBiehlerDirichlet_neg_potential`).
 
 **Conjugate potential.** Combining the reflection with the parity of the fundamental matrix
-(`TauCeti.diracFundamentalMatrix_neg_of_eqOn_conj`), for `q` locally integrable on `[0, ∞)` and
-`q'` equal to `conj q` on `[0, ∞)`,
+(`TauCeti.diracFundamentalMatrix_neg_of_eqOn_conj`), for `q` locally integrable on `[0, ∞)`,
+`q'` equal to `conj q` on `[0, ∞)` and `t ≥ 0`,
 `E_{q'}(t, -conj z) = conj E_q(t, z)` and `E~_{q'}(t, -conj z) = -conj E~_q(t, z)`
 (`TauCeti.diracHermiteBiehler_neg_conj_of_eqOn_conj`,
 `TauCeti.diracHermiteBiehlerDirichlet_neg_conj_of_eqOn_conj`).
@@ -179,7 +180,7 @@ theorem diracHermiteBiehler_neg_conj_of_eqOn_conj {q' : ℝ → ℂ}
     (ht : 0 ≤ t) (z : ℂ) :
     diracHermiteBiehler q' t (-conj z) = conj (diracHermiteBiehler q t z) := by
   have hqt : IntegrableOn q (Icc 0 t) :=
-    hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+    hq.integrableOn_Icc_of_Ici _
   rw [diracHermiteBiehler_def, diracHermiteBiehler_def,
     diracFundamentalMatrix_neg_of_eqOn_conj hq hconj ht, diracFundamentalMatrix_conj hqt ht]
   simp
@@ -191,7 +192,7 @@ theorem diracHermiteBiehlerDirichlet_neg_conj_of_eqOn_conj {q' : ℝ → ℂ}
     (ht : 0 ≤ t) (z : ℂ) :
     diracHermiteBiehlerDirichlet q' t (-conj z) = -conj (diracHermiteBiehlerDirichlet q t z) := by
   have hqt : IntegrableOn q (Icc 0 t) :=
-    hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+    hq.integrableOn_Icc_of_Ici _
   rw [diracHermiteBiehlerDirichlet_def, diracHermiteBiehlerDirichlet_def,
     diracFundamentalMatrix_neg_of_eqOn_conj hq hconj ht, diracFundamentalMatrix_conj hqt ht]
   simp only [map_apply, of_apply, cons_val', cons_val_zero, cons_val_one, empty_val',

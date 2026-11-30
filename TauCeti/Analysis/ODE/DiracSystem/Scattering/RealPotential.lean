@@ -69,7 +69,7 @@ private theorem diracScattering_conj_potential (hq : IntegrableOn q (Icc 0 t)) (
       diracScatteringB (fun s ↦ conj (q s)) t (-conj z) = conj (diracScatteringB q t z) := by
   set q₀ := (Icc 0 t).indicator q
   have hq₀ : LocallyIntegrableOn q₀ (Ici 0) :=
-    hq.locallyIntegrableOn_indicator measurableSet_Icc
+    hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet
   have hq₀t : IntegrableOn q₀ (uIcc 0 t) := hq₀.integrableOn_uIcc_of_Ici ht
   have hc : (Icc 0 t).indicator (fun s ↦ conj (q s)) = fun s ↦ conj (q₀ s) :=
     indicator_comp_of_zero (f := q) (map_zero (starRingEnd ℂ))

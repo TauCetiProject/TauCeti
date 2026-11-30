@@ -71,10 +71,10 @@ theorem exists_continuousOn_diracHermiteBiehler_eq_norm_mul_exp
       ∀ s ∈ Icc 0 T, diracHermiteBiehler q s x = ‖diracHermiteBiehler q s x‖ * exp (I * φ s) := by
   rcases lt_or_ge T 0 with hT | hT
   · exact ⟨0, continuousOn_const, rfl, fun s hs ↦ absurd hs (by simp [Icc_eq_empty_of_lt hT])⟩
+  have hqT := hq.integrableOn_Icc_of_Ici T
   obtain ⟨θ, hθ, hlift⟩ := TauCeti.Contour.exists_continuousOn_eq_norm_mul_exp
-    (continuousOn_diracHermiteBiehler (hq.integrableOn_compact_subset Icc_subset_Ici_self
-      isCompact_Icc) x) fun s hs ↦ diracHermiteBiehler_ne_zero
-      (hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc) hs.1 (by simp)
+    (continuousOn_diracHermiteBiehler hqT x) fun s hs ↦
+      diracHermiteBiehler_ne_zero (hqT.mono_set (Icc_subset_Icc_right hs.2)) hs.1 (by simp)
   -- `E(0, x) = 1`, so `θ 0` is a multiple of `2π` and `θ - θ 0` is still an argument.
   have h0 := hlift 0 (left_mem_Icc.2 hT)
   rw [diracHermiteBiehler_zero, norm_one, ofReal_one, one_mul] at h0
@@ -104,7 +104,7 @@ private theorem intervalIntegrable_rhs (ht : 0 ≤ t) :
     IntervalIntegrable (fun s ↦ -I * x * diracHermiteBiehler q s x +
       q s * conj (diracHermiteBiehler q s x)) volume 0 t := by
   have hqt : IntegrableOn q (Icc 0 t) :=
-    hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+    hq.integrableOn_Icc_of_Ici _
   have hc := continuousOn_diracHermiteBiehler hqt x
   rw [intervalIntegrable_iff_integrableOn_Icc_of_le ht]
   exact ((continuousOn_const.mul hc).integrableOn_compact isCompact_Icc).add
@@ -118,7 +118,7 @@ private theorem eqOn_one_add_integral (hT : 0 ≤ T) :
       (uIcc 0 T) := fun s hs ↦ by
   simpa only [conj_ofReal] using
     diracHermiteBiehler_eq_one_add_integral_conj
-      (hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc) (uIcc_of_le hT ▸ hs).1 x
+      (hq.integrableOn_Icc_of_Ici _) (uIcc_of_le hT ▸ hs).1 x
 
 /-- **Absolute continuity of `E` on the real axis.** For real `x`, `t ↦ E(t, x)` is absolutely
 continuous on `[0, T]`. -/
@@ -151,7 +151,7 @@ private theorem integral_eq_log_norm_add_I_mul_sub (ht : 0 ≤ t) (hφ : Continu
   have hac := absolutelyContinuousOnInterval_diracHermiteBiehler hq x ht
   have hne (s) (hs : s ∈ Icc 0 t) : diracHermiteBiehler q s x ≠ 0 :=
     diracHermiteBiehler_ne_zero
-      (hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc) hs.1 (by simp)
+      (hq.integrableOn_Icc_of_Ici _) hs.1 (by simp)
   have h := hac.integral_deriv_div_eq_log_norm_add_I_mul_sub (θ := φ)
     (fun s hs ↦ hne s (uIcc_of_le ht ▸ hs)) (uIcc_of_le ht ▸ hφ)
     (fun s hs ↦ hlift s (uIcc_of_le ht ▸ hs))
@@ -171,7 +171,7 @@ private theorem integral_eq_log_norm_add_I_mul_sub (ht : 0 ≤ t) (hφ : Continu
 private theorem intervalIntegrable_mul_exp (ht : 0 ≤ t) (hφ : ContinuousOn φ (Icc 0 t)) :
     IntervalIntegrable (fun s ↦ -I * x + q s * exp (-2 * I * φ s)) volume 0 t := by
   have hqt : IntegrableOn q (Icc 0 t) :=
-    hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+    hq.integrableOn_Icc_of_Ici _
   rw [intervalIntegrable_iff_integrableOn_Icc_of_le ht]
   refine (integrableOn_const measure_Icc_lt_top.ne).add
     (hqt.mul_continuousOn ?_ isCompact_Icc)
@@ -275,7 +275,7 @@ theorem eqOn_zero_of_diracHermiteBiehler_eq_norm_mul_exp (hq : LocallyIntegrable
   have h := TauCeti.Contour.sub_eq_sub_of_eq_norm_mul_exp isPreconnected_Icc
     (left_mem_Icc.2 (hs.1.trans hs.2)) hs
     (fun r hr ↦ diracHermiteBiehler_ne_zero
-      (hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc) hr.1 (by simp)) hφ
+      (hq.integrableOn_Icc_of_Ici _) hr.1 (by simp)) hφ
     continuousOn_const hlift hE
   simpa [hφ0] using h
 

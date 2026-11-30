@@ -22,7 +22,8 @@ solutions (`TauCeti.IsDiracSolution.eq_diracFundamentalMatrix_mulVec`).
 * **Reflection.** `Q_q` has real entries, so `M_q(t, conj z) = conj M_q(t, z)` entrywise for every
   complex potential: `A, B, C, D` are real entire functions
   (`TauCeti.diracFundamentalMatrix_conj`, `TauCeti.conj_diracFundamentalMatrix_conj`,
-  `TauCeti.conj_diracFundamentalMatrix_ofReal`). This needs `q` integrable only on `[0, t]`.
+  `TauCeti.conj_diracFundamentalMatrix_ofReal`). For `t ≥ 0` this needs `q` integrable only on
+  `[0, t]`.
 * **Sign of the potential.** `Ω Q_q Ω⁻¹ = -Q_q = Q_{-q}`, so conjugation by `Ω` carries solutions
   for `q` to solutions for `-q`, and `Ω M_q(t, z) = M_{-q}(t, z) Ω`
   (`TauCeti.mul_diracFundamentalMatrix_neg_potential`). In entries, `A_{-q} = D_q`,
@@ -97,7 +98,7 @@ theorem mul_diracFundamentalMatrix_of_mul_eq (hq : LocallyIntegrableOn q (Ici 0)
     (h : ∀ s ∈ Ici 0, S * diracCoeff q z s = diracCoeff q' z' s * S) (ht : 0 ≤ t) :
     S * diracFundamentalMatrix q t z = diracFundamentalMatrix q' t z' * S := by
   have hq't : IntegrableOn q' (Icc 0 t) :=
-    hq'.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+    hq'.integrableOn_Icc_of_Ici _
   have key (v : Fin 2 → ℂ) :
       (S * diracFundamentalMatrix q t z) *ᵥ v = (diracFundamentalMatrix q' t z' * S) *ᵥ v := by
     have := ((isDiracSolution_diracFundamentalMatrix_mulVec hq z v).mulVec_of_mul_eq hS
@@ -137,11 +138,11 @@ theorem diracFundamentalMatrix_conj (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ 
   -- Replace `q` by its zero extension `1_{[0, t]} q`, which is locally integrable on `[0, ∞)`.
   rw [← diracFundamentalMatrix_indicator ht (conj z), ← diracFundamentalMatrix_indicator ht z]
   have hqc : LocallyIntegrableOn ((Icc 0 t).indicator q) (Ici 0) :=
-    hq.locallyIntegrableOn_indicator measurableSet_Icc
+    hq.locallyIntegrableOn_indicator measurableSet_Icc.nullMeasurableSet
   ext i j
   have := congrFun ((isDiracSolution_diracFundamentalMatrix_mulVec hqc z
     (Pi.single j 1)).star.eq_diracFundamentalMatrix_mulVec
-      (hqc.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc) ht) i
+      (hqc.integrableOn_Icc_of_Ici t) ht) i
   rw [diracFundamentalMatrix_zero, one_mulVec, ← Pi.single_star, star_one, mulVec_single] at this
   simpa using this.symm
 
@@ -157,9 +158,7 @@ theorem conj_diracFundamentalMatrix_conj (hq : IntegrableOn q (Icc 0 t)) (ht : 0
 theorem conj_diracFundamentalMatrix_ofReal (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
     (x : ℝ) (i j : Fin 2) :
     conj (diracFundamentalMatrix q t x i j) = diracFundamentalMatrix q t x i j := by
-  have := congrFun (congrFun (diracFundamentalMatrix_conj hq ht (x : ℂ)) i) j
-  rw [conj_ofReal] at this
-  exact this.symm
+  simpa only [conj_ofReal] using conj_diracFundamentalMatrix_conj hq ht (x : ℂ) i j
 
 /-- **The sign of the potential.** For `q` locally integrable on `[0, ∞)` and `t ≥ 0`, the
 fundamental matrix of `-q` is `M_{-q}(t, z) = Ω M_q(t, z) Ω⁻¹`: with `M_q = [[A, B], [C, D]]`,
