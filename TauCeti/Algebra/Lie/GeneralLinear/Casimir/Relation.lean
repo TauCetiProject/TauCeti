@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
-public import TauCeti.Data.Finset.TwoRho
+public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
 
 import TauCeti.Algebra.Lie.Matrix.Single
 
@@ -263,6 +263,18 @@ theorem glRelationCasimir_eq_sum_diag_sq_add_sum_twoRhoOn_smul_add_two_nsmul
   rw [glRelationCasimir_eq_sum_diag_add_lower_add_upper ρ hl,
     ← glRelationCasimir_lower_sub_upper ρ hr, two_nsmul]
   abel
+
+/-- Normal-ordering decomposition of `glRelationCasimir ρ r` for a symmetric irreflexive relation
+`r` (such as the noncompact relation `ε a ≠ ε b`): the diagonal sum vanishes. -/
+theorem glRelationCasimir_eq_sum_twoRhoOn_smul_add_two_nsmul_of_irrefl
+    (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) {α : Type*} [LinearOrder α] {l : n → α}
+    {r : n → n → Prop} [DecidableRel r] (hl : ∀ a b, r a b → l a = l b → a = b)
+    (hr : ∀ a b, r a b → r b a) (hirr : ∀ a, ¬ r a a) :
+    glRelationCasimir ρ r =
+      (∑ a : n, twoRhoOn l r a • ρ (single a a 1)) +
+        2 • glRelationCasimir ρ (fun a b ↦ r a b ∧ l a < l b) := by
+  rw [glRelationCasimir_eq_sum_diag_sq_add_sum_twoRhoOn_smul_add_two_nsmul ρ hl hr,
+    Finset.filter_false_of_mem (fun a _ ↦ hirr a), Finset.sum_empty, zero_add]
 
 /-- For an ordering `l` injective on each block (`ε a = ε b`), the block Casimir operator
 `glBlockCasimir ρ ε` acts on a `K`-highest vector of weight `ν` by the scalar

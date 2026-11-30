@@ -112,20 +112,17 @@ private theorem IsKHighest.glRelationCasimir_top_apply {ρ : Matrix n n ℂ →�
       (∑ a : n, twoRhoOn (-l) (fun a b ↦ ε a ≠ ε b) a • ρ (single a a 1)) + 2 • rem := by
     have hhl : ∀ a b, ε a ≠ ε b → (-l) a = (-l) b → a = b :=
       fun _ _ _ h ↦ hl (neg_injective h)
-    simpa [rem, Pi.neg_apply] using
-      glRelationCasimir_eq_sum_diag_sq_add_sum_twoRhoOn_smul_add_two_nsmul ρ hhl
-        (r := fun a b ↦ ε a ≠ ε b) (fun _ _ h ↦ h.symm)
+    have h := glRelationCasimir_eq_sum_twoRhoOn_smul_add_two_nsmul_of_irrefl ρ hhl
+      (r := fun a b ↦ ε a ≠ ε b) (fun _ _ h ↦ h.symm) (fun _ h ↦ h rfl)
+    simpa only [rem, Pi.neg_apply, neg_lt_neg_iff] using h
   rw [glRelationCasimir_top_eq_noncompact_add_block ρ ε, LinearMap.add_apply, hnoncompact,
     LinearMap.add_apply, hx.glBlockCasimir_apply (fun _ _ _ h ↦ hl h),
     glBlockCasimirEigenvalue_def]
   simp only [LinearMap.sum_apply, LinearMap.smul_apply, hx.map_single_self_apply, two_nsmul,
-    LinearMap.add_apply]
-  rw [add_right_comm]
-  congr 1
-  simp only [← Int.cast_smul_eq_zsmul ℂ, smul_smul, ← Finset.sum_smul, ← add_smul,
-    ← Finset.sum_add_distrib]
-  congr 1
-  simp only [Int.cast_sum, Int.cast_add, Int.cast_mul]
+    LinearMap.add_apply, ← Int.cast_smul_eq_zsmul ℂ, smul_smul, ← Finset.sum_smul]
+  rw [add_right_comm, ← add_smul, ← Finset.sum_add_distrib]
+  push_cast
+  rfl
 
 /-- **Casimir lower bound for `K`-highest vectors.** Let `l : n → ℤ` be injective and let
 `Λ : n → ℤ` satisfy

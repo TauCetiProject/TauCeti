@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Finset.TwoRho
+public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 
 import TauCeti.Data.Finset.Basic
@@ -79,11 +79,9 @@ theorem two_mul_paramAddRho {l : n → ℤ} (hl : Function.Injective l) (a : n)
     2 * paramAddRho l a = l a + twoRhoOn l (fun _ _ ↦ True) a := by
   classical
   have hcard : #{b : n | l b < l a} + #{b : n | l a < l b} + 1 = Fintype.card n := by
-    have h := Finset.card_filter_lt_add_card_filter_gt_add_one
-      (Finset.mem_image_of_mem l (Finset.mem_univ a))
-    rwa [Finset.filter_image, Finset.filter_image, Finset.card_image_of_injective _ hl,
-      Finset.card_image_of_injective _ hl, Finset.card_image_of_injective _ hl,
-      Finset.card_univ] at h
+    simpa [Finset.filter_image, Finset.card_image_of_injective _ hl] using
+      Finset.card_filter_lt_add_card_filter_gt_add_one
+        (Finset.mem_image_of_mem l (Finset.mem_univ a))
   have heven : Even (l a + twoRhoOn l (fun _ _ ↦ True) a) := by
     obtain ⟨k, hk⟩ := hpar
     refine ⟨k - #{b : n | l a < l b}, ?_⟩
