@@ -172,6 +172,11 @@ theorem carrier_sSup (s : Set (Submodule F)) (X : Cᵒᵖ) :
   rfl
 
 @[simp]
+theorem carrier_iSup {ι : Sort*} (S : ι → Submodule F) (X : Cᵒᵖ) :
+    (⨆ i, S i).carrier X = ⨆ i, (S i).carrier X := by
+  rw [iSup, carrier_sSup, iSup_range]
+
+@[simp]
 theorem carrier_sInf (s : Set (Submodule F)) (X : Cᵒᵖ) :
     (sInf s).carrier X = ⨅ S ∈ s, S.carrier X :=
   rfl
@@ -306,6 +311,13 @@ def ι : S.toModCat ⟶ F :=
 theorem ι_hom_app_apply (X : Cᵒᵖ) (x : S.carrier X) : S.ι.hom.app X x = x :=
   (rfl)
 
+/-- A module map composed with a submodule inclusion acts on the underlying element. -/
+theorem ι_comp_hom_app_apply {G : ModCat.{w} C} (p : F ⟶ G) (X : Cᵒᵖ)
+    (x : S.toModCat.obj.obj X) : (S.ι ≫ p).hom.app X x = p.hom.app X x.val := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app]
+  exact (ConcreteCategory.comp_apply _ _ x).trans
+    (congrArg (p.hom.app X) (S.ι_hom_app_apply X x))
+
 instance : Mono S.ι := by
   have (X : Cᵒᵖ) : Mono (S.ι.hom.app X) :=
     ConcreteCategory.mono_of_injective _ fun _ _ h ↦ Subtype.ext h
@@ -336,6 +348,16 @@ def range {A : ModCat.{w} C} (φ : A ⟶ F) : Submodule F where
 theorem mem_range {A : ModCat.{w} C} (φ : A ⟶ F) {X : Cᵒᵖ} {x : F.obj.obj X} :
     x ∈ (range φ).carrier X ↔ ∃ a, φ.hom.app X a = x :=
   Iff.rfl
+
+/-- The range of a module map is zero exactly when the map is zero. -/
+@[simp]
+theorem range_eq_bot_iff {A : ModCat.{w} C} (φ : A ⟶ F) : range φ = ⊥ ↔ φ = 0 := by
+  rw [← carrier_injective.eq_iff, funext_iff]
+  simp only [range, carrier_bot, AddMonoidHom.range_eq_bot_iff]
+  refine ⟨fun h ↦ ObjectProperty.hom_ext _ (NatTrans.ext (funext fun X ↦ ?_)), ?_⟩
+  · exact AddCommGrpCat.hom_ext (by simpa using h X)
+  · rintro rfl X
+    simp
 
 /-- A morphism of modules has full range exactly when it is epic. -/
 theorem range_eq_top_iff {A : ModCat.{w} C} (φ : A ⟶ F) : range φ = ⊤ ↔ Epi φ := by
@@ -398,6 +420,20 @@ theorem range_mk_ι_arrow : range (Subobject.mk S.ι).arrow = S := by
   refine le_antisymm ((S.le_mk_ι_iff _).1 le_rfl) ?_
   conv_lhs => rw [← S.range_ι, ← Subobject.underlyingIso_arrow S.ι]
   exact range_comp_le _ _
+
+/-- The images of the coproduct inclusions generate the entire module. -/
+theorem iSup_range_sigma_ι_eq_top {ι : Type*} (F : ι → ModCat.{w} C) [HasCoproduct F] :
+    (⨆ i, range (Sigma.ι F i)) = ⊤ := by
+  let S := ⨆ i, range (Sigma.ι F i)
+  let p : ∐ F ⟶ S.toModCat :=
+    Sigma.desc fun i ↦ S.lift (Sigma.ι F i) (le_iSup (fun j ↦ range (Sigma.ι F j)) i)
+  have hp : p ≫ S.ι = 𝟙 (∐ F) := by
+    apply Sigma.hom_ext
+    intro i
+    simp [p]
+  have : Epi S.ι := epi_of_epi_fac hp
+  have h := (range_eq_top_iff S.ι).2 inferInstance
+  rwa [range_ι] at h
 
 /-- A monomorphism `φ` into `F` and the inclusion of its image are the same subobject of `F`:
 `φ` corestricts to a pointwise bijection onto its image, an isomorphism since `ModCat C` is
