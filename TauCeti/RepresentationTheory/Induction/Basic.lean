@@ -20,6 +20,8 @@ on the groups or on the representations.
 
 * `Representation.IndV.lift`: universe-polymorphic Frobenius reciprocity descent of a
   `G`-equivariant linear map `A →ₗ[k] B` to an `H`-equivariant linear map `IndV φ ρ →ₗ[k] B`.
+* `Representation.IndV.retract`: along an injective homomorphism `φ`, the `k`-linear left inverse
+  `⟦φ x ⊗ a⟧ ↦ ρ x⁻¹ a` of the generator map `a ↦ ⟦1 ⊗ a⟧`, vanishing off the range of `φ`.
 * `Representation.IntertwiningMap.ind`: induction of an intertwining map along `φ`, the unbundled
   form of `Rep.indMap`.
 * `Representation.Equiv.ind`: induction of an equivalence of representations along `φ`.
@@ -30,6 +32,7 @@ on the groups or on the representations.
 * `Rep.indMap_add`: inducing an intertwiner along `φ` is additive, and `Rep.indFunctor_additive`:
   the same fact as a `CategoryTheory.Functor.Additive` instance for `Rep.indFunctor`.
 * `Rep.indMap_smul` and `Rep.indFunctor_linear`: induction is linear over the coefficient ring.
+* `Representation.IndV.retract_mk`: `Representation.IndV.retract` sends `⟦φ x ⊗ a⟧` to `ρ x⁻¹ a`.
 * `Representation.IndV.mk_one_injective`: the generator map `a ↦ ⟦1 ⊗ a⟧` is injective along an
   injective homomorphism.
 * `Representation.ind_apply_map_mk_one`: on `IndV.mk φ ρ 1 a`, the induced action of `φ g`
@@ -51,10 +54,11 @@ on the groups or on the representations.
 
 As in `TauCeti/RepresentationTheory/Induction/Projection.lean`, the generator lemmas
 `Representation.ind_apply_map_mk_one`, `Representation.indV_mk_apply_eq_ind`,
-`Representation.IndV.lift_mk`, `Representation.IntertwiningMap.ind_mk`,
-`Representation.Equiv.ind_mk`, and `Representation.Equiv.ind_symm_mk` are stated with the
-reducible abbreviation `Representation.IndV.mk`, which `simp` unfolds, so they are not `simp`
-lemmas and are applied by `rw`.
+`Representation.IndV.retract_mk`, `Representation.IndV.lift_mk`,
+`Representation.IntertwiningMap.ind_mk`, `Representation.Equiv.ind_mk`, and
+`Representation.Equiv.ind_symm_mk` are stated with the reducible abbreviation
+`Representation.IndV.mk`, which `simp` unfolds, so they are not `simp` lemmas and are applied by
+`rw`.
 -/
 
 public section
@@ -120,29 +124,34 @@ variable {k G H A B : Type*} [CommRing k] [Group G] [Group H] (φ : G →* H)
   [AddCommGroup A] [Module k A] [AddCommGroup B] [Module k B]
   {ρ : Representation k G A} {σ : Representation k G B}
 
+/-- The `k`-linear retraction of the carrier `(k[H] ⊗ A)_G` of an induced representation along an
+injective homomorphism `φ : G →* H` onto `A`: it sends `⟦φ x ⊗ a⟧` to `ρ x⁻¹ a`, and `⟦h ⊗ a⟧` to
+`0` for `h` outside the range of `φ`. It is a left inverse of the generator map `IndV.mk φ ρ 1`. -/
+noncomputable def IndV.retract {φ : G →* H} (hφ : Function.Injective φ)
+    (ρ : Representation k G A) : IndV φ ρ →ₗ[k] A :=
+  Coinvariants.lift _
+    (TensorProduct.lift <| (Finsupp.lift _ _ _ (Function.extend φ (fun g ↦ ρ g⁻¹) 0)) ∘ₗ
+      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap) fun g ↦ by
+    ext h a
+    by_cases hh : ∃ x, φ x = h
+    · obtain ⟨x, rfl⟩ := hh
+      simp [ofMulAction_single, ← map_mul, ← mul_apply_eq_comp, hφ.extend_apply]
+    · have hh' : ¬∃ x, φ x = φ g * h := fun ⟨x, hx⟩ ↦ hh ⟨g⁻¹ * x, by simp [hx]⟩
+      simp [ofMulAction_single, Function.extend_apply' _ _ _ hh,
+        Function.extend_apply' _ _ _ hh']
+
+/-- `Representation.IndV.retract` sends the generator `⟦φ x ⊗ a⟧` to `ρ x⁻¹ a`. -/
+theorem IndV.retract_mk {φ : G →* H} (hφ : Function.Injective φ) (ρ : Representation k G A)
+    (x : G) (a : A) : IndV.retract hφ ρ (IndV.mk φ ρ (φ x) a) = ρ x⁻¹ a := by
+  simp [IndV.retract, hφ.extend_apply]
+
 /-- The generator map `a ↦ ⟦1 ⊗ a⟧` from a representation `A` of `G` into the carrier
 `(k[H] ⊗ A)_G` of its induced representation along an injective homomorphism `φ : G →* H` is
 injective. -/
 theorem IndV.mk_one_injective {φ : G →* H} (hφ : Function.Injective φ)
-    (ρ : Representation k G A) : Function.Injective (IndV.mk φ ρ 1) := by
-  classical
-  -- A left inverse sends `⟦φ x ⊗ a⟧` to `x⁻¹ • a`, and `⟦h ⊗ a⟧` to `0` for `h ∉ φ.range`.
-  let F : H → A →ₗ[k] A := Function.extend φ (fun g ↦ ρ g⁻¹) 0
-  have hFφ (x : G) : F (φ x) = ρ x⁻¹ := hφ.extend_apply _ _ x
-  have hF (g : G) (h : H) : F (φ g * h) ∘ₗ ρ g = F h := by
-    by_cases hh : ∃ x, φ x = h
-    · obtain ⟨x, rfl⟩ := hh
-      rw [← map_mul, hFφ, hFφ, ← Module.End.mul_eq_comp, ← map_mul, mul_inv_rev,
-        inv_mul_cancel_right]
-    · have hh' : ¬∃ x, φ x = φ g * h := fun ⟨x, hx⟩ ↦ hh ⟨g⁻¹ * x, by simp [hx]⟩
-      simp [F, Function.extend_apply' _ _ _ hh, Function.extend_apply' _ _ _ hh']
-  let r : IndV φ ρ →ₗ[k] A := Coinvariants.lift _
-    (TensorProduct.lift <| (Finsupp.lift _ _ _ F) ∘ₗ
-      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap) fun g ↦ by
-      ext h a
-      simpa [ofMulAction_single] using LinearMap.congr_fun (hF g h) a
-  refine Function.LeftInverse.injective (g := r) fun a ↦ ?_
-  simpa [r] using LinearMap.congr_fun (hFφ 1) a
+    (ρ : Representation k G A) : Function.Injective (IndV.mk φ ρ 1) :=
+  Function.LeftInverse.injective (g := IndV.retract hφ ρ) fun a ↦ by
+    simpa using IndV.retract_mk hφ ρ 1 a
 
 /-- On the canonical generator `IndV.mk φ ρ 1 a`, the induced action of `φ g` coincides with the
 original action of `g`. -/
