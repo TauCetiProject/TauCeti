@@ -39,6 +39,8 @@ The C₀-group version, which allows negative speeds, is
   change the generator domain.
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.rescale_generator`: for `c ≠ 0`, the generator
   of `t ↦ S (c * t)` is `c • A`.
+* `TauCeti.Semigroups.ContractionSemigroup.rescale`: rescaling a contraction semigroup gives a
+  contraction semigroup.
 
 ## References
 
@@ -138,3 +140,23 @@ theorem rescale_generator (S : StronglyContinuousSemigroup X) {c : ℝ≥0} (hc 
     rw [LinearPMap.smul_domain, generator_domain, generator_domain, S.rescale_domain hc])).symm
 
 end TauCeti.Semigroups.StronglyContinuousSemigroup
+
+namespace TauCeti.Semigroups.ContractionSemigroup
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+
+/-- The contraction semigroup `t ↦ S (c * t)`: the contraction semigroup `S` run at speed `c`. -/
+def rescale (S : ContractionSemigroup X) (c : ℝ≥0) : ContractionSemigroup X where
+  toStronglyContinuousSemigroup := S.toStronglyContinuousSemigroup.rescale c
+  contracting t := S.contracting (c * t)
+
+@[simp]
+theorem toStronglyContinuousSemigroup_rescale (S : ContractionSemigroup X) (c : ℝ≥0) :
+    (S.rescale c).toStronglyContinuousSemigroup = S.toStronglyContinuousSemigroup.rescale c :=
+  (rfl)
+
+@[simp]
+theorem rescale_apply (S : ContractionSemigroup X) (c t : ℝ≥0) : S.rescale c t = S (c * t) :=
+  S.toStronglyContinuousSemigroup.rescale_apply c t
+
+end TauCeti.Semigroups.ContractionSemigroup
