@@ -248,42 +248,22 @@ theorem associatedLocalSystemSignIso_hom_naturality_over {F : TopCat.{u}} {q : F
         (funext fun e ↦ (congrArg f (hσ e)).trans ((hf (-1) e).trans (hτ (f e)).symm))
         (hH.ne_self_of_forall_eq_neg_one_smul hτ) (hG.eq_or_eq_of_forall_eq_neg_one_smul hσ)
         (hH.eq_or_eq_of_forall_eq_neg_one_smul hτ) hG.surjective).hom =
-    (hG.associatedLocalSystemSignIso k hσ).hom := by
-  refine ((Iso.inv_comp_eq _).1 ?_).trans (Category.comp_id _)
-  refine NatTrans.ext <| funext fun x ↦ ModuleCat.hom_ext <| LinearMap.ext fun g ↦ ?_
-  obtain ⟨e₀, he₀⟩ := hG.surjective x.as
-  let e : p ⁻¹' {x.as} := ⟨e₀, he₀⟩
-  -- Functions changing sign under `σ` are determined by their value at the sheet `e`.
-  refine (hG.isCoveringMap.signLocalSystemObjEquiv σ _ x).injective
-    ((signFiberEquiv (hG.ne_self_of_forall_eq_neg_one_smul hσ)
-      (hG.eq_or_eq_of_forall_eq_neg_one_smul hσ) e).injective ?_)
-  let D := Rep.ofDistribMulAction k (ULift.{u} ℤˣ) k
-  have hb : p ≫ 𝟙 B = f ≫ q := by rw [Category.comp_id, hfq]
-  let e' := (CommSq.mk hb.symm).fiberMap x.as e
-  let a := (hG.isCoveringMap.signLocalSystemObjEquiv σ _ x g : p ⁻¹' {x.as} → k) e
-  let β := (hG.ulift.associatedLocalSystemBaseChangeIso k hH.ulift f (φ := MonoidHom.id _)
-      (fun g e ↦ hf g.down e) (𝟙 B) hb D).hom.app x
-  let ψ := (hH.associatedLocalSystemSignIso k hτ).hom.app x
-  -- Through the sheet `e` and its image `e' = f e`: `g ↦ ⟦g(e) ⊗ [e]⟧ ↦ ⟦g(e) ⊗ [e']⟧`, a function
-  -- with value `g(e)` at `e'`, which precomposition with `f` evaluates at `e`.
-  have hinv := hG.associatedLocalSystemSignIso_inv_app_apply k hσ e g
-  have h₁ := hG.ulift.associatedLocalSystemBaseChangeIso_hom_app_mk_single k hH.ulift f
-    (φ := MonoidHom.id _) (fun g e ↦ hf g.down e) (𝟙 B) hb D x a e 1
-  have h₂ := hH.associatedLocalSystemSignIso_hom_app_coinvariantsTensorMk k hτ (x := x) e' a 1
-  rw [signFiberEquiv_apply, signFiberEquiv_apply, NatTrans.id_app, ModuleCat.id_apply,
-    NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app,
-    LocalCoefficientSystem.pullbackIdIso_hom_app_app]
-  -- Precomposition with `f` evaluates at the image of `e`, which is the sheet `e'`.
-  refine (IsCoveringMap.signLocalSystemObjEquiv_signLocalSystemIsoOfMap_hom_app_apply _ _ _ _ _ _
-    _ _ x _ e).trans ?_
-  refine (congrArg ((hH.isCoveringMap.signLocalSystemObjEquiv τ _ x _ : signFiber k τ _ x.as) :
-      q ⁻¹' {x.as} → k) (Subtype.ext ((Function.fiberMap_apply_coe _ _ x.as e).trans
-      (CommSq.fiberMap_apply_coe _ x.as e).symm) : _ = e')).trans ?_
-  -- The fibres of the pullback along the identity of `B` agree with those of the system itself
-  -- only by definition, so the remaining steps are composed in term mode.
-  exact (congrArg (fun w ↦ (hH.isCoveringMap.signLocalSystemObjEquiv τ _ x (ψ.hom (β.hom w)) :
-      q ⁻¹' {x.as} → k) e') hinv).trans
-    ((congrArg (fun w ↦ (hH.isCoveringMap.signLocalSystemObjEquiv τ _ x (ψ.hom w) :
-      q ⁻¹' {x.as} → k) e') h₁).trans (h₂.trans (one_mul a)))
+    (hG.associatedLocalSystemSignIso k hσ).hom :=
+  hG.ulift.associatedLocalSystemIsoOfSheetCoordinates_hom_naturality_over k hH.ulift f
+    (φ := MonoidHom.id _) (fun g e ↦ hf g.down e) (𝟙 B) (by rw [Category.comp_id, hfq])
+    (hG.signCoordinates k hσ) (hG.signCoordinates_smul k hσ) (hG.signCoordinates_map k hσ)
+    (hH.signCoordinates k hτ) (hH.signCoordinates_smul k hτ) (hH.signCoordinates_map k hτ) _
+    fun {x} e ↦ ModuleCat.hom_ext <| LinearMap.ext fun g ↦ by
+      -- Precomposition with `f` evaluates at the image of the sheet `e`.
+      rw [ModuleCat.hom_comp, LinearMap.comp_apply, signCoordinates_hom_apply, NatTrans.comp_app,
+        LocalCoefficientSystem.pullbackIdIso_hom_app_app]
+      -- The fibres of the pullback along the identity of `B` agree with those of the system
+      -- itself only by definition, so the remaining steps are composed in term mode.
+      refine (IsCoveringMap.signLocalSystemObjEquiv_signLocalSystemIsoOfMap_hom_app_apply (R := k)
+        _ _ _ _ _ _ _ _ x _ e).trans ?_
+      exact (congrArg ((hH.isCoveringMap.signLocalSystemObjEquiv τ _ x g : signFiber k τ _ x.as) :
+        q ⁻¹' {x.as} → k) (Subtype.ext ((Function.fiberMap_apply_coe _ _ x.as e).trans
+        (CommSq.fiberMap_apply_coe _ x.as e).symm))).trans
+        (hH.signCoordinates_hom_apply k hτ _ g).symm
 
 end IsQuotientCoveringMap
