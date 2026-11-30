@@ -221,6 +221,16 @@ theorem EnoughProjectives.projectiveStableHomLinearEquiv_map (h : E.EnoughProjec
   letI := h.projectiveStableToTrivialFunctor_isEquivalence
   (Functor.homLinearEquiv_apply R _ _).trans (E.projectiveStableToTrivialFunctor_map f)
 
+/-- The inverse comparison sends the class of a morphism modulo projectively trivial morphisms
+to its stable class. -/
+@[simp]
+theorem EnoughProjectives.projectiveStableHomLinearEquiv_symm_map (h : E.EnoughProjectives)
+    (f : X ⟶ Y) :
+    (h.projectiveStableHomLinearEquiv R X Y).symm
+        (E.projectivelyTrivialIdeal.quotientFunctor.map f) =
+      E.projectiveStableFunctor.map f := by
+  rw [LinearEquiv.symm_apply_eq, h.projectiveStableHomLinearEquiv_map R f]
+
 end LinearProjective
 
 /-- **An object is relatively projective exactly when its identity is projectively trivial.** -/
@@ -368,6 +378,16 @@ theorem EnoughInjectives.injectiveStableHomLinearEquiv_map (h : E.EnoughInjectiv
       E.injectivelyTrivialIdeal.quotientFunctor.map f :=
   letI := h.injectiveStableToTrivialFunctor_isEquivalence
   (Functor.homLinearEquiv_apply R _ _).trans (E.injectiveStableToTrivialFunctor_map f)
+
+/-- The inverse comparison sends the class of a morphism modulo injectively trivial morphisms
+to its stable class. -/
+@[simp]
+theorem EnoughInjectives.injectiveStableHomLinearEquiv_symm_map (h : E.EnoughInjectives)
+    (f : X ⟶ Y) :
+    (h.injectiveStableHomLinearEquiv R X Y).symm
+        (E.injectivelyTrivialIdeal.quotientFunctor.map f) =
+      E.injectiveStableFunctor.map f := by
+  rw [LinearEquiv.symm_apply_eq, h.injectiveStableHomLinearEquiv_map R f]
 
 end Linear
 

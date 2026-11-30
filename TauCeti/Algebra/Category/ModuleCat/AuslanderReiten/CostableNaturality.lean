@@ -158,6 +158,7 @@ noncomputable def ext1EquivDualCostableHom
       (LinearEquiv.refl R E)).symm
 
 /-- The first Auslander–Reiten formula evaluates the stable pairing on any costable morphism. -/
+@[simp]
 theorem ext1EquivDualCostableHom_apply_eq_pairing
     (X : FinitelyPresentedStableModule.{u, max u v} A) {N : ModuleCat.{max u v} A}
     (h : IsFiniteLength R ((S).Ext1 X.obj.as N)) (ξ : (S).Ext1 X.obj.as N)
@@ -170,7 +171,6 @@ theorem ext1EquivDualCostableHom_apply_eq_pairing
 
 /-- On the stable class of a map to the dual transpose of the chosen presentation,
 the first Auslander–Reiten formula evaluates the Auslander–Reiten form on the pushout. -/
-@[simp]
 theorem ext1EquivDualCostableHom_map_comp_inv
     (X : FinitelyPresentedStableModule.{u, max u v} A) {N : ModuleCat.{max u v} A}
     (h : IsFiniteLength R ((S).Ext1 X.obj.as N)) (ξ : (S).Ext1 X.obj.as N)
@@ -221,7 +221,6 @@ noncomputable abbrev ext1EquivDualCostableHomOfArtinAlgebra
 
 /-- Pullback in the first Auslander–Reiten formula over an Artin algebra corresponds to the dual
 of postcomposition with the translate of the stable class. -/
-@[simp]
 theorem ext1EquivDualCostableHomOfArtinAlgebra_pullback
     {X X' : FinitelyPresentedStableModule.{u, max u v} A} (t : X.obj.as ⟶ X'.obj.as)
     {N : ModuleCat.{max u v} A} [Module.Finite A N] (ξ : (S).Ext1 X'.obj.as N)
@@ -234,7 +233,6 @@ theorem ext1EquivDualCostableHomOfArtinAlgebra_pullback
 
 /-- Pushout in the first Auslander–Reiten formula over an Artin algebra corresponds to the dual
 of precomposition with the costable class. -/
-@[simp]
 theorem ext1EquivDualCostableHomOfArtinAlgebra_pushout
     (X : FinitelyPresentedStableModule.{u, max u v} A) {N N' : ModuleCat.{max u v} A}
     [Module.Finite A N] [Module.Finite A N'] (f : N ⟶ N') (ξ : (S).Ext1 X.obj.as N)
