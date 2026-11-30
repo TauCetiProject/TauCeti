@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Add
+public import Mathlib.Analysis.Calculus.FDeriv.Equiv
 
 /-!
 # Differentiability of sums and of linear families of functions
@@ -22,6 +23,9 @@ For a linear family of functions `P : Λ →ₗ[R] E → F`, moving the paramete
 The derivative of a point `u + μ • (u' - u)` of the segment between two differentiable maps is the
 corresponding point of the segment between their derivatives
 (`TauCeti.fderiv_add_smul_sub_apply`).
+
+The derivative of the composition `y ↦ f (c - y)` with a point reflection is `-f'(c - y)`
+(`TauCeti.fderiv_comp_const_sub`).
 -/
 
 public section
@@ -64,6 +68,15 @@ theorem fderiv_add_smul_sub_apply {𝕜 E F : Type*} [NontriviallyNormedField �
     fderiv 𝕜 (u + μ • (u' - u)) z v = fderiv 𝕜 u z v + μ • (fderiv 𝕜 u' z v - fderiv 𝕜 u z v) := by
   rw [(hu.hasFDerivAt.add ((hu'.hasFDerivAt.sub hu.hasFDerivAt).const_smul μ)).fderiv]
   simp
+
+/-- The derivative of `y ↦ f (c - y)`, the composition with the point reflection `y ↦ c - y`, is
+`-f'(c - y)`; no differentiability hypothesis is needed. -/
+theorem fderiv_comp_const_sub {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (f : E → F) (c y : E) : fderiv 𝕜 (fun y ↦ f (c - y)) y = -fderiv 𝕜 f (c - y) := by
+  have h := (ContinuousLinearEquiv.neg 𝕜 (M := E)).comp_right_fderiv (f := (f <| c + ·)) (x := y)
+  ext v
+  simpa [Function.comp_def, sub_eq_add_neg, fderiv_comp_add_left] using congr($h v)
 
 end TauCeti
 

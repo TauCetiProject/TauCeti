@@ -40,6 +40,9 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Equiv.measurePreserving_uniformOn_univ`: a measurable bijection is measure preserving
   between the `uniformOn univ` measures on its domain and codomain (both are zero when the
   carriers are infinite or empty).
+* `TauCeti.Probability.smulInvariantMeasure_uniformOn`,
+  `TauCeti.Probability.vaddInvariantMeasure_uniformOn`: the uniform law on a set that every group
+  element maps onto itself is invariant under the group.
 * `TauCeti.Probability.uniformOn_univ_pi` identifies the uniform law on a finite dependent product
   with the product of the uniform laws on its factors.
 * `TauCeti.Probability.uniformOfFinset_univ_fin_two_prod_offDiagonal`: two independent uniform
@@ -250,6 +253,18 @@ theorem uniformOn_univ_pi [∀ i, Finite (Ω i)] [∀ i, MeasurableSpace (Ω i)]
   simp only [Measure.pi_singleton, uniformOn_univ, Measure.count_singleton, Fintype.card_pi,
     Nat.cast_prod, one_div]
   exact ENNReal.prod_inv_distrib fun _ _ _ _ _ ↦ Or.inr (ENNReal.natCast_ne_top _)
+
+/-- If every element of a group maps a set onto itself, the uniform law on the set is invariant
+under the group. -/
+@[to_additive /-- If every element of an additive group maps a set onto itself, the uniform law
+on the set is invariant under the group. -/]
+theorem smulInvariantMeasure_uniformOn {G : Type*} [Group G] [MulAction G α] {s : Set α}
+    (hs : ∀ (g : G) (x : α), g • x ∈ s ↔ x ∈ s) : SMulInvariantMeasure G α (uniformOn s) := by
+  refine ⟨fun g t ht ↦ ?_⟩
+  have hbij : Set.BijOn (g • ·) s s :=
+    ⟨fun x hx ↦ (hs g x).2 hx, (MulAction.injective g).injOn,
+      fun y hy ↦ ⟨g⁻¹ • y, (hs g _).1 (by simpa using hy), smul_inv_smul g y⟩⟩
+  rw [← Measure.map_apply_of_aemeasurable (s.aemeasurable_uniformOn _) ht, hbij.map_uniformOn]
 
 /-- The uniform measure on all of a nonempty finite type is a probability measure. -/
 instance isProbabilityMeasure_uniformOfFinset_univ {α : Type*} [Fintype α] [Nonempty α]
