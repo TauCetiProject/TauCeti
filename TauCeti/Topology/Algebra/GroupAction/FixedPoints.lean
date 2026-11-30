@@ -51,6 +51,9 @@ connected component of the fixed set onto the component through the image point.
 * `TauCeti.continuousSMulQuotientFixedPointsAddSubmonoidOfContinuousSMul` and
   `TauCeti.continuousSMulQuotientFixedPointsOfContinuousSMul`: quotient actions on discrete fixed
   points of arbitrary normal subgroups are continuous when the ambient action is continuous.
+* `TauCeti.continuousSMulQuotientFixedPointsOfIsTopologicalGroup`: for a topological group, the
+  quotient action on the fixed points of any normal subgroup is continuous when the ambient
+  action is continuous.
 * `TauCeti.continuous_fixedPoints_addSubgroup_subtype`: the inclusion of the fixed-point additive
   subgroup into the ambient coefficient group is continuous.
 * `Homeomorph.image_connectedComponentIn_fixedPoints`: an equivariant homeomorphism carries each
@@ -200,6 +203,21 @@ instance continuousSMulQuotientFixedPointsOfContinuousSMul (G : Type*) [Group G]
     ContinuousSMul (G ⧸ H) (FixedPoints.addSubgroup H M) :=
   letI : DiscreteTopology (FixedPoints.addSubmonoid H M) := ‹_›
   inferInstanceAs <| ContinuousSMul (G ⧸ H) (FixedPoints.addSubmonoid H M)
+
+/-- For a normal subgroup `H` of a topological group `G`, a continuous `G`-action descends to a
+continuous action of `G ⧸ H` on the invariants `M ^ H`, with no discreteness assumption: the
+quotient map `G × M ^ H → G ⧸ H × M ^ H` is an open quotient map. -/
+instance continuousSMulQuotientFixedPointsOfIsTopologicalGroup (G : Type*) [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] (M : Type*) [AddGroup M] [DistribMulAction G M]
+    [TopologicalSpace M] [ContinuousSMul G M] (H : Subgroup G) [H.Normal] :
+    ContinuousSMul (G ⧸ H) (FixedPoints.addSubgroup H M) where
+  continuous_smul := by
+    rw [← (QuotientGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).continuous_comp_iff]
+    apply Topology.IsInducing.subtypeVal.continuous_iff.mpr
+    simpa only [Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
+      coe_quotient_smul_fixedPoints_addSubgroup, coe_smul_fixedPoints_addSubgroup] using
+      (continuous_smul : Continuous (fun x : G × M ↦ x.1 • x.2)).comp
+        (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
 
 end ArbitraryNormalSubgroup
 

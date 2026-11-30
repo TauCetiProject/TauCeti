@@ -30,6 +30,8 @@ of `S`, one direction per theorem.
   follows from the other hypotheses, since the elements of `M` become units in `T`. It
   generalizes Mathlib's `IsFractionRing.isFractionRing_of_isLocalization`, which is stated for
   commutative rings and takes that bound as a hypothesis.
+* `IsFractionRing.surjective_smul_quotient_one`: a nonzero element of a domain acts surjectively
+  on the quotient `K/R` of its fraction field, by division on representatives.
 -/
 
 public section
@@ -85,3 +87,19 @@ theorem isFractionRing_of_isLocalization [IsLocalization M S] [IsFractionRing R 
   simp [mul_assoc, e, ← map_mul, hz]
 
 end Submonoid
+
+namespace IsFractionRing
+
+/-- A nonzero element `a` of `R` acts surjectively on the quotient `K/R` of a fraction field `K`
+of `R`: a representative `v` is the image of `v / a`. -/
+theorem surjective_smul_quotient_one {R K : Type*} [CommRing R] [Field K] [Algebra R K]
+    [IsFractionRing R K] {a : R} (ha : a ≠ 0) :
+    Function.Surjective fun x : K ⧸ (1 : Submodule R K) ↦ a • x := by
+  have ha' : algebraMap R K a ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr ha
+  intro x
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  refine ⟨Submodule.Quotient.mk ((algebraMap R K a)⁻¹ * v), ?_⟩
+  change Submodule.Quotient.mk (a • _) = _
+  rw [Algebra.smul_def, ← mul_assoc, mul_inv_cancel₀ ha', one_mul]
+
+end IsFractionRing
