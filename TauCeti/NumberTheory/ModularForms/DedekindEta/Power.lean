@@ -43,7 +43,7 @@ Both hypotheses of the multiplier statement are needed. Since `ε(T) = e^{π i /
 `Γ(12)`. For odd `r` the Kronecker symbol in `ε` survives: `γ = (113 80; 24 17) ∈ Γ(8)` has
 `ε(γ)³ = -1`, although `24 ∣ 3 · 8`.
 
-The proof reads `ε` off its Kronecker-symbol form (`etaMultiplier_eq_kroneckerSym_mul_of_even_c`,
+The proof reads `ε` off its Kronecker-symbol form (`etaMultiplier_eq_kroneckerSym_mul_of_odd_d`,
 `etaMultiplier_eq_kroneckerSym_mul_of_c_pos_of_odd_c`). The symbol is `±1` because the entries
 `c` and `d` are coprime, so an even power removes it, and the exponential factor is
 `e(r n / 24)` for an integer `n` divisible by `N`.
@@ -145,6 +145,14 @@ private theorem etaMultiplier_sq_eq_e24_of_neg (γ : SL(2, ℤ)) {m n : ℤ}
   rw [← neg_neg (etaMultiplier γ ^ 2), ← etaMultiplier_neg_sq, h, neg_e24 m 0, e24_congr hmn]
   norm_num
 
+/-- Raising `(kroneckerSym a b : ℂ) * e24 m` to an even integer power removes the Kronecker
+symbol when `a.gcd b = 1`, leaving `e24 (r * m)`. -/
+private theorem kroneckerSym_mul_e24_zpow {a b m r : ℤ} (h : a.gcd b = 1) (hr : Even r) :
+    ((kroneckerSym a b : ℂ) * e24 m) ^ r = e24 (r * m) := by
+  obtain ⟨k, rfl⟩ := hr.two_dvd
+  rw [mul_zpow, zpow_mul, zpow_ofNat, sq_intCast_kroneckerSym_eq_one h, one_zpow, one_mul,
+    ← e24_mul]
+
 /-- **The square of the eta multiplier, odd `c`**: for `γ = (a b; c d) ∈ SL(2, ℤ)` with `c` odd,
 `ε(γ)² = exp(π i (b d (1 - c²) + c (a + d - 3)) / 6)`. This is the multiplier of the Siegel
 functions in the form of Kubert and Lang; it holds for odd `c` of either sign. -/
@@ -161,9 +169,8 @@ theorem etaMultiplier_sq_eq_exp_of_odd_c (γ : SL(2, ℤ)) (hc : Odd (γ 1 0)) :
     simp only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply]
     linear_combination 12 * hk
   -- For `c > 0` read `ε(γ)²` off the Kronecker-symbol form.
-  rw [etaMultiplier_eq_kroneckerSym_mul_of_c_pos_of_odd_c γ hpos hc, mul_pow,
-    sq_intCast_kroneckerSym_eq_one (Int.isCoprime_iff_gcd_eq_one.1 (γ.isCoprime_row 1).symm),
-    one_mul, ← e24_def, sq, ← e24_add]
+  rw [← zpow_ofNat, etaMultiplier_eq_kroneckerSym_mul_of_c_pos_of_odd_c γ hpos hc, ← e24_def,
+    kroneckerSym_mul_e24_zpow (Int.isCoprime_iff_gcd_eq_one.1 (γ.isCoprime_row 1).symm) even_two]
   congr 1
   ring
 
@@ -173,51 +180,24 @@ functions in the form of Kubert and Lang; it holds for every such `γ`, includin
 theorem etaMultiplier_sq_eq_neg_I_mul_exp_of_odd_d (γ : SL(2, ℤ)) (hd : Odd (γ 1 1)) :
     etaMultiplier γ ^ 2 = -I * cexp (π * I *
       ((γ 0 0 * γ 1 0 * (1 - γ 1 1 ^ 2) + γ 1 1 * (γ 0 1 - γ 1 0 + 3) : ℤ) : ℂ) / 6) := by
-  rw [exp_pi_mul_I_mul_div_six, ← e24_neg_six, ← e24_add, neg_add_eq_sub]
-  wlog hc : 0 ≤ γ 1 0 generalizing γ
-  · -- For `c < 0` pass to `-γ`, whose lower left entry is positive.
-    have hd' : Odd ((-γ) 1 1) := by simpa using hd
-    obtain ⟨k, hk⟩ := hd
-    refine etaMultiplier_sq_eq_e24_of_neg γ (this (-γ) hd' (by simp; omega))
-      (Int.modEq_iff_dvd.2 ⟨-k, ?_⟩)
-    simp only [Matrix.SpecialLinearGroup.coe_neg, Matrix.neg_apply]
-    linear_combination (-12) * hk
-  -- For `c ≥ 0` read `ε(γ)²` off the Kronecker-symbol form and `a d - b c = 1`.
-  rw [etaMultiplier_eq_kroneckerSym_mul_of_c_nonneg_of_odd_d γ hc hd, mul_pow,
-    sq_intCast_kroneckerSym_eq_one (Int.isCoprime_iff_gcd_eq_one.1 (γ.isCoprime_row 1)),
-    one_mul, ← e24_def, sq, ← e24_add]
+  rw [exp_pi_mul_I_mul_div_six, ← e24_neg_six, ← e24_add, ← zpow_ofNat,
+    etaMultiplier_eq_kroneckerSym_mul_of_odd_d γ hd, etaMultiplierExpEvenC_def,
+    kroneckerSym_mul_e24_zpow (Int.isCoprime_iff_gcd_eq_one.1 (γ.isCoprime_row 1)) even_two]
   congr 1
   linear_combination (2 * γ 1 0 * γ 1 1) * Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one γ
 
 /-! ### The multiplier on principal congruence subgroups -/
 
-/-- The multiplier statement for even `c`, from the divisibilities of the entries. -/
-private theorem etaMultiplier_zpow_eq_one_of_even_c {N r : ℤ} {γ : SL(2, ℤ)}
-    (heven : Even (γ 1 0)) (hr : Even r) (hrN : 24 ∣ r * N) (hb : N ∣ γ 0 1) (hc : N ∣ γ 1 0)
+/-- The multiplier statement for odd `d`, from the divisibilities of the entries. -/
+private theorem etaMultiplier_zpow_eq_one_of_odd_d {N r : ℤ} {γ : SL(2, ℤ)}
+    (hdo : Odd (γ 1 1)) (hr : Even r) (hrN : 24 ∣ r * N) (hb : N ∣ γ 0 1) (hc : N ∣ γ 1 0)
     (hd : N ∣ γ 1 1 - 1) : etaMultiplier γ ^ r = 1 := by
-  obtain ⟨m, rfl⟩ := hr.two_dvd
-  rw [etaMultiplier_eq_kroneckerSym_mul_of_even_c γ heven, mul_zpow, zpow_mul, zpow_ofNat,
-    sq_intCast_kroneckerSym_eq_one (Int.isCoprime_iff_gcd_eq_one.1 (γ.isCoprime_row 1)),
-    one_zpow, one_mul, ← e24_def, ← e24_mul, e24_congr (Int.modEq_zero_iff_dvd.2
-      (hrN.trans (mul_dvd_mul_left _ ?_))), e24_zero]
+  rw [etaMultiplier_eq_kroneckerSym_mul_of_odd_d γ hdo, etaMultiplierExpEvenC_def,
+    kroneckerSym_mul_e24_zpow (Int.isCoprime_iff_gcd_eq_one.1 (γ.isCoprime_row 1)) hr,
+    e24_congr (Int.modEq_zero_iff_dvd.2 (hrN.trans (mul_dvd_mul_left _ ?_))), e24_zero]
   have : N ∣ (γ 0 0 + γ 1 1) * γ 1 0 - γ 0 1 * (γ 1 1 * (γ 1 0 ^ 2 - 1)) +
       3 * (γ 1 1 - 1) - 3 * γ 1 1 * γ 1 0 :=
     (((hc.mul_left _).sub (hb.mul_right _)).add (hd.mul_left _)).sub (hc.mul_left _)
-  convert this using 1
-  ring
-
-/-- The multiplier statement for odd `c > 0`, from the divisibilities of the entries. -/
-private theorem etaMultiplier_zpow_eq_one_of_c_pos_of_odd_c {N r : ℤ} {γ : SL(2, ℤ)}
-    (hpos : 0 < γ 1 0) (hodd : Odd (γ 1 0)) (hr : Even r) (hrN : 24 ∣ r * N) (hb : N ∣ γ 0 1)
-    (hc : N ∣ γ 1 0) : etaMultiplier γ ^ r = 1 := by
-  obtain ⟨m, rfl⟩ := hr.two_dvd
-  rw [etaMultiplier_eq_kroneckerSym_mul_of_c_pos_of_odd_c γ hpos hodd, mul_zpow, zpow_mul,
-    zpow_ofNat,
-    sq_intCast_kroneckerSym_eq_one (Int.isCoprime_iff_gcd_eq_one.1 (γ.isCoprime_row 1).symm),
-    one_zpow, one_mul, ← e24_def, ← e24_mul, e24_congr (Int.modEq_zero_iff_dvd.2
-      (hrN.trans (mul_dvd_mul_left _ ?_))), e24_zero]
-  have : N ∣ (γ 0 0 + γ 1 1) * γ 1 0 - γ 0 1 * (γ 1 1 * (γ 1 0 ^ 2 - 1)) - 3 * γ 1 0 :=
-    ((hc.mul_left _).sub (hb.mul_right _)).sub (hc.mul_left _)
   convert this using 1
   ring
 
@@ -229,31 +209,18 @@ theorem etaMultiplier_zpow_eq_one_of_mem_Gamma {N : ℕ} {r : ℤ} (hr : Even r)
     (hrN : 24 ∣ r * N) {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma N) :
     etaMultiplier γ ^ r = 1 := by
   obtain ⟨-, hb, hc, hd⟩ := mem_Gamma_iff_dvd.1 hγ
-  rcases Int.even_or_odd (γ 1 0) with heven | hodd
-  · exact etaMultiplier_zpow_eq_one_of_even_c heven hr hrN hb hc hd
-  rcases lt_or_gt_of_ne (fun h ↦ by simp [h] at hodd : γ 1 0 ≠ 0) with hneg | hpos
-  swap
-  · exact etaMultiplier_zpow_eq_one_of_c_pos_of_odd_c hpos hodd hr hrN hb hc
-  -- For `c < 0` pass to `-γ`, with `ε(γ) = i ε(-γ)`; here `N` is odd, so `4 ∣ r`.
-  have hpos' : 0 < (-γ) 1 0 := by simpa using hneg
-  have hodd' : Odd ((-γ) 1 0) := by simpa using hodd
-  have h := etaMultiplier_neg (-γ)
-  rw [ite_eq_left (Or.inl hpos'), neg_neg] at h
-  obtain ⟨s, rfl⟩ := hr
-  have hN : Odd (N : ℤ) := Int.not_even_iff_odd.1 fun hN ↦
-    Int.not_even_iff_odd.2 hodd (hN.two_dvd.trans hc |> even_iff_two_dvd.2)
-  have hs : Even s := by
-    have h2 : 2 ∣ s * N := by
-      obtain ⟨t, ht⟩ := hrN
-      exact ⟨6 * t, by linarith⟩
-    rcases Int.even_mul.1 (even_iff_two_dvd.2 h2) with hs | hN'
-    · exact hs
-    · exact absurd hN' (Int.not_even_iff_odd.2 hN)
-  rw [h, mul_zpow, etaMultiplier_zpow_eq_one_of_c_pos_of_odd_c hpos' hodd' ⟨s, rfl⟩ hrN
-    (by simpa using hb) (by simpa using hc), mul_one]
-  obtain ⟨u, rfl⟩ := hs
-  rw [show u + u + (u + u) = 4 * u by ring, zpow_mul, show I ^ (4 : ℤ) = 1 by norm_num,
-    one_zpow]
+  rcases Int.even_or_odd (γ 1 1) with hde | hdo
+  · have hco : Odd (γ 1 0) := Int.not_even_iff_odd.1 fun hce ↦ by
+      have := (γ.isCoprime_row 1).isUnit_of_dvd' (even_iff_two_dvd.1 hce) (even_iff_two_dvd.1 hde)
+      norm_num [Int.isUnit_iff] at this
+    obtain ⟨m, rfl⟩ := hr.two_dvd
+    rw [zpow_mul, zpow_ofNat, etaMultiplier_sq_eq_exp_of_odd_c γ hco, exp_pi_mul_I_mul_div_six,
+      ← e24_mul, e24_congr (Int.modEq_zero_iff_dvd.2 (hrN.trans ?_)), e24_zero]
+    have hdiv : (N : ℤ) ∣ γ 0 1 * γ 1 1 * (1 - γ 1 0 ^ 2) + γ 1 0 * (γ 0 0 + γ 1 1 - 3) :=
+      ((hb.mul_right _).mul_right _).add (hc.mul_right _)
+    rw [mul_comm (2 : ℤ) m, mul_assoc m 2]
+    exact mul_dvd_mul_left m (mul_dvd_mul_left 2 hdiv)
+  · exact etaMultiplier_zpow_eq_one_of_odd_d hdo hr hrN hb hc hd
 
 /-! ### Invariance of even powers of `η` -/
 
@@ -322,7 +289,7 @@ example : etaMultiplier (T ^ (6 : ℤ)) ^ 2 = -1 := by
 survives an odd power. -/
 example :
     etaMultiplier (.mk !![113, 80; 24, 17] (by norm_num [Matrix.det_fin_two_of])) ^ 3 = -1 := by
-  rw [etaMultiplier_eq_kroneckerSym_mul_of_even_c _ (by decide)]
+  rw [etaMultiplier_eq_kroneckerSym_mul_of_odd_d _ (by decide), etaMultiplierExpEvenC_def, e24_def]
   simp only [Matrix.SpecialLinearGroup.coe_mk, Matrix.of_apply, Matrix.cons_val',
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one]
   have hk : kroneckerSym 24 17 = -1 := by

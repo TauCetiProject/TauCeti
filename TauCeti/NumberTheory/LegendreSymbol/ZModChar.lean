@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 import TauCeti.Data.ZMod.Divisibility
+import TauCeti.Data.ZMod.Units
 
 /-!
 # Parity and vanishing of the characters `χ₄` and `χ₈`
@@ -23,6 +24,11 @@ zeros of `χ₈`, and the formula `χ₈ a = (-1) ^ ((a² - 1) / 8)` for odd int
 * `ZMod.χ₄_two_mul_add_one`: `χ₄ (2 v + 1) = (-1) ^ v`.
 * `ZMod.χ₄_natCast_eq_neg_of_dvd_add`, `ZMod.χ₈_natCast_eq_of_dvd_add`: the same statements for
   natural numbers `b`, `b'` with `4 ∣ b + b'`, respectively `8 ∣ b + b'`.
+* `ZMod.χ₈_natAbs`: `χ₈ |b| = χ₈ b` for `b : ℤ`.
+* `ZMod.χ₄_intCast_sq`, `ZMod.χ₄_natCast_mul_self`: `χ₄ a ^ 2 = 1` for odd `a`.
+* `ZMod.sq_intCast_χ₄_eq_one`: for odd `a : ℤ`, `((χ₄ a : ℤ) : R) ^ 2 = 1` in any ring.
+* `ZMod.inv_intCast_χ₄`: `((χ₄ a : ℤ) : R)⁻¹ = (χ₄ a : ℤ)` in any division ring, for every integer
+  `a`.
 * `ZMod.int_mul_χ₄_modEq_one`: sign-normalizing an odd integer gives `1` modulo `4`.
 * `ZMod.χ₈_intCast_eq_zero_iff`: `χ₈ a = 0` exactly when `a` is even.
 * `ZMod.χ₈_intCast_eq_negOnePow`: `χ₈ a = (-1) ^ ((a² - 1) / 8)` for odd `a`.
@@ -50,16 +56,39 @@ theorem χ₄_natCast_eq_neg_of_dvd_add {b b' : ℕ} (h : 4 ∣ b + b') : χ₄ 
 theorem χ₈_natCast_eq_of_dvd_add {b b' : ℕ} (h : 8 ∣ b + b') : χ₈ b' = χ₈ b := by
   rw [natCast_eq_neg_of_dvd_add h, χ₈_neg]
 
+/-- Since `χ₈` is even, `χ₈ |b| = χ₈ b` for every integer `b`. -/
+theorem χ₈_natAbs (b : ℤ) : χ₈ (b.natAbs : ZMod 8) = χ₈ b := by
+  rcases Int.natAbs_eq b with h | h
+  · rw [← Int.cast_natCast, ← h]
+  · rw [← Int.cast_natCast, ← neg_eq_iff_eq_neg.mpr h, Int.cast_neg, χ₈_neg]
+
 /-- The first supplement at `2 v + 1`: `χ₄ (2 v + 1) = (-1) ^ v`. -/
 theorem χ₄_two_mul_add_one (v : ℕ) : χ₄ ((2 * v + 1 : ℕ) : ZMod 4) = (-1) ^ v := by
   rw [χ₄_eq_neg_one_pow (Nat.odd_iff.mp (odd_two_mul_add_one v)),
     show (2 * v + 1) / 2 = v by omega]
 
+/-- For odd `a : ℤ`, `χ₄ a ^ 2 = 1`. -/
+theorem χ₄_intCast_sq {a : ℤ} (ha : Odd a) : χ₄ a ^ 2 = 1 := by
+  have hu : IsUnit (a : ZMod 4) := by simpa using ZMod.isUnit_intCast_two_pow_of_odd 2 ha
+  rw [← χ₄.pow_apply' two_ne_zero, isQuadratic_χ₄.sq_eq_one, MulChar.one_apply hu]
+
 /-- For odd `a`, `χ₄ a * χ₄ a = 1`. -/
 theorem χ₄_natCast_mul_self {a : ℕ} (ha : Odd a) : χ₄ a * χ₄ a = 1 := by
-  rcases Nat.odd_mod_four_iff.mp (Nat.odd_iff.mp ha) with h | h
-  · rw [χ₄_nat_one_mod_four h, one_mul]
-  · rw [χ₄_nat_three_mod_four h, neg_one_mul, neg_neg]
+  simpa [pow_two] using χ₄_intCast_sq ha.natCast
+
+/-- For odd `a : ℤ`, the cast `((χ₄ a : ℤ) : R)` in any ring squares to `1`. -/
+theorem sq_intCast_χ₄_eq_one {R : Type*} [Ring R] {a : ℤ} (ha : Odd a) :
+    ((χ₄ a : ℤ) : R) ^ 2 = 1 := by
+  rw [← Int.cast_pow, χ₄_intCast_sq ha, Int.cast_one]
+
+/-- The cast `((χ₄ a : ℤ) : R)` in any division ring equals its own inverse (taking values in
+`{-1, 0, 1}`). -/
+theorem inv_intCast_χ₄ {R : Type*} [DivisionRing R] (a : ℤ) :
+    ((χ₄ a : ℤ) : R)⁻¹ = (χ₄ a : ℤ) := by
+  rcases Int.even_or_odd a with ha | ha
+  · rw [χ₄_int_eq_if_mod_four, ite_eq_left (Int.even_iff.mp ha)]
+    simp
+  · exact inv_eq_of_mul_eq_one_left (by rw [← sq, sq_intCast_χ₄_eq_one ha])
 
 /-- Multiplying an odd integer by its `χ₄` value gives its unique sign choice congruent to
 `1` modulo `4`. -/
