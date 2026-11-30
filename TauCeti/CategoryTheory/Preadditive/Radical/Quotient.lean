@@ -68,7 +68,7 @@ its positivity exactly when an irreducible morphism exists.
 * `TauCeti.irreducibleMorphismSpaceCongr`: the `k`-linear equivalence induced by a pair of
   isomorphisms of the source and the target.
 * `CategoryTheory.Equivalence.irreducibleMorphismSpaceEquiv`: the `k`-linear equivalence induced
-  by a `k`-linear equivalence of categories.
+  by an additive, `k`-linear equivalence of categories.
 
 ## Main results
 
@@ -438,8 +438,9 @@ private theorem jacobsonRadicalSqSubmodule_map_homLinearEquiv (X Y : C) :
     ← e.jacobsonRadicalIdeal_pow_comap 2, MorphismIdeal.mem_comap_hom]
   simp only [Functor.homLinearEquiv_symm_apply, Functor.map_preimage]
 
-/-- A linear equivalence of categories induces a linear equivalence on spaces of irreducible
-morphisms. Its action is induced by mapping the radical morphisms that represent the classes.
+/-- An additive, `k`-linear equivalence of categories induces a linear equivalence on spaces of
+irreducible morphisms. Its action is induced by mapping the radical morphisms that represent the
+classes.
 
 The functor preserves and reflects radical morphisms
 (`CategoryTheory.Functor.map_mem_jacobsonRadical_iff`). The induced map on classes is

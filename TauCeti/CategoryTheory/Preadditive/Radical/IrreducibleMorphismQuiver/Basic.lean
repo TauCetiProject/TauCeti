@@ -36,8 +36,9 @@ Auslander–Reiten quiver. Over other fields the arrows index a basis over the g
 over the residue division rings, so the valuations of the Auslander–Reiten quiver are not
 recorded.
 
-Let `E : C ≌ D` be an equivalence that identifies object properties `P` and `P'`, with `P'`
-closed under isomorphisms. Then `E` identifies the vertices of the two quivers
+Let `C` and `D` be preadditive categories with binary biproducts, and let `E : C ≌ D` be an
+equivalence that identifies object properties `P` and `P'`, with `P'` closed under isomorphisms.
+Then `E` identifies the vertices of the two quivers
 (`CategoryTheory.Equivalence.irreducibleMorphismQuiverVertexEquiv`), and if `E` is `k`-linear over
 the division ring `k`, corresponding pairs of vertices are joined by arrow sets of the same
 cardinality (`CategoryTheory.Equivalence.lift_mk_arrows_irreducibleMorphismQuiverVertexEquiv`,
@@ -183,15 +184,16 @@ theorem mk_arrows_of {M N : C} (hM : P M) (hI : Indecomposable M)
 that space is infinite-dimensional. -/
 theorem card_arrows (a b : IrreducibleMorphismQuiver k P) :
     Nat.card (a ⟶ b) =
-      Module.finrank k (irreducibleMorphismSpace k a.representative b.representative) :=
-  congrArg Cardinal.toNat (mk_arrows a b)
+      Module.finrank k (irreducibleMorphismSpace k a.representative b.representative) := by
+  simpa only [Cardinal.toNat_mk, Module.finrank] using congrArg Cardinal.toNat (mk_arrows a b)
 
 /-- The arrow count can be computed on any representatives of the two classes. -/
 theorem card_arrows_of {M N : C} (hM : P M) (hI : Indecomposable M)
     (hN : P N) (hJ : Indecomposable N) :
     Nat.card (of k hM hI ⟶ of k hN hJ) =
-      Module.finrank k (irreducibleMorphismSpace k M N) :=
-  congrArg Cardinal.toNat (mk_arrows_of hM hI hN hJ)
+      Module.finrank k (irreducibleMorphismSpace k M N) := by
+  simpa only [Cardinal.toNat_mk, Module.finrank] using
+    congrArg Cardinal.toNat (mk_arrows_of hM hI hN hJ)
 
 /-- There is an arrow between two vertices exactly when the irreducible morphism space between
 their representatives is nonzero. -/
@@ -237,7 +239,8 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
   {P : ObjectProperty C} {P' : ObjectProperty D} [P'.IsClosedUnderIsomorphisms]
   (E : C ≌ D) (k : Type w) (h : ∀ M : C, P' (E.functor.obj M) ↔ P M)
 
-/-- Let `P'` be closed under isomorphisms. An equivalence of categories that identifies the
+/-- Let the categories be preadditive with binary biproducts, and let `P'` be closed under
+isomorphisms. An equivalence of categories that identifies the
 object properties `P` and `P'` identifies the vertices of their quivers of irreducible morphisms:
 the isomorphism class of an indecomposable object `M` is sent to the isomorphism class of its
 image. -/
@@ -289,7 +292,6 @@ theorem card_arrows_irreducibleMorphismQuiverVertexEquiv (a b : IrreducibleMorph
     Nat.card (E.irreducibleMorphismQuiverVertexEquiv k h a ⟶
         E.irreducibleMorphismQuiverVertexEquiv k h b) = Nat.card (a ⟶ b) := by
   have hc := congrArg Cardinal.toNat (E.lift_mk_arrows_irreducibleMorphismQuiverVertexEquiv k h a b)
-  rw [Cardinal.toNat_lift, Cardinal.toNat_lift] at hc
-  exact hc
+  simpa only [Cardinal.toNat_lift, Cardinal.toNat_mk] using hc
 
 end CategoryTheory.Equivalence
