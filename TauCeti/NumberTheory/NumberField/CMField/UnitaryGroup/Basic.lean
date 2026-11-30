@@ -196,6 +196,16 @@ theorem _root_.IsDedekindDomain.FiniteAdeleRing.map_proj_conjPlace_star_inv (x :
     Units.coe_star, star_apply]
   exact FiniteAdeleRing.star_apply_conjPlace _ w
 
+/-- If `x ∈ GL_n(𝔸_f)` has component `1` at a finite place `w`, then `star x` has component `1` at
+the conjugate place `conj w`. -/
+theorem _root_.IsDedekindDomain.FiniteAdeleRing.map_proj_conjPlace_star_eq_one {x : GL ι 𝔸ᶠ[E]}
+    {w : HeightOneSpectrum (𝓞 E)}
+    (hx : GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E) x = 1) :
+    GeneralLinearGroup.map (FiniteAdeleRing.proj E w.conjPlace :
+      _ →+* w.conjPlace.adicCompletion E) (star x) = 1 := by
+  rw [← _root_.inv_inj, ← map_inv, FiniteAdeleRing.map_proj_conjPlace_star_inv, hx, map_one,
+    map_one, inv_one]
+
 /-- **Components at conjugate places.** For `g ∈ G_f` and a finite place `w` with conjugate
 `conj w` (`conjPlace`), the component `g_{conj w}` is the inverse transpose of the image of `g_w`
 under the isomorphism `σ : E_w ≃ E_{conj w}` extending the conjugation of `E`:
@@ -398,6 +408,17 @@ theorem integralAdelicUnitaryGroup.coe_ofMulStarInv {y : GL ι 𝔸ᶠ[E]}
         GL ι 𝔸ᶠ[E]) =
       y * (star y)⁻¹ :=
   (rfl)
+
+/-- The component at `u` of `ofMulStarInv hy hcomm` is `y_u * (star y)_u⁻¹`. -/
+@[simp]
+theorem integralAdelicUnitaryGroup.proj_ofMulStarInv {y : GL ι 𝔸ᶠ[E]}
+    (hy : y ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range)
+    (hcomm : Commute y (star y)) (u : HeightOneSpectrum (𝓞 E)) :
+    finiteAdelicUnitaryGroup.proj E ι u (integralAdelicUnitaryGroup.ofMulStarInv hy hcomm) =
+      GeneralLinearGroup.map (FiniteAdeleRing.proj E u : _ →+* u.adicCompletion E) y *
+        (GeneralLinearGroup.map
+          (FiniteAdeleRing.proj E u : _ →+* u.adicCompletion E) (star y))⁻¹ := by
+  rw [finiteAdelicUnitaryGroup.proj_eq_map, coe_ofMulStarInv, map_mul, map_inv]
 
 variable (E ι) in
 /-- `K₀` is open in `G_f`: it is the preimage of `GL_n(Ô)`, which is open in `GL_n(𝔸_f)`. -/

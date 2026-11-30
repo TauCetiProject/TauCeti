@@ -96,8 +96,7 @@ theorem map_proj_star_ofAdicCompletionGL_of_ne {u w : HeightOneSpectrum (𝓞 E)
       (star (ofAdicCompletionGL E w g)) = 1 := by
   obtain ⟨v, rfl⟩ : ∃ v, u = v.conjPlace := ⟨u.conjPlace, (conjPlace_conjPlace u).symm⟩
   have hv : v ≠ w := fun hvw ↦ h (hvw ▸ rfl)
-  rw [← _root_.inv_inj, ← map_inv, map_proj_conjPlace_star_inv,
-    map_proj_ofAdicCompletionGL_of_ne hv, map_one, map_one, inv_one]
+  exact map_proj_conjPlace_star_eq_one (map_proj_ofAdicCompletionGL_of_ne hv g)
 
 /-- At a split place `w`, the element of `GL_n(𝔸_f)` with component `a` at `w` and `1` elsewhere
 commutes with the adjoint of the element with component `b` at `w` and `1` elsewhere, which is
@@ -264,8 +263,8 @@ theorem exists_mem_supportedOn_integralProj_eq {σ : Type*}
         (star y) = 1 := by
     obtain ⟨v, rfl⟩ : ∃ v, u = v.conjPlace := ⟨u.conjPlace, (conjPlace_conjPlace u).symm⟩
     have hv : ∀ i, w i ≠ v := fun i h ↦ hu i (h ▸ rfl)
-    rw [← _root_.inv_inj, ← map_inv, FiniteAdeleRing.map_proj_conjPlace_star_inv,
-      FiniteAdeleRing.map_proj_ofLocalIntegralGL, hf_ne hv, map_one, map_one, map_one, inv_one]
+    exact FiniteAdeleRing.map_proj_conjPlace_star_eq_one <| by
+      rw [FiniteAdeleRing.map_proj_ofLocalIntegralGL, hf_ne hv, map_one]
   have hcomm : Commute y (star y) :=
     FiniteAdeleRing.commute_of_forall_map_proj_eq_one_or fun u ↦ by
       by_cases h : ∃ i, w i = u
@@ -278,12 +277,10 @@ theorem exists_mem_supportedOn_integralProj_eq {σ : Type*}
   · refine mem_supportedOn_iff.2 fun u hu ↦ ?_
     have hw_ne : ∀ i, w i ≠ u := fun i h ↦ hu (Set.mem_iUnion.2 ⟨i, by simp [h]⟩)
     have hwc_ne : ∀ i, (w i).conjPlace ≠ u := fun i h ↦ hu (Set.mem_iUnion.2 ⟨i, by simp [h]⟩)
-    rw [proj_eq_map, coe_ofMulStarInv, map_mul, map_inv,
-      FiniteAdeleRing.map_proj_ofLocalIntegralGL, hf_ne hw_ne, map_one, hstar_proj hwc_ne,
-      inv_one, mul_one]
-  · rw [integralProj_eq_iff, proj_eq_map, coe_ofMulStarInv, map_mul, map_inv,
-      FiniteAdeleRing.map_proj_ofLocalIntegralGL, hf_w i, hstar_proj fun j ↦ hconj j i,
-      inv_one, mul_one]
+    rw [proj_ofMulStarInv, FiniteAdeleRing.map_proj_ofLocalIntegralGL, hf_ne hw_ne, map_one,
+      hstar_proj hwc_ne, inv_one, mul_one]
+  · rw [integralProj_eq_iff, proj_ofMulStarInv, FiniteAdeleRing.map_proj_ofLocalIntegralGL,
+      hf_w i, hstar_proj fun j ↦ hconj j i, inv_one, mul_one]
 
 end integralAdelicUnitaryGroup
 
