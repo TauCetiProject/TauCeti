@@ -672,6 +672,16 @@ theorem neg_one_pow_card_filter_lt_mul_insert_insert {α R : Type*} [LinearOrder
     simp only [filter_insert, hji, hji.not_gt, ↓reduceIte, card_insert_of_notMem hj', pow_succ]
     simp [← pow_add, add_comm]
 
+/-- **The Koszul signs of the two elements of a two-element ordered finset cancel**: no element lies
+below the smaller one and one lies below the larger, so the signed sum
+`∑ i ∈ s, (-1) ^ #{j ∈ s | j < i} • x` is `x - x = 0`. -/
+theorem sum_neg_one_pow_card_filter_lt_zsmul_eq_zero_of_card_eq_two {α M : Type*} [LinearOrder α]
+    [AddCommGroup M] {s : Finset α} (hs : s.card = 2) (x : M) :
+    ∑ i ∈ s, (-1 : ℤ) ^ ({j ∈ s | j < i}).card • x = 0 := by
+  obtain ⟨a, b, hab, rfl⟩ := card_eq_two.1 hs
+  rw [sum_pair hab, filter_insert, filter_insert]
+  rcases hab.lt_or_gt with h | h <;> simp [h, h.not_gt, filter_singleton]
+
 /-- Splitting a finset of a linear order at one of its elements: the elements below it and the
 elements above it account for all the others. -/
 theorem card_filter_lt_add_card_filter_gt_add_one {α : Type*} [LinearOrder α] {s : Finset α} {t : α}
