@@ -10,8 +10,10 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 import Mathlib.Algebra.Field.Shrink
 import Mathlib.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 import TauCeti.Algebra.Algebra.Equiv
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.Algebra.Algebra.Hom.Rat
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.RepNorm
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.GaloisModule
 import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacewiseCohomology
@@ -138,17 +140,6 @@ private theorem exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff_gal {K
     simpa only [π, i, map_div, toFiniteIdele_smul, IdeleGroup.toFiniteIdele_ofFiniteIdele] using
       congrArg π hy
 
-/-- Reindexing a product over a finite cyclic group by `Finset.range (orderOf g)`. -/
-private theorem prod_eq_prod_range_orderOf {G M : Type*} [Group G] [Fintype G] [CommMonoid M]
-    {g : G} (hg : ∀ τ : G, τ ∈ Subgroup.zpowers g) (f : G → M) :
-    ∏ τ : G, f τ = ∏ i ∈ Finset.range (orderOf g), f (g ^ i) := by
-  let eG : Fin (orderOf g) ≃ G :=
-    (finEquivZPowers (isOfFinOrder_of_finite g)).trans (Equiv.subtypeUnivEquiv hg)
-  rw [← Fintype.prod_equiv eG (fun i : Fin (orderOf g) ↦ f (g ^ (i : ℕ))) _
-      (fun i ↦ by simp only [eG, Equiv.trans_apply, finEquivZPowers_apply,
-        Equiv.subtypeUnivEquiv_apply]),
-    Fin.prod_univ_eq_prod_range (fun i : ℕ ↦ f (g ^ i))]
-
 end TauCeti.GlobalNumberFields
 
 namespace RingEquiv
@@ -162,13 +153,11 @@ private theorem exists_isUnit_mul_finiteAdeleEquiv_eq_aux {L : Type} [Field L] [
     (hu : ∏ i ∈ Finset.range (orderOf σ), finiteAdeleEquiv L L (σ ^ i) u = 1) :
     ∃ c : FiniteAdeleRing (𝓞 L) L, IsUnit c ∧ u * finiteAdeleEquiv L L σ c = c := by
   classical
-  have hord_rat : orderOf σ = orderOf σ.toRatAlgEquiv := by
-    rw [← AlgEquiv.orderOf_toRingEquiv σ.toRatAlgEquiv, RingEquiv.toRingEquiv_toRatAlgEquiv]
   have hu_unit : IsUnit u := by
     have hprod_unit : IsUnit (∏ i ∈ Finset.range (orderOf σ), finiteAdeleEquiv L L (σ ^ i) u) := by
       rw [hu]; exact isUnit_one
-    have h0 := (IsUnit.prod_iff.mp hprod_unit) 0
-      (Finset.mem_range.mpr (hord_rat ▸ (isOfFinOrder_of_finite σ.toRatAlgEquiv).orderOf_pos))
+    have h0 := (IsUnit.prod_iff.mp hprod_unit) 0 (Finset.mem_range.mpr
+      (RingEquiv.orderOf_toRatAlgEquiv σ ▸ (isOfFinOrder_of_finite σ.toRatAlgEquiv).orderOf_pos))
     simpa only [pow_zero, RingAut.one_eq_refl, finiteAdeleEquiv_refl, RingEquiv.refl_apply] using h0
   let K : IntermediateField ℚ L := IntermediateField.fixedField (Subgroup.zpowers σ.toRatAlgEquiv)
   have : NumberField K := NumberField.of_intermediateField K
@@ -177,22 +166,18 @@ private theorem exists_isUnit_mul_finiteAdeleEquiv_eq_aux {L : Type} [Field L] [
   have hg_eq : g.toRingEquiv = σ := RingEquiv.ext fun x ↦ AlgEquiv.toFixedFieldAlgEquiv_apply _ x
   have hg : ∀ τ : Gal(L/K), τ ∈ Subgroup.zpowers g := fun τ ↦ by
     rw [AlgEquiv.zpowers_toFixedFieldAlgEquiv_eq_top]; trivial
-  have hcoe (τ : Gal(L/K)) (a : (FiniteAdeleRing (𝓞 L) L)ˣ) :
-      ((Units.map (finiteAdeleGaloisAction K L τ : _ →* _) a : (FiniteAdeleRing (𝓞 L) L)ˣ) :
-        FiniteAdeleRing (𝓞 L) L) = finiteAdeleEquiv L L τ.toRingEquiv a := by
-    rw [Units.coe_map, MonoidHom.coe_ofClass, finiteAdeleGaloisAction_apply]
   have hnorm : ∏ τ : Gal(L/K),
       Units.map (finiteAdeleGaloisAction K L τ :
         FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) hu_unit.unit = 1 := by
-    rw [prod_eq_prod_range_orderOf hg]
+    rw [← TauCeti.prod_range_orderOf_eq_prod g hg]
     apply Units.ext
     rw [Units.coe_prod, Units.val_one]
-    simpa only [hcoe, AlgEquiv.toRingEquiv_pow, hg_eq, (AlgEquiv.orderOf_toRingEquiv g).symm,
-      IsUnit.unit_spec] using hu
+    simpa only [coe_map_finiteAdeleGaloisAction, AlgEquiv.toRingEquiv_pow, hg_eq,
+      (AlgEquiv.orderOf_toRingEquiv g).symm, IsUnit.unit_spec] using hu
   obtain ⟨y, hy⟩ :=
     (exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff_gal hg hu_unit.unit).mpr hnorm
   refine ⟨y, y.isUnit, ?_⟩
-  simpa only [Units.val_mul, hcoe, hg_eq, IsUnit.unit_spec] using
+  simpa only [Units.val_mul, coe_map_finiteAdeleGaloisAction, hg_eq, IsUnit.unit_spec] using
     congrArg Units.val (eq_mul_of_div_eq hy).symm
 
 /-- **Hilbert's Theorem 90 for finite ideles along a single automorphism.** If `L` is a number
@@ -220,8 +205,7 @@ theorem exists_isUnit_mul_finiteAdeleEquiv_eq {L : Type*} [Field L] [NumberField
     rw [← RingEquiv.trans_apply, finiteAdeleEquiv_trans, hring, ← finiteAdeleEquiv_trans,
       RingEquiv.trans_apply]
   have hord : orderOf σ₀ = orderOf σ := by
-    rw [AlgEquiv.orderOf_toRingEquiv, MulEquiv.orderOf_eq, ← AlgEquiv.orderOf_toRingEquiv,
-      RingEquiv.toRingEquiv_toRatAlgEquiv]
+    rw [AlgEquiv.orderOf_toRingEquiv, MulEquiv.orderOf_eq, RingEquiv.orderOf_toRatAlgEquiv]
   have hu₀ : ∏ i ∈ Finset.range (orderOf σ₀), finiteAdeleEquiv L₀ L₀ (σ₀ ^ i) u₀ = 1 := by
     rw [hord, ← map_one (finiteAdeleEquiv L L₀ e.symm), ← hu, map_prod]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
@@ -264,8 +248,8 @@ theorem exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff {K L : Type*} 
           FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L)
           (y / Units.map (finiteAdeleGaloisAction K L σ : _ →* _) y) = f i / f (i + 1) := by
       rw [map_div]; congr 1; apply Units.ext
-      simp only [f, Units.coe_map, MonoidHom.coe_ofClass]
-      rw [← RingAut.mul_apply, ← map_mul, ← pow_succ]
+      simp only [f, coe_map_finiteAdeleGaloisAction]
+      rw [← RingEquiv.trans_apply, finiteAdeleEquiv_trans, ← AlgEquiv.toRingEquiv_mul, ← pow_succ]
     rw [Finset.prod_congr rfl fun i _ ↦ hterm i, Finset.prod_range_div']
     simp only [f, pow_zero, pow_orderOf_eq_one, map_one, div_self']
   · intro hx
@@ -273,11 +257,10 @@ theorem exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff {K L : Type*} 
         finiteAdeleEquiv L L (σ.toRingEquiv ^ i) (x : FiniteAdeleRing (𝓞 L) L) = 1 := by
       have h := congrArg Units.val hx
       rw [Units.coe_prod, Units.val_one] at h
-      simpa only [AlgEquiv.orderOf_toRingEquiv, Units.coe_map, MonoidHom.coe_ofClass,
-        finiteAdeleGaloisAction_apply, AlgEquiv.toRingEquiv_pow] using h
+      simpa only [AlgEquiv.orderOf_toRingEquiv, coe_map_finiteAdeleGaloisAction,
+        AlgEquiv.toRingEquiv_pow] using h
     obtain ⟨c, hc_unit, hc⟩ := σ.toRingEquiv.exists_isUnit_mul_finiteAdeleEquiv_eq hval
     refine ⟨hc_unit.unit, div_eq_iff_eq_mul.mpr (Units.ext ?_)⟩
-    simpa only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, finiteAdeleGaloisAction_apply,
-      IsUnit.unit_spec] using hc.symm
+    simpa only [Units.val_mul, coe_map_finiteAdeleGaloisAction, IsUnit.unit_spec] using hc.symm
 
 end AlgEquiv

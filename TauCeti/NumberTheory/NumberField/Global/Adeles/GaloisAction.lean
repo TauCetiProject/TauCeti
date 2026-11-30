@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
-import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
@@ -384,6 +383,16 @@ theorem finiteAdeleGaloisAction_apply (σ : L ≃ₐ[K] L) (a : FiniteAdeleRing 
     finiteAdeleGaloisAction K L σ a = finiteAdeleEquiv L L σ.toRingEquiv a :=
   (rfl)
 
+/-- The underlying finite adele of a finite idele mapped by `finiteAdeleGaloisAction` is given by
+`finiteAdeleEquiv`. -/
+@[simp]
+theorem coe_map_finiteAdeleGaloisAction (σ : L ≃ₐ[K] L) (a : (FiniteAdeleRing (𝓞 L) L)ˣ) :
+    ((Units.map (finiteAdeleGaloisAction K L σ :
+        FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) a :
+      (FiniteAdeleRing (𝓞 L) L)ˣ) : FiniteAdeleRing (𝓞 L) L) =
+      finiteAdeleEquiv L L σ.toRingEquiv a :=
+  (rfl)
+
 /-- A power of finite-adele transport along a field automorphism equals transport along the
 corresponding power of the automorphism. Adapted from `New.adeleMap_gal_pow` in
 `grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean` of `grh-lean`
@@ -391,12 +400,11 @@ corresponding power of the automorphism. Adapted from `New.adeleMap_gal_pow` in
 @[simp]
 theorem finiteAdeleEquiv_pow (σ : L ≃+* L) (i : ℕ) :
     (finiteAdeleEquiv L L σ) ^ i = finiteAdeleEquiv L L (σ ^ i) := by
-  have hbase : finiteAdeleGaloisAction ℚ L σ.toRatAlgEquiv = finiteAdeleEquiv L L σ :=
-    RingEquiv.ext fun a ↦ by rw [finiteAdeleGaloisAction_apply, RingEquiv.toRingEquiv_toRatAlgEquiv]
-  rw [← hbase, ← map_pow]
-  exact RingEquiv.ext fun a ↦ by
-    rw [finiteAdeleGaloisAction_apply, AlgEquiv.toRingEquiv_pow,
-      RingEquiv.toRingEquiv_toRatAlgEquiv]
+  induction i with
+  | zero => exact (finiteAdeleEquiv_refl L).symm
+  | succ i ih =>
+    rw [pow_succ, pow_succ, ih]
+    exact finiteAdeleEquiv_trans L L L σ (σ ^ i)
 
 /-- The Galois action on finite adeles extends the action on the diagonally embedded number
 field. -/
