@@ -30,6 +30,9 @@ of a threshold rounding.
 a linearly ordered commutative ring: the product of the absolute values is the product times `-1`
 to the number of negative factors.
 
+`Finset.mul_eq_zero_of_sum_mul_sq_eq_zero`: if a sum `∑ i ∈ s, w i * c i ^ 2` with nonnegative
+weights vanishes, then every product `w i * c i` vanishes.
+
 `TauCeti.eq_zero_of_sum_mul_self_le`: in a linearly ordered ring, a sum of squares that is at most
 one of its terms has every other term zero, as all the other squares are nonnegative; this is how
 a vector of integers of norm `1` is seen to be `±` a basis vector.
@@ -52,6 +55,35 @@ not necessarily associative ring with monotone addition satisfying `c * f k ≤ 
 public section
 
 namespace Finset
+
+/-- The product of `1 + a i` bounds one plus the sum of the nonnegative terms `a i`. -/
+theorem one_add_sum_le_prod {ι R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
+    (t : Finset ι) (a : ι → R) (ha : ∀ i ∈ t, 0 ≤ a i) :
+    1 + ∑ i ∈ t, a i ≤ ∏ i ∈ t, (1 + a i) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert i t hi ih =>
+    have hi₀ := ha i (mem_insert_self i t)
+    have ht (k) (hk : k ∈ t) := ha k (mem_insert_of_mem hk)
+    rw [prod_insert hi, sum_insert hi, ← add_assoc]
+    calc
+      _ ≤ (1 + a i) + (1 + a i) * ∑ k ∈ t, a k := by
+        rw [add_mul, one_mul]
+        exact add_le_add_right (le_add_of_nonneg_right (mul_nonneg hi₀ (sum_nonneg ht))) _
+      _ = (1 + a i) * (1 + ∑ k ∈ t, a k) := by rw [mul_add, mul_one]
+      _ ≤ _ := mul_le_mul_of_nonneg_left (ih ht) (add_nonneg zero_le_one hi₀)
+
+/-- If a sum `∑ i ∈ s, w i * c i ^ 2` with nonnegative weights vanishes, then every product
+`w i * c i` vanishes. -/
+theorem mul_eq_zero_of_sum_mul_sq_eq_zero {ι R : Type*} [Semiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [ExistsAddOfLE R] {s : Finset ι} {w c : ι → R}
+    (hw : ∀ i ∈ s, 0 ≤ w i) (h : ∑ i ∈ s, w i * c i ^ 2 = 0) : ∀ i ∈ s, w i * c i = 0 := by
+  intro i hi
+  rcases mul_eq_zero.1 ((sum_eq_zero_iff_of_nonneg fun j hj ↦
+      mul_nonneg (hw j hj) (sq_nonneg _)).1 h i hi) with h0 | h0
+  · rw [h0, zero_mul]
+  · rw [pow_eq_zero_iff two_ne_zero |>.1 h0, mul_zero]
 
 /-- The sum of squares of nonnegative elements is at most their sum times a common
 upper bound. -/

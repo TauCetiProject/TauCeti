@@ -50,18 +50,14 @@ theorem finite_primitiveCharactersWithBoxZero (Q σ H : ℝ) :
 /-- Odd primes for which a coprime Legendre twist of some base character in `Ξ` has a zero
 in the box `σ < Re s`, `|Im s| ≤ H`. -/
 def legendreTwistBadPrimes (Ξ : Set PrimitiveDirichletCharacter) (σ H : ℝ) : Set ℕ :=
-  {p | ∃ hp : p.Prime, ∃ hp₂ : p ≠ 2,
-    letI : Fact p.Prime := ⟨hp⟩
-    ∃ ξ ∈ Ξ, ∃ hc : (ξ.level : ℕ).Coprime p,
-      ∃ s : ℂ, σ < s.re ∧ |s.im| ≤ H ∧ (ξ.legendreTwist p hp₂ hc).character.LFunction s = 0}
+  {p | ∃ hp : p.Prime, p ≠ 2 ∧ ∃ ξ ∈ Ξ, (ξ.level : ℕ).Coprime p ∧
+    ∃ s : ℂ, σ < s.re ∧ |s.im| ≤ H ∧ (ξ.legendreTwist hp).character.LFunction s = 0}
 
 /-- Membership in the set of odd primes with a coprime twist having a zero in the box. -/
 @[simp] theorem mem_legendreTwistBadPrimes_iff {Ξ : Set PrimitiveDirichletCharacter}
     {σ H : ℝ} {p : ℕ} : p ∈ legendreTwistBadPrimes Ξ σ H ↔
-      ∃ hp : p.Prime, ∃ hp₂ : p ≠ 2,
-        letI : Fact p.Prime := ⟨hp⟩
-        ∃ ξ ∈ Ξ, ∃ hc : (ξ.level : ℕ).Coprime p,
-          ∃ s : ℂ, σ < s.re ∧ |s.im| ≤ H ∧ (ξ.legendreTwist p hp₂ hc).character.LFunction s = 0 :=
+      ∃ hp : p.Prime, p ≠ 2 ∧ ∃ ξ ∈ Ξ, (ξ.level : ℕ).Coprime p ∧
+        ∃ s : ℂ, σ < s.re ∧ |s.im| ≤ H ∧ (ξ.legendreTwist hp).character.LFunction s = 0 :=
   Iff.rfl
 
 /-- For primes in a window between `F` and `U`, the number of bad primes for a family of
@@ -77,15 +73,14 @@ theorem ncard_legendreTwistBadPrimes_le {Ξ : Set PrimitiveDirichletCharacter}
   have hsub : P ∩ legendreTwistBadPrimes Ξ σ H ⊆ primeOf '' S := by
     rintro p ⟨hmem, hbad⟩
     obtain ⟨hp, hp₂, ξ, hξ, hc, s, hs, him, hz⟩ := mem_legendreTwistBadPrimes_iff.mp hbad
-    let : Fact p.Prime := ⟨hp⟩
-    let ψ := ξ.legendreTwist p hp₂ hc
+    let ψ := ξ.legendreTwist hp
     have hF := hΞ ξ hξ
     obtain ⟨hFp, hpU⟩ := hP p hmem
     have hlevel : ((ψ.level : ℕ) : ℝ) ≤ F * U := by
-      rw [ξ.level_legendreTwist, Nat.cast_mul]
+      rw [ξ.level_legendreTwist hp hp₂ hc, Nat.cast_mul]
       exact mul_le_mul hF hpU (Nat.cast_nonneg _) (Nat.cast_nonneg _ |>.trans hF)
     have hrecover : primeOf ψ = p :=
-      ξ.maxPrimeFac_level_legendreTwist p hp₂ hc
+      ξ.maxPrimeFac_level_legendreTwist hp hp₂ hc
         (Nat.maxPrimeFac_le.trans (Nat.cast_le.mp (hF.trans hFp)))
     have hne : ψ ≠ 1 := by
       intro he

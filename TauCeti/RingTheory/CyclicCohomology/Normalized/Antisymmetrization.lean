@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Alternating.Basic
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
+public import TauCeti.RingTheory.CyclicCohomology.Normalized.CoefficientAction
 import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Data.Fin.Basic
@@ -19,7 +20,8 @@ import TauCeti.GroupTheory.Perm.Basic
 Antisymmetrization supplies the differential-forms-to-homology direction of the
 Hochschild–Kostant–Rosenberg comparison. For a commutative algebra the signed
 permutation tensors give cycles and homology classes alternating in the entries
-after the initial coefficient.
+after the initial coefficient. In every degree the classes are linear in the initial
+coefficient for the zeroth-factor action (`zerothFactorHomologyAction_antisymmetrizedClass`).
 
 ## References
 
@@ -65,7 +67,29 @@ theorem antisymmetrizedChain_one (a₀ : A) (a : Fin 1 → A) :
   rw [antisymmetrizedChain_apply, Fintype.sum_unique]
   simp
 
+/-- An antisymmetrized chain with a unit among its noninitial entries vanishes. -/
+theorem antisymmetrizedChain_eq_zero_of_eq_one {n : ℕ} (a₀ : A) (a : Fin n → A) (i : Fin n)
+    (hi : a i = 1) : antisymmetrizedChain R A n a₀ a = 0 := by
+  rw [antisymmetrizedChain_apply]
+  refine Finset.sum_eq_zero fun σ _ ↦ ?_
+  rw [tensor_eq_zero R A _ (σ.symm i).succ (Fin.succ_ne_zero _) (by simp [hi])]
+  exact smul_zero (Perm.sign σ)
+
 end Chain
+
+section Ring
+
+variable (R A : Type*) [CommRing R] [Ring A] [Algebra R A]
+
+/-- Multiplying the zeroth factor of an antisymmetrized chain multiplies its coefficient. -/
+@[simp]
+theorem zerothFactorMul_antisymmetrizedChain (n : ℕ) (x a₀ : A) (a : Fin n → A) :
+    zerothFactorMul R A n x (antisymmetrizedChain R A n a₀ a) =
+      antisymmetrizedChain R A n (x * a₀) a := by
+  rw [antisymmetrizedChain_apply, antisymmetrizedChain_apply, map_sum]
+  simp only [Units.smul_def, map_zsmul, zerothFactorMul_tensor, Fin.cons_zero, Fin.tail_cons]
+
+end Ring
 
 variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A]
 
@@ -198,5 +222,32 @@ theorem antisymmetrizedClass_apply (n : ℕ) (a₀ : A) (a : Fin n → A) :
     antisymmetrizedClass R A n a₀ a =
       (chainComplex R A).homologyπ n (antisymmetrizedCycle R A n a₀ a) := by
   rw [antisymmetrizedClass, LinearMap.compAlternatingMap_apply]
+
+/-- A cycle whose underlying chain is the antisymmetrized chain represents the antisymmetrized
+class. -/
+theorem antisymmetrizedClass_eq_homologyπ_of_chain {n : ℕ} {a₀ : A} {a : Fin n → A}
+    {z : (chainComplex R A).cycles n}
+    (h : (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z) =
+      antisymmetrizedChain R A n a₀ a) :
+    antisymmetrizedClass R A n a₀ a = (chainComplex R A).homologyπ n z := by
+  rw [antisymmetrizedClass_apply]
+  congr 1
+  exact cycles_ext R A (by rw [iCycles_antisymmetrizedCycle, h])
+
+/-- An antisymmetrized class with a unit among its noninitial entries vanishes. -/
+theorem antisymmetrizedClass_eq_zero_of_eq_one {n : ℕ} (a₀ : A) (a : Fin n → A) (i : Fin n)
+    (hi : a i = 1) : antisymmetrizedClass R A n a₀ a = 0 := by
+  refine (antisymmetrizedClass_eq_homologyπ_of_chain R A ?_).trans (map_zero _)
+  rw [map_zero, map_zero, antisymmetrizedChain_eq_zero_of_eq_one R A a₀ a i hi]
+
+/-- **Antisymmetrized classes are linear in the coefficient**: the zeroth-factor action of `x`
+sends `ε(a₀; a)` to `ε(x a₀; a)`. -/
+theorem zerothFactorHomologyAction_antisymmetrizedClass (n : ℕ) (x a₀ : A) (a : Fin n → A) :
+    zerothFactorHomologyAction R A n x (antisymmetrizedClass R A n a₀ a) =
+      antisymmetrizedClass R A n (x * a₀) a := by
+  rw [antisymmetrizedClass_apply, zerothFactorHomologyAction_homologyπ]
+  refine (antisymmetrizedClass_eq_homologyπ_of_chain R A ?_).symm
+  rw [iCycles_zerothFactorChainMap, iCycles_antisymmetrizedCycle,
+    zerothFactorMul_antisymmetrizedChain]
 
 end TauCeti.normalizedHochschildChains
