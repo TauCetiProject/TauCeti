@@ -42,7 +42,7 @@ open scoped ENNReal
 namespace TauCeti.Examples.LozengeFrozen
 
 /-- The frozen tiling by lozenges of the single type `k + 1`: all edges of direction `k`. -/
-def frozen (k : Fin 3) (e : TriEdge) : Bool :=
+abbrev frozen (k : Fin 3) (e : TriEdge) : Bool :=
   decide (e.k = k)
 
 theorem isFrozenTiling_frozen (k : Fin 3) : IsFrozenTiling (frozen k) :=
@@ -151,7 +151,7 @@ theorem frozenAverage_mem_lozengeGibbsInvariant : frozenAverage ∈ lozengeGibbs
   · rw [frozenAverage, Measure.ae_ennreal_smul_measure_eq (by simp), ae_add_measure_iff,
       ae_add_measure_iff, ae_dirac_eq, ae_dirac_eq, ae_dirac_eq]
     exact ⟨⟨isFrozenTiling_frozen 0, isFrozenTiling_frozen 1⟩, isFrozenTiling_frozen 2⟩
-  · unfold frozenAverage frozen
+  · unfold frozenAverage
     infer_instance
 
 theorem frozen_injective : Function.Injective frozen := fun k j h => by
@@ -167,8 +167,7 @@ theorem not_ergodicVAdd_frozenAverage :
     simp only [mem_preimage, mem_singleton_iff]
     constructor
     · intro hω
-      simpa [show -w +ᵥ frozen 0 = frozen 0 from vadd_decide_k_eq _ _] using
-        congrArg (-w +ᵥ ·) hω
+      simpa [vadd_decide_k_eq] using congrArg (-w +ᵥ ·) hω
     · rintro rfl
       exact vadd_decide_k_eq w 0
   have hc := aeconst_of_forall_preimage_vadd_ae_eq (μ := frozenAverage) (ℤ × ℤ)
