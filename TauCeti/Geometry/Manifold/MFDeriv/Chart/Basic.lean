@@ -57,10 +57,10 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
 * **Charts of the maximal atlas**:
   - `TauCeti.mdifferentiable_of_mem_maximalAtlas` and `TauCeti.isInvertible_mvfderiv_extend`:
     differentiability and invertibility of the differential for charts of the `C¹` maximal atlas.
-  - `ModelWithCorners.det_fderiv_extendCoordChange_ne_zero`,
+  - `ModelWithCorners.fderivWithin_extendCoordChange_range_eq_fderivWithin_source`,
     `OpenPartialHomeomorph.mdifferentiableAt_extend_symm_of_mem_interior`,
     `OpenPartialHomeomorph.mfderivWithin_extend_symm_of_mem_interior`, and
-    `OpenPartialHomeomorph.contDiffOn_extend_comp`: nonvanishing Jacobian determinant, interior
+    `OpenPartialHomeomorph.contDiffOn_extend_comp`: derivative-domain restriction, interior
     differentiability, and `C^n` coordinate-expression regularity on chart overlaps.
 * **Boundaryless manifolds**:
   - `ContMDiffAt.contDiffAt_writtenInExtChartAt`,
@@ -344,22 +344,21 @@ section MaximalAtlasExtend
 
 open scoped ContDiff
 
-/-- Nonvanishing Jacobian `det` of `φ.extend I ∘ (φ'.extend I).symm` on the overlap interior. -/
-theorem ModelWithCorners.det_fderiv_extendCoordChange_ne_zero (I : ModelWithCorners 𝕜 E H)
-    {n : ℕ∞ω} (hn : n ≠ 0) {φ' φ : OpenPartialHomeomorph M H}
-    (hφ' : φ' ∈ IsManifold.maximalAtlas I n M) (hφ : φ ∈ IsManifold.maximalAtlas I n M)
-    {w : E} (hw : w ∈ interior ((φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source)) :
-    (fderiv 𝕜 (φ.extend I ∘ (φ'.extend I).symm) w).det ≠ 0 := by
-  have hsrc : (I.extendCoordChange φ' φ).source =
-      (φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source := by
-    rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_source, PartialEquiv.symm_source,
-      φ.extend_source]
-  rcases I.isInvertible_fderivWithin_extendCoordChange hn hφ' hφ (hsrc ▸ interior_subset hw) with
-    ⟨L, hL⟩
-  rw [fderivWithin_of_mem_nhds (hsrc ▸ Filter.mem_of_superset (isOpen_interior.mem_nhds hw)
-    interior_subset)] at hL
-  rw [← PartialEquiv.coe_trans, ← hL]
-  exact L.toLinearEquiv.isUnit_det'.ne_zero
+omit [ChartedSpace H M] in
+/-- On the source of an extended coordinate change, the `fderivWithin` over `Set.range I` agrees
+with the `fderivWithin` over the overlap source. -/
+theorem ModelWithCorners.fderivWithin_extendCoordChange_range_eq_fderivWithin_source
+    (I : ModelWithCorners 𝕜 E H)
+    {e e' : OpenPartialHomeomorph M H} {y : E} (hy : y ∈ (I.extendCoordChange e e').source) :
+    fderivWithin 𝕜 (I.extendCoordChange e e') (Set.range I) y =
+      fderivWithin 𝕜 (I.extendCoordChange e e') (I.extendCoordChange e e').source y := by
+  refine fderivWithin_congr_set ?_
+  have hsub : (I.extendCoordChange e e').source ⊆ Set.range I := by
+    rw [I.extendCoordChange_source]
+    exact Set.image_subset_range _ _
+  have h := nhdsWithin_restrict'' (Set.range I) (I.extendCoordChange_source_mem_nhdsWithin hy)
+  rw [Set.inter_eq_right.2 hsub] at h
+  exact nhdsWithin_eq_iff_eventuallyEqSet.1 h
 
 /-- Differentiability of `(φ.extend I).symm` on `interior (φ.extend I).target` for `C^n` `φ`
 (`n ≠ 0`). -/

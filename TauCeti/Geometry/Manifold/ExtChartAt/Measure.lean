@@ -70,15 +70,9 @@ variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup
 theorem aemeasurable_extend_restrict [MeasurableSpace E] [BorelSpace E]
     [MeasurableSpace M] [OpensMeasurableSpace M] (e : OpenPartialHomeomorph M H)
     (I : ModelWithCorners 𝕜 E H) (μ : Measure M) :
-    AEMeasurable (e.extend I) (μ.restrict e.source) := by
-  classical
-  have hm : Measurable (e.source.piecewise (e.extend I) 0) :=
-    ContinuousOn.measurable_piecewise
-      ((e.continuousOn_extend (I := I)).mono (e.extend_source (I := I)).ge)
-      continuousOn_const e.open_source.measurableSet
-  exact hm.aemeasurable.congr <| by
-    filter_upwards [ae_restrict_mem e.open_source.measurableSet] with x hx
-    exact Set.piecewise_eq_of_mem _ _ _ hx
+    AEMeasurable (e.extend I) (μ.restrict e.source) :=
+  aemeasurable_restrict_of_measurable_subtype e.open_source.measurableSet
+    (e.continuous_domRestrict_extend I).measurable
 
 /-- Evaluation of the pushforward of a measure restricted to a chart source along the
 extended chart `e.extend I`. -/
@@ -133,31 +127,27 @@ theorem setLIntegral_eq_setLIntegral_map_extend [MeasurableSpace E] [BorelSpace 
 measurable subsets of the chart source, without measurability of the integrand. -/
 theorem setLIntegral_eq_of_map_restrict_eq [MeasurableSpace E] [BorelSpace E]
     [MeasurableSpace M] [BorelSpace M] (e : OpenPartialHomeomorph M H)
-    (I : ModelWithCorners 𝕜 E H) {μ : Measure M} {ν : Measure E} {w : E → ℝ}
-    (hw : ContinuousOn w (e.extend I).target)
+    (I : ModelWithCorners 𝕜 E H) {μ : Measure M} {ν : Measure E} {g : E → ℝ≥0∞}
     (hmap : (μ.restrict e.source).map (e.extend I) =
-      (ν.restrict (e.extend I).target).withDensity fun y ↦ ENNReal.ofReal (w y))
-    {s : Set M} (hs : MeasurableSet s) (hsub : s ⊆ e.source) (f : M → ℝ≥0∞) :
+      (ν.restrict (e.extend I).target).withDensity g)
+    {s : Set M} (hs : MeasurableSet s) (hsub : s ⊆ e.source)
+    (hg : AEMeasurable g (ν.restrict (e.extend I '' s)))
+    (hg_top : ∀ᵐ y ∂ν.restrict (e.extend I '' s), g y < ∞) (f : M → ℝ≥0∞) :
     ∫⁻ x in s, f x ∂μ =
-      ∫⁻ y in e.extend I '' s, ENNReal.ofReal (w y) * f ((e.extend I).symm y) ∂ν := by
-  classical
-  have hT := e.measurableSet_extend_target I
+      ∫⁻ y in e.extend I '' s, g y * f ((e.extend I).symm y) ∂ν := by
   have hA := e.measurableSet_image_extend I hs hsub
   have hAT : e.extend I '' s ⊆ (e.extend I).target := (image_mono hsub).trans
     (by rw [← e.extend_source (I := I)]; exact (e.extend I).image_source_eq_target.subset)
-  have hm : Measurable (Set.piecewise (e.extend I).target (fun y ↦ ENNReal.ofReal (w y)) 0) :=
-    ContinuousOn.measurable_piecewise (ENNReal.continuous_ofReal.comp_continuousOn hw)
-      continuousOn_const hT
-  have hw_ae : AEMeasurable (fun y ↦ ENNReal.ofReal (w y))
-      ((ν.restrict (e.extend I).target).restrict (e.extend I '' s)) :=
-    (hm.aemeasurable.congr <| by
-      filter_upwards [ae_restrict_mem hT] with y hy
-      exact Set.piecewise_eq_of_mem _ _ _ hy).mono_measure Measure.restrict_le_self
+  have hR_ae : AEMeasurable g
+      ((ν.restrict (e.extend I).target).restrict (e.extend I '' s)) := by
+    rwa [Measure.restrict_restrict hA, inter_eq_left.2 hAT]
+  have hR_top : ∀ᵐ y ∂(ν.restrict (e.extend I).target).restrict (e.extend I '' s),
+      g y < ∞ := by
+    rwa [Measure.restrict_restrict hA, inter_eq_left.2 hAT]
   rw [e.setLIntegral_eq_setLIntegral_map_extend I μ hsub, hmap,
-    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _ hw_ae _ hA
-      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top),
+    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _ hR_ae _ hA hR_top,
     Measure.restrict_restrict hA, inter_eq_left.2 hAT]
-  simp only [Pi.mul_apply]
+  rfl
 
 /-- For a measure whose restriction `μ.restrict e.source` pushes forward along `e.extend I` to a
 measure with an a.e.-nonzero density `w` on `(e.extend I).target` with respect to `ν`, an
@@ -308,24 +298,10 @@ theorem setLIntegral_localChartMeasure [MeasurableSpace E] [BorelSpace E]
     (hg_top : ∀ᵐ y ∂ν.restrict (e.extend I '' (s ∩ e.source)), g y < ∞) (φ : M → ℝ≥0∞) :
     ∫⁻ x in s, φ x ∂e.localChartMeasure I ν g =
       ∫⁻ y in e.extend I '' (s ∩ e.source), g y * φ ((e.extend I).symm y) ∂ν := by
-  have hA : MeasurableSet (e.extend I '' (s ∩ e.source)) :=
-    e.measurableSet_image_extend I (hs.inter e.open_source.measurableSet) inter_subset_right
-  have hAT : e.extend I '' (s ∩ e.source) ⊆ (e.extend I).target :=
-    (image_mono (e.extend_source (I := I) ▸ inter_subset_right)).trans
-      (e.extend I).image_source_eq_target.subset
-  have hR_ae : AEMeasurable g
-      ((ν.restrict (e.extend I).target).restrict (e.extend I '' (s ∩ e.source))) := by
-    rwa [Measure.restrict_restrict hA, inter_eq_left.2 hAT]
-  have hR_top : ∀ᵐ y ∂(ν.restrict (e.extend I).target).restrict (e.extend I '' (s ∩ e.source)),
-      g y < ∞ := by
-    rwa [Measure.restrict_restrict hA, inter_eq_left.2 hAT]
-  rw [← e.restrict_source_localChartMeasure I ν g,
-    Measure.restrict_restrict hs,
-    e.setLIntegral_eq_setLIntegral_map_extend I _ inter_subset_right φ,
-    e.restrict_source_localChartMeasure, e.map_localChartMeasure_extend,
-    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _ hR_ae _ hA hR_top,
-    Measure.restrict_restrict hA, inter_eq_left.2 hAT]
-  rfl
+  rw [← e.restrict_source_localChartMeasure I ν g, Measure.restrict_restrict hs]
+  exact e.setLIntegral_eq_of_map_restrict_eq I
+    (by rw [e.restrict_source_localChartMeasure, e.map_localChartMeasure_extend])
+    (hs.inter e.open_source.measurableSet) inter_subset_right hg hg_top φ
 
 end ExtendMeasure
 

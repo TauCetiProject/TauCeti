@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.PartitionOfUnity
 public import TauCeti.Geometry.Manifold.ExtChartAt.Measure
 public import TauCeti.Geometry.Manifold.Measure.PositiveDensity.Basic
-import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.ExtChartAt.Integral
 import TauCeti.Geometry.Manifold.ExtChartAt.Measurable
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Det

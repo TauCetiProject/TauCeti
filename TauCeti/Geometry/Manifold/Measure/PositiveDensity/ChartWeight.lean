@@ -99,7 +99,7 @@ private theorem atlasPullbackWeight_eq {μ : Measure M} {ν : Measure E} [ν.IsA
   have hxi : x ∈ (φ i).source := I.extend_symm_mem_of_mem_extendCoordChange_source hyi
   have hxj : x ∈ (φ j).source := I.extend_symm_mem_of_mem_extendCoordChange_source hyj
   have hyx : e.extend I x = y :=
-    (e.extend I).right_inv (I.mem_extend_target_of_mem_extendCoordChange_source hyi)
+    (e.extend I).right_inv (I.extendCoordChange_source_subset_extend_target _ _ hyi)
   have hzy : I.extendCoordChange e (φ i) y = (φ i).extend I x := by
     rw [← hyx, e.extend_coe, Function.comp_apply, I.extendCoordChange_apply hxe,
       (φ i).extend_coe, Function.comp_apply]
@@ -147,7 +147,7 @@ private theorem exists_density_mem_maximalAtlas_of_atlas {μ : Measure M}
       w i (I.extendCoordChange e (φ i) y)
   let w0 (y : E) : ℝ := if hy : y ∈ (e.extend I).target then g (hcov_e y hy).choose y else 0
   have hw0_eq (i : ι) : EqOn w0 (g i) (I.extendCoordChange e (φ i)).source := fun y hy ↦ by
-    have hyT : y ∈ (e.extend I).target := I.mem_extend_target_of_mem_extendCoordChange_source hy
+    have hyT : y ∈ (e.extend I).target := I.extendCoordChange_source_subset_extend_target _ _ hy
     dsimp only [w0]; rw [dite_eq_left hyT]
     exact atlasPullbackWeight_eq hφ hw_cont hw_pos hw_map he (hcov_e y hyT).choose_spec hy
   have hw0_cont : ContinuousOn w0 (e.extend I).target := fun y hy ↦ by

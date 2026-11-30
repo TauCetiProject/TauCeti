@@ -51,17 +51,11 @@ theorem mem_extendCoordChange_source_iff {e e' : OpenPartialHomeomorph M H} {y :
     e'.extend_source]
   rfl
 
-/-- A point in `(I.extendCoordChange e e').source` lies in `(e.extend I).target`. -/
-theorem mem_extend_target_of_mem_extendCoordChange_source {e e' : OpenPartialHomeomorph M H}
-    {y : E} (hy : y ∈ (I.extendCoordChange e e').source) :
-    y ∈ (e.extend I).target :=
-  (I.mem_extendCoordChange_source_iff.1 hy).1
-
 /-- The source of `I.extendCoordChange e e'` is contained in `(e.extend I).target`. -/
 theorem extendCoordChange_source_subset_extend_target (I : ModelWithCorners 𝕜 E H)
     (e e' : OpenPartialHomeomorph M H) :
     (I.extendCoordChange e e').source ⊆ (e.extend I).target := fun _ hy ↦
-  I.mem_extend_target_of_mem_extendCoordChange_source hy
+  (I.mem_extendCoordChange_source_iff.1 hy).1
 
 /-- A point in `(I.extendCoordChange e e').source` maps under `(e.extend I).symm` into
 `e'.source`. -/
@@ -76,7 +70,7 @@ theorem extend_symm_mem_source_of_mem_extendCoordChange_source {e e' : OpenParti
     {y : E} (hy : y ∈ (I.extendCoordChange e e').source) :
     (e.extend I).symm y ∈ e.source :=
   e.extend_source (I := I) ▸
-    (e.extend I).map_target (I.mem_extend_target_of_mem_extendCoordChange_source hy)
+    (e.extend I).map_target (I.extendCoordChange_source_subset_extend_target _ _ hy)
 
 /-- An extended coordinate change sends points of its source into `(e'.extend I).target`. -/
 theorem extendCoordChange_mem_extend_target {e e' : OpenPartialHomeomorph M H} {y : E}
@@ -84,7 +78,7 @@ theorem extendCoordChange_mem_extend_target {e e' : OpenPartialHomeomorph M H} {
     I.extendCoordChange e e' y ∈ (e'.extend I).target := by
   have h := (I.extendCoordChange e e').map_source hy
   rw [← I.extendCoordChange_symm, PartialEquiv.symm_target] at h
-  exact I.mem_extend_target_of_mem_extendCoordChange_source h
+  exact I.extendCoordChange_source_subset_extend_target _ _ h
 
 /-- The image in `e.extend I` of a point in the overlap `e.source ∩ e'.source` belongs to the
 source of `I.extendCoordChange e e'`. -/

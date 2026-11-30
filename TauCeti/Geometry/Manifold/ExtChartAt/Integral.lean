@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Function.Jacobian
 public import TauCeti.Geometry.Manifold.ExtChartAt.Measure
-import TauCeti.Data.Set.Restrict
 import TauCeti.Geometry.Manifold.ExtChartAt.Measurable
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Det
 import TauCeti.Geometry.Manifold.ModelWithCorners.Measure
@@ -512,24 +511,21 @@ theorem OpenPartialHomeomorph.map_restrict_extend_apply_of_subset_extendCoordCha
       ∫⁻ y in A,
         ENNReal.ofReal (|(fderivWithin ℝ (I.extendCoordChange e e') (range I) y).det| *
           w' (I.extendCoordChange e e' y)) ∂ν := by
-  set s := e.extend I ⁻¹' A ∩ e.source
-  have hs_meas : MeasurableSet s := e.measurableSet_preimage_extend_inter I hA
-  have hse' : s ⊆ e'.source := fun x ⟨hxA, hxe⟩ ↦ by
+  have hse' : e.extend I ⁻¹' A ∩ e.source ⊆ e'.source := fun x ⟨hxA, hxe⟩ ↦ by
     have hmem : (e.extend I).symm (e.extend I x) ∈ e'.source :=
       I.extend_symm_mem_of_mem_extendCoordChange_source (hAsub hxA)
     rwa [e.extend_left_inv hxe] at hmem
-  have him : e'.extend I '' s = I.extendCoordChange e e' '' A := by
-    rw [← inter_eq_left.2 hse', e.image_extend_preimage_inter e' I A, inter_eq_left.2 hAsub]
-  have hB : MeasurableSet (e'.extend I '' s) := e'.measurableSet_image_extend I hs_meas hse'
-  have hBT : e'.extend I '' s ⊆ (e'.extend I).target :=
-    (image_mono (e'.extend_source (I := I) ▸ hse')).trans
-      (e'.extend I).image_source_eq_target.subset
-  have hμs : μ s = ((μ.restrict e'.source).map (e'.extend I)) (e'.extend I '' s) :=
-    (e'.map_restrict_extend_apply_image I μ hse').symm
-  rw [e.map_restrict_extend_apply I μ hA, hμs, hmap', withDensity_apply _ hB,
-    Measure.restrict_restrict hB, inter_eq_left.2 hBT, him,
-    I.setLIntegral_image_extendCoordChange ν he he' hA hAsub]
-  exact setLIntegral_congr_fun hA fun y _ ↦ (ENNReal.ofReal_mul (abs_nonneg _)).symm
+  have hμ' : μ.restrict e'.source =
+      e'.localChartMeasure I ν (fun y ↦ ENNReal.ofReal (w' y)) :=
+    (e'.map_restrict_extend_eq_withDensity_iff I μ ν _).1 hmap'
+  have hres : ((μ.restrict e.source).map (e.extend I)) A =
+      (((μ.restrict e'.source).restrict e.source).map (e.extend I)) A := by
+    rw [e.map_restrict_extend_apply I μ hA, e.map_restrict_extend_apply I _ hA,
+      Measure.restrict_apply' e'.open_source.measurableSet, inter_eq_left.2 hse']
+  rw [hres, hμ', e.map_restrict_localChartMeasure_apply e' I he he' ν _ hA,
+    inter_eq_left.2 (hAsub.trans (I.extendCoordChange_source_subset_extend_target e e'))]
+  refine setLIntegral_congr_fun hA fun y hy ↦ ?_
+  rw [indicator_of_mem (hAsub hy), ENNReal.ofReal_mul (abs_nonneg _)]
 
 namespace ModelWithCorners
 

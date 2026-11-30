@@ -10,13 +10,15 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 /-!
 # Jacobian determinants of extended coordinate changes
 
-Continuity, strict positivity, and the chain rule for the absolute Jacobian determinant of `C¹`
-extended coordinate changes `I.extendCoordChange e e'`, together with continuity of the product of
-the Jacobian determinant with a continuous function whose topological support (the closure of its
-nonzero locus) is contained in the target chart's source.
+Continuity, nonvanishing, strict positivity, and the chain rule for the Jacobian determinant
+of `C¹` extended coordinate changes `I.extendCoordChange e e'`, together with continuity of the
+product of the Jacobian determinant with a continuous function whose topological support (the
+closure of its nonzero locus) is contained in the target chart's source.
 
 ## Main results
 
+* `ModelWithCorners.det_fderiv_extendCoordChange_ne_zero`: nonvanishing Jacobian determinant on
+  the interior of a `C^n` (`n ≠ 0`) overlap.
 * `ModelWithCorners.continuousOn_abs_det_fderivWithin_extendCoordChange`: continuity of the
   absolute Jacobian determinant on the overlap source.
 * `ModelWithCorners.abs_det_fderivWithin_extendCoordChange_pos`: strict positivity of the absolute
@@ -31,7 +33,30 @@ nonzero locus) is contained in the target chart's source.
 public section
 
 open Set
-open scoped Manifold Topology
+open scoped ContDiff Manifold Topology
+
+section GeneralField
+
+/-- Nonvanishing Jacobian `det` of `φ.extend I ∘ (φ'.extend I).symm` on the overlap interior. -/
+theorem ModelWithCorners.det_fderiv_extendCoordChange_ne_zero
+    {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) [TopologicalSpace M] [ChartedSpace H M]
+    {n : ℕ∞ω} (hn : n ≠ 0) {φ' φ : OpenPartialHomeomorph M H}
+    (hφ' : φ' ∈ IsManifold.maximalAtlas I n M) (hφ : φ ∈ IsManifold.maximalAtlas I n M)
+    {w : E} (hw : w ∈ interior ((φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source)) :
+    (fderiv 𝕜 (φ.extend I ∘ (φ'.extend I).symm) w).det ≠ 0 := by
+  have hsrc : (I.extendCoordChange φ' φ).source =
+      (φ'.extend I).target ∩ (φ'.extend I).symm ⁻¹' φ.source := by
+    rw [ModelWithCorners.extendCoordChange, PartialEquiv.trans_source, PartialEquiv.symm_source,
+      φ.extend_source]
+  rcases I.isInvertible_fderivWithin_extendCoordChange hn hφ' hφ (hsrc ▸ interior_subset hw) with
+    ⟨L, hL⟩
+  rw [fderivWithin_of_mem_nhds (hsrc ▸ Filter.mem_of_superset (isOpen_interior.mem_nhds hw)
+    interior_subset)] at hL
+  rw [← PartialEquiv.coe_trans, ← hL]
+  exact L.toLinearEquiv.isUnit_det'.ne_zero
+
+end GeneralField
 
 section ExtendCoordChangeDet
 
@@ -39,22 +64,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
 
 namespace ModelWithCorners
-
-/-- On the source of an extended coordinate change, the `fderivWithin` over `Set.range I` agrees
-with the `fderivWithin` over the overlap source. -/
-theorem fderivWithin_extendCoordChange_range_eq_fderivWithin_source
-    {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) [TopologicalSpace M]
-    {e e' : OpenPartialHomeomorph M H} {y : E} (hy : y ∈ (I.extendCoordChange e e').source) :
-    fderivWithin 𝕜 (I.extendCoordChange e e') (Set.range I) y =
-      fderivWithin 𝕜 (I.extendCoordChange e e') (I.extendCoordChange e e').source y := by
-  refine fderivWithin_congr_set ?_
-  have hsub : (I.extendCoordChange e e').source ⊆ Set.range I := by
-    rw [I.extendCoordChange_source]
-    exact Set.image_subset_range _ _
-  have h := nhdsWithin_restrict'' (Set.range I) (I.extendCoordChange_source_mem_nhdsWithin hy)
-  rw [Set.inter_eq_right.2 hsub] at h
-  exact nhdsWithin_eq_iff_eventuallyEqSet.1 h
 
 /-- The absolute Jacobian determinant of a `C¹` extended coordinate change is continuous on
 its source. -/
@@ -108,7 +117,7 @@ theorem abs_det_fderivWithin_extendCoordChange_comp
     (I.contDiffWithinAt_extendCoordChange he' he'' hz_e'e'').differentiableWithinAt one_ne_zero
   have hU : UniqueDiffWithinAt ℝ (Set.range I) y :=
     I.uniqueDiffOn y
-      (e.extend_target_subset_range (I.mem_extend_target_of_mem_extendCoordChange_source hy_ee'))
+      (e.extend_target_subset_range (I.extendCoordChange_source_subset_extend_target _ _ hy_ee'))
   have hmaps : Set.MapsTo (I.extendCoordChange e e') (Set.range I) (Set.range I) := fun _ _ ↦
     Set.mem_range_self _
   have heq : I.extendCoordChange e e'' =ᶠ[𝓝[Set.range I] y]
