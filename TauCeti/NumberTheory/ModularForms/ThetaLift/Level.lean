@@ -34,7 +34,7 @@ def logLevelMin (m : ℕ) (meanLogWeight M D L : ℝ) : ℝ :=
   m * meanLogWeight + ((m : ℝ) - 1) * log (M * D / (2 * π)) - (15 / 2) * L
 
 /-- The logarithmic lower endpoint in terms of the weight, auxiliary level and discriminant. -/
-@[simp] theorem logLevelMin_def (m : ℕ) (meanLogWeight M D L : ℝ) :
+theorem logLevelMin_def (m : ℕ) (meanLogWeight M D L : ℝ) :
     logLevelMin m meanLogWeight M D L =
       m * meanLogWeight + ((m : ℝ) - 1) * log (M * D / (2 * π)) - (15 / 2) * L := (rfl)
 
