@@ -62,9 +62,10 @@ piece is at most a constant times the distance from `g` to `g'`.
   on nonempty open sets.
 * `TauCeti.LpSection.inner_ofCompactlySupported`: for `p = 2`, the inner product of two such
   classes is the integral of the fibre inner product.
-* `ContMDiffSection.toL2`: for a complex vector bundle over a compact manifold and a finite
-  measure, the complex-linear map sending a smooth section to its class in `L²(E, μ)`, with dense
-  range (`ContMDiffSection.denseRange_toL2`) and the inner product `ContMDiffSection.inner_toL2`.
+* `ContMDiffSection.toLp`: for a complex vector bundle over a compact manifold and a finite
+  measure, the complex-linear map sending a smooth section to its class in `Lᵖ(E, μ)`, with dense
+  range for `1 ≤ p < ∞` (`ContMDiffSection.denseRange_toLp`) and, for `p = 2`, the inner product
+  `ContMDiffSection.inner_toLp`.
 
 ## References
 
@@ -368,14 +369,14 @@ end Approximation
 
 end TauCeti
 
-/-! ### Smooth sections in `L²` -/
+/-! ### Smooth sections in `Lᵖ` -/
 
 namespace ContMDiffSection
 
 variable {EB HB B F : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
   {I : ModelWithCorners ℝ EB HB} [TopologicalSpace B] [ChartedSpace HB B] [T2Space B]
   [CompactSpace B] [SecondCountableTopology B] [MeasurableSpace B] [BorelSpace B]
-  (μ : Measure B) [IsFiniteMeasure μ] [NormedAddCommGroup F] [NormedSpace ℂ F]
+  (p : ℝ≥0∞) (μ : Measure B) [IsFiniteMeasure μ] [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 section Normed
 
@@ -383,53 +384,54 @@ variable {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAdd
   [∀ x, NormedSpace ℂ (E x)] [FiberBundle F E] [VectorBundle ℝ F E] [VectorBundle ℂ F E]
   [TauCeti.ContinuousFiberNorm F E]
 
-/-- The **class in `L²`** of a smooth section `u` of a complex vector bundle `E` with continuous
-fibre norms over a compact manifold, for a finite measure `μ`: the class of `u` in `L²(E, μ)`
-(`TauCeti.LpSection`). It is represented by `u` (`ContMDiffSection.coeFn_toL2`), its norm is
-`(∫ ‖u x‖² dμ)^{1/2}` (`ContMDiffSection.norm_toL2`), and for Hermitian fibres the inner product
-of two classes is `∫ ⟪u x, v x⟫ dμ` (`ContMDiffSection.inner_toL2`). -/
-def toL2 : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] TauCeti.LpSection ℂ F E 2 μ where
-  toFun u := TauCeti.LpSection.ofCompactlySupported ℂ I 2 μ ⟨u, by simp⟩
-  map_add' u v := map_add (TauCeti.LpSection.ofCompactlySupported ℂ I 2 μ) ⟨u, by simp⟩
+/-- The **class in `Lᵖ`** of a smooth section `u` of a complex vector bundle `E` with continuous
+fibre norms over a compact manifold, for a finite measure `μ`: the class of `u` in `Lᵖ(E, μ)`
+(`TauCeti.LpSection`). It is represented by `u` (`ContMDiffSection.coeFn_toLp`), its norm is the
+`Lᵖ(μ)` norm of `x ↦ ‖u x‖` (`ContMDiffSection.norm_toLp`), and for `p = 2` and Hermitian fibres
+the inner product of two classes is `∫ ⟪u x, v x⟫ dμ` (`ContMDiffSection.inner_toLp`). -/
+def toLp : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] TauCeti.LpSection ℂ F E p μ where
+  toFun u := TauCeti.LpSection.ofCompactlySupported ℂ I p μ ⟨u, by simp⟩
+  map_add' u v := map_add (TauCeti.LpSection.ofCompactlySupported ℂ I p μ) ⟨u, by simp⟩
     ⟨v, by simp⟩
   map_smul' c u := by
     rw [TauCeti.LpSection.ext_iff]
-    filter_upwards [TauCeti.LpSection.coeFn_ofCompactlySupported (𝕜 := ℂ) (p := 2) (μ := μ)
+    filter_upwards [TauCeti.LpSection.coeFn_ofCompactlySupported (𝕜 := ℂ) (p := p) (μ := μ)
         ⟨c • u, by simp⟩,
       TauCeti.LpSection.coeFn_smul (c := c)
-        (f := TauCeti.LpSection.ofCompactlySupported ℂ I 2 μ ⟨u, by simp⟩),
-      TauCeti.LpSection.coeFn_ofCompactlySupported (𝕜 := ℂ) (p := 2) (μ := μ) ⟨u, by simp⟩]
+        (f := TauCeti.LpSection.ofCompactlySupported ℂ I p μ ⟨u, by simp⟩),
+      TauCeti.LpSection.coeFn_ofCompactlySupported (𝕜 := ℂ) (p := p) (μ := μ) ⟨u, by simp⟩]
       with x h1 h2 h3
     simp [h1, h2, h3]
 
-/-- `ContMDiffSection.toL2` is the class `TauCeti.LpSection.ofCompactlySupported` of the section,
+/-- `ContMDiffSection.toLp` is the class `TauCeti.LpSection.ofCompactlySupported` of the section,
 which is compactly supported since the base is compact. -/
-theorem toL2_apply (u : Cₛ^∞⟮I; F, E⟯) :
-    toL2 μ u = TauCeti.LpSection.ofCompactlySupported ℂ I 2 μ ⟨u, by simp⟩ :=
+theorem toLp_apply (u : Cₛ^∞⟮I; F, E⟯) :
+    toLp p μ u = TauCeti.LpSection.ofCompactlySupported ℂ I p μ ⟨u, by simp⟩ :=
   (rfl)
 
-/-- The class in `L²` of a smooth section is represented by the section. -/
-theorem coeFn_toL2 (u : Cₛ^∞⟮I; F, E⟯) : ∀ᵐ x ∂μ, toL2 μ u x = u x :=
+/-- The class in `Lᵖ` of a smooth section is represented by the section. -/
+theorem coeFn_toLp (u : Cₛ^∞⟮I; F, E⟯) : ∀ᵐ x ∂μ, toLp p μ u x = u x :=
   TauCeti.LpSection.coeFn_ofCompactlySupported _
 
-/-- The `L²` norm of the class of a smooth section is the `L²` norm of its fibre norm. -/
+/-- The `Lᵖ` norm of the class of a smooth section is the `Lᵖ` norm of its fibre norm. -/
 @[simp]
-theorem norm_toL2 (u : Cₛ^∞⟮I; F, E⟯) : ‖toL2 μ u‖ = (eLpNorm (fun x ↦ ‖u x‖) 2 μ).toReal :=
+theorem norm_toLp (u : Cₛ^∞⟮I; F, E⟯) : ‖toLp p μ u‖ = (eLpNorm (fun x ↦ ‖u x‖) p μ).toReal :=
   TauCeti.LpSection.norm_ofCompactlySupported _
 
 /-- For a measure positive on nonempty open sets, a smooth section is determined by its class in
-`L²`. -/
-theorem toL2_injective [μ.IsOpenPosMeasure] :
-    Function.Injective (toL2 μ : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] _) := fun _ _ h ↦
+`Lᵖ`. -/
+theorem toLp_injective [μ.IsOpenPosMeasure] :
+    Function.Injective (toLp p μ : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] _) := fun _ _ h ↦
   congrArg Subtype.val (TauCeti.LpSection.ofCompactlySupported_injective h)
 
 variable [FiniteDimensional ℝ EB] [IsManifold I ∞ B] [FiniteDimensional ℂ F]
   [ContMDiffVectorBundle ∞ F E I]
 
-/-- The classes of smooth sections are dense in `L²(E, μ)`. -/
-theorem denseRange_toL2 : DenseRange (toL2 μ : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] _) :=
-  (TauCeti.LpSection.denseRange_ofCompactlySupported (𝕜 := ℂ) (I := I) (p := 2) (μ := μ)
-    (F := F) (E := E) ENNReal.ofNat_ne_top).mono (by rintro _ ⟨s, rfl⟩; exact ⟨s.val, rfl⟩)
+/-- The classes of smooth sections are dense in `Lᵖ(E, μ)` for `1 ≤ p < ∞`. -/
+theorem denseRange_toLp [Fact (1 ≤ p)] (hp : p ≠ ⊤) :
+    DenseRange (toLp p μ : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] _) :=
+  (TauCeti.LpSection.denseRange_ofCompactlySupported (𝕜 := ℂ) (I := I) (p := p) (μ := μ)
+    (F := F) (E := E) hp).mono (by rintro _ ⟨s, rfl⟩; exact ⟨s.val, rfl⟩)
 
 end Normed
 
@@ -439,7 +441,8 @@ variable {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAdd
 
 /-- The `L²` inner product of the classes of two smooth sections of a bundle with Hermitian fibres
 is the integral of their fibre inner product. -/
-theorem inner_toL2 (u v : Cₛ^∞⟮I; F, E⟯) : ⟪toL2 μ u, toL2 μ v⟫_ℂ = ∫ x, ⟪u x, v x⟫_ℂ ∂μ :=
+theorem inner_toLp (u v : Cₛ^∞⟮I; F, E⟯) :
+    ⟪toLp 2 μ u, toLp 2 μ v⟫_ℂ = ∫ x, ⟪u x, v x⟫_ℂ ∂μ :=
   TauCeti.LpSection.inner_ofCompactlySupported _ _
 
 end ContMDiffSection
