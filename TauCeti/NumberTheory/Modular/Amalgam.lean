@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.PresentedGroup
 public import Mathlib.GroupTheory.PushoutI
 public import TauCeti.NumberTheory.Modular.Generators
@@ -40,6 +39,9 @@ pushout `Monoid.PushoutI` of `ℤ/4 ← ℤ/2 → ℤ/6` along `1 ↦ 2` and `1 
 * `TauCeti.ModularGroup.sl2zLift`: the universal property of the presentation.
 * `TauCeti.ModularGroup.sl2zPresentationEquiv`: the presentation
   `PresentedGroup sl2zRelators ≃* SL(2, ℤ)`, sending the generators to `S` and `-U`.
+* `TauCeti.ModularGroup.slAmalgamEmbedding`: the maps `ℤ/2 → ℤ/4` and `ℤ/2 → ℤ/6`, `1 ↦ 2` and
+  `1 ↦ 3`, along which the amalgam is formed; they are injective
+  (`TauCeti.ModularGroup.slAmalgamEmbedding_injective`).
 * `TauCeti.ModularGroup.slAmalgamEquiv`: the amalgamated free product
   `Monoid.PushoutI slAmalgamEmbedding = ℤ/4 ∗_{ℤ/2} ℤ/6` is isomorphic to `SL(2, ℤ)`, with the
   generators of `ℤ/4`, `ℤ/6` and `ℤ/2` sent to `S`, `-U` and `-1`.
@@ -203,8 +205,10 @@ private theorem presentationHom_injective : Function.Injective presentationHom :
       presentationHom_of_zero, S_sq] at hp
     exact absurd hp (by decide)
 
-/-- **The amalgam presentation of `SL(2, ℤ)`**: `SL(2, ℤ) ≅ ℤ/4 ∗_{ℤ/2} ℤ/6`, presented as
-`⟨s, v | s⁴ = 1, s² = v³⟩` with `s ↦ S` and `v ↦ -U = [[0, 1], [-1, 1]]`. -/
+/-- **The amalgam presentation of `SL(2, ℤ)`**: `SL(2, ℤ)` is the group
+`⟨s, v | s⁴ = 1, s² = v³⟩`, with `s ↦ S` and `v ↦ -U = [[0, 1], [-1, 1]]`. These are the
+relations of the amalgam `ℤ/4 ∗_{ℤ/2} ℤ/6`; the amalgamated free product itself is identified with
+`SL(2, ℤ)` by `slAmalgamEquiv`. -/
 noncomputable def sl2zPresentationEquiv : PresentedGroup sl2zRelators ≃* SL(2, ℤ) :=
   MulEquiv.ofBijective presentationHom ⟨presentationHom_injective, presentationHom_surjective⟩
 
@@ -270,6 +274,17 @@ theorem slAmalgamEmbedding_one_ofAdd_one :
     slAmalgamEmbedding 1 (.ofAdd 1) = .ofAdd 1 ^ 3 :=
   slAmalgamEmbedding_ofAdd_one 1
 
+/-- The embeddings `ℤ/2 → ℤ/4` and `ℤ/2 → ℤ/6` are injective. This is the hypothesis of
+`Monoid.PushoutI.of_injective` and `Monoid.PushoutI.base_injective`, by which `ℤ/4`, `ℤ/6` and the
+amalgamated `ℤ/2` embed in the amalgam. -/
+theorem slAmalgamEmbedding_injective (i : Fin 2) : Function.Injective (slAmalgamEmbedding i) := by
+  -- the only element of `ℤ/2` other than `1` is the generator, which does not go to `1`
+  have h : ∀ a : Multiplicative (ZMod 2), a = 1 ∨ a = .ofAdd 1 := by decide
+  refine (injective_iff_map_eq_one _).2 fun a ha ↦ (h a).resolve_right ?_
+  rintro rfl
+  rw [slAmalgamEmbedding_ofAdd_one] at ha
+  fin_cases i <;> exact absurd ha (by decide)
+
 /-- The generator `1` of the factor `ℤ/4` or `ℤ/6` in the amalgam. -/
 private noncomputable def amalgamGen (i : Fin 2) : Monoid.PushoutI slAmalgamEmbedding :=
   Monoid.PushoutI.of (φ := slAmalgamEmbedding) i (.ofAdd 1)
@@ -288,8 +303,8 @@ private noncomputable def amalgamToSL : Monoid.PushoutI slAmalgamEmbedding →* 
       fin_cases i
       exacts [S_pow_four, (pow_mul (-U) 3 2).trans (by rw [neg_U_pow_three]; decide)]⟩)
     ((zmodMonoidHomEquiv 2 _).symm ⟨-1, by decide⟩) fun i ↦ MonoidHom.ext_mzmod <| by
-      rw [MonoidHom.comp_apply, slAmalgamEmbedding_ofAdd_one, map_pow,
-        zmodMonoidHomEquiv_symm_apply_ofAdd_one, zmodMonoidHomEquiv_symm_apply_ofAdd_one]
+      simp only [MonoidHom.comp_apply, slAmalgamEmbedding_ofAdd_one, map_pow,
+        zmodMonoidHomEquiv_symm_apply_ofAdd_one]
       fin_cases i
       exacts [S_sq, neg_U_pow_three]
 
@@ -331,24 +346,48 @@ noncomputable def slAmalgamEquiv : Monoid.PushoutI slAmalgamEmbedding ≃* SL(2,
         ⟨by simp [slToAmalgam_S, amalgamToSL_amalgamGen],
           by simp [slToAmalgam_neg_U, amalgamToSL_amalgamGen]⟩)
 
+/-- The isomorphism `slAmalgamEquiv` acts by the homomorphism `amalgamToSL` it is built from. -/
+private theorem slAmalgamEquiv_apply (x : Monoid.PushoutI slAmalgamEmbedding) :
+    slAmalgamEquiv x = amalgamToSL x :=
+  congrFun (MonoidHom.toMulEquiv_apply ..) x
+
 /-- The isomorphism `ℤ/4 ∗_{ℤ/2} ℤ/6 ≃* SL(2, ℤ)` sends the generator of `ℤ/4` to `S`. -/
 @[simp]
 theorem slAmalgamEquiv_of_zero :
     slAmalgamEquiv (Monoid.PushoutI.of (φ := slAmalgamEmbedding) 0 (.ofAdd 1)) = S :=
-  amalgamToSL_amalgamGen 0
+  (slAmalgamEquiv_apply _).trans (amalgamToSL_amalgamGen 0)
 
 /-- The isomorphism `ℤ/4 ∗_{ℤ/2} ℤ/6 ≃* SL(2, ℤ)` sends the generator of `ℤ/6` to
 `-U = [[0, 1], [-1, 1]]`. -/
 @[simp]
 theorem slAmalgamEquiv_of_one :
     slAmalgamEquiv (Monoid.PushoutI.of (φ := slAmalgamEmbedding) 1 (.ofAdd 1)) = -U :=
-  amalgamToSL_amalgamGen 1
+  (slAmalgamEquiv_apply _).trans (amalgamToSL_amalgamGen 1)
 
 /-- The isomorphism `ℤ/4 ∗_{ℤ/2} ℤ/6 ≃* SL(2, ℤ)` sends the generator of `ℤ/2` to `-1`. -/
 @[simp]
 theorem slAmalgamEquiv_base :
     slAmalgamEquiv (Monoid.PushoutI.base slAmalgamEmbedding (.ofAdd 1)) = -1 := by
-  rw [← amalgamGen_pow 0, map_pow]
-  exact (congrArg (· ^ 2) (amalgamToSL_amalgamGen 0)).trans S_sq
+  rw [slAmalgamEquiv_apply, amalgamToSL, Monoid.PushoutI.lift_base,
+    zmodMonoidHomEquiv_symm_apply_ofAdd_one]
+
+/-- The inverse isomorphism `SL(2, ℤ) ≃* ℤ/4 ∗_{ℤ/2} ℤ/6` sends `S` to the generator of `ℤ/4`. -/
+@[simp]
+theorem slAmalgamEquiv_symm_S :
+    slAmalgamEquiv.symm S = Monoid.PushoutI.of (φ := slAmalgamEmbedding) 0 (.ofAdd 1) :=
+  (MulEquiv.symm_apply_eq _).2 slAmalgamEquiv_of_zero.symm
+
+/-- The inverse isomorphism `SL(2, ℤ) ≃* ℤ/4 ∗_{ℤ/2} ℤ/6` sends `-U = [[0, 1], [-1, 1]]` to the
+generator of `ℤ/6`. -/
+@[simp]
+theorem slAmalgamEquiv_symm_neg_U :
+    slAmalgamEquiv.symm (-U) = Monoid.PushoutI.of (φ := slAmalgamEmbedding) 1 (.ofAdd 1) :=
+  (MulEquiv.symm_apply_eq _).2 slAmalgamEquiv_of_one.symm
+
+/-- The inverse isomorphism `SL(2, ℤ) ≃* ℤ/4 ∗_{ℤ/2} ℤ/6` sends `-1` to the generator of `ℤ/2`. -/
+@[simp]
+theorem slAmalgamEquiv_symm_neg_one :
+    slAmalgamEquiv.symm (-1) = Monoid.PushoutI.base slAmalgamEmbedding (.ofAdd 1) :=
+  (MulEquiv.symm_apply_eq _).2 slAmalgamEquiv_base.symm
 
 end TauCeti.ModularGroup
