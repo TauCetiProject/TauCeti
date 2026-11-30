@@ -10,7 +10,10 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.Matrix.Basis
 
 /-!
 # Hochschild cohomology of a separable algebra vanishes in positive degree
@@ -21,9 +24,9 @@ with `∑ᵢ xᵢ yᵢ = 1` and `(a ⊗ 1) e = e (1 ⊗ a)` for every `a : A`. F
 the `n`-cochain `(a₁, …, aₙ) ↦ ∑ᵢ xᵢ ψ(yᵢ, a₁, …, aₙ)`. Hence `HHⁿ⁺¹(A, M) = 0`.
 
 The ground ring `R` (with `e = 1 ⊗ 1`) and the matrix algebras `Matrix ι ι R` (with
-`e = ∑ⱼ Eⱼᵣ ⊗ Eᵣⱼ` for a fixed index `r`) have separability idempotents. This gives the Check of
-the DGAInfinity roadmap, §8.1, that `R` and `M₂(R)` both have `HH^{≥1} = 0`, with `HH⁰(A, A)` the
-centre (`TauCeti.mem_hochschildBimoduleCocycles_zero_iff`).
+`e = ∑ⱼ Eⱼᵣ ⊗ Eᵣⱼ` for a fixed index `r`) have separability idempotents. Hence `R` and
+`Matrix ι ι R` have `HH^{≥1}(A, M) = 0`, while `HH⁰(A, A)` is the centre
+(`TauCeti.mem_hochschildBimoduleCocycles_zero_iff`).
 
 ## Main definitions
 
@@ -32,13 +35,22 @@ centre (`TauCeti.mem_hochschildBimoduleCocycles_zero_iff`).
 
 ## Main results
 
-* `TauCeti.IsSeparabilityIdempotent.hochschildBimoduleCocycles_le_coboundaries`: in positive
-  degree every cocycle is a coboundary.
+* `IsSeparabilityIdempotent.hochschildBimoduleCocycles_succ_le_hochschildBimoduleCoboundaries`:
+  in positive degree every cocycle is a coboundary.
 * `TauCeti.hochschildBimoduleCohomology.subsingleton_succ_of_isSeparabilityIdempotent`:
   `HHⁿ⁺¹(A, M) = 0`.
 * `TauCeti.isSeparabilityIdempotent_one_tmul_one`,
   `TauCeti.isSeparabilityIdempotent_matrix_sum_single`: separability idempotents for `R` and
   for matrix algebras over `R`.
+
+## References
+
+* G. Hochschild, *On the cohomology groups of an associative algebra*, Ann. of Math. (2) 46
+  (1945), 58–67.
+* C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge Studies in Advanced
+  Mathematics 38, Cambridge University Press, 1994, §9.2.
+* F. DeMeyer and E. Ingraham, *Separable Algebras over Commutative Rings*, Lecture Notes in
+  Mathematics 181, Springer, 1971.
 -/
 
 public section
@@ -55,16 +67,19 @@ variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
 
 /-- An element `e = ∑ᵢ xᵢ ⊗ yᵢ` of `A ⊗[R] A` is a separability idempotent when its product
 `∑ᵢ xᵢ yᵢ` is `1` and `(a ⊗ 1) e = e (1 ⊗ a)` for every `a : A`. -/
-def IsSeparabilityIdempotent (e : A ⊗[R] A) : Prop :=
-  LinearMap.mul' R A e = 1 ∧ ∀ a : A, (a ⊗ₜ[R] (1 : A)) * e = e * ((1 : A) ⊗ₜ[R] a)
+structure IsSeparabilityIdempotent (e : A ⊗[R] A) : Prop where
+  /-- The product `∑ᵢ xᵢ yᵢ` of `e = ∑ᵢ xᵢ ⊗ yᵢ` is `1`. -/
+  mul'_eq_one : LinearMap.mul' R A e = 1
+  /-- Multiplying `e` by `a ⊗ 1` on the left agrees with multiplying it by `1 ⊗ a` on the
+  right. -/
+  tmul_one_mul_eq_mul_one_tmul : ∀ a : A, (a ⊗ₜ[R] (1 : A)) * e = e * ((1 : A) ⊗ₜ[R] a)
 
 /-- The ground ring has the separability idempotent `1 ⊗ 1`. -/
 theorem isSeparabilityIdempotent_one_tmul_one :
-    IsSeparabilityIdempotent R R ((1 : R) ⊗ₜ[R] (1 : R)) := by
-  refine ⟨by simp, fun a ↦ ?_⟩
-  simp only [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
-  rw [show a ⊗ₜ[R] (1 : R) = (a • (1 : R)) ⊗ₜ[R] (1 : R) by rw [smul_eq_mul, mul_one], smul_tmul,
-    smul_eq_mul, mul_one]
+    IsSeparabilityIdempotent R R ((1 : R) ⊗ₜ[R] (1 : R)) where
+  mul'_eq_one := by simp
+  tmul_one_mul_eq_mul_one_tmul a := by
+    simpa using Algebra.TensorProduct.tmul_one_eq_one_tmul (A := R) (B := R) a
 
 end Idempotent
 
@@ -86,13 +101,6 @@ private theorem separabilityCochain_apply {ι : Type*} (s : Finset ι) (x y : ι
     separabilityCochain s x y ψ a = ∑ i ∈ s, x i • ψ (Fin.cons (y i) a) := by
   simp [separabilityCochain]
 
-private theorem init_cons {α : Type*} {n : ℕ} (z : α) (a : Fin (n + 1) → α) :
-    Fin.init (Fin.cons z a : Fin (n + 2) → α) = Fin.cons z (Fin.init a) := by
-  funext k
-  cases k using Fin.cases with
-  | zero => rfl
-  | succ k => rfl
-
 omit [SMulCommClass A Aᵐᵒᵖ M] in
 /-- The cocycle identity at `(yᵢ, a₀, …, aₙ)`, in the form used by the contraction. -/
 private theorem coboundary_cons_eq {n : ℕ} (ψ : (Fin (n + 1) → A) →ₘₗ[R] M) (z : A)
@@ -105,7 +113,7 @@ private theorem coboundary_cons_eq {n : ℕ} (ψ : (Fin (n + 1) → A) →ₘₗ
   rw [hochschildBimoduleCoboundary_apply_eq_add_sum_add, Fin.sum_univ_succ]
   simp only [Fin.cons_zero, Fin.tail_cons, Fin.castSucc_zero, Fin.val_zero, zero_add, pow_one,
     neg_one_zsmul, Fin.contractNth_zero_cons, Fin.val_succ, ← Fin.succ_castSucc,
-    Fin.contractNth_succ_cons, init_cons, ← Fin.succ_last, Fin.cons_succ]
+    Fin.contractNth_succ_cons, Fin.init_cons, ← Fin.succ_last, Fin.cons_succ]
   simp only [pow_succ, mul_neg_one, neg_zsmul, Finset.sum_neg_distrib]
   abel
 
@@ -132,33 +140,32 @@ private theorem hochschildBimoduleCoboundary_separabilityCochain {ι : Type*} (s
     rw [h, Finset.smul_sum]
   have hunit : ∑ i ∈ s, x i • y i • ψ a = ψ a := by
     simp only [← mul_smul, ← Finset.sum_smul, hxy, one_smul]
-  have hsum := congrArg (fun m ↦ m) (Finset.sum_congr rfl fun i (_ : i ∈ s) ↦
-    congrArg (x i • ·) (congrArg (fun φ ↦ φ (Fin.cons (y i) a)) hψ))
-  simp only [zero_apply, smul_zero, Finset.sum_const_zero, coboundary_cons_eq, smul_sub,
-    Finset.sum_sub_distrib, Finset.smul_sum, smul_comm (x _) ((-1 : ℤ) ^ _),
-    smul_comm (x _) (op _)] at hsum
-  rw [hunit, hleft, Finset.sum_comm, Finset.smul_sum, sub_sub, sub_sub, sub_eq_zero] at hsum
+  have hsum :
+      ∑ i ∈ s, x i • hochschildBimoduleCoboundary R A M (n + 1) ψ (Fin.cons (y i) a) = 0 := by
+    simp [hψ]
+  simp only [coboundary_cons_eq, smul_sub, Finset.sum_sub_distrib, Finset.smul_sum,
+    smul_comm (x _) ((-1 : ℤ) ^ _), smul_comm (x _) (op _)] at hsum
+  rw [hunit, hleft, Finset.sum_comm, Finset.smul_sum] at hsum
   rw [hochschildBimoduleCoboundary_apply_eq_add_sum_add]
   simp only [separabilityCochain_apply, Finset.smul_sum]
-  rw [hsum, add_assoc]
+  linear_combination (norm := abel) -hsum
 
 variable (R A M) in
 /-- **Separable algebras have no Hochschild cohomology in positive degree.** For a separability
 idempotent `e`, every Hochschild cocycle of degree `n + 1` with coefficients in any bimodule is a
 coboundary. -/
-theorem IsSeparabilityIdempotent.hochschildBimoduleCocycles_le_coboundaries {e : A ⊗[R] A}
-    (he : IsSeparabilityIdempotent R A e) (n : ℕ) :
+theorem IsSeparabilityIdempotent.hochschildBimoduleCocycles_succ_le_hochschildBimoduleCoboundaries
+    {e : A ⊗[R] A} (he : IsSeparabilityIdempotent R A e) (n : ℕ) :
     hochschildBimoduleCocycles R A M (n + 1) ≤ hochschildBimoduleCoboundaries R A M (n + 1) := by
   intro ψ hψ
   obtain ⟨S, rfl⟩ := TensorProduct.exists_finset e
-  obtain ⟨hmul, hcomm⟩ := he
   rw [mem_hochschildBimoduleCoboundaries_succ_iff]
   refine ⟨separabilityCochain S Prod.fst Prod.snd ψ,
     hochschildBimoduleCoboundary_separabilityCochain S Prod.fst Prod.snd ?_ ?_ ψ
       (mem_hochschildBimoduleCocycles_iff.mp hψ)⟩
-  · simpa [map_sum] using hmul
+  · simpa [map_sum] using he.mul'_eq_one
   · intro a T
-    have h := congrArg (TensorProduct.lift T) (hcomm a)
+    have h := congrArg (TensorProduct.lift T) (he.tmul_one_mul_eq_mul_one_tmul a)
     simpa [Finset.mul_sum, Finset.sum_mul, Algebra.TensorProduct.tmul_mul_tmul, map_sum] using h
 
 end Vanishing
@@ -177,23 +184,13 @@ theorem subsingleton_succ_of_isSeparabilityIdempotent {e : A ⊗[R] A}
   refine subsingleton_of_forall_eq 0 fun z ↦ ?_
   obtain ⟨ψ, rfl⟩ := mk_surjective R A M (n + 1) z
   rw [mk_eq_zero_iff]
-  exact he.hochschildBimoduleCocycles_le_coboundaries R A M n ψ.property
+  exact he.hochschildBimoduleCocycles_succ_le_hochschildBimoduleCoboundaries R A M n ψ.property
 
 end hochschildBimoduleCohomology
 
 section Matrix
 
 variable (R : Type*) [CommSemiring R] {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-private theorem mul_single_one_eq_sum (a : Matrix ι ι R) (j r : ι) :
-    a * Matrix.single j r (1 : R) = ∑ k, Matrix.single k r (a k j) := by
-  ext u v
-  by_cases h : r = v <;> simp [Matrix.mul_apply, Matrix.sum_apply, Matrix.single_apply, h]
-
-private theorem single_one_mul_eq_sum (a : Matrix ι ι R) (r j : ι) :
-    Matrix.single r j (1 : R) * a = ∑ l, Matrix.single r l (a j l) := by
-  ext u v
-  by_cases h : r = u <;> simp [Matrix.mul_apply, Matrix.sum_apply, Matrix.single_apply, h]
 
 /-- For a fixed index `r`, `∑ⱼ Eⱼᵣ ⊗ Eᵣⱼ` is a separability idempotent of the matrix algebra. -/
 theorem isSeparabilityIdempotent_matrix_sum_single (r : ι) :
@@ -203,7 +200,9 @@ theorem isSeparabilityIdempotent_matrix_sum_single (r : ι) :
   · simp only [map_sum, LinearMap.mul'_apply, Matrix.single_mul_single_same, mul_one]
     exact Matrix.sum_single_one
   · simp only [Finset.mul_sum, Finset.sum_mul, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-      one_mul, mul_single_one_eq_sum, single_one_mul_eq_sum, sum_tmul, tmul_sum]
+      one_mul]
+    simp_rw [← Matrix.sum_single_eq_mul_single_one, ← Matrix.sum_single_mul_single_one _ _ r r,
+      Matrix.single_mul_single_same, mul_one, sum_tmul, tmul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
     rw [← mul_one (a j l), ← smul_eq_mul, ← Matrix.smul_single, ← Matrix.smul_single, smul_tmul]
