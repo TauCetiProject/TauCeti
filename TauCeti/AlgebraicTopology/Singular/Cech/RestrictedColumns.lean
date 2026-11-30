@@ -14,8 +14,9 @@ import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
 # Restricted unordered Čech columns
 
 A restriction of the Čech nerve over a subcomplex of the small singular simplices
-restricts each tuple intersection. In a category with exact coproducts, comparison
-on each tuple intersection implies comparison on the column.
+restricts each tuple intersection. Exactness of the coproduct indexed by the tuples
+in a fixed degree passes comparison on each tuple intersection to the column.
+For finite covers these coproducts are exact in any abelian category.
 -/
 
 public section
@@ -80,12 +81,13 @@ def isColimitOpenCoverCechSubcomplexCofan (p : ℕ) :
           (openCoverCechTupleSingularMap U a))) :=
   SSet.Subcomplex.isColimitCofanOfPreimage _ _ (isColimitOpenCoverTupleSSetCofan U)
 
-variable {C : Type v} [Category C] [Abelian C] [HasCoproducts.{u} C] [AB4OfSize.{u} C]
+variable {C : Type v} [Category C] [Abelian C] [HasCoproducts.{u} C]
   (R : C)
 
 /-- If the inclusions are quasi-isomorphisms on all tuple intersections, the restricted
-Čech column includes by a quasi-isomorphism. -/
+Čech column includes by a quasi-isomorphism whenever its tuple coproduct is exact. -/
 theorem quasiIso_openCoverSubcomplexSingularColumnInclusion (p : ℕ)
+    [HasExactColimitsOfShape (Discrete (Fin (p + 1) → ι)) C]
     (h : ∀ a : Fin (p + 1) → ι, QuasiIso
       (SSet.chainComplexMap (openCoverCechTupleSubcomplex U S a).ι R)) :
     QuasiIso ((openCoverSubcomplexSingularBicomplexInclusion U S R).f p) := by
@@ -119,8 +121,10 @@ theorem quasiIso_openCoverSubcomplexSingularColumnInclusion (p : ℕ)
 variable [HasCoproducts.{0} C]
 
 /-- If the restriction compares by quasi-isomorphisms on every tuple intersection of
-an open cover, its small chains compute ordinary singular homology. -/
+an open cover and the tuple coproducts are exact, its small chains compute ordinary
+singular homology. -/
 theorem quasiIso_openCoverSubcomplexSingularChainMap_of_tuples
+    [∀ p : ℕ, HasExactColimitsOfShape (Discrete (Fin (p + 1) → ι)) C]
     (hU : ⋃ i, (U i : Set X) = Set.univ)
     (h : ∀ (p : ℕ) (a : Fin (p + 1) → ι), QuasiIso
       (SSet.chainComplexMap (openCoverCechTupleSubcomplex U S a).ι R)) :
