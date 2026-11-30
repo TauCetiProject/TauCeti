@@ -217,14 +217,13 @@ theorem isZero_twoCapSphereSpectralSequence_page_two_X (pq : ℤ × ℤ) (h₁ :
 
 variable (R) in
 /-- **The chains of total degree `2` on the poles** are `R²`, by the coefficients of `N` and
-`S`. -/
-noncomputable def twoCapSpherePolesCoeffEquiv :
-    ((twoCapSphere R).restrict
-      (fun C ↦ (level C : ℝ) ∈ Ioc (((1 : ℤ) : ℝ) - 1) (((1 + 1 : ℤ) : ℝ) - 1))
-      ((twoCapSphere R).pushforward_comp_pushforward_eq_zero_of_ordConnected _
-        twoCapSphere_pushforward_eq_zero_of_level_le _)).totalDegree
-      (restrictGrading (fun C ↦ (level C : ℝ) ∈ Ioc (((1 : ℤ) : ℝ) - 1) (((1 + 1 : ℤ) : ℝ) - 1))
-        fun C ↦ coordinateGrading R (TwoCapSphereComponent.dim C)) 2 ≃ₗ[R]
+`S`, for any set `p` of components consisting of the two poles. -/
+noncomputable def twoCapSpherePolesCoeffEquiv (p : TwoCapSphereComponent → Prop) [DecidablePred p]
+    (hp : ∀ C E D, p C → p D → ¬p E →
+      (twoCapSphere R).pushforward E D ∘ₗ (twoCapSphere R).pushforward C E = 0)
+    (hpoles : ∀ D, p D ↔ D ≠ equator) :
+    ((twoCapSphere R).restrict p hp).totalDegree
+      (restrictGrading p fun C ↦ coordinateGrading R (TwoCapSphereComponent.dim C)) 2 ≃ₗ[R]
       R × R where
   toFun x := (x.val northPole 0, x.val southPole 0)
   map_add' _ _ := rfl
@@ -234,15 +233,13 @@ noncomputable def twoCapSpherePolesCoeffEquiv :
       cases C
       · simp
       all_goals
-        rw [restrictGrading_of_pos (p := fun C ↦ (level C : ℝ) ∈
-          Ioc (((1 : ℤ) : ℝ) - 1) (((1 + 1 : ℤ) : ℝ) - 1)) _ (intCast_mem_band_iff.2 rfl)]
+        rw [restrictGrading_of_pos (p := p) _ ((hpoles _).2 (by decide))]
         simp⟩
   left_inv x := by
     refine Subtype.ext (funext fun C ↦ funext fun i ↦ ?_)
     have hx := (mem_totalDegree_iff _ _).1 x.property C
     cases C
-    · simp [eq_zero_of_mem_restrictGrading _ hx fun h ↦ absurd
-        (intCast_mem_band_iff.1 h) (by simp)]
+    · simp [eq_zero_of_mem_restrictGrading _ hx fun h ↦ absurd rfl ((hpoles _).1 h)]
     · simp [Fin.fin_one_eq_zero i]
     · simp [Fin.fin_one_eq_zero i]
   right_inv r := by simp
@@ -250,17 +247,29 @@ noncomputable def twoCapSpherePolesCoeffEquiv :
 /-- The identification of the chains of total degree `2` on the poles with `R²` takes the
 coefficients of `N` and `S`. -/
 @[simp]
-theorem twoCapSpherePolesCoeffEquiv_apply (x) :
-    twoCapSpherePolesCoeffEquiv R x = (x.val northPole 0, x.val southPole 0) :=
+theorem twoCapSpherePolesCoeffEquiv_apply (p : TwoCapSphereComponent → Prop) [DecidablePred p]
+    (hp : ∀ C E D, p C → p D → ¬p E →
+      (twoCapSphere R).pushforward E D ∘ₗ (twoCapSphere R).pushforward C E = 0)
+    (hpoles : ∀ D, p D ↔ D ≠ equator) (x) :
+    twoCapSpherePolesCoeffEquiv R p hp hpoles x = (x.val northPole 0, x.val southPole 0) :=
   (rfl)
 
 /-- The inverse of the identification of the chains of total degree `2` on the poles with `R²` sends
 `(a, b)` to `a N + b S`. -/
 @[simp]
-theorem twoCapSpherePolesCoeffEquiv_symm_apply_coe (r : R × R) :
-    ((twoCapSpherePolesCoeffEquiv R).symm r).val =
+theorem twoCapSpherePolesCoeffEquiv_symm_apply_coe (p : TwoCapSphereComponent → Prop)
+    [DecidablePred p] (hp : ∀ C E D, p C → p D → ¬p E →
+      (twoCapSphere R).pushforward E D ∘ₗ (twoCapSphere R).pushforward C E = 0)
+    (hpoles : ∀ D, p D ↔ D ≠ equator) (r : R × R) :
+    ((twoCapSpherePolesCoeffEquiv R p hp hpoles).symm r).val =
       Pi.single northPole (fun _ ↦ r.1) + Pi.single southPole (fun _ ↦ r.2) :=
   (rfl)
+
+/-- The band of the poles consists of the poles. -/
+theorem twoCapSphere_mem_band_one_iff (D : TwoCapSphereComponent) :
+    (level D : ℝ) ∈ Ioc (((1 : ℤ) : ℝ) - 1) (((1 + 1 : ℤ) : ℝ) - 1) ↔ D ≠ equator := by
+  rw [intCast_mem_band_iff]
+  cases D <;> simp
 
 variable (R) in
 /-- **The first page of the two-cap model at the poles**, `E¹_(1,1) = R²`: the coefficients of `N`
@@ -268,7 +277,7 @@ and `S`. -/
 noncomputable def twoCapSpherePolesEquiv :
     ((twoCapSphereSpectralSequence R).page 2).X (-3, 1) ≃ₗ[R] R × R :=
   (twoCapSphereFirstPageXIsoX R (-3, 1) 2 (by norm_num)).toLinearEquiv ≪≫ₗ
-    twoCapSpherePolesCoeffEquiv R
+    twoCapSpherePolesCoeffEquiv R _ _ twoCapSphere_mem_band_one_iff
 
 /-- The identification of the first page of the two-cap model at the poles with `R²` takes the
 coefficients of `N` and `S` of the corresponding chain of the band. -/
@@ -283,7 +292,7 @@ sends `(a, b)` to the class of the chain `a N + b S`. -/
 theorem twoCapSpherePolesEquiv_symm_apply (r : R × R) :
     (twoCapSpherePolesEquiv R).symm r =
       (twoCapSphereFirstPageXIsoX R (-3, 1) 2 (by norm_num)).inv.hom
-        ((twoCapSpherePolesCoeffEquiv R).symm r) :=
+        ((twoCapSpherePolesCoeffEquiv R _ _ twoCapSphere_mem_band_one_iff).symm r) :=
   (rfl)
 
 /-- The band of the equator consists of the equator. -/
