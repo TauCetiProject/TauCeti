@@ -705,6 +705,23 @@ theorem signedFiberCount_eq_of_eqOn {g : E → E} (h : EqOn f g s) {y : E}
     · simp [hxs]
   rw [signedFiberCount_def, signedFiberCount_def, hset (0 < ·), hset (· < 0)]
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Two sets whose fibres over `y` have the same points where `det Df` does not vanish have the same
+signed fibre count over `y`. -/
+theorem signedFiberCount_eq_of_regular_fiber_eq {t : Set E} {y : E}
+    (h : t ∩ {x | (fderiv ℝ f x).det ≠ 0} ∩ f ⁻¹' {y} =
+      s ∩ {x | (fderiv ℝ f x).det ≠ 0} ∩ f ⁻¹' {y}) :
+    signedFiberCount f t y = signedFiberCount f s y := by
+  have hset (P : ℝ → Prop) (hP : ∀ a, P a → a ≠ 0) :
+      t ∩ {x | P (fderiv ℝ f x).det} ∩ f ⁻¹' {y} = s ∩ {x | P (fderiv ℝ f x).det} ∩ f ⁻¹' {y} := by
+    ext x
+    have hx := Set.ext_iff.1 h x
+    simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage, mem_singleton_iff] at hx ⊢
+    exact ⟨fun ⟨⟨hxt, hPx⟩, hxy⟩ ↦ ⟨⟨(hx.1 ⟨⟨hxt, hP _ hPx⟩, hxy⟩).1.1, hPx⟩, hxy⟩,
+      fun ⟨⟨hxs, hPx⟩, hxy⟩ ↦ ⟨⟨(hx.2 ⟨⟨hxs, hP _ hPx⟩, hxy⟩).1.1, hPx⟩, hxy⟩⟩
+  rw [signedFiberCount_def, signedFiberCount_def, hset (0 < ·) fun _ h ↦ h.ne',
+    hset (· < 0) fun _ h ↦ h.ne]
+
 /-- If the points of `s` outside its interior form a null set, then two maps agreeing on `s` have
 almost everywhere the same signed fibre count of `s`: the counts can differ only over the images of
 the points of `s \ interior s` where a determinant is nonzero, and these images are null because
@@ -772,23 +789,6 @@ theorem measurable_signedFiberCount (hs : MeasurableSet s) : Measurable (signedF
   rw [funext (signedFiberCount_def f s)]
   exact (hcount (hs.inter (measurableSet_lt measurable_const hJ)) fun _ hx ↦ hx.2.out.ne').sub
     (hcount (hs.inter (measurableSet_lt hJ measurable_const)) fun _ hx ↦ hx.2.out.ne)
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Two sets whose fibres over `y` have the same points where `det Df` does not vanish have the same
-signed fibre count over `y`. -/
-private theorem signedFiberCount_eq_of_regular_fiber_eq {t : Set E} {y : E}
-    (h : t ∩ {x | (fderiv ℝ f x).det ≠ 0} ∩ f ⁻¹' {y} =
-      s ∩ {x | (fderiv ℝ f x).det ≠ 0} ∩ f ⁻¹' {y}) :
-    signedFiberCount f t y = signedFiberCount f s y := by
-  have hset (P : ℝ → Prop) (hP : ∀ a, P a → a ≠ 0) :
-      t ∩ {x | P (fderiv ℝ f x).det} ∩ f ⁻¹' {y} = s ∩ {x | P (fderiv ℝ f x).det} ∩ f ⁻¹' {y} := by
-    ext x
-    have hx := Set.ext_iff.1 h x
-    simp only [mem_inter_iff, mem_ofPred_eq, mem_preimage, mem_singleton_iff] at hx ⊢
-    exact ⟨fun ⟨⟨hxt, hPx⟩, hxy⟩ ↦ ⟨⟨(hx.1 ⟨⟨hxt, hP _ hPx⟩, hxy⟩).1.1, hPx⟩, hxy⟩,
-      fun ⟨⟨hxs, hPx⟩, hxy⟩ ↦ ⟨⟨(hx.2 ⟨⟨hxs, hP _ hPx⟩, hxy⟩).1.1, hPx⟩, hxy⟩⟩
-  rw [signedFiberCount_def, signedFiberCount_def, hset (0 < ·) fun _ h ↦ h.ne',
-    hset (· < 0) fun _ h ↦ h.ne]
 
 /-- The signed fibre count over a null-measurable set is an almost everywhere measurable function of
 the base point. -/
