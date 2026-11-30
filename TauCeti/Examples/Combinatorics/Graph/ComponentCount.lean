@@ -21,7 +21,6 @@ open Graph Set
 namespace TauCeti.Examples.ComponentCount
 
 /-- The three-vertex multigraph consisting of one edge and an isolated vertex carrying a loop. -/
-@[expose]
 public def edgeWithIsolatedLoop : Graph (Option Bool) Bool :=
   (Graph.Compatible.of_disjoint_edgeSet
     (G := Graph.banana (some false) (some true) {false})
@@ -88,16 +87,14 @@ private def componentEquiv : edgeWithIsolatedLoop.toSimpleGraph.ConnectedCompone
     rcases v with ⟨v, hv⟩
     cases v with
     | none =>
-        change edgeWithIsolatedLoop.toSimpleGraph.connectedComponentMk loopVertex = _
-        congr
+        simp [componentPart, part, componentOfPart, loopVertex]
     | some b =>
         cases b with
         | false =>
-            change edgeWithIsolatedLoop.toSimpleGraph.connectedComponentMk leftVertex = _
-            congr
+            simp [componentPart, part, componentOfPart, leftVertex]
         | true =>
-            change edgeWithIsolatedLoop.toSimpleGraph.connectedComponentMk leftVertex =
-              edgeWithIsolatedLoop.toSimpleGraph.connectedComponentMk rightVertex
+            simp only [componentPart, SimpleGraph.ConnectedComponent.lift_mk, part,
+              componentOfPart]
             exact SimpleGraph.ConnectedComponent.sound right_reachable_left.symm
   right_inv b := by
     cases b <;> simp [componentPart, componentOfPart, part, leftVertex, loopVertex]
@@ -118,8 +115,7 @@ public theorem isConnectedComponentOf_induce_none_edgeWithIsolatedLoop :
 /-- The loop on the isolated vertex is retained in its induced component. -/
 public theorem isLoopAt_induce_none_edgeWithIsolatedLoop :
     (edgeWithIsolatedLoop.induce {none}).IsLoopAt true none := by
-  change edgeWithIsolatedLoop.IsLink true none none ∧
-    none ∈ ({none} : Set (Option Bool)) ∧ none ∈ ({none} : Set (Option Bool))
+  rw [← Graph.isLink_self_iff, Graph.induce_isLink]
   simp [edgeWithIsolatedLoop]
 
 end TauCeti.Examples.ComponentCount
