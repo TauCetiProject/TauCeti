@@ -196,7 +196,8 @@ theorem isMIntegralCurve_transverseShift (hu : ℓ u = 1) (hΨ : Differentiable 
       (u + deriv Ψ (ℓ z + t) • (w - ℓ w • u)) t := by
     have h₁ := ((hasDerivAt_id t).smul_const u).const_add z
     convert h₁.add (hc.smul_const (w - ℓ w • u)) using 1
-    · rfl
+    · funext t
+      simp [transverseShift_apply, add_assoc]
     · simp
   refine (h.congr_deriv ?_).hasFDerivAt.hasMFDerivAt
   rw [transverseShiftField_apply, apply_transverseShift hu]
@@ -213,7 +214,8 @@ theorem hasFDerivAt_transverseShift (w : E) {t : ℝ} {z : E} (hΨz : Differenti
       (hΨz.hasDerivAt.comp_hasFDerivAt z ℓ.hasFDerivAt)
     rwa [← sub_smul] at h
   convert ((hasFDerivAt_id z).add_const (t • u)).add (hc.smul_const (w - ℓ w • u)) using 1
-  · rfl
+  · funext x
+    simp [transverseShift_apply]
   · ext ζ
     simp [mul_smul]
 
@@ -400,10 +402,11 @@ theorem exists_contDiff_flowOf_add_apply_eq (hu : ℓ u = 1) {v : E → E}
     fun w z hw hz ↦ ?_⟩
   -- The time coordinate of `z` is less than `σ / 6` in absolute value, and the trajectory segment
   -- of the shift field from `z` stays within `min ε₀ ε₁` of the axis.
-  obtain ⟨hℓz₁, hℓz₂⟩ : -(σ / 6) < ℓ z ∧ ℓ z < σ / 6 := abs_lt.1 <|
-    (Real.norm_eq_abs (ℓ z) ▸ ℓ.le_opNorm z).trans_lt <|
-      (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg z)).trans_lt
-        ((lt_div_iff₀' (by positivity)).1 (hz.trans_le (min_le_right _ _)))
+  have hℓz : |ℓ z| ≤ ‖ℓ‖ * ‖z‖ := by simpa using ℓ.le_opNorm z
+  have hzσ : ‖z‖ * (‖ℓ‖ + 1) < σ / 6 :=
+    (lt_div_iff₀ (by positivity)).1 (hz.trans_le (min_le_right _ _))
+  obtain ⟨hℓz₁, hℓz₂⟩ : -(σ / 6) < ℓ z ∧ ℓ z < σ / 6 :=
+    abs_lt.1 (by nlinarith [norm_nonneg ℓ, norm_nonneg z])
   have hnear (τ : ℝ) : dist (transverseShift u ℓ Ψ w τ z) (τ • u) < min ε₀ ε₁ := by
     refine (dist_transverseShift_smul_le hΨb w τ z).trans_lt ?_
     calc ‖z‖ + 2 * ‖P‖ * ‖w‖ < (1 + 2 * ‖P‖) * δ := by
