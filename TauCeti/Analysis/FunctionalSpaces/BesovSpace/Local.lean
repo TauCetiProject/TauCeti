@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SingularSupport
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Cutoff
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+public import TauCeti.Analysis.Sobolev.BesselPotential.Local
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Conjugation
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
@@ -17,7 +18,6 @@ import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Multiplication
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
-import TauCeti.Analysis.Sobolev.BesselPotential.Local
 
 /-!
 # Local Besov regularity of distributions
@@ -43,7 +43,9 @@ is unchanged by restricting `T` to a smaller open set containing `x`
 (`Distribution.isLocallyMemBesovAt_restrictCLM_iff`), every distribution is `B^s_{p,q}` near the
 points outside its support (`Distribution.isLocallyMemBesovAt_of_notMem_dsupport`), and even near
 every point outside its singular support, where its cut-offs are Schwartz functions
-(`Distribution.isLocallyMemBesovAt_of_notMem_singularSupport`). A tempered distribution in
+(`Distribution.isLocallyMemBesovAt_of_notMem_singularSupport`). Since `B^s_{p,1} ⊆ H^{s,p}`,
+it is also `H^{s,p}` near those points
+(`Distribution.isLocallyMemSobolevAt_of_notMem_singularSupport`). A tempered distribution in
 `B^s_{p,q}` is `B^s_{p,q}` near every point
 (`TemperedDistribution.MemBesov.isLocallyMemBesovAt_toDistribution`), and where a smooth function
 `g` does not vanish, `g T` is `B^s_{p,q}` exactly where `T` is
@@ -302,6 +304,15 @@ theorem isLocallyMemBesovAt_of_notMem_singularSupport [Fact (1 ≤ q)] (hx : x �
     ⟨χ, Filter.eventually_of_mem (hV.mem_nhds hxV) hV1, ?_⟩
   rw [← heq]
   exact SchwartzMap.memBesov _ φ s p (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ q)).ne'
+
+/-- **Smooth points on the `H^{s,p}` scale.** A distribution is `H^{s,p}` near every point of `Ω`
+outside its singular support. -/
+theorem isLocallyMemSobolevAt_of_notMem_singularSupport (hx : x ∈ Ω)
+    (hxT : x ∉ T.singularSupport) : T.IsLocallyMemSobolevAt s p x :=
+  -- Near such a point `T` is `B^s_{p,1}`, and `B^s_{p,1} ⊆ H^{s,p}`.
+  let ⟨U, hU, hUΩ, hT⟩ := isLocallyMemBesovAt_of_notMem_singularSupport (φ := default) (s := s)
+    (p := p) (q := 1) hx hxT
+  isLocallyMemSobolevAt_iff.2 ⟨U, hU, hUΩ, fun ψ hψ ↦ (hT ψ hψ).memSobolev⟩
 
 /-- A tempered distribution in `B^s_{p,q}` is `B^s_{p,q}` near every point, as a distribution on
 `Ω`. -/
