@@ -55,8 +55,8 @@ it for the metric constructed here.
 * `TauCeti.leftInvariantMetric_inner_mulInvariantVectorField`: `⟪X_a, X_c⟫ = b(a, c)` everywhere,
   and `TauCeti.eq_leftInvariantMetric`: this property characterizes the metric.
 * `TauCeti.leftInvariantMetric_inner_mfderiv_mul_left`: left translations are isometries.
-* `TauCeti.exists_leftInvariantMetric`: every finite-dimensional real Lie group admits a smooth
-  left-invariant metric.
+* `TauCeti.exists_leftInvariantMetric`: every finite-dimensional real `C^n` Lie group admits a
+  `C^m` left-invariant metric when `m + 1 ≤ n`.
 * `TauCeti.leftInvariantMetric_inner_mfderiv_mul_right`: for an `Ad`-invariant `b`, right
   translations are isometries too.
 * `TauCeti.isPretransitive_isom_of_inner_mulInvariantVectorField`: a Lie group with a
@@ -247,15 +247,14 @@ section Existence
 open scoped InnerProductSpace
 
 variable {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
-  [FiniteDimensional ℝ E] [LieGroup I ∞ G]
+  [FiniteDimensional ℝ E] [IsManifold I 1 G] {m n : ℕ∞ω} [LieGroup I n G]
 
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-/-- Every finite-dimensional real Lie group admits a smooth left-invariant Riemannian metric. -/
-theorem exists_leftInvariantMetric :
-    ∃ m : ContMDiffRiemannianMetric I ∞ E (fun x : G ↦ TangentSpace I x),
-      ∀ (g x : G) (u v : TangentSpace I x),
-        m.inner (g * x) (mfderiv I I (g * ·) x u) (mfderiv I I (g * ·) x v) = m.inner x u v := by
+/-- Every finite-dimensional real `C^n` Lie group admits a `C^m` left-invariant Riemannian metric
+when `m + 1 ≤ n`. -/
+theorem exists_leftInvariantMetric (hmn : m + 1 ≤ n) :
+    ∃ g : ContMDiffRiemannianMetric I m E (fun x : G ↦ TangentSpace I x),
+      ∀ (h x : G) (u v : TangentSpace I x),
+        g.inner (h * x) (mfderiv I I (h * ·) x u) (mfderiv I I (h * ·) x v) = g.inner x u v := by
   let e : TangentSpace I (1 : G) ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
     ContinuousLinearEquiv.ofFinrankEq (by
       -- The tangent fibre is modelled on E by definition. Compute its finrank in the
@@ -273,11 +272,10 @@ theorem exists_leftInvariantMetric :
   have hpos (v : TangentSpace I (1 : G)) (hv : v ≠ 0) : 0 < b v v := by
     simp only [b, ContinuousLinearMap.bilinearComp_apply, innerSL_apply_apply]
     exact real_inner_self_pos.2 ((map_ne_zero_iff e e.injective).2 hv)
-  let m := leftInvariantMetric (m := ∞) (n := ∞) (by simp) b hsymm hpos
-  exact ⟨m, leftInvariantMetric_inner_mfderiv_mul_left (m := ∞) (n := ∞) (by simp) b hsymm hpos⟩
+  exact ⟨leftInvariantMetric hmn b hsymm hpos,
+    leftInvariantMetric_inner_mfderiv_mul_left hmn b hsymm hpos⟩
 
 end Existence
-
 
 section BiInvariant
 

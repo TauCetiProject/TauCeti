@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.LieGroup.LeftInvariant
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
 # Riemannian volume on a Lie group is Haar for a left-invariant metric
 
-On a Lindelöf real Lie group, the volume of a Riemannian metric invariant under
-left translations is a left Haar measure.
+On a Lindelöf group with a real `C^1` manifold structure, the volume of a Riemannian metric
+invariant under left translations is a left Haar measure. Neither smoothness nor continuity of the
+group operations is assumed: tangent maps preserving the inner product force each left translation
+to be differentiable.
 
 ## References
 
@@ -30,23 +31,18 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
-  [LieGroup I ∞ G]
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-variable [LindelofSpace G] [MeasurableSpace G] [BorelSpace G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [IsManifold I 1 G]
+  [LindelofSpace G] [MeasurableSpace G] [BorelSpace G]
   [RiemannianBundle (fun x : G ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : G ↦ TangentSpace I x)]
 
 /-- The Riemannian volume of a left-invariant metric is a left Haar measure. -/
-theorem isHaarMeasure_riemannianVolume_of_mul_left
+theorem isHaarMeasure_riemannianVolume_of_inner_mfderiv_mul_left
     (h : ∀ (g x : G) (u v : TangentSpace I x),
       ⟪mfderiv I I (g * ·) x u, mfderiv I I (g * ·) x v⟫_ℝ = ⟪u, v⟫_ℝ) :
     (riemannianVolume I G).IsHaarMeasure := by
-  let : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   refine { toIsMulLeftInvariant := ⟨fun g ↦ ?_⟩ }
-  exact ((Homeomorph.mulLeft g).measurePreserving_riemannianVolume (I := I) (I' := I)
-    (h g)).map_eq
+  rw [riemannianVolume_map_eq_restrict_range_of_inner_mfderiv (mul_right_injective g) (h g) rfl,
+    (mul_left_surjective g).range_eq, Measure.restrict_univ]
 
 end TauCeti
