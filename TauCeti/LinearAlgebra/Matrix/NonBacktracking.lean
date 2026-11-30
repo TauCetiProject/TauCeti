@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Data.Matrix.Block
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Abel
 
@@ -39,6 +39,9 @@ of length `k` that does not undo it.
 
 * `Matrix.nonbacktrackingPow_apply` and `Matrix.nonbacktrackingMul_apply`: the entries of
   `nonbacktrackingPow H k` and `nonbacktrackingMul G H k` are sums over non-backtracking walks.
+* `Matrix.nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_apply`: for a block matrix with zero
+  diagonal blocks, such as the Hermitian dilation of a rectangular matrix, only the walks
+  alternating between the two blocks of indices contribute.
 * `Matrix.nonbacktrackingMul_add_two`: writing `B k` for `nonbacktrackingPow H k` and `G ⋆ B k`
   for `nonbacktrackingMul G H k`, the recursion
   `G ⋆ B (k + 2) = G * B (k + 2) - D_G * B (k + 1) + G' ⋆ B k`, where
@@ -286,6 +289,52 @@ theorem nonbacktrackingMul_apply (G H : Matrix ι ι R) (k : ℕ) (i j : ι) :
           ∀ t : Fin (k + 1), (t : ℕ) = 1 → v t ≠ i,
         ∏ t : Fin k, H (v t.castSucc) (v t.succ) := by
   simp [nonbacktrackingMul, nonbacktrackingAux_apply]
+
+section Blocks
+
+variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+  (B : Matrix m n R) (C : Matrix n m R)
+
+omit [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] in
+/-- A walk of nonzero weight in a block matrix with zero diagonal blocks is at time `t` on the side
+of its starting point exactly when `t` is even. -/
+private theorem isLeft_eq_iff_even_of_prod_ne_zero {k : ℕ} {w : Fin (k + 1) → m ⊕ n}
+    (hw : ∏ t : Fin k, fromBlocks 0 B C 0 (w t.castSucc) (w t.succ) ≠ 0) (t : Fin (k + 1)) :
+    (w t).isLeft = (w 0).isLeft ↔ Even (t : ℕ) := by
+  induction t using Fin.induction with
+  | zero => simp
+  | succ t ih =>
+    -- The step at time `t` has nonzero weight, so it switches between the two blocks.
+    have ht : fromBlocks 0 B C 0 (w t.castSucc) (w t.succ) ≠ 0 :=
+      fun h ↦ hw (prod_eq_zero (mem_univ t) h)
+    have hswitch : (w t.succ).isLeft = !(w t.castSucc).isLeft := by
+      -- Reverting `ht` lets the case split on both endpoints rewrite the weight hypothesis too.
+      revert ht
+      rcases w t.castSucc with a | a <;> rcases w t.succ with b | b <;> simp
+    rw [Fin.val_castSucc] at ih
+    rw [Fin.val_succ, Nat.even_add_one, ← ih, hswitch]
+    cases (w t.castSucc).isLeft <;> cases (w 0).isLeft <;> simp
+
+/-- **Walks of a block matrix with zero diagonal blocks alternate.** For `H = fromBlocks 0 B C 0` on
+`m ⊕ n`, entry `(x, y)` of `nonbacktrackingPow H k` is the sum over the non-backtracking walks from
+`x` to `y` that are on the side of `x` exactly at even times, since every other walk takes a step
+of weight zero. For the Hermitian dilation of a rectangular matrix and a row `x = Sum.inl a`, these
+are the walks visiting rows at even times and columns at odd times. -/
+theorem nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_apply (k : ℕ) (x y : m ⊕ n) :
+    nonbacktrackingPow (fromBlocks 0 B C 0) k x y =
+      ∑ w : Fin (k + 1) → m ⊕ n with w 0 = x ∧ w (Fin.last k) = y ∧
+          (∀ s t : Fin (k + 1), (s : ℕ) + 2 = t → w s ≠ w t) ∧
+          ∀ t : Fin (k + 1), ((w t).isLeft = x.isLeft ↔ Even (t : ℕ)),
+        ∏ t : Fin k, fromBlocks 0 B C 0 (w t.castSucc) (w t.succ) := by
+  rw [nonbacktrackingPow_apply, sum_filter, sum_filter]
+  refine sum_congr rfl fun w _ ↦ ?_
+  by_cases hw : ∏ t : Fin k, fromBlocks 0 B C 0 (w t.castSucc) (w t.succ) = 0
+  · simp [hw]
+  · refine if_congr ⟨fun h ↦ ⟨h.1, h.2.1, h.2.2, ?_⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2.1⟩⟩ rfl rfl
+    rw [← h.1]
+    exact isLeft_eq_iff_even_of_prod_ne_zero B C hw
+
+end Blocks
 
 end Walks
 
