@@ -40,7 +40,8 @@ Multiplication by the indicator of a measurable set `s` is the operator
 `MeasureTheory.Lp.indicatorMultiplication 𝕜 p hs` on `Lp E p μ`, built from the class of `1_s` in
 scalar `L∞`. It acts as `f ↦ 1_s f` almost everywhere (`indicatorMultiplication_ae`,
 `indicatorMultiplication_eq_iff`), it is the identity for `univ`, zero for `∅` and composes by
-intersection (`indicatorMultiplication_comp_indicatorMultiplication`), it is a contraction
+intersection (`indicatorMultiplication_comp_indicatorMultiplication`), it sends the indicator class
+`c 𝟙_t` to `c 𝟙_{s ∩ t}` (`indicatorMultiplication_indicatorConstLp`), it is a contraction
 (`norm_indicatorMultiplication_le`), the `Lʳ` seminorm of `1_s f` is that of `f` on `s`
 (`eLpNorm_indicatorMultiplication`), and it is self-adjoint on `L²`
 (`inner_indicatorMultiplication_left`, `adjoint_indicatorMultiplication`).
@@ -279,6 +280,20 @@ theorem norm_indicatorMultiplication_le (hs : MeasurableSet s) :
     ‖(indicatorMultiplication 𝕜 p hs : Lp E p μ →L[𝕜] Lp E p μ)‖ ≤ 1 :=
   opNorm_le_bound _ zero_le_one fun f ↦ by
     simpa only [one_mul] using norm_indicatorMultiplication_apply_le hs f
+
+/-- Multiplication by the indicator of `s` sends the indicator class `c 𝟙_t` to `c 𝟙_{s ∩ t}`. -/
+@[simp] theorem indicatorMultiplication_indicatorConstLp (hs : MeasurableSet s) {t : Set α}
+    (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (c : E) :
+    indicatorMultiplication 𝕜 p hs (indicatorConstLp p ht hμt c) =
+      indicatorConstLp p (hs.inter ht) (measure_inter_ne_top_of_right_ne_top hμt) c := by
+  rw [indicatorMultiplication_eq_iff]
+  filter_upwards [indicatorConstLp_coeFn (p := p) (hs := ht) (hμs := hμt) (c := c),
+    indicatorConstLp_coeFn (p := p) (hs := hs.inter ht)
+      (hμs := measure_inter_ne_top_of_right_ne_top hμt) (c := c)] with x h₁ h₂
+  rw [h₂, ← Set.indicator_indicator]
+  by_cases hx : x ∈ s
+  · rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx, h₁]
+  · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem hx]
 
 /-- The `Lʳ` seminorm of `1_s f` is the `Lʳ` seminorm of `f` on `s`, for every exponent `r`. -/
 @[simp] theorem eLpNorm_indicatorMultiplication (hs : MeasurableSet s) (f : Lp E p μ) (r : ℝ≥0∞) :
