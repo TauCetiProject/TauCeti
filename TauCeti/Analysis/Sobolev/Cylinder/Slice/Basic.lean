@@ -50,7 +50,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Filter Complex
-open TauCeti.StripSobolev (stripMeasure)
+open TauCeti.StripSobolev (stripMeasure stripMeasure_eq_prod)
 
 namespace TauCeti.CylinderSobolev
 

@@ -248,21 +248,21 @@ theorem exists_pos_nonneg_forall_integral_norm_deriv_sq_add_integral_norm_sq_le_
   have hc : 0 < c := lt_min hcm hcp
   refine ⟨R, hR, 2 + (2 * MA ^ 2 + 1) * (2 / c) * ((‖Sm‖ + ‖Sp - Sm‖) ^ 2 / (2 * c) + (K + c)),
     by positivity, fun u hu hcu ↦ ?_⟩
-  have hY := half_mul_integral_norm_sq_le hS hsym hA hu hcu measurableSet_Icc hc hM
-    (I := Icc (-R) R) (K := K) (fun s hs v ↦ by
+  have hY := half_mul_integral_norm_sq_le hS (fun s _ ↦ hsym s) hA hu hcu hc
+    (fun s ↦ (S s).le_of_opNorm_le (hM s) (u s)) (I := Icc (-R) R) (K := K) (fun s hs ↦ by
       rw [hdS s hs, zero_apply, inner_zero_left, zero_div, sub_zero]
       rcases lt_or_ge s (-R) with h₁ | h₁
       · rw [hSbot s h₁.le]
         exact (mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg _)).trans
-          ((ha s (by linarith)).1 v)
+          ((ha s (by linarith)).1 (u s))
       · have h₂ : R < s := lt_of_not_ge fun h ↦ hs ⟨h₁, h⟩
         rw [hStop s h₂.le]
         exact (mul_le_mul_of_nonneg_right (min_le_right _ _) (sq_nonneg _)).trans
-          ((hb s (by linarith)).1 v))
-    (fun s hs v ↦ by
-      have := mul_le_mul_of_nonneg_right (hK' s hs) (sq_nonneg ‖v‖)
-      linarith [(S s).neg_mul_norm_sq_le_inner_sub (A s) (deriv S s) v])
-  have hX := integral_norm_deriv_sq_le hA hu hcu hMA
+          ((hb s (by linarith)).1 (u s)))
+    (fun s hs ↦ by
+      have := mul_le_mul_of_nonneg_right (hK' s hs) (sq_nonneg ‖u s‖)
+      linarith [(S s).neg_mul_norm_sq_le_inner_sub (A s) (deriv S s) (u s)])
+  have hX := integral_norm_deriv_sq_le hA hu hcu fun s ↦ (A s).le_of_opNorm_le (hMA s) (u s)
   have hZ : 0 ≤ ∫ s, ‖deriv u s + A s (u s)‖ ^ 2 := integral_nonneg fun _ ↦ by positivity
   have hW : 0 ≤ ∫ s in Icc (-R) R, ‖u s‖ ^ 2 :=
     setIntegral_nonneg measurableSet_Icc fun _ _ ↦ by positivity
