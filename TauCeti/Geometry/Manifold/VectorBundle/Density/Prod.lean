@@ -168,8 +168,19 @@ noncomputable def prodFrameConstant : ℝ :=
   |(((finBasis ℝ E).prod (finBasis ℝ E')).reindex
     (finSumFinEquiv.trans (finCongr finrank_prod.symm))).det (finBasis ℝ (E × E'))|
 
+variable (E E') in
+/-- The value of `TauCeti.DensityBundle.prodFrameConstant E E'`: the absolute determinant of the
+standard basis of `E × E'` in the product of the standard bases of `E` and `E'`. -/
+theorem prodFrameConstant_def : prodFrameConstant E E' =
+    |(((finBasis ℝ E).prod (finBasis ℝ E')).reindex
+      (finSumFinEquiv.trans (finCongr finrank_prod.symm))).det (finBasis ℝ (E × E'))| :=
+  (rfl)
+
+theorem prodFrameConstant_pos : 0 < prodFrameConstant E E' :=
+  abs_pos.2 (Basis.isUnit_det _ _).ne_zero
+
 theorem prodFrameConstant_ne_zero : prodFrameConstant E E' ≠ 0 :=
-  abs_ne_zero.2 (Basis.isUnit_det _ _).ne_zero
+  prodFrameConstant_pos.ne'
 
 variable [IsManifold I 1 M] [IsManifold J 1 N]
 
@@ -225,7 +236,7 @@ theorem prod_apply_trivializationAt_symm {p₀ p : M × N}
   rw [prod_apply, hframe, Density.prod_apply_prodCongr_comp,
     Density.prod_apply_eq_abs_det_mul _ _ (finBasis ℝ E) (finBasis ℝ E') finrank_prod.symm, hA, hB]
   simp only [Density.map_apply, LinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv,
-    prodFrameConstant]
+    prodFrameConstant_def]
 
 variable {n : WithTop ℕ∞}
 
@@ -271,18 +282,9 @@ theorem baseSet_trivializationAt_externalTensor (p₀ : M × N) :
     (trivializationAt (ProjectiveTensor ℝ ℝ ℝ)
       (ExternalTensor ℝ (DensityBundle I M) (DensityBundle J N)) p₀).baseSet =
       (chartAt (ModelProd H H') p₀).source := by
-  rw [ExternalTensor.trivializationAt_eq, Trivialization.baseSet_externalTensor]
-  simp only [Density.trivializationAt_eq, Trivialization.density_baseSet,
-    TangentBundle.trivializationAt_baseSet, prodChartedSpace_chartAt,
+  rw [ExternalTensor.trivializationAt_eq, Trivialization.baseSet_externalTensor,
+    baseSet_trivializationAt, baseSet_trivializationAt, prodChartedSpace_chartAt,
     OpenPartialHomeomorph.prod_source]
-
-/-- The base set of the preferred trivialization of `|Λ|_{M × N}` at `p₀` is the source of the
-chart of `M × N` at `p₀`. -/
-theorem baseSet_trivializationAt_prod (p₀ : M × N) :
-    (trivializationAt ℝ (DensityBundle (I.prod J) (M × N)) p₀).baseSet =
-      (chartAt (ModelProd H H') p₀).source := by
-  simp only [Density.trivializationAt_eq, Trivialization.density_baseSet,
-    TangentBundle.trivializationAt_baseSet]
 
 /-- **The density line of a product in the preferred frames.** Near `p₀`, in the preferred frames
 at `p₀` of `|Λ|_M ⊠ |Λ|_N`, with model fibre `ℝ ⊗ ℝ`, and of `|Λ|_{M × N}`, with model fibre `ℝ`,
@@ -297,13 +299,11 @@ theorem externalTensorEquiv_inFrame {p₀ p : M × N}
         ProjectiveTensor.lid ℝ ℝ
           (trivializationAt (ProjectiveTensor ℝ ℝ ℝ)
             (ExternalTensor ℝ (DensityBundle I M) (DensityBundle J N)) p₀ ⟨p, u⟩).2 := by
+  have hb := (baseSet_trivializationAt_externalTensor (I := I) (J := J) p₀).symm ▸ hp
+  have hb' := (baseSet_trivializationAt (I := I.prod J) p₀).symm ▸ hp
   have hp' : p ∈ (trivializationAt ℝ (DensityBundle I M) p₀.1).baseSet ×ˢ
       (trivializationAt ℝ (DensityBundle J N) p₀.2).baseSet := by
-    simpa only [Density.trivializationAt_eq, Trivialization.density_baseSet,
-      TangentBundle.trivializationAt_baseSet, prodChartedSpace_chartAt,
-      OpenPartialHomeomorph.prod_source] using hp
-  have hb := (baseSet_trivializationAt_externalTensor (I := I) (J := J) p₀).symm ▸ hp
-  have hb' := (baseSet_trivializationAt_prod (I := I) (J := J) p₀).symm ▸ hp
+    rwa [ExternalTensor.trivializationAt_eq, Trivialization.baseSet_externalTensor] at hb
   -- Both sides are linear in `u`, through the fibrewise linear maps of the two trivializations.
   rw [← congrFun (Trivialization.coe_linearMapAt_of_mem (R := ℝ) _ hb') (externalTensorEquiv p u),
     ← congrFun (Trivialization.coe_linearMapAt_of_mem (R := ℝ) _ hb) u]
@@ -366,6 +366,6 @@ theorem contMDiff_externalTensorEquiv_symm :
     ((prodFrameConstant E E')⁻¹ •
       (ProjectiveTensor.lid ℝ ℝ).symm.toContinuousLinearEquiv.toContinuousLinearMap)
     fun p₀ _ hp _ ↦ (externalTensorEquiv_symm_inFrame
-      ((baseSet_trivializationAt_prod (I := I) (J := J) p₀) ▸ hp.1) _).trans (by simp)
+      ((baseSet_trivializationAt (I := I.prod J) p₀) ▸ hp.1) _).trans (by simp)
 
 end TauCeti.DensityBundle

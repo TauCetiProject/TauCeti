@@ -96,7 +96,7 @@ def densityExternalTensorEquiv :
     (fun a ↦ trivializationAt ℝ (DensityBundle (I.prod J) (M × N)) a)
     (fun a ↦ ⟨(chartAt (ModelProd H H') a).source, (chartAt (ModelProd H H') a).open_source⟩)
     (fun a ↦ (baseSet_trivializationAt_externalTensor (I := I) (J := J) a).ge)
-    (fun a ↦ (baseSet_trivializationAt_prod (I := I) (J := J) a).ge)
+    (fun a ↦ (baseSet_trivializationAt (I := I.prod J) a).ge)
     (fun p ↦ ⟨p, mem_chart_source _ p⟩)
     (fun p ↦ externalTensorEquiv p) contMDiff_externalTensorEquiv
     contMDiff_externalTensorEquiv_symm
@@ -150,6 +150,13 @@ theorem densityExternalTensorEquiv_externalTensor (μ : BundleTest I ℝ (Densit
     (ν : BundleTest J ℝ (DensityBundle J N)) :
     densityExternalTensorEquiv (μ.externalTensor ν) = μ.densityProd ν :=
   (rfl)
+
+/-- The inverse identification of density tests sends the product `μ ⊗ ν` to `μ ⊠ ν`. -/
+@[simp]
+theorem densityExternalTensorEquiv_symm_densityProd (μ : BundleTest I ℝ (DensityBundle I M))
+    (ν : BundleTest J ℝ (DensityBundle J N)) :
+    densityExternalTensorEquiv.symm (μ.densityProd ν) = μ.externalTensor ν := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, densityExternalTensorEquiv_externalTensor]
 
 /-- The product of density tests with the zero test on the left vanishes. -/
 @[simp]
@@ -243,8 +250,8 @@ theorem LinearMap.existsUnique_schwartzKernel_densityProd_of_continuous
   obtain ⟨K, hK, -⟩ := LinearMap.existsUnique_schwartzKernel_externalTensor_of_continuous B h₁ h₂
   refine ⟨K.comp densityExternalTensorEquiv.symm.toContinuousLinearMap, fun μ ν ↦ ?_,
     fun K' hK' ↦ ext_densityProd fun μ ν ↦ (hK' μ ν).trans ?_⟩
-  · simpa [← densityExternalTensorEquiv_externalTensor] using hK μ ν
-  · simpa [← densityExternalTensorEquiv_externalTensor] using (hK μ ν).symm
+  · simp [hK]
+  · simp [hK]
 
 /-- **The Schwartz kernel theorem for densities, operator form.** Every continuous linear map `A`
 from the density tests on `N` to the `G`-valued continuous linear functionals on the density tests
