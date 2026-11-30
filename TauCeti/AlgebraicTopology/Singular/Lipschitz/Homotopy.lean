@@ -17,6 +17,12 @@ import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 A Lipschitz homotopy of maps restricts the native simplicial homotopy of singular sets to the
 Lipschitz subcomplexes. The simplicial cylinder uses the affine time coordinate of each
 simplex of `Δ[1]`, so the resulting prism simplices retain Euclidean Lipschitz bounds.
+The construction adapts the smooth prism restriction in
+`TauCeti/Geometry/Manifold/SmoothSingular/Homotopy.lean`.
+
+## References
+
+* J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., proof of Theorem 18.7.
 -/
 
 public section
@@ -89,72 +95,43 @@ section
 variable {Kf Kg : ℝ≥0} {f₀ f₁ : Y → Z}
   {hf₀ : LipschitzWith Kf f₀} {hf₁ : LipschitzWith Kg f₁}
 
+private theorem Homotopy.lipschitzSingularSubcomplexHomotopyRange
+    (H : Homotopy (ofHom ⟨f₀, hf₀.continuous⟩) (ofHom ⟨f₁, hf₁.continuous⟩))
+    (hH : ∀ n (σ : (TopCat.toSSet.obj (of Y)) _⦋n⦌),
+      ∃ K, LipschitzOnWith K H (univ ×ˢ range ((of Y).toSSetObjEquiv _ σ))) :
+    SSet.Subcomplex.range (((lipschitzSingularSubcomplex Y).ι ▷ Δ[1]) ≫ H.toSSet.h) ≤
+      lipschitzSingularSubcomplex Z := by
+  rintro ⟨⟨n⟩⟩ _ ⟨⟨σ, α⟩, rfl⟩
+  rw [mem_lipschitzSingularSubcomplex_iff]
+  -- The inclusion sends the Lipschitz simplex to its underlying singular simplex.
+  obtain ⟨K, hK⟩ := hH n σ.val
+  exact lipschitzWeights_homotopy H σ.val hK
+    ((mem_lipschitzSingularSubcomplex_iff Y σ.val).1 σ.property) α
+
 private def Homotopy.lipschitzSingularSubcomplexHomotopyOfSimplexBounds
     (H : Homotopy (ofHom ⟨f₀, hf₀.continuous⟩) (ofHom ⟨f₁, hf₁.continuous⟩))
     (hH : ∀ n (σ : (TopCat.toSSet.obj (of Y)) _⦋n⦌),
       ∃ K, LipschitzOnWith K H (univ ×ˢ range ((of Y).toSSetObjEquiv _ σ))) :
     SSet.Homotopy (hf₀.lipschitzSingularSubcomplexMap) (hf₁.lipschitzSingularSubcomplexMap) := by
-  let L := lipschitzSingularSubcomplex Y
   let M := lipschitzSingularSubcomplex Z
-  let h : L.toSSet ⊗ Δ[1] ⟶ TopCat.toSSet.obj (of Z) := (L.ι ▷ Δ[1]) ≫ H.toSSet.h
-  have hrange : SSet.Subcomplex.range h ≤ M := by
-    rintro ⟨⟨n⟩⟩ _ ⟨⟨σ, α⟩, rfl⟩
-    rw [mem_lipschitzSingularSubcomplex_iff]
-    -- The inclusion sends the Lipschitz simplex to its underlying singular simplex.
-    obtain ⟨K, hK⟩ := hH n σ.val
-    exact lipschitzWeights_homotopy H σ.val hK
-      ((mem_lipschitzSingularSubcomplex_iff Y σ.val).1 σ.property) α
-  let lift := SSet.Subcomplex.lift h hrange
+  let lift := SSet.Subcomplex.lift _ (H.lipschitzSingularSubcomplexHomotopyRange
+    (hf₀ := hf₀) (hf₁ := hf₁) hH)
   refine { h := lift, h₀ := ?_, h₁ := ?_, rel := ?_ }
   · apply (cancel_mono M.ι).1
-    simp [lift, h, L, M]
+    simp [lift, M]
   · apply (cancel_mono M.ι).1
-    simp [lift, h, L, M]
+    simp [lift, M]
   · ext _ ⟨⟨_, ⟨⟩⟩, _⟩
 
-/-- Restrict the native simplicial homotopy to the Lipschitz singular subcomplexes. -/
-def Homotopy.lipschitzSingularSubcomplexHomotopy
+private theorem Homotopy.lipschitzSingularSubcomplexHomotopyOfSimplexBounds_ι
     (H : Homotopy (ofHom ⟨f₀, hf₀.continuous⟩) (ofHom ⟨f₁, hf₁.continuous⟩))
-    {K : ℝ≥0} (hH : LipschitzWith K H) :
-    SSet.Homotopy (hf₀.lipschitzSingularSubcomplexMap) (hf₁.lipschitzSingularSubcomplexMap) :=
-  H.lipschitzSingularSubcomplexHomotopyOfSimplexBounds fun _ _ ↦ ⟨K, hH.lipschitzOnWith⟩
-
-/-- Forgetting Lipschitz bounds gives the restriction of the ordinary singular cylinder. -/
-@[reassoc]
-theorem Homotopy.lipschitzSingularSubcomplexHomotopy_ι
-    (H : Homotopy (ofHom ⟨f₀, hf₀.continuous⟩) (ofHom ⟨f₁, hf₁.continuous⟩))
-    {K : ℝ≥0} (hH : LipschitzWith K H) :
-    (H.lipschitzSingularSubcomplexHomotopy (hf₀ := hf₀) (hf₁ := hf₁) hH).h ≫
+    (hH : ∀ n (σ : (TopCat.toSSet.obj (of Y)) _⦋n⦌),
+      ∃ K, LipschitzOnWith K H (univ ×ˢ range ((of Y).toSSetObjEquiv _ σ))) :
+    (H.lipschitzSingularSubcomplexHomotopyOfSimplexBounds (hf₀ := hf₀) (hf₁ := hf₁) hH).h ≫
       (lipschitzSingularSubcomplex Z).ι =
-      ((lipschitzSingularSubcomplex Y).ι ▷ Δ[1]) ≫ H.toSSet.h := by
-  unfold Homotopy.lipschitzSingularSubcomplexHomotopy
-    Homotopy.lipschitzSingularSubcomplexHomotopyOfSimplexBounds
-  rfl
-
-/-- A Lipschitz homotopy induces a chain homotopy on integral Lipschitz singular chains. -/
-def Homotopy.lipschitzSingularChainHomotopy
-    (H : Homotopy (ofHom ⟨f₀, hf₀.continuous⟩) (ofHom ⟨f₁, hf₁.continuous⟩))
-    {K : ℝ≥0} (hH : LipschitzWith K H) :
-    _root_.Homotopy (hf₀.lipschitzSingularChainMap) (hf₁.lipschitzSingularChainMap) := by
-  rw [hf₀.lipschitzSingularChainMap_def, hf₁.lipschitzSingularChainMap_def]
-  exact (H.lipschitzSingularSubcomplexHomotopy (hf₀ := hf₀) (hf₁ := hf₁) hH).chainComplexMap
-    (ModuleCat.of ℤ (ULift.{u} ℤ))
-
-/-- A Lipschitz homotopy preserves the induced map on integral Lipschitz homology. -/
-theorem Homotopy.lipschitzSingularHomologyMap_eq_of_lipschitz
-    (H : Homotopy (ofHom ⟨f₀, hf₀.continuous⟩) (ofHom ⟨f₁, hf₁.continuous⟩))
-    {K : ℝ≥0} (hH : LipschitzWith K H) (n : ℕ) :
-    HomologicalComplex.homologyMap (hf₀.lipschitzSingularChainMap) n =
-      HomologicalComplex.homologyMap (hf₁.lipschitzSingularChainMap) n :=
-  (H.lipschitzSingularChainHomotopy (hf₀ := hf₀) (hf₁ := hf₁) hH).homologyMap_eq n
-
-end
-
-section LocallyLipschitz
-
-variable {X Y : Type u} [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
-  {Kf Kg : ℝ≥0} {f₀ f₁ : X → Y}
-  {hf₀ : LipschitzWith Kf f₀} {hf₁ : LipschitzWith Kg f₁}
+      ((lipschitzSingularSubcomplex Y).ι ▷ Δ[1]) ≫ H.toSSet.h :=
+  SSet.Subcomplex.lift_ι _ (H.lipschitzSingularSubcomplexHomotopyRange
+    (hf₀ := hf₀) (hf₁ := hf₁) hH)
 
 /-- A locally Lipschitz homotopy between Lipschitz maps restricts to the native Lipschitz
 singular subcomplexes. For each simplex it suffices to control the homotopy on the compact
@@ -164,22 +141,32 @@ def Homotopy.lipschitzSingularSubcomplexHomotopyOfLocallyLipschitz
     (hH : LocallyLipschitz H) :
     SSet.Homotopy (hf₀.lipschitzSingularSubcomplexMap) (hf₁.lipschitzSingularSubcomplexMap) :=
   H.lipschitzSingularSubcomplexHomotopyOfSimplexBounds fun _ σ ↦ by
-    let s := (of X).toSSetObjEquiv _ σ
+    let s := (of Y).toSSetObjEquiv _ σ
     exact hH.locallyLipschitzOn.exists_lipschitzOnWith_of_compact_isPreconnected
       (isCompact_univ.prod (isCompact_range s.continuous))
       (isPreconnected_univ.prod (isPreconnected_range s.continuous))
+
+/-- The restricted homotopy followed by the Lipschitz inclusion is the native singular
+cylinder on the Lipschitz simplices. -/
+@[reassoc]
+theorem Homotopy.lipschitzSingularSubcomplexHomotopyOfLocallyLipschitz_ι
+    (H : Homotopy (ofHom ⟨f₀, hf₀.continuous⟩) (ofHom ⟨f₁, hf₁.continuous⟩))
+    (hH : LocallyLipschitz H) :
+    (H.lipschitzSingularSubcomplexHomotopyOfLocallyLipschitz (hf₀ := hf₀) (hf₁ := hf₁) hH).h ≫
+      (lipschitzSingularSubcomplex Z).ι =
+      ((lipschitzSingularSubcomplex Y).ι ▷ Δ[1]) ≫ H.toSSet.h :=
+  H.lipschitzSingularSubcomplexHomotopyOfSimplexBounds_ι (hf₀ := hf₀) (hf₁ := hf₁) _
 
 /-- A locally Lipschitz homotopy between Lipschitz maps induces a chain homotopy. -/
 def Homotopy.lipschitzSingularChainHomotopyOfLocallyLipschitz
     (H : Homotopy (ofHom ⟨f₀, hf₀.continuous⟩) (ofHom ⟨f₁, hf₁.continuous⟩))
     (hH : LocallyLipschitz H) :
-    _root_.Homotopy (hf₀.lipschitzSingularChainMap) (hf₁.lipschitzSingularChainMap) := by
-  rw [hf₀.lipschitzSingularChainMap_def, hf₁.lipschitzSingularChainMap_def]
-  exact (H.lipschitzSingularSubcomplexHomotopyOfLocallyLipschitz
+    _root_.Homotopy (hf₀.lipschitzSingularChainMap) (hf₁.lipschitzSingularChainMap) :=
+  (H.lipschitzSingularSubcomplexHomotopyOfLocallyLipschitz
     (hf₀ := hf₀) (hf₁ := hf₁) hH).chainComplexMap (ModuleCat.of ℤ (ULift.{u} ℤ))
 
 /-- A locally Lipschitz homotopy preserves the induced map on integral Lipschitz homology. -/
-theorem Homotopy.lipschitzSingularHomologyMap_eq
+theorem Homotopy.homologyMap_lipschitzSingularChainMap_eq
     (H : Homotopy (ofHom ⟨f₀, hf₀.continuous⟩) (ofHom ⟨f₁, hf₁.continuous⟩))
     (hH : LocallyLipschitz H) (n : ℕ) :
     HomologicalComplex.homologyMap (hf₀.lipschitzSingularChainMap) n =
@@ -187,6 +174,6 @@ theorem Homotopy.lipschitzSingularHomologyMap_eq
   (H.lipschitzSingularChainHomotopyOfLocallyLipschitz
     (hf₀ := hf₀) (hf₁ := hf₁) hH).homologyMap_eq n
 
-end LocallyLipschitz
+end
 
 end TopCat

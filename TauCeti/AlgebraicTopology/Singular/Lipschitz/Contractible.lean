@@ -72,29 +72,54 @@ def lipschitzSingularChainHomotopyEquivOfContraction {X : Type u} [PseudoEMetric
   inv := SSet.chainComplexMap (lipschitzSingularSubcomplexConst (of X) x)
     (ModuleCat.of ℤ (ULift.{u} ℤ))
   homotopyHomInvId := by
-    rw [lipschitzSingularChainInclusion_def]
-    let F := (SSet.chainComplexFunctor (ModuleCat.{u} ℤ)).obj (ModuleCat.of ℤ (ULift.{u} ℤ))
-    -- Both maps in the composite come from the same simplicial chain functor.
-    change _root_.Homotopy (F.map (lipschitzSingularSubcomplex X).ι ≫
-      F.map (lipschitzSingularSubcomplexConst (of X) x)) _
-    rw [← F.map_comp, ι_comp_lipschitzSingularSubcomplexConst]
-    change _root_.Homotopy (SSet.chainComplexMap
-      (LipschitzWith.const (α := X) x).lipschitzSingularSubcomplexMap _) _
-    rw [← (LipschitzWith.const (α := X) x).lipschitzSingularChainMap_def,
-      ← lipschitzSingularChainMap_id]
-    exact (H.lipschitzSingularChainHomotopyOfLocallyLipschitz
-      (hf₀ := LipschitzWith.id) (hf₁ := LipschitzWith.const x) hH).symm
+    let R := ModuleCat.of ℤ (ULift.{u} ℤ)
+    let F := (SSet.chainComplexFunctor (ModuleCat.{u} ℤ)).obj R
+    let hc := LipschitzWith.const (α := X) x
+    have hcomp : hc.lipschitzSingularChainMap =
+        lipschitzSingularChainInclusion X ≫
+          SSet.chainComplexMap (lipschitzSingularSubcomplexConst (of X) x) R := by
+      calc
+        _ = SSet.chainComplexMap
+            ((lipschitzSingularSubcomplex X).ι ≫ lipschitzSingularSubcomplexConst (of X) x) R :=
+          congrArg F.map (ι_comp_lipschitzSingularSubcomplexConst (X := X) x).symm
+        _ = _ := F.map_comp _ _
+    exact (_root_.Homotopy.ofEq hcomp.symm).trans
+      ((H.lipschitzSingularChainHomotopyOfLocallyLipschitz
+        (hf₀ := LipschitzWith.id) (hf₁ := hc) hH).symm.trans
+        (_root_.Homotopy.ofEq lipschitzSingularChainMap_id))
   homotopyInvHomId := by
-    rw [lipschitzSingularChainInclusion_def]
-    let F := (SSet.chainComplexFunctor (ModuleCat.{u} ℤ)).obj (ModuleCat.of ℤ (ULift.{u} ℤ))
-    -- Both maps in the composite come from the same simplicial chain functor.
-    change _root_.Homotopy (F.map (lipschitzSingularSubcomplexConst (of X) x) ≫
-      F.map (lipschitzSingularSubcomplex X).ι) (𝟙 (F.obj (toSSet.obj (of X))))
-    rw [← F.map_comp, lipschitzSingularSubcomplexConst_comp_ι]
-    refine (H.toSSet.chainComplexMap (ModuleCat.of ℤ (ULift.{u} ℤ))).symm.trans
-      (_root_.Homotopy.ofEq ?_)
-    change F.map (toSSet.map (𝟙 (of X))) = _
-    rw [toSSet.map_id, F.map_id]
+    let R := ModuleCat.of ℤ (ULift.{u} ℤ)
+    let F := (SSet.chainComplexFunctor (ModuleCat.{u} ℤ)).obj R
+    have hcomp : SSet.chainComplexMap (toSSet.map (ofHom (ContinuousMap.const X x))) R =
+        SSet.chainComplexMap (lipschitzSingularSubcomplexConst (of X) x) R ≫
+          lipschitzSingularChainInclusion X := by
+      calc
+        _ = SSet.chainComplexMap
+            (lipschitzSingularSubcomplexConst (of X) x ≫ (lipschitzSingularSubcomplex X).ι) R :=
+          congrArg F.map (lipschitzSingularSubcomplexConst_comp_ι (of X) x).symm
+        _ = _ := F.map_comp _ _
+    have hid : SSet.chainComplexMap (toSSet.map (𝟙 (of X))) R = 𝟙 _ := by
+      simp [SSet.chainComplexMap]
+    exact (_root_.Homotopy.ofEq hcomp.symm).trans
+      ((H.toSSet.chainComplexMap R).symm.trans (_root_.Homotopy.ofEq hid))
+
+/-- The forward map of the contraction equivalence is the native Lipschitz chain inclusion. -/
+@[simp]
+theorem lipschitzSingularChainHomotopyEquivOfContraction_hom {X : Type u} [PseudoEMetricSpace X]
+    (x : X) (H : Homotopy (𝟙 (of X)) (ofHom (ContinuousMap.const X x))) (hH : LocallyLipschitz H) :
+    (lipschitzSingularChainHomotopyEquivOfContraction x H hH).hom =
+      lipschitzSingularChainInclusion X := by
+  simp only [lipschitzSingularChainHomotopyEquivOfContraction]
+
+/-- The inverse of the contraction equivalence sends each simplex to the constant simplex. -/
+@[simp]
+theorem lipschitzSingularChainHomotopyEquivOfContraction_inv {X : Type u} [PseudoEMetricSpace X]
+    (x : X) (H : Homotopy (𝟙 (of X)) (ofHom (ContinuousMap.const X x))) (hH : LocallyLipschitz H) :
+    (lipschitzSingularChainHomotopyEquivOfContraction x H hH).inv =
+      SSet.chainComplexMap (lipschitzSingularSubcomplexConst (of X) x)
+        (ModuleCat.of ℤ (ULift.{u} ℤ)) := by
+  simp only [lipschitzSingularChainHomotopyEquivOfContraction]
+  rfl
 
 /-- The inclusion of Lipschitz into ordinary singular chains is a quasi-isomorphism
 on a space with a locally Lipschitz contraction. -/
@@ -117,7 +142,6 @@ theorem quasiIso_lipschitzSingularChainInclusion_of_convex {E : Type u}
 /-- The Lipschitz and ordinary singular chain complexes of an empty space both vanish. -/
 theorem quasiIso_lipschitzSingularChainInclusion_of_isEmpty {X : Type u}
     [PseudoEMetricSpace X] [IsEmpty X] : QuasiIso (lipschitzSingularChainInclusion X) := by
-  rw [lipschitzSingularChainInclusion_def]
   let R := ModuleCat.of ℤ (ULift.{u} ℤ)
   let f := SSet.chainComplexMap (lipschitzSingularSubcomplex X).ι R
   have : IsIso f := (SSet.isZero_chainComplex (lipschitzSingularSubcomplex X).toSSet R).isIso
