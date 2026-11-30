@@ -538,15 +538,6 @@ theorem isoOfLinearEquiv_inv_app_apply (φ : ∀ x, V₁ x ≃ₗ[ℂ] V₂ x)
     (x : ↥(unop U)) :
     (isoOfLinearEquiv φ hφ hφ').inv.hom.app U s x = (φ x).symm (s x) := (rfl)
 
-/-- Evaluating the image of a section under the morphism induced by a fibrewise linear map `φ`
-applies `φ` to the value of the section. -/
-theorem sectionEval_homOfLinearMap_app (φ : ∀ x, V₁ x →ₗ[ℂ] V₂ x)
-    (hφ : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
-      (fun v : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ v.proj (φ v.proj v.snd)))
-    (U : Opens X) (x : X) (hx : x ∈ U) (s : (holomorphicSectionSheaf I F₁ V₁).obj.obj (op U)) :
-    sectionEval I F₂ V₂ U x hx ((homOfLinearMap φ hφ).hom.app (op U) s) =
-      φ x (sectionEval I F₁ V₁ U x hx s) := (rfl)
-
 /-- If the sections of `V₁` over `U` take every value at `x`, and a fibrewise linear map
 `φ : V₁ → V₂` with analytic total-space map is onto at `x`, then the sections of `V₂` over `U`
 take every value at `x`. -/
@@ -559,7 +550,7 @@ theorem sectionEval_surjective_of_homOfLinearMap (φ : ∀ x, V₁ x →ₗ[ℂ]
   intro w
   obtain ⟨v, rfl⟩ := hφx w
   obtain ⟨s, rfl⟩ := h v
-  exact ⟨(homOfLinearMap φ hφ).hom.app (op U) s, sectionEval_homOfLinearMap_app φ hφ U x hx s⟩
+  exact ⟨(homOfLinearMap φ hφ).hom.app (op U) s, homOfLinearMap_app_apply φ hφ s ⟨x, hx⟩⟩
 
 /-- Isomorphic holomorphic vector bundles have sections taking every value at the same points. -/
 theorem sectionEval_surjective_iff_of_linearEquiv (φ : ∀ x, V₁ x ≃ₗ[ℂ] V₂ x)
