@@ -35,7 +35,8 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   started from `j` individuals dies out with probability `q ^ j`.
 * `MeasureTheory.Measure.extinctionProb_eq_iSup`: `q` is the supremum of the iterates `f^[n] 0`.
 * `MeasureTheory.Measure.isLeast_extinctionProb`: `q` is the least fixed point of `f` in
-  `[0, 1]`.
+  `[0, 1]`; in particular `0 ≤ q ≤ 1` and `f q = q` (`extinctionProb_nonneg`,
+  `extinctionProb_le_one`, `pgf_extinctionProb`).
 * `MeasureTheory.Measure.extinctionProb_eq_one_iff`: `q = 1` if and only if `m ≤ 1` and
   `ν {1} ≠ 1`.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_eq_zero`,
@@ -70,26 +71,15 @@ theorem gwKernel_pow_apply_real_singleton_zero (n j : ℕ) :
 /-- Extinction is permanent: almost every path of a Galton–Watson chain that is at `0` at some
 time stays at `0` at every later time. This holds for every initial measure. -/
 theorem ae_markovChainLaw_gwKernel_eq_zero_of_le (ρ : Measure ℕ) :
-    ∀ᵐ x ∂markovChainLaw ρ ν.gwKernel, ∀ m n, m ≤ n → x m = 0 → x n = 0 := by
-  filter_upwards [ν.gwKernel.ae_forall_reaches ρ] with x hx m n hmn h0
-  obtain ⟨k, hk⟩ := (Kernel.reaches_def _ _).1 (hx m n hmn)
-  by_contra hne
-  rw [h0, gwKernel_pow_apply_zero, dirac_apply' _ (measurableSet_singleton _),
-    indicator_of_notMem (Ne.symm hne)] at hk
-  exact hk.false
+    ∀ᵐ x ∂markovChainLaw ρ ν.gwKernel, ∀ m n, m ≤ n → x m = 0 → x n = 0 :=
+  Kernel.ae_markovChainLaw_eq_of_le gwKernel_zero ρ
 
 /-- The probabilities of extinction by generation `n` increase to the probability of extinction,
 for a Galton–Watson chain with an arbitrary initial measure. -/
 theorem tendsto_markovChainLaw_gwKernel_setOf_eq_zero (ρ : Measure ℕ) :
     Tendsto (fun n => markovChainLaw ρ ν.gwKernel {x | x n = 0}) atTop
-      (𝓝 (markovChainLaw ρ ν.gwKernel {x | ∃ n, x n = 0})) := by
-  have hU : {x : ℕ → ℕ | ∃ n, x n = 0} = ⋃ n, {x | x n = 0} := by ext; simp
-  rw [hU]
-  refine (tendsto_measure_iUnion_accumulate (μ := markovChainLaw ρ ν.gwKernel)).congr fun n => ?_
-  refine measure_congr ?_
-  filter_upwards [ae_markovChainLaw_gwKernel_eq_zero_of_le (ν := ν) ρ] with x hx
-  simp only [mem_accumulate, mem_ofPred_eq]
-  exact ⟨fun ⟨k, hk, hx0⟩ => hx k n hk hx0, fun h => ⟨n, le_rfl, h⟩⟩
+      (𝓝 (markovChainLaw ρ ν.gwKernel {x | ∃ n, x n = 0})) :=
+  Kernel.tendsto_markovChainLaw_setOf_eq_of_absorbing gwKernel_zero ρ
 
 /-- The **extinction probability** of the Galton–Watson process with offspring law `ν`: the
 probability that the chain with kernel `ν.gwKernel` started from one individual reaches `0`. -/
@@ -137,6 +127,19 @@ theorem isLeast_extinctionProb :
     IsLeast {s : ℝ | 0 ≤ s ∧ s ≤ 1 ∧ pgf id ν s = s} ν.extinctionProb := by
   rw [extinctionProb_eq_iSup]
   exact isLeast_iSup_iterate_pgf_zero ν
+
+/-- The extinction probability is nonnegative. -/
+theorem extinctionProb_nonneg : 0 ≤ ν.extinctionProb :=
+  isLeast_extinctionProb.1.1
+
+/-- The extinction probability is at most `1`. -/
+theorem extinctionProb_le_one : ν.extinctionProb ≤ 1 :=
+  isLeast_extinctionProb.1.2.1
+
+/-- The extinction probability is a fixed point of the offspring generating function. -/
+@[simp]
+theorem pgf_extinctionProb : pgf id ν ν.extinctionProb = ν.extinctionProb :=
+  isLeast_extinctionProb.1.2.2
 
 /-- **Criterion for extinction.** The extinction probability is `1` if and only if the mean
 offspring number `m` is at most `1` and `ν` is not the point mass at `1`. An offspring law of
