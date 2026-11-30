@@ -32,12 +32,16 @@ zero-dimensional, that is when `𝔤_ν = 𝔤`
 **Central labels.** The orbit is zero-dimensional exactly when the infinitesimal stabilizer
 `𝔤_ν = {ξ | ⁅ξ, ν⁆ = 0}` is all of `𝔤`
 (`Module.Dual.subsingleton_quotientModelSpace_iff_lieAnnihilator_eq_top`). This holds when `ν` is
-fixed by the coadjoint action, for instance `ν = 0`, and then the orbit is a single point. On a
+fixed by the coadjoint action, for instance `ν = 0`
+(`Module.Dual.lieAnnihilator_eq_top_of_mem_invariants`), and then the orbit is a single point. On a
 zero-dimensional orbit every height is a Morse function, with Morse index `0` at each point. A
 commutative Lie group, such as a torus, has trivial coadjoint action, so all its coadjoint orbits
 are points
 (`Module.Dual.subsingleton_quotient_stabilizer_coadjointRepresentation_of_isMulCommutative`) and
-all its heights are Morse functions of index `0`.
+all its heights are Morse functions of index `0`. These facts about orbits and stabilizers, which
+do not involve heights, are in `TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Orbit` and
+`TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer`; this file proves the Morse
+statements.
 
 ## References
 
@@ -129,16 +133,6 @@ end Central
 
 /-! ### Zero-dimensional orbits -/
 
-/-- **The coadjoint orbit is zero-dimensional exactly when the label is infinitesimally
-central**: its model space is trivial exactly when every `ξ ∈ 𝔤` satisfies `⁅ξ, ν⁆ = 0`, that is
-when the infinitesimal stabilizer `𝔤_ν` is all of `𝔤`. -/
-theorem subsingleton_quotientModelSpace_iff_lieAnnihilator_eq_top :
-    Subsingleton (Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) ↔
-      lieAnnihilator ℝ (GroupLieAlgebra I G) ν = ⊤ := by
-  rw [← Module.finrank_zero_iff (R := ℝ),
-    finrank_quotientModelSpace_eq_finrank_quotient_lieAnnihilator, Module.finrank_zero_iff,
-    Submodule.Quotient.subsingleton_iff, LieSubalgebra.toSubmodule_eq_top]
-
 /-- **The height of a central element is Morse exactly on zero-dimensional orbits.** If `Z ∈ 𝔤`
 is fixed by the adjoint action of `G`, its height is a Morse function on the coadjoint orbit of
 `ν` exactly when the infinitesimal stabilizer `𝔤_ν` is all of `𝔤`. -/
@@ -172,52 +166,5 @@ theorem manifoldMorseIndex_orbitMap_coadjointRepresentation_apply_of_lieAnnihila
         (fun x ↦ (coadjointRepresentation ℝ I G).orbitMap ν x X) x = 0 :=
   have := (subsingleton_quotientModelSpace_iff_lieAnnihilator_eq_top ν).2 hν
   manifoldMorseIndex_eq_zero_of_subsingleton
-
-/-! ### Fixed labels -/
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- The coadjoint stabilizer of a fixed label is the whole group. -/
-private theorem stabilizer_eq_top_of_mem_invariants
-    (hν : ν ∈ (coadjointRepresentation ℝ I G).invariants) :
-    (coadjointRepresentation ℝ I G).stabilizer ν = ⊤ :=
-  eq_top_iff.2 fun g _ ↦
-    Representation.mem_stabilizer.2 ((Representation.mem_invariants _ ν).1 hν g)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- **The coadjoint orbit of a fixed label is a point.** If `ν` is fixed by the coadjoint action of
-`G`, for instance `ν = 0`, its coadjoint orbit has at most one point. -/
-theorem subsingleton_quotient_stabilizer_coadjointRepresentation_of_mem_invariants
-    (hν : ν ∈ (coadjointRepresentation ℝ I G).invariants) :
-    Subsingleton (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) := by
-  rw [stabilizer_eq_top_of_mem_invariants hν]
-  exact QuotientGroup.subsingleton_quotient_top
-
-/-- **A label fixed by the coadjoint action is infinitesimally central**: if `Ad*_g ν = ν` for
-every `g ∈ G`, the infinitesimal stabilizer `𝔤_ν` is all of `𝔤`. -/
-theorem lieAnnihilator_eq_top_of_mem_invariants
-    (hν : ν ∈ (coadjointRepresentation ℝ I G).invariants) :
-    lieAnnihilator ℝ (GroupLieAlgebra I G) ν = ⊤ := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have h := lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation (ν := ν)
-    BoundarylessManifold.isInteriorPoint
-  rw [stabilizer_eq_top_of_mem_invariants hν,
-    lieSubalgebraOfSubgroup_top] at h
-  -- The Lie algebra of `G_ν = G` is everything, and it is the preimage of `𝔤_ν` under a bijection.
-  refine eq_top_iff.2 fun ξ _ ↦ ?_
-  have hmem : (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-      BoundarylessManifold.isInteriorPoint).symm ξ ∈ (⊤ : LieSubalgebra ℝ _) := trivial
-  rw [h, LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom, LieEquiv.apply_symm_apply] at hmem
-  exact hmem
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-variable (ν) in
-/-- **The coadjoint orbits of a commutative Lie group are points**, for instance those of a torus:
-its coadjoint action is trivial. -/
-theorem subsingleton_quotient_stabilizer_coadjointRepresentation_of_isMulCommutative
-    [IsMulCommutative G] :
-    Subsingleton (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
-  subsingleton_quotient_stabilizer_coadjointRepresentation_of_mem_invariants
-    ((Representation.mem_invariants _ ν).2 fun g ↦ by
-      rw [coadjointRepresentation_eq_one, one_apply_eq_self])
 
 end Module.Dual

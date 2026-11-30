@@ -69,6 +69,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Subrepresentation.stabilizer_toRepresentation`
 * `Representation.IntertwiningMap.stabilizer_apply_of_injective`
 * `Representation.Equiv.stabilizer_apply`
+* `Representation.stabilizer_eq_top_iff_mem_invariants`: the vectors with stabilizer `⊤` are the
+  invariants.
 * `Representation.stabilizer_prod`, `Representation.stabilizer_pi`, and
   `Representation.stabilizer_pi_ofMulAction_quotient_basepoint`
 * `Representation.stabilizer_directSum`, `Representation.stabilizer_directSum_eq_iInf_support`:
@@ -315,6 +317,12 @@ its stabilizer. -/
 theorem mem_invariants_comp_subtype_iff {H : Subgroup G} {v : V} :
     v ∈ invariants (ρ.comp H.subtype) ↔ H ≤ ρ.stabilizer v := by
   simp [mem_invariants, IsConcreteLE.le_iff]
+
+/-- A vector has stabilizer `⊤` exactly when it is invariant. -/
+theorem stabilizer_eq_top_iff_mem_invariants {v : V} :
+    ρ.stabilizer v = ⊤ ↔ v ∈ ρ.invariants := by
+  rw [eq_top_iff, mem_invariants]
+  exact ⟨fun h g ↦ mem_stabilizer.1 (h (Subgroup.mem_top g)), fun h g _ ↦ mem_stabilizer.2 (h g)⟩
 
 /-- The invariants of the restriction to a subgroup shrink as the subgroup grows. -/
 theorem invariants_comp_subtype_antitone :
