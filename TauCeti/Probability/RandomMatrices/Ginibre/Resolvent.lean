@@ -120,21 +120,29 @@ private theorem dilationLinear_apply {n : ℕ} (x : RealEntry n → ℝ) :
   simp only [dilationLinear, ContinuousLinearMap.comp_apply, hermitianDilationCLM_apply,
     LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk]
 
+private theorem rawGinibre_single_inl {n : ℕ} (i j : Fin n) :
+    rawGinibre (Pi.single (Sum.inl (i, j)) 1) = single i j 1 := by
+  ext u v
+  by_cases h : i = u ∧ j = v <;>
+    simp [rawGinibre, Pi.single_apply, Prod.ext_iff, eq_comm, h]
+
+private theorem rawGinibre_single_inr {n : ℕ} (i j : Fin n) :
+    rawGinibre (Pi.single (Sum.inr (i, j)) 1) = single i j I := by
+  ext u v
+  by_cases h : i = u ∧ j = v <;>
+    simp [rawGinibre, Pi.single_apply, Prod.ext_iff, eq_comm, h]
+
 private theorem dilationLinear_single_inl {n : ℕ} (i j : Fin n) :
     dilationLinear n (Pi.single (Sum.inl (i, j)) 1) =
       single (.inl i) (.inr j) 1 + single (.inr j) (.inl i) 1 := by
-  classical
   ext (u | u) (v | v) <;>
-    simp [dilationLinear_apply, rawGinibre, Matrix.single_apply, Pi.single_apply, Prod.ext_iff,
-      and_comm] <;> split_ifs <;> simp_all [eq_comm]
+    simp [dilationLinear_apply, rawGinibre_single_inl, conjTranspose_single, Matrix.single_apply]
 
 private theorem dilationLinear_single_inr {n : ℕ} (i j : Fin n) :
     dilationLinear n (Pi.single (Sum.inr (i, j)) 1) =
       single (.inl i) (.inr j) I + single (.inr j) (.inl i) (-I) := by
-  classical
   ext (u | u) (v | v) <;>
-    simp [dilationLinear_apply, rawGinibre, Matrix.single_apply, Pi.single_apply, Prod.ext_iff,
-      and_comm] <;> split_ifs <;> simp_all [eq_comm]
+    simp [dilationLinear_apply, rawGinibre_single_inr, conjTranspose_single, Matrix.single_apply]
 
 private abbrev coordinatesGaussian (n : ℕ) : Measure (RealEntry n → ℝ) :=
   Measure.pi fun _ ↦ gaussianReal 0 1

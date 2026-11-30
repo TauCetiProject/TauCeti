@@ -351,8 +351,10 @@ theorem measurePreserving_ginibreComplexOfCoordinates (m n : ℕ) :
   rw [ginibreComplex_eq_map_properComplexGaussianMeasure,
     properComplexGaussianMeasure_zero_one_eq_map_pi_gaussianReal,
     Measure.map_map (by fun_prop) (by fun_prop)]
-  -- The composition is the defining entry formula for `ginibreComplexOfCoordinates`.
-  congr 1
+  refine congrArg (fun f ↦ (Measure.pi fun _ ↦ gaussianReal 0 1).map f) ?_
+  funext x
+  ext i j
+  simp only [ginibreComplexOfCoordinates_apply, Function.comp_apply, Matrix.of_apply]
 
 /-- The real and imaginary parts of a complex Ginibre entry have their joint product Gaussian
 law. -/
