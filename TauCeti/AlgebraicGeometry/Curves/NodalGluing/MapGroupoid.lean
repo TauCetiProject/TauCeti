@@ -33,7 +33,9 @@ finitely many such diffeomorphisms of every constant component
 (`AuxiliaryAut.finite_fixingSubgroup_of_finite_isotropy`), and a constant rational component with
 at most two special points, or a constant elliptic component with none, has infinitely many
 (`AuxiliaryAut.infinite_isotropy_of_encard_specialPoints_le_two`,
-`AuxiliaryAut.infinite_isotropy_of_specialPoints_eq_empty`). Conversely, for finitely many
+`AuxiliaryAut.infinite_isotropy_of_specialPoints_eq_empty`). Hence a map with finite isotropy
+group has at least three special points on every constant rational component
+(`AuxiliaryAut.two_lt_encard_specialPoints_of_finite_isotropy`). Conversely, for finitely many
 connected components, flag pairs and auxiliary labels, and for every map, if every component has
 finitely many diffeomorphisms fixing its special points then the whole automorphism group of the
 marked curve is finite, and so is the isotropy group
@@ -68,6 +70,8 @@ are the isotropy groups (`AuxiliaryMarkedCurve.autMulEquivIsotropy`).
 * `NodalGluing.AuxiliaryAut.finite_fixingSubgroup_of_finite_isotropy`: a map with finite isotropy
   group has, on each component where it is constant, finitely many diffeomorphisms fixing the
   special points.
+* `NodalGluing.AuxiliaryAut.two_lt_encard_specialPoints_of_finite_isotropy`: a map with finite
+  isotropy group has at least three special points on every constant rational component.
 * `NodalGluing.AuxiliaryAut.finite_isotropy_of_forall_finite_fixingSubgroup`: for finitely many
   connected components, flag pairs and auxiliary labels, if every component has finitely many
   diffeomorphisms fixing the special points, every isotropy group is finite.
@@ -185,6 +189,15 @@ theorem infinite_isotropy_of_encard_specialPoints_le_two [ProperSpace 𝕜] {i :
     (h : (m.specialPoints i).encard ≤ 2) : Infinite (isotropy I n m u) :=
   have := e.infinite_fixingSubgroup_of_encard_le_two h
   infinite_isotropy_of_infinite_fixingSubgroup hu
+
+/-- **Constant rational components of a map with finite isotropy are stable.** If the isotropy
+group of `u` is finite, every component diffeomorphic to the projective line `OnePoint 𝕜` on which
+`u` is constant carries at least three special points. -/
+theorem two_lt_encard_specialPoints_of_finite_isotropy [ProperSpace 𝕜]
+    [Finite (isotropy I n m u)] {i : ι} (hu : ∀ x y : X i, u ⟨i, x⟩ = u ⟨i, y⟩)
+    (e : X i ≃ₘ^n⟮I, 𝓘(𝕜)⟯ OnePoint 𝕜) : 2 < (m.specialPoints i).encard :=
+  lt_of_not_ge fun h ↦ not_finite_iff_infinite.mpr
+    (infinite_isotropy_of_encard_specialPoints_le_two hu e h) ‹_›
 
 /-- **An unstable constant elliptic component.** If `u` is constant on a component without
 special points diffeomorphic to an infinite additive group `G` whose translations are `C^n`, such
