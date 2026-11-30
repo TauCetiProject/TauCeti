@@ -516,7 +516,8 @@ path `μ ↦ (J_μ, K_{s,μ}, K_{t,μ})` of Floer data and a single path `μ ↦
 the same data and the same map at `μ = a` and at `μ = b`, transporting an orientation of the
 determinant line of `D_{u + d(a, ·)}` from `a` to `b` along the path is the identification of the
 determinant lines of the equal operators at `a` and at `b`. So the determinant lines of the
-linearized Floer operator are orientable over every loop of Floer data and maps with fixed ends. -/
+linearized Floer operator are orientable over every loop of Floer data with fixed end Hamiltonians
+and of maps `u + d(μ, ·)` with `d` vanishing for `|s| ≥ R_d`. -/
 theorem detLineOrientationTransport_floerSobolevOperator_fun_add_eq_map (ω : SymplecticForm F)
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     {J : ℝ × (ℝ × ℝ) → F → AlmostComplexStructure F} {Ks Kt : ℝ × (ℝ × ℝ) → F → ℝ}
