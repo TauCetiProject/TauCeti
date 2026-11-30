@@ -40,6 +40,8 @@ adjoint of multiplication by `f` when `f` lives in size `d`, and for cuspidal `f
   the classes of size `d`, then `⟨f ∗ A′, A⟩_{d+n} = ⟨A′, ∂_{d,f} A⟩_n`.
 * `TauCeti.HallAlgebra.mulAdjoint_of_isCuspidal`: for cuspidal `c` and `d ≠ 0`,
   `∂_{d,f} c = ⟨f, c⟩_d · 1`.
+* `TauCeti.HallAlgebra.rankInner_mul_of_isCuspidal`: for cuspidal `c` and `d ≠ 0`, the Leibniz
+  rule `⟨c, A ∗ A′⟩_d = ⟨c, A⟩_d · A′(o) + A(o) · ⟨c, A′⟩_d`, with `o` the class of size `0`.
 * `TauCeti.HallAlgebra.mulAdjoint_mul`: for cuspidal `c` and `d ≠ 0`, `∂_{d,c}` is a derivation,
   by Mackey's formula `TauCeti.HallAlgebra.blockAverage_mul`.
 
@@ -308,6 +310,12 @@ theorem rankInner_smul_right (n : ℕ) (F H : HallAlgebra k) (a : ℂ) :
     rankInner n F (a • H) = a * rankInner n F H := by
   simp [rankInner, Finset.mul_expect, mul_left_comm]
 
+/-- The inner product is conjugate-linear in its first argument. -/
+@[simp]
+theorem rankInner_smul_left (n : ℕ) (F H : HallAlgebra k) (a : ℂ) :
+    rankInner n (a • F) H = conj a * rankInner n F H := by
+  rw [← conj_rankInner, rankInner_smul_right, map_mul, conj_rankInner]
+
 /-- The inner product is additive in its second argument. -/
 @[simp]
 theorem rankInner_add_right (n : ℕ) (F H H' : HallAlgebra k) :
@@ -385,8 +393,9 @@ theorem mulAdjoint_of_isCuspidal (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0) (f
     simp [ho]
 
 /-- For cuspidal `c` and `d ≠ 0`, the pairing with `c` in rank `d` satisfies the Leibniz rule, the
-other factor being evaluated at the class `o` of size `0`. -/
-private theorem rankInner_mul_of_isCuspidal (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0)
+other factor being evaluated at the class `o` of size `0`:
+`⟨c, A ∗ A′⟩_d = ⟨c, A⟩_d · A′(o) + A(o) · ⟨c, A′⟩_d`. -/
+theorem rankInner_mul_of_isCuspidal (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0)
     (F H : HallAlgebra k) {o : SimilarityClass k} (ho : o.dim = 0) :
     rankInner d c (F * H) = rankInner d c F * H o + F o * rankInner d c H := by
   -- In the expansion of `⟨F ∗ H, c⟩_d` only the sizes `(d, 0)` and `(0, d)` contribute.
