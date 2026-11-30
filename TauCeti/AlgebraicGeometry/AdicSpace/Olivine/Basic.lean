@@ -207,7 +207,7 @@ theorem isDiscrete_iff_generization_eq (x : OlivineSpectrum Aplus) :
   rw [← hp]
   congr 1
   ext1
-  rw [suppFun_asIdeal, ← x.supp_generization, ← hp, ← suppFun_asIdeal, suppFun_trivialSection]
+  rw [suppFun_asIdeal, ← x.supp_generization, ← hp, supp_trivialSection]
 
 /-- **The points of a fibre are told apart by discreteness.** Two points of the olivine spectrum
 with the same image in `Spa(A, A⁺)` are equal if both are discrete or both are d-analytic, so each
@@ -245,7 +245,7 @@ noncomputable def discretePoint (z : spa Aplus) (hz : ¬ IsAnalyticPoint z.val) 
   generization_mem_spa := (trivialSection_suppFun_mem_spa_iff Aplus _).mpr hz
   isRankLeOne_generization := isRankLeOne_trivialSection _
   generization_specializes := trivialSection_suppFun_specializes _
-  supp_generization := by rw [← suppFun_asIdeal, suppFun_trivialSection, suppFun_asIdeal]
+  supp_generization := by rw [supp_trivialSection, suppFun_asIdeal]
 
 @[simp]
 theorem discretePoint_point (z : spa Aplus) (hz : ¬ IsAnalyticPoint z.val) :

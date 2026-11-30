@@ -736,6 +736,11 @@ lemma suppFun_trivialSection (p : PrimeSpectrum A) : suppFun (trivialSection p) 
   rw [suppFun_asIdeal, trivialSection, supp_ofValuation, Valuation.mem_supp_iff,
     Ideal.trivialValuation_eq_zero_iff]
 
+/-- The support of the trivial valuation `trivialSection p` is `p`. -/
+@[simp]
+lemma supp_trivialSection (p : PrimeSpectrum A) : (trivialSection p).supp = p.asIdeal :=
+  congrArg PrimeSpectrum.asIdeal (suppFun_trivialSection p)
+
 /-- The preimage of a basic open under `trivialSection` is the corresponding basic open of
 the prime spectrum: `trivialSection ⁻¹' Spv(A)(f/s) = D(s)`. -/
 lemma trivialSection_preimage_basicOpen (f s : A) :
