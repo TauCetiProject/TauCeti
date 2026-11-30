@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.InducedMap
 public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.MeasureTheory.Measure.Prod
+public import Mathlib.Probability.ConditionalProbability
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 
 /-!
@@ -253,16 +254,17 @@ theorem measurePreserving_kakutaniTowerMap (hS : MeasurePreserving S ν ν)
   rw [tsum_congr hslice, tsum_add (α := ℝ≥0∞), hsum, add_comm]
   exact key fun k ↦ ν {y | (y, k) ∈ E ∧ k < (h y : ℕ)}
 
-/-- The normalized tower measure `(∫⁻ y, h y ∂ν)⁻¹ • kakutaniTowerMeasure ν h`. It is a
-probability measure when the total mass `∫⁻ y, h y ∂ν` of the tower is finite and nonzero
+/-- The normalized tower measure: the product of `ν` and counting measure conditioned on the
+tower, that is, `kakutaniTowerMeasure ν h` scaled by the inverse of its total mass
+`∫⁻ y, h y ∂ν`. It is a probability measure when this mass is finite and nonzero
 (`TauCeti.isProbabilityMeasure_kakutaniTowerNormalizedMeasure`). -/
 noncomputable def kakutaniTowerNormalizedMeasure (ν : Measure Y) (h : Y → ℕ+) :
     Measure (Y × ℕ) :=
-  (∫⁻ y, ((h y : ℕ) : ℝ≥0∞) ∂ν)⁻¹ • kakutaniTowerMeasure ν h
+  ProbabilityTheory.cond (ν.prod Measure.count) (kakutaniTowerSet h)
 
 theorem kakutaniTowerNormalizedMeasure_def (ν : Measure Y) (h : Y → ℕ+) :
     kakutaniTowerNormalizedMeasure ν h =
-      (∫⁻ y, ((h y : ℕ) : ℝ≥0∞) ∂ν)⁻¹ • kakutaniTowerMeasure ν h :=
+      ProbabilityTheory.cond (ν.prod Measure.count) (kakutaniTowerSet h) :=
   (rfl)
 
 /-- If the total mass `∫⁻ y, h y ∂ν` of the tower is finite and nonzero, the normalized tower
@@ -270,15 +272,16 @@ measure is a probability measure. -/
 theorem isProbabilityMeasure_kakutaniTowerNormalizedMeasure (hh : Measurable fun y ↦ (h y : ℕ))
     (h₀ : ∫⁻ y, ((h y : ℕ) : ℝ≥0∞) ∂ν ≠ 0) (h_top : ∫⁻ y, ((h y : ℕ) : ℝ≥0∞) ∂ν ≠ ∞) :
     IsProbabilityMeasure (kakutaniTowerNormalizedMeasure ν h) := by
-  constructor
-  rw [kakutaniTowerNormalizedMeasure_def, smul_apply, kakutaniTowerMeasure_univ hh, smul_eq_mul,
-    ENNReal.inv_mul_cancel h₀ h_top]
+  rw [← kakutaniTowerMeasure_univ hh, kakutaniTowerMeasure_def, Measure.restrict_apply_univ]
+    at h₀ h_top
+  exact ProbabilityTheory.cond_isProbabilityMeasure_of_finite h₀ h_top
 
 /-- **The tower map preserves the normalized tower measure.** -/
 theorem measurePreserving_kakutaniTowerMap_normalizedMeasure (hS : MeasurePreserving S ν ν)
     (hh : Measurable fun y ↦ (h y : ℕ)) :
     MeasurePreserving (kakutaniTowerMap S h) (kakutaniTowerNormalizedMeasure ν h)
-      (kakutaniTowerNormalizedMeasure ν h) :=
-  (measurePreserving_kakutaniTowerMap hS hh).smul_measure _
+      (kakutaniTowerNormalizedMeasure ν h) := by
+  rw [kakutaniTowerNormalizedMeasure_def, ProbabilityTheory.cond, ← kakutaniTowerMeasure_def]
+  exact (measurePreserving_kakutaniTowerMap hS hh).smul_measure _
 
 end TauCeti
