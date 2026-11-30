@@ -100,6 +100,19 @@ theorem infinitePi_map_pair_domRestrict (P : ∀ i, Measure (α i))
     (Set.measurable_restrict S).aemeasurable (Set.measurable_restrict T).aemeasurable
   simpa only [Measure.infinitePi_map_restrict'] using hprod
 
+/-- Under a product probability law, selections of coordinates along maps with disjoint ranges are
+independent. Neither selection needs to be injective. -/
+theorem indepFun_comp_infinitePi {ι κ₁ κ₂ β : Type*} [MeasurableSpace β] (P : ι → Measure β)
+    [∀ i, IsProbabilityMeasure (P i)] {e : κ₁ → ι} {g : κ₂ → ι}
+    (heg : Disjoint (Set.range e) (Set.range g)) :
+    IndepFun (fun x : ι → β => fun a => x (e a)) (fun x b => x (g b)) (Measure.infinitePi P) := by
+  have hS (a : κ₁) : e a ∈ (Set.range g)ᶜ := Set.disjoint_left.mp heg ⟨a, rfl⟩
+  have hφ : Measurable fun (y : ↥(Set.range g)ᶜ → β) a => y ⟨e a, hS a⟩ :=
+    Measurable.of_eval fun a => measurable_pi_apply _
+  have hψ : Measurable fun (y : ↥(Set.range g) → β) b => y ⟨g b, b, rfl⟩ :=
+    Measurable.of_eval fun b => measurable_pi_apply _
+  exact (indepFun_domRestrict_infinitePi P disjoint_compl_left).comp hφ hψ
+
 /-- Under a product law, selections along maps with disjoint ranges are independent, and an
 injective selection has the product of the selected factors as its law. The first selection need
 not be injective. -/
@@ -109,15 +122,7 @@ theorem infinitePi_map_pair_comp {ι κ₁ κ₂ β : Type*} [MeasurableSpace β
     (Measure.infinitePi P).map (fun x => (fun a => x (e a), fun b => x (g b))) =
       ((Measure.infinitePi P).map fun x a => x (e a)).prod
         (Measure.infinitePi fun b => P (g b)) := by
-  have hS (a : κ₁) : e a ∈ (Set.range g)ᶜ := Set.disjoint_left.mp heg ⟨a, rfl⟩
-  have hφ : Measurable fun (y : ↥(Set.range g)ᶜ → β) a => y ⟨e a, hS a⟩ :=
-    Measurable.of_eval fun a => measurable_pi_apply _
-  have hψ : Measurable fun (y : ↥(Set.range g) → β) b => y ⟨g b, b, rfl⟩ :=
-    Measurable.of_eval fun b => measurable_pi_apply _
-  have hind : IndepFun (fun x : ι → β => fun a => x (e a)) (fun x b => x (g b))
-      (Measure.infinitePi P) :=
-    (indepFun_domRestrict_infinitePi P disjoint_compl_left).comp hφ hψ
-  rw [hind.map_prod_eq_prod_map_map
+  rw [(indepFun_comp_infinitePi P heg).map_prod_eq_prod_map_map
     (Measurable.of_eval fun a => measurable_pi_apply _).aemeasurable
     (Measurable.of_eval fun b => measurable_pi_apply _).aemeasurable,
     Measure.map_infinitePi_infinitePi_of_inj hg]
