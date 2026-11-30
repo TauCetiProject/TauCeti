@@ -264,6 +264,11 @@ theorem finite_regionEdges (R : Finset TriFace) : (regionEdges (R : Set TriFace)
   (R.biUnion TriFace.edges).finite_toSet.subset fun _ ⟨f, hf, he⟩ =>
     Finset.mem_coe.2 (Finset.mem_biUnion.2 ⟨f, hf, he⟩)
 
+/-- A finite region has finitely many vertices. -/
+theorem _root_.Set.Finite.regionVertices (hR : R.Finite) : (regionVertices R).Finite :=
+  (hR.biUnion fun f _ => f.vertices.finite_toSet).subset fun _ ⟨_, hf, hu⟩ =>
+    Set.mem_biUnion hf hu
+
 theorem interiorEdges_mono (h : R ⊆ S) : interiorEdges R ⊆ interiorEdges S :=
   fun _ he f hf => h (he f hf)
 

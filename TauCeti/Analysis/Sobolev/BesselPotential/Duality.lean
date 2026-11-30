@@ -17,6 +17,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.ReciprocalWeight
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Dual
 
 /-!
@@ -44,7 +45,8 @@ spaces used to extend operators to distributions by transposition. The pairing i
 sesquilinear: no complex conjugation is involved, and the identification is complex-linear. The
 Bessel potentials `J^s : H^{s,p} → Lᵖ` and `J^{-s} : H^{-s,q} → L^q` are isometric isomorphisms,
 which reduce the statement to the duality `L^q(E, F⋆) ≃ (Lᵖ(E, F))⋆` of Lebesgue–Bochner spaces
-with values in a Hilbert space (`MeasureTheory.Lp.strongDualEquiv`).
+with values in a Hilbert space: the Bochner integral pairing is isometric
+(`TauCeti.norm_bochnerDualMap`) and onto (`TauCeti.bochnerDualMap_surjective`).
 
 The sesquilinear counterpart is the `L²` inner product: for Schwartz functions `a` and `b` with
 values in a complex Hilbert space, the inner product of the `L²` parts of `a ∈ H^{-r}` and
@@ -231,33 +233,30 @@ theorem inner_toLp_toLp {s : ℝ} (f g : H^{s}(E, F)) : inner ℂ f.toLp g.toLp 
 
 variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
 
-/-- The density pairing with `w ∈ H^{-s,q}(E, F⋆)` is the functional on `Lᵖ(E, F)` represented by
-the `L^q` part of `w`, applied to the `Lᵖ` part. -/
-private theorem flip_besselPotentialPairing_eq_comp (hp_top : p ≠ ∞) (s : ℝ)
-    (w : H^{-s, q}(E, StrongDual ℂ F)) :
+/-- The density pairing with `w ∈ H^{-s,q}(E, F⋆)` is the Bochner integral pairing of the `L^q`
+part of `w` with the `Lᵖ` part. -/
+private theorem flip_besselPotentialPairing_eq_comp (s : ℝ) (w : H^{-s, q}(E, StrongDual ℂ F)) :
     ((ContinuousLinearMap.id ℂ (StrongDual ℂ F)).flip.besselPotentialPairing s p q).flip w =
-      (Lp.strongDualEquiv ℂ volume q p hp_top w.toLp).comp
+      (TauCeti.bochnerDualMap ℂ F volume p q w.toLp).comp
         (toLpₗᵢ E F s p : H^{s, p}(E, F) →L[ℂ] Lp F p (volume : Measure E)) := by
   ext u
-  simp [ContinuousLinearMap.besselPotentialPairing_apply]
+  simp [ContinuousLinearMap.besselPotentialPairing_apply, TauCeti.bochnerDualMap_apply]
 
 variable (s) in
 /-- The density pairing as a linear isometry `H^{-s,q}(E, F⋆) → (H^{s,p}(E, F))⋆`: through the
-Bessel potentials it is the integral representation of functionals on `Lᵖ(E, F)` by
-`L^q(E, F⋆)`, which is isometric. -/
-private def toDualₗᵢ (hp_top : p ≠ ∞) :
-    H^{-s, q}(E, StrongDual ℂ F) →ₗᵢ[ℂ] StrongDual ℂ H^{s, p}(E, F) where
+Bessel potentials it is the Bochner integral pairing of `L^q(E, F⋆)` with `Lᵖ(E, F)`, which is
+isometric. -/
+private def toDualₗᵢ : H^{-s, q}(E, StrongDual ℂ F) →ₗᵢ[ℂ] StrongDual ℂ H^{s, p}(E, F) where
   toLinearMap :=
     ((ContinuousLinearMap.id ℂ (StrongDual ℂ F)).flip.besselPotentialPairing (E := E) s p q).flip
   norm_map' w := by
-    rw [ContinuousLinearMap.coe_coe, flip_besselPotentialPairing_eq_comp hp_top,
-      ContinuousLinearMap.opNorm_comp_linearIsometryEquiv, LinearIsometryEquiv.norm_map,
+    rw [ContinuousLinearMap.coe_coe, flip_besselPotentialPairing_eq_comp,
+      ContinuousLinearMap.opNorm_comp_linearIsometryEquiv, TauCeti.norm_bochnerDualMap,
       norm_toLp_eq]
 
 variable (s) in
-private theorem toDualₗᵢ_apply (hp_top : p ≠ ∞) (w : H^{-s, q}(E, StrongDual ℂ F))
-    (u : H^{s, p}(E, F)) :
-    toDualₗᵢ s hp_top w u =
+private theorem toDualₗᵢ_apply (w : H^{-s, q}(E, StrongDual ℂ F)) (u : H^{s, p}(E, F)) :
+    toDualₗᵢ s w u =
       (ContinuousLinearMap.id ℂ (StrongDual ℂ F)).flip.besselPotentialPairing s p q u w :=
   rfl
 
@@ -266,14 +265,16 @@ variable (s) in
 `Lᵖ(E, F)`, represented by some `g ∈ L^q(E, F⋆)`, and `Λ` is the density pairing with the element
 of `H^{-s,q}(E, F⋆)` whose `L^q` part is `g`. -/
 private theorem toDualₗᵢ_surjective (hp_top : p ≠ ∞) :
-    Function.Surjective (toDualₗᵢ (E := E) (F := F) (q := q) s hp_top) := by
+    Function.Surjective (toDualₗᵢ (E := E) (F := F) (p := p) (q := q) s) := by
   intro Λ
   set e := toLpₗᵢ E F s p
-  refine ⟨ofLp (-s) ((Lp.strongDualEquiv ℂ volume q p hp_top).symm
-    (Λ.comp e.symm.toLinearIsometry.toContinuousLinearMap)), ContinuousLinearMap.ext fun u ↦ ?_⟩
+  obtain ⟨g, hg⟩ := TauCeti.bochnerDualMap_surjective (μ := (volume : Measure E)) (H := F)
+    (p := q) hp_top (Λ.comp e.symm.toLinearIsometry.toContinuousLinearMap)
+  refine ⟨ofLp (-s) g, ContinuousLinearMap.ext fun u ↦ ?_⟩
   rw [toDualₗᵢ_apply, ContinuousLinearMap.besselPotentialPairing_apply, toLp_ofLp]
-  simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply,
-    Lp.integral_strongDualEquiv_symm_apply, ContinuousLinearMap.comp_apply]
+  have hgu := congrArg (fun φ ↦ φ (toLp u)) hg
+  simp only [TauCeti.bochnerDualMap_apply, ContinuousLinearMap.comp_apply] at hgu
+  simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply, hgu]
   simp only [e, LinearIsometry.coe_toContinuousLinearMap,
     LinearIsometryEquiv.coe_toLinearIsometry, ← toLpₗᵢ_apply, LinearIsometryEquiv.symm_apply_apply]
 
@@ -284,7 +285,7 @@ density pairing `⟨w, u⟩ = ∫ (J^{-s} w) x ((J^s u) x) dx` identifies `H^{-s
 def dualEquiv (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
     (hp_top : p ≠ ∞) :
     H^{-s, q}(E, StrongDual ℂ F) ≃ₗᵢ[ℂ] StrongDual ℂ H^{s, p}(E, F) :=
-  LinearIsometryEquiv.ofSurjective (toDualₗᵢ s hp_top) (toDualₗᵢ_surjective s hp_top)
+  LinearIsometryEquiv.ofSurjective (toDualₗᵢ s) (toDualₗᵢ_surjective s hp_top)
 
 /-- `dualEquiv s p q hp_top w` is the density pairing with `w`, for the evaluation pairing of
 `F` with `F⋆`. -/

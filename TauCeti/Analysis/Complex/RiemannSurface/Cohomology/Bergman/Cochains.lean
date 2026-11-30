@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Basic
 public import TauCeti.Topology.VectorBundle.Trivialization
 public import TauCeti.Topology.OpenPartialHomeomorph.ChartOpens
+public import TauCeti.Topology.Sheaves.Cech.Cocycle
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Coordinate
 
@@ -59,7 +60,9 @@ For the structure sheaf, these spaces are realized with its native holomorphic s
 For a holomorphic line bundle with any normed rank-one model, actual holomorphic frames and
 scalar model coordinates give the injective realizations `toBundleSections₀` and
 `toBundleSections₁`. Their native cocycle and coboundary identities use the actual
-`Bundle.Trivialization.scalarCoordChange` factors and native presheaf restrictions.
+`Bundle.Trivialization.scalarCoordChange` factors and native presheaf restrictions; in
+particular a realized one-cochain is a native Čech cocycle exactly when it lies in `cocycles₁`
+(`toBundleSections₁_mem_cocycles₁_iff`).
 `Bundle.Trivialization.bergmanRestriction` reads a section on a larger open as a Bergman class
 only after compact shrinking; `bundleSections₁ToBergman` shrinks both overlap indices. The
 round trips recover restrictions. No unbounded frame change is asserted to induce a Bergman
@@ -365,7 +368,7 @@ end ChartBergman
 namespace ChartBergman
 
 open MeasureTheory
-open scoped ENNReal Topology
+open scoped ENNReal _root_.Topology
 
 universe u
 
@@ -1037,6 +1040,17 @@ theorem mem_cocycles₁_iff_toBundleSections₁
   rw [holomorphicSectionSheaf.ext_iff, Subtype.forall]
   simp only [holomorphicSectionSheaf.add_apply, holomorphicSectionSheaf.sub_apply,
     holomorphicSectionSheaf.map_apply, holomorphicSectionSheaf.zero_apply]
+
+/-- Realized in the actual frames of a line bundle, a square-integrable one-cochain is a native
+Čech cocycle of the sheaf of holomorphic sections exactly when it is a cocycle for the frame
+transition scalars. -/
+theorem toBundleSections₁_mem_cocycles₁_iff
+    {ξ : (i j : ι) → bergmanSpace ℂ ((e i).imageOpens (W i ⊓ W j))} :
+    toBundleSections₁ τ q hτa he hW hτ ξ ∈
+        Topology.CechOne.cocycles₁ (holomorphicSectionSheaf 𝓘(ℂ) F V).obj W ↔
+      ξ ∈ cocycles₁ (fun i j ↦ (τ j).scalarCoordChange (τ i) (q j) (q i)) hW :=
+  (Topology.CechOne.mem_cocycles₁_iff _ _).trans
+    (mem_cocycles₁_iff_toBundleSections₁ τ q hτa he hW hτ).symm
 
 private theorem bundleSections_coboundary_iff
     (h' : ∀ i, W' i ≤ W i) (h'' : ∀ i, W'' i ≤ W' i)

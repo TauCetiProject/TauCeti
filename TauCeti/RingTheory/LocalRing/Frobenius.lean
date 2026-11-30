@@ -58,8 +58,8 @@ theorem exists_iterateFrobenius_eq_algebraMap_comp
   have hker : RingHom.ker f = maximalIdeal R :=
     (RingHom.ker_comp_of_injective (residue R) e.symm.injective).trans ker_residue
   have hnil : IsNilpotent (RingHom.ker f) := by
-    rw [hker, ← jacobson_eq_maximalIdeal (⊥ : Ideal R) bot_ne_top]
-    simpa only [Ideal.jacobson_bot] using IsArtinianRing.isNilpotent_jacobson R
+    rw [hker, ← ringJacobson_eq_maximalIdeal R]
+    exact IsArtinianRing.isNilpotent_jacobson R
   exact f.exists_iterateFrobenius_eq_of_isNilpotent_ker p (algebraMap k R) hs
     (Fact.out : p.Prime).one_lt hnil
 

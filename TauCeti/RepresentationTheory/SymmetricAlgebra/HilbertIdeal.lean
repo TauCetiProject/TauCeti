@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HilbertIdeal
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 public import TauCeti.RingTheory.Invariant.Basic
+import TauCeti.RepresentationTheory.SymmetricAlgebra.Reynolds
 import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 
 /-!
@@ -32,7 +33,9 @@ constant term) satisfies `p ^ #G ∈ A₊ · S`: the lower coefficients of the o
 Hence the radical of the Hilbert ideal is the radical of `S₊`, which is `S₊` itself over a reduced
 base. In particular the positive-degree elements of the coinvariant algebra are nilpotent, and
 when `M` is finitely generated the coinvariant algebra is a finite `R`-module. None of these
-results needs `#G` to be invertible in `R`.
+results needs `#G` to be invertible in `R`. When `#G` is invertible, Fogarty's lemma strengthens
+the first one: every product `∏ τ, b τ` of `#G` elements of `S₊` indexed by the group lies in
+`A₊ · S`, by Fogarty's decomposition `Representation.prod_eq_sum_symmetricAlgebraReynolds_mul`.
 
 ## Main definitions
 
@@ -55,6 +58,9 @@ results needs `#G` to be invertible in `R`.
   congruent to its constant term modulo the Hilbert ideal.
 * `Representation.pow_card_mem_symmetricAlgebraHilbertIdeal`: for a finite group, `p ^ #G` lies in
   the Hilbert ideal for every `p` with zero constant term.
+* `Representation.prod_mem_symmetricAlgebraHilbertIdeal`: **Fogarty's lemma**: if `#G` is
+  invertible in `R`, every product of `#G` elements with zero constant term lies in the Hilbert
+  ideal.
 * `Representation.radical_symmetricAlgebraHilbertIdeal_of_isReduced`: over a reduced base, the
   radical of the Hilbert ideal is the irrelevant ideal.
 * `Representation.moduleFinite_quotient_symmetricAlgebraHilbertIdeal`: for a finite group and a
@@ -64,6 +70,8 @@ results needs `#G` to be invertible in `R`.
 
 * H. Derksen, G. Kemper, *Computational Invariant Theory*, Springer (2002), Chapter 2.
 * L. Smith, *Polynomial Invariants of Finite Groups*, A K Peters (1995), Chapter 2.
+* J. Fogarty, *On Noether's bound for polynomial invariants of a finite group*, Electron. Res.
+  Announc. Amer. Math. Soc. **7** (2001), 5–7.
 * R. Kane, *Reflection Groups and Invariant Theory*, CMS Books in Mathematics, Springer (2001),
   § 17.
 -/
@@ -280,5 +288,36 @@ instance moduleFinite_quotient_symmetricAlgebraHilbertIdeal [Module.Finite R M] 
   exact Algebra.IsIntegral.finite
 
 end Finite
+
+section Invertible
+
+variable [CommRing R] [Group G] [Fintype G] [Invertible (Fintype.card G : R)] [AddCommMonoid M]
+  [Module R M]
+variable (ρ : Representation R G M)
+
+open Finset in
+/-- **Fogarty's lemma.** If the order of the finite group `G` is invertible in `R`, every product
+`∏ τ, b τ` of elements with zero constant term indexed by the group lies in the Hilbert ideal.
+By Fogarty's decomposition it is a combination of Reynolds images of products over nonempty subsets
+of the group, which are invariants with zero constant term. -/
+theorem prod_mem_symmetricAlgebraHilbertIdeal {b : G → SymmetricAlgebra R M}
+    (hb : ∀ τ, b τ ∈ HomogeneousIdeal.irrelevant (homogeneousSubmodule R M)) :
+    ∏ τ, b τ ∈ ρ.symmetricAlgebraHilbertIdeal := by
+  classical
+  set I := (HomogeneousIdeal.irrelevant (homogeneousSubmodule R M)).toIdeal
+  rw [ρ.prod_eq_sum_symmetricAlgebraReynolds_mul]
+  refine Ideal.sum_mem _ fun t ht ↦ Ideal.mul_mem_right _ _
+    (ρ.mem_symmetricAlgebraHilbertIdeal_of_mem (Subtype.property _) ?_)
+  obtain ⟨σ, hσ⟩ := ne_empty_iff_nonempty.mp (ne_of_mem_erase ht)
+  -- The product over the nonempty `t` has zero constant term, hence so does its Reynolds image.
+  have hprod : ∏ τ ∈ t, ρ.symmetricAlgebra τ⁻¹ (b τ) ∈ I :=
+    I.prod_mem hσ (ρ.symmetricAlgebra_mem_irrelevant σ⁻¹ (hb σ))
+  push_cast
+  refine I.mul_mem_left _ ?_
+  rw [coe_symmetricAlgebraReynolds_eq_sum]
+  exact Submodule.smul_of_tower_mem _ _ <| I.sum_mem fun g _ ↦
+    ρ.symmetricAlgebra_mem_irrelevant g hprod
+
+end Invertible
 
 end Representation
