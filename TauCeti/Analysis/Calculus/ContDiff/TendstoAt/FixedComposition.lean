@@ -11,8 +11,9 @@ public import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 # Composing joint derivative convergence with fixed smooth maps
 
 A converging family can be evaluated at a fixed reparametrization, while keeping the
-original point as an additional variable of a fixed smooth output map. The proof uses
-`TauCeti.TendstoContDiffAt.comp` and `TauCeti.TendstoContDiffAt.prodMk`.
+original point as an additional variable of a fixed smooth output map. This gives joint
+derivative convergence for charts rebuilt from a converging family through fixed smooth
+coordinate changes, such as the complex graph charts of real-parametric charts.
 -/
 
 public section
