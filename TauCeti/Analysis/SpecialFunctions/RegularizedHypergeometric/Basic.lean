@@ -566,15 +566,11 @@ open scoped ComplexConjugate in
 theorem regularizedGaussHGFun_conj (a b c z : ℂ) :
     regularizedGaussHGFun (conj a) (conj b) (conj c) (conj z) =
       conj (regularizedGaussHGFun a b c z) := by
-  have heval (n : ℕ) (w : ℂ) :
-      (ascPochhammer ℂ n).eval (conj w) = conj ((ascPochhammer ℂ n).eval w) := by
-    rw [TauCeti.ascPochhammer_eval_eq_prod_range, TauCeti.ascPochhammer_eval_eq_prod_range,
-      map_prod]
-    exact Finset.prod_congr rfl fun j _ => by simp
   rw [regularizedGaussHGFun_eq_tsum_coeff_mul_pow, regularizedGaussHGFun_eq_tsum_coeff_mul_pow,
     Complex.conj_tsum]
   refine tsum_congr fun n => ?_
-  simp only [coeff_regularizedGaussHGFunSeries, map_mul, map_div₀, map_natCast, map_pow, heval]
+  simp only [coeff_regularizedGaussHGFunSeries, map_mul, map_div₀, map_natCast, map_pow,
+    TauCeti.ascPochhammer_eval_map]
   have hconj_add : conj c + (n : ℂ) = conj (c + n) := by simp
   rw [hconj_add, Gamma_conj]
 

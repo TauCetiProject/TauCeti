@@ -73,6 +73,8 @@ The summation identity also holds over arbitrary rings; no division by `m + 1` i
 * `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`.
 * `TauCeti.ascPochhammer_eval_eq_prod_range`: `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` as a product over
   `Finset.range n`.
+* `TauCeti.ascPochhammer_eval_map`:
+  `(ascPochhammer S n).eval (f x) = f ((ascPochhammer R n).eval x)` for any ring homomorphism `f`.
 * `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`.
 * `TauCeti.ascPochhammer_eval_neg_sub_add_one`: `(−b − k + 1)ₖ = (−1)ᵏ (b)ₖ`.
 * `TauCeti.sum_range_succ_ascPochhammer_mul_pow`: the sums
@@ -429,6 +431,13 @@ theorem ascPochhammer_eval_eq_prod_range [CommSemiring R] (n : ℕ) (x : R) :
   induction n with
   | zero => simp
   | succ n ih => rw [ascPochhammer_succ_eval, ih, Finset.prod_range_succ]
+
+/-- Evaluation of an ascending Pochhammer polynomial commutes with any ring homomorphism. -/
+theorem ascPochhammer_eval_map {S F : Type*} [Semiring R] [Semiring S]
+    [FunLike F R S] [RingHomClass F R S] (f : F) (n : ℕ) (x : R) :
+    (ascPochhammer S n).eval (f x) = f ((ascPochhammer R n).eval x) := by
+  simpa [ascPochhammer_map] using
+    Polynomial.eval_map_apply (p := ascPochhammer R n) (RingHomClass.toRingHom f) x
 
 /-- The multiplication formula for rising factorials on an equally spaced grid. -/
 theorem prod_ascPochhammer_eval_div {K : Type*} [Semifield K] (x : K) (m n : ℕ) :
