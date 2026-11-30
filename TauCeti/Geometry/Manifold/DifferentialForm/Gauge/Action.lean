@@ -156,6 +156,17 @@ theorem coe_gaugeExp_inv_apply (ξ : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) (x 
     (((gaugeExp ξ)⁻¹ : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯)ˣ) : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) x = exp (-ξ x) :=
   (rfl)
 
+/-- The differential of `exp ξ` is the derivative of the exponential at `ξ x` applied to the
+differential of `ξ`: `d(exp ξ)(v) = (D exp)_(ξ x) (dξ(v))`. -/
+theorem mvfderiv_coe_gaugeExp_apply (ξ : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) (x : M) (v : TangentSpace I x) :
+    mvfderiv I (gaugeExp ξ : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) x v =
+      fderiv ℝ exp (ξ x) (mvfderiv I ξ x v) := by
+  have he : ⇑(gaugeExp ξ : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) = exp ∘ ξ :=
+    funext fun y ↦ coe_gaugeExp_apply ξ y
+  rw [he, mvfderiv_comp_apply_of_differentiableAt
+    (((contDiff_exp ℝ : ContDiff ℝ 1 (exp : 𝔸 → 𝔸)).differentiable (by simp)) _)
+    (ξ.contMDiff.mdifferentiableAt (by simp))]
+
 end GaugeExp
 
 variable [IsManifold I 2 M]
@@ -452,17 +463,12 @@ theorem hasDerivAt_mgaugeAction_gaugeExp_smul_apply (A : SmoothForm I M 𝔸 1)
     HasDerivAt (fun t : ℝ ↦ (mgaugeAction (gaugeExp (t • ξ)) A).val x v)
       (-(gaugeCovariantDeriv (ContinuousLinearMap.mul ℝ 𝔸 - (ContinuousLinearMap.mul ℝ 𝔸).flip) A
         (SmoothForm.ofFunction ξ)).val x v) 0 := by
-  have hξ : MDifferentiableAt I 𝓘(ℝ, 𝔸) ξ x := ξ.contMDiff.mdifferentiableAt (by simp)
   have hexp : ContDiff ℝ 2 (exp : 𝔸 → 𝔸) := contDiff_exp ℝ
   -- The derivative of `exp (t ξ)` in the manifold direction is `t (D exp)_(t ξ x) (dξ v)`.
   have hm : ∀ t : ℝ, mvfderiv I (gaugeExp (t • ξ) : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) x (v 0) =
       t • fderiv ℝ exp (t • ξ x) (mvfderiv I ξ x (v 0)) := fun t ↦ by
-    have he : ⇑(gaugeExp (t • ξ) : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) = exp ∘ fun y ↦ t • ξ y :=
-      funext fun y ↦ by
-        rw [coe_gaugeExp_apply, ContMDiffMap.coe_smul, Pi.smul_apply, Function.comp_apply]
-    rw [he, mvfderiv_comp_apply_of_differentiableAt (g := fun y ↦ t • ξ y)
-        (hexp.differentiable (by simp) _) (hξ.const_smul t), mvfderiv_const_smul hξ t,
-      smul_apply, map_smul]
+    rw [mvfderiv_coe_gaugeExp_apply, ContMDiffMap.coe_smul, Pi.smul_apply,
+      mvfderiv_const_smul_field, smul_apply, map_smul]
   -- Its velocity at `t = 0` is `dξ v`.
   have hL : HasDerivAt (fun t : ℝ ↦ t • fderiv ℝ exp (t • ξ x) (mvfderiv I ξ x (v 0)))
       (mvfderiv I ξ x (v 0)) 0 := by
