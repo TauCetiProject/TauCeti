@@ -330,23 +330,15 @@ section Structure
 variable (F) (P : Place k F')
 
 /-- **The successive quotients of the ramification filtration are abelian**
-(Stichtenoth, Proposition 3.8.5): a commutator of `G_{i+1}(P)` lies in `G_{i+2}(P)`. -/
+(Stichtenoth, Proposition 3.8.5): a commutator of `G_{i+1}(P)` lies in `G_{i+2}(P)`. This is the
+case of the valuation ring `𝒪_P` of `TauCeti.IsLocalRing.commutator_ramificationGroup_le`. -/
 theorem commutator_ramificationGroup_le (i : ℕ) :
     ⁅ramificationGroup F P (i + 1), ramificationGroup F P (i + 1)⁆ ≤
       ramificationGroup F P (i + 2) := by
-  obtain ⟨t, ht⟩ := P.exists_isUniformizer
-  rw [isUniformizer_iff_ord_eq_one] at ht
-  rw [Subgroup.commutator_le]
-  intro a ha b hb
-  rw [commutatorElement_def]
-  have hmem : (⟨a, ha⟩ * ⟨b, hb⟩ * ⟨a, ha⟩⁻¹ * ⟨b, hb⟩⁻¹ :
-      ramificationGroup F P (i + 1)) ∈ (ramificationResidueHom F P ht i).ker := by
-    rw [MonoidHom.mem_ker, ← toAdd_eq_zero]
-    funext x
-    simp only [map_mul, map_inv, toAdd_mul, toAdd_inv, Pi.add_apply, Pi.neg_apply, Pi.zero_apply]
-    ring
-  rw [ker_ramificationResidueHom, Subgroup.mem_subgroupOf] at hmem
-  simpa using hmem
+  simp only [ramificationGroup_def]
+  simpa [add_assoc, one_add_one_eq_two] using
+    IsLocalRing.commutator_ramificationGroup_le (G := P.integers.decompositionSubgroup F)
+      (S := P.integers) (i := ((i + 1 : ℕ) : ℤ)) (by omega)
 
 /-- **In characteristic `p` the successive quotients of the ramification filtration are killed by
 `p`** (Stichtenoth, Proposition 3.8.5): the `p`-th power of an element of `G_{i+1}(P)` lies in
