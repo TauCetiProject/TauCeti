@@ -308,7 +308,7 @@ theorem ker_graphLift_le_map_tripleToXY :
       (compositeLift sX sY sZ f g) (compositeLift_comp sX sY sZ f g)).ker.map
       (tripleToXY sX sY sZ) := by
   rw [Scheme.IdealSheafData.map_ker]
-  exact ker_graphLift_le f (dense_compositeDomain f g)
+  exact ker_graphLift_le f
     ((compositeDomain_le_domain f g).trans_eq f.toPartialMap_domain.symm) _ _
     (by simp) (by simp [compositeToY_eq])
 
@@ -319,7 +319,7 @@ theorem ker_graphLift_le_map_tripleToXZ :
       (compositeLift sX sY sZ f g) (compositeLift_comp sX sY sZ f g)).ker.map
       (tripleToXZ sX sY sZ) := by
   rw [Scheme.IdealSheafData.map_ker]
-  exact ker_graphLift_le (f.comp g) (dense_compositeDomain f g)
+  exact ker_graphLift_le (f.comp g)
     ((compositeDomain_le_domain_comp f g).trans_eq (f.comp g).toPartialMap_domain.symm) _ _
     (by simp) (by simp [compositeToZ_eq])
 
