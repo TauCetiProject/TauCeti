@@ -396,7 +396,9 @@ private theorem card_units_mul_greenCuspidal_mul_moebius (φ : L →ₐ[k] K) (g
       obtain ⟨P, j, hP, hg⟩ := (isCuspidal_greenCuspidal K η).exists_charpoly_eq_pow hC
       obtain ⟨e, y, he⟩ := (Module.End.isSemisimple_of_moebius_ne_zero g hμ).exists_conj_lmul_eq
         rfl hP hg
-      exact h ⟨e, y, he⟩
+      exact h ⟨e, y, by
+        rw [conjLmul_apply, LinearEquiv.conj_apply, ← he, LinearEquiv.conjAlgEquiv_apply,
+          LinearMap.comp_assoc]⟩
     rw [h_zero, mul_zero]
     refine (Finset.sum_eq_zero fun z _ ↦ ?_).symm
     have : IsEmpty {e : L ≃ₗ[k] L // conjLmul e z = g} := ⟨fun e ↦ h ⟨e.val, z, e.property⟩⟩
