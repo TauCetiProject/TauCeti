@@ -54,7 +54,7 @@ formal composition equations `∑_{j + k = L} sharpTerm a bⱼ k = δ_{L,0}`
 
 ## A cutoff on the input
 
-The identity above multiplies the output by `ψ`, so it cannot be summed over a partition of unity:
+The identity above multiplies the output by `ψ`, so it cannot be summed over a family of cutoffs:
 `∑ᵢ ψᵢ · Op(a(z)) wᵢ` is not `Op(a(z))` applied to anything. To patch local parametrices into a
 right parametrix of `A - z`, the cutoff is put on the input instead. Let `φ` and `ψ` be compactly
 supported smooth functions of the position, with `ψ = 1` near the support of `φ`. Then there are
@@ -65,9 +65,10 @@ seminorm bounded uniformly in `z ∈ Λ`, such that for every Schwartz function 
 
 (`TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add`). The operators
 `Op(T(z)) : H^s → H^{s + N}` are then bounded uniformly in `z ∈ Λ`, for every `s`
-(`TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add`). For a
-partition of unity `∑ᵢ φᵢ = 1` and cutoffs `ψᵢ`, the operator `∑ᵢ ψᵢ · Op(Bₙ(z)) (φᵢ · u)` is thus
-a right inverse of `A - z` up to an error of order `-N`, bounded uniformly in `z`.
+(`TauCeti.ParameterSymbol.exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add`). The
+intended use, not proved here, is to sum this form over a finite family of cutoffs `φᵢ`, with
+cutoffs `ψᵢ`, as needed to patch local parametrices `u ↦ ψᵢ · Op(Bₙ(z)) (φᵢ · u)` over a finite
+chart atlas.
 
 Since `a` is polynomial in the frequency, `Op(a(z)) (ψ · Op(Bₙ(z)) v) = Op(c(z)) v` for the
 parameter-dependent symbol `c = ∑_{k < d} sharpTerm a (ψ Bₙ) k` of order `0`, which is `1 + rₙ` at
@@ -405,8 +406,9 @@ vanishing at the positions outside the support of `ψ`, with every seminorm boun
 `Op(a(z)) w = v + Op(T(z)) u`.
 
 Unlike `TauCeti.ParameterSymbol.smul_quantizeSchwartzValue_rightParametrix_eq_add`, no cutoff
-multiplies the output, so the operators `u ↦ ψ · Op(Bₙ(z)) (φ · u)` may be patched along a
-partition of unity `∑ φᵢ = 1` into a right parametrix of `A - z`. -/
+multiplies the output, so this form can be summed over a finite family of cutoffs `φᵢ`, as
+needed to patch the local parametrices `u ↦ ψᵢ · Op(Bₙ(z)) (φᵢ · u)` over a finite chart
+atlas. -/
 theorem exists_quantizeSchwartzValue_rightParametrix_eq_add (ha : a.IsElliptic) {d N : ℕ}
     (hN : N ≠ 0) (hd : ∀ x, ∀ z ∈ Λ, ∀ w : List (Fin n), w.length = d →
       coordinateDeriv w (fun η => a.coefficient ((x, η), z)) = 0)
