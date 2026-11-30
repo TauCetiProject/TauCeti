@@ -123,6 +123,8 @@ with no condition on the lower parameters.
 * `Complex.hasSum_choose_mul_coeff_regularizedGaussHGFunSeries`,
   `Complex.hasSum_norm_choose_mul_coeff_regularizedGaussHGFunSeries` — the absolutely convergent
   binomial double series of `𝐅(a, b; c; u + z)` in powers of `u` and `z` for `‖u‖ + ‖z‖ < 1`.
+* `Complex.coeff_regularizedGaussHGFunSeries_succ` — the recurrence
+  `(n + 1)(c + n) 𝐅ₙ₊₁ = (a + n)(b + n) 𝐅ₙ` of the coefficients, for all parameters.
 * `Complex.coeff_regularizedGaussHGFunSeries_eq_sub_mul_add_mul` — the shift of DLMF 15.5.15 for
   the coefficients of the series, which holds for every `z`.
 * `Complex.analyticAt_uncurry_regularizedGaussHGFun`, `AnalyticAt.regularizedGaussHGFun`,
@@ -626,6 +628,19 @@ theorem hasSum_regularizedGaussHGFun_neg_natCast (b c z : ℂ) (n : ℕ) :
 theorem coeff_regularizedGaussHGFunSeries_zero (a b c : ℂ) :
     (regularizedGaussHGFunSeries a b c).coeff 0 = (Gamma c)⁻¹ := by
   simp [coeff_regularizedGaussHGFunSeries]
+
+/-- The coefficients `𝐅ₙ` of the regularized Gauss series satisfy, for all complex parameters,
+the pole-safe recurrence `(n + 1)(c + n) 𝐅ₙ₊₁ = (a + n)(b + n) 𝐅ₙ`. -/
+theorem coeff_regularizedGaussHGFunSeries_succ (a b c : ℂ) (n : ℕ) :
+    (n + 1) * (c + n) * (regularizedGaussHGFunSeries a b c).coeff (n + 1) =
+      (a + n) * (b + n) * (regularizedGaussHGFunSeries a b c).coeff n := by
+  -- `Γ(c + n)⁻¹ = (c + n) Γ(c + n + 1)⁻¹`, also at the poles of `Γ`
+  have hΓ : (Gamma (c + n))⁻¹ = (c + n) * (Gamma (c + (n + 1 : ℕ)))⁻¹ := by
+    rw [one_div_Gamma_eq_self_mul_one_div_Gamma_add_one, Nat.cast_succ, add_assoc]
+  have hn : (n : ℂ) + 1 ≠ 0 := mod_cast Nat.succ_ne_zero n
+  simp only [coeff_regularizedGaussHGFunSeries, div_eq_mul_inv, mul_inv, hΓ,
+    ascPochhammer_succ_eval, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
+  field_simp
 
 /-- The coefficients of the regularized Gauss series satisfy the contiguous shift in `c` and `a`
 of DLMF 15.5.15, for all complex parameters: the `n`-th coefficient of `𝐅(a, b; c; ·)` is
