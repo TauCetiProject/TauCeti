@@ -24,9 +24,10 @@ tensor product over `ι₁ ⊕ ι₂` (`PiTensorProduct.tmulEquivDep`)
 
 This is the iterated associativity of ordered determinant lines: the ordered isomorphism of a
 concatenation of blocks of factors is that of the blocks, followed by the binary isomorphism of
-the two blocks. For example the determinant line of the operators on the pieces of a broken
-configuration, ordered piece by piece, splits along any decomposition of the configuration into an
-initial and a final segment.
+the two blocks. For example, given a space for each piece of a broken configuration (such as the
+kernel or the dual cokernel of the operator on that piece), the ordered determinant line of their
+product, ordered piece by piece, splits along any decomposition of the configuration into an initial
+and a final segment.
 
 ## Main results
 
@@ -81,12 +82,10 @@ theorem detLinePiOrderedEquiv_finSumFinEquiv_symm_trans_sumCongr (e₁ : Fin m �
     simp only [map_list_prod, List.map_ofFn]
     congr 1 <;> refine congrArg List.prod (congrArg List.ofFn (funext fun k ↦ ?_)) <;>
       simp only [Function.comp_apply]
-    · rw [Equiv.trans_apply, hk, Equiv.sumCongr_apply, Sum.map_inl,
-        ← LinearEquiv.sumPiEquivProdPi_symm_comp_inl_comp_single, ← ExteriorAlgebra.map_comp_map,
-        ← ExteriorAlgebra.map_comp_map, AlgHom.comp_apply, AlgHom.comp_apply]
-    · rw [Equiv.trans_apply, finSumFinEquiv_symm_apply_natAdd,
-        Equiv.sumCongr_apply, Sum.map_inr, ← LinearEquiv.sumPiEquivProdPi_symm_comp_inr_comp_single,
-        ← ExteriorAlgebra.map_comp_map, ← ExteriorAlgebra.map_comp_map, AlgHom.comp_apply,
-        AlgHom.comp_apply]
+    -- The index sits inside a dependent `Sum.rec`, which `simp` cannot rewrite, so `rw` moves it.
+    · rw [Equiv.trans_apply, hk, Equiv.sumCongr_apply, Sum.map_inl]
+      simp [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map]
+    · rw [Equiv.trans_apply, finSumFinEquiv_symm_apply_natAdd, Equiv.sumCongr_apply, Sum.map_inr]
+      simp [← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map]
 
 end TauCeti

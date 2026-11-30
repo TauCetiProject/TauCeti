@@ -168,9 +168,8 @@ theorem detLinePiOrderedEquiv_perm_trans (σ : Equiv.Perm (Fin n)) (e : Fin n �
       (fun k ↦ (LinearMap.single K U (e k)).exteriorAlgebra_map_mem_exteriorPower
         (x (e k)).property) σ
     -- Elements of exterior degrees `p` and `q` commute up to `(-1) ^ (p * q)`.
-    rw [ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem ha hb, Units.smul_def,
-      Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one, ← Int.cast_smul_eq_zsmul K,
-      mul_comm, Int.cast_pow, Int.cast_neg, Int.cast_one]
+    simp [ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem ha hb, Units.smul_def, mul_comm,
+      Algebra.smul_def]
   | add t s ht hs => rw [map_add, map_add, ht, hs, smul_add]
 
 /-- The permutation law of ordered determinant lines, for the inverse isomorphisms: the Koszul
@@ -181,8 +180,8 @@ theorem detLinePiOrderedEquiv_symm_perm_trans (σ : Equiv.Perm (Fin n)) (e : Fin
       ((σ.koszulSign (fun k ↦ finrank K (U (e k))) : ℤ) : K) •
         (detLinePiOrderedEquiv K U e).symm y := by
   rw [LinearEquiv.symm_apply_eq, detLinePiOrderedEquiv_perm_trans, map_smul,
-    LinearEquiv.apply_symm_apply, smul_smul, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self,
-    Units.val_one, Int.cast_one, one_smul]
+    LinearEquiv.apply_symm_apply, smul_smul]
+  simp [← Int.cast_mul, ← Units.val_mul]
 
 end Ordered
 
