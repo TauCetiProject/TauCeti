@@ -203,16 +203,26 @@ the inverse of the iterated base-change comparison `smallEtaleBaseChangeComp`. -
 theorem smallEtalePushforwardComp_hom_app_hom_app (f : X ⟶ Y) (g : Y ⟶ Z) (A : Type*)
     [Category* A] (F : Sheaf (smallEtaleTopology X) A) (V : Z.Etale) :
     ((f.smallEtalePushforwardComp g A).hom.app F).hom.app (Opposite.op V) =
-      F.obj.map ((smallEtaleBaseChangeComp f g).inv.app V).op :=
-  Category.comp_id _
+      F.obj.map ((smallEtaleBaseChangeComp f g).inv.app V).op := by
+  -- After unfolding the abbrev and `Iso.symm`, Mathlib's `simps` lemma for
+  -- `sheafPushforwardContinuousComp'` produces the right-hand side as a term. The two sides
+  -- then differ only in how the endpoints of the morphism are written: on the left as sections
+  -- of `(f ≫ g)_* F` and `g_* (f_* F)`, on the right as sections of `F`. These objects agree
+  -- by unfolding `smallEtalePushforward` and `Functor.comp_obj`, so `rfl` closes the goal.
+  simp only [smallEtalePushforwardComp, Iso.symm_hom,
+    Functor.sheafPushforwardContinuousComp'_inv_app_hom_app]
+  rfl
 
 /-- On sections over `V : Z.Etale`, the inverse of `smallEtalePushforwardComp` is restriction along
 the iterated base-change comparison `smallEtaleBaseChangeComp`. -/
 theorem smallEtalePushforwardComp_inv_app_hom_app (f : X ⟶ Y) (g : Y ⟶ Z) (A : Type*)
     [Category* A] (F : Sheaf (smallEtaleTopology X) A) (V : Z.Etale) :
     ((f.smallEtalePushforwardComp g A).inv.app F).hom.app (Opposite.op V) =
-      F.obj.map ((smallEtaleBaseChangeComp f g).hom.app V).op :=
-  Category.id_comp _
+      F.obj.map ((smallEtaleBaseChangeComp f g).hom.app V).op := by
+  -- As in `smallEtalePushforwardComp_hom_app_hom_app`, with the endpoints exchanged.
+  simp only [smallEtalePushforwardComp, Iso.symm_inv,
+    Functor.sheafPushforwardContinuousComp'_hom_app_hom_app]
+  rfl
 
 /-- Equal scheme morphisms induce naturally isomorphic direct image functors on small étale
 sheaves. -/
