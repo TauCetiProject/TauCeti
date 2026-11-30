@@ -195,14 +195,11 @@ theorem continuous_quarticBrokenPiece :
   by_cases h : p i = q i
   · exact (continuous_const (y := p i)).congr fun x ↦
       (quarticBrokenPiece_apply_of_eq x.1 x.2 h).symm
-  have hpair : Continuous fun x : ({i // p i ≠ q i} → EReal) × ℝ ↦ (x.1 ⟨i, h⟩, (x.2 : EReal)) :=
-    ((continuous_apply _).comp continuous_fst).prodMk
-      (continuous_coe_real_ereal.comp continuous_snd)
   have hadd : Continuous fun x : ({i // p i ≠ q i} → EReal) × ℝ ↦ x.1 ⟨i, h⟩ + (x.2 : EReal) :=
-    continuous_iff_continuousAt.2 fun x ↦
-      ContinuousAt.comp (f := fun y : ({i // p i ≠ q i} → EReal) × ℝ ↦ (y.1 ⟨i, h⟩, (y.2 : EReal)))
-        (x := x) (EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _)))
-        hpair.continuousAt
+    continuous_iff_continuousAt.2 fun _ ↦
+      EReal.Tendsto.add ((continuous_apply _).comp continuous_fst).continuousAt
+        (continuous_coe_real_ereal.comp continuous_snd).continuousAt
+        (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
   exact (continuous_const.mul (continuous_intervalBaseOrbitEReal.comp hadd)).congr
     fun x ↦ (quarticBrokenPiece_apply_coe x.1 x.2 ⟨i, h⟩).symm
 
