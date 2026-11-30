@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Bundle
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.LegendreTwist
 public import Mathlib.Data.Nat.MaxPrimeFac
-import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.Conductor
+public import Mathlib.NumberTheory.LSeries.DirichletContinuation
+import TauCeti.NumberTheory.DirichletCharacter.Conductor
+import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 
 /-!
 # Primitive Legendre twists
@@ -27,16 +29,13 @@ theorem IsPrimitive.legendreTwist {N p : ℕ} [Fact p.Prime]
     {χ : DirichletCharacter ℂ N} (hχ : χ.IsPrimitive) (hp : p ≠ 2) (hc : N.Coprime p) :
     (χ.legendreTwist p).IsPrimitive := by
   have hp' := (Fact.out : p.Prime)
-  let : NeZero p := ⟨hp'.ne_zero⟩
-  let : NeZero N := ⟨fun h ↦ hp'.ne_one (by simpa [h] using hc)⟩
-  let : NeZero (N * p) := ⟨mul_ne_zero (NeZero.ne N) hp'.ne_zero⟩
-  have hquad : conductor ((quadraticChar (ZMod p)).ringHomComp (Int.castRingHom ℂ)) = p := by
-    rw [← TauCeti.jacobiChar_eq_ringHomComp_quadraticChar p]
-    exact TauCeti.isPrimitive_jacobiChar_of_odd_squarefree (by norm_num)
-      (hp'.odd_of_ne_two hp) hp'.squarefree
-  rw [isPrimitive_def, legendreTwist_def, conductor_mul_of_coprime,
-    conductor_changeLevel, conductor_changeLevel, (isPrimitive_def χ).mp hχ, hquad]
-  simpa only [conductor_changeLevel, (isPrimitive_def χ).mp hχ, hquad] using hc
+  have : NeZero N := ⟨fun h ↦ hp'.ne_one (by simpa [h] using hc)⟩
+  have : NeZero (N * p) := ⟨mul_ne_zero (NeZero.ne N) hp'.ne_zero⟩
+  have hχ' : (χ.changeLevel (dvd_mul_right N p)).conductor = N := by
+    rw [conductor_changeLevel, (isPrimitive_def χ).mp hχ]
+  have hquad := conductor_changeLevel_quadraticChar (R := ℂ) (by norm_num) hp (dvd_mul_left p N)
+  rw [isPrimitive_def, legendreTwist_def, conductor_mul_of_coprime (by rwa [hχ', hquad]), hχ',
+    hquad]
 
 end DirichletCharacter
 
@@ -55,6 +54,20 @@ and the twist prime. -/
 @[simp] theorem level_legendreTwist (ξ : PrimitiveDirichletCharacter) (p : ℕ) [Fact p.Prime]
     (hp : p ≠ 2) (hc : (ξ.level : ℕ).Coprime p) :
     ((ξ.legendreTwist p hp hc).level : ℕ) = (ξ.level : ℕ) * p :=
+  (rfl)
+
+/-- The bundled Legendre twist is the bundle of the unbundled Legendre twist of its base
+character. -/
+theorem legendreTwist_eq_of (ξ : PrimitiveDirichletCharacter) (p : ℕ) [Fact p.Prime]
+    (hp : p ≠ 2) (hc : (ξ.level : ℕ).Coprime p) :
+    ξ.legendreTwist p hp hc = of (ξ.character.legendreTwist p) :=
+  (of_character _).symm
+
+/-- The L-function of the bundled Legendre twist is that of the unbundled Legendre twist of its
+base character. -/
+@[simp] theorem LFunction_character_legendreTwist (ξ : PrimitiveDirichletCharacter) (p : ℕ)
+    [Fact p.Prime] (hp : p ≠ 2) (hc : (ξ.level : ℕ).Coprime p) :
+    (ξ.legendreTwist p hp hc).character.LFunction = (ξ.character.legendreTwist p).LFunction :=
   (rfl)
 
 /-- On natural numbers the bundled twist multiplies the original value by the Legendre symbol. -/

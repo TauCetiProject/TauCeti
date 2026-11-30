@@ -96,10 +96,13 @@ theorem ncard_legendreTwistBadPrimes_le {Ξ : Set PrimitiveDirichletCharacter}
   have hfin : S.Finite := finite_primitiveCharactersWithBoxZero ..
   exact (Set.ncard_le_ncard hsub (hfin.image _)).trans (Set.ncard_image_le hfin)
 
-/-- Suppose the primitive character count at conductor and height `Q` is eventually at most
-`C * Q^a`. If the window has at least `U^b` primes and the base conductors are at most `√U`,
-then the bad primes are an arbitrarily small fraction of the window, uniformly in the family and
-in its conductor bound, provided `3a/2 < b`. -/
+/-- Suppose the number of nontrivial primitive characters of conductor at most `Q` with a zero in
+`σ ≤ Re s`, `|Im s| ≤ Q` (conductor bound and height both equal to `Q`) is eventually at most
+`C * Q^a`. Take a window of primes in `[F, U]` with `1 ≤ F ≤ √U` containing at least `U^b`
+primes, and base characters of conductor at most `F`. Call a window prime bad if some coprime
+Legendre twist of a base character by it has a zero in `σ < Re s`, `|Im s| ≤ F * U`. If
+`3a/2 < b`, then for large `U` the bad primes are at most an `η` fraction of the window,
+uniformly in the family, the window and `F`. -/
 theorem eventually_ncard_legendreTwistBadPrimes_le_mul {a b C η σ : ℝ}
     (ha : 0 ≤ a) (hab : 3 / 2 * a < b) (hη : 0 < η)
     (hdensity : ∀ᶠ Q : ℝ in atTop,
