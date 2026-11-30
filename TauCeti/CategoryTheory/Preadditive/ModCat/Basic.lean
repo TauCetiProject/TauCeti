@@ -106,6 +106,27 @@ lemma opOpEquiv_functor_map_hom {F F' : ModCat.{w} C} (f : F ⟶ F') :
     ((opOpEquiv C).functor.map f).hom = Functor.whiskerLeft (unopUnop Cᵒᵖ) f.hom :=
   (opOpEquivalence Cᵒᵖ).symm.additiveCongrLeft_functor_map_hom f
 
+/-- A morphism of `Cᵒᵖ` acts on the reindexed module at `op (op X)` as it acts on the original
+module at `X`. -/
+@[simp]
+lemma opOpEquiv_obj_map_apply {C : Type u} [Category.{v} C] [Preadditive C]
+    (F : ModCat.{w} C) {X Y : Cᵒᵖ} (f : X ⟶ Y)
+    (y : ((opOpEquiv C).functor.obj F).obj.obj (op (op X))) :
+    ((opOpEquiv C).functor.obj F).obj.map f.op.op y = F.obj.map f y := by
+  -- The type of `y` depends on the reindexed functor, so use its definitional equality with
+  -- `unopUnop Cᵒᵖ ⋙ F.obj` (see `opOpEquiv_functor_obj_obj`).
+  change (unopUnop Cᵒᵖ ⋙ F.obj).map f.op.op y = _
+  rw [Functor.comp_map, unopUnop_map, Quiver.Hom.unop_op, Quiver.Hom.unop_op]
+
+/-- The reindexed module morphism acts at `op (op X)` as the original morphism acts at `X`. -/
+@[simp]
+lemma opOpEquiv_map_hom_app_apply {C : Type u} [Category.{v} C] [Preadditive C]
+    {F F' : ModCat.{w} C} (f : F ⟶ F') (X : Cᵒᵖ)
+    (y : ((opOpEquiv C).functor.obj F).obj.obj (op (op X))) :
+    ((opOpEquiv C).functor.map f).hom.app (op (op X)) y = f.hom.app X y :=
+  (ConcreteCategory.congr_hom (NatTrans.congr_app (opOpEquiv_functor_map_hom C f) _) y).trans
+    (ConcreteCategory.congr_hom (Functor.whiskerLeft_app (unopUnop Cᵒᵖ) f.hom _) y)
+
 /-- The inverse reindexing of a module precomposes its underlying functor with `opOp`. -/
 @[simp]
 lemma opOpEquiv_inverse_obj_obj (F : ModCat.{w} Cᵒᵖᵒᵖ) :
