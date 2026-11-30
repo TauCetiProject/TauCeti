@@ -53,7 +53,8 @@ Integrating by parts against this pairing gives the **formal adjoint**
   (`norm_floerLinearizationAdjoint_sub_floerLinearizationAdjoint_le`), and translating the data,
   the map and `η` translates the adjoint (`floerLinearizationAdjoint_comp_add_right`). The adjoint
   on `η` only sees the data over the support of `η`: the structures near it and the perturbation
-  on it (`floerLinearizationAdjoint_congr_data_of_tsupport`).
+  on it (`floerLinearizationAdjoint_congr_data_of_tsupport`), and the map near it
+  (`floerLinearizationAdjoint_congr_map_of_tsupport`).
 * **Weights.** Multiplying `η` by a function `β(s)` gives `β D^* η - β' η`
   (`floerLinearizationAdjoint_smul_fst`); for a function `f` of both variables the derivative of
   `f` in `t` also enters, through `η ∘ J` (`floerLinearizationAdjoint_fun_smul`), so
@@ -255,6 +256,29 @@ theorem floerLinearizationAdjoint_congr_data_of_tsupport (ω : SymplecticForm V)
   by_cases hz : z ∈ tsupport η
   · obtain ⟨hJ, hKs, hKt⟩ := h z hz
     exact ω.floerLinearizationAdjoint_congr_data u η hJ hKs hKt
+  · rw [floerLinearizationAdjoint_of_notMem_tsupport hz,
+      floerLinearizationAdjoint_of_notMem_tsupport hz]
+
+/-- The formal adjoint at `z` depends only on the germ of the map at `z`. -/
+theorem floerLinearizationAdjoint_congr_map_of_eventuallyEq (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u u' : ℝ × ℝ → V}
+    (η : ℝ × ℝ → V →L[ℝ] ℝ) {z : ℝ × ℝ} (h : u =ᶠ[𝓝 z] u') :
+    ω.floerLinearizationAdjoint J Ks Kt u η z = ω.floerLinearizationAdjoint J Ks Kt u' η z := by
+  have hc : (fun w ↦ (η w).comp (J w (u w))) =ᶠ[𝓝 z] fun w ↦ (η w).comp (J w (u' w)) :=
+    h.mono fun w hw ↦ by simp only [hw]
+  rw [floerLinearizationAdjoint_def, floerLinearizationAdjoint_def, hc.fderiv_eq,
+    ω.floerLinearizationCoeff_congr_of_eventuallyEq J Ks Kt h]
+
+/-- The formal adjoint on a covector field `η` depends on the map only near the topological
+support of `η`. This is the counterpart for the map of
+`floerLinearizationAdjoint_congr_data_of_tsupport`. -/
+theorem floerLinearizationAdjoint_congr_map_of_tsupport (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u u' : ℝ × ℝ → V}
+    (η : ℝ × ℝ → V →L[ℝ] ℝ) (h : ∀ z ∈ tsupport η, u =ᶠ[𝓝 z] u') :
+    ω.floerLinearizationAdjoint J Ks Kt u η = ω.floerLinearizationAdjoint J Ks Kt u' η := by
+  funext z
+  by_cases hz : z ∈ tsupport η
+  · exact ω.floerLinearizationAdjoint_congr_map_of_eventuallyEq J Ks Kt η (h z hz)
   · rw [floerLinearizationAdjoint_of_notMem_tsupport hz,
       floerLinearizationAdjoint_of_notMem_tsupport hz]
 
