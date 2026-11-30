@@ -866,13 +866,8 @@ theorem isSigmaUnital_iff_exists_isStrictlyPositive {A : Type*} [NonUnitalCStarA
       hh.isIncreasingApproximateUnit.toIsApproximateUnit⟩⟩
   have := hl.neBot
   obtain ⟨v, hv⟩ := Filter.exists_seq_tendsto l
-  refine exists_isStrictlyPositive_of_forall_apply_eq_zero_imp_eq_zero
-    (fun n => star_mul_self_nonneg (v n)) fun φ hφ => ?_
-  ext a
-  have hvanish : ∀ n, φ (a * v n) = 0 := fun n =>
-    PositiveLinearMap.map_mul_eq_zero_of_map_star_mul_eq_zero φ (hφ n) a
-  exact tendsto_nhds_unique (((map_continuous φ).tendsto a).comp ((hl.tendsto_mul_left a).comp hv))
-    (by simp [Function.comp_def, hvanish])
+  exact exists_isStrictlyPositive_iff_exists_seq_tendsto_mul_right.mpr
+    ⟨v, fun a => (hl.tendsto_mul_right a).comp hv⟩
 
 /-- A C⋆-algebra is σ-unital if and only if it admits a countably generated increasing approximate
 unit. -/

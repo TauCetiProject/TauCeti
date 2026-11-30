@@ -417,23 +417,23 @@ def toTwoSidedIdealEquiv (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set 
   map_smul' _ _ := Subtype.ext rfl
   map_star' _ := Subtype.ext rfl
 
-@[simp]
 theorem toTwoSidedIdealEquiv_apply (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
     (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) (x : S) :
     S.toTwoSidedIdealEquiv hmul x = ⟨x, (S.mem_toTwoSidedIdeal hmul).mpr x.property⟩ :=
   (rfl)
 
-@[simp]
 theorem toTwoSidedIdealEquiv_symm_apply (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
     (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) (x : S.toTwoSidedIdeal hmul) :
     (S.toTwoSidedIdealEquiv hmul).symm x = ⟨x, (S.mem_toTwoSidedIdeal hmul).mp x.property⟩ :=
   (rfl)
 
+@[simp]
 theorem coe_toTwoSidedIdealEquiv_apply (S : NonUnitalStarSubalgebra ℂ A) [IsClosed (S : Set A)]
     (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) (x : S) :
     (S.toTwoSidedIdealEquiv hmul x : A) = x :=
   (rfl)
 
+@[simp]
 theorem coe_toTwoSidedIdealEquiv_symm_apply (S : NonUnitalStarSubalgebra ℂ A)
     [IsClosed (S : Set A)] (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S)
     (x : S.toTwoSidedIdeal hmul) :
@@ -450,21 +450,25 @@ theorem norm_toTwoSidedIdealEquiv_symm (S : NonUnitalStarSubalgebra ℂ A) [IsCl
     ‖(S.toTwoSidedIdealEquiv hmul).symm x‖ = ‖x‖ :=
   (rfl)
 
+@[simp]
 theorem toTwoSidedIdealEquiv_le_iff [PartialOrder A] (S : NonUnitalStarSubalgebra ℂ A)
     [IsClosed (S : Set A)] (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) {x y : S} :
     S.toTwoSidedIdealEquiv hmul x ≤ S.toTwoSidedIdealEquiv hmul y ↔ x ≤ y :=
   Iff.rfl
 
+@[simp]
 theorem toTwoSidedIdealEquiv_symm_le_iff [PartialOrder A] (S : NonUnitalStarSubalgebra ℂ A)
     [IsClosed (S : Set A)] (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) {x y : S.toTwoSidedIdeal hmul} :
     (S.toTwoSidedIdealEquiv hmul).symm x ≤ (S.toTwoSidedIdealEquiv hmul).symm y ↔ x ≤ y :=
   Iff.rfl
 
+@[simp]
 theorem toTwoSidedIdealEquiv_nonneg_iff [PartialOrder A] (S : NonUnitalStarSubalgebra ℂ A)
     [IsClosed (S : Set A)] (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) {x : S} :
     0 ≤ S.toTwoSidedIdealEquiv hmul x ↔ 0 ≤ x :=
   Iff.rfl
 
+@[simp]
 theorem toTwoSidedIdealEquiv_symm_nonneg_iff [PartialOrder A] (S : NonUnitalStarSubalgebra ℂ A)
     [IsClosed (S : Set A)] (hmul : ∀ a : A, ∀ x ∈ S, a * x ∈ S) {x : S.toTwoSidedIdeal hmul} :
     0 ≤ (S.toTwoSidedIdealEquiv hmul).symm x ↔ 0 ≤ x :=
