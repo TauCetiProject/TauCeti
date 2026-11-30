@@ -113,14 +113,8 @@ theorem exists_eLpNorm_chartQuantization_le [IsFiniteMeasureOnCompacts μ]
     ContMDiffMap.ofContDiff (quantizeSchwartzValue a.toSymbol.coefficient v)
       (a.toSymbol.contDiff_quantizeSchwartzValue v)
   have hQ : e.chartQuantization he φ ψ a u = LinearMap.mulLeft ℂ
-      (ContMDiffMap.ofReal (e.cutoffPullback he φ 1)) (e.complexCutoffPullback he φ₁ F) := by
-    rw [mulLeft_ofReal_cutoffPullback_one_complexCutoffPullback_eq_complexCutoffPullback he hφ₁']
-    ext x
-    by_cases hx : x ∈ e.source
-    · rw [e.chartQuantization_apply_of_mem he φ ψ a u (cutoffPushforwardSchwartz_apply he ψ u) hx,
-        e.complexCutoffPullback_apply_of_mem he φ _ hx, ContMDiffMap.coe_ofContDiff]
-    · rw [e.chartQuantization_apply_of_notMem he φ ψ a u hx,
-        e.complexCutoffPullback_apply_of_notMem he φ _ hx]
+      (ContMDiffMap.ofReal (e.cutoffPullback he φ 1)) (e.complexCutoffPullback he φ₁ F) :=
+    (e.mulLeft_complexCutoffPullback_eq_chartQuantization he hφ₁' a u).symm
   have hH : ⇑(e.cutoffPushforwardSchwartz he φ (e.complexCutoffPullback he φ₁ F)) =
       quantizeSchwartzValue b.coefficient v := funext fun y ↦ by
     rw [cutoffPushforwardSchwartz_complexCutoffPullback_apply_of_eq_one he hφ₁',
