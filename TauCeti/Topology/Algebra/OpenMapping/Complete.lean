@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.OpenMapping.Sequence
-public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
-import Mathlib.Topology.Algebra.IsUniformGroup.Basic
+public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
+import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Topology.Algebra.Group.FirstCountable
 
 /-!
@@ -16,20 +16,19 @@ import TauCeti.Topology.Algebra.Group.FirstCountable
 The Baire step of Henkel's open mapping theorem produces a point of `closure (f '' U)`, not of
 `f '' U`, and every step after it inherits that closure. This file removes it in two settings:
 
-* For a complete group with a basis of open subgroups at zero,
-  `TauCeti.mem_image_of_mem_closure_image` shows that a point of `closure (f '' V 0)` really is
-  the image of a point of `V 0`.
 * For an arbitrary complete uniform additive group with a decreasing neighbourhood basis
   `V : ℕ → Set M` satisfying `V (n + 1) + V (n + 1) ⊆ V n`,
   `TauCeti.mem_image_closure_add_of_mem_closure_image` shows that every point of
   `closure (f '' V 0)` lies in `f '' closure (V 0 + V 0)`.
+* For a complete group with a basis of open subgroups at zero,
+  `TauCeti.mem_image_of_mem_closure_image` derives `closure (f '' V 0) ⊆ f '' V 0` from it.
 
 Three ingredients meet here, and each supplies exactly one thing.
 
 * The approximating sequence of `TauCeti/Topology/Algebra/OpenMapping/Sequence.lean` gives
   errors `x n ∈ V n` whose partial sums leave a residual in `closure (f '' V (n + 1))`.
-* Completeness turns those errors into an actual sum (along subgroups) or a convergent Cauchy
-  sequence of partial sums (down a `V (n + 1) + V (n + 1) ⊆ V n` basis).
+* Completeness turns those errors into a convergent Cauchy sequence of partial sums (down a
+  `V (n + 1) + V (n + 1) ⊆ V n` basis).
 * Regularity of the target sends the residuals to zero. Continuity controls `f '' V (n + 1)`
   and never its closure, so it cannot do this alone; what does it is that a neighbourhood of
   zero in `N` contains the closure of a neighbourhood (`hasBasis_nhds_closure`).
@@ -41,10 +40,10 @@ image itself (`TauCeti.isOpenMap_of_closure_image_mem_nhds`).
 
 ## Main results
 
-* `TauCeti.mem_image_of_mem_closure_image`: `closure (f '' V 0) ⊆ f '' V 0`, in the presence of
-  a basis of subgroups, completeness, and the neighbourhood hypothesis the Baire step supplies.
 * `TauCeti.mem_image_closure_add_of_mem_closure_image`: the uniform-group closure-removal step
   without nonarchimedeanness.
+* `TauCeti.mem_image_of_mem_closure_image`: `closure (f '' V 0) ⊆ f '' V 0`, in the presence of
+  a basis of subgroups, completeness, and the neighbourhood hypothesis the Baire step supplies.
 * `TauCeti.isOpenMap_of_closure_image_mem_nhds`: an additive map out of a complete
   first-countable uniform group is open once the closures of the images of neighbourhoods of
   zero are neighbourhoods of zero.
@@ -67,56 +66,6 @@ namespace TauCeti
 variable {M N : Type*} [AddCommGroup M] [UniformSpace M] [IsUniformAddGroup M] [CompleteSpace M]
   [AddGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N] [T0Space N]
 
-/-- **Henkel's approximation converges.** Let `V` be an antitone basis of subgroups at zero in a
-complete group `M`, let `f : M → N` be an additive map continuous at zero, and suppose each
-`closure (f '' V (n + 1))` is a neighbourhood of zero — which is what the Baire step of Henkel's
-theorem provides. Then every point of `closure (f '' V 0)` is already the image of a point of
-`V 0`.
-
-`M` is not assumed nonarchimedean: a basis of subgroups at zero is exactly that condition, and
-the proof reconstructs the instance from `hV`. `N` need not be commutative, and separation of it
-is used only to identify the two limits of the partial sums. -/
-theorem mem_image_of_mem_closure_image {F : Type*} [FunLike F M N] [AddMonoidHomClass F M N]
-    (f : F) (hf : ContinuousAt (f : M → N) 0) {V : ℕ → AddSubgroup M}
-    (hV : (𝓝 (0 : M)).HasAntitoneBasis fun n ↦ (V n : Set M))
-    (hVN : ∀ n, closure ((f : M → N) '' (V (n + 1) : Set M)) ∈ 𝓝 (0 : N))
-    {y : N} (hy : y ∈ closure ((f : M → N) '' (V 0 : Set M))) :
-    y ∈ (f : M → N) '' (V 0 : Set M) := by
-  have hf' : Continuous (f : M → N) := continuous_of_continuousAt_zero f hf
-  obtain ⟨x, hxV, hxres⟩ :=
-    exists_seq_mem_and_sub_sum_mem f (fun n ↦ (V n : Set M)) hVN hy
-  -- A basis of subgroups at zero *is* nonarchimedeanness, so the instance need not be assumed.
-  have : NonarchimedeanAddGroup M :=
-    ⟨fun U hU ↦ by
-      obtain ⟨n, -, hn⟩ := hV.toHasBasis.mem_iff.mp hU
-      exact ⟨⟨V n, (V n).isOpen_of_mem_nhds (hV.toHasBasis.mem_of_mem trivial)⟩, hn⟩⟩
-  -- The errors tend to zero along the basis, so in a complete group they are summable.
-  have hsummable : Summable x :=
-    NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
-      (by rw [Nat.cofinite_eq_atTop]; exact hV.tendsto hxV)
-  -- Their sum stays in `V 0`: an open subgroup is closed, and every error lies in it.
-  refine ⟨∑' n, x n, tsum_mem ((V 0).isClosed_of_isOpen
-    ((V 0).isOpen_of_mem_nhds (hV.toHasBasis.mem_of_mem trivial)))
-    (fun n ↦ hV.antitone (Nat.zero_le n) (hxV n)), ?_⟩
-  -- The partial sums have two limits under `f`: its value at the sum, and `y`.
-  have hpart : Tendsto (fun n ↦ (f : M → N) (∑ i ∈ Finset.range (n + 1), x i)) atTop
-      (𝓝 ((f : M → N) (∑' n, x n))) :=
-    ((hf'.tendsto _).comp hsummable.hasSum.tendsto_sum_nat).comp (tendsto_add_atTop_nat 1)
-  refine tendsto_nhds_unique hpart ?_
-  -- The residuals tend to zero: the sets holding them shrink because `N` is regular.
-  have hres : Tendsto (fun n ↦ y - (f : M → N) (∑ i ∈ Finset.range (n + 1), x i)) atTop
-      (𝓝 (0 : N)) := by
-    refine (hasBasis_nhds_closure (0 : N)).tendsto_right_iff.mpr fun U hU ↦ ?_
-    have hpre : (f : M → N) ⁻¹' U ∈ 𝓝 (0 : M) :=
-      hf (by rw [map_zero]; exact hU)
-    obtain ⟨n₀, -, hn₀⟩ := hV.toHasBasis.mem_iff.mp hpre
-    filter_upwards [eventually_ge_atTop n₀] with n hn
-    exact closure_mono ((Set.image_mono
-      ((hV.antitone (hn.trans (Nat.le_succ n))).trans hn₀)).trans
-      (Set.image_preimage_subset _ _)) (hxres n)
-  -- `-(y - f s) + y = f s` reassociates without commuting anything in `N`.
-  simpa using hres.neg.add_const y
-
 /-- **Uniform closure-removal step.** Let `V : ℕ → Set M` be a decreasing neighbourhood basis of
 zero in a complete uniform additive group `M` satisfying `V (n + 1) + V (n + 1) ⊆ V n`. If `f` is
 an additive map continuous at zero and each `closure (f '' V (n + 1))` is a neighbourhood of zero,
@@ -138,8 +87,7 @@ theorem mem_image_closure_add_of_mem_closure_image {F : Type*} [FunLike F M N]
     refine Nat.decreasingInduction' (fun k _ hmk hk ↦ ?_) hmn ?_
     · have hk1 : (k - 1) + 1 = k := Nat.sub_add_cancel (hm.trans hmk)
       have hdecomp : s n - s k = (s n - s (k + 1)) + x k := by
-        simp [s, Finset.sum_range_succ]
-        abel
+        simp [s, Finset.sum_range_succ, sub_add_eq_sub_sub]
       rw [hdecomp, ← hk1]
       exact hVadd (k - 1) ⟨_, by simpa [hk1] using hk, _, by simpa [hk1] using hxV k, rfl⟩
     · simpa using mem_of_mem_nhds (hV.mem _)
@@ -167,6 +115,33 @@ theorem mem_image_closure_add_of_mem_closure_image {F : Type*} [FunLike F M N]
     exact closure_mono ((Set.image_mono ((hV.antitone (hn.trans (Nat.le_succ n))).trans hn₀)).trans
       (Set.image_preimage_subset _ _)) (hxres n)
   simpa [s] using hres.neg.add_const y
+
+/-- **Henkel's approximation converges.** Let `V` be an antitone basis of subgroups at zero in a
+complete group `M`, let `f : M → N` be an additive map continuous at zero, and suppose each
+`closure (f '' V (n + 1))` is a neighbourhood of zero — which is what the Baire step of Henkel's
+theorem provides. Then every point of `closure (f '' V 0)` is already the image of a point of
+`V 0`.
+
+Derived from `TauCeti.mem_image_closure_add_of_mem_closure_image` since an open subgroup is closed
+and closed under addition. `N` need not be commutative, and separation of it is used only to
+identify the two limits of the partial sums. -/
+theorem mem_image_of_mem_closure_image {F : Type*} [FunLike F M N] [AddMonoidHomClass F M N]
+    (f : F) (hf : ContinuousAt (f : M → N) 0) {V : ℕ → AddSubgroup M}
+    (hV : (𝓝 (0 : M)).HasAntitoneBasis fun n ↦ (V n : Set M))
+    (hVN : ∀ n, closure ((f : M → N) '' (V (n + 1) : Set M)) ∈ 𝓝 (0 : N))
+    {y : N} (hy : y ∈ closure ((f : M → N) '' (V 0 : Set M))) :
+    y ∈ (f : M → N) '' (V 0 : Set M) := by
+  have hVadd : ∀ n, (V (n + 1) : Set M) + (V (n + 1) : Set M) ⊆ (V n : Set M) := by
+    rintro n _ ⟨a, ha, b, hb, rfl⟩
+    exact hV.antitone (Nat.le_succ n) ((V (n + 1)).add_mem ha hb)
+  have hV0 : (V 0 : Set M) + (V 0 : Set M) ⊆ (V 0 : Set M) := by
+    rintro _ ⟨a, ha, b, hb, rfl⟩
+    exact (V 0).add_mem ha hb
+  have hV0_closed : IsClosed (V 0 : Set M) :=
+    (V 0).isClosed_of_isOpen ((V 0).isOpen_of_mem_nhds (hV.toHasBasis.mem_of_mem trivial))
+  obtain ⟨x, hx, rfl⟩ :=
+    mem_image_closure_add_of_mem_closure_image f hf hV hVadd hVN hy
+  exact ⟨x, hV0_closed.closure_subset_iff.mpr hV0 hx, rfl⟩
 
 /-- **Openness from the closure step.** Let `f : M → N` be an additive map, continuous at zero,
 out of a complete first-countable uniform additive group. If the closure of the image of every

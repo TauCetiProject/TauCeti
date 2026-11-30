@@ -121,34 +121,35 @@ theorem isStrictMap_of_isClosed_range_of_hasZeroSequenceOfUnits (f : E →ₛₗ
     (hfc : ContinuousAt (f : E → F) 0)
     (hc : ∀ x : E, ContinuousAt (fun a : R ↦ a • x) 0)
     (hr : IsClosed (f.range : Set F)) : Topology.IsStrictMap (f : E → F) := by
-  have : IsCompletelyPseudoMetrizableSpace f.range := hr.isCompletelyPseudoMetrizableSpace
-  have hneg : ∀ y ∈ f.range, -y ∈ f.range := by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨-x, map_neg f x⟩
-  let neg : f.range → f.range := fun y ↦ ⟨-y.val, hneg y.val y.property⟩
-  let : AddCommGroup f.range :=
-    { Submodule.addCommMonoid f.range with
-      neg := neg
-      neg_add_cancel := fun y ↦ Subtype.ext (_root_.neg_add_cancel y.val)
-      zsmul := @zsmulRec f.range ⟨0⟩ ⟨(· + ·)⟩ ⟨neg⟩ nsmulRec
-      zsmul_zero' := fun _ ↦ rfl
-      zsmul_succ' := fun _ _ ↦ rfl
-      zsmul_neg' := fun _ _ ↦ rfl }
-  let : IsTopologicalAddGroup f.range :=
-    IsInducing.subtypeVal.isTopologicalAddGroup (AddMonoidHom.mk' Subtype.val fun _ _ ↦ rfl)
-  let : Module R f.range := Module.compHom f.range σ
-  have : ContinuousConstSMul R f.range := ⟨fun a ↦ continuous_const_smul (σ a)⟩
-  let g : E →+[R] f.range :=
-    { toFun := f.rangeRestrict
+  have hr' : IsClosed (f.toAddMonoidHom.range : Set F) := by
+    simpa [AddMonoidHom.coe_range, LinearMap.coe_range] using hr
+  have : IsCompletelyPseudoMetrizableSpace f.toAddMonoidHom.range :=
+    hr'.isCompletelyPseudoMetrizableSpace
+  let : SMul R f.toAddMonoidHom.range :=
+    ⟨fun r y ↦ ⟨σ r • y.val, by
+      obtain ⟨x, hx⟩ := y.property
+      exact ⟨r • x, by rw [← hx]; exact f.map_smulₛₗ r x⟩⟩⟩
+  let : DistribMulAction R f.toAddMonoidHom.range :=
+    { one_smul := fun y ↦ Subtype.ext (by
+        change σ 1 • y.val = y.val
+        rw [map_one, one_smul])
+      mul_smul := fun r₁ r₂ y ↦ Subtype.ext (by
+        change σ (r₁ * r₂) • y.val = σ r₁ • (σ r₂ • y.val)
+        rw [map_mul, mul_smul])
+      smul_zero := fun r ↦ Subtype.ext (smul_zero (σ r))
+      smul_add := fun r y₁ y₂ ↦ Subtype.ext (smul_add (σ r) y₁.val y₂.val) }
+  have : ContinuousConstSMul R f.toAddMonoidHom.range :=
+    ⟨fun r ↦ ((continuous_const_smul (σ r)).comp continuous_subtypeVal).subtype_mk _⟩
+  let g : E →+[R] f.toAddMonoidHom.range :=
+    { toFun := f.toAddMonoidHom.rangeRestrict
       map_zero' := Subtype.ext (map_zero f)
       map_add' := fun x y ↦ Subtype.ext (map_add f x y)
       map_smul' := fun r x ↦ Subtype.ext (f.map_smulₛₗ r x) }
   have hcont : Continuous g := (continuous_of_continuousAt_zero f hfc).subtype_mk _
-  have hopen : IsOpenQuotientMap g :=
-    ⟨f.surjective_rangeRestrict, hcont,
-      TauCeti.HasZeroSequenceOfUnits.isOpenMap g f.surjective_rangeRestrict hcont.continuousAt hc⟩
   exact f.toAddMonoidHom.isStrictMap_iff_isOpenQuotientMap_rangeRestrict.mpr
-    ((Homeomorph.setCongr (LinearMap.coe_range f).symm).comp_isOpenQuotientMap_iff.mp hopen)
+    ⟨f.toAddMonoidHom.rangeRestrict_surjective, hcont,
+      TauCeti.HasZeroSequenceOfUnits.isOpenMap g f.toAddMonoidHom.rangeRestrict_surjective
+        hcont.continuousAt hc⟩
 
 end LinearMap
 

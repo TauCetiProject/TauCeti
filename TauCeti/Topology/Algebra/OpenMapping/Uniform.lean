@@ -208,25 +208,23 @@ uniform module into a completely pseudometrisable `T₀` topological module over
 zero sequence of units induces a continuous semilinear equivalence onto its range. -/
 noncomputable def equivRangeOfIsUniformAddGroup
     (f : E →SL[σ] F) (hinj : Injective f) (hclo : IsClosed (Set.range f)) :
-    E ≃SL[σ] f.range := by
+    E ≃SL[σ] f.range :=
   have hclo' : IsClosed (f.range : Set F) := by rwa [LinearMap.coe_range]
-  have : IsCompletelyPseudoMetrizableSpace f.range := hclo'.isCompletelyPseudoMetrizableSpace
-  have hneg : ∀ y ∈ f.range, -y ∈ f.range := by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨-x, map_neg f x⟩
-  let neg : f.range → f.range := fun y ↦ ⟨-y.val, hneg y.val y.property⟩
-  letI : AddCommGroup f.range :=
-    { Submodule.addCommMonoid f.range with
-      neg := neg
-      neg_add_cancel := fun y ↦ Subtype.ext (_root_.neg_add_cancel y.val)
-      zsmul := @zsmulRec f.range ⟨0⟩ ⟨(· + ·)⟩ ⟨neg⟩ nsmulRec
-      zsmul_zero' := fun _ ↦ rfl
-      zsmul_succ' := fun _ _ ↦ rfl
-      zsmul_neg' := fun _ _ ↦ rfl }
-  letI : IsTopologicalAddGroup f.range :=
-    IsInducing.subtypeVal.isTopologicalAddGroup (AddMonoidHom.mk' Subtype.val fun _ _ ↦ rfl)
-  exact ContinuousLinearEquiv.ofBijectiveOfIsUniformAddGroup f.rangeRestrict
-    ⟨fun x y hxy ↦ hinj (congrArg Subtype.val hxy), f.toLinearMap.surjective_rangeRestrict⟩
+  have hstrict : Topology.IsStrictMap (f : E → F) :=
+    f.toLinearMap.isStrictMap_of_isClosed_range_of_hasZeroSequenceOfUnits
+      f.continuous.continuousAt (fun _ ↦ (continuous_id.smul continuous_const).continuousAt) hclo'
+  have hemb : Topology.IsEmbedding (f : E → F) :=
+    isEmbedding_iff_isStrictMap_injective.mpr ⟨hstrict, hinj⟩
+  have hinj' : Injective f.rangeRestrict := fun _ _ hxy ↦ hinj (congrArg Subtype.val hxy)
+  let hle : E ≃ₛₗ[σ] f.range :=
+    LinearEquiv.ofBijective f.rangeRestrict ⟨hinj', f.toLinearMap.surjective_rangeRestrict⟩
+  have hemb' : Topology.IsEmbedding f.rangeRestrict :=
+    hemb.of_comp f.rangeRestrict.continuous continuous_subtypeVal
+  have hemb'' : Topology.IsEmbedding ⇑hle := by
+    rw [show (⇑hle : E → f.range) = f.rangeRestrict from rfl]
+    exact hemb'
+  ContinuousLinearEquiv.ofIsHomeomorph hle
+    ((isHomeomorph_iff_isEmbedding_surjective (f := ⇑hle)).mpr ⟨hemb'', hle.surjective⟩)
 
 @[simp]
 theorem coeFn_equivRangeOfIsUniformAddGroup
@@ -272,33 +270,43 @@ namespace LinearMap
 
 private theorem continuous_of_isClosed_graph_of_t0 [T0Space E] (f : E →ₗ[R] F)
     (hg : IsClosed (f.graph : Set (E × F))) : Continuous f := by
-  have : CompleteSpace f.graph := hg.completeSpace_coe
-  have hneg : ∀ p ∈ f.graph, -p ∈ f.graph := by
-    intro p hp
-    simp only [LinearMap.mem_graph_iff, Prod.fst_neg, Prod.snd_neg, map_neg] at hp ⊢
-    exact congrArg Neg.neg hp
-  let neg : f.graph → f.graph := fun p ↦ ⟨-p.val, hneg p.val p.property⟩
-  let : AddCommGroup f.graph :=
-    { Submodule.addCommMonoid f.graph with
-      neg := neg
-      neg_add_cancel := fun p ↦ Subtype.ext (_root_.neg_add_cancel p.val)
-      zsmul := @zsmulRec f.graph ⟨0⟩ ⟨(· + ·)⟩ ⟨neg⟩ nsmulRec
-      zsmul_zero' := fun _ ↦ rfl
-      zsmul_succ' := fun _ _ ↦ rfl
-      zsmul_neg' := fun _ _ ↦ rfl }
-  let : IsUniformAddGroup f.graph :=
-    (⟨rfl⟩ : IsUniformInducing (Subtype.val : f.graph → E × F)).isUniformAddGroup
-      (AddMonoidHom.mk' Subtype.val fun _ _ ↦ rfl)
-  have : FirstCountableTopology f.graph :=
-    Topology.IsEmbedding.subtypeVal.firstCountableTopology
+  let G : AddSubgroup (E × F) :=
+    { f.graph.toAddSubmonoid with
+      neg_mem' := fun {p} hp ↦ (f.mem_graph_iff (-p)).mpr <| by
+        change -p.2 = f (-p.1)
+        rw [(f.mem_graph_iff p).mp hp, map_neg] }
+  have : CompleteSpace G := hg.completeSpace_coe
+  have : FirstCountableTopology G := Topology.IsEmbedding.subtypeVal.firstCountableTopology
   have : (𝓤 E).IsCountablyGenerated := IsUniformAddGroup.uniformity_countably_generated
-  let φ₀ : E →ₗ[R] E × F := LinearMap.id.prod f
-  have hleft : LeftInverse Prod.fst φ₀ := fun _ ↦ rfl
-  let φ : E ≃ₗ[R] f.graph :=
-    (LinearEquiv.ofLeftInverse hleft).trans (LinearEquiv.ofEq _ _ f.graph_eq_range_prod.symm)
-  have hφ : Continuous φ :=
-    φ.symm.continuous_symm_of_isUniformAddGroup continuous_subtypeVal.fst
-  exact (continuous_subtypeVal.comp hφ).snd
+  let : SMul R G := ⟨fun r p ↦ ⟨r • p.val, f.graph.smul_mem r p.property⟩⟩
+  let : DistribMulAction R G :=
+    { one_smul := fun p ↦ Subtype.ext (one_smul R p.val)
+      mul_smul := fun r₁ r₂ p ↦ Subtype.ext (mul_smul r₁ r₂ p.val)
+      smul_zero := fun r ↦ Subtype.ext (smul_zero r)
+      smul_add := fun r p₁ p₂ ↦ Subtype.ext (smul_add r p₁.val p₂.val) }
+  let : MulActionWithZero R G :=
+    { ‹DistribMulAction R G› with
+      zero_smul := fun p ↦ Subtype.ext (zero_smul R p.val) }
+  let π : G →+[R] E :=
+    { toFun := fun p ↦ p.val.1
+      map_zero' := rfl
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+  have hcont : Continuous π := continuous_subtypeVal.fst
+  have hopen : IsOpenMap π :=
+    TauCeti.HasZeroSequenceOfUnits.isOpenMap π (fun x ↦ ⟨⟨(x, f x), rfl⟩, rfl⟩) hcont.continuousAt
+      fun p ↦ ((continuous_id.smul continuous_const).subtype_mk
+        (fun a ↦ f.graph.smul_mem a p.property)).continuousAt
+  have hinv : Continuous (fun x : E ↦ (⟨(x, f x), rfl⟩ : G)) := by
+    refine continuous_def.mpr fun U hU ↦ ?_
+    convert hopen U hU
+    ext x
+    refine ⟨fun hx ↦ ⟨⟨(x, f x), rfl⟩, hx, rfl⟩, ?_⟩
+    rintro ⟨⟨⟨x', y'⟩, hy'⟩, hp, rfl⟩
+    have hy_eq : y' = f x' := (f.mem_graph_iff (x', y')).mp hy'
+    subst hy_eq
+    exact hp
+  exact continuous_subtypeVal.snd.comp hinv
 
 -- Adapted from `LinearMap.continuous_of_isClosed_graph` in
 -- `Mathlib/Analysis/Normed/Operator/Banach.lean`.
