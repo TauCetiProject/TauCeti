@@ -209,7 +209,7 @@ theorem mpullback_prodMap_contactization {E' H' W' : Type*} [NormedAddCommGroup 
   -- The map `h × id` fixes the coordinate `z` and covers `h`.
   rw [contactization_def, contactization_def, map_sub, mpullback_mpullback, mpullback_mpullback,
     mpullback_mpullback]
-  rfl
+  simp only [Prod.map_fst', Prod.map_snd', Function.id_comp]
 
 /-- The tangent vector `(v, θ_w(v))` at `(w, z)` lies in the kernel of the contactization form. -/
 private theorem contactization_apply_graph (θ : SmoothForm I W ℝ 1) (p : W × ℝ)

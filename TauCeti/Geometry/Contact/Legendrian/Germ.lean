@@ -112,9 +112,9 @@ private theorem exists_diffeomorph_mpullback_contactization_eq_smul (ψ : Λ ≃
         rfl⟩
   refine ⟨((connectionFrameChange I hc hc₀).trans (connectionShift I a)).trans
     (ψ.cotangent.prodCongr (Diffeomorph.refl 𝓘(ℝ) ℝ ∞)), fun q ↦ ?_, fun w ↦ ?_⟩
-  · rw [coe_trans, coe_trans, Function.comp_apply, Function.comp_apply,
-      connectionFrameChange_zeroSection, connectionShift_zeroSection, coe_prodCongr, coe_refl,
-      Prod.map_apply, ψ.cotangent_zeroSection, id_eq]
+  · simp only [coe_trans, Function.comp_apply, connectionFrameChange_zeroSection,
+      connectionShift_zeroSection, coe_prodCongr, coe_refl, Prod.map_apply,
+      ψ.cotangent_zeroSection, id_eq]
   · rw [← SmoothForm.coe_mpullback _ (Diffeomorph.contMDiff _), SmoothForm.mpullback_trans,
       mpullback_prodCongr_cotangent_contactization_liouvilleForm,
       mpullback_connectionFrameChange_trans_connectionShift_contactization_liouvilleForm hc hc₀ ha]
@@ -176,9 +176,8 @@ theorem exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isLegendrianImmer
     funext fun q ↦ ?_, fun x ↦ c (φ.symm x).1.proj,
     fun q ↦ by beta_reduce; rw [hsymm, zeroSection_proj], fun _ _ ↦ mem_range_self _,
     fun x hx ↦ φ.mpullback_symm_trans_trans_apply φ' D hφ hφ' hD hx⟩
-  rw [Function.comp_apply, PartialDiffeomorph.coe_trans, PartialDiffeomorph.coe_trans,
-    Diffeomorph.coe_toPartialDiffeomorph, Function.comp_apply, Function.comp_apply, hsymm, hD₀,
-    hval', Function.comp_apply]
+  simp only [Function.comp_apply, PartialDiffeomorph.coe_trans,
+    Diffeomorph.coe_toPartialDiffeomorph, hsymm, hD₀, hval']
 
 /-- **Strict contactomorphisms of Legendrian neighbourhood germs.** Let `α` and `α'` be contact
 forms on Hausdorff second-countable manifolds `M` and `M'`, and let `ι : Λ → M` and `ι' : Λ' → M'`
