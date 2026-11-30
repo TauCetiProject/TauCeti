@@ -40,6 +40,8 @@ theorem map_of_le_orbitRel_subgroup_le {G X : Type*} [Group G] [MulAction G X]
   refine Quotient.mk_surjective.injective_comp_right ?_
   dsimp only
   rw [map_of_le_comp_mk, MulActionHom.orbitRelQuotientMap_comp_mk]
+  -- The coercion of the structure literal `⟨id, _⟩` to a function is `id` by definition.
+  change _ = _ ∘ id
   exact (Function.comp_id _).symm
 
 end Setoid

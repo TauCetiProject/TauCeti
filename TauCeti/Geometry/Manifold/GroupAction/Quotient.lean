@@ -851,7 +851,6 @@ theorem isSubmersion_orbitRelQuotientMap (hm : m ≤ ∞) (hm₁ : 1 ≤ m) {σ 
       (MulActionHom.orbitRelQuotientMap φ) := by
   let _ := orbitRelQuotientChartedSpace I G I' M
   let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  have hm₀ : m ≠ 0 := ne_of_gt (zero_lt_one.trans_le hm₁)
   have : IsManifold I' m M := .of_le hm
   have : IsManifold 𝓘(ℝ, QuotientModelSpace E E') m (_root_.MulAction.orbitRel.Quotient G M) :=
     .of_le hm
@@ -861,9 +860,7 @@ theorem isSubmersion_orbitRelQuotientMap (hm : m ≤ ∞) (hm₁ : 1 ≤ m) {σ 
   refine IsSubmersion.of_comp ?_ ((contMDiff_quotientMk (I := I) (G := G)).of_le hm)
     Quotient.mk_surjective (contMDiff_orbitRelQuotientMap hm hφ.contMDiff) hm₁
   rw [MulActionHom.orbitRelQuotientMap_comp_mk]
-  exact (submersion_iff_split_mfderiv (hq.contMDiff.comp hφ.contMDiff) hm₁).2 fun x ↦
-    (isDiffSubmersionAt_iff.2 (hq.hasRightInverse_mfderiv hm₀ (φ x))).comp
-      (isDiffSubmersionAt_iff.2 (hφ.hasRightInverse_mfderiv hm₀ x))
+  exact hq.comp hφ hm₁
 
 variable (I I₂) in
 /-- **An equivariant `C^m` diffeomorphism induces a `C^m` diffeomorphism of orbit manifolds.**
@@ -1335,7 +1332,6 @@ theorem isSubmersion_orbitRelQuotientMap (hm : m ≤ ∞) (hm₁ : 1 ≤ m) {σ 
       (AddActionHom.orbitRelQuotientMap φ) := by
   let _ := orbitRelQuotientChartedSpace I G I' M
   let _ := orbitRelQuotientChartedSpace I₂ G₂ I₂' M₂
-  have hm₀ : m ≠ 0 := ne_of_gt (zero_lt_one.trans_le hm₁)
   have : IsManifold I' m M := .of_le hm
   have : IsManifold 𝓘(ℝ, QuotientModelSpace E E') m (_root_.AddAction.orbitRel.Quotient G M) :=
     .of_le hm
@@ -1345,9 +1341,7 @@ theorem isSubmersion_orbitRelQuotientMap (hm : m ≤ ∞) (hm₁ : 1 ≤ m) {σ 
   refine IsSubmersion.of_comp ?_ ((contMDiff_quotientMk (I := I) (G := G)).of_le hm)
     Quotient.mk_surjective (contMDiff_orbitRelQuotientMap hm hφ.contMDiff) hm₁
   rw [AddActionHom.orbitRelQuotientMap_comp_mk]
-  exact (submersion_iff_split_mfderiv (hq.contMDiff.comp hφ.contMDiff) hm₁).2 fun x ↦
-    (isDiffSubmersionAt_iff.2 (hq.hasRightInverse_mfderiv hm₀ (φ x))).comp
-      (isDiffSubmersionAt_iff.2 (hφ.hasRightInverse_mfderiv hm₀ x))
+  exact hq.comp hφ hm₁
 
 variable (I I₂) in
 /-- **An equivariant `C^m` diffeomorphism induces a `C^m` diffeomorphism of additive orbit
