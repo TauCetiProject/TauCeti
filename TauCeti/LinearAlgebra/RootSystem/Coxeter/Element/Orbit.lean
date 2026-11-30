@@ -154,7 +154,11 @@ private theorem card_quotient_sameCycle_bipartite_of_isFiniteType
   rw [← Nat.card_eq_of_bijective (fun k : inversions P b c₀ ↦
       Quotient.mk (Equiv.Perm.SameCycle.setoid (P.weylGroupToPerm c₀)) k.val)
     ⟨fun k₁ k₂ hk ↦ Subtype.ext <| by
-      obtain ⟨m, hm⟩ := (Quotient.exact hk).exists_fin_pow_map_eq (orderOf_pos c₀)
+      obtain ⟨i, hi⟩ := (Quotient.exact hk).exists_fin_pow_eq
+      let m : Fin (orderOf c₀) :=
+        ⟨i, i.isLt.trans_le (Nat.le_of_dvd (orderOf_pos c₀) (orderOf_map_dvd _ c₀))⟩
+      have hm : P.weylGroupToPerm (c₀ ^ (m : ℕ)) k₁.val = k₂.val := by
+        simpa [m, map_pow] using hi
       have hm0 : m = ⟨0, orderOf_pos c₀⟩ :=
         (b.subsingleton_fin_pow_mem_inversions_bipartite_of_isFiniteType hft hconn col k₁.val
           (m₁ := ⟨0, orderOf_pos c₀⟩) (m₂ := m) (by simp) (hm ▸ k₂.property)).symm
@@ -307,7 +311,10 @@ theorem existsUnique_pow_mem_inversions_of_isFiniteType (j : ι) :
   have := P.finite_weylGroup_of_base b
   obtain ⟨k, ⟨hk_sc, hk_inv⟩, hk_uniq⟩ :=
     b.existsUnique_sameCycle_mem_inversions_of_isFiniteType hft hconn hc j
-  obtain ⟨m₀, hm₀⟩ := hk_sc.exists_fin_pow_map_eq (orderOf_pos c)
+  obtain ⟨i, hi⟩ := hk_sc.exists_fin_pow_eq
+  let m₀ : Fin (orderOf c) :=
+    ⟨i, i.isLt.trans_le (Nat.le_of_dvd (orderOf_pos c) (orderOf_map_dvd _ c))⟩
+  have hm₀ : P.weylGroupToPerm (c ^ (m₀ : ℕ)) j = k := by simpa [m₀, map_pow] using hi
   have hper := (b.minimalPeriod_weylGroupToPerm_of_isFiniteType hft hconn hc j).symm
   refine ⟨m₀, by rwa [← hm₀] at hk_inv, fun m hm ↦ Fin.ext <|
     (Function.iterate_eq_iterate_iff_of_lt_minimalPeriod (lt_of_lt_of_eq m.isLt hper)
