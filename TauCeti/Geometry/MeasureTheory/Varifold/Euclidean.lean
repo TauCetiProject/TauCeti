@@ -91,6 +91,12 @@ theorem weight_def (V : Measure (W × grassmannian ℝ E k)) :
     weight V = V.map fun p ↦ (p.1 : E) :=
   (rfl)
 
+/-- The ambient weight is the pushforward of the first marginal along the domain inclusion. -/
+theorem weight_eq_map_map_fst (V : Measure (W × grassmannian ℝ E k)) :
+    weight V = (V.map Prod.fst).map ((↑) : W → E) := by
+  rw [weight_def, Measure.map_map measurable_subtypeVal measurable_fst]
+  rfl
+
 /-- The weight of a Borel set `A` is the mass that `V` gives to the pairs with base point in
 `A`. -/
 theorem weight_apply {A : Set E} (hA : MeasurableSet A) :

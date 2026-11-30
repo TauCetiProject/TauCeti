@@ -60,8 +60,10 @@ theorem measurable_frameLift {τ : E → Fin k → E} (hτ : Measurable τ) :
     (measurable_starProjection_span (fun i ↦ (measurable_pi_apply i).comp hτ)
       (fun _ ↦ rfl)).comp measurable_subtypeVal
 
-/-- The graph measure of a frame field over a position measure, with planes read in the
-unoriented Grassmannian. The pushforward is first taken in the ambient space of projections,
+/-- The frame measure in the unoriented Grassmannian. It is the graph measure when the frame
+spans a `k`-plane almost everywhere (in particular, for an almost everywhere orthonormal frame);
+positions with a degenerate span contribute no mass. The pushforward is first taken in the
+ambient space of projections,
 then pulled back to the Grassmannian. This also defines the zero measure when the Grassmannian
 is empty. -/
 def frameVarifold (μ : Measure Ω) (τ : E → Fin k → E) : Measure (Ω × G) :=
@@ -77,20 +79,20 @@ theorem frameVarifold_def (μ : Measure Ω) (τ : E → Fin k → E) :
 omit [BorelSpace E] in
 /-- The position-plane carrier embeds measurably into the product with the space of
 orthogonal projection operators. -/
-theorem measurableEmbedding_grassmann_inclusion :
+theorem measurableEmbedding_prodMap_id_subtypeVal :
     MeasurableEmbedding (Prod.map id Subtype.val : Ω × G → Ω × (E →L[ℝ] E)) :=
   MeasurableEmbedding.id.prodMap
     (.subtypeVal Euclidean.isCompact_grassmannian.isClosed.measurableSet)
 
 /-- The frame varifold recovers the measure of the graph in the ambient projection space
 when the frame is orthonormal almost everywhere. -/
-theorem map_frameVarifold (μ : Measure Ω) {τ : E → Fin k → E} (hτ : Measurable τ)
+theorem map_prodMap_subtypeVal_frameVarifold (μ : Measure Ω) {τ : E → Fin k → E} (hτ : Measurable τ)
     (hτo : ∀ᵐ x : Ω ∂μ, Orthonormal ℝ (τ x)) :
     (frameVarifold μ τ).map (Prod.map id Subtype.val) = μ.map (frameLift τ) := by
-  rw [frameVarifold, measurableEmbedding_grassmann_inclusion.map_comap]
+  rw [frameVarifold, measurableEmbedding_prodMap_id_subtypeVal.map_comap]
   refine Measure.restrict_eq_self_of_ae_mem ?_
   exact (mem_ae_map_iff (measurable_frameLift hτ).aemeasurable
-    measurableEmbedding_grassmann_inclusion.measurableSet_range).2 <| hτo.mono fun x hx ↦ by
+    measurableEmbedding_prodMap_id_subtypeVal.measurableSet_range).2 <| hτo.mono fun x hx ↦ by
       refine ⟨(x, ⟨(Submodule.span ℝ (range (τ x))).starProjection, ?_⟩), rfl⟩
       exact Euclidean.grassmannian.starProjection_mem (by
         simpa using finrank_span_eq_card hx.linearIndependent)
@@ -101,9 +103,11 @@ theorem map_fst_frameVarifold (μ : Measure Ω) {τ : E → Fin k → E} (hτ : 
     (hτo : ∀ᵐ x : Ω ∂μ, Orthonormal ℝ (τ x)) :
     (frameVarifold μ τ).map Prod.fst = μ := by
   let e : Ω × G → Ω × (E →L[ℝ] E) := Prod.map id Subtype.val
+  -- The inclusion changes only the plane coordinate, so its first projection is unchanged.
   change (frameVarifold μ τ).map (Prod.fst ∘ e) = μ
-  rw [← Measure.map_map measurable_fst measurableEmbedding_grassmann_inclusion.measurable,
-    map_frameVarifold μ hτ hτo, Measure.map_map measurable_fst (measurable_frameLift hτ)]
+  rw [← Measure.map_map measurable_fst measurableEmbedding_prodMap_id_subtypeVal.measurable,
+    map_prodMap_subtypeVal_frameVarifold μ hτ hτo,
+    Measure.map_map measurable_fst (measurable_frameLift hτ)]
   exact Measure.map_id
 
 /-- The weight on the ambient Euclidean space is the position measure carried by the open
@@ -111,10 +115,7 @@ domain. -/
 theorem weight_frameVarifold (μ : Measure Ω) {τ : E → Fin k → E} (hτ : Measurable τ)
     (hτo : ∀ᵐ x : Ω ∂μ, Orthonormal ℝ (τ x)) :
     Euclidean.weight (frameVarifold μ τ) = μ.map ((↑) : Ω → E) := by
-  rw [Euclidean.weight_def]
-  change (frameVarifold μ τ).map (((↑) : Ω → E) ∘ Prod.fst) = μ.map ((↑) : Ω → E)
-  rw [← Measure.map_map measurable_subtypeVal measurable_fst,
-    map_fst_frameVarifold μ hτ hτo]
+  rw [Euclidean.weight_eq_map_map_fst, map_fst_frameVarifold μ hτ hτo]
 
 /-- Local finiteness of the position measure gives local finiteness of the frame varifold
 on the Grassmann product. -/
@@ -130,51 +131,8 @@ theorem isFiniteMeasureOnCompacts_frameVarifold (μ : Measure Ω) [IsFiniteMeasu
       rw [← Measure.map_apply measurable_fst hproj.measurableSet, map_fst_frameVarifold μ hτ hτo]
     _ < ∞ := hproj.measure_lt_top
 
-/-- The mass measure of an integer-multiplicity frame current has density the natural
-absolute multiplicity, pulled back to the open domain. -/
-theorem massMeasure_frameCurrent_intCast {θ : E → ℤ} {τ : E → Fin k → E}
-    (hθ : LocallyIntegrableOn (fun x ↦ (θ x : ℝ)) Ω μHE[k]) (hτ : Measurable τ)
-    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
-    massMeasure (frameCurrent (fun x ↦ (θ x : ℝ)) τ : C) =
-      (μHE[k].withDensity fun x ↦ ((θ x).natAbs : ℝ≥0∞)).comap ((↑) : Ω → E) := by
-  rw [massMeasure_frameCurrent hθ hτ (fun x hx ↦ hτo x (by exact_mod_cast hx))]
-  simp only [Real.eNorm_eq_ofReal_abs, ← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast,
-    ENNReal.ofReal_natCast]
-
-/-- The mass of a frame current is concentrated on its nonzero multiplicity. -/
-theorem ae_ne_zero_massMeasure_frameCurrent_intCast {θ : E → ℤ} {τ : E → Fin k → E}
-    (hθm : Measurable θ) (hθ : LocallyIntegrableOn (fun x ↦ (θ x : ℝ)) Ω μHE[k])
-    (hτ : Measurable τ) (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
-    ∀ᵐ x : Ω ∂massMeasure (frameCurrent (fun x ↦ (θ x : ℝ)) τ : C), θ x ≠ 0 := by
-  rw [massMeasure_frameCurrent_intCast hθ hτ hτo, ae_iff]
-  have hf : Measurable fun x ↦ ((θ x).natAbs : ℝ≥0∞) :=
-    (measurable_of_countable (fun z : ℤ ↦ (z.natAbs : ℝ≥0∞))).comp hθm
-  simp only [not_ne_iff]
-  change ((μHE[k].withDensity _).comap ((↑) : Ω → E)) ((↑) ⁻¹' {x | θ x = 0}) = 0
-  refine le_antisymm ((Measure.comap_preimage_le measurable_subtypeVal _ _).trans_eq ?_) bot_le
-  apply (withDensity_apply_eq_zero hf).2
-  have hd : {x : E | ((θ x).natAbs : ℝ≥0∞) ≠ 0} ∩ {x | θ x = 0} = ∅ := by
-    apply Set.eq_empty_iff_forall_notMem.2
-    rintro x ⟨hx₁, hx₂⟩
-    exact hx₁ (by simp [show θ x = 0 from hx₂])
-  rw [hd, measure_empty]
-
-private theorem quasiMeasurePreserving_massMeasure_frameCurrent {θ : E → ℤ}
-    {τ : E → Fin k → E} (hθ : LocallyIntegrableOn (fun x ↦ (θ x : ℝ)) Ω μHE[k])
-    (hτ : Measurable τ) (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
-    QuasiMeasurePreserving ((↑) : Ω → E)
-      (massMeasure (frameCurrent (fun x ↦ (θ x : ℝ)) τ : C)) μHE[k] := by
-  refine ⟨measurable_subtypeVal.aemeasurable, ?_⟩
-  rw [massMeasure_frameCurrent_intCast hθ hτ hτo]
-  let μ := μHE[k].withDensity fun x ↦ ((θ x).natAbs : ℝ≥0∞)
-  have hmap : (μ.comap ((↑) : Ω → E)).map ((↑) : Ω → E) = μ.restrict Ω :=
-    map_comap_subtypeVal Ω.isOpen.measurableSet μ
-  rw [hmap]
-  exact Measure.absolutelyContinuous_restrict.trans (withDensity_absolutelyContinuous _ _)
-
 /-- The tangent-plane measure of an integer-rectifiable current is independent of the
-frame representation. On the mass measure, both multiplicities are nonzero and the
-approximate tangent planes of the two carriers agree almost everywhere. -/
+frame representation under the rectifiability and approximate-tangent hypotheses. -/
 theorem frameVarifold_eq_of_frameCurrent_eq {T : C}
     {θ₁ θ₂ : E → ℤ} {τ₁ τ₂ : E → Fin k → E}
     (hθ₁m : Measurable θ₁) (hτ₁ : Measurable τ₁)
@@ -212,8 +170,7 @@ theorem frameVarifold_eq_of_frameCurrent_eq {T : C}
     exact ae_ne_zero_massMeasure_frameCurrent_intCast hθ₂m hθ₂ hτ₂ hτo₂
   have hlift : frameLift (Ω := Ω) τ₁ =ᵐ[massMeasure T] frameLift τ₂ := by
     filter_upwards [hq.ae hU, h₁, h₂] with x hx hx₁ hx₂
-    change (x, (Submodule.span ℝ (range (τ₁ x))).starProjection) =
-      (x, (Submodule.span ℝ (range (τ₂ x))).starProjection)
+    simp only [frameLift_apply]
     rw [(hx x.property).2.2 hx₁ hx₂]
   rw [frameVarifold, frameVarifold, Measure.map_congr hlift]
 
@@ -225,10 +182,14 @@ noncomputable def IsIntegerRectifiable.toVarifold {T : C} (hT : IsIntegerRectifi
   frameVarifold (massMeasure T) ((isIntegerRectifiable_iff.mp hT).choose_spec.choose)
 
 /-- The varifold of a locally integral current, obtained by forgetting its orientation. -/
-@[expose]
 noncomputable def IsLocallyIntegral.toVarifold {T : C} (hT : IsLocallyIntegral T) :
     Measure (Ω × G) :=
   hT.isIntegerRectifiable.toVarifold
+
+/-- Forgetting local integrality gives the same associated varifold. -/
+theorem IsLocallyIntegral.toVarifold_def {T : C} (hT : IsLocallyIntegral T) :
+    hT.toVarifold = hT.isIntegerRectifiable.toVarifold :=
+  (rfl)
 
 /-- The associated varifold is given by the graph of the tangent planes in any
 integer-rectifiable frame representation of the current. -/
@@ -246,6 +207,20 @@ theorem IsIntegerRectifiable.toVarifold_eq_frameVarifold {T : C} (hT : IsInteger
   exact frameVarifold_eq_of_frameCurrent_eq hθ'm hτ' hS' hθ' hτo' hc' hTf'
     hθm hτ hS hθ hτo hc hTf
 
+/-- The associated varifold is given by the graph of the tangent planes in any
+integer-rectifiable frame representation of the current. -/
+theorem IsLocallyIntegral.toVarifold_eq_frameVarifold {T : C} (hT : IsLocallyIntegral T)
+    {θ : E → ℤ} {τ : E → Fin k → E} (hθm : Measurable θ) (hτ : Measurable τ)
+    (hS : CountablyRectifiable k {x | θ x ≠ 0})
+    (hθ : LocallyIntegrableOn (fun x ↦ (θ x : ℝ)) Ω μHE[k])
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x))
+    (hc : ∀ᵐ x ∂μHE[k], x ∈ Ω → θ x ≠ 0 →
+      DensityZeroOutsideCones k {y | θ y ≠ 0} x (Submodule.span ℝ (range (τ x))))
+    (hTf : T = frameCurrent (fun x ↦ (θ x : ℝ)) τ) :
+    hT.toVarifold = frameVarifold (massMeasure T) τ := by
+  rw [hT.toVarifold_def]
+  exact hT.isIntegerRectifiable.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf
+
 /-- The first marginal of the varifold is the current's mass measure on the open domain. -/
 theorem IsIntegerRectifiable.map_fst_toVarifold {T : C} (hT : IsIntegerRectifiable T) :
     hT.toVarifold.map Prod.fst = massMeasure T := by
@@ -253,15 +228,21 @@ theorem IsIntegerRectifiable.map_fst_toVarifold {T : C} (hT : IsIntegerRectifiab
   rw [hT.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf]
   apply map_fst_frameVarifold _ hτ
   rw [hTf]
-  exact (ae_ne_zero_massMeasure_frameCurrent_intCast hθm hθ hτ hτo).mono
-    fun x hx ↦ hτo x hx
+  exact ae_orthonormal_massMeasure_frameCurrent_intCast hθm hθ hτ hτo
+
+/-- The first marginal of a locally integral current's varifold is its mass measure. -/
+theorem IsLocallyIntegral.map_fst_toVarifold {T : C} (hT : IsLocallyIntegral T) :
+    hT.toVarifold.map Prod.fst = massMeasure T := by
+  rw [hT.toVarifold_def, hT.isIntegerRectifiable.map_fst_toVarifold]
 
 /-- The weight of the associated varifold is the ambient mass measure of the current. -/
 theorem IsIntegerRectifiable.weight_toVarifold {T : C} (hT : IsIntegerRectifiable T) :
     Euclidean.weight hT.toVarifold = (massMeasure T).map ((↑) : Ω → E) := by
-  rw [Euclidean.weight_def]
-  change hT.toVarifold.map (((↑) : Ω → E) ∘ Prod.fst) = _
-  rw [← Measure.map_map measurable_subtypeVal measurable_fst, hT.map_fst_toVarifold]
+  obtain ⟨θ, τ, hθm, hτ, hS, hθ, hτo, hc, hTf⟩ := isIntegerRectifiable_iff.mp hT
+  rw [hT.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf]
+  apply weight_frameVarifold _ hτ
+  rw [hTf]
+  exact ae_orthonormal_massMeasure_frameCurrent_intCast hθm hθ hτ hτo
 
 /-- In an integer frame representation the weight is Hausdorff measure with the absolute
 multiplicity as its density, restricted to the open domain. -/
@@ -311,12 +292,14 @@ theorem IsLocallyIntegral.toVarifold_univ {T : C} (hT : IsLocallyIntegral T) :
 of the Grassmann product over the open domain. -/
 instance IsIntegerRectifiable.isFiniteMeasureOnCompacts_toVarifold {T : C}
     (hT : IsIntegerRectifiable T) : IsFiniteMeasureOnCompacts hT.toVarifold := by
-  obtain ⟨θ, τ, hθm, hτ, hS, hθ, hτo, hc, hTf⟩ := isIntegerRectifiable_iff.mp hT
-  rw [hT.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf]
-  apply isFiniteMeasureOnCompacts_frameVarifold _ hτ
-  rw [hTf]
-  exact (ae_ne_zero_massMeasure_frameCurrent_intCast hθm hθ hτ hτo).mono
-    fun x hx ↦ hτo x hx
+  refine ⟨fun K hK ↦ ?_⟩
+  have hproj := hK.image continuous_fst
+  calc
+    hT.toVarifold K ≤ hT.toVarifold (Prod.fst ⁻¹' (Prod.fst '' K)) :=
+      measure_mono (subset_preimage_image _ _)
+    _ = massMeasure T (Prod.fst '' K) := by
+      rw [← Measure.map_apply measurable_fst hproj.measurableSet, hT.map_fst_toVarifold]
+    _ < ∞ := hproj.measure_lt_top
 
 /-- The varifold of a locally integral current is finite on compact sets in its open domain. -/
 instance IsLocallyIntegral.isFiniteMeasureOnCompacts_toVarifold {T : C}

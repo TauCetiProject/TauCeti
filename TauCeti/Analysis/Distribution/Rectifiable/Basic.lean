@@ -213,6 +213,21 @@ theorem frameCurrent_neg (θ : V → ℝ) (τ : V → Fin k → V) :
       h (by simpa [hd] using h'.neg)
     simp [frameCurrent, integralAgainstBilinCLM_eq_zero h, integralAgainstBilinCLM_eq_zero h']
 
+variable {Ω' : Opens V}
+
+/-- Restriction to a smaller open set acts on a frame current by keeping its multiplicity and
+frame and changing the domain of its test forms. -/
+theorem frameCurrent_comp_monoCLM {θ : V → ℝ} {τ : V → Fin k → V}
+    (h : Ω' ≤ Ω) (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) :
+    (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) ∘L
+      (monoCLM ℝ : 𝓓^{n}(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) =
+      (frameCurrent θ τ : 𝓓^{n}(Ω', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
+  ext ω
+  rw [ContinuousLinearMap.comp_apply, frameCurrent_apply hθ hτ hτo,
+    frameCurrent_apply (hθ.mono_set h) hτ hτo]
+  simp [monoCLM_apply, h]
+
 /-- The frame current of the zero multiplicity is zero. -/
 @[simp]
 theorem frameCurrent_zero (τ : V → Fin k → V) :
