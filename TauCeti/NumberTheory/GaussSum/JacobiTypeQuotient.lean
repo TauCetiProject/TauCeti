@@ -34,11 +34,13 @@ when the values are complex numbers, they are units away from the characteristic
 Stickelberger's theorem gives their valuation above `p`, and changing `χ` by a character of prime
 order `ℓ` changes `J_c(χ, ψ)` by a factor congruent to `1` above `ℓ`.
 
-Write `⟨x⟩ = x - ⌊x⌋` for the fractional part. For a prime `p`, a Teichmüller character `ω` of
-`𝔽_p` and `x = a / (p - 1)` with `0 ≤ a < p - 1`, the valuation of `J_c(ω⁻ᵃ, ψ)` at a prime `P`
-above `p`, normalised by `v_P(ζ_p - 1) = 1`, is `(p - 1) · m_c(x)` with
-`m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋`; normalised by `v_P(p) = 1`, it is `m_c(x)`, at every place above
-`p` of every field containing the values.
+Write `⟨x⟩ = x - ⌊x⌋` for the fractional part. Let `p` be a prime, `P` a prime above `p`, and `ω`
+the Teichmüller character of `𝔽_p` for `P`, so that `ω(x)` reduces to `x` modulo `P`. For
+`x = a / (p - 1)` with `0 ≤ a < p - 1`, the valuation of `J_c(ω⁻ᵃ, ψ)` at `P`, normalised by
+`v_P(ζ_p - 1) = 1`, is `(p - 1) · m_c(x)` with `m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋`; normalised by
+`v_P(p) = 1`, it is `m_c(x)`, also at every place lying over `P` of a field containing the values.
+At another prime above `p` the formula holds for the Teichmüller character of that prime, not
+for `ω`.
 
 ## Main results
 
@@ -55,12 +57,13 @@ above `p`, normalised by `v_P(ζ_p - 1) = 1`, is `(p - 1) · m_c(x)` with
 * `TauCeti.valuation_gaussSumPowDiv_inv_pow`: Stickelberger's valuation of `j_c(ω⁻ᵃ, ψ)` above
   `p`, through base-`p` digit sums.
 * `TauCeti.valuation_jacobiTypeQuotient_inv_pow`: over `𝔽_p`, the valuation of `J_c(ω⁻ᵃ, ψ)`
-  above `p` is `(p - 1) · (⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋)` with `x = a / (p - 1)`, normalised by
-  `v(ζ_p - 1) = 1`.
+  at the prime `v` for which `ω` is the Teichmüller character is
+  `(p - 1) · (⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋)` with `x = a / (p - 1)`, normalised by `v(ζ_p - 1) = 1`.
 * `TauCeti.valuation_jacobiTypeQuotient_inv_pow_eq_zpow`,
   `TauCeti.valuation_jacobiTypeQuotient_inv_pow_eq_zpow_of_liesOver`: normalised by `v(p) = 1`,
-  the order of `J_c(ω⁻ᵃ, ψ)` above `p` is `m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋`, also at the places of any
-  extension of the coefficients, ramified or not.
+  the order of `J_c(ω⁻ᵃ, ψ)` at the prime `v` for which `ω` is the Teichmüller character is
+  `m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋`, also at the places lying over `v` of any extension of the
+  coefficients, ramified or not.
 * `Valuation.map_jacobiTypeQuotient_mul_div_sub_one_lt_one`: if `η` is congruent to `1` at a
   place not above the characteristic, then so is `J_c(χ η, ψ) / J_c(χ, ψ)`.
 * `Valuation.map_jacobiTypeQuotient_mul_div_sub_one_lt_one_of_pow_eq_one`: if `η ^ ℓ = 1` for a
@@ -459,8 +462,9 @@ Dedekind domain over `R`, with fraction field `L`, and `w` a prime of `B` above 
 hypotheses of `valuation_jacobiTypeQuotient_inv_pow` at `v`, the quotient `J_c(ω⁻ᵃ, ψ)`, read in
 `L`, satisfies `w(J_c(ω⁻ᵃ, ψ)) = w(p) ^ m_c(x)` with `x = a / (p - 1)` and
 `m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋`, however `w` ramifies over `v`: for the valuation normalised by
-`w(p) = 1`, the quotient has order `m_c(x)` at every place above `p` of a field containing its
-values. -/
+`w(p) = 1`, the quotient has order `m_c(x)` at every place lying over `v` of a field containing
+its values. At a place over another prime above `p`, use the Teichmüller character of that
+prime instead of `ω`. -/
 theorem valuation_jacobiTypeQuotient_inv_pow_eq_zpow_of_liesOver {B L : Type*} [CommRing B]
     [IsDedekindDomain B] [Algebra R B] [Module.IsTorsionFree R B] [Field L] [Algebra R L]
     [Algebra B L] [IsFractionRing B L] [IsScalarTower R B L] (w : HeightOneSpectrum B)
