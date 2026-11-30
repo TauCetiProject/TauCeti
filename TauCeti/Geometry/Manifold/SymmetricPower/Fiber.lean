@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.FiberMultiset
-public import TauCeti.Analysis.Complex.RiemannSurface.Polynomial
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
 import TauCeti.Analysis.Analytic.Multiset
 import TauCeti.Analysis.Complex.Basic
@@ -34,9 +33,7 @@ construction with `f` the projection of a holomorphic curve in `Σ × [0,1] × �
 `u` its projection to `Σ`. There the source is a punctured surface with boundary and `f` is a
 proper branched cover of the strip. Properness of `f` is what the construction uses, not
 compactness of `X`: here the source is a Riemann surface without boundary, compact or not, and on
-the punctured surface the statement applies over the interior of the strip. For a nonconstant
-polynomial `p` the proper map `z ↦ p(z)` of the noncompact plane sends `y` to the roots of `p - y`
-(`TauCeti.RiemannSurface.FiniteHolomorphicMap.coe_fiberSym_polynomial`).
+the punctured surface the statement applies over the interior of the strip.
 
 In an elementary-symmetric chart of `Sym Z d` around the tuple over `y₀`, built from pairwise
 disjoint coordinate patches `V i`, the coordinates of a nearby tuple are the elementary symmetric
@@ -58,8 +55,6 @@ patches: so the tuple over a nearby point stays in the chart.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.contMDiff_fiberSym`: it is holomorphic.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.continuous_fiberSym`: it is continuous for
   continuous `u`.
-* `TauCeti.RiemannSurface.FiniteHolomorphicMap.coe_fiberSym_polynomial`: for a polynomial map of
-  the plane it is the root multiset of `p - y`.
 
 ## References
 
@@ -74,7 +69,7 @@ public noncomputable section
 
 open Filter Function IsManifold Set Topology
 
-open scoped Manifold ContDiff Polynomial
+open scoped Manifold ContDiff
 
 namespace TauCeti.RiemannSurface
 
@@ -270,17 +265,6 @@ theorem continuous_fiberSym [TopologicalSpace Z] {u : X → Z} (hu : Continuous 
   have h : f.fiberSym hp u = Sym.map u ∘ f.fiberSym hp id := funext (f.fiberSym_comp hp id u)
   rw [h]
   exact (Sym.continuous_map hu).comp (f.contMDiff_fiberSym hp mdifferentiable_id).continuous
-
-
-/-- **The unordered fibres of a polynomial map are root multisets.** For a nonconstant polynomial
-`p`, the unordered fibre over `y` of the proper map `z ↦ p(z)` of the noncompact plane is the
-multiset of roots of `p - y`, counted with multiplicities. So `y ↦ roots (p - y)` is the
-holomorphic map `TauCeti.RiemannSurface.FiniteHolomorphicMap.contMDiff_fiberSym` to
-`Sym ℂ (deg p)`. -/
-theorem coe_fiberSym_polynomial {p : ℂ[X]} (hdeg : 0 < p.natDegree) (y : ℂ) :
-    ((polynomial hdeg).fiberSym (isProperMap_polynomial hdeg) id y : Multiset ℂ) =
-      (p - Polynomial.C y).roots := by
-  rw [coe_fiberSym, Multiset.map_id, coe_polynomial, fiberMultiset_eval]
 
 end FiniteHolomorphicMap
 
