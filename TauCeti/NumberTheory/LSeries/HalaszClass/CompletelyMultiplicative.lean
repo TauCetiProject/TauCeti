@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Liouville
 public import TauCeti.NumberTheory.ArithmeticFunction.CompletelyMultiplicative
 public import TauCeti.NumberTheory.LSeries.HalaszClass
 import TauCeti.NumberTheory.LSeries.CompletelyMultiplicative
+import TauCeti.NumberTheory.LSeries.Liouville
 
 /-!
 # Completely multiplicative functions in the logarithmic-derivative coefficient class
@@ -29,6 +30,8 @@ its logarithmic derivative, are in `TauCeti.NumberTheory.LSeries.CompletelyMulti
 * `ArithmeticFunction.IsCompletelyMultiplicative.halaszCoeff_apply`: `Λ_f(n) = f(n) Λ(n)`.
 * `ArithmeticFunction.IsCompletelyMultiplicative.halaszCoeff_apply_prime_pow`:
   `Λ_f(p ^ j) = f(p) ^ j log p` for a prime `p` and `j ≥ 1`.
+* `TauCeti.halaszCoefficientClass_zeta`, `TauCeti.halaszCoeff_zeta`: the function `ζ` (equal to
+  `1` at every `n ≥ 1`) belongs to `C(1)`, with `Λ_ζ = Λ`.
 * `TauCeti.halaszCoefficientClass_liouville`, `TauCeti.halaszCoeff_liouville`: the Liouville
   function belongs to `C(1)`, with `Λ_λ = λ Λ`.
 
@@ -88,27 +91,55 @@ end ArithmeticFunction.IsCompletelyMultiplicative
 
 namespace TauCeti
 
+/-! ### The constant function one -/
+
+/-- The function `ζ`, equal to `1` at every `n ≥ 1`, is bounded by `1`. -/
+private theorem norm_coe_zeta_le_one (n : ℕ) : ‖(ζ : ArithmeticFunction ℂ) n‖ ≤ 1 := by
+  rcases eq_or_ne n 0 with rfl | hn <;> simp [*]
+
+/-- The von Mangoldt function is the logarithmic-derivative coefficient of `ζ`, the arithmetic
+function equal to `1` at every `n ≥ 1`, with constant `1`. -/
+theorem isHalaszCoefficient_zeta :
+    IsHalaszCoefficient 1 (ζ : ArithmeticFunction ℂ) ⟨fun n ↦ (Λ n : ℂ), by simp⟩ := by
+  -- The general coefficient `n ↦ ζ n * Λ n` is `Λ`, since `ζ n = 1` for `n ≠ 0` and `Λ 0 = 0`.
+  have hcoeff : (⟨fun n ↦ (ζ : ArithmeticFunction ℂ) n * (Λ n : ℂ), by simp⟩ :
+      ArithmeticFunction ℂ) = ⟨fun n ↦ (Λ n : ℂ), by simp⟩ := by
+    ext n
+    rcases eq_or_ne n 0 with rfl | hn <;> simp [*]
+  rw [← hcoeff]
+  exact isCompletelyMultiplicative_zeta.natCast.isHalaszCoefficient norm_coe_zeta_le_one
+
+/-- **The constant function one is in `C(1)`.** The arithmetic function `ζ`, equal to `1` at
+every `n ≥ 1` and to `0` at `0`, belongs to `C(1)`. -/
+@[simp]
+theorem halaszCoefficientClass_zeta : HalaszCoefficientClass 1 (ζ : ArithmeticFunction ℂ) :=
+  isCompletelyMultiplicative_zeta.natCast.halaszCoefficientClass norm_coe_zeta_le_one
+
+/-- The logarithmic-derivative coefficient of `ζ` is the von Mangoldt function. -/
+@[simp]
+theorem halaszCoeff_zeta (n : ℕ) : halaszCoeff (ζ : ArithmeticFunction ℂ) n = Λ n := by
+  rw [isHalaszCoefficient_zeta.halaszCoeff_eq, coe_mk]
+
 /-! ### The Liouville function -/
 
-/-- The Liouville function is bounded by `1` in absolute value. -/
-private theorem norm_liouville_le_one (n : ℕ) :
+/-- The cast of the Liouville function to `ArithmeticFunction ℂ` is bounded by `1`. -/
+private theorem norm_coe_liouville_le_one (n : ℕ) :
     ‖((liouville : ArithmeticFunction ℤ) : ArithmeticFunction ℂ) n‖ ≤ 1 := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · simp [liouville_apply hn]
+  rw [intCoe_apply]
+  exact norm_liouville_le_one n
 
 /-- **The Liouville function is in `C(1)`.** -/
 @[simp]
 theorem halaszCoefficientClass_liouville :
     HalaszCoefficientClass 1 ((liouville : ArithmeticFunction ℤ) : ArithmeticFunction ℂ) :=
-  isCompletelyMultiplicative_liouville.intCast.halaszCoefficientClass norm_liouville_le_one
+  isCompletelyMultiplicative_liouville.intCast.halaszCoefficientClass norm_coe_liouville_le_one
 
 /-- The logarithmic-derivative coefficient of the Liouville function `λ` is `λ Λ`. -/
 @[simp]
 theorem halaszCoeff_liouville (n : ℕ) :
     halaszCoeff ((liouville : ArithmeticFunction ℤ) : ArithmeticFunction ℂ) n =
       liouville n * Λ n := by
-  rw [isCompletelyMultiplicative_liouville.intCast.halaszCoeff_apply norm_liouville_le_one,
+  rw [isCompletelyMultiplicative_liouville.intCast.halaszCoeff_apply norm_coe_liouville_le_one,
     intCoe_apply]
 
 /-! ### Examples -/
@@ -119,11 +150,5 @@ example : halaszCoeff ((liouville : ArithmeticFunction ℤ) : ArithmeticFunction
   rw [halaszCoeff_liouville, vonMangoldt_apply_prime Nat.prime_two,
     liouville_apply two_ne_zero, cardFactors_apply_prime Nat.prime_two]
   simp
-
-/-- The function `ζ`, equal to `1` at every `n ≥ 1`, is completely multiplicative and bounded by
-`1`, which gives `TauCeti.halaszCoefficientClass_zeta` again. -/
-example : HalaszCoefficientClass 1 (ζ : ArithmeticFunction ℂ) :=
-  isCompletelyMultiplicative_zeta.natCast.halaszCoefficientClass fun n ↦ by
-    rcases eq_or_ne n 0 with rfl | hn <;> simp [*]
 
 end TauCeti

@@ -28,7 +28,10 @@ Dirichlet characters (`DirichletCharacter.LSeries_eq_exp_LSeries`,
 * the negative logarithmic derivative of the `L`-series of `f` is the `L`-series of
   `n ↦ f n * Λ n`.
 
-The proofs follow Mathlib's for Dirichlet characters, with the two properties of a character that
+The proofs follow Mathlib's for Dirichlet characters
+(`DirichletCharacter.LSeries_eulerProduct_exp_log`,
+`DirichletCharacter.eulerProduct_log_eq_LSeries`, `DirichletCharacter.LSeries_eq_exp_LSeries` and
+`DirichletCharacter.LSeries_twist_vonMangoldt_eq`), with the two properties of a character that
 they use, complete multiplicativity and the bound by `1`, as hypotheses. The Liouville function
 and `n ↦ n ^ (it)` are covered; they are not Dirichlet characters.
 
@@ -36,7 +39,7 @@ and `n ↦ n ^ (it)` are covered; they are not Dirichlet characters.
 
 * `ArithmeticFunction.IsCompletelyMultiplicative.LSeries_eulerProduct_exp_log`: at a point of
   absolute convergence, `exp (∑' p, -log (1 - f p * p ^ (-s))) = LSeries f s`.
-* `ArithmeticFunction.IsCompletelyMultiplicative.tsum_primes_neg_log_eq_LSeries`: for `f` bounded
+* `ArithmeticFunction.IsCompletelyMultiplicative.eulerProduct_log_eq_LSeries`: for `f` bounded
   by `1` and `1 < re s`, `∑' p, -log (1 - f p * p ^ (-s))` is the `L`-series of
   `n ↦ f n * Λ n / log n`.
 * `ArithmeticFunction.IsCompletelyMultiplicative.LSeries_eq_exp_LSeries`: the exponential
@@ -87,7 +90,8 @@ private theorem lSeriesSummandHom_apply (hf : f.IsCompletelyMultiplicative) (s :
     hf.lSeriesSummandHom s n = f n * (n : ℂ) ^ (-s) := rfl
 
 /-- The Euler product of the `L`-series of a completely multiplicative function at a point of
-absolute convergence, as the exponential of a sum of logarithms over the primes. -/
+absolute convergence, as the exponential of a sum of logarithms over the primes. The proof is
+adapted from Mathlib's `DirichletCharacter.LSeries_eulerProduct_exp_log`. -/
 theorem LSeries_eulerProduct_exp_log (hf : f.IsCompletelyMultiplicative)
     (hs : LSeriesSummable f s) :
     exp (∑' p : Nat.Primes, -Complex.log (1 - f p * (p : ℂ) ^ (-s))) = LSeries f s := by
@@ -102,8 +106,9 @@ theorem LSeries_eulerProduct_exp_log (hf : f.IsCompletelyMultiplicative)
 
 /-- For a completely multiplicative `f` bounded by `1` and `1 < re s`, the sum over the primes of
 `-log (1 - f p * p ^ (-s))`, the logarithm of the Euler product, is the `L`-series of
-`n ↦ f n * Λ n / log n`. -/
-theorem tsum_primes_neg_log_eq_LSeries (hf : f.IsCompletelyMultiplicative)
+`n ↦ f n * Λ n / log n`. The proof is adapted from Mathlib's
+`DirichletCharacter.eulerProduct_log_eq_LSeries`, with the character replaced by `f`. -/
+theorem eulerProduct_log_eq_LSeries (hf : f.IsCompletelyMultiplicative)
     (hbound : ∀ n, ‖f n‖ ≤ 1) (hs : 1 < s.re) :
     ∑' p : Nat.Primes, -Complex.log (1 - f p * (p : ℂ) ^ (-s)) =
       LSeries (fun n ↦ f n * Λ n / Real.log n) s := by
@@ -147,7 +152,7 @@ the exponential of the `L`-series of `n ↦ f n * Λ n / log n`. -/
 theorem LSeries_eq_exp_LSeries (hf : f.IsCompletelyMultiplicative) (hbound : ∀ n, ‖f n‖ ≤ 1)
     (hs : 1 < s.re) :
     exp (LSeries (fun n ↦ f n * Λ n / Real.log n) s) = LSeries f s := by
-  rw [← hf.tsum_primes_neg_log_eq_LSeries hbound hs, hf.LSeries_eulerProduct_exp_log
+  rw [← hf.eulerProduct_log_eq_LSeries hbound hs, hf.LSeries_eulerProduct_exp_log
     (LSeriesSummable_of_bounded_of_one_lt_re (fun n _ ↦ hbound n) hs)]
 
 /-- The `L`-series of a completely multiplicative function bounded by `1` does not vanish on
@@ -180,9 +185,7 @@ theorem LSeries_mul_vonMangoldt_eq (hf : f.IsCompletelyMultiplicative)
   have hsum : LSeriesSummable f s :=
     LSeriesSummable_of_bounded_of_one_lt_re (fun n _ ↦ hbound n) hs
   have habs : LSeries.abscissaOfAbsConv f < s.re :=
-    (LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable fun y hy ↦
-      LSeriesSummable_of_bounded_of_one_lt_re (fun n _ ↦ hbound n)
-        (by rwa [ofReal_re])).trans_lt (mod_cast hs)
+    (LSeries.abscissaOfAbsConv_le_of_le_const ⟨1, fun n _ ↦ hbound n⟩).trans_lt (mod_cast hs)
   rw [eq_div_iff (hf.LSeries_ne_zero hbound hs),
     ← LSeries_convolution' (LSeriesSummable_mul_vonMangoldt hbound hs) hsum,
     hf.convolution_mul_vonMangoldt, LSeries_deriv habs, neg_neg]

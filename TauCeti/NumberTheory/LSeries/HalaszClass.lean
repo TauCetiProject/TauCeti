@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 public import Mathlib.NumberTheory.LSeries.Convergence
-import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.Injectivity
 import TauCeti.NumberTheory.LSeries.Twist
@@ -22,8 +21,8 @@ coefficients `Λ_f` of the logarithmic derivative are defined by `-F'(s) / F(s) 
 for `f = 1` they are the von Mangoldt function `Λ`. Granville, Harper and Soundararajan state
 Halász's theorem for the class `C(κ)` of multiplicative functions with `|Λ_f(n)| ≤ κ Λ(n)` for all
 `n`. For a completely multiplicative `f` one has `Λ_f = f Λ`, so the completely multiplicative
-functions bounded by `1` in absolute value are the basic members of `C(1)`; of such memberships
-this file proves only the case `f = 1`.
+functions bounded by `1` in absolute value are the basic members of `C(1)`; this is proved in
+`TauCeti.NumberTheory.LSeries.HalaszClass.CompletelyMultiplicative`.
 
 This file defines the class with its Euler logarithm made explicit. An arithmetic function `b` is a
 *logarithmic-derivative coefficient* of `f` with constant `κ` (`TauCeti.IsHalaszCoefficient`) if
@@ -54,8 +53,6 @@ coefficient `Λ_f` when it exists, and `0` otherwise.
   from prime powers.
 * `TauCeti.IsHalaszCoefficient.LSeries_ne_zero`: `F(s) ≠ 0` for `1 < re s`.
 * `TauCeti.HalaszCoefficientClass.mono`: `C(κ) ⊆ C(κ')` for `κ ≤ κ'`.
-* `TauCeti.halaszCoefficientClass_zeta`, `TauCeti.halaszCoeff_zeta`: the function `ζ` (equal to
-  `1` at every `n ≥ 1`) belongs to `C(1)`, with `Λ_f = Λ`.
 * `TauCeti.not_halaszCoefficientClass_id`: `n ↦ n` belongs to no class `C(κ)`.
 
 ## References
@@ -224,36 +221,7 @@ theorem mono (h : HalaszCoefficientClass κ f) (hκ : κ ≤ κ') : HalaszCoeffi
 
 end HalaszCoefficientClass
 
-/-! ### The constant function one and the identity -/
-
-/-- The von Mangoldt function is the logarithmic-derivative coefficient of `ζ`, the arithmetic
-function equal to `1` at every `n ≥ 1`, with constant `1`. -/
-theorem isHalaszCoefficient_zeta :
-    IsHalaszCoefficient 1 (ζ : ArithmeticFunction ℂ) ⟨fun n ↦ (Λ n : ℂ), by simp⟩ where
-  norm_le n := by
-    rw [coe_mk, norm_real, Real.norm_of_nonneg vonMangoldt_nonneg, one_mul]
-  summable hs := LSeriesSummable_zeta_iff.2 hs
-  summable_coeff hs := LSeriesSummable_vonMangoldt hs
-  summable_div_log hs := by
-    refine LSeriesSummable_of_bounded_of_one_lt_re (m := 1) (fun n _ ↦ ?_) hs
-    rw [coe_mk, norm_div, norm_real, norm_real, Real.norm_of_nonneg vonMangoldt_nonneg]
-    exact div_le_one_of_le₀ (vonMangoldt_le_log.trans (le_abs_self _)) (abs_nonneg _)
-  eq_exp hs := (LSeries_zeta_eq_riemannZeta hs).trans (riemannZeta_eq_exp_LSeries hs).symm
-  neg_deriv_div hs := by
-    have h := LSeries_vonMangoldt_eq hs
-    rw [← LSeries_zeta_eq] at h
-    exact h.symm
-
-/-- **The constant function one is in `C(1)`.** The arithmetic function `ζ`, equal to `1` at
-every `n ≥ 1` and to `0` at `0`, belongs to `C(1)`. -/
-@[simp]
-theorem halaszCoefficientClass_zeta : HalaszCoefficientClass 1 (ζ : ArithmeticFunction ℂ) :=
-  isHalaszCoefficient_zeta.halaszCoefficientClass one_pos isMultiplicative_zeta.natCast
-
-/-- The logarithmic-derivative coefficient of `ζ` is the von Mangoldt function. -/
-@[simp]
-theorem halaszCoeff_zeta (n : ℕ) : halaszCoeff (ζ : ArithmeticFunction ℂ) n = Λ n := by
-  rw [isHalaszCoefficient_zeta.halaszCoeff_eq, coe_mk]
+/-! ### The identity -/
 
 /-- **The identity is in no class.** The arithmetic function `n ↦ n` belongs to no `C(κ)`: its
 `L`-series does not converge absolutely at `s = 3 / 2`. -/
