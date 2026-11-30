@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.CircleResolution
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Covering
-public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.TwoGenerators
 public import TauCeti.LinearAlgebra.Prod.Swap
 
 /-!
@@ -31,8 +31,10 @@ system of a covering map is (`IsCoveringMap.isConcentratedInDegreeZero_liftingLo
 `DGRightModuleCat.IsConcentratedInDegreeZero.representation` of the inverse of the class of `γ` in
 the fundamental group. The complex has two nonzero terms, `𝓕 e₁` in degree `-1` and `𝓕 e₀` in
 degree `0`, and its differential sends `α e₁` to `(T α - α) e₀`
-(`TauCeti.loopCellCocycle_coefficientDifferential_single_inr`). So, through the grading bridge
-`C^{-q} = C_q`,
+(`TauCeti.loopCellCocycle_coefficientDifferential_single_inr`). The homology of a row-finite
+twisting cocycle on two generators of indices `1` and `0` is computed in general
+(`TauCeti.RowFiniteTwistingCocycle.homologyZeroLinearEquivOfIsConcentratedInDegreeZero`); for the
+entry `[γ] - [1]` it gives, through the grading bridge `C^{-q} = C_q`,
 
 * `H₀` is the module of coinvariants `𝓕 ⧸ range (T - 1)`
   (`TauCeti.loopCellCocycleHomologyZeroIso`);
@@ -125,137 +127,15 @@ theorem loopCellCocycle_coefficientDifferential_single_inr (α : 𝓕) :
 
 end Differential
 
-/-! ### The terms of the twisted complex -/
+/-! ### The homology of the twisted complex -/
 
-section Terms
+section Homology
 
-/-- The indices of the generators `e₀` and `e₁`. -/
-local notation "ι" => (Sum.elim (fun _ ↦ 0) (fun _ ↦ 1) : Unit ⊕ Unit → ℤ)
-
-/-- A vector of the twisted complex is determined by its values at `e₀` and `e₁`. -/
-private theorem eq_single_add_single (f : Unit ⊕ Unit →₀ 𝓕) :
-    f = Finsupp.single (Sum.inl ()) (f (Sum.inl ())) +
-      Finsupp.single (Sum.inr ()) (f (Sum.inr ())) := by
-  ext (⟨⟩ | ⟨⟩) <;> simp
+/-- The generators of `TauCeti.loopCellCocycle R γ` are `e₁` and `e₀`. -/
+private theorem forall_eq_inr_or_eq_inl (z : Unit ⊕ Unit) : z = Sum.inr () ∨ z = Sum.inl () := by
+  rcases z with ⟨⟩ | ⟨⟩ <;> simp
 
 include h𝓕
-
-/-- A vector of total degree `n` of the twisted complex vanishes at `e₀` unless `n = 0`. -/
-private theorem apply_inl_eq_zero {n : ℤ} (hn : n ≠ 0) {f : Unit ⊕ Unit →₀ 𝓕}
-    (hf : f ∈ rowFiniteTotalGrading 𝓕.grading ι n) : f (Sum.inl ()) = 0 := by
-  have := (mem_rowFiniteTotalGrading_iff _ _).1 hf (Sum.inl ())
-  simp only [Sum.elim_inl, add_zero, h𝓕.mem_grading_iff] at this
-  exact this.resolve_left hn
-
-/-- A vector of total degree `n` of the twisted complex vanishes at `e₁` unless `n = -1`. -/
-private theorem apply_inr_eq_zero {n : ℤ} (hn : n ≠ -1) {f : Unit ⊕ Unit →₀ 𝓕}
-    (hf : f ∈ rowFiniteTotalGrading 𝓕.grading ι n) : f (Sum.inr ()) = 0 := by
-  have := (mem_rowFiniteTotalGrading_iff _ _).1 hf (Sum.inr ())
-  simp only [Sum.elim_inr, h𝓕.mem_grading_iff] at this
-  exact this.resolve_left fun h ↦ hn (by omega)
-
-/-- The twisted complex vanishes outside degrees `0` and `-1`. -/
-theorem subsingleton_loopCellCocycle_coefficientCochainComplex_X {n : ℤ} (h₀ : n ≠ 0)
-    (h₁ : n ≠ -1) :
-    Subsingleton (((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).X n) := by
-  refine ((loopCellCocycle R γ).coefficientCochainComplexXEquiv 𝓕.isDGRightModule n).toEquiv
-    |>.subsingleton_congr.2 ⟨fun f g ↦ Subtype.ext ?_⟩
-  rw [eq_single_add_single (f : Unit ⊕ Unit →₀ 𝓕), eq_single_add_single (g : Unit ⊕ Unit →₀ 𝓕),
-    apply_inl_eq_zero h𝓕 h₀ f.property, apply_inr_eq_zero h𝓕 h₁ f.property,
-    apply_inl_eq_zero h𝓕 h₀ g.property, apply_inr_eq_zero h𝓕 h₁ g.property]
-
-/-- The vectors of total degree `0` of the twisted complex are the vectors `α e₀`. -/
-private def gradingZeroEquiv : rowFiniteTotalGrading 𝓕.grading ι 0 ≃ₗ[R] 𝓕 where
-  toFun f := (f : Unit ⊕ Unit →₀ 𝓕) (Sum.inl ())
-  invFun α := ⟨Finsupp.single (Sum.inl ()) α, (mem_rowFiniteTotalGrading_iff _ _).2 fun x ↦ by
-    rcases x with ⟨⟩ | ⟨⟩
-    · simpa using h𝓕.mem_grading_zero α
-    · simp⟩
-  left_inv f := Subtype.ext <| by
-    conv_rhs => rw [eq_single_add_single (f : Unit ⊕ Unit →₀ 𝓕),
-      apply_inr_eq_zero h𝓕 (by norm_num) f.property]
-    simp
-  right_inv α := by simp
-  map_add' f g := by simp
-  map_smul' r f := by simp
-
-/-- The vectors of total degree `-1` of the twisted complex are the vectors `α e₁`. -/
-private def gradingNegOneEquiv : rowFiniteTotalGrading 𝓕.grading ι (-1) ≃ₗ[R] 𝓕 where
-  toFun f := (f : Unit ⊕ Unit →₀ 𝓕) (Sum.inr ())
-  invFun α := ⟨Finsupp.single (Sum.inr ()) α, (mem_rowFiniteTotalGrading_iff _ _).2 fun x ↦ by
-    rcases x with ⟨⟩ | ⟨⟩
-    · simp
-    · simpa using h𝓕.mem_grading_zero α⟩
-  left_inv f := Subtype.ext <| by
-    conv_rhs => rw [eq_single_add_single (f : Unit ⊕ Unit →₀ 𝓕),
-      apply_inl_eq_zero h𝓕 (by norm_num) f.property]
-    simp
-  right_inv α := by simp
-  map_add' f g := by simp
-  map_smul' r f := by simp
-
-/-- The term of degree `0` of the twisted complex is `𝓕 e₀`. -/
-private def xZeroEquiv :
-    ((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).X 0 ≃ₗ[R] 𝓕 :=
-  ((loopCellCocycle R γ).coefficientCochainComplexXEquiv 𝓕.isDGRightModule 0).trans
-    (gradingZeroEquiv h𝓕)
-
-/-- The term of degree `-1` of the twisted complex is `𝓕 e₁`. -/
-private def xNegOneEquiv :
-    ((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).X (-1) ≃ₗ[R] 𝓕 :=
-  ((loopCellCocycle R γ).coefficientCochainComplexXEquiv 𝓕.isDGRightModule (-1)).trans
-    (gradingNegOneEquiv h𝓕)
-
-/-- The term of degree `0` is read on `𝓕` through the coefficient of `e₀`. -/
-private theorem xZeroEquiv_apply
-    (x : ((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).X 0) :
-    xZeroEquiv h𝓕 γ x =
-      ((loopCellCocycle R γ).coefficientCochainComplexXEquiv 𝓕.isDGRightModule 0 x :
-        Unit ⊕ Unit →₀ 𝓕) (Sum.inl ()) :=
-  (rfl)
-
-/-- The term of degree `-1` is read on `𝓕` through the coefficient of `e₁`. -/
-private theorem xNegOneEquiv_apply
-    (x : ((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).X (-1)) :
-    xNegOneEquiv h𝓕 γ x =
-      ((loopCellCocycle R γ).coefficientCochainComplexXEquiv 𝓕.isDGRightModule (-1) x :
-        Unit ⊕ Unit →₀ 𝓕) (Sum.inr ()) :=
-  (rfl)
-
-/-- The differential from degree `-1` to degree `0`, read on `𝓕`, is `α ↦ [γ] α - α`. -/
-private theorem xZeroEquiv_d {i : ℤ} (hi : i + 1 = 0)
-    (x : ((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).X i) :
-    xZeroEquiv h𝓕 γ
-        ((((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).d i 0).hom x) =
-      op (cubicalChainPoint (MooreLoopSpace B b) R γ) •
-          (((loopCellCocycle R γ).coefficientCochainComplexXEquiv 𝓕.isDGRightModule i x :
-            Unit ⊕ Unit →₀ 𝓕) (Sum.inr ())) -
-        ((loopCellCocycle R γ).coefficientCochainComplexXEquiv 𝓕.isDGRightModule i x :
-          Unit ⊕ Unit →₀ 𝓕) (Sum.inr ()) := by
-  obtain rfl : i = -1 := by omega
-  set f := ((loopCellCocycle R γ).coefficientCochainComplexXEquiv 𝓕.isDGRightModule (-1) x :
-    Unit ⊕ Unit →₀ 𝓕)
-  -- `coefficientCochainComplexXEquiv_d` is stated for the differential into degree `-1 + 1`,
-  -- which is the numeral `0` by evaluation.
-  have hd : ((loopCellCocycle R γ).coefficientCochainComplexXEquiv 𝓕.isDGRightModule 0
-      ((((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).d (-1) 0).hom x) :
-        Unit ⊕ Unit →₀ 𝓕) =
-      (loopCellCocycle R γ).coefficientDifferential 𝓕.isDGRightModule f :=
-    (loopCellCocycle R γ).coefficientCochainComplexXEquiv_d 𝓕.isDGRightModule (-1) x
-  rw [xZeroEquiv_apply, hd, eq_single_add_single f, apply_inl_eq_zero h𝓕 (by norm_num)
-    ((loopCellCocycle R γ).coefficientCochainComplexXEquiv 𝓕.isDGRightModule (-1) x).property,
-    Finsupp.single_zero, zero_add, loopCellCocycle_coefficientDifferential_single_inr h𝓕]
-  simp
-
-/-- The differential from degree `-1` to degree `0` vanishes on `x` exactly when the coefficient
-`α` of `e₁` satisfies `[γ] α = α`. -/
-private theorem d_eq_zero_iff {j : ℤ} (hj : -1 + 1 = j)
-    (x : ((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).X (-1)) :
-    (((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).d (-1) j).hom x = 0 ↔
-      op (cubicalChainPoint (MooreLoopSpace B b) R γ) • xNegOneEquiv h𝓕 γ x -
-        xNegOneEquiv h𝓕 γ x = 0 := by
-  obtain rfl : j = 0 := by omega
-  rw [← (xZeroEquiv h𝓕 γ).map_eq_zero_iff, xZeroEquiv_d h𝓕 γ (by norm_num), xNegOneEquiv_apply]
 
 /-- `T - 1` sends `α` to `[γ] α - α`, where `T` is the action of the point chain of `γ`. -/
 private theorem representation_inv_sub_one_apply (α : 𝓕) :
@@ -263,44 +143,14 @@ private theorem representation_inv_sub_one_apply (α : 𝓕) :
       op (cubicalChainPoint (MooreLoopSpace B b) R γ) • α - α := by
   rw [LinearMap.sub_apply, h𝓕.representation_fundamentalGroupHom_inv_apply, one_apply_eq_self]
 
-/-- The image of the differential into degree `0`, read on `𝓕`, is the range of `T - 1`, where `T`
-is the action of the point chain of `γ`. -/
-private theorem map_range_d {i : ℤ} (hi : i + 1 = 0) :
-    (LinearMap.range
-        (((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).d i 0).hom).map
-        (xZeroEquiv h𝓕 γ : _ →ₗ[R] 𝓕) =
-      LinearMap.range (h𝓕.representation (MooreLoopSpace.fundamentalGroupHom b γ)⁻¹ - 1) := by
-  ext α
-  simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe]
-  constructor
-  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
-    refine ⟨((loopCellCocycle R γ).coefficientCochainComplexXEquiv 𝓕.isDGRightModule i x :
-      Unit ⊕ Unit →₀ 𝓕) (Sum.inr ()), ?_⟩
-    rw [representation_inv_sub_one_apply, xZeroEquiv_d h𝓕 γ hi]
-  · rintro ⟨β, rfl⟩
-    obtain rfl : i = -1 := by omega
-    refine ⟨_, ⟨(xNegOneEquiv h𝓕 γ).symm β, rfl⟩, ?_⟩
-    rw [xZeroEquiv_d h𝓕 γ hi, representation_inv_sub_one_apply, ← xNegOneEquiv_apply h𝓕,
-      LinearEquiv.apply_symm_apply]
-
-/-- The cycles of degree `-1`, read on `𝓕`, are the kernel of `T - 1`, where `T` is the action of
-the point chain of `γ`. -/
-private theorem map_ker_d {j : ℤ} (hj : -1 + 1 = j) :
-    (LinearMap.ker
-        (((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).d (-1) j).hom).map
-        (xNegOneEquiv h𝓕 γ : _ →ₗ[R] 𝓕) =
-      LinearMap.ker (h𝓕.representation (MooreLoopSpace.fundamentalGroupHom b γ)⁻¹ - 1) := by
-  ext α
-  rw [Submodule.mem_map_equiv, LinearMap.mem_ker, d_eq_zero_iff h𝓕 γ hj,
-    LinearEquiv.apply_symm_apply, LinearMap.mem_ker, representation_inv_sub_one_apply]
-
-end Terms
-
-/-! ### The homology of the twisted complex -/
-
-section Homology
-
-include h𝓕
+/-- Right multiplication by the entry `[γ] - [1]` of the cocycle is `T - 1`, where `T` is the
+action of the point chain of `γ`. -/
+private theorem toLinearMap_op_loopCellCocycle_m :
+    DistribSMul.toLinearMap R 𝓕 (op ((loopCellCocycle R γ).m (Sum.inr ()) (Sum.inl ()))) =
+      h𝓕.representation (MooreLoopSpace.fundamentalGroupHom b γ)⁻¹ - 1 :=
+  LinearMap.ext fun α ↦ by
+    rw [representation_inv_sub_one_apply, DistribSMul.toLinearMap_apply, loopCellCocycle_m_inr,
+      Finsupp.single_eq_same, MulOpposite.op_sub, MulOpposite.op_one, sub_smul, one_smul]
 
 /-- **The twisted homology of the circle in degree `0` is the module of coinvariants**: the
 homology of degree `0` of the twisted complex of `TauCeti.loopCellCocycle R γ` with coefficients
@@ -311,13 +161,9 @@ def loopCellCocycleHomologyZeroIso :
     ((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).homology 0 ≅
       ModuleCat.of R (𝓕 ⧸ LinearMap.range
         (h𝓕.representation (MooreLoopSpace.fundamentalGroupHom b γ)⁻¹ - 1)) :=
-  have := subsingleton_loopCellCocycle_coefficientCochainComplex_X h𝓕 γ (n := 1) (by norm_num)
-    (by norm_num)
-  ((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).isoHomologyι 0 1
-      (by simp) ((ModuleCat.isZero_of_subsingleton _).eq_of_tgt _ _) ≪≫
-    (((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).sc
-      0).moduleCatOpcyclesIso ≪≫
-    (Submodule.Quotient.equiv _ _ (xZeroEquiv h𝓕 γ) (map_range_d h𝓕 γ (by simp))).toModuleIso
+  (((loopCellCocycle R γ).homologyZeroLinearEquivOfIsConcentratedInDegreeZero
+      forall_eq_inr_or_eq_inl rfl rfl h𝓕).trans
+    (Submodule.quotEquivOfEq _ _ (by rw [toLinearMap_op_loopCellCocycle_m h𝓕]))).toModuleIso
 
 /-- **The twisted homology of the circle in degree `-1` is the module of invariants**: the
 homology of degree `-1` of the twisted complex of `TauCeti.loopCellCocycle R γ` with coefficients
@@ -328,13 +174,9 @@ def loopCellCocycleHomologyNegOneIso :
     ((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).homology (-1) ≅
       ModuleCat.of R (LinearMap.ker
         (h𝓕.representation (MooreLoopSpace.fundamentalGroupHom b γ)⁻¹ - 1)) :=
-  have := subsingleton_loopCellCocycle_coefficientCochainComplex_X h𝓕 γ (n := -2) (by norm_num)
-    (by norm_num)
-  (((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).isoHomologyπ (-2) (-1)
-      (by simp) ((ModuleCat.isZero_of_subsingleton _).eq_of_src _ _)).symm ≪≫
-    (((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).sc
-      (-1)).moduleCatCyclesIso ≪≫
-    (LinearEquiv.ofSubmodules (xNegOneEquiv h𝓕 γ) _ _ (map_ker_d h𝓕 γ (by simp))).toModuleIso
+  (((loopCellCocycle R γ).homologyNegOneLinearEquivOfIsConcentratedInDegreeZero
+      forall_eq_inr_or_eq_inl rfl rfl h𝓕).trans
+    (LinearEquiv.ofEq _ _ (by rw [toLinearMap_op_loopCellCocycle_m h𝓕]))).toModuleIso
 
 /-- The isomorphism `TauCeti.loopCellCocycleHomologyZeroIso` sends the class of a cycle to the
 class of its coefficient of `e₀`. -/
@@ -347,15 +189,11 @@ theorem loopCellCocycleHomologyZeroIso_hom_homologyπ
         𝓕.isDGRightModule 0
           (((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).iCycles 0 z) :
             Unit ⊕ Unit →₀ 𝓕) (Sum.inl ())) := by
-  have h := congr($(((loopCellCocycle R γ).coefficientCochainComplex
-    𝓕.isDGRightModule).homology_π_ι 0) z)
-  simp only [ConcreteCategory.comp_apply] at h
-  simp only [loopCellCocycleHomologyZeroIso, Iso.trans_hom, ConcreteCategory.comp_apply,
-    HomologicalComplex.isoHomologyι_hom, h, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_coe, Submodule.Quotient.equiv_apply]
-  -- Unfold `HomologicalComplex.pOpcycles` to the `pOpcycles` of the short complex `sc 0`.
-  rw [HomologicalComplex.pOpcycles, ShortComplex.pOpcycles_comp_moduleCatOpcyclesIso_hom_apply]
-  rw [Submodule.mapQ_apply, LinearEquiv.coe_coe, xZeroEquiv_apply]
+  simp only [loopCellCocycleHomologyZeroIso, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
+    LinearEquiv.coe_coe, LinearEquiv.trans_apply]
+  exact (congrArg _
+    ((loopCellCocycle R γ).homologyZeroLinearEquivOfIsConcentratedInDegreeZero_homologyπ
+      forall_eq_inr_or_eq_inl rfl rfl h𝓕 z)).trans (Submodule.quotEquivOfEq_mk _ _ _ _)
 
 /-- The isomorphism `TauCeti.loopCellCocycleHomologyNegOneIso` sends the class of a cycle to its
 coefficient of `e₁`. -/
@@ -368,28 +206,18 @@ theorem coe_loopCellCocycleHomologyNegOneIso_hom_homologyπ
       ((loopCellCocycle R γ).coefficientCochainComplexXEquiv 𝓕.isDGRightModule (-1)
         (((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).iCycles (-1) z) :
           Unit ⊕ Unit →₀ 𝓕) (Sum.inr ()) := by
-  rw [← ConcreteCategory.comp_apply]
-  simp only [loopCellCocycleHomologyNegOneIso, Iso.trans_hom, Iso.symm_hom,
-    HomologicalComplex.isoHomologyπ_hom_inv_id_assoc, ConcreteCategory.comp_apply,
-    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
-  have hz := congr($((((loopCellCocycle R γ).coefficientCochainComplex
-    𝓕.isDGRightModule).sc (-1)).moduleCatCyclesIso_hom_i) z)
-  simp only [ConcreteCategory.comp_apply, ShortComplex.moduleCatLeftHomologyData_i_hom] at hz
-  rw [LinearEquiv.ofSubmodules_apply, xNegOneEquiv_apply]
-  -- `hz` reads the inclusion of the kernel as `Submodule.subtype` and the cycles through the short
-  -- complex `sc (-1)`, whose `iCycles` is by definition `HomologicalComplex.iCycles`.
-  exact congrArg (fun v ↦ ((loopCellCocycle R γ).coefficientCochainComplexXEquiv
-    𝓕.isDGRightModule (-1) v : Unit ⊕ Unit →₀ 𝓕) (Sum.inr ())) hz
+  simp only [loopCellCocycleHomologyNegOneIso, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
+    LinearEquiv.coe_coe, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+  exact (loopCellCocycle R γ).coe_homologyNegOneLinearEquivOfIsConcentratedInDegreeZero_homologyπ
+    forall_eq_inr_or_eq_inl rfl rfl h𝓕 z
 
 /-- The twisted homology of the circle with coefficients in a DG local system concentrated in
 degree zero vanishes outside degrees `0` and `-1`. -/
 theorem isZero_loopCellCocycle_coefficientCochainComplex_homology {n : ℤ} (h₀ : n ≠ 0)
     (h₁ : n ≠ -1) :
     IsZero (((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).homology n) :=
-  have := subsingleton_loopCellCocycle_coefficientCochainComplex_X h𝓕 γ h₀ h₁
-  ShortComplex.isZero_homology_of_isZero_X₂ _
-    (ModuleCat.isZero_of_subsingleton
-      (((loopCellCocycle R γ).coefficientCochainComplex 𝓕.isDGRightModule).X n))
+  (loopCellCocycle R γ).isZero_coefficientCochainComplex_homology_of_isConcentratedInDegreeZero
+    forall_eq_inr_or_eq_inl rfl rfl h𝓕 h₀ h₁
 
 /-- **With the trivial action the twisted homology is `𝓕` in degrees `0` and `-1`.** If the point
 chain of `γ` acts trivially on a DG local system `𝓕` concentrated in degree zero, the twisted
