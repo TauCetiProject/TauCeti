@@ -128,7 +128,7 @@ theorem hasSum_gaussHypergeometric_gamma {a b c z : ℂ} (ha : ∀ k : ℕ, a �
     field_simp [hGa, hGb, hGc]
   · push Not at hc
     obtain ⟨k, rfl⟩ := hc
-    rw [gaussHypergeometric_neg_natCast, Gamma_neg_nat_eq_zero]
+    rw [gaussHypergeometric_neg_natCast_lower, Gamma_neg_nat_eq_zero]
     simp [zero_div, zero_mul]
 
 private theorem regularizedGaussHGFun_neg_natCast_lower_ball (a b : ℂ) (n : ℕ) {ζ : ℂ}
@@ -182,10 +182,8 @@ theorem regularizedGaussHypergeometric_neg_nat (a b : ℂ) (n : ℕ) (z : ℂ) :
       ((analyticOnNhd_const.mul (analyticOnNhd_id.pow _)).mul
         (analyticOnNhd_gaussHypergeometric_z (a + n + 1) (b + n + 1) (n + 2)))
     refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
-    have hζ' : ‖ζ‖ < 1 := by simpa using hζ
-    dsimp only
-    rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun a b (-n) hζ']
-    exact regularizedGaussHGFun_neg_natCast_lower_ball a b n hζ'
+    rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun a b (-n) hζ]
+    exact regularizedGaussHGFun_neg_natCast_lower_ball a b n hζ
   · simp [hz]
 
 /-- Limit form of DLMF 15.2.3_5: `F(a, b; c; z) / Γ(c) → 𝐅(a, b; -n; z)` as `c → -n` along
@@ -216,9 +214,7 @@ theorem regularizedGaussHypergeometric_neg_natCast_left (m : ℕ) (b c : ℂ) {z
       {ζ | 1 - ζ ∈ slitPlane} :=
     (Finset.analyticOnNhd_fun_sum _ fun k _ => analyticOnNhd_const.mul (analyticOnNhd_id.pow k))
   refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
-  have hζ' : ‖ζ‖ < 1 := by simpa using hζ
-  dsimp only
-  rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun (-m) b c hζ',
+  rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun (-m) b c hζ,
     regularizedGaussHGFun_neg_natCast b c ζ m]
 
 /-- **Terminating Gauss polynomial** on the cut plane (DLMF 15.2.4): for `c ∉ {0, -1, -2, …}`
@@ -307,9 +303,8 @@ theorem regularizedGaussHypergeometric_comm (a b c z : ℂ) :
   · have hL := analyticOnNhd_regularizedGaussHypergeometric_z a b c
     have hR := analyticOnNhd_regularizedGaussHypergeometric_z b a c
     refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
-    have hζ' : ‖ζ‖ < 1 := by simpa using hζ
-    rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun a b c hζ',
-      regularizedGaussHypergeometric_eq_regularizedGaussHGFun b a c hζ',
+    rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun a b c hζ,
+      regularizedGaussHypergeometric_eq_regularizedGaussHGFun b a c hζ,
       regularizedGaussHGFun_symm a b c]
   · simp [hz]
 
@@ -339,9 +334,7 @@ theorem regularizedGaussHypergeometric_zero_left (b c : ℂ) {z : ℂ} (hz : 1 -
     regularizedGaussHypergeometric 0 b c z = (Gamma c)⁻¹ := by
   refine (analyticOnNhd_regularizedGaussHypergeometric_z 0 b
     c).eqOn_one_sub_slitPlane_of_eqOn_ball analyticOnNhd_const (fun ζ hζ => ?_) hz
-  have hζ' : ‖ζ‖ < 1 := by simpa using hζ
-  dsimp only
-  rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun 0 b c hζ',
+  rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun 0 b c hζ,
     regularizedGaussHGFun_zero_left]
 
 /-- With second upper parameter `0`, `𝐅(a, 0; c; z) = (Γ(c))⁻¹` throughout
@@ -384,11 +377,10 @@ theorem regularizedGaussHypergeometric_conj (a b c z : ℂ) :
         {ζ | 1 - ζ ∈ slitPlane} :=
       differentiableOn_regularizedGaussHypergeometric_z a b c
     have heq := hg₁.eqOn_one_sub_slitPlane_of_eqOn_ball hg₂ (fun ζ hζ => by
-      have hζ' : ‖ζ‖ < 1 := by simpa using hζ
       dsimp only [g₁, Function.comp_def]
-      rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ (by simpa using hζ'),
+      rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ (by simpa using hζ),
         regularizedGaussHGFun_conj, Complex.conj_conj,
-        regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hζ']) hz
+        regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hζ]) hz
     calc regularizedGaussHypergeometric (conj a) (conj b) (conj c) (conj z)
         = conj (g₁ z) := by simp [g₁]
       _ = conj (regularizedGaussHypergeometric a b c z) := congrArg conj heq

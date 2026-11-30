@@ -415,7 +415,7 @@ theorem isEulerContinuation_regularizedGaussHypergeometric :
 /-- Off the cut plane `{z | 1 - z ∈ slitPlane}`, `regularizedGaussHypergeometric` takes the
 junk value `0`. -/
 @[simp]
-theorem regularizedGaussHypergeometric_of_not_one_sub_mem_slitPlane (a b c : ℂ) {z : ℂ}
+theorem regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane (a b c : ℂ) {z : ℂ}
     (hz : 1 - z ∉ slitPlane) : regularizedGaussHypergeometric a b c z = 0 := by
   unfold regularizedGaussHypergeometric
   simp [hz]
@@ -423,14 +423,14 @@ theorem regularizedGaussHypergeometric_of_not_one_sub_mem_slitPlane (a b c : ℂ
 /-- Off the cut plane `{z | 1 - z ∈ slitPlane}`, `gaussHypergeometric` takes the junk value
 `0`. -/
 @[simp]
-theorem gaussHypergeometric_of_not_one_sub_mem_slitPlane (a b c : ℂ) {z : ℂ}
+theorem gaussHypergeometric_of_one_sub_notMem_slitPlane (a b c : ℂ) {z : ℂ}
     (hz : 1 - z ∉ slitPlane) : gaussHypergeometric a b c z = 0 := by
   simp [gaussHypergeometric_def, hz]
 
 /-- At nonpositive integer third parameters, `gaussHypergeometric` vanishes by Mathlib's
 convention `Γ(-n) = 0`. -/
 @[simp]
-theorem gaussHypergeometric_neg_natCast (a b z : ℂ) (n : ℕ) :
+theorem gaussHypergeometric_neg_natCast_lower (a b z : ℂ) (n : ℕ) :
     gaussHypergeometric a b (-n) z = 0 := by
   rw [gaussHypergeometric_def, Gamma_neg_nat_eq_zero, zero_mul]
 

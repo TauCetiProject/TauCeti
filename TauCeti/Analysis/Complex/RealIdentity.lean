@@ -161,15 +161,15 @@ theorem AnalyticOnNhd.eqOn_one_sub_slitPlane_of_eqOn_open {f g : ℂ → E}
     (Filter.eventually_of_mem (hUopen.mem_nhds hz₀U) hEq)
 
 /-- Two holomorphic functions on the principal cut plane `{z : ℂ | 1 - z ∈ Complex.slitPlane}`
-that agree on the open unit disk `Metric.ball 0 1` agree throughout
+that agree on the open unit disk `{ζ : ℂ | ‖ζ‖ < 1}` agree throughout
 `{z : ℂ | 1 - z ∈ Complex.slitPlane}`. -/
 theorem AnalyticOnNhd.eqOn_one_sub_slitPlane_of_eqOn_ball {f g : ℂ → E}
     (hf : AnalyticOnNhd ℂ f {z : ℂ | 1 - z ∈ Complex.slitPlane})
     (hg : AnalyticOnNhd ℂ g {z : ℂ | 1 - z ∈ Complex.slitPlane})
-    (hEq : Set.EqOn f g (Metric.ball 0 1)) :
+    (hEq : ∀ ζ, ‖ζ‖ < 1 → f ζ = g ζ) :
     Set.EqOn f g {z : ℂ | 1 - z ∈ Complex.slitPlane} :=
   hf.eqOn_one_sub_slitPlane_of_eqOn_open hg Metric.isOpen_ball
-    ⟨0, Metric.mem_ball_self one_pos⟩ hEq
+    ⟨0, Metric.mem_ball_self one_pos⟩ fun _ hz => hEq _ (by simpa using hz)
 
 /-- Two complex-differentiable functions on `{z : ℂ | 1 - z ∈ Complex.slitPlane}` that agree on
 a nonempty open set `U` agree throughout `{z : ℂ | 1 - z ∈ Complex.slitPlane}`. -/
@@ -188,14 +188,14 @@ theorem DifferentiableOn.eqOn_one_sub_slitPlane_of_eqOn_open {f g : ℂ → E}
   exact fun z hz => ι.injective (hιfg hz)
 
 /-- Two complex-differentiable functions on `{z : ℂ | 1 - z ∈ Complex.slitPlane}` that agree on
-`Metric.ball 0 1` agree throughout `{z : ℂ | 1 - z ∈ Complex.slitPlane}`. -/
+the open unit disk `{ζ : ℂ | ‖ζ‖ < 1}` agree throughout `{z : ℂ | 1 - z ∈ Complex.slitPlane}`. -/
 theorem DifferentiableOn.eqOn_one_sub_slitPlane_of_eqOn_ball {f g : ℂ → E}
     (hf : DifferentiableOn ℂ f {z : ℂ | 1 - z ∈ Complex.slitPlane})
     (hg : DifferentiableOn ℂ g {z : ℂ | 1 - z ∈ Complex.slitPlane})
-    (hEq : Set.EqOn f g (Metric.ball 0 1)) :
+    (hEq : ∀ ζ, ‖ζ‖ < 1 → f ζ = g ζ) :
     Set.EqOn f g {z : ℂ | 1 - z ∈ Complex.slitPlane} :=
   hf.eqOn_one_sub_slitPlane_of_eqOn_open hg Metric.isOpen_ball
-    ⟨0, Metric.mem_ball_self one_pos⟩ hEq
+    ⟨0, Metric.mem_ball_self one_pos⟩ fun _ hz => hEq _ (by simpa using hz)
 
 /-- Two holomorphic functions on `ℂ \ (-ℕ)` (`{w : ℂ | ∀ n : ℕ, w ≠ -(n : ℂ)}`) that agree on
 the open right half-plane `{w : ℂ | 0 < w.re}` agree throughout `ℂ \ (-ℕ)`. -/

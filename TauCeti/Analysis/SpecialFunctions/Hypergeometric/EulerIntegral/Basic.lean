@@ -332,12 +332,10 @@ theorem eulerIntegral_eq_sub_mul_add_mul (a : ℂ) {b c z : ℂ}
     (analyticOnNhd_const.mul (analyticOnNhd_eulerIntegral_right a hb hbc1)).add
       (analyticOnNhd_const.mul (analyticOnNhd_eulerIntegral_right (a + 1) hb hbc1))
   refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
-  have hζ' : ‖ζ‖ < 1 := by simpa using hζ
-  dsimp only
-  rw [← regularizedGaussHGFun_eq_eulerIntegral a hb hbc hζ',
-    ← regularizedGaussHGFun_eq_eulerIntegral a hb hbc1 hζ',
-    ← regularizedGaussHGFun_eq_eulerIntegral (a + 1) hb hbc1 hζ',
-    regularizedGaussHGFun_eq_sub_mul_add_mul a b c hζ']
+  rw [← regularizedGaussHGFun_eq_eulerIntegral a hb hbc hζ,
+    ← regularizedGaussHGFun_eq_eulerIntegral a hb hbc1 hζ,
+    ← regularizedGaussHGFun_eq_eulerIntegral (a + 1) hb hbc1 hζ,
+    regularizedGaussHGFun_eq_sub_mul_add_mul a b c hζ]
 
 /-- **Contiguous relation in `b`** (DLMF 15.5.16_5) for Euler's integral on the cut plane:
 when `0 < b.re`, `(b + 1).re < c.re`, and `1 - z ∈ slitPlane`, `eulerIntegral a b c z =`
@@ -357,12 +355,10 @@ theorem eulerIntegral_eq_eulerIntegral_sub_mul_mul (a : ℂ) {b c z : ℂ}
       ((analyticOnNhd_const.mul analyticOnNhd_id).mul
         (analyticOnNhd_eulerIntegral_right (a + 1) hb1 hbc1))
   refine hL.eqOn_one_sub_slitPlane_of_eqOn_ball hR (fun ζ hζ => ?_) hz
-  have hζ' : ‖ζ‖ < 1 := by simpa using hζ
-  dsimp only
-  rw [← regularizedGaussHGFun_eq_eulerIntegral a hb hbc0 hζ',
-    ← regularizedGaussHGFun_eq_eulerIntegral a hb1 hbc hζ',
-    ← regularizedGaussHGFun_eq_eulerIntegral (a + 1) hb1 hbc1 hζ',
-    regularizedGaussHGFun_eq_regularizedGaussHGFun_sub_mul_mul a b c hζ']
+  rw [← regularizedGaussHGFun_eq_eulerIntegral a hb hbc0 hζ,
+    ← regularizedGaussHGFun_eq_eulerIntegral a hb1 hbc hζ,
+    ← regularizedGaussHGFun_eq_eulerIntegral (a + 1) hb1 hbc1 hζ,
+    regularizedGaussHGFun_eq_regularizedGaussHGFun_sub_mul_mul a b c hζ]
 
 /-- At `z = 1`, Euler's normalized integral reduces to Euler's Beta integral when `0 < b.re` and
 `(a + b).re < c.re`. -/
