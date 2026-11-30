@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 public import TauCeti.NumberTheory.ArtinRepresentation.Basic
 
 import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.LinearAlgebra.End.FiniteOrder
 
 /-!
 # The Artin field of an Artin representation
@@ -51,8 +50,8 @@ character table.
 * `TauCeti.ArtinRep.finrank_artinField`: its degree is the order of the image of `ρ`.
 * `TauCeti.ArtinRep.artinField_le_iff`: an intermediate field contains the Artin field exactly
   when its fixing subgroup lies in the kernel of `ρ`.
-* `TauCeti.ArtinRep.mem_ker_iff_character_eq`, `TauCeti.ArtinRep.mem_artinField_iff_character`:
-  the kernel, hence the Artin field, is determined by the character.
+* `TauCeti.ArtinRep.mem_artinField_iff_character`: the Artin field is determined by the
+  character.
 
 ## References
 
@@ -109,6 +108,9 @@ the separable closure with the field fixed by the normal subgroup `ρ.ker`. -/
 instance instIsGaloisArtinField (ρ : ArtinRep F V) : IsGalois F ρ.artinField where
   to_isSeparable := (le_separableClosure_iff F _ _).mp ρ.artinField_le_separableClosure
   to_normal := by
+    -- `ρ.ker` is a subgroup of `Field.absoluteGaloisGroup F`, a def that instance search does not
+    -- unfold to `Gal(AlgebraicClosure F/F)`; so `IntermediateField.normal_fixedField` is not found
+    -- automatically, and the ambient extension and the instance `ρ.normal_ker` are passed by hand.
     have : Normal F
         (IntermediateField.fixedField ρ.ker : IntermediateField F (AlgebraicClosure F)) :=
       IntermediateField.normal_fixedField (K := F) (M := AlgebraicClosure F) ρ.ker
@@ -139,19 +141,7 @@ theorem artinField_trivial : (trivial F V).artinField = ⊥ :=
     rw [ker_trivial]
     exact le_top
 
-/-! ### The kernel and the Artin field from the character -/
-
-/-- **The kernel of an Artin representation is read off its character**: `g` acts trivially
-exactly when the character takes at `g` its value at the identity, the dimension. The operator
-`ρ g` has finite order, a power of it being `ρ` of an element of the finite-index kernel. -/
-theorem mem_ker_iff_character_eq (ρ : ArtinRep F V) {g : Field.absoluteGaloisGroup F} :
-    g ∈ ρ.ker ↔ ρ.character g = ρ.character 1 := by
-  have hpow : (ρ g : V →ₗ[ℂ] V) ^ ρ.ker.index = 1 := by
-    rw [← ContinuousLinearMap.toLinearMap_pow, ← map_pow,
-      mem_ker.mp (Subgroup.pow_index_mem ρ.ker g), ContinuousLinearMap.toLinearMap_one]
-  rw [mem_ker, ContRepresentation.character_one, character_apply,
-    Module.End.trace_eq_finrank_iff Subgroup.index_ne_zero_of_finite hpow,
-    ← ContinuousLinearMap.toLinearMap_one, ContinuousLinearMap.coe_inj]
+/-! ### The Artin field from the character -/
 
 /-- **The Artin field is read off the character**: it is the separable part of the field fixed by
 the elements at which the character takes its value at the identity. -/
