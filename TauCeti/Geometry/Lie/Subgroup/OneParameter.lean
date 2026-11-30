@@ -12,6 +12,7 @@ import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Kronecker
 import TauCeti.Geometry.Lie.Exponential.Trotter
+import TauCeti.Topology.Separation.TypeTags
 
 /-!
 # Closed one-parameter subgroups
@@ -33,23 +34,23 @@ In a compact connected commutative Lie group, `exp (ξ)` is a topological genera
 of `ξ` by Kronecker's theorem (`TauCeti.closedZpowers_lieExp_eq_top_iff`), and the cyclic
 subgroup it generates lies in `T_ξ`. Hence **the `ξ` with `T_ξ = G` are dense in `𝔤`**
 (`TauCeti.Lie.dense_setOf_closedOneParameterSubgroup_eq_top`): a generic one-parameter subgroup of
-a torus is dense in it. Conversely, every torus `T` of a Lie group is the closed one-parameter
-subgroup of an element of its Lie algebra
-(`TauCeti.Lie.IsTorus.exists_closedOneParameterSubgroup_eq`): a topological generator of `T`
-(`TauCeti.Lie.IsTorus.exists_closedZpowers_eq`) is the exponential of some `μ ∈ Lie(T)`, and then
-`T_μ = T`.
+a torus is dense in it.
 
 Inside the Lie algebra `𝔱` of a torus `T ≤ G`, for an arbitrary Lie group `G`, such generators are
 generic as well: the `X ∈ 𝔱` with `exp X` a topological generator of `T`, and hence those with
 `T_X = T`, are dense in `𝔱` (`TauCeti.Lie.IsTorus.dense_setOf_closedZpowers_lieExp_eq`,
 `TauCeti.Lie.IsTorus.dense_setOf_closedOneParameterSubgroup_eq`). The exponential restricts to a
-continuous homomorphism from `𝔱` onto the compact group `T`, which is open by the open mapping
-theorem for σ-compact groups, and it pulls the dense set of topological generators of `T` back to
-a dense subset of `𝔱`.
+continuous homomorphism from `𝔱` onto the compact group `T`
+(`TauCeti.Lie.IsTorus.lieExpAddMonoidHom`), which is open by the open mapping theorem for
+σ-compact groups, and it pulls the dense set of topological generators of `T` back to a dense
+subset of `𝔱`. In particular every torus `T` of a Lie group is the closed one-parameter subgroup
+of an element of its Lie algebra (`TauCeti.Lie.IsTorus.exists_closedOneParameterSubgroup_eq`).
 
 ## Main definitions
 
 * `TauCeti.Lie.closedOneParameterSubgroup ξ`: the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}`.
+* `TauCeti.Lie.IsTorus.lieExpAddMonoidHom`: the exponential of a torus `T`, as a homomorphism from
+  `𝔱` onto `T` written additively.
 
 ## Main results
 
@@ -62,11 +63,14 @@ a dense subset of `𝔱`.
 * `TauCeti.Lie.closedOneParameterSubgroup_smul`: `T_{c ξ} = T_ξ` for `c ≠ 0`.
 * `TauCeti.Lie.dense_setOf_closedOneParameterSubgroup_eq_top`: in a compact connected commutative
   Lie group, the `ξ` with `T_ξ = G` are dense.
-* `TauCeti.Lie.IsTorus.exists_closedOneParameterSubgroup_eq`: every torus is `T_μ` for some `μ`.
+* `TauCeti.Lie.IsTorus.lieExpAddMonoidHom_surjective` and
+  `TauCeti.Lie.IsTorus.continuous_lieExpAddMonoidHom`: the exponential of a torus is a continuous
+  surjective homomorphism `𝔱 → T`.
 * `TauCeti.Lie.IsTorus.dense_setOf_closedZpowers_lieExp_eq`: for a torus `T`, the `X ∈ 𝔱` with
   `exp X` a topological generator of `T` are dense in `𝔱`.
 * `TauCeti.Lie.IsTorus.dense_setOf_closedOneParameterSubgroup_eq`: for a torus `T`, the `X ∈ 𝔱`
   with `T_X = T` are dense in `𝔱`.
+* `TauCeti.Lie.IsTorus.exists_closedOneParameterSubgroup_eq`: every torus is `T_μ` for some `μ`.
 
 ## References
 
@@ -231,18 +235,53 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
 variable (I) in
-/-- **Every torus is the closed one-parameter subgroup of an element of its Lie algebra.** For a
-torus `T ≤ G` there is `μ ∈ 𝔤` with `T_μ = T`: the closure of `{exp (t μ) | t ∈ ℝ}` is `T`. -/
-theorem IsTorus.exists_closedOneParameterSubgroup_eq {T : Subgroup G} (hT : IsTorus T) :
-    ∃ μ : GroupLieAlgebra I G, closedOneParameterSubgroup μ = T := by
-  -- A topological generator `exp X` of `T`, with `X ∈ Lie(T)`, gives `μ = X` at the identity.
-  obtain ⟨t, htT, ht⟩ := hT.exists_closedZpowers_eq I
-  obtain ⟨X, hX, rfl⟩ := (Set.ext_iff.1 (hT.image_lieExp_lieSubalgebraOfSubgroup (I := I)) t).2 htT
-  rw [lieExp_eq_mulInvariantExp] at ht
-  refine ⟨_, le_antisymm ((closedOneParameterSubgroup_le hT.isClosed).2 fun s ↦ ?_)
-    (ht ▸ closedZpowers_mulInvariantExp_le _)⟩
-  rw [← map_smul, ← lieExp_eq_mulInvariantExp]
-  exact (mem_lieSubalgebraOfSubgroup hT.isClosed).1 hX s
+/-- The exponential of a torus `T ≤ G`, as a homomorphism from the additive group of its Lie
+algebra `𝔱` to `T` written additively. The ambient group `G` need not be commutative. -/
+def IsTorus.lieExpAddMonoidHom {T : Subgroup G} (hT : IsTorus T) :
+    (lieSubalgebraOfSubgroup (I := I) T).toSubmodule →+ Additive T where
+  toFun X := Additive.ofMul
+    ⟨lieExp (I := I) (X : LeftInvariantDerivation I G),
+      lieExp_mem_of_mem_lieSubalgebraOfSubgroup hT.isClosed X.property⟩
+  map_zero' := by simp [lieExp_zero]
+  map_add' X Y := by
+    have := hT.isMulCommutative
+    rw [← ofMul_mul]
+    congr 1
+    exact Subtype.ext (lieExp_add_of_commute fun t ↦ Subtype.ext_iff.1
+      (IsMulCommutative.is_comm.comm
+        (⟨_, lieExp_mem_of_mem_lieSubalgebraOfSubgroup hT.isClosed (t • X).property⟩ : T)
+        ⟨_, lieExp_mem_of_mem_lieSubalgebraOfSubgroup hT.isClosed (t • Y).property⟩))
+
+variable (I) in
+omit [IsTopologicalGroup G] in
+/-- The exponential homomorphism of a torus sends `X ∈ 𝔱` to `exp X ∈ T`. -/
+@[simp]
+theorem IsTorus.lieExpAddMonoidHom_apply {T : Subgroup G} (hT : IsTorus T)
+    (X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
+    hT.lieExpAddMonoidHom I X = Additive.ofMul
+      ⟨lieExp (I := I) (X : LeftInvariantDerivation I G),
+        lieExp_mem_of_mem_lieSubalgebraOfSubgroup hT.isClosed X.property⟩ := by
+  rw [IsTorus.lieExpAddMonoidHom]
+  rfl
+
+variable (I) in
+omit [IsTopologicalGroup G] in
+/-- The exponential homomorphism of a torus is surjective: every element of `T` is the
+exponential of an element of `𝔱`. -/
+theorem IsTorus.lieExpAddMonoidHom_surjective {T : Subgroup G} (hT : IsTorus T) :
+    Function.Surjective (hT.lieExpAddMonoidHom I) := by
+  rintro ⟨g, hg⟩
+  rw [← SetLike.mem_coe, ← hT.image_lieExp_lieSubalgebraOfSubgroup (I := I)] at hg
+  obtain ⟨X, hX, rfl⟩ := hg
+  exact ⟨⟨X, hX⟩, rfl⟩
+
+variable (I) in
+omit [IsTopologicalGroup G] in
+/-- The exponential homomorphism of a torus is continuous. -/
+theorem IsTorus.continuous_lieExpAddMonoidHom {T : Subgroup G} (hT : IsTorus T) :
+    Continuous (hT.lieExpAddMonoidHom I) :=
+  continuous_ofMul.comp
+    (((contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtypeVal).subtype_mk _)
 
 variable (I) in
 /-- **Kronecker's theorem in the Lie algebra of a torus.** For a torus `T ≤ G` with Lie algebra
@@ -255,42 +294,24 @@ theorem IsTorus.dense_setOf_closedZpowers_lieExp_eq {T : Subgroup G} (hT : IsTor
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   have := hT.isMulCommutative
   have : CompactSpace T := isCompact_iff_compactSpace.mp hT.isCompact
-  have hmem (X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
-      lieExp (I := I) (X : LeftInvariantDerivation I G) ∈ T := by
-    simpa using (mem_lieSubalgebraOfSubgroup hT.isClosed).1 X.property 1
-  -- The exponential restricts to a continuous homomorphism from `𝔱` onto the torus `T`.
-  let f : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule →+ Additive T :=
-    { toFun X := Additive.ofMul ⟨_, hmem X⟩
-      map_zero' := by simp [lieExp_zero]
-      map_add' X Y := by
-        rw [← ofMul_mul]
-        congr 1
-        exact Subtype.ext (lieExp_add_of_commute fun t ↦
-          Subtype.ext_iff.1 (IsMulCommutative.is_comm.comm (⟨_, hmem (t • X)⟩ : T)
-            ⟨_, hmem (t • Y)⟩)) }
-  have hsurj : Function.Surjective f := by
-    rintro ⟨g, hg⟩
-    rw [← SetLike.mem_coe, ← hT.image_lieExp_lieSubalgebraOfSubgroup (I := I)] at hg
-    obtain ⟨X, hX, rfl⟩ := hg
-    exact ⟨⟨X, hX⟩, rfl⟩
-  have hcont : Continuous f := continuous_ofMul.comp
-    (((contMDiff_lieExp (I := I) (G := G)).continuous.comp continuous_subtypeVal).subtype_mk _)
-  -- By the open mapping theorem it is open, so it pulls the dense set of topological generators
-  -- of `T` back to a dense subset of `𝔱`.
-  -- Mathlib has no `T2Space` instance for `Additive`.
-  have : T2Space (Additive T) := inferInstanceAs (T2Space T)
-  have hopen : IsOpenMap fun X ↦ Additive.toMul (f X) :=
-    isOpenMap_toMul.comp (f.isOpenMap_of_sigmaCompact hsurj hcont)
+  -- The exponential is a continuous homomorphism from `𝔱` onto `T`, open by the open mapping
+  -- theorem, so it pulls the dense set of topological generators of `T` back to a dense subset
+  -- of `𝔱`.
+  have hopen : IsOpenMap fun X ↦ Additive.toMul (hT.lieExpAddMonoidHom I X) :=
+    isOpenMap_toMul.comp ((hT.lieExpAddMonoidHom I).isOpenMap_of_sigmaCompact
+      (hT.lieExpAddMonoidHom_surjective I) (hT.continuous_lieExpAddMonoidHom I))
   have hgen : Dense {t : T | closedZpowers t = ⊤} := hT.elim (I := I) fun d ↦ by
     intros
     exact dense_setOfPred_closedZpowers_eq_top
       𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
   refine (hgen.preimage hopen).mono fun X hX ↦ ?_
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq, IsTorus.lieExpAddMonoidHom_apply,
+    toMul_ofMul] at hX
   -- The closed cyclic subgroup of `exp X` in the compact group `T` maps onto that in `G`.
   have h := T.subtype.map_closedZpowers continuous_subtypeVal
-    (isClosed_closedZpowers (⟨_, hmem X⟩ : T)).isCompact
-  rw [show closedZpowers (⟨_, hmem X⟩ : T) = ⊤ from hX, ← MonoidHom.range_eq_map,
-    Subgroup.range_subtype] at h
+    (isClosed_closedZpowers (⟨_, lieExp_mem_of_mem_lieSubalgebraOfSubgroup hT.isClosed
+      X.property⟩ : T)).isCompact
+  rw [hX, ← MonoidHom.range_eq_map, Subgroup.range_subtype] at h
   exact h.symm
 
 variable (I) in
@@ -309,6 +330,14 @@ theorem IsTorus.dense_setOf_closedOneParameterSubgroup_eq {T : Subgroup G} (hT :
   · refine hX.out.symm.trans_le ?_
     rw [lieExp_eq_mulInvariantExp]
     exact closedZpowers_mulInvariantExp_le _
+
+variable (I) in
+/-- **Every torus is the closed one-parameter subgroup of an element of its Lie algebra.** For a
+torus `T ≤ G` there is `μ ∈ 𝔤` with `T_μ = T`: the closure of `{exp (t μ) | t ∈ ℝ}` is `T`. -/
+theorem IsTorus.exists_closedOneParameterSubgroup_eq {T : Subgroup G} (hT : IsTorus T) :
+    ∃ μ : GroupLieAlgebra I G, closedOneParameterSubgroup μ = T := by
+  obtain ⟨X, hX⟩ := (hT.dense_setOf_closedOneParameterSubgroup_eq I).nonempty
+  exact ⟨_, hX⟩
 
 end Torus
 
