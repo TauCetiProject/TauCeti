@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.Localization.Padic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.Localization.Padic.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TopHomologySequence
 
 /-!
@@ -26,9 +26,6 @@ submodule of `Hⁿ⁺¹(G, T)` because `Hⁿ⁺¹(G, V)` is the rationalisation 
 
 ## Main results
 
-* `CategoryTheory.ShortComplex.TopShortExact.of_discreteTopology`: a short complex with a
-  topological embedding as first map, exact in the middle, with surjective second map onto a
-  discrete term and a jointly continuous action on the middle term is topologically short exact.
 * `TauCeti.ContinuousCohomology.range_delta_eq_torsion`: the image of
   `δ : Hⁿ(G, W) → Hⁿ⁺¹(G, T)` is the torsion submodule of `Hⁿ⁺¹(G, T)`.
 * `TauCeti.ContinuousCohomology.exists_delta_eq_iff_exists_pow_smul_eq_zero`: elementwise, a class
@@ -42,29 +39,7 @@ submodule of `Hⁿ⁺¹(G, T)` because `Hⁿ⁺¹(G, V)` is the rationalisation 
 
 public section
 
-open CategoryTheory TopRep Topology
-
-namespace CategoryTheory.ShortComplex.TopShortExact
-
-universe u v
-
-variable {R : Type u} [Ring R] [TopologicalSpace R] {G : Type v} [Group G] [TopologicalSpace G]
-
-/-- **Discrete quotients.** A short complex of topological representations is topologically short
-exact as soon as its first map is a topological embedding, it is exact at the middle term, its
-second map is surjective onto a discrete term and `G` acts jointly continuously on the middle term:
-every set-theoretic section of the second map is continuous. -/
-theorem of_discreteTopology {S : ShortComplex (TopRep.{v} R G)} [DiscreteTopology S.X₃]
-    (hf : IsEmbedding S.f.hom) (hexact : Function.Exact S.f.hom S.g.hom)
-    (hg : Function.Surjective S.g.hom)
-    (hρ : Continuous fun p : G × S.X₂ ↦ S.X₂.ρ p.1 p.2) : S.TopShortExact where
-  isEmbedding_f := hf
-  exact := hexact
-  exists_continuous_section :=
-    ⟨Function.surjInv hg, continuous_of_discreteTopology, Function.surjInv_eq hg⟩
-  continuous_ρ₂ := hρ
-
-end CategoryTheory.ShortComplex.TopShortExact
+open CategoryTheory TopRep
 
 namespace TauCeti.ContinuousCohomology
 

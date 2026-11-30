@@ -71,6 +71,9 @@ in `ShortExact.lean`.
 * `CategoryTheory.ShortComplex.TopShortExact.of_compactSpace`: a short complex with profinite
   middle term, Hausdorff last term, an embedding as first map, a surjective second map, exact in
   the middle, and a jointly continuous action on the middle term, is topologically short exact.
+* `CategoryTheory.ShortComplex.TopShortExact.of_discreteTopology`: a short complex with an
+  embedding as first map, exact in the middle, with surjective second map onto a discrete term and
+  a jointly continuous action on the middle term, is topologically short exact.
 * `TauCeti.ContCohomology.DiscreteShortExact.topShortExact`: a short exact sequence of discrete
   modules, with a continuous action on the middle term, is topologically short exact.
 * `TauCeti.ContCohomology.DiscreteShortExact.continuousCochainsShortExact_f_injective`,
@@ -368,6 +371,21 @@ theorem of_compactSpace {S : ShortComplex (TopRep.{v} R G)} [CompactSpace S.X₂
     exact ⟨s, hs, hgs⟩
   continuous_ρ₂ := hρ
 
+omit [IsTopologicalGroup G] in
+/-- **Discrete quotients.** A short complex of topological representations is topologically short
+exact as soon as its first map is a topological embedding, it is exact at the middle term, its
+second map is surjective onto a discrete term and `G` acts jointly continuously on the middle term:
+every set-theoretic section of the second map is continuous. -/
+theorem of_discreteTopology {S : ShortComplex (TopRep.{v} R G)} [DiscreteTopology S.X₃]
+    (hf : IsEmbedding S.f.hom) (hexact : Function.Exact S.f.hom S.g.hom)
+    (hg : Function.Surjective S.g.hom)
+    (hρ : Continuous fun p : G × S.X₂ ↦ S.X₂.ρ p.1 p.2) : S.TopShortExact where
+  isEmbedding_f := hf
+  exact := hexact
+  exists_continuous_section :=
+    ⟨Function.surjInv hg, continuous_of_discreteTopology, Function.surjInv_eq hg⟩
+  continuous_ρ₂ := hρ
+
 variable {S : ShortComplex (TopRep.{v} R G)} (hS : S.TopShortExact)
 include hS
 
@@ -575,18 +593,13 @@ omit [IsTopologicalGroup G] in
 /-- **A short exact sequence of discrete modules is topologically short exact** when `G` acts
 continuously on the middle term: an injection of discrete spaces is an embedding, and every
 set-theoretic section of `B → C` is continuous because `C` is discrete. -/
-theorem topShortExact [ContinuousSMul G B] : S.toShortComplex.TopShortExact where
-  isEmbedding_f := (IsClosedEmbedding.of_continuous_injective_isClosedMap
-    continuous_of_discreteTopology S.incl_injective fun _ _ ↦ isClosed_discrete _).isEmbedding
-  -- The remaining fields hold by unfolding `toShortComplex`, `ofDiscreteModuleMap` and
-  -- `ofDiscreteModule`: the objects are `B` and `C`, the maps are `S.incl` and `S.proj` on
-  -- elements, and `X₂.ρ` is the given action (`toShortComplex_g_hom_apply`,
-  -- `toShortComplex_X₂_ρ_apply`). Those rfl lemmas are stated for elements of `B` and do not
-  -- match elements of `S.toShortComplex.X₂` syntactically, so the fields are given as terms.
-  exact := S.exact
-  exists_continuous_section := ⟨Function.surjInv S.proj_surjective,
-    continuous_of_discreteTopology (α := C), Function.surjInv_eq S.proj_surjective⟩
-  continuous_ρ₂ := continuous_smul (M := G) (X := B)
+theorem topShortExact [ContinuousSMul G B] : S.toShortComplex.TopShortExact :=
+  -- The last term of `toShortComplex` is `C` with its own topology, by unfolding.
+  haveI : DiscreteTopology S.toShortComplex.X₃ := ‹DiscreteTopology C›
+  CategoryTheory.ShortComplex.TopShortExact.of_discreteTopology
+    (IsClosedEmbedding.of_continuous_injective_isClosedMap continuous_of_discreteTopology
+      S.incl_injective fun _ _ ↦ isClosed_discrete _).isEmbedding
+    S.exact S.proj_surjective (continuous_smul (M := G) (X := B))
 
 /-- **Continuous cochains lift along `B → C` in every degree.** For a locally compact group `G`
 acting continuously on the discrete module `B`, every homogeneous continuous `n`-cochain with
