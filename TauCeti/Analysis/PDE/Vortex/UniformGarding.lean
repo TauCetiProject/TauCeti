@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.PDE.Vortex.Flux.Basic
 import TauCeti.Analysis.PDE.Vortex.ScalarEquation
 import TauCeti.Analysis.Sobolev.Ladyzhenskaya
@@ -128,7 +127,8 @@ theorem integral_norm_covariantDerivative_sq_add_le_of_tendsto_sectionValue_mul_
   set s : ℂ → ℝ := fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)
   have hsi : Integrable (fun z ↦ 1 - s z) :=
     integrable_one_sub_normSq volume (hxi 2) (hxi 3) hsol hlim
-  rw [integral_norm_covariantDerivative_sq_add_eq volume hx hsol hlim]
+  rw [integral_norm_covariantDerivative_sq_add_eq volume ((hxi 0).differentiable (by simp))
+    ((hxi 1).differentiable (by simp)) (hxi 2) (hxi 3) hsol hlim]
   calc ∫ z, (1 - s z) * s z / 8
       ≤ ∫ z, (1 - s z) / 8 := by
         refine integral_mono_of_nonneg (ae_of_all _ fun z ↦ ?_) (hsi.div_const 8)
@@ -375,32 +375,13 @@ theorem integral_gaugeFixedGradientDensity_fun_smul_le_of_tendsto_sectionValue_m
   set v : ℂ → EuclideanSpace ℝ (Fin 4) := fun t ↦ w t • y t
   have hv : ContDiff ℝ 2 v := hw.smul hy
   have hvc : HasCompactSupport v := hyc.smul_left (f := w)
-  have hx₁ : ContDiff ℝ 1 x := hx.of_le (by norm_num)
   have hG := integral_gaugeFixedGradientDensity_le_of_tendsto_sectionValue_mul_inv_pow hx hsol
     hframe hv hvc
-  have hLy : Continuous (gaugeFixedOperator x y) :=
-    continuous_gaugeFixedOperator hx₁.continuous (hy.of_le (by norm_num))
-  have hLyc : HasCompactSupport (gaugeFixedOperator x y) := hasCompactSupport_gaugeFixedOperator hyc
-  have hwy := hw.continuous.integrable_sq_mul_norm_sq_of_hasCompactSupport (μ := volume)
-    hy.continuous hyc
-  have hwL := hw.continuous.integrable_sq_mul_norm_sq_of_hasCompactSupport (μ := volume) hLy hLyc
   have hnv : ∫ z, ‖v z‖ ^ 2 = ∫ z, w z ^ 2 * ‖y z‖ ^ 2 := by
     congr 1 with z
     simp [v, norm_smul, mul_pow]
-  -- Pointwise, `|L_x (w y)|² ≤ 2 w² |L_x y|² + 2 c² w² |y|²` by the Leibniz rule.
-  have hL : ∫ z, ‖gaugeFixedOperator x v z‖ ^ 2 ≤
-      2 * (∫ z, w z ^ 2 * ‖gaugeFixedOperator x y z‖ ^ 2) +
-        2 * c ^ 2 * ∫ z, w z ^ 2 * ‖y z‖ ^ 2 := by
-    rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hwL.const_mul _)
-      (hwy.const_mul _)]
-    refine integral_mono ((continuous_gaugeFixedOperator hx₁.continuous
-      (hv.of_le (by norm_num))).integrable_norm_sq_of_hasCompactSupport
-        (hasCompactSupport_gaugeFixedOperator hvc)) ((hwL.const_mul _).add (hwy.const_mul _))
-      fun z ↦ ?_
-    refine (norm_sq_gaugeFixedOperator_fun_smul_le x (hw.differentiable (by norm_num) z)
-      (hy.differentiable (by norm_num) z)).trans ?_
-    have := mul_le_mul_of_nonneg_right (hdw z) (sq_nonneg ‖y z‖)
-    nlinarith
+  have hL := integral_norm_sq_gaugeFixedOperator_fun_smul_le (μ := volume) hx.continuous hw hdw
+    hy hyc
   have hI : 0 ≤ ∫ z, w z ^ 2 * ‖y z‖ ^ 2 := integral_nonneg fun z ↦ by positivity
   rw [hnv] at hG
   nlinarith

@@ -162,23 +162,22 @@ theorem integrable_covariantDerivative_norm_sq
 `|α| → 1` at infinity, `∫ (|∇₁ α|² + |∇₂ α|²) = ∫ (1 - |α|²) |α|² / 8`, where `∇ = d + a` is the
 covariant derivative of the section `α`. This is the integrated covariant Bochner identity
 `laplacian_normSq_of_equation_eq_zero`, whose Laplacian term integrates to zero. -/
-theorem integral_norm_covariantDerivative_sq_add_eq (hx : ContDiff ℝ 2 x)
+theorem integral_norm_covariantDerivative_sq_add_eq
+    (hb₁ : Differentiable ℝ (fun w ↦ x w 0))
+    (hb₂ : Differentiable ℝ (fun w ↦ x w 1))
+    (hp : ContDiff ℝ 2 (fun w ↦ x w 2)) (hq : ContDiff ℝ 2 (fun w ↦ x w 3))
     (hsol : ∀ z, equation x z = 0)
     (hlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) :
     ∫ z, (‖covariantDerivative x z 1‖ ^ 2 + ‖covariantDerivative x z I‖ ^ 2) ∂μ =
       ∫ z, (1 - 4 * (x z 2 ^ 2 + x z 3 ^ 2)) * (4 * (x z 2 ^ 2 + x z 3 ^ 2)) / 8 ∂μ := by
-  have hxi (i : Fin 4) : ContDiff ℝ 2 fun w ↦ x w i := (contDiff_piLp 2).1 hx i
   set s : ℂ → ℝ := fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)
-  have hs : ContDiff ℝ 2 s := contDiff_normSq (hxi 2) (hxi 3)
-  have hs1 (z : ℂ) : s z ≤ 1 := normSq_le_one_of_tendsto (hxi 2) (hxi 3) hsol hlim z
-  have hsi : Integrable (fun z ↦ 1 - s z) μ :=
-    integrable_one_sub_normSq μ (hxi 2) (hxi 3) hsol hlim
-  have hK := integrable_covariantDerivative_norm_sq μ ((hxi 0).differentiable (by simp))
-    ((hxi 1).differentiable (by simp)) (hxi 2) (hxi 3) hsol hlim
+  have hs : ContDiff ℝ 2 s := contDiff_normSq hp hq
+  have hs1 (z : ℂ) : s z ≤ 1 := normSq_le_one_of_tendsto hp hq hsol hlim z
+  have hsi : Integrable (fun z ↦ 1 - s z) μ := integrable_one_sub_normSq μ hp hq hsol hlim
+  have hK := integrable_covariantDerivative_norm_sq μ hb₁ hb₂ hp hq hsol hlim
   -- The covariant Bochner identity `Δ s = 2 K - (1 - s) s / 4`.
-  have hid (z : ℂ) := laplacian_normSq_of_equation_eq_zero
-    (((hxi 0).differentiable (by simp)) z) (((hxi 1).differentiable (by simp)) z)
-    (hxi 2).contDiffAt (hxi 3).contDiffAt (Eventually.of_forall hsol)
+  have hid (z : ℂ) := laplacian_normSq_of_equation_eq_zero (hb₁ z) (hb₂ z)
+    hp.contDiffAt hq.contDiffAt (Eventually.of_forall hsol)
   have hprod : Integrable (fun z ↦ (1 - s z) * s z / 8) μ := by
     refine (hsi.div_const 8).mono' ((continuous_const.sub hs.continuous).mul
       hs.continuous |>.div_const 8 |>.aestronglyMeasurable) (ae_of_all _ fun z ↦ ?_)
