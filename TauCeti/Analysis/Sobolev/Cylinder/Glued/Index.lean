@@ -815,9 +815,9 @@ variable {S₁' S₂' : Type*} [NormedAddCommGroup S₁'] [NormedSpace ℝ S₁'
   {κ₁ : S₁ →L[ℝ] S₁'} {κ₂ : S₂ →L[ℝ] S₂'} {R : ℝ}
 
 /-- **Enlarging the stabilizers of the glued operator.** If the stabilizers factor as
-`ιᵢ = ιᵢ' ∘ κᵢ`, then for every operator `D` the operator `(ξ, σ) ↦ D ξ + j_R' σ` stabilized by
-the glued stabilizer of `ι₁'` and `ι₂'` takes the value of `(ξ, σ) ↦ D ξ + j_R σ` at
-`(ξ, (κ₁ σ₁, κ₂ σ₂))`. -/
+`ιᵢ = ιᵢ' ∘ κᵢ`, then for every operator `D` the operator `(ξ, σ') ↦ D ξ + j_R' σ'` stabilized
+by the glued stabilizer of `ι₁'` and `ι₂'` takes at `(ξ, (κ₁ σ₁, κ₂ σ₂))` the value that
+`(ξ, σ) ↦ D ξ + j_R σ` takes at `(ξ, (σ₁, σ₂))`. -/
 theorem coprod_gluedStabilizer_prodMap_apply (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l)
     (hκ₂ : ∀ l, ι₂' (κ₂ l) = ι₂ l) (D : H1 V →L[ℝ] Lp W 2 stripMeasure)
     (x : H1 V × (S₁ × S₂)) :
@@ -863,7 +863,8 @@ theorem gluingKerMap_kerCoprodMap (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l)
     ContinuousLinearMap.coe_coe]
   simp only [neckPreglue_prodMap_prodMap, coprod_gluedStabilizer_prodMap_apply hκ₁ hκ₂,
     ContinuousLinearMap.comp_apply, ← map_sub]
-  rfl
+  simp only [ContinuousLinearMap.coe_prodMap', LinearMap.prodMap_apply, Prod.map_apply',
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.id_apply, Prod.mk.eta]
 
 /-- Along the enlarged right inverse `(id × (κ₁ × κ₂)) ∘ Q`, the gluing map changes the stabilizer
 components of its argument only by elements of the images of `κ₁` and `κ₂`. -/
