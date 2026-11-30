@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.Etale.DisjointCover
 public import Mathlib.Algebra.Category.Grp.AB
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
-public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
+public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.DisjointSections
 import Mathlib.AlgebraicGeometry.OpenImmersion
 import Mathlib.AlgebraicGeometry.Morphisms.Etale
@@ -38,16 +37,6 @@ namespace AlgebraicGeometry.Scheme.Etale
 universe u
 
 variable {S : Scheme.{u}}
-
-/-- The abelian small étale sheaf category admits `u`-small Ext groups for a scheme in
-universe `u`. -/
-theorem hasExtSmallEtale (S : Scheme.{u}) :
-    HasExt.{u} (Sheaf (smallEtaleTopology S) AddCommGrpCat.{u}) :=
-  have h : IsGrothendieckAbelian.{u} (Sheaf (smallEtaleTopology S) AddCommGrpCat.{u}) :=
-    Scheme.isGrothendieckAbelian_sheaf_smallEtaleTopology S AddCommGrpCat.{u}
-  @hasExt_of_enoughInjectives _ _ _ h.locallySmall (by infer_instance)
-
-attribute [local instance] hasExtSmallEtale
 
 /-- Every positive cohomology class on an affine object of the small étale site
 is killed by one surjective étale map with affine source. -/
