@@ -46,10 +46,13 @@ of `Q` over the module `TauCeti.TypeDAStructure.boxModule` of `P`) lives on the 
 
 If the operations of `Q` vanish from some arity on as well, so do those of `P ⊠ Q`
 (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt`), so that it can be paired again. For a
-type `D` structure `N` over `C`, the type `D` structures `(P ⊠ Q) ⊠ N` and `P ⊠ (Q ⊠ N)` then have
-the same coefficients (`TauCeti.TypeDAStructure.boxCoeff_boxTypeDA`): both are read off the box
-tensor differential of `B` with them, which is the box tensor differential of `(B ⊠ P) ⊠ Q` with
-`N` by the associativities with type `A` modules.
+type `D` structure `N` over `C`, bounded or not, the box tensor differential of `M ⊠ (P ⊠ Q)` with
+`N` is that of `(M ⊠ P) ⊠ Q` with `N`
+(`TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_boxTypeDA`). When `N` is bounded or the
+operations of `Q` vanish from some arity on, the type `D` structures `(P ⊠ Q) ⊠ N` and
+`P ⊠ (Q ⊠ N)` therefore have the same coefficients (`TauCeti.TypeDAStructure.boxCoeff_boxTypeDA`):
+both are read off the box tensor differential of `B` with them, which is the box tensor differential
+of `(B ⊠ P) ⊠ Q` with `N` by the associativities with type `A` modules.
 
 ## Main definitions
 
@@ -490,53 +493,64 @@ variable {U : Type*} {ιC : U → C} {X : Type*} [Fintype X] [DecidableEq X]
   [SMulCommClass R Bᵐᵒᵖ M] [IsScalarTower R Bᵐᵒᵖ M] {dM : M →ₗ[R] M}
 
 /-- **Associativity `(M ⊠ (P ⊠ Q)) ⊠ N = ((M ⊠ P) ⊠ Q) ⊠ N`.** For a differential right
-`B`-module `M`, type `DA` bimodules `^B P_A` and `^A Q_C` whose operations vanish from some arity
-on, and a type `D` structure `N` over `C`, the box tensor differential of the type `A` module
+`B`-module `M`, type `DA` bimodules `^B P_A` and `^A Q_C`, the operations of `P` vanishing from some
+arity on, and a type `D` structure `N` over `C`, the box tensor differential of the type `A` module
 `M ⊠ (P ⊠ Q)` with `N` is that of `(M ⊠ P) ⊠ Q` with `N`, under the identification of the row
-vectors `X → Y × Z → M` with the row vectors `X → Z → Y → M`. -/
+vectors `X → Y × Z → M` with the row vectors `X → Z → Y → M`. The operations of the two matrix
+modules along `δ` correspond under this identification, so their sums do too, finite or not. -/
 theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
     (hM : IsUngradedDGRightModule dB dM) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
-    (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (φ : X → Y × Z → M) (x : X) (y : Y) (z : Z) :
+    (φ : X → Y × Z → M) (x : X) (y : Y) (z : Z) :
     N.typeABoxDifferential ((P.boxTypeDA Q hdB hP).boxModule hM) φ x (y, z) =
       N.typeABoxDifferential (Q.typeABoxModule (P.boxModule hM)
         (P.boxModule_act_eventually_eq_zero hM hP)) (fun u z y => φ u (y, z)) x z y := by
-  -- Both modules have no operations from some arity `K` on.
-  obtain ⟨K, hact⟩ := (P.boxTypeDA Q hdB hP).boxModule_act_eventually_eq_zero hM
-    (P.boxTypeDA_coeff_eventually_eq_zero Q hdB hP hQ)
-  have hact' : ∀ k, K ≤ k → (Q.typeABoxModule (P.boxModule hM)
-      (P.boxModule_act_eventually_eq_zero hM hP)).act k = 0 :=
-    fun k hk => MultilinearMap.ext fun c => LinearMap.ext fun ψ => funext fun z => funext
-      fun y => by
-        rw [P.typeABoxModule_boxModule_act_apply Q hdB hM hP, hact k hk]
-        simp only [zero_apply, LinearMap.zero_apply, Pi.zero_apply]
-  rw [N.typeABoxDifferential_apply_eq_sum_of_act_eq_zero _ hact,
-    N.typeABoxDifferential_apply_eq_sum_of_act_eq_zero _ hact']
-  simp only [Finset.sum_apply]
-  refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun w _ => ?_
-  split_ifs
-  · rw [P.typeABoxModule_boxModule_act_apply Q hdB hM hP]
-  · rfl
+  -- The identification of the row vectors, `ψ ↦ fun u (y, z) => ψ u z y`; `he` and `he'` unfold
+  -- it and its inverse by definition.
+  let e : (X → Z → Y → M) ≃ₗ[R] X → Y × Z → M := LinearEquiv.piCongrRight fun _ =>
+    (LinearEquiv.curry R M Z Y).symm.trans (LinearEquiv.funCongrLeft R M (Equiv.prodComm Y Z))
+  have he (ψ : X → Z → Y → M) (u : X) (p : Y × Z) : e ψ u p = ψ u p.2 p.1 := rfl
+  have he' (ψ : X → Y × Z → M) : e.symm ψ = fun u z y => ψ u (y, z) := rfl
+  have hact (n : ℕ) : ((P.boxTypeDA Q hdB hP).boxModule hM).matrixAct X n (fun _ => N.coeff) =
+      LinearEquiv.arrowCongr e e ((Q.typeABoxModule (P.boxModule hM)
+        (P.boxModule_act_eventually_eq_zero hM hP)).matrixAct X n fun _ => N.coeff) := by
+    refine LinearMap.ext fun ψ => funext fun u => funext fun p => ?_
+    rw [LinearEquiv.arrowCongr_apply, he, he', UngradedAInfinityRightModule.matrixAct_apply,
+      UngradedAInfinityRightModule.matrixAct_apply]
+    simp only [Finset.sum_apply]
+    refine Finset.sum_congr rfl fun w _ => ?_
+    split_ifs
+    · rw [P.typeABoxModule_boxModule_act_apply Q hdB hM hP]
+    · simp only [Pi.zero_apply]
+  have key : N.typeABoxDifferential ((P.boxTypeDA Q hdB hP).boxModule hM) =
+      LinearEquiv.arrowCongr e e (N.typeABoxDifferential (Q.typeABoxModule (P.boxModule hM)
+        (P.boxModule_act_eventually_eq_zero hM hP))) := by
+    simp only [TypeDStructure.typeABoxDifferential_def,
+      UngradedAInfinityRightModule.twistedDifferential_def, UngradedAInfinityRightModule.matrix_act,
+      hact]
+    exact ((LinearEquiv.arrowCongr e e).toAddEquiv.map_finsum _).symm
+  rw [key, LinearEquiv.arrowCongr_apply, he, he']
 
 /-- **Associativity `(P ⊠ Q) ⊠ N = P ⊠ (Q ⊠ N)`.** For type `DA` bimodules `^B P_A` and `^A Q_C`
-whose operations vanish from some arity on and a type `D` structure `N` over `C`, the coefficient
-of the type `D` structure `(P ⊠ Q) ⊠ N` from `(y ⊗ z) ⊗ x` to `(y' ⊗ z') ⊗ x'` is that of
-`P ⊠ (Q ⊠ N)` from `y ⊗ (z ⊗ x)` to `y' ⊗ (z' ⊗ x')`. Both are read on the unit rows of the box
-tensor differential of `B` with them, which is that of the type `A` module `(B ⊠ P) ⊠ Q` with
-`N`. -/
+and a type `D` structure `N` over `C`, the operations of `P` vanishing from some arity on, and `N`
+bounded or the operations of `Q` vanishing from some arity on, the coefficient of the type `D`
+structure `(P ⊠ Q) ⊠ N` from `(y ⊗ z) ⊗ x` to `(y' ⊗ z') ⊗ x'` is that of `P ⊠ (Q ⊠ N)` from
+`y ⊗ (z ⊗ x)` to `y' ⊗ (z' ⊗ x')`. Both are read on the unit rows of the box tensor differential
+of `B` with them, which is that of the type `A` module `(B ⊠ P) ⊠ Q` with `N`. -/
 theorem boxCoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngradedDGAlgebra dB)
-    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0)
+    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0)
     (y y' : Y) (z z' : Z) (x x' : X) :
     (P.boxTypeDA Q hdB hP).boxCoeff N ((y, z), x) ((y', z'), x') =
-      P.boxCoeff (Q.boxTypeD N hdA (Or.inr hQ)) (y, (z, x)) (y', (z', x')) := by
+      P.boxCoeff (Q.boxTypeD N hdA hQN) (y, (z, x)) (y', (z', x')) := by
   have hB := hdB.isUngradedDGRightModule
   -- Both coefficients are read off the box tensor differential of `B` on the unit rows.
   have h₁ := congrFun (congrFun ((P.boxTypeDA Q hdB hP).typeABoxDifferential_boxModule_single
-    N hdB (Or.inr (P.boxTypeDA_coeff_eventually_eq_zero Q hdB hP hQ)) ((y, z), x)) x') (y', z')
+    N hdB (hQN.imp_right (P.boxTypeDA_coeff_eventually_eq_zero Q hdB hP)) ((y, z), x)) x')
+    (y', z')
   have h₂ := congrFun (congrFun (P.typeABoxDifferential_boxModule_single
-    (Q.boxTypeD N hdA (Or.inr hQ)) hdB (Or.inr hP) (y, (z, x))) (z', x')) y'
-  rw [← h₁, ← h₂, P.typeABoxDifferential_boxModule_boxTypeDA Q N hdB hB hP hQ,
+    (Q.boxTypeD N hdA hQN) hdB (Or.inr hP) (y, (z, x))) (z', x')) y'
+  rw [← h₁, ← h₂, P.typeABoxDifferential_boxModule_boxTypeDA Q N hdB hB hP,
     Q.typeABoxDifferential_typeABoxModule N (P.boxModule hB) hdA
-      (P.boxModule_act_eventually_eq_zero hB hP) (Or.inr hQ)]
+      (P.boxModule_act_eventually_eq_zero hB hP) hQN]
   -- The two unit rows agree once the generators are regrouped.
   have he : (fun (q : Z × X) (u : Y) =>
       Pi.single (M := fun _ : (Y × Z) × X => B) ((y, z), x) 1 ((u, q.1), q.2)) =
