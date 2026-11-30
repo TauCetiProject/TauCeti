@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Cylinder.CauchyRiemann
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Basic
+public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
+import TauCeti.Analysis.Sobolev.Cylinder.Periodization
+import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
@@ -29,8 +31,10 @@ with an increment `x = (ξ, ξ_s, ξ_t)` in the Sobolev space `W^{1,p}(ℝ × S�
 almost everywhere on the strip `ℝ × [0, 1]`. This file shows that `u` is then as regular as the
 data: if `w`, `J` are of class `C^ℓ` and `Ks`, `Kt` of class `C^(ℓ+1)`, `ℓ ≥ 1`, then `u` is of
 class `C^ℓ` (`TauCeti.SymplecticForm.contDiff_add_continuousValue_of_ae_floer`), in particular
-smooth for smooth data. The Floer equation is the quasilinear equation
-`∂s u + A(z, u) ∂t u + G(z, u) = 0` with `A = J` and `G = -X_Ks - J X_Kt`, so this is
+smooth for smooth data, and that it then solves the Floer equation at every point
+(`TauCeti.SymplecticForm.floerOperator_add_continuousValue_eq_zero_of_ae_floer`). The Floer
+equation is the quasilinear equation `∂s u + A(z, u) ∂t u + G(z, u) = 0` with `A = J` and
+`G = -X_Ks - J X_Kt`, so this is
 `TauCeti.CylinderSobolev.contDiff_add_continuousValue_of_ae_eq_zero`.
 
 ## References
@@ -85,5 +89,74 @@ theorem contDiff_add_continuousValue_of_ae_floer (ω : SymplecticForm V) (hp : 2
   filter_upwards [h] with z hz
   rw [← hz, map_sub]
   abel
+
+/-- **Floer cylinders in `W^{1,p}` are classical solutions.** Under the hypotheses of
+`TauCeti.SymplecticForm.contDiff_add_continuousValue_of_ae_floer`, the `C^ℓ` map `u = w + ξ`
+solves the Floer equation `∂s u - X_Ks(u) + J(z, u) (∂t u - X_Kt(u)) = 0` at every point of the
+plane. -/
+theorem floerOperator_add_continuousValue_eq_zero_of_ae_floer (ω : SymplecticForm V)
+    (hp : 2 < p) (hpt : p ≠ ∞) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hJ : ContDiff ℝ ℓ fun y : (ℝ × ℝ) × V ↦ J y.1 y.2)
+    (hKs : ContDiff ℝ (ℓ + 1) (Function.uncurry Ks))
+    (hKt : ContDiff ℝ (ℓ + 1) (Function.uncurry Kt))
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t))
+    (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t)) {w : ℝ × ℝ → V} (hw : ContDiff ℝ ℓ w)
+    (hwper : ∀ s t, w (s, t + 1) = w (s, t)) (x : CylinderSobolev.W1p V p)
+    (hJ2 : ∀ᵐ z ∂stripMeasure,
+      J z (w z + continuousValue p x z) * J z (w z + continuousValue p x z) = -1)
+    (h : ∀ᵐ z ∂stripMeasure,
+      fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p stripMeasure) z).2.1 -
+          ω.hamiltonianVectorField (Ks z) (w z + continuousValue p x z) +
+        J z (w z + continuousValue p x z)
+          (fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p stripMeasure) z).2.2 -
+            ω.hamiltonianVectorField (Kt z) (w z + continuousValue p x z)) = 0) (z : ℝ × ℝ) :
+    ω.floerOperator J Ks Kt (fun z ↦ w z + continuousValue p x z) z = 0 := by
+  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
+  set ξ := continuousValue p x
+  set u : ℝ × ℝ → V := fun z ↦ w z + ξ z
+  have hu : ContDiff ℝ 1 u :=
+    (ω.contDiff_add_continuousValue_of_ae_floer hp hpt hℓ hJ hKs hKt hJper hKsper hKtper hw hwper
+      x hJ2 h).of_le hℓ'
+  have hw1 : ContDiff ℝ 1 w := hw.of_le hℓ'
+  have hξ : ContDiff ℝ 1 ξ := by
+    have hξu : (ξ : ℝ × ℝ → V) = fun z ↦ u z - w z := funext fun z ↦ by simp [u]
+    rw [hξu]
+    exact hu.sub hw1
+  have huper (s t : ℝ) : u (s, t + 1) = u (s, t) := by
+    simp [u, ξ, hwper, continuousValue_add_one hp hpt]
+  -- The classical derivative of `ξ` is its weak derivative `D`, whose components are `ξ_s`, `ξ_t`
+  -- almost everywhere on the strip.
+  obtain ⟨D, hD, -, -, hDx⟩ := exists_hasWeakFDerivOn_continuousValue hp hpt x
+  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
+    rw [Measure.volume_eq_prod]
+    infer_instance
+  have hDeq : fderiv ℝ ξ =ᵐ[volume] D := by
+    simpa using (hξ.contDiffOn.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⊤)).ae_eq hD
+  have hstrip : ∀ᵐ z ∂stripMeasure, ω.floerOperator J Ks Kt u z = 0 := by
+    filter_upwards [h, hDx, ae_restrict_of_ae hDeq] with z hz hDz hDe
+    rw [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
+      fderiv_fun_add (hw1.differentiable one_ne_zero z) (hξ.differentiable one_ne_zero z),
+      add_apply, add_apply, hDe, hDz.1, hDz.2]
+    refine Eq.trans ?_ hz
+    simp only [u, ξ]
+  -- The Floer operator of the `C¹` map `u` is continuous and of period one in `t`.
+  have hFc : Continuous (ω.floerOperator J Ks Kt u) := by
+    have hd := hu.continuous_fderiv one_ne_zero
+    have hpt' : Continuous fun z : ℝ × ℝ ↦ (z, u z) := continuous_id.prodMk hu.continuous
+    have hXs := (ω.contDiff_hamiltonianVectorField_uncurry (n := ℓ) hKs).continuous
+    have hXt := (ω.contDiff_hamiltonianVectorField_uncurry (n := ℓ) hKt).continuous
+    refine funext (floerOperator_def ω J Ks Kt u) ▸ ?_
+    exact ((hd.clm_apply continuous_const).sub (hXs.comp hpt')).add
+      ((hJ.continuous.comp hpt').clm_apply ((hd.clm_apply continuous_const).sub (hXt.comp hpt')))
+  have hFper (s t : ℝ) :
+      ω.floerOperator J Ks Kt u (s, t + 1) = ω.floerOperator J Ks Kt u (s, t) := by
+    have hj := jet_add_one_of_periodic huper s t
+    simp only [StripSobolev.jet_apply, Prod.mk.injEq] at hj
+    simp only [floerOperator_def, stdComplexLineReal_eq, stdComplexLineImag_eq, hj.1, hj.2.1,
+      hj.2.2, hJper, hKsper, hKtper]
+  -- Almost everywhere on the strip, hence on the plane by periodicity, hence everywhere.
+  have hvol := ae_of_ae_stripMeasure_of_periodic (fun s t ↦ by rw [hFper]) hstrip
+  exact congrFun ((hFc.ae_eq_iff_eq volume continuous_const).1 hvol) z
 
 end TauCeti.SymplecticForm

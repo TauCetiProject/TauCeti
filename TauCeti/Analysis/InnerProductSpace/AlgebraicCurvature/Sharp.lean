@@ -57,8 +57,8 @@ curvature operator `I`, the curvature operator of the unit sphere, this pins the
 * `TauCeti.FourTensor.IsBivectorSymmetric.curvatureEndomorphism_reactionBilinear` and
   `TauCeti.FourTensor.IsBivectorSymmetric.curvatureEndomorphism_reactionTensor`:
   `Q(r, s) = R S + S R + 2 R # S` and `Q(r) = 2 (R² + R#)` on the operator side.
-* `LinearMap.IsSymmetric.reactionBilinear_ofExteriorEnd` and
-  `LinearMap.IsSymmetric.reactionTensor_ofExteriorEnd`: the `ofExteriorEnd` reaction identities.
+* `LinearMap.IsSymmetric.reactionBilinear_ofBivectorEnd` and
+  `LinearMap.IsSymmetric.reactionTensor_ofBivectorEnd`: the `ofBivectorEnd` reaction identities.
 * `TauCeti.bivectorSharp_id_id`: `I# = (n - 2) I`.
 
 ## References
@@ -150,10 +150,7 @@ theorem inner_bivectorSharp_ιMulti {ι : Type*} [Fintype ι] (b : OrthonormalBa
   -- Polarize the diagonal formula.
   have hpol : bivectorSharp R S = (1 / 2 : ℝ) •
       (bivectorSharp (R + S) (R + S) - bivectorSharp R R - bivectorSharp S S) := by
-    have hp := LinearMap.BilinMap.polar_toQuadraticMap (B := bivectorSharp (V := V)) R S
-    simp only [QuadraticMap.polar, LinearMap.BilinMap.toQuadraticMap_apply,
-      bivectorSharp_comm S R] at hp
-    rw [hp]
+    simp only [map_add, LinearMap.add_apply, bivectorSharp_comm S R]
     module
   rw [hpol, LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.sub_apply, real_inner_smul_left,
     inner_sub_left, inner_sub_left, inner_bivectorSharp_self_ιMulti b,
@@ -235,27 +232,27 @@ open TauCeti TauCeti.FourTensor
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- **Polarized bivector-operator identity**: for symmetric endomorphisms `R, S` of `⋀[ℝ]^2 V`,
-`reactionBilinear V (ofExteriorEnd R) (ofExteriorEnd S)` equals
-`ofExteriorEnd (R * S + S * R + 2 • TauCeti.bivectorSharp R S)`. -/
-theorem reactionBilinear_ofExteriorEnd {R S : Module.End ℝ (⋀[ℝ]^2 V)}
+`reactionBilinear V (ofBivectorEnd R) (ofBivectorEnd S)` equals
+`ofBivectorEnd (R * S + S * R + 2 • TauCeti.bivectorSharp R S)`. -/
+theorem reactionBilinear_ofBivectorEnd {R S : Module.End ℝ (⋀[ℝ]^2 V)}
     (hR : R.IsSymmetric) (hS : S.IsSymmetric) :
-    reactionBilinear V (ofExteriorEnd R) (ofExteriorEnd S) =
-      ofExteriorEnd (R * S + S * R + (2 : ℝ) • TauCeti.bivectorSharp R S) := by
-  have hr : IsBivectorSymmetric (ofExteriorEnd R) :=
-    (isBivectorSymmetric_ofExteriorEnd_iff R).mpr hR
-  have hs : IsBivectorSymmetric (ofExteriorEnd S) :=
-    (isBivectorSymmetric_ofExteriorEnd_iff S).mpr hS
-  refine (hr.reactionBilinear hs).ofExteriorEnd_curvatureEndomorphism.symm.trans ?_
-  rw [hr.curvatureEndomorphism_reactionBilinear hs, curvatureEndomorphism_ofExteriorEnd,
-    curvatureEndomorphism_ofExteriorEnd]
+    reactionBilinear V (ofBivectorEnd R) (ofBivectorEnd S) =
+      ofBivectorEnd (R * S + S * R + (2 : ℝ) • TauCeti.bivectorSharp R S) := by
+  have hr : IsBivectorSymmetric (ofBivectorEnd R) :=
+    isBivectorSymmetric_ofBivectorEnd_iff.mpr hR
+  have hs : IsBivectorSymmetric (ofBivectorEnd S) :=
+    isBivectorSymmetric_ofBivectorEnd_iff.mpr hS
+  refine (hr.reactionBilinear hs).ofBivectorEnd_curvatureEndomorphism.symm.trans ?_
+  rw [hr.curvatureEndomorphism_reactionBilinear hs, curvatureEndomorphism_ofBivectorEnd,
+    curvatureEndomorphism_ofBivectorEnd]
 
 /-- **Bivector-operator identity**
-`Q(ofExteriorEnd R) = ofExteriorEnd (2 • (R * R + TauCeti.bivectorSharp R R))` for any symmetric
+`Q(ofBivectorEnd R) = ofBivectorEnd (2 • (R * R + TauCeti.bivectorSharp R R))` for any symmetric
 endomorphism `R` of `⋀[ℝ]^2 V`. -/
-theorem reactionTensor_ofExteriorEnd {R : Module.End ℝ (⋀[ℝ]^2 V)} (hR : R.IsSymmetric) :
-    reactionTensor (ofExteriorEnd R) =
-      ofExteriorEnd ((2 : ℝ) • (R * R + TauCeti.bivectorSharp R R)) := by
-  rw [← reactionBilinear_self, reactionBilinear_ofExteriorEnd hR hR]
+theorem reactionTensor_ofBivectorEnd {R : Module.End ℝ (⋀[ℝ]^2 V)} (hR : R.IsSymmetric) :
+    reactionTensor (ofBivectorEnd R) =
+      ofBivectorEnd ((2 : ℝ) • (R * R + TauCeti.bivectorSharp R R)) := by
+  rw [← reactionBilinear_self, reactionBilinear_ofBivectorEnd hR hR]
   congr 1
   module
 
