@@ -17,6 +17,8 @@ Given a multiplicative distributive action of a monoid `G` on a commutative grou
 supplies evaluation, kernel, norm, and coefficient-transport lemmas for
 `Rep.ofMulDistribMulAction`:
 
+* `Rep.toAdditive_ofMulDistribMulAction_ρ_apply`: pointwise action in `Rep.toAdditive`
+  coordinates;
 * `Rep.toAdditive_ofMulDistribMulAction_norm`: pointwise norm in `Rep.toAdditive` coordinates;
 * `Rep.norm_ofMulDistribMulAction_apply` and `Rep.mem_range_norm_ofMulDistribMulAction_iff`:
   explicit evaluation and range membership of the norm in multiplicative coordinates;
@@ -40,10 +42,8 @@ section NormAndAction
 
 variable {G M : Type*}
 
-/-- Evaluating the action on `Rep.ofMulDistribMulAction G M` in `Rep.toAdditive` coordinates.
-`Rep.toAdditive` is definitionally `AddEquiv.refl`, so `Rep.ofMulDistribMulAction_ρ_apply_apply`
-applies directly; isolated here so downstream proofs do not rely on that unfolding. -/
-private theorem toAdditive_ofMulDistribMulAction_ρ_apply [Monoid G] [CommGroup M]
+/-- Evaluating the action on `Rep.ofMulDistribMulAction G M` in `Rep.toAdditive` coordinates. -/
+theorem toAdditive_ofMulDistribMulAction_ρ_apply [Monoid G] [CommGroup M]
     [MulDistribMulAction G M] (g : G) (x : Rep.ofMulDistribMulAction G M) :
     Rep.toAdditive (M := G) (G := M) ((Rep.ofMulDistribMulAction G M).ρ g x) =
       Additive.ofMul (g • Additive.toMul (Rep.toAdditive (M := G) (G := M) x)) :=

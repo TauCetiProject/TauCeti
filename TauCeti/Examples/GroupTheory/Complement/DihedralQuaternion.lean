@@ -26,7 +26,7 @@ quotient `Multiplicative (ZMod 2)` via `TauCeti.dihedralExtension`,
 sending the dihedral class to `0` and the quaternion class to `1`. They are distinct
 (`dihedralExtensionClass_ne_quaternionExtensionClass`), exhaust `H²`
 (`eq_dihedralExtensionClass_or_eq_quaternionExtensionClass`), witness that the two relabelled
-extensions are inequivalent (`isEmpty_equiv_dihedralEvenExtension_quaternionExtension`), and
+extensions are inequivalent (`isEmpty_equiv_dihedralExtension_quaternionExtension`), and
 separate complement existence (`TauCeti.isComplement'_dihedralRotations_zpowers_sr 0`) from
 non-existence (`TauCeti.not_exists_isComplement'_quaternionRotations`).
 
@@ -43,7 +43,7 @@ action of `C₃` on `V`, coprimality `gcd(3, 4) = 1` forces `H^{k+1}(C₃, V) = 
   are distinct inside `H²(C₂, C_{2n}^{inv})`.
 * `eq_dihedralExtensionClass_or_eq_quaternionExtensionClass`: the dihedral and quaternion
   classes exhaust `H²(C₂, C_{2n}^{inv})`.
-* `isEmpty_equiv_dihedralEvenExtension_quaternionExtension`: the relabelled dihedral and
+* `isEmpty_equiv_dihedralExtension_quaternionExtension`: the relabelled dihedral and
   quaternion extensions are not equivalent.
 * `subsingleton_groupCohomology_zmodThree_kleinFour`: `H^{k+1}(C₃, V) = 0` for every Klein
   four-group `V` and every `C₃`-action.
@@ -91,7 +91,7 @@ theorem eq_dihedralExtensionClass_or_eq_quaternionExtensionClass (n : ℕ) [NeZe
 
 /-- The relabelled dihedral and quaternion extensions over `C₂` by `C_{2n}` are inequivalent,
 even though they induce the same inversion action. -/
-theorem isEmpty_equiv_dihedralEvenExtension_quaternionExtension (n : ℕ) [NeZero n] :
+theorem isEmpty_equiv_dihedralExtension_quaternionExtension (n : ℕ) [NeZero n] :
     IsEmpty ((dihedralExtension (2 * n)).Equiv (quaternionExtension n)) := by
   refine ⟨fun e ↦ dihedralExtensionClass_ne_quaternionExtensionClass n ?_⟩
   let σ := TauCeti.GroupExtension.normalizeSection (dihedralExtension (2 * n)).surjInvRightHom
