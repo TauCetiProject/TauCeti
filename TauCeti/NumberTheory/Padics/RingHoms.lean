@@ -83,6 +83,9 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   `PadicInt.appr_eq_iff_norm_sub_le`, `PadicInt.tendsto_appr`: `x` is within `p ^ (-m)` of its
   truncation modulo `p ^ n` for `m ≤ n`, the fibres of the truncation are closed balls, and the
   truncations converge to `x`.
+* `PadicInt.norm_le_pow_iff_le_addVal`, `PadicInt.appr_eq_iff_le_addVal_sub`: the norm bound
+  `‖x‖ ≤ p ^ (-n)` is the additive valuation bound `n ≤ vₚ(x)`, so for `k < p ^ n` the truncation
+  of `a` modulo `p ^ n` is `k` exactly when `n ≤ vₚ(k - a)`.
 * `PadicInt.continuous_appr`: the truncation modulo `p ^ n` is locally constant.
 * `PadicInt.pow_appr_eq_pow_appr`: raising an element of `p`-power order to the truncated
   exponent is independent of the truncation level, once that level is large enough.
@@ -477,6 +480,19 @@ theorem appr_eq_iff_norm_sub_le (x : ℤ_[p]) {k n : ℕ} (hk : k < p ^ n) :
     x.appr n = k ↔ ‖x - k‖ ≤ (p : ℝ) ^ (-(n : ℤ)) := by
   rw [norm_le_pow_iff_mem_span_pow, ← ker_toZModPow, RingHom.mem_ker, map_sub, map_natCast,
     sub_eq_zero, ← (ZMod.val_injective _).eq_iff, val_toZModPow_eq_appr, ZMod.val_natCast_of_lt hk]
+
+/-- The norm of a `p`-adic integer is at most `p ^ (-n)` exactly when its additive valuation is
+at least `n`. This includes `x = 0`, whose valuation is `⊤`. -/
+theorem norm_le_pow_iff_le_addVal (x : ℤ_[p]) (n : ℕ) :
+    ‖x‖ ≤ (p : ℝ) ^ (-(n : ℤ)) ↔ (n : ℕ∞) ≤ IsDiscreteValuationRing.addVal ℤ_[p] x := by
+  rw [norm_le_pow_iff_mem_span_pow, Ideal.mem_span_singleton,
+    ← IsDiscreteValuationRing.addVal_le_iff_dvd, irreducible_p.addVal_pow]
+
+/-- For `k < p ^ n`, the truncation of `a` modulo `p ^ n` is `k` exactly when the additive
+valuation of `k - a` is at least `n`. -/
+theorem appr_eq_iff_le_addVal_sub (a : ℤ_[p]) {k n : ℕ} (hk : k < p ^ n) :
+    a.appr n = k ↔ (n : ℕ∞) ≤ IsDiscreteValuationRing.addVal ℤ_[p] ((k : ℤ_[p]) - a) := by
+  rw [appr_eq_iff_norm_sub_le a hk, norm_sub_rev, norm_le_pow_iff_le_addVal]
 
 /-- The truncations of a `p`-adic integer converge to it. -/
 theorem tendsto_appr (x : ℤ_[p]) :
