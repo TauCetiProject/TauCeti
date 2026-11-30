@@ -19,7 +19,7 @@ If `y ↦ B (·, y)` is injective, then so is `y ↦ Tr_{ℂ/ℝ} B (·, y)`
 `B (i x, y) = i B (x, y)` determine `B (x, y)`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 

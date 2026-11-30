@@ -65,7 +65,7 @@ as soon as `ψ` is nontrivial (`AddChar.existsUnique_eq_mulShift_of_exists`).
 * A. Weil, *Basic Number Theory*, Chapter II, §5, Theorem 3.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -95,7 +95,7 @@ def pairingCharacter (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B
 @[simp]
 theorem pairingCharacter_apply (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2)
     (y x : V) : pairingCharacter ψ B hψ hB y (.ofAdd x) = ψ (B x y) :=
-  rfl
+  (rfl)
 
 /-- **The pairing map into the Pontryagin dual**: `y ↦ (x ↦ ψ (B x y))`, as a homomorphism from
 `V` to its Pontryagin dual. -/
@@ -112,7 +112,7 @@ def pairingDual (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 
 @[simp]
 theorem pairingDual_apply_apply (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2)
     (y x : V) : pairingDual ψ B hψ hB (.ofAdd y) (.ofAdd x) = ψ (B x y) :=
-  rfl
+  (rfl)
 
 variable {ψ B}
 
@@ -186,14 +186,15 @@ section OpenMapping
 variable [IsTopologicalAddGroup V] [LocallyCompactSpace V] [SigmaCompactSpace V]
   [ContinuousSMul F V] [FiniteDimensional F V]
 
+/-- `Multiplicative V` is definitionally `V`, so it inherits σ-compactness. -/
+local instance : SigmaCompactSpace (Multiplicative V) := ‹SigmaCompactSpace V›
+
 /-- **The pairing map is open** when `V` is locally compact and σ-compact, under the hypotheses
 of `pairingDual_surjective`. -/
 theorem isOpenMap_pairingDual (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2)
     (hF : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a)
-    (hB' : Surjective B.flip) : IsOpenMap (pairingDual ψ B hψ hB) := by
-  have : SigmaCompactSpace (Multiplicative V) := ‹SigmaCompactSpace V›
-  have : LocallyCompactSpace (Multiplicative V) := ‹LocallyCompactSpace V›
-  exact (pairingDual ψ B hψ hB).isOpenMap_of_sigmaCompact (pairingDual_surjective hψ hB hF hB')
+    (hB' : Surjective B.flip) : IsOpenMap (pairingDual ψ B hψ hB) :=
+  (pairingDual ψ B hψ hB).isOpenMap_of_sigmaCompact (pairingDual_surjective hψ hB hF hB')
     (continuous_pairingDual hψ hB)
 
 variable (ψ B) in
@@ -203,16 +204,14 @@ locally compact and σ-compact, `y ↦ (x ↦ ψ (B x y))` is an isomorphism of 
 def pairingContinuousMulEquiv (hψ : Continuous ψ) (hB : Continuous fun p : V × V ↦ B p.1 p.2)
     (h1 : ψ ≠ 1) (hF : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a)
     (hB' : Injective B.flip) : Multiplicative V ≃ₜ* PontryaginDual (Multiplicative V) :=
-  have : SigmaCompactSpace (Multiplicative V) := ‹SigmaCompactSpace V›
-  have : LocallyCompactSpace (Multiplicative V) := ‹LocallyCompactSpace V›
   have hbij := pairingDual_bijective hψ hB h1 hF hB'
   let e := MulEquiv.ofBijective (pairingDual ψ B hψ hB) hbij
   { e with
     continuous_toFun := continuous_pairingDual hψ hB
     continuous_invFun := (Equiv.toHomeomorphOfContinuousOpen e.toEquiv
       (continuous_pairingDual hψ hB)
-      ((pairingDual ψ B hψ hB).isOpenMap_of_sigmaCompact hbij.2
-        (continuous_pairingDual hψ hB))).symm.continuous }
+      (isOpenMap_pairingDual hψ hB hF ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+        Subspace.dual_finrank_eq.symm).1 hB'))).symm.continuous }
 
 @[simp]
 theorem pairingContinuousMulEquiv_apply_apply (hψ : Continuous ψ)
@@ -220,7 +219,7 @@ theorem pairingContinuousMulEquiv_apply_apply (hψ : Continuous ψ)
     (hF : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a)
     (hB' : Injective B.flip) (y x : V) :
     pairingContinuousMulEquiv ψ B hψ hB h1 hF hB' (.ofAdd y) (.ofAdd x) = ψ (B x y) :=
-  rfl
+  (rfl)
 
 end OpenMapping
 
@@ -251,7 +250,7 @@ theorem pairingContinuousMulEquivOfModuleTopology_apply_apply (hψ : Continuous 
     (hB' : Injective B.flip) (y x : V) :
     pairingContinuousMulEquivOfModuleTopology ψ B hψ h1 hF hB' (.ofAdd y) (.ofAdd x) =
       ψ (B x y) :=
-  rfl
+  (rfl)
 
 end ModuleTopology
 

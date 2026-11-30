@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.ArchimedeanSelfDual
+public import TauCeti.Analysis.Fourier.Archimedean.SelfDual
 public import TauCeti.LinearAlgebra.BilinearForm.ComplexTrace
 public import TauCeti.Topology.Algebra.PontryaginDual.Pairing
 import TauCeti.Analysis.SpecialFunctions.Complex.UnitaryAddChar
@@ -44,7 +44,7 @@ one-parameter subgroups.
   A. Fröhlich, eds., *Algebraic Number Theory* (1967), §2.2, Lemma 2.2.1.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -111,15 +111,20 @@ section Pairing
 variable {V : Type*} [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [IsModuleTopology ℂ V]
   [FiniteDimensional ℂ V]
 
+/-! A finite-dimensional complex vector space with its module topology, viewed as a real one. -/
+
+local instance : IsModuleTopology ℝ ℂ := isModuleTopologyOfFiniteDimensional
+
+local instance : IsModuleTopology ℝ V := IsModuleTopology.restrictScalars ℝ ℂ V
+
+local instance : FiniteDimensional ℝ V := Module.Finite.trans ℂ V
+
 /-- **Pontryagin self-duality of a complex vector space.** For a finite-dimensional complex vector
 space `V` with its module topology and a complex bilinear pairing `B` for which `y ↦ B (·, y)` is
 injective, `y ↦ ψ_ℂ (B (·, y))` is an isomorphism of topological groups from `V` onto its
 Pontryagin dual. -/
 def complexTraceCharPairingContinuousMulEquiv (B : V →ₗ[ℂ] V →ₗ[ℂ] ℂ) (hB : Injective B.flip) :
     Multiplicative V ≃ₜ* PontryaginDual (Multiplicative V) :=
-  have : IsModuleTopology ℝ ℂ := isModuleTopologyOfFiniteDimensional
-  have : IsModuleTopology ℝ V := IsModuleTopology.restrictScalars ℝ ℂ V
-  have : FiniteDimensional ℝ V := Module.Finite.trans ℂ V
   Real.fourierCharPairingContinuousMulEquiv (complexTraceBilinForm B)
     (complexTraceBilinForm_flip_injective hB)
 
@@ -128,9 +133,6 @@ theorem complexTraceCharPairingContinuousMulEquiv_apply_apply (B : V →ₗ[ℂ]
     (hB : Injective B.flip) (y x : V) :
     complexTraceCharPairingContinuousMulEquiv B hB (.ofAdd y) (.ofAdd x) =
       complexTraceChar (B x y) := by
-  have : IsModuleTopology ℝ ℂ := isModuleTopologyOfFiniteDimensional
-  have : IsModuleTopology ℝ V := IsModuleTopology.restrictScalars ℝ ℂ V
-  have : FiniteDimensional ℝ V := Module.Finite.trans ℂ V
   rw [complexTraceChar_apply, ← complexTraceBilinForm_apply]
   exact Real.fourierCharPairingContinuousMulEquiv_apply_apply ..
 

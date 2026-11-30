@@ -54,7 +54,7 @@ Fourier inversion on the locally constant compactly supported functions instead.
 * A. Weil, *Basic Number Theory*, Chapter II, §5, Theorem 3.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
