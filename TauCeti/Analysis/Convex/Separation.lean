@@ -24,7 +24,7 @@ import TauCeti.Analysis.Convex.Intrinsic
 In a real Hilbert space, a point outside a nonempty open convex set `W` is strictly separated from
 `W` by a continuous linear functional (`geometric_hahn_banach_open_point`). By the Riesz
 representation, such a functional is a positive multiple of the height `x ↦ ⟪u, x⟫` along a unit
-vector `u`. Hence a point which, along every unit vector, is not higher than every point of `W`
+vector `u`. Hence a point which, along every unit vector, is at most as high as some point of `W`
 lies in `W`.
 
 In finite dimension, every point `x ∉ interior C` outside the interior of a nonempty convex set
@@ -36,15 +36,17 @@ closed affine subspace whose orthogonal complement supplies a nonzero normal, al
 point of `closure C` has the same height.
 
 A point `x` outside the intrinsic interior of a nonempty convex set `C` even admits a
-*nontrivial* such hyperplane, one that does not contain `C`
-(`Convex.exists_nontrivial_support_of_notMem_intrinsicInterior`; Rockafellar's Theorem 11.6 for
+*nontrivial* such hyperplane, one that does not contain `C`: it separates `{x}` and `C` properly
+(`Convex.exists_forall_inner_le_and_exists_inner_lt_of_notMem_intrinsicInterior`; Rockafellar's
+Theorem 11.3 for `{x}` and `C`, and his Theorem 11.6, a nontrivial supporting hyperplane, for
 `x ∈ C`). A point outside `closure C` is strictly separated from `closure C`. For `x ∈ closure C`,
 inside the direction `V` of the affine span of `C`, the translate `C - x` is a convex set with `0`
 on its frontier, so the previous result gives a nonzero normal `y ∈ V`; a normal in `V` which is
 constant on `C` would be orthogonal to all of `V`, hence zero. The same holds with continuous
 linear functionals in place of inner products in any finite-dimensional real Hausdorff
 topological vector space
-(`Convex.exists_strongDual_nontrivial_support_of_notMem_intrinsicInterior`), by a Euclidean model.
+(`Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior`), by a Euclidean
+model.
 Such a functional cuts out a proper exposed face of `C` through a point `x ∈ C`, which is how
 relative-frontier points reduce the dimension in the Minkowski–Carathéodory theorem.
 
@@ -55,15 +57,17 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
 * `Convex.exists_ne_zero_forall_closure_inner_sub_nonpos`: at every point `x` outside the interior
   of a nonempty convex set `C` in a finite-dimensional real inner product space, there is a nonzero
   vector `y` with `⟪z - x, y⟫ ≤ 0` for all `z ∈ closure C`.
-* `Convex.exists_nontrivial_support_of_notMem_intrinsicInterior`: at every point `x` outside the
-  intrinsic interior of a nonempty convex set `C` in a finite-dimensional real inner product
-  space, there is a `y` with `⟪c, y⟫ ≤ ⟪x, y⟫` for all `c ∈ C`, strictly for some `c ∈ C`.
-* `Convex.exists_strongDual_nontrivial_support_of_notMem_intrinsicInterior`: the same with a
+* `Convex.exists_forall_inner_le_and_exists_inner_lt_of_notMem_intrinsicInterior`: at every point
+  `x` outside the intrinsic interior of a nonempty convex set `C` in a finite-dimensional real
+  inner product space, there is a `y` with `⟪c, y⟫ ≤ ⟪x, y⟫` for all `c ∈ C`, strictly for some
+  `c ∈ C`.
+* `Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior`: the same with a
   continuous linear functional, in a finite-dimensional real Hausdorff topological vector space.
 
 ## References
 
-* R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, Theorem 11.6.
+* R. T. Rockafellar, *Convex Analysis*, Princeton Mathematical Series 28, 1970, Theorems 11.3
+  and 11.6.
 * J. M. Borwein and J. D. Vanderwerff, *Convex Functions: Constructions, Characterizations and
   Counterexamples*, Cambridge University Press, 2010, Theorem 2.4.7.
 -/
@@ -95,11 +99,12 @@ theorem Convex.subset_of_forall_exists_inner_le {E : Type*} [NormedAddCommGroup 
     mul_le_mul_iff_of_pos_left (by simpa using hw), ← hfw, ← hfw] at hax
   exact (hf a ha).not_ge hax
 
-/-- **Supporting hyperplane at a point outside the interior** (Rockafellar, *Convex Analysis*,
-Theorem 11.6, at frontier points). Let `C` be a nonempty convex set in a finite-dimensional real
-inner product space `E`. At every point `x ∉ interior C` there is a nonzero vector `y` such that
-`⟪z - x, y⟫ ≤ 0` for all `z ∈ closure C`; at a frontier point of `C` this is a supporting
-hyperplane. No nonemptiness of `interior C` is required. -/
+/-- **A hyperplane through a point outside the interior with `C` on one side** (a supporting
+hyperplane at frontier points: Rockafellar, *Convex Analysis*, Theorem 11.6). Let `C` be a
+nonempty convex set in a finite-dimensional real inner product space `E`. At every point
+`x ∉ interior C` there is a nonzero vector `y` such that `⟪z - x, y⟫ ≤ 0` for all `z ∈ closure C`;
+at a frontier point of `C` this is a supporting hyperplane. No nonemptiness of `interior C` is
+required. -/
 theorem Convex.exists_ne_zero_forall_closure_inner_sub_nonpos {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {C : Set E} (hC : Convex ℝ C)
     (hCne : C.Nonempty) {x : E} (hx : x ∉ interior C) :
@@ -115,13 +120,12 @@ theorem Convex.exists_ne_zero_forall_closure_inner_sub_nonpos {E : Type*} [Norme
         ((AffineSubspace.direction_eq_top_iff_of_nonempty ⟨c, subset_affineSpan ℝ C hc⟩).mp hdir)
     obtain ⟨y, hy_mem, hy0⟩ :=
       Submodule.exists_mem_ne_zero_of_ne_bot (mt Submodule.orthogonal_eq_bot_iff.mp hdir_ne)
-    have hcl_sub : closure C ⊆ (affineSpan ℝ C : Set E) :=
-      (affineSpan ℝ C).isClosed_of_finiteDimensional.closure_subset_iff.mpr (subset_affineSpan ℝ C)
     -- the normal `y` has the same height on all of `closure C`
     have hconst (z : E) (hz : z ∈ closure C) : ⟪z - x, y⟫ = ⟪c - x, y⟫ := by
       have hsub_mem : z - c ∈ vectorSpan ℝ C := by
         rw [← direction_affineSpan]
-        exact AffineSubspace.vsub_mem_direction (hcl_sub hz) (subset_affineSpan ℝ C hc)
+        exact AffineSubspace.vsub_mem_direction (TauCeti.closure_subset_affineSpan C hz)
+          (subset_affineSpan ℝ C hc)
       rw [← sub_add_sub_cancel z c x, inner_add_left,
         Submodule.inner_right_of_mem_orthogonal hsub_mem hy_mem, zero_add]
     rcases le_total ⟪c - x, y⟫ 0 with hle | hle
@@ -138,12 +142,13 @@ theorem Convex.exists_ne_zero_forall_closure_inner_sub_nonpos {E : Type*} [Norme
       LinearIsometryEquiv.apply_symm_apply, map_sub, sub_nonpos]
     exact hcl_le z hz
 
-/-- **Nontrivial support off the relative interior** (Rockafellar, *Convex Analysis*,
-Theorem 11.6, and Borwein–Vanderwerff, Theorem 2.4.7, for `x ∈ C`). At a point `x` outside the
-intrinsic interior of a nonempty convex set `C` in a finite-dimensional real inner product space,
-there is a vector `y` with `⟪c, y⟫ ≤ ⟪x, y⟫` for all `c ∈ C` and `⟪c, y⟫ < ⟪x, y⟫` for some
-`c ∈ C`: the hyperplane through `x` with normal `y` does not contain `C`. -/
-theorem Convex.exists_nontrivial_support_of_notMem_intrinsicInterior {E : Type*}
+/-- **Proper separation of a point off the relative interior** (Rockafellar, *Convex Analysis*,
+Theorem 11.3 for `{x}` and `C`; a nontrivial supporting hyperplane for `x ∈ C`, Rockafellar,
+Theorem 11.6, and Borwein–Vanderwerff, Theorem 2.4.7). At a point `x` outside the intrinsic
+interior of a nonempty convex set `C` in a finite-dimensional real inner product space, there is a
+vector `y` with `⟪c, y⟫ ≤ ⟪x, y⟫` for all `c ∈ C` and `⟪c, y⟫ < ⟪x, y⟫` for some `c ∈ C`: the
+hyperplane through `x` with normal `y` has `C` on one side and does not contain `C`. -/
+theorem Convex.exists_forall_inner_le_and_exists_inner_lt_of_notMem_intrinsicInterior {E : Type*}
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {C : Set E}
     (hC : Convex ℝ C) (hCne : C.Nonempty) {x : E} (hxi : x ∉ intrinsicInterior ℝ C) :
     ∃ y : E, (∀ c ∈ C, ⟪c, y⟫ ≤ ⟪x, y⟫) ∧ ∃ c ∈ C, ⟪c, y⟫ < ⟪x, y⟫ := by
@@ -159,8 +164,7 @@ theorem Convex.exists_nontrivial_support_of_notMem_intrinsicInterior {E : Type*}
     exact ⟨y, fun c hc => (hlt c hc).le, c₀, hc₀, hlt c₀ hc₀⟩
   push Not at hx
   -- translate `C` by `-x` into the direction `V` of its affine span, where `0` is a frontier point
-  have hxA : x ∈ affineSpan ℝ C :=
-    (affineSpan ℝ C).isClosed_of_finiteDimensional.closure_subset_iff.2 (subset_affineSpan ℝ C) hx
+  have hxA : x ∈ affineSpan ℝ C := TauCeti.closure_subset_affineSpan C hx
   set V := (affineSpan ℝ C).direction
   set D : Set V := {v | x + (v : E) ∈ C}
   have hmem (c : E) (hc : c ∈ C) : (⟨c - x, AffineSubspace.vsub_mem_direction
@@ -187,11 +191,11 @@ theorem Convex.exists_nontrivial_support_of_notMem_intrinsicInterior {E : Type*}
     vectorSpan_eq_span_vsub_set_right ℝ hc₀ ▸ direction_affineSpan ℝ C ▸ w.property
   exact hw0 (Subtype.ext (inner_self_eq_zero.1 (hker hwV)))
 
-/-- **Nontrivial support off the relative interior, by a continuous linear functional.** At a
-point `x` outside the intrinsic interior of a nonempty convex set `C` in a finite-dimensional real
-Hausdorff topological vector space, some continuous linear functional `l` has `l c ≤ l x` for all
-`c ∈ C` and `l c < l x` for some `c ∈ C`. -/
-theorem Convex.exists_strongDual_nontrivial_support_of_notMem_intrinsicInterior {V : Type*}
+/-- **Proper separation of a point off the relative interior, by a continuous linear
+functional.** At a point `x` outside the intrinsic interior of a nonempty convex set `C` in a
+finite-dimensional real Hausdorff topological vector space, some continuous linear functional `l`
+has `l c ≤ l x` for all `c ∈ C` and `l c < l x` for some `c ∈ C`. -/
+theorem Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior {V : Type*}
     [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
     [ContinuousSMul ℝ V] [T2Space V] [FiniteDimensional ℝ V] {C : Set V}
     (hC : Convex ℝ C) (hCne : C.Nonempty) {x : V} (hxi : x ∉ intrinsicInterior ℝ C) :
@@ -204,8 +208,8 @@ theorem Convex.exists_strongDual_nontrivial_support_of_notMem_intrinsicInterior 
     rintro ⟨z, hz, hze⟩
     exact hxi (e.injective hze ▸ hz)
   obtain ⟨y, hle, c, ⟨c, hc, rfl⟩, hlt⟩ :=
-    (hC.linear_image e.toLinearMap).exists_nontrivial_support_of_notMem_intrinsicInterior
-      (hCne.image e) hxi'
+    Convex.exists_forall_inner_le_and_exists_inner_lt_of_notMem_intrinsicInterior
+      (hC.linear_image e.toLinearMap) (hCne.image e) hxi'
   refine ⟨(innerSL ℝ y).comp e.toContinuousLinearMap, fun c' hc' => ?_, c, hc, ?_⟩
   · simpa [real_inner_comm] using hle _ (mem_image_of_mem e hc')
   · simpa [real_inner_comm] using hlt

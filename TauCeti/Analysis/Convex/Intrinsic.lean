@@ -47,8 +47,10 @@ and the cells of a hyperplane arrangement.
 
 Read in the ambient space, `x` is an intrinsic interior point of `s` when it lies in the affine
 span of `s` and the points of that span near `x` lie in `s`
-(`TauCeti.mem_intrinsicInterior_iff_eventually`). A subset `u` of a convex set `s` which meets the
-intrinsic interior of `s` has its intrinsic interior inside that of `s`
+(`TauCeti.mem_intrinsicInterior_iff_eventually`). The closure of a set with finite-dimensional
+vector span lies in its affine span, which is closed (`TauCeti.closure_subset_affineSpan`). A
+subset `u` of a convex set `s` which meets the intrinsic interior of `s` has its intrinsic
+interior inside that of `s`
 (`TauCeti.intrinsicInterior_mono_of_inter_intrinsicInterior_nonempty`). Consequently, if the
 intrinsic interiors of two convex sets meet, the intrinsic interior of their intersection is the
 intersection of their intrinsic interiors (`TauCeti.intrinsicInterior_inter`; Rockafellar,
@@ -241,6 +243,22 @@ theorem eventually_mem_iff_of_notMem_intrinsicFrontier {s : Set P}
     exact iff_of_false hy hxP
 
 end AffineSpan
+
+section ClosureAffineSpan
+
+variable {𝕜 V P : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup V]
+  [TopologicalSpace V] [IsTopologicalAddGroup V] [Module 𝕜 V] [ContinuousSMul 𝕜 V] [T2Space V]
+  [TopologicalSpace P] [AddTorsor V P] [IsTopologicalAddTorsor P]
+
+/-- The closure of a set with finite-dimensional vector span lies in its affine span, which is
+closed. In a finite-dimensional space this holds for every set. -/
+theorem closure_subset_affineSpan (s : Set P) [FiniteDimensional 𝕜 (vectorSpan 𝕜 s)] :
+    closure s ⊆ (affineSpan 𝕜 s : Set P) :=
+  closure_minimal (subset_affineSpan 𝕜 s) <| (affineSpan 𝕜 s).isClosed_direction_iff.1 <| by
+    rw [direction_affineSpan]
+    exact (vectorSpan 𝕜 s).isClosed_of_finiteDimensional
+
+end ClosureAffineSpan
 
 section Frontier
 
