@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.MicrolocalRegularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartComponent
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
 public import TauCeti.Topology.VectorBundle.ZeroSection
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
@@ -46,7 +47,8 @@ The nonzero covectors at which `T` does not satisfy `P` form its singular set fo
 (`TauCeti.BundleTest.microlocalSingularSet`). This is the common construction behind the wave
 front set (`TauCeti.BundleTest.waveFrontSet`) and the `H^s` wave front set
 (`TauCeti.BundleTest.sobolevWaveFrontSet`) of functionals on bundle tests, and the microlocal
-analogue of `TauCeti.BundleTest.IsLocallyAt`.
+analogue of `TauCeti.BundleTest.IsLocallyAt`; for a notion that does not depend on the covector it
+is that notion of local regularity (`TauCeti.BundleTest.isMicrolocallyAt_iff_isLocallyAt`).
 
 ## The argument
 
@@ -249,6 +251,13 @@ theorem isMicrolocallyAt_def :
       x ∈ c.source ∧ ∀ v, P _ (t.chartComponent c hc hct T v) (c x)
         ((toDual ℝ E).symm (ξ ∘L mfderiv 𝓘(ℝ, E) I c.symm (c x))) :=
   Iff.rfl
+
+/-- **Notions not depending on the covector.** For a notion of local regularity `L`, read as a
+notion of microlocal regularity that ignores the covector, `T` satisfies it at a covector `ξ` at `x`
+exactly when `T` satisfies `L` near `x` (`TauCeti.BundleTest.IsLocallyAt`). -/
+theorem isMicrolocallyAt_iff_isLocallyAt {L : (Ω : Opens E) → 𝓓'(Ω, ℂ) → E → Prop} :
+    IsMicrolocallyAt (fun Ω S y _ ↦ L Ω S y) T x ξ ↔ IsLocallyAt L T x := by
+  rw [isMicrolocallyAt_def, isLocallyAt_def]
 
 /-- **Microlocal regularity in any chart and frame.** Let `P` be an invariant notion of microlocal
 regularity. For a smooth chart `c` at `x` with smooth inverse and a frame `t` over its source, `T`
