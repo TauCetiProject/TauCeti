@@ -33,6 +33,8 @@ this relative homology, so orientation preservation is well defined on marked ma
   the interior preserves the orientation.
 * `TauCeti.PuncturedSurface.orientationPreservingMappingClasses`: the orientation-preserving
   subgroup of the marked mapping class group.
+* `TauCeti.PuncturedSurface.restrictCarrier`: the restriction of a homeomorphism preserving the
+  punctures to the punctured surface.
 * `TauCeti.PuncturedSurface.mk_mem_orientationPreservingMappingClasses_iff` and
   `TauCeti.PuncturedSurface.mk_mem_orientationPreservingMappingClasses_iff_carrier`: a marked
   mapping class is orientation preserving exactly when a representative preserves the orientation
@@ -50,11 +52,6 @@ namespace TauCeti.PuncturedSurface
 
 variable {X : Type} [TopologicalSpace X] [T2Space X] [ChartedSpace (EuclideanHalfSpace 2) X]
   (S : PuncturedSurface X)
-
-include S in
-/-- The compact surface underlying a punctured surface is compact. -/
-theorem compactSpace : CompactSpace X :=
-  (isCompactConnectedSurface_iff.mp S.isCompactConnectedSurface).2.2.1
 
 /-- The relative fundamental class of the compact surface, with respect to its boundary. -/
 noncomputable def fundamentalClassRel :
@@ -132,20 +129,23 @@ theorem hasConnectedPunctureBasis : HasConnectedPunctureBasis (S.punctures : Set
   hasConnectedPunctureBasis_of_subset_interior
     (by rw [← Module.finrank_eq_rank]; norm_num) S.punctures_subset_interior
 
-/-- A homeomorphism preserving the punctures maps a point into the punctured surface exactly when
-the point lies in it. -/
-theorem apply_mem_carrier_iff (e : homeomorphPreservingSet (S.punctures : Set X)) (x : X) :
-    e.val x ∈ S.carrier ↔ x ∈ S.carrier := by
-  have h := e.val.injective.mem_set_image (s := (S.punctures : Set X)) (a := x)
-  rw [mem_homeomorphPreservingSet.mp e.property] at h
-  rw [S.mem_carrier, S.mem_carrier, ← Finset.mem_coe, ← Finset.mem_coe, h]
+/-- Restrict a homeomorphism preserving the punctures to the punctured surface: the restriction
+`restrictComplHomeomorph` to the complement of the punctures, which is the carrier. -/
+def restrictCarrier :
+    homeomorphPreservingSet (S.punctures : Set X) →* (S.carrier ≃ₜ S.carrier) :=
+  restrictComplHomeomorph (S.punctures : Set X)
+
+@[simp]
+theorem coe_restrictCarrier_apply (e : homeomorphPreservingSet (S.punctures : Set X))
+    (x : S.carrier) : (S.restrictCarrier e x : X) = e.val x :=
+  coe_restrictComplHomeomorph_apply e x
 
 /-- A marked homeomorphism preserves the compact surface's interior orientation exactly when its
 restriction preserves the orientation of the punctured carrier. -/
 theorem carrierOrientation_comap_eq_iff
     (e : homeomorphPreservingSet (S.punctures : Set X)) :
-    S.carrierOrientation.comap ((e.val.subtype fun x ↦ (S.apply_mem_carrier_iff e x).symm)
-        |>.restrictInterior (𝓡∂ 2)).isOpenEmbedding = S.carrierOrientation ↔
+    S.carrierOrientation.comap ((S.restrictCarrier e).restrictInterior (𝓡∂ 2)).isOpenEmbedding =
+        S.carrierOrientation ↔
     S.orientation.comap (e.val.restrictInterior (𝓡∂ 2)).isOpenEmbedding = S.orientation := by
   let I := 𝓡∂ 2
   let j := I.interiorOpensInclusion S.carrier
@@ -154,13 +154,13 @@ theorem carrierOrientation_comap_eq_iff
     rw [DenseRange, I.range_interiorOpensInclusion, coe_carrier]
     exact (S.hasConnectedPunctureBasis.dense_compl S.punctures.finite_toSet).preimage
       ((I.isOpen_interior_of_finiteDimensional X).isOpenEmbedding_subtypeVal).isOpenMap
-  let g := (e.val.subtype fun x ↦ (S.apply_mem_carrier_iff e x).symm).restrictInterior I
+  let g := (S.restrictCarrier e).restrictInterior I
   let f := e.val.restrictInterior I
   have hcomp : j ∘ g = f ∘ j := by
     funext x
     apply Subtype.ext
     simp only [j, f, g, Function.comp_apply, I.coe_interiorOpensInclusion,
-      Homeomorph.coe_restrictInterior_apply, Homeomorph.subtype_apply_coe]
+      Homeomorph.coe_restrictInterior_apply, coe_restrictCarrier_apply]
   have hrestrict : S.carrierOrientation = S.orientation.comap hj := by
     rw [carrierOrientation_def, HomologicalOrientation.restrictOpens_def]
   rw [hrestrict, HomologicalOrientation.comap_comap,
@@ -193,8 +193,8 @@ punctured surface itself. -/
 theorem mk_mem_orientationPreservingMappingClasses_iff_carrier
     (e : homeomorphPreservingSet (S.punctures : Set X)) :
     QuotientGroup.mk e ∈ S.orientationPreservingMappingClasses ↔
-      S.carrierOrientation.comap ((e.val.subtype fun x ↦ (S.apply_mem_carrier_iff e x).symm)
-          |>.restrictInterior (𝓡∂ 2)).isOpenEmbedding = S.carrierOrientation :=
+      S.carrierOrientation.comap ((S.restrictCarrier e).restrictInterior (𝓡∂ 2)).isOpenEmbedding =
+        S.carrierOrientation :=
   (S.mk_mem_orientationPreservingMappingClasses_iff e).trans
     (S.carrierOrientation_comap_eq_iff e).symm
 

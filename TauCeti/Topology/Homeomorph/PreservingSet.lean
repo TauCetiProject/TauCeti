@@ -14,6 +14,14 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 
 The stabilizer of a marked set acts on the marked points and restricts to
 homeomorphisms of their complement.
+
+## Main declarations
+
+* `TauCeti.homeomorphPreservingSet`: the subgroup of homeomorphisms preserving a marked set.
+* `TauCeti.apply_mem_iff_of_mem_homeomorphPreservingSet`: such a homeomorphism maps a point into
+  the marked set exactly when the point lies in it.
+* `TauCeti.restrictComplHomeomorph`: the restriction to the complement of the marked set.
+* `TauCeti.markedSetPerm`: the induced permutation of the marked set.
 -/
 
 public section
@@ -40,12 +48,19 @@ theorem mem_homeomorphPreservingSet {f : X ≃ₜ X} :
     f ∈ homeomorphPreservingSet P ↔ f '' P = P := by
   simp only [homeomorphPreservingSet, MulAction.mem_stabilizer_iff, Homeomorph.smul_set_eq_image]
 
-private theorem preimage_eq_of_mem_homeomorphPreservingSet (f : homeomorphPreservingSet P) :
+/-- A homeomorphism preserving the marked set pulls it back to itself. -/
+theorem preimage_eq_of_mem_homeomorphPreservingSet (f : homeomorphPreservingSet P) :
     (f.val : X → X) ⁻¹' P = P := by
   calc
     _ = f.val ⁻¹' (f.val '' P) :=
       congrArg (preimage f.val) (mem_homeomorphPreservingSet.1 f.property).symm
     _ = _ := f.val.preimage_image P
+
+/-- A homeomorphism preserving the marked set maps a point into it exactly when the point lies
+in it. -/
+theorem apply_mem_iff_of_mem_homeomorphPreservingSet (f : homeomorphPreservingSet P) (x : X) :
+    f.val x ∈ P ↔ x ∈ P :=
+  Set.ext_iff.mp (preimage_eq_of_mem_homeomorphPreservingSet f) x
 
 /-- Restrict a homeomorphism preserving the marked set to its complement. -/
 def restrictComplHomeomorph (P : Set X) :
