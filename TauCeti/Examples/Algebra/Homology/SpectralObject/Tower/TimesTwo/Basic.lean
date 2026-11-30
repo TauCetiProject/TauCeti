@@ -62,6 +62,24 @@ theorem monotone_filtration : Monotone filtration := by
   unfold filtration
   split_ifs <;> first | exact bot_le | exact le_top | exact le_rfl | lia
 
+/-- The pieces `G_t` for `t ≤ -2` are zero. -/
+theorem filtration_of_le_neg_two {t : ℤ} (ht : t ≤ -2) : filtration t = ⊥ := by
+  simp [filtration, ht]
+
+/-- The piece `G_{-1}` is `K^1`, the stupid truncation of `K` in degrees `≥ 1`. -/
+theorem filtration_neg_one :
+    filtration (-1) = Subobject.mk (complex.ιStupidTrunc (ComplexShape.embeddingUpIntGE 1)) := by
+  simp [filtration]
+
+/-- The pieces `G_t` for `t ≥ 0` are `K`. -/
+theorem filtration_of_nonneg {t : ℤ} (ht : 0 ≤ t) : filtration t = ⊤ := by
+  unfold filtration
+  split_ifs <;> first | rfl | lia
+
+/-- The piece `G_0` is `K`, as the subobject of the identity. -/
+theorem filtration_zero : filtration 0 = Subobject.mk (𝟙 complex) := by
+  rw [filtration_of_nonneg le_rfl, Subobject.top_eq_id]
+
 /-- The functor `EInt ⥤ CochainComplex` of the filtration `0 ⊆ K^1 ⊆ K`. -/
 abbrev filtrationFunctor : EInt ⥤ CochainComplex (ModuleCat ℤ) ℤ :=
   CochainComplex.filtrationFunctor filtration monotone_filtration
@@ -81,13 +99,12 @@ theorem isZero_H_zero : IsZero ((spectralObject.H 0).obj
     (mk₁ (homOfLE (WithBotTop.coe_le_coe.2 (by norm_num : (-2 : ℤ) ≤ 0))))) := by
   set f : ((-2 : ℤ) : EInt) ⟶ ((0 : ℤ) : EInt) := homOfLE (WithBotTop.coe_le_coe.2 (by norm_num))
   have hS := TauCeti.cokernelSequence_shortExact (filtrationFunctor.map f)
-  have h0 : filtration 0 = Subobject.mk (𝟙 complex) := by
-    simp [filtration, Subobject.top_eq_id]
   have hK : IsZero ((filtrationFunctor.obj ((0 : ℤ) : EInt)).homology 0) :=
-    isZero_homology_zero.of_iso (homologyMapIso (filtrationFunctorObjIsoOfEqMk _ _ _ h0) 0)
+    isZero_homology_zero.of_iso
+      (homologyMapIso (filtrationFunctorObjIsoOfEqMk _ _ _ filtration_zero) 0)
   have hbot : IsZero ((filtrationFunctor.obj ((-2 : ℤ) : EInt)).homology 1) := by
     rw [CochainComplex.filtrationFunctor_obj_coe]
-    exact Subobject.isZero_homology_of_eq_bot _ (by simp [filtration]) 1
+    exact Subobject.isZero_homology_of_eq_bot _ (filtration_of_le_neg_two le_rfl) 1
   refine IsZero.of_iso ?_ (spectralObjectHIsoCokernel filtrationFunctor f 0)
   exact (hS.homology_exact₃ 0 1 (by simp)).isZero_X₂ (hK.eq_of_src _ _) (hbot.eq_of_tgt _ _)
 
