@@ -7,97 +7,175 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 public import TauCeti.Topology.Homotopy.Affine
-import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Restriction.Distance
 
 /-!
-# Locally Lipschitz contractions in Riemannian charts
+# Bi-Lipschitz convex charts for Riemannian manifolds with corners
 
-Shrink an extended chart to the inverse image of a Euclidean ball on which the forward and
-inverse coordinate maps have Lipschitz bounds. The straight-line contraction in the ball then
-gives a locally Lipschitz contraction in the original Riemannian distance.
+Small balls in the convex model range give Lipschitz coordinate charts and Lipschitz
+contractions at boundary and corner points. The straight-segment path estimate lifts the
+centre-to-point comparison in Mathlib's `Geometry.Manifold.Riemannian.Basic` to pairs of
+points in the same small convex chart.
 -/
 
-public section
+public noncomputable section
 
-open Bundle Manifold Set TopologicalSpace
+open Bundle Filter Function Manifold MeasureTheory Metric Set TopologicalSpace Topology
 open scoped ContDiff ENNReal Manifold NNReal
 
 namespace TauCeti.Manifold
 
-section Metric
+section Extended
 
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [ProperSpace E] [TopologicalSpace H] [PseudoMetricSpace M] [ChartedSpace H M]
-  {I : ModelWithCorners ℝ E H} [I.Boundaryless] [IsManifold I 1 M]
+attribute [local instance] normedAddCommGroupTangentSpaceVectorSpace
+  normedSpaceTangentSpaceVectorSpace
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  [PseudoEMetricSpace M] [ChartedSpace H M] {I : ModelWithCorners ℝ E H} [IsManifold I 1 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
-/-- Every point of a boundaryless Riemannian manifold has an open neighborhood with a
-bi-Lipschitz extended chart onto a ball centered at the image of the point. -/
-theorem exists_bilipschitz_chart_ball (x : M) :
+set_option backward.isDefEq.respectTransparency false in
+/-- On a small ball intersected with the model range, the inverse chart is Lipschitz for
+the extended Riemannian distance. -/
+theorem exists_lipschitzOnWith_extChartAt_symm_ball_inter_range (x : M) :
+    ∃ r > 0, ∃ C : ℝ≥0,
+      LipschitzOnWith C (extChartAt I x).symm (ball (extChartAt I x x) r ∩ range I) := by
+  obtain ⟨C, -, hC⟩ := eventually_eNorm_mfderivWithin_symm_extChartAt_lt I x
+  obtain ⟨r, hr, hR⟩ := Metric.mem_nhdsWithin_iff.1
+    (inter_mem (extChartAt_target_mem_nhdsWithin x) hC)
+  refine ⟨r, hr, C, fun y hy z hz ↦ ?_⟩
+  let η := ContinuousAffineMap.lineMap (R := ℝ) y z
+  let γ := (extChartAt I x).symm ∘ η
+  have hη : MapsTo η (Icc 0 1) (ball (extChartAt I x x) r ∩ range I) := by
+    rw [mapsTo_iff_image_subset]
+    rw [ContinuousAffineMap.coe_lineMap_eq, ← segment_eq_image_lineMap]
+    exact ((convex_ball _ _).inter I.convex_range).segment_subset hy hz
+  have htarget := hη.mono_right (hR.trans inter_subset_left)
+  have hsmooth : CMDiff[Icc 0 1] 1 η :=
+    (contMDiff_iff_contDiff.mpr (ContinuousAffineMap.contDiff _)).contMDiffOn
+  have hd : riemannianEDist I ((extChartAt I x).symm y) ((extChartAt I x).symm z) ≤
+      pathELength I γ 0 1 := by
+    apply riemannianEDist_le_pathELength _ _ _ zero_le_one
+    · exact (contMDiffOn_extChartAt_symm x).comp hsmooth htarget
+    · simp [γ, η, ContinuousAffineMap.coe_lineMap_eq]
+    · simp [γ, η, ContinuousAffineMap.coe_lineMap_eq]
+  rw [IsRiemannianManifold.out (I := I)]
+  refine hd.trans ?_
+  rw [← lintegral_fderiv_lineMap_eq_edist, pathELength_eq_lintegral_mfderivWithin_Icc,
+    ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+  refine setLIntegral_mono' measurableSet_Icc (fun t ht ↦ ?_)
+  have hdiff : mfderiv[Icc 0 1] γ t =
+      (mfderiv[range I] (extChartAt I x).symm (η t)) ∘L (mfderiv[Icc 0 1] η t) := by
+    apply mfderivWithin_comp
+    · exact mdifferentiableWithinAt_extChartAt_symm (htarget ht)
+    · exact hsmooth.mdifferentiableOn one_ne_zero t ht
+    · exact hη.mono_right inter_subset_right
+    · rw [uniqueMDiffWithinAt_iff_uniqueDiffWithinAt]
+      exact uniqueDiffOn_Icc zero_lt_one t ht
+  have hdiff_apply : mfderiv[Icc 0 1] γ t 1 =
+      (mfderiv[range I] (extChartAt I x).symm (η t)) (mfderiv[Icc 0 1] η t 1) :=
+    congr($hdiff 1)
+  rw [hdiff_apply]
+  refine (ContinuousLinearMap.le_opENorm _ _).trans ?_
+  gcongr
+  · exact (hR (hη ht)).2.le
+  · simp only [mfderivWithin_eq_fderivWithin]
+    exact le_of_eq rfl
+
+end Extended
+
+section Metric
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  [PseudoMetricSpace M] [ChartedSpace H M] {I : ModelWithCorners ℝ E H} [IsManifold I 1 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+
+/-- Every point admits a bi-Lipschitz extended chart onto a small centered ball intersected
+with the model range. -/
+theorem exists_bilipschitz_chart_ball_inter_range (x : M) :
+    ∃ (U : Opens M) (hx : x ∈ U) (r : ℝ) (hr : 0 < r),
+      ∃ e : U ≃ₜ (ball (extChartAt I x x) r ∩ range I : Set E),
+        e ⟨x, hx⟩ = ⟨extChartAt I x x,
+          mem_ball_self hr, extChartAt_target_subset_range x
+            ((extChartAt I x).map_source (mem_extChartAt_source x))⟩ ∧
+        (∃ C, LipschitzWith C e) ∧ (∃ D, LipschitzWith D e.symm) := by
+  let c := extChartAt I x
+  obtain ⟨R, hR, C, hC⟩ := exists_lipschitzOnWith_extChartAt (I := I) x
+  obtain ⟨S, hS, D, hD⟩ := exists_lipschitzOnWith_extChartAt_symm_ball_inter_range (I := I) x
+  have hxsource : x ∈ c.source := mem_extChartAt_source x
+  have hpre : c.symm ⁻¹' ball x R ∈ 𝓝 (c x) := by
+    apply (continuousAt_extChartAt_symm x).preimage_mem_nhds
+    rw [c.left_inv hxsource]
+    exact ball_mem_nhds _ hR
+  have hV : c.target ∩ c.symm ⁻¹' ball x R ∈ 𝓝[range I] (c x) :=
+    inter_mem (extChartAt_target_mem_nhdsWithin x) (mem_nhdsWithin_of_mem_nhds hpre)
+  obtain ⟨s, hs, hsV⟩ := Metric.mem_nhdsWithin_iff.1 hV
+  let r := min s S
+  have hr : 0 < r := lt_min hs hS
+  let V := ball (c x) r ∩ range I
+  have hsmall : V ⊆ c.target ∩ c.symm ⁻¹' ball x R :=
+    (inter_subset_inter_left _ (ball_subset_ball (min_le_left s S))).trans hsV
+  let U : Opens M := ⟨c.source ∩ c ⁻¹' ball (c x) r,
+    (continuousOn_extChartAt x).isOpen_inter_preimage (isOpen_extChartAt_source x)
+      isOpen_ball⟩
+  let f (y : U) : V := ⟨c y, y.property.2,
+    extChartAt_target_subset_range x (c.map_source y.property.1)⟩
+  let g (z : V) : U := by
+    have hz := (hsmall z.property).1
+    exact ⟨c.symm z, c.map_target hz, by simpa only [mem_preimage, c.right_inv hz]
+      using z.property.1⟩
+  have hR' (y : U) : (y : M) ∈ ball x R := by
+    have h := (hsmall (f y).property).2
+    simpa only [mem_preimage, f, c.left_inv y.property.1] using h
+  have hf : LipschitzWith C f := LipschitzWith.of_dist_le_mul fun y z ↦
+    hC.dist_le_mul _ (hR' y) _ (hR' z)
+  have hVS : V ⊆ ball (c x) S ∩ range I :=
+    inter_subset_inter_left _ (ball_subset_ball (min_le_right s S))
+  have hg : LipschitzWith D g := fun y z ↦ hD (hVS y.property) (hVS z.property)
+  let e : U ≃ₜ V :=
+    { toFun := f, invFun := g
+      left_inv := fun y ↦ Subtype.ext (c.left_inv y.property.1)
+      right_inv := fun z ↦ Subtype.ext (c.right_inv (hsmall z.property).1)
+      continuous_toFun := hf.continuous, continuous_invFun := hg.continuous }
+  exact ⟨U, ⟨hxsource, mem_ball_self hr⟩, r, hr, e, rfl, ⟨C, hf⟩, ⟨D, hg⟩⟩
+
+/-- On a boundaryless manifold the chart target is the whole centered ball. -/
+theorem exists_bilipschitz_chart_ball [I.Boundaryless] (x : M) :
     ∃ (U : Opens M) (hx : x ∈ U) (r : ℝ) (hr : 0 < r),
       ∃ e : U ≃ₜ Metric.ball (extChartAt I x x) r,
         e ⟨x, hx⟩ = ⟨extChartAt I x x, Metric.mem_ball_self hr⟩ ∧
         (∃ C, LipschitzWith C e) ∧ (∃ D, LipschitzWith D e.symm) := by
-  let c := extChartAt I x
-  obtain ⟨R, hR, C, hC⟩ := exists_lipschitzOnWith_extChartAt (I := I) x
-  have hxsource : x ∈ c.source := mem_extChartAt_source x
-  have hW : IsOpen (c.target ∩ c.symm ⁻¹' Metric.ball x R) :=
-    (continuousOn_extChartAt_symm x).isOpen_inter_preimage
-      (isOpen_extChartAt_target (I := I) x) Metric.isOpen_ball
-  have hcW : c x ∈ c.target ∩ c.symm ⁻¹' Metric.ball x R := by
-    refine ⟨c.map_source hxsource, ?_⟩
-    change c.symm (c x) ∈ Metric.ball x R
-    rw [c.left_inv hxsource]
-    exact Metric.mem_ball_self hR
-  obtain ⟨s, hs, hsW⟩ := Metric.mem_nhds_iff.1 (hW.mem_nhds hcW)
-  have hr : 0 < s / 2 := by positivity
-  have hK : Metric.closedBall (c x) (s / 2) ⊆ c.target ∩ c.symm ⁻¹' Metric.ball x R :=
-    (Metric.closedBall_subset_ball (by linarith)).trans hsW
-  obtain ⟨D, hD⟩ := IsRiemannianManifold.exists_lipschitzOnWith_extChartAt_symm_of_isCompact
-    (I := I) x (isCompact_closedBall _ _) (hK.trans inter_subset_left)
-  let U : Opens M := ⟨c.source ∩ c ⁻¹' Metric.ball (c x) (s / 2),
-    (continuousOn_extChartAt x).isOpen_inter_preimage
-      (isOpen_extChartAt_source (I := I) x) Metric.isOpen_ball⟩
-  let V := Metric.ball (c x) (s / 2)
-  let f (y : U) : V := ⟨c y, y.property.2⟩
-  let g (z : V) : U := by
-    have hz := (hK (Metric.ball_subset_closedBall z.property)).1
-    exact ⟨c.symm z, c.map_target hz, by simpa only [mem_preimage, c.right_inv hz] using z.property⟩
-  have hR' (y : U) : (y : M) ∈ Metric.ball x R := by
-    have h := (hK (Metric.ball_subset_closedBall (f y).property)).2
-    simpa only [mem_preimage, f, c.left_inv y.property.1] using h
-  have hf : LipschitzWith C f := LipschitzWith.of_dist_le_mul fun y z ↦
-    hC.dist_le_mul _ (hR' y) _ (hR' z)
-  have hg : LipschitzWith D g := LipschitzWith.of_dist_le_mul fun y z ↦
-    hD.dist_le_mul _ (Metric.ball_subset_closedBall y.property)
-      _ (Metric.ball_subset_closedBall z.property)
-  let e : U ≃ₜ V :=
-    { toFun := f, invFun := g
-      left_inv := fun y ↦ Subtype.ext (c.left_inv y.property.1)
-      right_inv := fun z ↦
-        Subtype.ext (c.right_inv (hK (Metric.ball_subset_closedBall z.property)).1)
-      continuous_toFun := hf.continuous, continuous_invFun := hg.continuous }
-  exact ⟨U, ⟨hxsource, Metric.mem_ball_self hr⟩, s / 2, hr, e, rfl,
-    ⟨C, hf⟩, ⟨D, hg⟩⟩
+  obtain ⟨U, hx, r, hr, e, he, ⟨C, hC⟩, ⟨D, hD⟩⟩ :=
+    exists_bilipschitz_chart_ball_inter_range (I := I) x
+  let V := Metric.ball (extChartAt I x x) r
+  let eV : (V ∩ range I : Set E) ≃ₜ V :=
+    Homeomorph.setCongr (by rw [I.range_eq_univ, inter_univ])
+  have hV : Isometry eV := fun _ _ ↦ rfl
+  have hVi : Isometry eV.symm := fun _ _ ↦ rfl
+  refine ⟨U, hx, r, hr, e.trans eV, ?_, ⟨_, hV.lipschitzWith.comp hC⟩,
+    ⟨_, hD.comp hVi.lipschitzWith⟩⟩
+  rw [Homeomorph.trans_apply, he]
+  exact Subtype.ext rfl
 
 include I in
-/-- Every point has an open neighborhood that contracts to that point by a locally Lipschitz
-homotopy fixing the point throughout. -/
+/-- Every point has an open neighborhood with a locally Lipschitz contraction to that point,
+including boundary and corner points. -/
 theorem exists_locallyLipschitz_contraction (x : M) :
     ∃ (U : Opens M) (hx : x ∈ U),
       ∃ h : (ContinuousMap.id U).Homotopy (ContinuousMap.const U ⟨x, hx⟩),
         LocallyLipschitz h ∧ ∀ t, h (t, ⟨x, hx⟩) = ⟨x, hx⟩ := by
   obtain ⟨U, hx, r, -, e, -, ⟨C, hC⟩, ⟨D, hD⟩⟩ :=
-    exists_bilipschitz_chart_ball (I := I) x
+    exists_bilipschitz_chart_ball_inter_range (I := I) x
   let xU : U := ⟨x, hx⟩
-  let V := Metric.ball (extChartAt I x x) r
+  let V := ball (extChartAt I x x) r ∩ range I
+  have hconvex : Convex ℝ V := (convex_ball _ _).inter I.convex_range
   let f : C(U, V) := ⟨e, e.continuous⟩
   let g : C(U, V) := ContinuousMap.const U (e xU)
-  let a := ContinuousMap.Homotopy.affineOfConvex (convex_ball _ _) f g
+  let a := ContinuousMap.Homotopy.affineOfConvex hconvex f g
   have ha : LocallyLipschitz a :=
-    ContinuousMap.Homotopy.locallyLipschitz_affineOfConvex (convex_ball _ _)
+    ContinuousMap.Homotopy.locallyLipschitz_affineOfConvex hconvex
       hC.locallyLipschitz (LipschitzWith.const _).locallyLipschitz
   let h : (ContinuousMap.id U).Homotopy (ContinuousMap.const U xU) :=
     { toFun := e.symm ∘ a
@@ -116,8 +194,8 @@ end Metric
 section ExtendedMetric
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [ProperSpace E] [TopologicalSpace H] [PseudoEMetricSpace M] [ChartedSpace H M]
-  {I : ModelWithCorners ℝ E H} [I.Boundaryless] [IsManifold I 1 M]
+  [TopologicalSpace H] [PseudoEMetricSpace M] [ChartedSpace H M]
+  {I : ModelWithCorners ℝ E H} [IsManifold I 1 M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
@@ -130,7 +208,8 @@ theorem exists_locallyLipschitz_contraction_of_extendedRiemannian (x : M) :
         LocallyLipschitz h ∧ ∀ t, h (t, ⟨x, hx⟩) = ⟨x, hx⟩ := by
   let C := eballTopOpens x
   let xC : C := ⟨x, mem_eballTopOpens.2 (by rw [edist_self]; exact ENNReal.zero_lt_top)⟩
-  obtain ⟨V, hxV, h, hh, hfix⟩ := exists_locallyLipschitz_contraction (I := I) xC
+  obtain ⟨V, hxV, h, hh, hfix⟩ :=
+    exists_locallyLipschitz_contraction (I := I) xC
   let U : Opens M := ⟨Subtype.val '' (V : Set C),
     C.isOpen.isOpenMap_subtypeVal _ V.isOpen⟩
   have hxU : x ∈ U := ⟨xC, hxV, rfl⟩
