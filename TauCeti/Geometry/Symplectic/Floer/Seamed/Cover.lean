@@ -440,6 +440,20 @@ theorem seamedPathComponentSymm_self :
       pathComponentSelf (SeamedPath.symmHomeomorph φ γ₀) :=
   Homeomorph.pathComponent_apply_self _ _
 
+/-- The inverse of reversal on the path component of `γ₀` reverses each `φ⁻¹`-seamed path back. -/
+@[simp]
+theorem coe_seamedPathComponentSymm_symm_apply
+    (γ : pathComponent (SeamedPath.symmHomeomorph φ γ₀)) :
+    ((seamedPathComponentSymm γ₀).symm γ : SeamedPath φ) = (SeamedPath.symmHomeomorph φ).symm γ :=
+  Homeomorph.coe_pathComponent_symm_apply _ _ γ
+
+/-- The inverse of reversal on the path component of `γ₀` sends the reversed path back to `γ₀`. -/
+@[simp]
+theorem seamedPathComponentSymm_symm_self :
+    (seamedPathComponentSymm γ₀).symm (pathComponentSelf (SeamedPath.symmHomeomorph φ γ₀)) =
+      pathComponentSelf γ₀ :=
+  Homeomorph.pathComponent_symm_apply_self _ _
+
 /-- **Reversal is bijective on fundamental groups of path components**: loops of `φ⁻¹`-seamed
 paths at the reversed path `γ₀⁻` correspond, up to homotopy, to loops of `φ`-seamed paths at
 `γ₀`. -/

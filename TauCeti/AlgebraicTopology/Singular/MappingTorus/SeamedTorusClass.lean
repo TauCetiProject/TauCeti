@@ -189,7 +189,7 @@ theorem torusClassHom_symm_ofMul_map_symmHomeomorph (γ : SeamedPath φ)
         ContinuousMap.prodSwap =
       ((MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm)).comp
         ((sectionFamily φ ℓ).comp ContinuousMap.prodSwap)).comp
-          ((⟨fun θ : UnitAddCircle ↦ -θ, continuous_neg⟩ : C(UnitAddCircle, UnitAddCircle)).prodMap
+          ((Homeomorph.neg UnitAddCircle : C(UnitAddCircle, UnitAddCircle)).prodMap
             (ContinuousMap.id UnitAddCircle)) := by
     rw [sectionFamily_comp_symmHomeomorph]
     ext ⟨t, s⟩

@@ -217,9 +217,9 @@ theorem singularHomologyMap_zsmul_fundamentalClass (n : ℤ) :
 /-- Negation of a circle reverses its circuit class. -/
 @[simp]
 theorem singularHomologyMap_neg_fundamentalClass :
-    ContinuousMap.singularHomologyMap ℤ 1 ⟨fun θ : AddCircle p ↦ -θ, continuous_neg⟩
+    ContinuousMap.singularHomologyMap ℤ 1 (Homeomorph.neg (AddCircle p) : C(_, _))
       (fundamentalClass p) = -fundamentalClass p := by
-  have h : (⟨fun θ : AddCircle p ↦ -θ, continuous_neg⟩ : C(AddCircle p, AddCircle p)) =
+  have h : (Homeomorph.neg (AddCircle p) : C(AddCircle p, AddCircle p)) =
       ⟨fun θ ↦ (-1 : ℤ) • θ, continuous_zsmul (-1)⟩ :=
     ContinuousMap.ext fun θ ↦ (neg_one_zsmul θ).symm
   rw [h, singularHomologyMap_zsmul_fundamentalClass, neg_one_zsmul]
@@ -300,11 +300,12 @@ negative. -/
 @[simp]
 theorem singularHomologyMap_prodMap_neg_addCircleProdFundamentalClass (p q : ℝ) :
     ContinuousMap.singularHomologyMap ℤ 2
-        ((⟨fun θ : AddCircle p ↦ -θ, continuous_neg⟩ : C(AddCircle p, AddCircle p)).prodMap
+        ((Homeomorph.neg (AddCircle p) : C(AddCircle p, AddCircle p)).prodMap
           (ContinuousMap.id (AddCircle q)))
         (addCircleProdFundamentalClass p q) = -addCircleProdFundamentalClass p q := by
   have h := TopCat.singularHomologyCrossBilinear_naturality ℤ
-    (TopCat.ofHom ⟨fun θ : AddCircle p ↦ -θ, continuous_neg⟩) (𝟙 (TopCat.of (AddCircle q))) 1 1 2
+    (TopCat.ofHom (Homeomorph.neg (AddCircle p) : C(AddCircle p, AddCircle p)))
+    (𝟙 (TopCat.of (AddCircle q))) 1 1 2
     rfl (AddCircle.fundamentalClass p) (AddCircle.fundamentalClass q)
   rw [TopCat.hom_ofHom, TopCat.hom_id, AddCircle.singularHomologyMap_neg_fundamentalClass,
     ContinuousMap.singularHomologyMap_id, map_neg, LinearMap.neg_apply] at h

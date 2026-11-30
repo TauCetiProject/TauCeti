@@ -144,7 +144,7 @@ theorem sectionFamily_comp_symmHomeomorph (ℓ : C(K, SeamedPath φ)) :
         ℓ) =
       (MappingTorus.symmHomeomorph φ : C(MappingTorus φ, MappingTorus φ.symm)).comp
         ((sectionFamily φ ℓ).comp
-          ((ContinuousMap.id K).prodMap ⟨fun θ : UnitAddCircle ↦ -θ, continuous_neg⟩)) := by
+          ((ContinuousMap.id K).prodMap (Homeomorph.neg UnitAddCircle : C(_, _)))) := by
   ext ⟨k, θ⟩
   simp [sectionHomeomorph_symmHomeomorph_apply]
 
