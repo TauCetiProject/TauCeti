@@ -177,9 +177,10 @@ theorem rep0_neg (x : AddCircle (1 : ℚ)) : rep0 (-x) = 1 - rep x := by
   refine rep0_eq_iff.2 ⟨⟨by linarith [rep_le_one x], by linarith [rep_pos x]⟩, ?_⟩
   rw [AddCircle.coe_sub, AddCircle.coe_period, coe_rep, zero_sub]
 
-/-- Counting negated classes with representative at most `1 - rep a` pairs with classes
-having representative below `rep a`, leaving `0` counted separately. -/
-theorem count_filter_rep_neg_le (s : Multiset (AddCircle (1 : ℚ))) (a : AddCircle (1 : ℚ)) :
+/-- The classes `x ≠ 0` with `rep a ≤ rep x` (counted through `rep (-x) ≤ 1 - rep a`),
+the classes with `rep x < rep a`, and the copies of `0` partition `s`. -/
+theorem card_filter_map_neg_rep_le_add_card_filter_rep_lt_add_count_zero
+    (s : Multiset (AddCircle (1 : ℚ))) (a : AddCircle (1 : ℚ)) :
     ((s.map Neg.neg).filter fun y ↦ rep y ≤ 1 - rep a).card +
         (s.filter fun x ↦ rep x < rep a).card + s.count 0 = s.card := by
   induction s using Multiset.induction_on with
@@ -219,9 +220,30 @@ theorem card_eq_card_lt_half_add_gt_half_add_count (s : Multiset (AddCircle (1 :
     have hxh : (((1 / 2 : ℚ) : AddCircle (1 : ℚ)) = x) ↔ rep x = 1 / 2 := by
       rw [eq_comm, ← rep_inj, rep_coe_of_mem (by norm_num)]
     simp only [Multiset.card_cons, Multiset.filter_cons, Multiset.count_cons, hx0, hxh]
-    split_ifs <;> simp only [Multiset.card_add, Multiset.card_singleton, Multiset.card_zero] <;>
-      first | omega | (simp only [not_and, not_lt] at *; linarith [hxmem.1, hxmem.2]) |
-        (exfalso; grind)
+    rcases lt_trichotomy (rep x) (1 / 2) with hlt | heq | hgt
+    · have h2 : ¬(1 / 2 < rep x ∧ rep x < 1) := fun h ↦ by linarith [h.1]
+      have h3 : rep x ≠ 1 := ne_of_lt (by linarith)
+      have h4 : rep x ≠ 1 / 2 := ne_of_lt hlt
+      simp only [hlt, ↓reduceIte, h2, h3, h4, Multiset.zero_add, Multiset.card_add,
+        Multiset.card_singleton]
+      omega
+    · have h1 : ¬rep x < 1 / 2 := not_lt_of_ge heq.ge
+      have h2 : ¬(1 / 2 < rep x ∧ rep x < 1) := fun h ↦ by linarith [h.1]
+      have h3 : rep x ≠ 1 := ne_of_lt (by linarith)
+      simp only [h1, ↓reduceIte, h2, h3, eq_true heq, Multiset.zero_add]
+      omega
+    · rcases lt_or_eq_of_le hxmem.2 with hlt1 | heq1
+      · have h1 : ¬rep x < 1 / 2 := not_lt_of_gt hgt
+        have h3 : rep x ≠ 1 := ne_of_lt hlt1
+        have h4 : rep x ≠ 1 / 2 := ne_of_gt hgt
+        simp only [h1, ↓reduceIte, hgt, hlt1, and_self, h3, h4, Multiset.zero_add,
+          Multiset.card_add, Multiset.card_singleton]
+        omega
+      · have h1 : ¬rep x < 1 / 2 := not_lt_of_gt hgt
+        have h2 : ¬(1 / 2 < rep x ∧ rep x < 1) := fun h ↦ by linarith [h.2]
+        have h4 : rep x ≠ 1 / 2 := ne_of_gt hgt
+        simp only [h1, ↓reduceIte, h2, eq_true heq1, h4, Multiset.zero_add]
+        omega
 
 /-- Partitioning a negation-stable multiset in `ℚ/ℤ` around `1/2` pairs elements outside
 `{0, 1/2}` with their negatives, so `s.card ≡ s.count 0 + s.count (1/2) (mod 2)`. -/

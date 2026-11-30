@@ -64,13 +64,11 @@ variable (P : Parameters)
 
 /-! ### Parity laws for negation-stable parameter pairs -/
 
-private theorem neg_count_zero_mem_recordedHeights (h0 : (0 : AddCircle (1 : ℚ)) ∈ P.α) :
-    -(P.α.count 0 : ℤ) ∈ P.recordedHeights := by
+private theorem neg_add_one_mem_recordedHeights {j : ℕ} (hj : j < P.α.count 0) :
+    -((j : ℤ) + 1) ∈ P.recordedHeights := by
   rw [P.mem_recordedHeights]
-  have hc : 1 ≤ P.α.count 0 := Multiset.count_pos.mpr h0
-  refine ⟨0, h0, P.α.count 0 - 1, Nat.sub_lt hc one_pos, ?_⟩
+  refine ⟨0, Multiset.count_pos.mp (Nat.zero_lt_of_lt hj), j, hj, ?_⟩
   rw [rep_zero, P.countingFunction_of_one_le le_rfl]
-  push_cast [Nat.cast_sub hc]
   ring
 
 /-- The least recorded height is at most `-α.count 0`. -/
@@ -79,7 +77,10 @@ theorem minHeight_add_count_zero_nonpos : P.minHeight + (P.α.count 0 : ℤ) ≤
   · rw [P.minHeight_of_degree_eq_zero hd, (P.degree_eq_zero_iff.mp hd).1, Multiset.count_zero]
     norm_num
   by_cases h0 : (0 : AddCircle (1 : ℚ)) ∈ P.α
-  · linarith [P.minHeight_le (P.neg_count_zero_mem_recordedHeights h0)]
+  · have hc : 1 ≤ P.α.count 0 := Multiset.count_pos.mpr h0
+    have hmin := P.minHeight_le (P.neg_add_one_mem_recordedHeights (Nat.sub_lt hc one_pos))
+    push_cast [Nat.cast_sub hc] at hmin
+    omega
   · rw [Multiset.count_eq_zero.mpr h0, Nat.cast_zero, add_zero]
     have hlen : 0 < P.sortedReps.length := by simpa [P.length_sortedReps] using hd
     by_cases hα0 : (P.sortedReps[0] : AddCircle (1 : ℚ)) ∈ P.α
@@ -102,13 +103,9 @@ theorem minHeight_nonpos : P.minHeight ≤ 0 := by
 private theorem count_zero_le_weight_add_one : P.α.count 0 ≤ P.weight + 1 := by
   by_cases h0 : (0 : AddCircle (1 : ℚ)) ∈ P.α
   · have hc : 1 ≤ P.α.count 0 := Multiset.count_pos.mpr h0
-    have hmax_mem : (-1 : ℤ) ∈ P.recordedHeights := by
-      rw [P.mem_recordedHeights]
-      refine ⟨0, h0, 0, hc, ?_⟩
-      rw [rep_zero, P.countingFunction_of_one_le le_rfl]
-      ring
-    have hmin := P.minHeight_le (P.neg_count_zero_mem_recordedHeights h0)
-    have hmax := P.le_maxHeight hmax_mem
+    have hmin := P.minHeight_le (P.neg_add_one_mem_recordedHeights (Nat.sub_lt hc one_pos))
+    have hmax := P.le_maxHeight (P.neg_add_one_mem_recordedHeights hc)
+    push_cast [Nat.cast_sub hc] at hmin
     have hw := P.natCast_weight
     omega
   · rw [Multiset.count_eq_zero.mpr h0]
@@ -208,8 +205,8 @@ theorem hodgeTwist_default : (default : CyclotomicData).hodgeTwist = 0 :=
 
 @[simp]
 theorem hodgeTwist_swap : D.swap.hodgeTwist = D.hodgeTwist := by
-  rw [hodgeTwist_def, hodgeTwist_def, weight_swap, multOneA_swap, multOneB_swap, Nat.sub_sub,
-    add_comm D.multOneB D.multOneA, ← Nat.sub_sub]
+  rw [hodgeTwist_def, hodgeTwist_def, weight_swap, multOneA_swap, multOneB_swap,
+    Nat.sub_right_comm]
 
 /-- For positive degree, the division defining `hodgeTwist` is exact:
 `2 * δ + m_A + m_B = w + 1`. -/
@@ -217,18 +214,10 @@ theorem two_mul_hodgeTwist (hd : 0 < D.degree) :
     2 * D.hodgeTwist + D.multOneA + D.multOneB = D.weight + 1 := by
   have hle := D.multOneA_add_multOneB_le_weight_add_one
   have hev : Even (D.weight + 1 - (D.multOneA + D.multOneB)) := by
-    by_cases hw : Even D.weight
-    · have hodd := (D.even_weight_iff hd).mp hw
-      rw [Nat.even_iff]
-      rw [Nat.even_iff] at hw
-      rw [Nat.odd_iff] at hodd
-      omega
-    · have hev' : Even (D.multOneA + D.multOneB) :=
-        Nat.not_odd_iff_even.mp ((D.even_weight_iff hd).not.mp hw)
-      have hodd : Odd D.weight := Nat.not_even_iff_odd.mp hw
-      rw [Nat.even_iff] at hev' ⊢
-      rw [Nat.odd_iff] at hodd
-      omega
+    have h := D.even_weight_iff hd
+    rw [Nat.even_iff, Nat.odd_iff] at h
+    rw [Nat.even_iff]
+    omega
   rw [hodgeTwist_def, Nat.sub_sub, Nat.mul_div_cancel' hev.two_dvd]
   omega
 

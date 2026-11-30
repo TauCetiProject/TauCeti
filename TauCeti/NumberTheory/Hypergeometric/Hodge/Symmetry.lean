@@ -255,16 +255,21 @@ theorem recordedHeights_swap :
     omega
   rw [hswap, hself, P.card_downSteps_eq_card_upSteps h]
 
+/-- Swapping `α` and `β` reflects the minimum recorded height via `h ↦ -1 - h`. -/
 theorem minHeight_swap (hd : 0 < P.degree) : P.swap.minHeight = -1 - P.maxHeight :=
   P.minHeight_of_recordedHeights_eq_map hd (-1) P.recordedHeights_swap
 
+/-- Swapping `α` and `β` reflects the maximum recorded height via `h ↦ -1 - h`. -/
 theorem maxHeight_swap (hd : 0 < P.degree) : P.swap.maxHeight = -1 - P.minHeight :=
   P.maxHeight_of_recordedHeights_eq_map hd (-1) P.recordedHeights_swap
 
+/-- Swapping `α` and `β` preserves the weight. -/
 @[simp]
 theorem weight_swap : P.swap.weight = P.weight :=
   P.weight_of_recordedHeights_eq_map (-1) P.recordedHeights_swap
 
+/-- Swapping `α` and `β` reverses the Hodge numbers: `swap.hodgeNumber p = hodgeNumber (w - p)`
+for `p ≤ w`. -/
 theorem hodgeNumber_swap (hp : p ≤ P.weight) :
     P.swap.hodgeNumber p = P.hodgeNumber (P.weight - p) :=
   P.hodgeNumber_of_recordedHeights_eq_map (-1) P.recordedHeights_swap hp
@@ -288,8 +293,8 @@ private theorem countingFunction_neg (a : AddCircle (1 : ℚ)) (ha : a ∈ P.α)
       Multiset.count_eq_zero.mpr (P.notMem_β_of_mem_α ha)]
     ring
   rw [countingFunction_def, neg_α, neg_β, rep_neg_of_ne_zero ha0]
-  have hα := count_filter_rep_neg_le P.α a
-  have hβ := count_filter_rep_neg_le P.β a
+  have hα := card_filter_map_neg_rep_le_add_card_filter_rep_lt_add_count_zero P.α a
+  have hβ := card_filter_map_neg_rep_le_add_card_filter_rep_lt_add_count_zero P.β a
   have hα' := (card_filter_rep_le P.α a).symm
   have hβ' := (card_filter_rep_le P.β a).symm
   have hcard : P.α.card = P.β.card := P.card_eq
@@ -321,18 +326,23 @@ theorem recordedHeights_neg :
   push_cast [Nat.cast_sub (by omega : 1 + j ≤ P.α.count a), Nat.sub_sub]
   ring
 
+/-- Negation reflects the minimum recorded height via `h ↦ β.count 0 - α.count 0 - 1 - h`. -/
 theorem minHeight_neg (hd : 0 < P.degree) :
     (-P).minHeight = (P.β.count 0 : ℤ) - P.α.count 0 - 1 - P.maxHeight :=
   P.minHeight_of_recordedHeights_eq_map hd _ P.recordedHeights_neg
 
+/-- Negation reflects the maximum recorded height via `h ↦ β.count 0 - α.count 0 - 1 - h`. -/
 theorem maxHeight_neg (hd : 0 < P.degree) :
     (-P).maxHeight = (P.β.count 0 : ℤ) - P.α.count 0 - 1 - P.minHeight :=
   P.maxHeight_of_recordedHeights_eq_map hd _ P.recordedHeights_neg
 
+/-- Negation preserves the weight. -/
 @[simp]
 theorem weight_neg : (-P).weight = P.weight :=
   P.weight_of_recordedHeights_eq_map _ P.recordedHeights_neg
 
+/-- Negation reverses the Hodge numbers: `(-P).hodgeNumber p = P.hodgeNumber (w - p)`
+for `p ≤ w`. -/
 theorem hodgeNumber_neg (hp : p ≤ P.weight) :
     (-P).hodgeNumber p = P.hodgeNumber (P.weight - p) :=
   P.hodgeNumber_of_recordedHeights_eq_map _ P.recordedHeights_neg hp
@@ -373,10 +383,13 @@ namespace CyclotomicData
 
 variable (D : CyclotomicData)
 
+/-- Swapping preserves the weight. -/
 @[simp]
 theorem weight_swap : D.swap.weight = D.weight := by
   simp [weight_def]
 
+/-- Swapping preserves the Hodge vector of a cyclotomic datum, since its parameter pair is
+negation-stable. -/
 @[simp]
 theorem hodgeVector_swap : D.swap.hodgeVector = D.hodgeVector := by
   simp only [hodgeVector_def, toParameters_swap]
