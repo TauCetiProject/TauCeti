@@ -11,14 +11,16 @@ public import Mathlib.NumberTheory.GaussSum
 public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.Algebra.CharP.Quotient
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Gauss sums over finite fields and finite rings
 
 This file extends Mathlib's theory of Gauss sums `g(χ, ψ)` in `Mathlib.NumberTheory.GaussSum`:
-pushing a Gauss sum along a ring homomorphism of the coefficients (`MulChar.gaussSum_ringHomComp`,
-the counterpart of `jacobiSum_ringHomComp`) and four properties over finite fields and rings of
-prime characteristic.
+writing a Gauss sum as a sum over the units (`MulChar.gaussSum_eq_sum_units`), pushing it along a
+ring homomorphism of the coefficients (`MulChar.gaussSum_ringHomComp`, the counterpart of
+`jacobiSum_ringHomComp`), and four properties over finite fields and rings of prime
+characteristic.
 
 Let `χ` be a nontrivial multiplicative character and `ψ` a primitive additive character, both
 with complex values. Mathlib's `gaussSum_mul_gaussSum_eq_card` computes
@@ -48,6 +50,8 @@ then reindexing the Gauss sum by the Frobenius gives `g(χ ^ p, ψ) = g(χ, ψ)`
 
 ## Main results
 
+* `MulChar.gaussSum_eq_sum_units`: `g(χ, ψ) = ∑_{x ∈ Rˣ} χ(x) ψ(x)`, as `χ` vanishes off the
+  units.
 * `TauCeti.norm_gaussSum_of_mul_gaussSum_inv_eq`: `‖g(χ, ψ)‖ = √n` when
   `g(χ, ψ) g(χ⁻¹, ψ⁻¹) = n`.
 * `TauCeti.norm_gaussSum`: `‖g(χ, ψ)‖ = √#F`.
@@ -246,6 +250,12 @@ theorem apply_pow_char_of_trace {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) F]
 end TauCeti
 
 namespace MulChar
+
+/-- **A Gauss sum over the units.** `g(χ, ψ) = ∑_{x ∈ Rˣ} χ(x) ψ(x)`: the terms off the units
+vanish because `χ` does (`MulChar.sum_mul_eq_sum_units`). -/
+theorem gaussSum_eq_sum_units {R R' : Type*} [CommRing R] [Fintype R] [Fintype Rˣ] [CommRing R']
+    (χ : MulChar R R') (ψ : AddChar R R') : gaussSum χ ψ = ∑ x : Rˣ, χ x * ψ x := by
+  rw [gaussSum, sum_mul_eq_sum_units]
 
 /-- Summing a Gauss sum over all shifts of its additive character gives the product of
 the two character sums. In particular the result vanishes when the coefficient ring `S`
