@@ -88,6 +88,8 @@ integrability hypotheses on `Ω`.
   `B ⊆ Ω`, tested against test functions, for every `a'` equal to `a` on `B`.
 * `TauCeti.PDE.inner_toLp_gradient_ofTestFunctionₗ`: the test-function case,
   `⟪G - c, ∇φ⟫_{L²(B)} = ∫_B ⟨G, ∇φ⟩`.
+* `TauCeti.PDE.inner_toLp_gradient_eq_setIntegral`: the pairing with any `W^{1,2}` gradient,
+  `⟪G, ∇v⟫_{L²(U)} = ∫_U ⟨G, ∇v⟩`.
 * `TauCeti.PDE.forall_energyFormH1_restrictL_top_eq_setIntegral`: if `v ∈ H¹(ℝⁿ)` solves `Δv = G`
   weakly, tested against compactly supported smooth functions, and `G = -F` on an open `Ω` with
   `F ∈ L²(Ω)`, then `v|_Ω` solves `-Δv = F` weakly on `Ω`, tested against `H¹₀(Ω)`.
@@ -570,6 +572,17 @@ theorem inner_toLp_gradient_ofTestFunctionₗ {B : Opens (EuclideanSpace ℝ ι)
     _ = ∫ x in B, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
         rw [integral_sub ((hGint.add hcint).congr (ae_of_all _ fun x => by simp)) hcint, hc,
           sub_zero]
+
+/-- The `L²` pairing on `U` of a square-integrable field `G` with the weak gradient of any
+`v ∈ W^{1,2}(U)` is `∫_U ⟨G, ∇v⟩`. -/
+theorem inner_toLp_gradient_eq_setIntegral {U : Opens (EuclideanSpace ℝ ι)}
+    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (hG : MemLp (fun x => G x - 0) 2 (mu.restrict U)) (v : W1p mu U 2) :
+    ⟪hG.toLp, W1p.gradient v⟫_ℝ = ∫ x in U, ⟪G x, W1p.gradient v x⟫_ℝ ∂mu := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hG.coeFn_toLp] with x hx
+  rw [hx, sub_zero]
 
 /-- The `L²` pairing on `B` of a square-integrable `f` with a test function `φ` on `B` is
 `∫_B f φ`. -/
