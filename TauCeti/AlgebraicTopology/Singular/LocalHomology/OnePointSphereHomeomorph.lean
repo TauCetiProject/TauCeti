@@ -58,9 +58,7 @@ theorem degree_onePointSphereHomeomorph (A : (Fin k → ℝ) ≃L[ℝ] (Fin k �
       SignType.sign (A : (Fin k → ℝ) →L[ℝ] (Fin k → ℝ)).det := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · have : Nonempty (sphere (0 : EuclideanSpace ℝ (Fin (0 + 1))) 1) := ⟨s₀⟩
-    rw [onePointSphereHomeomorph_of_fin_zero, Homeomorph.coe_refl, o.degree_id,
-      ContinuousLinearMap.det, LinearMap.det_eq_one_of_subsingleton, _root_.sign_one,
-      SignType.coe_one]
+    simp [onePointSphereHomeomorph_of_fin_zero, o.degree_id, LinearMap.det_eq_one_of_subsingleton]
   have : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :=
     TauCeti.connectedSpace_euclideanSphere (by rw [Fintype.card_fin]; omega)
   -- The chart `j : ℝᵏ → Sᵏ` of the complement of `s₀`, through `OnePoint ℝᵏ ≃ₜ Sᵏ`, in which the
@@ -108,9 +106,7 @@ theorem degree_onePointSphereHomeomorph_comp {M E : Type} [TopologicalSpace M] [
     o₀.degree o hE ((A.onePointSphereHomeomorph s₀ : C(_, _)).comp g) =
       SignType.sign (A : (Fin k → ℝ) →L[ℝ] (Fin k → ℝ)).det * o₀.degree o hE g := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
-  · rw [onePointSphereHomeomorph_of_fin_zero, Homeomorph.coe_refl, ContinuousMap.id_comp,
-      ContinuousLinearMap.det, LinearMap.det_eq_one_of_subsingleton, _root_.sign_one,
-      SignType.coe_one, one_mul]
+  · simp [onePointSphereHomeomorph_of_fin_zero, LinearMap.det_eq_one_of_subsingleton]
   have : ConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :=
     TauCeti.connectedSpace_euclideanSphere (by rw [Fintype.card_fin]; omega)
   rw [o₀.degree_comp o o hE finrank_euclideanSpace_fin finrank_euclideanSpace_fin
