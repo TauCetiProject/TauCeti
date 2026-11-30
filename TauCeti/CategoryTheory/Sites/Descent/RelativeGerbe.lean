@@ -131,6 +131,18 @@ class IsRelativeGerbe (η : StrongTrans F G) (J : GrothendieckTopology C) : Prop
 
 variable {J : GrothendieckTopology C} (η : StrongTrans F G)
 
+/-- Local lifting of isomorphisms expressed using `mapPullHom`. -/
+theorem exists_covering_liftIso_mapPullHom [η.IsRelativeGerbe J] {U : C}
+    {x x' : F.obj (.mk (op U))}
+    (b : (η.app (.mk (op U))).toFunctor.obj x ≅ (η.app (.mk (op U))).toFunctor.obj x') :
+    ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
+      ∃ a : (F.map f.op.toLoc).toFunctor.obj x ≅ (F.map f.op.toLoc).toFunctor.obj x',
+        η.mapPullHom a.hom = (G.map f.op.toLoc).toFunctor.map b.hom := by
+  obtain ⟨R, hR, h⟩ := IsRelativeGerbe.exists_covering_liftIso (η := η) (J := J) b
+  refine ⟨R, hR, fun V f hf ↦ ?_⟩
+  obtain ⟨a, ha⟩ := h f hf
+  exact ⟨a, (η.mapPullHom_eq_map_iff a.hom ((G.map f.op.toLoc).toFunctor.map b.hom)).2 ha⟩
+
 /-- A strong transformation whose components are essentially surjective is locally essentially
 surjective, for every topology. -/
 theorem isLocallyEssSurj_of_essSurj (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.EssSurj) :

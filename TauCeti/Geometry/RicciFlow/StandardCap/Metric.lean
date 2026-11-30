@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Coercive
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The standard cap metric
@@ -107,8 +108,7 @@ theorem standardCapPolar_def :
 /-- The point `r u` in polar coordinates has norm `r`. -/
 theorem norm_standardCapPolar (p : standardCapRadialDomain × sphere (0 : V) 1) :
     ‖standardCapPolar V p‖ = p.1 := by
-  rw [standardCapPolar_apply, norm_smul, norm_eq_of_mem_sphere p.2, mul_one,
-    Real.norm_of_nonneg p.1.property.le]
+  rw [standardCapPolar_apply, norm_smul_of_mem_sphere p.1.property.le p.2]
 
 /-- Polar coordinates `(r, u) ↦ r u` on `(0, ∞) × Sⁿ` cover every point of `V` except the
 origin: `x ≠ 0` is `r u` for `r = ‖x‖` and `u = x / ‖x‖`. -/
