@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.QuasilinearSection.Newton
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # Floer cylinders near an approximate solution
@@ -95,13 +96,9 @@ theorem exists_mem_range_norm_le_ae_floer_add (hp : 2 < p) (hpt : p ≠ ∞)
     borelize V
     exact (measurable_fderiv_apply_const ℝ w (0, 1)).aestronglyMeasurable
   have hJL (z : ℝ × ℝ) : LipschitzWith K (J z) :=
-    lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hJ z y).differentiableAt) fun y ↦ by
-      rw [(hJ z y).fderiv]
-      exact NNReal.coe_le_coe.1 (hJ'K z y)
+    lipschitzWith_of_norm_hasFDerivAt_le (hJ z) (hJ'K z)
   have hGL (z : ℝ × ℝ) : LipschitzWith L (ω.floerZerothOrder J Ks Kt z) :=
-    lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hG z y).differentiableAt) fun y ↦ by
-      rw [(hG z y).fderiv]
-      exact NNReal.coe_le_coe.1 (hG'K z y)
+    lipschitzWith_of_norm_hasFDerivAt_le (hG z) (hG'K z)
   -- `D_w` is the linearization of the Floer section at `0`, so `Q` is a right inverse of it.
   have hQ' : (quasilinearLinearization (continuousValue p) J J' G' w
       (fun z ↦ fderiv ℝ w z (0, 1)) 0).comp Q = ContinuousLinearMap.id ℝ _ := by

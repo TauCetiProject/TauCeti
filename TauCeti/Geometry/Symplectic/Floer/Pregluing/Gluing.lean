@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
 import TauCeti.Topology.Instances.Real.Periodic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
@@ -55,14 +56,24 @@ The main results are:
 * `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglue`: if moreover the
   data are `C^ℓ`, `J_t` is an almost complex structure, and `u` and `v` have period one in `t`,
   then `w_R + ξ` is a `C^ℓ` cylinder solving the Floer equation, within `C e^{-κ R}` of `w_R` at
-  every point.
+  every point;
+* `TauCeti.SymplecticForm.`
+  `exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection_preglue`: the glued
+  solutions are transversal. There is `r > 0`, independent of `R`, such that for every large `R`
+  the derivative of the Floer section around `w_R`
+  (`TauCeti.SymplecticForm.floerSection`) at every `y ∈ W^{1,p}` with `‖y‖ ≤ r` has a right
+  inverse of norm at most `16 (‖Q_u‖ + ‖Q_v‖)`, and the correction `ξ` lies in that ball. This is
+  the persistence of right inverses of the derivative of the Floer section near the reference map,
+  `TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerSection_of_mul_norm_le`, applied to the
+  right inverses of `D_{w_R}`.
 
 The bounds on `J`, its derivative and the derivative of `-J X_H` are global in the target point,
 since the Newton iteration evaluates the coefficients at every value of `w_R + ξ`; they hold, for
 instance, for a constant `J` and a Hamiltonian whose vector field has a bounded, Lipschitz
-derivative. This file treats existence: the uniqueness of the zero in the range of a right inverse
-is the abstract `TauCeti.eq_of_add_quasilinearSection_eq_zero`, and the surjectivity of the gluing
-map and the boundary of the one-dimensional moduli spaces are not treated here.
+derivative. This file treats existence and regularity: the uniqueness of the zero in the range of
+a right inverse is the abstract `TauCeti.eq_of_add_quasilinearSection_eq_zero`, and the
+surjectivity of the gluing map and the boundary of the one-dimensional moduli spaces are not
+treated here.
 
 ## References
 
@@ -130,6 +141,46 @@ private theorem exists_forall_norm_hamiltonianVectorField_le (ω : SymplecticFor
       (continuous_id.prodMk (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)))
   exact ⟨Bx, (norm_nonneg _).trans (hBx 0), hBx⟩
 
+/-- The hypotheses on the coefficients and on the reference map shared by the Newton iteration
+`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floer_add` and by the persistence of right
+inverses `TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerSection_of_mul_norm_le`, for the
+cylindrical datum `K = H_t dt` along the pre-glued maps `w_R`: the coefficients are jointly
+continuous, `-J_t X_{H_t}` has derivative `G'_t`, the Hamiltonian vector fields are
+differentiable, and `w_R` is measurable with `∂t w_R` bounded by some `B'` independent of `R`. -/
+private theorem exists_floer_hypotheses_preglue (ω : SymplecticForm V) {J : ℝ → V → V →L[ℝ] V}
+    {H : ℝ → V → ℝ} {x : ℝ → V} {u v : ℝ × ℝ → V} (hJ : ContDiff ℝ 1 (uncurry J))
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHp : Periodic H 1)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
+    (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) {B : ℝ} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V}
+    {G' : ℝ → V → V →L[ℝ] V} (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B) (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y)
+    (hG' : ∀ t y, HasFDerivAt (fun y ↦ -J t y (ω.hamiltonianVectorField (H t) y)) (G' t y) y) :
+    ∃ B', 0 ≤ B' ∧ Continuous (uncurry fun z : ℝ × ℝ ↦ J z.2) ∧
+      Continuous (uncurry (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2))) ∧
+      Continuous (uncurry fun z : ℝ × ℝ ↦ J' z.2) ∧ Continuous (uncurry fun z : ℝ × ℝ ↦ G' z.2) ∧
+      (∀ z y, HasFDerivAt (ω.floerZerothOrder (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) z)
+        (G' z.2 y) y) ∧
+      (∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField fun _ ↦ 0) y) ∧
+      (∀ t y, DifferentiableAt ℝ (ω.hamiltonianVectorField (H t)) y) ∧
+      ∀ R, AEStronglyMeasurable (preglue x u v R) stripMeasure ∧
+        ∀ z, ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ B' := by
+  obtain ⟨Bx, hBx0, hBx⟩ := exists_forall_norm_hamiltonianVectorField_le ω hH hHp hx hxp
+  have hpt₂ : Continuous fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
+    continuous_fst.snd.prodMk continuous_snd
+  obtain ⟨hJ'c, hG'c⟩ := continuous_uncurry_derivatives_cylindrical ω hJ hH hJ' hG'
+  have hX1 := (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).differentiable one_ne_zero
+  have hB : 0 ≤ B := (norm_nonneg _).trans (huB 0)
+  refine ⟨2 * B + 3 * Bx, by positivity, hJ.continuous.comp hpt₂,
+    continuous_uncurry_floerZerothOrder_cylindrical ω hJ.continuous hH, hJ'c.comp hpt₂,
+    hG'c.comp hpt₂,
+    fun z y ↦ by rw [funext (floerZerothOrder_cylindrical ω J H z)]; exact hG' z.2 y,
+    fun y ↦ by simp [hamiltonianVectorField_const],
+    fun t ↦ hX1.comp ((differentiable_const t).prodMk differentiable_id), fun R ↦ ⟨?_, fun z ↦
+      norm_fderiv_preglue_apply_le (hx z.2) (hu.differentiable one_ne_zero _)
+        (hv.differentiable one_ne_zero _) (hBx z.2) (huB _) (hvB _)⟩⟩
+  exact (differentiable_preglue (fun t ↦ (hx t).differentiableAt) (hu.differentiable one_ne_zero)
+    (hv.differentiable one_ne_zero)).continuous.aestronglyMeasurable
+
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- The uniformly bounded right inverses along the pre-glued map, for ends converging at an
@@ -157,9 +208,7 @@ private theorem eventually_exists_rightInverse_preglue_of_exp (ω : SymplecticFo
           (preglue x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧
         ‖Q‖ ≤ 8 * (‖Qu‖ + ‖Qv‖) := by
   -- Uniform `C¹` convergence at the ends follows from the exponential rate.
-  have hexp : Tendsto (fun s ↦ C * Real.exp (-(κ * s))) atTop (𝓝 0) := by
-    simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop hκ)).const_mul C
+  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
   have hexp' : Tendsto (fun s ↦ C * Real.exp (κ * s)) atBot (𝓝 0) := by
     simpa using (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot hκ)).const_mul C
   exact ω.eventually_exists_rightInverse_floerSobolevOperator_preglue hJ hH hJp hHp hx hxp hu hv
@@ -220,7 +269,7 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue_add (ω : SymplecticFo
               ω.hamiltonianVectorField (H z.2) (preglue x u v R z + continuousValue p ξ z)) =
           0 := by
   -- Uniformly in `R`: right inverses of `D_{w_R}` bounded by `Q₀`, a defect `O(e^{-κ R})` in
-  -- `Lᵖ`, and a bound `2 B + 3 Bx` on `∂t w_R`.
+  -- `Lᵖ`, and a bound `B'` on `∂t w_R`.
   have hQ := eventually_exists_rightInverse_preglue_of_exp ω hJ hH hJp hHp hx hxp hu hv hκ hux
     hdux hvx hdvx hQu hQv
   obtain ⟨Cd, hCd⟩ := ω.exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero
@@ -228,38 +277,23 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue_add (ω : SymplecticFo
     (Eventually.of_forall fun _ _ _ ↦ hu.differentiable one_ne_zero _) (hux.mono fun _ h t _ ↦ h t)
     (hdux.mono fun _ h t _ ↦ h t) (Eventually.of_forall fun _ _ _ ↦ hv.differentiable one_ne_zero _)
     (hvx.mono fun _ h t _ ↦ h t) (hdvx.mono fun _ h t _ ↦ h t) huF hvF
-  obtain ⟨Bx, hBx0, hBx⟩ := exists_forall_norm_hamiltonianVectorField_le ω hH hHp hx hxp
+  obtain ⟨B', hB', hJc, hGc, hJ'c, hG'c, hG, hKs, hKt, hw⟩ :=
+    exists_floer_hypotheses_preglue ω hJ hH hHp hx hxp hu hv huB hvB hJ' hG'
   set Q₀ := 8 * (‖Qu‖ + ‖Qv‖)
-  set Λ := ‖continuousValue (V := V) p‖ * (2 * K + M * (2 * B + 3 * Bx) + N)
-  have hΛ : 0 ≤ Λ := by
-    have := (norm_nonneg _).trans (huB 0)
-    positivity
+  set Λ := ‖continuousValue (V := V) p‖ * (2 * K + M * B' + N)
   -- For large `R` the defect is small against these constants, and the Newton iteration applies.
-  have hexp : Tendsto (fun R ↦ 2 * Q₀ ^ 2 * Λ * max Cd 0 * Real.exp (-(κ * R))) atTop (𝓝 0) := by
-    simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop hκ)).const_mul (2 * Q₀ ^ 2 * Λ * max Cd 0)
+  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop (2 * Q₀ ^ 2 * Λ * max Cd 0) hκ
   refine ⟨2 * Q₀ * max Cd 0, ?_⟩
   filter_upwards [hCd, hQ, hexp.eventually_lt_const one_pos] with R hR ⟨Q, hQR, hQn⟩ hRs
   have hc : (eLpNorm (ω.floerOperator (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2)
       (preglue x u v R)) p stripMeasure).toReal ≤ max Cd 0 * Real.exp (-(κ * R)) :=
     ENNReal.toReal_le_of_le_ofReal (by positivity) ((hR p Fact.out).trans (ENNReal.ofReal_le_ofReal
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le)))
-  have hpt₂ : Continuous fun q : (ℝ × ℝ) × V ↦ (q.1.2, q.2) :=
-    continuous_fst.snd.prodMk continuous_snd
-  have hX1 := (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).differentiable one_ne_zero
-  obtain ⟨hJ'c, hG'c⟩ := continuous_uncurry_derivatives_cylindrical ω hJ hH hJ' hG'
   obtain ⟨ξ, -, hξn, hξ⟩ := exists_mem_range_norm_le_ae_floer_add (ω := ω) (J := fun z ↦ J z.2)
     (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J' := fun z ↦ J' z.2) (G' := fun z ↦ G' z.2) hp
-    hpt (hJ.continuous.comp hpt₂) (continuous_uncurry_floerZerothOrder_cylindrical ω hJ.continuous
-      hH) (hJ'c.comp hpt₂) (hG'c.comp hpt₂) (contDiff_zero.1 (contDiff_preglue
-      (contDiff_zero.2 (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt))
-      (contDiff_zero.2 hu.continuous) (contDiff_zero.2 hv.continuous))).aestronglyMeasurable
-    (fun z ↦ norm_fderiv_preglue_apply_le (hx z.2) (hu.differentiable one_ne_zero _)
-      (hv.differentiable one_ne_zero _) (hBx z.2) (huB _) (hvB _))
-    (fun z y ↦ hJC z.2 y) (fun z y ↦ hJ' z.2 y) (fun z y ↦ hJ'K z.2 y) (fun z ↦ hJ'L z.2)
-    (fun z y ↦ by rw [funext (floerZerothOrder_cylindrical ω J H z)]; exact hG' z.2 y)
-    (fun z y ↦ hG'K z.2 y) (fun z ↦ hG'L z.2) (fun z ↦ by simp [hamiltonianVectorField_const])
-    (fun z ↦ (hX1.comp ((differentiable_const z.2).prodMk differentiable_id)) _) hQR
+    hpt hJc hGc hJ'c hG'c (hw R).1 (hw R).2 (fun z y ↦ hJC z.2 y) (fun z y ↦ hJ' z.2 y)
+    (fun z y ↦ hJ'K z.2 y) (fun z ↦ hJ'L z.2) hG (fun z y ↦ hG'K z.2 y) (fun z ↦ hG'L z.2)
+    (fun _ ↦ hKs _) (fun z ↦ hKt z.2 _) hQR
     ((hR p Fact.out).trans_lt ENNReal.ofReal_lt_top)
     (calc _ ≤ 2 * Q₀ ^ 2 * Λ * (max Cd 0 * Real.exp (-(κ * R))) := by gcongr
       _ = 2 * Q₀ ^ 2 * Λ * max Cd 0 * Real.exp (-(κ * R)) := by ring
@@ -357,5 +391,97 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglue (ω : SymplecticF
     _ ≤ ‖continuousValue (V := V) p‖ * ‖ξ‖ := (continuousValue p).le_opNorm ξ
     _ ≤ ‖continuousValue (V := V) p‖ * (C' * Real.exp (-(κ * R))) := by gcongr
     _ = _ := by ring
+
+/-- **The glued solutions are transversal.** Under the hypotheses of
+`TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add`, there are constants
+`C'` and `r > 0` such that for every large gluing parameter `R` the following hold, for the Floer
+section `S_R` around the pre-glued map `w_R` (`TauCeti.SymplecticForm.floerSection`):
+
+* at every `y ∈ W^{1,p}` with `‖y‖ ≤ r`, the derivative of `S_R` has a bounded linear right inverse
+  of norm at most `16 (‖Q_u‖ + ‖Q_v‖)`, so it is onto;
+* some `ξ ∈ W^{1,p}` with `‖ξ‖ ≤ C' e^{-κ R}` and `‖ξ‖ ≤ r` makes `w_R + ξ` a weak solution of the
+  Floer equation, as in
+  `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floer_preglue_add`.
+
+The weak solutions `w_R + y` near `w_R` are the zeros of `y ↦ F(w_R) + S_R(y)`
+(`TauCeti.SymplecticForm.add_floerSection_eq_zero_iff`), whose derivative is that of `S_R`. So the
+glued solution `w_R + ξ` is a transversal zero of this map, and so is every zero within `r` of `0`;
+the radius `r` and the bound on the right inverses do not depend on `R`. Where the classical
+`t`-derivative of `w_R + y` is essentially bounded, the derivative of `S_R` at `y` is the
+linearized operator `D_{w_R + y}`
+(`TauCeti.SymplecticForm.quasilinearLinearization_eq_floerSobolevOperator`). -/
+theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection_preglue
+    (ω : SymplecticForm V) (hp : 2 < p) (hpt : p ≠ ∞) {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ}
+    {x : ℝ → V} {u v : ℝ × ℝ → V} {C κ : ℝ}
+    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
+    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t,
+      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s))
+    (huF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u z = 0)
+    (hvF : ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    {Qu Qv : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQu : (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u).comp Qu =
+      ContinuousLinearMap.id ℝ _)
+    (hQv : (ω.floerSobolevOperator p (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).comp Qv =
+      ContinuousLinearMap.id ℝ _)
+    {B C₀ : ℝ} {K M L N : ℝ≥0} {J' : ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ → V → V →L[ℝ] V}
+    (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B)
+    (hJC : ∀ t y, ‖J t y‖ ≤ C₀) (hJ' : ∀ t y, HasFDerivAt (J t) (J' t y) y)
+    (hJ'K : ∀ t y, ‖J' t y‖ ≤ K)
+    (hJ'L : ∀ t, LipschitzWith M (J' t))
+    (hG' : ∀ t y, HasFDerivAt (fun y ↦ -J t y (ω.hamiltonianVectorField (H t) y)) (G' t y) y)
+    (hG'K : ∀ t y, ‖G' t y‖ ≤ L)
+    (hG'L : ∀ t, LipschitzWith N (G' t)) :
+    ∃ C' r : ℝ, 0 < r ∧ ∀ᶠ R in atTop,
+      (∀ y : CylinderSobolev.W1p V p, ‖y‖ ≤ r →
+        ∃ Q : Lp V p stripMeasure →L[ℝ] CylinderSobolev.W1p V p,
+          (fderiv ℝ (ω.floerSection (continuousValue p) (fun z ↦ J z.2) (fun _ _ ↦ 0)
+              (fun z ↦ H z.2) (preglue x u v R)) y).comp Q = ContinuousLinearMap.id ℝ _ ∧
+            ‖Q‖ ≤ 16 * (‖Qu‖ + ‖Qv‖)) ∧
+      ∃ ξ : CylinderSobolev.W1p V p, ‖ξ‖ ≤ C' * Real.exp (-(κ * R)) ∧ ‖ξ‖ ≤ r ∧
+        ∀ᵐ z ∂stripMeasure,
+          fderiv ℝ (preglue x u v R) z (1, 0) + ((ξ : Lp (V × V × V) p stripMeasure) z).2.1 +
+            J z.2 (preglue x u v R z + continuousValue p ξ z)
+              (fderiv ℝ (preglue x u v R) z (0, 1) +
+                  ((ξ : Lp (V × V × V) p stripMeasure) z).2.2 -
+                ω.hamiltonianVectorField (H z.2) (preglue x u v R z + continuousValue p ξ z)) =
+            0 := by
+  -- Uniformly in `R`: the glued zeros of norm `O(e^{-κ R})`, right inverses of `D_{w_R}` of norm
+  -- at most `8 (‖Q_u‖ + ‖Q_v‖)`, and a bound `B'` on `∂t w_R`.
+  obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floer_preglue_add hp hpt hJ hH hJp hHp
+    hx hxp hu hv hκ hux hdux hvx hdvx huF hvF hQu hQv huB hvB hJC hJ' hJ'K hJ'L hG' hG'K hG'L
+  have hQ := eventually_exists_rightInverse_preglue_of_exp ω hJ hH hJp hHp hx hxp hu hv hκ hux
+    hdux hvx hdvx hQu hQv
+  obtain ⟨B', hB', hJc, hGc, hJ'c, hG'c, hG, hKs, hKt, hw⟩ :=
+    exists_floer_hypotheses_preglue ω hJ hH hHp hx hxp hu hv huB hvB hJ' hG'
+  set S := ‖Qu‖ + ‖Qv‖
+  set Λ := ‖continuousValue (V := V) p‖ * (2 * K + M * B' + N)
+  set r := 1 / (16 * S * Λ + 1) with hr
+  have hr0 : 0 < r := by positivity
+  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C' hκ
+  refine ⟨C', r, hr0, ?_⟩
+  filter_upwards [hC', hQ, hexp.eventually (gt_mem_nhds hr0)] with R ⟨ξ, hξn, hξ⟩ ⟨Q, hQR, hQn⟩ hRr
+  refine ⟨fun y hy ↦ ?_, ξ, hξn, hξn.trans hRr.le, hξ⟩
+  -- `‖y‖ ≤ r` is small against `‖Q‖ ≤ 8 (‖Q_u‖ + ‖Q_v‖)` and the coefficient bounds.
+  have hsmall : 2 * ‖Q‖ * Λ * ‖y‖ ≤ 1 := by
+    calc 2 * ‖Q‖ * Λ * ‖y‖ ≤ 2 * (8 * S) * Λ * r := by gcongr
+      _ = 16 * S * Λ / (16 * S * Λ + 1) := by rw [hr]; ring
+      _ ≤ 1 := div_le_one_of_le₀ (by linarith) (by positivity)
+  -- The right inverse `Q` of `D_{w_R}` gives one of the derivative of the Floer section at `y`.
+  obtain ⟨Q', hQ', hQ'n⟩ := exists_rightInverse_fderiv_floerSection_of_mul_norm_le (ω := ω)
+    (J := fun z ↦ J z.2) (Ks := fun _ _ ↦ 0) (Kt := fun z ↦ H z.2) (J' := fun z ↦ J' z.2)
+    (G' := fun z ↦ G' z.2) hp hpt hJc hGc hJ'c hG'c (hw R).1 (hw R).2 (fun z y ↦ hJC z.2 y)
+    (fun z y ↦ hJ' z.2 y) (fun z y ↦ hJ'K z.2 y) (fun z ↦ hJ'L z.2) hG (fun z y ↦ hG'K z.2 y)
+    (fun z ↦ hG'L z.2) (fun _ ↦ hKs _) (fun z ↦ hKt z.2 _) hQR hsmall
+  exact ⟨Q', hQ', by linarith⟩
 
 end TauCeti.SymplecticForm
