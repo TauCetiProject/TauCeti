@@ -146,7 +146,11 @@ example (g : Vec 7) : ∃ c ∈ FixedPoints.subgroup A₅ (Vec 7), g⁻¹ * c �
 /-- **The constant vector in the coset `{∑ v_i = c}` has entries `3 c = c / 5`.** -/
 example (g : Vec 7) :
     g⁻¹ * (fun _ ↦ Multiplicative.ofAdd (3 * ∑ i, (g i).toAdd)) ∈ sumZero 7 := by
-  simp [Finset.sum_add_distrib]
+  rw [mem_sumZero]
+  -- the coordinates of `g⁻¹ * (3 ∑ g_j)` sum to `-∑ g_j + 5 * (3 * ∑ g_j)`
+  simp only [Pi.mul_apply, Pi.inv_apply, toAdd_mul, toAdd_inv, toAdd_ofAdd,
+    Finset.sum_add_distrib, Finset.sum_neg_distrib, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat]
   have h14 : (14 : ZMod 7) = 0 := by decide
   linear_combination (∑ j, (g j).toAdd) * h14
 
