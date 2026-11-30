@@ -10,8 +10,8 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import TauCeti.NumberTheory.EgyptianFraction
 public import TauCeti.NumberTheory.SylvesterSequence
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.NormNum
 
 /-!
 # The Egyptian fraction identity of Sylvester's sequence
@@ -28,8 +28,8 @@ Let `s` be Sylvester's sequence `2, 3, 7, 43, …` (`Nat.sylvester`). This file 
 ## Main results
 
 * `Nat.one_div_sylvester_eq_sub`: `1 / s k = 1 / (s k - 1) - 1 / (s (k + 1) - 1)`.
-* `Nat.sum_range_one_div_sylvester`: `∑ j ∈ range k, 1 / s j = 1 - 1 / (s k - 1)`, in a field of
-  characteristic zero.
+* `Nat.sum_range_one_div_sylvester`: `∑ j ∈ range k, 1 / s j = 1 - 1 / (s k - 1)`, in a division
+  ring of characteristic zero.
 * `Nat.isEgyptianExpansion_image_sylvester`: the first `k` terms are an Egyptian fraction
   expansion of `1 - 1 / (s k - 1)`.
 * `Nat.sylvester_eq_natFloor_inv_add_one`: the greedy clause.
@@ -47,17 +47,17 @@ open Finset Filter
 
 namespace Nat
 
-section Field
+section DivisionRing
 
-variable {K : Type*} [Field K] [CharZero K]
+variable {K : Type*} [DivisionRing K] [CharZero K]
 
-/-- The terms of Sylvester's sequence are nonzero in a field of characteristic zero. -/
+/-- The terms of Sylvester's sequence are nonzero in a division ring of characteristic zero. -/
 private theorem cast_sylvester_ne_zero (k : ℕ) : (sylvester k : K) ≠ 0 :=
   Nat.cast_ne_zero.2 (Nat.pos_of_ne_zero fun h ↦ by
     have := two_le_sylvester k
     omega).ne'
 
-/-- `s k - 1` is nonzero in a field of characteristic zero. -/
+/-- `s k - 1` is nonzero in a division ring of characteristic zero. -/
 private theorem cast_sylvester_sub_one_ne_zero (k : ℕ) : (sylvester k : K) - 1 ≠ 0 := by
   rw [sub_ne_zero]
   intro h
@@ -70,25 +70,38 @@ theorem one_div_sylvester_eq_sub (k : ℕ) :
     (1 : K) / sylvester k = 1 / ((sylvester k : K) - 1) - 1 / ((sylvester (k + 1) : K) - 1) := by
   have h0 := cast_sylvester_ne_zero (K := K) k
   have h1 := cast_sylvester_sub_one_ne_zero (K := K) k
-  rw [cast_sylvester_succ_sub_one]
-  field_simp
+  rw [cast_sylvester_succ_sub_one, one_div, one_div, one_div, mul_inv_rev, eq_sub_iff_add_eq]
+  -- With `x = s k` and `y = x - 1`: `x⁻¹ + y⁻¹ * x⁻¹ = y⁻¹ * (y + 1) * x⁻¹ = y⁻¹`.
+  calc (sylvester k : K)⁻¹ + ((sylvester k : K) - 1)⁻¹ * (sylvester k : K)⁻¹
+      = ((sylvester k : K) - 1)⁻¹ * ((sylvester k : K) - 1 + 1) * (sylvester k : K)⁻¹ := by
+        rw [mul_add, inv_mul_cancel₀ h1, mul_one, add_mul, one_mul]
+    _ = ((sylvester k : K) - 1)⁻¹ := by
+        rw [sub_add_cancel, mul_assoc, mul_inv_cancel₀ h0, mul_one]
 
 /-- **The Egyptian fraction identity of Sylvester's sequence.** For every `k`,
-`∑ j ∈ range k, 1 / s j = 1 - 1 / (s k - 1)`, in a field of characteristic zero. -/
+`∑ j ∈ range k, 1 / s j = 1 - 1 / (s k - 1)`, in a division ring of characteristic zero. -/
 theorem sum_range_one_div_sylvester (k : ℕ) :
     ∑ j ∈ range k, (1 : K) / sylvester j = 1 - 1 / ((sylvester k : K) - 1) := by
   calc ∑ j ∈ range k, (1 : K) / sylvester j
       = ∑ j ∈ range k,
-          (-1 / ((sylvester (j + 1) : K) - 1) - -1 / ((sylvester j : K) - 1)) :=
+          (-(1 / ((sylvester (j + 1) : K) - 1)) - -(1 / ((sylvester j : K) - 1))) :=
         sum_congr rfl fun j _ ↦ by
           rw [one_div_sylvester_eq_sub]
-          ring
+          abel
     _ = 1 - 1 / ((sylvester k : K) - 1) :=
-        (sum_range_sub (fun j ↦ -1 / ((sylvester j : K) - 1)) k).trans <| by
-          rw [sylvester_zero, Nat.cast_ofNat]
-          ring
+        (sum_range_sub (fun j ↦ -(1 / ((sylvester j : K) - 1))) k).trans <| by
+          have h2 : ((2 : ℕ) : K) - 1 = 1 := by norm_num
+          rw [sylvester_zero, h2, div_one]
+          abel
 
-end Field
+/-- The reciprocal of the remainder `1 - ∑ j ∈ range k, 1 / s j` is the natural number
+`s k - 1`. -/
+theorem inv_one_sub_sum_range_one_div_sylvester (k : ℕ) :
+    (1 - ∑ j ∈ range k, (1 : K) / sylvester j)⁻¹ = ((sylvester k - 1 : ℕ) : K) := by
+  have hpos : 0 < sylvester k := Nat.lt_of_lt_of_le two_pos (two_le_sylvester k)
+  rw [sum_range_one_div_sylvester, sub_sub_cancel, one_div, inv_inv, Nat.cast_pred hpos]
+
+end DivisionRing
 
 /-- The first `k` terms of Sylvester's sequence are an Egyptian fraction expansion of
 `1 - 1 / (s k - 1)`. -/
@@ -107,8 +120,7 @@ remainder. -/
 theorem sylvester_eq_natFloor_inv_add_one (k : ℕ) :
     sylvester k = ⌊(1 - ∑ j ∈ range k, (1 : ℚ) / sylvester j)⁻¹⌋₊ + 1 := by
   have h1 : 1 ≤ sylvester k := Nat.le_of_succ_le (two_le_sylvester k)
-  rw [sum_range_one_div_sylvester, sub_sub_cancel, one_div, inv_inv, ← Nat.cast_one,
-    ← Nat.cast_sub h1, Nat.floor_natCast, Nat.sub_add_cancel h1]
+  rw [inv_one_sub_sum_range_one_div_sylvester, Nat.floor_natCast, Nat.sub_add_cancel h1]
 
 end Nat
 

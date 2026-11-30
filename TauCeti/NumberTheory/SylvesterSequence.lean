@@ -94,8 +94,10 @@ theorem sylvester_succ_eq_mul_sub_one_add_one (k : ℕ) :
 theorem cast_sylvester_succ_sub_one {R : Type*} [Ring R] (k : ℕ) :
     (sylvester (k + 1) : R) - 1 = sylvester k * (sylvester k - 1) := by
   have h1 : 1 ≤ sylvester k := Nat.le_of_succ_le (two_le_sylvester k)
-  rw [sylvester_succ_eq_mul_sub_one_add_one, Nat.cast_add, Nat.cast_one, add_sub_cancel_right,
-    Nat.cast_mul, Nat.cast_sub h1, Nat.cast_one]
+  have h : (sylvester (k + 1) : R) = sylvester k * (sylvester k - 1) + 1 := by
+    rw [sylvester_succ_eq_mul_sub_one_add_one]
+    simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_sub h1, Nat.cast_one]
+  rw [h, add_sub_cancel_right]
 
 /-- **Each term is one more than the product of the earlier terms**:
 `s k = s 0 * s 1 * ⋯ * s (k - 1) + 1`. For `k = 0` the product is empty and `s 0 = 2`. -/
