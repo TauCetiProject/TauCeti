@@ -63,6 +63,10 @@ No inner product instance on the algebraic dual is installed.
 * `ContinuousLinearMap.reGradient P`, `ContinuousLinearMap.imGradient P`: the vectors
   representing the real and imaginary parts of a complex-valued covector `P`, with
   `⟪P.reGradient, v⟫ = Re (P v)`, `⟪P.imGradient, v⟫ = Im (P v)` and norms at most `‖P‖`.
+* `OrthonormalBasis.exists_inner_eq_re_and_inner_eq_im`: in a space with a finite orthonormal
+  basis, the real and imaginary parts of a complex-valued covector are represented by vectors.
+* `OrthonormalBasis.sum_smul_apply_eq_add`: if `g₁` and `p` represent the real and imaginary parts
+  of `L : E → ℂ`, then `∑ᵢ L(bᵢ) T(bᵢ) = T g₁ + i T p` for every real-linear `T`.
 * `InnerProductSpace.dualMetric`: the Hermitian form on the algebraic dual transported by Riesz.
 * `InnerProductSpace.dualMetric_innerₛₗ`: its value on Riesz functionals is `⟪y, x⟫`.
 * `InnerProductSpace.isPosSemidef_dualMetric`: the dual metric is Hermitian and
@@ -381,3 +385,38 @@ theorem norm_imGradient_le (P : E →L[ℝ] ℂ) : ‖P.imGradient‖ ≤ ‖P�
   exact (Complex.imCLM.opNorm_comp_le P).trans (by rw [Complex.imCLM_norm, one_mul])
 
 end ContinuousLinearMap
+
+namespace OrthonormalBasis
+
+open scoped RealInnerProductSpace
+
+variable {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fintype ι]
+
+/-- A space with a finite orthonormal basis is complete, so the real and imaginary parts of a
+real-linear `P : E → ℂ` are represented by vectors `g₁` and `p`: `⟪g₁, v⟫ = Re (P v)` and
+`⟪p, v⟫ = Im (P v)`. -/
+theorem exists_inner_eq_re_and_inner_eq_im (b : OrthonormalBasis ι ℝ E) (P : E →L[ℝ] ℂ) :
+    ∃ g₁ p : E, (∀ v, ⟪g₁, v⟫ = (P v).re) ∧ ∀ v, ⟪p, v⟫ = (P v).im := by
+  have := Module.Finite.of_basis b.toBasis
+  have := FiniteDimensional.completeSpace ℝ E
+  exact ⟨P.reGradient, P.imGradient, P.inner_reGradient, P.inner_imGradient⟩
+
+/-- **A complex-valued covector expanded in an orthonormal basis.** If `g₁` and `p` represent the
+real and imaginary parts of `L : E → ℂ`, then for every real-linear `T` into a complex vector space,
+`∑ᵢ L(bᵢ) T(bᵢ) = T g₁ + i T p`. In particular the sum does not depend on the basis. -/
+theorem sum_smul_apply_eq_add (b : OrthonormalBasis ι ℝ E) {M : Type*} [AddCommGroup M]
+    [Module ℂ M] [Module ℝ M] [IsScalarTower ℝ ℂ M] (T : E →ₗ[ℝ] M) {L : E → ℂ} {g₁ p : E}
+    (h₁ : ∀ v, ⟪g₁, v⟫ = (L v).re) (h₂ : ∀ v, ⟪p, v⟫ = (L v).im) :
+    ∑ i, L (b i) • T (b i) = T g₁ + Complex.I • T p := by
+  -- Expand `g₁` and `p` in the basis `b`.
+  have hexp (g : E) : T g = ∑ i, ⟪g, b i⟫ • T (b i) := by
+    conv_lhs => rw [← b.sum_repr' g]
+    simp only [map_sum, map_smul, real_inner_comm g]
+  rw [hexp, hexp, Finset.smul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [h₁, h₂, RCLike.real_smul_eq_coe_smul (K := ℂ), RCLike.real_smul_eq_coe_smul (K := ℂ),
+    smul_smul, ← add_smul]
+  conv_lhs => rw [← Complex.re_add_im (L (b i))]
+  simp [mul_comm]
+
+end OrthonormalBasis
