@@ -547,25 +547,22 @@ theorem isZero_fourComponentSphereIndexSpectralSequence_page_X (r : ℤ) (hr : 3
   have := (ModuleCat.mono_iff_injective _).2 hb.1
   have := (ModuleCat.mono_iff_injective _).2
     (fourComponentSphereIndexSpectralSequence_page_two_d_neg_one_zero_injective (R := R))
-  have hprev (a b : ℤ × ℤ) (h : a + (2, -1) = b) :
-      (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).prev b = a :=
-    (ComplexShape.up' _).prev_eq' (by simp [ComplexShape.up', ← h])
-  have hnext (a b : ℤ × ℤ) (h : a + (2, -1) = b) :
-      (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).next a = b :=
-    (ComplexShape.up' _).next_eq' (by simp [ComplexShape.up', ← h])
   by_cases h₁ : pq = (0, -1)
   · subst h₁
-    exact E.isZero_page_X_add_one_of_epi le_rfl (hprev (-2, 0) _ (by norm_num))
-      (hnext _ (2, -2) (by norm_num)) ((hz _ (by norm_num)).eq_of_tgt _ _)
+    exact E.isZero_page_X_add_one_of_epi le_rfl
+      (ComplexShape.prev_up' (i := (-2, 0)) _ (by norm_num))
+      (ComplexShape.next_up' (j := (2, -2)) _ (by norm_num)) ((hz _ (by norm_num)).eq_of_tgt _ _)
   by_cases h₂ : pq = (-1, 0)
   · subst h₂
-    exact E.isZero_page_X_add_one_of_mono le_rfl (hprev (-3, 1) _ (by norm_num))
-      (hnext _ (1, -1) (by norm_num))
+    exact E.isZero_page_X_add_one_of_mono le_rfl
+      (ComplexShape.prev_up' (i := (-3, 1)) _ (by norm_num))
+      (ComplexShape.next_up' (j := (1, -1)) _ (by norm_num))
       fourComponentSphereIndexSpectralSequence_page_two_d_neg_three_one_eq_zero
   by_cases h₃ : pq = (-2, 0)
   · subst h₃
-    exact E.isZero_page_X_add_one_of_mono le_rfl (hprev (-4, 1) _ (by norm_num))
-      (hnext _ (0, -1) (by norm_num))
+    exact E.isZero_page_X_add_one_of_mono le_rfl
+      (ComplexShape.prev_up' (i := (-4, 1)) _ (by norm_num))
+      (ComplexShape.next_up' (j := (0, -1)) _ (by norm_num))
       ((isZero_fourComponentSphereIndexSpectralSequence_page_two_X _ (by simp) (by simp)
         (by simp) (by simp) (by simp)).eq_of_src _ _)
   exact E.isZero_page_X_of_le le_rfl
@@ -618,11 +615,11 @@ noncomputable def fourComponentSphereIndexSouthPolePageXIso (r : ℤ) (hr : 3 �
       r hr).symm ≪≫
     ((fourComponentSphereIndexSpectralSequence R).iso 2 3 (-3, 1)).symm ≪≫
     (((fourComponentSphereIndexSpectralSequence R).page 2).isoHomologyπ (-5, 2) (-3, 1)
-      ((ComplexShape.up' _).prev_eq' (by simp [ComplexShape.up']))
+      (ComplexShape.prev_up' _ (by norm_num))
       ((isZero_fourComponentSphereIndexSpectralSequence_page_two_X _ (by simp) (by simp)
         (by simp) (by simp) (by simp)).eq_of_src _ _)).symm ≪≫
     ((fourComponentSphereIndexSpectralSequence R).page 2).iCyclesIso (-3, 1) (-1, 0)
-      ((ComplexShape.up' _).next_eq' (by simp [ComplexShape.up']))
+      (ComplexShape.next_up' _ (by norm_num))
       fourComponentSphereIndexSpectralSequence_page_two_d_neg_three_one_eq_zero
 
 variable (R) in
@@ -707,8 +704,8 @@ noncomputable def fourComponentSphereIndexPointPageThreeEquiv :
     ((fourComponentSphereIndexSpectralSequence R).page 3).X (1, -1) ≃ₗ[R] R :=
   ((fourComponentSphereIndexSpectralSequence R).iso 2 3 (1, -1)).symm.toLinearEquiv ≪≫ₗ
     ((fourComponentSphereIndexSpectralSequence R).page 2).homologyLinearEquivOfSurjective
-      ((ComplexShape.up' _).next_eq' (by simp [ComplexShape.up']))
-      ((ComplexShape.up' _).prev_eq' (by simp [ComplexShape.up']))
+      (ComplexShape.next_up' _ (by norm_num))
+      (ComplexShape.prev_up' _ (by norm_num))
       (fourComponentSphereIndexPointSum R) fourComponentSphereIndexPointSum_surjective
       fourComponentSphereIndexPointSum_eq_zero_iff
 
@@ -722,7 +719,7 @@ theorem fourComponentSphereIndexPointPageThreeEquiv_iso_hom
     fourComponentSphereIndexPointPageThreeEquiv R
         (((fourComponentSphereIndexSpectralSequence R).iso 2 3 (1, -1)).hom.hom
           (((fourComponentSphereIndexSpectralSequence R).page 2).moduleCatKerHomologyClass
-            ((ComplexShape.up' _).next_eq' (by simp [ComplexShape.up'])) z)) =
+            (ComplexShape.next_up' _ (by norm_num)) z)) =
       (fourComponentSphereIndexPointEquiv R z).1 + (fourComponentSphereIndexPointEquiv R z).2 := by
   simp [fourComponentSphereIndexPointPageThreeEquiv, fourComponentSphereIndexPointSum_apply]
 
@@ -732,7 +729,7 @@ theorem fourComponentSphereIndexPointPageThreeEquiv_symm_apply (a : R) :
     (fourComponentSphereIndexPointPageThreeEquiv R).symm a =
       ((fourComponentSphereIndexSpectralSequence R).iso 2 3 (1, -1)).hom.hom
         (((fourComponentSphereIndexSpectralSequence R).page 2).moduleCatKerHomologyClass
-          (m := (3, -2)) ((ComplexShape.up' _).next_eq' (by simp [ComplexShape.up']))
+          (m := (3, -2)) (ComplexShape.next_up' _ (by norm_num))
           ⟨(fourComponentSphereIndexPointEquiv R).symm (a, 0), by
             simp [fourComponentSphereIndexSpectralSequence_page_two_d_one_neg_one_eq_zero]⟩) := by
   rw [LinearEquiv.symm_apply_eq, fourComponentSphereIndexPointPageThreeEquiv_iso_hom]
