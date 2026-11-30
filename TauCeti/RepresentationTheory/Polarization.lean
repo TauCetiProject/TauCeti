@@ -182,7 +182,7 @@ private theorem charTwist_dual_flip_apply (g : G) (v w : V) :
 /-- The right map `w ↦ Φ(-, w)` of a bilinear form intertwines `ρᶜ` with `ψ ⊗ ρ^∨` exactly when
 `Φ` satisfies the polarization identity `Φ(ρ(g) v, w) = ψ(g) Φ(v, ρ(c g⁻¹ c⁻¹) w)`. This holds
 for every bilinear form, not only for nondegenerate ones. -/
-theorem isIntertwiningMap_flip_iff :
+theorem isIntertwiningMap_flip_conjNormal_charTwist_dual_iff :
     IsIntertwiningMap (ρ.comp (MulAut.conjNormal c).toMonoidHom)
         (charTwist (ψ.comp G.subtype) ρ.dual) Φ.flip ↔
       ∀ (g : G) (v w : V), Φ (ρ g v) w = (ψ g : A) * Φ v (ρ (MulAut.conjNormal c g⁻¹) w) := by
@@ -203,7 +203,7 @@ theorem isPolarization_iff_isIntertwiningMap :
     IsPolarization ρ c ψ Φ ↔ Φ.Nondegenerate ∧
       IsIntertwiningMap (ρ.comp (MulAut.conjNormal c).toMonoidHom)
         (charTwist (ψ.comp G.subtype) ρ.dual) Φ.flip := by
-  rw [isPolarization_iff, isIntertwiningMap_flip_iff]
+  rw [isPolarization_iff, isIntertwiningMap_flip_conjNormal_charTwist_dual_iff]
 
 namespace IsPolarization
 
