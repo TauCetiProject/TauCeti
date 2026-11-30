@@ -150,11 +150,12 @@ units modulo the ideal. -/
 instance normal_principalUnitGroup (I : Ideal R) [I.IsTwoSided] : I.principalUnitGroup.Normal :=
   I.principalUnitGroup_eq_ker_unitsMap ▸ inferInstance
 
-/-- Reduction of units modulo a two-sided ideal contained in the Jacobson radical is surjective:
-reduction modulo `I` followed by reduction modulo the Jacobson radical is reduction modulo the
-radical, which is a local homomorphism (`TauCeti.Ring.isLocalHom_mk_jacobson`). -/
+/-- Reduction of units modulo a two-sided ideal contained in the Jacobson radical is
+surjective. -/
 theorem unitsMap_quotientMk_surjective {I : Ideal R} [I.IsTwoSided] (hI : I ≤ Ring.jacobson R) :
     Function.Surjective (Units.map (Quotient.mk I).toMonoidHom) := by
+  -- Reduction modulo `I` followed by reduction modulo the Jacobson radical is reduction modulo
+  -- the radical, which is a local homomorphism (`TauCeti.Ring.isLocalHom_mk_jacobson`).
   have : IsLocalHom ((Quotient.factor hI).comp (Quotient.mk I)) := by
     rw [Quotient.factor_comp_mk]
     infer_instance
