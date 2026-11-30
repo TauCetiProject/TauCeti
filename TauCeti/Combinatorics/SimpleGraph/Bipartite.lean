@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
+public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Combinatorics.SimpleGraph.VertexCover
 public import Mathlib.Logic.Equiv.Bool
 import TauCeti.Combinatorics.SimpleGraph.Basic
@@ -63,6 +64,13 @@ vertex.
   associated with a bipartition.
 * `SimpleGraph.IsBipartite.exists_sign`: a bipartite graph carries a sign `±1` changing along
   every edge.
+* `SimpleGraph.Colorable.nonempty_coloring_bool`, `SimpleGraph.Coloring.eq_not_of_adj`,
+  `SimpleGraph.Coloring.eq_of_adj_adj`, `SimpleGraph.Coloring.exists_eq_of_preconnected`:
+  `Bool`-colourings from `2`-colourability, opposite colours along edges, and surjectivity on a
+  nontrivial preconnected graph.
+* `SimpleGraph.Coloring.even_dist_iff`, `SimpleGraph.Coloring.odd_dist_iff`,
+  `SimpleGraph.Colorable.dist_ne_of_adj`, `SimpleGraph.Colorable.dist_eq_two_of_adj_adj`:
+  distance parity and distance-`2` consequences of `Bool`-colourings.
 * `SimpleGraph.Coloring.eq_or_eq_recolorOfEquiv_boolNot`: on a preconnected graph, two
   `Bool`-colourings agree or differ by exchanging the colours.
 * `SimpleGraph.Coloring.forall_apply_eq_or_forall_apply_eq_not`: on a preconnected graph, an
@@ -260,6 +268,79 @@ theorem IsBipartite.exists_sign {R : Type*} [One R] [InvolutiveNeg R] {G : Simpl
     fin_cases x <;> fin_cases y <;> simp
   · beta_reduce
     split_ifs <;> simp
+
+/-- A `2`-colourable graph admits a `Bool`-colouring. -/
+theorem Colorable.nonempty_coloring_bool {G : SimpleGraph V} (hc : G.Colorable 2) :
+    Nonempty (G.Coloring Bool) :=
+  ⟨G.recolorOfEquiv finTwoEquiv hc.some⟩
+
+end SimpleGraph
+
+namespace SimpleGraph.Coloring
+
+variable {V : Type*} {G : SimpleGraph V}
+
+/-- Adjacent vertices in a `Bool`-colouring have opposite colours. -/
+theorem eq_not_of_adj (c : G.Coloring Bool) {x y : V} (h : G.Adj x y) : c y = !c x :=
+  Bool.eq_not_of_ne (c.valid h).symm
+
+/-- Vertices joined by a two-step walk in a `Bool`-colouring have the same colour. -/
+theorem eq_of_adj_adj (c : G.Coloring Bool) {x y z : V} (hxy : G.Adj x y) (hyz : G.Adj y z) :
+    c x = c z := by
+  simp [c.eq_not_of_adj hxy, c.eq_not_of_adj hyz]
+
+/-- Every colour `b : Bool` is attained in a `Bool`-colouring of a preconnected graph on a
+nontrivial vertex type. -/
+theorem exists_eq_of_preconnected [Nontrivial V] (hG : G.Preconnected)
+    (c : G.Coloring Bool) (b : Bool) : ∃ v, c v = b := by
+  obtain ⟨u⟩ := (inferInstance : Nonempty V)
+  obtain ⟨v, huv⟩ := hG.exists_adj_of_nontrivial u
+  by_cases hu : c u = b
+  · exact ⟨u, hu⟩
+  · have hcu : c u = !b := Bool.eq_not_of_ne hu
+    exact ⟨v, by simp [c.eq_not_of_adj huv, hcu]⟩
+
+/-- In a `Bool`-colouring, two reachable vertices have the same colour iff their distance is even.
+-/
+theorem even_dist_iff (c : G.Coloring Bool) {u v : V} (hr : G.Reachable u v) :
+    Even (G.dist u v) ↔ c u = c v := by
+  obtain ⟨p, hp⟩ := hr.exists_walk_length_eq_dist
+  simpa [hp] using c.even_length_iff_congr p
+
+/-- In a `Bool`-colouring, two reachable vertices have different colours iff their distance is odd.
+-/
+theorem odd_dist_iff (c : G.Coloring Bool) {u v : V} (hr : G.Reachable u v) :
+    Odd (G.dist u v) ↔ c u ≠ c v := by
+  rw [← Nat.not_even_iff_odd, c.even_dist_iff hr]
+
+end SimpleGraph.Coloring
+
+namespace SimpleGraph
+
+/-- In a `2`-colourable graph, adjacent vertices cannot be equidistant from any vertex reachable
+from them. -/
+theorem Colorable.dist_ne_of_adj {G : SimpleGraph V} (hc : G.Colorable 2) {u v w : V}
+    (hr : G.Reachable u v) (hadj : G.Adj v w) : G.dist u w ≠ G.dist u v := by
+  obtain ⟨c⟩ := hc.nonempty_coloring_bool
+  intro heq
+  have h1 := c.even_dist_iff hr
+  have h2 := c.even_dist_iff (hr.trans hadj.reachable)
+  have hvw := c.eq_not_of_adj hadj
+  rw [heq, hvw, h1] at h2
+  revert h2
+  generalize c u = a, c v = b
+  decide +revert
+
+/-- In a `2`-colourable graph, distinct vertices with a common neighbour are at distance `2`. -/
+theorem Colorable.dist_eq_two_of_adj_adj {G : SimpleGraph V} (hc : G.Colorable 2)
+    {x l y : V} (hxl : G.Adj x l) (hly : G.Adj l y) (hne : x ≠ y) : G.dist x y = 2 := by
+  obtain ⟨c⟩ := hc.nonempty_coloring_bool
+  have hle : G.dist x y ≤ 2 := SimpleGraph.dist_le (Walk.cons hxl (Walk.cons hly Walk.nil))
+  have hr : G.Reachable x y := hxl.reachable.trans hly.reachable
+  have hev : Even (G.dist x y) := (c.even_dist_iff hr).mpr (c.eq_of_adj_adj hxl hly)
+  have hpos : 0 < G.dist x y := hr.pos_dist_of_ne hne
+  obtain ⟨k, hk⟩ := hev
+  omega
 
 end SimpleGraph
 
