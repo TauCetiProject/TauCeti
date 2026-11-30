@@ -55,8 +55,8 @@ theorem ker_fontaineThetaPow_eq_span_iff_isDistinguished (n : ℕ) {ξ : WittVec
     (hξ : ξ ∈ RingHom.ker (fontaineThetaPow A p n)) :
     RingHom.ker (fontaineThetaPow A p n) = span {ξ} ↔ ξ.IsDistinguished := by
   obtain ⟨η, rfl⟩ := (frobeniusEquiv p (PreTilt A p) ^ n).surjective ξ
-  rw [frobenius_pow_mem_ker_fontaineThetaPow_iff] at hξ
-  rw [ker_fontaineThetaPow_eq_span_frobenius_pow_iff, isDistinguished_frobeniusEquiv_pow_iff,
+  rw [frobeniusEquiv_pow_mem_ker_fontaineThetaPow_iff] at hξ
+  rw [ker_fontaineThetaPow_eq_span_frobeniusEquiv_pow_iff, isDistinguished_frobeniusEquiv_pow_iff,
     ker_fontaineTheta_eq_span_iff_isDistinguished hξ]
 
 /-- `ker θ_n` has a distinguished generator, namely `φⁿ(ξ)` for a distinguished generator `ξ` of
@@ -67,7 +67,7 @@ theorem exists_isDistinguished_ker_fontaineThetaPow_eq_span (n : ℕ) :
   obtain ⟨g, hg, hker⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
   exact ⟨(frobeniusEquiv p (PreTilt A p) ^ n) g,
     (isDistinguished_frobeniusEquiv_pow_iff n).mpr hg,
-    ker_fontaineThetaPow_eq_span_frobenius_pow hker n⟩
+    ker_fontaineThetaPow_eq_span_frobeniusEquiv_pow hker n⟩
 
 /-- The kernel of the `n`-fold Frobenius-shifted Fontaine map of an integral perfectoid ring is
 principal. -/
