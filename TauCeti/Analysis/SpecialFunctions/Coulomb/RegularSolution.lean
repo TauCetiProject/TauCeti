@@ -138,6 +138,11 @@ def coulombEnergyF (ε : ℝ) (ℓ : ℕ) (r : ℝ) : ℝ :=
 theorem coulombEnergyF_def (ε : ℝ) (ℓ : ℕ) (r : ℝ) :
     coulombEnergyF ε ℓ r = r ^ (ℓ + 1) * ∑' k : ℕ, coulombEnergyCoeff ε ℓ k * r ^ k := (rfl)
 
+/-- The regular Coulomb function vanishes at the origin: `f(ε, ℓ; 0) = 0`. -/
+@[simp]
+theorem coulombEnergyF_zero (ε : ℝ) (ℓ : ℕ) : coulombEnergyF ε ℓ 0 = 0 := by
+  simp [coulombEnergyF]
+
 /-- The normalising product `A(ε, ℓ) = ∏_{k=0}^{ℓ} (1 + ε k²)` (DLMF 33.14.11). -/
 def coulombEnergyA (ε : ℝ) (ℓ : ℕ) : ℝ :=
   ∏ k ∈ range (ℓ + 1), (1 + ε * (k : ℝ) ^ 2)
