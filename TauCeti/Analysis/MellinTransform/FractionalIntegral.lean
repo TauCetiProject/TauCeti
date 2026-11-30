@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.MellinTransform.Continued
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
@@ -842,7 +844,8 @@ private theorem mellinContAtTop_natCast_add_one_eq_integral_rem [CompleteSpace E
       =O[atTop] fun t ↦ (t : ℂ) ^ (-(((n + 1 : ℕ) : ℂ) + α))) :
     mellinContAtTop f a (fun k ↦ (k : ℂ) + α) (n + 1) ((n : ℂ) + 1) =
       ∫ t in Ioi (0 : ℝ), (t - 0) ^ n • rem f a α (n + 1) t := by
-  rw [mellinContAtTop_natCast_add_one_eq_integral hα₀ hα₁ hf hn]
+  rw [mellinContAtTop_natCast_add_one_eq_integral hα₀ hα₁ (hf.mono_set Ioi_subset_Ici_self)
+    ((hf.integrableOn_Ioc_of_Ici 1).pow_smul_Ioc n) hn]
   refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
   rw [sub_zero, sub_sum_cpow_smul_eq_rem (n + 1) ht.le, ← Complex.ofReal_pow, Complex.coe_smul]
 
@@ -875,7 +878,8 @@ private theorem fractionalIntegral_eq_aux [CompleteSpace E] {μ : ℝ} (hμ : 0 
           ((-1) ^ s / (s ! : ℝ) * (Real.Gamma (μ - s))⁻¹ * x ^ (μ - s - 1)) •
             mellinContAtTop f a (fun k ↦ (k : ℂ) + α) n ((s : ℂ) + 1) :=
       Finset.sum_congr rfl fun s hs ↦ by
-        rw [mellinContAtTop_succ_natCast_add_one hα₀ hf hn' (Finset.mem_range.mp hs)]
+        rw [mellinContAtTop_succ_natCast_add_one hα₀ (hf.mono_set Ioi_subset_Ici_self) hn'
+          (Finset.mem_range.mp hs)]
     rw [ih hn', Finset.sum_range_succ, Finset.sum_range_succ, hM,
       delta_succ hμ hα₀ hα₁ hf hfc (isBigO_rem hn) (isBigO_rem hn') hx, repeatedIntegralAtTop_succ,
       ← mellinContAtTop_natCast_add_one_eq_integral_rem hα₀ hα₁ hf hn,
