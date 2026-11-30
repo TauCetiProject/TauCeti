@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
+public import TauCeti.Analysis.Complex.RealChart
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.Analysis.Complex.ReProdIm
@@ -191,40 +192,14 @@ namespace TauCeti
 
 variable {f : ℂ → ℝ≥0∞}
 
-/-- The identification `w ↦ (w.re + c, w.im)` of `ℂ` with the plane `ℝ × ℝ`, translated by `c`
-along the first coordinate. -/
-noncomputable def translateChart (c : ℝ) : ℂ ≃ₜ ℝ × ℝ :=
-  equivRealProdCLM.toHomeomorph.trans (Homeomorph.addRight ((c, 0) : ℝ × ℝ))
-
-/-- The translated chart sends `w` to `(w.re + c, w.im)`. -/
-@[simp]
-theorem translateChart_apply (c : ℝ) (w : ℂ) : translateChart c w = (w.re + c, w.im) := by
-  simp [translateChart]
-
-/-- The inverse of the translated chart sends `z` to the complex number with real coordinates
-`(z.1 - c, z.2)`. -/
-theorem translateChart_symm_apply (c : ℝ) (z : ℝ × ℝ) :
-    (translateChart c).symm z = equivRealProdCLM.symm (z - ((c, 0) : ℝ × ℝ)) := by
-  rw [Homeomorph.symm_apply_eq]
-  simp [translateChart]
-
-/-- The real part of the inverse of the translated chart at `z` is `z.1 - c`. -/
-@[simp]
-theorem translateChart_symm_apply_re (c : ℝ) (z : ℝ × ℝ) :
-    ((translateChart c).symm z).re = z.1 - c := by
-  simp [translateChart_symm_apply]
-
-/-- The imaginary part of the inverse of the translated chart at `z` is `z.2`. -/
-@[simp]
-theorem translateChart_symm_apply_im (c : ℝ) (z : ℝ × ℝ) :
-    ((translateChart c).symm z).im = z.2 := by
-  simp [translateChart_symm_apply]
-
 /-- The translated chart `w ↦ (w.re + c, w.im)` preserves Lebesgue measure. -/
 theorem measurePreserving_translateChart (c : ℝ) :
     MeasurePreserving (translateChart c) volume volume := by
   have he : MeasurePreserving (equivRealProdCLM : ℂ → ℝ × ℝ) volume volume :=
     coe_measurableEquivRealProd_eq_equivRealProdCLM ▸ volume_preserving_equiv_real_prod
+  have hφ : (translateChart c : ℂ → ℝ × ℝ) = (· + ((c, 0) : ℝ × ℝ)) ∘ equivRealProdCLM :=
+    funext fun w ↦ by simp
+  rw [hφ]
   exact (measurePreserving_add_right volume ((c, 0) : ℝ × ℝ)).comp he
 
 /-- **Reading `ℂ` as `ℝ × ℝ` after a horizontal translation by `c`.** The integral over

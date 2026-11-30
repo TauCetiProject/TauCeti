@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Sobolev.Cylinder
 public import TauCeti.Analysis.Sobolev.JetOperator
 import TauCeti.Analysis.Sobolev.Cylinder.Morrey
-import TauCeti.Analysis.Sobolev.Cylinder.Periodization
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Analysis.Complex.Wirtinger.Regularity
 import TauCeti.Analysis.Complex.Wirtinger.Weak
 import TauCeti.Data.ENNReal.Inv
