@@ -47,9 +47,6 @@ the radical of the form.
 
 ## Main results
 
-* `TauCeti.lift_mul_sub_mul_lift`: in any algebra in which elements `eᵢ`, `f`, `κ`, `κ⁻¹` satisfy
-  the torus and mixed relations, `[x(e), f] = c (Rₖ(x)(e) κ - κ⁻¹ Lₖ(x)(e))` for every `x` in
-  the free algebra.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_k`: the `K_y`, `y ∈ Y`, are linearly
   independent, whenever `q = 0` or the Serre quantum factorials are nonzero.
 * `TauCeti.QuantizedEnvelopingAlgebra.torusAlgHom_injective`: `K[Y] → U` is injective, under the
@@ -72,78 +69,6 @@ noncomputable section
 namespace TauCeti
 
 open FreeAlgebra
-
-/-! ### The commutator of a word in the raising generators with a lowering generator -/
-
-section Scaling
-
-variable {ι K A : Type*} [CommSemiring K] [Semiring A] [Algebra K A] (χ : ι → ι → K) {e : ι → A}
-  {k : ι} {κ κ' : A}
-
-/-- If `κ eᵢ = χ k i eᵢ κ` for every `i`, then `κ x(e) = (χ k · x)(e) κ` for every `x` in the free
-algebra, where `χ k · x` is the diagonal scaling `θⱼ ↦ χ k j θⱼ`. -/
-theorem mul_lift_eq_lift_freeHalfScale_mul (hκ : ∀ i, κ * e i = χ k i • (e i * κ))
-    (x : FreeAlgebra K ι) : κ * lift K e x = lift K e (freeHalfScale (χ k) x) * κ := by
-  induction x using FreeAlgebra.induction with
-  | grade0 r => simp [Algebra.commutes]
-  | grade1 i => simp [hκ i]
-  | mul x y hx hy => rw [map_mul, ← mul_assoc, hx, mul_assoc, hy, map_mul, map_mul, mul_assoc]
-  | add x y hx hy => rw [map_add, mul_add, hx, hy, map_add, map_add, add_mul]
-
-/-- If `eᵢ κ' = χ k i κ' eᵢ` for every `i`, then `x(e) κ' = κ' (χ k · x)(e)` for every `x` in the
-free algebra. -/
-theorem lift_mul_eq_mul_lift_freeHalfScale (hκ' : ∀ i, e i * κ' = χ k i • (κ' * e i))
-    (x : FreeAlgebra K ι) : lift K e x * κ' = κ' * lift K e (freeHalfScale (χ k) x) := by
-  induction x using FreeAlgebra.induction with
-  | grade0 r => simp [Algebra.commutes]
-  | grade1 i => simp [hκ' i]
-  | mul x y hx hy => rw [map_mul, mul_assoc, hy, ← mul_assoc, hx, map_mul, map_mul, mul_assoc]
-  | add x y hx hy => rw [map_add, add_mul, hx, hy, map_add, map_add, mul_add]
-
-end Scaling
-
-section Commutator
-
-variable {ι K A : Type*} [CommSemiring K] [Ring A] [Algebra K A] (χ : ι → ι → K) {e : ι → A}
-  {k : ι} {κ κ' : A}
-
-variable [DecidableEq ι]
-
-/-- **The commutator of a word in the `eᵢ` with a lowering generator.** Let `κ`, `κ'` be elements
-of an algebra `A` with `κ eᵢ = χ k i eᵢ κ` and `eᵢ κ' = χ k i κ' eᵢ`, and let
-`eᵢ f - f eᵢ = δₖᵢ c (κ - κ')`. Then for every `x` in the free algebra,
-`x(e) f - f x(e) = c (Rₖ(x)(e) κ - κ' Lₖ(x)(e))`, with `Lₖ`, `Rₖ` the left and right skew
-derivatives for `χ`. -/
-theorem lift_mul_sub_mul_lift {f : A} {c : K} (hκ : ∀ i, κ * e i = χ k i • (e i * κ))
-    (hκ' : ∀ i, e i * κ' = χ k i • (κ' * e i))
-    (hcomm : ∀ i, e i * f - f * e i = if k = i then c • (κ - κ') else 0) (x : FreeAlgebra K ι) :
-    lift K e x * f - f * lift K e x =
-      c • (lift K e (freeRemoveRight χ k x) * κ - κ' * lift K e (freeRemove χ k x)) := by
-  induction x using FreeAlgebra.induction with
-  | grade0 r => simp [Algebra.commutes]
-  | grade1 i =>
-    rw [lift_ι_apply, hcomm i, freeRemoveRight_ι, freeRemove_ι]
-    split_ifs <;> simp
-  | mul x y hx hy =>
-    have hxy : lift K e (x * y) * f - f * lift K e (x * y) =
-        lift K e x * (lift K e y * f - f * lift K e y) +
-          (lift K e x * f - f * lift K e x) * lift K e y := by
-      simp only [map_mul, mul_sub, sub_mul, mul_assoc]; abel
-    rw [hxy, hx, hy, freeRemoveRight_mul, SigmaDerivation.leibniz]
-    simp only [map_add, map_mul, mul_smul_comm, smul_mul_assoc, ← smul_add, mul_sub, sub_mul,
-      mul_assoc, mul_lift_eq_lift_freeHalfScale_mul χ hκ y, ← mul_assoc (lift K e x) κ',
-      lift_mul_eq_mul_lift_freeHalfScale χ hκ', add_mul, mul_add]
-    congr 1
-    abel
-  | add x y hx hy =>
-    have hxy : lift K e (x + y) * f - f * lift K e (x + y) =
-        (lift K e x * f - f * lift K e x) + (lift K e y * f - f * lift K e y) := by
-      simp only [map_add, add_mul, mul_add]; abel
-    rw [hxy, hx, hy, ← smul_add, map_add, map_add, map_add, map_add, add_mul, mul_add]
-    congr 1
-    abel
-
-end Commutator
 
 namespace QuantizedEnvelopingAlgebra
 
@@ -295,7 +220,7 @@ theorem halfTorusK_mul_halfTorusF_mul_halfTorusK_neg (hq : q ≠ 0) (y : Y) (j :
 
 /-- The mixed relation `Eᵢ Fⱼ - Fⱼ Eᵢ = δᵢⱼ (Kᵢ - Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)` on `Y →₀ f`, from the skew
 Leibniz rules `Lᵢ (θⱼ x) = δᵢⱼ x + χ i j θⱼ Lᵢ x` and `Rᵢ (θⱼ x) = θⱼ Rᵢ x + δᵢⱼ (χ i · x)`. -/
-theorem halfTorusE_mul_halfTorusF_sub (i j : ι) :
+theorem halfTorusE_mul_halfTorusF_sub_halfTorusF_mul_halfTorusE (i j : ι) :
     halfTorusE D q i * halfTorusF D q j - halfTorusF D q j * halfTorusE D q i =
       if i = j then
         (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
@@ -341,9 +266,7 @@ the Serre element vanishes in `f`. -/
 theorem serreSum_halfTorusF {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     serreSum D q (halfTorusF D q) i j = 0 := by
-  have h := map_serreSum (FreeAlgebra.lift K (halfTorusF D q)) D q (FreeAlgebra.ι K) i j
-  simp only [lift_ι_apply] at h
-  rw [← h]
+  rw [← lift_serreSum_ι]
   refine Finsupp.lhom_ext fun w v => ?_
   rw [lift_halfTorusF_single, map_serreSum]
   simp only [halfMk_ι, serreSum_halfGenerator_eq_zero D q hij hfac, zero_mul, Finsupp.single_zero,
@@ -393,15 +316,13 @@ private theorem commute_serreSum_halfTorusE_halfTorusF {i j : ι} (hij : i ≠ j
     (f := halfTorusF D q k) (c := (q ^ D.symmetrizer k - (q ^ D.symmetrizer k)⁻¹)⁻¹)
     (halfTorusK_simpleTorus_mul_halfTorusE D k) (halfTorusE_mul_halfTorusK_neg_simpleTorus D k)
     (fun l => by
-      rw [halfTorusE_mul_halfTorusF_sub D]
+      rw [halfTorusE_mul_halfTorusF_sub_halfTorusF_mul_halfTorusE D]
       by_cases hl : l = k
       · subst hl; simp
       · simp [hl, Ne.symm hl])
     (serreSum D q (FreeAlgebra.ι K) i j)
-  rw [freeRemove_serreSum D q hij hfac, freeRemoveRight_serreSum D q hij hfac, map_zero,
-    zero_mul, mul_zero, sub_self, smul_zero, sub_eq_zero, map_serreSum] at h
-  simp only [lift_ι_apply] at h
-  exact h
+  rw [freeRemove_serreSum D q hij hfac, freeRemoveRight_serreSum D q hij hfac] at h
+  simpa [sub_eq_zero, Commute, SemiconjBy] using h
 
 /-- If `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, the positive Serre relation for `i ≠ j` holds on `Y →₀ f`: the
 Serre combination of the `Eᵢ` commutes with every word in the `Fⱼ` and kills the vectors
@@ -409,9 +330,6 @@ Serre combination of the `Eᵢ` commutes with every word in the `Fⱼ` and kills
 theorem serreSum_halfTorusE {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     serreSum D q (halfTorusE D q) i j = 0 := by
-  have hS : serreSum D q (halfTorusE D q) i j = FreeAlgebra.lift K (halfTorusE D q)
-      (serreSum D q (FreeAlgebra.ι K) i j) := by
-    simp only [map_serreSum, lift_ι_apply]
   have hcomm (x : FreeAlgebra K ι) :
       Commute (serreSum D q (halfTorusE D q) i j) (FreeAlgebra.lift K (halfTorusF D q) x) := by
     induction x using FreeAlgebra.induction with
@@ -426,8 +344,8 @@ theorem serreSum_halfTorusE {i j : ι} (hij : i ≠ j)
     rw [lift_halfTorusF_single, mul_one]
   have h0 : algebraMapInv (serreSum D q (FreeAlgebra.ι K) i j) = 0 := by
     simp [serreSum_def, quantumDividedPower_def, algebraMapInv_ι]
-  rw [hv, ← mul_apply_eq_comp, (hcomm x).eq, mul_apply_eq_comp, hS, lift_halfTorusE_single_one,
-    h0, zero_smul, map_zero, LinearMap.zero_apply]
+  rw [hv, ← mul_apply_eq_comp, (hcomm x).eq, mul_apply_eq_comp, ← lift_serreSum_ι,
+    lift_halfTorusE_single_one, h0, zero_smul, map_zero, LinearMap.zero_apply]
 
 /-! ### The representation and the independence of the torus -/
 
@@ -443,8 +361,8 @@ def halfTorusTuple (hq : q ≠ 0)
   k_mul_k := halfTorusK_mul_halfTorusK D hq
   conjugate_e := halfTorusK_mul_halfTorusE_mul_halfTorusK_neg D
   conjugate_f := halfTorusK_mul_halfTorusF_mul_halfTorusK_neg D hq
-  commutator_self i := by simp [halfTorusE_mul_halfTorusF_sub D]
-  commutator_ne hij := by simp [halfTorusE_mul_halfTorusF_sub D, hij]
+  commutator_self i := by simp [halfTorusE_mul_halfTorusF_sub_halfTorusF_mul_halfTorusE D]
+  commutator_ne hij := by simp [halfTorusE_mul_halfTorusF_sub_halfTorusF_mul_halfTorusE D, hij]
   serre_e hij := serreSum_halfTorusE D hij (hserre _ _ hij)
   serre_f hij := serreSum_halfTorusF D hij (hserre _ _ hij)
 
@@ -496,8 +414,8 @@ private def zeroTuple (D : CartanDatum ι X Y) :
 
 /-- **Linear independence of the full torus.** If `q = 0`, or the Serre quantum factorials
 `[1 - aᵢⱼ]_(qᵢ)!`, `i ≠ j`, are nonzero, the toral generators `K_y`, `y ∈ Y`, of
-`QuantizedEnvelopingAlgebra D q` are linearly independent. This is `Ktorus_linearIndependent` of
-the roadmap; it holds for every `Y`, with no splitting along the coroots. -/
+`QuantizedEnvelopingAlgebra D q` are linearly independent. It holds for every `Y`, with no
+splitting along the coroots. -/
 theorem linearIndependent_k
     (hserre : q ≠ 0 → ∀ i j, i ≠ j →
       quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :

@@ -89,6 +89,13 @@ theorem serreSum_def {A : Type*} [Semiring A] [Algebra K A]
     φ (serreSum D q x i j) = serreSum D q (fun l => φ (x l)) i j := by
   simp [serreSum_def]
 
+/-- The quantum Serre combination of a family `x` is the image of the free-algebra Serre element
+under `FreeAlgebra.lift`. -/
+theorem lift_serreSum_ι {A : Type*} [Semiring A] [Algebra K A]
+    (D : CartanDatum ι X Y) (q : K) (x : ι → A) (i j : ι) :
+    FreeAlgebra.lift K x (serreSum D q (FreeAlgebra.ι K) i j) = serreSum D q x i j := by
+  simp [map_serreSum]
+
 /-- Scaling the family `x` by `c` scales `serreSum D q x i j` by `cᵢ^(1 - aᵢⱼ) * cⱼ`. -/
 theorem serreSum_smul {A : Type*} [Semiring A] [Algebra K A]
     (D : CartanDatum ι X Y) (q : K) (c : ι → K) (x : ι → A) (i j : ι) :
