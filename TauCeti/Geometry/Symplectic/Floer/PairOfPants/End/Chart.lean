@@ -661,8 +661,7 @@ theorem fderiv_endChart_apply (q : Puncture) (z v : ℝ × ℝ) :
 theorem isComplexLinearMap_fderiv_endChart (q : Puncture) (z : ℝ × ℝ) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product ℝ)
       (fderiv ℝ (endChart q) z : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) := by
-  rw [isComplexLinearMap_iff_apply]
-  intro v
+  refine (isComplexLinearMap_iff_apply _ _ _).2 fun v ↦ ?_
   simp only [ContinuousLinearMap.coe_coe, fderiv_endChart_apply,
     AlmostComplexStructure.product_apply]
   apply Prod.ext <;>
@@ -753,11 +752,9 @@ theorem perturbationPullback_endChart_stdComplexLineReal_of_le {X : Type*}
 /-- The end chart is injective on every band `ℝ × [t₀, t₀ + 1)` of angular width one: two points
 with the same image differ by an integer multiple of `i`. -/
 theorem injOn_endChart_univ_prod_Ico (q : Puncture) (t₀ : ℝ) :
-    InjOn (endChart q) (univ ×ˢ Ico t₀ (t₀ + 1)) := by
-  intro a ha b hb hab
-  have h := q.injOn_cylindricalEndLift t₀ (by simpa using ha.2) (by simpa using hb.2)
-    (Complex.equivRealProdCLM.injective hab)
-  exact Complex.equivRealProdCLM.symm.injective h
+    InjOn (endChart q) (univ ×ˢ Ico t₀ (t₀ + 1)) := fun _ ha _ hb hab ↦
+  Complex.equivRealProdCLM.symm.injective <| q.injOn_cylindricalEndLift t₀ (by simpa using ha.2)
+    (by simpa using hb.2) (Complex.equivRealProdCLM.injective hab)
 
 /-- The end lift is injective on the strip `endStrip q`, whose angular coordinate ranges over one
 period. -/
@@ -896,8 +893,7 @@ theorem det_fderiv_endChart (q : Puncture) (z : ℝ × ℝ) :
 /-- The three end strips have disjoint images. -/
 theorem pairwise_disjoint_image_endChart :
     Pairwise (Disjoint on fun q ↦ endChart q '' endStrip q) := by
-  intro q r hqr
-  refine Set.disjoint_left.2 ?_
+  refine fun q r hqr ↦ Set.disjoint_left.2 ?_
   rintro z ⟨ζ, hζ, rfl⟩ ⟨ζ', hζ', h⟩
   rw [endChart_apply, endChart_apply] at h
   refine cylindricalEndLift_ne_cylindricalEndLift hqr ?_ ?_
@@ -1022,8 +1018,7 @@ theorem isComplexLinearMap_fderiv_positiveEndChart (q : Puncture) (z : ℝ × �
       (fderiv ℝ (positiveEndChart q) z : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) := by
   have h := (isComplexLinearMap_iff_apply _ _ _).1 (isComplexLinearMap_fderiv_endChart q
     (q.endSign • z))
-  rw [isComplexLinearMap_iff_apply]
-  intro v
+  refine (isComplexLinearMap_iff_apply _ _ _).2 fun v ↦ ?_
   simp only [ContinuousLinearMap.coe_coe, fderiv_positiveEndChart_apply] at h ⊢
   rw [h, map_smul]
 
@@ -1161,9 +1156,8 @@ theorem positiveEndChartScale_inv_smul_fderiv_positiveEndChart_eq_of_snd_eq (q :
 
 /-- The positive end chart sends the part `s > 0` of the end into `S`. -/
 theorem positiveEndChart_mem_thricePuncturedSphereReal {q : Puncture} {z : ℝ × ℝ}
-    (hz : 0 < z.1) : positiveEndChart q z ∈ thricePuncturedSphereReal := by
-  refine endChart_mem_thricePuncturedSphereReal ?_
-  simpa [← mul_assoc] using hz.le
+    (hz : 0 < z.1) : positiveEndChart q z ∈ thricePuncturedSphereReal :=
+  endChart_mem_thricePuncturedSphereReal (by simpa [← mul_assoc] using hz.le)
 
 /-- The positive end chart inverts the signed end coordinates `(±Re ζ_q, ±Im ζ_q)` at every point
 `z` other than the center of the end `q`. -/
@@ -1237,6 +1231,12 @@ theorem positiveEndChart_positiveEndCoord_of_pos {q : Puncture} {z : ℝ × ℝ}
     (hz : 0 < (positiveEndCoord q z).1) : positiveEndChart q (positiveEndCoord q z) = z :=
   positiveEndChart_positiveEndCoord q
     (q.ne_endCenter_of_endSign_mul_re_endCoord_pos (by rwa [← fst_positiveEndCoord]))
+
+/-- Beyond a positive height of an end, a point of the plane lies in the pair of pants `S`. -/
+theorem mem_thricePuncturedSphereReal_of_le_fst_positiveEndCoord {q : Puncture} {R : ℝ}
+    (hR : 0 < R) {z : ℝ × ℝ} (hz : R ≤ (positiveEndCoord q z).1) : z ∈ thricePuncturedSphereReal :=
+  positiveEndChart_positiveEndCoord_of_pos (hR.trans_le hz) ▸
+    positiveEndChart_mem_thricePuncturedSphereReal (hR.trans_le hz)
 
 /-- The positive end coordinates recover a point of the cylinder from its image under the positive
 end chart, up to an integer shift of the angular coordinate. -/

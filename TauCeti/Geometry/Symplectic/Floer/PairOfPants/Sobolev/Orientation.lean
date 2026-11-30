@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Homotopy
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Orientation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Invariance
-import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
 
 /-!
 # Orientation transport for the pair-of-pants operator along paths of data

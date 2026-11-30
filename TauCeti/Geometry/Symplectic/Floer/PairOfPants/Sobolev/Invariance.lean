@@ -93,13 +93,6 @@ the output end read in the end chart `φ'_∞ + (0, 0)`. -/
 
 namespace TauCeti.Floer
 
-/-- Beyond a positive height of an end, a point of the plane lies in the pair of pants `S`. -/
-private theorem mem_thricePuncturedSphereReal_of_le_fst_positiveEndCoord {q : Puncture} {R : ℝ}
-    (hR : 0 < R) {z : ℝ × ℝ} (hz : R ≤ (positiveEndCoord q z).1) :
-    z ∈ thricePuncturedSphereReal := by
-  rw [← positiveEndChart_positiveEndCoord_of_pos (hR.trans_le hz)]
-  exact positiveEndChart_mem_thricePuncturedSphereReal (hR.trans_le hz)
-
 /-- A function on the plane equal to end data `g_q(t)` beyond the height `R` of every positive end
 chart `φ'_q` is equal to them beyond the height `max R 1` on the input ends and on the output end
 read in the end chart `φ'_∞ + (0, 0)` recentred at `0`. -/
