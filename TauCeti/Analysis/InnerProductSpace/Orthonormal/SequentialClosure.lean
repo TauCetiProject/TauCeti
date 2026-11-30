@@ -7,15 +7,15 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
-import TauCeti.Analysis.InnerProductSpace.Parseval
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.WeakSpace
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 
 /-!
 # Weak closure and sequential closure along an orthonormal sequence
 
 For an orthonormal sequence `e`, the set of vectors `e m + m • e n` with `1 ≤ m < n`
-has zero in its weak closure. Bessel's inequality for functionals
-(`Orthonormal.summable_norm_apply_sq`) supplies the weakly null input to the diagonal net.
+has zero in its weak closure. The orthonormal sequence is weakly null
+(`Orthonormal.tendsto_toWeakSpace_atTop`), supplying the input to the diagonal net.
 Every weakly convergent sequence of the displayed vectors is norm bounded
 (`Filter.Tendsto.isBounded_range_of_toWeakSpace`). Only finitely many first indices can then
 occur, so one coordinate equals one infinitely often.
@@ -31,7 +31,7 @@ open scoped InnerProductSpace
 
 /-- Zero belongs to the weak closure of the vectors `e m + m • e n` with `0 < m < n`
 in an orthonormal sequence, and lies outside their weak sequential closure. -/
-theorem Orthonormal.zero_mem_closure_sdiff_seqClosure_add_natCast_smul
+theorem Orthonormal.zero_mem_closure_sdiff_seqClosure_toWeakSpace_add_natCast_smul
     {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
     {e : ℕ → E} (he : Orthonormal 𝕜 e) :
     let A := {x : WeakSpace 𝕜 E | ∃ m n : ℕ, 0 < m ∧ m < n ∧
@@ -39,11 +39,8 @@ theorem Orthonormal.zero_mem_closure_sdiff_seqClosure_add_natCast_smul
     0 ∈ closure A \ seqClosure A := by
   classical
   constructor
-  · have hweak : Tendsto (fun j ↦ toWeakSpace 𝕜 E (e j)) atTop (𝓝 (toWeakSpace 𝕜 E 0)) := by
-      refine TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.mpr fun f ↦ ?_
-      rw [map_zero, tendsto_zero_iff_norm_tendsto_zero]
-      simpa using (he.summable_norm_apply_sq f).tendsto_atTop_zero.sqrt
-    obtain ⟨m, n, hmn, hlim⟩ := hweak.exists_tendsto_toWeakSpace_add_smul (fun j ↦ (j : 𝕜))
+  · obtain ⟨m, n, hmn, hlim⟩ :=
+      he.tendsto_toWeakSpace_atTop.exists_tendsto_toWeakSpace_add_smul (fun j ↦ (j : 𝕜))
     apply mem_closure_of_tendsto (by simpa only [map_zero] using hlim)
     exact Eventually.of_forall fun i ↦
       ⟨m i, n i, (Nat.zero_le _).trans_lt (hmn i).1, (hmn i).2.1, rfl⟩
