@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 public import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 
-import TauCeti.Analysis.SpecialFunctions.Log.GrowthScale
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Elementary Gamma upper bounds on the positive real axis
@@ -80,13 +80,13 @@ theorem Gamma_le_exp_mul_log_add {a x : ℝ} (ha : 0 < a) (hax : a ≤ x) :
 
 /-- A scaled Gamma moment has logarithmic-exponential growth in its nonnegative exponent. The
 base `c` can be any real number, since `c ^ y ≤ |c| ^ y = exp (y log c)` for `c ≠ 0`. -/
-theorem exists_rpow_mul_Gamma_div_le_exp_mul_log {c α : ℝ} (hα : 0 < α) :
+theorem exists_rpow_mul_Gamma_div_le_exp_mul_log {α : ℝ} (c : ℝ) (hα : 0 < α) :
     ∃ C > 0, ∀ R ≥ 0,
       c ^ (-(R + 1) / α) * Gamma ((R + 1) / α) / α ≤
         exp (C * (1 + R) * log (2 + R)) := by
   let a := α⁻¹
   have ha : 0 < a := inv_pos.mpr hα
-  let K := a + 3
+  let K := a + 4
   let B := (a * (a + 1))⁻¹
   have _ : 0 < B := by dsimp [B]; positivity
   let D := B + a
@@ -100,9 +100,14 @@ theorem exists_rpow_mul_Gamma_div_le_exp_mul_log {c α : ℝ} (hα : 0 < α) :
   have hx : 0 < x := ha.trans_le hax
   have hxeq : x = a * (1 + R) := by dsimp [x, a]; ring
   have hL := one_half_le_log_two_add hR
+  -- `(x + 3) log (x + 3) ≤ (1 + t) log (2 + t)` for `t = x + 2 ≤ (a + 2) (1 + R)`.
   have hylog : (x + 3) * log (x + 3) ≤ K * (2 * K + 1) * (1 + R) * log (2 + R) := by
-    rw [hxeq]
-    exact mul_one_add_add_three_mul_log_le ha.le hR
+    have h := add_one_mul_log_add_two_le (t := x + 2) (A := a + 2) hR (by linarith)
+      (by linarith) (by rw [hxeq]; nlinarith)
+    calc (x + 3) * log (x + 3) ≤ (1 + (x + 2)) * log (2 + (x + 2)) := by
+          rw [show 1 + (x + 2) = x + 3 by ring]
+          exact mul_le_mul_of_nonneg_left (log_le_log (by linarith) (by linarith)) (by linarith)
+      _ ≤ K * (2 * K + 1) * (1 + R) * log (2 + R) := h.trans_eq (by dsimp [K]; ring)
   have hpref : c ^ (-(R + 1) / α) ≤ exp (|log c| * x) := by
     have he : -(R + 1) / α = -x := by dsimp [x]; ring
     rw [he]
