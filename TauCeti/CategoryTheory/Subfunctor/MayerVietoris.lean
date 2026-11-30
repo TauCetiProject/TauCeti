@@ -89,15 +89,16 @@ noncomputable def Subfunctor.mayerVietorisShortComplex (U V : Subfunctor Y) :
     ShortComplex (C ⥤ AddCommGrpCat.{w}) :=
   (U.isPushout_free V).shortComplex
 
+instance (U V : Subfunctor Y) : Mono (U.mayerVietorisShortComplex V).f := by
+  dsimp only [Subfunctor.mayerVietorisShortComplex, CommSq.shortComplex_f]
+  infer_instance
+
 /-- **Mayer–Vietoris**: for two subfunctors `U, V` of `Y`, the sequence
 `0 ⟶ ℤ[U ⊓ V] ⟶ ℤ[U] ⊞ ℤ[V] ⟶ ℤ[U ⊔ V] ⟶ 0` is short exact. -/
 theorem Subfunctor.shortExact_mayerVietorisShortComplex (U V : Subfunctor Y) :
     (U.mayerVietorisShortComplex V).ShortExact :=
   ShortComplex.ShortExact.mk' (U.isPushout_free V).exact_shortComplex
-    (inferInstance : Mono (biprod.lift
-      (Functor.whiskerRight (Subfunctor.homOfLe (inf_le_left : U ⊓ V ≤ U)) AddCommGrpCat.free)
-      (-Functor.whiskerRight (Subfunctor.homOfLe (inf_le_right : U ⊓ V ≤ V)) AddCommGrpCat.free)))
-    (U.isPushout_free V).epi_shortComplex_g
+    inferInstance (U.isPushout_free V).epi_shortComplex_g
 
 /-- The free abelian functor `ℤ[⊥]` on the bottom subfunctor of `Y` is a zero object. -/
 theorem Subfunctor.isZero_free_bot :
