@@ -12,6 +12,7 @@ import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Data.ZMod.OrderOf
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.Data.ZMod.Units
+public import Mathlib.GroupTheory.PGroup
 public import TauCeti.Data.Nat.GCD
 
 /-!
@@ -101,6 +102,8 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
 * `ZMod.mul_val_inv_modEq_one` — for `m` coprime to `n`, `(m⁻¹ : ZMod n).val` is an inverse of
   `m` modulo `n`, as a `Nat.ModEq`. Its consumer is the distribution relation for `1 - ζ` in
   `TauCeti/NumberTheory/Cyclotomic/DistributionRelation.lean`.
+* `TauCeti.card_zmodFourUnits` and `TauCeti.isPGroup_zmodFourUnits` — `(ℤ/4ℤ)ˣ` has order `2` and
+  is therefore a `2`-group.
 -/
 
 public section
@@ -385,3 +388,15 @@ theorem ZMod.unitsMap_eq_of_zpow_of_unitsMap_eq {p m n : ℕ} (hp : 1 < p)
   have hkj : k = (p ^ n).totient * j + 1 := by omega
   rw [hra, map_zpow, hkj, zpow_add_one, zpow_mul, zpow_natCast, ZMod.pow_totient, one_zpow,
     one_mul]
+
+namespace TauCeti
+
+/-- `(ℤ/4ℤ)ˣ` has cardinality `2`. -/
+theorem card_zmodFourUnits : Nat.card (ZMod 4)ˣ = 2 := by
+  rw [Nat.card_eq_fintype_card]; decide
+
+/-- `(ℤ/4ℤ)ˣ` is a `2`-group of order `2`. -/
+theorem isPGroup_zmodFourUnits : IsPGroup 2 (ZMod 4)ˣ :=
+  IsPGroup.iff_card.mpr ⟨1, by rw [pow_one, card_zmodFourUnits]⟩
+
+end TauCeti

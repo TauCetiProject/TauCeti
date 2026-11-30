@@ -23,9 +23,11 @@ Mathlib's `Subgroup.subtype` and `QuotientGroup.mk'` are bare `MonoidHom`s, and 
 packages those maps for a topological group and the subspace and quotient topologies. It also
 provides inverse conjugation `n ↦ g⁻¹ * n * g` on a normal subgroup, together with its evaluation,
 identity, and composition laws, and the continuous lift through a quotient by a normal subgroup.
-`Subgroup.quotientMkContinuousMonoidHom` is the quotient projection, and
+`Subgroup.quotientMkContinuousMonoidHom` is the quotient projection,
 `Subgroup.quotientContinuousMonoidHomEquiv` identifies continuous homomorphisms out of the quotient
-with those whose kernels contain the normal subgroup.
+with those whose kernels contain the normal subgroup, and `Subgroup.quotientInflate` inflates a
+homomorphism from a discrete quotient `G ⧸ N` to `G →ₜ* H` (having finite order on a finite
+quotient, `Subgroup.isOfFinOrder_quotientInflate`).
 Named compatibility proofs describe subgroup inclusions and composition of scalar/coefficient maps
 for pullbacks of cochains; composition uses Mathlib's semiconjugacy API.
 `Subgroup.fixedPoints_subtype_quotientMk_smul` records compatibility of the quotient map with the
@@ -401,6 +403,31 @@ theorem ker_quotientMkContinuousMonoidHom (N : Subgroup G) [N.Normal] :
     (quotientMkContinuousMonoidHom N).ker = N := by
   ext
   simp
+
+/-- Inflate a homomorphism from a discrete quotient `G ⧸ N` to a continuous homomorphism out of
+`G` by composing with `quotientMkContinuousMonoidHom N`. -/
+def quotientInflate (N : Subgroup G) [N.Normal] [DiscreteTopology (G ⧸ N)]
+    {H : Type*} [Monoid H] [TopologicalSpace H] (ψ : (G ⧸ N) →* H) : G →ₜ* H :=
+  (⟨ψ, continuous_of_discreteTopology⟩ : (G ⧸ N) →ₜ* H).comp
+    (quotientMkContinuousMonoidHom N)
+
+/-- Evaluating an inflated homomorphism at `x` gives `ψ` at the quotient class of `x`. -/
+@[simp]
+theorem quotientInflate_apply (N : Subgroup G) [N.Normal] [DiscreteTopology (G ⧸ N)]
+    {H : Type*} [Monoid H] [TopologicalSpace H] (ψ : (G ⧸ N) →* H) (x : G) :
+    quotientInflate N ψ x = ψ (x : G ⧸ N) := by
+  simp [quotientInflate]
+
+/-- Inflating a homomorphism from a finite discrete quotient `G ⧸ N` into a commutative
+topological monoid produces a finite-order continuous homomorphism. -/
+theorem isOfFinOrder_quotientInflate (N : Subgroup G) [N.Normal] [DiscreteTopology (G ⧸ N)]
+    [Finite (G ⧸ N)] {H : Type*} [CommMonoid H] [TopologicalSpace H] [ContinuousMul H]
+    (ψ : (G ⧸ N) →* H) :
+    IsOfFinOrder (quotientInflate N ψ) :=
+  isOfFinOrder_iff_pow_eq_one.mpr
+    ⟨Monoid.exponent (G ⧸ N), Monoid.ExponentExists.of_finite.exponent_pos, by
+      ext x
+      simp [← map_pow, Monoid.pow_exponent_eq_one]⟩
 
 /-- The inclusion of the fixed-point additive subgroup is equivariant along the continuous
 quotient map. This is the compatible-pair form of the quotient action on fixed points. -/

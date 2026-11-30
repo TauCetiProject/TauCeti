@@ -19,7 +19,7 @@ set `Ψ` of `O`-valued characters is surjective and `R_Ψ = ⊤` (`Set.jointEval
 `Set.charGroupRing_eq_top`), with no roots-of-unity assumption.
 
 When `O` also has enough roots of unity of exponent `exp(G)`, joint evaluation at all characters is
-bijective (`TauCeti.jointEval_univ_bijective`), giving `TauCeti.charEvalEquiv : O[G] ≃ₐ[O]
+bijective (`Set.jointEval_univ_bijective`), giving `TauCeti.charEvalEquiv : O[G] ≃ₐ[O]
 ((G →* Oˣ) → O)` sending `TauCeti.charIdempotent χ` to `Pi.single χ 1`. Applying this
 coefficientwise yields `TauCeti.powerSeriesCharEvalEquiv : O[G]⟦X⟧ ≃ₐ[O] ((G →* Oˣ) → O⟦X⟧)`,
 which decomposes power-series and completed group algebras with a tame finite factor (such as
@@ -44,6 +44,13 @@ theorem Set.charGroupRing_eq_top [Finite G] (Ψ : Set (G →* Oˣ)) (hG : IsUnit
     Ψ.charGroupRing = ⊤ :=
   eq_top_iff.mpr fun y _ ↦ Set.charGroupRing_def Ψ ▸ Set.jointEval_surjective Ψ hG y
 
+/-- For a finite commutative group `G` whose order is a unit in a domain `O` with enough roots of
+unity, joint evaluation at all characters is bijective. -/
+theorem Set.jointEval_univ_bijective [Finite G] [HasEnoughRootsOfUnity O (Monoid.exponent G)]
+    (hG : IsUnit (Nat.card G : O)) :
+    Function.Bijective (Set.jointEval (Set.univ : Set (G →* Oˣ))) :=
+  ⟨Set.jointEval_injective, Set.jointEval_surjective _ hG⟩
+
 end Surjective
 
 namespace TauCeti
@@ -54,19 +61,13 @@ section Finite
 
 variable [Finite G] [HasEnoughRootsOfUnity O (Monoid.exponent G)]
 
-/-- For a finite commutative group `G` whose order is a unit in a domain `O` with enough roots of
-unity, joint evaluation at all characters is bijective. -/
-theorem jointEval_univ_bijective (hG : IsUnit (Nat.card G : O)) :
-    Function.Bijective (Set.jointEval (Set.univ : Set (G →* Oˣ))) :=
-  ⟨Set.jointEval_injective, Set.jointEval_surjective _ hG⟩
-
 /-- **Character splitting of a finite commutative group algebra.** Joint character evaluation
 identifies `O[G]` as an `O`-algebra with `(G →* Oˣ) → O`. -/
 noncomputable def charEvalEquiv (hG : IsUnit (Nat.card G : O)) :
     MonoidAlgebra O G ≃ₐ[O] ((G →* Oˣ) → O) :=
   AlgEquiv.ofBijective (AlgHom.pi fun ψ : G →* Oˣ ↦ ψ.charEval) (by
     convert ((Equiv.piCongrLeft' (fun _ ↦ O) (Equiv.Set.univ (G →* Oˣ))).bijective.comp
-      (jointEval_univ_bijective hG))
+      (Set.jointEval_univ_bijective hG))
     ext x ψ
     simp [Set.jointEval_apply])
 

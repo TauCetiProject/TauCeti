@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.Padics.Measure.CompletedGroupAlgebra.Amice
 public import TauCeti.NumberTheory.Padics.Measure.Units.WeightIntegral
 public import TauCeti.NumberTheory.Padics.WeightSpace.PadicComplex
 public import TauCeti.NumberTheory.Padics.WeightSpace.Specialization
-import TauCeti.Analysis.Normed.Field.Basic
 
 /-!
 # Integral measures on `ℤ_pˣ`, principal-unit Amice coordinates, and specialisation of `ℤ_p[[ℤ_pˣ]]`

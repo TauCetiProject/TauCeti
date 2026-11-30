@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Huber.Padic.Basic
 public import TauCeti.RingTheory.PowerSeries.EvalAt
 public import TauCeti.RingTheory.PowerSeries.Evaluation
 public import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.NumberTheory.Padics.PadicIntegers
 
 /-!
 # Power series over the `p`-adic integers: evaluation and division by `X - c`
@@ -26,10 +27,10 @@ Weierstrass division that produces the basis corrections in Labute's classificat
 groups, and the specialisation to `ℤ_[p]` and its maximal ideal `(p)` of the results of
 `TauCeti.RingTheory.PowerSeries.Evaluation`.
 
-Over any complete ultrametric normed (possibly noncommutative) `ℤ_[p]`-algebra `R` with contractive
-scalar action, every power series `φ ∈ ℤ_[p]⟦X⟧` evaluates continuously at any topologically
-nilpotent element `t ∈ R` via `PowerSeries.evalAt` (`TauCeti.padicPowerSeriesEval`), compatible
-with formal substitution (`TauCeti.padicPowerSeriesEval_subst`).
+Over any complete normed (possibly noncommutative) `ℤ_[p]`-algebra `R` with contractive scalar
+action, every power series `φ ∈ ℤ_[p]⟦X⟧` evaluates continuously at any topologically nilpotent
+element `t ∈ R` via `PowerSeries.evalAt` (`TauCeti.padicPowerSeriesEval`), compatible with formal
+substitution (`TauCeti.padicPowerSeriesEval_subst`).
 
 ## Main results
 
@@ -38,7 +39,7 @@ with formal substitution (`TauCeti.padicPowerSeriesEval_subst`).
 * `PadicInt.X_sub_C_mul_divXSubC`: for `p ∣ c` and `ψ(c) = 0`, `ψ = (X - C c) * q`.
 * `PadicInt.X_sub_C_dvd_iff_aeval_eq_zero`: for `p ∣ c`, `(X - C c) ∣ ψ ↔ ψ(c) = 0`.
 * `TauCeti.padicPowerSeriesEval`: continuous `ℤ_[p]`-algebra evaluation of `ℤ_[p]⟦X⟧` at a
-  topologically nilpotent element of a complete ultrametric normed `ℤ_[p]`-algebra, with
+  topologically nilpotent element of a complete normed `ℤ_[p]`-algebra, with
   `TauCeti.hasSum_padicPowerSeriesEval`, `TauCeti.continuous_padicPowerSeriesEval`,
   `TauCeti.tendsto_padicPowerSeriesEval_pow`, and `TauCeti.padicPowerSeriesEval_subst`.
 
@@ -92,25 +93,18 @@ open Filter Topology
 open scoped PowerSeries.WithPiTopology
 
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [NormedRing R] [Algebra ℤ_[p] R]
-  [IsBoundedSMul ℤ_[p] R] [IsUltrametricDist R]
-
-omit [IsUltrametricDist R] in
-private theorem norm_algebraMap_padicInt_le (a : ℤ_[p]) : ‖algebraMap ℤ_[p] R a‖ ≤ ‖(1 : R)‖ := by
-  rw [Algebra.algebraMap_eq_smul_one]
-  exact (norm_smul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one _))
-
-variable [CompleteSpace R]
+  [IsBoundedSMul ℤ_[p] R] [CompleteSpace R]
 
 /-- For a topologically nilpotent `t ∈ R`, `∑ n, φ.coeff n • t ^ n` is summable for `φ ∈ ℤ_p⟦X⟧`. -/
 theorem summable_coeff_smul_pow {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0))
     (φ : PowerSeries ℤ_[p]) : Summable fun n : ℕ ↦ φ.coeff n • t ^ n :=
-  PowerSeries.summable_smul_pow_of_norm_algebraMap_le (norm_algebraMap_padicInt_le p) ht φ
+  PowerSeries.summable_smul_pow_of_norm_algebraMap_le PadicInt.norm_algebraMap_le ht φ
 
 /-- **Evaluation of integral power series at a topologically nilpotent element** of a complete
-ultrametric normed `ℤ_p`-algebra `R` with contractive scalar action. -/
+normed `ℤ_p`-algebra `R` with contractive scalar action. -/
 noncomputable def padicPowerSeriesEval {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) :
     PowerSeries ℤ_[p] →ₐ[ℤ_[p]] R :=
-  PowerSeries.evalAtAlgHom (norm_algebraMap_padicInt_le p) ht
+  PowerSeries.evalAtAlgHom PadicInt.norm_algebraMap_le ht
 
 theorem padicPowerSeriesEval_apply {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0))
     (φ : PowerSeries ℤ_[p]) : padicPowerSeriesEval p ht φ = φ.evalAt t :=
@@ -118,24 +112,24 @@ theorem padicPowerSeriesEval_apply {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)
 theorem hasSum_padicPowerSeriesEval {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0))
     (φ : PowerSeries ℤ_[p]) :
     HasSum (fun n : ℕ ↦ φ.coeff n • t ^ n) (padicPowerSeriesEval p ht φ) :=
-  PowerSeries.hasSum_evalAtAlgHom (norm_algebraMap_padicInt_le p) ht φ
+  PowerSeries.hasSum_evalAtAlgHom PadicInt.norm_algebraMap_le ht φ
 theorem continuous_padicPowerSeriesEval {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) :
     Continuous (padicPowerSeriesEval p ht) :=
   PowerSeries.continuous_evalAtAlgHom (continuous_algebraMap ℤ_[p] R)
-    (norm_algebraMap_padicInt_le p) ht
+    PadicInt.norm_algebraMap_le ht
 @[simp] theorem padicPowerSeriesEval_X {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) :
     padicPowerSeriesEval p ht PowerSeries.X = t :=
-  PowerSeries.evalAtAlgHom_X (norm_algebraMap_padicInt_le p) ht
+  PowerSeries.evalAtAlgHom_X PadicInt.norm_algebraMap_le ht
 @[simp] theorem padicPowerSeriesEval_C {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) (a : ℤ_[p]) :
     padicPowerSeriesEval p ht (PowerSeries.C a) = algebraMap ℤ_[p] R a :=
-  PowerSeries.evalAtAlgHom_C (norm_algebraMap_padicInt_le p) ht a
+  PowerSeries.evalAtAlgHom_C PadicInt.norm_algebraMap_le ht a
 
 /-- Evaluating a substitutable power series `b ∈ ℤ_p⟦X⟧` at a topologically nilpotent element `t`
 produces a topologically nilpotent element. -/
 theorem tendsto_padicPowerSeriesEval_pow {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0))
     {b : PowerSeries ℤ_[p]} (hb : PowerSeries.HasSubst b) :
     Tendsto ((padicPowerSeriesEval p ht b) ^ ·) atTop (𝓝 0) :=
-  PowerSeries.tendsto_evalAtAlgHom_pow (norm_algebraMap_padicInt_le p) ht hb
+  PowerSeries.tendsto_evalAtAlgHom_pow PadicInt.norm_algebraMap_le ht hb
 
 /-- Substituting `b` (`PowerSeries.HasSubst b`) before evaluating at `t` equals evaluating at
 `padicPowerSeriesEval p ht b` (which is automatically topologically nilpotent). -/
@@ -143,7 +137,7 @@ theorem padicPowerSeriesEval_subst {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)
     {b : PowerSeries ℤ_[p]} (hb : PowerSeries.HasSubst b) (φ : PowerSeries ℤ_[p]) :
     padicPowerSeriesEval p ht (φ.subst b) =
       padicPowerSeriesEval p (tendsto_padicPowerSeriesEval_pow p ht hb) φ :=
-  PowerSeries.evalAtAlgHom_subst (norm_algebraMap_padicInt_le p) ht hb φ
+  PowerSeries.evalAtAlgHom_subst PadicInt.norm_algebraMap_le ht hb φ
 
 end PadicPowerSeriesEval
 

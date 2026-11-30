@@ -727,7 +727,7 @@ open scoped PowerSeries.WithPiTopology in
 /-- Substituting a substitutable series `b` before evaluating via `evalAtAlgHom` at a
 topologically nilpotent element `t` agrees with evaluating at `evalAtAlgHom ... b`. -/
 theorem evalAtAlgHom_subst {A R : Type*} [CommRing A]
-    [NormedRing R] [Algebra A R] [IsUltrametricDist R] [CompleteSpace R]
+    [NormedRing R] [Algebra A R] [CompleteSpace R]
     {C : ℝ} (hA : ∀ a : A, ‖algebraMap A R a‖ ≤ C)
     {t : R} (ht : Tendsto (t ^ ·) atTop (𝓝 0)) {b : A⟦X⟧} (hb : HasSubst b) (f : A⟦X⟧) :
     evalAtAlgHom hA ht (f.subst b) =

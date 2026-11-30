@@ -68,8 +68,9 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.norm_smul_of_isUnit`: a unit of `ℤ_[p]` acts isometrically on every module with
   contractive scalar action.
 * `PadicInt.norm_smul_le_norm`: scalars in `ℤ_p` do not increase norms.
-* `PadicInt.norm_algebraMap_le_one`: a `p`-adic integer has norm at most `1` in every normed
-  field extension of `ℚ_p`.
+* `PadicInt.norm_algebraMap_le_one`, `PadicInt.norm_algebraMap_le`: a `p`-adic integer has norm at
+  most `1` in every normed field extension of `ℚ_p`, and norm at most `‖(1 : R)‖` in every
+  seminormed `ℤ_p`-algebra `R` with contractive scalar action.
 * `PadicInt.not_isUnit_iff_dvd`: the nonunits of `ℤ_[p]` are the multiples of `p`; in
   particular an integer is a unit of `ℤ_[p]` exactly when `p` does not divide it
   (`PadicInt.isUnit_intCast_iff`, and `PadicInt.isUnit_natCast_iff` for natural numbers), `2` is
@@ -236,6 +237,13 @@ theorem norm_algebraMap_le_one {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p
     ‖algebraMap ℚ_[p] K y‖ ≤ 1 := by
   rw [norm_algebraMap', ← norm_def]
   exact norm_le_one y
+
+/-- In any seminormed `ℤ_p`-algebra `R` with contractive scalar action, the structure map satisfies
+`‖algebraMap ℤ_[p] R a‖ ≤ ‖(1 : R)‖`. -/
+theorem norm_algebraMap_le {R : Type*} [SeminormedRing R] [Algebra ℤ_[p] R] [IsBoundedSMul ℤ_[p] R]
+    (a : ℤ_[p]) : ‖algebraMap ℤ_[p] R a‖ ≤ ‖(1 : R)‖ := by
+  rw [Algebra.algebraMap_eq_smul_one]
+  exact norm_smul_le_norm a 1
 
 /-- Mathlib's `PadicInt.inv` is the ring inverse: the inverse on units and `0` on nonunits. -/
 theorem inv_eq_inverse (z : ℤ_[p]) : z.inv = Ring.inverse z := by

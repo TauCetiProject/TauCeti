@@ -170,8 +170,6 @@ private noncomputable def mkSpecializeEquiv {R H : Type*} [Ring R] [TopologicalS
 private theorem existsUnique_of_specializeEquiv {R H : Type*} [CommRing R] [TopologicalSpace R]
     [FunLike H (completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ) R] [RingHomClass H _ R]
     (e : WeightSpace p R ≃ {φ : H // Continuous φ})
-    (h_apply : ∀ (κ : WeightSpace p R) (x : ℤ_[p]ˣ),
-      (e κ).val (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ x) = κ x)
     (h_symm : ∀ (φ : {φ : H // Continuous φ}) (x : ℤ_[p]ˣ),
       ((e.symm φ) x : R) = φ.val (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ x))
     {η : (ZMod (p ^ padicUnitsDepth p))ˣ →* Rˣ} {t : R}
@@ -179,6 +177,9 @@ private theorem existsUnique_of_specializeEquiv {R H : Type*} [CommRing R] [Topo
     ∃! φ : H, Continuous φ ∧
       (∀ δ, φ (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ (padicUnitsSection p δ)) = η δ) ∧
       φ (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) = t := by
+  have h_apply (κ : WeightSpace p R) (x : ℤ_[p]ˣ) :
+      (e κ).val (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ x) = κ x := by
+    simpa only [Equiv.symm_apply_apply] using (h_symm (e κ) x).symm
   obtain ⟨κ₀, ⟨hη₀, ht₀⟩, hκ_uniq⟩ := huniq
   refine ⟨(e κ₀).val, ⟨(e κ₀).property,
     fun δ ↦ by rw [h_apply, ← finiteChar_apply, hη₀],
@@ -289,7 +290,7 @@ theorem existsUnique_continuous_algHom_of_hasEval (η : (ZMod (p ^ padicUnitsDep
     ∃! φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →ₐ[ℤ_[p]] S, Continuous φ ∧
       (∀ δ, φ (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ (padicUnitsSection p δ)) = η δ) ∧
       φ (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) = z :=
-  existsUnique_of_specializeEquiv adicSpecializeEquiv (fun κ x ↦ κ.adicSpecialize_of x)
+  existsUnique_of_specializeEquiv adicSpecializeEquiv
     (fun _ x ↦ by
       simp only [adicSpecializeEquiv_symm_apply]; exact coe_ofContinuousRingHom_apply _ _ x)
     (existsUnique_character_of_hasEval η hz)
@@ -419,7 +420,7 @@ theorem existsUnique_continuous_algHom_of_tendsto_pow
     ∃! φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →ₐ[ℤ_[p]] R, Continuous φ ∧
       (∀ δ, φ (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ (padicUnitsSection p δ)) = η δ) ∧
       φ (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) = t :=
-  existsUnique_of_specializeEquiv normedSpecializeEquiv (fun κ x ↦ κ.normedSpecialize_of x)
+  existsUnique_of_specializeEquiv normedSpecializeEquiv
     (fun _ x ↦ by
       simp only [normedSpecializeEquiv_symm_apply]; exact coe_ofContinuousRingHom_apply _ _ x)
     (existsUnique_character_of_tendsto_pow η ht)
@@ -540,7 +541,7 @@ theorem existsUnique_continuous_ringHom_of_tendsto_pow
     ∃! φ : completedGroupAlgebra ℤ_[p] ℤ_[p]ˣ →+* K, Continuous φ ∧
       (∀ δ, φ (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ (padicUnitsSection p δ)) = η δ) ∧
       φ (completedGroupAlgebra.of ℤ_[p] ℤ_[p]ˣ (padicUnitsGenerator p) - 1) = t :=
-  existsUnique_of_specializeEquiv specializeRingHomEquiv (fun κ x ↦ κ.specializeRingHom_of x)
+  existsUnique_of_specializeEquiv specializeRingHomEquiv
     (fun φ x ↦ by simp) (existsUnique_character_of_tendsto_pow_of_normedAlgebra η ht)
 
 /-- When `‖t‖ < 1`, `η` and `t` determine a unique continuous ring homomorphism out of

@@ -16,6 +16,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
+import TauCeti.Order.Filter.Pi
 
 /-!
 # The completed group algebra of a profinite group
@@ -613,32 +614,39 @@ private noncomputable def levelTwoSidedIdeal (F : Finset (OpenNormalSubgroup Γ)
       let _ := Fintype.ofFinite (Γ ⧸ U.toSubgroup)
       rw [coeff_proj_mul]; exact I.sum_mem fun _ _ ↦ I.mul_mem_right _ (hx U hU _))
 
+private theorem exists_ideal_le_of_finite {R ι : Type*} [Ring R] [TopologicalSpace R]
+    [IsLinearTopology R R] (S : Set ι) (k : ι → Ideal R) (hS : S.Finite)
+    (hk : ∀ i ∈ S, (k i : Set R) ∈ 𝓝 0) :
+    ∃ I : Ideal R, (I : Set R) ∈ 𝓝 0 ∧ ∀ i ∈ S, (I : Set R) ⊆ (k i : Set R) := by
+  obtain ⟨I, hI, hsub⟩ := (IsLinearTopology.hasBasis_ideal (R := R)).mem_iff.mp
+    ((Filter.biInter_mem hS).mpr hk)
+  exact ⟨I, hI, fun i hi ↦ hsub.trans (Set.biInter_subset_of_mem hi)⟩
+
 private theorem hasBasis_levelTwoSidedIdeal [IsLinearTopology R R] :
     (𝓝 (0 : completedGroupAlgebra R Γ)).HasBasis
       (fun p : Finset (OpenNormalSubgroup Γ) × Ideal R ↦ (p.2 : Set R) ∈ 𝓝 0)
       (fun p ↦ (levelTwoSidedIdeal (R := R) (Γ := Γ) p.1 p.2 : Set _)) := by
   classical
-  refine Filter.hasBasis_iff.mpr fun s ↦ ⟨fun hs ↦ ?_, ?_⟩
-  · rw [(isInducing_coeffFamily R Γ).nhds_eq_comap, map_zero, Filter.mem_comap] at hs
-    obtain ⟨t, ht, hts⟩ := hs; rw [nhds_pi, Filter.mem_pi'] at ht; obtain ⟨F, tU, htU, hFt⟩ := ht
-    have hex : ∀ U : OpenNormalSubgroup Γ, ∃ J : Ideal R, (J : Set R) ∈ 𝓝 0 ∧
-        (Set.univ : Set (Γ ⧸ U.toSubgroup)).pi (fun _ ↦ (J : Set R)) ⊆ tU U := fun U ↦ by
-      have htU' := htU U; rw [nhds_pi] at htU'
-      obtain ⟨⟨_, J⟩, ⟨_, hJ⟩, hsub⟩ :=
-        (IsLinearTopology.hasBasis_ideal (R := R)).pi_self.mem_iff.mp htU'
-      exact ⟨J, hJ, fun f hf ↦ hsub fun g _ ↦ hf g trivial⟩
-    choose J hJ using hex
-    obtain ⟨I, hI, hIK⟩ := (IsLinearTopology.hasBasis_ideal (R := R)).mem_iff.mp
-      ((Filter.biInter_finset_mem F).mpr fun U _ ↦ (hJ U).1)
-    exact ⟨(F, I), hI, fun x hx ↦ hts <| hFt fun U hU ↦ (hJ U).2 fun g _ ↦
-      Set.mem_iInter₂.mp (hIK ((TwoSidedIdeal.mem_mk' ..).mp hx U hU g)) U hU⟩
-  · rintro ⟨⟨F, I⟩, hI, hsub⟩
-    suffices (levelTwoSidedIdeal (R := R) (Γ := Γ) F I : Set _) =
-        ⋂ U ∈ F, ⋂ g : Γ ⧸ U.toSubgroup, (fun x ↦ (proj R Γ U x).coeff g) ⁻¹' (I : Set R) from
-      Filter.mem_of_superset (this ▸ (Filter.biInter_finset_mem F).mpr fun U _ ↦
-        Filter.iInter_mem.mpr fun g ↦
-          (continuous_coeff_proj R Γ U g).continuousAt.preimage_mem_nhds (by simpa using hI)) hsub
-    ext; simp [levelTwoSidedIdeal]
+  have hpi : (𝓝 (0 : ∀ U : OpenNormalSubgroup Γ, Γ ⧸ U.toSubgroup → R)).HasBasis
+      (fun p : Set (OpenNormalSubgroup Γ) × Ideal R ↦ p.1.Finite ∧ (p.2 : Set R) ∈ 𝓝 0)
+      (fun p ↦ p.1.pi fun _ ↦ Set.univ.pi fun _ ↦ (p.2 : Set R)) := by
+    rw [nhds_pi]
+    simp_rw [Pi.zero_apply, nhds_pi]
+    refine Filter.hasBasis_pi_same_index
+      (fun _ ↦ (IsLinearTopology.hasBasis_ideal (R := R)).pi_self_of_finite)
+      fun S k hS hk ↦ ?_
+    obtain ⟨I, hI, hsub⟩ := exists_ideal_le_of_finite S k hS hk
+    exact ⟨I, hI, fun U hU ↦ Set.pi_mono fun _ _ ↦ hsub U hU⟩
+  rw [(isInducing_coeffFamily R Γ).nhds_eq_comap, map_zero]
+  refine (hpi.comap (coeffFamily R Γ)).to_hasBasis ?_ ?_
+  · rintro ⟨S, I⟩ ⟨hS, hI⟩
+    refine ⟨(hS.toFinset, I), hI, fun x hx U hU g _ ↦ ?_⟩
+    exact (by simpa [levelTwoSidedIdeal] using hx :
+      ∀ U ∈ hS.toFinset, ∀ g : Γ ⧸ U.toSubgroup, (proj R Γ U x).coeff g ∈ I)
+      U (hS.mem_toFinset.mpr hU) g
+  · rintro ⟨F, I⟩ hI
+    refine ⟨((F : Set _), I), ⟨F.finite_toSet, hI⟩, fun x hx ↦ ?_⟩
+    simpa [levelTwoSidedIdeal] using fun U hU g ↦ hx U hU g trivial
 
 /-- When every open normal quotient of `Γ` is finite, `completedGroupAlgebra R Γ` over a linearly
 topologised ring `R` is left linearly topologised via the two-sided ideals `levelTwoSidedIdeal`. -/

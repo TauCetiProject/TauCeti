@@ -10,6 +10,7 @@ public import TauCeti.Algebra.MonoidAlgebra.LocalRing
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.CoordinateTopology
+import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.Topology.Algebra.MonoidAlgebra.PowerSeries
 
@@ -307,13 +308,6 @@ end
 end OddPrime
 
 section Dyadic
-
-private theorem card_zmodFourUnits : Nat.card (ZMod 4)ˣ = 2 := by
-  rw [Nat.card_eq_fintype_card]; decide
-
-/-- `(ℤ/4ℤ)ˣ` is a `2`-group of order `2`. -/
-theorem isPGroup_zmodFourUnits : IsPGroup 2 (ZMod 4)ˣ :=
-  IsPGroup.iff_card.mpr ⟨1, by rw [pow_one, card_zmodFourUnits]⟩
 
 /-- **At `p = 2`, the finite group ring `ℤ_2[(ℤ/4ℤ)ˣ]` is a local ring.** -/
 instance isLocalRing_monoidAlgebra_zmodFourUnits : IsLocalRing (MonoidAlgebra ℤ_[2] (ZMod 4)ˣ) :=
