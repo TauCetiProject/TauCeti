@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.GeometryOfNumbers.GaussianMass
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Basic
+import TauCeti.NumberTheory.ModularForms.ThetaSeries.Cusp
 
 /-!
 # The coset theta series on the imaginary axis
@@ -24,17 +25,12 @@ namespace ZLattice
 variable {E : Type*} [NormedAddCommGroup E] (L : Submodule ℤ E)
 
 /-- A coset theta value on the imaginary axis is the Gaussian mass at the corresponding scale. -/
-theorem thetaCoset_eq_latticeGaussianSum {s : ℝ} (hs : s ≠ 0) (u : E) :
+theorem thetaCoset_eq_gaussianSum {s : ℝ} (hs : s ≠ 0) (u : E) :
     thetaCoset L u ⟨I / (s : ℂ) ^ 2, by
       rw [← ofReal_pow, div_ofReal_im, I_im]
-      exact div_pos zero_lt_one (sq_pos_of_ne_zero hs)⟩ = (latticeGaussianSum L s u : ℂ) := by
-  rw [thetaCoset_apply, latticeGaussianSum_def, ofReal_tsum]
-  refine tsum_congr fun x ↦ ?_
-  rw [ofReal_exp]
-  congr 1
-  push_cast
-  calc
-    _ = (π * (↑‖u + (x : E)‖ : ℂ) ^ 2 * (I * I)) / (s : ℂ) ^ 2 := by ring
-    _ = _ := by rw [I_mul_I]; ring
+      exact div_pos zero_lt_one (sq_pos_of_ne_zero hs)⟩ = (gaussianSum L s u : ℂ) := by
+  rw [thetaCoset_eq_ofReal_of_re_eq_zero L u (by
+    simp only [UpperHalfPlane.mk_re, ← ofReal_pow, div_ofReal_re, I_re, zero_div]), gaussianSum_def]
+  simp only [UpperHalfPlane.mk_im, ← ofReal_pow, div_ofReal_im, I_im, mul_one_div]
 
 end ZLattice
