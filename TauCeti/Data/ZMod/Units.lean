@@ -103,6 +103,9 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
 * `ZMod.mul_val_inv_modEq_one` — for `m` coprime to `n`, `(m⁻¹ : ZMod n).val` is an inverse of
   `m` modulo `n`, as a `Nat.ModEq`. Its consumer is the distribution relation for `1 - ζ` in
   `TauCeti/NumberTheory/Cyclotomic/DistributionRelation.lean`.
+* `ZMod.mul_inv_eq_iff_eq_mul_of_isUnit`: for a unit `a` of `ZMod d`, `b a⁻¹ = c` exactly
+  when `b = c a`. Its consumer is the moment identities of the multiplicative energy in
+  `TauCeti/NumberTheory/Burgess/MultiplicativeEnergy.lean`.
 -/
 
 public section
@@ -148,6 +151,13 @@ theorem ZMod.mul_val_inv_modEq_one {m n : ℕ} (h : m.Coprime n) :
     m * ((m : ZMod n)⁻¹).val ≡ 1 [MOD n] := by
   rw [← ZMod.natCast_eq_natCast_iff, Nat.cast_mul, Nat.cast_one]
   exact ZMod.mul_val_inv h
+
+/-- **Division by a unit modulo `d`.** For a unit `a` of `ZMod d`, `b a⁻¹ = c` exactly when
+`b = c a`, where `a⁻¹` is the inverse of `ZMod`. -/
+theorem ZMod.mul_inv_eq_iff_eq_mul_of_isUnit {a : ZMod d} (ha : IsUnit a) {b c : ZMod d} :
+    b * a⁻¹ = c ↔ b = c * a := by
+  obtain ⟨u, rfl⟩ := ha
+  rw [ZMod.inv_coe_unit, Units.mul_inv_eq_iff_eq_mul]
 
 private lemma isCoprime_emod {a₁ c₁ : ℤ}
     (hac : IsCoprime (a₁ : ZMod d) (c₁ : ZMod d)) :
