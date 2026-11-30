@@ -33,7 +33,9 @@ finite measure, it is strongly continuous for `p < ∞`
 transport along continuous families of bundle maps
 (`TauCeti.LpSection.continuous_compBundleMapₗᵢ_apply`). Then, for a compact group, the `G`-finite
 sections, whose orbits span finite-dimensional subspaces, are dense in `Lᵖ(E, μ)` for `p < ∞`
-(`TauCeti.IsometricBundleAction.dense_gFiniteSubmodule_lpSectionRep`). For `p = 2` this is the
+(`TauCeti.IsometricBundleAction.dense_gFiniteSubmodule_lpSectionRep`) whenever `Lᵖ(E, μ)` is
+complete, as it is for finite-rank bundles with inner-product fibres
+(`TauCeti.LpSection.instCompleteSpace`). For `p = 2` this is the
 unitary action of a compact group on the `L²` sections of an equivariant bundle used by Atiyah and
 Singer to define equivariant indices.
 
@@ -221,8 +223,9 @@ include I in
 /-- **Density of the `G`-finite sections.** For a compact group acting continuously on a smooth
 bundle of finite rank over a compact manifold, preserving a finite measure, the sections whose
 orbits span finite-dimensional subspaces are dense in `Lᵖ(E, μ)` for `p < ∞`. Completeness of
-`Lᵖ(E, μ)` is assumed; it holds for inner-product fibres (`TauCeti.LpSection.instCompleteSpace`),
-in particular for `L²` with a Hermitian metric. -/
+`Lᵖ(E, μ)` is assumed; the instance `TauCeti.LpSection.instCompleteSpace` supplies it for
+finite-rank bundles whose fibres carry inner products, in particular for `L²` with a Hermitian
+metric, but not for fibres that are merely normed as here. -/
 theorem dense_gFiniteSubmodule_lpSectionRep [IsTopologicalGroup G] [CompactSpace G]
     [CompleteSpace (LpSection 𝕜 F E p μ)] (hp : p ≠ ⊤)
     (hcont : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
