@@ -540,6 +540,16 @@ theorem isDomainBetween_self_iff {x : H.Generator} {P : Region → ℤ} :
     H.IsDomainBetween x x P ∧ (∀ z, P (H.basepoint z) = 0) ↔ P ∈ H.periodicDomains := by
   simp [and_comm, and_assoc]
 
+/-- A periodic domain connects every generator to itself. -/
+theorem isDomainBetween_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (x : H.Generator) : H.IsDomainBetween x x P :=
+  (isDomainBetween_self_iff.mpr hP).1
+
+/-- A periodic domain has multiplicity zero at every basepoint. -/
+theorem basepoint_eq_zero_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (z : Basepoint) : P (H.basepoint z) = 0 :=
+  (mem_periodicDomains_iff.mp hP).1 z
+
 /-- Given a domain `D` connecting `x` to `y`, another domain `D'` connects `x` to `y` with the
 same basepoint multiplicities as `D` exactly when `D' - D` is periodic. So the domains connecting
 `x` to `y` with prescribed basepoint multiplicities form a coset of the periodic domains. -/
