@@ -38,7 +38,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 /-- At a point where the zeroth-order term vanishes, the operator's formal adjoint equals the
 connection's formal adjoint. -/
-theorem formalAdjoint_eq_covariant_of_difference_eq_zero
+theorem formalAdjoint_eq_covariantDerivative_formalAdjoint_of_difference_eq_zero
     (η : Π x : M, TangentSpace I x →L[ℝ] V x) (x : M)
     (h : hD.difference (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j)
       x = 0) :

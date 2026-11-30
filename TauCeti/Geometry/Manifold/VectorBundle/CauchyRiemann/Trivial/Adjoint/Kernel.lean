@@ -53,8 +53,8 @@ private theorem hom_trivial_apply_almostComplex {x : M}
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℂ) (E := fun z ↦ TangentSpace I z →L[ℝ] ℂ)
         y (η y)) x)
     (u w : TangentSpace I x) :
-    let cov := leviCivitaConnection I M
-    cov.hom (trivial ℂ) η x u (j x w) = -Complex.I • cov.hom (trivial ℂ) η x u w := by
+    (leviCivitaConnection I M).hom (trivial ℂ) η x u (j x w) =
+      -Complex.I • (leviCivitaConnection I M).hom (trivial ℂ) η x u w := by
   let cov := leviCivitaConnection I M
   let s := extend E w
   have hs : MDiffAt (T% s) x := mdifferentiableAt_extend I E w
@@ -74,11 +74,10 @@ private theorem hom_trivial_apply_almostComplex {x : M}
   simp only [hsx, trivial_apply] at hbase hcomp
   have hF : MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ η y (s y)) x :=
     Trivial.mdifferentiableAt_section_iff.1 (hη.clm_bundle_apply hs)
+  -- The coercion of `j` to a function is defined as evaluation of `j.toEndomorphism`.
   have hApply (y : M) (v : TangentSpace I y) : j.toEndomorphism y v = j y v := (rfl)
   have hAntiSection : (fun y ↦ η y (j y (s y))) = fun y ↦ -Complex.I • η y (s y) :=
     funext fun y ↦ hAnti y (s y)
-  -- Name the statement's local Levi-Civita connection by the proof's `cov`.
-  change cov.hom (trivial ℂ) η x u (j x w) = -Complex.I • cov.hom (trivial ℂ) η x u w
   rw [← hApply x w, hcomp, hbase, hJs, hAnti, hAntiSection, mvfderiv_const_smul hF,
     smul_apply, smul_sub]
 

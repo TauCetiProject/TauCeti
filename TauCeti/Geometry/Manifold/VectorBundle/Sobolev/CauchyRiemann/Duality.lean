@@ -712,7 +712,8 @@ theorem finrank_quotient_range_sobolevL_eq_finrank_of_difference_eq_zero
     ext η
     rw [hS, hD.mem_kerFormalAdjoint cov]
     exact and_congr Iff.rfl (and_congr Iff.rfl (forall_congr' fun x ↦ by
-      rw [hD.formalAdjoint_eq_covariant_of_difference_eq_zero cov η x (hzero x)]))
+      rw [hD.formalAdjoint_eq_covariantDerivative_formalAdjoint_of_difference_eq_zero cov η x
+        (hzero x)]))
   rw [finrank_quotient_range_sobolevL_eq_finrank_kerFormalAdjoint A hD hDs cov hp hp_top
     hcov hJ hV, hker]
 

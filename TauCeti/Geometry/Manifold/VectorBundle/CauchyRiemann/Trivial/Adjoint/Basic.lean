@@ -57,7 +57,8 @@ theorem formalAdjoint_dbarFunction (j : SmoothAlmostComplexStructure I M)
     (j.isRealCauchyRiemannOperator_dbarFunction (F := ℂ)).formalAdjoint
         (V := Trivial M ℂ) (trivial ℂ) η x =
       (trivial ℂ).formalAdjoint (leviCivitaConnection I M) η x :=
-  IsRealCauchyRiemannOperator.formalAdjoint_eq_covariant_of_difference_eq_zero
-    _ _ η x (j.dbarFunction_difference_trivial_eq_zero (F := ℂ) x)
+  have hD := j.isRealCauchyRiemannOperator_dbarFunction (F := ℂ)
+  hD.formalAdjoint_eq_covariantDerivative_formalAdjoint_of_difference_eq_zero _ η x
+    (j.dbarFunction_difference_trivial_eq_zero (F := ℂ) x)
 
 end TauCeti.SmoothAlmostComplexStructure

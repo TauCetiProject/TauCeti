@@ -36,21 +36,22 @@ section Kernel
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) ∞ X]
   [T2Space X] [ConnectedSpace X]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
-  (A : FiniteBundleAtlas ℂ X ℂ (Trivial X ℂ))
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℝ F]
+  (A : FiniteBundleAtlas ℂ X F (Trivial X F))
 
-/-- The kernel of the Sobolev realization of `∂bar` on a closed connected Riemann surface
-has real dimension two. -/
+/-- The kernel of the Sobolev realization of `∂bar` on `F`-valued functions on a closed connected
+Riemann surface is the constants, of real dimension `finrank ℝ F`. -/
 theorem finrank_ker_sobolevL_dbarFunction (hp : 1 < p) :
     finrank ℝ (((ofComplexManifold ℂ X).isRealCauchyRiemannOperator_dbarFunction.sobolevL A
       ((ofComplexManifold ℂ X).contMDiffCovariantDerivativeOn_dbarFunction le_rfl) volume p).ker) =
-      2 := by
+      finrank ℝ F := by
   let := A.compactSpace
   let j := ofComplexManifold ℂ X
-  have hD := j.isRealCauchyRiemannOperator_dbarFunction (F := ℂ)
-  have hDs := j.contMDiffCovariantDerivativeOn_dbarFunction (F := ℂ) le_rfl
+  have hD := j.isRealCauchyRiemannOperator_dbarFunction (F := F)
+  have hDs := j.contMDiffCovariantDerivativeOn_dbarFunction (F := F) le_rfl
   let K := (hD.sobolevL A hDs volume p).ker.comap (SobolevSection.ofContMDiffSection A volume p 1)
-  let c := ContMDiffSection.trivialConst (F := ℂ) 𝓘(ℝ, ℂ) X 1
-  have hc (z : ℂ) : c z ∈ K := by
+  let c := ContMDiffSection.trivialConst (F := F) 𝓘(ℝ, ℂ) X 1
+  have hc (z : F) : c z ∈ K := by
     apply (hD.ofContMDiffSection_mem_ker_sobolevL_iff A hDs hp _).2
     intro x
     -- The scalar realization uses the operator `j.dbarFunction` on the underlying function.
@@ -59,7 +60,7 @@ theorem finrank_ker_sobolevL_dbarFunction (hp : 1 < p) :
   let cK := c.codRestrict K hc
   have hcK : Function.Bijective cK := by
     refine ⟨fun _ _ h ↦ ContMDiffSection.trivialConst_injective
-      (I := 𝓘(ℝ, ℂ)) (M := X) (n := 1) (F := ℂ) (congrArg Subtype.val h), fun s ↦ ?_⟩
+      (I := 𝓘(ℝ, ℂ)) (M := X) (n := 1) (F := F) (congrArg Subtype.val h), fun s ↦ ?_⟩
     have hs0 : ∀ x, j.dbarFunction (ContMDiffSection.trivialEquiv s.val) x = 0 := by
       simpa only [ContMDiffSection.coe_trivialEquiv] using
         (hD.ofContMDiffSection_mem_ker_sobolevL_iff A hDs hp _).1 s.property
@@ -73,8 +74,7 @@ theorem finrank_ker_sobolevL_dbarFunction (hp : 1 < p) :
   calc
     finrank ℝ (hD.sobolevL A hDs volume p).ker = finrank ℝ K :=
       (hD.kerSobolevLEquivComap A hDs hp).finrank_eq.symm
-    _ = finrank ℝ ℂ := (LinearEquiv.ofBijective cK hcK).finrank_eq.symm
-    _ = 2 := Complex.finrank_real_complex
+    _ = finrank ℝ F := (LinearEquiv.ofBijective cK hcK).finrank_eq.symm
 
 end Kernel
 
@@ -97,9 +97,9 @@ theorem index_sobolevL_dbarFunction_eq_eulerChar (hp : 1 < p) (hp_top : p ≠ �
       eulerChar_eq_two_sub_two_mul_genus]
     norm_cast
   rw [ContinuousLinearMap.index_eq_finrank_sub, finrank_ker_sobolevL_dbarFunction A hp,
-    finrank_quotient_range_sobolevL_dbarFunction A hp hp_top, hEuler]
-  norm_num1
-  -- The remaining natural-number cast of two is definitionally the integer literal two.
-  rfl
+    finrank_quotient_range_sobolevL_dbarFunction A hp hp_top, hEuler,
+    Complex.finrank_real_complex]
+  push_cast
+  ring
 
 end TauCeti.RiemannSurface
