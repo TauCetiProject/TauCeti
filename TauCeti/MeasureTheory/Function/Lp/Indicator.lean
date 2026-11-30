@@ -52,7 +52,10 @@ constant indicator classes it intersects the supporting sets.
   the set has measure zero or the constant is zero.
 * `TauCeti.memLp_indicator_const_iff`: for `0 < p < ∞`, the indicator of a set with a nonzero
   constant value is in `Lᵖ` if and only if the set has finite measure.
+* `TauCeti.eNorm_indicatorConstLp`: for `0 < p < ∞`, the indicator class `c 𝟙_s` has extended
+  norm `‖c‖ μ(s)^(1/p)`; `TauCeti.eNorm_indicatorConstLp_one` is the case `p = 1`.
 * `TauCeti.indicatorConstLp_smul`: the indicator class of `a • c` is `a` times that of `c`.
+* `TauCeti.indicatorConstLp_eq_smul_one`: a scalar indicator class `c 𝟙_s` is `c • 𝟙_s`.
 * `TauCeti.indicatorConstLpₗ`: the indicator class `indicatorConstLp p hs hμs c` as a linear map
   in `c`.
 * `TauCeti.indicatorConstLpL`: the same map `c ↦ indicatorConstLp p hs hμs c` as a continuous
@@ -130,6 +133,19 @@ theorem memLp_indicator_const_iff {s : Set α} (hs : NullMeasurableSet s μ) (hp
     ENNReal.mul_top (eNorm_ne_zero.2 hc)] at this
   exact lt_irrefl _ this
 
+/-- For an exponent `0 < p < ∞`, the extended norm of the indicator class `c 𝟙_s` in `Lᵖ` is
+`‖c‖ μ(s)^(1/p)`. -/
+theorem eNorm_indicatorConstLp (hp0 : p ≠ 0) (hp : p ≠ ∞) {s : Set α} (hs : MeasurableSet s)
+    (hμs : μ s ≠ ∞) (c : E) :
+    ‖indicatorConstLp p hs hμs c‖ₑ = ‖c‖ₑ * μ s ^ (1 / p.toReal) := by
+  rw [Lp.eNorm_def, eLpNorm_congr_ae indicatorConstLp_coeFn,
+    eLpNorm_indicator_const hs.nullMeasurableSet hp0 hp]
+
+/-- The extended norm of the indicator class `c 𝟙_s` in `L¹` is `‖c‖ μ(s)`. -/
+theorem eNorm_indicatorConstLp_one {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (c : E) :
+    ‖indicatorConstLp 1 hs hμs c‖ₑ = ‖c‖ₑ * μ s := by
+  simpa using eNorm_indicatorConstLp one_ne_zero ENNReal.one_ne_top hs hμs c
+
 end Zero
 
 variable {α 𝕜 E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
@@ -144,6 +160,11 @@ theorem indicatorConstLp_smul (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (a : 
     indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hμs) (c := c)] with x h₁ h₂ h₃
   rw [h₁, h₂, Pi.smul_apply, h₃]
   by_cases hx : x ∈ s <;> simp [hx]
+
+/-- A scalar indicator class `c 𝟙_s` is `c` times the indicator class `𝟙_s`. -/
+theorem indicatorConstLp_eq_smul_one (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (c : 𝕜) :
+    indicatorConstLp p hs hμs c = c • indicatorConstLp p hs hμs (1 : 𝕜) := by
+  rw [← indicatorConstLp_smul, smul_eq_mul, mul_one]
 
 variable (𝕜 p) in
 /-- `MeasureTheory.indicatorConstLp` as a linear map in the constant. -/

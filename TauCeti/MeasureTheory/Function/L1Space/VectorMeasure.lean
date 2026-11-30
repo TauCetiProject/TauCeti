@@ -123,7 +123,7 @@ vector measure at `s`. -/
 theorem apply_indicatorConstLp_eq_smul_toVectorMeasure {s : Set S} (hs : MeasurableSet s)
     (hμs : μ s ≠ ∞) (c : 𝕜) :
     T (indicatorConstLp 1 hs hμs c) = c • T.toVectorMeasure s := by
-  rw [toVectorMeasure_apply, ← map_smul, ← TauCeti.indicatorConstLp_smul, smul_eq_mul, mul_one]
+  rw [toVectorMeasure_apply, ← map_smul, ← TauCeti.indicatorConstLp_eq_smul_one]
 
 /-- The vector measure of the zero operator is zero. -/
 @[simp]
@@ -211,9 +211,7 @@ theorem opNNNorm_le_iff_variation_toVectorMeasure_le {C : ℝ≥0} :
       continuous_eNorm)) φ
   · intro c s hs hμs
     rw [Lp.simpleFunc.coe_indicatorConst, apply_indicatorConstLp_eq_smul_toVectorMeasure,
-      eNorm_smul, Lp.eNorm_def, eLpNorm_congr_ae indicatorConstLp_coeFn,
-      eLpNorm_indicator_const hs.nullMeasurableSet one_ne_zero ENNReal.one_ne_top]
-    simp only [ENNReal.toReal_one, div_one, ENNReal.rpow_one]
+      eNorm_smul, TauCeti.eNorm_indicatorConstLp_one]
     calc ‖c‖ₑ * ‖T.toVectorMeasure s‖ₑ ≤ ‖c‖ₑ * (C * μ s) := by
           gcongr
           exact (T.toVectorMeasure.eNorm_measure_le_variation s).trans (h s)
@@ -281,9 +279,8 @@ theorem eq_integralL1CLM_iff (hm : m.variation ≤ C • μ) {T : Lp 𝕜 1 μ �
   by
   refine ⟨fun h s hs hμs ↦ by rw [h, integralL1CLM_indicatorConstLp, one_smul], fun h ↦ ?_⟩
   refine ContinuousLinearMap.ext_indicatorConstLp ENNReal.one_ne_top fun s hs hμs c ↦ ?_
-  have hc : indicatorConstLp 1 hs hμs c = c • indicatorConstLp 1 hs hμs (1 : 𝕜) := by
-    rw [← TauCeti.indicatorConstLp_smul, smul_eq_mul, mul_one]
-  rw [integralL1CLM_indicatorConstLp, hc, _root_.map_smul, h s hs hμs]
+  rw [integralL1CLM_indicatorConstLp, TauCeti.indicatorConstLp_eq_smul_one, _root_.map_smul,
+    h s hs hμs]
 
 /-- The operator `integralL1CLM` does not depend on the bound used to define it. -/
 theorem integralL1CLM_congr_bound {C' : ℝ≥0} (hm : m.variation ≤ C • μ)
