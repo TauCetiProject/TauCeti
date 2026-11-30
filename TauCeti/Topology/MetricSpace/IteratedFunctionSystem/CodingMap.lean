@@ -210,6 +210,16 @@ theorem codingMap_apply (ω : ℕ → ι) :
     F.codingMap ω = F (ω 0) (F.codingMap fun n ↦ ω (n + 1)) :=
   F.isCodingMap_codingMap.apply_eq ω
 
+/-- The coding map sends the sequence `i` followed by `η` to `F i (F.codingMap η)`. -/
+@[simp]
+theorem codingMap_cons (i : ι) (η : ℕ → ι) :
+    F.codingMap (Stream'.cons i η) = F i (F.codingMap η) :=
+  F.isCodingMap_codingMap.apply_cons i η
+
+/-- The coding equation of `F.codingMap` in composition form. -/
+theorem codingMap_comp_cons (i : ι) : F.codingMap ∘ Stream'.cons i = F i ∘ F.codingMap :=
+  F.isCodingMap_codingMap.comp_cons i
+
 variable {F} in
 theorem IsCodingMap.eq_codingMap {π : (ℕ → ι) → X} (hπ : F.IsCodingMap π) : π = F.codingMap :=
   hπ.unique F.isCodingMap_codingMap
