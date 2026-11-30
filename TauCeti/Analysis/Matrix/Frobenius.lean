@@ -45,6 +45,9 @@ and the inner product together.
   `∑ i, ∑ j, A i j * B i j`.
 * `Matrix.frobenius_inner_eq_trace_conjTranspose_mul` — over `𝕜` itself, the inner product is
   `(Aᴴ * B).trace`.
+* `Matrix.frobenius_inner_mul_left`, `Matrix.frobenius_inner_mul_right` — multiplication by `M`
+  on either side is adjoint to multiplication by `Mᴴ` on the same side, and
+  `Matrix.frobenius_inner_conjTranspose_right` — `⟪A, Bᴴ⟫ = conj ⟪Aᴴ, B⟫`.
 * `Matrix.frobenius_real_inner_eq_re_inner` — the real inner product is the real part of the
   scalar inner product, hence is `Re tr(Aᴴ * B)`.
 * `Matrix.frobenius_real_inner_one_right` — the real inner product with the identity matrix is
@@ -227,6 +230,29 @@ theorem frobenius_inner_eq_trace_conjTranspose_mul (A B : Matrix m n 𝕜) :
 theorem re_trace_conjTranspose_mul_self (M : Matrix m n 𝕜) :
     RCLike.re (Mᴴ * M).trace = ‖M‖ ^ 2 := by
   rw [← frobenius_inner_eq_trace_conjTranspose_mul, inner_self_eq_norm_sq]
+
+/-- Left multiplication by `M` is adjoint to left multiplication by `Mᴴ` for the Frobenius inner
+product. -/
+theorem frobenius_inner_mul_left (M : Matrix m m 𝕜) (A B : Matrix m n 𝕜) :
+    ⟪A, M * B⟫_𝕜 = ⟪Mᴴ * A, B⟫_𝕜 := by
+  simp only [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_mul,
+    conjTranspose_conjTranspose, Matrix.mul_assoc]
+
+/-- Right multiplication by `M` is adjoint to right multiplication by `Mᴴ` for the Frobenius inner
+product. -/
+theorem frobenius_inner_mul_right (M : Matrix n n 𝕜) (A B : Matrix m n 𝕜) :
+    ⟪A, B * M⟫_𝕜 = ⟪A * Mᴴ, B⟫_𝕜 := by
+  rw [frobenius_inner_eq_trace_conjTranspose_mul, frobenius_inner_eq_trace_conjTranspose_mul,
+    conjTranspose_mul, conjTranspose_conjTranspose, ← Matrix.mul_assoc, trace_mul_comm,
+    Matrix.mul_assoc]
+
+/-- The Frobenius inner product against a conjugate transpose is the conjugate of the inner
+product of the conjugate transpose against the other matrix. -/
+theorem frobenius_inner_conjTranspose_right (A : Matrix n m 𝕜) (B : Matrix m n 𝕜) :
+    ⟪A, Bᴴ⟫_𝕜 = conj ⟪Aᴴ, B⟫_𝕜 := by
+  rw [frobenius_inner_eq_trace_conjTranspose_mul, frobenius_inner_eq_trace_conjTranspose_mul,
+    conjTranspose_conjTranspose, ← conjTranspose_mul, trace_conjTranspose, trace_mul_comm,
+    RCLike.star_def]
 
 /-- The Frobenius norm of a matrix with a single entry is the norm of that entry. -/
 @[simp]

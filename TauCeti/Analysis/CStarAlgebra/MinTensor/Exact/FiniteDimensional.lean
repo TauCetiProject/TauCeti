@@ -23,8 +23,7 @@ exact; exactness passes from the unitization back to the algebra
 An AF algebra is the closure of an increasing sequence of finite-dimensional C⋆-subalgebras. They
 are exact, and exactness passes to the closure of a directed union of exact subalgebras
 (`TauCeti.CStarAlgebra.isExact_of_dense_iUnion_range`), so AF algebras are exact
-(`TauCeti.IsAF.isExact`). This is the case of C7.1's permanence under inductive limits with
-injective connecting maps for limits of finite-dimensional algebras.
+(`TauCeti.IsAF.isExact`).
 -/
 
 public section
@@ -35,8 +34,7 @@ namespace TauCeti
 
 namespace CStarAlgebra
 
-/-- **Finite-dimensional C⋆-algebras are exact.** The unitization is finite-dimensional, hence
-nuclear and exact, and exactness passes from the unitization to the algebra. -/
+/-- **Finite-dimensional C⋆-algebras are exact**, with or without a unit. -/
 instance IsExact.of_finiteDimensional {A : Type*} [NonUnitalCStarAlgebra A]
     [FiniteDimensional ℂ A] : IsExact.{w} A := by
   have : FiniteDimensional ℂ (Unitization ℂ A) :=
@@ -48,8 +46,7 @@ instance IsExact.of_finiteDimensional {A : Type*} [NonUnitalCStarAlgebra A]
 
 end CStarAlgebra
 
-/-- **AF algebras are exact**: an AF algebra is the closure of an increasing sequence of
-finite-dimensional C⋆-subalgebras, each of which is exact. -/
+/-- **AF algebras are exact.** -/
 theorem IsAF.isExact {A : Type*} [NonUnitalCStarAlgebra A] (h : IsAF A) :
     CStarAlgebra.IsExact.{w} A := by
   obtain ⟨S, hmono, hfin, hdense⟩ := isAF_iff.1 h
