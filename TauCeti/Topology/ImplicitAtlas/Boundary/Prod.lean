@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.ImplicitAtlas.Boundary
+public import TauCeti.Topology.ImplicitAtlas.Boundary.Basic
 public import TauCeti.Topology.ImplicitAtlas.Prod
 import TauCeti.Geometry.Manifold.Boundary.Corner
 
@@ -32,11 +32,11 @@ models of the factors are Euclidean spaces, away from the boundary, or half-spac
 
 * `ℝ^(n₁) × ℝ^(n₂) = ℝ^(n₁ + n₂)`, away from the boundary of the product;
 * `ℝ^(n₁) × H^(n₂ + 1) ≅ H^(n₁ + n₂ + 1)` and `H^(n₁ + 1) × ℝ^(n₂) ≅ H^(n₁ + n₂ + 1)`, by linear
-  rearrangements of the coordinates (`TauCeti.euclideanSpaceProdHalfSpaceHomeomorph`,
-  `TauCeti.halfSpaceProdEuclideanSpaceHomeomorph`) which keep the normal coordinate of the
+  rearrangements of the coordinates (`TauCeti.euclideanSpaceProdEuclideanHalfSpaceHomeomorph`,
+  `TauCeti.euclideanHalfSpaceProdEuclideanSpaceHomeomorph`) which keep the normal coordinate of the
   half-space factor, so that the boundary of the product is that of the half-space factor;
 * `H^(n₁ + 1) × H^(n₂ + 1) ≅ H^(n₁ + n₂ + 2)` at a corner, by the homeomorphism
-  `TauCeti.halfSpaceProdHalfSpaceHomeomorph`, which smooths the corner by
+  `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph`, which smooths the corner by
   `(x₀, y₀) ↦ (2 x₀ y₀, x₀² - y₀²)` in the two normal coordinates and so carries the union of the
   two boundary faces onto the boundary hyperplane.
 
@@ -77,12 +77,6 @@ variable {A₁ A₂ : Type*} [DecidableEq A₁] [DecidableEq A₂]
   {act₂ : ∀ I : Finset A₂, ((b : I) → Γ₂ b) →* (T₂ I ≃ₜ T₂ I)}
   {X₂ : Type*} [TopologicalSpace X₂] {bd₂ : Set X₂} {d₂ : ℤ}
 
-/-- A point of a product lies in `s ×ˢ univ ∪ univ ×ˢ t` exactly when its first coordinate lies in
-`s` or its second coordinate lies in `t`. -/
-private theorem mem_prod_union_iff {α β : Type*} {s : Set α} {t : Set β} {y : α × β} :
-    y ∈ s ×ˢ univ ∪ univ ×ˢ t ↔ y.1 ∈ s ∨ y.2 ∈ t := by
-  simp only [mem_union, mem_prod, mem_univ, and_true, true_and]
-
 /-- The **product** of implicit atlases with boundary `𝒜₁` of virtual dimension `d₁` on
 `(X₁, ∂X₁)`, indexed by `A₁`, and `𝒜₂` of virtual dimension `d₂` on `(X₂, ∂X₂)`, indexed by `A₂`:
 an implicit atlas with boundary of virtual dimension `d₁ + d₂` on `X₁ × X₂` with boundary
@@ -90,7 +84,7 @@ an implicit atlas with boundary of virtual dimension `d₁ + d₂` on `X₁ × X
 but the boundaries and the local product models are `TauCeti.ImplicitAtlas.Core.prod`; its
 boundaries are `∂X₁_(I₁) × X₂_(I₂) ∪ X₁_(I₁) × ∂X₂_(I₂)`, and at a corner its local product model
 is the product of two half-space models, identified with a half-space by
-`TauCeti.halfSpaceProdHalfSpaceHomeomorph`. -/
+`TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph`. -/
 noncomputable def prod (𝒜₁ : ImplicitAtlasWithBoundary Γ₁ E₁ ρ₁ T₁ act₁ X₁ bd₁ d₁)
     (𝒜₂ : ImplicitAtlasWithBoundary Γ₂ E₂ ρ₂ T₂ act₂ X₂ bd₂ d₂) :
     ImplicitAtlasWithBoundary (Sum.elim Γ₁ Γ₂) (Sum.elim E₁ E₂) (ImplicitAtlas.sumElimRep ρ₁ ρ₂)
@@ -113,16 +107,13 @@ noncomputable def prod (𝒜₁ : ImplicitAtlasWithBoundary Γ₁ E₁ ρ₁ T�
     -- `T₁ (∅.toLeft)` is `T₁ ∅` by definition, since `Finset.toLeft ∅` is `∅` by `rfl`.
     exact or_congr (Set.ext_iff.1 𝒜₁.boundary_empty x.1) (Set.ext_iff.1 𝒜₂.boundary_empty x.2)
   footprintMap_mem_boundary_iff I J h x := by
-    rw [ImplicitAtlas.Core.footprintMap_prod, mem_prod_union_iff,
-      mem_prod_union_iff]
+    rw [ImplicitAtlas.Core.footprintMap_prod]
+    simp only [mem_union, mem_prod, mem_univ, and_true, true_and]
     exact or_congr (𝒜₁.footprintMap_mem_boundary_iff _ _) (𝒜₂.footprintMap_mem_boundary_iff _ _)
   exists_openPartialHomeomorph I J h x hx := by
     rw [ImplicitAtlas.Core.regLocus_prod, ImplicitAtlas.Core.footprintMap_prod] at hx
     have hx' := (𝒜₁.toCore.kuranishiZeroSet_prod 𝒜₂.toCore I J).subset x.property
-    have hsum : ∑ α ∈ I, (Module.finrank ℝ (Sum.elim E₁ E₂ α) : ℤ) =
-        ∑ a ∈ I.toLeft, (Module.finrank ℝ (E₁ a) : ℤ) +
-          ∑ b ∈ I.toRight, (Module.finrank ℝ (E₂ b) : ℤ) :=
-      Finset.sum_sum_eq_sum_toLeft_add_sum_toRight _ _
+    have hsum := ImplicitAtlas.sum_finrank_sumElim (E₁ := E₁) (E₂ := E₂) I
     rcases 𝒜₁.exists_openPartialHomeomorph (Finset.toLeft_subset_toLeft h) ⟨x.val.1, hx'.1⟩
       hx.1 with
       ⟨n₁, hn₁, e₁, hxe₁, hd₁, he₁⟩ | ⟨n₁, hn₁, e₁, hxe₁, hb₁, he₁⟩ <;>
@@ -138,30 +129,33 @@ noncomputable def prod (𝒜₁ : ImplicitAtlasWithBoundary Γ₁ E₁ ρ₁ T�
       exact (disjoint_prod.2 (Or.inl hd₁)).union_right (disjoint_prod.2 (Or.inr hd₂))
     · -- A Euclidean space and a half-space: the boundary is that of the second factor.
       obtain ⟨e, hes, he₀, he⟩ := ImplicitAtlas.exists_openPartialHomeomorph_prod e₁ e₂ he₁ he₂
-        (euclideanSpaceProdHalfSpaceHomeomorph n₁ n₂)
+        (euclideanSpaceProdEuclideanHalfSpaceHomeomorph n₁ n₂)
       rw [← ImplicitAtlas.Core.kuranishi_prod] at he
       refine Or.inr ⟨n₁ + n₂, by rw [hsum]; push_cast; omega, e, hes ▸ ⟨hxe₁, hxe₂⟩,
         fun y hy ↦ ?_, he⟩
       rw [hes] at hy
-      rw [mem_prod_union_iff, he₀, euclideanSpaceProdHalfSpaceHomeomorph_apply_zero, ← hb₂ y.2 hy.2]
+      simp only [mem_union, mem_prod, mem_univ, and_true, true_and]
+      rw [he₀, euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero, ← hb₂ y.2 hy.2]
       exact or_iff_right (disjoint_left.1 hd₁ hy.1)
     · -- A half-space and a Euclidean space: the boundary is that of the first factor.
       obtain ⟨e, hes, he₀, he⟩ := ImplicitAtlas.exists_openPartialHomeomorph_prod e₁ e₂ he₁ he₂
-        (halfSpaceProdEuclideanSpaceHomeomorph n₁ n₂)
+        (euclideanHalfSpaceProdEuclideanSpaceHomeomorph n₁ n₂)
       rw [← ImplicitAtlas.Core.kuranishi_prod] at he
       refine Or.inr ⟨n₁ + n₂, by rw [hsum]; push_cast; omega, e, hes ▸ ⟨hxe₁, hxe₂⟩,
         fun y hy ↦ ?_, he⟩
       rw [hes] at hy
-      rw [mem_prod_union_iff, he₀, halfSpaceProdEuclideanSpaceHomeomorph_apply_zero, ← hb₁ y.1 hy.1]
+      simp only [mem_union, mem_prod, mem_univ, and_true, true_and]
+      rw [he₀, euclideanHalfSpaceProdEuclideanSpaceHomeomorph_apply_zero, ← hb₁ y.1 hy.1]
       exact or_iff_left (disjoint_left.1 hd₂ hy.2)
     · -- Two half-spaces: the corner is smoothed, and the boundary is the union of the two faces.
       obtain ⟨e, hes, he₀, he⟩ := ImplicitAtlas.exists_openPartialHomeomorph_prod e₁ e₂ he₁ he₂
-        (halfSpaceProdHalfSpaceHomeomorph n₁ n₂)
+        (euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph n₁ n₂)
       rw [← ImplicitAtlas.Core.kuranishi_prod] at he
       refine Or.inr ⟨n₁ + n₂ + 1, by rw [hsum]; push_cast; omega, e, hes ▸ ⟨hxe₁, hxe₂⟩,
         fun y hy ↦ ?_, he⟩
       rw [hes] at hy
-      rw [mem_prod_union_iff, he₀, halfSpaceProdHalfSpaceHomeomorph_apply_zero_eq_zero_iff,
+      simp only [mem_union, mem_prod, mem_univ, and_true, true_and]
+      rw [he₀, euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero_eq_zero_iff,
         ← hb₁ y.1 hy.1, ← hb₂ y.2 hy.2]
 
 variable (𝒜₁ : ImplicitAtlasWithBoundary Γ₁ E₁ ρ₁ T₁ act₁ X₁ bd₁ d₁)

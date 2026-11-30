@@ -114,6 +114,15 @@ theorem sumElimRep_inl (a : A₁) : sumElimRep ρ₁ ρ₂ (.inl a) = ρ₁ a :=
 theorem sumElimRep_inr (b : A₂) : sumElimRep ρ₁ ρ₂ (.inr b) = ρ₂ b :=
   (rfl)
 
+omit [∀ a, Group (Γ₁ a)] [∀ b, Group (Γ₂ b)] in
+/-- The total obstruction dimension of `I ⊆ A₁ ⊕ A₂` for the obstruction spaces `Sum.elim E₁ E₂`
+is the sum of those of its left part `I.toLeft` and its right part `I.toRight`. -/
+theorem sum_finrank_sumElim (I : Finset (A₁ ⊕ A₂)) :
+    ∑ α ∈ I, (Module.finrank ℝ (Sum.elim E₁ E₂ α) : ℤ) =
+      ∑ a ∈ I.toLeft, (Module.finrank ℝ (E₁ a) : ℤ) +
+        ∑ b ∈ I.toRight, (Module.finrank ℝ (E₂ b) : ℤ) :=
+  Finset.sum_sum_eq_sum_toLeft_add_sum_toRight _ _
+
 end SumElim
 
 /-! ### The data of a product atlas -/
@@ -527,11 +536,7 @@ noncomputable def prod (𝒜₁ : ImplicitAtlas Γ₁ E₁ ρ₁ T₁ act₁ X�
     obtain ⟨e, hes, -, he⟩ := exists_openPartialHomeomorph_prod e₁ e₂ he₁ he₂
       (EuclideanSpace.finAddEquivProd.symm.toHomeomorph : _ ≃ₜ EuclideanSpace ℝ (Fin (n₁ + n₂)))
     refine ⟨n₁ + n₂, ?_, e, hes ▸ ⟨hxe₁, hxe₂⟩, he⟩
-    have hsum : ∑ α ∈ I, (Module.finrank ℝ (Sum.elim E₁ E₂ α) : ℤ) =
-        ∑ a ∈ I.toLeft, (Module.finrank ℝ (E₁ a) : ℤ) +
-          ∑ b ∈ I.toRight, (Module.finrank ℝ (E₂ b) : ℤ) :=
-      Finset.sum_sum_eq_sum_toLeft_add_sum_toRight _ _
-    rw [hsum]
+    rw [sum_finrank_sumElim]
     push_cast
     rw [hn₁, hn₂]
     ring
