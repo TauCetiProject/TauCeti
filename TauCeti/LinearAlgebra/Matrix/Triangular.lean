@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.Logic.Equiv.Basic
 import TauCeti.Order.Preorder.Finite
 
 /-!
@@ -48,6 +49,8 @@ Lie-algebra theory.
   matrices.
 * `Matrix.IsLowerTriangular.eq_one_of_mul_transpose_self_eq_one` — a lower-triangular orthogonal
   matrix with nonnegative diagonal is the identity.
+* `Matrix.IsUpperTriangular.submatrix_swap` — permuting rows and columns by an adjacent
+  transposition `a ⋖ b` preserves upper triangularity when the `(a, b)` entry vanishes.
 * `Matrix.IsLowerTriangular.eq_of_mul_transpose_self_eq` — lower-triangular matrices with positive
   diagonal are determined by their product with their transpose.
 * `Matrix.IsLowerTriangular.submatrix_castLE_mul_transpose` — a leading principal submatrix of a
@@ -185,6 +188,17 @@ theorem IsUpperTriangular.submatrix_of_strictMono {n : Type*} [Preorder m] [Preo
     {M : Matrix m m R} (hM : M.IsUpperTriangular) {f : n → m} (hf : StrictMono f) :
     (M.submatrix f f).IsUpperTriangular :=
   fun _ _ hij ↦ hM (hf hij)
+
+/-- Permuting rows and columns by an adjacent transposition keeps an upper-triangular matrix
+upper triangular when the entry in the swapped position vanishes. -/
+theorem IsUpperTriangular.submatrix_swap [LinearOrder m] [Zero R] {a b : m} (hab : a ⋖ b)
+    {M : Matrix m m R} (hM : M.IsUpperTriangular) (hM0 : M a b = 0) :
+    (M.submatrix (Equiv.swap a b) (Equiv.swap a b)).IsUpperTriangular := by
+  intro i j hji
+  by_cases h : j = a ∧ i = b
+  · obtain ⟨rfl, rfl⟩ := h
+    simpa using hM0
+  · exact hM (Equiv.swap_apply_lt_swap_apply hab hji h)
 
 /-- Selecting the same strictly increasing family of rows and columns preserves upper
 unitriangularity. In particular, this applies to principal submatrices and order-preserving
