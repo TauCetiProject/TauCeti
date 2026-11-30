@@ -38,15 +38,13 @@ every rotation in `SO(3)` has the form `rotationZ (-α) * rotationY (-β) * rota
 
 ## Main definitions
 
-* `TauCeti.SU2.ofPair`: construct an element of `SU(2)` from its first row `(a, b)` with
-  `|a|² + |b|² = 1`.
 * `TauCeti.SU2.eulerMiddle`: the middle Euler factor
   `!![cos (β / 2), sin (β / 2); -sin (β / 2), cos (β / 2)]`.
 * `TauCeti.SU2.euler`: the Euler parametrization
   `torusExp (α / 2) * eulerMiddle β * torusExp (γ / 2)`.
 * `TauCeti.SU2.eulerBox`: the parameter box `Ico 0 (2 * π) ×ˢ Ioo 0 π ×ˢ Ico (-(2 * π)) (2 * π)`.
-* `TauCeti.SU2.rotationZ`, `TauCeti.SU2.rotationY`: counterclockwise `3 × 3` rotation matrices
-  about the third and second coordinate axes.
+* `TauCeti.SU2.rotationY`: counterclockwise `3 × 3` rotation matrix about the second coordinate
+  axis.
 
 ## Main results
 
@@ -70,120 +68,6 @@ open Complex Matrix Real Set
 open scoped ComplexConjugate
 
 namespace TauCeti.SU2
-
-/-! ### Constructing elements of `SU(2)` from the first row -/
-
-/-- Construct an element `!![a, b; -conj b, conj a]` of `SU(2)` from complex numbers `a, b` with
-`normSq a + normSq b = 1`. -/
-noncomputable def ofPair (a b : ℂ) (h : Complex.normSq a + Complex.normSq b = 1) : SU2 :=
-  ⟨!![a, b; -conj b, conj a], by
-    rw [Matrix.mem_specialUnitaryGroup_iff, Matrix.mem_unitaryGroup_iff]
-    have hc : a * conj a + b * conj b = 1 := by
-      rw [Complex.mul_conj, Complex.mul_conj, ← Complex.ofReal_add, h, Complex.ofReal_one]
-    refine ⟨?_, ?_⟩
-    · ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, hc] <;>
-        simp_all [mul_comm, add_comm]
-    · simp only [Matrix.det_fin_two_of, mul_neg, sub_neg_eq_add]
-      exact hc⟩
-
-/-- The underlying matrix of `ofPair a b h` is `!![a, b; -conj b, conj a]`. -/
-@[simp]
-theorem coe_ofPair (a b : ℂ) (h : Complex.normSq a + Complex.normSq b = 1) :
-    (ofPair a b h : Matrix (Fin 2) (Fin 2) ℂ) = !![a, b; -conj b, conj a] :=
-  (rfl)
-
-/-- `ofPair` depends continuously on its complex entries. -/
-@[fun_prop]
-theorem continuous_ofPair {X : Type*} [TopologicalSpace X] {a b : X → ℂ}
-    {h : ∀ x, Complex.normSq (a x) + Complex.normSq (b x) = 1}
-    (ha : Continuous a) (hb : Continuous b) :
-    Continuous fun x ↦ ofPair (a x) (b x) (h x) := by
-  refine continuous_induced_rng.mpr (continuous_matrix fun i j ↦ ?_)
-  simp only [Function.comp_def, coe_ofPair]
-  fin_cases i <;> fin_cases j <;> dsimp <;> fun_prop
-
-/-- The identity of `SU(2)` comes from the pair `(1, 0)`. -/
-@[simp]
-theorem ofPair_one_zero (h : Complex.normSq 1 + Complex.normSq 0 = 1) :
-    ofPair 1 0 h = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
-
-/-- The first row of an element of `SU(2)` has unit squared norm: `|g₀₀|² + |g₀₁|² = 1`. -/
-theorem normSq_apply_zero_zero_add_zero_one (g : SU2) :
-    Complex.normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) +
-      Complex.normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) = 1 := by
-  have hunit := Matrix.mem_unitaryGroup_iff.mp
-    (Matrix.specialUnitaryGroup_le_unitaryGroup g.property)
-  have h00 := congrFun (congrFun hunit 0) 0
-  simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, RCLike.star_def,
-    Matrix.one_apply_eq] at h00
-  rw [Complex.mul_conj, Complex.mul_conj, ← Complex.ofReal_add] at h00
-  exact Complex.ofReal_injective h00
-
-/-- The first column of an element of `SU(2)` has unit squared norm: `|g₀₀|² + |g₁₀|² = 1`. -/
-theorem normSq_apply_zero_zero_add_one_zero (g : SU2) :
-    Complex.normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) +
-      Complex.normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 1 0) = 1 := by
-  have hunit := Matrix.mem_unitaryGroup_iff'.mp
-    (Matrix.specialUnitaryGroup_le_unitaryGroup g.property)
-  have h00 := congrFun (congrFun hunit 0) 0
-  simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, RCLike.star_def,
-    Matrix.one_apply_eq] at h00
-  rw [mul_comm (conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0)), Complex.mul_conj,
-    mul_comm (conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 1 0)), Complex.mul_conj,
-    ← Complex.ofReal_add] at h00
-  exact Complex.ofReal_injective h00
-
-/-- Every element of `SU(2)` has the form `ofPair g₀₀ g₀₁`: its second row is determined by its
-first row because its conjugate transpose equals its adjugate. -/
-theorem coe_eq_ofPair (g : SU2) :
-    g = ofPair ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1)
-      (normSq_apply_zero_zero_add_zero_one g) := by
-  have hstar := Matrix.specialUnitaryGroup.star_eq_adjugate g
-  rw [Matrix.adjugate_fin_two] at hstar
-  have h10 : -conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) =
-      (g : Matrix (Fin 2) (Fin 2) ℂ) 1 0 := by
-    have h := congrFun (congrFun hstar 1) 0
-    simp only [Matrix.star_apply, RCLike.star_def, Matrix.of_apply, Matrix.cons_val_one,
-      Matrix.cons_val_fin_one, Matrix.cons_val_zero] at h
-    exact neg_eq_iff_eq_neg.mpr h
-  have h11 : conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) =
-      (g : Matrix (Fin 2) (Fin 2) ℂ) 1 1 := by
-    have h := congrFun (congrFun hstar 0) 0
-    simp only [Matrix.star_apply, RCLike.star_def, Matrix.of_apply, Matrix.cons_val_zero] at h
-    exact h
-  refine Subtype.ext ?_
-  rw [coe_ofPair]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [h10, h11]
-
-/-- An element of `SU(2)` is determined by the two entries of its first row. -/
-theorem eq_of_zero_zero_eq_of_zero_one_eq {g h : SU2}
-    (h00 : (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = (h : Matrix (Fin 2) (Fin 2) ℂ) 0 0)
-    (h01 : (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = (h : Matrix (Fin 2) (Fin 2) ℂ) 0 1) :
-    g = h := by
-  rw [coe_eq_ofPair g, coe_eq_ofPair h]
-  simp_rw [h00, h01]
-
-private theorem apply_zero_one_eq_neg_conj_one_zero (g : SU2) :
-    (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = -conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 1 0) := by
-  have hstar := Matrix.specialUnitaryGroup.star_eq_adjugate g
-  rw [Matrix.adjugate_fin_two] at hstar
-  have h := congrFun (congrFun hstar 0) 1
-  simp only [Matrix.star_apply, RCLike.star_def, Matrix.of_apply, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one] at h
-  exact neg_eq_iff_eq_neg.mp h.symm
-
-/-- An element of `SU(2)` is determined by the two entries of its first column. -/
-theorem eq_of_zero_zero_eq_of_one_zero_eq {g h : SU2}
-    (h00 : (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = (h : Matrix (Fin 2) (Fin 2) ℂ) 0 0)
-    (h10 : (g : Matrix (Fin 2) (Fin 2) ℂ) 1 0 = (h : Matrix (Fin 2) (Fin 2) ℂ) 1 0) :
-    g = h :=
-  eq_of_zero_zero_eq_of_zero_one_eq h00 <| by
-    rw [apply_zero_one_eq_neg_conj_one_zero g, apply_zero_one_eq_neg_conj_one_zero h, h10]
 
 /-! ### The middle Euler factor `eulerMiddle` -/
 
@@ -225,14 +109,14 @@ theorem eulerMiddle_neg (β : ℝ) : eulerMiddle (-β) = (eulerMiddle β)⁻¹ :
   eq_inv_of_mul_eq_one_left (by rw [← eulerMiddle_add, neg_add_cancel, eulerMiddle_zero])
 
 /-- At `β = π`, `eulerMiddle π` is Edmonds's `!![0, 1; -1, 0]`. -/
-theorem eulerMiddle_pi :
+theorem coe_eulerMiddle_pi :
     (eulerMiddle Real.pi : Matrix (Fin 2) (Fin 2) ℂ) = !![0, 1; -1, 0] := by
   rw [coe_eulerMiddle]
   ext i j
   fin_cases i <;> fin_cases j <;> simp
 
 /-- At `β = 2π`, `eulerMiddle (2π) = -1` (not the identity). -/
-theorem eulerMiddle_two_pi :
+theorem coe_eulerMiddle_two_pi :
     (eulerMiddle (2 * Real.pi) : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
   rw [coe_eulerMiddle]
   have h2 : (2 * Real.pi) / 2 = Real.pi := by ring
@@ -350,27 +234,21 @@ theorem mem_eulerBox {α β γ : ℝ} :
 theorem exists_euler_eq (g : SU2) :
     ∃ α β γ, α ∈ Set.Ico 0 (2 * Real.pi) ∧ β ∈ Set.Icc 0 Real.pi ∧
       γ ∈ Set.Ico (-(2 * Real.pi)) (2 * Real.pi) ∧ euler α β γ = g := by
-  -- Step 1: recover `β ∈ [0, π]` from `|g 0 0| = cos (β / 2)` and `|g 0 1| = sin (β / 2)`.
   let a : ℂ := (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0
   let b : ℂ := (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1
   have hab : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1 := by
     simpa [a, b, Complex.sq_norm] using normSq_apply_zero_zero_add_zero_one g
-  have ha_le : ‖a‖ ≤ 1 := by
-    nlinarith [sq_nonneg ‖b‖, norm_nonneg a]
+  have ha_le : ‖a‖ ≤ 1 := by nlinarith [sq_nonneg ‖b‖, norm_nonneg a]
   let β : ℝ := 2 * Real.arccos ‖a‖
   have hβ_half : β / 2 = Real.arccos ‖a‖ := by ring
   have hcos : Real.cos (β / 2) = ‖a‖ := by
     rw [hβ_half, Real.cos_arccos (by linarith [norm_nonneg a]) ha_le]
   have hsin : Real.sin (β / 2) = ‖b‖ := by
-    rw [hβ_half, Real.sin_arccos]
-    have hsq : ‖b‖ ^ 2 = 1 - ‖a‖ ^ 2 := by linarith
-    rw [← hsq, Real.sqrt_sq (norm_nonneg b)]
-  have hβ_mem : β ∈ Set.Icc 0 Real.pi := by
-    have harc_nonneg : 0 ≤ Real.arccos ‖a‖ := Real.arccos_nonneg _
-    have harc_le : Real.arccos ‖a‖ ≤ Real.pi / 2 := by
-      simp
-    exact ⟨by dsimp [β]; linarith, by dsimp [β]; linarith⟩
-  -- Step 2: choose `α ∈ [0, 2π)` and `δ = γ / 2 ∈ [-π, π)` matching the phases of `g 0 0`, `g 0 1`.
+    rw [hβ_half, Real.sin_arccos, show 1 - ‖a‖ ^ 2 = ‖b‖ ^ 2 by linarith,
+      Real.sqrt_sq (norm_nonneg b)]
+  have hβ_mem : β ∈ Set.Icc 0 Real.pi :=
+    ⟨mul_nonneg (by norm_num) (Real.arccos_nonneg _),
+      by linarith [Real.arccos_le_pi_div_two.mpr (norm_nonneg a)]⟩
   let u := Circle.exp (Complex.arg a)
   let v := Circle.exp (Complex.arg b)
   have hexp (l : ℝ) (z : Circle) : ∃ x ∈ Set.Ico l (l + 2 * Real.pi), Circle.exp x = z := by
@@ -383,89 +261,69 @@ theorem exists_euler_eq (g : SU2) :
     rw [add_div, mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0), Circle.exp_add,
       hδphase, mul_div_cancel]
   have hpB : Circle.exp ((α - 2 * δ) / 2) = v := by
-    have hadd : (α - 2 * δ) / 2 + (α + 2 * δ) / 2 = α := by ring
     apply mul_right_cancel (b := u)
-    rw [← hpA, ← Circle.exp_add, hadd, hαphase, hpA, mul_comm]
-  -- Step 3: verify the first row of `euler α β (2 * δ)` agrees with `(a, b)`.
+    rw [← hpA, ← Circle.exp_add, show (α - 2 * δ) / 2 + (α + 2 * δ) / 2 = α by ring,
+      hαphase, hpA, mul_comm]
+  have harg (x : ℝ) (z : ℂ) (hx : Circle.exp x = Circle.exp z.arg) :
+      Complex.exp (Complex.I * (x : ℂ)) = Complex.exp (z.arg * Complex.I) := by
+    rw [mul_comm Complex.I]
+    exact congrArg (fun w : Circle ↦ (w : ℂ)) hx
   refine ⟨α, β, 2 * δ, by simpa only [zero_add] using hα, hβ_mem,
-    ⟨by linarith [hδ.1], by linarith [hδ.2]⟩, ?_⟩
-  refine eq_of_zero_zero_eq_of_zero_one_eq ?_ ?_
-  · rw [coe_euler]
-    simp only [Matrix.of_apply, Matrix.cons_val_zero]
-    have harg : Complex.exp (Complex.I * ((α + ↑(2 * δ)) / 2)) = (u : ℂ) := by
-      rw [← hpA, Circle.coe_exp]
-      push_cast
-      rw [mul_comm Complex.I]
-    rw [hcos, harg, Circle.coe_exp, Complex.norm_mul_exp_arg_mul_I]
-  · rw [coe_euler]
-    simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_fin_one]
-    have harg : Complex.exp (Complex.I * ((α - ↑(2 * δ)) / 2)) = (v : ℂ) := by
-      rw [← hpB, Circle.coe_exp]
-      push_cast
-      rw [mul_comm Complex.I]
-    rw [hsin, harg, Circle.coe_exp, Complex.norm_mul_exp_arg_mul_I]
+    ⟨by linarith [hδ.1], by linarith [hδ.2]⟩, eq_of_zero_zero_eq_of_zero_one_eq ?_ ?_⟩
+  · rw [coe_euler, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_zero, hcos,
+      show (((α : ℂ) + ↑(2 * δ)) / 2) = (((α + 2 * δ) / 2 : ℝ) : ℂ) by push_cast; rfl,
+      harg _ a hpA]
+    exact Complex.norm_mul_exp_arg_mul_I a
+  · rw [coe_euler, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hsin,
+      show (((α : ℂ) - ↑(2 * δ)) / 2) = (((α - 2 * δ) / 2 : ℝ) : ℂ) by push_cast; rfl,
+      harg _ b hpB]
+    exact Complex.norm_mul_exp_arg_mul_I b
 
 private theorem injOn_euler :
     Set.InjOn (fun p : ℝ × ℝ × ℝ ↦ euler p.1 p.2.1 p.2.2) eulerBox := by
   rintro ⟨α, β, γ⟩ hmem ⟨α', β', γ'⟩ hmem' h
   obtain ⟨hα, hβ, hγ⟩ := mem_eulerBox.mp hmem
   obtain ⟨hα', hβ', hγ'⟩ := mem_eulerBox.mp hmem'
-  -- Step 1: deduce `β = β'` from `‖euler₀₀‖ = cos (β / 2)` on `(0, π / 2)`.
   have hpi := Real.pi_pos
-  have hβ_half : β / 2 ∈ Set.Ioo 0 (Real.pi / 2) := ⟨by linarith [hβ.1], by linarith [hβ.2]⟩
-  have hβ'_half : β' / 2 ∈ Set.Ioo 0 (Real.pi / 2) := ⟨by linarith [hβ'.1], by linarith [hβ'.2]⟩
   have hcos_pos : 0 < Real.cos (β / 2) :=
-    Real.cos_pos_of_mem_Ioo ⟨by linarith [hβ_half.1, hpi], hβ_half.2⟩
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [hβ.1, hpi], by linarith [hβ.2]⟩
   have hcos'_pos : 0 < Real.cos (β' / 2) :=
-    Real.cos_pos_of_mem_Ioo ⟨by linarith [hβ'_half.1, hpi], hβ'_half.2⟩
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [hβ'.1, hpi], by linarith [hβ'.2]⟩
   have hsin_pos : 0 < Real.sin (β / 2) :=
-    Real.sin_pos_of_pos_of_lt_pi hβ_half.1 (by linarith [hβ_half.2, hpi])
+    Real.sin_pos_of_pos_of_lt_pi (by linarith [hβ.1]) (by linarith [hβ.2, hpi])
   have h00 := congrArg (fun g : SU2 ↦ (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) h
   have h01 := congrArg (fun g : SU2 ↦ (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) h
   simp only [coe_euler, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_fin_one] at h00 h01
   have hnorm00 := congrArg norm h00
   have hnorm_exp (t : ℝ) : ‖Complex.exp (Complex.I * (t : ℂ))‖ = 1 := by
-    rw [mul_comm Complex.I]
-    exact Complex.norm_exp_ofReal_mul_I t
-  have hcast (a c : ℝ) : ((a : ℂ) + c) / 2 = (((a + c) / 2 : ℝ) : ℂ) := by
-    push_cast
-    rfl
+    rw [mul_comm Complex.I]; exact Complex.norm_exp_ofReal_mul_I t
+  have hcast (a c : ℝ) : ((a : ℂ) + c) / 2 = (((a + c) / 2 : ℝ) : ℂ) := by push_cast; ring
   rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hcos_pos.le,
     Real.norm_of_nonneg hcos'_pos.le, hcast α γ, hcast α' γ', hnorm_exp, hnorm_exp, mul_one,
     mul_one] at hnorm00
   have hβ_eq : β = β' := by
-    have hhalf : β / 2 = β' / 2 := Real.strictAntiOn_cos.injOn
-      ⟨hβ_half.1.le, by linarith [hβ_half.2, hpi]⟩
-      ⟨hβ'_half.1.le, by linarith [hβ'_half.2, hpi]⟩ hnorm00
-    linarith
+    linarith [Real.strictAntiOn_cos.injOn ⟨by linarith [hβ.1], by linarith [hβ.2, hpi]⟩
+      ⟨by linarith [hβ'.1], by linarith [hβ'.2, hpi]⟩ hnorm00]
   subst β'
-  -- Step 2: cancel the positive radial factors to equate `Circle.exp ((α ± γ) / 2)`, then `α`, `γ`.
   have hcircle (t : ℝ) : (Circle.exp t : ℂ) = Complex.exp (Complex.I * ((t : ℝ) : ℂ)) := by
     rw [Circle.coe_exp, mul_comm Complex.I]
-  have hpA : Circle.exp ((α + γ) / 2) = Circle.exp ((α' + γ') / 2) := by
-    refine Circle.coe_injective ?_
-    rw [hcircle, hcircle]
-    push_cast
+  have hpA : Circle.exp ((α + γ) / 2) = Circle.exp ((α' + γ') / 2) := Circle.coe_injective <| by
+    rw [hcircle, hcircle]; push_cast
     exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hcos_pos.ne') h00
-  have hpB : Circle.exp ((α - γ) / 2) = Circle.exp ((α' - γ') / 2) := by
-    refine Circle.coe_injective ?_
-    rw [hcircle, hcircle]
-    push_cast
+  have hpB : Circle.exp ((α - γ) / 2) = Circle.exp ((α' - γ') / 2) := Circle.coe_injective <| by
+    rw [hcircle, hcircle]; push_cast
     exact mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hsin_pos.ne') h01
-  have hsum (a c : ℝ) : (a + c) / 2 + (a - c) / 2 = a := by ring
   have hα_eq : α = α' := Circle.exp_injOn_Ico (by simp) hα hα' (by
-    rw [← hsum α γ, Circle.exp_add, hpA, hpB, ← Circle.exp_add, hsum])
+    rw [← show (α + γ) / 2 + (α - γ) / 2 = α by ring, Circle.exp_add, hpA, hpB,
+      ← Circle.exp_add, show (α' + γ') / 2 + (α' - γ') / 2 = α' by ring])
   subst α'
-  have hδ : γ / 2 = γ' / 2 :=
-    Circle.exp_injOn_Ico (a := -Real.pi) (b := Real.pi) (by rw [sub_neg_eq_add, two_mul])
-      ⟨by linarith [hγ.1], by linarith [hγ.2]⟩
-      ⟨by linarith [hγ'.1], by linarith [hγ'.2]⟩
-      (by simpa only [add_div, Circle.exp_add, mul_right_inj] using hpA)
+  have hγ_half : γ / 2 ∈ Set.Ico (-Real.pi) Real.pi := ⟨by linarith [hγ.1], by linarith [hγ.2]⟩
+  have hγ'_half : γ' / 2 ∈ Set.Ico (-Real.pi) Real.pi := ⟨by linarith [hγ'.1], by linarith [hγ'.2]⟩
+  have hδ := Circle.exp_injOn_Ico (by rw [sub_neg_eq_add, two_mul]) hγ_half hγ'_half
+    (by simp only [add_div, Circle.exp_add, mul_right_inj] at hpA; exact hpA)
   have hγ_eq : γ = γ' := by linarith
-  subst γ'
-  rfl
+  subst hγ_eq; rfl
 
 /-- **Euler angles are a bijection on the generic set.** On `eulerBox`, the Euler parametrization
 bijects onto the elements of `SU(2)` whose first row has two nonzero entries. -/
@@ -501,51 +359,6 @@ theorem bijOn_euler :
 
 /-! ### Rotations and `SO(3)` -/
 
-/-- Counterclockwise rotation of `ℝ³` about the third axis by angle `α`. -/
-noncomputable def rotationZ (α : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![Real.cos α, -Real.sin α, 0; Real.sin α, Real.cos α, 0; 0, 0, 1]
-
-/-- Unfolding lemma for `TauCeti.SU2.rotationZ`. -/
-theorem rotationZ_def (α : ℝ) :
-    rotationZ α = !![Real.cos α, -Real.sin α, 0; Real.sin α, Real.cos α, 0; 0, 0, 1] :=
-  (rfl)
-
-/-- Rotating about the third axis by `0` is the identity. -/
-@[simp]
-theorem rotationZ_zero : rotationZ 0 = 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [rotationZ]
-
-/-- Rotations about the third axis add under matrix multiplication. -/
-theorem rotationZ_add (a b : ℝ) : rotationZ (a + b) = rotationZ a * rotationZ b := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [rotationZ, Real.cos_add, Real.sin_add, Matrix.mul_apply, Fin.sum_univ_three] <;> ring
-
-/-- Shifting the third-axis rotation angle by `2π` leaves the matrix unchanged. -/
-theorem rotationZ_add_two_pi (α : ℝ) : rotationZ (α + 2 * Real.pi) = rotationZ α := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [rotationZ]
-
-/-- Shifting the third-axis rotation angle by `-2π` leaves the matrix unchanged. -/
-theorem rotationZ_sub_two_pi (α : ℝ) : rotationZ (α - 2 * Real.pi) = rotationZ α := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [rotationZ]
-
-/-- `rotationTorusHom (Circle.exp α)` is the matrix `rotationZ (-α)`. -/
-theorem coe_rotationTorusHom_exp (α : ℝ) :
-    (rotationTorusHom (Circle.exp α) : Matrix (Fin 3) (Fin 3) ℝ) = rotationZ (-α) := by
-  rw [coe_rotationTorusHom, rotationZ]
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Circle.coe_exp, Complex.exp_mul_I, Complex.cos_ofReal_re, Complex.sin_ofReal_re]
-
-/-- Every third-axis rotation lies in `SO(3)`. -/
-theorem rotationZ_mem_specialOrthogonalGroup (α : ℝ) :
-    rotationZ α ∈ Matrix.specialOrthogonalGroup (Fin 3) ℝ := by
-  simpa only [coe_rotationTorusHom_exp, neg_neg] using
-    (rotationTorusHom (Circle.exp (-α))).property
-
 /-- Counterclockwise rotation of `ℝ³` about the second axis by angle `β`. -/
 noncomputable def rotationY (β : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   !![Real.cos β, 0, Real.sin β; 0, 1, 0; -Real.sin β, 0, Real.cos β]
@@ -566,11 +379,6 @@ theorem rotationY_add (a b : ℝ) : rotationY (a + b) = rotationY a * rotationY 
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [rotationY, Real.cos_add, Real.sin_add, Matrix.mul_apply, Fin.sum_univ_three] <;> ring
-
-/-- The double cover `SU(2) → SO(3)` sends `torusExp θ` to `rotationZ (-2θ)`. -/
-theorem coe_toSO3_torusExp (θ : ℝ) :
-    (toSO3 (torusExp θ) : Matrix (Fin 3) (Fin 3) ℝ) = rotationZ (-(2 * θ)) := by
-  rw [torusExp_def, toSO3_torusHom, sq, ← Circle.exp_add, ← two_mul, coe_rotationTorusHom_exp]
 
 /-- The double cover `SU(2) → SO(3)` sends `eulerMiddle β` to `rotationY (-β)`. -/
 theorem coe_toSO3_eulerMiddle (β : ℝ) :
@@ -618,7 +426,7 @@ theorem coe_toSO3_euler_mulVec_single_two (α β γ : ℝ) :
   rw [coe_toSO3_euler]
   ext i
   fin_cases i <;>
-    simp [rotationZ, rotationY, Matrix.mul_apply, Matrix.mulVec, dotProduct,
+    simp [rotationZ_def, rotationY_def, Matrix.mul_apply, Matrix.mulVec, dotProduct,
       Fin.sum_univ_three] <;>
     ring
 

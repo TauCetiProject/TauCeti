@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Group.Subgroup.Centralizer
+import TauCeti.Algebra.Quaternion.ComplexMatrix
 import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
 public import TauCeti.LinearAlgebra.UnitaryGroup
 public import TauCeti.Topology.Algebra.UnitaryGroup
@@ -24,7 +25,13 @@ group. Its compactness and topological group structure come from
 matrix group; Hausdorffness is inherited from the ambient matrix topology, `SU(2)` carrying the
 subtype topology.
 
-This file builds the **maximal torus** `T ⊂ SU(2)`, the diagonal circle subgroup
+Every element of `SU(2)` is determined by its first row (`TauCeti.SU2.eq_ofPair`,
+`TauCeti.SU2.eq_of_zero_zero_eq_of_zero_one_eq`) or by its first column
+(`TauCeti.SU2.eq_of_zero_zero_eq_of_one_zero_eq`), via the second-row conjugation identities from
+`Quaternion.exists_eq_toComplexMatrix_of_mem_specialUnitaryGroup`; conversely, any pair `(a, b)`
+with `|a|² + |b|² = 1` defines an element `TauCeti.SU2.ofPair a b h`.
+
+This file also builds the **maximal torus** `T ⊂ SU(2)`, the diagonal circle subgroup
 
 `T = { diag (z, z⁻¹) : |z| = 1 }`,
 
@@ -57,6 +64,8 @@ inversion. That the trace is a *complete* conjugacy invariant is proved in
 ## Main definitions
 
 * `TauCeti.SU2`: the group `SU(2)`.
+* `TauCeti.SU2.ofPair`: construct an element of `SU(2)` from its first row `(a, b)` with
+  `|a|² + |b|² = 1`.
 * `TauCeti.SU2.torusHom`: the circle parametrisation `z ↦ diag (z, z⁻¹)` of the maximal torus.
 * `TauCeti.SU2.torus`: the maximal torus of `SU(2)`, the range of `torusHom`.
 * `TauCeti.SU2.torusContinuousMulEquiv`: the isomorphism of topological groups `Circle ≃ₜ* T`.
@@ -104,6 +113,128 @@ theorem trace_eq_of_isConj {g h : SU2} (hgh : IsConj g h) :
   simpa using
     (Matrix.trace_units_conj (Units.map (Submonoid.subtype _) (toUnits u))
       (g : Matrix (Fin 2) (Fin 2) ℂ)).symm
+
+section FirstRow
+
+open scoped ComplexConjugate
+
+/-! ### Constructing elements of `SU(2)` from the first row -/
+
+/-- Construct an element `!![a, b; -conj b, conj a]` of `SU(2)` from complex numbers `a, b` with
+`normSq a + normSq b = 1`. -/
+noncomputable def ofPair (a b : ℂ) (h : Complex.normSq a + Complex.normSq b = 1) : SU2 :=
+  ⟨!![a, b; -conj b, conj a], by
+    rw [Matrix.mem_specialUnitaryGroup_iff, Matrix.mem_unitaryGroup_iff]
+    have hc : a * conj a + b * conj b = 1 := by
+      rw [Complex.mul_conj, Complex.mul_conj, ← Complex.ofReal_add, h, Complex.ofReal_one]
+    have hca : conj a * a + conj b * b = 1 := by
+      simpa only [mul_comm] using hc
+    refine ⟨?_, ?_⟩
+    · ext i j
+      fin_cases i <;> fin_cases j
+      · simpa [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply] using hc
+      · simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, mul_comm]
+      · simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, mul_comm]
+      · simpa [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, add_comm] using hca
+    · simp only [Matrix.det_fin_two_of, mul_neg, sub_neg_eq_add]
+      exact hc⟩
+
+/-- The underlying matrix of `ofPair a b h` is `!![a, b; -conj b, conj a]`. -/
+@[simp]
+theorem coe_ofPair (a b : ℂ) (h : Complex.normSq a + Complex.normSq b = 1) :
+    (ofPair a b h : Matrix (Fin 2) (Fin 2) ℂ) = !![a, b; -conj b, conj a] :=
+  (rfl)
+
+/-- `ofPair` depends continuously on its complex entries. -/
+@[fun_prop]
+theorem continuous_ofPair {X : Type*} [TopologicalSpace X] {a b : X → ℂ}
+    {h : ∀ x, Complex.normSq (a x) + Complex.normSq (b x) = 1}
+    (ha : Continuous a) (hb : Continuous b) :
+    Continuous fun x ↦ ofPair (a x) (b x) (h x) := by
+  refine continuous_induced_rng.mpr (continuous_matrix fun i j ↦ ?_)
+  simp only [Function.comp_def, coe_ofPair]
+  fin_cases i <;> fin_cases j <;> dsimp <;> fun_prop
+
+/-- The identity of `SU(2)` comes from the pair `(1, 0)`. -/
+@[simp]
+theorem ofPair_one_zero (h : Complex.normSq 1 + Complex.normSq 0 = 1) :
+    ofPair 1 0 h = 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
+/-- The first row of an element of `SU(2)` has unit squared norm: `|g₀₀|² + |g₀₁|² = 1`. -/
+theorem normSq_apply_zero_zero_add_zero_one (g : SU2) :
+    Complex.normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) +
+      Complex.normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) = 1 := by
+  have hunit := Matrix.mem_unitaryGroup_iff.mp
+    (Matrix.specialUnitaryGroup_le_unitaryGroup g.property)
+  have h00 := congrFun (congrFun hunit 0) 0
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, RCLike.star_def,
+    Matrix.one_apply_eq] at h00
+  rw [Complex.mul_conj, Complex.mul_conj, ← Complex.ofReal_add] at h00
+  exact Complex.ofReal_injective h00
+
+/-- The first column of an element of `SU(2)` has unit squared norm: `|g₀₀|² + |g₁₀|² = 1`. -/
+theorem normSq_apply_zero_zero_add_one_zero (g : SU2) :
+    Complex.normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) +
+      Complex.normSq ((g : Matrix (Fin 2) (Fin 2) ℂ) 1 0) = 1 := by
+  have hunit := Matrix.mem_unitaryGroup_iff'.mp
+    (Matrix.specialUnitaryGroup_le_unitaryGroup g.property)
+  have h00 := congrFun (congrFun hunit 0) 0
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_apply, RCLike.star_def,
+    Matrix.one_apply_eq] at h00
+  rw [mul_comm (conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0)), Complex.mul_conj,
+    mul_comm (conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 1 0)), Complex.mul_conj,
+    ← Complex.ofReal_add] at h00
+  exact Complex.ofReal_injective h00
+
+/-- The `(1, 0)` entry of an element of `SU(2)` is `-conj g₀₁`. -/
+theorem apply_one_zero_eq_neg_conj_zero_one (g : SU2) :
+    (g : Matrix (Fin 2) (Fin 2) ℂ) 1 0 = -conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1) := by
+  obtain ⟨q, -, hq⟩ := Quaternion.exists_eq_toComplexMatrix_of_mem_specialUnitaryGroup g.property
+  exact (Quaternion.mem_range_toComplexMatrix_iff.mp ⟨q, hq⟩).2
+
+/-- The `(1, 1)` entry of an element of `SU(2)` is `conj g₀₀`. -/
+theorem apply_one_one_eq_conj_zero_zero (g : SU2) :
+    (g : Matrix (Fin 2) (Fin 2) ℂ) 1 1 = conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) := by
+  obtain ⟨q, -, hq⟩ := Quaternion.exists_eq_toComplexMatrix_of_mem_specialUnitaryGroup g.property
+  exact (Quaternion.mem_range_toComplexMatrix_iff.mp ⟨q, hq⟩).1
+
+/-- The `(0, 1)` entry of an element of `SU(2)` is `-conj g₁₀`. -/
+theorem apply_zero_one_eq_neg_conj_one_zero (g : SU2) :
+    (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = -conj ((g : Matrix (Fin 2) (Fin 2) ℂ) 1 0) := by
+  have h := congrArg conj (apply_one_zero_eq_neg_conj_zero_one g)
+  rw [map_neg, starRingEnd_self_apply] at h
+  exact neg_eq_iff_eq_neg.mp h.symm
+
+/-- Every element of `SU(2)` has the form `ofPair g₀₀ g₀₁`: its second row is determined by its
+first row. -/
+theorem eq_ofPair (g : SU2) :
+    g = ofPair ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) ((g : Matrix (Fin 2) (Fin 2) ℂ) 0 1)
+      (normSq_apply_zero_zero_add_zero_one g) := by
+  refine Subtype.ext ?_
+  rw [coe_ofPair]
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [apply_one_zero_eq_neg_conj_zero_one, apply_one_one_eq_conj_zero_zero]
+
+/-- An element of `SU(2)` is determined by the two entries of its first row. -/
+theorem eq_of_zero_zero_eq_of_zero_one_eq {g h : SU2}
+    (h00 : (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = (h : Matrix (Fin 2) (Fin 2) ℂ) 0 0)
+    (h01 : (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = (h : Matrix (Fin 2) (Fin 2) ℂ) 0 1) :
+    g = h := by
+  rw [eq_ofPair g, eq_ofPair h]
+  simp_rw [h00, h01]
+
+/-- An element of `SU(2)` is determined by the two entries of its first column. -/
+theorem eq_of_zero_zero_eq_of_one_zero_eq {g h : SU2}
+    (h00 : (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = (h : Matrix (Fin 2) (Fin 2) ℂ) 0 0)
+    (h10 : (g : Matrix (Fin 2) (Fin 2) ℂ) 1 0 = (h : Matrix (Fin 2) (Fin 2) ℂ) 1 0) :
+    g = h :=
+  eq_of_zero_zero_eq_of_zero_one_eq h00 <| by
+    rw [apply_zero_one_eq_neg_conj_one_zero g, apply_zero_one_eq_neg_conj_one_zero h, h10]
+
+end FirstRow
 
 /-! ### The diagonal matrices `diag (z, z⁻¹)` -/
 
