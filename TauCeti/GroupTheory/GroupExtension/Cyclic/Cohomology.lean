@@ -87,7 +87,8 @@ theorem toCocycles₂_factorSet_cyclicPowerSection [Finite G] (hact : S.InducesA
   dsimp only
   rw [factorSetFun_cyclicPowerSection hg he ha]
   split_ifs
-  · exact ((Rep.toAdditive (M := G) (G := M)).apply_symm_apply (Additive.ofMul a)).symm
+  · exact (Rep.toAdditive_apply (M := G) (G := M) _).trans
+      ((Rep.toAdditive (M := G) (G := M)).apply_symm_apply (Additive.ofMul a)).symm
   · rw [ofMul_one]
     exact (map_zero _).trans (map_zero _).symm
 

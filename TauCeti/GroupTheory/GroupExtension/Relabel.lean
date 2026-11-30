@@ -61,9 +61,12 @@ theorem relabelCohomologyIso_cohomologyClass_factorSet {E : Type*} [Group E]
   rw [TauCeti.groupCohomology.mapCocycles₂_apply, FactorSet.coe_toCocycles₂,
     FactorSet.coe_toCocycles₂, coe_factorSet, coe_factorSet]
   refine (Rep.toAdditive (M := G') (G := M')).injective ?_
-  -- `Rep.toAdditive` is `AddEquiv.refl` across `Rep.ofMulDistribMulAction` and `Additive`, so
-  -- `Rep.toAdditive (Additive.ofMul x) = Additive.ofMul x` definitionally on both sides.
   refine (eM.toAdditive_ofMulDistribMulActionResHom_hom eG hsmul _).trans ?_
+  refine .trans ?_ (Rep.toAdditive_apply (M := G') (G := M') _).symm
+  refine (congrArg (fun z ↦ Additive.ofMul (eM.symm (Additive.toMul z)))
+    (Rep.toAdditive_apply (M := G) (G := M) _)).trans ?_
+  dsimp only
+  rw [toMul_ofMul]
   exact congrArg Additive.ofMul (σ.factorSetFun_relabel eM eG g₁' g₂').symm
 
 end Cohomology
