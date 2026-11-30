@@ -15,9 +15,23 @@ For actions of `G` on `X` and `K` on `Y`, the independent action of `G × K` on 
 coordinatewise. It is scoped to avoid competing with the diagonal action when both are available.
 Use `open scoped TauCeti.IndependentProd` for this action. Its orbit space is canonically
 equivalent to the product of the two orbit spaces, using Mathlib's `Setoid.prodQuotientEquiv`.
+For a parameter space `S`, `Prod.leftMulAction` translates only the `G` coordinate of `G × S`.
 -/
 
 public section
+
+/-- Left multiplication on the first coordinate of `G × S`, fixing the second coordinate. -/
+@[to_additive /-- Addition on the first coordinate of `G × S`, fixing the second coordinate. -/]
+abbrev Prod.leftMulAction (G S : Type*) [Monoid G] : MulAction G (G × S) where
+  smul g p := (g * p.1, p.2)
+  one_smul p := Prod.ext (one_mul p.1) rfl
+  mul_smul g h p := Prod.ext (mul_assoc g h p.1) rfl
+
+/-- The action `Prod.leftMulAction` translates only the first coordinate. -/
+@[to_additive (attr := simp) /-- The action `Prod.leftAddAction` translates only the first
+coordinate. -/]
+theorem Prod.leftMulAction_smul {G S : Type*} [Monoid G] (g : G) (p : G × S) :
+    (Prod.leftMulAction G S).smul g p = (g * p.1, p.2) := rfl
 
 namespace TauCeti.IndependentProd
 

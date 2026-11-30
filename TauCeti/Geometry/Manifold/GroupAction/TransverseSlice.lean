@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Algebra.GroupAction.Prod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
 import TauCeti.LinearAlgebra.LinearMap.Coprod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.ProperAction
@@ -166,11 +167,9 @@ theorem _root_.IsLocalDiffeomorphAt.exists_isOpen_smul_slice {n : ℕ∞ω} [Lie
     ∃ U : Set S, IsOpen U ∧ s₀ ∈ U ∧
       InjOn (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U) ∧
       IsLocalDiffeomorphOn (I.prod J) I' n (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U) := by
-  let : MulAction G (G × S) :=
-    { smul := fun g p ↦ (g * p.1, p.2)
-      one_smul := fun p ↦ Prod.ext (one_mul p.1) rfl
-      mul_smul := fun g g' p ↦ Prod.ext (mul_assoc g g' p.1) rfl }
-  have hsmul (g : G) (p : G × S) : g • p = (g * p.1, p.2) := rfl
+  let : MulAction G (G × S) := Prod.leftMulAction G S
+  have hsmul (g : G) (p : G × S) : g • p = (g * p.1, p.2) :=
+    Prod.leftMulAction_smul g p
   have := continuousMul_of_contMDiffMul I n (G := G)
   have : ContMDiffConstSMul I' n G M := ContMDiffSMul.contMDiffConstSMul I
   let : ContinuousSMul G (G × S) :=

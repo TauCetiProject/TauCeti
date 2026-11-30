@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.ProperAction.Orbit
+import TauCeti.Algebra.GroupAction.Prod
 import TauCeti.Topology.Algebra.ProperAction.Injectivity
 
 /-!
@@ -75,11 +76,9 @@ theorem exists_mem_nhds_injOn_smul_slice {S : Type*} [TopologicalSpace S] {σ : 
   obtain ⟨V, hV, U₁, hU₁, hVU⟩ := mem_nhds_prod_iff.mp hN
   have hV' : V ∈ 𝓝ˢ (MulAction.stabilizer G (σ s₀) : Set G) := by
     rwa [hfree, Subgroup.coe_bot, nhdsSet_singleton]
-  let : MulAction G (G × S) :=
-    { smul := fun g p ↦ (g * p.1, p.2)
-      one_smul := fun p ↦ Prod.ext (one_mul p.1) rfl
-      mul_smul := fun g g' p ↦ Prod.ext (mul_assoc g g' p.1) rfl }
-  have hsmul (g : G) (p : G × S) : g • p = (g * p.1, p.2) := rfl
+  let : MulAction G (G × S) := Prod.leftMulAction G S
+  have hsmul (g : G) (p : G × S) : g • p = (g * p.1, p.2) :=
+    Prod.leftMulAction_smul g p
   have hequiv (g : G) (p : G × S) : (g • p).1 • σ (g • p).2 = g • (p.1 • σ p.2) := by
     rw [hsmul]
     exact mul_smul g p.1 (σ p.2)

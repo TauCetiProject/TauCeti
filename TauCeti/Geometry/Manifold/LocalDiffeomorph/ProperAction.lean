@@ -20,9 +20,7 @@ import TauCeti.Topology.Algebra.ProperAction.Injectivity
 `IsLocalDiffeomorphAt.exists_diffeomorph_opens_of_le_stabilizer` restricts an equivariant map
 that is a local diffeomorphism at `y` to a diffeomorphism of invariant open neighbourhoods of
 the two orbits. The target action is proper, the source action is jointly continuous, translations
-on both sides are `C^n`, and every element fixing `f y` fixes `y`. The proof uses
-`ProperSMul.exists_isOpen_injOn_smul_of_le_stabilizer` and
-`IsLocalDiffeomorph.diffeomorphOfInjective`.
+on both sides are `C^n`, and every element fixing `f y` fixes `y`.
 
 ## References
 
@@ -66,14 +64,13 @@ theorem exists_diffeomorph_opens_of_le_stabilizer {f : Y → X} {y : Y}
     have hzloc : IsLocalDiffeomorphAt IY IX n f z := (hWN hz).2
     let A : Y ≃ₘ^n⟮IY, IY⟯ Y := Diffeomorph.constSmul IY n g
     let B : X ≃ₘ^n⟮IX, IX⟯ X := Diffeomorph.constSmul IX n g
-    have hcomp : f ∘ A = B ∘ f := funext fun v ↦ by
-      have hA : A v = g • v := Diffeomorph.constSmul_apply g v
-      have hB : B (f v) = g • f v := Diffeomorph.constSmul_apply g (f v)
-      exact (congrArg f hA).trans ((hequiv g v).trans hB.symm)
-    have hgzloc : IsLocalDiffeomorphAt IY IX n f (A z) :=
-      hzloc.of_comp_diffeomorph_eq A B le_rfl hcomp
-    have hAz : A z = (u : Y) := (Diffeomorph.constSmul_apply g z).trans hgz
-    exact (TauCeti.isLocalDiffeomorph_subtype_val u).comp (hg := hAz ▸ hgzloc)
+    have hcomp : f ∘ A = B ∘ f := by
+      funext v
+      simpa only [A, B, Function.comp_apply, Diffeomorph.constSmul_apply] using hequiv g v
+    have huloc : IsLocalDiffeomorphAt IY IX n f (u : Y) := by
+      simpa only [A, Diffeomorph.constSmul_apply, hgz] using
+        hzloc.of_comp_diffeomorph_eq A B le_rfl hcomp
+    exact (TauCeti.isLocalDiffeomorph_subtype_val u).comp (hg := huloc)
   have hinjU : Injective (fun u : U ↦ f u) := hinjW.injective
   have hyU : y ∈ U := mem_smul.mpr ⟨1, mem_univ _, y, hyW, one_smul _ _⟩
   have hUinv (g : G) : MapsTo (g • ·) (U : Set Y) U := by
