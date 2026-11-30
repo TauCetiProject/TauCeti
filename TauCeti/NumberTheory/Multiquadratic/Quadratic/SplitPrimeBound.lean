@@ -8,23 +8,17 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.Liouville
 public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Character
-import TauCeti.FieldTheory.Trace
 import TauCeti.NumberTheory.DirichletCharacter.ArithmeticFunction
-import TauCeti.NumberTheory.EffectiveBounds.Discriminant.Basic
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
-import TauCeti.NumberTheory.NumberField.Internal.QuadraticIntegralBasis
-import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 import TauCeti.NumberTheory.NumberField.Quadratic.Norm
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import TauCeti.RingTheory.ClassGroup.Basic
-import TauCeti.RingTheory.Norm.Quadratic
 
 /-!
 # Small split primes in imaginary quadratic fields
 
 Let `K` be an imaginary quadratic field, given as a number field of degree two over `ℚ` with
 `NumberField.discr K < 0`; write `d = |disc K|`, `h` for its class number and `χ` for its
-quadratic character `χ_D`. A small class group forces small primes to be inert:
+quadratic character `χ_D`. A small class group forces small unramified primes to be inert:
 
 `d ≤ 4 p ^ h` for every prime `p` that splits in `K`.
 
@@ -32,7 +26,7 @@ Indeed, if `𝔭` is a prime of norm `p` above a split prime, then `𝔭 ^ h = (
 `z` is not rational: otherwise `p` would divide the integer `z`, and the conjugate prime `𝔮 ≠ 𝔭`
 above `p` would contain `𝔭 ^ h`. A non-rational algebraic integer `z` of `K` has norm at least
 `d / 4`, because the order `ℤ[z]` has discriminant `tr(z)² - 4 N(z) < 0`, a square multiple of
-`disc K`. Hence `4 p ^ h = 4 N(z) ≥ d`.
+`disc K` (`TauCeti.NumberField.abs_discr_le_four_mul_norm`). Hence `4 p ^ h = 4 N(z) ≥ d`.
 
 Consequently, below `(d / 4) ^ (1 / h)` the character `χ` agrees with Liouville's function `λ` at
 integers prime to `d`: every prime factor of such an integer is unramified and too small to split,
@@ -46,8 +40,6 @@ made quantitative by Oesterlé: on an initial segment of length `(d / 4) ^ (1 / 
 
 All in the namespace `TauCeti.Multiquadratic`:
 
-* `abs_discr_le_four_mul_norm`: a non-rational algebraic integer `z` of an imaginary quadratic
-  field satisfies `|disc K| ≤ 4 N(z)`.
 * `natAbs_discr_le_four_mul_pow_classNumber_of_absNorm_eq`: if a prime `p ∤ disc K` is the norm
   of an ideal of `𝓞 K`, then `d ≤ 4 p ^ h`.
 * `natAbs_discr_le_four_mul_pow_classNumber_of_fundamentalDiscriminantChar_discr_eq_one`:
@@ -69,40 +61,6 @@ open scoped NumberField
 namespace TauCeti.Multiquadratic
 
 variable {K : Type*} [Field K] [NumberField K]
-
-/-- **Non-rational integers of an imaginary quadratic field have norm at least `|disc K| / 4`.**
-If `K` has degree two over `ℚ` and negative discriminant, and `z ∈ 𝓞 K` is not rational, then
-`|disc K| ≤ 4 N(z)`. The order `ℤ[z]` has discriminant `tr(z)² - 4 N(z)`, which is at most
-`-|disc K|`. -/
-theorem abs_discr_le_four_mul_norm (hK : finrank ℚ K = 2) (hD : discr K < 0) {z : 𝓞 K}
-    (hz : (z : K) ∉ (algebraMap ℚ K).range) :
-    |discr K| ≤ 4 * Algebra.norm ℤ z := by
-  have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
-  obtain ⟨b, hb, hbint⟩ :=
-    Internal.exists_basis_eq_one_self_of_notMem_range_of_isIntegral hK hz z.isIntegral_coe
-  have hle := abs_discr_le_of_basis_isIntegral b hbint
-  rw [hb, TauCeti.Algebra.discr_one_elem_eq_trace_sq_sub_four_mul_norm] at hle
-  set t := Algebra.trace ℚ K z
-  -- The norm of `2 z - tr(z)` is `4 N(z) - tr(z)²`, and norms are nonnegative since `K` is
-  -- imaginary.
-  have hpos : 0 ≤ 4 * Algebra.norm ℚ (z : K) - t ^ 2 := by
-    obtain ⟨θ, d, hmin, hgen, -⟩ := exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top hK
-    have hd : d < 0 := (isTotallyComplex_iff_neg_of_minpoly_eq_X_sq_sub_C hmin hgen).mp
-      (IsTotallyComplex.of_discr_lt_zero hD hK)
-    have hnorm : Algebra.norm ℚ (algebraMap ℚ K (-t) + algebraMap ℚ K 2 * (z : K)) =
-        4 * Algebra.norm ℚ (z : K) - t ^ 2 := by
-      rw [Algebra.IsQuadraticExtension.norm_algebraMap_add_algebraMap_mul]
-      ring
-    rw [← hnorm]
-    rcases eq_or_ne (algebraMap ℚ K (-t) + algebraMap ℚ K 2 * (z : K)) 0 with h0 | h0
-    · rw [h0, Algebra.norm_zero]
-    · exact (norm_pos_of_radicand_neg hmin hgen hd h0).le
-  rw [abs_sub_comm, abs_of_nonneg hpos] at hle
-  have hq : |(discr K : ℚ)| ≤ ((4 * Algebra.norm ℤ z : ℤ) : ℚ) := by
-    push_cast
-    rw [Algebra.coe_norm_int]
-    linarith [sq_nonneg t]
-  exact_mod_cast hq
 
 /-- The conjugate prime `𝔮 ≠ 𝔭` above a split prime `p` does not contain `𝔭 ^ h`, so a generator
 of `𝔭 ^ h` is not rational, and `|disc K| ≤ 4 N(𝔭) ^ h`. -/
@@ -145,7 +103,7 @@ private theorem natAbs_discr_le_four_mul_absNorm_pow_classNumber (hK : finrank �
       rw [bot_mul, span_singleton_eq_bot] at hp𝔭𝔮
       exact hp.ne_zero (by exact_mod_cast hp𝔭𝔮)
     exact hne ((h𝔭.isMaximal h𝔭0).eq_of_le h𝔮.ne_top (h𝔮.le_of_pow_le hle))
-  have hnorm := abs_discr_le_four_mul_norm hK hD hz
+  have hnorm := TauCeti.NumberField.abs_discr_le_four_mul_norm hK hD hz
   have hN : Algebra.norm ℤ z = ((absNorm 𝔭 ^ classNumber K : ℕ) : ℤ) := by
     rw [← map_pow, ← hspan, absNorm_span_singleton, Int.natCast_natAbs,
       abs_of_nonneg (by linarith [abs_nonneg (discr K)])]
@@ -177,7 +135,7 @@ theorem natAbs_discr_le_four_mul_pow_classNumber_of_fundamentalDiscriminantChar_
   simpa [h𝔭p] using natAbs_discr_le_four_mul_absNorm_pow_classNumber hK hD hp.out hne hp𝔭𝔮
 
 /-- **The split-prime size bound.** If `K` has degree two over `ℚ` and negative discriminant, and
-some ideal of `𝓞 K` has norm a prime `p` not dividing `disc K`, then `p` splits in `K` and
+some ideal of `𝓞 K` has norm a prime `p` not dividing `disc K`, so that `p` splits in `K`, then
 `|disc K| ≤ 4 p ^ h` with `h` the class number of `K`.
 
 Both hypotheses on `K` are needed: the real field `ℚ(√13)` has class number one and the split
@@ -192,8 +150,7 @@ theorem natAbs_discr_le_four_mul_pow_classNumber_of_absNorm_eq (hK : finrank ℚ
     natAbs_discr_le_four_mul_pow_classNumber_of_fundamentalDiscriminantChar_discr_eq_one hK hD p ?_
   rcases fundamentalDiscriminantChar_isQuadratic (isFundamentalDiscr_discr hK) p with
     h0 | h1 | hm1
-  · exact absurd ((mem_ramifiedPrimes_iff_dvd_discr hp).mp
-      ((fundamentalDiscriminantChar_discr_eq_zero_iff hK p).mp h0)) hpD
+  · exact absurd ((fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK p).mp h0) hpD
   · exact h1
   · -- An inert `p` generates a prime of norm `p ^ 2`, which would have to be `P`.
     have hprime := isPrime_span_natCast_of_fundamentalDiscriminantChar_discr_eq_neg_one hK p hm1
@@ -236,8 +193,7 @@ theorem fundamentalDiscriminantChar_discr_eq_liouville (hK : finrank ℚ K = 2) 
   rcases fundamentalDiscriminantChar_isQuadratic (isFundamentalDiscr_discr hK) q with
     h0 | h1 | hm1
   · -- `q` divides both `n` and `d`.
-    have hqD := (mem_ramifiedPrimes_iff_dvd_discr hq).mp
-      ((fundamentalDiscriminantChar_discr_eq_zero_iff hK q).mp h0)
+    have hqD := (fundamentalDiscriminantChar_discr_eq_zero_iff_dvd hK q).mp h0
     exact absurd (Nat.Coprime.coprime_dvd_left hqn hcop)
       (Nat.not_coprime_of_dvd_of_dvd hq.one_lt dvd_rfl (Int.natCast_dvd.mp hqD))
   · -- `q ≤ n` is too small to split.
