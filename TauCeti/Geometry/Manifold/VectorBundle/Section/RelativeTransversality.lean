@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Generic
 public import TauCeti.Topology.VectorBundle.FiberNorm
-import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 import TauCeti.Topology.FiberBundle.Separation
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 
@@ -29,7 +29,7 @@ complement the perturbation vanishes and the original section has no zeros.
 public section
 
 open Bundle ContMDiffSection Filter Function Set TopologicalSpace
-open scoped ContDiff Manifold Topology
+open scoped ContDiff Manifold Pointwise Topology
 
 namespace TauCeti
 
@@ -40,14 +40,9 @@ variable {X M F : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V]
 
-private def restrictSection (U : Opens M) (s : ContMDiffSection 𝓘(ℝ, X) F ∞ V) :
-    ContMDiffSection 𝓘(ℝ, X) F ∞ ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V) :=
-  ⟨fun x ↦ s x.val, (Bundle.Pullback.contMDiff_iff (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M))
-    contMDiff_subtypeVal).mpr ⟨contMDiff_id, s.contMDiff.comp contMDiff_subtypeVal⟩⟩
-
-private theorem sectionLinearization_restrictSection (U : Opens M)
+private theorem sectionLinearization_restrict (U : Opens M)
     (s : ContMDiffSection 𝓘(ℝ, X) F ∞ V) (x : U) :
-    sectionLinearization (F := F) 𝓘(ℝ, X) id (restrictSection U s) x =
+    sectionLinearization (F := F) 𝓘(ℝ, X) id (s.restrict U) x =
       (sectionLinearization (F := F) 𝓘(ℝ, X) id s x.val).comp
         (mfderiv 𝓘(ℝ, X) 𝓘(ℝ, X) Subtype.val x) := by
   have hc := (contMDiffAt_totalSpace_iff.mp (s.contMDiff x.val)).2.mdifferentiableAt (by simp)
@@ -56,9 +51,10 @@ private theorem sectionLinearization_restrictSection (U : Opens M)
   rw [← sectionLinearization_comp (b := id) (s := s) hval hc]
   rw [sectionLinearization_def, sectionLinearization_def]
   ext v
+  have hread (y : U) : s.restrict U y = s y.val := s.restrict_apply U y
   simp only [ContinuousLinearMap.comp_apply, trivializationAt,
     FiberBundle.pullback_trivializationAt', Trivialization.pullback_apply,
-    Trivialization.pullback_symmL_apply, restrictSection, id_eq, comp_apply]
+    Trivialization.pullback_symmL_apply, hread, id_eq, comp_apply]
   rfl
 
 variable [IsManifold 𝓘(ℝ, X) ∞ M]
@@ -76,40 +72,30 @@ private theorem dense_regular_cutoffAffineFamily [SecondCountableTopology M] {ι
     Dense {a | ∀ x, affineFamily s₀ t a x = 0 →
       Surjective (sectionLinearization (F := F) 𝓘(ℝ, X) id (affineFamily s₀ t a) x)} := by
   let U : Opens M := ⟨{x | 0 < ρ x}, isOpen_lt continuous_const ρ.contMDiff.continuous⟩
-  have hd := dense_setOf_isRegular_affineFamily (restrictSection U s₀)
-    (fun i ↦ restrictSection U (t i)) (fun x : U ↦ hspan x.val x.property)
+  have hread (s : ContMDiffSection 𝓘(ℝ, X) F ∞ V) (x : U) :
+      s.restrict U x = s x.val := s.restrict_apply U x
+  have hd := dense_setOf_isRegular_affineFamily (s₀.restrict U)
+    (fun i ↦ (t i).restrict U) (fun x : U ↦ by
+      simp only [hread]
+      exact hspan x.val x.property)
   apply hd.mono
   intro a ha x hx
   let y : U := ⟨x, by
     by_contra hy
     exact hsupport a x hy hx⟩
-  have heq : (⇑(affineFamily (restrictSection U s₀) (fun i ↦ restrictSection U (t i)) a)) =
-      ⇑(restrictSection U (affineFamily s₀ t a)) := by
+  have heq : (⇑(affineFamily (s₀.restrict U) (fun i ↦ (t i).restrict U) a)) =
+      ⇑((affineFamily s₀ t a).restrict U) := by
     funext z
-    rw [affineFamily_apply]
-    change s₀ z.val + ∑ i, a i • t i z.val = affineFamily s₀ t a z.val
-    rw [affineFamily_apply]
+    simp only [affineFamily_apply, hread]
+    rfl
   have hr := (isRegularSectionParameter_iff.mp ha) y
-  change affineFamily (restrictSection U s₀) (fun i ↦ restrictSection U (t i)) a y = 0 → _ at hr
-  have hr' := hr (heq ▸ hx)
+  change affineFamily (s₀.restrict U) (fun i ↦ (t i).restrict U) a y = 0 → _ at hr
+  have hy : (affineFamily s₀ t a).restrict U y = 0 := (hread _ y).trans hx
+  have hr' := hr (heq ▸ hy)
   change Surjective (sectionLinearization (F := F) 𝓘(ℝ, X) id
-    (affineFamily (restrictSection U s₀) (fun i ↦ restrictSection U (t i)) a) y) at hr'
-  rw [heq, sectionLinearization_restrictSection] at hr'
+    (affineFamily (s₀.restrict U) (fun i ↦ (t i).restrict U) a) y) at hr'
+  rw [heq, sectionLinearization_restrict] at hr'
   exact Surjective.of_comp hr'
-
-variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, X)] [CompactSpace M]
-
-private theorem finite_zero_of_regular (s : ContMDiffSection 𝓘(ℝ, X) F ∞ V)
-    (hregular : ∀ x, s x = 0 → Surjective (sectionLinearization (F := F) 𝓘(ℝ, X) id s x))
-    (hdim : Module.finrank ℝ X = Module.finrank ℝ F) : {x | s x = 0}.Finite := by
-  refine finite_sectionZero_of_contMDiff (I := 𝓘(ℝ, X)) (by simp) s.contMDiff ?_ hregular ?_
-  · intro x hx
-    have hc := (contMDiffAt_totalSpace_iff.mp (s.contMDiff x)).2.mdifferentiableAt (by simp)
-    exact (isFredholm_sectionLinearization_iff continuousAt_id
-      (mem_baseSet_trivializationAt F V x) hc hx).mpr
-        (ContinuousLinearMap.isFredholm_of_finiteDimensional _)
-  · intro x _
-    rw [index_sectionLinearization_of_finiteDimensional, hdim, sub_self]
 
 end FiniteDimensionalBase
 
@@ -151,13 +137,8 @@ theorem exists_contMDiffSection_eventuallyEq_regular
     intro hz
     exact hx (by rw [(hρ1.filter_mono (nhds_le_nhdsSet hz)).self_of_nhds]; exact zero_lt_one)
   have hspan (x : M) (hx : 0 < ρ x) : Submodule.span ℝ (range fun i ↦ u i x) = ⊤ := by
-    rw [eq_top_iff, ← ht x, Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    have hi : u i x ∈ Submodule.span ℝ (range fun j ↦ u j x) :=
-      Submodule.subset_span (mem_range_self i)
-    have hi' := (Submodule.span ℝ (range fun j ↦ u j x)).smul_mem (ρ x)⁻¹ hi
-    change (ρ x)⁻¹ • (ρ x • t i x) ∈ Submodule.span ℝ (range fun j ↦ u j x) at hi'
-    rwa [inv_smul_smul₀ (ne_of_gt hx)] at hi'
+    change Submodule.span ℝ (range fun i ↦ ρ x • t i x) = ⊤
+    rw [← Set.smul_set_range, Submodule.span_smul_eq_of_isUnit _ _ (ne_of_gt hx).isUnit, ht x]
   let W' := {z : M × (Fin m → ℝ) | TotalSpace.mk' F z.1 (affineFamily 0 u z.2 z.1) ∈ W}
   have hW' : IsOpen W' := hW.preimage (contMDiff_affineFamily 0 u).continuous
   have hW'₀ : (univ ×ˢ {(0 : Fin m → ℝ)}) ⊆ W' := by
@@ -167,7 +148,9 @@ theorem exists_contMDiffSection_eventuallyEq_regular
     generalized_tube_lemma isCompact_univ isCompact_singleton hW' hW'₀
   obtain ⟨a, ha, haA⟩ := (dense_regular_cutoffAffineFamily s₀ u ρ hspan hsupport).exists_mem_open
     hA ⟨0, hA₀ rfl⟩
-  refine ⟨affineFamily s₀ u a, hρ0.mono (heq a), fun x ↦ ?_, ha, finite_zero_of_regular _ ha⟩
+  refine ⟨affineFamily s₀ u a, hρ0.mono (heq a), fun x ↦ ?_, ha,
+    finite_sectionZero_of_contMDiff_of_finrank_eq (I := 𝓘(ℝ, X)) (by simp)
+      (affineFamily s₀ u a).contMDiff ha⟩
   have h := hNA (show (x, a) ∈ N ×ˢ A from ⟨hN (mem_univ x), haA⟩)
   simpa only [W', mem_ofPred_eq, affineFamily_apply, coe_zero, Pi.zero_apply, zero_add,
     add_sub_cancel_left] using h

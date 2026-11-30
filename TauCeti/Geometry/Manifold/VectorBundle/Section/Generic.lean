@@ -273,18 +273,9 @@ theorem mem_residual_setOf_regular_and_finite_zero_affineFamily
   filter_upwards [mem_residual_setOf_isRegular_affineFamily s₀ s hspan
     (TauCeti.toNat_add_one_le_of_nonpos
       (sub_nonpos.mpr (by exact_mod_cast hdim.le)) hn)] with a ha
-  refine ⟨ha, TauCeti.finite_sectionZero_of_contMDiff (I := 𝓘(ℝ, X))
-    (ENat.one_le_iff_ne_zero_withTop.mp hn)
-    (affineFamily s₀ s a).contMDiff ?_
-    (TauCeti.isRegularSectionParameter_iff.mp ha) ?_⟩
-  · intro x hx
-    have hc := (contMDiffAt_totalSpace_iff.mp ((affineFamily s₀ s a).contMDiff x)).2
-    exact (TauCeti.isFredholm_sectionLinearization_iff continuousAt_id
-      (mem_baseSet_trivializationAt F V x)
-      (hc.mdifferentiableAt (ENat.one_le_iff_ne_zero_withTop.mp hn)) hx).mpr
-        (ContinuousLinearMap.isFredholm_of_finiteDimensional _)
-  · intro x _
-    rw [TauCeti.index_sectionLinearization_of_finiteDimensional, hdim, sub_self]
+  exact ⟨ha, TauCeti.finite_sectionZero_of_contMDiff_of_finrank_eq (I := 𝓘(ℝ, X))
+    (ENat.one_le_iff_ne_zero_withTop.mp hn) (affineFamily s₀ s a).contMDiff
+    (TauCeti.isRegularSectionParameter_iff.mp ha) hdim⟩
 
 end RegularParameters
 
