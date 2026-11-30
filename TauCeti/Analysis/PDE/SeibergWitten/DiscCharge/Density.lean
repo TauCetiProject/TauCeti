@@ -105,14 +105,11 @@ theorem div_two_sub_le_inv_mul_setIntegral_mul_max_sub_dist {f : ℂ → ℝ} {R
     t / 2 - ε ≤ (2 * π)⁻¹ * ∫ w in closedBall 0 R, f w * max (t - dist w w₀) 0 := by
   set g : ℂ → ℝ := fun w ↦ max (t - dist w w₀) 0
   -- The tent is at least `t / 2` at `V` and nonnegative at the other points of `S`.
-  have hsum : t / 2 ≤ (S.map g).sum := by
-    obtain ⟨S', rfl⟩ := Multiset.exists_cons_of_mem hV
-    rw [Multiset.map_cons, Multiset.sum_cons]
-    have hV' : t / 2 ≤ g V := le_max_of_le_left (by linarith)
-    have hS' : 0 ≤ (S'.map g).sum := Multiset.sum_nonneg fun x hx ↦ by
-      obtain ⟨y, -, rfl⟩ := Multiset.mem_map.1 hx
-      exact le_max_right _ _
-    linarith
+  have hsum : t / 2 ≤ (S.map g).sum :=
+    (le_max_of_le_left (by linarith) : t / 2 ≤ g V).trans
+      (Multiset.single_le_sum (fun x hx ↦ by
+        obtain ⟨y, -, rfl⟩ := Multiset.mem_map.1 hx
+        exact le_max_right _ _) _ (Multiset.mem_map_of_mem g hV))
   linarith [(abs_sub_le_iff.1 (hS g (lipschitzWith_max_sub_dist w₀ t)
     (abs_max_sub_dist_le_one ht · w₀))).2]
 
