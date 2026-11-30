@@ -44,6 +44,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.exists_complexConj_div_eq_iff`: Hilbert's Theorem 90 for `K / K⁺`.
 * `NumberField.IsCMField.eq_one_or_eq_complexConj`: the automorphisms of `K` over `K⁺` are the
   identity and complex conjugation.
+* `NumberField.IsCMField.star_apply_mul_apply_eq_apply_iff`: `star x * x = a` holds in `K` if and
+  only if it holds under one complex embedding.
 * `NumberField.IsCMField.star_eq_complexConj`: the star structure of a CM field is its complex
   conjugation, and `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
@@ -113,6 +115,14 @@ conjugation. -/
 @[simp]
 theorem star_eq_complexConj (x : K) : star x = complexConj K x :=
   (rfl)
+
+variable {K} in
+/-- Elements `x` and `a` of a CM field satisfy `star x * x = a` exactly when, under one complex
+embedding `φ`, `star (φ x) * φ x = φ a`. -/
+theorem star_apply_mul_apply_eq_apply_iff {φ : K →+* ℂ} {x a : K} :
+    star (φ x) * φ x = φ a ↔ star x * x = a := by
+  rw [← φ.injective.eq_iff, map_mul, star_eq_complexConj, complexEmbedding_complexConj,
+    starRingEnd_apply]
 
 /-- Complex conjugation of a CM field, as a ring automorphism, is an involution. -/
 @[simp]

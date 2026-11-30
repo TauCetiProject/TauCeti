@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 
 /-!
@@ -13,7 +14,10 @@ public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 For a boundaryless model, the extended chart at a point maps open subsets of its source to open
 subsets of the model vector space (`IsOpen.image_extChartAt`): the image is the preimage of the
 set under the continuous inverse chart, inside the open chart target. This is the open-set
-counterpart of `MeasurableSet.image_extChartAt`.
+counterpart of `MeasurableSet.image_extChartAt`. Likewise the part of the chart target that the
+inverse chart maps into an open set is open (`isOpen_extChartAt_target_inter_preimage`), so
+iterated derivatives within it agree with those within the whole chart target
+(`iteratedFDerivWithin_extChartAt_target_inter_preimage`).
 -/
 
 public section
@@ -31,3 +35,20 @@ theorem IsOpen.image_extChartAt {s : Set M} (hs : IsOpen s) (x : M)
     (hsub : s ⊆ (extChartAt I x).source) : IsOpen (extChartAt I x '' s) := by
   rw [← inter_eq_right.2 hsub, (extChartAt I x).image_source_inter_eq']
   exact (continuousOn_extChartAt_symm x).isOpen_inter_preimage (isOpen_extChartAt_target x) hs
+
+/-- For a boundaryless model, the part of the extended chart target at `x` that the inverse chart
+maps into an open set `U` is open. -/
+theorem isOpen_extChartAt_target_inter_preimage {U : Set M} (hU : IsOpen U) (x : M) :
+    IsOpen ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U) :=
+  (continuousOn_extChartAt_symm x).isOpen_inter_preimage (isOpen_extChartAt_target x) hU
+
+/-- For a boundaryless model, at points of the extended chart target that the inverse chart maps
+into an open set `U`, iterated derivatives within the chart target agree with those within the
+part of it mapped into `U`, since both sets are open. -/
+theorem iteratedFDerivWithin_extChartAt_target_inter_preimage {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {U : Set M} (hU : IsOpen U) {x : M} {n : ℕ} {g : E → F} {y : E}
+    (hy : y ∈ (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U) :
+    iteratedFDerivWithin 𝕜 n g (extChartAt I x).target y =
+      iteratedFDerivWithin 𝕜 n g ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U) y := by
+  rw [iteratedFDerivWithin_of_isOpen n (isOpen_extChartAt_target x) hy.1,
+    iteratedFDerivWithin_of_isOpen n (isOpen_extChartAt_target_inter_preimage hU x) hy]
