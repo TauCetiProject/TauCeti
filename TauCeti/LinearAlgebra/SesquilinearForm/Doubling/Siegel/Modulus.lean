@@ -43,8 +43,9 @@ action with the scaled congruence `Y ↦ c⁻¹ C Y Cᴴ` for a matrix
 
 ## Main definitions
 
-* `TauCeti.SignedHermitianSpace.siegelLeviConj`: the action `X ↦ d X a⁻¹` of a Levi element of
-  the Siegel parabolic on them.
+* `TauCeti.SignedHermitianSpace.siegelLeviConj`: the action `X ↦ d X a⁻¹` of a Levi element
+  `m(a, d)` with multiplier `c` on the skew-adjoint endomorphisms
+  `TauCeti.SignedHermitianSpace.skewAdjointSubmodule`, the coordinates of the unipotent radical.
 
 ## Main results
 
