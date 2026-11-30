@@ -711,8 +711,10 @@ properly supported `c` is not characteristic at `(x₀, ξ₀)`, and `Op(c) T` i
 microlocal elliptic regularity this identifies the Fourier-decay definition of the wave front set
 of an arbitrary distribution with the definition by elliptic test operators.
 
-The same statement with `b = 0` says that a properly supported smoothing operator, and its
-transpose on real test functions, map every distribution to a smooth one. -/
+The same statement with `b = 0` says that a properly supported smoothing operator `Op(a)` maps
+every distribution `T` to a smooth one. Its transpose on real test functions does too
+(`TauCeti.Symbol.waveFrontSet_eq_empty_of_forall_apply_eq_re_quantizeTestFunctionCLM`), since the
+adjoint symbol of a smoothing symbol is smoothing. -/
 
 namespace TauCeti
 

@@ -463,14 +463,10 @@ theorem IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM [SigmaCompact
       (BundleTest.sectionPseudodifferentialDualCLM P hP T) -
         BundleTest.sectionPseudodifferentialDualCLM (P ∘ₗ Q - LinearMap.id) hR T := by
     ext Φ
-    rw [_root_.sub_apply, sectionPseudodifferentialDualCLM_apply,
-      sectionPseudodifferentialDualCLM_apply, sectionPseudodifferentialDualCLM_apply, ← map_sub,
-      ← ContinuousLinearMap.comp_apply, ← sectionPseudodifferentialCLM_comp hP hQ]
+    simp only [_root_.sub_apply, sectionPseudodifferentialDualCLM_apply]
+    rw [← map_sub, ← ContinuousLinearMap.comp_apply, ← sectionPseudodifferentialCLM_comp hP hQ]
     congr 1
-    refine BundleTest.ext fun p ↦ ?_
-    rw [BundleTest.sub_apply, sectionPseudodifferentialCLM_apply,
-      sectionPseudodifferentialCLM_apply, LinearMap.sub_apply, LinearMap.id_apply,
-      ContMDiffSection.coe_sub, Pi.sub_apply, sub_sub_cancel]
+    exact BundleTest.ext fun p ↦ by simp [sectionPseudodifferentialCLM_apply]
   rw [hT, sub_eq_add_neg,
     ← neg_one_smul ℝ (BundleTest.sectionPseudodifferentialDualCLM _ hR T)]
   exact (h.sectionPseudodifferentialDualCLM hQ hξ).add

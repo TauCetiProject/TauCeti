@@ -302,8 +302,8 @@ theorem properAdjoint_congr {R' : ℝ} (ha : a.HasNearDiagonalKernel R)
       rw [quantizeSchwartzValue_properAdjoint, quantizeSchwartzValue_properAdjoint,
         adjointTestFunctionCLM_apply, adjointTestFunctionCLM_apply]
 
-/-- **The adjoint of a smoothing symbol is smoothing**: if the formal adjoint of `Op(a)` is the
-quantization of the adjoint symbol `a*`, and `a` has every order, then so does `a*`. -/
+/-- **The adjoint of a smoothing symbol is smoothing**: for a properly supported smoothing symbol
+`a`, the adjoint symbol `a*` (whose quantization is the formal adjoint of `Op(a)`) is smoothing. -/
 theorem IsSmoothing.properAdjoint (ha : a.HasNearDiagonalKernel R) (has : a.IsSmoothing) :
     (properAdjoint a ha).IsSmoothing := isSmoothing_iff.2 fun m' ↦ by
   obtain ⟨b, hb⟩ := isSmoothing_iff.1 has m'
