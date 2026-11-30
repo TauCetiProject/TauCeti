@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.PSeries
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -250,6 +251,48 @@ theorem neg_log_one_sub_inv_sub_sum_Icc_le {x : ℝ} (hx : 2 ≤ x) (n : ℕ) :
     _ ≤ 2 * |x⁻¹| ^ (n + 1) := abs_neg_log_one_sub_sub_sum_Icc_le hinv n
     _ = 2 * (x ^ (n + 1))⁻¹ := by
         rw [abs_of_pos (inv_pos.mpr hx0), inv_pow]
+
+open Filter Finset in
+open scoped Topology in
+private theorem neg_log_one_sub_mul_le_sqrt_mul_sqrt_of_nonneg {a b : ℝ}
+    (ha : 0 ≤ a) (ha₁ : a < 1) (hb : 0 ≤ b) (hb₁ : b < 1) :
+    -log (1 - a * b) ≤ √(-log (1 - a ^ 2)) * √(-log (1 - b ^ 2)) := by
+  have hab : a * b < 1 := by nlinarith
+  have haa : a ^ 2 < 1 := by nlinarith
+  have hbb : b ^ 2 < 1 := by nlinarith
+  have hseries {x : ℝ} (hx : 0 ≤ x) (hx₁ : x < 1) :=
+    (hasSum_pow_div_log_of_abs_lt_one ((abs_of_nonneg hx).trans_lt hx₁)).tendsto_sum_nat
+  have hl := hseries (mul_nonneg ha hb) hab
+  have hr := ((continuous_sqrt.continuousAt.tendsto.comp (hseries (sq_nonneg a) haa)).mul
+    (continuous_sqrt.continuousAt.tendsto.comp (hseries (sq_nonneg b) hbb)))
+  refine le_of_tendsto_of_tendsto' hl hr fun n ↦ ?_
+  have hterm (i : ℕ) :
+      (a * b) ^ (i + 1) / (i + 1 : ℝ) =
+        √((a ^ 2) ^ (i + 1) / (i + 1 : ℝ)) * √((b ^ 2) ^ (i + 1) / (i + 1 : ℝ)) := by
+    rw [← sqrt_mul (by positivity)]
+    have heq :
+        ((a ^ 2) ^ (i + 1) / (i + 1 : ℝ)) * ((b ^ 2) ^ (i + 1) / (i + 1 : ℝ)) =
+          ((a * b) ^ (i + 1) / (i + 1 : ℝ)) ^ 2 := by
+      ring
+    rw [heq, sqrt_sq (by positivity)]
+  simp_rw [hterm]
+  exact sum_sqrt_mul_sqrt_le _ (fun _ ↦ by positivity) (fun _ ↦ by positivity)
+
+/-- For two real numbers in `(-1, 1)`, the negative logarithm of one minus their product is at
+most the geometric mean of the negative logarithms of one minus their respective squares. -/
+theorem neg_log_one_sub_mul_le_sqrt_mul_sqrt {a b : ℝ}
+    (ha : |a| < 1) (hb : |b| < 1) :
+    -log (1 - a * b) ≤ √(-log (1 - a ^ 2)) * √(-log (1 - b ^ 2)) := by
+  have hab : |a| * |b| < 1 := by nlinarith [abs_nonneg a, abs_nonneg b]
+  calc
+    -log (1 - a * b) ≤ -log (1 - |a| * |b|) := by
+      apply neg_le_neg
+      apply log_le_log (sub_pos.mpr hab)
+      rw [← abs_mul]
+      linarith [le_abs_self (a * b)]
+    _ ≤ _ := by
+      simpa only [sq_abs] using neg_log_one_sub_mul_le_sqrt_mul_sqrt_of_nonneg
+        (abs_nonneg a) ha (abs_nonneg b) hb
 
 end Real
 

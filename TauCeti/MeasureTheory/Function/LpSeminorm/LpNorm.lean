@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -185,6 +186,24 @@ theorem lpNorm_two_eq_sqrt_integral_norm_sq {f : α → F} (hf : AEStronglyMeasu
   rw [lpNorm_eq_integral_norm_rpow_toReal two_ne_zero ENNReal.ofNat_ne_top hf,
     ENNReal.toReal_ofNat, Real.sqrt_eq_rpow]
   norm_num
+
+/-- The pointwise square root of an integrable nonnegative function lies in `L²`. -/
+theorem Integrable.memLp_two_sqrt {f : α → ℝ} (hf : Integrable f μ)
+    (h₀ : ∀ᵐ x ∂μ, 0 ≤ f x) : MemLp (fun x ↦ √(f x)) 2 μ := by
+  have hm := Real.continuous_sqrt.comp_aestronglyMeasurable hf.aestronglyMeasurable
+  have hsq : (fun x ↦ (√(f x)) ^ 2) =ᵐ[μ] f := h₀.mono fun _ hx ↦ Real.sq_sqrt hx
+  exact (memLp_two_iff_integrable_sq hm).2 (hf.congr hsq.symm)
+
+/-- The `L²` norm of the square root of a nonnegative function is the square root of its
+integral. -/
+theorem lpNorm_two_sqrt_eq_sqrt_integral {f : α → ℝ} (hf : AEStronglyMeasurable f μ)
+    (h₀ : ∀ᵐ x ∂μ, 0 ≤ f x) : lpNorm (fun x ↦ √(f x)) 2 μ = √(∫ x, f x ∂μ) := by
+  have hm := Real.continuous_sqrt.comp_aestronglyMeasurable hf
+  rw [lpNorm_two_eq_sqrt_integral_norm_sq hm]
+  congr 1
+  apply integral_congr_ae
+  filter_upwards [h₀] with x hx
+  rw [Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt hx]
 
 /-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
 square-integrable functions is bounded by the product of their `L²` norms. -/
