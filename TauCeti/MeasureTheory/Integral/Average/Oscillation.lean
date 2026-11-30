@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-public import TauCeti.MeasureTheory.Integral.Average
+public import TauCeti.MeasureTheory.Integral.Average.Basic
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 

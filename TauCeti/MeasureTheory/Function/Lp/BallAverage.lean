@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.MeasureTheory.Function.Lp.Translation
-public import TauCeti.MeasureTheory.Integral.Average
+public import TauCeti.MeasureTheory.Integral.Average.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.Topology.MetricSpace.Equicontinuity
 -- `Mathlib.MeasureTheory.Group.Integral` is imported privately: translation invariance of the

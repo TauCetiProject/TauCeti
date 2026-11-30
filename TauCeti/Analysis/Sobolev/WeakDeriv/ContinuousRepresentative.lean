@@ -75,13 +75,16 @@ private theorem HasWeakFDerivOn.exists_contDiffOn_one_ae_eq_ball
     (ContinuousLinearMap.lsmul ℝ ℝ).flip, mu] (phi n).normed mu
   let f' := fun n => (ball x r).indicator U ⋆[
     (ContinuousLinearMap.lsmul ℝ ℝ).flip, mu] (phi n).normed mu
+  have hu_loc : LocallyIntegrable ((ball x r).indicator u) mu :=
+    (hu.integrable_indicator isOpen_ball.measurableSet).locallyIntegrable
+  have hU_loc : LocallyIntegrable ((ball x r).indicator U) mu :=
+    (hU.integrable_indicator isOpen_ball.measurableSet).locallyIntegrable
   have hderiv : ∀ n y, y ∈ ball x (r / 2) → HasFDerivAt (f n) (f' n y) y := by
     intro n y hy
-    apply h.hasFDerivAt_indicator_convolution_normed
-      (memLp_one_iff_integrable.2 hu) (memLp_one_iff_integrable.2 hU) le_rfl le_rfl
-    apply closedBall_subset_ball'
-    have := mem_ball.1 hy
-    linarith [hsmall n]
+    simpa only [f, f', convolution_flip, TopologicalSpace.Opens.coe_mk] using
+      h.hasFDerivAt_normed_convolution_indicator (V := ⟨ball x r, isOpen_ball⟩) le_rfl
+        hu_loc hU_loc (phi n)
+        (closedBall_subset_ball' (by have := mem_ball.1 hy; linarith [hsmall n]))
   have hsub : closedBall x (r / 2) ⊆ ball x r := closedBall_subset_ball (half_lt_self hr)
   have hunif : TendstoUniformlyOn f' ((ball x r).indicator U) atTop (ball x (r / 2)) :=
     ContDiffBump.tendstoUniformlyOn_convolution_indicator_ball hr hUc hphi

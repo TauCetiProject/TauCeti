@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Basic
 
 /-!
 # Integrability and averages of uniformly elliptic coefficient fields

@@ -72,6 +72,8 @@ the set where convergence is measured.
   for bounded fields tested against integrable fields through a continuous bilinear map.
 * `TauCeti.tendsto_eLpNorm_normed_convolution_sub_restrict`: finite-`Lᵖ` convergence on a set
   from `Lᵖ` integrability on a positive thickening.
+* `TauCeti.tendsto_eLpNorm_normed_convolution_indicator_sub`: finite-`Lᵖ` convergence on `s ⊆ V`
+  of the mollifications of `V.indicator f` from `f ∈ Lᵖ(V)`.
 * `TauCeti.tendsto_lintegral_enorm_normed_convolution_sub`: for an integrable function these
   convolutions converge in `L¹`, written with lower Lebesgue integrals.
 * `TauCeti.tendsto_setLIntegral_enorm_normed_convolution_sub`: for a locally integrable function
@@ -164,23 +166,6 @@ theorem norm_normedBumpLp_le_one (hp : p ≠ ∞) (phi : ContDiffBump (0 : E)) :
     ‖normedBumpLp (F := F) hp phi mu‖ ≤ 1 := by
   exact norm_normedBumpAverageL_le_one (F := Lp F p mu) phi mu (mu.translateLp p)
     (Measure.continuous_translateLp hp)
-
-/-- Convolution with a normalized smooth bump does not increase the `Lᵖ` seminorm,
-for `1 ≤ p < ∞`. -/
-theorem eLpNorm_normed_convolution_le [CompleteSpace F] (hp : p ≠ ∞)
-    (phi : ContDiffBump (0 : E)) {f : E → F} (hf : MemLp f p mu) :
-    eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] f) p mu ≤ eLpNorm f p mu := by
-  have h := (normedBumpLp (F := F) hp phi mu).le_of_opNorm_le
-    (norm_normedBumpLp_le_one hp phi) (hf.toLp f)
-  have hn : ‖normedBumpLp hp phi mu (hf.toLp f)‖ ≤ ‖hf.toLp f‖ := by simpa using h
-  calc eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] f) p mu =
-      ‖normedBumpLp hp phi mu (hf.toLp f)‖ₑ := by
-        rw [Lp.eNorm_def]
-        exact eLpNorm_congr_ae (normedBumpLp_ae_eq_convolution hp phi hf).symm
-    _ ≤ ‖hf.toLp f‖ₑ := by simpa only [← ofReal_norm] using ENNReal.ofReal_le_ofReal hn
-    _ = eLpNorm f p mu := by
-        rw [Lp.eNorm_def]
-        exact eLpNorm_congr_ae hf.coeFn_toLp
 
 /-- **Smooth approximate identity in `Lᵖ`.** Let `phi i` be normalized smooth bumps centred at
 zero. If their outer radii tend to zero, then averaging any `f ∈ Lᵖ` against these bumps converges
@@ -363,6 +348,26 @@ theorem tendsto_lintegral_enorm_normed_convolution_sub [CompleteSpace F] {I : Ty
   simp_rw [eLpNorm_one_eq_lintegral_eNorm (hi _).aestronglyMeasurable] at h
   exact h
 
+/-- **Local `Lᵖ` convergence of zero-extended mollifications.** If `f ∈ Lᵖ(V)` for a
+null-measurable set `V` and `s ⊆ V`, then for `1 ≤ p < ∞` the mollifications of `V.indicator f`
+converge to `f` in `Lᵖ(s)` as the bump radii tend to zero. No measurability assumption on `s` is
+required. -/
+theorem tendsto_eLpNorm_normed_convolution_indicator_sub [CompleteSpace F] {I : Type*}
+    {l : Filter I} (hp : p ≠ ∞) {phi : I → ContDiffBump (0 : E)}
+    (hphi : Tendsto (fun i ↦ (phi i).rOut) l (nhds 0)) {f : E → F} {V s : Set E}
+    (hV : NullMeasurableSet V mu) (hsV : s ⊆ V) (hf : MemLp f p (mu.restrict V)) :
+    Tendsto (fun i ↦ eLpNorm ((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] V.indicator f - f) p
+      (mu.restrict s)) l (nhds 0) := by
+  have hfV : MemLp (V.indicator f) p mu := (memLp_indicator_iff_restrict hV).2 hf
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendsto_eLpNorm_normed_convolution_sub hp hphi hfV) (fun _ ↦ zero_le) fun i ↦ ?_
+  have heq : ((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] V.indicator f - f) =ᵐ[mu.restrict s]
+      ((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] V.indicator f - V.indicator f) := by
+    filter_upwards [(ae_restrict_mem₀ hV).filter_mono
+      (ae_mono (Measure.restrict_mono hsV le_rfl))] with x hx
+    simp only [Pi.sub_apply, indicator_of_mem hx]
+  exact (eLpNorm_congr_ae heq).trans_le (eLpNorm_mono_measure _ Measure.restrict_le_self)
+
 /-- Mollifications converge in `Lᵖ(s)`, for `1 ≤ p < ∞`, if the function belongs to `Lᵖ`
 on a fixed positive thickening of `s`. Neither compactness of `s` nor global local
 integrability is required. -/
@@ -373,34 +378,17 @@ theorem tendsto_eLpNorm_normed_convolution_sub_restrict [CompleteSpace F] {I : T
     (hf : MemLp f p (mu.restrict (thickening δ s))) :
     Tendsto (fun i ↦ eLpNorm ((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] f - f) p
       (mu.restrict s)) l (nhds 0) := by
-  -- Small bumps only see the function on this fixed neighborhood.
   set t := thickening δ s
-  have ht : MeasurableSet t := isOpen_thickening.measurableSet
-  have hfs : MemLp (t.indicator f) p mu :=
-    (memLp_indicator_iff_restrict ht.nullMeasurableSet).2 hf
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (tendsto_eLpNorm_normed_convolution_sub hp hphi hfs)
-    (.of_forall fun _ ↦ zero_le) ?_
+  refine (tendsto_eLpNorm_normed_convolution_indicator_sub hp hphi
+    isOpen_thickening.measurableSet.nullMeasurableSet (self_subset_thickening hδ s) hf).congr' ?_
   filter_upwards [hphi.eventually (gt_mem_nhds hδ)] with i hi
-  have heq : ((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] f - f) =ᵐ[mu.restrict s]
-      ((phi i).normed mu ⋆[lsmul ℝ ℝ, mu] t.indicator f - t.indicator f) := by
-    filter_upwards [(ae_restrict_mem isClosed_closure.measurableSet).filter_mono
-      (ae_mono (Measure.restrict_mono_set mu (subset_closure (s := s))))] with x hx
-    have hxt : x ∈ t := by
-      dsimp only [t]
-      rw [← thickening_closure]
-      exact self_subset_thickening hδ (closure s) hx
-    simp only [Pi.sub_apply]
-    rw [indicator_of_mem hxt]
-    refine congrArg (· - f x) (convolution_indicator_eq_of_forall_sub_mem _ fun y hy ↦ ?_).symm
-    rw [(phi i).support_normed_eq, mem_ball_zero_iff] at hy
-    dsimp only [t]
-    rw [← thickening_closure]
-    apply mem_thickening_iff.mpr
-    refine ⟨x, hx, ?_⟩
-    rw [dist_eq_norm, sub_sub_cancel_left, norm_neg]
-    exact hy.trans hi
-  exact (eLpNorm_congr_ae heq).trans_le (eLpNorm_mono_measure _ Measure.restrict_le_self)
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [(ae_restrict_mem isClosed_closure.measurableSet).filter_mono
+    (ae_mono (Measure.restrict_mono_set mu (subset_closure (s := s))))] with x hx
+  have hball : ball x (phi i).rOut ⊆ t :=
+    (ball_subset_ball hi.le).trans ((ball_subset_thickening hx δ).trans thickening_closure.subset)
+  exact congrArg (· - f x)
+    ((phi i).normed_convolution_eq_of_eqOn fun _ hy => Set.indicator_of_mem (hball hy) _)
 
 /-- **Mollification converges in `L¹_loc`.** For a locally integrable `f` and normalized smooth
 bumps `phi i` centred at zero whose outer radii tend to zero, the classical convolutions

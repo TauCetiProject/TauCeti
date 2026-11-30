@@ -26,12 +26,12 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
 -- inequality, and the constant identity `ENNReal.ofReal_mul_inv_two_rpow_div_mul_two_mul` inside
 -- the proofs of the strong-type inequalities.
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
--- `TauCeti.MeasureTheory.Integral.Average` is imported privately: its change of variables for
+-- `TauCeti.MeasureTheory.Integral.Average.Basic` is imported privately: its change of variables for
 -- averages, `TauCeti.setLAverage_comp_preimage_of_map_eq_smul`, is used only inside the proofs of
 -- the translation and dilation invariance of the maximal function, and
 -- `TauCeti.setLAverage_smul_measure` only inside the proof of
 -- `TauCeti.maximalFunction_smul_measure`.
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Basic
 -- `TauCeti.Analysis.Normed.Module.Ball` is imported privately: it supplies
 -- `TauCeti.preimage_smul_ball_smul_norm` inside the proof of the dilation invariance.
 import TauCeti.Analysis.Normed.Module.Ball

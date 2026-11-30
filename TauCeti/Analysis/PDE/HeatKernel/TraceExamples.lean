@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.MeasureTheory.Function.Sign
+import TauCeti.MeasureTheory.Function.Sign.Basic
 
 /-!
 # Uniform attainment of the initial datum by the heat flow: examples

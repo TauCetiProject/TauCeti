@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.Rademacher
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.Calculus.Deriv.Abs
 import TauCeti.Analysis.Calculus.LineDeriv.Measurable
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 
@@ -49,6 +50,7 @@ reduced to the real case by testing the identity against continuous linear funct
   the weak derivative.
 * `IsLocallyConstant.hasWeakFDerivOn_zero`: a function locally constant on `Ω` has weak derivative
   zero there.
+* `TauCeti.hasWeakFDerivOn_abs`: `|x|` on `ℝ` has weak derivative `(SignType.sign x : ℝ) • id`.
 
 ## References
 
@@ -155,5 +157,17 @@ theorem _root_.IsLocallyConstant.hasWeakFDerivOn_zero [CompleteSpace F]
         simp [hy, hz]⟩
   exact hLip.hasWeakFDerivOn (ae_of_all _ fun x hx =>
     (hasFDerivAt_const (u x) x).congr_of_eventuallyEq (hloc x hx))
+
+/-- The absolute value on `ℝ` has weak Fréchet derivative `x ↦ (SignType.sign x : ℝ) • id`. -/
+theorem hasWeakFDerivOn_abs :
+    HasWeakFDerivOn (volume : Measure ℝ) ⊤ (abs : ℝ → ℝ)
+      fun x => (SignType.sign x : ℝ) • ContinuousLinearMap.id ℝ ℝ := by
+  have hlip : LocallyLipschitzOn (⊤ : Opens ℝ) (abs : ℝ → ℝ) :=
+    (LipschitzWith.of_dist_le_mul (K := 1) fun x y => by
+      simpa [Real.dist_eq] using abs_abs_sub_abs_le x y).locallyLipschitz.locallyLipschitzOn
+  refine hlip.hasWeakFDerivOn ?_
+  have hne : ∀ᵐ x : ℝ ∂volume, x ≠ 0 := by rw [ae_iff]; simp
+  filter_upwards [hne] with x hx _
+  exact (hasFDerivAt_id x).abs hx
 
 end TauCeti
