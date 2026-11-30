@@ -34,19 +34,23 @@ computes `c_m` at each level:
   `c_m * (1 - ζ_m ^ p') = 1 - ζ_m`, so for `m > 1` the number `c_m` is `(1 - ζ_m) ^ (1 - σ_p⁻¹)`;
   this is how the extra norm loses information when `p ∤ m`, and it can make an individual `c_m` a
   root of unity;
-* `c_1 = p` for `p` prime, and `c_2 = 1` for an odd prime `p`.
+* `c_1 = p` for `p` prime (when `Φ_p` is irreducible over `K`), and `c_2 = 1` for an odd prime `p`
+  (when `Φ_{2p}` is irreducible over `K`).
 
-The family `(c_m)_m` satisfies the norm relations of an Euler system with Euler polynomial `1 - X`:
+When the relevant cyclotomic polynomials are irreducible over `K` (for instance `K = ℚ`), the
+family `(c_m)_m` satisfies the norm relations of an Euler system with Euler polynomial `1 - X`:
 
-* `N_{K(ζ_{mp})/K(ζ_m)}(c_{mp}) = c_m` for every `m ≥ 1` (and more generally
-  `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m` whenever `ℓ ∣ mp`);
+* `N_{K(ζ_{mp})/K(ζ_m)}(c_{mp}) = c_m` for every `m ≥ 1` (provided `Φ_{mp^2}` is irreducible over
+  `K`), and more generally `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m` whenever `ℓ ∣ mp` and `Φ_{mℓp}` is
+  irreducible over `K`;
 * `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) * σ_ℓ⁻¹(c_m) = c_m` for every prime `ℓ` coprime to `mp` (for
-  `mp > 1`, `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m / σ_ℓ⁻¹(c_m)`), including `m = 1`.
+  `mp > 1`, `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m / σ_ℓ⁻¹(c_m)`), including `m = 1`, provided
+  `Φ_{mℓp}` and `Φ_m` are irreducible over `K`.
 
-Under the same irreducibility, the norm of `c_m` down to `K` is `Φ_{mp}(1)`. In particular
-`N_{K(ζ_{p^k})/K}(c_{p^k}) = p` for every `k`, so when `K` has characteristic zero none of the
-numbers `c_{p^k}` is a root of unity: unlike the torsion numbers `(ζ⁻¹ - 1) / (ζ - 1) = -ζ⁻¹`, the
-family `c` is not torsion.
+When `Φ_{mp}` is irreducible over `K`, the norm of `c_m` down to `K` is `Φ_{mp}(1)`. In particular
+`N_{K(ζ_{p^k})/K}(c_{p^k}) = p` whenever `Φ_{p^{k+1}}` is irreducible over `K`, so when `K` has
+characteristic zero none of those numbers `c_{p^k}` is a root of unity: unlike the torsion numbers
+`(ζ⁻¹ - 1) / (ζ - 1) = -ζ⁻¹`, the family `c` is not torsion.
 
 ## Main definitions
 
@@ -55,26 +59,31 @@ family `c` is not torsion.
 ## Main results
 
 * `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_of_dvd`: `c_m = 1 - ζ_m` if
-  `p ∣ m`.
+  `p ∣ m` (when `Φ_{mp}` is irreducible over `K`).
 * `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_mul_one_sub_pow_of_not_dvd`:
-  `c_m * (1 - ζ_m ^ p') = 1 - ζ_m` if `p` is a prime not dividing `m`.
-* `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_one`: `c_1 = p`.
-* `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_two`: `c_2 = 1` for odd prime `p`.
+  `c_m * (1 - ζ_m ^ p') = 1 - ζ_m` if `p` is a prime not dividing `m` (when `Φ_{mp}` is irreducible
+  over `K`).
+* `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_one`: `c_1 = p` (for prime `p` with
+  `Φ_p` irreducible over `K`).
+* `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_two`: `c_2 = 1` for odd prime `p`
+  (with `Φ_{2p}` irreducible over `K`).
 * `TauCeti.CompatibleCyclotomicTower.extendedCyclotomicNumber_ne_zero`: `c_m ≠ 0` unless
   `m = p = 1`.
 * `TauCeti.CompatibleCyclotomicTower.norm_zeta_mul_sub_one`: Rubin's normalization
   `N(ζ_{mp} - 1) = (-1) ^ [K(ζ_{mp}) : K(ζ_m)] * c_m`.
 * `TauCeti.CompatibleCyclotomicTower.norm_extendedCyclotomicNumber`:
-  `N_{K(ζ_m)/K}(c_m) = Φ_{mp}(1)`.
+  `N_{K(ζ_m)/K}(c_m) = Φ_{mp}(1)` (when `Φ_{mp}` is irreducible over `K`).
 * `TauCeti.CompatibleCyclotomicTower.not_isOfFinOrder_extendedCyclotomicNumber_pow`: `c_{p^k}`
-  is not a root of unity.
+  is not a root of unity (when `CharZero K`, `p` is prime, and `Φ_{p^{k+1}}` is irreducible over
+  `K`).
 * `TauCeti.CompatibleCyclotomicTower.norm_extendedCyclotomicNumber_mul`:
-  `N_{K(ζ_{mp})/K(ζ_m)}(c_{mp}) = c_m`.
+  `N_{K(ζ_{mp})/K(ζ_m)}(c_{mp}) = c_m` (when `Φ_{mp^2}` is irreducible over `K`).
 * `TauCeti.CompatibleCyclotomicTower.norm_extendedCyclotomicNumber_mul_of_dvd`:
-  `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m` when `ℓ ∣ mp`.
+  `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m` when `ℓ ∣ mp` (and `Φ_{mℓp}` is irreducible over `K`).
 * `CompatibleCyclotomicTower.norm_extendedCyclotomicNumber_mul_autEquivPow_symm_inv_apply` and
   `CompatibleCyclotomicTower.norm_extendedCyclotomicNumber_mul_eq_div_autEquivPow_symm_inv_apply`:
-  the auxiliary-prime norm relation with the inverse arithmetic Frobenius when `ℓ` is prime to `mp`.
+  the auxiliary-prime norm relation with the inverse arithmetic Frobenius when `ℓ` is prime to `mp`
+  (and `Φ_{mℓp}`, `Φ_m` are irreducible over `K`).
 
 ## References
 
@@ -212,55 +221,68 @@ theorem extendedCyclotomicNumber_two [hp : Fact p.Prime] (hp2 : p ≠ 2)
     finrank_eq_one_iff.2 (T.field_two K), pow_one] at hnorm
   rw [hx, hnorm, map_one]
 
+section NormRelations
+
+variable {ℓ : ℕ} [NeZero ℓ]
+
+private local instance : Algebra (T.field K m) (T.field K (m * ℓ)) :=
+  T.fieldAlgebra K (dvd_mul_right m ℓ)
+
+private local instance : Algebra (T.field K (m * ℓ)) (T.field K (m * ℓ * p)) :=
+  T.fieldAlgebra K (dvd_mul_right (m * ℓ) p)
+
+private local instance : Algebra (T.field K m) (T.field K (m * p)) :=
+  T.fieldAlgebra K (dvd_mul_right m p)
+
+private local instance : Algebra (T.field K m) (T.field K (m * ℓ * p)) :=
+  T.fieldAlgebra K (dvd_mul_of_dvd_left (dvd_mul_right m ℓ) p)
+
+private local instance : Algebra (T.field K (m * p)) (T.field K (m * ℓ * p)) :=
+  T.fieldAlgebra K ⟨ℓ, (Nat.mul_right_comm m p ℓ).symm⟩
+
+private local instance : IsScalarTower (T.field K m) (T.field K (m * ℓ)) (T.field K (m * ℓ * p)) :=
+  IsScalarTower.of_algebraMap_eq' rfl
+
+private local instance : IsScalarTower (T.field K m) (T.field K (m * p)) (T.field K (m * ℓ * p)) :=
+  IsScalarTower.of_algebraMap_eq' rfl
+
+private local instance : IsScalarTower K (T.field K m) (T.field K (m * p)) :=
+  T.isScalarTower_fieldAlgebra K (dvd_mul_right m p)
+
+private local instance : IsScalarTower K (T.field K (m * p)) (T.field K (m * ℓ * p)) :=
+  T.isScalarTower_fieldAlgebra K ⟨ℓ, (Nat.mul_right_comm m p ℓ).symm⟩
+
+private local instance : IsCyclotomicExtension {m * p * ℓ} K (T.field K (m * ℓ * p)) := by
+  rw [Nat.mul_right_comm m p ℓ]; infer_instance
+
+private theorem algebraMap_zeta_mul_eq_pow :
+    algebraMap (T.field K (m * p)) (T.field K (m * ℓ * p)) (T.zeta K (m * p)) =
+      T.zeta K (m * ℓ * p) ^ ℓ := by
+  have hdiv : m * ℓ * p / (m * p) = ℓ := by
+    rw [Nat.mul_right_comm m ℓ p,
+      Nat.mul_div_cancel_left _ (Nat.mul_pos (NeZero.pos m) (NeZero.pos p))]
+  rw [T.algebraMap_zeta K ⟨ℓ, (Nat.mul_right_comm m p ℓ).symm⟩, hdiv]
+
 /-- **Auxiliary-prime norm relation when `ℓ ∣ mp`**: `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m`,
 provided `Φ_{mℓp}` is irreducible over `K`. This covers both the auxiliary-prime case `ℓ ∣ m` and
 the `p`-tower case `ℓ = p`. -/
-theorem norm_extendedCyclotomicNumber_mul_of_dvd {ℓ : ℕ} [NeZero ℓ]
+theorem norm_extendedCyclotomicNumber_mul_of_dvd
     (hirr : Irreducible (cyclotomic (m * ℓ * p) K)) (h : ℓ ∣ m * p) :
     letI := T.fieldAlgebra K (dvd_mul_right m ℓ)
     Algebra.norm (T.field K m) (T.extendedCyclotomicNumber K p (m * ℓ)) =
       T.extendedCyclotomicNumber K p m := by
-  have hmul : m * p * ℓ = m * ℓ * p := Nat.mul_right_comm m p ℓ
-  let _ : Algebra (T.field K m) (T.field K (m * ℓ)) := T.fieldAlgebra K (dvd_mul_right m ℓ)
-  let _ : Algebra (T.field K (m * ℓ)) (T.field K (m * ℓ * p)) :=
-    T.fieldAlgebra K (dvd_mul_right (m * ℓ) p)
-  let _ : Algebra (T.field K m) (T.field K (m * p)) := T.fieldAlgebra K (dvd_mul_right m p)
-  let _ : Algebra (T.field K m) (T.field K (m * ℓ * p)) :=
-    T.fieldAlgebra K (dvd_mul_of_dvd_left (dvd_mul_right m ℓ) p)
-  let _ : Algebra (T.field K (m * p)) (T.field K (m * ℓ * p)) :=
-    T.fieldAlgebra K ⟨ℓ, hmul.symm⟩
-  have _ : IsScalarTower (T.field K m) (T.field K (m * ℓ)) (T.field K (m * ℓ * p)) :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  have _ : IsScalarTower (T.field K m) (T.field K (m * p)) (T.field K (m * ℓ * p)) :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  have _ : IsScalarTower K (T.field K (m * p)) (T.field K (m * ℓ * p)) :=
-    T.isScalarTower_fieldAlgebra K ⟨ℓ, hmul.symm⟩
-  have _ : IsCyclotomicExtension {(m * p) * ℓ} K (T.field K (m * ℓ * p)) := by
-    rw [hmul]; infer_instance
   have hζ : IsPrimitiveRoot (T.zeta K (m * ℓ * p)) (m * p * ℓ) := by
-    rw [hmul]; exact T.isPrimitiveRoot_zeta K (m * ℓ * p)
-  have hirr' : Irreducible (cyclotomic (m * p * ℓ) K) := by rw [hmul]; exact hirr
-  have hdiv : m * ℓ * p / (m * p) = ℓ := by
-    rw [hmul.symm, Nat.mul_div_cancel_left _ (Nat.mul_pos (NeZero.pos m) (NeZero.pos p))]
-  have hη : algebraMap (T.field K (m * p)) (T.field K (m * ℓ * p)) (T.zeta K (m * p)) =
-      T.zeta K (m * ℓ * p) ^ ℓ := by
-    rw [T.algebraMap_zeta K, hdiv]
+    rw [Nat.mul_right_comm m p ℓ]; exact T.isPrimitiveRoot_zeta K (m * ℓ * p)
+  have hirr' : Irreducible (cyclotomic (m * p * ℓ) K) := by
+    rw [Nat.mul_right_comm m p ℓ]; exact hirr
   simpa only [extendedCyclotomicNumber_def] using hζ.norm_norm_one_sub_of_dvd
     (M := T.field K (m * p)) (N := T.field K (m * ℓ * p))
-    (K := T.field K m) (L := T.field K (m * ℓ)) hirr' hη h
-
-/-- **Tower norm relation for `c`**: `N_{K(ζ_{mp})/K(ζ_m)}(c_{mp}) = c_m` for every `m ≥ 1`,
-provided `Φ_{mp^2}` is irreducible over `K`. -/
-theorem norm_extendedCyclotomicNumber_mul (hirr : Irreducible (cyclotomic (m * p * p) K)) :
-    letI := T.fieldAlgebra K (dvd_mul_right m p)
-    Algebra.norm (T.field K m) (T.extendedCyclotomicNumber K p (m * p)) =
-      T.extendedCyclotomicNumber K p m :=
-  T.norm_extendedCyclotomicNumber_mul_of_dvd K m hirr (dvd_mul_left p m)
+    (K := T.field K m) (L := T.field K (m * ℓ)) hirr' (T.algebraMap_zeta_mul_eq_pow K m) h
 
 /-- **Auxiliary-prime norm relation for `c` when `ℓ` is prime to `mp`**:
 `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) * σ_ℓ⁻¹(c_m) = c_m`, where `σ_ℓ⁻¹` is the inverse arithmetic
 Frobenius on `K(ζ_m)` (`ζ_m ↦ ζ_m ^ ℓ⁻¹`). Holds at `m = 1` as well. -/
-theorem norm_extendedCyclotomicNumber_mul_autEquivPow_symm_inv_apply {ℓ : ℕ} [Fact ℓ.Prime]
+theorem norm_extendedCyclotomicNumber_mul_autEquivPow_symm_inv_apply [Fact ℓ.Prime]
     (hirr : Irreducible (cyclotomic (m * ℓ * p) K)) (hirr_m : Irreducible (cyclotomic m K))
     (hcop : ℓ.Coprime (m * p)) :
     letI := T.fieldAlgebra K (dvd_mul_right m ℓ)
@@ -269,42 +291,19 @@ theorem norm_extendedCyclotomicNumber_mul_autEquivPow_symm_inv_apply {ℓ : ℕ}
           (ZMod.unitOfCoprime ℓ (hcop.coprime_dvd_right (dvd_mul_right m p)))⁻¹
           (T.extendedCyclotomicNumber K p m) =
       T.extendedCyclotomicNumber K p m := by
-  have hmul : m * p * ℓ = m * ℓ * p := Nat.mul_right_comm m p ℓ
-  let _ : Algebra (T.field K m) (T.field K (m * ℓ)) := T.fieldAlgebra K (dvd_mul_right m ℓ)
-  let _ : Algebra (T.field K (m * ℓ)) (T.field K (m * ℓ * p)) :=
-    T.fieldAlgebra K (dvd_mul_right (m * ℓ) p)
-  let _ : Algebra (T.field K m) (T.field K (m * p)) := T.fieldAlgebra K (dvd_mul_right m p)
-  let _ : Algebra (T.field K m) (T.field K (m * ℓ * p)) :=
-    T.fieldAlgebra K (dvd_mul_of_dvd_left (dvd_mul_right m ℓ) p)
-  let _ : Algebra (T.field K (m * p)) (T.field K (m * ℓ * p)) :=
-    T.fieldAlgebra K ⟨ℓ, hmul.symm⟩
-  have _ : IsScalarTower (T.field K m) (T.field K (m * ℓ)) (T.field K (m * ℓ * p)) :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  have _ : IsScalarTower (T.field K m) (T.field K (m * p)) (T.field K (m * ℓ * p)) :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  have _ : IsScalarTower K (T.field K m) (T.field K (m * p)) :=
-    T.isScalarTower_fieldAlgebra K (dvd_mul_right m p)
-  have _ : IsScalarTower K (T.field K (m * p)) (T.field K (m * ℓ * p)) :=
-    T.isScalarTower_fieldAlgebra K ⟨ℓ, hmul.symm⟩
-  have _ : IsCyclotomicExtension {(m * p) * ℓ} K (T.field K (m * ℓ * p)) := by
-    rw [hmul]; infer_instance
   have hζ : IsPrimitiveRoot (T.zeta K (m * ℓ * p)) (m * p * ℓ) := by
-    rw [hmul]; exact T.isPrimitiveRoot_zeta K (m * ℓ * p)
-  have hirr' : Irreducible (cyclotomic (m * p * ℓ) K) := by rw [hmul]; exact hirr
-  have hdiv : m * ℓ * p / (m * p) = ℓ := by
-    rw [hmul.symm, Nat.mul_div_cancel_left _ (Nat.mul_pos (NeZero.pos m) (NeZero.pos p))]
-  have hη : algebraMap (T.field K (m * p)) (T.field K (m * ℓ * p)) (T.zeta K (m * p)) =
-      T.zeta K (m * ℓ * p) ^ ℓ := by
-    rw [T.algebraMap_zeta K, hdiv]
+    rw [Nat.mul_right_comm m p ℓ]; exact T.isPrimitiveRoot_zeta K (m * ℓ * p)
+  have hirr' : Irreducible (cyclotomic (m * p * ℓ) K) := by
+    rw [Nat.mul_right_comm m p ℓ]; exact hirr
   simpa only [extendedCyclotomicNumber_def] using
     hζ.norm_norm_one_sub_mul_autEquivPow_symm_inv_apply
       (M := T.field K (m * p)) (N := T.field K (m * ℓ * p))
-      (K := T.field K m) (L := T.field K (m * ℓ)) hirr' hη hirr_m (dvd_mul_right m p) hcop
+      (K := T.field K m) (L := T.field K (m * ℓ)) hirr' (T.algebraMap_zeta_mul_eq_pow K m)
+      hirr_m (dvd_mul_right m p) hcop
 
 /-- **Auxiliary-prime norm relation for `c` as a quotient**: for `mp > 1` and a prime `ℓ`
 coprime to `mp`, `N_{K(ζ_{mℓ})/K(ζ_m)}(c_{mℓ}) = c_m / σ_ℓ⁻¹(c_m)`. -/
-theorem norm_extendedCyclotomicNumber_mul_eq_div_autEquivPow_symm_inv_apply
-    {ℓ : ℕ} [Fact ℓ.Prime]
+theorem norm_extendedCyclotomicNumber_mul_eq_div_autEquivPow_symm_inv_apply [Fact ℓ.Prime]
     (hirr : Irreducible (cyclotomic (m * ℓ * p) K)) (hirr_m : Irreducible (cyclotomic m K))
     (hcop : ℓ.Coprime (m * p)) (hmp : 1 < m * p) :
     letI := T.fieldAlgebra K (dvd_mul_right m ℓ)
@@ -316,6 +315,16 @@ theorem norm_extendedCyclotomicNumber_mul_eq_div_autEquivPow_symm_inv_apply
   refine eq_div_of_mul_eq ?_
     (T.norm_extendedCyclotomicNumber_mul_autEquivPow_symm_inv_apply K m hirr hirr_m hcop)
   exact (_root_.map_ne_zero _).2 (T.extendedCyclotomicNumber_ne_zero K p m hmp.ne')
+
+end NormRelations
+
+/-- **Tower norm relation for `c`**: `N_{K(ζ_{mp})/K(ζ_m)}(c_{mp}) = c_m` for every `m ≥ 1`,
+provided `Φ_{mp^2}` is irreducible over `K`. -/
+theorem norm_extendedCyclotomicNumber_mul (hirr : Irreducible (cyclotomic (m * p * p) K)) :
+    letI := T.fieldAlgebra K (dvd_mul_right m p)
+    Algebra.norm (T.field K m) (T.extendedCyclotomicNumber K p (m * p)) =
+      T.extendedCyclotomicNumber K p m :=
+  T.norm_extendedCyclotomicNumber_mul_of_dvd K m hirr (dvd_mul_left p m)
 
 end TauCeti.CompatibleCyclotomicTower
 
