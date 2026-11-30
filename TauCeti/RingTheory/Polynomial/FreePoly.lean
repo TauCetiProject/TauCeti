@@ -29,6 +29,7 @@ of Mathlib's `Polynomial.freeMonic`.
   `Polynomial.leadingCoeff_freePoly`, `Polynomial.map_map_freePoly`,
   `Polynomial.map_rename_rev_freePoly`, `Polynomial.map_freePoly_eq_iff`,
   `Polynomial.map_algHom_freePoly_eq_iff`, `Polynomial.map_aeval_freePoly`,
+  `Polynomial.coeff_map_aeval_freePoly`, `Polynomial.coeff_map_aeval_freePoly_of_le`,
   `Polynomial.map_aeval_coeff_freePoly`: defining equation, coefficient, degree, base-change,
   reversal, and universal specialization lemmas for `Polynomial.freePoly`.
 -/
@@ -171,6 +172,25 @@ theorem map_aeval_freePoly {S : Type*} [CommSemiring S] [Algebra R S] (a : Fin (
     (freePoly R n).map (MvPolynomial.aeval (R := R) a).toRingHom =
       ∑ i : Fin (n + 1), C (a i) * X ^ (i : ℕ) := by
   simp [freePoly, Polynomial.map_sum]
+
+/-- The `k`-th coefficient of `Polynomial.freePoly R n` specialized at an arbitrary tuple
+`a : Fin (n + 1) → S` is `a ⟨k, _⟩` for `k ≤ n` and `0` otherwise. -/
+theorem coeff_map_aeval_freePoly {S : Type*} [CommSemiring S] [Algebra R S]
+    (a : Fin (n + 1) → S) (k : ℕ) :
+    ((freePoly R n).map (MvPolynomial.aeval (R := R) a).toRingHom).coeff k =
+      if hk : k ≤ n then a ⟨k, Nat.lt_succ_of_le hk⟩ else 0 := by
+  rw [coeff_map, coeff_freePoly]
+  split_ifs with hk
+  · simp
+  · exact map_zero _
+
+/-- For `k ≤ n`, the `k`-th coefficient of `Polynomial.freePoly R n` specialized at an arbitrary
+tuple `a : Fin (n + 1) → S` is `a ⟨k, _⟩`. -/
+theorem coeff_map_aeval_freePoly_of_le {S : Type*} [CommSemiring S] [Algebra R S]
+    (a : Fin (n + 1) → S) {k : ℕ} (hk : k ≤ n) :
+    ((freePoly R n).map (MvPolynomial.aeval (R := R) a).toRingHom).coeff k =
+      a ⟨k, Nat.lt_succ_of_le hk⟩ := by
+  rw [coeff_map_aeval_freePoly, dite_eq_left hk]
 
 /-- Specializing `Polynomial.freePoly R n` at the coefficients of a polynomial `p : S[X]` with
 `p.natDegree ≤ n` over an `R`-algebra `S` recovers `p`. -/

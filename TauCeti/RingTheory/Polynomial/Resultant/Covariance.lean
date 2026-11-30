@@ -118,8 +118,8 @@ theorem formDiscr_homogSubst (p : R[X]) (n : ℕ) (M : Matrix (Fin 2) (Fin 2) R)
   let P : U[X] := (freePoly ℤ n).map MvPolynomial.C
   have hcoeff (i : ℕ) (hi : i ≤ n) : (P.map φ).coeff i = p.coeff i := by
     simp only [P, Polynomial.map_map]
-    rw [MvPolynomial.eval₂Hom_comp_C, coeff_map, coeff_freePoly_of_le hi]
-    exact MvPolynomial.aeval_X _ _
+    rw [MvPolynomial.eval₂Hom_comp_C]
+    exact coeff_map_aeval_freePoly_of_le _ hi
   have hsub : (P.map φ).homogSubst n M = p.homogSubst n M := homogSubst_congr hcoeff M
   have hM : A.map φ = M := by
     ext i j
@@ -138,9 +138,8 @@ discriminant, with no condition on the affine degree. This is covariance for the
 theorem formDiscr_reflect (n : ℕ) (G : R[X]) : (G.reflect n).formDiscr n = G.formDiscr n := by
   let q := (freePoly ℤ n).map
     (MvPolynomial.aeval fun i : Fin (n + 1) ↦ G.coeff i).toRingHom
-  have hcoeff (i : ℕ) (hi : i ≤ n) : q.coeff i = G.coeff i := by
-    rw [coeff_map, coeff_freePoly_of_le hi]
-    exact MvPolynomial.aeval_X _ _
+  have hcoeff (i : ℕ) (hi : i ≤ n) : q.coeff i = G.coeff i :=
+    coeff_map_aeval_freePoly_of_le _ hi
   have hdeg : q.natDegree ≤ n :=
     natDegree_map_le.trans natDegree_freePoly.le
   have hsub : q.homogSubst n !![0, 1; 1, 0] = q.reflect n := by

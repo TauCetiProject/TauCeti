@@ -123,7 +123,7 @@ private theorem tschirnhausToDepressed_tschirnhausNegBarycenter {R : Type*} [Com
     tschirnhausToDepressed R m (tschirnhausNegBarycenter hmu) = Polynomial.X := by
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact Subsingleton.elim _ _
-  have hm : m - 1 < m := hmu.sub_one_lt_natCast
+  have hm : m - 1 < m := Nat.sub_one_lt hmu.neZero_natCast.ne
   rw [tschirnhausNegBarycenter, dite_eq_left hm, map_smul, tschirnhausToDepressed_X_mk_sub_one hm,
     ← smul_mul_assoc]
   have hum : (↑hmu.unit⁻¹ : R) • (m : (MvPolynomial (Fin (m - 1)) R)[X]) = 1 := by
@@ -137,7 +137,7 @@ private theorem map_tschirnhausFromDepressed_comp_C_genericDepressed {R : Type*}
       tschirnhausCentered hmu := by
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact Subsingleton.elim _ _
-  have hm : m - 1 < m := hmu.sub_one_lt_natCast
+  have hm : m - 1 < m := Nat.sub_one_lt hmu.neZero_natCast.ne
   have hP₀_eq : tschirnhausCentered hmu =
       taylor (-tschirnhausNegBarycenter hmu) (freeMonic R m) := by
     simp [tschirnhausCentered, taylor_apply, sub_eq_add_neg]
@@ -158,8 +158,8 @@ private theorem map_tschirnhausFromDepressed_comp_C_genericDepressed {R : Type*}
               MvPolynomial.C (↑hmu.unit⁻¹ : R)) := by rw [hm_mul, mul_one]
         _ = MvPolynomial.C (↑hmu.unit⁻¹ : R) := by rw [← mul_assoc, hmu'.val_inv_mul, one_mul]
     have hfn : (freeMonic R m).nextCoeff = MvPolynomial.X ⟨m - 1, hm⟩ := by
-      rw [nextCoeff_of_natDegree_pos (by rw [natDegree_freeMonic]; omega), natDegree_freeMonic,
-        coeff_freeMonic, dite_eq_left hm]
+      rw [nextCoeff_of_natDegree_pos (by rw [natDegree_freeMonic]; omega), natDegree_freeMonic]
+      exact coeff_freeMonic_fin ⟨m - 1, hm⟩
     have hr : -tschirnhausNegBarycenter hmu =
         -(↑hmu'.unit⁻¹ : MvPolynomial (Fin m) R) * (freeMonic R m).nextCoeff := by
       rw [tschirnhausNegBarycenter, dite_eq_left hm, Algebra.smul_def, MvPolynomial.algebraMap_eq,
@@ -224,7 +224,7 @@ private theorem tschirnhausFromDepressed_comp_tschirnhausToDepressed {R : Type*}
       ← sub_eq_add_neg] at htay
     exact htay
   have hcoeff := congrArg (fun p : (MvPolynomial (Fin m) R)[X] ↦ p.coeff k) hcomp
-  rw [Polynomial.map_map, Polynomial.coeff_map, coeff_freeMonic, dite_eq_left k.isLt] at hcoeff
+  rw [Polynomial.map_map, Polynomial.coeff_map, coeff_freeMonic_fin] at hcoeff
   simpa using hcoeff
 
 /-- When `(m : R)` is invertible, centering `Polynomial.freeMonic R m` by its root barycenter
@@ -263,7 +263,6 @@ theorem map_tschirnhausAlgEquiv_freeMonic {R : Type*} [CommRing R] {m : ℕ}
 
 /-- `TauCeti.tschirnhausAlgEquiv` maps `X k` to the `k`-th coefficient of the shifted generic
 depressed polynomial `((genericDepressed R m).map C).comp (X + C X)`. -/
-@[simp]
 theorem tschirnhausAlgEquiv_X {R : Type*} [CommRing R] {m : ℕ} (hmu : IsUnit (m : R))
     (k : Fin m) :
     tschirnhausAlgEquiv hmu (MvPolynomial.X k) =
@@ -271,13 +270,13 @@ theorem tschirnhausAlgEquiv_X {R : Type*} [CommRing R] {m : ℕ} (hmu : IsUnit (
         (Polynomial.X + Polynomial.C Polynomial.X)).coeff k := by
   have h := congrArg (fun p : (MvPolynomial (Fin (m - 1)) R)[X][X] ↦ p.coeff k)
     (map_tschirnhausAlgEquiv_freeMonic hmu)
-  rw [Polynomial.coeff_map, coeff_freeMonic, dite_eq_left k.isLt] at h
+  rw [Polynomial.coeff_map, coeff_freeMonic_fin] at h
   simpa only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
     AlgEquiv.coe_toRingEquiv] using h
 
 /-- `TauCeti.tschirnhausAlgEquiv` maps the subleading coefficient variable `X ⟨m - 1, hm⟩` to
 `m * Polynomial.X`. -/
-@[simp high]
+@[simp]
 theorem tschirnhausAlgEquiv_X_mk_sub_one {R : Type*} [CommRing R] {m : ℕ} (hmu : IsUnit (m : R))
     (hm : m - 1 < m) :
     tschirnhausAlgEquiv hmu (MvPolynomial.X ⟨m - 1, hm⟩) =
@@ -308,7 +307,6 @@ theorem map_tschirnhausAlgEquiv_symm_comp_C_genericDepressed {R : Type*} [CommRi
 /-- The inverse of `TauCeti.tschirnhausAlgEquiv` maps `Polynomial.C (MvPolynomial.X i)` to the
 `(m - 2 - i)`-nd coefficient of `Polynomial.freeMonic R m` centered at
 `Polynomial.X - C ((tschirnhausAlgEquiv hmu).symm X)`. -/
-@[simp]
 theorem tschirnhausAlgEquiv_symm_C_X {R : Type*} [CommRing R] {m : ℕ} (hmu : IsUnit (m : R))
     (i : Fin (m - 1)) :
     (tschirnhausAlgEquiv hmu).symm (Polynomial.C (MvPolynomial.X i)) =

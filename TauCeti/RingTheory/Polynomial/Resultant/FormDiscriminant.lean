@@ -249,9 +249,8 @@ theorem formDiscr_C_mul (n : ℕ) (c : R) (G : R[X]) :
       (freePoly ℤ n).map (MvPolynomial.aeval a).toRingHom := by
     rw [map_map, hψC]
   have hcoeff (i : ℕ) (hi : i ≤ n) :
-      G.coeff i = ((freePoly ℤ n).map (MvPolynomial.aeval a).toRingHom).coeff i := by
-    rw [coeff_map, coeff_freePoly_of_le hi]
-    simp [a]
+      G.coeff i = ((freePoly ℤ n).map (MvPolynomial.aeval a).toRingHom).coeff i :=
+    (coeff_map_aeval_freePoly_of_le a hi).symm
   have hG : G.formDiscr n = (((freePoly ℤ n).map C).map ψ).formDiscr n :=
     formDiscr_congr fun i hi ↦ by rw [hmap]; exact hcoeff i hi
   have hCG : (C c * G).formDiscr n =

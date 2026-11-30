@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Prime
 import TauCeti.Algebra.MvPolynomial.AevalConstX
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.RingTheory.Localization.Defs
-import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.Quotient.Regular
 import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
 import TauCeti.RingTheory.Polynomial.Resultant.GenericDepressed.Tschirnhaus
 
@@ -103,6 +103,19 @@ invertible, in particular over a field of characteristic `0`, the discriminant o
 theorem depressedDiscr_prime {R : Type*} [CommRing R] [IsDomain R] {m : ℕ} (h2 : (2 : R) ≠ 0)
     (hm : IsUnit (m : R)) (hm2 : 2 ≤ m) : Prime (depressedDiscr R m) :=
   (prime_depressedDiscr_iff_of_isUnit hm2 hm).mpr h2
+
+/-- Specializing the `X`-variable `⟨m - 3, _⟩` of `genericDepressed A m` (`3 ≤ m`) to
+`Polynomial.X` and all other variables to `0` produces `X ^ m + C X * X` over `A[X]`. -/
+private theorem map_aeval_single_X_genericDepressed (A : Type*) [CommSemiring A] {m : ℕ}
+    (hm : 3 ≤ m) :
+    (genericDepressed A m).map
+        (MvPolynomial.aeval fun j : Fin (m - 1) ↦
+          if j = ⟨m - 3, by omega⟩ then (Polynomial.X : A[X]) else 0).toRingHom =
+      Polynomial.X ^ m + Polynomial.C (Polynomial.X : A[X]) * Polynomial.X := by
+  rw [map_aeval_genericDepressed,
+    Finset.sum_eq_single ⟨m - 3, by omega⟩
+      (fun j _ hj ↦ by simp [hj]) (by simp)]
+  simp [show m - 2 - (m - 3) = 1 by omega]
 
 /-- Over a quotient `R₀ = R ⧸ Ideal.span {(m : R)}` with `3 ≤ m`, `depressedDiscr R₀ m` has a
 unit coefficient and is therefore regular in `MvPolynomial (Fin (m - 1)) R₀`. -/

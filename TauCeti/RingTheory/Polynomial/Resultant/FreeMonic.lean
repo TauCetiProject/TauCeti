@@ -7,35 +7,34 @@ module
 
 public import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Basic
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Vieta
+public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 import TauCeti.LinearAlgebra.Matrix.LeibnizPart
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
+import TauCeti.RingTheory.Polynomial.Resultant.WeightedHomogeneous
 import TauCeti.RingTheory.Polynomial.UniversalFactorizationRing
-import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
 # The discriminant of the generic monic polynomial
 
 Mathlib's `Polynomial.freeMonic R n` is the generic monic polynomial
-`Xⁿ + cₙ₋₁ Xⁿ⁻¹ + ⋯ + c₀` of formal degree `n` over `R[c₀, …, cₙ₋₁]`. Substituting for `cᵢ` the
-elementary symmetric polynomial `eₙ₋ᵢ` of `n` new variables turns it into `∏ j, (X + X j)`
-(`Polynomial.map_aeval_esymm_freeMonic`, in `TauCeti.RingTheory.Polynomial.Vieta`), whose
-discriminant is the square of the Vandermonde product of the variables. By the fundamental theorem
-of symmetric polynomials this substitution is an isomorphism onto the symmetric polynomials, and
-when `R` is an integral domain with `(2 : R) ≠ 0` and `2 ≤ n` the squared Vandermonde product is
-prime there (`MvPolynomial.prime_vandermonde_sq`). Hence, over an integral domain `R` with
-`(2 : R) ≠ 0` and `2 ≤ n`, the discriminant of the generic monic polynomial of formal degree `n`
+`Xⁿ + cₙ₋₁ Xⁿ⁻¹ + ⋯ + c₀` of formal degree `n` over `R[c₀, …, cₙ₋₁]`.
+Using `MvPolynomial.vietaAlgHom R m` embeds `MvPolynomial (Fin m) R` onto the symmetric
+polynomials in `m` root variables, factoring `Polynomial.freeMonic R m` into `∏ j, (X - X j)`
+(`MvPolynomial.map_vietaAlgHom_freeMonic`, in
+`TauCeti.RingTheory.Polynomial.UniversalFactorizationRing`) and mapping
+`(Polynomial.freeMonic R m).discr` to the square of the Vandermonde alternant
+(`MvPolynomial.vietaAlgHom_discr_freeMonic`), and via `MvPolynomial.vietaAlgEquiv R m` to the
+bundled squared Vandermonde product (`MvPolynomial.vietaAlgEquiv_discr_freeMonic`). When `R` is an
+integral domain with `(2 : R) ≠ 0` and `2 ≤ n` the squared Vandermonde product is prime among
+symmetric polynomials (`MvPolynomial.prime_vandermonde_sq`), so `(Polynomial.freeMonic R n).discr`
 is prime (`Polynomial.prime_discr_freeMonic`).
 
-Using `MvPolynomial.vietaAlgHom R m` directly embeds `MvPolynomial (Fin m) R` onto the symmetric
-polynomials in `m` root variables, factoring `Polynomial.freeMonic R m` into `∏ j, (X - X j)`
-(`MvPolynomial.map_vietaAlgHom_freeMonic`, in `TauCeti.RingTheory.MvPolynomial.Symmetric.Vieta`)
-and mapping `(Polynomial.freeMonic R m).discr` to the square of the Vandermonde alternant
-(`MvPolynomial.vietaAlgHom_discr_freeMonic`). When `(2 : R) = 0`, the Vandermonde alternant is
-symmetric and descends to a square root of `(Polynomial.freeMonic R m).discr` in every formal
-degree `m` (`Polynomial.isSquare_discr_freeMonic_of_two_eq_zero`), giving the full characterization
+When `(2 : R) = 0`, the Vandermonde alternant is symmetric and descends to a square root of
+`(Polynomial.freeMonic R m).discr` in every formal degree `m`
+(`Polynomial.isSquare_discr_freeMonic_of_two_eq_zero`), giving the full characterization
 `Prime (freeMonic R m).discr ↔ (2 : R) ≠ 0` for `2 ≤ m` over an integral domain
 (`Polynomial.prime_discr_freeMonic_iff`).
 
@@ -45,22 +44,29 @@ discriminant `c₁ ^ 2 - 4 c₀` of `X ^ 2 + c₁ X + c₀` is the square `c₁ 
 The even and odd parts of the Vandermonde determinant also show that the discriminant of
 every monic polynomial is a square modulo four. This uses Stickelberger's argument as
 formalized in `TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger`: the permanent and
-the product of the two parts descend to the coefficients via Mathlib's
-`MvPolynomial.esymmAlgEquiv`.
+the product of the two parts descend to the coefficients via `MvPolynomial.vietaAlgEquiv`.
+
+With variable `X i` carrying weight `m - i`, `(Polynomial.freeMonic R m).discr` is weighted
+homogeneous of weight `m * (m - 1)` (`Polynomial.isWeightedHomogeneous_discr_freeMonic`).
 
 ## Main results
 
-* `Polynomial.prime_discr_freeMonic`: over an integral domain `R` with `(2 : R) ≠ 0` and `2 ≤ n`,
-  `(Polynomial.freeMonic R n).discr` is prime.
 * `MvPolynomial.vietaAlgHom_discr_freeMonic`: `MvPolynomial.vietaAlgHom` sends
   `(Polynomial.freeMonic R m).discr` to the square of the Vandermonde alternant.
+* `MvPolynomial.vietaAlgEquiv_discr_freeMonic`,
+  `MvPolynomial.vietaAlgEquiv_symm_vandermonde_sq`: forward and inverse simp rules between
+  `(Polynomial.freeMonic R m).discr` and the bundled squared Vandermonde product under
+  `MvPolynomial.vietaAlgEquiv`.
+* `Polynomial.prime_discr_freeMonic`: over an integral domain `R` with `(2 : R) ≠ 0` and `2 ≤ n`,
+  `(Polynomial.freeMonic R n).discr` is prime.
 * `Polynomial.isSquare_discr_freeMonic_of_two_eq_zero`: over any commutative ring `R` with
   `(2 : R) = 0`, `(Polynomial.freeMonic R m).discr` is a square in every formal degree `m`.
 * `Polynomial.prime_discr_freeMonic_iff`: over an integral domain `R` with `2 ≤ m`,
   `Prime (Polynomial.freeMonic R m).discr ↔ (2 : R) ≠ 0`.
 * `Polynomial.Monic.exists_discr_eq_sq_sub_four_mul`: the discriminant of a monic polynomial
   is a square modulo four.
-
+* `Polynomial.isWeightedHomogeneous_discr_freeMonic`: `(Polynomial.freeMonic R m).discr` is
+  weighted homogeneous of weight `m * (m - 1)` for weights `i ↦ m - i`.
 -/
 
 public section
@@ -71,51 +77,48 @@ namespace Polynomial
 
 variable {R : Type*} [CommRing R]
 
--- The substitution `cᵢ ↦ eₙ₋ᵢ` is an isomorphism onto the symmetric polynomials.
-private noncomputable def freeMonicSymmetricEquiv (R : Type*) [CommRing R] (n : ℕ) :
-    MvPolynomial (Fin n) R ≃ₐ[R] symmetricSubalgebra (Fin n) R :=
-  (renameEquiv R Fin.revPerm).trans (esymmAlgEquiv (Fin n) R (Fintype.card_fin n))
+/-- Applying `MvPolynomial.vietaAlgHom` to `(Polynomial.freeMonic R m).discr` yields the square of
+the Vandermonde alternant `TauCeti.alternant (Fin m) R (fun j ↦ (j : ℕ))`. -/
+@[simp]
+theorem _root_.MvPolynomial.vietaAlgHom_discr_freeMonic (R : Type*) [CommRing R] (m : ℕ) :
+    vietaAlgHom R m (freeMonic R m).discr =
+      TauCeti.alternant (Fin m) R (fun j ↦ (j : ℕ)) ^ 2 := by
+  have h := congrArg Polynomial.discr (map_vietaAlgHom_freeMonic R m)
+  rw [(monic_freeMonic R m).discr_map, discr_prod_X_sub_C_eq_sq] at h
+  have h' : vietaAlgHom R m (freeMonic R m).discr =
+      (∏ i : Fin m, ∏ j ∈ Ioi i, (MvPolynomial.X i - MvPolynomial.X j :
+        MvPolynomial (Fin m) R)) ^ 2 := by
+    simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using h
+  exact h'.trans (TauCeti.alternant_fin_val_sq m).symm
 
-private theorem coe_freeMonicSymmetricEquiv_apply {n : ℕ} (p : MvPolynomial (Fin n) R) :
-    (freeMonicSymmetricEquiv R n p : MvPolynomial (Fin n) R) =
-      MvPolynomial.aeval (fun i : Fin n ↦ esymm (Fin n) R (n - i)) p := by
-  have he : (symmetricSubalgebra (Fin n) R).val.comp (freeMonicSymmetricEquiv R n).toAlgHom =
-      MvPolynomial.aeval fun i : Fin n ↦ esymm (Fin n) R (n - i) := by
-    refine MvPolynomial.algHom_ext fun i ↦ ?_
-    simp only [freeMonicSymmetricEquiv, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-      AlgEquiv.trans_apply, renameEquiv_apply, rename_X, Fin.revPerm_apply, esymmAlgEquiv_apply,
-      Subalgebra.coe_val, esymmAlgHom_apply, MvPolynomial.aeval_X, Fin.val_rev]
-    congr 1
-    have := i.isLt
-    omega
-  simpa only [AlgHom.comp_apply, Subalgebra.coe_val, AlgEquiv.coe_toAlgHom]
-    using DFunLike.congr_fun he p
+/-- `MvPolynomial.vietaAlgEquiv` sends `(Polynomial.freeMonic R m).discr` to the bundled squared
+Vandermonde product in `MvPolynomial.symmetricSubalgebra (Fin m) R`. -/
+@[simp]
+theorem _root_.MvPolynomial.vietaAlgEquiv_discr_freeMonic (R : Type*) [CommRing R] (m : ℕ) :
+    vietaAlgEquiv R m (freeMonic R m).discr =
+      ⟨(∏ i : Fin m, ∏ j ∈ Ioi i, (MvPolynomial.X j - MvPolynomial.X i)) ^ 2,
+        isSymmetric_vandermonde_sq⟩ := by
+  apply Subtype.ext
+  rw [coe_vietaAlgEquiv_apply, vietaAlgHom_discr_freeMonic,
+    TauCeti.alternant_fin_val_eq_vandermonde]
 
-private theorem coe_freeMonicSymmetricEquiv_discr (R : Type*) [CommRing R] (n : ℕ) :
-    (freeMonicSymmetricEquiv R n (freeMonic R n).discr : MvPolynomial (Fin n) R) =
-      (Matrix.vandermonde (MvPolynomial.X (R := R) (σ := Fin n))).det ^ 2 := by
-  rw [coe_freeMonicSymmetricEquiv_apply]
-  let φ := MvPolynomial.aeval (R := R) fun i : Fin n ↦ esymm (Fin n) R (n - i)
-  have hmap : ((freeMonic R n).map φ.toRingHom).discr = φ (freeMonic R n).discr :=
-    (monic_freeMonic R n).discr_map φ.toRingHom
-  rw [← hmap]
-  -- The roots of `∏ j, (X + X j)` are the `-X j`.
-  have hprod : (freeMonic R n).map φ.toRingHom =
-      ∏ j : Fin n, (X - C (-(MvPolynomial.X j : MvPolynomial (Fin n) R))) := by
-    rw [map_aeval_esymm_freeMonic]
-    simp
-  rw [hprod, discr_prod_X_sub_C_eq_sq, Matrix.det_vandermonde]
-  simp only [neg_sub_neg]
+/-- The inverse of `MvPolynomial.vietaAlgEquiv` sends the bundled squared Vandermonde product in
+`MvPolynomial.symmetricSubalgebra (Fin m) R` to `(Polynomial.freeMonic R m).discr`. -/
+@[simp]
+theorem _root_.MvPolynomial.vietaAlgEquiv_symm_vandermonde_sq (R : Type*) [CommRing R] (m : ℕ) :
+    (vietaAlgEquiv R m).symm
+        ⟨(∏ i : Fin m, ∏ j ∈ Ioi i, (MvPolynomial.X j - MvPolynomial.X i)) ^ 2,
+          isSymmetric_vandermonde_sq⟩ =
+      (freeMonic R m).discr :=
+  (vietaAlgEquiv R m).symm_apply_eq.mpr (vietaAlgEquiv_discr_freeMonic R m).symm
 
 /-- **The generic discriminant is prime.** Over a domain in which `2 ≠ 0`, the discriminant of the
 free monic polynomial `Xⁿ + cₙ₋₁ Xⁿ⁻¹ + ⋯ + c₀` of degree `n ≥ 2` is a prime element of
 `R[c₀, …, cₙ₋₁]`. -/
 theorem prime_discr_freeMonic [IsDomain R] (h2 : (2 : R) ≠ 0) {n : ℕ} (hn : 2 ≤ n) :
     Prime (freeMonic R n).discr := by
-  rw [← MulEquiv.prime_iff (freeMonicSymmetricEquiv R n)]
-  convert prime_vandermonde_sq h2 hn using 1
-  apply Subtype.ext
-  rw [coe_freeMonicSymmetricEquiv_discr, Matrix.det_vandermonde]
+  rw [← MulEquiv.prime_iff (vietaAlgEquiv R n), vietaAlgEquiv_discr_freeMonic]
+  exact prime_vandermonde_sq h2 hn
 
 private theorem exists_discr_freeMonic_eq_sq_sub_four_mul (R : Type*) [CommRing R] (n : ℕ) :
     ∃ s t : MvPolynomial (Fin n) R, (freeMonic R n).discr = s ^ 2 - 4 * t := by
@@ -131,10 +134,11 @@ private theorem exists_discr_freeMonic_eq_sq_sub_four_mul (R : Type*) [CommRing 
   have hT : (M.leibnizPart 1 * M.leibnizPart (-1)).IsSymmetric := fun σ ↦ by
     rw [map_mul, ← Matrix.leibnizPart_map, ← Matrix.leibnizPart_map, hM,
       Matrix.leibnizPart_one_mul_leibnizPart_neg_one_submatrix_left]
-  obtain ⟨s, hs⟩ := (freeMonicSymmetricEquiv R n).surjective ⟨_, hS⟩
-  obtain ⟨t, ht⟩ := (freeMonicSymmetricEquiv R n).surjective ⟨_, hT⟩
-  refine ⟨s, t, (freeMonicSymmetricEquiv R n).injective (Subtype.ext ?_)⟩
-  rw [coe_freeMonicSymmetricEquiv_discr]
+  obtain ⟨s, hs⟩ := (vietaAlgEquiv R n).surjective ⟨_, hS⟩
+  obtain ⟨t, ht⟩ := (vietaAlgEquiv R n).surjective ⟨_, hT⟩
+  refine ⟨s, t, (vietaAlgEquiv R n).injective (Subtype.ext ?_)⟩
+  rw [coe_vietaAlgEquiv_apply, vietaAlgHom_discr_freeMonic,
+    TauCeti.alternant_fin_val_eq_vandermonde, ← Matrix.det_vandermonde]
   have hfour : (↑(4 : symmetricSubalgebra (Fin n) R) : A) = 4 :=
     map_ofNat (symmetricSubalgebra (Fin n) R).val 4
   simpa [hs, ht, map_ofNat, hfour] using M.det_sq_eq_permanent_sq_sub_four_mul
@@ -154,22 +158,6 @@ theorem Monic.exists_discr_eq_sq_sub_four_mul {R : Type*} [CommRing R] {f : R[X]
       rw [(monic_freeMonic R _).discr_map, h]
       simp [map_ofNat]
 
-section FreeMonicPrime
-
-/-- Applying `MvPolynomial.vietaAlgHom` to `(Polynomial.freeMonic R m).discr` yields the square of
-the Vandermonde alternant `TauCeti.alternant (Fin m) R (fun j ↦ (j : ℕ))`. -/
-@[simp]
-theorem _root_.MvPolynomial.vietaAlgHom_discr_freeMonic (R : Type*) [CommRing R] (m : ℕ) :
-    vietaAlgHom R m (freeMonic R m).discr =
-      TauCeti.alternant (Fin m) R (fun j ↦ (j : ℕ)) ^ 2 := by
-  have h := congrArg Polynomial.discr (map_vietaAlgHom_freeMonic R m)
-  rw [(monic_freeMonic R m).discr_map, discr_prod_X_sub_C_eq_sq] at h
-  have h' : vietaAlgHom R m (freeMonic R m).discr =
-      (∏ i : Fin m, ∏ j ∈ Ioi i, (MvPolynomial.X i - MvPolynomial.X j :
-        MvPolynomial (Fin m) R)) ^ 2 := by
-    simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] using h
-  exact h'.trans (TauCeti.alternant_fin_val_sq m).symm
-
 /-- When `(2 : R) = 0`, the discriminant of `Polynomial.freeMonic R m` is a square in
 `MvPolynomial (Fin m) R`. -/
 theorem isSquare_discr_freeMonic_of_two_eq_zero {R : Type*} [CommRing R] (h2 : (2 : R) = 0)
@@ -188,6 +176,21 @@ theorem prime_discr_freeMonic_iff {R : Type*} [CommRing R] [IsDomain R] {m : ℕ
   ⟨fun hp h2 ↦ (isSquare_discr_freeMonic_of_two_eq_zero h2 m).not_prime hp,
     fun h2 ↦ prime_discr_freeMonic h2 hm⟩
 
-end FreeMonicPrime
+/-- The discriminant of `Polynomial.freeMonic R m` is weighted homogeneous of weight `m * (m - 1)`
+when the variable `X i` (the coefficient in degree `i`) is given weight `m - i`. -/
+theorem isWeightedHomogeneous_discr_freeMonic (R : Type*) [CommRing R] (m : ℕ) :
+    (freeMonic R m).discr.IsWeightedHomogeneous (fun i : Fin m ↦ m - (i : ℕ)) (m * (m - 1)) := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · rw [Subsingleton.elim (freeMonic R m).discr 0]
+    exact MvPolynomial.isWeightedHomogeneous_zero R _ _
+  let w : Fin m → ℕ := fun i ↦ m - (i : ℕ)
+  have h := isWeightedHomogeneous_discr (w := w) (p := freeMonic R m) fun i ↦ by
+    rw [natDegree_freeMonic, coeff_freeMonic]
+    split_ifs with hi him
+    · exact MvPolynomial.isWeightedHomogeneous_X R w ⟨i, hi⟩
+    · rw [him, Nat.sub_self]; exact MvPolynomial.isWeightedHomogeneous_one R w
+    · exact MvPolynomial.isWeightedHomogeneous_zero R w (m - i)
+  rw [natDegree_freeMonic] at h
+  exact h
 
 end Polynomial

@@ -20,9 +20,11 @@ and degree `m`, and for `0 < m` this means the coefficient of `Xᵐ⁻¹` vanish
 `aⱼ` is `MvPolynomial.X (j - 2)`, indexed by `Fin (m - 1)`, and carries the natural weight `j`
 (`TauCeti.depressedWeight`).
 
-Every monic polynomial of `natDegree` `m` with `nextCoeff = 0` is uniquely a specialization of
+Over any commutative `R`-algebra `S`, every monic polynomial of `natDegree` `m` with
+`nextCoeff = 0` is uniquely realized by an `R`-algebra homomorphism out of
 `TauCeti.genericDepressed R m`, as characterized by `Polynomial.Monic.map_genericDepressed_eq_iff`
-and `TauCeti.map_algHom_genericDepressed_eq_iff`.
+(for ring homomorphisms) and `TauCeti.map_algHom_genericDepressed_eq_iff` (uniquely among
+`R`-algebra homomorphisms).
 
 ## Main definitions
 
@@ -40,9 +42,8 @@ and `TauCeti.map_algHom_genericDepressed_eq_iff`.
   coefficient for `0 < m`, and `natDegree` / degree `m` when `R` is nontrivial).
 * `TauCeti.isWeightedHomogeneous_coeff_genericDepressed`: the `Xⁱ` coefficient of
   `genericDepressed R m` is weighted homogeneous of weight `m - i` for weights `j ↦ j + 2`.
-* `TauCeti.map_genericDepressed`, `TauCeti.map_aeval_genericDepressed`,
-  `TauCeti.map_aeval_single_X_genericDepressed`: base change, evaluation at an arbitrary tuple
-  `a : Fin (m - 1) → S`, and single-variable specialization to `X ^ m + C X * X`.
+* `TauCeti.map_genericDepressed`, `TauCeti.map_aeval_genericDepressed`: base change and
+  evaluation at an arbitrary tuple `a : Fin (m - 1) → S`.
 * `Polynomial.Monic.map_genericDepressed_eq_iff`,
   `Polynomial.Monic.map_aeval_genericDepressed`, `TauCeti.map_algHom_genericDepressed_eq_iff`:
   every monic polynomial of `natDegree` `m` with `nextCoeff = 0` is a specialization of the generic
@@ -84,7 +85,7 @@ theorem depressedWeight_apply (j : Fin (m - 1)) : depressedWeight m j = j + 2 :=
 variable {R m}
 
 /-- The coefficients of the generic depressed polynomial: `1` in degree `m`, the variable
-`aₘ₋ₖ = MvPolynomial.X (m - 2 - k)` in degree `k ≤ m - 2`, and `0` otherwise. -/
+`aₘ₋ₖ = MvPolynomial.X (m - 2 - k)` in degree `k + 2 ≤ m`, and `0` otherwise. -/
 theorem coeff_genericDepressed (k : ℕ) :
     (genericDepressed R m).coeff k =
       if k = m then 1 else if h : k + 2 ≤ m then MvPolynomial.X ⟨m - 2 - k, by omega⟩ else 0 := by
@@ -179,19 +180,6 @@ theorem map_aeval_genericDepressed {S : Type*} [CommSemiring S] [Algebra R S]
     (genericDepressed R m).map (MvPolynomial.aeval (R := R) a).toRingHom =
       X ^ m + ∑ j : Fin (m - 1), C (a j) * X ^ (m - 2 - j) := by
   simp [genericDepressed, Polynomial.map_sum]
-
-/-- Specializing the `X`-variable `⟨m - 3, _⟩` of `genericDepressed A m` (`3 ≤ m`) to
-`Polynomial.X` and all other variables to `0` produces `X ^ m + C X * X` over `A[X]`. -/
-theorem map_aeval_single_X_genericDepressed (A : Type*) [CommSemiring A] {m : ℕ}
-    (hm : 3 ≤ m) :
-    (genericDepressed A m).map
-        (MvPolynomial.aeval fun j : Fin (m - 1) ↦
-          if j = ⟨m - 3, by omega⟩ then (Polynomial.X : A[X]) else 0).toRingHom =
-      Polynomial.X ^ m + Polynomial.C (Polynomial.X : A[X]) * Polynomial.X := by
-  rw [map_aeval_genericDepressed,
-    Finset.sum_eq_single ⟨m - 3, by omega⟩
-      (fun j _ hj ↦ by simp [hj]) (by simp)]
-  simp [show m - 2 - (m - 3) = 1 by omega]
 
 /-- For `m = 0`, `TauCeti.genericDepressed R 0` is the constant polynomial `1`. -/
 @[simp]

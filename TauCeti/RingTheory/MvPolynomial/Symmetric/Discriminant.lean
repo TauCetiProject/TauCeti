@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Prime
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Divisibility
 
 /-!
@@ -23,9 +22,9 @@ Over a commutative ring `R` in which `2` is regular:
   diagonal `X i = X j`, so it is divisible by each difference `X j - X i`, and hence by `δ`
   (`MvPolynomial.vandermonde_dvd_of_rename_swap`, in
   `TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant.Divisibility`);
-* a symmetric polynomial divisible by one difference `X a - X b` is divisible by all of them, so
-  by `δ`; the quotient is antisymmetric, so it is divisible by `δ` again, and the polynomial is
-  divisible by `δ ^ 2` (`MvPolynomial.vandermonde_sq_dvd_of_isSymmetric`);
+* a symmetric polynomial divisible by one difference `X a - X b` (`a ≠ b`) is divisible by all of
+  them, so by `δ`; the quotient is antisymmetric, so it is divisible by `δ` again, and the
+  polynomial is divisible by `δ ^ 2` (`MvPolynomial.vandermonde_sq_dvd_of_isSymmetric`);
 * over a domain and for `n ≥ 2`, `δ ^ 2` is a prime element of the symmetric subalgebra
   (`MvPolynomial.prime_vandermonde_sq`). Through the fundamental theorem of symmetric polynomials
   this says that the discriminant of the generic monic polynomial of degree `n` is prime.
@@ -43,7 +42,7 @@ variables `X (τ, i)`: it divides every polynomial divisible by each within-labe
 * `MvPolynomial.isSymmetric_vandermonde_sq`: `δ ^ 2` is symmetric.
 * `MvPolynomial.isRegular_vandermonde`: `δ` is regular over any commutative ring.
 * `MvPolynomial.vandermonde_sq_dvd_of_isSymmetric`: if `2` is regular, `δ ^ 2` divides every
-  symmetric polynomial divisible by some difference `X a - X b`.
+  symmetric polynomial divisible by some difference `X a - X b` with `a ≠ b`.
 * `MvPolynomial.prime_vandermonde_sq`: over an integral domain `R` with `(2 : R) ≠ 0` and
   `2 ≤ n`, `δ ^ 2` is prime in `symmetricSubalgebra (Fin n) R`.
 * `MvPolynomial.prodVandermonde_dvd_of_forall_dvd`: the labelwise Vandermonde product divides
