@@ -28,8 +28,9 @@ operators to these closed subspaces.
   This is the restriction of the Besov mapping `TemperedDistribution.MemBesov.quantizeTempered`
   to the little spaces.
 * **Interior regularity.** If `a` has a formal left parametrix `b`, `1 ∼ ∑ₖ sharpTerm b a k`,
-  then `u ∈ b^r_{p,∞}` and `Op(a) u ∈ b^s_{p,∞}` give `ψ u ∈ b^{s + m}_{p,∞}` for every compactly
-  supported cutoff `ψ`
+  `ψ` is a compactly supported cutoff and `c` is a symbol with compact spatial support which
+  agrees with `a` near the support of `ψ`, then `u ∈ b^r_{p,∞}` and `Op(c) u ∈ b^s_{p,∞}` give
+  `ψ u ∈ b^{s + m}_{p,∞}`
   (`TauCeti.Symbol.memLittleBesov_smulLeftCLM_of_memLittleBesov_quantizeTempered`).
 * **Local mapping on distributions.** If `Op(a)` has kernel supported within distance `R` of the
   diagonal, so that it acts on all distributions (`TauCeti.Symbol.quantizeDistribution`), and `T`
@@ -53,7 +54,7 @@ every Schwartz function `f` into every little Besov space, since `Op(a) f` lies 
 `B^{s+n}_{2,1} ⊆ b^{s+n}_{2,∞}` followed by the Bernstein embedding into `b^s_{∞,∞}`
 (`TemperedDistribution.MemBesov.memLittleBesov_top`). So it maps the closure of the Schwartz
 functions into the closure. The interior
-regularity uses the parametrix identity `ψ u = Op(ψ b) (Op(a) u) - Op(R) u` of
+regularity uses the parametrix identity `ψ u = Op(ψ b) (Op(c) u) - Op(R) u` of
 `TauCeti.Symbol.exists_smulLeftCLM_eq_quantizeTempered_sub_quantizeTempered`, where `R` has
 compact spatial support and any prescribed order. Both terms on the right are little Besov by the
 mapping theorem, which is why the a priori regularity of `u` is asked in a little space: the
