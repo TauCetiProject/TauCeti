@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Polynomial.Monic.OfCoeff
+import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Holder
 import TauCeti.Analysis.Polynomial.PrescribedPowerSums
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
@@ -51,6 +52,18 @@ Both limits have the same first `m` moments, so they agree by the invertibility 
 matrix (`TauCeti.Measure.ext_of_forall_lt_card_integral_pow_eq_of_support`, in
 `TauCeti.Probability.Moments.CompactDeterminacy`).
 
+**Small tails.** The measure `μ` need not be carried by the disc `B` of radius `R`: it suffices
+that its moments of order at most `m` are integrable and that its tails `∫_{Bᶜ} |w|ᵏ dμ`, `k ≤ m`,
+are small, with the Newton variance taken over `B`
+(`TauCeti.exists_forall_abs_integral_sub_sum_roots_le_of_setIntegral_compl_le`). Moving the mass of
+`μ` outside `B` to the origin gives the measure `μ|_B + μ(Bᶜ) δ₀`, carried by a disc. This changes
+the moments of order at most `m`, and the integrals of bounded test functions, only by amounts
+bounded by the tails. Along an ultrafilter the moments of both measures then have the same limit,
+the roots of the two Newton polynomials are matched within any prescribed distance by continuity of
+roots (`Polynomial.eventually_rel_roots_norm_sub_lt`), and the compactness argument applies to the
+moved measures. This covers densities positive everywhere with rapidly decaying tails, such as
+the dilated flux densities of plane vortices.
+
 Independently of any smallness, the moments satisfy `|M_k| ≤ V Rᵏ` with `V = μ(ℂ) + ν(ℂ)`, so the
 `j`-th Newton coefficient `b_j` of the moments is at most `((V + 1) R)ʲ` and every root of `P_σ`
 lies in the disc of radius `2 (V + 1) R` (`TauCeti.norm_newtonCoeff_integral_pow_sub_le`,
@@ -63,6 +76,8 @@ signed measure of bounded variation on the disc, before `P_σ` is known to descr
   bounded-Lipschitz distance.
 * `TauCeti.exists_forall_norm_integral_sub_sum_roots_le`: the same against a fixed continuous
   test function.
+* `TauCeti.exists_forall_abs_integral_sub_sum_roots_le_of_setIntegral_compl_le`: the compact
+  moment lemma for measures with small tails outside the disc.
 * `TauCeti.norm_integral_pow_sub_le`: the moments of `σ` are bounded by `(μ(ℂ) + ν(ℂ)) Rᵏ`.
 * `TauCeti.norm_newtonCoeff_integral_pow_sub_le`,
   `TauCeti.norm_le_of_mem_roots_newtonPolynomial_integral_pow_sub`: the coefficients of `P_σ` and
@@ -414,6 +429,315 @@ theorem exists_forall_norm_integral_sub_sum_roots_le {𝕜 : Type*} [RCLike 𝕜
     hvar (Ultrafilter.of_le atTop) (fun _ => hg) hg
     (fun B u hu => Eventually.of_forall fun _ _ _ => refl_mem_uniformity hu) hε
   exact (hgε n).not_gt hn
+
+/-! ### Measures with small tails -/
+
+section Tail
+
+variable {μ : Measure ℂ} {R : ℝ}
+
+/-- Moving the mass of `μ` outside the closed disc of radius `R` to the origin gives a measure
+carried by the closed disc of radius `max R 0`. -/
+private lemma restrict_add_smul_dirac_compl_closedBall_eq_zero :
+    (μ.restrict (closedBall 0 R) + (μ (closedBall 0 R)ᶜ).toNNReal • Measure.dirac (0 : ℂ))
+      (closedBall 0 (max R 0))ᶜ = 0 := by
+  have h0 : (0 : ℂ) ∈ closedBall 0 (max R 0) := mem_closedBall_self (le_max_right R 0)
+  have hc : (0 : ℂ) ∉ (closedBall 0 (max R 0))ᶜ := fun h => h h0
+  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+    Measure.dirac_apply' _ measurableSet_closedBall.compl, indicator_of_notMem hc, smul_zero,
+    add_zero, Measure.restrict_apply measurableSet_closedBall.compl]
+  exact measure_mono_null (fun w hw =>
+    hw.1 (closedBall_subset_closedBall (le_max_left R 0) hw.2)) measure_empty
+
+/-- Integrals against `μ` with its mass outside the closed disc `B` of radius `R` moved to the
+origin: `∫ f d(μ|_B + μ(Bᶜ) δ₀) = ∫_B f dμ + μ(Bᶜ) f(0)`. -/
+private lemma integral_restrict_add_smul_dirac {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℂ → E} (hf : IntegrableOn f (closedBall 0 R) μ) :
+    ∫ w, f w ∂(μ.restrict (closedBall 0 R) + (μ (closedBall 0 R)ᶜ).toNNReal • Measure.dirac 0) =
+      ∫ w in closedBall 0 R, f w ∂μ + μ.real (closedBall 0 R)ᶜ • f 0 := by
+  rw [integral_add_measure hf ((integrable_dirac (by simp)).smul_measure_nnreal),
+    integral_smul_nnreal_measure, integral_dirac, NNReal.smul_def, ENNReal.coe_toNNReal_eq_toReal,
+    measureReal_def]
+
+/-- Moving the mass outside the closed disc `B` of radius `R` to the origin changes the `k`-th
+moment of `μ` by at most `μ(Bᶜ) + ∫_{Bᶜ} |w|ᵏ dμ`. -/
+private lemma norm_integral_pow_sub_integral_restrict_add_smul_dirac_le {k : ℕ}
+    (hk : Integrable (fun w : ℂ => w ^ k) μ) :
+    ‖∫ w, w ^ k ∂μ -
+        ∫ w, w ^ k ∂(μ.restrict (closedBall 0 R) + (μ (closedBall 0 R)ᶜ).toNNReal •
+          Measure.dirac 0)‖ ≤
+      μ.real (closedBall 0 R)ᶜ + ∫ w in (closedBall 0 R)ᶜ, ‖w‖ ^ k ∂μ := by
+  rw [integral_restrict_add_smul_dirac hk.integrableOn,
+    ← integral_add_compl measurableSet_closedBall hk, add_sub_add_left_eq_sub]
+  refine (norm_sub_le _ _).trans ?_
+  rw [add_comm]
+  refine add_le_add ?_ ?_
+  · rw [norm_smul, Real.norm_of_nonneg measureReal_nonneg]
+    exact mul_le_of_le_one_right measureReal_nonneg (by rcases k with _ | k <;> simp)
+  · simpa only [norm_pow] using
+      norm_integral_le_integral_norm (μ := μ.restrict (closedBall 0 R)ᶜ) fun w : ℂ => w ^ k
+
+end Tail
+
+/-- If `|f| ≤ 1` and `f` is integrable, the integral of `f` against `μ` and against `μ` with its
+mass outside the closed disc `B` of radius `R` moved to the origin differ by at most
+`2 μ(Bᶜ)`. -/
+private lemma abs_integral_sub_integral_restrict_add_smul_dirac_le {μ : Measure ℂ}
+    [IsFiniteMeasure μ] {R : ℝ} {f : ℂ → ℝ} (hf : Integrable f μ) (hfb : ∀ w, |f w| ≤ 1) :
+    |∫ w, f w ∂μ - ∫ w, f w ∂(μ.restrict (closedBall 0 R) + (μ (closedBall 0 R)ᶜ).toNNReal •
+        Measure.dirac 0)| ≤ 2 * μ.real (closedBall 0 R)ᶜ := by
+  rw [integral_restrict_add_smul_dirac hf.integrableOn,
+    ← integral_add_compl measurableSet_closedBall hf, add_sub_add_left_eq_sub, two_mul]
+  refine (abs_sub _ _).trans (add_le_add ?_ ?_)
+  · simpa only [one_mul, Real.norm_eq_abs] using norm_setIntegral_le_of_norm_le_const (f := f)
+      (measure_lt_top μ _) fun w _ => (Real.norm_eq_abs (f w)).le.trans (hfb w)
+  · rw [smul_eq_mul, abs_mul, abs_of_nonneg measureReal_nonneg]
+    exact mul_le_of_le_one_right measureReal_nonneg (hfb 0)
+
+/-- If two families of sequences converge to the same limit, the sums of `1`-Lipschitz functions
+over the roots of their Newton polynomials of degree `m`, counted with multiplicity, become
+close. -/
+private lemma tendsto_sum_map_roots_newtonPolynomial_sub {ι : Type*} {L : Filter ι} {m : ℕ}
+    {M M' : ι → ℕ → ℂ} {M₀ : ℕ → ℂ} (hM : Tendsto M L (𝓝 M₀)) (hM' : Tendsto M' L (𝓝 M₀))
+    {f : ι → ℂ → ℝ} (hf : ∀ i, LipschitzWith 1 (f i)) :
+    Tendsto (fun i => ((newtonPolynomial (M i) m).roots.map (f i)).sum -
+      ((newtonPolynomial (M' i) m).roots.map (f i)).sum) L (𝓝 0) := by
+  have hcoeff : ∀ j ≤ m, ContinuousAt (fun M : ℕ → ℂ => (newtonPolynomial M m).coeff j) M₀ := by
+    intro j hj
+    have h (M : ℕ → ℂ) :
+        (newtonPolynomial M m).coeff j = (-1) ^ (m - j) * newtonCoeff M (m - j) := by
+      simpa [Nat.sub_sub_self hj] using coeff_newtonPolynomial_sub M (Nat.sub_le m j)
+    simp_rw [h]
+    exact (continuous_const.mul (continuous_newtonCoeff _)).continuousAt
+  have hdeg : ∀ᶠ M in 𝓝 M₀, (newtonPolynomial M m).degree = m := .of_forall fun M => by
+    rw [degree_eq_natDegree (monic_newtonPolynomial M m).ne_zero, natDegree_newtonPolynomial]
+  -- Roots matched within `θ` give sums of a `1`-Lipschitz function within `m θ`.
+  have hsum {s t : Multiset ℂ} {θ : ℝ} (h : s.Rel (fun z w => ‖z - w‖ < θ) t) {F : ℂ → ℝ}
+      (hF : LipschitzWith 1 F) : |(s.map F).sum - (t.map F).sum| ≤ Multiset.card s * θ := by
+    have hs₀ : 0 ≤ (s.map norm).sum := Multiset.sum_nonneg fun x hx => by
+      obtain ⟨y, -, rfl⟩ := Multiset.mem_map.1 hx; exact norm_nonneg y
+    have ht₀ : 0 ≤ (t.map norm).sum := Multiset.sum_nonneg fun x hx => by
+      obtain ⟨y, -, rfl⟩ := Multiset.mem_map.1 hx; exact norm_nonneg y
+    have hnorm {u : Multiset ℂ} {w : ℂ} (hw : w ∈ u) : ‖w‖ ≤ (u.map norm).sum :=
+      Multiset.single_le_sum (fun x hx => by
+        obtain ⟨y, -, rfl⟩ := Multiset.mem_map.1 hx; exact norm_nonneg y) _
+        (Multiset.mem_map_of_mem norm hw)
+    simpa [Real.norm_eq_abs] using Multiset.Rel.norm_sub_le_of_norm_sub_le_cons
+      (Φ := fun s => (s.map F).sum) (n := Multiset.card s)
+      (M := (s.map norm).sum + (t.map norm).sum) zero_le_one
+      (fun a b u _ _ _ _ => by
+        simpa [Real.norm_eq_abs, dist_eq_norm] using hF.dist_le_mul a b)
+      (h.mono fun _ _ _ _ h => h.le) (fun w hw => (hnorm hw).trans (le_add_of_nonneg_right ht₀))
+      (fun w hw => (hnorm hw).trans (le_add_of_nonneg_left hs₀)) le_rfl
+  rw [Metric.tendsto_nhds]
+  intro η hη
+  have hθ : 0 < η / (2 * (m + 1)) := by positivity
+  filter_upwards [hM.eventually (eventually_rel_roots_norm_sub_lt hcoeff hdeg hθ),
+    hM'.eventually (eventually_rel_roots_norm_sub_lt hcoeff hdeg hθ)] with i h h'
+  have h₁ := hsum h (hf i)
+  have h₂ := hsum h' (hf i)
+  rw [card_roots_newtonPolynomial] at h₁ h₂
+  rw [Real.dist_eq, sub_zero]
+  calc _ ≤ |((newtonPolynomial M₀ m).roots.map (f i)).sum -
+          ((newtonPolynomial (M i) m).roots.map (f i)).sum| +
+        |((newtonPolynomial M₀ m).roots.map (f i)).sum -
+          ((newtonPolynomial (M' i) m).roots.map (f i)).sum| := by
+        rw [abs_sub_comm (((newtonPolynomial M₀ m).roots.map (f i)).sum)]
+        exact abs_sub_le _ _ _
+    _ ≤ m * (η / (2 * (m + 1))) + m * (η / (2 * (m + 1))) := add_le_add h₁ h₂
+    _ < η := by
+      rw [← two_mul, ← mul_assoc, mul_div_assoc', div_lt_iff₀ (by positivity)]
+      nlinarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
+
+/-- Along a filter, let the moments of order `k ≤ m` of `μ i` be integrable with tails outside the
+closed disc `B` of radius `R` tending to zero. If the moments of `μ i - ν i` with the mass of `μ i`
+outside `B` moved to the origin converge to `M₀`, then so do the sequences that take the moments of
+`μ i - ν i` itself in the orders `k ≤ m`. -/
+private lemma tendsto_ite_moments_of_tendsto_setIntegral_compl {ι : Type*} {L : Filter ι}
+    {m : ℕ} {R : ℝ} {μ ν : ι → Measure ℂ}
+    (hint : ∀ i, ∀ k ≤ m, Integrable (fun w : ℂ => w ^ k) (μ i))
+    (htail : ∀ k ≤ m, Tendsto (fun i => ∫ w in (closedBall 0 R)ᶜ, ‖w‖ ^ k ∂μ i) L (𝓝 0))
+    {M₀ : ℕ → ℂ} (hM : Tendsto (fun i k => ∫ w, w ^ k ∂((μ i).restrict (closedBall 0 R) +
+      ((μ i) (closedBall 0 R)ᶜ).toNNReal • Measure.dirac 0) - ∫ w, w ^ k ∂ν i) L (𝓝 M₀)) :
+    Tendsto (fun i k => if k ≤ m then ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i else
+      ∫ w, w ^ k ∂((μ i).restrict (closedBall 0 R) + ((μ i) (closedBall 0 R)ᶜ).toNNReal •
+        Measure.dirac 0) - ∫ w, w ^ k ∂ν i) L (𝓝 M₀) := tendsto_pi_nhds.2 fun k => by
+  have hk' := tendsto_pi_nhds.1 hM k
+  by_cases hk : k ≤ m
+  · have ht : Tendsto (fun i => (μ i).real (closedBall 0 R)ᶜ) L (𝓝 0) := by
+      simpa using htail 0 (Nat.zero_le m)
+    have hdiff := squeeze_zero_norm
+      (fun i => norm_integral_pow_sub_integral_restrict_add_smul_dirac_le (hint i k hk))
+      (by simpa using ht.add (htail k hk))
+    simpa [hk] using hk'.add hdiff
+  · simpa [hk] using hk'
+
+/-- Along a filter, let the mass of `μ i` outside the closed disc `B` of radius `R` tend to zero,
+and let `M' i` and `Mt i` converge to the same limit. If the variances of the Newton polynomials of
+the `Mt i` against `μ i` over `B` tend to zero, so do the variances of those of the `M' i` against
+`μ i` with its mass outside `B` moved to the origin. -/
+private lemma tendsto_integral_norm_eval_sq_restrict_add_smul_dirac {ι : Type*} {L : Filter ι}
+    {m : ℕ} {R R₀ C : ℝ} (hR₀ : 0 ≤ R₀) (hBR₀ : closedBall (0 : ℂ) R ⊆ closedBall 0 R₀)
+    {μ : ι → Measure ℂ} [∀ i, IsFiniteMeasure (μ i)] {M' Mt : ι → ℕ → ℂ} {M₀ : ℕ → ℂ}
+    (hM' : Tendsto M' L (𝓝 M₀)) (hMt : Tendsto Mt L (𝓝 M₀))
+    (ht : Tendsto (fun i => (μ i).real (closedBall 0 R)ᶜ) L (𝓝 0))
+    (hμ : ∀ᶠ i in L, (μ i).real univ ≤ C)
+    (hvar : Tendsto (fun i => ∫ w in closedBall 0 R,
+      ‖(newtonPolynomial (Mt i) m).eval w‖ ^ 2 ∂μ i) L (𝓝 0)) :
+    Tendsto (fun i => ∫ w, ‖(newtonPolynomial (M' i) m).eval w‖ ^ 2
+      ∂((μ i).restrict (closedBall 0 R) + ((μ i) (closedBall 0 R)ᶜ).toNNReal •
+        Measure.dirac 0)) L (𝓝 0) := by
+  have hcont (N : ℕ → ℂ) : Continuous fun w => ‖(newtonPolynomial N m).eval w‖ ^ 2 :=
+    (newtonPolynomial N m).continuous.norm.pow 2
+  have hint (N : ℕ → ℂ) (i : ι) :
+      IntegrableOn (fun w => ‖(newtonPolynomial N m).eval w‖ ^ 2) (closedBall 0 R) (μ i) :=
+    (hcont N).continuousOn.integrableOn_compact (isCompact_closedBall 0 R)
+  have hu' := tendstoUniformlyOn_norm_eval_newtonPolynomial_sq hM' m R₀
+  -- The point term vanishes in the limit.
+  have h0 : Tendsto (fun i => (μ i).real (closedBall 0 R)ᶜ •
+      ‖(newtonPolynomial (M' i) m).eval 0‖ ^ 2) L (𝓝 0) := by
+    simpa using ht.smul (hu'.tendsto_at (mem_closedBall_self hR₀))
+  -- On the disc, the two variance integrands are uniformly close.
+  have hd : Tendsto (fun i => ∫ w in closedBall 0 R, ‖(newtonPolynomial (M' i) m).eval w‖ ^ 2 ∂μ i
+      - ∫ w in closedBall 0 R, ‖(newtonPolynomial (Mt i) m).eval w‖ ^ 2 ∂μ i) L (𝓝 0) := by
+    have hu := Metric.tendstoUniformlyOn_iff.1
+      (hu'.sub (tendstoUniformlyOn_norm_eval_newtonPolynomial_sq hMt m R₀))
+    rw [Metric.tendsto_nhds]
+    intro η hη
+    have hη' : 0 < η / (|C| + 1) := by positivity
+    filter_upwards [hu _ hη', hμ] with i hi hμi
+    rw [dist_zero_right, ← integral_sub (hint _ i) (hint _ i)]
+    calc _ ≤ η / (|C| + 1) * (μ i).real (closedBall 0 R) :=
+          norm_setIntegral_le_of_norm_le_const (measure_lt_top _ _) fun w hw => by
+            have h := hi w (hBR₀ hw)
+            simp only [sub_self, Pi.sub_apply, dist_zero_left] at h
+            exact h.le
+      _ ≤ η / (|C| + 1) * |C| := mul_le_mul_of_nonneg_left
+          ((measureReal_mono (subset_univ _)).trans (hμi.trans (le_abs_self C))) hη'.le
+      _ < η := by
+        rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+        nlinarith [abs_nonneg C]
+  have h := (hd.add hvar).add h0
+  rw [add_zero, add_zero] at h
+  refine h.congr fun i => ?_
+  rw [integral_restrict_add_smul_dirac (hint _ i)]
+  ring
+
+/-- The compactness core of the moment lemma with small tails, along an ultrafilter: the mass of
+`μ i` outside the closed disc `B` of radius `R` is moved to the origin, which changes the moments
+of order at most `m`, the Newton polynomials and the integrals of bounded test functions only by
+amounts tending to zero, and the core `TauCeti.tendsto_integral_sub_sum_roots` applies to the
+resulting measures, carried by a disc. -/
+private theorem tendsto_integral_sub_sum_roots_of_tendsto_setIntegral_compl {ι : Type*}
+    {U : Ultrafilter ι} {m : ℕ} {R : ℝ} {μ ν : ι → Measure ℂ} [∀ i, IsFiniteMeasure (μ i)]
+    [∀ i, IsFiniteMeasure (ν i)] (hint : ∀ i, ∀ k ≤ m, Integrable (fun w : ℂ => w ^ k) (μ i))
+    (htail : ∀ k ≤ m, Tendsto (fun i => ∫ w in (closedBall 0 R)ᶜ, ‖w‖ ^ k ∂μ i) U (𝓝 0))
+    (hνR : ∀ i, ν i (closedBall 0 R)ᶜ = 0) (hmass : ∀ i, (μ i).real univ - (ν i).real univ = m)
+    (hν : Tendsto (fun i => (ν i).real univ) U (𝓝 0))
+    (hvar : Tendsto (fun i => ∫ w in closedBall 0 R, ‖(newtonPolynomial
+      (fun k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) m).eval w‖ ^ 2 ∂μ i) U (𝓝 0))
+    {f : ι → ℂ → ℝ} {g : ℂ → ℝ} (hfL : ∀ i, LipschitzWith 1 (f i)) (hfb : ∀ i w, |f i w| ≤ 1)
+    (hg : Continuous g) (hfg : ∀ B, TendstoUniformlyOn f g U (closedBall 0 B)) :
+    Tendsto (fun i => ∫ w, f i w ∂μ i - ∫ w, f i w ∂ν i - ((newtonPolynomial
+      (fun k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) m).roots.map (f i)).sum) U (𝓝 0) := by
+  have hR₀ : (0 : ℝ) ≤ max R 0 := le_max_right R 0
+  have hBR₀ : closedBall (0 : ℂ) R ⊆ closedBall 0 (max R 0) :=
+    closedBall_subset_closedBall (le_max_left R 0)
+  -- The measures `μ' i` carry the mass of `μ i` outside the disc at the origin.
+  set μ' : ι → Measure ℂ := fun i => (μ i).restrict (closedBall 0 R) +
+    ((μ i) (closedBall 0 R)ᶜ).toNNReal • Measure.dirac 0 with hμ'
+  have : ∀ i, IsFiniteMeasure (μ' i) := fun i => by rw [hμ']; infer_instance
+  have hμ'R (i : ι) : μ' i (closedBall 0 (max R 0))ᶜ = 0 :=
+    restrict_add_smul_dirac_compl_closedBall_eq_zero
+  have hνR₀ (i : ι) : ν i (closedBall 0 (max R 0))ᶜ = 0 :=
+    measure_mono_null (compl_subset_compl.2 hBR₀) (hνR i)
+  have hμ'univ (i : ι) : (μ' i).real univ = (μ i).real univ := by
+    have h := integral_restrict_add_smul_dirac (μ := μ i) (R := R) (f := fun _ => (1 : ℝ))
+      (integrableOn_const (measure_ne_top _ _))
+    simp only [integral_const, smul_eq_mul, mul_one, measureReal_restrict_apply_univ] at h
+    rw [h, measureReal_add_measureReal_compl measurableSet_closedBall]
+  have hmass' (i : ι) : (μ' i).real univ - (ν i).real univ = m := by rw [hμ'univ, hmass]
+  have hν₁ : ∀ᶠ i in U, (ν i).real univ ≤ 1 := hν.eventually (eventually_le_nhds one_pos)
+  have ht : Tendsto (fun i => (μ i).real (closedBall 0 R)ᶜ) U (𝓝 0) := by
+    simpa using htail 0 (Nat.zero_le m)
+  -- The moments of the `μ' i` converge, and those of the `μ i` of order at most `m` have the
+  -- same limits.
+  obtain ⟨M₀, hM'₀⟩ := exists_tendsto_moments hR₀ hμ'R hνR₀ (U := U) (C := m + 1) <|
+    hν₁.mono fun i hi => ⟨by linarith [hmass' i], by linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]⟩
+  set Mt : ι → ℕ → ℂ := fun i k => if k ≤ m then ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i
+    else ∫ w, w ^ k ∂μ' i - ∫ w, w ^ k ∂ν i with hMt
+  have hMt₀ : Tendsto Mt U (𝓝 M₀) :=
+    tendsto_ite_moments_of_tendsto_setIntegral_compl hint htail hM'₀
+  have hPM (i : ι) : newtonPolynomial (fun k => ∫ w, w ^ k ∂μ i - ∫ w, w ^ k ∂ν i) m =
+      newtonPolynomial (Mt i) m :=
+    newtonPolynomial_congr fun k _ hk => by simp [hMt, hk]
+  -- The Newton variances of the `μ' i` tend to zero.
+  have hvar' := tendsto_integral_norm_eval_sq_restrict_add_smul_dirac hR₀ hBR₀ hM'₀ hMt₀ ht
+    (hν₁.mono fun i hi => (by linarith [hmass i] : (μ i).real univ ≤ m + 1))
+    (hvar.congr fun i => by rw [hPM i])
+  -- Compare the three terms with those for the `μ' i`.
+  have hmain := tendsto_integral_sub_sum_roots hR₀ hμ'R hνR₀ hmass' hν hvar'
+    (fun i => (hfL i).continuous) hg hfg
+  have hfμ : Tendsto (fun i => ∫ w, f i w ∂μ i - ∫ w, f i w ∂μ' i) U (𝓝 0) := by
+    refine squeeze_zero_norm (fun i => ?_) (by simpa using ht.const_mul 2)
+    rw [Real.norm_eq_abs]
+    exact abs_integral_sub_integral_restrict_add_smul_dirac_le
+      ((integrable_const (1 : ℝ)).mono' (hfL i).continuous.aestronglyMeasurable
+        (.of_forall fun w => hfb i w)) (hfb i)
+  have h := (hmain.add hfμ).add
+    (tendsto_sum_map_roots_newtonPolynomial_sub (m := m) hM'₀ hMt₀ hfL)
+  rw [add_zero, add_zero] at h
+  refine h.congr fun i => ?_
+  rw [hPM i]
+  ring
+
+/-- **The compact moment lemma with small tails.** For every accuracy `ε > 0` there is a tolerance
+`δ > 0`, depending only on `m`, `R` and `ε`, with the following property. Let `σ = μ - ν` be a
+signed measure on `ℂ`, given by finite measures `μ` and `ν`, with `ν` carried by the closed disc
+`B` of radius `R` and `μ` having integrable moments `∫ wᵏ dμ` of order `k ≤ m`, small tails
+`∫_{Bᶜ} |w|ᵏ dμ ≤ δ` for `k ≤ m`, total mass `μ(ℂ) - ν(ℂ) = m`, negative mass `ν(ℂ) ≤ δ`, and
+Newton variance over the disc `∫_B |P(w)|² dμ(w) ≤ δ`, where `P` is the Newton polynomial of
+degree `m` of the moments `∫ wᵏ dσ`. Then for every `1`-Lipschitz `f : ℂ → ℝ` bounded by `1`, the
+integral of `f` against `σ` is within `ε` of the sum of `f` over the roots of `P`, counted with
+multiplicity. For measures carried by `B` this is
+`TauCeti.exists_forall_abs_integral_sub_sum_roots_le`. -/
+theorem exists_forall_abs_integral_sub_sum_roots_le_of_setIntegral_compl_le (m : ℕ) (R : ℝ)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ (μ ν : Measure ℂ) [IsFiniteMeasure μ] [IsFiniteMeasure ν],
+      (∀ k ≤ m, Integrable (fun w : ℂ => w ^ k) μ) →
+      (∀ k ≤ m, ∫ w in (closedBall 0 R)ᶜ, ‖w‖ ^ k ∂μ ≤ δ) → ν (closedBall 0 R)ᶜ = 0 →
+      μ.real univ - ν.real univ = m → ν.real univ ≤ δ →
+      ∫ w in closedBall 0 R,
+        ‖(newtonPolynomial (fun k => ∫ w, w ^ k ∂μ - ∫ w, w ^ k ∂ν) m).eval w‖ ^ 2 ∂μ ≤ δ →
+      ∀ f : ℂ → ℝ, LipschitzWith 1 f → (∀ w, |f w| ≤ 1) →
+        |∫ w, f w ∂μ - ∫ w, f w ∂ν -
+          ((newtonPolynomial (fun k => ∫ w, w ^ k ∂μ - ∫ w, w ^ k ∂ν) m).roots.map f).sum| ≤
+          ε := by
+  by_contra! h
+  choose μ ν hμ hν hint htail hνR hmass hνδ hvar f hfL hfb hfε using
+    fun n : ℕ => h (1 / (n + 1)) Nat.one_div_pos_of_nat
+  let U : Ultrafilter ℕ := Ultrafilter.of atTop
+  have hδ : Tendsto (fun n : ℕ => 1 / ((n : ℝ) + 1)) U (𝓝 0) :=
+    tendsto_one_div_add_atTop_nhds_zero_nat.mono_left (Ultrafilter.of_le atTop)
+  -- The test functions have a pointwise limit along `U`, which is `1`-Lipschitz.
+  have hlim (w : ℂ) : ∃ c, Tendsto (fun n => f n w) U (𝓝 c) := by
+    obtain ⟨c, -, hc⟩ := (isCompact_Icc (a := -1) (b := 1)).exists_tendsto_of_eventually_mem
+      (U := U) (Eventually.of_forall fun n => abs_le.1 (hfb n w))
+    exact ⟨c, hc⟩
+  choose g hg using hlim
+  have hgL : LipschitzWith 1 g := LipschitzWith.of_dist_le_mul fun x y =>
+    le_of_tendsto ((hg x).dist (hg y)) (Eventually.of_forall fun n => (hfL n).dist_le_mul x y)
+  have h0 := tendsto_integral_sub_sum_roots_of_tendsto_setIntegral_compl hint
+    (fun k hk => squeeze_zero (fun n => setIntegral_nonneg measurableSet_closedBall.compl
+      fun _ _ => by positivity) (fun n => htail n k hk) hδ) hνR hmass
+    (squeeze_zero (fun n => measureReal_nonneg) hνδ hδ)
+    (squeeze_zero (fun n => setIntegral_nonneg measurableSet_closedBall fun _ _ => by positivity)
+      hvar hδ) hfL hfb hgL.continuous
+    (fun B => ((LipschitzWith.uniformEquicontinuous f 1 hfL).equicontinuous.equicontinuousOn
+      _).tendstoUniformlyOn_of_tendsto (isCompact_closedBall 0 B) fun w _ => hg w)
+  obtain ⟨n, hn⟩ := (Metric.tendsto_nhds.1 h0 ε hε).exists
+  rw [Real.dist_eq, sub_zero] at hn
+  exact (hfε n).not_gt hn
 
 /-! ### Bounds from the total variation -/
 
