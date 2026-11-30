@@ -85,9 +85,7 @@ theorem lerayGraphMap_apply (y : L₁) :
 /-- `y + T y` lies in `L₂`. -/
 @[simp]
 theorem add_lerayGraphMap_mem (y : L₁) : (y : W) + lerayGraphMap h L₁ y ∈ L₂ := by
-  have h' := eq_sub_of_add_eq' (projection_add_projection_eq_self h (y : W))
-  rw [lerayGraphMap_apply, Submodule.coe_neg, ← sub_eq_add_neg, ← projection_apply, ← h']
-  exact projection_apply_mem _ _
+  simpa [lerayGraphMap_apply, ← sub_eq_add_neg] using sub_projection_mem h (y : W)
 
 variable {h L₁}
 
@@ -161,8 +159,9 @@ theorem polar_lerayGraphForm (hB : B.IsAlt) (h₀ : L₀ ≤ B.orthogonal L₀)
     (h₁ : L₁ ≤ B.orthogonal L₁) (h₂ : L₂ ≤ B.orthogonal L₂) (y y' : L₁) :
     QuadraticMap.polar (lerayGraphForm B h L₁) y y' = B y (lerayGraphMap h L₁ y') := by
   have hc := apply_lerayGraphMap_comm (h := h) hB h₀ h₁ h₂ y y'
-  simp only [QuadraticMap.polar, lerayGraphForm_apply, coe_add, map_add, LinearMap.add_apply]
-  rw [← hc]
+  rw [lerayGraphForm, LinearMap.BilinMap.polar_toQuadraticMap]
+  simp only [LinearMap.smul_apply, LinearMap.compl₁₂_apply, LinearMap.comp_apply,
+    Submodule.subtype_apply, smul_eq_mul, ← hc]
   have h2 : ⅟2 * (2 : R) = 1 := invOf_mul_self 2
   linear_combination (B (y : W) (lerayGraphMap h L₁ y' : W)) * h2
 
@@ -205,20 +204,18 @@ theorem nondegenerate_polarBilin_lerayGraphForm (hB : B.IsAlt) (hnd : B.Nondegen
   · rw [← QuadraticMap.polarBilin_apply_apply, hy]
   · rw [QuadraticMap.polar_comm, ← QuadraticMap.polarBilin_apply_apply, hy]
 
-/-- **Isometry invariance.** An isometry `e : W ≃ W'` from `B` to `B'` carries the Leray graph
-form of `(L₀, L₁, L₂)` to that of `(e L₀, e L₁, e L₂)`. -/
+/-- **Isometry invariance.** A linear isometry `f : W → W'` from `B` to `B'` carries the Leray
+graph form of `(L₀, L₁, L₂)` to that of `(f L₀, f L₁, f L₂)`. -/
 theorem lerayGraphForm_map {W' : Type*} [AddCommGroup W'] [Module R W'] {B' : BilinForm R W'}
-    (e : IsometryEquiv B B')
-    (h' : IsCompl (L₀.map e.toLinearEquiv.toLinearMap) (L₂.map e.toLinearEquiv.toLinearMap))
-    (y : L₁) :
-    lerayGraphForm B' h' (L₁.map e.toLinearEquiv.toLinearMap) ⟨e y, mem_map_of_mem y.property⟩ =
+    (f : B →bᵢ B') (h' : IsCompl (L₀.map f.toLinearMap) (L₂.map f.toLinearMap)) (y : L₁) :
+    lerayGraphForm B' h' (L₁.map f.toLinearMap) ⟨f y, mem_map_of_mem y.property⟩ =
       lerayGraphForm B h L₁ y := by
-  have hT : (lerayGraphMap h' (L₁.map e.toLinearEquiv.toLinearMap)
-      ⟨e y, mem_map_of_mem y.property⟩ : W') = e (lerayGraphMap h L₁ y) := by
+  have hT : (lerayGraphMap h' (L₁.map f.toLinearMap) ⟨f y, mem_map_of_mem y.property⟩ : W') =
+      f (lerayGraphMap h L₁ y) := by
     refine lerayGraphMap_eq_of_mem (mem_map_of_mem (lerayGraphMap h L₁ y).property) ?_
     rw [← map_add]
     exact mem_map_of_mem (add_lerayGraphMap_mem h L₁ y)
-  rw [lerayGraphForm_apply, lerayGraphForm_apply, hT, IsometryEquiv.map_app]
+  rw [lerayGraphForm_apply, lerayGraphForm_apply, hT, Isometry.map_app]
 
 /-- **Isometry invariance, bundled.** An isometry `e : W ≃ W'` from `B` to `B'` carrying
 `(L₀, L₂)` to a complementary pair restricts to an isometry `L₁ ≃ e L₁` from the Leray graph form
@@ -234,7 +231,7 @@ def lerayGraphFormIsometryEquiv (h : IsCompl L₀ L₂) (L₁ : Submodule R W) {
   map_app' y := by
     have hy : e.toLinearEquiv.submoduleMap L₁ y = ⟨e y, mem_map_of_mem y.property⟩ :=
       Subtype.ext (e.toLinearEquiv.submoduleMap_apply L₁ y)
-    exact (congrArg (lerayGraphForm B' h' _) hy).trans (lerayGraphForm_map e h' y)
+    exact (congrArg (lerayGraphForm B' h' _) hy).trans (lerayGraphForm_map e.toIsometry h' y)
 
 /-- The isometry `lerayGraphFormIsometryEquiv` acts as `e`. -/
 @[simp]
