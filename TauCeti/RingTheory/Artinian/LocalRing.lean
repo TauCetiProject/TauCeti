@@ -11,51 +11,49 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.Artinian.Torsion
 
 /-!
-# Artinian modules over a local ring
+# Artinian modules over commutative local rings
 
 Let `R` be a commutative local ring with maximal ideal `𝔪`, and let `M` be an Artinian
-`R`-module. When `𝔪` is finitely generated (in particular when `R` is Noetherian),
+`R`-module. Since `𝔪` equals the Jacobson radical of `R`,
 `Ideal.primaryComponent_eq_top_of_isArtinian` shows that `M` equals its `𝔪`-primary component
-(`TauCeti.primaryComponent_maximalIdeal_eq_top_of_isArtinian`).
+(`TauCeti.primaryComponent_maximalIdeal_eq_top_of_isArtinian`), with no Noetherian or
+finitely-generated maximal ideal hypothesis on `R`.
 
 ## Main results
 
-* `TauCeti.primaryComponent_maximalIdeal_eq_top_of_isArtinian` and
-  `TauCeti.mem_primaryComponent_maximalIdeal_of_isArtinian`: over a commutative local ring with
-  finitely generated maximal ideal `𝔪`, every Artinian module is `𝔪`-power torsion.
+* `TauCeti.primaryComponent_maximalIdeal_eq_top_of_isArtinian`: over a local ring, every Artinian
+  module is maximal-ideal-power torsion.
+* `TauCeti.mem_primaryComponent_maximalIdeal_of_isArtinian`: every element of an Artinian module
+  over a local ring is annihilated by a power of the maximal ideal.
 
 ## References
 
-* The Stacks Project, Section 47.7, Matlis duality, Tag 08Z1.
+* [Stacks Project, Section 47.7](https://stacks.math.columbia.edu/tag/08Z1) and
+  [Proposition 47.7.8](https://stacks.math.columbia.edu/tag/08Z9).
 * W. Bruns, J. Herzog, *Cohen–Macaulay rings*, Section 3.2.
 -/
 
 public section
 
-namespace TauCeti
-
 open IsLocalRing Submodule
 
-section LocalRing
+namespace TauCeti
 
 variable {R M : Type*} [CommRing R] [IsLocalRing R] [AddCommGroup M] [Module R M]
 
-/-- Every Artinian module over a commutative local ring with finitely generated maximal ideal is
-maximal-ideal-power torsion. -/
-theorem primaryComponent_maximalIdeal_eq_top_of_isArtinian [IsArtinian R M]
-    (h𝔪 : (maximalIdeal R).FG) :
+variable (R M) in
+/-- Over a local ring, every Artinian module equals its maximal-ideal primary component: each
+element is annihilated by some power of the maximal ideal. -/
+theorem primaryComponent_maximalIdeal_eq_top_of_isArtinian [IsArtinian R M] :
     (maximalIdeal R).primaryComponent M = ⊤ :=
-  (maximalIdeal R).primaryComponent_eq_top_of_isArtinian h𝔪
+  (maximalIdeal R).primaryComponent_eq_top_of_isArtinian
     (IsLocalRing.ringJacobson_eq_maximalIdeal (R := R)).ge
 
-/-- Every element of an Artinian module over a commutative local ring with finitely generated
-maximal ideal is killed by a power of the maximal ideal. -/
-theorem mem_primaryComponent_maximalIdeal_of_isArtinian [IsArtinian R M]
-    (h𝔪 : (maximalIdeal R).FG) (x : M) :
+/-- Every element of an Artinian module over a local ring is annihilated by a power of the
+maximal ideal. -/
+theorem mem_primaryComponent_maximalIdeal_of_isArtinian [IsArtinian R M] (x : M) :
     x ∈ (maximalIdeal R).primaryComponent M := by
-  rw [primaryComponent_maximalIdeal_eq_top_of_isArtinian h𝔪]
+  rw [primaryComponent_maximalIdeal_eq_top_of_isArtinian]
   exact mem_top
-
-end LocalRing
 
 end TauCeti
