@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Dimension.Localization
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
+import TauCeti.RingTheory.Length.CardQuot
 import TauCeti.RingTheory.Localization.AtPrime.Quotient
 import TauCeti.RingTheory.Ideal.Quotient.ChineseRemainder
 
@@ -135,7 +136,7 @@ private noncomputable def indexEquivPi {ι : Type*} [Fintype ι]
   let ePi := (Equiv.subtypePiEquivPi (p := fun k N ↦ singlePowers k ≤ N)).symm.subtypeEquiv
     (p := fun N ↦ ∏ k, (N k).val.cardQuot = i)
     (q := fun N ↦ ∏ k, (N.val k).cardQuot = i) (fun _ ↦ Iff.rfl)
-  exact (quotientIndexEquiv i).trans (eSplit.trans (eLocal.trans (ePi.trans
+  exact (subtypeCardQuotQuotientEquiv i).trans (eSplit.trans (eLocal.trans (ePi.trans
     (Equiv.subtypeSubtypeEquivSubtype
       (p := fun N : ∀ k, Submodule (PrimeLocalRing (P k)) (Stalk (P k) M) ↦
         ∀ k, singlePowers k ≤ N k) (q := fun N ↦ ∏ k, (N k).cardQuot = i)

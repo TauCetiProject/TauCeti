@@ -8,15 +8,14 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
-public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+import Mathlib.LinearAlgebra.Quotient.Pi
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import Mathlib.RingTheory.Ideal.Int
 import Mathlib.RingTheory.RamificationInertia.Inertia
 import TauCeti.Algebra.CharZero.ModuleFinite
 import TauCeti.LinearAlgebra.Pi
-import TauCeti.RingTheory.Length
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.RingTheory.Norm.Congruence
 import TauCeti.RingTheory.Ideal.Operations
@@ -43,10 +42,9 @@ linear equivalence matches the submodules of a given index. A left ideal contain
 a ring isomorphism preserves the index of an ideal. Submodules of index `i` contain the multiples
 of `i`, so counting them reduces to a quotient. Indices multiply in finite products, so when the
 coordinate projections of a finite product are scalar actions, the submodules of index `i` are the
-families of coordinate submodules with indices multiplying to `i`. Over a local ring a nonzero
-index is a power of the residue cardinality, and the norm of a height-one prime is the
-size of the residue field of its localisation. The nonzero ideals of a given norm form a named
-finite set.
+families of coordinate submodules with indices multiplying to `i`. The norm of a height-one prime
+is the size of the residue field of its localisation. The nonzero ideals of a given norm form a
+named finite set.
 
 In a Dedekind domain that is free of finite rank over `ℤ`, congruent elements whose norms
 have nonnegative product generate principal ideals with congruent absolute norms.
@@ -73,16 +71,14 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   (`Submodule.coe_subtypeCardQuotEquiv_symm_apply`).
 * `Submodule.span_natCast_smul_top_le_of_cardQuot_dvd`: a submodule contains the multiples of any
   natural number divisible by its index.
-* `Submodule.quotientIndexEquiv`: submodules of index `i` correspond to submodules of index `i`
-  in the quotient by the multiples of `i`.
+* `Submodule.subtypeCardQuotQuotientEquiv`: submodules of index `i` correspond to submodules of
+  index `i` in the quotient by the multiples of `i`.
 * `Submodule.finite_submodule_cardQuot_eq`: there are finitely many submodules of index `i` in a
   finitely generated module when the base ring modulo `i` is finite.
 * `Submodule.cardQuot_pi`: the index of a product of submodules is the product of their indices.
 * `Submodule.subtypeCardQuotPiEquiv`: through a linear equivalence with a finite product whose
   coordinate projections are scalar actions, submodules of index `i` correspond to families of
   coordinate submodules whose indices multiply to `i`.
-* `Submodule.cardQuot_eq_pow_length`: over a local ring whose residue field has `q` elements, a
-  submodule of nonzero index has index `q` raised to the length of the quotient.
 * `Submodule.natCast_cardQuot_mem`: a left ideal of finite index contains its index.
 * `Ideal.cardQuot_map_of_ringEquiv`: a ring isomorphism preserves the index of an ideal.
 * `Ideal.absNorm_comap_of_ringEquiv`, `Ideal.absNorm_map_of_ringEquiv`: the absolute norm of an
@@ -212,8 +208,8 @@ theorem span_natCast_smul_top_le_of_cardQuot_dvd {R M : Type*} [CommRing R] [Add
 
 /-- Submodules of index `i` contain `(i) • ⊤`, so they correspond to the submodules of index
 `i` of `M ⧸ (i) • ⊤`. -/
-noncomputable def quotientIndexEquiv {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    (i : ℕ) :
+noncomputable def subtypeCardQuotQuotientEquiv {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] (i : ℕ) :
     {N : Submodule R M // N.cardQuot = i} ≃
       {N : Submodule R (M ⧸ (Ideal.span {(i : R)} • ⊤ : Submodule R M)) // N.cardQuot = i} :=
   (Equiv.subtypeSubtypeEquivSubtype (p := fun N : Submodule R M ↦ Ideal.span {(i : R)} • ⊤ ≤ N)
@@ -225,18 +221,18 @@ noncomputable def quotientIndexEquiv {R M : Type*} [CommRing R] [AddCommGroup M]
 
 /-- The correspondence sends a submodule to its image under the quotient map. -/
 @[simp]
-theorem coe_quotientIndexEquiv_apply {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-    (i : ℕ) (N : {N : Submodule R M // N.cardQuot = i}) :
-    (quotientIndexEquiv i N).val =
+theorem coe_subtypeCardQuotQuotientEquiv_apply {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] (i : ℕ) (N : {N : Submodule R M // N.cardQuot = i}) :
+    (subtypeCardQuotQuotientEquiv i N).val =
       N.val.map (Ideal.span {(i : R)} • (⊤ : Submodule R M)).mkQ :=
   (rfl)
 
 /-- The inverse correspondence takes the preimage under the quotient map. -/
 @[simp]
-theorem coe_quotientIndexEquiv_symm_apply {R M : Type*} [CommRing R] [AddCommGroup M]
+theorem coe_subtypeCardQuotQuotientEquiv_symm_apply {R M : Type*} [CommRing R] [AddCommGroup M]
     [Module R M] (i : ℕ)
     (N : {N : Submodule R (M ⧸ (Ideal.span {(i : R)} • ⊤ : Submodule R M)) // N.cardQuot = i}) :
-    ((quotientIndexEquiv i).symm N).val =
+    ((subtypeCardQuotQuotientEquiv i).symm N).val =
       N.val.comap (Ideal.span {(i : R)} • (⊤ : Submodule R M)).mkQ :=
   (rfl)
 
@@ -248,7 +244,7 @@ theorem finite_submodule_cardQuot_eq {R M : Type*} [CommRing R] [AddCommGroup M]
   let B : Submodule R M := Ideal.span {(i : R)} • ⊤
   have : Finite (M ⧸ B) := Module.finite_of_finite (R ⧸ Ideal.span {(i : R)})
   have : Finite (Submodule R (M ⧸ B)) := Finite.of_injective SetLike.coe SetLike.coe_injective
-  exact Finite.of_equiv _ (quotientIndexEquiv (R := R) (M := M) i).symm
+  exact Finite.of_equiv _ (subtypeCardQuotQuotientEquiv (R := R) (M := M) i).symm
 
 /-- The index of a product of submodules of a finite dependent family is the product of
 their indices. -/
@@ -256,12 +252,10 @@ theorem cardQuot_pi {R : Type*} [Ring R] {ι : Type*} [Fintype ι]
     {X : ι → Type*} [∀ k, AddCommGroup (X k)] [∀ k, Module R (X k)]
     (N : ∀ k, Submodule R (X k)) :
     (Submodule.pi Set.univ N).cardQuot = ∏ k, (N k).cardQuot := by
+  classical
   simp_rw [cardQuot_apply, ← Nat.card_pi]
-  -- Use the product of the quotient relations, as in `AddSubgroup.index_pi`.
-  refine Nat.card_congr ((Quotient.congrRight fun x y ↦ ?_).trans
-    (Setoid.piQuotientEquiv fun k ↦ (N k).quotientRel).symm)
-  simp only [Setoid.piSetoid_apply, quotientRel_def, mem_pi, Set.mem_univ,
-    true_implies, Pi.sub_apply]
+  -- Restricting scalars to `ℤ` preserves the underlying quotients and lets us use `quotientPi`.
+  exact Nat.card_congr (Submodule.quotientPi (fun k ↦ (N k).restrictScalars ℤ)).toEquiv
 
 /-- Through a linear equivalence `e : M ≃ ∀ k, X k` with a finite product whose coordinate
 projections are scalar actions (`Submodule.piEquivOfScalarAction`), the submodules of index `i`
@@ -300,17 +294,6 @@ theorem coe_subtypeCardQuotPiEquiv_symm_apply {R M : Type*} [Ring R] [AddCommGro
     ((subtypeCardQuotPiEquiv e h i).symm N).val =
       (Submodule.pi Set.univ N.val).map e.symm.toLinearMap := by
   simp [subtypeCardQuotPiEquiv]
-
-/-- Over a local ring whose residue field has `q` elements, a submodule of nonzero index has index
-`q ^ ℓ`, where `ℓ` is the length of the quotient. -/
-theorem cardQuot_eq_pow_length {A M : Type*} [CommRing A] [IsLocalRing A]
-    [AddCommGroup M] [Module A M] {N : Submodule A M}
-    (hN : N.cardQuot ≠ 0) :
-    N.cardQuot =
-      Nat.card (IsLocalRing.ResidueField A) ^ (Module.length A (M ⧸ N)).toNat := by
-  have := finite_quotient_of_cardQuot_ne_zero hN
-  rw [cardQuot_apply]
-  exact TauCeti.natCard_eq_pow_length_toNat
 
 /-- A left ideal contains its index (which is `0` if the index is infinite). -/
 theorem natCast_cardQuot_mem {R : Type*} [Ring R] (I : Submodule R R) : (I.cardQuot : R) ∈ I := by

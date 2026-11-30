@@ -124,8 +124,6 @@ namespace Submodule
 
 /-- When every coordinate projection is a scalar action, every submodule splits into its
 coordinate submodules. -/
--- Exposed so the public apply lemmas reduce to the equivalence's function fields.
-@[expose]
 public def piEquivOfScalarAction {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
     [DecidableEq ι]
     (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
@@ -170,7 +168,7 @@ public theorem piEquivOfScalarAction_apply {R : Type*} [Semiring R] {ι : Type*}
     (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0)
     (N : Submodule R (∀ k, X k)) (k : ι) :
     piEquivOfScalarAction X h N k = N.comap (LinearMap.single R X k) :=
-  rfl
+  (rfl)
 
 /-- The inverse of the scalar-action splitting forms the product submodule. -/
 @[simp]
@@ -179,7 +177,7 @@ public theorem piEquivOfScalarAction_symm_apply {R : Type*} [Semiring R] {ι : T
     (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0)
     (N : ∀ k, Submodule R (X k)) :
     (piEquivOfScalarAction X h).symm N = Submodule.pi Set.univ N :=
-  rfl
+  (rfl)
 
 /-- Disjoint index sets give disjoint submodules of the families vanishing outside them: a family
 vanishing outside `s` and outside `t`, for `s` and `t` disjoint, is zero. -/
