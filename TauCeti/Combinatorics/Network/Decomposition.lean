@@ -424,11 +424,10 @@ theorem sum_weight_paths_eq_val [Preorder K] {f : Flow cap s t}
 /-- A path–cycle decomposition of a positive-value flow has a path component. -/
 theorem paths_ne_nil_of_val_pos [Preorder K] {f : Flow cap s t}
     (D : PathCycleDecomposition f.toFun) (hf : 0 < f.val) : D.paths ≠ [] := by
-  intro hpaths
-  have hzero : f.val = 0 := by
-    rw [← D.sum_weight_paths_eq_val, hpaths]
-    simp
-  exact hf.ne' hzero
+  rw [← D.sum_weight_paths_eq_val] at hf
+  have hlength := List.length_pos_of_sum_pos (D.paths.map WeightedWalk.weight) hf
+  rw [List.length_map] at hlength
+  exact List.length_pos_iff_ne_nil.mp hlength
 
 /-- The path components of a decomposition of an ordinary `s`–`t` flow carry at most the value of
 the flow on every arrow. -/
@@ -632,17 +631,17 @@ theorem BoundedFlow.exists_pathCycleDecomposition_of_val_neg [LinearOrder K]
       (D.paths.map WeightedWalk.weight).sum = -f.val := by
   let g := f.swapFlow hf.le
   have hg : g.toFun = f.toFun := by
-    simpa only [g, BoundedFlow.swap_toFun] using
-      congrArg BoundedFlow.toFun (f.toBoundedFlow_swapFlow hf.le)
+    simpa only [g, BoundedFlow.toBoundedFlow_swapFlow] using f.swap_toFun
+  have hswap : g.val = -f.val := by
+    simpa only [g, BoundedFlow.toBoundedFlow_swapFlow] using f.val_swap
   rw [← hg]
   obtain ⟨D⟩ := nonempty_pathCycleDecomposition (f := g.toFun) fun _ _ e ↦ g.nonneg e
-  have hval : 0 < g.val := by
-    simpa only [g, BoundedFlow.val_swapFlow] using neg_pos.mpr hf
+  have hval : 0 < g.val := hswap.symm ▸ neg_pos.mpr hf
   refine ⟨D, D.paths_ne_nil_of_val_pos hval, fun p hp ↦
     ⟨D.source_eq_of_mem_paths hp, D.target_eq_of_mem_paths hp⟩, ?_⟩
   calc
     (D.paths.map WeightedWalk.weight).sum = g.val := D.sum_weight_paths_eq_val
-    _ = -f.val := by simpa only [g] using f.val_swapFlow hf.le
+    _ = -f.val := hswap
 
 /-! ### Decompositions of assignments carrying at most one unit on every arrow -/
 
