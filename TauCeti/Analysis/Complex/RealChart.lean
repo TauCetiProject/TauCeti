@@ -42,6 +42,8 @@ involution (`TauCeti.Complex.realChart_inv_involutive`) that inverts the Euclide
 the disc `|w| < r` vanishes on `|ζ| > r⁻¹` (`TauCeti.Complex.apply_realChart_inv_eq_zero`), and
 also near `ζ = 0` when it has compact support
 (`TauCeti.Complex.exists_pos_forall_apply_realChart_inv_eq_zero`).
+A map sending `s` into `t` has real chart sending the real coordinates of `s` into those of `t`
+(`TauCeti.Complex.mapsTo_realChart`).
 The real chart of an injective map is injective (`TauCeti.Complex.realChart_injective`), and so is
 the real chart of a map injective on a set, on the corresponding set
 (`TauCeti.Complex.injOn_realChart`). The real chart maps the real coordinates of a set onto those
@@ -76,6 +78,13 @@ theorem realChart_mk (f : ℂ → ℂ) (s t : ℝ) :
 theorem equivRealProdCLM_symm_realChart (f : ℂ → ℂ) (z : ℝ × ℝ) :
     Complex.equivRealProdCLM.symm (realChart f z) = f (Complex.equivRealProdCLM.symm z) :=
   Complex.equivRealProdCLM.symm_apply_apply _
+
+/-- If `f` maps `s` into `t`, its real chart maps the real coordinates of `s` into those of `t`. -/
+theorem mapsTo_realChart {f : ℂ → ℂ} {s t : Set ℂ} (h : Set.MapsTo f s t) :
+    Set.MapsTo (realChart f) (Complex.equivRealProdCLM.symm ⁻¹' s)
+      (Complex.equivRealProdCLM.symm ⁻¹' t) := fun z hz ↦ by
+  rw [Set.mem_preimage, equivRealProdCLM_symm_realChart]
+  exact h hz
 
 /-- The real chart of `f` at the real coordinates of `w` is the real coordinates of `f w`. -/
 theorem realChart_equivRealProdCLM (f : ℂ → ℂ) (w : ℂ) :

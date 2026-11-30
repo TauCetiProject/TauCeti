@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped
-import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.Topology.Compactness.LocallyCompact
 
@@ -47,7 +46,8 @@ The plane is the union of two windows.
   the Jacobian determinant of `ι` at `y` times the area density of `u` at `ι y`
   (`TauCeti.SmoothTwoForm.eval₂_mfderiv_comp_stdComplexLine`), so the area of `u ∘ ι` over a
   region is the area of `u` over its image (`TauCeti.integral_image_realChart_inv`), and densities
-  bounded near `ι y` stay bounded near `y`, the Jacobian of `ι` being bounded on the exterior.
+  bounded near `ι y` stay bounded near `y`, the Jacobian of `ι` being bounded on the exterior
+  (`TauCeti.SmoothTwoForm.bubbling_compl_closedBall_of_comp_realChart_inv`).
 
 The diagonal argument over the two windows
 (`TauCeti.exists_tendstoLocallyUniformlyOn_comp_subseq_off_finset_iUnion_of_setIntegral_le`) runs
@@ -93,24 +93,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
   {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- Over a compact window of parameters, the data of the comparison family are standard outside
-a disc: the perturbation vanishes and the structure is the base structure `J₀`. -/
-private theorem exists_pos_forall_cappedComparison_eq_of_lt_norm (h₀ : σ.Compatible J₀)
-    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t))
-    {C : Set ℝ} (hC : IsCompact C) :
-    ∃ T > 0, ∀ R ∈ C, ∀ w : ℂ, T < ‖w‖ →
-      (∀ x, cappedComparisonPerturbation H R w x = 0) ∧
-        h₀.cappedComparisonAlmostComplex J hJ R w = J₀ := by
-  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
-    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
-  refine ⟨2 * Real.exp (2 * Real.pi * (L₀ + 3)), by positivity, fun R hR w hw ↦ ?_⟩
-  have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
-  rw [cappedComparisonPerturbation_def, h₀.cappedComparisonAlmostComplex_def J hJ R]
-  exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hw,
-    h₀.cappedAlmostComplex_eq_base_of_notMem_truncation J hJ _
-      (notMem_truncation_of_lt_norm (by linarith) hw)⟩
-
 omit [I.Boundaryless] in
 /-- Over a compact window of parameters and a compact part of the plane chart, the pushforwards
 through `e` of the Hamiltonian vector fields of the two components of the comparison family are
@@ -138,120 +120,6 @@ private theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_cappedCompari
   exact ⟨max Ls Lt, fun R hR z hz x ↦ ⟨(hLs (R, z) ⟨hR, hz⟩ x).trans (le_max_left _ _),
     (hLt (R, z) ⟨hR, hz⟩ x).trans (le_max_right _ _)⟩⟩
 
-/-- The exterior `|z| > r` and the punctured disc `0 < |y| < r⁻¹` are open, the complex coordinate
-does not vanish on either, and the inversion `ι = realChart (·⁻¹)` exchanges them. -/
-private theorem realChart_inv_mapsTo_compl_closedBall {r : ℝ} (hr : 0 < r) :
-    IsOpen (equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ) ∧
-    IsOpen (equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0})) ∧
-    (∀ y ∈ equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0}), equivRealProdCLM.symm y ≠ 0) ∧
-    (∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ, equivRealProdCLM.symm z ≠ 0) ∧
-    MapsTo (realChart (·⁻¹)) (equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ)
-      (equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0})) ∧
-    MapsTo (realChart (·⁻¹)) (equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0}))
-      (equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ) := by
-  have hU {z : ℝ × ℝ} (hz : z ∈ equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ) :
-      r < ‖equivRealProdCLM.symm z‖ := by
-    simpa using hz
-  have hΩ {y : ℝ × ℝ} (hy : y ∈ equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0})) :
-      ‖equivRealProdCLM.symm y‖ < r⁻¹ ∧ equivRealProdCLM.symm y ≠ 0 := by
-    simpa using hy
-  refine ⟨isClosed_closedBall.isOpen_compl.preimage equivRealProdCLM.symm.continuous,
-    (isOpen_ball.sdiff isClosed_singleton).preimage equivRealProdCLM.symm.continuous,
-    fun y hy ↦ (hΩ hy).2, fun z hz ↦ norm_pos_iff.1 (hr.trans (hU hz)), fun z hz ↦ ?_,
-    fun y hy ↦ ?_⟩
-  · simp only [mem_preimage, Set.mem_sdiff, mem_ball_zero_iff, mem_singleton_iff]
-    rw [TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv,
-      TauCeti.Complex.equivRealProdCLM_symm_realChart]
-    exact ⟨inv_strictAnti₀ hr (hU hz), inv_ne_zero (norm_pos_iff.1 (hr.trans (hU hz)))⟩
-  · simp only [mem_preimage, mem_compl_iff, mem_closedBall_zero_iff, not_le]
-    rw [TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv]
-    exact lt_inv_of_lt_inv₀ (norm_pos_iff.2 (hΩ hy).2) (hΩ hy).1
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] in
-/-- **Bubbling data in the chart at `∞`, read in the plane chart.** Let `r > 0`, let
-`ι = realChart (·⁻¹)` be the inversion, which exchanges the exterior `U = {|z| > r}` and the
-punctured disc `Ω = {0 < |y| < r⁻¹}`, and let `uₖ` be `C¹` maps of the plane chart, with
-expressions `uₖ ∘ ι` in the chart at `∞`. Let `gₖ ≥ 0` be integrable densities which on `U` are
-the symplectic area densities of the `uₖ`. Suppose that along the sequence the area of the
-`uₖ ∘ ι` concentrates, at least `δ`, at each point of a finite set `Z ⊆ Ω`, that their area
-densities are bounded on every compact subset of `Ω \ Z`, and that the `uₖ ∘ ι`, read through `e`,
-converge locally uniformly on `Ω \ Z` to `f`. Then the `gₖ` concentrate, at least `δ` within `U`,
-at each point of `ι '' Z`, they are eventually bounded near every point of `U \ ι '' Z`, and the
-`uₖ`, read through `e`, converge locally uniformly on `U \ ι '' Z` to `f ∘ ι`. -/
-private theorem bubbling_compl_closedBall_of_comp_realChart_inv {r δ : ℝ} (hr : 0 < r)
-    {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u k)) {g : ℕ → ℝ × ℝ → ℝ}
-    (hg0 : ∀ k z, 0 ≤ g k z) (hint : ∀ k, Integrable (g k))
-    (hg : ∀ k, ∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ, g k z =
-      SmoothBundleForm.eval₂ σ (u k z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag))
-    {Z : Finset (ℝ × ℝ)} (hZ : ↑Z ⊆ equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0}))
-    (hconc : ∀ y ∈ Z, ∀ ε > 0, ∀ᶠ k in atTop, δ ≤
-      ∫ w in ball y ε ∩ equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0}),
-        SmoothBundleForm.eval₂ σ ((u k ∘ realChart (·⁻¹)) w)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ realChart (·⁻¹)) w stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ realChart (·⁻¹)) w stdComplexLineImag))
-    (hbd : ∀ L, IsCompact L → L ⊆ equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0}) \ ↑Z →
-      ∃ A, ∀ k, ∀ y ∈ L, SmoothBundleForm.eval₂ σ ((u k ∘ realChart (·⁻¹)) y)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ realChart (·⁻¹)) y stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k ∘ realChart (·⁻¹)) y stdComplexLineImag) ≤ A)
-    {f : ℝ × ℝ → F} (hconv : TendstoLocallyUniformlyOn (fun k ↦ e ∘ (u k ∘ realChart (·⁻¹))) f
-      atTop (equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0}) \ ↑Z)) :
-    (∀ z ∈ realChart (·⁻¹) '' ↑Z, ∀ ε > 0, ∀ᶠ k in atTop,
-      δ ≤ ∫ y in ball z ε ∩ equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ, g k y) ∧
-    (∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ \ realChart (·⁻¹) '' ↑Z,
-      ∃ N ∈ 𝓝 z, ∃ A, ∀ᶠ k in atTop, ∀ x ∈ N, g k x ≤ A) ∧
-    TendstoLocallyUniformlyOn (fun k ↦ e ∘ u k) (f ∘ realChart (·⁻¹)) atTop
-      (equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ \ realChart (·⁻¹) '' ↑Z) := by
-  set ι : ℝ × ℝ → ℝ × ℝ := realChart (·⁻¹)
-  set U : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ
-  set Ω : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0})
-  obtain ⟨hU, hΩ, hΩ0, hU0, hιU, hιΩ⟩ := realChart_inv_mapsTo_compl_closedBall hr
-  have hιι : ι ∘ ι = id := TauCeti.Complex.realChart_inv_involutive.comp_self
-  have hι {z : ℝ × ℝ} (hz : equivRealProdCLM.symm z ≠ 0) : ContDiffAt ℝ 1 ι z :=
-    TauCeti.Complex.contDiffAt_realChart_inv hz
-  have hmaps : MapsTo ι (U \ ι '' ↑Z) (Ω \ ↑Z) := fun z hz ↦
-    ⟨hιU hz.1, fun h ↦ hz.2 ⟨ι z, h, congrFun hιι z⟩⟩
-  refine ⟨?_, ?_, ?_⟩
-  · -- The area of `u ∘ ι` over a small disc about `y` is the area of `u` over its image, which
-    -- lies in the disc of radius `ε` about `ι y`.
-    rintro _ ⟨y, hy, rfl⟩ ε hε
-    obtain ⟨ε', hε', hε'ι⟩ := Metric.mem_nhds_iff.1
-      ((hι (hΩ0 _ (hZ hy))).continuousAt.preimage_mem_nhds (ball_mem_nhds _ hε))
-    have hs : MeasurableSet (ball y ε' ∩ Ω) := measurableSet_ball.inter hΩ.measurableSet
-    filter_upwards [hconc y hy ε' hε'] with k hk
-    refine hk.trans ?_
-    rw [← setIntegral_congr_fun hs fun w hw ↦ by
-      rw [eval₂_mfderiv_comp_stdComplexLine σ ((hι (hΩ0 _ hw.2)).differentiableAt one_ne_zero)
-        ((hu k).mdifferentiableAt one_ne_zero), ← hg k _ (hιΩ hw.2), ← smul_eq_mul],
-      ← integral_image_realChart_inv hs fun w hw ↦ hΩ0 _ hw.2]
-    exact setIntegral_mono_set (hint k).integrableOn (ae_of_all _ fun z ↦ hg0 k z)
-      (Eventually.of_forall (image_subset_iff.2 fun w hw ↦ ⟨hε'ι hw.1, hιΩ hw.2⟩))
-  · -- Near `z`, the area density of `u = (u ∘ ι) ∘ ι` is that of `u ∘ ι` at `ι z` times the
-    -- Jacobian of `ι`, which is at most `r⁻⁴` on the exterior.
-    intro z hz
-    obtain ⟨ε, hε, hεZ⟩ := Metric.isOpen_iff.1 (hΩ.sdiff Z.finite_toSet.isClosed) _ (hmaps hz)
-    obtain ⟨A, hA⟩ := hbd (closedBall (ι z) (ε / 2)) (isCompact_closedBall _ _)
-      ((closedBall_subset_ball (half_lt_self hε)).trans hεZ)
-    refine ⟨U ∩ ι ⁻¹' ball (ι z) (ε / 2), inter_mem (hU.mem_nhds hz.1)
-      ((hι (hU0 _ hz.1)).continuousAt.preimage_mem_nhds (ball_mem_nhds _ (half_pos hε))),
-      r⁻¹ ^ 4 * max A 0, .of_forall fun k x hx ↦ ?_⟩
-    have hxr : r < ‖equivRealProdCLM.symm x‖ := by simpa [U] using hx.1
-    have hdet : 0 ≤ (fderiv ℝ ι x).det ∧ (fderiv ℝ ι x).det ≤ r⁻¹ ^ 4 := by
-      rw [TauCeti.Complex.det_fderiv_realChart_inv (hU0 _ hx.1),
-        TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv]
-      exact ⟨by positivity, pow_le_pow_left₀ (by positivity) (inv_strictAnti₀ hr hxr).le 4⟩
-    have hux : u k = (u k ∘ ι) ∘ ι := by rw [comp_assoc, hιι, comp_id]
-    rw [hg k x hx.1, hux, eval₂_mfderiv_comp_stdComplexLine σ
-      ((hι (hU0 _ hx.1)).differentiableAt one_ne_zero)
-      (((hu k).mdifferentiableAt one_ne_zero).comp _
-        ((hι (hΩ0 _ (hιU hx.1))).differentiableAt one_ne_zero).mdifferentiableAt)]
-    exact (mul_le_mul_of_nonneg_left ((hA k _ (ball_subset_closedBall hx.2)).trans
-      (le_max_left _ _)) hdet.1).trans (mul_le_mul_of_nonneg_right hdet.2 (le_max_right _ _))
-  · -- Since `ι` is an involution, `e ∘ u = (e ∘ (u ∘ ι)) ∘ ι`.
-    have h := hconv.comp ι hmaps fun z hz ↦ (hι (hU0 _ hz.1)).continuousAt.continuousWithinAt
-    simp only [comp_assoc, hιι, comp_id] at h
-    exact h
-
 omit [I.Boundaryless] [CompactSpace M] in
 /-- If the structures of the comparison family over a nonempty window of parameters are uniformly
 tame with respect to `e`, so is the base structure `J₀`, which they equal outside a disc. -/
@@ -263,8 +131,8 @@ private theorem uniformly_tame_base_of_cappedComparison (h₀ : σ.Compatible J�
     (v : TangentSpace I x) :
     c * ‖mvfderiv I e x v‖ ^ 2 ≤
       h₀.isNondegenerate.symplecticFormAt x v (J₀.almostComplexStructureAt x v) := by
-  obtain ⟨T, hT, hstd⟩ := exists_pos_forall_cappedComparison_eq_of_lt_norm (H := fun _ _ _ ↦ 0)
-    h₀ J hJ hC
+  obtain ⟨T, hT, hstd⟩ := h₀.exists_pos_forall_cappedComparison_eq_of_lt_norm
+    (H := fun _ _ _ ↦ 0) J hJ hC
   have hw : T < ‖((T + 1 : ℝ) : ℂ)‖ := by
     rw [Complex.norm_real, Real.norm_of_nonneg (by linarith)]
     linarith
@@ -398,10 +266,11 @@ private theorem exists_pos_forall_subseq_compl_closedBall_cappedComparison (h₀
       h₀.isNondegenerate h₀ hJ hH hHs hB (fun x ↦ (he x).mdifferentiableAt one_ne_zero) he_inj hc
       (uniformly_tame_base_of_cappedComparison h₀ J hJ hC hR₁ hJc) hC hC₀
   -- Beyond the radius `T` the perturbation vanishes; the exterior `|z| > r` lies beyond both.
-  obtain ⟨T, -, hstd⟩ := exists_pos_forall_cappedComparison_eq_of_lt_norm (H := H) h₀ J hJ hC
+  obtain ⟨T, -, hstd⟩ := h₀.exists_pos_forall_cappedComparison_eq_of_lt_norm (H := H) J hJ hC
   set r : ℝ := max ρ⁻¹ T
   have hr : 0 < r := lt_max_of_lt_left (inv_pos.2 hρ)
-  obtain ⟨-, hΩ, hΩ0, -, -, -⟩ := realChart_inv_mapsTo_compl_closedBall hr
+  have hΩ : IsOpen (equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0})) :=
+    (isOpen_ball.sdiff isClosed_singleton).preimage equivRealProdCLM.symm.continuous
   have hΩρ : equivRealProdCLM.symm ⁻¹' (ball (0 : ℂ) r⁻¹ \ {0}) ⊆
       equivRealProdCLM.symm ⁻¹' ball 0 ρ := fun y hy ↦ by
     have hy' : ‖equivRealProdCLM.symm y‖ < r⁻¹ ∧ equivRealProdCLM.symm y ≠ 0 := by simpa using hy
@@ -425,7 +294,7 @@ private theorem exists_pos_forall_subseq_compl_closedBall_cappedComparison (h₀
     hinf hΩ hΩρ hRC (fun k ↦ (hu k).of_le (by norm_num)) hfl hint hcurv harea
       (w := fun k ↦ u k ∘ realChart (·⁻¹))
       (fun k ↦ (hu k).comp_contMDiffOn fun y hy ↦
-        (TauCeti.Complex.contDiffAt_realChart_inv (hΩ0 y hy)).contMDiffAt.contMDiffWithinAt)
+        (TauCeti.Complex.contDiffAt_realChart_inv hy.2).contMDiffAt.contMDiffWithinAt)
       fun k y _ _ ↦ rfl
   obtain ⟨hconc', hbd', hconv'⟩ := bubbling_compl_closedBall_of_comp_realChart_inv hr
     (u := fun k ↦ u (φ k)) (fun k ↦ (hu _).of_le (by norm_num))

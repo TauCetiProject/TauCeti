@@ -52,8 +52,9 @@ parameters converge to some `R₀ ∈ C` and which converges locally uniformly o
 **The pole `∞`.** The plane chart misses the pole `∞`, which is covered by the chart `y ↦ y⁻¹`.
 Outside a disc whose radius depends only on a bound for the neck lengths over `C`, the datum `K_R`
 vanishes and `J_R` is `J₀` (`TauCeti.Floer.cappedPerturbation_eq_zero_of_lt_norm`,
-`TauCeti.Floer.cappedAlmostComplex_eq_base_of_lt_norm`), so the solutions are `J₀`-holomorphic
-there and their area outside the disc is at most their energy
+`TauCeti.Floer.cappedAlmostComplex_eq_base_of_lt_norm`; uniformly over `C`,
+`TauCeti.SymplecticForm.exists_pos_forall_cappedComparison_eq_of_lt_norm`), so the solutions
+are `J₀`-holomorphic there and their area outside the disc is at most their energy
 (`exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison`). The compactness
 theorem at infinity of `TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity` then applies
 (`exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComparison_inv`): there are
@@ -113,8 +114,9 @@ the target point (`TauCeti.SmoothTwoForm.Compatible.contMDiff_cappedComparisonAl
 The same conclusion therefore holds with no regularity hypothesis on the structures (in the
 namespace `TauCeti.SmoothTwoForm.Compatible`,
 `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison`).
-Near the pole `∞` the data are standard, and
-the compactness theorem at infinity in a closed manifold (in the namespace `TauCeti.SmoothTwoForm`,
+Near the pole `∞` the data are standard (in the namespace `TauCeti.SmoothTwoForm.Compatible`,
+`exists_pos_forall_cappedComparison_eq_of_lt_norm`), and the compactness theorem at infinity in
+a closed manifold (in the namespace `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_inv`) gives
 the same conclusion in the chart `y ↦ y⁻¹`, the pole included
 (`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedComparison_inv`, in
@@ -215,6 +217,22 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
   exact hconv hΩ hΩD hRC (fun k ↦ (hu k).contDiffOn) (fun k z _ ↦ hfl k z) huK
     (fun k ↦ (hint k).integrableOn) hE
 
+/-- Over a compact window `C` of parameters, the data of the capped comparison family are standard
+outside a disc: beyond some radius `T`, for every `R ∈ C`, the perturbation `K_R` vanishes and the
+structures `J_R` are `J₀`. -/
+theorem exists_pos_forall_cappedComparison_eq_of_lt_norm (ω : SymplecticForm V)
+    (h₀ : ω.Compatible J₀) (hJ : ∀ q t x, ω.Tames (J q t x)) {C : Set ℝ} (hC : IsCompact C) :
+    ∃ T > 0, ∀ R ∈ C, ∀ w : ℂ, T < ‖w‖ →
+      (∀ x, cappedComparisonPerturbation H R w x = 0) ∧
+        ∀ x, cappedComparisonAlmostComplex h₀ J hJ R w x = J₀ := by
+  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
+    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
+  refine ⟨2 * Real.exp (2 * Real.pi * (L₀ + 3)), by positivity, fun R hR w hw ↦ ?_⟩
+  have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
+  rw [cappedComparisonPerturbation_def, cappedComparisonAlmostComplex_def]
+  exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hw,
+    cappedAlmostComplex_eq_base_of_lt_norm h₀ _ hL hw⟩
+
 /-- **Solutions of the capped comparison family near the pole `∞`.** Let `H_q` be period-one `C¹`
 Hamiltonians with `|H_q| ≤ B_q`, let `J₀` be `ω`-compatible and let `J_q(t, x)` be `ω`-tame end
 structures. Fix a compact window `C ⊆ [0, ∞)` of parameters. There is a radius `T > 0` with the
@@ -248,19 +266,14 @@ theorem exists_pos_forall_isComplexLinearMap_and_setIntegral_le_cappedComparison
         ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) ≤
           A + 2 * ∑ q, B q := by
   -- Outside the disc of radius `T` the data of the family are standard for every `R ∈ C`.
-  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
-    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
-  set T : ℝ := 2 * Real.exp (2 * Real.pi * (L₀ + 3))
+  obtain ⟨T, hT, hT'⟩ := ω.exists_pos_forall_cappedComparison_eq_of_lt_norm (H := H) h₀ hJ hC
   set S : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ
   have hstd {R : ℝ} (hR : R ∈ C) {z : ℝ × ℝ} (hz : z ∈ S) (x : V) :
       cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x = 0 ∧
-        cappedComparisonAlmostComplex h₀ J hJ R (equivRealProdCLM.symm z) x = J₀ := by
-    have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
-    have hz' : T < ‖equivRealProdCLM.symm z‖ := by simpa [S] using hz
-    rw [cappedComparisonPerturbation_def, cappedComparisonAlmostComplex_def]
-    exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hz' x,
-      cappedAlmostComplex_eq_base_of_lt_norm h₀ _ hL hz' x⟩
-  refine ⟨T, by positivity, fun R u A hR hu hfl hint harea ↦ ?_⟩
+        cappedComparisonAlmostComplex h₀ J hJ R (equivRealProdCLM.symm z) x = J₀ :=
+    have h := hT' R hR _ (by simpa [S] using hz)
+    ⟨h.1 x, h.2 x⟩
+  refine ⟨T, hT, fun R u A hR hu hfl hint harea ↦ ?_⟩
   -- On `S` the Floer equation and the energy density are those of the unperturbed problem.
   have hzero {z : ℝ × ℝ} (hz : z ∈ S) (v : ℂ) :
       (fun x ↦ cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x v) =
@@ -402,6 +415,35 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_cappedComp
     (fun k ↦ (h k).2.2) huK
 
 end TauCeti.SymplecticForm
+
+namespace TauCeti.SmoothTwoForm.Compatible
+
+open Floer
+
+variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
+  [IsManifold I (⊤ : ℕ∞) M]
+  {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M} {H : Puncture → ℝ → M → ℝ}
+
+/-- Over a compact window `C` of parameters, the data of the capped comparison family in a manifold
+are standard outside a disc: beyond some radius `T`, for every `R ∈ C`, the perturbation `K_R`
+vanishes and the structure `J_R` is the base structure `J₀`. -/
+theorem exists_pos_forall_cappedComparison_eq_of_lt_norm (h₀ : σ.Compatible J₀)
+    (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (hJ : ∀ q t, σ.Tames (J q t))
+    {C : Set ℝ} (hC : IsCompact C) :
+    ∃ T > 0, ∀ R ∈ C, ∀ w : ℂ, T < ‖w‖ →
+      (∀ x, cappedComparisonPerturbation H R w x = 0) ∧
+        h₀.cappedComparisonAlmostComplex J hJ R w = J₀ := by
+  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
+    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
+  refine ⟨2 * Real.exp (2 * Real.pi * (L₀ + 3)), by positivity, fun R hR w hw ↦ ?_⟩
+  have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
+  rw [cappedComparisonPerturbation_def, h₀.cappedComparisonAlmostComplex_def J hJ R]
+  exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hw,
+    h₀.cappedAlmostComplex_eq_base_of_notMem_truncation J hJ _
+      (notMem_truncation_of_lt_norm (by linarith) hw)⟩
+
+end TauCeti.SmoothTwoForm.Compatible
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -699,24 +741,17 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappe
           TendstoLocallyUniformlyOn (fun n ↦ e ∘ w (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
           ∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ w (φ n) z) atTop (𝓝 (v z)) := by
   -- Outside the disc of radius `T` the data of the family are standard for every `R ∈ C`.
-  obtain ⟨L₀, hL₀⟩ := hC.exists_bound_of_continuousOn
-    (contDiff_comparisonNeckLength (n := 0)).continuous.continuousOn
-  set T : ℝ := 2 * Real.exp (2 * Real.pi * (L₀ + 3))
+  obtain ⟨T, hT, hT'⟩ := h₀.exists_pos_forall_cappedComparison_eq_of_lt_norm (H := H) J hJ hC
   set S : Set (ℝ × ℝ) := equivRealProdCLM.symm ⁻¹' (closedBall 0 T)ᶜ
   have hstd {R : ℝ} (hR : R ∈ C) {z : ℝ × ℝ} (hz : z ∈ S) :
       (∀ x, cappedComparisonPerturbation H R (equivRealProdCLM.symm z) x = 0) ∧
-        h₀.cappedComparisonAlmostComplex J hJ R (equivRealProdCLM.symm z) = J₀ := by
-    have hL : comparisonNeckLength R ≤ L₀ := (le_abs_self _).trans (by simpa using hL₀ R hR)
-    have hz' : T < ‖equivRealProdCLM.symm z‖ := by simpa [S] using hz
-    rw [cappedComparisonPerturbation_def, h₀.cappedComparisonAlmostComplex_def J hJ R]
-    exact ⟨cappedPerturbation_eq_zero_of_lt_norm hL hz',
-      h₀.cappedAlmostComplex_eq_base_of_notMem_truncation J hJ _
-        (notMem_truncation_of_lt_norm (by linarith) hz')⟩
+        h₀.cappedComparisonAlmostComplex J hJ R (equivRealProdCLM.symm z) = J₀ :=
+    hT' R hR _ (by simpa [S] using hz)
   have hJt (R : ℝ) (w : ℂ) (x : M) :=
     h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ R w x
   obtain ⟨δ, hδ, hconv⟩ := hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_inv
     J₀ (fun x ↦ (h₀.compatibleAt x).tames) he he_inj hc hJc T
-  refine ⟨T⁻¹, inv_pos.2 (by positivity), δ, hδ,
+  refine ⟨T⁻¹, inv_pos.2 hT, δ, hδ,
     fun Ω R u w A hΩ hΩρ hRC hu hfl hint hcurv harea hw hwu ↦ ?_⟩
   -- On `S` the Floer equation and the energy density are those of the unperturbed problem.
   have hzero (k : ℕ) {z : ℝ × ℝ} (hz : z ∈ S) (v : ℂ) :
