@@ -39,8 +39,6 @@ Hermite interpolation, where values and derivatives are prescribed at each node.
 * `TauCeti.exists_card_le_card_add_of_hasDerivAt`: if `F (n + 1)` is the derivative of `F n` for
   `n < k`, a finite set `Z` of zeros of `F 0` gives a finite set `Z'` of zeros of `F k` with
   `#Z ≤ #Z' + k`.
-* `TauCeti.disjoint_of_card_lt_of_forall_lt`: a finite set `Z'` with fewer points than `Z` that
-  meets every open gap between two points of `Z` misses `Z`.
 * `TauCeti.exists_iteratedDerivWithin_eq_zero_of_continuousOn`,
   `TauCeti.exists_iteratedDerivWithin_eq_zero`: **Rolle's theorem with multiplicities.** If `g`
   has zeros at distinct points of `[a, b]` with multiplicities adding up to `N + 1`, then its
@@ -123,40 +121,6 @@ theorem exists_card_le_card_add_of_hasDerivAt {F : ℕ → ℝ → ℝ} {k : ℕ
     refine ⟨Z'', fun x hx ↦ (hk x).deriv ▸ hderiv x hx, ?_⟩
     omega
 
-/-- If every open gap between two points of a finite set `Z` in a linear order contains a point
-of `Z'`, and `Z'` has fewer points than `Z`, then `Z'` is disjoint from `Z`: the points of `Z'`
-then fill the `#Z - 1` gaps between consecutive points of `Z`, one in each. -/
-theorem disjoint_of_card_lt_of_forall_lt {α : Type*} [LinearOrder α] {Z Z' : Finset α}
-    (hsep : ∀ x ∈ Z, ∀ y ∈ Z, x < y → ∃ z ∈ Z', x < z ∧ z < y) (hcard : #Z' < #Z) :
-    Disjoint Z' Z := by
-  classical
-  have hZ : Z.Nonempty := card_pos.mp ((Nat.zero_le _).trans_lt hcard)
-  set m := Z.max' hZ
-  -- Each point `x` of `Z` below `m` is followed by a point `g x` of `Z'` below every larger
-  -- point of `Z`.
-  have hnext : ∀ x ∈ Z.erase m, ∃ z ∈ Z', x < z ∧ ∀ y ∈ Z, x < y → z < y := by
-    intro x hx
-    obtain ⟨hxm, hxZ⟩ := mem_erase.mp hx
-    have hne : {y ∈ Z | x < y}.Nonempty :=
-      ⟨m, mem_filter.mpr ⟨Z.max'_mem hZ, (Z.le_max' x hxZ).lt_of_ne hxm⟩⟩
-    obtain ⟨hyZ, hxy⟩ := mem_filter.mp ({y ∈ Z | x < y}.min'_mem hne)
-    obtain ⟨z, hz, hxz, hzy⟩ := hsep x hxZ _ hyZ hxy
-    exact ⟨z, hz, hxz, fun y hy hxy' ↦ hzy.trans_le (min'_le _ _ (mem_filter.mpr ⟨hy, hxy'⟩))⟩
-  choose! g hgZ' hxg hgy using hnext
-  -- So `g` embeds `Z.erase m` into `Z' \ Z`, which is therefore all of `Z'`.
-  have hmaps : Set.MapsTo g (Z.erase m) (Z' \ Z : Finset α) := fun x hx ↦
-    mem_coe.mpr <| mem_sdiff.mpr ⟨hgZ' x hx, fun hgZ ↦ lt_irrefl _ (hgy x hx _ hgZ (hxg x hx))⟩
-  have hinj : Set.InjOn g (Z.erase m) := by
-    intro x hx y hy hxy
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with h | h
-    · exact ((hgy x hx y (mem_of_mem_erase hy) h).trans (hxg y hy)).ne hxy
-    · exact ((hgy y hy x (mem_of_mem_erase hx) h).trans (hxg x hx)).ne hxy.symm
-  have hle := card_le_card_of_injOn g hmaps hinj
-  rw [card_erase_of_mem (Z.max'_mem hZ)] at hle
-  rw [← Finset.sdiff_eq_self_iff_disjoint]
-  exact eq_of_subset_of_card_le sdiff_subset (by omega)
-
 /-- One derivative of Rolle's theorem with multiplicities: if the `k`-th derivative of `g` within
 `[a, b]` is continuous on `[a, b]` and `g` has zeros at the points of `Z ⊆ [a, b]` of positive
 multiplicities `μ` for its derivatives from order `k` on, with total `T + 1`, then `g` has zeros
@@ -175,7 +139,11 @@ private theorem exists_zeros_iteratedDerivWithin_succ {a b : ℝ} {g : ℝ → �
   obtain ⟨Z₁, hcard, hderiv, hbetween, hsep⟩ := exists_finset_deriv_eq_zero hne
     (hc.mono (Set.Icc_subset_Icc (hZ _ (Z.min'_mem hne)).1 (hZ _ (Z.max'_mem hne)).2))
     fun x hx ↦ by simpa using hzero x hx 0 (hμ x hx)
-  have hdisj : Disjoint Z₁ Z := disjoint_of_card_lt_of_forall_lt hsep (by omega)
+  -- `Z₁` has fewer points than `Z` and meets every gap of `Z`, so it misses `Z`.
+  have hdisj : Disjoint Z₁ Z := Finset.sdiff_eq_self_iff_disjoint.mp <|
+    eq_of_subset_of_card_le sdiff_subset <| by
+      have := card_le_sdiff_of_interleaved (s := Z) fun x hx y hy hxy _ ↦ hsep x hx y hy hxy
+      omega
   have hZ₁ (x) (hx : x ∈ Z₁) : x ∈ Set.Ioo a b := by
     obtain ⟨y, hy, y', hy', hyx, hxy'⟩ := hbetween x hx
     exact ⟨(hZ y hy).1.trans_lt hyx, hxy'.trans_le (hZ y' hy').2⟩
