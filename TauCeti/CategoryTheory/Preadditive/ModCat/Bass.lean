@@ -190,9 +190,12 @@ theorem bassDiagram_ι_eq_zero_iff (i : ℕ) :
   let F := bassDiagram c f
   constructor
   · intro hi
-    obtain ⟨j, g, hg⟩ := exists_comp_map_eq_of_comp_colimit_ι_eq
-      (F := F) (a := 𝟙 ((yoneda C).obj (c i))) (b := 0)
-      (by simpa only [id_comp, zero_comp] using hi)
+    have := Cardinal.fact_isRegular_aleph0.{v}
+    have := (isCardinalFiltered_aleph0_iff.{v} ℕ).2 inferInstance
+    obtain ⟨j, g, hg⟩ := IsCardinalPresentable.exists_eq_of_isColimit' Cardinal.aleph0.{v}
+      (colimit.isColimit F) (i := i) (𝟙 ((yoneda C).obj (c i))) 0 (by
+        change 𝟙 _ ≫ colimit.ι F i = 0 ≫ colimit.ι F i
+        simpa only [id_comp, zero_comp] using hi)
     refine ⟨j, leOfHom g, (yoneda C).map_injective ?_⟩
     have hg' : F.map g = 0 := by simpa only [id_comp, zero_comp] using hg
     rw [Subsingleton.elim (homOfLE (leOfHom g)) g]
@@ -252,7 +255,10 @@ theorem isFactorizable_of_projective_bassModule [Projective (bassModule c f)] :
       F.map (homOfLE hij) ≫ colimit.ι F j := by
     rw [colimit.w]
     simpa only [Category.assoc] using hp
-  obtain ⟨l, g, hg⟩ := exists_comp_map_eq_of_comp_colimit_ι_eq he
+  have := Cardinal.fact_isRegular_aleph0.{v}
+  have := (isCardinalFiltered_aleph0_iff.{v} ℕ).2 inferInstance
+  obtain ⟨l, g, hg⟩ := IsCardinalPresentable.exists_eq_of_isColimit' Cardinal.aleph0.{v}
+    (colimit.isColimit F) (X := (yoneda C).obj (c i)) _ _ he
   have hjl := leOfHom g
   refine ⟨l, hij.trans hjl, fun k hlk ↦ ?_⟩
   obtain ⟨t, ht⟩ := (yoneda C).map_surjective (colimit.ι F k ≫ s ≫ p ≫ F.map g)
