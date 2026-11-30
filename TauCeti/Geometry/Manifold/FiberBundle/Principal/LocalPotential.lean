@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection
+import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Local potentials of connection forms
@@ -50,6 +51,10 @@ every point of the fibre over `b`
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_op_smul_apply_sub_mpullback_apply`: the
   transformation law `(s · g)^* A = Ad(g⁻¹) (s^* A) + g^* θ`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_apply_sub_mpullback_apply`: the same law for
+  a local section `s = s₀ g` written in the preferred section `s₀`
+  (`TauCeti.PrincipalBundle.preferredSection`), the point with coordinate `1` in the preferred
+  trivialization.
 * `TauCeti.PrincipalBundle.IsConnectionForm.apply_eq_of_mpullback_apply_eq`: a connection form is
   determined over a point by its local potential there.
 
@@ -83,6 +88,30 @@ variable {B G : Type*}
   {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
   {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
   {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+
+/-! ### The preferred local section -/
+
+variable (G P) in
+/-- The **preferred local section** of `P` at `x`: the point over `y` with coordinate `1` in the
+preferred trivialization of `P` at `x`, as a map into the charted total space. It is a section over
+the base set of that trivialization. -/
+def preferredSection (x y : B) : ManifoldTotalSpace G P :=
+  letI := fun b ↦ nonempty_fiber_of_nonempty G P b
+  ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩
+
+omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- Near `x`, a local section `s` of `P` is the preferred section at `x` acted on by the coordinate
+of `s` in the preferred trivialization at `x`. -/
+theorem eventuallyEq_op_smul_preferredSection (s : ∀ y, P y) (x : B) :
+    (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) =ᶠ[𝓝 x]
+      fun y ↦ op (trivializationAt G P x ⟨y, s y⟩).2 • preferredSection G P x y := by
+  have := fun b ↦ nonempty_fiber_of_nonempty G P b
+  filter_upwards [(trivializationAt G P x).open_baseSet.mem_nhds
+    (mem_baseSet_trivializationAt G P x)] with y hy
+  rw [preferredSection, ManifoldTotalSpace.smul_homeomorph]
+  congr 2
+  rw [← (trivializationAt G P x).symm_apply_mul hy, one_mul,
+    (trivializationAt G P x).symm_apply_apply_mk hy]
 
 namespace IsConnectionForm
 
@@ -135,6 +164,28 @@ theorem mpullback_op_smul_apply_of_isMulCommutative [IsMulCommutative G]
     Lie.adjointContinuousLinearMap_eq_id]
   -- The identity of the Lie algebra applied to a value in the model space `EG`.
   rfl
+
+/-- **The local potential along a local section.** Let `A` be a connection form, and `s` a local
+section of `P` differentiable at `x`, so that near `x` it is `s = s₀ g` with `s₀` the preferred
+section at `x` and `g` the coordinate of `s` in the preferred trivialization at `x`
+(`TauCeti.PrincipalBundle.eventuallyEq_op_smul_preferredSection`). Then at `x`,
+`s^* A - g^* θ = Ad(g⁻¹) (s₀^* A)`. -/
+theorem mpullback_apply_sub_mpullback_apply (hA : IsConnectionForm A) {s : ∀ y, P y} {x : B}
+    (hs : MDifferentiableAt IB (IB.prod IG)
+      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) x) (v : TangentSpace IB x) :
+    mpullback (F := EG) IB (IB.prod IG)
+        (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) A.val x ![v] -
+      mpullback (F := EG) IB IG (fun y ↦ (trivializationAt G P x ⟨y, s y⟩).2)
+        (leftMaurerCartanForm IG G).val x ![v] =
+      Lie.adjointContinuousLinearMap (I := IG) (trivializationAt G P x ⟨x, s x⟩).2⁻¹
+        (mpullback (F := EG) IB (IB.prod IG) (preferredSection G P x) A.val x ![v]) := by
+  have := fun b ↦ nonempty_fiber_of_nonempty G P b
+  have hs₀ : MDifferentiableAt IB (IB.prod IG) (preferredSection G P x) x :=
+    (ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm (n := 1) (IB := IB)
+      (IF := IG) x (1 : G)).mdifferentiableAt one_ne_zero
+  have h := hA.mpullback_op_smul_apply_sub_mpullback_apply hs₀
+    (ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd (IF := IG) hs) v
+  rwa [← (eventuallyEq_op_smul_preferredSection s x).mpullback_eq] at h
 
 /-! ### Uniqueness -/
 

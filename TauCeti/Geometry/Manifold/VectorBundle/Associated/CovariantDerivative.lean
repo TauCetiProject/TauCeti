@@ -18,7 +18,8 @@ Let `P → B` be a smooth principal `G`-bundle with a connection form `A`
 (`TauCeti.PrincipalBundle.IsConnectionForm`), and let `G` act smoothly and linearly on a
 finite-dimensional real normed space `F`. The connection induces a covariant derivative on the
 associated vector bundle `V = P ×_G F` (`TauCeti.AssociatedBundle`): a section of `V` that reads
-`σ = [s, u]` in a local section `s` of `P`, with `u : B → F`, has covariant derivative
+`σ = [s, u]` in a local section `s` of `P`, with `u : B → F`, both differentiable, has covariant
+derivative
 
 `∇σ = [s, du + (s^* A)_F u]`,
 
@@ -30,10 +31,10 @@ connection.
 The covariant derivative `TauCeti.AssociatedBundle.covariantDerivative A` is built point by point
 from the preferred charts: at `x` it differentiates the coordinates of a section in the preferred
 trivialization of `V` at `x` and adds the infinitesimal action of the local potential of `A` along
-the preferred section of `P` at `x`, the point with coordinate `1` in the preferred trivialization
-of `P`. Since adding a one-form with values in the endomorphisms of `V` to a covariant derivative
-gives a covariant derivative, this is a covariant derivative in the sense of Mathlib's
-`CovariantDerivative`.
+the preferred section of `P` at `x` (`TauCeti.PrincipalBundle.preferredSection`), the point with
+coordinate `1` in the preferred trivialization of `P`. Since adding a one-form with values in the
+endomorphisms of `V` to a covariant derivative gives a covariant derivative, this is a covariant
+derivative in the sense of Mathlib's `CovariantDerivative`.
 
 The main theorem, `TauCeti.AssociatedBundle.covariantDerivative_apply_of_eventuallyEq_mk`, is that
 the local expression holds along every local section `s` of `P` differentiable at `x`, not only
@@ -41,11 +42,12 @@ along the preferred ones. Writing `s = s₀ g` with `s₀` the preferred section
 `G`, the coordinate of `σ` in the preferred chart is `g u`; the Leibniz rule for the action
 (`TauCeti.mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap`) and the transformation law
 `s^* A = Ad(g⁻¹) (s₀^* A) + g^* θ` of the local potentials
-(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_op_smul_apply_sub_mpullback_apply`) turn the
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_apply_sub_mpullback_apply`) turn the
 expression in the preferred chart into the one along `s`, the two terms `g^* θ` cancelling and the
 adjoint action being absorbed by the equivariance `g ξ_F = (Ad_g ξ)_F g` of the infinitesimal
-action (`TauCeti.smul_fundamentalLinearMap`). In particular the covariant derivative does not depend
-on the preferred charts, only on `A`.
+action (`TauCeti.smul_fundamentalLinearMap`). In particular, on sections that are locally `[s, u]`
+with `s` and `u` differentiable at `x`, the value at `x` of the covariant derivative does not depend
+on the preferred charts, only on the connection form `A`.
 
 ## Main definitions
 
@@ -55,7 +57,8 @@ on the preferred charts, only on `A`.
 ## Main results
 
 * `TauCeti.AssociatedBundle.covariantDerivative_apply_of_eventuallyEq_mk`: the local expression
-  `∇[s, u] = [s, du + (s^* A)_F u]` along every local section `s` of `P`.
+  `∇[s, u] = [s, du + (s^* A)_F u]` at `x`, for every local section `s` of `P` and `u : B → F`
+  differentiable at `x`.
 
 ## References
 
@@ -87,26 +90,20 @@ variable {B G F : Type*}
 
 /-! ### The local data in the preferred charts -/
 
-variable (G P) in
-/-- The preferred local section of `P` at `x`: the point over `y` with coordinate `1` in the
-preferred trivialization of `P` at `x`, as a map into the charted total space. -/
-private def preferredSection (x y : B) : ManifoldTotalSpace G P :=
-  letI := fun b ↦ nonempty_fiber_of_nonempty G P b
-  ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩
-
 /-- The local potential of a `𝔤`-valued one-form `A` along the preferred section of `P` at `x`,
 at the point `x`, as a linear map on the tangent space. -/
 private def localPotential (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x : B) :
     EB →L[ℝ] EG :=
   ((ContinuousAlternatingMap.ofSubsingleton ℝ _ EG (0 : Fin 1)).symm
-    (A.val (preferredSection G P x x))).comp
-      (mfderiv IB (IB.prod IG) (preferredSection G P x) x)
+    (A.val (PrincipalBundle.preferredSection G P x x))).comp
+      (mfderiv IB (IB.prod IG) (PrincipalBundle.preferredSection G P x) x)
 
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 private theorem localPotential_apply (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
     (x : B) (v : TangentSpace IB x) :
     localPotential A x v =
-      mpullback (F := EG) IB (IB.prod IG) (preferredSection G P x) A.val x ![v] := by
+      mpullback (F := EG) IB (IB.prod IG) (PrincipalBundle.preferredSection G P x) A.val x
+        ![v] := by
   rw [mpullback_apply_one]
   -- The one-form read as a linear map takes `w` to its value on the one-element family `![w]`.
   exact (ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply ℝ _ EG (0 : Fin 1) _ _).trans
@@ -171,9 +168,10 @@ private theorem connectionTerm_apply_apply
 /-- The **covariant derivative induced by a connection form** `A` on the associated vector bundle
 `P ×_G F`. At `x` it differentiates the coordinates of a section in the preferred trivialization
 at `x` and adds the infinitesimal action of the local potential of `A` along the preferred section
-of `P` at `x`. When `A` is a connection form, it is `∇[s, u] = [s, du + (s^* A)_F u]` along every
-local section `s` of `P` (`TauCeti.AssociatedBundle.covariantDerivative_apply_of_eventuallyEq_mk`),
-so it does not depend on the preferred charts. -/
+of `P` at `x`. When `A` is a connection form, it is `∇[s, u] = [s, du + (s^* A)_F u]` at `x` for
+every local section `s` of `P` and `u : B → F` differentiable at `x`
+(`TauCeti.AssociatedBundle.covariantDerivative_apply_of_eventuallyEq_mk`), so on such sections its
+value at `x` does not depend on the preferred charts. -/
 def covariantDerivative (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :
     CovariantDerivative IB F (AssociatedBundle G P F) where
   toFun σ x :=
@@ -202,56 +200,6 @@ private theorem covariantDerivative_apply
 
 /-! ### The local expression along a local section -/
 
-omit [Group G] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B]
-  [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- The coordinate of a differentiable local section of `P` in the preferred trivialization at `x`
-is differentiable at `x`. -/
-private theorem mdifferentiableAt_trivializationAt_snd [ContMDiffFiberBundle 1 G P IB IG]
-    {s : ∀ y, P y} {x : B}
-    (hs : MDifferentiableAt IB (IB.prod IG)
-      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) x) :
-    MDifferentiableAt IB IG (fun y ↦ (trivializationAt G P x ⟨y, s y⟩).2) x := by
-  have h := (ManifoldTotalSpace.contMDiffAt_fiberCoord (n := 1) (IB := IB) (IF := IG)
-    (b₀ := x) (x := ManifoldTotalSpace.homeomorph G P ⟨x, s x⟩)
-    (by simpa using mem_baseSet_trivializationAt G P x)).mdifferentiableAt one_ne_zero
-  exact (h.comp x hs).congr_of_eventuallyEq (.of_forall fun y ↦ by simp)
-
-omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- Near `x`, a local section of `P` is the preferred section at `x` times its coordinate in the
-preferred trivialization at `x`. -/
-private theorem eventuallyEq_op_smul_preferredSection (s : ∀ y, P y) (x : B) :
-    (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) =ᶠ[𝓝 x]
-      fun y ↦ op (trivializationAt G P x ⟨y, s y⟩).2 • preferredSection G P x y := by
-  have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  filter_upwards [(trivializationAt G P x).open_baseSet.mem_nhds
-    (mem_baseSet_trivializationAt G P x)] with y hy
-  rw [preferredSection, ManifoldTotalSpace.smul_homeomorph]
-  congr 2
-  rw [← (trivializationAt G P x).symm_apply_mul hy, one_mul,
-    (trivializationAt G P x).symm_apply_apply_mk hy]
-
-/-- **The local potential along a local section.** For a connection form `A` and a local section
-`s = s₀ g` of `P` differentiable at `x`, with `s₀` the preferred section at `x`,
-`s^* A - g^* θ = Ad(g⁻¹) (s₀^* A)`. -/
-private theorem mpullback_apply_sub_mpullback_apply
-    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-    (hA : PrincipalBundle.IsConnectionForm A) {s : ∀ y, P y} {x : B}
-    (hs : MDifferentiableAt IB (IB.prod IG)
-      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) x) (v : TangentSpace IB x) :
-    mpullback (F := EG) IB (IB.prod IG)
-        (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) A.val x ![v] -
-      mpullback (F := EG) IB IG (fun y ↦ (trivializationAt G P x ⟨y, s y⟩).2)
-        (leftMaurerCartanForm IG G).val x ![v] =
-      Lie.adjointContinuousLinearMap (I := IG) (trivializationAt G P x ⟨x, s x⟩).2⁻¹
-        (localPotential A x v) := by
-  have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  have hs₀ : MDifferentiableAt IB (IB.prod IG) (preferredSection G P x) x :=
-    (ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm (n := 1) (IB := IB)
-      (IF := IG) x (1 : G)).mdifferentiableAt one_ne_zero
-  have h := hA.mpullback_op_smul_apply_sub_mpullback_apply hs₀
-    (mdifferentiableAt_trivializationAt_snd (IG := IG) hs) v
-  rwa [← (eventuallyEq_op_smul_preferredSection s x).mpullback_eq, ← localPotential_apply] at h
-
 omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] in
 /-- The flat derivative of a section `σ = [s, u]` in the preferred frame at `x` is the derivative of
 its coordinate `g u`, where `g` is the coordinate of `s` in the preferred trivialization of `P`. -/
@@ -273,7 +221,8 @@ private theorem frameCovariantDerivative_apply_eq {s : ∀ y, P y} {u : B → F}
       ((trivializationAt G P x ⟨x, s x⟩).2, u x) :=
     (ContMDiffSMul.contMDiff_smul (I := IG) (I' := 𝓘(ℝ, F)) (n := 1)).mdifferentiableAt
       one_ne_zero
-  have hgu := hact.comp x ((mdifferentiableAt_trivializationAt_snd hs).prodMk hu)
+  have hgu := hact.comp x
+    ((ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd hs).prodMk hu)
   -- Near `x`, the coordinates of `σ` in the frame of the chart are those of `g u`.
   have hcoeff (i : Fin (Module.finrank ℝ F)) :
       (fun y ↦ (trivializationAt F (AssociatedBundle G P F) x).localFrameCoeff IB
@@ -288,8 +237,8 @@ private theorem frameCovariantDerivative_apply_eq {s : ∀ y, P y} {u : B → F}
       Module.Basis.coord_apply]
     simp only [hfy]
   rw [Manifold.frameCovariantDerivative_eq_symmL_comp _ hgu.hasMFDerivAt hcoeff hxV]
-  -- `mvfderiv` is `mfderiv` read in the model space `F`.
-  rfl
+  simp only [Function.comp_def, mvfderiv_apply_eq_mfderiv_apply]
+  exact ContinuousLinearMap.comp_apply _ _ v
 
 /-- **The local expression of the induced covariant derivative.** Let `A` be a connection form,
 `s` a local section of `P` and `u : B → F` a function, both differentiable at `x`, and let the
@@ -316,7 +265,8 @@ theorem covariantDerivative_apply_of_eventuallyEq_mk
     FiberBundle.mem_baseSet_trivializationAt' x
   -- `g` is the coordinate of `s` in the preferred trivialization of `P` at `x`.
   set g : B → G := fun y ↦ (trivializationAt G P x ⟨y, s y⟩).2
-  have hg : MDifferentiableAt IB IG g x := mdifferentiableAt_trivializationAt_snd hs
+  have hg : MDifferentiableAt IB IG g x :=
+    ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd hs
   -- Both sides read in the preferred chart of the associated bundle at `x`.
   rw [covariantDerivative_apply, add_apply, frameCovariantDerivative_apply_eq hs hu hσ,
     connectionTerm_apply_apply, Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hxV,
@@ -327,8 +277,8 @@ theorem covariantDerivative_apply_of_eventuallyEq_mk
       (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) A.val x ![v]) =
       fundamentalLinearMap IG G F (Lie.adjointContinuousLinearMap (g x)⁻¹ (localPotential A x v)) +
         fundamentalLinearMap IG G F (mfderiv IG IG ((g x)⁻¹ * ·) (g x) (mfderiv IB IG g x v)) := by
-    have h := mpullback_apply_sub_mpullback_apply hA hs v
-    rw [mpullback_apply_one (f := g), leftMaurerCartanForm_apply] at h
+    have h := hA.mpullback_apply_sub_mpullback_apply hs v
+    rw [← localPotential_apply, mpullback_apply_one (f := g), leftMaurerCartanForm_apply] at h
     rw [eq_add_of_sub_eq h]
     exact map_add _ _ _
   -- The Leibniz rule for `g u` produces the term `θ (dg)` of the transformation law, and the
