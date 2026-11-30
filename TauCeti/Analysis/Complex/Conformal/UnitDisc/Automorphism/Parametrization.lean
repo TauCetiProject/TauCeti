@@ -40,7 +40,9 @@ on `Complex.UnitDisc`, which is `TauCeti.instFaithfulSMulCircleUnitDisc` in
   classification and this uniqueness together as an `∃!`.
 * `TauCeti.unitDiscAutEquivProd` — the resulting bijection `Aut(𝔻) ≃ Circle × 𝔻`, with
   `TauCeti.unitDiscAutEquivProd_apply_snd` naming the centre coordinate as `e⁻¹ 0`, and
-  `TauCeti.unitDiscAutEquivProd_symm_smul_snd` sending it back to `0`.
+  `TauCeti.unitDiscAutEquivProd_symm_smul_snd` sending it back to `0`;
+  `TauCeti.unitDiscAut_smul_eq_unitDiscStandardAutomorphismEquiv` evaluates the action of an
+  automorphism through its standard form.
 * `TauCeti.eq_one_of_mem_unitDiscAut_of_isFixedPt` — a holomorphic automorphism of the disc with
   two distinct fixed points is the identity.  This is the rigidity statement uniqueness is usually
   wanted for: it is what forces a normalisation at two points to determine a conformal map.
@@ -178,12 +180,20 @@ theorem unitDiscAutEquivProd_eq_iff {e : unitDiscAut} {p : Circle × Complex.Uni
       (e : Equiv.Perm Complex.UnitDisc) = unitDiscStandardAutomorphismEquiv p.1 p.2 := by
   rw [← Equiv.eq_symm_apply, Subtype.ext_iff, coe_unitDiscAutEquivProd_symm_apply]
 
+/-- The action on the disc of an automorphism with standard form
+`z ↦ u (z - a) / (1 - conj a z)`. -/
+theorem unitDiscAut_smul_eq_unitDiscStandardAutomorphismEquiv {e : unitDiscAut} {u : Circle}
+    {a : Complex.UnitDisc}
+    (he : (e : Equiv.Perm Complex.UnitDisc) = unitDiscStandardAutomorphismEquiv u a)
+    (z : Complex.UnitDisc) : e • z = unitDiscStandardAutomorphismEquiv u a z := by
+  rw [Subgroup.smul_def, Equiv.Perm.smul_def, he]
+
 /-- The automorphism with parameters `p = (u, a)` sends its centre `a` to the origin. -/
 @[simp]
 theorem unitDiscAutEquivProd_symm_smul_snd (p : Circle × Complex.UnitDisc) :
     unitDiscAutEquivProd.symm p • p.2 = 0 := by
-  rw [Subgroup.smul_def, Equiv.Perm.smul_def, coe_unitDiscAutEquivProd_symm_apply,
-    unitDiscStandardAutomorphismEquiv_self]
+  rw [unitDiscAut_smul_eq_unitDiscStandardAutomorphismEquiv
+    (coe_unitDiscAutEquivProd_symm_apply p), unitDiscStandardAutomorphismEquiv_self]
 
 /-! ### Rigidity: two fixed points force the identity -/
 

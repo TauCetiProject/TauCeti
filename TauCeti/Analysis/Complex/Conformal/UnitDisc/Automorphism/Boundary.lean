@@ -94,13 +94,9 @@ theorem tendsto_unitDiscStandardAutomorphismEquiv_comap_nhds (u : Circle) (a : C
     (ζ : Circle) :
     Tendsto (fun z ↦ (unitDiscStandardAutomorphismEquiv u a z : ℂ)) (comap (↑) (𝓝 (ζ : ℂ)))
       (𝓝 (unitDiscStandardAutomorphismBoundary u a ζ : ℂ)) := by
-  have hd : 1 - conj (a : ℂ) * ζ ≠ 0 :=
-    one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one ζ.norm_coe.le a.norm_lt_one
-  have hM : ContinuousAt (fun w : ℂ ↦ (u : ℂ) * ((w - a) / (1 - conj (a : ℂ) * w))) ζ :=
-    continuousAt_const.mul (ContinuousAt.div (by fun_prop) (by fun_prop) hd)
   rw [coe_unitDiscStandardAutomorphismBoundary]
-  exact (hM.tendsto.comp tendsto_comap).congr fun z ↦
-    (coe_unitDiscStandardAutomorphismEquiv_apply u a z).symm
+  exact ((continuousAt_unitDiscStandardAutomorphismFormula u a ζ.norm_coe.le).tendsto.comp
+    tendsto_comap).congr fun z ↦ (coe_unitDiscStandardAutomorphismEquiv_apply u a z).symm
 
 /-! ### The action of `Aut(𝔻)` on the unit circle -/
 
@@ -138,7 +134,7 @@ theorem tendsto_unitDiscAut_smul_comap_nhds (e : unitDiscAut) (ζ : Circle) :
       (comap (↑) (𝓝 (ζ : ℂ))) (𝓝 ((e • ζ : Circle) : ℂ)) := by
   obtain ⟨u, a, he⟩ := mem_unitDiscAut_iff.1 e.property
   simpa only [unitDiscAut_smul_circle_eq_unitDiscStandardAutomorphismBoundary he,
-    Subgroup.smul_def, Equiv.Perm.smul_def, he] using
+    unitDiscAut_smul_eq_unitDiscStandardAutomorphismEquiv he] using
     tendsto_unitDiscStandardAutomorphismEquiv_comap_nhds u a ζ
 
 /-- **The boundary action is characterized by continuity.** The limit of `e • z` as `z ∈ 𝔻` tends
@@ -177,8 +173,8 @@ theorem eq_one_of_smul_eq_of_smul_circle_eq {e : unitDiscAut} {p : Complex.UnitD
     {ζ : Circle} (hp : e • p = p) (hζ : e • ζ = ζ) : e = 1 := by
   obtain ⟨u, a, he⟩ := mem_unitDiscAut_iff.1 e.property
   have hp' := congrArg ((↑) : Complex.UnitDisc → ℂ) hp
-  rw [Subgroup.smul_def, Equiv.Perm.smul_def, he, coe_unitDiscStandardAutomorphismEquiv_apply]
-    at hp'
+  rw [unitDiscAut_smul_eq_unitDiscStandardAutomorphismEquiv he,
+    coe_unitDiscStandardAutomorphismEquiv_apply] at hp'
   have hζ' := congrArg ((↑) : Circle → ℂ) hζ
   rw [unitDiscAut_smul_circle_eq_unitDiscStandardAutomorphismBoundary he,
     coe_unitDiscStandardAutomorphismBoundary] at hζ'
@@ -342,6 +338,19 @@ theorem infinite_fixingSubgroup_unitDiscAut_pair (ζ₁ ζ₂ : Circle) :
     have := infinite_fixingSubgroup_unitDiscAut_pair_of_ne (Circle.neg_ne_self ζ₁).symm
     exact Infinite.of_injective _ (Subgroup.inclusion_injective hle)
 
+/-- The unstable mark counts: `m + 2 n ≤ 2` in `ℕ∞` means no interior mark and at most two
+boundary marks, or one interior mark and no boundary mark. -/
+private theorem eq_zero_and_le_two_or_eq_one_and_eq_zero_of_add_two_mul_le_two {m n : ℕ∞}
+    (h : m + 2 * n ≤ 2) : n = 0 ∧ m ≤ 2 ∨ n = 1 ∧ m = 0 := by
+  induction m using ENat.recTopCoe with
+  | top => simp at h
+  | coe m =>
+    induction n using ENat.recTopCoe with
+    | top => simp at h
+    | coe n =>
+      norm_cast at h ⊢
+      omega
+
 /-- **Stability of marked discs.** The automorphisms of the disc fixing every point of `P ⊆ 𝔻`
 and of `B ⊆ S¹` form a finite group exactly when `2 < |B| + 2 |P|`. Otherwise there is no
 interior mark and at most two boundary marks, or one interior mark and no boundary mark, and
@@ -356,26 +365,18 @@ theorem finite_fixingSubgroup_unitDiscAut_inf_fixingSubgroup_iff {P : Set Comple
         (hH : H ≤ fixingSubgroup unitDiscAut P ⊓ fixingSubgroup unitDiscAut B) : False :=
       have := Finite.of_injective _ (Subgroup.inclusion_injective hH)
       not_finite H
-    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1
-      (ne_top_of_le_ne_top (by decide) (le_self_add.trans hle) : B.encard ≠ ⊤)
-    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1
-      (ne_top_of_le_ne_top (by decide) (le_add_self.trans hle |>.trans' (by
-        rw [two_mul]; exact le_add_self)) : P.encard ≠ ⊤)
-    rw [← hm, ← hn] at hle
-    have hmn : m + 2 * n ≤ 2 := by exact_mod_cast hle
-    obtain rfl | ⟨rfl, rfl⟩ : n = 0 ∨ n = 1 ∧ m = 0 := by omega
+    rcases eq_zero_and_le_two_or_eq_one_and_eq_zero_of_add_two_mul_le_two hle with
+      ⟨hP, hB⟩ | ⟨hP, hB⟩
     · -- No interior mark and at most two boundary marks, contained in a pair.
-      obtain rfl : P = ∅ := encard_eq_zero.1 (hn.symm.trans Nat.cast_zero)
-      obtain ⟨r, hBr, -, hr⟩ := exists_superset_subset_encard_eq (subset_univ B)
-        (k := 2) (by rw [← hm]; exact_mod_cast (by omega : m ≤ 2))
-        ((encard_pair (Circle.neg_ne_self 1).symm).symm.le.trans (encard_le_encard
-          (subset_univ _)))
+      obtain rfl : P = ∅ := encard_eq_zero.1 hP
+      obtain ⟨r, hBr, -, hr⟩ := exists_superset_subset_encard_eq (subset_univ B) hB
+        (by rw [infinite_univ.encard_eq]; exact le_top)
       obtain ⟨x, y, -, rfl⟩ := encard_eq_two.1 hr
       have := infinite_fixingSubgroup_unitDiscAut_pair x y
       exact key _ (le_inf (by simp) (fixingSubgroup_antitone _ _ hBr))
     · -- One interior mark and no boundary mark.
-      obtain ⟨p, rfl⟩ := encard_eq_one.1 (hn.symm.trans Nat.cast_one)
-      obtain rfl : B = ∅ := encard_eq_zero.1 (hm.symm.trans Nat.cast_zero)
+      obtain ⟨p, rfl⟩ := encard_eq_one.1 hP
+      obtain rfl : B = ∅ := encard_eq_zero.1 hB
       have := infinite_fixingSubgroup_unitDiscAut_singleton p
       exact key _ (le_inf le_rfl (by simp))
   · rw [fixingSubgroup_unitDiscAut_inf_fixingSubgroup_eq_bot h]
