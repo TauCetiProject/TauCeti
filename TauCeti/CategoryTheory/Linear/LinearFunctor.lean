@@ -49,4 +49,12 @@ lemma linear_iff_of_comp_iso (F : C ⥤ D) (G : C' ⥤ D') (U : C ⥤ C') (V : D
     let := linear_of_iso R e.symm
     exact linear_of_comp_faithful R F V
 
+/-- **Scalar commutation**: for an `R`-linear category `C`, the image under any functor of a
+morphism `f : X ⟶ Y` commutes with the images of `r • 𝟙`. -/
+theorem map_smul_id_comp_map {R : Type*} [Semiring R] {C D : Type*} [Category* C] [Category* D]
+    [Preadditive C] [CategoryTheory.Linear R C] (H : C ⥤ D) {X Y : C} (f : X ⟶ Y) (r : R) :
+    H.map (r • 𝟙 X) ≫ H.map f = H.map f ≫ H.map (r • 𝟙 Y) := by
+  rw [← H.map_comp, ← H.map_comp, Linear.smul_comp, Linear.comp_smul, Category.id_comp,
+    Category.comp_id]
+
 end CategoryTheory.Functor
