@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
-public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.Algebra.Module.AuslanderReiten.Defect.Basic
 public import TauCeti.Algebra.Module.AuslanderReiten.TensorCokernel
 public import TauCeti.CategoryTheory.Exact.Abelian

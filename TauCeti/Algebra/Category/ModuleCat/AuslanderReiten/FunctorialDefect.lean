@@ -20,9 +20,14 @@ exact sequence, Auslander's defect formula identifies the two functors on finite
 modules after composing the covariant defect with the stable translate `D Tr`. Morphisms of
 short exact sequences give commutative squares of these natural isomorphisms.
 
-The component formula uses `Function.Exact.dualContravariantDefectEquivCovariantDefect` and
-`TauCeti.stableTranslateObjIsoMatlisDualTranspose`. The map formulas use the object equalities
-to identify the sources and targets with the corresponding cokernels and duals.
+## Main results
+
+* `defectFormulaEquiv`: Auslander's defect formula as a linear equivalence for a short exact
+  sequence.
+* `stableDefectFormula`: the formula as a natural isomorphism of functors on the stable category,
+  with its components `stableDefectFormula_hom_app`.
+* `stableDefectFormula_naturality`: morphisms of short exact sequences give commutative squares
+  of these natural isomorphisms.
 
 ## References
 
