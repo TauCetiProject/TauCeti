@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import TauCeti.Probability.Distributions.Gaussian.Density
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The uniform law on the unit sphere
@@ -229,7 +230,7 @@ theorem map_sphereDirection_prod_norm_withDensity (e : sphere (0 : E) 1) {φ : �
     · by_cases hu : u ∈ s <;> simp [hu, K]
     · intro r hr
       have hr : 0 < r := mem_Ioi.1 hr
-      have hnr : ‖r • (u : E)‖ = r := by simp [norm_smul, Real.norm_of_nonneg hr.le]
+      have hnr : ‖r • (u : E)‖ = r := norm_smul_of_mem_sphere hr.le u
       have hΦr : Φ (r • (u : E)) = (u, r) := by simp [Φ, sphereDirection_smul_of_pos e hr, hnr]
       by_cases hu : u ∈ s <;> by_cases ht : r ∈ t <;> simp [hΦr, hnr, hu, ht]
   have hnorm : ∀ t, (‖·‖) ⁻¹' t = Φ ⁻¹' (univ ×ˢ t) := fun t ↦ by ext; simp [Φ]
