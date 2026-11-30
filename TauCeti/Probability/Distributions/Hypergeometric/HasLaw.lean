@@ -77,13 +77,21 @@ theorem pgf_hypergeometricMeasure {X : Ω → ℕ} {N K n : ℕ}
   rw [TauCeti.Probability.HasLaw.pgf_eq hX,
     TauCeti.Probability.pgf_hypergeometricMeasure hK]
 
+/-- Every function of a real random variable with a cast hypergeometric law is integrable.
+This includes invalid parameters, where the totalized law is zero. -/
+theorem integrable_comp_map_cast_hypergeometricMeasure {E : Type*} [SeminormedAddGroup E]
+    {X : Ω → ℝ} {N K n : ℕ}
+    (hX : HasLaw X ((hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ)) P)
+    (f : ℝ → E) : Integrable (fun ω ↦ f (X ω)) P := by
+  simpa only [Function.comp_def] using hX.integrable_fun_comp
+    (integrable_map_cast_hypergeometricMeasure f N K n)
+
 /-- Every natural power of a real random variable with a cast hypergeometric law is integrable.
 This includes invalid parameters, where the totalized law is zero. -/
 theorem integrable_pow_map_cast_hypergeometricMeasure {X : Ω → ℝ} {N K n : ℕ}
     (hX : HasLaw X ((hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ)) P) (m : ℕ) :
     Integrable (fun ω ↦ X ω ^ m) P := by
-  simpa only [Function.comp_def] using hX.integrable_fun_comp
-    (integrable_map_cast_hypergeometricMeasure (fun x : ℝ ↦ x ^ m) N K n)
+  exact hX.integrable_comp_map_cast_hypergeometricMeasure (fun x ↦ x ^ m)
 
 /-- Every natural raw moment of a real random variable with a valid cast hypergeometric law. -/
 theorem integral_pow_map_cast_hypergeometricMeasure {X : Ω → ℝ} {N K n : ℕ}
@@ -120,8 +128,7 @@ integrable. This includes invalid parameters, where the totalized law is zero. -
 theorem integrable_exp_mul_map_cast_hypergeometricMeasure {X : Ω → ℝ} {N K n : ℕ}
     (hX : HasLaw X ((hypergeometricMeasure N K n).map (Nat.cast : ℕ → ℝ)) P) (t : ℝ) :
     Integrable (fun ω ↦ Real.exp (t * X ω)) P := by
-  simpa only [Function.comp_def] using hX.integrable_fun_comp
-    (integrable_map_cast_hypergeometricMeasure (fun x : ℝ ↦ Real.exp (t * x)) N K n)
+  exact hX.integrable_comp_map_cast_hypergeometricMeasure (fun x ↦ Real.exp (t * x))
 
 /-- The exact exponential-integrability domain of a real random variable with a cast
 hypergeometric law is all of `ℝ`. -/
