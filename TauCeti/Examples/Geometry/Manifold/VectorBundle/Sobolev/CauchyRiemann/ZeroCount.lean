@@ -14,10 +14,11 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.ZeroC
 /-!
 # Closed Cauchy–Riemann kernel multiplicities on the complex sphere
 
-For the actual complex sphere and its trivial complex line, the constant section belongs to
-the `W^{1,3}` kernel of the scalar Cauchy–Riemann operator. Its empty zero count evaluates
-the first Chern class of the trivial line to zero. For an arbitrary `L³` perturbation,
-positivity of the zero orders then makes every nonzero kernel element nowhere zero.
+For the complex sphere and its trivial complex line, the constant section belongs to the `W^{1,3}`
+kernel of the scalar Cauchy–Riemann operator. As an illustration of the weighted zero count, its
+empty zero set recovers `c₁(Line)[Sphere] = 0`, which also follows from
+`complexEulerClass_trivial`. For an arbitrary `L³` perturbation, every nonzero kernel element is
+nowhere zero, an instance of the general nonpositive-degree statement.
 -/
 
 public noncomputable section
@@ -43,23 +44,17 @@ attribute [local instance] continuousAdd_sphere_tangentHom
 
 local instance : Fact (1 ≤ ((3 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
 
-/-- A finite bundle atlas on the actual trivial sphere line. -/
-def nativeAtlas : FiniteBundleAtlas ℂ Sphere ℂ Line :=
-  Classical.choice FiniteBundleAtlas.nonempty
-
 private def oneSection : Cₛ^((1 : ℕ) : ℕ∞ω)⟮𝓘(ℝ, ℂ); ℂ, Line⟯ :=
   ContMDiffSection.trivialConst 𝓘(ℝ, ℂ) Sphere ((1 : ℕ) : ℕ∞ω) (1 : ℂ)
 
-/-- The native Sobolev realization of the section constantly equal to `1`. -/
+/-- The Sobolev realization of the section constantly equal to `1`. -/
 def oneSobolev (A : FiniteBundleAtlas ℂ Sphere ℂ Line) :
     SobolevSection A volume ((3 : ℝ≥0) : ℝ≥0∞) 1 :=
   SobolevSection.ofContMDiffSection A volume ((3 : ℝ≥0) : ℝ≥0∞) 1 oneSection
 
 private theorem oneSobolev_toSection (A : FiniteBundleAtlas ℂ Sphere ℂ Line) (x : Sphere) :
     (oneSobolev A).toSection x = 1 := by
-  change (SobolevSection.ofContMDiffSection A volume ((3 : ℝ≥0) : ℝ≥0∞) 1
-    oneSection).toSection x = _
-  rw [SobolevSection.toSection_ofContMDiffSection]
+  rw [oneSobolev, SobolevSection.toSection_ofContMDiffSection]
   exact ContMDiffSection.trivialConst_apply ..
 
 private theorem oneSobolev_ne_zero (A : FiniteBundleAtlas ℂ Sphere ℂ Line) : oneSobolev A ≠ 0 := by
@@ -70,72 +65,76 @@ private theorem oneSobolev_ne_zero (A : FiniteBundleAtlas ℂ Sphere ℂ Line) :
   rw [h, SobolevSection.toSection_zero hrep] at hpoint
   exact zero_ne_one hpoint
 
-/-- The real Cauchy–Riemann property of the sphere scalar operator. -/
-abbrev scalarCR := j.isRealCauchyRiemannOperator_dbarFunction (F := ℂ)
-/-- The scalar operator is smooth in the native complex sphere structure. -/
-abbrev scalarSmooth := j.contMDiffCovariantDerivativeOn_dbarFunction (F := ℂ) le_rfl
+/-- The scalar Cauchy–Riemann operator of the sphere is a real Cauchy–Riemann operator. -/
+theorem isRealCauchyRiemannOperator_dbarFunction_sphere :
+    IsRealCauchyRiemannOperator ℂ j (j.dbarFunction (F := ℂ)) :=
+  j.isRealCauchyRiemannOperator_dbarFunction
 
-private theorem oneSobolev_in_kernel (A : FiniteBundleAtlas ℂ Sphere ℂ Line) :
-    scalarCR.perturbedSobolevL A scalarSmooth volume (p := (3 : ℝ≥0)) (q := (3 : ℝ≥0))
-      (by norm_num) le_rfl 0 (oneSobolev A) = 0 := by
+/-- The scalar Cauchy–Riemann operator of the sphere is smooth. -/
+theorem contMDiffCovariantDerivativeOn_dbarFunction_sphere :
+    ContMDiffCovariantDerivativeOn ℂ ∞ (j.dbarFunction (F := ℂ)) univ :=
+  j.contMDiffCovariantDerivativeOn_dbarFunction le_rfl
+
+private theorem oneSobolev_mem_kernel (A : FiniteBundleAtlas ℂ Sphere ℂ Line) :
+    isRealCauchyRiemannOperator_dbarFunction_sphere.perturbedSobolevL A
+      contMDiffCovariantDerivativeOn_dbarFunction_sphere volume (p := (3 : ℝ≥0))
+      (q := (3 : ℝ≥0)) (by norm_num) le_rfl 0 (oneSobolev A) = 0 := by
   have hconst : (⇑oneSection : Sphere → ℂ) = fun _ ↦ 1 := by
     funext x
     exact ContMDiffSection.trivialConst_apply ..
-  have hbase : scalarCR.sobolevL A scalarSmooth volume ((3 : ℝ≥0) : ℝ≥0∞) (oneSobolev A) = 0 :=
-    scalarCR.sobolevL_ofContMDiffSection_eq_zero A scalarSmooth (s := oneSection) (fun x ↦ by
-      change j.dbarFunction (⇑oneSection : Sphere → ℂ) x = 0
-      rw [hconst]
-      exact j.dbarFunction_const (1 : ℂ) x)
+  have hbase : isRealCauchyRiemannOperator_dbarFunction_sphere.sobolevL A
+      contMDiffCovariantDerivativeOn_dbarFunction_sphere volume ((3 : ℝ≥0) : ℝ≥0∞)
+      (oneSobolev A) = 0 :=
+    isRealCauchyRiemannOperator_dbarFunction_sphere.sobolevL_ofContMDiffSection_eq_zero A
+      contMDiffCovariantDerivativeOn_dbarFunction_sphere (s := oneSection) (fun x ↦ by
+        -- The goal coerces `oneSection` as a section of smoothness `1`, while `hconst` is
+        -- stated for its declared smoothness `((1 : ℕ) : ℕ∞ω)`; restate it at that type.
+        change j.dbarFunction (⇑oneSection : Sphere → ℂ) x = 0
+        rw [hconst]
+        exact j.dbarFunction_const (1 : ℂ) x)
+  -- `simp` and `rw [map_zero]` do not find the `(0,1)`-projection of `0` in the goal by
+  -- unification, so the final step applies `map_zero` to the projection by name.
   rw [IsRealCauchyRiemannOperator.perturbedSobolevL_apply, hbase, zero_add,
     IsRealCauchyRiemannOperator.perturbationL_apply, map_zero, zero_apply]
   exact map_zero (zeroOnePartSobolevL A volume ((3 : ℝ≥0) : ℝ≥0∞) 0)
 
-/-- The actual weak kernel on the sphere contains a section with no zeros, and the weighted formula
-therefore gives Chern number zero for the native trivial complex line. -/
-theorem sphere_constant_weighted_count (A : FiniteBundleAtlas ℂ Sphere ℂ Line) :
-    {x | (oneSobolev A).toSection x = 0} = ∅ ∧
+/-- The constant section has no zeros. -/
+theorem setOf_toSection_oneSobolev_eq_zero_eq_empty (A : FiniteBundleAtlas ℂ Sphere ℂ Line) :
+    {x | (oneSobolev A).toSection x = 0} = ∅ :=
+  eq_empty_iff_forall_notMem.2 fun x hx ↦
+    one_ne_zero ((oneSobolev_toSection A x).symm.trans hx)
+
+/-- An illustration of the weighted zero count: the constant kernel section has no zeros, so the
+first Chern number of the trivial line on the sphere is zero. This is a special case of
+`complexEulerClass_trivial`. -/
+theorem evalFundamentalClass_lineFirstChernClass_eq_zero :
     ((complexHomologicalOrientation Sphere).evalFundamentalClass Complex.finrank_real_complex
       (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id Sphere)
       (lineFirstChernClass ℂ Line (finrank_self ℂ))).down = 0 := by
-  have hZ : {x | (oneSobolev A).toSection x = 0} = ∅ := by
-    ext x
-    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-    intro hx
-    exact one_ne_zero ((oneSobolev_toSection A x).symm.trans hx)
+  let A : FiniteBundleAtlas ℂ Sphere ℂ Line := Classical.choice FiniteBundleAtlas.nonempty
+  have hD := isRealCauchyRiemannOperator_dbarFunction_sphere
   obtain ⟨hfinite, m, _, hsum⟩ :=
-    scalarCR.exists_sum_analyticOrderNatAt_eq_eval_lineFirstChernClass_of_perturbedSobolevL_eq_zero
-      A scalarSmooth (p := (3 : ℝ≥0)) (q := (3 : ℝ≥0)) (by norm_num) (by norm_num) le_rfl 0
-      (oneSobolev_in_kernel A) (oneSobolev_ne_zero A)
+    hD.exists_sum_analyticOrderNatAt_eq_evalFundamentalClass_lineFirstChernClass A
+      contMDiffCovariantDerivativeOn_dbarFunction_sphere (p := (3 : ℝ≥0)) (q := (3 : ℝ≥0))
+      (by norm_num) (by norm_num) le_rfl 0 (oneSobolev_mem_kernel A) (oneSobolev_ne_zero A)
   have hfinset : hfinite.toFinset = ∅ := by
-    apply Finset.eq_empty_iff_forall_notMem.2
-    intro x hx
-    have hmem : x ∈ {x | (oneSobolev A).toSection x = 0} := hfinite.mem_toFinset.1 hx
-    rw [hZ] at hmem
-    exact hmem
+    rw [Finite.toFinset_eq_empty]
+    exact setOf_toSection_oneSobolev_eq_zero_eq_empty A
   rw [hfinset, Finset.sum_empty] at hsum
-  exact ⟨hZ, hsum.symm⟩
+  exact hsum.symm
 
-/-- In a chosen native finite atlas, the constant kernel section has empty zero set. -/
-theorem sphere_constant_at_nativeAtlas :
-    {x | (oneSobolev nativeAtlas).toSection x = 0} = ∅ :=
-  (sphere_constant_weighted_count nativeAtlas).1
-
-/-- Applying the weighted identity on the actual sphere excludes any zeros for nonzero weak kernel
-sections with an arbitrary `L³` perturbation on the trivial line. -/
-theorem sphere_nonzero_weak_kernel_nowhere_zero (A : FiniteBundleAtlas ℂ Sphere ℂ Line)
+/-- For an arbitrary `L³` perturbation of the scalar operator on the trivial line of the sphere,
+a nonzero kernel element vanishes nowhere. -/
+theorem toSection_ne_zero_of_perturbedSobolevL_eq_zero (A : FiniteBundleAtlas ℂ Sphere ℂ Line)
     (α : SobolevSection (A.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet) volume
       ((3 : ℝ≥0) : ℝ≥0∞) 0) {ξ : SobolevSection A volume ((3 : ℝ≥0) : ℝ≥0∞) 1}
-    (hξ : scalarCR.perturbedSobolevL A scalarSmooth volume (p := (3 : ℝ≥0)) (q := (3 : ℝ≥0))
-      (by norm_num) le_rfl α ξ = 0) (hne : ξ ≠ 0) :
-    ∀ x, ξ.toSection x ≠ 0 := by
-  obtain ⟨hfinite, m, hm, hsum⟩ :=
-    scalarCR.exists_sum_analyticOrderNatAt_eq_eval_lineFirstChernClass_of_perturbedSobolevL_eq_zero
-      A scalarSmooth (p := (3 : ℝ≥0)) (q := (3 : ℝ≥0)) (by norm_num) (by norm_num) le_rfl α hξ hne
-  intro x hx
-  have hpos : 0 < (m x : ℤ) := by exact_mod_cast (hm x hx).1
-  have hle : (m x : ℤ) ≤ ∑ z ∈ hfinite.toFinset, (m z : ℤ) :=
-    Finset.single_le_sum (fun z _ ↦ Int.natCast_nonneg (m z)) (hfinite.mem_toFinset.2 hx)
-  rw [hsum, (sphere_constant_weighted_count A).2] at hle
-  exact (not_lt_of_ge hle) hpos
+    (hξ : isRealCauchyRiemannOperator_dbarFunction_sphere.perturbedSobolevL A
+      contMDiffCovariantDerivativeOn_dbarFunction_sphere volume (p := (3 : ℝ≥0))
+      (q := (3 : ℝ≥0)) (by norm_num) le_rfl α ξ = 0) (hne : ξ ≠ 0) (x : Sphere) :
+    ξ.toSection x ≠ 0 := by
+  have hD := isRealCauchyRiemannOperator_dbarFunction_sphere
+  exact hD.toSection_ne_zero_of_evalFundamentalClass_complexEulerClass_nonpos A
+    contMDiffCovariantDerivativeOn_dbarFunction_sphere (by norm_num) (by norm_num) le_rfl α
+    (by rw [complexEulerClass_trivial, map_zero]; rfl) hξ hne x
 
 end TauCeti.Examples.WeightedZeroCountSphere
