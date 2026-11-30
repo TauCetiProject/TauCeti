@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import Mathlib.LinearAlgebra.Matrix.IsDiag
 import TauCeti.Data.Matrix.Mul
 
 /-!
@@ -452,12 +453,10 @@ public theorem eq_diagonal_of_blockTriangular {m α R : Type*} [DecidableEq m] [
     [LinearOrder α] {o : m → α} {D : Matrix m m R} (ho : Function.Injective o)
     (hD : D.BlockTriangular o) (hD₁ : D.BlockTriangular (OrderDual.toDual ∘ o)) :
     D = diagonal D.diag := by
-  ext i j
-  by_cases hij : i = j
-  · subst hij; simp
-  · rw [diagonal_apply_ne _ hij]
+  have hDiag : D.IsDiag := fun {i j} hij ↦ by
     rcases lt_or_gt_of_ne (ho.ne hij) with hlt | hgt
     · exact hD₁ (OrderDual.toDual_lt_toDual.mpr hlt)
     · exact hD hgt
+  exact hDiag.diagonal_diag.symm
 
 end Matrix

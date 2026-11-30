@@ -141,12 +141,9 @@ theorem sum_sub_sum_filter_le_filter_lt {ι α G : Type*} [Fintype ι]
   have hlt_eq (k : ι) :
       ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l = prefixSum (e k).val y := by
     rw [prefixSum_def]
-    refine Finset.sum_nbij e (fun l hl ↦ ?_) (fun _ _ _ _ h ↦ e.injective h) (fun j hj ↦ ?_)
-      (fun l _ ↦ by simp [y])
-    · exact Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, e.lt_iff_lt.mpr ((hlt_iff l k).mpr (Finset.mem_filter.mp hl).2)⟩
-    · refine ⟨e.symm j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, e.apply_symm_apply j⟩
-      exact (hlt_iff _ _).mp (e.lt_iff_lt.mp (by simpa using (Finset.mem_filter.mp hj).2))
+    refine Finset.sum_equiv e.toEquiv (fun l ↦ ?_) (fun l _ ↦ by simp [y])
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact (hlt_iff l k).symm.trans e.lt_iff_lt.symm
   have hle_eq (k : ι) :
       ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l = prefixSum ((e k).val + 1) y := by
     rw [prefixSum_succ (e k).isLt, ← hlt_eq k, Finset.filter_le_eq_insert_filter_lt ho k,

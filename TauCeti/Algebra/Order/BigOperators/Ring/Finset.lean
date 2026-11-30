@@ -10,7 +10,6 @@ public import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Order.Ring.Units
 import TauCeti.Data.Finset.Max
 
 /-!
@@ -211,19 +210,5 @@ theorem sum_mul_le_of_bipartition_gap {ι R : Type*} [CommRing R] [LinearOrder R
   refine (Finset.sum_le_sum hterm).trans_eq ?_
   simp only [Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_filter, hsum,
     zero_mul, zero_sub]
-
-/-- For a sign-coherent zero-sum family (`0 ≤ (s k : R) * x k` on `S` and `∑ k ∈ S, x k = 0`), the
-`L¹` sum `∑ k ∈ S, |x k|` equals twice the sum over the `+1` indices. -/
-theorem sum_abs_eq_two_mul_sum_filter_eq_one {ι R : Type*} [CommRing R] [LinearOrder R]
-    [IsOrderedRing R] {S : Finset ι} {s : ι → ℤˣ} {x : ι → R}
-    (hx_sign : ∀ k ∈ S, 0 ≤ (s k : R) * x k) (hsum : ∑ k ∈ S, x k = 0) :
-    ∑ k ∈ S, |x k| = 2 * ∑ k ∈ S with s k = 1, x k := by
-  have hterm (k : ι) (hk : k ∈ S) : |x k| = 2 * (if s k = 1 then x k else 0) - x k := by
-    have hs := Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k hk)
-    split_ifs with hsk
-    · rw [abs_of_nonneg (hs.1 hsk)]; ring
-    · rw [abs_of_nonpos (hs.2 hsk)]; ring
-  rw [Finset.sum_congr rfl hterm]
-  simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_filter, hsum, sub_zero]
 
 end TauCeti

@@ -13,10 +13,12 @@ import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
 import TauCeti.Algebra.Order.Ring.Units
 import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Data.Finset.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
@@ -31,7 +33,7 @@ real entries `d : n → ℝ` and an isotropic vector `v` (`star v ⬝ᵥ J *ᵥ 
 unitary transvection `M = J.unitaryTransvection (starRingEnd ℂ) v (-t)` has determinant `1`
 (`Matrix.det_unitaryTransvection`) and Gram matrix
 `Mᴴ * J * M = J - ((2 * t.re : ℝ) : ℂ) • (J * vecMulVec v (star v) * J)`
-(`Matrix.conjTranspose_unitaryTransvection_mul_mul`).
+(specializing `Matrix.transpose_map_unitaryTransvection_mul_mul`).
 
 For an injective ranking `o : n → α` into a linear order, the leading block minors of `Mᴴ * J * M`
 are `(∏ j with o j ≤ o k, d j) * (1 - 2 * t.re * ∑ l with o l ≤ o k, d l * ‖v l‖ ^ 2)` on the
@@ -93,12 +95,6 @@ private theorem prod_ofReal_ne_zero {d : n → ℝ} (hd : ∀ i : n, d i ≠ 0) 
     [DecidablePred P] : (∏ i : {i // P i}, (d i : ℂ)) ≠ 0 :=
   Finset.prod_ne_zero_iff.mpr fun i _ ↦ Complex.ofReal_ne_zero.mpr (hd i)
 
-omit [Fintype n] in
-/-- A diagonal matrix with real entries coerced to `ℂ` is Hermitian. -/
-private lemma isHermitian_diagonal_ofReal_complex (d : n → ℝ) :
-    (diagonal fun i ↦ (d i : ℂ)).IsHermitian := by
-  simpa only [Complex.coe_algebraMap] using Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d
-
 /-- Principal minor formula for the Gram matrix `Mᴴ * J * M` of an isotropic unitary transvection
 `M = J.unitaryTransvection (starRingEnd ℂ) v (-t)` with `J = diagonal (fun i ↦ (d i : ℂ))`. -/
 private theorem det_toSquareBlockProp_gram_unitaryTransvection {d : n → ℝ} {v : n → ℂ} {t : ℂ}
@@ -113,11 +109,19 @@ private theorem det_toSquareBlockProp_gram_unitaryTransvection {d : n → ℝ} {
   have hG_eq : (J.unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ * J *
       J.unitaryTransvection (starRingEnd ℂ) v (-t) =
       J - ((2 * t.re : ℝ) : ℂ) • (J * vecMulVec v (star v) * J) := by
-    have h := Matrix.conjTranspose_unitaryTransvection_mul_mul (v := v)
-      (isHermitian_diagonal_ofReal_complex d) (-t)
+    have hJ : (J.map (starRingEnd ℂ))ᵀ = (1 : ℂ) • J := by
+      rw [one_smul, Matrix.transpose_map_starRingEnd]
+      simpa only [J, Complex.coe_algebraMap] using
+        (Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d).eq
+    have h := Matrix.transpose_map_unitaryTransvection_mul_mul (v := v) (Q := J)
+      (σ := starRingEnd ℂ) starRingEnd_self_apply hJ (-t)
+    have hstar : (starRingEnd ℂ) ∘ v = star v := funext fun i ↦ starRingEnd_apply (v i)
+    have hrank : vecMulVec (J *ᵥ v) (star v ᵥ* J) = J * vecMulVec v (star v) * J := by
+      rw [← mul_vecMulVec, ← vecMulVec_mul, Matrix.mul_assoc]
     have hcoeff : -t + star (-t) = -((2 * t.re : ℝ) : ℂ) := by
       rw [star_neg, ← neg_add, ← starRingEnd_apply, Complex.add_conj]
-    rwa [hv, mul_zero, add_zero, hcoeff, neg_smul, ← sub_eq_add_neg] at h
+    simpa only [Matrix.transpose_map_starRingEnd, hstar, one_mul, starRingEnd_apply, hrank, hv,
+      mul_zero, add_zero, hcoeff, neg_smul, ← sub_eq_add_neg] using h
   rw [hG_eq, Matrix.det_toSquareBlockProp_diagonal_sub_smul_vecMulVec]
   have hsum : ∑ l ∈ Finset.univ.filter P, star v l * (d l : ℂ) * v l =
       ((∑ l ∈ Finset.univ.filter P, d l * ‖v l‖ ^ 2 : ℝ) : ℂ) := by
@@ -159,7 +163,9 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
       (Complex.ofReal_ne_zero.mpr (hp_le k).ne'))
   obtain ⟨D, U, hD, hD₁, -, -, hU, hLDU⟩ :=
     Matrix.IsHermitian.exists_blockLDU (G := G)
-      (Matrix.isHermitian_conjTranspose_mul_mul _ (isHermitian_diagonal_ofReal_complex d)) hminors
+      (Matrix.isHermitian_conjTranspose_mul_mul _ (by
+        simpa only [J, Complex.coe_algebraMap] using Matrix.isHermitian_diagonal_ofReal (𝕜 := ℂ) d))
+      hminors
   refine ⟨U, D, hU, hD, hD₁, hLDU, fun k ↦ ?_⟩
   -- Compare closed and strict initial-segment minors of `G = Uᴴ * D * U` to read off `D k k`.
   have hdet_le := Matrix.det_toSquareBlockProp_blockLDU (D := D) hU.conjTranspose hU
@@ -227,19 +233,16 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular [Linear
           simpa only [J, Complex.coe_algebraMap] using congrArg (fun X ↦ Uᴴ * X * U) hsq
       _ = Mᴴ * J * M := hG.symm
   have hJunit : IsUnit J :=
-    (Matrix.isUnit_iff_isUnit_det J).mpr (by
-      rw [Matrix.det_diagonal]
-      exact isUnit_iff_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr fun i _ ↦
-        Complex.ofReal_ne_zero.mpr (hd i)))
+    Matrix.isUnit_diagonal.mpr (Pi.isUnit_iff.mpr fun i ↦
+      isUnit_iff_ne_zero.mpr (Complex.ofReal_ne_zero.mpr (hd i)))
   have hfix : star (M * b⁻¹) * J * (M * b⁻¹) = J := by
+    let gb : GL n ℂ := Matrix.GeneralLinearGroup.mkOfDetNeZero b hb_det
     have hpull := Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq (A := J) (B := bᴴ * J * b)
       (by rw [star_eq_conjTranspose, hbGb.symm]) b⁻¹ b⁻¹
+    have hinv := Matrix.conjTranspose_inv_mul_mul_mul_inv_mul (x := gb) (A := J) (B := bᴴ * J * b)
+      (by simp [gb, star_eq_conjTranspose]) (1 : Matrix n n ℂ) (1 : Matrix n n ℂ)
     rw [star_eq_conjTranspose, hpull]
-    calc b⁻¹ᴴ * (bᴴ * J * b) * b⁻¹ = (b * b⁻¹)ᴴ * J * (b * b⁻¹) := by
-          simp only [conjTranspose_mul, Matrix.mul_assoc]
-      _ = J := by
-          rw [Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hb_det), conjTranspose_one,
-            Matrix.one_mul, Matrix.mul_one]
+    simpa [gb] using hinv
   refine ⟨Matrix.unitaryGroupOf.ofMatrix hJunit (M * b⁻¹) hfix, b,
     (blockTriangular_diagonal _).mul hU.blockTriangular, hb_det, ?_, fun k ↦ ?_⟩
   · rw [Matrix.unitaryGroupOf.val_ofMatrix, Matrix.mul_assoc,
@@ -283,10 +286,15 @@ private theorem log_character_bound_of_nonneg {s : n → ℤˣ} {u : n → ℤ} 
     (hlog_ge : Real.log y - 2 * η ≤ Real.log (y - η)) (hy : 1 ≤ y) :
     (∑ k : n, L k * u k) / 2 ≤ 2 * (B * η) - Real.log y * 2⁻¹ := by
   have habs_L : ∑ k : n, |L k| = -(2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) := by
-    have h := sum_abs_eq_two_mul_sum_filter_eq_one (S := Finset.univ) (s := s) (x := fun k ↦ -L k)
-      (fun k _ ↦ by linarith [hsign k])
+    have hbal := Finset.two_nsmul_sum_max_eq_sum_abs Finset.univ (fun k ↦ -L k)
       (by simp only [Finset.sum_neg_distrib, hsum_all, neg_zero])
-    simpa only [abs_neg, Finset.sum_neg_distrib, mul_neg] using h
+    have hmax : ∑ k : n, max (-L k) 0 = ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), -L k := by
+      rw [Finset.sum_filter]
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      have hs := Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (x := -L k) (by linarith [hsign k])
+      split_ifs with hsk <;> [exact max_eq_left (hs.1 hsk); exact max_eq_right (hs.2 hsk)]
+    rw [hmax, two_nsmul, ← two_mul] at hbal
+    simpa only [abs_neg, Finset.sum_neg_distrib, mul_neg] using hbal.symm
   have hbound :
       ∑ k : n, L k * u k ≤ -(2 * B * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), L k) :=
     calc ∑ k : n, L k * u k ≤ |∑ k : n, L k * u k| := le_abs_self _
@@ -338,8 +346,12 @@ private theorem log_character_bound_of_sign_weight {s : n → ℤˣ} {o : n → 
     simpa only [L, hpos_eq, mul_zero, sub_zero, Real.log_one] using
       sum_sub_sum_filter_le_filter_lt (fun r : ℝ ↦ Real.log (1 - τ * r)) ho_inj x
         (Finset.univ.filter fun k ↦ s k = 1) hT
-  have hlog_ge : Real.log y - 2 * η ≤ Real.log (y - η) :=
-    Real.log_sub_two_mul_le_log_sub hη (by linarith)
+  have hlog_ge : Real.log y - 2 * η ≤ Real.log (y - η) := by
+    have h := Real.mul_abs_log_sub_log_le (a := y) (b := y - η) (m := 2⁻¹)
+      (by linarith) (by linarith)
+    have hle : Real.log y - Real.log (y - η) ≤ |Real.log y - Real.log (y - η)| := le_abs_self _
+    have habs : |y - (y - η)| = η := by rw [sub_sub_cancel, abs_of_nonneg hη]
+    rw [habs] at h; linarith
   -- Split on the sign of `τ`: `τ ≤ 0` uses the bipartition gap; `0 ≤ τ` uses the `L¹` bound.
   rcases le_total τ 0 with hτ | hτ
   · have hsign (k : n) : 0 ≤ (s k : ℝ) * L k :=
@@ -415,9 +427,15 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
     simpa only [← hx] using
       sum_mul_norm_sq_eq_zero_of_isotropic (d := d) (by simpa [hd_def] using hv)
   have hsum_pos_eq : 2 * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = ∑ k : n, ‖v k‖ ^ 2 := by
-    rw [← sum_abs_eq_two_mul_sum_filter_eq_one (S := Finset.univ) (fun k _ ↦ hx_sign k) hsum_x]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rcases Int.units_eq_one_or (s k) with h | h <;> simp [hx, hd_def, h]
+    have hbal := Finset.two_nsmul_sum_max_eq_sum_abs Finset.univ x hsum_x
+    have hmax : ∑ k : n, max (x k) 0 = ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k := by
+      rw [Finset.sum_filter]
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      have hs := Units.nonneg_and_nonpos_of_intUnits_mul_nonneg (hx_sign k)
+      split_ifs with hsk <;> [exact max_eq_left (hs.1 hsk); exact max_eq_right (hs.2 hsk)]
+    rw [hmax, two_nsmul, ← two_mul] at hbal
+    exact hbal.trans (Finset.sum_congr rfl fun k _ ↦ by
+      rcases Int.units_eq_one_or (s k) with h | h <;> simp [hx, hd_def, h])
   have hpos_eq : 1 - 2 * t.re * ∑ k ∈ Finset.univ.filter (fun k ↦ s k = 1), x k = y - η := by
     rw [← hsum_pos_eq] at ht; linarith
   -- 2. Verify positivity of all prefix Gram minors and invoke the completing-squares factorization.

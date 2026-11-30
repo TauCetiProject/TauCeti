@@ -53,14 +53,15 @@ initial segment `{j : Fin N | j.val < #T}`. -/
 theorem image_orderIso_eq_filter_lt {n : Type*} [LinearOrder n] {N : ℕ}
     (T : Finset n) (e : n ≃o Fin N) (hT : ∀ a b : n, a ≤ b → b ∈ T → a ∈ T) :
     T.image e = Finset.univ.filter fun j : Fin N ↦ j.val < #T := by
-  let p : Fin N → Prop := (· ∈ T.image e)
+  let p : Fin N → Prop := (· ∈ T.map e.toEquiv.toEmbedding)
   have hp : ∀ i j : Fin N, j ≤ i → p i → p j := fun i j hji hi ↦ by
-    obtain ⟨b, hbT, hbe⟩ := Finset.mem_image.mp hi
-    exact Finset.mem_image.mpr
-      ⟨e.symm j, hT _ _ (e.le_iff_le.mp (by simpa [hbe] using hji)) hbT, e.apply_symm_apply j⟩
+    simp only [p, Finset.mem_map_equiv] at hi ⊢
+    exact hT _ _ (e.symm.monotone hji) hi
+  have hmap : T.image e = T.map e.toEquiv.toEmbedding :=
+    (Finset.map_eq_image e.toEquiv.toEmbedding T).symm
+  rw [hmap]
   ext j
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and,
-    ← Finset.card_image_of_injective T e.injective]
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, ← Finset.card_map e.toEquiv.toEmbedding]
   have h := (Fin.lt_card_filter_univ_iff_apply_of_imp p hp (j := j)).symm
   simpa only [p, Finset.filter_mem_eq_inter, Finset.univ_inter] using h
 

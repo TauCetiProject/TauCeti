@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ConjS
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -355,11 +356,8 @@ theorem conjTranspose_diagonal_sqrt_mul_diagonal_mul_diagonal_sqrt [DecidableEq 
     (hq : ∀ k, 0 ≤ q k) :
     (diagonal fun k ↦ (√(q k) : 𝕜))ᴴ * diagonal (fun k ↦ (d k : 𝕜)) *
         diagonal (fun k ↦ (√(q k) : 𝕜)) = diagonal fun k ↦ (d k : 𝕜) * (q k : 𝕜) := by
-  have hS_conj : (diagonal fun k ↦ (√(q k) : 𝕜))ᴴ = diagonal fun k ↦ (√(q k) : 𝕜) := by
-    rw [Matrix.diagonal_conjTranspose]
-    congr
-    ext k
-    exact RCLike.conj_ofReal _
+  have hS_conj : (diagonal fun k ↦ (√(q k) : 𝕜))ᴴ = diagonal fun k ↦ (√(q k) : 𝕜) :=
+    (Matrix.isHermitian_diagonal_ofReal (𝕜 := 𝕜) fun k ↦ √(q k)).eq
   rw [hS_conj, diagonal_mul_diagonal, diagonal_mul_diagonal]
   congr 1
   ext k

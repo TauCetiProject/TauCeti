@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Block
 -- `TauCeti.unitDiagonalMatrixOfEntries` is a source of block unitriangular matrices.
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Block `LDU` factorization
@@ -463,10 +464,13 @@ theorem IsHermitian.exists_blockLDU [StarRing R] {G : Matrix m m R} (hG : G.IsHe
   obtain ⟨L, D, U, hL, hD, hD', hU, hDdet, hG_eq⟩ := (exists_blockLDU_iff G).mp hminors
   have hL_conj : Lᴴ.BlockUnitriangular b := hL.conjTranspose
   have hU_conj : Uᴴ.BlockUnitriangular (toDual ∘ b) := hU.conjTranspose
-  have hD_conj : Dᴴ.BlockTriangular b := fun i j hij ↦ by
-    rw [conjTranspose_apply, hD' (toDual_lt_toDual.mpr hij), star_zero]
-  have hD'_conj : Dᴴ.BlockTriangular (toDual ∘ b) := fun i j hij ↦ by
-    rw [conjTranspose_apply, hD (toDual_lt_toDual.mp hij), star_zero]
+  have hD_conj : Dᴴ.BlockTriangular b := by
+    rw [← Matrix.transpose_map_starRingEnd]
+    exact fun i j hij ↦ (hD'.map (starRingEnd R)).transpose
+      (toDual_lt_toDual.mpr (toDual_lt_toDual.mpr hij))
+  have hD'_conj : Dᴴ.BlockTriangular (toDual ∘ b) := by
+    rw [← Matrix.transpose_map_starRingEnd]
+    exact (hD.map (starRingEnd R)).transpose
   have hconj_eq : L * D * U = Uᴴ * Dᴴ * Lᴴ := by
     calc L * D * U = G := hG_eq.symm
       _ = Gᴴ := hG.eq.symm
