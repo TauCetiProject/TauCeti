@@ -313,6 +313,13 @@ theorem cohomologyZeroIso_hom_cohomologyOne :
     d_oneCochain
   exact cohomologyZeroIso_hom_homologyπ_apply (φ := 1) h x
 
+/-- Under the identification `H⁰(X; Λ) ≅ LocallyConstant X Λ`, the constant function `1` is the
+unit class. -/
+@[simp]
+theorem cohomologyZeroIso_inv_one :
+    (cohomologyZeroIso R X Λ).inv.hom 1 = cohomologyOne R X Λ := by
+  rw [← cohomologyZeroIso_hom_cohomologyOne (R := R), Iso.hom_inv_id_apply]
+
 /-- The map induced by a continuous map sends the unit class to the unit class. -/
 @[simp]
 theorem cohomologyMap_cohomologyOne {Y : Type u} [TopologicalSpace Y] (f : C(Y, X)) :

@@ -79,6 +79,8 @@ for instance, `Y_φ` is path-connected when `M` is
   with no smoothness hypotheses (`TauCeti.SmoothMappingTorus.continuous_proj`).
 * `TauCeti.SmoothMappingTorus.isClosedEmbedding_mk`: each fibre inclusion `x ↦ [t, x]` is a closed
   embedding onto the fibre over the class of `t`.
+* `TauCeti.SmoothMappingTorus.homotopic_fiberInclusion_comp`: the inclusion of the fibre at
+  height zero (`TauCeti.SmoothMappingTorus.fiberInclusion`) is homotopic to its composite with `φ`.
 * `TauCeti.SmoothMappingTorus.flow_one_mk`: the time-one map of the suspension flow is `φ` on
   each fibre.
 * `TauCeti.SmoothMappingTorus.isFixedPt_flow_mk_iff`: `[t, x]` is fixed by the time-`s` map
@@ -700,6 +702,25 @@ theorem isClosedEmbedding_mk (t : ℝ) : IsClosedEmbedding (mk φ t) := by
     exact ((flow φ).toHomeomorph t).isEmbedding.comp (isEmbedding_mk_zero φ)
   · rw [range_mk]
     exact isClosed_singleton.preimage (continuous_proj φ)
+
+/-- The inclusion `y ↦ [0, y]` of the fibre at height zero, as a continuous map. -/
+def fiberInclusion : C(M, SmoothMappingTorus φ) :=
+  ⟨mk φ 0, (isClosedEmbedding_mk φ 0).continuous⟩
+
+variable {φ}
+
+@[simp]
+theorem fiberInclusion_apply (y : M) : fiberInclusion φ y = mk φ 0 y := (rfl)
+
+/-- The inclusion of the fibre is homotopic to its composite with the monodromy, through
+`(s, y) ↦ [s, y]`, since `[1, y] = [0, φ y]`. -/
+theorem homotopic_fiberInclusion_comp :
+    (fiberInclusion φ).Homotopic ((fiberInclusion φ).comp ⟨φ, φ.continuous⟩) :=
+  ⟨{ toFun := fun z ↦ mk φ z.1 z.2
+     continuous_toFun := (continuous_uncurry_mk φ).comp
+       ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
+     map_zero_left := fun y ↦ by simp
+     map_one_left := fun y ↦ by simpa using mk_add_one φ 0 y }⟩
 
 end SmoothMappingTorus
 
