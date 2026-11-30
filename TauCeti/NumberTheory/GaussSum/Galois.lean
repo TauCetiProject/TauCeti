@@ -112,9 +112,12 @@ end FiniteRing
 /-- **The `m`-th power of a Gauss sum.** Over a finite field, if `χ ^ m = 1` and `μ` is a
 primitive `m`-th root of unity, then `g(χ, ψ) ^ m ∈ ℤ[μ]`. -/
 theorem _root_.AddChar.gaussSum_pow_mem_algebraAdjoin {F R : Type*} [Field F] [Fintype F]
-    [CommRing R] [IsDomain R] {χ : MulChar F R} (ψ : AddChar F R) {m : ℕ} [NeZero m]
+    [CommRing R] [IsDomain R] {χ : MulChar F R} (ψ : AddChar F R) {m : ℕ}
     (hχ : χ ^ m = 1) {μ : R} (hμ : IsPrimitiveRoot μ m) :
     gaussSum χ ψ ^ m ∈ Algebra.adjoin ℤ {μ} := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · exact pow_zero (gaussSum χ ψ) ▸ Subalgebra.one_mem _
+  have : NeZero m := ⟨hm⟩
   -- Reduce to the power `orderOf χ`, with `m = orderOf χ * a`.
   obtain ⟨a, ha⟩ := orderOf_dvd_of_pow_eq_one hχ
   rw [ha, pow_mul]
