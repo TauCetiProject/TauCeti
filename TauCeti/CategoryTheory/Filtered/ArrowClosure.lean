@@ -170,6 +170,7 @@ theorem cofilteredArrowClosure_subset {t : Set (Arrow C)} (hst : s ⊆ t)
     fin_cases i
     · exact (arrowOp_zero a b).symm ▸ hleft a ha
     · exact (arrowOp_one a b).symm ▸ hright a ha
+    -- Normalize the index term from `fin_cases` so `rw [arrowOp_two]` matches.
     · change arrowOp 2 a b ∈ t
       rw [arrowOp_two]
       by_cases e : a.right = b.left
@@ -180,6 +181,7 @@ theorem cofilteredArrowClosure_subset {t : Set (Arrow C)} (hst : s ⊆ t)
       · rwa [dite_eq_right e]
     · exact (arrowOp_three a b).symm ▸ hminLeft a.left b.left (hleft a ha) (hleft b hb)
     · exact (arrowOp_four a b).symm ▸ hminRight a.left b.left (hleft a ha) (hleft b hb)
+    -- Normalize the index term from `fin_cases` so `rw [arrowOp_five]` matches.
     · change arrowOp 5 a b ∈ t
       rw [arrowOp_five]
       by_cases e : a.left = b.left ∧ a.right = b.right
