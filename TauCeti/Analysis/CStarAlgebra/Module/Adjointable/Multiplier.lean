@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Strict.Topology
 import TauCeti.Analysis.CStarAlgebra.Module.Factorization
+import TauCeti.Topology.ApproximateUnit
 import TauCeti.Topology.Constructions.Basic
 
 /-!
@@ -327,11 +328,15 @@ theorem tendsto_compactOperatorIdeal_apply_of_isApproximateUnit
     {l : Filter (compactOperatorIdeal A E)} (hl : l.IsApproximateUnit) (x : E) :
     Tendsto (fun e : compactOperatorIdeal A E ↦ (e : AdjointableMap A E E) x) l (𝓝 x) := by
   have hlim := (tendsto_fst_apply_multiplierStarAlgEquiv_symm_apply_of_tendsto_mul_right
-    ((compactOperatorIdeal A E).isApproximateUnit_map_toNonUnitalStarSubalgebraEquiv
-      hl).tendsto_mul_right 1 x).comp tendsto_map
+    (hl.map (compactOperatorIdeal A E).toNonUnitalStarSubalgebraEquiv.toNonUnitalStarAlgHom
+      (continuous_induced_rng.mpr (continuous_subtypeVal.congr fun u ↦
+        (TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_apply _ u).symm))
+      (compactOperatorIdeal A E).toNonUnitalStarSubalgebraEquiv.surjective).tendsto_mul_right
+    1 x).comp tendsto_map
   rw [map_one, one_def, id_apply] at hlim
   exact hlim.congr fun u ↦ by
     simp only [Function.comp_apply, DoubleCentralizer.one_fst, one_apply_eq_self,
+      StarAlgEquiv.toNonUnitalStarAlgHom_apply,
       TwoSidedIdeal.coe_toNonUnitalStarSubalgebraEquiv_apply]
 
 /-- Along the canonical increasing approximate unit of `K_A(E)`, `e x → x` for every `x : E`. -/
@@ -340,28 +345,6 @@ theorem tendsto_approximateUnit_compactOperatorIdeal_apply (x : E) :
       (CStarAlgebra.approximateUnit (compactOperatorIdeal A E)) (𝓝 x) :=
   tendsto_compactOperatorIdeal_apply_of_isApproximateUnit
     (CStarAlgebra.increasingApproximateUnit (compactOperatorIdeal A E)).toIsApproximateUnit x
-
-/-- Along any approximate unit `l` of `K_A(E)` and for any `T : L_A(E, F)`, `(T ∘ e) x → T x`
-in `F` for every `x : E`. -/
-theorem tendsto_comp_compactOperatorIdeal_apply_of_isApproximateUnit
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
-    {l : Filter (compactOperatorIdeal A E)} (hl : l.IsApproximateUnit)
-    (T : AdjointableMap A E F) (x : E) :
-    Tendsto (fun e : compactOperatorIdeal A E ↦ (T.comp (e : AdjointableMap A E E)) x) l
-      (𝓝 (T x)) := by
-  refine ((T.continuous.tendsto x).comp
-    (tendsto_compactOperatorIdeal_apply_of_isApproximateUnit hl x)).congr fun e ↦ ?_
-  simp [comp_apply]
-
-/-- Along any approximate unit `l` of `K_A(E)` and for any `T : L_A(E)`, `(e * T) x → T x`
-in `E` for every `x : E`. -/
-theorem tendsto_compactOperatorIdeal_mul_apply_of_isApproximateUnit
-    {l : Filter (compactOperatorIdeal A E)} (hl : l.IsApproximateUnit)
-    (T : AdjointableMap A E E) (x : E) :
-    Tendsto (fun e : compactOperatorIdeal A E ↦ ((e : AdjointableMap A E E) * T) x) l
-      (𝓝 (T x)) := by
-  refine (tendsto_compactOperatorIdeal_apply_of_isApproximateUnit hl (T x)).congr fun e ↦ ?_
-  simp [mul_apply_eq_comp]
 
 /-- Under `L_A(E) ≃⋆ₐ[ℂ] 𝓜(ℂ, K_A(E))`, the module-compact operators `K_A(E)`
 correspond to the canonical image of `K_A(E)` in its multiplier algebra. -/

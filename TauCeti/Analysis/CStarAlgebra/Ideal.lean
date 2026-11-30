@@ -14,7 +14,6 @@ public import TauCeti.Analysis.Normed.Algebra.DoubleCentralizer
 public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 import TauCeti.Topology.Algebra.NonUnitalStarAlgebra
-import TauCeti.Topology.ApproximateUnit
 
 /-!
 # Closed two-sided ideals in C⋆-algebras, full elements, and ideal multiplier homomorphisms
@@ -53,9 +52,7 @@ algebra. When `A` has a proper involution (in particular, when `A` is a C⋆-alg
 * `TwoSidedIdeal.nonUnitalCStarAlgebra`: a closed two-sided ideal `I : TwoSidedIdeal A` is a
   `NonUnitalCStarAlgebra` on its subtype carrier, with canonical isometric `⋆`-monomorphism
   `TwoSidedIdeal.starAlgHom : I →⋆ₙₐ[ℂ] A`, `⋆`-isomorphism
-  `TwoSidedIdeal.toNonUnitalStarSubalgebraEquiv : I ≃⋆ₐ[ℂ] I.toNonUnitalStarSubalgebra`
-  (with approximate-unit transport
-  `TwoSidedIdeal.isApproximateUnit_map_toNonUnitalStarSubalgebraEquiv`), and
+  `TwoSidedIdeal.toNonUnitalStarSubalgebraEquiv : I ≃⋆ₐ[ℂ] I.toNonUnitalStarSubalgebra`, and
   functional-calculus closure `TwoSidedIdeal.cfcₙ_mem_of_isClosed` and
   `TwoSidedIdeal.cfcₙ_nnreal_mem_of_isClosed`.
 * `TwoSidedIdeal.instStarOrderedRingOfIsClosed`: the order of `A` restricted to a closed ideal `I`
@@ -277,15 +274,6 @@ theorem subtype_comp_toNonUnitalStarSubalgebraEquiv :
     (NonUnitalStarSubalgebraClass.subtype I.toNonUnitalStarSubalgebra).comp
       I.toNonUnitalStarSubalgebraEquiv.toNonUnitalStarAlgHom = I.starAlgHom :=
   (rfl)
-
-/-- Transport an approximate unit on a closed two-sided ideal `I` to `I.toNonUnitalStarSubalgebra`
-along `I.toNonUnitalStarSubalgebraEquiv`. -/
-theorem isApproximateUnit_map_toNonUnitalStarSubalgebraEquiv
-    {l : Filter I} (hl : l.IsApproximateUnit) :
-    (l.map I.toNonUnitalStarSubalgebraEquiv).IsApproximateUnit :=
-  hl.map I.toNonUnitalStarSubalgebraEquiv.toNonUnitalStarAlgHom
-    (StarAlgEquiv.isometry I.toNonUnitalStarSubalgebraEquiv).continuous
-    I.toNonUnitalStarSubalgebraEquiv.surjective
 
 /-- The nonunital continuous functional calculus of an element in a closed two-sided ideal of a
 C⋆-algebra stays in the ideal. -/
