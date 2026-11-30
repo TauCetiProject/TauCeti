@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.LSeries.HalaszClass.Basic
 import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.Linearity
+import TauCeti.NumberTheory.ArithmeticFunction.Inverse
+import TauCeti.NumberTheory.LSeries.Convolution
 
 /-!
 # Logarithmic-derivative coefficients of an inverse `L`-series
@@ -31,8 +33,8 @@ the Möbius function belongs to the class `C(1)` of Granville, Harper and Sounda
 * `TauCeti.isHalaszCoefficient_neg_iff_of_LSeries_mul_eq_one`: under the same identity, `-b` is a
   coefficient of `g` if and only if `b` is a coefficient of `f`.
 * `TauCeti.halaszCoeff_eq_neg_of_LSeries_mul_eq_one`: then `Λ_g = -Λ_f`.
-* `TauCeti.HalaszCoefficientClass.of_LSeries_mul_eq_one`: if `f ∈ C(κ)`, `g` is multiplicative
-  and `LSeries f s * LSeries g s = 1` on `1 < re s`, then `g ∈ C(κ)`.
+* `TauCeti.HalaszCoefficientClass.of_LSeries_mul_eq_one`: if `f ∈ C(κ)` and
+  `LSeries f s * LSeries g s = 1` on `1 < re s`, then `g ∈ C(κ)`.
 * `TauCeti.halaszCoefficientClass_moebius`, `TauCeti.halaszCoeff_moebius`: the Möbius function
   belongs to `C(1)`, with `Λ_μ = -Λ`.
 
@@ -120,14 +122,13 @@ theorem halaszCoeff_eq_neg_of_LSeries_mul_eq_one
         (by rwa [neg_neg])⟩
     rw [halaszCoeff_of_not_exists h, halaszCoeff_of_not_exists hg, neg_zero]
 
-/-- **The class `C(κ)` is closed under inverses of `L`-series.** If `f ∈ C(κ)`, `g` is
-multiplicative and `LSeries f s * LSeries g s = 1` for every `s` with `1 < re s`, then
-`g ∈ C(κ)`. -/
+/-- **The class `C(κ)` is closed under inverses of `L`-series.** If `f ∈ C(κ)` and
+`LSeries f s * LSeries g s = 1` for every `s` with `1 < re s`, then `g ∈ C(κ)`. -/
 theorem HalaszCoefficientClass.of_LSeries_mul_eq_one (hf : HalaszCoefficientClass κ f)
-    (hg : g.IsMultiplicative) (hfg : ∀ s : ℂ, 1 < s.re → LSeries f s * LSeries g s = 1) :
+    (hfg : ∀ s : ℂ, 1 < s.re → LSeries f s * LSeries g s = 1) :
     HalaszCoefficientClass κ g :=
   (hf.isHalaszCoefficient_halaszCoeff.neg_of_LSeries_mul_eq_one hfg).halaszCoefficientClass
-    hf.pos hg
+    hf.pos (hf.isMultiplicative.of_mul_eq_one (mul_eq_one_of_LSeries_mul_eq_one hfg))
 
 /-! ### The Möbius function -/
 
@@ -142,7 +143,7 @@ theorem isHalaszCoefficient_moebius :
 /-- **The Möbius function is in `C(1)`.** -/
 @[simp]
 theorem halaszCoefficientClass_moebius : HalaszCoefficientClass 1 (μ : ArithmeticFunction ℂ) :=
-  halaszCoefficientClass_zeta.of_LSeries_mul_eq_one isMultiplicative_moebius.intCast
+  halaszCoefficientClass_zeta.of_LSeries_mul_eq_one
     fun _ hs ↦ LSeries_zeta_mul_Lseries_moebius hs
 
 /-- The logarithmic-derivative coefficient of the Möbius function is the negative of the von
