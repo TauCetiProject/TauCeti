@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Ring.Basic
 public import TauCeti.Topology.ApproximateUnit
 public import TauCeti.Topology.MetricSpace.SimultaneousApproximation
 import Mathlib.Analysis.Normed.Ring.Lemmas
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
@@ -26,7 +27,9 @@ We prove:
 * the finite-set criteria: `A` has a left, right or two-sided approximate identity bounded by
   `C` iff every finite subset of `A` is approximately fixed, to any accuracy, by a single
   element of norm at most `C`; equivalently, iff there is such an approximate identity in the
-  form of a net indexed by `Finset A × ℕ`, all of whose terms have norm at most `C`;
+  form of a net indexed by `Finset A × ℕ`, all of whose terms have norm at most `C`; together with
+  `TauCeti.eventually_forall_mem_mul_sub_lt` for simultaneous two-sided approximation on a
+  `Finset A`;
 * Dixon's combination: if `(e)` is a left approximate identity bounded by `C` and `(f)` a right
   one bounded by `D`, then `e + f - f * e` is a two-sided approximate identity bounded by
   `C + D + C * D`. In the unitization, `1 - (e + f - f * e) = (1 - f) * (1 - e)`;
@@ -61,6 +64,18 @@ namespace TauCeti
 variable {A : Type*} [NonUnitalSeminormedRing A] {C D : ℝ}
 
 /-! ### Finite-set and net criteria -/
+
+/-- Along a filter `l` on `α`, if `φ a * x → x` and `x * φ a → x` for every `x` in a finite set
+`G : Finset A`, then for every `ε > 0`, eventually `‖φ a * x - x‖ < ε` and `‖x * φ a - x‖ < ε`
+simultaneously for all `x ∈ G`. -/
+theorem eventually_forall_mem_mul_sub_lt {α : Type*} {l : Filter α} {φ : α → A}
+    (G : Finset A) {ε : ℝ} (hε : 0 < ε)
+    (hmr : ∀ x ∈ G, Tendsto (fun a => φ a * x) l (𝓝 x))
+    (hml : ∀ x ∈ G, Tendsto (fun a => x * φ a) l (𝓝 x)) :
+    ∀ᶠ a in l, ∀ x ∈ G, ‖φ a * x - x‖ < ε ∧ ‖x * φ a - x‖ < ε :=
+  G.eventually_all.mpr fun x hx =>
+    (tendsto_nhds_iff_norm_sub_lt.mp (hmr x hx) ε hε).and
+      (tendsto_nhds_iff_norm_sub_lt.mp (hml x hx) ε hε)
 
 /-- A normed ring has a left approximate identity bounded by `C` iff every finite set of
 elements is approximately fixed under left multiplication, to any accuracy, by a single element

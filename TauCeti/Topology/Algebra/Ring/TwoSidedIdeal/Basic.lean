@@ -36,8 +36,7 @@ two-sided ideal), together with basic facts for units (`TauCeti.IsFull.of_isUnit
 The preimage of a closed two-sided ideal under a continuous ring homomorphism is closed
 (`TwoSidedIdeal.isClosed_comap`). Under a dense-range nonunital ring homomorphism into a
 semitopological ring, the pushed-forward ideal lies in the closure of the image
-(`TwoSidedIdeal.coe_map_subset_closure_image`), so its topological closure has that closure as
-its underlying set (`TwoSidedIdeal.coe_topologicalClosure_map`).
+(`TwoSidedIdeal.coe_map_subset_closure_image`).
 
 Closure commutes with passing to the underlying left ideal
 (`TwoSidedIdeal.asIdeal_topologicalClosure`). Hence, in a topological ring whose units form an open
@@ -192,15 +191,6 @@ theorem coe_map_subset_closure_image {f : F} (hf : DenseRange f) (I : TwoSidedId
   have hle : I.map f ≤ K := TwoSidedIdeal.span_le.mpr fun _ hb =>
     (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ _).mpr (subset_closure hb)
   exact fun b hb => (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ b).mp (hle hb)
-
-/-- For a dense-range nonunital ring homomorphism `f : A → B` into a semitopological ring `B`,
-the topological closure of `I.map f` has underlying set `closure (f '' I)`. -/
-theorem coe_topologicalClosure_map {f : F} (hf : DenseRange f) (I : TwoSidedIdeal A) :
-    ((I.map f).topologicalClosure : Set B) = closure (f '' (I : Set A)) := by
-  rw [coe_topologicalClosure]
-  exact subset_antisymm
-    (closure_minimal (coe_map_subset_closure_image hf I) isClosed_closure)
-    (closure_mono TwoSidedIdeal.subset_span)
 
 end Map
 

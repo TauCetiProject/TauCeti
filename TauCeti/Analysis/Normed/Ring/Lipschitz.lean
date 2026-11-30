@@ -18,10 +18,9 @@ In a nonunital seminormed ring `A`, left and right multiplication by a fixed ele
 `‖a‖₊`-Lipschitz (`TauCeti.lipschitzWith_mul_left` and `TauCeti.lipschitzWith_mul_right`),
 specializing `lipschitzWith_smul` via `NonUnitalSeminormedRing.isBoundedSMul` and
 `NonUnitalSeminormedRing.isBoundedSMulOpposite` (and dual to `antilipschitzWith_mul_left` and
-`antilipschitzWith_mul_right` for strictly multiplicative norms). Subtracting the two gives
-`(2 * ‖a‖₊)`- and `(2 * ‖b‖₊)`-Lipschitz bounds for the commutator maps `b ↦ a * b - b * a` and
-`a ↦ a * b - b * a` (`TauCeti.lipschitzWith_commutator_left` and
-`TauCeti.lipschitzWith_commutator_right`). Along any filter eventually contained in the closed unit
+`antilipschitzWith_mul_right` for strictly multiplicative norms). Subtracting the two gives a
+`(2 * ‖a‖₊)`-Lipschitz bound for the commutator map `b ↦ a * b - b * a`
+(`TauCeti.lipschitzWith_commutator_left`). Along any filter eventually contained in the closed unit
 ball, and more generally along any filter eventually bounded in norm by `K`, left and right
 multiplication are eventually `K`-Lipschitz (`TauCeti.eventually_lipschitzWith_mul_left` and
 `TauCeti.eventually_lipschitzWith_mul_right`), and the commutator maps `a ↦ e * a - a * e` are
@@ -53,12 +52,6 @@ theorem lipschitzWith_mul_right (a : A) : LipschitzWith ‖a‖₊ (· * a) := f
 theorem lipschitzWith_commutator_left (a : A) :
     LipschitzWith (2 * ‖a‖₊) (fun b => a * b - b * a) :=
   two_mul ‖a‖₊ ▸ (lipschitzWith_mul_left a).sub (lipschitzWith_mul_right a)
-
-/-- Taking the commutator `a ↦ a * b - b * a` with a fixed right factor `b` in a seminormed ring is
-`(2 * ‖b‖₊)`-Lipschitz. -/
-theorem lipschitzWith_commutator_right (b : A) :
-    LipschitzWith (2 * ‖b‖₊) (fun a => a * b - b * a) :=
-  two_mul ‖b‖₊ ▸ (lipschitzWith_mul_right b).sub (lipschitzWith_mul_left b)
 
 /-- If elements along a filter `l` eventually satisfy `‖e‖₊ ≤ K`, then the left-multiplication
 maps `(e * ·)` are eventually `K`-Lipschitz along `l`. -/
