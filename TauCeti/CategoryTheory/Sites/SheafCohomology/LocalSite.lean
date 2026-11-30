@@ -22,7 +22,9 @@ cohomology is `Ext` out of that constant sheaf, so it vanishes in positive degre
 `Abelian.Ext.subsingleton_of_projective`.
 
 This is the standard argument for the small étale site of a separably closed field, stated for
-every local site. Examples are that étale site
+every `w`-locally small local site `J` on which sheaves in `AddCommGrpCat.{w}` admit
+sheafification (`HasSheafify J AddCommGrpCat.{w}`) and whose abelian sheaf category has `Ext`
+groups (`HasExt (Sheaf J AddCommGrpCat.{w})`). Examples are that étale site
 (`AlgebraicGeometry.Scheme.isLocalSite_smallEtaleTopology`) and the small Nisnevich site of a
 henselian local ring (`CommRingCat.isLocalSite_smallNisnevichTopology`).
 -/
@@ -39,7 +41,8 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   [LocallySmall.{w} C] [J.IsLocalSite] [HasSheafify J AddCommGrpCat.{w}]
   [HasExt.{w'} (Sheaf J AddCommGrpCat.{w})]
 
-/-- All positive-degree cohomology of an abelian sheaf on a local site vanishes. -/
+/-- All positive-degree cohomology of an abelian sheaf on a `w`-locally small local site vanishes,
+provided abelian sheaves admit sheafification and their category has `Ext` groups. -/
 instance subsingleton_H_succ_of_isLocalSite (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :
     Subsingleton (H F (n + 1)) :=
   have := GrothendieckTopology.IsLocalSite.Γ_isLeftAdjoint.{w} J AddCommGrpCat.{w}

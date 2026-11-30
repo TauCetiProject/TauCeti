@@ -22,7 +22,9 @@ sections. For a coefficient category `A` such as `ModuleCat Λ`, `AddCommGrpCat`
 constant sheaf functor and the global sections functor are inverse equivalences between `A` and
 the sheaves on the small étale site of `Spec Ω` with values in `A`. In particular a geometric
 point has no étale cohomology in positive degrees, by the local-site instance
-`CategoryTheory.Sheaf.subsingleton_H_succ_of_isLocalSite`.
+`CategoryTheory.Sheaf.subsingleton_H_succ_of_isLocalSite`. Using that instance for `Sheaf.H`
+also needs `Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt`, which provides the `Ext`
+groups of étale abelian sheaves and is not imported here.
 
 The global sections functor is identified with the stalk functor at the geometric point
 `𝟙 (Spec Ω)`, and that point alone is a conservative family of points by Mathlib's
