@@ -39,8 +39,8 @@ which the s-finite theorems apply. In particular, the product measure
   (`TauCeti.integral_integral_eq_integral_prod_restrict`), and the two iterated Bochner integrals
   agree (`TauCeti.integral_integral_swap_of_support_subset`). For a strongly measurable function
   vanishing off a countable union of rectangles whose sides have finite measure, finiteness of
-  either iterated integral of `‖F‖ₑ` suffices
-  (`TauCeti.integral_integral_swap_of_support_subset_iUnion`).
+  either iterated integral of `‖F‖ₑ` gives all of these conclusions
+  (`MeasureTheory.StronglyMeasurable.fubini_of_countable_rectangles`).
 
 Without a support condition the iterated integrals of a measurable function can differ: for
 Lebesgue measure and counting measure on `[0, 1]`, the indicator of the diagonal has iterated
@@ -197,25 +197,31 @@ theorem integral_integral_swap_of_support_subset [SFinite (μ.restrict A)]
     fun _ h ↦ (hFAB h).symm).symm
 
 /-- **Fubini's theorem** for arbitrary measures `μ` and `ν` and a strongly measurable function
-vanishing off a countable union of rectangles `A i ×ˢ B i` with `μ (A i) < ∞` and `ν (B i) < ∞`:
-if either iterated integral of `‖F‖ₑ` is finite, the two iterated Bochner integrals agree.
+vanishing off a countable union of rectangles `A i ×ˢ B i` with `μ (A i) < ∞` and `ν (B i) < ∞`.
+The sets `A i` and `B i` need not be measurable. If either iterated integral of `‖F‖ₑ` is finite,
+then almost every section is integrable, both partial integrals are integrable, and the two
+iterated Bochner integrals agree. The extended norm integral condition ensures that divergent
+sections cannot be hidden by the default value of the Bochner integral.
 
-The sections and partial integrals are then integrable, by
-`MeasureTheory.Integrable.prod_right_ae_of_support_subset` and its companions applied to the
-unions `⋃ i, A i` and `⋃ i, B i`, on which the measures are σ-finite
-(`MeasureTheory.Measure.sigmaFinite_restrict_iUnion`). -/
-theorem integral_integral_swap_of_support_subset_iUnion {ι : Type*} [Countable ι]
-    {A : ι → Set α} {B : ι → Set β} (hA : ∀ i, μ (A i) < ∞) (hB : ∀ i, ν (B i) < ∞)
-    (hF : StronglyMeasurable F) (hFAB : support F ⊆ ⋃ i, A i ×ˢ B i)
+This applies the results above to the unions `⋃ i, A i` and `⋃ i, B i`, on which the measures
+are σ-finite (`MeasureTheory.Measure.sigmaFinite_restrict_iUnion`). -/
+theorem _root_.MeasureTheory.StronglyMeasurable.fubini_of_countable_rectangles {ι : Type*}
+    [Countable ι] (hF : StronglyMeasurable F) (A : ι → Set α) (B : ι → Set β)
+    (hA : ∀ i, μ (A i) < ∞) (hB : ∀ i, ν (B i) < ∞) (hFAB : support F ⊆ ⋃ i, A i ×ˢ B i)
     (hfin : ∫⁻ x, ∫⁻ y, ‖F (x, y)‖ₑ ∂ν ∂μ < ∞ ∨ ∫⁻ y, ∫⁻ x, ‖F (x, y)‖ₑ ∂μ ∂ν < ∞) :
-    ∫ x, ∫ y, F (x, y) ∂ν ∂μ = ∫ y, ∫ x, F (x, y) ∂μ ∂ν := by
+    (∀ᵐ x ∂μ, Integrable (fun y ↦ F (x, y)) ν) ∧ (∀ᵐ y ∂ν, Integrable (fun x ↦ F (x, y)) μ) ∧
+      Integrable (fun x ↦ ∫ y, F (x, y) ∂ν) μ ∧ Integrable (fun y ↦ ∫ x, F (x, y) ∂μ) ν ∧
+      ∫ x, ∫ y, F (x, y) ∂ν ∂μ = ∫ y, ∫ x, F (x, y) ∂μ ∂ν := by
   have := μ.sigmaFinite_restrict_iUnion A hA
   have := ν.sigmaFinite_restrict_iUnion B hB
   have hFAB' : support F ⊆ (⋃ i, A i) ×ˢ ⋃ i, B i :=
     hFAB.trans <| iUnion_subset fun i ↦ prod_mono (subset_iUnion A i) (subset_iUnion B i)
-  refine integral_integral_swap_of_support_subset ?_ hFAB'
-  rcases hfin with hfin | hfin
-  · exact (integrable_prod_restrict_iff_of_support_subset hF.aestronglyMeasurable hFAB').2 hfin
-  · exact (integrable_prod_restrict_iff_of_support_subset' hF.aestronglyMeasurable hFAB').2 hfin
+  have hI : Integrable F ((μ.restrict (⋃ i, A i)).prod (ν.restrict (⋃ i, B i))) := by
+    rcases hfin with hfin | hfin
+    · exact (integrable_prod_restrict_iff_of_support_subset hF.aestronglyMeasurable hFAB').2 hfin
+    · exact (integrable_prod_restrict_iff_of_support_subset' hF.aestronglyMeasurable hFAB').2 hfin
+  exact ⟨hI.prod_right_ae_of_support_subset hFAB', hI.prod_left_ae_of_support_subset hFAB',
+    hI.integral_prod_left_of_support_subset hFAB', hI.integral_prod_right_of_support_subset hFAB',
+    integral_integral_swap_of_support_subset hI hFAB'⟩
 
 end TauCeti
