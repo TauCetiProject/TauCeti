@@ -26,7 +26,9 @@ instance needs `IsLocalHom (algebraMap R S)`; an example is the integral closure
 a field whenever that closure is local.
 
 Incomparability over the zero ideal: an ideal of a `P`-algebra `B` lying over the zero ideal of `P`
-is minimal as soon as it contains a minimal prime `p` with `B ⧸ p` algebraic over `P`.
+is minimal as soon as it contains a minimal prime `p` with `B ⧸ p` algebraic over `P`. More
+generally, along an integral algebra a prime lying over a prime minimal over an ideal `I` is
+minimal over the extension of `I`.
 
 ## Main results
 
@@ -47,6 +49,8 @@ is minimal as soon as it contains a minimal prime `p` with `B ⧸ p` algebraic o
   radical of the target.
 * `Ideal.mem_minimalPrimes_of_under_eq_bot_of_isAlgebraic_quotient`: an ideal over the zero ideal
   is minimal when it contains a minimal prime with algebraic quotient.
+* `Ideal.mem_minimalPrimes_map_of_liesOver`: along an integral algebra, a prime over a prime
+  minimal over `I` is minimal over `I S`.
 
 ## References
 
@@ -156,6 +160,20 @@ theorem mem_minimalPrimes_of_under_eq_bot_of_isAlgebraic_quotient {P B : Type*} 
   have hd0 : Quotient.mk p d ≠ 0 := by rwa [ne_eq, Quotient.eq_zero_iff_mem]
   exact under_ne_bot_of_algebraic_mem hd0 (mem_map_of_mem _ hd)
     (Algebra.IsAlgebraic.isAlgebraic _) hq'
+
+/-- **Primes over a minimal prime are minimal.** Along an integral algebra `R → S`, a prime `Q` of
+`S` lying over a prime `P` minimal over an ideal `I` of `R` is minimal over `I S`: a prime between
+`I S` and `Q` contracts to a prime between `I` and `P`, hence to `P`, and `Q` is minimal over `P S`
+by incomparability. -/
+theorem mem_minimalPrimes_map_of_liesOver {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Algebra.IsIntegral R S] {I P : Ideal R} (hP : P ∈ I.minimalPrimes) (Q : Ideal S) [Q.IsPrime]
+    [Q.LiesOver P] : Q ∈ (I.map (algebraMap R S)).minimalPrimes := by
+  obtain rfl := Q.over_def P
+  refine ⟨⟨‹_›, map_le_of_le_comap hP.1.2⟩, fun Q' hQ' hQ'Q ↦ ?_⟩
+  have : Q'.IsPrime := hQ'.1
+  have hle : Q.under R ≤ Q'.under R :=
+    hP.2 ⟨comap_isPrime _ Q', le_comap_of_map_le hQ'.2⟩ (comap_mono hQ'Q)
+  exact (IsIntegral.mem_minimalPrimes_map_under Q).2 ⟨this, map_le_of_le_comap hle⟩ hQ'Q
 
 end Ideal
 
