@@ -134,9 +134,13 @@ theorem wModulus_pos (D₀ : ℝ) : 0 < wModulus D₀ :=
 theorem wModulus_ne_zero (D₀ : ℝ) : wModulus D₀ ≠ 0 :=
   (wModulus_pos D₀).ne'
 
-/-- The modulus is monotone in `D₀`. -/
-theorem wModulus_mono : Monotone wModulus := fun _ _ h ↦
-  primorial_mono (Nat.floor_le_floor h)
+/-- The modulus is monotone in `D₀`: `W(a) ≤ W(b)` for `a ≤ b`. -/
+theorem wModulus_mono {a b : ℝ} (h : a ≤ b) : wModulus a ≤ wModulus b := by
+  rw [wModulus_def, wModulus_def]
+  exact primorial_mono (Nat.floor_le_floor h)
+
+/-- The modulus is a monotone function of `D₀`. -/
+theorem wModulus_monotone : Monotone wModulus := fun _ _ h ↦ wModulus_mono h
 
 /-- The modulus is squarefree. -/
 theorem squarefree_wModulus (D₀ : ℝ) : Squarefree (wModulus D₀) :=
