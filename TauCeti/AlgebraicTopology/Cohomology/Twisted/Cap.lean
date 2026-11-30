@@ -71,13 +71,15 @@ with `ε` (`TopPair.twistedPushforwardCap_coefficient_naturality`). Along a comp
 the push-forward cap product along `p₁`, with the coefficient systems pulled back along `g`,
 followed by the push-forward along `g` (`TopPair.twistedPushforwardCap_comp`). Together, for a map
 of pairs `φ` and a map of bases `g` with `p₀ ∘ φ = g ∘ p₁'`, these compute `p₀_*(φ_* x ⌢ u)` as
-`g_*(p₁'_*(x ⌢ φ^*u))` (`TopPair.twistedPushforwardCap_naturality_of_comp_eq`). For the Thom pairs
-of a pull-back bundle `f^*E ⟶ E` over `f`, such as the pull-back of a bundle to its orientation
-double cover, this reads the cap product of `E` on chains pushed forward from `f^*E` over the base
-of `f^*E`. This is the form of the homology
-Thom map `x ↦ π_*(x ⌢ u)` of a possibly non-orientable vector bundle `E` with Thom pair `(E, E₀)`,
-when the Thom class `u` is a relative class with coefficients in the orientation system of `E`
-(`TauCeti.twistedHomologyThomMap`).
+`g_*(p₁'_*(x ⌢ φ^*u))` (`TopPair.twistedPushforwardCap_naturality_of_comp_eq`).
+
+The twisted push-forward cap product is the form of the homology Thom map `x ↦ π_*(x ⌢ u)` of a
+possibly non-orientable vector bundle `E` with Thom pair `(E, E₀)`, when the Thom class `u` is a
+relative class with coefficients in the orientation system of `E`
+(`TauCeti.twistedHomologyThomMap`). For the Thom pairs of a pull-back bundle `f^*E ⟶ E` over `f`,
+such as the pull-back of a bundle to its orientation double cover,
+`TopPair.twistedPushforwardCap_naturality_of_comp_eq` reads this Thom map of `E` on chains pushed
+forward from `f^*E` over the base of `f^*E`.
 
 ## Main definitions and results
 
