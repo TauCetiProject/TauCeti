@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.SpectralFlow.Basic
-public import TauCeti.MeasureTheory.Function.Lp.SmoothSegmentPath
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.SmoothSegmentPath
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Homotopy
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain

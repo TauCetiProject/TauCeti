@@ -25,6 +25,8 @@ element `TauCeti.smoothSegmentPathLp x y` of `L∞(μ)`. It depends `1`-Lipschit
 * `TauCeti.smoothSegmentPathLp_def`: definitional equation for `TauCeti.smoothSegmentPathLp`.
 * `TauCeti.coeFn_smoothSegmentPathLp`: almost everywhere agreement with `TauCeti.smoothSegmentPath`.
 * `TauCeti.smoothSegmentPathLp_self`: normal form for equal endpoints.
+* `TauCeti.smoothSegmentPathLp_sub_smoothSegmentPathLp`: difference of two smooth segment
+  classes.
 * `TauCeti.lipschitzWith_smoothSegmentPathLp`: `1`-Lipschitz dependence on the endpoint.
 -/
 
@@ -68,6 +70,17 @@ theorem smoothSegmentPathLp_self (x : E) :
   Lp.ext ((coeFn_smoothSegmentPathLp x x).trans <|
     (Filter.EventuallyEq.of_eq (funext fun s ↦ smoothSegmentPath_self x s)).trans
       (memLp_top_const x).coeFn_toLp.symm)
+
+/-- The difference of two smooth segment classes in `L∞` is the smooth segment class between the
+differences of their endpoints. -/
+theorem smoothSegmentPathLp_sub_smoothSegmentPathLp (x₁ y₁ x₂ y₂ : E) :
+    (smoothSegmentPathLp x₁ y₁ : Lp E ∞ μ) - smoothSegmentPathLp x₂ y₂ =
+      smoothSegmentPathLp (x₁ - x₂) (y₁ - y₂) := by
+  refine Lp.ext ?_
+  filter_upwards [Lp.coeFn_sub (smoothSegmentPathLp (μ := μ) x₁ y₁) (smoothSegmentPathLp x₂ y₂),
+    coeFn_smoothSegmentPathLp x₁ y₁, coeFn_smoothSegmentPathLp x₂ y₂,
+    coeFn_smoothSegmentPathLp (x₁ - x₂) (y₁ - y₂)] with s hsub h₁ h₂ h₃
+  rw [hsub, Pi.sub_apply, h₁, h₂, h₃, smoothSegmentPath_sub_smoothSegmentPath]
 
 /-- The `L∞` class `TauCeti.smoothSegmentPathLp x` depends `1`-Lipschitz on the endpoint `y`. -/
 theorem lipschitzWith_smoothSegmentPathLp (x : E) :

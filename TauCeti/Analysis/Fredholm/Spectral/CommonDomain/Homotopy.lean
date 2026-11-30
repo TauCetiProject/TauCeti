@@ -272,9 +272,7 @@ theorem domainSpectralFlow_sub_smul_smoothSegmentPath {B : D →L[𝕜] H}
     (ha.trans (zero_le_one.trans hb)) Real.smoothTransition.continuous.continuousOn
     (fun s _ ↦ ⟨Real.smoothTransition.nonneg s, Real.smoothTransition.le_one s⟩)
     (by rw [hsta, hstb]; exact zero_le_one) (by fun_prop)
-    (fun σ _ _ _ ↦
-      ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply
-        (hSymm _ _) _)
+    (fun σ _ _ _ ↦ B.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply (hSymm _ _) _)
     fun _ _ ↦ h0
   rw [hsta, hstb] at hcomp
   rw [heq, hcomp]
@@ -294,13 +292,11 @@ theorem domainSpectralFlow_sub_smul_add_domainSpectralFlow_sub_smul_eq {B : D �
     ⟨_, hc₁.sub_smul_sub_sub_smul _⟩
   have hrect := domainSpectralFlow_add_domainSpectralFlow_eq_add (G := K) hι zero_le_one zero_le_one
     (by fun_prop)
-    (fun τ _ σ _ _ _ ↦
-      ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply (hSymm _ _) _)
+    (fun τ _ σ _ _ _ ↦ B.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply (hSymm _ _) _)
     (fun τ _ σ _ ↦ hK₀ τ σ)
   have htop : domainSpectralFlow ι (fun τ ↦ K τ 1) 0 1 = 0 :=
     domainSpectralFlow_eq_zero_of_forall_eq hι zero_le_one
-      (fun _ _ ↦ ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply
-        (hSymm _ _) _)
+      (fun _ _ ↦ B.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply (hSymm _ _) _)
       (hK₀ 0 1) fun τ _ ↦ by simp [K]
   have hbot : K 0 = fun σ ↦ B - ((σ * c₂ : ℝ) : 𝕜) • ι := funext fun σ ↦ by simp [K]
   have hright : K 1 = fun σ ↦ B - (((1 - σ) * c₁ + σ * c₂ : ℝ) : 𝕜) • ι :=
@@ -326,8 +322,7 @@ theorem domainSpectralFlow_add_domainSpectralFlow_sub_smul_eq {A : ℝ → D →
     hA₂.sub (Continuous.continuousOn (by fun_prop))
   have hrect := domainSpectralFlow_add_domainSpectralFlow_eq_add (G := G) hι huv zero_le_one hGc
     (fun σ _ t ht _ _ ↦
-      ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply
-        (hSymm t ht _ _) _)
+      (A t).inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply (hSymm t ht _ _) _)
     fun σ _ t ht ↦ ⟨_, (hinv t ht).sub_smul_sub_sub_smul _⟩
   have hG1 : G 1 = fun t ↦ A t - (c : 𝕜) • ι := funext fun t ↦ by simp [G]
   have htop : domainSpectralFlow ι (G 1) u v = 0 := by
@@ -335,8 +330,7 @@ theorem domainSpectralFlow_add_domainSpectralFlow_sub_smul_eq {A : ℝ → D →
     exact domainSpectralFlow_eq_zero_of_forall_isInvertible hι huv
       (hA.sub continuousOn_const)
       (fun t ht _ _ ↦
-        ContinuousLinearMap.inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply
-          (hSymm t ht _ _) _)
+        (A t).inner_sub_ofReal_smul_apply_eq_inner_sub_ofReal_smul_apply (hSymm t ht _ _) _)
       hinv
   have hbot : G 0 = A := funext fun t ↦ by simp [G]
   rw [hbot, htop, add_zero] at hrect

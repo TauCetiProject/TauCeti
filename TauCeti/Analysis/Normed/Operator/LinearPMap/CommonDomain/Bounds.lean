@@ -7,67 +7,35 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 public import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Bounds through a compact domain embedding
 
 Operators on a common domain `D` embedded into `H` by `ι : D →L[𝕜] H` are compared through `ι` via
 estimates of the form `‖(A - B) x‖ ≤ c * ‖ι x‖`. This file collects the reusable bounds of this
-kind for shifted differences, compact-interval extensions of continuous paths, reparametrizations,
-`Set.IccExtend`, and `TauCeti.smoothSegmentPath`.
+kind for compact-interval extensions of continuous paths, reparametrizations, `Set.IccExtend`, and
+`TauCeti.smoothSegmentPath`.
 
 ## Main declarations
 
-* `ContinuousLinearMap.norm_sub_smul_sub_sub_smul_apply_le` and
-  `ContinuousLinearMap.exists_norm_sub_smul_sub_sub_smul_apply_le`: shifted differences
-  `(A₁ - c₁ • ι) - (A₂ - c₂ • ι)` are bounded through `ι`.
 * `Continuous.exists_forall_mem_Icc_norm_sub_apply_le_of_ae`: almost everywhere bounds on
   bounded windows pass to every time of every compact interval for a continuous path.
-* `ContinuousLinearMap.exists_ae_norm_comp_sub_apply_le`,
-  `ContinuousLinearMap.exists_ae_norm_IccExtend_sub_apply_le`, and
-  `ContinuousLinearMap.exists_norm_sub_apply_le`: bounds for continuous reparametrizations,
-  `Set.IccExtend`, and single times.
-* `ContinuousLinearMap.norm_smoothSegmentPath_sub_apply_le` and
-  `ContinuousLinearMap.exists_ae_norm_smoothSegmentPath_sub_apply_le`: bounds for the smooth
-  segment path `TauCeti.smoothSegmentPath`.
+* `TauCeti.exists_forall_mem_Icc_norm_comp_sub_apply_le`,
+  `TauCeti.exists_forall_mem_Icc_norm_IccExtend_sub_apply_le`, and
+  `TauCeti.exists_norm_sub_apply_le`: bounds for continuous reparametrizations, `Set.IccExtend`,
+  and single times.
+* `TauCeti.norm_smoothSegmentPath_sub_apply_le` and
+  `TauCeti.exists_ae_norm_smoothSegmentPath_sub_apply_le`: bounds for the smooth segment path
+  `TauCeti.smoothSegmentPath`.
 -/
 
 public section
 
-namespace ContinuousLinearMap
+namespace TauCeti
 
-open Filter MeasureTheory Set TauCeti
+open Filter MeasureTheory Set
 open scoped Topology
-
-section ShiftedDifference
-
-variable {𝕜 D H : Type*} [NormedField 𝕜] [NormedAddCommGroup D] [NormedSpace 𝕜 D]
-  [NormedAddCommGroup H] [NormedSpace 𝕜 H]
-
-/-- If `A₁ - B` and `A₂ - B` are bounded through `ι`, then `(A₁ - c₁ • ι) - (A₂ - c₂ • ι)` is
-bounded through `ι` with constant `C₁ + C₂ + ‖c₂ - c₁‖`. -/
-theorem norm_sub_smul_sub_sub_smul_apply_le {ι A₁ A₂ B : D →L[𝕜] H} {C₁ C₂ : ℝ}
-    (h₁ : ∀ x, ‖(A₁ - B) x‖ ≤ C₁ * ‖ι x‖) (h₂ : ∀ x, ‖(A₂ - B) x‖ ≤ C₂ * ‖ι x‖)
-    (c₁ c₂ : 𝕜) (x : D) :
-    ‖((A₁ - c₁ • ι) - (A₂ - c₂ • ι)) x‖ ≤ (C₁ + C₂ + ‖c₂ - c₁‖) * ‖ι x‖ := by
-  have heq : ((A₁ - c₁ • ι) - (A₂ - c₂ • ι)) x =
-      (A₁ - B) x - (A₂ - B) x + (c₂ - c₁) • ι x := by
-    simp only [sub_apply, smul_apply]
-    module
-  rw [heq, add_mul, add_mul, ← norm_smul]
-  exact (norm_add_le _ _).trans (add_le_add ((norm_sub_le _ _).trans (add_le_add (h₁ x) (h₂ x)))
-    le_rfl)
-
-/-- Existential form of `ContinuousLinearMap.norm_sub_smul_sub_sub_smul_apply_le`. -/
-theorem exists_norm_sub_smul_sub_sub_smul_apply_le {ι A₁ A₂ B : D →L[𝕜] H}
-    (h₁ : ∃ C₁, ∀ x, ‖(A₁ - B) x‖ ≤ C₁ * ‖ι x‖)
-    (h₂ : ∃ C₂, ∀ x, ‖(A₂ - B) x‖ ≤ C₂ * ‖ι x‖) (c₁ c₂ : 𝕜) :
-    ∃ C, ∀ x, ‖((A₁ - c₁ • ι) - (A₂ - c₂ • ι)) x‖ ≤ C * ‖ι x‖ := by
-  obtain ⟨C₁, hC₁⟩ := h₁
-  obtain ⟨C₂, hC₂⟩ := h₂
-  exact ⟨C₁ + C₂ + ‖c₂ - c₁‖, norm_sub_smul_sub_sub_smul_apply_le hC₁ hC₂ c₁ c₂⟩
-
-end ShiftedDifference
 
 section CompactWindows
 
@@ -87,31 +55,31 @@ theorem _root_.Continuous.exists_forall_mem_Icc_norm_sub_apply_le_of_ae {μ : Me
     r ⟨by linarith [hr.1], by linarith [hr.2]⟩⟩
 
 /-- If `A r - B` is bounded through `ι` for `r` in compact intervals, then so is `A (φ s) - B'` for
-`s` in bounded windows, for a continuous reparametrization `φ` and any `B'` with `B' - B`
+`s` in compact intervals, for a continuous reparametrization `φ` and any `B'` with `B' - B`
 bounded through `ι`. -/
-theorem exists_ae_norm_comp_sub_apply_le {μ : Measure ℝ} {B B' : D →L[𝕜] H}
+theorem exists_forall_mem_Icc_norm_comp_sub_apply_le {B B' : D →L[𝕜] H}
     (hb : ∀ R, ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - B) x‖ ≤ c * ‖ι x‖)
     (hB' : ∃ c, ∀ x, ‖(B' - B) x‖ ≤ c * ‖ι x‖) {φ : ℝ → ℝ} (hφ : Continuous φ) (T : ℝ) :
-    ∃ c, ∀ᵐ s ∂μ, s ∈ Ioo (-T) T → ∀ x, ‖(A (φ s) - B') x‖ ≤ c * ‖ι x‖ := by
+    ∃ c, ∀ s ∈ Icc (-T) T, ∀ x, ‖(A (φ s) - B') x‖ ≤ c * ‖ι x‖ := by
   obtain ⟨R, hR⟩ := isCompact_Icc.exists_bound_of_continuousOn hφ.continuousOn
   obtain ⟨c, hc⟩ := hb R
   obtain ⟨c', hc'⟩ := hB'
-  refine ⟨c + c', Eventually.of_forall fun s hs x ↦ ?_⟩
+  refine ⟨c + c', fun s hs x ↦ ?_⟩
   have hφs : φ s ∈ Icc (-R) R :=
-    abs_le.1 (by simpa only [Real.norm_eq_abs] using hR s (Ioo_subset_Icc_self hs))
-  simpa only [zero_smul, sub_zero, sub_self, norm_zero, add_zero] using
-    norm_sub_smul_sub_sub_smul_apply_le (hc _ hφs) hc' (0 : 𝕜) 0 x
+    abs_le.1 (by simpa only [Real.norm_eq_abs] using hR s hs)
+  exact norm_sub_apply_le_of_norm_sub_apply_le (hc _ hφs) hc' x
 
 /-- If `A r - B` is bounded through `ι` for `r` in compact intervals, then `Set.IccExtend` of `A`
-on `[a, b]` satisfies the bounded-window bound through `ι` against any `B'` with `B' - B`
+on `[a, b]` satisfies the compact-interval bound through `ι` against any `B'` with `B' - B`
 bounded through `ι`. -/
-theorem exists_ae_norm_IccExtend_sub_apply_le {μ : Measure ℝ} {B B' : D →L[𝕜] H}
+theorem exists_forall_mem_Icc_norm_IccExtend_sub_apply_le {B B' : D →L[𝕜] H}
     (hb : ∀ R, ∃ c, ∀ r ∈ Icc (-R) R, ∀ x, ‖(A r - B) x‖ ≤ c * ‖ι x‖)
     (hB' : ∃ c, ∀ x, ‖(B' - B) x‖ ≤ c * ‖ι x‖) {a b : ℝ} (hab : a ≤ b) (T : ℝ) :
-    ∃ c, ∀ᵐ s ∂μ, s ∈ Ioo (-T) T →
+    ∃ c, ∀ s ∈ Icc (-T) T,
       ∀ x, ‖(IccExtend hab ((Icc a b).domRestrict A) s - B') x‖ ≤ c * ‖ι x‖ := by
   simpa only [IccExtend_apply, Set.domRestrict_apply, coe_projIcc] using
-    exists_ae_norm_comp_sub_apply_le hb hB' (by fun_prop : Continuous fun s : ℝ ↦ max a (min b s)) T
+    exists_forall_mem_Icc_norm_comp_sub_apply_le hb hB'
+      (by fun_prop : Continuous fun s : ℝ ↦ max a (min b s)) T
 
 /-- A bound through `ι` of `A r - B` on compact intervals gives one at each single time. -/
 theorem exists_norm_sub_apply_le {B : D →L[𝕜] H}
@@ -139,7 +107,8 @@ theorem norm_smoothSegmentPath_sub_apply_le {ι B₀ B : D →L[ℝ] H} {c : ℝ
     simp only [sub_apply, smoothSegmentPath_self, hpt]
   rw [heval]
   refine (norm_smoothSegmentPath_sub_smoothSegmentPath_le (B₀ x) (B x) (B x) (B x) s).trans ?_
-  simpa only [sub_self, norm_zero, max_eq_left (norm_nonneg _), sub_apply, norm_sub_rev] using hc x
+  simpa only [sub_self, norm_zero, max_eq_left (norm_nonneg _), sub_apply,
+    norm_sub_rev] using hc x
 
 /-- If `B - B₀` is bounded through `ι`, then `smoothSegmentPath B₀ B s - B` satisfies the
 bounded-window bound through `ι`. -/
@@ -150,4 +119,4 @@ theorem exists_ae_norm_smoothSegmentPath_sub_apply_le {μ : Measure ℝ} {ι B�
 
 end SmoothSegment
 
-end ContinuousLinearMap
+end TauCeti
