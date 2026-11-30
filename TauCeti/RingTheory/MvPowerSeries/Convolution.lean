@@ -14,28 +14,39 @@ import Mathlib.RingTheory.MvPowerSeries.LexOrder
 /-!
 # Convolution of power series with coefficient families
 
-Let `R` be a semiring acting on an additive commutative monoid `E`. A formal power series
-`f : MvPowerSeries σ R` acts on a coefficient family `a : (σ →₀ ℕ) → E` by convolution,
+Let `R` be a semiring with a scalar multiplication `R → E → E` on an additive commutative monoid
+`E`. A formal power series `f : MvPowerSeries σ R` operates on a coefficient family
+`a : (σ →₀ ℕ) → E` by convolution,
 
 ```text
 (f • a) t = ∑_{p + q = t} f_p • a_q.
 ```
 
-This file defines the convolution `MvPowerSeries.convSMul` and proves its module laws: it is
-additive in both arguments, constant series act through their constants, and it is compatible
-with multiplication of series. Each law assumes only the axioms of the action of `R` on `E` that it
-uses, so all of them hold when `E` is an `R`-module. For `E = R` the convolution is the coefficient
-family of the product (`MvPowerSeries.convSMul_coeff`, and for an `R`-algebra `S`,
-`MvPowerSeries.convSMul_coeff_map`), and additive `R`-equivariant maps, such as linear maps, commute
-with it (`MvPowerSeries.convSMul_comp`). When `E` is an `R`-torsion-free module over a cancellative
-`R`, nonzero power series act faithfully on nonzero coefficient families
+This file defines the convolution `MvPowerSeries.convSMul` and proves the laws it inherits from
+the scalar multiplication: it is additive in both arguments, convolution with a constant series
+is scalar multiplication by its constant, convolution with `1` is the identity, and it is
+compatible with multiplication of series. Each law assumes only the properties of the scalar
+multiplication that it uses, from `SMulZeroClass`, `SMulWithZero`, `DistribSMul` and
+`MulActionWithZero` up to explicit distributivity and associativity hypotheses, so all of them
+hold when `E` is an `R`-module. For `E = R` the convolution is the coefficient family of the
+product (`MvPowerSeries.convSMul_coeff`, and for an `R`-algebra `S`,
+`MvPowerSeries.convSMul_coeff_map`), and additive `R`-equivariant maps, such as linear maps,
+commute with it (`MvPowerSeries.convSMul_comp`). When `E` is an `R`-torsion-free module over a
+cancellative `R`, nonzero power series act faithfully on nonzero coefficient families
 (`MvPowerSeries.convSMul_eq_zero`), which implies coefficientwise descent along submodules
 (`MvPowerSeries.coeff_mem_of_coeff_map_mul_mem`). No norm or topology is needed.
 
 ## Implementation notes
 
+The typeclass levels of the laws follow Mathlib's convolution action of Hahn series on
+`HahnModule` (`Mathlib.RingTheory.HahnSeries.Multiplication`): `HahnModule.smul_add` assumes
+`DistribSMul`, `HahnModule.zero_smul'` assumes `SMulWithZero`, `HahnModule.one_smul'` assumes
+`MulActionWithZero`, and `HahnModule.add_smul` takes right distributivity as an explicit
+hypothesis, as `MvPowerSeries.add_convSMul` and `MvPowerSeries.mul_convSMul` do here.
+
 The reindexing bijection in `MvPowerSeries.mul_convSMul` is the one Mathlib uses to prove
-associativity of multiplication, `MvPowerSeries.mul_assoc`.
+associativity of multiplication, `MvPowerSeries.mul_assoc`, and that `HahnModule` uses for its
+`mul_smul` law.
 -/
 
 public section
@@ -46,7 +57,7 @@ namespace MvPowerSeries
 
 variable {σ R E F : Type*} [Semiring R] [AddCommMonoid E]
 
-/-- The convolution action of a formal power series `f` on a coefficient family `a`: the
+/-- The convolution of a formal power series `f` with a coefficient family `a`: the
 coefficient of `f • a` at `t` is `∑_{p + q = t} f_p • a_q`. For `E = R` this is the coefficient
 family of the product (`MvPowerSeries.convSMul_coeff`). -/
 noncomputable def convSMul [SMul R E] (f : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E) : (σ →₀ ℕ) → E :=
@@ -71,11 +82,14 @@ theorem convSMul_zero [SMulZeroClass R E] (f : MvPowerSeries σ R) :
   ext t
   simp [convSMul_apply]
 
-theorem add_convSMul [Module R E] (f g : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E) :
+/-- Convolution is additive in the series when the scalar multiplication is right
+distributive, for instance `add_convSMul f g a add_smul` for a module. -/
+theorem add_convSMul [SMul R E] (f g : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E)
+    (hadd : ∀ (r s : R) (x : E), (r + s) • x = r • x + s • x) :
     convSMul (f + g) a = convSMul f a + convSMul g a := by
   classical
   ext t
-  simp [convSMul_apply, add_smul, Finset.sum_add_distrib]
+  simp [convSMul_apply, hadd, Finset.sum_add_distrib]
 
 theorem convSMul_add [DistribSMul R E] (f : MvPowerSeries σ R) (a b : (σ →₀ ℕ) → E) :
     convSMul f (a + b) = convSMul f a + convSMul f b := by
@@ -83,7 +97,7 @@ theorem convSMul_add [DistribSMul R E] (f : MvPowerSeries σ R) (a b : (σ →�
   ext t
   simp [convSMul_apply, smul_add, Finset.sum_add_distrib]
 
-/-- A constant series acts on coefficient families through its constant. -/
+/-- Convolution with a constant series is scalar multiplication by its constant. -/
 @[simp]
 theorem C_convSMul [SMulWithZero R E] (r : R) (a : (σ →₀ ℕ) → E) :
     convSMul (C r : MvPowerSeries σ R) a = r • a := by
@@ -102,12 +116,26 @@ theorem one_convSMul [MulActionWithZero R E] (a : (σ →₀ ℕ) → E) :
     convSMul (1 : MvPowerSeries σ R) a = a := by
   simpa using C_convSMul (σ := σ) (1 : R) a
 
-/-- Convolution is compatible with multiplication of series. -/
-theorem mul_convSMul [Module R E] (f g : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E) :
+/-- Convolution is compatible with multiplication of series when the scalar multiplication is
+right distributive and associative, for instance `mul_convSMul f g a add_smul mul_smul` for a
+module. -/
+theorem mul_convSMul [DistribSMul R E] (f g : MvPowerSeries σ R) (a : (σ →₀ ℕ) → E)
+    (hadd : ∀ (r s : R) (x : E), (r + s) • x = r • x + s • x)
+    (hmul : ∀ (r s : R) (x : E), (r * s) • x = r • s • x) :
     convSMul (f * g) a = convSMul f (convSMul g a) := by
   classical
+  -- Every antidiagonal is nonempty, so right distributivity suffices to pull sums out of the
+  -- scalar, without `zero_smul`.
+  have sum_smul {s : Finset ((σ →₀ ℕ) × (σ →₀ ℕ))} (hs : s.Nonempty)
+      (r : (σ →₀ ℕ) × (σ →₀ ℕ) → R) (x : E) : (∑ i ∈ s, r i) • x = ∑ i ∈ s, r i • x := by
+    induction hs using Finset.Nonempty.cons_induction with
+    | singleton => simp
+    | cons i s hi _ ih => rw [sum_cons, sum_cons, hadd, ih]
+  have antidiagonal_sum_smul (p : σ →₀ ℕ) (r : (σ →₀ ℕ) × (σ →₀ ℕ) → R) (x : E) :
+      (∑ i ∈ antidiagonal p, r i) • x = ∑ i ∈ antidiagonal p, r i • x :=
+    sum_smul ⟨(0, p), by simp⟩ r x
   ext t
-  simp only [convSMul_apply, coeff_mul, Finset.sum_smul, Finset.smul_sum, mul_smul,
+  simp only [convSMul_apply, coeff_mul, antidiagonal_sum_smul, Finset.smul_sum, hmul,
     Finset.sum_sigma']
   apply Finset.sum_nbij' (fun ⟨⟨_i, j⟩, ⟨k, l⟩⟩ ↦ ⟨(k, l + j), (l, j)⟩)
     (fun ⟨⟨i, _j⟩, ⟨k, l⟩⟩ ↦ ⟨(i + k, l), (i, k)⟩) <;> aesop (add simp [add_assoc])
