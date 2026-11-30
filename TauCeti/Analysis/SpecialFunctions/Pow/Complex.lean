@@ -82,6 +82,10 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   lowers or raises the exponent by one, including at the base `0`.
 * `TauCeti.hasDerivAt_sub_div_sub_cpow` -- the derivative of `w ↦ ((w - α) / (w - γ)) ^ a` where
   the quotient lies in the slit plane.
+* `TauCeti.hasDerivAt_sub_cpow`, `TauCeti.deriv_deriv_sub_cpow`,
+  `TauCeti.hasDerivAt_prod_sub_cpow` -- the first and second derivatives of `x ↦ (x - c) ^ ρ`,
+  and the first derivative of finite products `x ↦ ∏ c ∈ A, (x - c) ^ μ c`, when the bases lie
+  in the slit plane.
 * `TauCeti.hasDerivAt_factorial_mul_choose_mul_cpow` -- the derivatives of `x ↦ x ^ α` on
   `x > 0`: `i! C(α, i) x ^ (α - i)` has derivative `(i + 1)! C(α, i + 1) x ^ (α - (i + 1))`.
 * `TauCeti.exists_norm_ofReal_add_cpow_le_mul_rpow`, `TauCeti.exists_norm_ofReal_add_cpow_le`,
@@ -423,6 +427,43 @@ theorem hasDerivAt_sub_div_sub_cpow {α γ a z : ℂ} (h : (z - α) / (z - γ) �
   rw [cpow_sub _ _ hq, cpow_one]
   field_simp
   ring
+
+/-- The complex derivative of `x ↦ (x - c₁) ^ ρ` at `z` when `z - c₁ ∈ slitPlane`. -/
+theorem hasDerivAt_sub_cpow {c₁ ρ z : ℂ} (hz : z - c₁ ∈ slitPlane) :
+    HasDerivAt (fun x : ℂ ↦ (x - c₁) ^ ρ) ((z - c₁) ^ ρ * (ρ / (z - c₁))) z := by
+  have hz0 : z - c₁ ≠ 0 := slitPlane_ne_zero hz
+  refine (((hasDerivAt_id z).sub_const c₁).cpow_const hz).congr_deriv ?_
+  dsimp only [id]; rw [cpow_sub _ _ hz0, cpow_one]; field_simp
+
+/-- The second derivative of `x ↦ (x - c₁) ^ ρ` at `z` when `z - c₁ ∈ slitPlane`. -/
+theorem deriv_deriv_sub_cpow {c₁ ρ z : ℂ} (hz : z - c₁ ∈ slitPlane) :
+    deriv (deriv (fun x : ℂ ↦ (x - c₁) ^ ρ)) z =
+      (z - c₁) ^ ρ * (ρ * (ρ - 1) / (z - c₁) ^ 2) := by
+  have hz0 : z - c₁ ≠ 0 := slitPlane_ne_zero hz
+  have hev : (fun x : ℂ ↦ (x - c₁) ^ ρ * (ρ / (x - c₁))) =ᶠ[𝓝 z]
+      deriv (fun y : ℂ ↦ (y - c₁) ^ ρ) :=
+    ((continuousAt_id.sub continuousAt_const).eventually_mem (isOpen_slitPlane.mem_nhds hz)).mono
+      fun _ hx ↦ (hasDerivAt_sub_cpow hx).deriv.symm
+  have hL : HasDerivAt (fun x : ℂ ↦ ρ / (x - c₁)) (-ρ / (z - c₁) ^ 2) z :=
+    ((hasDerivAt_const z ρ).div ((hasDerivAt_id z).sub_const c₁) hz0).congr_deriv
+      (by simp only [id, zero_mul, zero_sub, mul_one])
+  rw [(((hasDerivAt_sub_cpow hz).mul hL).congr_of_eventuallyEq hev.symm).deriv]
+  field_simp; ring
+
+/-- The complex derivative of the finite product `x ↦ ∏ c ∈ A, (x - c) ^ μ c` at a point `z`
+where `z - c ∈ slitPlane` for all `c ∈ A`. -/
+theorem hasDerivAt_prod_sub_cpow (A : Finset ℂ) (μ : ℂ → ℂ) {z : ℂ}
+    (hz : ∀ c ∈ A, z - c ∈ slitPlane) :
+    HasDerivAt (fun x : ℂ ↦ ∏ c ∈ A, (x - c) ^ μ c)
+      ((∏ c ∈ A, (z - c) ^ μ c) * ∑ c ∈ A, μ c / (z - c)) z := by
+  classical
+  have hfac : ∀ c ∈ A, HasDerivAt (fun x : ℂ ↦ (x - c) ^ μ c)
+      ((z - c) ^ μ c * (μ c / (z - c))) z :=
+    fun c hc ↦ hasDerivAt_sub_cpow (hz c hc)
+  refine (HasDerivAt.fun_finsetProd hfac).congr_deriv ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun c hc ↦ ?_
+  rw [smul_eq_mul, ← mul_assoc, Finset.prod_erase_mul A (fun j ↦ (z - j) ^ μ j) hc]
 
 /-- The derivatives of `x ↦ x ^ α` on `x > 0`: `i! C(α, i) x ^ (α - i)` has derivative
 `(i + 1)! C(α, i + 1) x ^ (α - (i + 1))`, where `C(α, i) = Ring.choose α i`. -/

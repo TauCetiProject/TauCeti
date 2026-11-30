@@ -51,6 +51,9 @@ splitting is `TauCeti.holomorphicStructureSheaf.regularPart` in
 * `TauCeti.eq_zero_of_sum_div_sub_pow_eq`: polar terms `c / (z - a) ^ (j + 1)` at the points of
   a multiset whose sum agrees off those points with a function continuous there have zero
   coefficients.
+* `TauCeti.eq_zero_of_sum_sum_div_sub_pow_eq`: Finset-indexed polar terms
+  `a c j / (z - c) ^ (j + 1)` whose sum agrees off `A` with a function continuous on `A` have
+  zero coefficients.
 * `TauCeti.multiset_prod_X_sub_C_dvd_of_forall_eval_eq_mul`: a polynomial that is
   `∏_{a ∈ D} (X - a)` times a function continuous at the points of `D` is divisible by that
   product.
@@ -167,6 +170,39 @@ theorem eq_zero_of_sum_div_sub_pow_eq [DecidableEq 𝕜] {D : Multiset 𝕜} {c 
       refine fun hk ↦ hne (D.coeEmbedding.injective ?_)
       simp only [Multiset.coeEmbedding_apply, Prod.mk.injEq]
       exact ⟨(Finset.mem_filter.1 hi).2, by simpa using hk.symm⟩,
+    coeff_C_mul_X_pow, ite_eq_left rfl] at hP
+
+/-- **Finset-indexed partial-fraction uniqueness modulo continuous functions.** Let `A : Finset 𝕜`
+and `N : ℕ`. If `∑ c ∈ A, ∑ j ∈ Finset.range N, a c j / (z - c) ^ (j + 1)` agrees off `A` with
+a function `g` continuous at every point of `A`, then `a c j = 0` for all `c ∈ A` and `j < N`. -/
+theorem eq_zero_of_sum_sum_div_sub_pow_eq {A : Finset 𝕜} {N : ℕ} {a : 𝕜 → ℕ → 𝕜} {g : 𝕜 → 𝕜}
+    (hg : ∀ c ∈ A, ContinuousAt g c)
+    (h : ∀ z ∉ A, ∑ c ∈ A, ∑ j ∈ Finset.range N, a c j / (z - c) ^ (j + 1) = g z) :
+    ∀ c ∈ A, ∀ j < N, a c j = 0 := by
+  classical
+  intro c hc j hj
+  set P : 𝕜[X] := ∑ k ∈ Finset.range N, C (a c k) * X ^ (k + 1)
+  have hP₀ : P.coeff 0 = 0 := by simp [P]
+  have hG : ContinuousAt (fun z ↦ g z - ∑ d ∈ A.erase c, ∑ k ∈ Finset.range N,
+      a d k / (z - d) ^ (k + 1)) c := by
+    refine (hg c hc).sub (tendsto_finsetSum _ fun d hd ↦ tendsto_finsetSum _ fun k _ ↦ ?_)
+    exact continuousAt_const.div ((continuousAt_id.sub continuousAt_const).pow _)
+      (pow_ne_zero _ (sub_ne_zero.2 (Finset.ne_of_mem_erase hd).symm))
+  have hPG : (fun z ↦ P.eval (z - c)⁻¹) =ᶠ[𝓝[≠] c] fun z ↦ g z -
+      ∑ d ∈ A.erase c, ∑ k ∈ Finset.range N, a d k / (z - d) ^ (k + 1) := by
+    have hA : ((A.erase c : Finset 𝕜) : Set 𝕜)ᶜ ∈ 𝓝 c :=
+      (A.erase c).finite_toSet.isClosed.isOpen_compl.mem_nhds (by simp)
+    filter_upwards [nhdsWithin_le_nhds hA, self_mem_nhdsWithin] with z hz (hzc : z ≠ c)
+    have hzA := h z fun hz' ↦ hz (Finset.mem_erase.2 ⟨hzc, hz'⟩)
+    rw [← Finset.add_sum_erase A _ hc] at hzA
+    rw [eq_sub_iff_add_eq, ← hzA, eval_finsetSum]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [eval_mul, eval_C, eval_pow, eval_X, inv_pow, div_eq_mul_inv]
+  have hP := congrArg (·.coeff (j + 1)) (eq_zero_of_eval_inv_sub_eventuallyEq hP₀ hG hPG)
+  simp only [P, finsetSum_coeff, coeff_zero] at hP
+  rwa [Finset.sum_eq_single_of_mem j (Finset.mem_range.2 hj)
+    (fun k _ hne ↦ by rw [coeff_C_mul_X_pow, ite_eq_right (by omega)]),
     coeff_C_mul_X_pow, ite_eq_left rfl] at hP
 
 /-! ### Divisibility by a split polynomial -/

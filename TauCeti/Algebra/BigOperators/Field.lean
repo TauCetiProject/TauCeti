@@ -44,6 +44,8 @@ one as `w` tends to infinity (`Finset.tendsto_prod_one_sub_mul_inv_pow`).
   field.
 * `Finset.sum_sum_erase_sub_inv_sq`: summing `(x i - x j)⁻¹ ^ 2` over ordered pairs of distinct
   indices counts every unordered pair twice.
+* `Finset.sum_div_sub_mul_sum_div_sub`: partial-fraction expansion of the product
+  `(∑ j ∈ A, u j / (z - j)) * (∑ k ∈ A, v k / (z - k))` in any field.
 -/
 
 public section
@@ -147,5 +149,56 @@ theorem sum_sum_erase_sub_inv_sq {ι K : Type*} [LinearOrder ι] [Fintype ι]
         have hsym (i j : ι) : (x j - x i)⁻¹ ^ 2 = (x i - x j)⁻¹ ^ 2 := by
           rw [← neg_sub (x i) (x j), inv_neg, neg_sq]
         simp_rw [hsym, ← two_mul, ← mul_sum]
+
+/-- **Partial-fraction expansion of a product of simple-pole sums.** For `z ∉ A` in any field,
+`(∑ j ∈ A, u j / (z - j)) * (∑ k ∈ A, v k / (z - k))` splits into double-pole terms
+`(u j * v j) / (z - j) ^ 2` and simple-pole terms with coefficients
+`∑ k ∈ A.erase j, (u j * v k + v j * u k) / (j - k)`. -/
+theorem sum_div_sub_mul_sum_div_sub {K : Type*} [DecidableEq K] [Field K]
+    (A : Finset K) (u v : K → K) {z : K} (hz : z ∉ A) :
+    (∑ j ∈ A, u j / (z - j)) * (∑ k ∈ A, v k / (z - k)) =
+      ∑ j ∈ A, (u j * v j / (z - j) ^ 2 +
+        (∑ k ∈ A.erase j, (u j * v k + v j * u k) / (j - k)) / (z - j)) := by
+  have hzne : ∀ c ∈ A, z - c ≠ 0 := fun c hc ↦ sub_ne_zero.mpr fun h ↦ hz (h ▸ hc)
+  rw [sum_mul_sum]
+  have hsplit : ∀ j ∈ A, ∑ k ∈ A, (u j / (z - j)) * (v k / (z - k)) =
+      u j * v j / (z - j) ^ 2 +
+        ∑ k ∈ A, if j = k then 0 else (u j * v k) / ((z - j) * (z - k)) := fun j hj ↦ by
+    rw [← add_sum_erase A _ hj]
+    congr 1
+    · have := hzne j hj; field_simp
+    · symm
+      rw [← add_sum_erase A _ hj, ite_eq_left rfl, zero_add]
+      exact sum_congr rfl fun k hk ↦ by
+        rw [ite_eq_right (ne_of_mem_erase hk).symm, div_mul_div_comm]
+  rw [sum_congr rfl hsplit, sum_add_distrib]
+  have hpf_sum :
+      ∑ j ∈ A, ∑ k ∈ A, (if j = k then (0 : K) else (u j * v k) / ((z - j) * (z - k))) =
+      (∑ j ∈ A, ∑ k ∈ A, if j = k then 0 else ((u j * v k) / (j - k)) / (z - j)) +
+        ∑ j ∈ A, ∑ k ∈ A, if j = k then 0 else ((u j * v k) / (k - j)) / (z - k) := by
+    simp_rw [← sum_add_distrib]
+    refine sum_congr rfl fun j hj ↦ sum_congr rfl fun k hk ↦ ?_
+    by_cases hjk : j = k
+    · simp [hjk]
+    · have := hzne j hj; have := hzne k hk
+      have : j - k ≠ 0 := sub_ne_zero.mpr hjk
+      have : k - j ≠ 0 := sub_ne_zero.mpr (Ne.symm hjk)
+      simp only [hjk, ↓reduceIte]; field_simp; ring
+  have hswap :
+      ∑ j ∈ A, ∑ k ∈ A, (if j = k then (0 : K) else ((u j * v k) / (k - j)) / (z - k)) =
+      ∑ j ∈ A, ∑ k ∈ A, if j = k then 0 else ((v j * u k) / (j - k)) / (z - j) := by
+    rw [sum_comm]
+    refine sum_congr rfl fun j _ ↦ sum_congr rfl fun k _ ↦ ?_
+    by_cases hjk : j = k
+    · simp [hjk]
+    · simp [hjk, Ne.symm hjk, mul_comm]
+  rw [hpf_sum, hswap, ← sum_add_distrib, ← sum_add_distrib]
+  refine sum_congr rfl fun j hj ↦ ?_
+  rw [← sum_add_distrib, ← add_sum_erase A _ hj]
+  simp only [↓reduceIte, add_zero, zero_add]
+  congr 1
+  rw [div_eq_mul_inv, sum_mul]
+  refine sum_congr rfl fun k hk ↦ ?_
+  simp only [(ne_of_mem_erase hk).symm, ↓reduceIte, div_eq_mul_inv]; ring
 
 end Finset

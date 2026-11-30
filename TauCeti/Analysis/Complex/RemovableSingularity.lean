@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.RemovableSingularity
+import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 
 /-!
@@ -59,6 +60,9 @@ functions bounded near it (`TauCeti.exists_differentiableOn_eqOn_sdiff_of_bddAbo
   a relatively closed discrete subset.
 * `TauCeti.exists_differentiableOn_eqOn_sdiff_of_bddAbove`: in one variable, a function
   holomorphic off a discrete set and locally bounded near it extends holomorphically.
+* `TauCeti.eqOn_const_of_differentiableOn_compl_finite_tendsto`: a function complex-differentiable
+  off a finite set `S` that agrees with analytic functions near each point of `S` and tends to `l`
+  at infinity is identically `l` off `S`.
 
 ## References
 
@@ -353,5 +357,24 @@ theorem exists_differentiableOn_eqOn_sdiff_of_bddAbove
     (hf.mono (hsub.trans inter_subset_right)) (htb.mono (image_mono (hsub.trans hsubt)))
   exact ⟨_, hd.analyticAt hmem,
     eventually_mem_nhdsWithin.mono fun y hy ↦ (update_of_ne hy _ _).symm⟩
+
+/-- **Liouville rigidity across a finite set of removable singularities.** If `r : ℂ → F` is
+complex-differentiable off a finite set `S`, agrees on `𝓝[≠] c` with a function analytic at `c`
+for every `c ∈ S`, and tends to `l` along `cocompact ℂ`, then `r z = l` for all `z ∉ S`. -/
+theorem eqOn_const_of_differentiableOn_compl_finite_tendsto
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {S : Set ℂ} (hS : S.Finite) {r : ℂ → F} {l : F}
+    (hr : DifferentiableOn ℂ r Sᶜ)
+    (hext : ∀ c ∈ S, ∃ h : ℂ → F, AnalyticAt ℂ h c ∧ r =ᶠ[𝓝[≠] c] h)
+    (htend : Tendsto r (cocompact ℂ) (𝓝 l)) : EqOn r (fun _ ↦ l) Sᶜ := by
+  obtain ⟨r_ent, hr_ent, hr_eq⟩ := exists_differentiableOn_eqOn_of_analyticAt_nhdsNE
+    (Ω := univ) (compl_finite_mem_codiscreteWithin hS)
+    (by rwa [← Set.compl_eq_univ_sdiff]) (by simpa only [Set.univ_inter] using hext)
+  have hr_eq' : EqOn r r_ent Sᶜ := by rwa [Set.compl_eq_univ_sdiff]
+  have hlim : Tendsto r_ent (cocompact ℂ) (𝓝 l) :=
+    htend.congr' (Eventually.mono hS.isCompact.compl_mem_cocompact fun z hz ↦ hr_eq' hz)
+  intro z hz
+  rw [hr_eq' hz]
+  exact (differentiableOn_univ.mp hr_ent).apply_eq_of_tendsto_cocompact z hlim
 
 end TauCeti
