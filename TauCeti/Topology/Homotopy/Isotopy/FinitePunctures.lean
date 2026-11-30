@@ -15,6 +15,7 @@ import TauCeti.Topology.Homotopy.Isotopy.Restrict
 An ambient isotopy of the complement extends to an ambient isotopy fixing each puncture.
 Restriction identifies ambient isotopy classes relative to the punctures with ambient isotopy
 classes on the complement. Their action on the punctures defines a permutation homomorphism.
+Its kernel consists of the classes with a compact representative fixing every marked point.
 -/
 
 public section
@@ -83,9 +84,7 @@ theorem puncturePerm_finalHomeomorph (hP : P.Finite) (hloc : HasConnectedPunctur
     rw [restrictComplHomeomorphEquiv_apply, coe_restrictComplHomeomorph_apply]
     simpa only [e, AmbientIsotopy.finalHomeomorph_apply, AmbientIsotopy.final_apply] using hΨ 1 y
   rw [← he, puncturePerm_restrictComplHomeomorphEquiv]
-  ext y
-  rw [coe_markedSetPerm_apply]
-  exact hpoint y y.property
+  exact (markedSetPerm_eq_one_iff e).2 hpoint
 
 /-- The permutation of the punctures descends to ambient isotopy classes. -/
 noncomputable def punctureMappingClassPerm (hP : P.Finite)
@@ -165,5 +164,33 @@ theorem restrictComplAmbientMappingClassEquiv_mk (hP : P.Finite)
       QuotientGroup.mk (restrictComplHomeomorph P e) := by
   rw [← MulEquiv.coe_toMonoidHom, restrictComplAmbientMappingClassEquiv_toMonoidHom,
     restrictComplAmbientMappingClassHom_mk]
+
+/-- The restriction of a compact representative is in the puncture kernel exactly when the
+representative fixes every marked point. -/
+theorem restrictComplAmbientMappingClassEquiv_mk_mem_ker_iff (hP : P.Finite)
+    (hloc : HasConnectedPunctureBasis P) (e : homeomorphPreservingSet P) :
+    restrictComplAmbientMappingClassEquiv hP hloc (QuotientGroup.mk e) ∈
+      (punctureMappingClassPerm hP hloc).ker ↔ ∀ x ∈ P, e.val x = x := by
+  rw [MonoidHom.mem_ker, restrictComplAmbientMappingClassEquiv_mk, punctureMappingClassPerm_mk,
+    puncturePerm_restrictComplHomeomorph, markedSetPerm_eq_one_iff]
+
+/-- The puncture kernel consists exactly of the classes with a compact representative fixing
+every marked point. -/
+theorem mem_punctureMappingClassPerm_ker_iff_exists (hP : P.Finite)
+    (hloc : HasConnectedPunctureBasis P) (g : AmbientMappingClassGroup (Pᶜ : Set X)) :
+    g ∈ (punctureMappingClassPerm hP hloc).ker ↔
+      ∃ e : homeomorphPreservingSet P,
+        restrictComplAmbientMappingClassEquiv hP hloc (QuotientGroup.mk e) = g ∧
+        ∀ x ∈ P, e.val x = x := by
+  constructor
+  · intro hg
+    obtain ⟨a, ha⟩ := (restrictComplAmbientMappingClassEquiv hP hloc).surjective g
+    obtain ⟨e, he⟩ := QuotientGroup.mk_surjective a
+    have hrep := (congrArg (restrictComplAmbientMappingClassEquiv hP hloc) he).trans ha
+    exact ⟨e, hrep,
+      (restrictComplAmbientMappingClassEquiv_mk_mem_ker_iff hP hloc e).1 (hrep.symm ▸ hg)⟩
+  · rintro ⟨e, he, hfix⟩
+    rw [← he]
+    exact (restrictComplAmbientMappingClassEquiv_mk_mem_ker_iff hP hloc e).2 hfix
 
 end TauCeti
