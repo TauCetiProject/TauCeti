@@ -124,6 +124,7 @@ theorem conductor_dvd_lcm_eight_of_sq_eq_one {m k : ℕ}
   rw [← Nat.factorization_le_iff_dvd hχ₀ (Nat.lcm_ne_zero (by decide) hm₀),
     Nat.factorization_lcm (by decide) hm₀]
   intro p
+  rw [Finsupp.sup_apply]
   rcases eq_or_ne p 2 with rfl | hp
   · have h₂ : (8 : ℕ).factorization 2 = 3 := by
       rw [← (show (2 : ℕ) ^ 3 = 8 by decide), Nat.prime_two.factorization_pow]

@@ -60,14 +60,20 @@ def unitsChineseRemainder (h : m.Coprime n) : (ZMod (m * n))ˣ ≃* (ZMod m)ˣ �
 @[simp]
 theorem unitsChineseRemainder_apply_fst (h : m.Coprime n) (u : (ZMod (m * n))ˣ) :
     (unitsChineseRemainder h u).1 = unitsMap (dvd_mul_right m n) u :=
-  Units.ext congr(($(chineseRemainder_eq_prod_castHom h) u).1)
+  Units.ext <| by
+    have hcast := DFunLike.congr_fun (chineseRemainder_eq_prod_castHom h) (u : ZMod (m * n))
+    simp only [RingEquiv.coe_toRingHom] at hcast
+    simp [unitsChineseRemainder, MulEquiv.prodUnits, unitsMap_val, hcast]
 
 /-- The second component of the unit-group Chinese remainder equivalence is reduction modulo
 `n`. -/
 @[simp]
 theorem unitsChineseRemainder_apply_snd (h : m.Coprime n) (u : (ZMod (m * n))ˣ) :
     (unitsChineseRemainder h u).2 = unitsMap (dvd_mul_left n m) u :=
-  Units.ext congr(($(chineseRemainder_eq_prod_castHom h) u).2)
+  Units.ext <| by
+    have hcast := DFunLike.congr_fun (chineseRemainder_eq_prod_castHom h) (u : ZMod (m * n))
+    simp only [RingEquiv.coe_toRingHom] at hcast
+    simp [unitsChineseRemainder, MulEquiv.prodUnits, unitsMap_val, hcast]
 
 /-- A Chinese remainder lift of a pair of units reduces modulo `m` to its first component. -/
 @[simp]
