@@ -597,6 +597,16 @@ theorem mfderiv_ne_zero_of_notMem_criticalValuePreimage {z : S}
   fun h ↦ hz ⟨z, h, rfl⟩
 
 omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
+/-- A map with a point outside the preimage of its critical values is nonconstant. -/
+theorem exists_apply_ne_of_notMem_criticalValuePreimage {z : S}
+    (hz : z ∉ criticalValuePreimage I u) : ∃ x₁ x₂, u x₁ ≠ u x₂ := by
+  by_contra! h
+  have hu : u = fun _ ↦ u z := funext fun y ↦ h y z
+  have hd := mfderiv_ne_zero_of_notMem_criticalValuePreimage hz
+  rw [hu, mfderiv_const] at hd
+  exact hd rfl
+
+omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
 /-- A point related to a point outside `u⁻¹(u(Crit u))` lies outside it too. -/
 theorem RiemannSurface.GermFactorsThrough.notMem_criticalValuePreimage {z ζ : S}
     (h : GermFactorsThrough u z u ζ) (hz : z ∉ criticalValuePreimage I u) :

@@ -188,7 +188,7 @@ theorem eventually_forall_not_germFactorsThrough_of_isCompact [T2Space N]
 pseudoholomorphic map from a compact Hausdorff Riemann surface into a Hausdorff almost complex
 manifold, and let `z₀` be a point whose fibre `u⁻¹(u z₀)` consists of immersed points. Let `C` be
 the set of points `ζ` such that the branch of `u` at `z₀` factors holomorphically through the
-branch of `u` at `ζ`, and suppose that `C` is finite. Then there are maps `ψ ζ`, continuous at
+branch of `u` at `ζ`, and suppose that `C` is finite. Then there are maps `ψ ζ`, holomorphic at
 `z₀` with `ψ ζ z₀ = ζ` for `ζ ∈ C`, such that for every `z` near `z₀` the points through whose
 branch the branch of `u` at `z` factors are exactly the points `ψ ζ z`, `ζ ∈ C`, and these are
 distinct. -/
@@ -198,7 +198,7 @@ theorem exists_eventually_setOf_germFactorsThrough_eq_image [CompactSpace S] [T2
     (hfin : {ζ | GermFactorsThrough u z₀ u ζ}.Finite)
     (himm : ∀ ζ, u ζ = u z₀ → mfderiv 𝓘(ℝ, ℂ) I u ζ ≠ 0) :
     ∃ ψ : S → S → S,
-      (∀ ζ ∈ {ζ | GermFactorsThrough u z₀ u ζ}, ψ ζ z₀ = ζ ∧ ContinuousAt (ψ ζ) z₀) ∧
+      (∀ ζ ∈ {ζ | GermFactorsThrough u z₀ u ζ}, ψ ζ z₀ = ζ ∧ MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (ψ ζ) z₀) ∧
       ∀ᶠ z in 𝓝 z₀, {ζ | GermFactorsThrough u z u ζ} =
           (fun ζ ↦ ψ ζ z) '' {ζ | GermFactorsThrough u z₀ u ζ} ∧
         InjOn (fun ζ ↦ ψ ζ z) {ζ | GermFactorsThrough u z₀ u ζ} := by
@@ -220,7 +220,8 @@ theorem exists_eventually_setOf_germFactorsThrough_eq_image [CompactSpace S] [T2
   have hVd : C.PairwiseDisjoint V := hUd.mono fun _ ↦ inter_subset_left
   -- Near `z₀`, each `ψ ζ z` lies in `V ζ` and is related to `z`.
   have hlow : ∀ᶠ z in 𝓝 z₀, ∀ ζ ∈ C, ψ ζ z ∈ V ζ ∧ GermFactorsThrough u z u (ψ ζ z) :=
-    (eventually_all_finite hfin).2 fun ζ hζ ↦ Eventually.and ((hψc ζ hζ).preimage_mem_nhds
+    (eventually_all_finite hfin).2 fun ζ hζ ↦ Eventually.and
+      ((hψc ζ hζ).continuousAt.preimage_mem_nhds
       ((hVo ζ).mem_nhds (by rw [hψz₀ ζ hζ]; exact hVmem ζ hζ))) (hψr ζ hζ)
   -- Near `z₀`, no point outside the `V ζ` is related to `z`.
   have hup := eventually_forall_not_germFactorsThrough_of_isCompact hu hJu (hu.of_le one_le_two)
@@ -773,7 +774,7 @@ private theorem exists_notMem_criticalValuePreimage_of_eventually [CompactSpace 
 /-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Hausdorff Riemann
 surface, every neighbourhood of `ξ` contains an open neighbourhood `W'` of `ξ` whose closure meets
 the fibre `u⁻¹(u ξ)` only at `ξ`, since that fibre is finite. -/
-private theorem exists_isOpen_forall_mem_closure_apply_eq_imp_eq [CompactSpace S]
+theorem exists_isOpen_forall_mem_closure_apply_eq_imp_eq [CompactSpace S]
     [PreconnectedSpace S] [T2Space S] (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     {ξ : S} {W : Set S} (hW : W ∈ 𝓝 ξ) :
@@ -845,17 +846,20 @@ private theorem eventually_of_mem_coincidentBranchClosure [CompactSpace S] [Prec
 
 /-! ### Local multiplicities -/
 
-/-- The number of points of an open set `V` through whose branch the branch of `u` at `w` factors
-holomorphically is locally constant at a point `w ∉ u⁻¹(u(Crit u))` none of whose partners lies on
-the frontier of `V`: by the local triviality of `Γ₀`, the partners of nearby points stay inside or
-outside `V` with the partners of `w`. -/
-private theorem eventually_ncard_inter_setOf_germFactorsThrough_eq [CompactSpace S]
+/-- The coincident partners in an open set, when none lies on its frontier, admit a local
+holomorphic enumeration by the partners at the base point. -/
+theorem exists_eventually_inter_setOf_germFactorsThrough_eq_image [CompactSpace S]
     [PreconnectedSpace S] [T2Space S] [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     {w : S} (hw : w ∉ criticalValuePreimage I u) {V : Set S} (hV : IsOpen V)
     (hfr : ∀ y ∈ frontier V, ¬GermFactorsThrough u w u y) :
-    ∀ᶠ w' in 𝓝 w, (V ∩ {y | GermFactorsThrough u w' u y}).ncard =
-      (V ∩ {y | GermFactorsThrough u w u y}).ncard := by
+    ∃ ψ : S → S → S,
+      (∀ ζ ∈ {ζ | GermFactorsThrough u w u ζ}, ψ ζ w = ζ ∧
+        MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (ψ ζ) w) ∧
+      ∀ᶠ w' in 𝓝 w, V ∩ {y | GermFactorsThrough u w' u y} =
+        (fun ζ ↦ ψ ζ w') '' ({ζ | GermFactorsThrough u w u ζ} ∩ V) ∧
+          InjOn (fun ζ ↦ ψ ζ w') ({ζ | GermFactorsThrough u w u ζ} ∩ V) := by
+  have hne := exists_apply_ne_of_notMem_criticalValuePreimage hw
   set C := {ζ | GermFactorsThrough u w u ζ}
   obtain ⟨ψ, hψ, hev⟩ := exists_eventually_setOf_germFactorsThrough_eq_image hu hJu
     (finite_setOf_germFactorsThrough (hu.of_le one_le_two) hJu hne w)
@@ -866,11 +870,12 @@ private theorem eventually_ncard_inter_setOf_germFactorsThrough_eq [CompactSpace
       w)).2 fun ζ hζ ↦ ?_
     obtain ⟨hψζ, hψc⟩ := hψ ζ hζ
     by_cases hζV : ζ ∈ V
-    · filter_upwards [hψc.preimage_mem_nhds (hV.mem_nhds (by rwa [hψζ]))] with w' hw'
+    · filter_upwards [hψc.continuousAt.preimage_mem_nhds (hV.mem_nhds (by rwa [hψζ]))] with w' hw'
         using iff_of_true hw' hζV
     · have hζc : ζ ∉ closure V := fun h ↦ hfr ζ ⟨h, by rwa [hV.interior_eq]⟩ hζ
-      filter_upwards [hψc.preimage_mem_nhds (isClosed_closure.isOpen_compl.mem_nhds
+      filter_upwards [hψc.continuousAt.preimage_mem_nhds (isClosed_closure.isOpen_compl.mem_nhds
         (by rwa [hψζ]))] with w' hw' using iff_of_false (fun h ↦ hw' (subset_closure h)) hζV
+  refine ⟨ψ, hψ, ?_⟩
   filter_upwards [hev, hV'] with w' ⟨hw'eq, hinj⟩ hw'V
   have himage : V ∩ {y | GermFactorsThrough u w' u y} = (fun ζ ↦ ψ ζ w') '' (C ∩ V) := by
     rw [hw'eq]
@@ -880,7 +885,23 @@ private theorem eventually_ncard_inter_setOf_germFactorsThrough_eq [CompactSpace
       exact ⟨ζ, ⟨hζ, (hw'V ζ hζ).1 hyV⟩, rfl⟩
     · rintro ⟨ζ, ⟨hζ, hζV⟩, rfl⟩
       exact ⟨(hw'V ζ hζ).2 hζV, ζ, hζ, rfl⟩
-  rw [himage, (hinj.mono inter_subset_left).ncard_image, inter_comm]
+  exact ⟨himage, hinj.mono inter_subset_left⟩
+
+/-- The number of points of an open set `V` through whose branch the branch of `u` at `w` factors
+holomorphically is locally constant at a point `w ∉ u⁻¹(u(Crit u))` none of whose partners lies on
+the frontier of `V`: by the local triviality of `Γ₀`, the partners of nearby points stay inside or
+outside `V` with the partners of `w`. -/
+private theorem eventually_ncard_inter_setOf_germFactorsThrough_eq [CompactSpace S]
+    [PreconnectedSpace S] [T2Space S] [T2Space N] (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    {w : S} (hw : w ∉ criticalValuePreimage I u) {V : Set S} (hV : IsOpen V)
+    (hfr : ∀ y ∈ frontier V, ¬GermFactorsThrough u w u y) :
+    ∀ᶠ w' in 𝓝 w, (V ∩ {y | GermFactorsThrough u w' u y}).ncard =
+      (V ∩ {y | GermFactorsThrough u w u y}).ncard := by
+  obtain ⟨ψ, -, hev⟩ :=
+    exists_eventually_inter_setOf_germFactorsThrough_eq_image hu hJu hw hV hfr
+  filter_upwards [hev] with w' ⟨heq, hinj⟩
+  rw [heq, hinj.ncard_image, inter_comm]
 
 /-- A neighbourhood `V` of `z` and a number `n` such that for every smaller neighbourhood `V'` of
 `z`, every point `w ∉ u⁻¹(u(Crit u))` near `z` has exactly `n` partners in `V'`. -/
@@ -899,7 +920,7 @@ private theorem exists_mem_nhds_forall_eventually_ncard_eq [CompactSpace S] [Pre
   -- locally constant on `D \ B`, hence constant.
   have hcont : ContinuousOn (fun w ↦ (W' ∩ {y | GermFactorsThrough u w u y}).ncard) (D \ B) :=
     fun w ⟨hwD, hwB⟩ ↦ (continuousAt_const.congr (EventuallyEq.symm
-      (eventually_ncard_inter_setOf_germFactorsThrough_eq hu hJu hne hwB hW'o
+      (eventually_ncard_inter_setOf_germFactorsThrough_eq hu hJu hwB hW'o
         fun y hy hwy ↦ hDK w hwD ⟨y, hy, hwy.apply_eq.symm⟩))).continuousWithinAt
   obtain ⟨w₀, hw₀B, hw₀D⟩ :=
     exists_notMem_criticalValuePreimage_of_eventually hu₁ hJu hne (hDo.mem_nhds hzD)
