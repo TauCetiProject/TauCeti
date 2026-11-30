@@ -10,7 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
-import TauCeti.Algebra.Order.Antidiag.FinsuppEquiv
+import TauCeti.Algebra.Order.Antidiag.Finsupp
 
 /-!
 # Exponential tails for monomials of fixed multidegree

@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Nat.Choose.Sum
-import TauCeti.Algebra.Order.Antidiag.FinsuppEquiv
+import TauCeti.Algebra.Order.Antidiag.Finsupp
 import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Linarith

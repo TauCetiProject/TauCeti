@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Inverse
 import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.Finsupp.WellFounded
-import TauCeti.Algebra.Order.Antidiag.FinsuppEquiv
+import TauCeti.Algebra.Order.Antidiag.Finsupp
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
@@ -62,6 +62,14 @@ families of automorphic forms.
 * `TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod`: for a nonempty finite product, a
   lower bound on the norm of a coefficient is a lower bound on the product of the norms of
   coefficients of the factors at exponents adding up to the same exponent.
+
+## References
+
+* `TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod` adapts the witness extraction in
+  `New.CMLattice.leastValLE_of_copySubst` in `src/New/Derivatives/Sharpness/LeastValuation.lean`
+  of <https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, stated there
+  over `ℂ_[p]` for products of substitutions of copies; here the factors are arbitrary series over
+  every ultrametric seminormed commutative ring.
 -/
 
 public section
@@ -291,7 +299,13 @@ open scoped NNReal in
 /-- **Selecting one term of a coefficient of a product.** Over an ultrametric seminormed
 commutative ring, for a nonempty finite product `∏ i ∈ t, G i`, a lower bound `r` on the norm of
 its coefficient at `γ` is a lower bound on `∏ i ∈ t, ‖coeff (β i) (G i)‖₊` for some exponents
-`β i` that add up to `γ`. `‖1‖ = 1` is not needed. -/
+`β i` that add up to `γ`. `‖1‖ = 1` is not needed.
+
+This adapts the witness extraction in `New.CMLattice.leastValLE_of_copySubst` in
+`src/New/Derivatives/Sharpness/LeastValuation.lean` of
+<https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, which selects one
+term of a coefficient of a product of substitutions of copies over `ℂ_[p]`; here the factors are
+arbitrary series over every ultrametric seminormed commutative ring. -/
 theorem exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod {σ R ι : Type*} [SeminormedCommRing R]
     [IsUltrametricDist R] (G : ι → MvPowerSeries σ R) {t : Finset ι} (ht : t.Nonempty)
     {γ : σ →₀ ℕ} {r : ℝ≥0} (h : r ≤ ‖coeff γ (∏ i ∈ t, G i)‖₊) :
