@@ -36,9 +36,7 @@ variable (R F : Type*) [Ring R] [TopologicalSpace R] [IsTopologicalAddGroup R] [
 
 /-- Scalar multiplication `(r, x) ↦ r • x` of a continuous action of a ring `R` that is a real
 topological vector space, on a Hausdorff real topological vector space `F`, as a continuous
-real-bilinear map. The action is real-linear in each argument by `map_real_smul`, without any
-compatibility between the real structures and the action, and the curried map is continuous by
-`ContinuousLinearMap.continuous_of_continuous_uncurry`. -/
+real-bilinear map. No compatibility between the real structures and the action is assumed. -/
 def lsmulReal : R →L[ℝ] F →L[ℝ] F :=
   let B : R →ₗ[ℝ] F →L[ℝ] F :=
     { toFun r := (smulAddHom R F r).toRealLinearMap (continuous_const_smul r)

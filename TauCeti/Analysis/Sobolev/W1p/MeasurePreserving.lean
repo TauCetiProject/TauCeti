@@ -316,7 +316,7 @@ theorem W1p.compMeasurePreservingL_mem_w1p0Submodule_of_contDiff (hΦc : ContDif
         (testFunctionLp_apply_ae (mu := ν) p φ),
       testFunctionLp_apply_ae (mu := μ) p ψ] with x h1 h2 h3
     rw [h1, W1p.value_ofTestFunctionₗ, h2, W1p.value_ofTestFunctionₗ, h3,
-      TestFunction.compOfIsProperMap_apply]
+      TestFunction.compOfIsProperMap_apply, Function.comp_apply]
   rw [Set.mem_preimage, heq]
   exact W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ
 

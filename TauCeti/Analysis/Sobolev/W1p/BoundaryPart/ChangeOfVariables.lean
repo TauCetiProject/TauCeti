@@ -155,7 +155,7 @@ theorem W1p.compL_mem_w1pVanishingOnSubmodule (hΦc : ContDiff ℝ ∞ Φ) (hΦp
       (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : V ≤ ⊤) φ),
     W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : U ≤ ⊤) _]
     with x h1 h2 h3
-  rw [h1, h2, h3, TestFunction.compOfIsProperMap_apply]
+  rw [h1, h2, h3, TestFunction.compOfIsProperMap_apply, Function.comp_apply]
 
 /-- **Invariance of `W^{1,p}_Γ` under changes of variables.** Let `p < ∞`. If `Φ` and `Ψ` are
 smooth and proper, `Φ` maps `U` injectively into `V`, `Ψ` maps `V` into `U`, both have bounded
@@ -281,7 +281,7 @@ theorem W1p.compMeasurePreservingL_mem_w1pVanishingOnSubmodule (hΦc : ContDiff 
       (W1p.value_restrictL_ofTestFunctionₗ_ae (mu := nu) (p := p) (le_top : V ≤ ⊤) φ),
     W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : U ≤ ⊤) _]
     with x h1 h2 h3
-  rw [h1, h2, h3, TestFunction.compOfIsProperMap_apply]
+  rw [h1, h2, h3, TestFunction.compOfIsProperMap_apply, Function.comp_apply]
 
 /-- **Lipschitz measure-preserving changes of variables preserve vanishing on a boundary part.**
 Let `1 ≤ p < ∞`, let `Φ` be locally Lipschitz, proper and measure-preserving, and let
