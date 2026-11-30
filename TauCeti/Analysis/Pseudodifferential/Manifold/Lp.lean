@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Lp.CalderonZygmund
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ChartQuantization
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
+import TauCeti.Analysis.Pseudodifferential.Manifold.PatchedQuantization
 import TauCeti.Geometry.Manifold.Sobolev.L2
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 
@@ -38,15 +39,9 @@ functions in the chart is bounded on `Lᵖ` in both directions
 `TauCeti.exists_eLpNorm_mulLeft_ofReal_cutoffPullback_le`), because over a compact subset of the
 chart target the measure `μ`, read in the chart `e`, is comparable to Lebesgue measure.
 
-For the global statement, `P` splits as a finite sum `∑ᵢⱼ φᵢⱼ P ψᵢⱼ` with cutoffs `φᵢⱼ`, `ψᵢⱼ`
-read through charts `Eᵢⱼ` of the maximal atlas
-(`TauCeti.exists_forall_apply_eq_sum_complexCutoffPullback_mul_apply_mul`); such charts join two
-distant regions of `M` when needed. In the chart `Eᵢⱼ` the operator `φᵢⱼ P ψᵢⱼ` is the chart
-quantization of a chart symbol of `P`
-(`OpenPartialHomeomorph.chartQuantization_eq_mulLeft_comp_comp_mulLeft`), so `P` is a finite sum of
-operators bounded on `Lᵖ(μ)`. No separate estimate of the smoothing part of `P` between distant
-points is needed: it is part of the chart symbols in the charts `Eᵢⱼ`. In dimension `0` the
-charts cannot join distant points, but then `M` is a finite discrete space whose points have
+For the global statement, `P` is a finite sum of chart quantizations of classical symbols of
+order `m` (`TauCeti.exists_eq_sum_chartQuantization`), so it is a finite sum of operators bounded
+on `Lᵖ(μ)`. This needs `n ≠ 0`; in dimension `0`, `M` is a finite discrete space whose points have
 positive measure, and every linear operator is bounded.
 
 ## Main results
@@ -216,41 +211,15 @@ theorem exists_eLpNorm_le_of_mem_classicalPseudodifferentialOperators
       eLpNorm (P u) p μ ≤ C * eLpNorm u p μ := by
   rcases eq_or_ne n 0 with hn | hn
   · exact exists_eLpNorm_le_of_dim_eq_zero hn hμ hp.le hp_top
-  rcases isEmpty_or_nonempty M with hM | hM
-  · exact ⟨0, fun u ↦ by simp [Measure.eq_zero_of_isEmpty μ]⟩
   have : NeZero n := ⟨hn⟩
-  -- Split `P` as `∑ᵢⱼ φᵢⱼ P ψᵢⱼ`, with cutoffs `φᵢⱼ`, `ψᵢⱼ` in charts `Eᵢⱼ` of the maximal atlas.
-  obtain ⟨ι, _, κ, _, E, hE, φ, ψ, hsplit⟩ :=
-    exists_forall_apply_eq_sum_complexCutoffPullback_mul_apply_mul (E := CoordinateSpace n) (M := M)
-  -- Each piece `φᵢⱼ P ψᵢⱼ` is the chart quantization of a chart symbol of `P`, so it is bounded on
-  -- `Lᵖ(μ)`.
-  have hpiece (i : ι) (j : κ i) : ∃ C : ℝ≥0, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      eLpNorm ((LinearMap.mulLeft ℂ ((E i j).complexCutoffPullback (hE i j) (φ i j) 1) ∘ₗ P ∘ₗ
-        LinearMap.mulLeft ℂ ((E i j).complexCutoffPullback (hE i j) (ψ i j) 1)) u) p μ ≤
-          C * eLpNorm u p μ := by
-    obtain ⟨a, ha⟩ :=
-      (mem_classicalPseudodifferentialOperators_iff.1 hP).2 (E i j) (hE i j) (φ i j) (ψ i j)
-    obtain ⟨φ₁, hφ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
-      (φ i j).hasCompactSupport.isCompact (φ i j).tsupport_subset
-    obtain ⟨ψ₁, hψ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
-      (ψ i j).hasCompactSupport.isCompact (ψ i j).tsupport_subset
-    rw [← (E i j).chartQuantization_eq_mulLeft_comp_comp_mulLeft (hE i j) ha
-      (fun y hy ↦ hφ₁.self_of_nhdsSet y hy) (fun y hy ↦ hψ₁.self_of_nhdsSet y hy)]
-    exact (E i j).exists_eLpNorm_chartQuantization_le (hE i j) hμ φ₁ ψ₁ a hm hp hp_top
-  choose C hC using hpiece
-  refine ⟨∑ i, ∑ j, C i j, fun u ↦ ?_⟩
-  have hdec : ⇑(P u) = ∑ i, ∑ j, ⇑((LinearMap.mulLeft ℂ
-      ((E i j).complexCutoffPullback (hE i j) (φ i j) 1) ∘ₗ P ∘ₗ
-        LinearMap.mulLeft ℂ ((E i j).complexCutoffPullback (hE i j) (ψ i j) 1)) u) :=
-    funext fun x ↦ by
-      simp only [hsplit P u x, Finset.sum_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,
-        ContMDiffMap.coe_mul, Pi.mul_apply]
-  rw [hdec]
-  refine (eLpNorm_sum_le hp.le).trans ?_
+  -- `P` is a finite sum of chart quantizations, each bounded on `Lᵖ(μ)`.
+  obtain ⟨k, e, he, φ, ψ, a, rfl⟩ := exists_eq_sum_chartQuantization hP
+  choose C hC using fun i ↦
+    (e i).exists_eLpNorm_chartQuantization_le (he i) hμ (φ i) (ψ i) (a i) hm hp hp_top
+  refine ⟨∑ i, C i, fun u ↦ ?_⟩
+  rw [LinearMap.sum_apply, ContMDiffMap.coe_sum]
   push_cast
   rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  rw [Finset.sum_mul]
-  exact (eLpNorm_sum_le hp.le).trans (Finset.sum_le_sum fun j _ ↦ hC i j u)
+  exact (eLpNorm_sum_le hp.le).trans (Finset.sum_le_sum fun i _ ↦ hC i u)
 
 end TauCeti
