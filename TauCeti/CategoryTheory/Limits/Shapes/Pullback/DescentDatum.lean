@@ -149,6 +149,69 @@ theorem lift_act_comp_act {X : Over S'} (D : DescentDatum p X) :
           exact pullback.hom_ext (by simp) (by simp)
       _ = _ := by simp
 
+section Composition
+
+variable {X : Over S'} (D : DescentDatum p X)
+
+local notation "A" => pullback p (X.hom ≫ p)
+local notation "a" => D.act
+local notation "r" => pullback.snd p (X.hom ≫ p)
+local notation "l" => pullback.fst p (X.hom ≫ p)
+
+/-- Composition of two action arrows whose target and source agree. -/
+noncomputable def composeActionArrows : pullback r a ⟶ A :=
+  pullback.lift (pullback.fst r a ≫ l) (pullback.snd r a ≫ r) (by
+    rw [Category.assoc, pullback.condition (f := p) (g := X.hom ≫ p), ← Category.assoc,
+      pullback.condition (f := r) (g := a), Category.assoc, D.act_comp_hom_comp,
+      Category.assoc])
+
+/-- The first projection of a composite records its final point over the base. -/
+@[reassoc (attr := simp)]
+theorem composeActionArrows_comp_fst :
+    D.composeActionArrows ≫ l = pullback.fst r a ≫ l := pullback.lift_fst _ _ _
+
+/-- The source of a composite is the source of the first action arrow. -/
+@[reassoc (attr := simp)]
+theorem composeActionArrows_comp_source :
+    D.composeActionArrows ≫ r = pullback.snd r a ≫ r := pullback.lift_snd _ _ _
+
+/-- The target of a composite is the target of the second action arrow. -/
+@[reassoc (attr := simp)]
+theorem composeActionArrows_comp_target :
+    D.composeActionArrows ≫ a = pullback.fst r a ≫ a := by
+  let B := pullback r a
+  let i : B ⟶ A := pullback.fst r a
+  let j : B ⟶ A := pullback.snd r a
+  have hij : i ≫ r = j ≫ a := pullback.condition
+  let g : B ⟶ pullback p (l ≫ p) :=
+    pullback.lift (i ≫ l) j (by
+      rw [Category.assoc, pullback.condition (f := p) (g := X.hom ≫ p), ← Category.assoc,
+        hij, Category.assoc, D.act_hom_assoc, pullback.condition])
+  have hg₁ : g ≫ pullback.fst p (l ≫ p) = i ≫ l := pullback.lift_fst _ _ _
+  have hg₂ : g ≫ pullback.snd p (l ≫ p) = j := pullback.lift_snd _ _ _
+  have h := g ≫= D.act_assoc
+  simp only [← Category.assoc] at h
+  let l' := pullback.fst p (l ≫ p)
+  let r' := pullback.snd p (l ≫ p)
+  have hleft : g ≫ pullback.lift l' (r' ≫ a)
+      (by rw [Category.assoc, D.act_hom_assoc]; exact pullback.condition) = i := by
+    apply pullback.hom_ext
+    · simp only [Category.assoc, pullback.lift_fst, l', hg₁]
+    · simp only [Category.assoc, pullback.lift_snd, r', reassoc_of% hg₂]
+      exact hij.symm
+  have hright : g ≫ pullback.lift l' (r' ≫ r)
+      (by
+        rw [Category.assoc, ← pullback.condition (f := p) (g := X.hom ≫ p)]
+        exact pullback.condition) = D.composeActionArrows := by
+    apply pullback.hom_ext
+    · simp only [Category.assoc, pullback.lift_fst, l', hg₁, D.composeActionArrows_comp_fst, i]
+    · simp only [Category.assoc, pullback.lift_snd, r', reassoc_of% hg₂,
+      D.composeActionArrows_comp_source, j]
+  rw [hleft, hright] at h
+  exact h.symm
+
+end Composition
+
 section Hom
 
 variable {X Y Z : Over S'}

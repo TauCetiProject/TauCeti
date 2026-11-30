@@ -80,6 +80,14 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {S S' : Scheme.{u}} (p : S' ⟶ S)
 
+/-- An fppf sheaf satisfies descent for the pullback of an fppf cover to any object
+of the slice site. -/
+theorem isSheafFor_singleton_counit [Surjective p] [Flat p] [LocallyOfFinitePresentation p]
+    (F : Sheaf (fppfTopology.over S) (Type w)) (T : Over S) :
+    Presieve.IsSheafFor F.obj (.singleton ((Over.mapPullbackAdj p).counit.app T)) :=
+  ((isSheaf_iff_isSheaf_of_type _ _).1 F.property).isSheafFor _
+    (p.generate_singleton_counit_mem_fppfTopology_over T)
+
 /-- **Fppf sheaves locally representable by affine schemes are representable.** Let
 `p : S' ⟶ S` be surjective, flat, quasi-compact and locally of finite presentation, and let `F`
 be a sheaf on the big fppf site of `S`. If the restriction of `F` to schemes over `S'` is
@@ -90,11 +98,7 @@ theorem exists_isAffineHom_nonempty_representableBy [Surjective p] [Flat p] [Qua
     ∃ X₀ : Over S, IsAffineHom X₀.hom ∧ Nonempty (F.obj.RepresentableBy X₀) := by
   obtain ⟨X₀, hX₀, f, hf⟩ :=
     e.descentDatum.exists_isAffineHom_baseChange_hom_isIso_of_quasiCompact
-  have hF (T : Over S) :
-      Presieve.IsSheafFor F.obj (.singleton ((Over.mapPullbackAdj p).counit.app T)) :=
-    ((isSheaf_iff_isSheaf_of_type _ _).1 F.property).isSheafFor _
-      (p.generate_singleton_counit_mem_fppfTopology_over T)
-  exact ⟨X₀, hX₀, ⟨e.descend hF f⟩⟩
+  exact ⟨X₀, hX₀, ⟨e.descend (p.isSheafFor_singleton_counit F) f⟩⟩
 
 
 /-- A sheaf on the big fppf site of an affine scheme is representable by a quasi-affine scheme
@@ -107,11 +111,7 @@ theorem exists_isQuasiAffine_nonempty_representableBy [IsAffine S] [IsAffine S']
     (e : ((Over.map p).op ⋙ F.obj).RepresentableBy X) :
     ∃ X₀ : Over S, X₀.left.IsQuasiAffine ∧ Nonempty (F.obj.RepresentableBy X₀) := by
   obtain ⟨X₀, hX₀, f, hf⟩ := e.descentDatum.exists_isQuasiAffine_baseChange_hom_isIso
-  have hF (T : Over S) :
-      Presieve.IsSheafFor F.obj (.singleton ((Over.mapPullbackAdj p).counit.app T)) :=
-    ((isSheaf_iff_isSheaf_of_type _ _).1 F.property).isSheafFor _
-      (p.generate_singleton_counit_mem_fppfTopology_over T)
-  exact ⟨X₀, hX₀, ⟨e.descend hF f⟩⟩
+  exact ⟨X₀, hX₀, ⟨e.descend (p.isSheafFor_singleton_counit F) f⟩⟩
 
 end AlgebraicGeometry.Scheme.Hom
 

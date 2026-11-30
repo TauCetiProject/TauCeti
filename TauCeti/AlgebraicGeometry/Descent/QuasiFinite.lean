@@ -38,18 +38,19 @@ theorem exists_isQuasiAffine_baseChange_hom_isIso_restrict [IsAffine S] [IsAffin
     ∃ X₀ : Over S, X₀.left.IsQuasiAffine ∧
       ∃ f : Hom (baseChange p X₀) (D.restrict U hU), IsIso f.hom := by
   let f := U.ι ≫ X.hom
+  -- The open subscheme has the subspace topology, and its structure map is `f`.
   have hcompact : CompactSpace U := isCompact_iff_compactSpace.mp hc
-  have : CompactSpace (Over.mk (U.ι ≫ X.hom)).left := hcompact
+  have : CompactSpace (Over.mk f).left := hcompact
   have : QuasiCompact f := quasiCompact_of_compactSpace f
   have : IsAffine f.normalization := isAffine_of_isAffineHom f.fromNormalization
-  have : (Over.mk (U.ι ≫ X.hom)).left.IsQuasiAffine :=
+  have : (Over.mk f).left.IsQuasiAffine :=
     Scheme.IsQuasiAffine.of_isImmersion f.toNormalization
   exact (D.restrict U hU).exists_isQuasiAffine_baseChange_hom_isIso
 
-/-- Saturations of affine opens cover the object of a separated locally quasi-finite descent
-datum over a flat, surjective, universally open map of affine schemes, and the
-restriction to each saturation descends to a quasi-affine scheme. -/
-theorem exists_isQuasiAffine_baseChange_hom_isIso_affineSaturation [IsAffine S] [IsAffine S']
+/-- The restriction of a separated locally quasi-finite descent datum to the saturation of an
+affine open descends to a quasi-affine scheme. The saturations cover the scheme by
+`iSup_saturation_affineOpens_eq_top`. -/
+theorem exists_isQuasiAffine_baseChange_hom_isIso_saturation [IsAffine S] [IsAffine S']
     [Flat p] [Surjective p] [UniversallyOpen p] [IsSeparated X.hom]
     [LocallyOfFiniteType X.hom] [LocallyQuasiFinite X.hom] (U : X.left.affineOpens) :
     ∃ X₀ : Over S, X₀.left.IsQuasiAffine ∧

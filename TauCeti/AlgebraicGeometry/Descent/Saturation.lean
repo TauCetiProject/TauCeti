@@ -46,7 +46,8 @@ private noncomputable def actionSwapIso : A ≅ A where
   hom_inv_id := D.actionSwap_comp_self
   inv_hom_id := D.actionSwap_comp_self
 
-private theorem isOpenMap_act [UniversallyOpen p] : IsOpenMap a := by
+/-- The action map of a descent datum is open if the change of base is universally open. -/
+theorem isOpenMap_act [UniversallyOpen p] : IsOpenMap D.act := by
   have hsnd : D.actionSwap ≫ r = a := by simp only [actionSwap, pullback.lift_snd]
   rw [← hsnd]
   exact (Scheme.Hom.isOpenMap r).comp (Scheme.homeoOfIso D.actionSwapIso).isOpenMap
@@ -61,7 +62,7 @@ theorem mem_saturation [UniversallyOpen p] (U : X.left.Opens) (x : X.left) :
     x ∈ D.saturation U ↔ ∃ z : (A : Scheme.{u}), r z ∈ U ∧ a z = x :=
   Iff.rfl
 
-/-- Every point of an open is in its saturation, by the identity action. -/
+/-- Every open is contained in its saturation. -/
 theorem le_saturation [UniversallyOpen p] (U : X.left.Opens) : U ≤ D.saturation U := by
   intro x hx
   refine (D.mem_saturation U x).mpr ⟨pullback.lift X.hom (𝟙 _) (by simp) x, ?_, ?_⟩
@@ -69,54 +70,17 @@ theorem le_saturation [UniversallyOpen p] (U : X.left.Opens) : U ≤ D.saturatio
   · rw [← Scheme.Hom.comp_apply, D.lift_act]
     rfl
 
-/-- Saturation is stable by the cocycle condition for the descent action. -/
+/-- The saturation of an open is stable under the descent datum. -/
 theorem isStable_saturation [UniversallyOpen p] (U : X.left.Opens) :
     D.IsStable (D.saturation U) := by
   apply isStable_of_forall_mem
   intro z hz
   obtain ⟨v, hv, hvr⟩ := (D.mem_saturation U _).mp hz
-  -- Lift the two composable points to a point of the scheme of composable action arrows.
   obtain ⟨w, hw₁, hw₂⟩ := Scheme.Pullback.exists_preimage_pullback z v hvr.symm
-  let B := pullback r a
-  let i : B ⟶ A := pullback.fst r a
-  let j : B ⟶ A := pullback.snd r a
-  have hij : i ≫ r = j ≫ a := pullback.condition
-  let g : B ⟶ pullback p (l ≫ p) :=
-    pullback.lift (i ≫ l) j (by
-      rw [Category.assoc, pullback.condition (f := p) (g := X.hom ≫ p), ← Category.assoc,
-        hij, Category.assoc, D.act_hom_assoc, pullback.condition])
-  have hg₁ : g ≫ pullback.fst p (l ≫ p) = i ≫ l := pullback.lift_fst _ _ _
-  have hg₂ : g ≫ pullback.snd p (l ≫ p) = j := pullback.lift_snd _ _ _
-  let f : B ⟶ A :=
-    pullback.lift (i ≫ l) (j ≫ r) (by
-      rw [Category.assoc, pullback.condition (f := p) (g := X.hom ≫ p), ← Category.assoc,
-        hij, Category.assoc, D.act_comp_hom_comp, Category.assoc])
-  -- On that scheme the cocycle identifies the action after composition with the second action.
-  have hfi : f ≫ a = i ≫ a := by
-    have h := g ≫= D.act_assoc
-    simp only [← Category.assoc] at h
-    let l' := pullback.fst p (l ≫ p)
-    let r' := pullback.snd p (l ≫ p)
-    have hleft : g ≫ pullback.lift l' (r' ≫ a)
-        (by rw [Category.assoc, D.act_hom_assoc]; exact pullback.condition) = i := by
-      apply pullback.hom_ext
-      · simp only [Category.assoc, pullback.lift_fst, l', hg₁]
-      · simp only [Category.assoc, pullback.lift_snd, r', reassoc_of% hg₂]
-        exact hij.symm
-    have hright : g ≫ pullback.lift l' (r' ≫ r)
-        (by
-          rw [Category.assoc, ← pullback.condition (f := p) (g := X.hom ≫ p)]
-          exact pullback.condition) = f := by
-      apply pullback.hom_ext
-      · simp only [Category.assoc, pullback.lift_fst, l', hg₁, f]
-      · simp only [Category.assoc, pullback.lift_snd, r', reassoc_of% hg₂, f]
-    rw [hleft, hright] at h
-    exact h.symm
-  have hfr : f ≫ r = j ≫ r := pullback.lift_snd _ _ _
-  refine (D.mem_saturation U _).mpr ⟨f w, ?_, ?_⟩
-  · rw [← Scheme.Hom.comp_apply, hfr, Scheme.Hom.comp_apply]
+  refine (D.mem_saturation U _).mpr ⟨D.composeActionArrows w, ?_, ?_⟩
+  · rw [← Scheme.Hom.comp_apply, D.composeActionArrows_comp_source, Scheme.Hom.comp_apply]
     exact (congrArg r hw₂).symm ▸ hv
-  · rw [← Scheme.Hom.comp_apply, hfi, Scheme.Hom.comp_apply]
+  · rw [← Scheme.Hom.comp_apply, D.composeActionArrows_comp_target, Scheme.Hom.comp_apply]
     exact congrArg a hw₁
 
 /-- A stable open contains a saturation exactly when it contains the original open. -/
@@ -126,6 +90,28 @@ theorem saturation_le_iff [UniversallyOpen p] {U V : X.left.Opens} (hV : D.IsSta
   refine ⟨(D.le_saturation U).trans, fun h x hx => ?_⟩
   obtain ⟨z, hz, rfl⟩ := (D.mem_saturation U x).mp hx
   exact (isStable_iff.mp hV z).mpr (h hz)
+
+/-- Saturation is monotone in the open being saturated. -/
+theorem saturation_mono [UniversallyOpen p] {U V : X.left.Opens} (h : U ≤ V) :
+    D.saturation U ≤ D.saturation V :=
+  (D.saturation_le_iff (D.isStable_saturation V)).mpr (h.trans (D.le_saturation V))
+
+/-- A stable open is its own saturation. -/
+@[simp]
+theorem saturation_eq_self [UniversallyOpen p] {U : X.left.Opens} (h : D.IsStable U) :
+    D.saturation U = U :=
+  le_antisymm ((D.saturation_le_iff h).mpr le_rfl) (D.le_saturation U)
+
+/-- An open is its own saturation exactly when it is stable. -/
+theorem saturation_eq_self_iff [UniversallyOpen p] {U : X.left.Opens} :
+    D.saturation U = U ↔ D.IsStable U :=
+  ⟨fun h ↦ h ▸ D.isStable_saturation U, D.saturation_eq_self⟩
+
+/-- Saturating an open twice gives the same open as saturating it once. -/
+@[simp]
+theorem saturation_saturation [UniversallyOpen p] (U : X.left.Opens) :
+    D.saturation (D.saturation U) = D.saturation U :=
+  D.saturation_eq_self (D.isStable_saturation U)
 
 /-- Saturating a quasi-compact open preserves quasi-compactness when the base change
 is quasi-compact. -/
