@@ -41,10 +41,11 @@ the sign conventions for vorticity, and the interplay between the convective ter
 * For unit vectors `w` and `v`, its vorticity `∂₁u₂ − ∂₂u₁ = ⟪∇u w, v⟫ − ⟪∇u v, w⟫` in the frame
   `(w, v)` is `−g'(⟪v, x⟫)` (`TauCeti.inner_fderiv_comp_inner_smul_sub`); on `ℝ²`, `ω = −g'(x₂)`.
 * Its flow map is `X(α, t) = α + t g(⟪v, α⟫) w`, on `ℝ²` the map `(α₁ + t g(α₂), α₂)`
-  (`TauCeti.hasDerivAt_add_mul_smul`). Its Jacobian (`TauCeti.hasFDerivAt_add_mul_smul`) has
-  determinant `1` for every `t` (`TauCeti.det_fderiv_add_mul_smul`), but is unbounded in `t`
-  wherever `g' ≠ 0` (`TauCeti.tendsto_norm_fderiv_add_mul_smul`). On `ℝ²` the time-`t` flow map is
-  the shear `TauCeti.planeShear (t • g)` of `EuclideanSpace ℝ (Fin 2)`, up to the order of the
+  (`TauCeti.hasDerivAt_add_mul_comp_inner_smul`). Its Jacobian
+  (`TauCeti.hasFDerivAt_add_mul_comp_inner_smul`) has determinant `1` for every `t`
+  (`TauCeti.det_fderiv_add_mul_comp_inner_smul`), but is unbounded in `t` wherever `g' ≠ 0`
+  (`TauCeti.tendsto_norm_fderiv_add_mul_comp_inner_smul`). On `ℝ²` the time-`t` flow map is the
+  shear `TauCeti.planeShear (t • g)` of `EuclideanSpace ℝ (Fin 2)`, up to the order of the
   coordinates.
 
 **Bernoulli pressure.** If the antisymmetric part of `∇u` annihilates `u`, then
@@ -62,7 +63,7 @@ incompressible exactly when `L` has trace zero. On `ℝ³` the strain field
 (`TauCeti.trace_fderiv_strainField`, `TauCeti.isSelfAdjoint_fderiv_strainField`), and since
 `Δu = 0` it solves the Navier–Stokes equations `(u·∇)u + ∇p = νΔu` for every viscosity `ν`, with
 `p = −½(γ₁²x₁² + γ₂²x₂² + (γ₁ + γ₂)²x₃²)`
-(`TauCeti.fderiv_strainField_apply_add_gradient_eq_smul_laplacian`).
+(`TauCeti.fderiv_strainField_apply_self_add_gradient_eq_smul_laplacian`).
 
 **Beltrami flows.** The Arnold–Beltrami–Childress field `TauCeti.abcField A B C`,
 `u = (A sin x₃ + C cos x₂, B sin x₁ + A cos x₃, C sin x₂ + B cos x₁)`, is its own curl: the
@@ -129,7 +130,7 @@ theorem inner_fderiv_comp_inner_smul_sub (hvw : ⟪v, w⟫_ℝ = 0) {x : E}
 /-- **The flow map of a shear flow.** If `⟪v, w⟫ = 0`, the curve `t ↦ α + (t g ⟪v, α⟫) • w`
 starting at `α` is an integral curve of the shear flow `u y = g ⟪v, y⟫ • w`: its velocity at
 time `t` is `u` evaluated at its position. No regularity of `g` is needed. -/
-theorem hasDerivAt_add_mul_smul (hvw : ⟪v, w⟫_ℝ = 0) (α : E) (t : ℝ) :
+theorem hasDerivAt_add_mul_comp_inner_smul (hvw : ⟪v, w⟫_ℝ = 0) (α : E) (t : ℝ) :
     HasDerivAt (fun s ↦ α + (s * g ⟪v, α⟫_ℝ) • w)
       (g ⟪v, α + (t * g ⟪v, α⟫_ℝ) • w⟫_ℝ • w) t := by
   have h : ⟪v, α + (t * g ⟪v, α⟫_ℝ) • w⟫_ℝ = ⟪v, α⟫_ℝ := by
@@ -140,7 +141,7 @@ theorem hasDerivAt_add_mul_smul (hvw : ⟪v, w⟫_ℝ = 0) (α : E) (t : ℝ) :
 /-- **The Jacobian of the flow map of a shear flow.** If `g` is differentiable at `⟪v, α⟫`, the
 derivative at `α` of the time-`t` flow map `y ↦ y + (t g ⟪v, y⟫) • w` is the identity plus the
 rank-one map `h ↦ ⟪v, h⟫ • (t g'(⟪v, α⟫)) • w`. -/
-theorem hasFDerivAt_add_mul_smul {α : E} (hg : DifferentiableAt ℝ g ⟪v, α⟫_ℝ) (t : ℝ) :
+theorem hasFDerivAt_add_mul_comp_inner_smul {α : E} (hg : DifferentiableAt ℝ g ⟪v, α⟫_ℝ) (t : ℝ) :
     HasFDerivAt (fun y ↦ y + (t * g ⟪v, y⟫_ℝ) • w)
       (1 + (innerSL ℝ v).smulRight ((t * deriv g ⟪v, α⟫_ℝ) • w)) α :=
   (hasFDerivAt_id α).fun_add
@@ -148,10 +149,10 @@ theorem hasFDerivAt_add_mul_smul {α : E} (hg : DifferentiableAt ℝ g ⟪v, α�
 
 /-- **The flow of a shear flow preserves volume.** If `⟪v, w⟫ = 0` and `g` is differentiable at
 `⟪v, α⟫`, the time-`t` flow map `y ↦ y + (t g ⟪v, y⟫) • w` has Jacobian determinant `1` at `α`. -/
-theorem det_fderiv_add_mul_smul (hvw : ⟪v, w⟫_ℝ = 0) {α : E}
+theorem det_fderiv_add_mul_comp_inner_smul (hvw : ⟪v, w⟫_ℝ = 0) {α : E}
     (hg : DifferentiableAt ℝ g ⟪v, α⟫_ℝ) (t : ℝ) :
     LinearMap.det (fderiv ℝ (fun y ↦ y + (t * g ⟪v, y⟫_ℝ) • w) α : E →ₗ[ℝ] E) = 1 := by
-  rw [(hasFDerivAt_add_mul_smul hg t).fderiv]
+  rw [(hasFDerivAt_add_mul_comp_inner_smul hg t).fderiv]
   by_cases hfin : FiniteDimensional ℝ E
   swap
   · exact LinearMap.det_eq_one_of_not_module_finite hfin _
@@ -168,14 +169,14 @@ theorem det_fderiv_add_mul_smul (hvw : ⟪v, w⟫_ℝ = 0) {α : E}
 /-- **The deformation of a shear flow grows without bound.** If `v` and `w` are nonzero and
 `g` has nonzero derivative at `⟪v, α⟫`, the Jacobian of the time-`t` flow map
 `y ↦ y + (t g ⟪v, y⟫) • w` at `α` tends to infinity in norm as `t → ∞`. -/
-theorem tendsto_norm_fderiv_add_mul_smul (hv : v ≠ 0) (hw : w ≠ 0) {α : E}
+theorem tendsto_norm_fderiv_add_mul_comp_inner_smul (hv : v ≠ 0) (hw : w ≠ 0) {α : E}
     (hg : DifferentiableAt ℝ g ⟪v, α⟫_ℝ) (hg' : deriv g ⟪v, α⟫_ℝ ≠ 0) :
     Tendsto (fun t : ℝ ↦ ‖fderiv ℝ (fun y ↦ y + (t * g ⟪v, y⟫_ℝ) • w) α‖) atTop atTop := by
   set c := |deriv g ⟪v, α⟫_ℝ| * ‖v‖ * ‖w‖
   have hc : 0 < c := by positivity
   refine tendsto_atTop_mono (fun t ↦ ?_)
     (tendsto_atTop_add_const_right _ (-1) (tendsto_id.const_mul_atTop hc))
-  rw [(hasFDerivAt_add_mul_smul hg t).fderiv]
+  rw [(hasFDerivAt_add_mul_comp_inner_smul hg t).fderiv]
   set D : E →L[ℝ] E := 1 + (innerSL ℝ v).smulRight ((t * deriv g ⟪v, α⟫_ℝ) • w)
   -- `D v = v + a` for the vector `a = ‖v‖² t g' w`, of norm `‖v‖ c |t|`.
   set a : E := (‖v‖ ^ 2 * (t * deriv g ⟪v, α⟫_ℝ)) • w
@@ -237,7 +238,7 @@ theorem trace_fderiv_strainField (γ₁ γ₂ : ℝ) (x : EuclideanSpace ℝ (Fi
 /-- **The strain flow solves the Navier–Stokes equations.** On `ℝ³`, the stationary velocity
 `u = (−γ₁x₁, −γ₂x₂, (γ₁ + γ₂)x₃)` with pressure `p = −½(γ₁²x₁² + γ₂²x₂² + (γ₁ + γ₂)²x₃²)`
 satisfies `(u·∇)u + ∇p = νΔu` for every viscosity `ν`; both sides vanish, since `Δu = 0`. -/
-theorem fderiv_strainField_apply_add_gradient_eq_smul_laplacian (γ₁ γ₂ ν : ℝ)
+theorem fderiv_strainField_apply_self_add_gradient_eq_smul_laplacian (γ₁ γ₂ ν : ℝ)
     (x : EuclideanSpace ℝ (Fin 3)) :
     fderiv ℝ (strainField γ₁ γ₂) x (strainField γ₁ γ₂ x) +
       ∇ (fun y : EuclideanSpace ℝ (Fin 3) ↦
