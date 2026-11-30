@@ -28,10 +28,7 @@ theorem eq_two_of_mem_aroots {z : ℂ}
     ext i j
     fin_cases i <;> fin_cases j <;> simp
   rw [hA, charpoly_diagonal, mem_aroots] at hz
-  have h := hz.2
-  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, map_mul, map_sub,
-    aeval_X, aeval_C, mul_self_eq_zero, sub_eq_zero] at h
-  simpa using h
+  simpa [Fin.prod_univ_two, sub_eq_zero] using hz.2
 
 /-- **Check.** The toral endomorphism of `!![2, 0; 0, 2]` is positively expansive. -/
 example : ∃ δ > 0, IsPositivelyExpansive (toralEndomorphism !![(2 : ℤ), 0; 0, 2]) δ :=
@@ -45,7 +42,7 @@ example : ¬ Function.Injective (toralEndomorphism !![(2 : ℤ), 0; 0, 2]) := by
   have hmul : !![(2 : ℤ), 0; 0, 2] = !![1, 0; 0, 2] * !![2, 0; 0, 1] := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp
-  rw [hmul, toralEndomorphism_mul]
+  rw [hmul, toralEndomorphism_mul, ContinuousAddMonoidHom.coe_comp]
   exact fun h ↦ not_injective_toralEndomorphism_two_zero_zero_one (Function.Injective.of_comp h)
 
 end TauCeti.ToralExpansiveExamples
