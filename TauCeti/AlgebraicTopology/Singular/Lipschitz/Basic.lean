@@ -83,6 +83,12 @@ def lipschitzSingularChainInclusion (Y : Type u) [PseudoEMetricSpace Y] :
   SSet.chainComplexMap (lipschitzSingularSubcomplex Y).ι (ModuleCat.of ℤ (ULift.{u} ℤ))
 
 
+/-- The inclusion of Lipschitz singular chains is induced by the simplicial inclusion. -/
+theorem lipschitzSingularChainInclusion_def (Y : Type u) [PseudoEMetricSpace Y] :
+    lipschitzSingularChainInclusion Y =
+      SSet.chainComplexMap (lipschitzSingularSubcomplex Y).ι (ModuleCat.of ℤ (ULift.{u} ℤ)) := by
+  rfl
+
 /-- The integral Lipschitz singular chains include degreewise into the native singular chains. -/
 instance mono_lipschitzSingularChainInclusion_f (Y : Type u) [PseudoEMetricSpace Y] (n : ℕ) :
     Mono ((lipschitzSingularChainInclusion Y).f n) :=
@@ -131,6 +137,13 @@ def _root_.LipschitzWith.lipschitzSingularChainMap {K : ℝ≥0} {f : Y → Z}
     (hf : LipschitzWith K f) :
     lipschitzSingularChainComplex Y ⟶ lipschitzSingularChainComplex Z :=
   SSet.chainComplexMap (hf.lipschitzSingularSubcomplexMap) (ModuleCat.of ℤ (ULift.{u} ℤ))
+
+/-- The map on Lipschitz singular chains is induced by the corresponding simplicial map. -/
+theorem _root_.LipschitzWith.lipschitzSingularChainMap_def {K : ℝ≥0} {f : Y → Z}
+    (hf : LipschitzWith K f) :
+    hf.lipschitzSingularChainMap =
+      SSet.chainComplexMap hf.lipschitzSingularSubcomplexMap (ModuleCat.of ℤ (ULift.{u} ℤ)) := by
+  rfl
 
 /-- Mapping Lipschitz chains by the identity gives the identity chain map. -/
 @[simp]
