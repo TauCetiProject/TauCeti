@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.Analysis.InnerProductSpace.OrthogonalLine
-import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Hausdorff dimension of Lipschitz graphs over orthogonal hyperplanes
@@ -34,7 +34,7 @@ every globally Lipschitz graph over `(ℝ ∙ v)ᗮ`.
 public section
 
 open MeasureTheory Module Set
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace TauCeti
 
@@ -74,5 +74,33 @@ theorem measure_range_add_smul_eq_zero_of_dimH_add_one_le [MeasurableSpace E]
     μ (range fun w : (ℝ ∙ v)ᗮ => (w : E) + g w • v) = 0 :=
   hμ _ (isClosed_range_add_smul_of_lipschitzWith hv hg).measurableSet
     (dimH_range_add_smul_add_one_le hv hg)
+
+/-- The simultaneous orthogonal hyperplanes through a common point, with nonzero orthogonal
+normals, have Hausdorff dimension at most the ambient dimension minus two. -/
+theorem dimH_orthogonal_two_le {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {n v : E} (hn : n ≠ 0) (hv : v ≠ 0) (hnv : ⟪v, n⟫ = 0)
+    (x : E) :
+    dimH {z : E | ⟪z - x, n⟫ = 0 ∧ ⟪z - x, v⟫ = 0} ≤ (↑(finrank ℝ E - 2) : ℝ≥0∞) := by
+  let K : Submodule ℝ E := (ℝ ∙ n)ᗮ
+  let w : K := ⟨v, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hnv⟩
+  let L : Submodule ℝ K := (ℝ ∙ w)ᗮ
+  let f (z : L) : E := ((z.val : K) : E) + x
+  have hw : w ≠ 0 := fun h ↦ hv (congrArg Subtype.val h)
+  have hd : finrank ℝ L = finrank ℝ E - 2 := by
+    dsimp only [L, K]
+    rw [Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hw,
+      Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hn]
+    omega
+  have hf : Isometry f := (isometry_add_right x).comp
+    (K.subtypeₗᵢ.isometry.comp L.subtypeₗᵢ.isometry)
+  have hdim : dimH (range f) ≤ (↑(finrank ℝ E - 2 : ℕ) : ℝ≥0∞) := by
+    exact hf.lipschitzWith.dimH_range_le.trans_eq (by rw [Real.dimH_univ_eq_finrank, hd])
+  refine (dimH_mono (t := range f) ?_).trans hdim
+  intro z hz
+  have hK : z - x ∈ K := Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hz.1
+  have hL : (⟨z - x, hK⟩ : K) ∈ L :=
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hz.2
+  exact ⟨⟨⟨z - x, hK⟩, hL⟩, sub_add_cancel z x⟩
 
 end TauCeti

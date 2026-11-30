@@ -53,6 +53,54 @@ theorem mem_modelCell {q : ℕ} {i : Fin q} {z : simplexTangent (Fin q)} :
     z ∈ modelCell q i ↔ ∀ j, j ≠ i → z.val j < z.val i :=
   (Iff.rfl)
 
+/-- The tangent vector pointing toward the interior of the indicated model cell. -/
+def modelCellRay {q : ℕ} (i : Fin q) : simplexTangent (Fin q) :=
+  ⟨EuclideanSpace.single i (q : ℝ) - WithLp.toLp 2 (fun _ : Fin q ↦ (1 : ℝ)), by
+    simp [PiLp.sub_apply, Finset.sum_sub_distrib]⟩
+
+/-- The chosen coordinate of the cell ray is `q - 1`, and every other is `-1`. -/
+theorem modelCellRay_apply {q : ℕ} (i k : Fin q) :
+    (modelCellRay i).val k = (if k = i then (q : ℝ) else 0) - 1 := by
+  simp [modelCellRay, PiLp.sub_apply, eq_comm]
+
+/-- The closure of a model cell is the region where its own coordinate attains the maximum. -/
+theorem closure_modelCell {q : ℕ} (i : Fin q) :
+    closure (modelCell q i) = {z | ∀ j, z.val j ≤ z.val i} := by
+  let D : Set (simplexTangent (Fin q)) := {z | ∀ j, z.val j ≤ z.val i}
+  have hclosed : IsClosed D := by
+    have h : D = ⋂ j : Fin q, {z : simplexTangent (Fin q) | z.val j ≤ z.val i} := by
+      ext z
+      simp [D]
+    rw [h]
+    exact isClosed_iInter fun j ↦ isClosed_le
+      ((PiLp.continuous_apply 2 _ j).comp continuous_subtypeVal)
+      ((PiLp.continuous_apply 2 _ i).comp continuous_subtypeVal)
+  have hsub : modelCell q i ⊆ D := by
+    intro z hz
+    dsimp only [D, mem_ofPred_eq]
+    intro j
+    by_cases hji : j = i
+    · rw [hji]
+    · exact ((mem_modelCell.mp hz) j hji).le
+  apply (closure_minimal hsub hclosed).antisymm
+  · intro z hz
+    apply Metric.mem_closure_iff.mpr
+    intro ε hε
+    let v := modelCellRay i
+    let t := ε / (2 * (‖v‖ + 1))
+    have ht : 0 < t := div_pos hε (by positivity)
+    have hq : (0 : ℝ) < q := Nat.cast_pos.mpr (Fin.pos_iff_nonempty.mpr ⟨i⟩)
+    refine ⟨z + t • v, mem_modelCell.mpr ?_, ?_⟩
+    · intro j hji
+      simp only [Submodule.coe_add, Submodule.coe_smul, PiLp.add_apply, PiLp.smul_apply,
+        smul_eq_mul, v, modelCellRay_apply, hji, ite_false, ite_true]
+      have hle : z.val j ≤ z.val i := hz j
+      nlinarith [mul_pos ht hq]
+    · rw [dist_comm, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos ht]
+      dsimp only [t]
+      rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+      nlinarith [mul_nonneg hε.le (norm_nonneg v)]
+
 /-- The model cell with apex `x`. -/
 def translatedModelCell {q : ℕ} (x : simplexTangent (Fin q)) (i : Fin q) :
     Set (simplexTangent (Fin q)) :=
@@ -85,6 +133,12 @@ theorem coe_modelCellNormal {q : ℕ} (i j : Fin q) :
     (modelCellNormal i j : EuclideanSpace ℝ (Fin q)) =
       EuclideanSpace.single j 1 - EuclideanSpace.single i 1 :=
   (rfl)
+
+/-- Coordinate evaluation of the difference between the two unit vectors. -/
+theorem modelCellNormal_apply {q : ℕ} (i j k : Fin q) :
+    (modelCellNormal i j).val k = (if k = j then (1 : ℝ) else 0) -
+      (if k = i then (1 : ℝ) else 0) := by
+  simp [PiLp.sub_apply, eq_comm]
 
 theorem modelCellNormal_ne_zero {q : ℕ} {i j : Fin q} (hij : j ≠ i) :
     modelCellNormal i j ≠ 0 := by

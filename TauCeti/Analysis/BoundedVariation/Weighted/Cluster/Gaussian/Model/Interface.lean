@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model
+public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Basic
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Interface.Basic
-import Mathlib.Topology.MetricSpace.HausdorffDimension
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
-import Mathlib.Geometry.Euclidean.Volume.Measure
-import Mathlib.Analysis.InnerProductSpace.Subspace
+import TauCeti.Analysis.InnerProductSpace.OrthogonalLine.HausdorffDimension
+import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
 # Faces of canonical Gaussian model cells
@@ -31,52 +29,6 @@ open Set MeasureTheory Module
 open scoped ENNReal NNReal Pointwise RealInnerProductSpace
 
 namespace TauCeti
-
-private def modelCellRay {q : ℕ} (i : Fin q) : simplexTangent (Fin q) :=
-  ⟨EuclideanSpace.single i (q : ℝ) - WithLp.toLp 2 (fun _ : Fin q ↦ (1 : ℝ)), by
-    simp [PiLp.sub_apply, Finset.sum_sub_distrib]⟩
-
-private theorem modelCellRay_apply {q : ℕ} (i k : Fin q) :
-    (modelCellRay i).val k = (if k = i then (q : ℝ) else 0) - 1 := by
-  simp [modelCellRay, PiLp.sub_apply, eq_comm]
-
-/-- The closure of a model cell is the region where its own coordinate attains the maximum. -/
-theorem closure_modelCell {q : ℕ} (i : Fin q) :
-    closure (modelCell q i) = {z | ∀ j, z.val j ≤ z.val i} := by
-  let D : Set (simplexTangent (Fin q)) := {z | ∀ j, z.val j ≤ z.val i}
-  have hclosed : IsClosed D := by
-    have h : D = ⋂ j : Fin q, {z : simplexTangent (Fin q) | z.val j ≤ z.val i} := by
-      ext z
-      simp [D]
-    rw [h]
-    exact isClosed_iInter fun j ↦ isClosed_le
-      ((PiLp.continuous_apply 2 _ j).comp continuous_subtypeVal)
-      ((PiLp.continuous_apply 2 _ i).comp continuous_subtypeVal)
-  have hsub : modelCell q i ⊆ D := by
-    intro z hz
-    change ∀ j, z.val j ≤ z.val i
-    intro j
-    by_cases hji : j = i
-    · rw [hji]
-    · exact ((mem_modelCell.mp hz) j hji).le
-  apply (closure_minimal hsub hclosed).antisymm
-  · intro z hz
-    apply Metric.mem_closure_iff.mpr
-    intro ε hε
-    let v := modelCellRay i
-    let t := ε / (2 * (‖v‖ + 1))
-    have ht : 0 < t := div_pos hε (by positivity)
-    have hq : (0 : ℝ) < q := Nat.cast_pos.mpr (Fin.pos_iff_nonempty.mpr ⟨i⟩)
-    refine ⟨z + t • v, mem_modelCell.mpr ?_, ?_⟩
-    · intro j hji
-      simp only [Submodule.coe_add, Submodule.coe_smul, PiLp.add_apply, PiLp.smul_apply,
-        smul_eq_mul, v, modelCellRay_apply, hji, ite_false, ite_true]
-      have hle : z.val j ≤ z.val i := hz j
-      nlinarith [mul_pos ht hq]
-    · rw [dist_comm, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos ht]
-      dsimp only [t]
-      rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-      nlinarith [mul_nonneg hε.le (norm_nonneg v)]
 
 /-- The closed face where both indicated coordinates achieve the maximum. -/
 def modelInterface (q : ℕ) (i j : Fin q) : Set (simplexTangent (Fin q)) :=
@@ -102,7 +54,7 @@ theorem modelInterface_eq_closure_inter {q : ℕ} (i j : Fin q) :
   constructor
   · rintro ⟨h, hi⟩
     refine ⟨hi, ?_⟩
-    change ∀ k, z.val k ≤ z.val j
+    simp only [mem_ofPred_eq]
     rw [← h]
     exact hi
   · rintro ⟨hi, hj⟩
@@ -150,7 +102,7 @@ theorem modelCell_eventuallyEq_halfSpace_of_simple_tie {q : ℕ} {i j : Fin q}
     isOpen_lt (by fun_prop) continuous_const
   have hzU : z ∈ ⋂ k, U k := by
     refine mem_iInter.2 fun k ↦ ?_
-    change ⟪z, modelCellNormal i k.val⟫ < 0
+    dsimp only [U, mem_ofPred_eq]
     rw [inner_modelCellNormal, sub_neg]
     exact hz k.val k.property.1 k.property.2
   filter_upwards [(isOpen_iInter_of_finite hU).mem_nhds hzU] with y hy
@@ -159,7 +111,7 @@ theorem modelCell_eventuallyEq_halfSpace_of_simple_tie {q : ℕ} {i j : Fin q}
   by_cases hkj : k = j
   · exact hkj ▸ h
   · have hk := mem_iInter.mp hy ⟨k, hki, hkj⟩
-    change ⟪y, modelCellNormal i k⟫ < 0 at hk
+    dsimp only [U, mem_ofPred_eq] at hk
     rwa [inner_modelCellNormal, sub_neg] at hk
 
 /-- A translated cell near one of its simple ties is an open affine half-space. -/
@@ -184,12 +136,8 @@ theorem modelCluster_interface_subset_modelInterface {q : ℕ} (hq : 2 ≤ q)
   exact ⟨frontier_subset_closure (reducedBoundary_subset_frontier hz.1),
     frontier_subset_closure (reducedBoundary_subset_frontier hz.2)⟩
 
-private theorem modelCellNormal_apply {q : ℕ} (i j k : Fin q) :
-    (modelCellNormal i j).val k = (if k = j then (1 : ℝ) else 0) -
-      (if k = i then (1 : ℝ) else 0) := by
-  simp [PiLp.sub_apply, eq_comm]
-
-/-- The outward unit normal of the model interface pointing from cell `i` to cell `j`. -/
+/-- For distinct labels, the outward unit normal points from cell `i` to cell `j`.
+The normal is zero when the labels agree. -/
 def modelInterfaceNormal {q : ℕ} (i j : Fin q) : simplexTangent (Fin q) :=
   (Real.sqrt 2)⁻¹ • modelCellNormal i j
 
@@ -203,8 +151,8 @@ theorem norm_modelInterfaceNormal {q : ℕ} {i j : Fin q} (hij : i ≠ j) :
   rw [modelInterfaceNormal, norm_smul, hnorm, Real.norm_eq_abs, abs_of_pos (by positivity)]
   exact inv_mul_cancel₀ (by positivity)
 
-/-- The outward conormal of face `ij` along its triple tie with cell `k`.
-It is the normalized vector `2 e_k - e_i - e_j` in the equality hyperplane of face `ij`. -/
+/-- For three distinct labels, the outward unit conormal of face `ij` at its tie with cell `k`
+is the normalized vector `2 e_k - e_i - e_j` in the equality hyperplane of face `ij`. -/
 def modelInterfaceConormal {q : ℕ} (i j k : Fin q) : simplexTangent (Fin q) :=
   (Real.sqrt 6)⁻¹ • (modelCellNormal i k + modelCellNormal j k)
 
@@ -228,13 +176,19 @@ theorem inner_modelInterfaceConormal_nonpos {q : ℕ} {z : simplexTangent (Fin q
 
 /-- The conormal lies in the direction of the interface hyperplane. -/
 theorem inner_modelInterfaceConormal_modelInterfaceNormal {q : ℕ} {i j k : Fin q}
-    (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
+    (hik : i ≠ k) (hjk : j ≠ k) :
     ⟪modelInterfaceConormal i j k, modelInterfaceNormal i j⟫ = 0 := by
-  unfold modelInterfaceConormal modelInterfaceNormal
-  rw [real_inner_smul_left (modelCellNormal i k + modelCellNormal j k) _ _,
-    real_inner_smul_right _ (modelCellNormal i j) _, inner_add_left,
-    inner_modelCellNormal, inner_modelCellNormal]
-  simp [hij, hij.symm, hik, hjk]
+  by_cases hij : i = j
+  · subst j
+    have hzero : modelCellNormal i i = 0 := by
+      apply Subtype.ext
+      simp
+    simp [modelInterfaceNormal, hzero]
+  · unfold modelInterfaceConormal modelInterfaceNormal
+    rw [real_inner_smul_left (modelCellNormal i k + modelCellNormal j k) _ _,
+      real_inner_smul_right _ (modelCellNormal i j) _, inner_add_left,
+      inner_modelCellNormal, inner_modelCellNormal]
+    simp [hij, Ne.symm hij, hik, hjk]
 
 /-- The conormal has length one for three distinct labels. -/
 theorem norm_modelInterfaceConormal {q : ℕ} {i j k : Fin q} (hij : i ≠ j)
@@ -250,8 +204,7 @@ theorem norm_modelInterfaceConormal {q : ℕ} {i j k : Fin q} (hij : i ≠ j)
         rw [inner_modelCellNormal, inner_modelCellNormal]
         norm_num [v, Submodule.coe_add, PiLp.add_apply, modelCellNormal_apply,
           hij, hij.symm, hik, hik.symm, hjk, hjk.symm]
-  change ‖(Real.sqrt 6)⁻¹ • v‖ = 1
-  rw [norm_smul, hv, Real.norm_eq_abs, abs_of_pos (by positivity)]
+  rw [modelInterfaceConormal, norm_smul, hv, Real.norm_eq_abs, abs_of_pos (by positivity)]
   exact inv_mul_cancel₀ (by positivity)
 
 /-- The three conormals along a common triple tie sum to zero. -/
@@ -264,32 +217,6 @@ theorem modelInterfaceConormal_add_cyclic {q : ℕ} (i j k : Fin q) :
     PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, modelCellNormal_apply, Submodule.coe_zero,
     PiLp.zero_apply]
   ring
-
-private theorem dimH_orthogonal_two_le {E : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    {n v : E} (hn : n ≠ 0) (hv : v ≠ 0) (hnv : ⟪v, n⟫ = 0)
-    (x : E) :
-    dimH {z : E | ⟪z - x, n⟫ = 0 ∧ ⟪z - x, v⟫ = 0} ≤ (↑(finrank ℝ E - 2) : ℝ≥0∞) := by
-  let K : Submodule ℝ E := (ℝ ∙ n)ᗮ
-  let w : K := ⟨v, Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hnv⟩
-  let L : Submodule ℝ K := (ℝ ∙ w)ᗮ
-  let f (z : L) : E := ((z.val : K) : E) + x
-  have hw : w ≠ 0 := fun h ↦ hv (congrArg Subtype.val h)
-  have hd : finrank ℝ L = finrank ℝ E - 2 := by
-    dsimp only [L, K]
-    rw [Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hw,
-      Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hn]
-    omega
-  have hf : Isometry f := (isometry_add_right x).comp
-    (K.subtypeₗᵢ.isometry.comp L.subtypeₗᵢ.isometry)
-  have hdim : dimH (range f) ≤ (↑(finrank ℝ E - 2 : ℕ) : ℝ≥0∞) := by
-    exact hf.lipschitzWith.dimH_range_le.trans_eq (by rw [Real.dimH_univ_eq_finrank, hd])
-  refine (dimH_mono (t := range f) ?_).trans hdim
-  intro z hz
-  have hK : z - x ∈ K := Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hz.1
-  have hL : (⟨z - x, hK⟩ : K) ∈ L :=
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mpr hz.2
-  exact ⟨⟨⟨z - x, hK⟩, hL⟩, sub_add_cancel z x⟩
 
 private theorem inner_eq_zero_of_tripleTie {q : ℕ} {z : simplexTangent (Fin q)}
     {i j k : Fin q} (h₁ : z.val i = z.val j) (h₂ : z.val i = z.val k) :
@@ -315,7 +242,7 @@ private theorem dimH_model_tripleTie_le {q : ℕ}
     have hh : ‖v‖ = 1 := norm_modelInterfaceConormal hij hik hjk
     simp [h] at hh
   have h := dimH_orthogonal_two_le hn hv
-    (inner_modelInterfaceConormal_modelInterfaceNormal hij hik hjk) x
+    (inner_modelInterfaceConormal_modelInterfaceNormal hik hjk) x
   have hsub : {z : simplexTangent (Fin q) |
       (z - x).val i = (z - x).val j ∧ (z - x).val i = (z - x).val k} ⊆
       {z | ⟪z - x, n⟫ = 0 ∧ ⟪z - x, v⟫ = 0} :=
@@ -323,30 +250,24 @@ private theorem dimH_model_tripleTie_le {q : ℕ}
   exact (dimH_mono hsub).trans
     (by simpa only [finrank_simplexTangent, Fintype.card_fin, Nat.sub_sub] using h)
 
-private theorem euclideanHausdorffMeasure_eq_zero_of_dimH_lt {E : Type*} [EMetricSpace E]
-    [MeasurableSpace E] [BorelSpace E] {m : ℕ} {S : Set E}
-    (h : dimH S < ↑(m : ℝ≥0)) : μHE[m] S = 0 := by
-  have hz : μH[(m : ℝ≥0)] S = 0 := hausdorffMeasure_of_dimH_lt (s := S) (d := m) h
-  rw [Measure.euclideanHausdorffMeasure_def m]
-  change Measure.addHaarScalarFactor (volume : Measure (EuclideanSpace ℝ (Fin m))) μH[m] •
-    (μH[m] : Measure E) S = 0
-  have hz' : (μH[m] : Measure E) S = 0 := by simpa only [NNReal.coe_natCast] using hz
-  rw [hz', smul_zero]
-
 /-- The locus where three specified translated coordinates tie has zero codimension-one
 Hausdorff measure. The inequalities defining the triple face are immaterial for nullity. -/
-theorem euclideanHausdorffMeasure_model_tripleTie_eq_zero {q : ℕ} (hq : 3 ≤ q)
+theorem euclideanHausdorffMeasure_model_tripleTie_eq_zero {q : ℕ}
     (x : simplexTangent (Fin q)) {i j k : Fin q} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
     μHE[q - 2] {z : simplexTangent (Fin q) |
       (z - x).val i = (z - x).val j ∧ (z - x).val i = (z - x).val k} = 0 := by
   let S : Set (simplexTangent (Fin q)) := {z |
     (z - x).val i = (z - x).val j ∧ (z - x).val i = (z - x).val k}
+  have hq : 3 ≤ q := by
+    simpa [Finset.card_insert_of_notMem, hij, hik, hjk] using
+      (Finset.card_le_univ ({i, j, k} : Finset (Fin q)))
   have hlt : q - 3 < q - 2 := by omega
   have hc : (↑(q - 3 : ℕ) : ℝ≥0∞) < ↑((q - 2 : ℕ) : ℝ≥0) := by
     rw [← ENNReal.coe_natCast, ENNReal.coe_lt_coe]
     exact Nat.cast_lt.mpr hlt
   have hdim : dimH S ≤ (↑(q - 3 : ℕ) : ℝ≥0∞) := dimH_model_tripleTie_le x hij hik hjk
-  exact euclideanHausdorffMeasure_eq_zero_of_dimH_lt (hdim.trans_lt hc)
+  apply Measure.euclideanHausdorffMeasure_eq_zero_iff.mpr
+  simpa only [NNReal.coe_natCast] using hausdorffMeasure_of_dimH_lt (hdim.trans_lt hc)
 
 /-- Almost every point of the closed face has no third maximal coordinate. -/
 theorem ae_modelInterface_simple_tie {q : ℕ} (x : simplexTangent (Fin q))
@@ -362,16 +283,11 @@ theorem ae_modelInterface_simple_tie {q : ℕ} (x : simplexTangent (Fin q))
   let T (k : {k : Fin q // k ≠ i ∧ k ≠ j}) : Set (simplexTangent (Fin q)) :=
     {z | (z - x).val i = (z - x).val j ∧ (z - x).val i = (z - x).val k.val}
   have hnull (k : {k : Fin q // k ≠ i ∧ k ≠ j}) : μHE[q - 2] (T k) = 0 := by
-    have hq : 3 ≤ q := by
-      simpa [Finset.card_insert_of_notMem, hij, k.property.1, k.property.2,
-        k.property.1.symm, k.property.2.symm] using
-        (Finset.card_le_univ ({i, j, k.val} : Finset (Fin q)))
-    exact euclideanHausdorffMeasure_model_tripleTie_eq_zero hq x hij
-      k.property.1.symm k.property.2.symm
+    exact euclideanHausdorffMeasure_model_tripleTie_eq_zero x hij
+      (Ne.symm k.property.1) (Ne.symm k.property.2)
   have hT : μHE[q - 2] (⋃ k, T k) = 0 := measure_iUnion_null hnull
   filter_upwards [ae_restrict_mem hD,
     ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.mp hT)] with z hz hzn
-  change z ∈ x +ᵥ modelInterface q i j at hz
   rw [mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub, mem_modelInterface] at hz
   intro k hki hkj
   exact lt_of_le_of_ne (hz.2 k) fun he ↦
