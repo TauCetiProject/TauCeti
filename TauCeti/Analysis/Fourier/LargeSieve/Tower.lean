@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.LargeSieve.Tower.Defs
-import TauCeti.Algebra.Order.BigOperators.Majorant
+import TauCeti.Algebra.Order.BigOperators.Sum.Majorant
 import TauCeti.Algebra.Order.Field.SmallPowers
 import TauCeti.Geometry.Convex.ConvexSpace.WeightedSum
 
@@ -66,7 +66,7 @@ private theorem re_blockPairing {E W : Type*} [Field E] {L f : ℕ} (D : TowerDa
     (D.blockPairing ε hj w Y κ t t).re =
       Matrix.hadamardPairing ((D.gram ε i w).submatrix (fun p : Y => Point.snoc p hj t)
         (fun p : Y => Point.snoc p hj t)) κ (D.weight w) := by
-  simp only [blockPairing, Matrix.hadamardPairing_def, Complex.div_ofReal_re,
+  simp only [blockPairing_def, Matrix.hadamardPairing_def, Complex.div_ofReal_re,
     Matrix.submatrix_apply]
 
 section FiniteTower
@@ -77,13 +77,15 @@ variable {E W : Type*} [Field E] [Fintype W] {L f : ℕ} {D : TowerData E W L f}
 include H in
 private theorem kernel_psd {i : ℕ} (hi : i ≤ L + 1) :
     (D.kernel i).PosSemidef :=
-  Matrix.posSemidef_iff_submatrix_finset.mpr (H.kernel_pos i hi)
+  Matrix.posSemidef_iff_submatrix_finset.mpr fun Y => by
+    simpa only [restrict_eq_submatrix] using H.kernel_pos i hi Y
 
 include H hε
 
 private theorem gram_psd {i : ℕ} (hi : i ≤ L + 1) (w : W) :
     (D.gram ε i w).PosSemidef :=
-  Matrix.posSemidef_iff_submatrix_finset.mpr (H.gram_pos ε hε i hi w)
+  Matrix.posSemidef_iff_submatrix_finset.mpr fun Y => by
+    simpa only [restrict_eq_submatrix] using H.gram_pos ε hε i hi w Y
 
 private theorem diagonal_nonneg {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : W)
     (Y : Finset (Point Eˣ j)) (κ : Matrix Y Y ℂ) (hκ : κ.PosSemidef) (t : Eˣ) :
@@ -130,7 +132,7 @@ private theorem periodic_diagonal_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1)
     exact congrArg r ((hr a ha).2 ▸ (hr b hb).2 ▸ he)
   have hjpos (t : Eˣ) (ht : t ∈ S) : (J t).PosSemidef := by
     have hslice : (D.slice hj Y t).PosSemidef := by
-      unfold slice
+      rw [slice_eq_submatrix]
       exact (kernel_psd H hi).submatrix (fun p : Y => Point.snoc p.val hj t)
     simpa only [sub_add_cancel] using (hJ t ht).add hslice
   have hmono (t : Eˣ) (ht : t ∈ S) :
@@ -144,13 +146,15 @@ private theorem periodic_diagonal_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1)
     ∑ t ∈ S, (D.blockPairing ε hj w Y (J t) t t).re =
         ∑ a ∈ A, ∑ t ∈ cosetPivots (D.lattice (j + 1) (i - j)) S a,
           (D.blockPairing ε hj w Y (J t) t t).re :=
-      (Finset.sum_fiberwise_of_maps_to (fun t ht => Finset.mem_image_of_mem cls ht) _).symm
+      by
+        simp only [cosetPivots_eq_filter]
+        exact (Finset.sum_fiberwise_of_maps_to (fun t ht => Finset.mem_image_of_mem cls ht) _).symm
     _ ≤ ∑ a ∈ A, F (J (r a)) := by
       apply Finset.sum_le_sum
       intro a ha
       refine le_trans (le_of_eq (Finset.sum_congr rfl fun t ht => ?_))
         (hcoset _ (hjpos _ (hr a ha).1) a)
-      have ht' : t ∈ S ∧ cls t = a := Finset.mem_filter.mp ht
+      have ht' : t ∈ S ∧ cls t = a := mem_cosetPivots.mp ht
       rw [hper t ht'.1 (r a) (hr a ha).1 (ht'.2.trans (hr a ha).2.symm)]
     _ = F (∑ t ∈ A.image r, J t) := by rw [map_sum, Finset.sum_image hr_inj]
     _ ≤ _ := by
@@ -174,8 +178,8 @@ omit H hε in
 private theorem averagePair_apply {j : ℕ} (Y : Finset (Point Eˣ j)) (P : StdSimplex ℝ W)
     (κ : Matrix Y Y ℂ) :
     averagePair (D := D) (ε := ε) Y P κ = ∑ u, P.weights u * D.pairing ε u Y κ := by
-  simp [averagePair, pairingLinear, Matrix.hadamardPairingLinear_apply, pairing,
-    Matrix.hadamardPairing_def, restrict]
+  simp [averagePair, pairingLinear, Matrix.hadamardPairingLinear_apply,
+    pairing_eq_hadamardPairing]
 
 private theorem averagePair_nonneg {j : ℕ} (hj : j ≤ L + 1)
     (Y : Finset (Point Eˣ j)) (P : StdSimplex ℝ W) (κ : Matrix Y Y ℂ) (hκ : κ.PosSemidef) :
@@ -212,8 +216,7 @@ private theorem coset_unit_bound {j : ℕ} (hi : j + 1 ≤ L + 1) (w : W)
   have hF (κ : Matrix Y Y ℂ) :
       F κ = D.pairing ε w Y κ +
         D.latticeError C₁ * ∑ a, averagePair (D := D) (ε := ε) Y (P a) κ := by
-    simp [F, pairingLinear, Matrix.hadamardPairingLinear_apply, pairing,
-      Matrix.hadamardPairing_def, restrict]
+    simp [F, pairingLinear, Matrix.hadamardPairingLinear_apply, pairing_eq_hadamardPairing]
   have hδ : 0 ≤ D.latticeError C₁ := by
     simpa using H.wave_sum (j + 1) (by omega) hi ∅ (by simp)
   have hj : j ≤ L + 1 := by omega
@@ -226,7 +229,7 @@ private theorem coset_unit_bound {j : ℕ} (hi : j + 1 ≤ L + 1) (w : W)
         ∑ x ∈ Z, ‖D.frequency ε (j + 1) w Y κ x‖ ≤
           D.latticeError C₁ * ∑ a, averagePair (D := D) (ε := ε) Y (P a) κ := by
       apply Finset.sum_le_mul_sum_of_forall_exists_le_mul Z _ (D.majorant (D.waveScale (j + 1))) _ _
-        (fun _ _ => norm_nonneg _) (fun a => averagePair_nonneg H hε hj Y (P a) κ hκ)
+        (fun a => averagePair_nonneg H hε hj Y (P a) κ hκ)
       · intro x hx
         simpa only [averagePair_apply] using hfreq x (hZ x hx).1 (hZ x hx).2
       · exact fun T hT => H.wave_sum (j + 1) (by omega) hi T fun x hx => hZ x (hT hx)
@@ -244,7 +247,7 @@ private theorem coset_unit_bound {j : ℕ} (hi : j + 1 ≤ L + 1) (w : W)
         intro a _
         rw [averagePair_apply]
         exact StdSimplex.sum_weights_mul_le _ _ M
-          (fun u hu => hM u (le_of_not_gt fun h => hu (hP a u h)))
+          (fun u hu => hM u (le_of_not_gt fun h => hu (D.stringBudget_iff.mp (hP a) u h)))
       _ = (2 : ℝ) ^ f * M := by simp
 
 private theorem coset_block_bound (h₄ : 1 ≤ C₄) {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1)
@@ -269,7 +272,7 @@ private theorem coset_block_bound (h₄ : 1 ≤ C₄) {i j : ℕ} (hj : j < i) (
     exact hblock Y κ hκ S a
   · rw [hF]
     exact mul_le_mul_of_nonneg_left (StdSimplex.sum_weights_mul_le _ _ M
-      (fun u hu => hM u (le_of_not_gt fun h => hu (hP u h)))) hB
+      (fun u hu => hM u (le_of_not_gt fun h => hu (D.stringBudget_iff.mp hP u h)))) hB
 
 private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : W)
     (Y : Finset (Point Eˣ j)) (S : Finset Eˣ) (A : ℝ) (hA : 0 ≤ A)
@@ -284,16 +287,22 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
     D.blockPairing ε hj v Y ((D.blockKernel hj Y S).submatrix
       (fun p => (p, t)) (fun q => (q, u))) t u
   let d (v : W) (t : S) : ℝ := (N v t t).re
+  have hslice_eq (t : S) : (D.blockKernel hj Y S).submatrix (fun p => (p, t)) (fun q => (q, t)) =
+      D.slice hj Y t := by
+    ext p q
+    rw [Matrix.submatrix_apply, blockKernel_apply, slice_apply]
+  -- The diagonal entry `N v t t` is the pairing with the slice at `t`.
+  have hd_eq (v : W) (t : S) : d v t = (D.blockPairing ε hj v Y (D.slice hj Y t) t t).re := by
+    simp only [d, N, hslice_eq]
   have hd (v : W) (t : S) : 0 ≤ d v t := by
-    -- The diagonal entry `N v t t` is by definition the pairing with the slice at `t`.
-    change 0 ≤ (D.blockPairing ε hj v Y (D.slice hj Y t) t t).re
+    rw [hd_eq]
     have hslice : (D.slice hj Y t).PosSemidef := by
-      unfold slice
+      rw [slice_eq_submatrix]
       exact (kernel_psd H hi).submatrix (fun p : Y => Point.snoc p.val hj t.val)
     exact diagonal_nonneg H hε hj hi v Y _ hslice t
   have hdA (v : W) (hv : D.letters v ≤ D.letters w + D.exponent) : ∑ t, d v t ≤ A := by
-    -- Unfold `d`, identifying the diagonal blocks with slices as in `hd`.
-    change (∑ t : S, (D.blockPairing ε hj v Y (D.slice hj Y t.val) t.val t.val).re) ≤ A
+    -- Identify the diagonal blocks with slices as in `hd`.
+    simp only [hd_eq]
     rw [Finset.sum_coe_sort (f := fun t => (D.blockPairing ε hj v Y (D.slice hj Y t) t t).re)]
     exact hdiag v hv
   have hδ : 0 ≤ D.latticeError C₁ := by
@@ -305,11 +314,11 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
     have h (p q : Y) : D.kernel i (.snoc p hj t) (.snoc q hj u) = 0 := by
       by_contra h'
       exact hs (H.support hj hi p q t u (Subtype.coe_injective.ne htu) h')
-    simp [N, blockPairing, blockKernel, h]
+    simp [N, blockPairing_def, blockKernel_apply, h]
   by_cases htop : i ≠ L + 1 ∨ i - j ≠ 1
   · obtain ⟨P, hP, hLift⟩ := H.lift ε hε hj hi htop w
     have hκ : (D.blockKernel hj Y S).PosSemidef := by
-      unfold blockKernel
+      rw [blockKernel_eq_submatrix]
       exact (kernel_psd H hi).submatrix (fun p : Y × S => Point.snoc p.1.val hj p.2.val)
     let G (e : W × W → W) (t : S) := ∑ a, ∑ b, (P a).weights b * (d (e b) t / 2)
     have hd' (b : W × W) (t u : S) : 0 ≤ (d b.1 t + d b.2 u) / 2 :=
@@ -378,7 +387,7 @@ private theorem block_total_le {i j : ℕ} (hj : j < i) (hi : i ≤ L + 1) (w : 
       apply StdSimplex.sum_weights_mul_le
       intro b hb
       have hb' : max (D.letters b.1) (D.letters b.2) ≤ D.letters w + D.exponent :=
-        le_of_not_gt fun h => hb (hP a b h)
+        le_of_not_gt fun h => hb (D.pairBudget_iff.mp (hP a) b h)
       exact div_le_div_of_nonneg_right (hdA (e b) ((he b).trans hb')) (by norm_num)
     have hmass :
         (∑ t, ∑ u, K t u * (G Prod.fst t + G Prod.snd u)) ≤
@@ -425,10 +434,9 @@ private theorem towerSplit_val {T : Type*} (S : Finset T) (i : ℕ) (j : Fin (i 
     (p : towerLevel S j) (t : S) :
     ((towerSplit S i).symm ⟨j, p, t⟩).val = Point.snoc p.val j.isLt t.val := by
   -- By definition `(towerSplit S i).symm` reassembles the point with `towerLevelEquiv`.
-  change (towerLevelEquiv S (i + 1) (.snoc ((towerLevelEquiv S j).symm p) _ t)).val = _
-  rw [towerLevelEquiv_val]
-  -- `Point.map` of a `snoc` is by definition the `snoc` of the mapped prefix.
-  change Point.snoc (Point.map Subtype.val ((towerLevelEquiv S j).symm p)) _ t.val = _
+  have h : (towerSplit S i).symm ⟨j, p, t⟩ = towerLevelEquiv S (i + 1)
+      ((Point.equivLast i).symm ⟨j, (towerLevelEquiv S j).symm p, t⟩) := rfl
+  rw [h, towerLevelEquiv_val, Point.equivLast_symm_apply, Point.map_snoc]
   congr 1
   exact congrArg Subtype.val ((towerLevelEquiv S j).apply_symm_apply p)
 
@@ -470,6 +478,7 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
   have hsplit := Matrix.sqrt_hadamardPairing_le_sum (towerSplit S i)
     (H.gram_pos ε hε (i + 1) hi w Yi) (H.kernel_pos (i + 1) hi Yi) (D.weight w)
   -- Fold the restricted kernels into their local names `G` and `K`.
+  rw [energy, pairing_eq_hadamardPairing]
   change √(Matrix.hadamardPairing G K (D.weight w)) ≤ _ at hsplit ⊢
   apply hsplit.trans
   apply Finset.sum_le_sum
@@ -490,10 +499,8 @@ private theorem finite_layer (h₄ : 1 ≤ C₄) {i : ℕ} (hi : i + 1 ≤ L + 1
         M (Point.snoc p.1.val j.isLt p.2.val) (Point.snoc q.1.val j.isLt q.2.val) := by
       rcases p with ⟨p, t⟩
       rcases q with ⟨q, u⟩
-      -- Unfold the submatrix entry at the pairs `(p, t)` and `(q, u)`.
-      change M ((towerSplit S i).symm ⟨j, p, t⟩).val ((towerSplit S i).symm ⟨j, q, u⟩).val = _
-      rw [towerSplit_val, towerSplit_val]
-    simp only [G, K, Matrix.hadamardPairing_def, heq, blockPairing, blockKernel,
+      rw [Matrix.submatrix_apply, restrict_apply, towerSplit_val, towerSplit_val]
+    simp only [G, K, Matrix.hadamardPairing_def, heq, blockPairing_def, blockKernel_apply,
       Matrix.submatrix_apply,
       Fintype.sum_prod_type_right, Complex.div_ofReal_re, Complex.re_sum,
       Finset.sum_div]
@@ -611,7 +618,7 @@ private theorem energy_zero (S : Finset Eˣ) (w : W) :
     | snoc _ hh _ => omega
   let : Unique (towerLevel S 0) :=
     ⟨⟨towerLevelEquiv S 0 .nil⟩, fun p => Subtype.ext ((hnil p.val).trans (hnil _).symm)⟩
-  simp only [energy, pairing, restrict, Matrix.submatrix_apply, Finset.univ_unique,
+  simp only [energy, pairing_def, restrict_apply, Finset.univ_unique,
     Finset.sum_singleton, hnil, H.kernel_zero, one_mul]
 
 include H hε in
@@ -724,12 +731,12 @@ private theorem mem_towerLevel_iff {T : Type*} (S : Finset T) {i : ℕ} (p : Poi
   refine ⟨fits_of_mem_towerLevel S, ?_⟩
   intro hp
   induction p with
-  | nil => exact Finset.mem_map.mpr ⟨.nil, Finset.mem_univ _, rfl⟩
+  | nil => exact Finset.mem_map.mpr ⟨.nil, Finset.mem_univ _, Point.map_nil _⟩
   | snoc h hj t ih =>
     obtain ⟨hp, ht⟩ := (Point.fits_snoc _ _ _ _).mp hp
     obtain ⟨q, -, hq⟩ := Finset.mem_map.mp (ih hp)
     exact Finset.mem_map.mpr ⟨.snoc q hj ⟨t, ht⟩, Finset.mem_univ _,
-      congrArg (fun h => Point.snoc h hj t) hq⟩
+      (Point.map_snoc _ _ _ _).trans (congrArg (fun h => Point.snoc h hj t) hq)⟩
 
 private theorem towerLevel_tendsto {T : Type*} (i : ℕ) :
     Tendsto (fun S : Finset T => towerLevel S i) atTop atTop := by
@@ -820,18 +827,21 @@ private theorem finite_coefficient_bound {E W F α : Type*} [Field E] [Fintype W
     obtain ⟨ε, hz, hv, hε⟩ := hall.exists
     have hJ : 0 ≤ jmath + η := by
       apply le_trans _ (hz D.empty (by simp [D.empty_letters]))
-      rw [← energy_zero H S D.empty]
+      rw [← energy_zero H S D.empty, energy, pairing_eq_hadamardPairing]
       exact Matrix.hadamardPairing_nonneg (H.gram_pos ε hε 0 (by omega) _ _)
         (H.kernel_pos 0 (by omega) _) (D.weight_pos _).le
     have hcoeff :=
       Matrix.sum_norm_sq_le_hadamardPairing (fun p : Y => V p) (fun ρ (p : Y) => c ρ p) R
       (restrict (D.gram ε (L + 1) D.empty) Y) (restrict (D.kernel (L + 1)) Y)
-      hdom (fun p q h => hv p p.property q q.property h)
+      hdom (fun p q h => by
+        rw [restrict_apply] at h ⊢
+        exact hv p p.property q q.property h)
     have hsum (ρ : α) : (∑ p : Y, c ρ p • V p) = ∑ p ∈ Y, c ρ p • V p :=
       Finset.sum_coe_sort Y (fun p => c ρ p • V p)
     simp only [hsum] at hcoeff
     rw [← D.empty_weight] at hcoeff
     -- The right side of `hcoeff` is by definition the top-level energy of the empty string.
+    rw [← pairing_eq_hadamardPairing] at hcoeff
     change _ ≤ energy D ε S (L + 1) D.empty at hcoeff
     exact hcoeff.trans <|
       (finite_iteration H hε h₁ h₄ S ht hc₁ hc₄ ha' hJ hz (L + 1) le_rfl D.empty

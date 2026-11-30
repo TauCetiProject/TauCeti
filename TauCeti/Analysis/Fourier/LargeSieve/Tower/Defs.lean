@@ -39,7 +39,7 @@ namespace Point
 variable {T U : Type*}
 
 /-- Transform the pivots without changing the block sizes. -/
-@[expose] def map (f : T → U) : {i : ℕ} → Point T i → Point U i
+def map (f : T → U) : {i : ℕ} → Point T i → Point U i
   | _, .nil => .nil
   | _, .snoc h hj t => .snoc (map f h) hj (f t)
 
@@ -49,17 +49,17 @@ def Fits (S : ℕ → ℕ → Set T) : {i : ℕ} → Point T i → Prop
   | i, .snoc (j := j) h _ t => Fits S h ∧ t ∈ S (j + 1) (i - j)
 
 /-- Split a positive level by the level of the prefix, and then by the final pivot. -/
-@[expose] def equivLast (i : ℕ) : Point T (i + 1) ≃ Σ j : Fin (i + 1), Point T j × T where
+def equivLast (i : ℕ) : Point T (i + 1) ≃ Σ j : Fin (i + 1), Point T j × T where
   toFun
     | .snoc h hj t => ⟨⟨_, hj⟩, h, t⟩
   invFun x := .snoc x.2.1 x.1.isLt x.2.2
   left_inv := by rintro ⟨⟩; rfl
   right_inv := by rintro ⟨⟨j, hj⟩, h, t⟩; rfl
 
-@[simp] theorem map_nil (f : T → U) : map f (nil : Point T 0) = nil := rfl
+@[simp] theorem map_nil (f : T → U) : map f (nil : Point T 0) = nil := (rfl)
 
 @[simp] theorem map_snoc (f : T → U) {i j : ℕ} (h : Point T j) (hj : j < i) (t : T) :
-    map f (snoc h hj t) = snoc (map f h) hj (f t) := rfl
+    map f (snoc h hj t) = snoc (map f h) hj (f t) := (rfl)
 
 @[simp] theorem map_id {i : ℕ} (p : Point T i) : map id p = p := by
   induction p with
@@ -104,10 +104,10 @@ theorem map_injective {g : T → U} (hg : Function.Injective g) {i : ℕ} :
   | snoc h hj t ih => simp [ih]
 
 @[simp] theorem equivLast_snoc {i j : ℕ} (h : Point T j) (hj : j < i + 1) (t : T) :
-    equivLast i (snoc h hj t) = ⟨⟨j, hj⟩, h, t⟩ := rfl
+    equivLast i (snoc h hj t) = ⟨⟨j, hj⟩, h, t⟩ := (rfl)
 
 @[simp] theorem equivLast_symm_apply (i : ℕ) (x : Σ j : Fin (i + 1), Point T j × T) :
-    (equivLast i).symm x = snoc x.2.1 x.1.isLt x.2.2 := rfl
+    (equivLast i).symm x = snoc x.2.1 x.1.isLt x.2.2 := (rfl)
 
 private def equivZero : Point T 0 ≃ Unit where
   toFun _ := ()
@@ -185,34 +185,34 @@ noncomputable def majorant (r : Fin f → ℝ) (x : E) : ℝ :=
   ∏ v, min 1 ((r v / D.absAt v x) ^ D.exponent)
 
 /-- The weighted pairing of a regularized Gram kernel and a matrix on a level. -/
-@[expose] noncomputable def pairing (ε : ℝ) {i : ℕ} (w : W) (Y : Finset (Point Eˣ i))
+noncomputable def pairing (ε : ℝ) {i : ℕ} (w : W) (Y : Finset (Point Eˣ i))
     (κ : Matrix Y Y ℂ) : ℝ :=
   (∑ p, ∑ q, κ p q * D.gram ε i w p q).re / D.weight w
 
 /-- The weighted pairing between two blocks with fixed final pivots. -/
-@[expose] noncomputable def blockPairing (ε : ℝ) {i j : ℕ} (hj : j < i) (w : W)
+noncomputable def blockPairing (ε : ℝ) {i j : ℕ} (hj : j < i) (w : W)
     (Y : Finset (Point Eˣ j)) (κ : Matrix Y Y ℂ) (t u : Eˣ) : ℂ :=
   (∑ p, ∑ q, κ p q * D.gram ε i w (.snoc p hj t) (.snoc q hj u)) / (D.weight w : ℂ)
 
 /-- The diagonal slice of the tower kernel at a given final pivot. -/
-@[expose] def slice {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j)) (t : Eˣ) : Matrix Y Y ℂ :=
+def slice {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j)) (t : Eˣ) : Matrix Y Y ℂ :=
   (D.kernel i).submatrix (fun p : Y => Point.snoc p hj t) (fun p : Y => Point.snoc p hj t)
 
 /-- Restrict a kernel to a finite set. -/
-@[expose] def restrict {P : Type*} (M : Matrix P P ℂ) (Y : Finset P) : Matrix Y Y ℂ :=
+def restrict {P : Type*} (M : Matrix P P ℂ) (Y : Finset P) : Matrix Y Y ℂ :=
   M.submatrix Subtype.val Subtype.val
 
 /-- The pivots of a fixed coset in a given finite pivot set. -/
-@[expose] noncomputable def cosetPivots (B : AddSubgroup E) (S : Finset Eˣ) (a : E ⧸ B) :
+noncomputable def cosetPivots (B : AddSubgroup E) (S : Finset Eˣ) (a : E ⧸ B) :
     Finset Eˣ :=
   open Classical in S.filter (fun t => QuotientAddGroup.mk (t : E) = a)
 
 /-- A probability vector uses only strings within the additional letter allowance. -/
-@[expose] def stringBudget (w : W) (k : ℕ) (P : StdSimplex ℝ W) : Prop :=
+def stringBudget (w : W) (k : ℕ) (P : StdSimplex ℝ W) : Prop :=
   ∀ u, D.letters w + k < D.letters u → P.weights u = 0
 
 /-- A probability vector on pairs uses only strings within the additional letter allowance. -/
-@[expose] def pairBudget (w : W) (k : ℕ) (P : StdSimplex ℝ (W × W)) : Prop :=
+def pairBudget (w : W) (k : ℕ) (P : StdSimplex ℝ (W × W)) : Prop :=
   ∀ u, D.letters w + k < max (D.letters u.1) (D.letters u.2) → P.weights u = 0
 
 /-- The lattice-sum allowance for the tower. -/
@@ -220,7 +220,7 @@ noncomputable def latticeError (C₁ : ℝ) : ℝ :=
   (C₁ * D.separation ^ (-((D.exponent : ℝ) - 5 / 2))) ^ f
 
 /-- The kernel on a fixed block size, with the prefix and final pivot as separate indices. -/
-@[expose] def blockKernel {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j)) (S : Finset Eˣ) :
+def blockKernel {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j)) (S : Finset Eˣ) :
     Matrix (Y × S) (Y × S) ℂ :=
   (D.kernel i).submatrix
     (fun p : Y × S => Point.snoc p.1 hj p.2)
@@ -229,8 +229,23 @@ noncomputable def latticeError (C₁ : ℝ) : ℝ :=
 theorem majorant_def (r : Fin f → ℝ) (x : E) :
     D.majorant r x = ∏ v, min 1 ((r v / D.absAt v x) ^ D.exponent) := (rfl)
 
+theorem restrict_eq_submatrix {P : Type*} (M : Matrix P P ℂ) (Y : Finset P) :
+    restrict M Y = M.submatrix Subtype.val Subtype.val := (rfl)
+
+theorem pairing_def (ε : ℝ) {i : ℕ} (w : W) (Y : Finset (Point Eˣ i)) (κ : Matrix Y Y ℂ) :
+    D.pairing ε w Y κ = (∑ p, ∑ q, κ p q * D.gram ε i w p q).re / D.weight w := (rfl)
+
+theorem slice_eq_submatrix {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j)) (t : Eˣ) :
+    D.slice hj Y t = (D.kernel i).submatrix (fun p : Y => Point.snoc p hj t)
+      (fun p : Y => Point.snoc p hj t) := (rfl)
+
+theorem blockKernel_eq_submatrix {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j))
+    (S : Finset Eˣ) :
+    D.blockKernel hj Y S = (D.kernel i).submatrix (fun p : Y × S => Point.snoc p.1 hj p.2)
+      (fun p : Y × S => Point.snoc p.1 hj p.2) := (rfl)
+
 @[simp] theorem restrict_apply {P : Type*} (M : Matrix P P ℂ) (Y : Finset P) (p q : Y) :
-    restrict M Y p q = M p q := rfl
+    restrict M Y p q = M p q := (rfl)
 
 theorem pairing_eq_hadamardPairing (ε : ℝ) {i : ℕ} (w : W) (Y : Finset (Point Eˣ i))
     (κ : Matrix Y Y ℂ) :
@@ -249,14 +264,14 @@ theorem pairing_nonneg {ε : ℝ} {i : ℕ} {w : W} {Y : Finset (Point Eˣ i)} {
 theorem blockPairing_def (ε : ℝ) {i j : ℕ} (hj : j < i) (w : W) (Y : Finset (Point Eˣ j))
     (κ : Matrix Y Y ℂ) (t u : Eˣ) :
     D.blockPairing ε hj w Y κ t u =
-      (∑ p, ∑ q, κ p q * D.gram ε i w (.snoc p hj t) (.snoc q hj u)) / (D.weight w : ℂ) := rfl
+      (∑ p, ∑ q, κ p q * D.gram ε i w (.snoc p hj t) (.snoc q hj u)) / (D.weight w : ℂ) := (rfl)
 
 @[simp] theorem slice_apply {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j)) (t : Eˣ)
-    (p q : Y) : D.slice hj Y t p q = D.kernel i (.snoc p hj t) (.snoc q hj t) := rfl
+    (p q : Y) : D.slice hj Y t p q = D.kernel i (.snoc p hj t) (.snoc q hj t) := (rfl)
 
 @[simp] theorem blockKernel_apply {i j : ℕ} (hj : j < i) (Y : Finset (Point Eˣ j))
     (S : Finset Eˣ) (p q : Y × S) :
-    D.blockKernel hj Y S p q = D.kernel i (.snoc p.1 hj p.2) (.snoc q.1 hj q.2) := rfl
+    D.blockKernel hj Y S p q = D.kernel i (.snoc p.1 hj p.2) (.snoc q.1 hj q.2) := (rfl)
 
 theorem mem_cosetPivots {B : AddSubgroup E} {S : Finset Eˣ} {a : E ⧸ B} {t : Eˣ} :
     t ∈ cosetPivots B S a ↔ t ∈ S ∧ QuotientAddGroup.mk (t : E) = a := by
@@ -264,12 +279,18 @@ theorem mem_cosetPivots {B : AddSubgroup E} {S : Finset Eˣ} {a : E ⧸ B} {t : 
   unfold cosetPivots
   exact Finset.mem_filter
 
+theorem cosetPivots_eq_filter (B : AddSubgroup E) (S : Finset Eˣ) (a : E ⧸ B)
+    [DecidablePred fun t : Eˣ => (QuotientAddGroup.mk (t : E) : E ⧸ B) = a] :
+    cosetPivots B S a = S.filter (fun t : Eˣ => (QuotientAddGroup.mk (t : E) : E ⧸ B) = a) := by
+  ext t
+  rw [mem_cosetPivots, Finset.mem_filter]
+
 theorem stringBudget_iff {w : W} {k : ℕ} {P : StdSimplex ℝ W} :
-    D.stringBudget w k P ↔ ∀ u, D.letters w + k < D.letters u → P.weights u = 0 := Iff.rfl
+    D.stringBudget w k P ↔ ∀ u, D.letters w + k < D.letters u → P.weights u = 0 := (Iff.rfl)
 
 theorem pairBudget_iff {w : W} {k : ℕ} {P : StdSimplex ℝ (W × W)} :
     D.pairBudget w k P ↔
-      ∀ u, D.letters w + k < max (D.letters u.1) (D.letters u.2) → P.weights u = 0 := Iff.rfl
+      ∀ u, D.letters w + k < max (D.letters u.1) (D.letters u.2) → P.weights u = 0 := (Iff.rfl)
 
 theorem latticeError_def (C₁ : ℝ) :
     D.latticeError C₁ = (C₁ * D.separation ^ (-((D.exponent : ℝ) - 5 / 2))) ^ f := (rfl)

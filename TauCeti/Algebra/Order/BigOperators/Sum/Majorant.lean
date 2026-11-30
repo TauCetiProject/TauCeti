@@ -11,7 +11,7 @@ public import Mathlib.Basic.Real.Basic
 /-!
 # Finite sums bounded through majorants
 
-`Finset.sum_le_mul_sum_of_forall_exists_le_mul` bounds a finite sum of nonnegative reals, each
+`Finset.sum_le_mul_sum_of_forall_exists_le_mul` bounds a finite sum of reals, each
 term of which is dominated by a product `m x * b a`, using a uniform bound on the partial sums of
 the majorant `m`. `Fintype.sum_ite_nonneg_le_of_injective` bounds the nonnegative part of a
 majorant along an injective family of points satisfying a predicate by a bound on its sums over
@@ -20,10 +20,11 @@ finite sets of such points. Both are the counting steps of the large-sieve tower
 
 public section
 
-/-- If every nonnegative term `g x`, `x ∈ S`, is at most `m x * b a` for some index `a`, and every
-partial sum of `m` over a subset of `S` is at most `δ`, then `∑ x ∈ S, g x ≤ δ * ∑ a, b a`. -/
+/-- If every term `g x`, `x ∈ S`, is at most `m x * b a` for some index `a`, and every
+partial sum of `m` over a subset of `S` is at most `δ`, then `∑ x ∈ S, g x ≤ δ * ∑ a, b a`.
+The terms `g x` may have any sign: those with `m x < 0` are nonpositive and are dropped. -/
 theorem Finset.sum_le_mul_sum_of_forall_exists_le_mul {A B : Type*} [Fintype B] (S : Finset A)
-    (g m : A → ℝ) (b : B → ℝ) (δ : ℝ) (hg : ∀ x ∈ S, 0 ≤ g x) (hb : ∀ a, 0 ≤ b a)
+    (g m : A → ℝ) (b : B → ℝ) (δ : ℝ) (hb : ∀ a, 0 ≤ b a)
     (h : ∀ x ∈ S, ∃ a, g x ≤ m x * b a)
     (hδ : ∀ T ⊆ S, ∑ x ∈ T, m x ≤ δ) :
     ∑ x ∈ S, g x ≤ δ * ∑ a, b a := by
@@ -31,13 +32,12 @@ theorem Finset.sum_le_mul_sum_of_forall_exists_le_mul {A B : Type*} [Fintype B] 
   let T := S.filter (fun x => 0 ≤ m x)
   have ht : T ⊆ S := Finset.filter_subset _ _
   calc
-    _ = ∑ x ∈ T, g x := by
-      symm
-      apply Finset.sum_subset ht
-      intro x hx hxt
-      have hm : m x ≤ 0 := le_of_not_ge (fun h₀ => hxt (Finset.mem_filter.mpr ⟨hx, h₀⟩))
-      obtain ⟨a, ha⟩ := h x hx
-      exact le_antisymm (ha.trans (mul_nonpos_of_nonpos_of_nonneg hm (hb a))) (hg x hx)
+    _ ≤ ∑ x ∈ T, g x := by
+      rw [← Finset.sum_filter_add_sum_filter_not S (fun x => 0 ≤ m x)]
+      refine add_le_of_nonpos_right (Finset.sum_nonpos fun x hx => ?_)
+      obtain ⟨hxS, hm⟩ := Finset.mem_filter.mp hx
+      obtain ⟨a, ha⟩ := h x hxS
+      exact ha.trans (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hm) (hb a))
     _ ≤ ∑ x ∈ T, m x * ∑ a, b a := by
       apply Finset.sum_le_sum
       intro x hx

@@ -39,7 +39,7 @@ theorem norm_sum_sq_eq_re_sum_inner {α F : Type*} [Fintype α] [NormedAddCommGr
 namespace Matrix
 
 /-- The real part of the entrywise pairing `∑ p q, K p q * G p q`, divided by the weight `w`. -/
-@[expose] noncomputable def hadamardPairing {ι : Type*} [Fintype ι] (G K : Matrix ι ι ℂ) (w : ℝ) :
+noncomputable def hadamardPairing {ι : Type*} [Fintype ι] (G K : Matrix ι ι ℂ) (w : ℝ) :
     ℝ :=
   (∑ p, ∑ q, K p q * G p q).re / w
 
