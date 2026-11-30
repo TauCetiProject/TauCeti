@@ -41,7 +41,7 @@ def upperHalfPlaneWeightedMeasure (α : ℝ) : Measure ℂ :=
 
 /-- The measure `y ^ α dx dy` on the upper half-plane is the weighted area measure on the
 half-plane with weight `y ^ α`. -/
-theorem upperHalfPlaneWeightedMeasure_eq (α : ℝ) :
+theorem upperHalfPlaneWeightedMeasure_def (α : ℝ) :
     upperHalfPlaneWeightedMeasure α = weightedAreaMeasure upperHalfPlaneOpens fun z ↦ z.im ^ α :=
   (rfl)
 
@@ -50,13 +50,13 @@ theorem upperHalfPlaneWeightedMeasure_eq (α : ℝ) :
 theorem upperHalfPlaneWeightedMeasure_apply (α : ℝ) {A : Set ℂ} (hA : MeasurableSet A) :
     upperHalfPlaneWeightedMeasure α A =
       ∫⁻ z in A ∩ UpperHalfPlane.upperHalfPlaneSet, ENNReal.ofReal (z.im ^ α) := by
-  rw [upperHalfPlaneWeightedMeasure_eq, weightedAreaMeasure_apply hA, coe_upperHalfPlaneOpens]
+  rw [upperHalfPlaneWeightedMeasure_def, weightedAreaMeasure_apply hA, coe_upperHalfPlaneOpens]
 
 /-- The measure `y ^ α dx dy` on the upper half-plane is a Bergman measure for the
 upper half-plane. -/
 instance isBergmanMeasure_upperHalfPlaneWeightedMeasure (α : ℝ) :
     IsBergmanMeasure upperHalfPlaneOpens (upperHalfPlaneWeightedMeasure α) := by
-  rw [upperHalfPlaneWeightedMeasure_eq]
+  rw [upperHalfPlaneWeightedMeasure_def]
   exact isBergmanMeasure_weightedAreaMeasure
     (fun _ hz ↦ (Complex.continuous_im.continuousAt.rpow_const
       (Or.inl (mem_upperHalfPlaneOpens.1 hz).ne')).continuousWithinAt)
