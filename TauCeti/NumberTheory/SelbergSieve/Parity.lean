@@ -72,18 +72,24 @@ multiplicity. -/
 noncomputable def evenParityWeight : ArithmeticFunction ℝ :=
   (1 / 2 : ℝ) • ((ζ : ArithmeticFunction ℝ) + (liouville : ArithmeticFunction ℝ))
 
+/-- The defining equation of the odd parity sequence: `a_odd = (1 / 2) • (ζ - λ)`. -/
+theorem oddParityWeight_def : oddParityWeight =
+    (1 / 2 : ℝ) • ((ζ : ArithmeticFunction ℝ) - (liouville : ArithmeticFunction ℝ)) := (rfl)
+
+/-- The defining equation of the even parity sequence: `a_even = (1 / 2) • (ζ + λ)`. -/
+theorem evenParityWeight_def : evenParityWeight =
+    (1 / 2 : ℝ) • ((ζ : ArithmeticFunction ℝ) + (liouville : ArithmeticFunction ℝ)) := (rfl)
+
 /-- The odd parity weight at `n ≠ 0` in terms of the Liouville function. -/
 theorem oddParityWeight_apply (hn : n ≠ 0) :
     oddParityWeight n = (1 - (liouville n : ℝ)) / 2 := by
-  rw [oddParityWeight, smul_apply, sub_apply, natCoe_apply, zeta_apply_ne hn, intCoe_apply,
-    Nat.cast_one, smul_eq_mul]
+  simp [oddParityWeight, zeta_apply_ne hn]
   ring
 
 /-- The even parity weight at `n ≠ 0` in terms of the Liouville function. -/
 theorem evenParityWeight_apply (hn : n ≠ 0) :
     evenParityWeight n = (1 + (liouville n : ℝ)) / 2 := by
-  rw [evenParityWeight, smul_apply, add_apply, natCoe_apply, zeta_apply_ne hn, intCoe_apply,
-    Nat.cast_one, smul_eq_mul]
+  simp [evenParityWeight, zeta_apply_ne hn]
   ring
 
 /-- The odd parity weight is `(1 - (-1) ^ Ω(n)) / 2`. This holds at `n = 0` as well, since
@@ -92,12 +98,16 @@ theorem oddParityWeight_apply_eq_pow (n : ℕ) :
     oddParityWeight n = (1 - (-1 : ℝ) ^ Ω n) / 2 := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  rw [oddParityWeight_apply hn, liouville_apply hn, Int.cast_pow, Int.cast_neg, Int.cast_one]
+  rw [oddParityWeight_apply hn, liouville_apply hn]
+  push_cast
+  ring
 
 /-- The even parity weight at `n ≠ 0` is `(1 + (-1) ^ Ω(n)) / 2`. -/
 theorem evenParityWeight_apply_eq_pow (hn : n ≠ 0) :
     evenParityWeight n = (1 + (-1 : ℝ) ^ Ω n) / 2 := by
-  rw [evenParityWeight_apply hn, liouville_apply hn, Int.cast_pow, Int.cast_neg, Int.cast_one]
+  rw [evenParityWeight_apply hn, liouville_apply hn]
+  push_cast
+  ring
 
 /-- The odd parity weight is the indicator of `Ω(n)` being odd. This holds at `n = 0` as well,
 since `Ω(0) = 0` is even and the weight of `0` is `0`. -/
@@ -105,11 +115,8 @@ since `Ω(0) = 0` is even and the weight of `0` is `0`. -/
 theorem oddParityWeight_eq_ite (n : ℕ) :
     oddParityWeight n = if Odd (Ω n) then 1 else 0 := by
   rw [oddParityWeight_apply_eq_pow, neg_one_pow_eq_ite]
-  by_cases h : Even (Ω n)
-  · rw [ite_eq_left h, ite_eq_right (Nat.not_odd_iff_even.2 h)]
-    norm_num
-  · rw [ite_eq_right h, ite_eq_left (Nat.not_even_iff_odd.1 h)]
-    norm_num
+  simp only [← Nat.not_even_iff_odd]
+  split_ifs <;> norm_num
 
 /-- The even parity weight at `n ≠ 0` is the indicator of `Ω(n)` being even. At `n = 0` the weight
 is `0` although `Ω(0) = 0` is even. -/
@@ -152,6 +159,25 @@ theorem oddParityWeight_add_evenParityWeight (hn : n ≠ 0) :
     oddParityWeight n + evenParityWeight n = 1 := by
   rw [oddParityWeight_apply hn, evenParityWeight_apply hn]
   ring
+
+/-- The two parity sequences add up to `ζ`, as arithmetic functions. -/
+theorem oddParityWeight_add_evenParityWeight_eq_zeta :
+    oddParityWeight + evenParityWeight = (ζ : ArithmeticFunction ℝ) := by
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [add_apply, oddParityWeight_add_evenParityWeight hn, natCoe_apply, zeta_apply_ne hn,
+      Nat.cast_one]
+
+/-- The difference of the even and the odd parity sequence is the Liouville function, as
+arithmetic functions. -/
+theorem evenParityWeight_sub_oddParityWeight_eq_liouville :
+    evenParityWeight - oddParityWeight = (liouville : ArithmeticFunction ℝ) := by
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [sub_apply, evenParityWeight_apply hn, oddParityWeight_apply hn, intCoe_apply]
+    ring
 
 /-- The odd parity weight takes only the values `0` and `1`. -/
 theorem oddParityWeight_eq_zero_or_eq_one (n : ℕ) :
