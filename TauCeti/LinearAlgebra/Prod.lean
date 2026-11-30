@@ -1181,7 +1181,7 @@ namespace LinearEquiv
 
 section SubAdd
 
-variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+variable {R V : Type*} [CommSemiring R] [AddCommGroup V] [Module R V]
 
 /-- Change a pair of vectors to its difference and sum when two is invertible. -/
 noncomputable def prodSubAdd (h2 : IsUnit (2 : R)) : (V × V) ≃ₗ[R] (V × V) :=
@@ -1214,9 +1214,12 @@ theorem prodSubAdd_symm_apply (h2 : IsUnit (2 : R)) (p : V × V) :
   have h₂ : (p.2 + p.1) + (p.2 - p.1) = p.2 + p.2 := by abel
   exact Prod.ext (by simp only [← smul_sub, h₁, h]) (by simp only [← smul_add, h₂, h])
 
+end SubAdd
+
 /-- The determinant is a factor of two for each basis vector. -/
 @[simp]
-theorem det_prodSubAdd [Module.Free R V] (h2 : IsUnit (2 : R)) :
+theorem det_prodSubAdd {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [Module.Free R V]
+    (h2 : IsUnit (2 : R)) :
     LinearMap.det (prodSubAdd (V := V) h2).toLinearMap = (2 : R) ^ Module.finrank R V := by
   by_cases hV : Module.Finite R V
   · rw [prodSubAdd, ← LinearEquiv.coe_det, LinearEquiv.det_trans, LinearMap.det_shear, mul_one,
@@ -1231,7 +1234,5 @@ theorem det_prodSubAdd [Module.Free R V] (h2 : IsUnit (2 : R)) :
       finrank_eq_zero_of_not_exists_basis_finset fun ⟨_, ⟨b⟩⟩ ↦
         hV (Module.Finite.of_basis b)
     rw [LinearMap.det_eq_one_of_not_module_finite hprod, hdim, pow_zero]
-
-end SubAdd
 
 end LinearEquiv
