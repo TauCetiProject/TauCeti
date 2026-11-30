@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Analytic.Uniqueness
-import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Algebra
+import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Multiplier
 
 /-!
 # The de Branges submodule and its Hardy norm
@@ -90,14 +90,14 @@ def deBrangesSubmodule (E : ℂ → ℂ) : Submodule ℂ (ℂ → ℂ) where
   add_mem' := by
     intro F G hF hG
     refine ⟨hF.1.add hG.1, ?_, ?_⟩
-    · simpa only [Pi.add_apply, add_div] using hF.2.1.add hG.2.1
-    · simpa only [Pi.add_apply, map_add, add_div] using hF.2.2.add hG.2.2
+    · simpa only [Pi.add_def, add_div] using hF.2.1.add hG.2.1
+    · simpa only [Pi.add_def, map_add, add_div] using hF.2.2.add hG.2.2
   smul_mem' := by
     intro c F hF
     refine ⟨hF.1.const_mul c, ?_, ?_⟩
-    · simpa only [Pi.smul_apply, smul_eq_mul, mul_div_assoc] using hF.2.1.const_mul c
-    · simpa only [Pi.smul_apply, smul_eq_mul, map_mul, mul_div_assoc] using
-        hF.2.2.const_mul (conj c)
+    · simpa only [Pi.smul_def, smul_eq_mul, mul_div_assoc] using hF.2.1.const_smul c
+    · simpa only [Pi.smul_def, smul_eq_mul, map_mul, mul_div_assoc] using
+        hF.2.2.const_smul (conj c)
 
 /-- Submodule membership is exactly the entire-function and two Hardy-quotient condition. -/
 @[simp]
@@ -168,17 +168,20 @@ theorem MemDeBranges.deBrangesNorm_eq_zero_iff (hF : MemDeBranges E F)
 @[simp]
 theorem deBrangesNorm_smul (c : ℂ) :
     deBrangesNorm E (c • F) = ‖c‖ * deBrangesNorm E F := by
-  simp only [deBrangesNorm_def, Pi.smul_apply, smul_eq_mul, mul_div_assoc,
-    upperHalfPlaneHardyNorm_const_mul, ENNReal.toReal_mul, toReal_eNorm]
+  have h : (fun z ↦ (c • F) z / E z) = c • fun z ↦ F z / E z := by
+    ext z
+    simp only [Pi.smul_apply, smul_eq_mul, mul_div_assoc]
+  rw [deBrangesNorm_def, deBrangesNorm_def, h, upperHalfPlaneHardyNorm_const_smul,
+    ENNReal.toReal_mul, toReal_eNorm]
 
 /-- The de Branges norm satisfies the triangle inequality on its space. -/
 theorem MemDeBranges.deBrangesNorm_add_le (hF : MemDeBranges E F) (hG : MemDeBranges E G) :
     deBrangesNorm E (F + G) ≤ deBrangesNorm E F + deBrangesNorm E G := by
   have hnF := hF.memUpperHalfPlaneHardy_div.upperHalfPlaneHardyNorm_lt_top.ne
   have hnG := hG.memUpperHalfPlaneHardy_div.upperHalfPlaneHardyNorm_lt_top.ne
-  have h := upperHalfPlaneHardyNorm_add_le (p := 2) (F := fun z ↦ F z / E z)
-    (G := fun z ↦ G z / E z) one_le_two
-  simp only [deBrangesNorm_def, Pi.add_apply, add_div, ← ENNReal.toReal_add hnF hnG]
+  have h := upperHalfPlaneHardyNorm_add_le one_le_two (fun z ↦ F z / E z) fun z ↦ G z / E z
+  simp only [Pi.add_def, ← add_div] at h
+  simp only [deBrangesNorm_def, Pi.add_apply, ← ENNReal.toReal_add hnF hnG]
   exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hnF, hnG⟩) h
 
 end TauCeti
