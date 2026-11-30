@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
 public import TauCeti.RepresentationTheory.HeckeOperator
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Action
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
@@ -310,5 +311,14 @@ theorem splitHeckeOperator_apply_comm {g : finiteAdelicUnitaryGroup E (Fin n)}
   map_splitHeckeOperator_apply hw (ρ g) (fun x y ↦ by
     rw [← mul_apply_eq_comp, ← map_mul, (commute_ofSplitPlace hw hg x).eq, map_mul,
       mul_apply_eq_comp]) j v
+
+/-- At one split place, all the Hecke operators commute on the spherical vectors. -/
+theorem splitHeckeOperator_apply_splitHeckeOperator_comm
+    (hv : v ∈ ρ.splitSphericalVectors w hw) (i j : ℕ) :
+    ρ.splitHeckeOperator w hw i (ρ.splitHeckeOperator w hw j v) =
+      ρ.splitHeckeOperator w hw j (ρ.splitHeckeOperator w hw i v) := by
+  simp only [splitHeckeOperator]
+  exact doubleCosetOperator_apply_comm_integralGL (ρ.comp (ofSplitPlace E (Fin n) w hw)) _ _
+    ((mem_splitSphericalVectors_iff_mem_weightSpace hw).mp hv)
 
 end Representation
