@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Completion
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.MeasureTheory.Function.Gluing
 
 /-!
 # Locality of weak derivatives tested in the completion
@@ -40,7 +41,7 @@ theorem exists_hasWeakFDerivInCompletionOn_iSup [FiniteDimensional ℝ E] [Borel
     (h : ∀ i, HasWeakFDerivInCompletionOn μ (V i) u (D i)) :
     ∃ D' : E → E →L[ℝ] F, HasWeakFDerivInCompletionOn μ (⨆ i, V i) u D' ∧
       ∀ i, D' =ᵐ[μ.restrict (V i)] D i :=
-  exists_iSup_of_ae_eq (fun Ω W ↦ HasWeakFDerivInCompletionOn μ Ω u W)
+  exists_ae_eq_restrict_iSup_of_local (fun Ω W ↦ HasWeakFDerivInCompletionOn μ Ω u W)
     (fun h hΩ ↦ h.mono hΩ) (fun h h' ↦ h.ae_eq h') (fun h hW ↦ h.congr_ae_deriv hW)
     (fun V _ h ↦ (hasWeakFDerivInCompletionOn_iSup_iff V).2 h) V D h
 

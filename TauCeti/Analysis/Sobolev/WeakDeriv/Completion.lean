@@ -48,13 +48,14 @@ theorem hasWeakFDerivInCompletionOn_iff :
   Iff.rfl
 
 /-- An ordinary weak derivative gives a weak derivative tested in the completion. -/
-theorem HasWeakFDerivOn.inCompletion [OpensMeasurableSpace E] (h : HasWeakFDerivOn μ Ω u D) :
+theorem HasWeakFDerivOn.hasWeakFDerivInCompletionOn [OpensMeasurableSpace E]
+    (h : HasWeakFDerivOn μ Ω u D) :
     HasWeakFDerivInCompletionOn μ Ω u D :=
   h.clm_comp toComplL
 
 /-- A completion-tested weak derivative postcomposes to an ordinary weak derivative in any
 complete target. -/
-theorem HasWeakFDerivInCompletionOn.clm_comp_of_completeSpace [OpensMeasurableSpace E]
+theorem HasWeakFDerivInCompletionOn.hasWeakFDerivOn_clm_comp [OpensMeasurableSpace E]
     {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
     (h : HasWeakFDerivInCompletionOn μ Ω u D) (A : F →L[ℝ] G) :
     HasWeakFDerivOn μ Ω (A ∘ u) (fun x ↦ A.comp (D x)) := by
@@ -73,15 +74,16 @@ theorem HasWeakFDerivInCompletionOn.clm_comp [OpensMeasurableSpace E]
   exact hasWeakFDerivInCompletionOn_iff.2 (by
     simpa only [Function.comp_def, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.comp_assoc] using
-      h.clm_comp_of_completeSpace ((toComplL (S := ℝ)).comp A))
+      h.hasWeakFDerivOn_clm_comp ((toComplL (S := ℝ)).comp A))
 
 /-- For a complete target, completion testing recovers the ordinary weak derivative. -/
+@[simp]
 theorem hasWeakFDerivInCompletionOn_iff_hasWeakFDerivOn [OpensMeasurableSpace E]
     [CompleteSpace F] :
     HasWeakFDerivInCompletionOn μ Ω u D ↔ HasWeakFDerivOn μ Ω u D := by
-  refine ⟨fun h ↦ ?_, HasWeakFDerivOn.inCompletion⟩
+  refine ⟨fun h ↦ ?_, HasWeakFDerivOn.hasWeakFDerivInCompletionOn⟩
   simpa only [ContinuousLinearMap.coe_id', Function.id_comp, ContinuousLinearMap.id_comp] using
-    h.clm_comp_of_completeSpace (ContinuousLinearMap.id ℝ F)
+    h.hasWeakFDerivOn_clm_comp (ContinuousLinearMap.id ℝ F)
 
 /-- Adding maps adds their completion-tested derivatives. -/
 theorem HasWeakFDerivInCompletionOn.add [OpensMeasurableSpace E]

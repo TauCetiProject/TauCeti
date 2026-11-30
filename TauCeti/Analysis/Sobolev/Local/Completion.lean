@@ -55,6 +55,7 @@ theorem memWkpLocInCompletion_succ_iff :
   Iff.rfl
 
 /-- For complete targets, completion testing gives the ordinary local Sobolev class. -/
+@[simp]
 theorem memWkpLocInCompletion_iff_memWkpLoc [CompleteSpace F] :
     MemWkpLocInCompletion p U k f ↔ MemWkpLoc p U k f := by
   induction k generalizing F with
@@ -64,7 +65,8 @@ theorem memWkpLocInCompletion_iff_memWkpLoc [CompleteSpace F] :
       hasWeakFDerivInCompletionOn_iff_hasWeakFDerivOn, ih]
 
 /-- Ordinary local Sobolev membership implies membership in the completion-tested class. -/
-theorem MemWkpLoc.inCompletion (h : MemWkpLoc p U k f) : MemWkpLocInCompletion p U k f := by
+theorem MemWkpLoc.memWkpLocInCompletion (h : MemWkpLoc p U k f) :
+    MemWkpLocInCompletion p U k f := by
   cases k with
   | zero => exact h.memLpLoc
   | succ k =>
@@ -102,6 +104,32 @@ theorem MemWkpLocInCompletion.congr_ae (h : MemWkpLocInCompletion p U k f)
     obtain ⟨D, hD, hDk⟩ := h.exists_weakFDeriv
     exact ⟨h.memLpLoc.congr_ae hfg, D,
       hD.congr_ae (ae_mono (Measure.restrict_mono_set volume interior_subset) hfg), hDk⟩
+
+/-- Restricting to a subset preserves the class of any function agreeing with the original one
+on that subset. -/
+theorem MemWkpLocInCompletion.congr_mono (h : MemWkpLocInCompletion p U k f) (hgf : EqOn g f V)
+    (hVU : V ⊆ U) : MemWkpLocInCompletion p V k g := by
+  cases k with
+  | zero => exact MemLpLoc.congr_mono h hgf hVU
+  | succ k =>
+    obtain ⟨D, hD, hDk⟩ := (h.mono hVU).exists_weakFDeriv
+    exact ⟨h.memLpLoc.congr_mono hgf hVU, D, hD.congr_ae <| by
+      filter_upwards [ae_restrict_mem isOpen_interior.measurableSet] with z hz using
+        (hgf (interior_subset hz)).symm, hDk⟩
+
+/-- The completion-tested class only depends on the values on the set. -/
+theorem MemWkpLocInCompletion.congr (h : MemWkpLocInCompletion p U k f) (hgf : EqOn g f U) :
+    MemWkpLocInCompletion p U k g :=
+  h.congr_mono hgf subset_rfl
+
+/-- Decreasing the integrability exponent preserves each completion-tested order. -/
+theorem MemWkpLocInCompletion.mono_exponent {q : ENNReal} (h : MemWkpLocInCompletion p U k f)
+    (hqp : q ≤ p) : MemWkpLocInCompletion q U k f := by
+  induction k generalizing F with
+  | zero => exact MemLpLoc.mono_exponent h hqp
+  | succ k ih =>
+    obtain ⟨D, hD, hDk⟩ := h.exists_weakFDeriv
+    exact ⟨h.memLpLoc.mono_exponent hqp, D, hD, ih hDk⟩
 
 /-- One may drop the highest derivative in the completion-tested class. -/
 theorem MemWkpLocInCompletion.of_succ (h : MemWkpLocInCompletion p U (k + 1) f) :
@@ -234,5 +262,18 @@ theorem memWkpLocInCompletion_iSup_iff {ι : Type*} (O : ι → Opens ℂ) :
       ∀ i, MemWkpLocInCompletion p (O i) k f := by
   rw [memWkpLocInCompletion_iff_forall_inter O (by simp)]
   simp only [Opens.coe_iSup, inter_eq_right.2 (subset_iUnion (fun i ↦ (O i : Set ℂ)) _)]
+
+/-- Completion-tested local Sobolev membership is a local property: it holds on `U` exactly when
+every point of `U` has a neighbourhood within `U` on which it holds. -/
+theorem memWkpLocInCompletion_iff_locally :
+    MemWkpLocInCompletion p U k f ↔ ∀ x ∈ U, ∃ V ∈ 𝓝[U] x, MemWkpLocInCompletion p V k f := by
+  refine ⟨fun hf _ _ ↦ ⟨U, self_mem_nhdsWithin, hf⟩, fun h ↦ ?_⟩
+  have hO (x : U) : ∃ O : Opens ℂ, (x : ℂ) ∈ O ∧ MemWkpLocInCompletion p (U ∩ O) k f := by
+    obtain ⟨V, hV, hfV⟩ := h x x.property
+    obtain ⟨O, hO, hxO, hOV⟩ := mem_nhdsWithin.1 hV
+    exact ⟨⟨O, hO⟩, hxO, hfV.mono fun z hz ↦ hOV ⟨hz.2, hz.1⟩⟩
+  choose O hxO hfO using hO
+  exact (memWkpLocInCompletion_iff_forall_inter O
+    fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, hxO ⟨x, hx⟩⟩).2 hfO
 
 end TauCeti
