@@ -14,6 +14,11 @@ public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.SelfHom.BaseCh
   intertwines the transport along `e.symm` with the transport along `F(f) e.symm`.
 * For `h = k`, restriction along `Over.homMk (𝟙 T)` followed by the fibre transport back along
   `e⁻¹` recovers the original isomorphism, for any connecting isomorphism `e`.
+* For groupoid fibres, the inverse of the corrected identity comparison is the inverse of the
+  `overMapPullbackId` component, with the inverse transport first.
+* Both paths of the composition law along `g ≫ f` have equal inverses.
+* In the composition law along `f` and `𝟙 V`, the connecting isomorphism may be any isomorphism,
+  for instance one through an automorphism of `F(f) x`.
 -/
 
 public section
