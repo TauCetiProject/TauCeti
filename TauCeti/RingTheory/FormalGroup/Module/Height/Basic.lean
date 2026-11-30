@@ -129,7 +129,7 @@ theorem height_eq_top_iff {π : O} (hπ : Irreducible π) :
 theorem height_eq_natCast_iff {π : O} (hπ : Irreducible π) {h : ℕ} :
     ρ.height = h ↔ (ρ.specialFiber.act π).toPowerSeries.order =
       (Nat.card (ResidueField O) ^ h : ℕ) := by
-  rw [ρ.height_eq_of_irreducible hπ, ← actHom_toPowerSeries]
+  rw [ρ.height_eq_of_irreducible hπ, ← actHom_toFormalGroupHom]
   set φ := ρ.specialFiber.actHom π
   by_cases hz : φ.toPowerSeries = 0
   · rw [hz, PowerSeries.order_zero, ENat.map_top]
@@ -158,17 +158,25 @@ theorem height_map {S : Type*} [CommRing S] [IsLocalRing S] [Algebra O S]
     (g : R →ₐ[O] S) [IsLocalHom g] : (ρ.map g).height = ρ.height := by
   unfold height
   apply congrArg (ENat.map _)
-  rw [specialFiber_act_toPowerSeries, specialFiber_act_toPowerSeries, map_act,
-    FormalGroupHom.map_toPowerSeries, ← RingHom.comp_apply, ← PowerSeries.map_comp,
+  simp only [specialFiber_act, map_act, FormalGroupHom.map_toPowerSeries]
+  rw [← RingHom.comp_apply, ← PowerSeries.map_comp,
     ← ResidueField.map_comp_residue, PowerSeries.map_comp, RingHom.comp_apply,
     PowerSeries.order_map_of_injective (ResidueField.map (g : R →+* S)).injective]
+
+/-- Passing to the special fibre preserves formal-module height. -/
+@[simp]
+theorem height_specialFiber : ρ.specialFiber.height = ρ.height := by
+  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
+  rw [ρ.specialFiber.height_eq_of_irreducible hπ, ρ.height_eq_of_irreducible hπ,
+    ρ.specialFiber.specialFiber_act, FormalGroupHom.map_toPowerSeries,
+    PowerSeries.order_map_of_injective (residue (ResidueField R)).injective]
 
 /-- A homomorphism nonzero on the special fibre preserves formal-module height. -/
 theorem Hom.height_eq {ρ : FormalModule O F} {τ : FormalModule O G} (f : Hom ρ τ)
     (hf : PowerSeries.map (residue R) f.toPowerSeries ≠ 0) : ρ.height = τ.height := by
   unfold height
   apply congrArg (ENat.map _)
-  simp only [specialFiber_act_toPowerSeries]
+  simp only [specialFiber_act, FormalGroupHom.map_toPowerSeries]
   let π := (_root_.IsDiscreteValuationRing.exists_irreducible O).choose
   let g := f.toFormalGroupHom.map (residue R)
   have h := congrArg (fun k : FormalGroupHom F G ↦ (k.map (residue R)).toPowerSeries.order)
@@ -198,12 +206,22 @@ theorem one_le_height [IsLocalHom (algebraMap O R)] : 1 ≤ ρ.height := by
   have hz : ρ.height = 0 := Order.lt_one_iff.mp h
   obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
   have hord := (ρ.height_eq_natCast_iff (h := 0) hπ).mp hz
-  rw [specialFiber_act_toPowerSeries, pow_zero, Nat.cast_one,
+  rw [specialFiber_act, FormalGroupHom.map_toPowerSeries, pow_zero, Nat.cast_one,
     PowerSeries.order_eq_one_iff_of_constantCoeff_eq_zero
     (by simp [(ρ.act π).zero_constantCoeff])] at hord
   apply hord
   rw [PowerSeries.coeff_map, ρ.coeff_one_act, residue_eq_zero_iff]
   exact map_nonunit _ _ hπ.not_isUnit
+
+/-- The additive formal module has infinite height over a local algebra of the scalar DVR. -/
+@[simp]
+theorem height_𝔾ₐ [IsLocalHom (algebraMap O R)] : (𝔾ₐ O R).height = ⊤ := by
+  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
+  have hzero : residue R (algebraMap O R π) = 0 :=
+    (residue_eq_zero_iff _).mpr (map_nonunit _ _ hπ.not_isUnit)
+  rw [(𝔾ₐ O R).height_eq_top_iff hπ, specialFiber_act, FormalGroupHom.map_toPowerSeries,
+    𝔾ₐ_act_toPowerSeries, PowerSeries.smul_eq_C_mul]
+  simp [hzero]
 
 end Local
 

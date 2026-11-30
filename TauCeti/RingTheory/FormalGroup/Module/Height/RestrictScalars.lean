@@ -56,7 +56,7 @@ theorem height_restrictScalars (ρ : FormalModule O F) :
   -- On the same special fibre, the two uniformizer actions have orders N^e and N.
   have hord : ((ρ.restrictScalars A).specialFiber.act π).toPowerSeries.order =
       (ρ.specialFiber.act ϖ).toPowerSeries.order ^ e := by
-    simpa only [specialFiber_act_toPowerSeries, restrictScalars_act] using
+    simpa only [specialFiber_restrictScalars, restrictScalars_act] using
       (ρ.specialFiber.order_act_eq_of_associated hassoc.symm).trans
         (ρ.specialFiber.order_act_pow ϖ e)
   cases hρ : ρ.height with
@@ -79,8 +79,8 @@ variable {p : ℕ} [Fact p.Prime]
 the formal group on the special fibre. -/
 theorem height_eq_formalGroup_height [Algebra ℤ_[p] R] (ρ : FormalModule ℤ_[p] F) :
     ρ.height = (F.map (residue R)).height p := by
-  rw [ρ.height_eq_of_irreducible PadicInt.irreducible_p, specialFiber_act_toPowerSeries,
-    PadicInt.card_residueField,
+  rw [ρ.height_eq_of_irreducible PadicInt.irreducible_p, specialFiber_act,
+    FormalGroupHom.map_toPowerSeries, PadicInt.card_residueField,
     ρ.act_natCast, F.map_nsmulSeries, FormalGroup.height_eq_log_order_nsmulSeries]
 
 /-- The ordinary p-height of the special fibre of the underlying formal group is the rank of

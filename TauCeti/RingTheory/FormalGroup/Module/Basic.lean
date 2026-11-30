@@ -261,10 +261,21 @@ def actHom (a : A) : Hom ρ ρ where
   toFormalGroupHom := ρ.act a
   comp_act := ρ.act_comp_act_comm a
 
-/-- The endomorphism given by a scalar has the original action series. -/
+/-- The underlying formal-group homomorphism of the scalar endomorphism is the scalar action. -/
 @[simp]
-theorem actHom_toPowerSeries (a : A) :
-    (ρ.actHom a).toPowerSeries = (ρ.act a).toPowerSeries := (rfl)
+theorem actHom_toFormalGroupHom (a : A) :
+    (ρ.actHom a).toFormalGroupHom = ρ.act a := (rfl)
+
+/-- The scalar one acts by the identity endomorphism. -/
+@[simp]
+theorem actHom_one : ρ.actHom 1 = Hom.id ρ := by
+  ext : 1
+  simp
+
+/-- The endomorphism of a product of scalars is the composite of their endomorphisms. -/
+theorem actHom_mul (a b : A) : ρ.actHom (a * b) = (ρ.actHom a).comp (ρ.actHom b) := by
+  ext : 1
+  simp only [actHom_toFormalGroupHom, Hom.comp_toFormalGroupHom, ρ.act_mul]
 
 /-! ### Restriction of scalars -/
 
@@ -345,13 +356,22 @@ def specialFiber [IsLocalRing R] :
     FormalModule A (F.map (IsLocalRing.residue R)) :=
   ρ.map (IsScalarTower.toAlgHom A R (IsLocalRing.ResidueField R))
 
-/-- The action series on the special fibre is the reduction of the original action series. -/
+/-- The scalar action on the special fibre is the reduction of the original action. -/
 @[simp]
-theorem specialFiber_act_toPowerSeries [IsLocalRing R] (a : A) :
-    (ρ.specialFiber.act a).toPowerSeries =
-      PowerSeries.map (IsLocalRing.residue R) (ρ.act a).toPowerSeries := by
-  rw [specialFiber, map_act, FormalGroupHom.map_toPowerSeries, IsScalarTower.coe_toAlgHom,
+theorem specialFiber_act [IsLocalRing R] (a : A) :
+    ρ.specialFiber.act a = (ρ.act a).map (IsLocalRing.residue R) := by
+  ext : 1
+  simp only [specialFiber, map_act, FormalGroupHom.map_toPowerSeries, IsScalarTower.coe_toAlgHom,
     IsLocalRing.ResidueField.algebraMap_eq]
+
+/-- Taking the special fibre commutes with restriction of scalars. -/
+@[simp]
+theorem specialFiber_restrictScalars (A : Type*) [CommRing A] {A' : Type*} [CommRing A']
+    [Algebra A A'] [Algebra A R] [Algebra A' R] [IsScalarTower A A' R]
+    [IsLocalRing R] (ρ : FormalModule A' F) :
+    (ρ.restrictScalars A).specialFiber = ρ.specialFiber.restrictScalars A := by
+  ext a : 1
+  simp only [specialFiber_act, restrictScalars_act]
 
 /-! ### Transport along isomorphisms -/
 
@@ -388,6 +408,14 @@ def conj : FormalModule A G where
 
 @[simp]
 theorem conj_act (a : A) : (ρ.conj e).act a = e.toHom.comp ((ρ.act a).comp e.invHom) := (rfl)
+
+/-- Taking the special fibre commutes with transport along a formal-group isomorphism. -/
+@[simp]
+theorem specialFiber_conj [IsLocalRing R] :
+    (ρ.conj e).specialFiber = ρ.specialFiber.conj (e.map (IsLocalRing.residue R)) := by
+  ext a : 1
+  simp only [specialFiber_act, conj_act, FormalGroupHom.map_comp, FormalGroupIso.map_toHom,
+    FormalGroupIso.map_invHom]
 
 /-- The isomorphism `e` intertwines `ρ` and `ρ.conj e`. -/
 theorem comp_act_conj (a : A) : e.toHom.comp (ρ.act a) = ((ρ.conj e).act a).comp e.toHom := by
