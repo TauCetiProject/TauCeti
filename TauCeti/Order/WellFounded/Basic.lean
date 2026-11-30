@@ -87,8 +87,8 @@ theorem exists_mem_forall_not_rel {α : Type u} {r : α → α → Prop} (hr : W
 
 /-- **Minimal elements below a given one.** For a transitive well-founded relation `r`, every
 element `a` is `r`-minimal or lies above an `r`-minimal element `b`, that is `r b a`.
-Transitivity is needed: if `r` relates only `0` to `1` and `1` to `2`, the only `r`-minimal
-element `0` is neither `2` nor related to `2`. -/
+Transitivity is needed: if `r` on `Fin 3` relates only `0` to `1` and `1` to `2`, the only
+`r`-minimal element `0` is neither `2` nor related to `2`. -/
 theorem exists_minimal_eq_or_rel {α : Type u} {r : α → α → Prop} (hr : WellFounded r)
     (htrans : ∀ {a b c}, r a b → r b c → r a c) (a : α) :
     ∃ b, (∀ c, ¬r c b) ∧ (b = a ∨ r b a) := by
