@@ -268,6 +268,22 @@ theorem isCompleteVectorField_transverseShiftField (hu : ℓ u = 1) (hΨ : ContD
 
 variable [CompleteSpace E] {W : E → E} {U : Set E}
 
+/-- A `C¹` field agreeing with the transverse shift field of a `C²` profile on an open set
+containing the trajectory segment of the shift field from `z` to its time-`t` image has, near
+`(t, z)`, the same flow as the transverse shift field. -/
+private theorem eventually_flowOf_eq_transverseShiftField_of_eqOn (hu : ℓ u = 1)
+    (hΨ : ContDiff ℝ 2 Ψ) {w : E}
+    (hW : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent 1
+      (fun z : E ↦ (⟨z, W z⟩ : TangentBundle 𝓘(ℝ, E) E)))
+    (hU : IsOpen U) (hWU : EqOn W (transverseShiftField u ℓ Ψ w) U) {t : ℝ} {z : E}
+    (hzU : ∀ τ ∈ uIcc 0 t, transverseShift u ℓ Ψ w τ z ∈ U) :
+    ∀ᶠ y in 𝓝 (t, z), y ∈ flowDomain (I := 𝓘(ℝ, E)) W ∧
+      flowOf (I := 𝓘(ℝ, E)) W y.1 y.2 =
+        flowOf (I := 𝓘(ℝ, E)) (transverseShiftField u ℓ Ψ w) y.1 y.2 :=
+  eventually_flowOf_eq_of_eqOn (contMDiff_transverseShiftField hΨ w) hW hU hWU
+    ((isCompleteVectorField_transverseShiftField hu hΨ w).mem_flowDomain t z)
+    fun τ hτ ↦ by simpa [flowOf_transverseShiftField hu hΨ] using hzU τ hτ
+
 /-- **Locality at a point.** Let `W` be a `C¹` field agreeing with the transverse shift field of a
 `C²` profile on an open set `U` containing the trajectory segment of the shift field from `z` to
 its time-`t` image. Then the flow of `W` is defined at `(t, z)` and carries `z` to the same
@@ -279,9 +295,8 @@ theorem flowOf_eq_transverseShift_of_eqOn (hu : ℓ u = 1) (hΨ : ContDiff ℝ 2
     (hzU : ∀ τ ∈ uIcc 0 t, transverseShift u ℓ Ψ w τ z ∈ U) :
     (t, z) ∈ flowDomain (I := 𝓘(ℝ, E)) W ∧
       flowOf (I := 𝓘(ℝ, E)) W t z = transverseShift u ℓ Ψ w t z := by
-  obtain ⟨hdom, heq⟩ := (eventually_flowOf_eq_of_eqOn (contMDiff_transverseShiftField hΨ w) hW hU
-    hWU ((isCompleteVectorField_transverseShiftField hu hΨ w).mem_flowDomain t z)
-    fun τ hτ ↦ by simpa [flowOf_transverseShiftField hu hΨ] using hzU τ hτ).self_of_nhds
+  obtain ⟨hdom, heq⟩ :=
+    (eventually_flowOf_eq_transverseShiftField_of_eqOn hu hΨ hW hU hWU hzU).self_of_nhds
   exact ⟨hdom, heq.trans (flowOf_transverseShiftField hu hΨ w t z)⟩
 
 /-- **Locality near a point.** Let `W` be a `C¹` field agreeing with the transverse shift field of
@@ -294,10 +309,8 @@ theorem flowOf_eventuallyEq_transverseShift_of_eqOn (hu : ℓ u = 1) (hΨ : Cont
     (hU : IsOpen U) (hWU : EqOn W (transverseShiftField u ℓ Ψ w) U) {t : ℝ} {z : E}
     (hzU : ∀ τ ∈ uIcc 0 t, transverseShift u ℓ Ψ w τ z ∈ U) :
     flowOf (I := 𝓘(ℝ, E)) W t =ᶠ[𝓝 z] transverseShift u ℓ Ψ w t := by
-  have h := eventually_flowOf_eq_of_eqOn (contMDiff_transverseShiftField hΨ w) hW hU hWU
-    ((isCompleteVectorField_transverseShiftField hu hΨ w).mem_flowDomain t z)
-    fun τ hτ ↦ by simpa [flowOf_transverseShiftField hu hΨ] using hzU τ hτ
-  filter_upwards [((continuous_const.prodMk continuous_id).tendsto z).eventually h] with x hx
+  filter_upwards [((continuous_const.prodMk continuous_id).tendsto z).eventually
+    (eventually_flowOf_eq_transverseShiftField_of_eqOn hu hΨ hW hU hWU hzU)] with x hx
   exact hx.2.trans (flowOf_transverseShiftField hu hΨ w t x)
 
 end Flow
