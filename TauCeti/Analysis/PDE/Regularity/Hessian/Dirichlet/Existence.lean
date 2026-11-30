@@ -34,8 +34,9 @@ solution: `u` has weak second derivatives in `Lᵖ(Ω)` and the equation holds a
 * **The Laplacian in `W^{2,2}`.** An isometric copy of `Ω` in a Euclidean space carries the weak
   solution `u ∈ H¹₀` of `-Δu = -f` given by the Poincaré inequality and Lax–Milgram
   (`TauCeti.PDE.existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball`). It lies in `H²` up
-  to the `C²` boundary (`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph`),
-  and Green's identity turns the weak equation into `tr D²u = f` almost everywhere
+  to the boundary, which is `C²` and so `C^{1,1}`
+  (`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`), and
+  Green's identity turns the weak equation into `tr D²u = f` almost everywhere
   (`TauCeti.Wkp.forall_integral_laplacian_smul_value_eq_iff`). The trace of the Hessian is
   invariant under the isometry back to `Ω`.
 * **The Laplacian in `W^{2,p}`.** For `p ≥ 2` the solution gains integrability by Lemma 9.16
@@ -116,7 +117,11 @@ private theorem exists_lowerOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
   -- The weak solution `u ∈ H¹₀(Ω')` of `-Δu = -f`, which lies in `H²(Ω')`.
   obtain ⟨R, hR⟩ := hΩ'.subset_ball 0
   obtain ⟨u, hu, -⟩ := PDE.existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball hR (-f)
-  obtain ⟨w, hw⟩ := PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_contDiff_graph hΩ' hbdry
+  obtain ⟨w, hw⟩ := PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph
+    hΩ' (fun y hy => by
+      obtain ⟨e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ, hgraph⟩ := hbdry y hy
+      exact ⟨e, γ, h₀, r₀, hey, hh₀, hr₀, hγ0, hγ.differentiable two_ne_zero,
+        (hγ.fderiv_right (m := 1) le_rfl).locallyLipschitz, hgraph⟩)
     (PDE.uniformlyEllipticOn_const_one_one _)
     (LipschitzWith.const (PDE.matrixBilinearForm
       (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ))).lipschitzOnWith MemLp.zero MemLp.zero
@@ -219,7 +224,9 @@ private theorem exists_firstOrder_mem_w1p0Submodule_and_trace_iteratedGradient_a
     hΩ hbdry ((Lp.memLp f).mono_exponent hp |>.toLp f)
   obtain ⟨v, hv0, -, hv⟩ :=
     exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq
-      ENNReal.one_lt_two ENNReal.ofNat_ne_top hΩ hbdry (A := fun _ => ContinuousLinearMap.id ℝ _)
+      ENNReal.one_lt_two ENNReal.ofNat_ne_top hΩ
+      (locallyLipschitz_fderiv_graph_of_contDiff_graph le_rfl hbdry)
+      (A := fun _ => ContinuousLinearMap.id ℝ _)
       (fun _ _ => continuousWithinAt_const)
       (fun _ _ => ⟨1, one_pos, fun ξ => by simp⟩)
       (b := 0) (β := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp)

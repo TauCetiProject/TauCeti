@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
+public import TauCeti.RingTheory.FormalGroup.LubinTate.Polynomial
 public import TauCeti.RingTheory.FormalGroup.Module.Basic
 import TauCeti.RingTheory.MvPowerSeries.Equiv
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -62,6 +63,8 @@ interpolate the sum of the three variables.
 * `TauCeti.IsLubinTateSeries.map_formalModuleHom_toPowerSeries`: the construction commutes with
   base change along `φ : O → O'`, when `φ π` is a uniformizer of `O'` and the image of `f` is
   Lubin–Tate for it.
+* `TauCeti.IsLubinTatePolynomial.formalModule_act_uniformizer_pow`: for a Lubin–Tate polynomial
+  `f`, multiplication by `π ^ k` is the `k`-th iterate of `f`.
 
 ## References
 
@@ -450,5 +453,25 @@ theorem exists_formalModule_of_isLubinTateSeries {O : Type*} [CommRing O] [IsDom
       ∀ (G : FormalGroup O) (φ : FormalGroupHom G G), φ.toPowerSeries = f → G = F :=
   ⟨hf.formalGroup hπ, hf.formalModule hπ, hf.formalModule_act_uniformizer hπ,
     fun G φ h ↦ (hf.eq_formalGroup_iff hπ G).2 ⟨φ, h⟩⟩
+
+open Polynomial in
+/-- For a Lubin–Tate polynomial `f` for a uniformizer `π`, multiplication by `π ^ k` on the
+Lubin–Tate formal module is the `k`-th iterate of `f`. -/
+theorem IsLubinTatePolynomial.formalModule_act_uniformizer_pow {O : Type*} [CommRing O]
+    [IsDomain O] [IsDiscreteValuationRing O] {π : O} (hπ : Irreducible π) {f : O[X]}
+    (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f) (k : ℕ) :
+    ((hf.isLubinTateSeries.formalModule hπ).act (π ^ k)).toPowerSeries =
+      ((f.comp^[k] X : O[X]) : PowerSeries O) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hk : PowerSeries.HasSubst ((f.comp^[k] X : O[X]) : PowerSeries O) :=
+      .of_constantCoeff_zero' (by
+        simpa [coeff_zero_eq_eval_zero] using hf.aeval_zero_iterate (B := O) k)
+    rw [pow_succ', FormalModule.act_mul_toPowerSeries, ih,
+      IsLubinTateSeries.formalModule_act_uniformizer, PowerSeries.subst_coe hk,
+      Function.iterate_succ_apply', comp_eq_aeval]
+    simpa [coeToPowerSeries.algHom_apply] using
+      aeval_algHom_apply (coeToPowerSeries.algHom (R := O) O) (f.comp^[k] X) f
 
 end TauCeti
