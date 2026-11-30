@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Lipschitz
+public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Lipschitz.Basic
 public import Mathlib.Analysis.Calculus.TangentCone.Real
 public import TauCeti.Topology.MetricSpace.RayCutTime
 
