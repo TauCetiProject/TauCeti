@@ -89,4 +89,40 @@ theorem exists_tendstoUniformlyOn_diracScatteringRho_of_integrable
     simpa only [← norm_sub_rev (diracScatteringA q t z),
       ← norm_sub_rev (diracScatteringB q t z), add_comm] using herror t z ht hz
 
+/-- The finite reflection ratios converge uniformly to their pointwise limit on the closed
+upper half-plane for a right-half-line integrable potential. -/
+theorem tendstoUniformlyOn_limUnder_diracScatteringRho_of_integrable
+    (hq : IntegrableOn q (Ici 0)) :
+    TendstoUniformlyOn (fun t z ↦ diracScatteringRho q t z)
+      (fun z ↦ limUnder atTop (fun t ↦ diracScatteringRho q t z)) atTop {z | 0 ≤ z.im} := by
+  obtain ⟨R, -, hR, -, -⟩ := exists_tendstoUniformlyOn_diracScatteringRho_of_integrable hq
+  exact hR.congr_right fun z hz ↦ ((hR.tendsto_at hz).limUnder_eq).symm
+
+/-- The pointwise reflection limit of an integrable potential is continuous on the closed
+upper half-plane. -/
+theorem continuousOn_limUnder_diracScatteringRho_of_integrable
+    (hq : IntegrableOn q (Ici 0)) :
+    ContinuousOn (fun z ↦ limUnder atTop (fun t ↦ diracScatteringRho q t z)) {z | 0 ≤ z.im} := by
+  obtain ⟨R, hc, hR, -, -⟩ := exists_tendstoUniformlyOn_diracScatteringRho_of_integrable hq
+  exact hc.congr fun z hz ↦ (hR.tendsto_at hz).limUnder_eq
+
+/-- The pointwise reflection limit of an integrable potential vanishes at infinity in the closed
+upper half-plane. -/
+theorem tendsto_limUnder_diracScatteringRho_cocompact_of_integrable
+    (hq : IntegrableOn q (Ici 0)) :
+    Tendsto (fun z ↦ limUnder atTop (fun t ↦ diracScatteringRho q t z))
+      (cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}) (𝓝 0) :=
+  tendsto_zero_of_tendstoUniformlyOn_diracScatteringRho hq
+    (tendstoUniformlyOn_limUnder_diracScatteringRho_of_integrable hq)
+
+/-- The error in approximating the pointwise reflection limit is bounded by the difference
+of the exponential potential masses. -/
+theorem norm_limUnder_diracScatteringRho_sub_le_of_integrable
+    (hq : IntegrableOn q (Ici 0)) {t : ℝ} {z : ℂ} (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
+    ‖limUnder atTop (fun s ↦ diracScatteringRho q s z) - diracScatteringRho q t z‖ ≤
+      Real.exp (∫ r in Ioi (0 : ℝ), ‖q r‖) - Real.exp (∫ r in (0 : ℝ)..t, ‖q r‖) := by
+  obtain ⟨R, -, hR, -, herr⟩ := exists_tendstoUniformlyOn_diracScatteringRho_of_integrable hq
+  rw [(hR.tendsto_at hz).limUnder_eq]
+  exact herr t z ht hz
+
 end TauCeti
