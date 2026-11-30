@@ -167,14 +167,7 @@ theorem _root_.LocallyLipschitzOn.ae_restrict_mdifferentiableAt {f : F → M} {O
       ∃ U : Set F, x.val ∈ U ∧ IsOpen U ∧
         ∀ᵐ y ∂μ.restrict U, MDifferentiableAt 𝓘(ℝ, F) I f y := by
     let p := f x
-    let T := trivializationAt E (fun z : M ↦ TangentSpace I z) p
-    obtain ⟨V, hV, hpV, hVlip⟩ :=
-      Manifold.exists_open_lipschitzOnWith_extChartAt_tangentSpace (I := I) p one_lt_two
-    let L := T.continuousLinearMapAt ℝ p
-    have hchartLip : LipschitzOnWith (‖L‖₊ * 2) (extChartAt I p) V := by
-      simpa only [Function.comp_def, L, T, Trivialization.continuousLinearMapAt_symmL _
-        (FiberBundle.mem_baseSet_trivializationAt' p)] using
-        L.lipschitzWith.comp_lipschitzOnWith hVlip
+    obtain ⟨V, hV, hpV, C, hchartLip⟩ := Manifold.exists_open_lipschitzOnWith_extChartAt (I := I) p
     let U := O ∩ f ⁻¹' (V ∩ (extChartAt I p).source)
     have hUopen : IsOpen U :=
       hf.continuousOn.isOpen_inter_preimage hO (hV.inter (isOpen_extChartAt_source p))

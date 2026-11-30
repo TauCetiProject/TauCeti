@@ -349,15 +349,12 @@ for the induced extended Riemannian distance. -/
 theorem exists_open_lipschitzOnWith_extChartAt [IsRiemannianManifold I M]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (x : M) :
     ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ ∃ C : ℝ≥0, LipschitzOnWith C (extChartAt I x) U := by
-  obtain ⟨U, hU, hxU, h⟩ := exists_open_enorm_apply_extChartAt_sub_le (I := I) (F := E) x one_lt_two
-  let ℓ : TangentSpace I x →L[ℝ] E :=
-    (trivializationAt E (fun x : M ↦ TangentSpace I x) x).continuousLinearMapAt ℝ x
-  have hℓ (v : E) : ℓ v = v := continuousLinearMapAt_trivializationAt_self (I := I) x v
-  refine ⟨U, hU, hxU, 2 * ‖ℓ‖₊, fun y hy z hz ↦ ?_⟩
-  rw [edist_comm, eDist_eq_eNorm_sub]
-  have hb := h y hy z hz ℓ
-  rw [hℓ] at hb
-  simpa [eNorm_eq_nnNorm] using hb
+  obtain ⟨U, hU, hxU, h⟩ :=
+    exists_open_lipschitzOnWith_extChartAt_tangentSpace (I := I) x one_lt_two
+  let L := (trivializationAt E (fun z : M ↦ TangentSpace I z) x).continuousLinearMapAt ℝ x
+  refine ⟨U, hU, hxU, ‖L‖₊ * 2, ?_⟩
+  simpa only [Function.comp_def, L, Trivialization.continuousLinearMapAt_symmL _
+    (FiberBundle.mem_baseSet_trivializationAt' x)] using L.lipschitzWith.comp_lipschitzOnWith h
 
 /-- An extended chart is locally Lipschitz on its source for the extended Riemannian distance.
 This holds for any model with corners, including at boundary and corner points of the manifold,
@@ -369,21 +366,15 @@ theorem locallyLipschitzOn_extChartAt [IsRiemannianManifold I M]
   obtain ⟨U, hU, hqU, K, hK⟩ := exists_open_lipschitzOnWith_extChartAt (I := I) q
   let c := extChartAt I q
   let e := extChartAt I x ∘ c.symm
-  have hsource : c q ∈ (c.symm ≫ extChartAt I x).source := by
-    rw [PartialEquiv.trans_source, PartialEquiv.symm_source]
-    exact ⟨c.map_source (mem_extChartAt_source q),
-      by simpa only [c, mem_preimage, extChartAt_to_inv] using hq⟩
   have he : ContDiffWithinAt ℝ 1 e (range I) (c q) :=
-    contDiffWithinAt_ext_coord_change x q hsource
+    contDiffWithinAt_ext_coord_change x q (c.mem_symm_trans_source (mem_extChartAt_source q) hq)
   obtain ⟨L, W, hW, hL⟩ := he.exists_lipschitzOnWith I.convex_range
-  obtain ⟨P, hP, hPW⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hW
-  let V := (U ∩ c ⁻¹' P) ∩ c.source
+  let V := (U ∩ c ⁻¹' W) ∩ c.source
   have hV : V ∈ 𝓝 q :=
     inter_mem (inter_mem (hU.mem_nhds hqU)
-      ((continuousAt_extChartAt (I := I) q).preimage_mem_nhds hP))
+      (extChartAt_preimage_mem_nhds_of_mem_nhdsWithin (mem_extChartAt_source q) hW))
       ((isOpen_extChartAt_source q).mem_nhds (mem_extChartAt_source q))
-  have hmap : MapsTo c V W := fun y hy ↦
-    hPW ⟨hy.1.2, extChartAt_target_subset_range q (c.map_source hy.2)⟩
+  have hmap : MapsTo c V W := fun _ hy ↦ hy.1.2
   refine ⟨L * K, V, mem_nhdsWithin_of_mem_nhds hV, fun a ha b hb ↦ ?_⟩
   have hK' : LipschitzOnWith K c V := hK.mono fun _ hz ↦ hz.1.1
   have h := hL.comp hK' hmap ha hb
