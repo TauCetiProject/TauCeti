@@ -19,6 +19,7 @@ import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Invariance
+import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
@@ -79,6 +80,8 @@ of `T`.
   `G_ν` is `𝔤_ν`**, transported to left-invariant derivations by evaluation at the identity.
 * `TauCeti.Lie.finrank_lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation`: in particular
   the Lie algebra of `G_ν` has the dimension of `𝔤_ν`.
+* `Module.Dual.lieAnnihilator_eq_top_of_mem_invariants`: a label fixed by the coadjoint action has
+  `𝔤_ν = 𝔤`.
 * `TauCeti.Lie.stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation`: for an
   invariant form `B` with trivial left radical, `G_(B μ)` is the adjoint stabilizer of `μ`.
 * `TauCeti.Lie.stabilizer_coadjointRepresentation_eq_centralizer_closedOneParameterSubgroup`:
@@ -371,3 +374,28 @@ theorem mem_lieAnnihilatorSubrepresentation_iff {ν : Module.Dual 𝕜 (GroupLie
 end Invariance
 
 end TauCeti.Lie
+
+/-! ### Fixed labels -/
+
+namespace Module.Dual
+
+open TauCeti TauCeti.Lie
+open scoped Manifold ContDiff
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {ν : Module.Dual ℝ (GroupLieAlgebra I G)}
+
+/-- **A label fixed by the coadjoint action is infinitesimally central**: if `Ad*_g ν = ν` for
+every `g ∈ G`, the infinitesimal stabilizer `𝔤_ν` is all of `𝔤`. -/
+theorem lieAnnihilator_eq_top_of_mem_invariants
+    (hν : ν ∈ (coadjointRepresentation ℝ I G).invariants) :
+    lieAnnihilator ℝ (GroupLieAlgebra I G) ν = ⊤ := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  exact eq_top_iff.2 fun ξ _ ↦ mulInvariantExp_smul_mem_stabilizer_coadjointRepresentation_iff.1
+    fun _ ↦ Representation.stabilizer_eq_top_iff_mem_invariants.2 hν ▸ Subgroup.mem_top _
+
+end Module.Dual
