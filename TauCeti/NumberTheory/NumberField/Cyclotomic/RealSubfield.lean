@@ -9,14 +9,17 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Data.ZMod.Units
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.RingTheory.ZMod.UnitsTwoPow
 
 /-!
-# Real cyclotomic subfields and odd-order Frobenius
+# Real cyclotomic subfields and short signed Frobenius orbits
 
 Inside a cyclotomic field of level `N`, the real subfield of level `m ∣ N` is fixed by the
 units reducing to `±1` modulo `m`. At a dyadic level `m`, the corresponding quotient of units
-is a `2`-group. Thus if an intermediate field contains this real subfield, an odd-order signed
-Frobenius in the intermediate field forces the prime to be `±1` modulo `m`.
+is a `2`-group. Thus if an intermediate field contains the real subfield of level
+`2 ^ (n + k + 2)`, a signed Frobenius whose order on the intermediate field is not divisible by
+`2 ^ (k + 1)` forces the prime to be `±1` modulo `2 ^ (n + 2)`. The odd-order statements are the
+case `k = 0`.
 
 The construction uses Mathlib's `IsCyclotomicExtension.Rat.galEquivZMod_restrictNormal_apply`
 and the description of the maximal real subfield by `ζ ↦ ζ⁻¹` in
@@ -130,37 +133,62 @@ theorem unitsMap_pow_orderOf_restrictNormal_mem_zpowers_neg_one (h : m ∣ N)
   simpa only [Subgroup.mem_zpowers_neg_one_iff, map_pow] using
     (realCyclotomicSubfield_le_iff h E).mp hE _ hfix
 
+/-- If `E` contains the real cyclotomic subfield of level `2 ^ (n + k + 2)` and the order of `σ`
+on `E` is not divisible by `2 ^ (k + 1)`, for instance because it is less than `2 ^ (k + 1)`,
+then the exponent of `σ` is a sign modulo `2 ^ (n + 2)`. -/
+theorem unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_restrictNormal {n k : ℕ}
+    (h : 2 ^ (n + k + 2) ∣ N) (E : IntermediateField ℚ L) [Normal ℚ E]
+    (hE : realCyclotomicSubfield h ≤ E) (σ : Gal(L/ℚ))
+    (hord : ¬ 2 ^ (k + 1) ∣ orderOf (σ.restrictNormal E)) :
+    ZMod.unitsMap ((pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)).trans h)
+        (galEquivZMod N L σ) = 1 ∨
+      ZMod.unitsMap ((pow_dvd_pow 2 (by omega : n + 2 ≤ n + k + 2)).trans h)
+        (galEquivZMod N L σ) = -1 := by
+  have hsign := TauCeti.ZMod.unitsMap_eq_one_or_neg_one_of_pow_mem_zpowers_neg_one _ hord
+    (unitsMap_pow_orderOf_restrictNormal_mem_zpowers_neg_one h E hE σ)
+  rwa [← MonoidHom.comp_apply, ZMod.unitsMap_comp] at hsign
+
 /-- An automorphism that has odd order on `E` has exponent `±1` modulo the dyadic level of
-any real cyclotomic subfield contained in `E`. -/
+any real cyclotomic subfield contained in `E`. This is the case `k = 0` of
+`unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_restrictNormal`; modulo `2` the only unit
+is `1`. -/
 theorem unitsMap_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n : ℕ} (h : 2 ^ (n + 1) ∣ N)
     (E : IntermediateField ℚ L) [Normal ℚ E] (hE : realCyclotomicSubfield h ≤ E)
     (σ : Gal(L/ℚ)) (hodd : Odd (orderOf (σ.restrictNormal E))) :
     ZMod.unitsMap h (galEquivZMod N L σ) = 1 ∨ ZMod.unitsMap h (galEquivZMod N L σ) = -1 := by
-  let r := orderOf (σ.restrictNormal E)
-  let u := ZMod.unitsMap h (galEquivZMod N L σ)
-  have hu : u ^ r ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 1)))ˣ) :=
-    unitsMap_pow_orderOf_restrictNormal_mem_zpowers_neg_one h E hE σ
-  have hord : orderOf u ∣ 2 ^ n := by
-    simpa only [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient, Nat.totient_prime_pow_succ
-      Nat.prime_two, Nat.reduceSub, mul_one] using orderOf_dvd_natCard u
-  -- Taking the odd power is invertible on the dyadic units.
-  obtain ⟨k, hk⟩ := exists_pow_eq_self_of_coprime
-    ((hodd.coprime_two_right.pow_right n).coprime_dvd_right hord)
-  have hus : u ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 1)))ˣ) := hk ▸ Subgroup.pow_mem _ hu k
-  exact Subgroup.mem_zpowers_neg_one_iff.mp hus
+  rcases n with _ | n
+  · generalize ZMod.unitsMap h (galEquivZMod N L σ) = u
+    revert u
+    decide
+  · exact unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_restrictNormal (k := 0) h E hE σ
+      (by rwa [zero_add, pow_one, ← even_iff_two_dvd, Nat.not_even_iff_odd])
 
-/-- If the Artin image of `-p` in `E` has odd order and `E` contains the real subfield of level
-`2 ^ (n + 2)`, then `p` is `±1` at that level. For a prime `p` coprime to `N`, this Artin image is
-complex conjugation times arithmetic Frobenius. -/
-theorem natCast_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n p : ℕ} (h : 2 ^ (n + 2) ∣ N)
-    (hp : p.Coprime N) (E : IntermediateField ℚ L) [Normal ℚ E]
-    (hE : realCyclotomicSubfield h ≤ E)
-    (hodd : Odd (orderOf (((galEquivZMod N L).symm (-ZMod.unitOfCoprime p hp)).restrictNormal E))) :
+/-- If the order of the Artin image of `-p` on `E` is not divisible by `2 ^ (k + 1)` (for instance,
+it is less than `2 ^ (k + 1)`) and `E` contains the real cyclotomic subfield of level
+`2 ^ (n + k + 2)`, then `p ≡ ±1` modulo `2 ^ (n + 2)`. For a prime coprime to `N`, this order is
+the signed Frobenius orbit length on `Gal(E/ℚ)`, and the Artin image of `-p` is complex
+conjugation times arithmetic Frobenius. -/
+theorem natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_restrictNormal {n k p : ℕ}
+    (h : 2 ^ (n + k + 2) ∣ N) (hp : p.Coprime N)
+    (E : IntermediateField ℚ L) [Normal ℚ E] (hE : realCyclotomicSubfield h ≤ E)
+    (hord : ¬ 2 ^ (k + 1) ∣
+      orderOf (((galEquivZMod N L).symm (-ZMod.unitOfCoprime p hp)).restrictNormal E)) :
     (p : ZMod (2 ^ (n + 2))) = 1 ∨ (p : ZMod (2 ^ (n + 2))) = -1 := by
-  have hs := unitsMap_eq_one_or_neg_one_of_odd_orderOf_restrictNormal h E hE _ hodd
+  have hs := unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_restrictNormal h E hE _ hord
   rw [MulEquiv.apply_symm_apply, ZMod.unitsMap_neg, ZMod.unitsMap_unitOfCoprime, Units.ext_iff,
     Units.ext_iff] at hs
   simpa only [Units.val_neg, ZMod.coe_unitOfCoprime, Units.val_one, neg_eq_iff_eq_neg, neg_neg,
     or_comm] using hs
+
+/-- If the Artin image of `-p` in `E` has odd order and `E` contains the real subfield of level
+`2 ^ (n + 2)`, then `p` is `±1` at that level. This is the case `k = 0` of
+`natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_restrictNormal`. -/
+theorem natCast_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n p : ℕ} (h : 2 ^ (n + 2) ∣ N)
+    (hp : p.Coprime N) (E : IntermediateField ℚ L) [Normal ℚ E]
+    (hE : realCyclotomicSubfield h ≤ E)
+    (hodd : Odd (orderOf (((galEquivZMod N L).symm (-ZMod.unitOfCoprime p hp)).restrictNormal E))) :
+    (p : ZMod (2 ^ (n + 2))) = 1 ∨ (p : ZMod (2 ^ (n + 2))) = -1 :=
+  natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_restrictNormal (k := 0) h hp E hE
+    (by rwa [zero_add, pow_one, ← even_iff_two_dvd, Nat.not_even_iff_odd])
 
 end TauCeti.IsCyclotomicExtension.Rat
