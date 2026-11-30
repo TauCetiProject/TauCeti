@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.Analysis.Normed.Ring.Lemmas
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 
 import Mathlib.Algebra.Order.Archimedean.Basic
@@ -53,6 +54,8 @@ units of a nonarchimedean local field, is seen to be trivial on one of them.
   trivial on every subgroup contained in a suitable neighbourhood of `1`.
 * `ContinuousMonoidHom.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace`: a continuous
   homomorphism from a profinite group into `Aˣ` has open kernel.
+* `ContinuousMonoidHom.isOfFinOrder_apply_of_compactSpace_of_totallyDisconnectedSpace`: the
+  values of a continuous homomorphism from a profinite group into `A` have finite order.
 -/
 
 public section
@@ -134,5 +137,21 @@ theorem isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
   obtain ⟨U, hUN, hU, h1U⟩ := mem_nhds_iff.mp hN
   obtain ⟨H, hH⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hU h1U
   exact Subgroup.isOpen_mono (hNker H.toSubgroup (hH.trans hUN)) H.isOpen
+
+/-- **Values of a continuous homomorphism from a profinite group to a normed ring have finite
+order** when the norm is homogeneous under integer scalar multiplication, as in `ℂ`. Such a
+homomorphism is trivial on an open subgroup, which has finite index. -/
+theorem isOfFinOrder_apply_of_compactSpace_of_totallyDisconnectedSpace
+    [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G] (f : G →ₜ* A) (g : G) :
+    IsOfFinOrder (f g) := by
+  let χ : G →ₜ* Aˣ := ⟨(f : G →* A).toHomUnits, .of_coeHom_comp f.continuous⟩
+  obtain ⟨N, hN, hNker⟩ := χ.exists_mem_nhds_one_forall_le_ker
+  obtain ⟨U, hUN, hU, h1U⟩ := mem_nhds_iff.mp hN
+  obtain ⟨H, hH⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hU h1U
+  have : H.toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have hg := hNker H.toSubgroup (hH.trans hUN) (H.toSubgroup.pow_index_mem g)
+  rw [MonoidHom.mem_ker, map_pow, Units.ext_iff, Units.val_pow_eq_pow_val] at hg
+  exact isOfFinOrder_iff_pow_eq_one.2
+    ⟨H.toSubgroup.index, Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero, hg⟩
 
 end ContinuousMonoidHom

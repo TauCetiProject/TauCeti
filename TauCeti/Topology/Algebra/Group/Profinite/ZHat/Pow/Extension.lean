@@ -10,7 +10,6 @@ public import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
 import TauCeti.Analysis.Normed.Field.UnitSphere
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
-import Mathlib.Topology.Algebra.ClopenNhdofOne
 import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -34,10 +33,10 @@ Every element of finite order of a Hausdorff monoid extends
   has finite order (`ContinuousMonoidHom.isOfFinOrder_apply_of_compactSpace`). In particular an
   element of infinite order, such as `1 + ℓ` in a discrete group, never extends.
 * **Normed rings without small subgroups.** In a normed ring whose norm is homogeneous under
-  integer scalars, such as `ℂ`, a continuous homomorphism `ψ : ℤ̂ → A` maps an open subgroup of
-  `ℤ̂` into the ball of radius `1 / 2` around `1`, which contains no nontrivial subgroup
-  (`TauCeti.eq_one_of_forall_norm_pow_sub_one_le`). That open subgroup has finite index `m`, so
-  `ψ(gen) ^ m = 1`. Hence in `ℂ`, `n ↦ α ^ n` extends exactly when `α` is a root of unity.
+  integer scalars, such as `ℂ`, every value of a continuous homomorphism from a profinite group
+  such as `ℤ̂` has finite order
+  (`ContinuousMonoidHom.isOfFinOrder_apply_of_compactSpace_of_totallyDisconnectedSpace`). Hence in
+  `ℂ`, `n ↦ α ^ n` extends exactly when `α` is a root of unity.
 
 ## Main results
 
@@ -75,7 +74,8 @@ theorem exists_hom_gen_of_isOfFinOrder {M : Type v} [Monoid M] [TopologicalSpace
   refine ⟨(val.comp (ContinuousMonoidHom.subgroupSubtype _)).comp
     (lift ⟨ha.unit, Subgroup.mem_zpowers _⟩), ?_⟩
   simp only [ContinuousMonoidHom.comp_toFun, lift_gen, ContinuousMonoidHom.subgroupSubtype_apply]
-  rfl
+  -- `val` applies `Units.val`, and the underlying element of `ha.unit` is `a`.
+  exact ha.val_unit
 
 section NormedDivisionRing
 
@@ -109,30 +109,14 @@ section NormedRing
 
 variable {A : Type v} [NormedRing A] [NormSMulClass ℤ A]
 
-/-- **Values of continuous homomorphisms `ℤ̂ → A` have finite order** in a normed ring whose norm
-is homogeneous under integer scalars, such as `ℂ`: `ψ` maps an open subgroup of finite index `m`
-into the ball of radius `1 / 2` around `1`, which contains no nontrivial subgroup, so
-`ψ(gen) ^ m = 1`. -/
-theorem isOfFinOrder_of_exists_hom_gen {a : A} (h : ∃ ψ : zHat.{u} →ₜ* A, ψ gen = a) :
-    IsOfFinOrder a := by
-  obtain ⟨ψ, rfl⟩ := h
-  have hU : IsOpen ((fun x ↦ ‖ψ x - 1‖) ⁻¹' Set.Iio (1 / 2)) :=
-    isOpen_Iio.preimage (by fun_prop)
-  obtain ⟨H, hH⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hU (by simp)
-  have : H.toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  refine isOfFinOrder_iff_pow_eq_one.2 ⟨H.toSubgroup.index,
-    Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero, ?_⟩
-  rw [← map_pow]
-  refine eq_one_of_forall_norm_pow_sub_one_le one_half_lt_one fun n ↦ ?_
-  rw [← map_pow]
-  exact (hH (H.toSubgroup.pow_mem (H.toSubgroup.pow_index_mem gen) n)).le
-
 /-- **Extension to `ℤ̂` in a normed ring.** In a normed ring whose norm is homogeneous under
 integer scalars, such as `ℂ`, `n ↦ a ^ n` extends to a continuous homomorphism `ℤ̂ → A` exactly
 when `a` has finite order; in `ℂ`, when `a` is a root of unity. -/
 theorem exists_hom_gen_iff_isOfFinOrder_of_normSMulClass (a : A) :
     (∃ ψ : zHat.{u} →ₜ* A, ψ gen = a) ↔ IsOfFinOrder a :=
-  ⟨isOfFinOrder_of_exists_hom_gen, exists_hom_gen_of_isOfFinOrder⟩
+  ⟨fun ⟨ψ, hψ⟩ ↦ hψ ▸
+    ψ.isOfFinOrder_apply_of_compactSpace_of_totallyDisconnectedSpace gen,
+    exists_hom_gen_of_isOfFinOrder⟩
 
 end NormedRing
 
