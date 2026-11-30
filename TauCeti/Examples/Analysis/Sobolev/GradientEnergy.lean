@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+public import TauCeti.Analysis.Calculus.Morse.Linearization
+public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.Analysis.Calculus.FDeriv.Hessian.Energy
 
 /-!
 # The solenoidal gradient-energy identity fails for gradient fields
@@ -21,13 +24,13 @@ compactly supported `C²` function `φ`, whose derivative is the Hessian `D²φ`
   (`ContDiffAt.isSelfAdjoint_hessianOperator`);
 * the left side `‖D²φ‖²_{L²}` is positive when `E` has positive dimension and `μ` is positive on
   open sets and finite on compact sets
-  (`TauCeti.integral_sq_hilbertSchmidtNorm_hessianOperator_pos`). For an additive Haar measure it
+  (`ContDiff.integral_sq_hilbertSchmidtNorm_hessianOperator_pos`). For an additive Haar measure it
   equals `‖Δφ‖²_{L²}`
-  (`TauCeti.integral_sq_hilbertSchmidtNorm_hessianOperator_eq_integral_laplacian_sq`).
+  (`ContDiff.integral_sq_hilbertSchmidtNorm_hessianOperator_eq_integral_laplacian_sq`).
 
-Hence `integral_sq_hilbertSchmidtNorm_hessianOperator_ne_sub_adjoint_div_two`: the identity fails
-for every such `φ`, and `exists_integral_sq_hilbertSchmidtNorm_hessianOperator_ne` exhibits one, a
-smooth bump function.
+Hence `ContDiff.integral_sq_hilbertSchmidtNorm_hessianOperator_ne_sub_adjoint_div_two`: the
+identity fails for every such `φ`, and `exists_integral_sq_hilbertSchmidtNorm_hessianOperator_ne`
+exhibits one, a smooth bump function.
 -/
 
 public section
@@ -45,15 +48,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 a measure `μ` positive on open sets and finite on compact sets, every nonzero compactly supported
 `C²` function `φ` has `∫ ‖D²φ‖_HS² dμ ≠ ½ ∫ ‖D²φ - (D²φ)†‖_HS² dμ`, with pointwise
 Hilbert–Schmidt norms: the right side vanishes and the left side is positive. -/
-theorem integral_sq_hilbertSchmidtNorm_hessianOperator_ne_sub_adjoint_div_two
+theorem _root_.ContDiff.integral_sq_hilbertSchmidtNorm_hessianOperator_ne_sub_adjoint_div_two
     (hφ : ContDiff ℝ 2 φ) (hc : HasCompactSupport φ) (hne : φ ≠ 0) :
     ∫ x, (hessianOperator φ x).hilbertSchmidtNorm ^ 2 ∂μ ≠
       (∫ x, (hessianOperator φ x - adjoint (hessianOperator φ x)).hilbertSchmidtNorm ^ 2 ∂μ) /
         2 := by
-  simp only [fun x ↦ (hφ.contDiffAt (x := x)).isSelfAdjoint_hessianOperator.adjoint_eq, sub_self,
-    hilbertSchmidtNorm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-    integral_zero, zero_div]
-  exact (integral_sq_hilbertSchmidtNorm_hessianOperator_pos hφ hc hne).ne'
+  simpa [fun x ↦ (hφ.contDiffAt (x := x)).isSelfAdjoint_hessianOperator.adjoint_eq] using
+    (hφ.integral_sq_hilbertSchmidtNorm_hessianOperator_pos hc hne).ne'
 
 /-- A concrete gradient field violating the solenoidal identity: on a space of positive dimension,
 with a measure `μ` positive on open sets and finite on compact sets, a smooth bump function `φ` has
@@ -68,7 +69,7 @@ theorem exists_integral_sq_hilbertSchmidtNorm_hessianOperator_ne :
     simpa [f.one_of_mem_closedBall (Metric.mem_closedBall_self zero_le_one)] using
       congrFun h 0
   exact ⟨f, f.contDiff, f.hasCompactSupport,
-    integral_sq_hilbertSchmidtNorm_hessianOperator_ne_sub_adjoint_div_two
-      f.contDiff f.hasCompactSupport hne⟩
+    f.contDiff.integral_sq_hilbertSchmidtNorm_hessianOperator_ne_sub_adjoint_div_two
+      f.hasCompactSupport hne⟩
 
 end TauCeti.Examples.GradientEnergy

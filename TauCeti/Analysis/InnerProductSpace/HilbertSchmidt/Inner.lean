@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
-public import Mathlib.Analysis.InnerProductSpace.Trace
 
 /-!
 # The Hilbert–Schmidt inner product
@@ -40,8 +39,6 @@ the diagonal it is the square of the Frobenius seminorm
   `ContinuousLinearMap.hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm`: `⟪A, A⟫_HS = ‖A‖_F²`
   and `⟪A, A⟫_HS = ‖A‖_HS²`.
 * `ContinuousLinearMap.hilbertSchmidtInner_adjoint_right`: `⟪A, B†⟫_HS = tr (B ∘ A)`.
-* `ContinuousLinearMap.sq_hilbertSchmidtNorm_sub_adjoint`:
-  `‖A - A†‖_HS² = 2 ‖A‖_HS² - 2 Re tr (A²)`, over `ℝ` or `ℂ`.
 * `ContinuousLinearMap.hilbertSchmidtInner_self_nonneg` and
   `ContinuousLinearMap.hilbertSchmidtInner_self_eq_zero_iff`: positive definiteness.
 -/
@@ -171,9 +168,7 @@ theorem hilbertSchmidtInner_self_eq_sq_frobenius (A : W →L[ℝ] V) :
 `⟪A, A⟫_HS = ‖A‖_HS²`. -/
 theorem hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm (A : W →L[ℝ] V) :
     A.hilbertSchmidtInner A = A.hilbertSchmidtNorm ^ 2 := by
-  let b := (stdOrthonormalBasis ℝ W).toHilbertBasis
-  rw [A.sq_hilbertSchmidtNorm b, A.hilbertSchmidtEnergy_eq_ofReal_sq_frobenius b,
-    ENNReal.toReal_ofReal (sq_nonneg _), hilbertSchmidtInner_self_eq_sq_frobenius]
+  rw [hilbertSchmidtInner_self_eq_sq_frobenius, hilbertSchmidtNorm_eq_frobenius]
 
 /-- The Hilbert–Schmidt inner product is nonnegative on the diagonal. -/
 theorem hilbertSchmidtInner_self_nonneg (A : W →L[ℝ] V) : 0 ≤ A.hilbertSchmidtInner A := by
@@ -207,31 +202,5 @@ theorem hilbertSchmidtInner_adjoint_right (A : W →L[ℝ] V) (B : V →L[ℝ] W
   rw [adjoint_inner_right, real_inner_comm, coe_coe, comp_apply]
 
 end Adjoint
-
-section RCLike
-
-open TauCeti.UnitarilyInvariantSeminorm
-
-variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [InnerProductSpace 𝕜 X]
-  [FiniteDimensional 𝕜 X] [CompleteSpace X]
-
-/-- **The antisymmetric part of an operator.** For `A` on a finite-dimensional inner product space
-over `𝕜 = ℝ` or `ℂ`, `‖A - A†‖_HS² = 2 ‖A‖_HS² - 2 Re tr (A²)`. -/
-theorem sq_hilbertSchmidtNorm_sub_adjoint (A : X →L[𝕜] X) :
-    (A - adjoint A).hilbertSchmidtNorm ^ 2 =
-      2 * A.hilbertSchmidtNorm ^ 2 - 2 * RCLike.re (LinearMap.trace 𝕜 X (A ∘L A).toLinearMap) := by
-  -- On a finite-dimensional space the squared Hilbert–Schmidt norm is the squared Frobenius
-  -- seminorm, which expands along `A - A† = -A† + A`.
-  have hF (T : X →L[𝕜] X) : T.hilbertSchmidtNorm ^ 2 = frobenius 𝕜 X X T.toLinearMap ^ 2 := by
-    rw [sq_hilbertSchmidtNorm_eq_sum _ (stdOrthonormalBasis 𝕜 X), sq_frobenius_apply
-      (stdOrthonormalBasis 𝕜 X)]
-    simp only [coe_coe]
-  rw [hF, hF, sub_eq_neg_add, toLinearMap_add, toLinearMap_neg, ← adjoint_toLinearMap,
-    sq_frobenius_add]
-  simp only [map_neg_eq_map, frobenius_adjoint, map_neg, LinearMap.adjoint_adjoint,
-    LinearMap.neg_comp, toLinearMap_comp]
-  ring
-
-end RCLike
 
 end ContinuousLinearMap
