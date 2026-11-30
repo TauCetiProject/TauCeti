@@ -79,8 +79,8 @@ edge `(0, 2)` probability `0`. -/
 theorem torusMeasure_two_half_zero_slope :
     (torusMeasure 2 (1 / 2) 0).real {ω | ω ⟨0, 0⟩ = true} = 1 / 2 ∧
       (torusMeasure 2 (1 / 2) 0).real {ω | ω ⟨0, 1⟩ = true} = 0 := by
-  rw [torusMeasure_two_half_zero, torusHeightMeasure_real_edge_zero (by norm_num) (by norm_num)
-    (by norm_num), torusHeightMeasure_real_edge_one (by norm_num) (by norm_num) (by norm_num)]
+  rw [torusMeasure_two_half_zero, torusHeightMeasure_real_edge_fst (by norm_num) (by norm_num)
+    (by norm_num), torusHeightMeasure_real_edge_snd (by norm_num) (by norm_num) (by norm_num)]
   norm_num
 
 end TauCeti.Examples.LozengeTorusMeasureChecks

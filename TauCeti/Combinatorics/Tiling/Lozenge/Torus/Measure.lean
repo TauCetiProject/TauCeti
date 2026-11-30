@@ -51,7 +51,7 @@ slope of `μ^{(a,b)}_{n₁,n₂}`.
   has mass the reciprocal of their number.
 * `TauCeti.instVAddInvariantMeasureTorusHeightMeasure`,
   `TauCeti.instVAddInvariantMeasureTorusMeasure`: they are invariant under all of `ℤ²`.
-* `TauCeti.torusHeightMeasure_real_edge_zero`, `TauCeti.torusHeightMeasure_real_edge_one`: the
+* `TauCeti.torusHeightMeasure_real_edge_fst`, `TauCeti.torusHeightMeasure_real_edge_snd`: the
   edges `(0, 1)` and `(0, 2)` have probabilities `a / n₁` and `b / n₂`.
 
 ## References
@@ -182,7 +182,7 @@ private theorem torusHeightMeasure_real_eq_div (hn₁ : 0 < n₁) (hn₂ : 0 < n
 
 /-- **The first slope coordinate of `μ^{(a,b)}_{n₁,n₂}`**: the edge `(0, 1)` of direction `e₁` at
 the origin has probability `a / n₁`. -/
-theorem torusHeightMeasure_real_edge_zero (hn₁ : 0 < n₁) (hn₂ : 0 < n₂)
+theorem torusHeightMeasure_real_edge_fst (hn₁ : 0 < n₁) (hn₂ : 0 < n₂)
     (hab : n₂ * a + n₁ * b ≤ n₁ * n₂) :
     (torusHeightMeasure n₁ n₂ a b).real {ω | ω ⟨0, 0⟩ = true} = a / n₁ :=
   torusHeightMeasure_real_eq_div hn₁ hn₂ hab hn₁ _ (fun x => ((x : ℤ), 0)) fun ω hω => by
@@ -190,7 +190,7 @@ theorem torusHeightMeasure_real_edge_zero (hn₁ : 0 < n₁) (hn₂ : 0 < n₂)
 
 /-- **The second slope coordinate of `μ^{(a,b)}_{n₁,n₂}`**: the edge `(0, 2)` of direction `e₂` at
 the origin has probability `b / n₂`. -/
-theorem torusHeightMeasure_real_edge_one (hn₁ : 0 < n₁) (hn₂ : 0 < n₂)
+theorem torusHeightMeasure_real_edge_snd (hn₁ : 0 < n₁) (hn₂ : 0 < n₂)
     (hab : n₂ * a + n₁ * b ≤ n₁ * n₂) :
     (torusHeightMeasure n₁ n₂ a b).real {ω | ω ⟨0, 1⟩ = true} = b / n₂ :=
   torusHeightMeasure_real_eq_div hn₁ hn₂ hab hn₂ _ (fun y => (0, (y : ℤ))) fun ω hω => by
