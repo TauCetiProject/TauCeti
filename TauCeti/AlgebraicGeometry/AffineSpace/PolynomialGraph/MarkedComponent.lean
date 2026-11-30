@@ -12,11 +12,9 @@ public import TauCeti.AlgebraicGeometry.AffineSpace.Line
 public import TauCeti.AlgebraicGeometry.AffineSpace.PolynomialGraph.Basic
 public import TauCeti.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
-import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 
 /-!
 # The marked component of a Kronecker graph pulled back along a chart
@@ -32,8 +30,8 @@ structure; it is affine when `V` is. Write `j` for its inclusion into `W`, and `
 `q = pr_{Spec k[T]} ∘ j`, and `c` for the lift of `w`, so that `g ∘ c = y` and `q ∘ c = 0`.
 
 When `π` is étale (an *étale chart*), `q` is étale, so the marked component is smooth of relative
-dimension one over `Spec k`, with `c` a section of its structure morphism, and it is integral,
-being connected with regular local rings. If `π` maps the complement of `U ⊆ V` into a
+dimension one over `Spec k`, with `c` a section of its structure morphism, and it is
+geometrically integral over `Spec k` (hence integral). If `π` maps the complement of `U ⊆ V` into a
 hypersurface `V(h)` whose pullback `φ(h)` along `a_B` is nonzero, the principal open `D(φ(h))` of
 the line pulls back into `g⁻¹(U)` (this step holds over any commutative ring), and `g⁻¹(U)` is a
 nonempty dense open subset of the marked component, although `y` itself may lie outside `U`.
@@ -52,9 +50,9 @@ pulls the graph `T ↦ (T, T²)` back to `z² = (T + 1)²`, two disjoint copies 
 
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_markedComponent`: for an étale chart the
   marked component is smooth of relative dimension one over `Spec k`.
-* `AlgebraicGeometry.Scheme.Hom.isIntegral_markedComponent`: for an étale chart it is integral.
 * `AlgebraicGeometry.Scheme.Hom.geometricallyIntegral_markedComponent`: for an étale chart it is
   geometrically integral over `Spec k`.
+* `AlgebraicGeometry.Scheme.Hom.isIntegral_markedComponent`: for an étale chart it is integral.
 * `AlgebraicGeometry.Scheme.Hom.preimage_snd_basicOpen_subset_preimage_fst`: the principal open
   `D(φ(h))` pulls back into the preimage of `U`.
 * `AlgebraicGeometry.Scheme.Hom.nonempty_preimage_markedComponent`: for a universally open chart,
@@ -69,8 +67,6 @@ pulls the graph `T ↦ (T, T²)` back to `z² = (T + 1)²`, two disjoint copies 
 * M. Kisin and R. Zhou, *Independence of ℓ for Frobenius conjugacy classes attached to abelian
   varieties*, arXiv:2103.09945v2, proofs of Corollary 5.2.7 and Proposition 5.3.5, where a curve
   through a rational point of a smooth chart meeting a dense open set is needed.
-* The Stacks Project, Lemma 33.25.4 (056T) and Properties, Lemma 28.7.7 (033N), for the
-  integrality of a connected scheme smooth over a field.
 -/
 
 public section
@@ -229,17 +225,6 @@ theorem nonempty_preimage_markedComponent [UniversallyOpen π] {h : MvPolynomial
 
 variable [Etale π]
 
-/-- The marked component of an étale chart is integral: it is connected, locally
-Noetherian, and smooth over `k`, hence has regular local rings. -/
-instance isIntegral_markedComponent : IsIntegral (π.markedComponent hB y hy).toScheme :=
-  have := SmoothOfRelativeDimension.smooth 1 ((π.markedComponent hB y hy).ι ≫ pullback.snd _ _ ≫
-    Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k))))
-  have : ∀ x, IsRegularLocalRing ((π.markedComponent hB y hy).toScheme.presheaf.stalk x) :=
-    TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_of_smooth
-      ((π.markedComponent hB y hy).ι ≫ pullback.snd _ _ ≫
-        Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k))))
-  TauCeti.AlgebraicGeometry.isIntegral_of_connected_of_isRegularLocalRing_stalk _
-
 /-- The marked component of an étale chart is geometrically integral over `Spec k`, being
 connected, smooth over `k`, and equipped with a rational point. -/
 instance geometricallyIntegral_markedComponent :
@@ -249,6 +234,12 @@ instance geometricallyIntegral_markedComponent :
     Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k))))
   TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section
     (π.markedComponentPoint_comp_SpecMap_algebraMap hB y hy)
+
+/-- The marked component of an étale chart is integral, being geometrically integral over
+`Spec k`. -/
+instance isIntegral_markedComponent : IsIntegral (π.markedComponent hB y hy).toScheme :=
+  GeometricallyIntegral.isIntegral_of_subsingleton ((π.markedComponent hB y hy).ι ≫
+    pullback.snd _ _ ≫ Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k))))
 
 /-- If the étale chart `π` maps the complement of an open `U` into a hypersurface
 `V(h)` with `φ(h) ≠ 0`, `φ` the base-`B` Kronecker substitution, then the preimage of `U` is a
