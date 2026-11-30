@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.CrossedProduct.Full
 public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Discrete
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
-import TauCeti.Analysis.CStarAlgebra.Representation.GNS
+import TauCeti.Analysis.CStarAlgebra.Action.CrossedProduct.Universal
 
 /-!
 # Full crossed products by discrete groups
@@ -26,10 +26,10 @@ implement the action, `u_g a = α_g(a) u_g` (`FullCrossedProduct.groupUnitary_mu
 **Universal property.** A covariant pair `(ρ, u)` in a unital C⋆-algebra `B`, a unital
 ⋆-homomorphism `ρ : A → B` and a homomorphism `u : G → unitary B` with `u_g ρ(a) = ρ(α_g a) u_g`
 (`FullCrossedProduct.CovariantPair`), integrates to the unique unital ⋆-homomorphism
-`A ⋊_α G → B` restricting to `ρ` and `u` (`FullCrossedProduct.liftCovariant`). It acts by
-`f ↦ ∑ g, ρ(f(g)) u_g`, which is bounded by the full seminorm and multiplicative because, composed
-with a faithful representation of `B`, it is the integrated form of a covariant representation. The
-target `B` may live in any universe and no continuity is required of `u`, since `G` is discrete.
+`A ⋊_α G → B` restricting to `ρ` and `u` (`FullCrossedProduct.liftCovariant`). It is the extended
+integrated form `CovariantMultiplierHom.integratedFull` of the pair viewed in `𝓜(ℂ, B) ≃ B`
+(`DoubleCentralizer.coeStarAlgEquiv`), and acts by `f ↦ ∑ g, ρ(f(g)) u_g`. The target `B` may live
+in any universe and no continuity is required of `u`, since `G` is discrete.
 
 For the trivial action on `ℂ` this is the full group C⋆-algebra `C*(G)` of the discrete group
 `G`, the closed span of the unitaries `groupUnitary g` (`dense_span_range_groupUnitary`). Its
@@ -76,7 +76,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped CompactlySupported CStarAlgebra
+open scoped CompactlySupported CStarAlgebra MultiplierAlgebra
 
 namespace TauCeti.CStarAction
 
@@ -205,112 +205,61 @@ structure CovariantPair (α : CStarAction G A) (B : Type*) [CStarAlgebra B] wher
   /-- Covariance: `u_g ρ(a) = ρ(α_g a) u_g`. -/
   covariance (g : G) (a : A) : (group g : B) * coefficient a = coefficient (α g a) * group g
 
-private theorem integrable_covariant (p : CovariantPair α B) (f : C_c(G, A)) :
-    Integrable (fun g => p.coefficient (f g) * (p.group g : B)) Measure.count :=
-  continuous_of_discreteTopology.integrable_of_hasCompactSupport
-    ((f.hasCompactSupport.comp_left (map_zero p.coefficient)).mul_right)
+/-- A covariant pair in a unital C⋆-algebra `B`, as a covariant multiplier homomorphism into
+`𝓜(ℂ, B) ≃ B`. -/
+private def toCovariantMultiplierHom (p : CovariantPair α B) : CovariantMultiplierHom α B where
+  coefficient := (DoubleCentralizer.coeStarAlgEquiv ℂ B).toNonUnitalStarAlgHom.comp
+    p.coefficient.toNonUnitalStarAlgHom
+  group :=
+    (Unitary.map (StarMonoidHom.ofClass (DoubleCentralizer.coeStarAlgEquiv ℂ B))).toMonoidHom.comp
+      p.group
+  continuous_group_fst _ := continuous_of_discreteTopology
+  covariance g a := (map_mul (DoubleCentralizer.coeStarAlgEquiv ℂ B) _ _).symm.trans <|
+    (congrArg _ (p.covariance g a)).trans (map_mul _ _ _)
 
-/-- The integrated form `f ↦ ∫ ρ(f(g)) u_g` of a covariant pair, as a linear map on the
-convolution algebra. -/
-private def integralCovariant (p : CovariantPair α B) :
-    ConvolutionAlgebra α Measure.count →ₗ[ℂ] B where
-  toFun f := ∫ g, p.coefficient (f.ofConv g) * (p.group g : B) ∂Measure.count
-  map_add' f h := by
-    simp only [ofConv_add, CompactlySupportedContinuousMap.coe_add, Pi.add_apply, map_add,
-      add_mul]
-    exact integral_add (integrable_covariant p _) (integrable_covariant p _)
-  map_smul' c f := by
-    simp only [ofConv_smul, CompactlySupportedContinuousMap.coe_smul, Pi.smul_apply, map_smul,
-      smul_mul_assoc, RingHom.id_apply]
-    exact integral_smul c _
-
-private theorem integralCovariant_apply (p : CovariantPair α B)
-    (f : ConvolutionAlgebra α Measure.count) :
-    integralCovariant p f = ∫ g, p.coefficient (f.ofConv g) * (p.group g : B) ∂Measure.count :=
+omit [MeasurableSpace G] [BorelSpace G] in
+private theorem toCovariantMultiplierHom_coefficient (p : CovariantPair α B) (a : A) :
+    (toCovariantMultiplierHom p).coefficient a =
+      DoubleCentralizer.coeStarAlgEquiv ℂ B (p.coefficient a) :=
   rfl
 
-private theorem integralCovariant_single (p : CovariantPair α B) (g : G) (a : A) :
-    integralCovariant p (single g a) = p.coefficient a * p.group g := by
-  rw [integralCovariant_apply, integral_count_eq_single g fun r hr => by
+omit [MeasurableSpace G] [BorelSpace G] in
+private theorem toCovariantMultiplierHom_group (p : CovariantPair α B) (g : G) :
+    ((toCovariantMultiplierHom p).group g : 𝓜(ℂ, B)) =
+      DoubleCentralizer.coeStarAlgEquiv ℂ B (p.group g) :=
+  rfl
+
+/-- The integrated form of a covariant pair on `A ⋊_α G`: the extended integrated form
+`CovariantMultiplierHom.integratedFull` carried back along `𝓜(ℂ, B) ≃ B`. -/
+private def integratedCovariant (p : CovariantPair α B) :
+    FullCrossedProduct α Measure.count →⋆ₙₐ[ℂ] B :=
+  (DoubleCentralizer.coeStarAlgEquiv ℂ B).symm.toNonUnitalStarAlgHom.comp
+    ((toCovariantMultiplierHom p).integratedFull Measure.count)
+
+private theorem integratedCovariant_of (p : CovariantPair α B)
+    (f : ConvolutionAlgebra α Measure.count) :
+    integratedCovariant p (of α Measure.count f) =
+      ∫ g, p.coefficient (f.ofConv g) * (p.group g : B) ∂Measure.count := by
+  simp only [integratedCovariant, NonUnitalStarAlgHom.comp_apply,
+    CovariantMultiplierHom.integratedFull_of, CovariantMultiplierHom.integratedStarAlgHom_apply,
+    StarAlgEquiv.toNonUnitalStarAlgHom_apply, DoubleCentralizer.coeStarAlgEquiv_symm_apply,
+    CovariantMultiplierHom.integratedMultiplier_fst_apply]
+  refine integral_congr_ae (.of_forall fun g => ?_)
+  simp only [toCovariantMultiplierHom_coefficient, toCovariantMultiplierHom_group, ← map_mul,
+    ← DoubleCentralizer.coeStarAlgEquiv_symm_apply, StarAlgEquiv.symm_apply_apply]
+
+private theorem integratedCovariant_single (p : CovariantPair α B) (g : G) (a : A) :
+    integratedCovariant p (of α Measure.count (single g a)) = p.coefficient a * p.group g := by
+  rw [integratedCovariant_of, integral_count_eq_single g fun r hr => by
     rw [ofConv_single_of_ne hr, map_zero, zero_mul], ofConv_single_same]
-
-/-- The covariant representation on `H` obtained by composing a covariant pair in `B` with a
-representation `π` of `B`. -/
-private def covariantPairRep {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] (π : B →⋆ₐ[ℂ] (H →L[ℂ] H)) (p : CovariantPair α B) :
-    CovariantRepresentation α H where
-  coefficient := (π.comp p.coefficient).toNonUnitalStarAlgHom
-  group := .ofMonoidHom (π.toMonoidHom.comp ((unitary B).subtype.comp p.group))
-  isUnitary := (ContRepresentation.isUnitary_iff_mem_unitary _).2 fun g =>
-    Unitary.map_mem π (p.group g).property
-  continuous_orbit _ := continuous_of_discreteTopology
-  covariance g a v := by
-    simpa [← ContRepresentation.toMonoidHom_apply] using
-      congr($(congrArg π (p.covariance g a)) v)
-
-omit [MeasurableSpace G] [BorelSpace G] in
-private theorem covariantPairRep_coefficient_apply {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [CompleteSpace H] (π : B →⋆ₐ[ℂ] (H →L[ℂ] H)) (p : CovariantPair α B)
-    (a : A) : (covariantPairRep π p).coefficient a = π (p.coefficient a) :=
-  rfl
-
-omit [MeasurableSpace G] [BorelSpace G] in
-private theorem covariantPairRep_group_apply {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℂ H] [CompleteSpace H] (π : B →⋆ₐ[ℂ] (H →L[ℂ] H)) (p : CovariantPair α B)
-    (g : G) : (covariantPairRep π p).group g = π (p.group g) :=
-  rfl
-
-/-- A representation of `B` carries the integrated form of a covariant pair in `B` to the
-integrated form of the corresponding covariant representation. -/
-private theorem map_integralCovariant {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] (π : B →⋆ₐ[ℂ] (H →L[ℂ] H)) (p : CovariantPair α B)
-    (f : ConvolutionAlgebra α Measure.count) :
-    π (integralCovariant p f) = (covariantPairRep π p).integratedStarAlgHom Measure.count f := by
-  refine ContinuousLinearMap.ext fun ξ => ?_
-  let Φ : B →L[ℂ] H := (ContinuousLinearMap.apply ℂ H ξ).comp
-    { toLinearMap := (π : B →ₗ[ℂ] (H →L[ℂ] H)), cont := map_continuous π }
-  have hΦ (b : B) : Φ b = π b ξ := rfl
-  rw [← hΦ, integralCovariant_apply, ← Φ.integral_comp_comm (integrable_covariant p _),
-    CovariantRepresentation.integratedStarAlgHom_apply,
-    CovariantRepresentation.integratedOperator_apply]
-  simp [hΦ, covariantPairRep_group_apply, covariantPairRep_coefficient_apply]
-
-/-- The integrated form of a covariant pair in a unital C⋆-algebra, as a ⋆-homomorphism on the
-convolution algebra. It is multiplicative and preserves the star because a faithful representation
-of `B` carries it to the integrated form of a covariant representation. -/
-private def integralCovariantStarAlgHom (p : CovariantPair α B) :
-    ConvolutionAlgebra α Measure.count →⋆ₙₐ[ℂ] B where
-  __ := integralCovariant p
-  map_zero' := map_zero (integralCovariant p)
-  map_mul' f h := by
-    obtain ⟨H, _, _, _, π, hπ⟩ := TauCeti.CStarAlgebra.exists_faithful_representation B
-    apply hπ
-    simp only [LinearMap.toFun_eq_coe, map_mul, map_integralCovariant π p]
-  map_star' f := by
-    obtain ⟨H, _, _, _, π, hπ⟩ := TauCeti.CStarAlgebra.exists_faithful_representation B
-    apply hπ
-    simp only [LinearMap.toFun_eq_coe, map_star, map_integralCovariant π p]
-
-private theorem integralCovariantStarAlgHom_apply (p : CovariantPair α B)
-    (f : ConvolutionAlgebra α Measure.count) :
-    integralCovariantStarAlgHom p f = integralCovariant p f :=
-  rfl
-
-private theorem norm_integralCovariantStarAlgHom_le (p : CovariantPair α B)
-    (f : ConvolutionAlgebra α Measure.count) :
-    ‖integralCovariantStarAlgHom p f‖ ≤ ConvolutionAlgebra.fullSeminorm α Measure.count f := by
-  obtain ⟨H, _, _, _, π, hπ⟩ := TauCeti.CStarAlgebra.exists_faithful_representation B
-  rw [← NonUnitalStarAlgHom.norm_map π hπ]
-  exact (congrArg norm (map_integralCovariant π p f)).trans_le
-    (ConvolutionAlgebra.norm_integratedStarAlgHom_le_fullSeminorm _ f)
 
 /-- The unital ⋆-homomorphism out of `A ⋊_α G` integrating a covariant pair. -/
 private def liftCovariantAux (p : CovariantPair α B) :
     FullCrossedProduct α Measure.count →⋆ₐ[ℂ] B :=
-  let L := lift (integralCovariantStarAlgHom p) (norm_integralCovariantStarAlgHom_le p)
+  let L := integratedCovariant p
   have hL : L 1 = 1 := by
-    rw [← of_single_one_one, lift_of, integralCovariantStarAlgHom_apply,
-      integralCovariant_single, map_one, map_one, OneMemClass.coe_one, one_mul]
+    rw [← of_single_one_one, integratedCovariant_single, map_one, map_one, OneMemClass.coe_one,
+      one_mul]
   { toFun := L
     map_one' := hL
     map_mul' := map_mul L
@@ -322,12 +271,13 @@ private def liftCovariantAux (p : CovariantPair α B) :
 
 private theorem liftCovariantAux_of (p : CovariantPair α B)
     (f : ConvolutionAlgebra α Measure.count) :
-    liftCovariantAux p (of α Measure.count f) = integralCovariant p f :=
-  lift_of _ _ f
+    liftCovariantAux p (of α Measure.count f) =
+      ∫ g, p.coefficient (f.ofConv g) * (p.group g : B) ∂Measure.count :=
+  integratedCovariant_of p f
 
 private theorem liftCovariantAux_single (p : CovariantPair α B) (g : G) (a : A) :
-    liftCovariantAux p (of α Measure.count (single g a)) = p.coefficient a * p.group g := by
-  rw [liftCovariantAux_of, integralCovariant_single]
+    liftCovariantAux p (of α Measure.count (single g a)) = p.coefficient a * p.group g :=
+  integratedCovariant_single p g a
 
 private theorem liftCovariantAux_coefficient (p : CovariantPair α B) (a : A) :
     liftCovariantAux p (coefficient α a) = p.coefficient a := by
