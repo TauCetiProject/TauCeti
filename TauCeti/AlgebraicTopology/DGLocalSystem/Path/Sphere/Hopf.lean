@@ -107,8 +107,8 @@ theorem bijective_smul_homologyπ_point_hopfSphere2 :
 point.** For a point `x₀` of the fibre `F'` over the pole of the Moore-path replacement of the Hopf
 map `S³ → S²` and the attaching cycle `x` of the top cell of `S²`, `r ↦ r • [x₀ · x]` is a
 bijection `k ≃ H₁(F'; k)`. Here `[x₀ · x]` is the class of any cycle `w` of `F'` whose chain is the
-action of `x` on the `0`-cube at `x₀`; the image of `x` under the orbit map `ω ↦ x₀ · ω` is such a
-cycle (`TauCeti.MooreReplacement.Fiber.cast_act_ofCube_point_left`). -/
+action of `x` on the `0`-cube at `x₀`; the image of `x` under the cycle map of the orbit map
+`ω ↦ x₀ · ω` is such a cycle (`TauCeti.MooreReplacement.Fiber.iCycles_cyclesMap_orbitMap`). -/
 theorem bijective_smul_homologyπ_act_sphereAttachingCycle_hopfSphere2
     (w : ((normalizedCubicalChainComplex k).obj
       (TopCat.of (MooreReplacement.Fiber hopfSphere2 (spherePolePoint h)))).cycles 1)

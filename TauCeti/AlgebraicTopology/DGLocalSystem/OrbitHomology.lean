@@ -22,8 +22,8 @@ the `0`-cube at a point `x` of `F'`.
 A point acts by its orbit map: the action of a chain `a` of a monoid `G` on the `0`-cube at a point
 `y` of a space with a right `G`-action is the push-forward of `a` along `g ↦ y · g`
 (`TauCeti.NormalizedCubicalChain.cast_act_ofCube_point_left`). On `F'` this is the orbit map
-`Ω_b B → F'`, `ω ↦ x · ω` (`TauCeti.MooreReplacement.Fiber.orbitMap`), so `[x] · a` is the
-push-forward of `a` along it (`TauCeti.MooreReplacement.Fiber.cast_act_ofCube_point_left`). On
+`Ω_b B → F'`, `ω ↦ x · ω` (`TauCeti.MooreReplacement.Fiber.orbitMap`), so the orbit map sends a
+cycle `z` to the cycle `[x] · z` (`TauCeti.MooreReplacement.Fiber.iCycles_cyclesMap_orbitMap`). On
 homology, the orbit map therefore sends the class of a cycle `z` to the class `[x] · [z]` of the
 cycle `[x] · z` (`TauCeti.MooreReplacement.Fiber.homologyMap_orbitMap_homologyπ`), and the unit of
 `H₀(Ω_b B)` to the class of the point `x`
@@ -41,8 +41,9 @@ of the DG local system.
 
 ## Main results
 
-* `TauCeti.MooreReplacement.Fiber.cast_act_ofCube_point_left`: a point of the fibre of the
-  Moore-path replacement acts by push-forward along `TauCeti.MooreReplacement.Fiber.orbitMap`.
+* `TauCeti.MooreReplacement.Fiber.iCycles_cyclesMap_orbitMap`: the orbit map
+  `TauCeti.MooreReplacement.Fiber.orbitMap` of a point of the fibre of the Moore-path replacement
+  sends a cycle `z` to the cycle `[x] · z`.
 * `TauCeti.MooreReplacement.Fiber.homologyMap_orbitMap_homologyπ`,
   `TauCeti.MooreReplacement.Fiber.homologyMap_orbitMap_one`: on homology, the orbit map is the
   action on the class of the point.
@@ -72,17 +73,22 @@ namespace MooreReplacement.Fiber
 variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] {p : C(E, B)} {b : B}
   {R : Type u} [CommRing R]
 
-/-- **The loop chains act on a point of `F'` through its orbit map**: the action of a chain `a` of
-the Moore loops on the `0`-cube at `x` is the push-forward of `a` along `ω ↦ x · ω`. -/
-theorem cast_act_ofCube_point_left (x : Fiber p b) {q : ℕ}
-    (a : NormalizedCubicalChain (MooreLoopSpace B b) R q) :
-    NormalizedCubicalChain.cast R (Nat.zero_add q)
+/-- **The orbit map on cycles is the action on the point.** For a `q`-cycle `z` of the Moore loops,
+the chain of the image of `z` under the orbit map `ω ↦ x · ω` is the action of `z` on the
+`0`-cube at `x`. -/
+theorem iCycles_cyclesMap_orbitMap (x : Fiber p b) {q : ℕ}
+    (z : ((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace B b))).cycles q) :
+    (((normalizedCubicalChainComplex R).obj (TopCat.of (Fiber p b))).iCycles q).hom
+        ((HomologicalComplex.cyclesMap
+          ((normalizedCubicalChainComplex R).map (TopCat.ofHom (orbitMap x))) q).hom z) =
+      NormalizedCubicalChain.cast R (Nat.zero_add q)
         (NormalizedCubicalChain.act (Fiber p b) (MooreLoopSpace B b) R 0 q
-          (NormalizedCubicalChain.ofCube (Fiber p b) R (SingularCube.point x)) a) =
-      NormalizedCubicalChain.map R (orbitMap x) q a := by
-  rw [NormalizedCubicalChain.cast_act_ofCube_point_left]
-  congr 2
-  exact ContinuousMap.ext fun ω ↦ by simp [actMap_apply]
+          (NormalizedCubicalChain.ofCube (Fiber p b) R (SingularCube.point x))
+          ((((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace B b))).iCycles
+            q).hom z)) :=
+  (ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i _ q) z).trans
+    (NormalizedCubicalChain.cast_act_ofCube_point_left x _ (orbitMap x)
+      fun ω ↦ by rw [orbitMap_apply, op_smul_eq_act]).symm
 
 /-- **The orbit map on homology is the action on the class of the point.** For a `q`-cycle `z` of
 the Moore loops, the orbit map `ω ↦ x · ω` sends the class of `z` to the class of `[x] · z`, given
@@ -103,11 +109,9 @@ theorem homologyMap_orbitMap_homologyπ (x : Fiber p b) {q : ℕ}
       (((normalizedCubicalChainComplex R).obj (TopCat.of (Fiber p b))).homologyπ q).hom w := by
   let φ := (normalizedCubicalChainComplex R).map (TopCat.ofHom (orbitMap x))
   -- The cycle map sends `z` to `w`, since both have the chain `[x] · z`.
-  have hz : (HomologicalComplex.cyclesMap φ q).hom z = w := by
-    refine (ModuleCat.mono_iff_injective (HomologicalComplex.iCycles _ q)).1 inferInstance ?_
-    rw [hw]
-    refine Eq.trans ?_ (cast_act_ofCube_point_left x _).symm
-    exact ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i φ q) z
+  have hz : (HomologicalComplex.cyclesMap φ q).hom z = w :=
+    (ModuleCat.mono_iff_injective (HomologicalComplex.iCycles _ q)).1 inferInstance
+      ((iCycles_cyclesMap_orbitMap x z).trans hw.symm)
   rw [← ModuleCat.comp_apply, HomologicalComplex.homologyπ_naturality, ModuleCat.comp_apply, hz]
 
 /-- **The orbit map sends the unit to the class of the point.** In degree `0`, the orbit map

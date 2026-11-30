@@ -51,7 +51,7 @@ algebra already acts on itself, and the wrapper keeps the two actions apart.
   action is strictly associative and unital.
 * `TauCeti.NormalizedCubicalChain.boundary_act`: the Leibniz rule.
 * `TauCeti.NormalizedCubicalChain.cast_act_ofCube_point_left`: a point `y` acts on chains of `G`
-  by push-forward along its orbit map `g ↦ y · g`.
+  by push-forward along any map `f` with `f g = y · g`, such as its orbit map.
 * `TauCeti.cubicalChainModule_isDGRightModule`: the chains form a DG right module.
 * `TauCeti.cubicalChainModuleMap_id`, `TauCeti.cubicalChainModuleMap_comp`: functoriality.
 
@@ -123,12 +123,18 @@ theorem act_ofCube_point (y : Y) (g : G) :
     SingularCube.point_apply, SingularCube.point_apply, SingularCube.point_apply]
 
 /-- **A point acts by its orbit map**: the action of a chain `a` of `G` on the `0`-cube at `y` is
-the push-forward of `a` along the orbit map `g ↦ y · g`. -/
-theorem cast_act_ofCube_point_left (y : Y) {q : ℕ} (a : NormalizedCubicalChain G R q) :
+the push-forward of `a` along any map `f` with `f g = y · g`, such as the orbit map of `y`. -/
+theorem cast_act_ofCube_point_left (y : Y) {q : ℕ} (a : NormalizedCubicalChain G R q)
+    (f : C(G, Y)) (hf : ∀ g, f g = op g • y) :
     cast R (Nat.zero_add q) (act Y G R 0 q (ofCube Y R (SingularCube.point y)) a) =
-      map R ((actMap Y G).comp ((ContinuousMap.const G y).prodMk (ContinuousMap.id G))) q a := by
-  rw [act_def, ← map_cast, crossProduct_point_left, ← LinearMap.comp_apply (map R (actMap Y G) q),
-    ← map_comp]
+      map R f q a := by
+  have h : (actMap Y G).comp ((ContinuousMap.const G y).prodMk (ContinuousMap.id G)) = f := by
+    ext g
+    simp [hf]
+  -- Crossing with the point `y` is the push-forward along `g ↦ (y, g)`
+  -- (`crossProduct_point_left`), so `[y] · a` is the push-forward along the action map composed
+  -- with it, which is `f`.
+  rw [act_def, ← map_cast, crossProduct_point_left, ← h, map_comp, LinearMap.comp_apply]
 
 /-- **The Leibniz rule for the action**: for `c` of degree `p + 1` and `a` of degree `q + 1`,
 `∂ (c · a) = ∂ c · a + (-1) ^ (p + 1) • (c · ∂ a)`, in degree `p + q + 1`. -/
