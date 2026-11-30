@@ -18,6 +18,9 @@ inverted asymptotically: if `u → ∞` and `u / log u ∼ v`, then taking logar
 `log u - log log u ∼ log v`, and `log log u = o(log u)`, so `log u ∼ log v`; multiplying,
 `u = (u / log u) · log u ∼ v log v`.
 
+The file also records how a scale separation `log Y * (log m + log Y) ≤ log U` controls
+`log m` and `log Y` by `log U` once `Y` is large.
+
 ## Main declarations
 
 * `TauCeti.Real.eventually_const_mul_log_pow_le` — a fixed multiple of a power of a scaled
@@ -26,6 +29,9 @@ inverted asymptotically: if `u → ∞` and `u / log u ∼ v`, then taking logar
 * `TauCeti.Real.isLittleO_const_div_log_pow`, `TauCeti.Real.isLittleO_const_div_log` — a constant
   is `o(x / log x ^ n)` and `o(x / log x)` as `x → ∞`.
 * `TauCeti.Real.tendsto_div_log_atTop` — `x / log x → ∞` as `x → ∞`.
+* `TauCeti.Real.eventually_log_bounds_of_log_mul_log_add_log_le_log` — the scale separation
+  `log Y * (log m + log Y) ≤ log U` eventually bounds `log m` by `δ * log U` and
+  `max 1 D * log Y` by `log U`.
 * `Asymptotics.IsEquivalent.log_of_div_log`, `Asymptotics.IsEquivalent.of_div_log` — inversion of
   the scale `x / log x`: if `u → ∞` and `u / log u ∼ v`, then `log u ∼ log v` and
   `u ∼ v log v`.
@@ -74,6 +80,29 @@ theorem isLittleO_const_div_log_pow (c : ℝ) (n : ℕ) :
 theorem isLittleO_const_div_log (c : ℝ) :
     (fun _ : ℝ ↦ c) =o[atTop] fun x : ℝ ↦ x / Real.log x := by
   simpa only [pow_one] using isLittleO_const_div_log_pow c 1
+
+/-- Under the scale separation `log Y * (log m + log Y) ≤ log U`, eventually in `Y` and uniformly
+in `m` and `U`, the base `m` is at most any fixed positive power `U ^ δ` on the logarithmic scale,
+and `U` is at least any fixed power `Y ^ D` with `1 ≤ D` on the logarithmic scale. -/
+theorem eventually_log_bounds_of_log_mul_log_add_log_le_log {δ : ℝ} (hδ : 0 < δ) (D : ℝ) :
+    ∀ᶠ Y : ℝ in atTop, ∀ (m : ℕ) (U : ℝ),
+      Real.log Y * (Real.log m + Real.log Y) ≤ Real.log U →
+      Real.log m ≤ δ * Real.log U ∧ max 1 D * Real.log Y ≤ Real.log U := by
+  filter_upwards [Real.tendsto_log_atTop.eventually_ge_atTop (max δ⁻¹ (max 1 D))] with Y hY m U hU
+  have hm₀ : 0 ≤ Real.log (m : ℝ) := Real.log_natCast_nonneg _
+  have hDY : max 1 D ≤ Real.log Y := (le_max_right ..).trans hY
+  have hY₀ : 0 ≤ Real.log Y := zero_le_one.trans ((le_max_left ..).trans hDY)
+  have hδY : δ⁻¹ ≤ Real.log Y := (le_max_left ..).trans hY
+  constructor
+  · have hsmall : δ⁻¹ * Real.log m ≤ Real.log U := calc
+      _ ≤ Real.log Y * Real.log m := by gcongr
+      _ ≤ Real.log Y * (Real.log m + Real.log Y) := by gcongr; linarith
+      _ ≤ Real.log U := hU
+    exact (inv_mul_le_iff₀ hδ).mp hsmall
+  · calc
+      _ ≤ Real.log Y * Real.log Y := by gcongr
+      _ ≤ Real.log Y * (Real.log m + Real.log Y) := by gcongr; linarith
+      _ ≤ Real.log U := hU
 
 end TauCeti.Real
 
