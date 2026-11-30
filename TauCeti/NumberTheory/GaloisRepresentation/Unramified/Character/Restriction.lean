@@ -92,10 +92,13 @@ end Weil
 section Restriction
 
 variable {K : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K]
-variable {L : Type u} [Field L] [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField K] {M : Type v} [Monoid M] [TopologicalSpace M]
+
+section FrobeniusValue
+
+variable {L : Type*} [Field L] [ValuativeRel L] [TopologicalSpace L]
   [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [FiniteDimensional K L]
-variable (ι : L →ₐ[K] SeparableClosure K) {M : Type v} [Monoid M] [TopologicalSpace M]
+  (ι : L →ₐ[K] SeparableClosure K)
 
 /-- **Frobenius of `L` on an unramified character of `K`.** The unramified character `λ(α)` of
 `K` takes the value `α ^ f`, where `f = f(L/K)`, at the image in `G_K` of an arithmetic Frobenius
@@ -106,6 +109,14 @@ theorem unramifiedCharacter_apply_absoluteGaloisGroupExtend_of_isArithFrobeniusL
     unramifiedCharacter K α hα (absoluteGaloisGroupExtend K L ι τ) = α ^ inertiaDegree K L :=
   unramifiedCharacter_apply_of_unramifiedZHatHom_eq_gen_pow α hα
     (hτ.unramifiedZHatHom_absoluteGaloisGroupExtend ι)
+
+end FrobeniusValue
+
+/- `L` shares the universe of `K` here: `λ(α ^ f)` is built from a continuous homomorphism on the
+same `ℤ̂` as `λ(α)`. -/
+variable {L : Type u} [Field L] [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [FiniteDimensional K L]
+  (ι : L →ₐ[K] SeparableClosure K)
 
 /-- **Restriction of unramified characters.** For a finite extension `L/K` of residue degree
 `f = f(L/K)`, the restriction of the unramified character `λ(α)` of `K` to `G_L` is the unramified
