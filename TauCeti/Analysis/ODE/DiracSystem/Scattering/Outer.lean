@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Plancherel
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Outer.Normalized
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 /-!
 # The normalized outer function of finite-time Dirac scattering
 
-The finite-time scattering function is the outer function with its real-axis logarithmic
-modulus as data and normalization one at infinity.
+On the open upper half-plane, the finite-time scattering function is recovered as the outer
+function whose data is its logarithmic modulus on the real axis, normalized to tend to one at
+infinity.
 
 ## References
 
@@ -28,8 +30,9 @@ open UpperHalfPlane (upperHalfPlaneSet)
 
 namespace TauCeti
 
-/-- For a complex potential square-integrable on the finite interval, the scattering function
-is the normalized outer function of its real-axis logarithmic modulus. -/
+/-- For `0 ≤ t` and a complex potential square-integrable on `[0, t]`, the scattering function
+agrees on the open upper half-plane with the normalized outer function of its logarithmic
+modulus on the real axis. -/
 theorem eqOn_diracScatteringA_upperHalfPlaneOuterNormalized {q : ℝ → ℂ} {t : ℝ}
     (hq : MemLp q 2 (volume.restrict (Icc 0 t))) (ht : 0 ≤ t) :
     EqOn (diracScatteringA q t)
@@ -37,26 +40,21 @@ theorem eqOn_diracScatteringA_upperHalfPlaneOuterNormalized {q : ℝ → ℂ} {t
       upperHalfPlaneSet := by
   have hqI : IntegrableOn q (Icc 0 t) := hq.integrable (by norm_num)
   have h := tendsto_diracScatteringA_diracScatteringB_cocompact hqI ht
-  have hF := continuous_fst.continuousAt.tendsto.comp h
+  have hF := h.fst_nhds
   have hpath : Tendsto (fun y : ℝ ↦ (y : ℂ) * I) atTop
       (cocompact ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im}) := by
-    apply tendsto_inf.2
-    refine ⟨?_, tendsto_principal.mpr ?_⟩
-    · rw [← Metric.cobounded_eq_cocompact, ← tendsto_norm_atTop_iff_cobounded]
-      refine tendsto_atTop.2 fun R ↦ ?_
-      filter_upwards [eventually_ge_atTop R] with y hy
-      simpa only [norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs] using
-        hy.trans (le_abs_self y)
-    · filter_upwards [eventually_ge_atTop (0 : ℝ)] with y hy
-      simpa only [mem_ofPred_eq, mul_I_im, ofReal_re] using hy
+    rw [← Metric.cobounded_eq_cocompact]
+    exact tendsto_ofReal_mul_I_cobounded_inf_principal_upperHalfPlaneSet.mono_right
+      (inf_le_inf_left _ (principal_mono.2 (ofPred_subset_ofPred.mpr fun _ ↦ le_of_lt)))
   apply eqOn_upperHalfPlaneOuterNormalized_of_log (integrable_log_norm_diracScatteringA hq ht)
     (differentiable_diracScatteringA (uIcc_of_le ht ▸ hqI)).differentiableOn
-    (fun z hz ↦ diracScatteringA_ne_zero_of_im_nonneg hqI ht (show 0 < z.im from hz).le)
+    (fun z hz ↦ by
+      have hzIm : 0 < z.im := by simpa only [upperHalfPlaneSet, mem_ofPred_eq] using hz
+      exact diracScatteringA_ne_zero_of_im_nonneg hqI ht hzIm.le)
     (fun _ hz ↦ log_norm_diracScatteringA_eq_integral_upperHalfPlanePoissonKernel_mul hqI ht hz)
     (l := (atTop : Filter ℝ)) (z := fun y : ℝ ↦ (y : ℂ) * I)
-  · refine tendsto_atTop.2 fun R ↦ ?_
-    filter_upwards [eventually_ge_atTop R] with y hy
-    simpa only [mul_I_im, ofReal_re] using hy
+  · simp only [mul_I_im, ofReal_re]
+    exact tendsto_id
   · exact hF.comp hpath
 
 end TauCeti
