@@ -25,7 +25,7 @@ import TauCeti.RingTheory.Idempotents.Combination
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.RingTheory.Spectrum.Prime.Idempotent
 import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
 
 /-!
@@ -236,18 +236,20 @@ theorem exists_eq_basicOpen_of_isClopen_of_preimage_eq
   obtain ⟨u, rfl⟩ : ∃ u : B, Ideal.Quotient.mk J u = e := Ideal.Quotient.mk_surjective e
   obtain ⟨v, rfl⟩ : ∃ v : C, Ideal.Quotient.mk L v = f := Ideal.Quotient.mk_surjective f
   have huv : Ideal.Quotient.mk K (algebraMap B D u) = Ideal.Quotient.mk K (algebraMap C D v) := by
-    have hclopen :
-        PrimeSpectrum.isIdempotentElemEquivClopens ⟨r (Ideal.Quotient.mk J u), he.map r⟩ =
-          PrimeSpectrum.isIdempotentElemEquivClopens ⟨q (Ideal.Quotient.mk L v), hf.map q⟩ := by
-      apply TopologicalSpace.Clopens.ext
-      rw [PrimeSpectrum.coe_isIdempotentElemEquivClopens_apply,
-        PrimeSpectrum.coe_isIdempotentElemEquivClopens_apply]
-      exact Set.ext fun p ↦ by
-        have hp := Set.ext_iff.mp h_preimage p
-        simpa [r, q] using hp
-    have hval : r (Ideal.Quotient.mk J u) = q (Ideal.Quotient.mk L v) :=
-      congrArg Subtype.val (PrimeSpectrum.isIdempotentElemEquivClopens.injective hclopen)
-    rwa [Ideal.quotientMap_mk, Ideal.quotientMap_mk] at hval
+    let U : TopologicalSpace.Clopens (PrimeSpectrum (B ⧸ J)) :=
+      PrimeSpectrum.isIdempotentElemEquivClopens ⟨Ideal.Quotient.mk J u, he⟩
+    let V : TopologicalSpace.Clopens (PrimeSpectrum (C ⧸ L)) :=
+      PrimeSpectrum.isIdempotentElemEquivClopens ⟨Ideal.Quotient.mk L v, hf⟩
+    have hU := PrimeSpectrum.isIdempotentElemEquivClopens_symm_preimage r U
+    have hV := PrimeSpectrum.isIdempotentElemEquivClopens_symm_preimage q V
+    have hpre :
+        (⟨PrimeSpectrum.comap r ⁻¹' U, U.isClopen.preimage (PrimeSpectrum.continuous_comap r)⟩ :
+          TopologicalSpace.Clopens (PrimeSpectrum (D ⧸ K))) =
+        ⟨PrimeSpectrum.comap q ⁻¹' V, V.isClopen.preimage (PrimeSpectrum.continuous_comap q)⟩ :=
+      TopologicalSpace.Clopens.ext <| by
+        simpa [U, V, r, q, PrimeSpectrum.coe_isIdempotentElemEquivClopens_apply] using h_preimage
+    have hval := congrArg Subtype.val ((hU.symm.trans (congrArg _ hpre)).trans hV)
+    simpa [U, V, r, q, Ideal.quotientMap_mk] using hval
   have h_idem : IsIdempotentElem (Ideal.Quotient.mk K (algebraMap C D v)) := hf.map q
   have h_cross : algebraMap B D u * (1 - algebraMap C D v) ∈ K ∧
       algebraMap C D v * (1 - algebraMap B D u) ∈ K := by

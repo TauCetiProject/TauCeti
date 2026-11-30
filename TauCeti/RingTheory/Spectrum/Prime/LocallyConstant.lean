@@ -308,8 +308,14 @@ theorem exists_locallyConstant_eq_sub_of_pow_eq_mul {A B C D : Type*} [CommRing 
   obtain ⟨a, b, W, hW, ha_one, hb_one, h_lift⟩ := h_factor z h_root
   obtain ⟨x, rfl⟩ := TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a (NeZero.pos ℓ)
   obtain ⟨y, rfl⟩ := TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq b (NeZero.pos ℓ)
-  obtain ⟨i, -, rfl⟩ := hζD.exists_pow_mul_eq_of_pow_eq_pow (NeZero.pos ℓ)
-    (u := algebraMap B D x * algebraMap C D y) (by simpa [mul_pow, map_pow] using hW)
+  obtain ⟨i, -, rfl⟩ : ∃ i < ℓ,
+      algebraMap A D ζ ^ i * (algebraMap B D x * algebraMap C D y) = W := by
+    have hmem : W ∈ Polynomial.nthRoots ℓ ((algebraMap B D x * algebraMap C D y) ^ ℓ) := by
+      rw [Polynomial.mem_nthRoots (NeZero.pos ℓ)]
+      simpa [mul_pow, map_pow] using hW
+    rw [hζD.nthRoots_eq (a := (algebraMap B D x * algebraMap C D y) ^ ℓ)
+      (α := algebraMap B D x * algebraMap C D y) rfl] at hmem
+    simpa only [Multiset.mem_map, Multiset.mem_range] using hmem
   -- Phase 3: choose locally constant exponents `ex`, `ey` on `Spec (B / J)` and `Spec (C / L)`.
   obtain ⟨ex, -, hex⟩ := exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
     (y := Ideal.Quotient.mk J x) (by rwa [← map_pow])

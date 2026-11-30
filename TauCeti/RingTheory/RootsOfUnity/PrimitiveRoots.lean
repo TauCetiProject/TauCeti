@@ -93,8 +93,6 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
   `∏ i ∈ range n, (1 - ζ ^ i * z) = 1 - z ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_add_mul`: for a primitive `m * n`-th root of unity `ζ`,
   `1 - ζ ^ (b * n)` is the product of the differences `1 - ζ ^ (b + j * m)` over `j < n`.
-* `IsPrimitiveRoot.exists_pow_mul_eq_of_pow_eq_pow`: in a domain with a primitive `ℓ`-th root of
-  unity `ζ`, if `W ^ ℓ = u ^ ℓ` then `W = ζ ^ i * u` for some `i < ℓ`.
 
 ## References
 
@@ -332,18 +330,5 @@ theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_add_mul {m n : ℕ} {ζ : R}
   rw [← h]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [← pow_mul, ← pow_add, add_comm, mul_comm m j]
-
-/-- In a domain with a primitive `ℓ`-th root of unity `ζ`, if `W ^ ℓ = u ^ ℓ`, then `W = ζ ^ i * u`
-for some `i < ℓ`. -/
-theorem _root_.IsPrimitiveRoot.exists_pow_mul_eq_of_pow_eq_pow {R : Type*} [CommRing R]
-    [IsDomain R] {ℓ : ℕ} (hℓ : 0 < ℓ) {ζ W u : R} (hζ : IsPrimitiveRoot ζ ℓ)
-    (hW : W ^ ℓ = u ^ ℓ) : ∃ i < ℓ, ζ ^ i * u = W := by
-  by_cases hu0 : u = 0
-  · rw [hu0, zero_pow hℓ.ne'] at hW
-    exact ⟨0, hℓ, by simp [hu0, eq_zero_of_pow_eq_zero hW]⟩
-  · have hmem : W ∈ Polynomial.nthRoots ℓ (u ^ ℓ) := by
-      rw [Polynomial.mem_nthRoots hℓ, hW]
-    rw [hζ.nthRoots_eq (a := u ^ ℓ) (α := u) rfl] at hmem
-    simpa only [Multiset.mem_map, Multiset.mem_range] using hmem
 
 end TauCeti

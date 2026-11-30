@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.Algebra.Category.Ring.Basic
+public import Mathlib.AlgebraicGeometry.Spec
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Valuation.LocalSubring
@@ -20,7 +21,7 @@ import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Field.Basic
+import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.AlgebraicGeometry.Sites.Etale.ProperBaseChange.LineCharts
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
@@ -79,8 +80,6 @@ Consequently:
 * `TauCeti.absolutelyIntegrallyClosedSubrings.exists_valuationSubring_mem_range_comap`: every
   prime of `B / J B` lifts to every intermediate `B' ≤ V` for a dominating valuation subring `V`.
 * `TauCeti.absolutelyIntegrallyClosedSubrings.isSplitting_adjoinChart`,
-  `TauCeti.absolutelyIntegrallyClosedSubrings.isLocalization_away_overlapChart_left`,
-  `TauCeti.absolutelyIntegrallyClosedSubrings.isLocalization_away_overlapChart_right`,
   `TauCeti.absolutelyIntegrallyClosedSubrings.IsSplitting.inf_eq`,
   `TauCeti.absolutelyIntegrallyClosedSubrings.IsSplitting.mem_range_comap_or`,
   `TauCeti.absolutelyIntegrallyClosedSubrings.IsSplitting.eq_zero_of_comap_eq_zero`,
@@ -409,78 +408,22 @@ theorem adjoinChart_inv_le_overlapChart [IsAlgClosed K] (B : absolutelyIntegrall
         (⟨((Units.mk0 t ht)⁻¹ : Kˣ), Algebra.subset_adjoin (Set.mem_insert_of_mem _ rfl)⟩ :
           Algebra.adjoin B.val {(Units.mk0 t ht : K), (((Units.mk0 t ht)⁻¹ : Kˣ) : K)})⟩
 
-/-- The overlap chart `overlapChart B ht` is the localization of `adjoinChart B t` away from any
-element `t₁` with value `t`. -/
-theorem isLocalization_away_overlapChart_left [IsAlgClosed K]
-    (B : absolutelyIntegrallyClosedSubrings γ) {t : K} (ht : t ≠ 0)
-    (t₁ : (adjoinChart B t).val) (ht₁ : (t₁ : K) = t) :
-    letI : Algebra (adjoinChart B t).val (overlapChart B ht).val :=
-      (Subring.inclusion (adjoinChart_le_overlapChart B ht)).toAlgebra
-    IsLocalization.Away t₁ (overlapChart B ht).val := by
-  let u : Kˣ := Units.mk0 t ht
-  have h_eq : t₁ = u.integralClosureAdjoinGen B.val :=
-    Subtype.ext (ht₁.trans (u.coe_integralClosureAdjoinGen (R := B.val)).symm)
-  rw [h_eq]
-  let : Algebra (_root_.integralClosure (Algebra.adjoin B.val {(u : K)}) K)
-      (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) :=
-    (Subring.inclusion (adjoinChart_le_overlapChart B ht)).toAlgebra
-  have : IsScalarTower (_root_.integralClosure (Algebra.adjoin B.val {(u : K)}) K)
-      (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) K :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  exact u.isLocalization_away_integralClosure_adjoin_insert_inv (R := B.val)
-
-/-- The overlap chart `overlapChart B ht` is the localization of `adjoinChart B t⁻¹` away from any
-element `t₂` with value `t⁻¹`. -/
-theorem isLocalization_away_overlapChart_right [IsAlgClosed K]
-    (B : absolutelyIntegrallyClosedSubrings γ) {t : K} (ht : t ≠ 0)
-    (t₂ : (adjoinChart B t⁻¹).val) (ht₂ : (t₂ : K) = t⁻¹) :
-    letI : Algebra (adjoinChart B t⁻¹).val (overlapChart B ht).val :=
-      (Subring.inclusion (adjoinChart_inv_le_overlapChart B ht)).toAlgebra
-    IsLocalization.Away t₂ (overlapChart B ht).val := by
-  let u : Kˣ := Units.mk0 t ht
-  have h_eq : t₂ = u⁻¹.integralClosureAdjoinGen B.val :=
-    Subtype.ext (by simp [ht₂, u])
-  rw [h_eq]
-  let : Algebra (_root_.integralClosure (Algebra.adjoin B.val {((u⁻¹ : Kˣ) : K)}) K)
-      (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) :=
-    (Subring.inclusion (adjoinChart_inv_le_overlapChart B ht)).toAlgebra
-  have : IsScalarTower (_root_.integralClosure (Algebra.adjoin B.val {((u⁻¹ : Kˣ) : K)}) K)
-      (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) K :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  exact u.isLocalization_away_inv_integralClosure_adjoin_insert_inv (R := B.val)
-
 /-- The overlap chart `overlapChart B ht` equals the join `adjoinChart B t ⊔ adjoinChart B t⁻¹`. -/
 theorem overlapChart_val_eq_sup [IsAlgClosed K]
     (B : absolutelyIntegrallyClosedSubrings γ) {t : K} (ht : t ≠ 0) :
     (overlapChart B ht).val = (adjoinChart B t).val ⊔ (adjoinChart B t⁻¹).val := by
-  have h1 : (adjoinChart B t).val ≤ (overlapChart B ht).val := adjoinChart_le_overlapChart B ht
-  have h2 : (adjoinChart B t⁻¹).val ≤ (overlapChart B ht).val :=
-    adjoinChart_inv_le_overlapChart B ht
-  refine le_antisymm ?_ (sup_le h1 h2)
-  let : Algebra (adjoinChart B t).val (overlapChart B ht).val := (Subring.inclusion h1).toAlgebra
-  have : IsScalarTower (adjoinChart B t).val (overlapChart B ht).val K :=
-    IsScalarTower.of_algebraMap_eq' rfl
-  let t₁ : (adjoinChart B t).val := adjoinChartGen B t
-  have hloc := isLocalization_away_overlapChart_left B ht t₁ (coe_adjoinChartGen B t)
+  refine le_antisymm ?_
+    (sup_le (adjoinChart_le_overlapChart B ht) (adjoinChart_inv_le_overlapChart B ht))
   intro x hx
-  obtain ⟨n, y, hy⟩ := IsLocalization.Away.surj t₁ (⟨x, hx⟩ : (overlapChart B ht).val)
-  have hval : x * t ^ n = y := by
-    have := congrArg (algebraMap (overlapChart B ht).val K) hy
-    rw [map_mul, map_pow, ← IsScalarTower.algebraMap_apply (adjoinChart B t).val _ K,
-      ← IsScalarTower.algebraMap_apply (adjoinChart B t).val _ K] at this
-    -- Both `algebraMap _ K` maps are `Subtype.val` on the `integralClosure` subrings.
-    change x * (t₁ : K) ^ n = (y : K) at this
-    rwa [coe_adjoinChartGen] at this
-  have hxeq : x = (y : K) * (t⁻¹) ^ n := by
-    rw [← hval, mul_assoc, ← mul_pow, mul_inv_cancel₀ ht, one_pow, mul_one]
+  obtain ⟨n, hn⟩ := (Units.mk0 t ht).exists_isIntegral_adjoin_pow_mul (R := B.val) hx
+  have hxeq : x = (t ^ n * x) * (t⁻¹) ^ n := by
+    rw [mul_comm (t ^ n) x, mul_assoc, ← mul_pow, mul_inv_cancel₀ ht, one_pow, mul_one]
   rw [hxeq]
   exact mul_mem
-    ((le_sup_left : (adjoinChart B t).val ≤ (adjoinChart B t).val ⊔ (adjoinChart B t⁻¹).val)
-      y.property)
+    ((le_sup_left : (adjoinChart B t).val ≤ (adjoinChart B t).val ⊔ (adjoinChart B t⁻¹).val) hn)
     (pow_mem ((le_sup_right : (adjoinChart B t⁻¹).val ≤
         (adjoinChart B t).val ⊔ (adjoinChart B t⁻¹).val)
-      ((_root_.integralClosure _ K).algebraMap_mem
-        (⟨t⁻¹, Algebra.self_mem_adjoin_singleton B.val t⁻¹⟩ : Algebra.adjoin B.val {t⁻¹}))) n)
+      (adjoinChartGen B t⁻¹).property) n)
 
 /-- An integrally closed subring `U` of `K` contains `overlapChart B ht` if and only if it
 contains `B`, `t`, and `t⁻¹`. -/
@@ -516,31 +459,21 @@ def locallyConstantFunctor (J : Ideal D) (γ : D →+* K) (Λ : Type*) [AddCommG
     absolutelyIntegrallyClosedSubrings γ ⥤ AddCommGrpCat where
   obj B := AddCommGrpCat.of (LocallyConstant (PrimeSpectrum (B.val ⧸ extendedIdeal J B)) Λ)
   map {B B'} l := AddCommGrpCat.ofHom
-    { toFun := fun f ↦ f.comap ⟨PrimeSpectrum.comap (Ideal.quotientMap (extendedIdeal J B')
-          (Subring.inclusion l.le) (extendedIdeal_le_comap J l.le)),
-        PrimeSpectrum.continuous_comap _⟩
-      map_zero' := LocallyConstant.ext fun _ ↦ rfl
-      map_add' := fun _ _ ↦ LocallyConstant.ext fun _ ↦ rfl }
+    (LocallyConstant.comapAddMonoidHom
+      (AlgebraicGeometry.Spec.topMap ((quotientFunctor J γ).map l)).hom)
   map_id B := by
-    ext f p
-    simp only [AddCommGrpCat.hom_ofHom, AddCommGrpCat.hom_id, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
-      AddMonoidHom.id_apply, LocallyConstant.coe_comap, Function.comp_apply, ContinuousMap.coe_mk]
-    congr 1
-    ext x
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    simp [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, Ideal.quotientMap_mk, Subring.inclusion_rfl]
+    apply AddCommGrpCat.hom_ext
+    ext f : 1
+    have h1 : (quotientFunctor J γ).map (𝟙 B) = 𝟙 _ := (quotientFunctor J γ).map_id B
+    rw [AddCommGrpCat.hom_ofHom, AddCommGrpCat.hom_id, AddMonoidHom.id_apply, h1,
+      AlgebraicGeometry.Spec.topMap_id]
+    rfl
   map_comp {B B' B''} f g := by
-    ext h p
-    simp only [AddCommGrpCat.hom_ofHom, AddCommGrpCat.hom_comp, AddMonoidHom.coe_mk,
-      ZeroHom.coe_mk, AddMonoidHom.comp_apply, LocallyConstant.coe_comap, Function.comp_apply,
-      ContinuousMap.coe_mk]
-    congr 1
-    ext x
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    have hinc : Subring.inclusion (f.le.trans g.le) a =
-        Subring.inclusion g.le (Subring.inclusion f.le a) :=
-      Subtype.ext (by simp [Subring.coe_inclusion])
-    simp [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, Ideal.quotientMap_mk, hinc]
+    apply AddCommGrpCat.hom_ext
+    ext h : 1
+    simp only [AddCommGrpCat.hom_ofHom, AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply,
+      Functor.map_comp, AlgebraicGeometry.Spec.topMap_comp]
+    exact congrFun (LocallyConstant.comap_comp _ _) h
 
 /-- On objects, `locallyConstantFunctor J γ Λ` sends `B` to
 `LocallyConstant (PrimeSpectrum (B / J B)) Λ`. -/
@@ -629,26 +562,22 @@ private theorem isIntegral_adjoin_pair_overlapChart [IsAlgClosed K]
       ({t₁', t₂'} : Set (absolutelyIntegrallyClosedSubrings.overlapChart B ht0).val)
   let ιK : (absolutelyIntegrallyClosedSubrings.overlapChart B ht0).val →ₐ[B.val] K :=
     IsScalarTower.toAlgHom B.val (absolutelyIntegrallyClosedSubrings.overlapChart B ht0).val K
-  have hle : Algebra.adjoin B.val {(Units.mk0 t ht0 : K), (((Units.mk0 t ht0)⁻¹ : Kˣ) : K)} ≤
-      L.map ιK := by
-    refine Algebra.adjoin_le fun y hy ↦ ?_
-    rcases hy with rfl | rfl
-    · exact ⟨t₁', Algebra.subset_adjoin (by simp), ht₁'⟩
-    · exact ⟨t₂', Algebra.subset_adjoin (by simp), ht₂'⟩
+  have hmap : L.map ιK =
+      Algebra.adjoin B.val {(Units.mk0 t ht0 : K), (((Units.mk0 t ht0)⁻¹ : Kˣ) : K)} := by
+    rw [← Algebra.adjoin_image, Set.image_pair]
+    change Algebra.adjoin B.val {(t₁' : K), (t₂' : K)} = _
+    rw [ht₁', ht₂']
+    rfl
+  have hz : IsIntegral (L.map ιK) (ιK z) := hmap ▸ z.property
   let e : L ≃ₐ[B.val] L.map ιK := L.equivMapOfInjective ιK (Subring.subtype_injective _)
-  let φ : Algebra.adjoin B.val
-      {(Units.mk0 t ht0 : K), (((Units.mk0 t ht0)⁻¹ : Kˣ) : K)} →+* L :=
-    e.symm.toRingHom.comp (Subalgebra.inclusion hle).toRingHom
-  obtain ⟨p, hp, hpeval⟩ : IsIntegral (Algebra.adjoin B.val
-      {(Units.mk0 t ht0 : K), (((Units.mk0 t ht0)⁻¹ : Kˣ) : K)}) (z : K) := z.property
-  refine ⟨p.map φ, hp.map φ, Subring.subtype_injective _ ?_⟩
-  rw [map_zero, Polynomial.eval₂_map, Polynomial.hom_eval₂]
-  have hcomp : (absolutelyIntegrallyClosedSubrings.overlapChart B ht0).val.subtype.comp
-      ((algebraMap L _).comp φ) =
-      algebraMap _ K := RingHom.ext fun y ↦
-    congrArg Subtype.val (e.apply_symm_apply ⟨y.val, hle y.property⟩)
-  rw [hcomp]
-  exact hpeval
+  let : Algebra L (L.map ιK) := e.toRingHom.toAlgebra
+  let : Algebra L K := (ιK.toRingHom.comp L.val.toRingHom).toAlgebra
+  have := IsScalarTower.of_algebraMap_eq' (R := L) (S := L.map ιK) (A := K) rfl
+  have : Algebra.IsIntegral L (L.map ιK) := Algebra.isIntegral_of_surjective e.surjective
+  let ιKL : (absolutelyIntegrallyClosedSubrings.overlapChart B ht0).val →ₐ[L] K :=
+    { toRingHom := ιK.toRingHom, commutes' := fun _ ↦ rfl }
+  exact (isIntegral_algHom_iff ιKL (Subring.subtype_injective _)).mp
+    (isIntegral_trans (A := L.map ιK) (ιK z) hz)
 
 /-- Gluing locally constant functions along the reciprocal-adjunction charts of a splitting via
 line-chart clopen descent. -/
@@ -772,10 +701,17 @@ private theorem lineChart_cases_of_dichotomy [IsAlgClosed K] (J : Ideal D)
     ⟨b, Subtype.ext (by
         simpa [RingHom.algebraMap_toAlgebra, Subring.coe_inclusion, ht₁] using hb),
       Subtype.ext (by
-        have h1 := TauCeti.one_sub_mul_one_sub_inv_eq_one ht0 hb
+        have h1 : 1 - t⁻¹ = (1 - (b : K))⁻¹ := by
+          have h := TauCeti.one_sub_div_eq_inv_one_sub_inv_one_sub_div ht0 one_ne_zero
+            (fun h ↦ right_ne_zero_of_mul_eq_one hb (sub_eq_zero.mpr h.symm))
+          rwa [div_one, one_div, ← eq_inv_of_mul_eq_one_left hb] at h
+        have h1b : 1 - (b : K) ≠ 0 := fun h ↦ ht0 (by
+          rw [← sub_eq_zero.mp h, one_mul] at hb; exact sub_eq_self.mp hb)
+        have hmul : (1 - (b : K)) * (1 - t⁻¹) = 1 := by
+          rw [h1, mul_inv_cancel₀ h1b]
         simp only [Subring.coe_mul, AddSubgroupClass.coe_sub, OneMemClass.coe_one,
           RingHom.algebraMap_toAlgebra, Subring.coe_inclusion, ht₂]
-        linear_combination h1),
+        linear_combination hmul),
       isLocalization_away_adjoinChart_of_mul_one_sub B b hb, hb_case⟩
 
 /-- **Joint existence of a splitting and Mayer–Vietoris exactness.** Over an algebraically closed
@@ -799,10 +735,11 @@ theorem absolutelyIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExa
   let B₃ := absolutelyIntegrallyClosedSubrings.overlapChart B ht0
   have h_split : absolutelyIntegrallyClosedSubrings.IsSplitting B B₁ B₂ B₃ :=
     absolutelyIntegrallyClosedSubrings.isSplitting_adjoinChart B ht ht_inv
-  let t₁ : B₁.val := absolutelyIntegrallyClosedSubrings.adjoinChartGen B t
-  let t₂ : B₂.val := absolutelyIntegrallyClosedSubrings.adjoinChartGen B t⁻¹
-  have ht₁_val : (t₁ : K) = t := absolutelyIntegrallyClosedSubrings.coe_adjoinChartGen B t
-  have ht₂_val : (t₂ : K) = t⁻¹ := absolutelyIntegrallyClosedSubrings.coe_adjoinChartGen B t⁻¹
+  let u : Kˣ := Units.mk0 t ht0
+  let t₁ : B₁.val := u.integralClosureAdjoinGen B.val
+  let t₂ : B₂.val := u⁻¹.integralClosureAdjoinGen B.val
+  have ht₁_val : (t₁ : K) = t := u.coe_integralClosureAdjoinGen (R := B.val)
+  have ht₂_val : (t₂ : K) = t⁻¹ := by simp [t₂, u]
   let : Algebra B.val B₁.val := (Subring.inclusion h_split.lt_left.le).toAlgebra
   let : Algebra B.val B₂.val := (Subring.inclusion h_split.lt_right.le).toAlgebra
   let : Algebra B.val B₃.val :=
@@ -811,10 +748,22 @@ theorem absolutelyIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExa
   let : Algebra B₂.val B₃.val := (Subring.inclusion h_split.right_le).toAlgebra
   have : IsScalarTower B.val B₁.val B₃.val := IsScalarTower.of_algebraMap_eq' rfl
   have : IsScalarTower B.val B₂.val B₃.val := IsScalarTower.of_algebraMap_eq' rfl
-  have h_loc₁ : IsLocalization.Away t₁ B₃.val :=
-    absolutelyIntegrallyClosedSubrings.isLocalization_away_overlapChart_left B ht0 t₁ ht₁_val
-  have h_loc₂ : IsLocalization.Away t₂ B₃.val :=
-    absolutelyIntegrallyClosedSubrings.isLocalization_away_overlapChart_right B ht0 t₂ ht₂_val
+  have h_loc₁ : IsLocalization.Away t₁ B₃.val := by
+    let : Algebra (_root_.integralClosure (Algebra.adjoin B.val {(u : K)}) K)
+        (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) :=
+      (Subring.inclusion h_split.left_le).toAlgebra
+    have : IsScalarTower (_root_.integralClosure (Algebra.adjoin B.val {(u : K)}) K)
+        (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) K :=
+      IsScalarTower.of_algebraMap_eq' rfl
+    exact u.isLocalization_away_integralClosure_adjoin_insert_inv (R := B.val)
+  have h_loc₂ : IsLocalization.Away t₂ B₃.val := by
+    let : Algebra (_root_.integralClosure (Algebra.adjoin B.val {((u⁻¹ : Kˣ) : K)}) K)
+        (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) :=
+      (Subring.inclusion h_split.right_le).toAlgebra
+    have : IsScalarTower (_root_.integralClosure (Algebra.adjoin B.val {((u⁻¹ : Kˣ) : K)}) K)
+        (_root_.integralClosure (Algebra.adjoin B.val {(u : K), ((u⁻¹ : Kˣ) : K)}) K) K :=
+      IsScalarTower.of_algebraMap_eq' rfl
+    exact u.isLocalization_away_inv_integralClosure_adjoin_insert_inv (R := B.val)
   have hts : algebraMap B₁.val B₃.val t₁ * algebraMap B₂.val B₃.val t₂ = 1 :=
     Subtype.ext (by
       simp [RingHom.algebraMap_toAlgebra, Subring.coe_inclusion, ht₁_val, ht₂_val,
