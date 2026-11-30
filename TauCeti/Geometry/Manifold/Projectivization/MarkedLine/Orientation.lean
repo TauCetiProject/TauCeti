@@ -35,14 +35,14 @@ the general `Submodule.quotientComapEquivOfSupEqTop`).
 
 Over `ℂ` this isomorphism is complex-linear, so it carries the canonical orientation of the
 tangent space of marked lines to the canonical orientation of the normal space
-(`TauCeti.map_complexOrientation_markedLineNormalEquiv`), which is the ordered product of the
-canonical orientations of the three factors (`TauCeti.prod_complexOrientation`): the complex
-orientations of the normal spaces of `H`, `{p}` and `{q}`. The intersection point therefore counts
-with sign `+1` for complex orientations. This is the local contribution to the count of lines
-through two points meeting a hyperplane, the three-point invariant `⟨x, xⁿ, xⁿ⟩_L = 1` of the
-hyperplane class `x` in the class `L` of a line. The smooth structure on the space of marked lines,
-the evaluation map on it and the identification of its orientation with the complex one are not
-treated here.
+(`LinearEquiv.map_complexOrientation`), which is the ordered product of the canonical orientations
+of the three factors (`TauCeti.prod_complexOrientation`): the complex orientations of the normal
+spaces of `H`, `{p}` and `{q}`. The intersection point therefore counts with sign `+1` for complex
+orientations (`TauCeti.map_complexOrientation_markedLineNormalEquiv`). This is the local
+contribution to the count of lines through two points meeting a hyperplane, the three-point
+invariant `⟨x, xⁿ, xⁿ⟩_L = 1` of the hyperplane class `x` in the class `L` of a line. The smooth
+structure on the space of marked lines, the evaluation map on it and the identification of its
+orientation with the complex one are not treated here.
 
 ## Main definitions
 
@@ -53,8 +53,9 @@ treated here.
 
 * `TauCeti.finrank_quotient_span_eq_two_mul_add_one`: variations of a nonzero marked line modulo
   rescaling form a space of dimension `2 n + 1`.
-* `TauCeti.map_complexOrientation_markedLineNormalEquiv`: over `ℂ`, the isomorphism preserves the
-  canonical orientations, so the intersection has sign `+1`.
+* `TauCeti.map_complexOrientation_markedLineNormalEquiv`: over `ℂ`, the isomorphism carries the
+  canonical orientation of its source to the product of the complex orientations of the normal
+  spaces of `H`, `{p}` and `{q}`, so the intersection has sign `+1`.
 
 ## References
 
@@ -118,14 +119,23 @@ theorem markedLineNormalEquiv_mk (hvw : LinearIndependent 𝕜 ![v, w]) (hv : φ
 through `[v]` and `[w]` marked at its point on the hyperplane `ℙ(ker φ)` of `ℂℙⁿ`, the
 isomorphism induced by the derivative of the evaluation, from variations of the marked line modulo
 rescaling onto the normal space of `ℙ(ker φ) × {[v]} × {[w]}`, carries the canonical orientation of
-its source to the canonical orientation of its target. The latter is the ordered product of the
-canonical orientations of the three factors (`TauCeti.prod_complexOrientation`). -/
+its source to the ordered product of the canonical orientations of the three normal factors
+`T_h ℙⁿ ⧸ T_h ℙ(ker φ)`, `T_[v] ℙⁿ` and `T_[w] ℙⁿ`, with no sign. -/
 theorem map_complexOrientation_markedLineNormalEquiv {φ : Dual ℂ (Fin (n + 1) → ℂ)}
     {v w : Fin (n + 1) → ℂ} (hvw : LinearIndependent ℂ ![v, w]) (hv : φ v ≠ 0) (hw : φ w ≠ 0) :
     Orientation.map _ ((markedLineNormalEquiv hvw hv hw).restrictScalars ℝ)
         (complexOrientation _) =
-      Orientation.reindex ℝ _ (finCongr (by rw [(markedLineNormalEquiv hvw hv hw).finrank_eq]))
-        (complexOrientation _) :=
-  (markedLineNormalEquiv hvw hv hw).map_complexOrientation
+      Orientation.reindex ℝ _
+        (finCongr (by rw [(markedLineNormalEquiv hvw hv hw).finrank_eq, finrank_prod,
+          finrank_prod]; ring))
+        ((complexOrientation _).prod
+          ((complexOrientation (Fin n → ℂ)).prod (complexOrientation (Fin n → ℂ))
+            finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex)
+          finrank_real_eq_two_mul_finrank_complex
+          (by rw [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
+  rw [(markedLineNormalEquiv hvw hv hw).map_complexOrientation, prod_complexOrientation,
+    Orientation.prod_reindex_finCongr_right, prod_complexOrientation,
+    ← Orientation.reindex_trans, ← Orientation.reindex_trans]
+  exact congrArg (Orientation.reindex ℝ _ · _) (Equiv.ext fun _ ↦ by simp)
 
 end TauCeti
