@@ -43,7 +43,7 @@ private theorem flowBowenEntourage_of_block_codes {V : SetRel X X} {a b : ℝ}
 /-- Two finite orbit covers at scale `V` bound the Bowen pressure sum at scale `V ○ V.inv`
 for the combined horizon. The constants bound the one-sided orbit-integral distortion for the
 respective blocks. -/
-theorem flowPressureNetSum_le_block_product (g : Flow ℝ X) (F : C(X, ℝ))
+theorem flowPressureNetSum_add_le_mul_sum_mul_sum (g : Flow ℝ X) (F : C(X, ℝ))
     {V : SetRel X X} {a b K L : ℝ} (E D : Finset X)
     (hE : ∀ x : X, ∃ y ∈ E, (x, y) ∈ g.flowBowenEntourage V a)
     (hD : ∀ x : X, ∃ y ∈ D, (x, y) ∈ g.flowBowenEntourage V b)
