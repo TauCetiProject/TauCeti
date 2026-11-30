@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.GeneratingFunction
 import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # The Laplace distribution
