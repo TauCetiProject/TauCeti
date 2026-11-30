@@ -22,9 +22,12 @@ These pullbacks commute with differentiation, reverse composition, and agree for
 by a smooth family of connecting arrows. In particular this applies to functors joined by a smooth
 natural transformation, not just a natural isomorphism. On groupoids it gives the
 2-isomorphism invariance needed to compare pullbacks through presentation refinements. Moreover,
-pullback along a smooth prefunctor (`Prefunctor.invariantFormsPullback_injective`) or an essentially
-surjective smooth functor (`CategoryTheory.Functor.invariantFormsPullback_injective`) is injective
-whenever the object map and the codomain's target map have pointwise surjective differentials.
+pullback along a smooth prefunctor (`Prefunctor.invariantFormsPullback_injective`) is injective
+whenever every object of the codomain receives an arrow from some `Φ.obj x` such that `Φ.obj` at `x`
+and the codomain's target map at that arrow have surjective differentials; in particular, pullback
+along an essentially surjective smooth functor
+(`CategoryTheory.Functor.invariantFormsPullback_injective`) is injective whenever the object map
+and the codomain's target map have pointwise surjective differentials.
 
 The categorical and manifold carriers are unchanged. In particular no arrows, including
 ineffective isotropy, are discarded, and no descent to the coarse space is asserted.

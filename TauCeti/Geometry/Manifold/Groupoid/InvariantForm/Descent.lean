@@ -29,12 +29,14 @@ more broadly than equivalence of presentations. As an important special case, é
 these degreewise differential graded algebra equivalences, supplying the descent foundation for
 orbifold de Rham cohomology and coarse-support descent.
 
-Injectivity alone requires even less: for any smooth prefunctor
-(`Prefunctor.invariantFormsPullback_injective`) or essentially surjective smooth functor
-(`CategoryTheory.Functor.invariantFormsPullback_injective` in
-`TauCeti.Geometry.Manifold.Category.InvariantForm`) whose object map and codomain target map have
-pointwise surjective differentials, pullback of invariant forms is already injective, requiring
-neither fullness of `Φ` nor invertibility of arrows.
+Injectivity alone requires even less: pullback of invariant forms is already injective for any
+smooth prefunctor (`Prefunctor.invariantFormsPullback_injective` in
+`TauCeti.Geometry.Manifold.Category.InvariantForm`) such that every object of `D` receives an arrow
+from some `Φ.obj x` with `Φ.obj` at `x` and the codomain target map at that arrow having surjective
+differentials, and in particular for any essentially surjective smooth functor
+(`CategoryTheory.Functor.invariantFormsPullback_injective`) whose object map and codomain target map
+have pointwise surjective differentials, requiring neither fullness of `Φ` nor invertibility of
+arrows.
 
 ## References
 
