@@ -105,8 +105,8 @@ def thetaSizes : Set (L.torsionPoints → ℝ≥0) :=
   {φ | ∃ D : AppellHumbertData L, D.form = B ∧ D.IsAmpleType ∧
     ∃ f ∈ D.thetaSpace, φ = thetaSize L v B f}
 
-/-- The analytic form of good reduction of `V ⧸ L` at `v`: the supremum norm is multiplicative on
-products of bounded sizes of arbitrary degrees. (On a full lattice every size is bounded,
+/-- Multiplicativity of the supremum norm on products of bounded sizes of arbitrary degrees at `v`;
+one of the conditions of `HasGoodReduction`. (On a full lattice every size is bounded,
 `bddAbove_of_mem_thetaSizes`.) -/
 def HasMultiplicativeThetaNorm : Prop :=
   ∀ ⦃B C : V →L[ℝ] V →L[ℂ] ℂ⦄ ⦃φ ψ : L.torsionPoints → ℝ≥0⦄,

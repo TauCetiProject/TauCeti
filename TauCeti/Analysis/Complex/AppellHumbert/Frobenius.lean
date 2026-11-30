@@ -88,9 +88,14 @@ The results and the method are adapted from `New.IsAppellHumbert.finrank_sq_eq_r
 `New.IsAppellHumbert.span_range_thetaShiftEnd_eq_top`, `New.IsAppellHumbert.finrank_thetaSpace_sq`,
 `New.IsAppellHumbert.thetaSpace_le_of_thetaShift_mem`, `New.IsAppellHumbert.schur_lemma`,
 `New.IsAppellHumbert.exists_nsmul_mem_of_mem_dualLattice` and the private pairing lemmas of the file
-`src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`, and from `New.IsPosRiemann.isDualFamily`
-(file `src/Lib/Shimura/ComplexTheta/AppellHumbertData.lean`) in grh-lean
-(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`, from `New.IsPosRiemann.isDualFamily`
+(file `src/Lib/Shimura/ComplexTheta/AppellHumbertData.lean`), and
+`TauCeti.AppellHumbertData.exists_torsionPoint_riemannForm_eq` and
+`TauCeti.AppellHumbertData.IsPositive.pow_mem_span_twistedTranslate_comp_two_smul` from the proofs
+of `New.ThetaTori.LatticeForm.HasShiftBound.of_isPosRiemann_sub` and
+`New.ThetaTori.bddAbove_of_mem_sizes` (file `src/Lib/Shimura/GoodReduction/TorsionSizes.lean`), in
+grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC).
 The source takes means over `V ⧸ L` with its Haar probability measure and Fourier uniqueness from
 its own Stone–Weierstrass argument; here the means are integrals over the unit cube in the
 coordinates of a basis of `L` (`TauCeti.ZLattice.torusMean`), and Fourier uniqueness

@@ -97,7 +97,10 @@ characterization `TauCeti.AppellHumbertData.riemannChar_eq_one_iff` are new here
 `New.ThetaTori.mem_thetaSpace_iff_normalizedShift`, and
 `TauCeti.AppellHumbertData.twistedTranslateEnd` from the endomorphisms of
 `New.IsAppellHumbert.linearIndependent_thetaShiftEnd_out` (file
-`src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`), at the same commit.
+`src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`), and
+`TauCeti.AppellHumbertData.twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace` from the proof
+of `New.ThetaTori.bddAbove_of_mem_sizes` (file `src/Lib/Shimura/GoodReduction/TorsionSizes.lean`),
+at the same commit.
 
 ## References
 

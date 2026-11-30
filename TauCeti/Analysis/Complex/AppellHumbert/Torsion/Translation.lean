@@ -18,8 +18,10 @@ ample type (`TauCeti.AppellHumbertData.IsAmpleType.add_ofAddChar_riemannChar`).
 
 ## Provenance
 
-New helper extracted from the theta-torsion-sizes development so that torsion twisting of ample data
-does not require valuation or Frobenius imports.
+Adapted from the ampleness step of `New.ThetaTori.mul_shift_mem_sizes`
+(file `src/Lib/Shimura/GoodReduction/TorsionSizes.lean`) in grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC).
 -/
 
 public section

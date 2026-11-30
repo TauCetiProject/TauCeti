@@ -115,6 +115,9 @@ statement in `(-1) ^ E` form and the Hermitian constructor
 and `New.ThetaTori.isAppellHumbert_canonicalMultiplier` (file
 `src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`) in grh-lean, at the same commit; the
 semicharacter is stated with the Riemann form `E = Im H` and as a map `L → U(1)`.
+`TauCeti.AppellHumbertData.comp_two_smul_pow_mem_thetaSpace` is adapted from the proof of
+`New.ThetaTori.bddAbove_of_mem_sizes` (file `src/Lib/Shimura/GoodReduction/TorsionSizes.lean`) in
+grh-lean, at the same commit.
 `TauCeti.AppellHumbertData.apply_coe_eq_zero_of_mem_thetaSpace` is adapted from
 `New.theta_eq_zero_of_mem_lattice` (file `src/Lib/CM/Sigma/Basic.lean`) in grh-lean, at the same
 commit. There it is stated for the Hermitian form of a period pair in `ℂ`; here it holds for every
