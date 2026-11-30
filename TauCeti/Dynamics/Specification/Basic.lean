@@ -15,9 +15,10 @@ public import Mathlib.Topology.MetricSpace.Basic
 A system has *weak specification* when, at every scale `ε > 0`, there is a gap bound `τ`,
 independent of the number, base points and lengths of the segments, such that every finite list
 of orbit segments is `ε`-shadowed by a single orbit, the successive segments being separated by
-gluing gaps in `[0, τ]`. *Strong specification* asks that every gap be exactly `τ`. Weak
-specification is the hypothesis of Bowen's uniqueness criterion for equilibrium states of maps
-and flows with non-uniform structure.
+gluing gaps in `[0, τ]`. *Strong specification* asks that every gap be exactly `τ`.
+Specification is one of the hypotheses of Bowen's uniqueness criterion for equilibrium states,
+and weak specification on a collection of orbit segments is one of the hypotheses of the
+non-uniform version by Climenhaga and Thompson.
 
 This file defines both properties for maps and for real flows on pseudometric spaces and proves
 their first consequences.
@@ -58,7 +59,8 @@ closeness at its start.
   non-uniform structure*, Adv. Math. 303 (2016), arXiv:1505.03803. The definitions follow its
   orbit-segment formulation of specification with bounded gluing times.
 * R. Bowen, *Some systems with unique equilibrium states*, Math. Systems Theory 8 (1974), the
-  uniqueness criterion under specification that the weak form generalizes.
+  uniqueness criterion under expansivity, specification and the Bowen property that Climenhaga
+  and Thompson generalize.
 -/
 
 public section
