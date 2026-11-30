@@ -14,10 +14,23 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 /-!
 # An exponential resolvent kernel on the real line
 
-The symmetric exponential kernel is a fundamental solution for the second-order operator
-`a² - D²`. This is the single-resolvent identity underlying the reciprocal quadratic
-factors in the real-line construction of Dixmier and Malliavin, §§2.1–2.5.
-The integral identity allows Banach-valued test functions.
+For real `a ≠ 0`, the symmetric exponential kernel recovers a compactly supported
+twice continuously differentiable test function from its image under `a² - D²`.
+The test function may take values in a real Banach space. For the related first-order
+Green operator with a variable coefficient, see
+`TauCeti.Analysis.ODE.GreenIntegral.Scalar`.
+
+The positive-rate kernel gives the single-factor real-line Green identity behind
+the reciprocal quadratic construction of Dixmier and Malliavin. The construction
+is in §§2.1–2.2, with its later localization in Lemma 2.5.
+
+## References
+
+* J. Dixmier, P. Malliavin, *Factorisations de fonctions et de vecteurs indéfiniment
+  différentiables*, Bull. Sci. Math. 102 (1978), 307–330.
+* F. Alayont, notes on the Dixmier–Malliavin theorem, including the English text
+  cited for the section numbering,
+  <https://faculty.gvsu.edu/alayontf/notes/dixmier_malliavin.pdf>.
 -/
 
 open MeasureTheory Set
@@ -26,7 +39,7 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-private theorem exp_mul_resolvent_hasDerivAt (c b : ℝ) {f : ℝ → V} (hf : ContDiff ℝ 2 f)
+private theorem hasDerivAt_exp_mul_smul_smul_sub_deriv (c b : ℝ) {f : ℝ → V} (hf : ContDiff ℝ 2 f)
     (x : ℝ) :
     HasDerivAt (fun t ↦ Real.exp (c * (t - b)) • (c • f t - deriv f t))
       (Real.exp (c * (x - b)) • (c ^ 2 • f x - deriv (deriv f) x)) x := by
@@ -42,9 +55,9 @@ private theorem exp_mul_resolvent_hasDerivAt (c b : ℝ) {f : ℝ → V} (hf : C
 
 variable [CompleteSpace V]
 
-/-- The kernel `exp (-a * |x - b|) / (2*a)` inverts `a² - D²` at `b) on compactly
+/-- The kernel `exp (-a * |x - b|) / (2*a)` inverts `a² - D²` at `b` on compactly
 supported twice continuously differentiable Banach-valued functions. -/
-public theorem integral_exp_neg_abs_smul_resolvent (a b : ℝ) (ha : 0 < a)
+public theorem integral_exp_neg_abs_div_smul_sq_smul_sub_deriv_deriv (a b : ℝ) (ha : a ≠ 0)
     {f : ℝ → V} (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
     (∫ x : ℝ, (Real.exp (-a * |x - b|) / (2 * a)) •
       (a ^ 2 • f x - deriv (deriv f) x)) = f b := by
@@ -64,12 +77,12 @@ public theorem integral_exp_neg_abs_smul_resolvent (a b : ℝ) (ha : 0 < a)
   have hl : (∫ x in Iic b, g x) = p a b := by
     rw [← (hpc a).integral_Iic_deriv_eq (hp a) b]
     refine setIntegral_congr_fun measurableSet_Iic fun x hx ↦ ?_
-    rw [(exp_mul_resolvent_hasDerivAt a b hf x).deriv]
+    rw [(hasDerivAt_exp_mul_smul_smul_sub_deriv a b hf x).deriv]
     simp only [g, abs_of_nonpos (sub_nonpos.mpr hx), neg_mul_neg]
   have hr : (∫ x in Ioi b, g x) = -p (-a) b := by
     rw [← (hpc (-a)).integral_Ioi_deriv_eq (hp (-a)) b]
     refine setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
-    rw [(exp_mul_resolvent_hasDerivAt (-a) b hf x).deriv]
+    rw [(hasDerivAt_exp_mul_smul_smul_sub_deriv (-a) b hf x).deriv]
     simp [g, abs_of_nonneg (sub_nonneg.mpr hx.le)]
   have hsum : ∫ x, g x = (2 * a) • f b := by
     rw [← intervalIntegral.integral_Iic_add_Ioi hg.integrableOn hg.integrableOn, hl, hr]
@@ -81,6 +94,6 @@ public theorem integral_exp_neg_abs_smul_resolvent (a b : ℝ) (ha : 0 < a)
       rw [← integral_smul]
       simp only [g, smul_smul, div_eq_mul_inv, mul_comm]
     _ = f b := by
-      rw [hsum, smul_smul, inv_mul_cancel₀ (mul_ne_zero two_ne_zero ha.ne'), one_smul]
+      rw [hsum, smul_smul, inv_mul_cancel₀ (mul_ne_zero two_ne_zero ha), one_smul]
 
 end TauCeti
