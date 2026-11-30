@@ -25,7 +25,10 @@ extended to the finite adeles `𝔸_f` of `L` as the star structure
 (`NumberField.IsCMField.finiteAdeleConj`). Given a sign `ε_w ∈ {±1}` at every infinite place `w`
 of `L`, with `∏_w ε_w = 1`, there are `a ∈ Lˣ` such that `φ(a)` is real of sign `ε_w` for every
 complex embedding `φ` of `L` at `w`, and a finite idele `z` of `L` with `a · z · conj z = 1`
-(`TauCeti.NumberField.IsCMField.exists_sign_eq_and_algebraMap_mul_mul_star_eq_one`).
+(`TauCeti.NumberField.IsCMField.exists_sign_eq_and_algebraMap_mul_mul_star_eq_one`). The same
+holds with the signs prescribed along any finite family of complex embeddings inducing distinct
+infinite places, with product `1` over the family
+(`TauCeti.NumberField.IsCMField.exists_sign_eq_and_algebraMap_mul_mul_star_eq_one_of_injective`).
 
 This is the input of the change of signs for hermitian forms over `L`. Scaling a hermitian form
 `β` by `a` changes its signs at the infinite places by `ε`, and over the finite adeles the scaled
@@ -58,6 +61,8 @@ part `z` of `y` satisfies `a · z · conj z = 1`. The norm index theorem is avai
 
 * `TauCeti.NumberField.IsCMField.exists_sign_eq_and_algebraMap_mul_mul_star_eq_one`: sign
   prescription with a finite idele `z` such that `a · z · conj z = 1`.
+* `TauCeti.NumberField.IsCMField.exists_sign_eq_and_algebraMap_mul_mul_star_eq_one_of_injective`:
+  the same, with the signs prescribed along an injective family of infinite places.
 
 ## References
 

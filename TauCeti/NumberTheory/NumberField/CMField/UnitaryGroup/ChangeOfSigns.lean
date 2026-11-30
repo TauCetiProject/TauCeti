@@ -162,10 +162,9 @@ theorem exists_hasSignType_mul_iff_hasSignType_mul_and_commute (P : E[X])
   · -- No matrix with characteristic polynomial `P` has a sign type, so `U = 1` works.
     refine ⟨1, fun y hy ↦ ⟨1, by simp, fun ν' ε F x ↦ ?_, fun z _ ↦ Commute.one_right z⟩⟩
     have hno {x' : GL n 𝔸ᶠ[E]} {ε' : InfinitePlace E → n → SignType} :
-        ¬y.HasSignType x' Φ ε' ν' F := fun hs ↦ by
-      obtain ⟨β, hβ, -⟩ := hasSignType_iff.1 hs
-      exact hP ⟨hy ▸ hβ.irreducible_charpoly, hy ▸ charpoly_natDegree_eq_dim y, ν',
-        hy ▸ hβ.star_mul_self_of_mem_roots⟩
+        ¬y.HasSignType x' Φ ε' ν' F := fun hs ↦
+      hP ⟨hy ▸ hs.irreducible_charpoly, hy ▸ charpoly_natDegree_eq_dim y, ν',
+        hy ▸ hs.star_mul_self_of_mem_roots⟩
     exact iff_of_false hno hno
   obtain ⟨hirr, hdeg, ν, hν⟩ := hP
   have : Fact (Irreducible P) := ⟨hirr⟩
@@ -182,9 +181,7 @@ theorem exists_hasSignType_mul_iff_hasSignType_mul_and_commute (P : E[X])
     · exact hasSignType_mul_iff_hasSignType_mul hδ (hc ν' hν') hg hU ε F x
     · -- Otherwise `y` is an elliptic similitude of no form with multiplier `ν'`.
       have hno {x' : GL n 𝔸ᶠ[E]} {ε' : InfinitePlace E → n → SignType} :
-          ¬y.HasSignType x' Φ ε' ν' F := fun hs ↦ by
-        obtain ⟨_, h', -⟩ := hasSignType_iff.1 hs
-        exact hν' h'.star_mul_self_of_mem_roots
+          ¬y.HasSignType x' Φ ε' ν' F := fun hs ↦ hν' hs.star_mul_self_of_mem_roots
       exact iff_of_false hno hno
   · rw [Commute, SemiconjBy, hU]
     exact (aeval_mul_eq_mul_aeval hz.eq g).symm

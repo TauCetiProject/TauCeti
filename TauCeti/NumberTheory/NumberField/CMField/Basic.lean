@@ -44,6 +44,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.exists_complexConj_div_eq_iff`: Hilbert's Theorem 90 for `K / K⁺`.
 * `NumberField.IsCMField.eq_one_or_eq_complexConj`: the automorphisms of `K` over `K⁺` are the
   identity and complex conjugation.
+* `NumberField.IsCMField.star_apply_mul_apply_eq_apply_iff`: `star x * x = a` holds in `K` if and
+  only if it holds under one complex embedding.
 * `NumberField.IsCMField.star_eq_complexConj`: the star structure of a CM field is its complex
   conjugation, and `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible

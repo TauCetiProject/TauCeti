@@ -13,13 +13,31 @@ import TauCeti.RingTheory.AdjoinRoot.Basic
 /-!
 # Finite adeles of a field obtained by adjoining a root
 
-The quotient presentation is the composition of `AdjoinRoot.algebraTensorAlgEquiv` and
-`TauCeti.GlobalNumberFields.finiteAdeleBaseChangeAlgEquiv`.
+Let `P` be an irreducible polynomial over a number field `E`. The finite adeles of `E[X]/(P)` are
+`𝔸_f(E)[X]/(P)`, the adjoined root going to the diagonal image of the root of `P`. Hence every
+finite adele of `E[X]/(P)` is `q(root)` for a polynomial `q` over `𝔸_f(E)`, and `q(root) = 0` if
+and only if `P` divides `q`.
+
+## Main definitions
+
+* `AdjoinRoot.finiteAdeleAlgEquiv`: the `𝔸_f(E)`-algebra isomorphism
+  `𝔸_f(E)[X]/(P) ≃ 𝔸_f(E[X]/(P))`, the composite of `AdjoinRoot.algebraTensorAlgEquiv` and
+  `TauCeti.GlobalNumberFields.finiteAdeleBaseChangeAlgEquiv`.
+
+## Main results
+
+* `AdjoinRoot.finiteAdeleAlgEquiv_root`, `AdjoinRoot.finiteAdeleAlgEquiv_mk`: the isomorphism
+  sends the root to its diagonal image and the class of `q` to `q(root)`.
+* `AdjoinRoot.aeval_finiteAdele_map`: at the diagonal root, a polynomial over `E` takes the
+  diagonal image of its value in `E[X]/(P)`.
+* `AdjoinRoot.aeval_finiteAdele_surjective`: every finite adele of `E[X]/(P)` is `q(root)`.
+* `AdjoinRoot.aeval_finiteAdele_eq_zero_iff`: `q(root) = 0` if and only if `P` divides `q`.
+
+## Provenance
 
 The evaluation statements also occur in grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/General/NumberTheory/CMFields.lean`:
-`New.aeval_root_finAdele_surjective` and `New.aeval_root_finAdele_eq_zero_iff`. The proofs here
-use the existing quotient base-change equivalence.
+`New.aeval_root_finAdele_surjective` and `New.aeval_root_finAdele_eq_zero_iff`.
 -/
 
 public section

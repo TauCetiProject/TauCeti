@@ -88,6 +88,11 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   `R`-algebra `T` is `T[X]/(g)`, with `g` mapped into `T[X]`. Mathlib's `AdjoinRoot.tensorAlgEquiv`
   lands in `AdjoinRoot` over `T ⊗[R] R` instead; this is it followed by `T ⊗[R] R ≃ T`, the form
   in which norms over `T` of base changes of `AdjoinRoot g` can be computed.
+* `AdjoinRoot.instCharZero`: a nontrivial root extension of a characteristic-zero field has
+  characteristic zero.
+* `Algebra.IsIntegral.adjoinRoot`: adjoining a root of a nonzero polynomial to a field integral
+  over `R` gives a ring integral over `R`; `AdjoinRoot.instIsIntegral` and
+  `AdjoinRoot.instIsIntegralRat` are the instances for irreducible polynomials.
 * `AdjoinRoot.free_X_pow`, `AdjoinRoot.finite_X_pow`: the truncated polynomial algebra
   `R[X]/(X ^ N)` is a finite free `R`-module.
 * `AdjoinRoot.tensorXPowAlgEquiv k R N`: for a `k`-algebra `R`, the `k`-algebra isomorphism

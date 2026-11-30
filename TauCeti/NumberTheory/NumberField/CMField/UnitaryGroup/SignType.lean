@@ -59,6 +59,9 @@ are changed by a finite adelic frame in the comparison of traces between unitary
 
 ## Main results
 
+* `Matrix.HasSignType.irreducible_charpoly`, `Matrix.HasSignType.star_mul_self_of_mem_roots`:
+  a matrix with a sign type has an irreducible characteristic polynomial whose complex roots `r`
+  satisfy `star r * r = ν`.
 * `Matrix.IsEllipticSimilitude.posDef_map_mul_aeval_signPolynomial_mul_iff`: changing the form by
   `δ(y)` multiplies the signs by those of `δ` at the roots.
 * `Matrix.hasSignType_mul_iff_hasSignType_mul`: **change of signs**, `(y, x)` has type
@@ -108,6 +111,22 @@ theorem hasSignType_iff {y : Matrix n n E} {x : GL n A} {Φ : TauCeti.CMType E}
       ∀ w : InfinitePlace E, (β.map (Φ.embedding w) *
         aeval (y.map (Φ.embedding w)) (signPolynomial (Φ.embedding w) y (ε w))).PosDef :=
   Iff.rfl
+
+/-- A matrix `y` with a sign type has an irreducible characteristic polynomial. -/
+theorem HasSignType.irreducible_charpoly {y : Matrix n n E} {x : GL n A} {Φ : TauCeti.CMType E}
+    {ε : InfinitePlace E → n → SignType} {ν : ℚ} {F : Set (Matrix n n A)}
+    (h : y.HasSignType x Φ ε ν F) : Irreducible y.charpoly := by
+  obtain ⟨_, hβ, -⟩ := hasSignType_iff.1 h
+  exact hβ.irreducible_charpoly
+
+/-- If `(y, x)` has type `(ε, ν, F)`, every complex root `r` of the characteristic polynomial of
+`y` under every complex embedding of `E` satisfies `star r * r = ν`. -/
+theorem HasSignType.star_mul_self_of_mem_roots {y : Matrix n n E} {x : GL n A}
+    {Φ : TauCeti.CMType E} {ε : InfinitePlace E → n → SignType} {ν : ℚ} {F : Set (Matrix n n A)}
+    (h : y.HasSignType x Φ ε ν F) :
+    ∀ φ : E →+* ℂ, ∀ r ∈ (y.charpoly.map φ).roots, star r * r = (ν : ℂ) := by
+  obtain ⟨_, hβ, -⟩ := hasSignType_iff.1 h
+  exact hβ.star_mul_self_of_mem_roots
 
 variable {y β : Matrix n n E} {ν : ℚ}
 
