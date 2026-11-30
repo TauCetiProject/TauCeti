@@ -35,7 +35,7 @@ No hypothesis on `p` is needed. An open subgroup of `SL₂(ℤ_p)` contains ever
 `!![1, 0; p ^ m * i, 1]` for `i = 0, …, k`, whose parameters are distinct in `K`. So the criterion
 `TauCeti.span_range_symPowerRep_comp_eq_top` applies. For the product, an open subgroup of
 `SL₂(ℤ_p)^ι` contains the product of the open subgroups of `SL₂(ℤ_p)` it meets in each factor,
-and the factorwise operators then span by `PiTensorProduct.span_image_pi_map_eq_top`.
+and the factorwise operators then span by `PiTensorProduct.span_range_map_eq_top`.
 
 ## Main results
 
@@ -112,13 +112,12 @@ theorem span_range_piTensorProduct_map_symPowerRep_eq_top {ι : Type*} [Finite �
     Subgroup.pi_le_iff.mpr fun i ↦ Subgroup.map_comap_le _ _
   let ρ (i : ι) (g : SpecialLinearGroup (Fin 2) ℤ_[p]) := symPowerRep K 2 (k i)
     (SpecialLinearGroup.toGL (SpecialLinearGroup.map (algebraMap ℤ_[p] K) g))
-  refine eq_top_iff.mpr ((PiTensorProduct.span_image_pi_map_eq_top
-    (s := fun i ↦ Set.range fun h : Hi i ↦ ρ i h) fun i ↦
+  refine eq_top_iff.mpr ((PiTensorProduct.span_range_map_eq_top
+    (g := fun i (h : Hi i) ↦ ρ i h) fun i ↦
       span_range_symPowerRep_specialLinearGroupMap_eq_top (hHi i) (k i)).ge.trans
     (Submodule.span_mono ?_))
-  rintro _ ⟨f, hf, rfl⟩
-  choose h hh using fun i ↦ hf i (Set.mem_univ i)
-  exact ⟨⟨fun i ↦ h i, hpi fun i _ ↦ (h i).property⟩, congrArg PiTensorProduct.map (funext hh)⟩
+  rintro _ ⟨h, rfl⟩
+  exact ⟨⟨fun i ↦ h i, hpi fun i _ ↦ (h i).property⟩, rfl⟩
 
 /-- **The Iwasawa algebra of an open subgroup of `SL₂(ℤ_p)^ι` maps onto `End_K(W_k)`.** Let `H`
 be an open subgroup of `SL₂(ℤ_p)^ι`, `ι` finite, and `W_k = ⨂ᵢ Sym^{kᵢ}(K²)` for a field `K` of
