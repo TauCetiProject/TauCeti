@@ -91,9 +91,10 @@ theorem eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFr
       cubicalChainModuleLinearMap (G' := H) R (toMoorePathFrom b _) (x q) = 0)
     {q : cell C 0} (hq : q ∈ s) :
     x q = 0 :=
-  eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_eq
+  eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_subset
     (g := fun q ↦ toMoorePathFrom b (zeroCellPoint C q : B))
-    (fun _ ↦ isEmbedding_toMoorePathFrom) (fun _ ↦ MoorePathBetween.range_toMoorePathFrom) hx hq
+    (fun _ ↦ isEmbedding_toMoorePathFrom.injective)
+    (fun _ ↦ MoorePathBetween.range_toMoorePathFrom.le) hx hq
 
 /-- **The free module on the zero-cells is quasi-isomorphic to the chains over the
 zero-skeleton.** Choose a Moore path `τ q` from `b` to each zero-cell `q`, and send the free

@@ -32,8 +32,9 @@ CW complex, as for the based path space and the Moore-path replacement of a map.
 * `TauCeti.iSupIndep_cubicalChainModuleSupportedIn_preimage_zeroCellPoint`: chains over distinct
   zero-cells are independent.
 * `TauCeti.exists_eq_sum_cubicalChainModuleLinearMap_of_mem_preimageSkeleton_zero`,
-  `TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_eq`: the same for the
-  push-forwards of chains of spaces embedded as the preimages of the points of the zero-cells.
+  `TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_subset`: the same for the
+  push-forwards of chains of spaces embedded as (for independence, mapped injectively into) the
+  preimages of the points of the zero-cells.
 -/
 
 public section
@@ -107,22 +108,24 @@ section Embedding
 variable {f : C(Y, X)} {Z : cell C 0 → Type u} [∀ q, TopologicalSpace (Z q)] {G : cell C 0 → Type*}
   {g : ∀ q, C(Z q, Y)}
 
-/-- **Push-forwards over distinct zero-cells are independent**: for spaces `Z q` embedded as the
-preimages of the points of the zero-cells, if a finite sum of push-forwards of chains of the `Z q`
-over distinct zero-cells vanishes, every term vanishes. -/
-theorem eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_eq
-    (hg : ∀ q, IsEmbedding (g q)) (hgf : ∀ q, range (g q) = f ⁻¹' {(zeroCellPoint C q : X)})
+/-- **Push-forwards over distinct zero-cells are independent**: for spaces `Z q` mapped injectively
+into the preimages of the points of the zero-cells, if a finite sum of push-forwards of chains of
+the `Z q` over distinct zero-cells vanishes, every term vanishes. -/
+theorem eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_subset
+    (hg : ∀ q, Function.Injective (g q))
+    (hgf : ∀ q, range (g q) ⊆ f ⁻¹' {(zeroCellPoint C q : X)})
     {s : Finset (cell C 0)} {x : ∀ q, cubicalChainModule (Z q) (G q) R}
     (hx : ∑ q ∈ s, cubicalChainModuleLinearMap (G' := H) R (g q) (x q) = 0)
     {q : cell C 0} (hq : q ∈ s) :
     x q = 0 :=
-  cubicalChainModuleLinearMap_injective (H := H) (hg q).injective <| by
+  cubicalChainModuleLinearMap_injective (H := H) (hg q) <| by
     rw [map_zero]
     refine (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).1
       (iSupIndep_cubicalChainModuleSupportedIn_preimage_zeroCellPoint C H R f) s _
       (fun q _ ↦ ?_) hx q hq
-    rw [← hgf, ← range_cubicalChainModuleLinearMap (hg q).isInducing]
-    exact LinearMap.mem_range_self _ (x q)
+    rw [← (g q).comp_id, ← cubicalChainModuleLinearMap_linearMap (G' := H)]
+    exact cubicalChainModuleLinearMap_mem_cubicalChainModuleSupportedIn (S := univ)
+      (fun z _ ↦ hgf q ⟨z, rfl⟩) (by simp)
 
 /-- **A chain over the zero-skeleton is a finite sum of push-forwards** of chains of spaces `Z q`
 embedded as the preimages of the points of the zero-cells, and the chains of the `Z q` vanish off

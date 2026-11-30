@@ -35,7 +35,7 @@ relative boundary, modulo the stage below the zero-skeleton, which is zero.
 The chains over the zero-skeleton split over the zero-cells, as finite sums of independent chains
 of the fibres over the points of the zero-cells
 (`TauCeti.exists_eq_sum_cubicalChainModuleLinearMap_of_mem_preimageSkeleton_zero`,
-`TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_eq`), as for the based path
+`TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_subset`), as for the based path
 space in `TauCeti.AlgebraicTopology.DGLocalSystem.Path.ZeroCell`.
 Over a single zero-cell, `append_*(σ × [τ q])` is the push-forward of `σ` along appending `τ q`,
 `F'_b → F'_{x_q}`, a homotopy equivalence (`TauCeti.MooreReplacement.Fiber.appendHomotopyEquiv`),
@@ -151,9 +151,10 @@ private theorem exists_eq_sum_and_forall_cubicalChainModuleLinearMap_eq
   refine ⟨W, t ∪ c.support, Finset.subset_union_right, hws, fun q hq ↦ ?_⟩
   -- Chains over distinct zero-cells are independent.
   refine sub_eq_zero.1
-    (eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_eq (H := H)
-      (g := fun q ↦ fiberVal (p := p) (zeroCellPoint C q : B)) (fun _ ↦ Fiber.isEmbedding_val)
-      (fun _ ↦ Fiber.range_val)
+    (eq_zero_of_sum_cubicalChainModuleLinearMap_eq_zero_of_range_subset (H := H)
+      (g := fun q ↦ fiberVal (p := p) (zeroCellPoint C q : B))
+      (fun _ ↦ Fiber.isEmbedding_val.injective)
+      (fun _ ↦ Fiber.range_val.le)
       (x := fun q ↦ cubicalChainModuleLinearMap (G' := MooreLoopSpace B b) R
         (Fiber.appendHomotopyEquiv (τ q)).toFun (c q) -
           cubicalChainModuleDifferential _ _ R (W q)) ?_ hq)
