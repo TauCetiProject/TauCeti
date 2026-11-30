@@ -56,7 +56,7 @@ This file develops two complementary parts of the extension theory of discrete v
 * `Valuation.generator_comap_eq_pow_ramificationIdx`, `Valuation.intAddVal_algebraMap`, and
   `Valuation.ramificationIdx_eq_ideal_ramificationIdx`: generator scaling, additive scaling, and
   agreement with `Ideal.ramificationIdx`.
-* `Valuation.normalization_comap_normalizedValuation` and `Valuation.ramificationIdx_eq_ordIndex`:
+* `Valuation.normalization_comap_discreteNormalization` and `Valuation.ramificationIdx_eq_ordIndex`:
   compatibility with `ordIndex` and `normalization` on a division ring over a field.
 * `Valuation.extRealAddVal_algebraMap`, `Valuation.exists_extRealAddVal_eq_ratCast_iff_of_pos`,
   and `Valuation.den_le_finrank_of_extRealAddVal_eq_ratCast`: restriction, rational range

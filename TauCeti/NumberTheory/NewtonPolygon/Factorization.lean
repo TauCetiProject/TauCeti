@@ -57,8 +57,10 @@ the slope-`m` factor.
 * `Polynomial.IsPureSlopeFactorization.irreducible_apply`: for a valuation taking integer values on
   nonzero elements, a factor whose degree is the denominator of its rational slope is irreducible.
 * `Polynomial.IsPureSlopeFactorization.den_dvd_of_aeval_eq_zero` and
-  `Polynomial.IsPureSlopeFactorization.den_dvd_ramificationIdx_of_aeval_eq_zero`: roots of a
-  rational-slope factor `g q` force `q.den` to divide the ramification index.
+  `Polynomial.IsPureSlopeFactorization.den_dvd_ramificationIdx_of_aeval_eq_zero`: for a root of a
+  rational-slope factor `g q`, `q.den` divides any `e` making `e • w` integer-valued on nonzero
+  elements of `L`, and in particular `w.ramificationIdx K` for extensions of rank-one discrete
+  valuations.
 * `Polynomial.exists_mul_newtonSlopes_filter_le`: threshold factorisation `f = P * Q` separating
   finite slopes `≤ σ` from finite slopes `> σ`.
 * `Polynomial.existsUnique_isPureSlopeFactorization`,
