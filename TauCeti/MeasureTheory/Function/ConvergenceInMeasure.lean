@@ -783,6 +783,21 @@ theorem tendsto_measure_of_subset_biUnion_finset {ι J : Type*} {Ω : ι → Typ
     (by simpa using tendsto_finsetSum s hA) (fun _ ↦ zero_le) fun i ↦ ?_
   exact (measure_mono (hB i)).trans (measure_biUnion_finset_le s _)
 
+/-- Almost everywhere vanishing above a moving real threshold passes to an `Lᵖ` limit. -/
+theorem Lp.ae_eq_zero_of_lt_of_tendsto {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] {p : ENNReal} [Fact (1 ≤ p)]
+    {u : ℕ → Lp E p μ} {v : Lp E p μ} {a : ℕ → ℝ} {t : ℝ} {w : α → ℝ}
+    (hu : Tendsto u atTop (𝓝 v)) (ha : Tendsto a atTop (𝓝 t))
+    (hs : ∀ n, ∀ᵐ ξ ∂μ, a n < w ξ → u n ξ = 0) :
+    ∀ᵐ ξ ∂μ, t < w ξ → v ξ = 0 := by
+  obtain ⟨ns, hns, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hu).exists_seq_tendsto_ae
+  have hall : ∀ᵐ ξ ∂μ, ∀ n, a (ns n) < w ξ → u (ns n) ξ = 0 :=
+    ae_all_iff.mpr fun n ↦ hs (ns n)
+  filter_upwards [hae, hall] with ξ hξ hξn hx
+  have he : (fun n ↦ u (ns n) ξ) =ᶠ[atTop] fun _ ↦ 0 :=
+    ((ha.comp hns.tendsto_atTop).eventually (gt_mem_nhds hx)).mono fun n hn ↦ hξn n hn
+  exact tendsto_nhds_unique hξ (tendsto_const_nhds.congr' he.symm)
+
 end MeasureTheory
 
 namespace Topology.IsInducing

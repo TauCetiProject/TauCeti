@@ -310,6 +310,18 @@ theorem isSelfAdjoint_smoothAverage [StarRing A] (B : V →ₗ⋆[A] V →ₗ[A]
   rw [hψ, hψ, star_inj] at h_left
   rw [← h_right, h_left]
 
+/-- Averaging a vector in a subrepresentation `W` over `K` remains in `W`.
+Adapted from grh-lean (`src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`,
+`New.compactMean_mem_cyclicSpan`, Apache 2.0, Copyright 2026 Anthropic PBC). -/
+theorem smoothAverage_apply_mem (W : Subrepresentation σ) {v : V} (hv : v ∈ W) :
+    σ.smoothAverage hK v ∈ W := by
+  have h0 : W.toSubmodule.mkQ (σ.smoothAverage hK v) = 0 := by
+    rw [σ.map_smoothAverage_of_forall_apply_eq hK W.toSubmodule.mkQ fun k ↦ by
+      simp only [Submodule.mkQ_apply, Submodule.Quotient.eq]
+      exact W.toSubmodule.sub_mem (W.apply_mem_toSubmodule k hv) hv]
+    exact (Submodule.Quotient.mk_eq_zero W.toSubmodule).mpr hv
+  exact (Submodule.Quotient.mk_eq_zero W.toSubmodule).mp h0
+
 end Compact
 
 /-- For a finite group of order invertible in `A`, the averaging projector of a smooth

@@ -63,6 +63,18 @@ theorem expGrowthSup_exp_mul (a : ℝ) (v : ℕ → ℝ≥0∞) :
     expGrowthSup (fun n ↦ exp (a * n) * v n) = a + expGrowthSup v :=
   expGrowthSup_mul_of_expGrowthInf_eq (u := fun n ↦ exp (a * n)) expGrowthInf_exp expGrowthSup_exp
 
+/-- Multiplying by `exp (a * n)` with `a` real adds `a` to the lower exponential growth. -/
+theorem expGrowthInf_exp_mul (a : ℝ) (v : ℕ → ℝ≥0∞) :
+    expGrowthInf (fun n ↦ exp (a * n) * v n) = a + expGrowthInf v := by
+  let u : ℕ → ℝ≥0∞ := fun n ↦ exp (a * n)
+  have hsup : expGrowthSup u = a := expGrowthSup_exp
+  have hinf : expGrowthInf u = a := expGrowthInf_exp
+  refine le_antisymm ?_ ?_
+  · exact (expGrowthInf_mul_le (u := u) (v := v) (.inl (by simp [hsup]))
+      (.inl (by simp [hsup]))).trans_eq (congrArg (· + expGrowthInf v) hsup)
+  · exact (congrArg (· + expGrowthInf v) hinf).symm.le.trans
+      (le_expGrowthInf_mul (u := u) (v := v))
+
 /-- Multiplying by a constant `b ≠ 0, ∞` does not change the upper exponential growth. -/
 theorem expGrowthSup_const_mul {b : ℝ≥0∞} (h : b ≠ 0) (h' : b ≠ ∞) (v : ℕ → ℝ≥0∞) :
     expGrowthSup (fun n ↦ b * v n) = expGrowthSup v := by
