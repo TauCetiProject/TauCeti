@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
+public import TauCeti.Geometry.Manifold.Sobolev.L2
 import TauCeti.Geometry.Manifold.Measure.CutoffPullback
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Pairing Sobolev functions on a compact manifold with smooth functions
@@ -55,6 +58,8 @@ and these `L²` pairings with Schwartz functions separate the points of `H^s(ℝ
 
 * `TauCeti.chartSobolevPairing μ he ψ v s`: the continuous linear functional on `H^s(M)` extending
   `u ↦ ∫ ⟪v, u⟫ dμ`.
+* `TauCeti.chartSobolevPairingₛₗ hμ hψ s`: the pairing `v ↦ ⟨v, ·⟩`, bundled as a conjugate-linear
+  map into the continuous linear functionals on `H^s(M)`.
 
 ## Main results
 
@@ -63,6 +68,10 @@ and these `L²` pairings with Schwartz functions separate the points of `H^s(ℝ
   `∫ ⟪v, u⟫ dμ`.
 * `TauCeti.chartSobolevPairing_comp_chartSobolevInclusion`: the pairings of the different orders
   agree along the inclusions `H^s(M) ⊆ H^r(M)`.
+* `TauCeti.chartSobolevPairing_apply_eq_inner_chartSobolevSpaceZeroEquivLp`: at order `0` the
+  pairing is the `L²(μ)` inner product, through `H⁰(M) ≃ L²(M, μ)`.
+* `TauCeti.integral_inner_symm_of_forall_integral_inner_eq`: if `Q` is a formal adjoint of `P`,
+  then `P` is a formal adjoint of `Q`.
 * `TauCeti.chartSobolevPairing_comp_of_forall_integral_inner_eq`: transposition of an operator
   with a formal adjoint.
 * `TauCeti.chartSobolevPairing_apply_eq_zero_of_mem_range`: the range of an extension of `P` is
@@ -252,9 +261,10 @@ omit [T2Space M] in
 /-- The pairing with the zero function vanishes. -/
 @[simp]
 theorem chartSobolevPairing_zero (s : ℝ) : chartSobolevPairing μ he ψ 0 s = 0 :=
-  chartSobolevSpace_ext he ψ fun u ↦ by
-    rw [chartSobolevPairing, LinearMap.extendOfNorm_eq (denseRange_toChartSobolevSpace he ψ s)
-      ⟨0, fun w ↦ by simp [integralInner_apply]⟩]
+  LinearMap.rangeClosure_ext _ fun u ↦ by
+    rw [chartSobolevPairing,
+      LinearMap.extendOfNorm_eq (chartReading he ψ s).denseRange_toRangeClosure
+        ⟨0, fun w ↦ by simp [integralInner_apply]⟩]
     simp [integralInner_apply]
 
 variable (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
@@ -268,10 +278,10 @@ pairing `∫ ⟪v, u⟫ dμ`. -/
 theorem chartSobolevPairing_toChartSobolevSpace (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
     (s : ℝ) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     chartSobolevPairing μ he ψ v s (toChartSobolevSpace he ψ s u) = ∫ x, ⟪v x, u x⟫_ℂ ∂μ :=
-  LinearMap.extendOfNorm_eq (denseRange_toChartSobolevSpace he ψ s)
+  LinearMap.extendOfNorm_eq (chartReading he ψ s).denseRange_toRangeClosure
     (by
       obtain ⟨C, hC⟩ := exists_norm_integral_inner_le_norm_chartReading he ψ hμ hψ s v
-      exact ⟨C, fun u ↦ by rw [integralInner_apply, norm_toChartSobolevSpace]; exact hC u⟩) u
+      exact ⟨C, fun u ↦ by rw [integralInner_apply, LinearMap.norm_toRangeClosure]; exact hC u⟩) u
 
 /-- **Uniqueness of the pairing.** A continuous linear functional on `H^s(M)` that is the `L²`
 pairing `∫ ⟪v, u⟫ dμ` on smooth functions `u` is the pairing with `v`. -/
@@ -279,7 +289,7 @@ theorem chartSobolevPairing_eq {v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; �
     (L : chartSobolevSpace he ψ s →L[ℂ] ℂ)
     (hL : ∀ u, L (toChartSobolevSpace he ψ s u) = ∫ x, ⟪v x, u x⟫_ℂ ∂μ) :
     chartSobolevPairing μ he ψ v s = L :=
-  chartSobolevSpace_ext he ψ fun u ↦ by
+  LinearMap.rangeClosure_ext _ fun u ↦ by
     rw [chartSobolevPairing_toChartSobolevSpace hμ hψ, hL]
 
 /-- The pairing is additive in the smooth function. -/
@@ -302,6 +312,20 @@ theorem chartSobolevPairing_smul (c : ℂ) (v : C^∞⟮𝓘(ℝ, CoordinateSpac
     simp only [RCLike.inner_apply, map_mul]
     ring
 
+/-- The pairing `v ↦ ⟨v, ·⟩` with the smooth functions, bundled as a conjugate-linear map into the
+continuous linear functionals on `H^s(M)` (`TauCeti.chartSobolevPairing_add`,
+`TauCeti.chartSobolevPairing_smul`). -/
+def chartSobolevPairingₛₗ (s : ℝ) :
+    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ⋆[ℂ] (chartSobolevSpace he ψ s →L[ℂ] ℂ) where
+  toFun v := chartSobolevPairing μ he ψ v s
+  map_add' v w := chartSobolevPairing_add hμ hψ v w s
+  map_smul' c v := chartSobolevPairing_smul hμ hψ c v s
+
+@[simp]
+theorem chartSobolevPairingₛₗ_apply (s : ℝ) (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    chartSobolevPairingₛₗ hμ hψ s v = chartSobolevPairing μ he ψ v s := by
+  rfl
+
 /-- **The pairings of different orders agree.** For `r ≤ s`, pairing an element of `H^s(M)` with a
 smooth function is pairing its image under the inclusion `H^s(M) ⊆ H^r(M)`. -/
 theorem chartSobolevPairing_comp_chartSobolevInclusion
@@ -309,8 +333,21 @@ theorem chartSobolevPairing_comp_chartSobolevInclusion
     (chartSobolevPairing μ he ψ v r).comp (chartSobolevInclusion he ψ h) =
       chartSobolevPairing μ he ψ v s :=
   (chartSobolevPairing_eq hμ hψ _ fun u ↦ by
-    rw [ContinuousLinearMap.comp_apply, chartSobolevInclusion_toChartSobolevSpace,
+    rw [ContinuousLinearMap.comp_apply, LinearMap.rangeClosureMap_toRangeClosure,
       chartSobolevPairing_toChartSobolevSpace hμ hψ]).symm
+
+/-- **The pairing of order `0` is the `L²` inner product.** Through the isomorphism
+`H⁰(M) ≃ L²(M, μ)` (`TauCeti.chartSobolevSpaceZeroEquivLp`), pairing an element of `H⁰(M)` with a
+smooth function `v` is taking its `L²(μ)` inner product with `v`. -/
+theorem chartSobolevPairing_apply_eq_inner_chartSobolevSpaceZeroEquivLp
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+    (x : chartSobolevSpace he ψ 0) :
+    chartSobolevPairing μ he ψ v 0 x =
+      ⟪ContMDiffMap.toL2 μ v, chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ x⟫_ℂ := by
+  rw [chartSobolevPairing_eq hμ hψ (innerSL ℂ (ContMDiffMap.toL2 μ v) ∘L
+      (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ : chartSobolevSpace he ψ 0 →L[ℂ] Lp ℂ 2 μ))
+      fun u ↦ by simp [← ContMDiffMap.toL2_apply, ContMDiffMap.inner_toL2],
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, innerSL_apply_apply]
 
 /-- The `L²` pairing of a Schwartz function `b` with the `i`-th component of an element `x` of
 `H^s(M)` is the pairing of `x` with the smooth function `(ρᵢ⁻¹ ψᵢ b) ∘ eᵢ` on `M`, where `ρᵢ` is
@@ -333,7 +370,7 @@ private theorem exists_chartSobolevPairing_eq_inner (s : ℝ) (i : ι) (b : 𝓢
       (ContMDiffMap.ofContDiff b (b.smooth ⊤))) s = L :=
     chartSobolevPairing_eq hμ hψ L fun u ↦ by
       simp only [L, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-        coe_toChartSobolevSpace, PiLp.proj_apply, chartReading_apply,
+        LinearMap.coe_toRangeClosure, PiLp.proj_apply, chartReading_apply,
         LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
         BesselPotentialSpace.toLpₗᵢ_apply, innerSL_apply_apply]
       rw [integral_inner_complexCutoffPullback_eq (he i) hint (ψ i) θ hθ,
@@ -367,6 +404,17 @@ variable {κ : Type*} [Fintype κ] {e' : κ → OpenPartialHomeomorph M (Coordin
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
   {s t : ℝ} {L : chartSobolevSpace he ψ s →L[ℂ] chartSobolevSpace he' φ t}
 
+omit [T2Space M] [BorelSpace M] [CompactSpace M] [IsFiniteMeasure μ] hμ hψ in
+/-- **Symmetry of the formal adjoint.** If `Q` is a formal adjoint of an operator `P` on the smooth
+functions, `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`, then `P` is a formal adjoint of `Q`: conjugating the
+identity swaps the two factors of each inner product (`integral_inner_conj_symm`). -/
+theorem integral_inner_symm_of_forall_integral_inner_eq
+    (hPQ : ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ)
+    (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P v x⟫_ℂ ∂μ := by
+  rw [← integral_inner_conj_symm, ← hPQ, integral_inner_conj_symm]
+
 /-- **Transposition.** Let `Q` be a formal adjoint of an operator `P` on the smooth functions,
 `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ`, and `L : H^s(M) → H^t(M)` a continuous extension of `P`, possibly
 between the Sobolev spaces of two different chart partitions. Then pairing `L x` with a smooth
@@ -379,11 +427,8 @@ theorem chartSobolevPairing_comp_of_forall_integral_inner_eq
     (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     (chartSobolevPairing μ he' φ v t).comp L = chartSobolevPairing μ he ψ (Q v) s :=
   (chartSobolevPairing_eq hμ hψ _ fun u ↦ by
-    -- Conjugating the adjoint identity swaps the two factors of each inner product.
-    have hconj (f g : M → ℂ) : ∫ x, ⟪f x, g x⟫_ℂ ∂μ = conj (∫ x, ⟪g x, f x⟫_ℂ ∂μ) := by
-      simp only [← integral_conj, inner_conj_symm]
     rw [ContinuousLinearMap.comp_apply, hL, chartSobolevPairing_toChartSobolevSpace hμ hφ,
-      hconj, hPQ, ← hconj]).symm
+      integral_inner_symm_of_forall_integral_inner_eq hPQ]).symm
 
 /-- **Compatibility conditions.** Let `Q` be a formal adjoint of an operator `P` on the smooth
 functions and `L : H^s(M) → H^t(M)` a continuous extension of `P`. Every `f` in the range of `L`

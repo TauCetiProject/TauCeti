@@ -32,11 +32,18 @@ has a single field component of `QB` above it
 (`TauCeti.NovikovSeries.comap_algebraMap_bijective_of_torsion_le`), and the formula is the norm
 formula `HomologicalComplex.norm_componentwiseReidemeisterTorsion` for the restriction of scalars.
 
+The same holds for based two-periodic complexes, such as the Floer–Novikov complexes of
+symplectomorphisms, with their componentwise torsion
+`HomologicalComplex.componentwiseParityTorsion`
+(`TauCeti.NovikovSeries.fractionNorm_componentwiseParityTorsion_of_torsion_le`).
+
 ## Main results
 
 * `TauCeti.NovikovSeries.fractionNorm_componentwiseReidemeisterTorsion_of_torsion_le`: under a
   finite cover whose deck group contains the torsion, the componentwise torsion of the restricted
   complex is the norm of the componentwise torsion.
+* `TauCeti.NovikovSeries.fractionNorm_componentwiseParityTorsion_of_torsion_le`: the same for
+  two-periodic complexes.
 
 ## References
 
@@ -93,6 +100,41 @@ theorem fractionNorm_componentwiseReidemeisterTorsion_of_torsion_le
     (NovikovSeries R K (N.comp K.subtype)) (S := NovikovSeries R H N) QB).2 inferInstance
   rw [Algebra.fractionNorm_eq_norm]
   exact HomologicalComplex.norm_componentwiseReidemeisterTorsion hd
+    (β' := β.localizationLocalization QA
+      (nonZeroDivisors (NovikovSeries R K (N.comp K.subtype))) QB)
+    (fun a ↦ β.localizationLocalization_apply QA _ QB a)
+    (comap_algebraMap_bijective_of_torsion_le R N QA QB hK).1
+
+/-- **Torsion of two-periodic complexes under a finite cover containing the torsion.** Let `K` be
+a subgroup of finite index of `H` containing its torsion subgroup, and let `β` be an ordered basis
+of `Nov(R, H, N)` over `Nov(R, K, N|K)`, such as the coset monomials
+`TauCeti.NovikovSeries.cosetBasis` reindexed along an equivalence `H ⧸ K ≃ Fin m`. Let `(D, e)` be
+the restriction of scalars of a based two-periodic complex `(C, c)` over `Nov(R, H, N)` to
+`Nov(R, K, N|K)`, based by the vectors `β a • c i k` as in `HomologicalComplex.norm_parityTorsion`.
+Then the componentwise torsion of `D` in the total ring of fractions `QA` of `Nov(R, K, N|K)` is
+the norm of the componentwise torsion of `C` in the total ring of fractions `QB` of
+`Nov(R, H, N)`. -/
+theorem fractionNorm_componentwiseParityTorsion_of_torsion_le
+    (hK : AddCommGroup.torsion H ≤ K) {m : ℕ}
+    (β : Module.Basis (Fin m) (NovikovSeries R K (N.comp K.subtype)) (NovikovSeries R H N))
+    {C : HomologicalComplex (ModuleCat (NovikovSeries R H N)) (ComplexShape.up (ZMod 2))}
+    {n : ZMod 2 → ℕ} {c : ∀ i, Module.Basis (Fin (n i)) (NovikovSeries R H N) (C.X i)}
+    {D : HomologicalComplex (ModuleCat (NovikovSeries R K (N.comp K.subtype)))
+      (ComplexShape.up (ZMod 2))}
+    {e : ∀ i, Module.Basis (Fin (n i * m)) (NovikovSeries R K (N.comp K.subtype)) (D.X i)}
+    (hd : ∀ i, LinearMap.toMatrix (e i) (e (i + 1)) (D.d i (i + 1)).hom =
+      Matrix.reindex finProdFinEquiv finProdFinEquiv (Matrix.comp _ _ _ _ _
+        ((LinearMap.toMatrix (c i) (c (i + 1)) (C.d i (i + 1)).hom).map
+          (Algebra.leftMulMatrix β)))) :
+    Algebra.fractionNorm (NovikovSeries R K (N.comp K.subtype)) (NovikovSeries R H N) QA QB
+        (C.componentwiseParityTorsion c (algebraMap (NovikovSeries R H N) QB)) =
+      D.componentwiseParityTorsion e (algebraMap _ QA) := by
+  -- `QB` is the localization of `Nov(R, H, N)` at the non-zero-divisors of `Nov(R, K, N|K)`, so
+  -- the image of `β` is a basis of `QB` over `QA`.
+  have := (IsFractionRing.isLocalization_algebraMapSubmonoid_iff
+    (NovikovSeries R K (N.comp K.subtype)) (S := NovikovSeries R H N) QB).2 inferInstance
+  rw [Algebra.fractionNorm_eq_norm]
+  exact HomologicalComplex.norm_componentwiseParityTorsion hd
     (β' := β.localizationLocalization QA
       (nonZeroDivisors (NovikovSeries R K (N.comp K.subtype))) QB)
     (fun a ↦ β.localizationLocalization_apply QA _ QB a)

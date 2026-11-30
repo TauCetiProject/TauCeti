@@ -93,9 +93,8 @@ variable (k : Type*) [Field k]
 /-- Relative to a chosen pivotal structure `P`, when every simple object has scalar endomorphisms
 over `k`, pivotal structures are parametrized by the characters of the universal grading group. -/
 def characterEquivOfSurjective (P : PivotalCategory C) :
-    PivotalCategory C ≃ (universalGradingGroup C →* kˣ) := by
-  letI : Nonempty (PivotalCategory C) := ⟨P⟩
-  exact (Equiv.smulConst P).symm.trans (monoidalAutCharacterEquivOfSurjective k hscalar).toEquiv
+    PivotalCategory C ≃ (universalGradingGroup C →* kˣ) :=
+  equivOfMulEquiv (monoidalAutCharacterEquivOfSurjective k hscalar) P
 
 /-- The character of `Q` relative to `P` is that of the automorphism `Q /ₛ P`. -/
 @[simp]
@@ -117,16 +116,14 @@ theorem existsUnique_character_smul_eq_of_surjective
     (hscalar : ∀ (S : C) [Simple S], Function.Surjective (algebraMap k (End S)))
     (P Q : PivotalCategory C) :
     ∃! χ : universalGradingGroup C →* kˣ, characterMonoidalAut k χ • P = Q := by
-  simpa only [characterEquivOfSurjective_symm_apply] using
-    (characterEquivOfSurjective k hscalar P).symm.bijective.existsUnique Q
+  simpa using existsUnique_smul_eq (monoidalAutCharacterEquivOfSurjective k hscalar) P Q
 
 /-- Relative to a chosen pivotal structure `P`, when every simple object has scalar endomorphisms
 over `k`, pivotal structures on a multitensor category `C` are parametrized by `kˣ`-valued
 characters `universalGradingGroupoid C ⥤ SingleObj kˣ`. -/
 def groupoidCharacterEquivOfSurjective (P : PivotalCategory C) :
     PivotalCategory C ≃ (universalGradingGroupoid C ⥤ SingleObj kˣ) :=
-  (characterEquivOfSurjective k hscalar P).trans
-    (universalGradingGroupoid.singleObjFunctorMulEquiv (C := C) kˣ).symm.toEquiv
+  equivOfMulEquiv (monoidalAutGroupoidCharacterEquivOfSurjective k hscalar) P
 
 /-- The groupoid character of `Q` relative to `P` is that of the monoidal automorphism
 `Q /ₛ P`. -/
@@ -134,7 +131,7 @@ def groupoidCharacterEquivOfSurjective (P : PivotalCategory C) :
 theorem groupoidCharacterEquivOfSurjective_apply (P Q : PivotalCategory C) :
     groupoidCharacterEquivOfSurjective k hscalar P Q =
       monoidalAutGroupoidCharacterOfSurjective k hscalar (Q /ₛ P) := by
-  simp [groupoidCharacterEquivOfSurjective, monoidalAutGroupoidCharacterOfSurjective_eq]
+  simp [groupoidCharacterEquivOfSurjective]
 
 /-- A groupoid character parametrizes the pivotal structure obtained by twisting `P`. -/
 @[simp]
@@ -142,8 +139,7 @@ theorem groupoidCharacterEquivOfSurjective_symm_apply (P : PivotalCategory C)
     (F : universalGradingGroupoid C ⥤ SingleObj kˣ) :
     (groupoidCharacterEquivOfSurjective k hscalar P).symm F =
       groupoidCharacterMonoidalAut k F • P := by
-  simp [groupoidCharacterEquivOfSurjective,
-    groupoidCharacterMonoidalAut_eq_characterMonoidalAut]
+  simp [groupoidCharacterEquivOfSurjective]
 
 /-- When every simple object has scalar endomorphisms over `k`, any two pivotal structures on a
 multitensor category differ by a unique `kˣ`-valued character of `universalGradingGroupoid C`. -/
@@ -152,8 +148,7 @@ theorem existsUnique_groupoidCharacter_smul_eq_of_surjective
     (P Q : PivotalCategory C) :
     ∃! F : universalGradingGroupoid C ⥤ SingleObj kˣ,
       groupoidCharacterMonoidalAut k F • P = Q := by
-  simpa only [groupoidCharacterEquivOfSurjective_symm_apply] using
-    (groupoidCharacterEquivOfSurjective k hscalar P).symm.bijective.existsUnique Q
+  simpa using existsUnique_smul_eq (monoidalAutGroupoidCharacterEquivOfSurjective k hscalar) P Q
 
 end ClassificationGeneral
 
@@ -169,38 +164,33 @@ variable (k : Type*) [Field k] [IsAlgClosed k]
 characters of the universal grading group. -/
 def characterEquiv (P : PivotalCategory C) :
     PivotalCategory C ≃ (universalGradingGroup C →* kˣ) :=
-  characterEquivOfSurjective k (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) P
+  equivOfMulEquiv (monoidalAutCharacterEquiv (hfin := hfin) k) P
 
 /-- The character of `Q` relative to `P` is that of the automorphism `Q /ₛ P`. -/
 @[simp]
 theorem characterEquiv_apply (P Q : PivotalCategory C) :
     characterEquiv (hfin := hfin) k P Q =
       monoidalAutCharacter (hfin := hfin) k (Q /ₛ P) := by
-  rw [monoidalAutCharacter_eq]
-  exact characterEquivOfSurjective_apply k
-    (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) P Q
+  simp [characterEquiv]
 
 /-- A character parametrizes the pivotal structure obtained by twisting the base structure. -/
 @[simp]
 theorem characterEquiv_symm_apply (P : PivotalCategory C)
     (χ : universalGradingGroup C →* kˣ) :
-    (characterEquiv (hfin := hfin) k P).symm χ = characterMonoidalAut k χ • P :=
-  characterEquivOfSurjective_symm_apply k
-    (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) P χ
+    (characterEquiv (hfin := hfin) k P).symm χ = characterMonoidalAut k χ • P := by
+  simp [characterEquiv]
 
 /-- Any two pivotal structures differ by exactly one universal grading character. -/
 theorem existsUnique_character_smul_eq (P Q : PivotalCategory C) :
-    ∃! χ : universalGradingGroup C →* kˣ, characterMonoidalAut k χ • P = Q :=
-  existsUnique_character_smul_eq_of_surjective k
-    (fun S _ ↦ (bijective_algebraMap_end_of_simple k S).surjective) P Q
+    ∃! χ : universalGradingGroup C →* kˣ, characterMonoidalAut k χ • P = Q := by
+  simpa using existsUnique_smul_eq (monoidalAutCharacterEquiv (hfin := hfin) k) P Q
 
 /-- Relative to a chosen pivotal structure `P`, pivotal structures on a multitensor category `C`
 are parametrized by `kˣ`-valued characters `universalGradingGroupoid C ⥤ SingleObj kˣ` of its
 universal grading groupoid (Penneys, Lemma 3.19(2)). -/
 def groupoidCharacterEquiv (P : PivotalCategory C) :
     PivotalCategory C ≃ (universalGradingGroupoid C ⥤ SingleObj kˣ) :=
-  (characterEquiv (hfin := hfin) k P).trans
-    (universalGradingGroupoid.singleObjFunctorMulEquiv (C := C) kˣ).symm.toEquiv
+  equivOfMulEquiv (monoidalAutGroupoidCharacterEquiv (hfin := hfin) k) P
 
 /-- The groupoid character of `Q` relative to `P` is that of the monoidal automorphism
 `Q /ₛ P`. -/
@@ -208,7 +198,7 @@ def groupoidCharacterEquiv (P : PivotalCategory C) :
 theorem groupoidCharacterEquiv_apply (P Q : PivotalCategory C) :
     groupoidCharacterEquiv (hfin := hfin) k P Q =
       monoidalAutGroupoidCharacter (hfin := hfin) k (Q /ₛ P) := by
-  simp [groupoidCharacterEquiv, monoidalAutGroupoidCharacter_eq]
+  simp [groupoidCharacterEquiv]
 
 /-- A groupoid character parametrizes the pivotal structure obtained by twisting `P`. -/
 @[simp]
@@ -216,14 +206,13 @@ theorem groupoidCharacterEquiv_symm_apply (P : PivotalCategory C)
     (F : universalGradingGroupoid C ⥤ SingleObj kˣ) :
     (groupoidCharacterEquiv (hfin := hfin) k P).symm F =
       groupoidCharacterMonoidalAut k F • P := by
-  simp [groupoidCharacterEquiv, groupoidCharacterMonoidalAut_eq_characterMonoidalAut]
+  simp [groupoidCharacterEquiv]
 
 /-- Any two pivotal structures on a multitensor category differ by a unique `kˣ`-valued character of
 `universalGradingGroupoid C`. -/
 theorem existsUnique_groupoidCharacter_smul_eq (P Q : PivotalCategory C) :
     ∃! F : universalGradingGroupoid C ⥤ SingleObj kˣ, groupoidCharacterMonoidalAut k F • P = Q := by
-  simpa only [groupoidCharacterEquiv_symm_apply] using
-    (groupoidCharacterEquiv (hfin := hfin) k P).symm.bijective.existsUnique Q
+  simpa using existsUnique_smul_eq (monoidalAutGroupoidCharacterEquiv (hfin := hfin) k) P Q
 
 end Classification
 

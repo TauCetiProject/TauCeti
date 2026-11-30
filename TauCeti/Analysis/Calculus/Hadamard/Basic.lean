@@ -113,6 +113,21 @@ theorem hadamardFactor_eq_integral_Icc (f : E → F) (x : E) :
   funext y
   simp only [hadamardFactor, segmentAverage_eq_integral_Icc, one_smul]
 
+/-- Write the Hadamard factor as the interval average of the derivative along the affine segment. -/
+theorem TauCeti.hadamardFactor_eq_intervalIntegral_lineMap (g : E → F) (A B : E) :
+    hadamardFactor g A B = ∫ t in (0 : ℝ)..1, fderiv ℝ g (AffineMap.lineMap A B t) := by
+  have h := congrFun (hadamardFactor_eq_integral_Icc g A) B
+  rw [h, intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc]
+  simp only [AffineMap.lineMap_apply_module', add_comm A]
+
+/-- Evaluating the Hadamard factor on a direction commutes with averaging along the segment. -/
+theorem TauCeti.hadamardFactor_apply_eq_intervalIntegral {g : E → F} {A B H : E}
+    (hcont : ContinuousOn (fun t : ℝ ↦ fderiv ℝ g (AffineMap.lineMap A B t)) (Set.Icc 0 1)) :
+    hadamardFactor g A B H = ∫ t in (0 : ℝ)..1, fderiv ℝ g (AffineMap.lineMap A B t) H := by
+  rw [hadamardFactor_eq_intervalIntegral_lineMap]
+  exact ContinuousLinearMap.intervalIntegral_apply
+    (hcont.intervalIntegrable_of_Icc zero_le_one) H
+
 /-- At the basepoint, the averaged derivative is the ordinary derivative. -/
 @[simp]
 theorem hadamardFactor_self [CompleteSpace F] (f : E → F) (x : E) :

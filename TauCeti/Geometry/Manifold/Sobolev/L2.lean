@@ -58,7 +58,8 @@ reading `ψᵢ · (u ∘ eᵢ⁻¹)`, supported in `K`, where it is controlled b
   bounded by the chart norm of order `0`.
 * `TauCeti.chartSobolevSpaceZeroEquivLp`: the isomorphism `H⁰(M) ≃ L²(M, μ)` extending the
   identity of smooth functions (`TauCeti.chartSobolevSpaceZeroEquivLp_toChartSobolevSpace`).
-* `TauCeti.chartSobolevToLp`: the injection `H^s(M) → L²(M, μ)` for `s ≥ 0`.
+* `TauCeti.chartSobolevToLp`: the injection `H^s(M) → L²(M, μ)` for `s ≥ 0`, a compact operator
+  for `s > 0` (`TauCeti.isCompactOperator_chartSobolevToLp`).
 * `TauCeti.inner_chartSobolevToLp_eq_of_forall_integral_inner_eq`: extensions of formally adjoint
   operators are adjoint in `L²(μ)`.
 
@@ -247,7 +248,8 @@ def chartSobolevSpaceZeroEquivLp (hμ : HasSmoothPositiveDensity (CoordinateSpac
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1) :
     chartSobolevSpace he ψ 0 ≃L[ℂ] Lp ℂ 2 μ :=
   (LinearEquiv.refl ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯).extend
-    (toChartSobolevSpace he ψ 0) (ContMDiffMap.toL2 μ) (denseRange_toChartSobolevSpace he ψ 0)
+    (toChartSobolevSpace he ψ 0) (ContMDiffMap.toL2 μ)
+    (chartReading he ψ 0).denseRange_toRangeClosure
     (by simpa using exists_norm_toLp_le_norm_chartReading_zero he ψ hμ hψ)
     (ContMDiffMap.denseRange_toL2 μ)
     (by simpa using exists_norm_chartReading_zero_le_norm_toLp he ψ hμ)
@@ -317,6 +319,12 @@ theorem chartSobolevToLp_injective {s : ℝ} (hs : 0 ≤ s) :
   (chartSobolevSpaceZeroEquivLp μ he ψ hμ hψ).injective.comp
     (chartSobolevInclusion_injective he ψ hs)
 
+/-- **The Rellich theorem in `L²`.** For `s > 0`, the inclusion `H^s(M) ⊆ L²(M, μ)` is a compact
+operator. -/
+theorem isCompactOperator_chartSobolevToLp {s : ℝ} (hs : 0 < s) :
+    IsCompactOperator (chartSobolevToLp μ he ψ hμ hψ hs.le) :=
+  (isCompactOperator_chartSobolevInclusion he ψ hs).clm_comp _
+
 /-- **Formal adjoints are adjoint in `L²`.** Let `Q` be a formal adjoint of `P` for `μ`:
 `∫ ⟪P u, v⟫ dμ = ∫ ⟪u, Q v⟫ dμ` for all smooth `u`, `v`. If `A : H^s(M) → H^t(M)` and
 `B : H^{s'}(M) → H^{t'}(M)` are continuous extensions of `P` and `Q`, all four orders being
@@ -337,9 +345,9 @@ theorem inner_chartSobolevToLp_eq_of_forall_integral_inner_eq
     inner ℂ (chartSobolevToLp μ he ψ hμ hψ ht (A x)) (chartSobolevToLp μ he ψ hμ hψ hs' y) =
       inner ℂ (chartSobolevToLp μ he ψ hμ hψ hs x) (chartSobolevToLp μ he ψ hμ hψ ht' (B y)) := by
   -- Both sides are continuous in `x` and `y`, and agree on smooth functions.
-  refine (denseRange_toChartSobolevSpace he ψ s).induction_on x
+  refine (chartReading he ψ s).denseRange_toRangeClosure.induction_on x
     (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
-  refine (denseRange_toChartSobolevSpace he ψ s').induction_on y
+  refine (chartReading he ψ s').denseRange_toRangeClosure.induction_on y
     (isClosed_eq (by fun_prop) (by fun_prop)) fun v ↦ ?_
   simp only [hA, hB, chartSobolevToLp_toChartSobolevSpace, ← ContMDiffMap.toL2_apply,
     ContMDiffMap.inner_toL2, hPQ]

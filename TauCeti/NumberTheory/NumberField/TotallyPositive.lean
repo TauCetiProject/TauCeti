@@ -55,7 +55,9 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   nonnegative, and `NumberField.norm_pos_of_isTotallyPositive`: for a nonzero such element it is
   strictly positive.
 * `NumberField.finiteIndex_totallyPositiveUnits`: `totallyPositiveUnits` has finite index
-  (via `Units.instFiniteIndexPosSubgroup` and the general `Subgroup.instFiniteIndexComap`).
+  (via `Units.instFiniteIndexPosSubgroup` and the general `Subgroup.instFiniteIndexComap`), and
+  so does its preimage `totallyPositiveIntegerUnits` in `(𝓞 K)ˣ`
+  (`NumberField.finiteIndex_totallyPositiveIntegerUnits`).
 -/
 
 public section
@@ -335,5 +337,12 @@ infinite places, of the finite-index preimages of the positive units of `ℝ` (v
 instance finiteIndex_totallyPositiveUnits : (totallyPositiveUnits (K := K)).FiniteIndex := by
   rw [totallyPositiveUnits, iInf_subtype']
   exact Subgroup.finiteIndex_iInf fun _ => inferInstance
+
+/-- `totallyPositiveIntegerUnits` has **finite index** in `(𝓞 K)ˣ`: it is the preimage of the
+finite-index subgroup `totallyPositiveUnits` of `Kˣ`. -/
+instance finiteIndex_totallyPositiveIntegerUnits :
+    (totallyPositiveIntegerUnits (K := K)).FiniteIndex := by
+  rw [totallyPositiveIntegerUnits]
+  infer_instance
 
 end NumberField

@@ -5,52 +5,43 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Dynamics.Ergodic.Ergodic
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Dynamics.Ergodic.Conservative
 public import Mathlib.MeasureTheory.MeasurableSpace.Instances
 public import Mathlib.Probability.Process.HittingTime
-import TauCeti.Data.ENat.ENNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 
 /-!
-# Return times and Kac's lemma
+# Return times and Kac's identity
 
 For a map `T : X → X` and a set `A ⊆ X`, the positive return time
 `TauCeti.positiveReturnTime T A x : ℕ∞` is the least `n ≥ 1` with `T^[n] x ∈ A`, and `∞` if there
 is none. It is Mathlib's hitting time `MeasureTheory.hittingAfter` of the orbit process
 `n ↦ T^[n]` after time `1`, and it is measurable for measurable `T` and `A`.
 
-**Kac's lemma** (`TauCeti.kac_return_time_integral`): for an ergodic measurable equivalence `T` of
-a probability space and a measurable set `A` of positive measure, the return time is finite
-almost everywhere on `A`, it is integrable on `A`, and
-`∫ x in A, ((positiveReturnTime T A x).toNat : ℝ) ∂μ = 1`.
-Thus the mean return time for the conditional probability on `A` is `1 / μ A`.
-
-For a measure-preserving equivalence alone, `TauCeti.lintegral_positiveReturnTime_eq_measure`
+For a measure-preserving equivalence, `TauCeti.lintegral_positiveReturnTime_eq_measure`
 computes the extended integral of the return time over `A` as the measure of the set of points
-whose backward orbit meets `A`; ergodicity makes this set conull.
+whose backward orbit meets `A`. Kac's lemma itself, for ergodic maps that need not be invertible,
+is `TauCeti.kac_return_time_integral` in `TauCeti.Dynamics.Ergodic.InducedMap.Kac`.
 
-The proof computes the extended integral. Layer by layer,
+The proof of `TauCeti.lintegral_positiveReturnTime_eq_measure` works layer by layer:
 `∫⁻ x in A, positiveReturnTime T A x ∂μ = ∑ k, μ (A ∩ {k < positiveReturnTime T A})`, and `T^[k]`
 carries `A ∩ {k < positiveReturnTime T A}` onto the set `disjointed (fun j ↦ T.symm^[j] ⁻¹' A) k`
 of points whose last visit to `A` in backward time happened exactly `k` steps ago. These sets are
-disjoint, and their union `⋃ j, T.symm^[j] ⁻¹' A`, the set of points whose backward orbit meets
-`A`, is invariant up to inclusion and contains `A`, so it is conull by ergodicity. Finiteness of the
-integral then gives finiteness of the return time almost everywhere on `A`.
+disjoint, and their union is `⋃ j, T.symm^[j] ⁻¹' A`.
 
 ## Main results
 
 * `TauCeti.lt_positiveReturnTime_iff`: `k < positiveReturnTime T A x` iff `T^[i] x ∉ A` for
   `1 ≤ i ≤ k`.
 * `TauCeti.measurable_positiveReturnTime`.
+* `MeasureTheory.Conservative.ae_mem_imp_positiveReturnTime_ne_top`: Poincaré recurrence for
+  return times.
 * `TauCeti.lintegral_positiveReturnTime_eq_tsum`: the layer-cake formula for the return time.
 * `TauCeti.lt_positiveReturnTime_inter_eq_preimage`: for `g ∘ f = id`, the set of points of `A`
   with return time under `f` greater than `k` is the preimage under `f^[k]` of the set of last
   backward visits under `g`.
 * `TauCeti.lintegral_positiveReturnTime_eq_measure`: for a measure-preserving equivalence,
   `∫⁻ x in A, positiveReturnTime T A x ∂μ = μ (⋃ j, T.symm^[j] ⁻¹' A)`.
-* `TauCeti.lintegral_positiveReturnTime`: `∫⁻ x in A, positiveReturnTime T A x ∂μ = 1`.
-* `TauCeti.kac_return_time_integral`: Kac's lemma.
 
 ## References
 
@@ -215,41 +206,20 @@ theorem lintegral_positiveReturnTime_eq_measure {T : X ≃ᵐ X} (hT : MeasurePr
   rw [lintegral_positiveReturnTime_eq_tsum T.measurable hA, tsum_congr hmeas,
     ← measure_iUnion (disjoint_disjointed s) hC, iUnion_disjointed]
 
-/-- The extended integral of the return time over `A` for an ergodic measurable equivalence of a
-probability space, `A` measurable of positive measure, is `1`. -/
-theorem lintegral_positiveReturnTime [IsProbabilityMeasure μ] {T : X ≃ᵐ X} (hT : Ergodic T μ)
-    {A : Set X} (hA : MeasurableSet A) (hμA : μ A ≠ 0) :
-    ∫⁻ x in A, (positiveReturnTime T A x : ℝ≥0∞) ∂μ = 1 := by
-  rw [lintegral_positiveReturnTime_eq_measure hT.toMeasurePreserving hA]
-  -- The set `B` of points whose backward orbit meets `A` contains `A` and its image under `T⁻¹`.
-  set B : Set X := ⋃ j, T.symm^[j] ⁻¹' A
-  have hB : MeasurableSet B := MeasurableSet.iUnion fun j ↦ T.symm.measurable.iterate j hA
-  have hBsub : B ⊆ T ⁻¹' B := fun y hy ↦ by
-    obtain ⟨j, hj⟩ := mem_iUnion.1 hy
-    exact mem_iUnion.2 ⟨j + 1, by
-      rwa [mem_preimage, Function.iterate_succ_apply, T.symm_apply_apply]⟩
-  rcases hT.ae_empty_or_univ_of_ae_le_preimage hB.nullMeasurableSet
-    (LE.le.eventuallySubset hBsub) with h | h
-  · have h0 : μ B = 0 := by rw [measure_congr h, measure_empty]
-    exact absurd (measure_mono_null (fun x hx ↦ mem_iUnion.2 ⟨0, hx⟩) h0) hμA
-  · rw [measure_congr h, measure_univ]
-
-/-- **Kac's lemma.** Let `T` be an ergodic measurable equivalence of a probability space and `A` a
-measurable set of positive measure. Then the positive return time to `A` is finite almost
-everywhere on `A`, its value is integrable on `A`, and its integral over `A` is `1`. -/
-theorem kac_return_time_integral [IsProbabilityMeasure μ] {T : X ≃ᵐ X} (hT : Ergodic T μ)
-    {A : Set X} (hA : MeasurableSet A) (hμA : 0 < μ A) :
-    (∀ᵐ x ∂μ.restrict A, positiveReturnTime T A x ≠ ⊤) ∧
-      Integrable (fun x ↦ ((positiveReturnTime T A x).toNat : ℝ)) (μ.restrict A) ∧
-        ∫ x in A, ((positiveReturnTime T A x).toNat : ℝ) ∂μ = 1 := by
-  have hint := lintegral_positiveReturnTime hT hA hμA.ne'
-  have hm : Measurable fun x ↦ (positiveReturnTime T A x : ℝ≥0∞) :=
-    (measurable_of_countable _).comp (measurable_positiveReturnTime T.measurable hA)
-  have hfin : ∀ᵐ x ∂μ.restrict A, (positiveReturnTime T A x : ℝ≥0∞) < ∞ :=
-    ae_lt_top hm (by simp [hint])
-  simp_rw [← ENat.toReal_toENNReal]
-  refine ⟨hfin.mono fun x hx ↦ by simpa using hx.ne, integrable_toReal_of_lintegral_ne_top
-    hm.aemeasurable (by simp [hint]), ?_⟩
-  rw [integral_toReal hm.aemeasurable hfin, hint, ENNReal.toReal_one]
-
 end TauCeti
+
+namespace MeasureTheory.Conservative
+
+open TauCeti
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
+/-- **Poincaré recurrence for return times.** For a conservative map, almost every point of a
+null-measurable set `A` returns to `A`. -/
+theorem ae_mem_imp_positiveReturnTime_ne_top {T : X → X} (hT : Conservative T μ) {A : Set X}
+    (hA : NullMeasurableSet A μ) : ∀ᵐ x ∂μ, x ∈ A → positiveReturnTime T A x ≠ ⊤ := by
+  filter_upwards [hT.ae_mem_imp_frequently_image_mem hA] with x hx hxA
+  obtain ⟨n, hn, hnA⟩ := (Filter.frequently_atTop.1 (hx hxA)) 1
+  exact positiveReturnTime_ne_top_iff.2 ⟨n, hn, hnA⟩
+
+end MeasureTheory.Conservative

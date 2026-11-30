@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Equivalence
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Category.Cat
+public import Mathlib.CategoryTheory.Discrete.Basic
 import Mathlib.CategoryTheory.Equivalence
 
 /-!
@@ -32,14 +33,17 @@ packages the components of a naturality isomorphism at an object
 (`Pseudofunctor.StrongTrans.naturalityObjIso`), with their naturality and their composition
 law along a composite (`Pseudofunctor.StrongTrans.naturalityObjIso_hom_comp'`), and the naturality
 square of a modification on objects
-(`Pseudofunctor.StrongTrans.app_comp_naturalityObjIso_hom`). It also
-shows stability of essential images under the target functors
-(`Pseudofunctor.StrongTrans.map_obj_mem_essImage`), conjugates pullbacks of morphisms by the
-naturality isomorphisms of a strong transformation,
+(`Pseudofunctor.StrongTrans.app_comp_naturalityObjIso_hom`). On objects, it also evaluates the
+naturality cells of identity transformations (`Pseudofunctor.StrongTrans.id_naturality_hom_app`)
+and the unit condition of a strong transformation at a `1`-morphism equal to an identity
+(`Pseudofunctor.StrongTrans.naturality_id'_hom_app_comp_mapId'_hom_app`). It also shows stability
+of essential images under the target functors (`Pseudofunctor.StrongTrans.map_obj_mem_essImage`),
+conjugates pullbacks of morphisms by the naturality isomorphisms of a strong transformation,
 and computes the image of a morphism between pullbacks along an identity transported back along
 `mapId'` (`Pseudofunctor.StrongTrans.map_mapId'_inv_comp_comp_mapId'_hom`). When the values of
 the target pseudofunctor are groupoids, every modification between strong transformations into it
-is invertible (`Pseudofunctor.StrongTrans.isGroupoid_of_isGroupoid`).
+is invertible (`Pseudofunctor.StrongTrans.isGroupoid_of_isGroupoid`). An invertible modification
+into a discrete-valued pseudofunctor gives equality (`StrongTrans.eq_of_iso_of_isDiscrete`).
 
 A strong transformation into `Cat` is an equivalence whenever its component functors are
 equivalences, for an arbitrary source bicategory. Specializing `StrongTrans.equivalenceMk` to
@@ -164,6 +168,28 @@ lemma comp_naturality_hom_app {B : Type u₁} [Bicategory.{w₁, v₁} B]
     simp
   exact (congrArg (fun m => m.toNatTrans.app X)
     (categoryStruct_comp_naturality_hom η θ f)).trans h
+
+/-- The naturality cell of the identity strong transformation of a pseudofunctor into `Cat` has
+identity components. `simp` proves this, but the form here can be used by `rw` in hypotheses
+whose other terms are typed by the components of the identity transformation. -/
+lemma id_naturality_hom_app {B : Type u₁} [Bicategory.{w₁, v₁} B] {F : B ⥤ᵖ Cat.{v, w}}
+    {a b : B} (f : a ⟶ b) (X : F.obj a) :
+    ((𝟙 F : F ⟶ F).naturality f).hom.toNatTrans.app X = 𝟙 _ :=
+  -- The naturality cell is `ρ_ (F.map f) ≪≫ (λ_ (F.map f)).symm`, whose components are
+  -- identities of `Cat`.
+  Category.comp_id (𝟙 ((F.map f).toFunctor.obj X))
+
+/-- The unit condition of a strong transformation into `Cat` on objects, for a `1`-morphism `f`
+equal to an identity: the naturality cell at `f` followed by the unit comparison of the target
+is the image of the unit comparison of the source. -/
+@[reassoc]
+lemma naturality_id'_hom_app_comp_mapId'_hom_app {B : Type u₁} [Bicategory.{w₁, v₁} B]
+    {F G : B ⥤ᵖ Cat.{v, w}} (η : F ⟶ G) {a : B} (f : a ⟶ a) (hf : f = 𝟙 a) (X : F.obj a) :
+    (η.naturality f).hom.toNatTrans.app X ≫
+        (G.mapId' f hf).hom.toNatTrans.app ((η.app a).toFunctor.obj X) =
+      (η.app a).toFunctor.map ((F.mapId' f hf).hom.toNatTrans.app X) := by
+  subst hf
+  simp [mapId'_eq_mapId, naturality_id_hom_app]
 
 /-- The inverse naturality cell of a composite strong transformation into `Cat`, on objects. -/
 lemma comp_naturality_inv_app {B : Type u₁} [Bicategory.{w₁, v₁} B]
@@ -304,6 +330,28 @@ instance isGroupoid_of_isGroupoid {B : Type u₁} [Bicategory.{w₁, v₁} B]
   all_isIso Γ := by
     have (a : B) : IsIso (Γ.as.app a) := Cat.Hom₂.isIso_of_isIso_app _
     exact isIso_of_isIso_app Γ
+
+/-- An invertible modification into a discrete-valued pseudofunctor is an equality. -/
+theorem eq_of_iso_of_isDiscrete {B : Type u₁} [Bicategory.{w₁, v₁} B]
+    {P Q : B ⥤ᵖ Cat.{v, w}} [∀ T, IsDiscrete (Q.obj T)]
+    {f g : P ⟶ Q} (e : f ≅ g) : f = g := by
+  have happ : f.app = g.app := by
+    funext T
+    apply Cat.Hom.ext
+    exact CategoryTheory.Functor.ext
+      (fun x ↦ IsDiscrete.eq_of_hom ((e.hom.as.app T).toNatTrans.app x))
+      (fun _ _ _ ↦ Subsingleton.elim _ _)
+  -- After identifying the component functors, the naturality constraints are unique.
+  cases f
+  cases g
+  cases happ
+  congr
+  funext T U h
+  apply Iso.ext
+  apply Cat.Hom₂.ext
+  ext
+  apply Subsingleton.elim
+
 
 end Pseudofunctor.StrongTrans
 
