@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.GeometryOfNumbers.GaussianMass
+public import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.Mass
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Basic
 import TauCeti.NumberTheory.ModularForms.ThetaSeries.Cusp
 
