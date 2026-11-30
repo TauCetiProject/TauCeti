@@ -49,6 +49,8 @@ the orbit label reads `ξ (T^[k] x)` at `k < n`. Reindexed along
 * `TauCeti.orbitSigma_eq_iSup`, `TauCeti.orbitSigma_le_iff`, `TauCeti.orbitSigma_mono`,
   `TauCeti.orbitSigma_empty`: the orbit σ-algebra as a join, its universal property and
   monotonicity.
+* `TauCeti.measurableSet_orbitSigma_iff`, `TauCeti.orbitSigma_singleton`,
+  `TauCeti.orbitSigma_union`: its measurable sets, singleton windows and unions of windows.
 * `TauCeti.windowSum_image_mulRight`, `TauCeti.orbitEntourage_image_mulRight`,
   `TauCeti.orbitLabel_image_mulRight`: right translation of the window for monoid actions.
 * `TauCeti.windowSum_iterateWindow`, `TauCeti.orbitEntourage_iterateWindow`: the
@@ -202,6 +204,12 @@ theorem orbitSigma_def (F : Finset M) (ξ : X → A) :
     orbitSigma F ξ = MeasurableSpace.comap (orbitLabel F ξ) inferInstance :=
   (rfl)
 
+/-- The sets measurable for the orbit σ-algebra are the preimages of measurable sets under the
+orbit label. -/
+theorem measurableSet_orbitSigma_iff {F : Finset M} {ξ : X → A} {s : Set X} :
+    MeasurableSet[orbitSigma F ξ] s ↔ ∃ t, MeasurableSet t ∧ orbitLabel F ξ ⁻¹' t = s :=
+  MeasurableSpace.measurableSet_comap
+
 /-- The orbit σ-algebra is the join of the σ-algebras of the labels `ξ (g • ·)`, `g ∈ F`. -/
 theorem orbitSigma_eq_iSup (F : Finset M) (ξ : X → A) :
     orbitSigma F ξ = ⨆ g : F, MeasurableSpace.comap (fun x ↦ ξ ((g : M) • x)) inferInstance := by
@@ -238,6 +246,20 @@ theorem orbitSigma_le_iff {m : MeasurableSpace X} {F : Finset M} {ξ : X → A} 
 theorem measurable_comp_smul_orbitSigma {F : Finset M} (ξ : X → A) {g : M} (hg : g ∈ F) :
     Measurable[orbitSigma F ξ] (fun x ↦ ξ (g • x)) :=
   orbitSigma_le_iff.1 le_rfl g hg
+
+/-- A singleton window `{g}` gives the σ-algebra of the label `ξ (g • ·)`. -/
+theorem orbitSigma_singleton (g : M) (ξ : X → A) :
+    orbitSigma {g} ξ = MeasurableSpace.comap (fun x ↦ ξ (g • x)) inferInstance :=
+  le_antisymm (orbitSigma_le_iff.2 fun _ hh ↦ mem_singleton.1 hh ▸ comap_measurable _)
+    (measurable_comp_smul_orbitSigma ξ (mem_singleton_self g)).comap_le
+
+/-- The orbit σ-algebra of a union of windows is the join of their orbit σ-algebras. -/
+theorem orbitSigma_union [DecidableEq M] (F G : Finset M) (ξ : X → A) :
+    orbitSigma (F ∪ G) ξ = orbitSigma F ξ ⊔ orbitSigma G ξ :=
+  le_antisymm (orbitSigma_le_iff.2 fun _ hg ↦ (mem_union.1 hg).elim
+      (fun hF ↦ (measurable_comp_smul_orbitSigma ξ hF).mono le_sup_left le_rfl)
+      (fun hG ↦ (measurable_comp_smul_orbitSigma ξ hG).mono le_sup_right le_rfl))
+    (sup_le (orbitSigma_mono subset_union_left ξ) (orbitSigma_mono subset_union_right ξ))
 
 /-- The orbit σ-algebra of a measurable label along a window of measurable maps lies below the
 σ-algebra of `X`. -/
