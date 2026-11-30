@@ -11,7 +11,6 @@ public import TauCeti.GroupTheory.Coprod.Abelianization
 public import TauCeti.GroupTheory.TriangleGroup.Basic
 import TauCeti.Algebra.Group.Equiv.Pow
 import TauCeti.Data.ZMod.MonoidHomEquiv
-import TauCeti.GroupTheory.Coprod.NormalForm
 import TauCeti.GroupTheory.Coprod.Torsion
 import TauCeti.GroupTheory.Index.Torsion
 import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -188,6 +187,14 @@ def abelianizationAddEquivProd (a b : ℕ) :
     ((abelianizationMulEquivProd a b).trans
       (MulEquiv.prodMultiplicative (G := ZMod a) (H := ZMod b)).symm)
 
+/-- `abelianizationAddEquivProd` maps the class of an arbitrary `g : TriangleGroup a b 0` to the
+pair of coproduct projections of `equivCoprod a b g`. -/
+theorem abelianizationAddEquivProd_ofMul_of (a b : ℕ) (g : TriangleGroup a b 0) :
+    abelianizationAddEquivProd a b (.ofMul (Group.Abelianization.of g)) =
+      ((Monoid.Coprod.fst (equivCoprod a b g)).toAdd,
+        (Monoid.Coprod.snd (equivCoprod a b g)).toAdd) := by
+  simp [abelianizationAddEquivProd, abelianizationMulEquivProd, MulEquiv.prodCongr]
+
 /-- `abelianizationAddEquivProd` maps the class of `x a b 0` to `(1, 0)`. -/
 @[simp]
 theorem abelianizationAddEquivProd_ofMul_of_x (a b : ℕ) :
@@ -244,26 +251,14 @@ theorem isOfFinOrder_iff {a b : ℕ} {g : TriangleGroup a b 0} :
       have hc := (equivCoprod a b).symm.toMonoidHom.map_isConj hconj
       rw [MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
         equivCoprod_symm_inl_ofAdd_intCast] at hc
-      have hfin : IsOfFinOrder (x a b 0 ^ k) := by
-        rw [← equivCoprod_symm_inl_ofAdd_intCast]
-        exact (equivCoprod a b).symm.toMonoidHom.isOfFinOrder
-          ((Monoid.Coprod.inl :
-            Multiplicative (ZMod a) →*
-              Monoid.Coprod (Multiplicative (ZMod a)) (Multiplicative (ZMod b))).isOfFinOrder hu)
-      exact Or.inl ⟨k, hfin, hc⟩
+      exact Or.inl ⟨k, hc.isOfFinOrder hg, hc⟩
     · obtain ⟨k, hk⟩ := ZMod.intCast_surjective v.toAdd
       have hv' : v = .ofAdd (k : ZMod b) := by rw [hk, ofAdd_toAdd]
       subst hv'
       have hc := (equivCoprod a b).symm.toMonoidHom.map_isConj hconj
       rw [MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
         equivCoprod_symm_inr_ofAdd_intCast] at hc
-      have hfin : IsOfFinOrder (y a b 0 ^ k) := by
-        rw [← equivCoprod_symm_inr_ofAdd_intCast]
-        exact (equivCoprod a b).symm.toMonoidHom.isOfFinOrder
-          ((Monoid.Coprod.inr :
-            Multiplicative (ZMod b) →*
-              Monoid.Coprod (Multiplicative (ZMod a)) (Multiplicative (ZMod b))).isOfFinOrder hv)
-      exact Or.inr ⟨k, hfin, hc⟩
+      exact Or.inr ⟨k, hc.isOfFinOrder hg, hc⟩
   · rintro (⟨k, hfin, hconj⟩ | ⟨k, hfin, hconj⟩)
     · exact hconj.symm.isOfFinOrder hfin
     · exact hconj.symm.isOfFinOrder hfin

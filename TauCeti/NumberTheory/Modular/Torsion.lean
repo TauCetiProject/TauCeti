@@ -31,9 +31,10 @@ by `S` and by `R`, respectively. Finally `R` and `R²` are not conjugate, becaus
 and `2` in the abelianization `ℤ/6` differ.
 
 In particular the elements of order two are the conjugates of `S`, and those of order three the
-conjugates of `R` or of `R² = R⁻¹`. These are the elliptic elements whose fixed points are the
-elliptic points of a finite-index subgroup. Every nontrivial finite-order element has nontrivial
-image in the abelianization, so the commutator subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.
+conjugates of `R` or of `R² = R⁻¹`. These are the nontrivial elliptic elements of `PSL(2, ℤ)` (a
+point of `ℍ` is elliptic for a subgroup `Γ'` only if its stabilizer in `Γ'` is nontrivial). Every
+nontrivial finite-order element has nontrivial image in the abelianization, so the commutator
+subgroup `[PSL(2, ℤ), PSL(2, ℤ)]` is torsion-free.
 
 ## Main declarations
 
@@ -186,17 +187,20 @@ theorem orderOf_eq_three_iff_isConj {g : PSL(2, ℤ)} :
 
 /-- **`R` and `R²` are not conjugate in `PSL(2, ℤ)`**, although both have order three: their
 classes in the abelianization `ℤ/6` are `4` and `2`. -/
+@[simp high]
 theorem not_isConj_coe_R_coe_R_sq : ¬ IsConj (R : PSL(2, ℤ)) ((R : PSL(2, ℤ)) ^ 2) := by
   intro h
   have h' := (abelianizationMulEquiv.toMonoidHom.comp Group.Abelianization.of).map_isConj h
   simp +decide [isConj_iff_eq, ← ofAdd_nsmul] at h'
 
 /-- In `PSL(2, ℤ)`, `U` is not conjugate to `U²`. -/
+@[simp high]
 theorem not_isConj_coe_U_sq : ¬ IsConj (U : PSL(2, ℤ)) ((U : PSL(2, ℤ)) ^ 2) :=
   fun h ↦ not_isConj_coe_R_coe_R_sq
     ((isConj_coe_R_coe_U_sq.trans h.symm).trans isConj_coe_U_coe_R_sq)
 
 /-- In `PSL(2, ℤ)`, `R = S T` and `U = S T⁻¹` are not conjugate. -/
+@[simp high]
 theorem not_isConj_coe_R_coe_U : ¬ IsConj (R : PSL(2, ℤ)) (U : PSL(2, ℤ)) :=
   fun h ↦ not_isConj_coe_R_coe_R_sq (h.trans isConj_coe_U_coe_R_sq)
 

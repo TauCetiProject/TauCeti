@@ -30,6 +30,8 @@ inverse multiplies the maps induced on abelianizations by `inl` and `inr`.
 
 * `Group.Abelianization.coprodMulEquiv_of_inl`, `Group.Abelianization.coprodMulEquiv_of_inr`:
   values of `coprodMulEquiv` on classes of elements from the two factors.
+* `Group.Abelianization.fst_coprodMulEquiv`, `Group.Abelianization.snd_coprodMulEquiv`:
+  projections of `coprodMulEquiv` onto the two coordinates.
 * `Group.Abelianization.coprodMulEquiv_symm_apply`: formula for `coprodMulEquiv.symm`.
 * `Group.Abelianization.natCard_coprod`: `Nat.card (Group.Abelianization (G ∗ H))` is the
   product of `Nat.card (Group.Abelianization G)` and `Nat.card (Group.Abelianization H)` (with
@@ -75,6 +77,22 @@ theorem coprodMulEquiv_of_inl (g : G) :
 theorem coprodMulEquiv_of_inr (h : H) :
     coprodMulEquiv (of (Monoid.Coprod.inr h : G ∗ H)) = (1, of h) := by
   simp [coprodMulEquiv, coprodToProd]
+
+/-- The first coordinate of `coprodMulEquiv` equals the map induced by `Monoid.Coprod.fst`. -/
+@[simp]
+theorem fst_coprodMulEquiv (x : Group.Abelianization (G ∗ H)) :
+    (coprodMulEquiv x).1 = map Monoid.Coprod.fst x :=
+  DFunLike.congr_fun
+    (hom_ext _ _ (Monoid.Coprod.hom_ext (by ext; simp) (by ext; simp)) :
+      (MonoidHom.fst _ _).comp coprodMulEquiv.toMonoidHom = map Monoid.Coprod.fst) x
+
+/-- The second coordinate of `coprodMulEquiv` equals the map induced by `Monoid.Coprod.snd`. -/
+@[simp]
+theorem snd_coprodMulEquiv (x : Group.Abelianization (G ∗ H)) :
+    (coprodMulEquiv x).2 = map Monoid.Coprod.snd x :=
+  DFunLike.congr_fun
+    (hom_ext _ _ (Monoid.Coprod.hom_ext (by ext; simp) (by ext; simp)) :
+      (MonoidHom.snd _ _).comp coprodMulEquiv.toMonoidHom = map Monoid.Coprod.snd) x
 
 /-- `coprodMulEquiv.symm` multiplies the images of the two coordinates under the maps induced on
 abelianizations by `inl` and `inr`. -/

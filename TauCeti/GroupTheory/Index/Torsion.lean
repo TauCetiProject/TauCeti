@@ -26,6 +26,8 @@ subgroup `K ≤ G` divides `H.index`.
 
 * `Subgroup.natCard_dvd_index_of_forall_conj_mem_eq_one`: if `g⁻¹ * k * g ∈ H → k = 1` for all
   `g : G` and `k ∈ K`, then `Nat.card K ∣ H.index`.
+* `Subgroup.natCard_dvd_index_of_forall_isOfFinOrder_eq_one`: if `H` has no nontrivial torsion
+  elements and every element of `K` has finite order, then `Nat.card K ∣ H.index`.
 * `Subgroup.orderOf_dvd_index_of_forall_isOfFinOrder_eq_one`: if `H` has no nontrivial torsion
   elements, then `orderOf x ∣ H.index` for every torsion element `x : G`.
 * `Subgroup.natCard_dvd_index_of_isMulTorsionFree`: `Nat.card K ∣ H.index` when `H` is torsion-free
@@ -49,29 +51,32 @@ theorem natCard_dvd_index_of_forall_conj_mem_eq_one (H K : Subgroup G)
   rw [Subgroup.index_eq_card]
   exact MulAction.natCard_dvd_natCard_of_isCancelSMul (G := K) (X := G ⧸ H)
 
+/-- If `H ≤ G` contains no nontrivial element of finite order and every element of `K ≤ G` has
+finite order, then `Nat.card K` divides `H.index`. -/
+theorem natCard_dvd_index_of_forall_isOfFinOrder_eq_one (H K : Subgroup G)
+    (hH : ∀ y ∈ H, IsOfFinOrder y → y = 1) (hK : ∀ k ∈ K, IsOfFinOrder k) :
+    Nat.card K ∣ H.index :=
+  H.natCard_dvd_index_of_forall_conj_mem_eq_one K fun g k hk hmem => by
+    have hconj : IsConj k (g⁻¹ * k * g) := isConj_iff.mpr ⟨g⁻¹, by simp⟩
+    have hconj_one : g⁻¹ * k * g = 1 := hH _ hmem (hconj.isOfFinOrder (hK k hk))
+    exact isConj_one_left.mp (hconj_one ▸ hconj)
+
 /-- If `H ≤ G` contains no nontrivial element of finite order, then the order of every element of
 finite order in `G` divides `H.index`. -/
 theorem orderOf_dvd_index_of_forall_isOfFinOrder_eq_one (H : Subgroup G)
     (hH : ∀ y ∈ H, IsOfFinOrder y → y = 1) {x : G} (hx : IsOfFinOrder x) :
     orderOf x ∣ H.index := by
-  have hdvd : Nat.card (zpowers x) ∣ H.index :=
-    H.natCard_dvd_index_of_forall_conj_mem_eq_one (zpowers x) fun g k hk hmem => by
-      have hk_fin : IsOfFinOrder k := hx.of_mem_zpowers hk
-      have hconj : IsConj k (g⁻¹ * k * g) := isConj_iff.mpr ⟨g⁻¹, by simp⟩
-      have hconj_one : g⁻¹ * k * g = 1 := hH _ hmem (hconj.isOfFinOrder hk_fin)
-      exact isConj_one_left.mp (hconj_one ▸ hconj)
-  simpa only [Nat.card_zpowers] using hdvd
+  simpa only [Nat.card_zpowers] using
+    H.natCard_dvd_index_of_forall_isOfFinOrder_eq_one (zpowers x) hH fun _ hk =>
+      hx.of_mem_zpowers hk
 
 /-- The cardinality of any finite subgroup `K ≤ G` divides the index of any torsion-free subgroup
 `H ≤ G`. -/
 theorem natCard_dvd_index_of_isMulTorsionFree (H K : Subgroup G) [IsMulTorsionFree H] [Finite K] :
     Nat.card K ∣ H.index :=
-  H.natCard_dvd_index_of_forall_conj_mem_eq_one K fun g k hk hmem => by
-    have hconj : IsConj k (g⁻¹ * k * g) := isConj_iff.mpr ⟨g⁻¹, by simp⟩
-    have hconj_one : g⁻¹ * k * g = 1 :=
-      H.toSubmonoid.eq_one_of_isOfFinOrder_mem hmem
-        (hconj.isOfFinOrder (K.subtype.isOfFinOrder (isOfFinOrder_of_finite (⟨k, hk⟩ : K))))
-    exact isConj_one_left.mp (hconj_one ▸ hconj)
+  H.natCard_dvd_index_of_forall_isOfFinOrder_eq_one K
+    (fun _ hy hy_fin => H.toSubmonoid.eq_one_of_isOfFinOrder_mem hy hy_fin)
+    fun k hk => K.subtype.isOfFinOrder (isOfFinOrder_of_finite (⟨k, hk⟩ : K))
 
 /-- If `H ≤ G` is torsion-free, then the order of every element of finite order in `G` divides
 `H.index`. -/

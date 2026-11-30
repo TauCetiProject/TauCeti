@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.TriangleGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
 public import TauCeti.NumberTheory.Modular.Relations
+import TauCeti.Algebra.Group.Conj
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -173,14 +174,17 @@ theorem coe_S_mul_coe_U_inv_mul_coe_S :
     _root_.Matrix.ProjectiveSpecialLinearGroup.mul_coe_S_mul_coe_S]
 
 /-- In `PSL(2, ℤ)`, `U = S T⁻¹` is conjugate to `R² = (S T)⁻¹` (namely by `S`). -/
+@[simp high]
 theorem isConj_coe_U_coe_R_sq : IsConj (U : PSL(2, ℤ)) ((R : PSL(2, ℤ)) ^ 2) := by
   rw [coe_R_sq]
   exact (isConj_iff.mpr ⟨(S : PSL(2, ℤ)), coe_S_mul_coe_R_inv_mul_coe_S_inv⟩).symm
 
 /-- In `PSL(2, ℤ)`, `R = S T` is conjugate to `U² = (S T⁻¹)⁻¹` (namely by `S`). -/
+@[simp high]
 theorem isConj_coe_R_coe_U_sq : IsConj (R : PSL(2, ℤ)) ((U : PSL(2, ℤ)) ^ 2) := by
-  rw [← coe_U_inv]
-  exact (isConj_iff.mpr ⟨(S : PSL(2, ℤ)), by rw [coe_S_inv, coe_S_mul_coe_U_inv_mul_coe_S]⟩).symm
+  have h : IsConj (U : PSL(2, ℤ))⁻¹ ((R : PSL(2, ℤ))⁻¹)⁻¹ :=
+    TauCeti.isConj_inv_iff.mpr (coe_R_sq ▸ isConj_coe_U_coe_R_sq)
+  simpa [coe_U_inv] using h.symm
 
 /-- The projective class of `R` has exact order three. -/
 @[simp]

@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.Coprod.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.GroupTheory.Coprod.Factors
-import TauCeti.GroupTheory.Coprod.NormalForm
 import TauCeti.GroupTheory.CoprodI.Torsion
 import TauCeti.GroupTheory.OrderOfElement.Basic
 
@@ -17,7 +16,8 @@ import TauCeti.GroupTheory.OrderOfElement.Basic
 
 In a binary free product `M ∗ N` of monoids, the products `inl x * inr y` and `inr y * inl x` of
 two nonidentity elements from distinct factors have infinite order
-(`Monoid.Coprod.orderOf_inl_mul_inr_eq_zero` and `Monoid.Coprod.orderOf_inr_mul_inl_eq_zero`).
+(`Monoid.Coprod.not_isOfFinOrder_inl_mul_inr`, `Monoid.Coprod.orderOf_inl_mul_inr_eq_zero`, and
+`Monoid.Coprod.orderOf_inr_mul_inl_eq_zero`).
 
 When the factors are groups, transporting the indexed classification
 `Monoid.CoprodI.isOfFinOrder_iff` across `Monoid.Coprod.equivCoprodI` shows that every
@@ -25,8 +25,9 @@ finite-order element of `G ∗ H` is conjugate to an element of `G` or `H` of th
 
 ## Main results
 
-* `Monoid.Coprod.orderOf_inl_mul_inr_eq_zero`, `Monoid.Coprod.orderOf_inr_mul_inl_eq_zero`: the
-  product of two nonidentity elements from distinct factors of `M ∗ N` has `orderOf = 0`.
+* `Monoid.Coprod.not_isOfFinOrder_inl_mul_inr`, `Monoid.Coprod.orderOf_inl_mul_inr_eq_zero`,
+  `Monoid.Coprod.orderOf_inr_mul_inl_eq_zero`: the product of two nonidentity elements from
+  distinct factors of `M ∗ N` has infinite order (`orderOf = 0`).
 * `Monoid.Coprod.isOfFinOrder_iff`, `Monoid.Coprod.orderOf_eq_iff`: classification of
   finite-order elements and elements of given finite order `n > 1` in a binary free product `G ∗ H`
   of groups.
@@ -47,6 +48,23 @@ namespace Monoid.Coprod
 section Monoid
 
 variable {M : Type u₁} {N : Type u₂} [Monoid M] [Monoid N]
+
+/-- In a free product `M ∗ N` of monoids, the product `inl x * inr y` of two nontrivial elements
+`x ≠ 1` and `y ≠ 1` has infinite order. -/
+theorem not_isOfFinOrder_inl_mul_inr {x : M} {y : N} (hx : x ≠ 1) (hy : y ≠ 1) :
+    ¬IsOfFinOrder (inl x * inr y : M ∗ N) := by
+  let w : CoprodI.NeWord (Factors M N) false true :=
+    CoprodI.NeWord.append
+      (CoprodI.NeWord.singleton (M := Factors M N) (i := false) (ULift.up x)
+        (by simpa [ULift.ext_iff] using hx))
+      Bool.false_ne_true
+      (CoprodI.NeWord.singleton (M := Factors M N) (i := true) (ULift.up y)
+        (by simpa [ULift.ext_iff] using hy))
+  have hprod : w.prod = equivCoprodI (inl x * inr y : M ∗ N) := by
+    simp [w, CoprodI.NeWord.append_prod, CoprodI.NeWord.prod_singleton]
+  intro hfin
+  exact CoprodI.NeWord.not_isOfFinOrder_prod_of_ne Bool.false_ne_true w
+    (hprod ▸ (equivCoprodI (M := M) (N := N)).toMonoidHom.isOfFinOrder hfin)
 
 /-- In `M ∗ N`, the product `inl x * inr y` of two nonidentity elements from distinct factors has
 infinite order (`orderOf = 0`). -/
