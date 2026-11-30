@@ -103,20 +103,10 @@ theorem exists_uliftIntIso_mapFundamentalClass_eq_zsmul :
         ε • hurewiczIntHom X (v ∞) 1
           (Additive.ofMul (map v rfl (⟦riemannSphereSquare⟧ : π_ 2 (OnePoint ℂ) ∞))) := by
   -- Pushing forward along `v` commutes with the change of coefficients.
-  have hnat {X : Type} [TopologicalSpace X] (v : C(OnePoint ℂ, X)) :
-      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).map uliftIntIso.hom).app (TopCat.of X)).hom
-          ((complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
-            Complex.finrank_real_complex v) =
-        (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
-          (TopCat.ofHom v)).hom ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).map
-            uliftIntIso.hom).app (TopCat.of (OnePoint ℂ))).hom
-              (complexFundamentalClass (OnePoint ℂ))) := by
-    have h := congrArg (fun φ ↦ φ.hom (complexFundamentalClass (OnePoint ℂ)))
-      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).map uliftIntIso.hom).naturality
-        (TopCat.ofHom v))
-    simp only [ModuleCat.hom_comp] at h
-    rw [HomologicalOrientation.mapFundamentalClass_def, ← complexFundamentalClass_def]
-    exact h
+  have hnat {X : Type} [TopologicalSpace X] (v : C(OnePoint ℂ, X)) :=
+    (complexHomologicalOrientation (OnePoint ℂ)).map_uliftIntIso_mapFundamentalClass
+      Complex.finrank_real_complex v
+  rw [HomologicalOrientation.intFundamentalClass_def, ← complexFundamentalClass_def] at hnat
   rcases uliftIntIso_complexFundamentalClass_eq_or_eq_neg with h | h
   · refine ⟨1, Or.inl rfl, fun v ↦ ?_⟩
     rw [hnat, h, one_smul]

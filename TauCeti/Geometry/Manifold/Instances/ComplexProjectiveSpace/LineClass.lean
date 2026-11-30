@@ -92,33 +92,32 @@ private theorem isPseudoholomorphic_comp (i : ι) :
         (ComplexProjectiveSpace (n + 1))) fun x : OnePoint ℂ ↦ u ⟨i, e i x⟩ :=
   isPseudoholomorphic_ofComplexManifold_iff.2 (mdifferentiable_comp e hu i)
 
-end Components
+/-- The sphere `(u ∘ ι_i) ∘ e i` is the component `x ↦ u ⟨i, e i x⟩` of `u` read on the Riemann
+sphere, the form in which the results on families of holomorphic spheres take it. -/
+private theorem comp_sigmaMk_comp_toHomeomorph (i : ι) :
+    (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp ((e i).toHomeomorph : C(OnePoint ℂ, C i)) =
+      ⟨fun x ↦ u ⟨i, e i x⟩, (contMDiff_comp e hu i).continuous⟩ :=
+  ContinuousMap.ext fun _ ↦ rfl
 
-/-- A component of `u` is constant exactly when it is constant read on the Riemann sphere. -/
-private theorem forall_eq_comp_iff (i : ι) :
-    (∀ x x' : OnePoint ℂ, u ⟨i, e i x⟩ = u ⟨i, e i x'⟩) ↔ ∀ z z' : C i, u ⟨i, z⟩ = u ⟨i, z'⟩ :=
-  ⟨fun hc z z' ↦ by
-    obtain ⟨x, rfl⟩ := (e i).surjective z
-    obtain ⟨x', rfl⟩ := (e i).surjective z'
-    exact hc x x', fun hc x x' ↦ hc _ _⟩
+end Components
 
 variable [∀ i, T2Space (C i)] [∀ i, IsManifold 𝓘(ℂ, ℂ) 1 (C i)] [∀ i, CompactSpace (C i)]
   [NeZero k] {v : C(OnePoint ℂ, ComplexProjectiveSpace (n + 1))}
 
 /-- The areas of the components of `u`, read on the Riemann sphere through `e`, add up to `1` when
-`u` has the class of a sphere `v` of area `1`. The sphere `(u ∘ ι_i) ∘ e i` of
-`TauCeti.sum_sphereIntegral_eq_of_normalizationClass_eq` is `x ↦ u ⟨i, e i x⟩` by definition of
-`ContinuousMap.comp`, the form in which the results on families of holomorphic spheres take it. -/
+`u` has the class of a sphere `v` of area `1`. -/
 private theorem sum_sphereIntegral_comp_eq_one [Fintype ι]
+    (hu : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) fun z : C i ↦ u ⟨i, z⟩)
     (hv : sphereIntegral (fubiniStudyForm (n + 1)).val (v OnePoint.infty)
       (map v rfl ⟦riemannSphereSquare⟧) = 1)
     (h : normalizationClass u = (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
       Complex.finrank_real_complex v) :
     ∑ i, sphereIntegral (fubiniStudyForm (n + 1)).val (u ⟨i, e i OnePoint.infty⟩)
-      (map ((u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩).comp
-        ((e i).toHomeomorph : C(OnePoint ℂ, C i))) rfl ⟦riemannSphereSquare⟧) = 1 :=
-  (sum_sphereIntegral_eq_of_normalizationClass_eq (isSmoothForm_fubiniStudyForm (n + 1))
-    (mextDeriv_fubiniStudyForm (n + 1)) e h).trans hv
+      (map ⟨fun x ↦ u ⟨i, e i x⟩, (contMDiff_comp e hu i).continuous⟩ rfl
+        ⟦riemannSphereSquare⟧) = 1 := by
+  simpa only [comp_sigmaMk_comp_toHomeomorph e hu] using
+    (sum_sphereIntegral_eq_of_normalizationClass_eq (isSmoothForm_fubiniStudyForm (n + 1))
+      (mextDeriv_fubiniStudyForm (n + 1)) e h).trans hv
 
 variable [Finite ι] (hu : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) fun z : C i ↦ u ⟨i, z⟩)
   (hv : sphereIntegral (fubiniStudyForm (n + 1)).val (v OnePoint.infty)
@@ -135,9 +134,9 @@ component of `u` is not constant. -/
 theorem existsUnique_not_forall_eq_of_normalizationClass_eq :
     ∃! i, ¬ ∀ z z' : C i, u ⟨i, z⟩ = u ⟨i, z'⟩ := by
   cases nonempty_fintype ι
-  simp_rw [← forall_eq_comp_iff e]
+  simp_rw [(e _).surjective.forall₂]
   exact existsUnique_not_forall_eq_of_sum_sphereIntegral_eq_one (contMDiff_comp e hu)
-    (isPseudoholomorphic_comp e hu) (sum_sphereIntegral_comp_eq_one e hv h)
+    (isPseudoholomorphic_comp e hu) (sum_sphereIntegral_comp_eq_one e hu hv h)
 
 include e hu hv h in
 /-- **The nonconstant component of a genus-zero holomorphic map in the line class of `CPⁿ⁺¹` is a
@@ -154,10 +153,10 @@ theorem exists_eq_map_of_normalizationClass_eq {i : ι}
       ∀ x, homeomorphProjectivization (n + 1) (u ⟨i, e i x⟩) =
         Projectivization.map A hA (OnePoint.equivProjectivization ℂ x) := by
   cases nonempty_fintype ι
-  rw [← forall_eq_comp_iff e] at hi
+  rw [(e i).surjective.forall₂] at hi
   exact (sphereIntegral_fubiniStudyForm_eq_one_iff (isPseudoholomorphic_comp e hu i)).1
     (sphereIntegral_fubiniStudyForm_eq_one_of_sum_eq_one (contMDiff_comp e hu)
-      (isPseudoholomorphic_comp e hu) (sum_sphereIntegral_comp_eq_one e hv h) hi)
+      (isPseudoholomorphic_comp e hu) (sum_sphereIntegral_comp_eq_one e hu hv h) hi)
 
 include e hu hv h in
 /-- **A genus-zero holomorphic map in the line class of `CPⁿ⁺¹` is injective on one component and

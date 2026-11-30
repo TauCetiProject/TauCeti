@@ -110,6 +110,8 @@ homology isomorphism directly, without requiring Poincaré duality.
 * `TauCeti.uliftIntHomologyIso`, `TopPair.uliftIntSingularHomologyIso`: the coefficients `ULift ℤ`
   of fundamental classes and the coefficient ring `ℤ` give naturally isomorphic absolute and
   relative singular homology.
+* `TauCeti.HomologicalOrientation.map_uliftIntIso_mapFundamentalClass`: read with integer
+  coefficients, `f_*[M]` is the image of the integral fundamental class under `f`.
 * `TauCeti.localHomologyMap_uliftInt_eq_smul_iff`: a self-map acts on integral local homology by
   an integer scalar exactly when it does so with coefficients `ULift ℤ`.
 * `TauCeti.isLocalOrientation_iff_span_uliftIntSingularHomologyIso_hom_eq_top`: read with
@@ -822,6 +824,18 @@ theorem intFundamentalClass_def :
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map uliftIntIso.hom).app
         (TopCat.of M)).hom (o.fundamentalClass hn) :=
   (rfl)
+
+/-- **The image of the fundamental class, read with integer coefficients**, is the image of the
+integral fundamental class: for a continuous map `f : M → X`, changing the coefficients of
+`f_*[M]` from `ULift ℤ` to `ℤ` gives `f_*[M]_ℤ`, since the change of coefficients is natural. -/
+theorem map_uliftIntIso_mapFundamentalClass {X : Type} [TopologicalSpace X] (f : C(M, X)) :
+    (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map uliftIntIso.hom).app (TopCat.of X)).hom
+        (o.mapFundamentalClass hn f) =
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ ℤ)).map
+        (TopCat.ofHom f)).hom (o.intFundamentalClass hn) :=
+  congrArg (fun φ ↦ φ.hom (o.fundamentalClass hn))
+    (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map uliftIntIso.hom).naturality
+      (TopCat.ofHom f))
 
 /-- Reversing the orientation negates the integral fundamental class. -/
 @[simp]
