@@ -54,7 +54,7 @@ theorem exists_projective_separator [EssentiallySmall.{w} C] :
   let : Preadditive (SmallModel.{w} C) := Preadditive.ofFullyFaithful e.fullyFaithfulInverse
   have : e.inverse.Additive := e.fullyFaithfulInverse.additive_ofFullyFaithful
   have : e.functor.Additive := e.symm.additive_inverse_of_FullyFaithful
-  let M : ModCat.{w} (SmallModel.{w} C) ≌ ModCat.{w} C := e.restrictModCatLeft
+  let M : ModCat.{w} (SmallModel.{w} C) ≌ ModCat.{w} C := e.restrictModCat
   let G := ∐ (yoneda (SmallModel.{w} C)).obj
   have hsep : IsSeparator G := isSeparating_yoneda.isSeparator_coproduct
   exact ⟨M.functor.obj G, (M.map_projective_iff G).2 inferInstance, hsep.of_equivalence M⟩

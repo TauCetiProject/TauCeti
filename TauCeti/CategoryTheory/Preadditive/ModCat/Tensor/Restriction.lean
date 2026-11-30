@@ -33,13 +33,11 @@ namespace CategoryTheory.Equivalence
 variable {C : Type u} [Category.{v} C] [Preadditive C] {S : Type*} [Category* S] [Preadditive S]
   (e : S ≌ C) [e.functor.Additive] [EssentiallySmall.{w} S] [EssentiallySmall.{w} C]
 
-local instance : e.op.functor.Additive := Functor.op_additive e.functor
-
 /-- The tensor diagram of the restricted modules is the restriction of the tensor diagram. Both
 are curried from the same pointwise tensor, so the components are identities. -/
 private noncomputable def tensorDiagramRestrictIso (G : TauCeti.ModCat.{w} Cᵒᵖ)
     (F : TauCeti.ModCat.{w} C) :
-    tensorDiagram (e.op.restrictModCatLeft.functor.obj G) (e.restrictModCatLeft.functor.obj F) ≅
+    tensorDiagram (e.op.restrictModCat.functor.obj G) (e.restrictModCat.functor.obj F) ≅
       (((Functor.whiskeringLeft₂ AddCommGrpCat.{w}).obj e.op.functor.op).obj e.op.functor).obj
         (tensorDiagram G F) :=
   Functor.curryObjProdComp e.op.functor.op e.op.functor ((G.obj.prod F.obj) ⋙
@@ -49,7 +47,7 @@ private noncomputable def tensorDiagramRestrictIso (G : TauCeti.ModCat.{w} Cᵒ�
 /-- The comparison of tensor products at a pair of modules: tensoring the restrictions of `G` and
 `F` along an additive equivalence `e : S ≌ C` over `S` gives their tensor product over `C`. -/
 noncomputable def tensorRestrictObjIso (G : TauCeti.ModCat.{w} Cᵒᵖ) (F : TauCeti.ModCat.{w} C) :
-    tensorObj (e.op.restrictModCatLeft.functor.obj G) (e.restrictModCatLeft.functor.obj F) ≅
+    tensorObj (e.op.restrictModCat.functor.obj G) (e.restrictModCat.functor.obj F) ≅
       tensorObj G F :=
   tensorObjIsoCoend _ _ ≪≫
     (coendFunctor Sᵒᵖ AddCommGrpCat.{w}).mapIso (e.tensorDiagramRestrictIso G F) ≪≫
@@ -59,8 +57,8 @@ noncomputable def tensorRestrictObjIso (G : TauCeti.ModCat.{w} Cᵒᵖ) (F : Tau
 `x ⊗ y` at `e.functor.obj X`. -/
 @[simp]
 lemma tensorRestrictObjIso_hom_tmul (G : TauCeti.ModCat.{w} Cᵒᵖ) (F : TauCeti.ModCat.{w} C)
-    (X : S) (x : (e.op.restrictModCatLeft.functor.obj G).obj.obj (Opposite.op (Opposite.op X)))
-    (y : (e.restrictModCatLeft.functor.obj F).obj.obj (Opposite.op X)) :
+    (X : S) (x : (e.op.restrictModCat.functor.obj G).obj.obj (Opposite.op (Opposite.op X)))
+    (y : (e.restrictModCat.functor.obj F).obj.obj (Opposite.op X)) :
     (e.tensorRestrictObjIso G F).hom (tmul X x y) = tmul (e.functor.obj X) x y := by
   -- Unfold the composite, writing its middle map as `coend.map`.
   have h : (e.tensorRestrictObjIso G F).hom = (tensorObjIsoCoend _ _).hom ≫
@@ -97,7 +95,7 @@ lemma tensorRestrictObjIso_inv_tmul (G : TauCeti.ModCat.{w} Cᵒᵖ) (F : TauCet
 
 private lemma tensorRestrictObjIso_hom_naturality_second (G : TauCeti.ModCat.{w} Cᵒᵖ)
     {F F' : TauCeti.ModCat.{w} C} (f : F ⟶ F') :
-    (tensor.obj (e.op.restrictModCatLeft.functor.obj G)).map (e.restrictModCatLeft.functor.map f) ≫
+    (tensor.obj (e.op.restrictModCat.functor.obj G)).map (e.restrictModCat.functor.map f) ≫
         (e.tensorRestrictObjIso G F').hom =
       (e.tensorRestrictObjIso G F).hom ≫ (tensor.obj G).map f := by
   apply tensorObj_hom_ext
@@ -108,7 +106,7 @@ private lemma tensorRestrictObjIso_hom_naturality_second (G : TauCeti.ModCat.{w}
 
 private lemma tensorRestrictObjIso_hom_naturality_first {G G' : TauCeti.ModCat.{w} Cᵒᵖ}
     (g : G ⟶ G') (F : TauCeti.ModCat.{w} C) :
-    (tensor.map (e.op.restrictModCatLeft.functor.map g)).app (e.restrictModCatLeft.functor.obj F) ≫
+    (tensor.map (e.op.restrictModCat.functor.map g)).app (e.restrictModCat.functor.obj F) ≫
         (e.tensorRestrictObjIso G' F).hom =
       (e.tensorRestrictObjIso G F).hom ≫ (tensor.map g).app F := by
   apply tensorObj_hom_ext
@@ -121,8 +119,8 @@ private lemma tensorRestrictObjIso_hom_naturality_first {G G' : TauCeti.ModCat.{
 tensoring over `S` is naturally isomorphic to tensoring over `C`, when `S` and `C` are
 essentially small in the universe `w` of the module values. -/
 noncomputable def tensorRestrictIso :
-    (((Functor.whiskeringLeft₂ AddCommGrpCat.{w}).obj e.op.restrictModCatLeft.functor).obj
-      e.restrictModCatLeft.functor).obj tensor ≅ tensor :=
+    (((Functor.whiskeringLeft₂ AddCommGrpCat.{w}).obj e.op.restrictModCat.functor).obj
+      e.restrictModCat.functor).obj tensor ≅ tensor :=
   NatIso.ofComponents
     (fun G ↦ NatIso.ofComponents (e.tensorRestrictObjIso G)
       fun f ↦ e.tensorRestrictObjIso_hom_naturality_second G f)

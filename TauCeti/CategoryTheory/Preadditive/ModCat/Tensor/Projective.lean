@@ -86,18 +86,21 @@ end Small
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{w} C]
 
+private noncomputable local instance : Preadditive (SmallModel.{w} C) :=
+  Preadditive.ofFullyFaithful (equivSmallModel.{w} C).symm.fullyFaithfulFunctor
+
+private local instance : (equivSmallModel.{w} C).symm.functor.Additive :=
+  (equivSmallModel.{w} C).symm.fullyFaithfulFunctor.additive_ofFullyFaithful
+
 /-- Tensoring with a projective right module preserves monomorphisms of left modules, over a
 preadditive category that is essentially small in the universe `w` of the module values. -/
 instance preservesMonomorphisms_tensor_obj_of_projective (G : ModCat.{w} Cᵒᵖ) [Projective G] :
     (tensor.obj G).PreservesMonomorphisms := by
   let e := (equivSmallModel.{w} C).symm
-  let : Preadditive (SmallModel.{w} C) := Preadditive.ofFullyFaithful e.fullyFaithfulFunctor
-  have : e.functor.Additive := e.fullyFaithfulFunctor.additive_ofFullyFaithful
-  have : e.op.functor.Additive := Functor.op_additive e.functor
-  let G' := e.op.restrictModCatLeft.functor.obj G
-  have : Projective G' := (e.op.restrictModCatLeft.map_projective_iff G).2 inferInstance
+  let G' := e.op.restrictModCat.functor.obj G
+  have : Projective G' := (e.op.restrictModCat.map_projective_iff G).2 inferInstance
   have := preservesMonomorphisms_tensor_obj_of_projective_small G'
-  exact Functor.PreservesMonomorphisms.of_iso (F := e.restrictModCatLeft.functor ⋙ tensor.obj G')
+  exact Functor.PreservesMonomorphisms.of_iso (F := e.restrictModCat.functor ⋙ tensor.obj G')
     (e.tensorRestrictIso.app G)
 
 /-- Tensoring with a projective left module preserves monomorphisms of right modules, over a
@@ -105,14 +108,11 @@ preadditive category that is essentially small in the universe `w` of the module
 instance preservesMonomorphisms_tensor_flip_obj_of_projective (F : ModCat.{w} C) [Projective F] :
     (tensor.flip.obj F).PreservesMonomorphisms := by
   let e := (equivSmallModel.{w} C).symm
-  let : Preadditive (SmallModel.{w} C) := Preadditive.ofFullyFaithful e.fullyFaithfulFunctor
-  have : e.functor.Additive := e.fullyFaithfulFunctor.additive_ofFullyFaithful
-  have : e.op.functor.Additive := Functor.op_additive e.functor
-  let F' := e.restrictModCatLeft.functor.obj F
-  have : Projective F' := (e.restrictModCatLeft.map_projective_iff F).2 inferInstance
+  let F' := e.restrictModCat.functor.obj F
+  have : Projective F' := (e.restrictModCat.map_projective_iff F).2 inferInstance
   have := preservesMonomorphisms_tensor_flip_obj_of_projective_small F'
   exact Functor.PreservesMonomorphisms.of_iso
-    (F := e.op.restrictModCatLeft.functor ⋙ tensor.flip.obj F')
+    (F := e.op.restrictModCat.functor ⋙ tensor.flip.obj F')
     (((flipFunctor _ _ _).mapIso e.tensorRestrictIso).app F)
 
 end TauCeti.ModCat
