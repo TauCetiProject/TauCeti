@@ -7,14 +7,16 @@ module
 
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.RingTheory.DedekindDomain.Factorization
+import TauCeti.RingTheory.Localization.FiniteDimensional
 
 /-!
-# Fractional ideal norms: positivity and prime factorization
+# Fractional ideal norms: positivity, lower bound and prime factorization
 
 Mathlib defines the rational-valued absolute norm `FractionalIdeal.absNorm` on fractional ideals of
 a Dedekind domain `R` that is finite free over `ℤ`, and proves `FractionalIdeal.absNorm_nonneg` and
 `FractionalIdeal.absNorm_eq_zero_iff`. This file records the corresponding strict positivity
-characterization for nonzero fractional ideals.
+characterization for nonzero fractional ideals and bounds the field norm of a nonzero member
+from below by the ideal norm.
 
 Combining `FractionalIdeal.finprod_unitOfPrime_zpow_count` with `FractionalIdeal.absNorm` also
 expresses `FractionalIdeal.absNorm I` in `ℚ` for any nonzero fractional ideal `I` (and in
@@ -27,6 +29,8 @@ domain).
 
 * `FractionalIdeal.absNorm_pos_iff`: `0 < FractionalIdeal.absNorm I ↔ I ≠ 0`.
 * `FractionalIdeal.absNorm_pos`: `0 < FractionalIdeal.absNorm I` for `I ≠ 0`.
+* `FractionalIdeal.absNorm_le_abs_norm_of_mem`: the absolute ideal norm is a lower bound for the
+  absolute field norm of a nonzero member.
 * `FractionalIdeal.finprod_zpow_count_units_eq_absNorm` and
   `FractionalIdeal.finprod_zpow_count_eq_absNorm`: the rational norm of an invertible (or nonzero)
   fractional ideal equals `∏ᶠ v, (#(R ⧸ v)) ^ count K v I`.
@@ -57,6 +61,31 @@ theorem absNorm_pos {I : FractionalIdeal R⁰ K} (hI : I ≠ 0) : 0 < absNorm I 
   absNorm_pos_iff.mpr hI
 
 end Positivity
+
+/-- The absolute field norm of a nonzero element of a fractional ideal is at least the
+absolute ideal norm. -/
+theorem absNorm_le_abs_norm_of_mem {R K : Type*} [CommRing R] [IsDedekindDomain R]
+    [Module.Free ℤ R] [Module.Finite ℤ R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [Algebra ℚ K] (I : FractionalIdeal R⁰ K) {x : K} (hx : x ∈ I) (hx₀ : x ≠ 0) :
+    absNorm I ≤ |Algebra.norm ℚ x| := by
+  have : Module.Finite ℚ K := TauCeti.IsFractionRing.finiteDimensional_of_finite ℤ R ℚ K
+  have hI : I ≠ 0 := by
+    rintro rfl
+    exact hx₀ ((mem_zero_iff _).mp hx)
+  have hXI : spanSingleton R⁰ x * I⁻¹ ≤ 1 := by
+    rw [← div_eq_mul_inv, div_le_iff₀ (pos_iff_ne_zero.mpr hI), one_mul]
+    exact spanSingleton_le_iff_mem.mpr hx
+  obtain ⟨J, hJ⟩ := le_one_iff_exists_coeIdeal.mp hXI
+  have hJ₀ : J ≠ ⊥ := by
+    intro h
+    rw [h, coeIdeal_bot] at hJ
+    exact mul_ne_zero (spanSingleton_ne_zero_iff.mpr hx₀) (inv_ne_zero hI) hJ.symm
+  have : Ring.HasFiniteQuotients R := .of_module_finite ℤ R
+  have hnorm : (1 : ℚ) ≤ J.absNorm := by
+    exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr hJ₀)
+  rw [← coeIdeal_absNorm (K := K), hJ, map_mul, map_inv₀, absNorm_span_singleton,
+    ← div_eq_mul_inv] at hnorm
+  simpa only [one_mul] using (le_div_iff₀ (absNorm_pos hI)).mp hnorm
 
 section Factorization
 
