@@ -32,9 +32,8 @@ isometrically. Such a pair exists for a suitable `v`:
   `f s₀ ∈ T`. Pick `v ∉ S` with `B₁ s₀ v ≠ 0`. Then `v' ∈ T` is impossible, since
   `B₂ (f s₀) v' = B₁ s₀ v` is nonzero while `f s₀` is orthogonal to `T`.
 
-This generalizes the proof first given over the reals for
-`TauCeti.SymplecticForm.exists_isSymplectomorphism_extend`, which is now the real case of this
-theorem.
+The real symplectic case is `TauCeti.SymplecticForm.exists_isSymplectomorphism_extend`; the
+argument here generalizes the Tau Ceti proof of that case from the real field to an arbitrary one.
 
 ## Main results
 
@@ -74,7 +73,8 @@ private lemma IsRefl.exists_extension_pair [FiniteDimensional K V] (hn₁ : B₁
   have hpair (v : V) : ∃ v', ∀ s : g.domain, B₂ (g s) v' = B₁ s v := by
     obtain ⟨v', hv'⟩ := ((LinearMap.dualMap_surjective_of_injective hinj).comp
       (B₂.flip.toDual hn₂.flip).surjective) (B₁.flip v ∘ₗ g.domain.subtype)
-    exact ⟨v', LinearMap.congr_fun hv'⟩
+    refine ⟨v', fun s => ?_⟩
+    simpa [LinearMap.dualMap_apply, toDual_def] using LinearMap.congr_fun hv' s
   set T := LinearMap.range g.toFun
   by_cases hT : B₂.orthogonal T ≤ T
   · -- `T ≠ W` by dimension, so its orthogonal complement has a nonzero vector `g s₀`.
@@ -149,8 +149,10 @@ private theorem IsAlt.exists_extend_aux [FiniteDimensional K V] [FiniteDimension
     -- same dimension, hence a linear equivalence.
     have hG : Function.Injective (g.toFun ∘ₗ (LinearEquiv.ofTop g.domain htop).symm.toLinearMap) :=
       hinj.comp (LinearEquiv.injective _)
-    have he : ∀ x : g.domain, LinearMap.linearEquivOfInjective _ hG hdim x = g x := fun x =>
-      congr_arg g ((LinearEquiv.ofTop _ htop).symm_apply_apply x)
+    have he : ∀ x : g.domain, LinearMap.linearEquivOfInjective _ hG hdim x = g x := fun x => by
+      rw [LinearMap.linearEquivOfInjective_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        ← LinearEquiv.ofTop_apply g.domain (h := htop) x, LinearEquiv.symm_apply_apply,
+        LinearPMap.toFun_eq_coe]
     have hmem : ∀ x : V, x ∈ g.domain := fun x => htop ▸ Submodule.mem_top
     refine ⟨_, fun x y => ?_, he⟩
     rw [he ⟨x, hmem x⟩, he ⟨y, hmem y⟩, hiso]

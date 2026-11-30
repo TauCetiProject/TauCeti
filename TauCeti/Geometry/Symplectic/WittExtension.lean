@@ -70,7 +70,8 @@ theorem exists_isSymplectomorphism_extend [FiniteDimensional ℝ V] [FiniteDimen
     ∃ e : V ≃ₗ[ℝ] W, IsSymplectomorphism ω₁ ω₂ e ∧ ∀ x : S, e x = f x := by
   obtain ⟨e, hext⟩ := ω₁.isAlt.exists_isometryEquiv_extend ω₁.nondegenerate ω₂.isAlt
     ω₂.nondegenerate hdim f hf hω
-  exact ⟨e.toLinearEquiv, isSymplectomorphism_iff.2 fun v w => e.map_app w v, hext⟩
+  -- `simp` bridges the `IsometryEquiv` and `SymplecticForm` coercions and applies `map_app`.
+  exact ⟨e.toLinearEquiv, isSymplectomorphism_iff.2 fun v w => by simp, hext⟩
 
 /-- **Witt's extension theorem**, for a linear isomorphism `f : S ≃ₗ[ℝ] T` between subspaces of two
 symplectic vector spaces of the same finite dimension: if `f` preserves the restricted forms, it
