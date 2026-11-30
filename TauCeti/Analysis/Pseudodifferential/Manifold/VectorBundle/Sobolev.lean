@@ -721,7 +721,8 @@ theorem sectionChartSobolevExtension_toSpanSingleton_comp_comp_cutoffFrameCoeff
     chartSobolevExtension_toChartSobolevSpace_of_mem hA hφ₀ hq,
     LinearMap.rangeClosureExtension_toRangeClosure
       (exists_norm_sectionChartReading_smul_le hφ₁ σ q)]
-  rfl
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    LinearMap.toSpanSingleton_apply]
 
 include hψ hρψ hφ₀ hφ₁ in
 /-- **Continuity of scalar operators tensored with cut-off frames.** If `y ↦ A y` is a family of
