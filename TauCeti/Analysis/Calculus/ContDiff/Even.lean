@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.Hadamard.Basic
@@ -71,10 +71,7 @@ theorem Function.Odd.exists_contDiff_eq_smul {k : ℕ∞} {g : ℝ → F} (hodd 
     (hg : ContDiff ℝ (k + 1 : ℕ∞) g) :
     ∃ D : ℝ → F, ContDiff ℝ k D ∧ D.Even ∧ ∀ x, g x = x • D x := by
   have : HasUniqueDiv F := .of_isTorsionFree ℝ F
-  have hg0 : g 0 = 0 := by
-    have h := hodd 0
-    rw [neg_zero] at h
-    exact self_eq_neg.1 h
+  have hg0 : g 0 = 0 := hodd.map_zero
   obtain ⟨D₀, hD₀, hdiv⟩ := ContDiff.exists_contDiff_sub_eq_smul (P := ℝ) (k := k)
     (Φ := g ∘ Prod.snd) (by simpa using hg.comp contDiff_snd)
   have hD : ∀ x, g x = x • D₀ (0, x) := fun x ↦ by simpa [hg0] using hdiv 0 x
@@ -107,28 +104,29 @@ theorem Function.Even.exists_contDiff_apply_sq_eq {k : ℕ} {e : ℝ → F} (hev
     obtain ⟨D, hD, hDeven, hdiv⟩ := hodd.exists_contDiff_eq_smul (k := (2 * k : ℕ))
       (by exact_mod_cast hd)
     obtain ⟨G, hG, hGD⟩ := ih (hDeven.const_smul (2⁻¹ : ℝ)) (hD.const_smul (2⁻¹ : ℝ))
-    have hGderiv : ∀ y, HasDerivAt (fun y ↦ e 0 + ∫ u in (0 : ℝ)..y, G u) (G y) y := fun y ↦
+    set E : ℝ → F := fun y ↦ e 0 + ∫ u in (0 : ℝ)..y, G u with hE
+    have hGderiv : ∀ y, HasDerivAt E (G y) y := fun y ↦
       ((hG.continuous.integral_hasStrictDerivAt 0 y).hasDerivAt).const_add (e 0)
-    refine ⟨fun y ↦ e 0 + ∫ u in (0 : ℝ)..y, G u, ?_, fun x ↦ ?_⟩
+    refine ⟨E, ?_, fun x ↦ ?_⟩
     · rw [Nat.cast_add, Nat.cast_one]
       refine contDiff_succ_iff_deriv (n := (k : WithTop ℕ∞)).2
         ⟨fun y ↦ (hGderiv y).differentiableAt, by simp, ?_⟩
-      have : deriv (fun y ↦ e 0 + ∫ u in (0 : ℝ)..y, G u) = G :=
-        funext fun y ↦ (hGderiv y).deriv
+      have : deriv E = G := funext fun y ↦ (hGderiv y).deriv
       simpa [this] using hG
     · -- `x ↦ E (x ^ 2) - e x` vanishes at `0` and has zero derivative.
       have he1 : Differentiable ℝ e := he'.differentiable (by simp)
-      have hφ : ∀ x, HasDerivAt (fun x ↦ (e 0 + ∫ u in (0 : ℝ)..x ^ 2, G u) - e x) 0 x := by
+      have hφ : ∀ x, HasDerivAt (fun x ↦ E (x ^ 2) - e x) 0 x := by
         intro x
         have h := ((hGderiv (x ^ 2)).scomp x (hasDerivAt_pow 2 x)).sub (he1 x).hasDerivAt
         convert h using 1
         · ext x
           simp
-        · have h2 : ((2 : ℕ) : ℝ) * x ^ (2 - 1) * 2⁻¹ = x := by norm_num; ring
-          rw [hdiv x, hGD x, Pi.smul_apply, smul_smul, h2, sub_self]
+        · rw [hdiv x, hGD x]
+          simp [smul_smul]
+          module
       have hconst := is_const_of_deriv_eq_zero (fun x ↦ (hφ x).differentiableAt)
         (fun x ↦ (hφ x).deriv) x 0
-      simpa [sub_eq_zero] using hconst
+      simpa [sub_eq_zero, hE] using hconst
 
 /-- An odd function `g : ℝ → F` of class `C^{2k + 1}` is `x • E (x ^ 2)` for some `E` of class
 `C^k`. -/
