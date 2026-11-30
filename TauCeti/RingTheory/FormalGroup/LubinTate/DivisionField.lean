@@ -93,6 +93,7 @@ namespace IsLubinTatePolynomial
 section Iterate
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {q : ℕ} {f : O[X]}
+  {B : Type*} [CommRing B] [Algebra O B]
 
 /-- The `m`-th iterate of a Lubin–Tate polynomial of degree `q` is monic of degree `q ^ m`. -/
 theorem isMonicOfDegree_iterate (hf : IsLubinTatePolynomial π q f) (m : ℕ) :
@@ -104,11 +105,23 @@ theorem map_residue_iterate (hf : IsLubinTatePolynomial π q f) (m : ℕ) :
     (f.comp^[m] X).map (residue O) = X ^ q ^ m := by
   rw [map_iterate_comp, hf.map_residue, map_X, iterate_comp_X_pow]
 
+/-- A root of an iterate of a Lubin–Tate polynomial is a root of every higher iterate. -/
+theorem aeval_iterate_eq_zero_of_le (hf : IsLubinTatePolynomial π q f) {k n : ℕ} (hkn : k ≤ n)
+    {t : B} (ht : aeval t (f.comp^[k] X) = 0) : aeval t (f.comp^[n] X) = 0 := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hkn
+  rw [Function.iterate_add_apply, aeval_def, iterate_comp_eval₂, ← aeval_def, ht]
+  exact Function.iterate_fixed (by simp [eval₂_at_zero, hf.coeff_zero]) j
+
 /-- The iterates of a Lubin–Tate polynomial vanish at `0`. -/
-theorem eval_zero_iterate (hf : IsLubinTatePolynomial π q f) (m : ℕ) :
-    (f.comp^[m] X).eval 0 = 0 := by
-  rw [iterate_comp_eval, eval_X]
-  exact Function.iterate_fixed (by rw [← coeff_zero_eq_eval_zero, hf.coeff_zero]) m
+theorem aeval_zero_iterate (hf : IsLubinTatePolynomial π q f) (n : ℕ) :
+    aeval (0 : B) (f.comp^[n] X) = 0 :=
+  hf.aeval_iterate_eq_zero_of_le n.zero_le (aeval_X 0)
+
+/-- Every coefficient below `n` of a polynomial reducing to `X ^ n` lies in the maximal ideal. -/
+private theorem coeff_mem_maximalIdeal_of_map_residue_eq_X_pow {p : O[X]} {n i : ℕ}
+    (hp : p.map (residue O) = X ^ n) (hi : i < n) : p.coeff i ∈ maximalIdeal O := by
+  rw [← residue_eq_zero_iff, ← coeff_map, hp, coeff_X_pow]
+  simp [hi.ne]
 
 /-- A Lubin–Tate polynomial for a nonunit has degree at least `2`. -/
 theorem two_le (hπ : ¬IsUnit π) (hf : IsLubinTatePolynomial π q f) : 2 ≤ q := by
@@ -123,10 +136,8 @@ theorem two_le (hπ : ¬IsUnit π) (hf : IsLubinTatePolynomial π q f) : 2 ≤ q
 theorem isDistinguishedAt_iterate (hf : IsLubinTatePolynomial π q f) (m : ℕ) :
     Polynomial.IsDistinguishedAt (f.comp^[m] X) (maximalIdeal O) where
   monic := (hf.isMonicOfDegree_iterate m).monic
-  mem {i} hi := by
-    rw [(hf.isMonicOfDegree_iterate m).natDegree_eq] at hi
-    rw [← residue_eq_zero_iff, ← coeff_map, hf.map_residue_iterate, coeff_X_pow]
-    simp [hi.ne]
+  mem hi := coeff_mem_maximalIdeal_of_map_residue_eq_X_pow (hf.map_residue_iterate m)
+    (hi.trans_eq (hf.isMonicOfDegree_iterate m).natDegree_eq)
 
 end Iterate
 
@@ -156,13 +167,15 @@ private theorem exists_isEisensteinAt_factor (hπ : Irreducible π)
     rw [h₁, ← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hq)]
   have h₀ : h.coeff 0 = π := by simpa [hfh, coeff_X_mul] using hf.coeff_one
   have hg := hdeg.comp (pow_ne_zero m hq) (hf.isMonicOfDegree_iterate m)
+  have hgred : (h.comp (f.comp^[m] X)).map (residue O) = X ^ ((q - 1) * q ^ m) := by
+    rw [map_comp, hred, hf.map_residue_iterate, X_pow_comp, ← pow_mul, mul_comm]
   refine ⟨_, hg, hg.monic.isEisensteinAt_of_mem_of_notMem (maximalIdeal.isMaximal O).ne_top
-    (fun {i} hi ↦ ?_) ?_, ?_⟩
-  · rw [hg.natDegree_eq] at hi
-    rw [← residue_eq_zero_iff, ← coeff_map, map_comp, hred, hf.map_residue_iterate, X_pow_comp,
-      ← pow_mul, coeff_X_pow, mul_comm]
-    simp [hi.ne]
-  · rw [coeff_zero_eq_eval_zero, eval_comp, hf.eval_zero_iterate, ← coeff_zero_eq_eval_zero, h₀]
+    (fun hi ↦ coeff_mem_maximalIdeal_of_map_residue_eq_X_pow hgred (hi.trans_eq hg.natDegree_eq))
+    ?_, ?_⟩
+  · have h0 : (f.comp^[m] X).eval 0 = 0 := by
+      rw [← coe_aeval_eq_eval]
+      exact hf.aeval_zero_iterate m
+    rw [coeff_zero_eq_eval_zero, eval_comp, h0, ← coeff_zero_eq_eval_zero, h₀]
     exact hπ.notMem_maximalIdeal_sq
   · rw [Function.iterate_succ_apply', hfh, mul_comp, X_comp]
 
@@ -199,11 +212,6 @@ section Splitting
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O} {q : ℕ}
   {f : O[X]} {B : Type*} [CommRing B] [Algebra O B]
 
-private theorem aeval_zero_iterate (hf : IsLubinTatePolynomial π q f) (n : ℕ) :
-    aeval (0 : B) (f.comp^[n] X) = 0 := by
-  simp only [aeval_def, iterate_comp_eval₂, eval₂_X]
-  exact Function.iterate_fixed (by simp [eval₂_at_zero, hf.coeff_zero]) n
-
 variable (hπ : Irreducible π) (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f)
 include hπ hf
 
@@ -221,7 +229,8 @@ theorem formalModule_act_pow (k : ℕ) :
   | zero => simp
   | succ k ih =>
     have hk : PowerSeries.HasSubst ((f.comp^[k] X : O[X]) : PowerSeries O) :=
-      .of_constantCoeff_zero' (by simp [coeff_zero_eq_eval_zero, hf.eval_zero_iterate])
+      .of_constantCoeff_zero' (by
+        simpa [coeff_zero_eq_eval_zero] using hf.aeval_zero_iterate (B := O) k)
     rw [pow_succ', act_mul hπ hf, ih, IsLubinTateSeries.formalModule_act_uniformizer,
       PowerSeries.subst_coe hk, Function.iterate_succ_apply', comp_eq_aeval]
     simpa [coeToPowerSeries.algHom_apply] using
@@ -238,7 +247,7 @@ theorem aeval_aevalRoot_formalModule_act {s : B} (hs : aeval s (f.comp^[m] X) = 
     ← formalModule_act_pow hπ hf, ← act_mul hπ hf, mul_comm, act_mul hπ hf,
     Polynomial.IsDistinguishedAt.aevalRoot_subst _ _ (ρ.act _).hasSubst (by
       rw [formalModule_act_pow hπ hf, Polynomial.IsDistinguishedAt.aevalRoot_coe, hs,
-        aeval_zero_iterate hf])]
+        hf.aeval_zero_iterate])]
   exact (hf.isDistinguishedAt_iterate m).aevalRoot_eq_zero _
     (by rw [formalModule_act_pow hπ hf, Polynomial.IsDistinguishedAt.aevalRoot_coe, hs])
     (ρ.act a).zero_constantCoeff
@@ -280,10 +289,7 @@ private theorem sub_mem_of_aevalRoot_act_eq [IsDomain B] {t : B}
     rw [← H.aevalRoot_coe ht, ← formalModule_act_pow hπ hf, show π ^ k = ↑c⁻¹ * (a - b) by
       rw [hck, ← mul_assoc, Units.inv_mul, one_mul], aevalRoot_formalModule_act_mul hπ hf]
     exact H.aevalRoot_eq_zero _ h₀ (ρ.act _).zero_constantCoeff
-  apply ht'
-  rw [show m - 1 = m - 1 - k + k by omega, Function.iterate_add_apply, aeval_def,
-    iterate_comp_eval₂, ← aeval_def, hπk]
-  simpa only [aeval_def, iterate_comp_eval₂, eval₂_X] using aeval_zero_iterate (B := B) hf _
+  exact ht' (hf.aeval_iterate_eq_zero_of_le (by omega) hπk)
 
 /-- **A primitive Lubin–Tate root generates all roots of the iterate.** Let `O` be a complete
 discrete valuation ring with uniformizer `π` and residue field of cardinality `q`, and `f` a

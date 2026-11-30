@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
+import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom
 
 /-!
@@ -50,15 +51,6 @@ namespace Polynomial.IsDistinguishedAt
 variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {g : A[X]} {I : Ideal A}
   (H : g.IsDistinguishedAt I) [IsAdicComplete I A] {s : B} (hs : aeval s g = 0)
 
-/-- Polynomial evaluation at a root of `g`, on `A[X] ⧸ (g)`. -/
-private def liftRoot : A[X] ⧸ Ideal.span {g} →ₐ[A] B :=
-  Ideal.Quotient.liftₐ (Ideal.span {g}) (aeval s) fun p hp ↦ by
-    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hp
-    simp [hs]
-
-private theorem liftRoot_mk (p : A[X]) : liftRoot hs (Ideal.Quotient.mk _ p) = aeval s p := by
-  rw [liftRoot, ← Ideal.Quotient.mkₐ_eq_mk A, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
-
 /-- Weierstrass division's identification `A[X] ⧸ (g) ≃ A⟦X⟧ ⧸ (g)` sends the class of a
 polynomial to the class of the same polynomial, viewed as a power series. -/
 theorem algEquivQuotient_mk (p : A[X]) :
@@ -69,17 +61,22 @@ theorem algEquivQuotient_mk (p : A[X]) :
 /-- Evaluation of power series at a root `s` of a distinguished polynomial `g`, through the
 identification of `A⟦X⟧ ⧸ (g)` with `A[X] ⧸ (g)` given by Weierstrass division. -/
 def aevalRoot : A⟦X⟧ →ₐ[A] B :=
-  ((liftRoot hs).comp H.algEquivQuotient.symm.toAlgHom).comp (Ideal.Quotient.mkₐ A _)
+  ((AdjoinRoot.liftAlgHom g (Algebra.ofId A B) s
+    (by rwa [Algebra.toRingHom_ofId, ← aeval_def])).comp H.algEquivQuotient.symm.toAlgHom).comp
+      (Ideal.Quotient.mkₐ A _)
 
 private theorem aevalRoot_apply (φ : A⟦X⟧) :
-    H.aevalRoot hs φ = liftRoot hs (H.algEquivQuotient.symm (Ideal.Quotient.mk _ φ)) := (rfl)
+    H.aevalRoot hs φ = AdjoinRoot.liftAlgHom g (Algebra.ofId A B) s
+      (by rwa [Algebra.toRingHom_ofId, ← aeval_def])
+      (H.algEquivQuotient.symm (Ideal.Quotient.mk _ φ)) :=
+  (rfl)
 
 /-- On a polynomial, evaluation at a root of `g` is the polynomial evaluation. -/
 @[simp]
 theorem aevalRoot_coe (p : A[X]) : H.aevalRoot hs (p : A⟦X⟧) = aeval s p := by
-  have h : H.algEquivQuotient.symm (Ideal.Quotient.mk _ (p : A⟦X⟧)) = Ideal.Quotient.mk _ p := by
-    rw [AlgEquiv.symm_apply_eq, algEquivQuotient_mk]
-  rw [aevalRoot_apply, h, liftRoot_mk]
+  have h : H.algEquivQuotient.symm (Ideal.Quotient.mk _ (p : A⟦X⟧)) = AdjoinRoot.mk g p :=
+    H.algEquivQuotient.symm_apply_eq.mpr (H.algEquivQuotient_mk p).symm
+  rw [aevalRoot_apply, h, AdjoinRoot.liftAlgHom_mk, Algebra.toRingHom_ofId, aeval_def]
 
 @[simp]
 theorem aevalRoot_X : H.aevalRoot hs PowerSeries.X = s := by
@@ -88,7 +85,8 @@ theorem aevalRoot_X : H.aevalRoot hs PowerSeries.X = s := by
 /-- Evaluation at a root of `g` kills every multiple of `g`. -/
 theorem aevalRoot_eq_zero_of_mem {φ : A⟦X⟧} (hφ : φ ∈ Ideal.span {(g : A⟦X⟧)}) :
     H.aevalRoot hs φ = 0 := by
-  rw [aevalRoot_apply, Ideal.Quotient.eq_zero_iff_mem.mpr hφ, map_zero, map_zero]
+  rw [aevalRoot, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.Quotient.eq_zero_iff_mem.mpr hφ, map_zero]
 
 /-- A power series without constant term evaluates to a multiple of `s`. -/
 theorem dvd_aevalRoot {φ : A⟦X⟧} (hφ : PowerSeries.constantCoeff φ = 0) : s ∣ H.aevalRoot hs φ := by
@@ -104,8 +102,9 @@ theorem aevalRoot_eq_zero (h0 : s = 0) {φ : A⟦X⟧} (hφ : PowerSeries.consta
 
 /-- Every value of the evaluation at `s` is a polynomial in `s`. -/
 theorem exists_aevalRoot_eq_aeval (φ : A⟦X⟧) : ∃ p : A[X], H.aevalRoot hs φ = aeval s p := by
-  obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (H.algEquivQuotient.symm (Ideal.Quotient.mk _ φ))
-  exact ⟨p, by rw [aevalRoot_apply, ← hp, liftRoot_mk]⟩
+  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (H.algEquivQuotient.symm (Ideal.Quotient.mk _ φ))
+  exact ⟨p, by rw [aevalRoot_apply, ← hp, AdjoinRoot.liftAlgHom_mk, Algebra.toRingHom_ofId,
+    aeval_def]⟩
 
 /-- An `A`-algebra homomorphism `A⟦X⟧ →ₐ[A] B` sending `X` to a root of `g` is the evaluation at
 that root. -/
