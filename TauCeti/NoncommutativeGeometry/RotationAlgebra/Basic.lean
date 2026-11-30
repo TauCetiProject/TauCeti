@@ -51,6 +51,8 @@ decreasing Fourier series in two unitaries with the same relation.
   their values on `U₁` and `U₂`.
 * `TauCeti.RotationAlgebra.lift_U₁`, `TauCeti.RotationAlgebra.lift_U₂`: the ⋆-homomorphism
   integrating a pair of unitaries sends `U₁` and `U₂` to them.
+* `TauCeti.RotationAlgebra.lift_coefficient`, `TauCeti.RotationAlgebra.lift_groupUnitary`: its
+  values on the coefficients and on the canonical unitaries, the powers of `U₂`.
 
 ## References
 
@@ -168,7 +170,7 @@ theorem starAlgHom_ext {φ ψ : RotationAlgebra θ →⋆ₐ[ℂ] B}
     (Circle.starAlgHom_ext (map_continuous _) (map_continuous _) h₁) fun g => ?_
   have h : (φ : RotationAlgebra θ →* B).comp ((unitary _).subtype.comp (groupUnitary (action θ))) =
       (ψ : RotationAlgebra θ →* B).comp ((unitary _).subtype.comp (groupUnitary (action θ))) :=
-    MonoidHom.ext_mint h₂
+    MonoidHom.ext_mint (by simpa [U₂_def] using h₂)
   exact congr($h g)
 
 /-! ### The universal property -/
@@ -249,6 +251,26 @@ private def covariantPair (p : UnitaryPair θ B) : CovariantPair (action θ) B w
   group := zpowersHom _ p.snd
   covariance := covariance p
 
+private theorem covariantPair_coefficient (p : UnitaryPair θ B) :
+    (covariantPair p).coefficient = Unitary.circleStarAlgHom p.fst :=
+  rfl
+
+private theorem covariantPair_group (p : UnitaryPair θ B) :
+    (covariantPair p).group = zpowersHom _ p.snd :=
+  rfl
+
+/-- The ⋆-homomorphism integrating the covariant pair of `(V, U)` sends `U₁` to `V`. -/
+private theorem liftCovariant_covariantPair_U₁ (p : UnitaryPair θ B) :
+    liftCovariant (action θ) B (covariantPair p) (U₁ θ) = p.fst := by
+  rw [coe_U₁, liftCovariant_coefficient, covariantPair_coefficient,
+    Unitary.circleStarAlgHom_coordinate]
+
+/-- The ⋆-homomorphism integrating the covariant pair of `(V, U)` sends `U₂` to `U`. -/
+private theorem liftCovariant_covariantPair_U₂ (p : UnitaryPair θ B) :
+    liftCovariant (action θ) B (covariantPair p) (U₂ θ) = p.snd := by
+  rw [U₂_def, liftCovariant_groupUnitary, covariantPair_group, zpowersHom_apply, toAdd_ofAdd,
+    zpow_one]
+
 variable (θ B) in
 /-- **The universal property of the rotation algebra.** Unital ⋆-homomorphisms from `A_θ` into a
 unital C⋆-algebra `B`, in any universe, are the pairs `(V, U)` of unitaries of `B` with
@@ -260,19 +282,36 @@ def lift : UnitaryPair θ B ≃ (RotationAlgebra θ →⋆ₐ[ℂ] B) where
     { fst := ⟨φ (U₁ θ), Unitary.map_mem φ (U₁ θ).property⟩
       snd := ⟨φ (U₂ θ), Unitary.map_mem φ (U₂ θ).property⟩
       snd_mul_fst := by simp only [← map_mul, U₂_mul_U₁, map_smul] }
-  left_inv p := UnitaryPair.ext (Subtype.ext (by simp [coe_U₁, covariantPair]))
-    (Subtype.ext (by simp [U₂_def, covariantPair]))
-  right_inv φ := starAlgHom_ext (by simp [coe_U₁, covariantPair]) (by simp [U₂_def, covariantPair])
+  left_inv p := UnitaryPair.ext (Subtype.ext (liftCovariant_covariantPair_U₁ p))
+    (Subtype.ext (liftCovariant_covariantPair_U₂ p))
+  right_inv φ :=
+    starAlgHom_ext (liftCovariant_covariantPair_U₁ _) (liftCovariant_covariantPair_U₂ _)
+
+private theorem lift_apply (p : UnitaryPair θ B) :
+    lift θ B p = liftCovariant (action θ) B (covariantPair p) :=
+  rfl
+
+/-- The ⋆-homomorphism integrating a pair `(V, U)` sends the coefficient `f` to `f(V)`. -/
+@[simp]
+theorem lift_coefficient (p : UnitaryPair θ B) (f : C(Circle, ℂ)) :
+    lift θ B p (coefficient (action θ) f) = Unitary.circleStarAlgHom p.fst f := by
+  rw [lift_apply, liftCovariant_coefficient, covariantPair_coefficient]
+
+/-- The ⋆-homomorphism integrating a pair `(V, U)` sends the canonical unitary of `n` to `Uⁿ`. -/
+@[simp]
+theorem lift_groupUnitary (p : UnitaryPair θ B) (g : Multiplicative ℤ) :
+    lift θ B p (groupUnitary (action θ) g) = ((p.snd ^ g.toAdd : unitary B) : B) := by
+  rw [lift_apply, liftCovariant_groupUnitary, covariantPair_group, zpowersHom_apply]
 
 /-- The ⋆-homomorphism integrating a pair `(V, U)` sends `U₁` to `V`. -/
 @[simp]
-theorem lift_U₁ (p : UnitaryPair θ B) : lift θ B p (U₁ θ) = p.fst := by
-  simp [lift, coe_U₁, covariantPair]
+theorem lift_U₁ (p : UnitaryPair θ B) : lift θ B p (U₁ θ) = p.fst :=
+  liftCovariant_covariantPair_U₁ p
 
 /-- The ⋆-homomorphism integrating a pair `(V, U)` sends `U₂` to `U`. -/
 @[simp]
-theorem lift_U₂ (p : UnitaryPair θ B) : lift θ B p (U₂ θ) = p.snd := by
-  simp [lift, U₂_def, covariantPair]
+theorem lift_U₂ (p : UnitaryPair θ B) : lift θ B p (U₂ θ) = p.snd :=
+  liftCovariant_covariantPair_U₂ p
 
 /-- The pair of unitaries corresponding to a unital ⋆-homomorphism out of `A_θ` is the pair of
 images of `U₁` and `U₂`. -/

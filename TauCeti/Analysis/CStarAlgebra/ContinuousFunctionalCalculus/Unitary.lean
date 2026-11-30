@@ -30,6 +30,7 @@ by an action on the circle, such as the rotation C⋆-algebras.
 
 ## Main definitions
 
+* `Unitary.spectrumToCircle u`: the inclusion of the spectrum of a unitary `u` into the circle.
 * `Unitary.circleStarAlgHom u`: the unital ⋆-homomorphism `C(S¹, ℂ) → A`, `f ↦ f(u)`.
 
 ## Main statements
@@ -82,12 +83,14 @@ namespace Unitary
 variable {A : Type*} [CStarAlgebra A]
 
 /-- The inclusion of the spectrum of a unitary into the unit circle. -/
-private def spectrumToCircle (u : unitary A) : C(spectrum ℂ (u : A), Circle) :=
+def spectrumToCircle (u : unitary A) : C(spectrum ℂ (u : A), Circle) :=
   ⟨fun z => ⟨z, spectrum.subset_circle_of_unitary u.property z.property⟩, by fun_prop⟩
 
-private theorem coe_spectrumToCircle_apply (u : unitary A) (z : spectrum ℂ (u : A)) :
+/-- The inclusion of the spectrum of a unitary into the unit circle is the identity on points. -/
+@[simp]
+theorem coe_spectrumToCircle_apply (u : unitary A) (z : spectrum ℂ (u : A)) :
     (spectrumToCircle u z : ℂ) = z :=
-  rfl
+  (rfl)
 
 /-- The **continuous functional calculus of a unitary on the circle**: the unital
 ⋆-homomorphism `C(S¹, ℂ) → A`, `f ↦ f(u)`, the continuous functional calculus of `u` precomposed
