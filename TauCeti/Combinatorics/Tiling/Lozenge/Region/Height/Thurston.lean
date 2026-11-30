@@ -84,12 +84,10 @@ theorem exists_positiveSteps_eq_orientedDist (h : (regionGraph R).Reachable u v)
 @[simp] theorem orientedDist_self : orientedDist R u u = 0 :=
   Nat.eq_zero_of_le_zero ((orientedDist_le_positiveSteps .nil).trans_eq positiveSteps_nil)
 
-/-- Appending a dart to a walk adds one positive step if the dart is positive and none
-otherwise. -/
-theorem positiveSteps_concat (p : (regionGraph R).Walk u v) (h : (regionGraph R).Adj v w) :
-    positiveSteps (p.concat h) = positiveSteps p + if IsPositiveStep v w then 1 else 0 := by
-  rw [SimpleGraph.Walk.concat_eq_append, positiveSteps_append, positiveSteps_cons,
-    positiveSteps_nil, zero_add]
+/-- Without a walk from `u` to `v`, the oriented distance is `0`. -/
+theorem orientedDist_of_not_reachable (h : ¬ (regionGraph R).Reachable u v) :
+    orientedDist R u v = 0 := by
+  rw [orientedDist_def, Set.range_eq_empty_iff.2 (not_nonempty_iff.1 h), Nat.sInf_empty]
 
 /-- Along a dart `v → w`, the oriented distance from `u` grows by at most one if the dart is
 positive and does not grow otherwise. -/

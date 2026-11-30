@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Region.Height.Thurston
+public import TauCeti.Examples.Combinatorics.Tiling.Lozenge.Region.Height.Boundary
 
 /-!
 # Checks: Thurston's criterion
@@ -15,7 +16,7 @@ public import TauCeti.Combinatorics.Tiling.Lozenge.Region.Height.Thurston
 * `R₆' = {W(0,0), B(1,0), W(1,0), W(1,1), B(1,1), B(2,1)}` is simply connected (shelling, each
   face glued along one edge and adding one vertex). Every boundary height rises by `1` from
   `(2,1)` to `(1,1)` along the boundary path `(2,1) → (3,2) → (2,2) → (1,2) → (1,1)`, while the
-  step `(2,1) → (1,1)` along the interior edge `((1,1),1)` is negative, so
+  step `(2,1) → (1,1)` along the interior edge `((1,1),0)` is negative, so
   `ρ_R((2,1),(1,1)) = 0`: the inequality fails and `R₆'` has no tiling, although it has three
   faces of each colour.
 -/
@@ -32,16 +33,8 @@ open TauCeti
 example : ¬ ∃ M, IsTiling {(⟨(0, 0), true⟩ : TriFace)} M := by
   rw [thurston_tileable_iff (Set.toFinite _) (isSimplyConnectedRegion_singleton _)]
   rintro ⟨h, hb, -⟩
-  have hR : ∀ k : Fin 3, (⟨(0, 0), true⟩ : TriFace).edge k ∈
-      boundaryEdges {(⟨(0, 0), true⟩ : TriFace)} :=
-    fun k => mem_boundaryEdges_iff.2 (by fin_cases k <;> simp [Prod.ext_iff])
-  have h₁ := hb.sub_eq (hR 0)
-  have h₂ := hb.sub_eq (hR 1)
-  have h₃ := hb.sub_eq (hR 2)
-  simp only [TriFace.edge_mk_true, TriEdge.target_mk, latticeDir_zero, latticeDir_one,
-    latticeDir_two, neutralIncrement_def, Prod.mk_add_mk] at h₁ h₂ h₃
-  norm_num at h₁ h₂ h₃
-  omega
+  exact LozengeBoundaryHeightChecks.not_isBoundaryHeight_of_edges
+    (fun k => mem_boundaryEdges_iff.2 (by fin_cases k <;> simp [Prod.ext_iff])) h hb
 
 /-! ### Six faces with three of each colour and no tiling -/
 
@@ -83,7 +76,7 @@ theorem sub_eq_one_of_isBoundaryHeight_sixFaces {h : ℤ × ℤ → ℤ} (hb : I
   norm_num at h₁ h₂ h₃ h₄
   omega
 
-/-- The step `(2,1) → (1,1)` along the edge `((1,1),1)` of `W(1,1)` is negative, so
+/-- The step `(2,1) → (1,1)` along the edge `((1,1),0)` of `W(1,1)` is negative, so
 `ρ_R((2,1),(1,1)) = 0`. -/
 theorem orientedDist_sixFaces : orientedDist sixFaces (2, 1) (1, 1) = 0 := by
   have hadj : (regionGraph sixFaces).Adj (2, 1) (1, 1) := by
