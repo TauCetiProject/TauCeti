@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Decomposition
+public import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 public import TauCeti.RepresentationTheory.Tensor.External
-import Mathlib.LinearAlgebra.DirectSum.TensorProduct
 
 /-!
 # The paired Schur–Weyl decomposition
@@ -29,23 +29,23 @@ open scoped TensorProduct DirectSum
 
 namespace TauCeti
 
-variable (n m d : ℕ)
+variable (k : Type*) [CommRing k] (n m d : ℕ)
 
 /-- On a pair of tensor powers, the symmetric group acts diagonally by permuting factors,
 and the two general linear groups act on their respective tensor powers. -/
 noncomputable def permTensorPowerPairRep :
-    Representation ℂ (Equiv.Perm (Fin d) × (GL (Fin n) ℂ × GL (Fin m) ℂ))
-      ((⨂[ℂ]^d (Fin n → ℂ)) ⊗[ℂ] (⨂[ℂ]^d (Fin m → ℂ))) :=
-  ((permTensorPowerRep ℂ n d).externalTensor (permTensorPowerRep ℂ m d)).comp
+    Representation k (Equiv.Perm (Fin d) × (GL (Fin n) k × GL (Fin m) k))
+      ((⨂[k]^d (Fin n → k)) ⊗[k] (⨂[k]^d (Fin m → k))) :=
+  ((permTensorPowerRep k n d).externalTensor (permTensorPowerRep k m d)).comp
     (((MonoidHom.fst _ _).prod ((MonoidHom.fst _ _).comp (MonoidHom.snd _ _))).prod
       ((MonoidHom.fst _ _).prod ((MonoidHom.snd _ _).comp (MonoidHom.snd _ _))))
 
 /-- The action on a pair of tensor powers is the tensor of the two actions at the same
 permutation. -/
 @[simp] theorem permTensorPowerPairRep_apply
-    (σ : Equiv.Perm (Fin d)) (g : GL (Fin n) ℂ) (h : GL (Fin m) ℂ) :
-    permTensorPowerPairRep n m d (σ, g, h) =
-      TensorProduct.map (permTensorPowerRep ℂ n d (σ, g)) (permTensorPowerRep ℂ m d (σ, h)) := by
+    (σ : Equiv.Perm (Fin d)) (g : GL (Fin n) k) (h : GL (Fin m) k) :
+    permTensorPowerPairRep k n m d (σ, g, h) =
+      TensorProduct.map (permTensorPowerRep k n d (σ, g)) (permTensorPowerRep k m d (σ, h)) := by
   simp [permTensorPowerPairRep]
 
 /-- The block for `μ, ν`: the symmetric group acts on the tensor product of the Specht modules
@@ -68,65 +68,17 @@ noncomputable def schurWeylPairBlock (μ ν : d.Partition) :
         ((schurFunctor m (YoungDiagram.ofPartition ν)).ρ h)) := by
   simp [schurWeylPairBlock]
 
-private noncomputable def schurWeylPairLinearEquiv :
-    (⨁ p : {μ : d.Partition // μ.parts.card ≤ n} × {ν : d.Partition // ν.parts.card ≤ m},
-      ((spechtModuleℂ p.1.val).V ⊗[ℂ] (spechtModuleℂ p.2.val).V) ⊗[ℂ]
-        ((schurFunctor n (YoungDiagram.ofPartition p.1.val)).V ⊗[ℂ]
-          (schurFunctor m (YoungDiagram.ofPartition p.2.val)).V)) ≃ₗ[ℂ]
-      ((⨂[ℂ]^d (Fin n → ℂ)) ⊗[ℂ] (⨂[ℂ]^d (Fin m → ℂ))) :=
-  (DirectSum.congrLinearEquiv fun _ ↦ TensorProduct.tensorTensorTensorComm ℂ _ _ _ _).trans
-    ((TensorProduct.directSum ℂ ℂ _ _).symm.trans
-      (TensorProduct.congr (schurWeylDecomposition n d).symm.toLinearEquiv
-        (schurWeylDecomposition m d).symm.toLinearEquiv))
-
-private theorem schurWeylPairLinearEquiv_lof_tmul
-    (μ : {μ : d.Partition // μ.parts.card ≤ n}) (ν : {ν : d.Partition // ν.parts.card ≤ m})
-    (a : spechtModuleℂ μ.val) (b : spechtModuleℂ ν.val)
-    (x : schurFunctor n (YoungDiagram.ofPartition μ.val))
-    (y : schurFunctor m (YoungDiagram.ofPartition ν.val)) :
-    schurWeylPairLinearEquiv n m d
-        (DirectSum.lof ℂ _ _ (μ, ν) ((a ⊗ₜ[ℂ] b) ⊗ₜ[ℂ] (x ⊗ₜ[ℂ] y))) =
-      (schurWeylDecomposition n d).symm (DirectSum.lof ℂ _ _ μ (a ⊗ₜ[ℂ] x)) ⊗ₜ[ℂ]
-        (schurWeylDecomposition m d).symm (DirectSum.lof ℂ _ _ ν (b ⊗ₜ[ℂ] y)) := by
-  simp only [schurWeylPairLinearEquiv, LinearEquiv.trans_apply, DirectSum.coe_congrLinearEquiv,
-    DirectSum.lmap_lof, LinearEquiv.coe_coe, TensorProduct.tensorTensorTensorComm_tmul,
-    TensorProduct.directSum_symm_lof_tmul, TensorProduct.congr_tmul,
-    Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap]
-
-private theorem schurWeylDecomposition_symm_lof_tmul_intertwines
-    (μ : {μ : d.Partition // μ.parts.card ≤ n})
-    (σ : Equiv.Perm (Fin d)) (g : GL (Fin n) ℂ)
-    (a : spechtModuleℂ μ.val) (x : schurFunctor n (YoungDiagram.ofPartition μ.val)) :
-    (schurWeylDecomposition n d).symm (DirectSum.lof ℂ _ _ μ
-      (((spechtModuleℂ μ.val).ρ σ a) ⊗ₜ[ℂ]
-        ((schurFunctor n (YoungDiagram.ofPartition μ.val)).ρ g x))) =
-      permTensorPowerRep ℂ n d (σ, g)
-        ((schurWeylDecomposition n d).symm (DirectSum.lof ℂ _ _ μ (a ⊗ₜ[ℂ] x))) := by
-  have hw := Representation.IntertwiningMap.isIntertwining _ _
-    (schurWeylDecomposition n d).symm.toIntertwiningMap (σ, g)
-    (DirectSum.lof ℂ _ _ μ (a ⊗ₜ[ℂ] x))
-  rw [Representation.Equiv.coe_toIntertwiningMap] at hw
-  simpa only [Representation.directSum_apply, DirectSum.lmap_lof, Representation.tprod_apply,
-    MonoidHom.comp_apply, MonoidHom.coe_fst, MonoidHom.coe_snd, TensorProduct.map_tmul] using hw
-
 /-- The tensor product of the two Schur–Weyl decompositions, with the Specht factors collected
 on the left in each block. The shapes range independently up to the two rank bounds. -/
 noncomputable def schurWeylPairDecomposition :
-    (permTensorPowerPairRep n m d).Equiv
+    (permTensorPowerPairRep ℂ n m d).Equiv
       (Representation.directSum fun p :
         {μ : d.Partition // μ.parts.card ≤ n} × {ν : d.Partition // ν.parts.card ≤ m} ↦
           schurWeylPairBlock n m d p.1.val p.2.val) :=
-  (Representation.Equiv.mk (schurWeylPairLinearEquiv n m d) fun ⟨σ, g, h⟩ ↦ by
-    refine DirectSum.linearMap_ext ℂ fun ⟨μ, ν⟩ ↦ TensorProduct.ext_fourfold' fun a b x y ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Representation.directSum_apply,
-      DirectSum.lmap_lof]
-    rw [schurWeylPairBlock_apply n m d μ.val ν.val σ g h]
-    simp only [TensorProduct.map_tmul]
-    rw [schurWeylPairLinearEquiv_lof_tmul, schurWeylPairLinearEquiv_lof_tmul,
-      permTensorPowerPairRep_apply, TensorProduct.map_tmul]
-    exact congrArg₂ (TensorProduct.tmul ℂ)
-      (schurWeylDecomposition_symm_lof_tmul_intertwines n d μ σ g a x)
-      (schurWeylDecomposition_symm_lof_tmul_intertwines m d ν σ h b y)).symm
+  ((((schurWeylDecomposition n d).externalTensor (schurWeylDecomposition m d)).trans
+      (externalTensorDirectSum _ _)).res _).trans <| (directSumCompEquiv _).trans <|
+    directSumEquivCongr fun _ ↦ .mk (TensorProduct.tensorTensorTensorComm ℂ _ _ _ _)
+      fun _ ↦ TensorProduct.ext_fourfold' fun _ _ _ _ ↦ by simp [schurWeylPairBlock]
 
 /-- The inverse sends a block tensor to the tensor of its two Schur–Weyl summand inclusions. -/
 @[simp] theorem schurWeylPairDecomposition_symm_lof_tmul
@@ -138,7 +90,13 @@ noncomputable def schurWeylPairDecomposition :
         (DirectSum.lof ℂ _ _ (μ, ν) ((a ⊗ₜ[ℂ] b) ⊗ₜ[ℂ] (x ⊗ₜ[ℂ] y))) =
       (schurWeylDecomposition n d).symm (DirectSum.lof ℂ _ _ μ (a ⊗ₜ[ℂ] x)) ⊗ₜ[ℂ]
         (schurWeylDecomposition m d).symm (DirectSum.lof ℂ _ _ ν (b ⊗ₜ[ℂ] y)) := by
-  rw [schurWeylPairDecomposition, Representation.Equiv.mk_symm, Representation.Equiv.mk_symm,
-    Representation.Equiv.mk_apply, LinearEquiv.symm_symm, schurWeylPairLinearEquiv_lof_tmul]
+  refine (congrArg _ ?_).trans ((schurWeylPairDecomposition n m d).symm_apply_apply _)
+  rw [schurWeylPairDecomposition]
+  erw [Representation.Equiv.trans_apply, Representation.Equiv.trans_apply, directSumCompEquiv_apply,
+    Representation.Equiv.res_apply, Representation.Equiv.trans_apply,
+    Representation.Equiv.externalTensor_tmul, Representation.Equiv.apply_symm_apply,
+    Representation.Equiv.apply_symm_apply, externalTensorDirectSum_lof_tmul_lof,
+    directSumEquivCongr_lof, Representation.Equiv.mk_apply,
+    TensorProduct.tensorTensorTensorComm_tmul]
 
 end TauCeti
