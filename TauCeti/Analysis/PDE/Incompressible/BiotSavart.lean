@@ -149,8 +149,10 @@ private lemma integrableOn_ball_smul_biotSavartKernel (hω : Integrable ω)
       ∫ t in ball x R, ‖ω t • o.biotSavartKernel (x - t)‖ ≤ M * R := by
   have hfin : Module.finrank ℝ E = 2 := Fact.out
   have hd : 1 < Module.finrank ℝ E := by rw [hfin]; exact one_lt_two
-  have hg := (TauCeti.integrableOn_norm_sub_inv_ball (mu := volume) hd x (R := R)).const_mul
-    (M * (2 * π)⁻¹)
+  have hg := TauCeti.integrableOn_norm_sub_rpow_ball (mu := volume) (s := -1)
+    (by rw [hfin]; norm_num) x (R := R)
+  simp only [Real.rpow_neg_one] at hg
+  replace hg := hg.const_mul (M * (2 * π)⁻¹)
   have hle : ∀ᵐ t ∂volume.restrict (ball x R),
       ‖ω t • o.biotSavartKernel (x - t)‖ ≤ M * (2 * π)⁻¹ * ‖x - t‖⁻¹ :=
     ae_restrict_of_ae <| hM.mono fun t ht ↦ by

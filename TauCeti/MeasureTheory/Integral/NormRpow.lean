@@ -57,8 +57,8 @@ at most `|x - Re e| ^ s`.
   `TauCeti.integrableOn_norm_sub_rpow_ball`: translation equivalence and integrability after
   translation.
 * `TauCeti.integral_norm_sub_rpow_ball`: the exact integral with any centre.
-* `TauCeti.integrableOn_norm_sub_inv_ball`, `TauCeti.integral_norm_sub_inv_ball`: integrability
-  and the exact integral of `‖x - y‖⁻¹` over a ball centred at `x`, in dimension at least two.
+* `TauCeti.integral_norm_sub_inv_ball`: the exact integral of `‖x - y‖⁻¹` over a ball centred
+  at `x`, in dimension at least two.
 * `TauCeti.integrableOn_annulus_norm_sub_rpow`: every power of the distance to the centre is
   integrable on an annulus.
 * `TauCeti.integral_annulus_norm_rpow_neg_finrank`,
@@ -354,13 +354,6 @@ theorem integral_norm_sub_rpow_ball {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ
     funext z
     simp [norm_neg]
   rw [hfun, integral_norm_rpow_ball hs hR]
-
-/-- In dimension at least two, the kernel `y ↦ ‖x - y‖⁻¹` is integrable on every ball centred
-at `x`. -/
-theorem integrableOn_norm_sub_inv_ball (hd : 1 < Module.finrank ℝ E) (x : E) {R : ℝ} :
-    IntegrableOn (fun y : E => ‖x - y‖⁻¹) (ball x R) mu := by
-  have hs : -(Module.finrank ℝ E : ℝ) < -1 := neg_lt_neg (by exact_mod_cast hd)
-  simpa only [Real.rpow_neg_one] using integrableOn_norm_sub_rpow_ball (mu := mu) hs x (R := R)
 
 /-- In dimension `d ≥ 2`, the integral of `‖x - y‖⁻¹` over the ball of radius `R` centred at `x`
 is `d * μ.real (ball 0 1) * (R ^ (d - 1) / (d - 1))`. -/
