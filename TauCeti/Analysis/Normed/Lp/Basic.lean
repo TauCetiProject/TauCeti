@@ -23,10 +23,11 @@ coordinate evaluation (`lp.evalCLM_apply`, `lp.evalCLM_comp_singleContinuousLine
 `lp.leftInverse_evalCLM_singleContinuousLinearMap`, `lp.evalCLM_surjective`) let users compute
 with `lp.evalCLM` without unfolding its construction as a bounded linear map, and the ℓ¹ norm is
 the sum of the norms of the coordinates (`lp.hasSum_norm_one`, and `lp.hasSum_enorm_one` for
-extended norms); for `1 ≤ p` it bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose
-coordinates have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); in
-particular the sequence `i ↦ ‖f i‖` of coordinate norms of `f ∈ ℓᵖ` (`lp.normSeq`) has `ℓᵖ` norm
-`‖f‖` (`lp.norm_normSeq`). Coordinates pass to limits: if `fₙ → f` in `ℓᵖ` and each
+extended norms), and the squared ℓ² norm is the sum of their squares (`lp.hasSum_norm_sq`); for
+`1 ≤ p` the ℓ¹ norm bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose coordinates
+have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); in particular the
+sequence `i ↦ ‖f i‖` of coordinate norms of `f ∈ ℓᵖ` (`lp.normSeq`) has `ℓᵖ` norm `‖f‖`
+(`lp.norm_normSeq`). Coordinates pass to limits: if `fₙ → f` in `ℓᵖ` and each
 `e (fₙ i)` is `A xₙ` for continuous `e`, `A` and `xₙ → x`, then `e (f i) = A x`
 (`lp.map_apply_eq_of_tendsto`). For Hölder conjugate exponents `p` and `q`, including `1` and `∞`,
 every finite sum of `‖f i‖ ‖g i‖` is at most `‖f‖ ‖g‖` (`lp.sum_norm_mul_norm_le`). For `0 < p ≤ q`
@@ -161,6 +162,10 @@ theorem evalCLM_apply [Fact (1 ≤ p)] (i : ι) (x : lp E p) : evalCLM 𝕜 E p 
 /-- The ℓ¹ norm is the sum of the norms of the coordinates. -/
 theorem hasSum_norm_one (y : lp E 1) : HasSum (fun i ↦ ‖y i‖) ‖y‖ := by
   simpa using lp.hasSum_norm (p := 1) (by simp) y
+
+/-- The square of the ℓ² norm is the sum of the squared norms of the coordinates. -/
+theorem hasSum_norm_sq (y : lp E 2) : HasSum (fun i ↦ ‖y i‖ ^ 2) (‖y‖ ^ 2) := by
+  simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using lp.hasSum_norm (p := 2) (by simp) y
 
 /-- **The `ℓᵖ` norms decrease in the exponent.** For `0 < p ≤ q`, a sequence `f ∈ ℓᵖ` lies in
 `ℓ^q` (`Memℓp.of_exponent_ge`), and its `ℓ^q` norm is at most its `ℓᵖ` norm. More generally, the

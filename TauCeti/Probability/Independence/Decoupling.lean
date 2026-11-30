@@ -106,6 +106,29 @@ private theorem selector_avg_eq_one [Fintype ι] [DecidableEq ι] {i j : ι} (hi
   have h4g : 4 * ∑ δ, g δ = Fintype.card (ι → Bool) := by linarith
   rw [hsum4, h4g, inv_mul_cancel₀ hcard]
 
+/-- **Averaging over selectors.** A double sum with vanishing diagonal is the average, over all
+selectors `δ : ι → Bool`, of four times its part over the pairs `(i, j)` with `δ i = true` and
+`δ j = false`. -/
+private theorem sum_sum_eq_sum_selector [Fintype ι] [DecidableEq ι] (g : ι → ι → ℝ)
+    (hg : ∀ i, g i i = 0) :
+    ∑ i, ∑ j, g i j = ∑ δ : ι → Bool, (Fintype.card (ι → Bool) : ℝ)⁻¹ •
+      (4 * ∑ i, ∑ j, if δ i = true ∧ δ j = false then g i j else 0) := by
+  set c : ℝ := (Fintype.card (ι → Bool) : ℝ)⁻¹ with hc
+  simp only [smul_eq_mul, ← Finset.mul_sum]
+  have hsel : ∑ i, ∑ j, g i j = ∑ i, ∑ j,
+      (c * ∑ δ : ι → Bool, if δ i = true ∧ δ j = false then (4 : ℝ) else 0) * g i j :=
+    Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+      by_cases hij : i = j
+      · subst hij; simp [hg]
+      · rw [hc, selector_avg_eq_one hij, one_mul]
+  rw [hsel]; simp_rw [mul_assoc, ← Finset.mul_sum]; congr 1
+  have hinner (i j : ι) : (∑ δ : ι → Bool, if δ i = true ∧ δ j = false then (4 : ℝ) else 0) *
+      g i j = ∑ δ : ι → Bool, 4 * if δ i = true ∧ δ j = false then g i j else 0 := by
+    rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun _ _ ↦ ?_; split_ifs <;> ring
+  simp_rw [hinner]
+  rw [Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm (s := Finset.univ) (t := Finset.univ),
+    Finset.sum_comm]; simp_rw [← Finset.mul_sum]
+
 section PiKernel
 variable [Fintype ι] {μ : ι → Measure E} [∀ k, IsProbabilityMeasure (μ k)] {f : ι → ι → E → E → ℝ}
   (hf_meas : ∀ i j, Measurable (Function.uncurry (f i j))) (hf_diag : ∀ i x y, f i i x y = 0)
@@ -177,23 +200,8 @@ private theorem ae_le_convex_offDiag_pi {Φ : ℝ → ℝ} (hΦ_conv : ConvexOn 
     exact hz.2 ▸ hΦ_conv.map_integral_le hΦ_cont.continuousOn isClosed_univ
       (.of_forall fun _ ↦ Set.mem_univ _) hz.1 hG_z
   have hsum_avg (z : ι → E) : ∑ i, ∑ j, f i j (z i) (z j) = ∑ δ : ι → Bool,
-      c • (4 * ∑ i, ∑ j, if δ i = true ∧ δ j = false then f i j (z i) (z j) else 0) := by
-    simp only [smul_eq_mul, ← Finset.mul_sum]
-    have hsel : ∑ i, ∑ j, f i j (z i) (z j) = ∑ i, ∑ j,
-        (c * ∑ δ : ι → Bool, if δ i = true ∧ δ j = false then (4 : ℝ) else 0) *
-          f i j (z i) (z j) :=
-      Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-        by_cases hij : i = j
-        · subst hij; simp [hf_diag]
-        · rw [selector_avg_eq_one hij, one_mul]
-    rw [hsel]; simp_rw [mul_assoc, ← Finset.mul_sum]; congr 1
-    have hinner (i j : ι) : (∑ δ : ι → Bool, if δ i = true ∧ δ j = false then (4 : ℝ) else 0) *
-        f i j (z i) (z j) =
-        ∑ δ : ι → Bool, 4 * if δ i = true ∧ δ j = false then f i j (z i) (z j) else 0 := by
-      rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun _ _ ↦ ?_; split_ifs <;> ring
-    simp_rw [hinner]
-    rw [Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm (s := Finset.univ) (t := Finset.univ),
-      Finset.sum_comm]; simp_rw [← Finset.mul_sum]
+      c • (4 * ∑ i, ∑ j, if δ i = true ∧ δ j = false then f i j (z i) (z j) else 0) :=
+    sum_sum_eq_sum_selector (fun i j ↦ f i j (z i) (z j)) fun i ↦ hf_diag i (z i) (z i)
   refine ⟨M, integrable_finsetSum _ fun δ _ ↦ (hG_int δ).integral_prod_left.const_mul c, ?_, ?_⟩
   · filter_upwards [hδ_ae] with z hz
     exact (congrArg Φ (hsum_avg z)).trans_le <|

@@ -593,6 +593,14 @@ naturally isomorphic to the sheaf pushforward along `F`. -/
 def sheafPullbackIso : G.sheafPullback A K J ≅ F.sheafPushforwardContinuous A J K :=
   leftAdjointUniq (G.sheafAdjunctionContinuous A K J) (adj.sheafPushforwardContinuous J K)
 
+/-- This comparison is the canonical isomorphism between left adjoints to the same
+continuous direct-image functor. -/
+lemma sheafPullbackIso_eq_leftAdjointUniq :
+    adj.sheafPullbackIso A J K =
+      leftAdjointUniq (G.sheafAdjunctionContinuous A K J) (adj.sheafPushforwardContinuous J K) := by
+  unfold sheafPullbackIso
+  rfl
+
 @[reassoc (attr := simp)]
 lemma unit_sheafPullbackIso_hom :
     (G.sheafAdjunctionContinuous A K J).unit ≫

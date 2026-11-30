@@ -230,6 +230,13 @@ theorem zerothFactorHomologyAction_algebraMap (n : ℕ) (r : R) :
 abbrev zerothFactorHomologyModule (n : ℕ) : Module A ((chainComplex R A).homology n) :=
   Module.compHom _ (zerothFactorHomologyAction R A n)
 
+/-- In the zeroth-factor module structure, scalar multiplication is the homology action. -/
+theorem zerothFactorHomologyModule_smul (n : ℕ) (x : A)
+    (h : (chainComplex R A).homology n) :
+    letI := zerothFactorHomologyModule R A n
+    x • h = zerothFactorHomologyAction R A n x h :=
+  (rfl)
+
 /-- The zeroth-factor module structure is compatible with restriction of scalars to the base. -/
 theorem zerothFactorHomologyTower (n : ℕ) :
     letI := zerothFactorHomologyModule R A n
@@ -237,9 +244,8 @@ theorem zerothFactorHomologyTower (n : ℕ) :
   let := zerothFactorHomologyModule R A n
   apply IsScalarTower.of_algebraMap_smul
   intro r x
-  -- In the transported module, scalar multiplication evaluates the endomorphism.
-  change zerothFactorHomologyAction R A n (algebraMap R A r) x = r • x
-  rw [zerothFactorHomologyAction_algebraMap, LinearMap.smul_apply, one_apply_eq_self]
+  rw [zerothFactorHomologyModule_smul, zerothFactorHomologyAction_algebraMap, LinearMap.smul_apply,
+    one_apply_eq_self]
 
 /-- The homology coefficient action takes a class to the class of the acted-on cycle. -/
 theorem zerothFactorHomologyAction_homologyπ (n : ℕ) (a : A)

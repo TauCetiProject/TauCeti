@@ -356,6 +356,29 @@ theorem mem_vertexSet_connectedComponentOf_self {x : α} (hx : x ∈ V(G)) :
     x ∈ V((G.connectedComponentOf x hx).val) :=
   (mem_vertexSet_connectedComponentOf_iff hx).mpr (Reachable.refl hx)
 
+/-- An isolated actual vertex induces a connected component. Any loops at the vertex remain in
+the induced component. -/
+theorem _root_.SimpleGraph.IsIsolated.isConnectedComponentOf_induce_singleton
+    {x : V(G)} (hx : G.toSimpleGraph.IsIsolated x) :
+    (G.induce {(x : α)}).IsConnectedComponentOf G := by
+  have hV : V((G.connectedComponentOf x x.property).val) = {(x : α)} := by
+    ext y
+    rw [mem_vertexSet_connectedComponentOf_iff x.property, Set.mem_singleton_iff]
+    constructor
+    · intro hxy
+      by_contra hne
+      have hne' : x ≠ (⟨y, hxy.right_mem⟩ : V(G)) := by
+        intro h
+        exact hne (congrArg Subtype.val h).symm
+      exact (SimpleGraph.not_reachable_of_neighborSet_left_eq_empty hne'
+        hx.neighborSet_eq_empty) (toSimpleGraph_reachable_iff.mpr hxy)
+    · rintro rfl
+      exact Reachable.refl x.property
+  rw [← hV]
+  simpa only [connectedComponentOf, ConnectedComponent.coe_ofSimple,
+    connectedComponentSubgraph, vertexSet_induce] using
+    (G.connectedComponentOf x x.property).property
+
 /-- Two vertices have the same connected component exactly when they are reachable from each
 other. -/
 @[simp]
