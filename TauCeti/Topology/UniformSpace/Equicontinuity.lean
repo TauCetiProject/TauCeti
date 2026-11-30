@@ -20,11 +20,17 @@ control into equicontinuity of the original sequence.
 
 Equicontinuity within a neighbourhood of `x₀` is equicontinuity at `x₀`
 (`EquicontinuousWithinAt.equicontinuousAt`), as for continuity.
+
+Finally, uniform equicontinuity on a totally bounded set `s` (even restricted to a filter member
+`S ∈ l`) upgrades pointwise convergence on `s` to uniform convergence on `s`
+(`TauCeti.tendstoUniformlyOn_of_uniformEquicontinuousOn`).
 -/
 
 public section
 
-open Filter Topology
+open Filter Set Topology
+
+open scoped Uniformity
 
 variable {ι X α : Type*} [TopologicalSpace X] [UniformSpace α]
 
@@ -48,5 +54,41 @@ theorem equicontinuousAt_of_equicontinuousAt_add {F : ℕ → X → α} {x₀ : 
   · exact hhead ⟨n, hn⟩
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
     exact htail k
+
+/-- If a family `F : ι → β → α` between uniform spaces restricts on a set `S ∈ l` to a family
+uniformly equicontinuous on a totally bounded set `s`, and converges pointwise to `f` on `s`, then
+`F` converges uniformly to `f` on `s` along `l`. -/
+theorem tendstoUniformlyOn_of_uniformEquicontinuousOn {ι β α : Type*} [UniformSpace β]
+    [UniformSpace α] {l : Filter ι} {F : ι → β → α} {f : β → α} {s : Set β} {S : Set ι}
+    (hS : S ∈ l) (hF : UniformEquicontinuousOn (fun j : S ↦ F j.val) s) (hs : TotallyBounded s)
+    (hpt : ∀ x ∈ s, Tendsto (F · x) l (𝓝 (f x))) : TendstoUniformlyOn F f l s := by
+  rcases eq_or_neBot l with rfl | hl
+  · exact fun _ _ ↦ eventually_bot
+  have : (l.comap ((↑) : S → ι)).NeBot := hl.comap_of_range_mem (by rwa [Subtype.range_coe])
+  have hf : UniformContinuousOn f s :=
+    Filter.Tendsto.uniformContinuousOn_of_uniformEquicontinuousOn
+      (fun x hx ↦ (hpt x hx).comp tendsto_comap) hF
+  intro U hU
+  rcases comp_comp_symm_mem_uniformity_sets hU with ⟨V, hV, hVsymm, hVU⟩
+  let W : Set (β × β) :=
+    {xy | xy ∈ s ×ˢ s → (f xy.1, f xy.2) ∈ V ∧ ∀ j : S, (F j.val xy.1, F j.val xy.2) ∈ V}
+  have hW : W ∈ 𝓤 β := by
+    have h1 : {xy : β × β | xy ∈ s ×ˢ s → (f xy.1, f xy.2) ∈ V} ∈ 𝓤 β :=
+      mem_inf_principal.mp (hf hV)
+    have h2 : {xy : β × β | xy ∈ s ×ˢ s → ∀ j : S, (F j.val xy.1, F j.val xy.2) ∈ V} ∈ 𝓤 β :=
+      mem_inf_principal.mp (hF V hV)
+    filter_upwards [h1, h2] with xy hxy1 hxy2 hxy
+    exact ⟨hxy1 hxy, hxy2 hxy⟩
+  have hW' : W ∩ Prod.swap ⁻¹' W ∈ 𝓤 β := inter_mem hW (symm_le_uniformity hW)
+  obtain ⟨t, hts, htfin, hcov⟩ := hs.exists_subset hW'
+  have hconv : ∀ᶠ i in l, ∀ y ∈ t, (f y, F i y) ∈ V :=
+    (eventually_all_finite htfin).mpr fun y hy ↦
+      Eventually.mono (hpt y (hts hy) (SetRel.ball_mem_nhds (f y) hV)) fun _ h ↦ hVsymm.symm _ _ h
+  filter_upwards [hS, hconv] with i hiS hicov x hx
+  obtain ⟨y, hyt, hxy⟩ := Set.mem_iUnion₂.mp (hcov hx)
+  have h1 : (f x, f y) ∈ V := (hxy.1 ⟨hx, hts hyt⟩).1
+  have h2 : (f y, F i y) ∈ V := hicov y hyt
+  have h3 : (F i y, F i x) ∈ V := (hxy.2 ⟨hts hyt, hx⟩).2 ⟨i, hiS⟩
+  exact hVU ⟨_, ⟨_, h1, h2⟩, h3⟩
 
 end TauCeti
