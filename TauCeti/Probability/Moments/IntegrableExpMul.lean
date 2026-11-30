@@ -45,8 +45,8 @@ moments are dominated by those of a measure for which it is finite.
   infinite natural moment has exponential-integrability domain `Set.Iic 0`.
 * `ProbabilityTheory.mem_integrableExpSet_iff` — membership in the exponential-integrability
   domain is equivalent to integrability of the corresponding exponential.
-* `TauCeti.Probability.HasLaw.integrableExpSet_eq` and
-  `TauCeti.Probability.HasLaw.mgf_eq` — exponential-integrability domains and moment-generating
+* `ProbabilityTheory.HasLaw.integrableExpSet_eq` and `ProbabilityTheory.HasLaw.mgf_eq` —
+  exponential-integrability domains and moment-generating
   functions can be computed on the law of a random variable.
 * `TauCeti.lintegral_ofReal_cosh_mul_eq_tsum` — the `cosh` series integrated termwise against any
   measure on `ℝ`.
@@ -66,27 +66,23 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → �
 
 /-- Membership in the exponential-integrability domain is equivalent to integrability of the
 corresponding exponential. -/
-theorem _root_.ProbabilityTheory.mem_integrableExpSet_iff {t : ℝ} :
+@[simp] theorem _root_.ProbabilityTheory.mem_integrableExpSet_iff {t : ℝ} :
     t ∈ integrableExpSet X μ ↔ Integrable (fun ω ↦ Real.exp (t * X ω)) μ :=
   Iff.rfl
 
-namespace Probability
-
 /-- Random variables with a given law have the same exponential-integrability domain as that
 law. -/
-theorem HasLaw.integrableExpSet_eq {ν : Measure ℝ} (hX : HasLaw X ν μ) :
+theorem _root_.ProbabilityTheory.HasLaw.integrableExpSet_eq {ν : Measure ℝ}
+    (hX : HasLaw X ν μ) :
     integrableExpSet X μ = integrableExpSet id ν := by
   ext t
-  simp only [integrableExpSet, Set.mem_ofPred_eq, id_eq]
-  rw [← hX.map_eq, integrable_map_measure (by fun_prop) hX.aemeasurable]
-  rfl
+  simp only [mem_integrableExpSet_iff, id_eq]
+  rw [← hX.map_eq, integrable_map_measure (by fun_prop) hX.aemeasurable, Function.comp_def]
 
 /-- A random variable with a given law has the same moment-generating function as that law. -/
-theorem HasLaw.mgf_eq {ν : Measure ℝ} (hX : HasLaw X ν μ) (t : ℝ) :
+theorem _root_.ProbabilityTheory.HasLaw.mgf_eq {ν : Measure ℝ} (hX : HasLaw X ν μ) (t : ℝ) :
     mgf X μ t = mgf id ν t := by
   rw [← mgf_id_map hX.aemeasurable, hX.map_eq]
-
-end Probability
 
 /-- An a.e.-measurable real statistic bounded almost surely in a compact interval has exponential
 moments at every real rate. -/

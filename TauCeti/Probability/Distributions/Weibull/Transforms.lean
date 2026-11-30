@@ -405,7 +405,7 @@ theorem integrableExpSet_weibullMeasure (hX : HasLaw X (weibullMeasure k lam) P)
     (hk : 0 < k) (hlam : 0 < lam) :
     integrableExpSet X P =
       if k < 1 then Set.Iic 0 else if k = 1 then Set.Iio lam⁻¹ else Set.univ := by
-  rw [TauCeti.Probability.HasLaw.integrableExpSet_eq hX,
+  rw [hX.integrableExpSet_eq,
     TauCeti.Probability.integrableExpSet_id_weibullMeasure hk hlam]
 
 /-- For positive scale and shape greater than one, the Gamma-coefficient series converges to the
@@ -414,7 +414,7 @@ theorem hasSum_mgf_weibullMeasure_of_one_lt (hX : HasLaw X (weibullMeasure k lam
     (hk : 1 < k) (hlam : 0 < lam) (t : ℝ) :
     HasSum (fun n : ℕ =>
       (t * lam) ^ n * Real.Gamma (1 + (n : ℝ) / k) / n.factorial) (mgf X P t) := by
-  rw [TauCeti.Probability.HasLaw.mgf_eq hX]
+  rw [hX.mgf_eq]
   exact TauCeti.Probability.hasSum_mgf_id_weibullMeasure_of_one_lt hk hlam t
 
 /-- For positive scale, the cumulant-generating function of a superlinear Weibull random variable
@@ -430,7 +430,7 @@ rate strictly below the reciprocal scale. -/
 theorem mgf_weibullMeasure_one (hX : HasLaw X (weibullMeasure 1 lam) P)
     (hlam : 0 < lam) (ht : t < lam⁻¹) :
     mgf X P t = (1 - lam * t)⁻¹ := by
-  rw [TauCeti.Probability.HasLaw.mgf_eq hX,
+  rw [hX.mgf_eq,
     TauCeti.Probability.mgf_id_weibullMeasure_one hlam ht]
 
 /-- For positive scale, the cumulant-generating function of a shape-one Weibull random variable at

@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Group.IntegralConvolution
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Moments.Basic
-public import TauCeti.Probability.Moments.IntegrableExpMul
+public import Mathlib.Probability.Moments.IntegrableExpMul
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas

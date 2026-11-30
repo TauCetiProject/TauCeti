@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Observable formulas for the geometric distribution
@@ -91,7 +92,7 @@ nonzero-parameter geometric law. -/
 theorem integrableExpSet_id_map_cast_geometricMeasure {X : Ω → ℝ} {p : unitInterval}
     (hX : HasLaw X ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) P) (hp : p ≠ 0) :
     integrableExpSet X P = {t | (1 - (p : ℝ)) * Real.exp t < 1} := by
-  rw [TauCeti.Probability.HasLaw.integrableExpSet_eq hX,
+  rw [hX.integrableExpSet_eq,
     TauCeti.Probability.integrableExpSet_id_map_cast_geometricMeasure hp]
 
 /-- The moment-generating function of a real random variable with a nonzero-parameter geometric
@@ -124,7 +125,7 @@ with the cast geometric law is integrable. -/
 theorem integrableExpSet_id_map_cast_geometricMeasure_zero {X : Ω → ℝ}
     (hX : HasLaw X ((geometricMeasure 0).map (Nat.cast : ℕ → ℝ)) P) :
     integrableExpSet X P = Set.univ := by
-  rw [TauCeti.Probability.HasLaw.integrableExpSet_eq hX,
+  rw [hX.integrableExpSet_eq,
     TauCeti.Probability.integrableExpSet_id_map_cast_geometricMeasure_zero]
 
 /-- At the totalized zero-success parameter, the moment-generating function of a real random
