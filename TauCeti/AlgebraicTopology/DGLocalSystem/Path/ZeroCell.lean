@@ -82,8 +82,8 @@ theorem cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_mem_pathFrom
   mem_pathFromChainSkeleton.2 <| cubicalChainModuleLinearMap_mem_preimageSkeleton_zero
     (Z := fun q ↦ MoorePathBetween B b (zeroCellPoint C q))
     (G := fun q ↦ MooreLoopSpace B (zeroCellPoint C q))
-    (g := fun q ↦ toMoorePathFrom b (zeroCellPoint C q : B)) isEmbedding_toMoorePathFrom
-    MoorePathBetween.range_toMoorePathFrom x
+    (g := fun q ↦ toMoorePathFrom b (zeroCellPoint C q : B))
+    MoorePathBetween.range_toMoorePathFrom.le x
 
 variable (b C H R) in
 /-- **The chains over the zero-skeleton split over the zero-cells**: over the ground ring, they

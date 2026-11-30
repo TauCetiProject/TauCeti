@@ -95,17 +95,17 @@ section Embedding
 variable {f : C(Y, X)} {Z : cell C 0 → Type u} [∀ q, TopologicalSpace (Z q)] {G : cell C 0 → Type*}
   {g : ∀ q, C(Z q, Y)}
 
-/-- The chains of a space embedded as the preimage of the point of a zero-cell lie over the
+/-- The chains of a space mapped into the preimage of the point of a zero-cell lie over the
 zero-skeleton. -/
 theorem cubicalChainModuleLinearMap_mem_preimageSkeleton_zero {q : cell C 0}
-    (hg : IsEmbedding (g q)) (hgf : range (g q) = f ⁻¹' {(zeroCellPoint C q : X)})
+    (hgf : range (g q) ⊆ f ⁻¹' {(zeroCellPoint C q : X)})
     (x : cubicalChainModule (Z q) (G q) R) :
     cubicalChainModuleLinearMap (G' := H) R (g q) x ∈
       cubicalChainModuleSupportedIn H R (preimageSkeleton C f 0) := by
-  refine cubicalChainModuleSupportedIn_mono
-    (preimage_zeroCellPoint_subset_preimageSkeleton_zero f q) ?_
-  rw [← hgf, ← range_cubicalChainModuleLinearMap hg.isInducing]
-  exact LinearMap.mem_range_self _ x
+  rw [← (g q).comp_id, ← cubicalChainModuleLinearMap_linearMap (G' := H)]
+  exact cubicalChainModuleSupportedIn_mono (preimage_zeroCellPoint_subset_preimageSkeleton_zero f q)
+    (cubicalChainModuleLinearMap_mem_cubicalChainModuleSupportedIn (S := univ)
+      (fun z _ ↦ hgf ⟨z, rfl⟩) (by simp))
 
 /-- **Push-forwards over distinct zero-cells are independent**: for spaces `Z q` embedded as the
 preimages of the points of the zero-cells, if a finite sum of push-forwards of chains of the `Z q`
