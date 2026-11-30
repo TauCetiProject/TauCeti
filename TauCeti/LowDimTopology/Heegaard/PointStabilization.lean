@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.LowDimTopology.Heegaard.AddBasepoint
 public import TauCeti.LowDimTopology.Heegaard.AlphaComponent
 public import TauCeti.LowDimTopology.Heegaard.Swap
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
 
 /-!
 # The point-stabilization classes of a multipointed Heegaard diagram
