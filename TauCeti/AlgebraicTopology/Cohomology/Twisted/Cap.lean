@@ -757,7 +757,7 @@ lemma twistedPushforwardCapChainMap_def (n : ℕ)
 
 /-- In degree `m = n + p`, the chain map `TopPair.twistedPushforwardCapChainMap`, read in the chains
 of `Y` of degree `p`, is `(-1)^(n p)` times `x ↦ p₀_*(ε_* x ⌢ φ)`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma twistedPushforwardCapChainMap_f_comp_extendXIso_hom {n : ℕ}
     (φ : (P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L)).X n ⟶
       ModuleCat.of R R)
