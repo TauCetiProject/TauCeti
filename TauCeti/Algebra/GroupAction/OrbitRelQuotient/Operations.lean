@@ -144,9 +144,9 @@ theorem smul_heq_of_comp_orbitRelQuotientMap {V : MulAction.orbitRel.Quotient H 
     (ht : ∀ (h : H) (y : Y), t (h • y) ≍ t y)
     {t' : ∀ x : X, V (orbitRelQuotientMap φ (Quotient.mk (MulAction.orbitRel G X) x))}
     (ht' : ∀ x : X, t' x ≍ t (φ x)) (g : G) (x : X) :
-    t' (g • x) ≍ t' x := by
-  have aux {y₁ y₂ : Y} (hy : y₁ = y₂) : t y₁ ≍ t y₂ := hy ▸ HEq.rfl
-  exact (ht' (g • x)).trans ((aux (map_smulₛₗ φ g x)).trans ((ht (σ g) (φ x)).trans (ht' x).symm))
+    t' (g • x) ≍ t' x :=
+  (ht' (g • x)).trans ((congr_arg_heq t (map_smulₛₗ φ g x)).trans
+    ((ht (σ g) (φ x)).trans (ht' x).symm))
 
 /-- **Dependent naturality of section descent.** Pulling back the `H`-orbit descent of `t` along
 `orbitRelQuotientMap φ` agrees with the `G`-orbit descent of any family `t'` representing

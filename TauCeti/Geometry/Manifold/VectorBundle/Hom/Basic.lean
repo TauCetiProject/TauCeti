@@ -938,6 +938,7 @@ theorem ContMDiffWithinAt.clm_bundle_precomp (V₃ : B → Type*) {n : ℕ∞ω}
     ContMDiffWithinAt IM (IB.prod 𝓘(𝕜, (F₂ →L[𝕜] F₃) →L[𝕜] F₁ →L[𝕜] F₃)) n (fun y ↦
       TotalSpace.mk' ((F₂ →L[𝕜] F₃) →L[𝕜] F₁ →L[𝕜] F₃) (E := fun z ↦ (V₂ z →L[𝕜] V₃ z) →L[𝕜]
         V₁ z →L[𝕜] V₃ z) (b y) (ContinuousLinearMap.precomp (V₃ (b y)) (A y))) s x := by
+  -- Cache nested operator-norm instances so `contMDiffWithinAt_hom_bundle` and `L.contDiff` unify.
   let _ : NormedAddCommGroup ((F₂ →L[𝕜] F₃) →L[𝕜] F₁ →L[𝕜] F₃) := inferInstance
   let _ : NormedSpace 𝕜 ((F₂ →L[𝕜] F₃) →L[𝕜] F₁ →L[𝕜] F₃) := inferInstance
   rw [contMDiffWithinAt_hom_bundle] at hA ⊢

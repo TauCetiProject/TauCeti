@@ -115,6 +115,7 @@ theorem contMDiffWithinAt_clm_bundle_dual_precomp_iff {b : M → B}
   refine ⟨fun hdual ↦ ?_, ContMDiffWithinAt.clm_bundle_dual_precomp⟩
   rw [contMDiffWithinAt_hom_bundle] at hdual ⊢
   refine ⟨hdual.1, ?_⟩
+  -- Cache double-dual normed instances so `compL` synthesizes `TopologicalSpace`.
   let _ : NormedAddCommGroup (StrongDual 𝕜 (StrongDual 𝕜 F₂)) := inferInstance
   let _ : NormedSpace 𝕜 (StrongDual 𝕜 (StrongDual 𝕜 F₂)) := inferInstance
   let j₂ := inclusionInDoubleDualEquiv 𝕜 F₂

@@ -354,8 +354,6 @@ theorem ContMDiffWithinAt.continuousAlternatingMap_bundle_compContinuousLinearMa
     ContMDiffWithinAt IM (IB.prod 𝓘(𝕜, F₁ [⋀^ι]→L[𝕜] F₃)) n (fun y ↦ TotalSpace.mk'
       (F₁ [⋀^ι]→L[𝕜] F₃) (E := fun z ↦ V₁ z [⋀^ι]→L[𝕜] V₃ z) (b y)
       ((α y).compContinuousLinearMap (A y))) s x := by
-  let _ : NormedAddCommGroup ((F₂ [⋀^ι]→L[𝕜] F₃) →L[𝕜] F₁ [⋀^ι]→L[𝕜] F₃) := inferInstance
-  let _ : NormedSpace 𝕜 ((F₂ [⋀^ι]→L[𝕜] F₃) →L[𝕜] F₁ [⋀^ι]→L[𝕜] F₃) := inferInstance
   rw [contMDiffWithinAt_continuousAlternatingMap_bundle] at hα ⊢
   rw [contMDiffWithinAt_hom_bundle] at hA
   refine ⟨hA.1, ?_⟩

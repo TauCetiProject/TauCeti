@@ -143,8 +143,6 @@ theorem _root_.ContMDiff.totalSpaceMap_bundleTensorMap_orbitRelQuotientRec
           (MulAction.apply₂_smul_heq (fun _ (A₁ : _ →L[𝕜] _) (A₂ : _ →L[𝕜] _) ↦ A₁.tensorMap A₂)
             hφ₁ hφ₂)
           p.proj p.snd)) := by
-  let _ : ∀ q, IsTopologicalAddGroup (V₁' q ⊗[𝕜] V₂' q) := fun _ ↦ inferInstance
-  let _ : ∀ q, ContinuousSMul 𝕜 (V₁' q ⊗[𝕜] V₂' q) := fun _ ↦ inferInstance
   exact ((contMDiff_hom_bundle_iff (IB := I) (bundleTensorMap
     (MulAction.orbitRelQuotientRec (V := fun q ↦ V₁ q →L[𝕜] V₁' q) φ₁ hφ₁)
     (MulAction.orbitRelQuotientRec (V := fun q ↦ V₂ q →L[𝕜] V₂' q) φ₂ hφ₂))).1

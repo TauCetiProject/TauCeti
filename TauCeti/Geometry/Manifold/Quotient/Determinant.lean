@@ -12,8 +12,13 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Determinant
 # Compatibility of quotient bundle descent with determinants
 
 For vector bundles over `M ⧸ G`, quotient descent preserves `C^m` regularity (`m ≤ n`) of
-endomorphism determinants (`ContMDiff.orbitRelQuotientLift_det`,
-`TauCeti.exists_bundleDiffeomorph_orbitRelQuotientRec_iff_contMDiff_and_det_ne_zero`).
+scalar endomorphism determinants (`ContMDiff.orbitRelQuotientLift_det`), characterizes
+automorphisms
+(`TauCeti.exists_bundleDiffeomorph_orbitRelQuotientRec_iff_contMDiff_and_det_ne_zero`), and
+commutes with `TauCeti.DetBundle.map` between equal-rank bundles
+(`TauCeti.DetBundle.map_orbitRelQuotientRec`,
+`ContMDiff.section_detBundle_map_orbitRelQuotientRec`,
+`ContMDiff.totalSpaceMap_detBundle_map_orbitRelQuotientRec`).
 
 ## References
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Chapters 14 and 21.

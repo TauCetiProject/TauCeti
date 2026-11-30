@@ -494,8 +494,10 @@ theorem inCoordinates_map {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedS
     apply (chartCoord (trivializationAt F₁ E₁ x₀) hx₁).injective
     rw [LinearEquiv.apply_symm_apply, chartCoord_ιMulti]
     simp [(Module.finBasis 𝕜 F₁).det_self, (trivializationAt F₁ E₁ x₀).apply_mk_symm hx₁]
-  have hx₁' : x ∈ (trivializationAt 𝕜 (DetBundle 𝕜 F₁ E₁) x₀).baseSet := hx₁
-  have hx₂' : x ∈ (trivializationAt 𝕜 (DetBundle 𝕜 F₂ E₂) x₀).baseSet := hx₂
+  have hx₁' : x ∈ (trivializationAt 𝕜 (DetBundle 𝕜 F₁ E₁) x₀).baseSet := by
+    rwa [trivializationAt_eq, trivialization_baseSet]
+  have hx₂' : x ∈ (trivializationAt 𝕜 (DetBundle 𝕜 F₂ E₂) x₀).baseSet := by
+    rwa [trivializationAt_eq, trivialization_baseSet]
   simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply]
   rw [Trivialization.symmL_apply _ hx₁', Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hx₂']
   simp only [trivializationAt_eq, trivialization_symm_apply _ hx₁, hsymm, map_ιMulti,

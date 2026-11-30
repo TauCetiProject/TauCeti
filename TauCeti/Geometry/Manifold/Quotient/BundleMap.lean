@@ -106,6 +106,18 @@ theorem existsUnique_contMDiff_bundleMap_iff (hm : m ≤ n) :
     intro ψ hψ
     exact MulAction.eq_orbitRelQuotientRec_iff.2 hψ.2
 
+private theorem bijective_orbitRelQuotientRec_iff {G X 𝕜 : Type*} [Group G] [MulAction G X]
+    [Semiring 𝕜] {V W : MulAction.orbitRel.Quotient G X → Type*}
+    [∀ q, AddCommMonoid (V q)] [∀ q, Module 𝕜 (V q)] [∀ q, TopologicalSpace (V q)]
+    [∀ q, AddCommMonoid (W q)] [∀ q, Module 𝕜 (W q)] [∀ q, TopologicalSpace (W q)]
+    {φ : ∀ x : X, V (Quotient.mk (MulAction.orbitRel G X) x) →L[𝕜]
+      W (Quotient.mk (MulAction.orbitRel G X) x)}
+    (hφ : ∀ (g : G) (x : X), φ (g • x) ≍ φ x) :
+    (∀ q, Function.Bijective
+      (MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ q)) ↔
+      ∀ x, Function.Bijective (φ x) :=
+  Quotient.mk_surjective.forall.trans (by simp only [MulAction.orbitRelQuotientRec_mk])
+
 /-- The descended linear family underlies a `C^m` diffeomorphism of total spaces exactly when
 its pulled-back Hom section is `C^m` and all its fibre maps upstairs are bijective. Smoothness of
 the inverse downstairs follows automatically. -/
@@ -120,9 +132,7 @@ theorem exists_bundleDiffeomorph_orbitRelQuotientRec_iff (hm : m ≤ n) :
                 C(M, MulAction.orbitRel.Quotient G M)) *ᵖ (fun q ↦ V q →L[𝕜] W q)))) ∧
         ∀ x, Function.Bijective (φ x) := by
   rw [exists_bundleDiffeomorph_iff, contMDiff_totalSpaceMap_orbitRelQuotientRec_iff hm]
-  apply and_congr_right
-  intro _
-  exact Quotient.mk_surjective.forall.trans (by simp only [MulAction.orbitRelQuotientRec_mk])
+  exact and_congr_right fun _ ↦ bijective_orbitRelQuotientRec_iff hφ
 
 section EquivariantPullback
 
@@ -149,21 +159,21 @@ theorem _root_.ContMDiff.totalSpaceMap_pullbackOrbitSection_orbitRelQuotientRec 
           (ψ.pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) φ)
           (ψ.pullbackOrbitSection_smul_heq (V := fun q ↦ V q →L[𝕜] W q) hφ) p.proj p.snd)) := by
   let f := ψ.orbitRelQuotientContinuousMap hψ.continuous
-  have hcoe : ⇑f = ψ.orbitRelQuotientMap := ψ.coe_orbitRelQuotientContinuousMap hψ.continuous
-  refine (Bundle.Pullback.contMDiff_fiberwise
-    (fun q v ↦ MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ q v)
-    ((contMDiff_totalSpaceMap_orbitRelQuotientRec_iff (hφ := hφ) hm).2 hφ_smooth) f
-    (contMDiff_orbitRelQuotientMap hm hψ)).congr fun p ↦ ?_
-  refine TotalSpace.ext rfl ?_
-  have aux {g₁ g₂ : MulAction.orbitRel.Quotient G M} (hg : g₁ = g₂) {v₁ : V g₁} {v₂ : V g₂}
-      (hv : v₁ ≍ v₂) :
-      MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ g₁ v₁ ≍
-        MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ g₂ v₂ := by
-    subst hg; cases eq_of_heq hv; rfl
-  have hrec := heq_of_eq (congrArg (fun T : V (ψ.orbitRelQuotientMap p.proj) →L[𝕜]
-      W (ψ.orbitRelQuotientMap p.proj) ↦ T p.snd)
-    (ψ.orbitRelQuotientRec_pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) hφ p.proj))
-  exact hrec.trans (aux (congrFun hcoe p.proj).symm HEq.rfl)
+  have hf := contMDiff_orbitRelQuotientMap hm hψ
+  refine (Bundle.Pullback.contMDiff_iff f hf).2 ⟨contMDiff_proj _, ?_⟩
+  have hlift : (fun p : TotalSpace F₁ (⇑f *ᵖ V) ↦ Pullback.lift (⇑f)
+      (TotalSpace.mk' F₂ (E := ⇑f *ᵖ W) p.proj
+        (MulAction.orbitRelQuotientRec
+          (V := fun q' ↦ (ψ.orbitRelQuotientMap *ᵖ V) q' →L[𝕜] (ψ.orbitRelQuotientMap *ᵖ W) q')
+          (ψ.pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) φ)
+          (ψ.pullbackOrbitSection_smul_heq (V := fun q ↦ V q →L[𝕜] W q) hφ) p.proj p.snd))) =
+      (fun p : TotalSpace F₁ V ↦ TotalSpace.mk' F₂ p.proj
+        (MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ p.proj p.snd)) ∘
+        Pullback.lift (⇑f) :=
+    funext fun p ↦ ψ.lift_totalSpaceMap_pullbackOrbitSection_orbitRelQuotientRec hφ p
+  rw [hlift]
+  exact ((contMDiff_totalSpaceMap_orbitRelQuotientRec_iff (hφ := hφ) hm).2 hφ_smooth).comp
+    (Bundle.Pullback.contMDiff_lift f hf)
 
 /-- If a `G`-invariant linear family `φ` satisfies the upstairs `C^m` bundle-diffeomorphism
 criterion over `M`, its equivariant pullback along a `C^m` map `ψ : M' →ₑ[σ] M` (`m ≤ n`) descends
@@ -185,26 +195,15 @@ theorem exists_bundleDiffeomorph_pullbackOrbitSection_orbitRelQuotientRec {ψ : 
             (ψ.pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) φ)
             (ψ.pullbackOrbitSection_smul_heq (V := fun q ↦ V q →L[𝕜] W q) hφ) p.proj p.snd) := by
   let f := ψ.orbitRelQuotientContinuousMap hψ.continuous
-  have hcoe : ⇑f = ψ.orbitRelQuotientMap := ψ.coe_orbitRelQuotientContinuousMap hψ.continuous
   refine (exists_bundleDiffeomorph_iff (IB := I') (fun q' ↦ MulAction.orbitRelQuotientRec
     (V := fun q' ↦ (⇑f *ᵖ V) q' →L[𝕜] (⇑f *ᵖ W) q')
     (ψ.pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) φ)
     (ψ.pullbackOrbitSection_smul_heq (V := fun q ↦ V q →L[𝕜] W q) hφ) q')).2 ?_
   refine ⟨hφ_smooth.totalSpaceMap_pullbackOrbitSection_orbitRelQuotientRec hψ hφ hm, fun q' ↦ ?_⟩
-  have hbij_q : ∀ q, Function.Bijective
-      (MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ q) :=
-    Quotient.mk_surjective.forall.2 fun x ↦ by
-      simpa only [MulAction.orbitRelQuotientRec_mk] using hbij x
-  have hbij' : Function.Bijective
-      (MulAction.orbitRelQuotientRec (V := fun q ↦ V q →L[𝕜] W q) φ hφ
-        (ψ.orbitRelQuotientMap q')) :=
-    hbij_q (ψ.orbitRelQuotientMap q')
-  have aux {g₁ g₂ : MulAction.orbitRel.Quotient G M} (hg : g₁ = g₂)
-      {T₁ : V g₁ →L[𝕜] W g₁} {T₂ : V g₂ →L[𝕜] W g₂} (hT : T₁ ≍ T₂) :
-      Function.Bijective (T₁ : V g₁ → W g₁) ↔ Function.Bijective (T₂ : V g₂ → W g₂) := by
-    subst hg; cases eq_of_heq hT; rfl
-  refine (aux (congrFun hcoe q') ?_).mpr hbij'
-  exact heq_of_eq (ψ.orbitRelQuotientRec_pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) hφ q')
+  exact (congrArg (fun T : V (ψ.orbitRelQuotientMap q') →L[𝕜] W (ψ.orbitRelQuotientMap q') ↦
+      Function.Bijective T)
+    (ψ.orbitRelQuotientRec_pullbackOrbitSection (V := fun q ↦ V q →L[𝕜] W q) hφ q')).mpr
+    ((bijective_orbitRelQuotientRec_iff hφ).2 hbij _)
 
 end EquivariantPullback
 
