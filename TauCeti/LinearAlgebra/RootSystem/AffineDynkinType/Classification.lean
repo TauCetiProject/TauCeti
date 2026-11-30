@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.IntegralNullVector
 public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Recognition
+import TauCeti.LinearAlgebra.Matrix.Communication
 import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.SpecialNodes
 
 /-!
@@ -258,15 +259,11 @@ theorem exists_affineDynkinType_of_isSymm_of_diag_eq_zero_of_mulVec_eq_two_smul
     simp [hN_apply, hSymm.apply i j, eq_comm]
   have hN_diag (i : ι) : N i i = -2 := by simp [hN_apply, hLoop]
   have hN_off (i j : ι) (hij : i ≠ j) : 0 ≤ N i j := by simp [hN_apply, hij]
-  have hsymm_rtg {x y : ι}
-      (h : Relation.ReflTransGen (fun a b ↦ a ≠ b ∧ 0 < M a b) x y) :
-      Relation.ReflTransGen (fun a b ↦ a ≠ b ∧ 0 < M a b) y x :=
-    Relation.ReflTransGen.mono (fun _ _ hxy ↦ ⟨hxy.1.symm, hSymm.apply _ _ ▸ hxy.2⟩) y x
-      (Relation.reflTransGen_swap.mpr h)
+  have hM_conn (i : ι) : M.LeadsTo i i₀ := Matrix.leadsTo_iff.mpr (hConn i)
   have hN_conn (i j : ι) : Relation.ReflTransGen (fun a b ↦ a ≠ b ∧ 0 < N a b) i j :=
-    Relation.ReflTransGen.mono
-      (fun a b hab ↦ ⟨hab.1, by simp [hN_apply, hab.1, hab.2]⟩)
-      i j ((hConn i).trans (hsymm_rtg (hConn j)))
+    Matrix.leadsTo_iff.mp <|
+      ((hM_conn i).trans (hSymm.eq ▸ Matrix.leadsTo_transpose_iff.mpr (hM_conn j))).mono
+        fun a b hab h ↦ by simp [hN_apply, hab, h]
   let m : ι → ℤ := fun i ↦ (δ i : ℤ)
   have hm_pos (i : ι) : 0 < m i := Int.natCast_pos.mpr (hδ_pos i)
   have hm_prim : univ.gcd (fun i ↦ (m i).natAbs) = 1 :=

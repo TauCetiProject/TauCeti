@@ -11,7 +11,6 @@ import Mathlib.GroupTheory.Perm.Cycle.Type
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.Determinant.FiniteOrder
 import TauCeti.RepresentationTheory.CharacterTable.Degree.Basic
-import TauCeti.RepresentationTheory.Determinant
 import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Maschke
@@ -87,36 +86,6 @@ theorem finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one [IsA
   have : Subsingleton (X ⟶ V ⊗ X) := ⟨fun φ ψ ↦ (hf0 φ).trans (hf0 ψ).symm⟩
   exact Module.finrank_zero_of_subsingleton
 
-/-- A reducible faithful semisimple two-dimensional representation of determinant `1` has a
-central group element without eigenvalue `1`. -/
-private theorem exists_central_no_eigenvalue_one_of_not_isIrreducible [Nontrivial G]
-    {W₀ : Type*} [AddCommGroup W₀] [Module k W₀] {ρ : _root_.Representation k G W₀}
-    [ρ.IsSemisimpleRepresentation] (hdim : Module.finrank k W₀ = 2)
-    (hfaithful : Function.Injective ρ) (hdet : ∀ g : G, LinearMap.det (ρ g) = 1)
-    (hρ : ¬ ρ.IsIrreducible) :
-    ∃ g₀ : G, (∀ h : G, g₀ * h = h * g₀) ∧ ¬ Module.End.HasEigenvalue (ρ g₀) 1 := by
-  obtain ⟨W, W', hWW', hW1, hW'1⟩ :=
-    _root_.Representation.exists_isCompl_finrank_eq_one_of_not_isIrreducible hdim hρ
-  let e := _root_.Subrepresentation.equivProdOfIsCompl hWW'
-  have he_apply (g : G) (v : W₀) := e.apply_eq_prod_det_smul_of_finrank_eq_one hW1 hW'1 g v
-  have hdet_prod (g : G) :
-      LinearMap.det (W.toRepresentation g) * LinearMap.det (W'.toRepresentation g) = 1 :=
-    have : FiniteDimensional k W.toSubmodule := Module.finite_of_finrank_pos (by omega)
-    have : FiniteDimensional k W'.toSubmodule := Module.finite_of_finrank_pos (by omega)
-    ((e.det_apply_eq g).trans (LinearMap.det_prodMap _ _)).symm.trans (hdet g)
-  have hcomm (g h : G) : g * h = h * g := hfaithful <| LinearMap.ext fun v ↦ e.injective <| by
-    simp [map_mul, mul_apply_eq_comp, he_apply, smul_smul, mul_comm]
-  obtain ⟨g₀, hg₀⟩ := exists_ne (1 : G)
-  have hne_one : ¬ (LinearMap.det (W.toRepresentation g₀) = 1 ∧
-      LinearMap.det (W'.toRepresentation g₀) = 1) := fun ⟨h1, h2⟩ ↦
-    hg₀ <| hfaithful <| (map_one ρ).symm ▸ LinearMap.ext fun v ↦ e.injective
-      (by simp [he_apply, h1, h2])
-  have hc₁_ne : LinearMap.det (W.toRepresentation g₀) ≠ 1 := fun h1 ↦
-    hne_one ⟨h1, by simpa [h1] using hdet_prod g₀⟩
-  have hc₂_ne : LinearMap.det (W'.toRepresentation g₀) ≠ 1 := fun h2 ↦
-    hne_one ⟨by simpa [h2] using hdet_prod g₀, h2⟩
-  exact ⟨g₀, hcomm g₀, e.not_hasEigenvalue_of_prod_finrank_eq_one_of_det_ne hW1 hW'1 hc₁_ne hc₂_ne⟩
-
 /-- **Loop-freeness of the McKay graph.** For a nontrivial finite group `G` and a faithful
 two-dimensional representation `V : FDRep k G` of determinant `1` over an algebraically closed
 field `k` of characteristic zero, `dim_k Hom_G(X, V ⊗ X) = 0` for every simple `X`. -/
@@ -144,8 +113,11 @@ theorem finrank_hom_tensor_self_eq_zero_of_finrank_eq_two_of_faithful_of_det_eq_
       exact hv0 ((smul_eq_zero.mp hv_fix).resolve_left two_ne_zero)
     exact finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one hcomm hev X
   · have : NeZero (Nat.card G : k) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
-    obtain ⟨g₀, hcomm, hev⟩ := exists_central_no_eigenvalue_one_of_not_isIrreducible
-      hdim hfaithful hdet (mt (FDRep.simple_iff_isIrreducible V).mpr hV)
+    obtain ⟨W, W', hWW', hW1, hW'1⟩ :=
+      _root_.Representation.exists_isCompl_finrank_eq_one_of_not_isIrreducible hdim
+        (mt (FDRep.simple_iff_isIrreducible V).mpr hV)
+    obtain ⟨g₀, hcomm, hev⟩ := (_root_.Subrepresentation.equivProdOfIsCompl
+      hWW').exists_central_not_hasEigenvalue_one_of_prod_finrank_eq_one hW1 hW'1 hfaithful hdet
     exact finrank_hom_tensor_self_eq_zero_of_central_of_not_hasEigenvalue_one hcomm hev X
 
 end FDRep

@@ -50,7 +50,8 @@ the invariance statements it unlocks.
   irreducible models `Zᵢ = TauCeti.irreducibleRepresentation k i`.
 * `TauCeti.existsUnique_nonempty_linearEquiv_irreducibleRepresentation`: the same lookup for simple
   `k[G]`-modules. This is the lookup assigning its class to a simple summand of a representation.
-* `TauCeti.SimpleClasses.equivFinCardConjClasses` and `TauCeti.card_simpleClasses_fdRep`:
+* `TauCeti.SimpleClasses.equivFinCardConjClasses` and
+  `TauCeti.card_simpleClasses_fdRep_eq_card_conjClasses`:
   bijection from `SimpleClasses (FDRep k G)` onto `Fin (Nat.card (ConjClasses G))` and the
   resulting cardinality equality.
 
@@ -290,7 +291,7 @@ theorem SimpleClasses.equivFinCardConjClasses_classOf_eq_iff (X : FDRep k G)
 
 /-- **Over an algebraically closed field in which `|G|` is invertible, `FDRep k G` has as many
 simple isomorphism classes as `G` has conjugacy classes.** -/
-theorem card_simpleClasses_fdRep :
+theorem card_simpleClasses_fdRep_eq_card_conjClasses :
     Nat.card (SimpleClasses (FDRep k G)) = Nat.card (ConjClasses G) :=
   (Nat.card_congr (SimpleClasses.equivFinCardConjClasses k G)).trans (Nat.card_fin _)
 

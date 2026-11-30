@@ -20,7 +20,8 @@ morphisms `X ⟶ Y` in `FDRep R G` `R`-linearly with the product `∀ i, X ⟶ Z
 (`FDRep.homLinearEquivOfEquivDirectSum`). Over a field, taking `Module.finrank` decomposes the
 dimension of `X ⟶ Y` into the finite sum `∑ i, Module.finrank k (X ⟶ Z i)`
 (`FDRep.finrank_hom_of_equiv_directSum`) without bundling the direct sum in `FDRep` or restricting
-the universe of the index type `ι`. For bundled finite biproducts in `FDRep`,
+the universe of the index type `ι`. For bundled finite biproducts in `FDRep` over a commutative
+ring `R` satisfying `StrongRankCondition` and `HasRankNullity` (in particular, any field),
 `FDRep.finrank_biproduct` records that `finrank` is the sum of the summands' `finrank`s.
 
 ## Main definitions
@@ -36,7 +37,8 @@ the universe of the index type `ι`. For bundled finite biproducts in `FDRep`,
   `FDRep.homLinearEquivOfEquivDirectSum` and its inverse.
 * `FDRep.finrank_hom_of_equiv_directSum`:
   `Module.finrank k (X ⟶ Y) = ∑ i, Module.finrank k (X ⟶ Z i)` over a field `k` for `[Fintype ι]`.
-* `FDRep.finrank_biproduct`: dimension of a finite biproduct in `FDRep`.
+* `FDRep.finrank_biproduct`: dimension of a finite biproduct in `FDRep` over a commutative ring
+  satisfying `StrongRankCondition` and `HasRankNullity` (in particular, over a field).
 -/
 
 public section
@@ -106,7 +108,8 @@ section FinrankBiproduct
 open CategoryTheory Limits
 
 /-- The dimension of a finite biproduct in `FDRep R G` is the sum of the dimensions of its
-summands. -/
+summands, when `R` satisfies `StrongRankCondition` and `HasRankNullity` (in particular, when `R`
+is a field). -/
 @[simp]
 theorem finrank_biproduct {R : Type u} {G : Type v} [CommRing R] [StrongRankCondition R]
     [HasRankNullity.{u} R] [Monoid G] {ι : Type*} [Fintype ι] (f : ι → FDRep R G)

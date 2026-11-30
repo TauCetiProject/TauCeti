@@ -16,10 +16,10 @@ Fix a homomorphism `φ : N →* H` and an `N`-representation `V`.  The simple ob
 lying over `V` along `φ` (`FDRep.LiesOver`) span a full subcategory, and this file names its
 skeleton: the isomorphism classes of those representations, written `Irr(H ∣ V)` in the literature.
 
-The type needs no new device. `TauCeti.SimpleClasses (FDRep k H)` is already the skeleton of the
-full subcategory of simple objects of `FDRep k H`; here the cutting property is the conjunction of
-simplicity with `FDRep.LiesOver`, so the same constructions of
-`TauCeti.CategoryTheory.Skeletal` apply verbatim.
+The type needs no new device. Whereas `TauCeti.SimpleClasses (FDRep k H)` is realized as the
+simple part of the ambient skeleton `Skeleton (FDRep k H)`, `TauCeti.SimpleFDRepClassesOver` is the
+skeleton of the full subcategory cut out by the conjunction of simplicity with `FDRep.LiesOver`,
+so the constructions of `TauCeti.CategoryTheory.Skeletal` apply directly.
 The classes come with the constructor `mk`, the comparison `mk_eq_mk_iff`, the eliminator `ind`,
 the lift `lift` of an isomorphism-invariant function, and the injection `toSimpleClasses` that
 forgets the constituent.

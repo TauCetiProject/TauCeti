@@ -14,7 +14,7 @@ import TauCeti.RepresentationTheory.CharacterTable.Multiplicity
 # Semisimple decompositions in `FDRep`
 
 When the order of `G` is nonzero in an algebraically closed field `k`, `FDRep k G` is a split
-finite semisimple category (`TauCeti.FDRep.instIsFiniteSemisimpleCategory`). Every
+finite semisimple category (`FDRep.instIsFiniteSemisimpleCategory`). Every
 `W : FDRep k G` decomposes as a finite biproduct of simple objects, each occurring with multiplicity
 `TauCeti.finrank_hom_simple_eq_simpleMultiplicities`, so the dimension of `W` is the sum over simple
 isomorphism classes `S : TauCeti.SimpleClasses (FDRep k G)` of `S.finrankHom W * S.finrank`

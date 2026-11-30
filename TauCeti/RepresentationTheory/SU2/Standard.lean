@@ -95,6 +95,7 @@ private theorem stdFDRep_def_intertwine (H : Subgroup SU2) (h : H) (x : stdFDRep
 
 /-- Evaluating `(stdFDRep H).ρ h` via the carrier transport from `stdFDRep_def H` gives
 matrix-vector multiplication by `h.val`. -/
+@[simp]
 theorem isoToLinearEquiv_stdFDRep_ρ_apply (H : Subgroup SU2) (h : H) (x : stdFDRep H) :
     FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H)) ((stdFDRep H).ρ h x) =
       (h.val : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ
@@ -138,23 +139,34 @@ private noncomputable def stdFDRepConjEquiv {H K : Subgroup SU2} {g : SU2}
     ((FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def K))).trans
       ((stdFDRepConjLinearEquiv g).trans (FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H))).symm))
 
+private theorem stdFDRepConjEquiv_coord {H K : Subgroup SU2} {g : SU2}
+    (hK : K = H.map (MulAut.conj g : SU2 →* SU2)) :
+    ((FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def K))).symm.trans
+      ((FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat ℂ)
+        ((((MulAut.conj g).subgroupMap H).trans
+          (MulEquiv.subgroupCongr hK.symm) : H →* K)) (stdFDRep K)))).symm.trans
+        (stdFDRepConjEquiv hK))).trans
+      (FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H))) =
+      stdFDRepConjLinearEquiv g :=
+  LinearEquiv.ext fun v ↦ by
+    dsimp only [stdFDRepConjEquiv, LinearEquiv.trans_apply]
+    rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+
 private theorem stdFDRepConjEquiv_apply {H K : Subgroup SU2} {g : SU2}
     (hK : K = H.map (MulAut.conj g : SU2 →* SU2)) (v : Fin 2 → ℂ) :
     FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H)) (stdFDRepConjEquiv hK
       ((FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat ℂ) _
         (stdFDRep K)))).symm ((FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def K))).symm v))) =
-      stdFDRepConjLinearEquiv g v := by
-  dsimp only [stdFDRepConjEquiv, LinearEquiv.trans_apply]
-  rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+      stdFDRepConjLinearEquiv g v :=
+  LinearEquiv.congr_fun (stdFDRepConjEquiv_coord hK) v
 
 private theorem stdFDRepConjEquiv_symm_apply {H K : Subgroup SU2} {g : SU2}
     (hK : K = H.map (MulAut.conj g : SU2 →* SU2)) (v : Fin 2 → ℂ) :
     FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def K)) (FGModuleCat.isoToLinearEquiv
       (eqToIso (Action.res_obj_V (FGModuleCat ℂ) _ (stdFDRep K))) ((stdFDRepConjEquiv hK).symm
         ((FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H))).symm v))) =
-      (stdFDRepConjLinearEquiv g).symm v := by
-  dsimp only [stdFDRepConjEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm]
-  rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+      (stdFDRepConjLinearEquiv g).symm v :=
+  LinearEquiv.congr_fun (congrArg LinearEquiv.symm (stdFDRepConjEquiv_coord hK)) v
 
 /-- Conjugation by `g : SU2` induces an isomorphism in `FDRep ℂ H` from the restriction of
 `stdFDRep K` along conjugation `H ≃* K` (where `K = H.map (MulAut.conj g : SU2 →* SU2)`) to
@@ -167,13 +179,28 @@ noncomputable def stdFDRepConjIso {H K : Subgroup SU2} {g : SU2}
   LinearEquiv.toFDRepIso (stdFDRepConjEquiv hK) fun h v ↦ by
     apply (FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H))).injective
     let φ : H →* K := ((MulAut.conj g).subgroupMap H).trans (MulEquiv.subgroupCongr hK.symm)
-    rw [stdFDRep_def_intertwine, FDRep.res_ρ_eqToIso φ (stdFDRep K) h v]
-    dsimp only [stdFDRepConjEquiv, LinearEquiv.trans_apply]
-    rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
-      stdFDRep_def_intertwine]
+    have hstep (y : (Action.res (FGModuleCat ℂ) φ).obj (stdFDRep K)) :
+        FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H)) (stdFDRepConjEquiv hK y) =
+          stdFDRepConjLinearEquiv g (FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def K))
+            (FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat ℂ) φ
+              (stdFDRep K))) y)) := by
+      simpa only [LinearEquiv.symm_apply_apply] using
+        stdFDRepConjEquiv_apply hK (FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def K))
+          (FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat ℂ) φ
+            (stdFDRep K))) y))
+    have hres_ρ (x : (Action.res (FGModuleCat ℂ) φ).obj (stdFDRep K)) :
+        FGModuleCat.isoToLinearEquiv (eqToIso (Action.res_obj_V (FGModuleCat ℂ) φ (stdFDRep K)))
+            (FDRep.ρ ((Action.res (FGModuleCat ℂ) φ).obj (stdFDRep K)) h x) =
+          (stdFDRep K).ρ (φ h) (FGModuleCat.isoToLinearEquiv
+            (eqToIso (Action.res_obj_V (FGModuleCat ℂ) φ (stdFDRep K))) x) := by
+      rw [LinearMap.congr_fun (FDRep.res_ρ φ (stdFDRep K) h) x,
+        FDRep.fgModuleCat_eqToIso_res_obj_V_apply φ (stdFDRep K) x]
+      exact FDRep.fgModuleCat_eqToIso_res_obj_V_apply φ (stdFDRep K) _
+    rw [stdFDRep_def_intertwine, hstep, hstep, hres_ρ, stdFDRep_def_intertwine]
     exact stdFDRepConjLinearEquiv_equivariant hK h _
 
 /-- Evaluating `stdFDRepConjIso hK` on a vector multiplies on the left by `(g⁻¹ : Matrix ...)`. -/
+@[simp↓]
 theorem isoToLinearEquiv_stdFDRepConjIso_apply {H K : Subgroup SU2} {g : SU2}
     (hK : K = H.map (MulAut.conj g : SU2 →* SU2)) (v : Fin 2 → ℂ) :
     FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def H)) (FDRep.isoToLinearEquiv (stdFDRepConjIso hK)
@@ -185,6 +212,7 @@ theorem isoToLinearEquiv_stdFDRepConjIso_apply {H K : Subgroup SU2} {g : SU2}
 
 /-- Evaluating the inverse of `stdFDRepConjIso hK` on a vector multiplies on the left by
 `(g : Matrix ...)`. -/
+@[simp↓]
 theorem isoToLinearEquiv_stdFDRepConjIso_symm_apply {H K : Subgroup SU2} {g : SU2}
     (hK : K = H.map (MulAut.conj g : SU2 →* SU2)) (v : Fin 2 → ℂ) :
     FDRep.isoToLinearEquiv (eqToIso (stdFDRep_def K)) (FGModuleCat.isoToLinearEquiv

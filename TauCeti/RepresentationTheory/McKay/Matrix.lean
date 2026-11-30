@@ -57,8 +57,7 @@ to the trivial class for finite `G` and faithful complex `V`.
 * `FDRep.sum_mckayMatrix_mul_finrank_left`, `FDRep.sum_mckayMatrix_mul_finrank`,
   `FDRep.finrank_vecMul_mckayMatrix`, and `FDRep.mckayMatrix_mulVec_finrank`: eigenvector equations
   (so `Nat.cast ∘ δ` is a null vector of `(dim V) I - M`, `k` alg. closed, `|G|` invertible).
-* `FDRep.mckayMatrix_tensorPower`, `FDRep.mckayMatrix_pow_apply_classOf`, and
-  `FDRep.mckayMatrix_pow_apply_trivial`: tensor-power multiplicities under split semisimplicity.
+* `FDRep.mckayMatrix_tensorPower`: tensor-power multiplicities under split semisimplicity.
 * `FDRep.reflTransGen_mckayMatrix_trivial`: reachability to `SimpleClasses.trivial ℂ G`.
 
 ## References
@@ -122,9 +121,9 @@ theorem mckayMatrix_congr [Monoid G] {V₁ V₂ : FDRep k G} (iso : V₁ ≅ V�
     rw [mckayMatrix_apply_classOf, mckayMatrix_apply_classOf]
     exact c₁.finrankHom_congr (whiskerRightIso iso Y)
 
-/-- **Naturality of the McKay matrix under a monoid isomorphism.** Restricting `V : FDRep k G₂`
-along `φ : G₁ ≃* G₂` pulls back `mckayMatrix V` along
-`SimpleClasses.equiv (Action.resEquiv (FGModuleCat k) φ)`. -/
+/-- **Naturality of the McKay matrix under a monoid isomorphism.** Pulling back the McKay matrix of
+the restriction of `V : FDRep k G₂` along `φ : G₁ ≃* G₂` via
+`SimpleClasses.equiv (Action.resEquiv (FGModuleCat k) φ)` recovers `mckayMatrix V`. -/
 @[simp]
 theorem mckayMatrix_res_apply {k : Type u} {G₁ : Type v} {G₂ : Type w} [Field k]
     [Monoid G₁] [Monoid G₂] (φ : G₁ ≃* G₂) (V : FDRep k G₂)
@@ -254,6 +253,7 @@ theorem sum_mckayMatrix_mul_finrank_left [Fintype (SimpleClasses (FDRep k G))] (
 
 /-- Left multiplication of `mckayMatrix V` by the vector of simple dimensions scales it by
 `Module.finrank k V`. -/
+@[simp]
 theorem finrank_vecMul_mckayMatrix [Fintype (SimpleClasses (FDRep k G))] (V : FDRep k G) :
     SimpleClasses.finrank ᵥ* mckayMatrix V = Module.finrank k V • SimpleClasses.finrank := by
   ext c₂; simpa [Matrix.vecMul, dotProduct, mul_comm, Pi.smul_apply, smul_eq_mul] using
@@ -271,6 +271,7 @@ theorem sum_mckayMatrix_mul_finrank [Fintype (SimpleClasses (FDRep k G))] (V : F
   rw [sum_mckayMatrix_mul_finrank_left (ᘁV : FDRep k G) c₁, FDRep.finrank_leftDual]
 
 /-- **Dimension eigenvector equation `M *ᵥ δ = (dim V) • δ`** on `SimpleClasses.finrank`. -/
+@[simp]
 theorem mckayMatrix_mulVec_finrank [Fintype (SimpleClasses (FDRep k G))] (V : FDRep k G) :
     mckayMatrix V *ᵥ SimpleClasses.finrank = Module.finrank k V • SimpleClasses.finrank := by
   ext c₁; simpa [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] using
@@ -299,24 +300,6 @@ theorem mckayMatrix_tensorPower [Fintype (SimpleClasses (FDRep k G))]
   | zero => rw [pow_zero, mckayMatrix_congr V.tensorPowerZeroIsoTensorUnit, mckayMatrix_tensorUnit]
   | succ n ih => rw [pow_succ', mckayMatrix_congr (V.tensorPowerSuccIso n), mckayMatrix_tensor, ih]
 
-/-- **Under split semisimplicity, powers of the McKay matrix count tensor-power
-multiplicities.** -/
-@[simp]
-theorem mckayMatrix_pow_apply_classOf [Fintype (SimpleClasses (FDRep k G))]
-    [DecidableEq (SimpleClasses (FDRep k G))] (V : FDRep k G) (n : ℕ)
-    (c₁ : SimpleClasses (FDRep k G)) (Y : FDRep k G) [Simple Y] :
-    (mckayMatrix V ^ n) c₁ (SimpleClasses.classOf Y) = c₁.finrankHom (V.tensorPower n ⊗ Y) := by
-  rw [← mckayMatrix_tensorPower, mckayMatrix_apply_classOf]
-
-/-- **Under split semisimplicity, entries at the trivial column of `mckayMatrix V ^ n` count
-multiplicities in `V^⊗n`.** -/
-@[simp]
-theorem mckayMatrix_pow_apply_trivial [Fintype (SimpleClasses (FDRep k G))]
-    [DecidableEq (SimpleClasses (FDRep k G))] (V : FDRep k G) (n : ℕ)
-    (c : SimpleClasses (FDRep k G)) :
-    (mckayMatrix V ^ n) c (SimpleClasses.trivial k G) = c.finrankHom (V.tensorPower n) := by
-  rw [← mckayMatrix_tensorPower, mckayMatrix_apply_trivial]
-
 end Semisimple
 
 /-- **Reachability to the trivial class in the McKay graph.** For a finite group `G` and a
@@ -334,7 +317,7 @@ theorem reflTransGen_mckayMatrix_trivial {G : Type u} [Group G] [Finite G] (V : 
       simp_rw [SimpleClasses.finrankHom_classOf]
       exact FDRep.exists_pos_finrank_hom_tensorPower V X hfaithful
         (FDRep.isIrreducible_of_simple X).finrank_pos
-  rw [← mckayMatrix_pow_apply_trivial V n c] at hn
+  rw [← mckayMatrix_apply_trivial, mckayMatrix_tensorPower] at hn
   let A : Matrix (SimpleClasses (FDRep ℂ G)) (SimpleClasses (FDRep ℂ G)) ℤ :=
     (mckayMatrix V).map (Nat.castRingHom ℤ)
   have hA_pow : 0 < (A ^ n) c (SimpleClasses.trivial ℂ G) := by

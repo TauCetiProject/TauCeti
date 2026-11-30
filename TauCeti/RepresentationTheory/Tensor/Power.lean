@@ -110,33 +110,21 @@ theorem toLinearEquiv_tensorPowerSuccEquiv (ρ : Representation R G M) (n : ℕ)
     (ρ.tensorPowerSuccEquiv n).toLinearEquiv =
       (PiTensorProduct.finConsEquiv R fun _ : Fin (n + 1) => M).symm := (rfl)
 
-/-- Underlying function evaluation of `tensorPowerSuccEquiv`. -/
-theorem tensorPowerSuccEquiv_apply (ρ : Representation R G M) (n : ℕ) (x : ⨂[R]^(n + 1) M) :
-    ρ.tensorPowerSuccEquiv n x =
-      (PiTensorProduct.finConsEquiv R fun _ : Fin (n + 1) => M).symm x := by
-  rw [← Equiv.coe_toIntertwiningMap, ← Equiv.toLinearEquiv_apply,
-    toLinearEquiv_tensorPowerSuccEquiv]
-
-/-- Underlying function evaluation of `(tensorPowerSuccEquiv n).symm`. -/
-theorem tensorPowerSuccEquiv_symm_apply (ρ : Representation R G M) (n : ℕ)
-    (x : M ⊗[R] (⨂[R]^n M)) :
-    (ρ.tensorPowerSuccEquiv n).symm x =
-      PiTensorProduct.finConsEquiv R (fun _ : Fin (n + 1) => M) x := by
-  rw [← Equiv.coe_symm, toLinearEquiv_tensorPowerSuccEquiv, LinearEquiv.symm_symm]
-
 /-- Splitting off the first factor of a pure tensor via `tensorPowerSuccEquiv`. -/
 @[simp]
 theorem tensorPowerSuccEquiv_tprod (ρ : Representation R G M) (n : ℕ) (f : Fin (n + 1) → M) :
     ρ.tensorPowerSuccEquiv n (PiTensorProduct.tprod R f) =
       f 0 ⊗ₜ[R] PiTensorProduct.tprod R (Fin.tail f) := by
-  simp [tensorPowerSuccEquiv_apply, PiTensorProduct.finConsEquiv_symm_tprod]
+  rw [← Equiv.coe_toIntertwiningMap, ← Equiv.toLinearEquiv_apply,
+    toLinearEquiv_tensorPowerSuccEquiv, PiTensorProduct.finConsEquiv_symm_tprod]
 
 /-- Prepending a factor to a pure tensor via `(tensorPowerSuccEquiv n).symm`. -/
 @[simp]
 theorem tensorPowerSuccEquiv_symm_tmul (ρ : Representation R G M) (n : ℕ) (v : M) (f : Fin n → M) :
     (ρ.tensorPowerSuccEquiv n).symm (v ⊗ₜ[R] PiTensorProduct.tprod R f) =
       PiTensorProduct.tprod R (Fin.cons v f) := by
-  simp [tensorPowerSuccEquiv_symm_apply, PiTensorProduct.finConsEquiv_tmul]
+  rw [← Equiv.coe_symm, toLinearEquiv_tensorPowerSuccEquiv, LinearEquiv.symm_symm,
+    PiTensorProduct.finConsEquiv_tmul]
 
 end CommSemiring
 
