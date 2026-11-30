@@ -118,12 +118,14 @@ theorem reTraceForm_unitaryTorusLieMap_unitaryTorusLieMap (θ φ : ι → ℝ) :
   simp [reTraceForm_unitaryTorusLieMap, unitaryTorusDualInclusion_apply_apply, dotProduct]
 
 /-- The Lie algebra of the diagonal torus is abelian. -/
+@[simp]
 theorem lie_unitaryTorusLieMap_unitaryTorusLieMap (θ φ : ι → ℝ) :
     ⁅unitaryTorusLieMap ι θ, unitaryTorusLieMap ι φ⁆ = 0 :=
   Subtype.ext (by simp [Ring.lie_def, diagonal_mul_diagonal, mul_comm, mul_left_comm])
 
 /-- **The diagonal torus rotates the root vectors**: `⁅i diag(θ), z E_(j k) - conj z E_(k j)⁆` is
 `θ_j - θ_k` times the root vector of `i z`. -/
+@[simp]
 theorem lie_unitaryTorusLieMap_unitaryRootVector (θ : ι → ℝ) (j k : ι) (z : ℂ) :
     ⁅unitaryTorusLieMap ι θ, unitaryRootVector j k z⁆ =
       (θ j - θ k) • unitaryRootVector j k (I * z) := by
@@ -243,7 +245,7 @@ theorem unitaryRootRotation_mk {j k : ι} (hjk : j ≠ k) (z : ℂ)
     (h : unitaryRootVector j k z ∈ LinearMap.range (unitaryRootVector j k)) :
     unitaryRootRotation j k ⟨unitaryRootVector j k z, h⟩ =
       ⟨unitaryRootVector j k (I * z), LinearMap.mem_range_self _ _⟩ :=
-  Subtype.ext (by simp [lie_unitaryTorusLieMap_unitaryRootVector, Ne.symm hjk])
+  Subtype.ext (by simp [Ne.symm hjk])
 
 /-- **The root plane of a pair `j ≠ k`.** For the trace form, the plane of the root vectors
 `z E_(j k) - conj z E_(k j)` is a root plane of the Lie algebra of the diagonal torus, with root
