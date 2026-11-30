@@ -189,23 +189,21 @@ private theorem coeFn_inclusionLp_neg_sum_ae_eq_exp_mul_smul_neg_sum {s c : ℝ}
       fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • F j z) i : ℂ)) :
     ⇑(inclusionLp hs (-∑ j ∈ S, (r j : ℂ) • v j)) =ᵐ[volume]
       fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • (-∑ j ∈ S, r j • F j) z) i : ℂ) := by
-  have hsum : ⇑(inclusionLp hs (∑ j ∈ S, (r j : ℂ) • v j)) =ᵐ[volume]
-      fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • (∑ j ∈ S, r j • F j) z) i : ℂ) := by
-    induction S using Finset.induction_on with
-    | empty => exact .of_forall fun z ↦ by simp
-    | insert j S hj ih =>
-      rw [Finset.sum_insert hj, Finset.sum_insert hj]
-      refine coeFn_inclusionLp_add_ae_eq_exp_mul_smul_add ?_
-        (ih fun j' hj' ↦ h j' (Finset.mem_insert_of_mem hj'))
-      filter_upwards [coeFn_inclusionLp_smul_ae_eq hs (r j : ℂ) (h j (Finset.mem_insert_self j S)),
-        (Lp.coeFn_smul (r j) (F j)).filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)]
-        with z hz hz'
-      simp only [hz, hz', Pi.smul_apply, PiLp.smul_apply, smul_eq_mul, ofReal_mul]
-      ring
-  filter_upwards [coeFn_inclusionLp_neg_ae_eq hs hsum,
-    (Lp.coeFn_neg (∑ j ∈ S, r j • F j)).filter_mono
-      (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z hz hz'
-  rw [hz, hz', Pi.neg_apply, smul_neg, PiLp.neg_apply, ofReal_neg]
+  have hF : ae volume ≤ ae μ⊤ := ae_mono (Measure.restrict_coe_opens_top _).ge
+  -- Combine the generic coordinate lemmas for `-`, `∑` and `•` with the `L²` functions of
+  -- `-∑ rⱼ Fⱼ` and of each `rⱼ Fⱼ`.
+  filter_upwards [coeFn_inclusionLp_neg_ae_eq hs (coeFn_inclusionLp_sum_ae_eq hs S
+      fun j hj ↦ coeFn_inclusionLp_smul_ae_eq hs (r j : ℂ) (h j hj)),
+    (Lp.coeFn_neg (∑ j ∈ S, r j • F j)).filter_mono hF,
+    (Lp.coeFn_fun_finsetSum S fun j ↦ r j • F j).filter_mono hF,
+    (eventually_all_finset S).2 fun j _ ↦ (Lp.coeFn_smul (r j) (F j)).filter_mono hF]
+    with z hz hz' hzs hzr
+  rw [hz, hz', Pi.neg_apply, hzs, smul_neg, PiLp.neg_apply, ofReal_neg, Finset.smul_sum]
+  refine congrArg Neg.neg ?_
+  simp only [WithLp.ofLp_sum, Finset.sum_apply, ofReal_sum]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  simp only [hzr j hj, Pi.smul_apply, PiLp.smul_apply, smul_eq_mul, ofReal_mul]
+  ring
 
 /-- The weighted Sobolev estimate of order `n` at the rate `c`, with constant `K`, for the
 derivatives `(Q†)ₙ` of the adjoints of the orthogonal right inverses along every curve of
@@ -302,9 +300,16 @@ private theorem exists_forall_exists_inclusionLp_ae_eq_iteratedDeriv_adjoint_add
   -- The estimate of order `i` applies to their sum.
   obtain ⟨U, hU, hUn⟩ := hK x D hx hbound hxb hsol hframe hD hD₀ a t₀ hax
     (ha.of_le (by exact_mod_cast hi.le)) β M (fun j hj ↦ hb j (hsub hi.le hj))
-    (fun j hj ↦ hβ j (hsub hi.le hj)) (fun j hj ↦ hβb j (hsub hi.le hj)) _
-    (fun l ↦ W l + inclusion hk1 (V l)) fun l ↦ coeFn_inclusionLp_add_ae_eq_exp_mul_smul_add (hW l)
-      (hV' l)
+    (fun j hj ↦ hβ j (hsub hi.le hj)) (fun j hj ↦ hβb j (hsub hi.le hj))
+    (ContinuousLinearMap.adjoint (gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2
+        (iteratedDeriv (n - i) a t₀)) h +
+      sobolevFieldValues (iteratedDeriv (n - i) (fun t ↦ orthogonalKerProjection
+        sobolevFieldValues (sobolevGaugeFixedOperator (a t))) t₀ y₀))
+    (fun l ↦ W l + inclusion hk1 (V l)) fun l ↦ by
+      filter_upwards [coeFn_inclusionLp_add_ae_eq _ (hW l) (hV' l),
+        (Lp.coeFn_add (E := EuclideanSpace ℝ (Fin 4)) (p := 2) (μ := μ⊤) _ _).filter_mono
+          (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z hz hz'
+      rw [hz, hz', Pi.add_apply, smul_add, PiLp.add_apply, ofReal_add]
   refine ⟨U, hU, hUn.trans ?_⟩
   have hWV : ‖fun l ↦ W l + inclusion hk1 (V l)‖ ≤
       M ^ (n - i) * (Ct * ‖u‖ + Kπ * 4 * ‖u₀‖) := by

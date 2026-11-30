@@ -145,7 +145,7 @@ private theorem coeFn_inclusionLp_sub_ae_eq_exp_mul_smul_sub {s c : ℝ} {hs : 0
 
 /-- Coordinates of `exp(c ρ) F` and `exp(c ρ) G` in `H^s(ℂ)` give coordinates of
 `exp(c ρ) (F + G)`, for `F, G ∈ L²`. -/
-theorem coeFn_inclusionLp_add_ae_eq_exp_mul_smul_add {s c : ℝ} {hs : 0 ≤ s}
+private theorem coeFn_inclusionLp_add_ae_eq_exp_mul_smul_add {s c : ℝ} {hs : 0 ≤ s}
     {F G : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤} {v₁ v₂ : H^{s}(ℂ)} {i : Fin 4}
     (h₁ : ⇑(inclusionLp hs v₁) =ᵐ[volume]
       fun z ↦ ((Real.exp (c * √(1 + ‖z‖ ^ 2)) • F z) i : ℂ))
