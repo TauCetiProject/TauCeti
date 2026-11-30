@@ -26,6 +26,11 @@ Finally, a nonsquare integer `a` is a quadratic nonresidue modulo some odd prime
 `J(a | p) = -1`. This is what makes the Kronecker character `(D / ·)` of a nonsquare discriminant
 `D` nontrivial.
 
+At the even denominator `2`, Mathlib's Jacobi symbol is the Legendre symbol modulo `2`, so
+`J(a | 2)` is `0` for even `a` and `1` for odd `a`. This is the convention of Skorobogatov and
+Sofos (§6.1) for quadratic symbols with a prime denominator, and it is not the Kronecker symbol at
+`2`.
+
 The proof of the reflection law for a natural numerator is adapted from the proof of Mathlib's
 `jacobiSym.mod_right'`: both split off the power of `2` and apply quadratic reciprocity to the odd
 part.
@@ -50,12 +55,15 @@ part.
   `TauCeti.exists_prime_jacobiSym_eq_neg_one`).
 * `TauCeti.jacobiSym_two_right`: `J(a | 2)` is `0` for even `a` and `1` for odd `a`. So at a prime
   denominator `p`, including `p = 2`, the Jacobi symbol vanishes exactly at the multiples of `p`
-  and is the principal character at `p = 2`; this is the convention for quadratic symbols with
-  prime denominator in sieve arguments for conics, and it differs from the Kronecker symbol at `2`.
+  and is the principal character at `p = 2`; this is the convention of Skorobogatov and Sofos,
+  §6.1, for quadratic symbols with prime denominator in sieve arguments for conics, and it differs
+  from the Kronecker symbol at `2`.
 
 ## References
 
 * H. Cohen, *A Course in Computational Algebraic Number Theory*, §1.4.
+* A. N. Skorobogatov and E. Sofos, *Schinzel Hypothesis on average and rational points*,
+  Invent. Math. 231 (2023), §6.1.
 -/
 
 public section
@@ -261,8 +269,9 @@ theorem exists_prime_jacobiSym_eq_neg_one {a : ℤ} (ha : ¬ IsSquare a) :
   exact ⟨p, hp, fun h2 ↦ (Nat.not_even_iff_odd.mpr hn) (even_iff_two_dvd.mpr (h2 ▸ hpn)), hp'⟩
 
 /-- **The Jacobi symbol at the denominator `2`** is `0` for even numerators and `1` for odd ones:
-it is the Legendre symbol modulo `2`, and every nonzero class modulo `2` is a square. This is not
-the Kronecker symbol at `2`, which is `χ₈`. -/
+it is the Legendre symbol modulo `2`, and every nonzero class modulo `2` is a square. This is the
+convention of Skorobogatov and Sofos, *Schinzel Hypothesis on average and rational points*, §6.1,
+and not the Kronecker symbol at `2`, which is `χ₈`. -/
 @[simp]
 theorem jacobiSym_two_right (a : ℤ) : jacobiSym a 2 = if Even a then 0 else 1 := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
