@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.Basic
-public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.StalkPullback
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
@@ -25,10 +24,10 @@ open subset itself with its holomorphic functions. The isomorphism is given by a
 * `TauCeti.holomorphicStructureSheaf.chartImmersion I x`: the inverse chart at `x`, read in
   linear coordinates, as an open immersion
   (`TauCeti.holomorphicStructureSheaf.isOpenImmersion_chartImmersion`) of the local model of the
-  zero ideal on the chart target `TauCeti.holomorphicStructureSheaf.chartOpens I x`
-  (`TauCeti.holomorphicStructureSheaf.mem_chartOpens`) into `X`. On points it is the inverse chart
-  (`TauCeti.holomorphicStructureSheaf.chartImmersion_base_apply`), and its range is the chart source
-  (`TauCeti.holomorphicStructureSheaf.range_chartImmersion`), which contains `x`
+  zero ideal on the chart target `TauCeti.holomorphicStructureSheaf.chartTargetOpens I x`
+  (`TauCeti.holomorphicStructureSheaf.mem_chartTargetOpens`) into `X`. On points it is the
+  inverse chart (`TauCeti.holomorphicStructureSheaf.chartImmersion_base_apply`), and its range is
+  the chart source (`TauCeti.holomorphicStructureSheaf.range_chartImmersion`), which contains `x`
   (`TauCeti.holomorphicStructureSheaf.mem_range_chartImmersion`).
 * `TauCeti.holomorphicStructureSheaf.isComplexAnalyticSpace_toOver`: the local-model condition.
 * `TauCeti.ComplexAnalyticSpace.ofManifold I X`: the complex manifold `X` as a complex analytic
@@ -105,16 +104,16 @@ private abbrev coordEquiv : E ≃L[ℂ] (Fin (Module.finrank ℂ E) → ℂ) :=
 
 /-- The target of the chart at `x`, in linear coordinates: an open subset of `ℂⁿ`, where `n` is
 the complex dimension of `X`. -/
-def chartOpens : Opens (Fin (Module.finrank ℂ E) → ℂ) :=
+def chartTargetOpens : Opens (Fin (Module.finrank ℂ E) → ℂ) :=
   ⟨coordEquiv.symm ⁻¹' (extChartAt I x).target,
     (isOpen_extChartAt_target x).preimage coordEquiv.symm.continuous⟩
 
 /-- The inverse of the chart at `x`, read in linear coordinates. -/
-private def chartInv (w : chartOpens I x) : X :=
+private def chartInv (w : chartTargetOpens I x) : X :=
   (extChartAt I x).symm (coordEquiv.symm w.val)
 
-/-- The linear coordinates identify `chartOpens I x` with the chart target. -/
-private def chartCoordHomeomorph : chartOpens I x ≃ₜ extChartTargetOpens I x :=
+/-- The linear coordinates identify `chartTargetOpens I x` with the chart target. -/
+private def chartCoordHomeomorph : chartTargetOpens I x ≃ₜ extChartTargetOpens I x :=
   coordEquiv.symm.toHomeomorph.subtype fun _ ↦ mem_extChartTargetOpens.symm
 
 /-- The inverse chart in linear coordinates is the inverse of the chart diffeomorphism
@@ -134,9 +133,9 @@ private theorem contMDiff_chartInv :
   exact contMDiff_subtypeVal.comp ((extChartAtDiffeomorph ω x).symm.contMDiff.comp hcoord)
 
 /-- The point of the chart target at which the inverse chart takes the value `x`. -/
-private def chartPoint : chartOpens I x :=
+private def chartPoint : chartTargetOpens I x :=
   ⟨coordEquiv (extChartAt I x x), by
-    simp [chartOpens]⟩
+    simp [chartTargetOpens]⟩
 
 private theorem isOpenEmbedding_chartInv : IsOpenEmbedding (chartInv I x) := by
   rw [chartInv_eq]
@@ -147,13 +146,15 @@ private theorem isOpenEmbedding_chartInv : IsOpenEmbedding (chartInv I x) := by
 open scoped Classical in
 /-- The chart at `x`, read in linear coordinates, extended by `chartPoint` outside its source: an
 analytic local inverse of `chartInv`. -/
-private def chartCoord (y : X) : chartOpens I x :=
+private def chartCoord (y : X) : chartTargetOpens I x :=
   if h : y ∈ (extChartAt I x).source then
-    ⟨coordEquiv (extChartAt I x y), by simpa [chartOpens] using (extChartAt I x).map_source h⟩
+    ⟨coordEquiv (extChartAt I x y), by
+      simpa [chartTargetOpens] using (extChartAt I x).map_source h⟩
   else chartPoint I x
 
 omit [IsManifold I ω X] in
-private theorem chartCoord_chartInv (v : chartOpens I x) : chartCoord I x (chartInv I x v) = v := by
+private theorem chartCoord_chartInv (v : chartTargetOpens I x) :
+    chartCoord I x (chartInv I x v) = v := by
   have hv : chartInv I x v ∈ (extChartAt I x).source := (extChartAt I x).map_target v.property
   simp only [chartInv] at hv
   apply Subtype.ext
@@ -168,7 +169,7 @@ private theorem chartInv_chartCoord {y : X} (hy : y ∈ (extChartAt I x).source)
 
 private theorem contMDiffAt_chartCoord {y : X} (hy : y ∈ (extChartAt I x).source) :
     ContMDiffAt I 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ) ω (chartCoord I x) y := by
-  refine (ContMDiffAt.subtypeVal_comp_iff (chartOpens I x) _ y).mp ?_
+  refine (ContMDiffAt.subtypeVal_comp_iff (chartTargetOpens I x) _ y).mp ?_
   refine (coordEquiv.contDiff.contMDiff.contMDiffAt.comp y
     (contMDiffAt_extChartAt' (by rwa [← extChartAt_source I]))).congr_of_eventuallyEq ?_
   filter_upwards [(isOpen_extChartAt_source x).mem_nhds hy] with y' hy'
@@ -176,14 +177,14 @@ private theorem contMDiffAt_chartCoord {y : X} (hy : y ∈ (extChartAt I x).sour
 
 /-- The zero ideal of holomorphic functions on the chart target. -/
 private abbrev chartIdeal : Ideal ((holomorphicStructureSheaf 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ)
-    (chartOpens I x)).presheaf.obj (op ⊤)) := ⊥
+    (chartTargetOpens I x)).presheaf.obj (op ⊤)) := ⊥
 
 /-- **The chart at `x` as an open immersion.** The inverse chart at `x`, read in linear
-coordinates, from the local model of the zero ideal on the chart target `chartOpens I x ⊆ ℂⁿ`.
-It is an open immersion of locally ringed spaces whose range contains `x`
-(`mem_range_chartImmersion`). -/
+coordinates, from the local model of the zero ideal on the chart target
+`chartTargetOpens I x ⊆ ℂⁿ`. It is an open immersion of locally ringed spaces whose range contains
+`x` (`mem_range_chartImmersion`). -/
 def chartImmersion : closedAnalyticSubspace (⊥ : Ideal ((holomorphicStructureSheaf
-    𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ) (chartOpens I x)).presheaf.obj (op ⊤))) ⟶
+    𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ) (chartTargetOpens I x)).presheaf.obj (op ⊤))) ⟶
       locallyRingedSpace I X :=
   closedAnalyticSubspace.ι (chartIdeal I x) ≫
     locallyRingedSpaceHom (chartInv I x) (contMDiff_chartInv I x)
@@ -202,10 +203,10 @@ instance isOpenImmersion_chartImmersion :
   infer_instance
 
 omit [IsManifold I ω X] in
-/-- A point of `ℂⁿ` lies in the chart target `chartOpens I x` if and only if it corresponds to a
-point of the target of the extended chart at `x` under the linear coordinates `E ≃ ℂⁿ`. -/
-theorem mem_chartOpens {w : Fin (Module.finrank ℂ E) → ℂ} :
-    w ∈ chartOpens I x ↔ (ContinuousLinearEquiv.ofFinrankEq (Module.finrank_fin_fun ℂ).symm :
+/-- A point of `ℂⁿ` lies in the chart target `chartTargetOpens I x` if and only if it corresponds
+to a point of the target of the extended chart at `x` under the linear coordinates `E ≃ ℂⁿ`. -/
+theorem mem_chartTargetOpens {w : Fin (Module.finrank ℂ E) → ℂ} :
+    w ∈ chartTargetOpens I x ↔ (ContinuousLinearEquiv.ofFinrankEq (Module.finrank_fin_fun ℂ).symm :
       E ≃L[ℂ] (Fin (Module.finrank ℂ E) → ℂ)).symm w ∈ (extChartAt I x).target :=
   Iff.rfl
 
@@ -214,7 +215,7 @@ read in the linear coordinates `E ≃ ℂⁿ`. -/
 @[simp]
 theorem chartImmersion_base_apply (z : closedAnalyticSubspace.zeroLocus (⊥ : Ideal
     ((holomorphicStructureSheaf 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ)
-      (chartOpens I x)).presheaf.obj (op ⊤)))) :
+      (chartTargetOpens I x)).presheaf.obj (op ⊤)))) :
     (chartImmersion I x).base z = (extChartAt I x).symm
       ((ContinuousLinearEquiv.ofFinrankEq (Module.finrank_fin_fun ℂ).symm :
         E ≃L[ℂ] (Fin (Module.finrank ℂ E) → ℂ)).symm z.val.val) :=
@@ -225,7 +226,7 @@ theorem range_chartImmersion : Set.range (chartImmersion I x).base = (extChartAt
   ext y
   constructor
   · rintro ⟨z, rfl⟩
-    exact (extChartAt I x).map_target ((mem_chartOpens I x).mp z.val.property)
+    exact (extChartAt I x).map_target ((mem_chartTargetOpens I x).mp z.val.property)
   · intro hy
     exact ⟨⟨chartCoord I x y, by rw [closedAnalyticSubspace.zeroLocus_bot]; trivial⟩,
       chartInv_chartCoord I x hy⟩
@@ -239,23 +240,17 @@ private theorem chartImmersion_c_app_top_algebraMap (c : ℂ) :
     (chartImmersion I x).c.app (op ⊤)
       (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) c) =
         closedAnalyticSubspace.constRingHom (chartIdeal I x) c := by
-  have hpre : precomp 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ) (chartOpens I x) (chartInv I x)
-      (contMDiff_chartInv I x) (op ⊤)
-        (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) c) =
+  have hpre : (locallyRingedSpaceHom (chartInv I x) (contMDiff_chartInv I x)).c.app (op ⊤)
+      (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) c) =
       algebraMap ℂ ((holomorphicStructureSheaf 𝓘(ℂ, Fin (Module.finrank ℂ E) → ℂ)
-        (chartOpens I x)).presheaf.obj (op ⊤)) c :=
+        (chartTargetOpens I x)).presheaf.obj (op ⊤)) c :=
     holomorphicStructureSheaf.ext fun w ↦
-      (precomp_apply _ _ _ _ _ _ w).trans
+      (locallyRingedSpaceHom_c_app_apply _ _ (op ⊤) _ w).trans
         ((algebraMap_apply _ c _).trans (algebraMap_apply _ c _).symm)
-  rw [chartImmersion, LocallyRingedSpace.comp_c_app]
-  -- The sections of the two locally ringed spaces are those of the structure sheaves only up to
-  -- unfolding, so these rewrites need `erw`.
-  erw [CommRingCat.comp_apply]
-  rw [locallyRingedSpaceHom_c_app]
-  erw [hpre, closedAnalyticSubspace.ι_c_app]
-  rw [closedAnalyticSubspace.constRingHom_apply]
-  -- Both sides restrict the constant function `c` on the chart target: its preimage of `⊤` is `⊤`.
-  rfl
+  -- The sections of a composite are pulled back along the second map and then along the first,
+  -- and the preimage of `⊤` is `⊤`, so `ι` is applied to `hpre` by unification.
+  exact (ConcreteCategory.congr_arg ((closedAnalyticSubspace.ι (chartIdeal I x)).c.app (op ⊤))
+    hpre).trans (closedAnalyticSubspace.constRingHom_apply _ c).symm
 
 end Chart
 
@@ -311,7 +306,7 @@ theorem isComplexAnalyticSpace_toOver : IsComplexAnalyticSpace (toOver.{u} I X) 
   let R := (toOver.{u} I X).left.ofRestrict W.isOpenEmbedding
   have hR : Set.range R.base = Set.range F.base := Subtype.range_coe
   obtain ⟨z, hz⟩ := mem_range_chartImmersion I x
-  refine ⟨W, ⟨ULift.up z, congrArg ULift.up hz⟩, _, chartOpens I x, chartIdeal I x,
+  refine ⟨W, ⟨ULift.up z, congrArg ULift.up hz⟩, _, chartTargetOpens I x, chartIdeal I x,
     Submodule.fg_bot, ⟨Over.isoMk
       { hom := LocallyRingedSpace.IsOpenImmersion.lift F R hR.le
         inv := LocallyRingedSpace.IsOpenImmersion.lift R F hR.ge

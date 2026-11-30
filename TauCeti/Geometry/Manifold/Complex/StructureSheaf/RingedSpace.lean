@@ -39,7 +39,7 @@ local inverses invert its pullbacks of germs
 
 public noncomputable section
 
-open CategoryTheory AlgebraicGeometry TopologicalSpace Filter Topology
+open CategoryTheory AlgebraicGeometry TopologicalSpace Filter Topology Opposite
 open scoped ContDiff Manifold
 
 namespace TauCeti.holomorphicStructureSheaf
@@ -81,7 +81,8 @@ private theorem stalkMap_precomp_apply (f : X → Y) (hf : ContMDiff I J ω f) (
 
 /-- **A complex analytic map as a morphism of holomorphic locally ringed spaces.** On points it
 is `f`, and on sections it is precomposition with `f`
-(`locallyRingedSpaceHom_base_apply`, `locallyRingedSpaceHom_c_app`).
+(`locallyRingedSpaceHom_base_apply`, `locallyRingedSpaceHom_c_app`,
+`locallyRingedSpaceHom_c_app_apply`).
 
 The body is exposed because the statement of `stalkMap_locallyRingedSpaceHom_apply` feeds a germ
 at `f x` to the stalk map at `(locallyRingedSpaceHom f hf).base x`, which typechecks only when the
@@ -106,6 +107,18 @@ theorem locallyRingedSpaceHom_c_app (f : X → Y) (hf : ContMDiff I J ω f) (U :
     (locallyRingedSpaceHom f hf).c.app U = CommRingCat.ofHom (precomp I X f hf U) :=
   homOfContMDiff_app I X f hf U
 
+/-- Pointwise, the morphism attached to an analytic map `f` sends a section `s` to `s ∘ f`.
+
+This is not a `simp` lemma: `simp` unfolds the pushforward that types its left-hand side, so the
+`simpNF` linter rejects it. -/
+theorem locallyRingedSpaceHom_c_app_apply (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒᵖ)
+    (s : (locallyRingedSpace J Y).presheaf.obj U)
+    (x : ↥((Opens.map (locallyRingedSpaceHom f hf).base).obj (unop U))) :
+    toFun I X (no_index (op ((Opens.map (locallyRingedSpaceHom f hf).base).obj (unop U))))
+      ((locallyRingedSpaceHom f hf).c.app U s) x = toFun J Y U s ⟨f x, x.property⟩ :=
+  (congrFun (congrArg (toFun I X _) (ConcreteCategory.congr_hom
+    (locallyRingedSpaceHom_c_app f hf U) s)) x).trans (precomp_apply I X f hf U s x)
+
 /-- On stalks, the morphism attached to an analytic map is pullback of germs. -/
 theorem stalkMap_locallyRingedSpaceHom_apply (f : X → Y) (hf : ContMDiff I J ω f) (x : X)
     (s : (holomorphicStructureSheaf J Y).presheaf.stalk (f x)) :
@@ -116,15 +129,11 @@ theorem stalkMap_locallyRingedSpaceHom_apply (f : X → Y) (hf : ContMDiff I J �
 @[simp]
 theorem locallyRingedSpaceHom_id :
     locallyRingedSpaceHom (I := I) (J := I) (id : X → X) contMDiff_id = 𝟙 _ := by
-  refine LocallyRingedSpace.Hom.ext' (PresheafedSpace.Hom.ext _ _ rfl ?_)
+  refine LocallyRingedSpace.Hom.ext' (PresheafedSpace.hext _ _ rfl (heq_of_eq ?_))
   ext U s
-  refine holomorphicStructureSheaf.ext fun x ↦ ?_
-  -- The sections of `locallyRingedSpace` are those of the structure sheaf only up to unfolding,
-  -- and the open sets are pulled back along `TopCat.ofHom id`, so these rewrites need `erw`.
-  erw [CommRingCat.comp_apply, map_apply, locallyRingedSpaceHom_c_app, CommRingCat.hom_ofHom,
-    precomp_apply]
-  -- Both sides evaluate `s` at `x`, up to subtype eta.
-  rfl
+  -- The two sides are typed by pushforwards along different but equal maps, so the evaluation
+  -- `locallyRingedSpaceHom_c_app_apply` is applied by unification rather than by rewriting.
+  exact holomorphicStructureSheaf.ext (locallyRingedSpaceHom_c_app_apply id contMDiff_id (op U) s)
 
 /-- **Analytic open embeddings with analytic local inverses are open immersions.** If `f` is an
 analytic open embedding and, at every point `x`, some map `g` that is analytic near `f x` inverts
@@ -157,13 +166,15 @@ theorem locallyRingedSpaceHom_comp (f : X → Y) (hf : ContMDiff I J ω f) (g : 
     (hg : ContMDiff J K ω g) :
     locallyRingedSpaceHom (g ∘ f) (hg.comp hf) =
       locallyRingedSpaceHom f hf ≫ locallyRingedSpaceHom g hg := by
-  refine LocallyRingedSpace.Hom.ext' (PresheafedSpace.Hom.ext _ _ rfl ?_)
+  refine LocallyRingedSpace.Hom.ext' (PresheafedSpace.hext _ _ rfl (heq_of_eq ?_))
   ext U s
-  refine holomorphicStructureSheaf.ext fun x ↦ ?_
-  -- As for `locallyRingedSpaceHom_id`, the sections are typed only up to unfolding.
-  erw [CommRingCat.comp_apply, map_apply, locallyRingedSpaceHom_c_app, CommRingCat.hom_ofHom,
-    precomp_apply, RingHom.comp_apply, locallyRingedSpaceHom_c_app, locallyRingedSpaceHom_c_app]
-  exact ((precomp_apply I X f hf _ (precomp J Y g hg (Opposite.op U) s) x).trans
-    (precomp_apply J Y g hg (Opposite.op U) s _)).symm
+  -- As for `locallyRingedSpaceHom_id`, the evaluations are applied by unification; the sections
+  -- of the composite are pulled back along `g` and then along `f`.
+  exact holomorphicStructureSheaf.ext fun x ↦
+    (locallyRingedSpaceHom_c_app_apply (g ∘ f) (hg.comp hf) (op U) s x).trans
+      ((locallyRingedSpaceHom_c_app_apply f hf
+        (op ((Opens.map (locallyRingedSpaceHom g hg).base).obj U))
+        ((locallyRingedSpaceHom g hg).c.app (op U) s) x).trans
+        (locallyRingedSpaceHom_c_app_apply g hg (op U) s _)).symm
 
 end TauCeti.holomorphicStructureSheaf
