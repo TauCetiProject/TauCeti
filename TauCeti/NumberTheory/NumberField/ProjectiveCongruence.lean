@@ -12,6 +12,7 @@ import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.ComplexTrace
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
+import TauCeti.NumberTheory.NumberField.Ideal.Norm
 
 /-!
 # Torsion in projective principal congruence subgroups
@@ -118,21 +119,6 @@ theorem isMulTorsionFree_projectiveImage_principalCongruence_of_absNorm
   obtain ⟨hpos, hlt⟩ := I.absNorm_mem_Ioo_of_isOfFinOrder_mk hA ht hg'
   exact hI.elim hpos.ne' (not_le.mpr hlt)
 
-private theorem absNorm_eq_zero_or_pow_finrank_le_of_finrank_le_two
-    (hK : Module.finrank ℚ K ≤ 2) {I : Ideal (𝓞 K)} (h₂ : (2 : 𝓞 K) ∉ I) (h₃ : (3 : 𝓞 K) ∉ I) :
-    I.absNorm = 0 ∨ 2 ^ Module.finrank ℚ K ≤ I.absNorm := by
-  by_cases hzero : I.absNorm = 0
-  · exact Or.inl hzero
-  right
-  by_contra! hlt
-  have hpos := Nat.pos_of_ne_zero hzero
-  have hb : I.absNorm < 4 := hlt.trans_le (Nat.pow_le_pow_right (by decide) hK)
-  have hm := I.absNorm_mem
-  interval_cases h : I.absNorm
-  · exact h₂ (by simp [Ideal.absNorm_eq_one_iff.mp h])
-  · exact h₂ (by simpa [h] using hm)
-  · exact h₃ (by simpa [h] using hm)
-
 /-- Over any number field of degree at most two, the integral projective image of the principal
 congruence subgroup is torsion-free if the level contains neither `2` nor `3`. -/
 theorem isMulTorsionFree_projectiveImage_principalCongruence_of_finrank_le_two
@@ -140,7 +126,7 @@ theorem isMulTorsionFree_projectiveImage_principalCongruence_of_finrank_le_two
     IsMulTorsionFree ((map (n := Fin 2) (Ideal.Quotient.mk I)).ker.map
       (QuotientGroup.mk' (Subgroup.center SL(2, 𝓞 K)))) :=
   isMulTorsionFree_projectiveImage_principalCongruence_of_absNorm
-    (absNorm_eq_zero_or_pow_finrank_le_of_finrank_le_two hK h₂ h₃)
+    (I.absNorm_eq_zero_or_pow_finrank_le_of_finrank_le_two hK h₂ h₃)
 
 /-- The complex projective image of the principal congruence subgroup is torsion-free at
 level zero or when the absolute level norm is at least `2 ^ [K : ℚ]`. -/
@@ -164,6 +150,6 @@ theorem isMulTorsionFree_complexProjectiveImage_principalCongruence_of_finrank_l
       (QuotientGroup.mk' (Subgroup.center SL(2, 𝓞 K)))).map
         (projectiveMap 2 (ι.comp (algebraMap (𝓞 K) K)))) :=
   isMulTorsionFree_complexProjectiveImage_principalCongruence_of_absNorm ι
-    (absNorm_eq_zero_or_pow_finrank_le_of_finrank_le_two hK h₂ h₃)
+    (I.absNorm_eq_zero_or_pow_finrank_le_of_finrank_le_two hK h₂ h₃)
 
 end TauCeti.SpecialLinearGroup
