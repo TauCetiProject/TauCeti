@@ -419,26 +419,25 @@ private theorem exists_memLp_gradient_ball_inter_and_eLpNorm_le {p : ℝ≥0∞}
   obtain ⟨a', ha'm, hell', ha'A, ha'a⟩ := exists_eqOn_and_uniformlyEllipticOn_of_norm_sub_le
     (measurableSet_ball.inter H.isOpen.measurableSet) ham hA (lt_min hδ₀ (half_pos hlam)).le
     ((min_le_right _ _).trans_lt (half_lt_self hlam)) fun x hx => ha x hx.1 hx.2
-  have ha'D : a' =ᵐ[volume.restrict
-      (((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓ H : Opens E) : Set E)] a := by
-    rw [hDc]
-    exact (ae_restrict_mem (measurableSet_ball.inter H.isOpen.measurableSet)).mono
-      fun x hx => ha'a hx
+  have ha'D : a' =ᵐ[volume.restrict (ball y₀ R ∩ H)] a :=
+    (ae_restrict_mem (measurableSet_ball.inter H.isOpen.measurableSet)).mono ha'a
   set φ : ℕ → ContDiffBump (0 : E) := fun k => ContDiffBump.shrinking one_pos k
   have hellk (k : ℕ) := uniformlyEllipticOn_mollifiedCoeff ha'm hell' (φ k)
   have hakm (k : ℕ) := aestronglyMeasurable_mollifiedCoeff ha'm hell' (φ k)
-  have hG0 : MemLp (fun x => G x - 0) 2 (volume.restrict (((⟨ball y₀ R, isOpen_ball⟩ : Opens E) ⊓
-      H : Opens E) : Set E)) := by
-    simpa only [sub_zero, hDc] using hG.mono_exponent hp.le
-  obtain ⟨Gk, hGkc, hGkp, hGk0, hF⟩ := exists_holderOnWith_eLpNorm_le_tendsto_toLp hp.le hp_top
-    (hDc ▸ inter_subset_left) (hDc ▸ hG) hG0
+  obtain ⟨Gk, hGkc, hGkp, hGk2, hGlim⟩ := exists_holderOnWith_eLpNorm_le_tendsto_eLpNorm_sub hp.le
+    hp_top (measurableSet_ball.inter H.isOpen.measurableSet) inter_subset_left hG
+  have hGk0 (k : ℕ) : MemLp (fun x => Gk k x - 0) 2 (volume.restrict (((⟨ball y₀ R, isOpen_ball⟩ :
+      Opens E) ⊓ H : Opens E) : Set E)) := by simpa only [sub_zero, hDc] using (hGk2 k).restrict _
+  have hF := (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ hGk0 (fun x => G x - 0)
+    (by simpa [hDc] using hG.mono_exponent hp.le)).2 (by simpa only [sub_zero, hDc] using hGlim)
   -- The approximate solutions with the boundary values of `w`, and their extensions to the ball.
   obtain ⟨uk, hsub, hukeq, hconv⟩ :=
     exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_tendsto ha'm hell' hellk hakm
       (ae_tendsto_mollifiedCoeff ha'm hell' (ContDiffBump.tendsto_rOut_shrinking one_pos)
         fun k => (ContDiffBump.rOut_shrinking_eq_two_mul_rIn one_pos k).le)
       (hDc ▸ inter_subset_left) hF fun v => by
-        rw [energyFormH1_congr_ae ha'D .rfl .rfl, hweq v, inner_toLp_gradient_eq_setIntegral]
+        rw [energyFormH1_congr_ae (hDc ▸ ha'D) .rfl .rfl, hweq v,
+          inner_toLp_gradient_eq_setIntegral]
         simp only [Opens.coe_inf]
   choose W hW0 hWu using fun k => exists_restrictL_eq_of_sub_mem_w1p0Submodule hw0 subset_rfl
     inf_le_left ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 (sub_mem_comm_iff.1
@@ -448,8 +447,9 @@ private theorem exists_memLp_gradient_ball_inter_and_eLpNorm_le {p : ℝ≥0∞}
     hconv hWu fun k => (hap hν hH hy₀ hR (hakm k) (hellk k)
       (exists_holderOnWith_mollifiedCoeff ha'm hell' (φ k) (by norm_num) isBounded_ball) hA
       (fun x => (norm_matrixBilinearForm_mollifiedCoeff_sub_le ha'm hell' ha'A (φ k) x).trans
-        (min_le_left _ _)) (hGkc k) ((hGkp k).trans_lt (hDc ▸ hG)) (W k) (hW0 k) fun ψ => ?_).trans
-      (by gcongr; exact (hGkp k).trans_eq (by rw [hDc]))
+        (min_le_left _ _)) (hGkc k) (((eLpNorm_mono_measure _ Measure.restrict_le_self).trans
+        (hGkp k)).trans_lt hG) (W k) (hW0 k) fun ψ => ?_).trans
+      (by gcongr; exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans (hGkp k))
   rw [hWu k]
   exact (hukeq k ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ⟩).trans
     (inner_toLp_gradient_ofTestFunctionₗ (hGk0 k) ψ)
