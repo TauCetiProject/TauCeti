@@ -115,29 +115,39 @@ theorem val_dpowGen {x : T} (hx : x ∈ J) (n : ℕ) :
 
 /-- `dpowGen hx 0 = 1`. -/
 @[simp]
-theorem dpowGen_zero {x : T} (hx : x ∈ J) : dpowGen hx 0 = 1 :=
-  Subtype.ext (by simp [Algebra.TensorProduct.one_def])
+theorem dpowGen_zero {x : T} (hx : x ∈ J) : dpowGen hx 0 = 1 := by
+  have hval : Function.Injective (rationalPDPreEnvelope T J).val := Subtype.val_injective
+  apply hval
+  rw [map_one, Subalgebra.coe_val, val_dpowGen]
+  simp [Algebra.TensorProduct.one_def]
 
 /-- `dpowGen hx 1 = algebraMap T _ x`. -/
 @[simp]
 theorem dpowGen_one {x : T} (hx : x ∈ J) :
-    dpowGen hx 1 = algebraMap T (rationalPDPreEnvelope T J) x :=
-  Subtype.ext (by simp [Algebra.TensorProduct.algebraMap_apply])
+    dpowGen hx 1 = algebraMap T (rationalPDPreEnvelope T J) x := by
+  have hval : Function.Injective (rationalPDPreEnvelope T J).val := Subtype.val_injective
+  apply hval
+  rw [AlgHom.commutes, Subalgebra.coe_val, val_dpowGen]
+  simp [Algebra.TensorProduct.algebraMap_apply]
 
 /-- Multiplying `dpowGen hx n` by `n !` recovers `(algebraMap T _ x) ^ n`. -/
 theorem factorial_mul_dpowGen {x : T} (hx : x ∈ J) (n : ℕ) :
     (n ! : rationalPDPreEnvelope T J) * dpowGen hx n =
-      algebraMap T (rationalPDPreEnvelope T J) x ^ n :=
-  Subtype.ext (by
-    simpa [Algebra.TensorProduct.algebraMap_apply] using
-      Algebra.TensorProduct.factorial_mul_tmul_factorial_inv (R := ℤ) (B := ℚ) (x ^ n) n)
+      algebraMap T (rationalPDPreEnvelope T J) x ^ n := by
+  have hval : Function.Injective (rationalPDPreEnvelope T J).val := Subtype.val_injective
+  apply hval
+  rw [map_mul, map_natCast, map_pow, AlgHom.commutes, Subalgebra.coe_val, val_dpowGen]
+  simpa [Algebra.TensorProduct.algebraMap_apply] using
+    Algebra.TensorProduct.factorial_mul_tmul_factorial_inv (R := ℤ) (B := ℚ) (x ^ n) n
 
 /-- The divided-power multiplication law:
 `dpowGen hx n * dpowGen hx m = (n + m).choose n * dpowGen hx (n + m)`. -/
 theorem mul_dpowGen {x : T} (hx : x ∈ J) (n m : ℕ) :
     dpowGen hx n * dpowGen hx m =
       ((n + m).choose n : rationalPDPreEnvelope T J) * dpowGen hx (n + m) := by
-  apply Subtype.ext
+  have hval : Function.Injective (rationalPDPreEnvelope T J).val := Subtype.val_injective
+  apply hval
+  rw [map_mul, map_mul, map_natCast, Subalgebra.coe_val, val_dpowGen, val_dpowGen, val_dpowGen]
   have hq : (n ! : ℚ)⁻¹ * (m ! : ℚ)⁻¹ = ((n + m).choose n : ℚ) * ((n + m) ! : ℚ)⁻¹ := by
     rw [Nat.cast_add_choose]
     field_simp [Nat.factorial_ne_zero]
@@ -165,33 +175,16 @@ theorem induction {p : rationalPDPreEnvelope T J → Prop}
     (add : ∀ x y, p x → p y → p (x + y))
     (mul : ∀ x y, p x → p y → p (x * y))
     (x : rationalPDPreEnvelope T J) : p x := by
-  have hmem : ∀ y : T ⊗[ℤ] ℚ, (hy : y ∈ rationalPDPreEnvelope T J) → p ⟨y, hy⟩ := by
-    intro y hy
-    refine Algebra.adjoin_induction
-      (p := fun y hy => p ⟨y, (rationalPDPreEnvelope_def T J).symm ▸ hy⟩)
-      ?_ ?_ ?_ ?_ ((rationalPDPreEnvelope_def T J) ▸ hy)
-    · rintro _ ⟨a, ha, n, rfl⟩
-      exact dpowGen ha n
-    · intro t
-      convert algebraMap t using 1
-      exact Subtype.ext (Subalgebra.coe_algebraMap _ t).symm
-    · intro a b ha hb iha ihb
-      have hadd : (⟨a + b, (rationalPDPreEnvelope_def T J).symm ▸ add_mem ha hb⟩ :
-          rationalPDPreEnvelope T J) =
-          ⟨a, (rationalPDPreEnvelope_def T J).symm ▸ ha⟩ +
-            ⟨b, (rationalPDPreEnvelope_def T J).symm ▸ hb⟩ :=
-        Subtype.ext (Subalgebra.coe_add _ ⟨a, _⟩ ⟨b, _⟩).symm
-      rw [hadd]
-      exact add _ _ iha ihb
-    · intro a b ha hb iha ihb
-      have hmul : (⟨a * b, (rationalPDPreEnvelope_def T J).symm ▸ mul_mem ha hb⟩ :
-          rationalPDPreEnvelope T J) =
-          ⟨a, (rationalPDPreEnvelope_def T J).symm ▸ ha⟩ *
-            ⟨b, (rationalPDPreEnvelope_def T J).symm ▸ hb⟩ :=
-        Subtype.ext (Subalgebra.coe_mul _ ⟨a, _⟩ ⟨b, _⟩).symm
-      rw [hmul]
-      exact mul _ _ iha ihb
-  exact hmem x.val x.property
+  let A : Subalgebra T (rationalPDPreEnvelope T J) :=
+    { carrier := {y | p y}
+      mul_mem' := fun ha hb => mul _ _ ha hb
+      add_mem' := fun ha hb => add _ _ ha hb
+      algebraMap_mem' := algebraMap }
+  have hle : rationalPDPreEnvelope T J ≤ A.map (rationalPDPreEnvelope T J).val :=
+    le_iff.mpr fun a ha n =>
+      Subalgebra.mem_map.mpr ⟨rationalPDPreEnvelope.dpowGen ha n, dpowGen ha n, val_dpowGen ha n⟩
+  rcases Subalgebra.mem_map.mp (hle x.property) with ⟨y, hy, hyx⟩
+  exact Subtype.ext hyx ▸ hy
 
 /-- `rationalPDPreEnvelope T J` is `ℤ`-torsion-free. -/
 instance isTorsionFree_int : Module.IsTorsionFree ℤ (rationalPDPreEnvelope T J) := by

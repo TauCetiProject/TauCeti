@@ -59,49 +59,40 @@ section Basis
 
 variable {B T I : Type*} [CommRing B] [CommRing T] [Algebra B T]
 
-private lemma mul_dpowGen_mem_span (u : I → T) (z : T) {y : rationalPDPreEnvelope T {z}}
-    (hy : y ∈ Submodule.span B (Set.range fun j : I × ℕ =>
-      algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) *
-        dpowGen (Set.mem_singleton z) j.snd)) (m : ℕ) :
-    y * dpowGen (Set.mem_singleton z) m ∈ Submodule.span B (Set.range fun j : I × ℕ =>
-      algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) *
-        dpowGen (Set.mem_singleton z) j.snd) := by
-  let S : Submodule B (rationalPDPreEnvelope T {z}) := Submodule.span B (Set.range fun j : I × ℕ =>
-    algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) * dpowGen (Set.mem_singleton z) j.snd)
-  have hle : S ≤ S.comap (LinearMap.mulRight B (dpowGen (Set.mem_singleton z) m)) := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨⟨a, n⟩, rfl⟩
-    simp only [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mulRight_apply]
-    have heq : algebraMap T (rationalPDPreEnvelope T {z}) (u a) *
-        dpowGen (Set.mem_singleton z) n * dpowGen (Set.mem_singleton z) m =
-        ((n + m).choose n : ℕ) • (algebraMap T (rationalPDPreEnvelope T {z}) (u a) *
-          dpowGen (Set.mem_singleton z) (n + m)) := by
-      rw [mul_assoc, mul_dpowGen, ← nsmul_eq_mul, mul_smul_comm]
-    rw [heq]
-    exact nsmul_mem (Submodule.subset_span (Set.mem_range_self (a, n + m))) _
-  exact hle hy
+private noncomputable abbrev mulDpowGen (u : I → T) (z : T) (j : I × ℕ) :
+    rationalPDPreEnvelope T {z} :=
+  algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) * dpowGen (Set.mem_singleton z) j.snd
 
-private lemma algebraMap_mem_span_mul_dpowGen (u : I → T) (z : T)
+private lemma map_mulRight_span_mulDpowGen_le (u : I → T) (z : T) (m : ℕ) :
+    (Submodule.span B (Set.range (mulDpowGen u z))).map
+        (LinearMap.mulRight B (dpowGen (Set.mem_singleton z) m)) ≤
+      Submodule.span B (Set.range (mulDpowGen u z)) := by
+  refine (Submodule.map_span_le _ _ _).mpr ?_
+  rintro _ ⟨⟨a, n⟩, rfl⟩
+  have heq : mulDpowGen u z (a, n) * dpowGen (Set.mem_singleton z) m =
+      ((n + m).choose n : ℕ) • mulDpowGen u z (a, n + m) := by
+    dsimp only [mulDpowGen]
+    rw [mul_assoc, mul_dpowGen, ← nsmul_eq_mul, mul_smul_comm]
+  rw [LinearMap.mulRight_apply, heq]
+  exact nsmul_mem (Submodule.subset_span (Set.mem_range_self (a, n + m))) _
+
+private lemma algebraMap_mem_span_mulDpowGen (u : I → T) (z : T)
     (hspan : Submodule.span B (Set.range fun j : I × ℕ => u j.fst * z ^ j.snd) = ⊤) (t : T) :
-    algebraMap T (rationalPDPreEnvelope T {z}) t ∈ Submodule.span B (Set.range fun j : I × ℕ =>
-      algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) *
-        dpowGen (Set.mem_singleton z) j.snd) := by
-  let S : Submodule B (rationalPDPreEnvelope T {z}) := Submodule.span B (Set.range fun j : I × ℕ =>
-    algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) * dpowGen (Set.mem_singleton z) j.snd)
-  have hle : Submodule.span B (Set.range fun j : I × ℕ => u j.fst * z ^ j.snd) ≤
-      S.comap (IsScalarTower.toAlgHom B T (rationalPDPreEnvelope T {z})).toLinearMap := by
-    refine Submodule.span_le.mpr ?_
+    algebraMap T (rationalPDPreEnvelope T {z}) t ∈
+      Submodule.span B (Set.range (mulDpowGen u z)) := by
+  have hle : (Submodule.span B (Set.range fun j : I × ℕ => u j.fst * z ^ j.snd)).map
+      (IsScalarTower.toAlgHom B T (rationalPDPreEnvelope T {z})).toLinearMap ≤
+      Submodule.span B (Set.range (mulDpowGen u z)) := by
+    refine (Submodule.map_span_le _ _ _).mpr ?_
     rintro _ ⟨⟨a, n⟩, rfl⟩
-    simp only [SetLike.mem_coe, Submodule.mem_comap, AlgHom.toLinearMap_apply,
-      IsScalarTower.toAlgHom_apply]
     have heq : algebraMap T (rationalPDPreEnvelope T {z}) (u a * z ^ n) =
-        n ! • (algebraMap T (rationalPDPreEnvelope T {z}) (u a) *
-          dpowGen (Set.mem_singleton z) n) := by
-      rw [map_mul, map_pow, ← factorial_mul_dpowGen (Set.mem_singleton z) n, ← nsmul_eq_mul,
-        mul_smul_comm]
-    rw [heq]
+        n ! • mulDpowGen u z (a, n) := by
+      dsimp only [mulDpowGen]
+      rw [map_mul, map_pow, ← factorial_mul_dpowGen (Set.mem_singleton z) n,
+        ← nsmul_eq_mul, mul_smul_comm]
+    rw [AlgHom.toLinearMap_apply, IsScalarTower.toAlgHom_apply, heq]
     exact nsmul_mem (Submodule.subset_span (Set.mem_range_self (a, n))) _
-  exact hle (by rw [hspan]; trivial)
+  exact hle (Submodule.mem_map_of_mem (hspan.symm ▸ Submodule.mem_top))
 
 /-- If `u_a * z ^ n` spans `T` over `B`, then
 `algebraMap T _ (u a) * dpowGen (Set.mem_singleton z) n` spans `rationalPDPreEnvelope T {z}` over
@@ -111,29 +102,29 @@ theorem span_mul_dpowGen_eq_top (u : I → T) (z : T)
     Submodule.span B (Set.range fun j : I × ℕ =>
       algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) *
         dpowGen (Set.mem_singleton z) j.snd) = ⊤ := by
-  let S : Submodule B (rationalPDPreEnvelope T {z}) := Submodule.span B (Set.range fun j : I × ℕ =>
-    algebraMap T (rationalPDPreEnvelope T {z}) (u j.fst) * dpowGen (Set.mem_singleton z) j.snd)
-  have h_mul_T : ∀ (t : T), S ≤ S.comap (LinearMap.mulLeft B
-      (algebraMap T (rationalPDPreEnvelope T {z}) t)) := by
+  let S : Submodule B (rationalPDPreEnvelope T {z}) :=
+    Submodule.span B (Set.range (mulDpowGen u z))
+  have h_mul_T : ∀ t : T,
+      S.map (LinearMap.mulLeft B (algebraMap T (rationalPDPreEnvelope T {z}) t)) ≤ S := by
     intro t
-    refine Submodule.span_le.mpr ?_
+    refine (Submodule.map_span_le _ _ _).mpr ?_
     rintro _ ⟨⟨a, n⟩, rfl⟩
-    simp only [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mulLeft_apply]
-    rw [← mul_assoc, ← map_mul]
-    exact mul_dpowGen_mem_span u z (algebraMap_mem_span_mul_dpowGen u z hspan (t * u a)) n
+    rw [LinearMap.mulLeft_apply, mulDpowGen, ← mul_assoc, ← map_mul]
+    exact map_mulRight_span_mulDpowGen_le u z n
+      (Submodule.mem_map_of_mem (algebraMap_mem_span_mulDpowGen u z hspan (t * u a)))
   have h1 : (1 : rationalPDPreEnvelope T {z}) ∈ S := by
-    simpa only [map_one] using algebraMap_mem_span_mul_dpowGen u z hspan 1
+    simpa only [map_one] using algebraMap_mem_span_mulDpowGen u z hspan 1
   refine Submodule.eq_top_iff'.mpr fun x => ?_
   have hmem : ∀ s ∈ S, s * x ∈ S := by
     induction x using rationalPDPreEnvelope.induction with
     | dpowGen hx' m =>
       intro s hs
       obtain rfl := Set.mem_singleton_iff.mp hx'
-      exact mul_dpowGen_mem_span u _ hs m
+      exact map_mulRight_span_mulDpowGen_le u _ m (Submodule.mem_map_of_mem hs)
     | algebraMap t =>
       intro s hs
       rw [mul_comm]
-      exact h_mul_T t hs
+      exact h_mul_T t (Submodule.mem_map_of_mem hs)
     | add a b iha ihb =>
       intro s hs
       rw [mul_add]
@@ -211,29 +202,31 @@ theorem basisOfMulPow_apply [Module.IsTorsionFree ℤ B]
   Module.Basis.mk_apply (linearIndependent_mul_dpowGen b u z hb)
     (span_mul_dpowGen_eq_top u z (span_mul_pow_eq_top b u z hb)).ge (a, n)
 
-private lemma mul_sub_pow_eq_sum_range (x w : T) (t : B) (n : ℕ) :
-    x * (algebraMap B T t - w) ^ n =
-      ∑ k ∈ Finset.range (((Polynomial.C t - Polynomial.X) ^ n).natDegree + 1),
-        ((Polynomial.C t - Polynomial.X) ^ n).coeff k • (x * w ^ k) := by
-  have hp := congrArg (LinearMap.mulLeft B x)
-    (((Polynomial.C t - Polynomial.X) ^ n : Polynomial B).aeval_eq_sum_range w)
-  simpa only [LinearMap.mulLeft_apply, map_pow, map_sub, Polynomial.aeval_C,
-    Polynomial.aeval_X, map_sum, map_smul, smul_mul_assoc] using hp
-
 private noncomputable def shiftConstr (b : Module.Basis (I × ℕ) B T) (u : I → T) (z : T) :
     T →ₗ[B] T :=
   b.constr B fun j => u j.fst * z ^ j.snd
+
+private lemma shiftConstr_mul_aeval (b : Module.Basis (I × ℕ) B T) (u : I → T) {v : T} (z : T)
+    (hb : ∀ (a : I) (n : ℕ), b (a, n) = u a * v ^ n) (a : I) (p : Polynomial B) :
+    shiftConstr b u z (u a * Polynomial.aeval v p) = u a * Polynomial.aeval z p := by
+  induction p using Polynomial.induction_on' with
+  | add p q ihp ihq =>
+    rw [map_add, mul_add, map_add, ihp, ihq, map_add, mul_add]
+  | monomial n c =>
+    rw [Polynomial.aeval_monomial, Polynomial.aeval_monomial, ← Algebra.smul_def,
+      ← Algebra.smul_def, mul_smul_comm, map_smul, mul_smul_comm, ← hb a n]
+    simp [shiftConstr]
 
 private lemma involutive_shiftConstr (b : Module.Basis (I × ℕ) B T) (u : I → T) {v : T} {t : B}
     (z : T) (hb : ∀ (a : I) (n : ℕ), b (a, n) = u a * v ^ n) (hz : algebraMap B T t - v = z) :
     Function.Involutive (shiftConstr b u z) := by
   have hcomp : (shiftConstr b u z).comp (shiftConstr b u z) = LinearMap.id := by
-    refine b.ext fun j => ?_
-    have h1 : shiftConstr b u z (b j) = u j.fst * (algebraMap B T t - v) ^ j.snd := by
+    refine b.ext fun ⟨a, n⟩ => ?_
+    have h1 : shiftConstr b u z (b (a, n)) =
+        u a * Polynomial.aeval v ((Polynomial.C t - Polynomial.X) ^ n) := by
       simp [shiftConstr, ← hz]
-    rw [LinearMap.comp_apply, LinearMap.id_apply, h1, mul_sub_pow_eq_sum_range, map_sum]
-    simp only [map_smul, ← hb, shiftConstr, Module.Basis.constr_basis, ← hz]
-    rw [← mul_sub_pow_eq_sum_range, sub_sub_cancel, ← hb]
+    rw [LinearMap.comp_apply, LinearMap.id_apply, h1, shiftConstr_mul_aeval b u z hb]
+    simp [← hz, sub_sub_cancel, hb]
   exact fun x => LinearMap.congr_fun hcomp x
 
 private lemma basis_map_shiftConstr_apply (b : Module.Basis (I × ℕ) B T) (u : I → T) {v : T}
