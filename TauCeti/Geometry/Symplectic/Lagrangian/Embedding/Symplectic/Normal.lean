@@ -146,6 +146,13 @@ theorem mem_symplecticNormalSpace_iff {f : SmoothEmbedding I J n M N} {x : M} {h
       ∀ u : TangentSpace I x, SmoothBundleForm.eval₂ σ (f x) (mfderiv I J f x u) w = 0 := by
   simp [symplecticNormalSpace_def]
 
+/-- At a point of a symplectic submanifold embedding the symplectic normal space is a symplectic
+subspace. -/
+theorem isSymplectic_symplecticNormalSpace (f : SmoothEmbedding I J n M N)
+    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
+    (hσ.symplecticFormAt (f x)).IsSymplectic (f.symplecticNormalSpace hσ x hn) :=
+  (isSymplectic_tangentRange f h x hn).orthogonal
+
 /-- In a finite-dimensional manifold, a symplectic tangent space and its symplectic complement,
 the symplectic normal space, are topological complements. -/
 theorem isTopCompl_tangentRange_symplecticNormalSpace (f : SmoothEmbedding I J n M N)
@@ -331,15 +338,6 @@ end Pointwise
 
 section NormalForm
 
-/-- The symplectic complement of a symplectic tangent space is symplectic, so `σ` restricts to it
-nondegenerately. -/
-private theorem nondegenerate_restrict_symplecticNormalSpace (f : SmoothEmbedding I J n M N)
-    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
-    ((hσ.symplecticFormAt (f x)).toBilinForm.restrict
-      (f.symplecticNormalSpace hσ x hn)).Nondegenerate :=
-  (SymplecticForm.isSymplectic_orthogonal_iff.2
-    (isSymplectic_tangentRange f h x hn)).nondegenerate_restrict
-
 /-- The **normal symplectic form** of a symplectic submanifold embedding at `x`: the linear
 symplectic form on the normal space under which two normal classes pair as their symplectic
 representatives under `σ`. It is the restriction of `σ` to the symplectic complement of the
@@ -348,7 +346,7 @@ def symplecticNormalForm (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
     SymplecticForm (f.isImmersion.NormalSpace x hn) :=
   ((hσ.symplecticFormAt (f x)).restrict _
-    (nondegenerate_restrict_symplecticNormalSpace f h x hn)).transport
+    (f.isSymplectic_symplecticNormalSpace h x hn).nondegenerate_restrict).transport
       (f.normalSpaceSymplecticComplementEquiv h x hn).symm.toLinearEquiv
 
 /-- The normal symplectic form pairs two normal classes as their symplectic representatives. -/

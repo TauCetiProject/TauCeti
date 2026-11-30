@@ -112,15 +112,6 @@ variable {E V H G M N : Type*}
 
 section Pointwise
 
-/-- At a point of a symplectic submanifold embedding the symplectic normal space is a symplectic
-subspace. -/
-theorem isSymplectic_symplecticNormalSpace (f : SmoothEmbedding I J n M N)
-    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
-    (hσ.symplecticFormAt (f x)).IsSymplectic (f.symplecticNormalSpace hσ x hn) := by
-  have : FiniteDimensional ℝ (TangentSpace J (f x)) := inferInstanceAs (FiniteDimensional ℝ V)
-  rw [symplecticNormalSpace_def]
-  exact (IsNondegenerate.hasSymplecticTangentImages_iff_forall.1 h x).orthogonal
-
 /-- The symplectic normal space has the codimension of the embedding:
 `dim (T_x M)^σ + dim M = dim N`. -/
 theorem finrank_symplecticNormalSpace_add_finrank (f : SmoothEmbedding I J n M N)
@@ -488,12 +479,9 @@ every symplectic normal vector is zero. -/
 theorem symplecticNormalSpaceFlat_injective (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
     Injective (f.symplecticNormalSpaceFlat hσ x hn) := by
-  have hs := f.isSymplectic_symplecticNormalSpace h x hn
-  rw [SymplecticForm.isSymplectic_iff_disjoint, Submodule.disjoint_def] at hs
-  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ Subtype.ext (hs v v.property ?_)
-  rw [SymplecticForm.mem_orthogonal_iff']
-  intro w hw
-  simpa using congrArg (· ⟨w, hw⟩) hv
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦
+    (f.isSymplectic_symplecticNormalSpace h x hn).nondegenerate_restrict.1 v fun w ↦ ?_
+  simpa using congrArg (· w) hv
 
 /-- The normal symplectic form pairs two normal classes as the fibre form of the symplectic normal
 bundle pairs the symplectic projections of their representatives. So the comparison
