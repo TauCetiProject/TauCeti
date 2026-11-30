@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
-public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 
 /-!
@@ -22,7 +20,8 @@ Compact maps, for the compact injective diagonal map `j = diag(1/(n + 1))` (`j`,
 * `‖j eₙ‖ = 1/(n + 1) → 0` (`norm_j_single`, `tendsto_norm_j_single`);
 * the unbounded sequence `uₙ = (n + 1) eₙ` has `‖j uₙ‖ = 1` (`norm_smul_single`,
   `norm_j_smul_single`);
-* the identity of `ℓ²` is not compact (`not_isCompactOperator_id`).
+* the identity of `ℓ²` is not compact: this is
+  `TauCeti.CompactFormPairExamples.not_isCompactOperator_id (𝕜 := ℝ)`.
 
 Minimization:
 
@@ -52,13 +51,8 @@ theorem norm_e (n : ℕ) : ‖e n‖ = 1 := by simp [e, lp.norm_single]
 
 /-! ### Compact maps -/
 
-/-- The coefficients `1/(n + 1)` decrease. -/
-theorem antitone_inv_succ : Antitone fun n : ℕ ↦ (1 / (n + 1) : ℝ≥0) := fun m n h ↦ by
-  dsimp only
-  gcongr
-
 /-- The compact diagonal map `j = diag(1/(n + 1))` of `ℓ²`. -/
-noncomputable def j : L2 →L[ℝ] L2 := lp.diagonalCLM (lp.ofAntitone ℝ antitone_inv_succ)
+noncomputable def j : L2 →L[ℝ] L2 := lp.diagonalCLM (lp.ofAntitone ℝ antitone_one_div_add_one)
 
 /-- `j` multiplies the `n`-th coordinate by `1/(n + 1)`. -/
 theorem j_single (n : ℕ) (a : ℝ) : j (lp.single 2 n a) = lp.single 2 n (a / (n + 1)) := by
@@ -91,11 +85,6 @@ theorem norm_j_smul_single (n : ℕ) : ‖j (((n : ℝ) + 1) • e n)‖ = 1 := 
   rw [map_smul, norm_smul, norm_j_single, Real.norm_eq_abs, abs_of_pos (by positivity)]
   field_simp
 
-/-- The identity of `ℓ²` is not compact. -/
-theorem not_isCompactOperator_id : ¬ IsCompactOperator (ContinuousLinearMap.id ℝ L2) :=
-  fun h ↦ (HilbertBasis.ofRepr (LinearIsometryEquiv.refl ℝ L2)).infinite_iff_not_finiteDimensional.1
-    inferInstance (.of_isCompactOperator_id h)
-
 /-! ### Minimization -/
 
 /-- `‖u‖²` attains its infimum `0` on `ℓ²` at `0`. -/
@@ -104,7 +93,7 @@ theorem isMinOn_norm_sq : IsMinOn (fun u : L2 ↦ ‖u‖ ^ 2) univ 0 :=
 
 /-- The coefficients `1/√(n + 1)` decrease. -/
 theorem antitone_sqrt_inv_succ : Antitone fun n : ℕ ↦ NNReal.sqrt (1 / (n + 1)) :=
-  fun _ _ h ↦ NNReal.sqrt_le_sqrt.2 (antitone_inv_succ h)
+  fun _ _ h ↦ NNReal.sqrt_le_sqrt.2 (antitone_one_div_add_one h)
 
 /-- The diagonal map `k = diag(1/√(n + 1))`, with `‖k u‖² = Σ |uₙ|²/(n + 1)`. -/
 noncomputable def k : L2 →L[ℝ] L2 := lp.diagonalCLM (lp.ofAntitone ℝ antitone_sqrt_inv_succ)

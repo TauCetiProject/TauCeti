@@ -27,7 +27,17 @@ for the injective complex-linear endomorphisms
 
 Two complex numbers `ω₁`, `ω₂` are linearly independent over `ℝ` exactly when their real
 determinant, the oriented area `Im (conj ω₁ ω₂)` of the parallelogram they span, is nonzero
-(`TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero`).
+(`TauCeti.linearIndependent_pair_iff_im_conj_mul_ne_zero`). Passing to the integral combinations
+`a ω₁ + b ω₂`, `c ω₁ + d ω₂` multiplies this oriented area by the determinant `a d - b c`
+(`TauCeti.im_conj_intCast_mul_add_mul_intCast_mul_add`). Oriented areas also give the coordinates
+of any `x` in the frame `u, v` (`TauCeti.im_mul_conj_mul`).
+
+## Provenance
+
+`TauCeti.im_mul_conj_mul` is adapted from `New.riemannForm_periods_mul_eq_sub` (file
+`src/Lib/CM/Sigma/Basic.lean`) in grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`,
+Apache 2.0, Copyright 2026 Anthropic, PBC). There it is stated for the Riemann form of a period
+pair; here it is the underlying identity for arbitrary `u, v, x ∈ ℂ`.
 -/
 
 public section
@@ -118,5 +128,26 @@ theorem linearIndependent_pair_iff_im_conj_mul_ne_zero {ω₁ ω₂ : ℂ} :
     have h1 : t * (ω₁.re * ω₂.im - ω₁.im * ω₂.re) = 0 := by
       linear_combination ω₁.re * hi - ω₁.im * hre
     exact ⟨by simpa [hω] using h0, by simpa [hω] using h1⟩
+
+/-- Swapping which factor is conjugated negates the imaginary part:
+`Im (u conj v) = -Im (conj u v)`. -/
+theorem im_mul_conj_eq_neg_im_conj_mul (u v : ℂ) : (u * conj v).im = -(conj u * v).im := by
+  rw [← conj_im, map_mul, conj_conj]
+
+/-- **Coordinates by oriented areas.** For `u, v, x ∈ ℂ`:
+`Im (u conj v) x = Im (x conj v) u - Im (x conj u) v`. -/
+theorem im_mul_conj_mul (u v x : ℂ) :
+    ((u * conj v).im : ℂ) * x = (x * conj v).im * u - (x * conj u).im * v := by
+  apply Complex.ext <;> simp <;> ring
+
+/-- **The orientation of a sublattice basis.** For integers `a, b, c, d`,
+`Im (conj (a ω₁ + b ω₂) (c ω₁ + d ω₂)) = (a d - b c) Im (conj ω₁ ω₂)`. -/
+theorem im_conj_intCast_mul_add_mul_intCast_mul_add {ω₁ ω₂ : ℂ} (a b c d : ℤ) :
+    (conj (a * ω₁ + b * ω₂) * (c * ω₁ + d * ω₂)).im =
+      ((a * d - b * c : ℤ) : ℝ) * (conj ω₁ * ω₂).im := by
+  simp only [map_add, map_mul, map_intCast, mul_im, add_im, add_re, mul_re, conj_re, conj_im,
+    intCast_re, intCast_im]
+  push_cast
+  ring
 
 end TauCeti

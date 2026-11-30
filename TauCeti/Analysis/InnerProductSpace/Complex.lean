@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.RCLike.Extend
+
+import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 
 /-!
 # Real and complex inner product compatibility and real-span isotropy
@@ -29,6 +32,16 @@ isotropy of the real span for the alternating form `Im ⟪·, ·⟫_ℂ` (the st
 form when `E` is normed), which becomes the Lagrangian condition when the real span has half the
 ambient real dimension.
 
+Conversely, let `E` be a real inner product space with a compatible complex structure. The
+complex-linear extension `⟪v, w⟫_ℂ = ⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v, ·⟫`
+(`Module.Dual.extendRCLike`) is complex-linear in `w` and real-linear in `v`, and its real part is
+`⟪v, w⟫` (`TauCeti.re_extendRCLike_innerₗ`). If multiplication by `i` preserves the real inner
+product, as it does for the real part of a Hermitian metric, then it is conjugate-linear in `v`
+(`TauCeti.extendRCLike_innerₗ_smul_left`) and Hermitian (`TauCeti.conj_extendRCLike_innerₗ`): it
+is the Hermitian form whose real part is the given inner product. Whether or not `i` preserves it,
+a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orthonormal basis, gives
+`∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` (`TauCeti.sum_extendRCLike_innerₗ_smul_eq`).
+
 ## Main results
 
 * `TauCeti.inner_real_eq_re_inner`: `⟪x, y⟫_ℝ = RCLike.re ⟪x, y⟫_𝕜` whenever a `𝕜`-inner product
@@ -40,6 +53,10 @@ ambient real dimension.
   space.
 * `Set.Pairwise.im_inner_eq_zero_of_mem_span`: if `Im ⟪x, y⟫_ℂ` vanishes for distinct elements of
   `s`, then `Im ⟪x, y⟫_ℂ = 0` for all `x, y ∈ Submodule.span ℝ s`.
+* `TauCeti.extendRCLike_innerₗ_smul_left`, `TauCeti.conj_extendRCLike_innerₗ`: for an `i`-invariant
+  real inner product, `⟪v, w⟫ - i ⟪v, i w⟫` is a Hermitian form.
+* `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
+  inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
 -/
 
 public section
@@ -116,3 +133,90 @@ theorem im_inner_eq_zero_of_mem_span {E : Type*} [SeminormedAddCommGroup E] [Inn
     simp [hx]
 
 end Set.Pairwise
+
+/-! ### The Hermitian form of an `i`-invariant real inner product -/
+
+section ExtendRCLike
+
+open ComplexConjugate
+
+namespace TauCeti
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [Module ℂ E]
+  [IsScalarTower ℝ ℂ E]
+
+/-- The complex-linear extension of `⟪v, ·⟫` is `w ↦ ⟪v, w⟫ - i ⟪v, i w⟫`, with the coercion
+`Complex.ofReal`. -/
+theorem extendRCLike_innerₗ_apply (v w : E) :
+    Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E v) w =
+      (⟪v, w⟫_ℝ : ℂ) - Complex.I * (⟪v, Complex.I • w⟫_ℝ : ℂ) := by
+  rw [Module.Dual.extendRCLike_apply, innerₗ_apply_apply, innerₗ_apply_apply, RCLike.I_to_complex,
+    RCLike.ofReal_eq_complex_ofReal]
+
+/-- The real part of the complex-linear extension `⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v, ·⟫` is the real
+inner product `⟪v, w⟫`. -/
+@[simp]
+theorem re_extendRCLike_innerₗ (v w : E) :
+    (Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E v) w).re = ⟪v, w⟫_ℝ := by
+  rw [← RCLike.re_to_complex, Module.Dual.re_extendRCLike_apply, innerₗ_apply_apply]
+
+/-- If multiplication by `i` preserves a real inner product, then `⟪i v, w⟫ = -⟪v, i w⟫`: the case
+`J = i` of `TauCeti.AlmostComplexStructure.bilinForm_apply_left_eq_neg_apply_right`. -/
+theorem real_inner_I_smul_left (hE : ∀ v w : E, ⟪Complex.I • v, Complex.I • w⟫_ℝ = ⟪v, w⟫_ℝ)
+    (v w : E) : ⟪Complex.I • v, w⟫_ℝ = -⟪v, Complex.I • w⟫_ℝ := by
+  simpa using (AlmostComplexStructure.ofComplexModule E).bilinForm_apply_left_eq_neg_apply_right
+    (g := innerₗ E) (by simpa using hE) v w
+
+/-- If multiplication by `i` preserves a real inner product, then the complex-linear extension
+`⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v, ·⟫` is conjugate-linear in `v`. -/
+theorem extendRCLike_innerₗ_smul_left
+    (hE : ∀ v w : E, ⟪Complex.I • v, Complex.I • w⟫_ℝ = ⟪v, w⟫_ℝ) (c : ℂ) (v w : E) :
+    Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (c • v)) w =
+      conj c * Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E v) w := by
+  have hc : c • v = c.re • v + c.im • (Complex.I • v) := by
+    conv_lhs => rw [← Complex.re_add_im c]
+    rw [add_smul, mul_smul, ← algebraMap_smul ℂ c.re v, ← algebraMap_smul ℂ c.im (Complex.I • v)]
+    simp
+  have hI : Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (Complex.I • v)) w =
+      -Complex.I * Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E v) w := by
+    rw [extendRCLike_innerₗ_apply, extendRCLike_innerₗ_apply, hE, real_inner_I_smul_left hE]
+    push_cast
+    linear_combination -(⟪v, Complex.I • w⟫_ℝ : ℂ) * Complex.I_sq
+  rw [← Module.Dual.extendRCLikeₗ_apply, hc]
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
+    Module.Dual.extendRCLikeₗ_apply, hI, Complex.real_smul]
+  conv_rhs => rw [← Complex.re_add_im c]
+  simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I]
+  ring
+
+/-- If multiplication by `i` preserves a real inner product, then the complex-linear extension
+`⟪v, w⟫ - i ⟪v, i w⟫` of `⟪v, ·⟫` is Hermitian. -/
+theorem conj_extendRCLike_innerₗ (hE : ∀ v w : E, ⟪Complex.I • v, Complex.I • w⟫_ℝ = ⟪v, w⟫_ℝ)
+    (v w : E) :
+    conj (Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E v) w) =
+      Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E w) v := by
+  rw [extendRCLike_innerₗ_apply, extendRCLike_innerₗ_apply, real_inner_comm (Complex.I • v) w,
+    real_inner_I_smul_left hE, real_inner_comm w v]
+  simp only [map_sub, map_mul, Complex.conj_ofReal, Complex.conj_I]
+  push_cast
+  ring
+
+end TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Module ℂ E]
+  [IsScalarTower ℝ ℂ E]
+
+/-- **Parseval families and the complex pairings.** Let `E` be a complex vector space with a real
+inner product, and `(vᵢ)` a finite family with `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for every `y`, a Parseval frame
+for the real inner product. Then `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex-linear extensions
+`⟪v, y⟫_ℂ = ⟪v, y⟫ - i ⟪v, i y⟫` of `⟪v, ·⟫`. -/
+theorem TauCeti.sum_extendRCLike_innerₗ_smul_eq {ι : Type*} [Fintype ι] {v : ι → E}
+    (hv : ∀ y, ∑ i, ⟪v i, y⟫_ℝ • v i = y) (y : E) :
+    ∑ i, Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ E (v i)) y • v i = (2 : ℂ) • y := by
+  have h (z : E) : ∑ i, (⟪v i, z⟫_ℝ : ℂ) • v i = z := by
+    simpa only [← Complex.coe_algebraMap, algebraMap_smul] using hv z
+  simp only [TauCeti.extendRCLike_innerₗ_apply, sub_smul, Finset.sum_sub_distrib, mul_smul]
+  rw [← Finset.smul_sum, h, h, smul_smul, Complex.I_mul_I, neg_one_smul, sub_neg_eq_add,
+    two_smul]
+
+end ExtendRCLike

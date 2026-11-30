@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.ENatENNReal
+public import Mathlib.Data.Set.Card
 
 /-!
 # Extended natural numbers as extended nonnegative reals
 
 The `WithTop.recTopCoe` expression used for extended hitting-time means agrees with the
-canonical coercion from `ℕ∞` to `ℝ≥0∞`.
+canonical coercion from `ℕ∞` to `ℝ≥0∞`. The `toReal` of an element `v` of `ℕ∞`, cast to `ℝ≥0∞`,
+is the real cast of `v.toNat`. For a finite set `s`, casting `s.encard` to `ℝ≥0∞` agrees with
+the natural cast of `s.ncard` (`Set.Finite.toENNReal_encard`).
 -/
 
 public section
@@ -30,3 +33,23 @@ theorem recTopCoe_top_natCast_eq_toENNReal (t : WithTop ℕ) :
   | coe n => exact (ENat.toENNReal_coe n).symm
 
 end WithTop
+
+namespace ENat
+
+/-- The `toReal` of an element of `ℕ∞`, cast to `ℝ≥0∞`, is the real cast of its `toNat`; both are
+`0` at `⊤`. -/
+@[simp]
+theorem toReal_toENNReal (v : ℕ∞) : (v : ℝ≥0∞).toReal = (v.toNat : ℝ) := by
+  induction v using ENat.recTopCoe <;> simp
+
+end ENat
+
+namespace Set
+
+/-- For a finite set `s`, casting `s.encard` from `ℕ∞` to `ℝ≥0∞` equals the natural cast of
+`s.ncard`. -/
+theorem Finite.toENNReal_encard {α : Type*} {s : Set α} (hs : s.Finite) :
+    (s.encard : ℝ≥0∞) = s.ncard := by
+  rw [← hs.cast_ncard_eq, ENat.toENNReal_coe]
+
+end Set

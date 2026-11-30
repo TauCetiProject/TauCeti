@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Neumann.Kernel
+public import TauCeti.Analysis.PDE.Neumann.SecondEigenvalue
 public import TauCeti.Analysis.PDE.Spectrum.Interval
+public import TauCeti.Analysis.PDE.Spectrum.Mixed.ZeroEnergy
 public import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
+import TauCeti.Algebra.Group.Indicator
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.LocallyConstant.ConnectedComponents
 
@@ -20,15 +24,29 @@ functions `u ∈ H¹(Ω)` with `∫_Ω u' v' = 0` for every `v ∈ H¹(Ω)` are 
 the indicators of the two intervals. So uniqueness up to one additive constant needs `Ω`
 connected, and the Neumann eigenvalue `0` of this `Ω` has multiplicity `2`.
 
+The second Neumann eigenvalue is therefore `0` as well. The function `1_{(0,1)} - 1_{(2,3)}` has
+mean zero and vanishing gradient, so the least Rayleigh quotient `‖∇u‖² / ‖u‖²` over the nonzero
+`u ∈ H¹(Ω)` of mean zero is `0`, not a positive eigenvalue as on a connected domain.
+
 ## Main declarations
 
 * `TauCeti.Examples.NeumannTwoIntervals.twoIntervals`: the open set `(0, 1) ∪ (2, 3)` of `ℝ¹`.
 * `TauCeti.Examples.NeumannTwoIntervals.card_connectedComponents_twoIntervals`: it has two
-  connected components.
+  connected components, the component of `5/2` being `(2, 3)`
+  (`TauCeti.Examples.NeumannTwoIntervals.connectedComponentIn_twoIntervals_fiveHalves`).
 * `TauCeti.Examples.NeumannTwoIntervals.finrank_ker_gradientL_twoIntervals`: the Sobolev
   functions on it with vanishing weak gradient form a space of dimension `2`, for every `p`.
 * `TauCeti.Examples.NeumannTwoIntervals.forall_energyFormH1_eq_zero_iff_twoIntervals`: the
   Neumann kernel on it consists of the combinations `a 1_{(0,1)} + b 1_{(2,3)}`.
+* `TauCeti.Examples.NeumannTwoIntervals.not_isPreconnected_twoIntervals`: it is not preconnected.
+* `exists_ae_eq_indicator_add_indicator_and_gradient_eq_zero_and_setIntegral_eq_zero_twoIntervals`
+  and `isLeast_rayleigh_meanZero_twoIntervals`, in the namespace
+  `TauCeti.Examples.NeumannTwoIntervals`: `1_{(0,1)} - 1_{(2,3)}` has mean zero and vanishing
+  gradient, and the least Rayleigh quotient of mean zero is `0`.
+* `TauCeti.Examples.NeumannTwoIntervals.mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero`:
+  the min–max values `λ₀` and `λ₁` of `-Δ` with `Γ = ∅` both vanish, since the functions of
+  vanishing gradient lie in `H¹_∅(Ω)`
+  (`ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals`, in the same namespace).
 -/
 
 public section
@@ -58,7 +76,7 @@ theorem mem_twoIntervals {x : EuclideanSpace ℝ (Fin 1)} :
   Opens.mem_sup
 
 /-- The two intervals are disjoint. -/
-private theorem disjoint_intervalDomain :
+theorem disjoint_intervalDomain :
     Disjoint (PDE.intervalDomain 0 1 : Set (EuclideanSpace ℝ (Fin 1))) (PDE.intervalDomain 2 3) :=
   disjoint_left.2 fun _ h1 h2 => by
     simp only [SetLike.mem_coe, PDE.mem_intervalDomain, mem_Ioo] at h1 h2
@@ -70,7 +88,7 @@ private theorem intervalDomain_zero_one_subset :
   subset_union_left
 
 /-- The right interval lies in `Ω`. -/
-private theorem intervalDomain_two_three_subset :
+theorem intervalDomain_two_three_subset :
     (PDE.intervalDomain 2 3 : Set (EuclideanSpace ℝ (Fin 1))) ⊆ twoIntervals :=
   subset_union_right
 
@@ -81,26 +99,19 @@ private theorem half_mem_intervalDomain :
   norm_num
 
 /-- The point `5/2` of the right interval. -/
-private theorem fiveHalves_mem_intervalDomain :
+theorem fiveHalves_mem_intervalDomain :
     WithLp.toLp 2 (fun _ : Fin 1 => (5 / 2 : ℝ)) ∈ PDE.intervalDomain 2 3 := by
   rw [PDE.mem_intervalDomain, mem_Ioo]
   norm_num
 
-/-- On the left interval, `a 1_{(0,1)} + b 1_{(2,3)}` takes the value `a`. -/
-private theorem indicator_add_indicator_of_mem_left {a b : ℝ} {x : EuclideanSpace ℝ (Fin 1)}
-    (hx : x ∈ PDE.intervalDomain 0 1) :
-    ((PDE.intervalDomain 0 1 : Set (EuclideanSpace ℝ (Fin 1))).indicator (fun _ => a) +
-      (PDE.intervalDomain 2 3 : Set (EuclideanSpace ℝ (Fin 1))).indicator (fun _ => b)) x = a := by
-  rw [Pi.add_apply, indicator_of_mem hx, indicator_of_notMem
-    (disjoint_intervalDomain.notMem_of_mem_left hx), add_zero]
-
-/-- On the right interval, `a 1_{(0,1)} + b 1_{(2,3)}` takes the value `b`. -/
-private theorem indicator_add_indicator_of_mem_right {a b : ℝ} {x : EuclideanSpace ℝ (Fin 1)}
-    (hx : x ∈ PDE.intervalDomain 2 3) :
-    ((PDE.intervalDomain 0 1 : Set (EuclideanSpace ℝ (Fin 1))).indicator (fun _ => a) +
-      (PDE.intervalDomain 2 3 : Set (EuclideanSpace ℝ (Fin 1))).indicator (fun _ => b)) x = b := by
-  rw [Pi.add_apply, indicator_of_mem hx, indicator_of_notMem
-    (disjoint_intervalDomain.notMem_of_mem_right hx), zero_add]
+/-- The connected component of `5/2` in `Ω` is the right interval `(2, 3)`. -/
+theorem connectedComponentIn_twoIntervals_fiveHalves :
+    connectedComponentIn (twoIntervals : Set (EuclideanSpace ℝ (Fin 1)))
+      (WithLp.toLp 2 fun _ => 5 / 2) = PDE.intervalDomain 2 3 := by
+  rw [coe_twoIntervals, union_comm]
+  exact (PDE.isPreconnected_intervalDomain 2 3).connectedComponentIn_union_eq_left
+    (PDE.intervalDomain 2 3).isOpen (PDE.intervalDomain 0 1).isOpen
+    disjoint_intervalDomain.symm fiveHalves_mem_intervalDomain
 
 /-- **`(0, 1) ∪ (2, 3)` has two connected components.** -/
 theorem card_connectedComponents_twoIntervals :
@@ -111,13 +122,8 @@ theorem card_connectedComponents_twoIntervals :
   have hb := fiveHalves_mem_intervalDomain
   refine Nat.card_eq_two_iff.2 ⟨ConnectedComponents.mk ⟨_, hL ha⟩,
     ConnectedComponents.mk ⟨_, hR hb⟩, fun h => ?_, ?_⟩
-  · have hc : connectedComponentIn (twoIntervals : Set (EuclideanSpace ℝ (Fin 1)))
-        (WithLp.toLp 2 fun _ => 5 / 2) = PDE.intervalDomain 2 3 := by
-      rw [coe_twoIntervals, union_comm]
-      exact (PDE.isPreconnected_intervalDomain 2 3).connectedComponentIn_union_eq_left
-        (PDE.intervalDomain 2 3).isOpen (PDE.intervalDomain 0 1).isOpen
-        disjoint_intervalDomain.symm hb
-    rw [ConnectedComponents.mk_eq_mk_iff_mem_connectedComponentIn, hc] at h
+  · rw [ConnectedComponents.mk_eq_mk_iff_mem_connectedComponentIn,
+      connectedComponentIn_twoIntervals_fiveHalves] at h
     exact disjoint_intervalDomain.notMem_of_mem_left ha h
   · refine eq_univ_of_forall fun c => ?_
     obtain ⟨⟨z, hz⟩, rfl⟩ := ConnectedComponents.surjective_coe c
@@ -162,22 +168,123 @@ theorem forall_energyFormH1_eq_zero_iff_twoIntervals (u : W1p volume twoInterval
     refine ⟨g (WithLp.toLp 2 fun _ => 1 / 2), g (WithLp.toLp 2 fun _ => 5 / 2), ?_⟩
     refine hug.trans ((ae_restrict_mem twoIntervals.isOpen.measurableSet).mono fun x hx => ?_)
     rcases mem_twoIntervals.1 hx with hx | hx
-    · rw [indicator_add_indicator_of_mem_left hx]
+    · rw [disjoint_intervalDomain.indicator_add_indicator_apply_of_mem_left _ _ hx]
       exact hg.apply_eq_of_isPreconnected_of_subset (PDE.isPreconnected_intervalDomain 0 1)
         intervalDomain_zero_one_subset hx half_mem_intervalDomain
-    · rw [indicator_add_indicator_of_mem_right hx]
+    · rw [disjoint_intervalDomain.indicator_add_indicator_apply_of_mem_right _ _ hx]
       exact hg.apply_eq_of_isPreconnected_of_subset (PDE.isPreconnected_intervalDomain 2 3)
         intervalDomain_two_three_subset hx fiveHalves_mem_intervalDomain
   · rintro ⟨a, b, hu⟩
-    refine ⟨_, (IsLocallyConstant.iff_eventually_eq _).2 fun x => ?_, hu⟩
-    rcases mem_twoIntervals.1 x.property with hx | hx
-    · filter_upwards [((PDE.intervalDomain 0 1).isOpen.preimage continuous_subtypeVal).mem_nhds hx]
-        with y hy
-      simp only [Set.domRestrict_apply, indicator_add_indicator_of_mem_left hx,
-        indicator_add_indicator_of_mem_left (Set.mem_preimage.1 hy)]
-    · filter_upwards [((PDE.intervalDomain 2 3).isOpen.preimage continuous_subtypeVal).mem_nhds hx]
-        with y hy
-      simp only [Set.domRestrict_apply, indicator_add_indicator_of_mem_right hx,
-        indicator_add_indicator_of_mem_right (Set.mem_preimage.1 hy)]
+    exact ⟨_, isLocallyConstant_domRestrict_indicator_add_indicator (PDE.intervalDomain 0 1).isOpen
+      (PDE.intervalDomain 2 3).isOpen disjoint_intervalDomain coe_twoIntervals a b, hu⟩
+
+/-- **`(0, 1) ∪ (2, 3)` is not preconnected**, since it has two connected components. -/
+theorem not_isPreconnected_twoIntervals :
+    ¬IsPreconnected (twoIntervals : Set (EuclideanSpace ℝ (Fin 1))) := fun h => by
+  have := isPreconnected_iff_preconnectedSpace.1 h
+  have h1 : Nat.card (ConnectedComponents (twoIntervals : Set (EuclideanSpace ℝ (Fin 1)))) ≤ 1 :=
+    Finite.card_le_one_iff_subsingleton.2 inferInstance
+  rw [card_connectedComponents_twoIntervals] at h1
+  omega
+
+/-- **The function `1_{(0,1)} - 1_{(2,3)}` has mean zero and vanishing gradient.** Some
+`u ∈ H¹(Ω)` agrees almost everywhere with `1_{(0,1)} + (-1) 1_{(2,3)}`, has `∫_Ω u = 0` and
+vanishing weak gradient, so its Rayleigh quotient `‖∇u‖² / ‖u‖²` is `0`. -/
+theorem
+    exists_ae_eq_indicator_add_indicator_and_gradient_eq_zero_and_setIntegral_eq_zero_twoIntervals :
+    ∃ u : W1p volume twoIntervals 2,
+      W1p.value u =ᵐ[volume.restrict twoIntervals]
+        (PDE.intervalDomain 0 1 : Set (EuclideanSpace ℝ (Fin 1))).indicator (fun _ => 1) +
+          (PDE.intervalDomain 2 3 : Set (EuclideanSpace ℝ (Fin 1))).indicator (fun _ => -1) ∧
+      W1p.gradient u = 0 ∧ ∫ x in twoIntervals, W1p.value u x = 0 := by
+  obtain ⟨u, hval, hgrad, hint⟩ :=
+    W1p.exists_value_ae_eq_indicator_add_indicator_and_gradient_eq_zero_and_setIntegral_eq
+      (mu := volume) (p := 2) (PDE.intervalDomain 0 1).isOpen (PDE.intervalDomain 2 3).isOpen
+      disjoint_intervalDomain coe_twoIntervals 1 (-1)
+  refine ⟨u, hval, hgrad, ?_⟩
+  -- The two intervals have length `1`, so they contribute `1` and `-1`.
+  rw [hint, PDE.volume_real_intervalDomain_of_le zero_le_one,
+    PDE.volume_real_intervalDomain_of_le (by norm_num : (2 : ℝ) ≤ 3)]
+  norm_num
+
+/-- **On `(0, 1) ∪ (2, 3)` the least Rayleigh quotient of mean zero is `0`.** The Neumann
+eigenvalue `0` has multiplicity `2` here, so the minimum of `‖∇u‖² / ‖u‖²` over the nonzero
+`u ∈ H¹(Ω)` with `∫_Ω u = 0` is `0` rather than a positive eigenvalue: the second eigenvalue
+statement `TauCeti.PDE.exists_isLeast_neumannEigenvalue_pos_rayleigh_meanZero` needs `Ω`
+connected. -/
+theorem isLeast_rayleigh_meanZero_twoIntervals :
+    IsLeast {r | ∃ u : W1p volume twoIntervals 2, W1p.value u ≠ 0 ∧
+      ∫ x in twoIntervals, W1p.value u x = 0 ∧
+        r = ‖W1p.gradient u‖ ^ 2 / ‖W1p.value u‖ ^ 2} 0 :=
+  PDE.isLeast_rayleigh_meanZero_zero_of_not_isPreconnected not_isPreconnected_twoIntervals
+
+/-! ### The first two mixed eigenvalues vanish -/
+
+/-- A smooth bump around the point `c` of the line, equal to `1` on `[c - 1/2, c + 1/2]` and
+vanishing outside `(c - 1, c + 1)`. -/
+private def unitBump (c : ℝ) : ContDiffBump (WithLp.toLp 2 fun _ : Fin 1 => c) :=
+  ⟨1 / 2, 1, by norm_num, by norm_num⟩
+
+private theorem unitBump_eq_one {c : ℝ} {x : EuclideanSpace ℝ (Fin 1)}
+    (hx : x 0 ∈ Ioo (c - 1 / 2) (c + 1 / 2)) :
+    unitBump c x = 1 :=
+  (unitBump c).one_of_mem_closedBall <| by
+    rw [Metric.mem_closedBall, dist_eq_norm, EuclideanSpace.norm_fin_one, PiLp.sub_apply,
+      PiLp.toLp_apply, abs_le]
+    exact ⟨by simp only [unitBump]; linarith [hx.1], by simp only [unitBump]; linarith [hx.2]⟩
+
+private theorem unitBump_eq_zero {c : ℝ} {x : EuclideanSpace ℝ (Fin 1)} (hx : 1 ≤ |x 0 - c|) :
+    unitBump c x = 0 :=
+  (unitBump c).zero_of_le_dist <| by
+    rwa [dist_eq_norm, EuclideanSpace.norm_fin_one, PiLp.sub_apply, PiLp.toLp_apply]
+
+/-- **On `(0, 1) ∪ (2, 3)` the functions of vanishing gradient lie in `H¹_∅(Ω)`.** Such a function
+is `a 1_{(0,1)} + b 1_{(2,3)}`, which agrees on `Ω` with a combination of two smooth bumps. -/
+theorem ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals :
+    LinearMap.ker (W1p.gradientL : W1p volume twoIntervals 2 →L[ℝ]
+        Lp (EuclideanSpace ℝ (Fin 1)) 2
+          (volume.restrict (twoIntervals : Set (EuclideanSpace ℝ (Fin 1))))).toLinearMap ≤
+      (w1pVanishingOnSubmodule volume twoIntervals 2 ∅).toSubmodule := by
+  intro u hu
+  have hgrad : W1p.gradient u = 0 := by simpa [W1p.gradientL_apply] using hu
+  obtain ⟨a, b, hab⟩ := (forall_energyFormH1_eq_zero_iff_twoIntervals u).1 fun v => by
+    rw [PDE.energyFormH1_one_zero_zero_eq_inner, hgrad, inner_zero_left]
+  refine W1p.mem_w1pVanishingOnSubmodule_of_locallyLipschitz (G := fun x =>
+      a * unitBump (1 / 2) x + b * unitBump (5 / 2) x) (by norm_num)
+    ((contDiff_const.mul ((unitBump _).contDiff (n := 1))).add
+      (contDiff_const.mul ((unitBump _).contDiff (n := 1)))).locallyLipschitz
+    ((unitBump _).hasCompactSupport.mul_left.add (unitBump _).hasCompactSupport.mul_left)
+    (by simp) ?_
+  filter_upwards [hab, ae_restrict_mem twoIntervals.isOpen.measurableSet] with x hx hxΩ
+  rw [hx]
+  rcases mem_twoIntervals.1 hxΩ with h | h
+  · rw [disjoint_intervalDomain.indicator_add_indicator_apply_of_mem_left _ _ h]
+    rw [PDE.mem_intervalDomain, mem_Ioo] at h
+    rw [unitBump_eq_one (by constructor <;> linarith [h.1, h.2]),
+      unitBump_eq_zero (by rw [abs_of_neg (by linarith [h.2])]; linarith [h.2])]
+    ring
+  · rw [disjoint_intervalDomain.indicator_add_indicator_apply_of_mem_right _ _ h]
+    rw [PDE.mem_intervalDomain, mem_Ioo] at h
+    rw [unitBump_eq_zero (by rw [abs_of_pos (by linarith [h.1])]; linarith [h.1]),
+      unitBump_eq_one (by constructor <;> linarith [h.1, h.2])]
+    ring
+
+/-- **On `(0, 1) ∪ (2, 3)` with `Γ = ∅` the first two mixed eigenvalues of `-Δ` vanish:**
+`λ₀ = λ₁ = 0`, so `0` occurs at least twice in the min–max sequence; that `λ₂ > 0` would need the
+Rellich property on `Ω`. On a nonempty connected domain of finite measure with the Rellich property,
+`λ₁(∅) > 0` (`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`). -/
+theorem mixedEigenvalue_laplacian_empty_twoIntervals_eq_zero {k : ℕ} (hk : k ≤ 1) :
+    PDE.mixedEigenvalue volume twoIntervals ∅ (fun _ => 1) 0 0 k = 0 := by
+  let G := (W1p.gradientL : W1p volume twoIntervals 2 →L[ℝ] Lp (EuclideanSpace ℝ (Fin 1)) 2
+    (volume.restrict (twoIntervals : Set (EuclideanSpace ℝ (Fin 1))))).toLinearMap
+  let W : Submodule ℝ (W1pVanishingOn volume twoIntervals 2 ∅) :=
+    (LinearMap.ker G).comap (W1pVanishingOn volume twoIntervals 2 ∅).subtype
+  refine PDE.mixedEigenvalue_laplacian_eq_zero_of_le_finrank W (fun v hv => ?_) ?_
+  · simpa [W, G, W1p.gradientL_apply] using hv
+  · rw [← (Submodule.equivMapOfInjective _ W1pVanishingOn.valueL_injective W).finrank_eq,
+      (Submodule.comapSubtypeEquivOfLe
+        ker_gradientL_le_w1pVanishingOnSubmodule_empty_twoIntervals).finrank_eq,
+      finrank_ker_gradientL_twoIntervals]
+    omega
 
 end TauCeti.Examples.NeumannTwoIntervals

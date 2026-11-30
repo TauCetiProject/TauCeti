@@ -10,6 +10,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -32,11 +33,13 @@ eigenvalues away from `0` transfer to the shifts:
   `0` (`ContinuousLinearMap.isInvertible_iff_injective_of_isInvertible_smul_sub`);
 * only finitely many shifts in a bounded set fail to be invertible
   (`ContinuousLinearMap.finite_inter_setOf_not_isInvertible_smul_sub`), so near every scalar all
-  other shifts are invertible (`ContinuousLinearMap.eventually_isInvertible_smul_sub`).
+  other shifts are invertible (`ContinuousLinearMap.eventually_isInvertible_smul_sub`);
+* the kernel of every shift, the eigenspace of the pencil, is finite dimensional
+  (`ContinuousLinearMap.finiteDimensional_ker_smul_sub`).
 
 Neither injectivity of `ι` nor completeness of `H` is assumed. When `ι` is injective and `H` is
 complete these are statements about the partial operator
-`ContinuousLinearMap.domainOperator ι A hι` with domain `range ι`: its spectrum meets every bounded
+`LinearMap.domainOperator ι A hι` with domain `range ι`: its spectrum meets every bounded
 set in finitely many points (`ContinuousLinearMap.finite_inter_spectrum_domainOperator`). An
 injective shift makes `ι` injective on the kernel of `A`, where the shift agrees with `c • ι`
 (`ContinuousLinearMap.injective_comp_subtype_ker_of_injective_smul_sub`).
@@ -52,6 +55,16 @@ set `s` of times, given a nonempty open interval, there is a radius `δ > 0` suc
 the local choices from which constructions along a path of unbounded self-adjoint operators,
 such as the spectral flow of the bounded transforms `c A (c ι - A)⁻¹`, are glued.
 
+Over `ℝ`, the eigenvalues of the pencil `B x = c ι x`, the `c` at which `B - c ι` has a nonzero
+kernel, are finitely many in a bounded set
+(`ContinuousLinearMap.finite_inter_support_finrank_ker_sub_smul`), so the number of eigenvalues in
+a bounded open interval, counted with multiplicity, is a finite sum. It vanishes on an interval
+without eigenvalues (`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero`) and is
+additive at a point that is not an eigenvalue
+(`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_add`), and so is the signed count
+from one point to another
+(`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_sub_finsum_eq_add`).
+
 ## Main results
 
 * `ContinuousLinearMap.isInvertible_smul_sub_iff_injective`: a shift is invertible exactly when
@@ -61,12 +74,16 @@ such as the spectral flow of the bounded transforms `c A (c ι - A)⁻¹`, are g
 * `ContinuousLinearMap.finite_inter_setOf_not_isInvertible_smul_sub`: the non-invertible shifts
   in a bounded set are finitely many.
 * `ContinuousLinearMap.eventually_isInvertible_smul_sub`: the non-invertible shifts are isolated.
+* `ContinuousLinearMap.finiteDimensional_ker_smul_sub`: the kernels of the shifts are finite
+  dimensional.
 * `ContinuousLinearMap.finite_inter_spectrum_domainOperator`: the spectrum of the partial operator
   meets every bounded set in a finite set.
 * `ContinuousLinearMap.exists_mem_Ioo_isInvertible_ofReal_smul_sub`: every open interval contains
   an admissible real shift.
 * `ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub`: uniformly
   local admissible real shifts along a compact family.
+* `ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_add`: the number of eigenvalues of a
+  real pencil in an open interval is additive.
 
 ## References
 
@@ -204,13 +221,30 @@ theorem eventually_isInvertible_smul_sub [CompleteSpace D] (hcpt : IsCompactOper
   by_contra h
   exact hc ⟨⟨hball, h⟩, hne⟩
 
+/-- **Finite multiplicity.** If `ι` is compact and one shift `c₀ • ι - A` is invertible, the
+kernel of every shift `c • ι - A`, the space of solutions of `A x = c • ι x`, is finite
+dimensional: on it, `x` is `(c₀ - c) • (c₀ • ι - A)⁻¹ (ι x)`, an eigenvector of a compact
+operator. -/
+theorem finiteDimensional_ker_smul_sub [CompleteSpace 𝕜] (hcpt : IsCompactOperator ι)
+    (h₀ : (c₀ • ι - A).IsInvertible) (c : 𝕜) : FiniteDimensional 𝕜 (c • ι - A).ker := by
+  rcases eq_or_ne c c₀ with rfl | hc
+  · rw [LinearMap.ker_eq_bot.2 h₀.bijective.1]
+    infer_instance
+  have hK : IsCompactOperator ((c₀ • ι - A).inverse ∘L ι) := hcpt.clm_comp _
+  have := hK.finiteDimensional_eigenspace (inv_ne_zero (sub_ne_zero.2 hc.symm))
+  refine Submodule.finiteDimensional_of_le
+    (S₂ := Module.End.eigenspace ((c₀ • ι - A).inverse ∘L ι).toLinearMap (c₀ - c)⁻¹)
+    fun x hx ↦ ?_
+  exact Module.End.mem_eigenspace_iff.2 ((smul_sub_apply_eq_zero_iff h₀ hc x).1 hx)
+
 /-- **Discreteness of the spectrum of an operator on a compactly embedded domain.** If `ι` is
-compact and injective and `domainOperator ι A hι` has a resolvent point, its spectrum meets every
-bounded set in finitely many points. -/
+compact and injective and `LinearMap.domainOperator ι A hι` has a resolvent point, its spectrum
+meets every bounded set in finitely many points. -/
 theorem finite_inter_spectrum_domainOperator [CompleteSpace D] [CompleteSpace H]
     (hcpt : IsCompactOperator ι) {hι : Injective ι}
-    (h₀ : (domainOperator ι A hι).resolventSet.Nonempty) {s : Set 𝕜}
-    (hs : Bornology.IsBounded s) : (s ∩ (domainOperator ι A hι).spectrum).Finite := by
+    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet.Nonempty) {s : Set 𝕜}
+    (hs : Bornology.IsBounded s) :
+    (s ∩ (ι.toLinearMap.domainOperator A.toLinearMap hι).spectrum).Finite := by
   obtain ⟨c₀, hc₀⟩ := h₀
   refine (finite_inter_setOf_not_isInvertible_smul_sub hcpt
     (mem_resolventSet_domainOperator_iff.1 hc₀) hs).subset fun c ⟨hcs, hc⟩ ↦ ⟨hcs, fun h ↦ ?_⟩
@@ -281,5 +315,99 @@ theorem exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub {X : Type*
   exact ⟨c i, hc i, fun u hu hut ↦ hV i u ⟨hi (mem_ball.2 hut), hu⟩⟩
 
 end RCLike
+
+section Count
+
+/-! ### Counting the eigenvalues of a real pencil -/
+
+open Module
+
+variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [NormedAddCommGroup H]
+  [NormedSpace ℝ H] {ι B : D →L[ℝ] H} {c₀ : ℝ}
+
+/-- `c` contributes nothing to the eigenvalue count when `B - c ι` has trivial kernel. -/
+private theorem finrank_ker_sub_smul_eq_zero {c : ℝ} (h : (B - c • ι).ker = ⊥) :
+    (finrank ℝ (B - c • ι).ker : ℤ) = 0 := by
+  rw [h, finrank_bot, Nat.cast_zero]
+
+/-- There are no eigenvalues of the pencil `B x = c ι x` in `(x, y)` if every shift `B - c ι` with
+`c` in `(x, y)` has trivial kernel. -/
+theorem finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero {x y : ℝ}
+    (h : ∀ c ∈ Ioo x y, (B - c • ι).ker = ⊥) :
+    ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
+  finsum_mem_eq_zero_of_forall_eq_zero fun c hc ↦ finrank_ker_sub_smul_eq_zero (h c hc)
+
+variable [CompleteSpace D]
+
+/-- The eigenvalues of the pencil `B x = c ι x`, the `c` at which `B - c ι` has a nonzero kernel,
+are finitely many in a bounded set. -/
+theorem finite_inter_support_finrank_ker_sub_smul (hι : IsCompactOperator ι)
+    (h₀ : (B - c₀ • ι).IsInvertible) {s : Set ℝ} (hs : Bornology.IsBounded s) :
+    (s ∩ support fun c ↦ (finrank ℝ (B - c • ι).ker : ℤ)).Finite :=
+  (finite_inter_setOf_not_isInvertible_smul_sub hι (isInvertible_sub_comm.1 h₀) hs).subset
+    (inter_subset_inter_right _ fun _ hc hinv ↦
+      hc (finrank_ker_sub_smul_eq_zero (LinearMap.ker_eq_bot.2
+        (isInvertible_sub_comm.1 hinv).injective)))
+
+/-- **The eigenvalue count is additive.** For `x ≤ y ≤ z` with `y` not an eigenvalue of the
+pencil `B x = c ι x`, the number of eigenvalues in `(x, z)`, counted with multiplicity, is the
+number in `(x, y)` plus the number in `(y, z)`. -/
+theorem finsum_mem_Ioo_finrank_ker_sub_smul_eq_add (hι : IsCompactOperator ι)
+    (h₀ : (B - c₀ • ι).IsInvertible) {x y z : ℝ} (hxy : x ≤ y) (hyz : y ≤ z)
+    (hy : (B - y • ι).ker = ⊥) :
+    ∑ᶠ c ∈ Ioo x z, (finrank ℝ (B - c • ι).ker : ℤ) =
+      ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) +
+        ∑ᶠ c ∈ Ioo y z, (finrank ℝ (B - c • ι).ker : ℤ) := by
+  set f : ℝ → ℤ := fun c ↦ finrank ℝ (B - c • ι).ker
+  have hfin (s : Set ℝ) (hs : Bornology.IsBounded s) : (s ∩ support f).Finite :=
+    finite_inter_support_finrank_ker_sub_smul hι h₀ hs
+  -- The point `y` contributes nothing, and `(x, z)` minus `y` is `(x, y) ∪ (y, z)`.
+  have hsplit : Ioo x z ∩ support f = (Ioo x y ∩ support f) ∪ (Ioo y z ∩ support f) := by
+    ext c
+    simp only [mem_inter_iff, mem_union, mem_Ioo]
+    refine ⟨fun ⟨⟨hxc, hcz⟩, hc⟩ ↦ ?_, ?_⟩
+    · have hcy : c ≠ y := by
+        rintro rfl
+        exact hc (finrank_ker_sub_smul_eq_zero hy)
+      rcases hcy.lt_or_gt with h | h
+      exacts [Or.inl ⟨⟨hxc, h⟩, hc⟩, Or.inr ⟨⟨h, hcz⟩, hc⟩]
+    · rintro (⟨⟨hxc, hcy⟩, hc⟩ | ⟨⟨hyc, hcz⟩, hc⟩)
+      exacts [⟨⟨hxc, hcy.trans_le hyz⟩, hc⟩, ⟨⟨hxy.trans_lt hyc, hcz⟩, hc⟩]
+  rw [← finsum_mem_inter_support f (Ioo x z), hsplit,
+    finsum_mem_union (disjoint_left.2 fun c (h₁ : c ∈ Ioo x y ∩ support f)
+      (h₂ : c ∈ Ioo y z ∩ support f) ↦ lt_asymm h₁.1.2 h₂.1.1)
+      (hfin _ (isBounded_Ioo _ _)) (hfin _ (isBounded_Ioo _ _)),
+    finsum_mem_inter_support, finsum_mem_inter_support]
+
+/-- **The signed eigenvalue count is additive.** Writing `N(x, y)` for the number of eigenvalues of
+the pencil `B x = c ι x` in `(x, y)`, counted with multiplicity, the signed count
+`N(y, x) - N(x, y)` from `x` to `y` is additive over `x`, `y`, `z` when none of them is an
+eigenvalue. -/
+theorem finsum_mem_Ioo_finrank_ker_sub_smul_sub_finsum_eq_add (hι : IsCompactOperator ι)
+    (h₀ : (B - c₀ • ι).IsInvertible) {x y z : ℝ} (hx : (B - x • ι).ker = ⊥)
+    (hy : (B - y • ι).ker = ⊥) (hz : (B - z • ι).ker = ⊥) :
+    ∑ᶠ c ∈ Ioo z x, (finrank ℝ (B - c • ι).ker : ℤ) -
+        ∑ᶠ c ∈ Ioo x z, (finrank ℝ (B - c • ι).ker : ℤ) =
+      (∑ᶠ c ∈ Ioo y x, (finrank ℝ (B - c • ι).ker : ℤ) -
+          ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ)) +
+        (∑ᶠ c ∈ Ioo z y, (finrank ℝ (B - c • ι).ker : ℤ) -
+          ∑ᶠ c ∈ Ioo y z, (finrank ℝ (B - c • ι).ker : ℤ)) := by
+  have e (u v : ℝ) (h : v ≤ u) : ∑ᶠ c ∈ Ioo u v, (finrank ℝ (B - c • ι).ker : ℤ) = 0 := by
+    rw [Ioo_eq_empty_of_le h, finsum_mem_empty]
+  have a {u v w : ℝ} (huv : u ≤ v) (hvw : v ≤ w) (hv : (B - v • ι).ker = ⊥) :=
+    finsum_mem_Ioo_finrank_ker_sub_smul_eq_add hι h₀ huv hvw hv
+  -- In each order of `x`, `y`, `z`, split the interval between the outer two at the middle one.
+  rcases le_total x y with hxy | hyx <;> rcases le_total y z with hyz | hzy <;>
+    rcases le_total x z with hxz | hzx
+  · linarith [a hxy hyz hy, e y x hxy, e z x hxz, e z y hyz]
+  · linarith [a hxy hyz hy, e y x hxy, e z x (hxy.trans hyz), e z y hyz]
+  · linarith [a hxz hzy hz, e z x hxz, e y x hxy, e y z hzy]
+  · linarith [a hzx hxy hx, e x z hzx, e y x hxy, e y z hzy]
+  · linarith [a hyx hxz hx, e x y hyx, e z x hxz, e z y hyz]
+  · linarith [a hyz hzx hz, e x z hzx, e x y hyx, e z y hyz]
+  · linarith [a hzy hyx hy, e x z (hzy.trans hyx), e x y hyx, e y z hzy]
+  · linarith [a hzy hyx hy, e x z hzx, e x y hyx, e y z hzy]
+
+end Count
 
 end ContinuousLinearMap
