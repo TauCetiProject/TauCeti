@@ -121,6 +121,10 @@ and every `H^s` wave front set are preserved up to the shift by `m`.
   for a distribution `T`, the transpose `φ ↦ T (Re (Op(a) φ))` is a distribution which is
   microlocally smooth wherever `T` is. This is how operators between bundles act on the components
   of a distribution in a chart and a frame.
+* `TauCeti.Symbol.waveFrontSet_eq_empty_of_forall_apply_eq_re_quantizeTestFunctionCLM`: for a
+  smoothing symbol `a`, that transpose has empty wave front set.
+* `TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySobolevAt`:
+  the same transpose is microlocally `H^{s - m}` wherever `T` is microlocally `H^s`.
 * `TauCeti.Symbol.isMicrolocallySobolevAt_quantizeDistribution`: if `T` is microlocally `H^s` at
   `(x, ξ)`, then `Op(a) T` is microlocally `H^{s - m}` there.
 * `TauCeti.Symbol.sobolevWaveFrontSet_quantizeDistribution_subset`: **the order shift of the `H^s`
@@ -156,6 +160,10 @@ and every `H^s` wave front set are preserved up to the shift by `m`.
   **microlocal elliptic regularity of systems**, `WF(T) ⊆ WF(Op(a) T) ∪ Char(a)`.
 * `TauCeti.Symbol.vectorWaveFrontSet_quantizeDistribution_sdiff_characteristicSet_eq`:
   `WF(Op(a) T) \ Char(a) = WF(T) \ Char(a)` for systems.
+* `TauCeti.Symbol.isMicrolocallySmoothAt_re_inner_of_quantizeDistribution`: **microlocal elliptic
+  regularity of systems for real parts**: if every `Re ⟪w, Op(a) T⟫` is microlocally smooth at
+  `(x, ξ)` and neither `(x, ξ)` nor `(x, -ξ)` lies in `Char(a)`, then so is every `Re ⟪v, T⟫`. This
+  is how a system acts on the components of a real functional on vector-valued test functions.
 
 ## References
 
@@ -400,6 +408,44 @@ theorem singularSupport_quantizeDistribution_subset (ha : a.HasNearDiagonalKerne
 
 /-! ### The transpose action on real distributions -/
 
+/-- **The transpose of the real part of `Op(a)` in terms of `Op(a*)`.** The distribution
+`φ ↦ T (Re (Op(a) φ))` is the average of the quantization on distributions of the adjoint symbol
+applied to `T` (`TauCeti.Symbol.quantizeDistribution_properAdjoint_apply`) and of the conjugate of
+the same quantization applied to the conjugate of `T`. -/
+theorem smul_add_apply_eq_re_quantizeTestFunctionCLM (ha : a.HasNearDiagonalKernel R)
+    (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) :
+    ((2⁻¹ : ℂ) • (quantizeDistribution (ha.properAdjoint (lt_add_one R)) T +
+      mapCLM (Ω := (⊤ : Opens (CoordinateSpace n))) Complex.conjCLE.toContinuousLinearMap
+        (quantizeDistribution (ha.properAdjoint (lt_add_one R))
+          (mapCLM (Ω := (⊤ : Opens (CoordinateSpace n)))
+            Complex.conjCLE.toContinuousLinearMap T)))) φ =
+      T (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM
+        (quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ))) := by
+  set conj := mapCLM (Ω := (⊤ : Opens (CoordinateSpace n))) Complex.conjCLE.toContinuousLinearMap
+  set Q := quantizeDistribution (ha.properAdjoint (lt_add_one R))
+  -- With `g = Op(a) φ`, `Q S φ = S (Re g) - i S (Im g)` for every distribution `S`.
+  set g := quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ)
+  have hre : TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM
+      (TestFunction.postcompCLM (𝕜 := ℝ) Complex.conjCLE.toContinuousLinearMap g) =
+        TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM g := by
+    ext y
+    simp
+  have him : TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM
+      (TestFunction.postcompCLM (𝕜 := ℝ) Complex.conjCLE.toContinuousLinearMap g) =
+        -TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM g := by
+    ext y
+    simp
+  have hQ (S : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) : Q S φ =
+      S (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM g) -
+        I * S (TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM g) := by
+    rw [quantizeDistribution_properAdjoint_apply ha (lt_add_one R), complexPairing_apply, hre,
+      him, map_neg]
+    ring
+  simp only [_root_.smul_apply, _root_.add_apply, conj, mapCLM_apply,
+    ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, hQ, map_sub, map_mul,
+    Complex.conj_conj, Complex.conj_I, smul_eq_mul]
+  ring
+
 /-- **The transpose of a properly supported operator does not enlarge wave front sets.** Let `T` be
 a distribution on `ℝⁿ` and `a` a scalar symbol whose quantization has kernel supported within
 distance `R` of the diagonal. The transpose `φ ↦ T (Re (Op(a) φ))` of the real part of `Op(a)` is a
@@ -415,38 +461,17 @@ theorem exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySmoo
       ∀ x ξ, ξ ≠ 0 → T.IsMicrolocallySmoothAt x ξ → D.IsMicrolocallySmoothAt x ξ := by
   set conj := mapCLM (Ω := (⊤ : Opens (CoordinateSpace n))) Complex.conjCLE.toContinuousLinearMap
   set Q := quantizeDistribution (ha.properAdjoint (lt_add_one R))
-  refine ⟨(2⁻¹ : ℂ) • (Q T + conj (Q (conj T))), fun φ ↦ ?_, fun x ξ hξ h ↦ ?_⟩
-  · -- With `g = Op(a) φ`, `Q S φ = S (Re g) - i S (Im g)` for every distribution `S`.
-    set g := quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ)
-    have hre : TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM
-        (TestFunction.postcompCLM (𝕜 := ℝ) Complex.conjCLE.toContinuousLinearMap g) =
-          TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM g := by
-      ext y
-      simp
-    have him : TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM
-        (TestFunction.postcompCLM (𝕜 := ℝ) Complex.conjCLE.toContinuousLinearMap g) =
-          -TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM g := by
-      ext y
-      simp
-    have hQ (S : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) : Q S φ =
-        S (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM g) -
-          I * S (TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM g) := by
-      rw [quantizeDistribution_properAdjoint_apply ha (lt_add_one R), complexPairing_apply, hre,
-        him, map_neg]
-      ring
-    simp only [_root_.smul_apply, _root_.add_apply, conj, mapCLM_apply,
-      ContinuousLinearEquiv.coe_coe, Complex.conjCLE_apply, hQ, map_sub, map_mul,
-      Complex.conj_conj, Complex.conj_I, smul_eq_mul]
-    ring
-  · -- `Q` does not enlarge wave front sets, and conjugation reflects them.
-    have hQ (S : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (η : CoordinateSpace n) (hη : η ≠ 0)
-        (hS : S.IsMicrolocallySmoothAt x η) : (Q S).IsMicrolocallySmoothAt x η := by
-      by_contra hQη
-      exact (mem_waveFrontSet_iff.1 (waveFrontSet_quantizeDistribution_subset _ S
-        (mem_waveFrontSet_iff.2 ⟨trivial, hη, hQη⟩))).2.2 hS
-    refine ((hQ T ξ hξ h).add (isMicrolocallySmoothAt_conj_iff.2
-      (hQ _ (-ξ) (neg_ne_zero.2 hξ) (isMicrolocallySmoothAt_conj_iff.2 ?_)))).smul _
-    rwa [neg_neg]
+  refine ⟨(2⁻¹ : ℂ) • (Q T + conj (Q (conj T))), smul_add_apply_eq_re_quantizeTestFunctionCLM ha T,
+    fun x ξ hξ h ↦ ?_⟩
+  -- `Q` does not enlarge wave front sets, and conjugation reflects them.
+  have hQ (S : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (η : CoordinateSpace n) (hη : η ≠ 0)
+      (hS : S.IsMicrolocallySmoothAt x η) : (Q S).IsMicrolocallySmoothAt x η := by
+    by_contra hQη
+    exact (mem_waveFrontSet_iff.1 (waveFrontSet_quantizeDistribution_subset _ S
+      (mem_waveFrontSet_iff.2 ⟨trivial, hη, hQη⟩))).2.2 hS
+  refine ((hQ T ξ hξ h).add (isMicrolocallySmoothAt_conj_iff.2
+    (hQ _ (-ξ) (neg_ne_zero.2 hξ) (isMicrolocallySmoothAt_conj_iff.2 ?_)))).smul _
+  rwa [neg_neg]
 
 /-! ### The order shift of the `H^s` wave front set -/
 
@@ -506,6 +531,26 @@ theorem sobolevSingularSupport_quantizeDistribution_subset (ha : a.HasNearDiagon
     (quantizeDistribution ha T).sobolevSingularSupport (s - m) ⊆ T.sobolevSingularSupport s := by
   rw [← fst_image_sobolevWaveFrontSet, ← fst_image_sobolevWaveFrontSet]
   exact image_mono (sobolevWaveFrontSet_quantizeDistribution_subset ha s T)
+
+/-- **The transpose of a properly supported operator shifts microlocal Sobolev regularity.** Let
+`T` be a distribution on `ℝⁿ` and `a` a scalar symbol of order `m` whose quantization has kernel
+supported within distance `R` of the diagonal. The transpose `φ ↦ T (Re (Op(a) φ))` of the real
+part of `Op(a)` is a distribution `D`, and `D` is microlocally `H^{s - m}` at every `(x, ξ)` at
+which `T` is microlocally `H^s`. As for microlocal smoothness, `D` is the average of the
+quantization on distributions of the adjoint symbol, of order `m`, applied to `T` and of the
+conjugate of the same quantization applied to the conjugate of `T`. -/
+theorem exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySobolevAt
+    (ha : a.HasNearDiagonalKernel R) (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
+    ∃ D : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ),
+      (∀ φ, D φ = T (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM
+        (quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ)))) ∧
+      ∀ s x ξ, T.IsMicrolocallySobolevAt s x ξ → D.IsMicrolocallySobolevAt (s - m) x ξ := by
+  refine ⟨_, smul_add_apply_eq_re_quantizeTestFunctionCLM ha T, fun s x ξ h ↦ ?_⟩
+  -- The adjoint quantization loses `m` orders, and conjugation reflects the covector.
+  refine ((isMicrolocallySobolevAt_quantizeDistribution _ h).add
+    (isMicrolocallySobolevAt_conj_iff.2 (isMicrolocallySobolevAt_quantizeDistribution _
+      (isMicrolocallySobolevAt_conj_iff.2 ?_)))).smul _
+  rwa [neg_neg]
 
 end Symbol
 
@@ -690,7 +735,12 @@ singularities of the output away from the conic support of `c₀`
 (`TauCeti.Symbol.notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub`). So the resulting
 properly supported `c` is not characteristic at `(x₀, ξ₀)`, and `Op(c) T` is smooth. With
 microlocal elliptic regularity this identifies the Fourier-decay definition of the wave front set
-of an arbitrary distribution with the definition by elliptic test operators. -/
+of an arbitrary distribution with the definition by elliptic test operators.
+
+The same statement with `b = 0` says that a properly supported smoothing operator `Op(a)` maps
+every distribution `T` to a smooth one. Its transpose on real test functions does too
+(`TauCeti.Symbol.waveFrontSet_eq_empty_of_forall_apply_eq_re_quantizeTestFunctionCLM`), since the
+adjoint symbol of a smoothing symbol is smoothing. -/
 
 namespace TauCeti
 
@@ -749,6 +799,37 @@ theorem notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub
     rw [TemperedDistribution.waveFrontSet_toDistribution_eq_empty
       fun r ↦ hs.memSobolev_toDistr_quantizeSobolev hsc t r u]
     exact notMem_empty _
+
+/-- **The transpose of a smoothing operator is smooth.** Let `a` be a smoothing symbol whose
+quantization has kernel supported within distance `R` of the diagonal. For every distribution `T` on
+`ℝⁿ`, the transpose `D : φ ↦ T (Re (Op(a) φ))` of the real part of `Op(a)` has empty wave front set.
+Indeed `D` is the average of `Op(a*) T` and of the conjugate of `Op(a*)` applied to the conjugate of
+`T`, and the adjoint symbol `a*` is smoothing (`TauCeti.Symbol.IsSmoothing.properAdjoint`). -/
+theorem waveFrontSet_eq_empty_of_forall_apply_eq_re_quantizeTestFunctionCLM
+    (ha : a.HasNearDiagonalKernel R) (has : a.IsSmoothing)
+    {T D : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)}
+    (hD : ∀ φ, D φ = T (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM
+      (quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ)))) :
+    D.waveFrontSet = ∅ := by
+  set Q := quantizeDistribution (ha.properAdjoint (lt_add_one R))
+  have hDQ : D = (2⁻¹ : ℂ) • (Q T + mapCLM (Ω := (⊤ : Opens (CoordinateSpace n)))
+      Complex.conjCLE.toContinuousLinearMap
+      (Q (mapCLM (Ω := (⊤ : Opens (CoordinateSpace n))) Complex.conjCLE.toContinuousLinearMap
+        T))) := by
+    ext φ
+    rw [hD, smul_add_apply_eq_re_quantizeTestFunctionCLM]
+  -- `Q` is the quantization of the smoothing adjoint symbol, so every `Q S` is smooth.
+  have hQ (S : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (x η : CoordinateSpace n) (hη : η ≠ 0) :
+      (Q S).IsMicrolocallySmoothAt x η :=
+    isMicrolocallySmoothAt_of_notMem_waveFrontSet trivial hη
+      ((singularSupport_eq_empty_iff_waveFrontSet_eq_empty.1
+        ((has.properAdjoint ha).singularSupport_quantizeDistribution_eq_empty _ S)).symm ▸
+          notMem_empty _)
+  refine eq_empty_iff_forall_notMem.2 fun p hp ↦ ?_
+  obtain ⟨-, hη, hnot⟩ := mem_waveFrontSet_iff.1 hp
+  rw [hDQ] at hnot
+  exact hnot (((hQ T p.1 p.2 hη).add (isMicrolocallySmoothAt_conj_iff.2
+    (hQ _ p.1 (-p.2) (neg_ne_zero.2 hη)))).smul _)
 
 /-- **Elliptic test operators detect regular covectors.** If a distribution `T` on `ℝⁿ` is
 microlocally smooth at `(x₀, ξ₀)`, then for every `ε > 0` there is a symbol `c` of order `0` whose
@@ -956,6 +1037,51 @@ theorem vectorWaveFrontSet_quantizeDistribution_sdiff_characteristicSet_eq
       T.vectorWaveFrontSet \ a.characteristicSet :=
   sdiff_characteristicSet_eq_of_subset (vectorWaveFrontSet_quantizeDistribution_subset ha T)
     (vectorWaveFrontSet_subset_quantizeDistribution_union_characteristicSet ha T)
+
+/-- **Microlocal elliptic regularity of properly supported systems, for real parts.** Let `a` be a
+symbol with values in `V →L[ℂ] W` whose quantization has kernel supported within distance `R` of
+the diagonal, `T` a `V`-valued distribution on `ℝⁿ`, and `ξ ≠ 0` such that neither `(x, ξ)` nor
+`(x, -ξ)` is a characteristic point of `a`. If the real parts `Re ⟪w, Op(a) T⟫` of all components
+of `Op(a) T` are microlocally smooth at `(x, ξ)`, then so are the real parts `Re ⟪v, T⟫` of all
+components of `T`. The real part of a distribution is singular at `(x, ξ)` exactly when it is
+singular at `(x, -ξ)`, which is why both covectors have to be non-characteristic. -/
+theorem isMicrolocallySmoothAt_re_inner_of_quantizeDistribution (ha : a.HasNearDiagonalKernel R)
+    (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) {x ξ : CoordinateSpace n} (hξ : ξ ≠ 0)
+    (hc : (x, ξ) ∉ a.characteristicSet) (hc' : (x, -ξ) ∉ a.characteristicSet)
+    (h : ∀ w : W, (mapCLM (ofRealCLM ∘L reCLM) (mapCLM ((innerSL ℂ w).restrictScalars ℝ)
+      (quantizeDistribution ha T))).IsMicrolocallySmoothAt x ξ) (v : V) :
+    (mapCLM (ofRealCLM ∘L reCLM)
+      (mapCLM ((innerSL ℂ v).restrictScalars ℝ) T)).IsMicrolocallySmoothAt x ξ := by
+  set Y := quantizeDistribution ha T
+  -- The real parts are fixed by conjugation, so they are also microlocally smooth at `(x, -ξ)`.
+  have hneg (w : W) : (mapCLM (ofRealCLM ∘L reCLM)
+      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) Y)).IsMicrolocallySmoothAt x (-ξ) :=
+    (isMicrolocallySmoothAt_neg_iff_of_mapCLM_conj_eq (by ext; simp)).2 (h w)
+  -- Every component `⟪w, Y⟫ = Re ⟪w, Y⟫ + i Re ⟪i w, Y⟫` of `Y` is microlocally smooth wherever
+  -- the real parts of all components are.
+  have hY (ζ : CoordinateSpace n) (hζ : ∀ w : W, (mapCLM (ofRealCLM ∘L reCLM)
+      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) Y)).IsMicrolocallySmoothAt x ζ) :
+      (x, ζ) ∉ Y.vectorWaveFrontSet := fun hp ↦ by
+    obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
+    set w := (InnerProductSpace.toDual ℂ W).symm ℓ
+    have hcomp : mapCLM (ℓ.restrictScalars ℝ) Y =
+        mapCLM (ofRealCLM ∘L reCLM) (mapCLM ((innerSL ℂ w).restrictScalars ℝ) Y) +
+          I • mapCLM (ofRealCLM ∘L reCLM) (mapCLM ((innerSL ℂ (I • w)).restrictScalars ℝ) Y) := by
+      ext φ
+      simp only [mapCLM_apply, ContinuousLinearMap.coe_restrictScalars',
+        ContinuousLinearMap.comp_apply, reCLM_apply, ofRealCLM_apply, innerSL_apply_apply,
+        add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+        inner_smul_left, conj_I, w, InnerProductSpace.toDual_symm_apply]
+      apply Complex.ext <;> simp
+    exact (mem_waveFrontSet_iff.1 hℓ).2.2 (hcomp ▸ (hζ w).add ((hζ (I • w)).smul I))
+  -- By microlocal elliptic regularity, the components of `T` are microlocally smooth at `(x, ±ξ)`.
+  have hT (ζ : CoordinateSpace n) (hζ0 : ζ ≠ 0) (hζc : (x, ζ) ∉ a.characteristicSet)
+      (hζY : (x, ζ) ∉ Y.vectorWaveFrontSet) :
+      (mapCLM ((innerSL ℂ v).restrictScalars ℝ) T).IsMicrolocallySmoothAt x ζ :=
+    isMicrolocallySmoothAt_of_notMem_waveFrontSet trivial hζ0 fun hp ↦
+      (vectorWaveFrontSet_subset_quantizeDistribution_union_characteristicSet ha T
+        (waveFrontSet_mapCLM_subset_vectorWaveFrontSet _ T hp)).elim hζY hζc
+  exact (hT ξ hξ hc (hY ξ h)).re (hT (-ξ) (neg_ne_zero.2 hξ) hc' (hY (-ξ) hneg))
 
 end Symbol
 

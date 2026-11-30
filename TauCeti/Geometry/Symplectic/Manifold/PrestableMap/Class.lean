@@ -164,12 +164,8 @@ theorem map_uliftIntIso_normalizationClass_mem_sphericalClasses
   rw [normalizationClass_eq_sum, map_sum]
   refine AddSubgroup.sum_mem _ fun i _ ↦ ?_
   -- Changing coefficients from `ULift ℤ` to `ℤ` commutes with pushing forward along `u ∘ ι_i`.
-  have hnat := congrArg (fun φ ↦ φ.hom (complexFundamentalClass (C i)))
-    (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).map uliftIntIso.hom).naturality
-      (TopCat.ofHom (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩)))
-  simp only [ModuleCat.hom_comp] at hnat
-  rw [HomologicalOrientation.mapFundamentalClass_def, ← complexFundamentalClass_def]
-  refine hnat ▸ map_mem_sphericalClasses (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩) ?_
+  rw [HomologicalOrientation.map_uliftIntIso_mapFundamentalClass]
+  refine map_mem_sphericalClasses (u.comp ⟨Sigma.mk i, continuous_sigmaMk⟩) ?_
   rw [sphericalClasses_eq_top_of_simplyConnectedSpace]
   exact AddSubgroup.mem_top _
 
