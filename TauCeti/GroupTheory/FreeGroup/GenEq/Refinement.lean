@@ -296,12 +296,10 @@ theorem substituteVars_splitItemsWord (W : Fin n → List (A × Bool))
     (w : List ((Fin Ω.numItems ⊕ A) × Bool)) :
     substituteVars W (splitItemsWord Ω n bd w) = substituteVars (fun k ↦
       substituteVars W ((Ω.splitItems n bd).segment (bd k.castSucc) (bd k.succ) true)) w := by
-  induction w with
-  | nil => rfl
-  | cons x w ih =>
-    rw [← List.singleton_append, splitItemsWord_append, FreeGroup.substituteVars_append,
-      FreeGroup.substituteVars_append, ih]
-    obtain ⟨k | a, _ | _⟩ := x <;> simp [segment_false, FreeGroup.substituteVars_invRev]
+  simp only [substituteVars, splitItemsWord,
+    FreeGroup.flatMap_substituteLetter_flatMap_substituteLetter]
+  refine FreeGroup.flatMap_substituteLetter_congr ?_
+  rintro ⟨k | a, b⟩ _ <;> simp
 
 /- A solution of `Ω` cut into nonempty pieces does not cut a constant item: its word has one
 letter. -/

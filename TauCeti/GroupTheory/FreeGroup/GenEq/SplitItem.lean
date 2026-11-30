@@ -402,14 +402,12 @@ theorem substituteVars_splitList (W : Fin (Ω.numItems + 1) → List (A × Bool)
         Fin.contractNth k.castSucc (· ++ ·) W j := by
     simpa [Function.comp_def] using congr_fun (Fin.comp_contractNth (· ++ ·) (· ++ ·)
       (FreeGroup.substituteVars_append W) k.castSucc fun i => [(Sum.inl i, true)]) j
-  induction w with
-  | nil => simp
-  | cons x w ih =>
-    rw [← List.singleton_append, splitList_append, FreeGroup.substituteVars_append,
-      FreeGroup.substituteVars_append, ih]
-    obtain ⟨j | a, b⟩ := x
-    · cases b <;> simp [splitList, hW, FreeGroup.substituteVars_invRev]
-    · simp
+  simp only [substituteVars, splitList,
+    FreeGroup.flatMap_substituteLetter_flatMap_substituteLetter] at hW ⊢
+  refine FreeGroup.flatMap_substituteLetter_congr ?_
+  rintro ⟨j | a, b⟩ _
+  · simpa using hW j
+  · simp
 
 /-- When `h_k` carries no constant base, a tuple is a point of the system of `Ω.splitItem k`
 exactly when its image under `h_k ↦ h′_k h′_{k+1}` is a point of `Ω*`. -/

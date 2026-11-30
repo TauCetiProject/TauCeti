@@ -149,10 +149,8 @@ private theorem substituteVars_flatMap_pieceLetter {u : Z' → List (A × Bool)}
   have h₁ (z : Z) : substituteVars u (pieceLetter piece e z) = piece z := by
     unfold pieceLetter
     split <;> simp_all
-  simp only [substituteVars] at h₁ ⊢
-  rw [List.flatMap_assoc]
-  refine List.flatMap_congr fun ⟨z, b⟩ _ => ?_
-  cases b <;> simp [FreeGroup.flatMap_substituteLetter_invRev, h₁]
+  simp only [substituteVars, FreeGroup.flatMap_substituteLetter_flatMap_substituteLetter] at h₁ ⊢
+  exact FreeGroup.flatMap_substituteLetter_congr fun y _ => h₁ y.1
 
 /-- A word over `Z^{±1}` spelling a single letter of `A^{±1}` is named by that letter. -/
 private theorem flatMap_pieceLetter_eq_singleton (hpiece : ∀ z, piece z ≠ []) {V : List (Z × Bool)}
