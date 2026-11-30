@@ -363,7 +363,8 @@ private theorem matrixAct_blockMatrix_single_apply_last {n k : ℕ} (a : Fin n �
     simp only [blockMatrix_apply, he_def]
     by_cases h : (x : ℕ) ≤ y
     · rw [dite_eq_left (by omega), dite_eq_left h]
-      exact P.coeff_congr (by omega) fun l => congrArg a (Fin.ext (by simp; omega))
+      exact multilinearFamily_congr P.coeff (by omega) fun l =>
+        congrArg a (Fin.ext (by simp; omega))
     · rw [dite_eq_right (by omega), dite_eq_right h]
   · intro _ x y hy
     refine P.blockMatrix_apply_of_lt a ?_
@@ -432,8 +433,9 @@ theorem blockMatrix_mul_blockMatrix_apply_of_le {n : ℕ} (a : Fin n → A) {x x
   · rw [P.blockMatrix_apply_of_le a (by simp only; omega), P.blockMatrix_apply_of_le a (by
       simp only; have := k.isLt; omega)]
     congr 1
-    · exact P.coeff_congr (by simp) fun l => congrArg a (Fin.ext (by simp))
-    · exact P.coeff_congr (by simp only; omega) fun l => congrArg a (Fin.ext (by simp; omega))
+    · exact multilinearFamily_congr P.coeff (by simp) fun l => congrArg a (Fin.ext (by simp))
+    · exact multilinearFamily_congr P.coeff (by simp only; omega) fun l =>
+        congrArg a (Fin.ext (by simp; omega))
 
 omit [DecidableEq Y] in
 /-- **The differential terms of a block, indexed by the inputs.** The differential term of the type
@@ -487,7 +489,7 @@ private theorem ungradedStasheffMul_block {m : ℕ} (a : Fin (m + 1) → A) {x x
     exact hi ⟨⟨i - x, by omega⟩, Fin.ext (by simp only; omega)⟩
   · rw [dite_eq_left ⟨by simp, by simp only; omega⟩,
       P.blockMatrix_apply_of_le _ (by simp only; omega)]
-    exact P.coeff_congr (by simp only; omega) fun l => by
+    exact multilinearFamily_congr P.coeff (by simp only; omega) fun l => by
       rw [Fin.contractNth_castSucc_window_apply _ a (by omega) j l]
       exact congrArg _ (Fin.ext (by simp))
 
@@ -628,7 +630,7 @@ private theorem blockMatrix_contractNth {m : ℕ} (a : Fin (m + 1) → A) (i : F
       have e₂ : ((p.succAbove z' : Fin (m + 2)) : ℕ) = z' := by
         rw [hz']; exact ite_eq_left hzi
       rw [dite_eq_left hzz, dite_eq_left (by rw [e₁, e₂]; exact hzz)]
-      refine P.coeff_congr (by rw [e₁, e₂]) fun l => ?_
+      refine multilinearFamily_congr P.coeff (by rw [e₁, e₂]) fun l => ?_
       rw [Fin.contractNth_apply_of_lt _ _ _ _ (by simp only [Fin.val_castSucc]; omega)]
       refine congrArg a (Fin.ext ?_)
       simp only [Fin.val_castSucc, Fin.val_cast]
@@ -639,7 +641,7 @@ private theorem blockMatrix_contractNth {m : ℕ} (a : Fin (m + 1) → A) (i : F
       have e₂ : ((p.succAbove z' : Fin (m + 2)) : ℕ) = z' + 1 := by
         rw [hz']; exact ite_eq_right hzi
       rw [dite_eq_left hzz, dite_eq_left (by rw [e₁, e₂]; omega)]
-      refine P.coeff_congr (by rw [e₁, e₂]; omega) fun l => ?_
+      refine multilinearFamily_congr P.coeff (by rw [e₁, e₂]; omega) fun l => ?_
       rw [Fin.contractNth_apply_of_gt _ _ _ _ (by simp only [Fin.val_castSucc]; omega)]
       refine congrArg a (Fin.ext ?_)
       simp only [Fin.val_succ, Fin.val_cast]
@@ -881,7 +883,7 @@ theorem typeABoxModule_toUngradedAInfinityRightModule [CharP R 2] [Module Bᵐ�
       continuationMap_apply (R := R) (M := M) (P.coeff n a)]
     have hΓ : P.blockMatrix a 0 (Fin.last n) = P.coeff n a := by
       rw [P.blockMatrix_apply_of_le a (by simp)]
-      exact P.coeff_congr (by simp) fun l =>
+      exact multilinearFamily_congr P.coeff (by simp) fun l =>
         congrArg a (Fin.ext (by simp only [Fin.val_zero, zero_add]; rfl))
     refine Finset.sum_congr rfl fun y _ => ?_
     rw [IsUngradedDGRightModule.toUngradedAInfinityRightModule_act_one, hΓ]

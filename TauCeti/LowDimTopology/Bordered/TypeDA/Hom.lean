@@ -39,17 +39,18 @@ type `D` argument are `TauCeti.LowDimTopology.Bordered.TypeDA.Morphism` and
   mapping cone of `f + g` (`TauCeti.TypeDAHom.Homotopy.toConeHom`), whose differential is `∂h`
   plus the composite of the identity with `f + g` in the second column.
 * **The induced morphisms.** A homomorphism `f` induces `f ⊠ N` from `P ⊠ N` to `P' ⊠ N`
-  (`TauCeti.TypeDAHom.boxCoeff`), with coefficient from `(y, x)` to `(y', x')` the sum over `k` of
-  `f¹_{k+1}` evaluated on the iterate `δᵏ` of `N` from `x` to `x'`. The box tensor product of the
-  mapping cone of `f` with `N` is, block by block, the mapping cone of `f ⊠ N`
+  (`TauCeti.TypeDAHom.boxMorphism`), the box `TauCeti.boxMatrix` of its coefficient family with
+  `N`: the coefficient from `(y, x)` to `(y', x')` is the sum over `k` of `f¹_{k+1}` evaluated on
+  the iterate `δᵏ` of `N` from `x` to `x'`. The box tensor product of the mapping cone of `f` with
+  `N` is, block by block, the mapping cone of `f ⊠ N`
   (`TauCeti.TypeDAHom.boxCoeff_cone_inl_inr` and its siblings). Its structure equation
   (`TauCeti.TypeDAStructure.map_boxCoeff_add_boxCoeff_mul_boxCoeff`) therefore says, in the corner,
   that `f ⊠ N` is a homomorphism of type `D` structures
-  (`TauCeti.TypeDAHom.morphismDifferential_boxCoeff`). Applied to `(id, h)`, the same statement
-  says that `H ⊠ N` (`TauCeti.TypeDAHom.Homotopy.boxCoeff`) is a homotopy between `f ⊠ N` and
-  `g ⊠ N` (`TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxCoeff`), since `id ⊠ N` is the
-  identity morphism of `P ⊠ N` (`TauCeti.TypeDAHom.boxCoeff_id`) and `– ⊠ N` is additive
-  (`TauCeti.TypeDAHom.boxCoeff_add`).
+  (`TauCeti.TypeDAHom.morphismDifferential_boxMorphism_eq_zero`). Applied to `(id, h)`, the same
+  statement says that `H ⊠ N` (`TauCeti.TypeDAHom.Homotopy.boxMorphism`) is a homotopy between
+  `f ⊠ N` and `g ⊠ N` (`TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxMorphism_eq_add`),
+  since `id ⊠ N` is the identity morphism of `P ⊠ N` (`TauCeti.TypeDAHom.boxMorphism_id`) and
+  `– ⊠ N` is additive (`TauCeti.TypeDAHom.boxMorphism_add`).
 
 As for `P ⊠ N`, these statements hold when `N` is bounded or the coefficients of the bimodules,
 homomorphisms and homotopies involved vanish from some arity on. Composites of homomorphisms of
@@ -65,16 +66,17 @@ are not treated here.
 * `TauCeti.TypeDAHom.Homotopy`: a homotopy between homomorphisms.
 * `TauCeti.TypeDAHom.cone`: the mapping cone of a homomorphism.
 * `TauCeti.TypeDAHom.Homotopy.toConeHom`: a homotopy as a homomorphism into a mapping cone.
-* `TauCeti.TypeDAHom.boxCoeff` and `TauCeti.TypeDAHom.Homotopy.boxCoeff`: the morphisms
+* `TauCeti.TypeDAHom.boxMorphism` and `TauCeti.TypeDAHom.Homotopy.boxMorphism`: the morphisms
   `f ⊠ N` and `H ⊠ N` of box tensor products.
 
 ## Main results
 
-* `TauCeti.TypeDAHom.morphismDifferential_boxCoeff`: `f ⊠ N` is a homomorphism of type `D`
-  structures from `P ⊠ N` to `P' ⊠ N`.
-* `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxCoeff`: `∂(H ⊠ N) = f ⊠ N + g ⊠ N`.
-* `TauCeti.TypeDAHom.boxCoeff_id`: `id ⊠ N` is the identity morphism of `P ⊠ N`.
-* `TauCeti.TypeDAHom.boxCoeff_add`: `(f + g) ⊠ N = f ⊠ N + g ⊠ N`.
+* `TauCeti.TypeDAHom.morphismDifferential_boxMorphism_eq_zero`: `f ⊠ N` is a homomorphism of type
+  `D` structures from `P ⊠ N` to `P' ⊠ N`.
+* `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxMorphism_eq_add`:
+  `∂(H ⊠ N) = f ⊠ N + g ⊠ N`.
+* `TauCeti.TypeDAHom.boxMorphism_id`: `id ⊠ N` is the identity morphism of `P ⊠ N`.
+* `TauCeti.TypeDAHom.boxMorphism_add`: `(f + g) ⊠ N = f ⊠ N + g ⊠ N`.
 
 ## References
 
@@ -137,13 +139,9 @@ theorem morphismDifferential_add
     (a : Fin n → A) :
     P.morphismDifferential P' (fun k => φ k + ψ k) n a =
       P.morphismDifferential P' φ n a + P.morphismDifferential P' ψ n a := by
-  have hmul : ungradedStasheffMul (fun k => φ k + ψ k) n a =
-      ungradedStasheffMul φ n a + ungradedStasheffMul ψ n a := by
-    cases n with
-    | zero => simp
-    | succ n => simp [ungradedStasheffMul_succ, sum_add_distrib]
   simp only [morphismDifferential_def, add_apply, Matrix.mul_add, Matrix.add_mul,
-    Matrix.map_add _ (map_add dB), ungradedStasheffDiff_def, sum_add_distrib, hmul]
+    Matrix.map_add _ (map_add dB), ungradedStasheffDiff_add, ungradedStasheffMul_add,
+    sum_add_distrib]
   abel
 
 /-- The differential of morphisms of the zero family vanishes. -/
@@ -253,19 +251,6 @@ theorem cone_coeff_apply (n : ℕ) (a : Fin n → A) :
     f.cone.coeff n a = Matrix.fromBlocks (P.coeff n a) (f.coeff n a) 0 (P'.coeff n a) :=
   (rfl)
 
-/-- Evaluated on a tensor, the coefficients of the mapping cone are those of `P`, `f` and `P'`,
-block by block. -/
-theorem lift_cone_coeff (k : ℕ) (t : PiTensorProduct R fun _ : Fin k => A) :
-    PiTensorProduct.lift (f.cone.coeff k) t =
-      Matrix.fromBlocks (PiTensorProduct.lift (P.coeff k) t) (PiTensorProduct.lift (f.coeff k) t)
-        0 (PiTensorProduct.lift (P'.coeff k) t) := by
-  induction t using PiTensorProduct.induction_on with
-  | smul_tprod r a =>
-    simp only [map_smul, PiTensorProduct.lift.tprod, cone_coeff_apply, Matrix.fromBlocks_smul,
-      smul_zero]
-  | add t t' ht ht' =>
-    simp only [map_add, ht, ht', Matrix.fromBlocks_add, add_zero]
-
 end Cone
 
 /-! ### The induced morphism of box tensor products -/
@@ -277,97 +262,90 @@ variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
 
 /-- The **morphism `f ⊠ N` induced on box tensor products** by a homomorphism `f : P → P'` of type
 `DA` bimodules, from `P ⊠ N` to `P' ⊠ N` (`TauCeti.TypeDAStructure.boxTypeD`):
-`(f ⊠ 1)(y ⊗ x) = ∑_k (f¹_{k+1} ⊗ 1)(y ⊗ δᵏ x)`, so the coefficient from `(y, x)` to `(y', x')` is
-the sum over `k` of the coefficient `y → y'` of `f¹_{k+1}` evaluated on the iterate `δᵏ` from `x`
-to `x'`. The sum is finite when `N` is bounded or the coefficients of `f` vanish from some arity
-on; otherwise this `finsum` is `0` by convention. -/
-noncomputable def boxCoeff : Matrix (Y × X) (Y' × X) B :=
-  fun p q => ∑ᶠ k, PiTensorProduct.lift (f.coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1
-
-theorem boxCoeff_apply (p : Y × X) (q : Y' × X) :
-    f.boxCoeff N p q = ∑ᶠ k, PiTensorProduct.lift (f.coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 :=
-  (rfl)
-
-/-- The box tensor product of a homomorphism with `N` only depends on its coefficients through
-the finitely many lengths with a nonzero term, when `N` is bounded or the coefficients vanish from
-some arity on. -/
-private theorem finite_support_lift (hf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
-    (p : Y × X) (q : Y' × X) :
-    (Function.support fun k =>
-      PiTensorProduct.lift (f.coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1).Finite := by
-  obtain ⟨K, hK⟩ : ∃ K, ∀ k, K ≤ k →
-      PiTensorProduct.lift (f.coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 = 0 := by
-    rcases hf with hN | ⟨K, hK⟩
-    · obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
-      exact ⟨K, fun k hk => by rw [hK k hk, map_zero, Matrix.zero_apply]⟩
-    · exact ⟨K, fun k hk => by rw [hK k hk, map_zero, LinearMap.zero_apply, Matrix.zero_apply]⟩
-  refine (Set.finite_Iio K).subset fun k hk => ?_
-  by_contra hlt
-  exact hk (hK k (not_lt.mp hlt))
+`(f ⊠ 1)(y ⊗ x) = ∑_k (f¹_{k+1} ⊗ 1)(y ⊗ δᵏ x)`, the box `TauCeti.boxMatrix` of the coefficient
+family of `f` with `N`. Its coefficient from `(y, x)` to `(y', x')` is the sum over `k` of the
+coefficient `y → y'` of `f¹_{k+1}` evaluated on the iterate `δᵏ` from `x` to `x'`. The sum is
+finite when `N` is bounded or the coefficients of `f` vanish from some arity on; otherwise this
+`finsum` is `0` by convention. -/
+noncomputable def boxMorphism : Matrix (Y × X) (Y' × X) B :=
+  boxMatrix f.coeff N
 
 /-- The box tensor product of the mapping cone with `N`, on the generators `(inl y, x)` and
 `(inr y', x')`: the coefficients of `P ⊠ N`, `f ⊠ N` and `P' ⊠ N`, block by block. -/
 @[simp]
 theorem boxCoeff_cone_inl_inl (y y' : Y) (x x' : X) :
     f.cone.boxCoeff N (Sum.inl y, x) (Sum.inl y', x') = P.boxCoeff N (y, x) (y', x') := by
-  simp only [TypeDAStructure.boxCoeff_apply, lift_cone_coeff, Matrix.fromBlocks_apply₁₁]
+  rw [TypeDAStructure.boxCoeff_eq_boxMatrix, TypeDAStructure.boxCoeff_eq_boxMatrix]
+  exact boxMatrix_apply_congr f.cone.coeff N P.coeff Sum.inl Sum.inl (fun _ _ _ _ => rfl) y y' x x'
 
 @[simp]
 theorem boxCoeff_cone_inl_inr (y : Y) (y' : Y') (x x' : X) :
-    f.cone.boxCoeff N (Sum.inl y, x) (Sum.inr y', x') = f.boxCoeff N (y, x) (y', x') := by
-  simp only [TypeDAStructure.boxCoeff_apply, boxCoeff_apply, lift_cone_coeff,
-    Matrix.fromBlocks_apply₁₂]
+    f.cone.boxCoeff N (Sum.inl y, x) (Sum.inr y', x') = f.boxMorphism N (y, x) (y', x') := by
+  rw [TypeDAStructure.boxCoeff_eq_boxMatrix]
+  exact boxMatrix_apply_congr f.cone.coeff N f.coeff Sum.inl Sum.inr (fun _ _ _ _ => rfl) y y' x x'
 
 @[simp]
 theorem boxCoeff_cone_inr_inl (y : Y') (y' : Y) (x x' : X) :
     f.cone.boxCoeff N (Sum.inr y, x) (Sum.inl y', x') = 0 := by
-  simp only [TypeDAStructure.boxCoeff_apply, lift_cone_coeff, Matrix.fromBlocks_apply₂₁,
-    Matrix.zero_apply, finsum_zero]
+  rw [TypeDAStructure.boxCoeff_eq_boxMatrix,
+    boxMatrix_apply_congr f.cone.coeff N (fun _ => 0) Sum.inr Sum.inl (fun _ _ _ _ => rfl) y y' x
+      x']
+  simp [boxMatrix_apply]
 
 @[simp]
 theorem boxCoeff_cone_inr_inr (y y' : Y') (x x' : X) :
     f.cone.boxCoeff N (Sum.inr y, x) (Sum.inr y', x') = P'.boxCoeff N (y, x) (y', x') := by
-  simp only [TypeDAStructure.boxCoeff_apply, lift_cone_coeff, Matrix.fromBlocks_apply₂₂]
+  rw [TypeDAStructure.boxCoeff_eq_boxMatrix, TypeDAStructure.boxCoeff_eq_boxMatrix]
+  exact boxMatrix_apply_congr f.cone.coeff N P'.coeff Sum.inr Sum.inr (fun _ _ _ _ => rfl) y y' x x'
 
 /-- The coefficients of `f ⊠ N` lie in the summand of the idempotent of their source on the
-left, as the corner of those of the mapping cone. -/
-theorem idem_mul_boxCoeff (p : Y × X) (q : Y' × X) :
-    ιB (P.idem p.1) * f.boxCoeff N p q = f.boxCoeff N p q := by
-  simpa using f.cone.idem_mul_boxCoeff N (Sum.inl p.1, p.2) (Sum.inr q.1, q.2)
+left. -/
+theorem idem_mul_boxMorphism (p : Y × X) (q : Y' × X) :
+    ιB (P.idem p.1) * f.boxMorphism N p q = f.boxMorphism N p q :=
+  idem_mul_boxMatrix f.coeff N (ι := fun y => ιB (P.idem y)) f.idem_mul_coeff p q
 
 /-- The coefficients of `f ⊠ N` lie in the summand of the idempotent of their target on the
 right. -/
-theorem boxCoeff_mul_idem (p : Y × X) (q : Y' × X) :
-    f.boxCoeff N p q * ιB (P'.idem q.1) = f.boxCoeff N p q := by
-  simpa using f.cone.boxCoeff_mul_idem N (Sum.inl p.1, p.2) (Sum.inr q.1, q.2)
+theorem boxMorphism_mul_idem (p : Y × X) (q : Y' × X) :
+    f.boxMorphism N p q * ιB (P'.idem q.1) = f.boxMorphism N p q :=
+  boxMatrix_mul_idem f.coeff N (ι' := fun y => ιB (P'.idem y)) f.coeff_mul_idem p q
+
+/-- Combining boundedness hypotheses of box tensor products: if `N` is bounded or `q₁` holds from
+some length on, and likewise for `q₂`, and `q₁ k` and `q₂ k` together give `q k`, then `N` is
+bounded or `q` holds from some length on. -/
+private theorem isBounded_or_of_forall {q₁ q₂ q : ℕ → Prop}
+    (h₁ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → q₁ k) (h₂ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → q₂ k)
+    (h : ∀ k, q₁ k → q₂ k → q k) : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → q k := by
+  rcases h₁ with hN | ⟨K₁, h₁⟩
+  · exact Or.inl hN
+  rcases h₂ with hN | ⟨K₂, h₂⟩
+  · exact Or.inl hN
+  exact Or.inr ⟨max K₁ K₂, fun k hk =>
+    h k (h₁ k (le_of_max_le_left hk)) (h₂ k (le_of_max_le_right hk))⟩
 
 /-- The mapping cone is bounded in the sense of the box tensor product when `P`, `P'` and `f`
 are. -/
 private theorem cone_bound (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
     (hf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0) :
-    N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.cone.coeff k = 0 := by
-  rcases hP with hN | ⟨K₁, h₁⟩
-  · exact Or.inl hN
-  rcases hP' with hN | ⟨K₂, h₂⟩
-  · exact Or.inl hN
-  rcases hf with hN | ⟨K₃, h₃⟩
-  · exact Or.inl hN
-  refine Or.inr ⟨max K₁ (max K₂ K₃), fun k hk => MultilinearMap.ext fun a => ?_⟩
-  rw [cone_coeff_apply, h₁ k (by omega), h₂ k (by omega), h₃ k (by omega)]
-  simp
+    N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.cone.coeff k = 0 :=
+  isBounded_or_of_forall N hP
+    (isBounded_or_of_forall N hP' hf (q := fun k => P'.coeff k = 0 ∧ f.coeff k = 0) fun _ => .intro)
+    fun k h₁ h₂₃ => MultilinearMap.ext fun a => by
+      rw [cone_coeff_apply, h₁, h₂₃.1, h₂₃.2]
+      simp
 
 variable [CharP R 2]
 
 /-- **`f ⊠ N` is a morphism** from `P ⊠ N` to `P' ⊠ N`: its coefficients are compatible with the
 idempotents. -/
-theorem boxCoeff_mem_morphisms (hdB : IsUngradedDGAlgebra dB)
+theorem boxMorphism_mem_morphisms (hdB : IsUngradedDGAlgebra dB)
     (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0) :
-    f.boxCoeff N ∈ TypeDStructure.morphisms (P.boxTypeD N hdB hP) (P'.boxTypeD N hdB hP') :=
+    f.boxMorphism N ∈ TypeDStructure.morphisms (P.boxTypeD N hdB hP) (P'.boxTypeD N hdB hP') :=
   TypeDStructure.mem_morphisms_iff.mpr fun p q => by
     simpa only [TypeDAStructure.boxTypeD_idem] using
-      (⟨f.idem_mul_boxCoeff N p q, f.boxCoeff_mul_idem N p q⟩ : _ ∧ _)
+      (⟨f.idem_mul_boxMorphism N p q, f.boxMorphism_mul_idem N p q⟩ : _ ∧ _)
 
 /-- **A homomorphism of type `DA` bimodules induces a homomorphism of box tensor products.** If
 `dB` is a differential, over a ring of characteristic two, and `N` is bounded or the coefficients
@@ -375,12 +353,12 @@ of `P`, `P'` and `f` vanish from some arity on, then `f ⊠ N` is a cycle of the
 morphisms from `P ⊠ N` to `P' ⊠ N`: `dB (f ⊠ N) + (f ⊠ N) * (P' ⊠ N) + (P ⊠ N) * (f ⊠ N) = 0`.
 It is the corner block of the structure equation of the box tensor product of the mapping cone of
 `f` with `N`. -/
-theorem morphismDifferential_boxCoeff (hdB : IsUngradedDGAlgebra dB)
+theorem morphismDifferential_boxMorphism_eq_zero (hdB : IsUngradedDGAlgebra dB)
     (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
     (hf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0) :
     TypeDStructure.morphismDifferential (P.boxTypeD N hdB hP) (P'.boxTypeD N hdB hP')
-      (f.boxCoeff N) = 0 := by
+      (f.boxMorphism N) = 0 := by
   have h := f.cone.map_boxCoeff_add_boxCoeff_mul_boxCoeff N hdB (f.cone_bound N hP hP' hf)
   ext p q
   have hpq := congrFun (congrFun h (Sum.inl p.1, p.2)) (Sum.inr q.1, q.2)
@@ -422,13 +400,11 @@ variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
 
 /-- **`– ⊠ N` is additive**: `(f + g) ⊠ N = f ⊠ N + g ⊠ N`, when `N` is bounded or the
 coefficients of `f` and `g` vanish from some arity on. -/
-theorem boxCoeff_add (f g : TypeDAHom P P')
+theorem boxMorphism_add (f g : TypeDAHom P P')
     (hf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
     (hg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
-    (f + g).boxCoeff N = f.boxCoeff N + g.boxCoeff N := by
-  ext p q
-  simp only [boxCoeff_apply, add_coeff, map_add, Matrix.add_apply]
-  exact finsum_add_distrib (f.finite_support_lift N hf p q) (g.finite_support_lift N hg p q)
+    (f + g).boxMorphism N = f.boxMorphism N + g.boxMorphism N :=
+  boxMatrix_add f.coeff N g.coeff hf hg
 
 end Add
 
@@ -451,14 +427,6 @@ private theorem idCoeff_apply (n : ℕ) (a : Fin n → A) :
     P.idCoeff n a = if n = 0 then Matrix.diagonal fun y => ιB (P.idem y) else 0 := by
   cases n <;> rfl
 
-/-- A family of multilinear maps takes the same value on tuples of equal lengths with equal
-entries. -/
-private theorem family_congr {V : Type*} [AddCommGroup V] [Module R V]
-    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V) {m n : ℕ} (h : m = n)
-    {b : Fin m → A} {a : Fin n → A} (hab : ∀ l, b l = a (Fin.cast h l)) : φ m b = φ n a := by
-  subst h
-  exact congrArg _ (funext hab)
-
 /-- Composing with the identity on the left: only the length-zero coefficient of the identity
 contributes, and it acts by the idempotents. -/
 private theorem sum_idCoeff_mul {Y'' : Type*}
@@ -468,7 +436,8 @@ private theorem sum_idCoeff_mul {Y'' : Type*}
       φ (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩) = φ n a := by
   rw [sum_eq_single 0 (fun k _ hk => by
     simp [idCoeff_apply, Fin.val_ne_zero_iff.mpr hk]) (by simp),
-    family_congr φ (n := n) (by simp) fun l => congrArg a (Fin.ext (by rw [Fin.val_cast]; simp))]
+    multilinearFamily_congr φ (n := n) (by simp) fun l =>
+      congrArg a (Fin.ext (by rw [Fin.val_cast]; simp))]
   rw [idCoeff_apply]
   ext y y''
   simp [Matrix.diagonal_mul, hφ]
@@ -481,7 +450,7 @@ private theorem sum_mul_idCoeff {Y'' : Type*}
       P.idCoeff (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩) = φ n a := by
   rw [sum_eq_single (Fin.last n) (fun k _ hk => by
     simp [idCoeff_apply, show n - (k : ℕ) ≠ 0 by have := Fin.val_lt_last hk; omega]) (by simp),
-    family_congr φ (n := n) (Fin.val_last n) fun l => congrArg a (Fin.ext (by simp))]
+    multilinearFamily_congr φ (n := n) (Fin.val_last n) fun l => congrArg a (Fin.ext (by simp))]
   rw [idCoeff_apply]
   ext y'' y
   simp [Matrix.mul_diagonal, hφ]
@@ -554,9 +523,9 @@ variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
 /-- **The identity induces the identity**: the coefficient of `id ⊠ N` from `(y, x)` to
 `(y', x')` is the idempotent of `y` when the two generators agree, and `0` otherwise. No
 boundedness is needed, since only the length-zero term contributes. -/
-theorem boxCoeff_id_apply (p q : Y × X) :
-    (id P hι hdι).boxCoeff N p q = if p = q then ιB (P.idem p.1) else 0 := by
-  rw [boxCoeff_apply, finsum_eq_single _ 0 fun k hk => by
+theorem boxMorphism_id_apply (p q : Y × X) :
+    (id P hι hdι).boxMorphism N p q = if p = q then ιB (P.idem p.1) else 0 := by
+  rw [boxMorphism, boxMatrix_apply, finsum_eq_single _ 0 fun k hk => by
     rw [id_coeff_eq_zero P hι hdι hk, map_zero, LinearMap.zero_apply, Matrix.zero_apply],
     TypeDStructure.iteratedCoeff_zero]
   obtain ⟨y, x⟩ := p
@@ -566,11 +535,11 @@ theorem boxCoeff_id_apply (p q : Y × X) :
   · simp [hx]
 
 /-- `id ⊠ N` is the identity morphism of `P ⊠ N`. -/
-theorem boxCoeff_id (hdB : IsUngradedDGAlgebra dB)
+theorem boxMorphism_id (hdB : IsUngradedDGAlgebra dB)
     (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
-    (id P hι hdι).boxCoeff N = (P.boxTypeD N hdB hP).idMorphism := by
+    (id P hι hdι).boxMorphism N = (P.boxTypeD N hdB hP).idMorphism := by
   ext p q
-  rw [boxCoeff_id_apply, TypeDStructure.idMorphism_apply, TypeDAStructure.boxTypeD_idem]
+  rw [boxMorphism_id_apply, TypeDStructure.idMorphism_apply, TypeDAStructure.boxTypeD_idem]
 
 /-- The coefficients of the identity are the identity family of `P`. -/
 private theorem id_coeff : (id P hι hdι).coeff = P.idCoeff :=
@@ -621,15 +590,33 @@ variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
   (N : TypeDStructure dA ιA X)
 
 /-- The **morphism `H ⊠ N` induced on box tensor products** by a homotopy `H`, from `P ⊠ N` to
-`P' ⊠ N`, with coefficient from `(y, x)` to `(y', x')` the sum over `k` of the coefficient
-`y → y'` of `h¹_{k+1}` evaluated on the iterate `δᵏ` from `x` to `x'`, as for
-`TauCeti.TypeDAHom.boxCoeff`. -/
-noncomputable def boxCoeff : Matrix (Y × X) (Y' × X) B :=
-  fun p q => ∑ᶠ k, PiTensorProduct.lift (H.coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1
+`P' ⊠ N`: the box `TauCeti.boxMatrix` of the coefficient family of `H` with `N`, with coefficient
+from `(y, x)` to `(y', x')` the sum over `k` of the coefficient `y → y'` of `h¹_{k+1}` evaluated on
+the iterate `δᵏ` from `x` to `x'`, as for `TauCeti.TypeDAHom.boxMorphism`. -/
+noncomputable def boxMorphism : Matrix (Y × X) (Y' × X) B :=
+  boxMatrix H.coeff N
 
-theorem boxCoeff_apply (p : Y × X) (q : Y' × X) :
-    H.boxCoeff N p q = ∑ᶠ k, PiTensorProduct.lift (H.coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 :=
-  (rfl)
+/-- The coefficients of `H ⊠ N` lie in the summand of the idempotent of their source on the
+left. -/
+theorem idem_mul_boxMorphism (p : Y × X) (q : Y' × X) :
+    ιB (P.idem p.1) * H.boxMorphism N p q = H.boxMorphism N p q :=
+  idem_mul_boxMatrix H.coeff N (ι := fun y => ιB (P.idem y)) H.idem_mul_coeff p q
+
+/-- The coefficients of `H ⊠ N` lie in the summand of the idempotent of their target on the
+right. -/
+theorem boxMorphism_mul_idem (p : Y × X) (q : Y' × X) :
+    H.boxMorphism N p q * ιB (P'.idem q.1) = H.boxMorphism N p q :=
+  boxMatrix_mul_idem H.coeff N (ι' := fun y => ιB (P'.idem y)) H.coeff_mul_idem p q
+
+/-- **`H ⊠ N` is a morphism** from `P ⊠ N` to `P' ⊠ N`: its coefficients are compatible with the
+idempotents. -/
+theorem boxMorphism_mem_morphisms [CharP R 2] (hdB : IsUngradedDGAlgebra dB)
+    (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0) :
+    H.boxMorphism N ∈ TypeDStructure.morphisms (P.boxTypeD N hdB hP) (P'.boxTypeD N hdB hP') :=
+  TypeDStructure.mem_morphisms_iff.mpr fun p q => by
+    simpa only [TypeDAStructure.boxTypeD_idem] using
+      (⟨H.idem_mul_boxMorphism N p q, H.boxMorphism_mul_idem N p q⟩ : _ ∧ _)
 
 end Box
 
@@ -700,28 +687,21 @@ theorem toConeHom_coeff_apply (n : ℕ) (a : Fin n → A) :
 variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
   (N : TypeDStructure dA ιA X)
 
-/-- Evaluated on a tensor, the coefficients of `(id, h)` are those of the identity and of `h`,
-column by column. -/
-theorem lift_toConeHom_coeff (k : ℕ) (t : PiTensorProduct R fun _ : Fin k => A) :
-    PiTensorProduct.lift ((H.toConeHom hι hdι).coeff k) t =
-      Matrix.fromCols (PiTensorProduct.lift ((id P hι hdι).coeff k) t)
-        (PiTensorProduct.lift (H.coeff k) t) := by
-  induction t using PiTensorProduct.induction_on with
-  | smul_tprod r a =>
-    ext y (j | j) <;> simp [toConeHom_coeff_apply]
-  | add t t' ht ht' =>
-    ext y (j | j) <;> simp [ht, ht']
-
+/-- The box tensor product of `(id, h)` with `N`, on the generators `(inl y', x')`: the coefficients
+of `id ⊠ N`. -/
 @[simp]
-theorem boxCoeff_toConeHom_inl (p : Y × X) (y' : Y) (x' : X) :
-    (H.toConeHom hι hdι).boxCoeff N p (Sum.inl y', x') = (id P hι hdι).boxCoeff N p (y', x') := by
-  simp only [TypeDAHom.boxCoeff_apply, lift_toConeHom_coeff, Matrix.fromCols_apply_inl]
+theorem boxMorphism_toConeHom_inl (p : Y × X) (y' : Y) (x' : X) :
+    (H.toConeHom hι hdι).boxMorphism N p (Sum.inl y', x') =
+      (id P hι hdι).boxMorphism N p (y', x') :=
+  boxMatrix_apply_congr _ N (id P hι hdι).coeff _root_.id Sum.inl (fun _ _ _ _ => rfl) p.1 y' p.2
+    x'
 
+/-- The box tensor product of `(id, h)` with `N`, on the generators `(inr y', x')`: the coefficients
+of `H ⊠ N`. -/
 @[simp]
-theorem boxCoeff_toConeHom_inr (p : Y × X) (y' : Y') (x' : X) :
-    (H.toConeHom hι hdι).boxCoeff N p (Sum.inr y', x') = H.boxCoeff N p (y', x') := by
-  simp only [TypeDAHom.boxCoeff_apply, boxCoeff_apply, lift_toConeHom_coeff,
-    Matrix.fromCols_apply_inr]
+theorem boxMorphism_toConeHom_inr (p : Y × X) (y' : Y') (x' : X) :
+    (H.toConeHom hι hdι).boxMorphism N p (Sum.inr y', x') = H.boxMorphism N p (y', x') :=
+  boxMatrix_apply_congr _ N H.coeff _root_.id Sum.inr (fun _ _ _ _ => rfl) p.1 y' p.2 x'
 
 omit [DecidableEq Y] in
 /-- **A homotopy of type `DA` bimodules induces a homotopy of box tensor products.** If `dB` is a
@@ -731,7 +711,7 @@ is bounded or the coefficients of `P`, `P'`, `f`, `g` and `H` vanish from some a
 `∂(H ⊠ N) = f ⊠ N + g ⊠ N` for the differential of morphisms from `P ⊠ N` to `P' ⊠ N`. This is
 the second column of the statement that `(id, h) ⊠ N` is a homomorphism into the box tensor
 product of the mapping cone of `f + g`. -/
-theorem morphismDifferential_boxCoeff (hι : ∀ s, IsIdempotentElem (ιB s))
+theorem morphismDifferential_boxMorphism_eq_add (hι : ∀ s, IsIdempotentElem (ιB s))
     (hdι : ∀ s, dB (ιB s) = 0) (hdB : IsUngradedDGAlgebra dB)
     (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
@@ -739,22 +719,16 @@ theorem morphismDifferential_boxCoeff (hι : ∀ s, IsIdempotentElem (ιB s))
     (hg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0)
     (hH : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → H.coeff k = 0) :
     TypeDStructure.morphismDifferential (P.boxTypeD N hdB hP) (P'.boxTypeD N hdB hP')
-      (H.boxCoeff N) = f.boxCoeff N + g.boxCoeff N := by
+      (H.boxMorphism N) = f.boxMorphism N + g.boxMorphism N := by
   classical
-  have hfg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (f + g).coeff k = 0 := by
-    rcases hf with hN | ⟨K₁, h₁⟩
-    · exact Or.inl hN
-    rcases hg with hN | ⟨K₂, h₂⟩
-    · exact Or.inl hN
-    exact Or.inr ⟨max K₁ K₂, fun k hk => by rw [add_coeff, h₁ k (by omega), h₂ k (by omega),
-      add_zero]⟩
-  have hΦ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (H.toConeHom hι hdι).coeff k = 0 := by
-    rcases hH with hN | ⟨K, hK⟩
-    · exact Or.inl hN
-    refine Or.inr ⟨max K 1, fun k hk => MultilinearMap.ext fun a => ?_⟩
-    rw [toConeHom_coeff_apply, id_coeff_eq_zero P hι hdι (by omega), hK k (by omega)]
-    simp
-  have h := (H.toConeHom hι hdι).morphismDifferential_boxCoeff N hdB hP
+  have hfg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (f + g).coeff k = 0 :=
+    isBounded_or_of_forall N hf hg fun k h₁ h₂ => by rw [add_coeff, h₁, h₂, add_zero]
+  have hΦ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (H.toConeHom hι hdι).coeff k = 0 :=
+    isBounded_or_of_forall N (Or.inr ⟨1, fun k hk => Nat.one_le_iff_ne_zero.mp hk⟩) hH
+      fun k hk h => MultilinearMap.ext fun a => by
+        rw [toConeHom_coeff_apply, id_coeff_eq_zero P hι hdι hk, h]
+        simp
+  have h := (H.toConeHom hι hdι).morphismDifferential_boxMorphism_eq_zero N hdB hP
     ((f + g).cone_bound N hP hP' hfg) hΦ
   ext p q
   have hpq := congrFun (congrFun h p) (Sum.inr q.1, q.2)
@@ -763,10 +737,10 @@ theorem morphismDifferential_boxCoeff (hι : ∀ s, IsIdempotentElem (ιB s))
   simp only [Matrix.add_apply, Matrix.map_apply, Matrix.mul_apply, Matrix.zero_apply] at hpq
   rw [← (Equiv.sumProdDistrib Y Y' X).symm.sum_comp, Fintype.sum_sum_type] at hpq
   simp only [Equiv.sumProdDistrib_symm_apply_left, Equiv.sumProdDistrib_symm_apply_right,
-    boxCoeff_toConeHom_inl, boxCoeff_toConeHom_inr, boxCoeff_cone_inl_inr,
-    boxCoeff_cone_inr_inr, boxCoeff_id_apply, ite_mul, zero_mul, sum_ite_eq, mem_univ,
-    ite_true, Prod.mk.eta, idem_mul_boxCoeff] at hpq
-  rw [boxCoeff_add N f g hf hg, Matrix.add_apply] at hpq
+    boxMorphism_toConeHom_inl, boxMorphism_toConeHom_inr, boxCoeff_cone_inl_inr,
+    boxCoeff_cone_inr_inr, boxMorphism_id_apply, ite_mul, zero_mul, sum_ite_eq, mem_univ,
+    ite_true, Prod.mk.eta, TypeDAHom.idem_mul_boxMorphism] at hpq
+  rw [boxMorphism_add N f g hf hg, Matrix.add_apply] at hpq
   rw [TypeDStructure.morphismDifferential_apply, TypeDAStructure.boxTypeD_coeff,
     TypeDAStructure.boxTypeD_coeff]
   simp only [Matrix.add_apply, Matrix.map_apply, Matrix.mul_apply]
