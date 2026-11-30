@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 public import TauCeti.Analysis.Normed.Module.Dual.Basic
 public import TauCeti.Analysis.Normed.Module.Dual.Pi
+import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Exact robustness certificates for affine classifiers
@@ -71,15 +73,6 @@ theorem certifiedOn_ball_affine_iff {r : ℝ} (hr : 0 < r) :
   · refine fun h => certifiedOn_iff.2 fun y hy j hj => ?_
     have := (key j).1 ⟨by linarith [(h j hj).1], by linarith [(h j hj).2]⟩ y hy
     linarith
-
-/-- For a positive gap `g`, a radius `r` is at most `g / ‖ψ‖` in `ℝ≥0∞` exactly when
-`r * ‖ψ‖ ≤ g`. -/
-private theorem coe_le_ofReal_div_enorm_iff {E : Type*} [SeminormedAddGroup E] {g : ℝ}
-    (hg : 0 < g) (r : ℝ≥0) (ψ : E) :
-    (r : ℝ≥0∞) ≤ ENNReal.ofReal g / ‖ψ‖ₑ ↔ r * ‖ψ‖ ≤ g := by
-  rw [ENNReal.le_div_iff_mul_le (by simp [hg]) (by simp),
-    ENNReal.le_ofReal_iff_toReal_le (by finiteness) hg.le]
-  simp
 
 /-- **Certified radius of an affine classifier.** If the affine classifier `y ↦ (φ j y + b j)_j`
 predicts `i` at `x`, its certified radius there is the infimum over `j ≠ i` of the gap
@@ -151,18 +144,13 @@ theorem certifiedRadius_mulVec_add {x : η → ℝ}
   rw [affine_eq_rowCLM, certifiedRadius_affine (by simpa [rowCLM_apply] using hx)]
   simp [rowCLM_apply, ← ofReal_norm, norm_rowCLM_sub_rowCLM]
 
-/-- The inner product with the row `W j` is the `j`-th logit of `y ↦ W *ᵥ ofLp y`. -/
-private theorem innerSL_toLp_apply (W : Matrix ι η ℝ) (j : ι) (y : EuclideanSpace ℝ η) :
-    innerSL ℝ (toLp 2 (W j)) y = (W *ᵥ ofLp y) j := by
-  simp [mulVec, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-
 /-- The matrix classifier `y ↦ W *ᵥ ofLp y + b` on Euclidean space is the affine classifier of the
 inner products with the rows of `W`. -/
 private theorem affine_eq_innerSL (W : Matrix ι η ℝ) (b : ι → ℝ) :
     (fun y : EuclideanSpace ℝ η => W *ᵥ ofLp y + b) =
       fun y j => innerSL ℝ (toLp 2 (W j)) y + b j := by
   ext y j
-  simp [innerSL_toLp_apply]
+  simp [innerSL_toLp_row_apply]
 
 /-- The dual norm of a difference of rows of `W` on Euclidean space is the `ℓ²` norm of that
 difference. -/
@@ -179,7 +167,7 @@ theorem certifiedOn_ball_mulVec_ofLp_add_iff {x : EuclideanSpace ℝ η} {r : �
       ∀ j, j ≠ i → 0 < (W *ᵥ ofLp x + b) i - (W *ᵥ ofLp x + b) j ∧
         r * ‖toLp 2 (W i - W j)‖ ≤ (W *ᵥ ofLp x + b) i - (W *ᵥ ofLp x + b) j := by
   rw [affine_eq_innerSL, certifiedOn_ball_affine_iff hr]
-  simp [innerSL_toLp_apply, norm_innerSL_sub_innerSL]
+  simp [innerSL_toLp_row_apply, norm_innerSL_sub_innerSL]
 
 /-- **Certified radius of a matrix classifier in `ℓ²`.** If `y ↦ W *ᵥ ofLp y + b` predicts `i` at
 `x : EuclideanSpace ℝ η`, its certified radius for the Euclidean norm is the infimum over
@@ -189,9 +177,9 @@ theorem certifiedRadius_mulVec_ofLp_add {x : EuclideanSpace ℝ η}
     certifiedRadius (fun y : EuclideanSpace ℝ η => W *ᵥ ofLp y + b) x i =
       ⨅ (j) (_ : j ≠ i), ENNReal.ofReal ((W *ᵥ ofLp x + b) i - (W *ᵥ ofLp x + b) j) /
         ‖toLp 2 (W i - W j)‖ₑ := by
-  rw [affine_eq_innerSL, certifiedRadius_affine (by simpa [innerSL_toLp_apply] using hx)]
+  rw [affine_eq_innerSL, certifiedRadius_affine (by simpa [innerSL_toLp_row_apply] using hx)]
   simp only [← ofReal_norm, norm_innerSL_sub_innerSL]
-  simp [innerSL_toLp_apply]
+  simp [innerSL_toLp_row_apply]
 
 end Matrix
 
