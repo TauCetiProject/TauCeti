@@ -145,13 +145,14 @@ theorem isOfFinOrder_apply_of_compactSpace_of_totallyDisconnectedSpace
     [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G] (f : G →ₜ* A) (g : G) :
     IsOfFinOrder (f g) := by
   let χ : G →ₜ* Aˣ := ⟨(f : G →* A).toHomUnits, .of_coeHom_comp f.continuous⟩
-  obtain ⟨N, hN, hNker⟩ := χ.exists_mem_nhds_one_forall_le_ker
-  obtain ⟨U, hUN, hU, h1U⟩ := mem_nhds_iff.mp hN
-  obtain ⟨H, hH⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hU h1U
-  have : H.toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  have hg := hNker H.toSubgroup (hH.trans hUN) (H.toSubgroup.pow_index_mem g)
-  rw [MonoidHom.mem_ker, map_pow, Units.ext_iff, Units.val_pow_eq_pow_val] at hg
+  have hχ (x : G) : (χ x : A) = f x := MonoidHom.coe_toHomUnits _ x
+  have := χ.ker.quotient_finite_of_isOpen
+    χ.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
+  have : χ.ker.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have hg := χ.ker.pow_index_mem g
+  rw [MonoidHom.mem_ker, coe_toMonoidHom, MonoidHom.coe_ofClass, map_pow, Units.ext_iff,
+    Units.val_pow_eq_pow_val, Units.val_one, hχ] at hg
   exact isOfFinOrder_iff_pow_eq_one.2
-    ⟨H.toSubgroup.index, Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero, hg⟩
+    ⟨_, Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero, hg⟩
 
 end ContinuousMonoidHom
