@@ -215,8 +215,7 @@ private theorem pi0EquivZerothHomotopy_fibrationBoundary_powCover_fromPath
     HomotopyGroup.pi0EquivZerothHomotopy (TauCeti.TopCat.fibrationBoundary
         mem_serreFibrations_powCover e ((homotopyGroupEquivFundamentalGroupOfUnique
           (Option (Fin 0))).symm (FundamentalGroup.fromPath (.mk γ)))) =
-      .mk ⟨e * ZMod.toCircle (degree γ : ZMod n),
-        mul_toCircle_mem_preimage_powCover e _⟩ := by
+      .mk (powCoverFiberPointEquiv b e (degree γ)) := by
   rw [TauCeti.TopCat.fibrationBoundary_eq_fiberMonodromy, Equiv.apply_symm_apply]
   obtain ⟨r, hr⟩ := exp_surjective b
   obtain ⟨θ, hθ, hθ0⟩ := isCoveringMap_exp.exists_path_lifts γ.toContinuousMap r
@@ -230,7 +229,8 @@ private theorem pi0EquivZerothHomotopy_fibrationBoundary_powCover_fromPath
     rw [mul_pow, ← exp_natCast_mul, mul_div_cancel₀ _ hn, exp_sub, hθγ, hr, coe_fiber_pow,
       mul_div_cancel]
   refine TauCeti.HasHomotopyLiftingProperty.fiberMonodromy_mk _ γ hΓ (z := e) (by simp [Γ])
-    (w := ⟨_, mul_toCircle_mem_preimage_powCover e (degree γ)⟩) ?_
+    (w := powCoverFiberPointEquiv b e (degree γ))
+    (.trans ?_ (coe_powCoverFiberPointEquiv e _).symm)
   simp only [Γ, ContinuousMap.coe_mk, ZMod.toCircle_intCast_eq_circleExp,
     sub_eq_degree_mul γ θ.continuous hθγ]
   congr 2
@@ -249,7 +249,7 @@ theorem fibrationBoundary_powCover (e : (powCover n).fiber b) (g : FundamentalGr
   refine HomotopyGroup.pi0EquivZerothHomotopy.injective ?_
   rw [pi0EquivZerothHomotopy_powCoverFiberEquiv]
   exact (pi0EquivZerothHomotopy_fibrationBoundary_powCover_fromPath e γ).trans
-    (by rw [fundamentalGroupMulEquiv_fromPath, toAdd_ofAdd]; rfl)
+    (by rw [fundamentalGroupMulEquiv_fromPath, toAdd_ofAdd])
 
 /-- **The kernel of the boundary map of `z ↦ zⁿ` is `nℤ`.** A class of `π₁(S¹, b)` is sent to the
 component of the base point exactly when its degree is divisible by `n`. -/
