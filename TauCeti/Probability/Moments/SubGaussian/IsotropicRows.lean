@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Matrix.SingularValues
 public import TauCeti.Analysis.Normed.Module.CoveringNumber
 public import Mathlib.Analysis.Matrix.Hermitian
 public import Mathlib.Analysis.Matrix.MeasurableSpace
+import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.Probability.Moments.SubGaussian.Net
 
 /-!
@@ -145,14 +146,6 @@ private lemma gram_bad_subset_net {N : Finset (EuclideanSpace ℝ n)}
     simpa only [Matrix.l2_opNorm_toEuclideanCLM] using hb
   exact (not_lt_of_ge this) hω
 
-/-- With no rows or no columns, `Mᵀ * M - (card m) • 1` has norm zero. -/
-private lemma norm_transpose_mul_self_sub_smul_one_eq_zero (M : Matrix m n ℝ)
-    (h : IsEmpty m ∨ IsEmpty n) : ‖Mᵀ * M - (Fintype.card m : ℝ) • 1‖ = 0 := by
-  rcases h with h | h
-  · have hzero : Mᵀ * M = 0 := by ext i j; simp [Matrix.mul_apply]
-    simp [hzero, Fintype.card_eq_zero]
-  · rw [Subsingleton.elim (Mᵀ * M - (Fintype.card m : ℝ) • 1) 0, norm_zero]
-
 omit [IsProbabilityMeasure P] in
 /-- Concentration of the unnormalized Gram matrix of independent isotropic sub-Gaussian rows.
 The proxy `c` bounds every unit linear form; the two terms in the threshold give the usual
@@ -172,7 +165,8 @@ theorem measureReal_gram_sub_smul_one_gt_le
   -- With no rows or no columns the deviation vanishes; otherwise isotropy forces a positive
   -- proxy.
   by_cases hmn : IsEmpty m ∨ IsEmpty n
-  · simp only [norm_transpose_mul_self_sub_smul_one_eq_zero _ hmn, not_lt_of_ge (by positivity :
+  · simp only [Matrix.transpose_mul_self_eq_card_smul_one_of_isEmpty _ hmn, sub_self, norm_zero,
+      not_lt_of_ge (by positivity :
       0 ≤ 12288 * (c : ℝ) * (√(Fintype.card m) * (√(Fintype.card n) + t) +
         (√(Fintype.card n) + t) ^ 2)), Set.ofPred_false, measureReal_empty]
     positivity
