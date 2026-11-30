@@ -165,11 +165,7 @@ theorem IsOrbitNetIn.exists_lift [SMul M Y] {π : X → Y}
     (hπ : ∀ (g : M) (x : X), π (g • x) = g • π x) {V : SetRel Y Y}
     (hUV : ∀ x y, (x, y) ∈ U → (π x, π y) ∈ V) {t : Set Y} (h : IsOrbitNetIn F (π '' K) V t) :
     ∃ s ⊆ K, π '' s = t ∧ Set.InjOn π s ∧ IsOrbitNetIn F K U s := by
-  obtain ⟨s, hs, hbij⟩ := Set.exists_subset_bijOn (K ∩ π ⁻¹' t) π
-  have ht : π '' (K ∩ π ⁻¹' t) = t := by
-    rw [Set.image_inter_preimage, Set.inter_eq_right.2 h.1]
-  rw [ht] at hbij
-  have hsK : s ⊆ K := hs.trans Set.inter_subset_left
+  obtain ⟨s, hsK, hbij⟩ := Set.SurjOn.exists_bijOn_subset h.1
   refine ⟨s, hsK, hbij.image_eq, hbij.injOn, IsOrbitNetIn.of_image hπ hUV hsK hbij.injOn ?_⟩
   rwa [hbij.image_eq]
 
