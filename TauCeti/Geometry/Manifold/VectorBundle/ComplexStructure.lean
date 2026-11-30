@@ -13,6 +13,7 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Geometry.Manifold.Notation
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # Smoothness of the complex bundle of a complex structure
@@ -220,16 +221,6 @@ variable (hJ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
 
 include hJ in
 /-- If `J` is a `C^n` section of the endomorphism bundle of `V`, then the identity of the fibres,
-from the total space of `J.Fiber` to that of `V`, is `C^n`. -/
-theorem contMDiff_totalSpace_fiberEquiv :
-    ContMDiff (IB.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
-      (fun p : TotalSpace G J.Fiber ↦ TotalSpace.mk' F p.proj (J.fiberEquiv p.proj p.snd)) :=
-  fun p₀ ↦ contMDiffWithinAt_univ.1 (by
-    simpa using
-      J.contMDiffWithinAt_totalSpace_fiberEquiv G (s := univ) (hJ p₀.proj).contMDiffWithinAt)
-
-include hJ in
-/-- If `J` is a `C^n` section of the endomorphism bundle of `V`, then the identity of the fibres,
 from the total space of `V` to that of `J.Fiber`, is `C^n`. -/
 theorem contMDiff_totalSpace_fiberEquiv_symm :
     ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, G)) n
@@ -243,29 +234,36 @@ theorem contMDiff_totalSpace_fiberEquiv_symm :
 a `C^n` diffeomorphism from the total space of `J.Fiber` to that of `V`, whose underlying
 homeomorphism is `J.totalSpaceHomeomorph G`. -/
 def totalSpaceDiffeomorph :
-    TotalSpace G J.Fiber ≃ₘ^n⟮IB.prod 𝓘(ℝ, G), IB.prod 𝓘(ℝ, F)⟯ TotalSpace F V where
-  toEquiv := (J.totalSpaceHomeomorph G).toEquiv
-  contMDiff_toFun := by
-    convert J.contMDiff_totalSpace_fiberEquiv G hJ using 1
-    exact funext (J.totalSpaceHomeomorph_apply G)
-  contMDiff_invFun := by
-    convert J.contMDiff_totalSpace_fiberEquiv_symm G hJ using 1
-    exact funext (J.totalSpaceHomeomorph_symm_apply G)
-
-@[simp]
-theorem toHomeomorph_totalSpaceDiffeomorph :
-    (J.totalSpaceDiffeomorph G hJ).toHomeomorph = J.totalSpaceHomeomorph G :=
-  Homeomorph.ext fun _ ↦ rfl
+    TotalSpace G J.Fiber ≃ₘ^n⟮IB.prod 𝓘(ℝ, G), IB.prod 𝓘(ℝ, F)⟯ TotalSpace F V :=
+  letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+  (bundleDiffeomorph (fun b ↦ (J.fiberEquiv b).symm)
+    (J.contMDiff_totalSpace_fiberEquiv_symm G hJ)).symm
 
 @[simp]
 theorem totalSpaceDiffeomorph_apply (p : TotalSpace G J.Fiber) :
     J.totalSpaceDiffeomorph G hJ p = ⟨p.proj, J.fiberEquiv p.proj p.snd⟩ :=
-  J.totalSpaceHomeomorph_apply G p
+  letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+  bundleDiffeomorph_symm_apply _ _ p
 
 @[simp]
 theorem totalSpaceDiffeomorph_symm_apply (p : TotalSpace F V) :
     (J.totalSpaceDiffeomorph G hJ).symm p = ⟨p.proj, (J.fiberEquiv p.proj).symm p.snd⟩ :=
-  J.totalSpaceHomeomorph_symm_apply G p
+  letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+  bundleDiffeomorph_apply _ _ p
+
+@[simp]
+theorem toHomeomorph_totalSpaceDiffeomorph :
+    (J.totalSpaceDiffeomorph G hJ).toHomeomorph = J.totalSpaceHomeomorph G :=
+  Homeomorph.ext fun p ↦
+    (J.totalSpaceDiffeomorph_apply G hJ p).trans (J.totalSpaceHomeomorph_apply G p).symm
+
+include hJ in
+/-- If `J` is a `C^n` section of the endomorphism bundle of `V`, then the identity of the fibres,
+from the total space of `J.Fiber` to that of `V`, is `C^n`. -/
+theorem contMDiff_totalSpace_fiberEquiv :
+    ContMDiff (IB.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
+      (fun p : TotalSpace G J.Fiber ↦ TotalSpace.mk' F p.proj (J.fiberEquiv p.proj p.snd)) :=
+  (J.totalSpaceDiffeomorph G hJ).contMDiff.congr fun p ↦ (J.totalSpaceDiffeomorph_apply G hJ p).symm
 
 include hJ in
 /-- If `J` is a `C^n` section of the endomorphism bundle of `V`, then a `C^n` section of `J.Fiber`
