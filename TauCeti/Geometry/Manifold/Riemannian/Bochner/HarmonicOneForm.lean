@@ -32,6 +32,41 @@ public section
 open Bundle Filter Manifold MeasureTheory Set
 open scoped ContDiff Manifold Topology RealInnerProductSpace
 
+namespace TauCeti.Manifold
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- **Pointwise Bochner vanishing.** If a smooth function is harmonic near an interior point `x`,
+the squared norm of its gradient has a local maximum at `x`, and the Ricci tensor at `x` is
+positive on nonzero vectors, then its gradient vanishes at `x`. -/
+theorem mgradient_eq_zero_of_isLocalMax_of_ricciTensor_pos {f : M → ℝ} {x : M}
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hx : I.IsInteriorPoint x)
+    (hΔ : laplaceBeltrami I f =ᶠ[𝓝 x] 0)
+    (hmax : IsLocalMax (fun y ↦ ‖mgradient I f y‖ ^ 2) x)
+    (hRic : ∀ v : TangentSpace I x, v ≠ 0 →
+      0 < (CovariantDerivative.leviCivitaConnection I M).ricciTensor x v v) :
+    mgradient I f x = 0 := by
+  have hs : ContMDiff I 𝓘(ℝ) ∞ (fun y ↦ ‖mgradient I f y‖ ^ 2) := by
+    have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
+    exact contMDiff_norm_sq_mgradient (n := ∞) (hf.of_le (by simp))
+  have hle := laplaceBeltrami_nonpos_of_isLocalMax ((hs.of_le (by simp)).contMDiffAt) hx hmax
+  have hderiv : mvfderiv I (laplaceBeltrami I f) x = 0 := by
+    rw [hΔ.mvfderiv_eq]
+    exact mvfderiv_const (c := 0)
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  have hb := laplaceBeltrami_norm_sq_mgradient hf x b
+  by_contra hn
+  have hpos := hRic _ hn
+  rw [hderiv, zero_apply] at hb
+  have hnon : 0 ≤ ∑ i, ∑ j, (hessian I f x (b i) (b j)) ^ 2 := by positivity
+  linarith only [hle, hb, hpos, hnon]
+
+end TauCeti.Manifold
+
 namespace TauCeti.SmoothForm
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -58,32 +93,18 @@ theorem eq_zero_of_closed_coclosed_of_ricciTensor_pos [I.Boundaryless] [CompactS
       (a.isSmoothForm.of_le h0).continuous_norm_metricDual
     obtain ⟨x, -, hx⟩ := isCompact_univ.exists_isMaxOn univ_nonempty hc.continuousOn
     obtain ⟨g, U, hxU, hp, hΔ⟩ := exists_local_harmonic_primitive o hkl a ha hδ x
-    let s : M → ℝ := fun y ↦ ‖Manifold.mgradient I g y‖ ^ 2
     have hv : Manifold.mgradient I g x = α.metricDual x := (hp.metricDual_eq_mgradient hxU).symm
-    have hmax : IsLocalMax s x := by
+    have hmax : IsLocalMax (fun y ↦ ‖Manifold.mgradient I g y‖ ^ 2) x := by
       filter_upwards [hp.isOpen.mem_nhds hxU] with y hy
       have hyx : ‖Manifold.mgradient I g y‖ ≤ ‖Manifold.mgradient I g x‖ := by
         rw [← hp.metricDual_eq_mgradient hy, hv]
         exact hx (mem_univ y)
       exact pow_le_pow_left₀ (norm_nonneg _) hyx 2
-    have hs : ContMDiff I 𝓘(ℝ) ∞ s := by
-      have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
-      exact Manifold.contMDiff_norm_sq_mgradient (n := ∞) (g.contMDiff.of_le (by simp))
-    have hle := Manifold.laplaceBeltrami_nonpos_of_isLocalMax
-      ((hs.of_le (by simp)).contMDiffAt) BoundarylessManifold.isInteriorPoint hmax
-    have hΔ' : Manifold.laplaceBeltrami I g =ᶠ[𝓝 x] (0 : M → ℝ) :=
-      Filter.eventually_of_mem (hp.isOpen.mem_nhds hxU) hΔ
-    have hderiv : mvfderiv I (Manifold.laplaceBeltrami I g) x = 0 := by
-      rw [hΔ'.mvfderiv_eq]
-      exact mvfderiv_const (c := 0)
-    let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-    have hb := Manifold.laplaceBeltrami_norm_sq_mgradient g.contMDiff x b
     have hz : α.metricDual x = 0 := by
-      by_contra hn
-      have hpos := hRic x _ hn
-      rw [hderiv, zero_apply, hv] at hb
-      have hnon : 0 ≤ ∑ i, ∑ j, (Manifold.hessian I g x (b i) (b j)) ^ 2 := by positivity
-      linarith only [hle, hb, hpos, hnon]
+      rw [← hv]
+      exact Manifold.mgradient_eq_zero_of_isLocalMax_of_ricciTensor_pos g.contMDiff
+        BoundarylessManifold.isInteriorPoint
+        (Filter.eventually_of_mem (hp.isOpen.mem_nhds hxU) hΔ) hmax (hRic x)
     apply Subtype.ext
     funext y
     apply (RoughForm.metricDual_eq_zero_iff (α := α)).1
@@ -136,22 +157,15 @@ theorem subsingleton_deRhamCohomology_one_of_ricciTensor_pos
   have hproj : ContMDiff I I (∞ + 1) proj := OrientationCover.contMDiff_proj
   have hinv (x : OrientationCover I M) : (mfderiv I I proj x).IsInvertible :=
     (OrientationCover.isLocalDiffeomorph_proj (n := 1)).isInvertible_mfderiv one_ne_zero x
-  let g := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
-  let coverMetric := g.pullback proj hproj fun x ↦ (hinv x).injective
   let : RiemannianBundle (fun x : OrientationCover I M ↦ TangentSpace I x) :=
-    ⟨coverMetric.toRiemannianMetric⟩
-  have hg : (⟨g.toRiemannianMetric⟩ : RiemannianBundle (fun x : M ↦ TangentSpace I x)) =
-      ‹RiemannianBundle (fun x : M ↦ TangentSpace I x)› :=
-    congrArg RiemannianBundle.mk
-      (ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle
-        (IB := I) (n := ∞) (F := E))
-  have hIso : IsLocalRiemannianIsometry I I proj :=
-    hg ▸ g.isLocalRiemannianIsometry_pullback_of_isInvertible hproj hinv
+    ⟨((ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E)
+      (V := fun x : M ↦ TangentSpace I x)).pullback proj hproj
+        fun x ↦ (hinv x).injective).toRiemannianMetric⟩
   have hRic' (x : OrientationCover I M) (v : TangentSpace I x) (hv : v ≠ 0) :
       0 < (CovariantDerivative.leviCivitaConnection I
         (OrientationCover I M)).ricciTensor x v v := by
-    rw [← hIso.ricciTensor_mfderiv]
+    rw [ContMDiffRiemannianMetric.ricciTensor_pullback_ofIsContMDiffRiemannianBundle_of_isInvertible
+      hproj hinv]
     exact hRic (proj x) _ (fun h ↦ hv ((hinv x).injective (h.trans (map_zero _).symm)))
   let : Subsingleton (deRhamCohomology I (OrientationCover I M) 1) :=
     subsingleton_deRhamCohomology_one_of_ricciTensor_pos_of_orientation I
