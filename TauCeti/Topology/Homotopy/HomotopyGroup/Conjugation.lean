@@ -557,11 +557,14 @@ namespace Path
 variable {X : Type*} [TopologicalSpace X] {x y z : X}
 
 /-- The segment of `I` from `a` to `b`. -/
-private def segI (a b : I) : Path a b :=
-  (⟨ContinuousMap.id I, rfl, rfl⟩ : Path (0 : I) 1).subpath a b
+private def segI (a b : I) : Path a b where
+  toFun := Set.Icc.convexComb a b
+  continuous_toFun := by fun_prop
+  source' := Set.Icc.convexComb_zero a b
+  target' := Set.Icc.convexComb_one a b
 
-private theorem coe_segI_apply (a b u : I) : ((segI a b u : I) : ℝ) = (1 - u) * a + u * b :=
-  (rfl)
+private theorem coe_segI_apply (a b u : I) : ((segI a b u : I) : ℝ) = (1 - u) * a + u * b := by
+  rw [segI, Path.coe_mk_mk, Set.Icc.coe_convexComb]
 
 /-- The reparametrization of `I` carrying `(p ⬝ q)⁻¹ ⬝ (ℓ ⬝ (p ⬝ q))` to
 `q⁻¹ ⬝ ((p⁻¹ ⬝ (ℓ ⬝ p)) ⬝ q)`: it is piecewise linear, and sends the five pieces of the second loop,
