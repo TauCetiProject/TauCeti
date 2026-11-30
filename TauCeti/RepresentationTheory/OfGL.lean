@@ -73,6 +73,16 @@ theorem toLinearEquivHom_apply (ρ : Representation k G V) (g : G) (x : V) :
     ρ.toLinearEquivHom g x = ρ g x :=
   (rfl)
 
+@[simp]
+theorem toLinearEquivHom_symm_apply (ρ : Representation k G V) (g : G) (x : V) :
+    (ρ.toLinearEquivHom g).symm x = ρ g⁻¹ x :=
+  (rfl)
+
+@[simp]
+theorem toLinearEquivHom_toLinearMap (ρ : Representation k G V) (g : G) :
+    (ρ.toLinearEquivHom g : V →ₗ[k] V) = ρ g :=
+  (rfl)
+
 end ToLinearEquivHom
 
 end Representation

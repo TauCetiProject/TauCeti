@@ -32,7 +32,8 @@ among all homomorphisms to `PGL` extending the class of `A` on `N`.
 
 * `TauCeti.inertiaToPGL_apply_of_intertwines`: its value is the class of any operator
   implementing conjugation.
-* `TauCeti.inertiaToPGL_apply_coe`: on `N` it is the class of the action of `N`.
+* `TauCeti.inertiaToPGL_inclusion`, `TauCeti.inertiaToPGL_comp_inclusion`: on `N` it is the
+  class of the action of `N`.
 * `TauCeti.inertiaToPGL_mul_mul_inv`: it implements conjugation on the classes of `N`.
 * `TauCeti.eq_inertiaToPGL`: uniqueness among extensions whose values implement conjugation.
 
@@ -104,11 +105,18 @@ theorem inertiaToPGL_apply_of_intertwines (g : inertia A) (T : A ≃ₗ[k] A)
 
 /-- On `N` the canonical projective extension is the class of the action of `N`. -/
 @[simp]
-theorem inertiaToPGL_apply_coe (n : N) :
-    inertiaToPGL A hScalar b ⟨n, le_inertia A n.property⟩ =
+theorem inertiaToPGL_inclusion (n : N) :
+    inertiaToPGL A hScalar b (Subgroup.inclusion (le_inertia A) n) =
       Matrix.ProjGenLinGroup.mk (b.toGL (toLinearEquivHom A.ρ n)) :=
   inertiaToPGL_apply_of_intertwines A hScalar b _ _ fun m x ↦ by
     simpa using Representation.apply_conjNormal_coe A.ρ n m x
+
+/-- The restriction of the canonical projective extension to `N` is the class of the action of
+`N`. -/
+theorem inertiaToPGL_comp_inclusion :
+    (inertiaToPGL A hScalar b).comp (Subgroup.inclusion (le_inertia A)) =
+      Matrix.ProjGenLinGroup.mk.comp (b.toGL.toMonoidHom.comp (toLinearEquivHom A.ρ)) :=
+  MonoidHom.ext (inertiaToPGL_inclusion A hScalar b)
 
 /-- The canonical projective extension implements the conjugation action of the inertia group
 on the classes of the operators of `N`. -/
