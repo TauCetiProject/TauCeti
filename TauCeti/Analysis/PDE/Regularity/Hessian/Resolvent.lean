@@ -158,8 +158,8 @@ theorem heatResolventKernel_convolution_smul_valueL_sub_laplacianL_ae_eq (hp_top
       (Lp.coeFn_smul μ (valueL 2 w)).filter_mono Measure.ae_le_ae_restrict_coe_opens_top]
       with x h₁ h₂ h₃ h₄
     simp only [_root_.sub_apply, _root_.smul_apply, ContinuousLinearMap.comp_apply] at h₃ h₄ ⊢
-    rw [h₁, Pi.sub_apply, h₂, Pi.smul_apply, coeFn_castLpₗᵢ, coeFn_castLpₗᵢ, h₃, Pi.sub_apply, h₄,
-      Pi.smul_apply, valueL_apply, valueL_apply]
+    simp only [h₁, h₂, h₃, h₄, F, G, Pi.sub_apply, Pi.smul_apply, coeFn_castLpₗᵢ]
+    rw [valueL_apply, valueL_apply]
   rw [← convolution_congr (ContinuousLinearMap.lsmul ℝ ℝ) (EventuallyEq.refl _ _) hFG]
   refine (convolutionLp_ae_eq_convolution_coeFn hp_top (integrable_heatResolventKernel hμ)
     _).symm.trans ?_
