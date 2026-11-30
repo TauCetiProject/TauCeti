@@ -91,7 +91,6 @@ any orientations of the torus `T² = S¹ × S¹` and of `S²`, nonzero coefficie
 although `c_* ∘ c_! = deg c • id` (`TauCeti.HomologicalOrientation.map_shriek_eq_degree_smul`). -/
 theorem exists_shriek_singularHomologyMap_ne_degree_smul_torus (L : ModuleCat.{0} ℤ)
     [Nontrivial L]
-    (hT : finrank ℝ (EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)) = 2 := by simp)
     (oT : HomologicalOrientation (sphere (0 : EuclideanSpace ℝ (Fin (1 + 1))) 1 ×
       sphere (0 : EuclideanSpace ℝ (Fin (1 + 1))) 1)
       (EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1)) 2)
@@ -99,13 +98,13 @@ theorem exists_shriek_singularHomologyMap_ne_degree_smul_torus (L : ModuleCat.{0
       (EuclideanSpace ℝ (Fin 2)) 2)
     (c : C(sphere (0 : EuclideanSpace ℝ (Fin (1 + 1))) 1 ×
       sphere (0 : EuclideanSpace ℝ (Fin (1 + 1))) 1, sphere (0 : EuclideanSpace ℝ (Fin (2 + 1))) 1))
-    (hc : oT.degree oS hT c = 1 ∨ oT.degree oS hT c = -1) :
+    (hc : oT.degree oS (by simp) c = 1 ∨ oT.degree oS (by simp) c = -1) :
     ∃ y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj L).obj
         (TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (1 + 1))) 1 ×
       sphere (0 : EuclideanSpace ℝ (Fin (1 + 1))) 1)),
-      oT.shriek hT oS finrank_euclideanSpace_fin L c (rfl : 1 + 1 = 2) (rfl : 1 + 1 = 2)
+      oT.shriek (by simp) oS finrank_euclideanSpace_fin L c (rfl : 1 + 1 = 2) (rfl : 1 + 1 = 2)
         ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj L).map (TopCat.ofHom c)).hom y) ≠
-        oT.degree oS hT c • y := by
+        oT.degree oS (by simp) c • y := by
   have : Nonempty (sphere (0 : EuclideanSpace ℝ (Fin (1 + 1))) 1) :=
     ⟨⟨EuclideanSpace.single 0 1, by simp⟩⟩
   have : Nontrivial (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj L).obj
@@ -119,7 +118,7 @@ theorem exists_shriek_singularHomologyMap_ne_degree_smul_torus (L : ModuleCat.{0
     (TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (1 + 1))) 1 ×
       sphere (0 : EuclideanSpace ℝ (Fin (1 + 1))) 1)))
   refine ⟨y, ?_⟩
-  rw [shriek_singularHomologyMap_eq_zero_sphere oT hT oS L c (rfl : 1 + 1 = 2) one_ne_zero
+  rw [shriek_singularHomologyMap_eq_zero_sphere oT (by simp) oS L c (rfl : 1 + 1 = 2) one_ne_zero
     (by norm_num) y]
   rcases hc with hc | hc <;> simp [hc, hy.symm, hy]
 
