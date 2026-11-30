@@ -13,8 +13,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Weingarten.Basic
 # The boundary of a regular domain as an immersed hypersurface
 
 Let `j : M → N` be a local Riemannian isometry from a Riemannian manifold with boundary `M`,
-modelled on `𝓡∂ (n + 1)`, into a Riemannian manifold `N` of dimension `n + 1`, and let
-`ρ : N → ℝ` be such that `ρ ∘ j` is a boundary defining function of `M` near `q ∈ ∂M`. Write
+modelled on `𝓡∂ (n + 1)`, into a Riemannian manifold `N` (which then has dimension `n + 1`), and
+let `ρ : N → ℝ` be such that `ρ ∘ j` is a boundary defining function of `M` near `q ∈ ∂M`. Write
 `ι : ∂M → M` for the inclusion of the boundary, `g = j ∘ ι : ∂M → N`, `ν_in` for the inward unit
 normal of `M`, `II` for the second fundamental form of the boundary, `S_q` for its Weingarten map
 and `H` for its mean curvature. The immersion geometry of `g`, for the Levi-Civita connection of
@@ -103,13 +103,13 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M]
   {j : M → N} {ρ : N → ℝ} {U : Set M} {q : (𝓡∂ (n + 1)).boundary M}
 
 /-- **The second fundamental form of the boundary as an immersed hypersurface.** If `j : M → N`
-is a local Riemannian isometry into a manifold of dimension `n + 1` and `ρ ∘ j` is a boundary
-defining function near `q ∈ ∂M`, then the second fundamental form of `j ∘ ι : ∂M → N` for the
-Levi-Civita connection of `N` is `B_q(u, w) = II_q(u, w) dj(ν_in)`. -/
+is a local Riemannian isometry, `ρ` is `C²` at `j q` and `ρ ∘ j` is a boundary defining function
+of `M` near `q ∈ ∂M`, then the second fundamental form of `j ∘ ι : ∂M → N` for the Levi-Civita
+connection of `N` is `B_q(u, w) = II_q(u, w) dj(ν_in)`. -/
 theorem IsBoundaryDefiningFunctionOn.immersionSecondFundamentalFormAt_comp_subtypeVal
     (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
     (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
-    (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q)) (hF : finrank ℝ F = n + 1)
+    (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q))
     (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
     haveI := isManifold_boundary (n := n) (k := 2) M
     immersionSecondFundamentalFormAt (leviCivitaConnection J N)
@@ -127,6 +127,9 @@ theorem IsBoundaryDefiningFunctionOn.immersionSecondFundamentalFormAt_comp_subty
     rw [mfderiv_comp_subtypeVal_boundary hj1, mfderiv_comp_subtypeVal_boundary hj1] at h
     exact injective_mfderiv_subtypeVal_boundary q
       ((hj.isInvertible_mfderiv q).injective h)
+  have hF : finrank ℝ F = n + 1 := by
+    rw [← finrank_euclideanSpace_fin (𝕜 := ℝ) (n := n + 1)]
+    exact (hj.isInvertible_mfderiv q).choose.toLinearEquiv.finrank_eq.symm
   have hline := finrank_orthogonalNormalSpace_eq_one hinj (by simp [hF])
   have hlevel : ∀ᶠ y in 𝓝 q, ρ ((j ∘ Subtype.val) y) = ρ ((j ∘ Subtype.val) q) := by
     have hU : ∀ᶠ y : (𝓡∂ (n + 1)).boundary M in 𝓝 q, (y : M) ∈ U :=
@@ -153,7 +156,7 @@ theorem IsBoundaryDefiningFunctionOn.inner_immersionShapeOperatorAt_comp_subtype
       TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) y)]
     (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
     (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
-    (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q)) (hF : finrank ℝ F = n + 1)
+    (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q))
     (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
     haveI := isManifold_boundary (n := n) (k := 2) M
     ⟪immersionShapeOperatorAt (leviCivitaConnection J N)
@@ -162,7 +165,7 @@ theorem IsBoundaryDefiningFunctionOn.inner_immersionShapeOperatorAt_comp_subtype
       boundarySecondFundamentalForm q u w := by
   have := isManifold_boundary (n := n) (k := 2) M
   rw [inner_immersionShapeOperatorAt,
-    hρU.immersionSecondFundamentalFormAt_comp_subtypeVal hj hqU hρ hF, real_inner_smul_left,
+    hρU.immersionSecondFundamentalFormAt_comp_subtypeVal hj hqU hρ, real_inner_smul_left,
     hj.inner_mfderiv, real_inner_self_eq_norm_sq, norm_inwardUnitNormal, one_pow, mul_one]
 
 /-- **The shape operator of the boundary is its Weingarten map.** In the setting of
@@ -174,7 +177,7 @@ theorem IsBoundaryDefiningFunctionOn.immersionShapeOperatorAt_comp_subtypeVal
       TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) y)]
     (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
     (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
-    (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q)) (hF : finrank ℝ F = n + 1)
+    (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q))
     (hh : ∀ u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q,
       ⟪u, w⟫_ℝ = boundaryInducedForm q u w) :
     haveI := isManifold_boundary (n := n) (k := 2) M
@@ -184,7 +187,7 @@ theorem IsBoundaryDefiningFunctionOn.immersionShapeOperatorAt_comp_subtypeVal
       boundaryWeingarten q := by
   have := isManifold_boundary (n := n) (k := 2) M
   refine (eq_boundaryWeingarten_iff q _).2 fun u w ↦ ?_
-  rw [← hh, hρU.inner_immersionShapeOperatorAt_comp_subtypeVal hj hqU hρ hF]
+  rw [← hh, hρU.inner_immersionShapeOperatorAt_comp_subtypeVal hj hqU hρ]
 
 /-- **The mean curvature vector of the boundary as an immersed hypersurface.** In the setting of
 `TauCeti.IsBoundaryDefiningFunctionOn.immersionSecondFundamentalFormAt_comp_subtypeVal`, if the
@@ -195,7 +198,7 @@ theorem IsBoundaryDefiningFunctionOn.immersionMeanCurvatureVector_comp_subtypeVa
       TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) y)]
     (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
     (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
-    (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q)) (hF : finrank ℝ F = n + 1)
+    (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q))
     (hh : ∀ u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q,
       ⟪u, w⟫_ℝ = boundaryInducedForm q u w) :
     haveI := isManifold_boundary (n := n) (k := 2) M
@@ -212,7 +215,7 @@ theorem IsBoundaryDefiningFunctionOn.immersionMeanCurvatureVector_comp_subtypeVa
     rw [← hh]
     exact orthonormal_iff_ite.1 b.orthonormal i k
   rw [immersionMeanCurvatureVector_eq_sum b]
-  simp_rw [hρU.immersionSecondFundamentalFormAt_comp_subtypeVal hj hqU hρ hF]
+  simp_rw [hρU.immersionSecondFundamentalFormAt_comp_subtypeVal hj hqU hρ]
   rw [← Finset.sum_smul, sum_boundarySecondFundamentalForm_eq_mul_boundaryMeanCurvature q b hb,
     smul_smul, finrank_euclideanSpace_fin]
   rcases eq_or_ne n 0 with rfl | hn
@@ -263,7 +266,7 @@ theorem immersionSecondFundamentalFormAt_scalarRegularSublevel
   rw [IsBoundaryDefiningFunctionOn.immersionSecondFundamentalFormAt_comp_subtypeVal
     (ρ := fun y ↦ a - f y) (isBoundaryDefiningFunctionOn_scalarRegularSublevel hf hreg hn)
     (isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel hf hreg hn) (mem_univ _)
-    (contMDiffAt_const.sub hfx) hn, mfderiv_inwardUnitNormal_scalarRegularSublevel hf hreg hn]
+    (contMDiffAt_const.sub hfx), mfderiv_inwardUnitNormal_scalarRegularSublevel hf hreg hn]
 
 end Sublevel
 
