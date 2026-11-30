@@ -41,6 +41,11 @@ so this is the interface through which essentiality is both proved and used. -/
 theorem isEssential_iff {a : α} : IsEssential a ↔ ∀ b : α, a ⊓ b = ⊥ → b = ⊥ :=
   (Iff.rfl)
 
+/-- An element disjoint from an essential element is the bottom. -/
+theorem IsEssential.eq_bot_of_disjoint {a b : α} (ha : IsEssential a) (h : Disjoint a b) :
+    b = ⊥ :=
+  ha b (disjoint_iff.mp h)
+
 /-- The top element is essential. -/
 @[simp]
 theorem isEssential_top [OrderTop α] : IsEssential (⊤ : α) := by
