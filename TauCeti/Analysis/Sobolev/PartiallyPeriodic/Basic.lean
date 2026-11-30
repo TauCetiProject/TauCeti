@@ -5,19 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.Analysis.Sobolev.WeakDeriv.MultiIndex
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
-public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # Mixed Sobolev norms on partially periodic domains
 
-A family of weak partial derivatives is defined on the whole Euclidean covering space.
-Integrating the squared derivatives over a measurable fundamental domain gives the mixed
-Sobolev norm of a periodic function. The derivative condition across the boundary of that
-domain is part of the definition.
+A family of weak partial derivatives (`TauCeti.IsWeakDerivFamily`) is taken on the whole
+Euclidean covering space. Integrating the squared derivatives over a measurable fundamental
+domain gives the mixed Sobolev norm of a periodic function. The derivative condition across the
+boundary of that domain is part of the definition.
 -/
 
 public section
@@ -29,73 +28,18 @@ namespace TauCeti.PartiallyPeriodicSobolev
 
 variable {n : ℕ}
 
-/-- Iterated weak partial derivatives on the Euclidean cover, indexed by multi-indices. -/
-@[expose] def IsWeakDerivFamily (k : ℕ) (u : EuclideanSpace ℝ (Fin n) → ℝ)
-    (g : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
-  g 0 = u ∧ ∀ (α : Fin n → ℕ) (i : Fin n), ∑ j, α j < k →
-    HasWeakLineDerivOn volume ⊤ (g α) (g (α + Pi.single i 1)) (EuclideanSpace.single i 1)
-
-/-- A weak derivative family at order `k` is also a family at every smaller order. -/
-theorem IsWeakDerivFamily.mono {k l : ℕ} {u : EuclideanSpace ℝ (Fin n) → ℝ}
-    {g : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ}
-    (hg : IsWeakDerivFamily k u g) (hl : l ≤ k) : IsWeakDerivFamily l u g :=
-  ⟨hg.1, fun α i hα ↦ hg.2 α i (hα.trans_le hl)⟩
-
-/-- A first-order family consists of the function and its weak derivatives in each coordinate. -/
-theorem isWeakDerivFamily_one_iff {u : EuclideanSpace ℝ (Fin n) → ℝ}
-    {g : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ} :
-    IsWeakDerivFamily 1 u g ↔ g 0 = u ∧
-      ∀ i : Fin n, HasWeakLineDerivOn volume ⊤ u (g (Pi.single i 1))
-        (EuclideanSpace.single i 1) := by
-  constructor
-  · intro hg
-    refine ⟨hg.1, fun i ↦ ?_⟩
-    simpa only [zero_add, hg.1] using hg.2 0 i (by simp)
-  · rintro ⟨hg, hd⟩
-    refine ⟨hg, fun α i hα ↦ ?_⟩
-    have hsum : ∑ j, α j = 0 := Nat.eq_zero_of_le_zero (Nat.lt_succ_iff.mp hα)
-    have hz : α = 0 := funext ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ Nat.zero_le _).mp
-      hsum · (Finset.mem_univ _))
-    simpa only [hz, zero_add, hg] using hd i
-
-/-- Two iterated weak derivative families agree almost everywhere through the prescribed order. -/
-theorem IsWeakDerivFamily.ae_eq {k : ℕ} {u : EuclideanSpace ℝ (Fin n) → ℝ}
-    {g h : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ}
-    (hg : IsWeakDerivFamily k u g) (hh : IsWeakDerivFamily k u h)
-    (α : Fin n → ℕ) (hα : ∑ i, α i ≤ k) : g α =ᵐ[volume] h α := by
-  classical
-  by_cases hzero : α = 0
-  · subst α
-    rw [hg.1, hh.1]
-  · obtain ⟨i, hi⟩ : ∃ i, α i ≠ 0 := by
-      by_contra! he
-      exact hzero (funext he)
-    let β := Function.update α i (α i - 1)
-    have hsplit : α = β + Pi.single i 1 := by
-      funext j
-      by_cases hj : j = i
-      · subst j
-        simp [β, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hi)]
-      · simp [β, Function.update_of_ne hj, Pi.single_eq_of_ne hj]
-    have hweight : (∑ j, α j) = (∑ j, β j) + 1 := by
-      conv_lhs => rw [hsplit]
-      simp [Finset.sum_add_distrib]
-    have hβ : ∑ j, β j < k := by omega
-    have hab := hg.ae_eq hh β hβ.le
-    have hab' : g β =ᵐ[volume.restrict (⊤ : Opens (EuclideanSpace ℝ (Fin n)))] h β := by
-      simpa using hab
-    rw [hsplit]
-    simpa using ((hg.2 β i hβ).congr_ae hab').ae_eq (hh.2 β i hβ)
-termination_by ∑ i, α i
-decreasing_by
-  change (∑ j, β j) < (∑ j, α j)
-  omega
-
 /-- The sum of squared `L²` norms of the derivatives over the chosen set. -/
-@[expose] noncomputable def derivativeFamilyNormSq (F : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ)
+noncomputable def derivativeFamilyNormSq (F : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ)
     (g : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ) : ℝ≥0∞ :=
   ∑ m ∈ Finset.range (k + 1), ∑ α ∈ Finset.Nat.antidiagonalTuple n m,
     ∫⁻ x in F, ‖g α x‖ₑ ^ 2
+
+/-- Unfolds `derivativeFamilyNormSq` into its sum of integrals. -/
+theorem derivativeFamilyNormSq_def (F : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ)
+    (g : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ) :
+    derivativeFamilyNormSq F k g = ∑ m ∈ Finset.range (k + 1),
+      ∑ α ∈ Finset.Nat.antidiagonalTuple n m, ∫⁻ x in F, ‖g α x‖ₑ ^ 2 :=
+  (rfl)
 
 /-- The squared mixed Sobolev norm over `F`. It is infinite if there is no family of weak
 derivatives through order `k` on the whole cover. -/
@@ -105,7 +49,7 @@ noncomputable def sobolevNormSq (F : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ)
     derivativeFamilyNormSq F k g
 
 /-- Each weak derivative family computes the same mixed Sobolev norm. -/
-theorem IsWeakDerivFamily.sobolevNormSq_eq {F : Set (EuclideanSpace ℝ (Fin n))}
+theorem _root_.TauCeti.IsWeakDerivFamily.sobolevNormSq_eq {F : Set (EuclideanSpace ℝ (Fin n))}
     {k : ℕ} {u : EuclideanSpace ℝ (Fin n) → ℝ}
     {g : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ} (hg : IsWeakDerivFamily k u g) :
     sobolevNormSq F k u = derivativeFamilyNormSq F k g := by
@@ -121,11 +65,19 @@ theorem IsWeakDerivFamily.sobolevNormSq_eq {F : Set (EuclideanSpace ℝ (Fin n))
     filter_upwards [ae_restrict_of_ae (hg.ae_eq hh α (hweight.le.trans hm'))] with x hx
     rw [hx]
 
+/-- Without a weak derivative family through order `k`, the mixed Sobolev norm is infinite. -/
+theorem sobolevNormSq_eq_top_of_not_exists {F : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (h : ¬∃ g, IsWeakDerivFamily k u g) :
+    sobolevNormSq F k u = ⊤ :=
+  top_unique <| le_iInf fun g ↦ le_iInf fun hg ↦ (h ⟨g, hg⟩).elim
+
 /-- At order zero the mixed norm is just the squared `L²` norm on the designated set. -/
+@[simp]
 theorem sobolevNormSq_zero (F : Set (EuclideanSpace ℝ (Fin n)))
     (u : EuclideanSpace ℝ (Fin n) → ℝ) :
     sobolevNormSq F 0 u = ∫⁻ x in F, ‖u x‖ₑ ^ 2 := by
-  have hu : IsWeakDerivFamily 0 u (fun _ ↦ u) := ⟨rfl, fun _ _ h ↦ (Nat.not_lt_zero _ h).elim⟩
+  have hu : IsWeakDerivFamily 0 u (fun _ ↦ u) :=
+    .intro rfl fun _ _ h ↦ (Nat.not_lt_zero _ h).elim
   rw [hu.sobolevNormSq_eq]
   simp [derivativeFamilyNormSq, Finset.Nat.antidiagonalTuple_zero_right]
 
@@ -139,47 +91,138 @@ theorem sobolevNormSq_lt_top_iff {F : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ
     by_cases h : ∃ g, IsWeakDerivFamily k u g
     · obtain ⟨g, hg⟩ := h
       exact ⟨g, hg, hg.sobolevNormSq_eq ▸ hn⟩
-    · have heq : sobolevNormSq F k u = ⊤ := by
-        apply top_unique
-        refine le_iInf fun g ↦ le_iInf fun hg ↦ ?_
-        exact (h ⟨g, hg⟩).elim
-      exact (not_lt_of_ge heq.ge hn).elim
+    · exact (not_lt_of_ge (sobolevNormSq_eq_top_of_not_exists h).ge hn).elim
   · rintro ⟨g, hg, hn⟩
     rwa [hg.sobolevNormSq_eq]
+
+/-- Multiplying a function by a constant `a` multiplies its squared mixed Sobolev norm by
+`‖a‖ₑ ^ 2`. -/
+theorem sobolevNormSq_const_mul (F : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ)
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) (a : ℝ) :
+    sobolevNormSq F k (fun x ↦ a * u x) = ‖a‖ₑ ^ 2 * sobolevNormSq F k u := by
+  by_cases hu : ∃ g, IsWeakDerivFamily k u g
+  · obtain ⟨g, hg⟩ := hu
+    rw [(hg.const_mul a).sobolevNormSq_eq, hg.sobolevNormSq_eq]
+    simp only [derivativeFamilyNormSq, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun α _ ↦ ?_
+    rw [← lintegral_const_mul' _ _ (by finiteness)]
+    exact lintegral_congr fun x ↦ by rw [eNorm_mul, mul_pow]
+  · rw [sobolevNormSq_eq_top_of_not_exists hu]
+    rcases eq_or_ne a 0 with rfl | ha
+    · have h0 : (fun x ↦ (0 : ℝ) * u x) = 0 := funext fun x ↦ zero_mul (u x)
+      rw [h0, isWeakDerivFamily_zero.sobolevNormSq_eq]
+      simp [derivativeFamilyNormSq]
+    · have hnone : ¬∃ g, IsWeakDerivFamily k (fun x ↦ a * u x) g := by
+        rintro ⟨g, hg⟩
+        have h := hg.const_mul a⁻¹
+        simp only [inv_mul_cancel_left₀ ha] at h
+        exact hu ⟨_, h⟩
+      rw [sobolevNormSq_eq_top_of_not_exists hnone, ENNReal.mul_top (by simpa using ha)]
 
 /-- The squared mixed Sobolev norm for a finite-dimensional real vector field. -/
 noncomputable def sobolevNormSqVec {N : ℕ} (F : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ)
     (u : EuclideanSpace ℝ (Fin n) → Fin N → ℝ) : ℝ≥0∞ :=
   ∑ j, sobolevNormSq F k (fun x ↦ u x j)
 
-/-- The squared mixed Sobolev norm of a fluid field, summed over density, velocity and entropy. -/
-noncomputable def stateSobolevNormSq (F : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ)
-    (u : EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ) : ℝ≥0∞ :=
-  sobolevNormSq F k (fun x ↦ (u x).1) + sobolevNormSqVec F k (fun x i ↦ (u x).2.1 i) +
-    sobolevNormSq F k (fun x ↦ (u x).2.2)
+/-- At order zero the vector mixed norm is the sum of the coordinate squared `L²` norms. -/
+@[simp]
+theorem sobolevNormSqVec_zero {N : ℕ} (F : Set (EuclideanSpace ℝ (Fin n)))
+    (u : EuclideanSpace ℝ (Fin n) → Fin N → ℝ) :
+    sobolevNormSqVec F 0 u = ∑ j, ∫⁻ x in F, ‖u x j‖ₑ ^ 2 := by
+  simp [sobolevNormSqVec]
 
-/-- A mixed Sobolev field is periodic, locally square integrable on the covering space,
-and has finite mixed Sobolev norm on its designated fundamental domain. -/
-@[expose] def MemSobolev {V : Type*} [NormedAddCommGroup V]
-    (Λ : AddSubgroup (EuclideanSpace ℝ (Fin n)))
-    (ν : (EuclideanSpace ℝ (Fin n) → V) → ℝ≥0∞) (u : EuclideanSpace ℝ (Fin n) → V) : Prop :=
+/-- A vector field has finite mixed Sobolev norm exactly when every coordinate does. -/
+theorem sobolevNormSqVec_lt_top_iff {N : ℕ} {F : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ}
+    {u : EuclideanSpace ℝ (Fin n) → Fin N → ℝ} :
+    sobolevNormSqVec F k u < ⊤ ↔ ∀ j, sobolevNormSq F k (fun x ↦ u x j) < ⊤ := by
+  simp [sobolevNormSqVec, ENNReal.sum_lt_top]
+
+section Membership
+
+variable {V : Type*} [NormedAddCommGroup V] {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))}
+  {ν : (EuclideanSpace ℝ (Fin n) → V) → ℝ≥0∞} {u : EuclideanSpace ℝ (Fin n) → V}
+
+variable (Λ ν u) in
+/-- The field `u` is `Λ`-periodic, locally square integrable on the covering space, and has
+finite value under the functional `ν`. The intended use takes `ν = sobolevNormSq F k` (or
+`sobolevNormSqVec F k`) for a fundamental domain `F` of `Λ`, which expresses membership in the
+mixed Sobolev space of order `k`; nothing in this definition ties `ν` to `Λ`. -/
+def MemSobolev : Prop :=
   (∀ a ∈ Λ, Function.Periodic u a) ∧
     MemLpLoc 2 univ u (volume : Measure (EuclideanSpace ℝ (Fin n))) ∧ ν u < ⊤
 
+/-- Unfolds `MemSobolev` into its three conditions. -/
+theorem memSobolev_iff :
+    MemSobolev Λ ν u ↔ (∀ a ∈ Λ, Function.Periodic u a) ∧
+      MemLpLoc 2 univ u (volume : Measure (EuclideanSpace ℝ (Fin n))) ∧ ν u < ⊤ :=
+  Iff.rfl
+
+/-- Build mixed Sobolev membership from periodicity, local square integrability and finiteness
+of `ν`. -/
+theorem MemSobolev.intro (hp : ∀ a ∈ Λ, Function.Periodic u a)
+    (hl : MemLpLoc 2 univ u (volume : Measure (EuclideanSpace ℝ (Fin n)))) (hν : ν u < ⊤) :
+    MemSobolev Λ ν u :=
+  ⟨hp, hl, hν⟩
+
+/-- A mixed Sobolev field is periodic under every element of `Λ`. -/
+theorem MemSobolev.periodic (h : MemSobolev Λ ν u) {a : EuclideanSpace ℝ (Fin n)} (ha : a ∈ Λ) :
+    Function.Periodic u a :=
+  h.1 a ha
+
+/-- A mixed Sobolev field is locally square integrable on the covering space. -/
+theorem MemSobolev.memLpLoc (h : MemSobolev Λ ν u) :
+    MemLpLoc 2 univ u (volume : Measure (EuclideanSpace ℝ (Fin n))) :=
+  h.2.1
+
+/-- A mixed Sobolev field has finite value under `ν`. -/
+theorem MemSobolev.lt_top (h : MemSobolev Λ ν u) : ν u < ⊤ :=
+  h.2.2
+
 /-- Mixed Sobolev membership implies almost-everywhere strong measurability on the cover,
 also at order zero. -/
-theorem MemSobolev.aestronglyMeasurable {V : Type*} [NormedAddCommGroup V]
-    {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))}
-    {ν : (EuclideanSpace ℝ (Fin n) → V) → ℝ≥0∞} {u : EuclideanSpace ℝ (Fin n) → V}
-    (h : MemSobolev Λ ν u) : AEStronglyMeasurable u volume := by
+theorem MemSobolev.aestronglyMeasurable (h : MemSobolev Λ ν u) : AEStronglyMeasurable u volume := by
   simpa only [Measure.restrict_univ] using
-    h.2.1.aestronglyMeasurable_restrict isOpen_univ.isLocallyClosed
+    h.memLpLoc.aestronglyMeasurable_restrict isOpen_univ.isLocallyClosed
 
-/-- Continuity of a time-dependent field relative to a constant state in a mixed Sobolev norm. -/
-@[expose] def IsContinuousIn {V : Type*} [AddCommGroup V]
-    (ν : (EuclideanSpace ℝ (Fin n) → V) → ℝ≥0∞) (I : Set ℝ) (base : V)
-    (U : ℝ × EuclideanSpace ℝ (Fin n) → V) : Prop :=
+end Membership
+
+section Continuity
+
+variable {V : Type*} [AddCommGroup V] {ν : (EuclideanSpace ℝ (Fin n) → V) → ℝ≥0∞} {I : Set ℝ}
+  {base : V} {U : ℝ × EuclideanSpace ℝ (Fin n) → V}
+
+variable (ν I base U) in
+/-- Continuity in time of the field `U` on `I`, measured by the functional `ν` relative to the
+constant state `base`: for every `t ∈ I` the value `ν (U t - base)` is finite, and
+`ν (U t' - U t)` tends to `0` as `t'` tends to `t` within `I`. The intended `ν` is a squared mixed
+Sobolev norm such as `sobolevNormSq F k`. Periodicity and Sobolev membership of `U t - base` are
+not part of this condition. -/
+def IsContinuousIn : Prop :=
   (∀ t ∈ I, ν (fun x ↦ U (t, x) - base) < ⊤) ∧
     ∀ t ∈ I, Tendsto (fun t' ↦ ν (fun x ↦ U (t', x) - U (t, x))) (𝓝[I] t) (𝓝 0)
+
+/-- Unfolds `IsContinuousIn` into its two conditions. -/
+theorem isContinuousIn_iff :
+    IsContinuousIn ν I base U ↔ (∀ t ∈ I, ν (fun x ↦ U (t, x) - base) < ⊤) ∧
+      ∀ t ∈ I, Tendsto (fun t' ↦ ν (fun x ↦ U (t', x) - U (t, x))) (𝓝[I] t) (𝓝 0) :=
+  Iff.rfl
+
+/-- Build time continuity from finiteness relative to `base` and convergence of differences. -/
+theorem IsContinuousIn.intro (hfin : ∀ t ∈ I, ν (fun x ↦ U (t, x) - base) < ⊤)
+    (hlim : ∀ t ∈ I, Tendsto (fun t' ↦ ν (fun x ↦ U (t', x) - U (t, x))) (𝓝[I] t) (𝓝 0)) :
+    IsContinuousIn ν I base U :=
+  ⟨hfin, hlim⟩
+
+/-- On `I`, a continuous field has finite `ν`-distance from the base state. -/
+theorem IsContinuousIn.lt_top (h : IsContinuousIn ν I base U) {t : ℝ} (ht : t ∈ I) :
+    ν (fun x ↦ U (t, x) - base) < ⊤ :=
+  h.1 t ht
+
+/-- On `I`, the `ν`-distance between nearby times tends to `0`. -/
+theorem IsContinuousIn.tendsto (h : IsContinuousIn ν I base U) {t : ℝ} (ht : t ∈ I) :
+    Tendsto (fun t' ↦ ν (fun x ↦ U (t', x) - U (t, x))) (𝓝[I] t) (𝓝 0) :=
+  h.2 t ht
+
+end Continuity
 
 end TauCeti.PartiallyPeriodicSobolev
