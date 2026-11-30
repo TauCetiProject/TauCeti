@@ -22,6 +22,12 @@ public section
 
 open Matrix
 
+/-- An element `(g, h)` of a product acts as `(g, 1)` after `(1, h)`. -/
+theorem Representation.prod_apply_eq {k G H V : Type*} [CommSemiring k] [Monoid G] [Monoid H]
+    [AddCommMonoid V] [Module k V] (ρ : Representation k (G × H) V) (g : G) (h : H) (v : V) :
+    ρ (g, h) v = ρ (g, 1) (ρ (1, h) v) := by
+  rw [← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
+
 namespace TauCeti
 
 local notation "G[" n "]" => GL (Fin n) ℂ
@@ -49,7 +55,7 @@ def unitaryProdSubrepresentationOrderIso
         have hg : ρ (g, 1) (ρ (1, h) v) ∈ S.toSubmodule :=
           h₁.apply_mem_of_forall_unitary
             (fun u _ hw ↦ by simpa using S.apply_mem_toSubmodule (u, 1) hw) g hh
-        simpa [← mul_apply_eq_comp, ← map_mul] using hg }
+        rwa [Representation.prod_apply_eq] }
   invFun S := S.res uIn[m,n]
   left_inv S := by ext; rfl
   right_inv S := by ext; rfl
@@ -70,9 +76,18 @@ theorem unitaryProdSubrepresentationOrderIso_symm_apply
     (h₂ : IsRationalRep (ρ.comp (MonoidHom.inr G[m] G[n]))) (S : Subrepresentation ρ) :
     (unitaryProdSubrepresentationOrderIso h₁ h₂).symm S = S.res uIn[m,n] := (rfl)
 
+/-- **A representation rational on both factors is irreducible exactly when its restriction to
+the product of the unitary groups is.** -/
+theorem isIrreducible_comp_prodMap_toUnits_iff {X : Type*} [AddCommGroup X] [Module ℂ X]
+    {τ : Representation ℂ (G[m] × G[n]) X}
+    (h₁ : IsRationalRep (τ.comp (MonoidHom.inl G[m] G[n])))
+    (h₂ : IsRationalRep (τ.comp (MonoidHom.inr G[m] G[n]))) :
+    Representation.IsIrreducible (τ.comp uIn[m,n]) ↔ τ.IsIrreducible :=
+  (unitaryProdSubrepresentationOrderIso h₁ h₂).isSimpleOrder_iff
+
 /-- To intertwine representations rational on both factors it suffices to intertwine their
 restrictions to the product of the unitary groups. -/
-theorem isIntertwiningMap_comp_unitaryProd_iff
+theorem isIntertwiningMap_comp_prodMap_toUnits_iff
     (hρ₁ : IsRationalRep (ρ.comp (MonoidHom.inl G[m] G[n])))
     (hρ₂ : IsRationalRep (ρ.comp (MonoidHom.inr G[m] G[n])))
     (hσ₁ : IsRationalRep (σ.comp (MonoidHom.inl G[m] G[n])))
@@ -88,14 +103,14 @@ theorem isIntertwiningMap_comp_unitaryProd_iff
   have hr := hρ₂.isIntertwiningMap_of_comp_toUnits hσ₂ (φ := f)
     ⟨fun u w ↦ by simpa using h.isIntertwining (1, u) w⟩
   calc
-    f (ρ (g, k) v) = f (ρ (g, 1) (ρ (1, k) v)) := by simp [← mul_apply_eq_comp, ← map_mul]
+    f (ρ (g, k) v) = f (ρ (g, 1) (ρ (1, k) v)) := by rw [ρ.prod_apply_eq]
     _ = σ (g, 1) (f (ρ (1, k) v)) := hl.isIntertwining g _
     _ = σ (g, 1) (σ (1, k) (f v)) := congrArg (σ (g, 1)) (hr.isIntertwining k v)
-    _ = σ (g, k) (f v) := by simp [← mul_apply_eq_comp, ← map_mul]
+    _ = σ (g, k) (f v) := (σ.prod_apply_eq g k (f v)).symm
 
 /-- For representations rational on both factors, unitary restriction preserves and reflects
 isomorphism. In particular, the restrictions of distinct irreducible constituents stay distinct. -/
-theorem nonempty_equiv_comp_unitaryProd_iff
+theorem nonempty_equiv_comp_prodMap_toUnits_iff
     (hρ₁ : IsRationalRep (ρ.comp (MonoidHom.inl G[m] G[n])))
     (hρ₂ : IsRationalRep (ρ.comp (MonoidHom.inr G[m] G[n])))
     (hσ₁ : IsRationalRep (σ.comp (MonoidHom.inl G[m] G[n])))
@@ -103,7 +118,7 @@ theorem nonempty_equiv_comp_unitaryProd_iff
     Nonempty (Representation.Equiv (ρ.comp uIn[m,n]) (σ.comp uIn[m,n])) ↔
       Nonempty (ρ.Equiv σ) := by
   constructor <;> rintro ⟨e⟩
-  · have h := (isIntertwiningMap_comp_unitaryProd_iff hρ₁ hρ₂ hσ₁ hσ₂ _).mp
+  · have h := (isIntertwiningMap_comp_prodMap_toUnits_iff hρ₁ hρ₂ hσ₁ hσ₂ _).mp
       ⟨fun g v ↦ LinearMap.congr_fun (e.toIntertwiningMap.isIntertwining' g) v⟩
     exact ⟨.mk e.toLinearEquiv (fun g ↦ LinearMap.ext (h.isIntertwining g))⟩
   · exact ⟨.mk e.toLinearEquiv (fun g ↦ e.toIntertwiningMap.isIntertwining' (uIn[m,n] g))⟩

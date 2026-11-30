@@ -7,7 +7,10 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.HomogeneousAction
 import TauCeti.RingTheory.MvPolynomial.Finrank
+-- Non-public: the `Fintype` instance `Finsupp.fintypeDegreeEq` is used only inside a proof.
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Polynomial substitution representations
@@ -16,11 +19,15 @@ An action on homogeneous forms by substitution is polynomial if its substitution
 is given by polynomials in the entries of the acting general linear group. The coefficient
 polynomials are obtained by substitution over the polynomial coefficient ring, before
 specializing those entries to a group element.
+
+In particular each factor of `GL_m(ℂ) × GL_n(ℂ)` acts polynomially on the homogeneous forms on
+`m × n` matrices under the substitution `P(Z) ↦ P(gᵀ * Z * h)`.
 -/
 
 public section
 
 open Matrix MvPolynomial TauCeti.Matrix.GeneralLinearGroup
+open scoped Kronecker
 
 namespace TauCeti
 
@@ -34,9 +41,6 @@ theorem isPolynomialRep_of_polynomialAction {n d : ℕ} {ι : Type*} [Fintype ι
         (A.map (eval fun ij ↦ (g : Matrix (Fin n) (Fin n) ℂ) ij.1 ij.2)) p) :
     IsPolynomialRep ρ := by
   classical
-  have := (homogeneousMonomialBasis (σ := ι) (R := ℂ) d).finite_index_of_rank_lt_aleph0
-    (Module.rank_lt_aleph0 ℂ _)
-  let : Fintype {s : ι →₀ ℕ // s.degree = d} := Fintype.ofFinite _
   refine (isPolynomialRep_iff_forall_mem_polynomialFunctions
     (homogeneousMonomialBasis (R := ℂ) d)).mpr fun i j ↦ ?_
   refine mem_polynomialFunctions.mpr ⟨(polynomialAction A (monomial j.val 1)).coeff i.val,
@@ -50,5 +54,27 @@ theorem isPolynomialRep_of_polynomialAction {n d : ℕ} {ι : Type*} [Fintype ι
     coe_homogeneousMonomialBasis]
   exact (congrArg (fun p : MvPolynomial ι ℂ ↦ p.coeff i.val) he).symm.trans
     (coeff_map e _ _)
+
+/-- The left factor acts polynomially on the degree-`d` forms on rectangular matrices. -/
+theorem isPolynomialRep_rectangularHomogeneousMatrixRep_comp_inl (m n d : ℕ) :
+    IsPolynomialRep ((rectangularHomogeneousMatrixRep d).comp
+      (MonoidHom.inl (GL (Fin m) ℂ) (GL (Fin n) ℂ))) := by
+  apply isPolynomialRep_of_polynomialAction (mvPolynomialX (Fin m) (Fin m) ℂ ⊗ₖ 1)
+  intro g p
+  rw [MonoidHom.comp_apply, MonoidHom.inl_apply, coe_rectangularHomogeneousMatrixRep_apply]
+  congr 2
+  ext ⟨i, j⟩ ⟨k, l⟩
+  by_cases h : j = l <;> simp [h]
+
+/-- The right factor acts polynomially on the degree-`d` forms on rectangular matrices. -/
+theorem isPolynomialRep_rectangularHomogeneousMatrixRep_comp_inr (m n d : ℕ) :
+    IsPolynomialRep ((rectangularHomogeneousMatrixRep d).comp
+      (MonoidHom.inr (GL (Fin m) ℂ) (GL (Fin n) ℂ))) := by
+  apply isPolynomialRep_of_polynomialAction (1 ⊗ₖ mvPolynomialX (Fin n) (Fin n) ℂ)
+  intro g p
+  rw [MonoidHom.comp_apply, MonoidHom.inr_apply, coe_rectangularHomogeneousMatrixRep_apply]
+  congr 2
+  ext ⟨i, j⟩ ⟨k, l⟩
+  by_cases h : i = k <;> simp [h]
 
 end TauCeti
