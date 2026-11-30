@@ -108,18 +108,12 @@ ambient isotopy of `M` is a homeomorphism, so it keeps the boundary in the bound
 is then a homotopy of pairs from the identity to its final homeomorphism. -/
 theorem boundaryRelHomologyMap_finalHomeomorph (Φ : AmbientIsotopy M) :
     Φ.finalHomeomorph.boundaryRelHomologyMap R I n = 𝟙 _ := by
-  let F : (ContinuousMap.id M).Homotopy (Φ.finalHomeomorph : C(M, M)) :=
-    { toContinuousMap := Φ.toContinuousMap
-      map_zero_left := Φ.map_zero_left
-      map_one_left := fun x ↦ ((Φ.finalHomeomorph_apply x).trans (Φ.final_apply x)).symm }
   have hF (t : unitInterval) (x : M) (hx : x ∉ range (Subtype.val : I.interior M → M)) :
-      F (t, x) ∉ range (Subtype.val : I.interior M → M) := by
-    simp only [Subtype.range_coe] at hx ⊢
-    -- The homotopy is the continuous map underlying the ambient isotopy.
-    change ¬I.IsInteriorPoint (Φ.toContinuousMap (t, x))
-    rwa [← AmbientIsotopy.homeomorph_apply, (Φ.homeomorph t).isInteriorPoint_iff I x]
-  rw [Homeomorph.boundaryRelHomologyMap_def]
-  exact (localHomologyMap_eq_of_homotopy R F hF subset_rfl _ n).symm.trans
+      Φ.toHomotopy (t, x) ∉ range (Subtype.val : I.interior M → M) := by
+    rw [toHomotopy_apply, ← homeomorph_apply]
+    exact fun h ↦ hx ((Φ.homeomorph t).preimage_range_interior_subset I h)
+  rw [Homeomorph.boundaryRelHomologyMap_def, localHomologyMap_congr R Φ.ofClass_finalHomeomorph]
+  exact (localHomologyMap_eq_of_homotopy R Φ.toHomotopy hF subset_rfl _ n).symm.trans
     (localHomologyMap_eq_id R rfl _ n)
 
 end TauCeti.AmbientIsotopy

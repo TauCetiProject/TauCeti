@@ -54,9 +54,9 @@ compatibility with composition characterizes the transport
   outside the range of `j` it is zero
   (`TauCeti.localHomologyMap_comp_localHomologyRestriction_eq_zero_of_notMem_range`).
 * `TauCeti.localHomologyMap_comp_localHomologyMap_symm`,
-  `TauCeti.isIso_localHomologyMap_homeomorph`: a homeomorphism `e` of `M` such that `e` and
-  `e.symm` keep the preimage of `S` inside `S` induces an isomorphism of the local homology along
-  `S`, with inverse induced by `e.symm`.
+  `TauCeti.isIso_localHomologyMap_homeomorph`: a homeomorphism `e : M ≃ₜ N` with
+  `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces an isomorphism from the local homology along `S`
+  to the local homology along `T`, with inverse induced by `e.symm`.
 * `TauCeti.homologyMap_comp_singularHomologyπ_ofSubset`: passing from `Hₖ(M)` to `Hₖ(M, M ∖ S)`
   is natural in continuous maps.
 * `TauCeti.singularHomologyπ_univ_singularHomologyMap`: its element-level form for
@@ -413,20 +413,22 @@ lemma localHomologyMap_comp (j' : C(N, P)) {S : Set M} {T : Set N} {W : Set P}
   exact congrArg (TopPair.singularHomologyMap · R k)
     (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (rfl))
 
-/-- A homeomorphism `e` of `M` such that `e` and `e.symm` keep the preimage of `S` inside `S`
-induces a map of the local homology along `S` with left inverse the map induced by `e.symm`. -/
+/-- A homeomorphism `e : M ≃ₜ N` with `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces a map from
+the local homology along `S` to the local homology along `T` with left inverse the map induced
+by `e.symm`. -/
 @[reassoc]
-lemma localHomologyMap_comp_localHomologyMap_symm (e : M ≃ₜ M) {S : Set M} (h : e ⁻¹' S ⊆ S)
-    (h' : e.symm ⁻¹' S ⊆ S) (k : ℕ) :
-    localHomologyMap R (e : C(M, M)) h k ≫ localHomologyMap R (e.symm : C(M, M)) h' k = 𝟙 _ := by
+lemma localHomologyMap_comp_localHomologyMap_symm (e : M ≃ₜ N) {S : Set M} {T : Set N}
+    (h : e ⁻¹' T ⊆ S) (h' : e.symm ⁻¹' S ⊆ T) (k : ℕ) :
+    localHomologyMap R (e : C(M, N)) h k ≫ localHomologyMap R (e.symm : C(N, M)) h' k = 𝟙 _ := by
   rw [localHomologyMap_comp]
   exact localHomologyMap_eq_id R (ContinuousMap.ext e.symm_apply_apply) _ k
 
-/-- A homeomorphism `e` of `M` such that `e` and `e.symm` keep the preimage of `S` inside `S`
-induces an isomorphism of the local homology along `S`. -/
-theorem isIso_localHomologyMap_homeomorph (e : M ≃ₜ M) {S : Set M} (h : e ⁻¹' S ⊆ S)
-    (h' : e.symm ⁻¹' S ⊆ S) (k : ℕ) : IsIso (localHomologyMap R (e : C(M, M)) h k) :=
-  ⟨localHomologyMap R (e.symm : C(M, M)) h' k,
+/-- A homeomorphism `e : M ≃ₜ N` with `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces an
+isomorphism from the local homology along `S` to the local homology along `T`. -/
+theorem isIso_localHomologyMap_homeomorph (e : M ≃ₜ N) {S : Set M} {T : Set N}
+    (h : e ⁻¹' T ⊆ S) (h' : e.symm ⁻¹' S ⊆ T) (k : ℕ) :
+    IsIso (localHomologyMap R (e : C(M, N)) h k) :=
+  ⟨localHomologyMap R (e.symm : C(N, M)) h' k,
     localHomologyMap_comp_localHomologyMap_symm R e h h' k,
     localHomologyMap_comp_localHomologyMap_symm R e.symm h' h k⟩
 
