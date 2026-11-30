@@ -577,6 +577,21 @@ private theorem exists_contractingWith_shiftedL
     rw [map_sub, hLv, sub_self, norm_zero, mul_zero] at h
     exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
 
+/-- The right-hand side `S (D²v) - μ v + T (D²z) - S (D²z)` of the iteration along the segment,
+pointwise almost everywhere. -/
+private theorem coeFn_shiftedL_add_sub {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (S T : Lp (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) q
+        ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) →L[ℝ]
+        Lp ℝ q ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))))
+    (μ : ℝ) (v z : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ q 2) :
+    ⇑(shiftedL S μ v + (T (Wkp.iteratedGradient 1 z) - S (Wkp.iteratedGradient 1 z))) =ᵐ[volume]
+      fun x => shiftedL S μ v x +
+        (T (Wkp.iteratedGradient 1 z) x - S (Wkp.iteratedGradient 1 z) x) :=
+  ((Lp.coeFn_add _ _).trans (EventuallyEq.rfl.add (Lp.coeFn_sub _ _))).filter_mono
+    Measure.ae_le_ae_restrict_coe_opens_top
+
 /-- **One step along the segment.** Let `T t` and `T' t` be the operators of the segment in `Lᵖ`
 and in `L^r`, agreeing on fields that agree, Lipschitz in `t` with constant `K`, and suppose
 that at `t` the operators `T t (D²·) - μ` and `T' t (D²·) - μ` are onto and bounded below by
@@ -625,23 +640,13 @@ private theorem value_ae_eq_of_shiftedL_ae_eq_of_le {r : ℝ≥0∞} [Fact (1 �
   rw [← Measure.ae_restrict_coe_opens_top]
   refine Wkp.value_ae_eq_of_contractingWith hΦ hΦ' (fun z₁ z₂ hz => ?_) hv hw
   -- The two iterations preserve agreement, since solutions at `t` agree.
-  rw [Measure.ae_restrict_coe_opens_top] at hz ⊢
+  have hG := Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1 hz
+  rw [Measure.ae_restrict_coe_opens_top] at hG ⊢
   refine hU _ _ ?_
-  have hG := Wkp.iteratedGradient_ae_eq_of_value_ae_eq 1
-    (hz.filter_mono (Measure.ae_restrict_coe_opens_top _).le)
-  rw [Measure.ae_restrict_coe_opens_top] at hG
   rw [hΦeq, hΦ'eq]
-  filter_upwards [h, hTT' t _ _ hG, hTT' s _ _ hG,
-    (Lp.coeFn_add (shiftedL (T s) μ v) (T t (Wkp.iteratedGradient 1 z₁) -
-      T s (Wkp.iteratedGradient 1 z₁))).filter_mono Measure.ae_le_ae_restrict_coe_opens_top,
-    (Lp.coeFn_add (shiftedL (T' s) μ w) (T' t (Wkp.iteratedGradient 1 z₂) -
-      T' s (Wkp.iteratedGradient 1 z₂))).filter_mono Measure.ae_le_ae_restrict_coe_opens_top,
-    (Lp.coeFn_sub (T t (Wkp.iteratedGradient 1 z₁)) (T s (Wkp.iteratedGradient 1 z₁))).filter_mono
-      Measure.ae_le_ae_restrict_coe_opens_top,
-    (Lp.coeFn_sub (T' t (Wkp.iteratedGradient 1 z₂))
-      (T' s (Wkp.iteratedGradient 1 z₂))).filter_mono Measure.ae_le_ae_restrict_coe_opens_top]
-    with x hx h₁ h₂ h₃ h₄ h₅ h₆
-  rw [h₃, h₄, Pi.add_apply, Pi.add_apply, h₅, h₆, Pi.sub_apply, Pi.sub_apply, hx, h₁, h₂]
+  filter_upwards [h, hTT' t _ _ hG, hTT' s _ _ hG, coeFn_shiftedL_add_sub (T s) (T t) μ v z₁,
+    coeFn_shiftedL_add_sub (T' s) (T' t) μ w z₂] with x hx h₁ h₂ h₃ h₄
+  rw [h₃, h₄, hx, h₁, h₂]
 
 /-- **Agreement along the segment.** Let `T t` and `T' t`, `t ∈ [0, 1]`, be operators on the
 fields of endomorphisms of `ℝ^{n+1}` in `Lᵖ` and in `L^r`, `1 < p, r < ∞`: continuous and
