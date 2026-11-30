@@ -34,7 +34,7 @@ section over the union.
   restriction between the same opens.
 * `TopCat.Presheaf.map_map_apply_eq_map_map_apply`: two composites of two restrictions between the
   same opens agree on sections.
-* `TopCat.Presheaf.isCompatible_of_directed`: a family of sections, any two of which are
+* `TopCat.Presheaf.isCompatible_of_forall_exists_map_eq`: a family of sections, any two of which are
   restrictions of a common section, is compatible.
 * `TopCat.Presheaf.IsSheaf.existsUnique_gluing_sup`: two sections of a sheaf that agree on the
   intersection of their domains glue to a unique section over the union.
@@ -106,7 +106,7 @@ theorem map_map_apply_eq_map_map_apply {FC : C → C → Type*} {CC : C → Type
 
 /-- A family of sections is compatible as soon as any two of its sections are restrictions of a
 common section over an open containing both of their domains. -/
-theorem isCompatible_of_directed {FC : C → C → Type*} {CC : C → Type*}
+theorem isCompatible_of_forall_exists_map_eq {FC : C → C → Type*} {CC : C → Type*}
     [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)] [ConcreteCategory C FC] {F : Presheaf C T}
     {ι : Type*} {U : ι → Opens T} {sf : ∀ i, ToType (F.obj (op (U i)))}
     (h : ∀ i j, ∃ (W : Opens T) (t : ToType (F.obj (op W))) (hiW : U i ≤ W) (hjW : U j ≤ W),

@@ -99,7 +99,7 @@ theorem IsSheaf.map_surjective_of_locally_flasque {F : Presheaf (Type w) X} (hF 
   have hbound (c : Set E) (hc : IsChain r c) (hne : c.Nonempty) : ∃ ub, ∀ p ∈ c, r p ub := by
     obtain ⟨p₀, hp₀⟩ := hne
     have hcompat : IsCompatible F (fun p : c ↦ p.val.val.1) (fun p ↦ p.val.val.2) := by
-      refine isCompatible_of_directed fun p q ↦ ?_
+      refine isCompatible_of_forall_exists_map_eq fun p q ↦ ?_
       rcases eq_or_ne p q with rfl | hne
       · exact ⟨_, p.val.val.2, le_rfl, le_rfl, by simp, by simp⟩
       rcases hc p.property q.property (Subtype.coe_injective.ne hne) with ⟨hpq, hq⟩ | ⟨hqp, hp⟩
