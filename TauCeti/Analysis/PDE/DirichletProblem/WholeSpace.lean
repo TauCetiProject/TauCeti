@@ -213,21 +213,8 @@ theorem integral_mul_add_integral_inner_eq_of_forall_transpose
           ∫ x, ⟪H x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume) :
     ∫ x, g x * W1p.value u x ∂volume + ∫ x, ⟪H x, W1p.gradient u x⟫_ℝ ∂volume =
       ∫ x, f x * W1p.value w x ∂volume + ∫ x, ⟪G x, W1p.gradient w x⟫_ℝ ∂volume := by
-  -- The energy density of `aᵀ` is the flip of that of `a`, so it is essentially bounded too.
-  have hcoeffT : MemLp (fun x => energyIntegrand (a x)ᵀ 0 0) ⊤
-      (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι))) := by
-    have hflip : ∀ x, energyIntegrand (a x)ᵀ 0 0 = (energyIntegrand (a x) 0 0).flip := fun x =>
-      ContinuousLinearMap.ext fun U => ContinuousLinearMap.ext fun V =>
-        energyIntegrand_zero_drift_transpose_apply (a x) 0 U V
-    have hmeas : AEStronglyMeasurable (fun x => energyIntegrand (a x)ᵀ 0 0)
-        (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι))) := by
-      simp only [hflip]
-      exact (ContinuousLinearMap.flipₗᵢ ℝ (ℝ × EuclideanSpace ℝ ι) (ℝ × EuclideanSpace ℝ ι)
-        ℝ).continuous.comp_aestronglyMeasurable hcoeff.aestronglyMeasurable
-    exact MemLp.of_le (f := fun x => energyIntegrand (a x)ᵀ 0 0)
-      (g := fun x => energyIntegrand (a x) 0 0) hcoeff hmeas (ae_of_all _ fun x => by
-        rw [hflip x, ContinuousLinearMap.opNorm_flip])
-  rw [← forall_energyFormH1_eq_integral_mul_add_integral_inner hcoeffT hg hH hw u,
+  rw [← forall_energyFormH1_eq_integral_mul_add_integral_inner
+      (memLp_energyIntegrand_zero_drift_transpose (c := fun _ => 0) hcoeff) hg hH hw u,
     ← forall_energyFormH1_eq_integral_mul_add_integral_inner hcoeff hf hG hu w, energyFormH1_def,
     energyFormH1_def]
   -- The adjoint form `aᵀ(w, u)` is `a(u, w)`.
@@ -447,16 +434,18 @@ theorem UniformlyEllipticOn.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le [
       positivity
     · refine le_of_mul_le_mul_right ?_ h0
       nlinarith [sq_nonneg (X - Y)]
-  have hXe : eLpNorm (W1p.gradient u : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) 2 volume =
-      ENNReal.ofReal X := eLpNorm_gradient_eq_ofReal_norm_of_top u
-  rw [hXe, eLpNorm_value_eq_ofReal_norm_of_top u,
-    ← ENNReal.ofReal_mul hs.le, ← ENNReal.ofReal_add hX hY,
-    ← ENNReal.ofReal_toReal hG.eLpNorm_ne_top, ← ENNReal.ofReal_toReal hf.eLpNorm_ne_top,
-    ← ENNReal.ofReal_mul (inv_nonneg.2 hs.le), ← ENNReal.ofReal_add hGn (by positivity),
-    ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_mul (by positivity)]
-  refine ENNReal.ofReal_le_ofReal (hXY.trans_eq ?_)
-  simp only [F]
-  ring
+  -- Both sides are `ENNReal.ofReal` of the two sides of `hXY`.
+  calc _ = ENNReal.ofReal (X + Y) := by
+        rw [eLpNorm_gradient_eq_ofReal_norm_of_top, eLpNorm_value_eq_ofReal_norm_of_top,
+          ENNReal.ofReal_add hX hY, ENNReal.ofReal_mul hs.le]
+    _ ≤ ENNReal.ofReal (2 / min lam 1 * (Gn + F)) := ENNReal.ofReal_le_ofReal hXY
+    _ = _ := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_add hGn hF,
+          ENNReal.ofReal_toReal hG.eLpNorm_ne_top]
+        simp only [F]
+        rw [div_eq_inv_mul _ √κ, ENNReal.ofReal_mul (inv_nonneg.2 hs.le),
+          ENNReal.ofReal_toReal hf.eLpNorm_ne_top]
+        rfl
 
 end PDE
 
