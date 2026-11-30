@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Complex
+public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Complex.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 import TauCeti.Geometry.Manifold.ContMDiff.Complex
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
