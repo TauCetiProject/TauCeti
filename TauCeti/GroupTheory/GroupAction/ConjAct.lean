@@ -213,17 +213,26 @@ theorem postcomp_pullback (f : K →* L) (g : G' →* G) (c : ConjugacyClass G K
 
 end Postcomposition
 
+/-- Pulling back along the inverse of an isomorphism and then along the isomorphism is the
+identity. -/
+theorem pullback_pullback_symm (e : G ≃* G') (c : ConjugacyClass G K) :
+    pullback e.toMonoidHom (pullback e.symm.toMonoidHom c) = c := by
+  rw [← pullback_comp, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe,
+    MulEquiv.toMonoidHom_symm_comp_toMonoidHom, pullback_id]
+
+/-- Pulling back along an isomorphism and then along its inverse is the identity. -/
+theorem pullback_symm_pullback (e : G ≃* G') (c : ConjugacyClass G' K) :
+    pullback e.symm.toMonoidHom (pullback e.toMonoidHom c) = c := by
+  rw [← pullback_comp, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe,
+    MulEquiv.toMonoidHom_comp_toMonoidHom_symm, pullback_id]
+
 /-- An isomorphism of source monoids transports conjugacy classes by precomposition
 with its inverse. -/
 def congr (e : G ≃* G') : ConjugacyClass G K ≃ ConjugacyClass G' K where
   toFun := pullback e.symm.toMonoidHom
   invFun := pullback e.toMonoidHom
-  left_inv c := by
-    rw [← pullback_comp, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe,
-      MulEquiv.toMonoidHom_symm_comp_toMonoidHom, pullback_id]
-  right_inv c := by
-    rw [← pullback_comp, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe,
-      MulEquiv.toMonoidHom_comp_toMonoidHom_symm, pullback_id]
+  left_inv := pullback_pullback_symm e
+  right_inv := pullback_symm_pullback e
 
 /-- Transport along an isomorphism evaluates by pulling back along its inverse. -/
 theorem congr_apply (e : G ≃* G') (c : ConjugacyClass G K) :
@@ -258,8 +267,12 @@ theorem congr_trans {G'' : Type*} [Monoid G''] (e : G ≃* G') (f : G' ≃* G'')
 theorem congr_symm (e : G ≃* G') : congr (K := K) e.symm = (congr e).symm := by
   ext c
   rw [eq_comm, Equiv.symm_apply_eq, congr_apply, congr_apply, MulEquiv.symm_symm,
-    ← pullback_comp, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe,
-    MulEquiv.toMonoidHom_comp_toMonoidHom_symm, pullback_id]
+    pullback_symm_pullback]
+
+/-- Postcomposition in the target commutes with transport along a source isomorphism. -/
+theorem postcomp_congr {L : Type*} [Group L] (f : K →* L) (e : G ≃* G')
+    (c : ConjugacyClass G K) : postcomp f (congr e c) = congr e (postcomp f c) := by
+  rw [congr_apply, congr_apply, postcomp_pullback]
 
 /-- The left action of source automorphisms on classes is precomposition by the inverse. -/
 instance : MulAction (MulAut G) (ConjugacyClass G K) where
@@ -276,6 +289,11 @@ theorem smul_def (φ : MulAut G) (c : ConjugacyClass G K) :
 theorem smul_conjugacyClass (φ : MulAut G) (ρ : G →* K) :
     φ • ρ.conjugacyClass = (ρ.comp φ.symm.toMonoidHom).conjugacyClass :=
   pullback_conjugacyClass _ _
+
+/-- Postcomposition in the target commutes with the action of source automorphisms. -/
+theorem postcomp_smul {L : Type*} [Group L] (f : K →* L) (φ : MulAut G)
+    (c : ConjugacyClass G K) : postcomp f (φ • c) = φ • postcomp f c := by
+  rw [smul_def, smul_def, postcomp_pullback]
 
 /-- The conjugacy orbit of the trivial homomorphism is a singleton. -/
 @[simp]

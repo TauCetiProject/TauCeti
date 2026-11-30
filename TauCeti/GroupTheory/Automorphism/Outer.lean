@@ -235,7 +235,7 @@ theorem postcomp_outerAut_smul {L : Type*} [Group L] (f : K →* L)
     (a : TauCeti.OuterAut G) (c : ConjugacyClass G K) :
     postcomp f (a • c) = a • postcomp f c := by
   obtain ⟨φ, rfl⟩ := QuotientGroup.mk_surjective a
-  simp only [outerAut_coe_smul, smul_def, postcomp_pullback]
+  rw [outerAut_coe_smul, outerAut_coe_smul, postcomp_smul]
 
 end ConjugacyClass
 

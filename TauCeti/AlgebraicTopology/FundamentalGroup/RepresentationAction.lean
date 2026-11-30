@@ -60,6 +60,13 @@ theorem conjugacyClassEquivOfPath_symm (σ : Path x x') :
   simp only [conjugacyClassEquivOfPath, fundamentalGroupMulEquivOfPath_symm,
     ConjugacyClass.congr_symm]
 
+/-- Basepoint transport commutes with homomorphisms of target groups. -/
+theorem postcomp_conjugacyClassEquivOfPath {L : Type*} [Group L] (σ : Path x x') (f : K →* L)
+    (c : ConjugacyClass (FundamentalGroup X x) K) :
+    ConjugacyClass.postcomp f (σ.conjugacyClassEquivOfPath K c) =
+      σ.conjugacyClassEquivOfPath L (ConjugacyClass.postcomp f c) := by
+  rw [conjugacyClassEquivOfPath, conjugacyClassEquivOfPath, ConjugacyClass.postcomp_congr]
+
 /-- The equivalence of representation classes depends only on the two basepoints. -/
 theorem conjugacyClassEquivOfPath_eq (σ τ : Path x x') :
     σ.conjugacyClassEquivOfPath K = τ.conjugacyClassEquivOfPath K := by
