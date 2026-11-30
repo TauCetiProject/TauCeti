@@ -64,11 +64,11 @@ theorem exists_norm_pow_apply_le_of_aroots (f : End ℝ E) {r : ℝ} (hr : 0 < r
     _ = _ := by ring
 
 /-- If all the complex characteristic roots are expanding, the map is invertible and its inverse
-powers are uniformly bounded. -/
-theorem exists_equiv_norm_inv_pow_apply_le_of_one_lt_aroots (f : End ℝ E)
+powers decay geometrically: `‖f⁻ᵏ x‖ ≤ C rᵏ ‖x‖` for some `r < 1`. -/
+theorem exists_equiv_norm_inv_pow_apply_le_mul_pow_of_one_lt_aroots (f : End ℝ E)
     (hf : ∀ z ∈ f.charpoly.aroots ℂ, 1 < ‖z‖) :
-    ∃ (e : E ≃ₗ[ℝ] E), (e : End ℝ E) = f ∧
-      ∃ C : ℝ, 0 < C ∧ ∀ (k : ℕ) (x : E), ‖((e.symm : End ℝ E) ^ k) x‖ ≤ C * ‖x‖ := by
+    ∃ (e : E ≃ₗ[ℝ] E), (e : End ℝ E) = f ∧ ∃ C r : ℝ, 0 < C ∧ 0 < r ∧ r < 1 ∧
+      ∀ (k : ℕ) (x : E), ‖((e.symm : End ℝ E) ^ k) x‖ ≤ C * r ^ k * ‖x‖ := by
   have hdet : LinearMap.det f ≠ 0 := by
     intro hd
     have hc : LinearMap.det (f.baseChange ℂ) = 0 := by rw [det_baseChange, hd, map_zero]
@@ -104,7 +104,53 @@ theorem exists_equiv_norm_inv_pow_apply_le_of_one_lt_aroots (f : End ℝ E)
     have hh := hf z⁻¹ ((Module.End.hasEigenvalue_baseChange_iff f).1 hi)
     rw [norm_inv] at hh
     exact (one_lt_inv₀ (norm_pos_iff.2 hz0)).1 hh
-  obtain ⟨C, hC, h⟩ := (e.symm : End ℝ E).exists_norm_pow_apply_le_of_aroots zero_lt_one hroots
-  exact ⟨e, hcoe, C, hC, fun k x ↦ by simpa only [one_pow, mul_one] using h k x⟩
+  -- The finitely many inverse roots lie in a disc of radius `m < 1`.
+  set m : NNReal := ((e.symm : End ℝ E).charpoly.aroots ℂ).toFinset.sup (‖·‖₊)
+  have hm : m < 1 := (Finset.sup_lt_iff zero_lt_one).2 fun z hz ↦ by
+    rw [← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_one]
+    exact hroots z (Multiset.mem_toFinset.1 hz)
+  have hm' : (m : ℝ) < 1 := by exact_mod_cast hm
+  have hr : ∀ z ∈ (e.symm : End ℝ E).charpoly.aroots ℂ, ‖z‖ < (1 + m) / 2 := fun z hz ↦ by
+    have : ‖z‖₊ ≤ m := Finset.le_sup (f := (‖·‖₊)) (Multiset.mem_toFinset.2 hz)
+    have : ‖z‖ ≤ m := by exact_mod_cast this
+    linarith
+  have hr0 : 0 < (1 + (m : ℝ)) / 2 := by positivity
+  obtain ⟨C, hC, h⟩ := (e.symm : End ℝ E).exists_norm_pow_apply_le_of_aroots hr0 hr
+  exact ⟨e, hcoe, C, (1 + m) / 2, hC, hr0, by linarith, h⟩
+
+/-- If all the complex characteristic roots are expanding, the map is invertible and its inverse
+powers are uniformly bounded. -/
+theorem exists_equiv_norm_inv_pow_apply_le_of_one_lt_aroots (f : End ℝ E)
+    (hf : ∀ z ∈ f.charpoly.aroots ℂ, 1 < ‖z‖) :
+    ∃ (e : E ≃ₗ[ℝ] E), (e : End ℝ E) = f ∧
+      ∃ C : ℝ, 0 < C ∧ ∀ (k : ℕ) (x : E), ‖((e.symm : End ℝ E) ^ k) x‖ ≤ C * ‖x‖ := by
+  obtain ⟨e, he, C, r, hC, hr0, hr1, h⟩ :=
+    f.exists_equiv_norm_inv_pow_apply_le_mul_pow_of_one_lt_aroots hf
+  refine ⟨e, he, C, hC, fun k x ↦ (h k x).trans ?_⟩
+  exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right hC.le (pow_le_one₀ hr0.le hr1.le))
+    (norm_nonneg x)
+
+/-- **Uniform expansion of a power.** If all the complex characteristic roots of `f` are
+expanding, then for every `c`, some positive power of `f` multiplies every norm by at least `c`. -/
+theorem exists_mul_norm_le_norm_pow_apply_of_one_lt_aroots (f : End ℝ E)
+    (hf : ∀ z ∈ f.charpoly.aroots ℂ, 1 < ‖z‖) (c : ℝ) :
+    ∃ N : ℕ, 0 < N ∧ ∀ x : E, c * ‖x‖ ≤ ‖(f ^ N) x‖ := by
+  obtain ⟨e, rfl, C, r, hC, hr0, hr1, h⟩ :=
+    f.exists_equiv_norm_inv_pow_apply_le_mul_pow_of_one_lt_aroots hf
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (show 0 < 1 / (max c 1 * C) by positivity) hr1
+  refine ⟨n + 1, n.succ_pos, fun x ↦ ?_⟩
+  have hle := h (n + 1) (((e : End ℝ E) ^ (n + 1)) x)
+  rw [← mul_apply_eq_comp, pow_mul_pow_eq_one _ (LinearMap.ext e.symm_apply_apply),
+    one_apply_eq_self] at hle
+  rw [lt_div_iff₀ (by positivity)] at hn
+  calc c * ‖x‖ ≤ max c 1 * (C * r ^ (n + 1) * ‖((e : End ℝ E) ^ (n + 1)) x‖) := by
+        gcongr
+        exact le_max_left c 1
+    _ = r ^ (n + 1) * (max c 1 * C) * ‖((e : End ℝ E) ^ (n + 1)) x‖ := by ring
+    _ ≤ 1 * ‖((e : End ℝ E) ^ (n + 1)) x‖ := by
+        gcongr
+        exact (mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hr0.le hr1.le n.le_succ)
+          (by positivity)).trans hn.le
+    _ = ‖((e : End ℝ E) ^ (n + 1)) x‖ := one_mul _
 
 end LinearMap

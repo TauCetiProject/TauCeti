@@ -40,6 +40,8 @@ vector bundle of higher rank.
 * `TauCeti.HermitianMetric.exteriorPower_form_tmul_ιMulti`: the Gram-determinant formula.
 * `TauCeti.HermitianMetric.ext_ιMulti`: metrics on `⋀ⁿ E` are determined by their values on
   decomposable vectors.
+* `TauCeti.HermitianMetric.form_tmul_map_tmul_map_eq_mul_of_ιMulti`: a form pulled back to
+  `⋀ⁿ E` is a multiple of the form of a metric once it is so on decomposable vectors.
 * `TauCeti.HermitianMetric.exteriorPower_rescale`: `⋀ⁿ (Ē(c)) = (⋀ⁿ Ē)(n c)`.
 * `TauCeti.HermitianBundle.rank_det`: the determinant of a hermitian vector bundle is a line.
 
@@ -172,6 +174,37 @@ theorem norm_exteriorPower_tmul_ιMulti_sq (σ : K →+* ℂ) {n : ℕ} (x : Fin
       (Matrix.of fun i j ↦ h.form σ (1 ⊗ₜ x i) (1 ⊗ₜ x j)).det.re := by
   rw [norm_sq, exteriorPower_form_tmul_ιMulti]
 
+/-- Let `g` be a metric on `⋀ⁿ E` and `g'` a metric on `F`. If the form of `g'`, pulled back along
+linear maps `f, f' : ⋀ⁿ E → F` in its two arguments, is `c` times the form of `g` on
+decomposable vectors, then it is so on all of `⋀ⁿ E`. -/
+theorem form_tmul_map_tmul_map_eq_mul_of_ιMulti {n : ℕ} {g : HermitianMetric K (⋀[𝓞 K]^n E)}
+    {g' : HermitianMetric K F} (f f' : ⋀[𝓞 K]^n E →ₗ[𝓞 K] F) (σ : K →+* ℂ) (c : ℂ)
+    (hf : ∀ a b : Fin n → E,
+      g'.form σ (1 ⊗ₜ f (exteriorPower.ιMulti (𝓞 K) n a))
+          (1 ⊗ₜ f' (exteriorPower.ιMulti (𝓞 K) n b)) =
+        c * g.form σ (1 ⊗ₜ exteriorPower.ιMulti (𝓞 K) n a)
+          (1 ⊗ₜ exteriorPower.ιMulti (𝓞 K) n b))
+    (x y : ⋀[𝓞 K]^n E) :
+    g'.form σ (1 ⊗ₜ f x) (1 ⊗ₜ f' y) = c * g.form σ (1 ⊗ₜ x) (1 ⊗ₜ y) := by
+  induction exteriorPower.mem_span_ιMulti x using Submodule.span_induction generalizing y with
+  | mem _ hx =>
+    obtain ⟨a, rfl⟩ := hx
+    induction exteriorPower.mem_span_ιMulti y using Submodule.span_induction with
+    | mem _ hy =>
+      obtain ⟨b, rfl⟩ := hy
+      exact hf a b
+    | zero => simp
+    | add _ _ _ _ h₁ h₂ => simp only [map_add, TensorProduct.tmul_add, h₁, h₂, mul_add]
+    | smul r _ _ hy =>
+      simp only [map_smul, Codomain.tmul_smul, hy, smul_eq_mul]
+      ring
+  | zero => simp
+  | add _ _ _ _ h₁ h₂ =>
+    simp only [map_add, TensorProduct.tmul_add, LinearMap.add_apply, h₁, h₂, mul_add]
+  | smul r _ _ hx =>
+    simp only [map_smul, Codomain.tmul_smul, LinearMap.map_smulₛₗ₂, hx, smul_eq_mul]
+    ring
+
 /-- The forms of a metric on `⋀ⁿ E` and of a metric on `F`, pulled back along a linear map
 `f : ⋀ⁿ E → F`, agree on all of `⋀ⁿ E` once they agree on decomposable vectors. -/
 theorem form_tmul_map_eq_of_ιMulti {n : ℕ} {g : HermitianMetric K (⋀[𝓞 K]^n E)}
@@ -182,19 +215,7 @@ theorem form_tmul_map_eq_of_ιMulti {n : ℕ} {g : HermitianMetric K (⋀[𝓞 K
         g.form σ (1 ⊗ₜ exteriorPower.ιMulti (𝓞 K) n a) (1 ⊗ₜ exteriorPower.ιMulti (𝓞 K) n b))
     (x y : ⋀[𝓞 K]^n E) :
     g'.form σ (1 ⊗ₜ f x) (1 ⊗ₜ f y) = g.form σ (1 ⊗ₜ x) (1 ⊗ₜ y) := by
-  induction exteriorPower.mem_span_ιMulti x using Submodule.span_induction generalizing y with
-  | mem _ hx =>
-    obtain ⟨a, rfl⟩ := hx
-    induction exteriorPower.mem_span_ιMulti y using Submodule.span_induction with
-    | mem _ hy =>
-      obtain ⟨b, rfl⟩ := hy
-      exact hf a b
-    | zero => simp
-    | add _ _ _ _ h₁ h₂ => simp only [map_add, TensorProduct.tmul_add, h₁, h₂]
-    | smul c _ _ hy => simp only [map_smul, Codomain.tmul_smul, hy]
-  | zero => simp
-  | add _ _ _ _ h₁ h₂ => simp only [map_add, TensorProduct.tmul_add, LinearMap.add_apply, h₁, h₂]
-  | smul c _ _ hx => simp only [map_smul, Codomain.tmul_smul, LinearMap.map_smulₛₗ₂, hx]
+  simpa using form_tmul_map_tmul_map_eq_mul_of_ιMulti f f σ 1 (by simpa using hf) x y
 
 /-- Two hermitian metrics on `⋀ⁿ E` are equal when their forms agree on decomposable vectors. -/
 theorem ext_ιMulti {n : ℕ} {g g' : HermitianMetric K (⋀[𝓞 K]^n E)}

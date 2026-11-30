@@ -24,7 +24,8 @@ An injective change of coefficient ring preserves factorization through a lower 
 conductor and primitivity of a Dirichlet character. The conductor of a product of Dirichlet
 characters with pairwise coprime conductors is the product of their conductors. A character can be
 cancelled by multiplying by a character of a prescribed level exactly when its conductor divides
-that level.
+that level. If twisting `χ` by `ψ` makes it factor through a level `m` coprime to the conductor of
+`ψ`, the conductor of `χ` splits as its part dividing `m` times the conductor of `ψ`.
 
 ## Main results
 
@@ -52,6 +53,8 @@ that level.
   coprime products.
 * `DirichletCharacter.exists_mul_eq_one_iff_conductor_dvd`: a character can be cancelled at a
   prescribed level iff its conductor divides that level.
+* `DirichletCharacter.conductor_eq_gcd_mul_of_mul_factorsThrough`: if `χ * ψ` factors through a
+  level `m` coprime to `ψ.conductor`, then `χ.conductor = χ.conductor.gcd m * ψ.conductor`.
 * `DirichletCharacter.conductor_mul_eq_mul_of_coprime`,
   `DirichletCharacter.IsPrimitive.mul_of_coprime`: the same conductor law for the common-level
   product, and primitivity of that product for primitive characters of coprime levels.
@@ -261,5 +264,21 @@ theorem exists_mul_eq_one_iff_conductor_dvd {R : Type*} [CommMonoidWithZero R]
       rw [changeLevel_trans ψ.primitiveCharacter ψ.conductor_dvd_level,
         changeLevel_primitiveCharacter]
     rw [DirichletCharacter.mul, ← changeLevel_trans, map_inv, ← hlevel, inv_mul_cancel]
+
+/-- If the twist `χ * ψ` factors through a level `m` that is coprime to the conductor of `ψ`, then
+the conductor of `χ` is its greatest common divisor with `m` times the conductor of `ψ`. -/
+theorem conductor_eq_gcd_mul_of_mul_factorsThrough {R : Type*} [CommMonoidWithZero R] {N m : ℕ}
+    (χ ψ : DirichletCharacter R N) (h : m.Coprime ψ.conductor) (hχ : (χ * ψ).FactorsThrough m) :
+    χ.conductor = χ.conductor.gcd m * ψ.conductor := by
+  obtain rfl | _ := eq_zero_or_neZero N
+  · simp [conductor_eq_zero_iff_level_eq_zero.mpr]
+  have hθ : (χ * ψ).conductor ∣ m := (χ * ψ).conductor_dvd_of_mem_conductorSet hχ
+  have hcond : χ.conductor = (χ * ψ).conductor * ψ.conductor := by
+    have hcop : (χ * ψ).conductor.Coprime ψ⁻¹.conductor := by
+      rw [conductor_inv]
+      exact h.coprime_dvd_left hθ
+    rw [← conductor_inv ψ, ← conductor_mul_of_coprime hcop, mul_inv_cancel_right]
+  rw [hcond, mul_comm (χ * ψ).conductor,
+    Nat.gcd_mul_of_coprime_of_dvd h.symm hθ, mul_comm]
 
 end DirichletCharacter
