@@ -36,8 +36,9 @@ sheafification is determined by its sections over the members of a basis.
   larger one;
 * `SheafOfModules.Submodule.overIsoOfEq`, the identification over `V` of two submodules with the
   same sections over every object above `V`;
-* `SheafOfModules.Submodule.sheafify`, the submodule of sections lying locally in a submodule of
-  the underlying presheaf, with `mem_sheafify_iff` and the Galois connection `gc_sheafify`;
+* `PresheafOfModules.Submodule.sheafify`, the submodule of sections lying locally in a submodule
+  of the underlying presheaf, with `mem_sheafify_iff` and the Galois connection
+  `SheafOfModules.Submodule.gc_sheafify`;
 * `SheafOfModules.Submodule.sheafify_eq_of_isBasis` and `ext_of_isBasis`: on a topological space,
   agreement on the members of a basis of open sets determines a submodule, and `le_of_isBasis`:
   inclusion over the members of a basis gives inclusion.
@@ -154,6 +155,13 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {R : S
 lemma toSubmodule_top : (⊤ : M.Submodule).toSubmodule = ⊤ := by
   rw [← sInf_empty, toSubmodule_sInf, Set.image_empty, sInf_empty]
 
+end SheafOfModules.Submodule
+
+namespace PresheafOfModules.Submodule
+
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {R : Sheaf J RingCat.{u}}
+  {M : SheafOfModules.{v} R}
+
 /-- The sheafification of a submodule `N` of the underlying presheaf of modules of a sheaf of
 modules `M`: the submodule of `M` whose sections over `U` are those lying locally in `N`, that is,
 whose restrictions lie in `N` along a covering sieve of `U`. It is the smallest submodule of `M`
@@ -201,23 +209,32 @@ lemma le_sheafify : N ≤ (sheafify N).toSubmodule :=
 
 /-- The sheafification of `N` is the smallest submodule of the sheaf of modules containing `N`. -/
 lemma sheafify_le_iff {P : M.Submodule} : sheafify N ≤ P ↔ N ≤ P.toSubmodule :=
-  ⟨fun h ↦ (le_sheafify N).trans (le_iff.mp h),
-    fun h ↦ le_iff.mpr fun _ _ hs ↦ P.isSheaf _ (J.superset_covering (fun _ _ hf ↦ h _ hf) hs)⟩
+  ⟨fun h ↦ (le_sheafify N).trans (SheafOfModules.Submodule.le_iff.mp h),
+    fun h ↦ SheafOfModules.Submodule.le_iff.mpr fun _ _ hs ↦
+      P.isSheaf _ (J.superset_covering (fun _ _ hf ↦ h _ hf) hs)⟩
+
+/-- Sheafification is monotone. -/
+@[gcongr]
+lemma sheafify_mono {N₁ N₂ : M.val.Submodule} (h : N₁ ≤ N₂) : N₁.sheafify ≤ N₂.sheafify :=
+  (sheafify_le_iff N₁).mpr (h.trans (le_sheafify N₂))
+
+end PresheafOfModules.Submodule
+
+namespace SheafOfModules.Submodule
+
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {R : Sheaf J RingCat.{u}}
+  {M : SheafOfModules.{v} R}
 
 /-- Sheafification is left adjoint to forgetting that a submodule of a sheaf of modules is local. -/
-lemma gc_sheafify : GaloisConnection (sheafify (M := M)) toSubmodule :=
-  fun _ _ ↦ sheafify_le_iff _
+lemma gc_sheafify :
+    GaloisConnection (PresheafOfModules.Submodule.sheafify (M := M)) toSubmodule :=
+  fun N _ ↦ N.sheafify_le_iff
 
 /-- Sheafifying the underlying presheaf submodule of a submodule of a sheaf of modules gives it
 back. -/
 @[simp]
-lemma sheafify_toSubmodule (P : M.Submodule) : sheafify P.toSubmodule = P :=
-  le_antisymm ((sheafify_le_iff _).mpr le_rfl) (le_iff.mpr (le_sheafify _))
-
-/-- Sheafification is monotone. -/
-@[gcongr]
-lemma sheafify_mono {N₁ N₂ : M.val.Submodule} (h : N₁ ≤ N₂) : sheafify N₁ ≤ sheafify N₂ :=
-  gc_sheafify.monotone_l h
+lemma sheafify_toSubmodule (P : M.Submodule) : P.toSubmodule.sheafify = P :=
+  le_antisymm (P.toSubmodule.sheafify_le_iff.mpr le_rfl) (le_iff.mpr P.toSubmodule.le_sheafify)
 
 end SheafOfModules.Submodule
 
@@ -238,9 +255,9 @@ lemma le_toSubmodule_of_isBasis (hB : Opens.IsBasis B) {N : M.val.Submodule} {P 
 /-- On a topological space, the sheafification of `N` is a submodule `P` of the sheaf of modules
 as soon as `N` and `P` have the same sections over the members of a basis. -/
 lemma sheafify_eq_of_isBasis (hB : Opens.IsBasis B) {N : M.val.Submodule} {P : M.Submodule}
-    (h : ∀ V ∈ B, N.obj (op V) = P.toSubmodule.obj (op V)) : sheafify N = P :=
-  le_antisymm ((sheafify_le_iff N).mpr (le_toSubmodule_of_isBasis hB fun V hV ↦ (h V hV).le))
-    (le_iff.mpr (le_toSubmodule_of_isBasis hB fun V hV ↦ (h V hV).ge.trans (le_sheafify N _)))
+    (h : ∀ V ∈ B, N.obj (op V) = P.toSubmodule.obj (op V)) : N.sheafify = P :=
+  le_antisymm (N.sheafify_le_iff.mpr (le_toSubmodule_of_isBasis hB fun V hV ↦ (h V hV).le))
+    (le_iff.mpr (le_toSubmodule_of_isBasis hB fun V hV ↦ (h V hV).ge.trans (N.le_sheafify _)))
 
 /-- On a topological space, a submodule `P₁` of a sheaf of modules lies in `P₂` as soon as it does
 over the members of a basis. -/
