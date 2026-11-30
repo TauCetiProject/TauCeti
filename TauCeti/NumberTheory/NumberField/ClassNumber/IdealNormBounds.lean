@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 
-import Mathlib.NumberTheory.NumberField.CanonicalEmbedding.NormLeOne
 import Mathlib.NumberTheory.NumberField.ClassNumber
-import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.NormLeOne
+import Mathlib.NumberTheory.NumberField.Units.Regulator
+import TauCeti.NumberTheory.NumberField.Units.Balanced
 import TauCeti.RingTheory.ClassGroup.Basic
 
 /-!
@@ -26,10 +26,10 @@ theta tori.
 
 To construct `a`, first take a sufficiently large power `I ^ m` so that `I ^ (m * h)`, where `h` is
 the class number (`Ideal.isPrincipal_pow_natCard_classGroup`), is principal with a generator `a₀` of
-large absolute norm. Scaling `(a₀ : K)⁻¹` into Mathlib's fundamental cone
-(`NumberField.mixedEmbedding.fundamentalCone.exists_unit_smul_mem`) and using the boundedness of
-`NumberField.mixedEmbedding.fundamentalCone.normLeOne` adjusts `a₀` by a unit so that every
-archimedean absolute value exceeds the target bound.
+large absolute norm. Applying `Units.exists_forall_norm_embedding_prod_zpow_mul_mem_Icc` to a
+fundamental system of units (`NumberField.Units.isMaxRank_fundSystem`) adjusts `a₀` by a unit
+so that every complex embedding has modulus at least `exp (-c₁) * |N(a₀)| ^ (1 / [K : ℚ])`, which
+exceeds the target bound.
 
 ## Main results
 
@@ -54,7 +54,7 @@ originally from `lsernau/grh-lean` (https://github.com/lsernau/grh-lean) at comm
 
 public section
 
-open NumberField NumberField.mixedEmbedding NumberField.mixedEmbedding.fundamentalCone
+open NumberField NumberField.Units NumberField.Units.dirichletUnitTheorem
 
 namespace TauCeti.NumberField
 
@@ -67,44 +67,51 @@ theorem exists_pow_eq_span_lt_norm {K : Type*} [Field K] [NumberField K]
     ∃ a : 𝓞 K, a ≠ 0 ∧ (∃ k : ℕ, k ≠ 0 ∧ I ^ k = Ideal.span {a}) ∧
       ¬IsUnit a ∧ ∀ σ : K →+* ℂ, B < ‖σ a‖ := by
   classical
-  obtain ⟨C, hC_pos, hC⟩ :
-      ∃ C > (0 : ℝ), ∀ x ∈ normLeOne K, ∀ v : InfinitePlace K, normAtPlace v x < C := by
-    simpa only [norm_eq_sup'_normAtPlace, Finset.sup'_lt_iff, Finset.mem_univ, true_imp_iff]
-      using (isBounded_normLeOne K).exists_pos_norm_lt
+  let c₁ : ℝ := rank K * ∑ j, ‖logEmbedding K (Additive.ofMul (fundSystem K j))‖
   let B' : ℝ := max B 1
-  have hB'_pos : 0 < B' := zero_lt_one.trans_le (le_max_right B 1)
-  have hCB'_pos : 0 < (C * B') ^ Module.finrank ℚ K := pow_pos (mul_pos hC_pos hB'_pos) _
-  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ⌈(C * B') ^ Module.finrank ℚ K⌉₊ hI
+  let M : ℝ := (Real.exp c₁ * B') ^ Module.finrank ℚ K
+  have hM_pos : 0 < M :=
+    pow_pos (mul_pos (Real.exp_pos _) (zero_lt_one.trans_le (le_max_right B 1))) _
+  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ⌈M⌉₊ hI
   have hm_ne : m ≠ 0 := by
     rintro rfl
     rw [pow_zero] at hm
-    exact hm.not_ge (Nat.one_le_ceil_iff.mpr hCB'_pos)
+    exact hm.not_ge (Nat.one_le_ceil_iff.mpr hM_pos)
   have hh_ne : Nat.card (ClassGroup (𝓞 K)) ≠ 0 := Nat.card_pos.ne'
   obtain ⟨a, ha⟩ := (Ideal.isPrincipal_pow_natCard_classGroup (I ^ m)).principal
   rw [Ideal.submodule_span_eq] at ha
-  have h_big : ⌈(C * B') ^ Module.finrank ℚ K⌉₊ < Ideal.absNorm (Ideal.span {a}) := by
-    calc ⌈(C * B') ^ Module.finrank ℚ K⌉₊ < Ideal.absNorm I ^ m := hm
+  have h_big : ⌈M⌉₊ < Ideal.absNorm (Ideal.span {a}) := by
+    calc ⌈M⌉₊ < Ideal.absNorm I ^ m := hm
       _ = Ideal.absNorm (I ^ m) := (map_pow Ideal.absNorm I m).symm
       _ ≤ Ideal.absNorm (I ^ m) ^ Nat.card (ClassGroup (𝓞 K)) := Nat.le_self_pow hh_ne _
       _ = Ideal.absNorm (Ideal.span {a}) := by rw [← map_pow, ha]
   have ha_ne : a ≠ 0 := by
     rintro rfl
     simp at h_big
-  have h_absNorm_eq : (Ideal.absNorm (Ideal.span {a}) : ℝ) = |(Algebra.norm ℤ a : ℝ)| := by
-    simp [Ideal.absNorm_span_singleton]
-  have h_norm_le : (C * B') ^ Module.finrank ℚ K ≤ |(Algebra.norm ℤ a : ℝ)| :=
-    h_absNorm_eq ▸ Nat.ceil_le.mp h_big.le
-  obtain ⟨u, hu⟩ :=
-    mixedEmbedding.exists_unit_mul_lt_norm_of_le_absNorm hC_pos hC hB'_pos ha_ne h_norm_le
-  refine ⟨(u : 𝓞 K) * a, mul_ne_zero u.isUnit.ne_zero ha_ne,
-    ⟨m * Nat.card (ClassGroup (𝓞 K)), Nat.mul_ne_zero hm_ne hh_ne, ?_⟩, ?_, ?_⟩
-  · rw [pow_mul, ha, Ideal.span_singleton_mul_left_unit u.isUnit]
+  have h_norm_lt : M < |(Algebra.norm ℚ (a : K) : ℝ)| := (Nat.le_ceil M).trans_lt <| by
+    simpa [← Algebra.coe_norm_int, Ideal.absNorm_span_singleton] using
+      (Nat.cast_lt (α := ℝ)).mpr h_big
+  have hd : (0 : ℝ) < Module.finrank ℚ K := Nat.cast_pos.mpr Module.finrank_pos
+  have h_pow_lt : (Real.exp c₁ * B') ^ (Module.finrank ℚ K : ℝ) <
+      |(Algebra.norm ℚ (a : K) : ℝ)| := by
+    simpa only [Real.rpow_natCast] using h_norm_lt
+  have h_rpow := Real.rpow_lt_rpow (by positivity) h_pow_lt (inv_pos.mpr hd)
+  rw [Real.rpow_rpow_inv (by positivity) hd.ne', ← one_div] at h_rpow
+  obtain ⟨n, hn⟩ := Units.exists_forall_norm_embedding_prod_zpow_mul_mem_Icc
+    (isMaxRank_fundSystem K) (RingOfIntegers.coe_ne_zero_iff.mpr ha_ne)
+  let ε : (𝓞 K)ˣ := ∏ j, fundSystem K j ^ n j
+  refine ⟨(ε : 𝓞 K) * a, mul_ne_zero ε.isUnit.ne_zero ha_ne,
+    ⟨m * Nat.card (ClassGroup (𝓞 K)), Nat.mul_ne_zero hm_ne hh_ne, ?_⟩, ?_, fun σ ↦ ?_⟩
+  · rw [pow_mul, ha, Ideal.span_singleton_mul_left_unit ε.isUnit]
   · intro h_unit
     have h_top : Ideal.span {a} = ⊤ :=
       Ideal.span_singleton_eq_top.mpr (IsUnit.mul_iff.mp h_unit).2
     rw [h_top, Ideal.absNorm_top] at h_big
-    exact h_big.not_ge (Nat.one_le_ceil_iff.mpr hCB'_pos)
-  · exact fun σ ↦ (le_max_left B 1).trans_lt (hu σ)
+    exact h_big.not_ge (Nat.one_le_ceil_iff.mpr hM_pos)
+  · have h_lo := (hn σ).1
+    rw [Real.exp_neg] at h_lo
+    exact (le_max_left B 1).trans_lt (((lt_inv_mul_iff₀ (Real.exp_pos _)).mpr h_rpow).trans_le
+      (by simpa [RingOfIntegers.coe_eq_algebraMap, ε] using h_lo))
 
 /-- **Principal powers with small reciprocal embeddings.** If `I` is a nonzero proper ideal of the
 ring of integers of a number field `K` (`1 < Ideal.absNorm I`) and `0 < r`, then some positive power
