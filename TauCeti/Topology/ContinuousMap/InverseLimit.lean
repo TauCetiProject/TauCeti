@@ -38,21 +38,14 @@ def continuousMapInverseLimitEquiv (transition : ∀ ⦃i j : ι⦄, i ≤ j →
         exact (f x).property⟩
       invFun := fun g => g.val.codRestrict s g.property
       left_inv := fun f => by
-        apply ContinuousMap.ext
-        intro x
-        apply Subtype.ext
-        simp only [ContinuousMap.coe_codRestrict_apply, ContinuousMap.comp_apply,
-          ContinuousMap.subtypeVal_apply]
+        apply (ContinuousMap.cancel_left (f := ContinuousMap.subtypeVal s)
+          Subtype.val_injective).mp
+        exact ContinuousMap.subtypeVal_comp_codRestrict _ _ _
       right_inv := fun g =>
         Subtype.ext (ContinuousMap.subtypeVal_comp_codRestrict g.val s g.property) }
   e₁.trans <| (ContinuousMap.piEquiv X T).symm.subtypeEquiv fun g => by
     simp only [s, Set.mem_ofPred_eq, ContinuousMap.piEquiv_symm_apply,
-      ContinuousMap.comp_apply, ContinuousMap.eval_apply]
-    constructor
-    · intro hg i j h x
-      exact hg x h
-    · intro hf x i j h
-      exact hf h x
+      ContinuousMap.comp_apply, ContinuousMap.eval_apply, forall_comm (α := X)]
 
 /-- The `i`th map of the family associated to `f` is the `i`th coordinate of `f`. -/
 @[simp]
@@ -60,9 +53,9 @@ theorem continuousMapInverseLimitEquiv_apply (transition : ∀ ⦃i j : ι⦄, i
     (f : C(X, {a : (i : ι) → T i // ∀ ⦃i j⦄ (h : i ≤ j), transition h (a j) = a i}))
     (i : ι) (x : X) :
     (continuousMapInverseLimitEquiv transition f).val i x = (f x).val i := by
-  unfold continuousMapInverseLimitEquiv
-  simp only [Equiv.trans_apply, Equiv.subtypeEquiv_apply,
-    Equiv.coe_fn_mk, ContinuousMap.piEquiv_symm_apply, ContinuousMap.comp_apply]
+  rw [continuousMapInverseLimitEquiv]
+  simp only [Equiv.trans_apply, Equiv.subtypeEquiv_apply, Equiv.coe_fn_mk,
+    ContinuousMap.piEquiv_symm_apply, ContinuousMap.comp_apply]
   rw [ContinuousMap.eval_apply, Function.eval_apply, ContinuousMap.subtypeVal_apply]
 
 /-- The map assembled from a compatible family `f` evaluates coordinatewise. -/
@@ -71,10 +64,6 @@ theorem continuousMapInverseLimitEquiv_symm_apply (transition : ∀ ⦃i j : ι�
     (f : {f : (i : ι) → C(X, T i) // ∀ ⦃i j⦄ (h : i ≤ j) x, transition h (f j x) = f i x})
     (x : X) (i : ι) :
     ((continuousMapInverseLimitEquiv transition).symm f x).val i = f.val i x := by
-  unfold continuousMapInverseLimitEquiv
-  simp only [Equiv.symm_trans_apply, Equiv.subtypeEquiv_symm,
-    Equiv.subtypeEquiv_apply, Equiv.symm_symm, Equiv.coe_fn_symm_mk,
-    ContinuousMap.piEquiv_apply]
-  rw [ContinuousMap.coe_codRestrict_apply, ContinuousMap.pi_eval]
+  rw [← continuousMapInverseLimitEquiv_apply, Equiv.apply_symm_apply]
 
 end TauCeti
