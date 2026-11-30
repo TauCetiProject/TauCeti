@@ -34,6 +34,7 @@ No inner product instance on the algebraic dual is installed.
 
 * `InnerProductSpace.toDual_symm_innerSL`: `(toDual 𝕜 E).symm (innerSL 𝕜 w) = w`.
 * `InnerProductSpace.innerSL_toDual_symm`: `innerSL 𝕜 ((toDual 𝕜 E).symm q) = q`.
+* `InnerProductSpace.inner_toDual_symm_right`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q x)`.
 * `InnerProductSpace.apply_toDual_symm_eq_conj`: `β(α♯) = conj (α(β♯))`, writing `α♯` for
   `(toDual 𝕜 E).symm α`.
 * `InnerProductSpace.apply_toDual_symm_self`: `q(q♯) = ‖q‖²`.
@@ -112,6 +113,12 @@ theorem toDual_symm_innerSL (w : E) : (toDual 𝕜 E).symm (innerSL 𝕜 w) = w 
 @[simp]
 theorem innerSL_toDual_symm (q : StrongDual 𝕜 E) : innerSL 𝕜 ((toDual 𝕜 E).symm q) = q := by
   ext v; simp [toDual_symm_apply]
+
+/-- The inner product with the vector `(toDual 𝕜 E).symm q` representing a functional `q`, in the
+second slot, is the conjugate of `q`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q x)`. -/
+theorem inner_toDual_symm_right (x : E) (q : StrongDual 𝕜 E) :
+    inner 𝕜 x ((toDual 𝕜 E).symm q) = starRingEnd 𝕜 (q x) := by
+  rw [← inner_conj_symm, toDual_symm_apply]
 
 /-- The Riesz operator `continuousLinearMapOfBilin B` depends continuously on the sesquilinear
 form `B`: it is the composite of `B` with the inverse Riesz isomorphism. -/
