@@ -11,7 +11,6 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.ExistsCompatible
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
-import TauCeti.Geometry.Symplectic.Floer.Sobolev.LocalPerturbation
 
 /-!
 # Orientation transport for a PSS plane along paths of data and maps
@@ -52,10 +51,10 @@ both parameters (with `C²` Hamiltonians), so its operators are Fredholm and dep
 (`TauCeti.detLineOrientationTransport_eq_of_homotopy_of_eq`).
 
 The moduli spaces of PSS planes vary the map as well as the data, so orientations must also be
-transported along paths of maps. Let `d_i` be `C³` families of maps vanishing on the end, and
-consider the paths of maps `μ ↦ u + d_i(μ, ·)`, which need not solve the Floer equation over the
-disc. Transport along paths of data and maps with the same data and the same maps at the endpoints
-again depends only on the endpoints
+transported along paths of maps. Let `d_i` be families of maps, `C³` over the parameter interval
+and vanishing on the end there, and consider the paths of maps `μ ↦ u + d_i(μ, ·)`, which need not
+solve the Floer equation over the disc. Transport along paths of data and maps with the same data
+and the same maps at the endpoints again depends only on the endpoints
 (`detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_fun_add_congr`), and transport
 around a loop of data and maps is trivial
 (`detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_fun_add_eq_map`). Moving the
@@ -162,20 +161,13 @@ private theorem isFredholm_and_memLp_of_pssPlane_data (ω : SymplecticForm V) {H
           z : ℝ × ℝ →ₗ[ℝ] V) := by
     rw [hJr z hz]
     exact hF z hz
-  -- The coefficient field for the Hamiltonians of the PSS plane is essentially bounded, and the
-  -- Hamiltonians `(K_s, K_t)` differ from those only over the compact disc.
-  have hM := ω.memLp_floerConformalJetCoeff_of_finite_energy_positive hH (hHs.of_le (by norm_num))
-    hL hK hJq hJqper (fun t y hy ↦ (hJqK t y hy).tames) (fun z ↦ (hJ z).of_le (by norm_num)) hJr
-    (hu.of_le (by norm_num)) hu.contDiffOn huK hFJ hE hnd
-  refine ⟨(ω.isFredholm_floerConformalSobolevOperator_and_index_eq_of_pssPlane_perturbation hH hHs
+  exact ⟨(ω.isFredholm_floerConformalSobolevOperator_and_index_eq_of_pssPlane_perturbation hH hHs
     hL hK hJq hJqper hJqK hJ hJr hu hc huK hFJ hE hnd hKs hKt (fun z hz ↦ (hKr z hz).1)
-    (fun z hz ↦ (hKr z hz).2)).1, ?_⟩
-  exact ω.memLp_floerConformalJetCoeff_of_eqOn MeasurableSet.univ hM
-    (ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight
-      (fun z _ ↦ (hJ z).of_le (by norm_num)) (fun z _ ↦ hKs z) (fun z _ ↦ hKt z)
-      (hu.of_le (by norm_num)).contDiffOn) (isCompact_setOf_norm_equivRealProdCLM_symm_le r)
-    (subset_univ _) (fun z hz ↦ (hKr z (not_le.1 hz.2)).1.symm)
-    (fun z hz ↦ (hKr z (not_le.1 hz.2)).2.symm)
+    (fun z hz ↦ (hKr z hz).2)).1,
+    ω.memLp_floerConformalJetCoeff_of_pssPlane_perturbation hH (hHs.of_le (by norm_num)) hL hK hJq
+      hJqper (fun t y hy ↦ (hJqK t y hy).tames) (fun z ↦ (hJ z).of_le (by norm_num)) hJr
+      (hu.of_le (by norm_num)) hu.contDiffOn huK hFJ hE hnd hKs hKt (fun z hz ↦ (hKr z hz).1)
+      (fun z hz ↦ (hKr z hz).2)⟩
 
 /-- The operators of a PSS plane along the homotopy of data between two paths of data with the
 end values of the plane are continuous in `(σ, μ)`, and Fredholm where both paths are compatible
@@ -188,23 +180,25 @@ private theorem continuousOn_and_isFredholm_pssPlane_homotopy
     (hJqper : Periodic Jq 1) (hJqK : ∀ t, ∀ y ∈ K, ω.Compatible (Jq t y))
     {J₁ J₂ : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V}
     {Ks₁ Kt₁ Ks₂ Kt₂ : ℝ × (ℝ × ℝ) → V → ℝ} {r : ℝ} {u : ℝ × ℝ → V} {a b : ℝ}
-    (hJ₁ : ∀ p, ContDiffAt ℝ 3
-      (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J₁ q.1 q.2).toLinearMap.toContinuousLinearMap) (p, u p.2))
-    (hJ₂ : ∀ p, ContDiffAt ℝ 3
-      (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J₂ q.1 q.2).toLinearMap.toContinuousLinearMap) (p, u p.2))
-    (hKs₁ : ∀ p, ContDiffAt ℝ 2 (uncurry Ks₁) (p, u p.2))
-    (hKt₁ : ∀ p, ContDiffAt ℝ 2 (uncurry Kt₁) (p, u p.2))
-    (hKs₂ : ∀ p, ContDiffAt ℝ 2 (uncurry Ks₂) (p, u p.2))
-    (hKt₂ : ∀ p, ContDiffAt ℝ 2 (uncurry Kt₂) (p, u p.2))
+    (hJ₁ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 3
+      (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J₁ q.1 q.2).toLinearMap.toContinuousLinearMap)
+        ((μ, z), u z))
+    (hJ₂ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 3
+      (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J₂ q.1 q.2).toLinearMap.toContinuousLinearMap)
+        ((μ, z), u z))
+    (hKs₁ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Ks₁) ((μ, z), u z))
+    (hKt₁ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Kt₁) ((μ, z), u z))
+    (hKs₂ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Ks₂) ((μ, z), u z))
+    (hKt₂ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Kt₂) ((μ, z), u z))
     (hJt₁ : ∀ p y, ω.Tames (J₁ p y)) (hJt₂ : ∀ p y, ω.Tames (J₂ p y))
-    (hJr₁ : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hJr₁ : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       J₁ (μ, z) = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
-    (hJr₂ : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hJr₂ : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       J₂ (μ, z) = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
-    (hKr₁ : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hKr₁ : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       Ks₁ (μ, z) = (fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
         Kt₁ (μ, z) = fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-    (hKr₂ : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hKr₂ : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       Ks₂ (μ, z) = (fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
         Kt₂ (μ, z) = fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
     (hc₁ : ∀ μ ∈ uIcc a b, ∀ z, ‖Complex.equivRealProdCLM.symm z‖ ≤ r →
@@ -240,66 +234,69 @@ private theorem continuousOn_and_isFredholm_pssPlane_homotopy
       (fun z ↦ pathHamiltonian Kt₁ Kt₂ (p.1, (p.2, z))) u).IsFredholm := by
   -- On the end both paths are the data of the PSS plane, hence so is every member of the
   -- homotopy.
-  have hend (σ μ : ℝ) (z : ℝ × ℝ) (hz : r < ‖Complex.equivRealProdCLM.symm z‖) :
+  have hend (σ : ℝ) {μ : ℝ} (hμ : μ ∈ uIcc a b) (z : ℝ × ℝ)
+      (hz : r < ‖Complex.equivRealProdCLM.symm z‖) :
       pathAlmostComplex h₀ hJt₁ hJt₂ (σ, (μ, z)) =
         Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im :=
-    funext fun y ↦ (pathAlmostComplex_of_eq h₀ σ
-      (congrFun ((hJr₁ μ z hz).trans (hJr₂ μ z hz).symm) y)).trans (congrFun (hJr₁ μ z hz) y)
-  have hKend (σ μ : ℝ) (z : ℝ × ℝ) (hz : r < ‖Complex.equivRealProdCLM.symm z‖) :
+    funext fun y ↦ (pathAlmostComplex_of_eq h₀ σ (congrFun ((hJr₁ μ hμ z hz).trans
+      (hJr₂ μ hμ z hz).symm) y)).trans (congrFun (hJr₁ μ hμ z hz) y)
+  have hKend (σ : ℝ) {μ : ℝ} (hμ : μ ∈ uIcc a b) (z : ℝ × ℝ)
+      (hz : r < ‖Complex.equivRealProdCLM.symm z‖) :
       pathHamiltonian Ks₁ Ks₂ (σ, (μ, z)) =
           (fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
         pathHamiltonian Kt₁ Kt₂ (σ, (μ, z)) =
           fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I :=
-    ⟨(pathHamiltonian_of_eq σ ((hKr₁ μ z hz).1.trans (hKr₂ μ z hz).1.symm)).trans
-        (hKr₁ μ z hz).1,
-      (pathHamiltonian_of_eq σ ((hKr₁ μ z hz).2.trans (hKr₂ μ z hz).2.symm)).trans
-        (hKr₁ μ z hz).2⟩
-  -- The homotopy is `C³` along `u` in both parameters, with `C²` Hamiltonians.
-  have hJH (p z : ℝ × ℝ) :=
-    contDiffAt_pathAlmostComplex_comp_prodAssoc (μ := p.1) h₀ hJt₁ hJt₂ (hJ₁ (p.2, z))
-      (hJ₂ (p.2, z))
-  have hKsH (p z : ℝ × ℝ) :=
-    contDiffAt_pathHamiltonian_comp_prodAssoc (μ := p.1) (hKs₁ (p.2, z)) (hKs₂ (p.2, z))
-  have hKtH (p z : ℝ × ℝ) :=
-    contDiffAt_pathHamiltonian_comp_prodAssoc (μ := p.1) (hKt₁ (p.2, z)) (hKt₂ (p.2, z))
+    ⟨(pathHamiltonian_of_eq σ ((hKr₁ μ hμ z hz).1.trans (hKr₂ μ hμ z hz).1.symm)).trans
+        (hKr₁ μ hμ z hz).1,
+      (pathHamiltonian_of_eq σ ((hKr₁ μ hμ z hz).2.trans (hKr₂ μ hμ z hz).2.symm)).trans
+        (hKr₁ μ hμ z hz).2⟩
+  -- Over the parameter interval the homotopy is `C³` along `u` in both parameters, with `C²`
+  -- Hamiltonians.
+  have hJH (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) :=
+    contDiffAt_pathAlmostComplex_comp_prodAssoc (μ := p.1) h₀ hJt₁ hJt₂ (hJ₁ p.2 hp z)
+      (hJ₂ p.2 hp z)
+  have hKsH (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) :=
+    contDiffAt_pathHamiltonian_comp_prodAssoc (μ := p.1) (hKs₁ p.2 hp z) (hKs₂ p.2 hp z)
+  have hKtH (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) :=
+    contDiffAt_pathHamiltonian_comp_prodAssoc (μ := p.1) (hKt₁ p.2 hp z) (hKt₂ p.2 hp z)
   -- Over the parameter rectangle every member is compatible along `u` on the disc.
   have hmem (p : ℝ × ℝ) (hp : p ∈ uIcc 0 1 ×ˢ uIcc a b) :=
     isFredholm_and_memLp_of_pssPlane_data ω hH hHs hL hK hJq hJqper hJqK
       (J := fun z ↦ pathAlmostComplex h₀ hJt₁ hJt₂ (p.1, (p.2, z)))
       (Ks := fun z ↦ pathHamiltonian Ks₁ Ks₂ (p.1, (p.2, z)))
       (Kt := fun z ↦ pathHamiltonian Kt₁ Kt₂ (p.1, (p.2, z)))
-      (fun z ↦ (hJH p z).comp_prodMap_prodMk_right)
-      (fun z ↦ (hKsH p z).comp_prodMap_prodMk_right)
-      (fun z ↦ (hKtH p z).comp_prodMap_prodMk_right) (hend p.1 p.2) (hKend p.1 p.2)
+      (fun z ↦ (hJH p hp.2 z).comp_prodMap_prodMk_right)
+      (fun z ↦ (hKsH p hp.2 z).comp_prodMap_prodMk_right)
+      (fun z ↦ (hKtH p hp.2 z).comp_prodMap_prodMk_right) (hend p.1 hp.2) (hKend p.1 hp.2)
       (fun z hz ↦ compatible_pathAlmostComplex h₀ (p := (p.1, (p.2, z))) (hc₁ p.2 hp.2 z hz)
         (hc₂ p.2 hp.2 z hz)) hu huK hF hE hnd
   -- Off the compact disc the data do not depend on the parameters.
   refine ⟨ω.continuousOn_floerConformalSobolevOperator_family MeasurableSet.univ
-      (isCompact_setOf_norm_equivRealProdCLM_symm_le r)
+      (isCompact_setOf_norm_equivRealProdCLM_symm_le r) (s := uIcc 0 1 ×ˢ uIcc a b)
       (J := fun q y ↦
         (pathAlmostComplex h₀ hJt₁ hJt₂ (q.1.1, (q.1.2, q.2)) y).toLinearMap.toContinuousLinearMap)
       (Ks := fun q ↦ pathHamiltonian Ks₁ Ks₂ (q.1.1, (q.1.2, q.2)))
       (Kt := fun q ↦ pathHamiltonian Kt₁ Kt₂ (q.1.1, (q.1.2, q.2)))
-      (fun p _ z _ ↦ (hJH p z).of_le (by norm_num)) (fun p _ z _ ↦ hKsH p z)
-      (fun p _ z _ ↦ hKtH p z) (fun z _ ↦ (hu.of_le (by norm_num)).contDiffAt)
+      (fun p hp z _ ↦ (hJH p hp.2 z).of_le (by norm_num)) (fun p hp z _ ↦ hKsH p hp.2 z)
+      (fun p hp z _ ↦ hKtH p hp.2 z) (fun z _ ↦ (hu.of_le (by norm_num)).contDiffAt)
       (fun z _ ↦ continuous_cylindricalWeight.continuousAt)
-      (fun z _ ↦ isWeight_cylindricalWeight.pos _ (mem_univ z)) (fun p _ p' _ z _ hz ↦ ?_)
+      (fun z _ ↦ isWeight_cylindricalWeight.pos _ (mem_univ z)) (fun p hp p' hp' z _ hz ↦ ?_)
       (fun p hp ↦ (hmem p hp).2), fun p hp ↦ (hmem p hp).1⟩
   have hz' : r < ‖Complex.equivRealProdCLM.symm z‖ := not_le.1 hz
-  exact ⟨by simp only [hend p.1 p.2 z hz', hend p'.1 p'.2 z hz'],
-    (hKend p.1 p.2 z hz').1.trans (hKend p'.1 p'.2 z hz').1.symm,
-    (hKend p.1 p.2 z hz').2.trans (hKend p'.1 p'.2 z hz').2.symm⟩
+  exact ⟨by simp only [hend p.1 hp.2 z hz', hend p'.1 hp'.2 z hz'],
+    (hKend p.1 hp.2 z hz').1.trans (hKend p'.1 hp'.2 z hz').1.symm,
+    (hKend p.1 hp.2 z hz').2.trans (hKend p'.1 hp'.2 z hz').2.symm⟩
 
 /-- **Orientation transport for a PSS plane depends only on the endpoints of the path of data.**
 Let `H` be a `C⁴` Hamiltonian of period one in time, with globally Lipschitz suspended vector field,
 whose one-periodic orbits in a compact set `K` are nondegenerate. Let `u` be a `C³` map of the plane
 that solves the Floer equation of the positive PSS plane for `H` on the end `‖w‖ > r`, with finite
 energy there and values in `K`, for a `C²` family `J_q(t)` of period one compatible with `ω` on `K`.
-Let `μ ↦ (J_{i,μ}, K_{s,i,μ}, K_{t,i,μ})`, `i = 1, 2`, be two paths of Floer data on the plane,
-jointly `C³` along `u` in the parameter (with `C²` Hamiltonians), with structures taming `ω`, equal
-on the end to `J_q(t)` and to the perturbation of the positive PSS plane, and with structures
-compatible with `ω` along `u` on the disc `‖w‖ ≤ r` for `μ ∈ [[a, b]]`, with the same data at
-`μ = a` and at `μ = b`. Then transporting an orientation of the determinant line of `D_u` for the
+Let `μ ↦ (J_{i,μ}, K_{s,i,μ}, K_{t,i,μ})`, `i = 1, 2`, be two paths of Floer data on the plane
+with structures taming `ω` which, for `μ ∈ [[a, b]]`, are jointly `C³` along `u` in the parameter
+(with `C²` Hamiltonians), equal on the end to `J_q(t)` and to the perturbation of the positive PSS
+plane, and with structures compatible with `ω` along `u` on the disc `‖w‖ ≤ r`, with the same data
+at `μ = a` and at `μ = b`. Then transporting an orientation of the determinant line of `D_u` for the
 data at `a` to `b` along the first path, and along the second path, gives the same orientation of
 the determinant line of `D_u` for the data at `b`, once the determinant lines of the equal
 operators of the two paths at `a` and at `b` are identified by `LinearMap.detLineCongrOfEq`.
@@ -317,23 +314,25 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_congr
     (hJqper : Periodic Jq 1) (hJqK : ∀ t, ∀ y ∈ K, ω.Compatible (Jq t y))
     {J₁ J₂ : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V}
     {Ks₁ Kt₁ Ks₂ Kt₂ : ℝ × (ℝ × ℝ) → V → ℝ} {r : ℝ} {u : ℝ × ℝ → V} {a b : ℝ}
-    (hJ₁ : ∀ p, ContDiffAt ℝ 3
-      (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J₁ q.1 q.2).toLinearMap.toContinuousLinearMap) (p, u p.2))
-    (hJ₂ : ∀ p, ContDiffAt ℝ 3
-      (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J₂ q.1 q.2).toLinearMap.toContinuousLinearMap) (p, u p.2))
-    (hKs₁ : ∀ p, ContDiffAt ℝ 2 (uncurry Ks₁) (p, u p.2))
-    (hKt₁ : ∀ p, ContDiffAt ℝ 2 (uncurry Kt₁) (p, u p.2))
-    (hKs₂ : ∀ p, ContDiffAt ℝ 2 (uncurry Ks₂) (p, u p.2))
-    (hKt₂ : ∀ p, ContDiffAt ℝ 2 (uncurry Kt₂) (p, u p.2))
+    (hJ₁ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 3
+      (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J₁ q.1 q.2).toLinearMap.toContinuousLinearMap)
+        ((μ, z), u z))
+    (hJ₂ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 3
+      (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J₂ q.1 q.2).toLinearMap.toContinuousLinearMap)
+        ((μ, z), u z))
+    (hKs₁ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Ks₁) ((μ, z), u z))
+    (hKt₁ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Kt₁) ((μ, z), u z))
+    (hKs₂ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Ks₂) ((μ, z), u z))
+    (hKt₂ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Kt₂) ((μ, z), u z))
     (hJt₁ : ∀ p y, ω.Tames (J₁ p y)) (hJt₂ : ∀ p y, ω.Tames (J₂ p y))
-    (hJr₁ : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hJr₁ : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       J₁ (μ, z) = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
-    (hJr₂ : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hJr₂ : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       J₂ (μ, z) = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
-    (hKr₁ : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hKr₁ : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       Ks₁ (μ, z) = (fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
         Kt₁ (μ, z) = fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-    (hKr₂ : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hKr₂ : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       Ks₂ (μ, z) = (fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
         Kt₂ (μ, z) = fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
     (hc₁ : ∀ μ ∈ uIcc a b, ∀ z, ‖Complex.equivRealProdCLM.symm z‖ ≤ r →
@@ -406,14 +405,15 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_eq_ma
     (hJqper : Periodic Jq 1) (hJqK : ∀ t, ∀ y ∈ K, ω.Compatible (Jq t y))
     {J : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V} {Ks Kt : ℝ × (ℝ × ℝ) → V → ℝ} {r : ℝ}
     {u : ℝ × ℝ → V} {a b : ℝ}
-    (hJ : ∀ p, ContDiffAt ℝ 3
-      (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap) (p, u p.2))
-    (hKs : ∀ p, ContDiffAt ℝ 2 (uncurry Ks) (p, u p.2))
-    (hKt : ∀ p, ContDiffAt ℝ 2 (uncurry Kt) (p, u p.2))
+    (hJ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 3
+      (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
+        ((μ, z), u z))
+    (hKs : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Ks) ((μ, z), u z))
+    (hKt : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Kt) ((μ, z), u z))
     (hJt : ∀ p y, ω.Tames (J p y))
-    (hJr : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hJr : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       J (μ, z) = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
-    (hKr : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hKr : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       Ks (μ, z) = (fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
         Kt (μ, z) = fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
     (hc : ∀ μ ∈ uIcc a b, ∀ z, ‖Complex.equivRealProdCLM.symm z‖ ≤ r →
@@ -465,10 +465,10 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_eq_ma
   have key := detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_congr ω hH hHs hL
     hK hJq hJqper hJqK (J₂ := fun p ↦ J (a, p.2)) (Ks₂ := fun p ↦ Ks (a, p.2))
     (Kt₂ := fun p ↦ Kt (a, p.2)) hJ
-    (fun p ↦ ((hJ (a, p.2)).comp (p, u p.2) (hg.of_le le_top).contDiffAt :)) hKs hKt
-    (fun p ↦ ((hKs (a, p.2)).comp (p, u p.2) (hg.of_le le_top).contDiffAt :))
-    (fun p ↦ ((hKt (a, p.2)).comp (p, u p.2) (hg.of_le le_top).contDiffAt :))
-    hJt (fun p ↦ hJt (a, p.2)) hJr (fun _ ↦ hJr a) hKr (fun _ ↦ hKr a) hc
+    (fun μ _ z ↦ ((hJ a ha z).comp ((μ, z), u z) (hg.of_le le_top).contDiffAt :)) hKs hKt
+    (fun μ _ z ↦ ((hKs a ha z).comp ((μ, z), u z) (hg.of_le le_top).contDiffAt :))
+    (fun μ _ z ↦ ((hKt a ha z).comp ((μ, z), u z) (hg.of_le le_top).contDiffAt :))
+    hJt (fun p ↦ hJt (a, p.2)) hJr (fun _ _ ↦ hJr a ha) hKr (fun _ _ ↦ hKr a ha) hc
     (fun _ _ ↦ hc a ha) hu huK hF hE hnd (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl)
     (fun z ↦ (hJab z).symm) (fun z ↦ (hKsab z).symm) (fun z ↦ (hKtab z).symm) hT hFr
     (continuousOn_const.congr fun μ _ ↦ hconst μ) (fun μ _ ↦ by rw [hconst μ]; exact hFr a ha)
@@ -478,10 +478,10 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_eq_ma
 /-! ### Paths of data and maps -/
 
 /-- **Moving the maps of a path is moving its data, for a PSS plane.** Let
-`μ ↦ (J_μ, K_{s,μ}, K_{t,μ})` be a path of Floer data on the plane and `d` a `C³` family of maps
-with every `d(μ, ·)` vanishing on the end `‖w‖ > r`. Along `u`, the data read at the target point
-moved by `d(μ, z)`, with `K_t` corrected by `-ω(∂t d(μ, z), ·)`, have the operators of the original
-data along `u + d(μ, ·)`
+`μ ↦ (J_μ, K_{s,μ}, K_{t,μ})` be a path of Floer data on the plane and `d` a family of maps, `C³`
+at every `(μ, z)` with `μ ∈ I`, with every such `d(μ, ·)` vanishing on the end `‖w‖ > r`. Along
+`u`, for `μ ∈ I`, the data read at the target point moved by `d(μ, z)`, with `K_t` corrected by
+`-ω(∂t d(μ, z), ·)`, have the operators of the original data along `u + d(μ, ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`). They are the
 original data on the end, and they are as regular along `u` as the original data along
 `u + d(μ, ·)`: these are the hypotheses of
@@ -490,34 +490,36 @@ taming and compatibility, which for the moved structures along `u` are, by defin
 original structures along `u + d(μ, ·)`. -/
 private theorem pssPlane_moved (ω : SymplecticForm V) {H : ℝ → V → ℝ}
     {Jq : ℝ → V → AlmostComplexStructure V} {J : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V}
-    {Ks Kt : ℝ × (ℝ × ℝ) → V → ℝ} {r : ℝ} {u : ℝ × ℝ → V} {d : ℝ × (ℝ × ℝ) → V}
-    (hd : ContDiff ℝ 3 d) (hdr : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ → d (μ, z) = 0)
-    (hJ : ∀ p, ContDiffAt ℝ 3
+    {Ks Kt : ℝ × (ℝ × ℝ) → V → ℝ} {r : ℝ} {u : ℝ × ℝ → V} {d : ℝ × (ℝ × ℝ) → V} {I : Set ℝ}
+    (hd : ∀ μ ∈ I, ∀ z, ContDiffAt ℝ 3 d (μ, z))
+    (hdr : ∀ μ ∈ I, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → d (μ, z) = 0)
+    (hJ : ∀ μ ∈ I, ∀ z, ContDiffAt ℝ 3
       (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
-        (p, u p.2 + d p))
-    (hKs : ∀ p, ContDiffAt ℝ 2 (uncurry Ks) (p, u p.2 + d p))
-    (hKt : ∀ p, ContDiffAt ℝ 2 (uncurry Kt) (p, u p.2 + d p))
-    (hJr : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+        ((μ, z), u z + d (μ, z)))
+    (hKs : ∀ μ ∈ I, ∀ z, ContDiffAt ℝ 2 (uncurry Ks) ((μ, z), u z + d (μ, z)))
+    (hKt : ∀ μ ∈ I, ∀ z, ContDiffAt ℝ 2 (uncurry Kt) ((μ, z), u z + d (μ, z)))
+    (hJr : ∀ μ ∈ I, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       J (μ, z) = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
-    (hKr : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hKr : ∀ μ ∈ I, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       Ks (μ, z) = (fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
         Kt (μ, z) = fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
     (hu : ContDiff ℝ 3 u) :
-    (∀ p, ContDiffAt ℝ 3 (fun q : (ℝ × (ℝ × ℝ)) × V ↦
-      (J q.1 (q.2 + d q.1)).toLinearMap.toContinuousLinearMap) (p, u p.2)) ∧
-    (∀ p, ContDiffAt ℝ 2 (uncurry fun p y ↦ Ks p (y + d p)) (p, u p.2)) ∧
-    (∀ p, ContDiffAt ℝ 2 (uncurry fun p y ↦
-      Kt p (y + d p) - ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y) (p, u p.2)) ∧
-    (∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (∀ μ ∈ I, ∀ z, ContDiffAt ℝ 3 (fun q : (ℝ × (ℝ × ℝ)) × V ↦
+      (J q.1 (q.2 + d q.1)).toLinearMap.toContinuousLinearMap) ((μ, z), u z)) ∧
+    (∀ μ ∈ I, ∀ z, ContDiffAt ℝ 2 (uncurry fun p y ↦ Ks p (y + d p)) ((μ, z), u z)) ∧
+    (∀ μ ∈ I, ∀ z, ContDiffAt ℝ 2 (uncurry fun p y ↦
+      Kt p (y + d p) - ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y)
+        ((μ, z), u z)) ∧
+    (∀ μ ∈ I, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       (fun y ↦ J (μ, z) (y + d (μ, z))) =
         Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im) ∧
-    (∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (∀ μ ∈ I, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       (fun y ↦ Ks (μ, z) (y + d (μ, z))) =
           (fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
         (fun y ↦ Kt (μ, z) (y + d (μ, z)) -
           ω (fderiv ℝ (fun w ↦ d (μ, w)) z stdComplexLineImag) y) =
           fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) ∧
-    (∀ μ, ω.floerConformalSobolevOperator univ cylindricalWeight
+    (∀ μ ∈ I, ω.floerConformalSobolevOperator univ cylindricalWeight
         (fun z y ↦ (J (μ, z) y).toLinearMap.toContinuousLinearMap)
         (fun z ↦ Ks (μ, z)) (fun z ↦ Kt (μ, z)) (fun w ↦ u w + d (μ, w)) =
       ω.floerConformalSobolevOperator univ cylindricalWeight
@@ -528,42 +530,42 @@ private theorem pssPlane_moved (ω : SymplecticForm V) {H : ℝ → V → ℝ}
   have hEo : IsOpen {z : ℝ × ℝ | r < ‖Complex.equivRealProdCLM.symm z‖} :=
     isOpen_lt continuous_const (by fun_prop)
   -- On the end `d(μ, ·)` vanishes near `z`, with its derivative.
-  have hd₀ (μ : ℝ) (z : ℝ × ℝ) (hz : r < ‖Complex.equivRealProdCLM.symm z‖) :
+  have hd₀ (μ : ℝ) (hμ : μ ∈ I) (z : ℝ × ℝ) (hz : r < ‖Complex.equivRealProdCLM.symm z‖) :
       d (μ, z) = 0 ∧ fderiv ℝ (fun w ↦ d (μ, w)) z = 0 := by
     have hev : (fun w ↦ d (μ, w)) =ᶠ[𝓝 z] 0 :=
-      Filter.eventuallyEq_of_mem (hEo.mem_nhds hz) fun w hw ↦ hdr μ w hw
-    exact ⟨hdr μ z hz, by rw [hev.fderiv_eq]; simp⟩
-  have hdμ (μ : ℝ) : ContDiff ℝ 3 fun w ↦ d (μ, w) := hd.comp (contDiff_const.prodMk contDiff_id)
-  refine ⟨fun p ↦ ?_, fun p ↦ ?_, fun p ↦ ?_, fun μ z hz ↦ ?_, fun μ z hz ↦ ?_, fun μ ↦ ?_⟩
+      Filter.eventuallyEq_of_mem (hEo.mem_nhds hz) fun w hw ↦ hdr μ hμ w hw
+    exact ⟨hdr μ hμ z hz, by rw [hev.fderiv_eq]; simp⟩
+  refine ⟨fun μ hμ z ↦ ?_, fun μ hμ z ↦ ?_, fun μ hμ z ↦ ?_, fun μ hμ z hz ↦ ?_,
+    fun μ hμ z hz ↦ ?_, fun μ hμ ↦ ?_⟩
   · exact ContDiffAt.comp_prodMk_add (g := fun q : (ℝ × (ℝ × ℝ)) × V ↦
-      (J q.1 q.2).toLinearMap.toContinuousLinearMap) (hJ p) hd.contDiffAt
-  · exact ContDiffAt.comp_prodMk_add (g := uncurry Ks) (hKs p) (hd.contDiffAt.of_le (by norm_num))
-  · exact (ContDiffAt.comp_prodMk_add (g := uncurry Kt) (hKt p)
-      (hd.contDiffAt.of_le (by norm_num))).sub
-      (ω.contDiffAt_apply_clm_apply stdComplexLineImag (u p.2)
-        (hd.contDiffAt.fderiv_slice (m := 2) (by norm_num)))
-  · simp only [(hd₀ μ z hz).1, add_zero]
-    exact hJr μ z hz
-  · simp only [(hd₀ μ z hz).1, (hd₀ μ z hz).2, add_zero, zero_apply, map_zero,
+      (J q.1 q.2).toLinearMap.toContinuousLinearMap) (hJ μ hμ z) (hd μ hμ z)
+  · exact ContDiffAt.comp_prodMk_add (g := uncurry Ks) (hKs μ hμ z)
+      ((hd μ hμ z).of_le (by norm_num))
+  · exact ω.contDiffAt_uncurry_comp_add_sub_fderiv (hKt μ hμ z) (hd μ hμ z) (by norm_num)
+  · simp only [(hd₀ μ hμ z hz).1, add_zero]
+    exact hJr μ hμ z hz
+  · simp only [(hd₀ μ hμ z hz).1, (hd₀ μ hμ z hz).2, add_zero, zero_apply, map_zero,
       LinearMap.zero_apply, sub_zero]
-    exact hKr μ z hz
+    exact hKr μ hμ z hz
   · -- Along `u + d(μ, ·)` the operator is that of the moved data along `u`.
     refine ω.floerConformalSobolevOperator_fun_add_eq_comp_add_right MeasurableSet.univ _ _ _
       (fun z _ ↦ (hu.differentiable (by norm_num)) z)
-      (fun z _ ↦ ((hdμ μ).differentiable (by norm_num)) z) fun z _ ↦ ?_
-    exact (((hKt (μ, z)).comp (u z + d (μ, z)) (contDiffAt_const.prodMk contDiffAt_id)).eventually
+      (fun z _ ↦ ((hd μ hμ z).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
+        (by norm_num)) fun z _ ↦ ?_
+    exact (((hKt μ hμ z).comp (u z + d (μ, z)) (contDiffAt_const.prodMk contDiffAt_id)).eventually
       (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
 
 /-- **Orientation transport for a PSS plane depends only on the endpoints of the path of data and
 maps.** Let `H`, `J_q(t)` and `u` be as in
 `detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_congr`, and let
 `μ ↦ (J_{i,μ}, K_{s,i,μ}, K_{t,i,μ})`, `i = 1, 2`, be two paths of Floer data on the plane with
-structures taming `ω`, equal on the end `‖w‖ > r` to `J_q(t)` and to the perturbation of the
-positive PSS plane. Let `d_i` be two `C³` families of maps with every `d_i(μ, ·)` vanishing on the
-end, and consider the paths of maps `u + d_i(μ, ·)`, which need not solve the Floer equation over
-the disc. Suppose that along them the data are `C³` (with `C²` Hamiltonians) jointly in the
+structures taming `ω`, equal for `μ ∈ [[a, b]]` on the end `‖w‖ > r` to `J_q(t)` and to the
+perturbation of the positive PSS plane. Let `d_i` be two families of maps, jointly `C³` in `(μ, z)`
+on `[[a, b]] × ℝ²`, with every `d_i(μ, ·)` for `μ ∈ [[a, b]]` vanishing on the end, and consider
+the paths of maps `u + d_i(μ, ·)`, which need not solve the Floer equation over the disc. Suppose
+that for `μ ∈ [[a, b]]` the data are `C³` (with `C²` Hamiltonians) along them jointly in the
 parameter, the domain point and the target point, and that the structures are compatible with `ω`
-along them on the disc for `μ ∈ [[a, b]]`, that the two paths have the same data and the same maps
+along them on the disc, that the two paths have the same data and the same maps
 at `μ = a` and at `μ = b`, and that the operators `D_{u + d_i(μ, ·)}` of the paths are continuous
 in `μ` and Fredholm on `[[a, b]]`. Then transporting an orientation of the determinant line of the
 operator at `a` to `b` along the first path, and along the second path, gives the same orientation
@@ -583,28 +585,29 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_fun_a
     (hJqper : Periodic Jq 1) (hJqK : ∀ t, ∀ y ∈ K, ω.Compatible (Jq t y))
     {J₁ J₂ : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V}
     {Ks₁ Kt₁ Ks₂ Kt₂ : ℝ × (ℝ × ℝ) → V → ℝ} {r : ℝ} {u : ℝ × ℝ → V}
-    {d₁ d₂ : ℝ × (ℝ × ℝ) → V} {a b : ℝ} (hd₁ : ContDiff ℝ 3 d₁) (hd₂ : ContDiff ℝ 3 d₂)
-    (hd₁r : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ → d₁ (μ, z) = 0)
-    (hd₂r : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ → d₂ (μ, z) = 0)
-    (hJ₁ : ∀ p, ContDiffAt ℝ 3
+    {d₁ d₂ : ℝ × (ℝ × ℝ) → V} {a b : ℝ} (hd₁ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 3 d₁ (μ, z))
+    (hd₂ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 3 d₂ (μ, z))
+    (hd₁r : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → d₁ (μ, z) = 0)
+    (hd₂r : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → d₂ (μ, z) = 0)
+    (hJ₁ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 3
       (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J₁ q.1 q.2).toLinearMap.toContinuousLinearMap)
-        (p, u p.2 + d₁ p))
-    (hJ₂ : ∀ p, ContDiffAt ℝ 3
+        ((μ, z), u z + d₁ (μ, z)))
+    (hJ₂ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 3
       (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J₂ q.1 q.2).toLinearMap.toContinuousLinearMap)
-        (p, u p.2 + d₂ p))
-    (hKs₁ : ∀ p, ContDiffAt ℝ 2 (uncurry Ks₁) (p, u p.2 + d₁ p))
-    (hKt₁ : ∀ p, ContDiffAt ℝ 2 (uncurry Kt₁) (p, u p.2 + d₁ p))
-    (hKs₂ : ∀ p, ContDiffAt ℝ 2 (uncurry Ks₂) (p, u p.2 + d₂ p))
-    (hKt₂ : ∀ p, ContDiffAt ℝ 2 (uncurry Kt₂) (p, u p.2 + d₂ p))
+        ((μ, z), u z + d₂ (μ, z)))
+    (hKs₁ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Ks₁) ((μ, z), u z + d₁ (μ, z)))
+    (hKt₁ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Kt₁) ((μ, z), u z + d₁ (μ, z)))
+    (hKs₂ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Ks₂) ((μ, z), u z + d₂ (μ, z)))
+    (hKt₂ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Kt₂) ((μ, z), u z + d₂ (μ, z)))
     (hJt₁ : ∀ p y, ω.Tames (J₁ p y)) (hJt₂ : ∀ p y, ω.Tames (J₂ p y))
-    (hJr₁ : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hJr₁ : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       J₁ (μ, z) = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
-    (hJr₂ : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hJr₂ : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       J₂ (μ, z) = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
-    (hKr₁ : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hKr₁ : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       Ks₁ (μ, z) = (fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
         Kt₁ (μ, z) = fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-    (hKr₂ : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hKr₂ : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       Ks₂ (μ, z) = (fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
         Kt₂ (μ, z) = fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
     (hc₁ : ∀ μ ∈ uIcc a b, ∀ z, ‖Complex.equivRealProdCLM.symm z‖ ≤ r →
@@ -659,21 +662,10 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_fun_a
     (fun z ↦ by simp only [hJa, hda]) (fun z ↦ by simp only [hKsa, hda])
     (fun z ↦ by simp only [hKta, hda]) (fun z ↦ by simp only [hJb, hdb])
     (fun z ↦ by simp only [hKsb, hdb]) (fun z ↦ by simp only [hKtb, hdb])
-    (hT₁.congr fun μ _ ↦ (heq₁ μ).symm) (fun μ hμ ↦ heq₁ μ ▸ hF₁ μ hμ)
-    (hT₂.congr fun μ _ ↦ (heq₂ μ).symm) (fun μ hμ ↦ heq₂ μ ▸ hF₂ μ hμ)
+    (hT₁.congr fun μ hμ ↦ (heq₁ μ hμ).symm) (fun μ hμ ↦ heq₁ μ hμ ▸ hF₁ μ hμ)
+    (hT₂.congr fun μ hμ ↦ (heq₂ μ hμ).symm) (fun μ hμ ↦ heq₂ μ hμ ▸ hF₂ μ hμ)
   -- Transport along each path of maps is transport along its moved path of data.
-  funext o
-  have h₂ := detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn (fun μ _ ↦ heq₂ μ) hT₂ hF₂
-    (hT₂.congr fun μ _ ↦ (heq₂ μ).symm) (fun μ hμ ↦ heq₂ μ ▸ hF₂ μ hμ)
-    (Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJa, hKsa, hKta, hda])) o)
-  have h₁ := congrFun key (Module.Ray.map
-    (LinearMap.detLineCongrOfEq (congrArg _ (heq₁ a))) o)
-  rw [Function.comp_apply, Function.comp_apply,
-    detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn (fun μ _ ↦ heq₁ μ) hT₁ hF₁] at h₁
-  simp only [LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq] at h₁ h₂
-  rw [h₂] at h₁
-  apply (Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg _ (heq₂ b)))).injective
-  simp only [Function.comp_apply, h₁, LinearMap.map_detLineCongrOfEq_map_detLineCongrOfEq]
+  exact detLineOrientationTransport_comp_map_eq_of_eqOn heq₁ heq₂ hT₁ hF₁ hT₂ hF₂ _ _ key
 
 /-- **Orientation transport for a PSS plane around a loop of data and maps is trivial.** Under the
 hypotheses of `detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_fun_add_congr` on
@@ -689,17 +681,18 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_fun_a
     (hJq : ContDiff ℝ 2 fun q : ℝ × V ↦ (Jq q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJqper : Periodic Jq 1) (hJqK : ∀ t, ∀ y ∈ K, ω.Compatible (Jq t y))
     {J : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V} {Ks Kt : ℝ × (ℝ × ℝ) → V → ℝ} {r : ℝ}
-    {u : ℝ × ℝ → V} {d : ℝ × (ℝ × ℝ) → V} {a b : ℝ} (hd : ContDiff ℝ 3 d)
-    (hdr : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ → d (μ, z) = 0)
-    (hJ : ∀ p, ContDiffAt ℝ 3
+    {u : ℝ × ℝ → V} {d : ℝ × (ℝ × ℝ) → V} {a b : ℝ}
+    (hd : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 3 d (μ, z))
+    (hdr : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ → d (μ, z) = 0)
+    (hJ : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 3
       (fun q : (ℝ × (ℝ × ℝ)) × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
-        (p, u p.2 + d p))
-    (hKs : ∀ p, ContDiffAt ℝ 2 (uncurry Ks) (p, u p.2 + d p))
-    (hKt : ∀ p, ContDiffAt ℝ 2 (uncurry Kt) (p, u p.2 + d p))
+        ((μ, z), u z + d (μ, z)))
+    (hKs : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Ks) ((μ, z), u z + d (μ, z)))
+    (hKt : ∀ μ ∈ uIcc a b, ∀ z, ContDiffAt ℝ 2 (uncurry Kt) ((μ, z), u z + d (μ, z)))
     (hJt : ∀ p y, ω.Tames (J p y))
-    (hJr : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hJr : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       J (μ, z) = Jq (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
-    (hKr : ∀ μ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
+    (hKr : ∀ μ ∈ uIcc a b, ∀ z, r < ‖Complex.equivRealProdCLM.symm z‖ →
       Ks (μ, z) = (fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1) ∧
         Kt (μ, z) = fun x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
     (hc : ∀ μ ∈ uIcc a b, ∀ z, ‖Complex.equivRealProdCLM.symm z‖ ≤ r →
@@ -750,12 +743,15 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_fun_a
     (contDiff_const.prodMk contDiff_fst.snd).prodMk contDiff_snd
   have key := detLineOrientationTransport_floerConformalSobolevOperator_pssPlane_fun_add_congr ω
     hH hHs hL hK hJq hJqper hJqK (J₂ := fun p ↦ J (a, p.2)) (Ks₂ := fun p ↦ Ks (a, p.2))
-    (Kt₂ := fun p ↦ Kt (a, p.2)) (d₂ := fun p ↦ d (a, p.2)) hd (hd.comp (hg.of_le le_top)) hdr
-    (fun _ ↦ hdr a) hJ
-    (fun p ↦ ((hJ (a, p.2)).comp (p, u p.2 + d (a, p.2)) (hg'.of_le le_top).contDiffAt :)) hKs hKt
-    (fun p ↦ ((hKs (a, p.2)).comp (p, u p.2 + d (a, p.2)) (hg'.of_le le_top).contDiffAt :))
-    (fun p ↦ ((hKt (a, p.2)).comp (p, u p.2 + d (a, p.2)) (hg'.of_le le_top).contDiffAt :))
-    hJt (fun p ↦ hJt (a, p.2)) hJr (fun _ ↦ hJr a) hKr (fun _ ↦ hKr a) hc (fun _ _ ↦ hc a ha) hu
+    (Kt₂ := fun p ↦ Kt (a, p.2)) (d₂ := fun p ↦ d (a, p.2)) hd
+    (fun μ _ z ↦ ((hd a ha z).comp (μ, z) (hg.of_le le_top).contDiffAt :)) hdr
+    (fun _ _ ↦ hdr a ha) hJ
+    (fun μ _ z ↦ ((hJ a ha z).comp ((μ, z), u z + d (a, z)) (hg'.of_le le_top).contDiffAt :))
+    hKs hKt
+    (fun μ _ z ↦ ((hKs a ha z).comp ((μ, z), u z + d (a, z)) (hg'.of_le le_top).contDiffAt :))
+    (fun μ _ z ↦ ((hKt a ha z).comp ((μ, z), u z + d (a, z)) (hg'.of_le le_top).contDiffAt :))
+    hJt (fun p ↦ hJt (a, p.2)) hJr (fun _ _ ↦ hJr a ha) hKr (fun _ _ ↦ hKr a ha) hc
+    (fun _ _ ↦ hc a ha) hu
     huK hF hE hnd (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun z ↦ (hJab z).symm)
     (fun z ↦ (hKsab z).symm) (fun z ↦ (hKtab z).symm) (fun z ↦ (hdab z).symm) hT hFr
     (continuousOn_const.congr fun μ _ ↦ hconst μ) (fun μ _ ↦ by rw [hconst μ]; exact hFr a ha)
