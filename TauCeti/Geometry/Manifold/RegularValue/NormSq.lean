@@ -28,41 +28,6 @@ public section
 
 open scoped ContDiff Manifold
 
-namespace TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- Every nonzero value of the squared norm on a real inner product space is a regular value:
-the derivative `v ↦ 2 ⟪x, v⟫` at a point `x ≠ 0` is onto. -/
-theorem isRegularValue_norm_sq {c : ℝ} (hc : c ≠ 0) :
-    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ ‖x‖ ^ 2) c := by
-  rw [isRegularValue_iff]
-  intro x hx
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    exact hc (by simpa using hx.symm)
-  rw [isRegularPoint_iff_surjective_fderiv, fderiv_norm_sq_apply]
-  intro t
-  refine ⟨(t / (2 * ‖x‖ ^ 2)) • x, ?_⟩
-  have hx2 : ‖x‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 hx0)
-  simp only [FunLike.coe_smul, Pi.smul_apply, innerSL_apply_apply,
-    inner_smul_right, real_inner_self_eq_norm_sq, nsmul_eq_mul, Nat.cast_ofNat]
-  field_simp [hx2]
-
-/-- The negated squared norm is smooth on the flat space. -/
-theorem contMDiff_neg_norm_sq_model_space {k : ℕ∞ω} :
-    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) k fun x : E ↦ -‖x‖ ^ 2 :=
-  (contDiff_norm_sq ℝ).neg.contMDiff
-
-/-- Every nonzero value of the negated squared norm on a real inner product space is a regular
-value: its derivative at a point is the negation of that of the squared norm, which is onto at
-every point of the level `‖x‖² = -c`. -/
-theorem isRegularValue_neg_norm_sq {c : ℝ} (hc : c ≠ 0) :
-    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ -‖x‖ ^ 2) c :=
-  isRegularValue_neg_iff.2 (isRegularValue_norm_sq (neg_ne_zero.2 hc))
-
-end TauCeti
-
 namespace Submodule
 
 open TauCeti
@@ -76,7 +41,7 @@ theorem hasFDerivAt_norm_sq_starProjection (x : E) :
       ((2 : ℝ) • innerSL ℝ (K.starProjection x)) x := by
   convert (K.starProjection.hasFDerivAt (x := x)).norm_sq using 1
   ext v
-  simp [K.inner_starProjection_left_eq_right, two_mul]
+  simp [K.inner_starProjection_left_eq_right, K.starProjection_starProjection_apply, two_mul]
 
 /-- The squared norm of the orthogonal projection onto `K` has gradient `2 P x`. -/
 theorem hasGradientAt_norm_sq_starProjection [CompleteSpace E] (x : E) :
@@ -110,3 +75,28 @@ theorem isRegularValue_norm_sq_starProjection {c : ℝ} (hc : c ≠ 0) :
   field_simp
 
 end Submodule
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- Every nonzero value of the squared norm on a real inner product space is a regular value:
+the derivative `v ↦ 2 ⟪x, v⟫` at a point `x ≠ 0` is onto. -/
+theorem isRegularValue_norm_sq {c : ℝ} (hc : c ≠ 0) :
+    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ ‖x‖ ^ 2) c := by
+  simpa [Submodule.starProjection_top] using
+    (⊤ : Submodule ℝ E).isRegularValue_norm_sq_starProjection hc
+
+/-- The negated squared norm is smooth on the flat space. -/
+theorem contMDiff_neg_norm_sq_model_space {k : ℕ∞ω} :
+    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) k fun x : E ↦ -‖x‖ ^ 2 :=
+  (contDiff_norm_sq ℝ).neg.contMDiff
+
+/-- Every nonzero value of the negated squared norm on a real inner product space is a regular
+value: its derivative at a point is the negation of that of the squared norm, which is onto at
+every point of the level `‖x‖² = -c`. -/
+theorem isRegularValue_neg_norm_sq {c : ℝ} (hc : c ≠ 0) :
+    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ -‖x‖ ^ 2) c :=
+  isRegularValue_neg_iff.2 (isRegularValue_norm_sq (neg_ne_zero.2 hc))
+
+end TauCeti
