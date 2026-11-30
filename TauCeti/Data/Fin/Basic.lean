@@ -246,6 +246,16 @@ theorem not_castSucc_eq_zero_and_succ_eq_last {n : ℕ} (hn : 2 ≤ n) (i : Fin 
     ¬ (i.castSucc = 0 ∧ i.succ = last n) :=
   mt (castSucc_eq_zero_and_succ_eq_last_iff i).1 (by omega)
 
+/-- In `Fin n`, `i + 1 = 0` exactly when `i` is the last index. -/
+theorem add_one_eq_zero_iff {n : ℕ} [NeZero n] (i : Fin n) :
+    i + 1 = 0 ↔ (i : ℕ) + 1 = n := by
+  rw [Fin.ext_iff, Fin.val_add, Fin.val_zero, Fin.val_one']
+  rcases (Nat.succ_le_of_lt i.isLt).lt_or_eq with h | h
+  · rw [Nat.add_mod_mod, Nat.mod_eq_of_lt h]
+    omega
+  · rw [Nat.add_mod_mod, show (i : ℕ) + 1 = n from h, Nat.mod_self]
+    simp
+
 /-- The last index of the initial segment ending at `i` embeds as `i`. -/
 theorem castLE_last {n : ℕ} (i : Fin (n + 1)) :
     castLE (Nat.succ_le_iff.mpr i.isLt) (last i.val) = i := by

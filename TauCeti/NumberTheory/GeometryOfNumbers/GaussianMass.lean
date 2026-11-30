@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
-import TauCeti.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Fourier.Poisson.Lattice
 
 /-!
 # Gaussian sums on lattice translates
