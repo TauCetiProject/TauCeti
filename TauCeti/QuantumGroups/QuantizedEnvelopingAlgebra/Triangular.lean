@@ -51,7 +51,8 @@ needed.
 * `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.triangularMap_bijective`: the triangular map
   `T ⊗ K[Y] ⊗ T → U'` is bijective for `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.torusAlgHom_injective`,
-  `negativeAlgHom_injective`, `positiveAlgHom_injective`: the three factors embed into `U'`.
+  `negativeAlgHom_injective`, `positiveAlgHom_injective`: the three factors embed into `U'` (the
+  torus for every `q`).
 * `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.e_mul_negativeAlgHom_sub_negativeAlgHom_mul_e`:
   the commutator formula for `Eᵢ` and a word in the `Fⱼ`.
 
@@ -426,9 +427,33 @@ private def torusAugmentation : AddMonoidAlgebra K Y →ₗ[K] K :=
 private theorem torusAugmentation_one : torusAugmentation (Y := Y) (1 : AddMonoidAlgebra K Y) = 1 :=
   map_one (AddMonoidAlgebra.lift K K Y (1 : Multiplicative Y →* K))
 
-/-- For `q ≠ 0`, the toral generators of `U'` span a copy of the group algebra: `K[Y] → U'`,
-`e_y ↦ K_y`, is injective. -/
-theorem torusAlgHom_injective (hq : q ≠ 0) : Function.Injective (torusAlgHom D q) := by
+/-- At `q = 0` the assignment `Eᵢ, Fᵢ ↦ 0`, `K_y ↦ e_y` defines a representation of `U'` on
+`K[Y]` by left multiplication. -/
+private def torusZeroTuple : GeneratorTuple D (0 : K) (Module.End K (AddMonoidAlgebra K Y)) where
+  e _ := 0
+  f _ := 0
+  k y := LinearMap.mulLeft K (AddMonoidAlgebra.single y 1)
+  k_zero := LinearMap.ext fun a => by simp [← AddMonoidAlgebra.one_def]
+  k_mul_k y z := LinearMap.ext fun a => by
+    rw [mul_apply_eq_comp, LinearMap.mulLeft_apply, LinearMap.mulLeft_apply,
+      LinearMap.mulLeft_apply, ← mul_assoc, AddMonoidAlgebra.single_mul_single, mul_one]
+  conjugate_e _ _ := by simp
+  conjugate_f _ _ := by simp
+  commutator_self i := by simp [zero_pow (D.symmetrizer_pos i).ne']
+  commutator_ne _ := by simp
+
+/-- The toral generators of `U'` span a copy of the group algebra: `K[Y] → U'`, `e_y ↦ K_y`, is
+injective. -/
+theorem torusAlgHom_injective : Function.Injective (torusAlgHom D q) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · have key (a : AddMonoidAlgebra K Y) :
+        lift (torusZeroTuple (D := D)) (torusAlgHom D 0 a) 1 = a := by
+      induction a using AddMonoidAlgebra.induction_linear with
+      | zero => simp
+      | add a b ha hb => rw [map_add, map_add, LinearMap.add_apply, ha, hb]
+      | single y c => simp [torusZeroTuple]
+    intro a b h
+    rw [← key a, ← key b, h]
   let π : TriangularModule K ι Y →ₗ[K] AddMonoidAlgebra K Y :=
     (TensorProduct.lid K _).toLinearMap ∘ₗ TensorProduct.map FreeAlgebra.algebraMapInv.toLinearMap
       ((TensorProduct.rid K _).toLinearMap ∘ₗ TensorProduct.map LinearMap.id
