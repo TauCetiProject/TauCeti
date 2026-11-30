@@ -51,8 +51,9 @@ theorem hasDerivWithinAt_gridPiecewise_iff {E : Type*} [AddCommGroup E] [Module 
     [TopologicalSpace E] [ContinuousSMul ℝ E] {τ : ℝ} (hτ : 0 < τ) {g : ℕ → ℝ → E}
     {t : ℝ} (ht : 0 ≤ t) {f' : E} :
     HasDerivWithinAt (gridPiecewise τ g) f' (Ici t) t ↔
-      HasDerivWithinAt (g ⌊t / τ⌋₊) f' (Ici t) t :=
-  (gridPiecewise_eventuallyEq_nhdsWithin_Ici hτ g ht).hasFDerivWithinAt_iff
+      HasDerivWithinAt (g ⌊t / τ⌋₊) f' (Ici t) t := by
+  rw [hasDerivWithinAt_iff_hasFDerivWithinAt, hasDerivWithinAt_iff_hasFDerivWithinAt]
+  exact (gridPiecewise_eventuallyEq_nhdsWithin_Ici hτ g ht).hasFDerivWithinAt_iff
     (gridPiecewise_def τ g t)
 
 /-- The derivative of `stepWeight τ n` at every `t : ℝ` is `-τ⁻¹`. -/

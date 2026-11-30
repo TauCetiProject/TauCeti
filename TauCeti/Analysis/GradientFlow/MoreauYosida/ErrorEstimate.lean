@@ -189,9 +189,22 @@ private theorem antitone_of_forall_mem_moreauYosidaResolvent {X : Type*} [Pseudo
     Antitone e := fun i j hij ↦
   EReal.coe_le_coe_iff.1 (he j ▸ he i ▸ antitone_comp_of_forall_mem_moreauYosidaResolvent hW hij)
 
+/-- Exponentially weighted bilinear distance-interpolation auxiliary function used in the
+right-derivative comparison. -/
+private def twoStepAux {X : Type*} [PseudoMetricSpace X] (m : ℝ) (τ η : ℝ≥0)
+    (U V : ℕ → X) (eU eV : ℕ → ℝ) (r : ℝ) : ℝ :=
+  exp (-twoStepRate m τ η * r) * gridBilinearInterpolant τ η (halfDistSq U V) r r -
+    stepWeightDiffPrimitive τ eU r - stepWeightDiffPrimitive η eV r
+
+/-- Function-level defining equation of `twoStepAux`. -/
+private lemma twoStepAux_eq {X : Type*} [PseudoMetricSpace X] (m : ℝ) (τ η : ℝ≥0)
+    (U V : ℕ → X) (eU eV : ℕ → ℝ) :
+    twoStepAux m τ η U V eU eV = fun r ↦
+      exp (-twoStepRate m τ η * r) * gridBilinearInterpolant τ η (halfDistSq U V) r r -
+        stepWeightDiffPrimitive τ eU r - stepWeightDiffPrimitive η eV r := rfl
+
 /-- Nonpositive right-hand derivative of the exponentially weighted auxiliary function
-`s ↦ exp (-twoStepRate m τ η * s) * gridBilinearInterpolant τ η (halfDistSq U V) s s - ...`
-for `s ≥ 0`. -/
+`twoStepAux m τ η U V eU eV` for `s ≥ 0`. -/
 private theorem exists_hasDerivWithinAt_exp_bilinInterp_sub {X : Type*} [PseudoMetricSpace X]
     {m : ℝ} {τ η : ℝ≥0} {φ : X → EReal} (hτc : PenalizedConvex m τ φ)
     (hηc : PenalizedConvex m η φ) (hτ : 0 < τ) (hη : 0 < η) (hmτ : (-m) * τ ≤ 1 / 2)
@@ -200,15 +213,14 @@ private theorem exists_hasDerivWithinAt_exp_bilinInterp_sub {X : Type*} [PseudoM
     (hV : ∀ k, V (k + 1) ∈ moreauYosidaResolvent φ η (V k))
     {eU eV : ℕ → ℝ} (heU : ∀ n, φ (U n) = eU n) (heV : ∀ k, φ (V k) = eV k)
     {s : ℝ} (hs : 0 ≤ s) :
-    ∃ d : ℝ, d ≤ 0 ∧ HasDerivWithinAt
-      (fun r ↦ exp (-twoStepRate m τ η * r) * gridBilinearInterpolant τ η (halfDistSq U V) r r -
-        stepWeightDiffPrimitive τ eU r - stepWeightDiffPrimitive η eV r) d (Ici s) s := by
+    ∃ d : ℝ, d ≤ 0 ∧ HasDerivWithinAt (twoStepAux m τ η U V eU eV) d (Ici s) s := by
   set K := twoStepRate m τ η; have hK0 : 0 ≤ K := le_max_left _ _
   have hantiU := antitone_of_forall_mem_moreauYosidaResolvent hU heU
   have hantiV := antitone_of_forall_mem_moreauYosidaResolvent hV heV
   have hexp : HasDerivWithinAt (fun r ↦ exp (-K * r)) (-K * exp (-K * s)) (Ici s) s :=
     (((hasDerivAt_id' s).const_mul (-K)).exp).hasDerivWithinAt.congr_deriv (by ring)
   obtain ⟨dB, hdB, hbd⟩ := bilin_deriv_le_of_penalizedConvex hτc hηc hτ hη hmτ hmη hU hV heU heV hs
+  rw [twoStepAux_eq]
   refine ⟨_, ?_, ((hexp.mul hdB).sub (hasDerivWithinAt_stepWeightDiffPrimitive hτ eU hs)).sub
     (hasDerivWithinAt_stepWeightDiffPrimitive hη eV hs)⟩
   have hpU : 0 ≤ stepWeight τ ⌊s / τ⌋₊ s * (eU ⌊s / τ⌋₊ - eU (⌊s / τ⌋₊ + 1)) :=
@@ -238,31 +250,34 @@ private theorem two_mul_bilinInterp_le_of_penalizedConvex {X : Type*} [PseudoMet
         exp (twoStepRate m τ η * t) *
           (τ * (eU 0 - eU (⌊t / τ⌋₊ + 1)) + η * (eV 0 - eV (⌊t / η⌋₊ + 1))) := by
   set K := twoStepRate m τ η
-  set G : ℝ → ℝ := fun s ↦ exp (-K * s) * gridBilinearInterpolant τ η (halfDistSq U V) s s -
-    stepWeightDiffPrimitive τ eU s - stepWeightDiffPrimitive η eV s
   have hBcont : ContinuousOn (fun s ↦ gridBilinearInterpolant τ η (halfDistSq U V) s s) (Icc 0 t) :=
     (continuousOn_gridBilinearInterpolant hτ hη (halfDistSq U V)).comp
       (continuousOn_id.prodMk continuousOn_id) fun _ hs ↦ ⟨hs.1, hs.1⟩
-  have hGcont : ContinuousOn G (Icc 0 t) :=
-    ((((by fun_prop : ContinuousOn (fun s ↦ exp (-K * s)) (Icc 0 t))).mul hBcont).sub
+  have hGcont : ContinuousOn (twoStepAux m τ η U V eU eV) (Icc 0 t) := by
+    rw [twoStepAux_eq]
+    exact ((((by fun_prop : ContinuousOn (fun s ↦ exp (-K * s)) (Icc 0 t))).mul hBcont).sub
       ((continuousOn_stepWeightDiffPrimitive hτ eU).mono Icc_subset_Ici_self)).sub
       ((continuousOn_stepWeightDiffPrimitive hη eV).mono Icc_subset_Ici_self)
-  have hgr := image_le_of_liminf_slope_right_le_deriv_boundary hGcont (B := fun _ ↦ G 0)
-    (B' := fun _ ↦ 0) le_rfl continuousOn_const (fun s _ ↦ hasDerivWithinAt_const s _ (G 0))
+  have hgr := image_le_of_liminf_slope_right_le_deriv_boundary hGcont
+    (B := fun _ ↦ twoStepAux m τ η U V eU eV 0)
+    (B' := fun _ ↦ 0) le_rfl continuousOn_const
+    (fun s _ ↦ hasDerivWithinAt_const s _ (twoStepAux m τ η U V eU eV 0))
     (fun s hs r hr ↦ by
       obtain ⟨d, hd0, hd⟩ := exists_hasDerivWithinAt_exp_bilinInterp_sub hτc hηc hτ hη hmτ hmη
         hU hV heU heV hs.1
       exact hd.liminf_right_slope_le (hd0.trans_lt hr))
     ⟨ht, le_rfl⟩
-  have hG0 : G 0 = dist (U 0) (V 0) ^ 2 / 2 := by
-    simp [G, (NNReal.coe_pos.2 hτ).ne', (NNReal.coe_pos.2 hη).ne', halfDistSq]
+  have hG0 : twoStepAux m τ η U V eU eV 0 = dist (U 0) (V 0) ^ 2 / 2 := by
+    simp [twoStepAux, (NNReal.coe_pos.2 hτ).ne', (NNReal.coe_pos.2 hη).ne', halfDistSq]
   have hpU := stepWeightDiffPrimitive_le (τ := τ) (t := t) (NNReal.coe_nonneg τ)
     (antitone_of_forall_mem_moreauYosidaResolvent hU heU)
   have hpV := stepWeightDiffPrimitive_le (τ := η) (t := t) (NNReal.coe_nonneg η)
     (antitone_of_forall_mem_moreauYosidaResolvent hV heV)
   simp only [smul_eq_mul] at hpU hpV
+  have hGt := hgr.trans_eq hG0
+  rw [twoStepAux] at hGt
   have hcan : exp (K * t) * exp (-K * t) = 1 := by rw [← exp_add]; simp [neg_mul]
-  have hmul := mul_le_mul_of_nonneg_left (by linarith [hgr, hG0, hpU, hpV] :
+  have hmul := mul_le_mul_of_nonneg_left (by linarith [hGt, hpU, hpV] :
       exp (-K * t) * gridBilinearInterpolant τ η (halfDistSq U V) t t ≤
         dist (U 0) (V 0) ^ 2 / 2 + ((τ : ℝ) / 2) * (eU 0 - eU (⌊t / τ⌋₊ + 1)) +
           ((η : ℝ) / 2) * (eV 0 - eV (⌊t / η⌋₊ + 1))) (by positivity : 0 ≤ 2 * exp (K * t))

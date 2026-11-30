@@ -382,6 +382,7 @@ theorem gridBilinearInterpolant_le_gridBilinearInterpolant {τ η : ℝ} (hτ : 
       gridLinearInterpolant τ (a · k) s ≤ gridLinearInterpolant τ (b · k) s :=
     gridLinearInterpolant_le_gridLinearInterpolant hτ hs hk0
       (hceil (f := (a · k)) (g := (b · k)) hk0 hk1)
+  rw [gridBilinearInterpolant_def, gridBilinearInterpolant_def]
   exact gridLinearInterpolant_le_gridLinearInterpolant hη ht (hrow h00 h10)
     (hceil (f := fun k ↦ gridLinearInterpolant τ (a · k) s)
       (g := fun k ↦ gridLinearInterpolant τ (b · k) s) (hrow h00 h10) (hrow h01 h11))
