@@ -8,7 +8,6 @@ module
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Bernoulli
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.TwoSidedGenerator
 public import TauCeti.MeasureTheory.Constructions.FullShift.Shift
-import TauCeti.Dynamics.SymbolicDynamics.Shift
 
 /-!
 # Worked example: the two-sided generator of the fair Bernoulli shift
@@ -36,21 +35,9 @@ theorem twoSidedGenerator_eval_zero {A : Type*} [MeasurableSpace A] (μ : Measur
     ∃ t : Set (ℤ → A), MeasurableSet[⨆ k : ℤ, MeasurableSpace.comap
       (fun x ↦ Function.eval 0 (((shiftEquiv (A := A) (1 : ℤ)).toEquiv ^ k) x))
         (inferInstance : MeasurableSpace A)] t ∧ s =ᵐ[μ] t := by
-  -- a coordinate `x ↦ x n` read off as the label of `f x` gives the same σ-algebra
-  have comap_eq {n : ℤ} {f : (ℤ → A) → ℤ → A} (hf : ∀ x, f x 0 = x n) :
-      MeasurableSpace.comap (fun x ↦ x n) (inferInstance : MeasurableSpace A) =
-        MeasurableSpace.comap (fun x ↦ Function.eval 0 (f x)) inferInstance :=
-    congrArg (MeasurableSpace.comap · _) (funext fun x ↦ (hf x).symm)
   refine ⟨s, ?_, Filter.EventuallyEqSet.rfl⟩
-  rw [iSup_comap_zpow_eq_iSup_comap_iterate]
-  refine (?_ : MeasurableSpace.pi ≤ _) s hs
-  unfold MeasurableSpace.pi
-  refine iSup_le fun n ↦ ?_
-  obtain ⟨k, rfl | rfl⟩ := Int.eq_nat_or_neg n
-  · exact le_iSup_of_le k (le_sup_of_le_left
-      (comap_eq fun x ↦ by simp [shift_iterate, shift_apply]).le)
-  · exact le_iSup_of_le k (le_sup_of_le_right
-      (comap_eq fun x ↦ by simp [shift_iterate, shift_apply]).le)
+  convert hs
+  simp only [eval_zero_shiftEquiv_zpow, MeasurableSpace.pi]
 
 /-- **Check.** The two-sided fair Bernoulli shift has entropy `log 2`: the coordinate label is a
 two-sided generator of rate `log 2`. -/

@@ -44,6 +44,8 @@ of `X` (`TopologicalSpace.CompactOpens.exists_subset_preimage_subtypeVal_eq`), e
   l-space `X`.
 * `LocallyConstant.compactlySupported.restrict_extendByZero`: restricting an extension by zero to
   the complement gives `0`.
+* `LocallyConstant.compactlySupported.extendByZero_restrict_of_support_subset`: restricting to a
+  clopen set and extending by zero fixes the functions supported in it.
 
 ## References
 
@@ -190,6 +192,13 @@ theorem restrict_extendByZero [T2Space X] {U : Set X} (hU : IsOpen U)
     (f : compactlySupported R U M) :
     restrict R M hU.isClosed_compl (extendByZero R M hU f) = 0 :=
   (exact_extendByZero_restrict hU).apply_apply_eq_zero f
+
+/-- Restricting to a clopen set `K` and extending by zero fixes every function supported in `K`. -/
+theorem extendByZero_restrict_of_support_subset [T2Space X] {K : Set X} (hK : IsClopen K)
+    {f : compactlySupported R X M} (hf : support (f : LocallyConstant X M) ⊆ K) :
+    extendByZero R M hK.isOpen (restrict R M hK.isClosed f) = f :=
+  ext_of_mem_of_notMem (U := K) (fun x => by simp) fun x hx => by
+    simp [hx, notMem_support.1 fun h => hx (hf h)]
 
 end compactlySupported
 
