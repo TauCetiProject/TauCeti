@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -60,6 +61,10 @@ differences of the remaining columns.
   determinant over every field of characteristic zero.
 * `Matrix.intCast_det_one_sub`: the determinant of `1 - M` for an integer matrix `M`, cast to a
   commutative ring, is the determinant of `1 - M` over that ring.
+* `Matrix.det_one_sub_pow`: `det (1 - Aᵏ) = det (1 + A + ⋯ + Aᵏ⁻¹) det (1 - A)`, so
+  `det (1 - A)` divides `det (1 - Aᵏ)` (`Matrix.det_one_sub_dvd_det_one_sub_pow`). Hence
+  `det (1 - Aⁿᵏ) ≠ 0` gives `det (1 - Aⁿ) ≠ 0` (`Matrix.det_one_sub_pow_ne_zero_of_mul`) and
+  `det (1 - Aⁿ) ≠ 0` gives `det (1 - A) ≠ 0` (`Matrix.det_one_sub_ne_zero_of_pow`).
 * `RingHom.det_map_ne_zero_of_isUnit_det`: the image of a matrix with unit determinant under a ring
   homomorphism to a nontrivial commutative ring has nonzero determinant.
 * `RingHom.det_map_eq_one`: the image of a matrix of determinant one under a ring homomorphism has
@@ -204,6 +209,29 @@ determinant of `1 - M` computed over `R`. -/
 theorem intCast_det_one_sub {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     (M : Matrix n n ℤ) : (((1 - M).det : ℤ) : R) = (1 - M.map (Int.castRingHom R)).det := by
   rw [← eq_intCast (Int.castRingHom R), RingHom.map_det, map_sub, map_one, RingHom.mapMatrix_apply]
+
+/-- Since `1 - Aᵏ = (1 + A + ⋯ + Aᵏ⁻¹) (1 - A)`, the determinant of `1 - Aᵏ` is
+`det (1 + A + ⋯ + Aᵏ⁻¹) det (1 - A)`. -/
+theorem det_one_sub_pow {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    (A : Matrix n n R) (k : ℕ) :
+    (1 - A ^ k).det = (∑ i ∈ Finset.range k, A ^ i).det * (1 - A).det := by
+  rw [← geom_sum_mul_neg, det_mul]
+
+/-- The determinant of `1 - A` divides the determinant of `1 - Aᵏ`. -/
+theorem det_one_sub_dvd_det_one_sub_pow {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    (A : Matrix n n R) (k : ℕ) : (1 - A).det ∣ (1 - A ^ k).det :=
+  Dvd.intro_left _ (det_one_sub_pow A k).symm
+
+/-- If `det (1 - A ^ k) ≠ 0`, then `det (1 - A) ≠ 0`. -/
+theorem det_one_sub_ne_zero_of_pow {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {A : Matrix n n R} {k : ℕ} (h : (1 - A ^ k).det ≠ 0) : (1 - A).det ≠ 0 :=
+  ne_zero_of_dvd_ne_zero h (det_one_sub_dvd_det_one_sub_pow A k)
+
+/-- If `det (1 - A ^ (m * k)) ≠ 0`, then `det (1 - A ^ m) ≠ 0`. -/
+theorem det_one_sub_pow_ne_zero_of_mul {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {A : Matrix n n R} {m k : ℕ} (h : (1 - A ^ (m * k)).det ≠ 0) : (1 - A ^ m).det ≠ 0 := by
+  rw [pow_mul] at h
+  exact det_one_sub_ne_zero_of_pow h
 
 /-- **Multilinearity of the determinant in all rows at once.** The determinant of a matrix whose
 `i`-th row is a sum over a finite set `A i` is the sum, over the choices of one summand in each
