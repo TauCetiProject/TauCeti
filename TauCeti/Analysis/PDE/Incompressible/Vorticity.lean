@@ -364,19 +364,19 @@ theorem deriv_scalarVorticity_add_fderiv_scalarVorticity_add_mul_trace_eq_zero
   obtain ⟨e, he⟩ : ∃ e : E, ‖e‖ = 1 :=
     ⟨_, (o.finOrthonormalBasis two_pos Fact.out).orthonormal.1 0⟩
   -- the scalar vorticity is the entry `⟪J e, Ω e⟫` of the vorticity tensor
-  set ℓ : (E →L[ℝ] E) →L[ℝ] ℝ := (innerSL ℝ (J e)).comp (apply ℝ E e)
-  have hℓ : ∀ v : E → E, o.scalarVorticity v = fun y ↦ ℓ (vorticity v y) := by
-    intro v
-    ext1 y
-    simp [ℓ, o.vorticity_eq_scalarVorticity_smul, he]
-  have h₁ : HasDerivAt (fun s ↦ ℓ (vorticity (u s) x)) (ℓ Ωdot) t :=
-    ℓ.hasFDerivAt.comp_hasDerivAt t hΩdot
-  have h₂ : HasFDerivAt (fun y ↦ ℓ (vorticity (u t) y)) (ℓ ∘L Ω') x := ℓ.hasFDerivAt.comp x hΩ'
-  simp only [hℓ]
-  rw [h₁.deriv, h₂.fderiv]
+  obtain ⟨ℓ, hℓJ⟩ : ∃ ℓ : (E →L[ℝ] E) →L[ℝ] ℝ, ∀ a : ℝ, ℓ (a • (J : E →L[ℝ] E)) = a :=
+    ⟨(innerSL ℝ (J e)).comp (apply ℝ E e), fun a ↦ by simp [he]⟩
+  have hℓ : ∀ (v : E → E) (y : E), ℓ (vorticity v y) = o.scalarVorticity v y := fun v y ↦ by
+    rw [o.vorticity_eq_scalarVorticity_smul, hℓJ]
+  have h₁ : HasDerivAt (fun s ↦ o.scalarVorticity (u s) x) (ℓ Ωdot) t := by
+    simpa only [Function.comp_def, hℓ] using ℓ.hasFDerivAt.comp_hasDerivAt t hΩdot
+  have h₂ : HasFDerivAt (o.scalarVorticity (u t)) (ℓ ∘L Ω') x := by
+    simpa only [Function.comp_def, hℓ] using ℓ.hasFDerivAt.comp x hΩ'
+  rw [h₁.deriv, h₂.fderiv, ContinuousLinearMap.comp_apply]
   rw [o.vorticity_eq_scalarVorticity_smul, smul_comp, comp_smul, add_assoc _ (_ • _), ← smul_add,
     o.rightAngleRotation_comp_add_adjoint_comp_eq_trace_smul_rightAngleRotation, smul_smul] at h
-  simpa [ℓ, o.vorticity_eq_scalarVorticity_smul, he] using congrArg ℓ h
+  -- apply `ℓ` to the vorticity equation, whose last term is now a multiple of `J`
+  simpa only [map_add, hℓJ, map_zero] using congrArg ℓ h
 
 /-- **Transport of the scalar vorticity.** For a velocity field that is divergence-free at
 `(t, x)` and satisfies the momentum equation `∂ₜu + (u·∇)u + ∇p = 0` at time `t` near `x`, the
