@@ -11,7 +11,7 @@ public import TauCeti.GroupTheory.Amenable.Prod
 public import TauCeti.GroupTheory.Amenable.Subgroup
 import TauCeti.GroupTheory.Amenable.Finite
 import TauCeti.GroupTheory.Amenable.Quotient
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Extensions of amenable discrete groups

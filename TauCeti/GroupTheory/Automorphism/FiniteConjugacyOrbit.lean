@@ -11,7 +11,7 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.Automorphism.Outer
 import TauCeti.GroupTheory.Finiteness
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Finite orbits of conjugacy classes of homomorphisms
