@@ -13,14 +13,13 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Generic
 /-!
 # The Chern number of a signed point divisor
 
-On a compact Riemann surface, a real-`C¹` complex line bundle admits a section with
-finitely many zeros away from any prescribed twisting point. Applying the Euler-class
-formulas for the positive and negative twists then gives the signed change in degree.
+For a compact Riemann surface `X` and an arbitrary list `D` of signed points, the Euler
+number and the first Chern number of the native divisor line `divisorCore D` are both
+`divisorDegree D`. Repeated points contribute once for each occurrence of their sign.
 
-For the native divisor line `divisorCore D`, induction on the list of signed points gives
-the evaluation of its first Chern class as `divisorDegree D`. Repeated points contribute
-once for each occurrence of their sign. This is the degree calculation for point twists in
-the Riemann–Roch argument for Cauchy–Riemann operators (McDuff–Salamon, Theorem C.1.10).
+This is the degree side `deg 𝒪(D) = deg D` of the comparison between the index formula
+`ind_ℂ ∂̄_L = deg L + 1 − g` and divisor Riemann–Roch for an arbitrary divisor `D`
+(McDuff–Salamon, Theorem C.1.10).
 
 ## References
 
@@ -40,7 +39,7 @@ namespace TauCeti
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [T2Space X] [CompactSpace X]
   [IsManifold 𝓘(ℂ) 1 X]
 
-section SignedTwist
+section SectionExistence
 
 variable {L : X → Type} [∀ z, AddCommGroup (L z)] [∀ z, Module ℂ (L z)]
   [∀ z, Module ℝ (L z)] [∀ z, IsScalarTower ℝ ℂ (L z)] [∀ z, TopologicalSpace (L z)]
@@ -49,13 +48,8 @@ variable {L : X → Type} [∀ z, AddCommGroup (L z)] [∀ z, Module ℂ (L z)]
 local instance instVectorBundleRealLineDivisorDegree : VectorBundle ℝ ℂ L :=
   VectorBundle.restrictScalars ℝ ℂ ℂ L
 
-local instance instVectorBundleRealSignedTwistDivisorDegree (x : X) (s : Bool) :
-    VectorBundle ℝ ℂ (signedPointTwistCore ℂ L x s).Fiber :=
-  VectorBundle.restrictScalars ℝ ℂ ℂ _
-
-variable [ContMDiffVectorBundle 1 ℂ L 𝓘(ℝ, ℂ)]
-
-private theorem exists_finite_zero_section_ne_zero_at (x : X) :
+private theorem exists_finite_zero_section_ne_zero_at
+    [ContMDiffVectorBundle 1 ℂ L 𝓘(ℝ, ℂ)] (x : X) :
     ∃ s : ∀ z, L z, Continuous (fun z ↦ TotalSpace.mk' ℂ z (s z)) ∧
       {z | s z = 0}.Finite ∧ s x ≠ 0 := by
   let : IsManifold 𝓘(ℝ, ℂ) 1 X := IsManifold.restrictScalars ℝ ‹_›
@@ -63,24 +57,7 @@ private theorem exists_finite_zero_section_ne_zero_at (x : X) :
     (n := 1) (X := ℂ) (F := ℂ) (V := L) rfl (Set.countable_singleton x)
   exact ⟨s, s.contMDiff.continuous, hZ, hx x (mem_singleton x)⟩
 
-/-- Twisting a real-`C¹` complex line at a point changes its Euler number by the chosen
-sign. Compactness supplies a finite-zero section avoiding the twisting point. -/
-theorem evalFundamentalClass_complexEulerClass_signedPointTwist (x : X) (s : Bool) :
-    ((complexHomologicalOrientation X).evalFundamentalClass Complex.finrank_real_complex
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id X)
-        (complexEulerClass ℂ (signedPointTwistCore ℂ L x s).Fiber (r := 0) (finrank_self ℂ))).down =
-      ((complexHomologicalOrientation X).evalFundamentalClass Complex.finrank_real_complex
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id X)
-        (complexEulerClass ℂ L (r := 0) (finrank_self ℂ))).down + (if s then 1 else -1) := by
-  cases s
-  · obtain ⟨τ, hτ, hZ, hx⟩ :=
-      exists_finite_zero_section_ne_zero_at (L := (negPointTwistCore ℂ L x).Fiber) x
-    simpa only [Bool.false_eq_true, ite_false, sub_eq_add_neg] using
-      evalFundamentalClass_complexEulerClass_negPointTwist (L := L) x hτ hZ hx
-  · obtain ⟨σ, hσ, hZ, hx⟩ := exists_finite_zero_section_ne_zero_at (L := L) x
-    simpa only [ite_true] using evalFundamentalClass_complexEulerClass_pointTwist x hσ hZ hx
-
-end SignedTwist
+end SectionExistence
 
 local instance instVectorBundleRealDivisorDegree (D : List (X × Bool)) :
     VectorBundle ℝ ℂ (divisorCore D).Fiber :=
@@ -113,12 +90,19 @@ theorem evalFundamentalClass_complexEulerClass_divisorCore (D : List (X × Bool)
   | nil => simp [complexEulerClass_divisorCore_nil]
   | cons p D ih =>
     obtain ⟨x, s⟩ := p
-    have h := evalFundamentalClass_complexEulerClass_signedPointTwist
-      (L := (divisorCore D).Fiber) x s
-    rw [ih] at h
-    -- The signed core and the divisor core inherit the same real model-fibre structure.
-    rw [divisorDegree_cons, add_comm, divisorCore_cons]
-    exact h
+    rw [divisorDegree_cons, add_comm, ← ih, divisorCore_cons]
+    cases s
+    · obtain ⟨τ, hτ, hZ, hx⟩ := exists_finite_zero_section_ne_zero_at
+        (L := (negPointTwistCore ℂ (divisorCore D).Fiber x).Fiber) x
+      simp only [Bool.false_eq_true, ↓reduceIte, ← sub_eq_add_neg]
+      -- The signed core inherits its real model-fibre structure from the divisor core.
+      exact evalFundamentalClass_complexEulerClass_negPointTwist
+        (L := (divisorCore D).Fiber) x hτ hZ hx
+    · obtain ⟨σ, hσ, hZ, hx⟩ := exists_finite_zero_section_ne_zero_at
+        (L := (divisorCore D).Fiber) x
+      simp only [↓reduceIte]
+      -- The signed core inherits its real model-fibre structure from the divisor core.
+      exact evalFundamentalClass_complexEulerClass_pointTwist x hσ hZ hx
 
 /-- The first Chern number of the native line bundle of a signed point divisor is its degree. -/
 theorem evalFundamentalClass_firstChernClass_divisorCore (D : List (X × Bool)) :
