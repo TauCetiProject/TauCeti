@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Basic
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Iso
+public import TauCeti.AlgebraicGeometry.Blowup.Pullback
 import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.Scheme.ConstantOnClosed
@@ -14,7 +15,8 @@ import TauCeti.AlgebraicGeometry.Scheme.ConstantOnClosed
 # Dual graphs under field extension
 
 `CategoryTheory.IsPullback.dualGraphIsoOfIsPullback` identifies the unmarked dual graphs of a
-prestable curve and its scalar extension, using the node blowup and flat base change for `H¹`.
+prestable curve and its scalar extension, using `IdealSheafData.isPullback_blowupMapOfEq_of_flat`
+for the node blowup and flat base change for `H¹`.
 The componentwise invariance in `Scheme.isRationalTail_iff_of_isPullback` and
 `Scheme.isRationalBridge_iff_of_isPullback` uses `DualGraph.Iso.isRationalTail_vertexEquiv_iff`
 and `DualGraph.Iso.isRationalBridge_vertexEquiv_iff`.
@@ -29,10 +31,12 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
+local notation "scalarMap" K:arg L:arg => Spec.map (CommRingCat.ofHom (algebraMap K L))
+
 variable {K L : Type u} [Field K] [Field L] [Algebra K L]
   {X Y : Scheme.{u}} [X.Over (Spec (.of K))] [Y.Over (Spec (.of L))] {g : Y ⟶ X}
   (H : IsPullback g (Y ↘ Spec (.of L)) (X ↘ Spec (.of K))
-    (Spec.map (CommRingCat.ofHom (algebraMap K L))))
+    (scalarMap K L))
 
 variable [PrestableFamily (X ↘ Spec (.of K))] [PrestableFamily (Y ↘ Spec (.of L))]
   [IsSepClosed L]
@@ -86,7 +90,7 @@ private theorem genus_blowupComponent_eq_of_isPullback
     (hB : IsPullback b
       ((Y.singularLocus L).blowupToBase ≫ (Y ↘ Spec (.of L)))
       ((X.singularLocus K).blowupToBase ≫ (X ↘ Spec (.of K)))
-      (Spec.map (CommRingCat.ofHom (algebraMap K L))))
+      (scalarMap K L))
     (v : irreducibleComponents (X.singularLocus K).blowup)
     (w : irreducibleComponents (Y.singularLocus L).blowup)
     (hw : (w : Set _) = b ⁻¹' (v : Set _)) :
@@ -156,69 +160,86 @@ private theorem vertexEquivOfIsPullback_eq_iff
     vertexEquivOfIsPullback H hb w = v ↔
       (Y.dualGraphVertexEquiv Empty.elim w : Set _) =
         b ⁻¹' (X.dualGraphVertexEquiv Empty.elim v : Set _) := by
-  simp only [vertexEquivOfIsPullback, Equiv.trans_apply, Equiv.symm_apply_eq, Subtype.ext_iff,
-    Equiv.coe_ofBijective, Set.MapsTo.val_restrict_apply]
+  rw [vertexEquivOfIsPullback]
+  simp only [Equiv.trans_apply, Equiv.symm_apply_eq, Subtype.ext_iff, Equiv.coe_ofBijective,
+    Set.MapsTo.val_restrict_apply]
 
 end
 
+include H in
+omit [IsSepClosed L] in
+private theorem isPullback_blowupMap_singularLocus :
+    IsPullback (Y.singularLocus L).blowupToBase
+      ((X.singularLocus K).blowupMapOfEq (singularLocus_eq_comap_of_isPullback H))
+      g (X.singularLocus K).blowupToBase := by
+  have : Flat (scalarMap K L) := by
+    rw [Flat.SpecMap_iff, CommRingCat.hom_ofHom, RingHom.flat_algebraMap_iff]
+    infer_instance
+  have : Flat g := MorphismProperty.of_isPullback H.flip ‹_›
+  exact (X.singularLocus K).isPullback_blowupMapOfEq_of_flat
+    (singularLocus_eq_comap_of_isPullback H)
+
 variable [IsAlgClosed K]
 
-variable (hb : IsPullback (Y.singularLocus L).blowupToBase b g (X.singularLocus K).blowupToBase)
-
 /-- From an algebraically closed field `K` to a separably closed extension `L`, a scalar-extension
-pullback of prestable curves identifies their unmarked dual graphs. The blowup pullback `hb`
+pullback of prestable curves identifies their unmarked dual graphs. The canonical map of blowups
 identifies vertices by preimage, and `g` identifies nodes by image. -/
 def _root_.CategoryTheory.IsPullback.dualGraphIsoOfIsPullback :
     (Y.dualGraph (K := L) Empty.elim).Iso (X.dualGraph (K := K) Empty.elim) where
-  vertexEquiv := vertexEquivOfIsPullback H hb
+  vertexEquiv := vertexEquivOfIsPullback H (isPullback_blowupMap_singularLocus H)
   edgeEquiv := nodeEquivOfIsPullback H
-  ends_edgeEquiv y := ends_eq_of_isPullback hb _
-    (fun _ ↦ (vertexEquivOfIsPullback_eq_iff H hb).1 rfl) y _
+  ends_edgeEquiv y := ends_eq_of_isPullback (isPullback_blowupMap_singularLocus H) _
+    (fun _ ↦ (vertexEquivOfIsPullback_eq_iff H (isPullback_blowupMap_singularLocus H)).1 rfl) y _
     (nodeEquivOfIsPullback_apply H y).symm
-  genus_vertexEquiv w := by
-    simpa only [dualGraph_genus] using (genus_blowupComponent_eq_of_isPullback
-      (hb.flip.paste_vert H) _ _ ((vertexEquivOfIsPullback_eq_iff H hb).1 (Eq.refl _))).symm
+  genus_vertexEquiv w :=
+    let hb := isPullback_blowupMap_singularLocus H
+    (X.dualGraph_genus Empty.elim (vertexEquivOfIsPullback H hb w)).trans <|
+      (genus_blowupComponent_eq_of_isPullback (hb.flip.paste_vert H) _ _
+        ((vertexEquivOfIsPullback_eq_iff H hb).1 rfl)).symm.trans
+          (Y.dualGraph_genus Empty.elim w).symm
   vertexEquiv_marking i := i.elim
 
 /-- The edge map of `dualGraphIsoOfIsPullback` sends a node to its image under `g`. -/
 @[simp]
 theorem _root_.CategoryTheory.IsPullback.dualGraphIsoOfIsPullback_edgeEquiv_apply
     (y : (Y.dualGraph (K := L) Empty.elim).Edge) :
-    (X.dualGraphEdgeEquiv Empty.elim ((H.dualGraphIsoOfIsPullback hb).edgeEquiv y) : X) =
+    (X.dualGraphEdgeEquiv Empty.elim (H.dualGraphIsoOfIsPullback.edgeEquiv y) : X) =
       g (Y.dualGraphEdgeEquiv Empty.elim y) :=
   nodeEquivOfIsPullback_apply H y
 
 /-- The vertex map of `dualGraphIsoOfIsPullback` identifies components of the blowups by
-preimage under `b`. -/
+preimage under the induced map of blowups. -/
 @[simp]
 theorem _root_.CategoryTheory.IsPullback.dualGraphIsoOfIsPullback_vertexEquiv_coe
     (w : (Y.dualGraph (K := L) Empty.elim).Vertex) :
-    b ⁻¹' (X.dualGraphVertexEquiv Empty.elim
-      ((H.dualGraphIsoOfIsPullback hb).vertexEquiv w) : Set _) =
+    ((X.singularLocus K).blowupMapOfEq (singularLocus_eq_comap_of_isPullback H)) ⁻¹'
+      (X.dualGraphVertexEquiv Empty.elim (H.dualGraphIsoOfIsPullback.vertexEquiv w) : Set _) =
         (Y.dualGraphVertexEquiv Empty.elim w : Set _) :=
-  ((vertexEquivOfIsPullback_eq_iff H hb).1 rfl).symm
-
-include H hb
+  ((vertexEquivOfIsPullback_eq_iff H (isPullback_blowupMap_singularLocus H)).1 rfl).symm
 
 variable {w : (Y.dualGraph (K := L) Empty.elim).Vertex}
   {v : (X.dualGraph (K := K) Empty.elim).Vertex}
 
-/-- The component given by preimage under `b` is a rational tail exactly when the original is. -/
+/-- The component given by preimage under the induced map of blowups is a rational tail
+exactly when the original is. -/
 theorem isRationalTail_iff_of_isPullback
     (hw : (Y.dualGraphVertexEquiv Empty.elim w : Set _) =
-      b ⁻¹' (X.dualGraphVertexEquiv Empty.elim v : Set _)) :
+      ((X.singularLocus K).blowupMapOfEq (singularLocus_eq_comap_of_isPullback H)) ⁻¹'
+        (X.dualGraphVertexEquiv Empty.elim v : Set _)) :
     (Y.dualGraph (K := L) Empty.elim).IsRationalTail w ↔
       (X.dualGraph (K := K) Empty.elim).IsRationalTail v := by
-  rw [← (vertexEquivOfIsPullback_eq_iff H hb).2 hw]
-  exact (H.dualGraphIsoOfIsPullback hb).isRationalTail_vertexEquiv_iff.symm
+  rw [← (vertexEquivOfIsPullback_eq_iff H (isPullback_blowupMap_singularLocus H)).2 hw]
+  exact H.dualGraphIsoOfIsPullback.isRationalTail_vertexEquiv_iff.symm
 
-/-- The component given by preimage under `b` is a rational bridge exactly when the original is. -/
+/-- The component given by preimage under the induced map of blowups is a rational bridge
+exactly when the original is. -/
 theorem isRationalBridge_iff_of_isPullback
     (hw : (Y.dualGraphVertexEquiv Empty.elim w : Set _) =
-      b ⁻¹' (X.dualGraphVertexEquiv Empty.elim v : Set _)) :
+      ((X.singularLocus K).blowupMapOfEq (singularLocus_eq_comap_of_isPullback H)) ⁻¹'
+        (X.dualGraphVertexEquiv Empty.elim v : Set _)) :
     (Y.dualGraph (K := L) Empty.elim).IsRationalBridge w ↔
       (X.dualGraph (K := K) Empty.elim).IsRationalBridge v := by
-  rw [← (vertexEquivOfIsPullback_eq_iff H hb).2 hw]
-  exact (H.dualGraphIsoOfIsPullback hb).isRationalBridge_vertexEquiv_iff.symm
+  rw [← (vertexEquivOfIsPullback_eq_iff H (isPullback_blowupMap_singularLocus H)).2 hw]
+  exact H.dualGraphIsoOfIsPullback.isRationalBridge_vertexEquiv_iff.symm
 
 end AlgebraicGeometry.Scheme
