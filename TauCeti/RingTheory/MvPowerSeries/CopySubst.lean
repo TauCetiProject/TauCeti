@@ -16,6 +16,7 @@ import Mathlib.Data.Nat.Choose.Multinomial
 import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.Data.Finsupp.Prod
 import TauCeti.RingTheory.MvPowerSeries.Rename
+import TauCeti.RingTheory.MvPowerSeries.Rescale
 
 /-!
 # Substituting a linear combination of copies of the variables
@@ -45,6 +46,12 @@ in independent copies `z_c` of the variables becomes, under the linear change of
 coefficients are sums of products of coefficients of the factors `copySubst (A c) G_c`, each of
 which the formula above expresses through a coefficient of `G_c`.
 
+The coupling substitution `z_(c₀) = δ_(c₀) z' + z''`, `z_c = δ_c z'` for `c ≠ c₀`, in two copies
+`z'`, `z''` (`TauCeti.couplingSubst`), separates one copy `z''` that only the factor `c₀`
+involves: the derivative of `∏ c, F_c (couplingSubst δ c₀ c)` in `z''_x` only differentiates that
+factor. Scaling the variables of every factor by `r` multiplies the coefficient of `z ^ γ` of such
+a product by `r ^ γ.degree`.
+
 ## Main definitions and results
 
 * `MvPowerSeries.copySubst a`: the algebra map `F ↦ F (∑ k, a k • z_k)`, with
@@ -66,6 +73,11 @@ which the formula above expresses through a coefficient of `G_c`.
   set of variables and
   coefficients `a_k` of norm at most `1`,
   `‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖`.
+* `TauCeti.couplingSubst`: the coefficients of the coupling substitution in two copies.
+* `TauCeti.pderiv_prod_copySubst_couplingSubst`: the derivative in the second copy of a product
+  after the coupling substitution, for finitely many variables.
+* `TauCeti.coeff_prod_copySubst_rescale`: rescaling every factor of a product of substitutions of
+  copies by `r` multiplies the coefficient at `γ` by `r ^ γ.degree`, for any set of variables.
 
 ## References
 
@@ -84,6 +96,13 @@ which the formula above expresses through a coefficient of `G_c`.
   `MvPowerSeries.coeff_prod_sum_smul_X_pow` (over every commutative semiring), `copySubst_rename`
   and `killCompl_prodMap_copySubst` are new, and so is the form of `coeff_copySubst` for any set of
   variables.
+* `TauCeti.couplingSubst`, `TauCeti.pderiv_prod_copySubst_couplingSubst` and
+  `TauCeti.coeff_prod_copySubst_rescale` adapt `New.couplingSubst`,
+  `New.pderiv_prod_copySubst_couplingSubst` and `New.coeff_prod_copySubst_rescale` in
+  `src/New/Derivatives/Sharpness/Couplings.lean` of the same repository. There the index type is
+  `Fin (n + 1)` with `c₀ = 0` and `δ 0 = 1`, the variables are finite and every factor is the same
+  series; here the index set, the distinguished index and the factors are arbitrary, and the
+  rescaling allows any set of variables.
 -/
 
 public section
@@ -417,3 +436,82 @@ theorem norm_coeff_copySubst_le {R : Type*} [SeminormedCommRing R] [IsUltrametri
         (prod_le_one₀ (fun _ _ ↦ by positivity) fun y _ ↦ pow_le_one₀ (norm_nonneg _) (ha y.2))
 
 end MvPowerSeries
+
+namespace TauCeti
+
+open MvPowerSeries Finset
+
+/-- The coefficients of the substitution `z_(c₀) = δ_(c₀) z' + z''`, `z_c = δ_c z'` for `c ≠ c₀`,
+in two copies `z'` (copy `0`) and `z''` (copy `1`) of the variables: the copy `0` has
+coefficient `δ c`, and the copy `1` has coefficient `1` for `c = c₀` and `0` otherwise.
+
+This is `New.couplingSubst` in `src/New/Derivatives/Sharpness/Couplings.lean` of
+<https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, there for the
+index type `Fin (n + 1)` with `c₀ = 0`. -/
+def couplingSubst {ι R : Type*} [DecidableEq ι] [Zero R] [One R] (δ : ι → R) (c₀ c : ι) :
+    Fin 2 → R :=
+  ![δ c, if c = c₀ then 1 else 0]
+
+section couplingSubst
+
+variable {ι R : Type*} [DecidableEq ι] [Zero R] [One R] (δ : ι → R) (c₀ c : ι)
+
+/-- The copy `0` of `couplingSubst δ c₀ c` has coefficient `δ c`. -/
+@[simp]
+theorem couplingSubst_zero : couplingSubst δ c₀ c 0 = δ c := by
+  rfl
+
+/-- The copy `1` of `couplingSubst δ c₀ c` has coefficient `1` for `c = c₀` and `0` otherwise. -/
+@[simp]
+theorem couplingSubst_one : couplingSubst δ c₀ c 1 = if c = c₀ then 1 else 0 := by
+  rfl
+
+end couplingSubst
+
+variable {σ K R ι : Type*} [CommRing R]
+
+/-- **Rescaling the factors of a product of copies.** Scaling all variables by `r` in each factor
+of `∏ c ∈ s, (F c) (∑ A c k z_k)` multiplies the coefficient of `z ^ γ` by `r ^ γ.degree`, the
+total degree of `γ`. Any set of variables is allowed.
+
+This adapts `New.coeff_prod_copySubst_rescale` in `src/New/Derivatives/Sharpness/Couplings.lean`
+of <https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, there for
+finitely many variables, a product over a finite type and one series `F`. -/
+theorem coeff_prod_copySubst_rescale [Fintype K] (s : Finset ι) (A : ι → K → R)
+    (F : ι → MvPowerSeries σ R) (r : R) (γ : σ × K →₀ ℕ) :
+    coeff γ (∏ c ∈ s, copySubst (A c) (rescale (fun _ : σ ↦ r) (F c))) =
+      r ^ γ.degree * coeff γ (∏ c ∈ s, copySubst (A c) (F c)) := by
+  have h_factor (c : ι) : copySubst (A c) (rescale (fun _ : σ ↦ r) (F c)) =
+      rescale (fun _ : σ × K ↦ r) (copySubst (A c) (F c)) :=
+    (rescale_copySubst (A c) r (F c)).symm
+  rw [prod_congr rfl fun c _ ↦ h_factor c, ← map_prod, coeff_rescale_const]
+
+/-- **The derivative in the second copy after a coupling substitution.** Let
+`G = ∏ c ∈ s, (F c) (couplingSubst δ c₀ c)`, that is,
+`G(z', z'') = F_(c₀)(δ_(c₀) z' + z'') ∏_(c ∈ s, c ≠ c₀) F_c(δ_c z')`, with `c₀ ∈ s`. Only the
+factor `c₀` involves `z''`, so if `∂_x F_(c₀) = L F_(c₀)`, then the derivative of `G` in `z''_x` is
+`L(δ_(c₀) z' + z'') G`. For finitely many variables, as for the chain rule `pderiv_copySubst`.
+
+This adapts `New.pderiv_prod_copySubst_couplingSubst` in
+`src/New/Derivatives/Sharpness/Couplings.lean` of
+<https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, there over
+`Fin (n + 1)` with `c₀ = 0`, `δ 0 = 1` and one series `F` in every factor. -/
+theorem pderiv_prod_copySubst_couplingSubst [Finite σ] [DecidableEq ι] (δ : ι → R) {c₀ : ι}
+    {s : Finset ι} (hc₀ : c₀ ∈ s) {F : ι → MvPowerSeries σ R} {L : MvPowerSeries σ R} {x : σ}
+    (hF : pderiv x (F c₀) = L * F c₀) :
+    pderiv (x, 1) (∏ c ∈ s, copySubst (couplingSubst δ c₀ c) (F c)) =
+      copySubst (couplingSubst δ c₀ c₀) L * ∏ c ∈ s, copySubst (couplingSubst δ c₀ c) (F c) := by
+  -- The factors `c ≠ c₀` do not involve the copy `1`.
+  have h_rest : pderiv (x, 1) (∏ c ∈ s.erase c₀, copySubst (couplingSubst δ c₀ c) (F c)) = 0 := by
+    refine prod_induction _ (pderiv (x, 1) · = 0)
+      (fun G G' hG hG' ↦ by rw [Derivation.leibniz, hG, hG', smul_zero, smul_zero, add_zero])
+      (Derivation.map_one_eq_zero _) fun c hc ↦ ?_
+    simp only [pderiv_copySubst, couplingSubst_one, ne_of_mem_erase hc, ↓reduceIte, zero_smul]
+  -- The factor `c₀` is differentiated by the chain rule.
+  have h_first : pderiv (x, 1) (copySubst (couplingSubst δ c₀ c₀) (F c₀)) =
+      copySubst (couplingSubst δ c₀ c₀) L * copySubst (couplingSubst δ c₀ c₀) (F c₀) := by
+    simp only [pderiv_copySubst, couplingSubst_one, ↓reduceIte, one_smul, hF, map_mul]
+  rw [← mul_prod_erase s _ hc₀, Derivation.leibniz, h_rest, h_first, smul_zero, zero_add,
+    smul_eq_mul, mul_comm, mul_assoc]
+
+end TauCeti
