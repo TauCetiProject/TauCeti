@@ -745,7 +745,7 @@ noncomputable def chainComplexReorientIso :
 theorem chainComplexReorientIso_hom_f_apply (k : ℤ) (x : B.totalDegree S k) :
     (((B.chainComplexReorientIso ε hboundary hpushforward).hom.f k).hom x :
         (B.reorient ε).totalDegree S k).val = fun C ↦ ε C • x.val C :=
-  (rfl)
+  funext fun C ↦ by simp [chainComplexReorientIso]
 
 /-- The inverse of the orientation-change isomorphism also negates the chains on the components
 with `ε C = -1`. -/

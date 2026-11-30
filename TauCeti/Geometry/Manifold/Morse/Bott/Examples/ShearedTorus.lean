@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Bott.Complex
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.ZMod.Defs
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # The Bott complex of `cos θ` on the sheared torus and its change of basis
@@ -252,9 +254,8 @@ theorem differential_shearedTorusShear_iff :
     -- the `C₀`-component of `D_G (Φ (0, y)) = Φ (D_F (0, y))` is `∂ P y + G y = F y - P ∂ y`
     have hy : boundary (P y) + G y = F y + -P (boundary y) := by
       simpa using congrFun (h ![0, y]) 0
-    rw [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      eq_sub_iff_add_eq, ← eq_add_neg_iff_add_eq.1 hy]
-    abel
+    simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.comp_apply]
+    linear_combination (norm := module) hy
   · intro h x
     -- `(∂ P + P ∂) y = (F - G) y` for `y = x 1`, in the form `∂ P y + P ∂ y + G y = F y`
     have hy : boundary (P (x 1)) + P (boundary (x 1)) + G (x 1) = F (x 1) :=
