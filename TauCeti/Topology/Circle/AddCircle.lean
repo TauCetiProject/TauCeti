@@ -430,8 +430,7 @@ theorem exists_eq_add_zsmul_iff_exists_linearIsometryEquiv {T : ℝ} (hT : T ≠
     obtain ⟨u, hu⟩ := linear_isometry_complex L
     -- Every point of the circle is `toCircle a` for some `a`.
     obtain ⟨a, rfl⟩ : ∃ a : AddCircle T, a.toCircle = u := by
-      refine ⟨(homeomorphCircle hT).symm u, ?_⟩
-      rw [← homeomorphCircle_apply hT, Homeomorph.apply_symm_apply]
+      simpa only [homeomorphCircle_apply] using (homeomorphCircle hT).surjective u
     rcases hu with rfl | rfl
     · exact ⟨a, 1, rfl, fun θ ↦ injective_toCircle hT (Circle.ext (by simp [hL, toCircle_add]))⟩
     · exact ⟨a, -1, rfl, fun θ ↦ injective_toCircle hT (Circle.ext (by
