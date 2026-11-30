@@ -100,13 +100,12 @@ private theorem servedColengthBudget_le {ε x X C : ℝ} (hε : 0 ≤ ε) (hx : 
   have hZ2 : Z ≤ Z ^ 2 := le_self_pow₀ hZ (by decide)
   have hNcost := sandwichCost_le (R := R) hN hR hZ hL₀ hL
   have hdom : 1 ≤ x * Z ^ 2 := one_le_mul_of_one_le_of_one_le hx (one_le_pow₀ hZ)
-  have hexp : (4 * D + 3 + 2 * ε : ℝ) = (D : ℝ) * ((4 : ℕ) : ℝ) + 1 +
-      (1 + ε) * ((2 : ℕ) : ℝ) := by
+  have hbudget : x ^ (4 * D + 3 + 2 * ε : ℝ) = R ^ 4 * x * Z ^ 2 := by
+    simp only [R, Z, ← rpow_natCast, ← rpow_mul hx₀.le, ← rpow_add_one hx₀.ne',
+      ← rpow_add hx₀]
+    congr 1
     push_cast
     ring
-  have hbudget : x ^ (4 * D + 3 + 2 * ε : ℝ) = R ^ 4 * x * Z ^ 2 := by
-    rw [hexp, rpow_add hx₀, rpow_add hx₀, rpow_one, rpow_mul_natCast hx₀.le,
-      rpow_mul_natCast hx₀.le, rpow_natCast]
   have hlogX₀ : 0 ≤ log X + (log 4 + 4) :=
     add_nonneg (log_nonneg hX) (by positivity)
   rw [hbudget]
