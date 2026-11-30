@@ -32,12 +32,13 @@ namespace LinearPMap
 
 variable {R S X : Type*} [Ring R] [AddCommGroup X] [Module R X]
 
-section Monoid
+section DistribSMul
 
-variable [Monoid S] [DistribMulAction S X] [SMulCommClass R S X]
+variable [DistribSMul S X] [SMulCommClass R S X]
 
 /-- Subtract the scalar operator `omega I` from an unbounded operator `A`, without changing its
-domain. The scalar `omega` may lie in any monoid acting on `X` compatibly with the `R`-action. -/
+domain. The scalar `omega` may lie in any type acting distributively on `X` compatibly with the
+`R`-action. -/
 def subScalar (A : X →ₗ.[R] X) (omega : S) : X →ₗ.[R] X :=
   -(omega • (LinearMap.id : X →ₗ[R] X)) +ᵥ A
 
@@ -89,7 +90,7 @@ theorem subScalar_vadd {A : X →ₗ.[R] X} (f : X →ₗ[R] X) (omega : S) :
     LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply]
   exact add_sub_right_comm _ _ _
 
-end Monoid
+end DistribSMul
 
 section Semiring
 
