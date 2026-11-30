@@ -70,11 +70,14 @@ theorem hasSubgaussianMGF_empiricalRisk_sub_risk (hn : n ≠ 0) (hm : AEMeasurab
       (hm.div_const _).sub_const _) (s := Finset.univ) fun i _ ↦ hcoord i
   convert hsum.congr (ae_of_all _ fun S ↦ ?_) using 1
   · apply NNReal.eq
-    simp
+    simp only [NNReal.coe_inv, NNReal.coe_mul, NNReal.coe_natCast, NNReal.coe_ofNat,
+      NNReal.coe_pow, NNReal.coe_div, sub_zero, nnNorm_inv, Real.nnNorm_natCast,
+      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     field_simp
-    norm_num
-  · simp [empiricalRisk_def, Finset.sum_sub_distrib, Finset.sum_div]
-    field_simp
+    ring
+  · simp only [empiricalRisk_def, Finset.sum_sub_distrib, Finset.sum_div, Finset.sum_const,
+      Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, sub_right_inj]
+    exact mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn)
 
 /-- **Hoeffding's inequality for the empirical risk**, in sub-Gaussian form, for the deviation of
 the risk from the empirical risk. -/
@@ -85,21 +88,27 @@ theorem hasSubgaussianMGF_risk_sub_empiricalRisk (hn : n ≠ 0) (hm : AEMeasurab
   (hasSubgaussianMGF_empiricalRisk_sub_risk hn hm hb).neg.congr
     (ae_of_all _ fun _ ↦ by simp)
 
+/-- A real random variable with a sub-Gaussian moment generating function of parameter `1 / (4n)`
+has exponential moments `E exp (β X) ≤ exp (β² / (8n))`. -/
+private lemma integral_exp_mul_le_of_hasSubgaussianMGF {Ω : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} {X : Ω → ℝ} (h : HasSubgaussianMGF X (4 * n : ℝ≥0)⁻¹ μ) (β : ℝ) :
+    ∫ ω, exp (β * X ω) ∂μ ≤ exp (β ^ 2 / (8 * n)) :=
+  calc _ = mgf X μ β := by rw [mgf]
+    _ ≤ _ := h.mgf_le β
+    _ = _ := by
+      congr 1
+      push_cast
+      field_simp
+      ring
+
 /-- **Hoeffding's exponential moment bound.** For a loss with values in `[0, 1]` at `θ`, a sample
 of size `n ≠ 0` drawn from the product of `P` and every real `β`,
 `E exp (β (risk − empirical risk)) ≤ exp (β² / (8n))`. -/
 theorem integral_exp_mul_risk_sub_empiricalRisk_le (hn : n ≠ 0) (hm : AEMeasurable (ℓ θ) P)
     (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1) (β : ℝ) :
     ∫ S, exp (β * (risk P ℓ θ - empiricalRisk ℓ S θ)) ∂(Measure.pi fun _ : Fin n ↦ P) ≤
-      exp (β ^ 2 / (8 * n)) := by
-  calc _ = mgf (fun S ↦ risk P ℓ θ - empiricalRisk ℓ S θ) (Measure.pi fun _ : Fin n ↦ P) β := by
-        rw [mgf]
-    _ ≤ _ := (hasSubgaussianMGF_risk_sub_empiricalRisk hn hm hb).mgf_le β
-    _ = _ := by
-      congr 1
-      push_cast
-      field_simp
-      ring
+      exp (β ^ 2 / (8 * n)) :=
+  integral_exp_mul_le_of_hasSubgaussianMGF (hasSubgaussianMGF_risk_sub_empiricalRisk hn hm hb) β
 
 /-- **Hoeffding's exponential moment bound** with the two risks exchanged: for a loss with values
 in `[0, 1]` at `θ`, a sample of size `n ≠ 0` drawn from the product of `P` and every real `β`,
@@ -107,14 +116,7 @@ in `[0, 1]` at `θ`, a sample of size `n ≠ 0` drawn from the product of `P` an
 theorem integral_exp_mul_empiricalRisk_sub_risk_le (hn : n ≠ 0) (hm : AEMeasurable (ℓ θ) P)
     (hb : ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1) (β : ℝ) :
     ∫ S, exp (β * (empiricalRisk ℓ S θ - risk P ℓ θ)) ∂(Measure.pi fun _ : Fin n ↦ P) ≤
-      exp (β ^ 2 / (8 * n)) := by
-  calc _ = mgf (fun S ↦ empiricalRisk ℓ S θ - risk P ℓ θ) (Measure.pi fun _ : Fin n ↦ P) β := by
-        rw [mgf]
-    _ ≤ _ := (hasSubgaussianMGF_empiricalRisk_sub_risk hn hm hb).mgf_le β
-    _ = _ := by
-      congr 1
-      push_cast
-      field_simp
-      ring
+      exp (β ^ 2 / (8 * n)) :=
+  integral_exp_mul_le_of_hasSubgaussianMGF (hasSubgaussianMGF_empiricalRisk_sub_risk hn hm hb) β
 
 end TauCeti.PACBayes
