@@ -55,26 +55,16 @@ theorem ContinuousLinearMap.tendstoUniformlyOn_iteratedFDerivWithin_bilinear_of_
   have hδ : 0 < δ := lt_min zero_lt_one (div_pos hε (by positivity))
   have hδ₁ : δ ≤ 1 := min_le_left ..
   have hδC : δ ≤ ε / (2 * C) := min_le_right ..
-  have hFe := TendstoUniformlyOn.eventually_norm_iteratedFDerivWithin_sub_le hD hKD hf hf₀ hF hδ
-  have hGe := TendstoUniformlyOn.eventually_norm_iteratedFDerivWithin_sub_le hD hKD hg hg₀ hG hδ
-  filter_upwards [hf, hg, hFe, hGe] with i hfi hgi hF' hG' x hx
-  have hxD := hKD hx
-  have hδF (j : ℕ) (hj : j ≤ n) :
-      ‖iteratedFDerivWithin 𝕜 j (f i) D x - iteratedFDerivWithin 𝕜 j f₀ D x‖ ≤ δ := by
-    rw [← iteratedFDerivWithin_sub_apply ((hfi.of_le (by exact_mod_cast hj)) x hxD)
-      ((hf₀.of_le (by exact_mod_cast hj)) x hxD) hD hxD]
-    exact hF' j hj x hx
-  have hδG (j : ℕ) (hj : j ≤ n) :
-      ‖iteratedFDerivWithin 𝕜 j (g i) D x - iteratedFDerivWithin 𝕜 j g₀ D x‖ ≤ δ := by
-    rw [← iteratedFDerivWithin_sub_apply ((hgi.of_le (by exact_mod_cast hj)) x hxD)
-      ((hg₀.of_le (by exact_mod_cast hj)) x hxD) hD hxD]
-    exact hG' j hj x hx
+  have hFe := TauCeti.eventually_norm_iteratedFDerivWithin_sub_le_of_tendstoUniformlyOn hF hδ
+  have hGe := TauCeti.eventually_norm_iteratedFDerivWithin_sub_le_of_tendstoUniformlyOn hG hδ
+  filter_upwards [hf, hg, hFe, hGe] with i hfi hgi hδF hδG x hx
   have hMi (j : ℕ) (hj : j ≤ n) : ‖iteratedFDerivWithin 𝕜 j (g i) D x‖ ≤ |M| + 1 :=
     (norm_le_norm_add_norm_sub' _ _).trans
-      (add_le_add ((hM j hj x hx).trans (le_abs_self _)) ((hδG j hj).trans hδ₁))
+      (add_le_add ((hM j hj x hx).trans (le_abs_self _)) ((hδG j hj x hx).trans hδ₁))
   rw [dist_comm, dist_eq_norm]
-  refine (B.norm_iteratedFDerivWithin_sub_le_of_bilinear hD hxD hfi hf₀ hgi hg₀ hδF hMi
-    (fun j hj ↦ (hN j hj x hx).trans (le_abs_self _)) hδG).trans_lt ?_
+  refine (B.norm_iteratedFDerivWithin_sub_le_of_bilinear hD (hKD hx) hfi hf₀ hgi hg₀
+    (fun j hj ↦ hδF j hj x hx) hMi
+    (fun j hj ↦ (hN j hj x hx).trans (le_abs_self _)) fun j hj ↦ hδG j hj x hx).trans_lt ?_
   calc
     _ = (C - 1) * δ := by dsimp [C]; ring
     _ ≤ C * δ := by gcongr; linarith
