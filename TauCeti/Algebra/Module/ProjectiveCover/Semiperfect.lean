@@ -9,6 +9,11 @@ public import TauCeti.Algebra.Module.ProjectiveCover.Simple
 public import TauCeti.Order.CompactlyGenerated
 public import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 public import TauCeti.RingTheory.Idempotents.Semiperfect
+import Mathlib.Algebra.Category.ModuleCat.Simple
+import Mathlib.Algebra.Module.Shrink
+import TauCeti.Algebra.Module.ProjectiveCover.ModuleCat
+import TauCeti.CategoryTheory.Preadditive.ModCat.Semiperfect
+import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 
 /-!
 # Projective covers of finitely generated modules over semiperfect rings
@@ -16,10 +21,9 @@ public import TauCeti.RingTheory.Idempotents.Semiperfect
 A finitely generated module `M` whose simple quotients all have projective covers has a projective
 cover itself, whose source is a finite product of covers of simple quotients of `M`
 (`TauCeti.exists_isProjectiveCover_pi_of_forall_isCoatom_exists_isProjectiveCover`). Over a
-semiperfect ring every simple module has a projective cover, by a left ideal `Reᵢ` for an
-idempotent with local corner
-(`CompleteOrthogonalIdempotents.exists_isProjectiveCover_of_isLocalRing_corner`), so every finitely
-generated module does (`TauCeti.exists_isProjectiveCover_of_isSemiperfectRing`). Semiprimary rings,
+semiperfect ring every simple module has a projective cover, by the one-object specialization of
+`TauCeti.ModCat.hasProjectiveCover_of_simple`, so every finitely generated module does
+(`TauCeti.exists_isProjectiveCover_of_isSemiperfectRing`). Semiprimary rings,
 in particular Artinian rings and Artin algebras, are semiperfect. Minimal projective presentations
 of finitely presented modules over a semiperfect ring are built from these covers in
 `TauCeti/Algebra/Module/MinimalProjectivePresentation/Finite.lean`.
@@ -79,6 +83,8 @@ rings by projective covers (`TauCeti.isSemiperfectRing_tfae`).
 public section
 
 namespace TauCeti
+
+open CategoryTheory
 
 universe u v w
 
@@ -206,10 +212,27 @@ variable [IsSemiperfectRing R]
 theorem exists_isProjectiveCover_of_isSimpleModule_of_isSemiperfectRing (S : Type v)
     [AddCommGroup S] [Module R S] [IsSimpleModule R S] :
     ∃ (P : Type u) (_ : AddCommGroup P) (_ : Module R P) (p : P →ₗ[R] S), IsProjectiveCover p := by
-  obtain ⟨n, e, he, hloc⟩ :=
-    IsSemiperfectRing.exists_completeOrthogonalIdempotents_isLocalRing_corner (A := R)
-  obtain ⟨i, f, hf⟩ := he.exists_isProjectiveCover_of_isLocalRing_corner hloc S
-  exact ⟨_, _, _, f, hf⟩
+  have := IsSimpleModule.nontrivial R S
+  obtain ⟨x, hx⟩ := exists_ne (0 : S)
+  have : Small.{u} S := small_of_surjective (IsSimpleModule.toSpanSingleton_surjective R hx)
+  let e := Shrink.linearEquiv.{u} R S
+  let M := ModuleCat.of R (Shrink.{u} S)
+  have : IsSimpleModule R (Shrink.{u} S) := e.isSimpleModule_iff.mpr inferInstance
+  let E := moduleCatEquivModCat.{u} R
+  have : Simple (E.functor.obj M) := simple_obj E.functor M
+  have hEnd (X : SingleObj Rᵐᵒᵖ) : IsSemiperfectRing (End X) := by
+    cases X
+    exact (SingleObj.toEndRingEquiv Rᵐᵒᵖ).isSemiperfectRing
+  obtain ⟨P, p, hP, hp⟩ := (hasProjectiveCover_iff _).1
+    (ModCat.hasProjectiveCover_of_simple (E.functor.obj M) hEnd)
+  let q := E.inverse.map p ≫ E.unitIso.inv.app M
+  have hq : IsEssentialEpi q :=
+    ((E.inverse.isEssentialEpi_map_iff p).2 hp).comp (isEssentialEpi_of_isIso _)
+  have hQ : Projective (E.inverse.obj P) := (E.symm.map_projective_iff P).2 hP
+  have hcover := isProjectiveCover_iff_projective_and_isEssentialEpi.2 ⟨hQ, hq⟩
+  refine ⟨E.inverse.obj P, _, _, e.toLinearMap ∘ₗ q.hom, hcover.comp e.surjective ?_⟩
+  rw [LinearMap.ker_eq_bot.mpr e.injective]
+  exact isSuperfluous_bot
 
 /-- **Projective covers over a semiperfect ring.** Every finitely generated module over a
 semiperfect ring has a projective cover. -/

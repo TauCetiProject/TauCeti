@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
+import Mathlib.CategoryTheory.Functor.EpiMono
 
 /-!
 # Essential epimorphisms and the uniqueness of a projective cover
@@ -46,6 +47,7 @@ makes its section an epimorphism as well (`CategoryTheory.IsIso.of_epi_section`)
 * `TauCeti.IsEssentialEpi`: `π` is an epimorphism, and every morphism into its source whose
   composite with `π` is an epimorphism is already one. An essential epimorphism from a projective
   object is a projective cover.
+* `TauCeti.HasProjectiveCover`: an object admits a projective cover.
 
 ## Main results
 
@@ -106,6 +108,16 @@ structure IsEssentialEpi {P M : C} (π : P ⟶ M) : Prop where
   epi : Epi π
   /-- A morphism into the source is an epimorphism as soon as its composite with `π` is one. -/
   epi_of_epi_comp {X : C} (g : X ⟶ P) : Epi (g ≫ π) → Epi g
+
+/-- An object has a projective cover if it admits an essential epimorphism from a
+projective object. -/
+def HasProjectiveCover (M : C) : Prop :=
+  ∃ (P : C) (π : P ⟶ M), Projective P ∧ IsEssentialEpi π
+
+/-- A projective cover is an essential epimorphism with projective source. -/
+theorem hasProjectiveCover_iff (M : C) :
+    HasProjectiveCover M ↔ ∃ (P : C) (π : P ⟶ M), Projective P ∧ IsEssentialEpi π :=
+  (Iff.rfl)
 
 /-- An isomorphism is an essential epimorphism: composing with it changes nothing. -/
 theorem isEssentialEpi_of_isIso {P M : C} (f : P ⟶ M) [IsIso f] : IsEssentialEpi f where
@@ -173,5 +185,40 @@ theorem exists_comp_eq_and_isSplitEpi {P M : C} [Projective P] {π : P ⟶ M}
   exact ⟨_, hcomp, .mk' ⟨Projective.factorThru (𝟙 P) _, Projective.factorThru_comp _ _⟩⟩
 
 end IsEssentialEpi
+
+/-- An epimorphism from a projective object is essential precisely when it is right minimal:
+every endomorphism of its source that fixes it is invertible. -/
+theorem isEssentialEpi_iff_right_minimal {P M : C} [Projective P] (π : P ⟶ M) [Epi π] :
+    IsEssentialEpi π ↔ ∀ u : P ⟶ P, u ≫ π = π → IsIso u := by
+  refine ⟨fun h _ hu ↦ h.isIso_of_comp_eq h hu, fun h ↦ ⟨inferInstance, ?_⟩⟩
+  intro X g hg
+  obtain ⟨s, hs⟩ := Projective.factors π (g ≫ π)
+  have : IsIso (s ≫ g) := h _ (by simpa only [Category.assoc] using hs)
+  exact epi_of_epi s g
+
+/-- Equivalences preserve and reflect essential epimorphisms. -/
+@[simp]
+theorem _root_.CategoryTheory.Functor.isEssentialEpi_map_iff
+    {D : Type*} [Category* D] (F : C ⥤ D) [F.IsEquivalence] {P M : C} (π : P ⟶ M) :
+    IsEssentialEpi (F.map π) ↔ IsEssentialEpi π := by
+  constructor
+  · intro h
+    refine ⟨F.epi_of_epi_map h.epi, ?_⟩
+    intro X g hg
+    have hcomp : Epi (F.map g ≫ F.map π) := by rw [← F.map_comp]; exact F.map_epi _
+    exact F.epi_of_epi_map (h.epi_of_epi_comp (F.map g) hcomp)
+  · intro h
+    have := h.epi
+    refine ⟨F.map_epi _, ?_⟩
+    intro X g hg
+    let e := F.objObjPreimageIso X
+    let g' := F.preimage (e.hom ≫ g)
+    have he : F.map g' = e.hom ≫ g := F.map_preimage _
+    have hcomp : Epi (F.map (g' ≫ π)) := by
+      rw [F.map_comp, he, Category.assoc]
+      infer_instance
+    have := h.epi_of_epi_comp g' (F.epi_of_epi_map hcomp)
+    have : Epi (e.hom ≫ g) := he ▸ F.map_epi g'
+    exact epi_of_epi e.hom g
 
 end TauCeti

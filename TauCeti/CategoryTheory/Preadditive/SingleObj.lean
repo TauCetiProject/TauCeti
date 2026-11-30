@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.CategoryTheory.Preadditive.SingleObj
 public import TauCeti.CategoryTheory.SingleObj
 
@@ -29,6 +30,17 @@ with `Ring.toIntAlgebra`, or with `Algebra.id ℤ` when `A = ℤ`. The isomorphi
 public section
 
 namespace CategoryTheory.SingleObj
+
+/-- The endomorphism ring of the unique object of `SingleObj A` is canonically `A`. -/
+def toEndRingEquiv (A : Type*) [Ring A] : A ≃+* End (star A) where
+  __ := toEnd A
+  map_add' _ _ := rfl
+
+/-- The endomorphism corresponding to an element of the ring is that element as an arrow. -/
+@[simp]
+theorem toEndRingEquiv_apply_asHom {A : Type*} [Ring A] (a : A) :
+    (toEndRingEquiv A a).asHom = a :=
+  (rfl)
 
 variable (R A : Type*) [CommSemiring R] [Ring A] [Algebra R A]
 
