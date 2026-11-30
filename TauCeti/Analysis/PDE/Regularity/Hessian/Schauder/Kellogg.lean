@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Holder.OpenSet.Laplacian
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.Regularity.Boundary.Curved.Classical
 import TauCeti.Analysis.PDE.Regularity.Hessian.Classical
@@ -87,13 +88,6 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- A field with bounded image on `s` is bounded on `s` by a constant in `ℝ≥0`. -/
-private theorem exists_forall_norm_le_of_isBounded_image {X F : Type*} [SeminormedAddCommGroup F]
-    {s : Set X} {w : X → F} (h : Bornology.IsBounded (w '' s)) :
-    ∃ M : ℝ≥0, ∀ x ∈ s, ‖w x‖ ≤ M := by
-  obtain ⟨M, hM⟩ := h.exists_norm_le
-  exact ⟨M.toNNReal, fun x hx => (hM _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _)⟩
-
 /-- The weak solution `u ∈ H¹₀(Ω)` of `Δu = f` on a bounded open set `Ω`, for `f` that is
 `α`-Hölder on `closure Ω`, together with a `C²` representative `v` in `Ω`, which solves `Δv = f`
 there and vanishes outside `Ω`. The weak equation is recorded as `-Δu = -f` against `H¹₀(Ω)`. -/
@@ -169,7 +163,7 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_and_norm_le {α : ℝ≥0
       exact ⟨T, hT, C, hC.mono inter_subset_left⟩
     · obtain ⟨T, hT, C, -, hC⟩ := hbd x hxF
       exact ⟨T, hT, C, hC⟩
-  obtain ⟨M₂, hM₂⟩ := exists_forall_norm_le_of_isBounded_image (hC₂.isBounded_image hb)
+  obtain ⟨M₂, hM₂⟩ := (hC₂.isBounded_image hb).exists_nnreal_forall_norm_le
   -- `Dv` is `α`-Hölder on `Ω`, inside `Ω` by the mean value inequality on balls.
   obtain ⟨C₁, hC₁⟩ := hkc.exists_holderOnWith_of_forall_mem_nhds_inter subset_closure fun x hx => by
     rcases hclos x hx with hxΩ | hxF
@@ -180,7 +174,7 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_and_norm_le {α : ℝ≥0
           fun y hy => hM₂ y (hrΩ hy)).mono inter_subset_left⟩
     · obtain ⟨T, hT, C, hC, -⟩ := hbd x hxF
       exact ⟨T, hT, C, hC⟩
-  obtain ⟨M₁, hM₁⟩ := exists_forall_norm_le_of_isBounded_image (hC₁.isBounded_image hb)
+  obtain ⟨M₁, hM₁⟩ := (hC₁.isBounded_image hb).exists_nnreal_forall_norm_le
   exact ⟨C₂, max M₁ M₂, hC₂, fun x hx => ⟨(hM₁ x hx).trans (NNReal.coe_le_coe.2 (le_max_left _ _)),
     (hM₂ x hx).trans (NNReal.coe_le_coe.2 (le_max_right _ _))⟩⟩
 
@@ -236,7 +230,7 @@ theorem exists_contDiffOn_laplacian_eq_and_holderOnWith_iteratedFDeriv_two_of_ha
         exact ⟨ball x 1, ball_mem_nhds x one_pos, _, ((hL.holderOnWith_of_norm_le
           (fun y hy => (hb1 y hy).trans (mul_le_of_le_one_right M.coe_nonneg (mem_ball.1 hy.2).le))
           hα1.le).mono (inter_comm _ _).subset)⟩
-  obtain ⟨M₀, hM₀⟩ := exists_forall_norm_le_of_isBounded_image (hC₀.isBounded_image hb)
+  obtain ⟨M₀, hM₀⟩ := (hC₀.isBounded_image hb).exists_nnreal_forall_norm_le
   refine ⟨v, hv, fun x hx => (hΔ x hx).trans (hff' hx), hvc, hvF, max M₀ (max M C₂),
     fun i hi x hx => ?_,
     hC₂.mono_const ((le_max_right _ _).trans (le_max_right _ _))⟩
