@@ -195,14 +195,14 @@ theorem card_primesLE_filter_modEq_le_siftedSum_primeProgression_add :
   have hA : (Nat.primesLE ⌊x⌋₊).filter (· ≡ a [MOD k]) =
       ((Ioc 0 ⌊x⌋₊).filter (· ≡ a [MOD k])).filter Nat.Prime := by
     rw [Nat.primesLE_eq_filter_Ioc_zero, filter_comm]
-  -- A prime of the progression is coprime to the sieving product or at most `⌊z⌋₊`.
-  have hsub := filter_prime_subset_filter_coprime_union ((Ioc 0 ⌊x⌋₊).filter (· ≡ a [MOD k]))
-    (P := (primeProgression k a x z).prodPrimes) (N := ⌊z⌋₊) fun p hp hdvd ↦
-      ((prime_dvd_primeProgression_prodPrimes_iff (k := k) (a := a) (x := x) (z := z) hp).1
-        hdvd).1
-  have hcard := (card_le_card hsub).trans (card_union_le _ _)
-  rw [Nat.primesLE_card_eq_primeCounting] at hcard
-  rw [hA, siftedSum_primeProgression]
-  exact_mod_cast hcard.trans (Nat.add_le_add_left (Nat.primeCounting_le_self _) _)
+  -- Write the sieve as a unit-weight sieve; the shared comparison of primes with the sifted sum
+  -- then applies, because a prime factor of the sieving product is at most `⌊z⌋₊`.
+  have hπ : (Nat.primeCounting ⌊z⌋₊ : ℝ) ≤ ⌊z⌋₊ := mod_cast Nat.primeCounting_le_self _
+  rw [hA, primeProgression]
+  refine (card_filter_prime_le_siftedSum_unitWeight_add _ _ _ (N := ⌊z⌋₊)
+    fun p hp hdvd ↦ ?_).trans (add_le_add le_rfl hπ)
+  rw [Nat.Prime.dvd_prod_iff_mem (fun q hq ↦ (Nat.mem_primesLE.1 (mem_filter.1 hq).1).2) hp]
+    at hdvd
+  exact (Nat.mem_primesLE.1 (mem_filter.1 hdvd).1).1
 
 end BoundingSieve
