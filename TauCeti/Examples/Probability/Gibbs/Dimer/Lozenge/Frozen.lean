@@ -26,10 +26,10 @@ lozenge, and `M_ε` for the row tiling of `ε : ℤ → Bool`.
   so it is not lozenge Gibbs: the probability clause is needed (`cylinder_two_smul_dirac_frozen`,
   `not_isLozengeGibbs_two_smul_dirac_frozen`).
 * The three frozen tilings are fixed by every translation, and their point masses are invariant
-  lozenge Gibbs measures, since their completion sets are singletons (`vadd_frozen`,
-  `dirac_frozen_mem_lozengeGibbsInvariant`); so is the average `(δ_{M₁} + δ_{M₂} + δ_{M₃}) / 3`
-  (`frozenAverage_mem_lozengeGibbsInvariant`), which is not ergodic: the invariant event `{M₁}`
-  has mass `1/3` (`not_ergodicVAdd_frozenAverage`).
+  lozenge Gibbs measures, since their completion sets are singletons (`TauCeti.vadd_decide_k_eq`,
+  `TauCeti.dirac_decide_k_eq_mem_lozengeGibbsInvariant`); so is the average
+  `(δ_{M₁} + δ_{M₂} + δ_{M₃}) / 3` (`frozenAverage_mem_lozengeGibbsInvariant`), which is not
+  ergodic: the invariant event `{M₁}` has mass `1/3` (`not_ergodicVAdd_frozenAverage`).
 -/
 
 public section
@@ -42,7 +42,7 @@ open scoped ENNReal
 namespace TauCeti.Examples.LozengeFrozen
 
 /-- The frozen tiling by lozenges of the single type `k + 1`: all edges of direction `k`. -/
-def frozen (k : Fin 3) (e : TriEdge) : Bool :=
+abbrev frozen (k : Fin 3) (e : TriEdge) : Bool :=
   decide (e.k = k)
 
 theorem isFrozenTiling_frozen (k : Fin 3) : IsFrozenTiling (frozen k) :=
@@ -137,24 +137,6 @@ theorem not_isLozengeGibbs_two_smul_dirac_frozen :
   rw [huniv] at this
   norm_num at this
 
-/-- The frozen tilings are fixed by every translation. -/
-theorem vadd_frozen (w : ℤ × ℤ) (k : Fin 3) : w +ᵥ frozen k = frozen k := by
-  funext e
-  simp [frozen]
-
-instance vaddInvariantMeasure_dirac_frozen (k : Fin 3) :
-    VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) (Measure.dirac (frozen k)) :=
-  ⟨fun w s hs => by
-    rw [Measure.dirac_apply' _ (hs.preimage (measurable_const_vadd _)), Measure.dirac_apply' _ hs]
-    by_cases h : frozen k ∈ s
-    · rw [indicator_of_mem h, indicator_of_mem (by rwa [mem_preimage, vadd_frozen])]
-    · rw [indicator_of_notMem h, indicator_of_notMem (by rwa [mem_preimage, vadd_frozen])]⟩
-
-/-- The point masses at the frozen tilings are invariant lozenge Gibbs measures. -/
-theorem dirac_frozen_mem_lozengeGibbsInvariant (k : Fin 3) :
-    Measure.dirac (frozen k) ∈ lozengeGibbsInvariant :=
-  mem_lozengeGibbsInvariant_iff.2 ⟨(isFrozenTiling_frozen k).isLozengeGibbs_dirac, inferInstance⟩
-
 /-- The average of the three frozen point masses. -/
 def frozenAverage : Measure (TriEdge → Bool) :=
   (3 : ℝ≥0∞)⁻¹ • (Measure.dirac (frozen 0) + Measure.dirac (frozen 1) + Measure.dirac (frozen 2))
@@ -185,9 +167,9 @@ theorem not_ergodicVAdd_frozenAverage :
     simp only [mem_preimage, mem_singleton_iff]
     constructor
     · intro hω
-      simpa [vadd_frozen] using congrArg (-w +ᵥ ·) hω
+      simpa [vadd_decide_k_eq] using congrArg (-w +ᵥ ·) hω
     · rintro rfl
-      exact vadd_frozen w 0
+      exact vadd_decide_k_eq w 0
   have hc := aeconst_of_forall_preimage_vadd_ae_eq (μ := frozenAverage) (ℤ × ℤ)
     (measurableSet_singleton (frozen 0)).nullMeasurableSet fun w => by rw [hpre w]
   have h01 : frozen 0 ≠ frozen 1 := frozen_injective.ne (by decide)
