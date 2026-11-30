@@ -9,6 +9,7 @@ public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.Instances.AddCircle.Real
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Cup.Length
 import Mathlib.Topology.Covering.FundamentalGroupCircle
+import TauCeti.Topology.Circle.AddCircle
 
 /-!
 # The angle class of a map to the circle
@@ -40,8 +41,10 @@ itself is nonzero (`TauCeti.AlexanderSpanier.angleClass_id_ne_zero`), the group 
 nontrivial, and the circle, like every space with a map to the circle that does not lift to `ℝ`,
 has cup length at least one (`TauCeti.AlexanderSpanier.one_le_cupLength_addCircle`, from
 `TauCeti.AlexanderSpanier.one_le_cupLength_of_ne_zero`). This is the input of the
-cup-length bound `Flow.cupLength_add_one_le_encard` that forces a flow with a Lyapunov function on
-an invariant set carrying the class of a circle to have at least two rest points.
+cup-length bound `Flow.cupLength_add_one_le_encard`: a flow on a nonempty compact space carrying a
+nonzero class of positive degree, such as the angle class of a map to the circle that does not lift
+to `ℝ`, with a continuous function strictly decreasing along its nonconstant orbits, has at least
+two rest points.
 
 ## Main definitions
 
@@ -52,8 +55,9 @@ an invariant set carrying the class of a circle to have at least two rest points
 ## Main results
 
 * `TauCeti.AlexanderSpanier.cohomologyMap_angleClass`: naturality, `g^*[f] = [f ∘ g]`.
-* `TauCeti.AlexanderSpanier.angleClass_add`, `TauCeti.AlexanderSpanier.angleClass_neg`:
-  `[f + g] = [f] + [g]` and `[-f] = -[f]`.
+* `TauCeti.AlexanderSpanier.angleClass_add`, `TauCeti.AlexanderSpanier.angleClass_neg`,
+  `TauCeti.AlexanderSpanier.angleClass_sub`: `[f + g] = [f] + [g]`, `[-f] = -[f]` and
+  `[f - g] = [f] - [g]`.
 * `TauCeti.AlexanderSpanier.angleClass_eq_zero_iff`: `[f] = 0` exactly when `f` has a continuous
   lift to `ℝ`.
 * `TauCeti.AlexanderSpanier.angleClass_id_ne_zero`: the angle class of the circle is nonzero.
@@ -91,17 +95,11 @@ private lemma zero_mem_Ico_half : (0 : ℝ) ∈ Ico (-(p / 2)) (-(p / 2) + p) :=
   mem_Ico_of_abs_lt (by simpa using hp.out)
 
 /-- The representative in `[-p/2, p/2)` of `f(y) - f(x)` depends continuously on `y` at `x`. -/
-private lemma continuousAt_equivIco_sub (f : C(X, AddCircle p)) (x : X) :
-    ContinuousAt (fun y ↦ (AddCircle.equivIco p (-(p / 2)) (f y - f x) : ℝ)) x := by
-  have hne : (0 : AddCircle p) ≠ ((-(p / 2) : ℝ) : AddCircle p) := by
-    intro h
-    rw [← AddCircle.coe_zero] at h
-    have := (AddCircle.coe_eq_coe_iff_of_mem_Ico zero_mem_Ico_half
-      ⟨le_rfl, by linarith [hp.out]⟩).1 h
-    linarith [hp.out]
-  exact continuous_subtypeVal.continuousAt.comp <|
-    (AddCircle.continuousAt_equivIco p (-(p / 2)) hne).comp_of_eq
-      ((f.continuous.sub continuous_const).continuousAt) (sub_self _)
+private lemma continuousAt_equivIco_neg_half_sub (f : C(X, AddCircle p)) (x : X) :
+    ContinuousAt (fun y ↦ (AddCircle.equivIco p (-(p / 2)) (f y - f x) : ℝ)) x :=
+  AddCircle.continuousAt_equivIco_sub f.continuous.continuousAt <| by
+    rw [AddCircle.coe_neg, neg_ne_zero]
+    exact AddCircle.coe_half_period_ne_zero hp.out.ne'
 
 /-! ### The angle cocycle -/
 
@@ -150,7 +148,7 @@ theorem exists_mem_nhds_abs_angleCochain_lt (f : C(X, AddCircle p)) (x : X) {ε 
   have hr0 : r x = 0 := by
     simpa [r] using AddCircle.equivIco_coe_of_mem (zero_mem_Ico_half (p := p))
   have hU : r ⁻¹' Metric.ball 0 (ε / 2) ∈ 𝓝 x :=
-    continuousAt_equivIco_sub f x (hr0 ▸ Metric.ball_mem_nhds _ (half_pos hε))
+    continuousAt_equivIco_neg_half_sub f x (hr0 ▸ Metric.ball_mem_nhds _ (half_pos hε))
   refine ⟨_, hU, fun y hy ↦ ?_⟩
   have h₀ : |r (y 0)| < ε / 2 := by simpa [Real.dist_eq] using hy 0
   have h₁ : |r (y 1)| < ε / 2 := by simpa [Real.dist_eq] using hy 1
@@ -243,7 +241,7 @@ private lemma exists_lift_of_isLocallyZero (f : C(X, AddCircle p)) (ψ : X → �
       sub_eq_zero] at h
     linarith
   have hψc : Continuous ψ := continuous_iff_continuousAt.2 fun x ↦
-    (continuousAt_const.add (continuousAt_equivIco_sub f x)).congr
+    (continuousAt_const.add (continuousAt_equivIco_neg_half_sub f x)).congr
       (by filter_upwards [key x] with z hz using hz.symm)
   have hlc : IsLocallyConstant fun z ↦ (ψ z : AddCircle p) - f z := by
     rw [IsLocallyConstant.iff_eventually_eq]
@@ -309,6 +307,12 @@ theorem angleClass_zero : angleClass R (0 : C(X, AddCircle p)) = 0 :=
 @[simp]
 theorem angleClass_neg (f : C(X, AddCircle p)) : angleClass R (-f) = -angleClass R f :=
   eq_neg_of_add_eq_zero_left (by rw [← angleClass_add, neg_add_cancel, angleClass_zero])
+
+/-- The angle class is subtractive: `[f - g] = [f] - [g]`. -/
+@[simp]
+theorem angleClass_sub (f g : C(X, AddCircle p)) :
+    angleClass R (f - g) = angleClass R f - angleClass R g := by
+  rw [sub_eq_add_neg, angleClass_add, angleClass_neg, sub_eq_add_neg]
 
 /-! ### The circle -/
 

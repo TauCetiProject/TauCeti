@@ -26,6 +26,8 @@ Applied to both factors, it identifies the torus `S¹ × S¹` with the standard 
 A real function whose classes in `AddCircle p` tend to a point along a filter with a basis of
 preconnected sets, such as a one-sided neighborhood filter in `ℝ`, tends to one of its lifts: on a
 connected set where the classes stay near a point, the function stays near one lift.
+Near a point of continuity of a map to `AddCircle p`, the representatives in `[a, a + p)` of its
+differences from that value, for `a` nonzero in the circle, vary continuously.
 Finally, a continuous family `ψ (θ, ·)` of maps of `AddCircle T` starting at the identity, with
 `ψ (-θ, ·)` a right inverse of `ψ (θ, ·)` and without fixed points at small positive times, moves,
 at some small time, every point forward by a small continuous amount, and the short secants
@@ -60,6 +62,9 @@ A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an intege
   `AddCircle.exists_tendsto_add_int_mul_of_tendsto_coe` — a real function whose classes in the
   circle stay near, or tend to, a point lifts near, or tends to, one of its lifts, on a
   preconnected set or along a filter with a preconnected basis.
+* `AddCircle.continuousAt_equivIco_sub` — the representative in `[a, a + p)` of `f y - f x`
+  depends continuously on `y` at a point `x` where `f` is continuous, when `a` is nonzero in the
+  circle.
 * `Function.Periodic.exists_uniformContinuous_eq_comp_circleExp` — a continuous function of nonzero
   period `T` factors through `t ↦ exp (2πit / T)` by a uniformly continuous function on `Circle`.
 * `Function.Injective.secant_ne_zero` — a short forward secant of an injective circle map is nonzero
@@ -268,6 +273,15 @@ theorem exists_tendsto_add_int_mul_of_tendsto_coe (hp : 0 < p) {l : Filter X}
   rw [Real.norm_eq_abs, hn x hx]
 
 end Lift
+
+/-- For a map `f` to `AddCircle p` continuous at `x`, and `a` with nonzero class, the representative
+in `[a, a + p)` of `f y - f x` depends continuously on `y` at `x`. -/
+theorem continuousAt_equivIco_sub {X : Type*} [TopologicalSpace X] {p : ℝ} [Fact (0 < p)]
+    {f : X → AddCircle p} {x : X} (hf : ContinuousAt f x) {a : ℝ}
+    (ha : (a : AddCircle p) ≠ 0) :
+    ContinuousAt (fun y ↦ (equivIco p a (f y - f x) : ℝ)) x :=
+  continuous_subtypeVal.continuousAt.comp <|
+    (continuousAt_equivIco p a ha.symm).comp_of_eq (hf.sub continuousAt_const) (sub_self _)
 
 end AddCircle
 
