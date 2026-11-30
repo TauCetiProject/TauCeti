@@ -40,10 +40,10 @@ and is bounded by `k` (`natDegree_minpoly_le_of_pow_prime_pow_sub_one`).
 * `TauCeti.PadicAlgCl.rootsOfUnityResidueEquiv`: reduction `μ_m(PadicAlgCl p) ≃* μ_m(κ)` for `m`
   prime to `p`.
 * `TauCeti.PadicAlgCl.exists_algEquiv_apply_eq_pow_prime_pow_of_pow_eq_one`: if
-  `ζ ^ (p ^ k - 1) = 1` with `k ≠ 0`, every `σ ∈ Gal(ℚ̄_p / ℚ_p)` sends `ζ` to `ζ ^ p ^ j` for
-  some `j < k`.
+  `ζ ^ (p ^ k - 1) = 1` with `k ≠ 0`, every `σ ∈ Gal(PadicAlgCl p / ℚ_[p])` sends `ζ` to
+  `ζ ^ p ^ j` for some `j < k`.
 * `TauCeti.PadicAlgCl.exists_algEquiv_apply_eq_pow_prime_pow`: if `ζ ^ m = 1` with `¬ p ∣ m`,
-  every `σ ∈ Gal(ℚ̄_p / ℚ_p)` sends `ζ` to `ζ ^ p ^ j` for some `j : ℕ`.
+  every `σ ∈ Gal(PadicAlgCl p / ℚ_[p])` sends `ζ` to `ζ ^ p ^ j` for some `j : ℕ`.
 * `TauCeti.PadicAlgCl.natDegree_minpoly_le_of_pow_prime_pow_sub_one`: if `ζ ^ (p ^ k - 1) = 1` with
   `k ≠ 0`, then `(minpoly ℚ_[p] ζ).natDegree ≤ k`.
 
