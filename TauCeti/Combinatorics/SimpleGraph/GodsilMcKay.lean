@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -51,7 +52,8 @@ Cells are allowed to be empty: an empty cell has no vertices and plays no role.
   `SimpleGraph.GodsilMcKayPartition.conjMatrix_mul_self`,
   `SimpleGraph.GodsilMcKayPartition.conjMatrix_mul_of_one` and
   `SimpleGraph.GodsilMcKayPartition.of_one_mul_conjMatrix`: `Q` is symmetric, `Q² = I` and
-  `QJ = JQ = J`.
+  `QJ = JQ = J`. Since `Q² = I`, conjugating by `Q` preserves characteristic polynomials
+  (`SimpleGraph.GodsilMcKayPartition.charpoly_conjMatrix_mul_mul_conjMatrix`).
 * `SimpleGraph.GodsilMcKayPartition.conjMatrix_mul_adjMatrix_mul_conjMatrix`: **`Q` conjugates
   the adjacency matrix of `G` to that of the switched graph**, and
   `SimpleGraph.GodsilMcKayPartition.conjMatrix_mul_adjMatrix_compl_mul_conjMatrix` does the same
@@ -102,14 +104,6 @@ namespace GodsilMcKayPartition
 
 variable {G} {ι : Type*} [DecidableEq ι] (P : G.GodsilMcKayPartition ι)
 
-/-- The neighbours of `y` in the cell `X_i`, as the vertices of `X_i` adjacent to `y`. -/
-private theorem filter_neighborFinset_eq (H : SimpleGraph V) [DecidableRel H.Adj] (y : V)
-    (i : ι) :
-    ({z ∈ H.neighborFinset y | P.cell z = some i} : Finset V) =
-      ({z | P.cell z = some i} : Finset V).filter (H.Adj y) := by
-  rw [neighborFinset_eq_filter, filter_filter, filter_filter]
-  simp_rw [and_comm]
-
 /-- **Double counting in an equitable partition.** If `u ∈ X_i` and `w ∈ X_j`, the number of
 ordered pairs `(a, b)` of adjacent vertices with `a ∈ X_i` and `b ∈ X_j` is both `|X_j|` times the
 number of neighbours of `w` in `X_i`, and `|X_i|` times the number of neighbours of `u` in `X_j`.
@@ -124,7 +118,7 @@ theorem card_mul_card_neighborFinset_filter {u w : V} {i j : ι} (hu : P.cell u 
     ← sum_const_nat (s := ({z | P.cell z = some i} : Finset V))
       (f := fun a ↦ #{z ∈ G.neighborFinset a | P.cell z = some j})
       fun a ha ↦ P.equitable (mem_filter.mp ha).2 hu j]
-  simp_rw [P.filter_neighborFinset_eq G]
+  simp_rw [G.filter_neighborFinset_eq_filter_adj]
   exact (sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (r := G.Adj)).trans
     (sum_congr rfl fun b _ ↦ congrArg card (filter_congr fun a _ ↦ G.adj_comm a b))
 
@@ -198,7 +192,7 @@ theorem switch_adj_of_eq_none_of_eq_some {y x : V} {i : ι} (hy : P.cell y = non
 theorem card_switch_neighborFinset_filter (y : V) (i : ι) :
     #{z ∈ P.switch.neighborFinset y | P.cell z = some i} =
       #{z ∈ G.neighborFinset y | P.cell z = some i} := by
-  rw [P.filter_neighborFinset_eq, P.filter_neighborFinset_eq]
+  rw [filter_neighborFinset_eq_filter_adj, filter_neighborFinset_eq_filter_adj]
   by_cases hy : P.cell y = none
   · by_cases hhalf :
         2 * #{z ∈ G.neighborFinset y | P.cell z = some i} = #{z | P.cell z = some i}
@@ -210,7 +204,7 @@ theorem card_switch_neighborFinset_filter (y : V) (i : ι) :
           rw [P.switch_adj_of_eq_none_of_eq_some hy (mem_filter.mp hz).2]
           simp [xor_def, hhalf]
       rw [hflip, filter_not, card_sdiff_of_subset (filter_subset _ _),
-        ← P.filter_neighborFinset_eq G]
+        ← filter_neighborFinset_eq_filter_adj]
       omega
     · refine congrArg card (filter_congr fun z hz ↦ ?_)
       rw [P.switch_adj_of_eq_none_of_eq_some hy (mem_filter.mp hz).2]
@@ -275,6 +269,11 @@ theorem conjMatrix_apply_of_eq_some {x : V} {i : ι} (hx : P.cell x = some i) (y
       (if P.cell y = some i then 2 / (#{z | P.cell z = some i} : K) else 0) -
         (1 : Matrix V V K) x y := by
   simp [conjMatrix, hx, Matrix.one_apply]
+
+/-- The switched partition has the same conjugating matrix. -/
+@[simp]
+theorem conjMatrix_switchPartition : P.switchPartition.conjMatrix K = P.conjMatrix K :=
+  (rfl)
 
 /-- `Q` is symmetric, as a transpose identity. -/
 @[simp]
@@ -359,6 +358,11 @@ theorem conjMatrix_mul_self : P.conjMatrix K * P.conjMatrix K = 1 := by
         ring
     · ring
 
+/-- **Conjugating by `Q` preserves the characteristic polynomial**, since `Q` is an involution. -/
+theorem charpoly_conjMatrix_mul_mul_conjMatrix (M : Matrix V V K) :
+    (P.conjMatrix K * M * P.conjMatrix K).charpoly = M.charpoly := by
+  rw [charpoly_mul_comm, ← Matrix.mul_assoc, conjMatrix_mul_self, Matrix.one_mul]
+
 variable [CharZero K]
 
 omit [DecidableEq V] in
@@ -387,14 +391,6 @@ theorem of_one_mul_conjMatrix : of 1 * P.conjMatrix K = of 1 := by
     simp
   rw [← transpose_transpose (of 1 * _), transpose_mul, transpose_conjMatrix, hJ,
     conjMatrix_mul_of_one, hJ]
-
-omit [DecidableEq V] [CharZero K] in
-/-- The sum of a row of an adjacency matrix over a cell is the number of neighbours in it. -/
-private theorem sum_adjMatrix_apply (H : SimpleGraph V) [DecidableRel H.Adj] (y : V) (i : ι) :
-    ∑ z with P.cell z = some i, H.adjMatrix K y z =
-      (#{z ∈ H.neighborFinset y | P.cell z = some i} : K) := by
-  rw [neighborFinset_eq_filter, filter_filter]
-  simp [sum_boole, filter_filter, and_comm]
 
 omit [DecidableEq V] in
 /-- The entry of the switched adjacency matrix between `y ∈ Y` and `x ∈ X_i`, in the form in which
@@ -443,18 +439,18 @@ theorem conjMatrix_mul_adjMatrix :
   · rw [P.conjMatrix_mul_apply_of_eq_none _ hu, P.mul_conjMatrix_apply_of_eq_none _ _ hw]
     simp only [adjMatrix_apply, P.switch_adj_of_eq_none hu hw]
   · rw [P.conjMatrix_mul_apply_of_eq_none _ hu, P.mul_conjMatrix_apply_of_eq_some _ _ hw,
-      P.sum_adjMatrix_apply, P.card_switch_neighborFinset_filter,
+      sum_filter_adjMatrix_apply, P.card_switch_neighborFinset_filter,
       P.adjMatrix_switch_apply_of_eq_none_of_eq_some hu hw]
     ring
   · rw [P.conjMatrix_mul_apply_of_eq_some _ hu, P.mul_conjMatrix_apply_of_eq_none _ _ hw]
     -- the adjacency matrices are symmetric, so the column of `w` is its row
     simp_rw [← transpose_apply (G.adjMatrix K), transpose_adjMatrix]
-    rw [← transpose_apply (P.switch.adjMatrix K), transpose_adjMatrix, P.sum_adjMatrix_apply,
+    rw [← transpose_apply (P.switch.adjMatrix K), transpose_adjMatrix, sum_filter_adjMatrix_apply,
       P.adjMatrix_switch_apply_of_eq_none_of_eq_some hw hu]
   · rw [P.conjMatrix_mul_apply_of_eq_some _ hu, P.mul_conjMatrix_apply_of_eq_some _ _ hw]
     -- the adjacency matrix is symmetric, so the column of `w` is its row
     simp_rw [← transpose_apply (G.adjMatrix K), transpose_adjMatrix]
-    rw [P.sum_adjMatrix_apply, P.sum_adjMatrix_apply, P.card_switch_neighborFinset_filter]
+    rw [sum_filter_adjMatrix_apply, sum_filter_adjMatrix_apply, P.card_switch_neighborFinset_filter]
     simp only [adjMatrix_apply,
       P.switch_adj_of_ne_none (x := u) (y := w) (by simp [hu]) (by simp [hw]), G.adj_comm w u]
     congr 1
@@ -479,9 +475,8 @@ the complement of the switched graph.** -/
 theorem conjMatrix_mul_adjMatrix_compl_mul_conjMatrix :
     P.conjMatrix K * Gᶜ.adjMatrix K * P.conjMatrix K = P.switchᶜ.adjMatrix K := by
   rw [adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix,
-    adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix, Matrix.mul_sub, Matrix.mul_sub, Matrix.sub_mul,
-    Matrix.sub_mul, conjMatrix_mul_of_one, of_one_mul_conjMatrix, Matrix.mul_one,
-    conjMatrix_mul_self, conjMatrix_mul_adjMatrix_mul_conjMatrix]
+    adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix]
+  simp [Matrix.mul_sub, Matrix.sub_mul]
 
 omit [CharZero K] in
 /-- **Godsil–McKay switching preserves the characteristic polynomial of the adjacency matrix**,
@@ -489,8 +484,7 @@ over every commutative ring. -/
 theorem charpoly_adjMatrix_switch (R : Type*) [CommRing R] :
     (P.switch.adjMatrix R).charpoly = (G.adjMatrix R).charpoly := by
   refine charpoly_adjMatrix_eq_of_rat R ?_
-  rw [← P.conjMatrix_mul_adjMatrix_mul_conjMatrix (K := ℚ), charpoly_mul_comm,
-    ← Matrix.mul_assoc, conjMatrix_mul_self, Matrix.one_mul]
+  rw [← P.conjMatrix_mul_adjMatrix_mul_conjMatrix (K := ℚ), charpoly_conjMatrix_mul_mul_conjMatrix]
 
 omit [CharZero K] in
 /-- **Godsil–McKay switching preserves the characteristic polynomial of the adjacency matrix of the
@@ -498,8 +492,8 @@ complement**, over every commutative ring. -/
 theorem charpoly_adjMatrix_compl_switch (R : Type*) [CommRing R] :
     (P.switchᶜ.adjMatrix R).charpoly = (Gᶜ.adjMatrix R).charpoly := by
   refine charpoly_adjMatrix_eq_of_rat R ?_
-  rw [← P.conjMatrix_mul_adjMatrix_compl_mul_conjMatrix (K := ℚ), charpoly_mul_comm,
-    ← Matrix.mul_assoc, conjMatrix_mul_self, Matrix.one_mul]
+  rw [← P.conjMatrix_mul_adjMatrix_compl_mul_conjMatrix (K := ℚ),
+    charpoly_conjMatrix_mul_mul_conjMatrix]
 
 end GodsilMcKayPartition
 

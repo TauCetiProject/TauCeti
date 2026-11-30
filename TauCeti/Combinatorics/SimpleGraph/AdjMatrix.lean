@@ -34,6 +34,8 @@ spectra under adding edges rest on this decomposition.
   the same characteristic polynomial have this property over every commutative ring.
 * `SimpleGraph.adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix`: the adjacency matrix of the
   complement is `J - I - A`, where `J` is the all-ones matrix.
+* `SimpleGraph.sum_filter_adjMatrix_apply`: the sum of row `v` of `A` over the vertices
+  satisfying `p` is the number of neighbours of `v` satisfying `p`.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
   of `v` and `w`.
 * `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`: for a `d`-regular graph, `A J = d J`,
@@ -90,6 +92,15 @@ theorem adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix [DecidableEq V] [AddGrou
   by_cases h : v = w
   · simp [h]
   · by_cases hG : G.Adj v w <;> simp [h, hG]
+
+open Finset in
+/-- The sum of row `v` of the adjacency matrix over the vertices satisfying `p` is the number of
+neighbours of `v` satisfying `p`. -/
+theorem sum_filter_adjMatrix_apply [Fintype V] [AddCommMonoidWithOne R] (p : V → Prop)
+    [DecidablePred p] (v : V) :
+    ∑ w with p w, G.adjMatrix R v w = (#{w ∈ G.neighborFinset v | p w} : R) := by
+  rw [neighborFinset_eq_filter, filter_filter]
+  simp [sum_boole, filter_filter, and_comm]
 
 /-- The `(v, w)` entry of the square of the adjacency matrix is the number of common neighbours
 of `v` and `w`; on the diagonal this is the degree of `v`. -/
