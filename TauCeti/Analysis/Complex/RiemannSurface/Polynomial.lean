@@ -9,15 +9,17 @@ public import TauCeti.Algebra.Polynomial.CriticalValues
 public import TauCeti.Algebra.Polynomial.Degree.Operations
 public import TauCeti.Algebra.Polynomial.Reverse
 public import TauCeti.Analysis.Complex.RiemannSurface.Branch.Values
+public import TauCeti.Analysis.Complex.RiemannSurface.FiberMultiset
 public import TauCeti.Analysis.Polynomial.Order
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 public import TauCeti.Topology.Compactification.OnePoint.Map
 public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.Analysis.Calculus.Deriv.Polynomial
 public import Mathlib.Topology.Algebra.Polynomial
+import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
-# Polynomial maps of the Riemann sphere
+# Polynomial maps of the Riemann sphere and of the plane
 
 A nonconstant complex polynomial `p` of degree `d` extends to the Riemann sphere `OnePoint ℂ` by
 sending `∞` to `∞`; this extension is Mathlib's `OnePoint.map`. In the affine chart it is
@@ -33,6 +35,10 @@ values lie in `∞` together with the critical values of `p`. When `d ≥ 2` the
 together with the critical values; when `d = 1` the extension is a Möbius transformation and
 has no branch values. These are the polynomial branched covers of the sphere, among them the
 power maps `z ↦ z ^ n` and the polynomial Belyi maps.
+
+Without the point `∞`, the map `z ↦ p(z)` of the plane is a finite holomorphic map with noncompact
+source, and it is proper. Its fibre over `y`, counted with local multiplicities, is the multiset of
+roots of `p - y`, and its degree is `d`, the fibre sum of the proper map over any point.
 
 ## Main declarations
 
@@ -56,6 +62,14 @@ power maps `z ↦ z ^ n` and the polynomial Belyi maps.
   values lie in `{∞}` together with the critical values of `p`, and
   `TauCeti.RiemannSurface.FiniteHolomorphicMap.branchValues_spherePolynomial`: for degree at
   least `2` they are exactly `∞` together with the critical values of `p`.
+* `TauCeti.RiemannSurface.localMultiplicity_eval`: the local multiplicity of `z ↦ p(z)` on the
+  plane at `z` is the root multiplicity of `p - p(z)` at `z`.
+* `TauCeti.RiemannSurface.fiberMultiset_eval`: its fibre over `y`, counted with local
+  multiplicities, is the root multiset of `p - y`.
+* `TauCeti.RiemannSurface.FiniteHolomorphicMap.polynomial` and
+  `TauCeti.RiemannSurface.FiniteHolomorphicMap.isProperMap_polynomial`: for nonconstant `p` it is
+  a proper finite holomorphic map of the plane.
+* `TauCeti.RiemannSurface.degree_eval`: its degree is the degree of `p`.
 
 ## References
 
@@ -287,5 +301,92 @@ theorem degree_onePointMap_eval :
   rw [← fiberMultiplicitySum_eq_degree (mdifferentiable_onePointMap_eval hp) hne ∞,
     fiberMultiplicitySum_def, preimage_onePointMap_infty, finsum_mem_singleton,
     localMultiplicity_onePointMap_eval_infty]
+
+
+/-! ### Polynomial maps of the plane
+
+The polynomial map `z ↦ p(z)` of the plane itself is a finite holomorphic map with noncompact
+source. It is proper when `p` is nonconstant (`Polynomial.isProperMap_eval`), so the degree theory
+of proper maps applies to it, and its fibre over `y`, counted with local multiplicities, is the
+multiset of roots of `p - y`. -/
+
+/-- At a point `z`, the local multiplicity of a polynomial map `z ↦ p(z)` of the plane is the
+multiplicity of `z` as a root of `p - p(z)`. For constant `p` both sides are `0`. -/
+theorem localMultiplicity_eval (z : ℂ) :
+    localMultiplicity (fun w : ℂ ↦ p.eval w) z = (p - C (p.eval z)).rootMultiplicity z := by
+  rcases Nat.eq_zero_or_pos p.natDegree with h0 | hp
+  · obtain ⟨c, rfl⟩ : ∃ c, p = C c := ⟨_, eq_C_of_natDegree_eq_zero h0⟩
+    rw [eval_C, sub_self, rootMultiplicity_zero]
+    exact localMultiplicity_eq_zero_of_eventuallyConst (by simp)
+  · have h := analyticOrderAt_eval (sub_C_ne_zero hp (p.eval z)) z
+    simp only [eval_sub, eval_C] at h
+    simp [localMultiplicity_def, analyticOrderNatAt, h]
+
+/-- The fibre of a polynomial map of the plane over `y`, counted with local multiplicities, is the
+multiset of roots of `p - y`, counted with multiplicities. -/
+theorem fiberMultiset_eval (y : ℂ) :
+    fiberMultiset (fun z : ℂ ↦ p.eval z) y = (p - C y).roots := by
+  classical
+  rcases Nat.eq_zero_or_pos p.natDegree with h0 | hp
+  · obtain ⟨c, rfl⟩ : ∃ c, p = C c := ⟨_, eq_C_of_natDegree_eq_zero h0⟩
+    -- A constant map has local multiplicity `0` everywhere, and `C c - C y` has no roots unless it
+    -- is `0`, whose root multiset is `0` too.
+    rw [← C_sub, roots_C, fiberMultiset_def]
+    refine finsum_mem_eq_zero_of_forall_eq_zero fun z _ ↦ ?_
+    rw [localMultiplicity_eval, eval_C, sub_self, rootMultiplicity_zero, Multiset.replicate_zero]
+  have hfin : ((fun z : ℂ ↦ p.eval z) ⁻¹' {y}).Finite :=
+    (p - C y).roots.toFinset.finite_toSet.subset fun z (hz : p.eval z = y) ↦ by
+      simp [mem_roots (sub_C_ne_zero hp y), hz]
+  refine Multiset.ext' fun z ↦ ?_
+  rw [count_fiberMultiset hfin, count_roots]
+  split_ifs with h
+  · rw [localMultiplicity_eval, h]
+  · exact (rootMultiplicity_eq_zero (by simpa [sub_eq_zero] using h)).symm
+
+namespace FiniteHolomorphicMap
+
+/-- A nonconstant polynomial map `z ↦ p(z)` of the plane, as a finite holomorphic map: its fibres
+are root sets of the nonzero polynomials `p - y`. -/
+def polynomial (hp : 0 < p.natDegree) : FiniteHolomorphicMap ℂ ℂ where
+  toFun z := p.eval z
+  holomorphic := p.differentiable.mdifferentiable
+  nonconstant := by
+    by_contra! h
+    have hC : p = C (p.eval 0) := Polynomial.funext fun z ↦ by simpa using h z 0
+    rw [hC, natDegree_C] at hp
+    exact hp.false
+  finite_fiber y :=
+    (p - C y).roots.toFinset.finite_toSet.subset fun z (hz : p.eval z = y) ↦ by
+      simp [mem_roots (sub_C_ne_zero hp y), hz]
+
+@[simp]
+theorem coe_polynomial (hp : 0 < p.natDegree) : ⇑(polynomial hp) = fun z ↦ p.eval z :=
+  (rfl)
+
+/-- A nonconstant polynomial map of the plane is proper. -/
+theorem isProperMap_polynomial (hp : 0 < p.natDegree) : IsProperMap (polynomial hp) :=
+  p.isProperMap_eval (natDegree_pos_iff_degree_pos.1 hp)
+
+end FiniteHolomorphicMap
+
+open FiniteHolomorphicMap in
+/-- A polynomial map of the plane has degree the degree of `p`: its fibre over `0`, counted with
+local multiplicities, is the multiset of roots of `p`, which has `deg p` elements since `ℂ` is
+algebraically closed. For constant `p` every local multiplicity and the degree are `0`. -/
+@[simp]
+theorem degree_eval : degree (fun z : ℂ ↦ p.eval z) = p.natDegree := by
+  rcases Nat.eq_zero_or_pos p.natDegree with h0 | hp
+  · have hfib (y : ℂ) : fiberMultiplicitySum (fun z : ℂ ↦ p.eval z) y = 0 := by
+      rw [fiberMultiplicitySum_def]
+      refine finsum_mem_eq_zero_of_forall_eq_zero fun z _ ↦ ?_
+      obtain ⟨c, rfl⟩ : ∃ c, p = C c := ⟨_, eq_C_of_natDegree_eq_zero h0⟩
+      rw [localMultiplicity_eval, eval_C, sub_self, rootMultiplicity_zero]
+    simp [degree_def, hfib, h0]
+  have h := fiberMultiplicitySum_eq_degree_of_isProperMap (polynomial hp).holomorphic
+    (isProperMap_polynomial hp) (polynomial hp).not_eventuallyConst 0
+  have hfin : ((fun z : ℂ ↦ p.eval z) ⁻¹' {0}).Finite := (polynomial hp).finite_fiber 0
+  rw [coe_polynomial] at h
+  rw [← h, ← card_fiberMultiset hfin, fiberMultiset_eval, map_zero, sub_zero,
+    IsAlgClosed.card_roots_eq_natDegree]
 
 end TauCeti.RiemannSurface
