@@ -169,23 +169,36 @@ end TauCeti.IsRootPlaneDecomposition
 
 namespace Module.Dual
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space G] in
+/-- Convexity of a projection of the coadjoint orbit of `ν` may be checked on the orbit
+`G ⧸ G_ν`, which is connected when `G` is: the orbit map sends the coset of `g` to `Ad*_g ν`, so
+both maps have the same range. -/
+private theorem convex_range_domRestrict_coadjointRepresentation_of_orbitMap [ConnectedSpace G]
+    (ν : Dual ℝ (GroupLieAlgebra I G)) {s : Submodule ℝ (GroupLieAlgebra I G)}
+    (h : IsTopologicalGroup G →
+      ConnectedSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) →
+      Convex ℝ (range fun x ↦ ((coadjointRepresentation ℝ I G).orbitMap ν x).domRestrict s)) :
+    Convex ℝ (range fun g : G ↦ (coadjointRepresentation ℝ I G g ν).domRestrict s) := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : ConnectedSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
+    QuotientGroup.mk_surjective.connectedSpace continuous_quot_mk
+  have h := h ‹_› ‹_›
+  rw [← QuotientGroup.mk_surjective.range_comp] at h
+  simpa only [comp_def, Representation.orbitMap_mk] using h
+
 /-- **Planar projections of a coadjoint orbit are convex.** For a compact connected Lie group `G`,
 `ν ∈ 𝔤*` and a subspace `s ⊆ 𝔤` of dimension at most two, the restrictions to `s` of the
 covectors `Ad*_g ν`, `g ∈ G`, form a convex subset of `s*`. -/
 theorem convex_range_domRestrict_coadjointRepresentation [CompactSpace G] [ConnectedSpace G]
     (ν : Dual ℝ (GroupLieAlgebra I G)) {s : Submodule ℝ (GroupLieAlgebra I G)}
     (hs : finrank ℝ s ≤ 2) :
-    Convex ℝ (range fun g : G ↦ (coadjointRepresentation ℝ I G g ν).domRestrict s) := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : ConnectedSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
-    QuotientGroup.mk_surjective.connectedSpace continuous_quot_mk
+    Convex ℝ (range fun g : G ↦ (coadjointRepresentation ℝ I G g ν).domRestrict s) :=
   -- The orbit map is a moment map of the KKS form on the compact connected orbit `G ⧸ G_ν`.
-  have h := ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
-    |>.convex_range_domRestrict_of_finrank_le_two ν.isSymplectic_coadjointOrbitForm.isNondegenerate
-      (fun g ↦ (ν.isSymplecticMap_smul_coadjointOrbitForm g).apply) hs
-  -- It sends the coset of `g` to `Ad*_g ν`, so both maps have the same range.
-  rw [← QuotientGroup.mk_surjective.range_comp] at h
-  simpa only [comp_def, Representation.orbitMap_mk] using h
+  convex_range_domRestrict_coadjointRepresentation_of_orbitMap ν fun _ _ ↦
+    (ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
+      |>.convex_range_domRestrict_of_finrank_le_two
+        ν.isSymplectic_coadjointOrbitForm.isNondegenerate
+        (fun g ↦ (ν.isSymplecticMap_smul_coadjointOrbitForm g).apply) hs)
 
 /-- **Projections of a coadjoint orbit to the dual of a torus are convex.** Let `T` be a closed
 commutative subgroup of a compact connected Lie group `G`, for instance a maximal torus, and let
@@ -196,18 +209,13 @@ theorem convex_range_domRestrict_coadjointRepresentation_of_isClosed [CompactSpa
     (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap) :
-    Convex ℝ (range fun g : G ↦ (coadjointRepresentation ℝ I G g ν).domRestrict t) := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : ConnectedSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
-    QuotientGroup.mk_surjective.connectedSpace continuous_quot_mk
+    Convex ℝ (range fun g : G ↦ (coadjointRepresentation ℝ I G g ν).domRestrict t) :=
   -- The orbit map is a moment map of the KKS form on the compact connected orbit `G ⧸ G_ν`, so
   -- its restriction to the Lie algebra of the compact commutative subgroup `T` has convex image.
-  have h := ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
-    |>.convex_range_domRestrict_of_isCompact ν.isSymplectic_coadjointOrbitForm
-      hT.isCompact (fun g _ ↦ ν.mpullback_smul_coadjointOrbitForm g _) ht
-  -- It sends the coset of `g` to `Ad*_g ν`, so both maps have the same range.
-  rw [← QuotientGroup.mk_surjective.range_comp] at h
-  simpa only [comp_def, Representation.orbitMap_mk] using h
+  convex_range_domRestrict_coadjointRepresentation_of_orbitMap ν fun _ _ ↦
+    (ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
+      |>.convex_range_domRestrict_of_isCompact ν.isSymplectic_coadjointOrbitForm
+        hT.isCompact (fun g _ ↦ ν.mpullback_smul_coadjointOrbitForm g _) ht)
 
 end Module.Dual
 

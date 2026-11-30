@@ -35,6 +35,13 @@ connectedness of the fibres of `μ`:
 No assumption on the isotropy of the action is made: the action may have points whose isotropy
 algebra is neither `0` nor `𝔤`, and it need not be effective.
 
+The same holds inside a noncommutative group: if a Lie group `K` acts with moment map `ν : M → 𝔨*`,
+and `T` is a compact commutative subgroup of `K` preserving `σ`, with Lie algebra `t ⊆ 𝔨`, then the
+restrictions `(ν x)|_t` form a convex subset of `t*`
+(`TauCeti.SmoothTwoForm.IsMomentMap.convex_range_domRestrict_of_isCompact`). By the
+closed-subgroup theorem `T` is a compact commutative Lie group, and `x ↦ (ν x)|_t` is its moment
+map, so this follows from the convexity theorem for `T`.
+
 The global statements follow from the local-to-global principle of Condevaux–Dazord–Molino and
 Hilgert–Neeb–Plank (`IsProperMap.convex_range_of_isConvexChart`) once every point of `M` lies in a
 convexity chart of `μ` (`TauCeti.SmoothTwoForm.IsMomentMap.exists_isConvexChart`). Such a chart
@@ -66,6 +73,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   connected manifold is convex and its fibres are connected.
 * `range_eq_convexHull_image_fixedPoints`: for a torus, the image is the convex hull of the images
   of the fixed points.
+* `convex_range_domRestrict_of_isCompact`: for a compact commutative subgroup `T` of any Lie group
+  `K` acting with a moment map, the restriction of the moment map to the Lie algebra of `T` has
+  convex image.
 
 ## References
 
@@ -447,9 +457,8 @@ theorem convex_range_domRestrict_of_isCompact
   have hΦ (x : M) : Φ.symm.dualMap ((ν x).comp L.toLinearMap) = (ν x).domRestrict _ := by
     ext y
     obtain ⟨η, rfl⟩ := Φ.surjective y
-    rw [LinearEquiv.dualMap_apply, LinearEquiv.symm_apply_apply, LinearMap.comp_apply,
-      LinearMap.domRestrict_apply, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-      LinearEquiv.ofInjective_apply, ContinuousLinearMap.coe_coe]
+    simp only [LinearEquiv.dualMap_apply, LinearEquiv.symm_apply_apply]
+    simp [Φ]
   simpa only [← range_comp, comp_def, LinearEquiv.coe_coe, hΦ] using
     hc.linear_image Φ.symm.dualMap.toLinearMap
 
