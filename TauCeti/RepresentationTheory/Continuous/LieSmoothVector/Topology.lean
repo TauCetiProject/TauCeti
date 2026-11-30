@@ -281,6 +281,18 @@ theorem tendsto_nhds {α : Type*} {l : Filter α} {u : α → LieSmoothSpace I �
     Tendsto u l (𝓝 v) ↔ ∀ k, Tendsto (fun a ↦ seminormFamily I π X k (u a - v)) l (𝓝 0) :=
   (withSeminorms I π X).tendsto_nhds_iff_tendsto_zero
 
+/-- Convergence of each word derivative at the identity implies convergence in the word
+seminorm topology. -/
+theorem tendsto_nhds_of_forall_tendsto_wordAction {α : Type*} {l : Filter α}
+    {u : α → LieSmoothSpace I π X} {v : LieSmoothSpace I π X}
+    (h : ∀ w : List ι, Tendsto (fun a ↦ (wordAction I π X w (u a).toSmooth : V)) l
+      (𝓝 (wordAction I π X w v.toSmooth : V))) : Tendsto u l (𝓝 v) := by
+  refine tendsto_nhds.2 fun k ↦ ?_
+  simp only [seminormFamily_apply, wordSeminorm_apply, toSmooth_sub, map_sub, Submodule.coe_sub]
+  simpa only [Finset.sum_const_zero] using
+    (tendsto_finsetSum Finset.univ fun w _ ↦
+      tendsto_iff_norm_sub_tendsto_zero.1 (h (List.ofFn (w : BoundedWord ι k).2)))
+
 section Derivative
 
 variable [NormedAlgebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 V]

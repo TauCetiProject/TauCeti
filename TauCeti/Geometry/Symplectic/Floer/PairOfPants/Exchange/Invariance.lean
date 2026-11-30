@@ -215,7 +215,7 @@ theorem pathAlmostComplex_pathHamiltonian_eq_recentered_endData
   have hpath {w : Z} (hw : J w = J' w ∧ Ks w = Ks' w ∧ Kt w = Kt' w) :
       pathAlmostComplex h₀ hJt hJt' (σ, w) = J w ∧ pathHamiltonian Ks Ks' (σ, w) = Ks w ∧
         pathHamiltonian Kt Kt' (σ, w) = Kt w :=
-    ⟨funext fun y ↦ pathAlmostComplex_of_eq h₀ σ (congrFun hw.1 y),
+    ⟨pathAlmostComplex_eq_of_eqOn h₀ (Set.eqOn_singleton.2 hw.1) σ rfl,
       pathHamiltonian_of_eq σ hw.2.1, pathHamiltonian_of_eq σ hw.2.2⟩
   refine ⟨fun q hq ζ hζ ↦ ?_, fun ζ hζ ↦ ?_, fun q hq z hz hzR ↦ ?_, fun z hzR ↦ ?_,
     fun q hq z hz hzR ↦ ?_, fun z hzR ↦ ?_⟩
