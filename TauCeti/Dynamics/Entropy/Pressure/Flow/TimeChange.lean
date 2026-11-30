@@ -82,9 +82,7 @@ theorem flowTopologicalPressure_timeChange {c : ℝ} (hc : 0 < c) :
         (t : EReal)) = fun t ↦ (c : EReal) *
           (ENNReal.log (ϕ.flowPressureNetSum F U (c * t)) / ((c * t : ℝ) : EReal)) := by
       funext t
-      rw [Flow.flowPressureNetSum_timeChange ϕ F U hc, EReal.mul_div, EReal.coe_mul,
-        mul_comm (c : EReal), mul_comm (c : EReal) (t : EReal),
-        EReal.mul_div_mul_cancel (EReal.coe_ne_bot c) (EReal.coe_ne_top c) hc'.ne']
+      rw [Flow.flowPressureNetSum_timeChange ϕ F U hc, EReal.mul_div_coe_mul_cancel hc.ne']
     rw [hev, EReal.limsup_const_mul_of_nonneg_of_ne_top hc'.le (EReal.coe_ne_top c)]
     have hmap : map (fun t : ℝ ↦ c * t) atTop = atTop := (OrderIso.mulLeft₀ c hc).map_atTop
     congr 1
@@ -92,11 +90,7 @@ theorem flowTopologicalPressure_timeChange {c : ℝ} (hc : 0 < c) :
       (c * ·) atTop).trans (by rw [hmap])
   rw [Flow.flowTopologicalPressure_eq_iSup_limsup_flowPressureNetSum,
     Flow.flowTopologicalPressure_eq_iSup_limsup_flowPressureNetSum]
-  simp only [hL]
-  refine le_antisymm (iSup₂_le fun U hU ↦ mul_le_mul_of_nonneg_left (le_iSup₂ (f := fun U _ ↦ L U)
-    U hU) hc'.le) ?_
-  exact EReal.mul_iSup_le hc' (EReal.coe_ne_top c) fun U ↦
-    EReal.mul_iSup_le hc' (EReal.coe_ne_top c) fun hU ↦ le_iSup₂_of_le U hU le_rfl
+  simp only [hL, L, EReal.mul_iSup hc' (EReal.coe_ne_top c)]
 
 /-- For `t > 0`, the pressure of the time-`t` map of a flow for the orbit integral
 `F_t x = ∫ s in 0..t, F (ϕ s x)` is `t` times the pressure of the flow. -/
