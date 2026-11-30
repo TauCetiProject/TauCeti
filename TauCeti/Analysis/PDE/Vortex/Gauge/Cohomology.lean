@@ -258,7 +258,8 @@ theorem integral_inner_gaugeDirection_eq_zero_of_gaugeAdjoint_eq_zero {u : ℂ �
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ sobolevFields 1) (hyc : ContDiff ℝ 1 y)
     (hd : ∀ z, gaugeAdjoint x y z = 0) :
     ∫ z, ⟪gaugeDirection x u z, y z⟫ = 0 := by
-  rw [← integral_mul_gaugeAdjoint_of_memLp hyc huc (memLp_of_mem_sobolevFields hy)
+  rw [← integral_mul_gaugeAdjoint_of_memLp (hyc.differentiable one_ne_zero)
+    (huc.differentiable one_ne_zero) (memLp_of_mem_sobolevFields hy)
     (fun i v ↦ memLp_of_mem_realSobolevFunctions
       (fderiv_apply_mem_realSobolevFunctions_of_mem_sobolevFields (k := 0) (by simpa using hy) hyc
         i v))

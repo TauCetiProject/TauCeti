@@ -80,7 +80,7 @@ front of the three rows of `linearizedEquation`, and `gaugeFixedAdjoint` is its 
   identities `∫ f d₀* y = ∫ ⟪d₀ f, y⟫` and `∫ ⟪L_x y, η⟫ = ∫ ⟪y, L_x* η⟫`, for `C¹` data with one
   factor compactly supported and any additive Haar measure.
 * `integral_mul_gaugeAdjoint_of_memLp`: the identity `∫ f d₀* y = ∫ ⟪d₀ f, y⟫` without compact
-  support, for `C¹` data square integrable together with their first derivatives.
+  support, for differentiable data square integrable together with their first derivatives.
 * `integrable_inner_gaugeFixedAdjoint` and `integral_inner_gaugeFixedAdjoint_eq_zero`: the
   pairing `⟪y, L_x* η⟫` with a compactly supported `C¹` field `η` is integrable, and it integrates
   to zero when `L_x y = 0`.
@@ -1144,18 +1144,18 @@ theorem integral_mul_gaugeAdjoint {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f 
     (integral_fderiv_apply_eq_zero_of_hasCompactSupport (hg 1) (hgc 1) I)
 
 /-- **`d₀*` is the formal adjoint of the infinitesimal gauge action on square-integrable data**:
-`∫ f d₀* y = ∫ ⟪d₀ f, y⟫` for a field `x`, a `C¹` phase `f` and a `C¹` variation `y` which are
-square integrable together with their first directional derivatives, as are the `C¹` elements of
-`H¹`. Unlike `integral_mul_gaugeAdjoint`, neither factor need have compact support. When `x` is
-unbounded (or not continuous), `f d₀* y` need not be integrable and both integrals may be zero;
-for bounded continuous `x` both sides are genuine integrals. -/
+`∫ f d₀* y = ∫ ⟪d₀ f, y⟫` for a field `x`, a differentiable phase `f` and a differentiable
+variation `y` which are square integrable together with their first directional derivatives, as
+are the `C¹` elements of `H¹`. Unlike `integral_mul_gaugeAdjoint`, neither factor need have
+compact support. When `x` is unbounded (or not continuous), `f d₀* y` need not be integrable and
+both integrals may be zero; for bounded continuous `x` both sides are genuine integrals. -/
 theorem integral_mul_gaugeAdjoint_of_memLp {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
-    (hy : ContDiff ℝ 1 y) (hf : ContDiff ℝ 1 f) (hy₂ : MemLp y 2 μ)
+    (hy : Differentiable ℝ y) (hf : Differentiable ℝ f) (hy₂ : MemLp y 2 μ)
     (hdy : ∀ i v, MemLp (fun z ↦ fderiv ℝ (fun w ↦ y w i) z v) 2 μ) (hf₂ : MemLp f 2 μ)
     (hdf : ∀ v, MemLp (fun z ↦ fderiv ℝ f z v) 2 μ) :
     ∫ z, f z * gaugeAdjoint x y z ∂μ = ∫ z, ⟪gaugeDirection x f z, y z⟫ ∂μ := by
-  have hyi (i : Fin 4) : ContDiff ℝ 1 fun w ↦ y w i :=
-    ((EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp hy :)
+  have hyi (i : Fin 4) : Differentiable ℝ fun w ↦ y w i :=
+    ((EuclideanSpace.proj (𝕜 := ℝ) i).differentiable.comp hy :)
   have hy₂i (i : Fin 4) : MemLp (fun z ↦ y z i) 2 μ :=
     (EuclideanSpace.proj (𝕜 := ℝ) i).comp_memLp' hy₂
   -- Each divergence term `∂_v (f yᵢ) = ∂_v f yᵢ + f ∂_v yᵢ` is integrable with integral zero.
@@ -1167,16 +1167,15 @@ theorem integral_mul_gaugeAdjoint_of_memLp {x y : ℂ → EuclideanSpace ℝ (Fi
       hf₂.integrable_mul (hdy i v)
     have hd (z : ℂ) : fderiv ℝ (fun w ↦ f w * y w i) z v =
         fderiv ℝ f z v * y z i + f z * fderiv ℝ (fun w ↦ y w i) z v := by
-      rw [fderiv_fun_mul (hf.differentiable one_ne_zero z) ((hyi i).differentiable one_ne_zero z)]
+      rw [fderiv_fun_mul (hf z) (hyi i z)]
       simp only [add_apply, smul_apply, smul_eq_mul]
       ring
     simp_rw [hd]
     refine ⟨h₁.add h₂, ?_⟩
     rw [integral_add h₁ h₂, integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable h₁ h₂
-      (hf₂.integrable_mul (hy₂i i)) (fun z _ ↦ hf.differentiable one_ne_zero z)
-      (fun z _ ↦ (hyi i).differentiable one_ne_zero z), add_neg_cancel]
-  exact integral_mul_gaugeAdjoint_of_integral_fderiv_eq_zero (hy.differentiable one_ne_zero)
-    (hf.differentiable one_ne_zero) (hdiv 0 1).1 (hdiv 1 I).1 (hdiv 0 1).2 (hdiv 1 I).2
+      (hf₂.integrable_mul (hy₂i i)) (fun z _ ↦ hf z) (fun z _ ↦ hyi i z), add_neg_cancel]
+  exact integral_mul_gaugeAdjoint_of_integral_fderiv_eq_zero hy hf (hdiv 0 1).1 (hdiv 1 I).1
+    (hdiv 0 1).2 (hdiv 1 I).2
 
 /-- **`L_x*` is the formal adjoint of the gauge-fixed operator**: `∫ ⟪L_x y, η⟫ = ∫ ⟪y, L_x* η⟫`
 for a field `x` and `C¹` fields `y`, `η`, one of which is compactly supported. When `x` is not
