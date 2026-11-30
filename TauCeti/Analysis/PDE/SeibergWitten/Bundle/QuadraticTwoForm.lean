@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Naturality
-public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
+public import TauCeti.Topology.VectorBundle.SpinStructure.TwoForm
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -228,21 +228,6 @@ local instance : FiniteDimensional ℝ V := .of_fact_finrank_eq_succ 3
 /-- The dimension of `V`, in the form taken by the Hodge star of two-forms. -/
 local notation "hkl" => (Eq.symm (Fact.out : finrank ℝ V = 4) : 2 + 2 = finrank ℝ V)
 
-/-- The rotation of `V` by `g ∈ Spinᶜ(4)`, read through the orthonormal basis `b`. -/
-local notation "rot" g => ((spinCGroup.toSpecialOrthogonal Q (b.ne_zero_of_neg_norm_sq hQ)
-  (b.realSpinCGroupHom hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g) : V ≃ₗ[ℝ] V))
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- The two-form frame `⋀² κ_p` of `p • g` is that of `p` followed by `⋀² π(g)⁻¹`. -/
-private theorem map_vectorFrame_eq (s : SpinCStructure F E 4) {x : X} (p : s.P x) (g : SpinC) :
-    exteriorPower.map 2 (s.vectorFrame b p).toLinearMap =
-      exteriorPower.map 2 (rot g).toLinearMap ∘ₗ
-        exteriorPower.map 2 (s.vectorFrame b (op g • p)).toLinearMap := by
-  rw [← exteriorPower.map_comp]
-  congr 1
-  ext v
-  exact vectorFrame_eq_toSpecialOrthogonal_vectorFrame_smul s p g v
-
 variable (o hQ b ρ hρ) in
 /-- **The Clifford map** `C_x : ⋀² (E x) → End_ℂ (W⁺_x)` on the positive half-spinors of a
 `Spinᶜ` structure of rank four: in a frame `p` it is the Clifford map `α ↦ C(iα) = i c₂(α)` of the
@@ -280,7 +265,7 @@ theorem cliffordRestriction_mk (s : SpinCStructure F E 4) {x : X} (p : s.P x) (�
   rw [AssociatedBundle.mkLinearIsometryEquiv_symm_apply_mk]
   obtain ⟨g, hg⟩ : ∃ g, PrincipalBundle.division SpinC p₀ p = g := ⟨_, rfl⟩
   obtain rfl : op g • p₀ = p := hg ▸ PrincipalBundle.smul_division p₀ p
-  rw [hg, map_vectorFrame_eq s p₀ g, LinearMap.comp_apply,
+  rw [hg, map_vectorFrame_eq_comp s p₀ g, LinearMap.comp_apply,
     cliffordRestriction_map_toPositiveHalfSpinors_smul, LinearIsometryEquiv.symm_apply_apply,
     AssociatedBundle.mk_smul]
 
