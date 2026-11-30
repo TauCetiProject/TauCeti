@@ -206,8 +206,8 @@ theorem isUnit_det_groundedLaplacian_iff (z : V) :
 
 /-- The voltage `v` of a unit current from `a` to `z`: it vanishes at `z`, and at `x ≠ z` it is the
 entry in row `x` and column `a` of the inverse of the grounded Laplacian at `z`. It is `0` when
-`a = z`. On a connected network it is harmonic away from `a` and `z`
-(`TauCeti.ElectricalNetwork.harmonicAt_voltage`) and, for `a ≠ z`, sends a unit current out of `a`
+`a = z`. It is harmonic away from `a` and `z` (`TauCeti.ElectricalNetwork.harmonicAt_voltage`)
+and, on a connected network with `a ≠ z`, sends a unit current out of `a`
 (`TauCeti.ElectricalNetwork.sum_cond_mul_voltage_sub_eq_one`). -/
 noncomputable def voltage (a z x : V) : ℝ :=
   if ha : a = z then 0 else if hx : x = z then 0 else (N.groundedLaplacian z)⁻¹ ⟨x, hx⟩ ⟨a, ha⟩
@@ -260,13 +260,15 @@ theorem laplacian_mulVec_voltage_apply (hN : N.graph.Preconnected) (hx : x ≠ z
   rw [Matrix.mul_apply, Matrix.one_apply] at h
   simpa [mulVec, dotProduct] using h
 
-/-- On a preconnected network, the voltage from `a` to `z` is harmonic at every vertex other than
-`a` and `z`. -/
-theorem harmonicAt_voltage (hN : N.graph.Preconnected) (hx : x ∉ ({a, z} : Set V)) :
-    N.HarmonicAt (N.voltage a z) x := by
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hx
-  rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero, N.laplacian_mulVec_voltage_apply hN hx.2]
-  simp [hx.1]
+/-- The voltage from `a` to `z` is harmonic at every vertex other than `a` and `z`. -/
+theorem harmonicAt_voltage (hx : x ∉ ({a, z} : Set V)) : N.HarmonicAt (N.voltage a z) x := by
+  by_cases hN : N.graph.Connected
+  · simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hx
+    rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero,
+      N.laplacian_mulVec_voltage_apply hN.preconnected hx.2]
+    simp [hx.1]
+  · rw [N.voltage_eq_zero_of_not_connected hN]
+    exact N.harmonicAt_const 0 x
 
 /-- On a preconnected network, the voltage from `a ≠ z` to `z` sends a unit current out of `a`. -/
 theorem sum_cond_mul_voltage_sub_eq_one (hN : N.graph.Preconnected) (ha : a ≠ z) :
@@ -303,7 +305,7 @@ theorem effResistance_pos (hN : N.graph.Preconnected) (ha : a ≠ z) : 0 < N.eff
   have hle (y : V) : N.voltage a z a ≤ N.voltage a z y := by
     obtain ⟨b, hb, -, hby⟩ := N.exists_mem_le_of_harmonicAt (f := -N.voltage a z)
       (B := {a, z}) y ⟨z, by simp, hN y z⟩
-      fun w _ hw => N.harmonicAt_neg_iff.2 (N.harmonicAt_voltage hN hw)
+      fun w _ hw => N.harmonicAt_neg_iff.2 (N.harmonicAt_voltage hw)
     rcases hb with rfl | hb
     · simpa using hby
     · rw [Set.mem_singleton_iff.1 hb] at hby
@@ -327,7 +329,7 @@ theorem apply_eq_add_div_effResistance_mul_voltage (hN : N.graph.Preconnected) {
   have hWz : W z = (((W a - W z) / N.effResistance a z) • N.voltage a z) z + W z := by simp
   have hu : ∀ y ∉ ({a, z} : Set V),
       N.HarmonicAt (fun w => (((W a - W z) / N.effResistance a z) • N.voltage a z) w + W z) y :=
-    fun y hy => (N.harmonicAt_add_const_iff _).2 ((N.harmonicAt_voltage hN hy).const_smul _)
+    fun y hy => (N.harmonicAt_add_const_iff _).2 ((N.harmonicAt_voltage hy).const_smul _)
   have h := N.eq_of_eqOn_of_harmonicAt (B := {a, z}) (f := W) ?_ hW hu
     fun v => ⟨z, by simp, hN v z⟩
   · simpa [add_comm] using congrFun h x
