@@ -61,8 +61,9 @@ instance ResidueField.ringHomInvPair_mapEquiv (σ : R ≃+* S) :
   simpa only [ResidueField.mapEquiv.symm] using
     RingHomInvPair.of_ringEquiv (ResidueField.mapEquiv σ)
 
-/-- The reverse inverse pair for `ResidueField.mapEquiv σ.symm`, avoiding double-inverse
-simplification mismatches against `ResidueField.mapEquiv σ`. -/
+/-- `ResidueField.mapEquiv σ.symm` and `ResidueField.mapEquiv σ` form the reverse inverse pair
+of ring homomorphisms, supplying the inverse residue-field map needed for semilinear
+equivalences over `ResidueField.mapEquiv σ.symm`. -/
 instance (priority := high) ResidueField.ringHomInvPair_mapEquiv_symm (σ : R ≃+* S) :
     RingHomInvPair (ResidueField.mapEquiv σ.symm : ResidueField S →+* ResidueField R)
       (ResidueField.mapEquiv σ : ResidueField R →+* ResidueField S) :=
