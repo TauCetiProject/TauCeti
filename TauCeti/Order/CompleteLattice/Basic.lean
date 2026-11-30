@@ -23,6 +23,8 @@ This file adds supremum and infimum identities for complete lattices that are no
 * `TauCeti.iSup_int_eq_sup_pos_mul_sup_zero_sup_pos_mul_neg`: for `c ≠ 0`, a supremum over
   the integers splits by the sign of `n * c` into the parts with `n * c` positive, `n = 0`, and
   `n * c` negative.
+* `TauCeti.sup_sup_iSup_three_mul_add_eq_iSup`: a supremum over `ℕ` is the supremum of its three
+  subsequences along the residues modulo `3`.
 * `TauCeti.biSup_Iic_ite_tsub_eq_biSup_Icc`: reversing the indices up to `m` turns a supremum
   over `k ≤ m - n` into one over `i ∈ [n, m]`.
 * `TauCeti.biSup_Ici_eq_biSup_Icc`: a supremum over `i ≥ k` of a family vanishing above `m` is
@@ -55,6 +57,20 @@ theorem iSup_int_eq_sup_pos_mul_sup_zero_sup_pos_mul_neg {α : Type*} [CompleteL
   · obtain rfl : n = 0 := (mul_eq_zero.mp h).resolve_right hc
     exact le_sup_of_le_left le_sup_right
   · exact le_sup_of_le_left (le_sup_of_le_left (le_iSup₂_of_le n h le_rfl))
+
+/-- A supremum over `ℕ` is the supremum of its three subsequences along the residues modulo `3`. -/
+theorem sup_sup_iSup_three_mul_add_eq_iSup {α : Type*} [CompleteLattice α] (f : ℕ → α) :
+    (⨆ n, f (3 * n + 0)) ⊔ (⨆ n, f (3 * n + 1)) ⊔ (⨆ n, f (3 * n + 2)) = ⨆ n, f n := by
+  apply le_antisymm
+  · exact sup_le (sup_le (iSup_mono' fun n ↦ ⟨_, le_rfl⟩) (iSup_mono' fun n ↦ ⟨_, le_rfl⟩))
+      (iSup_mono' fun n ↦ ⟨_, le_rfl⟩)
+  · refine iSup_le fun n ↦ ?_
+    have hle (r : ℕ) (hr : n % 3 = r) : f n ≤ ⨆ m, f (3 * m + r) :=
+      le_iSup_of_le (n / 3) (by rw [← hr, Nat.div_add_mod])
+    rcases (by omega : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2) with h | h | h
+    · exact (hle 0 h).trans (le_sup_of_le_left le_sup_left)
+    · exact (hle 1 h).trans (le_sup_of_le_left le_sup_right)
+    · exact (hle 2 h).trans le_sup_right
 
 /-- **Reversing the indices up to `m`.** For `n ≤ m`, the supremum over `k ≤ m - n` of the family
 `k ↦ f (m - k)`, extended by `⊥` beyond `m`, is the supremum of `f` over `[n, m]`. -/

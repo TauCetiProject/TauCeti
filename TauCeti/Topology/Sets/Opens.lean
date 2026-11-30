@@ -52,6 +52,9 @@ indexed by.
   open set has a neighbourhood inside it which is a finite union of basis members.
 * `IsCompact.preimage_val_of_pairwise_disjoint` : a compact set covered by open sets meeting it in
   pairwise disjoint sets has compact preimage in each of them.
+* `TopologicalSpace.Opens.IsBasis.insert_bot` : adjoining `⊥` to a basis gives a basis.
+* `TopologicalSpace.Opens.inf_mem_insert_bot_of_inf_mem` : adjoining `⊥` to a family closed under
+  nonempty binary intersections makes it closed under all binary intersections.
 -/
 
 public section
@@ -205,6 +208,26 @@ theorem exists_finset_sup_le_of_isCompact (hB : Opens.IsBasis B) {K : Set X}
   · exact Finset.sup_le fun V hV ↦ by
       obtain ⟨W, _, rfl⟩ := Finset.mem_image.mp hV
       exact W.property.2
+
+/-- Adjoining `⊥` to a basis of opens gives a basis. -/
+theorem insert_bot (hB : Opens.IsBasis B) : Opens.IsBasis (insert ⊥ B) :=
+  Opens.isBasis_iff_nbhd.2 fun hx ↦ by
+    obtain ⟨V, hVB, hxV, hVU⟩ := Opens.isBasis_iff_nbhd.1 hB hx
+    exact ⟨V, Set.mem_insert_of_mem _ hVB, hxV, hVU⟩
+
+/-- Adjoining `⊥` to a family of opens whose nonempty binary intersections stay in the family gives
+a family closed under all binary intersections. -/
+theorem _root_.TopologicalSpace.Opens.inf_mem_insert_bot_of_inf_mem
+    (hB_inf : ∀ U ∈ B, ∀ V ∈ B, ((U ⊓ V : Opens X) : Set X).Nonempty → U ⊓ V ∈ B) :
+    ∀ U ∈ insert ⊥ B, ∀ V ∈ insert ⊥ B, U ⊓ V ∈ insert ⊥ B := by
+  rintro U hU V hV
+  rcases ((U ⊓ V : Opens X) : Set X).eq_empty_or_nonempty with h | h
+  · exact .inl (Opens.coe_eq_empty.1 h)
+  rcases hU with rfl | hU
+  · simp at h
+  rcases hV with rfl | hV
+  · simp at h
+  exact .inr (hB_inf U hU V hV h)
 
 end TopologicalSpace.Opens.IsBasis
 
