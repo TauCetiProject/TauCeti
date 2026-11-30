@@ -76,6 +76,8 @@ on `Ω` be replaced by one acting on the tempered distribution `χ T`.
   with `φ`.
 * `Distribution.isVanishingOn_sub_toDistribution_cutoffTempered`: `χ T` agrees with `T` where
   `χ = 1`.
+* `Distribution.restrictCLM_toDistribution_cutoffTempered`: on an open set where `χ = 1`, the
+  restriction of `χ T` to any larger open set, for instance to all of `E`, agrees with `T`.
 * `Distribution.exists_mem_nhds_forall_cutoffTempered_restrictCLM_iff`,
   `Distribution.exists_mem_nhds_forall_cutoffTempered_iff_exists_ne_zero` and their companions:
   the basic properties of the local predicate "`P (ψ T)` for every test function `ψ` supported
@@ -454,6 +456,22 @@ theorem isVanishingOn_sub_toDistribution_cutoffTempered (T : 𝓓'(Ω, ℂ)) {χ
   by_cases hx : x ∈ tsupport φ
   · simp [hχ x (hφ hx)]
   · simp [image_eq_zero_of_notMem_tsupport hx]
+
+/-- **A distribution agrees with its cut-off where the cutoff is one.** If `χ = 1` on an open set
+`B ≤ Ω`, then `T` and the tempered distribution `χ T`, restricted to any open set `Ω' ≥ B`, have
+the same restriction to `B`. For `Ω' = E` this extends `T` from a neighbourhood of a point to a
+distribution on all of `E`. -/
+theorem restrictCLM_toDistribution_cutoffTempered (T : 𝓓'(Ω, ℂ)) {χ : 𝓓(Ω, ℂ)}
+    {Ω' B : Opens E} (hBΩ : B ≤ Ω) (hBΩ' : B ≤ Ω') (hχ : ∀ x ∈ B, χ x = 1) :
+    (restrictCLM (TemperedDistribution.toDistribution Ω' (T.cutoffTempered χ)) : 𝓓'(B, ℂ)) =
+      restrictCLM T := by
+  ext φ
+  rw [restrictCLM_apply, restrictCLM_apply, TemperedDistribution.toDistribution_apply,
+    cutoffTempered_apply T χ (χ := TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM
+      (TestFunction.monoCLM ℝ φ)) fun x ↦ ?_, complexPairing_postcompCLM_ofRealCLM]
+  by_cases hx : x ∈ tsupport φ
+  · simp [TestFunction.monoCLM_apply, hBΩ, hBΩ', hχ x (φ.tsupport_subset hx)]
+  · simp [TestFunction.monoCLM_apply, hBΩ, hBΩ', image_eq_zero_of_notMem_tsupport hx]
 
 end ToDistribution
 

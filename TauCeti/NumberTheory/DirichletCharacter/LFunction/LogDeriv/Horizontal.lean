@@ -89,10 +89,10 @@ theorem exists_norm_logDeriv_LFunction_le_of_ordinate_separation :
   let w (ρ : Z) := (m ρ : ℂ) / (s - ρ)
   have hlocal : ‖logDeriv χ.LFunction s - ∑ ρ : Z, w ρ‖ ≤ A * L := by
     rw [← finsum_eq_sum_of_fintype, logDeriv_apply]
-    simpa only [hcim] using hA q χ hχ hne c s hc hs hnz
+    simpa only [hcim] using hA q χ hne c s hc hs hnz
   have hcount : ∑ ρ : Z, (m ρ : ℝ) ≤ B * L := by
     rw [← finsum_eq_sum_of_fintype]
-    simpa only [hcim] using hB q χ hχ hne c hc
+    simpa only [hcim] using hB q χ hne c hc
   have hL : 0 ≤ L := Real.log_nonneg (by
     have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.mpr NeZero.one_le
     exact one_le_mul_of_one_le_of_one_le hq (by linarith [abs_nonneg s.im]))

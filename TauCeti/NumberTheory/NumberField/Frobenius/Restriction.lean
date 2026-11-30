@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Frobenius
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import Mathlib.RingTheory.Invariant.Basic
+import TauCeti.RingTheory.Ideal.Pointwise
 
 /-!
 # Restriction of arithmetic Frobenius
@@ -37,6 +38,9 @@ element of the inertia group, which surjects onto the inertia group below
   arithmetic-Frobenius property at the contracted prime.
 * `NumberField.forall_quotient_mk_restrictNormal_smul_eq_pow`: restriction to a normal
   intermediate extension preserves acting on residues by `x ↦ x ^ q`.
+* `NumberField.restrictNormal_smul_under`, `NumberField.restrictNormal_mem_stabilizer_under`:
+  restriction to a normal intermediate extension commutes with contracting ideals, so it maps
+  the stabilizer of a prime into the stabilizer of the contracted prime.
 * `NumberField.image_restrictNormal_setOf_forall_quotient_mk_smul_eq_pow`: over a Galois
   extension, if some automorphism acts on residues by `x ↦ x ^ q`, the automorphisms doing so
   restrict onto those of a normal intermediate field doing so at the contracted prime.
@@ -45,7 +49,7 @@ element of the inertia group, which surjects onto the inertia group below
 public section
 
 open Ideal
-open scoped NumberField
+open scoped NumberField Pointwise
 
 namespace IsArithFrobAt
 
@@ -85,6 +89,20 @@ theorem forall_quotient_mk_restrictNormal_smul_eq_pow {Q : Ideal (𝓞 L)} {σ :
   rw [← map_pow, Ideal.Quotient.eq, Ideal.mem_under, map_sub, algebraMap_restrictNormal_smul,
     map_pow, ← Ideal.Quotient.eq, map_pow]
   exact hσ _
+
+/-- Restriction to a normal intermediate extension `M/K` commutes with contracting ideals:
+`σ|_M • (I ∩ 𝓞 M) = (σ • I) ∩ 𝓞 M` for `σ ∈ Gal(L/K)`. -/
+@[simp]
+theorem restrictNormal_smul_under (σ : L ≃ₐ[K] L) (I : Ideal (𝓞 L)) :
+    σ.restrictNormal M • I.under (𝓞 M) = (σ • I).under (𝓞 M) :=
+  (Ideal.under_smul_eq_smul_under (algebraMap_restrictNormal_smul σ) I).symm
+
+/-- Restriction to a normal intermediate extension `M/K` maps the stabilizer of an ideal `I` of
+`𝓞 L` into the stabilizer of its contraction `I ∩ 𝓞 M`. -/
+theorem restrictNormal_mem_stabilizer_under {I : Ideal (𝓞 L)} {σ : L ≃ₐ[K] L}
+    (hσ : σ ∈ MulAction.stabilizer (L ≃ₐ[K] L) I) :
+    σ.restrictNormal M ∈ MulAction.stabilizer (M ≃ₐ[K] M) (I.under (𝓞 M)) := by
+  rw [MulAction.mem_stabilizer_iff, restrictNormal_smul_under, MulAction.mem_stabilizer_iff.mp hσ]
 
 end Tower
 
