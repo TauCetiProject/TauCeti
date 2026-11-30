@@ -70,8 +70,8 @@ theorem natCard_tateModuleLevel_padicQuotient (n : ℕ) :
   rw [AddSubgroup.torsionBy.nsmul_iff, Submodule.mem_torsionBy_iff, ← Nat.cast_smul_eq_nsmul ℤ_[p],
     Nat.cast_pow]
 
-/-- **`T_p ((ℚ_p / ℤ_p) ^ ι) ≃ ℤ_p ^ ι`** for a finite index type `ι`. The isomorphism is
-noncanonical, so the result asserts its existence. -/
+/-- **`T_p ((ℚ_p / ℤ_p) ^ ι) ≃ ℤ_p ^ ι`** for a finite index type `ι`.
+This result only asserts that an isomorphism exists. -/
 theorem nonempty_linearEquiv_pi_padicQuotient (ι : Type*) [Finite ι] :
     Nonempty (TateModule p (ι → ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) ≃ₗ[ℤ_[p]] (ι → ℤ_[p])) := by
   obtain ⟨e⟩ := nonempty_linearEquiv_of_natCard (p := p) (r := Nat.card ι) fun n ↦ by
@@ -80,8 +80,7 @@ theorem nonempty_linearEquiv_pi_padicQuotient (ι : Type*) [Finite ι] :
       natCard_tateModuleLevel_padicQuotient]
   exact ⟨e.trans (LinearEquiv.funCongrLeft ℤ_[p] ℤ_[p] (Finite.equivFin ι))⟩
 
-/-- **`T_p (ℚ_p / ℤ_p) ≃ ℤ_p`.** The isomorphism is noncanonical, so the result asserts its
-existence. -/
+/-- **`T_p (ℚ_p / ℤ_p) ≃ ℤ_p`.** This result only asserts that an isomorphism exists. -/
 theorem nonempty_linearEquiv_padicQuotient :
     Nonempty (TateModule p (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) ≃ₗ[ℤ_[p]] ℤ_[p]) := by
   obtain ⟨e⟩ := nonempty_linearEquiv_of_natCard (p := p) (r := 1) fun n ↦ by

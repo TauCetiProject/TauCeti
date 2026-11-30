@@ -262,6 +262,13 @@ theorem map_injective (f : A →+ B)
   intro x y h
   exact ext fun n ↦ hf n (by simpa only [proj_map] using congrArg (proj n) h)
 
+/-- An injective homomorphism induces an injective map on Tate modules. -/
+theorem map_injective_of_injective {f : A →+ B} (hf : Function.Injective f) :
+    Function.Injective (map (p := p) f) := by
+  intro x y h
+  refine ext fun n ↦ Subtype.ext (hf ?_)
+  simpa only [proj_map, levelMap_apply] using congrArg (fun z ↦ (proj n z : B)) h
+
 /-- If a homomorphism is injective on each torsion level, a Tate-module point lies in its
 image exactly when each component lies in the corresponding finite-level image. Uniqueness
 of the finite-level preimages ensures their compatibility. -/
@@ -286,10 +293,8 @@ theorem mem_range_map_iff (f : A →+ B)
 
 variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
 
-/-- **Tate modules are left exact.** An exact sequence `0 → A → B → C` induces an exact
-sequence `0 → T_p A → T_p B → T_p C`; injectivity of the first map is `map_injective` together
-with `TauCeti.injective_torsionByMap`. On each torsion level this is
-`TauCeti.exact_torsionByMap`. -/
+/-- For an exact sequence `0 → A → B → C`, the sequence `T_p A → T_p B → T_p C` is exact.
+Injectivity of the first map is `map_injective_of_injective`. -/
 theorem exact_map (hfg : Function.Exact f g) (hf : Function.Injective f) :
     Function.Exact (map (p := p) f) (map (p := p) g) := by
   intro x
@@ -306,7 +311,9 @@ theorem exact_map (hfg : Function.Exact f g) (hf : Function.Injective f) :
   simp only [Set.mem_range, Subtype.ext_iff, coe_torsionByMap_apply,
     AddMonoidHom.coe_toIntLinearMap, ZeroMemClass.coe_zero] at h
   simp only [Subtype.ext_iff, levelMap_apply, ZeroMemClass.coe_zero]
-  -- the two existentials range over the same torsion subgroup, presented differently
+  -- Mathlib defines `AddSubgroup.torsionBy A r` as `(Submodule.torsionBy ℤ A r).toAddSubgroup`.
+  -- Both existential binders therefore have the same carrier. After the application lemmas
+  -- above, their predicates differ only by the coercions of that carrier to `A`.
   exact h.trans (exists_congr fun _ ↦ Iff.rfl)
 
 end Map
@@ -372,12 +379,9 @@ theorem mapLinearMap_apply (f : A →+ B) (x : TateModule p A) : mapLinearMap f 
 
 /-- The linear map induced on Tate modules by an injective homomorphism is injective. -/
 theorem mapLinearMap_injective {f : A →+ B} (hf : Function.Injective f) :
-    Function.Injective (mapLinearMap (p := p) f) := fun x y h ↦
-  map_injective f (fun n x y h ↦ injective_torsionByMap (r := ((p ^ n : ℕ) : ℤ))
-    (f := f.toIntLinearMap) hf (a₁ := x) (a₂ := y) (Subtype.ext <| by
-        simpa only [Subtype.ext_iff, levelMap_apply, coe_torsionByMap_apply,
-          AddMonoidHom.coe_toIntLinearMap] using h))
-    (by simpa only [mapLinearMap_apply] using h)
+    Function.Injective (mapLinearMap (p := p) f) := by
+  simpa only [Function.Injective, mapLinearMap_apply] using
+    map_injective_of_injective (p := p) hf
 
 variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
 
