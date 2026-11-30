@@ -53,8 +53,9 @@ are the intertwiners into `ρ.dual`, so counting them is counting invariants of 
   dimensions as the dual has invariants**, for any group.
 * `TauCeti.Representation.finrank_invariants_dual`: **the dual of a representation has as many
   invariants as the representation** whenever `|G|` is invertible in `k`.
-* `Representation.dualInvariantsEquivOfProjection`: an averaging projection identifies
-  invariant functionals with the dual of the fixed space.
+* `Representation.dualInvariantsEquivOfProjection`: a projection onto the fixed space identifies
+  invariant functionals with its dual when precomposition by the action preserves the projection
+  and precomposition by the projection preserves every invariant functional.
 * `Representation.sub_dual_apply_mem_span_singleton`: if `g` fixes the hyperplane `ker ℓ`
   pointwise, then `ρ.dual g` moves every linear form by a multiple of `ℓ`; by
   `Representation.forall_sub_dual_apply_mem_span_singleton_iff`, this characterizes the elements
@@ -229,8 +230,10 @@ variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
   (ρ : Representation k G V) {p : V →ₗ[k] V} (hp : LinearMap.IsProj ρ.invariants p)
   (hact : ∀ g v, p (ρ g v) = p v) (hdual : ∀ ψ ∈ ρ.dual.invariants, ∀ v, ψ (p v) = ψ v)
 
-/-- An averaging projection identifies invariant functionals with the dual of the fixed space.
-Restriction is inverse to precomposition with the projection onto the fixed space. -/
+/-- Restriction identifies invariant functionals with the dual of the fixed space given a
+projection onto the fixed space that is unchanged by precomposition with the action and leaves
+every invariant functional unchanged under precomposition. The inverse extends a functional
+by precomposing with the projection. -/
 noncomputable def _root_.Representation.dualInvariantsEquivOfProjection :
     ρ.dual.invariants ≃ₗ[k] Module.Dual k ρ.invariants where
   toFun ψ := ρ.invariants.dualRestrict ψ.val

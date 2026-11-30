@@ -58,9 +58,9 @@ private theorem mem_smoothDual_comp_invariants_iff (f : ρ.dual.smoothVectors.to
     simpa only [MonoidHom.comp_apply, smoothDual, Subrepresentation.coe_toRepresentation_apply]
       using hf u
 
-/-- For a smooth representation, restriction identifies the `U`-fixed vectors of the smooth dual
-with the dual of the `U`-fixed vectors. Its inverse extends a functional by averaging its argument
-over `U`. -/
+/-- For a smooth representation and a compact open subgroup `U` of pro-order invertible in the
+coefficient ring, restriction identifies the `U`-fixed smooth functionals with the dual of the
+`U`-fixed vectors. The inverse extends a functional by averaging its argument over `U`. -/
 noncomputable def smoothDualInvariantsEquiv :
     invariants (V := ρ.dual.smoothVectors.toSubmodule)
         (ρ.smoothDual.comp U.toSubgroup.subtype) ≃ₗ[A]
@@ -82,6 +82,8 @@ noncomputable def smoothDualInvariantsEquiv :
       σ.map_smoothAverage_of_forall_apply_eq hU f
         (fun u ↦ TauCeti.Representation.apply_of_mem_invariants_dual hf u v)
 
+/-- The fixed-space dual equivalence evaluates a fixed smooth functional by restriction to the
+fixed vectors. -/
 @[simp]
 theorem smoothDualInvariantsEquiv_apply
     (f : invariants (V := ρ.dual.smoothVectors.toSubmodule)
@@ -90,6 +92,8 @@ theorem smoothDualInvariantsEquiv_apply
     ρ.smoothDualInvariantsEquiv U hU f v = f.val.val v := by
   simp [smoothDualInvariantsEquiv]
 
+/-- The inverse fixed-space dual equivalence extends a functional by averaging its argument
+over `U` before evaluation. -/
 @[simp]
 theorem smoothDualInvariantsEquiv_symm_apply (l : Dual A (invariants (ρ.comp U.toSubgroup.subtype)))
     (v : V) :
@@ -97,8 +101,9 @@ theorem smoothDualInvariantsEquiv_symm_apply (l : Dual A (invariants (ρ.comp U.
       l ((isProj_smoothAverage (ρ.comp U.toSubgroup.subtype) hU).codRestrict v) := by
   simp [smoothDualInvariantsEquiv]
 
-/-- For a smooth representation, the fixed vectors in the smooth bidual identify with the
-algebraic bidual of the fixed vectors. Under this equivalence the two evaluation maps agree. -/
+/-- For a smooth representation and a compact open subgroup `U` of pro-order invertible in the
+coefficient ring, the `U`-fixed smooth bidual vectors identify with the algebraic bidual of the
+`U`-fixed vectors. Under this equivalence the two evaluation maps agree. -/
 noncomputable def smoothBidualInvariantsEquiv :
     invariants (V := ρ.smoothDual.dual.smoothVectors.toSubmodule)
         (ρ.smoothDual.smoothDual.comp U.toSubgroup.subtype) ≃ₗ[A]
@@ -106,6 +111,8 @@ noncomputable def smoothBidualInvariantsEquiv :
   smoothDualInvariantsEquiv (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual U hU ≪≫ₗ
     (ρ.smoothDualInvariantsEquiv U hU).symm.dualMap
 
+/-- The fixed-space bidual equivalence evaluates a fixed smooth bidual vector on the smooth
+extension of a fixed-space functional. -/
 @[simp]
 theorem smoothBidualInvariantsEquiv_apply
     (b : invariants (V := ρ.smoothDual.dual.smoothVectors.toSubmodule)
@@ -129,8 +136,9 @@ theorem smoothBidualInvariantsEquiv_symm_apply
   simp only [smoothBidualInvariantsEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.dualMap_symm,
     LinearEquiv.symm_symm, smoothDualInvariantsEquiv_symm_apply, LinearEquiv.dualMap_apply]
 
-/-- For a smooth representation, smooth bidual evaluation agrees with algebraic bidual evaluation
-on the fixed vectors. -/
+/-- For a smooth representation and a compact open subgroup `U` of pro-order invertible in the
+coefficient ring, smooth bidual evaluation on `U`-fixed vectors agrees with algebraic bidual
+evaluation under the fixed-space bidual equivalence. -/
 @[simp]
 theorem smoothBidualInvariantsEquiv_eval (v : invariants (ρ.comp U.toSubgroup.subtype)) :
     ρ.smoothBidualInvariantsEquiv U hU
