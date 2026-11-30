@@ -79,7 +79,7 @@ theorem vanishingIdeal_le_annihilator_of_iInf_ker_eq_bot
       MaximalSpectrum.toPrimeSpectrum) ⊆ P) :
     vanishingIdeal P ≤ Module.annihilator R M := by
   intro a ha
-  rw [← Module.comap_annihilator (R := S)]
+  rw [← Module.comap_annihilator (R := S), Ideal.mem_comap]
   refine mem_annihilator_of_iInf_ker_eq_bot hT fun i ↦ hI i _ ?_
   -- The closed points of the generic fibre of `S ⧸ I i` detect its elements.
   have hinj : Function.Injective
@@ -112,9 +112,10 @@ theorem vanishingIdeal_eq_bot_of_iInf_ker_eq_bot [FaithfulSMul R M]
     (hP : ∀ i, Set.range (comap (algebraMap R (Localization.Away (algebraMap R (S ⧸ I i) ϖ))) ∘
       MaximalSpectrum.toPrimeSpectrum) ⊆ P) :
     vanishingIdeal P = ⊥ :=
-  le_bot_iff.mp fun a ha ↦ (FaithfulSMul.eq_of_smul_eq_smul fun m : M ↦ by
-    rw [Module.mem_annihilator.mp (vanishingIdeal_le_annihilator_of_iInf_ker_eq_bot hT hI hϖ hP ha)
-      m, zero_smul] : a = 0)
+  le_bot_iff.mp fun a ha ↦ (Submodule.mem_bot R).mpr <|
+    FaithfulSMul.eq_of_smul_eq_smul fun m : M ↦ by
+      rw [Module.mem_annihilator.mp
+        (vanishingIdeal_le_annihilator_of_iInf_ker_eq_bot hT hI hϖ hP ha) m, zero_smul]
 
 /-- **Density from testing, faithful form.** Under the hypotheses of
 `vanishingIdeal_le_annihilator_of_iInf_ker_eq_bot`, if `R` acts faithfully on `M`, then `P` is

@@ -48,7 +48,7 @@ open Ideal
 
 namespace PrimeSpectrum
 
-variable {R S : Type*} [CommRing R] [CommRing S]
+variable {R S : Type*} [CommSemiring R] [CommRing S]
 
 /-- The images in `Spec R` of the closed points of `Spec S`, for `S` a Jacobson ring, are dense in
 the closure `V(ker f)` of the whole image, compare `PrimeSpectrum.closure_range_comap`. -/
