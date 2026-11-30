@@ -30,7 +30,8 @@ complexes of sections are exact over a basis, where they compute sheaf cohomolog
 In the other direction, an epimorphism of sheaves is only locally surjective on sections: a section
 of the target over an open `Y` lifts near every point, on a member of any set of opens which
 contains a basis of the topology of `Y` (`TopCat.Sheaf.exists_mem_lift_of_epi`). This holds for
-sheaves valued in any concrete category in which epimorphisms of sheaves are locally surjective.
+sheaves valued in any concrete category satisfying the hypotheses of Mathlib's
+`CategoryTheory.Sheaf.isLocallySurjective_iff_epi'`, such as sets, abelian groups or modules.
 
 For sheaves valued in any category with zero morphisms, a morphism intertwined, under a morphism
 restricting to an epimorphism over `V`, with a morphism vanishing on all opens inside `V` also
@@ -97,8 +98,9 @@ variable {X : TopCat.{u}} {B : Set (Opens X)}
   [Balanced (CategoryTheory.Sheaf (Opens.grothendieckTopology X) A)]
 
 /-- Let `B` be a set of opens containing a basis of the topology of an open `Y`. Along an
-epimorphism of sheaves `π : F ⟶ G` valued in a concrete category, a section of `G` over `Y` lifts,
-near every point of `Y`, on a member of `B` contained in `Y`. -/
+epimorphism of sheaves `π : F ⟶ G` valued in a concrete category `A` satisfying the hypotheses of
+`CategoryTheory.Sheaf.isLocallySurjective_iff_epi'` (for instance sets, abelian groups or modules),
+a section of `G` over `Y` lifts, near every point of `Y`, on a member of `B` contained in `Y`. -/
 theorem exists_mem_lift_of_epi {Y : Opens X}
     (hbasis : ∀ V : Opens X, V ≤ Y → ∀ x ∈ V, ∃ W ∈ B, x ∈ W ∧ W ≤ V)
     {F G : CategoryTheory.Sheaf (Opens.grothendieckTopology X) A} (π : F ⟶ G) [Epi π]
