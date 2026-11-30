@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.HopkinsLevitzki
-public import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian
+public import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Derived
 
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
 import TauCeti.Algebra.Category.FGModuleCat.Projective
@@ -118,13 +118,5 @@ theorem ext1LinearEquiv_pushout {M N N' : FGModuleCat.{w} A} (g : N ⟶ N')
     Ext.mapExactFunctor_mk₀, forget₂_map]
 
 end Noetherian
-
-/-- Yoneda `Ext¹` in the category of finitely generated modules over an Artin algebra has finite
-length over the base ring. -/
-theorem isFiniteLength_ext1 [IsArtinianRing R] [Module.Finite R A] (M N : FGModuleCat.{w} A) :
-    letI : IsArtinianRing A := IsArtinianRing.of_finite R A
-    IsFiniteLength R ((ExactStructure.abelian _).Ext1 M N) := by
-  let : IsArtinianRing A := IsArtinianRing.of_finite R A
-  exact (ext1LinearEquiv R M N).symm.isFiniteLength (ModuleCat.isFiniteLength_ext1 R M.obj N.obj)
 
 end FGModuleCat

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Sequence
 public import TauCeti.CategoryTheory.Exact.YonedaExt.AuslanderReitenDuality
-import TauCeti.Algebra.Category.FGModuleCat.Ext
+import TauCeti.Algebra.Category.FGModuleCat.Ext.FiniteLength
 import TauCeti.CategoryTheory.Exact.YonedaExt.Abelian.Basic
 import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 
@@ -18,6 +18,7 @@ For an Artin algebra `A` over a commutative Artinian ring `R`, the category of f
 left `A`-modules has Auslander–Reiten duality for its abelian exact structure. The coefficient
 module can be an injective hull of `R ⧸ J(R)`. The specialization of
 `ExactStructure.nonempty_auslanderReitenDuality` uses almost-split sequences and
+`FGModuleCat.isFiniteLength_ext1`, the Artin-algebra case of
 `FGModuleCat.isFiniteLength_ext1_of_isFiniteLength`, which follows from projective presentations
 in this category.
 

@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.RingTheory.FiniteLength
+public import Mathlib.RingTheory.HopkinsLevitzki
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.YonedaExt.BaerSum
 import TauCeti.Algebra.Category.FGModuleCat.Projective
 import TauCeti.Algebra.Module.LinearMap.FiniteLength
+import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.CategoryTheory.Exact.YonedaExt.Projective
 
 /-!
@@ -42,5 +44,15 @@ theorem isFiniteLength_ext1_of_isFiniteLength [IsNoetherianRing A] [Small.{w} A]
   ExactStructure.abelian_enoughProjectives.isFiniteLength_ext1 R Z W fun K ↦
     (InducedCategory.homLinearEquiv (R := R) ≪≫ₗ ModuleCat.homLinearEquiv).symm.isFiniteLength
       (isFiniteLength_linearMap K.obj W.obj hW)
+
+variable (R) in
+/-- Yoneda `Ext¹` in the category of finitely generated modules over an Artin algebra has finite
+length over the base ring: every finitely generated module has finite length over `R`. -/
+theorem isFiniteLength_ext1 [IsArtinianRing R] [Module.Finite R A] [Small.{w} A]
+    (M N : FGModuleCat.{w} A) :
+    letI : IsArtinianRing A := IsArtinianRing.of_finite R A
+    IsFiniteLength R ((ExactStructure.abelian _).Ext1 M N) :=
+  letI : IsArtinianRing A := IsArtinianRing.of_finite R A
+  isFiniteLength_ext1_of_isFiniteLength M N (isFiniteLength_of_finite_trans R A N.obj)
 
 end FGModuleCat
