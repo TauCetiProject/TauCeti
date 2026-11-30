@@ -41,6 +41,8 @@ the Dedekind zeta function.
 
 * `TauCeti.NumberField.mixedEmbedding.mixedInner_mixedEmbedding_traceToEuclidean`:
   `mixedInner K (σ x) (traceToEuclidean K (σ y)) = Tr_{K/ℚ} (x y)`.
+* `TauCeti.NumberField.mixedEmbedding.mixedInner_traceToEuclidean_comm`: `traceToEuclidean K` is
+  symmetric for `mixedInner`.
 * `exists_mixedEmbedding_eq_of_forall_mixedInner_traceToEuclidean_eq_ratCast` (in
   `TauCeti.NumberField.mixedEmbedding`): a point `y` of the mixed space whose pairings
   `mixedInner K y (traceToEuclidean K (σ b))`, `b ∈ K`, are all rational is `σ a` for some `a ∈ K`.
@@ -127,6 +129,17 @@ theorem mixedInner_mixedEmbedding_traceToEuclidean (x y : K) :
       Complex.conj_conj, mult_isComplex, Nat.cast_ofNat]
     simp [Complex.mul_re, Complex.conj_re, Complex.conj_im]
     ring
+
+/-- `traceToEuclidean K` is symmetric for the Euclidean pairing: both sides are the trace form
+`∑_{w real} x_w y_w + ∑_{w complex} 2 Re (x_w y_w)`. -/
+theorem mixedInner_traceToEuclidean_comm (x y : mixedSpace K) :
+    mixedInner K x (traceToEuclidean K y) = mixedInner K y (traceToEuclidean K x) := by
+  simp only [mixedInner_def, traceToEuclidean_apply_isReal, traceToEuclidean_apply_isComplex,
+    map_mul, map_ofNat, Complex.conj_conj, Complex.mul_re, Complex.mul_im, Complex.re_ofNat,
+    Complex.im_ofNat]
+  congr 1
+  · exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+  · exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 open scoped Classical in
 /-- **A point of the mixed space with rational trace pairings against `K` lies in `K`**: if

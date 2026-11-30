@@ -29,7 +29,8 @@ namespace TauCeti.CStarAlgebra
 open MinTensorProduct TwoSidedIdeal.Quotient
 
 /-- Tensoring a closed-ideal sequence with a full matrix algebra preserves exactness. -/
-instance isExact_cstarMatrix (n : Type*) [Fintype n] : IsExact.{w} (CStarMatrix n n ℂ) := by
+instance isExact_cstarMatrix_complex (n : Type*) [Fintype n] :
+    IsExact.{w} (CStarMatrix n n ℂ) := by
   classical
   refine isExact_iff.2 fun B _ J _ x hx ↦ ?_
   let := _root_.CStarAlgebra.spectralOrder B
