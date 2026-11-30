@@ -29,20 +29,6 @@ open Finset
 
 namespace Chebyshev
 
-/-- Counts in any collection of distinct finer classes reducing to `a` add up to at most the
-count in `a`. This allows restriction to reduced finer classes even if the coarse count
-includes primes dividing the finer modulus. -/
-theorem sum_primeCountAP_le_of_castHom_eq {m M : ℕ} (hmM : m ∣ M) {a : ZMod m}
-    {S : Finset (ZMod M)} (hS : ∀ b ∈ S, ZMod.castHom hmM (ZMod m) b = a) (x : ℝ) :
-    (∑ b ∈ S, primeCountAP M b x) ≤ primeCountAP m a x := by
-  rw [primeCountAP_def m a x]
-  simp_rw [primeCountAP_def M]
-  rw [sum_card_fiberwise_eq_card_filter]
-  apply card_le_card
-  intro p hp
-  obtain ⟨hp, hpS⟩ := mem_filter.mp hp
-  exact mem_filter.mpr ⟨hp, by simpa only [map_natCast] using hS (p : ZMod M) hpS⟩
-
 /-- Lower relative estimates in the finer classes control the sum of the finer main terms by
 the observed count in the coarse class. The main terms may already include an exceptional-zero
 correction, and need not be comparable to the uncorrected main terms. -/
