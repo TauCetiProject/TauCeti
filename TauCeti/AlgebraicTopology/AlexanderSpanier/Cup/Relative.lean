@@ -253,8 +253,8 @@ theorem connectingHom_cohomologyCup {p q n : ℕ} (h : p + q = n) (α : cohomolo
     simp
   have hdy : ((relativeCochainComplex R Λ A).d (q + 1) (q + 2)).hom y = 0 := by
     apply relativeCochainComplexι_f_injective R Λ A (q + 2)
-    rw [← Hom.comm_apply, hy, ← LinearMap.comp_apply, ← ModuleCat.hom_comp, d_comp_d,
-      ModuleCat.hom_zero, LinearMap.zero_apply, map_zero]
+    rw [← Hom.comm_apply, hy, ← ConcreteCategory.comp_apply, d_comp_d]
+    simp
   set z := (relativeCochainComplex R Λ A).moduleCatCyclesMk y (q + 2) (by simp) hdy
   have hz : ((relativeCochainComplex R Λ A).iCycles (q + 1)).hom z = y :=
     iCycles_moduleCatCyclesMk _ _ _ _ _ _
@@ -321,8 +321,6 @@ theorem eq_zero_of_cohomologyMap_subtypeVal_eq_zero_of_isClopen {U : Set X} (hU 
   classical
   -- The class `χ` of the characteristic function of `U` vanishes on `Uᶜ`, and `1 - χ` on `U`.
   set χ : cohomology R X Λ 0 := (cohomologyZeroIso R X Λ).inv.hom (LocallyConstant.charFn Λ hU)
-  have hone : cohomologyOne R X Λ = (cohomologyZeroIso R X Λ).inv.hom 1 := by
-    rw [← cohomologyZeroIso_hom_cohomologyOne (R := R), Iso.hom_inv_id_apply]
   have hχ : (cohomologyMap R Λ (ContinuousMap.subtypeVal Uᶜ) 0).hom χ = 0 := by
     have : (LocallyConstant.charFn Λ hU).comap (ContinuousMap.subtypeVal Uᶜ) = 0 := by
       ext z
@@ -333,7 +331,8 @@ theorem eq_zero_of_cohomologyMap_subtypeVal_eq_zero_of_isClopen {U : Set X} (hU 
     have : (1 - LocallyConstant.charFn Λ hU).comap (ContinuousMap.subtypeVal U) = 0 := by
       ext z
       simp [LocallyConstant.sub_apply, LocallyConstant.coe_charFn]
-    rw [hone, ← map_sub, cohomologyMap_cohomologyZeroIso_inv_apply, this, map_zero]
+    rw [← cohomologyZeroIso_inv_one (R := R), ← map_sub, cohomologyMap_cohomologyZeroIso_inv_apply,
+      this, map_zero]
   -- So `c = c ⌣ χ + c ⌣ (1 - χ)` is a sum of two cup products vanishing on `U ∪ Uᶜ`.
   have huniv : (Set.univ : Set X) ⊆ U ∪ Uᶜ := by simp
   have h₁ := cohomologyMap_subtypeVal_apply_eq_zero_of_subset R Λ huniv

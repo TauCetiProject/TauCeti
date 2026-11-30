@@ -89,6 +89,12 @@ private lemma cohomologyMap_endIncl_endsFst (t : I) (ht : t = 0 ∨ t = 1) {n : 
     (cohomologyMap R Λ (endIncl t ht) n).hom ((cohomologyMap R Λ endsFst n).hom v) = v := by
   rw [← cohomologyMap_comp_apply, endsFst_comp_endIncl, cohomologyMap_id, ModuleCat.id_apply]
 
+omit [TopologicalSpace Y] in
+/-- A point of the ends `Y × {0, 1}` lies on the bottom or on the top. -/
+private lemma snd_eq_zero_or_one (p : (Set.univ ×ˢ {0, 1} : Set (Y × I))) :
+    (p : Y × I).2 = 0 ∨ (p : Y × I).2 = 1 := by
+  simpa using p.property.2
+
 /-- The top end `Y × {1}`, as a subset of the ends `Y × {0, 1}`. -/
 private def top : Set (Set.univ ×ˢ {0, 1} : Set (Y × I)) :=
   {p | (p : Y × I).2 = 1}
@@ -99,9 +105,7 @@ private lemma isClopen_top : IsClopen (top (Y := Y)) := by
   · have : top (Y := Y) =
         ({p | (p : Y × I).2 ≠ 0} : Set (Set.univ ×ˢ {0, 1} : Set (Y × I))) := by
       ext p
-      have := p.property.2
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at this
-      rcases this with h | h <;> simp [top, h]
+      rcases snd_eq_zero_or_one p with h | h <;> simp [top, h]
     rw [this]
     exact isOpen_ne_fun (by fun_prop) continuous_const
 
@@ -124,8 +128,7 @@ private lemma cohomologyMap_endIncl_one_endsClass :
   have : (LocallyConstant.charFn Λ isClopen_top).comap (endIncl (Y := Y) 1 (.inr rfl)) = 1 := by
     ext y
     exact Set.indicator_of_mem (by simp [endIncl, top]) _
-  rw [endsClass, cohomologyMap_cohomologyZeroIso_inv_apply, this,
-    ← cohomologyZeroIso_hom_cohomologyOne (R := R), Iso.hom_inv_id_apply]
+  rw [endsClass, cohomologyMap_cohomologyZeroIso_inv_apply, this, cohomologyZeroIso_inv_one]
 
 /-- A class on the ends `Y × {0, 1}` vanishes as soon as it vanishes on both ends. -/
 private lemma eq_zero_of_cohomologyMap_endIncl_eq_zero {n : ℕ}
@@ -143,9 +146,7 @@ private lemma eq_zero_of_cohomologyMap_endIncl_eq_zero {n : ℕ}
         (endIncl 0 (.inl rfl)).comp (endsFst.comp (ContinuousMap.subtypeVal topᶜ)) := by
       ext p
       · rfl
-      · have h := p.val.property.2
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
-        exact congrArg Subtype.val (h.resolve_right p.property)
+      · exact congrArg Subtype.val ((snd_eq_zero_or_one p.val).resolve_right p.property)
     rw [this, cohomologyMap_comp_apply, h₀, map_zero]
 
 variable (R Λ Y) in
@@ -252,8 +253,8 @@ private lemma relativeCohomologyMap_cylinder_apply_eq_zero {n : ℕ}
   have hr : (cohomologyMap R Λ (ContinuousMap.subtypeVal (Set.univ ×ˢ {0, 1} : Set (Y × I)))
       n).hom ((relativeCohomologyMap R Λ _ n).hom z) = 0 := by
     rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.homologyMap_comp,
-      relativeCochainComplexι_comp_restriction, HomologicalComplex.homologyMap_zero,
-      ModuleCat.hom_zero, LinearMap.zero_apply]
+      relativeCochainComplexι_comp_restriction]
+    simp
   generalize (relativeCohomologyMap R Λ _ n).hom z = a at hr ⊢
   obtain ⟨w, rfl⟩ := exists_cohomologyMap_fst_eq a
   rw [cohomologyMap_subtypeVal_cohomologyMap_fst] at hr
