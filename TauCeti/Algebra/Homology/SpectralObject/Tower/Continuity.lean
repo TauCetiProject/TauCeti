@@ -34,7 +34,7 @@ namespace TauCeti.EInt
 
 /-- The arrows `q + 1 ≤ q + 1 + k` of `EInt`, as a functor of `k : ℕ`. -/
 @[expose]
-noncomputable def topArrows (q : ℤ) : ℕ ⥤ ComposableArrows EInt 1 where
+noncomputable def truncatedTopArrows (q : ℤ) : ℕ ⥤ ComposableArrows EInt 1 where
   obj k := mk₁ (homOfLE (WithBotTop.coe_le_coe.2 (by lia : q + 1 ≤ q + 1 + k)))
   map {k k'} h := homMk₁ (𝟙 _)
     (homOfLE (WithBotTop.coe_le_coe.2 (by have := leOfHom h; lia)))
@@ -42,16 +42,17 @@ noncomputable def topArrows (q : ℤ) : ℕ ⥤ ComposableArrows EInt 1 where
   map_id _ := hom_ext₁ (Subsingleton.elim _ _) (Subsingleton.elim _ _)
   map_comp _ _ := hom_ext₁ (Subsingleton.elim _ _) (Subsingleton.elim _ _)
 
-/-- The `k`th arrow of `topArrows q` is `q + 1 ≤ q + 1 + k`. -/
+/-- The `k`th arrow of `truncatedTopArrows q` is `q + 1 ≤ q + 1 + k`. -/
 @[simp]
-theorem topArrows_obj (q : ℤ) (k : ℕ) :
-    (topArrows q).obj k =
+theorem truncatedTopArrows_obj (q : ℤ) (k : ℕ) :
+    (truncatedTopArrows q).obj k =
       mk₁ (homOfLE (WithBotTop.coe_le_coe.2 (by lia : q + 1 ≤ q + 1 + k))) := (rfl)
 
-/-- The transition maps of `topArrows q` are the identity at the source `q + 1`. -/
+/-- The transition maps of `truncatedTopArrows q` are the identity at the source `q + 1`. -/
 @[simp]
-theorem topArrows_map (q : ℤ) {k k' : ℕ} (f : k ⟶ k') :
-    (topArrows q).map f = homMk₁ (F := (topArrows q).obj k) (G := (topArrows q).obj k') (𝟙 _)
+theorem truncatedTopArrows_map (q : ℤ) {k k' : ℕ} (f : k ⟶ k') :
+    (truncatedTopArrows q).map f =
+      homMk₁ (F := (truncatedTopArrows q).obj k) (G := (truncatedTopArrows q).obj k') (𝟙 _)
       (homOfLE (WithBotTop.coe_le_coe.2 (by have := leOfHom f; lia)))
       (Subsingleton.elim _ _) := (rfl)
 
@@ -60,13 +61,15 @@ noncomputable abbrev topArrow (q : ℤ) : ComposableArrows EInt 1 :=
   mk₁ (homOfLE (le_top : ((q + 1 : ℤ) : EInt) ≤ ⊤))
 
 /-- The morphism of arrows from `q + 1 ≤ q + 1 + k` to `q + 1 ≤ ⊤`. -/
-noncomputable def topArrowsToTop (q : ℤ) (k : ℕ) : (topArrows q).obj k ⟶ topArrow q :=
-  homMk₁ (F := (topArrows q).obj k) (G := topArrow q) (𝟙 _) (homOfLE le_top)
+noncomputable def truncatedTopArrowsToTop (q : ℤ) (k : ℕ) :
+    (truncatedTopArrows q).obj k ⟶ topArrow q :=
+  homMk₁ (F := (truncatedTopArrows q).obj k) (G := topArrow q) (𝟙 _) (homOfLE le_top)
     (Subsingleton.elim _ _)
 
 /-- The morphisms to `q + 1 ≤ ⊤` are compatible with the transition maps. -/
-theorem topArrows_map_comp_topArrowsToTop (q : ℤ) {k k' : ℕ} (f : k ⟶ k') :
-    (topArrows q).map f ≫ topArrowsToTop q k' = topArrowsToTop q k :=
+theorem truncatedTopArrows_map_comp_truncatedTopArrowsToTop (q : ℤ) {k k' : ℕ}
+    (f : k ⟶ k') :
+    (truncatedTopArrows q).map f ≫ truncatedTopArrowsToTop q k' = truncatedTopArrowsToTop q k :=
   hom_ext₁ (Subsingleton.elim _ _) (Subsingleton.elim _ _)
 
 end TauCeti.EInt
@@ -83,26 +86,28 @@ local notation "E₂" => coreE₂Cohomological
 `q = pq.2` and `n = pq.1 + pq.2`. -/
 @[expose]
 noncomputable def terminalTopDiagram (pq : ℤ × ℤ) : ℕ ⥤ C :=
-  topArrows pq.2 ⋙ X.H (pq.1 + pq.2 - 1)
+  truncatedTopArrows pq.2 ⋙ X.H (pq.1 + pq.2 - 1)
 
-/-- The `k`th term of the diagram is `H^{n-1}` of the `k`th arrow of `topArrows`. -/
+/-- The `k`th term of the diagram is `H^{n-1}` of the `k`th arrow of `truncatedTopArrows`. -/
 @[simp]
 theorem terminalTopDiagram_obj (pq : ℤ × ℤ) (k : ℕ) :
-    (X.terminalTopDiagram pq).obj k = (X.H (pq.1 + pq.2 - 1)).obj ((topArrows pq.2).obj k) := (rfl)
+    (X.terminalTopDiagram pq).obj k =
+      (X.H (pq.1 + pq.2 - 1)).obj ((truncatedTopArrows pq.2).obj k) := (rfl)
 
-/-- The transition maps of the diagram are `H^{n-1}` of those of `topArrows`. -/
+/-- The transition maps of the diagram are `H^{n-1}` of those of `truncatedTopArrows`. -/
 @[simp]
 theorem terminalTopDiagram_map (pq : ℤ × ℤ) {k k' : ℕ} (f : k ⟶ k') :
-    (X.terminalTopDiagram pq).map f = (X.H (pq.1 + pq.2 - 1)).map ((topArrows pq.2).map f) := (rfl)
+    (X.terminalTopDiagram pq).map f =
+      (X.H (pq.1 + pq.2 - 1)).map ((truncatedTopArrows pq.2).map f) := (rfl)
 
 /-- The cocone of the maps `H^{n-1}(q + 1 ≤ q + 1 + k) ⟶ H^{n-1}(q + 1 ≤ ⊤)`. -/
 @[expose]
 noncomputable def terminalTopCocone (pq : ℤ × ℤ) : Cocone (X.terminalTopDiagram pq) :=
   Cocone.mk ((X.H (pq.1 + pq.2 - 1)).obj (topArrow pq.2))
-    { app k := (X.H (pq.1 + pq.2 - 1)).map (topArrowsToTop pq.2 k)
+    { app k := (X.H (pq.1 + pq.2 - 1)).map (truncatedTopArrowsToTop pq.2 k)
       naturality {k k'} f := by
         dsimp only [terminalTopDiagram, Functor.comp_map, Functor.const_obj_map]
-        rw [← Functor.map_comp, topArrows_map_comp_topArrowsToTop]
+        rw [← Functor.map_comp, truncatedTopArrows_map_comp_truncatedTopArrowsToTop]
         exact (Category.comp_id _).symm }
 
 /-- The cone point is `H^{n-1}(q + 1 ≤ ⊤)`. -/
@@ -113,7 +118,8 @@ theorem terminalTopCocone_pt (pq : ℤ × ℤ) :
 /-- The leg of the cocone at `k`. -/
 @[simp]
 theorem terminalTopCocone_ι_app (pq : ℤ × ℤ) (k : ℕ) :
-    (X.terminalTopCocone pq).ι.app k = (X.H (pq.1 + pq.2 - 1)).map (topArrowsToTop pq.2 k) := (rfl)
+    (X.terminalTopCocone pq).ι.app k =
+      (X.H (pq.1 + pq.2 - 1)).map (truncatedTopArrowsToTop pq.2 k) := (rfl)
 
 /-- The boundary map `δ : H^{n-1}(q + 1 ≤ q + 1 + k) ⟶ E_2(p, q)` whose image is `B_{k+2}`. -/
 noncomputable def towerBoundaryMap (pq : ℤ × ℤ) (k : ℕ) :
@@ -136,7 +142,8 @@ theorem boundariesSubobject_eq_imageSubobject_towerBoundaryMap (pq : ℤ × ℤ)
     ((pq.2 + 1 : ℤ) : EInt) ((pq.2 + 1 + k : ℤ) : EInt) rfl rfl (congrArg _ (by lia))
     (pq.1 + pq.2) rfl, towerBoundaryMap_eq, terminalMiddleIso_eq]
   -- The two images differ only in the implicit source object, `(X.terminalTopDiagram pq).obj k`
-  -- against `(X.H _).obj (mk₁ _)`, which agree by `terminalTopDiagram_obj` and `topArrows_obj`.
+  -- against `(X.H _).obj (mk₁ _)`, which agree by `terminalTopDiagram_obj` and
+  -- `truncatedTopArrows_obj`.
   rfl
 
 /-- The terminal boundary map restricts to the boundary maps, by naturality of `δ`. -/
@@ -147,7 +154,7 @@ theorem terminalTopCocone_ι_app_comp_terminalShortComplex_f (pq : ℤ × ℤ) (
       X.towerBoundaryMap pq k := by
   have hnat := X.δ_naturality (homOfLE (coe_le_coe_add_one pq.2))
     (homOfLE (WithBotTop.coe_le_coe.2 (by lia : pq.2 + 1 ≤ pq.2 + 1 + k)))
-    (homOfLE (coe_le_coe_add_one pq.2)) (homOfLE le_top) (𝟙 _) (topArrowsToTop pq.2 k)
+    (homOfLE (coe_le_coe_add_one pq.2)) (homOfLE le_top) (𝟙 _) (truncatedTopArrowsToTop pq.2 k)
     (pq.1 + pq.2 - 1) (pq.1 + pq.2) (Subsingleton.elim _ _) (by lia)
   rw [Functor.map_id, Category.comp_id] at hnat
   rw [terminalTopCocone_ι_app, terminalShortComplex_f, towerBoundaryMap_eq]
