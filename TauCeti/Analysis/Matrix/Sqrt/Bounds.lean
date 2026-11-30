@@ -97,19 +97,21 @@ theorem exists_bound_iteratedFDeriv_rpow_comp_l2_opNorm {X : Type*}
   have hPherm {Q : Mat ι 𝕜} (hQ : Q.IsHermitian) : P Q = Q := by
     rw [hPapply, selfAdjointPartL_apply_coe, (isHermitian_iff_isSelfAdjoint.mp hQ).star_eq,
       invOf_two_smul_add_invOf_two_smul]
-  let U : Set (Mat ι 𝕜) := {Q | (P Q).PosDef}
+  let U : Set (Mat ι 𝕜) :=
+    selfAdjointPartL ℝ (Mat ι 𝕜) ⁻¹' {Q : selfAdjoint (Mat ι 𝕜) | (Q : Mat ι 𝕜).PosDef}
+  have hmemU {Q : Mat ι 𝕜} : Q ∈ U ↔ (P Q).PosDef := by
+    rw [Set.mem_preimage, Set.mem_ofPred_eq, hPapply]
   let g : Mat ι 𝕜 → Mat ι 𝕜 := fun Q ↦ P Q ^ s
   have hU : IsOpen U :=
     Matrix.isOpen_setOfPred_posDef_selfAdjoint.preimage (selfAdjointPartL ℝ (Mat ι 𝕜)).continuous
   have hg : ContDiffOn ℝ m g U :=
     ((Matrix.contDiffOn_rpow s (𝕜 := 𝕜) (n := ι)).restrict_scalars ℝ).comp P.contDiff.contDiffOn
-      fun _ hQ ↦ hQ
+      fun _ hQ ↦ by rw [Set.mem_ofPred_eq, ← hmemU]; exact hQ
   have hgAt {Q : Mat ι 𝕜} (hQ : Q ∈ U) : ContDiffAt ℝ m g Q := hg.contDiffAt (hU.mem_nhds hQ)
   -- The field takes values in the compact set `K = rootBoundSet c C ⊆ U`.
   have hKU : rootBoundSet (ι := ι) (𝕜 := 𝕜) c C ⊆ U := fun Q hQ ↦ by
     have hp := posDef_of_smul_one_le hc hQ.2
-    change (P Q).PosDef
-    rwa [hPherm hp.isHermitian]
+    rwa [hmemU, hPherm hp.isHermitian]
   have hAK (x : X) : A x ∈ rootBoundSet c C := by
     refine ⟨?_, hlower x⟩
     rw [Metric.mem_closedBall, dist_zero_right, ← norm_iteratedFDeriv_zero (𝕜 := ℝ) (f := A)]
