@@ -69,6 +69,7 @@ frames, a differential operator between vector bundles is such a system.
 * `Distribution.exists_forall_apply_eq_and_isMicrolocallySobolevAt_of_mem_differentialOperators`:
   a differential operator of order at most `m` on `C^∞(E)` acts on distributions by transposition,
   costing at most `m` orders of microlocal and of local Sobolev regularity.
+* `Distribution.eq_of_forall_apply_eq_of_mem_differentialOperators`: this transpose is unique.
 * `Distribution.exists_eq_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_mem_differentialOperators`:
   this action in coordinates, as an operator `∑ i, g i ∂^(v i)` with smooth coefficients whose
   principal symbol is `(-1) ^ m σ(D)`.
@@ -269,6 +270,33 @@ theorem exists_forall_apply_eq_and_isMicrolocallySmoothAt_of_mem_differentialOpe
   have : BorelSpace E := ⟨rfl⟩
   obtain ⟨R, hR, hR', -⟩ := (hasMicrolocalTranspose_of_mem_differentialOperators hD).2 S
   exact ⟨R, hR, hR'⟩
+
+/-- A differential operator `D` on `C^∞(E)` sends a smooth function `f` agreeing with a test
+function `φ` on `Ω` to a function agreeing with a test function on `Ω`, since `D` does not enlarge
+supports. -/
+theorem _root_.TestFunction.exists_coe_eq_apply_of_mem_differentialOperators
+    {D : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {m : ℕ}
+    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
+      C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m)
+    {φ : 𝓓(Ω, ℝ)} {f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯} (hf : ⇑f = φ) : ∃ ψ : 𝓓(Ω, ℝ), ⇑ψ = D f :=
+  TestFunction.exists_coe_eq_of_tsupport_subset (contMDiff_iff_contDiff.1 (D f).contMDiff)
+    (hf ▸ TauCeti.tsupport_differentialOperators_apply_subset hD f)
+
+/-- **Uniqueness of transposes by differential operators.** For a differential operator `D` on
+`C^∞(E)` and a distribution `T` on `Ω`, there is at most one distribution `P` on `Ω` with
+`P φ = T (D φ)` for every test function `φ`. -/
+theorem eq_of_forall_apply_eq_of_mem_differentialOperators
+    {D : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {m : ℕ}
+    (hD : D ∈ TauCeti.differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯
+      C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m)
+    {T P₁ P₂ : 𝓓'(Ω, ℂ)}
+    (h₁ : ∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯), ⇑f = φ → ⇑ψ = D f → P₁ φ = T ψ)
+    (h₂ : ∀ (φ ψ : 𝓓(Ω, ℝ)) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯), ⇑f = φ → ⇑ψ = D f → P₂ φ = T ψ) :
+    P₁ = P₂ := by
+  ext φ
+  obtain ⟨ψ, hψ⟩ := TestFunction.exists_coe_eq_apply_of_mem_differentialOperators hD
+    (f := ⟨φ, contMDiff_iff_contDiff.2 φ.contDiff⟩) rfl
+  rw [h₁ φ ψ _ rfl hψ, h₂ φ ψ _ rfl hψ]
 
 /-! ### Microlocal elliptic regularity -/
 
