@@ -206,10 +206,13 @@ theorem Curve.IsPTypical.coeff_nsmul_eq_coeff_sum_arakiCoeff_mul (hF : F.IsPTypi
     exact TauCeti.FormalGroupHom.coeff_mapCurve_congr _ fun i hi ↦
       hγ.coeff_eq_coeff_sum_pTypicalCoeff hF hp hunit (hi.trans_lt hk)
   rw [hγn, hexp]
-  refine coeff_sum_verschiebungCurve_homothetyCurve_eq_coeff_sum hp.ne_zero _ _
-    (fun _ m l hl ↦ ?_) _ hk
-  rw [Curve.toPowerSeries_nsmul, toPowerSeries_tautologicalCurve, PowerSeries.X_subst]
-  exact F.coeff_nsmulSeries_eq_sum_arakiCoeff hp hF hunit hl
+  refine (coeff_sum_verschiebungCurve_homothetyCurve_eq_coeff_sum (range n)
+    (fun j ↦ range (n - j)) (p ^ ·) (pow_ne_zero · hp.ne_zero) (p ^ ·) (pow_ne_zero · hp.ne_zero)
+    _ (fun _ ↦ F.arakiCoeff hp) (fun j ↦ p ^ (n - j)) (fun _ _ l hl ↦ ?_) _
+    fun j hj ↦ ?_).trans (by simp only [pow_add])
+  · rw [Curve.toPowerSeries_nsmul, toPowerSeries_tautologicalCurve, PowerSeries.X_subst]
+    exact F.coeff_nsmulSeries_eq_sum_arakiCoeff hp hF hunit hl
+  · rwa [← pow_add, Nat.sub_add_cancel (mem_range.mp hj).le]
 
 end Hom
 
@@ -250,8 +253,12 @@ theorem coeff_nsmul_mapCurve_eq_coeff_sum_mul_arakiCoeff (f : FormalGroupHom G F
     rw [Curve.toPowerSeries_nsmul, toPowerSeries_tautologicalCurve, PowerSeries.X_subst]
     exact G.coeff_nsmulSeries_eq_sum_arakiCoeff hp hG hunit (hi.trans_lt hk)
   rw [hpn, hexp]
-  exact coeff_sum_verschiebungCurve_homothetyCurve_eq_coeff_sum hp.ne_zero (fun _ ↦ γ)
-    (fun _ ↦ _) (fun _ _ _ hl ↦ hγ.coeff_eq_coeff_sum_pTypicalCoeff hF hp hunit hl) _ hk
+  refine (coeff_sum_verschiebungCurve_homothetyCurve_eq_coeff_sum (range n)
+    (fun j ↦ range (n - j)) (p ^ ·) (pow_ne_zero · hp.ne_zero) (p ^ ·) (pow_ne_zero · hp.ne_zero)
+    (fun _ ↦ γ) (fun _ ↦ γ.pTypicalCoeff hp.ne_zero) (fun j ↦ p ^ (n - j))
+    (fun _ _ _ hl ↦ hγ.coeff_eq_coeff_sum_pTypicalCoeff hF hp hunit hl) _
+    fun j hj ↦ ?_).trans (by simp only [pow_add])
+  rwa [← pow_add, Nat.sub_add_cancel (mem_range.mp hj).le]
 
 /-- **Ravenel's Theorem A2.2.6 for homomorphisms of `p`-typical laws.** Let `f : G → F` be a
 homomorphism of `p`-typical laws over a ring in which every prime `q ≠ p` is invertible, with
