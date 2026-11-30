@@ -29,7 +29,7 @@ underlying graph -- is `TauCeti.doubleEdgeCartanMatrix p q` after one simultaneo
 
 ## Main results
 
-* `Matrix.IsGeneralizedCartan.exists_equiv_forall_eq_doubleEdgeCartanMatrix_of_equiv_fin`: a
+* `Matrix.IsGeneralizedCartan.exists_equiv_forall_eq_doubleEdgeCartanMatrix_of_pathEquiv`: a
   path-shaped generalized Cartan matrix with one oriented double edge reindexes to a nonempty
   `TauCeti.doubleEdgeCartanMatrix p q`.
 * `TauCeti.IsFiniteType.exists_equiv_forall_eq_doubleEdgeCartanMatrix`: a preconnected finite-type
@@ -90,7 +90,7 @@ private lemma doubleEdgeCartanMatrix_apply_eq_path (p q n : ℕ) (hp : 0 < p) (h
     split_ifs <;> omega
 
 /-- Oriented core of
-`Matrix.IsGeneralizedCartan.exists_equiv_forall_eq_doubleEdgeCartanMatrix_of_equiv_fin` with fixed
+`Matrix.IsGeneralizedCartan.exists_equiv_forall_eq_doubleEdgeCartanMatrix_of_pathEquiv` with fixed
 split sizes `(k u : ℕ) + 1` and `n - ((k u : ℕ) + 1)`. -/
 private theorem exists_equiv_doubleEdgeCartanMatrix_of_succ
     (h : A.IsGeneralizedCartan) (k : B ≃ Fin n)
@@ -144,7 +144,7 @@ private theorem exists_equiv_doubleEdgeCartanMatrix_of_succ
 path numbering `k : B ≃ Fin n` of `TauCeti.diagramGraph A`, an oriented double edge `u -- v` with
 `A v u = -2`, and the assumption that every other off-diagonal nonzero entry is `-1`, `A`
 reindexes onto a nonempty `TauCeti.doubleEdgeCartanMatrix p q`. -/
-theorem _root_.Matrix.IsGeneralizedCartan.exists_equiv_forall_eq_doubleEdgeCartanMatrix_of_equiv_fin
+theorem _root_.Matrix.IsGeneralizedCartan.exists_equiv_forall_eq_doubleEdgeCartanMatrix_of_pathEquiv
     (h : A.IsGeneralizedCartan) (k : B ≃ Fin n)
     (hk : ∀ i j, (diagramGraph A).Adj i j ↔
       (k i : ℕ) + 1 = (k j : ℕ) ∨ (k j : ℕ) + 1 = (k i : ℕ))
@@ -193,7 +193,7 @@ private theorem IsFiniteType.exists_equiv_forall_eq_doubleEdgeCartanMatrix_of_si
     ∃ p q : ℕ, 0 < p ∧ 0 < q ∧ ∃ e : B ≃ Fin p ⊕ Fin q,
       ∀ i j, A i j = doubleEdgeCartanMatrix p q (e i) (e j) := by
   obtain ⟨iso⟩ := (h.isTree_diagramGraph hconn).nonempty_iso_pathGraph_of_degree_le_two hdeg
-  exact h.isGeneralizedCartan.exists_equiv_forall_eq_doubleEdgeCartanMatrix_of_equiv_fin
+  exact h.isGeneralizedCartan.exists_equiv_forall_eq_doubleEdgeCartanMatrix_of_pathEquiv
     iso.toEquiv iso.adj_iff_of_pathGraph hvu hsimple
 
 /-! ## A path carries at most one multiple edge -/

@@ -118,15 +118,11 @@ variable {B : Type*} {A : Matrix B B ℤ}
 `DecidableEq` instances making it satisfy Mathlib's `Matrix.IsFiniteCartan` (generalized Cartan
 matrix with positive integer symmetrizer making `diagonal d * A` positive definite).
 
-The `Fintype B` and `DecidableEq B` instances are bundled existentially inside the `Prop` rather
-than taken as instance arguments. Finiteness of `B` has to be asked for inside the predicate:
-`Matrix.PosDef` tests only finitely supported vectors, so without finiteness the condition would
-be strictly weaker than being a finite-type Cartan matrix, and the infinite path matrix on `ℕ`
-would satisfy it. Bundling `Fintype B` and `DecidableEq B` existentially inside `Prop` rather than
-requiring `[Fintype B] [DecidableEq B]` or `[Finite B]` as typeclass arguments lets consequences
-below such as `TauCeti.IsFiniteType.finite` and `TauCeti.IsFiniteType.submatrix` extract
-finiteness from the `IsFiniteType A` hypothesis instead of carrying instance arguments of their own.
-See `TauCeti.isFiniteType_iff` for the equivalent `Finite B ∧ A.IsGeneralizedCartan ∧ ℚ`-symmetrizer
+Bundling `Fintype B` and `DecidableEq B` existentially inside `Prop` rather than requiring
+`[Fintype B] [DecidableEq B]` or `[Finite B]` as typeclass arguments lets consequences below such
+as `TauCeti.IsFiniteType.finite` and `TauCeti.IsFiniteType.submatrix` extract finiteness from the
+`IsFiniteType A` hypothesis instead of carrying instance arguments of their own. See
+`TauCeti.isFiniteType_iff` for the equivalent `Finite B ∧ A.IsGeneralizedCartan ∧ ℚ`-symmetrizer
 view.
 
 For finite `B` the Cartan matrices of finite root systems are exactly the matrices of this kind, up
