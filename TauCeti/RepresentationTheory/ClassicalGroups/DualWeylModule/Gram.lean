@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.Compound
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
 
@@ -74,9 +75,9 @@ transpose adjoint: `G * S(g) = S(gᵀ)ᵀ * G`, for rectangular `g` too.
 * `TauCeti.DualWeylModule.weylKernel_eq_dotProduct_gramMatrix_mulVec` and
   `TauCeti.DualWeylModule.gramMatrix_eq_iff`: the Gram matrix expands the Weyl kernel, and is the
   only matrix that does over an infinite integral domain.
-* `TauCeti.DualWeylModule.isSymm_gramMatrix`, `TauCeti.DualWeylModule.gramMatrix_map` and
-  `TauCeti.DualWeylModule.posDef_gramMatrix`: the Gram matrix is symmetric, integral and positive
-  definite.
+* `TauCeti.DualWeylModule.gramMatrix_map` and `TauCeti.DualWeylModule.posDef_gramMatrix`: the
+  Gram matrix is integral and positive definite. It is symmetric by
+  `Matrix.isSymm_transpose_mul_self`.
 * `TauCeti.DualWeylModule.gramMatrix_mul_schurMatrix`: `G * S(g) = S(gᵀ)ᵀ * G`.
 
 ## References
@@ -220,12 +221,9 @@ theorem tensorEmbedding_eq_iff (hμ : μ.colLen 0 ≤ n)
       ∑ U, A S U • bideterminant R μ hμ (ssytFilling U) := by
   refine ⟨fun h S ↦ h ▸ bideterminant_filling_eq_sum hμ S, fun h ↦ ?_⟩
   ext S U
-  have h_sub : ∑ V, (tensorEmbedding R N μ S V - A S V) •
-      bideterminant R μ hμ (ssytFilling V) = 0 := by
-    simp only [sub_smul, Finset.sum_sub_distrib, ← bideterminant_filling_eq_sum hμ, ← h S,
-      sub_self]
-  exact sub_eq_zero.mp (Fintype.linearIndependent_iff.mp
-    (linearIndependent_bideterminant_ssytFilling R N μ hμ) _ h_sub U)
+  refine congrFun
+    ((linearIndependent_bideterminant_ssytFilling R N μ hμ).fintypeLinearCombination_injective ?_) U
+  simp only [Fintype.linearCombination_apply, ← bideterminant_filling_eq_sum hμ, ← h S]
 
 /-- **Base change.** The tensor embedding commutes with every homomorphism of commutative rings
 `φ : R → S`, applied entrywise. In particular its entries are integers: it is the image of the
@@ -304,20 +302,17 @@ theorem mvPolynomialMulLeft_bideterminant_filling (hμ : μ.colLen 0 ≤ n)
 theorem tensorEmbedding_mul_schurMatrix (g : Matrix (Fin N') (Fin N) R) :
     tensorEmbedding R N' μ * schurMatrix μ g = tensorCompound μ g * tensorEmbedding R N μ := by
   ext S V
-  have h_sub : ∑ W, ((tensorEmbedding R N' μ * schurMatrix μ g) S W -
-      (tensorCompound μ g * tensorEmbedding R N μ) S W) •
-        bideterminant R μ (le_refl (μ.colLen 0)) (ssytFilling W) = 0 := by
-    have h₁ := congrArg (mvPolynomialMulLeft g)
-      (bideterminant_filling_eq_sum (R := R) (le_refl (μ.colLen 0)) S)
-    rw [mvPolynomialMulLeft_bideterminant_filling, map_sum] at h₁
-    simp only [map_smul, mvPolynomialMulLeft_bideterminant μ le_rfl g,
-      bideterminant_filling_eq_sum le_rfl, Finset.smul_sum, smul_smul] at h₁
-    rw [Finset.sum_comm] at h₁
-    conv_rhs at h₁ => rw [Finset.sum_comm]
-    simp only [← Finset.sum_smul] at h₁
-    simp only [sub_smul, Finset.sum_sub_distrib, Matrix.mul_apply, h₁, sub_self]
-  exact sub_eq_zero.mp (Fintype.linearIndependent_iff.mp
-    (linearIndependent_bideterminant_ssytFilling R N μ le_rfl) _ h_sub V)
+  refine congrFun ((linearIndependent_bideterminant_ssytFilling R N μ
+    (le_refl (μ.colLen 0))).fintypeLinearCombination_injective ?_) V
+  have h₁ := congrArg (mvPolynomialMulLeft g)
+    (bideterminant_filling_eq_sum (R := R) (le_refl (μ.colLen 0)) S)
+  rw [mvPolynomialMulLeft_bideterminant_filling, map_sum] at h₁
+  simp only [map_smul, mvPolynomialMulLeft_bideterminant μ le_rfl g,
+    bideterminant_filling_eq_sum le_rfl, Finset.smul_sum, smul_smul] at h₁
+  rw [Finset.sum_comm] at h₁
+  conv_rhs at h₁ => rw [Finset.sum_comm]
+  simp only [← Finset.sum_smul] at h₁
+  simp only [Fintype.linearCombination_apply, Matrix.mul_apply, h₁]
 
 /-! ### The Weyl kernel -/
 
@@ -349,11 +344,12 @@ theorem weylKernel_eq_sum (hμ : μ.colLen 0 ≤ n) (x y : Matrix (Fin N) (Fin n
           (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det *
         (y.submatrix (ofFinEmbEquiv.symm T)
           (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det := by
-    rw [submatrix_mul _ _ _ id _ Function.bijective_id,
-      det_mul_eq_sum_det_submatrix_mul_det_submatrix]
-    refine Finset.sum_congr rfl fun T _ ↦ ?_
-    rw [submatrix_submatrix, submatrix_submatrix, Function.comp_id, Function.id_comp, mul_comm,
-      ← det_transpose (yᵀ.submatrix _ _), transpose_submatrix, transpose_transpose]
+    rw [submatrix_mul _ _ _ id _ Function.bijective_id]
+    refine (TauCeti.det_mul_transpose_eq_sum_plucker_mul (yᵀ.submatrix _ id).row
+      (x.submatrix id _)ᵀ.row).trans (Finset.sum_congr rfl fun T _ ↦ ?_)
+    rw [TauCeti.plucker_apply, TauCeti.plucker_apply, mul_comm, ← det_transpose (x.submatrix _ _),
+      ← det_transpose (y.submatrix _ _)]
+    rfl
   simp only [weylKernel_def, hj, prod_univ_sum, Fintype.piFinset_univ,
     eval_bideterminant_filling, prod_mul_distrib]
 
@@ -368,10 +364,6 @@ noncomputable def gramMatrix : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R :=
 
 theorem gramMatrix_def : gramMatrix R N μ = (tensorEmbedding R N μ)ᵀ * tensorEmbedding R N μ :=
   (rfl)
-
-/-- The Gram matrix is symmetric. -/
-theorem isSymm_gramMatrix : (gramMatrix R N μ).IsSymm := by
-  rw [IsSymm, gramMatrix_def, transpose_mul, transpose_transpose]
 
 /-- **Base change.** The Gram matrix commutes with every homomorphism of commutative rings
 `φ : R → S`, applied entrywise. In particular its entries are integers: it is the image of the

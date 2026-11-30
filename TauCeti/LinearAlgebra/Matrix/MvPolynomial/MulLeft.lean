@@ -10,7 +10,7 @@ public import Mathlib.Order.Hom.PowersetCard
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 
-import TauCeti.LinearAlgebra.Matrix.Compound
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 
 /-!
 # Substituting `z * X` for a rectangular generic matrix
@@ -145,9 +145,11 @@ theorem mvPolynomialMulLeft_mvPolynomialMinor_eq_sum {R : Type*} [CommRing R] [L
       ∑ T : Set.powersetCard m r, C (g.submatrix row (Set.powersetCard.ofFinEmbEquiv.symm T)).det *
         mvPolynomialMinor R (Set.powersetCard.ofFinEmbEquiv.symm T) col := by
   rw [mvPolynomialMulLeft_def, aeval_mvPolynomialMinor,
-    submatrix_mul _ _ _ id _ Function.bijective_id, det_mul_eq_sum_det_submatrix_mul_det_submatrix]
-  refine Finset.sum_congr rfl fun T _ ↦ ?_
-  rw [RingHom.map_det, mvPolynomialMinor_eq_det_submatrix]
+    submatrix_mul _ _ _ id _ Function.bijective_id]
+  refine (TauCeti.det_mul_transpose_eq_sum_plucker_mul (((g.map C).submatrix row id).row)
+    (((mvPolynomialX m n R).submatrix id col)ᵀ.row)).trans (Finset.sum_congr rfl fun T _ ↦ ?_)
+  rw [TauCeti.plucker_apply, TauCeti.plucker_apply, RingHom.map_det,
+    mvPolynomialMinor_eq_det_submatrix, ← det_transpose (Matrix.submatrix _ _ col)]
   rfl
 
 end Matrix

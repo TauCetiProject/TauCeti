@@ -49,9 +49,6 @@ finite free module `F`, `LinearMap.det φ` multiplies `⋀[R]^r F` into
   the exterior-power bases.
 * `Matrix.compound_mul`: the Cauchy–Binet formula
   `(A * B).compound r = A.compound r * B.compound r`.
-* `Matrix.det_mul_eq_sum_det_submatrix_mul_det_submatrix`: the Cauchy–Binet formula for
-  `det (A * B)` with `A : Matrix (Fin r) κ R` and `B : Matrix κ (Fin r) R`, as a sum over the
-  `r`-subsets of `κ`.
 * `Matrix.compound_zero`, `Matrix.compound_one`, `Matrix.compound_diagonal`,
   `Matrix.compound_zero_right`, `Matrix.compound_ofSingleton`, `Matrix.compound_two_eq_pairMinor`,
   `Matrix.compound_card`: the zero, unit, and diagonal rules and the cases `r = 0, 1, 2, #ι`.
@@ -177,23 +174,6 @@ theorem compound_mul [Fintype κ] (A : Matrix ι κ R) (B : Matrix κ ν R) (r :
     simp [y]
   rw [compound_apply, hAB, TauCeti.det_mul_transpose_eq_sum_plucker_mul, Matrix.mul_apply]
   exact Finset.sum_congr rfl fun T _ ↦ by rw [hx, hy]
-
-/-- **The Cauchy–Binet formula** for a square product of rectangular matrices: for
-`A : Matrix (Fin r) κ R` and `B : Matrix κ (Fin r) R`, the determinant of `A * B` is the sum, over
-the `r`-subsets `T` of `κ`, of the minor of `A` on the columns `T` times the minor of `B` on the
-rows `T`, both listed in increasing order. -/
-theorem det_mul_eq_sum_det_submatrix_mul_det_submatrix [Fintype κ] {r : ℕ}
-    (A : Matrix (Fin r) κ R) (B : Matrix κ (Fin r) R) :
-    (A * B).det = ∑ T : Set.powersetCard κ r,
-      (A.submatrix id (ofFinEmbEquiv.symm T)).det *
-        (B.submatrix (ofFinEmbEquiv.symm T) id).det := by
-  have h := TauCeti.det_mul_transpose_eq_sum_plucker_mul (fun i k ↦ A i k) (fun i k ↦ B k i)
-  have hAB : Matrix.of (fun i k ↦ A i k) * (Matrix.of fun i k ↦ B k i)ᵀ = A * B := rfl
-  rw [hAB] at h
-  rw [h]
-  refine Finset.sum_congr rfl fun T _ ↦ ?_
-  rw [TauCeti.plucker_apply, TauCeti.plucker_apply, ← det_transpose (B.submatrix _ id)]
-  rfl
 
 /-- For `r ≠ 0`, the `r`-th compound of the zero matrix is `0`. -/
 @[simp]
