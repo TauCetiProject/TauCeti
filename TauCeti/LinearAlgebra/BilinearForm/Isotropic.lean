@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.BilinearForm.LagrangianBasis
 import Mathlib.LinearAlgebra.Basis.Prod
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.WittExtension
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
 /-!
 # Isotropic subspaces of an alternating form and the transitivity of its isometries
@@ -160,9 +159,7 @@ theorem IsAlt.exists_isometryEquiv_map_eq (hB : B.IsAlt) (hnd : B.Nondegenerate)
   let f := LinearEquiv.ofFinrankEq U₁ U₂ h
   obtain ⟨g, hg⟩ := hB.exists_isometryEquiv_extend hnd hB hnd rfl (U₂.subtype ∘ₗ f.toLinearMap)
     (U₂.injective_subtype.comp f.injective) fun x y => by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply,
-        Submodule.subtype_apply, LinearEquiv.coe_coe,
-        mem_orthogonal_iff.1 (h₂ (f y).property) _ (f x).property,
+      simp [mem_orthogonal_iff.1 (h₂ (f y).property) _ (f x).property,
         mem_orthogonal_iff.1 (h₁ y.property) _ x.property]
   refine ⟨g, le_antisymm ?_ fun y hy => ⟨f.symm ⟨y, hy⟩, (f.symm ⟨y, hy⟩).property, ?_⟩⟩
   · rintro _ ⟨x, hx, rfl⟩

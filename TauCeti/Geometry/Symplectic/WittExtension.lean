@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 import Mathlib.Tactic.FinCases
-import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.WittExtension
 
 /-!
@@ -24,7 +23,8 @@ case `S = 0` is the linear Darboux theorem, that any two symplectic vector space
 dimension are symplectomorphic (`TauCeti.SymplecticForm.exists_isSymplectomorphism`).
 
 This is the real case of `LinearMap.BilinForm.IsAlt.exists_isometryEquiv_extend`, Witt's extension
-theorem for nondegenerate alternating forms over an arbitrary field, where the proof is.
+theorem for nondegenerate alternating forms over an arbitrary field, from which the results here
+are derived.
 
 ## Main results
 

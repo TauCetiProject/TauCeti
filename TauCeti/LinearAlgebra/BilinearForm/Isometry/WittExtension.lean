@@ -29,11 +29,13 @@ isometrically. Such a pair exists for a suitable `v`:
   of `B₂` gives a `v'` with the prescribed pairings, and adding a vector of the orthogonal
   complement of `T` outside `T` keeps those pairings and, if needed, moves `v'` out of `T`;
 * otherwise `T ≠ W` by dimension, so the orthogonal complement of `T` contains some nonzero
-  `f s₀ ∈ T`. Pick `v ∉ S` with `B₁ s₀ v ≠ 0`. Then `v' ∈ T` is impossible, since
+  `f s₀ ∈ T`. Pick `v ∉ S` with `B₁ s₀ v ≠ 0`, which exists since `V` is not the union of the
+  proper subspaces `S` and `ker (B₁ s₀)`. Then `v' ∈ T` is impossible, since
   `B₂ (f s₀) v' = B₁ s₀ v` is nonzero while `f s₀` is orthogonal to `T`.
 
-The real symplectic case is `TauCeti.SymplecticForm.exists_isSymplectomorphism_extend`; the
-argument here generalizes the Tau Ceti proof of that case from the real field to an arbitrary one.
+The real symplectic case, `TauCeti.SymplecticForm.exists_isSymplectomorphism_extend`, is derived
+from this theorem. The one-vector-at-a-time extension follows Tau Ceti's original real-field proof
+of that case.
 
 ## Main results
 
@@ -60,8 +62,8 @@ section PartialIsometry
 variable (g : V →ₗ.[K] W)
 
 /-- An injective partial map whose domain is not everything, between spaces of the same finite
-dimension with nondegenerate forms, admits a vector `v` outside the domain `S` and a vector `v'`
-outside the image `T` with `B₂ (g s) v' = B₁ s v` for all `s ∈ S`. -/
+dimension with nondegenerate forms, the second one reflexive, admits a vector `v` outside the
+domain `S` and a vector `v'` outside the image `T` with `B₂ (g s) v' = B₁ s v` for all `s ∈ S`. -/
 private lemma IsRefl.exists_extension_pair [FiniteDimensional K V] (hn₁ : B₁.Nondegenerate)
     (hB₂ : B₂.IsRefl) (hn₂ : B₂.Nondegenerate) (hdim : finrank K V = finrank K W)
     (hinj : Function.Injective g) (htop : g.domain ≠ ⊤) :
@@ -81,36 +83,32 @@ private lemma IsRefl.exists_extension_pair [FiniteDimensional K V] (hn₁ : B₁
     have hST : finrank K g.domain = finrank K T := (LinearEquiv.ofInjective g.toFun hinj).finrank_eq
     have hlt := Submodule.finrank_lt htop
     have hTo := B₂.finrank_orthogonal hn₂ T
-    obtain ⟨t₀, ht₀, ht₀0⟩ := (B₂.orthogonal T).exists_mem_ne_zero_of_ne_bot fun h => by
-      rw [h, finrank_bot] at hTo
-      have := T.finrank_le
-      omega
+    obtain ⟨t₀, ht₀, ht₀0⟩ := (B₂.orthogonal T).exists_mem_ne_zero_of_ne_bot
+      (Submodule.one_le_finrank_iff.1 (by omega))
     obtain ⟨s₀, rfl⟩ := hT ht₀
     have hs₀ : s₀ ≠ 0 := by rintro rfl; exact ht₀0 (map_zero _)
-    obtain ⟨v₁, hv₁⟩ : ∃ v₁, B₁ s₀ v₁ ≠ 0 := by
-      by_contra! h
-      exact hs₀ (Subtype.ext (hn₁.1 _ h))
-    -- A vector `v ∉ S` with `B₁ s₀ v ≠ 0`: one of `v₁`, `v₂`, `v₁ + v₂`.
+    -- `V` is not the union of the proper subspaces `S` and `ker (B₁ s₀)`.
     obtain ⟨v, hv, hvs₀⟩ : ∃ v ∉ g.domain, B₁ s₀ v ≠ 0 := by
-      by_cases h₁ : v₁ ∈ g.domain
-      · by_cases h₂ : B₁ s₀ v₂ = 0
-        · refine ⟨v₁ + v₂, fun h => hv₂ ?_, by simpa [h₂] using hv₁⟩
-          simpa using sub_mem h h₁
-        · exact ⟨v₂, hv₂, h₂⟩
-      · exact ⟨v₁, h₁, hv₁⟩
+      by_contra! h
+      obtain h' | h' := (AddSubgroupClass.subset_union (H := (⊤ : Submodule K V))
+        (K := g.domain) (L := LinearMap.ker (B₁ s₀))).1 fun v _ => by
+          by_cases hv : v ∈ g.domain <;> simp [hv, h]
+      · exact htop (top_le_iff.1 h')
+      · exact hs₀ (Subtype.ext (hn₁.1 _ fun v => h' Submodule.mem_top))
+    have hs₀T (s : g.domain) : B₂ (g s₀) (g s) = 0 := by
+      simpa using hB₂ _ _ (mem_orthogonal_iff.1 ht₀ _ (LinearMap.mem_range_self g.toFun s))
     obtain ⟨v', hv'⟩ := hpair v
     refine ⟨v, hv, v', ?_, hv'⟩
     rintro ⟨s', rfl⟩
-    exact hvs₀ ((hv' s₀).symm.trans
-      (hB₂ _ _ (mem_orthogonal_iff.1 ht₀ _ (LinearMap.mem_range_self g.toFun s'))))
+    exact hvs₀ (by simpa [hs₀T] using (hv' s₀).symm)
   · -- Shift a solution by a vector `u` of the orthogonal complement of `T` outside `T`.
     obtain ⟨u, hu, huT⟩ := IsConcreteLE.not_le_iff_exists.1 hT
     obtain ⟨v', hv'⟩ := hpair v₂
     by_cases hv'T : v' ∈ T
-    · refine ⟨v₂, hv₂, v' + u, fun h => huT (by simpa using sub_mem h hv'T), fun s => ?_⟩
-      rw [map_add, show B₂ (g s) u = 0 from
-        mem_orthogonal_iff.1 hu _ (LinearMap.mem_range_self g.toFun s), add_zero]
-      exact hv' s
+    · have huT' (s : g.domain) : B₂ (g s) u = 0 := by
+        simpa using mem_orthogonal_iff.1 hu _ (LinearMap.mem_range_self g.toFun s)
+      exact ⟨v₂, hv₂, v' + u, fun h => huT (by simpa using sub_mem h hv'T),
+        fun s => by simp [hv', huT']⟩
     · exact ⟨v₂, hv₂, v', hv'T, hv'⟩
 
 /-- Extending a form-preserving partial map by `v ↦ v'`, where `v'` has the pairings with the
@@ -122,14 +120,10 @@ private lemma IsAlt.supSpanSingleton_isometry (hB₁ : B₁.IsAlt) (hB₂ : B₂
     B₂ (g.supSpanSingleton v v' hv x) (g.supSpanSingleton v v' hv y) = B₁ x y := by
   obtain ⟨s, c, hx, hgx⟩ := LinearPMap.exists_eq_add_smul_supSpanSingleton g v' hv x
   obtain ⟨t, d, hy, hgy⟩ := LinearPMap.exists_eq_add_smul_supSpanSingleton g v' hv y
-  simp only [RingHom.id_apply] at hgx hgy
-  rw [hgx, hgy, hx, hy]
-  have h₁ := hpair s
   have h₂ : B₂ v' (g t) = B₁ v t := by rw [← hB₂.neg_eq, hpair t, hB₁.neg_eq]
-  have h₃ := hiso s t
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-    hB₁.self_eq_zero, hB₂.self_eq_zero] at h₁ h₂ h₃ ⊢
-  rw [h₁, h₂, h₃]
+  rw [hgx, hgy, hx, hy]
+  simp only [RingHom.id_apply, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
+    smul_eq_mul, hB₁.self_eq_zero, hB₂.self_eq_zero, hpair, h₂, hiso]
 
 end PartialIsometry
 
@@ -150,9 +144,7 @@ private theorem IsAlt.exists_extend_aux [FiniteDimensional K V] [FiniteDimension
     have hG : Function.Injective (g.toFun ∘ₗ (LinearEquiv.ofTop g.domain htop).symm.toLinearMap) :=
       hinj.comp (LinearEquiv.injective _)
     have he : ∀ x : g.domain, LinearMap.linearEquivOfInjective _ hG hdim x = g x := fun x => by
-      rw [LinearMap.linearEquivOfInjective_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-        ← LinearEquiv.ofTop_apply g.domain (h := htop) x, LinearEquiv.symm_apply_apply,
-        LinearPMap.toFun_eq_coe]
+      simp [LinearEquiv.ofTop_symm_apply]
     have hmem : ∀ x : V, x ∈ g.domain := fun x => htop ▸ Submodule.mem_top
     refine ⟨_, fun x y => ?_, he⟩
     rw [he ⟨x, hmem x⟩, he ⟨y, hmem y⟩, hiso]
