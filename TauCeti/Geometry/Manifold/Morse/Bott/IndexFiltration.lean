@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Int.Interval
 public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
 
 /-!
@@ -76,13 +77,6 @@ the components of rank at most `q`, in the cohomological indexing of
 noncomputable abbrev indexSpectralSequence :=
   B.spectralSequence (fun C ↦ (B.rank C : ℝ)) (B.pushforward_eq_zero_of_natCast_rank_le hrank)
     hboundary hpushforward (a := fun q : ℤ ↦ (q : ℝ)) Int.cast_mono
-
-/-- A natural number lies in the band `Ioc q (q + 1)` of the index filtration exactly when it
-is `q + 1`. -/
-theorem natCast_mem_Ioc_intCast_iff (m : ℕ) (q : ℤ) :
-    (m : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ) ↔ (m : ℤ) = q + 1 := by
-  rw [mem_Ioc, show (m : ℝ) = ((m : ℤ) : ℝ) by norm_cast, Int.cast_lt, Int.cast_le]
-  lia
 
 /-- Two components in the same band `Ioc q (q + 1)` of the index filtration have the same
 negative-normal rank. -/
