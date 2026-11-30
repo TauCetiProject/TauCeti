@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Rademacher
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
+import TauCeti.MeasureTheory.Integral.FiberCardinality
 import TauCeti.Topology.Algebra.InfiniteSum.Extend
 
 /-!
@@ -108,9 +109,7 @@ private lemma aemeasurable_and_lintegral_tsum_fiber {w : V → ℝ≥0∞}
   have hp (n : ℕ) := patch_area_formula hEm (hgExt n).1 (hgExt n).2 (hBm n) (hbi n).1 (hbi n).2
     (hsubE n) hw.measurable_mk
   have hunion (y : W) : (∑' x : ↥((⋃ n, f n '' B n) ∩ g ⁻¹' {y}), w' x) = ∑' n, ∑' x : ↥((f n '' B
-    n) ∩ g ⁻¹' {y}), w' x := by
-    rw [iUnion_inter, _root_.tsum_iUnion]
-    exact fun _ _ _ _ hij => (hdisj hij).mono inter_subset_left inter_subset_left
+    n) ∩ g ⁻¹' {y}), w' x := tsum_fiber_iUnion g w' (fun n ↦ f n '' B n) hdisj y
   have hcov_w := hg.tsum_fiber_congr_ae_set (iUnion_subset hsubE) Subset.rfl hcover_ae w'
   refine ⟨((AEMeasurable.tsum fun n => (hp n).1).congr (hcov_w.mono fun y hy => (hunion
     y).symm.trans hy)).congr hw_ae.symm, ?_⟩
