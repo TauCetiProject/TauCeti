@@ -67,11 +67,13 @@ theorem graphPlaqueCoord_zero (hφ : φ 0 = 0) :
     graphPlaqueCoord I c x e φ 0 = extChartAt I c x := by
   rw [graphPlaqueCoord_apply, hφ, Prod.mk_zero_zero, map_zero, add_zero]
 
-/-- A graph through zero parametrizes a plaque through its chosen center in the chart. -/
-theorem graphPlaque_zero (hx : x ∈ (extChartAt I c).source) (hφ : φ 0 = 0) :
+/-- A graph through zero parametrizes a plaque through its chosen center in the chart. The
+source hypothesis is stated for `chartAt`, the simp normal form of the extended chart source. -/
+@[simp]
+theorem graphPlaque_zero (hx : x ∈ (chartAt H c).source) (hφ : φ 0 = 0) :
     graphPlaque I c x e φ 0 = x := by
   rw [graphPlaque_apply, graphPlaqueCoord_zero hφ]
-  exact (extChartAt I c).left_inv hx
+  exact (extChartAt I c).left_inv (by rwa [extChartAt_source])
 
 /-- The coordinate graph is continuous where its second coordinate is. -/
 theorem continuousOn_graphPlaqueCoord (hφ : ContinuousOn φ D) :
