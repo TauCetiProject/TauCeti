@@ -171,7 +171,13 @@ theorem isQuadratic_iff_eq_one_or_eq_quadraticChar (ψ : DirichletCharacter R p)
     · exact quadraticChar_isQuadratic _ |>.comp _
 
 /-- For an odd prime `p`, the Legendre character with values in a nontrivial ring `R` of
-characteristic other than `2`, lifted to any nonzero multiple `N` of `p`, has conductor `p`. -/
+characteristic other than `2`, lifted to any nonzero multiple `N` of `p`, has conductor `p`.
+
+At level `p` itself, take `h := dvd_refl p` and simplify with `DirichletCharacter.changeLevel_self`.
+A hypothesis `(-1 : R) ≠ 1` supplies `Nontrivial R` via `nontrivial_of_ne` and then
+`ringChar R ≠ 2` via `neg_one_eq_one_iff`. Over `ℤ`, this primitivity is used by Bennett and
+Siksek, *A conjecture of Erdős, supersingular primes and short character sums* (2020),
+in the proof of Proposition 6.1 (p. 372). -/
 theorem conductor_changeLevel_quadraticChar [Nontrivial R] (hR : ringChar R ≠ 2) (hp2 : p ≠ 2)
     {N : ℕ} [NeZero N] (h : p ∣ N) :
     (changeLevel h ((quadraticChar (ZMod p)).ringHomComp (Int.castRingHom R))).conductor = p := by
