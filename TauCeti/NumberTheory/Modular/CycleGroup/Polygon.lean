@@ -35,11 +35,15 @@ centres `(n.take k).sum` and `(n.take (k + 1)).sum` is `n[k]`.
 
 ## Main declarations
 
-* `TauCeti.ModularGroup.cyclePolygon n`: the Ford polygon, with `mem_cyclePolygon` and
-  `one_le_normSq_sub_of_mem_cyclePolygon` (every prefix centre, in any position).
+* `TauCeti.ModularGroup.cyclePolygon n`: the Ford polygon, with `mem_cyclePolygon`,
+  `normSq_coe_sub_natCast`, and `one_le_normSq_sub_of_mem_cyclePolygon` (every prefix centre, in
+  any position).
 * `TauCeti.ModularGroup.isClosed_cyclePolygon`, `measurableSet_cyclePolygon` and
   `geodesicSegment_subset_cyclePolygon`: the polygon is closed, measurable and hyperbolically
   convex.
+* `TauCeti.ModularGroup.cyclePolygonOpen`, `isOpen_cyclePolygonOpen`,
+  `volume_cyclePolygon_sdiff_cyclePolygonOpen` and `cyclePolygon_ae_eq_cyclePolygonOpen`: the
+  open interior of the Ford polygon and its null frontier.
 * `TauCeti.ModularGroup.disjoint_setOf_normSq_sub_take_sum_le_one`: for digits at least `2`,
   distinct centres are at least `2` apart (`List.sum_take_add_le_sum_take`), so their closed unit
   discs are disjoint in `ℍ`.
@@ -80,7 +84,7 @@ def cyclePolygon (n : List ℕ) : Set ℍ :=
 variable {n : List ℕ} {z : ℍ}
 
 /-- The squared Euclidean distance from `z` to a natural-number centre `N`, in coordinates. -/
-private theorem normSq_coe_sub_natCast (z : ℍ) (N : ℕ) :
+theorem normSq_coe_sub_natCast (z : ℍ) (N : ℕ) :
     Complex.normSq ((z : ℂ) - N) = (z.re - N) ^ 2 + z.im ^ 2 := by
   rw [← Complex.ofReal_natCast, Complex.normSq_sub_ofReal, coe_re, coe_im]
 
@@ -273,5 +277,72 @@ theorem volume_cyclePolygon_eq_top (h : ∃ a ∈ n, 2 < a) : volume (cyclePolyg
     _ = volume {z : ℍ | z.re ∈ cycleFreeInterval n k ∧ ε < z.im} := by
         rw [UpperHalfPlane.volume_setOf_re_mem_and_lt_im _ hε, volume_cycleFreeInterval hk]
     _ ≤ volume (cyclePolygon n) := measure_mono hsub
+
+/-! ### The open Ford polygon and its null frontier -/
+
+section OpenPolygon
+
+/-- The open interior of the Ford polygon `cyclePolygon n`: the open strip `0 < Re z < m` outside
+the closed unit discs about all prefix sums `N_k`, `0 ≤ k ≤ ℓ`. -/
+def cyclePolygonOpen (n : List ℕ) : Set ℍ :=
+  {z | 0 < z.re ∧ z.re < (n.sum : ℝ) ∧
+    ∀ k ≤ n.length, 1 < Complex.normSq ((z : ℂ) - ((n.take k).sum : ℂ))}
+
+/-- Membership in the open interior `cyclePolygonOpen n`. -/
+@[simp]
+theorem mem_cyclePolygonOpen {n : List ℕ} {z : ℍ} :
+    z ∈ cyclePolygonOpen n ↔ 0 < z.re ∧ z.re < (n.sum : ℝ) ∧
+      ∀ k ≤ n.length, 1 < Complex.normSq ((z : ℂ) - ((n.take k).sum : ℂ)) :=
+  Iff.rfl
+
+/-- The open Ford polygon `cyclePolygonOpen n` is contained in `cyclePolygon n`. -/
+theorem cyclePolygonOpen_subset_cyclePolygon (n : List ℕ) :
+    cyclePolygonOpen n ⊆ cyclePolygon n := by
+  intro z hz
+  rw [mem_cyclePolygonOpen] at hz
+  exact mem_cyclePolygon.mpr ⟨hz.1.le, hz.2.1.le, fun k hk ↦ (hz.2.2 k hk).le⟩
+
+/-- The open Ford polygon `cyclePolygonOpen n` is open in `ℍ`. -/
+theorem isOpen_cyclePolygonOpen (n : List ℕ) : IsOpen (cyclePolygonOpen n) := by
+  have hN (k : ℕ) : Continuous fun z : ℍ ↦ Complex.normSq ((z : ℂ) - ((n.take k).sum : ℂ)) :=
+    Complex.continuous_normSq.comp (continuous_coe.sub continuous_const)
+  have h : cyclePolygonOpen n = {z : ℍ | 0 < z.re} ∩ {z : ℍ | z.re < (n.sum : ℝ)} ∩
+      ⋂ k ∈ Finset.range (n.length + 1),
+        {z : ℍ | 1 < Complex.normSq ((z : ℂ) - ((n.take k).sum : ℂ))} := by
+    ext z
+    simp [cyclePolygonOpen, and_assoc]
+  rw [h]
+  exact ((isOpen_lt continuous_const continuous_re).inter
+    (isOpen_lt continuous_re continuous_const)).inter
+      (isOpen_biInter_finset fun k _ ↦ isOpen_lt continuous_const (hN k))
+
+/-- The frontier `cyclePolygon n \ cyclePolygonOpen n` has hyperbolic measure zero. -/
+theorem volume_cyclePolygon_sdiff_cyclePolygonOpen (n : List ℕ) :
+    (volume : Measure ℍ) (cyclePolygon n \ cyclePolygonOpen n) = 0 := by
+  refine measure_mono_null (t := {z : ℍ | z.re = 0} ∪ {z : ℍ | z.re = n.sum} ∪
+      ⋃ k ∈ Finset.range (n.length + 1),
+        {z : ℍ | Complex.normSq ((z : ℂ) - ((n.take k).sum : ℂ)) = 1}) (fun z ⟨hz, hzo⟩ ↦ ?_) ?_
+  · rw [mem_cyclePolygon] at hz
+    rw [mem_cyclePolygonOpen] at hzo
+    simp only [mem_union, mem_iUnion, Finset.mem_range, mem_ofPred_eq, exists_prop]
+    by_cases h0 : z.re = 0
+    · exact Or.inl (Or.inl h0)
+    by_cases hm : z.re = n.sum
+    · exact Or.inl (Or.inr hm)
+    push Not at hzo
+    obtain ⟨k, hk, hle⟩ := hzo (lt_of_le_of_ne hz.1 (Ne.symm h0)) (lt_of_le_of_ne hz.2.1 hm)
+    exact Or.inr ⟨k, Nat.lt_succ_of_le hk, le_antisymm hle (hz.2.2 k hk)⟩
+  · refine measure_union_null (measure_union_null (UpperHalfPlane.volume_setOf_re_eq 0)
+      (UpperHalfPlane.volume_setOf_re_eq _)) ?_
+    exact (measure_biUnion_null_iff (Finset.countable_toSet _)).2 fun k _ ↦
+      UpperHalfPlane.volume_setOf_normSq_sub_eq _ 1
+
+/-- `cyclePolygon n` is almost everywhere equal to its open interior `cyclePolygonOpen n`. -/
+theorem cyclePolygon_ae_eq_cyclePolygonOpen (n : List ℕ) :
+    (cyclePolygon n : Set ℍ) =ᶠ[ae (volume : Measure ℍ)] cyclePolygonOpen n :=
+  ae_eq_set.mpr ⟨volume_cyclePolygon_sdiff_cyclePolygonOpen n,
+    by rw [sdiff_eq_empty.mpr (cyclePolygonOpen_subset_cyclePolygon n), measure_empty]⟩
+
+end OpenPolygon
 
 end TauCeti.ModularGroup

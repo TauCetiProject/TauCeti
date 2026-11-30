@@ -59,6 +59,8 @@ the elliptic points `i` and `ρ`.
 * `ModularGroup.ae_exists_smul_mem_fdo`: almost every `SL(2, ℤ)`-orbit on `ℍ` meets `𝒟ᵒ`.
 * `ModularGroup.isFundamentalDomain_fdo`: `𝒟ᵒ` is a fundamental domain for `PSL(2, ℤ)` acting
   on `ℍ` with the invariant measure.
+* `ModularGroup.exists_max_im_of_subgroup`: every subgroup `H ≤ PSL(2, ℤ)` has an element
+  maximizing `(g • z).im` on the `H`-orbit of `z`.
 * `ModularGroup.isFundamentalDomain_iUnion_out_inv_smul_fdo`: the coset tiling of `𝒟ᵒ` is a
   fundamental domain for any subgroup of `PSL(2, ℤ)`.
 * `ModularGroup.isFundamentalDomain_iUnion_out_inv_smul_fdo_withCenter`: the same tiling indexed
@@ -157,24 +159,6 @@ theorem volume_fd_lt_top : (volume : Measure ℍ) fd < ⊤ := by
         setLIntegral_im_eq_prod (fun y ↦ ENNReal.ofReal (y ^ (-2 : ℤ))) T
     _ < ⊤ := strip_lintegral_lt_top (by positivity)
 
-private theorem volume_complex_normSq_eq (c : ℝ) :
-    volume {z : ℂ | Complex.normSq z = c} = 0 := by
-  rcases le_or_gt 0 c with hc | hc
-  · have h_eq : {z : ℂ | Complex.normSq z = c} = Metric.sphere (0 : ℂ) (Real.sqrt c) := by
-      ext z
-      simp only [mem_ofPred_eq, Complex.normSq_eq_norm_sq, mem_sphere_zero_iff_norm]
-      constructor
-      · intro h
-        rw [← h, Real.sqrt_sq (norm_nonneg z)]
-      · intro h
-        rw [h, Real.sq_sqrt hc]
-    rw [h_eq]
-    exact Measure.addHaar_sphere volume 0 _
-  · have h_empty : {z : ℂ | Complex.normSq z = c} = ∅ :=
-      eq_empty_iff_forall_notMem.mpr fun z hz ↦ not_le.mpr hc (hz ▸ Complex.normSq_nonneg z)
-    rw [h_empty]
-    exact measure_empty
-
 /-- **The frontier of the standard fundamental domain has zero invariant measure.**
 
 `frontier 𝒟 = 𝒟 \ 𝒟ᵒ ⊆ {normSq = 1} ∪ {Re = 1/2} ∪ {Re = −1/2}`, each of which has
@@ -183,7 +167,8 @@ theorem volume_frontier_fd : (volume : Measure ℍ) (frontier (fd : Set ℍ)) = 
   rw [frontier, isClosed_fd.closure_eq, ← fdo_eq_interior_fd]
   apply measure_mono_null _ (volume_preimage_coe_null
     (measure_union_null
-      (measure_union_null (volume_complex_normSq_eq 1) (Complex.volume_setOf_re_eq (1/2)))
+      (measure_union_null (by simpa using Complex.volume_setOf_normSq_sub_eq 0 1)
+        (Complex.volume_setOf_re_eq (1/2)))
       (Complex.volume_setOf_re_eq (-1/2))))
   intro τ ⟨hfd, hfdo⟩
   simp only [fd, fdo, mem_ofPred_eq, not_and, not_lt] at hfd hfdo
@@ -276,6 +261,30 @@ theorem isFundamentalDomain_fdo :
     refine Disjoint.aedisjoint (Disjoint.symm ?_)
     simpa using disjoint_smul_fdo (γ := 1) (δ := γ) (by simpa using fun h ↦ hne (Or.inl h))
       (by simpa using fun h ↦ hne (Or.inr h))
+
+/-- Every subgroup `H ≤ PSL(2, ℤ)` has an element maximizing `(g • z).im` on the `H`-orbit of
+`z`, by properness of `|cz + d|²` on `Fin 2 → ℤ`. -/
+theorem exists_max_im_of_subgroup (H : Subgroup PSL(2, ℤ)) (z : ℍ) :
+    ∃ g ∈ H, ∀ g' ∈ H, (g' • z).im ≤ (g • z).im := by
+  let s : Set (Fin 2 → ℤ) := {cd | ∃ γ : SL(2, ℤ), (γ : PSL(2, ℤ)) ∈ H ∧ γ 1 = cd}
+  have hs : s.Nonempty := ⟨![0, 1], 1, H.one_mem, by ext i; fin_cases i <;> rfl⟩
+  obtain ⟨cd, ⟨γ₀, hγ₀, rfl⟩, hmin⟩ :=
+    Filter.Tendsto.exists_within_forall_le hs (_root_.ModularGroup.tendsto_normSq_coprime_pair z)
+  refine ⟨γ₀, hγ₀, fun g' hg' ↦ ?_⟩
+  refine QuotientGroup.induction_on g' (fun γ hγ ↦ ?_) hg'
+  have hdenom (δ : SL(2, ℤ)) :
+      Complex.normSq (UpperHalfPlane.denom δ z) =
+        Complex.normSq ((δ 1 0 : ℂ) * z + δ 1 1) := by
+    rw [_root_.ModularGroup.denom_apply]
+  have hle : Complex.normSq ((γ₀ 1 0 : ℂ) * z + γ₀ 1 1) ≤
+      Complex.normSq ((γ 1 0 : ℂ) * z + γ 1 1) := by
+    simpa using hmin (γ 1) ⟨γ, hγ, rfl⟩
+  rw [pslMk_smul, pslMk_smul, _root_.ModularGroup.im_smul_eq_div_normSq,
+    _root_.ModularGroup.im_smul_eq_div_normSq, div_le_div_iff_of_pos_left z.im_pos
+      (UpperHalfPlane.normSq_denom_pos _ z.im_ne_zero)
+      (UpperHalfPlane.normSq_denom_pos _ z.im_ne_zero),
+    hdenom γ₀, hdenom γ]
+  exact hle
 
 /-- **A fundamental domain for a subgroup of `PSL(2, ℤ)`**: the union of the `[PSL(2, ℤ) : H]`
 translates `(q.out)⁻¹ • 𝒟ᵒ`, one for each coset `q ∈ PSL(2, ℤ) ⧸ H`, is a fundamental domain for

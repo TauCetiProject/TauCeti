@@ -92,6 +92,22 @@ theorem volume_setOf_im_eq (c : ℝ) : volume {z : ℂ | z.im = c} = 0 := by
   simp only [mem_preimage, measurableEquivRealProd_apply, mem_prod,
     mem_singleton_iff, mem_univ, true_and, mem_ofPred_eq]
 
+/-- A Euclidean circle `{z | Complex.normSq (z - c) = r}` in `ℂ` has zero planar area. -/
+theorem volume_setOf_normSq_sub_eq (c : ℂ) (r : ℝ) :
+    volume {z : ℂ | normSq (z - c) = r} = 0 := by
+  rcases le_or_gt 0 r with hr | hr
+  · have h_eq : {z : ℂ | normSq (z - c) = r} = Metric.sphere c (Real.sqrt r) := by
+      ext z
+      simp only [mem_ofPred_eq, normSq_eq_norm_sq, Metric.mem_sphere, dist_eq_norm]
+      exact ⟨fun h ↦ by rw [← h, Real.sqrt_sq (norm_nonneg _)],
+        fun h ↦ by rw [h, Real.sq_sqrt hr]⟩
+    rw [h_eq]
+    exact Measure.addHaar_sphere volume c _
+  · have h_empty : {z : ℂ | normSq (z - c) = r} = ∅ :=
+      eq_empty_iff_forall_notMem.mpr fun z hz ↦ not_le.mpr hr (hz ▸ normSq_nonneg _)
+    rw [h_empty]
+    exact measure_empty
+
 /-- A continuous graph over a compact interval has zero planar area. -/
 theorem volume_setOf_re_mem_Icc_im_eq {a b : ℝ} {f : ℝ → ℝ} (hf : ContinuousOn f (Icc a b)) :
     volume {z : ℂ | z.re ∈ Icc a b ∧ z.im = f z.re} = 0 := by

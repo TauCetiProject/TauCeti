@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Measure
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
 # The invariant measure on `ℍ` and the Lebesgue measure on `ℂ`
@@ -24,6 +25,8 @@ subsets of `ℂ` are null in `ℍ`.
   `UpperHalfPlane.comap_absolutelyContinuous_volume`: mutual absolute continuity.
 * the `IsOpenPosMeasure` instance for `volume : Measure ℍ`.
 * `UpperHalfPlane.volume_preimage_coe_null`: preimages of Lebesgue-null sets are null.
+* `UpperHalfPlane.volume_setOf_normSq_sub_eq`: Euclidean circles in `ℍ` have zero invariant
+  measure.
 * `UpperHalfPlane.integral_eq_setIntegral_inv_im_sq_smul`: the invariant integral of `φ` is the
   Lebesgue integral of `(Im w)⁻² φ(w)` over the upper half-plane of `ℂ`.
 * the `NullSingletonClass` instance for `volume : Measure ℍ`: points, hence countable sets, are
@@ -78,6 +81,11 @@ theorem volume_preimage_coe_null {S : Set ℂ} (hS : volume S = 0) :
   refine volume_absolutelyContinuous_comap ?_
   rw [isOpenEmbedding_coe.measurableEmbedding.comap_apply]
   exact measure_mono_null (image_preimage_subset _ _) hS
+
+/-- A Euclidean circle in `ℍ` has zero invariant measure. -/
+theorem volume_setOf_normSq_sub_eq (c : ℂ) (r : ℝ) :
+    (volume : Measure ℍ) {z : ℍ | Complex.normSq ((z : ℂ) - c) = r} = 0 :=
+  volume_preimage_coe_null (Complex.volume_setOf_normSq_sub_eq c r)
 
 /-- Points of `ℍ` have zero invariant measure. -/
 instance : NullSingletonClass (volume : Measure ℍ) where
