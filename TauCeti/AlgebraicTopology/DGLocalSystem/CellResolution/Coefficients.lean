@@ -82,10 +82,12 @@ chain `x` with `ε(x) = 0`, such as a cycle of positive dimension, acts by zero 
 themselves with the trivial action, the twisted homology is `Hᵏ(Ω_b B) × H^{k + n + 1}(Ω_b B)`
 (`TauCeti.cycleCellCocycleTrivialActionHomologyEquiv`). By contrast, the free module `K` is a
 resolution of `R` when `K` is Brown's model of `B`, as it is for the spheres
-(`TauCeti.exists_sphereCellCocycle_differential_eq_of_loopCellAugmentation_eq_zero`). Informally,
-and not formalised here, `K` is the twisted complex for the action of the loops on their chains by
-multiplication: the difference between the two actions is the content of the fibration theorem
-for the path-loop fibration.
+(`TauCeti.exists_sphereCellCocycle_differential_eq_of_loopCellAugmentation_eq_zero`), and `K` is
+the twisted complex for the action of the loops on their chains by multiplication
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule`), whose homology is
+then that of a point (`TauCeti.BrownModel.isZero_coefficientCochainComplex_loopChain_homology`):
+the difference between the two actions is the content of the fibration theorem for the path-loop
+fibration.
 
 ## Main definitions
 
