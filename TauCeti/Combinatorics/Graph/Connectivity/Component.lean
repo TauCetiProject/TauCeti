@@ -374,18 +374,10 @@ theorem _root_.SimpleGraph.IsIsolated.isConnectedComponentOf_induce_singleton
         hx.neighborSet_eq_empty) (toSimpleGraph_reachable_iff.mpr hxy)
     · rintro rfl
       exact Reachable.refl x.property
-  rw [← show (G.connectedComponentOf x x.property).val = G.induce {(x : α)} by
-    apply Graph.ext hV
-    intro e y z
-    rw [induce_isLink]
-    constructor
-    · intro he
-      exact ⟨he.mono (G.connectedComponentOf x x.property).property.le,
-        hV ▸ he.left_mem, hV ▸ he.right_mem⟩
-    · rintro ⟨he, hy, hz⟩
-      exact (G.connectedComponentOf x x.property).property.isInducedSubgraph.isLink_of_mem_mem he
-        (hV.symm ▸ hy) (hV.symm ▸ hz)]
-  exact (G.connectedComponentOf x x.property).property
+  rw [← hV]
+  simpa only [connectedComponentOf, ConnectedComponent.coe_ofSimple,
+    connectedComponentSubgraph, vertexSet_induce] using
+    (G.connectedComponentOf x x.property).property
 
 /-- Two vertices have the same connected component exactly when they are reachable from each
 other. -/
