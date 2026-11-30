@@ -81,10 +81,8 @@ theorem exists_antisymmetrizedChain_snoc_mul_sub_eq_b (n : ℕ) (a₀ x y : A) (
   induction n with
   | zero =>
     refine ⟨-tensor R A 2 (Fin.cons a₀ (Fin.cons x fun _ : Fin 1 ↦ y)), ?_⟩
-    have hsnoc (w : A) : (Fin.snoc a w : Fin 1 → A) = fun _ ↦ w :=
-      funext fun i ↦ by fin_cases i; rfl
-    rw [map_neg, b_tensor_pair, hsnoc, hsnoc, hsnoc, antisymmetrizedChain_one,
-      antisymmetrizedChain_one, antisymmetrizedChain_one, mul_comm y a₀]
+    rw [map_neg, b_tensor_pair, Fin.snoc_zero, Fin.snoc_zero, Fin.snoc_zero,
+      antisymmetrizedChain_one, antisymmetrizedChain_one, antisymmetrizedChain_one, mul_comm y a₀]
     abel
   | succ n ih =>
     obtain ⟨z, a, rfl⟩ : ∃ z a', a = Fin.cons z a' := ⟨a 0, Fin.tail a, (Fin.cons_self_tail a).symm⟩
@@ -123,9 +121,7 @@ theorem antisymmetrizedClass_one_mul (a₀ x y : A) :
     antisymmetrizedClass R A 1 a₀ (fun _ ↦ x * y) =
       antisymmetrizedClass R A 1 (a₀ * x) (fun _ ↦ y) +
         antisymmetrizedClass R A 1 (a₀ * y) (fun _ ↦ x) := by
-  have hsnoc (w : A) : (Fin.snoc Fin.elim0 w : Fin 1 → A) = fun _ ↦ w :=
-    funext fun i ↦ by fin_cases i; rfl
-  simpa only [hsnoc] using antisymmetrizedClass_snoc_mul R A 0 a₀ x y Fin.elim0
+  simpa only [Fin.snoc_zero] using antisymmetrizedClass_snoc_mul R A 0 a₀ x y Fin.elim0
 
 /-- **The Leibniz rule in every slot**: with the `i`-th noninitial entry replaced,
 `ε(a₀; …, x y, …) = ε(a₀ x; …, y, …) + ε(a₀ y; …, x, …)` in Hochschild homology. -/
