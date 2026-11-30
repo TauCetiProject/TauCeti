@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.TestFunction.ExtendByZero
+public import TauCeti.Geometry.Lie.TestFunction.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 import TauCeti.Topology.Algebra.Support
 
@@ -13,8 +13,8 @@ import TauCeti.Topology.Algebra.Support
 # Transporting test functions through a partial diffeomorphism
 
 Dividing a compactly supported smooth function by the Riemannian Jacobian and
-extending by zero yields a test function on the target. Its integral against any
-test integrand is the integral in the original coordinates.
+extending by zero yields a test function on the target. Its integral against any vector-valued
+function is the integral in the original coordinates. The integrand may be arbitrary.
 
 ## References
 
@@ -24,7 +24,7 @@ test integrand is the integral in the original coordinates.
 
 public section
 
-open Bundle MeasureTheory Set TauCeti TopologicalSpace
+open Bundle MeasureTheory Set TauCeti
 open scoped ContDiff Manifold Topology
 
 namespace PartialDiffeomorph
@@ -33,15 +33,6 @@ variable {F E : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-private theorem injective_mfderiv_on_source
-    (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M ∞) {x : F} (hx : x ∈ Φ.source) :
-    Function.Injective (mfderiv 𝓘(ℝ, F) I Φ x) := by
-  let e := (Φ.isLocalDiffeomorphAt 𝓘(ℝ, F) I ∞ hx).mfderivToContinuousLinearEquiv
-    (show (∞ : ℕ∞ω) ≠ 0 by simp)
-  intro u v huv
-  apply e.injective
-  exact huv
 
 variable [IsManifold I ∞ M] [T2Space M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -57,10 +48,10 @@ private theorem exists_lieTestFunction_eq_smul_riemannianJacobian [DecidableEq �
   classical
   let J := riemannianJacobian (I := I) b Φ
   have hJ x (hx : x ∈ Φ.source) : 0 < J x :=
-    riemannianJacobian_pos b (injective_mfderiv_on_source Φ hx)
+    riemannianJacobian_pos b ((Φ.isInvertible_mfderiv (by simp) hx).injective)
   have hJs : ContDiffOn ℝ ∞ J Φ.source :=
     contDiffOn_riemannianJacobian b Φ.contMDiffOn (by simp) Φ.open_source
-      fun _ hx ↦ injective_mfderiv_on_source Φ hx
+      fun _ hx ↦ (Φ.isInvertible_mfderiv (by simp) hx).injective
   let g (x : F) : ℂ := (J x)⁻¹ • a x
   let ψ : M → ℂ := Φ.target.indicator (g ∘ Φ.symm)
   have hcomp : IsCompact (Φ '' tsupport a) := hc.image_of_continuousOn
@@ -78,37 +69,30 @@ private theorem exists_lieTestFunction_eq_smul_riemannianJacobian [DecidableEq �
   have hψOn : ContMDiffOn I 𝓘(ℝ, ℂ) ∞ ψ Φ.target :=
     (hg.contMDiffOn.comp Φ.symm.contMDiffOn Φ.symm.mapsTo).congr fun y hy ↦
       indicator_of_mem hy _
-  let U : Opens M := ⟨Φ.target, Φ.open_target⟩
   have hψcompact : HasCompactSupport ψ :=
     hcomp.of_isClosed_subset (isClosed_tsupport _) hψsupport
-  have hψtarget : tsupport ψ ⊆ U :=
+  have hψtarget : tsupport ψ ⊆ Φ.target :=
     hψsupport.trans (image_subset_iff.2 fun _ hx ↦ Φ.map_source (hs hx))
-  let fU : LieTestFunction I U := ⟨ψ ∘ Subtype.val,
-    hψOn.comp_contMDiff contMDiff_subtypeVal fun y ↦ y.property,
-    hψcompact.comp_subtypeVal hψtarget⟩
-  let f := LieTestFunction.extendByZero U fU
-  have hfeq : (f : M → ℂ) = ψ := by
-    funext y
-    by_cases hy : y ∈ U
-    · exact LieTestFunction.extendByZero_apply_coe U fU ⟨y, hy⟩
-    · rw [LieTestFunction.extendByZero_apply_of_notMem U fU hy]
-      exact (indicator_of_notMem hy _).symm
-  refine ⟨f, hfeq ▸ hψsupport, fun x hx ↦ ?_⟩
-  rw [hfeq]
-  have hEq : ψ (Φ x) = g x := by
-    simp only [ψ, indicator_of_mem (Φ.map_source hx), Function.comp_apply]
-    exact congrArg g (Φ.left_inv hx)
-  rw [hEq]
-  change J x • ((J x)⁻¹ • a x) = _
-  rw [smul_smul, mul_inv_cancel₀ (hJ x hx).ne', one_smul]
+  have hψ : ContMDiff I 𝓘(ℝ, ℂ) ∞ ψ :=
+    contMDiff_of_tsupport fun y hy ↦ hψOn.contMDiffAt (Φ.open_target.mem_nhds (hψtarget hy))
+  refine ⟨⟨ψ, hψ, hψcompact⟩, ?_, fun x hx ↦ ?_⟩
+  · simpa only [LieTestFunction.coe_mk] using hψsupport
+  · have hEq : ψ (Φ x) = g x := by
+      simp only [ψ, indicator_of_mem (Φ.map_source hx), Function.comp_apply]
+      exact congrArg g (Φ.left_inv hx)
+    simp only [LieTestFunction.coe_mk, hEq, g, J, smul_smul,
+      mul_inv_cancel₀ (hJ x hx).ne', one_smul]
 
 variable [MeasurableSpace F] [BorelSpace F] [FiniteDimensional ℝ E]
   [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
-/-- Transport a smooth compactly supported coordinate kernel along a smooth partial
-diffeomorphism using the Riemannian Jacobian. -/
+/-- A smooth coordinate function `a` with compact support inside `Φ.source` gives a Lie test
+function `f` with `tsupport f ⊆ Φ '' tsupport a`. On `Φ.target` the function `f` is the quotient
+of `a` by the Riemannian Jacobian, composed with `Φ.symm`, and elsewhere it is zero.
+For every vector-valued function `w`, the Riemannian volume integral of `f • w` equals the
+integral of `a • (w ∘ Φ)` against `b.addHaar`. The identity allows arbitrary `w`. -/
 theorem exists_lieTestFunction_integral_eq
     (Φ : PartialDiffeomorph 𝓘(ℝ, F) I F M ∞) (b : Module.Basis ι ℝ F)
     {a : F → ℂ} (ha : ContDiffOn ℝ ∞ a Φ.source) (hc : HasCompactSupport a)
