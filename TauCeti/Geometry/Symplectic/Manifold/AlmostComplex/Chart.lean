@@ -12,6 +12,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.LinearAlgebra.Complex.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
@@ -40,7 +41,9 @@ part of the equivalence; native tangent-frame transitions give coordinate conjug
 * `ContMDiffAlmostComplexStructure.inChart`, `contDiffOn_inChart`: the full finite coordinate field.
 * `ContMDiffAlmostComplexStructure.chartEquiv`: chart-source reconstruction and both round trips.
 * `ContMDiffAlmostComplexStructure.inChart_extChartAt_eq_conj`: derivative conjugation on overlaps,
-  with the intertwining form `ContMDiffAlmostComplexStructure.tangentCoordChange_comp_inChart`.
+  with the intertwining form `ContMDiffAlmostComplexStructure.tangentCoordChange_comp_inChart` and,
+  on a boundaryless manifold, its ordinary-derivative form
+  `ContMDiffAlmostComplexStructure.eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart`.
 * `ContMDiffAlmostComplexStructure.inChart_modelWithCornersSelf`: on a model space the chart
   expression is the structure's own endomorphism field.
 * `ContMDiffAlmostComplexStructure.chartPushforward`: the structure read in the coordinates of a
@@ -431,7 +434,22 @@ theorem tangentCoordChange_comp_inChart {p q y : M}
     (by rwa [← extChartAt_source I])]
   ext v
   simp only [ContinuousLinearMap.comp_apply]
-  rw [tangentCoordChange_comp (I := I) ⟨⟨hp, hq⟩, hp⟩, tangentCoordChange_self (I := I) hp]
+  rw [tangentCoordChange_tangentCoordChange hp hq]
+
+/-- On a boundaryless manifold, near the image of a point of two chart sources under the first
+chart, the derivative of the change of extended charts intertwines the chart-coordinate fields.
+This is the ordinary-derivative form of `tangentCoordChange_comp_inChart`. -/
+theorem eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart [I.Boundaryless]
+    {p q y : M} (hp : y ∈ (extChartAt I p).source) (hq : y ∈ (extChartAt I q).source) :
+    ∀ᶠ z in 𝓝 (extChartAt I p y),
+      fderiv ℝ (extChartAt I q ∘ (extChartAt I p).symm) z ∘L J.inChart p z =
+        J.inChart q ((extChartAt I q ∘ (extChartAt I p).symm) z) ∘L
+          fderiv ℝ (extChartAt I q ∘ (extChartAt I p).symm) z := by
+  filter_upwards [extChartAt_target_mem_nhds' ((extChartAt I p).map_source hp),
+    extChartAt_preimage_mem_nhds' hp (extChartAt_source_mem_nhds' hq)] with z hz hzq
+  have h := J.tangentCoordChange_comp_inChart ((extChartAt I p).map_target hz) hzq
+  rw [← fderiv_extChartAt_comp_extChartAt_symm (I := I), (extChartAt I p).right_inv hz] at h
+  simpa only [Function.comp_apply] using h
 
 /-- Exact reconstruction on an intrinsic open chart source from finite-regularity endomorphism
 fields on its open target in H. For models with corners the target need not be open in E. -/
