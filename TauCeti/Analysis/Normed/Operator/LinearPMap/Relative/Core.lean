@@ -56,23 +56,18 @@ theorem HasCore.add_of_isRelativelyBounded {S : Submodule 𝕜 E} (hS : A.HasCor
   choose z hz₁ hz₂ using fun n ↦ (A.domRestrict S).mem_graph_iff.1 (hp n)
   have hzS (n : ℕ) : (z n : E) ∈ S := (z n).property.1
   have hzA (n : ℕ) : (z n : E) ∈ A.domain := (z n).property.2
-  have hzT (n : ℕ) : (z n : E) ∈ ((A + V).domRestrict S).domain := ⟨hzS n, hAV.domain_add ▸ hzA n⟩
+  have hzT (n : ℕ) : (z n : E) ∈ (A + V).domain := hAV.domain_add ▸ hzA n
   have hfst : Tendsto (fun n ↦ (z n : E)) atTop (𝓝 x) := by
     simpa only [hz₁] using hlim.fst_nhds
-  have hsnd : Tendsto (fun n ↦ A ⟨z n, hzA n⟩) atTop (𝓝 (A ⟨x, hxA⟩)) := by
-    refine (show Tendsto (fun n ↦ A.domRestrict S (z n)) atTop (𝓝 (A ⟨x, hxA⟩)) by
-      simpa only [← hz₂] using hlim.snd_nhds).congr fun n ↦ ?_
-    exact domRestrict_apply (x := z n) (y := ⟨(z n : E), hzA n⟩) rfl
+  have hsnd : Tendsto (fun n ↦ A ⟨z n, hzA n⟩) atTop (𝓝 (A ⟨x, hxA⟩)) :=
+    hlim.snd_nhds.congr fun n ↦ (hz₂ n).symm.trans (domRestrict_apply rfl)
   have hVlim := hAV.tendsto_apply (u := fun n ↦ ⟨z n, hzA n⟩) (x := ⟨x, hxA⟩) hfst hsnd
-  refine mem_closure_of_tendsto (f := fun n ↦ ((z n : E), (A + V).domRestrict S ⟨z n, hzT n⟩))
-    (hfst.prodMk_nhds ?_) (.of_forall fun n ↦ ((A + V).domRestrict S).mem_graph ⟨z n, hzT n⟩)
+  refine mem_closure_of_tendsto (f := fun n ↦ ((z n : E), (A + V) ⟨z n, hzT n⟩))
+    (hfst.prodMk_nhds ?_) (.of_forall fun n ↦ ((A + V).domRestrict S).mem_graph_iff.2
+      ⟨⟨z n, hzS n, hzT n⟩, rfl, domRestrict_apply rfl⟩)
   have hx : (A + V) x = A ⟨x, hxA⟩ + V ⟨x, hAV.domain_le hxA⟩ := add_apply ..
   rw [hx]
-  refine (hsnd.add hVlim).congr fun n ↦ ?_
-  have hT' : (z n : E) ∈ (A + V).domain := hAV.domain_add ▸ hzA n
-  exact ((domRestrict_apply (f := A + V)
-    (x := (⟨z n, hzT n⟩ : ((A + V).domRestrict S).domain))
-    (y := (⟨z n, hT'⟩ : (A + V).domain)) rfl).trans (add_apply ..)).symm
+  exact (hsnd.add hVlim).congr fun n ↦ (add_apply ..).symm
 
 section Bounded
 
