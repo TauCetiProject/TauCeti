@@ -219,7 +219,6 @@ than one. -/
 theorem integrable_generalizedExtremeValueMeasure_iff
     (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) (hs : 0 < s) :
     Integrable X P ↔ ξ < 1 := by
-  change Integrable (fun ω ↦ X ω) P ↔ ξ < 1
   simpa only [pow_one, Nat.cast_one, one_mul] using
     hX.integrable_pow_generalizedExtremeValueMeasure_iff hs 1
 

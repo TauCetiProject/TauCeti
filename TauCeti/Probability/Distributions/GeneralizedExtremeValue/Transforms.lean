@@ -118,17 +118,6 @@ open MeasureTheory TauCeti.Probability
 
 variable {m s ξ : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 
-/-- A positive-scale generalized extreme-value random variable has a finite exponential moment
-exactly when the rate belongs to the domain for its shape regime. -/
-theorem integrable_exp_mul_generalizedExtremeValueMeasure_iff
-    (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) (hs : 0 < s) (t : ℝ) :
-    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔
-      t ∈ if 0 < ξ then Set.Iic 0 else if ξ = 0 then Set.Iio (1 / s)
-      else if -1 < ξ then Set.univ else if ξ = -1 then Set.Ioi (-1 / s) else Set.Ici 0 := by
-  change t ∈ integrableExpSet X P ↔ _
-  rw [hX.integrableExpSet_eq,
-    TauCeti.Probability.integrableExpSet_id_generalizedExtremeValueMeasure hs]
-
 /-- The exact exponential-integrability domain of a positive-scale generalized extreme-value
 random variable, in all five shape regimes. -/
 theorem integrableExpSet_generalizedExtremeValueMeasure
@@ -138,5 +127,15 @@ theorem integrableExpSet_generalizedExtremeValueMeasure
       else if -1 < ξ then Set.univ else if ξ = -1 then Set.Ioi (-1 / s) else Set.Ici 0 := by
   exact hX.integrableExpSet_eq.trans
     (TauCeti.Probability.integrableExpSet_id_generalizedExtremeValueMeasure hs m ξ)
+
+/-- A positive-scale generalized extreme-value random variable has a finite exponential moment
+exactly when the rate belongs to the domain for its shape regime. -/
+theorem integrable_exp_mul_generalizedExtremeValueMeasure_iff
+    (hX : HasLaw X (generalizedExtremeValueMeasure m s ξ) P) (hs : 0 < s) (t : ℝ) :
+    Integrable (fun ω ↦ Real.exp (t * X ω)) P ↔
+      t ∈ if 0 < ξ then Set.Iic 0 else if ξ = 0 then Set.Iio (1 / s)
+      else if -1 < ξ then Set.univ else if ξ = -1 then Set.Ioi (-1 / s) else Set.Ici 0 := by
+  rw [← hX.integrableExpSet_generalizedExtremeValueMeasure hs]
+  simp only [integrableExpSet, Set.mem_ofPred_eq]
 
 end ProbabilityTheory.HasLaw

@@ -173,16 +173,6 @@ theorem measureReal_le_of_hasLaw_generalizedExtremeValueMeasure
   rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
     ← cdf_eq_real, cdf_generalizedExtremeValueMeasure_eq hs hξ]
 
-/-- A random variable with positive-scale, zero-shape generalized extreme-value law has the
-Gumbel cumulative probability. -/
-theorem measureReal_le_of_hasLaw_generalizedExtremeValueMeasure_zero
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
-    (hs : 0 < s) (hX : HasLaw X (generalizedExtremeValueMeasure m s 0) P) (x : ℝ) :
-    P.real {ω | X ω ≤ x} = exp (-exp (-((x - m) / s))) := by
-  let _ := isProbabilityMeasure_generalizedExtremeValueMeasure hs m 0
-  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
-    ← cdf_eq_real, cdf_generalizedExtremeValueMeasure_zero hs]
-
 /-- The cdf of a generalized extreme-value law is strictly increasing on its closed support. At
 shape zero the support is the whole line. -/
 theorem strictMonoOn_cdf_generalizedExtremeValueMeasure (hs : 0 < s) (m ξ : ℝ) :
