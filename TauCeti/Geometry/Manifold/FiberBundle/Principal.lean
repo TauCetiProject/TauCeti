@@ -45,7 +45,9 @@ and `TauCeti.PrincipalBundle.contMDiffOn_trivializationOfSection_symm`).
 Over the base set of the trivialization of the atlas at `b₀`, the fibre coordinate
 `TauCeti.ManifoldTotalSpace.fiberCoord G P b₀` in it turns the right action into right
 multiplication, `g_e(x · g) = g_e(x) g` (`TauCeti.PrincipalBundle.fiberCoord_op_smul`), also on
-tangent vectors (`TauCeti.PrincipalBundle.mfderiv_fiberCoord_mfderiv_op_smul`).
+tangent vectors (`TauCeti.PrincipalBundle.mfderiv_fiberCoord_mfderiv_op_smul`). The same holds on
+tangent vectors for every map to the group with this property near a point
+(`TauCeti.PrincipalBundle.mfderiv_mfderiv_op_smul_of_eventually_apply_op_smul`).
 
 The vertical tangent space at a point `p` of the total space, the kernel of the derivative of the
 projection, is the image of the derivative at the identity of the orbit map `g ↦ p • g`
@@ -230,6 +232,28 @@ theorem fiberCoord_op_smul {b₀ : B} {x : ManifoldTotalSpace G P}
   rw [ManifoldTotalSpace.smul_homeomorph, fiberCoord_homeomorph, fiberCoord_homeomorph]
   exact (trivializationAt G P b₀).snd_apply_smul hx p g
 
+/-- A map `f` from the total space to the group which turns the right action by `g` into right
+multiplication by `g` near `x`, `f (y · g) = f y * g`, does so on tangent vectors at `x`. -/
+theorem mfderiv_mfderiv_op_smul_of_eventually_apply_op_smul [ContMDiffMul IG 1 G]
+    {f : ManifoldTotalSpace G P → G}
+    {x : ManifoldTotalSpace G P} (g : G) (hf : MDifferentiableAt (IB.prod IG) IG f x)
+    (hf' : MDifferentiableAt (IB.prod IG) IG f (op g • x))
+    (hfg : ∀ᶠ y in 𝓝 x, f (op g • y) = f y * g) (v : TangentSpace (IB.prod IG) x) :
+    mfderiv (IB.prod IG) IG f (op g • x)
+        (mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v) =
+      mfderiv IG IG (· * g) (f x) (mfderiv (IB.prod IG) IG f x v) := by
+  have hcomp : HasMFDerivAt (IB.prod IG) IG (f ∘ fun y ↦ op g • y) x
+      ((mfderiv IG IG (· * g) (f x)).comp (mfderiv (IB.prod IG) IG f x)) :=
+    ((mdifferentiableAt_mul_right (I := IG)).hasMFDerivAt.comp x hf.hasMFDerivAt
+      ).congr_of_eventuallyEq hfg
+  rw [← mfderiv_comp_apply_of_eq x hf'
+      ((contMDiff_const_smul (I := IB.prod IG) (n := 1) (op g) x).mdifferentiableAt one_ne_zero)
+      rfl, hcomp.mfderiv]
+  -- Elaborated before unifying with the goal, whose tangent space is indexed by the equal point
+  -- `f (op g • x)` rather than `f x * g`.
+  exact (ContinuousLinearMap.comp_apply (mfderiv IG IG (· * g) (f x))
+    (mfderiv (IB.prod IG) IG f x) v :)
+
 /-- Over the base set, the fibre coordinate intertwines the right action by `g` with right
 multiplication by `g`, also on tangent vectors. -/
 theorem mfderiv_fiberCoord_mfderiv_op_smul [ContMDiffMul IG 1 G]
@@ -243,23 +267,10 @@ theorem mfderiv_fiberCoord_mfderiv_op_smul [ContMDiffMul IG 1 G]
   have hx' : ((ManifoldTotalSpace.homeomorph G P).symm (op g • x)).proj ∈
       (trivializationAt G P b₀).baseSet := by
     rwa [ManifoldTotalSpace.homeomorph_symm_smul]
-  -- Near `x`, translating by `g` and then taking the fibre coordinate is right multiplication by
-  -- `g` after the fibre coordinate.
-  have heq : fiberCoord G P b₀ ∘ (fun y ↦ op g • y) =ᶠ[𝓝 x] (· * g) ∘ fiberCoord G P b₀ :=
-    (eventually_mem_baseSet_trivializationAt hx).mono fun y hy ↦ fiberCoord_op_smul hy g
-  have hcomp : HasMFDerivAt (IB.prod IG) IG (fiberCoord G P b₀ ∘ fun y ↦ op g • y) x
-      ((mfderiv IG IG (· * g) (fiberCoord G P b₀ x)).comp
-        (mfderiv (IB.prod IG) IG (fiberCoord G P b₀) x)) :=
-    ((mdifferentiableAt_mul_right (I := IG)).hasMFDerivAt.comp x
-      ((contMDiffAt_fiberCoord hx).mdifferentiableAt one_ne_zero).hasMFDerivAt
-      ).congr_of_eventuallyEq heq
-  rw [← mfderiv_comp_apply_of_eq x ((contMDiffAt_fiberCoord hx').mdifferentiableAt one_ne_zero)
-      ((contMDiff_const_smul (I := IB.prod IG) (n := 1) (op g) x).mdifferentiableAt one_ne_zero)
-      rfl, hcomp.mfderiv]
-  -- Elaborated before unifying with the goal, whose tangent space is indexed by the equal point
-  -- `fiberCoord G P b₀ (op g • x)` rather than `fiberCoord G P b₀ x * g`.
-  exact (ContinuousLinearMap.comp_apply (mfderiv IG IG (· * g) (fiberCoord G P b₀ x))
-    (mfderiv (IB.prod IG) IG (fiberCoord G P b₀) x) v :)
+  exact mfderiv_mfderiv_op_smul_of_eventually_apply_op_smul g
+    ((contMDiffAt_fiberCoord hx).mdifferentiableAt one_ne_zero)
+    ((contMDiffAt_fiberCoord hx').mdifferentiableAt one_ne_zero)
+    ((eventually_mem_baseSet_trivializationAt hx).mono fun y hy ↦ fiberCoord_op_smul hy g) v
 
 end FiberCoord
 

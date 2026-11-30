@@ -81,6 +81,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
   fibres is the composite of a unique `C^n` map of the base with the projection.
 * `TauCeti.ManifoldTotalSpace.contMDiffAt_trivializationAt_snd`: near each point, the fibre
   coordinate in the trivialization at its base point is `C^n`.
+* `TauCeti.ManifoldTotalSpace.eq_of_fiberCoord_eq`: over the base set of a trivialization of the
+  atlas, a point is determined by its base point and its fibre coordinate.
 * `TauCeti.ManifoldTotalSpace.contMDiffAt_fiberCoord`: over the base set of a trivialization of
   the atlas, the fibre coordinate in it is `C^n`.
 * `TauCeti.ManifoldTotalSpace.contMDiffOn_trivialization` and `contMDiffOn_trivialization_symm`:
@@ -642,6 +644,23 @@ theorem eventually_mem_baseSet_trivializationAt {b₀ : B} {x : ManifoldTotalSpa
     ∀ᶠ y in 𝓝 x, ((homeomorph F E).symm y).proj ∈ (trivializationAt F E b₀).baseSet :=
   ((FiberBundle.continuous_proj F E).comp (homeomorph F E).symm.continuous).continuousAt
     |>.preimage_mem_nhds ((trivializationAt F E b₀).open_baseSet.mem_nhds hx)
+
+/-- Two points of the total space over the same base point in the base set of the trivialization
+at `b₀`, with the same fibre coordinate in it, are equal. -/
+theorem eq_of_fiberCoord_eq {b₀ : B} {x y : ManifoldTotalSpace F E}
+    (hx : ((homeomorph F E).symm x).proj ∈ (trivializationAt F E b₀).baseSet)
+    (hxy : ((homeomorph F E).symm x).proj = ((homeomorph F E).symm y).proj)
+    (h : fiberCoord F E b₀ x = fiberCoord F E b₀ y) : x = y := by
+  obtain ⟨p, rfl⟩ := (homeomorph F E).surjective x
+  obtain ⟨q, rfl⟩ := (homeomorph F E).surjective y
+  rw [Homeomorph.symm_apply_apply] at hx hxy
+  rw [Homeomorph.symm_apply_apply, fiberCoord_homeomorph, fiberCoord_homeomorph] at *
+  have hy : q.proj ∈ (trivializationAt F E b₀).baseSet := hxy ▸ hx
+  congr 1
+  exact (trivializationAt F E b₀).injOn ((trivializationAt F E b₀).mem_source.2 hx)
+    ((trivializationAt F E b₀).mem_source.2 hy)
+    (Prod.ext (((trivializationAt F E b₀).coe_fst' hx).trans
+      (hxy.trans ((trivializationAt F E b₀).coe_fst' hy).symm)) h)
 
 variable [ContMDiffFiberBundle n F E IB IF]
 
