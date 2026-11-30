@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexMethod
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
+public import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
 
 /-!
@@ -36,7 +38,7 @@ This is the Euclidean identity `[H^{s₀}(ℝⁿ), H^{s₁}(ℝⁿ)]_θ = H^{s_�
 (`TauCeti.CompatibleCouple.besselPotentialSpaceComplexMethodEquiv`) transported to `M` along
 retractions (Bergh–Löfström, Theorem 6.4.2), as in Triebel's construction of function spaces on
 manifolds. Choose cutoffs `χᵢ` in the charts `eᵢ` equal to `1` on the supports of the `ψᵢ`
-(`TauCeti.exists_forall_eq_one_of_mem_tsupport`). The **reconstruction**
+(`TestFunction.exists_forall_eq_one_of_mem_tsupport`). The **reconstruction**
 (`TauCeti.chartSobolevReconstruction`)
 
 `(wᵢ)ᵢ ↦ ∑ᵢ (χᵢ wᵢ) ∘ eᵢ`, `⨁ᵢ H^s(ℝⁿ) → H^s(M)`,
@@ -261,8 +263,7 @@ private theorem bijective_toChartSobolevComplexMethod
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hχ : ∀ i, ∀ y ∈ tsupport (ψ i), χ i y = 1) (hθ : θ ∈ Icc 0 1) :
     Function.Bijective (toChartSobolevComplexMethod he ψ (s₀ := s₀) (s₁ := s₁) χ hθ) := by
-  have h : min s₀ s₁ ≤ (1 - θ) * s₀ + θ * s₁ := by
-    simpa using Convex.min_le_combo s₀ s₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ)
+  have h := min_le_one_sub_mul_add_mul (a := s₀) (b := s₁) hθ.1 hθ.2
   refine ⟨fun x y hxy ↦ chartSobolevInclusion_injective he ψ h ?_, fun u ↦ ?_⟩
   · rw [← sumSpaceEmbed_toSum_toChartSobolevComplexMethod he ψ χ hψ hχ hθ h,
       ← sumSpaceEmbed_toSum_toChartSobolevComplexMethod he ψ χ hψ hχ hθ h, hxy]
@@ -293,8 +294,8 @@ def chartSobolevComplexMethodEquiv (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he
     (chartSobolevCouple he ψ s₀ s₁).ComplexMethodSpace θ ≃L[ℂ]
       chartSobolevSpace he ψ ((1 - θ) * s₀ + θ * s₁) :=
   have hb := bijective_toChartSobolevComplexMethod he ψ
-    (exists_forall_eq_one_of_mem_tsupport ψ).choose hψ
-    (exists_forall_eq_one_of_mem_tsupport ψ).choose_spec (s₀ := s₀) (s₁ := s₁) hθ
+    (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose hψ
+    (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec (s₀ := s₀) (s₁ := s₁) hθ
   (ContinuousLinearEquiv.ofBijective _ (LinearMap.ker_eq_bot.2 hb.1)
     (LinearMap.range_eq_top.2 hb.2)).symm
 
@@ -303,12 +304,12 @@ def chartSobolevComplexMethodEquiv (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he
 @[simp]
 theorem sumSpaceEmbed_toSum_chartSobolevComplexMethodEquiv_symm_apply
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1) (hθ : θ ∈ Icc 0 1)
-    (h : min s₀ s₁ ≤ (1 - θ) * s₀ + θ * s₁) (x : chartSobolevSpace he ψ ((1 - θ) * s₀ + θ * s₁)) :
+    (x : chartSobolevSpace he ψ ((1 - θ) * s₀ + θ * s₁)) :
     (chartSobolevCouple he ψ s₀ s₁).sumSpaceEmbed
         (ComplexMethodSpace.toSum ((chartSobolevComplexMethodEquiv he ψ s₀ s₁ hψ hθ).symm x)) =
-      chartSobolevInclusion he ψ h x :=
+      chartSobolevInclusion he ψ (min_le_one_sub_mul_add_mul hθ.1 hθ.2) x :=
   sumSpaceEmbed_toSum_toChartSobolevComplexMethod he ψ _ hψ
-    (exists_forall_eq_one_of_mem_tsupport ψ).choose_spec hθ h x
+    (TestFunction.exists_forall_eq_one_of_mem_tsupport ψ).choose_spec hθ _ x
 
 /-- `TauCeti.chartSobolevComplexMethodEquiv` is compatible with the inclusions into
 `H^{min s₀ s₁}(M)`: it does not change the element of `H^{min s₀ s₁}(M)` represented. -/
@@ -328,16 +329,16 @@ chart partition and `0 ≤ θ ≤ 1`, an element `w` of `H^{s₀}(M) + H^{s₁}(
 `H^{s_θ}(M)`, where `s_θ = (1 - θ) s₀ + θ s₁`. -/
 theorem exists_complexMethodSpace_toSum_eq_iff_mem_range_chartSobolevInclusion
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1) (hθ : θ ∈ Icc 0 1)
-    (h : min s₀ s₁ ≤ (1 - θ) * s₀ + θ * s₁) {w : (chartSobolevCouple he ψ s₀ s₁).SumSpace} :
+    {w : (chartSobolevCouple he ψ s₀ s₁).SumSpace} :
     (∃ v : (chartSobolevCouple he ψ s₀ s₁).ComplexMethodSpace θ,
         ComplexMethodSpace.toSum v = w) ↔
       (chartSobolevCouple he ψ s₀ s₁).sumSpaceEmbed w ∈
-        range (chartSobolevInclusion he ψ h) := by
+        range (chartSobolevInclusion he ψ (min_le_one_sub_mul_add_mul hθ.1 hθ.2)) := by
   refine ⟨?_, fun ⟨x, hx⟩ ↦ ⟨(chartSobolevComplexMethodEquiv he ψ s₀ s₁ hψ hθ).symm x,
     sumSpace_ext _ ?_⟩⟩
   · rintro ⟨v, rfl⟩
-    exact ⟨_, chartSobolevInclusion_chartSobolevComplexMethodEquiv he ψ hψ hθ h v⟩
-  · rw [sumSpaceEmbed_toSum_chartSobolevComplexMethodEquiv_symm_apply he ψ hψ hθ h, hx]
+    exact ⟨_, chartSobolevInclusion_chartSobolevComplexMethodEquiv he ψ hψ hθ _ v⟩
+  · rw [sumSpaceEmbed_toSum_chartSobolevComplexMethodEquiv_symm_apply he ψ hψ hθ, hx]
 
 end ComplexMethod
 

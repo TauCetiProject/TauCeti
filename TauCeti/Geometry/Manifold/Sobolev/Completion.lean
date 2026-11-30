@@ -68,7 +68,7 @@ an a priori estimate in the chart-reading norms (`TauCeti.chartSobolevExtension`
   `(wᵢ)ᵢ ↦ ∑ᵢ (χᵢ wᵢ) ∘ eᵢ` is a map `⨁ᵢ H^s(ℝⁿ) → H^s(M)` (`TauCeti.chartSobolevReconstruction`)
   commuting with the inclusions (`TauCeti.chartSobolevInclusion_chartSobolevReconstruction`). For
   a chart partition and `χᵢ = 1` on the supports of the `ψᵢ`, which exist
-  (`TauCeti.exists_forall_eq_one_of_mem_tsupport`), it is a left inverse of the inclusion
+  (`TestFunction.exists_forall_eq_one_of_mem_tsupport`), it is a left inverse of the inclusion
   `H^s(M) ⊆ ⨁ᵢ H^s(ℝⁿ)` (`TauCeti.chartSobolevReconstruction_coe`).
 
 Such families of cutoffs exist on every compact manifold
@@ -508,7 +508,7 @@ theorem chartSobolevReconstruction_chartReading
 /-- **The reconstruction is a retraction.** For a chart partition and cutoffs `χᵢ = 1` on the
 supports of the `ψᵢ`, the reconstruction `⨁ᵢ H^s(ℝⁿ) → H^s(M)` is a left inverse of the inclusion
 `H^s(M) ⊆ ⨁ᵢ H^s(ℝⁿ)`. Such cutoffs exist
-(`TauCeti.exists_forall_eq_one_of_mem_tsupport`). -/
+(`TestFunction.exists_forall_eq_one_of_mem_tsupport`). -/
 @[simp]
 theorem chartSobolevReconstruction_coe
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
@@ -517,17 +517,6 @@ theorem chartSobolevReconstruction_coe
   refine (LinearMap.denseRange_toRangeClosure _).induction_on x
     (isClosed_eq (by fun_prop) continuous_id) fun u ↦ ?_
   rw [LinearMap.coe_toRangeClosure, chartSobolevReconstruction_chartReading he ψ χ hψ hχ]
-
-omit [ChartedSpace (CoordinateSpace n) M] [Fintype ι] [T2Space M] in
-/-- There are cutoffs `χᵢ` in the charts `eᵢ` equal to `1` on the supports of the `ψᵢ`, as the
-reconstruction `TauCeti.chartSobolevReconstruction` requires to be a left inverse of the inclusion
-`H^s(M) ⊆ ⨁ᵢ H^s(ℝⁿ)` (`TauCeti.chartSobolevReconstruction_coe`). -/
-theorem exists_forall_eq_one_of_mem_tsupport :
-    ∃ χ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ), ∀ i, ∀ y ∈ tsupport (ψ i), χ i y = 1 := by
-  choose χ hχ using fun i ↦ TestFunction.exists_eventually_eq_one
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (n := ⊤) (ψ i).hasCompactSupport.isCompact
-    (ψ i).tsupport_subset
-  exact ⟨χ, fun i y hy ↦ (hχ i).1.self_of_nhdsSet y hy⟩
 
 end Reconstruction
 

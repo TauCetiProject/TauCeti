@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.RealInterpolation
 import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
@@ -257,9 +258,6 @@ section Reverse
 
 open scoped InnerProductSpace ComplexConjugate
 
-private theorem min_le_interp (hθ : θ ∈ Icc 0 1) : min s₀ s₁ ≤ (1 - θ) * s₀ + θ * s₁ := by
-  nlinarith [min_le_left s₀ s₁, min_le_right s₀ s₁, hθ.1, hθ.2]
-
 /-- The pairing `z ↦ ⟪J^{(conj z - θ) (s₁ - s₀)} v, F z⟫_{H^m}`, `m = min s₀ s₁`, of a Schwartz
 function `v` with a function `F` on the strip with values in the sum space. -/
 private def stripPairing (θ : ℝ) (v : 𝓢(E, H))
@@ -360,7 +358,7 @@ private theorem exists_toDistr_eq_and_norm_le_of_complexMethod (hθ : θ ∈ Icc
     ∃ Y : H^{(1 - θ) * s₀ + θ * s₁}(E, H),
       Y.toDistr = (besselPotentialSpace E H s₀ 2 s₁ 2).sumSpaceEmbed (ComplexMethodSpace.toSum u) ∧
         ‖Y‖ ≤ ‖u‖ := by
-  have hm := min_le_interp (s₀ := s₀) (s₁ := s₁) hθ
+  have hm := min_le_one_sub_mul_add_mul (a := s₀) (b := s₁) hθ.1 hθ.2
   -- Every trace `g` representing `u` gives an element of `H^{s_θ}` of norm at most `‖g‖`.
   have key (g) (hg : ComplexMethodSpace.mk θ g = u) : ∃ Y : H^{(1 - θ) * s₀ + θ * s₁}(E, H),
       inclusion hm Y = besselPotentialSpaceSumToMin E H 2 s₀ s₁ (ComplexMethodSpace.toSum u) ∧
