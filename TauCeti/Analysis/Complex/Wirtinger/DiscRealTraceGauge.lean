@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Weak
+public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Examples.Disc
 import TauCeti.Analysis.Complex.Euclidean.Plane
 import TauCeti.Analysis.Complex.Wirtinger.CompactPerturbationExamples
@@ -15,9 +16,13 @@ import TauCeti.Analysis.Sobolev.W1p.Multiplication
 /-!
 # The real-trace Sobolev gauge for the disc
 
-The imaginary component of a real-trace Sobolev function belongs to the zero-boundary submodule.
-At finite exponents this is equivalent to vanishing of its unit-circle trace. Multiplication by
-the real positive weight `exp (2 * t * z.re)` is an automorphism of the domain and reduces the weak
+The imaginary component belongs to the zero-boundary submodule, the Sobolev closure of compactly
+supported smooth functions. At finite exponents this submodule is the kernel of the unit-circle
+trace. At exponent infinity the submodule is strictly smaller than the class of Sobolev functions
+whose continuous representatives vanish on the circle.
+
+Multiplication by the real positive weight `exp (2 * t * z.re)` is an automorphism of the domain
+and reduces the weak
 equation `\bar∂u + t * u = 0` to the unperturbed equation. Weyl's lemma gives the antiholomorphic
 exponential times a holomorphic function.
 
@@ -38,10 +43,7 @@ open scoped ContDiff ENNReal Gradient ComplexConjugate Topology
 
 namespace TauCeti.DiscRealTraceGauge
 
-/-- The open unit disc in the complex plane. -/
-def disc : Opens ℂ := ⟨ball 0 1, isOpen_ball⟩
-
-local notation "D" => disc
+local notation "D" => unitBallOpens ℂ
 
 private def weight (t : ℝ) (z : ℂ) : ℝ := Real.exp (2 * t * z.re)
 
@@ -67,17 +69,21 @@ private theorem weight_bounds (t : ℝ) : ∃ M : ℝ, 0 ≤ M ∧
   refine ⟨max 0 (max A B), le_max_left _ _, ?_, ?_⟩
   · intro z hz
     rw [← Real.norm_eq_abs]
-    exact (hA z (ball_subset_closedBall hz)).trans (le_max_left _ _ |>.trans (le_max_right _ _))
+    exact (hA z (ball_subset_closedBall (mem_unitBallOpens_iff_mem_ball.1 hz))).trans
+      (le_max_left _ _ |>.trans (le_max_right _ _))
   · intro z hz
     rw [norm_gradient_eq_norm_fderiv]
-    exact (hB z (ball_subset_closedBall hz)).trans (le_max_right _ _ |>.trans (le_max_right _ _))
+    exact (hB z (ball_subset_closedBall (mem_unitBallOpens_iff_mem_ball.1 hz))).trans
+      (le_max_right _ _ |>.trans (le_max_right _ _))
 
 private theorem weight_mul_neg (t : ℝ) (z : ℂ) : weight (-t) z * weight t z = 1 := by
   rw [weight, weight, ← Real.exp_add]
   convert Real.exp_zero using 1
   ring_nf
 
-/-- A complex Sobolev function on the disc with zero imaginary trace, written in real components. -/
+/-- A pair of real Sobolev components on the disc whose imaginary component is in `W^{1,p}_0`.
+For finite `p` this is the zero imaginary frontier trace condition. At infinity the
+closure of the compactly supported smooth functions gives a stricter condition. -/
 abbrev RealTracePair (p : ℝ≥0∞) [Fact (1 ≤ p)] :=
   W1p volume D p × w1p0Submodule volume D p
 
@@ -136,8 +142,8 @@ private theorem gaugeL_neg_apply (t : ℝ) (u : RealTracePair p) :
   Prod.ext (gaugeComponentL_neg_apply t u.1)
     (Subtype.ext (gaugeComponentL_neg_apply t u.2.val))
 
-/-- Multiplication by the real weight `exp (2 * t * z.re)` preserves the real trace domain.
-The bounded inverse uses the opposite sign of `t`. -/
+/-- Multiplication by the real weight `exp (2 * t * z.re)` preserves the condition
+that the imaginary component belongs to `W^{1,p}_0`. The bounded inverse uses `-t`. -/
 def gaugeEquiv (t : ℝ) : RealTracePair p ≃L[ℝ] RealTracePair p where
   __ := (gaugeL (p := p) t).toLinearMap
   invFun := gaugeL (p := p) (-t)
@@ -216,7 +222,7 @@ private def realPlane : ℂ ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × ℝ) :=
 
 private theorem unitDisc_eq_preimage :
     (unitDisc : Set (WithLp 2 (ℝ × ℝ))) = realPlane.symm ⁻¹' (D : Set ℂ) := by
-  rw [coe_unitDisc]
+  rw [coe_unitDisc, coe_unitBallOpens]
   ext x
   change x ∈ ball 0 1 ↔ Complex.equivRealProdL2.symm x ∈ ball 0 1
   simp only [mem_ball_zero_iff, LinearIsometryEquiv.norm_map]
@@ -262,8 +268,9 @@ theorem exists_holomorphic_factor {t : ℝ} {u : RealTracePair p} (hu : Solves t
       rw [weight_mul_neg, one_smul])
   rw [hrecover, Complex.real_smul, ofReal_weight_neg, mul_assoc]
 
-private instance discFiniteMeasure : IsFiniteMeasure (volume.restrict (D : Set ℂ)) :=
-  isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+private instance discFiniteMeasure : IsFiniteMeasure (volume.restrict (D : Set ℂ)) := by
+  rw [coe_unitBallOpens]
+  exact isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
 
 /-- The constant real section one, with zero imaginary component. -/
 def constantOne : RealTracePair p := ⟨W1p.const 1, 0⟩
@@ -302,6 +309,7 @@ theorem solves_zero_constantOne : Solves 0 (constantOne (p := p)) := by
     hc.congr_ae (pairValue_constantOne (p := p)).symm
 
 private theorem disc_measure_ne_zero : volume.restrict (D : Set ℂ) ≠ 0 := by
+  rw [coe_unitBallOpens]
   intro h
   exact (isOpen_ball.measure_pos volume (nonempty_ball.2 one_pos)).ne'
     (Measure.restrict_eq_zero.1 h)
