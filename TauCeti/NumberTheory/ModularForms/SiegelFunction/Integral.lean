@@ -167,6 +167,11 @@ private theorem exists_aeval_j_siegelPolyCoeff {N : ℕ} [NeZero N] (k : ℕ) :
   rw [hper.laurentQExpansion_coeff_eq_coeff_nat_mul hmer1 (d := N) n, mul_one, algebraMap_int_eq]
   exact laurentQExpansion_siegelPolyCoeff_mem_range_intCast k ((N : ℤ) * n)
 
+private theorem aeval_j_apply_toRingHom (τ : ℍ) :
+    (Polynomial.aeval (j τ)).toRingHom =
+      (Pi.evalRingHom (fun _ : ℍ ↦ ℂ) τ).comp (Polynomial.aeval (R := ℤ) j).toRingHom :=
+  congrArg AlgHom.toRingHom (Polynomial.aeval_algHom (Pi.evalAlgHom ℤ (fun _ : ℍ ↦ ℂ) τ) j)
+
 /-- **The `(12 N)`-th powers of the nonzero level-`N` Siegel functions satisfy a monic polynomial
 over `ℤ[j]`.** There exists a monic polynomial `Φ ∈ (ℤ[X])[X]` whose coefficientwise evaluation
 at `j(τ)` equals `∏_{v ∈ (ℤ/Nℤ)² \ {0}} (X - g_{v/N}(τ)^{12 N})` for every `τ ∈ ℍ`. -/
@@ -191,10 +196,8 @@ theorem exists_monic_map_aeval_j_eq_prod_X_sub_C_siegelFunction_zmod_pow_twelve_
   obtain ⟨Φ, hΦ_map, -, hΦ_monic⟩ :=
     Polynomial.lifts_and_natDegree_eq_and_monic hΨ_lifts hΨ_monic
   refine ⟨Φ, hΦ_monic, fun τ ↦ ?_⟩
-  rw [show (Polynomial.aeval (j τ)).toRingHom =
-      (Pi.evalRingHom (fun _ : ℍ ↦ ℂ) τ).comp (Polynomial.aeval (R := ℤ) j).toRingHom from
-        congrArg AlgHom.toRingHom (Polynomial.aeval_algHom (Pi.evalAlgHom ℤ (fun _ : ℍ ↦ ℂ) τ) j),
-    ← Polynomial.map_map, hΦ_map, Polynomial.map_map, siegelPowerPoly_map_eval]
+  rw [aeval_j_apply_toRingHom, ← Polynomial.map_map, hΦ_map, Polynomial.map_map,
+    siegelPowerPoly_map_eval]
 
 /-! ### General integrality of Siegel functions (as functions on `ℍ`) -/
 
@@ -227,10 +230,7 @@ theorem isIntegral_siegelFunction_div (N : ℕ) (a : Fin 2 → ℤ) (hj : IsInte
   rw [siegelFunction_div_pow_twelve_mul_eq_zmod_fun N a]
   refine TauCeti.isIntegral_of_eval_map_aeval_eq_zero hmon hj (funext fun τ ↦ ?_)
   rw [Pi.zero_apply, ← Pi.evalRingHom_apply (fun _ : ℍ ↦ ℂ) τ (Polynomial.eval _ _),
-    Polynomial.eval_map, Polynomial.hom_eval₂,
-    show (Pi.evalRingHom (fun _ : ℍ ↦ ℂ) τ).comp (Polynomial.aeval (R := ℤ) j).toRingHom =
-      (Polynomial.aeval (j τ)).toRingHom from (congrArg AlgHom.toRingHom
-        (Polynomial.aeval_algHom (Pi.evalAlgHom ℤ (fun _ : ℍ ↦ ℂ) τ) j)).symm,
+    Polynomial.eval_map, Polynomial.hom_eval₂, ← aeval_j_apply_toRingHom,
     ← Polynomial.eval_map, hΦ τ, Polynomial.eval_prod]
   exact Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hv, Finset.mem_univ v⟩) (by simp [v])
 

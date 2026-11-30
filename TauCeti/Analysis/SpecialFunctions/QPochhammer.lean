@@ -949,13 +949,17 @@ theorem shiftedQPochhammerFun_zero_right_of_zero_shift {𝕜 : Type*} [CommRing 
     · simp [hn, zero_pow (Nat.mul_ne_zero hN.ne' hn)]
   rw [hfun, tprod_ite_eq]
 
+private theorem pow_mul_mul_pow_add {𝕜 : Type*} [CommRing 𝕜] (N c n : ℕ) (w z : 𝕜) :
+    w * z ^ c * (z ^ N) ^ n = w * z ^ (N * n + c) := by
+  rw [← pow_mul, mul_assoc, ← pow_add, add_comm]
+
 /-- For `0 < N` and `‖z‖ < 1` in a complete normed field, the shifted `q`-Pochhammer product
 `∏_{n ≥ 0} (1 - w z^{N n + c})` converges. -/
 theorem multipliable_one_sub_mul_pow_mul_add {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
     {N : ℕ} (hN : 0 < N) (c : ℕ) (w : 𝕜) {z : 𝕜} (hz : ‖z‖ < 1) :
     Multipliable fun n : ℕ ↦ 1 - w * z ^ (N * n + c) :=
   (multipliable_one_sub_mul_pow (q := z ^ N) (by simpa [norm_pow] using norm_pow_lt_one hz hN.ne')
-    (w * z ^ c)).congr fun n ↦ by rw [mul_right_comm, ← pow_mul, mul_assoc, ← pow_add, add_comm]
+    (w * z ^ c)).congr fun n ↦ by rw [pow_mul_mul_pow_add]
 
 /-- **General shift identity for `shiftedQPochhammerFun`**: for `0 < N` and `‖z‖ < 1`,
 splitting off the first `m` factors gives `shiftedQPochhammerFun N c w z =`
@@ -970,10 +974,9 @@ theorem shiftedQPochhammerFun_eq_prod_range_mul {𝕜 : Type*} [NormedField 𝕜
   rw [qPochhammer_def] at h
   rw [shiftedQPochhammerFun_def, shiftedQPochhammerFun_def]
   convert h using 1
-  · exact tprod_congr fun n ↦ by rw [mul_right_comm, ← pow_mul, mul_assoc, ← pow_add, add_comm]
+  · exact tprod_congr fun n ↦ by rw [pow_mul_mul_pow_add]
   · congr 1
-    · exact Finset.prod_congr rfl fun n _ ↦ by
-        rw [mul_right_comm, ← pow_mul, mul_assoc, ← pow_add, add_comm]
+    · exact Finset.prod_congr rfl fun n _ ↦ by rw [pow_mul_mul_pow_add]
     · exact tprod_congr fun n ↦ by
         congr 1
         rw [← pow_mul, ← pow_mul, mul_assoc, mul_assoc, ← pow_add, ← pow_add]

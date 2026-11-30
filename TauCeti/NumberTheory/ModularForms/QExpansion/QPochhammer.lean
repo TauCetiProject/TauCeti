@@ -62,10 +62,8 @@ private theorem qExpansion_shiftedQPochhammerFun_eq_prod_range_mul (hh : 0 < h) 
         (analyticAt_cuspFunction_shiftedQPochhammerFun hh hN c w)⟩
   have hmul : p = (∏ n ∈ Finset.range m, f n) * g := by
     ext τ
-    change p.val τ = (((_root_.TauCeti.UpperHalfPlane.analyticAtCuspSubring h).subtype
-      ((∏ n ∈ Finset.range m, f n) * g)) τ)
-    rw [map_mul, map_prod]
-    simpa [Subring.subtype_apply, Pi.mul_apply, Finset.prod_apply, p, f, g] using
+    rw [Subring.coe_mul, SubmonoidClass.coe_finsetProd]
+    simpa [Pi.mul_apply, Finset.prod_apply, p, f, g] using
       shiftedQPochhammerFun_eq_prod_range_mul hN c m w
         (Function.Periodic.norm_qParam_lt_one hh τ.im_pos)
   have hhom := congrArg (_root_.TauCeti.UpperHalfPlane.qExpansionRingHom h) hmul

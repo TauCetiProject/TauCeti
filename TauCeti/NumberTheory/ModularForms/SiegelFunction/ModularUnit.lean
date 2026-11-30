@@ -67,6 +67,11 @@ private theorem not_forall_dvd_vecMul {a : Fin 2 → ℤ} (ha : ¬ ∀ j, (N : �
     (γ : SL(2, ℤ)) : ¬ ∀ j, (N : ℤ) ∣ (a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j :=
   fun h ↦ ha (dvd_of_forall_dvd_vecMul (by simp) h)
 
+/-- Converting `¬ ∀ j, (N : ℤ) ∣ a j` into `(fun j ↦ (a j : ZMod N)) ≠ 0`. -/
+private theorem zmod_ne_zero_of_not_forall_dvd {a : Fin 2 → ℤ} (ha : ¬ ∀ j, (N : ℤ) ∣ a j) :
+    (fun j ↦ (a j : ZMod N)) ≠ 0 :=
+  fun h ↦ ha fun j ↦ (ZMod.intCast_zmod_eq_zero_iff_dvd (a j) N).mp (congrFun h j)
+
 /-- The product `∏ g_{aᵢ/N}^{mᵢ}` is holomorphic on the upper half-plane. -/
 private theorem mdifferentiable_prod_siegelFunction [NeZero N]
     (ha : ∀ i ∈ s, ¬ ∀ j, (N : ℤ) ∣ a i j) :
@@ -75,8 +80,8 @@ private theorem mdifferentiable_prod_siegelFunction [NeZero N]
   refine DifferentiableOn.congr
     (f := fun z : ℂ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) z ^ m i)
     (DifferentiableOn.fun_finsetProd fun i hi ↦ (differentiableOn_siegelFunction _).zpow
-      (.inl fun z hz ↦ mt (siegelFunction_div_eq_zero_iff (a i) hz).mp fun h ↦
-        ha i hi fun j ↦ (ZMod.intCast_zmod_eq_zero_iff_dvd (a i j) N).mp (congrFun h j)))
+      (.inl fun z hz ↦
+        mt (siegelFunction_div_eq_zero_iff (a i) hz).mp (zmod_ne_zero_of_not_forall_dvd (ha i hi))))
     fun z hz ↦ ?_
   simp [Function.comp_apply, ofComplex_apply_of_im_pos hz]
 
@@ -93,8 +98,7 @@ private theorem exists_isBigO_prod_siegelFunction [NeZero N]
     refine ⟨-(Real.pi * m i * bernoulliFun 2 (Int.fract ((a i 0 : ℝ) / N))) + c,
       ((isBigO_siegelFunction_zpow (not_exists.mp
         ((TauCeti.exists_div_eq_intCast_iff_zmod_eq_zero (K := ℝ) (NeZero.ne N) (a i)).not.mpr
-          fun h ↦ ha i (Finset.mem_insert_self i s) fun j ↦
-            (ZMod.intCast_zmod_eq_zero_iff_dvd (a i j) N).mp (congrFun h j))) (m i)).mul
+          (zmod_ne_zero_of_not_forall_dvd (ha i (Finset.mem_insert_self i s))))) (m i)).mul
         hc).congr (fun τ ↦ ?_) fun τ ↦ ?_⟩
     · rw [Finset.prod_insert hi]
     · rw [← Real.exp_add, add_mul]
@@ -254,8 +258,8 @@ theorem siegelMeromorphicFunction_ne_zero (h : IsSiegelUnitData N s a m) :
   have hτ := finitePart_siegelMeromorphicFunction_ofQuotient_mk h UpperHalfPlane.I
   rw [h0, MeromorphicFunction.finitePart_zero, Pi.zero_apply] at hτ
   refine (Finset.prod_ne_zero_iff.mpr fun i hi ↦ zpow_ne_zero _ <|
-    mt (siegelFunction_div_eq_zero_iff (a i) UpperHalfPlane.I.im_pos).mp fun hz ↦
-      h.not_dvd i hi fun j ↦ (ZMod.intCast_zmod_eq_zero_iff_dvd (a i j) N).mp (congrFun hz j))
+    mt (siegelFunction_div_eq_zero_iff (a i) UpperHalfPlane.I.im_pos).mp
+      (zmod_ne_zero_of_not_forall_dvd (h.not_dvd i hi)))
     hτ.symm
 
 /-- The Siegel modular unit is not zero exactly when the Kubert–Lang conditions hold. -/
