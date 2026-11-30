@@ -146,6 +146,42 @@ noncomputable def affineEtaleSourceRestrictPullbackAdjunction :
     (f.affineEtaleSourceBaseChange.sheafAdjunctionContinuous A _ _)).ofNatIsoRight
     (f.affineEtaleSourceExtendPushforwardIso A)
 
+omit [(f.smallEtalePushforward A).IsRightAdjoint] in
+/-- The unit of `affineEtaleSourceRestrictPullbackAdjunction` at a small étale sheaf `F` is the
+inverse counit of the dense-subsite equivalence of `Y`, the extension of the unit of affine-source
+inverse image, and `affineEtaleSourceExtendPushforwardIso`. -/
+@[simp]
+theorem affineEtaleSourceRestrictPullbackAdjunction_unit_app (F : Sheaf Y.smallEtaleTopology A) :
+    (f.affineEtaleSourceRestrictPullbackAdjunction A).unit.app F =
+      (eY).counitInv.app F ≫
+        (eY).functor.map ((f.affineEtaleSourceBaseChange.sheafAdjunctionContinuous A
+          Y.affineEtaleSourceTopology X.affineEtaleSourceTopology).unit.app ((eY).inverse.obj F)) ≫
+          (f.affineEtaleSourceExtendPushforwardIso A).hom.app
+            ((f.affineEtaleSourceBaseChange.sheafPullback A Y.affineEtaleSourceTopology
+              X.affineEtaleSourceTopology).obj ((eY).inverse.obj F)) := by
+  simp [affineEtaleSourceRestrictPullbackAdjunction, Adjunction.ofNatIsoRight,
+    Adjunction.comp_unit_app]
+  -- The sides differ only in how the affine-source categories are spelled in implicit arguments.
+  rfl
+
+omit [(f.smallEtalePushforward A).IsRightAdjoint] in
+/-- The counit of `affineEtaleSourceRestrictPullbackAdjunction` at an affine-source sheaf `G` is
+inverse image of the inverse of `affineEtaleSourceExtendPushforwardIso` and of the inverse unit of
+the dense-subsite equivalence of `Y`, followed by the counit of affine-source inverse image. -/
+@[simp]
+theorem affineEtaleSourceRestrictPullbackAdjunction_counit_app
+    (G : Sheaf X.affineEtaleSourceTopology A) :
+    (f.affineEtaleSourceRestrictPullbackAdjunction A).counit.app G =
+      (f.affineEtaleSourceBaseChange.sheafPullback A Y.affineEtaleSourceTopology
+          X.affineEtaleSourceTopology).map ((eY).inverse.map
+            ((f.affineEtaleSourceExtendPushforwardIso A).inv.app G) ≫
+              (eY).unitInv.app ((q).obj G)) ≫
+        (f.affineEtaleSourceBaseChange.sheafAdjunctionContinuous A
+          Y.affineEtaleSourceTopology X.affineEtaleSourceTopology).counit.app G := by
+  simp [affineEtaleSourceRestrictPullbackAdjunction, Adjunction.ofNatIsoRight]
+  -- As above, the remaining difference is only in implicit category arguments.
+  rfl
+
 /-- Small étale inverse image followed by restriction to affine sources is left adjoint to the
 dense-subsite extension followed by small étale direct image. -/
 noncomputable def smallEtalePullbackRestrictAdjunction :
@@ -153,6 +189,35 @@ noncomputable def smallEtalePullbackRestrictAdjunction :
       X.affineEtaleSourceTopology X.smallEtaleTopology ⊣
     (eX).functor ⋙ f.smallEtalePushforward A :=
   (f.smallEtaleAdjunction A).comp (eX).symm.toAdjunction
+
+omit [IsAffineHom f] [(Y.affineEtaleSource.ι.sheafPushforwardContinuous A
+  Y.affineEtaleSourceTopology Y.smallEtaleTopology).IsEquivalence]
+  [(f.affineEtaleSourceBaseChange.sheafPushforwardContinuous A Y.affineEtaleSourceTopology
+    X.affineEtaleSourceTopology).IsRightAdjoint] in
+/-- The unit of `smallEtalePullbackRestrictAdjunction` at a small étale sheaf `F` is the unit of
+small étale inverse image followed by direct image of the inverse counit of the dense-subsite
+equivalence of `X`. -/
+@[simp]
+theorem smallEtalePullbackRestrictAdjunction_unit_app (F : Sheaf Y.smallEtaleTopology A) :
+    (f.smallEtalePullbackRestrictAdjunction A).unit.app F =
+      (f.smallEtaleAdjunction A).unit.app F ≫
+        (f.smallEtalePushforward A).map ((eX).counitInv.app ((f.smallEtalePullback A).obj F)) :=
+  Adjunction.comp_unit_app _ _ F
+
+omit [IsAffineHom f] [(Y.affineEtaleSource.ι.sheafPushforwardContinuous A
+  Y.affineEtaleSourceTopology Y.smallEtaleTopology).IsEquivalence]
+  [(f.affineEtaleSourceBaseChange.sheafPushforwardContinuous A Y.affineEtaleSourceTopology
+    X.affineEtaleSourceTopology).IsRightAdjoint] in
+/-- The counit of `smallEtalePullbackRestrictAdjunction` at an affine-source sheaf `G` is the
+restriction of the counit of small étale inverse image, followed by the inverse unit of the
+dense-subsite equivalence of `X`. -/
+@[simp]
+theorem smallEtalePullbackRestrictAdjunction_counit_app
+    (G : Sheaf X.affineEtaleSourceTopology A) :
+    (f.smallEtalePullbackRestrictAdjunction A).counit.app G =
+      (eX).inverse.map ((f.smallEtaleAdjunction A).counit.app ((eX).functor.obj G)) ≫
+        (eX).unitInv.app G :=
+  Adjunction.comp_counit_app _ _ G
 
 /-- The square of small étale and affine-source sheaf inverse images commutes up to
 a natural isomorphism for an affine morphism. -/
