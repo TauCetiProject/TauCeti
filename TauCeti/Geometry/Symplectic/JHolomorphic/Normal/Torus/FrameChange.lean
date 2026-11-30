@@ -220,6 +220,25 @@ theorem torusFrameSobolevEquiv_ofContMDiffSection (he : ContMDiff 𝓘(ℝ, ℂ)
     ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe, torusFrameEquiv_apply]
 
 variable {A p} in
+/-- The image under `TauCeti.torusFrameSobolevEquiv` of an element with section `t` has section
+`e t`. -/
+theorem chartValueL_torusFrameSobolevEquiv_ae_coord (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e)
+    (he₀ : ∀ x, e x ≠ 0) {w : SobolevSection A volume p 1} {t : ∀ x, Trivial (ℂ ⧸ Λ) ℂ x}
+    (ht : ∀ i, A.sectionChartData.chartValueL volume p 1 i w
+      =ᵐ[volume.restrict (A.image i)] A.coord i t) (i : Fin A.n) :
+    A.sectionChartData.chartValueL volume p 1 i (torusFrameSobolevEquiv A p he he₀ w)
+      =ᵐ[volume.restrict (A.image i)] A.coord i fun x ↦ e x * t x := by
+  have h := SobolevSection.chartValueL_bundleMapL_ae_coord
+    (h := A.closure_dom_subset_baseSet_trivial ℂ) (hΦ := contMDiff_torusFrameEquiv he he₀) ht i
+  rw [← SobolevSection.bundleEquivL_apply] at h
+  simp only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars',
+    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
+    torusFrameEquiv_apply, FiniteBundleAtlas.image_ofBaseSet] at h
+  -- `FiniteBundleAtlas.ofBaseSet_self`: the atlas `A.ofBaseSet _` of the trivial line is `A` by
+  -- `rfl`; rewriting with it is blocked by the dependent type of the Sobolev section.
+  exact h
+
+variable {A p} in
 /-- The image under the inverse of `TauCeti.torusFrameSobolevEquiv` of an element with section `t`
 has section `e⁻¹ t`. -/
 theorem chartValueL_torusFrameSobolevEquiv_symm_ae_coord (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e)
@@ -232,7 +251,8 @@ theorem chartValueL_torusFrameSobolevEquiv_symm_ae_coord (he : ContMDiff 𝓘(�
     (h := A.closure_dom_subset_baseSet_trivial ℂ) (hΦ := contMDiff_torusFrameEquiv he he₀) ht i
   simp only [ContinuousLinearEquiv.restrictScalars'_symm,
     ContinuousLinearEquiv.coe_restrictScalars', torusFrameEquiv_symm_apply] at h
-  -- The atlas `A.ofBaseSet _` of the trivial line is `A` itself.
+  -- `FiniteBundleAtlas.ofBaseSet_self`: the atlas `A.ofBaseSet _` of the trivial line is `A` by
+  -- `rfl`; rewriting with it is blocked by the dependent type of the Sobolev section.
   exact h
 
 variable {A p} in
@@ -257,6 +277,8 @@ theorem chartValueL_torusFrameZeroOneEquiv_ae_coord (he : ContMDiff 𝓘(ℝ, �
     simp [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars']
   rw [← SobolevSection.tangentHomEquivL_apply, ← coe_zeroOneTransportEquivL_apply] at h
   rw [hθ']
+  -- `FiniteBundleAtlas.ofBaseSet_self`: `(A.ofBaseSet _).tangentHom` is `A.tangentHom` by `rfl`;
+  -- rewriting with it is blocked by the dependent type of the Sobolev section.
   exact h
 
 variable {A p} in
@@ -281,6 +303,8 @@ theorem chartValueL_torusFrameZeroOneEquiv_symm_ae_coord (he : ContMDiff 𝓘(�
     ext x v
     simp
   rw [hθ']
+  -- `FiniteBundleAtlas.ofBaseSet_self`: `(A.ofBaseSet _).tangentHom` is `A.tangentHom` by `rfl`;
+  -- rewriting with it is blocked by the dependent type of the Sobolev section.
   exact h
 
 end Frame
@@ -320,6 +344,8 @@ theorem torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv
     (contMDiffCovariantDerivativeOn_torusCauchyRiemannOperator le_rfl hν hμ) _ _
     (fun s ↦ ?_) hp] at hT
   · rw [torusCauchyRiemannSobolevL_def, torusCauchyRiemannSobolevL_def]
+    -- `FiniteBundleAtlas.ofBaseSet_self`: `hT` is stated over `A.ofBaseSet _`, which is `A` by
+    -- `rfl`; rewriting with it is blocked by the dependent types of the Sobolev spaces.
     exact hT.symm
   · funext x
     have hs : MDifferentiable 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) fun y ↦ (s y : ℂ) := fun y ↦
