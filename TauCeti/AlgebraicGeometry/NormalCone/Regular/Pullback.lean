@@ -62,7 +62,7 @@ def pullbackNormalConeOverIsoTotalSpaceScheme (hi : i.IsRegularImmersion d) (g :
       (totalSpaceScheme X').obj
         ((FiniteLocallyFreeSheaf.pullback g).obj (FiniteLocallyFreeSheaf.dual hi.conormal.obj)) :=
   (baseChangeAffineSchemeOver g).mapIso hi.normalConeOverIsoTotalSpaceScheme ≪≫
-    ((totalSpaceSchemeBaseChangeIso g).app (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).symm
+    ((totalSpaceSchemeBaseChangeIso g).app hi.normalBundle.obj).symm
 
 /-- The identification of the base-changed normal cone with the pulled-back normal bundle is the
 base change of `normalConeOverIsoTotalSpaceScheme`, followed by the inverse of
@@ -71,8 +71,7 @@ theorem pullbackNormalConeOverIsoTotalSpaceScheme_def (hi : i.IsRegularImmersion
     (g : X' ⟶ X) :
     hi.pullbackNormalConeOverIsoTotalSpaceScheme g =
       (baseChangeAffineSchemeOver g).mapIso hi.normalConeOverIsoTotalSpaceScheme ≪≫
-        ((totalSpaceSchemeBaseChangeIso g).app
-          (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).symm :=
+        ((totalSpaceSchemeBaseChangeIso g).app hi.normalBundle.obj).symm :=
   (rfl)
 
 /-- The identification of the base-changed normal cone with the pulled-back normal bundle is
