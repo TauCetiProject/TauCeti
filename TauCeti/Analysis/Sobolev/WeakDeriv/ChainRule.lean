@@ -12,6 +12,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
@@ -261,14 +262,8 @@ private theorem hasWeakFDerivOn_comp_of_lipschitzWith_of_isCompact_closure
   have happrox (k : ℕ) := hasWeakFDerivOn_comp_of_hasFDerivAt (μ := μ) (hun (ns k)) (hDn (ns k))
     (hderiv (ns k)) isOpen_univ hg.contDiffOn fun _ _ => mem_univ _
   -- `g ∘ u` and `Dg(u) ∘ Du` are integrable on `V`.
-  have hgu : IntegrableOn (fun x => g (u x)) V μ := by
-    refine Integrable.mono' ((huV.norm.const_mul K).add (integrable_const ‖g 0‖))
-      (hg.continuous.comp_aestronglyMeasurable huV.aestronglyMeasurable)
-      (.of_forall fun x => ?_)
-    have h := hgK.norm_sub_le (u x) 0
-    rw [sub_zero] at h
-    simp only [Pi.add_apply]
-    linarith [norm_sub_norm_le (g (u x)) (g 0)]
+  have hgu : IntegrableOn (fun x => g (u x)) V μ := memLp_one_iff_integrable.1 <|
+    hgK.comp_memLp_of_isFiniteMeasure (memLp_one_iff_integrable.2 huV)
   have hWint : IntegrableOn (fun x => (fderiv ℝ g (u x)).comp (Du x)) V μ :=
     Integrable.mono' (hDuV.norm.const_mul K)
       ((ContinuousLinearMap.compL ℝ E F G).continuous₂.comp_aestronglyMeasurable₂
@@ -281,15 +276,7 @@ private theorem hasWeakFDerivOn_comp_of_lipschitzWith_of_isCompact_closure
       ((ContinuousLinearMap.apply ℝ G v).integrable_comp hWint))
     happrox ?_ ?_
   · -- The values converge in `L¹(V)`, since `g` is `K`-Lipschitz.
-    have hlim : Tendsto (fun k => (K : ℝ≥0∞) * ∫⁻ x in V, ‖un (ns k) x - u x‖ₑ ∂μ) atTop
-        (𝓝 0) := by
-      simpa only [Function.comp_apply, mul_zero] using
-        ENNReal.Tendsto.const_mul (huL.comp hns.tendsto_atTop) (Or.inr ENNReal.coe_ne_top)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
-      (fun _ => zero_le) fun k => ?_
-    rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-    refine lintegral_mono fun x => ?_
-    simpa only [eDist_eq_eNorm_sub] using hgK.edist_le_mul (un (ns k) x) (u x)
+    exact hgK.tendsto_lintegral_enorm_comp_sub (huL.comp hns.tendsto_atTop)
   · -- The derivatives converge in `L¹(V)`: `Dg` is continuous and bounded by `K`.
     have hDg : Continuous (fderiv ℝ g) := hg.continuous_fderiv one_ne_zero
     refine tendsto_lintegral_enorm_clm_comp_sub (M := K)

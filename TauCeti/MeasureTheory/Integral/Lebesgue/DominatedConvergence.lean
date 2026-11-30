@@ -23,7 +23,7 @@ superior at most its integral over `limsup s n`, the set of points lying in infi
 Bounded scalar coefficients, or bounded continuous linear maps composed on the left, converging
 almost everywhere preserve `L¹` convergence of vector-valued sequences. This lets products pass
 to the limit when the coefficient convergence is pointwise and the vector-valued factor converges
-only in `L¹`.
+only in `L¹`. Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
 
 ## Main statements
 
@@ -37,6 +37,8 @@ only in `L¹`.
   coefficients preserve `L¹` convergence in any seminormed module.
 * `TauCeti.tendsto_lintegral_enorm_clm_comp_sub`: the same for compositions with bounded,
   almost everywhere convergent continuous linear maps.
+* `LipschitzWith.tendsto_lintegral_enorm_comp_sub`: postcomposition with a Lipschitz map
+  preserves `L¹` convergence.
 * `TauCeti.limsup_setLIntegral_le`: `limsup ∫⁻_{s n} f ≤ ∫⁻_{limsup s n} f` when the `s n` lie
   in a set over which `f` has finite integral.
 * `TauCeti.tendsto_lintegral_filter_limsup_of_dominated_convergence`: dominated convergence of
@@ -163,6 +165,20 @@ theorem tendsto_lintegral_enorm_clm_comp_sub {𝕜 E F G : Type*} [NontriviallyN
   refine (eNorm_add_le _ _).trans (add_le_add (ContinuousLinearMap.opENorm_comp_le _ _) ?_)
   exact (ContinuousLinearMap.opENorm_comp_le _ _).trans
     (mul_le_mul_left (eNorm_le_coe.2 hx) _)
+
+/-- A `K`-Lipschitz map preserves `L¹` convergence: if `f i → f₀` in `L¹`, then
+`g ∘ f i → g ∘ f₀` in `L¹`, since `‖g (f i) - g f₀‖ₑ ≤ K ‖f i - f₀‖ₑ` pointwise. -/
+theorem _root_.LipschitzWith.tendsto_lintegral_enorm_comp_sub {ι X Y : Type*}
+    [SeminormedAddCommGroup X] [SeminormedAddCommGroup Y] {l : Filter ι} {ν : Measure α}
+    {K : ℝ≥0} {g : X → Y} (hg : LipschitzWith K g) {f : ι → α → X} {f₀ : α → X}
+    (hf : Tendsto (fun i => ∫⁻ x, ‖f i x - f₀ x‖ₑ ∂ν) l (𝓝 0)) :
+    Tendsto (fun i => ∫⁻ x, ‖g (f i x) - g (f₀ x)‖ₑ ∂ν) l (𝓝 0) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using ENNReal.Tendsto.const_mul hf (Or.inr ENNReal.coe_ne_top) (a := K))
+    (fun _ => zero_le) fun i => ?_
+  rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+  exact lintegral_mono fun x => by
+    simpa only [eDist_eq_eNorm_sub] using hg.edist_le_mul (f i x) (f₀ x)
 
 /-- **The reverse Fatou lemma for integrals over sets.** Let the sets `s n` be measurable and
 contained in a set `t` over which `f` is almost everywhere measurable with finite integral. Then
