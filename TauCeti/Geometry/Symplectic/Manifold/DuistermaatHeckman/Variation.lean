@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap
+import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -43,11 +44,13 @@ properties.
   identifies the reduced spaces of both levels with `B`, with reduced forms `ω₀` and `ω₁`
   characterized by `π^* ω_i = Φ_i^* σ`, then
   `π^* (ω₁ - ω₀) = d η`
-  (`TauCeti.SmoothForm.mpullback_sub_eq_mextDeriv_homotopyOperator`).
+  (`TauCeti.SmoothForm.mpullback_sub_eq_mextDeriv_homotopyOperator`, stated for closed forms of
+  any positive degree).
 * **Invariance.** If `Φ` intertwines maps `g` of `P` and `ψ` of `M` with `ψ^* σ = σ`, so
   `Φ (g p, t) = ψ (Φ (p, t))`, then `g^* η = η`
-  (`TauCeti.mpullback_homotopyOperator_mpullback_of_comp_eq`). For an equivariant `Φ` and a group
-  acting by symplectomorphisms, `η` is invariant.
+  (`TauCeti.mpullback_homotopyOperator_mpullback_of_comp_eq`, a naturality property of the
+  homotopy operator proved with it). For an equivariant `Φ` and a group acting by
+  symplectomorphisms, `η` is invariant.
 
 For a circle (`𝔤 = ℝ`) and `c₁ ≠ c₀`, the rescaled form `α = η / (c₁ - c₀)` is thus an invariant
 one-form with `α (ξ_P) = -1` on the left fundamental field of the generator, that is, a connection
@@ -70,7 +73,6 @@ are not part of this file. Neither nondegeneracy of `σ` nor compactness of `P` 
   carried to `Z_M`.
 * `TauCeti.SmoothForm.mpullback_sub_eq_mextDeriv_homotopyOperator`: the variation
   `π^* (ω₁ - ω₀) = d (h (Φ^* σ))` of forms induced through `π` by the end slices.
-* `TauCeti.mpullback_homotopyOperator_mpullback_of_comp_eq`: invariance of `h (Φ^* σ)`.
 
 ## References
 
@@ -129,20 +131,12 @@ theorem homotopyOperator_mpullback_apply_eq_neg {f : M → ℝ} {X : (x : M) →
     have hslope : mvfderiv I f (Φ (p, t)) (mfderiv (J.prod (𝓡∂ 1)) I Φ (p, t) w) = b := by
       have haff : HasDerivAt (fun s : ℝ ↦ a + s * b) b (t : ℝ) := by
         simpa using ((hasDerivAt_id (t : ℝ)).mul_const b).const_add a
-      have hι : MDifferentiableAt (𝓡∂ 1) 𝓘(ℝ) (Subtype.val : Icc (0 : ℝ) 1 → ℝ) t :=
-        (contMDiff_subtypeVal_Icc (n := 1)).mdifferentiableAt one_ne_zero
-      -- The time component of `w` is the unit tangent vector `1` of `[0, 1]`.
-      have hval : mfderiv (𝓡∂ 1) 𝓘(ℝ) (Subtype.val : Icc (0 : ℝ) 1 → ℝ) t w.2 = 1 :=
-        mfderiv_subtypeVal_Icc_one t
-      -- Along `Φ`, `f` is an affine function of the time coordinate.
+      -- Along `Φ`, `f` is an affine function of the time coordinate, and the time component of
+      -- `w` is the unit tangent vector `1` of `[0, 1]`.
       have hfΦ' : f ∘ Φ = ((fun s : ℝ ↦ a + s * b) ∘ Subtype.val) ∘ Prod.snd :=
         funext fun q ↦ hfΦ q.1 q.2
-      rw [← mvfderiv_comp_apply (p, t) (hf t) hΦd, hfΦ', mvfderiv_comp_snd_apply,
-        mvfderiv_comp_apply t haff.differentiableAt.mdifferentiableAt hι, hval,
-        mvfderiv_eq_fderiv, haff.hasFDerivAt.fderiv]
-      rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-        NormedSpace.fromTangentSpace_apply]
-      exact (ContinuousLinearMap.toSpanSingleton_apply ℝ b 1).trans (one_smul ℝ b)
+      rw [← mvfderiv_comp_apply (p, t) (hf t) hΦd, hfΦ', mvfderiv_comp_snd_apply]
+      exact haff.mvfderiv_comp_subtypeVal_Icc_one
     rw [SmoothForm.mpullback_apply]
     -- The integrand is `σ (dΦ ∂_t, X) = -σ (X, dΦ ∂_t) = -d f (dΦ ∂_t)`.
     have hvec : (fun i ↦ mfderiv (J.prod (𝓡∂ 1)) I Φ (p, t)
@@ -190,15 +184,16 @@ variable {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [Topol
   [IsManifold K ∞ B]
 
 /-- **The variation of the reduced forms along a homotopy of levels.** Let `σ` be a closed
-two-form on `M`, `Φ : P × [0, 1] → M` a smooth homotopy and `π : P → B` a smooth map, and let
-`ω₀` and `ω₁` be two-forms on `B` with `π^* ω₀ = Φ_0^* σ` and `π^* ω₁ = Φ_1^* σ`, as for the
+`(k + 1)`-form on `M`, `Φ : P × [0, 1] → M` a smooth homotopy and `π : P → B` a smooth map, and let
+`ω₀` and `ω₁` be `(k + 1)`-forms on `B` with `π^* ω₀ = Φ_0^* σ` and `π^* ω₁ = Φ_1^* σ`, as for the
 reduced forms of two levels identified with `B` through the end slices `Φ_0` and `Φ_1`. Then the
 pullback of their difference is the exterior derivative of the homotopy operator of `Φ^* σ`:
-`π^* (ω₁ - ω₀) = d (h (Φ^* σ))`. On the fundamental vector fields this one-form is normalized by
+`π^* (ω₁ - ω₀) = d (h (Φ^* σ))`. For the reduced symplectic forms, `k = 1`, the one-form
+`h (Φ^* σ)` is normalized on the fundamental vector fields by
 `TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`. -/
-theorem mpullback_sub_eq_mextDeriv_homotopyOperator {σ : SmoothForm I M ℝ 2} (hσ : σ.IsClosed)
-    (hΦ : ContMDiff (J.prod (𝓡∂ 1)) I ∞ Φ) {π : P → B} (hπ : ContMDiff J K ∞ π)
-    {ω₀ ω₁ : SmoothForm K B ℝ 2}
+theorem mpullback_sub_eq_mextDeriv_homotopyOperator {k : ℕ} {σ : SmoothForm I M ℝ (k + 1)}
+    (hσ : σ.IsClosed) (hΦ : ContMDiff (J.prod (𝓡∂ 1)) I ∞ Φ) {π : P → B} (hπ : ContMDiff J K ∞ π)
+    {ω₀ ω₁ : SmoothForm K B ℝ (k + 1)}
     (h₀ : mpullback π hπ ω₀ =
       mpullback (fun p ↦ Φ (p, 0)) (hΦ.comp (contMDiff_id.prodMk contMDiff_const)) σ)
     (h₁ : mpullback π hπ ω₁ =
@@ -213,24 +208,5 @@ theorem mpullback_sub_eq_mextDeriv_homotopyOperator {σ : SmoothForm I M ℝ 2} 
     coe_mpullback]
 
 end SmoothForm
-
-/-- **Invariance of the homotopy operator of a pulled back form.** Let `Φ : P × [0, 1] → M`
-intertwine differentiable maps `g` of `P` and `ψ` of `M`, `Φ (g p, t) = ψ (Φ (p, t))`, and let `ψ`
-preserve the form `σ`. Then `g` preserves the one-form `h (Φ^* σ)` on `P`. For a homotopy of
-levels that is equivariant for a group acting on `M` by symplectomorphisms, this makes the
-one-form of `TauCeti.SmoothForm.mpullback_sub_eq_mextDeriv_homotopyOperator` invariant. -/
-theorem mpullback_homotopyOperator_mpullback_of_comp_eq {k : ℕ} {σ : SmoothForm I M ℝ (k + 1)}
-    (hΦ : ContMDiff (J.prod (𝓡∂ 1)) I ∞ Φ) {g : P → P} (hg : MDifferentiable J J g) {ψ : M → M}
-    (hψ : MDifferentiable I I ψ) (hψσ : mpullback I I ψ σ.val = σ.val)
-    (hgψ : ∀ p t, Φ (g p, t) = ψ (Φ (p, t))) :
-    mpullback J J g (homotopyOperator (SmoothForm.mpullback Φ hΦ σ).val) =
-      homotopyOperator (SmoothForm.mpullback Φ hΦ σ).val := by
-  have hΦd : MDifferentiable (J.prod (𝓡∂ 1)) I Φ := hΦ.mdifferentiable (by simp)
-  have hgΦ : Φ ∘ Prod.map g id = ψ ∘ Φ := funext fun q ↦ hgψ q.1 q.2
-  -- Pull back along `g × id` inside the homotopy operator, then use `Φ ∘ (g × id) = ψ ∘ Φ`.
-  rw [← homotopyOperator_mpullback_prodMap_id_of_isSmoothForm hg
-      ((SmoothForm.mpullback Φ hΦ σ).isSmoothForm.of_le (by simp)),
-    SmoothForm.coe_mpullback, ← TauCeti.mpullback_comp (hg.prodMap mdifferentiable_id) hΦd, hgΦ,
-    TauCeti.mpullback_comp hΦd hψ, hψσ]
 
 end TauCeti
