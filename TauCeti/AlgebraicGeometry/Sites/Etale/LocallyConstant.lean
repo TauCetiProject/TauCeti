@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 public import TauCeti.CategoryTheory.Sites.LocallyConstant.Basic
 
+import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 import TauCeti.Data.Set.Lattice
 
 /-!
@@ -97,18 +98,12 @@ theorem isLocallyConstantIn_smallEtaleTopology_iff
           ∀ i, ∃ M, P M ∧ Nonempty (((u i).smallEtalePullback A).obj F ≅
             (constantSheaf (smallEtaleTopology (U i)) A).obj M) := by
   refine ⟨fun hF ↦ ?_, fun ⟨_, _, u, _, hu, h⟩ ↦ .of_etaleCover_constantSheaf u hu h⟩
-  obtain ⟨ι', V, g, hR⟩ := (F.locallyConstantSieve P (Etale.mk (𝟙 S))).exists_eq_ofArrows
-  have hcov := (ofArrows_mem_smallEtaleTopology_iff g).mp
-    (hR ▸ (F.isLocallyConstantIn_iff P).mp hF (Etale.mk (𝟙 S)))
-  choose idx hidx using fun s : S ↦ Set.mem_iUnion.mp (hcov ▸ Set.mem_univ s)
-  have hg (j : ι') : ((g j).left : (V j).left ⟶ S) = (V j).hom :=
-    (Category.comp_id _).symm.trans (CategoryTheory.Over.w ((Etale.forget S).map (g j)))
-  refine ⟨S, fun s ↦ (V (idx s)).left, fun s ↦ (V (idx s)).hom, inferInstance,
-    Set.eq_univ_of_forall fun s ↦ ?_, fun s ↦ (F.locallyConstantSieve_smallEtaleTopology_iff P
-      (g (idx s))).mp (hR.symm ▸ Sieve.ofArrows_mk V g (idx s))⟩
-  obtain ⟨z, hz⟩ := hidx s
-  exact Set.mem_iUnion.mpr ⟨s, z, (congrArg (fun f : (V (idx s)).left ⟶ S ↦ f z)
-    (hg (idx s)).symm).trans hz⟩
+  obtain ⟨ι, U, u, hu_et, -, hmem, hu⟩ :=
+    exists_etaleCover_of_mem_smallEtaleTopology_terminal ((F.isLocallyConstantIn_iff P).mp hF _)
+  refine ⟨ι, U, u, hu_et, hu, fun i ↦ ?_⟩
+  have := hu_et i
+  obtain ⟨gi, hgi⟩ := hmem i
+  exact (F.locallyConstantSieve_smallEtaleTopology_iff P gi).mp hgi
 
 /-- **Stability of locally constant étale sheaves under base change.** For a morphism of schemes
 `f : X ⟶ Y` such that `f_*` and `(pullback.fst v f)_*` (for étale `v : V ⟶ Y`) admit left adjoints,

@@ -14,7 +14,6 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Point.Comap
 public import TauCeti.CategoryTheory.Sites.Pullback
-public import TauCeti.CategoryTheory.Sites.Sheaf
 
 /-!
 # Direct and inverse image of sheaves on the small étale site
@@ -38,9 +37,6 @@ weak sheafification) inverse image `f.smallEtalePullback A`:
   left exactness from the conservative family of geometric points. For an étale monomorphism
   `j`, `smallEtaleMapCompFiberIso` identifies the fibre at `s ≫ j` of an étale `X`-scheme regarded
   over `Y` with its fibre at `s`.
-* **Local evaluation**: `smallEtaleBaseChangeSelfDiag` is the diagonal section, and
-  `evalUnitSelf` pulls a section of a sheaf over an étale `S`-scheme `u : U ⟶ S` back to the
-  terminal object of `U.Etale`.
 
 ## References
 
@@ -450,132 +446,6 @@ lemma yonedaCompSmallEtalePullbackIso_inv_app_of_etale (j : X ⟶ Y) [Etale j] (
   simp [yonedaCompSmallEtaleMapPushforwardIso]
 
 end PushforwardPullback
-
-section EvalUnitSelf
-
-/-- For an étale morphism `u : U ⟶ S`, the diagonal
-`Etale.mk (𝟙 U) ⟶ u.smallEtaleBaseChange.obj (Etale.mk u)`. -/
-noncomputable def smallEtaleBaseChangeSelfDiag {S U : Scheme.{u}} (u : U ⟶ S) [Etale u] :
-    Etale.mk (𝟙 U) ⟶ u.smallEtaleBaseChange.obj (Etale.mk u) :=
-  MorphismProperty.Over.homMk (pullback.lift (𝟙 U) (𝟙 U) rfl) (pullback.lift_snd _ _ _)
-
-/-- On underlying schemes, `u.smallEtaleBaseChangeSelfDiag` is the diagonal `pullback.lift (𝟙 U)
-(𝟙 U) rfl`. -/
-lemma smallEtaleBaseChangeSelfDiag_left {S U : Scheme.{u}} (u : U ⟶ S) [Etale u] :
-    u.smallEtaleBaseChangeSelfDiag.left = pullback.lift (𝟙 U) (𝟙 U) rfl :=
-  (rfl)
-
-/-- Composing `u.smallEtaleBaseChangeSelfDiag` with the first pullback projection gives `𝟙 U`. -/
-@[simp]
-lemma smallEtaleBaseChangeSelfDiag_left_fst {S U : Scheme.{u}} (u : U ⟶ S) [Etale u] :
-    u.smallEtaleBaseChangeSelfDiag.left ≫ pullback.fst u u = 𝟙 U :=
-  pullback.lift_fst _ _ _
-
-/-- Reassociated form of `smallEtaleBaseChangeSelfDiag_left_fst`. -/
-@[simp]
-lemma smallEtaleBaseChangeSelfDiag_left_fst_assoc {S U : Scheme.{u}} (u : U ⟶ S) [Etale u]
-    {Z : Scheme.{u}} (h : U ⟶ Z) :
-    u.smallEtaleBaseChangeSelfDiag.left ≫ pullback.fst u u ≫ h = h :=
-  (Category.assoc _ _ _).symm.trans
-    ((eq_whisker (smallEtaleBaseChangeSelfDiag_left_fst u) h).trans (Category.id_comp h))
-
-/-- Composing `u.smallEtaleBaseChangeSelfDiag` with the second pullback projection gives `𝟙 U`. -/
-@[simp]
-lemma smallEtaleBaseChangeSelfDiag_left_snd {S U : Scheme.{u}} (u : U ⟶ S) [Etale u] :
-    u.smallEtaleBaseChangeSelfDiag.left ≫ pullback.snd u u = 𝟙 U :=
-  pullback.lift_snd _ _ _
-
-/-- Reassociated form of `smallEtaleBaseChangeSelfDiag_left_snd`. -/
-@[simp]
-lemma smallEtaleBaseChangeSelfDiag_left_snd_assoc {S U : Scheme.{u}} (u : U ⟶ S) [Etale u]
-    {Z : Scheme.{u}} (h : U ⟶ Z) :
-    u.smallEtaleBaseChangeSelfDiag.left ≫ pullback.snd u u ≫ h = h :=
-  (Category.assoc _ _ _).symm.trans
-    ((eq_whisker (smallEtaleBaseChangeSelfDiag_left_snd u) h).trans (Category.id_comp h))
-
-/-- Pulling a section of `F` over `Etale.mk u` back to the terminal object `Etale.mk (𝟙 U)` of
-`U.Etale` along the adjunction unit and the diagonal `u.smallEtaleBaseChangeSelfDiag`. -/
-noncomputable def evalUnitSelf {S U : Scheme.{u}} (u : U ⟶ S) [Etale u]
-    {A : Type*} [Category* A] (F : Sheaf (smallEtaleTopology S) A) :
-    F.obj.obj (Opposite.op (Etale.mk u)) ⟶
-      ((u.smallEtalePullback A).obj F).obj.obj (Opposite.op (Etale.mk (𝟙 U))) :=
-  ((u.smallEtaleAdjunction A).unit.app F).hom.app (Opposite.op (Etale.mk u)) ≫
-    ((u.smallEtalePullback A).obj F).obj.map (u.smallEtaleBaseChangeSelfDiag).op
-
-/-- `evalUnitSelf` is natural in the sheaf `F`. -/
-@[reassoc]
-lemma evalUnitSelf_naturality {S U : Scheme.{u}} (u : U ⟶ S) [Etale u]
-    {A : Type*} [Category* A] {F G : Sheaf (smallEtaleTopology S) A} (φ : F ⟶ G) :
-    φ.hom.app (Opposite.op (Etale.mk u)) ≫ u.evalUnitSelf G =
-      u.evalUnitSelf F ≫
-        ((u.smallEtalePullback A).map φ).hom.app (Opposite.op (Etale.mk (𝟙 U))) := by
-  have h₁ := NatTrans.congr_app
-    (congrArg (·.hom) ((u.smallEtaleAdjunction A).unit.naturality φ))
-    (Opposite.op (Etale.mk u))
-  have h₂ := ((u.smallEtalePullback A).map φ).hom.naturality (u.smallEtaleBaseChangeSelfDiag).op
-  exact (Category.assoc _ _ _).symm.trans <|
-    (eq_whisker h₁ _).trans <|
-    (Category.assoc _ _ _).trans <|
-    (whisker_eq _ h₂.symm).trans (Category.assoc _ _ _).symm
-
-/-- On a constant sheaf, `evalUnitSelf` sends the canonical section over `Etale.mk u` to the
-canonical section over `Etale.mk (𝟙 U)` transported by `smallEtalePullbackConstantSheafIso`. -/
-@[reassoc]
-lemma toSheafify_comp_evalUnitSelf {S U : Scheme.{u}} (u : U ⟶ S) [Etale u]
-    (A : Type*) [Category* A] [HasWeakSheafify (smallEtaleTopology S) A]
-    [HasWeakSheafify (smallEtaleTopology U) A] (M : A) :
-    (toSheafify (smallEtaleTopology S) ((Functor.const S.Etaleᵒᵖ).obj M)).app
-        (Opposite.op (Etale.mk u)) ≫
-        u.evalUnitSelf ((constantSheaf (smallEtaleTopology S) A).obj M) =
-      (toSheafify (smallEtaleTopology U) ((Functor.const U.Etaleᵒᵖ).obj M)).app
-          (Opposite.op (Etale.mk (𝟙 U))) ≫
-        (u.smallEtalePullbackConstantSheafIso A M).inv.hom.app
-          (Opposite.op (Etale.mk (𝟙 U))) := by
-  have hw := NatTrans.congr_app
-    (u.smallEtaleBaseChange.whiskerLeft_toSheafify_comp_sheafPullbackConstantSheafIso_inv
-      A (smallEtaleTopology S) (smallEtaleTopology U) M) (Opposite.op (Etale.mk u))
-  simp only [Functor.whiskerLeft_app, NatTrans.comp_app] at hw
-  have hnat := ((u.smallEtalePullbackConstantSheafIso A M).inv.hom.naturality
-    (u.smallEtaleBaseChangeSelfDiag).op).symm
-  have hrest := toSheafify_app_const_comp_map (smallEtaleTopology U) M
-    (u.smallEtaleBaseChangeSelfDiag).op
-  exact (Category.assoc _ _ _).symm.trans <|
-    (eq_whisker hw.symm _).trans <|
-    (Category.assoc _ _ _).trans <|
-    (whisker_eq _ hnat).trans <|
-    (Category.assoc _ _ _).symm.trans (eq_whisker hrest _)
-
-/-- If `φ : F ⟶ const N` sends a section `s` over `Etale.mk u` to the constant section `n`, then
-`u^* φ` composed with `smallEtalePullbackConstantSheafIso.hom` sends `u.evalUnitSelf F s` to the
-constant section `n` over `Etale.mk (𝟙 U)`. -/
-lemma smallEtalePullback_map_comp_constantSheafIso_evalUnitSelf {S U : Scheme.{u}}
-    (u : U ⟶ S) [Etale u] {A : Type*} [Category* A]
-    [HasWeakSheafify (smallEtaleTopology S) A] [HasWeakSheafify (smallEtaleTopology U) A]
-    {FA : A → A → Type*} {CD : A → Type*} [∀ X Y, FunLike (FA X Y) (CD X) (CD Y)]
-    [ConcreteCategory A FA]
-    {F : Sheaf (smallEtaleTopology S) A} {N : A}
-    (φ : F ⟶ (constantSheaf (smallEtaleTopology S) A).obj N)
-    {s : ToType (F.obj.obj (Opposite.op (Etale.mk u)))} {n : ToType N}
-    (h : φ.hom.app (Opposite.op (Etale.mk u)) s =
-      (toSheafify (smallEtaleTopology S) ((Functor.const S.Etaleᵒᵖ).obj N)).app
-        (Opposite.op (Etale.mk u)) n) :
-    (((u.smallEtalePullback A).map φ ≫
-        (u.smallEtalePullbackConstantSheafIso A N).hom).hom.app
-          (Opposite.op (Etale.mk (𝟙 U)))) (u.evalUnitSelf F s) =
-      (toSheafify (smallEtaleTopology U) ((Functor.const U.Etaleᵒᵖ).obj N)).app
-        (Opposite.op (Etale.mk (𝟙 U))) n := by
-  have he := congrArg (u.evalUnitSelf ((constantSheaf (smallEtaleTopology S) A).obj N)) h
-  have hl := ConcreteCategory.congr_hom (u.evalUnitSelf_naturality φ) s
-  have hr := ConcreteCategory.congr_hom (u.toSheafify_comp_evalUnitSelf A N) n
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hl hr
-  have he' := congrArg
-    ((u.smallEtalePullbackConstantSheafIso A N).hom.hom.app (Opposite.op (Etale.mk (𝟙 U))))
-    (hl.symm.trans (he.trans hr))
-  rw [Sheaf.inv_hom_id_hom_app_apply] at he'
-  simpa only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-    ConcreteCategory.comp_apply] using he'
-
-end EvalUnitSelf
 
 end Hom
 
