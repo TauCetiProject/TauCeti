@@ -145,7 +145,7 @@ theorem isClosedEmbedding_graphPlaque [T2Space M] (hc : IsCompact D)
 
 /-- The derivative of the centered coordinate graph is the graph of the derivative of its
 second coordinate. -/
-theorem hasFDerivWithinAt_extChartAt_graphPlaque {u : U} {L : U →L[𝕜] S}
+theorem hasFDerivWithinAt_extChartAt_graphPlaque_sub {u : U} {L : U →L[𝕜] S}
     (hφ : HasFDerivWithinAt φ L D u) (hu : u ∈ D)
     (hD : MapsTo (graphPlaqueCoord I c x e φ) D (extChartAt I c).target) :
     HasFDerivWithinAt (fun v ↦ extChartAt I c (graphPlaque I c x e φ v) - extChartAt I c x)
