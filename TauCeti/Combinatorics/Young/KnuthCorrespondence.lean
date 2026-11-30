@@ -214,13 +214,18 @@ private theorem lt_of_getElem?_getD_snd_eq_some (ws : List (α × β)) (a : α) 
         exact hcol rfl
     · exact hold ha
 
+/-- Dropping the last pair of a two-line array leaves a two-line array. -/
+private theorem sortedLE_map_toLex_of_append_singleton {ws : List (α × β)} {w : α × β}
+    (h : ((ws ++ [w]).map toLex).SortedLE) : (ws.map toLex).SortedLE :=
+  (sortedLE_append_singleton.mp (by rwa [map_append] at h)).1
+
 /-- **The recording tableau of a two-line array is a tableau.** -/
 theorem isTableauRows_robinsonSchenstedKnuth_snd {ws : List (α × β)}
     (h : (ws.map toLex).SortedLE) : (robinsonSchenstedKnuth ws).2.IsTableauRows := by
   induction ws using reverseRecOn with
   | nil => simp
   | append_singleton ws w ih =>
-    have hws := (sortedLE_append_singleton.mp (by rwa [map_append] at h)).1
+    have hws := sortedLE_map_toLex_of_append_singleton h
     have hP := isTableauRows_robinsonSchenstedKnuth_fst ws
     rw [robinsonSchenstedKnuth_append_singleton]
     refine (ih hws).appendToRow
@@ -266,11 +271,6 @@ private theorem getLast?_getD_robinsonSchenstedKnuth_snd (ws : List (α × β)) 
   simp only [length_append, length_singleton] at hanti
   rw [← hm] at hlen
   omega
-
-/-- Dropping the last pair of a two-line array leaves a two-line array. -/
-private theorem sortedLE_map_toLex_of_append_singleton {ws : List (α × β)} {w : α × β}
-    (h : ((ws ++ [w]).map toLex).SortedLE) : (ws.map toLex).SortedLE :=
-  (sortedLE_append_singleton.mp (by rwa [map_append] at h)).1
 
 /-- **One step of inverting the correspondence.** If the two-line arrays `ws ++ [w]` and
 `vs ++ [v]` have the same insertion and recording tableaux, then `w = v`, and `ws` and `vs` have
