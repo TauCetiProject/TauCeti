@@ -160,8 +160,7 @@ theorem mayerVietoris_induction {X : Type*} [TopologicalSpace X] [T2Space X]
     · exact hsdisj _ _ (by omega)
     · exact (hsdisj _ _ (by omega)).symm
   have hcover : (A 0 ⊔ A 1) ⊔ A 2 = U := by
-    rw [← hsU, ← iSup_mul_add_eq_iSup three_ne_zero fun n ↦ (s n).sup id, iSup_fin_three]
-    simp only [A, Fin.val_zero, Fin.val_one, Fin.val_two]
+    rw [← hsU, ← iSup_mul_add_eq_iSup three_ne_zero, iSup_fin_three]; simp [A]
   rw [← hcover]
   apply hsup _ _ (hsup _ _ (hDP (hDA 0)) (hDP (hDA 1))
     (hDP (hD_inf (hDA 0) (hDA 1)))) (hDP (hDA 2))
