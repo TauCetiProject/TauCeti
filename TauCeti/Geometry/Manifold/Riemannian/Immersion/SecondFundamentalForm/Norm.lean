@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Projection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
@@ -24,7 +25,10 @@ arguments. Its squared Hilbert–Schmidt norm is the sum of the squares of its c
 any orthonormal tangent frame. Along an immersion that is `C^{k+2}`, the second fundamental
 form of a `C^k` field and a `C^{k+1}` field is a `C^k` field along the map, and for a `C²`
 immersion the squared norm is continuous, including at boundary and corner points of the
-source.
+source. Along a `C^{k+1}` immersion, the normal connection and the shape operator of a
+`C^{k+1}` field along the map in the direction of a `C^k` field are `C^k`
+(`TauCeti.contMDiffAt_immersionNormalConnection`, `TauCeti.contMDiffAt_immersionShapeOperator`);
+along a `C²` immersion they are differentiable for a `C²` field and a differentiable direction.
 
 The squared norm uses Otis Chodosh's intrinsic two-slot Hilbert–Schmidt construction,
 `TauCeti.bilinearHilbertSchmidtEnergy`, from
@@ -181,7 +185,73 @@ theorem contMDiffAt_immersionSecondFundamentalForm (hf : ContMDiffAt I J (k + 1 
     hf.starProjection_orthogonal_range_mfderiv_apply le_self_add hinj
       (cov.contMDiffAt_alongMap_apply hdf hX)
 
+/-- **The normal connection is `C^k`**: at a point where `f` is `C^{k+1}` with injective
+differential, `∇^⊥_X ν` is a `C^k` field along `f` for a `C^{k+1}` field `ν` along `f` and a `C^k`
+field `X`, a `C^k` covariant derivative and a `C^k` metric on `N`. This includes boundary and
+corner points of the source. -/
+theorem contMDiffAt_immersionNormalConnection (hf : ContMDiffAt I J (k + 1) f x)
+    (hinj : Function.Injective (mfderiv I J f x)) {ν : Π y : M, TangentSpace J (f y)}
+    (hν : ContMDiffAt I J.tangent (k + 1) (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    {X : Π y : M, TangentSpace I y} (hX : CMDiffAt k (T% X) x) :
+    ContMDiffAt I J.tangent k
+      (fun y ↦ TotalSpace.mk' F (f y) (immersionNormalConnection cov f ν X y)) x := by
+  simpa only [immersionNormalConnection_def, orthogonalNormalSpace_def] using
+    hf.starProjection_orthogonal_range_mfderiv_apply le_rfl hinj
+      (cov.contMDiffAt_alongMap_apply hν hX)
+
+/-- **The shape operator is `C^k`**: at a point where `f` is `C^{k+1}` with injective
+differential, `A_ν X` is a `C^k` field along `f` for a `C^{k+1}` field `ν` along `f` and a `C^k`
+field `X`, a `C^k` covariant derivative and a `C^k` metric on `N`. This includes boundary and
+corner points of the source. -/
+theorem contMDiffAt_immersionShapeOperator (hf : ContMDiffAt I J (k + 1) f x)
+    (hinj : Function.Injective (mfderiv I J f x)) {ν : Π y : M, TangentSpace J (f y)}
+    (hν : ContMDiffAt I J.tangent (k + 1) (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    {X : Π y : M, TangentSpace I y} (hX : CMDiffAt k (T% X) x) :
+    ContMDiffAt I J.tangent k
+      (fun y ↦ TotalSpace.mk' F (f y) (immersionShapeOperator cov f ν X y)) x := by
+  simpa only [immersionShapeOperator_eq_immersionNormalConnection_sub] using
+    ContMDiffAt.sub_sectionAlong (contMDiffAt_immersionNormalConnection (cov := cov) hf hinj hν hX)
+      (cov.contMDiffAt_alongMap_apply hν hX)
+
 end Regularity
+
+section Differentiability
+
+variable [IsManifold J ∞ N] [T2Space N]
+  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
+  {cov : CovariantDerivative J F (TangentSpace J : N → Type _)} {n : ℕ∞ω} [ENat.LEInfty n]
+  [ContMDiffCovariantDerivative cov n] {f : M → N} {x : M}
+
+/-- At a point where `f` is `C²` with injective differential, the normal connection `∇^⊥_X ν` is
+differentiable along `f` for a field `ν` along `f` which is `C²` there, a vector field `X`
+differentiable there, a `C¹` metric and a covariant derivative which is `C^n` for some `n ≥ 1`. -/
+theorem mdifferentiableAt_immersionNormalConnection (hn : 1 ≤ n) (hf : ContMDiffAt I J 2 f x)
+    (hinj : Function.Injective (mfderiv I J f x)) {ν : Π y : M, TangentSpace J (f y)}
+    (hν : ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    {X : Π y : M, TangentSpace I y}
+    (hX : MDifferentiableAt I I.tangent (fun y ↦ (X y : TangentBundle I M)) x) :
+    MDifferentiableAt I J.tangent
+      (fun y ↦ TotalSpace.mk' F (f y) (immersionNormalConnection cov f ν X y)) x := by
+  simpa only [immersionNormalConnection_def, orthogonalNormalSpace_def] using
+    ((hf.starProjection_orthogonal_range_mfderiv (n := 1) (by norm_num) hinj).mdifferentiableAt
+      one_ne_zero).clm_bundle_apply (cov.mdifferentiableAt_alongMap_apply hn hν hX)
+
+/-- At a point where `f` is `C²` with injective differential, the shape operator `A_ν X` is
+differentiable along `f` for a field `ν` along `f` which is `C²` there, a vector field `X`
+differentiable there, a `C¹` metric and a covariant derivative which is `C^n` for some `n ≥ 1`. -/
+theorem mdifferentiableAt_immersionShapeOperator (hn : 1 ≤ n) (hf : ContMDiffAt I J 2 f x)
+    (hinj : Function.Injective (mfderiv I J f x)) {ν : Π y : M, TangentSpace J (f y)}
+    (hν : ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (ν y)) x)
+    {X : Π y : M, TangentSpace I y}
+    (hX : MDifferentiableAt I I.tangent (fun y ↦ (X y : TangentBundle I M)) x) :
+    MDifferentiableAt I J.tangent
+      (fun y ↦ TotalSpace.mk' F (f y) (immersionShapeOperator cov f ν X y)) x := by
+  simpa only [immersionShapeOperator_eq_immersionNormalConnection_sub] using
+    MDifferentiableAt.sub_sectionAlong
+      (mdifferentiableAt_immersionNormalConnection (cov := cov) hn hf hinj hν hX)
+      (cov.mdifferentiableAt_alongMap_apply hn hν hX)
+
+end Differentiability
 
 section Continuity
 
