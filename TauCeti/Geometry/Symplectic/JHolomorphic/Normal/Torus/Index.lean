@@ -153,9 +153,8 @@ private theorem exists_basis_and_phase [IsZLattice ℝ Λ.toIntSubmodule] :
       ∃ c : ℂ →L[ℝ] ℝ, c ω₁ = 1 / 2 ∧ c ω₂ = 0 := by
   obtain ⟨L, hL⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice Λ.toIntSubmodule
   have hmem {x : ℂ} : x ∈ Λ ↔ ∃ m n : ℤ, m * L.ω₁ + n * L.ω₂ = x := by
-    rw [← PeriodPair.mem_lattice, hL]
-    -- Membership in `Λ.toIntSubmodule` is membership in `Λ`; Mathlib has no named lemma for it.
-    exact Iff.rfl
+    rw [← PeriodPair.mem_lattice, hL, ← Submodule.mem_toAddSubgroup,
+      AddSubgroup.toIntSubmodule_toAddSubgroup]
   have hc (i j : Fin 2) : L.basis.coord i (L.basis j) = if j = i then 1 else 0 := by
     rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
   refine ⟨L.ω₁, L.ω₂, hmem.2 ⟨1, 0, by simp⟩, hmem.2 ⟨0, 1, by simp⟩,
@@ -207,7 +206,8 @@ private theorem ker_torusCauchyRiemannSobolevL_phase_eq_bot (hω : (conj ω₁ *
     obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
     simpa using congrFun (congrArg Subtype.val h0) z
   subst hs0
-  convert map_zero (SobolevSection.ofContMDiffSection A volume p 1)
+  refine (congrArg (SobolevSection.ofContMDiffSection A volume p 1) ?_).trans (map_zero _)
+  exact ContMDiffSection.ext fun x ↦ by rw [ContMDiffSection.coeFn_mk, ContMDiffSection.coe_zero]
 
 omit [DiscreteTopology Λ] in
 /-- **Solving `∂bar u + κ u = g` on periodic functions.** In the phase frame of the flat line with
