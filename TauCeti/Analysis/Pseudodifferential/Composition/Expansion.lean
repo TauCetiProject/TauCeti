@@ -71,7 +71,8 @@ the position and the frequency.
   (`TauCeti.Symbol.spatialDeriv_sharpRemainder`,
   `TauCeti.Symbol.coefficient_frequencyDeriv_sharpRemainder`) and is bilinear
   (`TauCeti.Symbol.add_sharpRemainder`, `TauCeti.Symbol.sharpRemainder_add` and their
-  companions).
+  companions). For a family of symbols `a i` with uniformly bounded seminorms the remainders are
+  bounded uniformly in `i` (`TauCeti.Symbol.bddAbove_seminorm_sharpRemainder`).
 * `TauCeti.Symbol.sharp_eq_sum_sharpTerm_of_mixedDeriv_nil_eq_zero`: **exact composition**. If
   `a(x, ξ)` is a polynomial of degree less than `N` in `ξ`, in the sense that its frequency
   derivatives of order `N` vanish, as for the symbol of a differential operator, then
@@ -1140,6 +1141,25 @@ theorem exists_seminorm_sharpRemainder_le (K L : Compacts (CoordinateSpace n)) (
         coefficient_remainderSymbol]
       simpa using hC a b hb hbK 1 ⟨zero_le_one, le_rfl⟩ x hx ξ)
     α β
+
+/-- **Uniform bounds for the remainder over a family.** If a family of symbols `a i` of order `m'`
+has every seminorm bounded uniformly in `i`, then for a fixed symbol `b` with compact spatial
+support the remainders `R_N(a i, b) = a i # b - ∑_{k < N} sharpTerm (a i) b k`, symbols of order
+`m' + m - N`, also have every seminorm bounded uniformly in `i`. -/
+theorem bddAbove_seminorm_sharpRemainder {ι : Type*} {a : ι → Symbol n W U m'}
+    (ha : ∀ K α β, BddAbove (Set.range fun i ↦ Symbol.seminorm K α β (a i)))
+    (hb : b.HasCompactSpatialSupport) (N : ℕ) (K : Compacts (CoordinateSpace n))
+    (α β : List (Fin n)) :
+    BddAbove (Set.range fun i ↦ Symbol.seminorm K α β ((a i).sharpRemainder b hb N)) := by
+  obtain ⟨K₀, hK₀, hbK₀⟩ := hasCompactSpatialSupport_iff.1 hb
+  obtain ⟨s, t, C, hC, hR⟩ := exists_seminorm_sharpRemainder_le (U := U) (V := V) (W := W)
+    (m' := m') (m := m) ⟨K₀, hK₀⟩ K N α β
+  choose M hM using fun i : List (Fin n) × List (Fin n) ↦ ha K i.1 i.2
+  refine ⟨C * (∑ i ∈ s, M i) * ∑ i ∈ t, Symbol.seminorm ⟨K₀, hK₀⟩ i.1 i.2 b, ?_⟩
+  rintro _ ⟨i, rfl⟩
+  refine (hR _ _ _ hbK₀).trans ?_
+  gcongr with j
+  exact hM j ⟨i, rfl⟩
 
 /-- **The asymptotic expansion of the composition symbol.** For every `N`,
 `a # b = ∑_{k < N} sharpTerm a b k + sharpRemainder a b hb N`, where `sharpTerm a b k` is the
