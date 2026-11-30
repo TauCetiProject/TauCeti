@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.ContDiff.TendstoAt.Family
+public import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 public import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
 public import TauCeti.Analysis.Calculus.VectorField
 
@@ -71,7 +71,7 @@ private theorem tendsto_pullbackIngredients {l : Filter ι} {m : ℕ}
     (by exact_mod_cast le_rfl)
   have hFrame := TendstoContDiffAt.comp_of_contDiffOn hS hT hx (he₀.of_le hle) hr₀' hM₀
     ((hE.and hr).mono fun _ hi ↦ ⟨hi.1.1.of_le hle, hi.2, hi.1.2.2.1⟩)
-    (hF.of_le hle') hR.fderiv
+    (hF.of_le hle') hR.fderiv_right
   have hField := TendstoContDiffAt.comp_of_contDiffOn hS hT hx (he₀.of_le hle) hf₀ hM₀
     (hE.mono fun _ hi ↦ ⟨hi.1.of_le hle, hi.2.2.2, hi.2.2.1⟩) (hF.of_le hle') hf
   have hOnFrame := (hE.and hr).mono fun _ hi ↦ hi.2.comp (hi.1.1.of_le hle) hi.1.2.2.1
@@ -79,7 +79,8 @@ private theorem tendsto_pullbackIngredients {l : Filter ι} {m : ℕ}
   have hCField := hf₀.comp (he₀.of_le hle) hM₀
   exact TendstoContDiffAt.prodMk_of_contDiffOn hS hx (hr₀'.comp (he₀.of_le hle) hM₀)
     (hCField.prodMk hd₀) hOnFrame ((hOnField.and hd).mono fun _ hi ↦ hi.1.prodMk hi.2)
-    hFrame (TendstoContDiffAt.prodMk_of_contDiffOn hS hx hCField hd₀ hOnField hd hField hF.fderiv)
+    hFrame (TendstoContDiffAt.prodMk_of_contDiffOn hS hx hCField hd₀ hOnField hd hField
+      hF.fderiv_right)
 
 /-- The endomorphism and two vector fields pulled back along a family of local
 diffeomorphisms converge jointly in derivatives through order `m` on a fixed open window.
