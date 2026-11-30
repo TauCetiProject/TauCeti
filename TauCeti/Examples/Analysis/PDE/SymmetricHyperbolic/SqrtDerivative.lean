@@ -3,6 +3,7 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
@@ -10,15 +11,15 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
-# One-dimensional Checks for the derivatives of square roots
+# One-dimensional examples for the derivatives of square roots
 
-Two Checks of TauCetiRoadmap `SymmetricHyperbolicSystems` §7.1 (derivative bounds for the square
-root of a uniformly positive definite family), with `N = 1`:
+Scalar examples of derivative bounds for the square root of a uniformly positive family `A`:
 
-* `A(x) = 2 + sin x` with `c = 1`, `Λ = 3`: `(A x)^{-1/2}` has derivative
-  `-½ cos x (2 + sin x)^{-3/2}`, bounded by `½`;
-* the bound depends on the lower bound `c`: `A(x) = sin² x + ε` has `c = ε` and derivatives bounded
-  independently of `ε`, but the second derivative of `√(A x)` at `0` is `ε^{-1/2}`.
+* `A(x) = 2 + sin x`, with lower bound `1` and upper bound `3`: `(A x)^{-1/2}` has derivative
+  `-½ cos x (2 + sin x)^{-3/2}`, whose absolute value is at most `½`;
+* such bounds depend on the lower bound of `A`: `A(x) = sin² x + ε` has lower bound `ε` and
+  derivatives bounded independently of `ε`, but the second derivative of `√(A x)` at `0` is
+  `ε^{-1/2}`.
 -/
 
 public section
@@ -36,9 +37,10 @@ theorem hasDerivAt_two_add_sin_rpow (x : ℝ) :
   rw [show (-(1 / 2) : ℝ) - 1 = -(3 / 2) by norm_num]
   ring
 
-/-- The derivative of `(2 + sin x)^{-1/2}` is bounded by `½`. -/
+/-- The derivative of `(2 + sin x)^{-1/2}` has absolute value at most `½`. -/
 theorem abs_deriv_two_add_sin_rpow_le (x : ℝ) :
-    |-(1 / 2) * cos x * (2 + sin x) ^ (-(3 / 2) : ℝ)| ≤ 1 / 2 := by
+    |deriv (fun x ↦ (2 + sin x) ^ (-(1 / 2) : ℝ)) x| ≤ 1 / 2 := by
+  rw [(hasDerivAt_two_add_sin_rpow x).deriv]
   have h1 : 1 ≤ 2 + sin x := by linarith [neg_one_le_sin x]
   have hp : (2 + sin x) ^ (-(3 / 2) : ℝ) ≤ 1 :=
     rpow_le_one_of_one_le_of_nonpos h1 (by norm_num)
@@ -60,8 +62,8 @@ theorem hasDerivAt_sqrt_sin_sq_add {ε : ℝ} (hε : 0 < ε) (x : ℝ) :
   field_simp
   ring
 
-/-- **The bound depends on `c`.** The second derivative of `√(sin² x + ε)` at `0` is `ε^{-1/2}`,
-although `sin² x + ε` has derivatives bounded independently of `ε`. -/
+/-- **The bound depends on the lower bound.** The second derivative of `√(sin² x + ε)` at `0` is
+`ε^{-1/2}`, although `sin² x + ε` has derivatives bounded independently of `ε`. -/
 theorem deriv_deriv_sqrt_sin_sq_add_zero {ε : ℝ} (hε : 0 < ε) :
     deriv (deriv fun x ↦ √(sin x ^ 2 + ε)) 0 = (√ε)⁻¹ := by
   have hd : deriv (fun x ↦ √(sin x ^ 2 + ε)) = fun x ↦ sin x * cos x / √(sin x ^ 2 + ε) :=
@@ -72,14 +74,7 @@ theorem deriv_deriv_sqrt_sin_sq_add_zero {ε : ℝ} (hε : 0 < ε) :
   have hnum : HasDerivAt (fun x ↦ sin x * cos x) (cos 0 * cos 0 + sin 0 * -sin 0) 0 :=
     (hasDerivAt_sin 0).mul (hasDerivAt_cos 0)
   have hne : √(sin 0 ^ 2 + ε) ≠ 0 := (sqrt_pos.2 (by positivity)).ne'
-  have h := hnum.div hsq hne
-  rw [show (fun x ↦ sin x * cos x / √(sin x ^ 2 + ε)) =
-    (fun x ↦ sin x * cos x) / (fun x ↦ √(sin x ^ 2 + ε)) from rfl, h.deriv]
-  have hε' : √ε ≠ 0 := (sqrt_pos.2 hε).ne'
-  simp only [sin_zero, cos_zero, mul_one, mul_zero, neg_zero, add_zero, zero_div,
-    sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_add]
-  rw [sq_sqrt hε.le]
-  field_simp
-  exact sq_sqrt hε.le
+  rw [(hnum.fun_div hsq hne).deriv]
+  simp [sq_sqrt hε.le, sqrt_div_self]
 
 end TauCeti.SymmetricHyperbolic.SqrtDerivativeExamples
