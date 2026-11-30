@@ -34,6 +34,10 @@ positive on the domain (`MvPolynomial.exists_pos_eval_eq_mul_eval_div`).
 When the coordinates of an evaluation lie in the base semiring of an algebra, applying a
 base-linear functional to the resulting value is again polynomial in those coordinates.
 
+For a predicate on variables, `MvPolynomial.specializeExcept` keeps the variables satisfying it
+as polynomial variables and specializes the other variables and coefficients along a ring
+homomorphism.
+
 Evaluation at a family `x` is surjective exactly when `x` generates the algebra, and its
 bijectivity, which says that the `x i` are polynomial generators, is preserved by algebra
 isomorphisms and by reindexing.
@@ -41,6 +45,8 @@ isomorphisms and by reindexing.
 ## Main results
 
 * `MvPolynomial.exists_eval_eq_linearMap`: a base-linear image of an evaluation at base points.
+* `MvPolynomial.specializeExcept` keeps selected variables and specializes the rest;
+  `MvPolynomial.specializeExcept_injective` gives an injectivity criterion.
 * `MvPolynomial.pow_mul_eval_mem`: `c ^ T p(x)` lies in a subsemiring containing `c`, the
   coefficients of `p` and the `c xᵢ`, when `p` has total degree at most `T`.
 * `MvPolynomial.eval_sub_eval_mem`, `MvPolynomial.eval_sub_eval_mem_of_vars`: values at points

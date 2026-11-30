@@ -30,8 +30,9 @@ deep forms, bounding the dimension over a field by the number of such exponents.
 
 Write `k = 2 r + m`. The proof translates the form by the unipotent matrices `1 + A`, with
 inverse `1 - A`. In each row `b < r`, the entries of `A` in column `r + b` and each column
-`≥ 2 r` are lifted from the residue field. Over the field of rational functions in the shallow
-variables, the specialization vanishes to order at least `τ` at the point attached to each `A`.
+`≥ 2 r` are lifted from the residue field. In the fraction field of the polynomial ring in all
+variables, the shallow variables are sent to their images; the resulting specialization vanishes
+to order at least `τ` at the point attached to each `A`.
 These `q ^ (r (m + 1))` points satisfy equations `x v ^ κ v = g v` with `g v` of weight below `1`
 (Frobenius powers of the linear forms in the entries of `A`, solved by a Vandermonde-type
 determinant with disjoint columns), so the weighted Combinatorial Nullstellensatz applies.
@@ -347,7 +348,7 @@ variable {L : Type*} [Field L] {x : MvPolynomial (Fin (2 * r + m) × ZMod N) K �
 
 /-- The `r × r` determinant of the `P ^ j`-th powers of the shallow variables of the column
 `2 r + l`, for distinct `j` with `j / 2` running through the rows, gives the coordinate vector
-of a high entry. This works for all `r` and `N`. -/
+of a high entry. -/
 private theorem single_some_mem_lowPowerForms [Nontrivial K] (hx : Function.Injective x)
     (i : ZMod N) (b : Fin r) (l : Fin m) :
     (Pi.single (b, some l) 1 : Fin r × Option (Fin m) → L) ∈ T.lowPowerForms x i := by
