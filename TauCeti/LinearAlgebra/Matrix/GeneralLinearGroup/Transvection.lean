@@ -219,7 +219,7 @@ theorem transvectionHom_apply (hij : i ≠ j) (c : Multiplicative A) :
 @[simp]
 theorem transvectionUnit_apply_self (hij : i ≠ j) (c : A) :
     (transvectionUnit hij c : Matrix n n A) i j = c := by
-  simp [coe_transvectionUnit_eq_one_add_single, hij]
+  rw [coe_transvectionUnit_eq_one_add_single, Matrix.one_add_single_apply_same hij]
 
 /-- Distinct parameters give distinct transvections: the parameter is the `(i, j)` entry. So the
 root subgroup is a copy of the additive group of `A` inside `GL n A`, not a quotient of it. -/

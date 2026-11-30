@@ -743,11 +743,17 @@ theorem _root_.Matrix.SpecialLinearGroup.transvection_eq_one_iff (hij : i ≠ j)
   rw [← Matrix.SpecialLinearGroup.transvection_coeff_zero hij,
     Matrix.SpecialLinearGroup.transvection_inj]
 
+/-- The `(i, j)` entry of `1 + Matrix.single i j c` (`i ≠ j`) is `c`. -/
+theorem _root_.Matrix.one_add_single_apply_same {n : Type*} [DecidableEq n] {A : Type*}
+    [Semiring A] {i j : n} (hij : i ≠ j) (c : A) :
+    (1 + Matrix.single i j c : Matrix n n A) i j = c := by
+  rw [Matrix.add_apply, Matrix.one_apply_ne hij, Matrix.single_apply_same, zero_add]
+
 /-- The `(i, j)` entry of the determinant-one transvection `1 + c • E_{i,j}` is `c`. -/
 @[simp]
 theorem _root_.Matrix.SpecialLinearGroup.transvection_apply_same (hij : i ≠ j) (c : A) :
     (Matrix.SpecialLinearGroup.transvection hij c : Matrix n n A) i j = c := by
-  simp [Matrix.SpecialLinearGroup.transvection_coe, hij]
+  rw [Matrix.SpecialLinearGroup.transvection_coe, Matrix.one_add_single_apply_same hij]
 
 /-- An element of `SL_n(A)` lies in the one-parameter subgroup of transvections at `(i, j)`
 exactly when it is the transvection by its own `(i, j)` entry. -/

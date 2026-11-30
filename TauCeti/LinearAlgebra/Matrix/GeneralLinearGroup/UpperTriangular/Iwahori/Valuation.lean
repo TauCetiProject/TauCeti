@@ -106,7 +106,7 @@ theorem diagGL_mem_map_iwahoriOne_iff {t : m → Kˣ} :
     refine ⟨fun i j ↦ ?_, fun i j hji ↦ ?_, fun i ↦ by simpa [diagGL_coe] using hdiag i⟩
     · by_cases hij : i = j
       · subst hij
-        simpa [diagGL_coe] using (A.valuation.map_eq_one_of_map_sub_one_lt_one (hdiag i)).le
+        simpa [diagGL_coe, add_sub_cancel] using (A.valuation.map_one_add_of_lt (hdiag i)).le
       · simp [hij]
     · simp [hji.ne']
 
@@ -214,7 +214,7 @@ theorem valuation_diag_eq_one_of_mem_map_iwahoriOne {g : GL m K}
     (hg : g ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) (i : m) :
     A.valuation (g i i) = 1 := by
   obtain ⟨-, -, hdiag⟩ := (mem_map_iwahoriOne_iff A).mp hg
-  exact A.valuation.map_eq_one_of_map_sub_one_lt_one (hdiag i)
+  simpa [add_sub_cancel] using A.valuation.map_one_add_of_lt (hdiag i)
 
 /-- A transvection `1 + c E_{ij}` (`i ≠ j`) lies in the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)`
 iff `A.valuation c ≤ 1` when `i < j` and `A.valuation c < 1` when `j < i`. -/
@@ -247,19 +247,17 @@ theorem monotone_valuation_of_diagGL_mem_normalizer_map_iwahoriOne {t : m → K�
     (ht : diagGL t ∈ Subgroup.normalizer
       ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) : Set (GL m K))) :
     Monotone fun i ↦ A.valuation (t i : K) := by
-  intro a b hab
-  rcases hab.eq_or_lt with rfl | hab
-  · exact le_rfl
-  · have hx : transvectionUnit hab.ne (1 : K) ∈
-        (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
-      rw [transvectionUnit_mem_map_iwahoriOne_iff]
-      exact Or.inl ⟨hab, by simp⟩
-    have hconj := (Subgroup.mem_normalizer_iff.mp ht _).mp hx
-    rw [diagGL_mul_transvectionUnit_mul_inv, transvectionUnit_mem_map_iwahoriOne_iff] at hconj
-    have hval : A.valuation ((t a : K) * 1 * ((t b)⁻¹ : Kˣ)) ≤ 1 :=
-      hconj.elim (fun ⟨_, hle⟩ ↦ hle) (fun ⟨hba, _⟩ ↦ absurd hba hab.asymm)
-    have hpos : 0 < A.valuation (t b : K) := pos_iff_ne_zero.mpr (by simp)
-    simpa [Units.val_inv_eq_inv_val, mul_inv_le_iff₀ hpos] using hval
+  refine monotone_iff_forall_lt.mpr fun a b hab ↦ ?_
+  have hx : transvectionUnit hab.ne (1 : K) ∈
+      (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) := by
+    rw [transvectionUnit_mem_map_iwahoriOne_iff]
+    exact Or.inl ⟨hab, by simp⟩
+  have hconj := (Subgroup.mem_normalizer_iff.mp ht _).mp hx
+  rw [diagGL_mul_transvectionUnit_mul_inv, transvectionUnit_mem_map_iwahoriOne_iff] at hconj
+  have hval : A.valuation ((t a : K) * 1 * ((t b)⁻¹ : Kˣ)) ≤ 1 :=
+    hconj.elim (fun ⟨_, hle⟩ ↦ hle) (fun ⟨hba, _⟩ ↦ absurd hba hab.asymm)
+  have hpos : 0 < A.valuation (t b : K) := pos_iff_ne_zero.mpr (by simp)
+  simpa [Units.val_inv_eq_inv_val, mul_inv_le_iff₀ hpos] using hval
 
 /-- A diagonal matrix normalises the pro-`p` Iwahori subgroup `I₁ ⊆ GL_m(K)` iff all of its
 diagonal entries have the same valuation. -/
@@ -276,15 +274,11 @@ theorem diagGL_mem_normalizer_map_iwahoriOne_iff {t : m → Kˣ} :
         ((iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) : Set (GL m K)) := by
       rw [map_inv]
       exact inv_mem h
-    have hmono_inv := monotone_valuation_of_diagGL_mem_normalizer_map_iwahoriOne hinv
-    have heq {a b : m} (hab : a ≤ b) : A.valuation (t a : K) = A.valuation (t b : K) := by
-      have h2 := hmono_inv hab
+    have hanti : Antitone fun i ↦ A.valuation (t i : K) := fun a b hab ↦ by
+      have h2 := monotone_valuation_of_diagGL_mem_normalizer_map_iwahoriOne hinv hab
       simp only [Pi.inv_apply, Units.val_inv_eq_inv_val, map_inv₀] at h2
-      exact le_antisymm (hmono hab) ((inv_le_inv₀ (hpos (t a)) (hpos (t b))).mp h2)
-    intro i j
-    rcases le_total i j with hij | hji
-    · exact heq hij
-    · exact (heq hji).symm
+      exact (inv_le_inv₀ (hpos (t a)) (hpos (t b))).mp h2
+    exact constant_of_monotone_antitone hmono hanti
   · intro ht
     rw [Subgroup.mem_normalizer_iff]
     intro g
