@@ -713,6 +713,12 @@ noncomputable def trivialSection (p : PrimeSpectrum A) : Spv A :=
   ofValuation
     (p.asIdeal.trivialValuation : Valuation A (WithZero (Multiplicative ℤ)))
 
+/-- The defining equation of `trivialSection`: the point of the trivial valuation of `p`. -/
+lemma trivialSection_eq_ofValuation (p : PrimeSpectrum A) :
+    trivialSection p =
+      ofValuation (p.asIdeal.trivialValuation : Valuation A (WithZero (Multiplicative ℤ))) := by
+  rw [trivialSection]
+
 /-- The valuative relation of a trivial-valuation point: `v(f) ≤ v(s)` holds precisely
 when `f` lies in the prime or `s` does not. -/
 @[simp]

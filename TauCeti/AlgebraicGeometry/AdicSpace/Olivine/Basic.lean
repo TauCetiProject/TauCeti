@@ -233,10 +233,7 @@ so its support is open. -/
 theorem IsDiscrete.not_isAnalyticPoint {x : OlivineSpectrum Aplus} (hx : x.IsDiscrete) :
     ¬ IsAnalyticPoint x.point := by
   rw [isDiscrete_iff_generization_eq] at hx
-  have hmem := x.generization_mem_spa
-  rw [hx, trivialSection_mem_spa_iff, suppFun_asIdeal] at hmem
-  rw [isAnalyticPoint_def, not_not]
-  exact hmem
+  exact (trivialSection_suppFun_mem_spa_iff Aplus _).mp (hx ▸ x.generization_mem_spa)
 
 /-- The discrete point over a point `z` of `Spa(A, A⁺)` that is not analytic: its
 rank-at-most-one component is the trivial valuation with the support of `z`. -/
@@ -245,10 +242,7 @@ noncomputable def discretePoint (z : spa Aplus) (hz : ¬ IsAnalyticPoint z.val) 
   point := z.val
   generization := trivialSection (suppFun z.val)
   point_mem_spa := z.property
-  generization_mem_spa := by
-    rw [trivialSection_mem_spa_iff, suppFun_asIdeal]
-    rw [isAnalyticPoint_def, not_not] at hz
-    exact hz
+  generization_mem_spa := (trivialSection_suppFun_mem_spa_iff Aplus _).mpr hz
   isRankLeOne_generization := isRankLeOne_trivialSection _
   generization_specializes := trivialSection_suppFun_specializes _
   supp_generization := by rw [← suppFun_asIdeal, suppFun_trivialSection, suppFun_asIdeal]
@@ -268,6 +262,7 @@ theorem discretePoint_generization (z : spa Aplus) (hz : ¬ IsAnalyticPoint z.va
     (discretePoint z hz).generization = trivialSection (suppFun z.val) :=
   (rfl)
 
+@[simp]
 theorem isDiscrete_discretePoint (z : spa Aplus) (hz : ¬ IsAnalyticPoint z.val) :
     (discretePoint z hz).IsDiscrete :=
   ⟨_, rfl⟩
@@ -364,6 +359,7 @@ theorem comap_generization (φ : A →+* B) (hφ : Continuous φ) (hplus : ∀ a
   (rfl)
 
 /-- The projection to the adic spectrum is natural. -/
+@[simp]
 theorem toSpa_comap (φ : A →+* B) (hφ : Continuous φ) (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
     (y : OlivineSpectrum Bplus) :
     (comap φ hφ hplus y).toSpa = spaComap φ hφ Aplus Bplus hplus y.toSpa :=
@@ -489,6 +485,16 @@ noncomputable def toSpaHomeomorph : OlivineSpectrum Aplus ≃ₜ spa Aplus :=
 @[simp]
 theorem coe_toSpaHomeomorph : ⇑(toSpaHomeomorph : OlivineSpectrum Aplus ≃ₜ spa Aplus) = toSpa :=
   (rfl)
+
+@[simp]
+theorem toSpa_toSpaHomeomorph_symm (z : spa Aplus) :
+    (toSpaHomeomorph.symm z : OlivineSpectrum Aplus).toSpa = z :=
+  toSpaHomeomorph.apply_symm_apply z
+
+@[simp]
+theorem toSpaHomeomorph_symm_toSpa (x : OlivineSpectrum Aplus) :
+    toSpaHomeomorph.symm x.toSpa = x :=
+  toSpaHomeomorph.symm_apply_apply x
 
 end Tate
 

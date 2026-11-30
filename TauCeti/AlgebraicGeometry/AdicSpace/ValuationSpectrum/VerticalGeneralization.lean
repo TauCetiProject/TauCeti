@@ -312,14 +312,7 @@ theorem isRankLeOne_comap (φ : A →+* B) {v : Spv B}
 /-- **Trivial valuations have rank at most one.** -/
 theorem isRankLeOne_trivialSection (p : PrimeSpectrum A) :
     @ValuativeRel.IsRankLeOne A _ (trivialSection p).toValuativeRel := by
-  classical
-  have : trivialSection p =
-      ofValuation (p.asIdeal.trivialValuation : Valuation A (WithZero (Multiplicative ℤ))) :=
-    ext' fun f g ↦ by
-      rw [trivialSection_vle_iff, vle_ofValuation, Ideal.trivialValuation_apply,
-        Ideal.trivialValuation_apply]
-      split_ifs <;> simp_all
-  rw [this]
+  rw [trivialSection_eq_ofValuation]
   exact isRankLeOne_ofValuation _
 
 end TauCeti.ValuationSpectrum

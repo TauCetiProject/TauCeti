@@ -106,6 +106,12 @@ theorem isAnalyticPoint_def (v : Spv A) :
     IsAnalyticPoint v ↔ ¬ IsOpen (v.supp : Set A) :=
   Iff.rfl
 
+/-- The trivial valuation with the support of `v` lies in `Spa(A, A⁺)` exactly when `v` is not
+analytic. -/
+theorem trivialSection_suppFun_mem_spa_iff (Aplus : Subring A) (v : Spv A) :
+    trivialSection (suppFun v) ∈ spa Aplus ↔ ¬ IsAnalyticPoint v := by
+  rw [trivialSection_mem_spa_iff, suppFun_asIdeal, isAnalyticPoint_def, not_not]
+
 /-- **Wedhorn's Analytic Locus `Spa(A, A⁺)ᵃ`**: the subset of `spa Aplus` consisting of analytic
 points (Definition 7.39). -/
 def spaAnalytic (Aplus : Subring A) : Set (Spv A) :=
