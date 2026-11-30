@@ -12,13 +12,20 @@ import TauCeti.Analysis.Sobolev.W1p.Localization
 /-!
 # Quantitative second-order regularity at a flat boundary
 
-The whole-domain norm bound holds on half-spaces and other open sets invariant under every
-translation tangent to a fixed hyperplane. For the local estimate, first extend the
-coefficients with a fixed cutoff. Each extended entry is clamped to
-the original ellipticity bound before blending with a scalar identity. A second fixed cutoff
-takes the solution to the half-space, with its forcing bounded by the norms of the original
-forcing and solution. This gives one constant for the selected patch and coefficient bounds,
-uniform over the coefficients, forcing and solution.
+This file proves the local `H²` estimate at a flat boundary
+(`TauCeti.PDE.exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo`, with the half-space case
+`TauCeti.PDE.exists_lowerOrder_eq_restrictL_and_norm_le_of_halfSpace`). Let `Ω` agree inside an
+open `U` with an open set `H` invariant under translations orthogonal to a vector `ν`, such as a
+half-space, and let `V` be compactly contained in `U`. For fixed ellipticity constants and a
+fixed Lipschitz bound, one constant `C` bounds the second-order norm of every weak solution of
+`-div(a ∇u) = f` with zero trace on the flat part on `Ω ∩ V` by `C (‖f‖_{L²(Ω)} + ‖u‖_{H¹(Ω)})`,
+uniformly over the coefficients, forcing and solution.
+
+The input is the whole-domain bound
+`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_and_norm_le_of_mapsTo` from
+`Regularity/HalfSpace/Basic.lean`. First extend the coefficients to `H` with a fixed cutoff, by
+`TauCeti.PDE.exists_bounded_lipschitzWith_extension_of_cutoff`. A second fixed cutoff takes the
+solution to `H`, with its forcing bounded by the norms of the original forcing and solution.
 
 ## References
 
@@ -164,13 +171,11 @@ theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo {U : Opens (Euclide
   obtain ⟨χ, hχ, hχI, hχ1, hχc, hχs⟩ := hV.exists_contDiff_cutoff U.isOpen hVU
   obtain ⟨L, hL⟩ := (hχ.of_le (m := 1) (by simp)).lipschitzWith_of_hasCompactSupport hχc (by simp)
   let W : Opens (EuclideanSpace ℝ ι) := ⟨interior (χ ⁻¹' {1}), isOpen_interior⟩
-  have hWU : (W : Set (EuclideanSpace ℝ ι)) ⊆ U := fun x hx =>
-    hχs (subset_tsupport χ (by have h : χ x = 1 := interior_subset hx; simp [h]))
-  have hΩWH : Omega ⊓ W ≤ H := fun x hx => (hΩU ▸ ⟨hx.1, hWU hx.2⟩ :
-    x ∈ (H : Set (EuclideanSpace ℝ ι)) ∩ U).1
+  have hWU : (W : Set (EuclideanSpace ℝ ι)) ⊆ U :=
+    (interior_preimage_one_subset_tsupport χ).trans hχs
+  have hΩWH : Omega ⊓ W ≤ H := fun x hx => (hΩU.le ⟨hx.1, hWU hx.2⟩).1
   have hHW : (H : Set (EuclideanSpace ℝ ι)) ∩ W ⊆ (Omega ⊓ W : Opens (EuclideanSpace ℝ ι)) :=
-    fun x hx => ⟨(hΩU.symm ▸ ⟨hx.1, hWU hx.2⟩ : x ∈
-      (Omega : Set (EuclideanSpace ℝ ι)) ∩ U).1, hx.2⟩
+    fun x hx => ⟨(hΩU.ge ⟨hx.1, hWU hx.2⟩).1, hx.2⟩
   have hΩV : Omega ⊓ V ≤ Omega ⊓ W := inf_le_inf_left _ (subset_closure.trans hχ1)
   obtain ⟨K', M, hM, hext⟩ := exists_bounded_lipschitzWith_extension_of_cutoff (T := H) (K := K)
     (S := (Omega : Set (EuclideanSpace ℝ ι)) ∩ U)
@@ -187,7 +192,7 @@ theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo {U : Opens (Euclide
   intro a ha hK f u hu hu0
   obtain ⟨a', ha', hM', hK', haa'⟩ := hext ha hK
   have hΩW : Omega ⊓ W ≤ Omega := inf_le_left
-  obtain ⟨f', hfle, hf'⟩ := exists_forcing_restrictL_and_norm_le_of_eqOn hΩW
+  obtain ⟨f', -, hfle, hf'⟩ := exists_forcing_restrictL_and_norm_le_of_eqOn hΩW
     (fun _ hx => haa' ⟨⟨hx.1, hWU hx.2⟩, interior_subset hx.2⟩) hu
   have hmem := W1p.contDiffSMul_restrictL_mem_w1p0Submodule hWU hu0 hψ hψc hψs hN hψN hgradN
   obtain ⟨w, hlow, hle⟩ := hest ha' hM' hK' hf' hmem

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 public import TauCeti.Analysis.Sobolev.W1p.Extension
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
+public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
@@ -52,6 +53,9 @@ integrability hypotheses on `Ω`.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_setIntegral`: weak solutions restrict to weak solutions.
 * `TauCeti.PDE.energyFormH1_restrictL_eq_setIntegral_of_eqOn`: the same after replacing the
   principal coefficient by one that agrees with it on the subdomain.
+* `TauCeti.PDE.exists_energyFormH1_restrictL_eq_setIntegral`: a weak solution with data in
+  `W^{k,2}(Ω)` restricts to a weak solution on an open set between a compactly contained `V` and
+  `Ω`, with compact closure in `Ω`.
 * `TauCeti.PDE.exists_forcing_restrictL_of_eqOn`: for `b, c ∈ L∞(Ω)`, the restriction of a weak
   solution to a set where the principal coefficient is replaced by an essentially bounded one
   solves the equation without lower-order terms, with an `L²` forcing bounded by
@@ -440,24 +444,51 @@ theorem energyFormH1_restrictL_eq_setIntegral_of_eqOn {a a' : EuclideanSpace ℝ
   exact energyFormH1_restrictL_eq_setIntegral hU hu v
 
 /-- Restrict a weak solution to an open subdomain where the principal coefficients agree.
-The restricted scalar L² forcing has norm at most the norm of the original forcing. -/
+The restricted scalar L² forcing is the restriction of the original forcing, so its norm is at
+most the norm of the original forcing. -/
 theorem exists_forcing_restrictL_and_norm_le_of_eqOn {W : Opens (EuclideanSpace ℝ ι)}
     {a a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {c : EuclideanSpace ℝ ι → ℝ} (hW : W ≤ Omega) (haa' : EqOn a' a W)
     {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p mu Omega 2}
     (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
       ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) :
-    ∃ f' : Lp ℝ 2 (mu.restrict W), ‖f'‖ ≤ ‖f‖ ∧
+    ∃ f' : Lp ℝ 2 (mu.restrict W), f' =ᵐ[mu.restrict W] f ∧ ‖f'‖ ≤ ‖f‖ ∧
       ∀ v : W1p0 mu W 2, energyFormH1 a' b c (W1p.restrictL hW u) (v : W1p mu W 2) =
         ∫ x in W, f' x * W1p.value (v : W1p mu W 2) x ∂mu := by
   have hμ : mu.restrict W ≤ mu.restrict Omega :=
     Measure.restrict_mono (SetLike.coe_subset_coe.mpr hW) le_rfl
   have hf := (Lp.memLp f).mono_measure hμ
-  refine ⟨hf.toLp f, ?_, fun v => ?_⟩
+  refine ⟨hf.toLp f, hf.coeFn_toLp, ?_, fun v => ?_⟩
   · rw [Lp.norm_toLp, Lp.norm_def _]
     exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) (eLpNorm_mono_measure _ hμ)
   · rw [energyFormH1_restrictL_eq_setIntegral_of_eqOn hW haa' hu v]
     exact integral_congr_ae (hf.coeFn_toLp.mono fun x hx => congrArg (· * _) hx.symm)
+
+/-- A weak solution restricts to an intermediate open set: for `V` with compact closure inside
+`Ω` there is an open `W` with `closure V ⊆ W`, `closure W` compact and contained in `Ω`, on which
+the restriction of `u` solves the same equation with the restricted data. -/
+theorem exists_energyFormH1_restrictL_eq_setIntegral
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c : EuclideanSpace ℝ ι → ℝ} {k : ℕ} {F : Wkp mu Omega 2 k} {u : W1p mu Omega 2}
+    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+      ∫ x in Omega, Wkp.value k F x * W1p.value (v : W1p mu Omega 2) x ∂mu)
+    {V : Opens (EuclideanSpace ℝ ι)} (hV : IsCompact (closure (V : Set (EuclideanSpace ℝ ι))))
+    (hVΩ : closure (V : Set (EuclideanSpace ℝ ι)) ⊆ Omega) :
+    ∃ (W : Opens (EuclideanSpace ℝ ι)) (hWΩ : W ≤ Omega),
+      closure (V : Set (EuclideanSpace ℝ ι)) ⊆ W ∧
+      closure (W : Set (EuclideanSpace ℝ ι)) ⊆ Omega ∧
+      IsCompact (closure (W : Set (EuclideanSpace ℝ ι))) ∧
+      ∀ v : W1p0 mu W 2, energyFormH1 a b c (W1p.restrictL hWΩ u) (v : W1p mu W 2) =
+        ∫ x in W, Wkp.value k (Wkp.restrictL hWΩ k F) x * W1p.value (v : W1p mu W 2) x ∂mu := by
+  obtain ⟨W₀, hW₀, hVW₀, hWΩ₀, hWc⟩ :=
+    exists_open_between_and_isCompact_closure hV Omega.isOpen hVΩ
+  have hWΩ : (⟨W₀, hW₀⟩ : Opens (EuclideanSpace ℝ ι)) ≤ Omega :=
+    SetLike.coe_subset_coe.mp (subset_closure.trans hWΩ₀)
+  refine ⟨⟨W₀, hW₀⟩, hWΩ, hVW₀, hWΩ₀, hWc, fun v => ?_⟩
+  rw [energyFormH1_restrictL_eq_setIntegral hWΩ hu v]
+  refine integral_congr_ae ?_
+  filter_upwards [Wkp.value_restrictL_ae hWΩ k F] with x hx
+  rw [hx]
 
 /-- If `a'` agrees with `a` on an open `U ≤ Ω`, is essentially bounded on `U`, `b, c ∈ L∞(Ω)`, and
 `u ∈ H¹(Ω)` solves the equation with coefficients `a, b, c` and right-hand side `f`, then the
@@ -487,16 +518,9 @@ theorem exists_forcing_restrictL_of_eqOn {a : EuclideanSpace ℝ ι → Matrix �
     Measure.restrict_mono (SetLike.coe_subset_coe.mpr hU) le_rfl
   have hbU := hb.mono_measure hle
   have hcU := hc.mono_measure hle
-  have hfU : MemLp f 2 (mu.restrict U) := (Lp.memLp f).mono_measure hle
-  have hu₁ : ∀ v : W1p0 mu U 2, energyFormH1 a' b c uU (v : W1p mu U 2) =
-      ∫ x in U, hfU.toLp f x * W1p.value (v : W1p mu U 2) x ∂mu := by
-    intro v
-    rw [energyFormH1_restrictL_eq_setIntegral_of_eqOn hU haa' hu v]
-    refine integral_congr_ae ?_
-    filter_upwards [hfU.coeFn_toLp] with x hx
-    rw [hx]
+  obtain ⟨f', hf', -, hu₁⟩ := exists_forcing_restrictL_and_norm_le_of_eqOn hU haa' hu
   obtain ⟨g, hg, hgle⟩ := exists_forcing_energyFormH1_principal_eq ha' hbU hcU hu₁
-  exact ⟨g, hg, hgle.trans_eq (by rw [Lp.norm_toLp])⟩
+  exact ⟨g, hg, hgle.trans_eq (by rw [Lp.norm_def, eLpNorm_congr_ae hf'])⟩
 
 open scoped InnerProductSpace in
 /-- **Weak solutions with a datum in divergence form restrict to weak solutions.** If

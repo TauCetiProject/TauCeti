@@ -12,6 +12,8 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Coordinates
 import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Polynomial
@@ -60,9 +62,11 @@ For the differential symbol of order `m`:
   of temperate growth whose symbol has compact spatial support, the extension of the quantization
   to the Bessel-potential space `H^r` is the differential operator acting on tempered
   distributions;
-* `toDistr_quantizeUniformBesselPotentialSpace_ofDifferentialSymbol_smul_id` in the namespace
-  `TauCeti.ClassicalSymbol`: its `H^{r,p}` counterpart for `1 < p < ∞` and smooth compactly
-  supported scalar coefficients;
+* `toDistr_quantizeUniformBesselPotentialSpace_ofDifferentialSymbol_smul` in the namespace
+  `TauCeti.ClassicalSymbol`: its `H^{r,p}` counterpart for `1 < p < ∞` and coefficients
+  `βᵢ(x) Aᵢ` with smooth compactly supported scalar `βᵢ` and constant matrices `Aᵢ`, and
+  `toDistr_quantizeUniformBesselPotentialSpace_ofDifferentialSymbol_smul_id` for scalar
+  coefficients;
 * `TauCeti.ClassicalSymbol.ofDifferentialOperator`: the classical symbol of a differential
   operator `D` of order at most `m` on the smooth real functions on `ℝⁿ` in Grothendieck's sense
   (`TauCeti.differentialOperators`, defined by iterated commutators with multiplication operators,
@@ -347,6 +351,53 @@ open scoped BesselPotentialSpace ENNReal
 
 variable [FiniteDimensional ℂ V] [CompleteSpace V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+/-- **Differential systems on `H^{r,p}`.** Let `1 < p < ∞`. For a differential operator
+`u ↦ ∑ i ∈ s, βᵢ Aᵢ ∂^{vᵢ} u` with smooth compactly supported scalar coefficients `βᵢ` and constant
+matrices `Aᵢ : V →L[ℂ] W`, the operator `H^{r,p} → H^{r - m,p}` given by the quantization of its
+classical symbol is the differential operator acting on tempered distributions, with `Aᵢ` applied
+to their values. -/
+theorem toDistr_quantizeUniformBesselPotentialSpace_ofDifferentialSymbol_smul
+    [FiniteDimensional ℂ W] [CompleteSpace W] {β : ι → CoordinateSpace n → ℂ}
+    (A : ι → V →L[ℂ] W) (hβ : ∀ i ∈ s, ContDiff ℝ ∞ (β i))
+    (hβc : ∀ i ∈ s, HasCompactSupport (β i)) (r : ℝ) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    (u : H^{r, p}(CoordinateSpace n, V)) :
+    ((ofDifferentialSymbol m s v (fun i x ↦ β i x • A i)
+        (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol.quantizeUniformBesselPotentialSpace
+      (hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol m s v _ _ hk
+        fun i hi ↦ (hβc i hi).smul_right).isUniform r p u).toDistr =
+      ∑ i ∈ s, PointwiseConvergenceCLM.postcomp _ (A i)
+        (TemperedDistribution.smulLeftCLM V (β i) (∂^{v i} u.toDistr)) := by
+  set a := (ofDifferentialSymbol m s v (fun i x ↦ β i x • A i)
+    (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol
+  have ha : a.HasCompactSpatialSupport :=
+    hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol m s v _ _ hk
+      fun i hi ↦ (hβc i hi).smul_right
+  have hgr (i : ι) (hi : i ∈ s) : (β i).HasTemperateGrowth :=
+    (hβc i hi).hasTemperateGrowth (hβ i hi)
+  -- On Schwartz functions the quantization is the differential operator.
+  have hq (w : 𝓢(CoordinateSpace n, V)) : Symbol.quantizeUniformCLM a ha.isUniform w =
+      ∑ i ∈ s, (SchwartzMap.smulLeftCLM V (β i) (∂^{v i} w)).postcompCLM (A i) := by
+    ext x
+    rw [Symbol.quantizeUniformCLM_apply]
+    simp only [a, quantizeSchwartzValue_ofDifferentialSymbol, sum_apply]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [SchwartzMap.postcompCLM_apply, SchwartzMap.smulLeftCLM_apply_apply (hgr i hi)]
+    simp
+  simpa using (ha.hasBesselPotentialSpaceExtension hp
+    hp_top).toDistr_quantizeUniformBesselPotentialSpace_eq_of_forall hp_top
+    ((∑ i ∈ s, PointwiseConvergenceCLM.postcomp _ (A i) ∘L
+      TemperedDistribution.smulLeftCLM V (β i) ∘L
+      iteratedLineDerivOpCLM ℂ 𝓢'(CoordinateSpace n, V) (v i)) ∘L
+      BesselPotentialSpace.toDistrCLM _ V r p) (fun w ↦ by
+      ext φ
+      simp only [ContinuousLinearMap.comp_apply, BesselPotentialSpace.toDistrCLM_apply, hq,
+        SchwartzMap.toDistr_toBesselPotentialSpaceCLM, sum_apply, map_sum,
+        iteratedLineDerivOpCLM_apply, sum_apply,
+        TemperedDistribution.iteratedLineDerivOp_toTemperedDistributionCLM_eq,
+        TemperedDistribution.smulLeftCLM_toTemperedDistributionCLM_eq,
+        PointwiseConvergenceCLM.postcomp_apply_apply,
+        SchwartzMap.toTemperedDistributionCLM_postcompCLM_apply]) u
+
 /-- **Differential operators on `H^{r,p}`.** Let `1 < p < ∞`. For a differential operator
 `u ↦ ∑ i ∈ s, βᵢ ∂^{vᵢ} u` with smooth compactly supported scalar coefficients `βᵢ`, the operator
 `H^{r,p} → H^{r - m,p}` given by the quantization of its classical symbol is the differential
@@ -361,32 +412,8 @@ theorem toDistr_quantizeUniformBesselPotentialSpace_ofDifferentialSymbol_smul_id
       (hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol m s v _ _ hk
         fun i hi ↦ (hβc i hi).smul_right).isUniform r p u).toDistr =
       ∑ i ∈ s, TemperedDistribution.smulLeftCLM V (β i) (∂^{v i} u.toDistr) := by
-  set a := (ofDifferentialSymbol m s v (fun i x ↦ β i x • ContinuousLinearMap.id ℂ V)
-    (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol
-  have ha : a.HasCompactSpatialSupport :=
-    hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol m s v _ _ hk
-      fun i hi ↦ (hβc i hi).smul_right
-  have hgr (i : ι) (hi : i ∈ s) : (β i).HasTemperateGrowth :=
-    (hβc i hi).hasTemperateGrowth (hβ i hi)
-  -- On Schwartz functions the quantization is the differential operator.
-  have hq (w : 𝓢(CoordinateSpace n, V)) : Symbol.quantizeUniformCLM a ha.isUniform w =
-      ∑ i ∈ s, SchwartzMap.smulLeftCLM V (β i) (∂^{v i} w) := by
-    ext x
-    rw [Symbol.quantizeUniformCLM_apply]
-    simp only [a, quantizeSchwartzValue_ofDifferentialSymbol, sum_apply]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [SchwartzMap.smulLeftCLM_apply_apply (hgr i hi)]
-    simp
-  simpa using (ha.hasBesselPotentialSpaceExtension hp
-    hp_top).toDistr_quantizeUniformBesselPotentialSpace_eq_of_forall hp_top
-    ((∑ i ∈ s, TemperedDistribution.smulLeftCLM V (β i) ∘L
-      iteratedLineDerivOpCLM ℂ 𝓢'(CoordinateSpace n, V) (v i)) ∘L
-      BesselPotentialSpace.toDistrCLM _ V r p) (fun w ↦ by
-      simp only [ContinuousLinearMap.comp_apply, BesselPotentialSpace.toDistrCLM_apply, hq,
-        SchwartzMap.toDistr_toBesselPotentialSpaceCLM, sum_apply, map_sum,
-        iteratedLineDerivOpCLM_apply,
-        TemperedDistribution.iteratedLineDerivOp_toTemperedDistributionCLM_eq,
-        TemperedDistribution.smulLeftCLM_toTemperedDistributionCLM_eq]) u
+  simpa using toDistr_quantizeUniformBesselPotentialSpace_ofDifferentialSymbol_smul m s v hk
+    (fun _ ↦ ContinuousLinearMap.id ℂ V) hβ hβc r hp hp_top u
 
 end BesselPotentialSpace
 

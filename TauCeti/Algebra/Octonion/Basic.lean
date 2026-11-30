@@ -45,11 +45,12 @@ nothing more.
 ## Main definitions
 
 * `TauCeti.Octonion`: the split octonions over `R`, as Zorn vector matrices, with their
-  `NonAssocRing` and `Module R` structure and the two scalar towers.
+  `NonAssocRing` and `Module R` structure and compatible scalar actions.
 * `TauCeti.Octonion.conj`: octonion conjugation `⟨a, b, v, w⟩ ↦ ⟨b, a, -v, -w⟩`, an `R`-linear
   involution.
 * `TauCeti.Octonion.trace` and `TauCeti.Octonion.norm`: the trace `a + b` and the norm
   `a * b - v ⬝ᵥ w` of the composition algebra.
+* `TauCeti.Octonion.map`: coordinatewise transport along a coefficient ring homomorphism.
 * `TauCeti.Octonion.intCast`: coordinatewise transport of integral octonions to another ring.
 * `TauCeti.Octonion.trialityTrilinearForm`: the trace of a triple octonion product as a bundled
   trilinear form.
@@ -216,6 +217,13 @@ instance [SMul S R] : SMul S (Octonion R) :=
 @[simp] theorem smul_v [SMul S R] (s : S) (x : Octonion R) : (s • x).v = s • x.v := (rfl)
 @[simp] theorem smul_w [SMul S R] (s : S) (x : Octonion R) : (s • x).w = s • x.w := (rfl)
 
+/-- Compatible scalar actions on coefficients induce compatible actions on octonions. -/
+instance {K L : Type*} [SMul K L] [SMul L R] [SMul K R] [IsScalarTower K L R] :
+    IsScalarTower K L (Octonion R) where
+  smul_assoc k l x := by
+    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;>
+      exact smul_assoc k l _
+
 instance [AddCommMonoid R] : AddCommMonoid (Octonion R) :=
   Function.Injective.addCommMonoid (fun x : Octonion R => (x.a, x.b, x.v, x.w))
     (fun ⟨_, _, _, _⟩ ⟨_, _, _, _⟩ h => by simp_all) rfl (fun _ _ => rfl) fun _ _ => rfl
@@ -369,6 +377,45 @@ def trace : Octonion R →ₗ[R] R where
   map_smul' _ _ := by simp [smul_eq_mul, mul_add]
 
 @[simp] theorem trace_apply (x : Octonion R) : trace x = x.a + x.b := (rfl)
+
+section CoefficientMap
+
+variable [CommRing S] {T : Type*} [CommRing T]
+
+/-- Apply a coefficient homomorphism to all entries of a Zorn vector matrix. -/
+def map (f : R →+* S) : Octonion R →+* Octonion S where
+  toFun x := ⟨f x.a, f x.b, f ∘ x.v, f ∘ x.w⟩
+  map_zero' := by
+    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;> simp
+  map_one' := by
+    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;> simp
+  map_add' x y := by
+    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;> simp
+  map_mul' x y := by
+    refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_)
+    · simp [RingHom.map_dotProduct]
+    · simp [RingHom.map_dotProduct]
+    · fin_cases i <;> simp [cross_apply, Matrix.vecHead, Matrix.vecTail, smul_eq_mul]
+    · fin_cases i <;> simp [cross_apply, Matrix.vecHead, Matrix.vecTail, smul_eq_mul]
+
+@[simp] theorem map_a (f : R →+* S) (x : Octonion R) : (map f x).a = f x.a := (rfl)
+@[simp] theorem map_b (f : R →+* S) (x : Octonion R) : (map f x).b = f x.b := (rfl)
+@[simp] theorem map_v (f : R →+* S) (x : Octonion R) : (map f x).v = f ∘ x.v := (rfl)
+@[simp] theorem map_w (f : R →+* S) (x : Octonion R) : (map f x).w = f ∘ x.w := (rfl)
+
+@[simp] theorem map_id : map (RingHom.id R) = RingHom.id (Octonion R) := by
+  ext x <;> rfl
+
+@[simp] theorem map_comp (f : S →+* T) (g : R →+* S) :
+    map (f.comp g) = (map f).comp (map g) := by
+  ext x <;> rfl
+
+@[simp] theorem map_smul (f : R →+* S) (r : R) (x : Octonion R) :
+    map f (r • x) = f r • map f x := by
+  refine Octonion.ext ?_ ?_ (funext fun i => ?_) (funext fun i => ?_) <;>
+    simp [smul_eq_mul]
+
+end CoefficientMap
 
 /-- Transport an integral octonion coordinatewise to a ring. -/
 def intCast (S : Type*) [Ring S] (x : Octonion ℤ) : Octonion S :=
@@ -712,7 +759,7 @@ by its norm. -/
 @[simp, grind =]
 theorem mul_mul_conj (x y : Octonion R) : x * y * conj y = norm y • x := by
   have h := congrArg conj (conj_mul_mul (conj y) (conj x))
-  simpa only [conj_mul, conj_conj, map_smul, norm_conj] using h
+  simpa only [conj_mul, conj_conj, _root_.map_smul, norm_conj] using h
 
 /-- Conjugate cancellation through the conjugate of a product: `x * conj (y * x) = N x • conj y`.
 Not a `simp` lemma, since `TauCeti.Octonion.conj_mul` rewrites its left-hand side. -/
@@ -743,7 +790,7 @@ theorem mul_mul_conj_add_mul_mul_conj (x y z : Octonion R) :
     z * x * conj y + z * y * conj x =
       QuadraticMap.polar (normQuadraticForm R) x y • z := by
   have h := congrArg conj (conj_mul_mul_add_conj_mul_mul (conj x) (conj y) (conj z))
-  simpa only [map_add, map_smul, conj_mul, conj_conj, polar_normQuadraticForm_conj,
+  simpa only [map_add, _root_.map_smul, conj_mul, conj_conj, polar_normQuadraticForm_conj,
     add_comm] using h
 
 /-! ### The Moufang identities
