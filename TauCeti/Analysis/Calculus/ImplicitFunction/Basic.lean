@@ -92,6 +92,9 @@ and `h` is as smooth as `f` and `g`.
   submersion. Near such a point a `C^n` map is its derivative composed with a `C^n` diffeomorphism
   `Θ x = L⁻¹ (f x, P (x - a))`, where `L = ContinuousLinearMap.implicitCoordEquiv`, so in suitable
   source coordinates a submersion is a surjective linear map.
+* `ContDiffOn.exists_straightening_of_surjective_fderiv`: in finite dimensions, a `C¹` map with
+  surjective derivative at `x₀` is `Dθ(x₀) ∘ Ψ` for a `C¹` map `Ψ` whose derivative is invertible
+  near `x₀`.
 -/
 
 public section
@@ -717,6 +720,51 @@ theorem exists_openPartialHomeomorph_eqOn_fderiv_comp (hf : ContDiffOn 𝕜 n f 
   have h := f'.implicitCoordEquiv_apply hsurj hker (L.symm (f x, (L (x - a)).2))
   rw [ContinuousLinearEquiv.apply_symm_apply] at h
   exact congrArg Prod.fst h
+
+end ContDiffOn
+
+namespace ContDiffOn
+
+variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+
+/-- **Straightening a submersion.** Near a point `x₀` of an open set on which `θ` is `C¹` with
+surjective derivative at `x₀`, `θ = A ∘ Ψ` for the surjective linear map `A = Dθ(x₀)` and a `C¹`
+map `Ψ` with invertible derivative.
+
+Compared with `ContDiffOn.exists_openPartialHomeomorph_eqOn_fderiv_comp`, the identity
+`A ∘ Ψ = θ` holds everywhere rather than on a neighbourhood, and only the invertibility of `DΨ` is
+recorded, not a local inverse of `Ψ`. -/
+theorem exists_straightening_of_surjective_fderiv {s : Set E} {θ : E → E'}
+    (hθ : ContDiffOn ℝ 1 θ s) (hs : IsOpen s) {x₀ : E} (hx₀ : x₀ ∈ s)
+    (hA : Function.Surjective (fderiv ℝ θ x₀)) :
+    ∃ t : Set E, IsOpen t ∧ x₀ ∈ t ∧ t ⊆ s ∧ ∃ Ψ : E → E, ContDiffOn ℝ 1 Ψ t ∧
+      (∀ x ∈ t, (fderiv ℝ Ψ x).det ≠ 0) ∧ ∀ x, fderiv ℝ θ x₀ (Ψ x) = θ x := by
+  set A := fderiv ℝ θ x₀
+  set σ := A.linearSection hA
+  set Ψ : E → E := fun x ↦ x + σ (θ x - A x)
+  have hAΨ (x : E) : A (Ψ x) = θ x := by
+    have h := A.apply_linearSection hA (θ x - A x)
+    simp only [Ψ, map_add, σ, h]
+    abel
+  have hΨ : ContDiffOn ℝ 1 Ψ s :=
+    contDiffOn_id.add (σ.contDiff.comp_contDiffOn (hθ.sub A.contDiff.contDiffOn))
+  have hdΨ : ∀ x ∈ s, fderiv ℝ Ψ x = ContinuousLinearMap.id ℝ E + σ.comp (fderiv ℝ θ x - A) :=
+    fun x hx ↦ by
+      have hθx : DifferentiableAt ℝ θ x :=
+        (hθ.differentiableOn one_ne_zero x hx).differentiableAt (hs.mem_nhds hx)
+      exact ((hasFDerivAt_id x).add
+        (σ.hasFDerivAt.comp x (hθx.hasFDerivAt.sub A.hasFDerivAt))).fderiv
+  have hcont : ContinuousOn (fun x ↦ (fderiv ℝ Ψ x).det) s :=
+    ContinuousLinearMap.continuous_det.comp_continuousOn
+      (hΨ.continuousOn_fderiv_of_isOpen hs le_rfl)
+  refine ⟨s ∩ (fun x ↦ (fderiv ℝ Ψ x).det) ⁻¹' {0}ᶜ,
+    hcont.isOpen_inter_preimage hs isOpen_compl_singleton, ⟨hx₀, ?_⟩,
+    inter_subset_left, Ψ, hΨ.mono inter_subset_left, fun x hx ↦ hx.2, hAΨ⟩
+  simp only [mem_preimage, mem_compl_iff, mem_singleton_iff, hdΨ x₀ hx₀, A, sub_self,
+    ContinuousLinearMap.comp_zero, add_zero]
+  rw [ContinuousLinearMap.det, ContinuousLinearMap.coe_id, LinearMap.det_id]
+  exact one_ne_zero
 
 end ContDiffOn
 
