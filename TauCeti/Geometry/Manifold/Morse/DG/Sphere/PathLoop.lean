@@ -85,15 +85,6 @@ variable {ι : Type} [Fintype ι] {m : ℕ} [Fact (finrank ℝ (EuclideanSpace �
   (hq : (q : sphere _ 1) = -v)
 include hp hq
 
-/-- The two poles are the only critical points of the height function. -/
-private theorem eq_or_eq_of_coe_eq (z : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :
-    z = p ∨ z = q := by
-  have hz : (z : sphere (0 : EuclideanSpace ℝ ι) 1) ∈ ({v, -v} : Set _) :=
-    criticalPoints_sphereHeight (n := m + 2) v ▸ z.property
-  rcases hz with hz | hz
-  · exact Or.inl (Subtype.ext (hz.trans hp.symm))
-  · exact Or.inr (Subtype.ext ((mem_singleton_iff.1 hz).trans hq.symm))
-
 omit hq in
 private theorem manifoldMorseIndex_eq_of_coe_eq_self :
     (manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) p : ℤ) = m + 2 := by
@@ -143,7 +134,8 @@ theorem exists_smul_sphereAttachingChain_add_eq_barraudCorneaCocycle_m :
   exists_smul_sphereAttachingChain_add_cubicalChainDifferential_eq h k
     (barraudCorneaCocycle_m_mem_sphereHeight hp hq h hX hc hdense hθ S)
     (TwistingCocycle.d_m_eq_zero_of_forall_eq_or_eq
-      (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S) (eq_or_eq_of_coe_eq hp hq))
+      (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S)
+      (eq_or_eq_of_coe_eq_of_coe_eq_neg hp hq))
 
 /-- **Cycles of the DG Morse complex of the sphere with coefficients in the chains on its Moore
 loops whose south-pole coefficient has augmentation zero are boundaries**, once the entry of the
@@ -173,7 +165,7 @@ theorem exists_twistedDifferential_eq_sphereHeight_of_eq_smul_add {a : k} (ha : 
       (cubicalChainGrading (MooreLoopSpace _ (spherePolePoint h)) k)
       (cubicalChainDifferential (MooreLoopSpace _ (spherePolePoint h)) k) w = u := by
   have hx := barraudCorneaCocycle_m_mem_sphereHeight hp hq h hX hc hdense hθ S
-  exact exists_twistedDifferential_eq_of_cycleCellCocycle _ (eq_or_eq_of_coe_eq hp hq)
+  exact exists_twistedDifferential_eq_of_cycleCellCocycle _ (eq_or_eq_of_coe_eq_of_coe_eq_neg hp hq)
     (by rw [manifoldMorseIndex_eq_of_coe_eq_self hp, manifoldMorseIndex_eq_of_coe_eq_neg hq]; omega)
     hx
     (fun _ hu' hε' ↦ exists_cycleCellCocycle_differential_eq_of_eq_smul_add
