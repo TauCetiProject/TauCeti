@@ -140,7 +140,8 @@ theorem existsUnique_strictKernelMap_pullback {a₁ : A₁.strictKernel n}
     simpa only [coe_strictKernelMap_apply] using congrArg Subtype.val h
   let e := RingHom.pullbackGLEquiv f.hom.left.hom.toRingHom g.hom.left.hom.toRingHom n
   let pair := Subtype.mk (a₁.val, a₂.val)
-    ((mem_pullbackGLEquiv_eqLocus f g (a₁.val, a₂.val)).mpr hab)
+    ((RingHom.mem_pullbackGLEquiv_eqLocus f.hom.left.hom.toRingHom g.hom.left.hom.toRingHom
+      (a₁.val, a₂.val)).mpr hab)
   let b : GL n (P).obj.left := e.symm pair
   have hb₁ : GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) b =
       a₁.val := map_pullbackFst_pullbackGLEquiv_symm f g hg pair

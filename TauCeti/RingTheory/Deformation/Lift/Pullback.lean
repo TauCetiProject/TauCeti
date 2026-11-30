@@ -71,7 +71,8 @@ theorem Lift.existsUnique_map_pullback {ρ₁ : Lift ρbar A₁} {ρ₂ : Lift �
     intro x
     have hx := congrArg (fun t : Lift ρbar B ↦ t x) h
     rw [Lift.map_apply, Lift.map_apply] at hx
-    exact (mem_pullbackGLEquiv_eqLocus f g _).mpr hx
+    exact (RingHom.mem_pullbackGLEquiv_eqLocus f.hom.left.hom.toRingHom
+      g.hom.left.hom.toRingHom _).mpr hx
   have hρ₁ (x : G) :
       GeneralLinearGroup.map ((p₁).hom.left.hom : (P).obj.left →+* A₁.obj.left) (ρ x) =
         ρ₁ x := map_pullbackFst_pullbackGLEquiv_symm f g hg (pair x)

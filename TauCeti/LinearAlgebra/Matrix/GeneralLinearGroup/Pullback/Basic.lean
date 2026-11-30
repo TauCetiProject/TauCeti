@@ -28,6 +28,8 @@ GLₙ(D) ≃* GLₙ(A₁) ×_{GLₙ(Q)} GLₙ(A₂).
 
 ## Main results
 
+* `RingHom.mem_pullbackGLEquiv_eqLocus`: over commutative rings, a pair belongs to the
+  compatible-pair subgroup exactly when its images under the general linear group maps agree.
 * `RingHom.pullbackGL_ext`: the two projections jointly determine an invertible matrix.
 -/
 
@@ -52,6 +54,19 @@ def pullbackGLEquiv :
           (MonoidHom.snd (GL n R) (GL n S))) :=
   (Units.mapEquiv (pullbackMatrixEquiv f g (n := n)).toMulEquiv).trans
     ((f.mapMatrix (m := n)).pullbackUnitsEquiv (g.mapMatrix (m := n)))
+
+/-- Over commutative rings, a pair belongs to the compatible-pair subgroup of
+`pullbackGLEquiv` exactly when its images under the general linear group maps agree. -/
+theorem mem_pullbackGLEquiv_eqLocus {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+    (f : R →+* T) (g : S →+* T) {n : Type*} [Fintype n] [DecidableEq n]
+    (a : GL n R × GL n S) :
+    a ∈ ((Units.map (f.mapMatrix (m := n)).toMonoidHom).comp
+        (MonoidHom.fst (GL n R) (GL n S))).eqLocus
+      ((Units.map (g.mapMatrix (m := n)).toMonoidHom).comp
+        (MonoidHom.snd (GL n R) (GL n S))) ↔
+      GeneralLinearGroup.map f a.1 = GeneralLinearGroup.map g a.2 := by
+  rw [GeneralLinearGroup.map.eq_def f, GeneralLinearGroup.map.eq_def g]
+  exact MonoidHom.mem_eqLocusM
 
 variable {n}
 
