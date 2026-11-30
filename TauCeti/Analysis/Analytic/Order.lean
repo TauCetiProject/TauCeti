@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Calculus.Deriv.Mul
-public import TauCeti.Analysis.Normed.Module.LocalFactorization
+public import TauCeti.Topology.Algebra.Module.LocalFactorization
 
 /-!
 # The analytic order of products, power maps and derivatives
@@ -22,11 +22,12 @@ and characterized by comparison with the powers `(z - z₀) ^ n`, and at a zero 
 difference `dslope f a` has order one less than `f`. The order is finite at a point with a
 punctured neighbourhood free of zeros, in particular wherever the zeros nearby are confined to a
 finite set, and, over a connected, locally connected field, at every point of an open set on
-which the function is analytic with compact zero set. Scaling an analytic function by a scalar
-factor continuous and nonzero at `z` keeps its order as the exponent of a local factorization
-`(w - z) ^ m • v w` with `v` continuous and nonzero at `z`, an exponent that is unique by
-`TauCeti.eq_of_eventually_sub_pow_smul_eq`. The finiteness of the zero set itself on a compact is
-`AnalyticOnNhd.finite_setOf_mem_and_eq_zero_of_isCompact`, provided by
+which the function is analytic with compact zero set. If `σ` is analytic at `z` of finite
+order `n` and `Φ` is a scalar factor continuous and nonzero at `z`, then `Φ • σ` factors near `z`
+as `(w - z) ^ n • v w` with `v` continuous and nonzero at `z`, and `n` is the only exponent of
+such a factorization off `z`, even among integer exponents
+(`ContinuousAt.eq_of_eventually_sub_zpow_smul_eq`). The finiteness of the zero set itself on a
+compact is `AnalyticOnNhd.finite_setOf_mem_and_eq_zero_of_isCompact`, provided by
 `TauCeti.Analysis.Analytic.IsolatedZeros`, which mentions no order.
 
 ## Main declarations
@@ -70,9 +71,10 @@ factor continuous and nonzero at `z` keeps its order as the exponent of a local 
   `AnalyticOnNhd.one_le_analyticOrderNatAt_of_isCompact`: over a connected, locally connected
   field, an analytic function on an open set with compact zero set has finite order at every
   point, and positive finite order at each of its zeros.
-* `TauCeti.exists_eventually_smul_eq_sub_pow_smul`, `TauCeti.eq_of_eventually_smul_eq_sub_pow_smul`:
-  for `Φ` continuous and nonzero at `z` and `σ` analytic of order `n` at `z`, `Φ • σ` factors with
-  exponent `n`, and every such factorization has exponent `n`.
+* `ContinuousAt.exists_eventually_smul_eq_sub_pow_smul`,
+  `ContinuousAt.eq_of_eventually_smul_eq_sub_zpow_smul`: for `Φ` continuous and nonzero at `z` and
+  `σ` analytic at `z` of finite order `n`, `Φ • σ` factors with exponent `n` and a factor
+  continuous and nonzero at `z`, and every such factorization off `z` has exponent `n`.
 
 ## References
 
@@ -357,10 +359,11 @@ theorem _root_.AnalyticOnNhd.one_le_analyticOrderNatAt_of_isCompact [Preconnecte
     exact analyticOrderAt_ne_zero.2 ⟨hf z₀ hz₀, hf₀⟩
   exact Nat.one_le_iff_ne_zero.2 (by exact_mod_cast this)
 
-/-- If `Φ` is continuous and nonzero at `z` and `σ` is analytic with a zero of order `n` at `z`,
-then `Φ • σ` factors near `z` as `(w - z) ^ n` times a function continuous and nonzero at `z`. -/
-theorem exists_eventually_smul_eq_sub_pow_smul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] {Φ : 𝕜 → 𝕜} {σ : 𝕜 → E} {z : 𝕜} {n : ℕ}
+/-- If `Φ` is continuous and nonzero at `z` and `σ` is analytic at `z` of finite analytic order
+`n`, then `Φ • σ` factors near `z` as `(w - z) ^ n • v w` with `v` continuous and nonzero at
+`z`. -/
+theorem _root_.ContinuousAt.exists_eventually_smul_eq_sub_pow_smul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {Φ : 𝕜 → 𝕜} {σ : 𝕜 → E} {z : 𝕜} {n : ℕ}
     (hΦ : ContinuousAt Φ z) (hΦ₀ : Φ z ≠ 0) (hσ : AnalyticAt 𝕜 σ z)
     (hn : analyticOrderAt σ z = n) :
     ∃ v : 𝕜 → E, ContinuousAt v z ∧ v z ≠ 0 ∧ ∀ᶠ w in 𝓝 z, Φ w • σ w = (w - z) ^ n • v w := by
@@ -369,18 +372,19 @@ theorem exists_eventually_smul_eq_sub_pow_smul {E : Type*} [NormedAddCommGroup E
   filter_upwards [hgσ] with w hw
   rw [hw, smul_comm]
 
-/-- The zero orders of `Φ • σ` are those of `σ`: for `Φ` continuous and nonzero at `z` and `σ`
-analytic with a zero of order `n` at `z`, every local factorization `Φ • σ = (w - z) ^ m • v`, with
-`v` continuous and nonzero at `z`, has `m = n`. -/
-theorem eq_of_eventually_smul_eq_sub_pow_smul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace 𝕜 E] {Φ : 𝕜 → 𝕜} {σ v : 𝕜 → E} {z : 𝕜} {m n : ℕ}
+/-- Scaling by `Φ` keeps the analytic order of `σ` as the exponent of every local factorization:
+for `Φ` continuous and nonzero at `z` and `σ` analytic at `z` of finite analytic order `n`, every
+factorization `Φ w • σ w = (w - z) ^ m • v w` off `z`, with `m : ℤ` and `v` continuous and nonzero
+at `z`, has `m = n`. -/
+theorem _root_.ContinuousAt.eq_of_eventually_smul_eq_sub_zpow_smul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {Φ : 𝕜 → 𝕜} {σ v : 𝕜 → E} {z : 𝕜} {m : ℤ} {n : ℕ}
     (hΦ : ContinuousAt Φ z) (hΦ₀ : Φ z ≠ 0) (hσ : AnalyticAt 𝕜 σ z)
     (hn : analyticOrderAt σ z = n) (hv : ContinuousAt v z) (hv₀ : v z ≠ 0)
-    (h : ∀ᶠ w in 𝓝 z, Φ w • σ w = (w - z) ^ m • v w) : m = n := by
-  obtain ⟨u, hu, hu₀, hσu⟩ := exists_eventually_smul_eq_sub_pow_smul hΦ hΦ₀ hσ hn
-  exact eq_of_eventually_sub_pow_smul_eq hv hv₀ hu hu₀ <| by
-    filter_upwards [h, hσu] with w hw hw'
-    rw [← hw, hw']
+    (h : ∀ᶠ w in 𝓝[≠] z, Φ w • σ w = (w - z) ^ m • v w) : m = n := by
+  obtain ⟨u, hu, hu₀, hσu⟩ := hΦ.exists_eventually_smul_eq_sub_pow_smul hΦ₀ hσ hn
+  refine hv.eq_of_eventually_sub_zpow_smul_eq hv₀ hu hu₀ ?_
+  filter_upwards [h, nhdsWithin_le_nhds hσu] with w hw hw'
+  rw [← hw, hw', zpow_natCast]
 
 end TauCeti
 
