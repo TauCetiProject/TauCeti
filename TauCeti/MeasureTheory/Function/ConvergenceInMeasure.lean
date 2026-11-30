@@ -77,6 +77,9 @@ between equivalent finite measures.
   vanishing measure.
 * `MeasureTheory.exists_subseq_ae_tendsto_of_tendsto_integral_norm_sub_sq`: a sequence converging
   in mean square has an almost everywhere convergent subsequence.
+* `MeasureTheory.exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub`: the same for a
+  sequence converging in `L¹`; in particular an `L¹` limit of constants is almost everywhere
+  constant (`MeasureTheory.exists_ae_eq_const_of_tendsto_lintegral_enorm_sub`).
 * `MeasureTheory.ae_le_of_tendsto_integral_norm_sub_sq`: almost everywhere bounds
   `φ x (f n x) ≤ c n`, for continuous `φ x`, pass to the limit in mean square.
 * `MeasureTheory.tendsto_measure_of_subset_biUnion_finset`: an event eventually covered by
@@ -438,6 +441,31 @@ theorem exists_subseq_ae_tendsto_of_tendsto_integral_norm_sub_sq {α E : Type*}
     (h : Tendsto (fun n ↦ ∫ x, ‖f n x - g x‖ ^ 2 ∂μ) atTop (𝓝 0)) :
     ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ x ∂μ, Tendsto (fun k ↦ f (ns k) x) atTop (𝓝 (g x)) :=
   (tendstoInMeasure_of_tendsto_integral_norm_sq hint h).exists_seq_tendsto_ae
+
+/-- **Convergence in `L¹` gives an almost everywhere convergent subsequence.** If the `f n` and
+`g` are almost everywhere strongly measurable and `∫⁻ ‖f n - g‖ₑ → 0`, then a subsequence of
+`f n` converges to `g` almost everywhere. -/
+theorem exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub {α E : Type*}
+    [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E] {f : ℕ → α → E} {g : α → E}
+    (hf : ∀ n, AEStronglyMeasurable (f n) μ) (hg : AEStronglyMeasurable g μ)
+    (h : Tendsto (fun n ↦ ∫⁻ x, ‖f n x - g x‖ₑ ∂μ) atTop (𝓝 0)) :
+    ∃ ns : ℕ → ℕ, StrictMono ns ∧ ∀ᵐ x ∂μ, Tendsto (fun k ↦ f (ns k) x) atTop (𝓝 (g x)) :=
+  (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero (h.congr fun n ↦
+    (eLpNorm_one_eq_lintegral_eNorm ((hf n).sub hg)).symm)).exists_seq_tendsto_ae
+
+/-- **An `L¹` limit of constants is almost everywhere constant.** If the constants `c n`
+converge in `L¹(μ)` to `v`, for a nonzero measure `μ`, then `v` agrees almost everywhere with a
+constant. -/
+theorem exists_ae_eq_const_of_tendsto_lintegral_enorm_sub {α E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] (hμ : μ ≠ 0) {v : α → E}
+    (hv : AEStronglyMeasurable v μ) {c : ℕ → E}
+    (hc : Tendsto (fun n ↦ ∫⁻ x, ‖c n - v x‖ₑ ∂μ) atTop (𝓝 0)) :
+    ∃ c₀ : E, ∀ᵐ x ∂μ, v x = c₀ := by
+  obtain ⟨ns, -, hae⟩ := exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub
+    (f := fun n _ ↦ c n) (fun _ ↦ aestronglyMeasurable_const) hv hc
+  have : (ae μ).NeBot := ae_neBot.2 hμ
+  obtain ⟨x₀, hx₀⟩ := hae.exists
+  exact ⟨v x₀, hae.mono fun x hx ↦ tendsto_nhds_unique hx hx₀⟩
 
 /-- **Pointwise bounds pass to limits in mean square.** If `‖f n - g‖²` is eventually integrable
 and `∫ ‖f n - g‖² → 0`, each `φ x` is continuous and `φ x (f n x) ≤ c n` almost everywhere with
