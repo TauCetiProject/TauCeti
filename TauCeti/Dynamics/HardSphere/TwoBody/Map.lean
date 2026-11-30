@@ -121,7 +121,8 @@ theorem inner_collisionPoint_reflection_pos {ε : ℝ} {a u : E}
   exact neg_pos.mpr
     ((inner_collisionPoint_velocity_lt_zero_iff (ne_zero_of_collisionDiscriminant_pos hD)).2 hD)
 
-/-- The two-body map cannot take a separated initial pair inside the collision sphere. -/
+/-- For an initial displacement with `ε ≤ ‖a‖`, including initial contact, and a time `0 ≤ s`,
+the position after the two-body map also satisfies `ε ≤ ‖(twoBodyMap ε s a u).1‖`. -/
 theorem le_norm_twoBodyMap_fst {ε s : ℝ} {a u : E}
     (ha : ε ≤ ‖a‖) (hs : 0 ≤ s) : ε ≤ ‖(twoBodyMap ε s a u).1‖ := by
   by_cases hε : 0 ≤ ε
@@ -149,7 +150,8 @@ theorem hasCollisionBy_zero_iff {ε : ℝ} {a u : E} (hε : 0 ≤ ε) (ha : ε �
     have hu : u ≠ 0 := ne_zero_of_collisionDiscriminant_pos hD
     have hzero : collisionTime ε a u = 0 := le_antisymm ht (collisionTime_nonneg hε ha hi.le)
     have hnorm := norm_collisionPoint hε hu hD.le
-    simpa only [collisionPoint_def, hzero, zero_smul, add_zero] using And.intro hnorm hi
+    rw [collisionPoint_eq_self_of_collisionTime_eq_zero hzero] at hnorm
+    exact ⟨hnorm, hi⟩
   · rintro ⟨hn, hi⟩
     exact ⟨hi, collisionDiscriminant_pos_of_norm_eq hn hi.ne,
       (collisionTime_eq_zero_of_norm_eq hn hi).le⟩

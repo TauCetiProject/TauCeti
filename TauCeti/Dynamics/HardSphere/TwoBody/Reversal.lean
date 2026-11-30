@@ -71,7 +71,8 @@ private theorem reverse_to_contact {ε d : ℝ} {q u : E} (hq : ‖q‖ = ε)
   have hhit : HasCollisionBy ε d b (-w) := (hasCollisionBy_iff ε d b (-w)).2
     ⟨hpr ▸ hmono.trans_lt hqw, by rw [hpr, collisionDiscriminant_add_smul]; exact hrD, hrTime.le⟩
   have hq' : collisionPoint ε b (-w) = q := by
-    rw [hpr, collisionPoint_add_smul, collisionPoint_eq_self_of_norm_eq hq hqw]
+    rw [hpr, collisionPoint_add_smul, collisionPoint_eq_self_of_collisionTime_eq_zero
+      (collisionTime_eq_zero_of_norm_eq hq hqw)]
   have hwd : (ℝ ∙ q)ᗮ.reflection (-w) = -u := by
     dsimp only [w]
     rw [map_neg, Submodule.reflection_reflection]

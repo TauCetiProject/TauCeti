@@ -32,8 +32,10 @@ namespace TauCeti.HardSphere
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- Pair scattering reflects the relative velocity across the orthogonal complement of the
-normal line. The normalized normal is zero when `q = 0`, so this includes that case. -/
+/-- Pair scattering with the normalized normal `NormedSpace.normalize q` reflects the relative
+velocity across the orthogonal complement of the line spanned by `q`. The normalized normal is
+zero when `q = 0`, so this includes that case: scattering is then the identity, as is the
+reflection across the whole space `(ℝ ∙ 0)ᗮ`. -/
 theorem scatter_fst_sub_snd_eq_reflection (q v w : E) :
     (scatter (NormedSpace.normalize q) (v, w)).1 -
         (scatter (NormedSpace.normalize q) (v, w)).2 =

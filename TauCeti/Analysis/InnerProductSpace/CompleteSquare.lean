@@ -133,8 +133,8 @@ theorem monotone_inner_add_smul_self_right (a u : F) :
   simp only [inner_add_smul_self_right]
   gcongr
 
-/-- The inner product with a nonzero direction vector is strictly monotone along an affine
-line. -/
+/-- The inner product with a direction vector of nonzero seminorm, `‖u‖ ≠ 0`, is strictly
+monotone along an affine line. -/
 theorem strictMono_inner_add_smul_self_right (a : F) {u : F} (hu : ‖u‖ ≠ 0) :
     StrictMono fun t : ℝ ↦ inner ℝ (a + t • u) u := by
   intro s t hst
