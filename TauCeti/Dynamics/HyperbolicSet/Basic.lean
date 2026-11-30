@@ -120,6 +120,18 @@ namespace HyperbolicSplitting
 
 variable {f : M ≃ₘ^1⟮I, I⟯ M} {Λ Λ' : Set M}
 
+/-- The hyperbolicity bound `C λⁿ K` tends to zero as `n → ∞`. -/
+theorem tendsto_C_mul_rate_pow_mul (S : HyperbolicSplitting I f Λ) (K : ℝ) :
+    Tendsto (fun n : ℕ ↦ S.C * S.rate ^ n * K) atTop (𝓝 0) := by
+  simpa only [mul_zero, zero_mul] using
+    ((tendsto_pow_atTop_nhds_zero_of_lt_one S.rate_pos.le S.rate_lt_one).const_mul S.C).mul_const K
+
+/-- For `K ≥ 0`, the hyperbolicity bound `C λⁿ K` is at most `C K`. -/
+theorem C_mul_rate_pow_mul_le (S : HyperbolicSplitting I f Λ) (n : ℕ) {K : ℝ} (hK : 0 ≤ K) :
+    S.C * S.rate ^ n * K ≤ S.C * K :=
+  mul_le_mul_of_nonneg_right
+    (mul_le_of_le_one_right S.C_pos.le (pow_le_one₀ S.rate_pos.le S.rate_lt_one.le)) hK
+
 /-- The restriction of a hyperbolic splitting over `Λ` to a subset `Λ'` mapped into itself by
 `f`, with the same subspaces and constants. -/
 @[expose, simps]
@@ -238,10 +250,8 @@ theorem isHyperbolicSet_refl_iff [Nontrivial E]
         ‖mfderiv I I (⇑(Diffeomorph.refl I M 1))^[n] x v‖ ≤ S.C * S.rate ^ n * ‖v‖) → p = ⊥ := by
     intro p hp
     refine (Submodule.eq_bot_iff p).2 fun v hv ↦ norm_eq_zero.1 ?_
-    have hlim : Tendsto (fun n : ℕ ↦ S.C * S.rate ^ n * ‖v‖) atTop (𝓝 0) := by
-      simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one S.rate_pos.le S.rate_lt_one).const_mul
-        S.C).mul_const ‖v‖
-    refine le_antisymm (ge_of_tendsto' hlim fun n ↦ ?_) (norm_nonneg v)
+    refine le_antisymm (ge_of_tendsto' (S.tendsto_C_mul_rate_pow_mul ‖v‖) fun n ↦ ?_)
+      (norm_nonneg v)
     have hid : (⇑(Diffeomorph.refl I M 1))^[n] = id := by rw [Diffeomorph.coe_refl, iterate_id]
     have := hp n v hv
     rwa [hid, mfderiv_id, ContinuousLinearMap.id_apply] at this
