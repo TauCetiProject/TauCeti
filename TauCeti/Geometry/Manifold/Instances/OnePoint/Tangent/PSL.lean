@@ -21,14 +21,16 @@ import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 Differentiating the actual analytic PSL action gives all holomorphic vector fields on the
 sphere. The derivative of the ordered triple orbit biholomorphism gives injectivity, and the
 source and target both have complex dimension three. The fundamental fields of the left action
-satisfy the usual opposite-bracket identity. The equivalence reads through the affine and
-inverted tangent frames and commutes with the native sphere–projective line biholomorphism.
+satisfy the usual opposite-bracket identity, and the equivalence commutes with the native
+sphere–projective line biholomorphism. Under `OnePoint.holomorphicVectorFieldsEquiv` the affine
+polynomial is `a + b z + c z²`, where `a`, `b` and `c` are the coefficients of degrees zero,
+one and two. Its inverted-frame coefficient is `-(a w² + b w + c)`, including at infinity.
 
 ## Main declarations
 
 - `OnePoint.pslLieEquivHolomorphicVectorFields`: the equivalence from the actual infinitesimal
   projective special linear action to the holomorphic tangent fields.
-- `OnePoint.pslLieEquivHolomorphicVectorFields_bracket`:
+- `OnePoint.mlieBracket_pslLieEquivHolomorphicVectorFields`:
   the opposite-bracket law of the left action.
 - `OnePoint.mfderiv_diffeomorphProjectivization_pslLieEquivHolomorphicVectorFields`:
   compatibility with the infinitesimal action on the complex projective line.
@@ -43,7 +45,7 @@ inverted tangent frames and commutes with the native sphere–projective line bi
 
 public noncomputable section
 
-open Bundle Function Manifold Matrix Module TauCeti
+open Function Manifold Matrix TauCeti
 open scoped ContDiff Manifold MatrixGroups
 
 namespace OnePoint
@@ -95,13 +97,10 @@ private theorem pslFundamentalMap_injective : Injective pslFundamentalMap := by
   let Φ := OnePoint.pslDiffeomorphDistinctTriples b
   let dΦ := Φ.mfderivToContinuousLinearEquiv (by simp) (1 : G)
   have h := tripleOrbitDerivative b v
-  change TauCeti.Manifold.tangentSpaceOpenEquiv (I := IT) (Φ 1) (dΦ v) =
-    fun i ↦ (pslFundamentalMap v : Sphere → ℂ) (b.val i) at h
   rw [hv] at h
-  apply dΦ.injective
-  apply (TauCeti.Manifold.tangentSpaceOpenEquiv (I := IT) (Φ 1)).injective
-  rw [h, map_zero, map_zero]
-  rfl
+  let e := TauCeti.Manifold.tangentSpaceOpenEquiv (I := IT) (Φ 1)
+  have hzero : e (dΦ (0 : GroupLieAlgebra IG G)) = 0 := by rw [map_zero, map_zero]
+  exact dΦ.injective (e.injective (h.trans hzero.symm))
 
 /-- The Lie algebra of the actual analytic Möbius group identifies with the native holomorphic
 vector fields by taking the fundamental field of each Lie-algebra vector. -/
@@ -112,8 +111,7 @@ def pslLieEquivHolomorphicVectorFields :
       OnePoint.holomorphicVectorFieldsEquiv.injective
   refine LinearMap.linearEquivOfInjective pslFundamentalMap pslFundamentalMap_injective ?_
   rw [OnePoint.finrank_holomorphicVectorFields]
-  change Module.finrank ℂ (SpecialLinearGroup.Model (Fin 2) ℂ) = 3
-  simp
+  exact (tangentSpaceCastModel IG (1 : G)).toLinearEquiv.finrank_eq.trans (by simp)
 
 /-- The equivalence takes precisely the differential at the identity of the actual action. -/
 theorem pslLieEquivHolomorphicVectorFields_apply (v : GroupLieAlgebra IG G) (x : Sphere) :
@@ -122,7 +120,7 @@ theorem pslLieEquivHolomorphicVectorFields_apply (v : GroupLieAlgebra IG G) (x :
   fundamentalVectorField_apply (I' := IC) v x
 
 /-- The holomorphic fundamental fields of the left action carry the opposite Lie bracket. -/
-theorem pslLieEquivHolomorphicVectorFields_bracket (v w : GroupLieAlgebra IG G) :
+theorem mlieBracket_pslLieEquivHolomorphicVectorFields (v w : GroupLieAlgebra IG G) :
     VectorField.mlieBracket IC
       (fun x : Sphere ↦ (pslLieEquivHolomorphicVectorFields v : Sphere → ℂ) x)
       (fun x : Sphere ↦ (pslLieEquivHolomorphicVectorFields w : Sphere → ℂ) x) =
@@ -147,28 +145,5 @@ theorem mfderiv_diffeomorphProjectivization_pslLieEquivHolomorphicVectorFields
     (fun g ↦ by
       simpa only [e, coe_diffeomorphProjectivization] using
         (equivProjectivization_psl_smul (g := g) x)) v
-
-/-- The fundamental field reads as its polynomial through the native affine tangent frame. -/
-theorem pslLieEquivHolomorphicVectorFields_affine (v : GroupLieAlgebra IG G) (z₀ z : ℂ) :
-    (trivializationAt ℂ (TangentSpace IC) (z₀ : Sphere)
-      ⟨(z : Sphere), (pslLieEquivHolomorphicVectorFields v : Sphere → ℂ) z⟩).2 =
-      (holomorphicVectorFieldsEquiv (pslLieEquivHolomorphicVectorFields v) : Polynomial ℂ).eval z :=
-  (trivializationAt_coe_apply_coe z₀ z _).trans
-    (eval_holomorphicVectorFieldsEquiv_apply (pslLieEquivHolomorphicVectorFields v) z).symm
-
-/-- The fundamental field of a Möbius tangent vector reads as `-(a w² + b w + c)` in the
-native inverted frame, including at infinity. -/
-theorem pslLieEquivHolomorphicVectorFields_inverted (v : GroupLieAlgebra IG G) (w : ℂ) :
-    let P := (holomorphicVectorFieldsEquiv (pslLieEquivHolomorphicVectorFields v) : Polynomial ℂ)
-    invChartCoeff (pslLieEquivHolomorphicVectorFields v) w =
-      -(P.coeff 0 * w ^ 2 + P.coeff 1 * w + P.coeff 2) := by
-  let X := pslLieEquivHolomorphicVectorFields v
-  let P := holomorphicVectorFieldsEquiv X
-  have h := coe_holomorphicVectorFieldsEquiv_symm_apply P
-  rw [show holomorphicVectorFieldsEquiv.symm P = X from
-    holomorphicVectorFieldsEquiv.symm_apply_apply X] at h
-  change invChartCoeff (X : Sphere → ℂ) w = _
-  rw [h]
-  exact invChartCoeff_polynomialVectorField P.property w
 
 end OnePoint
