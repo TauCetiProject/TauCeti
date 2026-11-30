@@ -30,7 +30,7 @@ theorem Ideal.endMapQuot_eq_reduceModIdeal (I : Ideal R) (f : Module.End R M) :
     Ideal.endMapQuot I M f = LinearMap.reduceModIdeal I f := by
   refine LinearMap.ext fun x => ?_
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective (I • (⊤ : Submodule R M)) x
-  simp
+  simp [Ideal.endMapQuot_eq_mapQSMulTop]
 
 namespace Module.End
 
