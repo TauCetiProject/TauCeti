@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.CharP.Quotient
 public import Mathlib.RingTheory.WittVector.Compare
 public import Mathlib.RingTheory.WittVector.Complete
-public import Mathlib.RingTheory.WittVector.Truncated
 public import TauCeti.RingTheory.DeltaRing.Basic
+public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
 import TauCeti.RingTheory.WittVector.Units
 
@@ -264,31 +264,6 @@ instance perfectRing_quotient :
 
 end ConstantCoeff
 
-/-- The first ghost component of the length-two Witt ring. -/
-def ghostComponentOne : TruncatedWittVector p 2 A →+* A :=
-  RingHom.liftOfRightInverse (WittVector.truncate 2) out truncateFun_out
-    ⟨WittVector.ghostComponent 1, by
-      intro x hx
-      have h := (WittVector.mem_ker_truncate 2 x).mp hx
-      rw [RingHom.mem_ker, WittVector.ghostComponent_apply, wittPolynomial_one]
-      simp only [map_add, map_mul, map_pow,
-        MvPolynomial.aeval_X, map_natCast, h 0 (by decide), h 1 (by decide),
-        zero_pow hp.out.ne_zero, mul_zero, add_zero]⟩
-
-/-- Truncation to length two preserves the first ghost component. -/
-@[simp]
-theorem ghostComponentOne_wittVector_truncate (x : WittVector p A) :
-    ghostComponentOne (WittVector.truncate 2 x) = WittVector.ghostComponent 1 x :=
-  RingHom.liftOfRightInverse_comp_apply _ _ _ _ _
-
-/-- The first ghost component is the polynomial `x₀ ^ p + p * x₁`.
-Kept as a named equation so generic ring-homomorphism laws retain their bundled form. -/
-theorem ghostComponentOne_apply (x : TruncatedWittVector p 2 A) :
-    ghostComponentOne x = x.coeff 0 ^ p + p * x.coeff 1 := by
-  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective (p := p) 2 A x
-  rw [ghostComponentOne_wittVector_truncate, WittVector.ghostComponent_one]
-  simp only [WittVector.coeff_truncate, Fin.val_zero, Fin.val_one]
-
 /-- The zeroth coordinate of a sum of truncated Witt vectors. -/
 @[simp]
 theorem add_coeff_zero {n : ℕ} (x y : TruncatedWittVector p (n + 1) A) :
@@ -340,8 +315,8 @@ theorem mul_coeff_one {n : ℕ} (x y : TruncatedWittVector p (n + 2) A) :
 /-- Over any commutative ring, a length-two Witt vector is invertible precisely when both ghost
 components are units. -/
 theorem isUnit_iff_isUnit_ghostComponents (x : TruncatedWittVector p 2 A) :
-    IsUnit x ↔ IsUnit (x.coeff 0) ∧ IsUnit (ghostComponentOne x) := by
-  refine ⟨fun hx => ⟨hx.map constantCoeff, hx.map ghostComponentOne⟩, ?_⟩
+    IsUnit x ↔ IsUnit (x.coeff 0) ∧ IsUnit (ghostComponent 1 x) := by
+  refine ⟨fun hx => ⟨hx.map constantCoeff, hx.map (ghostComponent 1)⟩, ?_⟩
   rintro ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
   let y : TruncatedWittVector p 2 A :=
     mk p ![↑u⁻¹, -x.coeff 1 * (↑u⁻¹ : A) ^ p * ↑v⁻¹]
@@ -357,6 +332,6 @@ theorem isUnit_iff_isUnit_ghostComponents (x : TruncatedWittVector p 2 A) :
     calc
       _ = x.coeff 1 * (↑u⁻¹ : A) ^ p *
           (1 - (x.coeff 0 ^ p + p * x.coeff 1) * ↑v⁻¹) := by ring
-      _ = 0 := by rw [← ghostComponentOne_apply, ← hv]; simp
+      _ = 0 := by rw [← ghostComponent_one, ← hv]; simp
 
 end TruncatedWittVector
