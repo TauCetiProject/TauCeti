@@ -132,7 +132,7 @@ def normalizedValuationWithZero : K →*₀ ℤᵐ⁰ :=
       (valuation K).toMonoidWithZeroHom)
 
 private noncomputable def intValuation : Valuation K ℤᵐ⁰ :=
-  (valuation K).map (valueGroupWithZeroIsoInt K : ValueGroupWithZero K →*₀o ℤᵐ⁰)
+  (valuation K).map (.ofClass (valueGroupWithZeroIsoInt K) : ValueGroupWithZero K →*₀o ℤᵐ⁰)
 
 private theorem intValuation_surjective : Function.Surjective (intValuation (K := K)) := by
   intro z

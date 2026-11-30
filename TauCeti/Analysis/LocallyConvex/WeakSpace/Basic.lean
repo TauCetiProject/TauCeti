@@ -120,7 +120,7 @@ theorem lowerSemicontinuous_re_apply_self_comp_toWeakSpace_symm (a : E →L⋆[�
   have hcont : Continuous fun x : WeakSpace 𝕜 E ↦
       2 * RCLike.re (a u ((toWeakSpace 𝕜 E).symm x)) - RCLike.re (a u u) :=
     ((continuous_const.mul (RCLike.continuous_re.comp
-      (LinearMap.IsWeak.continuous_eval (topDualPairing 𝕜 E).flip (a u)))).sub continuous_const)
+      (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) (a u)))).sub continuous_const)
   have hw : y < 2 * RCLike.re (a u ((toWeakSpace 𝕜 E).symm w)) - RCLike.re (a u u) := by
     simp only [u] at hy ⊢
     linarith

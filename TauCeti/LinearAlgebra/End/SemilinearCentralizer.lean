@@ -126,7 +126,8 @@ theorem map_conjAlgEquiv_semilinearCentralizer (u : V ≃ₗ[E] W) :
   · intro hg
     refine ⟨(u.conjAlgEquiv F).symm g, fun v ↦ ?_, by simp⟩
     simp only [LinearEquiv.symm_conjAlgEquiv, LinearEquiv.conjAlgEquiv_apply, LinearMap.coe_comp,
-      LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearEquiv.symm_symm, LinearEquiv.symm_apply_eq]
+      LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearEquiv.symm_symm,
+          LinearEquiv.symm_apply_eq]
     simpa using hg (u v)
 
 end Semiring

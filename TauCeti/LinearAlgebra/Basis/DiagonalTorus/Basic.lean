@@ -505,7 +505,8 @@ theorem basisDiagonal_intertwine_of_map_basis (b : Basis ι R M) (v w : ι → R
     (hvw : ∀ i, w (τ i) = v i) :
     θ * basisDiagonal b v = basisDiagonal b w * θ := by
   refine LinearEquiv.toLinearMap_injective (b.ext fun i => ?_)
-  simp only [LinearEquiv.coe_toLinearMap, _root_.mul_apply_eq_comp, basisDiagonal_basis, map_smul, hθ, hvw]
+  simp only [LinearEquiv.coe_toLinearMap, _root_.mul_apply_eq_comp, basisDiagonal_basis, map_smul,
+      hθ, hvw]
   rw [smul_smul, smul_smul, mul_comm]
 
 /-- Conjugating a diagonal automorphism by a compatible basis automorphism acting by scalar

@@ -129,7 +129,7 @@ theorem card_le_of_le_dist_of_subset_closedBall {s : Finset E} {C δ : ℝ} (hC 
     refine card_le_of_isSeparated_of_subset_closedBall (r := ⟨C, hC⟩) hε0
       (fun y hy z hz hyz ↦ ?_) hsx
     beta_reduce
-    rw [edist_nndist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nndist]
+    rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist]
     exact hε.trans_le (hs y hy z hz hyz)
   -- Let `ε` tend to `δ` from below.
   refine ge_of_tendsto (x := 𝓝[<] δ) (f := fun ε ↦ (1 + 2 * C / ε) ^ finrank ℝ E) ?_ ?_

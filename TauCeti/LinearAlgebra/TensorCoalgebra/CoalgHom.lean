@@ -404,7 +404,8 @@ theorem IsCoalgHom.letter_comp_comp_ofLetter_bijective
     rw [← he.apply_ofLetter, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply, letter_ofLetter]
   · simp only [LinearMap.comp_apply]
-    rw [← he.linearEquiv_symm.apply_ofLetter, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+    rw [← he.linearEquiv_symm.apply_ofLetter, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, letter_ofLetter]
 
 /-- Correcting a coalgebra morphism with bijective arity-one component by the letterwise inverse

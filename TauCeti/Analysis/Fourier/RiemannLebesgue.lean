@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
+public import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
 # Riemann--Lebesgue for Fourier coefficients, sine modulation and along a vertical line
@@ -66,13 +67,13 @@ theorem tendsto_fourierCoeff_cofinite {T : ℝ} [hT : Fact (0 < T)] (f : AddCirc
     ((Ioc 0 T).indicator fun x : ℝ ↦ f x)).comp hfreq).const_smul (1 / T)
   rw [smul_zero] at h
   refine h.congr fun n ↦ ?_
-  rw [AddCircle.fourierCoeff_eq_intervalIntegral f n 0, zero_add, intervalIntegral.integral_of_le hT.out.le,
-    ← integral_indicator measurableSet_Ioc]
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral f n 0, zero_add,
+    intervalIntegral.integral_of_le hT.out.le, ← integral_indicator measurableSet_Ioc]
   rw [indicator_smul]
   congr 1
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   dsimp only
-  rw [Circle.smul_def, Real.fourierChar_apply, fourier_coe_apply]
+  rw [Circle.smul_def, Real.fourierChar_apply, AddCircle.fourier_coe_apply]
   congr 2
   push_cast
   field_simp

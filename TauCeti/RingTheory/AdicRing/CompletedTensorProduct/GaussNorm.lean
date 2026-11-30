@@ -131,7 +131,7 @@ variable [ContinuousSMul R S]
 `TauCeti.AdicRing.CompletedTensorProduct.restrictedEquiv` via `mapRingHom` and
 `restrictedMvPowerSeriesCompletionGaussAlgEquiv`). -/
 noncomputable def restrictedGaussEquiv : CompletedTensorProduct R (Tate k R) S ≃ₐ[R] Tate k S :=
-  AlgEquiv.ofCommutes (f := (completedTensorGaussRingEquiv k R S).trans
+  AlgEquiv.ofCommutes (e := (completedTensorGaussRingEquiv k R S).trans
       ((restrictedEquiv k R S).trans (GEquiv k S))) fun r ↦ by
     rw [← (inl R (Tate k R) S).commutes r, RingEquiv.trans_apply, RingEquiv.trans_apply,
       completedTensorGaussRingEquiv_apply, toHuberCompletedTensor_apply, mapRingHom_inl,

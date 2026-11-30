@@ -537,7 +537,7 @@ noncomputable def cochainComplexMap (f : Hom R H M N) :
     cochainComplex R H M ⟶ cochainComplex R H N :=
   CochainComplex.ofHom (fun n ↦ ModuleCat.ofHom (cochainsMap f n)) fun n ↦ by
     rw [cochainComplex_d_succ, cochainComplex_d_succ]
-    exact ModuleCat.hom_ext (d_comp_cochainsMap f n)
+    exact ModuleCat.hom_ext (d_comp_cochainsMap f n).symm
 
 /-- The components of the cochain map induced by a comodule morphism. -/
 @[simp]

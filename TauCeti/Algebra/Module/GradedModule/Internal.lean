@@ -432,10 +432,12 @@ theorem mem_ofRangeCoe_piece_iff (C : ι → Submodule R M)
   rw [ofRangeCoe, map_piece, ofDecomposition_piece, DirectSum.summand_def]
   refine ⟨?_, fun hx ↦ ?_⟩
   · rintro ⟨y, ⟨t, rfl⟩, rfl⟩
-    simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.ofInjective_apply, DirectSum.coeLinearMap_lof]
+    simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.ofInjective_apply,
+        DirectSum.coeLinearMap_lof]
       using t.property
   · refine ⟨DirectSum.lof R ι (fun q ↦ C q) p ⟨x.val, hx⟩, ⟨⟨x.val, hx⟩, rfl⟩, Subtype.ext ?_⟩
-    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.ofInjective_apply, DirectSum.coeLinearMap_lof]
+    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.ofInjective_apply,
+        DirectSum.coeLinearMap_lof]
 
 end RangeCoe
 

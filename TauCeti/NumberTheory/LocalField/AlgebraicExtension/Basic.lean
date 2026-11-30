@@ -422,7 +422,7 @@ variable (K M) in
 as an `𝒪[K]`-algebra, is the integral closure of `𝒪[K]` in `M`; this is the equivalence given by
 `integerRing_eq_integralClosure`. -/
 def integerRingEquivIntegralClosure : 𝒪[M] ≃ₐ[𝒪[K]] integralClosure 𝒪[K] M :=
-  AlgEquiv.ofCommutes (f := RingEquiv.subringCongr (integerRing_eq_integralClosure K M))
+  AlgEquiv.ofCommutes (e := RingEquiv.subringCongr (integerRing_eq_integralClosure K M))
     fun _ ↦ Subtype.ext (RingEquiv.coe_subringCongr_apply _ _)
 
 /-- The equivalence `integerRingEquivIntegralClosure` does not change the underlying element. -/

@@ -298,14 +298,14 @@ private theorem map_ofDiscreteModulePair_symm_comp_map_ofDiscreteModulePair
     [DistribMulAction H N] [SMulCommClass H R N] [ContinuousSMul R N]
     (f : M ≃ₗ[R] N) (hf : ∀ (h : H) (m : M), f (e h • m) = h • f m)
     (hf' : ∀ (g : G) (n : N), f.symm (e.symm g • n) = g • f.symm n) (n : ℕ) :
-    map (ContinuousMonoidHom.toContinuousMonoidHom e.symm)
-        (ofDiscreteModulePair (ContinuousMonoidHom.toContinuousMonoidHom e.symm : G →* H)
+    map (ContinuousMonoidHom.ofClass e.symm)
+        (ofDiscreteModulePair (ContinuousMonoidHom.ofClass e.symm : G →* H)
           f.symm.toLinearMap hf') n ≫
-      map (ContinuousMonoidHom.toContinuousMonoidHom e)
-        (ofDiscreteModulePair (ContinuousMonoidHom.toContinuousMonoidHom e : H →* G)
+      map (ContinuousMonoidHom.ofClass e)
+        (ofDiscreteModulePair (ContinuousMonoidHom.ofClass e : H →* G)
           f.toLinearMap hf) n = 𝟙 _ := by
-  let φ : H →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom e
-  let ψ : G →ₜ* H := ContinuousMonoidHom.toContinuousMonoidHom e.symm
+  let φ : H →ₜ* G := ContinuousMonoidHom.ofClass e
+  let ψ : G →ₜ* H := ContinuousMonoidHom.ofClass e.symm
   have hψφ : ψ.comp φ = ContinuousMonoidHom.id H := by
     ext h
     exact e.symm_apply_apply h
@@ -340,16 +340,16 @@ theorem map_ofDiscreteModulePair_bijective_of_continuousMulEquiv
     [AddCommGroup N] [Module R N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction H N] [SMulCommClass H R N] [ContinuousSMul R N]
     (f : M ≃ₗ[R] N) (hf : ∀ (h : H) (m : M), f (e h • m) = h • f m) (n : ℕ) :
-    Function.Bijective (map (ContinuousMonoidHom.toContinuousMonoidHom e)
-      (ofDiscreteModulePair (ContinuousMonoidHom.toContinuousMonoidHom e : H →* G)
+    Function.Bijective (map (ContinuousMonoidHom.ofClass e)
+      (ofDiscreteModulePair (ContinuousMonoidHom.ofClass e : H →* G)
         f.toLinearMap hf) n) := by
   have hf' : ∀ (g : G) (n : N), f.symm (e.symm g • n) = g • f.symm n := fun g n =>
     f.injective <| by simpa using (hf (e.symm g) (f.symm n)).symm
   -- the two maps are mutually inverse, by the same computation at `e` and at `e⁻¹`
   have hBA := map_ofDiscreteModulePair_symm_comp_map_ofDiscreteModulePair e f hf hf' n
   have hAB := map_ofDiscreteModulePair_symm_comp_map_ofDiscreteModulePair e.symm f.symm hf' hf n
-  have : IsIso (map (ContinuousMonoidHom.toContinuousMonoidHom e)
-      (ofDiscreteModulePair (ContinuousMonoidHom.toContinuousMonoidHom e : H →* G)
+  have : IsIso (map (ContinuousMonoidHom.ofClass e)
+      (ofDiscreteModulePair (ContinuousMonoidHom.ofClass e : H →* G)
         f.toLinearMap hf) n) := ⟨_, hAB, hBA⟩
   exact ConcreteCategory.bijective_of_isIso _
 

@@ -277,7 +277,7 @@ theorem exists_skewProd_eq_iff {M₂ : Type*} [AddCommGroup M₂] [Module R M₂
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨e₁, e₂, f, rfl⟩
     ext ⟨x, y⟩
-    simp only [Submodule.mem_map, LinearMap.mem_range, LinearMap.inr_apply, coe_coe,
+    simp only [Submodule.mem_map, LinearMap.mem_range, LinearMap.inr_apply, coe_toLinearMap,
       skewProd_apply, map_zero, add_zero, exists_exists_eq_and, Prod.mk.injEq]
     exact ⟨fun ⟨_, hx, _⟩ ↦ ⟨y, hx, rfl⟩, fun ⟨_, hx, hy⟩ ↦
       ⟨e₂.symm y, hx, by simp [← hy]⟩⟩

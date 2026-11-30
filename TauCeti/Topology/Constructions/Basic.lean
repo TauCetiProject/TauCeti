@@ -210,19 +210,19 @@ def Homeomorph.pullbackComm : f.Pullback g ≃ₜ g.Pullback f where
 
 @[simp] theorem ContinuousMap.pullbackFst_comp_pullbackComm :
     (ContinuousMap.pullbackFst g f).comp
-      (Homeomorph.pullbackComm f g : C(f.Pullback g, g.Pullback f)) =
+      (Homeomorph.pullbackComm f g).toContinuousMap =
       ContinuousMap.pullbackSnd f g := by
   ext : 1; rfl
 
 @[simp] theorem ContinuousMap.pullbackSnd_comp_pullbackComm :
     (ContinuousMap.pullbackSnd g f).comp
-      (Homeomorph.pullbackComm f g : C(f.Pullback g, g.Pullback f)) =
+      (Homeomorph.pullbackComm f g).toContinuousMap =
       ContinuousMap.pullbackFst f g := by
   ext : 1; rfl
 
 @[simp] theorem ContinuousMap.pullbackComm_comp_pullbackComm :
-    (Homeomorph.pullbackComm g f : C(g.Pullback f, f.Pullback g)).comp
-      (Homeomorph.pullbackComm f g : C(f.Pullback g, g.Pullback f)) = .id (f.Pullback g) := by
+    (Homeomorph.pullbackComm g f).toContinuousMap.comp
+      (Homeomorph.pullbackComm f g).toContinuousMap = .id (f.Pullback g) := by
   ext : 1; rfl
 
 variable {f g} in

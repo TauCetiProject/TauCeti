@@ -476,7 +476,7 @@ theorem AlgEquiv.mem_range_restrictScalarsHom_iff_restrictNormal_eq_one
     intro x
     exact τ.commutes x
   · intro h
-    let τ : M ≃ₐ[L] M := AlgEquiv.ofCommutes (f := σ.toRingEquiv)
+    let τ : M ≃ₐ[L] M := AlgEquiv.ofCommutes (e := σ.toRingEquiv)
       ((AlgEquiv.restrictNormal_eq_one_iff_algebraMap K L M σ).1 h)
     exact ⟨τ, AlgEquiv.ext fun x ↦ by simp [τ]⟩
 

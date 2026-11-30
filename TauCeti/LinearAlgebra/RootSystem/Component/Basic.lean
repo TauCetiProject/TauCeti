@@ -423,7 +423,8 @@ theorem Equiv.map_corootComponentSpace (e : P.Equiv Q) (C : P.Component) :
   rw [corootComponentSpace_def, corootComponentSpace_def, Submodule.map_span]
   congr 1
   ext x
-  simp only [Set.mem_image, LinearEquiv.coe_toLinearMap, exists_exists_and_eq_and, coweightEquiv_apply]
+  simp only [Set.mem_image, LinearEquiv.coe_toLinearMap, exists_exists_and_eq_and,
+      coweightEquiv_apply]
   constructor
   · rintro ⟨i, hi, rfl⟩
     refine ⟨e.indexEquiv.symm i, ?_, ?_⟩

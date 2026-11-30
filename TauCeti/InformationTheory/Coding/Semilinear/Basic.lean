@@ -193,7 +193,8 @@ theorem IsSemilinearEquivalent.symm (h : IsSemilinearEquivalent C D) :
   have hinv := (Submodule.map_symm_eq_iff (semilinearMonomialEquiv u e σ)).2 he
   convert hinv using 1
   ext x
-  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, semilinearMonomialEquiv_symm_apply_eq_apply]
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap,
+      semilinearMonomialEquiv_symm_apply_eq_apply]
 
 /-- Semilinear equivalence of codes is transitive. -/
 @[trans]

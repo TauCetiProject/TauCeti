@@ -114,7 +114,7 @@ theorem mulVec_mul_self_of_mem_cubeRotationGroup {A : SpecialLinearGroup (Fin 3)
     (hA : A ∈ cubeRotationGroup) (v : Fin 3 → ℤˣ) (i : Fin 3) :
     (A *ᵥ fun j ↦ (v j : ℤ)) i * (A *ᵥ fun j ↦ (v j : ℤ)) i = 1 := by
   obtain ⟨ε, σ, h⟩ := exists_monomialEquiv_eq_of_mem_cubeRotationGroup hA
-  rw [← Matrix.mulVecLin_apply, ← SpecialLinearGroup.toLin'_apply, ← h, monomialEquiv_apply,
+  rw [← SpecialLinearGroup.toLin'_apply, ← h, monomialEquiv_apply,
     ← Units.val_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one]
 
 /-- A rotation of the cube is an orthogonal matrix: `Aᵀ A = 1`. -/
@@ -150,7 +150,7 @@ theorem cubeRotationGroup_smul_apply_of_monomialEquiv {A : cubeRotationGroup}
     {ε : Fin 3 → ℤˣ} {σ : Perm (Fin 3)} (h : monomialEquiv ε σ = SpecialLinearGroup.toLin' A.val)
     (v : Fin 3 → ℤˣ) (i : Fin 3) : (A • v) i = ε (σ.symm i) * v (σ.symm i) :=
   Units.ext <| by
-    rw [coe_cubeRotationGroup_smul_apply, ← Matrix.mulVecLin_apply, ← SpecialLinearGroup.toLin'_apply,
+    rw [coe_cubeRotationGroup_smul_apply, ← SpecialLinearGroup.toLin'_apply,
       ← h, monomialEquiv_apply, Units.val_mul]
 
 instance : MulAction cubeRotationGroup (Fin 3 → ℤˣ) where

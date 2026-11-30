@@ -57,7 +57,7 @@ private noncomputable def counitAlgebraCongr (φ : A' →ₐc[R] A)
       algebraMap A (Bialgebra.CounitAlgebra R A B) ((φ : A' →ₐ[R] A) a)) :
     Bialgebra.CounitAlgebra R A B ≃ₐ[A'] Bialgebra.CounitAlgebra R A' B :=
   AlgEquiv.ofCommutes
-    (f := (Bialgebra.CounitAlgebra.algEquivSelf R A B).toRingEquiv.trans
+    (e := (Bialgebra.CounitAlgebra.algEquivSelf R A B).toRingEquiv.trans
       (Bialgebra.CounitAlgebra.algEquivSelf R A' B).symm.toRingEquiv) (by
     intro a
     simp only [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,

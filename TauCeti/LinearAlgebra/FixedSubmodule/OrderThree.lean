@@ -66,7 +66,7 @@ theorem toMatrix'_automorphism :
 @[simp]
 theorem automorphism_apply (x : Fin 2 → R) :
     automorphism R x = ![-x 1, x 0 - x 1] := by
-  simp [automorphism, Matrix.toLin_eq_toLin', Matrix.mulVecLin_apply, matrix,
+  simp [automorphism, Matrix.toLin_eq_toLin', matrix,
     dotProduct, Fin.sum_univ_two, sub_eq_add_neg]
 
 /-- The third iterate is the identity after every specialization. -/

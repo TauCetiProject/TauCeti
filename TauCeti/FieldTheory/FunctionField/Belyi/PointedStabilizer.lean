@@ -214,7 +214,7 @@ theorem map_snd_semilinearAut :
     rw [MonoidHom.coe_snd] at hpg
     subst hpg
     -- The isomorphism `X^g ≅ X` is `φ`, read on the underlying field of the conjugate.
-    refine ⟨AlgEquiv.ofCommutes (f := (conjRingEquiv (p.2 : k ≃+* k) X).symm.trans p.1)
+    refine ⟨AlgEquiv.ofCommutes (e := (conjRingEquiv (p.2 : k ≃+* k) X).symm.trans p.1)
       fun r ↦ ?_⟩
     rw [RingEquiv.trans_apply, algebraMap_conj, RingEquiv.symm_apply_apply,
       mem_semilinearAut_iff.mp hp, ← RatFunc.mapRingEquiv_symm, RingEquiv.apply_symm_apply]

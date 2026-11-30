@@ -778,7 +778,7 @@ theorem exists_eq_mul_fin_rank (A : Matrix m n K) :
     ext v i
     simp [l, r, LinearMap.comp_apply]
   refine ⟨LinearMap.toMatrix' l, LinearMap.toMatrix' r, ?_⟩
-  rw [← LinearMap.toMatrix'_comp, h, ← toLin'_apply', Matrix.toMatrix'_mulVecLin]
+  rw [← LinearMap.toMatrix'_comp, h, Matrix.toMatrix'_mulVecLin]
 
 /-- A rank bound gives a factorization through `Fin r`, padding an exact-rank factorization
 with zero columns and rows when necessary. -/

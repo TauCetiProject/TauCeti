@@ -42,7 +42,7 @@ exactly when `m` projects to the identity Weyl element, and then `m` is a torus 
   `E(K) = U⁻(K) N(K) B(K)`.
 * `ChevalleyDatum.isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul`: every big-cell product,
   over every commutative ring, has unit leading weight-block minors.
-* `ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp`: over a field, a
+* `ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toBlock`: over over a field, a
   point of `E(K)` lies in the big cell exactly when its leading weight-block minors are units.
 
 ## References
@@ -102,7 +102,7 @@ theorem isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul {g : D.points A}
     simp only [L, U, bigCellMul_apply, mul_assoc, Subgroup.coe_mul, Units.val_mul, Matrix.mul_one]
   rw [hmat, Matrix.isUnit_det_toSquareBlockProp_mul_mul_iff hL.blockTriangular hU
     hL.isUnit_det hUdet fun _ _ hji hi => hji.trans hi]
-  exact (Matrix.blockUnitriangular_one (R := A) (b := b)).toSquareBlockProp _ |>.isUnit_det
+  exact (Matrix.blockUnitriangular_one (R := A) (b := b)).toBlock _ _ |>.isUnit_det
 
 end Ring
 

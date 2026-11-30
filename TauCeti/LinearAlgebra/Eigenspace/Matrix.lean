@@ -13,8 +13,9 @@ import TauCeti.LinearAlgebra.Eigenspace.Transport
 # Eigenvectors of matrices, the spectrum and conjugation
 
 Mathlib identifies the spectrum of a square matrix with that of the endomorphism `Matrix.toLin'`
-it defines (`Matrix.spectrum_mulVecLin`), and the spectrum of an endomorphism of a finite-dimensional
-vector space with its eigenvalues (`Module.End.hasEigenvalue_iff_mem_spectrum`). This file records
+it defines (`Matrix.spectrum_mulVecLin`), and the spectrum of an endomorphism of a
+finite-dimensional vector space with its eigenvalues
+(`Module.End.hasEigenvalue_iff_mem_spectrum`). This file records
 the composite in matrix language: a scalar lies in the spectrum of a matrix over a field exactly
 when the matrix has a nonzero eigenvector for it, and the eigenspace at `μ` is trivial when
 `A - μ • 1` is invertible. It also records that conjugate matrices have generalized eigenspaces of
@@ -53,7 +54,7 @@ theorem mem_spectrum_iff_exists_mulVec_eq_smul {A : Matrix n n K} {μ : K} :
 theorem finrank_eigenspace_toLin'_eq_zero {A : Matrix n n K} {μ : K} (h : IsUnit (A - μ • 1)) :
     Module.finrank K (Module.End.eigenspace (toLin' A) μ) = 0 := by
   refine Submodule.finrank_eq_zero.2 ((Submodule.eq_bot_iff _).2 fun v hv ↦ ?_)
-  rw [Module.End.mem_eigenspace_iff, mulVecLin_apply] at hv
+  rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', mulVecLin_apply] at hv
   refine mulVec_injective_iff_isUnit.2 h ?_
   rw [sub_mulVec, hv, smul_mulVec, one_mulVec, sub_self, mulVec_zero]
 
@@ -90,7 +91,8 @@ theorem finrank_eigenspace_toLin'_toMatrix (b : Module.Basis n R M) (f : Module.
       Module.finrank R (Module.End.eigenspace f μ) := by
   rw [TauCeti.eigenspace_eq_comap_of_intertwine (e := b.equivFun)
     (g := Matrix.toLin' (LinearMap.toMatrix b b f)) (fun x ↦ by
-      rw [Matrix.mulVecLin_apply, Module.Basis.equivFun_apply, Module.Basis.equivFun_apply,
+      rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, Module.Basis.equivFun_apply,
+          Module.Basis.equivFun_apply,
         LinearMap.toMatrix_mulVec_repr]) μ,
     Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
 

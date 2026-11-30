@@ -150,7 +150,7 @@ def restrictScalarsAlgEquiv (E : IntermediateField L' L) : E.restrictScalars K �
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 @[simp]
 theorem coe_restrictScalarsAlgEquiv_apply (E : IntermediateField L' L) (x : E.restrictScalars K) :
@@ -213,7 +213,7 @@ def restrictScalarsAlgEquivEquiv (E₁ E₂ : IntermediateField L' L) :
         ((f.restrictScalars K).trans (restrictScalarsAlgEquiv K E₂).symm),
      fun x ↦ congrArg Subtype.val (f.commutes x)⟩
   invFun e := AlgEquiv.ofCommutes
-    (f := ((restrictScalarsAlgEquiv K E₁).symm.trans
+    (e := ((restrictScalarsAlgEquiv K E₁).symm.trans
       (e.val.trans (restrictScalarsAlgEquiv K E₂))).toRingEquiv)
     fun x ↦ Subtype.ext (e.property x)
   left_inv f := AlgEquiv.ext fun z ↦ Subtype.ext (by simp)

@@ -12,6 +12,7 @@ import Mathlib.Tactic.Positivity.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Int.Progression
 import TauCeti.Data.Int.Round
+import Mathlib.Algebra.Ring.Divisibility.Basic
 
 /-!
 # Non-negativity of a binary quadratic form and its discriminant

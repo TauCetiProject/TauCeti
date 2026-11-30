@@ -105,7 +105,8 @@ theorem iteratedComul_deconcatenation_eq_zero_iff_mem_filtration (n : ℕ)
     cases n with
     | zero =>
         have hz' : z = 0 := (TauCeti.TensorPower.oneEquiv R (ReducedTensorWords R M)).symm.injective
-          (by simpa only [LinearMap.iteratedComul_zero, LinearEquiv.coe_toLinearMap, map_zero] using hz)
+          (by simpa only [LinearMap.iteratedComul_zero, LinearEquiv.coe_toLinearMap,
+              map_zero] using hz)
         simp only [hz', Submodule.zero_mem]
     | succ n =>
         apply (mem_filtration_iff R M (n + 1) z).2

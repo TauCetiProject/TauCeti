@@ -585,7 +585,7 @@ orthogonal central idempotents `eᵢ` of an `R`-algebra `A` splits it as the pro
 `CompleteOrthogonalIdempotents.ringEquivOfIsMulCentral`, which is `R`-linear. -/
 def algEquivOfIsMulCentral (he : CompleteOrthogonalIdempotents e)
     (hc : ∀ i, IsMulCentral (e i)) : A ≃ₐ[R] ∀ i, (he.idem i).Corner :=
-  AlgEquiv.ofCommutes (f := he.ringEquivOfIsMulCentral hc) fun r ↦ funext fun i ↦ by
+  AlgEquiv.ofCommutes (e := he.ringEquivOfIsMulCentral hc) fun r ↦ funext fun i ↦ by
     rw [ringEquivOfIsMulCentral_apply, IsIdempotentElem.compress_algebraMap,
       Pi.algebraMap_apply]
 
@@ -616,8 +616,8 @@ theorem val_algEquivOfIsMulCentral_apply (he : CompleteOrthogonalIdempotents e)
 @[simp]
 theorem algEquivOfIsMulCentral_symm_apply (he : CompleteOrthogonalIdempotents e)
     (hc : ∀ i, IsMulCentral (e i)) (y : ∀ i, (he.idem i).Corner) :
-    (he.algEquivOfIsMulCentral (R := R) hc).symm y = ∑ i, (y i).val := by
-  rw [algEquivOfIsMulCentral, AlgEquiv.ofCommutes_symm_apply, ringEquivOfIsMulCentral_symm_apply]
+    (he.algEquivOfIsMulCentral (R := R) hc).symm y = ∑ i, (y i).val :=
+  he.ringEquivOfIsMulCentral_symm_apply hc y
 
 /-- A complete orthogonal family of idempotents of the centre of an `R`-algebra `A` is a complete
 orthogonal family of idempotents of `A`. -/

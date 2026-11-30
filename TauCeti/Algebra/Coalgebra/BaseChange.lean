@@ -71,7 +71,8 @@ theorem baseChange_comul :
         (Coalgebra.comul (R := R) (A := H)).baseChange A := by
   ext h
   simp only [TensorProduct.AlgebraTensorModule.curry_apply, TensorProduct.curry_apply,
-    LinearMap.coe_restrictScalars, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.coe_restrictScalars, LinearMap.coe_comp, Function.comp_apply,
+    LinearEquiv.coe_toLinearMap,
     LinearMap.baseChange_tmul]
   exact baseChange_comul_tmul A 1 h
 

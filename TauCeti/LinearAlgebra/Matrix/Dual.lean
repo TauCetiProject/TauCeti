@@ -147,7 +147,8 @@ theorem toMatrix'_dotProductContragredient (f : (ι → R) ≃ₗ[R] (κ → R))
     LinearMap.toMatrix' (f.dotProductContragredient : (ι → R) →ₗ[R] (κ → R)) =
       (LinearMap.toMatrix' (f.symm : (κ → R) →ₗ[R] (ι → R)))ᵀ := by
   ext j i
-  rw [LinearMap.toMatrix'_apply, transpose_apply, LinearMap.toMatrix'_apply, coe_coe, coe_coe,
+  rw [LinearMap.toMatrix'_apply, transpose_apply, LinearMap.toMatrix'_apply, coe_toLinearMap,
+    coe_toLinearMap,
     ← dotProduct_single_one (f.dotProductContragredient (Pi.single i 1)) j,
     dotProductContragredient_apply_dotProduct, single_one_dotProduct]
 

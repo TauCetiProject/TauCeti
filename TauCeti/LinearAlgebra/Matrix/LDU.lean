@@ -133,8 +133,8 @@ theorem BlockUnitriangular.submatrix {n : Type*} [DecidableEq n] (h : M.BlockUni
 
 /-- A square block of a block unitriangular matrix is block unitriangular for the restricted
 ranking. -/
-theorem BlockUnitriangular.toSquareBlockProp (h : M.BlockUnitriangular b) (p : m → Prop) :
-    (M.toSquareBlockProp p).BlockUnitriangular (b ∘ Subtype.val) :=
+theorem BlockUnitriangular.toBlock (h : M.BlockUnitriangular b) (h : M.BlockUnitriangular b) (p : m → Prop) :
+    (M.toBlock p p).BlockUnitriangular (b ∘ Subtype.val) :=
   h.submatrix Subtype.val_injective
 
 /-- Applying a map of coefficients that preserves `0` and `1`, such as a ring homomorphism,
@@ -267,12 +267,12 @@ coefficients expressing minus row `i` of `M` on those columns through the rows o
 `b i`, and vanishes elsewhere. -/
 private noncomputable def rowMultiplier (b : m → α) (M : Matrix m m R) : Matrix m m R :=
   of fun i k => if h : b k < b i then
-    -((fun j : {j // b j < b i} => M i j) ᵥ* (M.toSquareBlockProp fun j => b j < b i)⁻¹) ⟨k, h⟩
+    -((fun j : {j // b j < b i} => M i j) ᵥ* (M.toBlock fun fun j => b j < b i)⁻¹) ⟨k, h⟩
     else 0
 
 private theorem rowMultiplier_apply_of_lt (M : Matrix m m R) {i k : m} (h : b k < b i) :
     rowMultiplier b M i k =
-      -((fun j : {j // b j < b i} => M i j) ᵥ* (M.toSquareBlockProp fun j => b j < b i)⁻¹)
+      -((fun j : {j // b j < b i} => M i j) ᵥ* (M.toBlock fun fun j => b j < b i)⁻¹)
         ⟨k, h⟩ := by
   rw [rowMultiplier, of_apply, dite_eq_left h]
 
@@ -289,17 +289,17 @@ private theorem blockUnitriangular_one_add_rowMultiplier (M : Matrix m m R) :
   · rw [Matrix.add_apply, rowMultiplier_apply_of_not_lt M (toDual_inj.mp hik).symm.not_lt, add_zero]
 
 private theorem blockTriangular_one_add_rowMultiplier_mul (M : Matrix m m R)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j < b i).det) :
+    (hM : ∀ i, IsUnit (M.toBlock fun fun j => b j < b i).det) :
     ((1 + rowMultiplier b M) * M).BlockTriangular b := by
   intro i j hij
   -- On the columns of rank below `b i`, the multipliers of row `i` combine the rows of the
   -- leading block `N` into minus row `i` of `M`.
   have hx : (-((fun k : {k // b k < b i} => M i k) ᵥ*
-      (M.toSquareBlockProp fun k => b k < b i)⁻¹)) ᵥ* (M.toSquareBlockProp fun k => b k < b i) =
+      (M.toBlock fun fun k => b k < b i)⁻¹)) ᵥ* (M.toBlock fun fun k => b k < b i) =
       -fun k : {k // b k < b i} => M i k := by
     rw [neg_vecMul, vecMul_vecMul, nonsing_inv_mul _ (hM i), vecMul_one]
   have hN : ∀ k : {k // b k < b i},
-      (M.toSquareBlockProp fun k => b k < b i) k ⟨j, hij⟩ = M k j := fun _ => rfl
+      (M.toBlock fun fun k => b k < b i) k ⟨j, hij⟩ = M k j := fun _ => rfl
   have hsum := congrFun hx ⟨j, hij⟩
   rw [vecMul, dotProduct, Pi.neg_apply] at hsum
   simp only [hN, Pi.neg_apply] at hsum
@@ -314,7 +314,7 @@ private theorem blockTriangular_one_add_rowMultiplier_mul (M : Matrix m m R)
 rank strictly below `b i` has a unit determinant, then some block lower unitriangular matrix `P`
 makes `P * M` block upper triangular. -/
 theorem exists_blockUnitriangular_mul_blockTriangular (M : Matrix m m R)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j < b i).det) :
+    (hM : ∀ i, IsUnit (M.toBlock fun fun j => b j < b i).det) :
     ∃ P : Matrix m m R, P.BlockUnitriangular (toDual ∘ b) ∧ (P * M).BlockTriangular b :=
   ⟨1 + rowMultiplier b M, blockUnitriangular_one_add_rowMultiplier M,
     blockTriangular_one_add_rowMultiplier_mul M hM⟩
@@ -323,14 +323,14 @@ theorem exists_blockUnitriangular_mul_blockTriangular (M : Matrix m m R)
 on the indices of rank strictly below `b i` has a unit determinant, then `M = L * D * U` with `L`
 block lower unitriangular, `D` block diagonal and `U` block upper unitriangular for `b`. -/
 theorem exists_blockLDU (M : Matrix m m R)
-    (hM : ∀ i, IsUnit (M.toSquareBlockProp fun j => b j < b i).det) :
+    (hM : ∀ i, IsUnit (M.toBlock fun fun j => b j < b i).det) :
     ∃ L D U : Matrix m m R, L.BlockUnitriangular (toDual ∘ b) ∧ D.BlockTriangular b ∧
       D.BlockTriangular (toDual ∘ b) ∧ U.BlockUnitriangular b ∧ M = L * D * U := by
   obtain ⟨P, hP, hPM⟩ := exists_blockUnitriangular_mul_blockTriangular M hM
   obtain ⟨Q, hQ, hQM⟩ := exists_blockUnitriangular_mul_blockTriangular Mᵀ fun i => by
     -- A square block of `Mᵀ` is the transpose of the corresponding square block of `M`.
-    have hblock : (Mᵀ.toSquareBlockProp fun j => b j < b i) =
-        (M.toSquareBlockProp fun j => b j < b i)ᵀ := by
+    have hblock : (Mᵀ.toBlock fun fun j => b j < b i) =
+        (M.toBlock fun fun j => b j < b i)ᵀ := by
       ext
       simp only [toSquareBlockProp_def, of_apply, transpose_apply]
     rw [hblock, det_transpose]
@@ -394,16 +394,16 @@ theorem eq_of_blockLDU_eq {L D U L' D' U' : Matrix m m R}
 theorem det_toSquareBlockProp_blockLDU {L D U : Matrix m m R}
     (hL : L.BlockUnitriangular (toDual ∘ b)) (hU : U.BlockUnitriangular b) {p : m → Prop}
     [DecidablePred p] (hp : ∀ ⦃i j⦄, b j ≤ b i → p i → p j) :
-    ((L * D * U).toSquareBlockProp p).det = (D.toSquareBlockProp p).det := by
+    ((L * D * U).toBlock p p).det = (D.toBlock p p).det := by
   rw [hU.1.toSquareBlockProp_mul hp, hL.1.toSquareBlockProp_mul_of_toDual hp, det_mul, det_mul,
-    (hL.toSquareBlockProp p).det_eq_one, (hU.toSquareBlockProp p).det_eq_one, one_mul, mul_one]
+    (hL.toBlock p p).det_eq_one, (hU.toBlock p p).det_eq_one, one_mul, mul_one]
 
 /-- The leading principal submatrix of order `l` of a matrix indexed by `Fin n` is its square
 block on the indices below `l`, up to reindexing. -/
-theorem det_submatrix_castLE_eq_det_toSquareBlockProp {n l : ℕ} (M : Matrix (Fin n) (Fin n) R)
+theorem det_submatrix_castLE_eq_det_toBlock {n l : ℕ} (M : Matrix (Fin n) (Fin n) R) (M : Matrix (Fin n) (Fin n) R)
     (h : l ≤ n) :
     (M.submatrix (Fin.castLE h) (Fin.castLE h)).det =
-      (M.toSquareBlockProp fun j => (j : ℕ) < l).det := by
+      (M.toBlock fun fun j => (j : ℕ) < l).det := by
   rw [← det_submatrix_equiv_self (Fin.castLEquiv h)]
   refine congrArg det (ext fun i j => ?_)
   simp [toSquareBlockProp_def]
@@ -414,8 +414,8 @@ theorem det_submatrix_castLE_mul_mul {n l : ℕ} {L M U : Matrix (Fin n) (Fin n)
     (hL : L.BlockUnitriangular toDual) (hU : U.BlockUnitriangular id) (h : l ≤ n) :
     ((L * M * U).submatrix (Fin.castLE h) (Fin.castLE h)).det =
       (M.submatrix (Fin.castLE h) (Fin.castLE h)).det := by
-  rw [det_submatrix_castLE_eq_det_toSquareBlockProp _ h,
-    det_submatrix_castLE_eq_det_toSquareBlockProp _ h]
+  rw [det_submatrix_castLE_eq_det_toBlock _ h h,
+    det_submatrix_castLE_eq_det_toBlock _ h h]
   exact det_toSquareBlockProp_blockLDU (b := id) hL hU fun i j hji hi =>
     (Fin.le_iff_val_le_val.1 hji).trans_lt hi
 
@@ -423,7 +423,7 @@ theorem det_submatrix_castLE_mul_mul {n l : ℕ} {L M U : Matrix (Fin n) (Fin n)
 factorization with invertible middle factor if and only if each of its leading block minors, the
 determinants of its square blocks on the initial segments `{j | b j ≤ b i}`, is a unit. -/
 theorem exists_blockLDU_iff (M : Matrix m m R) :
-    (∀ i, IsUnit (M.toSquareBlockProp fun j => b j ≤ b i).det) ↔
+    (∀ i, IsUnit (M.toBlock fun fun j => b j ≤ b i).det) ↔
       ∃ L D U : Matrix m m R, L.BlockUnitriangular (toDual ∘ b) ∧ D.BlockTriangular b ∧
         D.BlockTriangular (toDual ∘ b) ∧ U.BlockUnitriangular b ∧ IsUnit D.det ∧
           M = L * D * U := by
@@ -439,7 +439,7 @@ theorem exists_blockLDU_iff (M : Matrix m m R) :
       · rw [det_isEmpty]
         exact isUnit_one
       obtain ⟨k, -, hk⟩ := Finset.exists_max_image Finset.univ b Finset.univ_nonempty
-      have htop : ((L * D * U).toSquareBlockProp fun _ => True).det = (L * D * U).det :=
+      have htop : ((L * D * U).toBlock fun fun _ => True).det = (L * D * U).det :=
         det_submatrix_equiv_self (Equiv.subtypeUnivEquiv fun _ => trivial) _
       rw [← htop, ← equiv_block_det _ (p := fun j => b j ≤ b k) (q := fun _ => True)
         fun j => ⟨fun _ => hk j (Finset.mem_univ j), fun _ => trivial⟩]
@@ -448,7 +448,7 @@ theorem exists_blockLDU_iff (M : Matrix m m R) :
   · rintro ⟨L, D, U, hL, hD, _, hU, hDdet, rfl⟩ i
     have hp : ∀ ⦃j k⦄, b k ≤ b j → b j ≤ b i → b k ≤ b i := fun _ _ h₁ h₂ => h₁.trans h₂
     rw [det_toSquareBlockProp_blockLDU hL hU hp]
-    exact hD.isUnit_det_toSquareBlockProp hDdet hp
+    exact hD.isUnit_det_toBlock hDdet hp hp
 
 end CommRing
 

@@ -919,7 +919,8 @@ variable (T : ℝ) [Fact (0 < T)]
 
 private theorem summable_norm_fourier_smul_const_and_tsum_le (hs : 1 / 2 < s)
     (a : CircleSobolev s E) :
-    Summable (fun n ↦ ‖AddCircle.fourier (T := T) n • ContinuousMap.const (AddCircle T) (a.coeff n)‖) ∧
+    Summable
+        (fun n ↦ ‖AddCircle.fourier (T := T) n • ContinuousMap.const (AddCircle T) (a.coeff n)‖) ∧
       ∑' n, ‖AddCircle.fourier (T := T) n • ContinuousMap.const (AddCircle T) (a.coeff n)‖ ≤
         √(∑' n, weight (-(2 * s)) n) * ‖a‖ := by
   simp only [ContinuousMap.norm_smul_const, AddCircle.fourier_norm, one_mul]
@@ -990,22 +991,26 @@ theorem toContinuousMap_inclusion (ht : 1 / 2 < t) (h : t ≤ s) (a : CircleSobo
 theorem fourierCoeff_toContinuousMap (hs : 1 / 2 < s) (a : CircleSobolev s E) (n : ℤ) :
     AddCircle.fourierCoeff (toContinuousMap T hs a) n = a.coeff n := by
   have hint (m : ℤ) : MeasureTheory.Integrable
-      (fun x ↦ AddCircle.fourier (-n) x • AddCircle.fourier m x • a.coeff m) AddCircle.haarAddCircle :=
-    (by fun_prop : Continuous fun x : AddCircle T ↦ AddCircle.fourier (-n) x • AddCircle.fourier m x • a.coeff m)
+      (fun x ↦ AddCircle.fourier (-n) x • AddCircle.fourier m x • a.coeff m)
+      AddCircle.haarAddCircle :=
+    (by fun_prop : Continuous fun x : AddCircle T ↦
+        AddCircle.fourier (-n) x • AddCircle.fourier m x • a.coeff m)
       |>.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hnorm (m : ℤ) : ∫ x, ‖AddCircle.fourier (T := T) (-n) x • AddCircle.fourier m x • a.coeff m‖
       ∂AddCircle.haarAddCircle = ‖a.coeff m‖ := by
     simp [norm_smul, AddCircle.fourier_apply]
   have hterm (m : ℤ) : ∫ x, AddCircle.fourier (T := T) (-n) x • AddCircle.fourier m x • a.coeff m
       ∂AddCircle.haarAddCircle = (Pi.single (M := fun _ : ℤ ↦ ℂ) m 1 n) • a.coeff m := by
-    rw [← AddCircle.fourierCoeff_fourier (T := T) m, fourierCoeff, ← integral_smul_const]
+    rw [← AddCircle.fourierCoeff_fourier (T := T) m, AddCircle.fourierCoeff, ← integral_smul_const]
     simp_rw [smul_assoc]
   have hsmul (x : AddCircle T) : AddCircle.fourier (-n) x • toContinuousMap T hs a x =
       ∑' m, AddCircle.fourier (-n) x • AddCircle.fourier m x • a.coeff m := by
     rw [toContinuousMap_apply, Summable.tsum_const_smul]
-    exact (summable_norm_coeff hs a).of_norm_bounded fun m ↦ by simp [norm_smul, AddCircle.fourier_apply]
-  rw [fourierCoeff, funext hsmul, ← MeasureTheory.integral_tsum_of_summable_integral_norm hint
-    (by simpa only [hnorm] using summable_norm_coeff hs a), tsum_congr hterm,
+    exact (summable_norm_coeff hs a).of_norm_bounded fun m ↦ by
+      simp [norm_smul, AddCircle.fourier_apply]
+  rw [AddCircle.fourierCoeff, funext hsmul,
+    ← MeasureTheory.integral_tsum_of_summable_integral_norm hint
+      (by simpa only [hnorm] using summable_norm_coeff hs a), tsum_congr hterm,
     tsum_eq_single n fun m hm ↦ by simp [Ne.symm hm]]
   simp
 
@@ -1028,7 +1033,7 @@ theorem toContinuousMap_equivAddCircle (T' : ℝ) [hT' : Fact (0 < T')] (hs : 1 
   rw [AddCircle.equivAddCircle_apply_mk, toContinuousMap_apply,
     toContinuousMap_apply]
   refine tsum_congr fun n ↦ ?_
-  rw [AddCircle.fourier_coe_apply, fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply]
   congr 2
   push_cast
   field_simp

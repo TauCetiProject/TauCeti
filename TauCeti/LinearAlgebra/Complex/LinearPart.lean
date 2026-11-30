@@ -280,7 +280,8 @@ theorem IsComplexAntilinear.symm {e : V ≃ₗ[R] W}
     (h : IsComplexAntilinear J J' (e : V →ₗ[R] W)) :
     IsComplexAntilinear J' J (e.symm : W →ₗ[R] V) :=
   isComplexAntilinear_of_apply fun w => by
-    rw [LinearEquiv.coe_toLinearMap, e.symm_apply_eq, map_neg, ← LinearEquiv.coe_toLinearMap, h.apply,
+    rw [LinearEquiv.coe_toLinearMap, e.symm_apply_eq, map_neg, ← LinearEquiv.coe_toLinearMap,
+        h.apply,
       LinearEquiv.coe_toLinearMap, e.apply_symm_apply, _root_.neg_neg]
 
 /-- Complex-linearity is unchanged after negating both source and target endomorphisms. -/

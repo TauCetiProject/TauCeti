@@ -415,7 +415,8 @@ division ring is computed pointwise. -/
 theorem ringInverse_apply {α 𝕜 : Type*} [TopologicalSpace α] [NormedDivisionRing 𝕜]
     {F : α →ᵇ 𝕜} (hF : IsUnit F) (x : α) : Ring.inverse F x = (F x)⁻¹ := by
   simpa using
-    hF.map_ringInverse ((Pi.evalMonoidHom (fun _ ↦ 𝕜) x).comp (FunLike.coeMonoidHom (α →ᵇ 𝕜) α 𝕜))
+    hF.map_ringInverse
+      ((Pi.evalMonoidHom (fun _ ↦ 𝕜) x).comp (FunLike.coeMonoidHom (α →ᵇ 𝕜) α fun _ ↦ 𝕜))
 
 section Dilate
 

@@ -135,7 +135,7 @@ noncomputable instance projModelFunctionFieldAlgebra [IsDomain R] :
 equivalence of `R`-algebras. -/
 noncomputable def projModelFunctionFieldAlgEquiv [IsDomain R] :
     W.projModel.functionField ≃ₐ[R] W.toAffine.FunctionField :=
-  AlgEquiv.ofCommutes (f := W.projModelFunctionFieldEquiv) (by
+  AlgEquiv.ofCommutes (e := W.projModelFunctionFieldEquiv) (by
     intro x
     -- The transported algebra map is the affine algebra map followed by the inverse comparison.
     -- Expose that composite so the ring equivalence and its inverse cancel by `simp`.
@@ -264,7 +264,7 @@ morphism. This is the structure for which pullbacks of rational functions along 
 `projModelFunctionFieldAlgebra` instead. -/
 noncomputable def projModelFunctionFieldBaseAlgEquiv [IsDomain R] :
     W.projModel.functionField ≃ₐ[R] W.toAffine.FunctionField :=
-  AlgEquiv.ofCommutes (f := W.projModelFunctionFieldEquiv) fun r ↦ by
+  AlgEquiv.ofCommutes (e := W.projModelFunctionFieldEquiv) fun r ↦ by
     rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
       projModelFunctionFieldEquiv_baseRingToFunctionField]
 

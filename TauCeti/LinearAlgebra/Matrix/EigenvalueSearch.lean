@@ -124,7 +124,7 @@ theorem mem_eigenvalueSearch_iff_mem_spectrum : a ∈ eigenvalueSearch A ↔ a �
 theorem mem_eigenvalueSearch_iff_hasEigenvalue :
     a ∈ eigenvalueSearch A ↔ Module.End.HasEigenvalue (Matrix.toLin' A) a := by
   rw [mem_eigenvalueSearch_iff_mem_spectrum, ← Matrix.spectrum_mulVecLin,
-    Module.End.hasEigenvalue_iff_mem_spectrum]
+    Module.End.hasEigenvalue_iff_mem_spectrum, Matrix.toLin'_apply']
 
 /-- A scalar is found by the search exactly when it has a nonzero eigenvector. -/
 theorem mem_eigenvalueSearch_iff_exists_mulVec :

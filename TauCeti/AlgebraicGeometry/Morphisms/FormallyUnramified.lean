@@ -129,8 +129,8 @@ theorem Scheme.Hom.formallyUnramified_of_formallyUnramified_baseChange_field
     CommRingCat.hom_ofHom, ← Algebra.TensorProduct.algebraMap_eq_includeRight,
     RingHom.formallyUnramified_algebraMap] at hmap
   let e : S ⊗[R] K ≃ₐ[K] K ⊗[R] S :=
-    { __ := Algebra.TensorProduct.comm R S K, commutes' _ := by
-        simp [Algebra.TensorProduct.algebraMap_eq_includeRight] }
+    .ofCommutes (Algebra.TensorProduct.comm R S K).toRingEquiv fun _ ↦ by
+      simp [Algebra.TensorProduct.algebraMap_eq_includeRight]
   exact Algebra.FormallyUnramified.of_equiv e
 
 /-- A morphism locally of finite type is formally unramified if all its residue-field fibres

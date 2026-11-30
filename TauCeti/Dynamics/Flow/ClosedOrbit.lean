@@ -392,7 +392,7 @@ theorem circleMap_add_coe (γ : PeriodicTrajectory ϕ) (θ : AddCircle γ.period
 @[simp]
 theorem circleMap_vadd (s : ℝ) (γ : PeriodicTrajectory ϕ) (θ : AddCircle γ.period) :
     (s +ᵥ γ).circleMap θ = γ.circleMap (θ + s) :=
-  Quotient.inductionOn θ fun t ↦ by
+  QuotientAddGroup.induction_on θ fun t ↦ by
     rw [← QuotientAddGroup.mk_add, circleMap_coe, point_vadd, ← ϕ.map_add, circleMap_coe]
 
 @[simp]

@@ -11,6 +11,8 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.Topology.Sheaves.Abelian
 public import TauCeti.Topology.Sheaves.Presheaf
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
+public import Mathlib.Algebra.Category.Grp.AB
 import TauCeti.AlgebraicGeometry.Modules.Sections
 import Mathlib.Algebra.Category.Grp.Zero
 

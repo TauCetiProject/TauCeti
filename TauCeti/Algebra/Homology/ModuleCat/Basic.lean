@@ -917,7 +917,8 @@ theorem range_d_eq_map_of_linearEquiv {j k j' k' : ι} (eⱼ : C.X j ≃ₗ[R] D
     LinearMap.range (D.d k' j').hom =
       (LinearMap.range (C.d k j).hom).map (eⱼ : C.X j →ₗ[R] D.X j') := by
   ext y
-  simp only [LinearMap.mem_range, Submodule.mem_map, exists_exists_eq_and, LinearEquiv.coe_toLinearMap]
+  simp only [LinearMap.mem_range, Submodule.mem_map, exists_exists_eq_and,
+      LinearEquiv.coe_toLinearMap]
   constructor
   · rintro ⟨z, rfl⟩
     obtain ⟨x, rfl⟩ := eₖ.surjective z

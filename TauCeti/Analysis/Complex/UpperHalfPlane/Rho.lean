@@ -84,12 +84,12 @@ lemma re_ρ : ρ.re = -(1 / 2) := by
 
 /-- The elliptic points `i` and `ρ` are distinct. -/
 @[simp]
-lemma I_ne_ρ : (I : ℍ) ≠ ρ :=
+lemma I_ne_ρ : (UpperHalfPlane.I : ℍ) ≠ ρ :=
   ne_of_apply_ne UpperHalfPlane.re (by norm_num)
 
 /-- The elliptic points `i` and `ρ + 1` are distinct. -/
 @[simp]
-lemma I_ne_vadd_ρ : (I : ℍ) ≠ (1 : ℝ) +ᵥ ρ :=
+lemma I_ne_vadd_ρ : (UpperHalfPlane.I : ℍ) ≠ (1 : ℝ) +ᵥ ρ :=
   ne_of_apply_ne UpperHalfPlane.re (by norm_num)
 
 /-- The elliptic points `ρ` and `ρ + 1` are distinct. -/
@@ -107,7 +107,7 @@ lemma coe_vadd_one_ρ : (((1 : ℝ) +ᵥ ρ : ℍ) : ℂ) = (ρ : ℂ) + 1 := by
 
 /-- A point of the unit circle with real part `0` is the elliptic point `i`. -/
 lemma eq_I_of_re_eq_zero {p : ℍ} (hnorm : ‖(p : ℂ)‖ = 1) (hre : (p : ℂ).re = 0) :
-    p = I :=
+    p = UpperHalfPlane.I :=
   eq_of_re_of_norm (by simpa using hre) (by simpa using hnorm)
 
 /-- A point of the unit circle with real part `-1/2` is the corner `ρ`. -/

@@ -163,7 +163,8 @@ theorem harmonicProjectionOnto_swap (K : Type w) [Field K] [CharZero K]
     rw [mem_exactCochains_iff] at hr ⊢
     obtain ⟨f, rfl⟩ := hr
     refine ⟨f, ?_⟩
-    simpa only [edgeDifferentialLinear_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
+    simpa only [edgeDifferentialLinear_apply, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap] using
       LinearMap.congr_fun (edgeDifferentialLinear_swap K tail head s) f
 
 /-- Harmonic projection commutes with the change of cochain coordinates induced by reversing

@@ -666,7 +666,7 @@ theorem Scheme.Hom.isLocalization_app_of_inf_opensRange_eq {X Y : Scheme.{u}} (j
     rw [j.app_appIso_inv, ← Functor.map_comp]
     rfl
   refine IsLocalization.isLocalization_of_algEquiv (.powers s) (AlgEquiv.ofCommutes
-    (f := (X.presheaf.mapIso (eqToIso e).op ≪≫ j.appIso (j ⁻¹ᵁ U)).commRingCatIsoToRingEquiv)
+    (e := (X.presheaf.mapIso (eqToIso e).op ≪≫ j.appIso (j ⁻¹ᵁ U)).commRingCatIsoToRingEquiv)
     fun x ↦ ?_)
   calc _ = (j.appIso (j ⁻¹ᵁ U)).hom ((j.appIso (j ⁻¹ᵁ U)).inv (j.app U x)) :=
         congrArg (j.appIso (j ⁻¹ᵁ U)).hom congr($(key).hom x)

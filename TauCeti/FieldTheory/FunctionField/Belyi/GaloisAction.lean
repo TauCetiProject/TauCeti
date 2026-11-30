@@ -190,7 +190,7 @@ variable (X)
 
 /-- Conjugating along the identity of `k` gives back an isomorphic pair. -/
 noncomputable def conjRefl : X.conj (RingEquiv.refl k) ≃ₐ[RatFunc k] X :=
-  AlgEquiv.ofCommutes (f := (conjRingEquiv (RingEquiv.refl k) X).symm) fun x ↦ by
+  AlgEquiv.ofCommutes (e := (conjRingEquiv (RingEquiv.refl k) X).symm) fun x ↦ by
     rw [algebraMap_conj, RingEquiv.symm_apply_apply, RingEquiv.symm_refl,
       RatFunc.mapRingEquiv_refl, RingEquiv.refl_apply]
 

@@ -222,7 +222,7 @@ theorem absoluteGaloisGroupEquivFixingSubgroup_symm_apply (h : ↥σ.fieldRange.
 `absoluteGaloisGroupMap` realizes `G_L` as the subgroup of `G_K` fixing `σ(L)`
 (`absoluteGaloisGroupMap_separableClosureAlgEquiv`). -/
 def separableClosureAlgEquiv : SeparableClosure K ≃ₐ[K] SeparableClosure L :=
-  AlgEquiv.ofCommutes (f := (separableClosureRingEquiv K L σ).symm)
+  AlgEquiv.ofCommutes (e := (separableClosureRingEquiv K L σ).symm)
     (separableClosureRingEquiv_symm_algebraMap_base K L σ)
 
 /-- `separableClosureAlgEquiv K L σ` is the inverse of `separableClosureRingEquiv K L σ`. -/

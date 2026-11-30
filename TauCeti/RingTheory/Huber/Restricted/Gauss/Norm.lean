@@ -160,7 +160,7 @@ theorem restrictedMvPowerSeriesGaussEquiv_weightedPolynomialHom (p : MvPolynomia
 noncomputable def restrictedMvPowerSeriesGaussAlgEquiv :
     weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set R)) isWeightFamily_one_weight ≃ₐ[R]
       MvPowerSeries.IsRestricted.subring (R := R) (fun _ : Fin n ↦ 1) :=
-  AlgEquiv.ofCommutes (f := restrictedMvPowerSeriesGaussEquiv) fun r ↦
+  AlgEquiv.ofCommutes (e := restrictedMvPowerSeriesGaussEquiv) fun r ↦
     Subtype.ext (by simp only [coe_restrictedMvPowerSeriesGaussEquiv,
       algebraMap_weightedRestrictedSubring, coe_weightedC,
       MvPowerSeries.coe_algebraMap_isRestrictedSubring])

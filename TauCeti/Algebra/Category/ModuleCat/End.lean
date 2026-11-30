@@ -100,7 +100,7 @@ variable (R : Type*) [CommSemiring R] {A B : Type*} [Ring A] [Algebra R A] [Ring
 equivalence, identifies the endomorphism algebra of a module `M` with that of `F M`. -/
 noncomputable def moduleEndAlgEquiv (M : ModuleCat.{v} A) :
     Module.End A M ≃ₐ[R] Module.End B (F.obj M) :=
-  AlgEquiv.ofCommutes (f := (ModuleCat.endRingEquiv M).symm.trans
+  AlgEquiv.ofCommutes (e := (ModuleCat.endRingEquiv M).symm.trans
     ((hF.ringEquivEnd M).trans (ModuleCat.endRingEquiv (F.obj M)))) fun r ↦ by
     rw [RingEquiv.trans_apply, RingEquiv.trans_apply, ModuleCat.endRingEquiv_apply,
       Functor.FullyFaithful.ringEquivEnd_apply_asHom]

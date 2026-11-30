@@ -278,7 +278,8 @@ noncomputable def ι : EnrichedFunctor (CochainComplex (ModuleCat.{v} R) ℤ) C 
     (fun X ↦ (dgHomEquiv R _ _ 0).injective <| by
       rw [LinearEquiv.coe_toLinearMap, dgHomEquiv_ιHomEquiv, dgHomEquiv_dgId])
     (fun {X Y Z p q n} f g h ↦ (dgHomEquiv R _ _ n).injective <| by
-      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, dgHomEquiv_dgComp,
+      rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+          dgHomEquiv_dgComp,
         dgHomEquiv_ιHomEquiv, dgHomEquiv_ιHomEquiv, dgHomEquiv_ιHomEquiv]
       simp only [sub_self, zero_mul, Int.negOnePow_zero, one_smul]
       simp only [← castDeg_def]

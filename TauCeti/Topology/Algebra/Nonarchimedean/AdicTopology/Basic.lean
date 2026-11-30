@@ -307,7 +307,8 @@ theorem continuous_iff_forall_isTopologicallyNilpotent {S : Type*} [CommRing S]
     (hK : IsAdic K) (hKfg : K.FG) {f : R →+* S} :
     Continuous f ↔ ∀ a ∈ I, IsTopologicallyNilpotent (f a) := by
   rw [hI.continuous_iff_map_le_radical hJ hK hKfg, Ideal.map_le_iff_le_comap]
-  simp only [IsMemLE.le_iff_mem_imp_mem, Ideal.mem_comap, hJ.isTopologicallyNilpotent_iff_mem_radical]
+  simp only [IsMemLE.le_iff_mem_imp_mem, Ideal.mem_comap,
+      hJ.isTopologicallyNilpotent_iff_mem_radical]
 
 /-- A ring whose topology is the `I`-adic one is also `J`-adic for every finitely generated ideal
 `J` with the same radical as the finitely generated ideal `I`: each power of either ideal contains

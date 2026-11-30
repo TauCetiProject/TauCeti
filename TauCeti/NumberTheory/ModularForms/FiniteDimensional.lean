@@ -126,11 +126,11 @@ theorem evalEquiv_symm_apply [𝒢.HasDetOne] (τ : ℍ) (c : ℂ) :
 /-- Modular forms of weight `0` form a finite-dimensional space. -/
 instance finiteDimensional_weight_zero [𝒢.HasDetOne] :
     FiniteDimensional ℂ (ModularForm 𝒢 0) :=
-  (evalEquiv (𝒢 := 𝒢) I).symm.finiteDimensional
+  (evalEquiv (𝒢 := 𝒢) UpperHalfPlane.I).symm.finiteDimensional
 
 /-- The weight-zero modular forms are one-dimensional: they are exactly the constants. -/
 theorem finrank_weight_zero [𝒢.HasDetOne] : Module.finrank ℂ (ModularForm 𝒢 0) = 1 := by
-  rw [(evalEquiv (𝒢 := 𝒢) I).finrank_eq, Module.finrank_self]
+  rw [(evalEquiv (𝒢 := 𝒢) UpperHalfPlane.I).finrank_eq, Module.finrank_self]
 
 end ModularForm
 

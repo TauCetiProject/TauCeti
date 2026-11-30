@@ -147,7 +147,8 @@ theorem indexedTensorEquiv_differential (n : ℕ) (x : cochain (R := R) S M n) :
           ((LinearMap.rTensor_tmul M f.toLinearMap m (PiTensorProduct.tprod R a)).trans
             (congrArg (fun y ↦ y ⊗ₜ[R] m) (PiTensorProduct.insertUnit_tprod (R := R) j a))).symm
     exact DFunLike.congr_fun ht z
-  simpa only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using
+  simpa only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply] using
     DFunLike.congr_fun h (e x)
 
 /-- The unadorned power differential inserts a unit in each slot with alternating signs. -/

@@ -172,7 +172,7 @@ end TopologicalAlgebra
 /-- For a nontrivially normed ultrametric field `K`, `CanonicalReduction K ≃ₐ[𝓀[K]] 𝓀[K]` as
 `𝓀[K]`-algebras. -/
 noncomputable def canonicalReductionAlgEquivResidueField : CanonicalReduction K ≃ₐ[𝓀[K]] 𝓀[K] :=
-  AlgEquiv.ofCommutes (f := canonicalReductionRingEquivResidueField (K := K)) fun x ↦ by
+  AlgEquiv.ofCommutes (e := canonicalReductionRingEquivResidueField (K := K)) fun x ↦ by
     obtain ⟨c, rfl⟩ := residue_surjective (R := 𝒪[K]) x
     rw [algebraMap_canonicalReduction_residue, canonicalReductionRingEquivResidueField_mk,
       Algebra.algebraMap_self, RingHom.id_apply]

@@ -34,8 +34,8 @@ theorem integral_fourier_map_add_coe {T : ℝ} (μ : Measure ℝ) (m : AddCircle
       AddCircle.fourier n m * charFun μ (2 * π * n / T) := by
   rw [integral_map (by fun_prop) (by fun_prop), charFun_apply_real, ← integral_const_mul]
   congr 1; funext x
-  rw [AddCircle.fourier_apply, zsmul_add, AddCircle.toCircle_add, Circle.coe_mul, ← fourier_apply,
-    ← fourier_apply, fourier_coe_apply]
+  rw [AddCircle.fourier_apply, zsmul_add, AddCircle.toCircle_add, Circle.coe_mul,
+    ← AddCircle.fourier_apply, ← AddCircle.fourier_apply, AddCircle.fourier_coe_apply]
   congr 2; push_cast; ring
 
 end MeasureTheory

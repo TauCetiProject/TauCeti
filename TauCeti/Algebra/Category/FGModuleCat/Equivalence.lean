@@ -66,7 +66,7 @@ endomorphism algebra of the regular module with that of its image. -/
 noncomputable def moduleEndRegularAlgEquiv :
     Module.End A A ≃ₐ[R] Module.End B (e.functor.obj (FGModuleCat.of A A)) :=
   -- Transport along `ModuleCat.endRingEquiv`, the inclusion of `FGModuleCat` and `e` itself.
-  AlgEquiv.ofCommutes (f := (ModuleCat.endRingEquiv (ModuleCat.of A A)).symm.trans
+  AlgEquiv.ofCommutes (e := (ModuleCat.endRingEquiv (ModuleCat.of A A)).symm.trans
     ((((ObjectProperty.fullyFaithfulι _).ringEquivEnd (FGModuleCat.of A A)).symm.trans
       (e.fullyFaithfulFunctor.ringEquivEnd (FGModuleCat.of A A))).trans
     (((ObjectProperty.fullyFaithfulι _).ringEquivEnd _).trans (ModuleCat.endRingEquiv _))))

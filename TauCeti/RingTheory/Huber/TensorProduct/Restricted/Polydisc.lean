@@ -201,7 +201,7 @@ noncomputable def polydiscEquiv :
     CompletedTensor A (restrictedMvPowerSeriesCompletion m A)
         (restrictedMvPowerSeriesCompletion n A) ≃A[A]
       restrictedMvPowerSeriesCompletion (m + n) A where
-  toAlgEquiv := AlgEquiv.ofCommutes (f := RingEquiv.ofRingHom (toPolydisc A m n)
+  toAlgEquiv := AlgEquiv.ofCommutes (e := RingEquiv.ofRingHom (toPolydisc A m n)
     (ofPolydisc A m n) (toPolydisc_comp_ofPolydisc A m n) (ofPolydisc_comp_toPolydisc A m n))
     (toPolydisc_algebraMap A m n)
   continuous_toFun := continuous_toPolydisc A m n

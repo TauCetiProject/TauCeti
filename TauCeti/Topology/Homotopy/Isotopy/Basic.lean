@@ -230,7 +230,7 @@ theorem finalHomeomorph_apply (y : Y) : Φ.finalHomeomorph y = Φ.final y :=
 
 /-- The continuous map underlying the final homeomorphism is the final map. -/
 @[simp]
-theorem ofClass_finalHomeomorph : (Φ.finalHomeomorph : C(Y, Y)) = Φ.final :=
+theorem ofClass_finalHomeomorph : Φ.finalHomeomorph.toContinuousMap = Φ.final :=
   ContinuousMap.ext Φ.finalHomeomorph_apply
 
 /-- The constant ambient isotopy at the identity. -/

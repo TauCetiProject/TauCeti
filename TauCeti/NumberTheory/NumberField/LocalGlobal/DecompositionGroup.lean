@@ -128,7 +128,7 @@ def completionCongr (σ : L ≃ₐ[K] L) {w w' : HeightOneSpectrum (𝒪 L)}
     [w.asIdeal.LiesOver v.asIdeal] [w'.asIdeal.LiesOver v.asIdeal]
     (h : w'.asIdeal = σ • w.asIdeal) :
     w.adicCompletion L ≃ₐ[v.adicCompletion K] w'.adicCompletion L :=
-  AlgEquiv.ofCommutes (f := adicCompletionCongr w w' σ.toRingEquiv
+  AlgEquiv.ofCommutes (e := adicCompletionCongr w w' σ.toRingEquiv
     (valuation_apply_eq_of_asIdeal_eq_smul σ h)) fun a ↦ by
     -- both sides are continuous in `a` and extend `K → L`, so they are the canonical map
     have := eq_completionAlgHom_of_continuous v w'

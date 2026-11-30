@@ -128,8 +128,8 @@ theorem nonempty_layerTateModule (K L : Type u) [Field L] [Field K] [Algebra K L
       rw [halg, RingEquiv.apply_symm_apply]
     rw [hk, AlgEquiv.commutes, ← hk, RingEquiv.apply_symm_apply]
   let φ : (L ≃ₐ[K] L) ≃* (Shrink.{0} L ≃ₐ[Shrink.{0} K] Shrink.{0} L) :=
-    { toFun σ := AlgEquiv.ofCommutes (f := (eL.trans σ.toRingEquiv).trans eL.symm) (hfix σ)
-      invFun σ' := AlgEquiv.ofCommutes (f := (eL.symm.trans σ'.toRingEquiv).trans eL) (hfix' σ')
+    { toFun σ := AlgEquiv.ofCommutes (e := (eL.trans σ.toRingEquiv).trans eL.symm) (hfix σ)
+      invFun σ' := AlgEquiv.ofCommutes (e := (eL.symm.trans σ'.toRingEquiv).trans eL) (hfix' σ')
       left_inv σ := AlgEquiv.ext fun y ↦ by
         -- `AlgEquiv.ofCommutes` applies its ring equivalence, a conjugate by `eL`.
         change eL (eL.symm (σ (eL (eL.symm y)))) = σ y

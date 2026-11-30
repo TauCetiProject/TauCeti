@@ -86,7 +86,8 @@ private theorem untwistRight_tmul (hS : Function.Bijective (antipode R : H →�
     untwistRight R H M hS (m ⊗ₜ a) =
       (orbit R m ∘ₗ inverseAntipode hS).lTensor H
         (TensorProduct.comm R H H (comul a)) := by
-  simp only [untwistRight, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
+  simp only [untwistRight, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      TensorProduct.comm_tmul,
     LinearMap.rTensor_tmul]
   induction comul (R := R) a using TensorProduct.inductionOn with
   | tmul x y => simp

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
 public import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!

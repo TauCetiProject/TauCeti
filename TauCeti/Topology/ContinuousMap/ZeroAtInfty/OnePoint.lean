@@ -139,12 +139,14 @@ variable {K β E : Type*} [TopologicalSpace K] [CompactSpace K] [T2Space K]
 continuous function on `K` that vanishes at `x₀`. -/
 noncomputable def extendZero [TopologicalSpace β] [Zero β] {x₀ : K}
     (g : C₀({x : K // x ≠ x₀}, β)) : C(K, β) :=
-  g.toOnePoint.comp (TauCeti.onePointComplSingletonHomeomorph x₀).symm
+  g.toOnePoint.comp (TauCeti.onePointComplSingletonHomeomorph x₀).symm.toContinuousMap
 
 /-- `g.extendZero` is `g.toOnePoint` composed with `(onePointComplSingletonHomeomorph x₀).symm`. -/
 theorem extendZero_def [TopologicalSpace β] [Zero β] {x₀ : K}
     (g : C₀({x : K // x ≠ x₀}, β)) :
-    g.extendZero = g.toOnePoint.comp (TauCeti.onePointComplSingletonHomeomorph x₀).symm := (rfl)
+    g.extendZero =
+      g.toOnePoint.comp (TauCeti.onePointComplSingletonHomeomorph x₀).symm.toContinuousMap :=
+  (rfl)
 
 /-- `g.extendZero` vanishes at the puncture `x₀`. -/
 @[simp]
@@ -281,8 +283,8 @@ theorem isometry_extendZero [PseudoMetricSpace β] [Zero β] (x₀ : K) :
       ((isometry_toOnePoint.dist_eq f g).symm ▸
         (ContinuousMap.dist_le dist_nonneg).2 fun p ↦ ?_)
     simpa using ContinuousMap.dist_apply_le_dist
-      (f := f.toOnePoint.comp (TauCeti.onePointComplSingletonHomeomorph x₀).symm)
-      (g := g.toOnePoint.comp (TauCeti.onePointComplSingletonHomeomorph x₀).symm)
+      (f := f.toOnePoint.comp (TauCeti.onePointComplSingletonHomeomorph x₀).symm.toContinuousMap)
+      (g := g.toOnePoint.comp (TauCeti.onePointComplSingletonHomeomorph x₀).symm.toContinuousMap)
       (TauCeti.onePointComplSingletonHomeomorph x₀ p)
 
 /-- Extension by zero from `{x : K // x ≠ x₀}` to `K` preserves the supremum norm. -/

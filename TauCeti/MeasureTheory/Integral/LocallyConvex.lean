@@ -340,7 +340,7 @@ maps may be linear over any scalar ring `𝕜` whose action is compatible with t
 theorem _root_.ContinuousLinearMap.compactIntegral_comp_comm {𝕜 F : Type*} [Semiring 𝕜]
     [Module 𝕜 E] [AddCommGroup F] [Module ℝ F] [Module 𝕜 F] [LinearMap.CompatibleSMul E F ℝ 𝕜]
     [TopologicalSpace F] [T2Space F] (T : E →L[𝕜] F) (f : C(K, E)) :
-    ((T : C(E, F)).comp f).compactIntegral μ = T (f.compactIntegral μ) :=
+    ((ContinuousMap.ofClass T).comp f).compactIntegral μ = T (f.compactIntegral μ) :=
   compactIntegral_eq_of_tendsto <| ((T.continuous.tendsto _).comp (tendsto_riemannSum f)).congr
     fun P ↦ by simpa using map_riemannSum ((T : E →ₗ[𝕜] F).restrictScalars ℝ) μ f P
 
@@ -481,7 +481,7 @@ theorem compactIntegral_comp_mulRight [Mul G] [SeparatelyContinuousMul G] [Measu
 @[simp]
 theorem compactIntegral_comp_inv [InvolutiveInv G] [ContinuousInv G] [MeasurableInv G]
     [ν.IsInvInvariant] (f : C(G, E)) :
-    (f.comp (Homeomorph.inv G : C(G, G))).compactIntegral ν = f.compactIntegral ν :=
+    (f.comp (Homeomorph.inv G).toContinuousMap).compactIntegral ν = f.compactIntegral ν :=
   (Measure.measurePreserving_inv ν).compactIntegral_comp f
 
 end Group

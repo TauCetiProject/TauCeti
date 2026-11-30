@@ -139,7 +139,7 @@ theorem integersEquivMap_algebraMap (c : k) :
 /-- **Transport of the residue field**: the `k`-algebra isomorphism `F_P ≃ F_{P.map e}` of
 residue fields induced by `e`. -/
 noncomputable def residueFieldEquivMap : P.ResidueField ≃ₐ[k] (P.map e).ResidueField :=
-  AlgEquiv.ofCommutes (f := IsLocalRing.ResidueField.mapEquiv (integersEquivMap e P)) fun c ↦ by
+  AlgEquiv.ofCommutes (e := IsLocalRing.ResidueField.mapEquiv (integersEquivMap e P)) fun c ↦ by
     simp only [IsScalarTower.algebraMap_apply k P.integers P.ResidueField,
       IsScalarTower.algebraMap_apply k (P.map e).integers (P.map e).ResidueField,
       IsLocalRing.ResidueField.algebraMap_eq, IsLocalRing.ResidueField.mapEquiv_apply,

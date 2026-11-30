@@ -151,6 +151,7 @@ section
 
 variable [DecidableEq ι] [Fintype ι] [DecidableEq ι₂] [Fintype ι₂]
 
+omit [DecidableEq ι] [DecidableEq ι₂] in
 /-- The coordinate permutation intertwines the action of a matrix with the action of its
 conjugate. -/
 @[simp]
@@ -238,6 +239,7 @@ section Reindex
 
 variable [DecidableEq ι] [Fintype ι] [DecidableEq ι₂] [Fintype ι₂]
 
+omit [DecidableEq ι] [DecidableEq ι₂] in
 /-- Conjugation by the index permutation carries the Cartan generator `h i` to the one
 numbered by `τ i`. -/
 @[simp]
@@ -253,6 +255,7 @@ section LieAlgebra
 
 variable [IsDomain R] [CharZero R]
 
+omit [DecidableEq ι] [DecidableEq ι₂] in
 /-- Conjugation by the index permutation carries the raising matrix numbered by `i` to the one
 numbered by `τ i`. -/
 @[simp]
@@ -264,6 +267,7 @@ theorem reindex_geckIndexEquiv_e (hτ : ∀ i : b.support, (τ i : ι₂) = g.in
   simpa only [symm_reindexAlgEquiv, coe_reindexAlgEquiv, reindex_apply, Equiv.symm_symm] using
     (submatrix_geckIndexEquiv_e g τ hτ i).symm
 
+omit [DecidableEq ι] [DecidableEq ι₂] in
 /-- Conjugation by the index permutation carries the lowering matrix numbered by `i` to the one
 numbered by `τ i`. -/
 @[simp]

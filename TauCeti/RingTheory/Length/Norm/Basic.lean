@@ -225,7 +225,7 @@ theorem ordFrac_norm_eq_finprod_of_isLocalization {r : L} (hr : r ≠ 0) :
     ((e m).toRingHom.comp (algebraMap B (Localization.AtPrime m.asIdeal))).toAlgebra
   have (m : MaximalSpectrum B) : IsLocalization.AtPrime (R m) m.asIdeal :=
     IsLocalization.isLocalization_of_algEquiv m.asIdeal.primeCompl
-      (AlgEquiv.ofCommutes (f := (e m).toRingEquiv) fun _ ↦ rfl)
+      (AlgEquiv.ofCommutes (e := (e m).toRingEquiv) fun _ ↦ rfl)
   have (m : MaximalSpectrum B) : IsScalarTower B (R m) L := .of_algebraMap_eq' <|
     IsLocalization.ringHom_ext S <| RingHom.ext fun x ↦ by
       simp +zetaDelta [RingHom.algebraMap_toAlgebra, ← IsScalarTower.algebraMap_apply]

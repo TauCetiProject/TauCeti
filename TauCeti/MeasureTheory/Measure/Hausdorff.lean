@@ -348,12 +348,12 @@ theorem hausdorffMeasure_le_of_forall_exists_closedBall_cover {X : Type u} [Metr
   have : ∀ n, Countable (ι n) := hι
   calc μH[d] A ≤ liminf (fun n => ∑' i, ediam (closedBall (x n i) (r n i)) ^ d) atTop :=
         hausdorffMeasure_le_liminf_tsum d A _ hδ _
-          (Eventually.of_forall fun n i => (ediam_closedBall_le _ _).trans
+          (Eventually.of_forall fun n i => (ediam_closedBall_le_ofReal _ _).trans
             (ENNReal.ofReal_le_ofReal (by linarith [hrδ n i])))
           (Eventually.of_forall hA)
     _ ≤ liminf (fun n : ℕ => M + (n : ℝ≥0∞)⁻¹) atTop :=
         liminf_le_liminf (Eventually.of_forall fun n => (_root_.tsum_le_tsum fun i =>
-          ENNReal.rpow_le_rpow (ediam_closedBall_le _ _) hd).trans (hsum n))
+          ENNReal.rpow_le_rpow (ediam_closedBall_le_ofReal _ _) hd).trans (hsum n))
     _ = M := hlim.liminf_eq
 
 end TauCeti

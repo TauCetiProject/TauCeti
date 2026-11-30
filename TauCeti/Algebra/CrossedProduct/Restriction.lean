@@ -222,7 +222,7 @@ theorem range_restrictHom_eq_centralizer [NoZeroDivisors E] :
       have h := congrArg (fun b => (basis c).repr b σ) (ha _ ⟨x, rfl⟩)
       simp only [← smul_def, map_smul, Finsupp.smul_apply, smul_eq_mul, repr_mul_inc] at h
       exact mul_left_cancel₀ hn (h.symm.trans (mul_comm _ _))
-    exact hσ ⟨AlgEquiv.ofCommutes (f := σ.toRingEquiv) hfix,
+    exact hσ ⟨AlgEquiv.ofCommutes (e := σ.toRingEquiv) hfix,
       AlgEquiv.ext fun _ => rfl⟩
 
 /-- The restricted crossed product is canonically equivalent as a `K`-algebra to the

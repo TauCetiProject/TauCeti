@@ -86,7 +86,7 @@ corresponding equality of cocycles. The coefficient of `u_σ` is mapped by `e`, 
 conjugated by `e`. -/
 def congr : CrossedProduct c ≃ₐ[K] CrossedProduct d :=
   let f := comapRingEquiv c e.toRingEquiv e.autCongr.symm (autCongr_symm_compat e)
-  (AlgEquiv.ofCommutes (f := f.symm) (by
+  (AlgEquiv.ofCommutes (e := f.symm) (by
     intro k
     apply f.injective
     simpa only [RingEquiv.apply_symm_apply, RingHom.id_apply] using

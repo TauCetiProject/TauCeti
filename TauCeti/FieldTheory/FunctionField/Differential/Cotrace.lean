@@ -565,7 +565,7 @@ theorem weilDifferentialCotrace_apply_eq_repartitionTrace (hE : IsFunctionField 
       (a : Place k F₁ → F₁) P = σ.symm ((β : Place k E → F₂) ((P.map σ).restrict k E))) :
     (weilDifferentialCotrace k F₁ hE hF₁ ω : Module.Dual k ↥(repartitionSpace k F₁)) a =
       (ω : Module.Dual k ↥(repartitionSpace k E)) (repartitionTrace k E F₂ hE β) := by
-  let σE : F₁ ≃ₐ[E] F₂ := AlgEquiv.ofCommutes (f := σ.toRingEquiv) hσ
+  let σE : F₁ ≃ₐ[E] F₂ := AlgEquiv.ofCommutes (e := σ.toRingEquiv) hσ
   -- `σ` matches the places of `F₁` and `F₂` over each place of `E`.
   have hres (P : Place k F₁) : (P.map σ).restrict k E = P.restrict k E :=
     Place.restrict_map_restrictScalars P σE

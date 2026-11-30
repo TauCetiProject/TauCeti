@@ -54,7 +54,7 @@ characteristic polynomial is the product of those of the two diagonal blocks. Th
 characteristic polynomial analogue of Mathlib's `Matrix.twoBlockTriangular_det`. -/
 theorem twoBlockTriangular_charpoly (M : Matrix n n R) (p : n → Prop) [DecidablePred p]
     (h : ∀ i, ¬p i → ∀ j, p j → M i j = 0) :
-    M.charpoly = (M.toSquareBlockProp p).charpoly * (M.toSquareBlockProp (¬p ·)).charpoly := by
+    M.charpoly = (M.toBlock p p).charpoly * (M.toBlock (¬p ·) (¬p ·)).charpoly := by
   -- The characteristic matrix is block triangular as well, as its diagonal lies in the blocks.
   have h_tri : ∀ i, ¬p i → ∀ j, p j → M.charmatrix i j = 0 := fun i hi j hj ↦ by
     have hij : i ≠ j := fun hij ↦ hi (hij ▸ hj)
@@ -65,9 +65,9 @@ theorem twoBlockTriangular_charpoly (M : Matrix n n R) (p : n → Prop) [Decidab
 
 /-- If the column `i` of `M` vanishes off the diagonal, the characteristic polynomial of `M` is
 `X - M i i` times that of the square block of `M` on the indices other than `i`. -/
-theorem charpoly_eq_X_sub_C_mul_charpoly_toSquareBlockProp {M : Matrix n n R} {i : n}
+theorem charpoly_eq_X_sub_C_mul_charpoly_toBlock {M : Matrix n n R} {i : n} {i : n}
     (hM : ∀ j ≠ i, M j i = 0) :
-    M.charpoly = (X - C (M i i)) * (M.toSquareBlockProp (· ≠ i)).charpoly := by
+    M.charpoly = (X - C (M i i)) * (M.toBlock (· ≠ i) (· ≠ i)).charpoly := by
   rw [twoBlockTriangular_charpoly M (· = i) fun r hr c hc ↦ hc ▸ hM r hr]
   congr 1
   -- The block on `i` alone is the square block of `id` at `i`.

@@ -74,7 +74,8 @@ theorem induction_on_smulRight {P : (M →ₗ[R] N) → Prop} (f : M →ₗ[R] N
   obtain ⟨x, rfl⟩ := (dualTensorHomEquiv R M N).surjective f
   induction x using TensorProduct.inductionOn with
   | tmul φ n =>
-    rw [← LinearEquiv.coe_toLinearMap, toLinearMap_dualTensorHomEquiv, dualTensorHom_tmul_eq_smulRight]
+    rw [← LinearEquiv.coe_toLinearMap, toLinearMap_dualTensorHomEquiv,
+        dualTensorHom_tmul_eq_smulRight]
     exact smulRight φ n
   | add x y hx hy => simpa using add _ _ hx hy
 

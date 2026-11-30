@@ -669,7 +669,8 @@ theorem exists_unit_smul_of_intertwines {k G V W : Type*} [Field k] [Monoid G]
     rw [LinearEquiv.symm_apply_eq, hb, LinearEquiv.apply_symm_apply]
   have hx (x : V) : a x = c • b x := by
     have := LinearMap.congr_fun hc x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.algebraMap_end_apply] at this
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        Module.algebraMap_end_apply] at this
     rw [← map_smul, ← this, LinearEquiv.apply_symm_apply]
   have hc₀ : c ≠ 0 := by
     rintro rfl

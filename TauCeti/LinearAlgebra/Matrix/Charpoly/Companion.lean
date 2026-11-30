@@ -165,7 +165,7 @@ theorem mem_spectrum_companion_iff (hp : p.Monic) {μ : R} :
 of `p` in the coefficient ring: no extension of scalars is needed. -/
 theorem hasEigenvalue_toLin'_companion_iff [IsDomain R] (hp : p.Monic) {μ : R} :
     Module.End.HasEigenvalue (toLin' p.companion) μ ↔ p.IsRoot μ := by
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_mulVecLin,
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin,
     charpoly_companion hp]
 
 end CommRing

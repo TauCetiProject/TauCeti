@@ -193,7 +193,8 @@ theorem slotSum_comp_reindex [Fintype κ] [DecidableEq κ]
       (PiTensorProduct.reindex R M σ).toLinearMap ∘ₗ slotSum ι f := by
   apply LinearMap.ext
   intro z
-  simp only [slotSum, LinearMap.comp_apply, LinearMap.sum_apply, LinearEquiv.coe_toLinearMap, map_sum]
+  simp only [slotSum, LinearMap.comp_apply, LinearMap.sum_apply, LinearEquiv.coe_toLinearMap,
+      map_sum]
   rw [← Equiv.sum_comp σ]
   apply Finset.sum_congr rfl
   intro i _
@@ -440,7 +441,8 @@ theorem isHomogeneous_subsingletonEquiv [Subsingleton ι] (i₀ : ι) :
   intro n x hx
   refine (totalDegreePiece_le_iff (P := (ℳ i₀ (n + 0)).comap _).2 ?_) hx
   rintro p m hm rfl
-  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, PiTensorProduct.subsingletonEquiv_apply_tprod,
+  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+      PiTensorProduct.subsingletonEquiv_apply_tprod,
     add_zero, Fintype.sum_subsingleton _ i₀]
   exact hm i₀
 

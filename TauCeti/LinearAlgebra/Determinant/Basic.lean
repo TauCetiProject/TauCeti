@@ -565,7 +565,7 @@ theorem detRowAlternating_mulVec {ι R : Type*} [Fintype ι] [DecidableEq ι] [C
     (M : Matrix ι ι R) (v : ι → ι → R) :
     detRowAlternating (fun i => M *ᵥ v i) = M.det * detRowAlternating v := by
   simpa only [Pi.basisFun_det, Function.comp_def, mulVecLin_apply, Matrix.det_mulVecLin] using
-    (Pi.basisFun R ι).det_comp (toLin' M) v
+    (Pi.basisFun R ι).det_comp M.mulVecLin v
 
 /-- **Jacobi's formula for a determinant, in row form.**  Rescale one row of a matrix entry by
 entry along a fixed vector of factors, and sum the resulting determinants over the rows: the

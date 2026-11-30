@@ -56,7 +56,7 @@ private theorem ringRepresentation_compatible {k l : ℕ} (h : k ≤ l)
 /-- Extend compatible quotient-algebra actions to algebra automorphisms of the completion. -/
 def completedAlgebraAction : completedGroup G →* (F.completion ≃ₐ[R] F.completion) where
   toFun g := AlgEquiv.ofCommutes
-    (f := F.completedAction (fun k => (MulSemiringAction.toRingAut _ _).comp (ρ k))
+    (e := F.completedAction (fun k => (MulSemiringAction.toRingAut _ _).comp (ρ k))
         (F.ringRepresentation_compatible ρ hρ) g) (fun r => by
       apply F.completion_ext
       intro k
