@@ -1029,9 +1029,10 @@ theorem quantizeSchwartzValue_coefficient_sub {m' : ℝ} (b : Symbol n V W m) (c
     (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
     quantizeSchwartzValue (b.coefficient - c.coefficient) u x =
       quantizeSchwartzValue b.coefficient u x - quantizeSchwartzValue c.coefficient u x := by
-  rw [sub_eq_add_neg, ← coefficient_neg, quantizeSchwartzValue_coefficient_add, coefficient_neg,
-    ← neg_one_smul ℂ c.coefficient, quantizeSchwartzValue_smul_left, neg_one_smul,
-    ← sub_eq_add_neg]
+  obtain ⟨C, -, hC⟩ := b.exists_bound_coefficient_slice x
+  obtain ⟨C', -, hC'⟩ := c.exists_bound_coefficient_slice x
+  exact quantizeSchwartzValue_sub_left (b.continuous_coefficient_slice x).aestronglyMeasurable hC
+    (c.continuous_coefficient_slice x).aestronglyMeasurable hC' u
 
 /-- The quantization is additive over finite sums of symbols. -/
 theorem quantizeSchwartzValue_sum_left {ι : Type*} (s : Finset ι) (a : ι → Symbol n V W m)

@@ -872,8 +872,8 @@ theorem exists_norm_quantizeSobolev_smulLeft_le {ι : Type*} (K : Compacts (Coor
       Symbol.ext (funext fun p ↦ by simp [b, ContinuousLinearMap.smul_comp])
     rw [he]
     refine (seminorm_inclusion_le _ K α [] _).trans ((seminorm_comp_le K α [] b (a i)).trans ?_)
-    simp only [List.sublists'_nil, List.revzip, List.reverse_singleton, List.zip_cons_cons,
-      List.zip_nil_right, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+    have h₀ : ([] : List (Fin n)).sublists'.revzip = [([], [])] := by simp [List.revzip]
+    simp only [h₀, List.map_singleton, List.sum_singleton]
     exact List.sum_le_sum fun s _ ↦
       mul_le_mul_of_nonneg_left (hD s.2 ⟨i, rfl⟩) (apply_nonneg _ _)
   refine ⟨C * ∑ α ∈ t, (α.sublists'.revzip.map fun s ↦ Symbol.seminorm K s.1 [] b * D s.2).sum,

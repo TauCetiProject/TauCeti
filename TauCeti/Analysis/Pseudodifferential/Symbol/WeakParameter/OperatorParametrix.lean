@@ -165,25 +165,27 @@ private theorem quantizeSchwartzValue_sub_smul_eq_add {μ ν : ℝ}
     simp only [neg_smul, smul_add]
     abel
   obtain ⟨C, -, hC⟩ := cr.exists_bound_coefficient_slice x
-  rw [sub_eq_add_neg, ← neg_smul, quantizeSchwartzValue_add_right
-    (cr.continuous_coefficient_slice x).aestronglyMeasurable hC, quantizeSchwartzValue_smul_right,
-    ← Symbol.quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hpc,
-    ← quantizeSchwartzValue_smul_left, ← Symbol.coefficient_smul,
-    ← Symbol.quantizeSchwartzValue_coefficient_add]
   -- `E - r R_N(c(r), p)`, at a common order.
   set F := Symbol.inclusion (le_max_left ν (μ + d - N)) E +
     Symbol.inclusion (le_max_right ν (μ + d - N)) ((-r) • cr.sharpRemainder p hpc N)
-  calc _ = quantizeSchwartzValue ((Symbol.const (ContinuousLinearMap.id ℂ V)).coefficient +
+  calc _ = quantizeSchwartzValue (cr.coefficient + ((-r) • cr.sharp p hpc).coefficient) u x := by
+        rw [Symbol.quantizeSchwartzValue_coefficient_add, Symbol.coefficient_smul,
+          quantizeSchwartzValue_smul_left,
+          Symbol.quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue hpc, sub_eq_add_neg,
+          ← neg_smul, quantizeSchwartzValue_add_right
+            (cr.continuous_coefficient_slice x).aestronglyMeasurable hC,
+          quantizeSchwartzValue_smul_right]
+    _ = quantizeSchwartzValue ((Symbol.const (ContinuousLinearMap.id ℂ V)).coefficient +
         F.coefficient) u x := by
         congr 1
         funext q
         simpa [F, Symbol.coefficient_const, add_assoc] using hsym q
     _ = _ := by
         rw [Symbol.quantizeSchwartzValue_coefficient_add, Symbol.coefficient_add,
-          Symbol.quantizeSchwartzValue_coefficient_add, Symbol.quantizeSchwartzValue_const,
-          Symbol.coefficient_inclusion, Symbol.coefficient_inclusion, Symbol.coefficient_smul,
-          quantizeSchwartzValue_smul_left, ContinuousLinearMap.id_apply, neg_smul]
-        abel
+          Symbol.quantizeSchwartzValue_coefficient_add]
+        simp only [Symbol.quantizeSchwartzValue_const, Symbol.coefficient_inclusion,
+          Symbol.coefficient_smul, quantizeSchwartzValue_smul_left, ContinuousLinearMap.id_apply]
+        module
 
 /-- **The truncated left parametrix of `1 - r Op(p)`.** Let `p` be a symbol of order `d`,
 vanishing at the positions outside a compact set and parameter-elliptic on `R`, and let `N ≥ 1`.
@@ -215,10 +217,10 @@ theorem exists_quantizeSchwartzValue_leftNormalizedResolventParametrix_eq_add
   obtain ⟨a, ha⟩ := exists_coefficient_eq_one_sub_smul (p := p) r
   rw [quantizeSchwartzValue_sub_smul_eq_add B hpc N hr (r • σ'.toSymbol hr) fun q ↦ by
       rw [← sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul B hr ha hN q, hσ hr ha q]
-      simp [σ'],
-    Symbol.coefficient_smul, quantizeSchwartzValue_smul_left, add_sub_assoc, ← smul_sub,
-    Symbol.coefficient_sub, Symbol.quantizeSchwartzValue_coefficient_sub,
-    Symbol.coefficient_inclusion]
+      simp [σ']]
+  simp only [Symbol.coefficient_smul, quantizeSchwartzValue_smul_left, Symbol.coefficient_sub,
+    Symbol.quantizeSchwartzValue_coefficient_sub, Symbol.coefficient_inclusion, smul_sub]
+  abel
 
 /-- **A left parametrix of `1 - r Op(p)`.** Let `p` be a symbol of order `d`, vanishing at the
 positions outside a compact set and parameter-elliptic on `R`, and let `b` be an asymptotic sum of
@@ -255,10 +257,9 @@ theorem exists_quantizeSchwartzValue_eq_add_of_isAsymptoticSum_leftNormalizedRes
   rw [quantizeSchwartzValue_sub_smul_eq_add b hpc K hr E fun q ↦ by
       rw [← sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul b hr ha hK q, hσ hr ha q]
       simp [E, add_assoc],
-    Symbol.coefficient_add, Symbol.quantizeSchwartzValue_coefficient_add,
-    Symbol.coefficient_inclusion, Symbol.coefficient_inclusion, Symbol.coefficient_smul,
-    quantizeSchwartzValue_smul_left, Symbol.coefficient_sub,
-    Symbol.quantizeSchwartzValue_coefficient_sub, Symbol.coefficient_inclusion, smul_sub]
+    Symbol.coefficient_add, Symbol.quantizeSchwartzValue_coefficient_add]
+  simp only [Symbol.coefficient_inclusion, Symbol.coefficient_smul, quantizeSchwartzValue_smul_left,
+    Symbol.coefficient_sub, Symbol.quantizeSchwartzValue_coefficient_sub, smul_sub]
   abel
 
 end Operator
