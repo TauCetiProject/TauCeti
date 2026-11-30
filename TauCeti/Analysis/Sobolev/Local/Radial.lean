@@ -41,6 +41,19 @@ section RadialSingularity
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
+private theorem hasWeakFDerivOn_normalize (hd : 1 < Module.finrank ℝ E) (Ω : Opens E) :
+    HasWeakFDerivOn volume Ω (NormedSpace.normalize : E → E)
+      (fun x => ‖x‖ ^ (-1 : ℝ) • ContinuousLinearMap.id ℝ E +
+        ((-1 * ‖x‖ ^ ((-1 : ℝ) - 2)) • innerSL ℝ x).smulRight x) := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (zero_lt_one.trans hd)
+  have hp' : -max 1 (Module.finrank ℝ E : ℝ) < -1 := by
+    have : (1 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hd
+    linarith [le_max_right (1 : ℝ) (Module.finrank ℝ E)]
+  convert hasWeakFDerivOn_norm_rpow_smul_self (μ := volume) hp' Ω using 1
+  funext x
+  rw [Real.rpow_neg_one]
+  rfl
+
 /-- In dimension `d ≥ 2`, the normalized radial map `NormedSpace.normalize` (`x ↦ ‖x‖⁻¹ • x`)
 lies in `MemWkpLoc p U 1` on every set whenever `p < d`. -/
 theorem memWkpLoc_one_normalize {p : ℝ≥0∞} {U : Set E} (hd : 1 < Module.finrank ℝ E)
@@ -49,15 +62,8 @@ theorem memWkpLoc_one_normalize {p : ℝ≥0∞} {U : Set E} (hd : 1 < Module.fi
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (zero_lt_one.trans hd)
   let D : E → E →L[ℝ] E := fun x => ‖x‖ ^ (-1 : ℝ) • ContinuousLinearMap.id ℝ E +
     ((-1 * ‖x‖ ^ ((-1 : ℝ) - 2)) • innerSL ℝ x).smulRight x
-  have hweak : HasWeakFDerivOn volume (⊤ : Opens E) (NormedSpace.normalize : E → E) D := by
-    have hp' : -max 1 (Module.finrank ℝ E : ℝ) < -1 := by
-      have : (1 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hd
-      linarith [le_max_right (1 : ℝ) (Module.finrank ℝ E)]
-    convert hasWeakFDerivOn_norm_rpow_smul_self (μ := volume) hp' ⊤ using 1
-    funext x
-    rw [Real.rpow_neg_one]
-    rfl
-  refine (memWkpLoc_succ_iff_of_isOpen.2 ⟨memLpLoc_iff.2 fun K _ hK => ?_, D, hweak,
+  refine (memWkpLoc_succ_iff_of_isOpen.2 ⟨memLpLoc_iff.2 fun K _ hK => ?_, D,
+    hasWeakFDerivOn_normalize hd ⊤,
     memWkpLoc_zero_iff.2 (memLpLoc_iff.2 fun K _ hK => ?_)⟩).mono
       ((Set.subset_univ U).trans_eq Opens.coe_top.symm)
   · have : IsFiniteMeasure (volume.restrict K) := ⟨by simpa using hK.measure_lt_top⟩
@@ -89,16 +95,9 @@ theorem memWkpLoc_one_normalize_iff {p : ℝ≥0∞} {U : Set E} (hd : 1 < Modul
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (zero_lt_one.trans hd)
   let D : E → E →L[ℝ] E := fun x => ‖x‖ ^ (-1 : ℝ) • ContinuousLinearMap.id ℝ E +
     ((-1 * ‖x‖ ^ ((-1 : ℝ) - 2)) • innerSL ℝ x).smulRight x
-  have hweak : HasWeakFDerivOn volume (Opens.interior U) (NormedSpace.normalize : E → E) D := by
-    have hp' : -max 1 (Module.finrank ℝ E : ℝ) < -1 := by
-      have : (1 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hd
-      linarith [le_max_right (1 : ℝ) (Module.finrank ℝ E)]
-    convert hasWeakFDerivOn_norm_rpow_smul_self (μ := volume) hp' (Opens.interior U) using 1
-    funext x
-    rw [Real.rpow_neg_one]
-    rfl
   have hDLp : MemLpLoc p (Opens.interior U) D :=
-    (hu.mono interior_subset).memLpLoc_of_hasWeakFDerivOn hweak
+    (hu.mono interior_subset).memLpLoc_of_hasWeakFDerivOn
+      (hasWeakFDerivOn_normalize hd (Opens.interior U))
   have htr : (fun x => traceCLM ℝ E (D x)) =
       fun x : E => ((Module.finrank ℝ E : ℝ) - 1) * ‖x‖⁻¹ := by
     funext x
