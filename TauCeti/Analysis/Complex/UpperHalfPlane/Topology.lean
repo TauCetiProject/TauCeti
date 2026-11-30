@@ -52,6 +52,7 @@ many points, such as the vertices of a tessellation, therefore keeps `ℍ` conne
 
 ## Main declarations
 
+* `TauCeti.add_mul_I_mem_upperHalfPlaneSet`: `x + y i ∈ ℂ₊` for `y > 0`.
 * `Real.nhdsWithin_upperHalfPlaneSet_neBot`.
 * `Real.tendsto_im_nhdsWithin_upperHalfPlaneSet`,
   `Real.tendsto_re_nhdsWithin_upperHalfPlaneSet`: the coordinates along the half-plane at a
@@ -91,14 +92,18 @@ public section
 
 open Bornology Complex Filter Metric Set Topology UpperHalfPlane
 
+/-- A point `x + y i` with `y > 0` lies in the upper half-plane. -/
+theorem TauCeti.add_mul_I_mem_upperHalfPlaneSet (x : ℝ) {y : ℝ} (hy : 0 < y) :
+    (x : ℂ) + y * Complex.I ∈ upperHalfPlaneSet := by
+  simpa using hy
+
 /-- Restrict a continuous function on the upper half-plane to a horizontal line of positive
 height. -/
 theorem ContinuousOn.comp_ofReal_add_mul_I_upperHalfPlane {Y : Type*} [TopologicalSpace Y]
     {F : ℂ → Y} (hF : ContinuousOn F upperHalfPlaneSet) {y : ℝ} (hy : 0 < y) :
     Continuous (fun x : ℝ ↦ F (x + y * Complex.I)) :=
-  hF.comp_continuous (continuous_ofReal.add continuous_const) fun x ↦ by
-    simpa only [upperHalfPlaneSet, mem_ofPred_eq, add_im, ofReal_im, mul_I_im, ofReal_re,
-      zero_add] using hy
+  hF.comp_continuous (continuous_ofReal.add continuous_const) fun x ↦
+    TauCeti.add_mul_I_mem_upperHalfPlaneSet x hy
 
 namespace Real
 

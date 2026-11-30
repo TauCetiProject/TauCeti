@@ -39,22 +39,16 @@ theorem fourier_upperHalfPlanePoissonKernel_mul_I {y : ℝ} (hy : 0 < y) (ξ : �
       ProbabilityTheory.cauchyPDFReal 0 γ x := by
     have h := upperHalfPlanePoissonKernel_add_mul_I_eq_cauchyPDFReal hy.le 0 x
     simpa only [γ, ofReal_zero, zero_add, sub_zero] using h
-  have hfreq : |(-2 * Real.pi * ξ : ℝ)| = 2 * Real.pi * |ξ| := by
-    rw [abs_mul, abs_of_neg (by linarith [Real.pi_pos] : -2 * Real.pi < 0)]
-    ring
-  have hψ := Probability.integral_exp_mul_I_mul_cauchyPDFReal_zero_loc hγ (-2 * Real.pi * ξ)
-  rw [hfreq] at hψ
-  have hγy : (γ : ℝ) = y := Real.coe_toNNReal y hy.le
-  rw [hγy] at hψ
-  have hexp : -(y * (2 * Real.pi * |ξ|)) = -(2 * Real.pi * y * |ξ|) := by ring
-  rw [hexp] at hψ
-  rw [Real.fourier_real_eq_integral_exp_smul, ← hψ]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp only [hk, smul_eq_mul]
-  have he : ((-2 * Real.pi * x * ξ : ℝ) : ℂ) * I =
-      ((-2 * Real.pi * ξ : ℝ) : ℂ) * x * I := by
+  rw [Real.fourier_real_eq_integral_exp_smul]
+  convert Probability.integral_exp_mul_I_mul_cauchyPDFReal_zero_loc hγ (-2 * Real.pi * ξ)
+    using 2
+  · funext x
+    rw [hk, smul_eq_mul]
+    congr 2
     push_cast
     ring
-  rw [he]
+  · simp only [γ, Real.coe_toNNReal y hy.le, abs_mul, abs_neg, abs_two, abs_of_pos Real.pi_pos]
+    congr 1
+    ring
 
 end TauCeti

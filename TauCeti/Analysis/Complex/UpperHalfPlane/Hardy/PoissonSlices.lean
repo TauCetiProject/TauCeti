@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Contraction
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import Mathlib.Topology.Order.Monotone
 
 /-!
@@ -82,10 +83,7 @@ theorem MemUpperHalfPlaneHardy.antitoneOn_eLpNorm_slice
       upperHalfPlanePoissonIntegralFun (fun u : ℝ ↦ F (u + s * I)) (x + u * I) := by
     funext x
     have h := hF.eq_upperHalfPlanePoissonIntegralFun_slice (zero_lt_one.trans_le hp) hs
-      (z := x + u * I) (by
-        -- This line lies at positive height `t - s`.
-        change 0 < ((x : ℂ) + ↑u * I).im
-        simpa only [add_im, ofReal_im, mul_I_im, ofReal_re, zero_add] using hu)
+      (z := x + u * I) (add_mul_I_mem_upperHalfPlaneSet x hu)
     have hus : u + s = t := sub_add_cancel _ _
     have he : (x : ℂ) + ↑u * I + s * I = x + t * I := by
       rw [add_assoc, ← add_mul, ← ofReal_add, hus]

@@ -10,19 +10,21 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.PoissonSlices
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Contraction
-import TauCeti.Analysis.Convex.Uniform.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import Mathlib.Analysis.InnerProductSpace.Dual
-import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.UniformConvex
+import Mathlib.Basic.Real.ConjExponents
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 
 /-!
 # Vertical traces of upper half-plane Hardy functions
 
-At exponent two, weak compactness extracts a boundary function from the bounded family
-of horizontal slices. The function is the Poisson integral of that boundary function.
+For an exponent `1 < p < ∞`, weak compactness in the reflexive space `L^p` extracts a boundary
+function from the bounded family of horizontal slices. The function is the Poisson integral of
+that boundary function, since the Poisson integral at a point is the Hölder pairing with the
+Poisson kernel.
 Fatou's theorem gives its nontangential trace, and Poisson contraction and the lower
 semicontinuity of the slice norm give equality of the Hardy and boundary norms.
 
@@ -36,7 +38,7 @@ semicontinuity of the slice norm give equality of the Hardy and boundary norms.
 public section
 
 open Complex Filter MeasureTheory Set Metric
-open scoped ENNReal Topology InnerProductSpace
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -64,55 +66,45 @@ theorem MemUpperHalfPlaneHardy.eLpNorm_le_of_ae_tendsto_slice (hF : MemUpperHalf
     simp only [g, ite_eq_left (mem_Ioi.mp hy)]
 
 
-open UpperHalfPlane (upperHalfPlaneSet)
+open _root_.UpperHalfPlane (upperHalfPlaneSet)
 
-private noncomputable abbrev L2Real := Lp ℂ 2 (volume : Measure ℝ)
-
-private theorem innerSL_poissonKernel_apply {z : ℂ} (hz : 0 < z.im) (f : L2Real) :
-    innerSL ℂ ((memLp_two_upperHalfPlanePoissonKernel_ofReal hz).toLp _) f =
-      upperHalfPlanePoissonIntegralFun f z := by
-  rw [innerSL_apply_apply, L2.inner_def, upperHalfPlanePoissonIntegralFun_def]
-  apply integral_congr_ae
-  filter_upwards [(memLp_two_upperHalfPlanePoissonKernel_ofReal hz).coeFn_toLp] with x hx
-  rw [hx]
-  simp [RCLike.inner_apply, Complex.real_smul, mul_comm]
-
-/-- Every upper-half-plane Hardy function of exponent two is the Poisson integral of a
-square-integrable boundary function. -/
-theorem MemUpperHalfPlaneHardy.exists_eq_upperHalfPlanePoissonIntegralFun
-    (hF : MemUpperHalfPlaneHardy 2 F) :
-    ∃ f : Lp ℂ 2 (volume : Measure ℝ),
+/-- For `1 < p < ∞`, every upper-half-plane Hardy function of exponent `p` is the Poisson
+integral of a boundary function in `L^p`. -/
+theorem MemUpperHalfPlaneHardy.exists_eqOn_upperHalfPlanePoissonIntegralFun
+    (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ f : Lp ℂ p (volume : Measure ℝ),
       EqOn F (upperHalfPlanePoissonIntegralFun f) upperHalfPlaneSet := by
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   let t (n : ℕ) := ((n : ℝ) + 1)⁻¹
   have ht (n : ℕ) : 0 < t n := by dsimp only [t]; positivity
   have htlim : Tendsto t atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
   let g (n : ℕ) (x : ℝ) := F (x + t n * I)
-  have hLp (n : ℕ) : MemLp (g n) 2 volume := hF.memLp_slice (ht n)
-  let u (n : ℕ) : L2Real := (hLp n).toLp _
-  let C := (upperHalfPlaneHardyNorm 2 F).toReal
-  have hu (n : ℕ) : u n ∈ closedBall (0 : L2Real) C := by
+  have hLp (n : ℕ) : MemLp (g n) p volume := hF.memLp_slice (ht n)
+  let u (n : ℕ) : Lp ℂ p (volume : Measure ℝ) := (hLp n).toLp _
+  let C := (upperHalfPlaneHardyNorm p F).toReal
+  have hu (n : ℕ) : u n ∈ closedBall 0 C := by
     rw [mem_closedBall, dist_zero_right, Lp.norm_toLp]
     exact ENNReal.toReal_mono hF.upperHalfPlaneHardyNorm_lt_top.ne
-      (eLpNorm_le_upperHalfPlaneHardyNorm 2 (ht n))
-  have hc := isCompact_toWeakSpace_closedBall
-    (𝕜 := ℂ) (E := L2Real) (surjective_inclusionInDoubleDual_of_innerProductSpace)
-    (0 : L2Real) C
+      (eLpNorm_le_upperHalfPlaneHardyNorm p (ht n))
+  have hc := isCompact_toWeakSpace_closedBall (𝕜 := ℂ)
+    (Lp.surjective_inclusionInDoubleDual (E := ℂ) (μ := (volume : Measure ℝ)) hp hp_top) 0 C
   obtain ⟨_, ⟨f, -, rfl⟩, ψ, hψ, hweak⟩ := isSeqCompact_toWeakSpace_of_isCompact hc
-    (x := fun n ↦ toWeakSpace ℂ L2Real (u n)) (fun n ↦ ⟨u n, hu n, rfl⟩)
+    (x := fun n ↦ toWeakSpace ℂ _ (u n)) (fun n ↦ ⟨u n, hu n, rfl⟩)
   refine ⟨f, fun z hz ↦ ?_⟩
   have hzim : 0 < z.im := hz
-  let L : L2Real →L[ℂ] ℂ := innerSL ℂ ((memLp_two_upperHalfPlanePoissonKernel_ofReal hzim).toLp _)
-  have hcont := WeakBilin.eval_continuous (topDualPairing ℂ L2Real).flip L
+  -- Pairing with the Poisson kernel is a weakly continuous functional.
+  let L := (ContinuousLinearMap.mul ℂ ℂ).lpPairing (volume : Measure ℝ) p.conjExponent p
+    ((memLp_upperHalfPlanePoissonKernel_ofReal hzim Fact.out).toLp _)
+  have hcont := WeakBilin.eval_continuous (topDualPairing ℂ (Lp ℂ p (volume : Measure ℝ))).flip L
   have hpoisson : Tendsto (fun n ↦ upperHalfPlanePoissonIntegralFun (g (ψ n)) z)
       atTop (𝓝 (upperHalfPlanePoissonIntegralFun f z)) := by
     have hlim : Tendsto (fun n ↦ L (u (ψ n))) atTop (𝓝 (L f)) :=
       hcont.continuousAt.tendsto.comp hweak
-    have hLf : L f = upperHalfPlanePoissonIntegralFun f z := innerSL_poissonKernel_apply hzim f
-    rw [hLf] at hlim
+    rw [lpPairing_upperHalfPlanePoissonKernel hzim f] at hlim
     refine hlim.congr fun n ↦ ?_
-    rw [show L (u (ψ n)) = upperHalfPlanePoissonIntegralFun (u (ψ n)) z from
-      innerSL_poissonKernel_apply hzim (u (ψ n))]
+    rw [lpPairing_upperHalfPlanePoissonKernel hzim (u (ψ n))]
     exact upperHalfPlanePoissonIntegralFun_congr_ae ((hLp (ψ n)).coeFn_toLp) z
   have hshift : Tendsto (fun n ↦ z + (t (ψ n) : ℂ) * I) atTop (𝓝 z) := by
     have h := (((continuous_ofReal.tendsto 0).comp (htlim.comp hψ.tendsto_atTop)).mul_const I) |>
@@ -120,43 +112,44 @@ theorem MemUpperHalfPlaneHardy.exists_eq_upperHalfPlanePoissonIntegralFun
     simpa only [Function.comp_def, ofReal_zero, zero_mul, add_zero] using h
   have hFlim := (hF.differentiableOn.continuousOn.continuousAt
     (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)).tendsto.comp hshift
-  have hF' : MemUpperHalfPlaneHardy (ENNReal.ofReal (2 : ℝ)) F := by simpa using hF
+  have hF' : MemUpperHalfPlaneHardy (ENNReal.ofReal p.toReal) F := by
+    rwa [ENNReal.ofReal_toReal hp_top]
   exact tendsto_nhds_unique hFlim (hpoisson.congr fun n ↦
-    (hF'.eq_upperHalfPlanePoissonIntegralFun_slice (by norm_num) (ht (ψ n)) hz).symm)
-
+    (hF'.eq_upperHalfPlanePoissonIntegralFun_slice
+      (ENNReal.toReal_pos (zero_lt_one.trans hp).ne' hp_top) (ht (ψ n)) hz).symm)
 
 private theorem upperHalfPlaneHardyNorm_eq_eLpNorm_of_poisson
-    (hF : MemUpperHalfPlaneHardy 2 F) (hf : AEStronglyMeasurable f)
+    (hF : MemUpperHalfPlaneHardy p F) (hp : 1 ≤ p) (hf : AEStronglyMeasurable f)
     (heq : EqOn F (upperHalfPlanePoissonIntegralFun f) upperHalfPlaneSet)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
-    upperHalfPlaneHardyNorm 2 F = eLpNorm f 2 volume := by
+    upperHalfPlaneHardyNorm p F = eLpNorm f p volume := by
   refine le_antisymm (upperHalfPlaneHardyNorm_le_iff.2 fun y hy ↦ ?_)
     (hF.eLpNorm_le_of_ae_tendsto_slice hf hlim)
   have he : (fun x : ℝ ↦ F (x + y * I)) =
       fun x : ℝ ↦ upperHalfPlanePoissonIntegralFun f (x + y * I) := by
     ext x
-    exact heq (by simpa using hy)
+    exact heq (add_mul_I_mem_upperHalfPlaneSet x hy)
   rw [he]
-  exact eLpNorm_upperHalfPlanePoissonIntegralFun_add_mul_I_le hf (by norm_num) hy
+  exact eLpNorm_upperHalfPlanePoissonIntegralFun_add_mul_I_le hf hp hy
 
 namespace MemUpperHalfPlaneHardy
 
-/-- Every `H²` function has square-integrable nontangential boundary values, is their
+/-- For `1 < p < ∞`, every `H^p` function has nontangential boundary values in `L^p`, is their
 Poisson integral, and has the same norm as its boundary function. -/
 theorem exists_eqOn_upperHalfPlanePoissonIntegralFun_and_tendsto_nontangentialFilter
-    (hF : MemUpperHalfPlaneHardy 2 F) :
-    ∃ f : Lp ℂ 2 (volume : Measure ℝ),
+    (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (hp_top : p ≠ ∞) :
+    ∃ f : Lp ℂ p (volume : Measure ℝ),
       EqOn F (upperHalfPlanePoissonIntegralFun f) upperHalfPlaneSet ∧
       (∀ᵐ x : ℝ, ∀ α : ℝ, Tendsto F (nontangentialFilter α x) (𝓝 (f x))) ∧
-      upperHalfPlaneHardyNorm 2 F = eLpNorm f 2 volume := by
-  obtain ⟨f, hEq⟩ := hF.exists_eq_upperHalfPlanePoissonIntegralFun
+      upperHalfPlaneHardyNorm p F = eLpNorm f p volume := by
+  obtain ⟨f, hEq⟩ := hF.exists_eqOn_upperHalfPlanePoissonIntegralFun hp hp_top
   have hμ : upperHalfPlanePoissonMeasure ≤ volume := by
     rw [upperHalfPlanePoissonMeasure_eq_withDensity]
     refine (withDensity_mono (μ := volume) (g := 1) ?_).trans (withDensity_one (μ := volume)).le
     refine .of_forall fun x ↦ ENNReal.ofReal_le_one.mpr ?_
     exact inv_le_one_of_one_le₀ (by linarith [sq_nonneg x])
   have hfi : Integrable f upperHalfPlanePoissonMeasure :=
-    ((Lp.memLp f).mono_measure hμ).integrable (by norm_num)
+    ((Lp.memLp f).mono_measure hμ).integrable hp.le
   have hlim : ∀ᵐ x : ℝ, ∀ α : ℝ, Tendsto F (nontangentialFilter α x) (𝓝 (f x)) := by
     filter_upwards [ae_tendsto_nontangentialFilter_upperHalfPlanePoissonIntegralFun hfi] with x hx
     intro α
@@ -168,31 +161,33 @@ theorem exists_eqOn_upperHalfPlanePoissonIntegralFun_and_tendsto_nontangentialFi
     exact (hEq (mem_nontangentialCone.1 hz).1).symm
   have hv : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)) :=
     hlim.mono fun x hx ↦ tendsto_vertical_of_tendsto_nontangentialFilter zero_lt_one (hx 1)
-  exact ⟨f, hEq, hlim, upperHalfPlaneHardyNorm_eq_eLpNorm_of_poisson hF
+  exact ⟨f, hEq, hlim, upperHalfPlaneHardyNorm_eq_eLpNorm_of_poisson hF hp.le
     (Lp.memLp f).aestronglyMeasurable hEq hv⟩
 
-/-- Any measurable almost-everywhere vertical trace of an `H²` function reproduces it
-by the Poisson integral. -/
+/-- For `1 < p < ∞`, any measurable almost-everywhere vertical trace of an `H^p` function
+reproduces it by the Poisson integral. -/
 theorem eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice
-    (hF : MemUpperHalfPlaneHardy 2 F)
+    (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (hp_top : p ≠ ∞)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
     {z : ℂ} (hz : z ∈ upperHalfPlaneSet) :
     F z = upperHalfPlanePoissonIntegralFun f z := by
   obtain ⟨g, hg, hnt, -⟩ :=
-    hF.exists_eqOn_upperHalfPlanePoissonIntegralFun_and_tendsto_nontangentialFilter
+    hF.exists_eqOn_upperHalfPlanePoissonIntegralFun_and_tendsto_nontangentialFilter hp hp_top
   have he : (g : ℝ → ℂ) =ᵐ[volume] f := by
     filter_upwards [hnt, hlim] with x hx hf
     exact tendsto_nhds_unique
       (tendsto_vertical_of_tendsto_nontangentialFilter zero_lt_one (hx 1)) hf
   exact (hg hz).trans (upperHalfPlanePoissonIntegralFun_congr_ae he z)
 
-/-- The `H²` norm is the quadratic norm of any measurable almost-everywhere vertical trace. -/
+/-- For `1 < p < ∞`, the `H^p` norm is the `L^p` norm of any measurable almost-everywhere
+vertical trace. -/
 theorem upperHalfPlaneHardyNorm_eq_eLpNorm_of_ae_tendsto_slice
-    (hF : MemUpperHalfPlaneHardy 2 F) (hf : AEStronglyMeasurable f)
+    (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (hp_top : p ≠ ∞)
+    (hf : AEStronglyMeasurable f)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
-    upperHalfPlaneHardyNorm 2 F = eLpNorm f 2 volume :=
-  upperHalfPlaneHardyNorm_eq_eLpNorm_of_poisson hF hf
-    (fun _ hz ↦ hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hlim hz) hlim
+    upperHalfPlaneHardyNorm p F = eLpNorm f p volume :=
+  upperHalfPlaneHardyNorm_eq_eLpNorm_of_poisson hF hp.le hf
+    (fun _ hz ↦ hF.eq_upperHalfPlanePoissonIntegralFun_of_ae_tendsto_slice hp hp_top hlim hz) hlim
 
 end MemUpperHalfPlaneHardy
 

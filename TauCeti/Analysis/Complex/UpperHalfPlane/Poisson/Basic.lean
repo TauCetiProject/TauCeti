@@ -13,7 +13,6 @@ public import Mathlib.Probability.Distributions.Cauchy
 public import TauCeti.Analysis.Complex.Pick.Herglotz.Basic
 public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
@@ -547,10 +546,10 @@ theorem IsPoissonFinite.integrable_upperHalfPlanePoissonKernel {ν : Measure ℝ
     rw [h]
     exact (key (conj z) (by simpa using hz)).neg
 
-/-- The complex-valued Poisson kernel of a point in the upper half-plane is square-integrable
-for Lebesgue measure. -/
-theorem memLp_two_upperHalfPlanePoissonKernel_ofReal {z : ℂ} (hz : 0 < z.im) :
-    MemLp (fun x : ℝ ↦ (upperHalfPlanePoissonKernel z x : ℂ)) 2 volume := by
+/-- The complex-valued Poisson kernel of a point in the upper half-plane lies in `L^q` for
+Lebesgue measure for every exponent `q ≥ 1`, since it is bounded and integrable. -/
+theorem memLp_upperHalfPlanePoissonKernel_ofReal {z : ℂ} (hz : 0 < z.im) {q : ℝ≥0∞}
+    (hq : 1 ≤ q) : MemLp (fun x : ℝ ↦ (upperHalfPlanePoissonKernel z x : ℂ)) q volume := by
   let k := upperHalfPlanePoissonKernel z
   have hk := isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel z
   let C := 2 * (1 + z.re ^ 2) * max z.im z.im⁻¹ / Real.pi
@@ -560,10 +559,19 @@ theorem memLp_two_upperHalfPlanePoissonKernel_ofReal {z : ℂ} (hz : 0 < z.im) :
   have hn (x : ℝ) : 0 ≤ k x := upperHalfPlanePoissonKernel_nonneg hz.le x
   have hm : AEStronglyMeasurable (fun x : ℝ ↦ (k x : ℂ)) :=
     Complex.continuous_ofReal.comp_aestronglyMeasurable hk.aestronglyMeasurable
-  apply (memLp_two_iff_integrable_sq_norm hm).2
-  refine (hk.const_mul C).mono' (hm.norm.pow 2) (.of_forall fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (sq_nonneg _), Complex.norm_real, Real.norm_of_nonneg (hn x), pow_two]
-  exact mul_le_mul_of_nonneg_right (hmax x) (hn x)
+  have hnorm (x : ℝ) : ‖(k x : ℂ)‖ = k x := by rw [Complex.norm_real, Real.norm_of_nonneg (hn x)]
+  rcases eq_or_ne q ∞ with rfl | hq_top
+  · exact memLp_top_of_bound hm C (.of_forall fun x ↦ (hnorm x).trans_le (hmax x))
+  -- Off the endpoint `q = ∞`, `k ^ q ≤ C ^ (q - 1) * k` is integrable.
+  have hr : 1 ≤ q.toReal := by simpa using ENNReal.toReal_mono hq_top hq
+  refine (integrable_norm_rpow_iff hm (zero_lt_one.trans_le hq).ne' hq_top).1 <|
+    (hk.const_mul (C ^ (q.toReal - 1))).mono'
+      (hm.norm.aemeasurable.pow_const _).aestronglyMeasurable (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity), hnorm]
+  calc k x ^ q.toReal = k x ^ (q.toReal - 1) * k x := by
+        rw [← Real.rpow_add_one' (hn x) (by linarith), sub_add_cancel]
+    _ ≤ C ^ (q.toReal - 1) * k x :=
+        mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (hn x) (hmax x) (by linarith)) (hn x)
 
 /-- At every height, `x ↦ P(x + iy, t)` is Lebesgue integrable. -/
 theorem integrable_upperHalfPlanePoissonKernel_add_mul_I (y t : ℝ) :

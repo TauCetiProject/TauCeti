@@ -65,11 +65,6 @@ private theorem mul_I_mem_upperHalfPlaneSet {y : ℝ} (hy : 0 < y) :
     (y : ℂ) * I ∈ upperHalfPlaneSet := by
   simpa using hy
 
-/-- A point `x + y i` with `y > 0` lies in the upper half-plane. -/
-private theorem add_mul_I_mem_upperHalfPlaneSet (x : ℝ) {y : ℝ} (hy : 0 < y) :
-    (x : ℂ) + y * I ∈ upperHalfPlaneSet := by
-  simpa using hy
-
 /-- If `v = c Im + P[ν]` is bounded on `ℂ₊`, the linear coefficient `c` vanishes. -/
 private theorem coeff_eq_zero_of_le
     (hrep : ∀ z ∈ upperHalfPlaneSet, v z = c * z.im + upperHalfPlanePoissonIntegral ν z)
