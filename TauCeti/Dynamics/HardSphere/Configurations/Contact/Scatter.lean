@@ -11,6 +11,7 @@ import TauCeti.Dynamics.HardSphere.Configurations.Measure
 public import TauCeti.Dynamics.HardSphere.Scattering.Matching
 public import TauCeti.Dynamics.HardSphere.PositionSpace.Measure
 public import TauCeti.Dynamics.HardSphere.FreeFlow.Basic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Hard-sphere contact scattering and time reversal
@@ -449,9 +450,6 @@ theorem measurePreserving_reversal (ε : ℝ) :
       (Measure.pi fun _ : Fin N ↦ (volume : Measure X).prod
         (volume : Measure (EuclideanSpace ℝ (Fin d)))) := by
   let _ : SigmaFinite (volume : Measure X) := FlatPositionSpace.sigmaFinite_volume (d := d)
-  let _ : (volume : Measure (EuclideanSpace ℝ (Fin d))).IsNegInvariant := ⟨by
-    rw [Measure.neg_def]
-    exact (LinearIsometryEquiv.neg ℝ (E := EuclideanSpace ℝ (Fin d))).measurePreserving.map_eq⟩
   exact (measurePreserving_negateVelocities _ _).comp (measurePreserving_contactScatter ε)
 
 
