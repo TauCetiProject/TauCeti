@@ -31,7 +31,8 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
   Rellich's theorem (`TauCeti.isCompactOperator_sectionChartSobolevExtension_of_mem`), and compact
   perturbations keep the index (`ContinuousLinearMap.index_add_of_isCompactOperator`). In
   particular the index depends only on the principal symbol `σ_m(P)(x, ξ) : E_x → F_x`
-  (`TauCeti.index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq`).
+  (`index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq` in
+  `TauCeti.IsSectionClassicalElliptic`).
 * **The index is additive under composition.** For elliptic `P : Γ(E) → Γ(F)` of order `m` and
   `S : Γ(F) → Γ(G)` of order `m'`, the extension of `S ∘ P` is the composition of those of `S` and
   `P` (`TauCeti.sectionChartSobolevExtension_comp_of_mem`), so its index is the sum of their
@@ -71,8 +72,9 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
 * `TauCeti.IsSectionClassicalElliptic.isFredholm_sectionChartSobolevExtension_add_of_mem`,
   `TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_add_of_mem`:
   perturbations of lower order keep the Fredholm property and the index.
-* `TauCeti.index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq`:
-  elliptic operators with the same principal symbol have the same index.
+* `index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq` in
+  `TauCeti.IsSectionClassicalElliptic`: elliptic operators with the same principal symbol have the
+  same index.
 * `TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_comp`: the index of a
   composition is the sum of the indices.
 * `TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_comp_of_bijective`:
@@ -189,6 +191,8 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_add_of_mem
 
 end Perturbation
 
+namespace IsSectionClassicalElliptic
+
 /-- **The index depends only on the principal symbol.** On a compact manifold, if
 `P : Γ(E) → Γ(F)` is an elliptic classical pseudodifferential operator of order `m` and
 `R : Γ(E) → Γ(F)` a classical pseudodifferential operator of order `m` with the same principal
@@ -208,6 +212,8 @@ theorem index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol
   simpa using hPe.index_sectionChartSobolevExtension_add_of_mem hP
     (sub_mem_sectionClassicalPseudodifferentialOperators_of_sectionClassicalPrincipalSymbol_eq hR hP
       h) (sub_one_lt m) hψ hρψ hφ hχφ s
+
+end IsSectionClassicalElliptic
 
 /-! ### Compositions -/
 
@@ -440,7 +446,7 @@ private theorem two_pow_dvd_index_sectionChartSobolevExtension_of_eq_smul_id
       s
     rw [hRe.index_sectionChartSobolevExtension_eq hR hψ hρψ hψ hρψ s (s - m * 2⁻¹),
       show s - m * 2⁻¹ - m * 2⁻¹ = s - m by ring] at hcomp
-    rw [← index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq hΛ hΛe hRR
+    rw [← hΛe.index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq hΛ hRR
       hRRσ hψ hρψ hψ hρψ s, hcomp, ← two_mul, pow_succ']
     exact mul_dvd_mul_left 2 (ih hR ha' hslit' hRσ')
 
