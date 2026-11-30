@@ -21,8 +21,10 @@ The morphism formulas identify degree-preserving linear maps with families of li
 on the homogeneous pieces. The comparisons with reindexing, degreewise coproducts and
 graded tensors respect the component maps.
 
-The functor and equivalence definitions expose their projections so that their component
-maps can be applied directly to the homogeneous submodules and external direct sums.
+The functors are definitionally equal on objects to the homogeneous pieces and external
+direct sums, so component maps accept elements of these modules directly. The equivalence's
+functor projections give its unit and counit components the same types as the corresponding
+decomposition and recomposition isomorphisms.
 -/
 
 public section
@@ -178,12 +180,14 @@ theorem gradedObjectEquivalence_inverse :
   (rfl)
 
 /-- The degreewise comparison after taking a direct sum is the original component isomorphism. -/
+@[simp]
 theorem gradedObjectEquivalence_counitIso_app (X : GradedObject ℤ (ModuleCat.{v} R)) :
     (gradedObjectEquivalence R).counitIso.app X =
       InternalGrading.ofGradedObjectToGradedObjectIso R X :=
   (rfl)
 
 /-- The unit at an internally graded module is its decomposition isomorphism. -/
+@[simp]
 theorem gradedObjectEquivalence_unitIso_app (M : GradedModuleCat.{v} (trivialGrading R R)) :
     (gradedObjectEquivalence R).unitIso.app M = ofToGradedObjectIso M :=
   (rfl)
@@ -316,6 +320,24 @@ theorem toGradedObjectFunctorTensorIso_hom_tmul {p q n : ℤ} (h : p + q = n)
         (x ⊗ₜ[R] y))) = @TensorProduct.tmul R _ M N _ _ M.isModule N.isModule x.val y.val :=
   congrArg (tensorBaseEquiv M N)
     (M.grading.tensorProductGradedObjectIso_hom_tmul N.grading h x y)
+
+/-- The inverse tensor comparison sends a pure tensor of homogeneous elements to the
+corresponding bidegree summand of the graded tensor product. -/
+-- The ambient tensor alone does not determine the two degrees, so this is a named rewrite.
+theorem toGradedObjectFunctorTensorIso_inv_tmul {p q n : ℤ} (h : p + q = n)
+    (x : M.grading.piece p) (y : N.grading.piece q) :
+    (toGradedObjectFunctorTensorIso M N).inv n
+      ⟨@TensorProduct.tmul R _ M N _ _ M.isModule N.isModule x.val y.val,
+        by
+          rw [← toGradedObjectFunctorTensorIso_hom_tmul M N h x y]
+          exact ((toGradedObjectFunctorTensorIso M N).hom n
+            (ιTensorObj (toGradedObjectFunctor.obj M) (toGradedObjectFunctor.obj N) p q n h
+              (x ⊗ₜ[R] y))).property⟩ =
+      ιTensorObj (toGradedObjectFunctor.obj M) (toGradedObjectFunctor.obj N) p q n h
+        (x ⊗ₜ[R] y) := by
+  let e := (GradedObject.eval n).mapIso (toGradedObjectFunctorTensorIso M N)
+  refine (congrArg e.inv ?_).trans (ModuleCat.inv_hom_apply e _)
+  exact Subtype.ext (toGradedObjectFunctorTensorIso_hom_tmul M N h x y).symm
 
 variable {M N} {M' N' : GradedModuleCat.{u} (trivialGrading R R)}
 
