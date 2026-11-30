@@ -48,6 +48,7 @@ polynomial of degree `m` to its Hasse derivatives, by `(1 + m A) ^ m`.
   in scaled units.
 * `Nat.sum_range_choose_mul_mul_le_two_pow_mul_sum`: such a binomial sum with `0 ≤ aᵢ ≤ B` and
   `0 ≤ bᵢ` is at most `2ᵏ B ∑_{j ≤ k} bⱼ` for `n ≤ k`.
+* `Nat.choose_succ_le_succ_mul`: `(m + 1).choose n ≤ (n + 1) * m.choose n` whenever `n ≤ m`.
 -/
 
 public section
@@ -179,3 +180,17 @@ theorem Nat.sum_range_choose_mul_mul_le_two_pow_mul_sum {α : Type*} [CommSemiri
         (range_subset_range.2 (by omega))
         fun j hj _ ↦ hb0 j (Nat.lt_succ_iff.1 (mem_range.1 hj)))
         (mul_nonneg (pow_nonneg zero_le_two k) hB0)
+
+/-- Raising the upper index of `C(m, n)` by one multiplies it by at most `n + 1`, provided
+`n ≤ m`. -/
+theorem Nat.choose_succ_le_succ_mul {m n : ℕ} (h : n ≤ m) :
+    (m + 1).choose n ≤ (n + 1) * m.choose n := by
+  cases n with
+  | zero => simp
+  | succ k =>
+    rw [Nat.choose_succ_succ', Nat.succ_mul]
+    refine Nat.add_le_add ?_ le_rfl
+    calc
+      m.choose k ≤ m.choose k * (m - k) := Nat.le_mul_of_pos_right _ (by omega)
+      _ = m.choose (k + 1) * (k + 1) := (Nat.choose_succ_right_eq m k).symm
+      _ = (k + 1) * m.choose (k + 1) := mul_comm _ _
