@@ -45,7 +45,7 @@ multiplication on an irreducible module. The construction has the following prop
   adapted to `u` exactly when its own phase form vanishes
   (`CovariantDerivative.unitSectionConnection_eq_self_iff`). In particular `∇'` is the unique twist
   `∇ + φ ⊗ J` making `∇u` orthogonal to `J u`
-  (`CovariantDerivative.addOneForm_smulRightOneForm_eq_unitSectionConnection`).
+  (`CovariantDerivative.addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_apply`).
 * **Structure.** `∇'` is metric when `∇` is
   (`CovariantDerivative.IsMetricCompatible.unitSectionConnection`), Clifford compatible when `∇`
   is and `J` commutes with Clifford multiplication
@@ -58,12 +58,12 @@ multiplication on an irreducible module. The construction has the following prop
   (`CovariantDerivative.curvatureOperator_unitSectionConnection`).
 
 In Taubes's analysis of the Seiberg–Witten equations on a symplectic four-manifold, `u = u₀` is a
-unit section of the canonical line of the positive spinors, the `-2i`-eigenline of the Clifford
-action of the symplectic form, and `∇` is the spin connection `∇_A` of any unitary connection `A`
-on the determinant line. Since `∇_{A + a} = ∇_A + a / 2`, the adapted connection is the spin
-connection `∇_{A₀}` of Taubes's canonical connection `A₀ = A - 2 i θ`, characterized by
-`⟪u₀, ∇_{A₀} u₀⟫ = 0`, and it does not depend on the choice of `A`. Its Dirac operator on `u₀` is
-`D_{A₀} u₀ = D_A u₀ - c(θ♯) J u₀`.
+unit section spanning the trivial summand `ℂ` of `W⁺ = ℂ ⊕ K⁻¹` (the canonical spinor), the
+`-2i`-eigenline of the Clifford action of the symplectic form, and `∇` is the spin connection
+`∇_A` of any unitary connection `A` on the determinant line. Since `∇_{A + a} = ∇_A + a / 2`,
+the adapted connection is the spin connection `∇_{A₀}` of Taubes's canonical connection
+`A₀ = A - 2 i θ`, characterized by `⟪u₀, ∇_{A₀} u₀⟫ = 0`, and it does not depend on the choice of
+`A`. Its Dirac operator on `u₀` is `D_{A₀} u₀ = D_A u₀ - c(θ♯) J u₀`.
 
 ## Main definitions
 
@@ -109,15 +109,18 @@ theorem unitSectionForm_apply (x : M) (v : TangentSpace I x) :
   simp [unitSectionForm]
 
 /-- The **connection adapted to a section** `u`: the twist `∇'_v σ = ∇_v σ - θ(v) J σ` of `∇` by
-the phase form `θ` of `u` (`CovariantDerivative.unitSectionForm`). For a unit section `u` and a
-complex structure `J`, `∇'_v u` is orthogonal to the complex line `ℂ u`
-(`CovariantDerivative.inner_unitSectionConnection_apply_self_apply_eq_zero`,
-`CovariantDerivative.inner_unitSectionConnection_apply_self_eq_zero`). -/
+the phase form `θ` of `u` (`CovariantDerivative.unitSectionForm`). Wherever `‖J u‖ = 1`,
+`∇'_v u` is orthogonal to `J u`
+(`CovariantDerivative.inner_unitSectionConnection_apply_self_apply_eq_zero`). For a metric
+connection `∇`, a skew-adjoint `J` and a section `u` of constant length `1` near `x`, it is also
+orthogonal to `u`, hence to the complex line `ℂ u`
+(`CovariantDerivative.inner_unitSectionConnection_apply_self_eq_zero`). -/
 def unitSectionConnection : _root_.CovariantDerivative I F V :=
   cov.addOneForm fun x ↦
     (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (TangentSpace I x) (V x)
       (-cov.unitSectionForm J u x)).comp (J x)
 
+@[simp]
 theorem unitSectionConnection_apply (σ : Π x : M, V x) (x : M) (v : TangentSpace I x) :
     cov.unitSectionConnection J u σ x v =
       cov σ x v - inner ℝ (J x (u x)) (cov u x v) • J x (σ x) := by
@@ -132,14 +135,14 @@ theorem unitSectionConnection_apply_of_unitSectionForm_eq_zero {x : M}
   ext v
   have hv := congrArg (fun L ↦ L v) h
   simp only [unitSectionForm_apply, zero_apply] at hv
-  simp [unitSectionConnection_apply, hv]
+  simp [hv]
 
 /-- **The adapted connection has vanishing phase form**: wherever `‖J u‖ = 1`, the phase form of
 `u` for `∇'` vanishes. -/
 theorem unitSectionForm_unitSectionConnection {x : M} (hu : ‖J x (u x)‖ = 1) :
     (cov.unitSectionConnection J u).unitSectionForm J u x = 0 := by
   ext v
-  simp [unitSectionConnection_apply, inner_sub_right, inner_smul_right, hu]
+  simp [inner_sub_right, inner_smul_right, hu]
 
 /-- **`∇'_v u` is orthogonal to `J u`** wherever `‖J u‖ = 1`. -/
 theorem inner_unitSectionConnection_apply_self_apply_eq_zero {x : M} (hu : ‖J x (u x)‖ = 1)
@@ -181,7 +184,7 @@ theorem unitSectionConnection_eq_self_iff (hu : ∀ x, ‖J x (u x)‖ = 1) :
 /-- **Uniqueness of the adapted connection.** If the twist `∇ + φ ⊗ J` of `∇` by a scalar one-form
 makes `∇u` orthogonal to `J u` at a point where `‖J u‖ = 1`, then it agrees there with the
 connection adapted to `u`. -/
-theorem addOneForm_smulRightOneForm_eq_unitSectionConnection [IsManifold I 1 M]
+theorem addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_apply [IsManifold I 1 M]
     (φ : SmoothForm I M ℝ 1) {x : M} (hu : ‖J x (u x)‖ = 1)
     (h : (cov.addOneForm (smulRightOneForm φ J)).unitSectionForm J u x = 0)
     (σ : Π x : M, V x) :
@@ -272,6 +275,15 @@ theorem diracOperator_unitSectionConnection [FiniteDimensional ℝ E] [IsManifol
 
 /-! ### Smoothness and curvature -/
 
+/-- The adapted connection is the twist `∇ - θ ⊗ J` of `∇` by any smooth one-form `θ` with the
+values of the phase form of `u`. -/
+theorem unitSectionConnection_eq_addOneForm_smulRightOneForm [IsManifold I 1 M]
+    (θ : SmoothForm I M ℝ 1)
+    (hθ : ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.unitSectionForm J u x v) :
+    cov.unitSectionConnection J u = cov.addOneForm (smulRightOneForm (-θ) J) := by
+  ext σ x v
+  simp [hθ, sub_eq_add_neg]
+
 section Smooth
 
 variable [IsManifold I ∞ M]
@@ -304,14 +316,6 @@ theorem exists_smoothForm_eq_unitSectionForm [VectorBundle ℝ F V]
   rw [← SmoothForm.degreeOneEquiv_apply_apply_vec, LinearEquiv.apply_symm_apply,
     ContMDiffSection.coeFn_mk]
 
-/-- The adapted connection is the twist `∇ - θ ⊗ J` of `∇` by any smooth one-form `θ` with the
-values of the phase form of `u`. -/
-theorem unitSectionConnection_eq_addOneForm_smulRightOneForm (θ : SmoothForm I M ℝ 1)
-    (hθ : ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.unitSectionForm J u x v) :
-    cov.unitSectionConnection J u = cov.addOneForm (smulRightOneForm (-θ) J) := by
-  ext σ x v
-  simp [unitSectionConnection_apply, hθ, sub_eq_add_neg]
-
 /-- **The adapted connection of smooth data is smooth**: for a smooth connection, a smooth field
 `J` and a smooth section `u`. -/
 theorem contMDiffCovariantDerivative_unitSectionConnection [VectorBundle ℝ F V]
@@ -324,6 +328,8 @@ theorem contMDiffCovariantDerivative_unitSectionConnection [VectorBundle ℝ F V
   rw [cov.unitSectionConnection_eq_addOneForm_smulRightOneForm J u θ hθ]
   exact contMDiffCovariantDerivative_addOneForm_smulRightOneForm ‹_› (-θ) hJ
 
+end Smooth
+
 /-- **The curvature of the adapted connection**: if `J` is parallel for `∇` along `σ` at `x` and
 `θ` is a smooth one-form with the values of the phase form of `u`, then
 
@@ -332,7 +338,8 @@ theorem contMDiffCovariantDerivative_unitSectionConnection [VectorBundle ℝ F V
 at `x`. On the spinors of a `Spinᶜ` structure this is the comparison of the curvature of the spin
 connections of `A₀ = A - 2 i θ` and `A`. The other hypotheses are the differentiability at `x` of
 the vector fields and of the sections `∇_X σ`, `∇_Y σ` and `J σ`. -/
-theorem curvatureOperator_unitSectionConnection [VectorBundle ℝ F V] (θ : SmoothForm I M ℝ 1)
+theorem curvatureOperator_unitSectionConnection [IsManifold I 1 M] [VectorBundle ℝ F V]
+    (θ : SmoothForm I M ℝ 1)
     (hθ : ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.unitSectionForm J u x v)
     {X Y : Π x : M, TangentSpace I x} {σ : Π x : M, V x} {x : M}
     (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x)
@@ -345,7 +352,5 @@ theorem curvatureOperator_unitSectionConnection [VectorBundle ℝ F V] (θ : Smo
   rw [cov.unitSectionConnection_eq_addOneForm_smulRightOneForm J u θ hθ,
     curvatureOperator_addOneForm_smulRightOneForm cov (-θ) J hX hY hXσ hYσ hJσ hJ]
   simp [mextDeriv_neg, sub_eq_add_neg]
-
-end Smooth
 
 end CovariantDerivative
