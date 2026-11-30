@@ -199,16 +199,6 @@ def classifyingSpaceHomotopyFunctorFullyFaithful :
   preimage_map :=
     NatIso.naturality_1 classifyingSpaceHomotopyFunctorCompFundamentalGroupFunctorIso
 
-/-- The explicit formula for the inverse on morphisms of
-`classifyingSpaceHomotopyFunctorFullyFaithful`. -/
-theorem classifyingSpaceHomotopyFunctorFullyFaithful_preimage {G H : GrpCat.{u}}
-    (f : classifyingSpaceHomotopyFunctor.obj G ⟶ classifyingSpaceHomotopyFunctor.obj H) :
-    classifyingSpaceHomotopyFunctorFullyFaithful.preimage f =
-      classifyingSpaceHomotopyFunctorCompFundamentalGroupFunctorIso.inv.app G ≫
-        PointedHomotopyCat.fundamentalGroupFunctor.map f ≫
-        classifyingSpaceHomotopyFunctorCompFundamentalGroupFunctorIso.hom.app H :=
-  (rfl)
-
 instance : classifyingSpaceHomotopyFunctor.{u}.Full :=
   classifyingSpaceHomotopyFunctorFullyFaithful.full
 
