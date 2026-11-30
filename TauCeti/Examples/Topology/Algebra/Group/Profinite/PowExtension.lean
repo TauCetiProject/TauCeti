@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.ProperSpace
-public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.PowExtension
+public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Extension
 import Mathlib.Analysis.Normed.Group.Ultra
 
 /-!
 # Examples: unramified characters `Φ ↦ α` that do and do not exist
 
 An unramified character of the absolute Galois group of a local field with `Φ ↦ α` exists exactly
-when `n ↦ α ^ n` extends continuously to `ℤ̂`. These examples check the criteria of
-`TauCeti.Topology.Algebra.Group.Profinite.ZHat.PowExtension` on the values named in the Checks of
-ArithmeticGaloisRepresentations §2.2.
+when `n ↦ α ^ n` extends continuously to `ℤ̂`. These examples apply the criteria of
+`TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Extension` to `p` and `1 + p` in `ℚ_p`, and to
+an element of infinite order in a discrete group.
 
 * In `ℚ_p`, `n ↦ p ^ n` does not extend (so there is no unramified `ℚ_p^×`-valued character with
   `Φ ↦ p`), while `n ↦ (1 + p) ^ n` does.
@@ -52,7 +52,8 @@ theorem not_exists_hom_gen_eq_ofAdd_one :
   rw [zHat.exists_hom_gen_iff_isOfFinOrder]
   intro h
   obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 h
-  rw [← ofAdd_nsmul, nsmul_one, ← ofAdd_zero, Multiplicative.ofAdd.injective.eq_iff] at h
+  have h' := congrArg Multiplicative.toAdd h
+  simp at h'
   omega
 
 end TauCeti.Examples.ZHatPowExtension
