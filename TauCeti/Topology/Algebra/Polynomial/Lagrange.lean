@@ -12,7 +12,9 @@ public import Mathlib.Topology.Algebra.Module.Basic
 /-!
 # Continuity of Lagrange interpolation
 
-`Lagrange.continuousOn_aeval_basis` treats polynomial evaluation as the nodes move.
+Using Mathlib's `Lagrange.basis`, `Lagrange.eval_basis_self_of_ne` normalizes the basis
+polynomial at its chosen node, and `Lagrange.continuousOn_aeval_basis` treats polynomial
+evaluation as the nodes move.
 -/
 
 public section
@@ -20,6 +22,14 @@ public section
 open Polynomial
 
 namespace Lagrange
+
+/-- The Lagrange basis polynomial evaluates to `1` at the chosen node if that node is
+separated from all other nodes in `s`. The other nodes may coincide. -/
+theorem eval_basis_self_of_ne {ι K : Type*} [DecidableEq ι] [Field K] {s : Finset ι}
+    {v : ι → K} {i : ι} (hsep : ∀ j ∈ s.erase i, v i ≠ v j) :
+    (Lagrange.basis s v i).eval (v i) = 1 := by
+  rw [Lagrange.basis, eval_prod]
+  exact Finset.prod_eq_one fun j hj => eval_basisDivisor_left_of_ne (hsep j hj)
 
 /-- Evaluation of a moving Lagrange basis polynomial is continuous wherever the
 chosen node is separated from the other nodes. The other nodes may coincide, and the
