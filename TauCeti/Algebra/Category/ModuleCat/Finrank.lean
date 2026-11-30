@@ -106,12 +106,12 @@ modules whose middle term is finitely generated. -/
 theorem moduleCat_finrank_eq_add {S : ShortComplex (ModuleCat.{v} R)} (hS : S.ShortExact)
     [Module.Finite R S.X₂] :
     Module.finrank R S.X₂ = Module.finrank R S.X₁ + Module.finrank R S.X₃ := by
-  -- Rank-nullity for the kernel of `g`, which is the image of the injective map `f`.
-  have h := (LinearMap.ker S.g.hom).finrank_quotient_add_finrank
-  rw [(S.g.hom.quotKerEquivOfSurjective hS.moduleCat_surjective_g).finrank_eq,
-    ← hS.exact.moduleCat_range_eq_ker,
-    (LinearEquiv.ofInjective _ hS.moduleCat_injective_f).finrank_eq.symm] at h
-  lia
+  -- Take `Cardinal.toNat` of the rank identity; the middle rank, hence both summands, is finite.
+  have h := hS.moduleCat_rank_eq_add
+  have h₂ : Module.rank R S.X₁ + Module.rank R S.X₃ < Cardinal.aleph0 :=
+    h ▸ Module.rank_lt_aleph0 R S.X₂
+  simp only [Module.finrank]
+  rw [h, Cardinal.toNat_add (le_self_add.trans_lt h₂) (le_add_self.trans_lt h₂)]
 
 end CategoryTheory.ShortComplex.ShortExact
 

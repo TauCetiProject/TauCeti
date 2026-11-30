@@ -907,7 +907,8 @@ the products of the ranks of `H_a(B; K)` and `H_b(F; K)`, with no finiteness ass
 abutment of the Serre spectral sequence of the first projection: the graded pieces of the
 filtration of `Hₙ(B × F; K)` by the skeleta of `B` are the `H_a(B; K) ⊗ H_b(F; K)`
 (`TauCeti.TopCat.cokernelSerreSpectralObjectFstAbutmentFiltrationMapIso`). The same count follows
-from the canonical Künneth isomorphism `TopCat.singularHomologyKunneth`. -/
+from the Künneth map `TopCat.singularHomologyKunneth`, an isomorphism over a field
+(`TopCat.isIso_singularHomologyKunneth_of_projective_homology`). -/
 theorem rank_singularHomology_prod (n : ℕ) :
     Module.rank K (((singularHomologyFunctor (ModuleCat.{u} K) n).obj (ModuleCat.of K K)).obj
       (B ⊗ F)) =
@@ -924,7 +925,7 @@ theorem rank_singularHomology_prod (n : ℕ) :
       (isIso_serreSpectralObject_abutmentFiltrationι mem_serreFibrations_fst K univ
         (subset_univ _) n le_rfl),
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  -- The graded piece `F_{a-1} / F_{a-2}`, indexed by `a - 1 ∈ [-1, n)`, is `H_a(B) ⊗ H_{n-a}(F)`.
+  -- The graded piece `F_a / F_{a-1}`, the cokernel at `a - 1 ∈ [-1, n)`, is `H_a(B) ⊗ H_{n-a}(F)`.
   refine Finset.sum_nbij' (fun j ↦ (j + 1).toNat) (fun a ↦ (a : ℤ) - 1) ?_ ?_ ?_ ?_ ?_
   · intro j hj
     simp only [Finset.mem_Ico, Finset.mem_range] at hj ⊢
