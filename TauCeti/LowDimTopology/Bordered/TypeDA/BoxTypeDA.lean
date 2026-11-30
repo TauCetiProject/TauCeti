@@ -121,7 +121,7 @@ private theorem ite_matrixAct_boxModule_apply (hM : IsUngradedDGRightModule dB d
     · have h3 : x 0 = 0 ∧ x (Fin.last k) = Fin.last n ∧ w (Fin.last k) = z' := ⟨hx.1, hx.2, hw⟩
       simp only [hw, h3, and_self, ite_true, boxModule_act_apply, Pi.add_apply]
       refine congrArg₂ (· + ·) ?_ (continuationMap_apply _ _ _)
-      split_ifs <;> rfl
+      split_ifs <;> simp only [Pi.zero_apply]
     · rw [ite_eq_right hw, ite_eq_right fun h => hw h.2.2, ite_eq_right fun h => hw h.2.2,
         Pi.zero_apply, add_zero]
   · rw [ite_eq_right hx]
@@ -144,9 +144,7 @@ private theorem typeABoxAct_boxModule_apply_eq_sum (hM : IsUngradedDGRightModule
             ∑ y, op (P.coeff k (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ)
               (w t.castSucc) (w t.succ)) y y') • ψ (w 0) y
           else 0 := by
-  have hK' : ∀ k, K + 1 ≤ k → (P.boxModule hM).act k = 0 := fun k hk =>
-    P.boxModule_act_eq_zero hM (by omega) (hK k (by omega))
-  rw [Q.typeABoxAct_apply (P.boxModule hM) hK']
+  rw [Q.typeABoxAct_apply (P.boxModule hM) (P.boxModule_act_eq_zero_of_le hM hK)]
   simp only [Finset.sum_apply, P.ite_matrixAct_boxModule_apply Q hM, Finset.sum_add_distrib]
   congr 1
   rw [Finset.sum_eq_single 0 (fun k _ hk => Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero
@@ -218,19 +216,16 @@ theorem boxTypeDACoeff_eq_sum (hdB : IsUngradedDGAlgebra dB) {K : ℕ}
   rw [P.boxTypeDACoeff_apply Q hdB, P.typeABoxAct_boxModule_apply_eq_sum Q _ hK,
     Finset.sum_range_succ]
   -- The unit row has no differential, and the operations of length `K` vanish.
-  rw [Prod.mk.eta, Pi.single_apply, apply_ite dB, hdB.map_one, map_zero, ite_self, ite_self,
+  simp only [Prod.mk.eta, Pi.single_apply, apply_ite dB, hdB.map_one, map_zero, ite_self,
     zero_add]
-  conv_rhs => rw [← add_zero (∑ k ∈ range K, _)]
-  congr 1
-  · refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun x _ =>
-      Finset.sum_congr rfl fun w _ => ?_
-    by_cases hw : w 0 = p.2
-    · simp only [hw, Pi.single_apply, Prod.ext_iff, and_true, smul_ite, smul_zero,
-        Finset.sum_ite_eq', Finset.mem_univ, ite_true, op_smul_eq_mul, one_mul, true_and]
-    · simp only [Pi.single_apply, Prod.ext_iff, hw, and_false, ite_false, smul_zero,
-        Finset.sum_const_zero, ite_self, false_and]
-  · exact Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero fun w _ => by
-      simp [hK K le_rfl]
+  refine (add_eq_left.mpr (Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero fun w _ => by
+    simp [hK K le_rfl])).trans (Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun x _ =>
+      Finset.sum_congr rfl fun w _ => ?_)
+  by_cases hw : w 0 = p.2
+  · simp only [hw, Prod.ext_iff, and_true, smul_ite, smul_zero, Finset.sum_ite_eq',
+      Finset.mem_univ, ite_true, op_smul_eq_mul, one_mul, true_and]
+  · simp only [Prod.ext_iff, hw, and_false, ite_false, smul_zero, Finset.sum_const_zero, ite_self,
+      false_and]
 
 /-- A coefficient matrix of `P ⊠ Q` only depends on the length and the entries of its tuple of
 inputs. -/
@@ -482,7 +477,7 @@ theorem typeABoxModule_boxModule_act_apply (hdB : IsUngradedDGAlgebra dB)
   rw [typeABoxModule_act, P.typeABoxAct_boxModule_apply Q hdB hM hP, boxModule_act_apply,
     Pi.add_apply, boxTypeDA_coeff]
   congr 1
-  split_ifs <;> rfl
+  split_ifs <;> simp only [Pi.zero_apply]
 
 end Bimodule
 

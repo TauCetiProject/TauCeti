@@ -268,7 +268,7 @@ theorem morphismDifferential_boxCompHomotopy_of_coeff_eq_zero (hdB : IsUngradedD
     (P.typeABoxMap_boxModule_apply_of_coeff_eq_zero N N'' _ hP (F * G))
     (P.typeABoxMap_boxModule_apply_of_coeff_eq_zero N _ _ hP (Matrix.fromCols F 0))
     (TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero N N' N'' _
-      (K := K + 1) (fun n hn => P.boxModule_act_eq_zero _ (by omega) (hP n (by omega))) hF hG hG')
+      (K := K + 1) (P.boxModule_act_eq_zero_of_le _ hP) hF hG hG')
 
 /-- **`P ⊠ –` respects composites of homomorphisms of bounded type `D` structures up to
 homotopy.** Over a ring of characteristic two, let heights on the generators of `N`, `N'` and

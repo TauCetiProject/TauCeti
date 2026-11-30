@@ -465,11 +465,17 @@ theorem boxModule_act_eq_zero (hM : IsUngradedDGRightModule dB dM) {n : ℕ} (hn
     simp only [boxModule_act, P.boxAct_apply_of_ne_zero dM hn, hP, zero_apply,
       continuationMap_zero, LinearMap.zero_apply]
 
+/-- The operations of `M ⊠ P` vanish from arity `K + 1` on when those of `P` vanish from arity `K`
+on. -/
+theorem boxModule_act_eq_zero_of_le (hM : IsUngradedDGRightModule dB dM) {K : ℕ}
+    (hK : ∀ k, K ≤ k → P.coeff k = 0) : ∀ k, K + 1 ≤ k → (P.boxModule hM).act k = 0 :=
+  fun k hk => P.boxModule_act_eq_zero hM (by omega) (hK k (by omega))
+
 /-- The operations of `M ⊠ P` vanish from some arity on when those of `P` do. -/
 theorem boxModule_act_eventually_eq_zero (hM : IsUngradedDGRightModule dB dM)
     (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) : ∃ K, ∀ k, K ≤ k → (P.boxModule hM).act k = 0 :=
   let ⟨K, hK⟩ := hP
-  ⟨K + 1, fun k hk => P.boxModule_act_eq_zero hM (by omega) (hK k (by omega))⟩
+  ⟨K + 1, P.boxModule_act_eq_zero_of_le hM hK⟩
 
 /-- Evaluating the operations of `M ⊠ P` on a tensor: the differential of `M` on the empty tensor,
 and the action of `δ¹_{n+1}` evaluated on the tensor. -/
@@ -510,7 +516,7 @@ private theorem exists_bound (hM : IsUngradedDGRightModule dB dM)
   · refine ⟨K + 1, by omega, fun n hn => ?_, fun k hk x x' => by
       rw [hK k (by omega), map_zero, LinearMap.zero_apply]⟩
     rw [(P.boxModule hM).matrixAct_eq_zero_of_act_eq_zero X
-      (P.boxModule_act_eq_zero hM (by omega) (hK n (by omega))), zero_apply]
+      (P.boxModule_act_eq_zero_of_le hM hK n hn), zero_apply]
 
 /-- **Associativity of the box tensor product, on row vectors.** For a differential right
 `B`-module `(M, dM)`, a type `DA` bimodule `P = ^B P_A` and a type `D` structure `N` over

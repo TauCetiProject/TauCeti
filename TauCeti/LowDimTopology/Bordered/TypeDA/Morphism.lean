@@ -333,7 +333,7 @@ theorem typeABoxMap_boxModule_apply_of_coeff_eq_zero (hM : IsUngradedDGRightModu
       continuationMap R M (P.boxMorphism N N' F) (fun p => φ p.2 p.1) (y', z) :=
   P.typeABoxMap_boxModule_apply_of_eq_sum N N' hM F (K := K + 1)
     (TypeDStructure.typeABoxMap_apply_eq_sum_of_act_eq_zero N N' _ F
-      fun n hn => P.boxModule_act_eq_zero hM (by omega) (hP n (by omega)))
+      (P.boxModule_act_eq_zero_of_le hM hP))
     (fun n hn l r => by rw [hP n (by omega), zero_apply]) φ z y'
 
 /-- **Associativity of the box tensor product with a morphism, for bounded type `D`
@@ -434,7 +434,7 @@ theorem morphismDifferential_boxMorphism_of_coeff_eq_zero (hdB : IsUngradedDGAlg
   P.morphismDifferential_boxMorphism_of_assoc N N' hdB hN hN' F
     (fun G => P.typeABoxMap_boxModule_apply_of_coeff_eq_zero N N' _ hP G)
     (TypeDStructure.typeABoxDifferential_typeABoxMap_of_act_eq_zero N N' _ (K := K + 1)
-      (fun n hn => P.boxModule_act_eq_zero _ (by omega) (hP n (by omega))) F)
+      (P.boxModule_act_eq_zero_of_le _ hP) F)
 
 /-- **`P ⊠ –` commutes with the differential of morphisms, for bounded type `D` structures.**
 Over a ring of characteristic two, if heights on the generators of `N` and of `N'` strictly
