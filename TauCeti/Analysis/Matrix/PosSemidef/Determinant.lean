@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Positive
 
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Vec
@@ -71,6 +72,18 @@ variable {𝕜 m n p : Type*} [RCLike 𝕜]
 section Monotonicity
 
 variable [Fintype n] [DecidableEq n] {A B : Matrix n n 𝕜}
+
+/-- For a positive-semidefinite matrix, one plus its trace is at most the determinant of
+its sum with the identity, taking real parts. -/
+theorem PosSemidef.one_add_re_trace_le_re_det_one_add (hB : B.PosSemidef) :
+    1 + RCLike.re B.trace ≤ RCLike.re (1 + B).det := by
+  have hpencil : 1 + B = 1 - (-1 : 𝕜) • B := by simp
+  rw [hpencil, hB.isHermitian.det_one_sub_smul, hB.isHermitian.re_trace_eq_sum_eigenvalues]
+  have hprod : (∏ j, (1 - (-1 : 𝕜) * (hB.isHermitian.eigenvalues j : 𝕜))) =
+      ((∏ j, (1 + hB.isHermitian.eigenvalues j) : ℝ) : 𝕜) := by
+    simp [RCLike.ofReal_add]
+  rw [hprod, RCLike.ofReal_re]
+  exact Finset.one_add_sum_le_prod Finset.univ _ fun i _ ↦ hB.eigenvalues_nonneg i
 
 /-- Adding a positive-semidefinite matrix to the identity cannot decrease its determinant. -/
 theorem PosSemidef.one_le_det_one_add (hB : B.PosSemidef) : 1 ≤ (1 + B).det := by

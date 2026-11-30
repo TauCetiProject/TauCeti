@@ -216,7 +216,7 @@ theorem IsMaximalTorus.lieExp_two_pi_smul_eq_one_of_isRootPlane (hT : IsMaximalT
   have : Nontrivial V := Submodule.nontrivial_iff_ne_bot.mpr hV
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   -- The differential of the rank-one homomorphism `φ_α` sends `diag(i, -i)` to the coroot.
-  obtain ⟨φ, -, ⟨hφt, hφα, hφB⟩, -⟩ :=
+  obtain ⟨φ, -, hφt, hφα, hφB, -⟩ :=
     h.exists_contMDiffMonoidMorphism hBs hBp hB hα hv (hT.lie_mem_of_isRootPlane h v)
   obtain rfl : (⟨_, hφt⟩ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) = c :=
     LinearMap.BilinForm.eq_of_apply_eq_of_forall_ker_orthogonal hBp.anisotropic
