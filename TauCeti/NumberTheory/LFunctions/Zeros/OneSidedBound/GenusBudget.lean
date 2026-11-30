@@ -58,7 +58,8 @@ private theorem conductor_le (D : AdmissibleData P vacuumBound x) :
     _ = _ := by rw [sq_sqrt (Nat.cast_nonneg x)]
   simpa only [← pow_mul', mul_pow, hsq] using h
 
-private theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
+/-- The number of infinite places of the admissible host is at most `x^12`. -/
+theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
     (Fintype.card (InfinitePlace (P.hostField (22 * D.e))) : ℝ) ≤ (x : ℝ) ^ 12 := by
   rw [Fintype.card_congr (P.hostPlaceEquiv (22 * D.e)), ZMod.card_units_eq_totient]
   calc
@@ -67,7 +68,8 @@ private theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
       le_mul_of_one_le_left (Nat.cast_nonneg _) (by exact_mod_cast P.prime_d.one_lt.le)
     _ ≤ _ := D.conductor_le
 
-private theorem twice_last_definite_rank_le (D : AdmissibleData P vacuumBound x) :
+/-- Twice the final definite rank of an admissible chain is at most `x^7`. -/
+theorem twice_last_definite_rank_le (D : AdmissibleData P vacuumBound x) :
     let r := (3 : ℕ) ^ D.e'
     let m := (2 : ℕ) ^ D.e
     ((2 * (r + 1 - m + m * (5 * r + 1)) : ℕ) : ℝ) ≤ (x : ℝ) ^ 7 := by
