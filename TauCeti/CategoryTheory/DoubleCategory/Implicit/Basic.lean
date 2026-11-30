@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Globular
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Basic
 public import TauCeti.CategoryTheory.PathCategory.Basic
 
 /-!
@@ -363,6 +363,25 @@ structure Representation where
   horizontal : D.HorizontalRepresentation
   /-- The representation of vertical paths, as horizontal paths of the transpose. -/
   vertical : D.transpose.HorizontalRepresentation
+
+/-- Interchange the horizontal and vertical chosen representations. The data are exposed
+so that the transposed generator and square boundaries compute. -/
+abbrev Representation.transpose (R : D.Representation) : Representation D.transpose where
+  horizontal := R.vertical
+  vertical := R.horizontal
+
+@[simp]
+theorem Representation.transpose_horizontal (R : D.Representation) :
+    R.transpose.horizontal = R.vertical := (rfl)
+
+@[simp]
+theorem Representation.transpose_vertical (R : D.Representation) :
+    R.transpose.vertical = R.horizontal := (rfl)
+
+/-- Transposing the chosen representation twice recovers all its data. -/
+@[simp]
+theorem Representation.transpose_transpose (R : D.Representation) :
+    R.transpose.transpose = R := (rfl)
 
 /-- A representation, given by chosen binary and nullary composites, makes an implicit double
 category representable. -/
