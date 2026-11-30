@@ -270,7 +270,10 @@ theorem isWeaklyPrimitive_pi_ofLinearCharacter {ι : Type*} [Fintype ι] [Nonemp
   -- Each `fᵢ` is nonzero, since `ψᵢ` is a nonzero eigenform.
   have hf (i : ι) : f i ≠ 0 := by
     intro h0
-    have hψ0 : ψ i = 0 := IndV.eq_zero_of_eigenform_of_comp_mk_one H.subtype (hψ i) h0
+    have hψ0 : ψ i = 0 := IndV.hom_ext_of_comp_mk_one H.subtype (τ := ofLinearCharacter (χ i))
+      (fun g ↦ LinearMap.ext fun x ↦ by
+        rw [LinearMap.comp_apply (ψ i), LinearMap.comp_apply _ (ψ i), hψ, ofLinearCharacter_apply])
+      (fun _ ↦ by simp) (h0.trans (LinearMap.zero_comp _).symm)
     have : ψ i (e (Pi.single i 1)) = 1 := by simp [ψ]
     simp [hψ0] at this
   -- Dimension count: `n = [G : H] · dim W`.
