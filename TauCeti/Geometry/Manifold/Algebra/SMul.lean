@@ -55,7 +55,7 @@ underlying real manifold.
   `ContMDiffConstSMul.injective_mfderiv_const_smul`: the differentials of these translations
   satisfy the chain rule `d(g •) ∘ d(h •) = d((g * h) •)`, the differentials of the translations
   by `g` and `g⁻¹` are inverse to each other, and each of them is injective.
-* `ContMDiffSMul.prod_of_smul_eq`: an action on `M × N` through `C^n` maps to groups acting by
+* `ContMDiffSMul.prod_of_smul_eq`: an action on `M × N` through `C^n` maps to types acting by
   `C^n` actions on `M` and on `N`, such as the factorwise action of a product group, is `C^n`.
 * `ContMDiffSMul.contMDiffOn_comp_smul_symm`: in the coordinates `(w, g) ↦ e (g • e.symm w)` of
   a `C^n` partial homeomorphism `e` with `C^n` inverse, a `C^n` action is jointly `C^n`.
