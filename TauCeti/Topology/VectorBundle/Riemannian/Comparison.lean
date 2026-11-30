@@ -11,6 +11,7 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Topology.VectorBundle.Hom
+import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
 # Uniform comparison of metrics over compact sets
@@ -29,7 +30,8 @@ over `K`. The upper bound is the operator norm bound for `g` with `g₀` install
 product, and the lower bound is the upper bound for `g₀` with `g` installed. In particular, on a
 compact base every continuous metric is uniformly equivalent to a fixed reference metric, which is
 how norms of tensor fields measured by different metrics, or by the metrics of a family at
-different times, are compared.
+different times, are compared. Taking square roots gives a uniform comparison
+`‖v‖_g ≤ C ‖v‖_{g₀}` of the installed fibre norms over `K`.
 
 Each local bound is read off in the trivializations at a point, where the family has continuous
 coordinates and the trivializations and their inverses are locally bounded in norm. This follows
@@ -50,6 +52,8 @@ point uses `IsCompact.exists_pos_forall_mul_norm_sq_le` on the finite-dimensiona
 * `Bundle.ContinuousRiemannianMetric.exists_inner_le_mul_inner`: `g ≤ Λ g₀` over a compact set.
 * `Bundle.ContinuousRiemannianMetric.exists_mul_inner_le_inner_and_inner_le_mul_inner`:
   `λ g₀ ≤ g ≤ Λ g₀` over a compact set.
+* `Bundle.ContinuousRiemannianMetric.exists_norm_le_mul_norm`: `‖v‖_g ≤ C ‖v‖_{g₀}` for the
+  installed fibre norms over a compact set.
 -/
 
 public section
@@ -252,7 +256,8 @@ theorem exists_norm_le_mul_norm
       (letI : RiemannianBundle E := ⟨m.toRiemannianMetric⟩; ‖v‖) =
         Real.sqrt (m.inner x v v) := by
     let _ : RiemannianBundle E := ⟨m.toRiemannianMetric⟩
-    exact norm_eq_sqrt_real_inner v
+    rw [norm_eq_sqrt_real_inner, RiemannianMetric.inner_riemannianBundle]
+    rfl
   refine ⟨Real.sqrt A, Real.sqrt_pos.2 hA, fun x hx v ↦ ?_⟩
   rw [norm_eq g x v, norm_eq g₀ x v, ← Real.sqrt_mul hA.le]
   exact Real.sqrt_le_sqrt (hbound x hx v)
