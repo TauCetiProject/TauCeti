@@ -36,8 +36,8 @@ the vertex groups and the labels.
   `g_{u₀} L(B, u₀) g_{u₀}⁻¹ ≤ L(B', u₀')`.
 * `TauCeti.GraphOfGroups.AGraph.subgroup_le_of_serreGraphHom_of_mem_normalizer`: the inclusion
   `L(B, u₀) ≤ L(B', u₀')` when `g_{u₀}` normalizes `L(B', u₀')`.
-* `TauCeti.GraphOfGroups.AGraph.subgroup_le_of_serreGraphHom`: the inclusion
-  `L(B, u₀) ≤ L(B', u₀')` when `g_{u₀} ∈ B'_{u₀'}`.
+* `TauCeti.GraphOfGroups.AGraph.subgroup_le_of_serreGraphHom_of_mem_grp_base`: the inclusion
+  `L(B, u₀) ≤ L(B', u₀')` when `g_{u₀}` lies in the vertex group `B'_{u₀'}` at the base vertex.
 
 ## Implementation notes
 
@@ -120,15 +120,13 @@ private theorem cast_labelω_relabel_mul_inv (e : B.graph.E)
         (B.typ.map_src (B.graph.rev e)) b)⁻¹ =
         MulEquiv.cast (M := 𝔸.vertexGroup) (B.typ.map_tgt _ e) (B.labelω e) *
           (g (B.graph.tgt e))⁻¹ := by
-  -- `g` at `o(e⁻¹)` and at `t(e)`, which are the same vertex by definition.
-  have hg : ∀ h : 𝔸.vertexGroup (B.typ.mapV (B.graph.src (B.graph.rev e))) =
-      𝔸.vertexGroup (B.typ.mapV (B.graph.tgt e)), cast h (g _) = g (B.graph.tgt e) :=
-    fun _ => rfl
-  rw [labelω_def, labelω_def, h]
-  simp only [map_mul, map_inv, inv_inv, mul_inv_rev, MulEquiv.cast_apply, cast_cast, hg,
-    mul_inv_cancel_right]
-  -- What remains is `b` read at `o(e⁻¹)` and at `t(e)`, the same vertex by definition.
-  rfl
+  -- Both end labels are the inverses of the start labels of `e⁻¹` (`cast_labelω`), and `h` gives
+  -- the start label of `e⁻¹` in `B` from the one after relabelling.
+  rw [cast_labelω (B.relabel grp lab) e, cast_labelω B e, h]
+  simp only [map_mul, map_inv, mul_inv_rev, inv_inv, MulEquiv.cast_apply, cast_cast, cast_eq]
+  -- `o(e⁻¹)` is `t(e)` by definition (`SerreGraph.tgt_def`): `g` read at `o(e⁻¹)` cancels against
+  -- `g⁻¹` read at `t(e)`, and `b` read at `o(e⁻¹)` is `b` read at `t(e)`.
+  exact (mul_inv_cancel_right _ (g (B.graph.tgt e))).symm
 
 include hlab in
 /-- The dart step of `exists_relabel_path`. -/
@@ -370,7 +368,7 @@ and `f_α = g_{o(f)}⁻¹ b' φ(f)_α` with `b' ∈ B'_{φ(o(f))}` for every dar
 lies in `B'_{u₀'}`, for instance if `g_{u₀} = 1`, then `L(B, u₀) ≤ L(B', u₀')`. For a folding map,
 with equal labels and `g = 1`, this is the consequence `im ν ≤ im ν'` of the factorisation
 `ν = ν' ∘ γ` of Kapovich, Weidmann and Myasnikov, Proposition 4.15. -/
-theorem subgroup_le_of_serreGraphHom
+theorem subgroup_le_of_serreGraphHom_of_mem_grp_base
     (hg : g B.base ∈ (B'.grp (φ.mapV B.base)).comap
       (MulEquiv.cast (M := 𝔸.vertexGroup) (hV B.base).symm).toMonoidHom) :
     B.subgroup ≤ B'.subgroup :=

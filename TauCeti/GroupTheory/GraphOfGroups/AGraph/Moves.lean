@@ -12,11 +12,7 @@ import TauCeti.Algebra.Group.Subgroup.Map
 # The auxiliary moves on `𝔸`-graphs
 
 Kapovich, Weidmann and Myasnikov define three moves that change the labels of an `𝔸`-graph `B`
-without changing its underlying graph. A conjugation move conjugates the represented subgroup by
-its element at the base vertex, so it preserves the subgroup when that element lies in the vertex
-group of `B` there, for instance when the move is admissible with respect to the base vertex. A
-Bass–Serre move by a family taking the same value on a dart and on its reverse, and a simple
-adjustment by elements of the vertex groups of `B`, preserve the represented subgroup.
+without changing its underlying graph:
 
 * The conjugation move A0 at a vertex `u` by `g ∈ A_[u]` replaces `B_u` by `g B_u g⁻¹` and the
   label `f_α` of every dart `f` issuing from `u` by `g f_α`; the label `f_ω` of a dart ending at `u`
@@ -26,21 +22,38 @@ adjustment by elements of the vertex groups of `B`, preserve the represented sub
   `(a α_e(c)⁻¹, e, ω_e(c) b)`.
 * The simple adjustment A2 at a dart `f` by `a' ∈ B_{o(f)}` replaces `f_α` by `a' f_α`.
 
-Each move is defined here for a whole family of elements at once: `AGraph.conj g` for a family
-`g_z ∈ A_[z]` indexed by the vertices, `AGraph.bassSerre c` for a family `c_f ∈ A_[f]` indexed by
-the darts, and `AGraph.adjust a` for a family `a_f ∈ A_{o([f])}` indexed by the darts. The moves
-A0 at a single vertex and A2 at a single dart are the families `Pi.mulSingle`. A family of
-Bass–Serre moves is a move on geometric edges when `c` takes the same value on a dart and on its
-reverse (`AGraph.IsRevInvariant`); the move A1 at a single dart `f` is the family with value `c` at
-`f` and at its reverse, and `1` elsewhere.
+A conjugation move conjugates the represented subgroup by its element at the base vertex, so it
+preserves the subgroup when that element lies in the vertex group of `B` there, for instance when
+the move is admissible with respect to the base vertex. Bass–Serre moves and simple adjustments
+preserve the represented subgroup.
+
+The moves are defined here for whole families of elements at once. `AGraph.conj g`, for a family
+`g_z ∈ A_[z]` indexed by the vertices, performs the conjugation move A0 at every vertex `z` by
+`g_z`; the move at a single vertex is the family `Pi.mulSingle`. The other two definitions are
+relabellings by arbitrary families, which are families of moves only under a condition on the
+family, carried as a hypothesis by the theorems about moves:
+
+* `AGraph.bassSerre c`, for a family `c_f ∈ A_[f]` indexed by the darts, replaces the label `f_α` of
+  every dart `f` by `f_α α_[f](c_f)⁻¹`. It is a family of Bass–Serre moves A1, one at each geometric
+  edge, when `c` takes the same value on a dart and on its reverse (`B.IsRevInvariant c`). The move
+  A1 at a single dart `f` by `c` is the family `AGraph.mulSingleRev f c`, with the value `c` at `f`
+  and at its reverse and `1` elsewhere.
+* `AGraph.adjust a`, for a family `a_f ∈ A_{o([f])}` indexed by the darts, replaces `f_α` by
+  `a_f f_α`. It is a family of simple adjustments A2 when `a_f ∈ B_{o(f)}` for every dart `f`
+  (`∀ f, a f ∈ B.grpSrc f`); the move A2 at a single dart is the family `Pi.mulSingle`.
 
 ## Main definitions
 
-* `TauCeti.GraphOfGroups.AGraph.conj`: the conjugation move A0.
-* `TauCeti.GraphOfGroups.AGraph.bassSerre`: the Bass–Serre move A1.
-* `TauCeti.GraphOfGroups.AGraph.adjust`: the simple adjustment A2.
+* `TauCeti.GraphOfGroups.AGraph.conj`: the conjugation moves A0, at every vertex at once.
+* `TauCeti.GraphOfGroups.AGraph.bassSerre`: the relabelling `f_α ↦ f_α α_[f](c_f)⁻¹` by a family of
+  elements of the edge groups, a family of Bass–Serre moves A1 when the family is invariant under
+  reversal.
+* `TauCeti.GraphOfGroups.AGraph.adjust`: the relabelling `f_α ↦ a_f f_α`, a family of simple
+  adjustments A2 when every `a_f` lies in the vertex group `B_{o(f)}`.
 * `TauCeti.GraphOfGroups.AGraph.IsRevInvariant`: a family of elements of the edge groups, indexed
   by the darts, taking the same value on a dart and on its reverse.
+* `TauCeti.GraphOfGroups.AGraph.mulSingleRev`: the family of the Bass–Serre move A1 at a single
+  dart.
 
 ## Main statements
 
@@ -51,15 +64,15 @@ reverse (`AGraph.IsRevInvariant`); the move A1 at a single dart `f` is the famil
 * `TauCeti.GraphOfGroups.AGraph.subgroup_conj_of_mem`: a conjugation move whose element at the
   base vertex lies in the vertex group there, for instance an admissible one, preserves the
   represented subgroup.
-* `TauCeti.GraphOfGroups.AGraph.subgroup_bassSerre`: a Bass–Serre move by a family taking the same
-  value on a dart and on its reverse preserves the represented subgroup.
-* `TauCeti.GraphOfGroups.AGraph.subgroup_adjust`: a simple adjustment by elements of the vertex
-  groups preserves the represented subgroup.
+* `TauCeti.GraphOfGroups.AGraph.π₁Hom_bassSerre` and
+  `TauCeti.GraphOfGroups.AGraph.subgroup_bassSerre`: a family of Bass–Serre moves preserves the
+  homomorphism `ν : π₁(𝔹, u₀) →* π₁(𝔸, v₀)`, hence the represented subgroup.
+* `TauCeti.GraphOfGroups.AGraph.subgroup_adjust`: a family of simple adjustments preserves the
+  represented subgroup.
 * `TauCeti.GraphOfGroups.AGraph.isFolded_conj_iff`,
   `TauCeti.GraphOfGroups.AGraph.isFolded_bassSerre_iff` and
-  `TauCeti.GraphOfGroups.AGraph.isFolded_adjust_iff`: every conjugation move, a Bass–Serre move by
-  a family taking the same value on a dart and on its reverse, and a simple adjustment by elements
-  of the vertex groups preserve foldedness.
+  `TauCeti.GraphOfGroups.AGraph.isFolded_adjust_iff`: conjugation moves, families of Bass–Serre
+  moves and families of simple adjustments preserve foldedness.
 * `TauCeti.GraphOfGroups.AGraph.complexity_conj`: a conjugation move preserves the complexity.
 
 ## References
@@ -252,10 +265,13 @@ end conj
 
 /-! ### The Bass–Serre move A1 -/
 
-/-- The Bass–Serre move A1 by a family `c_f ∈ A_[f]`: the label `f_α` of a dart `f` is replaced by
-`f_α α_[f](c_f)⁻¹`. When `c` takes the same value on a dart and on its reverse, the label
-`(a, e, b)` of `f` becomes `(a α_e(c_f)⁻¹, e, ω_e(c_f) b)`. As for `AGraph.conj`, the definition
-is exposed and unfolds at instance transparency. -/
+/-- The relabelling by a family `c_f ∈ A_[f]` of elements of the edge groups, indexed by the darts:
+the label `f_α` of every dart `f` is replaced by `f_α α_[f](c_f)⁻¹`, so that `f_ω` is replaced by
+`ω_[f](c_{f⁻¹}) f_ω` (`AGraph.labelω_bassSerre`). The family is arbitrary. When it takes the same
+value on a dart and on its reverse (`AGraph.IsRevInvariant`), the label `(a, e, b)` of every dart
+`f` becomes `(a α_e(c_f)⁻¹, e, ω_e(c_f) b)`, and the relabelling is a family of Bass–Serre moves A1,
+one at each geometric edge. As for `AGraph.conj`, the definition is exposed and unfolds at instance
+transparency. -/
 @[expose, instance_reducible]
 def bassSerre (c : ∀ f : B.graph.E, 𝔸.edgeGroup (Γ.toGeomEdge (B.typ.mapE f))) :
     AGraph.{u, v, w, x, u', v'} 𝔸 v₀ where
@@ -286,9 +302,9 @@ variable (c : ∀ f : B.graph.E, 𝔸.edgeGroup (Γ.toGeomEdge (B.typ.mapE f)))
     (B.bassSerre c).labelα f = B.labelα f * (𝔸.α (B.typ.mapE f) (c f))⁻¹ :=
   rfl
 
-/-- After a Bass–Serre move the label `f_ω` of a dart `f` is `ω_[f](c_{f⁻¹}) f_ω`, where the
-element `c_{f⁻¹}` of `A_{[f⁻¹]}` is read in `A_{[f]}` through `[f⁻¹] = [f]⁻¹`, a dart with the same
-edge group as `[f]`. -/
+/-- After the relabelling `bassSerre c` the label `f_ω` of a dart `f` is `ω_[f](c_{f⁻¹}) f_ω`, where
+the element `c_{f⁻¹}` of `A_{[f⁻¹]}` is read in `A_{[f]}` through `[f⁻¹] = [f]⁻¹`, a dart with the
+same edge group as `[f]`. -/
 @[simp] theorem labelω_bassSerre (f : B.graph.E) : (B.bassSerre c).labelω f =
     𝔸.ω (B.typ.mapE f) (MulEquiv.cast (M := 𝔸.edgeGroup)
       ((congrArg Γ.toGeomEdge (B.typ.map_rev f)).trans (Γ.toGeomEdge_rev _)) (c (B.graph.rev f))) *
@@ -314,12 +330,12 @@ edge group as `[f]`. -/
 @[simp] theorem rankGrp_bassSerre (z : B.graph.V) : (B.bassSerre c).rankGrp z = B.rankGrp z :=
   rankGrp_congr (MulEquiv.refl _)
 
-/-- The Bass–Serre move by the trivial family is the identity. -/
+/-- The relabelling `bassSerre` by the trivial family is the identity. -/
 @[simp] theorem bassSerre_one : B.bassSerre 1 = B := by
   cases B
   simp [bassSerre]
 
-/-- Two Bass–Serre moves compose to the Bass–Serre move by the product family. -/
+/-- Two relabellings `bassSerre` compose to the relabelling by the product family. -/
 @[simp] theorem bassSerre_bassSerre
     (c' : ∀ f : B.graph.E, 𝔸.edgeGroup (Γ.toGeomEdge (B.typ.mapE f))) :
     (B.bassSerre c).bassSerre c' = B.bassSerre (c' * c) := by
@@ -328,8 +344,8 @@ edge group as `[f]`. -/
 
 /-- A family `c_f ∈ A_[f]` indexed by the darts of `B` is invariant under reversal when it takes the
 same value on a dart `f` and on its reverse: `c_{f⁻¹}` is `c_f`, read in `A_[f⁻¹]` through
-`[f⁻¹] = [f]⁻¹`, a dart with the same edge group as `[f]`. A family of Bass–Serre moves is then a
-family of moves on geometric edges. -/
+`[f⁻¹] = [f]⁻¹`, a dart with the same edge group as `[f]`. The relabelling `AGraph.bassSerre c` is
+then a family of Bass–Serre moves A1, one at each geometric edge. -/
 structure IsRevInvariant : Prop where
   /-- The family takes the same value on a dart and on its reverse. -/
   apply_rev : ∀ f, c (B.graph.rev f) = MulEquiv.cast (M := 𝔸.edgeGroup)
@@ -343,7 +359,7 @@ theorem isRevInvariant_iff : B.IsRevInvariant c ↔ ∀ f, c (B.graph.rev f) = M
   ⟨fun h => h.apply_rev, fun h => ⟨h⟩⟩
 
 /-- The trivial family is invariant under reversal. -/
-theorem isRevInvariant_one : B.IsRevInvariant 1 :=
+@[simp] theorem isRevInvariant_one : B.IsRevInvariant 1 :=
   ⟨fun _ => (map_one _).symm⟩
 
 variable {B c} in
@@ -357,9 +373,99 @@ variable {B c} in
 theorem IsRevInvariant.inv (hc : B.IsRevInvariant c) : B.IsRevInvariant c⁻¹ :=
   ⟨fun f => by rw [Pi.inv_apply, Pi.inv_apply, map_inv, hc.apply_rev]⟩
 
+/-- Whether a family is invariant under reversal depends only on the darts and their types: it does
+not change when the vertex groups and the labels of `B` are replaced, as by the moves A0–A2. -/
+theorem isRevInvariant_mk_iff (grp : ∀ z : B.graph.V, Subgroup (𝔸.vertexGroup (B.typ.mapV z)))
+    (lab : ∀ f : B.graph.E, 𝔸.vertexGroup (Γ.src (B.typ.mapE f))) :
+    (⟨B.graph, B.typ, B.base, B.typ_base, grp, lab⟩ :
+      AGraph.{u, v, w, x, u', v'} 𝔸 v₀).IsRevInvariant c ↔ B.IsRevInvariant c :=
+  ⟨fun h => ⟨h.apply_rev⟩, fun h => ⟨h.apply_rev⟩⟩
+
+/-- A family is invariant under reversal for `B.conj g` exactly when it is for `B`, which has the
+same darts and types. -/
+@[simp] theorem isRevInvariant_conj_iff (g : ∀ z : B.graph.V, 𝔸.vertexGroup (B.typ.mapV z)) :
+    (B.conj g).IsRevInvariant c ↔ B.IsRevInvariant c :=
+  B.isRevInvariant_mk_iff c _ _
+
+/-- A family is invariant under reversal for `B.bassSerre c'` exactly when it is for `B`, which has
+the same darts and types. -/
+@[simp] theorem isRevInvariant_bassSerre_iff
+    (c' : ∀ f : B.graph.E, 𝔸.edgeGroup (Γ.toGeomEdge (B.typ.mapE f))) :
+    (B.bassSerre c').IsRevInvariant c ↔ B.IsRevInvariant c :=
+  B.isRevInvariant_mk_iff c _ _
+
+section mulSingleRev
+
+variable [DecidableEq B.graph.E] (f : B.graph.E) (x : 𝔸.edgeGroup (Γ.toGeomEdge (B.typ.mapE f)))
+
+/-- The family of the Bass–Serre move A1 at a single dart `f` by `x ∈ A_[f]`: it takes the value `x`
+at `f` and at the reverse of `f`, where `x` is read in `A_[f⁻¹]` through `[f⁻¹] = [f]⁻¹`, and the
+value `1` at every other dart. The move itself is `B.bassSerre (B.mulSingleRev f x)`. -/
+def mulSingleRev : ∀ f' : B.graph.E, 𝔸.edgeGroup (Γ.toGeomEdge (B.typ.mapE f')) :=
+  Pi.mulSingle f x * Pi.mulSingle (B.graph.rev f) (MulEquiv.cast (M := 𝔸.edgeGroup)
+    ((congrArg Γ.toGeomEdge (B.typ.map_rev f)).trans (Γ.toGeomEdge_rev _)).symm x)
+
+theorem mulSingleRev_def : B.mulSingleRev f x = Pi.mulSingle f x * Pi.mulSingle (B.graph.rev f)
+    (MulEquiv.cast (M := 𝔸.edgeGroup)
+      ((congrArg Γ.toGeomEdge (B.typ.map_rev f)).trans (Γ.toGeomEdge_rev _)).symm x) :=
+  (rfl)
+
+@[simp] theorem mulSingleRev_self : B.mulSingleRev f x f = x := by
+  rw [mulSingleRev_def, Pi.mul_apply, Pi.mulSingle_eq_same,
+    Pi.mulSingle_eq_of_ne (B.graph.rev_ne f).symm, mul_one]
+
+@[simp] theorem mulSingleRev_rev : B.mulSingleRev f x (B.graph.rev f) = MulEquiv.cast
+    (M := 𝔸.edgeGroup) ((congrArg Γ.toGeomEdge (B.typ.map_rev f)).trans (Γ.toGeomEdge_rev _)).symm
+      x := by
+  rw [mulSingleRev_def, Pi.mul_apply, Pi.mulSingle_eq_of_ne (B.graph.rev_ne f),
+    Pi.mulSingle_eq_same, one_mul]
+
+variable {f} in
+theorem mulSingleRev_of_ne {f' : B.graph.E} (h : f' ≠ f) (h' : f' ≠ B.graph.rev f) :
+    B.mulSingleRev f x f' = 1 := by
+  rw [mulSingleRev_def, Pi.mul_apply, Pi.mulSingle_eq_of_ne h, Pi.mulSingle_eq_of_ne h', one_mul]
+
+@[simp] theorem mulSingleRev_one : B.mulSingleRev f 1 = 1 := by
+  rw [mulSingleRev_def, map_one, Pi.mulSingle_one, Pi.mulSingle_one, one_mul]
+
+theorem mulSingleRev_mul (y : 𝔸.edgeGroup (Γ.toGeomEdge (B.typ.mapE f))) :
+    B.mulSingleRev f (x * y) = B.mulSingleRev f x * B.mulSingleRev f y := by
+  rw [mulSingleRev_def, mulSingleRev_def, mulSingleRev_def, map_mul, Pi.mulSingle_mul,
+    Pi.mulSingle_mul]
+  -- The families supported at `f` and at `f⁻¹` commute.
+  exact (Pi.mulSingle_commute (B.graph.rev_ne f).symm _ _).mul_mul_mul_comm _ _
+
+theorem mulSingleRev_inv : B.mulSingleRev f x⁻¹ = (B.mulSingleRev f x)⁻¹ := by
+  rw [mulSingleRev_def, mulSingleRev_def, map_inv, mul_inv_rev, ← Pi.mulSingle_inv,
+    ← Pi.mulSingle_inv]
+  -- The families supported at `f` and at `f⁻¹` commute.
+  exact (Pi.mulSingle_commute (B.graph.rev_ne f).symm _ _).eq
+
+/-- The family of the Bass–Serre move A1 at a single dart is invariant under reversal. -/
+@[simp] theorem isRevInvariant_mulSingleRev : B.IsRevInvariant (B.mulSingleRev f x) := by
+  refine ⟨fun f' => ?_⟩
+  by_cases h₁ : f' = f
+  · subst h₁
+    rw [mulSingleRev_rev, mulSingleRev_self]
+  by_cases h₂ : f' = B.graph.rev f
+  · -- The reverse of `f' = f⁻¹` is `f`, where the family takes the value `x`.
+    subst h₂
+    have key : ∀ f'' (h : f = f''), B.mulSingleRev f x f'' =
+        MulEquiv.cast (M := fun e => 𝔸.edgeGroup (Γ.toGeomEdge (B.typ.mapE e))) h x := by
+      rintro _ rfl
+      rw [mulSingleRev_self, MulEquiv.cast_apply, cast_eq]
+    rw [key _ (B.graph.rev_rev f).symm, mulSingleRev_rev]
+    simp only [MulEquiv.cast_apply, cast_cast]
+  · -- The reverse of `f'` is neither `f` nor `f⁻¹`, so the family is `1` at `f'` and at `f'⁻¹`.
+    have h₃ : B.graph.rev f' ≠ f := fun h => h₂ (by rw [← h, B.graph.rev_rev])
+    have h₄ : B.graph.rev f' ≠ B.graph.rev f := fun h => h₁ (B.graph.rev_injective h)
+    rw [mulSingleRev_of_ne _ _ h₁ h₂, mulSingleRev_of_ne _ _ h₃ h₄, map_one]
+
+end mulSingleRev
+
 variable {B c} in
-/-- After a Bass–Serre move by a family taking the same value on a dart `f` and on its reverse,
-the label `f_ω` of `f` is `ω_[f](c_f) f_ω`. -/
+/-- After the relabelling `bassSerre c` by a family taking the same value on a dart `f` and on its
+reverse, the label `f_ω` of `f` is `ω_[f](c_f) f_ω`. -/
 theorem labelω_bassSerre_of_rev {f : B.graph.E} (hc : c (B.graph.rev f) = MulEquiv.cast
     (M := 𝔸.edgeGroup) ((congrArg Γ.toGeomEdge (B.typ.map_rev f)).trans (Γ.toGeomEdge_rev _)).symm
       (c f)) :
@@ -406,28 +512,32 @@ private theorem homotopic_toHom_mapPath_bassSerre (hc : B.IsRevInvariant c)
       -- The dart `e` of `B` is a dart of `B.bassSerre c`, whose graph is that of `B`.
       exact homotopic_toHom_mapLetter_bassSerre (hc.apply_rev e)
 
-/-- A Bass–Serre move by a family taking the same value on a dart and on its reverse preserves the
-represented subgroup (Kapovich, Weidmann and Myasnikov, Proposition 4.15 for the move A1). -/
+variable {B c} in
+/-- The relabelling `bassSerre c` by a family invariant under reversal, a family of Bass–Serre moves
+A1, leaves the graph of groups `𝔹` and the homomorphism `ν : π₁(𝔹, u₀) →* π₁(𝔸, v₀)` unchanged. -/
+@[simp] theorem π₁Hom_bassSerre (hc : B.IsRevInvariant c) : (B.bassSerre c).π₁Hom = B.π₁Hom :=
+  MonoidHom.ext fun y => π₁.induction_on y fun p => by
+    rw [π₁Hom_mk, π₁Hom_mk, π₁.mk_eq_mk_iff.2 (homotopic_toHom_mapPath_bassSerre hc p)]
+
+/-- The relabelling `bassSerre c` by a family invariant under reversal, a family of Bass–Serre moves
+A1, preserves the represented subgroup (Kapovich, Weidmann and Myasnikov, Proposition 4.15 for the
+move A1). -/
 @[simp] theorem subgroup_bassSerre (hc : B.IsRevInvariant c) :
     (B.bassSerre c).subgroup = B.subgroup := by
-  -- Every `𝔹`-path reads homotopic `𝔸`-paths in `B` and in `B.bassSerre c`.
-  ext x
-  rw [mem_subgroup_iff, mem_subgroup_iff]
-  constructor <;> rintro ⟨p, rfl⟩ <;> refine ⟨p, ?_⟩
-  exacts [congrArg _ (π₁.mk_eq_mk_iff.2 (homotopic_toHom_mapPath_bassSerre hc p).symm),
-    congrArg _ (π₁.mk_eq_mk_iff.2 (homotopic_toHom_mapPath_bassSerre hc p))]
+  rw [subgroup_def, subgroup_def, π₁Hom_bassSerre hc]
 
-/-- A Bass–Serre move preserves finiteness. -/
+/-- The relabelling `bassSerre` by any family preserves finiteness. -/
 @[simp] theorem isFinite_bassSerre_iff : (B.bassSerre c).IsFinite ↔ B.IsFinite :=
   isFinite_mk_iff B _ _ fun _ => MulEquiv.refl _
 
-/-- A Bass–Serre move preserves the complexity. -/
+/-- The relabelling `bassSerre` by any family preserves the complexity. -/
 @[simp] theorem complexity_bassSerre : (B.bassSerre c).complexity = B.complexity :=
   complexity_mk B _ _ fun _ => MulEquiv.refl _
 
 variable {B c} in
-/-- A Bass–Serre move by a family taking the same value on a dart and on its reverse carries a
-folded `𝔸`-graph to a folded one (Kapovich, Weidmann and Myasnikov, Lemma 4.16 (1)). -/
+/-- The relabelling `bassSerre c` by a family invariant under reversal, a family of Bass–Serre moves
+A1, carries a folded `𝔸`-graph to a folded one (Kapovich, Weidmann and Myasnikov,
+Lemma 4.16 (1)). -/
 theorem IsFolded.bassSerre (hB : B.IsFolded) (hc : B.IsRevInvariant c) :
     (B.bassSerre c).IsFolded where
   eq_of_label f₁ f₂ hs he := by
@@ -447,22 +557,23 @@ theorem IsFolded.bassSerre (hB : B.IsFolded) (hc : B.IsRevInvariant c) :
       labelω_bassSerre_of_rev (hc.apply_rev f), mul_inv_rev, inv_inv, ← Subgroup.map_conj_map_conj,
       bassSerre_typ, Subgroup.comap_map_conj, hB.comap_eq f]
 
-/-- A Bass–Serre move by a family taking the same value on a dart and on its reverse preserves
-foldedness (Kapovich, Weidmann and Myasnikov, Lemma 4.16 (1)). -/
+/-- The relabelling `bassSerre c` by a family invariant under reversal, a family of Bass–Serre moves
+A1, preserves foldedness (Kapovich, Weidmann and Myasnikov, Lemma 4.16 (1)). -/
 @[simp] theorem isFolded_bassSerre_iff (hc : B.IsRevInvariant c) :
     (B.bassSerre c).IsFolded ↔ B.IsFolded := by
   refine ⟨fun h => ?_, fun h => h.bassSerre hc⟩
-  -- The family `c⁻¹` is invariant under reversal, as a family over `B.bassSerre c`, whose darts
-  -- and types are those of `B`.
-  simpa using IsFolded.bassSerre (B := B.bassSerre c) (c := c⁻¹) h ⟨hc.inv.apply_rev⟩
+  simpa using IsFolded.bassSerre (B := B.bassSerre c) (c := c⁻¹) h
+    ((B.isRevInvariant_bassSerre_iff c⁻¹ c).2 hc.inv)
 
 end bassSerre
 
 /-! ### The simple adjustment A2 -/
 
-/-- The simple adjustment A2 by a family `a_f ∈ A_{o([f])}`: the label `f_α` of a dart `f` is
-replaced by `a_f f_α`. The move of Kapovich, Weidmann and Myasnikov takes `a_f` in the vertex group
-`B_{o(f)}`. As for `AGraph.conj`, the definition is exposed and unfolds at instance transparency. -/
+/-- The relabelling by a family `a_f ∈ A_{o([f])}` indexed by the darts: the label `f_α` of every
+dart `f` is replaced by `a_f f_α`. The family is arbitrary. When `a_f` lies in the vertex group
+`B_{o(f)}` for every dart `f` (`∀ f, a f ∈ B.grpSrc f`), the relabelling is a family of simple
+adjustments A2 of Kapovich, Weidmann and Myasnikov, one at each dart. As for `AGraph.conj`, the
+definition is exposed and unfolds at instance transparency. -/
 @[expose, instance_reducible]
 def adjust (a : ∀ f : B.graph.E, 𝔸.vertexGroup (Γ.src (B.typ.mapE f))) :
     AGraph.{u, v, w, x, u', v'} 𝔸 v₀ where
@@ -492,7 +603,7 @@ variable (a : ∀ f : B.graph.E, 𝔸.vertexGroup (Γ.src (B.typ.mapE f)))
 @[simp] theorem adjust_labelα (f : B.graph.E) : (B.adjust a).labelα f = a f * B.labelα f :=
   rfl
 
-/-- After a simple adjustment the label `f_ω` of a dart `f` is `f_ω a_{f⁻¹}⁻¹`. -/
+/-- After the relabelling `adjust a` the label `f_ω` of a dart `f` is `f_ω a_{f⁻¹}⁻¹`. -/
 @[simp] theorem labelω_adjust (f : B.graph.E) : (B.adjust a).labelω f = B.labelω f *
     (MulEquiv.cast (M := 𝔸.vertexGroup) ((congrArg Γ.src (B.typ.map_rev f)).trans (Γ.src_rev _))
       (a (B.graph.rev f)))⁻¹ := by
@@ -514,19 +625,27 @@ variable (a : ∀ f : B.graph.E, 𝔸.vertexGroup (Γ.src (B.typ.mapE f)))
 @[simp] theorem rankGrp_adjust (z : B.graph.V) : (B.adjust a).rankGrp z = B.rankGrp z :=
   rankGrp_congr (MulEquiv.refl _)
 
-/-- The simple adjustment by the trivial family is the identity. -/
+/-- The relabelling `adjust` by the trivial family is the identity. -/
 @[simp] theorem adjust_one : B.adjust 1 = B := by
   cases B
   simp [adjust]
 
-/-- Two simple adjustments compose to the simple adjustment by the product family. -/
+/-- Two relabellings `adjust` compose to the relabelling by the product family. -/
 @[simp] theorem adjust_adjust (a' : ∀ f : B.graph.E, 𝔸.vertexGroup (Γ.src (B.typ.mapE f))) :
     (B.adjust a).adjust a' = B.adjust (a' * a) := by
   unfold adjust
   simp [mul_assoc]
 
-/-- A simple adjustment by elements of the vertex groups preserves the represented subgroup
-(Kapovich, Weidmann and Myasnikov, Proposition 4.15 for the move A2). -/
+/-- A family is invariant under reversal for `B.adjust a` exactly when it is for `B`, which has the
+same darts and types. -/
+@[simp] theorem isRevInvariant_adjust_iff
+    (c : ∀ f : B.graph.E, 𝔸.edgeGroup (Γ.toGeomEdge (B.typ.mapE f))) :
+    (B.adjust a).IsRevInvariant c ↔ B.IsRevInvariant c :=
+  B.isRevInvariant_mk_iff c _ _
+
+/-- The relabelling `adjust a` by elements `a_f ∈ B_{o(f)}` of the vertex groups, a family of simple
+adjustments A2, preserves the represented subgroup (Kapovich, Weidmann and Myasnikov,
+Proposition 4.15 for the move A2). -/
 @[simp] theorem subgroup_adjust (ha : ∀ f, a f ∈ B.grpSrc f) :
     (B.adjust a).subgroup = B.subgroup := by
   -- `B.adjust a` is `B` with new labels, and `B` is `B.adjust a` with the old ones, so both
@@ -544,17 +663,18 @@ variable (a : ∀ f : B.graph.E, 𝔸.vertexGroup (Γ.src (B.typ.mapE f)))
   · simp [MulAut.one_def, -MulEquiv.cast_apply]
   · simp only [Pi.one_apply, map_one, inv_one, one_mul, inv_mul_cancel_left]
 
-/-- A simple adjustment preserves finiteness. -/
+/-- The relabelling `adjust` by any family preserves finiteness. -/
 @[simp] theorem isFinite_adjust_iff : (B.adjust a).IsFinite ↔ B.IsFinite :=
   isFinite_mk_iff B _ _ fun _ => MulEquiv.refl _
 
-/-- A simple adjustment preserves the complexity. -/
+/-- The relabelling `adjust` by any family preserves the complexity. -/
 @[simp] theorem complexity_adjust : (B.adjust a).complexity = B.complexity :=
   complexity_mk B _ _ fun _ => MulEquiv.refl _
 
 variable {B a} in
-/-- A simple adjustment by elements of the vertex groups carries a folded `𝔸`-graph to a folded
-one (Kapovich, Weidmann and Myasnikov, Lemma 4.16 (1)). -/
+/-- The relabelling `adjust a` by elements `a_f ∈ B_{o(f)}` of the vertex groups, a family of simple
+adjustments A2, carries a folded `𝔸`-graph to a folded one (Kapovich, Weidmann and Myasnikov,
+Lemma 4.16 (1)). -/
 theorem IsFolded.adjust (hB : B.IsFolded) (ha : ∀ f, a f ∈ B.grpSrc f) :
     (B.adjust a).IsFolded where
   eq_of_label f₁ f₂ hs he := by
@@ -587,8 +707,8 @@ theorem IsFolded.adjust (hB : B.IsFolded) (ha : ∀ f, a f ∈ B.grpSrc f) :
       Subgroup.mem_normalizer_iff_map_conj_eq.mp (Subgroup.le_normalizer (inv_mem h₂))]
       using hB.comap_eq f
 
-/-- A simple adjustment by elements of the vertex groups preserves foldedness (Kapovich, Weidmann
-and Myasnikov, Lemma 4.16 (1)). -/
+/-- The relabelling `adjust a` by elements `a_f ∈ B_{o(f)}` of the vertex groups, a family of simple
+adjustments A2, preserves foldedness (Kapovich, Weidmann and Myasnikov, Lemma 4.16 (1)). -/
 @[simp] theorem isFolded_adjust_iff (ha : ∀ f, a f ∈ B.grpSrc f) :
     (B.adjust a).IsFolded ↔ B.IsFolded := by
   refine ⟨fun h => ?_, fun h => h.adjust ha⟩
@@ -625,9 +745,10 @@ Myasnikov, Figure 3). Every family indexed by the two vertices is of this form. 
     · rw [mul_inv_rev, inv_inv]
       exact congrArg (· * b⁻¹) ((MulEquiv.cast_apply _ _).trans (cast_eq _ q))
 
-/-- The Bass–Serre move on a single edge `(a, e, b)` by a family `c` gives the single edge
-`(a f(c_e)⁻¹, e, g(c_{e⁻¹}) b)`; for a constant family this is Figure 4 of Kapovich, Weidmann and
-Myasnikov. -/
+/-- The relabelling `AGraph.bassSerre` of a single edge `(a, e, b)` by a family `c` of elements of
+`C`, indexed by its two darts, gives the single edge `(a f(c false)⁻¹, e, g(c true) b)`. When
+`c false = c true`, that is, when `c` takes the same value on the dart `e` and on its reverse, this
+is the Bass–Serre move A1 at `e` by `c false` (Kapovich, Weidmann and Myasnikov, Figure 4). -/
 @[simp] theorem segment_bassSerre (c : Bool → C) :
     (segment f g hf hg P₀ Q₀ a b).bassSerre c =
       segment f g hf hg P₀ Q₀ (a * (f (c false))⁻¹) (g (c true) * b) := by
@@ -642,8 +763,8 @@ Myasnikov. -/
     exact congrArg (fun x => b⁻¹ * x⁻¹)
       (DFunLike.congr_fun (GraphOfGroups.segment_α_true ..) (c true))
 
-/-- The label operation `AGraph.adjust` on a single edge `(a, e, b)`, by `p` at its start and `q` at
-the start of its reverse, gives the single edge `(p a, e, b q⁻¹)`. Every family indexed by the two
+/-- The relabelling `AGraph.adjust` of a single edge `(a, e, b)`, by `p` at its start and `q` at the
+start of its reverse, gives the single edge `(p a, e, b q⁻¹)`. Every family indexed by the two
 darts is of this form, and `p`, `q` are arbitrary here. Only when `p ∈ P₀` and `q ∈ Q₀` is this a
 pair of valid simple adjustments A2 (Kapovich, Weidmann and Myasnikov, Figure 5), which then
 preserve the represented subgroup by `subgroup_adjust`. -/
