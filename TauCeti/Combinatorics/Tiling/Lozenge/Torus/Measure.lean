@@ -25,7 +25,7 @@ measure. For `n ≥ 1` and `(s, t)` in the closed slope triangle
 `⌊ns⌋ + ⌊nt⌋ ≤ n`.
 
 Translating a torus tiling gives a torus tiling with the same height change
-(`IsTorusTiling.vadd`, `IsTorusTiling.heightChange_vadd`), so the torus measures are invariant
+(`isTorusTiling_vadd_iff`, `IsTorusTiling.heightChange_vadd`), so the torus measures are invariant
 under all of `ℤ²`. Under `μ^{(a,b)}_{n₁,n₂}` the edge `(0, 1)` (of
 direction `e₁` at the origin) has probability `a / n₁` and the edge `(0, 2)` probability `b / n₂`:
 by invariance every edge `((x, 0), 1)` with `x ∈ [0, n₁)` has the same probability, and every
@@ -82,15 +82,12 @@ def torusConfigurations (n₁ n₂ a b : ℕ) : Set (TriEdge → Bool) :=
       IsTorusTiling n₁ n₂ {e | ω e = true} ∧ heightChange n₁ n₂ {e | ω e = true} = (a, b) :=
   Iff.rfl
 
-/-- The torus configurations are invariant under all translations. -/
-theorem vadd_mem_torusConfigurations_iff (w : ℤ × ℤ) {ω : TriEdge → Bool} :
+/-- The torus configurations are invariant under all translations. This has high simp priority
+so that it fires before `mem_torusConfigurations` unfolds the membership. -/
+@[simp high] theorem vadd_mem_torusConfigurations_iff (w : ℤ × ℤ) {ω : TriEdge → Bool} :
     w +ᵥ ω ∈ torusConfigurations n₁ n₂ a b ↔ ω ∈ torusConfigurations n₁ n₂ a b := by
-  have key : ∀ (w : ℤ × ℤ) (ω : TriEdge → Bool), ω ∈ torusConfigurations n₁ n₂ a b →
-      w +ᵥ ω ∈ torusConfigurations n₁ n₂ a b := fun w ω ⟨h, hc⟩ => by
-    rw [mem_torusConfigurations, setOf_vadd_eq_true]
-    exact ⟨h.vadd w, (h.heightChange_vadd w).trans hc⟩
-  refine ⟨fun h => ?_, key w ω⟩
-  simpa using key (-w) _ h
+  rw [mem_torusConfigurations, mem_torusConfigurations, setOf_vadd_eq_true, isTorusTiling_vadd_iff]
+  exact and_congr_right fun h => by rw [h.heightChange_vadd]
 
 /-- **There are finitely many torus configurations** for `n₁, n₂ ≥ 1`. -/
 theorem finite_torusConfigurations (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) (a b : ℕ) :
