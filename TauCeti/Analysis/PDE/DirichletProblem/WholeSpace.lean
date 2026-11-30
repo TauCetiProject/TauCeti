@@ -444,8 +444,7 @@ theorem UniformlyEllipticOn.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le [
           ENNReal.ofReal_toReal hG.eLpNorm_ne_top]
         simp only [F]
         rw [div_eq_inv_mul _ √κ, ENNReal.ofReal_mul (inv_nonneg.2 hs.le),
-          ENNReal.ofReal_toReal hf.eLpNorm_ne_top]
-        rfl
+          ENNReal.ofReal_toReal hf.eLpNorm_ne_top, ENNReal.ofNNReal_toNNReal]
 
 end PDE
 
