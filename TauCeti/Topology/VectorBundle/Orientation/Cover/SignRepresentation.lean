@@ -193,6 +193,20 @@ def coinvariantsTensorSingularChainsRepIsoTwisted :
     twistedChainComplexCoefficientIso (associatedLocalSystemSignIso hι k)
 
 /-- The identification of the sign coinvariants of the chains of the orientation cover with the
+orientation-twisted chains of the base is the comparison of the quotient cover
+(`IsQuotientCoveringMap.coinvariantsTensorSingularChainsRepIsoTwisted`) followed by the change of
+coefficients along `associatedLocalSystemSignIso`. -/
+@[reassoc]
+theorem coinvariantsTensorSingularChainsRepIsoTwisted_hom :
+    (coinvariantsTensorSingularChainsRepIsoTwisted hι k).hom =
+      (IsQuotientCoveringMap.coinvariantsTensorSingularChainsRepIsoTwisted
+          (E := TopCat.of (VectorBundleOrientationCover F E ι)) (p := TopCat.ofHom projection)
+          (isQuotientCoveringMap_proj hι).ulift k _).hom ≫
+        twistedChainComplexCoefficientMap (associatedLocalSystemSignIso hι k).hom := by
+  rw [coinvariantsTensorSingularChainsRepIsoTwisted, Iso.trans_hom,
+    twistedChainComplexCoefficientIso_hom]
+
+/-- The identification of the sign coinvariants of the chains of the orientation cover with the
 orientation-twisted chains of the base sends the class of `a ⊗ τ` to the simplex `p ∘ τ` with the
 coefficient of `o(E)` whose value at the initial orientation of `τ` is `a`. -/
 theorem coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk (n : ℕ) (a : k)
@@ -207,8 +221,8 @@ theorem coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk (n : ℕ) (a : k)
           ((signLocalSystemObjEquiv hι _).symm
             ((signFiberEquiv deck_ne_self (fun _ _ h ↦ eq_or_eq_deck hι h)
               (initialSheet τ)).symm a)) := by
-  rw [coinvariantsTensorSingularChainsRepIsoTwisted, Iso.trans_hom, HomologicalComplex.comp_f,
-    twistedChainComplexCoefficientIso_hom, ModuleCat.hom_comp]
+  rw [coinvariantsTensorSingularChainsRepIsoTwisted_hom, HomologicalComplex.comp_f,
+    ModuleCat.hom_comp]
   refine (LinearMap.comp_apply _ _ _).trans ?_
   -- The comparison of the quotient cover, then the change of coefficients on the summand of
   -- `p ∘ τ`.
@@ -288,9 +302,8 @@ theorem coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_of_fiberwis
       (coinvariantsTensorSingularChainsRepIsoTwisted hι k).hom =
     (coinvariantsTensorSingularChainsRepIsoTwisted hι' k).hom ≫
       twistedChainComplexCoefficientMap (signLocalSystemIsoOfFiberwise k hι hι' hφ).inv := by
-  rw [coinvariantsTensorSingularChainsRepIsoTwisted, coinvariantsTensorSingularChainsRepIsoTwisted,
-    Iso.trans_hom, Iso.trans_hom, twistedChainComplexCoefficientIso_hom,
-    twistedChainComplexCoefficientIso_hom,
+  rw [coinvariantsTensorSingularChainsRepIsoTwisted_hom,
+    coinvariantsTensorSingularChainsRepIsoTwisted_hom_assoc,
     IsQuotientCoveringMap.coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_over_assoc
       (E := TopCat.of (VectorBundleOrientationCover F' E' ι)) (p := TopCat.ofHom projection)
       (F := TopCat.of (VectorBundleOrientationCover F E ι)) (q := TopCat.ofHom projection)
@@ -299,9 +312,10 @@ theorem coinvariantsTensorSingularChainsRepIsoTwisted_hom_naturality_of_fiberwis
       (fun u p ↦ map_units_smul hι' hφ u.down p) (𝟙 _)
       (by ext p; exact (proj_map (g := ContinuousMap.id B) hι' hφ p).symm),
     IsQuotientCoveringMap.associatedTwistedChainMap_def, Category.assoc,
-    twistedChainComplexMap_naturality, twistedChainComplexMap_id,
-    ← twistedChainComplexCoefficientMap_comp, ← twistedChainComplexCoefficientMap_comp,
-    Category.assoc, ← twistedChainComplexCoefficientMap_comp]
+    twistedChainComplexMap_naturality]
+  -- The pushforward along `𝟙 B` is a change of coefficients; merge the changes of coefficients
+  -- on each side into one.
+  simp only [twistedChainComplexMap_id, ← twistedChainComplexCoefficientMap_comp]
   -- What remains is the naturality of the coefficient identification.
   have h := associatedLocalSystemSignIso_hom_naturality_of_fiberwise hι k hι' hφ
   rw [IsQuotientCoveringMap.associatedLocalSystemBaseChangeIso_hom] at h
