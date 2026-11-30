@@ -70,8 +70,11 @@ sums of the series are the solutions with the summed data and forcing, which sat
 with their own forcing
 (`TauCeti.integral_deriv_deriv_mul_inner_waveDuhamelSolution_of_integrableOn`), and both sides
 pass to the limit in mixed norm
-(`TauCeti.tendsto_integral_mul_inner_of_tendsto_waveDuhamelSolution`). That `U` attains the data
-`f` and `g` is not proved here.
+(`TauCeti.tendsto_integral_mul_inner_of_tendsto_waveDuhamelSolution`). Against `θ(t) ψ(x)` with `θ`
+vanishing with its derivative only at `T`, `U` satisfies the weak formulation of the Cauchy problem
+on `[0, T)`, with the data and forcing terms summed jointly over the blocks
+(`TauCeti.hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution`). That `U` attains
+the data `f` and `g` separately is not proved here.
 
 When the data are `L²` functions `f₀`, `g₀` and the forcing is a function `G₀ : ℝ → L²(E)`
 integrable on `[0, T]`, with blocks `Gⱼ(s) = Pⱼ G₀(s)`, any such sum agrees with Duhamel's formula
