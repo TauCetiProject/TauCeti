@@ -385,8 +385,7 @@ private theorem exists_pos_frequently_le_perimeter_ball_div
   · obtain ⟨a, ha, hfreq⟩ := exists_pos_frequently_ofReal_mul_measure_closedBall_le hx
     obtain ⟨C, hCpos, hC⟩ := exists_min_div_closedBall_rpow_le_mul_perimeter_div hn μ
     set q : ℝ := 1 - (finrank ℝ E : ℝ)⁻¹
-    have hq : 0 ≤ q :=
-      sub_nonneg.2 (inv_le_one_of_one_le₀ (by exact_mod_cast (by omega : 1 ≤ finrank ℝ E)))
+    have hq : 0 ≤ q := (Real.one_sub_inv_natCast_pos hn).le
     refine ⟨a ^ q / C, by positivity,
       (hfreq.and_eventually (Ioo_mem_nhdsGT hε)).mono fun r ⟨⟨h₁, h₂⟩, hr0, hrε⟩ => ?_⟩
     have hiso := hC hr0 (hs.mono (Measure.restrict_mono ((ball_subset_ball hrε.le).trans hεU)

@@ -52,9 +52,8 @@ regular measure `μ` satisfies `μ (closedBall x r) / (ω_k r ^ k) → 0` for `�
 and a null-measurable set `A` with outer regular restriction `μHE[k].restrict A` satisfies
 `μHE[k] (A ∩ closedBall x r) / (ω_k r ^ k) → 0` for `μHE[k]`-almost every `x ∉ A`
 (`TauCeti.ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div_of_outerRegular`), in
-particular when `μHE[k] A < ∞` (`TauCeti.ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div`)
-or when the space is proper and `μHE[k].restrict A` is locally finite
-(`TauCeti.ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div_of_isLocallyFiniteMeasure`).
+particular when `μHE[k] A < ∞`
+(`TauCeti.ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div`).
 
 On a nonempty affine subspace `s` of a Euclidean affine space, volume on the direction of `s`,
 transported to `s` by adding a base point, is the Euclidean Hausdorff measure of the dimension
@@ -438,16 +437,6 @@ theorem ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div (k : ℕ) {A :
       volume (closedBall (0 : EuclideanSpace ℝ (Fin k)) r)) (𝓝[>] 0) (𝓝 0) :=
   have : IsFiniteMeasure (μHE[k].restrict A) :=
     ⟨by rw [Measure.restrict_apply_univ]; exact hAfin.lt_top⟩
-  ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div_of_outerRegular k hA
-
-/-- **Zero density outside a locally finite set**, Euclidean normalization. In a proper
-metric space, local finiteness of the restricted Hausdorff measure suffices; the set may
-have infinite total measure. -/
-theorem ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div_of_isLocallyFiniteMeasure
-    [ProperSpace X] (k : ℕ) {A : Set X} (hA : NullMeasurableSet A μHE[k])
-    [IsLocallyFiniteMeasure (μHE[k].restrict A)] :
-    ∀ᵐ x ∂μHE[k], x ∉ A → Tendsto (fun r ↦ μHE[k] (A ∩ closedBall x r) /
-      volume (closedBall (0 : EuclideanSpace ℝ (Fin k)) r)) (𝓝[>] 0) (𝓝 0) :=
   ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div_of_outerRegular k hA
 
 end TauCeti

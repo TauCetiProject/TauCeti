@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.BoundedVariation.Perimeter
 import TauCeti.Analysis.BoundedVariation.Poincare
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Basic.Real.ConjExponents
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -60,11 +61,6 @@ open scoped ENNReal NNReal Topology
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private lemma one_sub_inv_finrank_pos (hn : 2 ≤ finrank ℝ E) :
-    0 < 1 - (finrank ℝ E : ℝ)⁻¹ :=
-  sub_pos.2 (inv_lt_one_of_one_lt₀ (by exact_mod_cast hn))
-
 /-- On the part `t ∩ B` of a ball `B ⊆ Ω` where the indicator of `s` takes a value `b` at distance
 at least `1/2` from its mean over `B`, the localized Poincaré–Wirtinger inequality gives
 `μ(t ∩ B) ^ (1 - 1/n) ≤ 2 ^ (n + 1) ω ^ (-1/n) P(s; Ω)`. -/
@@ -116,7 +112,7 @@ theorem min_measure_inter_measure_sdiff_rpow_le_perimeter (hn : 2 ≤ finrank �
     min (μ (s ∩ ball c r)) (μ (ball c r \ s)) ^ (1 - (finrank ℝ E : ℝ)⁻¹) ≤
       ENNReal.ofReal (2 ^ (finrank ℝ E + 1) / μ.real (ball 0 1) ^ (finrank ℝ E : ℝ)⁻¹) *
         perimeter μ Ω s := by
-  have hexp : 0 < 1 - (finrank ℝ E : ℝ)⁻¹ := one_sub_inv_finrank_pos hn
+  have hexp : 0 < 1 - (finrank ℝ E : ℝ)⁻¹ := Real.one_sub_inv_natCast_pos hn
   rcases le_or_gt r 0 with hr | hr
   · simp [ball_eq_empty.2 hr, ENNReal.zero_rpow_of_pos hexp]
   -- The indicator deviates from its mean `a` over the ball by at least `1/2` on `s ∩ B` or on
@@ -165,7 +161,7 @@ theorem exists_min_div_closedBall_rpow_le_mul_perimeter_div (hn : 2 ≤ finrank 
     fun {s x r} hr hs => ?_⟩
   set n := finrank ℝ E with hn_eq
   set q : ℝ := 1 - (n : ℝ)⁻¹
-  have hq : 0 < q := one_sub_inv_finrank_pos hn
+  have hq : 0 < q := Real.one_sub_inv_natCast_pos hn
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (zero_lt_two.trans_le hn)
   have hmin : min (μ (s ∩ closedBall x r)) (μ (closedBall x r \ s)) ^ q ≤
       ENNReal.ofReal (2 ^ (n + 1) / μ.real (ball 0 1) ^ (n : ℝ)⁻¹) *

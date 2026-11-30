@@ -67,7 +67,7 @@ theorem ae_regular_and_density_on_patch {V : Type*} [NormedAddCommGroup V] [Inne
   have hbadT : volume {u ∈ B | ¬ Tendsto (fun r => μHE[k] ((E \ f '' B) ∩ closedBall (f u) r) /
     ω[k](r)) (𝓝[>] 0) (𝓝 0)} = 0 := hvol0 (sep_subset _ _) <| measure_mono_null
       (by rintro _ ⟨u, ⟨huB, hnot⟩, rfl⟩ h; exact hnot (h fun hm => hm.2 (mem_image_of_mem f huB)))
-    (ae_iff.mp (ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div_of_isLocallyFiniteMeasure
+    (ae_iff.mp (ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div_of_outerRegular
       k (hEm.diff hTm.nullMeasurableSet)))
   have hS_vol : volume ({u | ¬ Tendsto (fun r => volume (B ∩ closedBall u r) /
     volume (closedBall u r)) (𝓝[>] 0) (𝓝 1)} ∩ B) = 0 := nonpos_iff_eq_zero.mp <|
