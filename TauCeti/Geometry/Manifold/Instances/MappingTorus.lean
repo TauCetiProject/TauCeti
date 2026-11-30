@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Flow
+public import TauCeti.Dynamics.Flow.Diffeomorph
 public import TauCeti.Geometry.Diffeomorphism.Action
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
 public import TauCeti.Geometry.Manifold.Quotient.Descent
@@ -596,31 +597,30 @@ theorem contMDiff_uncurry_flow :
 
 /-- Each time-`s` map of the suspension flow is `C^n`. -/
 theorem contMDiff_flow (s : ℝ) : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) n (flow φ s) :=
-  (contMDiff_uncurry_flow φ).comp (contMDiff_const.prodMk contMDiff_id)
+  (contMDiff_uncurry_flow φ).curry_right
 
 /-- The time-`s` map of the suspension flow, as a `C^n` diffeomorphism of the mapping torus with
 inverse the time-`(-s)` map. -/
 def flowDiffeomorph (s : ℝ) :
-    SmoothMappingTorus φ ≃ₘ^n⟮𝓘(ℝ).prod I, 𝓘(ℝ).prod I⟯ SmoothMappingTorus φ where
-  toEquiv := ((flow φ).toHomeomorph s).toEquiv
-  contMDiff_toFun := contMDiff_flow φ s
-  contMDiff_invFun := contMDiff_flow φ (-s)
+    SmoothMappingTorus φ ≃ₘ^n⟮𝓘(ℝ).prod I, 𝓘(ℝ).prod I⟯ SmoothMappingTorus φ :=
+  (flow φ).toDiffeomorph (contMDiff_flow φ) s
 
 /-- The diffeomorphism `flowDiffeomorph φ s` is the time-`s` map of the suspension flow. -/
 @[simp]
-theorem coe_flowDiffeomorph (s : ℝ) : ⇑(flowDiffeomorph φ s) = flow φ s := (rfl)
+theorem coe_flowDiffeomorph (s : ℝ) : ⇑(flowDiffeomorph φ s) = flow φ s :=
+  Flow.coe_toDiffeomorph _ s
 
 /-- The inverse of the time-`s` map of the suspension flow is its time-`(-s)` map. -/
 @[simp]
 theorem flowDiffeomorph_symm (s : ℝ) : (flowDiffeomorph φ s).symm = flowDiffeomorph φ (-s) :=
-  Diffeomorph.ext fun _ ↦ (rfl)
+  Flow.toDiffeomorph_symm _ s
 
 /-- Composing the time-`s` and time-`r` maps of the suspension flow gives its time-`(r + s)`
 map. -/
 @[simp]
 theorem flowDiffeomorph_trans (s r : ℝ) :
     (flowDiffeomorph φ s).trans (flowDiffeomorph φ r) = flowDiffeomorph φ (r + s) :=
-  Diffeomorph.ext fun z ↦ ((flow φ).map_add r s z).symm
+  Flow.toDiffeomorph_trans _ r s
 
 end Manifold
 

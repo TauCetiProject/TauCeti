@@ -74,7 +74,9 @@ theorem inv_norm_sq_diracHermiteBiehler_sub_eq_integral
     apply hac.comp_of_contDiffAt (φ := fun w ↦ (‖w‖ ^ 2)⁻¹)
     rintro _ ⟨r, hr, rfl⟩
     have hr₀ := (hsub hr : r ∈ uIcc 0 (max s t))
-    have hne := diracHermiteBiehler_ne_zero hq (uIcc_of_le hmax ▸ hr₀).1 (z := x) (by simp)
+    have hne := diracHermiteBiehler_ne_zero
+      (hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc)
+      (uIcc_of_le hmax ▸ hr₀).1 (z := x) (by simp)
     have hC : ContDiff ℝ 1 (fun w : ℂ ↦ ‖w‖ ^ 2) := contDiff_norm_sq ℝ
     exact hC.contDiffAt.inv (pow_ne_zero 2 (norm_ne_zero_iff.mpr hne))
   symm
@@ -84,7 +86,9 @@ theorem inv_norm_sq_diracHermiteBiehler_sub_eq_integral
   rw [uIoc] at hrI
   have hr' : r ∈ Ioo 0 (max s t) := ⟨hmin.trans_lt hrI.1, hrI.2.lt_of_ne hrt⟩
   exact hasDerivAt_inv_norm_sq_of_dirac
-    (diracHermiteBiehler_ne_zero hq hr'.1.le (by simp)) (hr hr')
+    (diracHermiteBiehler_ne_zero
+      (hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc) hr'.1.le (by simp))
+    (hr hr')
 
 /-- For the Dirichlet Hermite–Biehler function `E~ = diracHermiteBiehlerDirichlet q` and a real
 spectral parameter `x`, the change in `|E~(·, x)|⁻²` between times `s` and `t` is the oriented

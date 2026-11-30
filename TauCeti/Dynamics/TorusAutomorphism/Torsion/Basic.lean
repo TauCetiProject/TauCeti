@@ -69,7 +69,8 @@ distribution over `T`. For Arnold's cat map, `det (1 - A) = -1` and `T` is trivi
 ## Main results
 
 * `Matrix.torsionLabel_coe_pi`: `τₙ [t] = [v]` when `(1 - Aⁿ) t = p v`.
-* `Matrix.torsionLabel_smulVecHom`: the label is constant along orbits.
+* `Matrix.torsionLabel_smulVecHom`, `Matrix.torsionLabel_iterate_smulVecHom`: the label is
+  constant along orbits.
 * `Matrix.torsionLabel_mul`: the label at period `k n` is `k` times the label at period `n`.
 * `Matrix.torsionLabel_surjective`: every torsion class is a label.
 * `Matrix.natCard_ker_torsionLabel`: the label `0` is carried by `|det (1 + A + ⋯ + Aⁿ⁻¹)|`
@@ -165,6 +166,20 @@ theorem torsionLabel_smulVecHom (A : Matrix ι ι ℤ) (n : ℕ) (hn : (1 - A ^ 
   simp only [smulVecHom_coe_pi A p t]
   rw [torsionLabel_coe_pi A n hn hp hAv, torsionLabel_coe_pi A n hn hp hv,
     mk_mulVec_quotient_range_one_sub]
+
+/-- **Torsion labels are constant along whole orbits.** The point `Aʲ y` has the same torsion
+label as the point `y` of period `n`. -/
+theorem torsionLabel_iterate_smulVecHom (A : Matrix ι ι ℤ) (n : ℕ) (hn : (1 - A ^ n).det ≠ 0)
+    (hp : p ≠ 0) (j : ℕ) {y : ι → AddCircle p}
+    (hy : y ∈ ((1 - A ^ n).smulVecHom (AddCircle p) : (ι → AddCircle p) →+ (ι → AddCircle p)).ker)
+    (hy' : (A.smulVecHom (AddCircle p))^[j] y ∈
+      ((1 - A ^ n).smulVecHom (AddCircle p) : (ι → AddCircle p) →+ (ι → AddCircle p)).ker) :
+    torsionLabel p A n hn hp ⟨_, hy'⟩ = torsionLabel p A n hn hp ⟨y, hy⟩ := by
+  induction j generalizing y with
+  | zero => rfl
+  | succ j ih =>
+    rw [← torsionLabel_smulVecHom A n hn hp ⟨y, hy⟩]
+    exact ih (smulVecHom_mem_ker_one_sub_pow A n hy) hy'
 
 /-- **Covers multiply torsion labels.** The torsion label of a point of period `n`, regarded as a
 point of period `n k`, is `k` times its torsion label at period `n`. Here `det (1 - Aⁿ) ≠ 0`

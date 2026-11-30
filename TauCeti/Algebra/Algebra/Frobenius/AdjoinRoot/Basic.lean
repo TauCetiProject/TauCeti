@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.Algebra.Algebra.Frobenius.Basic
+public import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # `R[X]/(g)` is a symmetric Frobenius algebra
@@ -63,6 +65,36 @@ theorem _root_.AdjoinRoot.lastCoeff_mk (hg : g.Monic) (p : R[X]) :
     AdjoinRoot.lastCoeff hg (AdjoinRoot.mk g p) = (p %ₘ g).coeff (g.natDegree - 1) := by
   simp [AdjoinRoot.lastCoeff]
 
+/-- The last-coefficient trace commutes with every coefficient homomorphism.
+No injectivity or flatness hypothesis is needed. -/
+@[simp] theorem _root_.AdjoinRoot.lastCoeff_map {S : Type*} [CommRing S] (f : R →+* S)
+    (hg : g.Monic) (a : AdjoinRoot g) :
+    AdjoinRoot.lastCoeff (hg.map f) (AdjoinRoot.map f g (g.map f) dvd_rfl a) =
+      f (AdjoinRoot.lastCoeff hg a) := by
+  nontriviality S
+  obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective a
+  rw [AdjoinRoot.map_mk, AdjoinRoot.lastCoeff_mk, AdjoinRoot.lastCoeff_mk, hg.natDegree_map f,
+    ← Polynomial.map_modByMonic f hg, Polynomial.coeff_map]
+
+open scoped TensorProduct
+
+/-- Under the canonical base-change equivalence for polynomial quotients, the
+coefficient-extraction functional is the scalar extension of the original one. -/
+theorem _root_.AdjoinRoot.lastCoeff_comp_algebraTensorAlgEquiv (S : Type*)
+    [CommRing S] [Algebra R S] (hg : g.Monic) :
+    (AdjoinRoot.lastCoeff (hg.map (algebraMap R S))).comp
+        (AdjoinRoot.algebraTensorAlgEquiv S g).toLinearMap =
+      Module.Dual.baseChange S (AdjoinRoot.lastCoeff hg) := by
+  apply TensorProduct.AlgebraTensorModule.ext
+  intro s a
+  obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective a
+  have hp := AdjoinRoot.lastCoeff_map (algebraMap R S) hg (AdjoinRoot.mk g p)
+  simp only [AdjoinRoot.map_mk, AdjoinRoot.lastCoeff_mk] at hp
+  simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply]
+  rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul,
+    AdjoinRoot.algebraTensorAlgEquiv_one_tmul_mk, map_smul, AdjoinRoot.lastCoeff_mk, hp]
+  simp [Algebra.smul_def, mul_comm]
+
 /-- On the basis vectors `x ^ i` with `i < d`, `AdjoinRoot.lastCoeff` is `1` at `x ^ (d - 1)`
 and `0` elsewhere. -/
 @[simp]
@@ -95,7 +127,7 @@ private theorem eq_zero_of_forall_lastCoeff_mul (hg : g.Monic) {a : AdjoinRoot g
   obtain ⟨q, rfl⟩ := AdjoinRoot.mk_surjective a
   -- Replace `q` by its remainder `p`, whose degree is less than that of `g`.
   have hq : AdjoinRoot.mk g (q %ₘ g) = AdjoinRoot.mk g q := by
-    simpa using AdjoinRoot.mk_leftInverse hg (AdjoinRoot.mk g q)
+    simp
   rw [← hq] at h ⊢
   set p := q %ₘ g
   -- If `p ≠ 0` has degree `e < d`, pairing it with `x ^ k`, `k = d - 1 - e`, gives its leading
