@@ -31,7 +31,7 @@ stability theorem (P. D. Lax,
 
 ## Main declarations
 
-* `Matrix.PosSemidef.sum_mulVec_dotProduct_self_le`: the positive-weights inequality.
+* `TauCeti.star_sum_mulVec_dotProduct_self_le`: the positive-weights inequality.
 * `Matrix.posSemidef_vecMulVec_self`: the outer product `vecMulVec a a` over a ring with trivial
   star.
 * `TauCeti.posSemidef_const_one` and `TauCeti.posSemidef_const_of_nonneg`: constant matrices.
@@ -355,26 +355,39 @@ theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA
   rw [sub_mulVec, dotProduct_sub, hx, dotProduct_zero, zero_sub, neg_nonneg] at h
   exact hA.dotProduct_mulVec_zero_iff.1 (le_antisymm h (hA.dotProduct_mulVec_nonneg x))
 
-/-- For positive semidefinite matrix weights summing to the identity, the dot-product square
-of the weighted sum is bounded by the sum of the weighted quadratic forms. -/
-theorem sum_mulVec_dotProduct_self_le {I d A : Type*} [Fintype I] [Fintype d] [DecidableEq d]
-    [CommRing A] [PartialOrder A] [AddLeftMono A] [StarRing A] [TrivialStar A]
-    (W : I → Matrix d d A) (hW : ∀ i, (W i).PosSemidef) (hsum : ∑ i, W i = 1)
-    (v : I → d → A) :
-    (∑ i, W i *ᵥ v i) ⬝ᵥ (∑ i, W i *ᵥ v i) ≤ ∑ i, v i ⬝ᵥ (W i *ᵥ v i) := by
-  let m := ∑ i, W i *ᵥ v i
-  have hswap (i : I) : v i ⬝ᵥ (W i *ᵥ m) = m ⬝ᵥ (W i *ᵥ v i) := by
-    simpa only [(hW i).isHermitian.isSymm.eq] using dotProduct_transpose_mulVec (W i) (v i) m
-  have hmean : ∑ i, m ⬝ᵥ (W i *ᵥ v i) = m ⬝ᵥ m := (dotProduct_sum _ _ _).symm
-  have hmass : ∑ i, m ⬝ᵥ (W i *ᵥ m) = m ⬝ᵥ m := by
-    rw [← dotProduct_sum, ← sum_mulVec, hsum, one_mulVec]
-  change m ⬝ᵥ m ≤ _
-  apply sub_nonneg.mp
-  calc
-    0 ≤ ∑ i, (v i - m) ⬝ᵥ (W i *ᵥ (v i - m)) :=
-      Finset.sum_nonneg fun i _ ↦ by simpa using (hW i).dotProduct_mulVec_nonneg (v i - m)
-    _ = _ := by
-      simp only [mulVec_sub, sub_dotProduct, dotProduct_sub, hswap, Finset.sum_sub_distrib,
-        hmean, hmass, sub_self, sub_zero]
-
 end Matrix.PosSemidef
+
+namespace TauCeti
+
+/-- The Hermitian square of a finite sum with positive semidefinite matrix weights
+summing to the identity is at most the sum of the weighted quadratic forms. -/
+theorem star_sum_mulVec_dotProduct_self_le {I d R : Type*} [Fintype d] [DecidableEq d]
+    [Ring R] [PartialOrder R] [AddLeftMono R] [StarRing R]
+    (s : Finset I) (W : I → Matrix d d R) (hW : ∀ i ∈ s, (W i).PosSemidef)
+    (hsum : ∑ i ∈ s, W i = 1) (v : I → d → R) :
+    star (∑ i ∈ s, W i *ᵥ v i) ⬝ᵥ (∑ i ∈ s, W i *ᵥ v i) ≤
+      ∑ i ∈ s, star (v i) ⬝ᵥ (W i *ᵥ v i) := by
+  let m := ∑ i ∈ s, W i *ᵥ v i
+  have hmean : ∑ i ∈ s, star m ⬝ᵥ (W i *ᵥ v i) = star m ⬝ᵥ m :=
+    (dotProduct_sum _ _ _).symm
+  have hmean' : ∑ i ∈ s, star (v i) ⬝ᵥ (W i *ᵥ m) = star m ⬝ᵥ m := by
+    calc
+      _ = star (∑ i ∈ s, star m ⬝ᵥ (W i *ᵥ v i)) := by
+        rw [star_sum]
+        exact Finset.sum_congr rfl fun i hi ↦
+          ((hW i hi).isHermitian.star_dotProduct_mulVec_comm m (v i)).symm
+      _ = _ := by
+        rw [hmean]
+        simpa only [one_mulVec] using
+          (isHermitian_one (n := d) (α := R)).star_dotProduct_mulVec_comm m m
+  have hmass : ∑ i ∈ s, star m ⬝ᵥ (W i *ᵥ m) = star m ⬝ᵥ m := by
+    rw [← dotProduct_sum, ← sum_mulVec, hsum, one_mulVec]
+  have hnonneg : 0 ≤ ∑ i ∈ s, star (v i - m) ⬝ᵥ (W i *ᵥ (v i - m)) :=
+    Finset.sum_nonneg fun i hi ↦ (hW i hi).dotProduct_mulVec_nonneg (v i - m)
+  rw [show (∑ i ∈ s, star (v i - m) ⬝ᵥ (W i *ᵥ (v i - m))) =
+      (∑ i ∈ s, star (v i) ⬝ᵥ (W i *ᵥ v i)) - star m ⬝ᵥ m by
+    simp only [star_sub, mulVec_sub, sub_dotProduct, dotProduct_sub, Finset.sum_sub_distrib,
+      hmean, hmean', hmass, sub_self, sub_zero]] at hnonneg
+  exact sub_nonneg.mp hnonneg
+
+end TauCeti
