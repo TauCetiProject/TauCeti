@@ -8,11 +8,13 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.DenseRange
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.Estimate
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
+import TauCeti.Analysis.Sobolev.Cylinder.LpEstimate
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.DeterminantLine
+import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 
 /-!
-# The stationary cylinder operator on `W^{1,2}` and its invertibility
+# The stationary cylinder operator on `W^{1,2}` and `W^{1,p}`, and its invertibility
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space, `J_t` a continuous loop of
 `ω`-compatible complex structures and `S_t` a continuous loop of infinitesimally symplectic maps,
@@ -28,7 +30,7 @@ Floer theory regular and what gluing at an orbit is built on.
 This file realizes `D` on the Sobolev space `W^{1,2}(ℝ × S¹, V)` (`TauCeti.CylinderSobolev.H1`).
 At a nondegenerate orbit, `det (1 - Ψ(1)) ≠ 0` for the return map `Ψ(1)` of `ζ' = S_t ζ`, it
 proves that `D` is bounded below, and that in a unitary frame (`J_t = i`) it is an isomorphism onto
-`L²(ℝ × S¹, V)`.
+`L²(ℝ × S¹, V)` and is bounded below on `W^{1,p}(ℝ × S¹, V)` for every `2 < p < ∞`.
 
 * `TauCeti.Floer.stationaryJetCoeff` is the coefficient field of `D` on jets,
   `(v, v_s, v_t) ↦ v_s + J_t (v_t - S_t v)`, so that on the jet of a section it gives `D ξ`
@@ -55,6 +57,14 @@ proves that `D` is bounded below, and that in a unitary frame (`J_t = i`) it is 
   the loop operator `ζ ↦ ζ' - S_t ζ`
   (`TauCeti.CircleSobolev.isInvertible_loopOperator_iff_det_ne_zero`,
   `TauCeti.CircleSobolev.isInvertible_loopOperator_iff`).
+* **Bounded below on `W^{1,p}`.** In a unitary frame the bound from below on `W^{1,2}` carries
+  over to the realization of `D` on `W^{1,p}(ℝ × S¹, F)` for every `2 < p < ∞`
+  (`TauCeti.Floer.exists_forall_norm_le_mul_norm_jetOperator_stationaryJetCoeff_comp_subtypeL`),
+  by the transfer theorem from `W^{1,2}` to `W^{1,p}` bounds
+  (`TauCeti.CylinderSobolev.exists_forall_norm_le_mul_norm_jetOperator_comp_subtypeL_of_two_lt`),
+  which rests on the interior Calderón–Zygmund estimate
+  (`TauCeti.exists_eLpNorm_le_of_hasWeakConjWirtingerDerivOn`).
+  The nonlinear Floer section is formed on `W^{1,p}` with `p > 2`.
 * **The stationary cylinder of Floer theory.** At the stationary cylinder `u(s, t) = x(t)` over an
   orbit `x` of a Hamiltonian `H`, the coefficient field of the linearized Floer operator is
   `TauCeti.Floer.stationaryJetCoeff` with `S_t = dX_{H_t}(x(t))`
@@ -448,6 +458,60 @@ theorem stationarySobolevEquiv_symm_stationarySobolevOperator_apply
         (stationarySobolevOperator (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
           (fun t : ℝ ↦ S t) ξ) = ξ :=
   ContinuousLinearEquiv.ofBijective_symm_apply_apply _ _ _ ξ
+
+/-- **The stationary cylinder operator on `W^{1,p}` in a unitary frame.** Let `F` be a
+finite-dimensional complex inner product space, with `J_t = i`, and let `S` be a continuous loop of
+real-linear maps of `F`, infinitesimally symplectic for `Im ⟪·, ·⟫`, with `det (1 - Ψ(1)) ≠ 0` for
+the return map `Ψ(1)` of `ζ' = S_t ζ`. Then for every `2 < p < ∞` the realization of
+`D ξ = ∂s ξ + i (∂t ξ - S_t ξ)` on `W^{1,p}(ℝ × S¹, F)` is bounded below: `‖x‖ ≤ C ‖D x‖`.
+
+See also `TauCeti.Floer.exists_forall_norm_le_mul_norm_stationarySobolevOperator`, the same bound
+on `W^{1,2}`. -/
+theorem exists_forall_norm_le_mul_norm_jetOperator_stationaryJetCoeff_comp_subtypeL
+    {S : ℝ → F →L[ℝ] F} (hSc : Continuous S)
+    (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0)
+    (hdet : LinearMap.det ((1 - dysonSeriesLeft S 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) ≠ 0)
+    {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 2 < p) :
+    ∃ C : ℝ≥0, ∀ x : W1p F p, ‖x‖ ≤ C * ‖(jetOperator p stripMeasure
+      (stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) S)).comp
+        (W1p F p).subtypeL x‖ := by
+  let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
+  set J₀ := AlmostComplexStructure.ofComplexModule F
+  have hJc : Continuous fun _ : ℝ ↦ J₀.toLinearMap.toContinuousLinearMap := continuous_const
+  obtain ⟨K₀, hK₀⟩ := exists_forall_norm_le_mul_norm_stationarySobolevOperator
+    (ω := imInnerSymplecticForm F) (fun _ ↦ imInnerSymplecticForm_compatible) hJc
+    (fun t v w ↦ by simpa using hS t v w) hSc hdet
+  -- The estimate from below on `W^{1,2}`, read on test sections.
+  have h2 : ∀ ξ ∈ testSection F, eLpNorm (jet ξ) 2 stripMeasure ≤
+      K₀ * eLpNorm (fun z ↦ stationaryJetCoeff (fun _ ↦ J₀) S z (jet ξ z)) 2 stripMeasure := by
+    intro ξ hξ
+    have h := hK₀ ⟨jetLp 2 (testSection F) ⟨ξ, hξ⟩, jetLp_mem_jetClosure _⟩
+    have he : eLpNorm (fun z ↦ stationaryJetCoeff (fun _ ↦ J₀) S z (jet ξ z)) 2 stripMeasure =
+        eLpNorm (stationarySobolevOperator (fun _ ↦ J₀) S
+          ⟨jetLp 2 (testSection F) ⟨ξ, hξ⟩, jetLp_mem_jetClosure _⟩) 2 stripMeasure := by
+      refine eLpNorm_congr_ae
+        ((stationarySobolevOperator_jetLp_ae_eq hJc hSc ⟨ξ, hξ⟩).trans ?_).symm
+      exact Filter.Eventually.of_forall fun z ↦ (stationaryJetCoeff_jet _ _ ξ z).symm
+    rw [← Submodule.norm_coe, StripSobolev.norm_jetLp, Lp.norm_def, ← he] at h
+    have hfin :
+        eLpNorm (fun z ↦ stationaryJetCoeff (fun _ ↦ J₀) S z (jet ξ z)) 2 stripMeasure ≠ ∞ :=
+      he ▸ Lp.eLpNorm_ne_top _
+    rw [← ENNReal.toReal_le_toReal (memLp_jet hξ 2).eLpNorm_ne_top
+      (ENNReal.mul_ne_top ENNReal.coe_ne_top hfin), ENNReal.toReal_mul, ENNReal.coe_toReal]
+    exact h
+  -- The bound on the zeroth-order term `-i S_t` over the strip.
+  obtain ⟨K, hK⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (0 : ℝ) 1)
+    hSc.continuousOn
+  refine CylinderSobolev.exists_forall_norm_le_mul_norm_jetOperator_comp_subtypeL_of_two_lt
+    (B := fun z ↦ -(J₀.toLinearMap.toContinuousLinearMap.comp (S z.2))) (K := K.toNNReal)
+    (continuous_stationaryJetCoeff hJc hSc) (fun z v ↦ ?_) (fun z hz ↦ ?_) h2 hp
+  · simp [stationaryJetCoeff_apply, J₀, AlmostComplexStructure.ofComplexModule_apply,
+      sub_eq_add_neg, add_assoc]
+  · rw [norm_neg]
+    refine (opNorm_comp_le _ _).trans ?_
+    refine (mul_le_of_le_one_left (norm_nonneg _) (opNorm_le_bound _ zero_le_one fun v ↦ ?_)).trans
+      ((hK z.2 hz.2).trans (Real.le_coe_toNNReal K))
+    simp [J₀, AlmostComplexStructure.ofComplexModule_apply, norm_smul]
 
 end Unitary
 

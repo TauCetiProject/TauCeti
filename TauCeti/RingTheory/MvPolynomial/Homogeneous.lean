@@ -342,6 +342,18 @@ section CommSemiring
 
 variable [CommSemiring R]
 
+/-- A product of variables indexed by a finite type is homogeneous of degree the number of
+factors. -/
+theorem isHomogeneous_prod_X {ι : Type*} [Fintype ι] (c : ι → σ) :
+    (∏ i, X (c i) : MvPolynomial σ R).IsHomogeneous (Fintype.card ι) := by
+  simpa using IsHomogeneous.prod Finset.univ (fun i ↦ (X (c i) : MvPolynomial σ R)) (fun _ ↦ 1)
+    fun i _ ↦ isHomogeneous_X R (c i)
+
+/-- A product of `d` variables is homogeneous of degree `d`. -/
+theorem isHomogeneous_prod_fin_X {d : ℕ} (c : Fin d → σ) :
+    (∏ i, X (c i) : MvPolynomial σ R).IsHomogeneous d := by
+  simpa using isHomogeneous_prod_X (R := R) c
+
 /-- Changing coefficients commutes with taking a homogeneous component. -/
 theorem map_homogeneousComponent {S : Type*} [CommSemiring S] (f : R →+* S)
     (n : ℕ) (p : MvPolynomial σ R) :
