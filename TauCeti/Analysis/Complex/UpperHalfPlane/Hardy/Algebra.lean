@@ -40,6 +40,7 @@ theorem upperHalfPlaneHardyNorm_add_le (hp : 1 ≤ p) :
     (eLpNorm_le_upperHalfPlaneHardyNorm p hy))
 
 /-- Multiplication by a complex constant scales the Hardy norm by its extended norm. -/
+@[simp]
 theorem upperHalfPlaneHardyNorm_const_mul (c : ℂ) :
     upperHalfPlaneHardyNorm p (fun z ↦ c * F z) = ‖c‖ₑ * upperHalfPlaneHardyNorm p F := by
   simp only [upperHalfPlaneHardyNorm_def, ENNReal.mul_iSup]

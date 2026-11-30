@@ -15,13 +15,13 @@ import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Algebra
 
 /-!
-# The de Branges space of a Hermite–Biehler function
+# The de Branges submodule and its Hardy norm
 
 The de Branges condition requires both quotients of an entire function and of its Schwarz
-reflection by the same Hermite–Biehler function to belong to the upper half-plane Hardy
-space. The entire functions satisfying this condition form a complex submodule stable under
-Schwarz reflection. The Hardy norm of the first quotient controls evaluation in the upper
-half-plane.
+reflection by the same denominator to belong to the upper half-plane Hardy space. The entire
+functions satisfying this condition form a complex submodule stable under Schwarz reflection.
+The Hardy norm of the first quotient controls evaluation where the denominator is nonzero in
+the upper half-plane. Hermite–Biehler denominators have this nonvanishing property.
 
 ## References
 
@@ -70,12 +70,13 @@ theorem MemDeBranges.conj (hF : MemDeBranges E F) :
   simpa only [conj_conj] using hF.2.1
 
 /-- Schwarz reflection is an involution on de Branges functions. -/
+@[simp]
 theorem memDeBranges_conj_iff :
     MemDeBranges E (fun z ↦ conj (F (conj z))) ↔ MemDeBranges E F :=
   ⟨fun h ↦ by simpa only [conj_conj] using h.conj, MemDeBranges.conj⟩
 
-/-- The de Branges space as a complex submodule of the entire-function ambient space
-`ℂ → ℂ`. -/
+/-- The de Branges submodule of all functions `ℂ → ℂ`. Its members are entire
+and both normalized Hardy quotients lie in `H²` of the upper half-plane. -/
 def deBrangesSubmodule (E : ℂ → ℂ) : Submodule ℂ (ℂ → ℂ) where
   carrier := {F | MemDeBranges E F}
   zero_mem' := by
@@ -113,8 +114,8 @@ theorem deBrangesNorm_def :
 
 /-- Evaluation at an upper-half-plane point has a bound in terms of the de Branges norm.
 The denominator value rescales the Hardy evaluation bound. -/
-theorem MemDeBranges.norm_apply_sq_le (hF : MemDeBranges E F) (hE : IsHermiteBiehler E)
-    {z : ℂ} (hz : 0 < z.im) :
+theorem MemDeBranges.norm_apply_sq_le (hF : MemDeBranges E F)
+    {z : ℂ} (hE : E z ≠ 0) (hz : 0 < z.im) :
     ‖F z‖ ^ 2 ≤ ‖E z‖ ^ 2 * (2 * deBrangesNorm E F ^ 2 / (Real.pi * z.im)) := by
   have hb := hF.memUpperHalfPlaneHardy_div
   have hb' : MemUpperHalfPlaneHardy (ENNReal.ofReal (2 : ℝ)) (fun z ↦ F z / E z) := by
@@ -122,16 +123,17 @@ theorem MemDeBranges.norm_apply_sq_le (hF : MemDeBranges E F) (hE : IsHermiteBie
   have hh := MemUpperHalfPlaneHardy.rpow_norm_le (by norm_num : (0 : ℝ) < 2) hb' hz
   have h : ‖F z / E z‖ ^ 2 ≤ 2 * deBrangesNorm E F ^ 2 / (Real.pi * z.im) := by
     simpa only [deBrangesNorm_def, ENNReal.ofReal_ofNat, Real.rpow_ofNat] using hh
-  rw [norm_div, div_pow, div_le_iff₀ (pow_pos (norm_pos_iff.mpr (hE.ne_zero hz)) 2)] at h
+  rw [norm_div, div_pow, div_le_iff₀ (pow_pos (norm_pos_iff.mpr hE) 2)] at h
   simpa only [mul_comm] using h
 
 
 /-- The Hardy quotient norm vanishes on a de Branges function only if the function is zero. -/
 theorem MemDeBranges.eq_zero_of_deBrangesNorm_eq_zero (hF : MemDeBranges E F)
-    (hE : IsHermiteBiehler E) (hn : deBrangesNorm E F = 0) : F = 0 := by
+    (hE : ∀ z : ℂ, 0 < z.im → E z ≠ 0) (hn : deBrangesNorm E F = 0) : F = 0 := by
   have hvanish : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet, F z = 0 := by
     intro z hz
-    have hh := hF.norm_apply_sq_le hE (show 0 < z.im from hz)
+    have hpos : 0 < z.im := by simpa only [UpperHalfPlane.upperHalfPlaneSet, mem_ofPred_eq] using hz
+    have hh := hF.norm_apply_sq_le (hE z hpos) hpos
     rw [hn] at hh
     simpa using hh
   have han : AnalyticOnNhd ℂ F univ := Complex.analyticOnNhd_univ_iff_differentiable.mpr
@@ -149,12 +151,14 @@ theorem deBrangesNorm_zero (E : ℂ → ℂ) : deBrangesNorm E 0 = 0 := by
   have he : (fun z ↦ (0 : ℂ → ℂ) z / E z) = 0 := by ext z; simp
   rw [deBrangesNorm_def, he, upperHalfPlaneHardyNorm_zero, ENNReal.toReal_zero]
 
-/-- The de Branges norm is definite on the de Branges space. -/
+/-- The de Branges norm is definite when the denominator has no zero in the upper half-plane. -/
+@[simp]
 theorem MemDeBranges.deBrangesNorm_eq_zero_iff (hF : MemDeBranges E F)
-    (hE : IsHermiteBiehler E) : deBrangesNorm E F = 0 ↔ F = 0 :=
+    (hE : ∀ z : ℂ, 0 < z.im → E z ≠ 0) : deBrangesNorm E F = 0 ↔ F = 0 :=
   ⟨hF.eq_zero_of_deBrangesNorm_eq_zero hE, fun h ↦ h.symm ▸ deBrangesNorm_zero E⟩
 
 /-- The de Branges norm scales by the modulus of a complex scalar. -/
+@[simp]
 theorem deBrangesNorm_smul (c : ℂ) :
     deBrangesNorm E (c • F) = ‖c‖ * deBrangesNorm E F := by
   simp only [deBrangesNorm_def, Pi.smul_apply, smul_eq_mul, mul_div_assoc,
