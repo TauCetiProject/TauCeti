@@ -215,12 +215,15 @@ variable [PreconnectedSpace P] [DiscreteTopology π.ker]
   (hΨ : ∀ p : K × P, Ψ p = p.1 * Ψ (1, p.2)) (hε : ∀ X, π (ε X) = Ψ (1, X))
   (hπ : Continuous π) (hεc : Continuous ε) {x₀ : P} (hx₀ : ε x₀ = 1)
 
-include hΨ hε hπ hεc in
+include hΨ hε hεc in
 /-- **Rigidity over a Cartan decomposition.** A continuous map `f : G → G` with values in the
 discrete kernel of `π` which is trivial on `π⁻¹(K)` is trivial. -/
 theorem eq_one_of_map_eq_one_of_forall_mem_comap {f : G → G} (hf : Continuous f)
     (hfπ : ∀ g, π (f g) = 1) (hfK : ∀ k ∈ K.comap π, f k = 1) (g : G) : f g = 1 := by
-  obtain ⟨⟨k, X⟩, rfl⟩ := (cartanLiftHomeomorph π Ψ ε hΨ hε hπ hεc).surjective g
+  obtain ⟨k, X, rfl⟩ : ∃ (k : K.comap π) (X : P), (k : G) * ε X = g :=
+    ⟨⟨g * (ε (Ψ.symm (π g)).2)⁻¹, by
+      rw [Subgroup.mem_comap, map_mul_inv_cartanLift hΨ hε]
+      exact (Ψ.symm (π g)).1.property⟩, _, inv_mul_cancel_right _ _⟩
   obtain ⟨⟨k₁, X₁⟩, h₁⟩ := Ψ.surjective 1
   have hX₁ : ε X₁ ∈ K.comap π := by
     rw [hΨ, mul_eq_one_iff_inv_eq] at h₁
@@ -231,14 +234,14 @@ theorem eq_one_of_map_eq_one_of_forall_mem_comap {f : G → G} (hf : Continuous 
   have hF : Continuous F := (hf.comp (continuous_const.mul hεc)).subtype_mk _
   have h := congrArg Subtype.val (hF.isConst_of_preconnectedSpace X X₁)
   simp only [F] at h
-  rw [cartanLiftHomeomorph_apply, h, hfK _ (mul_mem k.property hX₁)]
+  rw [h, hfK _ (mul_mem k.property hX₁)]
 
-include hΨ hε hπ hεc in
+include hΨ hε hεc in
 /-- **Uniqueness over a Cartan decomposition.** Two continuous maps `a b : G → G` which agree
 after `π` and agree on `π⁻¹(K)` are equal. -/
 theorem eq_of_map_eq_of_forall_mem_comap {a b : G → G} (ha : Continuous a) (hb : Continuous b)
     (hab : ∀ g, π (a g) = π (b g)) (hK : ∀ k ∈ K.comap π, a k = b k) : a = b :=
-  funext fun g ↦ mul_inv_eq_one.1 <| eq_one_of_map_eq_one_of_forall_mem_comap hΨ hε hπ hεc
+  funext fun g ↦ mul_inv_eq_one.1 <| eq_one_of_map_eq_one_of_forall_mem_comap hΨ hε hεc
     (f := fun g ↦ a g * (b g)⁻¹) (ha.mul hb.inv)
     (fun g ↦ by rw [map_mul, map_inv, hab, mul_inv_cancel])
     (fun k hk ↦ by rw [hK k hk, mul_inv_cancel]) g
@@ -259,7 +262,7 @@ include hΨ hε hπ hεc hx₀ hθ in
 private theorem cartanLiftInvolutionFun_cartanLiftInvolutionFun (g : G) :
     cartanLiftInvolutionFun π Ψ ε (cartanLiftInvolutionFun π Ψ ε g) = g := by
   have hc := continuous_cartanLiftInvolutionFun (Ψ := Ψ) hπ hεc
-  refine congrFun (eq_of_map_eq_of_forall_mem_comap hΨ hε hπ hεc (b := id) (hc.comp hc)
+  refine congrFun (eq_of_map_eq_of_forall_mem_comap hΨ hε hεc (b := id) (hc.comp hc)
     continuous_id (fun g ↦ ?_) (fun k hk ↦ ?_)) g
   · rw [Function.comp_apply, map_cartanLiftInvolutionFun hΨ hε θ hθ,
       map_cartanLiftInvolutionFun hΨ hε θ hθ, map_map_of_map_mul_eq_mul_inv hΨ θ hθ, id]
@@ -279,7 +282,7 @@ def cartanLiftInvolution : G ≃* G where
   right_inv := cartanLiftInvolutionFun_cartanLiftInvolutionFun hΨ hε hπ hεc hx₀ θ hθ
   map_mul' g h := by
     have hc := continuous_cartanLiftInvolutionFun (Ψ := Ψ) hπ hεc
-    refine congrFun (eq_of_map_eq_of_forall_mem_comap hΨ hε hπ hεc
+    refine congrFun (eq_of_map_eq_of_forall_mem_comap hΨ hε hεc
       (a := fun g ↦ cartanLiftInvolutionFun π Ψ ε (g * h))
       (b := fun g ↦ cartanLiftInvolutionFun π Ψ ε g * cartanLiftInvolutionFun π Ψ ε h)
       (hc.comp (continuous_id.mul continuous_const)) (hc.mul continuous_const) (fun g ↦ ?_)
@@ -337,7 +340,7 @@ theorem continuous_cartanLiftInvolution :
 theorem eq_cartanLiftInvolution {θ' : G →* G} (hθ'c : Continuous θ')
     (hθ'π : ∀ g, π (θ' g) = θ (π g)) (hθ'K : ∀ k ∈ K.comap π, θ' k = k) :
     θ' = (cartanLiftInvolution π Ψ ε hΨ hε hπ hεc hx₀ θ hθ).toMonoidHom :=
-  DFunLike.coe_injective <| (eq_of_map_eq_of_forall_mem_comap hΨ hε hπ hεc hθ'c
+  DFunLike.coe_injective <| (eq_of_map_eq_of_forall_mem_comap hΨ hε hεc hθ'c
     (continuous_cartanLiftInvolution hΨ hε hπ hεc hx₀ θ hθ)
     (fun g ↦ by rw [hθ'π, map_cartanLiftInvolution])
     (fun k hk ↦ by
