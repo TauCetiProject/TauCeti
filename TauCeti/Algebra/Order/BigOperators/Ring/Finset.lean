@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # Bounds on sums of squares, multiplicative-growth sums, simple poles, and signs of products
@@ -18,6 +21,11 @@ along a monotone prefix in a partially ordered ring, bounding the sum of their s
 the endpoint difference `t n - t 0` times a common upper bound.
 These bounds convert sums of squared partition increments into mesh bounds by telescoping.
 
+`Finset.sum_filter_one_le_le_sum_mul` is Markov's inequality for finite sums in a partially
+ordered, not necessarily associative semiring: for nonnegative `c` and `g` on `s`, the indices
+`i ∈ s` with `1 ≤ g i` have total weight `∑ c i` at most `∑ i ∈ s, c i * g i`. It bounds the cost
+of a threshold rounding.
+
 `Finset.prod_abs_eq_neg_one_pow_card_filter_neg_mul_prod` computes the sign of a finite product in
 a linearly ordered commutative ring: the product of the absolute values is the product times `-1`
 to the number of negative factors.
@@ -25,6 +33,12 @@ to the number of negative factors.
 `TauCeti.eq_zero_of_sum_mul_self_le`: in a linearly ordered ring, a sum of squares that is at most
 one of its terms has every other term zero, as all the other squares are nonnegative; this is how
 a vector of integers of norm `1` is seen to be `±` a basis vector.
+
+`TauCeti.mul_add_mul_sq_div_le` is the joint convexity of the quadratic-over-linear function
+`(x, u) ↦ x ^ 2 / u` on `u > 0` in a linearly ordered field: the two-term case of Sedrakyan's lemma
+`Finset.sq_sum_div_le_sum_sq_div`, with weights allowed to vanish. It shows that the square of an
+affine function divided by a positive concave function is convex, as in the concavity of Hessian
+quotients.
 
 `Finset.sum_div_sub_lt_sum_div_sub` is the strict monotonicity of a sum of simple poles
 `∑ i ∈ s, w i / (f i - t)` with nonnegative weights, not all zero, in `t` above every pole.
@@ -48,6 +62,18 @@ theorem sum_sq_le_sum_mul {ι R : Type*} [Semiring R] [PartialOrder R] [IsOrdere
   rw [sum_mul]
   exact sum_le_sum fun i hi ↦ by
     simpa only [pow_two] using mul_le_mul_of_nonneg_left (hδ i hi) (hf i hi)
+
+/-- Markov's inequality for finite sums. If `c` and `g` are nonnegative on `s`, then the indices
+`i ∈ s` with `1 ≤ g i` have total weight at most `∑ i ∈ s, c i * g i`. -/
+theorem sum_filter_one_le_le_sum_mul {ι R : Type*} [NonAssocSemiring R] [PartialOrder R]
+    [IsOrderedAddMonoid R] [PosMulMono R] (s : Finset ι) {c g : ι → R}
+    [DecidablePred fun i ↦ 1 ≤ g i]
+    (hc : ∀ i ∈ s, 0 ≤ c i) (hg : ∀ i ∈ s, 0 ≤ g i) :
+    ∑ i ∈ s with 1 ≤ g i, c i ≤ ∑ i ∈ s, c i * g i := by
+  refine (sum_le_sum fun i hi ↦ ?_).trans
+    (sum_le_sum_of_subset_of_nonneg (filter_subset _ s) fun i hi _ ↦ mul_nonneg (hc i hi) (hg i hi))
+  obtain ⟨his, hgi⟩ := mem_filter.mp hi
+  exact le_mul_of_one_le_right (hc i his) hgi
 
 /-- Along a monotone prefix, the sum of squared successive differences is at most the
 endpoint difference times any common upper bound on the successive differences. -/
@@ -121,5 +147,21 @@ theorem sub_one_mul_sum_Ico_add_le_of_mul_le {R : Type*} [NonAssocRing R] [Preor
       exact sub_le_sub_right (hstep k hk) (f k)
   rw [← mul_sum, sum_Ico_sub f hm] at hle
   exact (add_le_add_left hle (f M)).trans_eq (sub_add_cancel (f m) (f M))
+
+/-- **Joint convexity of `x ^ 2 / u`.** For nonnegative weights `a` and `b` and positive `u`
+and `v`, `(a x + b y) ^ 2 / (a u + b v) ≤ a (x ^ 2 / u) + b (y ^ 2 / v)`. For positive weights
+this is the two-term case of Sedrakyan's lemma `Finset.sq_sum_div_le_sum_sq_div`; the weights may
+also vanish. -/
+theorem mul_add_mul_sq_div_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {a b x y u v : K} (ha : 0 ≤ a) (hb : 0 ≤ b) (hu : 0 < u) (hv : 0 < v) :
+    (a * x + b * y) ^ 2 / (a * u + b * v) ≤ a * (x ^ 2 / u) + b * (y ^ 2 / v) := by
+  rcases (by positivity : 0 ≤ a * u + b * v).eq_or_lt with hden | hden
+  · rw [← hden, div_zero]
+    positivity
+  have he : a * (x ^ 2 / u) + b * (y ^ 2 / v) - (a * x + b * y) ^ 2 / (a * u + b * v) =
+      a * b * (x * v - y * u) ^ 2 / (u * v * (a * u + b * v)) := by
+    field_simp
+    ring
+  exact sub_nonneg.mp (he ▸ by positivity)
 
 end TauCeti

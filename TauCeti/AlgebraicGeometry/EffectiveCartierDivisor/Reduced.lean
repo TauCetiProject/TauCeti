@@ -37,9 +37,6 @@ universe u
 
 variable {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X]
 
-local instance nonemptyTopForSquarefreeGerm : Nonempty (⊤ : X.Opens) :=
-  ⟨⟨genericPoint X, trivial⟩⟩
-
 /-- If the orders of a nonzero global function at all codimension-one points are at most one,
 its germs in factorial local rings are squarefree. -/
 theorem squarefree_germ_of_forall_ord_le_one {f : Γ(X, ⊤)} (hf : f ≠ 0)
@@ -76,9 +73,6 @@ end TauCeti.AlgebraicGeometry.Scheme
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X : Scheme} [IsIntegral X] [IsLocallyNoetherian X]
-
-local instance nonemptyTopForReducedDivisor : Nonempty (⊤ : X.Opens) :=
-  ⟨⟨genericPoint X, trivial⟩⟩
 
 /-- The zero scheme of a nonzero global function on a locally factorial, locally Noetherian
 integral scheme is reduced exactly when every codimension-one order is at most one. -/
