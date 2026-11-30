@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 public import TauCeti.Topology.Homotopy.Affine
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -64,12 +65,8 @@ theorem exists_bilipschitz_chart_ball_inter_range (x : M) :
   obtain ⟨U₂, hU₂, hxU₂, h₂⟩ :=
     exists_open_edist_le_mul_edist_extChartAt_tangentSpace (I := I) x (r := 2) one_lt_two
   have hxsource : x ∈ c.source := mem_extChartAt_source x
-  have hpre : c.symm ⁻¹' (U₁ ∩ U₂) ∈ 𝓝 (c x) := by
-    apply (continuousAt_extChartAt_symm x).preimage_mem_nhds
-    rw [c.left_inv hxsource]
-    exact inter_mem (hU₁.mem_nhds hxU₁) (hU₂.mem_nhds hxU₂)
-  obtain ⟨r, hr, hsmall⟩ := Metric.mem_nhdsWithin_iff.1
-    (inter_mem (extChartAt_target_mem_nhdsWithin x) (mem_nhdsWithin_of_mem_nhds hpre))
+  obtain ⟨r, hr, hsmall⟩ := exists_ball_inter_range_subset_extChartAt (I := I)
+    (inter_mem (hU₁.mem_nhds hxU₁) (hU₂.mem_nhds hxU₂))
   let V := ball (c x) r ∩ range I
   let U : Opens M := ⟨c.source ∩ c ⁻¹' ball (c x) r,
     (continuousOn_extChartAt x).isOpen_inter_preimage (isOpen_extChartAt_source x)
@@ -82,7 +79,7 @@ theorem exists_bilipschitz_chart_ball_inter_range (x : M) :
       using z.property.1⟩
   have hU (y : U) : (y : M) ∈ U₁ ∩ U₂ := by
     have h := (hsmall (f y).property).2
-    simpa only [mem_preimage, f, c.left_inv y.property.1] using h
+    simpa only [mem_preimage, f, c, (extChartAt I x).left_inv y.property.1] using h
   have hf : LipschitzWith (2 * ‖A‖₊) f := fun y z ↦ by
     have h := h₁ y (hU y).1 z (hU z).1 A
     rw [hA, ← eDist_eq_eNorm_sub, edist_comm] at h
