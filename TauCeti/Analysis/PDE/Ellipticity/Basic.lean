@@ -91,6 +91,8 @@ constants are parameters, not hidden existential data.
 * `Matrix.abs_contraction_le_mul_norm_matrixBilinearForm_mul_norm`: the contraction
   `∑ᵢⱼ Mᵢⱼ ⟪H eᵢ, eⱼ⟫` is at most `n ‖M‖ ‖H‖`, with `‖M‖` the operator norm of the attached
   bilinear form.
+* `Matrix.abs_contraction_sub_contraction_le_mul_norm_matrixBilinearForm_sub_mul_norm`: freezing
+  the coefficients `M` at `A` changes the contraction by at most `n ‖M - A‖ ‖H‖`.
 * `TauCeti.PDE.matrixBilinearForm_opNorm_le_of_upper_bound`: a pointwise bilinear upper
   bound controls the operator norm of the attached matrix bilinear form.
 * `TauCeti.PDE.norm_matrixBilinearForm_le_sum_abs`: the operator norm of the attached bilinear
@@ -881,6 +883,13 @@ lemma opNorm_matrixBilinearForm_le (h : UniformlyEllipticOn Ω a lam Lam) {x : X
     ‖matrixBilinearForm (a x)‖ ≤ Lam :=
   matrixBilinearForm_opNorm_le_of_upper_bound (a x) h.upper_nonneg (h.upper_bound hx)
 
+/-- A matrix whose form is within `δ` of a uniformly elliptic one has form norm at most `Λ + δ`. -/
+lemma opNorm_matrixBilinearForm_le_add (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω)
+    {M : Matrix n n ℝ} {δ : ℝ} (hM : ‖matrixBilinearForm M - matrixBilinearForm (a x)‖ ≤ δ) :
+    ‖matrixBilinearForm M‖ ≤ Lam + δ :=
+  (norm_le_insert' _ (matrixBilinearForm (a x))).trans
+    (add_le_add (h.opNorm_matrixBilinearForm_le hx) hM)
+
 /-- At every point of the domain, the quadratic form is bounded above by `Λ‖ξ‖²`. -/
 @[grind =>]
 lemma toQuadraticForm'_le (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω)
@@ -1431,6 +1440,20 @@ theorem _root_.Matrix.abs_contraction_le_mul_norm_matrixBilinearForm_mul_norm {m
         simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         ring
 
+/-- **Freezing the coefficients of a contraction.** Replacing `M` by `A` changes the contraction
+`∑ᵢⱼ Mᵢⱼ ⟪H eᵢ, eⱼ⟫` by at most `m ‖M - A‖ ‖H‖`, where `‖M - A‖` is the operator norm of the
+difference of the bilinear forms. -/
+theorem _root_.Matrix.abs_contraction_sub_contraction_le_mul_norm_matrixBilinearForm_sub_mul_norm
+    {m : ℕ} (A M : Matrix (Fin m) (Fin m) ℝ)
+    (H : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin m)) :
+    |Matrix.contraction A H - Matrix.contraction M H| ≤
+      m * ‖matrixBilinearForm M - matrixBilinearForm A‖ * ‖H‖ := by
+  have h := Matrix.abs_contraction_le_mul_norm_matrixBilinearForm_mul_norm (A - M) H
+  have hn : ‖matrixBilinearForm M - matrixBilinearForm A‖ =
+      ‖matrixBilinearForm A - matrixBilinearForm M‖ :=
+    norm_sub_rev (matrixBilinearForm M) (matrixBilinearForm A)
+  rwa [Matrix.contraction_sub, sub_apply, matrixBilinearForm_sub, ← hn] at h
+
 end PDE
 
 end TauCeti
@@ -1460,3 +1483,16 @@ lemma matrixBilinearForm {s : Set X} {a : X → Matrix n n ℝ} (ha : Continuous
   TauCeti.PDE.continuous_matrixBilinearForm.comp_continuousOn ha
 
 end ContinuousOn
+
+namespace ContinuousWithinAt
+
+variable {n X : Type*} [Fintype n] [TopologicalSpace X]
+
+/-- A principal coefficient field continuous within a set at a point gives a field of principal
+bilinear forms continuous within that set at that point. -/
+lemma matrixBilinearForm {s : Set X} {x : X} {a : X → Matrix n n ℝ}
+    (ha : ContinuousWithinAt a s x) :
+    ContinuousWithinAt (fun y => TauCeti.PDE.matrixBilinearForm (a y)) s x :=
+  TauCeti.PDE.continuous_matrixBilinearForm.continuousAt.comp_continuousWithinAt ha
+
+end ContinuousWithinAt

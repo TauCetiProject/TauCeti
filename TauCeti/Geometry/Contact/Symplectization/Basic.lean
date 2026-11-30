@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.ContMDiff.Log
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.MFDeriv.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-public import TauCeti.Geometry.Manifold.VectorField.ModelChart
+public import TauCeti.Geometry.Manifold.VectorField.Constant
 public import TauCeti.Geometry.Manifold.VectorField.Prod
 public import TauCeti.Geometry.Symplectic.Liouville.VectorField
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
@@ -316,6 +316,14 @@ theorem contMDiff_symplectizationLift {F : M → M'} (hF : ContMDiff I I' ∞ F)
     (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) :
     ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I') ∞ (symplectizationLift F f) :=
   (contMDiff_fst.sub ((hf.log hf₀).comp contMDiff_snd)).prodMk (hF.comp contMDiff_snd)
+
+omit [TopologicalSpace M] [TopologicalSpace M'] in
+/-- The lift `(t, x) ↦ (t - log f(x), F(x))` of a surjective map is surjective, for every
+function `f`. -/
+theorem symplectizationLift_surjective {F : M → M'} (hF : Function.Surjective F) (f : M → ℝ) :
+    Function.Surjective (symplectizationLift F f) := fun q ↦ by
+  obtain ⟨x, hx⟩ := hF q.2
+  exact ⟨(q.1 + Real.log (f x), x), by simp [hx]⟩
 
 namespace SmoothForm
 

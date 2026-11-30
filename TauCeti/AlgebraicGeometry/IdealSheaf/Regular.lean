@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.RingTheory.Regular.RegularSequence
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Regular ideal sheaves
@@ -72,14 +73,11 @@ theorem IsLocallyRegular.of_comap {I : Y.IdealSheafData} {d : ℕ} (f : X ⟶ Y)
   obtain ⟨x, rfl⟩ := hf hy
   obtain ⟨U, hxU, rs, hlen, hreg, hI⟩ := h x (by rw [support_comap]; exact hy)
   -- Transport the regular sequence along the ring isomorphism `Γ(X, U) ≅ Γ(Y, f ''ᵁ U)`.
-  let φ := (f.appIso U).symm.commRingCatIsoToRingEquiv
-  have := RingHomInvPair.of_ringEquiv φ
-  have := RingHomInvPair.of_ringEquiv_symm φ
-  refine ⟨⟨f ''ᵁ U, U.property.image_of_isOpenImmersion f⟩, ⟨x, hxU, rfl⟩, rs.map (φ : _ →+* _),
-    by simp [hlen], (φ.toSemilinearEquiv.isRegular_congr' rs).mp hreg, ?_⟩
+  have hφ := ConcreteCategory.bijective_of_isIso (f.appIso U).inv
+  refine ⟨⟨f ''ᵁ U, U.property.image_of_isOpenImmersion f⟩, ⟨x, hxU, rfl⟩,
+    rs.map (f.appIso U).inv.hom, by simp [hlen], hreg.map_of_bijective hφ, ?_⟩
   rw [ideal_comap_of_isOpenImmersion] at hI
-  rw [← Ideal.map_ofList, ← hI, Iso.commRingCatIsoToRingEquiv_toRingHom, Iso.symm_hom,
-    Ideal.map_comap_of_surjective _ (ConcreteCategory.bijective_of_isIso (f.appIso U).inv).2]
+  rw [← Ideal.map_ofList, ← hI, Ideal.map_comap_of_surjective _ hφ.2]
 
 /-- The pullback of `I` along an isomorphism `f` is regular of codimension `d` exactly when `I`
 is. -/

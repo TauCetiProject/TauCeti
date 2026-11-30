@@ -189,7 +189,8 @@ theorem memLp_and_toReal_eLpNorm_iteratedFDeriv_two_le_of_support_subset_closedB
     simpa [iteratedFDeriv_two_apply] using hB x hx i j
   have hle : eLpNorm (iteratedFDeriv ℝ 2 w) p (μ.restrict s) ≤
       μ (closedBall (0 : E) R) ^ p.toReal⁻¹ * ENNReal.ofReal ((Fintype.card ι : ℝ) ^ 2 * B) := by
-    refine (eLpNorm_le_of_ae_bound_of_support_subset (hw.aestronglyMeasurable hs) hsupp
+    refine (eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (hw.aestronglyMeasurable hs)
+      (.of_forall (Function.support_subset_iff'.1 hsupp))
       (ae_restrict_of_forall_mem hs hnorm)).trans ?_
     refine mul_le_mul_left (ENNReal.rpow_le_rpow ?_ (by positivity)) _
     exact (Measure.restrict_apply_le _ _).trans_eq (Measure.addHaar_closedBall_center _ _ _)

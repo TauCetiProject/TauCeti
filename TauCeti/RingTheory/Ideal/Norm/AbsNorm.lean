@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.RingTheory.DedekindDomain.Factorization
+import Mathlib.RingTheory.Ideal.Int
+import Mathlib.RingTheory.RamificationInertia.Inertia
+import TauCeti.Algebra.CharZero.ModuleFinite
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.RingTheory.Norm.Congruence
 
@@ -19,8 +23,10 @@ insensitive to that identification. In a Dedekind domain with finite quotients, 
 norm of a nonzero ideal stays nonzero when cast into characteristic zero. A proper ideal
 contains no natural number prime to its absolute norm, and for any nonzero ideal of a Dedekind
 domain its absolute norm factors as the product over all height-one primes of the residue
-cardinality raised to the prime multiplicity. Over `ℤ` itself, the absolute norm of the ideal
-`(n)` is `|n|`.
+cardinality raised to the prime multiplicity. In a Dedekind domain that is infinite and finite
+over `ℤ`, each prime factor of an ideal lies over a prime factor `p` of its absolute norm, with
+multiplicity at most the exponent of `p` in the norm. Over `ℤ` itself, the absolute norm of the
+ideal `(n)` is `|n|`.
 
 The cardinality of the quotient of a submodule `p` by a submodule `N` of `p` is the index of the
 image of `N` in `p`, as additive subgroups of the ambient module.
@@ -40,6 +46,8 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
 
 * `Submodule.cardQuot_eq_relIndex_map_subtype`: for a submodule `N` of a submodule `p`,
   `#(p ⧸ N)` is the index of the image of `N` in `p`.
+* `Submodule.cardQuot_comap_subtype`: the restriction of `N` to `p` has index the index of `N`
+  in `p`.
 * `Submodule.cardQuot_ne_zero`: a submodule with finite quotient has nonzero index.
 * `Submodule.finite_quotient_of_cardQuot_ne_zero`: conversely, a submodule with nonzero index has
   finite quotient.
@@ -66,6 +74,12 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   proper ideal does not lie in it.
 * `Ideal.finprod_pow_count_eq_absNorm`: for a nonzero ideal `J` of a Dedekind domain `R`, the
   absolute norm equals `∏ᶠ v, (#(R ⧸ v)) ^ count v J`.
+* `Ideal.hasFiniteMulSupport_pow_count`: for a nonzero ideal `J`, every family `v ↦ f v ^ count v J`
+  has finite multiplicative support.
+* `Ideal.exists_mem_primesOverFinset_of_mem_normalizedFactors`,
+  `Nat.Prime.count_normalizedFactors_le_factorization`: in a Dedekind domain that is infinite and
+  finite over `ℤ`, a prime factor of an ideal `I` lies over a prime factor `p` of the norm of `I`,
+  with multiplicity at most the exponent of `p` in the norm.
 * `Int.absNorm_span_singleton`, `Int.absNorm_le_natAbs_of_dvd_span_singleton`: the absolute norm
   of the ideal `(n)` of `ℤ` is `|n|`, and that of an ideal dividing `(n)`, for `n ≠ 0`, is at most
   `|n|`.
@@ -90,6 +104,17 @@ theorem cardQuot_eq_relIndex_map_subtype {R M : Type*} [Ring R] [AddCommGroup M]
     simp
   rw [cardQuot, ← AddSubgroup.relIndex_top_right, map_toAddSubgroup, ← hp,
     AddSubgroup.relIndex_map_map_of_injective _ _ p.injective_subtype]
+
+/-- The cardinality of the quotient of `p` by the restriction of `N` to `p` is the index of `N`
+in `p`, as additive subgroups of the ambient module. -/
+theorem cardQuot_comap_subtype {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (p N : Submodule R M) :
+    (N.comap p.subtype).cardQuot = N.toAddSubgroup.relIndex p.toAddSubgroup := by
+  rw [cardQuot_eq_relIndex_map_subtype, map_comap_subtype,
+    ← AddSubgroup.inf_relIndex_right N.toAddSubgroup]
+  congr 1
+  ext x
+  simp [and_comm]
 
 /-- A submodule with finite quotient has nonzero index. -/
 theorem cardQuot_ne_zero {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
@@ -241,6 +266,78 @@ theorem finprod_pow_count_eq_absNorm {J : Ideal R} (hJ : J ≠ ⊥) :
   refine finprod_congr fun v ↦ ?_
   simp [IsDedekindDomain.HeightOneSpectrum.maxPowDividing, Ideal.absNorm_of_ne_bot v.ne_bot,
     Submodule.cardQuot_apply]
+
+open _root_.IsDedekindDomain in
+/-- For a nonzero ideal `J` of a Dedekind domain, the family `v ↦ f v ^ count v J` in any monoid has
+finite multiplicative support, since only finitely many `v` divide `J`. This is the support
+condition for `finprod_pow_count_eq_absNorm` and its images under monoid homomorphisms. -/
+theorem hasFiniteMulSupport_pow_count {M : Type*} [Monoid M] (f : HeightOneSpectrum R → M)
+    {J : Ideal R} (hJ : J ≠ ⊥) :
+    Function.HasFiniteMulSupport fun v : HeightOneSpectrum R ↦
+      f v ^ (Associates.mk v.asIdeal).count (Associates.mk J).factors :=
+  (Filter.eventually_cofinite.mp (Associates.finite_factors (by rwa [Ideal.zero_eq_bot]))).subset
+    fun v hv h ↦ hv (by simp only [Int.natCast_eq_zero.mp h, pow_zero])
+
+end Ideal
+
+namespace Ideal
+
+variable {S : Type*} [CommRing S] [IsDedekindDomain S] [Infinite S] [Module.Finite ℤ S]
+
+open _root_.IsDedekindDomain UniqueFactorizationMonoid in
+/-- In a Dedekind domain `S` that is infinite and finite over `ℤ`, a prime factor `P` of an ideal
+`I` lies over a prime factor `p` of the absolute norm of `I`. -/
+theorem exists_mem_primesOverFinset_of_mem_normalizedFactors {I P : Ideal S}
+    (hP : P ∈ normalizedFactors I) :
+    ∃ p, ∃ _ : p ∈ (absNorm I).primeFactors, P ∈ primesOverFinset (span {(p : ℤ)}) S := by
+  have := TauCeti.charZero_of_infinite_of_moduleFinite_int S
+  have : Ring.HasFiniteQuotients S := .of_module_finite ℤ S
+  have hI0 : I ≠ ⊥ := by
+    rintro rfl
+    rw [← Ideal.zero_eq_bot, normalizedFactors_zero] at hP
+    exact Multiset.notMem_zero P hP
+  obtain ⟨hPprime, hIP⟩ := (Ideal.mem_normalizedFactors_iff hI0).1 hP
+  have hPmax : P.IsMaximal := hPprime.isMaximal (ne_zero_of_mem_normalizedFactors hP)
+  -- The norm of `P` is a power of a rational prime `p ∈ P`, and it divides the norm of `I`.
+  obtain ⟨p, k, hk, hpP, hp, hnorm⟩ := Ideal.exists_prime_and_absNorm_eq_pow P
+  have hdvd : p ∣ absNorm I :=
+    (Dvd.dvd.trans (dvd_pow_self p hk.ne') hnorm.symm.dvd).trans (absNorm_dvd_absNorm_of_le hIP)
+  have hp0 : span {(p : ℤ)} ≠ ⊥ := by simpa using hp.ne_zero
+  have : (span {(p : ℤ)}).IsMaximal :=
+    PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.mp hp).irreducible
+  exact ⟨p, Nat.mem_primeFactors.2 ⟨hp, hdvd, mt absNorm_eq_zero_iff.1 hI0⟩,
+    (mem_primesOverFinset_iff hp0 S).2 ⟨hPprime,
+      (liesOver_span_iff hPprime.ne_top (Nat.prime_iff_prime_int.mp hp)).2 (by simpa using hpP)⟩⟩
+
+open _root_.IsDedekindDomain UniqueFactorizationMonoid in
+/-- In a Dedekind domain `S` that is infinite and finite over `ℤ`, a prime `P` over a rational
+prime `p` occurs in an ideal `I` with multiplicity at most the exponent of `p` in the absolute norm
+of `I`. For `I = ⊥` both sides are `0`. -/
+theorem _root_.Nat.Prime.count_normalizedFactors_le_factorization [DecidableEq (Ideal S)]
+    {I P : Ideal S} {p : ℕ} (hp : p.Prime) (hP : P ∈ primesOverFinset (span {(p : ℤ)}) S) :
+    (normalizedFactors I).count P ≤ (absNorm I).factorization p := by
+  have := TauCeti.charZero_of_infinite_of_moduleFinite_int S
+  have : Ring.HasFiniteQuotients S := .of_module_finite ℤ S
+  rcases eq_or_ne I ⊥ with rfl | hI0
+  · rw [← Ideal.zero_eq_bot, normalizedFactors_zero, Multiset.count_zero]
+    exact Nat.zero_le _
+  have hn : absNorm I ≠ 0 := mt absNorm_eq_zero_iff.1 hI0
+  have hp0 : span {(p : ℤ)} ≠ ⊥ := by simpa using hp.ne_zero
+  have : (span {(p : ℤ)}).IsMaximal :=
+    PrincipalIdealRing.isMaximal_of_irreducible (Nat.prime_iff_prime_int.mp hp).irreducible
+  obtain ⟨hPprime, hPover⟩ := (mem_primesOverFinset_iff hp0 _).1 hP
+  have hPmax : P.IsMaximal := hPprime.isMaximal (ne_bot_of_liesOver_of_ne_bot hp0 P)
+  -- `I = P ^ c * Q` for the multiplicity `c` of `P`, so `p ^ (f c) ∣ absNorm I` for the inertia
+  -- degree `f ≥ 1`.
+  obtain ⟨Q, -, hQ⟩ := Ideal.eq_prime_pow_mul_coprime hI0 P
+  have hnorm : absNorm P ^ (normalizedFactors I).count P ∣ absNorm I := by
+    rw [← map_pow]
+    refine map_dvd absNorm (Dvd.intro Q ?_)
+    -- `hQ` is stated with the classical decidable equality of ideals.
+    convert hQ.symm
+  rw [← pow_inertiaDeg p P, ← pow_mul] at hnorm
+  exact (Nat.le_mul_of_pos_left _ (inertiaDeg_pos P ℤ)).trans
+    ((hp.pow_dvd_iff_le_factorization hn).1 hnorm)
 
 end Ideal
 
