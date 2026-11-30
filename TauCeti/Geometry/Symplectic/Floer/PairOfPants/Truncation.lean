@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import Mathlib.MeasureTheory.Integral.CircleAverage
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Geometry.Manifold.ContMDiff.Fract
 import TauCeti.MeasureTheory.Integral.Circle.Integral
@@ -206,7 +207,7 @@ private theorem continuousOn_intervalIntegral_circleMap {f : ℝ × ℝ → F}
   refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
     (f := fun (r : K) θ ↦ f (Complex.equivRealProdCLM (circleMap c r θ))) ?_ (-π) π
   exact hf.comp_continuous (Complex.equivRealProdCLM.continuous.comp
-    ((continuous_circleMap_uncurry c).comp (continuous_subtypeVal.prodMap continuous_id)))
+    ((Real.circleMap.continuous (c := c)).comp (continuous_subtypeVal.prodMap continuous_id)))
     fun p ↦ hK p.1 p.1.property p.2
 
 /-- The derivative `-2π endRadius q (σ x) σ' (x)` of the radius along a `C¹` reparametrization

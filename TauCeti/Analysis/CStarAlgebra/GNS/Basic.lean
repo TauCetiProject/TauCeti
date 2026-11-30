@@ -21,6 +21,8 @@ functionals on C⋆-algebras are bounded, `PositiveLinearMap.exists_norm_apply_l
 This lets norm-continuous families in `A`, such as orbits of point-norm continuous actions, be
 transported to the GNS space. Composed with the embedding into the completion, it is the
 continuous linear class map `f.toGNS : A →L[ℂ] f.GNS`, `a ↦ [a]`, which has dense range.
+For a faithful functional on a finite-dimensional algebra it is bijective
+(`PositiveLinearMap.toGNS_bijective_of_finiteDimensional`).
 Its norm is at most the square root of the norm of `f`, so for a norm-one functional
 `‖[a]‖ ≤ ‖a‖`. If `A` is separable, this dense continuous image makes `f.GNS` separable.
 The GNS representation acts on classes by left multiplication, `π(a)[b] = [a * b]`.
@@ -122,6 +124,17 @@ theorem eq_zero_of_forall_toGNS_eq_zero {f : A →ₚ[ℂ] ℂ}
   have hext := LinearMap.ext_on (CStarAlgebra.span_nonneg (A := A)) hnonneg
   ext a
   exact LinearMap.congr_fun hext a
+
+/-- For a faithful positive functional on a finite-dimensional C⋆-algebra, the GNS class map
+`A → L²(A, f)` is bijective. -/
+theorem toGNS_bijective_of_finiteDimensional (f : A →ₚ[ℂ] ℂ) [FiniteDimensional ℂ A]
+    (hfaith : ∀ a, f (star a * a) = 0 → a = 0) : Function.Bijective f.toGNS := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun a ha ↦ hfaith a ((f.toGNS_eq_zero_iff a).1 ha), ?_⟩
+  -- The range is finite-dimensional, hence closed, and dense.
+  have hc : IsClosed (Set.range f.toGNS) := by
+    have h := (LinearMap.range f.toGNS.toLinearMap).isClosed_of_finiteDimensional
+    rwa [LinearMap.coe_range, ContinuousLinearMap.coe_coe] at h
+  exact Set.range_eq_univ.1 (hc.closure_eq ▸ f.denseRange_toGNS.closure_range)
 
 /-- The GNS representation acts on classes by left multiplication: `π(a)[b] = [a * b]`. -/
 -- Not a simp lemma: `toGNS_apply` already rewrites the class map to the completion embedding.
