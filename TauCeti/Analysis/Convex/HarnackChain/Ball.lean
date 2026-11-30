@@ -25,7 +25,7 @@ namespace Metric
 /-- Local comparisons on balls with a fixed safety margin give one comparison on the
 concentric ball of radius `θ * R`. The chain length is independent of the function, the
 radius, the error term and the normed space. -/
-theorem exists_harnackChain_length_on_ball (L : ℝ) {θ : ℝ} (hθ : θ < 1) :
+theorem exists_le_pow_mul_add_mul_of_mem_ball (L : ℝ) {θ : ℝ} (hθ : θ < 1) :
     ∃ N : ℕ, ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E],
       ∀ {x₀ : E} {R C K : ℝ} (u : E → ℝ), 0 < R → 1 ≤ C → 0 ≤ K →
       (∀ (p : E) {r : ℝ}, 0 < r → r ≤ R → closedBall p (L * r) ⊆ ball x₀ R →
