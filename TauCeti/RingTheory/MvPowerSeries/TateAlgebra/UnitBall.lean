@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Huber.Reduction
 public import TauCeti.Analysis.Normed.Ring.UnitBall
 public import Mathlib.Algebra.MvPolynomial.Nilpotent
 public import Mathlib.Topology.Algebra.Valued.LocallyCompact
-import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
 # The Gauss unit ball of a Tate algebra and its reduction
@@ -145,8 +144,7 @@ local notation "Tint" => IsRestricted.subring (R := 𝒪[K]) (fun _ : σ ↦ 1)
 /-- The coefficients of a series in the Gauss unit ball lie in `𝒪[K]`. -/
 theorem coeff_mem_integer (f : T°) (t : σ →₀ ℕ) :
     coeff t ((f : T) : MvPowerSeries σ K) ∈ 𝒪[K] :=
-  (Valuation.mem_integer_iff _ _).mpr <| by
-    simpa [TauCeti.NormedField.v_eq_valuation, ← NNReal.coe_le_one] using norm_coeff_le_one f t
+  Valued.integer.mem_iff_norm_le_one.mpr (norm_coeff_le_one f t)
 
 section IntegerEquiv
 
@@ -159,8 +157,8 @@ private noncomputable def restrictedIntegerHom : Tint →+* T° :=
   (restrictedMap (𝒪[K]).subtype norm_integer_subtype_le).codRestrict _ fun f ↦
     mem_unitClosedBall_iff.mpr fun t ↦ by
       rw [coeff_restrictedMap]
-      simpa [TauCeti.NormedField.v_eq_valuation, ← NNReal.coe_le_one] using
-        (Valuation.mem_integer_iff _ _).mp (coeff t (f : MvPowerSeries σ 𝒪[K])).property
+      exact Valued.integer.mem_iff_norm_le_one.mp
+        (coeff t (f : MvPowerSeries σ 𝒪[K])).property
 
 private theorem restrictedIntegerHom_bijective :
     Function.Bijective (restrictedIntegerHom (σ := σ) (K := K)) := by
@@ -375,13 +373,10 @@ local notation "Tₖ°" => Subring.unitClosedBall (IsRestricted.subring (R := K)
 /-- A series of the Gauss unit ball takes integral values at integral points. -/
 theorem restrictedEval₂_mem_integer (f : Tₖ°) :
     restrictedEval₂ φ (fun i ↦ (x i : L)) hφ
-      (fun i ↦ by
-        simpa [TauCeti.NormedField.v_eq_valuation, ← NNReal.coe_le_one] using
-          (Valuation.mem_integer_iff _ _).mp (x i).property)
+      (fun i ↦ Valued.integer.mem_iff_norm_le_one.mp (x i).property)
       (f : Tₖ) ∈ 𝒪[L] :=
-  (Valuation.mem_integer_iff _ _).mpr <| by
-    simpa [TauCeti.NormedField.v_eq_valuation, ← NNReal.coe_le_one] using
-      (norm_restrictedEval₂_le _ _ _ _ _).trans (Subring.mem_unitClosedBall.mp f.property)
+  Valued.integer.mem_iff_norm_le_one.mpr <|
+    (norm_restrictedEval₂_le _ _ _ _ _).trans (Subring.mem_unitClosedBall.mp f.property)
 
 /-- **Reduction commutes with evaluation at integral points.** Let `φ : K →+* L` be a
 norm-nonincreasing homomorphism into a complete nonarchimedean field and let `x` be a point with
@@ -391,9 +386,7 @@ the induced homomorphism `𝓀[K] →+* 𝓀[L]` of residue fields. -/
 @[simp]
 theorem residue_restrictedEval₂ (f : Tₖ°)
     (h : restrictedEval₂ φ (fun i ↦ (x i : L)) hφ
-      (fun i ↦ by
-        simpa [TauCeti.NormedField.v_eq_valuation, ← NNReal.coe_le_one] using
-          (Valuation.mem_integer_iff _ _).mp (x i).property)
+      (fun i ↦ Valued.integer.mem_iff_norm_le_one.mp (x i).property)
       (f : Tₖ) ∈ 𝒪[L]) :
     residue 𝒪[L] ⟨_, h⟩ = (restrictedReduction f).eval₂ (ResidueField.map (φ.integerRestrict hφ))
       (fun i ↦ residue 𝒪[L] (x i)) := by
@@ -416,9 +409,7 @@ theorem residue_restrictedEval₂ (f : Tₖ°)
     exact hfP
   -- The value of `P` at `x` is the integral polynomial value `q(x)`.
   have hP : restrictedEval₂ φ (fun i ↦ (x i : L)) hφ
-      (fun i ↦ by
-        simpa [TauCeti.NormedField.v_eq_valuation, ← NNReal.coe_le_one] using
-          (Valuation.mem_integer_iff _ _).mp (x i).property)
+      (fun i ↦ Valued.integer.mem_iff_norm_le_one.mp (x i).property)
       (P : Tₖ) = ((MvPolynomial.eval₂ (φ.integerRestrict hφ) x q : 𝒪[L]) : L) := by
     have : (P : Tₖ) = ⟨(q.map (𝒪[K]).subtype : MvPolynomial (Fin k) K),
         MvPolynomial.isRestricted _ _⟩ :=
@@ -440,9 +431,7 @@ theorem residue_restrictedEval₂ (f : Tₖ°)
 exactly when its reduction vanishes at the residue of `x`. -/
 theorem norm_restrictedEval₂_lt_one_iff (f : Tₖ°) :
     ‖restrictedEval₂ φ (fun i ↦ (x i : L)) hφ
-      (fun i ↦ by
-        simpa [TauCeti.NormedField.v_eq_valuation, ← NNReal.coe_le_one] using
-          (Valuation.mem_integer_iff _ _).mp (x i).property)
+      (fun i ↦ Valued.integer.mem_iff_norm_le_one.mp (x i).property)
       (f : Tₖ)‖ < 1 ↔ (restrictedReduction f).eval₂ (ResidueField.map (φ.integerRestrict hφ))
         (fun i ↦ residue 𝒪[L] (x i)) = 0 := by
   rw [← residue_restrictedEval₂ φ hφ x f (restrictedEval₂_mem_integer φ hφ x f),

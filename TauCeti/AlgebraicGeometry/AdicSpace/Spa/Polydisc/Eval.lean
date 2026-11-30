@@ -24,8 +24,8 @@ Lipschitz continuity, and continuity in the evaluation argument to `evalAtHom`.
 * `TauCeti.ValuationSpectrum.norm_evalAtHom_le`: Gauss-norm bound for `evalAtHom`.
 * `TauCeti.ValuationSpectrum.norm_evalAtHom_sub_evalAtHom_le`: evaluation of a restricted series on
   `(A°)ᵏ` is Lipschitz with constant its unit Gauss norm.
-* `TauCeti.ValuationSpectrum.lipschitzWith_evalAtHom_apply` and
-  `TauCeti.ValuationSpectrum.continuous_evalAtHom_arg`: for fixed `f`,
+* `TauCeti.ValuationSpectrum.lipschitzWith_evalAtPowerBoundedHom_apply` and
+  `TauCeti.ValuationSpectrum.continuous_evalAtPowerBoundedHom_arg`: for fixed `f`,
   `a ↦ evalAtPowerBoundedHom a f` is Lipschitz and continuous on `Fin k → powerBoundedSubring K`.
 
 ## References
@@ -87,7 +87,7 @@ variable {k : ℕ} {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSp
 
 /-- For a fixed restricted power series `f ∈ K⟨T₁, …, Tₖ⟩`, evaluation `a ↦ f(a)` is Lipschitz on
 `Fin k → powerBoundedSubring K` with constant the unit Gauss norm of `f`. -/
-theorem lipschitzWith_evalAtHom_apply
+theorem lipschitzWith_evalAtPowerBoundedHom_apply
     (f : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
     LipschitzWith ‖restrictedMvPowerSeriesGaussEquiv f‖₊
       fun a : Fin k → powerBoundedSubring K ↦ evalAtPowerBoundedHom a f := by
@@ -104,10 +104,10 @@ theorem lipschitzWith_evalAtHom_apply
 
 /-- **Evaluation of a fixed restricted series is continuous in its argument** on
 `Fin k → powerBoundedSubring K`. -/
-theorem continuous_evalAtHom_arg
+theorem continuous_evalAtPowerBoundedHom_arg
     (f : weightedRestrictedSubring (fun _ : Fin k ↦ ({1} : Set K)) isWeightFamily_one_weight) :
     Continuous fun a : Fin k → powerBoundedSubring K ↦ evalAtPowerBoundedHom a f :=
-  (lipschitzWith_evalAtHom_apply f).continuous
+  (lipschitzWith_evalAtPowerBoundedHom_apply f).continuous
 
 end NormedField
 

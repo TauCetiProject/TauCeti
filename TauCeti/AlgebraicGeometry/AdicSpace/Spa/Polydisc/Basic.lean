@@ -86,8 +86,6 @@ and `Polynomial.taylorEquiv` for the same substitution on polynomials, the trans
   `TauCeti.ValuationSpectrum.range_classicalPoint_eq_rationalPoints`: every `x : Spa (K, K°)`
   yields `normClassicalPoint`, its basic-open and rational-subset membership reduces to norm
   inequalities on evaluations, and it sweeps out `rationalPoints k K`.
-* `TauCeti.ValuationSpectrum.subsingleton_closedPolydisc_zero`: the zero-dimensional closed
-  polydisc over an ultrametric normed field is a subsingleton.
 * `TauCeti.ValuationSpectrum.classicalPoint_injective`: when `x` has trivial support, the
   classical points are parametrised faithfully by `(A°)ᵏ`;
   `TauCeti.ValuationSpectrum.classicalPoint_injective_of_isField` is the case of a field.
@@ -834,8 +832,8 @@ theorem eq_classicalPoint_zero (x : spa (powerBoundedSubring K)) (v : closedPoly
     closedPolydisc_vle_weightedC_iff, classicalPoint_vle, evalAtHom_weightedC,
     evalAtHom_weightedC, vle_iff_norm_le_of_mem_spa x.property]
 
-/-- In dimension `0`, `closedPolydisc 0 K` has at most one point (indeed exactly one whenever
-`Spa (K, K°)` is nonempty). -/
+/-- In dimension `0`, `closedPolydisc 0 K` has exactly one point, the classical point at
+`normSpaPoint K`. -/
 instance subsingleton_closedPolydisc_zero : Subsingleton (closedPolydisc 0 K) where
   allEq v w := by
     let x : spa (powerBoundedSubring K) := ⟨_, comap_weightedC_mem_spa v⟩

@@ -10,36 +10,40 @@ public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.GaussValuation
 public import TauCeti.RingTheory.Valuation.Continuous.Valued
 
 /-!
-# Comparison of the unit-radius Gauss valuation with the Gauss norm
+# The unit Gauss valuation on the Tate algebra and comparison with the Gauss norm
 
 Over an ultrametric normed field `K` (equipped with the valuation `NormedField.toValued`), the
-trivial-weight restricted power-series ring `K⟨T₁, …, Tₙ⟩` carries two constructions of the
-unit-radius Gauss functional:
+trivial-weight restricted power-series ring `K⟨T₁, …, Tₙ⟩` carries the unit Gauss valuation
+`TauCeti.Huber.unitGaussValuation n K`, defined as the unit-radius
+`TauCeti.Huber.weightedGaussValuation` extending `NormedField.valuation` and taking values in `ℝ≥0`.
 
-* the continuous valuation `TauCeti.Huber.weightedGaussValuation` extending `NormedField.valuation`,
-  taking values in `ℝ≥0`; and
-* the Gauss norm `MvPowerSeries.gaussNorm` at unit polyradius, transported across the comparison
-  equivalence `TauCeti.Huber.restrictedMvPowerSeriesGaussEquiv`.
+This file defines `TauCeti.Huber.unitGaussValuation`, identifies its real value with the Gauss norm
+`MvPowerSeries.gaussNorm` transported across `TauCeti.Huber.restrictedMvPowerSeriesGaussEquiv`, and
+characterizes the elements of `unitGaussValuation` at most `1` as the integral subring
+`weightedSubring` (in particular, every power-bounded element of `K⟨T₁, …, Tₙ⟩` has unit Gauss
+valuation at most `1` via `TauCeti.Huber.weightedSubring_powerBoundedSubring_eq`).
 
-This file shows that the real value of `weightedGaussValuation` agrees with the Gauss norm on every
-restricted power series, and that every power-bounded element of `K⟨T₁, …, Tₙ⟩` has unit-radius
-Gauss valuation at most `1` (using `TauCeti.Huber.weightedSubring_powerBoundedSubring_eq`).
+## Main definitions
+
+* `TauCeti.Huber.unitGaussValuation`: the unit-radius Gauss valuation `K⟨T₁, …, Tₙ⟩ → ℝ≥0`,
+  defined as the unit-radius `TauCeti.Huber.weightedGaussValuation` of `NormedField.valuation`.
 
 ## Main results
 
-* `TauCeti.Huber.unitGaussValuation`: the unit-radius Gauss valuation `K⟨T₁, …, Tₙ⟩ → ℝ≥0`,
-  together with `TauCeti.Huber.unitGaussValuation_def`,
-  `TauCeti.Huber.isContinuous_unitGaussValuation`,
-  `TauCeti.Huber.unitGaussValuation_weightedC`, `TauCeti.Huber.unitGaussValuation_weightedX`,
-  `TauCeti.Huber.unitGaussValuation_monomial`,
-  `TauCeti.Huber.nnNorm_coeff_le_unitGaussValuation`,
+* `TauCeti.Huber.unitGaussValuation_def`, `TauCeti.Huber.isContinuous_unitGaussValuation`,
+  `TauCeti.Huber.unitGaussValuation_weightedC`, `TauCeti.Huber.unitGaussValuation_weightedX`, and
+  `TauCeti.Huber.unitGaussValuation_monomial`: continuity and values on generators and monomials.
+* `TauCeti.Huber.nnNorm_coeff_le_unitGaussValuation`,
   `TauCeti.Huber.exists_nnNorm_coeff_eq_unitGaussValuation`,
-  `TauCeti.Huber.unitGaussValuation_le_iff`, `TauCeti.Huber.unitGaussValuation_lt_iff`,
-  `TauCeti.Huber.coe_unitGaussValuation_eq_norm`, `TauCeti.Huber.coe_unitGaussValuation`,
-  `TauCeti.Huber.unitGaussValuation_eq_zero_iff`,
-  `TauCeti.Huber.exists_units_unitGaussValuation_mul_weightedC_eq_one`,
-  `TauCeti.Huber.unitGaussValuation_le_one_iff_mem_weightedSubring`, and
-  `TauCeti.Huber.unitGaussValuation_le_one_of_mem_powerBoundedSubring`.
+  `TauCeti.Huber.unitGaussValuation_le_iff`, and `TauCeti.Huber.unitGaussValuation_lt_iff`:
+  coefficientwise characterization of `unitGaussValuation`.
+* `TauCeti.Huber.coe_unitGaussValuation_eq_norm`, `TauCeti.Huber.coe_unitGaussValuation`,
+  `TauCeti.Huber.unitGaussValuation_eq_zero_iff`, and
+  `TauCeti.Huber.exists_units_unitGaussValuation_mul_weightedC_eq_one`: identification with the
+  Gauss norm and scalar normalization.
+* `TauCeti.Huber.unitGaussValuation_le_one_iff_mem_weightedSubring` and
+  `TauCeti.Huber.unitGaussValuation_le_one_of_mem_powerBoundedSubring`: elements of unit Gauss
+  valuation at most `1` and power-bounded elements.
 
 ## References
 

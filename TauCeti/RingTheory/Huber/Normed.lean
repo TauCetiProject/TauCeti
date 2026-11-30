@@ -445,8 +445,7 @@ instance IsTateRing.of_nontriviallyNormedField (K : Type*) [NontriviallyNormedFi
   obtain ⟨ϖ, h0, h1⟩ := NormedField.exists_norm_lt_one K
   exact IsTateRing.of_isUnit_norm_lt_one (isUnit_iff_ne_zero.mpr (norm_pos_iff.mp h0)) h1
 
-/-- **Every ultrametric normed field is a Huber ring**: either its topology is discrete or its norm
-is nontrivial, in which case it is a Tate ring (`IsTateRing.of_nontriviallyNormedField`). -/
+/-- **Every ultrametric normed field is a Huber ring.** -/
 theorem IsHuberRing.of_normedField (K : Type*) [NormedField K]
     [IsUltrametricDist K] : IsHuberRing K := by
   rcases NormedField.discreteTopology_or_nontriviallyNormedField K with _ | ⟨_, rfl⟩

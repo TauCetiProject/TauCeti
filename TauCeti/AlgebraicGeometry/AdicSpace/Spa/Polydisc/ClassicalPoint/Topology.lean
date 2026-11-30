@@ -76,10 +76,8 @@ section NormedField
 
 variable {k : ℕ} {K : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
 
-/-- **Continuity of the canonical rational-point map `(Fin k → K°) → closedPolydisc k K`.** Every
-basic open `Spv(K⟨T⟩)(f/g)` pulls back to `{a | ‖f(a)‖ ≤ ‖g(a)‖ ∧ 0 < ‖g(a)‖}`. By continuity of
-evaluation and the ultrametric inequality, if `a₀` satisfies these conditions then they persist on
-the open neighbourhood where `f` and `g` each vary by strictly less than `‖g(a₀)‖`. -/
+/-- **Continuity of the canonical rational-point map `(Fin k → K°) → closedPolydisc k K`.** Over
+any complete ultrametric normed field `K`, `normClassicalPoint` is continuous. -/
 theorem continuous_normClassicalPoint :
     Continuous (normClassicalPoint (k := k) (K := K)) := by
   refine continuous_induced_rng.mpr ?_
@@ -95,8 +93,10 @@ theorem continuous_normClassicalPoint :
         ‖evalAtPowerBoundedHom a f - evalAtPowerBoundedHom a₀ f‖ < r} ∩
       {a : Fin k → powerBoundedSubring K |
         ‖evalAtPowerBoundedHom a g - evalAtPowerBoundedHom a₀ g‖ < r}) :=
-    (isOpen_lt ((continuous_evalAtHom_arg f).sub continuous_const).norm continuous_const).inter
-      (isOpen_lt ((continuous_evalAtHom_arg g).sub continuous_const).norm continuous_const)
+    (isOpen_lt ((continuous_evalAtPowerBoundedHom_arg f).sub continuous_const).norm
+      continuous_const).inter
+      (isOpen_lt ((continuous_evalAtPowerBoundedHom_arg g).sub continuous_const).norm
+        continuous_const)
   refine mem_nhds_iff.mpr ⟨_, fun a ha ↦ ?_, hopen, by simp [hgpos]⟩
   obtain ⟨hf_lt, hg_lt⟩ := ha
   have hga : ‖evalAtPowerBoundedHom a g‖ = r := by
@@ -137,10 +137,7 @@ section NontriviallyNormedField
 variable {k : ℕ} {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
 
 /-- **Over a complete nontrivially normed ultrametric field `K`, the canonical rational-point map
-`(Fin k → K°) → closedPolydisc k K` is a topological embedding.** Continuity holds by
-`continuous_normClassicalPoint`, injectivity by `normClassicalPoint_injective`, and metric closed
-balls of arbitrarily small positive radius `‖c‖` arise as preimages of basic opens
-`R({Tᵢ - a₀,ᵢ} / c)`. -/
+`(Fin k → K°) → closedPolydisc k K` is a topological embedding.** -/
 theorem isEmbedding_normClassicalPoint :
     Topology.IsEmbedding (normClassicalPoint (k := k) (K := K)) := by
   classical

@@ -132,12 +132,7 @@ theorem normClassicalPoint_mem_rationalSubset_of_eval_restrictedReduction_ne_zer
     intro hlt
     have hzero := (TauCeti.MvPowerSeries.norm_restrictedEval₂_lt_one_iff (RingHom.id K)
       (fun _ ↦ le_rfl) x (weightedSubringEquivUnitClosedBall g)).mp hlt
-    have hmap : IsLocalRing.ResidueField.map ((RingHom.id K).integerRestrict fun _ ↦ le_rfl) =
-        RingHom.id 𝓀[K] := by
-      ext c
-      obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective (R := 𝒪[K]) c
-      simp
-    rw [hmap] at hzero
+    simp only [RingHom.integerRestrict_id, IsLocalRing.ResidueField.map_id] at hzero
     exact hga hzero
   have hg1 : ‖evalAtPowerBoundedHom a g.val‖ = 1 := le_antisymm hle (not_lt.mp hnot_lt)
   rw [normClassicalPoint_mem_rationalSubset_iff]
@@ -150,11 +145,7 @@ theorem normClassicalPoint_mem_rationalSubset_of_eval_restrictedReduction_ne_zer
 
 open scoped Classical in
 /-- **Every rational neighbourhood of the unit Gauss point meets `rationalPoints n K`**, over a
-complete ultrametric normed field `K` whose residue field `𝓀[K]` is infinite. Rescaling by a
-coefficient attaining `unitGaussValuation n K s` reduces to `unitGaussValuation n K (s * u) = 1` and
-`unitGaussValuation n K f ≤ 1` for all `f ∈ T.image (· * u)`, and `MvPolynomial.funext` over the
-infinite residue field `𝓀[K]` produces a non-root of
-`TauCeti.MvPowerSeries.restrictedReduction (weightedSubringEquivUnitClosedBall ⟨s * u, _⟩)`. -/
+complete ultrametric normed field `K` whose residue field `𝓀[K]` is infinite. -/
 theorem exists_rationalPoint_mem_rationalSubset_of_unitGaussPoint_mem
     [Infinite 𝓀[K]]
     (T : Finset (weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K))

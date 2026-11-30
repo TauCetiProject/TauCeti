@@ -35,6 +35,8 @@ are the coefficient maps along which reductions modulo the maximal ideal are fun
 
 * `Valued.instIsLinearTopologyInteger`: the integer ring of a valued ring has a linear topology.
 * `Valued.instCompleteSpaceInteger`: the integer ring of a complete valued ring is complete.
+* `Valued.integer.mem_iff_norm_le_one`: the valuation ring `𝒪[K]` of a nonarchimedean normed
+  field is the closed unit ball.
 * `Valued.integer.mem_maximalIdeal_iff`: the maximal ideal of `𝒪[K]` is the open unit ball.
 * `Valued.integer.residue_eq_residue_iff_norm_sub_lt_one`: elements of `𝒪[K]` have the same
   residue exactly when their difference has norm less than `1`.
@@ -95,6 +97,13 @@ end Valued
 section NormedField
 
 variable {K : Type*} [NormedField K] [IsUltrametricDist K]
+
+/-- An element of a nonarchimedean normed field lies in its valuation ring `𝒪[K]` exactly when
+its norm is at most `1`. -/
+theorem Valued.integer.mem_iff_norm_le_one {x : K} :
+    x ∈ Valued.integer K ↔ ‖x‖ ≤ 1 := by
+  rw [Valuation.mem_integer_iff, TauCeti.NormedField.v_eq_valuation, NormedField.valuation_apply,
+    ← NNReal.coe_le_one, coe_nnNorm]
 
 /-- An element of the valuation ring of a nonarchimedean field lies in its maximal ideal exactly
 when its norm is less than `1`. -/
@@ -215,12 +224,9 @@ variable {K L : Type*} [NormedField K] [IsUltrametricDist K]
 /-- A ring homomorphism of nonarchimedean fields that does not increase norms maps the valuation
 ring `𝒪[K]` into `𝒪[L]`; this is its restriction `𝒪[K] →+* 𝒪[L]`. -/
 noncomputable def RingHom.integerRestrict : Valued.integer K →+* Valued.integer L :=
-  φ.restrict _ _ fun x hx ↦ (Valuation.mem_integer_iff _ _).mpr <| by
-    rw [TauCeti.NormedField.v_eq_valuation, NormedField.valuation_apply, ← NNReal.coe_le_one]
-    have hx' : ‖x‖ ≤ 1 := by
-      simpa [TauCeti.NormedField.v_eq_valuation, ← NNReal.coe_le_one] using
-        (Valuation.mem_integer_iff _ _).mp hx
-    exact (hφ x).trans hx'
+  φ.restrict _ _ fun x hx ↦
+    Valued.integer.mem_iff_norm_le_one.mpr <|
+      (hφ x).trans (Valued.integer.mem_iff_norm_le_one.mp hx)
 
 /-- `RingHom.integerRestrict` acts as `φ` on the underlying elements. -/
 @[simp]
