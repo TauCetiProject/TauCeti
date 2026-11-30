@@ -16,7 +16,7 @@ canonical unital isometric order embedding `E →ₗᵢ[ℝ] C(stateSpace e, ℝ
 ## Main definitions and results
 
 * `TauCeti.IsOrderUnitNorm.exists_mem_stateSpace_abs_apply_eq_norm`: norm attainment by states.
-* `TauCeti.OrderUnit.evalContinuousMap`, `TauCeti.OrderUnit.evalContinuousMap_apply_convexCombo`,
+* `TauCeti.OrderUnit.evalContinuousMap`, `TauCeti.OrderUnit.evalContinuousMap_apply_convexComb`,
   `TauCeti.IsOrderUnitNorm.evalContinuousMap_le_iff`,
   `TauCeti.IsOrderUnitNorm.norm_evalContinuousMap`,
   `TauCeti.IsOrderUnitNorm.nnNorm_eq_iSup_nnNorm_state_apply`,
@@ -89,7 +89,7 @@ theorem evalContinuousMap_unit {E : Type*} [AddCommGroup E] [Module ℝ E] [Topo
   exact apply_eq_one_of_mem_stateSpace φ.property
 
 /-- Evaluating `evalContinuousMap e a` preserves convex combinations of states. -/
-theorem evalContinuousMap_apply_convexCombo {E : Type*} [AddCommGroup E] [Module ℝ E]
+theorem evalContinuousMap_apply_convexComb {E : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] [Preorder E] (e : E) (a : E) {φ ψ : stateSpace e} {s t : ℝ}
     (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1) :
     evalContinuousMap e a

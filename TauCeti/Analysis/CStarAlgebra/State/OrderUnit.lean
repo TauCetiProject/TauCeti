@@ -28,8 +28,8 @@ order-unit state space `TauCeti.OrderUnit.stateSpace (1 : selfAdjoint A)`.
   `TauCeti.OrderUnit.cstarStateSpaceHomeomorph_val`,
   `TauCeti.OrderUnit.cstarStateSpaceHomeomorph_symm_val`,
   `TauCeti.OrderUnit.cstarStateSpaceHomeomorph_symm_apply_coe`,
-  `TauCeti.OrderUnit.cstarStateSpaceHomeomorph_convexCombo`,
-  `TauCeti.OrderUnit.cstarStateSpaceHomeomorph_symm_convexCombo`: weak-star homeomorphism between
+  `TauCeti.OrderUnit.cstarStateSpaceHomeomorph_convexComb`,
+  `TauCeti.OrderUnit.cstarStateSpaceHomeomorph_symm_convexComb`: weak-star homeomorphism between
   `TauCeti.stateSpace A` and `TauCeti.OrderUnit.stateSpace (1 : selfAdjoint A)`, preserving convex
   combinations.
 * `TauCeti.OrderUnit.cstarPositiveContinuousLinearMapEquivStateSpace`,
@@ -137,7 +137,7 @@ theorem cstarStateSpaceHomeomorph_symm_apply_coe (ψ : stateSpace (1 : selfAdjoi
   simp [cstarStateSpaceHomeomorph]
 
 /-- `cstarStateSpaceHomeomorph` preserves convex combinations of states. -/
-theorem cstarStateSpaceHomeomorph_convexCombo {φ₁ φ₂ : TauCeti.stateSpace A}
+theorem cstarStateSpaceHomeomorph_convexComb {φ₁ φ₂ : TauCeti.stateSpace A}
     {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1) :
     cstarStateSpaceHomeomorph
         ⟨s • φ₁.val + t • φ₂.val, TauCeti.convex_stateSpace φ₁.property φ₂.property hs ht hst⟩ =
@@ -147,7 +147,7 @@ theorem cstarStateSpaceHomeomorph_convexCombo {φ₁ φ₂ : TauCeti.stateSpace 
   Subtype.ext (by simp [cstarStateSpaceHomeomorph])
 
 /-- The inverse of `cstarStateSpaceHomeomorph` preserves convex combinations of states. -/
-theorem cstarStateSpaceHomeomorph_symm_convexCombo
+theorem cstarStateSpaceHomeomorph_symm_convexComb
     {ψ₁ ψ₂ : stateSpace (1 : selfAdjoint A)} {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t)
     (hst : s + t = 1) :
     cstarStateSpaceHomeomorph.symm

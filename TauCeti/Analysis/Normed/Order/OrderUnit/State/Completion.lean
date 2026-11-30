@@ -26,8 +26,8 @@ Every state on an order-unit space `(E, e)` extends uniquely to a state on the n
 * `TauCeti.IsOrderUnitNorm.completionStateSpaceHomeomorph_val`,
   `completionStateSpaceHomeomorph_apply`,
   `completionStateSpaceHomeomorph_symm_apply`, `completionStateSpaceHomeomorph_symm_val`,
-  `completionStateSpaceHomeomorph_convexCombo`,
-  `completionStateSpaceHomeomorph_symm_convexCombo`: evaluation, inverse characterization, and
+  `completionStateSpaceHomeomorph_convexComb`,
+  `completionStateSpaceHomeomorph_symm_convexComb`: evaluation, inverse characterization, and
   preservation of convex combinations.
 
 ## References
@@ -167,7 +167,7 @@ theorem IsOrderUnitNorm.completionStateSpaceHomeomorph_symm_val (φ : stateSpace
     he.completionStateSpaceHomeomorph.apply_symm_apply]
 
 /-- `completionStateSpaceHomeomorph` preserves convex combinations of states. -/
-theorem IsOrderUnitNorm.completionStateSpaceHomeomorph_convexCombo
+theorem IsOrderUnitNorm.completionStateSpaceHomeomorph_convexComb
     {ψ₁ ψ₂ : @stateSpace (UniformSpace.Completion E) _ _ _ he.completionPartialOrder.toPreorder
       (e : UniformSpace.Completion E)}
     {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1) :
@@ -184,7 +184,7 @@ theorem IsOrderUnitNorm.completionStateSpaceHomeomorph_convexCombo
   simp
 
 /-- The inverse of `completionStateSpaceHomeomorph` preserves convex combinations of states. -/
-theorem IsOrderUnitNorm.completionStateSpaceHomeomorph_symm_convexCombo
+theorem IsOrderUnitNorm.completionStateSpaceHomeomorph_symm_convexComb
     {φ₁ φ₂ : stateSpace e} {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1) :
     he.completionStateSpaceHomeomorph.symm
         ⟨s • φ₁.val + t • φ₂.val, convex_stateSpace φ₁.property φ₂.property hs ht hst⟩ =
@@ -197,7 +197,7 @@ theorem IsOrderUnitNorm.completionStateSpaceHomeomorph_symm_convexCombo
           (he.completionStateSpaceHomeomorph.symm φ₂).property s t hs ht hst⟩ := by
   apply he.completionStateSpaceHomeomorph.injective
   rw [he.completionStateSpaceHomeomorph.apply_symm_apply,
-    he.completionStateSpaceHomeomorph_convexCombo hs ht hst]
+    he.completionStateSpaceHomeomorph_convexComb hs ht hst]
   simp
 
 end CompletionStates
