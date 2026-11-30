@@ -156,6 +156,12 @@ namespace CompactlySupportedContinuousMap
 
 variable {X E : Type*} [TopologicalSpace X] [MeasurableSpace X] [NormedAddCommGroup E]
 
+/-- For `p = 1`, `CompactlySupportedContinuousMap.toLp` agrees with `Integrable.toL1`. -/
+theorem toLp_one_eq_toL1 [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ]
+    (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] (f : C_c(X, E)) :
+    toLp 1 μ 𝕜 f = f.integrable.toL1 f :=
+  Lp.ext ((coeFn_toLp 𝕜 f).trans (f.integrable.coeFn_toL1).symm)
+
 /-- Compactly supported continuous functions have dense range in `Lp E p μ` for `p < ∞`. -/
 theorem denseRange_toLp [R1Space X] [WeaklyLocallyCompactSpace X] [BorelSpace X]
     [NormedSpace ℝ E] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) (μ : Measure X)
@@ -214,7 +220,7 @@ theorem Integrable.exists_sum_compactlySupported_tendsto {X E : Type*} [Topologi
   have hL1_eq (n : ℕ) :
       (φ n).integrable.toL1 (φ n) =
         ∑ i ∈ Finset.range (n + 1), CompactlySupportedContinuousMap.toLp 1 μ ℝ (u i) := by
-    rw [← map_sum, CompactlySupportedContinuousMap.toLp_apply, Integrable.toL1]
+    rw [← map_sum, CompactlySupportedContinuousMap.toLp_one_eq_toL1]
   have hL1 : Tendsto (fun n => (φ n).integrable.toL1 (φ n)) atTop (𝓝 (hf.toL1 f)) := by
     simp_rw [hL1_eq]
     exact hu_sum.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)

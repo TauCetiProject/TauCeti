@@ -38,8 +38,8 @@ The conventions follow Dana Williams, *Crossed Products of C*-Algebras*, Chapter
 
 ## Main definitions
 
-* `TauCeti.CStarAction.bochnerConvolution`: the unbundled pointwise Bochner twisted convolution
-  of arbitrary functions `G → A`.
+* `TauCeti.CStarAction.twistedConvolutionFun`: the unbundled pointwise Bochner twisted
+  convolution of arbitrary functions `G → A`.
 * `TauCeti.CStarAction.convolution`: the twisted convolution as a `ℂ`-bilinear map on `C_c(G, A)`.
 
 ## Main statements
@@ -65,94 +65,96 @@ variable {G A : Type*} [Group G] [TopologicalSpace G] [NonUnitalCStarAlgebra A]
 
 /-! ### Unbundled pointwise Bochner twisted convolution -/
 
-section BochnerConvolution
+section TwistedConvolutionFun
 
 variable [MeasurableSpace G]
 
 /-- Pointwise Bochner twisted convolution `(f ⋆ g) s = ∫ r, f r * α r (g (r⁻¹ * s)) ∂μ` of two
 coefficient functions `f g : G → A`. -/
-noncomputable def bochnerConvolution (α : CStarAction G A) (μ : Measure G) (f g : G → A)
+noncomputable def twistedConvolutionFun (α : CStarAction G A) (μ : Measure G) (f g : G → A)
     (s : G) : A :=
   ∫ r, f r * α r (g (r⁻¹ * s)) ∂μ
 
-/-- Evaluation of `bochnerConvolution` at a group element. -/
-theorem bochnerConvolution_apply (α : CStarAction G A) (μ : Measure G) (f g : G → A) (s : G) :
-    α.bochnerConvolution μ f g s = ∫ r, f r * α r (g (r⁻¹ * s)) ∂μ :=
+/-- Evaluation of `twistedConvolutionFun` at a group element. -/
+theorem twistedConvolutionFun_apply (α : CStarAction G A) (μ : Measure G) (f g : G → A) (s : G) :
+    α.twistedConvolutionFun μ f g s = ∫ r, f r * α r (g (r⁻¹ * s)) ∂μ :=
   (rfl)
 
-/-- Left zero law for `bochnerConvolution`. -/
+/-- Left zero law for `twistedConvolutionFun`. -/
 @[simp]
-theorem bochnerConvolution_zero_left (α : CStarAction G A) (μ : Measure G) (g : G → A) :
-    α.bochnerConvolution μ 0 g = 0 := by
+theorem twistedConvolutionFun_zero_left (α : CStarAction G A) (μ : Measure G) (g : G → A) :
+    α.twistedConvolutionFun μ 0 g = 0 := by
   ext s
-  simp [bochnerConvolution_apply]
+  simp [twistedConvolutionFun_apply]
 
-/-- Right zero law for `bochnerConvolution`. -/
+/-- Right zero law for `twistedConvolutionFun`. -/
 @[simp]
-theorem bochnerConvolution_zero_right (α : CStarAction G A) (μ : Measure G) (f : G → A) :
-    α.bochnerConvolution μ f 0 = 0 := by
+theorem twistedConvolutionFun_zero_right (α : CStarAction G A) (μ : Measure G) (f : G → A) :
+    α.twistedConvolutionFun μ f 0 = 0 := by
   ext s
-  simp [bochnerConvolution_apply]
+  simp [twistedConvolutionFun_apply]
 
-/-- Left scalar law for `bochnerConvolution`. -/
+/-- Left scalar law for `twistedConvolutionFun`. -/
 @[simp]
-theorem bochnerConvolution_smul_left (α : CStarAction G A) (μ : Measure G)
+theorem twistedConvolutionFun_smul_left (α : CStarAction G A) (μ : Measure G)
     (c : ℂ) (f g : G → A) :
-    α.bochnerConvolution μ (c • f) g = c • α.bochnerConvolution μ f g := by
+    α.twistedConvolutionFun μ (c • f) g = c • α.twistedConvolutionFun μ f g := by
   ext s
-  simp [bochnerConvolution_apply, smul_mul_assoc, integral_smul]
+  simp [twistedConvolutionFun_apply, smul_mul_assoc, integral_smul]
 
-/-- Right scalar law for `bochnerConvolution`. -/
+/-- Right scalar law for `twistedConvolutionFun`. -/
 @[simp]
-theorem bochnerConvolution_smul_right (α : CStarAction G A) (μ : Measure G)
+theorem twistedConvolutionFun_smul_right (α : CStarAction G A) (μ : Measure G)
     (c : ℂ) (f g : G → A) :
-    α.bochnerConvolution μ f (c • g) = c • α.bochnerConvolution μ f g := by
+    α.twistedConvolutionFun μ f (c • g) = c • α.twistedConvolutionFun μ f g := by
   ext s
-  simp [bochnerConvolution_apply, mul_smul_comm, integral_smul]
+  simp [twistedConvolutionFun_apply, mul_smul_comm, integral_smul]
 
-/-- Pointwise left additivity for `bochnerConvolution` at `s` when both integrands are integrable
-there. -/
-theorem bochnerConvolution_add_left_apply (α : CStarAction G A) (μ : Measure G)
+/-- Pointwise left additivity for `twistedConvolutionFun` at `s` when both integrands are
+integrable there. -/
+theorem twistedConvolutionFun_add_left_apply (α : CStarAction G A) (μ : Measure G)
     {f₁ f₂ g : G → A} {s : G}
     (hf₁ : Integrable (fun r => f₁ r * α r (g (r⁻¹ * s))) μ)
     (hf₂ : Integrable (fun r => f₂ r * α r (g (r⁻¹ * s))) μ) :
-    α.bochnerConvolution μ (f₁ + f₂) g s =
-      α.bochnerConvolution μ f₁ g s + α.bochnerConvolution μ f₂ g s := by
-  simp only [bochnerConvolution_apply, Pi.add_apply, add_mul]
+    α.twistedConvolutionFun μ (f₁ + f₂) g s =
+      α.twistedConvolutionFun μ f₁ g s + α.twistedConvolutionFun μ f₂ g s := by
+  simp only [twistedConvolutionFun_apply, Pi.add_apply, add_mul]
   exact integral_add hf₁ hf₂
 
-/-- Left additivity almost everywhere for `bochnerConvolution` under a.e.-integrability of the
+/-- Left additivity almost everywhere for `twistedConvolutionFun` under a.e.-integrability of the
 integrands. -/
-theorem bochnerConvolution_add_left (α : CStarAction G A) (μ : Measure G) {f₁ f₂ g : G → A}
+theorem twistedConvolutionFun_add_left_ae_eq (α : CStarAction G A) (μ : Measure G)
+    {f₁ f₂ g : G → A}
     (hf₁ : ∀ᵐ s ∂μ, Integrable (fun r => f₁ r * α r (g (r⁻¹ * s))) μ)
     (hf₂ : ∀ᵐ s ∂μ, Integrable (fun r => f₂ r * α r (g (r⁻¹ * s))) μ) :
-    α.bochnerConvolution μ (f₁ + f₂) g =ᵐ[μ]
-      α.bochnerConvolution μ f₁ g + α.bochnerConvolution μ f₂ g := by
+    α.twistedConvolutionFun μ (f₁ + f₂) g =ᵐ[μ]
+      α.twistedConvolutionFun μ f₁ g + α.twistedConvolutionFun μ f₂ g := by
   filter_upwards [hf₁, hf₂] with s hs₁ hs₂
-  exact α.bochnerConvolution_add_left_apply μ hs₁ hs₂
+  exact α.twistedConvolutionFun_add_left_apply μ hs₁ hs₂
 
-/-- Pointwise right additivity for `bochnerConvolution` at `s` when both integrands are integrable
-there. -/
-theorem bochnerConvolution_add_right_apply (α : CStarAction G A) (μ : Measure G)
+/-- Pointwise right additivity for `twistedConvolutionFun` at `s` when both integrands are
+integrable there. -/
+theorem twistedConvolutionFun_add_right_apply (α : CStarAction G A) (μ : Measure G)
     {f g₁ g₂ : G → A} {s : G}
     (hg₁ : Integrable (fun r => f r * α r (g₁ (r⁻¹ * s))) μ)
     (hg₂ : Integrable (fun r => f r * α r (g₂ (r⁻¹ * s))) μ) :
-    α.bochnerConvolution μ f (g₁ + g₂) s =
-      α.bochnerConvolution μ f g₁ s + α.bochnerConvolution μ f g₂ s := by
-  simp only [bochnerConvolution_apply, Pi.add_apply, map_add, mul_add]
+    α.twistedConvolutionFun μ f (g₁ + g₂) s =
+      α.twistedConvolutionFun μ f g₁ s + α.twistedConvolutionFun μ f g₂ s := by
+  simp only [twistedConvolutionFun_apply, Pi.add_apply, map_add, mul_add]
   exact integral_add hg₁ hg₂
 
-/-- Right additivity almost everywhere for `bochnerConvolution` under a.e.-integrability of the
+/-- Right additivity almost everywhere for `twistedConvolutionFun` under a.e.-integrability of the
 integrands. -/
-theorem bochnerConvolution_add_right (α : CStarAction G A) (μ : Measure G) {f g₁ g₂ : G → A}
+theorem twistedConvolutionFun_add_right_ae_eq (α : CStarAction G A) (μ : Measure G)
+    {f g₁ g₂ : G → A}
     (hg₁ : ∀ᵐ s ∂μ, Integrable (fun r => f r * α r (g₁ (r⁻¹ * s))) μ)
     (hg₂ : ∀ᵐ s ∂μ, Integrable (fun r => f r * α r (g₂ (r⁻¹ * s))) μ) :
-    α.bochnerConvolution μ f (g₁ + g₂) =ᵐ[μ]
-      α.bochnerConvolution μ f g₁ + α.bochnerConvolution μ f g₂ := by
+    α.twistedConvolutionFun μ f (g₁ + g₂) =ᵐ[μ]
+      α.twistedConvolutionFun μ f g₁ + α.twistedConvolutionFun μ f g₂ := by
   filter_upwards [hg₁, hg₂] with s hs₁ hs₂
-  exact α.bochnerConvolution_add_right_apply μ hs₁ hs₂
+  exact α.twistedConvolutionFun_add_right_apply μ hs₁ hs₂
 
-end BochnerConvolution
+end TwistedConvolutionFun
 
 /-! ### The twisted integrand -/
 
@@ -192,7 +194,7 @@ variable [IsTopologicalGroup G] [MeasurableSpace G] [OpensMeasurableSpace G]
 
 /-- The twisted convolution of two compactly supported coefficient functions, before bundling. -/
 private noncomputable def convolutionAux : C_c(G, A) where
-  toFun := α.bochnerConvolution μ f g
+  toFun := α.twistedConvolutionFun μ f g
   continuous_toFun := continuous_integral_of_compact_support μ f.hasCompactSupport
     (continuous_integrand α f g) fun _ _ h => (mem_tsupport_of_integrand_ne_zero α f g h).1
   hasCompactSupport' := hasCompactSupport_integral_of_inv_mul_mem μ f.hasCompactSupport
@@ -203,24 +205,26 @@ private noncomputable def convolutionAux : C_c(G, A) where
 noncomputable def convolution : C_c(G, A) →ₗ[ℂ] C_c(G, A) →ₗ[ℂ] C_c(G, A) :=
   LinearMap.mk₂ ℂ (convolutionAux α μ)
     (fun f₁ f₂ g => CompactlySupportedContinuousMap.ext fun s =>
-      α.bochnerConvolution_add_left_apply μ (integrable_integrand α f₁ g μ s)
+      α.twistedConvolutionFun_add_left_apply μ (integrable_integrand α f₁ g μ s)
         (integrable_integrand α f₂ g μ s))
     (fun c f g => CompactlySupportedContinuousMap.ext fun s =>
-      congrFun (α.bochnerConvolution_smul_left μ c f g) s)
+      congrFun (α.twistedConvolutionFun_smul_left μ c f g) s)
     (fun f g₁ g₂ => CompactlySupportedContinuousMap.ext fun s =>
-      α.bochnerConvolution_add_right_apply μ (integrable_integrand α f g₁ μ s)
+      α.twistedConvolutionFun_add_right_apply μ (integrable_integrand α f g₁ μ s)
         (integrable_integrand α f g₂ μ s))
     (fun c f g => CompactlySupportedContinuousMap.ext fun s =>
-      congrFun (α.bochnerConvolution_smul_right μ c f g) s)
+      congrFun (α.twistedConvolutionFun_smul_right μ c f g) s)
 
 @[simp]
 theorem convolution_apply (s : G) :
     α.convolution μ f g s = ∫ r, f r * α r (g (r⁻¹ * s)) ∂μ :=
   (rfl)
 
-/-- On compactly supported continuous functions, `bochnerConvolution` agrees with `convolution`. -/
-theorem bochnerConvolution_coe :
-    α.bochnerConvolution μ f g = α.convolution μ f g :=
+/-- On compactly supported continuous functions, `twistedConvolutionFun` agrees with
+`convolution`. -/
+@[simp]
+theorem twistedConvolutionFun_coe :
+    α.twistedConvolutionFun μ f g = α.convolution μ f g :=
   (rfl)
 
 /-- A twisted convolution is supported in the product of the supports. -/

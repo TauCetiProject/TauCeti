@@ -26,31 +26,31 @@ countability, or Hausdorff separation assumption), the abstract twisted `L¹` co
 `TauCeti.CStarAction.twistedInvolutionL1` on `Lp A 1 μ` are represented almost everywhere on
 integrable functions `f, g : G → A` by the pointwise Bochner formulas
 
-* `(α.bochnerConvolution μ f g) s = ∫ r, f r * α r (g (r⁻¹ * s)) ∂μ`, and
-* `(α.bochnerInvolution f) s = c(s) • α s (star (f s⁻¹))`,
+* `(α.twistedConvolutionFun μ f g) s = ∫ r, f r * α r (g (r⁻¹ * s)) ∂μ`, and
+* `(α.twistedInvolutionFun f) s = c(s) • α s (star (f s⁻¹))`,
 
 where `c = MeasureTheory.Measure.modularCharacter` is Mathlib's modular character
 (the factor in `Measure.map (· * g) ν = c(g) • ν` for a regular left Haar measure `ν`, equal to
 `Δ⁻¹` in Williams' normalization). The unbundled pointwise formulas
-`TauCeti.CStarAction.bochnerConvolution` and `TauCeti.CStarAction.bochnerInvolution` and
+`TauCeti.CStarAction.twistedConvolutionFun` and `TauCeti.CStarAction.twistedInvolutionFun` and
 their algebraic laws live in `TauCeti.Analysis.CStarAlgebra.Action.Convolution.Basic` and
 `TauCeti.Analysis.CStarAlgebra.Action.Involution`, respectively. No global Fubini or
 second-countability hypotheses are required on non-σ-compact groups.
 
 ## Main statements
 
-* `TauCeti.CStarAction.ae_integrable_bochnerConvolution_integrand`,
-  `TauCeti.CStarAction.integrable_bochnerConvolution`,
-  `TauCeti.CStarAction.convolutionL1_toL1_eq_bochnerConvolution`,
-  `TauCeti.CStarAction.convolutionL1_toL1_ae_eq_bochnerConvolution`, and
-  `TauCeti.CStarAction.coeFn_convolutionL1_eq_bochnerConvolution`: on a locally compact group with
+* `TauCeti.CStarAction.ae_integrable_twistedConvolutionFun_integrand`,
+  `TauCeti.CStarAction.integrable_twistedConvolutionFun`,
+  `TauCeti.CStarAction.convolutionL1_toL1_eq_twistedConvolutionFun`,
+  `TauCeti.CStarAction.convolutionL1_toL1_ae_eq_twistedConvolutionFun`, and
+  `TauCeti.CStarAction.coeFn_convolutionL1`: on a locally compact group with
   a left-invariant Borel measure finite on compact sets, inner regular with respect to compact sets
   on finite-measure sets, and satisfying `μ.inv ≪ μ` (with no second-countability assumption on
-  `G`), the twisted convolution integrand is a.e. integrable, `bochnerConvolution` is integrable,
-  and it represents `convolutionL1` almost everywhere.
+  `G`), the twisted convolution integrand is a.e. integrable, `twistedConvolutionFun` is
+  integrable, and it represents `convolutionL1` almost everywhere.
 * `TauCeti.CStarAction.lintegral_eNorm_twistedInvolution`,
-  `TauCeti.CStarAction.integrable_bochnerInvolution`,
-  `TauCeti.CStarAction.twistedInvolutionL1_toL1_eq_bochnerInvolution`,
+  `TauCeti.CStarAction.integrable_twistedInvolutionFun`,
+  `TauCeti.CStarAction.twistedInvolutionL1_toL1_eq_twistedInvolutionFun`,
   `TauCeti.CStarAction.coeFn_twistedInvolutionL1`, and
   `TauCeti.CStarAction.twistedInvolutionL1_trivial`: on a locally compact group with a
   left-invariant Borel measure finite on compact sets, twisted involution preserves the `ℝ≥0∞` `L¹`
@@ -92,13 +92,34 @@ private theorem eNorm_partial_sum_le_tsum {u φ : ℕ → C_c(G, A)}
   rw [← hsum n, CompactlySupportedContinuousMap.coe_sum, Finset.sum_apply]
   exact (eNorm_sum_le _ _).trans (sum_le_tsum (Finset.range (n + 1)))
 
+omit [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G] [BorelSpace G]
+  [NonUnitalCStarAlgebra A] [IsFiniteMeasureOnCompacts μ] [μ.InnerRegularCompactLTTop]
+  [μ.IsMulLeftInvariant] in
+/-- Identify an `L¹` limit `F` with the `L¹` class of a pointwise a.e. limit `h_lim` of integrable
+functions `h n` whose `L¹` classes converge to `F`. -/
+private theorem integrable_and_eq_toL1_of_tendsto {E : Type*} [NormedAddCommGroup E]
+    {h : ℕ → G → E} {h_lim : G → E} {F : Lp E 1 μ}
+    (hh_int : ∀ n, Integrable (h n) μ)
+    (hL1 : Tendsto (fun n => (hh_int n).toL1 (h n)) atTop (𝓝 F))
+    (hae : ∀ᵐ s ∂μ, Tendsto (fun n => h n s) atTop (𝓝 (h_lim s))) :
+    ∃ hh : Integrable h_lim μ, F = hh.toL1 h_lim := by
+  obtain ⟨ns, hns, hns_ae⟩ :=
+    ((tendstoInMeasure_of_tendsto_Lp hL1).congr_left fun n =>
+      (hh_int n).coeFn_toL1).exists_seq_tendsto_ae
+  have h_eq : (F : G → E) =ᵐ[μ] h_lim := by
+    filter_upwards [hns_ae, hae] with s hs_lim hlim_s
+    exact tendsto_nhds_unique hs_lim (hlim_s.comp hns.tendsto_atTop)
+  have hh : Integrable h_lim μ := (L1.integrable_coeFn F).congr h_eq
+  exact ⟨hh, Lp.ext (h_eq.trans hh.coeFn_toL1.symm)⟩
+
 omit [LocallyCompactSpace G] [μ.InnerRegularCompactLTTop] in
-/-- Construct the convolved `L¹` majorant `W` for telescopic `C_c(G, A)` series `u` and `v`. -/
-private theorem exists_bochnerConvolution_majorant {u v : ℕ → C_c(G, A)}
+/-- Measurability and finite `L¹` integral of the convolved majorant for telescopic `C_c(G, A)`
+series `u` and `v`. -/
+private theorem measurable_and_lintegral_ne_top_majorant {u v : ℕ → C_c(G, A)}
     (hu_fin : (∑' k, ∫⁻ r, ‖u k r‖ₑ ∂μ) ≠ ∞)
     (hv_fin : (∑' k, ∫⁻ s, ‖v k s‖ₑ ∂μ) ≠ ∞) :
-    ∃ W : G → ℝ≥0∞, Measurable W ∧ ∫⁻ s, W s ∂μ ≠ ∞ ∧
-      ∀ s, W s = ∫⁻ r, (∑' i, ‖u i r‖ₑ) * (∑' j, ‖v j (r⁻¹ * s)‖ₑ) ∂μ := by
+    Measurable (fun s => ∫⁻ r, (∑' i, ‖u i r‖ₑ) * ∑' j, ‖v j (r⁻¹ * s)‖ₑ ∂μ) ∧
+      ∫⁻ s, (∫⁻ r, (∑' i, ‖u i r‖ₑ) * ∑' j, ‖v j (r⁻¹ * s)‖ₑ ∂μ) ∂μ ≠ ∞ := by
   let W : G → ℝ≥0∞ := fun s => ∑' p : ℕ × ℕ, ∫⁻ r, ‖u p.1 r‖ₑ * ‖v p.2 (r⁻¹ * s)‖ₑ ∂μ
   have hW_meas_term (p : ℕ × ℕ) :
       Measurable fun s => ∫⁻ r, ‖u p.1 r‖ₑ * ‖v p.2 (r⁻¹ * s)‖ₑ ∂μ := by
@@ -114,7 +135,8 @@ private theorem exists_bochnerConvolution_majorant {u v : ℕ → C_c(G, A)}
     rw [tsum_prod' (f := fun p : ℕ × ℕ => (∫⁻ r, ‖u p.1 r‖ₑ ∂μ) * ∫⁻ s, ‖v p.2 s‖ₑ ∂μ)]
     simp_rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_right]
     exact (ENNReal.mul_lt_top hu_fin.lt_top hv_fin.lt_top).ne
-  have hW_eq (s : G) : W s = ∫⁻ r, (∑' i, ‖u i r‖ₑ) * (∑' j, ‖v j (r⁻¹ * s)‖ₑ) ∂μ := by
+  have hW_eq : W = fun s => ∫⁻ r, (∑' i, ‖u i r‖ₑ) * ∑' j, ‖v j (r⁻¹ * s)‖ₑ ∂μ := by
+    ext s
     have hterm_meas (p : ℕ × ℕ) : AEMeasurable (fun r => ‖u p.1 r‖ₑ * ‖v p.2 (r⁻¹ * s)‖ₑ) μ :=
       ((u p.1).continuous.eNorm.measurable.mul
         ((v p.2).continuous.eNorm.measurable.comp (measurable_inv.mul_const s))).aemeasurable
@@ -123,24 +145,25 @@ private theorem exists_bochnerConvolution_majorant {u v : ℕ → C_c(G, A)}
     congr 1 with r
     rw [tsum_prod' (f := fun p : ℕ × ℕ => ‖u p.1 r‖ₑ * ‖v p.2 (r⁻¹ * s)‖ₑ)]
     simp_rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_right]
-  exact ⟨W, Measurable.tsum hW_meas_term, hW_fin, hW_eq⟩
+  rw [← hW_eq]
+  exact ⟨Measurable.tsum hW_meas_term, hW_fin⟩
 
 omit [LocallyCompactSpace G] [μ.InnerRegularCompactLTTop] in
-/-- For `μ`-almost every `s`, finiteness of the convolved majorant `W s` yields integrability of
-the limit integrand `r ↦ f r * α r (g (r⁻¹ * s))` and pointwise convergence of
-`α.convolution μ (φ n) (ψ n) s` to `α.bochnerConvolution μ f g s`. -/
+/-- For `μ`-almost every `s`, finiteness of the convolved majorant yields integrability of the
+limit integrand `r ↦ f r * α r (g (r⁻¹ * s))` and pointwise convergence of
+`α.convolution μ (φ n) (ψ n) s` to `α.twistedConvolutionFun μ f g s`. -/
 private theorem ae_integrable_and_tendsto_convolution (hinv : μ.inv ≪ μ)
-    {f g : G → A} {φ u ψ v : ℕ → C_c(G, A)} {W : G → ℝ≥0∞}
+    {f g : G → A} {φ u ψ v : ℕ → C_c(G, A)}
     (hsum_u : ∀ n, ∑ i ∈ Finset.range (n + 1), u i = φ n)
     (hsum_v : ∀ n, ∑ j ∈ Finset.range (n + 1), v j = ψ n)
-    (hW_meas : Measurable W) (hW_fin : ∫⁻ s, W s ∂μ ≠ ∞)
-    (hW_eq : ∀ s, W s = ∫⁻ r, (∑' i, ‖u i r‖ₑ) * (∑' j, ‖v j (r⁻¹ * s)‖ₑ) ∂μ)
+    (hW_meas : Measurable fun s => ∫⁻ r, (∑' i, ‖u i r‖ₑ) * ∑' j, ‖v j (r⁻¹ * s)‖ₑ ∂μ)
+    (hW_fin : ∫⁻ s, (∫⁻ r, (∑' i, ‖u i r‖ₑ) * ∑' j, ‖v j (r⁻¹ * s)‖ₑ ∂μ) ∂μ ≠ ∞)
     (hφ_ae : ∀ᵐ r ∂μ, Tendsto (fun n => φ n r) atTop (𝓝 (f r)))
     (hψ_ae : ∀ᵐ t ∂μ, Tendsto (fun n => ψ n t) atTop (𝓝 (g t))) :
     ∀ᵐ s ∂μ,
       Integrable (fun r => f r * α r (g (r⁻¹ * s))) μ ∧
         Tendsto (fun n => α.convolution μ (φ n) (ψ n) s) atTop
-          (𝓝 (α.bochnerConvolution μ f g s)) := by
+          (𝓝 (α.twistedConvolutionFun μ f g s)) := by
   have hU_meas : Measurable fun r => ∑' i, ‖u i r‖ₑ :=
     Measurable.tsum fun i => (u i).continuous.eNorm.measurable
   have hV_meas : Measurable fun t => ∑' j, ‖v j t‖ₑ :=
@@ -148,7 +171,7 @@ private theorem ae_integrable_and_tendsto_convolution (hinv : μ.inv ≪ μ)
   filter_upwards [ae_lt_top hW_meas hW_fin] with s hs
   let D : G → ℝ≥0∞ := fun r => (∑' i, ‖u i r‖ₑ) * ∑' j, ‖v j (r⁻¹ * s)‖ₑ
   have hDs_meas : Measurable D := hU_meas.mul (hV_meas.comp (measurable_inv.mul_const s))
-  have hDs_fin : ∫⁻ r, D r ∂μ ≠ ∞ := hW_eq s ▸ hs.ne
+  have hDs_fin : ∫⁻ r, D r ∂μ ≠ ∞ := hs.ne
   have hDs_int : Integrable (fun r => (D r).toReal) μ :=
     integrable_toReal_of_lintegral_ne_top hDs_meas.aemeasurable hDs_fin
   have hψ_s := (μ.quasiMeasurePreserving_inv_mul_of_inv_absolutelyContinuous hinv s).ae hψ_ae
@@ -167,28 +190,28 @@ private theorem ae_integrable_and_tendsto_convolution (hinv : μ.inv ≪ μ)
     aestronglyMeasurable_of_tendsto_ae atTop
       (fun n => (α.integrable_integrand (φ n) (ψ n) μ s).aestronglyMeasurable) hr_lim
   refine ⟨⟨hr_meas, hasFiniteIntegral_of_dominated_convergence hDs_int.2 hr_bound hr_lim⟩, ?_⟩
-  simpa only [convolution_apply, bochnerConvolution_apply] using
+  simpa only [convolution_apply, twistedConvolutionFun_apply] using
     tendsto_integral_of_dominated_convergence (fun r => (D r).toReal)
       (fun n => (α.integrable_integrand (φ n) (ψ n) μ s).aestronglyMeasurable)
       hDs_int hr_bound hr_lim
 
 -- Expand `L¹` approximations into telescopic series in `C_c(G, A)` and exchange integration on
 -- each compactly supported term to avoid global Fubini or second-countability assumptions.
-private theorem bochnerConvolution_core (hinv : μ.inv ≪ μ) {f g : G → A}
+private theorem twistedConvolutionFun_core (hinv : μ.inv ≪ μ) {f g : G → A}
     (hf : Integrable f μ) (hg : Integrable g μ) :
     (∀ᵐ s ∂μ, Integrable (fun r => f r * α r (g (r⁻¹ * s))) μ) ∧
-      ∃ hh : Integrable (α.bochnerConvolution μ f g) μ,
+      ∃ hh : Integrable (α.twistedConvolutionFun μ f g) μ,
         α.convolutionL1 μ (hf.toL1 f) (hg.toL1 g) =
-          hh.toL1 (α.bochnerConvolution μ f g) := by
-  -- 1. Approximate `f` and `g` in `L¹` and a.e. by telescopic `C_c` series, and build the
-  -- convolved `L¹` majorant `W`.
+          hh.toL1 (α.twistedConvolutionFun μ f g) := by
+  -- 1. Approximate `f` and `g` in `L¹` and a.e. by telescopic `C_c` series, and control the
+  -- convolved `L¹` majorant.
   obtain ⟨φ, u, hsum_u, hφ_L1, hφ_ae, hu_fin⟩ := hf.exists_sum_compactlySupported_tendsto
   obtain ⟨ψ, v, hsum_v, hψ_L1, hψ_ae, hv_fin⟩ := hg.exists_sum_compactlySupported_tendsto
-  obtain ⟨W, hW_meas, hW_fin, hW_eq⟩ := exists_bochnerConvolution_majorant hu_fin hv_fin
+  obtain ⟨hW_meas, hW_fin⟩ := measurable_and_lintegral_ne_top_majorant hu_fin hv_fin
   -- 2. Apply dominated convergence in `r` for a.e. `s`.
   have hconv_ae :=
-    α.ae_integrable_and_tendsto_convolution hinv hsum_u hsum_v hW_meas hW_fin hW_eq hφ_ae hψ_ae
-  -- 3. Identify the `L¹` limit with `bochnerConvolution` via convergence in measure.
+    α.ae_integrable_and_tendsto_convolution hinv hsum_u hsum_v hW_meas hW_fin hφ_ae hψ_ae
+  -- 3. Identify the `L¹` limit with `twistedConvolutionFun` via convergence in measure.
   have hmul_tendsto :
       Tendsto (fun n => α.convolutionL1 μ ((φ n).integrable.toL1 (φ n))
           ((ψ n).integrable.toL1 (ψ n))) atTop
@@ -198,79 +221,74 @@ private theorem bochnerConvolution_core (hinv : μ.inv ≪ μ) {f g : G → A}
   have hmul_eq (n : ℕ) :
       α.convolutionL1 μ ((φ n).integrable.toL1 (φ n)) ((ψ n).integrable.toL1 (ψ n)) =
         (α.convolution μ (φ n) (ψ n)).integrable.toL1 (α.convolution μ (φ n) (ψ n)) := by
-    simpa only [CompactlySupportedContinuousMap.toLp_apply, Integrable.toL1] using
-      α.convolutionL1_toLp (μ := μ) (φ n) (ψ n)
+    rw [← CompactlySupportedContinuousMap.toLp_one_eq_toL1 ℂ,
+      ← CompactlySupportedContinuousMap.toLp_one_eq_toL1 ℂ, α.convolutionL1_toLp,
+      CompactlySupportedContinuousMap.toLp_one_eq_toL1 ℂ]
   simp_rw [hmul_eq] at hmul_tendsto
-  obtain ⟨ns, hns, hns_ae⟩ :=
-    ((tendstoInMeasure_of_tendsto_Lp hmul_tendsto).congr_left fun n =>
-      (α.convolution μ (φ n) (ψ n)).integrable.coeFn_toL1).exists_seq_tendsto_ae
-  have hae : (α.convolutionL1 μ (hf.toL1 f) (hg.toL1 g) : G → A) =ᵐ[μ]
-      α.bochnerConvolution μ f g := by
-    filter_upwards [hns_ae, hconv_ae] with s hs_lim hconv_s
-    exact tendsto_nhds_unique hs_lim (hconv_s.2.comp hns.tendsto_atTop)
-  have hh : Integrable (α.bochnerConvolution μ f g) μ :=
-    (L1.integrable_coeFn _).congr hae
-  exact ⟨hconv_ae.mono fun _ h => h.1, hh, Lp.ext (hae.trans hh.coeFn_toL1.symm)⟩
+  exact ⟨hconv_ae.mono fun _ h => h.1, integrable_and_eq_toL1_of_tendsto
+    (fun n => (α.convolution μ (φ n) (ψ n)).integrable) hmul_tendsto
+    (hconv_ae.mono fun _ h => h.2)⟩
 
 /-- On a locally compact group with a left-invariant Borel measure `μ` finite on compact sets,
 inner regular with respect to compact sets on finite-measure sets, and satisfying `μ.inv ≪ μ`
 (for instance via `Measure.inv_absolutelyContinuous_of_innerRegular` or
 `Measure.inv_absolutelyContinuous_of_regular`), the twisted convolution integrand
 `r ↦ f r * α r (g (r⁻¹ * s))` is `μ`-integrable for `μ`-almost every `s`. -/
-theorem ae_integrable_bochnerConvolution_integrand
+theorem ae_integrable_twistedConvolutionFun_integrand
     (hinv : μ.inv ≪ μ) {f g : G → A} (hf : Integrable f μ) (hg : Integrable g μ) :
     ∀ᵐ s ∂μ, Integrable (fun r => f r * α r (g (r⁻¹ * s))) μ :=
-  (α.bochnerConvolution_core hinv hf hg).1
+  (α.twistedConvolutionFun_core hinv hf hg).1
 
 /-- On a locally compact group with a left-invariant Borel measure `μ` finite on compact sets,
 inner regular with respect to compact sets on finite-measure sets, and satisfying `μ.inv ≪ μ`,
 the Bochner twisted convolution of two integrable functions is integrable. -/
-theorem integrable_bochnerConvolution
+theorem integrable_twistedConvolutionFun
     (hinv : μ.inv ≪ μ) {f g : G → A} (hf : Integrable f μ) (hg : Integrable g μ) :
-    Integrable (α.bochnerConvolution μ f g) μ :=
-  (α.bochnerConvolution_core hinv hf hg).2.choose
+    Integrable (α.twistedConvolutionFun μ f g) μ :=
+  (α.twistedConvolutionFun_core hinv hf hg).2.choose
 
 /-- On a locally compact group with a left-invariant Borel measure `μ` finite on compact sets,
 inner regular with respect to compact sets on finite-measure sets, and satisfying `μ.inv ≪ μ`,
 twisted `L¹` convolution `convolutionL1` of the `L¹` classes of integrable functions agrees with
-the `L¹` class of their pointwise `bochnerConvolution`. -/
-theorem convolutionL1_toL1_eq_bochnerConvolution
+the `L¹` class of their pointwise `twistedConvolutionFun`. -/
+theorem convolutionL1_toL1_eq_twistedConvolutionFun
     (hinv : μ.inv ≪ μ) {f g : G → A} (hf : Integrable f μ) (hg : Integrable g μ) :
     α.convolutionL1 μ (hf.toL1 f) (hg.toL1 g) =
-      (α.integrable_bochnerConvolution hinv hf hg).toL1 (α.bochnerConvolution μ f g) :=
-  (α.bochnerConvolution_core hinv hf hg).2.choose_spec
+      (α.integrable_twistedConvolutionFun hinv hf hg).toL1 (α.twistedConvolutionFun μ f g) :=
+  (α.twistedConvolutionFun_core hinv hf hg).2.choose_spec
 
-/-- Submultiplicativity of the `L¹` norm for `bochnerConvolution` of integrable functions on a
+/-- Submultiplicativity of the `L¹` norm for `twistedConvolutionFun` of integrable functions on a
 locally compact group with a left-invariant Borel measure `μ` finite on compact sets, inner regular
 with respect to compact sets on finite-measure sets, and satisfying `μ.inv ≪ μ`. -/
-theorem integral_norm_bochnerConvolution_le
+theorem integral_norm_twistedConvolutionFun_le
     (hinv : μ.inv ≪ μ) {f g : G → A} (hf : Integrable f μ) (hg : Integrable g μ) :
-    ∫ s, ‖α.bochnerConvolution μ f g s‖ ∂μ ≤ (∫ s, ‖f s‖ ∂μ) * ∫ s, ‖g s‖ ∂μ := by
-  have hint := α.integrable_bochnerConvolution hinv hf hg
+    ∫ s, ‖α.twistedConvolutionFun μ f g s‖ ∂μ ≤ (∫ s, ‖f s‖ ∂μ) * ∫ s, ‖g s‖ ∂μ := by
+  have hint := α.integrable_twistedConvolutionFun hinv hf hg
   rw [← L1.norm_of_fun_eq_integral_norm hint, ← L1.norm_of_fun_eq_integral_norm hf,
-    ← L1.norm_of_fun_eq_integral_norm hg, ← α.convolutionL1_toL1_eq_bochnerConvolution hinv hf hg]
+    ← L1.norm_of_fun_eq_integral_norm hg,
+    ← α.convolutionL1_toL1_eq_twistedConvolutionFun hinv hf hg]
   exact α.norm_convolutionL1_apply_le _ _
 
 /-- On a locally compact group with a left-invariant Borel measure `μ` finite on compact sets,
 inner regular with respect to compact sets on finite-measure sets, and satisfying `μ.inv ≪ μ`
 (with no second-countability assumption on `G`), `convolutionL1` of the `L¹` classes of integrable
-functions `f` and `g` is represented `μ`-almost everywhere by `α.bochnerConvolution μ f g`. -/
-theorem convolutionL1_toL1_ae_eq_bochnerConvolution
+functions `f` and `g` is represented `μ`-almost everywhere by `α.twistedConvolutionFun μ f g`. -/
+theorem convolutionL1_toL1_ae_eq_twistedConvolutionFun
     (hinv : μ.inv ≪ μ) {f g : G → A} (hf : Integrable f μ) (hg : Integrable g μ) :
-    α.convolutionL1 μ (hf.toL1 f) (hg.toL1 g) =ᵐ[μ] α.bochnerConvolution μ f g := by
-  rw [α.convolutionL1_toL1_eq_bochnerConvolution hinv hf hg]
+    α.convolutionL1 μ (hf.toL1 f) (hg.toL1 g) =ᵐ[μ] α.twistedConvolutionFun μ f g := by
+  rw [α.convolutionL1_toL1_eq_twistedConvolutionFun hinv hf hg]
   exact Integrable.coeFn_toL1 _
 
 /-- For arbitrary `u, v : Lp A 1 μ` on a locally compact group with a left-invariant Borel measure
 `μ` finite on compact sets, inner regular with respect to compact sets on finite-measure sets, and
 satisfying `μ.inv ≪ μ` (with no second-countability assumption on `G`), `α.convolutionL1 μ u v` is
-represented `μ`-almost everywhere by `α.bochnerConvolution μ u v`. -/
-theorem coeFn_convolutionL1_eq_bochnerConvolution (hinv : μ.inv ≪ μ) (u v : Lp A 1 μ) :
-    α.convolutionL1 μ u v =ᵐ[μ] α.bochnerConvolution μ u v := by
+represented `μ`-almost everywhere by `α.twistedConvolutionFun μ u v`. -/
+theorem coeFn_convolutionL1 (hinv : μ.inv ≪ μ) (u v : Lp A 1 μ) :
+    α.convolutionL1 μ u v =ᵐ[μ] α.twistedConvolutionFun μ u v := by
   have hu : (L1.integrable_coeFn u).toL1 u = u := Integrable.toL1_coeFn u (L1.integrable_coeFn u)
   have hv : (L1.integrable_coeFn v).toL1 v = v := Integrable.toL1_coeFn v (L1.integrable_coeFn v)
   conv_lhs => rw [← hu, ← hv]
-  exact α.convolutionL1_toL1_ae_eq_bochnerConvolution hinv
+  exact α.convolutionL1_toL1_ae_eq_twistedConvolutionFun hinv
     (L1.integrable_coeFn u) (L1.integrable_coeFn v)
 
 omit [μ.InnerRegularCompactLTTop] in
@@ -285,20 +303,20 @@ theorem lintegral_eNorm_twistedInvolution (u : C_c(G, A)) :
     ConvolutionAlgebra.ofConv_star, ConvolutionAlgebra.ofConv_toConv] at h
   rw [h]
 
-private theorem bochnerInvolution_core (hinv : μ.inv ≪ μ) {f : G → A} (hf : Integrable f μ) :
-    ∃ hh : Integrable (α.bochnerInvolution f) μ,
-      α.twistedInvolutionL1 μ (hf.toL1 f) = hh.toL1 (α.bochnerInvolution f) := by
+private theorem twistedInvolutionFun_core (hinv : μ.inv ≪ μ) {f : G → A} (hf : Integrable f μ) :
+    ∃ hh : Integrable (α.twistedInvolutionFun f) μ,
+      α.twistedInvolutionL1 μ (hf.toL1 f) = hh.toL1 (α.twistedInvolutionFun f) := by
   -- 1. Approximate `f` in `L¹` and a.e. by compactly supported continuous functions.
   obtain ⟨φ, -, -, hφ_L1, hφ_ae, -⟩ := hf.exists_sum_compactlySupported_tendsto
   -- 2. Deduce a.e. convergence along `μ.inv ≪ μ` and identify with `twistedInvolutionL1` via
   -- convergence in measure.
   have hinv_qmp : QuasiMeasurePreserving Inv.inv μ μ := ⟨measurable_inv.aemeasurable, hinv⟩
   have hlim : ∀ᵐ s ∂μ,
-      Tendsto (fun n => α.twistedInvolution (φ n) s) atTop (𝓝 (α.bochnerInvolution f s)) := by
+      Tendsto (fun n => α.twistedInvolution (φ n) s) atTop (𝓝 (α.twistedInvolutionFun f s)) := by
     filter_upwards [hinv_qmp.ae hφ_ae] with s hs
     have hcont : Continuous fun a : A => ((Measure.modularCharacter s : ℝ) : ℂ) • α s (star a) :=
       continuous_const.smul ((StarAlgEquiv.isometry (α s)).continuous.comp continuous_star)
-    simpa only [Function.comp_def, twistedInvolution_apply, bochnerInvolution_apply] using
+    simpa only [Function.comp_def, twistedInvolution_apply, twistedInvolutionFun_apply] using
       (hcont.tendsto (f s⁻¹)).comp hs
   have hstar_tendsto :
       Tendsto (fun n => α.twistedInvolutionL1 μ ((φ n).integrable.toL1 (φ n))) atTop
@@ -307,56 +325,49 @@ private theorem bochnerInvolution_core (hinv : μ.inv ≪ μ) {f : G → A} (hf 
   have hstar_eq (n : ℕ) :
       α.twistedInvolutionL1 μ ((φ n).integrable.toL1 (φ n)) =
         (α.twistedInvolution (φ n)).integrable.toL1 (α.twistedInvolution (φ n)) := by
-    simpa only [CompactlySupportedContinuousMap.toLp_apply, Integrable.toL1] using
-      α.twistedInvolutionL1_toLp (μ := μ) (φ n)
+    rw [← CompactlySupportedContinuousMap.toLp_one_eq_toL1 ℂ, α.twistedInvolutionL1_toLp,
+      CompactlySupportedContinuousMap.toLp_one_eq_toL1 ℂ]
   simp_rw [hstar_eq] at hstar_tendsto
-  obtain ⟨ns, hns, hns_ae⟩ :=
-    ((tendstoInMeasure_of_tendsto_Lp hstar_tendsto).congr_left fun n =>
-      (α.twistedInvolution (φ n)).integrable.coeFn_toL1).exists_seq_tendsto_ae
-  have hae : (α.twistedInvolutionL1 μ (hf.toL1 f) : G → A) =ᵐ[μ] α.bochnerInvolution f := by
-    filter_upwards [hns_ae, hlim] with s hs_lim hlim_s
-    exact tendsto_nhds_unique hs_lim (hlim_s.comp hns.tendsto_atTop)
-  have hh : Integrable (α.bochnerInvolution f) μ :=
-    (L1.integrable_coeFn _).congr hae
-  exact ⟨hh, Lp.ext (hae.trans hh.coeFn_toL1.symm)⟩
+  exact integrable_and_eq_toL1_of_tendsto (fun n => (α.twistedInvolution (φ n)).integrable)
+    hstar_tendsto hlim
 
 /-- On a locally compact group with a left-invariant Borel measure `μ` finite on compact sets,
 inner regular with respect to compact sets on finite-measure sets, and satisfying `μ.inv ≪ μ`,
-the twisted involution `bochnerInvolution f` of an integrable function `f` is integrable. -/
-theorem integrable_bochnerInvolution
+the twisted involution `twistedInvolutionFun f` of an integrable function `f` is integrable. -/
+theorem integrable_twistedInvolutionFun
     (hinv : μ.inv ≪ μ) {f : G → A} (hf : Integrable f μ) :
-    Integrable (α.bochnerInvolution f) μ :=
-  (α.bochnerInvolution_core hinv hf).choose
+    Integrable (α.twistedInvolutionFun f) μ :=
+  (α.twistedInvolutionFun_core hinv hf).choose
 
 /-- On a locally compact group with a left-invariant Borel measure `μ` finite on compact sets,
 inner regular with respect to compact sets on finite-measure sets, and satisfying `μ.inv ≪ μ`,
 twisted `L¹` involution `twistedInvolutionL1` of the `L¹` class of an integrable function agrees
-with the `L¹` class of `bochnerInvolution`. -/
-theorem twistedInvolutionL1_toL1_eq_bochnerInvolution
+with the `L¹` class of `twistedInvolutionFun`. -/
+theorem twistedInvolutionL1_toL1_eq_twistedInvolutionFun
     (hinv : μ.inv ≪ μ) {f : G → A} (hf : Integrable f μ) :
     α.twistedInvolutionL1 μ (hf.toL1 f) =
-      (α.integrable_bochnerInvolution hinv hf).toL1 (α.bochnerInvolution f) :=
-  (α.bochnerInvolution_core hinv hf).choose_spec
+      (α.integrable_twistedInvolutionFun hinv hf).toL1 (α.twistedInvolutionFun f) :=
+  (α.twistedInvolutionFun_core hinv hf).choose_spec
 
 /-- On a locally compact group with a left-invariant Borel measure `μ` finite on compact sets,
 inner regular with respect to compact sets on finite-measure sets, and satisfying `μ.inv ≪ μ`,
 the twisted involution preserves the `L¹` norm of any integrable function. -/
-theorem integral_norm_bochnerInvolution
+theorem integral_norm_twistedInvolutionFun
     (hinv : μ.inv ≪ μ) {f : G → A} (hf : Integrable f μ) :
-    ∫ s, ‖α.bochnerInvolution f s‖ ∂μ = ∫ s, ‖f s‖ ∂μ := by
-  have hint := α.integrable_bochnerInvolution hinv hf
+    ∫ s, ‖α.twistedInvolutionFun f s‖ ∂μ = ∫ s, ‖f s‖ ∂μ := by
+  have hint := α.integrable_twistedInvolutionFun hinv hf
   rw [← L1.norm_of_fun_eq_integral_norm hint, ← L1.norm_of_fun_eq_integral_norm hf,
-    ← α.twistedInvolutionL1_toL1_eq_bochnerInvolution hinv hf, LinearIsometryEquiv.norm_map]
+    ← α.twistedInvolutionL1_toL1_eq_twistedInvolutionFun hinv hf, LinearIsometryEquiv.norm_map]
 
 /-- For `u : Lp A 1 μ` on a locally compact group with a left-invariant Borel measure `μ` finite on
 compact sets, inner regular with respect to compact sets on finite-measure sets, and satisfying
 `μ.inv ≪ μ` (without assuming `[μ.Regular]`), `α.twistedInvolutionL1 μ u` is represented
-`μ`-almost everywhere by `α.bochnerInvolution u`. -/
+`μ`-almost everywhere by `α.twistedInvolutionFun u`. -/
 theorem coeFn_twistedInvolutionL1 (hinv : μ.inv ≪ μ) (u : Lp A 1 μ) :
-    α.twistedInvolutionL1 μ u =ᵐ[μ] α.bochnerInvolution u := by
+    α.twistedInvolutionL1 μ u =ᵐ[μ] α.twistedInvolutionFun u := by
   have hu : (L1.integrable_coeFn u).toL1 u = u := Integrable.toL1_coeFn u (L1.integrable_coeFn u)
   conv_lhs => rw [← hu]
-  rw [α.twistedInvolutionL1_toL1_eq_bochnerInvolution hinv (L1.integrable_coeFn u)]
+  rw [α.twistedInvolutionL1_toL1_eq_twistedInvolutionFun hinv (L1.integrable_coeFn u)]
   exact Integrable.coeFn_toL1 _
 
 end InvAbsolutelyContinuous
@@ -378,7 +389,7 @@ theorem twistedInvolutionL1_trivial (f : Lp A 1 μ) :
       (Measure.inv_absolutelyContinuous_of_regular μ) f,
     Lp.coeFn_star (Lp.modularInversion μ 1 ℂ f),
     Lp.coeFn_modularInversion (𝕜 := ℂ) f] with s h₁ h₂ h₃
-  rw [h₁, bochnerInvolution_apply, trivial_apply, h₂, Pi.star_apply, h₃]
+  rw [h₁, twistedInvolutionFun_apply, trivial_apply, h₂, Pi.star_apply, h₃]
   simp [ENNReal.toReal_one, star_smul]
 
 end RegularHaar

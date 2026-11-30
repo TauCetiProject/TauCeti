@@ -432,13 +432,9 @@ sets: `μ.inv ≪ μ` (without `[μ.IsOpenPosMeasure]`). Compare
 inner regularity. -/
 theorem inv_absolutelyContinuous_of_innerRegular [μ.IsMulLeftInvariant]
     [IsFiniteMeasureOnCompacts μ] [μ.InnerRegular] : μ.inv ≪ μ := by
-  rcases eq_or_ne μ 0 with rfl | hμ0
+  rcases eq_zero_or_neZero μ with rfl | _
   · simp [inv_def]
-  · have hpos_univ : 0 < μ Set.univ := pos_iff_ne_zero.mpr (mt measure_univ_eq_zero.mp hμ0)
-    obtain ⟨K, -, hK, hμK⟩ := MeasurableSet.univ.exists_lt_isCompact hpos_univ
-    have : μ.IsOpenPosMeasure :=
-      isOpenPosMeasure_of_mulLeftInvariant_of_compact _ hK hμK.ne'
-    have : μ.IsHaarMeasure := {}
+  · have : μ.IsHaarMeasure := {}
     rw [inv_eq_withDensity_modularCharacter μ]
     exact withDensity_absolutelyContinuous _ _
 
@@ -529,13 +525,9 @@ omit [μ.IsHaarMeasure] in
 `μ.inv ≪ μ` (without `[μ.IsOpenPosMeasure]`). Mathlib's `MeasureTheory.inv_absolutelyContinuous`
 assumes s-finiteness (`SFinite μ`) instead of regularity. -/
 theorem inv_absolutelyContinuous_of_regular [μ.IsMulLeftInvariant] : μ.inv ≪ μ := by
-  rcases eq_or_ne μ 0 with rfl | hμ0
+  rcases eq_zero_or_neZero μ with rfl | _
   · simp [inv_def]
-  · have hpos_univ : 0 < μ Set.univ := pos_iff_ne_zero.mpr (mt measure_univ_eq_zero.mp hμ0)
-    obtain ⟨K, -, hK, hμK⟩ := Regular.innerRegular isOpen_univ 0 hpos_univ
-    have : μ.IsOpenPosMeasure :=
-      isOpenPosMeasure_of_mulLeftInvariant_of_compact _ hK hμK.ne'
-    have : μ.IsHaarMeasure := {}
+  · have : μ.IsHaarMeasure := {}
     rw [inv_eq_withDensity_modularCharacter_of_regular μ]
     exact withDensity_absolutelyContinuous _ _
 
