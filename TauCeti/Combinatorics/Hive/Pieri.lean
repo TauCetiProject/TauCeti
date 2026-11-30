@@ -60,7 +60,7 @@ strip of size `k`.
   `TauCeti.Hive.hiveCount_productBoundary_zero_shift_one_right`: the cases `k = 0` and `k = n`.
 * `TauCeti.Hive.apply_eq_ite_of_productBoundary_of_forall_ne_zero_eq_zero`,
   `TauCeti.Hive.le_of_lt_of_productBoundary_of_forall_ne_zero_eq_zero`,
-  `TauCeti.Hive.eq_horizontalPieriHive_of_productBoundary`,
+  `TauCeti.Hive.eq_horizontalPieriHive_of_productBoundary_of_forall_ne_zero_eq_zero`,
   `TauCeti.Hive.nonempty_fixedIntegerHive_productBoundary_iff_of_forall_ne_zero_eq_zero`,
   `TauCeti.Hive.hiveCount_productBoundary_of_forall_ne_zero_eq_zero`: the direct horizontal Pieri
   rule.
@@ -329,7 +329,7 @@ private theorem isGTCompletable_firstColumn (hle : ∀ i, lam.val i ≤ γ.val i
   have hc (i : ℕ) {j : ℕ} (hj : j ≤ n) :=
     gtCompletion_eq_ite_of_forall_ne_zero_eq_zero (lam := lam) (γ := γ)
     (P := GTPattern.firstColumn (γ.val - lam.val) fun i => sub_nonneg.mpr (hle i))
-    (GTPattern.firstColumn_eq_zero _ _) (GTPattern.rowWeight_firstColumn _ _) i hj
+    (GTPattern.firstColumn_apply_of_ne_zero _ _) (GTPattern.rowWeight_firstColumn _ _) i hj
   rw [hc _ (by omega : j ≤ n), hc _ (by omega : j + 1 ≤ n), hc _ (by omega : j + 1 ≤ n), hc _ hj]
   have h₁ := prefixSum_succ (k := j) (by omega) lam.val
   have h₂ : prefixSum (j + 2) γ.val = prefixSum (j + 1) γ.val + γ.val ⟨j + 1, by omega⟩ :=
@@ -353,7 +353,8 @@ def horizontalPieriHive (lam γ : DominantWeight n) (hle : ∀ i, lam.val i ≤ 
       if p.z = 0 then prefixSum (p.y + p.z) lam.val else prefixSum (p.y + p.z) γ.val := by
   have hp := p.sum_eq
   rw [horizontalPieriHive, ofGTPattern_apply, gtCompletion_eq_ite_of_forall_ne_zero_eq_zero
-    (GTPattern.firstColumn_eq_zero _ _) (GTPattern.rowWeight_firstColumn _ _) _ (Nat.sub_le n p.x),
+    (GTPattern.firstColumn_apply_of_ne_zero _ _) (GTPattern.rowWeight_firstColumn _ _) _
+    (Nat.sub_le n p.x),
     show n - p.x = p.y + p.z by omega]
 
 /-- The side `A → B` of the horizontal Pieri hive of `λ ⊆ γ` is `λ`. -/
@@ -442,7 +443,7 @@ theorem le_of_lt_of_productBoundary_of_forall_ne_zero_eq_zero {h : IntegerHive n
 
 /-- **Uniqueness for horizontal Pieri**: an integer hive with boundary `(λ, μ, γ*)` for a polynomial
 weight `μ = (k, 0, …, 0)` is `TauCeti.Hive.horizontalPieriHive λ γ _ _`. -/
-theorem eq_horizontalPieriHive_of_productBoundary {h : IntegerHive n}
+theorem eq_horizontalPieriHive_of_productBoundary_of_forall_ne_zero_eq_zero {h : IntegerHive n}
     (hb : h.boundary = productBoundary lam μ γ) (hμ₀ : μ.IsPolynomial)
     (hμ : ∀ i : Fin n, (i : ℕ) ≠ 0 → μ.val i = 0) :
     h = horizontalPieriHive lam γ (le_of_productBoundary_of_isPolynomial hb hμ₀)

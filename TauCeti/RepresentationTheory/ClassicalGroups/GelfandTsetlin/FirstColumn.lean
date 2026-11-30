@@ -81,7 +81,7 @@ theorem firstColumn_apply (g : Fin n → ℤ) (hg : 0 ≤ g) (i j : ℕ) :
   (rfl)
 
 /-- The first-column pattern is supported on its first column. -/
-theorem firstColumn_eq_zero (g : Fin n → ℤ) (hg : 0 ≤ g) (i j : ℕ) (hi : i ≠ 0) :
+theorem firstColumn_apply_of_ne_zero (g : Fin n → ℤ) (hg : 0 ≤ g) (i j : ℕ) (hi : i ≠ 0) :
     firstColumn g hg i j = 0 := by
   simp [firstColumn_apply, hi]
 
@@ -89,7 +89,7 @@ theorem firstColumn_eq_zero (g : Fin n → ℤ) (hg : 0 ≤ g) (i j : ℕ) (hi :
 @[simp]
 theorem rowSum_firstColumn (g : Fin n → ℤ) (hg : 0 ≤ g) {j : ℕ} (hj : j ≤ n) :
     (firstColumn g hg).rowSum j = prefixSum j g := by
-  rw [rowSum_def, sum_range_eq_ite_of_forall_ne_zero_eq_zero (firstColumn_eq_zero g hg),
+  rw [rowSum_def, sum_range_eq_ite_of_forall_ne_zero_eq_zero (firstColumn_apply_of_ne_zero g hg),
     firstColumn_apply]
   rcases eq_or_ne j 0 with rfl | h
   · rw [ite_eq_left rfl, prefixSum_zero]
