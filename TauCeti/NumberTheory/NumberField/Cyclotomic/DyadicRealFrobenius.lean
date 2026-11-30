@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Cyclotomic
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
 import Mathlib.RingTheory.Ideal.GoingUp
+import TauCeti.Data.ZMod.Units
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 
@@ -49,17 +50,7 @@ theorem autToPow_eq_one_or_neg_one_of_odd_orderOf_restrictNormal
     (AlgEquiv.restrictNormal_eq_one_iff E (τ ^ d)).mp hres (ζ + ζ⁻¹) hreal
   have hpow := (hζ.autToPow_eq_one_or_neg_one_iff (τ ^ d)).mpr hfix
   rw [map_pow] at hpow
-  -- An odd power acts injectively on the entire dyadic unit group and fixes both signs.
-  have hcard : Nat.card (ZMod (2 ^ n))ˣ = 2 ^ (n - 1) := by
-    cases n with
-    | zero => simp [Nat.card_eq_fintype_card]
-    | succ n => simp [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient,
-        Nat.totient_prime_pow_succ Nat.prime_two]
-  have hcop : (Nat.card (ZMod (2 ^ n))ˣ).Coprime d := by
-    rw [hcard]
-    exact (Nat.prime_two.coprime_iff_not_dvd.mpr hd.not_two_dvd_nat).pow_left _
-  exact hpow.imp (fun h ↦ (powCoprime hcop).injective (h.trans (one_pow d).symm))
-    (fun h ↦ (powCoprime hcop).injective (h.trans hd.neg_one_pow.symm))
+  exact (ZMod.pow_eq_one_or_neg_one_iff_of_odd _ hd).mp hpow
 
 open NumberField NumberField.InfinitePlace Ideal
 

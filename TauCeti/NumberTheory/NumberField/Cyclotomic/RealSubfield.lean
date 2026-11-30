@@ -128,17 +128,8 @@ theorem unitsMap_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n : ℕ} (h : 
   have hfix : σ ^ r ∈ E.fixingSubgroup := by
     rw [← restrictNormalHom_ker, MonoidHom.mem_ker, map_pow]
     exact pow_orderOf_eq_one (σ.restrictNormal E)
-  have hu : u ^ r ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 1)))ˣ) := by
-    have hs := (realCyclotomicSubfield_le_iff h E).mp hE _ hfix
-    simpa only [Subgroup.mem_zpowers_neg_one_iff, u, map_pow] using hs
-  have hord : orderOf u ∣ 2 ^ n := by
-    simpa only [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient, Nat.totient_prime_pow_succ
-      Nat.prime_two, Nat.reduceSub, mul_one] using orderOf_dvd_natCard u
-  -- Taking the odd power is invertible on the dyadic units.
-  obtain ⟨k, hk⟩ := exists_pow_eq_self_of_coprime
-    ((hodd.coprime_two_right.pow_right n).coprime_dvd_right hord)
-  have hus : u ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 1)))ˣ) := hk ▸ Subgroup.pow_mem _ hu k
-  exact Subgroup.mem_zpowers_neg_one_iff.mp hus
+  apply (ZMod.pow_eq_one_or_neg_one_iff_of_odd u hodd).mp
+  simpa only [u, map_pow] using (realCyclotomicSubfield_le_iff h E).mp hE _ hfix
 
 /-- If the Artin image of `-p` in `E` has odd order and `E` contains the real subfield of level
 `2 ^ (n + 2)`, then `p` is `±1` at that level. For a prime `p` coprime to `N`, this Artin image is
