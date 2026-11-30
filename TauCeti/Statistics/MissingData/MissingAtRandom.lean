@@ -6,9 +6,8 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import Mathlib.Probability.Independence.Basic
-public import Mathlib.Probability.Independence.Conditional
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation
-import TauCeti.Probability.Independence.Conditional
+public import TauCeti.Probability.Independence.Conditional
 
 /-!
 # Missingness at random
@@ -108,6 +107,49 @@ theorem isMissingAtRandom_iff {Q : Measure (Bool × X × ℝ)} {π : X → ℝ} 
         Q.real {w | w.1 = true ∧ w.2 ∈ A} = ∫ w in {w | w.2 ∈ A}, π w.2.1 ∂Q :=
   Iff.rfl
 
+/-- A measurable propensity with values in `[0, 1]`, read on the covariate, is integrable. -/
+private theorem integrable_propensity (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
+    {π : X → ℝ} (hπ : Measurable π) (hπ01 : ∀ x, π x ∈ Icc 0 1) :
+    Integrable (fun w : Bool × X × ℝ ↦ π w.2.1) Q :=
+  .of_mem_Icc 0 1 (hπ.comp (by fun_prop)).aemeasurable (ae_of_all _ fun w ↦ hπ01 w.2.1)
+
+/-- The observation indicator `1{R = 1}` is integrable. -/
+private theorem integrable_ite_one (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q] :
+    Integrable (fun w : Bool × X × ℝ ↦ if w.1 then (1 : ℝ) else 0) Q :=
+  .of_mem_Icc 0 1 (measurable_const.ite (measurable_fst (measurableSet_singleton true))
+    measurable_const).aemeasurable (ae_of_all _ fun w ↦ by split_ifs <;> simp)
+
+omit [MeasurableSpace X] in
+/-- The preimage of `A` under `w ↦ w.2` is the event `{(X, Y) ∈ A}`, by the definition of
+`Set.preimage`. -/
+private theorem preimage_snd_eq_setOf (A : Set (X × ℝ)) :
+    (fun w : Bool × X × ℝ ↦ w.2) ⁻¹' A = {w | w.2 ∈ A} :=
+  rfl
+
+/-- The integral of the observation indicator over the event `{(X, Y) ∈ A}` is
+`Q(R = 1, (X, Y) ∈ A)`. -/
+private theorem setIntegral_indicator_fst_eq (Q : Measure (Bool × X × ℝ)) (A : Set (X × ℝ)) :
+    ∫ w in {w : Bool × X × ℝ | w.2 ∈ A}, {w : Bool × X × ℝ | w.1 = true}.indicator
+      (fun _ ↦ (1 : ℝ)) w ∂Q = Q.real {w | w.1 = true ∧ w.2 ∈ A} := by
+  rw [setIntegral_indicator (measurableSet_eq_fun measurable_fst measurable_const),
+    setIntegral_const,
+    smul_eq_mul, mul_one]
+  congr 1
+  ext w
+  simp [and_comm]
+
+/-- The σ-algebra of `(X, Y)` is a sub-σ-algebra of the σ-algebra of full observations. -/
+private theorem comap_snd_le :
+    MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2) inferInstance ≤
+      (inferInstance : MeasurableSpace (Bool × X × ℝ)) :=
+  (measurable_snd : Measurable fun w : Bool × X × ℝ ↦ w.2).comap_le
+
+/-- The σ-algebra of `X` is a sub-σ-algebra of the σ-algebra of `(X, Y)`. -/
+private theorem comap_fst_snd_le_comap_snd :
+    MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2.1) inferInstance ≤
+      MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2) inferInstance :=
+  (measurable_fst.comp (comap_measurable _)).comap_le
+
 namespace IsMissingAtRandom
 
 variable {Q : Measure (Bool × X × ℝ)} {π : X → ℝ}
@@ -147,10 +189,7 @@ theorem integral_ite_eq [IsFiniteMeasure Q] (h : IsMissingAtRandom Q π) {g : X 
   have hite : ∀ w : Bool × X × ℝ,
       (if w.1 then g w.2 else 0) = g w.2 * S.indicator (fun _ ↦ (1 : ℝ)) w := by
     intro w; by_cases hw : w.1 = true <;> simp [hSdef, hw]
-  have hπi : Integrable (fun w : Bool × X × ℝ ↦ π w.2.1) Q :=
-    (integrable_const (1 : ℝ)).mono' (h.measurable.comp (by fun_prop)).aestronglyMeasurable
-      (ae_of_all _ fun w ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg (h.nonneg _)]; exact h.le_one _)
+  have hπi := integrable_propensity Q h.measurable fun x ↦ ⟨h.nonneg x, h.le_one x⟩
   simp_rw [hite]
   have key := MeasureTheory.integral_mul_eq_of_forall_setIntegral_eq (μ := Q)
     (measurable_snd.comap_le) (f := S.indicator fun _ ↦ (1 : ℝ))
@@ -159,30 +198,19 @@ theorem integral_ite_eq [IsFiniteMeasure Q] (h : IsMissingAtRandom Q π) {g : X 
     (hg.comp hsnd).stronglyMeasurable (by simpa only [hite] using hgi)
   · rw [key]; simp_rw [mul_comm]
   · rintro _ ⟨A, hA, rfl⟩
-    -- The event `{(X, Y) ∈ A} ∩ {R = 1}` is the event of the defining identity.
-    have hset : Prod.snd ⁻¹' A ∩ S = {w | w.1 = true ∧ w.2 ∈ A} := by
-      ext
-      simp [hSdef, and_comm]
-    rw [setIntegral_indicator hS, setIntegral_const, smul_eq_mul, mul_one, hset]
-    exact (h.measureReal_eq hA).symm
+    rw [preimage_snd_eq_setOf, setIntegral_indicator_fst_eq, h.measureReal_eq hA]
 
 end IsMissingAtRandom
 
-/-- The observation indicator `1{R = 1}` is integrable. -/
-private theorem integrable_ite_one (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q] :
-    Integrable (fun w : Bool × X × ℝ ↦ if w.1 then (1 : ℝ) else 0) Q :=
-  (integrable_const (1 : ℝ)).mono'
-    ((measurable_const.ite (measurable_fst (measurableSet_singleton true))
-      measurable_const).aestronglyMeasurable)
-    (ae_of_all _ fun w ↦ by split_ifs <;> simp)
-
-/-- A measurable propensity with values in `[0, 1]`, read on the covariate, is integrable. -/
-private theorem integrable_propensity (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
-    {π : X → ℝ} (hπ : Measurable π) (hπ01 : ∀ x, π x ∈ Icc 0 1) :
-    Integrable (fun w : Bool × X × ℝ ↦ π w.2.1) Q :=
-  (integrable_const (1 : ℝ)).mono' (hπ.comp (by fun_prop)).aestronglyMeasurable
-    (ae_of_all _ fun w ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (hπ01 _).1]; exact (hπ01 _).2)
+/-- **Tower step for a measurable version.** If `g` is integrable and `m₁`-measurable, and
+`Q[f | m₂] = g` almost everywhere for a larger sub-σ-algebra `m₂`, then also `Q[f | m₁] = g`
+almost everywhere. -/
+private theorem condExp_ae_eq_of_le_of_condExp_ae_eq {Ω : Type*} {m m₁ m₂ : MeasurableSpace Ω}
+    {Q : Measure[m] Ω} [IsFiniteMeasure Q] {f g : Ω → ℝ} (h₁₂ : m₁ ≤ m₂) (h₂ : m₂ ≤ m)
+    (hg : StronglyMeasurable[m₁] g) (hgi : Integrable g Q) (hf : Q[f | m₂] =ᵐ[Q] g) :
+    Q[f | m₁] =ᵐ[Q] g := by
+  refine (condExp_condExp_of_le h₁₂ h₂).symm.trans ((condExp_congr_ae hf).trans ?_)
+  rw [condExp_of_stronglyMeasurable (h₁₂.trans h₂) hg hgi]
 
 /-- **Missingness at random as a conditional expectation.** For a measurable propensity `π` with
 values in `[0, 1]`, `Q` is missing at random with propensity `π` iff `π(X)` is a version of the
@@ -192,36 +220,29 @@ theorem isMissingAtRandom_iff_condExp (Q : Measure (Bool × X × ℝ)) [IsFinite
     IsMissingAtRandom Q π ↔
       Q[(fun w ↦ if w.1 then (1 : ℝ) else 0) | MeasurableSpace.comap (fun w ↦ w.2) inferInstance]
         =ᵐ[Q] fun w ↦ π w.2.1 := by
-  have hm : MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2) (inferInstance : MeasurableSpace
-      (X × ℝ)) ≤ (inferInstance : MeasurableSpace (Bool × X × ℝ)) :=
-    measurable_snd.comap_le
+  have hm := comap_snd_le (X := X)
   have hgm : StronglyMeasurable[MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2) inferInstance]
       (fun w : Bool × X × ℝ ↦ π w.2.1) :=
     ((hπ.comp measurable_fst).comp (comap_measurable _)).stronglyMeasurable
+  have hf : (fun w : Bool × X × ℝ ↦ if w.1 then (1 : ℝ) else 0) =
+      {w | w.1 = true}.indicator fun _ ↦ 1 := by
+    ext w; by_cases hw : w.1 = true <;> simp [hw]
   have hset (A : Set (X × ℝ)) :
       ∫ w in {w : Bool × X × ℝ | w.2 ∈ A}, (if w.1 then (1 : ℝ) else 0) ∂Q =
         Q.real {w | w.1 = true ∧ w.2 ∈ A} := by
-    have hS : MeasurableSet {w : Bool × X × ℝ | w.1 = true} :=
-      measurable_fst (measurableSet_singleton true)
-    have hf : (fun w : Bool × X × ℝ ↦ if w.1 then (1 : ℝ) else 0) =
-        {w | w.1 = true}.indicator 1 := by
-      ext w; by_cases hw : w.1 = true <;> simp [hw]
-    rw [hf, setIntegral_indicator hS, Pi.one_def, setIntegral_const, smul_eq_mul, mul_one]
-    congr 1
-    ext w
-    simp [and_comm]
+    rw [hf, setIntegral_indicator_fst_eq]
   constructor
   · intro h
     refine (ae_eq_condExp_of_forall_setIntegral_eq hm (integrable_ite_one Q)
       (fun _ _ _ ↦ (integrable_propensity Q hπ hπ01).integrableOn) ?_
       hgm.aestronglyMeasurable).symm
     rintro _ ⟨A, hA, rfl⟩ _
-    rw [show (fun w : Bool × X × ℝ ↦ w.2) ⁻¹' A = {w | w.2 ∈ A} from rfl, hset A]
+    rw [preimage_snd_eq_setOf, hset A]
     exact (h.measureReal_eq hA).symm
   · intro h
     refine IsMissingAtRandom.of_measureReal_eq hπ hπ01 fun A hA ↦ ?_
     have hs : MeasurableSet[MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2) inferInstance]
-        {w : Bool × X × ℝ | w.2 ∈ A} := ⟨A, hA, rfl⟩
+        {w : Bool × X × ℝ | w.2 ∈ A} := ⟨A, hA, preimage_snd_eq_setOf A⟩
     rw [← hset A, ← setIntegral_condExp hm (integrable_ite_one Q) hs]
     exact setIntegral_congr_ae (hm _ hs) (h.mono fun w hw _ ↦ hw)
 
@@ -233,30 +254,21 @@ variable {Q : Measure (Bool × X × ℝ)} [IsFiniteMeasure Q] {π : X → ℝ}
 theorem condExp_comap_snd_ae_eq (h : IsMissingAtRandom Q π) :
     Q[(fun w ↦ if w.1 then (1 : ℝ) else 0) | MeasurableSpace.comap (fun w ↦ w.2) inferInstance]
       =ᵐ[Q] fun w ↦ π w.2.1 :=
-  (isMissingAtRandom_iff_condExp Q π h.measurable h.2.1).1 h
+  (isMissingAtRandom_iff_condExp Q π h.measurable fun x ↦ ⟨h.nonneg x, h.le_one x⟩).1 h
 
-/-- Under missingness at random, `π(X)` is a version of `P(R = 1 | X)`: the tower property
-applied to `P(R = 1 | X, Y) = π(X)`. -/
+/-- Under missingness at random, `π(X)` is a version of `P(R = 1 | X)`. -/
 theorem condExp_comap_fst_snd_ae_eq (h : IsMissingAtRandom Q π) :
     Q[(fun w ↦ if w.1 then (1 : ℝ) else 0) | MeasurableSpace.comap (fun w ↦ w.2.1) inferInstance]
-      =ᵐ[Q] fun w ↦ π w.2.1 := by
-  have hXY : MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2) inferInstance ≤
-      (inferInstance : MeasurableSpace (Bool × X × ℝ)) :=
-    (measurable_snd : Measurable fun w : Bool × X × ℝ ↦ w.2).comap_le
-  have hXXY : MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2.1) inferInstance ≤
-      MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2) inferInstance :=
-    (measurable_fst.comp (comap_measurable _)).comap_le
-  have hπX : StronglyMeasurable[MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2.1)
-      inferInstance] (fun w : Bool × X × ℝ ↦ π w.2.1) :=
+      =ᵐ[Q] fun w ↦ π w.2.1 :=
+  -- the tower property applied to `P(R = 1 | X, Y) = π(X)`
+  condExp_ae_eq_of_le_of_condExp_ae_eq comap_fst_snd_le_comap_snd comap_snd_le
     (h.measurable.comp (comap_measurable _)).stronglyMeasurable
-  refine (condExp_condExp_of_le hXXY hXY).symm.trans
-    ((condExp_congr_ae h.condExp_comap_snd_ae_eq).trans ?_)
-  rw [condExp_of_stronglyMeasurable (hXXY.trans hXY) hπX
-    (integrable_propensity Q h.measurable h.2.1)]
+    (integrable_propensity Q h.measurable fun x ↦ ⟨h.nonneg x, h.le_one x⟩)
+    h.condExp_comap_snd_ae_eq
 
-/-- Under missingness at random, the conditional probability given `(X, Y)` of any event of the
-indicator `R` is a function of `X`: `R` takes two values, so `1{R ∈ s} = c₀ + (c₁ - c₀) 1{R = 1}`
-with constants `c₀ = 1{false ∈ s}` and `c₁ = 1{true ∈ s}`. -/
+/-- Under missingness at random, for every set `s` of indicator values,
+`P(R ∈ s | X, Y) = c₀ + (c₁ - c₀) π(X)` almost surely, where `c₀ = 1{false ∈ s}` and
+`c₁ = 1{true ∈ s}`. -/
 private theorem condExp_indicator_preimage_fst_ae_eq (h : IsMissingAtRandom Q π) (s : Set Bool) :
     Q[((fun w : Bool × X × ℝ ↦ w.1) ⁻¹' s).indicator (fun _ ↦ (1 : ℝ)) |
       MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2) inferInstance] =ᵐ[Q]
@@ -264,6 +276,7 @@ private theorem condExp_indicator_preimage_fst_ae_eq (h : IsMissingAtRandom Q π
           (s.indicator (fun _ ↦ (1 : ℝ)) true - s.indicator (fun _ ↦ (1 : ℝ)) false) * π w.2.1 := by
   set c₀ : ℝ := s.indicator (fun _ ↦ (1 : ℝ)) false
   set c₁ : ℝ := s.indicator (fun _ ↦ (1 : ℝ)) true
+  -- `R` takes two values, so `1{R ∈ s} = c₀ + (c₁ - c₀) 1{R = 1}`
   have hfun : ((fun w : Bool × X × ℝ ↦ w.1) ⁻¹' s).indicator (fun _ ↦ (1 : ℝ)) =
       (fun _ ↦ c₀) + (c₁ - c₀) • fun w ↦ if w.1 then (1 : ℝ) else 0 := by
     funext w
@@ -283,16 +296,14 @@ independent given the covariate `X`. -/
 theorem condIndepFun [StandardBorelSpace X] (h : IsMissingAtRandom Q π) :
     CondIndepFun (MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2.1) inferInstance)
       (measurable_fst.comp measurable_snd).comap_le (fun w ↦ w.1) (fun w ↦ w.2.2) Q := by
-  have hXY : MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2) inferInstance ≤
-      (inferInstance : MeasurableSpace (Bool × X × ℝ)) :=
-    (measurable_snd : Measurable fun w : Bool × X × ℝ ↦ w.2).comap_le
-  have hXXY : MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2.1) inferInstance ≤
-      MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2) inferInstance :=
-    (measurable_fst.comp (comap_measurable _)).comap_le
   have hsup : MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2.2) inferInstance ⊔
       MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2.1) inferInstance =
         MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2) inferInstance := by
-    rw [sup_comm, ← MeasurableSpace.comap_prodMk]
+    -- the pair `(w.2.1, w.2.2)` is `w.2` (product eta), so the comaps agree
+    have hpair : (fun w : Bool × X × ℝ ↦ (w.2.1, w.2.2)) = fun w ↦ w.2 :=
+      funext fun w ↦ Prod.mk.eta
+    rw [sup_comm, ← MeasurableSpace.comap_prodMk, hpair]
+    -- what remains is the product σ-algebra of `X × ℝ` against the instance, equal by definition
     rfl
   rw [condIndepFun_iff_condIndep]
   refine CondIndep.symm (Probability.condIndep_of_indicator_condExp_eq
@@ -302,15 +313,12 @@ theorem condIndepFun [StandardBorelSpace X] (h : IsMissingAtRandom Q π) :
   rintro _ ⟨s, -, rfl⟩
   rw [hsup]
   have hU := condExp_indicator_preimage_fst_ae_eq h s
-  refine hU.trans
-    (((condExp_condExp_of_le hXXY hXY).symm.trans (condExp_congr_ae hU)).trans ?_).symm
-  have hm : StronglyMeasurable[MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2.1)
-      inferInstance] fun w : Bool × X × ℝ ↦ s.indicator (fun _ ↦ (1 : ℝ)) false +
-        (s.indicator (fun _ ↦ (1 : ℝ)) true - s.indicator (fun _ ↦ (1 : ℝ)) false) * π w.2.1 :=
+  -- the version given `(X, Y)` is a function of `X`, so it is also the version given `X`
+  exact hU.trans (condExp_ae_eq_of_le_of_condExp_ae_eq comap_fst_snd_le_comap_snd comap_snd_le
     (measurable_const.add (measurable_const.mul
       (h.measurable.comp (comap_measurable _)))).stronglyMeasurable
-  rw [condExp_of_stronglyMeasurable (hXXY.trans hXY) hm
-    ((integrable_const _).add ((integrable_propensity Q h.measurable h.2.1).const_mul _))]
+    ((integrable_const _).add ((integrable_propensity Q h.measurable
+      fun x ↦ ⟨h.nonneg x, h.le_one x⟩).const_mul _)) hU).symm
 
 /-- **Consequences of missingness at random.** `π(X)` is a version of `P(R = 1 | X)`, and `R` and
 `Y` are conditionally independent given `X`. -/
@@ -331,7 +339,15 @@ theorem isMissingAtRandom_of_indepFun (Q : Measure (Bool × X × ℝ)) [IsProbab
   refine .of_measureReal_eq measurable_const (fun _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩)
     fun A hA ↦ ?_
   have := h.measure_inter_preimage_eq_mul {true} A (measurableSet_singleton _) hA
+  -- the events of the independence statement, written as set-builder events
+  have hinter : (fun w : Bool × X × ℝ ↦ w.1) ⁻¹' {true} ∩ (fun w ↦ w.2) ⁻¹' A =
+      {w | w.1 = true ∧ w.2 ∈ A} := by
+    ext w
+    simp
+  have htrue : (fun w : Bool × X × ℝ ↦ w.1) ⁻¹' {true} = {w | w.1 = true} := by
+    ext w
+    simp
+  rw [hinter, htrue, preimage_snd_eq_setOf] at this
   rw [setIntegral_const, smul_eq_mul, mul_comm]
-  simp only [Measure.real, ← ENNReal.toReal_mul]
-  exact congrArg ENNReal.toReal this
+  simp only [Measure.real, ← ENNReal.toReal_mul, this]
 end TauCeti
