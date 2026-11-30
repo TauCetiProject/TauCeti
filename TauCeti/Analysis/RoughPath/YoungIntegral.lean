@@ -38,8 +38,9 @@ differentiable and `Y` is continuous, the Young integral is the Riemann integral
 * `TauCeti.norm_apply_sub_sub_intervalIntegral_le` and
   `TauCeti.norm_dyadicSum_sub_intervalIntegral_le`: the error of a left-point increment, and of a
   dyadic sum, against the Riemann integral of `r ↦ Y r (X' r)`.
-* `TauCeti.tendsto_dyadicSum_intervalIntegral`: for differentiable `X` with continuous
-  derivative `X'` and continuous `Y`, the dyadic sums converge to `∫_s^t Y r (X' r) dr`.
+* `TauCeti.tendsto_dyadicSum_intervalIntegral`: for `X` continuous on `[s, t]` and
+  differentiable on `(s, t)` with derivative `X'` continuous on `[s, t]`, and continuous `Y`, the
+  dyadic sums converge to `∫_s^t Y r (X' r) dr`.
 * `TauCeti.youngIntegral_eq_intervalIntegral_of_hasDerivAt` and
   `TauCeti.youngIntegral_eq_intervalIntegral`: the Young integral of a `C¹` integrator is the
   Riemann integral.
@@ -130,24 +131,25 @@ section Consistency
 variable [NormedSpace ℝ E] [NormedSpace ℝ F] [CompleteSpace F]
 
 /-- On a piece `[u, v]` on which `Y` stays within `ε` of `Y u` and `‖X'‖ ≤ M`, the left-point
-increment `Y u (X v - X u)` of a differentiable `X` with continuous derivative `X'` is within
-`ε M (v - u)` of `∫_u^v Y r (X' r) dr`. -/
+increment `Y u (X v - X u)` of an `X` that is continuous on `[u, v]` with derivative `X'` on
+`(u, v)` is within `ε M (v - u)` of `∫_u^v Y r (X' r) dr`, provided `X'` and `r ↦ Y r (X' r)`
+are integrable on `[u, v]`. -/
 theorem norm_apply_sub_sub_intervalIntegral_le {X X' : ℝ → E} {Y : ℝ → E →L[ℝ] F}
-    {u v ε M : ℝ} (huv : u ≤ v) (hX : ∀ r ∈ Icc u v, HasDerivAt X (X' r) r)
-    (hX' : ContinuousOn X' (Icc u v)) (hY : ContinuousOn Y (Icc u v))
+    {u v ε M : ℝ} (huv : u ≤ v) (hXc : ContinuousOn X (Icc u v))
+    (hX : ∀ r ∈ Ioo u v, HasDerivAt X (X' r) r)
+    (hX' : IntervalIntegrable X' MeasureTheory.volume u v)
+    (hYX' : IntervalIntegrable (fun r ↦ Y r (X' r)) MeasureTheory.volume u v)
     (hε : ∀ r ∈ Icc u v, ‖Y r - Y u‖ ≤ ε) (hM : ∀ r ∈ Icc u v, ‖X' r‖ ≤ M) :
     ‖Y u (X v - X u) - ∫ r in u..v, Y r (X' r)‖ ≤ ε * M * (v - u) := by
   have hint₁ : IntervalIntegrable (fun r ↦ Y u (X' r)) MeasureTheory.volume u v :=
-    ((Y u).continuous.comp_continuousOn hX').intervalIntegrable_of_Icc huv
-  have hint₂ : IntervalIntegrable (fun r ↦ Y r (X' r)) MeasureTheory.volume u v :=
-    (hY.clm_apply hX').intervalIntegrable_of_Icc huv
+    ⟨(Y u).integrable_comp hX'.1, (Y u).integrable_comp hX'.2⟩
   have hFTC : ∫ r in u..v, Y u (X' r) = Y u (X v) - Y u (X u) :=
-    intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun r ↦ Y u (X r))
-      (fun r hr ↦ (Y u).hasFDerivAt.comp_hasDerivAt r (hX r (by rwa [uIcc_of_le huv] at hr)))
-      hint₁
+    intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (f := fun r ↦ Y u (X r)) huv
+      ((Y u).continuous.comp_continuousOn hXc)
+      (fun r hr ↦ (Y u).hasFDerivAt.comp_hasDerivAt r (hX r hr)) hint₁
   have hu : u ∈ Icc u v := ⟨le_rfl, huv⟩
   have hε0 : 0 ≤ ε := by simpa using hε u hu
-  rw [map_sub, ← hFTC, ← intervalIntegral.integral_sub hint₁ hint₂]
+  rw [map_sub, ← hFTC, ← intervalIntegral.integral_sub hint₁ hYX']
   refine (intervalIntegral.norm_integral_le_of_norm_le_const fun r hr ↦ ?_).trans_eq
     (by rw [abs_of_nonneg (sub_nonneg.2 huv)])
   rw [uIoc_of_le huv] at hr
@@ -156,13 +158,15 @@ theorem norm_apply_sub_sub_intervalIntegral_le {X X' : ℝ → E} {Y : ℝ → E
   exact ((Y u - Y r).le_opNorm _).trans
     (mul_le_mul ((norm_sub_rev _ _).trans_le (hε r hr')) (hM r hr') (norm_nonneg _) hε0)
 
-/-- For a differentiable `X` on `[s, t]` with continuous derivative `X'`, `‖X'‖ ≤ M` on `[s, t]`,
-and a continuous `Y` that varies by at most `ε` between points of `[s, t]` at distance at most
-`(t - s) / 2 ^ n`, the dyadic Riemann--Stieltjes sum of level `n` is within `ε M (t - s)` of
-`∫_s^t Y r (X' r) dr`. -/
+/-- For an `X` that is continuous on `[s, t]` with derivative `X'` on `(s, t)`, with `X'` and
+`r ↦ Y r (X' r)` integrable on `[s, t]` and `‖X'‖ ≤ M` there, and a `Y` that varies by at most
+`ε` between points of `[s, t]` at distance at most `(t - s) / 2 ^ n`, the dyadic
+Riemann--Stieltjes sum of level `n` is within `ε M (t - s)` of `∫_s^t Y r (X' r) dr`. -/
 theorem norm_dyadicSum_sub_intervalIntegral_le {X X' : ℝ → E} {Y : ℝ → E →L[ℝ] F}
-    {s t ε M : ℝ} {n : ℕ} (hst : s ≤ t) (hX : ∀ r ∈ Icc s t, HasDerivAt X (X' r) r)
-    (hX' : ContinuousOn X' (Icc s t)) (hY : ContinuousOn Y (Icc s t))
+    {s t ε M : ℝ} {n : ℕ} (hst : s ≤ t) (hXc : ContinuousOn X (Icc s t))
+    (hX : ∀ r ∈ Ioo s t, HasDerivAt X (X' r) r)
+    (hX' : IntervalIntegrable X' MeasureTheory.volume s t)
+    (hYX' : IntervalIntegrable (fun r ↦ Y r (X' r)) MeasureTheory.volume s t)
     (hε : ∀ r ∈ Icc s t, ∀ r' ∈ Icc s t, r' ≤ r → r - r' ≤ (t - s) / 2 ^ n → ‖Y r - Y r'‖ ≤ ε)
     (hM : ∀ r ∈ Icc s t, ‖X' r‖ ≤ M) :
     ‖dyadicSum (fun u v ↦ Y u (X v - X u)) s t n - ∫ r in s..t, Y r (X' r)‖ ≤
@@ -180,17 +184,21 @@ theorem norm_dyadicSum_sub_intervalIntegral_le {X X' : ℝ → E} {Y : ℝ → E
     · rw [add_div' _ _ _ (by positivity), div_le_iff₀ (by positivity)]
       nlinarith [sub_nonneg.2 hst]
   have hle : ∀ k, p k ≤ p (k + 1) := fun k ↦ by rw [hpk]; linarith
+  -- Each piece `[p k, p (k + 1)]` lies in `[s, t]`, so the integrability hypotheses restrict.
+  have hsub' : ∀ k < 2 ^ n, uIcc (p k) (p (k + 1)) ⊆ uIcc s t := fun k hk ↦ by
+    rw [uIcc_of_le (hle k), uIcc_of_le hst]; exact hsub k hk
   have hpiece : ∀ k < 2 ^ n, ‖Y (p k) (X (p (k + 1)) - X (p k)) -
       ∫ r in p k..p (k + 1), Y r (X' r)‖ ≤ ε * M * h := fun k hk ↦ by
-    have := norm_apply_sub_sub_intervalIntegral_le (hle k) (fun r hr ↦ hX r (hsub k hk hr))
-      (hX'.mono (hsub k hk)) (hY.mono (hsub k hk))
+    have := norm_apply_sub_sub_intervalIntegral_le (hle k) (hXc.mono (hsub k hk))
+      (fun r hr ↦ hX r ⟨(hsub k hk ⟨le_rfl, hle k⟩).1.trans_lt hr.1,
+        hr.2.trans_le (hsub k hk ⟨hle k, le_rfl⟩).2⟩)
+      (hX'.mono_set (hsub' k hk)) (hYX'.mono_set (hsub' k hk))
       (fun r hr ↦ hε r (hsub k hk hr) (p k) (hsub k hk ⟨le_rfl, hle k⟩) hr.1
         (by linarith [hr.2, hpk k]))
       (fun r hr ↦ hM r (hsub k hk hr))
     simpa only [hpk, add_sub_cancel_left] using this
   have hsum := intervalIntegral.sum_integral_adjacent_intervals (μ := MeasureTheory.volume)
-    fun k hk ↦
-      ((hY.mono (hsub k hk)).clm_apply (hX'.mono (hsub k hk))).intervalIntegrable_of_Icc (hle k)
+    fun k hk ↦ hYX'.mono_set (hsub' k hk)
   have hp0 : p 0 = s := by simp [hp]
   have hpn : p (2 ^ n) = t := by simp only [hp]; push_cast; field_simp; ring
   rw [hp0, hpn] at hsum
@@ -205,12 +213,13 @@ theorem norm_dyadicSum_sub_intervalIntegral_le {X X' : ℝ → E} {Y : ℝ → E
     _ = ε * M * (t - s) := by
         rw [sum_const, card_range, nsmul_eq_mul, hh]; push_cast; field_simp
 
-/-- For a differentiable `X` on `[s, t]` with continuous derivative `X'` and a continuous `Y`,
-the dyadic Riemann--Stieltjes sums `∑ Y u_k (X u_{k+1} - X u_k)` converge to
+/-- For an `X` that is continuous on `[s, t]` with derivative `X'` on `(s, t)`, where `X'`
+is continuous on `[s, t]` (so one-sided derivatives at the endpoints are allowed), and a
+continuous `Y`, the dyadic Riemann--Stieltjes sums `∑ Y u_k (X u_{k+1} - X u_k)` converge to
 `∫_s^t Y r (X' r) dr`. -/
 theorem tendsto_dyadicSum_intervalIntegral {X X' : ℝ → E} {Y : ℝ → E →L[ℝ] F} {s t : ℝ}
-    (hst : s ≤ t) (hX : ∀ r ∈ Icc s t, HasDerivAt X (X' r) r) (hX' : ContinuousOn X' (Icc s t))
-    (hY : ContinuousOn Y (Icc s t)) :
+    (hst : s ≤ t) (hXc : ContinuousOn X (Icc s t)) (hX : ∀ r ∈ Ioo s t, HasDerivAt X (X' r) r)
+    (hX' : ContinuousOn X' (Icc s t)) (hY : ContinuousOn Y (Icc s t)) :
     Tendsto (dyadicSum (fun u v ↦ Y u (X v - X u)) s t) atTop
       (𝓝 (∫ r in s..t, Y r (X' r))) := by
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hX'
@@ -231,7 +240,8 @@ theorem tendsto_dyadicSum_intervalIntegral {X X' : ℝ → E} {Y : ℝ → E →
   have hmesh : (t - s) / 2 ^ n < δ := lt_of_le_of_lt (div_le_div_of_nonneg_left
     (sub_nonneg.2 hst) (by positivity) (pow_le_pow_right₀ one_le_two hn)) hNδ
   rw [dist_eq_norm]
-  refine (norm_dyadicSum_sub_intervalIntegral_le hst hX hX' hY (ε := ε') (M := |M|)
+  refine (norm_dyadicSum_sub_intervalIntegral_le hst hXc hX (hX'.intervalIntegrable_of_Icc hst)
+    ((hY.clm_apply hX').intervalIntegrable_of_Icc hst) (ε := ε') (M := |M|)
     (fun r hr r' hr' hrr' hd ↦ ?_) (fun r hr ↦ (hM r hr).trans (le_abs_self M))).trans_lt ?_
   · rw [← dist_eq_norm]
     refine (hYδ r hr r' hr' ?_).le
@@ -243,22 +253,23 @@ theorem tendsto_dyadicSum_intervalIntegral {X X' : ℝ → E} {Y : ℝ → E →
       positivity
     nlinarith
 
-/-- **Consistency of the Young integral**: for `X` differentiable on `[s, t]` with continuous
-derivative `X'` and a continuous `Y`, the Young integral is the Riemann integral
-`∫_s^t Y r (X' r) dr`. -/
+/-- **Consistency of the Young integral**: for `X` continuous on `[s, t]` with derivative `X'`
+on `(s, t)`, where `X'` is continuous on `[s, t]` (so `X` may have a corner at an endpoint), and
+a continuous `Y`, the Young integral is the Riemann integral `∫_s^t Y r (X' r) dr`. -/
 theorem youngIntegral_eq_intervalIntegral_of_hasDerivAt {X X' : ℝ → E} {Y : ℝ → E →L[ℝ] F}
-    {s t : ℝ} (hst : s ≤ t) (hX : ∀ r ∈ Icc s t, HasDerivAt X (X' r) r)
-    (hX' : ContinuousOn X' (Icc s t)) (hY : ContinuousOn Y (Icc s t)) :
+    {s t : ℝ} (hst : s ≤ t) (hXc : ContinuousOn X (Icc s t))
+    (hX : ∀ r ∈ Ioo s t, HasDerivAt X (X' r) r) (hX' : ContinuousOn X' (Icc s t))
+    (hY : ContinuousOn Y (Icc s t)) :
     youngIntegral X Y s t = ∫ r in s..t, Y r (X' r) := by
   rw [youngIntegral_def, sewing_def]
-  exact (tendsto_dyadicSum_intervalIntegral hst hX hX' hY).limUnder_eq
+  exact (tendsto_dyadicSum_intervalIntegral hst hXc hX hX' hY).limUnder_eq
 
 /-- **Consistency of the Young integral** for a `C¹` integrator: for `X` of class `C¹` and `Y`
 continuous on `[a, b]`, the Young integral over `[s, t] ⊆ [a, b]` is `∫_s^t Y r (X' r) dr`. -/
 theorem youngIntegral_eq_intervalIntegral {a b : ℝ} {X : ℝ → E} {Y : ℝ → E →L[ℝ] F}
     (hX : ContDiff ℝ 1 X) (hY : ContinuousOn Y (Icc a b)) {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t)
     (ht : t ≤ b) : youngIntegral X Y s t = ∫ r in s..t, Y r (deriv X r) :=
-  youngIntegral_eq_intervalIntegral_of_hasDerivAt hst
+  youngIntegral_eq_intervalIntegral_of_hasDerivAt hst hX.continuous.continuousOn
     (fun r _ ↦ ((hX.differentiable one_ne_zero) r).hasDerivAt)
     (hX.continuous_deriv le_rfl).continuousOn (hY.mono (Icc_subset_Icc hs ht))
 
