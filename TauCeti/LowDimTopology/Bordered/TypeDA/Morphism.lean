@@ -70,8 +70,6 @@ identity morphism to the identity only for strictly unital bimodules, over the i
   `TauCeti.TypeDAStructure.boxMorphism_eq_sum_of_lt`: `P ⊠ F` as a finite sum over paths.
 * `TauCeti.TypeDAStructure.typeABoxMap_boxModule_apply_of_coeff_eq_zero` and
   `TauCeti.TypeDAStructure.typeABoxMap_boxModule_apply_of_lt`: `(M ⊠ P) ⊠ F = M ⊠ (P ⊠ F)`.
-* `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_single`: the box tensor differential of
-  `B ⊠ P` sends the generator `1 ⊗ p` to the row of `P ⊠ N` at `p`.
 * `TauCeti.TypeDAStructure.morphismDifferential_boxMorphism_of_coeff_eq_zero` and
   `TauCeti.TypeDAStructure.morphismDifferential_boxMorphism_of_lt`: `∂(P ⊠ F) = P ⊠ ∂F`.
 * `TauCeti.TypeDAStructure.morphismDifferential_boxMorphism_eq_zero_of_coeff_eq_zero`,
@@ -379,23 +377,6 @@ theorem typeABoxMap_boxModule_single [DecidableEq Y] (hdB : IsUngradedDGAlgebra 
   simp only [Prod.mk.eta]
   rw [continuationMap_single_apply (R := R) (M := B) (P.boxMorphism N N' F), op_smul_eq_mul,
     one_mul]
-
-/-- **The box tensor differential of `B ⊠ P` on a generator.** For the type `A` module `B ⊠ P` of
-the differential algebra `B` over itself, the box tensor differential with `N` sends the generator
-`1 ⊗ p` of `B ⊠ (P ⊠ N)`, the row vector supported at `p` with value `1`, to the row of the
-coefficient matrix of `P ⊠ N` at `p`. -/
-theorem typeABoxDifferential_boxModule_single [DecidableEq Y] (hdB : IsUngradedDGAlgebra dB)
-    (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (p : Y × X) :
-    N.typeABoxDifferential (P.boxModule hdB.isUngradedDGRightModule)
-        (fun x y => Pi.single (M := fun _ : Y × X => B) p 1 (y, x)) =
-      fun x y => P.boxCoeff N p (y, x) := by
-  funext x y
-  rw [P.typeABoxDifferential_boxModule_apply N _ hN]
-  simp only [Prod.mk.eta]
-  rw [continuationMap_single_apply (R := R) (M := B) (P.boxCoeff N), op_smul_eq_mul, one_mul]
-  rcases eq_or_ne (y, x) p with hp | hp
-  · rw [hp, Pi.single_eq_same, hdB.map_one, zero_add]
-  · rw [Pi.single_eq_of_ne hp, map_zero, zero_add]
 
 /-- The core of `TauCeti.TypeDAStructure.morphismDifferential_boxMorphism_of_coeff_eq_zero` and
 `TauCeti.TypeDAStructure.morphismDifferential_boxMorphism_of_lt`: the identity

@@ -15,8 +15,8 @@ component gives a bordered three-manifold with two boundary components, and its 
 bimodule is the box tensor product of theirs. This file constructs the box tensor product
 `P ⊠ Q` of type `DA` bimodules `P = ^B P_A` and `Q = ^A Q_C` (`TauCeti.TypeDAStructure`) over
 ungraded differential algebras and a ring of characteristic two, when the operations of `P` vanish
-from some arity on, and proves its associativity with type `A` modules and with type `D`
-structures.
+from some arity on, and proves its associativity with differential right `B`-modules and with type
+`D` structures.
 
 On the generators `y ⊗ z`, written `(y, z)`, the operation `δ¹(y ⊗ z, c₁, …, cₙ)` of `P ⊠ Q` cuts
 `c₁, …, cₙ` into `k` consecutive, possibly empty, blocks, applies the operations of `Q` to `z` and
@@ -164,11 +164,12 @@ end Module
 
 omit [Fintype Y] [Fintype Z] [CharP R 2] in
 /-- The matrix of an `R`-linear endomorphism `L` of the row vectors `Z → Y → B` on the unit rows:
-its entry from `(y, z)` to `(y', z')` is the `(z', y')` component of `L` at the unit row at
-`(z, y)`. -/
+its entry from `(y, z)` to `(y', z')` is the `(z', y')` component of `L` at the row vector
+supported at `(y, z)` with value `1`. -/
 private noncomputable def unitRowMatrix :
     ((Z → Y → B) →ₗ[R] Z → Y → B) →ₗ[R] Matrix (Y × Z) (Y × Z) B where
-  toFun L := Matrix.of fun p q => L (Pi.single p.2 (Pi.single p.1 1)) q.2 q.1
+  toFun L := Matrix.of fun p q =>
+    L (fun z y => Pi.single (M := fun _ : Y × Z => B) p 1 (y, z)) q.2 q.1
   map_add' L L' := by
     ext p q
     simp
@@ -176,15 +177,11 @@ private noncomputable def unitRowMatrix :
     ext p q
     simp
 
-omit [Fintype Y] [Fintype Z] [CharP R 2] in
-private theorem unitRowMatrix_apply (L : (Z → Y → B) →ₗ[R] Z → Y → B) (p q : Y × Z) :
-    unitRowMatrix L p q = L (Pi.single p.2 (Pi.single p.1 1)) q.2 q.1 :=
-  (rfl)
-
 /-- The **coefficient matrices of the box tensor product** `P ⊠ Q` of two type `DA` bimodules
 `^B P_A` and `^A Q_C`, on the generators `y ⊗ z` written `(y, z)`: the entry of
 `δ_n(c₁, …, cₙ)` from `(y, z)` to `(y', z')` is the `(z', y')` component of the operation
-`m_{n+1}(·, c₁, …, cₙ)` of the type `A` module `(B ⊠ P) ⊠ Q` at the unit row at `(z, y)`. When
+`m_{n+1}(·, c₁, …, cₙ)` of the type `A` module `(B ⊠ P) ⊠ Q` at the unit row at `(y, z)`, the row
+vector supported at `(y, z)` with value `1` (`TauCeti.TypeDAStructure.boxTypeDACoeff_apply`). When
 the operations of `P` vanish from some arity on it is the sum, over the cuts of `c₁, …, cₙ` into
 consecutive, possibly empty, blocks and the paths of generators of `Q` along them, of the
 operations of `P` on the coefficients of `Q` on the blocks
@@ -193,12 +190,14 @@ noncomputable def boxTypeDACoeff (hdB : IsUngradedDGAlgebra dB) (n : ℕ) :
     MultilinearMap (RingHom.id R) (fun _ : Fin n => C) (Matrix (Y × Z) (Y × Z) B) :=
   unitRowMatrix.compMultilinearMap (Q.typeABoxAct (P.boxModule hdB.isUngradedDGRightModule) n)
 
-/-- The coefficient matrices of `P ⊠ Q` read the operations of `(B ⊠ P) ⊠ Q` on the unit rows. -/
-private theorem typeABoxAct_single_apply (hdB : IsUngradedDGAlgebra dB) (n : ℕ) (c : Fin n → C)
+/-- The coefficient matrices of `P ⊠ Q` read the operations of `(B ⊠ P) ⊠ Q` on the unit rows:
+the entry from `(y, z)` to `(y', z')` is the `(z', y')` component of the operation at the row
+vector supported at `(y, z)` with value `1`. -/
+theorem boxTypeDACoeff_apply (hdB : IsUngradedDGAlgebra dB) (n : ℕ) (c : Fin n → C)
     (p q : Y × Z) :
-    Q.typeABoxAct (P.boxModule hdB.isUngradedDGRightModule) n c
-        (Pi.single p.2 (Pi.single p.1 1)) q.2 q.1 =
-      P.boxTypeDACoeff Q hdB n c p q :=
+    P.boxTypeDACoeff Q hdB n c p q =
+      Q.typeABoxAct (P.boxModule hdB.isUngradedDGRightModule) n c
+        (fun z y => Pi.single (M := fun _ : Y × Z => B) p 1 (y, z)) q.2 q.1 :=
   (rfl)
 
 /-- **The coefficients of `P ⊠ Q` as sums over cuts and paths.** If the operations of `P` vanish
@@ -216,26 +215,20 @@ theorem boxTypeDACoeff_eq_sum (hdB : IsUngradedDGAlgebra dB) {K : ℕ}
           P.coeff k (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ))
             p.1 q.1
         else 0 := by
-  rw [← P.typeABoxAct_single_apply Q hdB, P.typeABoxAct_boxModule_apply_eq_sum Q _ hK,
+  rw [P.boxTypeDACoeff_apply Q hdB, P.typeABoxAct_boxModule_apply_eq_sum Q _ hK,
     Finset.sum_range_succ]
   -- The unit row has no differential, and the operations of length `K` vanish.
-  have hd : dB (Pi.single (M := fun _ => Y → B) p.2 (Pi.single p.1 1) q.2 q.1) = 0 := by
-    by_cases h2 : q.2 = p.2
-    · rw [h2, Pi.single_eq_same]
-      by_cases h1 : q.1 = p.1
-      · rw [h1, Pi.single_eq_same, hdB.map_one]
-      · rw [Pi.single_eq_of_ne h1, map_zero]
-    · rw [Pi.single_eq_of_ne h2, Pi.zero_apply, map_zero]
-  rw [hd, ite_self, zero_add]
+  rw [Prod.mk.eta, Pi.single_apply, apply_ite dB, hdB.map_one, map_zero, ite_self, ite_self,
+    zero_add]
   conv_rhs => rw [← add_zero (∑ k ∈ range K, _)]
   congr 1
   · refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun x _ =>
       Finset.sum_congr rfl fun w _ => ?_
     by_cases hw : w 0 = p.2
-    · simp only [hw, Pi.single_eq_same, Pi.single_apply, smul_ite, smul_zero,
+    · simp only [hw, Pi.single_apply, Prod.ext_iff, and_true, smul_ite, smul_zero,
         Finset.sum_ite_eq', Finset.mem_univ, ite_true, op_smul_eq_mul, one_mul, true_and]
-    · simp only [Pi.single_eq_of_ne hw, Pi.zero_apply, smul_zero, Finset.sum_const_zero,
-        ite_self, hw, false_and, and_false, ite_false]
+    · simp only [Pi.single_apply, Prod.ext_iff, hw, and_false, ite_false, smul_zero,
+        Finset.sum_const_zero, ite_self, false_and]
   · exact Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero fun w _ => by
       simp [hK K le_rfl]
 
@@ -282,12 +275,10 @@ theorem typeABoxAct_boxModule_apply (hdB : IsUngradedDGAlgebra dB)
     ext p q
     rw [P.boxTypeDACoeff_eq_sum Q hdB (K := K + 1) (fun k hk => hK k (by omega))]
     simp only [Matrix.sum_apply, Matrix.of_apply]
-  rw [hmat, continuationMap_sum, LinearMap.sum_apply, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [continuationMap_sum, LinearMap.sum_apply, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [continuationMap_sum, LinearMap.sum_apply, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun w _ => ?_
+  rw [hmat]
+  simp only [continuationMap_sum, LinearMap.sum_apply, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun x _ =>
+    Finset.sum_congr rfl fun w _ => ?_
   refine Eq.trans ?_ (continuationMap_apply _ _ _).symm
   rw [Fintype.sum_prod_type]
   by_cases hC : x 0 = 0 ∧ x (Fin.last k) = Fin.last n ∧ w (Fin.last k) = z'
@@ -313,16 +304,17 @@ of its coefficient matrix. -/
 private theorem ungradedStasheffComp_typeABoxAct_single_apply (hdB : IsUngradedDGAlgebra dB)
     (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C) (p₀ q₀ : Y × Z) :
     ungradedStasheffComp (Q.typeABoxAct (P.boxModule hdB.isUngradedDGRightModule)) n c
-        (Pi.single p₀.2 (Pi.single p₀.1 1)) q₀.2 q₀.1 =
+        (fun z y => Pi.single (M := fun _ : Y × Z => B) p₀ 1 (y, z)) q₀.2 q₀.1 =
       (typeDAComp (P.boxTypeDACoeff Q hdB) n c + (P.boxTypeDACoeff Q hdB n c).map dB) p₀ q₀ := by
   set F := P.boxTypeDACoeff Q hdB
   -- On the unit row at `p₀` the operations give the row of the coefficients at `p₀`; on any row
   -- they are the differential of `B` and the right action of the coefficient matrices.
   have hrow (k : ℕ) (b : Fin k → C) :
       Q.typeABoxAct (P.boxModule hdB.isUngradedDGRightModule) k b
-        (Pi.single p₀.2 (Pi.single p₀.1 1)) = fun z y => F k b p₀ (y, z) := by
+        (fun z y => Pi.single (M := fun _ : Y × Z => B) p₀ 1 (y, z)) =
+        fun z y => F k b p₀ (y, z) := by
     funext z y
-    exact P.typeABoxAct_single_apply Q hdB k b p₀ (y, z)
+    exact (P.boxTypeDACoeff_apply Q hdB k b p₀ (y, z)).symm
   have hact (m : ℕ) (a : Fin m → C) (ψ : Z → Y → B) :
       Q.typeABoxAct (P.boxModule hdB.isUngradedDGRightModule) m a ψ q₀.2 q₀.1 =
         (if m = 0 then dB (ψ q₀.2 q₀.1) else 0) + ∑ p, ψ p.2 p.1 * F m a p q₀ := by
@@ -355,24 +347,24 @@ theorem boxTypeDACoeff_stasheff (hdB : IsUngradedDGAlgebra dB)
     ⟨K + 1, fun k hk => P.boxModule_act_eq_zero hB (by omega) (hK k (by omega))⟩
   ext p₀ q₀
   have h := congrFun (congrFun ((Q.typeABoxModule (P.boxModule hB) hM).stasheff n c
-    (Pi.single p₀.2 (Pi.single p₀.1 1))) q₀.2) q₀.1
+    (fun z y => Pi.single (M := fun _ : Y × Z => B) p₀ 1 (y, z))) q₀.2) q₀.1
   simp only [typeABoxModule_act, Pi.add_apply, Pi.zero_apply] at h
   -- The differential and product terms only involve the operations on the unit row.
   have hdiff : ungradedStasheffDiff (Q.typeABoxAct (P.boxModule hB)) dC n c
-      (Pi.single p₀.2 (Pi.single p₀.1 1)) q₀.2 q₀.1 =
+      (fun z y => Pi.single (M := fun _ : Y × Z => B) p₀ 1 (y, z)) q₀.2 q₀.1 =
       ungradedStasheffDiff (P.boxTypeDACoeff Q hdB) dC n c p₀ q₀ := by
     rw [ungradedStasheffDiff_apply, ungradedStasheffDiff_def, Finset.sum_apply, Finset.sum_apply,
       Matrix.sum_apply]
-    exact Finset.sum_congr rfl fun l _ => P.typeABoxAct_single_apply Q hdB n _ p₀ q₀
+    exact Finset.sum_congr rfl fun l _ => (P.boxTypeDACoeff_apply Q hdB n _ p₀ q₀).symm
   have hmul : ungradedStasheffMul (Q.typeABoxAct (P.boxModule hB)) n c
-      (Pi.single p₀.2 (Pi.single p₀.1 1)) q₀.2 q₀.1 =
+      (fun z y => Pi.single (M := fun _ : Y × Z => B) p₀ 1 (y, z)) q₀.2 q₀.1 =
       ungradedStasheffMul (P.boxTypeDACoeff Q hdB) n c p₀ q₀ := by
     cases n with
     | zero => simp
     | succ n =>
       rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ, Finset.sum_apply,
         Finset.sum_apply, Matrix.sum_apply]
-      exact Finset.sum_congr rfl fun l _ => P.typeABoxAct_single_apply Q hdB n _ p₀ q₀
+      exact Finset.sum_congr rfl fun l _ => (P.boxTypeDACoeff_apply Q hdB n _ p₀ q₀).symm
   rw [P.ungradedStasheffComp_typeABoxAct_single_apply Q hdB ⟨K, hK⟩, hdiff, hmul] at h
   simpa only [Matrix.add_apply, Matrix.zero_apply] using h
 
@@ -517,7 +509,7 @@ theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
     fun k hk => MultilinearMap.ext fun c => LinearMap.ext fun ψ => funext fun z => funext
       fun y => by
         rw [P.typeABoxModule_boxModule_act_apply Q hdB hM ⟨K, hK⟩ h, hact k hk]
-        rfl
+        simp only [zero_apply, LinearMap.zero_apply, Pi.zero_apply]
   rw [N.typeABoxDifferential_apply_eq_sum_of_act_eq_zero _ hact,
     N.typeABoxDifferential_apply_eq_sum_of_act_eq_zero _ hact']
   simp only [Finset.sum_apply]
@@ -545,18 +537,20 @@ theorem boxCoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngradedDGAlg
   have hPQ : ∃ K', ∀ k, K' ≤ k → (P.boxTypeDA Q hdB ⟨K, hK⟩).coeff k = 0 :=
     ⟨K * L + 1, fun k hk => by
       rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_zero_of_mul_lt Q hdB hK hL (by omega)]⟩
-  -- The unit row at `y ⊗ (z ⊗ x)`, read with the generators of `Q ⊠ N` in front.
-  have he : (fun (q : Z × X) (u : Y) => (Pi.single x (Pi.single (y, z) (1 : B)) : X → Y × Z → B)
-      q.2 (u, q.1)) = Pi.single (z, x) (Pi.single y 1) := by
+  -- Both coefficients are read off the box tensor differential of `B` on the unit rows.
+  have h₁ := congrFun (congrFun ((P.boxTypeDA Q hdB ⟨K, hK⟩).typeABoxDifferential_boxModule_single
+    N hdB (Or.inr hPQ) ((y, z), x)) x') (y', z')
+  have h₂ := congrFun (congrFun (P.typeABoxDifferential_boxModule_single
+    (Q.boxTypeD N hdA (Or.inr ⟨L, hL⟩)) hdB (Or.inr ⟨K, hK⟩) (y, (z, x))) (z', x')) y'
+  rw [← h₁, ← h₂, P.typeABoxDifferential_boxModule_boxTypeDA Q N hdB hB ⟨K, hK⟩ ⟨L, hL⟩ hBP,
+    Q.typeABoxDifferential_typeABoxModule N (P.boxModule hB) hdA hBP (Or.inr ⟨L, hL⟩)]
+  -- The two unit rows agree once the generators are regrouped.
+  have he : (fun (q : Z × X) (u : Y) =>
+      Pi.single (M := fun _ : (Y × Z) × X => B) ((y, z), x) 1 ((u, q.1), q.2)) =
+      fun q u => Pi.single (M := fun _ : Y × (Z × X) => B) (y, (z, x)) 1 (u, q) := by
     funext q u
-    simp only [Pi.single_apply, Prod.ext_iff]
-    by_cases hx : q.2 = x <;> by_cases hz : q.1 = z <;> by_cases hy : u = y <;> simp [hx, hz, hy]
-  rw [← (P.boxTypeDA Q hdB ⟨K, hK⟩).typeABoxDifferential_boxModule_single_apply N hdB
-      (Or.inr hPQ) ((y, z), x) x' (y', z'),
-    P.typeABoxDifferential_boxModule_boxTypeDA Q N hdB hB ⟨K, hK⟩ ⟨L, hL⟩ hBP,
-    Q.typeABoxDifferential_typeABoxModule N (P.boxModule hB) hdA hBP (Or.inr ⟨L, hL⟩), he,
-    P.typeABoxDifferential_boxModule_single_apply (Q.boxTypeD N hdA (Or.inr ⟨L, hL⟩)) hdB
-      (Or.inr ⟨K, hK⟩) (y, (z, x)) (z', x') y']
+    simp only [Pi.single_apply, Prod.ext_iff, and_assoc]
+  rw [he]
 
 end TypeDAssociativity
 

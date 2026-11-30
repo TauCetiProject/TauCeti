@@ -117,8 +117,8 @@ and the associativity `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)` for such a module is
 * `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_apply` and
   `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule`: associativity,
   `(M ⊠ P) ⊠ N = M ⊠ (P ⊠ N)`, on row vectors and through the type `D` structure `P ⊠ N`.
-* `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_single_apply`: the coefficients of
-  `P ⊠ N` are the box tensor differential of `B ⊠ P` with `N` on the unit rows.
+* `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_single`: the box tensor differential of
+  `B ⊠ P` sends the generator `1 ⊗ p` to the row of `P ⊠ N` at `p`.
 * `TauCeti.TypeDAStructure.boxCoeff_eq_add_of_coeff_eq_zero`: for a bimodule whose operations
   vanish from arity three on, `δ¹(y ⊗ x) = δ¹₁(y) ⊗ x + ∑_z δ¹₂(y, δ x z) ⊗ z`.
 * `TauCeti.TypeDAStructure.boxCoeff_eq_zero_of_isRightIdemCompatible`: `δ¹` of `P ⊠ N` does not
@@ -539,6 +539,23 @@ theorem typeABoxDifferential_boxModule_apply (hM : IsUngradedDGRightModule dB dM
     exact (Finset.sum_comm.trans (Finset.sum_congr rfl fun x _ => Finset.sum_comm)).trans
       Finset.sum_comm
 
+/-- **The box tensor differential of `B ⊠ P` on a generator.** For the type `A` module `B ⊠ P` of
+the differential algebra `B` over itself, the box tensor differential with `N` sends the generator
+`1 ⊗ p` of `B ⊠ (P ⊠ N)`, the row vector supported at `p` with value `1`, to the row of the
+coefficient matrix of `P ⊠ N` at `p`. -/
+theorem typeABoxDifferential_boxModule_single [DecidableEq Y] (hdB : IsUngradedDGAlgebra dB)
+    (hN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (p : Y × X) :
+    N.typeABoxDifferential (P.boxModule hdB.isUngradedDGRightModule)
+        (fun x y => Pi.single (M := fun _ : Y × X => B) p 1 (y, x)) =
+      fun x y => P.boxCoeff N p (y, x) := by
+  funext x y
+  rw [P.typeABoxDifferential_boxModule_apply N _ hN]
+  simp only [Prod.mk.eta]
+  rw [continuationMap_single_apply (R := R) (M := B) (P.boxCoeff N), op_smul_eq_mul, one_mul]
+  rcases eq_or_ne (y, x) p with hp | hp
+  · rw [hp, Pi.single_eq_same, hdB.map_one, zero_add]
+  · rw [Pi.single_eq_of_ne hp, map_zero, zero_add]
+
 /-- **The structure equation of `P ⊠ N`.** If `dB` is a differential, over a ring of characteristic
 two, and `N` is bounded or the operations of `P` vanish from some arity on, the coefficient matrix
 `δ` of `P ⊠ N` satisfies `dB δ + δ * δ = 0`. -/
@@ -559,16 +576,10 @@ theorem map_boxCoeff_add_boxCoeff_mul_boxCoeff (hdB : IsUngradedDGAlgebra dB)
         (fun n hn => P.boxModule_act_eq_zero hB (by omega) (hK n (by omega))) φ
   ext p₀ q₀
   -- The box tensor differential of the generator `1 ⊗ p₀` is the row of `δ` at `p₀`.
-  set e : X → Y → B := fun x y => Pi.single (M := fun _ : Y × X => B) p₀ 1 (y, x) with he
+  set e : X → Y → B := fun x y => Pi.single (M := fun _ : Y × X => B) p₀ 1 (y, x)
   have hrow : N.typeABoxDifferential (P.boxModule hB) e =
-      fun x y => P.boxCoeff N p₀ (y, x) := by
-    funext x y
-    rw [P.typeABoxDifferential_boxModule_apply N hB h]
-    simp only [he, Prod.mk.eta]
-    rw [continuationMap_single_apply (R := R) (M := B) (P.boxCoeff N), op_smul_eq_mul, one_mul]
-    rcases eq_or_ne (y, x) p₀ with hp | hp
-    · rw [hp, Pi.single_eq_same, hdB.map_one, zero_add]
-    · rw [Pi.single_eq_of_ne hp, map_zero, zero_add]
+      fun x y => P.boxCoeff N p₀ (y, x) :=
+    P.typeABoxDifferential_boxModule_single N hdB h p₀
   have h₀ := congrFun (congrFun (hsq e) q₀.2) q₀.1
   rw [hrow, P.typeABoxDifferential_boxModule_apply N hB h,
     continuationMap_apply (R := R) (M := B) (P.boxCoeff N)] at h₀
@@ -627,25 +638,6 @@ theorem typeABoxDifferential_boxModule (hM : IsUngradedDGRightModule dB dM)
       (P.boxTypeD N hdB h).boxDifferential dM (fun p => φ p.2 p.1) (y', z) := by
   rw [P.typeABoxDifferential_boxModule_apply N hM h, TypeDStructure.boxDifferential_apply,
     Pi.add_apply, boxTypeD_coeff]
-
-/-- **The coefficients of `P ⊠ N` on the unit rows.** The box tensor differential of `B` with `N`
-through the type `A` module `B ⊠ P` sends the unit row at a generator `y ⊗ x` to the row of the
-coefficient matrix of `P ⊠ N` at `(y, x)`. -/
-theorem typeABoxDifferential_boxModule_single_apply [DecidableEq Y] (hdB : IsUngradedDGAlgebra dB)
-    (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (p : Y × X) (x' : X) (y' : Y) :
-    N.typeABoxDifferential (P.boxModule hdB.isUngradedDGRightModule)
-        (Pi.single p.2 (Pi.single p.1 1)) x' y' = P.boxCoeff N p (y', x') := by
-  have hsingle (q : Y × X) :
-      (Pi.single p.2 (Pi.single p.1 (1 : B)) : X → Y → B) q.2 q.1 = if q = p then 1 else 0 := by
-    by_cases h2 : q.2 = p.2
-    · rw [h2, Pi.single_eq_same, Pi.single_apply]
-      simp [Prod.ext_iff, h2]
-    · rw [Pi.single_eq_of_ne h2, Pi.zero_apply, ite_eq_right fun h => h2 (by rw [h])]
-  rw [P.typeABoxDifferential_boxModule_apply N _ h, hsingle (y', x'), apply_ite dB, hdB.map_one,
-    map_zero, ite_self, zero_add]
-  refine (continuationMap_apply _ _ _).trans ?_
-  simp only [hsingle, smul_ite, smul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
-    op_smul_eq_mul, one_mul]
 
 end Associativity
 
