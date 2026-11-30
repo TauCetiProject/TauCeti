@@ -13,8 +13,9 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # Heun's equation and the accessory parameter
 
-Heun's equation (DLMF 31.2.1) is the second-order Fuchsian equation with the four singular points
-`0, 1, a, ∞` and exponents `{0, 1 - γ}`, `{0, 1 - δ}`, `{0, 1 - ε}`, `{α, β}`:
+Heun's equation (DLMF 31.2.1) is the second-order Fuchsian equation with the possible singular
+points `0, 1, a, ∞` (distinct when `a ≠ 0, 1`; for special parameters some of them are
+removable) and exponents `{0, 1 - γ}`, `{0, 1 - δ}`, `{0, 1 - ε}`, `{α, β}`:
 
 `w'' + (γ/z + δ/(z - 1) + ε/(z - a)) w' + (αβz - q)/(z(z - 1)(z - a)) w = 0`,
 
@@ -32,8 +33,11 @@ determine.
 * `TauCeti.heun_accessory_parameter`: a coefficient `C₀/z + C₁/(z - 1) + C_a/(z - a)` with
   `C₀ + C₁ + C_a = 0` (regularity at `∞`) and `C₁ + a C_a = αβ` (the exponents `α, β` at `∞`) is
   Heun's coefficient `(αβz - q)/(z(z - 1)(z - a))` with `q = -a C₀`, and for `a ≠ 1` the two
-  conditions determine `C₁` and `C_a` from `C₀`. So the Fuchsian equations with these singular
-  points and exponents form the one-parameter family of Heun's equations indexed by `q`.
+  conditions determine `C₁` and `C_a` from `C₀`. This is the algebraic step showing that the
+  `w`-coefficient of such a Fuchsian equation is Heun's coefficient for one value of the free
+  parameter `q`; it does not classify the equations with exactly four actual singularities.
+* `TauCeti.isHeunSolutionOn_id`: `w(z) = z` solves Heun's equation off `{0, 1, 2}` for
+  `(a, q, α, β, γ, δ) = (2, -3, -1, 1, 0, 2)`.
 
 ## References
 
@@ -68,8 +72,8 @@ def IsHeunSolutionOn (a q α β γ δ : ℂ) (w : ℂ → ℂ) (U : Set ℂ) : P
 /-- **The accessory parameter.** If `C₀ + C₁ + C_a = 0` and `C₁ + a C_a = αβ`, then
 `C₀/z + C₁/(z - 1) + C_a/(z - a) = (αβz - q)/(z(z - 1)(z - a))` with `q = -a C₀` at every
 `z ∉ {0, 1, a}`; and for `a ≠ 1` two triples satisfying the two conditions with the same `C₀`
-coincide. These are the conditions on the `w`-coefficient of a Fuchsian equation with singular
-points `0, 1, a, ∞` and exponents `{0, 1 - γ}`, `{0, 1 - δ}`, `{0, 1 - ε}`, `{α, β}`. -/
+coincide. These are the conditions on the `w`-coefficient of a Fuchsian equation with possible
+singular points `0, 1, a, ∞` and exponents `{0, 1 - γ}`, `{0, 1 - δ}`, `{0, 1 - ε}`, `{α, β}`. -/
 theorem heun_accessory_parameter {K : Type*} [Field K] {a α β C₀ C₁ Ca : K} (ha₁ : a ≠ 1)
     (hsum : C₀ + C₁ + Ca = 0) (hinf : C₁ + a * Ca = α * β) :
     (∀ z : K, z ≠ 0 → z ≠ 1 → z ≠ a →
@@ -85,5 +89,18 @@ theorem heun_accessory_parameter {K : Type*} [Field K] {a α β C₀ C₁ Ca : K
       have h : (a - 1) * (Da - Ca) = 0 := by linear_combination hDinf - hinf - hDsum + hsum + hD₀
       exact sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 ha₁))
     exact ⟨by linear_combination hDsum - hsum - hD₀ - hDa, hDa⟩
+
+/-- `w(z) = z` solves Heun's equation off `{0, 1, 2}` for
+`(a, q, α, β, γ, δ) = (2, -3, -1, 1, 0, 2)` (so `ε = -1`):
+`2/(z - 1) - 1/(z - 2) + (3 - z)/((z - 1)(z - 2)) = 0`. -/
+theorem isHeunSolutionOn_id : IsHeunSolutionOn 2 (-3) (-1) 1 0 2 id {0, 1, 2}ᶜ := by
+  refine ⟨differentiableOn_id, fun z hz ↦ ?_⟩
+  simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hz
+  obtain ⟨h₀, h₁, h₂⟩ := hz
+  have h₁' : z - 1 ≠ 0 := sub_ne_zero.2 h₁
+  have h₂' : z - 2 ≠ 0 := sub_ne_zero.2 h₂
+  rw [deriv_id', deriv_const, heunEps, id]
+  field_simp
+  ring
 
 end TauCeti
