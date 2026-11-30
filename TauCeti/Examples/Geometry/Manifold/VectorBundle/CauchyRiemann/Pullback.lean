@@ -53,8 +53,10 @@ example (x : ℂ) :
     congrArg (fun A : ℂ →L[ℝ] ℝ × ℝ ↦ A Complex.I) hderiv
   refine (complexToPlane.formPullback_apply secondCoordinate x Complex.I).trans ?_
   refine (congrArg (secondCoordinate (complexToPlane x)) hi).trans ?_
-  change Complex.ofReal 1 = 1
-  exact Complex.ofReal_one
+  have hread : (Complex.ofRealCLM.comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) (0, 1) = 1 := by
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd',
+      Complex.ofRealCLM_apply, Complex.ofReal_one]
+  exact hread
 
 example :
     IsRealCauchyRiemannOperator (V := pulledLine) ℂ complexJ
@@ -63,11 +65,11 @@ example :
         (complexToPlane.pullbackCauchyRiemannOperator planeJ.dbarFunction) ∧
       Nonempty (ContMDiffCovariantDerivativeOn (V := pulledLine) ℂ ∞
         (complexToPlane.pullbackCauchyRiemannOperator planeJ.dbarFunction) univ) :=
-  ⟨complexToPlane.isRealCauchyRiemannOperator_pullback complexToPlane_pseudoholomorphic
-      planeJ.isRealCauchyRiemannOperator_dbarFunction,
-    complexToPlane.isComplexLinearOperator_pullback complexToPlane_pseudoholomorphic
-      planeJ.isRealCauchyRiemannOperator_dbarFunction planeJ.isComplexLinearOperator_dbarFunction,
-    ⟨complexToPlane.contMDiffCovariantDerivativeOn_pullback (by simp)
+  ⟨complexToPlane.isRealCauchyRiemannOperator_pullbackCauchyRiemannOperator
+      complexToPlane_pseudoholomorphic planeJ.isRealCauchyRiemannOperator_dbarFunction,
+    complexToPlane.isComplexLinearOperator_pullbackCauchyRiemannOperator
+      planeJ.isComplexLinearOperator_dbarFunction,
+    ⟨complexToPlane.contMDiffCovariantDerivativeOn_pullbackCauchyRiemannOperator (by simp)
       (planeJ.contMDiffCovariantDerivativeOn_dbarFunction le_rfl)⟩⟩
 
 end TauCeti.Examples.CauchyRiemannPullback
