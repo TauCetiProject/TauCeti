@@ -239,4 +239,22 @@ theorem exists_mul_inner_le_inner_and_inner_le_mul_inner (g g₀ : ContinuousRie
   rw [inv_mul_le_iff₀ hD]
   exact hg₀g x hx v
 
+/-- On a compact set of base points, the fiber norms from one continuous Riemannian metric
+are bounded by a uniform positive multiple of the fiber norms from another. -/
+theorem exists_norm_le_mul_norm
+    [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousConstSMul ℝ (E x)]
+    (g g₀ : ContinuousRiemannianMetric F E) {K : Set B} (hK : IsCompact K) :
+    ∃ C > 0, ∀ x ∈ K, ∀ v : E x,
+      (letI : RiemannianBundle E := ⟨g.toRiemannianMetric⟩; ‖v‖) ≤
+        C * (letI : RiemannianBundle E := ⟨g₀.toRiemannianMetric⟩; ‖v‖) := by
+  obtain ⟨A, hA, hbound⟩ := g.exists_inner_le_mul_inner g₀ hK
+  have norm_eq (m : ContinuousRiemannianMetric F E) (x : B) (v : E x) :
+      (letI : RiemannianBundle E := ⟨m.toRiemannianMetric⟩; ‖v‖) =
+        Real.sqrt (m.inner x v v) := by
+    let _ : RiemannianBundle E := ⟨m.toRiemannianMetric⟩
+    exact norm_eq_sqrt_real_inner v
+  refine ⟨Real.sqrt A, Real.sqrt_pos.2 hA, fun x hx v ↦ ?_⟩
+  rw [norm_eq g x v, norm_eq g₀ x v, ← Real.sqrt_mul hA.le]
+  exact Real.sqrt_le_sqrt (hbound x hx v)
+
 end Bundle.ContinuousRiemannianMetric
