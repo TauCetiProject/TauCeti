@@ -12,6 +12,9 @@ public import TauCeti.Analysis.PDE.Vortex.Deformation
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.LinearAlgebra.Trace.Complex
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.Dual
@@ -79,6 +82,8 @@ front of the three rows of `linearizedEquation`, and `gaugeFixedAdjoint` is its 
 * `integral_mul_gaugeAdjoint` and `integral_inner_gaugeFixedOperator`: the integration-by-parts
   identities `∫ f d₀* y = ∫ ⟪d₀ f, y⟫` and `∫ ⟪L_x y, η⟫ = ∫ ⟪y, L_x* η⟫`, for `C¹` data with one
   factor compactly supported and any additive Haar measure.
+* `integral_inner_gaugeDirection_eq_zero`: `∫ ⟪d₀ u, y⟫ = 0` when `d₀* y = 0` and `u`, `d₀ u`,
+  `y` are square integrable, with no support condition on `u`.
 * `integrable_inner_gaugeFixedAdjoint` and `integral_inner_gaugeFixedAdjoint_eq_zero`: the
   pairing `⟪y, L_x* η⟫` with a compactly supported `C¹` field `η` is integrable, and it integrates
   to zero when `L_x y = 0`.
@@ -1125,6 +1130,68 @@ theorem integral_mul_gaugeAdjoint {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {f 
     intro hn
     exact hmain (((hn.add (hint 1 I)).add (hint 0 1)).congr
       (ae_of_all _ fun z ↦ by simp only [Pi.add_apply]; ring))
+
+/-- **Infinitesimal gauge transformations are `L²`-orthogonal to the Coulomb slice.** Let `y` be a
+square-integrable `C¹` variation with `d₀* y = 0` at a field `x`, and let `u` be a square-integrable
+`C¹` phase whose infinitesimal gauge transformation `d₀ u` is square integrable. Then
+`∫ ⟪d₀ u, y⟫ = 0`. For compactly supported `u` this is the formal adjointness
+`TauCeti.Vortex.integral_mul_gaugeAdjoint`; no decay of `u` beyond square integrability is
+assumed. -/
+theorem integral_inner_gaugeDirection_eq_zero {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {u : ℂ → ℝ}
+    (hy : ContDiff ℝ 1 y) (hy₂ : MemLp y 2) (hyd : ∀ z, gaugeAdjoint x y z = 0)
+    (hu : ContDiff ℝ 1 u) (hu₂ : MemLp u 2) (hdu : MemLp (gaugeDirection x u) 2) :
+    ∫ z, ⟪gaugeDirection x u z, y z⟫ = 0 := by
+  -- Whole-space integration by parts (`HasWeakDivergenceOn.integral_apply_eq_neg_integral_mul`)
+  -- of `u` against the planar field `Y = y₀ + y₁ i`: since `d₀* y = 0`, `Y` has divergence
+  -- `x₃ y₂ - x₂ y₃`, and `du (Y)` is minus the connection part of `⟪d₀ u, y⟫`.
+  let L : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℂ :=
+    ofRealCLM ∘L EuclideanSpace.proj (𝕜 := ℝ) 0 + I • (ofRealCLM ∘L EuclideanSpace.proj (𝕜 := ℝ) 1)
+  have hL (v : EuclideanSpace ℝ (Fin 4)) : L v = v 0 + v 1 * I := by simp [L, mul_comm]
+  have hY : ContDiff ℝ 1 (L ∘ y) := L.contDiff.comp hy
+  have hi {f g : ℂ → EuclideanSpace ℝ (Fin 4)} (hf : MemLp f 2) (hg : MemLp g 2) (i j : Fin 4) :
+      Integrable fun z ↦ f z i * g z j := by
+    have hf' : MemLp (fun z ↦ f z i) 2 := (EuclideanSpace.proj (𝕜 := ℝ) i).comp_memLp' hf
+    exact hf'.integrable_mul ((EuclideanSpace.proj (𝕜 := ℝ) j).comp_memLp' hg :)
+  have hdiv (z : ℂ) : LinearMap.trace ℝ ℂ (fderiv ℝ (L ∘ y) z) =
+      x z 3 * y z 2 - x z 2 * y z 3 := by
+    have hyz := (hy.differentiable one_ne_zero z).hasFDerivAt
+    have hyi (i : Fin 4) := ((EuclideanSpace.proj (𝕜 := ℝ) i).hasFDerivAt.comp z hyz).fderiv
+    have hproj (i : Fin 4) : (fun w ↦ y w i) = EuclideanSpace.proj (𝕜 := ℝ) i ∘ y :=
+      funext fun w ↦ (PiLp.proj_apply ..).symm
+    have h := hyd z
+    rw [gaugeAdjoint, hproj 0, hproj 1, hyi, hyi] at h
+    rw [(L.hasFDerivAt.comp z hyz).fderiv, LinearMap.trace_complex_apply]
+    simp [hL] at h ⊢
+    linarith
+  have hDu (z : ℂ) : fderiv ℝ u z (L (y z)) =
+      -(gaugeDirection x u z 0 * y z 0 + gaugeDirection x u z 1 * y z 1) := by
+    rw [hL, show ((y z 0 : ℂ) + y z 1 * I) = y z 0 • (1 : ℂ) + y z 1 • I by
+      simp [Complex.real_smul], map_add, map_smul, map_smul]
+    simp only [smul_eq_mul, gaugeDirection_apply_zero, gaugeDirection_apply_one]
+    ring
+  have hDuY : Integrable fun z ↦ fderiv ℝ u z ((L ∘ y) z) :=
+    ((hi hdu hy₂ 0 0).add (hi hdu hy₂ 1 1)).neg.congr (.of_forall fun z ↦ (hDu z).symm)
+  have hug : Integrable fun z ↦ u z * LinearMap.trace ℝ ℂ (fderiv ℝ (L ∘ y) z) :=
+    ((hi hdu hy₂ 2 2).add (hi hdu hy₂ 3 3)).neg.congr (.of_forall fun z ↦ by
+      simp only [hdiv]; simp; ring)
+  have key := (hY.contDiffOn (s := Set.univ)).hasWeakDivergenceOn (μ := volume) (Ω := ⊤)
+    |>.integral_apply_eq_neg_integral_mul (s := 2) (s' := 2) (t := 2) (t' := 2)
+      hu.contDiffOn.hasWeakFDerivOn_fderiv le_rfl (fun K _ ↦ hu₂.restrict K)
+      (fun K hK ↦ (hu.continuous_fderiv one_ne_zero).memLp_restrict_of_isBounded hK.isBounded 2)
+      (fun K hK ↦ hY.continuous.memLp_restrict_of_isBounded hK.isBounded 2)
+      (fun K hK ↦ by
+        simpa only [Function.comp_def, traceCLM_apply] using ((traceCLM ℝ ℂ).continuous.comp
+          (hY.continuous_fderiv one_ne_zero)).memLp_restrict_of_isBounded (μ := volume)
+            hK.isBounded 2)
+      hDuY hug (memLp_one_iff_integrable.1 (hu₂.smul (L.comp_memLp' hy₂)))
+  have hpt (z : ℂ) : ⟪gaugeDirection x u z, y z⟫ =
+      -fderiv ℝ u z ((L ∘ y) z) - u z * LinearMap.trace ℝ ℂ (fderiv ℝ (L ∘ y) z) := by
+    rw [Function.comp_apply, hDu, hdiv]
+    simp [PiLp.inner_apply, Fin.sum_univ_four]
+    ring
+  rw [integral_congr_ae (.of_forall hpt),
+    integral_sub (f := fun z ↦ -fderiv ℝ u z ((L ∘ y) z)) hDuY.neg hug, integral_neg, key,
+    neg_neg, sub_self]
 
 /-- **`L_x*` is the formal adjoint of the gauge-fixed operator**: `∫ ⟪L_x y, η⟫ = ∫ ⟪y, L_x* η⟫`
 for a field `x` and `C¹` fields `y`, `η`, one of which is compactly supported. When `x` is not
