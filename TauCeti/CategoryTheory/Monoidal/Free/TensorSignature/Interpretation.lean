@@ -168,6 +168,15 @@ theorem extension_map_iso_inv_hom_hom_app {I J : Interpretation S D} (φ : I ⟶
   exact congrArg Iso.inv (Iso.ext (extension_map_iso_hom_hom_hom_app φ X))
 
 variable {S D} in
+/-- The components of the extension of a morphism of interpretations whose object components are
+`eqToIso`s are `eqToHom`s along `projectObj_congr`. -/
+theorem extension_map_iso_hom_hom_hom_app_of_eqToIso {I J : Interpretation S D}
+    {α : I ⟶ J} {h : ∀ a, I.obj a = J.obj a} (hα : ∀ a, α.iso a = eqToIso (h a))
+    (X : S.FreeMonoidal) :
+    ((extension S D).map α).iso.hom.hom.hom.app X = eqToHom (projectObj_congr h X.as) := by
+  rw [extension_map_iso_hom_hom_hom_app, funext hα, projectObjIso_eqToIso, eqToIso.hom]
+
+variable {S D} in
 /-- The components of the extension of a morphism of interpretations at the generating objects
 are its isomorphisms. -/
 @[simp]
