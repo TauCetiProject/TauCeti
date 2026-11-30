@@ -103,8 +103,8 @@ private theorem primeDivisorWeight_mul_zeta_apply (h : ℕ → 𝕜) {t : ℕ} (
   rw [prodPrimeFactors_apply hpp.ne_zero, hpp.primeFactors, prod_singleton, sub_neg_eq_add]
 
 /-- A bound `‖h p‖ ≤ K / p` at the primes forces `K ≥ 0`. -/
-private theorem nonneg_of_forall_prime_norm_le_div {h : ℕ → 𝕜} {K : ℝ}
-    (hh : ∀ p : ℕ, p.Prime → ‖h p‖ ≤ K / p) : 0 ≤ K := by
+private theorem nonneg_of_forall_prime_norm_le_div {R : Type*} [SeminormedRing R] {h : ℕ → R}
+    {K : ℝ} (hh : ∀ p : ℕ, p.Prime → ‖h p‖ ≤ K / p) : 0 ≤ K := by
   have h2 := (norm_nonneg (h 2)).trans (hh 2 Nat.prime_two)
   rw [Nat.cast_ofNat] at h2
   linarith
@@ -198,9 +198,9 @@ theorem multipliable_one_add_div_primes_of_norm_le_div {h : ℕ → 𝕜} {K : �
   multipliable_one_add_of_summable (summable_norm_div_primes_of_norm_le_div hh)
 
 /-- If `‖f p‖ ≤ c / p` at the primes, then `‖(1 + f p) ^ n - 1‖ ≤ n c exp (n c) / p` at every
-prime `p`. -/
-theorem norm_one_add_pow_sub_one_le_div_of_prime (n : ℕ) {f : ℕ → 𝕜} {c : ℝ}
-    (hf : ∀ p : ℕ, p.Prime → ‖f p‖ ≤ c / p) {p : ℕ} (hp : p.Prime) :
+prime `p`, in any seminormed ring. -/
+theorem norm_one_add_pow_sub_one_le_div_of_prime {R : Type*} [SeminormedRing R] (n : ℕ)
+    {f : ℕ → R} {c : ℝ} (hf : ∀ p : ℕ, p.Prime → ‖f p‖ ≤ c / p) {p : ℕ} (hp : p.Prime) :
     ‖(1 + f p) ^ n - 1‖ ≤ n * c * Real.exp (n * c) / p := by
   have hc : 0 ≤ c := nonneg_of_forall_prime_norm_le_div hf
   have hp1 : (1 : ℝ) ≤ p := mod_cast hp.one_le
