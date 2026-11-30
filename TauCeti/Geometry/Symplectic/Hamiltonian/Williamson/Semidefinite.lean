@@ -34,8 +34,11 @@ Hamiltonian, `0 ≤ ω(A ξ v, v)` for every `v`
 * **The nonzero weights form a basis of `𝔥*`.** If `A` is not injective, a nonzero `ξ` with
   `A ξ = 0` will do. Otherwise, if `αₖ(ξ) = 0` for every `k`, then `A ξ = 0`, so `ξ = 0`.
   Thus `ξ ↦ (αₖ(ξ))ₖ`, over the nonzero weights, is injective; as there are at most
-  `dim 𝔥` of them it is bijective, and some `ξ` has `αₖ(ξ) = 1` for every nonzero weight. Its
-  quadratic Hamiltonian is the sum of the elliptic blocks `Iₖ` of nonzero weight.
+  `dim 𝔥` of them it is bijective. Every `ξ` with all `αₖ(ξ) ≥ 0` has a positive semidefinite
+  quadratic Hamiltonian, the combination `∑ₖ αₖ(ξ) Iₖ` of the elliptic blocks of nonzero weight.
+  The preimages of the standard basis vectors are such `ξ`, so for injective `A` the
+  semidefinite members span `𝔥`
+  (`TauCeti.SymplecticForm.span_setOf_forall_apply_apply_nonneg_eq_top`).
 
 This is the linear algebra behind the fact that on a symplectic toric manifold a point with a
 nontrivial isotropy algebra is a local extremum of some component of the moment map: the isotropy
@@ -142,27 +145,20 @@ private theorem nat_card_add_finrank_le (hb : ω.IsDarbouxBasis b)
 
 end Weights
 
-/-- **A torus of compact elements of `sp(V, ω)` fixing a large isotropic subspace has a
-semidefinite member.** Let `A : 𝔥 → sp(V, ω)` be a linear map from a nonzero finite-dimensional
-space, with pairwise commuting values that are complex linear for a complex
-structure `J` compatible with `ω`. If every `A ξ` vanishes on an isotropic subspace `W` with
-`dim V ≤ 2 (dim W + dim 𝔥)`, then there is `ξ ≠ 0` with `0 ≤ ω(A ξ v, v)` for every `v`. -/
-theorem exists_ne_zero_forall_apply_apply_nonneg (hJ : ω.Compatible J)
-    {𝔥 : Type*} [AddCommGroup 𝔥] [Module ℝ 𝔥] [FiniteDimensional ℝ 𝔥] [Nontrivial 𝔥]
-    (A : 𝔥 →ₗ[ℝ] Module.End ℝ V) (hcomm : ∀ ξ η, Commute (A ξ) (A η))
-    (hskew : ∀ ξ, A ξ ∈ skewAdjointLieSubalgebra ω.toBilinForm)
+variable {𝔥 : Type*} [AddCommGroup 𝔥] [Module ℝ 𝔥] [FiniteDimensional ℝ 𝔥]
+  {A : 𝔥 →ₗ[ℝ] Module.End ℝ V}
+
+/-- **The nonzero weights are coordinates.** If `A` is injective, the nonzero weights `αₖ` are
+the coordinates of a linear isomorphism `𝔥 ≃ ℝ^s`, and every `ξ` with nonnegative coordinates
+has a positive semidefinite quadratic Hamiltonian. -/
+private theorem exists_linearEquiv_forall_nonneg (hJ : ω.Compatible J) (hA : Function.Injective A)
+    (hcomm : ∀ ξ η, Commute (A ξ) (A η)) (hskew : ∀ ξ, A ξ ∈ skewAdjointLieSubalgebra ω.toBilinForm)
     (hAJ : ∀ ξ, IsComplexLinearMap J J (A ξ))
     {W : Submodule ℝ V} (hW : ω.IsIsotropic W) (hAW : ∀ ξ, ∀ w ∈ W, A ξ w = 0)
     (hdim : finrank ℝ V ≤ 2 * (finrank ℝ W + finrank ℝ 𝔥)) :
-    ∃ ξ, ξ ≠ 0 ∧ ∀ v, 0 ≤ ω (A ξ v) v := by
+    ∃ (s : Type) (_ : Fintype s) (e : 𝔥 ≃ₗ[ℝ] (s → ℝ)),
+      ∀ ξ, (∀ k, 0 ≤ e ξ k) → ∀ v, 0 ≤ ω (A ξ v) v := by
   classical
-  -- A nonzero element of the kernel of `A` will do.
-  by_cases hA : Function.Injective A
-  swap
-  · rw [injective_iff_map_eq_zero] at hA
-    push Not at hA
-    obtain ⟨ξ, hAξ, hξ0⟩ := hA
-    exact ⟨ξ, hξ0, fun v ↦ by simp [hAξ]⟩
   obtain ⟨n, b, α, hb, -, hα, hQ⟩ :=
     exists_isDarbouxBasis_forall_hamiltonianEndEquiv_symm_eq_sum_apply_smul_elliptic hJ A hcomm
       hskew hAJ
@@ -183,21 +179,61 @@ theorem exists_ne_zero_forall_apply_apply_nonneg (hJ : ω.Compatible J)
     simpa using congrArg Subtype.val (ω.hamiltonianEndEquiv.symm.map_eq_zero_iff.1 h0)
   have hle := LinearMap.finrank_le_finrank_of_injective hΦ
   rw [Module.finrank_fintype_fun_eq_card] at hle
-  obtain ⟨ξ, hξ⟩ := ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
-    rw [Module.finrank_fintype_fun_eq_card]; omega)).1 hΦ) 1
-  have hξα (k : Fin n) : 0 ≤ α k ξ := by
-    by_cases hk : α k = 0
-    · rw [hk, LinearMap.zero_apply]
-    · have h := congrFun hξ ⟨k, hk⟩
-      simp only [Φ, LinearMap.pi_apply, Pi.one_apply] at h
-      rw [h]
-      exact zero_le_one
-  refine ⟨ξ, fun h ↦ ?_, fun v ↦ ?_⟩
-  -- `ξ ≠ 0`: there is a nonzero weight, since `dim 𝔥 > 0`, and `αₖ(ξ) = 1` for it.
-  · obtain ⟨k⟩ := Fintype.card_pos_iff.1 (lt_of_lt_of_le Module.finrank_pos hle)
-    have := congrFun hξ k
-    rw [h, map_zero] at this
-    exact zero_ne_one this
-  · exact apply_apply_nonneg_of_hamiltonianEndEquiv_symm_eq_sum_smul_elliptic (hQ ξ) hξα v
+  have hΦs : Function.Surjective Φ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (by rw [Module.finrank_fintype_fun_eq_card]; omega)).1 hΦ
+  refine ⟨{k // α k ≠ 0}, inferInstance, LinearEquiv.ofBijective Φ ⟨hΦ, hΦs⟩, fun ξ hξ v ↦ ?_⟩
+  refine apply_apply_nonneg_of_hamiltonianEndEquiv_symm_eq_sum_smul_elliptic (hQ ξ) (fun k ↦ ?_) v
+  by_cases hk : α k = 0
+  · rw [hk, LinearMap.zero_apply]
+  · exact hξ ⟨k, hk⟩
+
+/-- **The semidefinite members of an injective torus of compact elements of `sp(V, ω)` span.**
+Let `A : 𝔥 → sp(V, ω)` be an injective linear map from a finite-dimensional space, with pairwise
+commuting values that are complex linear for a complex structure `J` compatible with `ω`. If every
+`A ξ` vanishes on an isotropic subspace `W` with `dim V ≤ 2 (dim W + dim 𝔥)`, then the `ξ` with
+`0 ≤ ω(A ξ v, v)` for every `v` span `𝔥`. -/
+theorem span_setOf_forall_apply_apply_nonneg_eq_top (hJ : ω.Compatible J)
+    (hA : Function.Injective A) (hcomm : ∀ ξ η, Commute (A ξ) (A η))
+    (hskew : ∀ ξ, A ξ ∈ skewAdjointLieSubalgebra ω.toBilinForm)
+    (hAJ : ∀ ξ, IsComplexLinearMap J J (A ξ))
+    {W : Submodule ℝ V} (hW : ω.IsIsotropic W) (hAW : ∀ ξ, ∀ w ∈ W, A ξ w = 0)
+    (hdim : finrank ℝ V ≤ 2 * (finrank ℝ W + finrank ℝ 𝔥)) :
+    Submodule.span ℝ {ξ | ∀ v, 0 ≤ ω (A ξ v) v} = ⊤ := by
+  classical
+  obtain ⟨s, _, e, he⟩ := exists_linearEquiv_forall_nonneg hJ hA hcomm hskew hAJ hW hAW hdim
+  -- The preimages of the standard basis vectors have nonnegative coordinates.
+  refine eq_top_iff.2 (((Pi.basisFun ℝ s).map e.symm).span_eq.ge.trans
+    (Submodule.span_mono (Set.range_subset_iff.2 fun k ↦ he _ fun j ↦ ?_)))
+  simp [Pi.single_apply]
+  split_ifs <;> norm_num
+
+/-- **A torus of compact elements of `sp(V, ω)` fixing a large isotropic subspace has a
+semidefinite member.** Let `A : 𝔥 → sp(V, ω)` be a linear map from a nonzero finite-dimensional
+space, with pairwise commuting values that are complex linear for a complex
+structure `J` compatible with `ω`. If every `A ξ` vanishes on an isotropic subspace `W` with
+`dim V ≤ 2 (dim W + dim 𝔥)`, then there is `ξ ≠ 0` with `0 ≤ ω(A ξ v, v)` for every `v`. -/
+theorem exists_ne_zero_forall_apply_apply_nonneg (hJ : ω.Compatible J) [Nontrivial 𝔥]
+    (A : 𝔥 →ₗ[ℝ] Module.End ℝ V) (hcomm : ∀ ξ η, Commute (A ξ) (A η))
+    (hskew : ∀ ξ, A ξ ∈ skewAdjointLieSubalgebra ω.toBilinForm)
+    (hAJ : ∀ ξ, IsComplexLinearMap J J (A ξ))
+    {W : Submodule ℝ V} (hW : ω.IsIsotropic W) (hAW : ∀ ξ, ∀ w ∈ W, A ξ w = 0)
+    (hdim : finrank ℝ V ≤ 2 * (finrank ℝ W + finrank ℝ 𝔥)) :
+    ∃ ξ, ξ ≠ 0 ∧ ∀ v, 0 ≤ ω (A ξ v) v := by
+  -- A nonzero element of the kernel of `A` will do.
+  by_cases hA : Function.Injective A
+  swap
+  · rw [injective_iff_map_eq_zero] at hA
+    push Not at hA
+    obtain ⟨ξ, hAξ, hξ0⟩ := hA
+    exact ⟨ξ, hξ0, fun v ↦ by simp [hAξ]⟩
+  -- Otherwise the semidefinite members span the nonzero space `𝔥`, so one of them is nonzero.
+  by_contra! h
+  have hbot : Submodule.span ℝ {ξ | ∀ v, 0 ≤ ω (A ξ v) v} = ⊥ :=
+    Submodule.span_eq_bot.2 fun ξ hξ ↦ by
+      by_contra h0
+      obtain ⟨v, hv⟩ := h ξ h0
+      exact hv.not_ge (hξ v)
+  exact bot_ne_top (hbot.symm.trans
+    (span_setOf_forall_apply_apply_nonneg_eq_top hJ hA hcomm hskew hAJ hW hAW hdim))
 
 end TauCeti.SymplecticForm
