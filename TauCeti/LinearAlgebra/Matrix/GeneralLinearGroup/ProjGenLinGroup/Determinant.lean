@@ -125,3 +125,20 @@ theorem mk_diagGL_two_notMem_range_toPGL :
   norm_num at hs
 
 end Matrix.ProjGenLinGroup
+
+namespace Matrix.ProjectiveSpecialLinearGroup
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+
+/-- The injective map `PSL(n, R) → PGL(n, R)` has the same image as the map from `SL(n, R)`
+through which it factors. -/
+theorem range_toPGL :
+    (toPGL (n := n) (R := R)).range = (SpecialLinearGroup.toPGL (n := n) (R := R)).range := by
+  ext c
+  constructor
+  · rintro ⟨q, rfl⟩
+    induction q using QuotientGroup.induction_on with | H g => exact ⟨g, rfl⟩
+  · rintro ⟨g, rfl⟩
+    exact ⟨g, rfl⟩
+
+end Matrix.ProjectiveSpecialLinearGroup
