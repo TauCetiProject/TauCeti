@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Gauge.ComplexStructure
 public import TauCeti.Analysis.PDE.Vortex.WeakKernel
 public import TauCeti.MeasureTheory.Function.Lp.PiLp
-import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Sobolev.BesselPotential.Basic
 
 /-!
