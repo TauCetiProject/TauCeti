@@ -32,6 +32,12 @@ line spanned by `ν`. In a normed space they are `z - (𝕜 ∙ ν).starProjecti
 `(𝕜 ∙ ν).starProjection z`, and a linear map `ℓ` takes the projection of `a` onto the line
 `𝕜 ∙ ν` to `⟪ν, a⟫ • ℓ (ν / ‖ν‖²)`.
 
+The orthogonal projection onto `𝕜 ∙ v` is `(‖v‖ ^ 2 : 𝕜)⁻¹ • rankOne 𝕜 v v`. A symmetric
+projection with one-dimensional range is exactly a rank-one operator `rankOne 𝕜 v v` with
+`‖v‖ = 1`. The corresponding characterization for star projections requires `CompleteSpace E`.
+The operators `rankOne 𝕜 u u` and `rankOne 𝕜 v v` are equal exactly when `u = c • v` for some
+scalar `c` with `‖c‖ = 1`.
+
 For a family of subspaces `K x` of a finite-dimensional real inner product space whose orthogonal
 projections are continuous at `x₀`, projecting linearly independent vectors of `K x₀` onto `K x`
 keeps them linearly independent near `x₀`. If moreover a second such family `L x` has
