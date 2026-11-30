@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Cylinder.Parametrix
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -293,8 +294,8 @@ theorem exists_pos_forall_eLpNorm_exp_mul_abs_smul_le [CompleteSpace V]
   have hκb : BddBelow (range κ) := ⟨0, by rintro _ ⟨s, rfl⟩; positivity⟩
   -- `√(1 + u²)` lies between `|u|` and `|u| + 1`.
   have habs (u : ℝ) : |u| ≤ √(1 + u ^ 2) := Real.abs_le_sqrt (by linarith [sq_nonneg u])
-  have hsq (u : ℝ) : √(1 + u ^ 2) ≤ |u| + 1 :=
-    (Real.sqrt_le_left (by positivity)).2 (by nlinarith [sq_abs u, abs_nonneg u])
+  have hsq (u : ℝ) : √(1 + u ^ 2) ≤ |u| + 1 := by
+    simpa [Real.norm_eq_abs, sq_abs, add_comm] using sqrt_one_add_norm_sq_le u
   have hcont : Continuous fun z : ℝ × ℝ ↦ Real.exp (κ z.1) :=
     Real.continuous_exp.comp (hκ.continuous.comp continuous_fst)
   -- The weight `e^{δ |s - a|}` is at most `e^{κ}`.
