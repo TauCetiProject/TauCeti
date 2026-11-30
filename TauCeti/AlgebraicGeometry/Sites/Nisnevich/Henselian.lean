@@ -47,14 +47,22 @@ theorem eq_top_of_mem_smallNisnevichTopology
   obtain ⟨i, x, hx, hi⟩ := ha.exists_isIso (closedPoint R)
   let f : (U i).left ⟶ Spec R := (a i).left
   have : IsIso (f.residueFieldMap x) := hi
-  obtain ⟨s, hs⟩ := R.exists_comp_eq_localClosedPoint_of_isIso_residueFieldMap f hx
   have : Etale f := ha.etale i
-  obtain ⟨g, hg, _⟩ := R.existsUnique_lift_localClosedPoint f s hs
+  -- Identify the stalk at `f x`, the closed point, with `R` and lift the identity of `Spec R`.
+  let φ := ((Spec R).presheaf.stalkCongr (.of_eq hx)).hom ≫ (stalkClosedPointIso R).hom
+  have hφ : Spec.map φ ≫ (Spec R).fromSpecStalk (f x) = 𝟙 _ := by
+    have h : Spec.map ((Spec R).presheaf.stalkCongr (.of_eq hx)).hom ≫
+        (Spec R).fromSpecStalk (f x) = (Spec R).fromSpecStalk (closedPoint R) :=
+      Scheme.SpecMap_stalkSpecializes_fromSpecStalk (specializes_of_eq hx.symm)
+    rw [Spec.map_comp_assoc, h, ← Spec_stalkClosedPointIso, ← Spec.map_comp, Iso.inv_hom_id,
+      Spec.map_id]
+  obtain ⟨g, hg⟩ := f.exists_lift_of_isIso_residueFieldMap x φ
+  replace hg : g ≫ f = 𝟙 _ := hg.trans hφ
   have hw : f ≫ 𝟙 (Spec R) = (U i).hom := MorphismProperty.Over.w (a i)
   have hf : f = (U i).hom := (Category.comp_id f).symm.trans hw
   let b : Scheme.Etale.mk (𝟙 (Spec R)) ⟶ U i :=
-    MorphismProperty.Over.homMk g ((congrArg (g ≫ ·) hf.symm).trans hg.1)
-  have hb : b ≫ a i = 𝟙 _ := MorphismProperty.Over.Hom.ext hg.1
+    MorphismProperty.Over.homMk g ((congrArg (g ≫ ·) hf.symm).trans hg)
+  have hb : b ≫ a i = 𝟙 _ := MorphismProperty.Over.Hom.ext hg
   apply Sieve.id_mem_iff_eq_top.mp
   exact hle _ (by rw [← hb]; exact Sieve.downward_closed _ (Sieve.ofArrows_mk U a i) b)
 
