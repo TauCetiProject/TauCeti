@@ -99,6 +99,15 @@ theorem commute_quantumMinor (E : Matrix ι ι A) (u : K) (a b : Fin n → ι) {
   simp only [quantumMinor_eq_columnDet, ← columnDet_submatrix_left]
   congr 1
 
+/-- Inserting a row at position `i` multiplies the minor with that row first by
+`(-1)^i`. -/
+theorem quantumMinor_insertNth_left (E : Matrix ι ι A) (u : K) (a : Fin n → ι)
+    (b : Fin (n + 1) → ι) (i : Fin (n + 1)) (r : ι) :
+    E.quantumMinor u (i.insertNth r a) b =
+      (-1 : ℤ) ^ i.val • E.quantumMinor u (Fin.cons r a) b := by
+  simp only [← Fin.cons_comp_cycleRange, quantumMinor_comp_perm_left, Fin.sign_cycleRange,
+    Units.smul_def, Units.val_pow_eq_pow_val, Units.coe_neg_one]
+
 /-- A quantum minor with a repeated row index vanishes. -/
 theorem quantumMinor_eq_zero_of_not_injective_left (E : Matrix ι ι A) (u : K) (a b : Fin n → ι)
     (h : ¬ Function.Injective a) : E.quantumMinor u a b = 0 := by
@@ -125,6 +134,16 @@ theorem quantumMinor_succ_column_zero (E : Matrix ι ι A) (u : K) (a b : Fin (n
   by_cases h : a (i.succAbove x) = b y.succ <;>
     simp only [submatrix_apply, of_apply, Fin.removeNth, Fin.tail, hshift,
       h, ite_true, ite_false]
+
+/-- In size two the quantum minor has one ordered product for each of the two permutations. -/
+theorem quantumMinor_fin_two (E : Matrix ι ι A) (u : K) (a b : Fin 2 → ι) :
+    E.quantumMinor u a b =
+      ((if a 0 = b 0 then algebraMap K A u else 0) + E (a 0) (b 0)) *
+        ((if a 1 = b 1 then algebraMap K A (u - 1) else 0) + E (a 1) (b 1)) -
+      ((if a 1 = b 0 then algebraMap K A u else 0) + E (a 1) (b 0)) *
+        ((if a 0 = b 1 then algebraMap K A (u - 1) else 0) + E (a 0) (b 1)) := by
+  rw [E.quantumMinor_succ_column_zero, Fin.sum_univ_two]
+  simp [Fin.removeNth_apply, Fin.tail, sub_eq_add_neg]
 
 /-- Expand a quantum minor in its last column. The selected entry multiplies on the right, and
 all cofactors retain the starting spectral parameter. -/

@@ -171,6 +171,20 @@ theorem le_norm_sub_of_sqrt_add_le_softMinDist {r : ℝ} (h : √b + r ≤ softM
   rw [dist_eq_norm] at h₂
   linarith
 
+/-- Where the soft minimum over a set `s` of at most `m` points differs from `√b + r` by more than
+`r + log m`, every point of `s` is at distance at least `r`. -/
+theorem le_norm_sub_of_lt_abs_softMinDist_sub {m : ℕ} (hs : s.card ≤ m) {r : ℝ}
+    (h : r + Real.log m < |softMinDist b s z - (√b + r)|) (ha : a ∈ s) : r ≤ ‖z - a‖ := by
+  rcases lt_or_ge r 0 with hr | hr
+  · exact hr.le.trans (norm_nonneg _)
+  have hne : s.Nonempty := ⟨a, ha⟩
+  have h₁ := sqrt_sub_log_card_le_softMinDist (b := b) (z := z) hne
+  have hk : Real.log s.card ≤ Real.log m :=
+    Real.log_le_log (by exact_mod_cast hne.card_pos) (by exact_mod_cast hs)
+  have hlm : 0 ≤ Real.log m := Real.log_natCast_nonneg m
+  refine le_norm_sub_of_sqrt_add_le_softMinDist (b := b) ?_ ha
+  rcases lt_abs.1 h with h | h <;> linarith
+
 /-! ### The derivative -/
 
 variable [InnerProductSpace ℝ E]

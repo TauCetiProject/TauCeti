@@ -35,6 +35,8 @@ cone `Γ_k = {λ | σ_1(λ) > 0, …, σ_k(λ) > 0}` is `TauCeti.hessianCone n k
 * `TauCeti.normalizedEsymm_rpow_le`: **Maclaurin's inequalities** `S_l^{1/l} ≤ S_k^{1/k}` on `Γ_l`
   for `1 ≤ k ≤ l`, with `TauCeti.normalizedEsymm_rpow_le_of_mem_closure` on the closure of `Γ_l`
   and `TauCeti.normalizedEsymm_rpow_le_of_nonneg` on the closed positive orthant.
+* `TauCeti.choose_rpow_mul_prod_rpow_le_eval_esymm_rpow`: its case `l = n` on the closed positive
+  orthant, `binom(n, k)^{1/k} (∏ᵢ λᵢ)^{1/n} ≤ σ_k(λ)^{1/k}`.
 
 ## Implementation notes
 
@@ -84,15 +86,22 @@ theorem normalizedEsymm_of_card_lt {k : ℕ} (h : Fintype.card ι < k) (μ : ι 
     normalizedEsymm k μ = 0 := by
   rw [normalizedEsymm, Nat.choose_eq_zero_of_lt h, Nat.cast_zero, div_zero]
 
-private theorem eval_esymm_eq_esymm_map (μ : ι → ℝ) (k : ℕ) :
-    eval μ (esymm ι ℝ k) = (univ.val.map μ).esymm k :=
-  aeval_esymm_eq_multiset_esymm ι ℝ k μ
+/-- `S_n = ∏ λ_i` for `n` the cardinality of `ι`. -/
+@[simp]
+theorem normalizedEsymm_card (μ : ι → ℝ) : normalizedEsymm (Fintype.card ι) μ = ∏ i, μ i := by
+  simp [normalizedEsymm, esymm_card]
+
+/-- `S_n = ∏ λ_i` for `λ : Fin n → ℝ`, the form of `TauCeti.normalizedEsymm_card` that applies
+after `simp` has rewritten `Fintype.card (Fin n)` to `n`. -/
+@[simp]
+theorem normalizedEsymm_card_fin {n : ℕ} (μ : Fin n → ℝ) : normalizedEsymm n μ = ∏ i, μ i := by
+  simpa using normalizedEsymm_card μ
 
 private theorem normalizedEsymm_eq_esymm_div_choose (k : ℕ) (μ : ι → ℝ) :
     normalizedEsymm k μ =
       (univ.val.map μ).esymm k / (Multiset.card (univ.val.map μ)).choose k := by
-  rw [normalizedEsymm, eval_esymm_eq_esymm_map, Multiset.card_map, Finset.card_val,
-    Finset.card_univ]
+  rw [normalizedEsymm, ← aeval_eq_eval, aeval_esymm_eq_multiset_esymm, Multiset.card_map,
+    Finset.card_val, Finset.card_univ]
 
 private theorem forall_mem_map_univ_val {μ : ι → ℝ} (hμ : ∀ i, 0 ≤ μ i) :
     ∀ a ∈ univ.val.map μ, 0 ≤ a := fun a ha ↦ by
@@ -116,6 +125,16 @@ theorem normalizedEsymm_mul_normalizedEsymm_le_sq (μ : ι → ℝ) (k : ℕ) :
   simpa only [normalizedEsymm_eq_esymm_div_choose] using
     Multiset.esymm_div_choose_mul_esymm_div_choose_le_sq _ k
 
+/-- **Strict unnormalized Newton inequality** when the middle elementary symmetric value is
+nonzero. -/
+theorem eval_esymm_mul_eval_esymm_lt_sq_of_ne_zero {K : Type*}
+    [Field K] [LinearOrder K] [IsStrictOrderedRing K] {j : ℕ} (μ : ι → K)
+    (hmid : eval μ (esymm ι K (j + 1)) ≠ 0) :
+    eval μ (esymm ι K j) * eval μ (esymm ι K (j + 2)) <
+      eval μ (esymm ι K (j + 1)) ^ 2 := by
+  simp only [← aeval_eq_eval, aeval_esymm_eq_multiset_esymm] at hmid ⊢
+  exact (univ.val.map μ).esymm_mul_esymm_lt_sq_of_ne_zero hmid
+
 /-- The equality case of Newton's inequality: if `S_{k+2}(λ) ≠ 0` and
 `S_k(λ) S_{k+2}(λ) = S_{k+1}(λ)²`, then all `λ_i` are equal. The hypothesis `S_{k+2} ≠ 0` holds on
 `Γ_{k+2}`, in particular on `Γ_n` when `k + 2 ≤ n`
@@ -138,6 +157,21 @@ theorem normalizedEsymm_rpow_le_of_nonneg {k l : ℕ} {μ : ι → ℝ} (hμ : �
   simpa only [normalizedEsymm_eq_esymm_div_choose] using
     Multiset.esymm_div_choose_rpow_le_rpow_of_nonneg _ hk hkl (forall_mem_map_univ_val hμ)
 
+/-- **Maclaurin's inequality between `σ_k` and `σ_n`**:
+`binom(n, k)^{1/k} (∏ᵢ λᵢ)^{1/n} ≤ σ_k(λ)^{1/k}` for `1 ≤ k ≤ n` and `λ` with nonnegative
+entries, where `n = |ι|`. -/
+theorem choose_rpow_mul_prod_rpow_le_eval_esymm_rpow {k : ℕ} {μ : ι → ℝ} (hμ : ∀ i, 0 ≤ μ i)
+    (hk : 1 ≤ k) (hkn : k ≤ Fintype.card ι) :
+    ((Fintype.card ι).choose k : ℝ) ^ (k : ℝ)⁻¹ * (∏ i, μ i) ^ (Fintype.card ι : ℝ)⁻¹ ≤
+      eval μ (esymm ι ℝ k) ^ (k : ℝ)⁻¹ := by
+  have hC : (0 : ℝ) < (Fintype.card ι).choose k := Nat.cast_pos.2 (Nat.choose_pos hkn)
+  have hσ : 0 ≤ eval μ (esymm ι ℝ k) := by
+    simpa [normalizedEsymm_def, hC.ne'] using mul_nonneg (normalizedEsymm_nonneg hμ k) hC.le
+  have hM := normalizedEsymm_rpow_le_of_nonneg hμ hk hkn
+  simp only [normalizedEsymm_def, Nat.choose_self, Nat.cast_one, div_one, eval_esymm_card,
+    one_div] at hM
+  rwa [Real.div_rpow hσ hC.le, le_div_iff₀' (Real.rpow_pos_of_pos hC _)] at hM
+
 end Normalized
 
 section Cone
@@ -155,9 +189,16 @@ theorem mem_hessianCone {n k : ℕ} {μ : Fin n → ℝ} :
 /-- A vector with positive entries lies in `Γ_k` for every `k ≤ n`. -/
 theorem mem_hessianCone_of_pos {n k : ℕ} {μ : Fin n → ℝ} (hμ : ∀ i, 0 < μ i) (hk : k ≤ n) :
     μ ∈ hessianCone n k := fun j hj ↦ by
-  rw [eval_esymm_eq_esymm_map, Finset.esymm_map_val]
+  rw [← aeval_eq_eval, aeval_esymm_eq_multiset_esymm, Finset.esymm_map_val]
   exact Finset.sum_pos (fun A _ ↦ Finset.prod_pos fun i _ ↦ hμ i)
     (Finset.powersetCard_nonempty.mpr (by simpa using (Finset.mem_Icc.mp hj).2.trans hk))
+
+/-- `σ_k > 0` on `Γ_k`. -/
+theorem eval_esymm_pos_of_mem_hessianCone {n k : ℕ} {μ : Fin n → ℝ} (hμ : μ ∈ hessianCone n k) :
+    0 < eval μ (esymm (Fin n) ℝ k) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  · exact hμ k (Finset.mem_Icc.2 ⟨hk, le_rfl⟩)
 
 /-- The Hessian cone `Γ_k` is open. -/
 theorem isOpen_hessianCone (n k : ℕ) : IsOpen (hessianCone n k) := by
@@ -188,7 +229,7 @@ theorem normalizedEsymm_pos_of_mem_hessianCone {n k j : ℕ} {μ : Fin n → ℝ
   rcases Nat.eq_zero_or_pos j with rfl | hj0
   · simp
   have hσ := hμ j (Finset.mem_Icc.mpr ⟨hj0, hj⟩)
-  rw [eval_esymm_eq_esymm_map] at hσ
+  rw [← aeval_eq_eval, aeval_esymm_eq_multiset_esymm] at hσ
   rw [normalizedEsymm_eq_esymm_div_choose]
   exact Multiset.esymm_div_choose_pos _ hσ
 
