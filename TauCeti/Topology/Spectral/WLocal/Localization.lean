@@ -215,6 +215,20 @@ theorem isClosed_singleton_iff (q : WLocalization X) :
     rw [heq]
     exact isClosed_singleton_diagonal _
 
+/-- The diagonal parametrizes exactly the closed points of w-localization. -/
+@[simp]
+theorem range_diagonal :
+    range (diagonal : WithConstructibleTopology X → _) = closedPoints (WLocalization X) := by
+  ext q
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact isClosed_singleton_diagonal x
+  · intro hq
+    refine ⟨componentLabel q, ?_⟩
+    apply ext
+    · exact componentLabel_diagonal _
+    · exact (toBase_diagonal _).trans ((isClosed_singleton_iff q).1 hq).symm
+
 /-- Two points belong to the same connected component exactly when their labels agree. -/
 @[simp]
 theorem mem_connectedComponent_iff {q r : WLocalization X} :
@@ -265,6 +279,13 @@ theorem isWLocalSpace : IsWLocalSpace (WLocalization X) := by
       (U.property.1.preimage continuous_toBase).isClosed_compl.union
         ((U.property.2.isClopen_preimage_ofTopology_of_isOpen U.property.1).isClosed.preimage
           continuous_componentLabel)
+
+/-- The constructible base embeds as the closed-point subspace of w-localization. -/
+theorem isClosedEmbedding_diagonal :
+    IsClosedEmbedding (diagonal : WithConstructibleTopology X → _) := by
+  refine ⟨.of_leftInverse componentLabel_diagonal continuous_componentLabel continuous_diagonal, ?_⟩
+  rw [range_diagonal]
+  exact isWLocalSpace.isClosed_closedPoints
 
 end Spectral
 
@@ -427,6 +448,30 @@ theorem toBase_comp_lift (hY : IsWLocalSpace Y) {f : Y → X} (hf : Continuous f
 @[simp]
 theorem componentLabel_lift (hY : IsWLocalSpace Y) {f : Y → X} (hf : Continuous f) (y : Y) :
     componentLabel (lift hY f hf y) = WithTopology.toTopology _ (f (hY.closedPoint y)) := (rfl)
+
+/-- Mapping a canonical lift is the canonical lift of the composite. -/
+@[simp]
+theorem map_comp_lift (hY : IsWLocalSpace Y) {f : Y → X} {k : X → Z}
+    (hf : Continuous f) (hk : Continuous k) :
+    map k hk ∘ lift hY f hf = lift hY (k ∘ f) (hk.comp hf) := by
+  funext y
+  apply ext <;> simp
+
+/-- Canonical lifts commute with precomposition by w-local maps. -/
+@[simp]
+theorem lift_comp (hY : IsWLocalSpace Y) (hZ : IsWLocalSpace Z) {f : Y → X} {g : Z → Y}
+    (hf : Continuous f) (hg : IsWLocalMap g) :
+    lift hY f hf ∘ g = lift hZ (f ∘ g) (hf.comp hg.continuous) := by
+  funext z
+  have hclosed : hY.closedPoint (g z) =
+      ⟨g (hZ.closedPoint z), hg.map_closedPoints (hZ.closedPoint z).property⟩ :=
+    (hY.closedPoint_eq_iff _ _).2
+      (((hZ.specializes_closedPoint z).map hg.continuous).mem_closed
+        isClosed_connectedComponent mem_connectedComponent)
+  apply ext
+  · simpa only [comp_apply, componentLabel_lift] using
+      congrArg (fun c : closedPoints Y ↦ WithTopology.toTopology _ (f c)) hclosed
+  · simp
 
 /-- The canonical lift is w-local. -/
 theorem isWLocalMap_lift [SpectralSpace X] (hY : IsWLocalSpace Y) {f : Y → X}
