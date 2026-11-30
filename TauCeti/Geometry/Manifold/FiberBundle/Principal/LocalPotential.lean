@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection
-import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Local potentials of connection forms
@@ -88,68 +87,6 @@ variable {B G : Type*}
   {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
   {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
   {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
-
-/-! ### The preferred local section -/
-
-variable (G P) in
-/-- The **preferred local section** of `P` at `x`: the point over `y` with coordinate `1` in the
-preferred trivialization of `P` at `x`, as a map into the charted total space. It is a section over
-the base set of that trivialization. -/
-def preferredSection (x y : B) : ManifoldTotalSpace G P :=
-  letI := fun b ↦ nonempty_fiber_of_nonempty G P b
-  ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
-  [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- Over the base set of the preferred trivialization at `x`, the preferred section at `x` is the
-inverse of that trivialization at `(y, 1)`. -/
-theorem homeomorph_symm_preferredSection {x y : B} (hy : y ∈ (trivializationAt G P x).baseSet) :
-    (ManifoldTotalSpace.homeomorph G P).symm (preferredSection G P x y) =
-      (trivializationAt G P x).toOpenPartialHomeomorph.symm (y, 1) := by
-  have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  rw [preferredSection, Homeomorph.symm_apply_apply]
-  exact (trivializationAt G P x).mk_symm hy 1
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
-  [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- Over the base set of the preferred trivialization at `x`, the preferred section at `x` has
-coordinates `(y, 1)` in that trivialization. -/
-@[simp]
-theorem trivializationAt_homeomorph_symm_preferredSection {x y : B}
-    (hy : y ∈ (trivializationAt G P x).baseSet) :
-    trivializationAt G P x ((ManifoldTotalSpace.homeomorph G P).symm (preferredSection G P x y)) =
-      (y, 1) := by
-  rw [homeomorph_symm_preferredSection hy]
-  exact (trivializationAt G P x).apply_symm_apply' hy
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
-  [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- The preferred section at `x` is `C^n` at `x`, for every `n`. -/
-theorem contMDiffAt_preferredSection {n : ℕ∞ω} (x : B) :
-    ContMDiffAt IB (IB.prod IG) n (preferredSection G P x) x :=
-  letI := fun b ↦ nonempty_fiber_of_nonempty G P b
-  ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm x (1 : G)
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
-  [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- The preferred section at `x` is differentiable at `x`. -/
-theorem mdifferentiableAt_preferredSection (x : B) :
-    MDifferentiableAt IB (IB.prod IG) (preferredSection G P x) x :=
-  (contMDiffAt_preferredSection (n := 1) x).mdifferentiableAt one_ne_zero
-
-omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- Near `x`, a local section `s` of `P` is the preferred section at `x` acted on by the coordinate
-of `s` in the preferred trivialization at `x`. -/
-theorem eventuallyEq_op_smul_preferredSection (s : ∀ y, P y) (x : B) :
-    (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) =ᶠ[𝓝 x]
-      fun y ↦ op (trivializationAt G P x ⟨y, s y⟩).2 • preferredSection G P x y := by
-  have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  filter_upwards [(trivializationAt G P x).open_baseSet.mem_nhds
-    (mem_baseSet_trivializationAt G P x)] with y hy
-  rw [preferredSection, ManifoldTotalSpace.smul_homeomorph]
-  congr 2
-  rw [← (trivializationAt G P x).symm_apply_mul hy, one_mul,
-    (trivializationAt G P x).symm_apply_apply_mk hy]
 
 namespace IsConnectionForm
 
