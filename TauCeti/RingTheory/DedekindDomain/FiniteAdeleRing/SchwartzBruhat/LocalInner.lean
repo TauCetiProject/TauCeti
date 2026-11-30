@@ -38,7 +38,7 @@ computes overlaps of null-measurable indicators (`localInner_indicator_indicator
 `localInner_indicator_integralBox`), and for any measure assigning positive measure to nonempty
 open sets (`μ.IsOpenPosMeasure`) is positive on functions continuous on `integralBox Sᶜ` with
 integrable squared norm that do not vanish on `integralBox Sᶜ`
-(`localInner_self_re_pos_of_continuous`), and hence positive definite on Schwartz–Bruhat functions
+(`localInner_self_re_pos_of_continuousOn`), and hence positive definite on Schwartz–Bruhat functions
 under the preceding compactness and measure hypotheses (`localInner_self_re_pos`,
 `localInner_self_eq_zero_iff`).
 
@@ -331,7 +331,7 @@ section Positivity
 /-- A function continuous on `integralBox Sᶜ` whose squared norm is integrable on `integralBox Sᶜ`
 and which does not vanish identically on `integralBox Sᶜ` has strictly positive local squared norm
 for any measure assigning positive measure to nonempty open sets. -/
-theorem localInner_self_re_pos_of_continuous [μ.IsOpenPosMeasure]
+theorem localInner_self_re_pos_of_continuousOn [μ.IsOpenPosMeasure]
     (hf_cont : ContinuousOn f (integralBox (K := K) (ι := ι) Sᶜ : Set _))
     (hf_int : IntegrableOn (fun x ↦ ‖f x‖ ^ 2) (integralBox (K := K) (ι := ι) Sᶜ : Set _) μ)
     (hne : ∃ x ∈ (integralBox (K := K) (ι := ι) Sᶜ : Set _), f x ≠ 0) :
@@ -359,7 +359,7 @@ measure), is finite on compact sets, and assigns positive measure to nonempty op
 theorem localInner_self_re_pos [μ.IsOpenPosMeasure] (hf : IsSchwartzBruhatAbove S f)
     (hne : f ≠ 0) : 0 < (localInner S μ f f).re := by
   obtain ⟨x, hx⟩ := Function.ne_iff.mp hne
-  exact localInner_self_re_pos_of_continuous S μ hf.isLocallyConstant.continuous.continuousOn
+  exact localInner_self_re_pos_of_continuousOn S μ hf.isLocallyConstant.continuous.continuousOn
     (hf.integrableOn_integralBox_compl_norm_sq μ)
     ⟨projectPlaces S x, projectPlaces_mem_integralBox_compl S x, by
       simpa only [hf.project_eq, Pi.zero_apply] using hx⟩
