@@ -26,6 +26,8 @@ endomorphism of a finite dependent product.
 Multiplying a matrix indexed by `n × ι` on both sides by block-diagonal matrices multiplies each
 of its blocks on both sides by the corresponding diagonal blocks.
 
+A scalar multiple of a block triangular matrix is block triangular.
+
 On a single diagonal block `{i | b i = a}` of a ranking `b`, the square block of a product of two
 block triangular matrices is the product of their square blocks, and the block diagonal matrix
 with prescribed diagonal blocks on the fibres of `b` is block triangular with those blocks.
@@ -61,6 +63,7 @@ a chain of nonzero entries of one gives a chain of nonzero entries of the other.
 * `Matrix.det_blockDiagonal'`: `(blockDiagonal' M).det = ∏ i, (M i).det`.
 * `Matrix.submatrix_blockDiagonal_mul_mul_blockDiagonal`: the blocks of
   `blockDiagonal d * X * blockDiagonal d'`.
+* `Matrix.BlockTriangular.smul`: `c • M` is block triangular when `M` is.
 * `Matrix.BlockTriangular.toSquareBlock_mul`: on a diagonal block, the product of block
   triangular matrices is the product of their blocks.
 * `Matrix.blockTriangular_reindex_blockDiagonal'` and `Matrix.toSquareBlock_reindex_blockDiagonal'`:
@@ -182,6 +185,12 @@ public theorem _root_.IsUnit.det_map_toSquareBlockProp {m R S : Type*} [Fintype 
     IsUnit ((M.map f).toSquareBlockProp p).det := by
   rw [map_toSquareBlockProp, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
   exact h.map f
+
+/-- A scalar multiple of a block triangular matrix is block triangular. -/
+public protected theorem BlockTriangular.smul {m R S α : Type*} [Zero R] [SMulZeroClass S R]
+    [LT α] {b : m → α} {M : Matrix m m R} (hM : M.BlockTriangular b) (c : S) :
+    (c • M).BlockTriangular b :=
+  fun _ _ h ↦ by rw [Matrix.smul_apply, hM h, smul_zero]
 
 /-! ### Indecomposability -/
 
