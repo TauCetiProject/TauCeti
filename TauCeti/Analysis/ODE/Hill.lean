@@ -20,6 +20,7 @@ import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ComplexDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.ODE.Propagator
 import TauCeti.Analysis.ODE.Propagator.Holomorphic.Basic
@@ -165,24 +166,18 @@ theorem isHillSolution_zero (Q : ℝ → ℝ) (lam : ℂ) : IsHillSolution Q lam
 /-- The sum of two Hill solutions is a Hill solution. -/
 theorem IsHillSolution.add (hu : IsHillSolution Q lam u) (hw : IsHillSolution Q lam w) :
     IsHillSolution Q lam (u + w) := by
-  refine ⟨hu.contDiff.add hw.contDiff, fun x ↦ ?_⟩
-  have hd1 : deriv (u + w) = deriv u + deriv w :=
-    funext fun y ↦ deriv_add (hu.differentiable y) (hw.differentiable y)
-  have hd : deriv (deriv (u + w)) x = deriv (deriv u) x + deriv (deriv w) x := by
-    rw [hd1]
-    exact deriv_add (hu.differentiable_deriv x) (hw.differentiable_deriv x)
-  rw [hd, Pi.add_apply]
-  linear_combination hu.eq x + hw.eq x
+  refine isHillSolution_iff_iteratedDeriv.2 ⟨hu.contDiff.add hw.contDiff, fun x ↦ ?_⟩
+  rw [iteratedDeriv_add hu.contDiff.contDiffAt hw.contDiff.contDiffAt,
+    hu.iteratedDeriv_two x, hw.iteratedDeriv_two x]
+  simp only [Pi.add_apply]
+  ring
 
 /-- Negating a Hill solution gives a Hill solution. -/
 theorem IsHillSolution.neg (hw : IsHillSolution Q lam w) : IsHillSolution Q lam (-w) := by
-  refine ⟨hw.contDiff.neg, fun x ↦ ?_⟩
-  have hd1 : deriv (-w) = -deriv w := funext fun y ↦ deriv.neg
-  have hd : deriv (deriv (-w)) x = -deriv (deriv w) x := by
-    rw [hd1]
-    exact deriv.neg
-  rw [hd, Pi.neg_apply]
-  linear_combination -hw.eq x
+  refine isHillSolution_iff_iteratedDeriv.2 ⟨hw.contDiff.neg, fun x ↦ ?_⟩
+  rw [iteratedDeriv_neg, hw.iteratedDeriv_two x]
+  simp only [Pi.neg_apply]
+  ring
 
 /-- The difference of two Hill solutions is a Hill solution. -/
 theorem IsHillSolution.sub (hu : IsHillSolution Q lam u) (hw : IsHillSolution Q lam w) :
@@ -192,14 +187,10 @@ theorem IsHillSolution.sub (hu : IsHillSolution Q lam u) (hw : IsHillSolution Q 
 /-- Scaling a Hill solution by a complex constant gives a Hill solution. -/
 theorem IsHillSolution.smul (c : ℂ) (hw : IsHillSolution Q lam w) :
     IsHillSolution Q lam (c • w) := by
-  refine ⟨hw.contDiff.const_smul c, fun x ↦ ?_⟩
-  have hd1 : deriv (c • w) = c • deriv w :=
-    funext fun y ↦ deriv_const_smul c (hw.differentiable y)
-  have hd : deriv (deriv (c • w)) x = c * deriv (deriv w) x := by
-    rw [hd1]
-    exact deriv_const_smul c (hw.differentiable_deriv x)
-  rw [hd, Pi.smul_apply, smul_eq_mul]
-  linear_combination c * hw.eq x
+  refine isHillSolution_iff_iteratedDeriv.2 ⟨hw.contDiff.const_smul c, fun x ↦ ?_⟩
+  rw [iteratedDeriv_const_smul_field, hw.iteratedDeriv_two x]
+  simp only [Pi.smul_apply, smul_eq_mul]
+  ring
 
 /-- Translating a Hill solution by `a` shifts the potential by `a`. -/
 theorem IsHillSolution.comp_add (hw : IsHillSolution Q lam w) (a : ℝ) :
@@ -271,29 +262,31 @@ it is `C²` and satisfies `w'' + (λ + Q(x)) w = 0` in `ℝ`. -/
 theorem isHillSolution_ofReal_iff (lam : ℝ) (w : ℝ → ℝ) :
     IsHillSolution Q (lam : ℂ) (fun x ↦ (w x : ℂ)) ↔
       ContDiff ℝ 2 w ∧ ∀ x, deriv (deriv w) x + (lam + Q x) * w x = 0 := by
-  have hderiv : ∀ u : ℝ → ℝ, Differentiable ℝ u →
-      deriv (fun x : ℝ ↦ (u x : ℂ)) = fun x : ℝ ↦ ((deriv u x : ℝ) : ℂ) :=
-    fun u hu ↦ funext fun x ↦ (hu x).hasDerivAt.ofReal_comp.deriv
-  have hderiv2 : ContDiff ℝ 2 w → deriv (deriv (fun x : ℝ ↦ (w x : ℂ))) =
-      fun x : ℝ ↦ ((deriv (deriv w) x : ℝ) : ℂ) := fun hcR ↦ by
-    have hd1 := hderiv w (hcR.differentiable (by norm_num))
-    have hdd : Differentiable ℝ (deriv w) := fun x ↦
-      (hcR.contDiffOn.hasDerivAt_and_hasDerivAt_deriv isOpen_univ (mem_univ x)).2.differentiableAt
-    rw [hd1]
-    exact hderiv (deriv w) hdd
+  have hofReal : (fun x ↦ (w x : ℂ)) = Complex.ofRealCLM ∘ w :=
+    funext fun x ↦ (Complex.ofRealCLM_apply (w x)).symm
+  have hre : (Complex.reCLM ∘ fun x ↦ (w x : ℂ)) = w := by
+    funext x
+    rw [Function.comp_apply, Complex.reCLM_apply, Complex.ofReal_re]
+  have hiter (hcR : ContDiff ℝ 2 w) (x : ℝ) :
+      iteratedDeriv 2 (fun t ↦ (w t : ℂ)) x = ((iteratedDeriv 2 w x : ℝ) : ℂ) := by
+    rw [hofReal, Complex.ofRealCLM.iteratedDeriv_comp_left hcR.contDiffAt le_rfl,
+      Complex.ofRealCLM_apply]
+  rw [isHillSolution_iff_iteratedDeriv]
   constructor
   · rintro ⟨hc, heq⟩
-    have hcR : ContDiff ℝ 2 w := Complex.reCLM.contDiff.comp hc
+    have hcR : ContDiff ℝ 2 w := hre ▸ Complex.reCLM.contDiff.comp hc
     refine ⟨hcR, fun x ↦ ?_⟩
     have hx := heq x
-    rw [hderiv2 hcR] at hx
-    dsimp only at hx
-    exact_mod_cast hx
+    rw [hiter hcR x, iteratedDeriv_succ, iteratedDeriv_one] at hx
+    have hx' : deriv (deriv w) x = -(lam + Q x) * w x := by
+      exact_mod_cast hx
+    linear_combination hx'
   · rintro ⟨hcR, heq⟩
-    refine ⟨Complex.ofRealCLM.contDiff.comp hcR, fun x ↦ ?_⟩
-    rw [hderiv2 hcR]
-    dsimp only
-    exact_mod_cast heq x
+    refine ⟨hofReal ▸ Complex.ofRealCLM.contDiff.comp hcR, fun x ↦ ?_⟩
+    have h2 : deriv (deriv w) x = -(lam + Q x) * w x := by linear_combination heq x
+    rw [hiter hcR x, iteratedDeriv_succ, iteratedDeriv_one, h2]
+    push_cast
+    ring
 
 end Solution
 
@@ -646,10 +639,6 @@ section GrowthBound
 
 variable {Q : ℝ → ℝ}
 
-private lemma hasDerivAt_const_mul_ofReal (μ : ℂ) (t : ℝ) :
-    HasDerivAt (fun s : ℝ ↦ μ * (s : ℂ)) μ t := by
-  simpa using Complex.ofRealCLM.hasDerivAt.const_mul μ
-
 private lemma hasDerivAt_const_mul_sub_ofReal (μ : ℂ) (x t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ μ * ((x : ℂ) - s)) (-μ) t :=
   (((hasDerivAt_id t).ofReal_comp.const_sub (x : ℂ)).const_mul μ).congr_deriv (by simp)
@@ -757,10 +746,11 @@ private lemma one_le_norm_cpow_half {lam : ℂ} (hlam : 1 ≤ ‖lam‖) :
   nlinarith [norm_nonneg (lam ^ (1 / 2 : ℂ))]
 
 private lemma norm_integral_sin_div_le {Q : ℝ → ℝ} {w : ℝ → ℂ} (hw : Continuous w)
-    {M s : ℝ} (hM : 0 ≤ M) (hs0 : 0 ≤ s) (hQM : ∀ t ∈ Icc 0 s, |Q t| ≤ M) {μ : ℂ}
+    {M s : ℝ} (hs0 : 0 ≤ s) (hQM : ∀ t ∈ Icc 0 s, |Q t| ≤ M) {μ : ℂ}
     (hμ : 1 ≤ ‖μ‖) :
     ‖∫ t in (0 : ℝ)..s, Q t * w t * (Complex.sin (μ * (s - t)) / μ)‖ ≤
       M * Real.exp (s * |μ.im|) * ∫ t in (0 : ℝ)..s, ‖w t‖ * Real.exp (-t * |μ.im|) := by
+  have hM : 0 ≤ M := (abs_nonneg (Q 0)).trans (hQM 0 ⟨le_rfl, hs0⟩)
   set u : ℝ → ℝ := fun t ↦ ‖w t‖ * Real.exp (-t * |μ.im|)
   have hu_cont : Continuous u :=
     hw.norm.mul (Real.continuous_exp.comp (continuous_neg.mul continuous_const))
@@ -792,7 +782,7 @@ private lemma norm_integral_sin_div_le {Q : ℝ → ℝ} {w : ℝ → ℂ} (hw :
   simpa only [intervalIntegral.integral_const_mul] using hi
 
 /-- Pointwise Grönwall step for `u t = ‖w t‖ * exp(-t * |Im √λ|)` from variation of constants. -/
-private lemma exp_neg_mul_norm_le_integral {Q : ℝ → ℝ} {M s : ℝ} (hM : 0 ≤ M) (hs0 : 0 ≤ s)
+private lemma exp_neg_mul_norm_le_integral {Q : ℝ → ℝ} {M s : ℝ} (hs0 : 0 ≤ s)
     (hQM : ∀ t ∈ Icc 0 s, |Q t| ≤ M) {lam : ℂ} (hlam : 1 ≤ ‖lam‖) {w : ℝ → ℂ}
     (hw : IsHillSolution Q lam w) :
     ‖w s‖ * Real.exp (-s * |(lam ^ (1 / 2 : ℂ)).im|) ≤
@@ -809,7 +799,7 @@ private lemma exp_neg_mul_norm_le_integral {Q : ℝ → ℝ} {M s : ℝ} (hM : 0
     rw [norm_mul, norm_div, mul_div_left_comm, mul_comm (‖deriv w 0‖ / ‖μ‖)]
     exact mul_le_mul_of_nonneg_right (norm_sin_mul_ofReal_le μ hs0)
       (div_nonneg (norm_nonneg _) (norm_nonneg _))
-  have hint_bound := norm_integral_sin_div_le hw.continuous hM hs0 hQM hμ_ge
+  have hint_bound := norm_integral_sin_div_le hw.continuous hs0 hQM hμ_ge
   have hvoc_norm : ‖w s‖ ≤
       ‖w 0 * Complex.cos (μ * s)‖ + ‖deriv w 0 * (Complex.sin (μ * s) / μ)‖ +
         ‖∫ t in (0 : ℝ)..s, Q t * w t * (Complex.sin (μ * (s - t)) / μ)‖ := by
@@ -829,10 +819,11 @@ private lemma exp_neg_mul_norm_le_integral {Q : ℝ → ℝ} {M s : ℝ} (hM : 0
         rw [mul_assoc, ← Real.exp_add, ← add_mul, add_neg_cancel, zero_mul, Real.exp_zero, mul_one]
 
 private lemma norm_le_of_isHillSolution_nonneg {Q : ℝ → ℝ} {X M : ℝ}
-    (hM : 0 ≤ M) (hQM : ∀ t ∈ Icc 0 X, |Q t| ≤ M) {lam : ℂ} (hlam : 1 ≤ ‖lam‖)
+    (hQM : ∀ t ∈ Icc 0 X, |Q t| ≤ M) {lam : ℂ} (hlam : 1 ≤ ‖lam‖)
     {w : ℝ → ℂ} (hw : IsHillSolution Q lam w) {x : ℝ} (hx0 : 0 ≤ x) (hxX : x ≤ X) :
     ‖w x‖ ≤ Real.exp (M * X) * (‖w 0‖ + ‖deriv w 0‖ / ‖lam ^ (1 / 2 : ℂ)‖) *
       Real.exp (x * |(lam ^ (1 / 2 : ℂ)).im|) := by
+  have hM : 0 ≤ M := (abs_nonneg (Q 0)).trans (hQM 0 ⟨le_rfl, hx0.trans hxX⟩)
   set μ : ℂ := lam ^ (1 / 2 : ℂ)
   -- Exponentially weighted norm `u(t) = ‖w(t)‖ exp(-t |Im √λ|)`.
   set u : ℝ → ℝ := fun t ↦ ‖w t‖ * Real.exp (-t * |μ.im|)
@@ -841,7 +832,7 @@ private lemma norm_le_of_isHillSolution_nonneg {Q : ℝ → ℝ} {X M : ℝ}
   set α : ℝ := ‖w 0‖ + ‖deriv w 0‖ / ‖μ‖
   -- Variation of constants gives the integral inequality `u(s) ≤ α + M ∫₀ˢ u(t) dt`.
   have hstep : ∀ s ∈ Icc 0 X, u s ≤ α + M * ∫ t in (0 : ℝ)..s, u t := fun s hs ↦
-    exp_neg_mul_norm_le_integral hM hs.1 (fun t ht ↦ hQM t ⟨ht.1, ht.2.trans hs.2⟩) hlam hw
+    exp_neg_mul_norm_le_integral hs.1 (fun t ht ↦ hQM t ⟨ht.1, ht.2.trans hs.2⟩) hlam hw
   -- Grönwall's inequality yields `u(x) ≤ α exp(Mx) ≤ exp(MX) α`, and undoing the weight closes.
   have hgron := le_mul_exp_of_le_add_mul_integral hu_cont.continuousOn.integrableOn_Icc hM
     (ae_restrict_of_forall_mem measurableSet_Icc hstep) ⟨hx0, hxX⟩ (hstep x ⟨hx0, hxX⟩)
@@ -863,23 +854,21 @@ theorem norm_le_of_isHillSolution (hQ : Continuous Q) (X : ℝ) :
         ∀ x : ℝ, |x| ≤ X →
           ‖w x‖ ≤ C * (‖w 0‖ + ‖deriv w 0‖ / ‖lam ^ (1 / 2 : ℂ)‖) *
             Real.exp (|x| * |(lam ^ (1 / 2 : ℂ)).im|) := by
-  obtain ⟨M₀, hM₀⟩ :=
+  obtain ⟨M, hM₀⟩ :=
     (isCompact_Icc (a := -max X 0) (b := max X 0)).exists_bound_of_continuousOn hQ.continuousOn
-  set M := max M₀ 0
-  have hM : 0 ≤ M := le_max_right _ _
-  have hQM : ∀ t ∈ Icc (-max X 0) (max X 0), |Q t| ≤ M := fun t ht ↦
-    le_trans (by simpa only [Real.norm_eq_abs] using hM₀ t ht) (le_max_left M₀ 0)
+  have hQM : ∀ t ∈ Icc (-max X 0) (max X 0), |Q t| ≤ M := fun t ht ↦ by
+    simpa only [Real.norm_eq_abs] using hM₀ t ht
   refine ⟨Real.exp (M * max X 0), (Real.exp_pos _).le, fun {lam} {w} hlam hw x hx ↦ ?_⟩
   have hX : |x| ≤ max X 0 := hx.trans (le_max_left _ _)
   rcases le_total 0 x with hx0 | hx0
   · rw [abs_of_nonneg hx0] at hX ⊢
-    exact norm_le_of_isHillSolution_nonneg hM
+    exact norm_le_of_isHillSolution_nonneg
       (fun t ht ↦ hQM t ⟨(neg_nonpos.mpr (le_max_right _ _)).trans ht.1, ht.2⟩)
       hlam hw hx0 hX
   · have hQMneg : ∀ t ∈ Icc 0 (max X 0), |Q (-t)| ≤ M := fun t ht ↦
       hQM (-t) ⟨neg_le_neg ht.2, (neg_nonpos.mpr ht.1).trans (le_max_right _ _)⟩
     have hwneg : IsHillSolution (fun t ↦ Q (-t)) lam (fun t ↦ w (-t)) := hw.comp_neg
-    have hbound := norm_le_of_isHillSolution_nonneg hM hQMneg hlam hwneg (neg_nonneg.mpr hx0)
+    have hbound := norm_le_of_isHillSolution_nonneg hQMneg hlam hwneg (neg_nonneg.mpr hx0)
       (by simpa only [abs_of_nonpos hx0] using hX)
     have hd0 : deriv (fun t ↦ w (-t)) 0 = -deriv w 0 := by
       rw [deriv_comp_neg, neg_zero]
@@ -914,14 +903,9 @@ theorem norm_hillWII_le_div (hQ : Continuous Q) (X : ℝ) :
 theorem norm_hillWII_le (hQ : Continuous Q) (X : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ lam : ℂ, 1 ≤ ‖lam‖ → ∀ x : ℝ, |x| ≤ X →
       ‖hillWII Q lam x‖ ≤ C * Real.exp (|x| * |(lam ^ (1 / 2 : ℂ)).im|) := by
-  obtain ⟨C, hC0, hC⟩ := norm_le_of_isHillSolution hQ X
-  refine ⟨C, hC0, fun lam hlam x hx ↦ ?_⟩
-  have h := hC hlam (isHillSolution_hillWII hQ lam) x hx
-  simp only [hillWII_zero hQ, deriv_hillWII_zero hQ, norm_zero, norm_one, zero_add] at h
-  exact h.trans (mul_le_mul_of_nonneg_right
-    (mul_le_of_le_one_right hC0
-      (div_le_one_of_le₀ (one_le_norm_cpow_half hlam) (norm_nonneg _)))
-    (Real.exp_pos _).le)
+  obtain ⟨C, hC0, hC⟩ := norm_hillWII_le_div hQ X
+  refine ⟨C, hC0, fun lam hlam x hx ↦ (hC lam hlam x hx).trans ?_⟩
+  exact div_le_self (mul_nonneg hC0 (Real.exp_pos _).le) (one_le_norm_cpow_half hlam)
 
 end GrowthBound
 
@@ -930,22 +914,19 @@ section ZeroPotential
 /-- For `Q = 0`, `w_I(x, λ) = cos(√λ x)` for every `λ : ℂ`. -/
 theorem hillWI_zero_potential (lam : ℂ) (x : ℝ) :
     hillWI 0 lam x = Complex.cos (lam ^ (1 / 2 : ℂ) * x) := by
-  set μ : ℂ := lam ^ (1 / 2 : ℂ)
-  set w : ℝ → ℂ := fun t ↦ Complex.cos (μ * t)
-  have hd1 (t : ℝ) : HasDerivAt w (-μ * Complex.sin (μ * t)) t := by
-    have hc := (Complex.hasDerivAt_cos (μ * t)).comp t (hasDerivAt_const_mul_ofReal μ t)
-    exact hc.congr_deriv (by ring)
-  have hd2 (t : ℝ) : HasDerivAt (fun s : ℝ ↦ -μ * Complex.sin (μ * s)) (-lam * w t) t := by
-    have hs := ((Complex.hasDerivAt_sin (μ * t)).comp t
-      (hasDerivAt_const_mul_ofReal μ t)).const_mul (-μ)
-    refine hs.congr_deriv ?_
-    calc -μ * (Complex.cos (μ * t) * μ)
-        = -(μ ^ 2) * Complex.cos (μ * t) := by ring
-      _ = -lam * w t := by simp only [μ, cpow_one_half_sq, w]
-  have hw : IsHillSolution 0 lam w := isHillSolution_of_hasDerivAt continuous_zero hd1 fun t ↦ by
-    simpa [Pi.zero_apply] using hd2 t
-  have h1 : deriv w 0 = 0 := by simpa using (hd1 0).deriv
-  exact (congrFun (eq_hillWI continuous_zero hw (by simp [w]) h1) x).symm
+  by_cases hlam : lam = 0
+  · subst hlam
+    have hconst : IsHillSolution 0 0 (fun _ : ℝ ↦ (1 : ℂ)) :=
+      ⟨contDiff_const, fun _ ↦ by simp⟩
+    have h1 : hillWI 0 0 = fun _ : ℝ ↦ (1 : ℂ) :=
+      (eq_hillWI continuous_zero hconst rfl (by simp)).symm
+    simp [h1]
+  · set μ : ℂ := lam ^ (1 / 2 : ℂ)
+    have hμsq : μ ^ 2 = lam := cpow_one_half_sq lam
+    have hμ : μ ≠ 0 := fun h ↦ hlam (by rw [← hμsq, h, zero_pow two_ne_zero])
+    have hvoc := (isHillSolution_hillWI continuous_zero lam).eq_cos_add_sin_div_sub_integral
+      hμ hμsq x
+    simpa [hillWI_zero continuous_zero, deriv_hillWI_zero continuous_zero] using hvoc
 
 /-- For `Q = 0` and `λ = 0`, `w_II(x, 0) = x`. -/
 theorem hillWII_zero_potential_zero (x : ℝ) : hillWII 0 0 x = x := by
@@ -961,25 +942,10 @@ theorem hillWII_zero_potential {lam : ℂ} (hlam : lam ≠ 0) (x : ℝ) :
     hillWII 0 lam x = Complex.sin (lam ^ (1 / 2 : ℂ) * x) / lam ^ (1 / 2 : ℂ) := by
   set μ : ℂ := lam ^ (1 / 2 : ℂ)
   have hμsq : μ ^ 2 = lam := cpow_one_half_sq lam
-  have hμ : μ ≠ 0 := by
-    intro h
-    apply hlam
-    rw [← hμsq, h, zero_pow two_ne_zero]
-  set w : ℝ → ℂ := fun t ↦ Complex.sin (μ * t) / μ
-  have hd1 (t : ℝ) : HasDerivAt w (Complex.cos (μ * t)) t := by
-    have hs := ((Complex.hasDerivAt_sin (μ * t)).comp t
-      (hasDerivAt_const_mul_ofReal μ t)).div_const μ
-    exact hs.congr_deriv (by rw [mul_div_cancel_right₀ _ hμ])
-  have hd2 (t : ℝ) : HasDerivAt (fun s : ℝ ↦ Complex.cos (μ * s)) (-lam * w t) t := by
-    have hc := (Complex.hasDerivAt_cos (μ * t)).comp t (hasDerivAt_const_mul_ofReal μ t)
-    refine hc.congr_deriv ?_
-    calc -Complex.sin (μ * t) * μ
-        = -(μ ^ 2) * (Complex.sin (μ * t) / μ) := by field_simp
-      _ = -lam * w t := by simp only [hμsq, w]
-  have hw : IsHillSolution 0 lam w := isHillSolution_of_hasDerivAt continuous_zero hd1 fun t ↦ by
-    simpa [Pi.zero_apply] using hd2 t
-  have h1 : deriv w 0 = 1 := by simpa using (hd1 0).deriv
-  exact (congrFun (eq_hillWII continuous_zero hw (by simp [w]) h1) x).symm
+  have hμ : μ ≠ 0 := fun h ↦ hlam (by rw [← hμsq, h, zero_pow two_ne_zero])
+  have hvoc := (isHillSolution_hillWII continuous_zero lam).eq_cos_add_sin_div_sub_integral
+    hμ hμsq x
+  simpa [hillWII_zero continuous_zero, deriv_hillWII_zero continuous_zero] using hvoc
 
 /-- Sign check for `Q = 0`, `λ = -1`: `w_I(π, -1) = cosh π`. -/
 theorem hillWI_zero_potential_neg_one_pi : hillWI 0 (-1) π = Real.cosh π := by
