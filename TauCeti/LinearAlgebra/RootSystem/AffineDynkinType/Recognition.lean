@@ -92,9 +92,7 @@ theorem Connected.exists_sum_eq_two_mul_iff_existsUnique_affineDynkinType_iso
     · have hsum : ∑ j ∈ G.neighborFinset i, t.marks (e j) = 2 * t.marks (e i) := by
         rw [← AffineDynkinType.sum_marks_neighborFinset_eq_two_mul ht hg (e i)]
         exact sum_equiv e.toEquiv (fun j ↦ by simp [e.map_adj_iff]) fun _ _ ↦ rfl
-      have hpos (v : V) : ((t.marks (e v)).toNat : ℤ) = t.marks (e v) :=
-        Int.toNat_of_nonneg (AffineDynkinType.marks_pos _).le
-      exact (Nat.cast_inj (R := ℤ)).1 (by push_cast [hpos]; exact hsum)
+      exact (Nat.cast_inj (R := ℤ)).1 (by push_cast [t.natCast_toNat_marks]; exact hsum)
 
 variable (R : Type*) [Field R] [LinearOrder R] [IsStrictOrderedRing R] [StarRing R]
   [TrivialStar R]

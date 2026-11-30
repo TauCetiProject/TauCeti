@@ -52,7 +52,7 @@ at `C₀`.
 
 ## Main results
 
-* `SimpleGraph.Iso.comp_mem_weightedDegreeVectors`: graph automorphisms act on the vectors of
+* `SimpleGraph.Iso.comp_mem_weightedDegreeVectors_iff`: graph automorphisms act on the vectors of
   weighted degree `n`, since they preserve the marks (`SimpleGraph.Iso.marks_comp`).
 * `TauCeti.AffineDynkinType.weightedDegreeVectors_D8_two`,
   `TauCeti.AffineDynkinType.card_weightedDegreeVectors_D8_two`: the fifteen vectors of weighted
@@ -108,7 +108,7 @@ end TauCeti.AffineDynkinType
 namespace SimpleGraph
 
 /-- **Graph automorphisms act on the vectors of weighted degree `n`**, by relabelling the nodes. -/
-theorem Iso.comp_mem_weightedDegreeVectors {t : TauCeti.AffineDynkinType} {n : ℕ}
+theorem Iso.comp_mem_weightedDegreeVectors_iff {t : TauCeti.AffineDynkinType} {n : ℕ}
     (σ : t.graph ≃g t.graph) {a : Fin t.nodes → ℕ} :
     a ∘ σ ∈ t.weightedDegreeVectors n ↔ a ∈ t.weightedDegreeVectors n := by
   simp only [TauCeti.AffineDynkinType.mem_weightedDegreeVectors, Function.comp_apply]
@@ -195,7 +195,7 @@ def degreeTwoRepD8 : Fin 6 → Fin (D 8).nodes → ℕ :=
 
 /-- The values of `TauCeti.AffineDynkinType.degreeTwoRepD8`, listed in order. -/
 @[simp]
-theorem degreeTwoRepD8_eq : degreeTwoRepD8 =
+theorem degreeTwoRepD8_def : degreeTwoRepD8 =
     ![Pi.single 1 1, Pi.single 2 1, Pi.single 3 1, Pi.single 0 1 + Pi.single 7 1,
       Pi.single 0 1 + Pi.single 8 1, Pi.single 0 2] :=
   (rfl)
@@ -297,7 +297,7 @@ def degreeTwoRepE7 : Fin 4 → Fin E7.nodes → ℕ :=
 
 /-- The values of `TauCeti.AffineDynkinType.degreeTwoRepE7`, listed in order. -/
 @[simp]
-theorem degreeTwoRepE7_eq : degreeTwoRepE7 =
+theorem degreeTwoRepE7_def : degreeTwoRepE7 =
     ![Pi.single 1 1, Pi.single 4 1 + Pi.single 7 1, Pi.single 3 1, Pi.single 4 2] :=
   (rfl)
 
