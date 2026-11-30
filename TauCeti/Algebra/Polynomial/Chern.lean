@@ -61,9 +61,7 @@ def chernPolynomial {R : Type*} [Semiring R] {a : ℕ} (c : Fin a → R) : Polyn
 /-- A family of vanishing positive Chern classes has total Chern polynomial one. -/
 @[simp] theorem chernPolynomial_zero {R : Type*} [Semiring R] (a : ℕ) :
     chernPolynomial (fun _ : Fin a ↦ (0 : R)) = 1 := by
-  apply AddMonoidAlgebra.ext
-  apply Finsupp.ext
-  intro n
+  ext n
   cases n with
   | zero => simp
   | succ n =>

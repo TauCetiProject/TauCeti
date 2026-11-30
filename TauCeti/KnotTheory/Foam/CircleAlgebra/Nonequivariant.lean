@@ -68,8 +68,10 @@ private theorem grassmannian_factorization :
       by_cases hn : n < N - a
       · simpa only [PowerSeries.coeff_mk, Polynomial.coeff_coe] using
           chernPolynomial_coeff_succ _ ⟨n, hn⟩
-      · have hz : grassmannianProjection R N a (symmetricHsymm (Fin a) R (n + 1)) = 0 :=
-          Ideal.Quotient.eq_zero_iff_mem.mpr (symmetricHsymm_mem_grassmannianIdeal (by omega))
+      · have hz : grassmannianProjection R N a (symmetricHsymm (Fin a) R (n + 1)) = 0 := by
+          rw [grassmannianProjection, Ideal.Quotient.mkₐ_eq_mk]
+          exact Ideal.Quotient.eq_zero_iff_mem.mpr
+            (symmetricHsymm_mem_grassmannianIdeal (by omega))
         simp only [PowerSeries.coeff_mk, Polynomial.coeff_coe,
           chernPolynomial_coeff_eq_zero _ (by omega : N - a < n + 1), hz, mul_zero]
   apply Polynomial.coe_injective (Grassmannian R N a)
@@ -140,20 +142,24 @@ private def toNonequivariant (ha : a ≤ N) : Grassmannian R N a →ₐ[R]
 @[simp] private theorem toNonequivariant_mk (ha : a ≤ N)
     (p : symmetricSubalgebra (Fin a) R) :
     toNonequivariant R N a ha (Ideal.Quotient.mk _ p) =
-      symmetricToNonequivariant R N a p := (rfl)
+      symmetricToNonequivariant R N a p := by
+  rw [toNonequivariant, Ideal.Quotient.liftₐ_apply]
+  exact Ideal.Quotient.lift_mk _ _ _
 
 private theorem fromNonequivariant_symmetricTo (p : symmetricSubalgebra (Fin a) R) :
     fromNonequivariant R N a (symmetricToNonequivariant R N a p) =
       grassmannianProjection R N a p := by
   have h : (fromNonequivariant R N a).comp (symmetricToNonequivariant R N a) =
       grassmannianProjection R N a := by
-    apply (AlgHom.cancel_right (esymmAlgEquiv (n := a) (Fin a) R (by simp)).surjective).mp
+    apply (AlgHom.cancel_right
+      (f := (esymmAlgEquiv (n := a) (Fin a) R (by simp)).toAlgHom)
+      (esymmAlgEquiv (n := a) (Fin a) R (by simp)).surjective).mp
     ext i
     have hi : esymmAlgHom (Fin a) R a (X i) =
         symmetricEsymm (Fin a) R (i.val + 1) := by
       apply Subtype.ext
       simp [esymmAlgHom_apply, coe_symmetricEsymm]
-    simp only [AlgHom.comp_apply, hi,
+    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, esymmAlgEquiv_apply, hi,
       symmetricToNonequivariant_esymm, fromNonequivariant, Specialization.lift_c]
   exact AlgHom.congr_fun h p
 
@@ -167,7 +173,9 @@ def grassmannianEquiv (ha : a ≤ N) : Nonequivariant R N a ≃ₐ[R]
     (by
       apply Ideal.Quotient.algHom_ext
       ext p
-      exact fromNonequivariant_symmetricTo R N a p)
+      simp only [AlgHom.comp_apply, AlgHom.id_apply, grassmannianProjection,
+        Ideal.Quotient.mkₐ_eq_mk, toNonequivariant_mk,
+        fromNonequivariant_symmetricTo])
     (by
       apply Specialization.hom_ext
       · intro i
@@ -246,7 +254,8 @@ def schurBasis (ha : a ≤ N) :
 @[simp] theorem schurBasis_apply (ha : a ≤ N)
     (μ : Set.Iic (YoungDiagram.rect a (N - a))) :
     schurBasis R N a ha μ = Specialization.schur a (fun _ : Fin N ↦ (0 : R)) μ := by
-  rw [schurBasis, Module.Basis.map_apply, grassmannianSchurBasis_apply]
+  rw [schurBasis, Module.Basis.map_apply, grassmannianSchurBasis_apply,
+    AlgEquiv.coe_toLinearEquiv]
   exact (grassmannianEquiv R N a ha).symm_apply_eq.mpr
     (grassmannianEquiv_schur R N a ha μ (YoungDiagram.le_rect_iff.mp μ.property).2).symm
 

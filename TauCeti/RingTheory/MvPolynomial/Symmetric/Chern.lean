@@ -63,6 +63,14 @@ theorem chernPolynomial_esymm_mul_mk_signed_hsymm (R : Type*) [CommRing R] (a : 
   rw [map_mul, map_one, he, PowerSeries.rescale_mk, mul_comm] at h
   exact h
 
+private theorem map_mk_signed_hsymm {R T : Type*} [CommRing R] [CommRing T] {a : ℕ}
+    (f : symmetricSubalgebra (Fin a) R →+* T) :
+    PowerSeries.map f (PowerSeries.mk (fun n ↦
+      (-1 : symmetricSubalgebra (Fin a) R) ^ n * symmetricHsymm (Fin a) R n)) =
+      PowerSeries.mk (fun n ↦ (-1 : T) ^ n * f (symmetricHsymm (Fin a) R n)) := by
+  ext n
+  simp only [PowerSeries.coeff_map, PowerSeries.coeff_mk, map_mul, map_pow, map_neg, map_one]
+
 /-- The inverse total Chern series, after any specialization of symmetric functions. -/
 theorem _root_.RingHom.chernPolynomial_mul_mk_signed_hsymm
     {R T : Type*} [CommRing R] [CommRing T] {a : ℕ}
@@ -75,25 +83,14 @@ theorem _root_.RingHom.chernPolynomial_mul_mk_signed_hsymm
         PowerSeries (symmetricSubalgebra (Fin a) R)) *
         PowerSeries.mk (fun n ↦ (-1 : symmetricSubalgebra (Fin a) R) ^ n *
           symmetricHsymm (Fin a) R n) = 1 := by
-    apply PowerSeries.ext
-    intro n
-    have hinj : Function.Injective (symmetricSubalgebra (Fin a) R).val := Subtype.val_injective
-    apply hinj
-    have hc (k : ℕ) : (symmetricSubalgebra (Fin a) R).val
-        ((chernPolynomial (fun i : Fin a ↦ symmetricEsymm (Fin a) R (i.val + 1))).coeff k) =
-        (chernPolynomial (fun i : Fin a ↦ esymm (Fin a) R (i.val + 1))).coeff k := by
-      rw [← AlgHom.coe_toRingHom, ← Polynomial.coeff_map, RingHom.map_chernPolynomial]
-      simp only [AlgHom.coe_toRingHom, Subalgebra.val_apply, coe_symmetricEsymm]
-    have h := congrArg (PowerSeries.coeff n)
-      (chernPolynomial_esymm_mul_mk_signed_hsymm R a)
-    simpa only [PowerSeries.coeff_mul, PowerSeries.coeff_mk, Polynomial.coeff_coe,
-      PowerSeries.coeff_one, map_sum, map_mul, map_pow, map_neg, map_one, map_zero,
-      hc, Subalgebra.val_apply, coe_symmetricHsymm, apply_ite] using h
-  apply PowerSeries.ext
-  intro n
-  have h := congrArg f (congrArg (PowerSeries.coeff n) hs)
-  simpa only [PowerSeries.coeff_mul, PowerSeries.coeff_mk, Polynomial.coeff_coe,
-    PowerSeries.coeff_one, map_sum, map_mul, map_pow, map_neg, map_one, map_zero,
-    ← Polynomial.coeff_map, RingHom.map_chernPolynomial, apply_ite] using h
+    apply PowerSeries.map_injective (symmetricSubalgebra (Fin a) R).val.toRingHom
+      Subtype.val_injective
+    simpa only [map_mul, map_one, map_mk_signed_hsymm, ← Polynomial.polynomial_map_coe,
+      RingHom.map_chernPolynomial, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+      Subalgebra.val_apply, coe_symmetricEsymm, coe_symmetricHsymm] using
+      chernPolynomial_esymm_mul_mk_signed_hsymm R a
+  have h := congrArg (PowerSeries.map f) hs
+  simpa only [map_mul, map_one, map_mk_signed_hsymm, ← Polynomial.polynomial_map_coe,
+    RingHom.map_chernPolynomial] using h
 
 end TauCeti
