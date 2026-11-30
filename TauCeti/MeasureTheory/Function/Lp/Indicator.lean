@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.One
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
-import TauCeti.MeasureTheory.Measure.MonotoneApproximation
+import TauCeti.MeasureTheory.Measure.Continuity
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Function.UniformIntegrable
 
