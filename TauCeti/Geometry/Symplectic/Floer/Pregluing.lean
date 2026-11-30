@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Normed.Operator.Prod
+import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
@@ -42,7 +43,14 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
 * **The pre-glued map.** It is `Cⁿ` where `x`, `u` and `v` are
   (`TauCeti.Floer.contDiffAt_preglue`), differentiable where they are
   (`TauCeti.Floer.differentiableAt_preglue`), and of period one in `t` when they are
-  (`TauCeti.Floer.periodic_preglue`).
+  (`TauCeti.Floer.periodic_preglue`). Its distance from `x` and the distance of its derivative from
+  that of the stationary cylinder are controlled by those of `u` and `v`
+  (`TauCeti.Floer.norm_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_sub_le`); for the
+  `t`-derivative no derivative of the cutoff enters
+  (`TauCeti.Floer.norm_fderiv_preglue_apply_sub_le`), so bounds on the `t`-derivatives of `x`, `u`
+  and `v` bound that of `w_R` uniformly in `R` (`TauCeti.Floer.norm_fderiv_preglue_apply_le`); in
+  particular it is bounded independently of `R` when the `t`-derivatives of `u` and `v` are bounded
+  and `x` is a periodic orbit (`TauCeti.SymplecticForm.exists_forall_norm_fderiv_preglue_apply_le`).
 * **Locality.** For `s < -1` the Floer operator of `w_R` is that of `u` at `(s + R, t)`, and for
   `s > 1` that of `v` at `(s - R, t)`
   (`TauCeti.SymplecticForm.floerOperator_preglue_of_lt_neg_one`,
@@ -283,13 +291,17 @@ theorem differentiable_preglue (hx : Differentiable ℝ x) (hu : Differentiable 
     (hv : Differentiable ℝ v) : Differentiable ℝ (preglue x u v R) := fun _ ↦
   differentiableAt_preglue (hx _) (hu _) (hv _)
 
+/-- Scaling by a value of the cutoff does not increase norms. -/
+private theorem norm_pregluingCutoff_smul_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] (s : ℝ) (y : E) : ‖pregluingCutoff s • y‖ ≤ ‖y‖ := by
+  rw [norm_smul, Real.norm_of_nonneg (pregluingCutoff_nonneg s)]
+  exact mul_le_of_le_one_left (norm_nonneg _) (pregluingCutoff_le_one s)
+
 /-- The pre-glued map is within `‖u(s + R, t) - x(t)‖ + ‖v(s - R, t) - x(t)‖` of the loop `x`. -/
 theorem norm_preglue_sub_le :
     ‖preglue x u v R z - x z.2‖ ≤ ‖u (z + (R, 0)) - x z.2‖ + ‖v (z - (R, 0)) - x z.2‖ := by
   rw [preglue_sub]
-  refine norm_add_le_of_le ?_ ?_ <;> rw [norm_smul, Real.norm_of_nonneg (pregluingCutoff_nonneg _)]
-  · exact mul_le_of_le_one_left (norm_nonneg _) (pregluingCutoff_le_one _)
-  · exact mul_le_of_le_one_left (norm_nonneg _) (pregluingCutoff_le_one _)
+  exact norm_add_le_of_le (norm_pregluingCutoff_smul_le _ _) (norm_pregluingCutoff_smul_le _ _)
 
 /-- The derivative of `p ↦ f(p + (c, 0)) - x(p.2)` at `z`, for `f` differentiable at `z + (c, 0)`
 and `x` with derivative `x'` at `z.2`. -/
@@ -308,11 +320,29 @@ private theorem hasFDerivAt_pregluingCutoff_comp (a : ℝ) :
   refine (hρ.hasFDerivAt.comp z ((hasFDerivAt_fst (p := z)).const_mul a)).congr_fderiv ?_
   ext <;> simp [mul_comm]
 
-/-- Scaling by a value of the cutoff does not increase norms. -/
-private theorem norm_pregluingCutoff_smul_le (s : ℝ) (A : ℝ × ℝ →L[ℝ] V) :
-    ‖pregluingCutoff s • A‖ ≤ ‖A‖ := by
-  rw [norm_smul, Real.norm_of_nonneg (pregluingCutoff_nonneg s)]
-  exact mul_le_of_le_one_left (norm_nonneg _) (pregluingCutoff_le_one s)
+/-- The derivative of the pre-glued map at `z = (s, t)`, for `x` with derivative `x'` at `t`,
+`u` differentiable at `z + (R, 0)` and `v` at `z - (R, 0)`. -/
+private theorem hasFDerivAt_preglue {x' : V} (hx : HasDerivAt x x' z.2)
+    (hu : DifferentiableAt ℝ u (z + (R, 0))) (hv : DifferentiableAt ℝ v (z - (R, 0))) :
+    HasFDerivAt (preglue x u v R) ((snd ℝ ℝ ℝ).smulRight x' +
+      (pregluingCutoff z.1 • (fderiv ℝ u (z + (R, 0)) - (snd ℝ ℝ ℝ).smulRight x') +
+        (deriv pregluingCutoff z.1 • fst ℝ ℝ ℝ).smulRight (u (z + (R, 0)) - x z.2)) +
+      (pregluingCutoff (-z.1) • (fderiv ℝ v (z - (R, 0)) - (snd ℝ ℝ ℝ).smulRight x') +
+        (-deriv pregluingCutoff (-z.1) • fst ℝ ℝ ℝ).smulRight (v (z - (R, 0)) - x z.2))) z := by
+  have hzR : z + (-R, 0) = z - (R, 0) := by ext <;> simp [sub_eq_add_neg]
+  have hw := (hx.hasFDerivAt_comp_snd.add ((hasFDerivAt_pregluingCutoff_comp 1).smul
+    (hasFDerivAt_comp_add_sub (c := R) hx hu))).add
+    ((hasFDerivAt_pregluingCutoff_comp (-1)).smul
+      (hasFDerivAt_comp_add_sub (c := -R) hx (hzR ▸ hv)))
+  have hpre : preglue x u v R = (fun p : ℝ × ℝ ↦ x p.2) +
+      (fun p : ℝ × ℝ ↦ pregluingCutoff (1 * p.1)) • (fun p : ℝ × ℝ ↦ u (p + (R, 0)) - x p.2) +
+      (fun p : ℝ × ℝ ↦ pregluingCutoff (-1 * p.1)) •
+        (fun p : ℝ × ℝ ↦ v (p + (-R, 0)) - x p.2) := by
+    funext p
+    simp [preglue, sub_eq_add_neg]
+  rw [hpre]
+  refine hw.congr_fderiv ?_
+  simp [hzR]
 
 /-- **The derivative of the pre-glued map.** Measured against the derivative
 `(σ, τ) ↦ τ x'(t)` of the stationary cylinder over `x`, the derivative of the pre-glued map is
@@ -325,26 +355,48 @@ theorem norm_fderiv_preglue_sub_le {x' : V} (hx : HasDerivAt x x' z.2)
         ‖fderiv ℝ u (z + (R, 0)) - (snd ℝ ℝ ℝ).smulRight x'‖ +
       (|deriv pregluingCutoff (-z.1)| * ‖v (z - (R, 0)) - x z.2‖ +
         ‖fderiv ℝ v (z - (R, 0)) - (snd ℝ ℝ ℝ).smulRight x'‖) := by
-  have hzR : z + (-R, 0) = z - (R, 0) := by ext <;> simp [sub_eq_add_neg]
   have hfst (c : ℝ) (y : V) : ‖(c • fst ℝ ℝ ℝ).smulRight y‖ ≤ |c| * ‖y‖ := by
     rw [norm_smulRight_apply, norm_smul, Real.norm_eq_abs]
     exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (abs_nonneg _) (norm_fst_le ℝ ℝ ℝ))
       (norm_nonneg _)
-  have hw := (hx.hasFDerivAt_comp_snd.add ((hasFDerivAt_pregluingCutoff_comp 1).smul
-    (hasFDerivAt_comp_add_sub (c := R) hx hu))).add
-    ((hasFDerivAt_pregluingCutoff_comp (-1)).smul
-      (hasFDerivAt_comp_add_sub (c := -R) hx (hzR ▸ hv)))
-  have hpre : preglue x u v R = (fun p : ℝ × ℝ ↦ x p.2) +
-      (fun p : ℝ × ℝ ↦ pregluingCutoff (1 * p.1)) • (fun p : ℝ × ℝ ↦ u (p + (R, 0)) - x p.2) +
-      (fun p : ℝ × ℝ ↦ pregluingCutoff (-1 * p.1)) •
-        (fun p : ℝ × ℝ ↦ v (p + (-R, 0)) - x p.2) := by
-    funext p
-    simp [preglue, sub_eq_add_neg]
-  rw [hpre, hw.fderiv, add_assoc, add_sub_cancel_left, hzR]
-  refine (norm_add_le_of_le (norm_add_le_of_le (norm_pregluingCutoff_smul_le _ _)
-    (hfst _ _)) (norm_add_le_of_le (norm_pregluingCutoff_smul_le _ _) (hfst _ _))).trans_eq ?_
-  simp only [one_mul, neg_mul, abs_neg]
+  have hρ := norm_pregluingCutoff_smul_le (E := ℝ × ℝ →L[ℝ] V)
+  rw [(hasFDerivAt_preglue hx hu hv).fderiv, add_assoc, add_sub_cancel_left]
+  refine (norm_add_le_of_le (norm_add_le_of_le (hρ _ _) (hfst _ _))
+    (norm_add_le_of_le (hρ _ _) (hfst _ _))).trans_eq ?_
+  simp only [abs_neg]
   ring
+
+/-- **The `t`-derivative of the pre-glued map.** Measured against the derivative `x'(t)` of the
+loop, the `t`-derivative of the pre-glued map is bounded by the corresponding distances of the
+`t`-derivatives of `u` at `(s + R, t)` and of `v` at `(s - R, t)`. Unlike the full derivative
+(`norm_fderiv_preglue_sub_le`), it involves no derivative of the cutoff, which depends on `s`
+alone. -/
+theorem norm_fderiv_preglue_apply_sub_le {x' : V} (hx : HasDerivAt x x' z.2)
+    (hu : DifferentiableAt ℝ u (z + (R, 0))) (hv : DifferentiableAt ℝ v (z - (R, 0))) :
+    ‖fderiv ℝ (preglue x u v R) z stdComplexLineImag - x'‖ ≤
+      ‖fderiv ℝ u (z + (R, 0)) stdComplexLineImag - x'‖ +
+        ‖fderiv ℝ v (z - (R, 0)) stdComplexLineImag - x'‖ := by
+  rw [(hasFDerivAt_preglue hx hu hv).fderiv]
+  simp only [add_apply, smul_apply, smulRight_apply, sub_apply, coe_snd', coe_fst',
+    stdComplexLineImag_fst, stdComplexLineImag_snd, one_smul, smul_zero, zero_smul, add_zero]
+  rw [add_assoc, add_sub_cancel_left]
+  exact norm_add_le_of_le (norm_pregluingCutoff_smul_le _ _) (norm_pregluingCutoff_smul_le _ _)
+
+/-- **A bound on the `t`-derivative of the pre-glued map.** If the derivative `x'(t)` of the loop
+is at most `Bx` and the `t`-derivatives of `u` at `(s + R, t)` and of `v` at `(s - R, t)` are at
+most `B`, then the `t`-derivative of the pre-glued map at `(s, t)` is at most `2 B + 3 Bx`, for
+every gluing parameter `R`. -/
+theorem norm_fderiv_preglue_apply_le {x' : V} {B Bx : ℝ} (hx : HasDerivAt x x' z.2)
+    (hu : DifferentiableAt ℝ u (z + (R, 0))) (hv : DifferentiableAt ℝ v (z - (R, 0)))
+    (hx' : ‖x'‖ ≤ Bx) (huB : ‖fderiv ℝ u (z + (R, 0)) (0, 1)‖ ≤ B)
+    (hvB : ‖fderiv ℝ v (z - (R, 0)) (0, 1)‖ ≤ B) :
+    ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ 2 * B + 3 * Bx := by
+  have h := norm_fderiv_preglue_apply_sub_le hx hu hv
+  rw [stdComplexLineImag_eq] at h
+  have h₁ := norm_sub_norm_le (fderiv ℝ (preglue x u v R) z (0, 1)) x'
+  have h₂ := norm_sub_le (fderiv ℝ u (z + (R, 0)) (0, 1)) x'
+  have h₃ := norm_sub_le (fderiv ℝ v (z - (R, 0)) (0, 1)) x'
+  linarith
 
 end Floer
 
@@ -355,6 +407,38 @@ namespace SymplecticForm
 open Floer
 
 variable [FiniteDimensional ℝ V]
+
+/-- **The `t`-derivative of the pre-glued map is bounded independently of the gluing parameter**
+when those of `u` and `v` are bounded and `x` is a periodic orbit: in the `t`-direction the
+pre-gluing cutoff is constant (`TauCeti.Floer.norm_fderiv_preglue_apply_sub_le`). -/
+theorem exists_forall_norm_fderiv_preglue_apply_le (ω : SymplecticForm V) {H : ℝ → V → ℝ}
+    {x : ℝ → V} {u v : ℝ × ℝ → V} (hH : ContDiff ℝ 1 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
+    (hu : Differentiable ℝ u) (hv : Differentiable ℝ v) {B : ℝ}
+    (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B) :
+    ∃ B', ∀ R z, ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ B' := by
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  have hX : Continuous fun t ↦ ω.hamiltonianVectorField (H t) (x t) :=
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hH).continuous.comp
+      (continuous_id.prodMk hxc)
+  -- `t ↦ X_{H_t}(x t)` is `1`-periodic, being the derivative of the `1`-periodic `x`.
+  have hXp : Periodic (fun t ↦ ω.hamiltonianVectorField (H t) (x t)) 1 := fun t ↦
+    ((hx (t + 1)).comp_add_const t 1).congr_of_eventuallyEq
+      (.of_forall fun s ↦ (hxp s).symm) |>.unique (hx t)
+  obtain ⟨D, hD⟩ := (Periodic.isBounded_of_continuous hXp one_ne_zero hX).exists_norm_le
+  refine ⟨D + (B + D) + (B + D), fun R z ↦ ?_⟩
+  have hxz := hD _ (mem_range_self z.2)
+  have h := norm_fderiv_preglue_apply_sub_le (R := R) (hx z.2) (hu _) (hv _)
+  rw [← stdComplexLineImag_eq] at huB hvB ⊢
+  calc _ ≤ ‖ω.hamiltonianVectorField (H z.2) (x z.2)‖ + (‖fderiv ℝ u (z + (R, 0))
+        stdComplexLineImag - ω.hamiltonianVectorField (H z.2) (x z.2)‖ + ‖fderiv ℝ v (z - (R, 0))
+        stdComplexLineImag - ω.hamiltonianVectorField (H z.2) (x z.2)‖) :=
+        (norm_le_norm_add_norm_sub' _ _).trans (add_le_add le_rfl h)
+    _ ≤ D + (B + D) + (B + D) := by
+      rw [← add_assoc]
+      gcongr
+      · exact (norm_sub_le _ _).trans (add_le_add (huB _) hxz)
+      · exact (norm_sub_le _ _).trans (add_le_add (hvB _) hxz)
 
 /-- **Locality of the pre-gluing error, left part.** For `s < -1` the Floer operator of the
 pre-glued map at `(s, t)` is the Floer operator of `u` at `(s + R, t)`. -/

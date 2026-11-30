@@ -9,13 +9,13 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 public import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 public import Mathlib.NumberTheory.AbelSummation
 public import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
-public import TauCeti.Analysis.Complex.SectorBounds
+public import TauCeti.Analysis.Complex.Sector.Bounds
 public import TauCeti.Analysis.Complex.SlitPlane
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import TauCeti.Analysis.Calculus.Deriv.Fract
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 public import Mathlib.MeasureTheory.Function.Floor
-import TauCeti.Analysis.SpecialFunctions.Integrals.PeriodicStieltjes
+import TauCeti.Analysis.SpecialFunctions.Integrals.Periodic.Stieltjes
 
 /-!
 # Uniform sectorial digamma asymptotics
@@ -41,6 +41,10 @@ the exact improper-integral representation
 (`Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le`). This is the input to Stirling's
 formula on sectors and to the Stieltjes representation of the Stirling remainder, corresponding to
 [DLMF 5.11.1](https://dlmf.nist.gov/5.11.E1) and [DLMF 5.11.2](https://dlmf.nist.gov/5.11.E2).
+
+On the closed right half-plane, `Complex.abs_re_digamma_sub_le_of_re_nonneg` bounds the error in
+the real part by `1 / (2 * √2 * ‖z‖ ^ 2)`, using the sector bound and Mathlib's
+`Complex.abs_re_le_norm`. The case `z = 0` uses Lean's totalized values at the pole.
 
 The positive-strip estimate `Complex.exists_norm_digamma_le_log` supplies the logarithmic
 growth needed in the archimedean term of explicit formulas. Its proof adapts Robby
@@ -200,7 +204,7 @@ private theorem norm_integral_fract_div_add_sq_le {s : ℂ} (hs : s ∈ slitPlan
     simp only [mul_inv_rev, one_div]
     ring
   rw [heq, intervalIntegral.integral_const_mul,
-    Real.integral_one_div_add_sq hs0 (Nat.cast_nonneg N)]
+    Real.integral_one_div_add_sq (Set.notMem_uIcc_of_lt hs0 (by positivity))]
   have hN : 0 ≤ (‖s‖ + (N : ℝ))⁻¹ := by positivity
   calc
     (c ^ 2)⁻¹ * (‖s‖⁻¹ - (‖s‖ + (N : ℝ))⁻¹) ≤ (c ^ 2)⁻¹ * ‖s‖⁻¹ := by
@@ -424,16 +428,56 @@ theorem norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le {s : ℂ} {δ : �
     ‖digamma s - Complex.log s + (2 * s)⁻¹‖ ≤ 1 / (8 * Real.sin (δ / 2) ^ 3 * ‖s‖ ^ 2) := by
   rcases eq_or_ne s 0 with rfl | hs0
   · simp [digamma_def, logDeriv_apply]
-  have hδπ : δ ≤ Real.pi := by linarith [abs_nonneg s.arg]
-  have : 0 < Real.sin (δ / 2) :=
-    Real.sin_pos_of_pos_of_lt_pi (half_pos hδ) (by linarith [Real.pi_pos])
+  have : 0 < Real.sin (δ / 2) := TauCeti.sin_half_pos_of_abs_arg_le hδ hs
   have : Real.sin (δ / 2) ≤ Real.cos (s.arg / 2) :=
     sin_half_le_cos_half_arg_of_abs_arg_le hδ.le hs
   have : 0 < ‖s‖ := norm_pos_iff.mpr hs0
   exact (norm_digamma_sub_log_add_inv_two_mul_le
     (Or.inl (mem_slitPlane_of_abs_arg_le hδ hs hs0))).trans (by gcongr)
 
-/-! ### Logarithmic growth on positive vertical strips -/
+/-- On the closed right half-plane, the real part of the two-term digamma expansion has error
+at most `1 / (2 * √2 * ‖z‖ ^ 2)`, by Nemes's sector bound for `|arg z| ≤ π / 2`.
+At `z = 0` the inequality uses Lean's totalized values, not a classical expansion at the pole. -/
+theorem abs_re_digamma_sub_le_of_re_nonneg {z : ℂ} (hz : 0 ≤ z.re) :
+    |(digamma z).re - (Real.log ‖z‖ - ((2 * z)⁻¹).re)| ≤
+      1 / (2 * √2 * ‖z‖ ^ 2) := by
+  have hangle : |z.arg| ≤ π - π / 2 := by
+    simpa only [sub_half] using abs_arg_le_pi_div_two_iff.mpr hz
+  have hbound := norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le
+    (half_pos Real.pi_pos) hangle
+  have hsin : 8 * Real.sin (π / 2 / 2) ^ 3 = 2 * √2 := by
+    norm_num only [div_div, Nat.reduceMul, Real.sin_pi_div_four]
+    linear_combination (√(2 : ℝ)) * Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+  rw [hsin] at hbound
+  have hre := abs_re_le_norm (digamma z - Complex.log z + (2 * z)⁻¹)
+  simp only [add_re, sub_re, log_re] at hre
+  rw [sub_sub_eq_add_sub, add_sub_right_comm]
+  exact hre.trans hbound
+
+/-! ### Logarithmic growth to the right of the imaginary axis -/
+
+/-- On the closed right half-plane, the digamma norm is bounded by the principal logarithm
+norm plus `5 / ‖s‖`. At zero this uses totalized values, not an estimate at the pole. -/
+theorem norm_digamma_le_norm_log_add_of_re_nonneg {s : ℂ} (hs : 0 ≤ s.re) :
+    ‖digamma s‖ ≤ ‖Complex.log s‖ + 5 / ‖s‖ := by
+  have h := norm_digamma_sub_log_le_of_abs_arg_le (s := s) (δ := Real.pi / 2)
+    (half_pos Real.pi_pos) (by linarith [Real.pi_pos])
+    (by simpa only [sub_half] using abs_arg_le_pi_div_two_iff.mpr hs)
+  norm_num [Real.cos_pi_div_two] at h
+  calc
+    ‖digamma s‖ ≤ ‖Complex.log s‖ + ‖digamma s - Complex.log s‖ := by
+      simpa only [add_sub_cancel] using norm_add_le (Complex.log s) (digamma s - Complex.log s)
+    _ ≤ _ := add_le_add_right h _
+
+/-- In the closed right half-plane at modulus at least `1`, the digamma function grows
+at most logarithmically in the modulus. -/
+theorem norm_digamma_le_log_norm_add_const {s : ℂ} (hs : 0 ≤ s.re) (hn : 1 ≤ ‖s‖) :
+    ‖digamma s‖ ≤ Real.log ‖s‖ + (5 + Real.pi / 2) := by
+  have hl := (norm_le_abs_re_add_abs_im (Complex.log s)).trans
+    (add_le_add (by rw [Complex.log_re, abs_of_nonneg (Real.log_nonneg hn)])
+      (by simpa only [Complex.log_im] using abs_arg_le_pi_div_two_iff.mpr hs))
+  have herr := div_le_self (by norm_num : (0 : ℝ) ≤ 5) hn
+  linarith [norm_digamma_le_norm_log_add_of_re_nonneg hs]
 
 /-- Digamma has logarithmic norm growth at every height on each positive vertical strip.
 
@@ -449,20 +493,12 @@ theorem exists_norm_digamma_le_log {a b : ℝ} (ha : 0 < a) :
     dsimp [D]
     positivity
   refine ⟨D / Real.log 2 + 1, by positivity, fun s hs ↦ ?_⟩
-  have hre : 0 < s.re := ha.trans_le hs.1
-  have herr : ‖digamma s - Complex.log s‖ ≤ 5 / a := by
-    have h := norm_digamma_sub_log_le_of_abs_arg_le (s := s) (δ := Real.pi / 2)
-      (by positivity) (by linarith [Real.pi_pos])
-      (by linarith [abs_arg_le_pi_div_two_iff.mpr hre.le])
-    simp only [Real.cos_pi_div_two] at h
-    norm_num at h
-    exact h.trans (div_le_div_of_nonneg_left (by norm_num) ha (hs.1.trans (re_le_norm s)))
+  have h := norm_digamma_le_norm_log_add_of_re_nonneg (ha.le.trans hs.1)
+  have herr := div_le_div_of_nonneg_left (by norm_num : (0 : ℝ) ≤ 5) ha
+    (hs.1.trans (re_le_norm s))
   have hbound : ‖digamma s‖ ≤ D + Real.log (|s.im| + 2) := by
-    have h := norm_add_le (digamma s - Complex.log s) (Complex.log s)
-    rw [sub_add_cancel] at h
-    have hlog := norm_log_le_of_re_mem_Icc ha hs
     dsimp [D]
-    linarith
+    linarith [norm_log_le_of_re_mem_Icc ha hs]
   have hL : Real.log 2 ≤ Real.log (|s.im| + 2) :=
     Real.log_le_log (by norm_num) (by linarith [abs_nonneg s.im])
   have h := mul_le_mul_of_nonneg_left hL (div_nonneg hD hlog2.le)

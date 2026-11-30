@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Order.Filter.Extr
-public import Mathlib.Order.Hom.Lattice
 public import Mathlib.Order.SupClosed
 
 /-!
@@ -27,8 +26,12 @@ or network representation.
 * `TauCeti.IsSubmodular.comp_latticeHom`: precomposition by a lattice homomorphism preserves
   submodularity.
 * `TauCeti.isSubmodular_finsetSum`: summing fixed vertex weights over a finite set is submodular.
-* `TauCeti.IsSubmodular.isMinOn_sup_inf`: uncrossing two minimizers by join and meet.
+* `TauCeti.IsSubmodular.isMinOn_sup_inf`: uncrossing by join and meet. If `IsMinOn f s a` and
+  `IsMinOn f t b` (with no membership `a ∈ s` or `b ∈ t` required), `a ⊓ b ∈ s` and `a ⊔ b ∈ t`,
+  then `f` attains its minimum over `t` at `a ⊔ b` and over `s` at `a ⊓ b`.
 * `TauCeti.IsSubmodular.isSublattice_minimizers`: minimizers over a sublattice form a sublattice.
+* `TauCeti.IsSubmodular.sub_le_sum_insert_sub`: for a submodular set function, the increase from
+  `S` to `S ∪ T` is at most the sum of the increases from `S` to `insert x S` over `x ∈ T \ S`.
 * `TauCeti.IsSymmSubmodular.sdiff_add_sdiff_le`: the posimodular inequality.
 -/
 
@@ -36,7 +39,7 @@ public section
 
 namespace TauCeti
 
-variable {K L M : Type*}
+variable {K L M F : Type*}
 
 /-- A function on a lattice is submodular if its values at a join and a meet sum to at most the
 sum of its values at the original pair. -/
@@ -57,17 +60,17 @@ theorem isSubmodular_def [Add K] [LE K] [Lattice L] (f : L → K) :
     IsSubmodular f ↔ ∀ a b, f (a ⊔ b) + f (a ⊓ b) ≤ f a + f b := Iff.rfl
 
 /-- A constant function on a lattice is submodular. -/
-theorem isSubmodular_const [Add K] [Preorder K] [Lattice L] (c : K) :
-    IsSubmodular (fun _ : L ↦ c) := by
-  intro a b
-  exact le_rfl
+@[simp]
+theorem isSubmodular_const [Add K] [LE K] [@Std.Refl K (· ≤ ·)] [Lattice L] (c : K) :
+    IsSubmodular (fun _ : L ↦ c) :=
+  fun _ _ ↦ Std.le_refl _
 
 /-- The sum of fixed weights over a finite set is submodular. In fact, its submodular inequality
 is always an equality. -/
-theorem isSubmodular_finsetSum {V : Type*} [DecidableEq V] [AddCommMonoid K] [Preorder K]
-    (f : V → K) : IsSubmodular (fun S : Finset V ↦ ∑ v ∈ S, f v) := by
-  intro S T
-  exact le_of_eq Finset.sum_union_inter
+@[simp]
+theorem isSubmodular_finsetSum {V : Type*} [DecidableEq V] [AddCommMonoid K] [LE K]
+    [@Std.Refl K (· ≤ ·)] (f : V → K) : IsSubmodular (fun S : Finset V ↦ ∑ v ∈ S, f v) :=
+  fun _ _ ↦ by rw [Finset.sum_union_inter]; exact Std.le_refl _
 
 namespace IsSubmodular
 
@@ -76,47 +79,49 @@ protected theorem apply [Add K] [LE K] [Lattice L] {f : L → K} (hf : IsSubmodu
     (a b : L) : f (a ⊔ b) + f (a ⊓ b) ≤ f a + f b :=
   (isSubmodular_def f).mp hf a b
 
-/-- The pointwise sum of two submodular functions is submodular. -/
-theorem add [AddCommMonoid K] [Preorder K] [IsOrderedAddMonoid K] [Lattice L]
+/-- The pointwise sum of two submodular functions is submodular, for values in a commutative
+additive semigroup with a transitive relation preserved by addition. Reflexivity is not
+required. -/
+theorem add [AddCommSemigroup K] [LE K] [IsTrans K (· ≤ ·)] [AddLeftMono K] [Lattice L]
     {f g : L → K} (hf : IsSubmodular f) (hg : IsSubmodular g) :
-    IsSubmodular (fun a ↦ f a + g a) := by
-  intro a b
+    IsSubmodular (fun a ↦ f a + g a) := fun a b ↦
   calc
     (f (a ⊔ b) + g (a ⊔ b)) + (f (a ⊓ b) + g (a ⊓ b)) =
-        (f (a ⊔ b) + f (a ⊓ b)) + (g (a ⊔ b) + g (a ⊓ b)) := by
-          ac_rfl
-    _ ≤ (f a + f b) + (g a + g b) := add_le_add (hf a b) (hg a b)
-    _ = (f a + g a) + (f b + g b) := by ac_rfl
+        (f (a ⊔ b) + f (a ⊓ b)) + (g (a ⊔ b) + g (a ⊓ b)) := add_add_add_comm ..
+    _ ≤ (f a + f b) + (g a + g b) := act_rel_act_of_rel_of_rel (mu := (· + ·)) (hf a b) (hg a b)
+    _ = (f a + g a) + (f b + g b) := add_add_add_comm ..
 
-/-- Precomposition with a lattice homomorphism preserves submodularity. -/
-theorem comp_latticeHom [Add K] [LE K] [Lattice L] [Lattice M] {f : L → K}
-    (hf : IsSubmodular f) (g : LatticeHom M L) : IsSubmodular (f ∘ g) := by
+/-- Precomposition with a lattice homomorphism (any map in a `LatticeHomClass`, such as an order
+isomorphism) preserves submodularity. -/
+theorem comp_latticeHom [Add K] [LE K] [Lattice L] [Lattice M] [FunLike F M L]
+    [LatticeHomClass F M L] {f : L → K} (hf : IsSubmodular f) (g : F) :
+    IsSubmodular (f ∘ g) := by
   intro a b
   simpa only [Function.comp_apply, map_sup, map_inf] using hf (g a) (g b)
 
-/-- Let `a` minimize a submodular function over `s` and `b` minimize it over `t`. If the meet
-lies in `s` and the join lies in `t`, then the join minimizes over `t` and the meet minimizes
-over `s`. -/
-theorem isMinOn_sup_inf [AddCommMonoid K] [Preorder K] [IsOrderedCancelAddMonoid K]
-    [Lattice L] {f : L → K} (hf : IsSubmodular f) {s t : Set L} {a b : L}
-    (hamin : IsMinOn f s a) (hbmin : IsMinOn f t b) (hsup : a ⊔ b ∈ t) (hinf : a ⊓ b ∈ s) :
-    IsMinOn f t (a ⊔ b) ∧ IsMinOn f s (a ⊓ b) := by
+/-- Uncrossing for a submodular function `f`. Suppose `IsMinOn f s a` and `IsMinOn f t b`, that
+is, `f a ≤ f x` for every `x ∈ s` and `f b ≤ f x` for every `x ∈ t`; neither `a ∈ s` nor `b ∈ t`
+is assumed. If the meet lies in `s` and the join lies in `t`, then the join minimizes `f` over `t`
+and the meet minimizes it over `s`. Addition need not be commutative: it must preserve and reflect
+the order on both sides. -/
+theorem isMinOn_sup_inf [Add K] [Preorder K] [AddLeftMono K] [AddRightMono K]
+    [AddLeftReflectLE K] [AddRightReflectLE K] [Lattice L] {f : L → K} (hf : IsSubmodular f)
+    {s t : Set L} {a b : L} (hamin : IsMinOn f s a) (hbmin : IsMinOn f t b) (hsup : a ⊔ b ∈ t)
+    (hinf : a ⊓ b ∈ s) : IsMinOn f t (a ⊔ b) ∧ IsMinOn f s (a ⊓ b) := by
   rw [isMinOn_iff] at hamin hbmin ⊢
-  have hab := (hf a b).trans_eq (add_comm _ _)
-  have hsup_le : f (a ⊔ b) ≤ f b := by
-    have h : f (a ⊔ b) + f a ≤ f b + f a :=
-      (add_le_add_right (hamin _ hinf) _).trans hab
-    exact le_of_add_le_add_right h
-  have hinf_le : f (a ⊓ b) ≤ f a := by
-    have h : f b + f (a ⊓ b) ≤ f b + f a :=
-      (add_le_add_left (hbmin _ hsup) _).trans hab
-    exact le_of_add_le_add_left h
+  have hba : f (a ⊔ b) + f (a ⊓ b) ≤ f b + f a := by
+    simpa only [sup_comm b a, inf_comm b a] using hf.apply b a
+  have hsup_le : f (a ⊔ b) ≤ f b :=
+    le_of_add_le_add_right (add_le_of_add_le_left hba (hamin _ hinf))
+  have hinf_le : f (a ⊓ b) ≤ f a :=
+    le_of_add_le_add_left (add_le_of_add_le_right hba (hbmin _ hsup))
   exact ⟨fun _ hc ↦ hsup_le.trans (hbmin _ hc), fun _ hc ↦ hinf_le.trans (hamin _ hc)⟩
 
 /-- The minimizers of a submodular function over a sublattice form a sublattice. Membership in
-this set records both membership in the original domain and minimality there. -/
-theorem isSublattice_minimizers [AddCommMonoid K] [Preorder K]
-    [IsOrderedCancelAddMonoid K] [Lattice L] {f : L → K} (hf : IsSubmodular f)
+this set records both membership in the original domain and minimality there. Addition need not
+be commutative, but must preserve and reflect the order on both sides. -/
+theorem isSublattice_minimizers [Add K] [Preorder K] [AddLeftMono K] [AddRightMono K]
+    [AddLeftReflectLE K] [AddRightReflectLE K] [Lattice L] {f : L → K} (hf : IsSubmodular f)
     {s : Set L} (hs : IsSublattice s) :
     IsSublattice {a | a ∈ s ∧ IsMinOn f s a} := by
   constructor
@@ -127,17 +132,40 @@ theorem isSublattice_minimizers [AddCommMonoid K] [Preorder K]
     exact ⟨hs.infClosed ha hb,
       (hf.isMinOn_sup_inf hamin hbmin (hs.supClosed ha hb) (hs.infClosed ha hb)).2⟩
 
+/-- For a submodular set function, the increase from `S` to `S ∪ T` is at most the sum, over the
+elements `x` of `T \ S`, of the increases from `S` to `insert x S`. -/
+theorem sub_le_sum_insert_sub [AddCommGroup K] [Preorder K] [AddLeftMono K]
+    {α : Type*} [DecidableEq α] {f : Finset α → K} (hf : IsSubmodular f) (S T : Finset α) :
+    f (S ∪ T) - f S ≤ ∑ x ∈ T \ S, (f (insert x S) - f S) := by
+  induction T using Finset.induction_on with
+  | empty => simp
+  | insert a T ha ih =>
+    by_cases haS : a ∈ S
+    · rwa [Finset.union_insert, Finset.insert_eq_of_mem (Finset.mem_union_left T haS),
+        Finset.insert_sdiff_of_mem T haS]
+    rw [Finset.insert_sdiff_of_notMem T haS,
+      Finset.sum_insert fun h ↦ ha (Finset.mem_sdiff.mp h).1]
+    have h := hf.apply (S ∪ T) (insert a S)
+    rw [show S ∪ T ∪ insert a S = S ∪ insert a T by grind,
+      show (S ∪ T) ∩ insert a S = S by grind] at h
+    calc f (S ∪ insert a T) - f S = (f (S ∪ insert a T) + f S) - (f S + f S) :=
+          (add_sub_add_right_eq_sub _ _ _).symm
+      _ ≤ (f (S ∪ T) + f (insert a S)) - (f S + f S) := sub_le_sub_right h _
+      _ = (f (insert a S) - f S) + (f (S ∪ T) - f S) := by
+          rw [sub_add_sub_comm, add_comm (f (S ∪ T))]
+      _ ≤ _ := add_le_add_right ih _
+
 end IsSubmodular
 
 namespace IsSymmSubmodular
 
 /-- The posimodular inequality: a symmetric submodular function also satisfies the submodular
 inequality with the two differences in place of the join and meet. -/
-theorem sdiff_add_sdiff_le [AddCommSemigroup K] [LE K] [BooleanAlgebra L] {f : L → K}
+theorem sdiff_add_sdiff_le [Add K] [LE K] [BooleanAlgebra L] {f : L → K}
     (hf : IsSymmSubmodular f) (a b : L) : f (a \ b) + f (b \ a) ≤ f a + f b := by
-  have h := hf.submodular.apply a bᶜ
-  rw [← hf.symm (a ⊔ bᶜ), hf.symm b] at h
-  simpa only [sdiff_eq, compl_sup, compl_compl, inf_comm, add_comm] using h
+  have h := hf.submodular.apply aᶜ b
+  rw [← hf.symm (aᶜ ⊔ b), hf.symm a] at h
+  simpa only [sdiff_eq, compl_sup, compl_compl, inf_comm] using h
 
 end IsSymmSubmodular
 
