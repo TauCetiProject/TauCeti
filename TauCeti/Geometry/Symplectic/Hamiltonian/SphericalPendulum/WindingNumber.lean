@@ -206,42 +206,21 @@ variable {r : ℝ}
 
 /-- **The circles about the focus–focus value have winding number one.** A loop
 `s ↦ (1 + r cos (φ + 2πs), r sin (φ + 2πs))` of regular values, running once counterclockwise
-around the circle of radius `|r|` about `(1, 0)`, has direction of degree one. -/
+around the circle of radius `|r|` about `(1, 0)`, has direction of degree one. Read in `ℂ`, it is
+`Complex.degree_map_directionFrom_of_eq_circleMap`. -/
 theorem degree_map_sphericalPendulumDirection_circle {φ : ℝ}
     {x₀ : sphericalPendulumRegularValues} (ℓ : Path x₀ x₀)
     (hℓ : ∀ s : unitInterval, (ℓ s : Fin 2 → ℝ) =
       ![1 + r * cos (φ + 2 * π * s), r * sin (φ + 2 * π * s)]) :
-    Circle.degree (ℓ.map sphericalPendulumDirection.continuous) = 1 := by
-  -- The radius is not zero, since `(1, 0)` is not a regular value.
-  have hr : r ≠ 0 := by
-    rintro rfl
-    have h0 := (ℓ 0).property
-    rw [hℓ] at h0
-    exact one_zero_notMem_sphericalPendulumRegularValues (by simpa using h0)
-  -- The unit complex number `r / |r|` is `e^{iψ}`.
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : ℝ, (r : ℂ) / ‖(r : ℂ)‖ = Complex.exp (ψ * Complex.I) := by
-    rcases hr.lt_or_gt with h | h
-    · refine ⟨π, ?_⟩
-      rw [Complex.exp_pi_mul_I, Complex.norm_real, Real.norm_of_nonpos h.le, Complex.ofReal_neg,
-        div_neg, div_self (Complex.ofReal_ne_zero.2 hr)]
-    · refine ⟨0, ?_⟩
-      rw [Complex.ofReal_zero, zero_mul, Complex.exp_zero, Complex.norm_real,
-        Real.norm_of_nonneg h.le, div_self (Complex.ofReal_ne_zero.2 hr)]
-  refine Circle.degree_eq_of_sub_eq _ (θ := fun s ↦ ψ + (φ + 2 * π * s)) (by fun_prop)
-    (fun s ↦ ?_) (by simp)
-  apply Circle.ext
-  have hw : ((1 + r * cos (φ + 2 * π * s) : ℝ) : ℂ) - 1 +
-      ((r * sin (φ + 2 * π * s) : ℝ) : ℂ) * Complex.I =
-        r * Complex.exp ((φ + 2 * π * s : ℝ) * Complex.I) := by
-    rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
-    push_cast
-    ring
-  rw [Path.map_coe, Function.comp_apply, coe_sphericalPendulumDirection_apply, hℓ]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-  rw [hw, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, mul_div_right_comm, hψ,
-    ← Complex.exp_add, Circle.coe_exp]
-  push_cast
-  ring_nf
+    Circle.degree (ℓ.map sphericalPendulumDirection.continuous) = 1 :=
+  Complex.degree_map_directionFrom_of_eq_circleMap (ℓ.map regularValuesHomeomorph.continuous)
+    fun s ↦ by
+      rw [Path.map_coe, Function.comp_apply, coe_regularValuesHomeomorph_apply,
+        periodCoordEquiv_apply, hℓ, circleMap, Complex.exp_mul_I, ← Complex.ofReal_cos,
+        ← Complex.ofReal_sin]
+      simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+      push_cast
+      ring
 
 /-- **The Hamiltonian monodromy of the spherical pendulum along every loop.** Let `B` be the open
 set of regular values of the energy–momentum map of the spherical pendulum, let `r > 0` be such
