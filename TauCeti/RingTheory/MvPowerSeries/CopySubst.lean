@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
+public import TauCeti.Order.Filter.TendstoCofinite
 public import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Analysis.Normed.Ring.Basic
 import Mathlib.Data.Nat.Choose.Multinomial
@@ -53,9 +54,8 @@ which the formula above expresses through a coefficient of `G_c`.
 * `MvPowerSeries.killCompl_copySubst`: setting all copies but one to zero gives `F (a_k z)`.
 * `MvPowerSeries.rescale_copySubst`, `MvPowerSeries.map_copySubst`,
   `MvPowerSeries.copySubst_rename`: compatibility with scaling, ring maps and renaming along a
-  map with finite fibers.
-* `Filter.TendstoCofinite.prodMap`: a product of maps with finite fibers has finite fibers, so
-  `Prod.map e id` can rename the copies.
+  map with finite fibers; the copies are renamed along `Prod.map e id`, which has finite fibers
+  by `Filter.TendstoCofinite.prodMap`.
 * `MvPowerSeries.killCompl_prodMap_copySubst`: setting the variables outside the range of an
   embedding to zero commutes with the substitution of copies.
 * `MvPowerSeries.coeff_prod_sum_smul_X_pow`: the multinomial theorem for copies, over every
@@ -81,9 +81,9 @@ which the formula above expresses through a coefficient of `G_c`.
   `ℂ_[p]`. Here the substitution allows any set of variables, the formula holds over every
   commutative ring, proved by the multinomial theorem, and the bound holds over every ultrametric
   seminormed commutative ring and any set of variables. The intermediate steps
-  `MvPowerSeries.coeff_prod_sum_smul_X_pow` (over every commutative semiring), `copySubst_rename`,
-  `Filter.TendstoCofinite.prodMap` and `killCompl_prodMap_copySubst` are new, and so is the form
-  of `coeff_copySubst` for any set of variables.
+  `MvPowerSeries.coeff_prod_sum_smul_X_pow` (over every commutative semiring), `copySubst_rename`
+  and `killCompl_prodMap_copySubst` are new, and so is the form of `coeff_copySubst` for any set of
+  variables.
 -/
 
 public section
@@ -183,19 +183,6 @@ theorem rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries σ R) :
       smul_comm r]
   · symm
     rw [Pi.smul_apply', ← coe_substAlgHom ha, map_smul, substAlgHom_X, smul_sum]
-
-/-- A product of maps with finite fibers has finite fibers: the fiber over `(x, y)` is the product
-of the fibers over `x` and over `y`. -/
-instance _root_.Filter.TendstoCofinite.prodMap {α β γ δ : Type*} (f : α → β) (g : γ → δ)
-    [Filter.TendstoCofinite f] [Filter.TendstoCofinite g] :
-    Filter.TendstoCofinite (Prod.map f g) := by
-  refine (Filter.tendstoCofinite_iff_finite_preimage_singleton _).2 fun y ↦ ?_
-  have h : Prod.map f g ⁻¹' {y} = (f ⁻¹' {y.1}) ×ˢ (g ⁻¹' {y.2}) := by
-    ext t
-    simp [Prod.ext_iff]
-  rw [h]
-  exact (Filter.TendstoCofinite.finite_preimage_singleton f y.1).prod
-    (Filter.TendstoCofinite.finite_preimage_singleton g y.2)
 
 /-- Renaming the variables along a map with finite fibers commutes with the substitution of
 copies: `(rename e G) (∑ a_k z_k)` is `G (∑ a_k z_k)` with the copy `(t, k)` renamed to
