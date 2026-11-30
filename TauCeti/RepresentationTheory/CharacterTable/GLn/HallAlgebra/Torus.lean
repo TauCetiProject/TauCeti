@@ -12,12 +12,12 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspid
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.End.FiniteField
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.RingTheory.Jacobson.FiniteType
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.FieldTheory.Finite.GaloisField
-import Mathlib.RingTheory.AdjoinRoot
 
 /-!
 # Green's cuspidal functions at multiplication by a field generator, and the torus identity
@@ -41,8 +41,9 @@ The torus identity is the form in which `C_η` is used: for a finite extension `
 characteristic polynomial a power of an irreducible polynomial (by
 `TauCeti.HallAlgebra.IsCuspidal.exists_charpoly_eq_pow` and
 `Module.End.isSemisimple_of_moebius_ne_zero`), and these are the conjugates of multiplication by
-an element `y ∈ Lˣ`; there `C_η · μ` is computed by the first part, applied to the field `k(y)`
-acting on `L`. So `C_η · μ` is induced from the subgroup `Lˣ` of `GL_k(L)`.
+an element `y ∈ Lˣ` (by `Module.End.IsSemisimple.exists_conj_lmul_eq`); there `C_η · μ` is
+computed by the first part, applied to the field `k(y)` acting on `L`. So `C_η · μ` is induced
+from the subgroup `Lˣ` of `GL_k(L)`.
 
 ## Main results
 
@@ -63,7 +64,7 @@ acting on `L`. So `C_η · μ` is induced from the subgroup `Lˣ` of `GL_k(L)`.
 * Adapted from `src/Lib/LocalGL/Green/CuspidalFunctions.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
   `New.moebius_and_greenCuspidal_lsmul`, `New.moebius_simClassOf_lsmul`,
-  `New.mulMoebius_greenCuspidal_lsmul`, `New.card_GL_eq_prod`, `New.exists_conj_mulLeft_eq` and
+  `New.mulMoebius_greenCuspidal_lsmul`, `New.card_GL_eq_prod` and
   `New.rankInner_greenCuspidal_mulMoebius`.
 -/
 
@@ -334,50 +335,6 @@ end Generator
 
 section Torus
 
-/-- Over a finite field `k`, a semisimple endomorphism `g` of a finite extension `L` of `k` whose
-characteristic polynomial is a power `P ^ j` of an irreducible `P` is conjugate to multiplication
-by an element of `L`: `g` makes `L` a vector space over the field `k[X]/(P)`, which embeds in `L`
-and so makes `L` a vector space over `k[X]/(P)` of the same dimension. -/
-private theorem exists_conj_lmul_eq {L : Type*} [Field L] [Finite L] [Algebra k L]
-    {g : Module.End k L} {P : k[X]} {j : ℕ} (hg : g.IsSemisimple) (hP : Irreducible P)
-    (h_charpoly : g.charpoly = P ^ j) :
-    ∃ (e : L ≃ₗ[k] L) (y : L), e.conj (Algebra.lmul k L y) = g := by
-  -- The minimal polynomial is squarefree and divides `P ^ j`, so `P` kills `g`.
-  have h_aeval : aeval g P = 0 := minpoly.dvd_iff.mp
-    (hg.minpoly_squarefree.isRadical j P ((LinearMap.minpoly_dvd_charpoly g).trans h_charpoly.dvd))
-  have : Fact (Irreducible P) := ⟨hP⟩
-  have : Module.Finite k (AdjoinRoot P) := (AdjoinRoot.powerBasis hP.ne_zero).finite
-  -- `V` is `L` as a module over `k[X]/(P)` through `g`.
-  let V : Type _ := Module.AEval' g
-  have : Finite V := inferInstanceAs (Finite L)
-  have h_tors : Module.IsTorsionBy k[X] V P := fun x ↦ LinearMap.congr_fun h_aeval x
-  let : Module (AdjoinRoot P) V := h_tors.module
-  have : IsScalarTower k (AdjoinRoot P) V := Module.IsTorsionBySet.isScalarTower _
-  have h_V : finrank k (AdjoinRoot P) * finrank (AdjoinRoot P) V = finrank k L :=
-    finrank_mul_finrank k (AdjoinRoot P) V
-  -- So the degree of `P` divides that of `L`, and `k[X]/(P)` embeds in `L`.
-  let : Algebra (AdjoinRoot P) L :=
-    (FiniteField.nonempty_algHom_of_finrank_dvd ⟨_, h_V.symm⟩).some.toAlgebra
-  have h_L : finrank k (AdjoinRoot P) * finrank (AdjoinRoot P) L = finrank k L :=
-    finrank_mul_finrank k (AdjoinRoot P) L
-  -- The two structures have the same dimension; `t` carries `g` to the product with the root.
-  let t : V ≃ₗ[AdjoinRoot P] L :=
-    LinearEquiv.ofFinrankEq _ _ (mul_left_cancel₀ finrank_pos.ne' (h_V.trans h_L.symm))
-  refine ⟨(t.symm.restrictScalars k).trans (Module.AEval'.of g).symm,
-    algebraMap _ L (AdjoinRoot.root P), LinearMap.ext fun x ↦ ?_⟩
-  have h_root (v : V) : t.symm (AdjoinRoot.root P • t v) = AdjoinRoot.root P • v :=
-    t.symm_apply_eq.mpr (t.map_smul _ v).symm
-  -- The root of `P` acts on `V` as `X`, that is as `g`.
-  have h_X (v : V) : AdjoinRoot.root P • v = (X : k[X]) • v := by
-    rw [← AdjoinRoot.mk_X]
-    exact h_tors.mk_smul _ _
-  rw [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    LinearEquiv.coe_coe, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
-    LinearEquiv.restrictScalars_symm_apply, LinearEquiv.symm_symm, Algebra.coe_lmul_eq_mul,
-    LinearMap.mul_apply', ← Algebra.smul_def, LinearEquiv.trans_apply,
-    LinearEquiv.restrictScalars_apply, h_root, h_X, Module.AEval'.X_smul_of,
-    LinearEquiv.symm_apply_apply]
-
 variable [Finite k] {K : Type*} [Field K] [Algebra k K] (η : K → ℂ) {L : Type*} [Field L]
   [Finite L] [Algebra k L]
 
@@ -437,9 +394,11 @@ private theorem card_units_mul_greenCuspidal_mul_moebius (φ : L →ₐ[k] K) (g
       by_contra h_ne
       obtain ⟨hC, hμ⟩ := mul_ne_zero_iff.mp h_ne
       obtain ⟨P, j, hP, hg⟩ := (isCuspidal_greenCuspidal K η).exists_charpoly_eq_pow hC
-      obtain ⟨e, y, he⟩ :=
-        exists_conj_lmul_eq (Module.End.isSemisimple_of_moebius_ne_zero g hμ) hP hg
-      exact h ⟨e, y, by rw [conjLmul_apply, he]⟩
+      obtain ⟨e, y, he⟩ := (Module.End.isSemisimple_of_moebius_ne_zero g hμ).exists_conj_lmul_eq
+        rfl hP hg
+      exact h ⟨e, y, by
+        rw [conjLmul_apply, LinearEquiv.conj_apply, ← he, LinearEquiv.conjAlgEquiv_apply,
+          LinearMap.comp_assoc]⟩
     rw [h_zero, mul_zero]
     refine (Finset.sum_eq_zero fun z _ ↦ ?_).symm
     have : IsEmpty {e : L ≃ₗ[k] L // conjLmul e z = g} := ⟨fun e ↦ h ⟨e.val, z, e.property⟩⟩
