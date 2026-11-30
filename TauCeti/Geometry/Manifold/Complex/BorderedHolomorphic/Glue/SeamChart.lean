@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.Glue.ReversingSeam
 public import TauCeti.Geometry.Manifold.Complex.ClosedUpperHalfPlane
 public import TauCeti.Topology.Category.TopCat.ClosedEmbedding
+import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
 # Local complex charts on a boundary pushout
@@ -209,14 +210,6 @@ private theorem isOpenEmbedding_rightSeamCoordinate :
   rw [he]
   exact (E.continuousOn.isOpen_inter_preimage E.open_source W.isOpen).preimage continuous_subtypeVal
 
-private theorem isOpenEmbedding_comp_chart_inverse {T A : Type*} [TopologicalSpace T]
-    [TopologicalSpace A] (φ : OpenPartialHomeomorph T ClosedUpperHalfPlane)
-    (c : A → ClosedUpperHalfPlane) (hc : IsOpenEmbedding c) (ht : ∀ a, c a ∈ φ.target) :
-    IsOpenEmbedding (φ.symm ∘ c) := by
-  have hc' : IsOpenEmbedding fun a ↦ (⟨c a, ht a⟩ : φ.target) :=
-    IsOpenEmbedding.of_comp _ φ.open_target.isOpenEmbedding_subtypeVal hc
-  exact φ.symm.isOpenEmbedding_restrict.comp hc'
-
 /-- From the original half-plane charts and one reversing holomorphic reading, build the complex
 chart on the actual topological pushout. The two strict sides are the actual input sheet maps;
 only the common seam points are identified. -/
@@ -237,9 +230,13 @@ private theorem exists_seam_complex_chart [Nonempty W] (p : IsPushout f g j k)
   let l := φ.symm ∘ leftSeamCoordinate (W := W)
   let r := ψ.symm ∘ rightSeamCoordinate E hW hflip
   have hl : IsOpenEmbedding l :=
-    isOpenEmbedding_comp_chart_inverse φ _ isOpenEmbedding_leftSeamCoordinate hφ
-  have hr : IsOpenEmbedding r := isOpenEmbedding_comp_chart_inverse ψ _
-    (isOpenEmbedding_rightSeamCoordinate E hW hflip) hψ
+    φ.symm.isOpenEmbedding_comp isOpenEmbedding_leftSeamCoordinate (by
+      rintro _ ⟨a, rfl⟩
+      exact hφ a)
+  have hr : IsOpenEmbedding r :=
+    ψ.symm.isOpenEmbedding_comp (isOpenEmbedding_rightSeamCoordinate E hW hflip) (by
+      rintro _ ⟨b, rfl⟩
+      exact hψ b)
   let F := sewnMap (j := j) (k := k) W l r
   have hF : IsOpenEmbedding F := isOpenEmbedding_sewnMap W p hj hk l r hl hr hL hR he
   let F' := hF.toOpenPartialHomeomorph F
