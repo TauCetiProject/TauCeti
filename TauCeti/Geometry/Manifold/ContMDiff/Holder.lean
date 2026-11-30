@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.ContMDiff.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
+import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
@@ -335,13 +336,6 @@ linear maps of the values. -/
 variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
   [NormedSpace ℝ G] {u v : M → F}
 
-/-- For a map into a normed space, the chart representative is the map read in the source
-chart. -/
-theorem writtenInExtChartAt_modelWithCornersSelf (u : M → F) (x : M) :
-    writtenInExtChartAt I 𝓘(ℝ, F) x u = u ∘ (extChartAt I x).symm := by
-  ext y
-  simp [writtenInExtChartAt]
-
 /-- The sum of two maps into a normed space that are `C^{k,α}` at `x` is `C^{k,α}` at `x`. -/
 theorem ContMDiffHolderAt.add (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x)
     (hv : ContMDiffHolderAt I 𝓘(ℝ, F) k α v x) : ContMDiffHolderAt I 𝓘(ℝ, F) k α (u + v) x := by
@@ -357,8 +351,7 @@ theorem ContMDiffHolderAt.add (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x)
     I.uniqueDiffOn.inter Metric.isOpen_ball
   have hrep : writtenInExtChartAt I 𝓘(ℝ, F) x (u + v) =
       writtenInExtChartAt I 𝓘(ℝ, F) x u + writtenInExtChartAt I 𝓘(ℝ, F) x v := by
-    simp only [writtenInExtChartAt_modelWithCornersSelf]
-    rfl
+    simp only [writtenInExtChartAt_modelWithCornersSelf, Pi.add_comp]
   refine ⟨hcu.add hcv, min r₁ r₂, lt_min hr₁ hr₂, C₁ + C₂, fun y hy ↦ ?_, ?_, ?_⟩
   · exact ⟨(hdom₁ (hs₁ hy)).1, by simp⟩
   · rw [hrep]
@@ -377,24 +370,16 @@ theorem ContMDiffHolderAt.continuousLinearMap_comp (L : F →L[ℝ] G)
     I.uniqueDiffOn.inter Metric.isOpen_ball
   have hrep : writtenInExtChartAt I 𝓘(ℝ, G) x (L ∘ u) =
       L ∘ writtenInExtChartAt I 𝓘(ℝ, F) x u := by
-    simp only [writtenInExtChartAt_modelWithCornersSelf]
-    rfl
-  refine ⟨L.continuous.continuousAt.comp hc, r, hr, ‖L‖₊ * C, fun y hy ↦ ?_, ?_, ?_⟩
+    rw [writtenInExtChartAt_modelWithCornersSelf, writtenInExtChartAt_modelWithCornersSelf,
+      Function.comp_assoc]
+  let Λ := ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin k ↦ E) F G L
+  refine ⟨L.continuous.continuousAt.comp hc, r, hr, ‖Λ‖₊ * C, fun y hy ↦ ?_, ?_, ?_⟩
   · exact ⟨(hdom hy).1, by simp⟩
   · rw [hrep]
     exact L.contDiff.comp_contDiffOn hd
   · rw [hrep]
-    refine HolderOnWith.of_dist_le fun a ha b hb ↦ ?_
-    rw [L.iteratedFDerivWithin_comp_left (hd a ha) hU ha le_rfl,
-      L.iteratedFDerivWithin_comp_left (hd b hb) hU hb le_rfl, dist_eq_norm,
-      show ∀ A B : ContinuousMultilinearMap ℝ (fun _ : Fin k ↦ E) F,
-        L.compContinuousMultilinearMap A - L.compContinuousMultilinearMap B =
-          L.compContinuousMultilinearMap (A - B) from fun A B ↦ by ext; simp,
-      NNReal.coe_mul, coe_nnNorm, mul_assoc]
-    refine (L.norm_compContinuousMultilinearMap_le _).trans
-      (mul_le_mul_of_nonneg_left ?_ (norm_nonneg L))
-    rw [← dist_eq_norm]
-    exact hH.dist_le ha hb
+    exact (Λ.lipschitzWith.comp_holderOnWith hH).congr fun a ha ↦
+      (L.iteratedFDerivWithin_comp_left (hd a ha) hU ha le_rfl).symm
 
 /-- The negation of a map into a normed space that is `C^{k,α}` at `x` is `C^{k,α}` at `x`. -/
 theorem ContMDiffHolderAt.neg (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x) :
