@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Frame.Basic
+import TauCeti.Analysis.InnerProductSpace.RankOne
 
 /-!
 # Line projections and orthonormal bases
