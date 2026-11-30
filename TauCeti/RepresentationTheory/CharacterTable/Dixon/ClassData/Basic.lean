@@ -75,6 +75,8 @@ order `8` as a closed instance of everything here.
 * `TauCeti.ClassData.classOf_eq_mk_iff`: decidability-free conjugacy characterization of
   `d.classOf i = ConjClasses.mk g`.
 * `TauCeti.ClassData.numClasses_eq_card_conjClasses`: the numbering has the expected length.
+* `TauCeti.ClassData.natCard_fixedBy_conjClasses_eq_card`: the conjugacy classes fixed by an
+  automorphism, counted as the indices whose representative it maps into the same class.
 * `TauCeti.ClassData.sum_index_centralizer_reps`: the class equation, read on the representatives.
 * `TauCeti.ClassData.index_map`, `TauCeti.ClassData.equivConjClasses_map`,
   `TauCeti.ClassData.classFinset_map`, `TauCeti.ClassData.orderOf_rep_map`,
@@ -387,6 +389,17 @@ conjugacy classes. The statement assumes neither a finite `G` nor a decidable co
 theorem numClasses_eq_card_conjClasses : d.numClasses = Nat.card (ConjClasses G) := by
   classical
   simpa only [Nat.card_fin] using Nat.card_congr d.equivConjClasses
+
+/-- **Fixed conjugacy classes of an automorphism, counted on the numbering**: `σ` fixes as many
+conjugacy classes as there are indices `i` with `σ (d.rep i)` again in the `i`-th class. For
+concrete class data the right-hand side is decidable, so the kernel can count the fixed classes. -/
+theorem natCard_fixedBy_conjClasses_eq_card (σ : MulAut G) :
+    Nat.card (MulAction.fixedBy (ConjClasses G) σ) =
+      Fintype.card {i : Fin d.numClasses // d.index (σ (d.rep i)) = i} := by
+  rw [← Nat.card_eq_fintype_card]
+  refine Nat.card_congr (d.equivConjClasses.subtypeEquiv fun i => ?_).symm
+  rw [MulAction.mem_fixedBy, equivConjClasses_apply, classOf_eq_mk, MulAut.smul_conjClasses_mk,
+    ← classOf_index, ← classOf_eq_mk, classOf_inj]
 
 /-! ### Reindexing numbered tables -/
 

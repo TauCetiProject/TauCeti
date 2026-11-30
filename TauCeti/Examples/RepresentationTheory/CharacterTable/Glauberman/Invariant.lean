@@ -80,13 +80,8 @@ example (χ : irreducibleCharacters ℂ (Multiplicative (ZMod 7))) (r : Multipli
 counted through the class data of `C₇`, whose classes are its elements. -/
 private theorem natCard_fixedBy_conjClasses_squareAut :
     Nat.card (fixedBy (ConjClasses (Multiplicative (ZMod 7))) squareAut) = 1 := by
-  rw [show (1 : ℕ) = Fintype.card {i : Fin (cyclicClassData 7).numClasses //
-      (cyclicClassData 7).index (squareAut ((cyclicClassData 7).rep i)) = i} by decide,
-    ← Nat.card_eq_fintype_card]
-  refine Nat.card_congr ((cyclicClassData 7).equivConjClasses.subtypeEquiv fun i => ?_).symm
-  rw [mem_fixedBy, ClassData.equivConjClasses_apply, ClassData.classOf_eq_mk,
-    MulAut.smul_conjClasses_mk, ← ClassData.classOf_index, ← ClassData.classOf_eq_mk,
-    ClassData.classOf_inj]
+  rw [(cyclicClassData 7).natCard_fixedBy_conjClasses_eq_card]
+  decide
 
 /-- **`C₃` acting on `C₇` by squaring has one invariant irreducible character**, the trivial one:
 the generator fixes one irreducible character, as it fixes one conjugacy class (Brauer's
