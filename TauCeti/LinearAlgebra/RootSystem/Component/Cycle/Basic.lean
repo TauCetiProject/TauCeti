@@ -716,14 +716,6 @@ theorem minimalPeriod_componentReturn_indexEquiv (i : C.supp) :
   Semiconj.minimalPeriod_eq (fb := ⇑(σ.indexEquiv ^ minimalPeriod σ.componentEquiv C))
     (fun j ↦ Equiv.coe_componentReturn_indexEquiv_apply σ C j) Subtype.val_injective i
 
-/-- **Minimal period factorization via the return map.** -/
-theorem minimalPeriod_indexEquiv_eq_mul_componentReturn (i : C.supp) :
-    minimalPeriod σ.indexEquiv (i : ι) =
-      minimalPeriod σ.componentEquiv C * minimalPeriod (σ.componentReturn C).indexEquiv i := by
-  have hi : P.componentOf (i : ι) = C := (C.mem_supp_iff (i : ι)).mp i.property
-  rw [P.minimalPeriod_indexEquiv_eq_mul σ (i : ι), hi,
-    P.minimalPeriod_componentReturn_indexEquiv σ C i]
-
 /-- The return orbit sum of `i : C.supp` packaged in the return fixed submodule. -/
 noncomputable def componentReturnOrbitSumFixed (i : C.supp) :
     LinearMap.fixedSubmodule (σ.componentReturn C).toHom.weightMap :=
