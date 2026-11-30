@@ -150,6 +150,22 @@ theorem finiteAdeleFourier_apply (g : 𝔸f → ℂ) (y : 𝔸f) :
     finiteAdeleFourier K g y = ∫ x, finiteAdeleAddChar K (-(x * y)) • g x ∂finiteAdeleHaar K :=
   (rfl)
 
+/-- The finite adelic transform is additive on integrable functions. -/
+theorem finiteAdeleFourier_add {f g : 𝔸f → ℂ} (hf : Integrable f (finiteAdeleHaar K))
+    (hg : Integrable g (finiteAdeleHaar K)) :
+    finiteAdeleFourier K (f + g) = finiteAdeleFourier K f + finiteAdeleFourier K g :=
+  VectorFourier.fourierIntegral_add continuous_finiteAdeleAddChar continuous_mul hf hg
+
+/-- The finite adelic transform is `ℂ`-homogeneous. -/
+theorem finiteAdeleFourier_smul (c : ℂ) (g : 𝔸f → ℂ) :
+    finiteAdeleFourier K (c • g) = c • finiteAdeleFourier K g :=
+  VectorFourier.fourierIntegral_const_smul _ _ _ _ c
+
+/-- The finite adelic transform of zero is zero. -/
+@[simp]
+theorem finiteAdeleFourier_zero : finiteAdeleFourier K 0 = 0 := by
+  simpa using finiteAdeleFourier_smul (K := K) 0 0
+
 /-- **Local constancy of the finite adelic transform.** The transform of a compactly supported
 function is locally constant: the support lies in a compact adelic ideal `t Ô`, whose annihilator
 is an open subgroup of periods of the transform. -/
@@ -262,10 +278,9 @@ def compactlySupportedFiniteAdeleFourier :
         Integrable (h : 𝔸f → ℂ) (finiteAdeleHaar K) :=
       (h : LocallyConstant 𝔸f ℂ).continuous.integrable_of_hasCompactSupport
         (LocallyConstant.mem_compactlySupported.1 h.property)
-    exact VectorFourier.fourierIntegral_add continuous_finiteAdeleAddChar continuous_mul
-      (hint f) (hint g)
+    exact finiteAdeleFourier_add (hint f) (hint g)
   map_smul' c g := LocallyConstant.compactlySupported.coeFn_injective
-    (VectorFourier.fourierIntegral_const_smul _ _ _ _ c)
+    (finiteAdeleFourier_smul c (g : 𝔸f → ℂ))
 
 @[simp]
 theorem coe_compactlySupportedFiniteAdeleFourier_apply

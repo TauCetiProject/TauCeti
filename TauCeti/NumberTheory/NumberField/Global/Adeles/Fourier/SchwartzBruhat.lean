@@ -34,8 +34,10 @@ results of the two factor files give:
   part `μ_∞` is already self-dual and the finite part `μ_f` is `|d_K|^(1/2)` times its self-dual
   measure, so for the self-dual measure `|d_K|^(-1/2) μ_𝔸` this is `f (-x)`.
 
-Tate's standard character `ψ_std` (Tate, §4.1), normalized by `ψ_ℝ (x) = exp (2πix)` at the real
-place, is `x ↦ ψ (-x)`, so `𝓕 f (y) = ∫ f (x) ψ_std (x y) dx` is Tate's transform `f̂`.
+At the real place `ψ` is `x ↦ exp (-2πix)`, so `ψ` is Tate's standard character
+`x ↦ exp (2πi Λ (x))` with `Λ (x) = -x mod 1` (Tate, §§2.2, 4.1), and Tate's transform is
+`f̂ (y) = ∫ f (x) ψ (x y) dx`. Hence `𝓕 f (y) = f̂ (-y)`; equivalently, `𝓕` is the transform
+`∫ f (x) ψ' (x y) dx` for the character `ψ' = ψ (-·)`, which is `exp (2πix)` at the real place.
 
 ## Main definitions
 
@@ -199,8 +201,8 @@ variable (K) in
 /-- **The Fourier transform on the adeles**, for the standard character `ψ` of `𝔸_K` and the
 normalized Haar measure `μ_𝔸 = μ_∞ × μ_f` (`adeleHaar`): `𝓕 f (y) = ∫ ψ (-x y) f (x) dμ_𝔸 (x)`.
 It is `VectorFourier.fourierIntegral` for the multiplication pairing. Tate's standard character
-(Tate, §4.1), with `ψ_ℝ (x) = exp (2πix)`, is `ψ_std = ψ (-·)`, so this is Tate's transform
-`f̂ (y) = ∫ f (x) ψ_std (x y) dx`. -/
+(Tate, §§2.2, 4.1) is `ψ` itself, so in terms of Tate's transform `f̂ (y) = ∫ f (x) ψ (x y) dx`
+this is `𝓕 f (y) = f̂ (-y)`. -/
 def adeleFourier (f : 𝔸[K] → ℂ) : 𝔸[K] → ℂ :=
   VectorFourier.fourierIntegral (adeleAddChar K) (adeleHaar K) (LinearMap.mul 𝔸[K] 𝔸[K]) f
 
@@ -245,16 +247,11 @@ theorem integrable_of_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ 
   | add f g _ _ hf hg => exact hf.add hg
   | smul c f _ hf => exact hf.smul c
 
-/-- The pairing `(x, y) ↦ x y` of the adeles is continuous. -/
-private theorem continuous_mul_adeleRing :
-    Continuous fun p : 𝔸[K] × 𝔸[K] ↦ LinearMap.mul 𝔸[K] 𝔸[K] p.1 p.2 :=
-  continuous_mul
-
 /-- The adelic transform is additive on integrable functions. -/
 theorem adeleFourier_add {f g : 𝔸[K] → ℂ} (hf : Integrable f (adeleHaar K))
     (hg : Integrable g (adeleHaar K)) :
     adeleFourier K (f + g) = adeleFourier K f + adeleFourier K g :=
-  VectorFourier.fourierIntegral_add continuous_adeleAddChar continuous_mul_adeleRing hf hg
+  VectorFourier.fourierIntegral_add continuous_adeleAddChar continuous_mul hf hg
 
 /-- The adelic transform is `ℂ`-homogeneous. -/
 theorem adeleFourier_smul (c : ℂ) (f : 𝔸[K] → ℂ) :

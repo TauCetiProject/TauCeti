@@ -107,6 +107,22 @@ theorem infiniteAdeleFourier_apply (f : InfiniteAdeleRing K → ℂ) (y : Infini
       ∫ x, infiniteAdeleAddChar K (-(x * y)) • f x ∂infiniteAdeleHaar K :=
   (rfl)
 
+/-- The infinite adelic transform is additive on integrable functions. -/
+theorem infiniteAdeleFourier_add {f g : InfiniteAdeleRing K → ℂ}
+    (hf : Integrable f (infiniteAdeleHaar K)) (hg : Integrable g (infiniteAdeleHaar K)) :
+    infiniteAdeleFourier K (f + g) = infiniteAdeleFourier K f + infiniteAdeleFourier K g :=
+  VectorFourier.fourierIntegral_add continuous_infiniteAdeleAddChar continuous_mul hf hg
+
+/-- The infinite adelic transform is `ℂ`-homogeneous. -/
+theorem infiniteAdeleFourier_smul (c : ℂ) (f : InfiniteAdeleRing K → ℂ) :
+    infiniteAdeleFourier K (c • f) = c • infiniteAdeleFourier K f :=
+  VectorFourier.fourierIntegral_const_smul _ _ _ _ c
+
+/-- The infinite adelic transform of zero is zero. -/
+@[simp]
+theorem infiniteAdeleFourier_zero : infiniteAdeleFourier K 0 = 0 := by
+  simpa using infiniteAdeleFourier_smul (K := K) 0 0
+
 /-- The identification of the mixed space with the infinite adeles is a measurable embedding. -/
 private theorem measurableEmbedding_continuousAddEquivMixedSpace_symm :
     MeasurableEmbedding (eMixed).symm :=
