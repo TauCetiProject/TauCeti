@@ -67,6 +67,7 @@ reading `ψᵢ · (fᵢₖ ∘ eᵢ⁻¹)` (`TauCeti.exists_eLpNorm_cutoffPushfo
   extending the identity of smooth sections
   (`TauCeti.sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace`).
 * `TauCeti.sectionChartSobolevToLpSection`: the injection `H^s(M; E) → L²(E, μ)` for `s ≥ 0`.
+* `TauCeti.isCompactOperator_sectionChartSobolevToLpSection`: for `s > 0` it is compact.
 * `TauCeti.inner_sectionChartSobolevToLpSection_eq_of_forall_integral_inner_eq`: extensions of
   formally adjoint operators between bundles are adjoint in `L²`.
 
@@ -329,6 +330,12 @@ theorem sectionChartSobolevToLpSection_injective {s : ℝ} (hs : 0 ≤ s) :
     Function.Injective (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs) :=
   (sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ).injective.comp
     (sectionChartSobolevInclusion_injective he ψ t ρ hρ b hs)
+
+/-- **The Rellich theorem in `L²`.** For `s > 0`, the inclusion `H^s(M; E) ⊆ L²(E, μ)` is a compact
+operator. -/
+theorem isCompactOperator_sectionChartSobolevToLpSection {s : ℝ} (hs : 0 < s) :
+    IsCompactOperator (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs.le) :=
+  (isCompactOperator_sectionChartSobolevInclusion he ψ t ρ hρ b hs).clm_comp _
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
   {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
