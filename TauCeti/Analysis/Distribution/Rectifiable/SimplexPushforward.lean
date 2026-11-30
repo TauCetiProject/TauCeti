@@ -35,6 +35,12 @@ variable {p : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin p))}
 
 local notation "E" => EuclideanSpace ℝ (Fin p)
 
+/-- The points of the standard simplex outside its interior form a null set. -/
+private theorem volume_fullSimplex_diff_interior :
+    volume (fullSimplex p \ interior (fullSimplex p)) = 0 := by
+  rw [← (isClosed_fullSimplex p).frontier_eq]
+  exact Convex.addHaar_frontier volume (convex_fullSimplex p)
+
 /-- The frame-current formula of
 `Distribution.lipschitzPushforward_simplexCurrent_top_eq_frameCurrent` for a globally Lipschitz
 map. -/
@@ -53,12 +59,12 @@ private theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent_of_lipsc
   ext ω
   let g : E → ℝ := fun y ↦ ω y b
   have hg : Continuous g := ω.continuous.eval continuous_const
-  let ωb : E →ᵇ (E [⋀^Fin p]→L[ℝ] ℝ) := ω
-  have hB (x : E) : ‖g x‖ ≤ ‖ωb‖ :=
-    ((ω x).le_opNorm_mul_prod_of_le (b := fun _ ↦ (1 : ℝ))
-      (fun i ↦ (b.orthonormal.norm_eq_one i).le)).trans (by
-        rw [Finset.prod_const_one, mul_one]
-        exact ωb.norm_coe_le_norm x)
+  have hB (x : E) : ‖g x‖ ≤ ‖(ω : E →ᵇ (E [⋀^Fin p]→L[ℝ] ℝ))‖ := by
+    have hω := (ω : E →ᵇ (E [⋀^Fin p]→L[ℝ] ℝ)).norm_coe_le_norm x
+    rw [TestFunction.coe_toBoundedContinuousFunction] at hω
+    refine ((ω x).le_opNorm_mul_prod_of_le (b := fun _ ↦ (1 : ℝ))
+      (fun i ↦ (b.orthonormal.norm_eq_one i).le)).trans ?_
+    rwa [Finset.prod_const_one, mul_one]
   rw [lipschitzPushforward_simplexCurrent_apply hf, frameCurrent_apply hθ measurable_const
     (fun _ _ ↦ b.orthonormal), hμp]
   -- Evaluating a top-degree form on the image of a basis multiplies by the determinant;
@@ -70,10 +76,9 @@ private theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent_of_lipsc
     rwa [ContinuousAlternatingMap.compContinuousLinearMap_apply, OrthonormalBasis.coe_toBasis,
       ← smul_eq_mul] at h
   simp_rw [heq]
-  exact setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul
-    hf.continuous.measurable hs hg.stronglyMeasurable
-    (hf.integrableOn_det_fderiv_smul_comp_of_bound hvol.ne hg.stronglyMeasurable
-      (ae_of_all _ fun x ↦ hB (f x)))
+  exact setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul hs hg.stronglyMeasurable
+    (hf.integrableOn_det_fderiv_smul_comp_of_bound hvol.ne
+      (hg.comp hf.continuous).aestronglyMeasurable (ae_of_all _ fun x ↦ hB (f x)))
 
 /-- **Signed multiplicity of a top-dimensional Lipschitz simplex.** For a map in equal Euclidean
 dimensions that is Lipschitz on the parameter simplex, the pushforward of the oriented parameter
@@ -86,26 +91,19 @@ theorem lipschitzPushforward_simplexCurrent_top_eq_frameCurrent
       frameCurrent (fun y ↦ (signedFiberCount f (fullSimplex p) y : ℝ))
         (fun _ ↦ EuclideanSpace.basisFun (Fin p) ℝ) := by
   obtain ⟨g, hg, hfg⟩ := hf.extend_finite_dimension
+  have hs := (isCompact_fullSimplex p).measurableSet
+  have hvol := (isCompact_fullSimplex p).measure_lt_top (μ := volume)
   have hμp := EuclideanSpace.euclideanHausdorffMeasure_eq_volume p
   have hb := (EuclideanSpace.basisFun (Fin p) ℝ).orthonormal
-  -- The signed fibre counts of `f` and of its Lipschitz extension `g` can differ only over the
-  -- image of the boundary of the simplex, which is null.
-  have hnull : volume (f '' (fullSimplex p \ interior (fullSimplex p))) = 0 := by
-    refine (hf.mono sdiff_subset).addHaar_image_eq_zero volume volume le_rfl ?_
-    rw [← (isClosed_fullSimplex p).frontier_eq]
-    exact Convex.addHaar_frontier volume (convex_fullSimplex p)
-  have hae : ∀ᵐ y, (signedFiberCount g (fullSimplex p) y : ℝ) =
-      signedFiberCount f (fullSimplex p) y :=
-    (measure_eq_zero_iff_ae_notMem.1 hnull).mono fun y hy ↦ by
-      rw [signedFiberCount_eq_of_eqOn hfg hy]
-  have hθ := hg.integrable_signedFiberCount (isCompact_fullSimplex p).measurableSet
-    (isCompact_fullSimplex p).measure_lt_top
+  -- The signed fibre counts of `f` and of its Lipschitz extension `g` agree almost everywhere.
+  have hae := hf.signedFiberCount_ae_eq_of_eqOn volume_fullSimplex_diff_interior hfg
   rw [lipschitzPushforward_congr (hfg.mono (dsupport_simplexCurrent_subset _)),
     lipschitzPushforward_simplexCurrent_top_eq_frameCurrent_of_lipschitzWith hg]
   refine frameCurrent_eq_of_ae ?_ measurable_const (fun _ _ ↦ hb) ?_ measurable_const
     (fun _ _ ↦ hb) ?_ <;> rw [hμp]
-  · exact hθ.locallyIntegrable.locallyIntegrableOn _
-  · exact (hθ.congr hae).locallyIntegrable.locallyIntegrableOn _
+  · exact (hg.integrable_signedFiberCount hs hvol).locallyIntegrable.locallyIntegrableOn _
+  · exact (hf.integrable_signedFiberCount hs hvol volume_fullSimplex_diff_interior
+      ).locallyIntegrable.locallyIntegrableOn _
   · exact hae.mono fun y hy _ _ ↦ by rw [hy]
 
 /-- A top-dimensional Lipschitz simplex in Euclidean space defines an integer-rectifiable
@@ -114,20 +112,19 @@ theorem isIntegerRectifiable_lipschitzPushforward_simplexCurrent_top
     (hf : LipschitzOnWith K f (fullSimplex p)) :
     IsIntegerRectifiable (lipschitzPushforward (simplexCurrent p ⊤) f :
       𝓓(Ω, E [⋀^Fin p]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
-  obtain ⟨g, hg, hfg⟩ := hf.extend_finite_dimension
-  rw [lipschitzPushforward_congr (hfg.mono (dsupport_simplexCurrent_subset _))]
   have hs := (isCompact_fullSimplex p).measurableSet
-  rw [lipschitzPushforward_simplexCurrent_top_eq_frameCurrent hg.lipschitzOnWith]
+  rw [lipschitzPushforward_simplexCurrent_top_eq_frameCurrent hf]
   refine isIntegerRectifiable_frameCurrent_of_sub_mem_span
     (EuclideanSpace.basisFun (Fin p) ℝ).orthonormal 0 (measurable_signedFiberCount hs)
       ((EuclideanSpace.euclideanHausdorffMeasure_eq_volume p).symm ▸
-        (hg.integrable_signedFiberCount hs (isCompact_fullSimplex p).measure_lt_top
-          ).locallyIntegrable.locallyIntegrableOn _) (fun x _ ↦ ?_)
+        (hf.integrable_signedFiberCount hs (isCompact_fullSimplex p).measure_lt_top
+          volume_fullSimplex_diff_interior).locallyIntegrable.locallyIntegrableOn _) (fun x _ ↦ ?_)
   rw [← OrthonormalBasis.coe_toBasis, Basis.span_eq]
   exact Submodule.mem_top
 
 /-- The pushforward of a zero-dimensional simplex along any map is the point current at the image
 of the unique parameter point. -/
+@[simp]
 theorem lipschitzPushforward_simplexCurrent_zero_eq_coordBoxCurrent {n : ℕ}
     {Ω' : Opens (EuclideanSpace ℝ (Fin n))}
     (u : EuclideanSpace ℝ (Fin 0) → EuclideanSpace ℝ (Fin n)) :

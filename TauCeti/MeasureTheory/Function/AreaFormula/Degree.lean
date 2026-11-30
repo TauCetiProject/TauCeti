@@ -29,7 +29,7 @@ values or by de Rham cohomology.
 
 The proof has two halves. The first is the signed area formula with multiplicity
 (`TauCeti.integral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul`), valid for any
-measurable map, any strongly measurable `g`, and integrable `det Df • g ∘ f`:
+map, any strongly measurable `g`, and integrable `det Df • g ∘ f`:
 
 `∫ det Df(x) • g (f x) dx = ∫ (N⁺(y) - N⁻(y)) • g(y) dy`,
 
@@ -108,8 +108,8 @@ theorem integral_det_fderiv_smul_comp_eq_degree_smul_integral (o : HomologicalOr
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with y hy x hx hJx
     exact hy ⟨x, hJx, hx⟩
   -- Over a regular value the signed fibre count is the degree.
-  rw [integral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul f.continuous.measurable hg
-      hint, ← Int.cast_smul_eq_zsmul ℝ, ← integral_smul]
+  rw [integral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul hg hint,
+    ← Int.cast_smul_eq_zsmul ℝ, ← integral_smul]
   refine integral_congr_ae (hsard.mono fun y hy ↦ ?_)
   simp [signedFiberCount_univ, o.degree_eq_ncard_sub_ncard hE hp (fun x _ ↦ (hd x).hasFDerivAt) hy]
 
@@ -202,12 +202,6 @@ theorem integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral
       · exact absurd (Or.inr ⟨hx.1, h⟩) hx.2
       · simp [h]
       · exact absurd (Or.inl ⟨hx.1, h⟩) hx.2
-  -- A measurable map agreeing with `φ` on `U`, to which the area formula applies.
-  set ψ : E → E := (U : Set E).piecewise φ fun _ ↦ 0
-  have hψm : Measurable ψ := hφd.continuousOn.measurable_piecewise continuousOn_const
-    hs.measurableSet
-  have hψφ : ∀ x ∈ (U : Set E), ψ =ᶠ[𝓝 x] φ := fun x hx ↦
-    Filter.eventually_of_mem (hs.mem_nhds hx) fun z hz ↦ piecewise_eq_of_mem _ _ _ hz
   -- By Sard's theorem almost every point is a regular value of `φ` on `U`, and the fibres over
   -- regular values are finite.
   have hsard : ∀ᵐ y, ∀ x ∈ (U : Set E), φ x = y → (fderiv ℝ φ x).det ≠ 0 := by
@@ -233,35 +227,19 @@ theorem integral_det_fderiv_smul_comp_eq_degree_comap_smul_integral
       ((finite_singleton y).subset (image_preimage_subset _ _)).isCompact)).image
         continuous_subtypeVal
   -- The area formula with multiplicity on an open subset of `U` where the Jacobian does not
-  -- vanish, applied to the measurable map `ψ`.
+  -- vanish.
   have harea : ∀ S : Set E, IsOpen S → S ⊆ U → (∀ x ∈ S, (fderiv ℝ φ x).det ≠ 0) →
       (∫ x in S, |(fderiv ℝ φ x).det| • g (φ x)) =
         ∫ y, ((S ∩ φ ⁻¹' {y}).ncard : ℝ) • g y ∧
       Integrable fun y ↦ ((S ∩ φ ⁻¹' {y}).ncard : ℝ) • g y := by
     intro S hSo hSU hSJ
-    have hψS : ∀ x ∈ S, fderiv ℝ ψ x = fderiv ℝ φ x ∧ ψ x = φ x := fun x hx ↦
-      ⟨(hψφ x (hSU hx)).fderiv_eq, (hψφ x (hSU hx)).eq_of_nhds⟩
-    have hfibS : ∀ y, S ∩ ψ ⁻¹' {y} = S ∩ φ ⁻¹' {y} := fun y ↦ by
-      ext x
-      exact and_congr_right fun hx ↦ by rw [mem_preimage, mem_preimage, (hψS x hx).2]
-    have hdS : ∀ x ∈ S, DifferentiableAt ℝ ψ x := fun x hx ↦
-      ((hd x (hSU hx)).congr_of_eventuallyEq (hψφ x (hSU hx))).differentiableAt
-    have hJS : ∀ x ∈ S, (fderiv ℝ ψ x).det ≠ 0 := fun x hx ↦ (hψS x hx).1 ▸ hSJ x hx
-    have hfinS : ∀ᵐ y, (S ∩ ψ ⁻¹' {y}).Finite := hfin.mono fun y hy ↦ by
-      rw [hfibS]
-      exact hy.subset (inter_subset_inter_left _ hSU)
-    have hcongr : EqOn (fun x ↦ |(fderiv ℝ ψ x).det| • g (ψ x))
-        (fun x ↦ |(fderiv ℝ φ x).det| • g (φ x)) S := fun x hx ↦ by
-      simp only [(hψS x hx).1, (hψS x hx).2]
-    have hintS : IntegrableOn (fun x ↦ |(fderiv ℝ ψ x).det| • g (ψ x)) S :=
-      ((hint' _ (continuous_abs.comp_continuousOn hJ)).mono_set hSU).congr_fun hcongr.symm
-        hSo.measurableSet
-    simp only [← hfibS]
-    exact ⟨(setIntegral_congr_fun hSo.measurableSet hcongr).symm.trans
-        (setIntegral_abs_det_fderiv_smul_comp_eq_integral_ncard_smul hSo.measurableSet hψm hdS
-          hJS hfinS hg.stronglyMeasurable),
-      integrable_ncard_smul_of_integrableOn_abs_det_fderiv_smul hSo.measurableSet hψm hdS hJS
-        hfinS hg.stronglyMeasurable hintS⟩
+    have hdS : ∀ x ∈ S, DifferentiableAt ℝ φ x := fun x hx ↦ (hd x (hSU hx)).differentiableAt
+    have hfinS : ∀ᵐ y, (S ∩ φ ⁻¹' {y}).Finite :=
+      hfin.mono fun y hy ↦ hy.subset (inter_subset_inter_left _ hSU)
+    exact ⟨setIntegral_abs_det_fderiv_smul_comp_eq_integral_ncard_smul hSo.measurableSet hdS hSJ
+        hfinS hg.stronglyMeasurable,
+      integrable_ncard_smul_of_integrableOn_abs_det_fderiv_smul hSo.measurableSet hdS hSJ hfinS
+        hg.stronglyMeasurable ((hint' _ (continuous_abs.comp_continuousOn hJ)).mono_set hSU)⟩
   obtain ⟨hPe, hPi⟩ := harea _ hP inter_subset_left fun x hx ↦ (hx.2 : 0 < (fderiv ℝ φ x).det).ne'
   obtain ⟨hNe, hNi⟩ := harea _ hN inter_subset_left fun x hx ↦ (hx.2 : (fderiv ℝ φ x).det < 0).ne
   rw [hsplit, hPe, hNe, ← integral_sub hPi hNi, ← Int.cast_smul_eq_zsmul ℝ, ← integral_smul]
