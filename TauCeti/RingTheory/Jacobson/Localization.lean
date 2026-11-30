@@ -28,7 +28,7 @@ strictly containing `q` contains `x`. Given a prime `p` of `R` with `x ∉ p` an
 a prime `q ⊇ p` maximal among those not containing `x * r` is of this kind. Indeed, the nonzero
 element `x * r` of the Noetherian domain `R ⧸ q` lies in all of its nonzero primes, so `R ⧸ q` has
 dimension at most one by `TauCeti.krullDimLE_one_of_mem_of_ne_bot`. Every prime strictly containing
-`q` is then maximal, and so contains `x`.
+`q` is then maximal by `Ideal.isMaximal_of_lt_of_krullDimLE_one`, and so contains `x`.
 
 ## Main results
 
@@ -52,23 +52,6 @@ open Ideal
 
 variable {R : Type*} [CommRing R]
 
-/-- The preimage in `R` of a nonzero ideal of `R ⧸ q` strictly contains `q`. -/
-private theorem lt_comap_mk {q : Ideal R} {P : Ideal (R ⧸ q)} (hP : P ≠ ⊥) :
-    q < P.comap (Ideal.Quotient.mk q) := by
-  simpa [← RingHom.ker_eq_comap_bot] using
-    (Ideal.orderEmbeddingOfSurjective _ Ideal.Quotient.mk_surjective).strictMono
-      (bot_lt_iff_ne_bot.mpr hP)
-
-/-- If `R ⧸ q` has dimension at most one, every prime strictly containing `q` is maximal. -/
-private theorem isMaximal_of_lt {q Q : Ideal R} [q.IsPrime] [Ring.KrullDimLE 1 (R ⧸ q)]
-    [Q.IsPrime] (h : q < Q) : Q.IsMaximal := by
-  have := Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective (Ideal.mk_ker.trans_le h.le)
-  have := (Q.map (Ideal.Quotient.mk q)).isMaximal_of_isPrime_of_ne_bot
-    (by simpa [Ideal.map_eq_bot_iff_le_ker] using h.not_ge)
-  simpa [Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, h.le] using
-    Ideal.comap_isMaximal_of_surjective _ Ideal.Quotient.mk_surjective
-      (K := Q.map (Ideal.Quotient.mk q))
-
 variable [IsNoetherianRing R] {x : R}
 
 /-- Let `x` lie in the Jacobson radical of a Noetherian ring `R`, and let `p` be a prime not
@@ -89,9 +72,10 @@ private theorem exists_le_isPrime_forall_lt_mem (hx : x ∈ Ring.jacobson R) {p 
     refine krullDimLE_one_of_mem_of_ne_bot (f := Ideal.Quotient.mk q (x * r))
       (by rwa [Ne, Ideal.Quotient.eq_zero_iff_mem]) fun P hP hP0 ↦ ?_
     by_contra h
-    exact hqmax _ ⟨hP.comap _, hpq.trans (lt_comap_mk hP0).le, h⟩ (lt_comap_mk hP0)
+    have hlt := lt_comap_mk_of_ne_bot hP0
+    exact hqmax _ ⟨hP.comap _, hpq.trans hlt.le, h⟩ hlt
   -- Hence `Q` is maximal, and it contains the Jacobson radical.
-  have := isMaximal_of_lt hqQ
+  have := isMaximal_of_lt_of_krullDimLE_one hqQ
   exact Ring.jacobson_le_of_isMaximal Q hx
 
 /-- The localization of a Noetherian ring `R` at an element `x` of its Jacobson radical is a
