@@ -32,6 +32,8 @@ quotient of the group.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_comap`: the Lie algebra of `f⁻¹(K')` is `df⁻¹(Lie(K'))`.
 * `TauCeti.Lie.lieSubalgebraOfSubgroupComapEquiv`: for bijective `df`, the restriction of `df` as
   a linear isomorphism from the Lie algebra of `f⁻¹(K')` onto that of `K'`.
+* `TauCeti.Lie.lieExp_lieSubalgebraOfSubgroupComapEquiv`: this isomorphism intertwines the
+  exponentials through `f`, `exp(df X) = f(exp X)`.
 
 ## References
 
@@ -79,17 +81,12 @@ def lieSubalgebraOfSubgroupComapEquiv (f : ContMDiffMonoidMorphism I I' ∞ G G'
     (hf : Function.Bijective (lieMap f)) {K' : Subgroup G'} (hK' : IsClosed (K' : Set G')) :
     (lieSubalgebraOfSubgroup (I := I) (K'.comap f.toMonoidHom)).toSubmodule ≃ₗ[ℝ]
       (lieSubalgebraOfSubgroup (I := I') K').toSubmodule :=
-  LinearEquiv.ofBijective
-    ((lieMap f : LeftInvariantDerivation I G →ₗ[ℝ] LeftInvariantDerivation I' G').restrict
-      fun X hX ↦ by
-        rw [LieSubalgebra.mem_toSubmodule, lieSubalgebraOfSubgroup_comap f hK'] at hX
-        exact hX)
-    ⟨fun X Y hXY ↦ Subtype.ext (hf.1 (congrArg Subtype.val hXY)), fun Y ↦ by
-      obtain ⟨X, hX⟩ := hf.2 Y
-      refine ⟨⟨X, ?_⟩, Subtype.ext hX⟩
-      rw [LieSubalgebra.mem_toSubmodule, lieSubalgebraOfSubgroup_comap f hK',
-        LieSubalgebra.mem_comap, hX]
-      exact Y.property⟩
+  ((LieEquiv.ofBijective (lieMap f) hf).ofSubalgebras _ _ <| by
+    ext Y
+    rw [lieSubalgebraOfSubgroup_comap f hK', LieSubalgebra.mem_map]
+    refine ⟨fun ⟨_, hX, hXY⟩ ↦ hXY ▸ hX, fun hY ↦ ?_⟩
+    obtain ⟨X, rfl⟩ := hf.2 Y
+    exact ⟨X, hY, rfl⟩).toLinearEquiv
 
 /-- `lieSubalgebraOfSubgroupComapEquiv f hf hK'` acts as the Lie map of `f`. -/
 @[simp]
@@ -108,8 +105,16 @@ theorem coe_lieSubalgebraOfSubgroupComapEquiv_symm_apply (f : ContMDiffMonoidMor
     (Y : (lieSubalgebraOfSubgroup (I := I') K').toSubmodule) :
     ((lieSubalgebraOfSubgroupComapEquiv f hf hK').symm Y : LeftInvariantDerivation I G) =
       (LieEquiv.ofBijective (lieMap f) hf).symm Y :=
-  ((LieEquiv.ofBijective (lieMap f) hf).symm_apply_apply _).symm.trans <|
-    congrArg (LieEquiv.ofBijective (lieMap f) hf).symm <|
-      congrArg Subtype.val ((lieSubalgebraOfSubgroupComapEquiv f hf hK').apply_symm_apply Y)
+  (rfl)
+
+/-- The isomorphism `lieSubalgebraOfSubgroupComapEquiv f hf hK'` intertwines the exponentials of
+`f⁻¹(K')` and `K'` through `f`: `exp(e X) = f(exp X)`. -/
+theorem lieExp_lieSubalgebraOfSubgroupComapEquiv (f : ContMDiffMonoidMorphism I I' ∞ G G')
+    (hf : Function.Bijective (lieMap f)) {K' : Subgroup G'} (hK' : IsClosed (K' : Set G'))
+    (X : (lieSubalgebraOfSubgroup (I := I) (K'.comap f.toMonoidHom)).toSubmodule) :
+    lieExp (I := I')
+        (lieSubalgebraOfSubgroupComapEquiv f hf hK' X : LeftInvariantDerivation I' G') =
+      f (lieExp (I := I) (X : LeftInvariantDerivation I G)) := by
+  rw [coe_lieSubalgebraOfSubgroupComapEquiv_apply, map_lieExp]
 
 end TauCeti.Lie

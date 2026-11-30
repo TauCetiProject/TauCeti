@@ -88,16 +88,6 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 
 namespace TauCeti.Lie
 
-/-- The isomorphism `e : 𝔱 ≃ 𝔱'` induced by `f` intertwines the exponentials of `T = f⁻¹(T')`
-and `T'` through `f`: `exp(e X) = f(exp X)`. -/
-theorem lieExp_lieSubalgebraOfSubgroupComapEquiv (hf : Function.Bijective (lieMap f))
-    (hT' : IsClosed (T' : Set G'))
-    (X : (lieSubalgebraOfSubgroup (I := I) (T'.comap f.toMonoidHom)).toSubmodule) :
-    lieExp (I := I')
-        (lieSubalgebraOfSubgroupComapEquiv f hf hT' X : LeftInvariantDerivation I' G') =
-      f (lieExp (I := I) (X : LeftInvariantDerivation I G)) := by
-  rw [coe_lieSubalgebraOfSubgroupComapEquiv_apply, map_lieExp]
-
 /-- **Coroots along a homomorphism with bijective differential.** Let `B'(df X, df Y) = B(X, Y)`,
 let `α` be a functional on the Lie algebra `𝔱` of `f⁻¹(T')`, and let `e : 𝔱 ≃ 𝔱'` be the
 restriction of `df`. Then `e c` satisfies the coroot conditions for `α ∘ e⁻¹` and `B'`, value `2`
