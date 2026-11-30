@@ -55,9 +55,10 @@ proved over the new base ring rather than transported.
 * `TauCeti.rootPairingBaseChangeEquiv_weightEquiv`,
   `TauCeti.rootPairingBaseChangeEquiv_coweightEquiv_symm`,
   `TauCeti.rootPairingBaseChangeEquiv_indexEquiv`,
-  `TauCeti.rootPairingBaseChangeEquiv_weightEquiv_one_tmul`, and
-  `TauCeti.rootPairingBaseChangeEquiv_coweightEquiv_symm_one_tmul`: formulas for the weight,
-  forward coweight, and index maps of `rootPairingBaseChangeEquiv`.
+  `TauCeti.rootPairingBaseChangeEquiv_weightEquiv_one_tmul`,
+  `TauCeti.rootPairingBaseChangeEquiv_coweightEquiv_symm_one_tmul`, and
+  `TauCeti.rootPairingBaseChangeEquiv_coweightMap_piAlgebraMap`: formulas for the weight,
+  forward and contravariant coweight, and index maps of `rootPairingBaseChangeEquiv`.
 * `TauCeti.map_baseChange_rootPairingBaseChangeEquiv`: `rootPairingBaseChangeEquiv` transports
   `b.baseChange S` to `rootPairingBaseChangeBase S P hP b`.
 * `TauCeti.isCrystallographic_rootPairingBaseChange`: base change preserves being crystallographic.
@@ -269,6 +270,13 @@ theorem rootPairingBaseChangeEquiv_coweightEquiv_symm_one_tmul (y : κ → R) :
   classical
   rw [rootPairingBaseChangeEquiv_coweightEquiv_symm]
   exact TensorProduct.piScalarRight_one_tmul R S κ y
+
+/-- The contravariant coweight map of `rootPairingBaseChangeEquiv` sends `Pi.algebraMap κ R S y`
+to `1 ⊗ₜ[R] y`. -/
+@[simp] theorem rootPairingBaseChangeEquiv_coweightMap_piAlgebraMap (y : κ → R) :
+    (rootPairingBaseChangeEquiv S P hP).coweightMap (Pi.algebraMap κ R S y) = 1 ⊗ₜ[R] y := by
+  classical
+  exact TensorProduct.piScalarRight_symm_algebraMap_comp (R := R) (S := S) y
 
 end Equiv
 

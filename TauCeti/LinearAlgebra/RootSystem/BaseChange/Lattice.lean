@@ -385,6 +385,12 @@ noncomputable def baseChangeEquiv : (hXY.restrict.baseChange S).Equiv P where
     (hXY.baseChangeEquiv hX hY).coweightEquiv.symm = hY.equiv :=
   LinearEquiv.symm_symm hY.equiv ▸ congrArg LinearEquiv.symm (LinearEquiv.toLinearMap_injective rfl)
 
+/-- Evaluating the contravariant coweight map of `hXY.baseChangeEquiv hX hY` on an included
+coweight lattice element `(y : N)` gives `1 ⊗ₜ[R] y`. -/
+@[simp] theorem baseChangeEquiv_coweightMap_coe (y : Y₀) :
+    (hXY.baseChangeEquiv hX hY).coweightMap (y : N) = 1 ⊗ₜ[R] y :=
+  hY.equiv_symm_apply y
+
 /-- `hXY.baseChangeEquiv hX hY` acts as the identity on root indices. -/
 @[simp] theorem baseChangeEquiv_indexEquiv :
     (hXY.baseChangeEquiv hX hY).indexEquiv = _root_.Equiv.refl ι := (rfl)
@@ -697,6 +703,12 @@ noncomputable def unitTmulRootPairingEquiv :
     (D.unitTmulRootPairingEquiv S).coweightEquiv.symm = TensorProduct.unitTmulEquiv R S Y :=
   LinearEquiv.symm_symm (TensorProduct.unitTmulEquiv R S Y) ▸
     congrArg LinearEquiv.symm (LinearEquiv.toLinearMap_injective rfl)
+
+/-- The contravariant coweight map of `D.unitTmulRootPairingEquiv S` recovers `y` from
+`TensorProduct.unitTmulEquiv R S Y y`. -/
+@[simp] theorem unitTmulRootPairingEquiv_coweightMap_unitTmulEquiv (y : Y) :
+    (D.unitTmulRootPairingEquiv S).coweightMap (TensorProduct.unitTmulEquiv R S Y y) = y :=
+  (TensorProduct.unitTmulEquiv R S Y).symm_apply_apply y
 
 /-- `D.unitTmulRootPairingEquiv S` acts as the identity on root indices. -/
 @[simp] theorem unitTmulRootPairingEquiv_indexEquiv :
