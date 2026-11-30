@@ -674,8 +674,8 @@ end Localization
 namespace IsLocalization.Away
 
 /-- In a localization `D` of `B` away from `t` with `algebraMap B D t = τ : Dˣ`, every element
-`x : D` becomes integral over `B` (i.e. lies in the range of `algebraMap B D`) after multiplying by
-`τ ^ j` for all sufficiently large `j : ℤ`. -/
+`x : D` lies in the image of `B` (`IsLocalization.IsInteger B`) after multiplying by `τ ^ j` for
+all sufficiently large `j : ℤ`. -/
 theorem eventually_zpow_mul_isInteger {B D : Type*} [CommRing B] [CommRing D] [Algebra B D]
     (t : B) [IsLocalization.Away t D] (τ : Dˣ) (hτ : algebraMap B D t = τ) (x : D) :
     ∀ᶠ j : ℤ in Filter.atTop, IsLocalization.IsInteger B (((τ ^ j : Dˣ) : D) * x) := by

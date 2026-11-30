@@ -5,18 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-public import Mathlib.Topology.LocallyConstant.Algebra
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.Idempotents.Module
-public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.Topology.LocallyConstant.Fiber
-import TauCeti.RingTheory.Idempotents.Combination
 import TauCeti.RingTheory.Idempotents.Prime
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -56,10 +52,17 @@ pointwise in residue fields.
   `M = ⨁ₐ eₐ • M` of an arbitrary `R`-module.
 * `PrimeSpectrum.projective_smul_top_fiberIdempotent`: each piece `eₐ • M` of a projective module
   is projective.
-* `PrimeSpectrum.algebraMap_residueField_sum_mul_fiberIdempotent`: evaluating a fibre-idempotent
-  combination in the residue field at `p` recovers the `v p`-th coefficient.
+* `PrimeSpectrum.algebraMap_residueField_fiberIdempotent`: evaluating a fibre idempotent in the
+  residue field at `p` yields `1` on the matching fibre and `0` elsewhere.
 * `PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one`: any `ℓ`-th root of unity in an
   `R`-algebra agrees locally constantly on `Spec` with powers of a cyclotomic root `ζ`.
+
+## Provenance
+
+`PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one` is adapted from the locally
+constant root-of-unity exponent step in `New.Variety.exists_eq_locConstSpec_map_sub_map` in
+`src/Lib/Cohomology/ProperBaseChange/LineCharts.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -243,115 +246,5 @@ instance projective_smul_top_fiberIdempotent {M : Type*} [AddCommMonoid M] [Modu
     [Module.Projective R M] {a : α} :
     Module.Projective R ↥(fiberIdempotent hf a • (⊤ : Submodule R M)) :=
   (isIdempotentElem_fiberIdempotent hf a).projective_smul_top
-
-/-- If `mk J x - algebraMap A (R' ⧸ J) ζ ^ m` lies in `p.comap (quotientMap J K)`, then the
-residue-field image of `algebraMap R' (D ⧸ K) x` at `p` equals the `m`-th power of the image of
-`ζ`. -/
-private theorem algebraMap_residueField_eq_pow_of_sub_mem {A R' D : Type*} [CommRing A]
-    [CommRing R'] [CommRing D] [Algebra A R'] [Algebra A D] [Algebra R' D] [IsScalarTower A R' D]
-    {J : Ideal R'} {K : Ideal D} (hJK : J ≤ K.comap (algebraMap R' D))
-    {ζ : A} {x : R'} {m : ℕ} {p : PrimeSpectrum (D ⧸ K)}
-    (hmem : Ideal.Quotient.mk J x - algebraMap A (R' ⧸ J) ζ ^ m ∈
-      (p.comap (J.quotientMap K (algebraMap R' D) hJK)).asIdeal) :
-    algebraMap (D ⧸ K) p.asIdeal.ResidueField (algebraMap R' (D ⧸ K) x) =
-      algebraMap (D ⧸ K) p.asIdeal.ResidueField (algebraMap A (D ⧸ K) ζ) ^ m := by
-  have h0 := p.asIdeal.algebraMap_residueField_eq_zero.mpr hmem
-  rw [map_sub, map_pow, map_sub, map_pow, sub_eq_zero] at h0
-  rw [Ideal.quotientMap_mk, IsScalarTower.algebraMap_apply A R' (R' ⧸ J),
-    Ideal.Quotient.algebraMap_eq, Ideal.quotientMap_mk, ← IsScalarTower.algebraMap_apply A R' D]
-    at h0
-  simpa only [← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply] using h0
-
-/-- **Kummer surjectivity from multiplicative factorization**: if `A`, `B`, `C` are absolutely
-integrally closed, `D` is a domain over them, `ℓ ≠ 0` is invertible in `A`, and every `ℓ`-th root
-of unity in `D / K` lifts to an `ℓ`-th power product of `1`-congruent elements from `B` and `C`,
-then every locally constant `ZMod ℓ`-valued function on `Spec (D / K)` is a difference of pullbacks
-from `Spec (B / J)` and `Spec (C / L)`. -/
-theorem exists_locallyConstant_eq_sub_of_pow_eq_mul {A B C D : Type*} [CommRing A] [CommRing B]
-    [CommRing C] [CommRing D] [Algebra A B] [Algebra A C] [Algebra A D] [Algebra B D] [Algebra C D]
-    [IsScalarTower A B D] [IsScalarTower A C D] [IsDomain D] {ℓ : ℕ} [NeZero ℓ]
-    (hℓ : IsUnit (ℓ : A)) [TauCeti.IsAbsolutelyIntegrallyClosed A]
-    [TauCeti.IsAbsolutelyIntegrallyClosed B] [TauCeti.IsAbsolutelyIntegrallyClosed C]
-    {J : Ideal B} {L : Ideal C} {K : Ideal D}
-    (hJK : J ≤ K.comap (algebraMap B D)) (hLK : L ≤ K.comap (algebraMap C D))
-    (h_factor : ∀ w : D ⧸ K, w ^ ℓ = 1 → ∃ (a : B) (b : C) (W : D),
-      W ^ ℓ = algebraMap B D a * algebraMap C D b ∧
-        Ideal.Quotient.mk J a = 1 ∧ Ideal.Quotient.mk L b = 1 ∧ w = Ideal.Quotient.mk K W)
-    (v : LocallyConstant (PrimeSpectrum (D ⧸ K)) (ZMod ℓ)) :
-    ∃ (a : LocallyConstant (PrimeSpectrum (B ⧸ J)) (ZMod ℓ))
-      (b : LocallyConstant (PrimeSpectrum (C ⧸ L)) (ZMod ℓ)),
-      v = a.comap ⟨PrimeSpectrum.comap (J.quotientMap K (algebraMap B D) hJK),
-          PrimeSpectrum.continuous_comap _⟩ -
-        b.comap ⟨PrimeSpectrum.comap (L.quotientMap K (algebraMap C D) hLK),
-          PrimeSpectrum.continuous_comap _⟩ := by
-  -- Phase 1: choose a root `ζ ∈ A` of `Φ_ℓ` and build `z = ∑ ζ^c · e_c` with `z^ℓ = 1`.
-  have : Nontrivial A := (algebraMap A D).domain_nontrivial
-  obtain ⟨ζ, hζ⟩ : ∃ x : A, (Polynomial.cyclotomic ℓ A).IsRoot x :=
-    TauCeti.IsAbsolutelyIntegrallyClosed.exists_root _ (Polynomial.cyclotomic.monic ℓ A)
-      (by simp [NeZero.pos, Polynomial.natDegree_cyclotomic])
-  have : NeZero (ℓ : D) := ⟨by simpa using (hℓ.map (algebraMap A D)).ne_zero⟩
-  have hζD : IsPrimitiveRoot (algebraMap A D ζ) ℓ :=
-    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hζ (algebraMap A D)
-  have hζ_pow : algebraMap A (D ⧸ K) ζ ^ ℓ = 1 := by
-    rw [IsScalarTower.algebraMap_apply A D (D ⧸ K), ← map_pow, hζD.pow_eq_one, map_one]
-  let z : D ⧸ K := ∑ c : ZMod ℓ,
-    algebraMap A (D ⧸ K) ζ ^ c.val * fiberIdempotent v.isLocallyConstant c
-  have h_root : z ^ ℓ = 1 := by
-    have h_orth := completeOrthogonalIdempotents_fiberIdempotent v.isLocallyConstant
-      (s := Finset.univ) (by simp)
-    have hterm (c : ZMod ℓ) : (algebraMap A (D ⧸ K) ζ ^ c.val) ^ ℓ = 1 := by
-      rw [← pow_mul, mul_comm c.val ℓ, pow_mul, hζ_pow, one_pow]
-    have hpow := h_orth.sum_mul_pow
-      (fun c : (Finset.univ : Finset (ZMod ℓ)) ↦ algebraMap A (D ⧸ K) ζ ^ c.val.val) ℓ
-    simpa [z, hterm] using hpow.trans (by simpa [hterm] using h_orth.complete)
-  -- Phase 2: lift `z` to `W^ℓ = a · b`, extract `ℓ`-th roots in `B` and `C`, and adjust by `ζ^i`.
-  obtain ⟨a, b, W, hW, ha_one, hb_one, h_lift⟩ := h_factor z h_root
-  obtain ⟨x, rfl⟩ := TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a (NeZero.pos ℓ)
-  obtain ⟨y, rfl⟩ := TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq b (NeZero.pos ℓ)
-  obtain ⟨i, -, rfl⟩ : ∃ i < ℓ,
-      algebraMap A D ζ ^ i * (algebraMap B D x * algebraMap C D y) = W := by
-    have hmem : W ∈ Polynomial.nthRoots ℓ ((algebraMap B D x * algebraMap C D y) ^ ℓ) := by
-      rw [Polynomial.mem_nthRoots (NeZero.pos ℓ)]
-      simpa [mul_pow, map_pow] using hW
-    rw [hζD.nthRoots_eq (a := (algebraMap B D x * algebraMap C D y) ^ ℓ)
-      (α := algebraMap B D x * algebraMap C D y) rfl] at hmem
-    simpa only [Multiset.mem_map, Multiset.mem_range] using hmem
-  -- Phase 3: choose locally constant exponents `ex`, `ey` on `Spec (B / J)` and `Spec (C / L)`.
-  obtain ⟨ex, -, hex⟩ := exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
-    (y := Ideal.Quotient.mk J x) (by rwa [← map_pow])
-  obtain ⟨ey, -, hey⟩ := exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
-    (y := Ideal.Quotient.mk L y) (by rwa [← map_pow])
-  -- Phase 4: compare exponents mod `ℓ` in the residue field at each prime `p ∈ Spec (D / K)`.
-  refine ⟨ex.map fun m : ℕ ↦ (i : ZMod ℓ) + m, -ey.map fun m : ℕ ↦ (m : ZMod ℓ),
-    LocallyConstant.ext fun p ↦ ?_⟩
-  let ρ : D ⧸ K →+* p.asIdeal.ResidueField := algebraMap (D ⧸ K) p.asIdeal.ResidueField
-  let η : p.asIdeal.ResidueField := ρ (algebraMap A (D ⧸ K) ζ)
-  let pB := p.comap (J.quotientMap K (algebraMap B D) hJK)
-  let pC := p.comap (L.quotientMap K (algebraMap C D) hLK)
-  have : NeZero (ℓ : p.asIdeal.ResidueField) :=
-    ⟨by simpa using (hℓ.map (ρ.comp (algebraMap A (D ⧸ K)))).ne_zero⟩
-  have hη : IsPrimitiveRoot η ℓ :=
-    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hζ (ρ.comp (algebraMap A (D ⧸ K)))
-  have hx : ρ (algebraMap B (D ⧸ K) x) = η ^ ex pB :=
-    algebraMap_residueField_eq_pow_of_sub_mem hJK (hex pB)
-  have hy : ρ (algebraMap C (D ⧸ K) y) = η ^ ey pC :=
-    algebraMap_residueField_eq_pow_of_sub_mem hLK (hey pC)
-  have h_pow : η ^ (i + ex pB + ey pC) = η ^ (v p).val := by
-    have hW_eq : ρ (Ideal.Quotient.mk K
-        (algebraMap A D ζ ^ i * (algebraMap B D x * algebraMap C D y))) = ρ z := by rw [← h_lift]
-    have hρz : ρ z = η ^ (v p).val := by
-      classical
-      simp [z, ρ, η, map_sum, map_mul]
-    rw [hρz] at hW_eq
-    simp only [map_mul, map_pow, ← Ideal.Quotient.algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply] at hW_eq
-    rwa [hx, hy, ← mul_assoc, ← pow_add, ← pow_add] at hW_eq
-  have hmod : i + ex pB + ey pC ≡ (v p).val [MOD ℓ] := by
-    have h1 := (hη.isOfFinOrder NeZero.out).pow_eq_pow_iff_modEq.mp h_pow
-    rwa [← hη.eq_orderOf] at h1
-  have h_sum : (i : ZMod ℓ) + ex pB + ey pC = v p := by
-    simpa [Nat.cast_add, ZMod.natCast_zmod_val] using (ZMod.natCast_eq_natCast_iff _ _ ℓ).mpr hmod
-  simpa [LocallyConstant.sub_apply, LocallyConstant.coe_comap, LocallyConstant.neg_apply,
-    LocallyConstant.map_apply, pB, pC, sub_neg_eq_add] using h_sum.symm
 
 end PrimeSpectrum

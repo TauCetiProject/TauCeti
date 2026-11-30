@@ -27,6 +27,13 @@ whose coefficients all lie in `IsLocalRing.maximalIdeal A` admits a solution `x 
 (`TauCeti.HenselianLocalRing.exists_aeval_eq`), obtained by applying étale section lifting
 (`TauCeti.HenselianLocalRing.comp_bijective`) to the Jacobian localization of the quotient
 `MvPolynomial ι A ⧸ (X i - p i)`.
+
+## Provenance
+
+`TauCeti.HenselianLocalRing.exists_aeval_eq` is adapted from the multivariate Hensel lifting lemma
+used in `src/Lib/Cohomology/ProperBaseChange/LineCharts.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), proved here via
+TauCeti's étale section lifting `TauCeti.HenselianLocalRing.comp_bijective`.
 -/
 
 public section

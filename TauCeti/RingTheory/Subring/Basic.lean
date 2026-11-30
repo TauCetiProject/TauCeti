@@ -81,11 +81,8 @@ theorem exists_notMem_and_inv_notMem_of_not_isUnit {K : Type*} [Field K] {S : Su
     h10 (by simp [show (b : K) = 1 from inv_eq_one.mp (sub_eq_zero.mp h).symm])
   refine ⟨1 - (b : K)⁻¹, fun hmem ↦ hb ?_, fun hmem ↦ h1 ?_, hb'⟩
   · exact (Submonoid.isUnit_iff_of_ne_zero hb0).mpr (by simpa using S.sub_mem S.one_mem hmem)
-  · have hinv : (1 - (b : K))⁻¹ = 1 - (1 - (b : K)⁻¹)⁻¹ := by
-      have h := TauCeti.one_sub_div_eq_inv_one_sub_inv_one_sub_div ht one_ne_zero
-        (fun h ↦ hb0 (inv_eq_zero.mp (sub_eq_self.mp h)))
-      rw [div_one, one_div, ← eq_inv_of_mul_eq_one_left hb'] at h
-      exact h.symm
+  · have hinv : (1 - (b : K))⁻¹ = 1 - (1 - (b : K)⁻¹)⁻¹ :=
+      (eq_inv_of_mul_eq_one_right (TauCeti.one_sub_mul_one_sub_inv_eq_one ht hb')).symm
     exact (Submonoid.isUnit_iff_of_ne_zero h10).mpr
       (by push_cast; rw [hinv]; exact S.sub_mem S.one_mem hmem)
 

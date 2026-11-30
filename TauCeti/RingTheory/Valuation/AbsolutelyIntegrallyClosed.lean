@@ -11,10 +11,7 @@ public import Mathlib.SetTheory.Cardinal.Basic
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
-import Mathlib.Tactic.ComputeDegree
-import Mathlib.Tactic.LinearCombination
 import TauCeti.FieldTheory.IsAlgClosed.Cardinal
-import TauCeti.RingTheory.Subring.Basic
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 
 /-!
@@ -46,11 +43,6 @@ integrally closed.
 
 * `ValuationSubring.isAbsolutelyIntegrallyClosed`: a valuation subring of an algebraically closed
   field is absolutely integrally closed.
-* `TauCeti.IsAbsolutelyIntegrallyClosed.exists_notMem_and_inv_notMem`: splitting dichotomy for a
-  non-valuation absolutely integrally closed subring `S ⊆ K` and an ideal `I` of `S` (adapted from
-  `New.Variety.IsAbsIntegrallyClosed.exists_notMem_and_inv_notMem` in
-  `src/Lib/Cohomology/ProperBaseChange/SubringSplitting.lean` of `grh-lean`,
-  https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 * `TauCeti.exists_injective_isLocalHom_isAbsolutelyIntegrallyClosed`: every local domain has an
   injective local homomorphism to an absolutely integrally closed valuation domain.
 * `TauCeti.exists_subset_valuationRing_subring_cardinalMk_le`: a small absolutely integrally closed
@@ -117,50 +109,6 @@ theorem exists_subset_valuationRing_subring_cardinalMk_le (V : Type*) [CommRing 
         exact mk_preimage_of_injective _ _ (IsFractionRing.injective V K)
     _ ≤ max #(algebraMap V K '' s) ℵ₀ := hcard
     _ ≤ max #s ℵ₀ := max_le_max_right ℵ₀ mk_image_le
-
-/-- **Splitting dichotomy for non-valuation absolutely integrally closed subrings.** Let `S` be an
-absolutely integrally closed subring of `K` that is not a valuation ring of `K`, and let `I` be an
-ideal of `S`. Then there is `t ∈ K` with `t ∉ S` and `t⁻¹ ∉ S` such that either `b * (1 - t) = 1`
-for some `b : S` satisfying `b * (b - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1`, or `S` is a
-local ring. -/
-theorem IsAbsolutelyIntegrallyClosed.exists_notMem_and_inv_notMem {K : Type*} [Field K]
-    {S : Subring K} [hS : IsAbsolutelyIntegrallyClosed S] (I : Ideal S)
-    (hnot : ¬∀ x : K, x ∈ S ∨ x⁻¹ ∈ S) :
-    ∃ t : K, t ∉ S ∧ t⁻¹ ∉ S ∧
-      ((∃ b : S, (b : K) * (1 - t) = 1 ∧
-          (b * (b - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1)) ∨
-        IsLocalRing S) := by
-  by_contra hnone
-  -- Any `b : S` satisfying the side condition must have `b` or `1 - b` a unit.
-  have hunit : ∀ b : S, (b * (b - 1) ∈ I ∨ ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1) →
-      IsUnit b ∨ IsUnit (1 - b) := fun b hb ↦ by
-    by_contra h
-    push Not at h
-    obtain ⟨t, ht, ht_inv, hmul⟩ := Subring.exists_notMem_and_inv_notMem_of_not_isUnit b h.1 h.2
-    exact hnone ⟨t, ht, ht_inv, Or.inl ⟨b, hmul, hb⟩⟩
-  -- Solving `ρ * (ρ - 1) = r` for `r ∈ I` inside the AIC ring `S` yields `ε + r * ε ^ 2 = 1`.
-  have hsolve : ∀ r ∈ I, ∃ ε : S, ε + r * ε ^ 2 = 1 := fun r hr ↦ by
-    nontriviality S
-    let p : Polynomial S := Polynomial.X ^ 2 - Polynomial.X - Polynomial.C r
-    have hp_monic : p.Monic := by dsimp only [p]; monicity!
-    have hp_deg : 0 < p.natDegree := by
-      have : p.natDegree = 2 := by dsimp only [p]; compute_degree!
-      omega
-    obtain ⟨ρ, hρ⟩ := hS.exists_root p hp_monic hp_deg
-    have hprod : ρ * (ρ - 1) = r := by
-      have h0 : ρ ^ 2 - ρ - r = 0 := by simpa [p, Polynomial.IsRoot] using hρ
-      linear_combination h0
-    obtain hu | hu := hunit ρ (Or.inl (by rwa [hprod]))
-    · obtain ⟨ε, hε⟩ := hu.exists_right_inv
-      exact ⟨ε, by linear_combination (ρ * ε - ε + 1) * hε - ε ^ 2 * hprod⟩
-    · obtain ⟨ε, hε⟩ := hu.exists_right_inv
-      exact ⟨ε, by linear_combination (1 - ρ * ε) * hε - ε ^ 2 * hprod⟩
-  -- With `hsolve` holding, `S` is local, so any `t ∉ S` with `t⁻¹ ∉ S` witnesses the second branch.
-  have hlocal : IsLocalRing S :=
-    IsLocalRing.of_isUnit_or_isUnit_one_sub_self fun a ↦ hunit a (Or.inr hsolve)
-  push Not at hnot
-  obtain ⟨t, ht, ht_inv⟩ := hnot
-  exact hnone ⟨t, ht, ht_inv, Or.inr hlocal⟩
 
 end TauCeti
 

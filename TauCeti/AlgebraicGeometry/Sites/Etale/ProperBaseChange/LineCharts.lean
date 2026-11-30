@@ -13,18 +13,24 @@ public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Eval
+import Mathlib.Algebra.Order.Group.Abs
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
+import Mathlib.Data.Int.Interval
+import Mathlib.Order.Filter.AtTopBot.Finset
 import Mathlib.RingTheory.Adjoin.FG
 import Mathlib.RingTheory.Ideal.Prod
+import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.MvPolynomial.Eval
-import TauCeti.LinearAlgebra.Span.PowSup
+import TauCeti.RingTheory.Adjoin.Span
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Henselian.Lifting
 import TauCeti.RingTheory.Idempotents.Combination
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.Spectrum.Prime.Idempotent
 import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
 
@@ -41,8 +47,8 @@ exactness of locally constant `ZMod ℓ`-valued functions on spectra modulo `I`:
   `D` is integral over `A[t, s]` with `t * s = 1`, and `I` satisfies the extension-divisibility
   property, compatible clopens of `Spec (B / J)` and `Spec (C / L)` descend to a basic open of a
   single element of `A`.
-* `TauCeti.exists_eq_locallyConstant_sub_of_lineChart`: when `A`, `D` are domains, `A`, `B`, `C`
-  are absolutely integrally closed, `ℓ` is a prime invertible in `A`, `I` satisfies the
+* `TauCeti.exists_locallyConstant_eq_sub_of_lineChart`: when `D` is a domain, `A`, `B`, `C`
+  are absolutely integrally closed, `ℓ ≠ 0` is invertible in `A`, `I` satisfies the
   extension-divisibility property, and either `A` is local or some `a : A` satisfies
   `a * (1 - t) = 1` in `B`, `(a - 1) * (s - 1) = 1` in `C`, `B = A[1/a]`, and either
   `a * (a - 1) ∈ I` or every `r ∈ I` admits `ε` with `ε + r * ε ^ 2 = 1`, every locally constant
@@ -74,6 +80,123 @@ variable {A B C D : Type u} [CommRing A] [CommRing B] [CommRing C] [CommRing D]
   [IsScalarTower A B D] [IsScalarTower A C D] (I : Ideal A) (t : B) (s : C)
   [IsLocalization.Away t D] [IsLocalization.Away s D]
 
+private theorem exists_pow_le_of_mul_le {S R : Type*} [CommRing S] [CommRing R] [Algebra S R]
+    (M : ℤ → ℤ → Submodule S R) (k : ℤ) (h_one : (1 : R) ∈ M (-k) k)
+    (h_mul : ∀ a b c d : ℤ, M a b * M c d ≤ M (a + c + -k) (b + d + k)) (n : ℕ) :
+    ∃ i j : ℤ, M (-k) k ^ n ≤ M i j := by
+  induction n with
+  | zero => exact ⟨-k, k, Submodule.one_le.mpr h_one⟩
+  | succ n ih =>
+    obtain ⟨i, j, h_le⟩ := ih
+    exact ⟨i + -k + -k, j + k + k, by
+      calc M (-k) k ^ (n + 1) = M (-k) k ^ n * M (-k) k := pow_succ _ n
+        _ ≤ M i j * M (-k) k := mul_le_mul_left h_le _
+        _ ≤ M (i + -k + -k) (j + k + k) := h_mul i j (-k) k⟩
+
+private theorem exists_pow_smul_mem_range_of_pow_succ_smul_mem_range {A M D : Type*} [CommRing A]
+    [AddCommMonoid M] [Module A M] [AddCommGroup D] [Module A D] (R : Subring A)
+    (F : Submodule R D) [IsNoetherian R F] (φ : M →ₗ[A] D) (ϖ : A) :
+    ∃ k : ℕ, ∀ z : F, ϖ ^ (k + 1) • z.val ∈ (LinearMap.range φ).restrictScalars R →
+      ϖ ^ k • z.val ∈ (LinearMap.range φ).restrictScalars R := by
+  let chain (m : ℕ) : Submodule R F :=
+    ((LinearMap.range φ).restrictScalars R).comap (ϖ ^ m • F.subtype)
+  obtain ⟨k, h_not_lt⟩ : ∃ k : ℕ, ¬chain (k + 1) > chain k := WellFounded.not_rel_apply_succ chain
+  have h_mono : chain k ≤ chain (k + 1) := by
+    rintro z ⟨v, hv⟩
+    exact ⟨ϖ • v, by simp [hv, pow_succ', mul_smul]⟩
+  exact ⟨k, not_lt_iff_le_imp_ge.mp h_not_lt h_mono⟩
+
+private theorem eventually_mem_span_Icc {A D ι : Type*} [CommRing A] [CommRing D] [Algebra A D]
+    [Finite ι] (T : ℤ → D) (f : ι → D) (hf : ∀ i : ι, f i ∈ span A (range T)) :
+    ∀ᶠ k : ℤ in atTop, ∀ i : ι, ∀ᶠ U : Finset A in atTop,
+      f i ∈ span (Subring.closure (U : Set A)) (T '' Finset.Icc (-k) k) := by
+  have hall :=
+    eventually_all.mpr fun i : ι ↦ Submodule.eventually_mem_span_subringClosure T (f i) (hf i)
+  rw [Filter.eventually_atTop] at hall ⊢
+  obtain ⟨E, hE⟩ := hall
+  refine ⟨((E.sup Int.natAbs : ℕ) : ℤ), fun k hk ↦ ?_⟩
+  have hEsub : E ⊆ Finset.Icc (-k) k := fun z hz ↦ by
+    rw [Finset.mem_Icc]
+    have habs : (z.natAbs : ℤ) ≤ k :=
+      (Int.ofNat_le.mpr (Finset.le_sup (f := Int.natAbs) hz)).trans hk
+    rw [Int.natCast_natAbs] at habs
+    exact abs_le.mp habs
+  exact hE (Finset.Icc (-k) k) hEsub
+
+private theorem mul_span_Icc_le {R D : Type*} [CommRing R] [CommRing D] [Algebra R D] (T : ℤ → D)
+    (hT : ∀ u v : Set ℤ, T '' u * T '' v ⊆ T '' (u + v)) (S : Set D) (k : ℤ)
+    (h_SS : S * S ⊆ span R (T '' Icc (-k) k * S)) (a b c d : ℤ) :
+    span R (T '' Icc a b * S) * span R (T '' Icc c d * S) ≤
+      span R (T '' Icc (a + c + -k) (b + d + k) * S) := by
+  calc span R (T '' Icc a b * S) * span R (T '' Icc c d * S)
+      = span R (T '' Icc a b * T '' Icc c d * (S * S)) := by
+        rw [Submodule.span_mul_span, mul_mul_mul_comm]
+    _ ≤ span R (T '' Icc a b * T '' Icc c d) * span R (T '' Icc (-k) k * S) := by
+        rw [← Submodule.span_mul_span]
+        exact mul_le_mul_right (Submodule.span_le.mpr h_SS) _
+    _ = span R (T '' Icc a b * T '' Icc c d * (T '' Icc (-k) k * S)) := by
+        rw [Submodule.span_mul_span]
+    _ ≤ span R (T '' Icc (a + c + -k) (b + d + k) * S) := by
+        refine Submodule.span_mono ?_
+        rw [← mul_assoc]
+        refine Set.mul_subset_mul_right ?_
+        calc T '' Icc a b * T '' Icc c d * T '' Icc (-k) k
+            ⊆ T '' (Icc a b + Icc c d) * T '' Icc (-k) k :=
+              Set.mul_subset_mul_right (hT _ _)
+          _ ⊆ T '' (Icc a b + Icc c d + Icc (-k) k) := hT _ _
+          _ ⊆ T '' Icc (a + c + -k) (b + d + k) :=
+              Set.image_mono <|
+                (Set.add_subset_add_right (Set.Icc_add_Icc_subset a b c d)).trans
+                  (Set.Icc_add_Icc_subset (a + c) (b + d) (-k) k)
+
+private theorem exists_binom_remainder {R S M : Type*} [CommRing R] [CommRing S] [CommRing M]
+    [Algebra R S] [Algebra R M] [Algebra S M] [IsScalarTower R S M]
+    (T : Submodule S M) (ϖ : R) {g c : M} (h1 : (1 : M) ∈ T) (hg : g ∈ T) (hc : c ∈ T) (m : ℕ) :
+    ∃ Φ ∈ T ^ (m + 1), (1 + ϖ • c) ^ m * (1 + ϖ • g) = 1 + ϖ • (g + m • c + ϖ • Φ) := by
+  induction m with
+  | zero => exact ⟨0, by simp⟩
+  | succ m ih =>
+    obtain ⟨Φ, hΦ, ih⟩ := ih
+    refine ⟨Φ * (1 + ϖ • c) + c * (g + m • c), add_mem ?_ ?_, ?_⟩
+    · exact Submodule.mul_mem_mul hΦ (add_mem h1 (smul_of_tower_mem _ ϖ hc))
+    · have h_mem : (1 : M) ^ m * c * (g + m • c) ∈ T ^ m * T * T :=
+        Submodule.mul_mem_mul (Submodule.mul_mem_mul (Submodule.pow_mem_pow _ h1 m) hc)
+          (add_mem hg (nsmul_mem hc m))
+      rwa [one_pow, one_mul, ← pow_succ, ← pow_succ] at h_mem
+    · rw [pow_succ', mul_assoc, ih]
+      simp only [Algebra.smul_def, map_add, map_one]
+      ring
+
+private theorem exists_sum_smul_eq_of_mem_sup {R S D E : Type*} [CommRing R] [CommRing S]
+    [CommRing D] [CommRing E] [Algebra R D] [Algebra R S] [Algebra R E] [Algebra S E]
+    [IsScalarTower R S E] (κ : D →ₐ[R] E) {e : Finset D} {N P Q : Submodule R D} {ℓ : ℕ}
+    (hN : N ^ (ℓ + 1) ≤ span R (e : Set D)) (hPQ : P * Q ≤ span R (e : Set D)) {Ψ : E}
+    (hΨ : Ψ ∈ span S (κ '' (N : Set D)) ^ (ℓ + 1) ⊔
+      span S (κ '' (P : Set D)) * span S (κ '' (Q : Set D))) :
+    ∃ p : e → S, ∑ k : e, p k • κ k = Ψ := by
+  have h_le : span S (κ '' (N : Set D)) ^ (ℓ + 1) ⊔
+      span S (κ '' (P : Set D)) * span S (κ '' (Q : Set D)) ≤
+      span S (κ '' (span R (e : Set D) : Set D)) := by
+    refine sup_le ?_ ?_
+    · rw [Submodule.span_pow]
+      refine Submodule.span_mono ?_
+      calc (κ '' (N : Set D)) ^ (ℓ + 1) ⊆ κ '' ((N : Set D) ^ (ℓ + 1)) :=
+            (Set.image_pow κ (N : Set D) (ℓ + 1)).ge
+        _ ⊆ κ '' ((N ^ (ℓ + 1) : Submodule R D) : Set D) :=
+            Set.image_mono fun _ hx ↦ Submodule.pow_subset_pow N hx
+        _ ⊆ κ '' (span R (e : Set D) : Set D) := Set.image_mono (SetLike.coe_subset_coe.mpr hN)
+    · rw [Submodule.span_mul_span]
+      refine Submodule.span_mono ?_
+      calc κ '' (P : Set D) * κ '' (Q : Set D) ⊆ κ '' ((P : Set D) * (Q : Set D)) :=
+            (Set.image_mul κ).ge
+        _ ⊆ κ '' ((P * Q : Submodule R D) : Set D) :=
+            Set.image_mono (Submodule.mul_subset_mul P Q)
+        _ ⊆ κ '' (span R (e : Set D) : Set D) := Set.image_mono (SetLike.coe_subset_coe.mpr hPQ)
+  have h_img : span S (κ '' (span R (e : Set D) : Set D)) ≤ span S (κ '' (e : Set D)) :=
+    (Submodule.span_mono (Submodule.image_span_subset_span κ.toLinearMap (e : Set D))).trans
+      (Submodule.span_span_of_tower R _ _).le
+  exact (Submodule.mem_span_image_finset_iff_exists_fun _).mp (h_img (h_le hΨ))
+
 /-- Build a finitely generated Noetherian subring `R ≤ A` and a finite `R`-submodule `Y ⊆ D`
 containing `insert 1 G` such that every power `Y ^ n` sits inside a finitely generated `R`-module
 `M ≤ P ⊔ Q ⊔ Y` with `P ≤ B`, `Q ≤ C`, and `P * Q ≤ M`. -/
@@ -103,7 +226,7 @@ private theorem exists_isNoetherian_pow_le_fg (hts : algebraMap B D t * algebraM
     eventually_forall_ge_atTop.mpr (S.eventually_all.mpr fun x _ ↦
       (IsLocalization.Away.eventually_zpow_mul_isInteger t τ rfl x).and
         (IsLocalization.Away.eventually_zpow_mul_isInteger s τ⁻¹ rfl x))
-  have h_coeff := Submodule.eventually_mem_span_Icc (A := A) T (fun p : X × S ↦ (r p.1 p.2 : D))
+  have h_coeff := eventually_mem_span_Icc (A := A) T (fun p : X × S ↦ (r p.1 p.2 : D))
     fun p ↦ Submodule.mem_span_range_zpowers_of_mem_adjoin τ (r p.1 p.2).prop
   obtain ⟨k, h_end, h_mid⟩ := (h_ends.and h_coeff).exists
   obtain ⟨U, hU⟩ := (eventually_all.mpr h_mid).exists
@@ -115,13 +238,13 @@ private theorem exists_isNoetherian_pow_le_fg (hts : algebraMap B D t * algebraM
         span R (T '' Icc (-k) k) * span R (S : Set D) :=
       sum_mem fun g _ ↦ Submodule.mul_mem_mul (by simpa using hU (⟨x, hx⟩, g)) (subset_span g.prop)
     rwa [show ∑ g : S, (r ⟨x, hx⟩ g : D) * g = x from hr ⟨x, hx⟩, Submodule.span_mul_span] at h_sum
-  have h_mul := Submodule.mul_span_Icc_le (R := R) T (fun _ _ ↦ (Set.image_mul F).ge) (S : Set D) k
+  have h_mul := mul_span_Icc_le (R := R) T (fun _ _ ↦ (Set.image_mul F).ge) (S : Set D) k
     (subset_union_right.trans hY)
   have : IsNoetherianRing R := is_noetherian_subring_closure _ U.finite_toSet
   refine ⟨R, M (-k) k, subset_union_left.trans hY, isNoetherian_span_of_finite _ (toFinite _),
     fun n ↦ ?_⟩
   obtain ⟨i, j, h_le⟩ :=
-    Submodule.exists_pow_le_of_mul_le M k (hY (mem_union_left _ (mem_insert 1 G))) h_mul n
+    exists_pow_le_of_mul_le M k (hY (mem_union_left _ (mem_insert 1 G))) h_mul n
   refine ⟨M k j, span_le.mpr (mul_subset_iff.mpr (forall_mem_image.mpr fun e he x hx ↦
       (h_end e he.1 x hx).1)),
     M i (-k), span_le.mpr (mul_subset_iff.mpr (forall_mem_image.mpr fun e he x hx ↦ by
@@ -171,7 +294,7 @@ private theorem exists_common_lift_of_isIdempotentElem
       algebraMap B D x ∈ E ∧ algebraMap C D y ∈ E ∧ α ∈ E ∧ β ∈ E := by
     simpa [Set.subset_def] using hGF.trans hFE
   -- Stabilize `ϖ`-torsion on `F / N`, then lift `p = (1 - (1 - x^n)^n, 1 - (1 - y^n)^n)`.
-  obtain ⟨k, hk⟩ := Submodule.exists_pow_smul_mem_range_of_pow_succ_smul_mem_range R F φ ϖ
+  obtain ⟨k, hk⟩ := exists_pow_smul_mem_range_of_pow_succ_smul_mem_range R F φ ϖ
   let n : ℕ := k + 1
   let p : B × C := (1 - (1 - x ^ n) ^ n, 1 - (1 - y ^ n) ^ n)
   have h_dvd (u v : E) : u ^ n * (1 - v) ^ n ∣ (1 - (1 - u ^ n) ^ n) * (1 - v ^ n) ^ n :=
@@ -307,11 +430,11 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
   have hc : c ∈ T N :=
     smul_of_tower_mem _ u (add_mem (subset_span ⟨G, hGN (by simp), rfl⟩) (hL hy))
   -- Phase 3: perform the binomial expansion and express the remainder `Ψ` over the generators `e`.
-  obtain ⟨Φ, hΦ, h_expand⟩ := Submodule.exists_binom_remainder (T N) ϖ
+  obtain ⟨Φ, hΦ, h_expand⟩ := exists_binom_remainder (T N) ϖ
     (subset_span ⟨1, hGN (by simp), rfl⟩) (subset_span ⟨G, hGN (by simp), rfl⟩) hc ℓ
   let Ψ : MvPolynomial e D :=
     Φ - (L fun k : e ↦ algebraMap B D (a k)) * L fun k : e ↦ algebraMap C D (b k)
-  obtain ⟨p, hp⟩ := Submodule.exists_sum_smul_eq_of_mem_sup κ (Ψ := Ψ) hN hPQ
+  obtain ⟨p, hp⟩ := exists_sum_smul_eq_of_mem_sup κ (Ψ := Ψ) hN hPQ
     (Submodule.sub_mem_sup hΦ (Submodule.mul_mem_mul (hL ha) (hL hb)))
   -- Phase 4: solve the fixed-point system `x = ϖ • p(x)` in `A` by multivariate Hensel lifting.
   obtain ⟨x, hx⟩ : ∃ x : e → A, ∀ k : e, x k = MvPolynomial.aeval x ((ϖ • p) k) :=
@@ -330,8 +453,9 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
         1 + algebraMap A D ϖ * (G + ℓ * ev c + algebraMap A D ϖ * ev Φ) := by
     simpa [ev, κ, Algebra.smul_def] using congrArg ev h_expand
   have h_ev_L (v : e → D) : ev (L v) = ∑ k : e, x k • v k := by
-    simpa only [ev, L, κ, IsScalarTower.coe_toAlgHom', MvPolynomial.algebraMap_eq] using
-      MvPolynomial.eval_sum_X_smul_C (A := A) (D := D) (x := x) v
+    simpa only [ev, L, κ, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
+      IsScalarTower.coe_toAlgHom', MvPolynomial.algebraMap_eq] using
+      MvPolynomial.eval_sum_X_mul_C (A := A) (D := D) (x := x) v
   have h_ev_p : algebraMap A D ϖ * (ev Φ - algebraMap B D a₀ * algebraMap C D b₀) =
       algebraMap B D a₀ + algebraMap C D b₀ + y₀ :=
     calc algebraMap A D ϖ * (ev Φ - algebraMap B D a₀ * algebraMap C D b₀)
@@ -341,25 +465,19 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
       _ = ∑ k : e, x k • (k : D) := by
           rw [← hp, map_sum, Finset.mul_sum]
           refine Finset.sum_congr rfl fun k _ ↦ ?_
-          rw [IsScalarTower.coe_toAlgHom', MvPolynomial.algebraMap_eq,
-            show ev (p k • MvPolynomial.C (k : D)) =
-              algebraMap A D (MvPolynomial.aeval x (p k)) * (k : D) from
-                MvPolynomial.eval_map_smul_C (p k) (k : D),
-            ← mul_assoc, ← map_mul,
-            show ϖ * MvPolynomial.aeval x (p k) = x k by
-              rw [hx k, Pi.smul_apply, map_smul, smul_eq_mul],
-            Algebra.smul_def]
+          have hxk : ϖ * MvPolynomial.aeval x (p k) = x k := by
+            rw [hx k, Pi.smul_apply, map_smul, smul_eq_mul]
+          rw [IsScalarTower.coe_toAlgHom', MvPolynomial.algebraMap_eq, Algebra.smul_def,
+            RingHom.algebraMap_toAlgebra, MvPolynomial.eval_map_mul_C, ← mul_assoc, ← map_mul,
+            hxk, Algebra.smul_def]
       _ = algebraMap B D a₀ + algebraMap C D b₀ + y₀ := by
           simp only [← h_parts_sum, a₀, b₀, y₀, map_sum, Algebra.smul_def, map_mul, mul_add,
             Finset.sum_add_distrib, ← IsScalarTower.algebraMap_apply]
   have h_ev_c : ev c = algebraMap A D u * (G + y₀) := by
-    rw [show c = u • (κ G + L y) from rfl, Algebra.smul_def, map_mul, map_add, h_ev_L]
-    simp only [ev, κ, IsScalarTower.coe_toAlgHom', MvPolynomial.algebraMap_eq,
-      MvPolynomial.eval_C, y₀]
-    rw [show MvPolynomial.eval (algebraMap A D ∘ x) (algebraMap A (MvPolynomial e D) u) =
-        algebraMap A D u by
-      rw [IsScalarTower.algebraMap_apply A D (MvPolynomial e D), MvPolynomial.algebraMap_eq,
-        MvPolynomial.eval_C]]
+    have h_ev_u : ev (algebraMap A (MvPolynomial e D) u) = algebraMap A D u := by
+      simp [ev, IsScalarTower.algebraMap_apply A D (MvPolynomial e D), MvPolynomial.algebraMap_eq]
+    simp only [c, Algebra.smul_def, map_mul, map_add, h_ev_u, h_ev_L, y₀]
+    simp [ev, κ, MvPolynomial.algebraMap_eq]
   have h_u : algebraMap A D u * -(ℓ : D) = 1 := by simpa using congrArg (algebraMap A D) hu
   simp only [mul_pow, hw, Algebra.smul_def, map_add, map_one, map_mul,
     ← IsScalarTower.algebraMap_apply]
@@ -419,6 +537,107 @@ private theorem exists_pow_eq_mul_of_away {a : A} (ha : algebraMap A B a * (1 - 
             (algebraMap A D c * V)))) := by
         linear_combination -(algebraMap A D ϖ * algebraMap A D ε * algebraMap A D j) * h_sum
 
+private theorem algebraMap_residueField_eq_pow_of_sub_mem {A R' D : Type*} [CommRing A]
+    [CommRing R'] [CommRing D] [Algebra A R'] [Algebra A D] [Algebra R' D] [IsScalarTower A R' D]
+    {J : Ideal R'} {K : Ideal D} (hJK : J ≤ K.comap (algebraMap R' D))
+    {ζ : A} {x : R'} {m : ℕ} {p : PrimeSpectrum (D ⧸ K)}
+    (hmem : Ideal.Quotient.mk J x - algebraMap A (R' ⧸ J) ζ ^ m ∈
+      (p.comap (J.quotientMap K (algebraMap R' D) hJK)).asIdeal) :
+    algebraMap (D ⧸ K) p.asIdeal.ResidueField (algebraMap R' (D ⧸ K) x) =
+      algebraMap (D ⧸ K) p.asIdeal.ResidueField (algebraMap A (D ⧸ K) ζ) ^ m := by
+  have h0 := p.asIdeal.algebraMap_residueField_eq_zero.mpr hmem
+  rw [map_sub, map_pow, map_sub, map_pow, sub_eq_zero] at h0
+  rw [Ideal.quotientMap_mk, IsScalarTower.algebraMap_apply A R' (R' ⧸ J),
+    Ideal.Quotient.algebraMap_eq, Ideal.quotientMap_mk, ← IsScalarTower.algebraMap_apply A R' D]
+    at h0
+  simpa only [← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply] using h0
+
+private theorem exists_locallyConstant_eq_sub_of_pow_eq_mul {A B C D : Type*} [CommRing A]
+    [CommRing B] [CommRing C] [CommRing D] [Algebra A B] [Algebra A C] [Algebra A D] [Algebra B D]
+    [Algebra C D] [IsScalarTower A B D] [IsScalarTower A C D] [IsDomain D] {ℓ : ℕ} [NeZero ℓ]
+    (hℓ : IsUnit (ℓ : A)) [IsAbsolutelyIntegrallyClosed A] [IsAbsolutelyIntegrallyClosed B]
+    [IsAbsolutelyIntegrallyClosed C] {J : Ideal B} {L : Ideal C} {K : Ideal D}
+    (hJK : J ≤ K.comap (algebraMap B D)) (hLK : L ≤ K.comap (algebraMap C D))
+    (h_factor : ∀ w : D ⧸ K, w ^ ℓ = 1 → ∃ (a : B) (b : C) (W : D),
+      W ^ ℓ = algebraMap B D a * algebraMap C D b ∧
+        Ideal.Quotient.mk J a = 1 ∧ Ideal.Quotient.mk L b = 1 ∧ w = Ideal.Quotient.mk K W)
+    (v : LocallyConstant (PrimeSpectrum (D ⧸ K)) (ZMod ℓ)) :
+    ∃ (a : LocallyConstant (PrimeSpectrum (B ⧸ J)) (ZMod ℓ))
+      (b : LocallyConstant (PrimeSpectrum (C ⧸ L)) (ZMod ℓ)),
+      v = a.comap ⟨PrimeSpectrum.comap (J.quotientMap K (algebraMap B D) hJK),
+          PrimeSpectrum.continuous_comap _⟩ -
+        b.comap ⟨PrimeSpectrum.comap (L.quotientMap K (algebraMap C D) hLK),
+          PrimeSpectrum.continuous_comap _⟩ := by
+  -- Phase 1: choose a root `ζ ∈ A` of `Φ_ℓ` and build `z = ∑ ζ^c · e_c` with `z^ℓ = 1`.
+  have : Nontrivial A := (algebraMap A D).domain_nontrivial
+  obtain ⟨ζ, hζ⟩ : ∃ x : A, (Polynomial.cyclotomic ℓ A).IsRoot x :=
+    IsAbsolutelyIntegrallyClosed.exists_root _ (Polynomial.cyclotomic.monic ℓ A)
+      (by simp [NeZero.pos, Polynomial.natDegree_cyclotomic])
+  have : NeZero (ℓ : D) := ⟨by simpa using (hℓ.map (algebraMap A D)).ne_zero⟩
+  have hζD : IsPrimitiveRoot (algebraMap A D ζ) ℓ :=
+    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hζ (algebraMap A D)
+  have hζ_pow : algebraMap A (D ⧸ K) ζ ^ ℓ = 1 := by
+    rw [IsScalarTower.algebraMap_apply A D (D ⧸ K), ← map_pow, hζD.pow_eq_one, map_one]
+  let z : D ⧸ K := ∑ c : ZMod ℓ,
+    algebraMap A (D ⧸ K) ζ ^ c.val * fiberIdempotent v.isLocallyConstant c
+  have h_root : z ^ ℓ = 1 := by
+    have h_orth := completeOrthogonalIdempotents_fiberIdempotent v.isLocallyConstant
+      (s := Finset.univ) (by simp)
+    have hterm (c : ZMod ℓ) : (algebraMap A (D ⧸ K) ζ ^ c.val) ^ ℓ = 1 := by
+      rw [← pow_mul, mul_comm c.val ℓ, pow_mul, hζ_pow, one_pow]
+    have hpow := h_orth.sum_mul_pow
+      (fun c : (Finset.univ : Finset (ZMod ℓ)) ↦ algebraMap A (D ⧸ K) ζ ^ c.val.val) ℓ
+    simpa [z, hterm] using hpow.trans (by simpa [hterm] using h_orth.complete)
+  -- Phase 2: lift `z` to `W^ℓ = a · b`, extract `ℓ`-th roots in `B` and `C`, and adjust by `ζ^i`.
+  obtain ⟨a, b, W, hW, ha_one, hb_one, h_lift⟩ := h_factor z h_root
+  obtain ⟨x, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq a (NeZero.pos ℓ)
+  obtain ⟨y, rfl⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq b (NeZero.pos ℓ)
+  obtain ⟨i, -, rfl⟩ : ∃ i < ℓ,
+      algebraMap A D ζ ^ i * (algebraMap B D x * algebraMap C D y) = W := by
+    have hmem : W ∈ Polynomial.nthRoots ℓ ((algebraMap B D x * algebraMap C D y) ^ ℓ) := by
+      rw [Polynomial.mem_nthRoots (NeZero.pos ℓ)]
+      simpa [mul_pow, map_pow] using hW
+    rw [hζD.nthRoots_eq (a := (algebraMap B D x * algebraMap C D y) ^ ℓ)
+      (α := algebraMap B D x * algebraMap C D y) rfl] at hmem
+    simpa only [Multiset.mem_map, Multiset.mem_range] using hmem
+  -- Phase 3: choose locally constant exponents `ex`, `ey` on `Spec (B / J)` and `Spec (C / L)`.
+  obtain ⟨ex, -, hex⟩ := exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
+    (y := Ideal.Quotient.mk J x) (by rwa [← map_pow])
+  obtain ⟨ey, -, hey⟩ := exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓ hζ
+    (y := Ideal.Quotient.mk L y) (by rwa [← map_pow])
+  -- Phase 4: compare exponents mod `ℓ` in the residue field at each prime `p ∈ Spec (D / K)`.
+  refine ⟨ex.map fun m : ℕ ↦ (i : ZMod ℓ) + m, -ey.map fun m : ℕ ↦ (m : ZMod ℓ),
+    LocallyConstant.ext fun p ↦ ?_⟩
+  let ρ : D ⧸ K →+* p.asIdeal.ResidueField := algebraMap (D ⧸ K) p.asIdeal.ResidueField
+  let η : p.asIdeal.ResidueField := ρ (algebraMap A (D ⧸ K) ζ)
+  let pB := p.comap (J.quotientMap K (algebraMap B D) hJK)
+  let pC := p.comap (L.quotientMap K (algebraMap C D) hLK)
+  have : NeZero (ℓ : p.asIdeal.ResidueField) :=
+    ⟨by simpa using (hℓ.map (ρ.comp (algebraMap A (D ⧸ K)))).ne_zero⟩
+  have hη : IsPrimitiveRoot η ℓ :=
+    Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hζ (ρ.comp (algebraMap A (D ⧸ K)))
+  have hx : ρ (algebraMap B (D ⧸ K) x) = η ^ ex pB :=
+    algebraMap_residueField_eq_pow_of_sub_mem hJK (hex pB)
+  have hy : ρ (algebraMap C (D ⧸ K) y) = η ^ ey pC :=
+    algebraMap_residueField_eq_pow_of_sub_mem hLK (hey pC)
+  have h_pow : η ^ (i + ex pB + ey pC) = η ^ (v p).val := by
+    have hW_eq : ρ (Ideal.Quotient.mk K
+        (algebraMap A D ζ ^ i * (algebraMap B D x * algebraMap C D y))) = ρ z := by rw [← h_lift]
+    have hρz : ρ z = η ^ (v p).val := by
+      classical
+      simp [z, ρ, η, map_sum, map_mul]
+    rw [hρz] at hW_eq
+    simp only [map_mul, map_pow, ← Ideal.Quotient.algebraMap_eq,
+      ← IsScalarTower.algebraMap_apply] at hW_eq
+    rwa [hx, hy, ← mul_assoc, ← pow_add, ← pow_add] at hW_eq
+  have hmod : i + ex pB + ey pC ≡ (v p).val [MOD ℓ] := by
+    have h1 := (hη.isOfFinOrder NeZero.out).pow_eq_pow_iff_modEq.mp h_pow
+    rwa [← hη.eq_orderOf] at h1
+  have h_sum : (i : ZMod ℓ) + ex pB + ey pC = v p := by
+    simpa [Nat.cast_add, ZMod.natCast_zmod_val] using (ZMod.natCast_eq_natCast_iff _ _ ℓ).mpr hmod
+  simpa [LocallyConstant.sub_apply, LocallyConstant.coe_comap, LocallyConstant.neg_apply,
+    LocallyConstant.map_apply, pB, pC, sub_neg_eq_add] using h_sum.symm
+
 /-- Kummer surjectivity for two charts of a line modulo `I`: assuming `D` is a domain,
 `A`, `B`, and `C` are absolutely integrally closed, `ℓ ≠ 0` is invertible in `A`, `t * s = 1`
 in `D` with `D` integral over `A[t, s]`, every element of `I.map ψ` is divisible by `ψ i` for some
@@ -426,7 +645,7 @@ in `D` with `D` integral over `A[t, s]`, every element of `I.map ψ` is divisibl
 `(a - 1) * (s - 1) = 1` in `C`, `B = A[1/a]`, and either `a * (a - 1) ∈ I` or every `r ∈ I`
 admits `ε` with `ε + r * ε ^ 2 = 1`, every locally constant `ZMod ℓ`-valued function on
 `Spec (D / K)` is a difference of pullbacks from `Spec (B / J)` and `Spec (C / L)`. -/
-theorem exists_eq_locallyConstant_sub_of_lineChart
+theorem exists_locallyConstant_eq_sub_of_lineChart
     (hts : algebraMap B D t * algebraMap C D s = 1)
     (hD : ∀ x : D, IsIntegral (Algebra.adjoin A {algebraMap B D t, algebraMap C D s}) x)
     [IsDomain D] {ℓ : ℕ} [NeZero ℓ] (hℓ : IsUnit (ℓ : A))
@@ -451,7 +670,7 @@ theorem exists_eq_locallyConstant_sub_of_lineChart
       W ^ ℓ = algebraMap B D a * algebraMap C D b ∧
         Ideal.Quotient.mk J a = 1 ∧ Ideal.Quotient.mk L b = 1 ∧
         Ideal.Quotient.mk K w = Ideal.Quotient.mk K W from
-    PrimeSpectrum.exists_locallyConstant_eq_sub_of_pow_eq_mul hℓ hJK hLK
+    exists_locallyConstant_eq_sub_of_pow_eq_mul hℓ hJK hLK
       (Ideal.Quotient.mk_surjective.forall.mpr h_factor) u
   subst hJ hL hK
   intro w hw

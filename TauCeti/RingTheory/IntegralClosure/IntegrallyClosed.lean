@@ -361,16 +361,16 @@ theorem IsIntegrallyClosed.isSquare_algebraMap_iff {R : Type*} [CommRing R] [IsI
   rw [← map_mul, (IsFractionRing.injective R K).eq_iff] at hr
   exact ⟨y, hr⟩
 
-/-- Universal property of the integral closure of a simple adjunction `S[s]` in `K`: when a subring
-`U ≤ K` is integrally closed in `K`, `(integralClosure (Algebra.adjoin S {s}) K).toSubring ≤ U`
-holds if and only if `S ≤ U` and `s ∈ U`. -/
+/-- Universal property of the integral closure of `Algebra.adjoin S s` in `K`: when a subring
+`U ≤ K` is integrally closed in `K`, `(integralClosure (Algebra.adjoin S s) K).toSubring ≤ U`
+holds if and only if `S ≤ U` and `s ⊆ U`. -/
 theorem Subring.integralClosure_adjoin_toSubring_le_iff {K : Type*} [CommRing K]
-    {S U : Subring K} {s : K} [IsIntegrallyClosedIn U K] :
-    (integralClosure (Algebra.adjoin S {s}) K).toSubring ≤ U ↔ S ≤ U ∧ s ∈ U := by
+    {S U : Subring K} {s : Set K} [IsIntegrallyClosedIn U K] :
+    (integralClosure (Algebra.adjoin S s) K).toSubring ≤ U ↔ S ≤ U ∧ s ⊆ U := by
   rw [Subring.integralClosure_le_iff]
   refine ⟨fun h ↦ ⟨fun x hx ↦ h (algebraMap S _ ⟨x, hx⟩),
-      h ⟨s, Algebra.self_mem_adjoin_singleton S s⟩⟩,
+      fun z hz ↦ h ⟨z, Algebra.subset_adjoin hz⟩⟩,
     fun ⟨hSU, hsU⟩ r ↦ ?_⟩
   exact Algebra.adjoin_induction (p := fun y _ ↦ y ∈ U)
-    (fun z hz ↦ by simp only [Set.mem_singleton_iff] at hz; rwa [hz])
+    (fun z hz ↦ hsU hz)
     (fun a ↦ hSU a.property) (fun _ _ _ _ ↦ U.add_mem) (fun _ _ _ _ ↦ U.mul_mem) r.property

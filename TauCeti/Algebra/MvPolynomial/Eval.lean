@@ -227,34 +227,27 @@ theorem exists_eval_comp {σ τ R : Type*} [CommSemiring R] {Φ : (τ → R) →
   rw [hP (Ψ w), ← aeval_eq_eval, ← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval, aeval_eq_eval]
   exact congrArg (fun x ↦ eval x P) (funext fun k ↦ hQ k w)
 
-/-- Evaluating `p • C z` (with `MvPolynomial.map (algebraMap A D)` as the scalar action) at
-`algebraMap A D ∘ x` gives `algebraMap A D (aeval x p) * z`. -/
-theorem eval_map_smul_C {A D e : Type*} [CommSemiring A] [CommSemiring D] [Algebra A D]
+/-- Evaluating `MvPolynomial.map (algebraMap A D) p * C z` at `algebraMap A D ∘ x` gives
+`algebraMap A D (aeval x p) * z`. -/
+theorem eval_map_mul_C {A D e : Type*} [CommSemiring A] [CommSemiring D] [Algebra A D]
     {x : e → A} (p : MvPolynomial e A) (z : D) :
-    letI : Algebra (MvPolynomial e A) (MvPolynomial e D) :=
-      (MvPolynomial.map (algebraMap A D)).toAlgebra
-    MvPolynomial.eval (algebraMap A D ∘ x) (p • MvPolynomial.C z) =
-      algebraMap A D (MvPolynomial.aeval x p) * z := by
-  let : Algebra (MvPolynomial e A) (MvPolynomial e D) :=
-    (MvPolynomial.map (algebraMap A D)).toAlgebra
-  rw [Algebra.smul_def, map_mul, RingHom.algebraMap_toAlgebra, MvPolynomial.eval_map,
-    MvPolynomial.eval_C, MvPolynomial.aeval_def, Algebra.algebraMap_self,
-    MvPolynomial.hom_eval₂, RingHom.comp_id]
-  rfl
-
-/-- Evaluating `∑ k, X k • C (v k)` (with `MvPolynomial.map (algebraMap A D)` as the scalar action)
-at `algebraMap A D ∘ x` gives `∑ k, x k • v k`. -/
-theorem eval_sum_X_smul_C {A D e : Type*} [CommSemiring A] [CommSemiring D] [Algebra A D]
-    [Fintype e] {x : e → A} (v : e → D) :
-    letI : Algebra (MvPolynomial e A) (MvPolynomial e D) :=
-      (MvPolynomial.map (algebraMap A D)).toAlgebra
     MvPolynomial.eval (algebraMap A D ∘ x)
-        (∑ k : e, (MvPolynomial.X k : MvPolynomial e A) • MvPolynomial.C (v k)) =
+        (MvPolynomial.map (algebraMap A D) p * MvPolynomial.C z) =
+      algebraMap A D (MvPolynomial.aeval x p) * z := by
+  rw [map_mul, MvPolynomial.eval_map, MvPolynomial.eval_C, MvPolynomial.aeval_eq_eval]
+  have h := MvPolynomial.hom_eval₂ p (RingHom.id A) (algebraMap A D) x
+  rw [RingHom.comp_id] at h
+  exact congrArg (· * z) h.symm
+
+/-- Evaluating `∑ k, MvPolynomial.map (algebraMap A D) (X k) * C (v k)` at `algebraMap A D ∘ x`
+gives `∑ k, x k • v k`. -/
+theorem eval_sum_X_mul_C {A D e : Type*} [CommSemiring A] [CommSemiring D] [Algebra A D]
+    [Fintype e] {x : e → A} (v : e → D) :
+    MvPolynomial.eval (algebraMap A D ∘ x)
+        (∑ k : e, MvPolynomial.map (algebraMap A D) (MvPolynomial.X k) * MvPolynomial.C (v k)) =
       ∑ k : e, x k • v k := by
-  let : Algebra (MvPolynomial e A) (MvPolynomial e D) :=
-    (MvPolynomial.map (algebraMap A D)).toAlgebra
   rw [map_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [eval_map_smul_C, MvPolynomial.aeval_X, Algebra.smul_def]
+  rw [eval_map_mul_C, MvPolynomial.aeval_X, Algebra.smul_def]
 
 end MvPolynomial
