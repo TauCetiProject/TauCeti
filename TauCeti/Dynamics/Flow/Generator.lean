@@ -63,18 +63,32 @@ theorem contMDiff_timeChange {ϕ : Flow ℝ M} {n : ℕ∞ω}
   exact hϕ.comp ((hscale.comp contMDiff_fst).prodMk contMDiff_snd)
 
 /-- A constant change of time multiplies the generator by the time-scale factor. -/
-theorem generator_timeChange {ϕ : Flow ℝ M} (c : ℝ) (x : M)
-    (h : MDifferentiableAt 𝓘(ℝ) I (fun t : ℝ ↦ ϕ t x) 0) :
+@[simp]
+theorem generator_timeChange (ϕ : Flow ℝ M) (c : ℝ) (x : M) :
     (ϕ.timeChange c).generator I x = c • ϕ.generator I x := by
-  have hcurve := TauCeti.Manifold.curveVelocity_comp (I := I)
-    (γ := fun t : ℝ ↦ ϕ t x) (hasDerivAt_const_mul (x := (0 : ℝ)) c)
-    (by simpa only [mul_zero] using h)
-  have horbit : (fun t : ℝ ↦ ϕ.timeChange c t x) =
-      (fun t : ℝ ↦ ϕ t x) ∘ (fun t : ℝ ↦ c * t) :=
-    funext fun t ↦ congrFun (ϕ.timeChange_apply c t) x
-  rw [generator, generator, horbit]
-  rw [mul_zero] at hcurve
-  exact hcurve
+  rcases eq_or_ne c 0 with rfl | hc
+  · have hconst : (fun t : ℝ ↦ ϕ.timeChange 0 t x) = fun _ ↦ x :=
+      funext fun t ↦ by rw [timeChange_apply, zero_mul, map_zero_apply]
+    rw [generator, generator, hconst, TauCeti.Manifold.curveVelocity_const]
+    exact (zero_smul ℝ (A := E) _).symm
+  by_cases h : MDifferentiableAt 𝓘(ℝ) I (fun t : ℝ ↦ ϕ t x) 0
+  · have hcurve := TauCeti.Manifold.curveVelocity_comp (I := I)
+      (γ := fun t : ℝ ↦ ϕ t x) (hasDerivAt_const_mul (x := (0 : ℝ)) c)
+      (by simpa only [mul_zero] using h)
+    have horbit : (fun t : ℝ ↦ ϕ.timeChange c t x) =
+        (fun t : ℝ ↦ ϕ t x) ∘ (fun t : ℝ ↦ c * t) :=
+      funext fun t ↦ congrFun (ϕ.timeChange_apply c t) x
+    rw [generator, generator, horbit]
+    rw [mul_zero] at hcurve
+    exact hcurve
+  -- Rescaling by `c⁻¹` recovers the orbit, so the rescaled orbit is not differentiable either.
+  have h' : ¬MDifferentiableAt 𝓘(ℝ) I (fun t : ℝ ↦ ϕ.timeChange c t x) 0 := fun h' ↦ h <| by
+    simpa only [Function.comp_def, id_eq, timeChange_apply, mul_inv_cancel_left₀ hc] using
+      h'.comp_of_eq (0 : ℝ)
+        ((differentiableAt_id.const_mul c⁻¹).mdifferentiableAt) (mul_zero c⁻¹)
+  rw [generator_def, generator_def, mfderiv_zero_of_not_mdifferentiableAt h,
+    mfderiv_zero_of_not_mdifferentiableAt h']
+  exact (smul_zero (A := E) c).symm
 
 /-- The derivative of an orbit at time `t` equals the generator at the orbit point. -/
 theorem mfderiv_orbit_apply_one (ϕ : Flow ℝ M) (x : M) (t : ℝ) :
