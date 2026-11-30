@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.Gauge.ComplexStructure
 public import TauCeti.Analysis.PDE.Vortex.WeakKernel
+public import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Sobolev.BesselPotential.Basic
 
@@ -88,12 +89,6 @@ theorem variationComplexStructure_comp_mem_sobolevFields {s : ℝ} (hy : y ∈ s
 /-! ### Orthogonality to the gauge directions -/
 
 section Orthogonal
-
-/-- A field whose coordinates are bounded is essentially bounded. -/
-theorem memLp_top_of_exists_norm_apply_le (hx : AEStronglyMeasurable x)
-    (hbound : ∀ i, ∃ C, ∀ z, ‖x z i‖ ≤ C) : MemLp x ⊤ :=
-  memLp_piLp_iff.2 fun i ↦ (hbound i).elim fun C hC ↦ memLp_top_of_bound
-    ((EuclideanSpace.proj i).continuous.comp_aestronglyMeasurable hx) C (.of_forall hC)
 
 /-- **Gauge directions are square integrable.** At an essentially bounded field `x`, the
 infinitesimal gauge transformation `d₀ u` of a `C¹` phase `u ∈ H¹(ℂ)` is square integrable: its
@@ -259,8 +254,9 @@ theorem starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add (hx : Co
     (hu₁c : ContDiff ℝ 1 u₁) (hu₂ : u₂ ∈ realSobolevFunctions ℂ 1 2) (hu₂c : ContDiff ℝ 1 u₂) :
     (weakGaugeFixedKernel x).starProjection
         ((memLp_add_gaugeDirection_add
-          (memLp_top_of_exists_norm_apply_le hx.continuous.aestronglyMeasurable fun i ↦
-            (hbound i 0).imp fun _ hC z ↦ (hC z).trans_eq' norm_iteratedFDeriv_zero)
+          (memLp_top_of_exists_ae_norm_apply_le hx.continuous.aestronglyMeasurable fun i ↦
+            (hbound i 0).imp fun _ hC ↦
+              .of_forall fun z ↦ (hC z).trans_eq' norm_iteratedFDeriv_zero)
           (memLp_of_mem_gaugeFixedKernel hy) hu₁ hu₁c hu₂ hu₂c).toLp _) =
       gaugeFixedKernelToLp x ⟨y, hy⟩ :=
   starProjection_weakGaugeFixedKernel_toLp_add_gaugeDirection_add_of_memLp hx hbound hy hu₁ hu₁c
