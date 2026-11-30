@@ -11,8 +11,7 @@ public import TauCeti.NumberTheory.NumberField.AdjoinRoot
 import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Polynomial
-import TauCeti.NumberTheory.NumberField.CMField.AdjoinRoot
-import TauCeti.RingTheory.AdjoinRoot.Roots
+import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.AdjoinRoot
 import TauCeti.NumberTheory.NumberField.CMType.AdjoinRoot
 import TauCeti.NumberTheory.NumberField.CMField.SignPrescription
@@ -121,13 +120,12 @@ theorem exists_sign_mul_eval_pos_and_dvd (P : E[X]) [Fact (Irreducible P)]
     obtain ⟨him, hsign⟩ := ha (w, i)
     rw [hval, ← hsign]
     exact Complex.sign_re_mul_pos him ((_root_.map_ne_zero (ψ w i)).2 a.ne_zero)
-  · -- `X * conj X = ν'` in `L`, as one complex embedding sends `X` to a root of `P`.
-    let φ : AdjoinRoot P →+* ℂ := Classical.choice inferInstance
-    have hφ : star (φ (AdjoinRoot.root P)) * φ (AdjoinRoot.root P) = φ (ν' : AdjoinRoot P) := by
-      rw [map_ratCast]
-      exact hν' _ _ (AdjoinRoot.apply_root_mem_roots_map φ (Polynomial.map_ne_zero hP.ne_zero))
+  · -- `X * conj X = ν'` in `L`, from the circle condition on the complex roots of `P`.
+    have hmul := NumberField.IsCMField.star_mul_self_eq_of_aeval_eq_zero (α := AdjoinRoot.root P)
+      hP.ne_zero (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) (a := (ν' : E))
+      (by simpa only [map_ratCast] using hν')
     rw [← AdjoinRoot.mk_eq_zero, map_sub, map_mul, AdjoinRoot.mk_X, hc, AdjoinRoot.mk_C,
-      map_ratCast, mul_comm, IsCMField.star_apply_mul_apply_eq_apply_iff.mp hφ, sub_self]
+      map_ratCast, mul_comm, hmul, map_ratCast, sub_self]
   · -- In the finite adeles of `L` the difference is `star z⁻¹ * z⁻¹ - a = 0`.
     rw [← AdjoinRoot.aeval_finiteAdele_eq_zero_iff, map_sub, map_mul,
       AdjoinRoot.aeval_finiteAdele_map_star_comp hc, AdjoinRoot.aeval_finiteAdele_map, hg, hδ,
@@ -172,11 +170,7 @@ theorem exists_hasSignType_mul_iff_hasSignType_mul_and_commute (P : E[X])
   have : Fact (Irreducible P) := ⟨hirr⟩
   have : IsCMField (AdjoinRoot P) :=
     NumberField.IsCMField.of_aeval_eq_zero_of_forall_star_mul_self_eq hirr.ne_zero
-      (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self])
-      (by
-        rw [Algebra.adjoin_singleton_eq_range_aeval]
-        exact top_unique fun x _ ↦ by
-          induction x using AdjoinRoot.induction_on with | ih q => exact ⟨q, AdjoinRoot.aeval_eq q⟩)
+      (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) AdjoinRoot.adjoinRoot_eq_top
       (a := (ν : E)) (by simpa only [map_ratCast] using hν)
   obtain ⟨δ, c, g, hδ, hc, hg⟩ := P.exists_sign_mul_eval_pos_and_dvd hdeg Φ hη
   refine ⟨g, fun y hy ↦ ?_⟩
