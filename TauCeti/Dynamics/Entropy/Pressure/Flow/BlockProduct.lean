@@ -32,8 +32,8 @@ private theorem flowBowenEntourage_of_block_codes {V : SetRel X X} {a b : ℝ}
   have hcomp {t : ℝ} {p q w : X} (hp : (p, w) ∈ g.flowBowenEntourage V t)
       (hq : (q, w) ∈ g.flowBowenEntourage V t) :
       (p, q) ∈ g.flowBowenEntourage (V ○ V.inv) t :=
-    g.mem_flowBowenEntourage_iff.2 fun s hs ↦ SetRel.prodMk_mem_comp
-      (g.mem_flowBowenEntourage_iff.1 hp s hs) (g.mem_flowBowenEntourage_iff.1 hq s hs)
+    g.flowBowenEntourage_comp_subset V V.inv t
+      (SetRel.prodMk_mem_comp hp (g.flowBowenEntourage_inv V t ▸ SetRel.mem_inv.mpr hq))
   exact g.mem_flowBowenEntourage_add (hcomp hx hy) (hcomp hx' hy')
 
 /-- Two finite orbit covers at scale `V` bound the Bowen pressure sum at scale `V ○ V.inv`
