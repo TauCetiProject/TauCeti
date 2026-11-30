@@ -237,8 +237,11 @@ theorem TendstoLocallyUniformlyOn.tendstoUniformlyOn_slice_right {δ γ : Type*}
 
 namespace TauCeti
 
-/-- Choose a source ball on whose closure the limit and all late maps take values in a fixed
-target coordinate ball. The coordinate maps themselves then converge uniformly there. -/
+/-- Given a target chart `e` around `v x` and `ρ > 0`, choose `ε > 0` with the source ball
+`ball (q x) ε` inside the chart target `q.target`, such that on the closed ball
+`closedBall (q x) (ε / 2)` of half that radius the limit and all late maps, read through
+`q.symm`, take values in `e.source` with `e`-image in `closedBall (e (v x)) ρ`, and the coordinate
+maps `e ∘ u n ∘ q.symm` converge uniformly to `e ∘ v ∘ q.symm`. -/
 theorem exists_common_chart_ball_of_tendstoLocallyUniformly
     {ι X M Z E : Type*} [TopologicalSpace X] [UniformSpace M]
     [PseudoMetricSpace Z] [ProperSpace Z] [PseudoMetricSpace E]
@@ -282,7 +285,6 @@ theorem exists_common_chart_ball_of_tendstoLocallyUniformly
   refine ⟨ε, hε, fun _ hz ↦ (hεA hz).1, (hQv.comp hqu).mono_right hAsub,
     hEv.mono fun n hn ↦ (hn.comp hqu).mono_right hAsub, ?_⟩
   exact (hchart.comp q.symm).mono hqu
-
 
 /-- If the values of `F m` at a point `z ∈ s` have norms tending to infinity, then no
 subsequence of `F` converges locally uniformly on `s`, since it would converge at `z`. -/
