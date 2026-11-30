@@ -49,8 +49,9 @@ Over a possibly noncommutative ring `R` of Bass stable range at most `s`
 * `TauCeti.AlgebraicK1.ofUnits_surjective`: if `R` has stable range at most `1`, every class
   in `K₁(R)` is represented by a unit of `R`.
 * `TauCeti.commutator_le_elementarySubgroup_of_hasStableRangeLE`,
-  `TauCeti.elementarySubgroup_eq_commutator_of_hasStableRangeLE`: finite-rank commutator
-  descriptions in the stable range.
+  `TauCeti.elementarySubgroup_eq_commutator_of_hasStableRangeLE`,
+  `TauCeti.commutator_eq_elementarySubgroup`: finite-rank commutator descriptions in the stable
+  range and over division rings.
 
 ## References
 
@@ -183,6 +184,22 @@ theorem elementarySubgroup_eq_commutator_of_hasStableRangeLE {R n : Type*} [Ring
     elementarySubgroup n R = commutator (GL n R) :=
   le_antisymm (elementarySubgroup_le_commutator (le_of_max_le_left hn))
     (commutator_le_elementarySubgroup_of_hasStableRangeLE hR (le_of_max_le_right hn))
+
+/-- **The commutator subgroup of `GLₙ(D)`** is the elementary subgroup, as soon as there are at
+least two indices, except for `2 × 2` matrices over `𝔽₂`: the group `GL₂(𝔽₂) = E₂(𝔽₂)` is the
+symmetric group on three letters, whose commutator subgroup has index two. The hypothesis `hD`
+excludes this case. -/
+theorem commutator_eq_elementarySubgroup {n D : Type*} [Fintype n] [DecidableEq n]
+    [DivisionRing D] (hn : 2 ≤ Fintype.card n)
+    (hD : 3 ≤ Fintype.card n ∨ ∃ a : D, a ≠ 0 ∧ a ≠ 1) :
+    commutator (GL n D) = elementarySubgroup n D := by
+  refine le_antisymm
+    (commutator_le_elementarySubgroup_of_hasStableRangeLE
+      (hasStableRangeLE_one_of_isLocalRing D) hn)
+    ?_
+  rcases hD with h₃ | ⟨a, ha₀, ha₁⟩
+  · exact elementarySubgroup_le_commutator h₃
+  · exact elementarySubgroup_le_commutator_of_ne ha₀ ha₁
 
 namespace AlgebraicK1
 

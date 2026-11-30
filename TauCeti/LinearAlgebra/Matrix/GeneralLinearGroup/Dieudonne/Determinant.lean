@@ -6,17 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Abelianization.WithZero
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DeterminantK1
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability
 
 -- Non-public: the factorization through the Weyl element is used to prove multiplicativity and the
 -- singularity criterion of the `2 × 2` determinant; invertible upper triangular matrices only for
--- the latter; relabelling indices preserves the class in `K₁` (`AlgebraicK1.mk_reindexGL`); the
--- signed Weyl word is elementary, which computes the determinant of a permutation matrix.
+-- the latter; the signed Weyl word is elementary, which computes the determinant of a permutation
+-- matrix.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
 import TauCeti.LinearAlgebra.Matrix.WeylElementFinTwo
 
 /-!
@@ -76,14 +74,7 @@ determinant.
   kernel is the elementary subgroup.
 * `TauCeti.dieudonne_determinant`: the Dieudonné determinant theorem, as an existence statement.
 * `TauCeti.elementarySubgroup_le_ker_dieudonneDet`: elementary matrices have determinant one.
-* `TauCeti.exists_mem_elementarySubgroup_eq_mul_diagGL_mulSingle`: every invertible matrix is an
-  elementary matrix times a diagonal matrix with a chosen diagonal entry `d` and all others `1`.
-* `TauCeti.hom_ext_of_elementarySubgroup_le_ker`,
-  `MonoidHom.elementarySubgroup_le_ker_of_nontrivial`, `TauCeti.eq_dieudonneDet`: uniqueness of
-  the Dieudonné determinant.
-* `TauCeti.commutator_eq_elementarySubgroup`: the commutator subgroup of `GLₙ(D)` is `Eₙ(D)` for
-  `n ≥ 2`, except for `GL₂(𝔽₂)`; `TauCeti.elementarySubgroup_le_commutator_of_ne` gives the
-  inclusion `Eₙ(D) ≤ [GLₙ(D), GLₙ(D)]` in every size when `D ≠ 𝔽₂`.
+* `TauCeti.eq_dieudonneDet`: uniqueness of the Dieudonné determinant.
 * `TauCeti.dieudonneDet_fromBlocksGL`, `TauCeti.dieudonneDet_eq_mul_of_coe_eq_fromBlocks`: the block
   diagonal and the Schur complement formulas, with the block triangular and block-unipotent special
   cases `TauCeti.dieudonneDet_eq_mul_of_coe_eq_fromBlocks_zero₂₁`,
@@ -106,11 +97,13 @@ unipotent upper triangular matrix.
 ## References
 
 * J. Dieudonné, *Les déterminants sur un corps non commutatif*, Bull. Soc. Math. France 71
-  (1943), 27–45.
+  (1943), 27–45, Theorem 1 (full determinant characterization for all `n ≥ 2`, including
+  `GL₂(𝔽₂)`).
 * E. Artin, *Geometric Algebra*, Interscience (1957), Chapter IV, §1, where the determinant is
   characterized by its behaviour under elementary row operations and on diagonal matrices.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
-  Mathematics 145 (2013), Chapter III, 1.2.4, Example 1.3.5 and Exercise 1.2.
+  Mathematics 145 (2013), Chapter III, 1.2.4 (which excludes rank two over `𝔽₂` for the
+  commutator subgroup), Example 1.3.5, and Exercise 1.2.
 -/
 
 public section
@@ -382,20 +375,13 @@ variable (n D) in
 `K₁(D) ≃* Dˣ/[Dˣ, Dˣ]` of an invertible matrix, after enumerating the indices. It does not depend
 on the enumeration (`TauCeti.dieudonneDet_reindexGL`). -/
 def dieudonneDet : GL n D →* Group.Abelianization Dˣ :=
-  (AlgebraicK1.divisionRingEquiv D).toMonoidHom.comp
-    ((AlgebraicK1.mk D (Fintype.card n)).comp ((Fintype.equivFin n).reindexGL D).toMonoidHom)
+  (AlgebraicK1.divisionRingEquiv D).toMonoidHom.comp (AlgebraicK1.mkOfFintype D n)
 
 /-- The Dieudonné determinant does not change when the indices are relabelled. -/
 @[simp]
 theorem dieudonneDet_reindexGL (e : n ≃ m) (g : GL n D) :
     dieudonneDet m D (e.reindexGL D g) = dieudonneDet n D g := by
-  have h : (Fintype.equivFin m).reindexGL D (e.reindexGL D g) =
-      ((Fintype.equivFin n).symm.trans (e.trans (Fintype.equivFin m))).reindexGL D
-        ((Fintype.equivFin n).reindexGL D g) := by
-    ext i j
-    simp
-  simp only [dieudonneDet, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
-  rw [h, AlgebraicK1.mk_reindexGL]
+  simp [dieudonneDet]
 
 /-- On `Fin k`, the Dieudonné determinant of an invertible matrix is the image of its class in
 `K₁(D)`. -/
@@ -419,8 +405,7 @@ Dieudonné determinant. -/
 @[simp]
 theorem AlgebraicK1.divisionRingEquiv_mkOfFintype (g : GL n D) :
     AlgebraicK1.divisionRingEquiv D (AlgebraicK1.mkOfFintype D n g) = dieudonneDet n D g := by
-  rw [AlgebraicK1.mkOfFintype_apply, dieudonneDet, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom]
+  simp [dieudonneDet]
 
 /-- Elementary matrices have Dieudonné determinant one. -/
 @[simp]
@@ -467,7 +452,7 @@ theorem ker_dieudonneDet (hn : 2 ≤ Fintype.card n) :
   ext g
   simp only [MonoidHom.mem_ker, dieudonneDet, MonoidHom.coe_comp, Function.comp_apply,
     MulEquiv.coe_toMonoidHom, MulEquiv.map_eq_one_iff]
-  rw [← MonoidHom.mem_ker,
+  rw [AlgebraicK1.mkOfFintype_apply, ← MonoidHom.mem_ker,
     AlgebraicK1.ker_mk_eq_elementarySubgroup (hasStableRangeLE_one_of_isLocalRing D) hn,
     Equiv.reindexGL_mem_elementarySubgroup_iff]
 
@@ -477,10 +462,11 @@ theorem dieudonneDet_eq_one_iff (hn : 2 ≤ Fintype.card n) {g : GL n D} :
     dieudonneDet n D g = 1 ↔ g ∈ elementarySubgroup n D := by
   rw [← MonoidHom.mem_ker, ker_dieudonneDet hn]
 
-/-- **The Dieudonné determinant** (Weibel, *The K-book*, III.1.2.4 and Exercise III.1.2): for a
-division ring `D` and at least two indices there is a surjective homomorphism
-`GLₙ(D) → Dˣ/[Dˣ, Dˣ]` with kernel the elementary subgroup `Eₙ(D)`, sending the diagonal matrix with
-one entry `d` and all others `1` to the class of `d`. -/
+/-- **The Dieudonné determinant** (Dieudonné, *Les déterminants sur un corps non commutatif*,
+Theorem 1; see also Weibel, *The K-book*, III.1.2.4, which excludes rank two over `𝔽₂` for the
+commutator subgroup, and Exercise III.1.2): for a division ring `D` and at least two indices there
+is a surjective homomorphism `GLₙ(D) → Dˣ/[Dˣ, Dˣ]` with kernel the elementary subgroup `Eₙ(D)`,
+sending the diagonal matrix with one entry `d` and all others `1` to the class of `d`. -/
 theorem dieudonne_determinant (D : Type*) [DivisionRing D] (n : Type*) [Fintype n]
     [DecidableEq n] (hn : 2 ≤ Fintype.card n) :
     ∃ φ : GL n D →* Group.Abelianization Dˣ,
@@ -511,66 +497,6 @@ theorem elementarySubgroup_le_ker_dieudonneDet :
     elementarySubgroup n D ≤ (dieudonneDet n D).ker :=
   elementarySubgroup_le_iff.2 fun _ _ hij a ↦ dieudonneDet_transvectionUnit hij a
 
-/-- Over a division ring, every invertible matrix is an elementary matrix times the diagonal
-matrix with a chosen diagonal entry `d` and all others `1`. -/
-theorem exists_mem_elementarySubgroup_eq_mul_diagGL_mulSingle (i : n) (g : GL n D) :
-    ∃ e ∈ elementarySubgroup n D, ∃ d : Dˣ, g = e * diagGL (Pi.mulSingle i d) := by
-  rcases le_or_gt 2 (Fintype.card n) with hn | hn
-  · -- with two indices, divide by a diagonal matrix of the same determinant
-    obtain ⟨d, hd⟩ := Group.Abelianization.surjective_of _ (dieudonneDet n D g)
-    refine ⟨g * (diagGL (Pi.mulSingle i d))⁻¹, ?_, d, by rw [inv_mul_cancel_right]⟩
-    rw [← ker_dieudonneDet hn, MonoidHom.mem_ker, map_mul, map_inv, dieudonneDet_diagGL_mulSingle,
-      hd, mul_inv_cancel]
-  · -- with a single index, `g` is the diagonal matrix of its only entry
-    have : Subsingleton n := Fintype.card_le_one_iff_subsingleton.1 (by omega)
-    have hmul (M N : Matrix n n D) : (M * N) i i = M i i * N i i := by
-      rw [Matrix.mul_apply, Fintype.sum_subsingleton _ i]
-    refine ⟨1, one_mem _, ⟨(g : Matrix n n D) i i, (↑g⁻¹ : Matrix n n D) i i, ?_, ?_⟩, ?_⟩
-    · rw [← hmul, Units.mul_inv, Matrix.one_apply_eq]
-    · rw [← hmul, Units.inv_mul, Matrix.one_apply_eq]
-    ext a b
-    rw [Subsingleton.elim a i, Subsingleton.elim b i]
-    simp
-
-/-- Two homomorphisms out of `GL n D` that are trivial on elementary matrices are equal as soon as
-they agree on the diagonal matrices with a chosen diagonal entry `d` and all others `1`. -/
-theorem hom_ext_of_elementarySubgroup_le_ker {G : Type*} [MulOneClass G] {φ ψ : GL n D →* G} (i : n)
-    (hφ : elementarySubgroup n D ≤ φ.ker) (hψ : elementarySubgroup n D ≤ ψ.ker)
-    (h : ∀ d : Dˣ, φ (diagGL (Pi.mulSingle i d)) = ψ (diagGL (Pi.mulSingle i d))) : φ = ψ := by
-  ext1 g
-  obtain ⟨e, he, d, rfl⟩ := exists_mem_elementarySubgroup_eq_mul_diagGL_mulSingle i g
-  rw [map_mul, map_mul, MonoidHom.mem_ker.1 (hφ he), MonoidHom.mem_ker.1 (hψ he), h]
-
-/-- Over a division ring with an element other than `0` and `1`, the elementary subgroup lies in
-the commutator subgroup of `GL n D`, in every size. -/
-theorem elementarySubgroup_le_commutator_of_ne {a : D} (ha₀ : a ≠ 0) (ha₁ : a ≠ 1) :
-    elementarySubgroup n D ≤ commutator (GL n D) :=
-  elementarySubgroup_le_commutator_of_isUnit_sub_one (Units.mk0 a ha₀)
-    (isUnit_iff_ne_zero.2 (sub_ne_zero.2 ha₁))
-
-/-- **The commutator subgroup of `GLₙ(D)`** is the elementary subgroup, as soon as there are at
-least two indices, except for `2 × 2` matrices over `𝔽₂`: the group `GL₂(𝔽₂) = E₂(𝔽₂)` is the
-symmetric group on three letters, whose commutator subgroup has index two. The hypothesis `hD`
-excludes this case. -/
-theorem commutator_eq_elementarySubgroup (hn : 2 ≤ Fintype.card n)
-    (hD : 3 ≤ Fintype.card n ∨ ∃ a : D, a ≠ 0 ∧ a ≠ 1) :
-    commutator (GL n D) = elementarySubgroup n D := by
-  refine le_antisymm ((Group.Abelianization.commutator_le_ker (dieudonneDet n D)).trans
-    (ker_dieudonneDet hn).le) ?_
-  rcases hD with h₃ | ⟨a, ha₀, ha₁⟩
-  · exact elementarySubgroup_le_commutator h₃
-  · exact elementarySubgroup_le_commutator_of_ne ha₀ ha₁
-
-/-- When `Dˣ` is nontrivial, every homomorphism from `GL n D` into a commutative group vanishes on
-`TauCeti.elementarySubgroup n D`. (Over `𝔽₂` in rank `2`, `GL₂(𝔽₂) = E₂(𝔽₂) ≅ S₃` admits the
-nontrivial sign homomorphism to `ℤˣ`, so `[Nontrivial Dˣ]` cannot be dropped.) -/
-theorem _root_.MonoidHom.elementarySubgroup_le_ker_of_nontrivial
-    [Nontrivial Dˣ] {G : Type*} [CommGroup G] (φ : GL n D →* G) :
-    elementarySubgroup n D ≤ φ.ker := by
-  obtain ⟨u, hu⟩ := exists_ne (1 : Dˣ)
-  exact (elementarySubgroup_le_commutator_of_ne u.ne_zero
-    (fun h ↦ hu (Units.ext h))).trans (Group.Abelianization.commutator_le_ker φ)
-
 /-- **Uniqueness of the Dieudonné determinant**: a homomorphism `GL n D →* Dˣ/[Dˣ, Dˣ]` that sends
 the diagonal matrix with a chosen diagonal entry `d` and all others `1` to the class of `d` is the
 Dieudonné determinant. It is automatically trivial on elementary matrices: when `D` has an element
@@ -588,7 +514,7 @@ theorem eq_dieudonneDet {φ : GL n D →* Group.Abelianization Dˣ} (i : n)
     intro g _
     obtain ⟨d, hd⟩ := Group.Abelianization.surjective_of _ (φ g)
     rw [MonoidHom.mem_ker, ← hd, Subsingleton.elim d 1, map_one]
-  · exact MonoidHom.elementarySubgroup_le_ker_of_nontrivial φ
+  · exact MonoidHom.elementarySubgroup_le_ker_of_nontrivial_units φ
 
 /-! ## Block matrices -/
 
@@ -632,13 +558,15 @@ theorem dieudonneDet_eq_mul_of_coe_eq_fromBlocks_zero₁₂ {g : GL (m ⊕ n) D}
 @[simp]
 theorem _root_.Matrix.dieudonneDet_upperBlockGL (X : Matrix n m D) :
     dieudonneDet (n ⊕ m) D (upperBlockGL X) = 1 :=
-  elementarySubgroup_le_ker_dieudonneDet (upperBlockGL_mem_elementarySubgroup X)
+  MonoidHom.mem_ker.mp
+    (elementarySubgroup_le_ker_dieudonneDet (upperBlockGL_mem_elementarySubgroup X))
 
 /-- Every lower block-unipotent matrix has Dieudonné determinant `1`. -/
 @[simp]
 theorem _root_.Matrix.dieudonneDet_lowerBlockGL (Y : Matrix m n D) :
     dieudonneDet (n ⊕ m) D (lowerBlockGL Y) = 1 :=
-  elementarySubgroup_le_ker_dieudonneDet (lowerBlockGL_mem_elementarySubgroup Y)
+  MonoidHom.mem_ker.mp
+    (elementarySubgroup_le_ker_dieudonneDet (lowerBlockGL_mem_elementarySubgroup Y))
 
 /-! ## Permutation matrices -/
 

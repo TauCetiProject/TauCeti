@@ -9,6 +9,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 -- `Ideal.Quotient.mk` occurs in the statements about principal congruence subgroups below.
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 import TauCeti.Data.Matrix.Block
+-- Non-public: `Group.Abelianization.commutator_le_ker` shows homomorphisms to commutative groups
+-- vanish on commutators.
+import Mathlib.GroupTheory.Abelianization.Defs
 
 /-!
 # Elementary matrices over a ring and Whitehead's lemma
@@ -69,6 +72,10 @@ pairs of coordinates, carries every vector to a multiple of a standard basis vec
 * `TauCeti.elementarySubgroup_le_commutator_of_isUnit_sub_one`: `E n A ≤ ⁅GL n A, GL n A⁆` in every
   size, when some unit `a` of `A` has `a - 1` invertible, as over a division ring other than
   `𝔽₂`.
+* `TauCeti.elementarySubgroup_le_commutator_of_ne`: `E n D ≤ ⁅GL n D, GL n D⁆` in every size over
+  a division ring `D` with an element other than `0` and `1`.
+* `MonoidHom.elementarySubgroup_le_ker_of_nontrivial_units`: every homomorphism from `GL n D` into
+  a commutative group vanishes on `E n D` when `Dˣ` is nontrivial.
 * `TauCeti.mem_center_iff_forall_commute_transvectionUnit`: with two distinct indices, a matrix
   is central exactly when it commutes with every elementary matrix.
 * `TauCeti.mem_centralizer_elementarySubgroup_iff`, `TauCeti.centralizer_elementarySubgroup`:
@@ -218,6 +225,24 @@ theorem elementarySubgroup_le_commutator_of_isUnit_sub_one (a : Aˣ) (ha : IsUni
     rw [commutatorElement_diagGL_mulSingle_transvectionUnit, ← hu, Units.mul_inv_cancel_left]
   rw [hc, commutator_def]
   exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
+
+/-- Over a division ring with an element other than `0` and `1`, the elementary subgroup lies in
+the commutator subgroup of `GL n D`, in every size. -/
+theorem elementarySubgroup_le_commutator_of_ne {D : Type*} [DivisionRing D]
+    {a : D} (ha₀ : a ≠ 0) (ha₁ : a ≠ 1) :
+    elementarySubgroup n D ≤ commutator (GL n D) :=
+  elementarySubgroup_le_commutator_of_isUnit_sub_one (Units.mk0 a ha₀)
+    (isUnit_iff_ne_zero.2 (sub_ne_zero.2 ha₁))
+
+/-- When `Dˣ` is nontrivial, every homomorphism from `GL n D` into a commutative group vanishes on
+`TauCeti.elementarySubgroup n D`. (Over `𝔽₂` in rank `2`, `GL₂(𝔽₂) = E₂(𝔽₂) ≅ S₃` admits the
+nontrivial sign homomorphism to `ℤˣ`, so `[Nontrivial Dˣ]` cannot be dropped.) -/
+theorem _root_.MonoidHom.elementarySubgroup_le_ker_of_nontrivial_units {D : Type*} [DivisionRing D]
+    [Nontrivial Dˣ] {G : Type*} [CommGroup G] (φ : GL n D →* G) :
+    elementarySubgroup n D ≤ φ.ker := by
+  obtain ⟨u, hu⟩ := exists_ne (1 : Dˣ)
+  exact (elementarySubgroup_le_commutator_of_ne u.ne_zero
+    (mt Units.val_eq_one.mp hu)).trans (Group.Abelianization.commutator_le_ker φ)
 
 /-! ## The centralizer of the elementary subgroup -/
 

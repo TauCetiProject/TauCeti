@@ -29,11 +29,12 @@ its evaluations on cosets and generators.
 ## References
 
 * J. Dieudonné, *Les déterminants sur un corps non commutatif*, Bull. Soc. Math. France **71**
-  (1943), 27–45.
+  (1943), 27–45, Theorem 1 (full quotient isomorphism for all `n ≥ 2`, including `GL₂(𝔽₂)`).
 * E. Artin, *Geometric Algebra*, Interscience (1957), Chapter IV, §1–§2.
 * J. Rosenberg, *Algebraic K-Theory and Its Applications*, GTM 147 (1994), §2.2.
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, GSM 145 (2013), Chapter III,
-  1.2.4, Example 1.3.5, and Exercise 1.2.
+  1.2.4 (which excludes rank two over `𝔽₂` for `[GLₙ(D), GLₙ(D)] = Eₙ(D)`), Example 1.3.5, and
+  Exercise 1.2.
 -/
 
 public section
@@ -46,8 +47,9 @@ namespace TauCeti
 
 /-! ## Finite-rank quotient by the elementary subgroup -/
 
-/-- In rank at least two, the Dieudonné determinant descends to a canonical isomorphism
-`GL n D ⧸ elementarySubgroup n D ≃* Group.Abelianization Dˣ`. -/
+/-- In rank at least two (including `GL₂(𝔽₂)`, as in Dieudonné (1943), Theorem 1; note Weibel
+III.1.2.4 excludes `GL₂(𝔽₂)` only for the commutator subgroup), the Dieudonné determinant descends
+to a canonical isomorphism `GL n D ⧸ elementarySubgroup n D ≃* Group.Abelianization Dˣ`. -/
 def quotientElementarySubgroupDieudonneEquiv (n : Type*) [Fintype n] [DecidableEq n]
     (D : Type*) [DivisionRing D] (hn : 2 ≤ Fintype.card n) :
     GL n D ⧸ elementarySubgroup n D ≃* Group.Abelianization Dˣ :=

@@ -33,6 +33,10 @@ and unimodular rows into finite rank:
   `s + 1 ≤ Fintype.card n`.
 * `TauCeti.elementarySubgroup_normal`: normality of `E n D` in `GL n D` over a division ring `D`
   at every finite matrix size.
+* `TauCeti.exists_mem_elementarySubgroup_eq_mul_diagGL_mulSingle`,
+  `TauCeti.hom_ext_of_elementarySubgroup_le_ker`: every invertible matrix over a division ring is
+  an elementary matrix times a diagonal matrix with a single non-unit entry, so homomorphisms
+  vanishing on elementary matrices are determined on those diagonal matrices.
 * `TauCeti.HasStableRangeLE.exists_vecMul_elementarySubgroup_eq_single`: transitive action of
   `E m R` on unimodular rows for `s + 1 ≤ Fintype.card m`.
 * `TauCeti.HasStableRangeLE.oneSubVecMulVecGL_mem_elementarySubgroup`: rank-one unipotent matrices
@@ -227,6 +231,58 @@ instance elementarySubgroup_normal {n : Type*} [Fintype n] [DecidableEq n]
       le_bot_iff.mp (elementarySubgroup_le_iff.2 fun i j hij _ ↦ absurd (Subsingleton.elim i j) hij)
     rw [hbot]
     infer_instance
+
+/-- Over a division ring, every invertible matrix is an elementary matrix times the diagonal
+matrix with a chosen diagonal entry `d` and all others `1`. -/
+theorem exists_mem_elementarySubgroup_eq_mul_diagGL_mulSingle {n D : Type*} [Fintype n]
+    [DecidableEq n] [DivisionRing D] (i : n) (g : GL n D) :
+    ∃ e ∈ elementarySubgroup n D, ∃ d : Dˣ, g = e * diagGL (Pi.mulSingle i d) := by
+  let ψ := (Equiv.sumComm Unit {k : n // k ≠ i}).trans (Equiv.subtypeNeSumPUnit.{0} i)
+  obtain ⟨h, e, he, hginv⟩ := surjective_stability 1 (hasStableRangeLE_one_of_isLocalRing D)
+    Unit {k : n // k ≠ i} le_rfl (ψ.symm.reindexGL D g⁻¹)
+  have hginv' : ψ.symm.reindexGL D g⁻¹ = fromBlocksGL (h, (1 : GL {k : n // k ≠ i} D)) * e :=
+    Units.ext (by simpa using hginv)
+  have hg' : ψ.symm.reindexGL D g = e⁻¹ * fromBlocksGL (h⁻¹, (1 : GL {k : n // k ≠ i} D)) := by
+    calc ψ.symm.reindexGL D g = ((ψ.symm.reindexGL D g⁻¹)⁻¹) := by simp
+      _ = e⁻¹ * (fromBlocksGL (h, (1 : GL {k : n // k ≠ i} D)))⁻¹ := by
+        rw [hginv', _root_.mul_inv_rev]
+      _ = e⁻¹ * fromBlocksGL (h⁻¹, (1 : GL {k : n // k ≠ i} D)) := by
+        congr 1; rw [← map_inv]; simp
+  have hmul (M N : Matrix Unit Unit D) : (M * N) () () = M () () * N () () := by
+    rw [Matrix.mul_apply, Fintype.sum_unique]
+  let d : Dˣ := ⟨(↑h⁻¹ : Matrix Unit Unit D) () (), (h : Matrix Unit Unit D) () (),
+    by rw [← hmul, Units.inv_mul, Matrix.one_apply_eq],
+    by rw [← hmul, Units.mul_inv, Matrix.one_apply_eq]⟩
+  have hψ_inl : ψ (Sum.inl ()) = i := rfl
+  have hψ_inr (k : {k : n // k ≠ i}) : ψ (Sum.inr k) = k.val := rfl
+  have hdiag : ψ.reindexGL D (fromBlocksGL (h⁻¹, (1 : GL {k : n // k ≠ i} D))) =
+      diagGL (Pi.mulSingle i d) := by
+    refine Units.ext ?_
+    ext p q
+    obtain ⟨p, rfl⟩ := ψ.surjective p
+    obtain ⟨q, rfl⟩ := ψ.surjective q
+    simp only [Equiv.coe_reindexGL, submatrix_apply, ψ.symm_apply_apply, coe_fromBlocksGL,
+      diagGL_coe, diagonal_apply]
+    rcases p with u | ⟨p, hp⟩ <;> rcases q with v | ⟨q, hq⟩
+    · cases u; cases v; simp [hψ_inl, d]
+    · simp [hψ_inl, hψ_inr, hq.symm]
+    · simp [hψ_inl, hψ_inr, hp]
+    · simp [hψ_inr, hp, Matrix.one_apply]
+  refine ⟨ψ.reindexGL D e⁻¹, (ψ.reindexGL_mem_elementarySubgroup_iff).mpr (inv_mem he), d, ?_⟩
+  calc g = ψ.reindexGL D (ψ.symm.reindexGL D g) := by simp
+    _ = ψ.reindexGL D e⁻¹ * ψ.reindexGL D (fromBlocksGL (h⁻¹, (1 : GL {k : n // k ≠ i} D))) := by
+      rw [hg', map_mul]
+    _ = ψ.reindexGL D e⁻¹ * diagGL (Pi.mulSingle i d) := by rw [hdiag]
+
+/-- Two homomorphisms out of `GL n D` that are trivial on elementary matrices are equal as soon as
+they agree on the diagonal matrices with a chosen diagonal entry `d` and all others `1`. -/
+theorem hom_ext_of_elementarySubgroup_le_ker {n D G : Type*} [Fintype n] [DecidableEq n]
+    [DivisionRing D] [MulOneClass G] {φ ψ : GL n D →* G} (i : n)
+    (hφ : elementarySubgroup n D ≤ φ.ker) (hψ : elementarySubgroup n D ≤ ψ.ker)
+    (h : ∀ d : Dˣ, φ (diagGL (Pi.mulSingle i d)) = ψ (diagGL (Pi.mulSingle i d))) : φ = ψ := by
+  ext1 g
+  obtain ⟨e, he, d, rfl⟩ := exists_mem_elementarySubgroup_eq_mul_diagGL_mulSingle i g
+  rw [map_mul, map_mul, MonoidHom.mem_ker.1 (hφ he), MonoidHom.mem_ker.1 (hψ he), h]
 
 /-! ## Unimodular orbits and rank-one unipotent matrices -/
 
