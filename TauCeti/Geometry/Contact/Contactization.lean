@@ -197,6 +197,20 @@ theorem mpullback_prodMk_contactization {E' H' L : Type*} [NormedAddCommGroup E'
     ← mpullback_comp, ← mpullback_comp, Submodule.coe_sub, coe_mpullback]
   simp only [hfst, hsnd, SmoothForm.mpullback_realLineCoordForm]
 
+/-- For a smooth map `h : W → W'`, the map `h × id` of the contactizations pulls the
+contactization form `dz - θ'` of a one-form `θ'` on `W'` back to the contactization form
+`dz - h^* θ'`. -/
+theorem mpullback_prodMap_contactization {E' H' W' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace W']
+    [ChartedSpace H' W'] [IsManifold I' ∞ W'] {h : W → W'} (hh : ContMDiff I I' ∞ h)
+    (θ' : SmoothForm I' W' ℝ 1) :
+    mpullback (Prod.map h id) (hh.prodMap contMDiff_id) θ'.contactization =
+      (mpullback h hh θ').contactization := by
+  -- The map `h × id` fixes the coordinate `z` and covers `h`.
+  rw [contactization_def, contactization_def, map_sub, mpullback_mpullback, mpullback_mpullback,
+    mpullback_mpullback]
+  rfl
+
 /-- The tangent vector `(v, θ_w(v))` at `(w, z)` lies in the kernel of the contactization form. -/
 private theorem contactization_apply_graph (θ : SmoothForm I W ℝ 1) (p : W × ℝ)
     (v : TangentSpace I p.1) :
