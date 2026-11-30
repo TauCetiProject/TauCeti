@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Dynamics.Flow
 import Mathlib.Order.Filter.AtTopBot.Field
+import TauCeti.Dynamics.Flow.Basic
 
 /-!
 # Hyperbolic local product structure for flows
@@ -19,7 +20,10 @@ small time shifts giving local intersections and uniform exponential contraction
 ## References
 
 * R. Bowen and D. Ruelle, *The ergodic theory of Axiom A flows*,
-  Invent. Math. 29 (1975), 181–202, §1.
+  Invent. Math. 29 (1975), 181–202, §1: the local strong stable and unstable sets.
+* R. Bowen, *Periodic points and measures for Axiom A diffeomorphisms*,
+  Trans. Amer. Math. Soc. 154 (1971), 377–397: the axioms (A2) and (A3), whose flow
+  analogues define hyperbolic local product structure.
 -/
 
 public section
@@ -31,42 +35,59 @@ namespace Flow
 
 variable {X : Type*} [PseudoMetricSpace X]
 
-/-- Points that stay within `δ` of the forward orbit of `x` and converge to it. -/
+/-- The local strong stable set: the points `y` with `dist (g t x) (g t y) ≤ δ` for all `t ≥ 0`
+and `dist (g t x) (g t y) → 0` as `t → ∞`, comparing the two orbits at equal times. -/
 def localStrongStableSet (g : Flow ℝ X) (x : X) (δ : ℝ) : Set X :=
   {y | (∀ t : ℝ, 0 ≤ t → dist (g t x) (g t y) ≤ δ) ∧
     Tendsto (fun t : ℝ ↦ dist (g t x) (g t y)) atTop (𝓝 0)}
 
-/-- Points that stay within `δ` of the backward orbit of `x` and converge to it. -/
+/-- The local strong unstable set: the points `y` with `dist (g (-t) x) (g (-t) y) ≤ δ` for all
+`t ≥ 0` and tending to `0` as `t → ∞`; it is the local strong stable set of the reversed flow. -/
 def localStrongUnstableSet (g : Flow ℝ X) (x : X) (δ : ℝ) : Set X :=
   g.reverse.localStrongStableSet x δ
 
 variable {g : Flow ℝ X} {x y : X} {δ ε : ℝ}
 
+@[simp]
 theorem mem_localStrongStableSet_iff :
     y ∈ g.localStrongStableSet x δ ↔
       (∀ t : ℝ, 0 ≤ t → dist (g t x) (g t y) ≤ δ) ∧
         Tendsto (fun t : ℝ ↦ dist (g t x) (g t y)) atTop (𝓝 0) := Iff.rfl
 
+@[simp]
 theorem mem_localStrongUnstableSet_iff :
     y ∈ g.localStrongUnstableSet x δ ↔
       (∀ t : ℝ, 0 ≤ t → dist (g (-t) x) (g (-t) y) ≤ δ) ∧
-        Tendsto (fun t : ℝ ↦ dist (g (-t) x) (g (-t) y)) atTop (𝓝 0) := Iff.rfl
+        Tendsto (fun t : ℝ ↦ dist (g (-t) x) (g (-t) y)) atTop (𝓝 0) := by
+  simp only [localStrongUnstableSet, mem_localStrongStableSet_iff, Flow.reverse_apply]
 
-theorem mem_localStrongStableSet_symm :
+@[simp]
+theorem localStrongStableSet_reverse :
+    g.reverse.localStrongStableSet x δ = g.localStrongUnstableSet x δ := by
+  rw [localStrongUnstableSet]
+
+@[simp]
+theorem localStrongUnstableSet_reverse :
+    g.reverse.localStrongUnstableSet x δ = g.localStrongStableSet x δ := by
+  ext y
+  simp only [mem_localStrongUnstableSet_iff, mem_localStrongStableSet_iff, Flow.reverse_apply,
+    neg_neg]
+
+theorem mem_localStrongStableSet_comm :
     y ∈ g.localStrongStableSet x δ ↔ x ∈ g.localStrongStableSet y δ := by
   simp only [mem_localStrongStableSet_iff, dist_comm]
 
-theorem mem_localStrongUnstableSet_symm :
+theorem mem_localStrongUnstableSet_comm :
     y ∈ g.localStrongUnstableSet x δ ↔ x ∈ g.localStrongUnstableSet y δ := by
   simp only [mem_localStrongUnstableSet_iff, dist_comm]
 
 theorem mem_localStrongStableSet_self (hδ : 0 ≤ δ) :
     x ∈ g.localStrongStableSet x δ := by
-  simp [mem_localStrongStableSet_iff, hδ]
+  simp [hδ]
 
 theorem mem_localStrongUnstableSet_self (hδ : 0 ≤ δ) :
     x ∈ g.localStrongUnstableSet x δ := by
-  simp [mem_localStrongUnstableSet_iff, hδ]
+  simp [hδ]
 
 theorem localStrongStableSet_mono (h : δ ≤ ε) :
     g.localStrongStableSet x δ ⊆ g.localStrongStableSet x ε :=
@@ -84,9 +105,12 @@ namespace TauCeti
 
 variable {X : Type*} [PseudoMetricSpace X]
 
-/-- A fixed-point-free flow has hyperbolic local product structure when small time shifts
-give local strong stable and unstable intersections, and strong stable and unstable sets
-contract uniformly in their respective time directions. -/
+/-- A fixed-point-free flow has hyperbolic local product structure when, at every small scale
+`δ`, close points `x` and `z` have a unique time shift `v ∈ [-δ, δ]` for which the local strong
+stable set of `g v x` meets the local strong unstable set of `z`, and, at some scale `δ*`, the
+local strong stable and unstable sets contract exponentially, at rate `c * exp (-(κ * t))`, in
+their respective time directions. These axioms are the flow analogues of Bowen's (A2) and (A3)
+in *Periodic points and measures for Axiom A diffeomorphisms*. -/
 structure HasFlowHyperbolicLocalProductStructure (g : Flow ℝ X) : Prop where
   no_fixed_point : ∀ x, ∃ t : ℝ, g t x ≠ x
   gluing : ∃ δ₀ > (0 : ℝ), ∀ δ ∈ Ioc 0 δ₀, ∃ e > (0 : ℝ),
@@ -103,7 +127,7 @@ variable {Y : Type*} [MetricSpace Y] {g : Flow ℝ Y}
 /-- A forward-asymptotic pair that is uniformly close for all time coincides if the
 forward contraction estimate holds at that scale. -/
 private theorem eq_of_dist_le_forall_time_of_contraction {δ κ c : ℝ} (hκ : 0 < κ)
-    (hc : 1 ≤ c)
+    (hc : 0 ≤ c)
     (hcon : ∀ ⦃x y : Y⦄, y ∈ g.localStrongStableSet x δ →
       ∀ t : ℝ, 0 ≤ t → dist (g t x) (g t y) ≤ c * Real.exp (-(κ * t)) * dist x y)
     {x y : Y} (hclose : ∀ t : ℝ, dist (g t x) (g t y) ≤ δ)
@@ -123,9 +147,9 @@ private theorem eq_of_dist_le_forall_time_of_contraction {δ κ c : ℝ} (hκ : 
           hlim.comp (tendsto_atTop_add_const_right atTop (-t) tendsto_id)
     have hb := hcon hy t ht
     have hfactor : 0 ≤ c * Real.exp (-(κ * t)) :=
-      mul_nonneg (zero_le_one.trans hc) (Real.exp_pos _).le
+      mul_nonneg hc (Real.exp_pos _).le
     have hm := mul_le_mul_of_nonneg_left (hclose (-t)) hfactor
-    rw [← g.map_add, ← g.map_add, add_neg_cancel, g.map_zero] at hb
+    rw [g.map_apply_map_neg, g.map_apply_map_neg] at hb
     exact hb.trans hm
   exact dist_eq_zero.mp (le_antisymm (le_of_tendsto_of_tendsto tendsto_const_nhds hrate hbound)
     dist_nonneg)
@@ -133,7 +157,7 @@ private theorem eq_of_dist_le_forall_time_of_contraction {δ κ c : ℝ} (hκ : 
 /-- At a radius at most half the contraction scale, the strong stable and unstable
 sets intersect in at most one point. -/
 theorem subsingleton_localStrongStableSet_inter_localStrongUnstableSet {δ ε κ c : ℝ}
-    (hδε : 2 * δ ≤ ε) (hκ : 0 < κ) (hc : 1 ≤ c)
+    (hδε : 2 * δ ≤ ε) (hκ : 0 < κ) (hc : 0 ≤ c)
     (hcon : ∀ ⦃x y : Y⦄, y ∈ g.localStrongStableSet x ε →
       ∀ t : ℝ, 0 ≤ t → dist (g t x) (g t y) ≤ c * Real.exp (-(κ * t)) * dist x y)
     (a b : Y) : (g.localStrongStableSet a δ ∩ g.localStrongUnstableSet b δ).Subsingleton := by
@@ -182,7 +206,8 @@ theorem HasFlowHyperbolicLocalProductStructure.existsUnique_phase_point
   subst v'
   have hδε : 2 * δ ≤ ε := by linarith [hδ.2.trans (min_le_right δ₁ (ε / 2))]
   exact Prod.ext rfl
-    (subsingleton_localStrongStableSet_inter_localStrongUnstableSet hδε hκ hc hstable
+    (subsingleton_localStrongStableSet_inter_localStrongUnstableSet hδε hκ
+      (zero_le_one.trans hc) hstable
       (g v x) z hw' hw)
 
 end TauCeti
