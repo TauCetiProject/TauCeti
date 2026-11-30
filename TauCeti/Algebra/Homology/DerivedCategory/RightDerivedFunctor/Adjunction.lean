@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.Adjunction
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Basic
-public import Mathlib.CategoryTheory.Localization.Adjunction
 public import Mathlib.CategoryTheory.Functor.Derived.Adjunction
 public import Mathlib.CategoryTheory.Functor.Derived.PointwiseLeftDerived
 
@@ -30,25 +29,16 @@ namespace CategoryTheory.Adjunction
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
   {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{w'} D]
-  {L : C ⥤ D} {R : D ⥤ C} [L.Additive] [R.Additive] (a : L ⊣ R)
-
-private noncomputable def homotopyAdj :
-    L.mapHomotopyCategory (.up ℤ) ⊣ R.mapHomotopyCategory (.up ℤ) := by
-  letI : CatCommSq (L.mapHomologicalComplex (.up ℤ)) (HomotopyCategory.quotient _ _)
-      (HomotopyCategory.quotient _ _) (L.mapHomotopyCategory (.up ℤ)) :=
-    ⟨(L.mapHomotopyCategoryFactors _).symm⟩
-  letI : CatCommSq (R.mapHomologicalComplex (.up ℤ)) (HomotopyCategory.quotient _ _)
-      (HomotopyCategory.quotient _ _) (R.mapHomotopyCategory (.up ℤ)) :=
-    ⟨(R.mapHomotopyCategoryFactors _).symm⟩
-  exact
-  (a.mapHomologicalComplex (.up ℤ)).localization (HomotopyCategory.quotient _ _)
-    (homotopyEquivalences _ _) (HomotopyCategory.quotient _ _) (homotopyEquivalences _ _) _ _
+  {L : C ⥤ D} {R : D ⥤ C} [L.Additive] (a : L ⊣ R)
 
 variable [PreservesFiniteLimits L] [PreservesFiniteColimits L] [TauCeti.HasKInjectiveResolutions D]
 
 /-- An exact left adjoint on abelian categories induces a left adjoint on derived categories
 to the total right derived functor of its right adjoint. -/
-noncomputable def mapDerivedCategoryAdjunction : L.mapDerivedCategory ⊣ R.rightDerivedFunctor := by
+noncomputable def mapDerivedCategoryAdjunction :
+    letI := a.right_adjoint_additive
+    L.mapDerivedCategory ⊣ R.rightDerivedFunctor := by
+  letI := a.right_adjoint_additive
   let α := L.mapDerivedCategoryFactorsh.hom
   have : L.mapDerivedCategory.IsLeftDerivedFunctor α (HomotopyCategory.quasiIso C (.up ℤ)) :=
     Functor.isLeftDerivedFunctor_of_inverts _ _ L.mapDerivedCategoryFactorsh
@@ -58,7 +48,7 @@ noncomputable def mapDerivedCategoryAdjunction : L.mapDerivedCategory ⊣ R.righ
     Functor.isLeftDerivedFunctor_of_inverts _ _
       ((Functor.associator _ _ _).symm ≪≫ isoWhiskerRight
         L.mapDerivedCategoryFactorsh R.rightDerivedFunctor)
-  exact (a.homotopyAdj).derived (HomotopyCategory.quasiIso C (.up ℤ))
+  exact (a.mapHomotopyCategory (.up ℤ)).derived (HomotopyCategory.quasiIso C (.up ℤ))
     (HomotopyCategory.quasiIso D (.up ℤ)) α R.rightDerivedFunctorUnith
 
 end CategoryTheory.Adjunction

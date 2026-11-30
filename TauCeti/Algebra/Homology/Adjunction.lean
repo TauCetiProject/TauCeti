@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Additive
+public import Mathlib.Algebra.Homology.HomotopyCategory
+public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Localization.Adjunction
 
 /-!
 # Adjunctions on homological complexes
@@ -73,5 +76,31 @@ theorem mapHomologicalComplex_homEquiv_symm_f
     (((adj.mapHomologicalComplex c).homEquiv K L).symm f).f i =
       (adj.homEquiv (K.X i) (L.X i)).symm (f.f i) := by
   simp [homEquiv_counit]
+
+section Homotopy
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+  {L : C ⥤ D} {R : D ⥤ C} [L.Additive] (a : L ⊣ R) {ι : Type*} (c : ComplexShape ι)
+
+variable [(HomotopyCategory.quotient C c).IsLocalization (homotopyEquivalences C c)]
+  [(HomotopyCategory.quotient D c).IsLocalization (homotopyEquivalences D c)]
+
+/-- An additive adjunction descends to homotopy categories when the quotients localize
+at homotopy equivalences. -/
+noncomputable def mapHomotopyCategory :
+    letI := a.right_adjoint_additive
+    L.mapHomotopyCategory c ⊣ R.mapHomotopyCategory c := by
+  letI := a.right_adjoint_additive
+  letI : CatCommSq (L.mapHomologicalComplex c) (HomotopyCategory.quotient _ _)
+      (HomotopyCategory.quotient _ _) (L.mapHomotopyCategory c) :=
+    ⟨(L.mapHomotopyCategoryFactors _).symm⟩
+  letI : CatCommSq (R.mapHomologicalComplex c) (HomotopyCategory.quotient _ _)
+      (HomotopyCategory.quotient _ _) (R.mapHomotopyCategory c) :=
+    ⟨(R.mapHomotopyCategoryFactors _).symm⟩
+  exact
+  (a.mapHomologicalComplex c).localization (HomotopyCategory.quotient _ _)
+    (homotopyEquivalences _ _) (HomotopyCategory.quotient _ _) (homotopyEquivalences _ _) _ _
+
+end Homotopy
 
 end CategoryTheory.Adjunction

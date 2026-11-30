@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Adjunction.Additive
-public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
-public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Homology
 public import TauCeti.Algebra.Homology.DerivedCategory.SpectralObject
 public import TauCeti.Algebra.Homology.SpectralObject.StrongConvergence
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.DerivedGlobalSections
 
 /-!
 # The spectral object for Leray cohomology
@@ -43,19 +41,6 @@ variable {C D : Type*} [Category* C] [Category* D]
   [HasInjectiveResolutions (Sheaf K AddCommGrpCat.{v})]
   [TauCeti.HasKInjectiveResolutions (Sheaf K AddCommGrpCat.{v})]
 
-/-- Derived global sections, before shifting, are represented by the constant integral sheaf
-placed in degree zero. -/
-noncomputable def derivedGlobalSections :
-    DerivedCategory (Sheaf J AddCommGrpCat.{v}) ⥤ AddCommGrpCat.{w} :=
-  preadditiveCoyoneda.obj (Opposite.op ((singleFunctor _ 0).obj
-    ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))))
-
-noncomputable instance : (derivedGlobalSections (J := J)).IsHomological :=
-  inferInstanceAs (preadditiveCoyoneda.obj _).IsHomological
-
-noncomputable instance : (derivedGlobalSections (J := J)).ShiftSequence ℤ :=
-  Functor.ShiftSequence.tautological _ _
-
 variable (pf : Sheaf K AddCommGrpCat.{v} ⥤ Sheaf J AddCommGrpCat.{v}) [pf.Additive]
 
 /-- The Leray spectral object is functorial in the coefficient sheaf. -/
@@ -69,15 +54,22 @@ noncomputable abbrev leraySpectralObject (F : Sheaf K AddCommGrpCat.{v}) :
     Abelian.SpectralObject AddCommGrpCat.{w} EInt :=
   (leraySpectralObjectFunctor pf).obj F
 
+/-- Connectivity of derived direct image and the degree-zero source of derived sections
+give first-quadrant support. -/
 instance (F : Sheaf K AddCommGrpCat.{v}) : (leraySpectralObject pf F).IsFirstQuadrant := by
   let X := pf.rightDerivedFunctor.obj ((singleFunctor _ 0).obj F)
   let Z := (singleFunctor _ 0).obj
     ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))
   have : TStructure.t.IsGE X 0 := pf.rightDerivedFunctor_obj_single_isGE_zero F
   have : TStructure.t.IsLE Z 0 := inferInstanceAs (Z.IsLE 0)
-  exact TStructure.t.isFirstQuadrant_mapHomologicalFunctor_spectralObject _
-    (fun Y hY ↦ TStructure.t.isZero_preadditiveCoyoneda_obj_of_isLE_of_isGE
-      Z Y zero_lt_one) X
+  have h (G : DerivedCategory (Sheaf J AddCommGrpCat.{v}) ⥤ AddCommGrpCat.{w})
+      [G.IsHomological] [G.ShiftSequence ℤ] (e : G = preadditiveCoyoneda.obj (Opposite.op Z)) :
+      ((TStructure.t.spectralObject X).mapHomologicalFunctor G).IsFirstQuadrant := by
+    subst G
+    exact TStructure.t.isFirstQuadrant_mapHomologicalFunctor_spectralObject _
+      (fun Y hY ↦ TStructure.t.isZero_preadditiveCoyoneda_obj_of_isLE_of_isGE
+        Z Y zero_lt_one) X
+  exact h _ (derivedGlobalSections_def (J := J))
 
 /-- The underlying abutment is the derived global sections of the total derived direct image
 in degree `n`. -/
@@ -103,24 +95,6 @@ noncomputable def leraySpectralSequenceStrongConvergence (F : Sheaf K AddCommGrp
 
 variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
-/-- On degree-zero objects, shifted derived global sections are ordinary sheaf cohomology. -/
-noncomputable def derivedGlobalSectionsSingleIso (p : ℕ) :
-    singleFunctor (Sheaf J AddCommGrpCat.{v}) 0 ⋙
-        (derivedGlobalSections (J := J)).shift (p : ℤ) ≅
-      Abelian.extFunctorObj
-        ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ))) p := by
-  let e : (derivedGlobalSections (J := J)).shift (p : ℤ) ≅
-      shiftFunctor _ (p : ℤ) ⋙ derivedGlobalSections (J := J) :=
-    (derivedGlobalSections (J := J)).isoShift (p : ℤ)
-  refine isoWhiskerLeft _ e ≪≫ ?_
-  apply Iso.symm
-  refine NatIso.ofComponents (fun _ ↦ Abelian.Ext.homAddEquiv.toAddCommGrpIso) ?_
-  intro S T f
-  ext x
-  exact Abelian.Ext.comp_hom x (Abelian.Ext.mk₀ f) (add_zero p) |>.trans <| by
-    rw [Abelian.Ext.mk₀_hom, ShiftedHom.comp_mk₀]
-    rfl
-
 /-- The degree `p, q` term on page `2` of the Leray sequence is the `p`th sheaf cohomology
 of the `q`th right derived direct image. -/
 noncomputable def leraySpectralSequenceE₂Iso (F : Sheaf K AddCommGrpCat.{v}) (p q : ℕ) :
@@ -142,17 +116,17 @@ lemma leraySpectralSequenceE₂Iso_hom_naturality {F G : Sheaf K AddCommGrpCat.{
   let H := derivedGlobalSections (J := J)
   let g := pf.rightDerivedFunctor.map ((singleFunctor _ 0).map f)
   have hpage := spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_hom H g (p : ℤ) (q : ℤ)
-  have hcoh := ((pf.rightDerivedFunctorHomologyIso q).hom.naturality f)
+  have hcoh := congrArg ((H.shift (p : ℤ)).map)
+    (congrArg (singleFunctor (Sheaf J AddCommGrpCat.{v}) 0).map
+      ((pf.rightDerivedFunctorHomologyIso q).hom.naturality f))
   have hsections :=
     (derivedGlobalSectionsSingleIso (J := J) p).hom.naturality ((pf.rightDerived q).map f)
-  simp only [Functor.comp_map] at hcoh hsections
+  simp only [Functor.comp_map, Functor.map_comp] at hcoh hsections
   simp only [leraySpectralSequenceE₂Iso, leraySpectralObjectFunctor, Functor.comp_map,
     Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Category.assoc]
-  rw [reassoc_of% hpage]
-  dsimp only [g] at ⊢
-  rw [← Functor.map_comp_assoc, ← Functor.map_comp, hcoh,
-    Functor.map_comp, Functor.map_comp, Category.assoc, hsections]
+  rw [reassoc_of% hpage, reassoc_of% hcoh, hsections]
   rfl
+
 
 section Abutment
 
@@ -162,32 +136,6 @@ variable {pb : Sheaf J AddCommGrpCat.{v} ⥤ Sheaf K AddCommGrpCat.{v}}
   (adj : pb ⊣ pf)
   (c : (constantSheaf K AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)) ≅
     pb.obj ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ))))
-
-/-- Derived global sections commute with total derived pushforward when the exact pullback
-carries the constant integral sheaf to the constant integral sheaf. -/
-noncomputable def derivedPushforwardCompGlobalSectionsIso (n : ℤ) :
-    pf.rightDerivedFunctor ⋙ ((derivedGlobalSections (J := J)).shift n) ≅
-      (derivedGlobalSections (J := K)).shift n := by
-  let Z := (singleFunctor (Sheaf J AddCommGrpCat.{v}) 0).obj
-    ((constantSheaf J AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))
-  let Z' := (singleFunctor (Sheaf K AddCommGrpCat.{v}) 0).obj
-    ((constantSheaf K AddCommGrpCat.{v}).obj (AddCommGrpCat.of (ULift ℤ)))
-  let e : Z' ≅ pb.mapDerivedCategory.obj Z :=
-    (singleFunctor _ 0).mapIso c ≪≫ (pb.mapDerivedCategorySingleFunctor 0).symm.app _
-  let a := adj.mapDerivedCategoryAdjunction
-  let η : pf.rightDerivedFunctor ⋙ (derivedGlobalSections (J := J)) ≅
-      preadditiveCoyoneda.obj (Opposite.op (pb.mapDerivedCategory.obj Z)) :=
-    NatIso.ofComponents (fun X ↦ (a.homAddEquiv Z X).symm.toAddCommGrpIso) (fun f ↦ by
-      ext x
-      exact a.homEquiv_naturality_right_symm x f)
-  let ζ : pf.rightDerivedFunctor ⋙ (derivedGlobalSections (J := J)) ≅
-      derivedGlobalSections (J := K) :=
-    η ≪≫ preadditiveCoyoneda.mapIso e.op
-  exact isoWhiskerLeft _ ((derivedGlobalSections (J := J)).isoShift n) ≪≫
-    (Functor.associator _ _ _).symm ≪≫
-    isoWhiskerRight (pf.rightDerivedFunctor.commShiftIso n).symm _ ≪≫
-    Functor.associator _ _ _ ≪≫ isoWhiskerLeft _ ζ ≪≫
-    ((derivedGlobalSections (J := K)).isoShift n).symm
 
 /-- The Leray spectral object abuts to ordinary cohomology of the coefficient sheaf on the
 source site. -/
