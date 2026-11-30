@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.MaslovIndex
+public import TauCeti.LowDimTopology.Heegaard.Swap
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.Ring
 
@@ -54,6 +55,14 @@ the component of a basepoint, the whole surface is the sum of the `A(zᵢ)` and 
 `2b` (`TauCeti.HeegaardRegionSystem.maslovIndex_one_eq_two_mul_card`): `2` for one basepoint and
 `4` for two.
 
+The components of `Σ - β` are the components of `Σ - α` of the diagram with the two kinds of
+curves exchanged (`TauCeti.HeegaardRegionSystem.swap`), so the results above apply to them
+through the exchange (`TauCeti.HeegaardRegionSystem.alphaBoundary_swap_alphaComponentDomain`,
+`TauCeti.HeegaardRegionSystem.maslovIndex_swap_alphaComponentDomain`). Two regions lie in the same
+component of the surface (`TauCeti.HeegaardRegionSystem.SameSurfaceComponent`) when they are
+joined by a chain of regions, consecutive ones on the two sides of an `α`- or a `β`-arc, and the
+surface is connected (`TauCeti.HeegaardRegionSystem.IsSurfaceConnected`) when any two regions are.
+
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.SameAlphaComponent`: two regions lie in the same component of
@@ -63,6 +72,8 @@ the component of a basepoint, the whole surface is the sum of the `A(zᵢ)` and 
 * `TauCeti.HeegaardRegionSystem.alphaComponentEuler`: the Euler characteristic of that component
   of `Σ` cut along the `α`-curves.
 * `TauCeti.HeegaardRegionSystem.alphaComponentBoundaryCount`: its number of boundary circles.
+* `TauCeti.HeegaardRegionSystem.SameSurfaceComponent`: two regions lie in the same component of
+  `Σ`, and `TauCeti.HeegaardRegionSystem.IsSurfaceConnected`: any two regions do.
 
 ## Main results
 
@@ -182,6 +193,12 @@ theorem alphaComponentDomain_of_sameAlphaComponent (h : H.SameAlphaComponent r r
 theorem alphaComponentDomain_of_not_sameAlphaComponent (h : ¬H.SameAlphaComponent r r₀) :
     H.alphaComponentDomain r₀ r = 0 :=
   Set.indicator_of_notMem (s := {r | H.SameAlphaComponent r r₀}) h _
+
+theorem alphaComponentDomain_apply [Decidable (H.SameAlphaComponent r r₀)] :
+    H.alphaComponentDomain r₀ r = if H.SameAlphaComponent r r₀ then 1 else 0 := by
+  split_ifs with h
+  exacts [alphaComponentDomain_of_sameAlphaComponent h,
+    alphaComponentDomain_of_not_sameAlphaComponent h]
 
 @[simp]
 theorem alphaComponentDomain_self (r₀ : Region) : H.alphaComponentDomain r₀ r₀ = 1 :=
@@ -394,6 +411,20 @@ section Balanced
 variable {H} [Fintype Basepoint]
 
 omit [Fintype Basepoint] in
+/-- When the basepoints picked out by `ι` lie in distinct components of `Σ - α`, the combination
+`∑ᵢ cᵢ A(z_{ι i})` of the domains of their components takes the value `cⱼ` on the component of the
+basepoint `z_{ι j}`. -/
+theorem sum_smul_alphaComponentDomain_basepoint_apply {W : Type*} [Fintype W] {ι : W → Basepoint}
+    (hι : ∀ i j, H.SameAlphaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
+    (c : W → ℤ) {r : Region} {j : W} (hr : H.SameAlphaComponent r (H.basepoint (ι j))) :
+    (∑ i, c i • H.alphaComponentDomain (H.basepoint (ι i))) r = c j := by
+  simp only [Finset.sum_apply, Pi.smul_apply]
+  rw [sum_eq_single j (fun i _ hij => by
+      rw [alphaComponentDomain_of_not_sameAlphaComponent fun h => hij (hι _ _ (h.symm.trans hr)),
+        smul_zero]) (fun h => absurd (mem_univ j) h),
+    alphaComponentDomain_of_sameAlphaComponent hr, smul_eq_mul, mul_one]
+
+omit [Fintype Basepoint] in
 /-- When the basepoints picked out by `ι` lie in distinct components of `Σ - α`, the domains of the
 components of these basepoints, weighted by the multiplicities of a domain `E` at them, have the
 multiplicities of `E` at these basepoints. -/
@@ -402,13 +433,8 @@ theorem sum_smul_alphaComponentDomain_basepoint_apply_basepoint {W : Type*} [Fin
     (hι : ∀ i j, H.SameAlphaComponent (H.basepoint (ι i)) (H.basepoint (ι j)) → i = j)
     (E : Region → ℤ) (j : W) :
     (∑ i, E (H.basepoint (ι i)) • H.alphaComponentDomain (H.basepoint (ι i))) (H.basepoint (ι j)) =
-      E (H.basepoint (ι j)) := by
-  simp only [Finset.sum_apply]
-  rw [sum_eq_single j (fun i _ hij => by
-      rw [Pi.smul_apply,
-        alphaComponentDomain_of_not_sameAlphaComponent fun h => hij (hι _ _ h).symm, smul_zero])
-    (fun h => absurd (mem_univ j) h), Pi.smul_apply, alphaComponentDomain_self, smul_eq_mul,
-    mul_one]
+      E (H.basepoint (ι j)) :=
+  sum_smul_alphaComponentDomain_basepoint_apply hι (fun i => E (H.basepoint (ι i))) (.refl _)
 
 /-- **Domains from a generator to itself in a multipointed diagram.** When distinct basepoints lie
 in distinct components of `Σ - α`, a domain `E` connects a generator to itself exactly when
@@ -434,10 +460,7 @@ theorem sum_alphaComponentDomain_basepoint
     ∑ z, H.alphaComponentDomain (H.basepoint z) = 1 := by
   ext r
   obtain ⟨z₀, hz₀⟩ := hcover r
-  simp only [Finset.sum_apply]
-  rw [sum_eq_single z₀ (fun z _ hzz₀ => alphaComponentDomain_of_not_sameAlphaComponent
-      fun h => hzz₀ (hz _ _ (h.symm.trans hz₀))) (fun h => absurd (mem_univ z₀) h),
-    alphaComponentDomain_of_sameAlphaComponent hz₀, Pi.one_apply]
+  simpa using sum_smul_alphaComponentDomain_basepoint_apply (ι := fun z => z) hz 1 hz₀
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] {χ : Region → ℤ}
 
@@ -456,6 +479,131 @@ theorem maslovIndex_one_eq_two_mul_card
     card_univ, nsmul_eq_mul, mul_comm]
 
 end Balanced
+
+/-! ### The components of `Σ - β` -/
+
+section BetaComponent
+
+/-- The domain of a component of `Σ - β`, a component of `Σ - α` of the exchanged diagram, has no
+`α`-boundary. -/
+@[simp]
+theorem alphaBoundary_swap_alphaComponentDomain (r₀ : Region) :
+    H.alphaBoundary (H.swap.alphaComponentDomain r₀) = 0 := by
+  rw [← betaBoundary_swap H]
+  exact H.swap.betaBoundary_alphaComponentDomain r₀
+
+/-- The `β`-boundary of the domain of a component of `Σ - β` is a combination of whole
+`β`-curves. -/
+@[simp]
+theorem betaArcBoundary_betaBoundary_swap_alphaComponentDomain (r₀ : Region) :
+    H.betaArcBoundary (H.betaBoundary (H.swap.alphaComponentDomain r₀)) = 0 := by
+  rw [← alphaArcBoundary_swap H, ← alphaBoundary_swap H]
+  exact H.swap.alphaArcBoundary_alphaBoundary_alphaComponentDomain r₀
+
+/-- The two sides of an `α`-arc lie in the same component of `Σ - β`. -/
+theorem sameAlphaComponent_swap_alphaLeft_alphaRight (p : Point) :
+    H.swap.SameAlphaComponent (H.alphaLeft p) (H.alphaRight p) := by
+  simpa using H.swap.sameAlphaComponent_betaLeft_betaRight p
+
+variable [Fintype Point] [DecidableEq Region] [Fintype Region]
+
+/-- **The Maslov index of a component of `Σ - β`.** At any two generators, the domain of the
+component of `Σ - β` containing `r₀` has Maslov index `χ(C) + k(C)`, the Euler characteristic of
+the component `C` of `Σ` cut along the `β`-curves plus its number of boundary circles. -/
+theorem maslovIndex_swap_alphaComponentDomain (χ : Region → ℤ) (x y : H.Generator) (r₀ : Region) :
+    H.maslovIndex χ x y (H.swap.alphaComponentDomain r₀) =
+      H.swap.alphaComponentEuler χ r₀ + H.swap.alphaComponentBoundaryCount r₀ := by
+  rw [← maslovIndex_swap, maslovIndex_alphaComponentDomain]
+
+end BetaComponent
+
+/-! ### The components of `Σ` -/
+
+section SurfaceComponent
+
+/-- Two regions lie in the same component of the surface `Σ`: they are joined by a chain of
+regions, consecutive ones on the two sides of an `α`- or a `β`-arc. -/
+def SameSurfaceComponent (r r' : Region) : Prop :=
+  Relation.EqvGen (fun a b => (∃ p, H.alphaLeft p = a ∧ H.alphaRight p = b) ∨
+    ∃ p, H.betaLeft p = a ∧ H.betaRight p = b) r r'
+
+/-- The surface `Σ` is connected: any two regions lie in the same component. -/
+def IsSurfaceConnected : Prop :=
+  ∀ r r', H.SameSurfaceComponent r r'
+
+variable {H}
+
+/-- Two regions lie in the same component of `Σ` when they are related by the equivalence relation
+generated by the two sides of the `α`- and `β`-arcs. -/
+theorem sameSurfaceComponent_iff {r r' : Region} :
+    H.SameSurfaceComponent r r' ↔
+      Relation.EqvGen (fun a b => (∃ p, H.alphaLeft p = a ∧ H.alphaRight p = b) ∨
+        ∃ p, H.betaLeft p = a ∧ H.betaRight p = b) r r' :=
+  Iff.rfl
+
+theorem isSurfaceConnected_iff : H.IsSurfaceConnected ↔ ∀ r r', H.SameSurfaceComponent r r' :=
+  Iff.rfl
+
+/-- **Elimination principle for components of `Σ`.** A function of the regions taking the same
+value on the two sides of every `α`-arc and of every `β`-arc takes the same value on two regions
+of a common component. -/
+theorem SameSurfaceComponent.apply_eq {α : Sort*} {f : Region → α}
+    (hα : ∀ p, f (H.alphaLeft p) = f (H.alphaRight p))
+    (hβ : ∀ p, f (H.betaLeft p) = f (H.betaRight p)) {r r' : Region}
+    (h : H.SameSurfaceComponent r r') : f r = f r' :=
+  Relation.eqvGen_le (r' := InvImage Eq f)
+    (by rintro a b (⟨p, rfl, rfl⟩ | ⟨p, rfl, rfl⟩); exacts [hα p, hβ p]) r r' h
+
+@[refl]
+theorem SameSurfaceComponent.refl (r : Region) : H.SameSurfaceComponent r r :=
+  Relation.EqvGen.refl r
+
+@[symm]
+theorem SameSurfaceComponent.symm {r r' : Region} (h : H.SameSurfaceComponent r r') :
+    H.SameSurfaceComponent r' r :=
+  Relation.EqvGen.symm r r' h
+
+@[trans]
+theorem SameSurfaceComponent.trans {r r' r'' : Region} (h : H.SameSurfaceComponent r r')
+    (h' : H.SameSurfaceComponent r' r'') : H.SameSurfaceComponent r r'' :=
+  Relation.EqvGen.trans r r' r'' h h'
+
+variable (H)
+
+/-- The two sides of an `α`-arc lie in the same component of `Σ`. -/
+theorem sameSurfaceComponent_alphaLeft_alphaRight (p : Point) :
+    H.SameSurfaceComponent (H.alphaLeft p) (H.alphaRight p) :=
+  Relation.EqvGen.rel _ _ (.inl ⟨p, rfl, rfl⟩)
+
+/-- The two sides of a `β`-arc lie in the same component of `Σ`. -/
+theorem sameSurfaceComponent_betaLeft_betaRight (p : Point) :
+    H.SameSurfaceComponent (H.betaLeft p) (H.betaRight p) :=
+  Relation.EqvGen.rel _ _ (.inr ⟨p, rfl, rfl⟩)
+
+/-- Exchanging the two kinds of curves does not change the components of `Σ`. -/
+@[simp]
+theorem sameSurfaceComponent_swap_iff {r r' : Region} :
+    H.swap.SameSurfaceComponent r r' ↔ H.SameSurfaceComponent r r' := by
+  simp only [sameSurfaceComponent_iff, swap_alphaLeft, swap_alphaRight, swap_betaLeft,
+    swap_betaRight, or_comm]
+
+@[simp]
+theorem isSurfaceConnected_swap_iff : H.swap.IsSurfaceConnected ↔ H.IsSurfaceConnected := by
+  simp only [isSurfaceConnected_iff, sameSurfaceComponent_swap_iff]
+
+variable {H}
+
+/-- Two regions in the same component of `Σ - α` lie in the same component of `Σ`. -/
+theorem SameAlphaComponent.sameSurfaceComponent {r r' : Region} (h : H.SameAlphaComponent r r') :
+    H.SameSurfaceComponent r r' :=
+  Relation.EqvGen.mono (fun _ _ => .inr) _ _ h
+
+/-- Two regions in the same component of `Σ - β` lie in the same component of `Σ`. -/
+theorem sameSurfaceComponent_of_swap_sameAlphaComponent {r r' : Region}
+    (h : H.swap.SameAlphaComponent r r') : H.SameSurfaceComponent r r' :=
+  (sameSurfaceComponent_swap_iff H).mp h.sameSurfaceComponent
+
+end SurfaceComponent
 
 end HeegaardRegionSystem
 
