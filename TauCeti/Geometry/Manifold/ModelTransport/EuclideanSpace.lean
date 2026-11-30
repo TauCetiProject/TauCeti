@@ -45,4 +45,11 @@ noncomputable def consDiffeomorph (n : ℕ) (k : ℕ∞ω) :
 theorem coe_consDiffeomorph (n : ℕ) (k : ℕ∞ω) : ⇑(consDiffeomorph n k) = consEquivL ℝ n :=
   (rfl)
 
+/-- The inverse of `EuclideanSpace.consDiffeomorph n k` is the inverse of
+`EuclideanSpace.consEquivL ℝ n`. -/
+@[simp]
+theorem coe_consDiffeomorph_symm (n : ℕ) (k : ℕ∞ω) :
+    ⇑(consDiffeomorph n k).symm = (consEquivL ℝ n).symm :=
+  (rfl)
+
 end EuclideanSpace
