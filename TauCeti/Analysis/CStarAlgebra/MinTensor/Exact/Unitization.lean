@@ -33,6 +33,8 @@ homomorphism through `ℂ`. For every C*-algebra `B` and every `x ∈ A⁺ ⊗mi
 
 * `TauCeti.MinTensorProduct.sub_map_starMap_zero_mem_range`: `x - (e ⊗ 1) x` comes from
   `A ⊗min B`.
+* `TauCeti.CStarAlgebra.IsExact.unitization`: `A⁺` is exact when `A` is (an instance).
+* `TauCeti.CStarAlgebra.IsExact.of_unitization`: `A` is exact when `A⁺` is.
 * `TauCeti.CStarAlgebra.isExact_unitization_iff`: `A⁺` is exact iff `A` is.
 -/
 
@@ -86,54 +88,58 @@ open MinTensorProduct TwoSidedIdeal.Quotient
 
 variable {A : Type*} [NonUnitalCStarAlgebra A]
 
-/-- **Exactness and the unitization**: `A⁺` is exact if and only if `A` is. -/
-theorem isExact_unitization_iff : IsExact.{w} (Unitization ℂ A) ↔ IsExact.{w} A := by
+/-- If the unitization `A⁺` is exact, then so is `A`: a kernel element of
+`A ⊗min B → A ⊗min (B/J)` comes from some `v ∈ A⁺ ⊗min J` with `(e ⊗ 1) v = 0`, hence from
+`A ⊗min J`. -/
+theorem IsExact.of_unitization [IsExact.{w} (Unitization ℂ A)] : IsExact.{w} A := by
   set ι := Unitization.inrNonUnitalStarAlgHom ℂ A
   set e := (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A)).toNonUnitalStarAlgHom
-  have hι : Function.Injective ι := Unitization.inr_injective
-  constructor
-  · intro hA
-    refine isExact_iff.2 fun B _ J _ z hz ↦ ?_
-    have h1 : map (NonUnitalStarAlgHom.id ℂ _) (mkStarAlgHom J)
-        (map ι (NonUnitalStarAlgHom.id ℂ B) z) = 0 := by
-      rw [← map_id_map_comm, hz, map_zero]
-    obtain ⟨v, hv⟩ := (hA.exact_map B J _).1 h1
-    have hinjJ : Function.Injective
-        (map (NonUnitalStarAlgHom.id ℂ (Unitization ℂ A)) J.starAlgHom) :=
-      map_injective (by simpa using Function.injective_id) J.starAlgHom_injective
-    have heι : e.comp ι = 0 :=
-      NonUnitalStarAlgHom.ext fun a ↦ by simp [e, ι]
-    have h2 : map e (NonUnitalStarAlgHom.id ℂ J) v = 0 := by
-      refine hinjJ ?_
-      rw [map_zero, ← map_id_map_comm, hv, MinTensorProduct.map_map, heι,
-        MinTensorProduct.map_zero_left, NonUnitalStarAlgHom.zero_apply]
-    obtain ⟨w, hw⟩ := sub_map_starMap_zero_mem_range v
-    rw [h2, sub_zero] at hw
-    refine ⟨w, map_injective (ψ := NonUnitalStarAlgHom.id ℂ _) hι
-        (by simpa using Function.injective_id) ?_⟩
-    rw [map_id_map_comm, hw, hv]
-  · intro hA
-    refine isExact_iff.2 fun B _ J _ x hx ↦ ?_
-    obtain ⟨z, hz⟩ := sub_map_starMap_zero_mem_range (B := B) x
-    have hqz : map (NonUnitalStarAlgHom.id ℂ A) (mkStarAlgHom J) z = 0 := by
-      refine map_injective (ψ := NonUnitalStarAlgHom.id ℂ _) hι
-        (by simpa using Function.injective_id) ?_
-      rw [map_zero, map_id_map_comm, hz, map_sub, hx, ← map_id_map_comm, hx, map_zero,
-        sub_zero]
-    obtain ⟨z', hz'⟩ := (hA.exact_map B J _).1 hqz
-    set ε := (Unitization.fstStarAlgHom ℂ A).toNonUnitalStarAlgHom
-    set υ := (StarAlgHom.ofId ℂ (Unitization ℂ A)).toNonUnitalStarAlgHom
-    have hqw : map (NonUnitalStarAlgHom.id ℂ ℂ) (mkStarAlgHom J)
-        (map ε (NonUnitalStarAlgHom.id ℂ B) x) = 0 := by
-      rw [← map_id_map_comm, hx, map_zero]
-    obtain ⟨w', hw'⟩ := ((IsNuclear.isExact.{w} (A := ℂ)).exact_map B J _).1 hqw
-    refine ⟨map ι (NonUnitalStarAlgHom.id ℂ J) z' + map υ (NonUnitalStarAlgHom.id ℂ J) w', ?_⟩
-    have hυε : υ.comp ε = e := NonUnitalStarAlgHom.ext fun a ↦ by
-      ext <;> simp [υ, ε, e, Unitization.fstStarAlgHom_apply, Unitization.algebraMap_eq_inl]
-    have he : map e (NonUnitalStarAlgHom.id ℂ B) x =
-        map υ (NonUnitalStarAlgHom.id ℂ B) (map ε (NonUnitalStarAlgHom.id ℂ B) x) := by
-      rw [MinTensorProduct.map_map, NonUnitalStarAlgHom.id_comp, hυε]
-    rw [map_add, ← map_id_map_comm, ← map_id_map_comm, hz', hw', ← he, hz, sub_add_cancel]
+  refine isExact_iff.2 fun B _ J _ z hz ↦ ?_
+  have h1 : map (NonUnitalStarAlgHom.id ℂ _) (mkStarAlgHom J)
+      (map ι (NonUnitalStarAlgHom.id ℂ B) z) = 0 := by
+    rw [← map_id_map_comm, hz, map_zero]
+  obtain ⟨v, hv⟩ := (IsExact.exact_map (A := Unitization ℂ A) B J _).1 h1
+  have heι : e.comp ι = 0 :=
+    NonUnitalStarAlgHom.ext fun a ↦ by simp [e, ι]
+  have h2 : map e (NonUnitalStarAlgHom.id ℂ J) v = 0 := by
+    refine map_injective_right J.starAlgHom_injective ?_
+    rw [map_zero, ← map_id_map_comm, hv, MinTensorProduct.map_map, heι,
+      MinTensorProduct.map_zero_left, NonUnitalStarAlgHom.zero_apply]
+  obtain ⟨w, hw⟩ := sub_map_starMap_zero_mem_range v
+  rw [h2, sub_zero] at hw
+  refine ⟨w, map_injective_left (φ := ι) Unitization.inr_injective ?_⟩
+  rw [map_id_map_comm, hw, hv]
+
+/-- If `A` is exact, then so is its unitization `A⁺`: a kernel element `x` of
+`A⁺ ⊗min B → A⁺ ⊗min (B/J)` splits as `x - (e ⊗ 1) x`, handled by exactness of `A`, plus
+`(e ⊗ 1) x`, which factors through `ℂ ⊗min B` and is handled by exactness of `ℂ`. -/
+instance IsExact.unitization [IsExact.{w} A] : IsExact.{w} (Unitization ℂ A) := by
+  set ι := Unitization.inrNonUnitalStarAlgHom ℂ A
+  set e := (Unitization.starMap (0 : A →⋆ₙₐ[ℂ] A)).toNonUnitalStarAlgHom
+  refine isExact_iff.2 fun B _ J _ x hx ↦ ?_
+  obtain ⟨z, hz⟩ := sub_map_starMap_zero_mem_range (B := B) x
+  have hqz : map (NonUnitalStarAlgHom.id ℂ A) (mkStarAlgHom J) z = 0 := by
+    refine map_injective_left (φ := ι) Unitization.inr_injective ?_
+    rw [map_zero, map_id_map_comm, hz, map_sub, hx, ← map_id_map_comm, hx, map_zero,
+      sub_zero]
+  obtain ⟨z', hz'⟩ := (IsExact.exact_map (A := A) B J _).1 hqz
+  set ε := (Unitization.fstStarAlgHom ℂ A).toNonUnitalStarAlgHom
+  set υ := (StarAlgHom.ofId ℂ (Unitization ℂ A)).toNonUnitalStarAlgHom
+  have hqw : map (NonUnitalStarAlgHom.id ℂ ℂ) (mkStarAlgHom J)
+      (map ε (NonUnitalStarAlgHom.id ℂ B) x) = 0 := by
+    rw [← map_id_map_comm, hx, map_zero]
+  obtain ⟨w', hw'⟩ := ((IsNuclear.isExact.{w} (A := ℂ)).exact_map B J _).1 hqw
+  refine ⟨map ι (NonUnitalStarAlgHom.id ℂ J) z' + map υ (NonUnitalStarAlgHom.id ℂ J) w', ?_⟩
+  have hυε : υ.comp ε = e := NonUnitalStarAlgHom.ext fun a ↦ by
+    ext <;> simp [υ, ε, e, Unitization.fstStarAlgHom_apply, Unitization.algebraMap_eq_inl]
+  have he : map e (NonUnitalStarAlgHom.id ℂ B) x =
+      map υ (NonUnitalStarAlgHom.id ℂ B) (map ε (NonUnitalStarAlgHom.id ℂ B) x) := by
+    rw [MinTensorProduct.map_map, NonUnitalStarAlgHom.id_comp, hυε]
+  rw [map_add, ← map_id_map_comm, ← map_id_map_comm, hz', hw', ← he, hz, sub_add_cancel]
+
+/-- **Exactness and the unitization**: `A⁺` is exact if and only if `A` is. -/
+theorem isExact_unitization_iff : IsExact.{w} (Unitization ℂ A) ↔ IsExact.{w} A :=
+  ⟨fun _ ↦ .of_unitization, fun _ ↦ inferInstance⟩
 
 end CStarAlgebra
 

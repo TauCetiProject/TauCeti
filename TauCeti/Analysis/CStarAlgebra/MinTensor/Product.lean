@@ -194,6 +194,16 @@ theorem map_injective {φ : A →⋆ₙₐ[ℂ] A'} {ψ : B →⋆ₙₐ[ℂ] B'
     (hψ : Function.Injective ψ) : Function.Injective (map φ ψ) :=
   extend_injective _ fun x ↦ by simpa using norm_map hφ hψ (of _ x)
 
+/-- For injective `φ`, `map φ id` is injective. -/
+theorem map_injective_left {φ : A →⋆ₙₐ[ℂ] A'} (hφ : Function.Injective φ) :
+    Function.Injective (map φ (NonUnitalStarAlgHom.id ℂ B)) :=
+  map_injective hφ (by simpa using Function.injective_id)
+
+/-- For injective `ψ`, `map id ψ` is injective. -/
+theorem map_injective_right {ψ : B →⋆ₙₐ[ℂ] B'} (hψ : Function.Injective ψ) :
+    Function.Injective (map (NonUnitalStarAlgHom.id ℂ A) ψ) :=
+  map_injective (by simpa using Function.injective_id) hψ
+
 @[simp]
 theorem map_id :
     map (NonUnitalStarAlgHom.id ℂ A) (NonUnitalStarAlgHom.id ℂ B) =
