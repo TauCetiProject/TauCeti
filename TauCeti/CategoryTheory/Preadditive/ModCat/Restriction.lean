@@ -39,4 +39,28 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] {S : Type*} [Category* S]
   have : e.op.op.functor.Additive := Functor.op_additive e.functor.op
   e.op.op.additiveCongrLeft.symm
 
+/-- Restriction of a left module precomposes its underlying functor with `e.op.functor`. -/
+@[simp]
+lemma restrictModCatLeft_functor_obj_obj (F : TauCeti.ModCat.{w} C) :
+    (e.restrictModCatLeft.functor.obj F).obj = e.op.functor ⋙ F.obj :=
+  (rfl)
+
+/-- Restriction of a left module morphism whiskers its underlying natural transformation. -/
+@[simp]
+lemma restrictModCatLeft_functor_map_hom {F F' : TauCeti.ModCat.{w} C} (f : F ⟶ F') :
+    (e.restrictModCatLeft.functor.map f).hom = Functor.whiskerLeft e.op.functor f.hom :=
+  (rfl)
+
+/-- Restriction of a right module precomposes its underlying functor with `e.op.op.functor`. -/
+@[simp]
+lemma restrictModCatRight_functor_obj_obj (G : TauCeti.ModCat.{w} Cᵒᵖ) :
+    (e.restrictModCatRight.functor.obj G).obj = e.op.op.functor ⋙ G.obj :=
+  (rfl)
+
+/-- Restriction of a right module morphism whiskers its underlying natural transformation. -/
+@[simp]
+lemma restrictModCatRight_functor_map_hom {G G' : TauCeti.ModCat.{w} Cᵒᵖ} (g : G ⟶ G') :
+    (e.restrictModCatRight.functor.map g).hom = Functor.whiskerLeft e.op.op.functor g.hom :=
+  (rfl)
+
 end CategoryTheory.Equivalence
