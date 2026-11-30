@@ -697,6 +697,22 @@ theorem exists_coe_eq_of_contDiff (hα : α ≤ 1) (k : ℕ) {g : E → F}
   exact ⟨ofContDiff g (hg.of_le (by norm_cast; omega))
     (fun i hi ↦ hbdd i (by omega)) hH.memHolder, coe_ofContDiff _ _ _ _⟩
 
+/-- A common global bound on the jets through order `k + 1` controls the native Hölder norm. -/
+theorem norm_le_of_contDiff_of_norm_iteratedFDeriv_le {g : CkHolderSpace k α E F} (hα : α ≤ 1)
+    (hg : ContDiff ℝ (k + 1 : ℕ) g) {M : ℝ≥0}
+    (hM : ∀ j ≤ k + 1, ∀ x, ‖_root_.iteratedFDeriv ℝ j g x‖ ≤ M) :
+    ‖g‖ ≤ ((k : ℝ) + 4) * M := by
+  have hH : HolderWith (M + 2 * M) α (_root_.iteratedFDeriv ℝ k g) :=
+    holderWith_of_norm_le_of_norm_fderiv_le hα
+      (hg.differentiable_iteratedFDeriv (by exact_mod_cast k.lt_succ_self))
+      (hM k k.le_succ) fun x => by
+        rw [norm_fderiv_iteratedFDeriv]
+        exact hM (k + 1) le_rfl x
+  refine (norm_le_of_norm_iteratedFDeriv_le_of_holderWith
+    (fun j hj => hM j (hj.trans k.le_succ)) hH).trans_eq ?_
+  push_cast
+  ring
+
 /-- The derivative identities are closed under uniform convergence of the fields. -/
 private theorem isClosed_isJetGraph : IsClosed {J : CkHolderJet k α E E F | IsJetGraph J} := by
   have hset : {J : CkHolderJet k α E E F | IsJetGraph J} =

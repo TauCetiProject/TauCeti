@@ -52,7 +52,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The binomial Leibniz bound for a cutoff product only uses bounds on the derivatives of the
 source function on the support of the cutoff. -/
-theorem norm_iteratedFDeriv_cutoff_smul_le_on_tsupport {k j : ℕ} {s : Set E}
+theorem norm_iteratedFDeriv_cutoff_smul_le_of_forall_mem_tsupport {k j : ℕ} {s : Set E}
     {f : E → F} {χ : E → ℝ}
     {M N : ℝ≥0} (hf : ContDiffOn ℝ k f s) (hχ : ContDiff ℝ k χ) (hs : IsOpen s)
     (hχs : tsupport χ ⊆ s) (hj : j ≤ k)
@@ -82,15 +82,15 @@ theorem norm_iteratedFDeriv_cutoff_smul_le_on_tsupport {k j : ℕ} {s : Set E}
     have hnonneg : (0 : ℝ) ≤ 2^j * N * M := by positivity
     simpa using hnonneg
 
-/-- The cutoff product has a bounded derivative of every available order, with the binomial
-Leibniz bound. The source function is unrestricted outside the open set. -/
+/-- The binomial cutoff-product bound with source derivatives bounded on the whole open set.
+The support-only formulation is `norm_iteratedFDeriv_cutoff_smul_le_of_forall_mem_tsupport`. -/
 theorem norm_iteratedFDeriv_cutoff_smul_le {k j : ℕ} {s : Set E} {f : E → F} {χ : E → ℝ}
     {M N : ℝ≥0} (hf : ContDiffOn ℝ k f s) (hχ : ContDiff ℝ k χ) (hs : IsOpen s)
     (hχs : tsupport χ ⊆ s) (hj : j ≤ k)
     (hfb : ∀ i ≤ k, ∀ x ∈ s, ‖iteratedFDeriv ℝ i f x‖ ≤ M)
     (hχb : ∀ i ≤ k, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ N) (x : E) :
     ‖iteratedFDeriv ℝ j (fun y => χ y • f y) x‖ ≤ (2 : ℝ)^j * N * M :=
-  norm_iteratedFDeriv_cutoff_smul_le_on_tsupport hf hχ hs hχs hj
+  norm_iteratedFDeriv_cutoff_smul_le_of_forall_mem_tsupport hf hχ hs hχs hj
     (fun i hi y hy => hfb i hi y (hχs hy)) hχb x
 
 /-- The top derivative of a cutoff product is globally Hölder. The constant involves only the
