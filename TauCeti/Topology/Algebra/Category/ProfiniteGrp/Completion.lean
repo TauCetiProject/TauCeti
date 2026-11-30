@@ -9,7 +9,6 @@ public import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Completion
 public import TauCeti.CategoryTheory.Pro.Hom
 public import TauCeti.Topology.Algebra.Category.ProfiniteGrp.Pro
 public import TauCeti.Topology.Algebra.Group.Profinite.Completion
-import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 
 /-!
 # The profinite completion of a pro-group
@@ -77,7 +76,8 @@ In the namespace `TauCeti.proGroupProfiniteCompletion`:
 * `homProEquiv_apply`: `homProEquiv` is precomposition with the unit.
 * `unit_comp_toProMap_map`, `map_id`, `map_comp`: naturality of the unit and functoriality of
   `map`; `map_lim_map_π`: `map` on the morphism induced by a natural transformation.
-* `isIso_unit`: the unit of a system of finite groups is an isomorphism.
+* `isIso_unit`: the unit of a system of finite groups is an isomorphism, and `inv_unit_comp_π`
+  describes the stages of its inverse.
 
 ## References
 
@@ -92,23 +92,6 @@ noncomputable section
 open CategoryTheory Limits Opposite
 
 universe u
-
-namespace ProfiniteGrp.ProfiniteCompletion
-
-/-- The profinite completion of a finite group is finite. -/
-instance finite_profiniteCompletion_obj (X : GrpCat.{u}) [Finite X] :
-    Finite (profiniteCompletion.obj X) :=
-  Finite.of_surjective _ (TauCeti.ProfiniteCompletion.etaFn_bijective_of_finite X).2
-
-/-- A finite group is its own profinite completion: the unit of the completion adjunction is an
-isomorphism at a finite group. -/
-instance isIso_adjunction_unit_app (X : GrpCat.{u}) [Finite X] :
-    IsIso (adjunction.unit.app X) := by
-  rw [ConcreteCategory.isIso_iff_bijective]
-  -- The underlying function of the unit at `X` is `ProfiniteCompletion.etaFn X`.
-  exact TauCeti.ProfiniteCompletion.etaFn_bijective_of_finite X
-
-end ProfiniteGrp.ProfiniteCompletion
 
 namespace TauCeti
 
@@ -417,9 +400,7 @@ index category, `map` is the limit of the completions of the components of `α`.
 theorem map_lim_map_π {G' : I ⥤ GrpCat.{u}} (α : G ⟶ G') (i : I) :
     map (Pro.lim.map α) ≫ π G' i = π G i ≫ profiniteCompletion.map (α.app i) := by
   refine hom_ext_proj fun M ↦ (homConstEquiv G _).injective ?_
-  rw [Category.assoc, Category.assoc, homConstEquiv_map_comp,
-    homConstEquiv_π_comp, homConstEquiv_π_comp, Pro.lim_map_π_assoc, ← Functor.map_comp,
-    Adjunction.homEquiv_naturality_left]
+  simp [-profiniteCompletion_map, homConstEquiv_map_comp, Adjunction.homEquiv_naturality_left]
 
 end Map
 
@@ -445,37 +426,44 @@ private def unitInvCone : Cone (G ⋙ Pro.const) where
     { app i := toProConstMap (π G i) ≫
         Pro.const.map (inv (ProfiniteCompletion.adjunction.unit.app (G.obj i)))
       naturality i j a := by
-        dsimp
-        rw [Category.id_comp, Category.assoc, ← Functor.map_comp, ← π_comp_map G a,
-          toProConstMap_comp, Category.assoc, ← Functor.map_comp]
+        simp only [Functor.comp_obj, Functor.const_obj_obj, Functor.const_obj_map,
+          Category.id_comp, Functor.comp_map, Category.assoc, ← Functor.map_comp, ← π_comp_map G a,
+          toProConstMap_comp]
+        -- It remains to see that the inverses of the units commute with `G.map a`.
         congr 2
-        rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
-        exact (ProfiniteGrp.ProfiniteCompletion.adjunction.unit.naturality (G.map a)).symm }
+        rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp,
+          ProfiniteCompletion.adjunction.unit_naturality] }
 
 /-- For a system of finite groups, the inverse of the unit. -/
 private def unitInv : toPro.obj (proGroupProfiniteCompletion G) ⟶ Pro.mk G :=
   Pro.lift (unitInvCone G)
 
-private theorem unitInv_π (i : I) :
-    unitInv G ≫ Pro.π G i =
-      toProConstMap (π G i) ≫
-        Pro.const.map (inv (ProfiniteCompletion.adjunction.unit.app (G.obj i))) :=
-  Pro.lift_π _ i
+/-- `unitInv G` is a right inverse of the unit. -/
+private theorem unit_comp_unitInv : unit G ≫ unitInv G = 𝟙 _ :=
+  Pro.hom_ext fun i ↦ by simp [unitInv, unitInvCone]
+
+/-- `unitInv G` is a left inverse of the unit. -/
+private theorem unitInv_comp_unit : unitInv G ≫ unit G = 𝟙 _ :=
+  Pro.hom_ext fun N ↦ by
+    -- Factor the projection to `N` through the completion of a stage `G_i`, as `π G i ≫ g`.
+    obtain ⟨i, g, hg⟩ := exists_π_comp_eq G (proj N)
+    rw [← toProConstMap_proj, ← hg]
+    simp [-Functor.map_inv, unitInv, unitInvCone, toProConstMap_comp, ← Functor.map_comp]
 
 /-- For a system of finite groups, the unit is an isomorphism of pro-groups: such a pro-group is
 the pro-group of finite quotients of its profinite completion. -/
-instance isIso_unit : IsIso (unit G) := by
-  refine ⟨unitInv G, Pro.hom_ext fun i ↦ ?_, Pro.hom_ext fun N ↦ ?_⟩
-  · -- `unit G ≫ unitInv G ≫ Pro.π G i` is the stage projection followed by `η ≫ inv η`.
-    rw [Category.assoc, unitInv_π, Category.id_comp, unit_comp_toProConstMap_assoc,
-      homConstEquiv_π, Category.assoc, ← Functor.map_comp, IsIso.hom_inv_id,
-      CategoryTheory.Functor.map_id, Category.comp_id]
-  · -- Factor the projection to `N` through the completion of a stage `G_i`, as `π G i ≫ g`; both
-    -- sides become `toProConstMap (π G i)` followed by the constant map `g`.
-    obtain ⟨i, g, hg⟩ := exists_π_comp_eq G (proj N)
-    rw [Category.assoc, unit_comp_π, ← hg, homConstEquiv_π_comp, ← Category.assoc, unitInv_π,
-      Category.id_comp, ← toProConstMap_proj, ← hg, toProConstMap_comp, Category.assoc,
-      ← Functor.map_comp, Adjunction.homEquiv_unit, IsIso.inv_hom_id_assoc]
+instance isIso_unit : IsIso (unit G) :=
+  ⟨unitInv G, unit_comp_unitInv G, unitInv_comp_unit G⟩
+
+/-- For a system of finite groups, the stage at `i` of the inverse of the unit is the projection to
+the completion of `G_i`, identified with `G_i`. -/
+@[reassoc (attr := simp)]
+theorem inv_unit_comp_π (i : I) :
+    inv (unit G) ≫ Pro.π G i =
+      toProConstMap (π G i) ≫
+        Pro.const.map (inv (ProfiniteCompletion.adjunction.unit.app (G.obj i))) := by
+  rw [IsIso.inv_eq_of_hom_inv_id (unit_comp_unitInv G)]
+  exact Pro.lift_π (unitInvCone G) i
 
 end FiniteStages
 
