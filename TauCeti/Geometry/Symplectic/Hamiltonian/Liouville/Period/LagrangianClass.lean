@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.ClosedFormModPresheaf
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.LagrangianSection
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Quotient
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # The Lagrangian class of a regular Lagrangian torus fibration
@@ -28,9 +29,10 @@ the Poincaré lemma allows near every point (`TauCeti.exists_primitiveCover`). T
 `s_i` moved by the closed one-form `α j - α i`
 (`IsLagrangianTorusFibration.sectionMapGraph_sectionMapGraph`). The classes `[α j - α i]` modulo
 the period lattice form the primitive cocycle of `s^* σ` (`TauCeti.primitiveCocycle`), the torsor
-cocycle of the local Lagrangian sections `s_i`; its class is the image of the de Rham class of
-`s^* σ` under `H²_dR(B) ≅ H¹(B; Z¹) → H¹(B; Z¹/Λ)`, and it does not depend on the choice of the
-primitives (`TauCeti.toHomology_primitiveCocycle_eq`).
+cocycle of the local Lagrangian sections `s_i`. Its class does not depend on the choice of the
+primitives (`TauCeti.toHomology_primitiveCocycle_eq`). Informally, this class is, up to sign, the
+image of the de Rham class of `s^* σ` under `H²_dR(B) ≅ H¹(B; Z¹) → H¹(B; Z¹/Λ)`; that comparison
+is not formalized here.
 
 **The Lagrangian class is the obstruction to a Lagrangian section**
 (`IsLagrangianTorusFibration.exists_isLagrangianMap_iff_exists_d₀₁_eq_primitiveCochain`,
@@ -103,17 +105,6 @@ variable [T2Space M] [BoundarylessManifold I M] [I.Boundaryless] [T2Space B]
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) {s : B → M}
   (hs : ∀ b, π (s b) = b) (hsm : ContMDiff J I ∞ s)
 
-omit [BoundarylessManifold J B] in
-/-- A point of `M` over `b` is the image under the section map of a covector at `b`. -/
-private theorem exists_sectionMap_eq {y : M} {b : B} (hy : π y = b) :
-    ∃ ξ : TangentSpace J b →L[ℝ] ℝ, h.sectionMap hσc hs (TotalSpace.mk' (F →L[ℝ] ℝ) b ξ) = y := by
-  obtain ⟨⟨p, ξ⟩, hξ⟩ := h.surjective_sectionMap hσc hs y
-  have hp : p = b := by
-    rw [← hy, ← hξ]
-    exact (h.proj_sectionMap hσc hs (⟨p, ξ⟩ : CotangentBundle J B)).symm
-  subst hp
-  exact ⟨ξ, hξ⟩
-
 include hsm in
 /-- **A smooth Lagrangian section is locally the section moved by a one-form `a` with
 `da = s^* σ`**: near every point `b`, `s' = Φ_s ∘ a` for a smooth one-form `a` on `B` whose
@@ -127,8 +118,11 @@ private theorem exists_eventually_sectionMapGraph_eq {s' : B → M} (hs'm : Cont
     hs'm.contMDiffOn (fun y _ ↦ hs' y) (mem_univ b)
   have hcmk : ∀ y ∈ W, TotalSpace.mk' (F →L[ℝ] ℝ) y ((c y).snd : TangentSpace J y →L[ℝ] ℝ) = c y :=
     fun y hy ↦ TotalSpace.ext (hcW y hy).1.symm HEq.rfl
-  obtain ⟨a, ha⟩ := SmoothForm.exists_eventually_degreeOneEquiv_eq (a := fun y ↦ (c y).snd) hWo
-    (hc.congr hcmk) hbW
+  obtain ⟨t, ha, -, -⟩ := ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset
+    (V := fun y : B ↦ TangentSpace J y →L[ℝ] ℝ) (s := fun y ↦ (c y).snd) isCompact_singleton
+    (by rw [nhdsSet_singleton]; exact hWo.mem_nhds hbW) (hc.congr hcmk)
+  rw [nhdsSet_singleton] at ha
+  obtain ⟨a, rfl⟩ := SmoothForm.degreeOneEquiv.surjective t
   -- Near `b`, the section moved by `a` is `s'`.
   have hga : ∀ᶠ y in 𝓝 b, h.sectionMapGraph hσc hs a y = s' y :=
     (ha.and (hWo.mem_nhds hbW)).mono fun y hy ↦ by
@@ -139,7 +133,7 @@ private theorem exists_eventually_sectionMapGraph_eq {s' : B → M} (hs'm : Cont
   have h0 : (SmoothForm.mpullback (h.sectionMapGraph hσc hs a)
       (h.contMDiff_sectionMapGraph hσc hs hsm a) σ).val y = 0 := by
     rw [SmoothForm.coe_mpullback, hy.mpullback_eq, ← SmoothForm.coe_mpullback _ hs'm,
-      (isIsotropicMap_iff_mpullback_eq_zero hs'm).1 hL.isIsotropicMap]
+      (h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm).1 hL]
     rfl
   rw [h.mpullback_sectionMapGraph hσc hs hsm, AddSubgroupClass.coe_sub, Pi.sub_apply,
     sub_eq_zero] at h0
@@ -159,7 +153,7 @@ theorem exists_d₀₁_eq_primitiveCochain_of_isLagrangianMap {s' : B → M}
   -- The period lattices, as subgroups of the cotangent spaces of `B`.
   set Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ) := h.periodLattice hσc
   -- The covectors `ξ y` with `Φ_s(ξ y) = s'(y)`.
-  choose ξ hξ using fun y ↦ h.exists_sectionMap_eq hσc hs (hs' y)
+  choose ξ hξ using fun y ↦ h.exists_sectionMap_mk_eq hσc hs (hs' y)
   -- Near each point, `ξ` is congruent modulo `Λ` to a one-form `a` with `da = s^* σ`.
   have hloc (b : B) : ∃ a : SmoothForm J B ℝ 1, ∀ᶠ y in 𝓝 b,
       SmoothForm.degreeOneEquiv a y - ξ y ∈ Λ y ∧
@@ -168,35 +162,38 @@ theorem exists_d₀₁_eq_primitiveCochain_of_isLagrangianMap {s' : B → M}
     refine ⟨a, ha.mono fun y hy ↦ ⟨?_, hy.2⟩⟩
     exact (h.sectionMap_mk_eq_sectionMap_mk_iff hσc hs y _ _).1
       (((h.sectionMapGraph_apply hσc hs a y).symm.trans hy.1).trans (hξ y).symm)
-  refine ⟨fun i ↦ (⟨fun y ↦ QuotientAddGroup.mk (s := Λ y)
-      (SmoothForm.degreeOneEquiv (α i) y - ξ y), mem_closedFormModSections_iff.2 fun b ↦ ?_⟩ :
-        closedFormModSections J Λ ((U i : Opens (TopCat.of B)) : Set B)), ?_⟩
-  · -- On `U i`, the class of `α i - ξ` is near `b` the class of the closed form `α i - a`.
+  -- The classes `[α i - ξ]` on the `U i`.
+  have hmem (i : ι) : (fun y : ((U i : Opens (TopCat.of B)) : Set B) ↦ QuotientAddGroup.mk
+      (s := Λ y) (SmoothForm.degreeOneEquiv (α i) y - ξ y)) ∈
+        closedFormModSections J Λ ((U i : Opens (TopCat.of B)) : Set B) := by
+    refine mem_closedFormModSections_iff.2 fun b ↦ ?_
+    -- On `U i`, the class of `α i - ξ` is near `b` the class of the closed form `α i - a`.
     obtain ⟨a, ha⟩ := hloc b
-    refine ⟨α i - a, (ha.and ((U i).isOpen.mem_nhds b.property)).mono fun y hy ↦ ?_,
+    refine ⟨α i - a, (ha.and ((U i).isOpen.mem_nhds b.property)).mono fun y hy ↦
+      SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα i y hy.2).trans hy.1.2.symm),
       (continuous_subtypeVal.tendsto b).eventually (p := fun z ↦
         QuotientAddGroup.mk (s := Λ z) (SmoothForm.degreeOneEquiv (α i) z - ξ z) =
           QuotientAddGroup.mk (s := Λ z) (SmoothForm.degreeOneEquiv (α i - a) z))
         (ha.mono fun y hy ↦ ?_)⟩
-    · rw [map_sub, AddSubgroupClass.coe_sub, Pi.sub_apply, hα i y hy.2, hy.1.2, sub_self]
-    · rw [map_sub]
-      refine QuotientAddGroup.eq.2 ?_
-      -- `-(α i - ξ) + (α i - a) = ξ - a = -(a - ξ)`.
-      have he : -(SmoothForm.degreeOneEquiv (α i) y - ξ y) +
-          (SmoothForm.degreeOneEquiv (α i) y - SmoothForm.degreeOneEquiv a y) =
-            -(SmoothForm.degreeOneEquiv a y - ξ y) := by abel
-      rw [ContMDiffSection.coe_sub, Pi.sub_apply, he]
-      exact neg_mem hy.1
-  · -- The coboundary of the classes `[α i - ξ]` is `[α j - α i]`.
-    funext i j
-    refine (Topology.CechOne.d₀₁_apply _ _ _ i j).trans (Subtype.ext (funext fun y ↦ ?_))
-    have h0 : (SmoothForm.degreeOneEquiv (α j) y - ξ y) -
-        (SmoothForm.degreeOneEquiv (α i) y - ξ y) = SmoothForm.degreeOneEquiv (α j - α i) y := by
-      rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply]
-      abel
-    -- The quotient map is additive, so the difference of classes is the class of `α j - α i`.
-    exact (congrArg (QuotientAddGroup.mk (s := Λ y)) h0).trans
-      (primitiveCochain_apply Λ hα i j y).symm
+    rw [map_sub]
+    refine QuotientAddGroup.eq.2 ?_
+    -- `-(α i - ξ) + (α i - a) = ξ - a = -(a - ξ)`.
+    have he : -(SmoothForm.degreeOneEquiv (α i) y - ξ y) +
+        (SmoothForm.degreeOneEquiv (α i) y - SmoothForm.degreeOneEquiv a y) =
+          -(SmoothForm.degreeOneEquiv a y - ξ y) := by abel
+    rw [ContMDiffSection.coe_sub, Pi.sub_apply, he]
+    exact neg_mem hy.1
+  let β : ∀ i, (closedFormModPresheaf J Λ).obj (op (U i)) := fun i ↦
+    (⟨_, hmem i⟩ : closedFormModSections J Λ ((U i : Opens (TopCat.of B)) : Set B))
+  -- The coboundary of the classes `[α i - ξ]` is `[α j - α i]`.
+  refine ⟨β, funext fun i ↦ funext fun j ↦ Subtype.ext (funext fun
+    (y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B)) ↦ ?_)⟩
+  have h0 : (SmoothForm.degreeOneEquiv (α j) y - ξ y) -
+      (SmoothForm.degreeOneEquiv (α i) y - ξ y) = SmoothForm.degreeOneEquiv (α j - α i) y := by
+    rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply]
+    abel
+  rw [closedFormModPresheaf_d₀₁_apply, primitiveCochain_apply]
+  simp only [β, ← QuotientAddGroup.mk_sub, h0]
 
 variable {hα} {Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)}
   (hΛ : ∀ y (a c : TangentSpace J y →L[ℝ] ℝ), a - c ∈ Λ y →
@@ -226,11 +223,8 @@ private theorem sectionMap_sub_out_eq
   -- The coboundary equation on `U k ∩ U i`, at `y`.
   have hcy : QuotientAddGroup.mk (s := Λ y) ri - QuotientAddGroup.mk (s := Λ y) rk =
       QuotientAddGroup.mk (s := Λ y) (SmoothForm.degreeOneEquiv (α i - α k) y) := by
-    rw [hri, hrk, QuotientAddGroup.out_eq', QuotientAddGroup.out_eq']
-    exact (congrArg (fun c ↦ (c : closedFormModSections J Λ
-      ((U k ⊓ U i : Opens (TopCat.of B)) : Set B)).val ⟨y, hk, hi⟩)
-      ((Topology.CechOne.d₀₁_apply _ _ β k i).symm.trans (congrFun (congrFun hβ k) i))).trans
-      (primitiveCochain_apply _ hα k i ⟨y, hk, hi⟩)
+    rw [hri, hrk, QuotientAddGroup.out_eq', QuotientAddGroup.out_eq',
+      ← primitiveCochain_apply _ hα k i ⟨y, hk, hi⟩, ← hβ, closedFormModPresheaf_d₀₁_apply]
   rw [← QuotientAddGroup.mk_sub, QuotientAddGroup.eq, map_sub, ContMDiffSection.coe_sub,
     Pi.sub_apply] at hcy
   have he : (SmoothForm.degreeOneEquiv (α k) y - rk) - (SmoothForm.degreeOneEquiv (α i) y - ri) =
@@ -305,8 +299,7 @@ theorem exists_isLagrangianMap_of_d₀₁_eq_primitiveCochain (hU : ∀ b, ∃ i
     (h.contMDiff_sectionMapGraph hσc hs hsm (g b) b).congr_of_eventuallyEq (hg b)
   have hs' : ∀ b, π (s' b) = b := fun b ↦ h.proj_sectionMap hσc hs _
   refine ⟨s', hs'm, hs', ?_⟩
-  rw [h.isLagrangianMap_iff_isIsotropicMap hs' (hs'm.mdifferentiable (by simp)),
-    isIsotropicMap_iff_mpullback_eq_zero hs'm]
+  rw [h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm]
   refine Subtype.ext (funext fun b ↦ ?_)
   -- Near `b`, `s'` is the section moved by `g b`, which pulls `σ` back to `s^* σ - dg b`.
   have hpull := congrArg (fun φ : SmoothForm J B ℝ 2 ↦ φ.val b)
@@ -347,7 +340,8 @@ theorem exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero (hU : ∀
       Topology.CechOne.toHomology (closedFormModPresheaf J (h.periodLattice hσc)) U
         (primitiveCocycle (h.periodLattice hσc) hα) = 0 := by
   rw [Topology.CechOne.toHomology_eq_zero_iff]
-  exact h.exists_isLagrangianMap_iff_exists_d₀₁_eq_primitiveCochain hσc hs hsm hU hα
+  exact (h.exists_isLagrangianMap_iff_exists_d₀₁_eq_primitiveCochain hσc hs hsm hU hα).trans
+    (exists_congr fun _ ↦ Eq.congr_right (coe_primitiveCocycle _ hα).symm)
 
 include hs in
 /-- **The Lagrangian class vanishes exactly when the fibration is its model `T*B/Λ`.** For local
@@ -367,12 +361,9 @@ theorem exists_periodTorusBundle_iff_toHomology_primitiveCocycle_eq_zero
   rw [← h.exists_isLagrangianMap_iff_toHomology_primitiveCocycle_eq_zero hσc hs hsm hU hα,
     ← h.exists_lagrangian_section_iff_periodTorusBundle hσc]
   -- For a smooth section, being Lagrangian is the vanishing of the pullback of `σ`.
-  refine exists_congr fun s' ↦ ⟨fun ⟨hs'm, hs', hL⟩ ↦ ⟨hs'm, hs', ?_⟩,
-    fun ⟨hs'm, hs', hL⟩ ↦ ⟨hs'm, hs', ?_⟩⟩
-  · rwa [h.isLagrangianMap_iff_isIsotropicMap hs' (hs'm.mdifferentiable (by simp)),
-      isIsotropicMap_iff_mpullback_eq_zero hs'm]
-  · rwa [h.isLagrangianMap_iff_isIsotropicMap hs' (hs'm.mdifferentiable (by simp)),
-      isIsotropicMap_iff_mpullback_eq_zero hs'm] at hL
+  exact exists_congr fun _ ↦ ⟨fun ⟨hs'm, hs', hL⟩ ↦
+      ⟨hs'm, hs', (h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm).2 hL⟩,
+    fun ⟨hs'm, hs', hL⟩ ↦ ⟨hs'm, hs', (h.isLagrangianMap_iff_mpullback_eq_zero hs' hs'm).1 hL⟩⟩
 
 end Cohomology
 
