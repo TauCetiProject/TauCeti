@@ -57,8 +57,6 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
 * `TauCeti.Manifold.exists_open_lipschitzOnWith_extChartAt` and
   `TauCeti.Manifold.locallyLipschitzOn_extChartAt`: forward model-coordinate bounds for
   the induced extended Riemannian distance, including boundary and corner points.
-* `TauCeti.Manifold.exists_lipschitzOnWith_extChartAt`: any two points in a sufficiently small
-  chart ball have coordinate distance bounded by a constant times their ambient distance.
 * `TauCeti.Manifold.exists_eventually_dist_extChartAt_le_mul_dist` and
   `TauCeti.Manifold.exists_eventually_dist_le_mul_dist_extChartAt`: for the ambient distance of a
   Riemannian manifold, the extended chart at `x` is bi-Lipschitz at its centre, comparing the
@@ -362,8 +360,8 @@ theorem exists_open_lipschitzOnWith_extChartAt [IsRiemannianManifold I M]
   simpa [eNorm_eq_nnNorm] using hb
 
 /-- An extended chart is locally Lipschitz on its source for the extended Riemannian distance.
-The Lipschitz bound transfers from a chart centered at the point through a smooth coordinate
-change on the convex model range. -/
+This holds for any model with corners, including at boundary and corner points of the manifold,
+and needs no boundarylessness assumption. -/
 theorem locallyLipschitzOn_extChartAt [IsRiemannianManifold I M]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (x : M) :
     LocallyLipschitzOn (extChartAt I x).source (extChartAt I x) := by
@@ -566,15 +564,6 @@ theorem exists_eventually_dist_le_mul_dist_extChartAt (x : M) :
   refine ⟨C, hC.mono fun y hy ↦ ?_⟩
   rw [← IsRiemannianManifold.out (I := I)] at hy
   simpa [edist_dist, ENNReal.toReal_mul] using ENNReal.toReal_mono (by finiteness) hy
-
-/-- An extended chart is Lipschitz on a metric ball around its center. This gives a
-pairwise version of `exists_eventually_dist_extChartAt_le_mul_dist` for comparing the local
-coordinate and Riemannian distances. -/
-theorem exists_lipschitzOnWith_extChartAt (x : M) :
-    ∃ r > 0, ∃ C : ℝ≥0, LipschitzOnWith C (extChartAt I x) (Metric.ball x r) := by
-  obtain ⟨U, hU, hx, C, hC⟩ := exists_open_lipschitzOnWith_extChartAt (I := I) x
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (hU.mem_nhds hx)
-  exact ⟨r, hr, C, hC.mono hball⟩
 
 end Centre
 
