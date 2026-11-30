@@ -47,7 +47,6 @@ theorem coe_toDiffeomorph (hg : ∀ t, ContMDiff I I n (g t)) (t : τ) :
   funext (g.toHomeomorph_apply t)
 
 /-- The inverse of the time diffeomorphism evaluates the flow at the opposite time. -/
-@[simp]
 theorem coe_toDiffeomorph_symm (hg : ∀ t, ContMDiff I I n (g t)) (t : τ) :
     ⇑(g.toDiffeomorph hg t).symm = g (-t) :=
   funext (g.toHomeomorph_symm_apply t)
@@ -60,10 +59,11 @@ theorem toDiffeomorph_toHomeomorph (hg : ∀ t, ContMDiff I I n (g t)) (t : τ) 
   simp
 
 /-- The inverse of the time-`t` diffeomorphism is the time-`(-t)` diffeomorphism. -/
+@[simp]
 theorem toDiffeomorph_symm (hg : ∀ t, ContMDiff I I n (g t)) (t : τ) :
     (g.toDiffeomorph hg t).symm = g.toDiffeomorph hg (-t) := by
   ext x
-  simp
+  simp [coe_toDiffeomorph_symm]
 
 /-- The time-zero diffeomorphism is the identity. -/
 @[simp]
@@ -77,5 +77,11 @@ theorem toDiffeomorph_add (hg : ∀ t, ContMDiff I I n (g t)) (s t : τ) :
     g.toDiffeomorph hg (s + t) = (g.toDiffeomorph hg t).trans (g.toDiffeomorph hg s) := by
   ext x
   simp [map_add]
+
+/-- Flowing for time `t`, then for time `s`, is the time-`(s + t)` diffeomorphism. -/
+@[simp]
+theorem toDiffeomorph_trans (hg : ∀ t, ContMDiff I I n (g t)) (s t : τ) :
+    (g.toDiffeomorph hg t).trans (g.toDiffeomorph hg s) = g.toDiffeomorph hg (s + t) :=
+  (toDiffeomorph_add hg s t).symm
 
 end Flow

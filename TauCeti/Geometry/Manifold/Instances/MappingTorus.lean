@@ -618,7 +618,7 @@ map. -/
 @[simp]
 theorem flowDiffeomorph_trans (s r : ℝ) :
     (flowDiffeomorph φ s).trans (flowDiffeomorph φ r) = flowDiffeomorph φ (r + s) :=
-  (Flow.toDiffeomorph_add _ r s).symm
+  Flow.toDiffeomorph_trans _ r s
 
 end Manifold
 
