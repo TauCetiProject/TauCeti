@@ -62,8 +62,8 @@ and the moment series determine each other.
   `TauCeti.IsFreelyIndependentElements.rSeries_add`.
 * `TauCeti.rSeries_add_algebraMap`, `TauCeti.momentSeries_smul`,
   `TauCeti.freeCumulantSeries_smul` and `TauCeti.rSeries_smul` — shifts and dilations.
-* `TauCeti.map_momentSeries`, `TauCeti.map_freeCumulantSeries`, `TauCeti.map_rSeries` and
-  `TauCeti.rSeries_eval` — ring-homomorphism transport and point evaluation of formal series.
+* `TauCeti.map_momentSeries`, `TauCeti.map_freeCumulantSeries` and `TauCeti.map_rSeries` —
+  ring-homomorphism transport of formal series.
 
 ## References
 
@@ -342,14 +342,6 @@ free cumulant is its mean. -/
 theorem rSeries_algebraMap (hφ : φ 1 = 1) (c : R) :
     rSeries φ (algebraMap R A c) = PowerSeries.C c := by
   simpa using rSeries_add_algebraMap hφ 0 c
-
-/-- Under point evaluation `f ↦ f x`, every function `g : X → R` has constant R-series `C (g x)`. -/
-@[simp]
-theorem rSeries_eval {X : Type*} (x : X) (g : X → R) :
-    rSeries (fun f : X → R => f x) g = PowerSeries.C (g x) := by
-  have hm : momentSeries (fun f : X → R => f x) g =
-      momentSeries (LinearMap.id : R →ₗ[R] R) (algebraMap R R (g x)) := by ext n; simp
-  rw [rSeries_congr _ _ hm, rSeries_algebraMap rfl]
 
 /-- *The R-series is additive on free families*: if each `a k` lies in the subalgebra `B k`, with
 `B` freely independent for a normalised `φ`, then `R_{∑ k ∈ T, a k} = ∑ k ∈ T, R_{a k}`. -/

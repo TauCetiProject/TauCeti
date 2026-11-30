@@ -174,7 +174,11 @@ theorem freeCumulant_integral_const_eq (μ : Measure ℝ) {α : Type*} [LinearOr
 /-- The formal R-series of a Dirac point mass `Measure.dirac c` is the constant series
 `PowerSeries.C c`. -/
 @[simp] theorem rSeries_dirac (c : ℝ) : (Measure.dirac c).rSeries = PowerSeries.C c := by
-  simp [rSeries_def]
+  have hm : TauCeti.momentSeries (fun f : ℝ → ℝ => ∫ x, f x ∂Measure.dirac c) id =
+      TauCeti.momentSeries (LinearMap.id : ℝ →ₗ[ℝ] ℝ) (algebraMap ℝ ℝ c) := by
+    ext n
+    simp
+  rw [rSeries_def, TauCeti.rSeries_congr _ _ hm, TauCeti.rSeries_algebraMap rfl]
 
 /-- All free cumulants of order `n ≥ 2` of a Dirac point mass `Measure.dirac c` vanish. -/
 @[simp] theorem freeCumulant_dirac (c : ℝ) {n : ℕ} (hn : 2 ≤ n) :

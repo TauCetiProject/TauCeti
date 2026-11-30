@@ -29,8 +29,7 @@ C⋆-free product (`TauCeti.ReducedFreeProduct`) yields a C⋆-probability space
 `TauCeti.FreeLawRealization.algebra μ` on `TauCeti.FreeLawRealization.HilbertSpace μ` and generated
 concrete von Neumann algebra `TauCeti.FreeLawRealization.vonNeumannAlgebra μ` whose canonical
 selfadjoint generators are freely independent (with freely independent generated von Neumann
-subalgebras), have scalar laws `μ i` and real spectra `(μ i).support`, and carry tracial vacuum
-states.
+subalgebras), and have scalar laws `μ i` and real spectra `(μ i).support`.
 
 ## Main definitions
 
@@ -58,9 +57,8 @@ states.
   `TauCeti.FreeLawRealization.spectrum_generator`,
   `TauCeti.FreeLawRealization.factor_eq_cfcHom`,
   `TauCeti.FreeLawRealization.factor_apply_eq_cfcHom`,
-  `TauCeti.FreeLawRealization.factor_realToRCLike_eq_cfcHom`,
-  `TauCeti.FreeLawRealization.state_mul_comm`: cyclicity, density, uniqueness, freeness, laws,
-  spectra, and traciality in `algebra μ`.
+  `TauCeti.FreeLawRealization.factor_realToRCLike_eq_cfcHom`: cyclicity, density, uniqueness,
+  freeness, laws, and spectra in `algebra μ`.
 * `TauCeti.FreeLawRealization.vonNeumannAlgebra_eq_adjoin`,
   `TauCeti.FreeLawRealization.isometry_toVonNeumannAlgebra`,
   `TauCeti.FreeLawRealization.image_ofCLM_vonNeumannAlgebra_eq_closure`,
@@ -68,8 +66,7 @@ states.
   `TauCeti.FreeLawRealization.isFreelyIndependentElements_vonNeumannGenerator`,
   `TauCeti.FreeLawRealization.isFreelyIndependent_vonNeumannAlgebra_adjoin_vonNeumannGenerator`,
   `TauCeti.FreeLawRealization.law_vonNeumannGenerator`,
-  `TauCeti.FreeLawRealization.spectrum_vonNeumannGenerator`,
-  `TauCeti.FreeLawRealization.vonNeumannState_mul_comm`: von Neumann counterparts.
+  `TauCeti.FreeLawRealization.spectrum_vonNeumannGenerator`: von Neumann counterparts.
 
 ## References
 
@@ -238,12 +235,6 @@ theorem isFreelyIndependent_factor :
     IsFreelyIndependent (state μ).toLinearMap (fun i => (factor μ i).toAlgHom.range) := by
   classical
   exact ReducedFreeProduct.isFreelyIndependent_factor (factorFunctional μ) (factorFunctional_one μ)
-
-/-- The vacuum state `state μ` is tracial on `algebra μ`. -/
-theorem state_mul_comm (x y : algebra μ) : state μ (x * y) = state μ (y * x) := by
-  classical
-  exact ReducedFreeProduct.state_mul_comm (factorFunctional μ) (factorFunctional_one μ)
-    (fun _ a b => by rw [mul_comm]) x y
 
 /-- The `i`-th canonical selfadjoint generator in `algebra μ` realizing `μ i`. -/
 def generator (i : ι) : algebra μ :=
@@ -466,27 +457,6 @@ theorem image_ofCLM_vonNeumannAlgebra_eq_closure :
         (algebra μ : Set (HilbertSpace μ →L[ℂ] HilbertSpace μ))) := by
   rw [vonNeumannAlgebra_eq_adjoin, VonNeumannAlgebra.image_ofCLM_adjoin_eq_closure,
     StarAlgebra.adjoin_eq]
-
-/-- The vacuum state `vonNeumannState μ` is tracial on `vonNeumannAlgebra μ`. -/
-theorem vonNeumannState_mul_comm (x y : vonNeumannAlgebra μ) :
-    vonNeumannState μ (x * y) = vonNeumannState μ (y * x) := by
-  let s : Set (HilbertSpace μ →WOT[ℂ] HilbertSpace μ) :=
-    ContinuousLinearMapWOT.ofCLM '' (algebra μ : Set (HilbertSpace μ →L[ℂ] HilbertSpace μ))
-  have hs : ∀ a ∈ s, ∀ b ∈ s, vectorState μ (a * b).toCLM = vectorState μ (b * a).toCLM := by
-    rintro _ ⟨A, hA, rfl⟩ _ ⟨B, hB, rfl⟩
-    simpa only [ContinuousLinearMapWOT.toCLM_mul, ContinuousLinearMapWOT.toCLM_ofCLM,
-      vectorState_apply, state_apply, MulMemClass.coe_mul] using
-      state_mul_comm μ ⟨A, hA⟩ ⟨B, hB⟩
-  have hmem (z : vonNeumannAlgebra μ) :
-      ContinuousLinearMapWOT.ofCLM (z : HilbertSpace μ →L[ℂ] HilbertSpace μ) ∈ closure s :=
-    image_ofCLM_vonNeumannAlgebra_eq_closure μ ▸ ⟨z, z.property, rfl⟩
-  have hc := continuous_wot_vectorState μ
-  simpa only [vonNeumannState_apply, MulMemClass.coe_mul, ContinuousLinearMapWOT.toCLM_mul,
-    ContinuousLinearMapWOT.toCLM_ofCLM] using
-    eqOn_closure₂' hs
-      (fun a => hc.comp (continuous_const_mul a)) (fun b => hc.comp (continuous_mul_const b))
-      (fun a => hc.comp (continuous_mul_const a)) (fun b => hc.comp (continuous_const_mul b))
-      _ (hmem x) _ (hmem y)
 
 /-- The `i`-th canonical selfadjoint element inside `vonNeumannAlgebra μ` realizing `μ i`. -/
 def vonNeumannGenerator (i : ι) : vonNeumannAlgebra μ :=
