@@ -496,9 +496,8 @@ theorem weylGroup.ofIdx_neg (i : ι) :
 @[simp]
 theorem weylGroup_map_autFlip :
     P.weylGroup.map (Equiv.autFlip P : P.Aut →* P.flip.Aut) = P.flip.weylGroup := by
-  rw [weylGroup, MonoidHom.map_closure, ← Set.range_comp]
+  rw [weylGroup, weylGroup, MonoidHom.map_closure, ← Set.range_comp]
   simp only [Function.comp_def, MonoidHom.coe_ofClass, Equiv.autFlip_reflection]
-  rfl
 
 /-- **Isomorphism between the Weyl group and the flipped Weyl group**, sending each reflection to
 the corresponding reflection of `P.flip` and intertwining the inverse coweight action with the

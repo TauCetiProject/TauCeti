@@ -299,6 +299,16 @@ def equivMap (P : RootPairing ι R M N) (e : ι ≃ ι₂) (f : M ≃ₗ[R] M₂
   bijective_coweightMap := g.symm.bijective
 
 @[simp]
+theorem equivMap_weightMap (P : RootPairing ι R M N) (e : ι ≃ ι₂) (f : M ≃ₗ[R] M₂)
+    (g : N ≃ₗ[R] N₂) : (P.equivMap e f g).weightMap = f.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem equivMap_coweightMap (P : RootPairing ι R M N) (e : ι ≃ ι₂) (f : M ≃ₗ[R] M₂)
+    (g : N ≃ₗ[R] N₂) : (P.equivMap e f g).coweightMap = g.symm.toLinearMap :=
+  (rfl)
+
+@[simp]
 theorem equivMap_weightEquiv (P : RootPairing ι R M N) (e : ι ≃ ι₂) (f : M ≃ₗ[R] M₂)
     (g : N ≃ₗ[R] N₂) : (P.equivMap e f g).weightEquiv = f :=
   LinearEquiv.ext fun _ ↦ rfl
@@ -374,23 +384,18 @@ theorem mapDual_coroot_apply (i : ι₂) (x : M₂) :
     (P.mapDual e f).coroot i x = P.coroot' (e.symm i) (f.symm x) := by simp
 
 /-- The canonical equivalence of root pairings from `P` to `P.mapDual e f`. -/
-noncomputable def equivMapDual : P.Equiv (P.mapDual e f) where
-  weightMap := f.toLinearMap
-  coweightMap := (P.flip.toPerfPair.trans f.symm.dualMap).symm.toLinearMap
-  indexEquiv := e
-  weight_coweight_transpose := by ext φ x; simp
-  root_weightMap := by ext i; simp
-  coroot_coweightMap := by
-    ext i; exact P.flip.toPerfPair.injective (LinearMap.ext fun y ↦ by simp [coroot'])
-  bijective_weightMap := f.bijective
-  bijective_coweightMap := (P.flip.toPerfPair.trans f.symm.dualMap).symm.bijective
+noncomputable def equivMapDual : P.Equiv (P.mapDual e f) :=
+  P.equivMap e f (P.flip.toPerfPair.trans f.symm.dualMap)
 
-@[simp] theorem equivMapDual_weightMap : (P.equivMapDual e f).weightMap = f.toLinearMap := by rfl
+@[simp] theorem equivMapDual_weightMap : (P.equivMapDual e f).weightMap = f.toLinearMap :=
+  P.equivMap_weightMap e f _
 @[simp] theorem equivMapDual_weightEquiv : (P.equivMapDual e f).weightEquiv = f :=
-  LinearEquiv.ext fun _ ↦ rfl
+  P.equivMap_weightEquiv e f _
 @[simp] theorem equivMapDual_coweightMap : (P.equivMapDual e f).coweightMap =
-    (P.flip.toPerfPair.trans f.symm.dualMap).symm.toLinearMap := by rfl
-@[simp] theorem equivMapDual_indexEquiv : (P.equivMapDual e f).indexEquiv = e := by rfl
+    (P.flip.toPerfPair.trans f.symm.dualMap).symm.toLinearMap :=
+  P.equivMap_coweightMap e f _
+@[simp] theorem equivMapDual_indexEquiv : (P.equivMapDual e f).indexEquiv = e :=
+  P.equivMap_indexEquiv e f _
 
 end MapDual
 end RootPairing

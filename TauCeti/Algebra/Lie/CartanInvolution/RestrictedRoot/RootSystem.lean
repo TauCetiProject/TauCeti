@@ -236,42 +236,12 @@ section Pairing
 
 variable (hθ : θ.IsCartanInvolution) (h𝔞 : θ.IsMaximalAbelianInP 𝔞)
 
-/-- Evaluating a root functional of `Σ` at `H : 𝔞` is evaluating `μ` at `H`.
-
-Not a `simp` lemma: `simp` proves this from `restrictedRootPairing_root` and
-`restrictedRootPairing_toLinearMap_apply`. -/
-theorem restrictedRootPairing_root'_apply (μ : 𝔞.restrictedRoots) (H : 𝔞) :
-    (hθ.restrictedRootPairing h𝔞).root' μ H = (μ : Dual ℝ 𝔞) H := by
-  simp [RootPairing.root']
-
 /-- Evaluating `w • μ` at `H : 𝔞` is evaluating `μ` at the coweight action of `w` on `H`. -/
 theorem restrictedRootPairing_weylGroup_smul_apply
     (w : (hθ.restrictedRootPairing h𝔞).weylGroup) (μ : Dual ℝ 𝔞) (H : 𝔞) :
     (w • μ) H = μ ((w : (hθ.restrictedRootPairing h𝔞).Aut).coweightEquiv H) :=
   RootPairing.weylGroup_smul_dual_apply (hθ.restrictedRootPairing h𝔞)
     (restrictedRootPairing_toLinearMap_apply hθ h𝔞) w μ H
-
-@[simp]
-theorem restrictedRootPairing_reflection_apply (μ : 𝔞.restrictedRoots) (ν : Dual ℝ 𝔞) :
-    (hθ.restrictedRootPairing h𝔞).reflection μ ν =
-      ν - ν (hθ.restrictedCoroot h𝔞.le_cartanP μ) • (μ : Dual ℝ 𝔞) := by
-  simp [RootPairing.reflection_apply, RootPairing.coroot']
-
-@[simp]
-theorem restrictedRootPairing_coreflection_apply (μ : 𝔞.restrictedRoots) (H : 𝔞) :
-    (hθ.restrictedRootPairing h𝔞).coreflection μ H =
-      H - (μ : Dual ℝ 𝔞) H • hθ.restrictedCoroot h𝔞.le_cartanP μ := by
-  simp [RootPairing.coreflection_apply, RootPairing.root']
-
-@[simp]
-theorem restrictedRootPairing_reflectionPerm_apply (μ ν : 𝔞.restrictedRoots) :
-    ((hθ.restrictedRootPairing h𝔞).reflectionPerm μ ν : Dual ℝ 𝔞) =
-      (ν : Dual ℝ 𝔞) -
-        ((ν : Dual ℝ 𝔞) (hθ.restrictedCoroot h𝔞.le_cartanP μ)) •
-          (μ : Dual ℝ 𝔞) := by
-  rw [← restrictedRootPairing_root hθ h𝔞, RootPairing.root_reflectionPerm,
-    RootPairing.reflection_apply_root]
-  simp
 
 /-- **Weyl-invariance of restricted root multiplicities.** For every `w ∈ W(Σ)` and every
 `ν ∈ 𝔞*`, `dim 𝔤_{w • ν} = dim 𝔤_ν`. -/
@@ -370,8 +340,7 @@ private def indivisibleRestrictedRootsEquiv :
 coroots form a reduced crystallographic root system on `(𝔞*, 𝔞)`. -/
 noncomputable def indivisibleRestrictedRootPairing :
     RootPairing 𝔞.indivisibleRestrictedRoots ℝ (Dual ℝ 𝔞) 𝔞 :=
-  have := hθ.finiteDimensional
-  have : Finite 𝔞.restrictedRoots := Submodule.finite_restrictedRoots.to_subtype
+  have := hθ.finite_restrictedRoots_subtype 𝔞
   (hθ.restrictedRootPairing h𝔞).indivisible.map
     (hθ.indivisibleRestrictedRootsEquiv h𝔞)
     (LinearEquiv.refl ℝ (Dual ℝ 𝔞))
@@ -452,23 +421,20 @@ theorem indivisibleRestrictedRootPairing_reflectionPerm_apply
 /-- The indivisible restricted root system is crystallographic. -/
 instance isCrystallographic_indivisibleRestrictedRootPairing :
     (hθ.indivisibleRestrictedRootPairing h𝔞).IsCrystallographic :=
-  have := hθ.finiteDimensional
-  have : Finite 𝔞.restrictedRoots := Submodule.finite_restrictedRoots.to_subtype
+  have := hθ.finite_restrictedRoots_subtype 𝔞
   ((hθ.restrictedRootPairing h𝔞).indivisible.equivMap _ _ _).toHom.isValuedIn ℤ
 
 /-- The indivisible restricted root system is a root system. -/
 instance isRootSystem_indivisibleRestrictedRootPairing :
     (hθ.indivisibleRestrictedRootPairing h𝔞).IsRootSystem := by
-  have := hθ.finiteDimensional
-  have : Finite 𝔞.restrictedRoots := Submodule.finite_restrictedRoots.to_subtype
+  have := hθ.finite_restrictedRoots_subtype 𝔞
   dsimp only [indivisibleRestrictedRootPairing]
   infer_instance
 
 /-- **The indivisible restricted root system is reduced.** -/
 instance isReduced_indivisibleRestrictedRootPairing :
     (hθ.indivisibleRestrictedRootPairing h𝔞).IsReduced :=
-  have := hθ.finiteDimensional
-  have : Finite 𝔞.restrictedRoots := Submodule.finite_restrictedRoots.to_subtype
+  have := hθ.finite_restrictedRoots_subtype 𝔞
   ((hθ.restrictedRootPairing h𝔞).indivisible.equivMap _ _ _).isReduced
 
 include hθ h𝔞 in
@@ -493,8 +459,7 @@ variable (hθ : θ.IsCartanInvolution) (h𝔞 : θ.IsMaximalAbelianInP 𝔞)
 theorem range_reflection_indivisibleRestrictedRootPairing_eq :
     Set.range (hθ.indivisibleRestrictedRootPairing h𝔞).reflection =
       Set.range (hθ.restrictedRootPairing h𝔞).reflection := by
-  have := hθ.finiteDimensional
-  have : Finite 𝔞.restrictedRoots := Submodule.finite_restrictedRoots.to_subtype
+  have := hθ.finite_restrictedRoots_subtype 𝔞
   rw [indivisibleRestrictedRootPairing, RootPairing.range_map_reflection_refl,
     RootPairing.range_reflection_indivisible]
 
@@ -502,8 +467,7 @@ theorem range_reflection_indivisibleRestrictedRootPairing_eq :
 theorem range_coreflection_indivisibleRestrictedRootPairing_eq :
     Set.range (hθ.indivisibleRestrictedRootPairing h𝔞).coreflection =
       Set.range (hθ.restrictedRootPairing h𝔞).coreflection := by
-  have := hθ.finiteDimensional
-  have : Finite 𝔞.restrictedRoots := Submodule.finite_restrictedRoots.to_subtype
+  have := hθ.finite_restrictedRoots_subtype 𝔞
   rw [indivisibleRestrictedRootPairing, RootPairing.range_map_coreflection_refl,
     RootPairing.range_coreflection_indivisible]
 
@@ -537,17 +501,22 @@ system and its indivisible reduced subsystem via their common action on `𝔞*`.
 noncomputable def restrictedWeylGroupEquiv :
     (hθ.restrictedRootPairing h𝔞).weylGroup ≃*
       (hθ.indivisibleRestrictedRootPairing h𝔞).weylGroup :=
-  RootPairing.weylGroupEquivOfRangeReflectionEq
-    (hθ.restrictedRootPairing h𝔞)
-    (hθ.indivisibleRestrictedRootPairing h𝔞)
-    (hθ.range_reflection_indivisibleRestrictedRootPairing_eq h𝔞).symm
+  have := hθ.finite_restrictedRoots_subtype 𝔞
+  (hθ.restrictedRootPairing h𝔞).weylGroupEquivIndivisible.trans
+    (RootPairing.weylGroupEquivOfRangeReflectionEq
+      (hθ.restrictedRootPairing h𝔞).indivisible
+      (hθ.indivisibleRestrictedRootPairing h𝔞)
+      (by rw [indivisibleRestrictedRootPairing, RootPairing.range_map_reflection_refl]))
 
 /-- `restrictedWeylGroupEquiv` commutes with the action on `𝔞*`. -/
 @[simp]
 theorem restrictedWeylGroupEquiv_smul (w : (hθ.restrictedRootPairing h𝔞).weylGroup)
     (ν : Dual ℝ 𝔞) :
-    hθ.restrictedWeylGroupEquiv h𝔞 w • ν = w • ν :=
-  RootPairing.weylGroupEquivOfRangeReflectionEq_smul _ _ _ w ν
+    hθ.restrictedWeylGroupEquiv h𝔞 w • ν = w • ν := by
+  have := hθ.finite_restrictedRoots_subtype 𝔞
+  rw [restrictedWeylGroupEquiv, MulEquiv.trans_apply,
+    RootPairing.weylGroupEquivOfRangeReflectionEq_smul,
+    RootPairing.weylGroupEquivIndivisible_smul]
 
 /-- `restrictedWeylGroupEquiv` acts on `𝔞*` through `weightMap` as `w • ν`. -/
 @[simp]
@@ -555,16 +524,6 @@ theorem restrictedWeylGroupEquiv_weightMap_apply
     (w : (hθ.restrictedRootPairing h𝔞).weylGroup) (ν : Dual ℝ 𝔞) :
     (hθ.restrictedWeylGroupEquiv h𝔞 w :
         (hθ.indivisibleRestrictedRootPairing h𝔞).Aut).toHom.weightMap ν = w • ν :=
-  hθ.restrictedWeylGroupEquiv_smul h𝔞 w ν
-
-/-- `restrictedWeylGroupEquiv` acts on `𝔞*` through `weightEquiv` as `w • ν`.
-
-Not a `simp` lemma: `simp` rewrites the left-hand side via
-`RootPairing.Equiv.weightEquiv_apply`. -/
-theorem restrictedWeylGroupEquiv_weightEquiv_apply
-    (w : (hθ.restrictedRootPairing h𝔞).weylGroup) (ν : Dual ℝ 𝔞) :
-    (hθ.restrictedWeylGroupEquiv h𝔞 w :
-        (hθ.indivisibleRestrictedRootPairing h𝔞).Aut).weightEquiv ν = w • ν :=
   hθ.restrictedWeylGroupEquiv_smul h𝔞 w ν
 
 /-- `restrictedWeylGroupEquiv` preserves the coweight action on `𝔞`.
