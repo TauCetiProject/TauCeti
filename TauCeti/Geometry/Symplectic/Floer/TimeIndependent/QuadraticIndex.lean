@@ -189,13 +189,6 @@ section Quadratic
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-omit [FiniteDimensional ℂ F] in
-/-- The quadratic Hamiltonians `(c / 2) ‖y‖²` are smooth. -/
-private theorem contDiff_div_two_mul_norm_sq (c : ℝ) :
-    ContDiff ℝ 3 fun y : F ↦ c / 2 * ‖y‖ ^ 2 := by
-  let _ : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
-  exact contDiff_const.mul (contDiff_norm_sq ℝ)
-
 /-- The constant loop at the origin is a one-periodic orbit of `(c / 2) ‖y‖²`. -/
 private theorem hasDerivAt_const_zero_div_two_mul_norm_sq (c t : ℝ) :
     HasDerivAt (fun _ : ℝ ↦ (0 : F))
@@ -232,7 +225,7 @@ private theorem isCylindricalNearEnds_div_two_mul_norm_sq {c : ℝ → ℝ} (hc 
   contDiffAt_almostComplex _ := contDiffAt_const
   contDiffAt_hamiltonianS _ := contDiffAt_const
   contDiffAt_hamiltonianT _ :=
-    (contDiff_uncurry_div_two_mul_norm_sq (c := fun z : ℝ × ℝ ↦ c z.1)
+    (contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun z : ℝ × ℝ ↦ c z.1)
       (hc.comp contDiff_fst)).contDiffAt
 
 omit [FiniteDimensional ℂ F] in
@@ -240,7 +233,7 @@ omit [FiniteDimensional ℂ F] in
 cylinder. -/
 private theorem contDiff_uncurry_smoothSegmentPath_div_two_mul_norm_sq (a b : ℝ) :
     ContDiff ℝ 2 (uncurry fun (z : ℝ × ℝ) (y : F) ↦ smoothSegmentPath a b z.1 / 2 * ‖y‖ ^ 2) :=
-  contDiff_uncurry_div_two_mul_norm_sq (c := fun z : ℝ × ℝ ↦ smoothSegmentPath a b z.1)
+  contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun z : ℝ × ℝ ↦ smoothSegmentPath a b z.1)
     ((contDiff_smoothSegmentPath a b).comp contDiff_fst)
 
 /-- The data `(i, 0, (c(s) / 2) ‖y‖²)` along the smooth path `c` from `a` to `b` are cylindrical
@@ -302,9 +295,9 @@ private theorem index_floerSobolevOperator_eq_index_scalarCauchyRiemannOperator 
   have h₀ := ω.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible
     imInnerSymplecticForm_apply (hcyl₀ u) contDiff_const contDiff_const hKt₀
     (fun _ _ ↦ imInnerSymplecticForm_compatible) hu hXm
-    ((contDiff_div_two_mul_norm_sq cm).comp contDiff_snd)
+    ((contDiff_div_two_mul_norm_sq ℂ cm).comp contDiff_snd)
     (fun _ ↦ rfl) hxm (fun _ ↦ rfl) hndm hum hδm hXp
-    ((contDiff_div_two_mul_norm_sq cp).comp contDiff_snd) (fun _ ↦ rfl) hxp (fun _ ↦ rfl) hndp
+    ((contDiff_div_two_mul_norm_sq ℂ cp).comp contDiff_snd) (fun _ ↦ rfl) hxp (fun _ ↦ rfl) hndp
     hup hδp
   have hdata := index_floerSobolevOperator_eq_of_cylindrical_data ω (hcyl₀ u) hcyl contDiff_const
     contDiff_const hKt₀ hJ hKs hKt (fun _ _ ↦ imInnerSymplecticForm_compatible) hJc hu hXm hxm
@@ -328,7 +321,8 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add {c₁
   have hcyl₀ (a b : ℝ) := isCylindricalNearEnds_smoothSegmentPath a b fun _ : ℝ × ℝ ↦ (0 : F)
   have hKt₀ (a b : ℝ) := contDiff_uncurry_smoothSegmentPath_div_two_mul_norm_sq (F := F) a b
   have hX (c : ℝ) := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (c / 2)
-  have hH (c : ℝ) := (contDiff_div_two_mul_norm_sq (F := F) c).comp (contDiff_snd (E := ℝ))
+  have hH (c : ℝ) :=
+    (contDiff_div_two_mul_norm_sq ℂ (G := F) (n := 3) c).comp (contDiff_snd (E := ℝ))
   have h := index_floerSobolevOperator_eq_add (imInnerSymplecticForm F)
     imInnerSymplecticForm_apply (hX c₁) (hH c₁) (fun _ ↦ rfl) (hX c₂) (hH c₂) (fun _ ↦ rfl)
     (hX c₃) (hH c₃) (fun _ ↦ rfl) (hasDerivAt_const_zero_div_two_mul_norm_sq c₁) (fun _ ↦ rfl)
@@ -351,14 +345,6 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add {c₁
     (tendstoUniformlyOn_sliceDefect_const_zero _ _)
   simpa only [floerSobolevOperator_div_two_mul_norm_sq] using h
 
-/-- For a non-resonant rate `c`, `c / 2π` is not an integer, so its ceiling is its floor plus
-one. -/
-private theorem ceil_div_two_div_pi {c : ℝ} (hc : ∀ k : ℤ, c ≠ 2 * π * k) :
-    ⌈c / 2 / π⌉ = ⌊c / (2 * π)⌋ + 1 := by
-  rw [div_div, Int.ceil_eq_floor_add_one_iff_notMem]
-  rintro ⟨k, hk⟩
-  exact hc k (by rw [hk]; field_simp)
-
 /-- **The small rates.** For non-resonant rates `c₋, c₊` with `|c±| < 2π`, the operator
 `∂s + i ∂t - c(s)` along the smooth path from `c₋` to `c₊` has index
 `2 n (⌊c₋ / 2π⌋ - ⌊c₊ / 2π⌋)`, the difference of the Conley–Zehnder indices of the origin. -/
@@ -374,8 +360,8 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_lt {c
   have hXm := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cm / 2)
   have hXp := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cp / 2)
   have h := index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_orbitConleyZehnderIndex
-    (ω := imInnerSymplecticForm F) imInnerSymplecticForm_apply (contDiff_div_two_mul_norm_sq cm)
-    (contDiff_div_two_mul_norm_sq cp) hXm hXp
+    (ω := imInnerSymplecticForm F) imInnerSymplecticForm_apply
+    (contDiff_div_two_mul_norm_sq ℂ cm) (contDiff_div_two_mul_norm_sq ℂ cp) hXm hXp
     ((norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le hg cm 0).trans_lt hcm')
     ((norm_fderiv_hamiltonianVectorField_div_two_mul_norm_sq_le hg cp 0).trans_lt hcp')
     (hpm cm) (isNondegenerateFixedPt_div_two_mul_norm_sq hcm hXm) (hpm cp)
@@ -389,7 +375,7 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_lt {c
   -- The Conley–Zehnder index of the origin of `(c / 2) ‖y‖²` is `-n (2 ⌊c / 2π⌋ + 1)`.
   have hCZ (c : ℝ) :=
     orbitConleyZehnderIndex_mul_norm_sq (G := F) (c / 2)
-      ((contDiff_div_two_mul_norm_sq c).comp contDiff_snd |>.of_le (by norm_num))
+      ((contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd)
   have em := hCZ cm
   have ep := hCZ cp
   rw [ceil_div_two_div_pi hcm, div_div] at em
@@ -413,23 +399,6 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_add (cm cp :
   rw [e]
   exact index_scalarCauchyRiemannOperator_add_two_pi_mul_intCast _ k
 
-/-- A non-resonant rate `c` lies strictly between `2π ⌊c / 2π⌋` and `2π (⌊c / 2π⌋ + 1)`. -/
-private theorem mem_Ioo_floor_div_two_pi {c : ℝ} (hc : ∀ k : ℤ, c ≠ 2 * π * k) :
-    2 * π * ⌊c / (2 * π)⌋ < c ∧ c < 2 * π * (⌊c / (2 * π)⌋ + 1) := by
-  have h2π : 0 < 2 * π := by positivity
-  refine ⟨lt_of_le_of_ne ?_ (hc _).symm, ?_⟩
-  · rw [← le_div_iff₀' h2π]
-    exact Int.floor_le _
-  · rw [← div_lt_iff₀' h2π]
-    exact Int.lt_floor_add_one _
-
-/-- A non-resonant rate `c` with `⌊c / 2π⌋ ∈ {k - 1, k}` satisfies `|c - 2π k| < 2π`. -/
-private theorem abs_sub_two_pi_mul_lt {c : ℝ} (hc : ∀ k : ℤ, c ≠ 2 * π * k) {k : ℤ}
-    (hk : ⌊c / (2 * π)⌋ = k ∨ ⌊c / (2 * π)⌋ = k - 1) : |c - 2 * π * k| < 2 * π := by
-  obtain ⟨h₁, h₂⟩ := mem_Ioo_floor_div_two_pi hc
-  rw [abs_sub_lt_iff]
-  rcases hk with hk | hk <;> rw [hk] at h₁ h₂ <;> push_cast at h₁ h₂ <;> constructor <;> linarith
-
 /-- **Rates in one window.** For non-resonant rates `c₋, c₊` with `|c± - 2π k| < 2π`, the
 operator `∂s + i ∂t - c(s)` along the smooth path from `c₋` to `c₊` has index
 `2 n (⌊c₋ / 2π⌋ - ⌊c₊ / 2π⌋)`: shifting both rates by `-2π k` reduces to the small rates. -/
@@ -449,11 +418,20 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_sub_l
     (hshift cp hcp) hcm' hcp', hfloor, hfloor]
   ring
 
-/-- The rate `π` is not resonant. -/
-private theorem pi_ne_two_pi_mul (k : ℤ) : π ≠ 2 * π * k := fun h ↦ by
-  have h₁ : (1 : ℝ) = 2 * k := mul_left_cancel₀ pi_ne_zero (by linarith)
-  have h₂ : (1 : ℤ) = 2 * k := by exact_mod_cast h₁
-  omega
+/-- **Crossing into a neighbouring rate.** For non-resonant rates `a`, `c'`, `c` with `c'` and `c`
+in one window `(2π (k - 1), 2π (k + 1))`, the index of `∂s + i ∂t - c(s)` along the smooth path
+from `a` to `c` is the index from `a` to `c'` plus `2 n (⌊c' / 2π⌋ - ⌊c / 2π⌋)`: catenate at `c'`
+and compute the index from `c'` to `c` in the window. -/
+private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add_of_floor {a c' c : ℝ}
+    (ha : ∀ k : ℤ, a ≠ 2 * π * k) (hc' : ∀ k : ℤ, c' ≠ 2 * π * k) (hc : ∀ k : ℤ, c ≠ 2 * π * k)
+    (k : ℤ) (hk' : ⌊c' / (2 * π)⌋ = k ∨ ⌊c' / (2 * π)⌋ = k - 1)
+    (hk : ⌊c / (2 * π)⌋ = k ∨ ⌊c / (2 * π)⌋ = k - 1) :
+    (scalarCauchyRiemannOperator F (smoothSegmentPath a c)).index =
+      (scalarCauchyRiemannOperator F (smoothSegmentPath a c')).index +
+        2 * finrank ℂ F * (⌊c' / (2 * π)⌋ - ⌊c / (2 * π)⌋) := by
+  rw [index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add ha hc' hc,
+    index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_sub_lt hc' hc k
+      (abs_sub_two_pi_mul_lt hc' hk') (abs_sub_two_pi_mul_lt hc hk)]
 
 /-- **The index from the rate `π`.** For a non-resonant rate `c`, the operator `∂s + i ∂t - c(s)`
 along the smooth path from `π` to `c` has index `2 n (⌊π / 2π⌋ - ⌊c / 2π⌋)`. The proof is by
@@ -481,18 +459,14 @@ private theorem index_scalarCauchyRiemannOperator_smoothSegmentPath_pi {c : ℝ}
   · -- Catenate at `c - 2π`, which lies in the window `(2π i, 2π (i + 1))`.
     have hc' := hres c hc (-1)
     have hk' : ⌊(c + 2 * π * ((-1 : ℤ) : ℝ)) / (2 * π)⌋ = i := by rw [hfloor, hk]; ring
-    rw [index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add pi_ne_two_pi_mul hc' hc,
-      ih _ hc' hk', index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_sub_lt hc' hc (i + 1)
-        (abs_sub_two_pi_mul_lt hc' (.inr (by omega)))
-        (abs_sub_two_pi_mul_lt hc (.inl (by omega)))]
+    rw [index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add_of_floor pi_ne_two_pi_mul hc' hc
+      (i + 1) (.inr (by omega)) (.inl (by omega)), ih _ hc' hk']
     ring
   · -- Catenate at `c + 2π`, which lies in the window `(-2π i, 2π (-i + 1))`.
     have hc' := hres c hc 1
     have hk' : ⌊(c + 2 * π * ((1 : ℤ) : ℝ)) / (2 * π)⌋ = -i := by rw [hfloor, hk]; ring
-    rw [index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add pi_ne_two_pi_mul hc' hc,
-      ih _ hc' hk', index_scalarCauchyRiemannOperator_smoothSegmentPath_of_abs_sub_lt hc' hc (-i)
-        (abs_sub_two_pi_mul_lt hc' (.inl hk'))
-        (abs_sub_two_pi_mul_lt hc (.inr (by omega)))]
+    rw [index_scalarCauchyRiemannOperator_smoothSegmentPath_eq_add_of_floor pi_ne_two_pi_mul hc' hc
+      (-i) (.inl hk') (.inr (by omega)), ih _ hc' hk']
     ring
 
 /-- **The index of `∂s + i ∂t - c(s)` along the smooth path between two non-resonant rates.** -/
@@ -603,7 +577,8 @@ theorem index_scalarCauchyRiemannOperator {c : ℝ → ℝ} (hc : ContDiff ℝ 2
   rw [← floerSobolevOperator_div_two_mul_norm_sq c fun _ ↦ 0]
   exact SymplecticForm.index_floerSobolevOperator_div_two_mul_norm_sq hcm' hcp' hcyl
     contDiff_const contDiff_const
-    (contDiff_uncurry_div_two_mul_norm_sq (c := fun z : ℝ × ℝ ↦ c z.1) (hc.comp contDiff_fst))
+    (SymplecticForm.contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun z : ℝ × ℝ ↦ c z.1)
+      (hc.comp contDiff_fst))
     (fun _ _ ↦ imInnerSymplecticForm_compatible) contDiff_const
     (tendstoUniformlyOn_const _ _ _)
     (SymplecticForm.tendstoUniformlyOn_sliceDefect_const_zero _ _)

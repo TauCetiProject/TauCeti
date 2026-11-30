@@ -51,6 +51,9 @@ inner product of `V`, this says `J X_H = ∇H`
 (`TauCeti.SymplecticForm.apply_hamiltonianVectorField_eq_gradient`). For the opposite bilinear
 form `ω(·, -J ·)`, the gradient of `H` is `-J X_H`, with no invariance needed
 (`TauCeti.SymplecticForm.associatedBilinForm_neg_apply_neg_hamiltonianVectorField`). The
+quadratic Hamiltonians `(c / 2) ‖y‖²` are smooth, jointly in `y` and a smooth coefficient `c`
+(`TauCeti.SymplecticForm.contDiff_div_two_mul_norm_sq`,
+`TauCeti.SymplecticForm.contDiff_uncurry_div_two_mul_norm_sq`). The
 Hamiltonian vector field of `(c / 2) ‖y‖²` is the linear field `-c J`
 (`TauCeti.SymplecticForm.hamiltonianVectorField_div_two_mul_norm_sq`), whose derivative has norm
 at most `|c|`
@@ -645,6 +648,25 @@ theorem associatedBilinForm_neg_apply_neg_hamiltonianVectorField (ω : Symplecti
   simp only [associatedBilinForm_apply, AlmostComplexStructure.neg_apply, map_neg, neg_neg,
     AlmostComplexStructure.apply_apply]
   rw [ω.neg_eq, apply_hamiltonianVectorField]
+
+section NormSq
+
+variable (𝕜 : Type*) {G X : Type*} [RCLike 𝕜] [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
+  [NormedSpace ℝ G] [NormedAddCommGroup X] [NormedSpace ℝ X] {n : WithTop ℕ∞}
+
+include 𝕜
+
+/-- The quadratic Hamiltonians `Q(y) = (c / 2) ‖y‖²` on an inner product space are smooth. -/
+theorem contDiff_div_two_mul_norm_sq (c : ℝ) : ContDiff ℝ n fun y : G ↦ c / 2 * ‖y‖ ^ 2 :=
+  contDiff_const.mul (contDiff_norm_sq 𝕜)
+
+/-- The quadratic Hamiltonians `H_x(y) = (c(x) / 2) ‖y‖²` of a `Cⁿ` coefficient `c` are jointly
+`Cⁿ`. -/
+theorem contDiff_uncurry_div_two_mul_norm_sq {c : X → ℝ} (hc : ContDiff ℝ n c) :
+    ContDiff ℝ n (Function.uncurry fun x (y : G) ↦ c x / 2 * ‖y‖ ^ 2) :=
+  ((hc.comp contDiff_fst).div_const 2).mul ((contDiff_norm_sq 𝕜).comp contDiff_snd)
+
+end NormSq
 
 /-- If the inner product of `E` is the metric `ω(·, J ·)`, the Hamiltonian `Q(y) = (c / 2) ‖y‖²`
 has the linear Hamiltonian vector field `X_Q(y) = -c J y`. -/

@@ -21,8 +21,9 @@ product space it preserves the inner product (`TauCeti.inner_rotationLoop_apply`
 of linear symplectic maps for `Im ⟪·, ·⟫`; it normalizes the Maslov index of such loops.
 
 More generally, for `k ∈ ℤ` the rotations `t ↦ e^{2πikt}` of winding number `k`, parametrized by
-`t ∈ ℝ` (`TauCeti.windingRotationLoop`), form a smooth `1`-periodic loop of invertible operators
-(`TauCeti.contDiff_windingRotationLoop`, `TauCeti.periodic_windingRotationLoop`,
+`t ∈ ℝ` (`TauCeti.windingRotationLoop`; the full rotation is the case `k = 1`,
+`TauCeti.rotationLoop_eq_windingRotationLoop_one`), form a smooth `1`-periodic loop of invertible
+operators (`TauCeti.contDiff_windingRotationLoop`, `TauCeti.periodic_windingRotationLoop`,
 `TauCeti.isInvertible_windingRotationLoop`), with derivative `2πik e^{2πikt}`
 (`TauCeti.hasDerivAt_windingRotationLoop`).
 -/
@@ -85,6 +86,23 @@ theorem windingRotationLoop_apply (k : ℤ) (t : ℝ) (z : E) :
     windingRotationLoop E k t z = Complex.exp (t * (k * (2 * π * Complex.I))) • z :=
   (rfl)
 
+variable (E) in
+/-- The rotation of winding number `k` at time `0` is the identity. -/
+@[simp]
+theorem windingRotationLoop_zero_right (k : ℤ) :
+    windingRotationLoop E k 0 = ContinuousLinearMap.id ℝ E := by
+  ext z
+  simp
+
+variable (E) in
+/-- The full rotation is the rotation of winding number `1`, restricted to `[0, 1]`. -/
+theorem rotationLoop_eq_windingRotationLoop_one (t : I) :
+    rotationLoop E t = windingRotationLoop E 1 t := by
+  ext z
+  simp only [rotationLoop_apply, windingRotationLoop_apply]
+  push_cast
+  ring_nf
+
 /-- The rotations are complex-linear. -/
 theorem windingRotationLoop_apply_smul (k : ℤ) (t : ℝ) (a : ℂ) (z : E) :
     windingRotationLoop E k t (a • z) = a • windingRotationLoop E k t z := by
@@ -109,10 +127,7 @@ theorem contDiff_windingRotationLoop (k : ℤ) {n : WithTop ℕ∞} :
 variable (E) in
 /-- The loop of rotations of winding number `k` is `1`-periodic. -/
 theorem periodic_windingRotationLoop (k : ℤ) : Function.Periodic (windingRotationLoop E k) 1 :=
-  fun t ↦ by
-    simp only [windingRotationLoop]
-    rw [Complex.ofReal_add, Complex.ofReal_one, add_mul, one_mul, Complex.exp_add,
-      Complex.exp_int_mul_two_pi_mul_I, mul_one]
+  fun t ↦ by simp [windingRotationLoop, add_mul, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I]
 
 /-- The rotation by `e^{2π i k t}` is inverted by the rotation by `e^{-2π i k t}`. -/
 theorem windingRotationLoop_comp_neg (k : ℤ) (t : ℝ) :
