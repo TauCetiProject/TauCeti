@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Regular.IsSMulRegular
 public import Mathlib.RingTheory.WittVector.Complete
 
 import TauCeti.RingTheory.QuotSMulTop
+import TauCeti.RingTheory.Regular.Pair
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.RingTheory.WittVector.Units
 
@@ -21,7 +22,7 @@ vectors. If `x.coeff 0 ∈ R⁰`, then multiplication by `x` on `𝕎 R` is regu
 without requiring `R` to be perfect. When `R` is perfect of characteristic `p`, `p` is
 `𝕎 R`-regular, regularity of multiplication by `x` on `𝕎 R ⧸ (p)` holds iff `x.coeff 0 ∈ R⁰`,
 and `x.coeff 0 ∈ R⁰` also makes `p` regular on `𝕎 R ⧸ (x)`. Finally,
-`(p, x) ≠ ⊤ ↔ ¬ IsUnit (x.coeff 0)`.
+`(p, x) = ⊤ ↔ IsUnit (x.coeff 0)`.
 
 For weakly regular and regular pairs `[p, x]` and `[x, p]`, see
 `TauCeti.RingTheory.WittVector.Regular.Sequence`.
@@ -37,13 +38,13 @@ For weakly regular and regular pairs `[p, x]` and `[x, p]`, see
   `x.coeff 0 ∈ R⁰`, then `x ∈ (𝕎 R)⁰`.
 * `WittVector.isSMulRegular_of_coeff_zero`: over any ring of characteristic `p`, if
   `x.coeff 0 ∈ R⁰`, then `x` is `𝕎 R`-regular.
+* `WittVector.isSMulRegular_quotSMulTop_natCast_of_coeff_zero` and
+  `WittVector.isSMulRegular_quotient_natCast_of_coeff_zero`: over a perfect ring of
+  characteristic `p`, if `x.coeff 0 ∈ R⁰`, then `p` is regular on `QuotSMulTop x (𝕎 R)` and
+  `𝕎 R ⧸ (x)`.
 * `WittVector.mk_natCast_mem_nonZeroDivisors`: over a perfect ring of characteristic `p`, if
   `x.coeff 0 ∈ R⁰`, then `p` is a nonzerodivisor on `𝕎 R ⧸ (x)`.
-* `WittVector.isSMulRegular_quotient_natCast_of_coeff_zero` and
-  `WittVector.isSMulRegular_quotSMulTop_natCast_of_coeff_zero`: over a perfect ring of
-  characteristic `p`, if `x.coeff 0 ∈ R⁰`, then `p` is regular on `𝕎 R ⧸ (x)` and
-  `QuotSMulTop x (𝕎 R)`.
-* `WittVector.span_pair_natCast_ne_top_iff`: `(p, x) ≠ ⊤ ↔ ¬ IsUnit (x.coeff 0)`.
+* `WittVector.span_pair_natCast_eq_top_iff`: `(p, x) = ⊤ ↔ IsUnit (x.coeff 0)`.
 -/
 
 public section
@@ -65,16 +66,10 @@ theorem isSMulRegular_natCast : IsSMulRegular (𝕎 R) (p : 𝕎 R) :=
 theorem isSMulRegular_quotientP_iff (x : 𝕎 R) :
     IsSMulRegular (𝕎 R ⧸ span {(p : 𝕎 R)}) x ↔ x.coeff 0 ∈ R⁰ := by
   let e : 𝕎 R ⧸ span {(p : 𝕎 R)} ≃+* R := quotientPEquiv
-  have he (y : 𝕎 R ⧸ span {(p : 𝕎 R)}) : e (x • y) = x.coeff 0 * e y := by
-    rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, map_mul]
+  have he (y : 𝕎 R ⧸ span {(p : 𝕎 R)}) : e (x • y) = x.coeff 0 • e y := by
+    rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, map_mul, smul_eq_mul]
     exact congrArg (· * e y) ((quotientPEquiv_mk x).trans (constantCoeff_apply x))
-  have hcongr : IsSMulRegular (𝕎 R ⧸ span {(p : 𝕎 R)}) x ↔ IsSMulRegular R (x.coeff 0) := by
-    refine ⟨fun h y z hyz ↦ ?_, fun h y z hyz ↦ ?_⟩
-    · obtain ⟨y, rfl⟩ := e.surjective y
-      obtain ⟨z, rfl⟩ := e.surjective z
-      exact congrArg e (h (e.injective (by simpa only [he, smul_eq_mul] using hyz)))
-    · exact e.injective (h (by simpa only [← he, smul_eq_mul] using congrArg e hyz))
-  exact hcongr.trans (isLeftRegular_iff.symm.trans
+  exact (e.toEquiv.isSMulRegular_congr he).trans (isLeftRegular_iff.symm.trans
     ((Commute.isRegular_iff (Commute.all _)).symm.trans isRegular_iff_mem_nonZeroDivisors))
 
 /-- Multiplication by `x` on `𝕎 R ⧸ p 𝕎 R` is regular iff `x.coeff 0 ∈ R⁰`. -/
@@ -100,47 +95,38 @@ theorem isSMulRegular_of_coeff_zero {x : 𝕎 R} (hx : x.coeff 0 ∈ R⁰) : IsS
   ((Commute.isRegular_iff (Commute.all x)).mp
     (isRegular_iff_mem_nonZeroDivisors.mpr (mem_nonZeroDivisors_of_coeff_zero hx))).isSMulRegular
 
+/-- If `x.coeff 0 ∈ R⁰`, then `p` is regular on `𝕎 R ⧸ x 𝕎 R`. -/
+theorem isSMulRegular_quotSMulTop_natCast_of_coeff_zero {x : 𝕎 R} (hx : x.coeff 0 ∈ R⁰) :
+    IsSMulRegular (QuotSMulTop x (𝕎 R)) (p : 𝕎 R) := by
+  have hw : RingTheory.Sequence.IsWeaklyRegular (𝕎 R) [(p : 𝕎 R), x] :=
+    RingTheory.Sequence.IsWeaklyRegular.cons isSMulRegular_natCast
+      ((RingTheory.Sequence.isWeaklyRegular_singleton_iff _ x).mpr
+        ((isSMulRegular_quotSMulTop_natCast_iff x).mpr hx))
+  exact pow_one (p : 𝕎 R) ▸ pow_one x ▸ hw.isSMulRegular_quotSMulTop_pow_swap 1 1
+
+/-- If `x.coeff 0 ∈ R⁰`, then `p` is regular on `𝕎 R ⧸ (x)`. -/
+theorem isSMulRegular_quotient_natCast_of_coeff_zero {x : 𝕎 R} (hx : x.coeff 0 ∈ R⁰) :
+    IsSMulRegular (𝕎 R ⧸ span {x}) (p : 𝕎 R) :=
+  ((QuotSMulTop.equivQuotSpanSingleton x).isSMulRegular_congr (p : 𝕎 R)).mp
+    (isSMulRegular_quotSMulTop_natCast_of_coeff_zero hx)
+
 /-- If the zeroth Witt coordinate of `x : 𝕎 R` is a nonzerodivisor, then `p` is a nonzerodivisor on
 `𝕎 R ⧸ (x)`. -/
 theorem mk_natCast_mem_nonZeroDivisors (x : 𝕎 R) (hx : x.coeff 0 ∈ R⁰) :
     Ideal.Quotient.mk (span {x}) (p : 𝕎 R) ∈ (𝕎 R ⧸ span {x})⁰ := by
-  refine mem_nonZeroDivisors_iff_left.mpr fun y hy ↦ ?_
-  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-  rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton'] at hy
-  obtain ⟨z, hz⟩ := hy
-  -- comparing zeroth coordinates of `z * x = p * y` gives `z₀ = 0`, so `z = p * w`
-  have hz0 : z.coeff 0 = 0 := by
-    have h0 := congrArg (fun v : 𝕎 R ↦ v.coeff 0) (hz.trans (mul_comm _ _))
-    rw [mul_charP_coeff_zero, mul_coeff_zero] at h0
-    exact (mul_right_mem_nonZeroDivisors_eq_zero_iff hx).mp h0
-  obtain ⟨w, rfl⟩ := mem_span_singleton.mp ((mem_span_p_iff_coeff_zero_eq_zero z).mpr hz0)
-  rw [Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton']
-  refine ⟨w, sub_eq_zero.mp (eq_zero_of_p_mul_eq_zero _ ?_)⟩
-  linear_combination hz
-
-/-- If `x.coeff 0 ∈ R⁰`, then `p` is regular on `𝕎 R ⧸ (x)`. -/
-theorem isSMulRegular_quotient_natCast_of_coeff_zero {x : 𝕎 R} (hx : x.coeff 0 ∈ R⁰) :
-    IsSMulRegular (𝕎 R ⧸ span {x}) (p : 𝕎 R) := by
-  have hp := (isRegular_iff_mem_nonZeroDivisors.mpr (mk_natCast_mem_nonZeroDivisors x hx)).left
-  intro y z hyz
-  exact hp (by simpa only [Algebra.smul_def, Ideal.Quotient.algebraMap_eq] using hyz)
-
-/-- If `x.coeff 0 ∈ R⁰`, then `p` is regular on `𝕎 R ⧸ x 𝕎 R`. -/
-theorem isSMulRegular_quotSMulTop_natCast_of_coeff_zero {x : 𝕎 R} (hx : x.coeff 0 ∈ R⁰) :
-    IsSMulRegular (QuotSMulTop x (𝕎 R)) (p : 𝕎 R) :=
-  ((QuotSMulTop.equivQuotSpanSingleton x).isSMulRegular_congr (p : 𝕎 R)).mpr
-    (isSMulRegular_quotient_natCast_of_coeff_zero hx)
+  have hp : IsSMulRegular (𝕎 R ⧸ span {x}) (Ideal.Quotient.mk (span {x}) (p : 𝕎 R)) := by
+    rw [← Ideal.Quotient.algebraMap_eq, isSMulRegular_algebraMap_iff]
+    exact isSMulRegular_quotient_natCast_of_coeff_zero hx
+  exact isRegular_iff_mem_nonZeroDivisors.mp
+    ((Commute.isRegular_iff (Commute.all _)).mpr (isLeftRegular_iff.mpr hp))
 
 omit [PerfectRing R p] in
-/-- The ideal `(p, x)` of `𝕎 R` is proper iff `x.coeff 0` is not a unit of `R`. -/
-theorem span_pair_natCast_ne_top_iff (x : 𝕎 R) :
-    span {(p : 𝕎 R), x} ≠ ⊤ ↔ ¬ IsUnit (x.coeff 0) := by
-  have hmap : (span {(p : 𝕎 R), x}).map constantCoeff = span {x.coeff 0} := by
-    simp [Ideal.map_span]
-  refine ⟨fun h hu ↦ h ?_, fun h htop ↦ h ?_⟩
-  · exact Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span (by simp))
-      (isUnit_iff_isUnit_coeff_zero.mpr hu)
-  · have : span {x.coeff 0} = ⊤ := by rw [← hmap, htop, Ideal.map_top]
-    exact Ideal.span_singleton_eq_top.mp this
+/-- The ideal `(p, x)` of `𝕎 R` is the unit ideal iff `x.coeff 0` is a unit of `R`. -/
+theorem span_pair_natCast_eq_top_iff (x : 𝕎 R) :
+    span {(p : 𝕎 R), x} = ⊤ ↔ IsUnit (x.coeff 0) := by
+  refine ⟨fun h ↦ ?_, fun hu ↦ Ideal.eq_top_of_isUnit_mem _
+    (Ideal.subset_span (by simp)) (isUnit_iff_isUnit_coeff_zero.mpr hu)⟩
+  simpa [map_span, Ideal.map_top, Set.image_pair, span_singleton_eq_top] using
+    congrArg (Ideal.map (constantCoeff : 𝕎 R →+* R)) h
 
 end WittVector

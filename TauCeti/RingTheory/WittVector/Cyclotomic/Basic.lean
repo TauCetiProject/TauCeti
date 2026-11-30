@@ -63,8 +63,7 @@ In characteristic `p`, the geometric sum identity gives `φ(μ) = ξ' · μ`,
   `TauCeti.WittVector.cyclotomicXiTilde_eq_cyclotomicXi_pow`,
   `TauCeti.WittVector.iterate_frobenius_cyclotomicXiTilde`,
   `TauCeti.WittVector.iterate_frobeniusEquiv_cyclotomicMu`,
-  `TauCeti.WittVector.iterate_frobeniusEquiv_symm_cyclotomicMu`,
-  `TauCeti.WittVector.iterate_frobeniusEquiv_cyclotomicXiTilde`: Frobenius actions on `μ`, `ξ`,
+  `TauCeti.WittVector.iterate_frobeniusEquiv_symm_cyclotomicMu`: Frobenius actions on `μ`, `ξ`,
   and `ξ'`.
 * `TauCeti.WittVector.coeff_zero_cyclotomicMu_ne_zero`, `TauCeti.WittVector.cyclotomicMu_ne_zero`,
   `TauCeti.WittVector.not_natCast_dvd_cyclotomicMu`,
@@ -382,11 +381,6 @@ theorem frobeniusEquiv_symm_cyclotomicXiTilde (ε : S) :
     (frobeniusEquiv p S).symm (cyclotomicXiTilde p ε) = cyclotomicXi p ε := by
   rw [← frobenius_cyclotomicXi, frobeniusEquiv_symm_frobenius]
 
-/-- Iterated Frobenius on `ξ'` replaces `ε` by `ε ^ p ^ j`. -/
-theorem iterate_frobeniusEquiv_cyclotomicXiTilde (ε : S) (j : ℕ) :
-    ((frobeniusEquiv p S)^[j]) (cyclotomicXiTilde p ε) = cyclotomicXiTilde p (ε ^ p ^ j) := by
-  rw [iterate_frobeniusEquiv_apply, iterate_frobenius_cyclotomicXiTilde]
-
 /-- **`μ = ξ · φ⁻¹(μ)`**: with `x = ε ^ (1 / p)`, this is the geometric sum identity
 `[x] ^ p - 1 = (∑_{j < p} [x] ^ j) ([x] - 1)`. -/
 theorem cyclotomicMu_eq_cyclotomicXi_mul (ε : S) :
@@ -456,16 +450,8 @@ Jacobson radical of `S`, then the first Witt coordinate of `ξ = ∑_{j < p} [ε
 unit: modulo the Jacobson radical, `ε ^ (1 / p)` becomes `1` and `ξ` becomes `p`. -/
 theorem isDistinguished_cyclotomicXi {ε : S} (hε : ε - 1 ∈ Ring.jacobson S) :
     (cyclotomicXi p ε).IsDistinguished := by
-  let q := Ideal.Quotient.mk (Ring.jacobson S)
-  have : IsLocalHom q := isLocalHom_of_le_jacobson le_rfl
-  rw [isDistinguished_iff, ← isUnit_map_iff q, ← map_coeff,
-    map_mk_jacobson_cyclotomicXi_eq_natCast p hε]
-  rcases subsingleton_or_nontrivial (S ⧸ Ring.jacobson S) with _ | _
-  · exact isUnit_of_subsingleton _
-  · have : CharP (S ⧸ Ring.jacobson S) p := (CharP.charP_iff_prime_eq_zero hp.out).mpr <| by
-      rw [← map_natCast q, CharP.cast_eq_zero, map_zero]
-    rw [coeff_p_one]
-    exact isUnit_one
+  rw [← isDistinguished_frobenius_iff, frobenius_cyclotomicXi]
+  exact isDistinguished_cyclotomicXiTilde p hε
 
 end Perfect
 

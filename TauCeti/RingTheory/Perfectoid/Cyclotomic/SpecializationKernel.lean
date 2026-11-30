@@ -137,13 +137,10 @@ theorem cyclotomicXiLevel_dvd_iff_forall_fontaineTheta_iterate_eq_zero {ε : Pre
         rw [← Function.iterate_succ_apply]
         refine hp_reg ?_
         simpa only [smul_eq_mul, mul_zero] using h
-      obtain ⟨c, hc⟩ := ih hb
-      have hbdvd : (frobeniusEquiv p (PreTilt A p)).symm (cyclotomicXiLevel p ε r) ∣ b := by
-        refine ⟨(frobeniusEquiv p (PreTilt A p)).symm c, ?_⟩
-        simpa only [map_mul, RingEquiv.symm_apply_apply] using
-          congrArg (frobeniusEquiv p (PreTilt A p)).symm hc
       rw [cyclotomicXiLevel_succ']
-      exact mul_dvd_mul_left _ hbdvd
+      exact mul_dvd_mul_left _ (by
+        simpa only [RingEquiv.symm_apply_apply] using
+          map_dvd (frobeniusEquiv p (PreTilt A p)).symm (ih hb))
 
 end FiniteLevel
 

@@ -68,7 +68,7 @@ coordinate of `x : 𝕎 R` is a nonzerodivisor and not a unit, then `p, x` is a 
 theorem isRegular_natCast_cons_singleton (x : 𝕎 R) (hx : x.coeff 0 ∈ R⁰)
     (hu : ¬IsUnit (x.coeff 0)) : IsRegular (𝕎 R) [(p : 𝕎 R), x] :=
   (isRegular_pair_iff_isWeaklyRegular_of_span_ne_top
-    ((span_pair_natCast_ne_top_iff x).mpr hu)).mpr
+    ((span_pair_natCast_eq_top_iff x).not.mpr hu)).mpr
       (isWeaklyRegular_pair_natCast_of_coeff_zero hx)
 
 /-- If the zeroth Witt coordinate of `x : 𝕎 R` is a nonzerodivisor and `x` is killed by a ring
@@ -86,7 +86,7 @@ theorem isRegular_natCast_cons_singleton_of_map_eq_zero (x : 𝕎 R) (hx : x.coe
 theorem isRegular_pair_natCast_right_of_coeff_zero {x : 𝕎 R} (hx : x.coeff 0 ∈ R⁰)
     (hnu : ¬ IsUnit (x.coeff 0)) : IsRegular (𝕎 R) [x, (p : 𝕎 R)] :=
   (isRegular_pair_iff_isWeaklyRegular_of_span_ne_top
-    (by rw [Set.pair_comm]; exact (span_pair_natCast_ne_top_iff x).mpr hnu)).mpr
+    (by rw [Set.pair_comm]; exact (span_pair_natCast_eq_top_iff x).not.mpr hnu)).mpr
       (isWeaklyRegular_pair_natCast_right_of_coeff_zero hx)
 
 end WittVector
