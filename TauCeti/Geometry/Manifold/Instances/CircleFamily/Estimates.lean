@@ -43,8 +43,9 @@ bounds are the same as for one period
 number of periods: for the supremum norm, a common bound on the iterated derivatives of the
 components of a map into a finite product bounds the iterated derivative of the map
 (`TauCeti.norm_iteratedFDeriv_pi_le`).
-In both cases `T` is the fibrewise multiplication `(b, t) ↦ (b, t * g b)` in the normed algebra
-`ℝ` or `ι → ℝ`, for `g b = (p i b)⁻¹ᵢ` or `g b = (p i b)ᵢ`, and a single Leibniz estimate
+In both cases `T` and `T⁻¹` are the fibrewise multiplications `(b, t) ↦ (b, t * g b)` in the
+normed algebra `ℝ` or `ι → ℝ` for `g b = (p i b)⁻¹ᵢ` and `g b = (p i b)ᵢ` respectively, and a
+single Leibniz estimate
 (`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le`) serves both, through its
 consequences `TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_inv` and
 `TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_le`.

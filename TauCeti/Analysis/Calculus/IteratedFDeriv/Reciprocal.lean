@@ -39,12 +39,13 @@ if the derivatives of order at most `n` of `p` are bounded by `A t` and `c t ≤
 `t > 0`, then those of `p⁻¹` are bounded by `Q / t` with `Q` depending only on `n`, `A` and `c`
 (`TauCeti.exists_norm_iteratedFDeriv_inv_le_div`).
 
-The bounds `(k!)^2 C^k / ε^(k+1)` are at least one and grow fast enough in `k` that `k + 1` times
-one of them is at most the next (`TauCeti.one_le_factorial_sq_mul_pow_div_pow`,
-`TauCeti.succ_mul_factorial_sq_mul_pow_div_pow_le`). Consequently, if the derivatives of order at
-most `k` of a function `g` with values in a normed algebra `A` obey these bounds, then the `k`-th
-iterated derivative of the fibrewise multiplication `(b, t) ↦ (b, t * g b)` has norm at most
-`(k!)^2 C^k (R + 1) / ε^(k+1)` where `‖t‖ ≤ R`
+When `0 < ε ≤ 1` and `1 ≤ C`, the bounds `(k!)^2 C^k / ε^(k+1)` are at least one and grow fast
+enough in `k` that `k + 1` times one of them is at most the next
+(`TauCeti.one_le_factorial_sq_mul_pow_div_pow`,
+`TauCeti.succ_mul_factorial_sq_mul_pow_div_pow_le`). Consequently, under the same conditions, if
+`1 ≤ k` and the derivatives of order at most `k` of a function `g` with values in a normed algebra
+`A` obey these bounds, then the `k`-th iterated derivative of the fibrewise multiplication
+`(b, t) ↦ (b, t * g b)` has norm at most `(k!)^2 C^k (R + 1) / ε^(k+1)` where `‖t‖ ≤ R`
 (`TauCeti.norm_iteratedFDeriv_fst_prodMk_snd_mul_le_of_inv`). For `g = p⁻¹` this bounds the
 derivatives of the normalization `(b, t) ↦ (b, t / p b)`.
 
