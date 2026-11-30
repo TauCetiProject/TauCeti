@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Contact.Legendrian.Neighborhood
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Lift
 import TauCeti.Geometry.Contact.OneJet.Connection
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartialDiffeomorph
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
 # Contactomorphisms of Legendrian neighbourhood germs
@@ -47,18 +46,17 @@ proof passes through the one-jet spaces `J¹Λ = T^* Λ × ℝ` and `J¹Λ'`, wi
   (`mpullback_connectionFrameChange_trans_connectionShift_contactization_liouvilleForm`, in the
   namespace `TauCeti.CotangentBundle`).
 * **Changing the base.** The one-jet lift `(p, z) ↦ (T^* ψ p, z)` of `ψ` pulls `dz - λ'` back to
-  `dz - λ` (`Diffeomorph.mpullback_prodCongr_cotangent_contactization_liouvilleForm`), since the
-  cotangent lift preserves the Liouville forms, and it carries the zero section over `q` to the
-  zero section over `ψ q`.
+  `dz - λ` (`Diffeomorph.mpullback_prodCongr_cotangent_contactization_liouvilleForm`, in
+  `TauCeti.Geometry.Contact.OneJet`), since the cotangent lift preserves the Liouville forms, and it
+  carries the zero section over `q` to the zero section over `ψ q`.
 
 Composing, `Φ = φ' ∘ D ∘ φ⁻¹` with `D` the rescaling followed by the one-jet lift, and
-`Φ^* α' = (c ∘ π ∘ φ⁻¹) α` for the projection `π : J¹Λ → Λ`.
+`Φ^* α' = (c ∘ π ∘ φ⁻¹) α` for the projection `π : J¹Λ → Λ`
+(`PartialDiffeomorph.mpullback_symm_trans_trans_apply`).
 
 ## Main results
 
-* `Diffeomorph.mpullback_prodCongr_cotangent_contactization_liouvilleForm`: the one-jet lift of a
-  diffeomorphism is a strict contactomorphism of one-jet spaces.
-All declarations below except the first are in the namespace `TauCeti.SmoothEmbedding`.
+All declarations below are in the namespace `TauCeti.SmoothEmbedding`.
 
 * `exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isLegendrianImmersion`:
   a diffeomorphism of Legendrian submanifolds and an isomorphism of their contact lines extend
@@ -90,19 +88,6 @@ variable {E H Λ E' H' Λ' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [
   {I : ModelWithCorners ℝ E H} [TopologicalSpace Λ] [ChartedSpace H Λ] [IsManifold I ∞ Λ]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace Λ'] [ChartedSpace H' Λ'] [IsManifold I' ∞ Λ']
-
-/-- **One-jet lifts are strict contactomorphisms.** For a diffeomorphism `ψ : Λ → Λ'`, the one-jet
-lift `(p, z) ↦ (T^* ψ p, z)` of `ψ`, the cotangent lift of `ψ` times the identity of `ℝ`, pulls the
-contact form `dz - λ'` of `J¹Λ' = T^* Λ' × ℝ` back to the contact form `dz - λ` of `J¹Λ`. -/
-theorem mpullback_prodCongr_cotangent_contactization_liouvilleForm (ψ : Λ ≃ₘ⟮I, I'⟯ Λ') :
-    SmoothForm.mpullback (ψ.cotangent.prodCongr (Diffeomorph.refl 𝓘(ℝ) ℝ ∞))
-        (ψ.cotangent.prodCongr (Diffeomorph.refl 𝓘(ℝ) ℝ ∞)).contMDiff
-        (liouvilleForm I' Λ').contactization =
-      (liouvilleForm I Λ).contactization := by
-  rw [SmoothForm.mpullback_congr _ (ψ.cotangent.contMDiff.prodMap contMDiff_id)
-      (by rw [coe_prodCongr, coe_refl]),
-    SmoothForm.mpullback_prodMap_contactization ψ.cotangent.contMDiff,
-    mpullback_cotangent_liouvilleForm]
 
 /-- A diffeomorphism `ψ : Λ → Λ'` and a smooth nowhere vanishing function `c` on `Λ` are realized
 by a diffeomorphism `D` of one-jet spaces which carries the zero section over `q` to the zero
@@ -137,60 +122,6 @@ private theorem exists_diffeomorph_mpullback_contactization_eq_smul (ψ : Λ ≃
 end Diffeomorph
 
 namespace TauCeti.SmoothEmbedding
-
-section Conjugation
-
-variable {F G M F' G' M' : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
-  {J : ModelWithCorners ℝ F G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold J ∞ M]
-  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [TopologicalSpace G'] {J' : ModelWithCorners ℝ F' G'}
-  [TopologicalSpace M'] [ChartedSpace G' M'] [IsManifold J' ∞ M']
-  {α : SmoothForm J M ℝ 1} {α' : SmoothForm J' M' ℝ 1}
-
-/-- Conjugating a diffeomorphism `D : X → X'` which pulls a one-form `θ'` back to `f θ` by partial
-diffeomorphisms `φ : X → M` and `φ' : X' → M'` with `φ^* α = θ` and `φ'^* α' = θ'` on their sources
-gives the partial diffeomorphism `φ' ∘ D ∘ φ⁻¹`, which pulls `α'` back to `(f ∘ φ⁻¹) α` on its
-source. -/
-private theorem mpullback_symm_trans_trans_apply {EX HX X EX' HX' X' : Type*}
-    [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX] {K : ModelWithCorners ℝ EX HX}
-    [TopologicalSpace X] [ChartedSpace HX X] [NormedAddCommGroup EX'] [NormedSpace ℝ EX']
-    [TopologicalSpace HX'] {K' : ModelWithCorners ℝ EX' HX'} [TopologicalSpace X']
-    [ChartedSpace HX' X'] (φ : PartialDiffeomorph K J X M ∞) (φ' : PartialDiffeomorph K' J' X' M' ∞)
-    (D : X ≃ₘ⟮K, K'⟯ X') {θ : RoughForm K X ℝ 1} {θ' : RoughForm K' X' ℝ 1} {f : X → ℝ}
-    (hφ : ∀ y ∈ φ.source, TauCeti.mpullback K J φ α.val y = θ y)
-    (hφ' : ∀ y ∈ φ'.source, TauCeti.mpullback K' J' φ' α'.val y = θ' y)
-    (hD : ∀ y, TauCeti.mpullback K K' D θ' y = f y • θ y) {x : M}
-    (hx : x ∈ (φ.symm.trans (D.toPartialDiffeomorph.trans φ')).source) :
-    TauCeti.mpullback J J' (φ.symm.trans (D.toPartialDiffeomorph.trans φ')) α'.val x =
-      f (φ.symm x) • α.val x := by
-  rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.trans_source] at hx
-  obtain ⟨hxt, -, hDy⟩ := hx
-  rw [mem_preimage, Diffeomorph.coe_toPartialDiffeomorph] at hDy
-  have hy : φ.symm x ∈ φ.source := φ.map_target hxt
-  -- The map `φ' ∘ D` pulls `α'` back to `f θ = f φ^* α` at `φ⁻¹ x`.
-  have hG : TauCeti.mpullback K J' (φ' ∘ D) α'.val (φ.symm x) =
-      f (φ.symm x) • TauCeti.mpullback K J φ α.val (φ.symm x) := by
-    rw [mpullback_comp_at (D.mdifferentiable (by simp) _) (φ'.mdifferentiableAt (by simp) hDy),
-      hφ _ hy, ← hD]
-    ext w
-    rw [mpullback_apply, hφ' _ hDy, mpullback_apply]
-  -- Near `x`, `φ ∘ φ⁻¹` is the identity, so `φ⁻¹` pulls `φ^* α` back to `α` at `x`.
-  have hα : TauCeti.mpullback J K φ.symm (TauCeti.mpullback K J φ α.val) x = α.val x := by
-    rw [← mpullback_comp_at (φ.symm.mdifferentiableAt (by simp) hxt)
-        (φ.mdifferentiableAt (by simp) hy),
-      Filter.EventuallyEq.mpullback_eq (f := ⇑φ ∘ ⇑φ.symm) (g := _root_.id)
-        (Filter.eventually_of_mem (φ.open_target.mem_nhds hxt) fun _ hz ↦ by
-          rw [Function.comp_apply, id_eq]
-          exact φ.right_inv hz),
-      mpullback_id]
-  rw [PartialDiffeomorph.coe_trans, PartialDiffeomorph.coe_trans,
-    Diffeomorph.coe_toPartialDiffeomorph, mpullback_comp_at (φ.symm.mdifferentiableAt (by simp) hxt)
-      ((φ'.mdifferentiableAt (by simp) hDy).comp _ (D.mdifferentiable (by simp) _))]
-  ext v
-  rw [mpullback_apply, hG, ContinuousAlternatingMap.smul_apply, ← hα,
-    ContinuousAlternatingMap.smul_apply]
-  simp only [mpullback_apply]
-
-end Conjugation
 
 variable {E H Λ F G M E' H' Λ' F' G' M' : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -244,7 +175,7 @@ theorem exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isLegendrianImmer
   refine ⟨φ.symm.trans (D.toPartialDiffeomorph.trans φ'), range_subset_iff.2 hmem,
     funext fun q ↦ ?_, fun x ↦ c (φ.symm x).1.proj,
     fun q ↦ by beta_reduce; rw [hsymm, zeroSection_proj], fun _ _ ↦ mem_range_self _,
-    fun x hx ↦ mpullback_symm_trans_trans_apply φ φ' D hφ hφ' hD hx⟩
+    fun x hx ↦ φ.mpullback_symm_trans_trans_apply φ' D hφ hφ' hD hx⟩
   rw [Function.comp_apply, PartialDiffeomorph.coe_trans, PartialDiffeomorph.coe_trans,
     Diffeomorph.coe_toPartialDiffeomorph, Function.comp_apply, Function.comp_apply, hsymm, hD₀,
     hval', Function.comp_apply]
