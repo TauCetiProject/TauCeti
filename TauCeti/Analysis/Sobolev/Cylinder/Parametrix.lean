@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Multiplication
 import TauCeti.Analysis.Fredholm.CompactPerturbation
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Fredholm operators on the cylinder with invertible models at the ends
@@ -131,6 +132,15 @@ theorem coe_cutoffL {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ} (hβB
     (cutoffL p hβ hβB hβ'B x : Lp (V × V × V) p stripMeasure) =
       jetOperator p stripMeasure (cutoffCoeff V β) (x : Lp (V × V × V) p stripMeasure) :=
   (rfl)
+
+/-- Almost everywhere on the strip, the jet of `cutoffL x` is the jet of `β(s) x`, namely
+`cutoffCoeff V β z` applied to the jet of `x`. -/
+theorem coeFn_cutoffL {β : ℝ → ℝ} (hβ : ContDiff ℝ 2 β) {B : ℝ} (hβB : ∀ s, |β s| ≤ B)
+    (hβ'B : ∀ s, |deriv β s| ≤ B) (x : W1p V p) :
+    (cutoffL p hβ hβB hβ'B x : Lp (V × V × V) p stripMeasure) =ᵐ[stripMeasure]
+      fun z ↦ cutoffCoeff V β z ((x : Lp (V × V × V) p stripMeasure) z) := by
+  rw [coe_cutoffL]
+  exact coeFn_jetOperator (memLp_cutoffCoeff (hβ.of_le one_le_two) hβB hβ'B) _
 
 /-- The cutoff operator does not depend on the bound used to define it. -/
 theorem cutoffL_congr {β : ℝ → ℝ} (hβ hβ' : ContDiff ℝ 2 β) {B B' : ℝ}
@@ -398,9 +408,7 @@ private theorem apply_eq_add_sub_apply {L L' : V × V × V →L[ℝ] W}
 private theorem apply_cutoffCoeff {L L' : V × V × V →L[ℝ] W}
     (h : ∀ a b : V, L (0, a, b) = L' (0, a, b)) (β : ℝ → ℝ) (z : ℝ × ℝ) (v : V × V × V) :
     L (cutoffCoeff V β z v) = β z.1 • L' v + errCoeff V (β z.1) (deriv β z.1) L L' v := by
-  simp only [cutoffCoeff_def, add_apply, smul_apply,
-    ContinuousLinearMap.id_apply, sSlot_apply, map_add, map_smul]
-  rw [apply_eq_add_sub_apply h v, h, errCoeff_apply, smul_add]
+  rw [L.apply_cutoffCoeff, apply_eq_add_sub_apply h v, h, errCoeff_apply, smul_add]
   abel
 
 /-- **Commuting a cutoff past an operator.** If `L` and `L'` agree on `(0, a, b)`, then
@@ -412,22 +420,19 @@ private theorem smul_apply_eq {L L' : V × V × V →L[ℝ] W}
     errCoeff_apply, sub_self, smul_zero, zero_add, smul_add, neg_smul]
   abel
 
-private theorem memLp_comp_fst {γ : ℝ → ℝ} (hγ : Continuous γ) {B : ℝ} (hγB : ∀ s, |γ s| ≤ B) :
-    MemLp (fun z : ℝ × ℝ ↦ γ z.1) ∞ stripMeasure :=
-  memLp_top_of_bound (hγ.comp continuous_fst).aestronglyMeasurable B
-    (ae_of_all _ fun z ↦ by simpa using hγB z.1)
-
 /-- Multiplication by a bounded continuous function `γ(s)`, as an operator on `Lᵖ`. -/
 private def mulL {γ : ℝ → ℝ} (hγ : Continuous γ) {B : ℝ} (hγB : ∀ s, |γ s| ≤ B) :
     Lp W p stripMeasure →L[ℝ] Lp W p stripMeasure :=
-  Lp.multiplicationOperator ((memLp_comp_fst hγ hγB).toLp _)
+  Lp.multiplicationOperator
+    ((memLp_top_comp_fst hγ.aestronglyMeasurable (ae_of_all _ fun s ↦ by simpa using hγB s)).toLp _)
 
 private theorem mulL_ae {γ : ℝ → ℝ} (hγ : Continuous γ) {B : ℝ} (hγB : ∀ s, |γ s| ≤ B)
     (η : Lp W p stripMeasure) :
     (mulL hγ hγB η : ℝ × ℝ → W) =ᵐ[stripMeasure] fun z ↦ γ z.1 • η z := by
+  have hm : MemLp (fun z : ℝ × ℝ ↦ γ z.1) ∞ stripMeasure :=
+    memLp_top_comp_fst hγ.aestronglyMeasurable (ae_of_all _ fun s ↦ by simpa using hγB s)
   unfold mulL
-  filter_upwards [Lp.multiplicationOperator_ae ((memLp_comp_fst hγ hγB).toLp _) η,
-    (memLp_comp_fst hγ hγB).coeFn_toLp] with z h₁ h₂
+  filter_upwards [Lp.multiplicationOperator_ae (hm.toLp _) η, hm.coeFn_toLp] with z h₁ h₂
   rw [h₁, h₂]
 
 variable {M M' : ℝ × ℝ → V × V × V →L[ℝ] W} {β γ : ℝ → ℝ} {B : ℝ}
