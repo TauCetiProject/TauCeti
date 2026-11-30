@@ -94,8 +94,9 @@ transformation, so `deck ((↑) : 𝕜 → AddCircle p)` acts transitively on ev
 * `Circle.mem_range_mapOfEq_pow_iff`: its image consists of the classes whose degree is divisible
   by `n`.
 * `Circle.zpowers_fromPath_eq_top_of_degree_map_eq_one`,
-  `Circle.homotopic_trans_of_degree_map_eq`: for a map `d : X → Circle` injective on
-  fundamental groups, the degree of the image of a loop detects generators and conjugate loops.
+  `Circle.fromPath_eq_zpow_of_degree_map_eq_one`, `Circle.homotopic_trans_of_degree_map_eq`: for
+  a map `d : X → Circle` injective on fundamental groups, the degree of the image of a loop detects
+  generators, powers of a generator and conjugate loops.
 
 ## References
 
@@ -720,6 +721,19 @@ theorem zpowers_fromPath_eq_top_of_degree_map_eq_one {x : X}
     ⟨(fundamentalGroupMulEquiv _ (FundamentalGroup.map d x g)).toAdd,
       hd ((fundamentalGroupMulEquiv _).injective ?_)⟩
   rw [map_zpow, map_zpow, h, ← ofAdd_zsmul, zsmul_one, Int.cast_id, ofAdd_toAdd]
+
+/-- **A loop is the power of a loop of degree one given by its degree.** If `d : X → Circle`
+induces an injection of fundamental groups at `x`, and the image under `d` of a loop `γ` at `x`
+has degree `1`, then the class of every loop `ℓ` at `x` is the `k`-th power of the class of `γ`,
+where `k` is the degree of the image of `ℓ` under `d`. -/
+theorem fromPath_eq_zpow_of_degree_map_eq_one {x : X}
+    (hd : Function.Injective (FundamentalGroup.map d x)) {γ : Path x x}
+    (hγ : degree (γ.map d.continuous) = 1) (ℓ : Path x x) :
+    FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk ℓ) =
+      FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) ^ degree (ℓ.map d.continuous) := by
+  rw [← hd.eq_iff, ← (fundamentalGroupMulEquiv _).injective.eq_iff, map_zpow, map_zpow,
+    FundamentalGroup.map_fromPath, FundamentalGroup.map_fromPath, fundamentalGroupMulEquiv_fromPath,
+    fundamentalGroupMulEquiv_fromPath, hγ, ← ofAdd_zsmul, smul_eq_mul, mul_one]
 
 /-- **Loops whose images have the same degree are conjugate.** If `d : X → Circle` induces an
 injection of fundamental groups at `x`, and the images under `d` of a loop `γ` at `x` and a loop
