@@ -21,9 +21,6 @@ locally, such as the Riemannian volume, which is given chart by chart.
 
 * `TauCeti.existsUnique_restrict_eq`: compatible measures on a family of measurable
   sets with a countable subcover glue to a unique measure.
-* `TauCeti.ae_restrict_find_eq`: functions that agree almost everywhere on the overlaps of a
-  countable measurable cover glue, by taking at each point the function of the first set
-  containing it.
 * `TauCeti.measure_image_eq_of_locally_eq`: on a hereditarily Lindelöf space, if a map carries
   `μ` to `ν` on the measurable subsets of a neighbourhood of each point of a measurable set `s`,
   then it does so on `s`.
@@ -67,34 +64,6 @@ theorem existsUnique_restrict_eq {s : ι → Set α} {μ : ι → Measure α}
     (disjoint_disjointed _).mono fun _ _ hmn ↦ hmn.mono inter_subset_right inter_subset_right
   rw [restrict_sum _ (hs j), funext hpiece, ← restrict_iUnion hdisj fun n ↦ (hs j).inter (hd n),
     ← inter_iUnion, hdcover, inter_univ]
-
-/-- **Gluing functions along a countable cover.** Let measures `μ n` agree on the overlaps of the
-measurable sets `V n` covering the space, and let functions `f n` agree almost everywhere on the
-overlaps. The function equal at `x` to `f n x` for the first `n` with `x ∈ V n` agrees with each
-`f n` almost everywhere on `V n` for `μ n`. -/
-theorem ae_restrict_find_eq {V : ℕ → Set α} {μ : ℕ → Measure α} {E : α → Type*}
-    [∀ x n, Decidable (x ∈ V n)] (hVm : ∀ n, MeasurableSet (V n))
-    (h : ∀ m n, (μ m).restrict (V m ∩ V n) = (μ n).restrict (V m ∩ V n)) (f : ℕ → ∀ x, E x)
-    (hf : ∀ m n, ∀ᵐ x ∂(μ m).restrict (V m ∩ V n), f m x = f n x)
-    (hcov : ∀ x, ∃ n, x ∈ V n) (n : ℕ) :
-    ∀ᵐ x ∂(μ n).restrict (V n), f (Nat.find (hcov x)) x = f n x := by
-  have hVD : V n = ⋃ k, disjointed V k ∩ V n := by
-    rw [← iUnion_inter, iUnion_disjointed, eq_univ_of_forall fun x ↦ mem_iUnion.2 (hcov x),
-      univ_inter]
-  rw [hVD, ae_restrict_iUnion_iff]
-  intro k
-  have h₁ : ∀ᵐ x ∂(μ n).restrict (disjointed V k ∩ V n), f k x = f n x := by
-    have h' := hf k n
-    rw [h k n] at h'
-    exact ae_restrict_of_ae_restrict_of_subset
-      (subset_inter (inter_subset_left.trans (disjointed_subset V k)) inter_subset_right) h'
-  filter_upwards [h₁, ae_restrict_mem ((MeasurableSet.disjointed hVm k).inter (hVm n))]
-    with x hx hxD
-  have hk : Nat.find (hcov x) = k := by
-    have := hxD.1
-    rw [← preimage_find_eq_disjointed V hcov k, mem_preimage, mem_singleton_iff] at this
-    exact this
-  rw [hk, hx]
 
 /-- **Image measures from local pieces.** Let `M` be a hereditarily Lindelöf space in which open
 sets are measurable, `s` a measurable subset of `M` and `Φ : M → Y` a map whose restriction to `s`
