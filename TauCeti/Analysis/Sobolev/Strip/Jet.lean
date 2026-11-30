@@ -344,6 +344,16 @@ def sSlot : V × V × V →L[ℝ] V × V × V :=
 theorem sSlot_apply (v : V × V × V) : sSlot V v = (0, v.1, 0) := by
   simp [sSlot]
 
+/-- `sSlot V` does not increase norms. -/
+theorem norm_sSlot_apply_le (v : V × V × V) : ‖sSlot V v‖ ≤ ‖v‖ := by
+  simp [Prod.norm_def]
+
+variable (V) in
+/-- `sSlot V` has operator norm at most `1`. -/
+theorem opNorm_sSlot_le : ‖sSlot V‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
+    simpa using norm_sSlot_apply_le v
+
 variable (V) in
 /-- The coefficient field of multiplication by a function `β(s)` of the first variable, acting
 on jets: `(ξ, ξ_s, ξ_t) ↦ (β ξ, β ξ_s + β' ξ, β ξ_t)`. On the jet of a section `ξ` it is the jet
@@ -412,9 +422,7 @@ theorem norm_cutoffCoeff_le (β : ℝ → ℝ) (z : ℝ × ℝ) :
     ‖cutoffCoeff V β z‖ ≤ |β z.1| + |deriv β z.1| := by
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_) <;> rw [norm_smul, Real.norm_eq_abs]
   · exact mul_le_of_le_one_right (abs_nonneg _) ContinuousLinearMap.norm_id_le
-  · refine mul_le_of_le_one_right (abs_nonneg _) ?_
-    refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ ?_
-    simp [Prod.norm_def]
+  · exact mul_le_of_le_one_right (abs_nonneg _) (opNorm_sSlot_le V)
 
 /-- For a `C¹` function `β` with `β` and `β'` bounded, the coefficient field of multiplication by
 `β(s)` is essentially bounded. -/
