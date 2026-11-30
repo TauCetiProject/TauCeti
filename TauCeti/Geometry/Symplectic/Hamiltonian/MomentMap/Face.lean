@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Stabilizer
 public import TauCeti.Geometry.Toric.Delzant.NormalFan
 import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
-import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 
 /-!
 # Isotropy subtori over the faces of the moment polytope
@@ -134,11 +133,12 @@ theorem isotropyLinearization_injective [FaithfulSMul G M]
     have h₂ := isMinOn_univ_iff.1 hmax y
     simp only [NegMemClass.coe_neg, map_neg, neg_le_neg_iff] at h₂
     exact h₂.trans h₁
-  -- Hence every `exp (t ξ)` acts trivially, and `ξ = 0` by effectiveness.
-  refine Subtype.ext ((forall_mulInvariantExp_smul_eq_one_iff (I := I)).1 fun t ↦
-    eq_of_smul_eq_smul (α := M) fun y ↦ ?_)
-  rw [one_smul]
-  exact MulAction.mem_stabilizer_iff.1 (mulInvariantExp_smul_mem_stabilizer ⟨_, hiso y⟩ t)
+  -- Hence `ξ` lies in the kernel of `ξ ↦ ξ_M`, which is trivial by effectiveness.
+  have hker : (ξ : GroupLieAlgebra I G) ∈
+      LinearMap.ker (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).toLinearMap :=
+    LinearMap.mem_ker.2 (funext fun y ↦ (InfinitesimalAction.mem_isotropy_iff _ y).1 (hiso y))
+  rw [InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot] at hker
+  exact Subtype.ext hker
 
 /-- **Isotropy algebras over the faces of the moment polytope.** Let a compact commutative Lie group
 `G` act smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without
