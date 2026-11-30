@@ -424,8 +424,8 @@ noncomputable def semilinearEquivFun : (M →ₛₗ[σ] M') ≃ₗ[S] (ι → M'
         b.constr_basis S (fun j ↦ f (b j)) i
     right_inv := fun v ↦ funext fun i ↦ by
       simpa only [LinearMap.coe_toSemilinearMapOfCompHom] using b.constr_basis S v i
-    map_add' := fun _ _ ↦ rfl
-    map_smul' := fun _ _ ↦ rfl }
+    map_add' := fun _ _ ↦ funext fun _ ↦ by simp
+    map_smul' := fun _ _ ↦ funext fun _ ↦ by simp }
 
 /-- Forward evaluation of `Module.Basis.semilinearEquivFun` evaluates the semilinear map on the
 basis vectors. -/
