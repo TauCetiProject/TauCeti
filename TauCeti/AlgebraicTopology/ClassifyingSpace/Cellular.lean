@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.Homotopy.KillHomotopyGroups
 public import TauCeti.Topology.CWComplex.Abstract.TwoCellAttachment
 public import TauCeti.Topology.CWComplex.Classical.DeltaGenerated
 
-import Mathlib.GroupTheory.Presentation
 import TauCeti.AlgebraicTopology.Homotopy.Whitehead
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 
@@ -32,13 +31,11 @@ the `s`-th circle of the presentation complex.
 
 Every group `G` has the tautological presentation, whose generators are the elements of `G` and
 whose relators are the kernel of the evaluation map `FreeGroup G →* G`, so every group has a
-cellular classifying space (`TauCeti.isEilenbergMacLaneSpaceOne_cellularClassifyingSpace_ker`),
-with no finiteness, countability or presentation hypothesis. This is the cellular counterpart of
-Milnor's classifying space `TauCeti.classifyingSpace G`; the existence theorem also recording local
-path-connectedness and semilocal simple connectivity,
-`TauCeti.exists_isEilenbergMacLaneSpaceOne_cellularClassifyingSpace`, is stated in
-`TauCeti.AlgebraicTopology.ClassifyingSpace.Comparison`, where the second is transported from
-Milnor's model.
+cellular classifying space, with no finiteness, countability or presentation hypothesis. This is
+the cellular counterpart of Milnor's classifying space `TauCeti.classifyingSpace G`; the existence
+theorem, `TauCeti.exists_isEilenbergMacLaneSpaceOne_cellularClassifyingSpace`, is stated in
+`TauCeti.AlgebraicTopology.ClassifyingSpace.Comparison` together with the standing hypotheses of
+covering-space theory, the second of which is transported from Milnor's model.
 
 Maps out of this model have the expected universal property: every homomorphism from its
 fundamental group to the fundamental group of a space with vanishing higher homotopy groups is
@@ -53,13 +50,13 @@ killing the higher homotopy groups have dimension at least `3`. In particular it
 the theory of classical CW complexes, such as Whitehead's theorem, applies to it, and, as a
 Hausdorff CW complex, it is delta-generated and hence locally path-connected
 (`TauCeti.instDeltaGeneratedSpaceOfCWComplexUniv`). Its only `0`-cell is the base point
-(`TauCeti.skeletonLT_one_cellularClassifyingSpace`), and as a path-connected
-Hausdorff CW complex (`TauCeti.instPathConnectedSpaceCellularClassifyingSpace`), pointed maps
-realizing a homomorphism of fundamental groups are unique up to homotopy relative to the base point
-(`TauCeti.homotopicRel_of_mapOfEq_eq_of_cwComplex`). If the presentation complex is already
-aspherical, as it is for a presentation of a free group without relators, the cells killing the
-higher homotopy groups change nothing up to homotopy: by Whitehead's theorem the inclusion of the
-presentation complex is a homotopy equivalence
+(`TauCeti.skeletonLT_one_cellularClassifyingSpace`), and as a path-connected Hausdorff CW complex
+(`TauCeti.instPathConnectedSpaceCellularClassifyingSpace`), pointed maps realizing a homomorphism
+of fundamental groups are unique up to homotopy relative to the base point
+(`TauCeti.homotopicRel_of_mapOfEq_eq_of_cwComplex`). If the presentation complex
+is already aspherical, as it is for a presentation of a free group without relators, the cells
+killing the higher homotopy groups change nothing up to homotopy: by Whitehead's theorem the
+inclusion of the presentation complex is a homotopy equivalence
 (`TauCeti.PresentationComplex.homotopyEquivCellularClassifyingSpace`).
 
 ## Main definitions
@@ -78,8 +75,6 @@ presentation complex is a homotopy equivalence
 
 * `TauCeti.isEilenbergMacLaneSpaceOne_cellularClassifyingSpace`: the cellular classifying space
   of `⟨S | R⟩` is a `K(PresentedGroup R, 1)`.
-* `TauCeti.isEilenbergMacLaneSpaceOne_cellularClassifyingSpace_ker`: the cellular classifying space
-  of the tautological presentation `(FreeGroup.lift id).ker` is a `K(G, 1)`.
 * `TauCeti.exists_mapOfEq_cellularClassifyingSpace`: every homomorphism from the fundamental group
   of the cellular classifying space to that of a space with vanishing higher homotopy groups is
   induced by a pointed map.
@@ -268,22 +263,5 @@ theorem PresentationComplex.homotopyEquivCellularClassifyingSpace_toFun
   ContinuousMap.IsWeakHomotopyEquivalence.homotopyEquiv_toFun _
 
 end CWComplex
-
-/-- **Every group has a cellular classifying space**: taking the tautological presentation on the
-elements of `G`, with relators the kernel `(FreeGroup.lift id).ker` of `FreeGroup G →* G`, gives a
-cellular classifying space that is a `K(G, 1)`. For the stronger existence statement also recording
-local path-connectedness and semilocal simple connectivity via Milnor's model, see
-`TauCeti.exists_isEilenbergMacLaneSpaceOne_cellularClassifyingSpace`. -/
-theorem isEilenbergMacLaneSpaceOne_cellularClassifyingSpace_ker (G : Type u) [Group G] :
-    IsEilenbergMacLaneSpaceOne G
-      (cellularClassifyingSpace ((FreeGroup.lift (id : G → G)).ker : Set (FreeGroup G)))
-      (cellularClassifyingSpaceBasepoint _) := by
-  let φ : FreeGroup G →* G := FreeGroup.lift id
-  have hφ : Function.Surjective φ := fun g ↦ ⟨FreeGroup.of g, FreeGroup.lift_apply_of⟩
-  let P := Group.Presentation.ofFreeGroupHom φ hφ φ.ker (Subgroup.normalClosure_eq_self _).symm
-  -- `Group.Presentation.ofFreeGroupHom` sets `rel := φ.ker` definitionally.
-  have hR : P.rel = (φ.ker : Set (FreeGroup G)) := rfl
-  exact hR ▸ (isEilenbergMacLaneSpaceOne_cellularClassifyingSpace P.rel).of_mulEquiv
-    P.presentedGroupEquiv
 
 end TauCeti

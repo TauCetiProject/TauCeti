@@ -7,10 +7,10 @@ module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Comparison
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Functoriality
-public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.Basic
+public import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat
 import TauCeti.AlgebraicTopology.ClassifyingSpace.MapsToAspherical
-import TauCeti.AlgebraicTopology.Homotopy.PointedHomotopyCat.HomotopyEquiv
 import TauCeti.Topology.Homotopy.Extension.CWComplex
+import TauCeti.Topology.Homotopy.Extension.HomotopyEquivRel
 
 /-!
 # The classifying space as a functor to the pointed homotopy category
@@ -325,19 +325,26 @@ def cellularClassifyingSpacePointedHomotopyIso {G : GrpCat.{u}}
     (e : PresentedGroup R ≃* G) :
     PointedHomotopyCat.quotient.obj (cellularClassifyingSpaceBased R) ≅
       classifyingSpaceHomotopyFunctor.obj G :=
-  PointedHomotopyCat.isoOfHomotopyEquiv
-    (hasHomotopyExtensionProperty_singleton_of_cwComplex (cellularClassifyingSpaceBasepoint R))
-    (hasHomotopyExtensionProperty_singleton_of_cwComplex (classifyingSpaceBasepoint G))
-    (cellularHomotopyEquivClassifyingSpace R e)
-    (cellularHomotopyEquivClassifyingSpace_toFun_basepoint R e)
+  let h := (hasHomotopyExtensionProperty_singleton_of_cwComplex
+    (cellularClassifyingSpaceBasepoint R)).exists_basedInverse_homotopicRel
+      (hasHomotopyExtensionProperty_singleton_of_cwComplex (classifyingSpaceBasepoint G))
+      (cellularHomotopyEquivClassifyingSpace R e)
+      (cellularHomotopyEquivClassifyingSpace_toFun_basepoint R e)
+  let gHom : classifyingSpaceFunctor.obj G ⟶ cellularClassifyingSpaceBased R :=
+    ⟨h.choose, h.choose_spec.1⟩
+  { hom := PointedHomotopyCat.quotient.map (cellularHomotopyEquivClassifyingSpaceBasedHom R e)
+    inv := PointedHomotopyCat.quotient.map gHom
+    hom_inv_id := PointedHomotopyCat.quotient_map_comp_eq_id _ _ h.choose_spec.2.1
+    inv_hom_id := PointedHomotopyCat.quotient_map_comp_eq_id _ _ h.choose_spec.2.2 }
 
 @[simp]
 theorem cellularClassifyingSpacePointedHomotopyIso_hom {G : GrpCat.{u}}
     (e : PresentedGroup R ≃* G) :
     (cellularClassifyingSpacePointedHomotopyIso R e).hom =
       PointedHomotopyCat.quotient.map
-        (cellularHomotopyEquivClassifyingSpaceBasedHom R e) :=
-  PointedHomotopyCat.isoOfHomotopyEquiv_hom _ _ _ _
+        (cellularHomotopyEquivClassifyingSpaceBasedHom R e) := by
+  unfold cellularClassifyingSpacePointedHomotopyIso
+  rfl
 
 end Cellular
 
