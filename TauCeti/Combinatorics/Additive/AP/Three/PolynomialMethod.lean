@@ -16,6 +16,7 @@ import Mathlib.FieldTheory.Finite.Polynomial
 import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -57,10 +58,10 @@ namespace TauCeti
 
 /-! ### Monomial counts -/
 
-/-- The number `m_d` of monomials in `n` variables in which each variable has degree at most
-`q - 1` and whose total degree is at most the real number `d`: the exponent vectors
-`e : Fin n → Fin q` with `∑ i, e i ≤ d`. -/
-def monomialCount (q n : ℕ) (d : ℝ) : ℕ :=
+/-- The number of exponent vectors `e : Fin n → Fin q` with coordinate sum at most `d`, i.e.,
+monomials in `n` variables of degree at most `q - 1` in each variable and total degree at most
+`d`. -/
+@[expose] def monomialCount (q n : ℕ) (d : ℝ) : ℕ :=
   #{e : Fin n → Fin q | ((∑ i, (e i : ℕ) : ℕ) : ℝ) ≤ d}
 
 /-- `monomialCount` is monotone in the degree bound `d`. -/
@@ -166,32 +167,7 @@ private lemma rank_sum_vecMulVec_le {F m ι : Type*} [Field F] [Finite m]
     rw [sum_insert ha, card_insert_of_notMem ha, add_comm #s 1]
     exact (Matrix.rank_add_le _ _).trans (Nat.add_le_add (Matrix.rank_vecMulVec_le _ _) ih)
 
-private lemma totalDegree_eval₂_linear_le {F : Type*} [Field F] {n : ℕ} (α β : F)
-    (P : MvPolynomial (Fin n) F) :
-    (MvPolynomial.eval₂ MvPolynomial.C
-      (fun i => MvPolynomial.C α * MvPolynomial.X (Sum.inl i) +
-        MvPolynomial.C β * MvPolynomial.X (Sum.inr i)) P).totalDegree ≤ P.totalDegree := by
-  let f : Fin n → MvPolynomial (Fin n ⊕ Fin n) F := fun i =>
-    MvPolynomial.C α * MvPolynomial.X (Sum.inl i) + MvPolynomial.C β * MvPolynomial.X (Sum.inr i)
-  have hf (i : Fin n) : (f i).totalDegree ≤ 1 := by
-    refine (MvPolynomial.totalDegree_add _ _).trans (max_le ?_ ?_)
-    · exact (MvPolynomial.totalDegree_mul _ _).trans (by simp [MvPolynomial.totalDegree_X])
-    · exact (MvPolynomial.totalDegree_mul _ _).trans (by simp [MvPolynomial.totalDegree_X])
-  conv_lhs => rw [P.as_sum]
-  rw [MvPolynomial.eval₂_sum]
-  refine (MvPolynomial.totalDegree_finsetSum _ _).trans (Finset.sup_le fun s hs => ?_)
-  rw [MvPolynomial.eval₂_monomial]
-  refine (MvPolynomial.totalDegree_mul _ _).trans ?_
-  rw [MvPolynomial.totalDegree_C, zero_add, Finsupp.prod]
-  refine (MvPolynomial.totalDegree_finsetProd _ _).trans ?_
-  calc ∑ i ∈ s.support, (f i ^ s i).totalDegree
-      ≤ ∑ i ∈ s.support, s i * (f i).totalDegree :=
-        sum_le_sum fun i _ => MvPolynomial.totalDegree_pow _ _
-    _ ≤ ∑ i ∈ s.support, s i :=
-        sum_le_sum fun i _ => by simpa using Nat.mul_le_mul_left (s i) (hf i)
-    _ ≤ P.totalDegree := MvPolynomial.le_totalDegree hs
-
-private lemma sum_elim_eval_eq {F : Type*} [Field F] {n : ℕ} (α β : F)
+private lemma sum_elim_eval_eq {F : Type*} [CommSemiring F] {n : ℕ} (α β : F)
     (P : MvPolynomial (Fin n) F) (a b : Fin n → F) :
     MvPolynomial.eval (Sum.elim a b) (MvPolynomial.eval₂ MvPolynomial.C
       (fun i => MvPolynomial.C α * MvPolynomial.X (Sum.inl i) +
@@ -221,7 +197,7 @@ private lemma sum_prod_pow_fiberwise {F ι : Type*} [Field F] [Finite F] {n : �
   rw [← pow_redDeg (x i) (g e i)]
   simp [← hm, redVec]
 
-private lemma eval_linear_as_sum {F : Type*} [Field F] {n : ℕ}
+private lemma eval_linear_as_sum {F : Type*} [CommSemiring F] {n : ℕ}
     (α β : F) (P : MvPolynomial (Fin n) F) (a b : Fin n → F) :
     let Q := MvPolynomial.eval₂ MvPolynomial.C
       (fun i => MvPolynomial.C α * MvPolynomial.X (Sum.inl i) +
@@ -230,8 +206,9 @@ private lemma eval_linear_as_sum {F : Type*} [Field F] {n : ℕ}
       ∑ e ∈ Q.support, Q.coeff e *
         ((∏ i, a i ^ e (Sum.inl i)) * ∏ i, b i ^ e (Sum.inr i)) := by
   intro Q
-  rw [← sum_elim_eval_eq α β P a b]
-  change MvPolynomial.eval (Sum.elim a b) Q = _
+  have hQ : MvPolynomial.eval (Sum.elim a b) Q = MvPolynomial.eval (α • a + β • b) P :=
+    sum_elim_eval_eq α β P a b
+  rw [← hQ]
   conv_lhs => rw [Q.as_sum, MvPolynomial.eval_sum]
   simp only [MvPolynomial.eval_monomial, Finsupp.prod_fintype _ _ (fun _ => pow_zero _),
     Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr]
@@ -276,26 +253,28 @@ private lemma matrix_eval_eq_sum_vecMulVec {F : Type*} [Field F] [Finite F] {n :
     eval_linear_as_sum]
   rw [← sum_filter_add_sum_filter_not Q.support (fun e => ∑ i : Fin n, e (Sum.inl i) ≤ d / 2)]
   congr 1
-  · calc ∑ e ∈ S₁, Q.coeff e * ((∏ i, a.val i ^ e (Sum.inl i)) * ∏ i, b.val i ^ e (Sum.inr i))
-        = ∑ e ∈ S₁, (∏ i, a.val i ^ e (Sum.inl i)) *
-            (Q.coeff e * ∏ i, b.val i ^ e (Sum.inr i)) := sum_congr rfl fun _ _ => by ring
-      _ = _ := sum_prod_pow_fiberwise hq S₁ M (fun e i => e (Sum.inl i))
-            (fun e he => redVec_mem hq (mem_filter.mp he).2) a.val _
-  · have hS₂ : ∀ e ∈ S₂, redVec (fun i => e (Sum.inr i)) ∈ M := fun e he => by
+  · rw [show (∑ e ∈ S₁, _) = ∑ e ∈ S₁, (∏ i, a.val i ^ e (Sum.inl i)) *
+        (Q.coeff e * ∏ i, b.val i ^ e (Sum.inr i)) from sum_congr rfl fun _ _ => by ring]
+    exact sum_prod_pow_fiberwise hq S₁ M (fun e i => e (Sum.inl i))
+      (fun e he => redVec_mem hq (mem_filter.mp he).2) a.val _
+  · have hQdeg : Q.totalDegree ≤ d :=
+      ((MvPolynomial.totalDegree_eval₂_C_comp_le P (RingHom.id F) (D := 1) fun i _ =>
+        (MvPolynomial.totalDegree_add _ _).trans <| max_le
+          ((MvPolynomial.totalDegree_mul _ _).trans (by simp [MvPolynomial.totalDegree_C]))
+          ((MvPolynomial.totalDegree_mul _ _).trans
+            (by simp [MvPolynomial.totalDegree_C]))).trans_eq (mul_one _)).trans hP
+    have hS₂ : ∀ e ∈ S₂, redVec (fun i => e (Sum.inr i)) ∈ M := fun e he => by
       simp only [S₂, mem_filter, not_le] at he
       have htot : ∑ i : Fin n, e (Sum.inl i) + ∑ i : Fin n, e (Sum.inr i) ≤ d := by
-        have := (MvPolynomial.le_totalDegree he.1).trans
-          ((totalDegree_eval₂_linear_le α β P).trans hP)
+        have := (MvPolynomial.le_totalDegree he.1).trans hQdeg
         rwa [Finsupp.sum_fintype _ _ (fun _ => rfl), Fintype.sum_sum_type] at this
       exact redVec_mem hq (by omega)
-    calc ∑ e ∈ S₂, Q.coeff e * ((∏ i, a.val i ^ e (Sum.inl i)) * ∏ i, b.val i ^ e (Sum.inr i))
-        = ∑ e ∈ S₂, (∏ i, b.val i ^ e (Sum.inr i)) *
-            (Q.coeff e * ∏ i, a.val i ^ e (Sum.inl i)) := sum_congr rfl fun _ _ => by ring
-      _ = ∑ m ∈ M, (∏ i, b.val i ^ (m i : ℕ)) * _ :=
-            sum_prod_pow_fiberwise hq S₂ M (fun e i => e (Sum.inr i)) hS₂ b.val _
-      _ = _ := sum_congr rfl fun _ _ => mul_comm _ _
+    rw [show (∑ e ∈ S₂, _) = ∑ e ∈ S₂, (∏ i, b.val i ^ e (Sum.inr i)) *
+        (Q.coeff e * ∏ i, a.val i ^ e (Sum.inl i)) from sum_congr rfl fun _ _ => by ring,
+      sum_prod_pow_fiberwise hq S₂ M (fun e i => e (Sum.inr i)) hS₂ b.val _]
+    exact sum_congr rfl fun _ _ => mul_comm _ _
 
-/-- 3.2 The Croot–Lev–Pach lemma in the form of Ellenberg and Gijswijt: let `α + β + γ = 0`
+/-- The Croot–Lev–Pach lemma in the form of Ellenberg and Gijswijt: let `α + β + γ = 0`
 and let `P` have total degree at most `d`. If `P (α a + β b) = 0` for all distinct `a, b ∈ A`,
 then `P (−γ a) ≠ 0` for at most `2 m_{d/2}` elements `a ∈ A`. -/
 theorem card_filter_eval_ne_zero_le {F : Type*} [Field F] [Finite F] [DecidableEq F] {n : ℕ}
@@ -388,7 +367,7 @@ private lemma exists_finrank_le_card_filter_ne_zero {F X : Type*} [Field F] [Fin
     have hrng : Module.finrank F (LinearMap.range res) ≤ #S :=
       (Submodule.finrank_le _).trans_eq
         (by rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe])
-    change #S < Module.finrank F U at hlt
+    have hlt' : #S < Module.finrank F U := hlt
     omega
   obtain ⟨⟨g, hgU⟩, hgk, hgne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (Submodule.nontrivial_iff_ne_bot.mp
@@ -431,7 +410,7 @@ private lemma finrank_restrictDegree_inf_restrictTotalDegree {F : Type*} [Field 
   rw [heq, Module.finrank_eq_card_basis (MvPolynomial.basisRestrictSupport F S),
     Fintype.card_of_subtype hSfin.toFinset (fun s => by simp), monomialCount]
   refine card_bij
-    (fun s _ i => ⟨s i, by have := (hSfin.mem_toFinset.mp (by assumption)).1 i; omega⟩)
+    (fun s hs i => ⟨s i, by have := (hSfin.mem_toFinset.mp hs).1 i; omega⟩)
     (fun s hs => ?_) (fun s₁ _ s₂ _ h => by ext i; exact congr_arg Fin.val (congr_fun h i))
     fun e he => ⟨Finsupp.equivFunOnFinite.symm (fun i => (e i : ℕ)), ?_, by ext i; simp⟩
   · simp only [Set.Finite.mem_toFinset, S, Set.mem_ofPred_eq] at hs
@@ -494,7 +473,7 @@ private lemma exists_poly_vanish_outside_image {F : Type*} [Field F] [Finite F] 
   exact ⟨P.val, (MvPolynomial.mem_restrictTotalDegree (σ := Fin n) (m := d) P.val).mp P.prop.2,
     hvan_out, hker_dim.trans (hU_dim.symm ▸ hfsupp.trans hcard_eq)⟩
 
-/-- 3.3 The Ellenberg–Gijswijt theorem: let `α + β + γ = 0`. If the only solutions of
+/-- The Ellenberg–Gijswijt theorem: let `α + β + γ = 0`. If the only solutions of
 `α a₁ + β a₂ + γ a₃ = 0` in `A³` have `a₁ = a₂ = a₃`, then `|A| ≤ 3 m_{(q - 1) n / 3}`. -/
 theorem card_le_three_mul_monomialCount {F : Type*} [Field F] [Finite F] {n : ℕ}
     (A : Finset (Fin n → F)) {α β γ : F} (hsum : α + β + γ = 0)
@@ -538,9 +517,9 @@ theorem card_le_three_mul_monomialCount {F : Type*} [Field F] [Finite F] {n : �
         (monomialCount_mono (by dsimp only [D]; linarith))
     omega
 
-/-- 3.4 The bound for sets without three-term progressions over every finite field, the case
-`α = β = 1`, `γ = -2` of 3.3: such a subset of `𝔽_qⁿ` has at most `3 m_{(q - 1) n / 3}`
-elements. -/
+/-- The bound for sets without three-term progressions over every finite field, the case
+`α = β = 1`, `γ = -2` of `card_le_three_mul_monomialCount`: such a subset of `𝔽_qⁿ` has at most
+`3 m_{(q - 1) n / 3}` elements. -/
 theorem card_le_of_threeAPFree {F : Type*} [Field F] [Finite F] {n : ℕ}
     (A : Finset (Fin n → F)) (hA : ThreeAPFree (A : Set (Fin n → F))) :
     #A ≤ 3 * monomialCount (Nat.card F) n (((Nat.card F : ℝ) - 1) * n / 3) := by
@@ -581,8 +560,8 @@ private lemma monomialCount_three_mul_rpow_le (n : ℕ) {x : ℝ} (hx : 0 < x) (
         (Fintype.prod_sum (fun (_ : Fin n) (j : Fin 3) => x ^ (j : ℕ))).symm
     _ = (1 + x + x ^ 2) ^ n := by simp [Fin.sum_univ_three, add_assoc]
 
-/-- 3.5 The exponential cap set bound in `𝔽₃ⁿ`: for every `x > 0`,
-`|A| ≤ 3 (1 + x + x²)ⁿ / x^(2n/3)`; at `x = (√33 − 1)/8` the base is below `2.756`. -/
+/-- The exponential cap set bound in `𝔽₃ⁿ`: for every `x > 0`, a subset `A` free of nontrivial
+three-term progressions satisfies `|A| ≤ 3 (1 + x + x²)ⁿ / x^(2n/3)`. -/
 theorem card_le_of_threeAPFree_zmod_three {n : ℕ} (A : Finset (Fin n → ZMod 3))
     (hA : ThreeAPFree (A : Set (Fin n → ZMod 3))) {x : ℝ} (hx : 0 < x) :
     (#A : ℝ) ≤ 3 * (1 + x + x ^ 2) ^ n / x ^ ((2 * n : ℝ) / 3) := by
