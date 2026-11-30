@@ -105,9 +105,7 @@ private theorem exists_pos_eigenbasis_trans_sq {θ θ' : L ≃ₗ⁅ℝ⁆ L}
   refine ⟨b.toBasis.map e, hP_E_symm.eigenvalues hn, fun i ↦ ?_, fun i ↦ ?_⟩
   · have hbi := hP_E_symm.apply_eigenvectorBasis hn i
     have hinner : ⟪P_E (b i), b i⟫_ℝ = hP_E_symm.eigenvalues hn i := by
-      rw [hbi, real_inner_smul_left, real_inner_self_eq_norm_sq, b.orthonormal.left i, one_pow,
-        mul_one]
-      simp only [RCLike.ofReal_real_eq_id, id_eq]
+      simp [b, hbi, real_inner_smul_left]
     rw [← hinner, ← he, hP_E_apply]
     exact hP_pos_form (fun h ↦ (b.orthonormal.ne_zero i) (by simpa using congrArg e.symm h))
   · have h2 := congrArg e (hP_E_symm.apply_eigenvectorBasis hn i)
@@ -131,6 +129,26 @@ private theorem trans_sq_apply_involutive {θ θ' : L ≃ₗ⁅ℝ⁆ L}
     simpa only [P.apply_symm_apply] using congrArg P (hθ_P (P.symm v))
   rw [hPθ, hPsymm, map_smul]
 
+/-- Pointwise intertwining of two `B`-diagonal linear maps across a Lie automorphism `φ` that sends
+each `B i` to a `ψ (lam i)`-eigenvector of `f`. -/
+private theorem toLin_diagonal_apply_eq_of_apply_basis {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (B : Basis ι ℝ L) {f φ : L ≃ₗ⁅ℝ⁆ L} {lam c₁ c₂ : ι → ℝ}
+    (hB : ∀ i, f (B i) = lam i • B i) (ψ : ℝ → ℝ)
+    (hφ : ∀ i, f (φ (B i)) = ψ (lam i) • φ (B i))
+    (hc : ∀ i j, lam j = ψ (lam i) → c₁ j = c₂ i) (y : L) :
+    Matrix.toLin B B (Matrix.diagonal c₁) (φ y) =
+      φ (Matrix.toLin B B (Matrix.diagonal c₂) y) := by
+  have h := B.comp_eq_comp_of_apply_basis
+    (f := (f : L →ₗ[ℝ] L))
+    (g₁ := Matrix.toLin B B (Matrix.diagonal c₁))
+    (g₂ := Matrix.toLin B B (Matrix.diagonal c₂))
+    (φ := (φ : L →ₗ[ℝ] L))
+    hB
+    (Matrix.toLin_diagonal_apply_basis B B _)
+    (Matrix.toLin_diagonal_apply_basis B B _)
+    ψ hφ hc
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_toLinearEquiv] using congr($h y)
+
 /-- Intertwining `P^s (θ y) = θ (P^{-s} y)` for `P = (θ' ∘ θ)²`. -/
 private theorem rpowLieEquiv_apply_involutive {ι : Type*} [Fintype ι] [DecidableEq ι]
     (B : Basis ι ℝ L) {lam : ι → ℝ} {θ θ' : L ≃ₗ⁅ℝ⁆ L}
@@ -139,17 +157,10 @@ private theorem rpowLieEquiv_apply_involutive {ι : Type*} [Fintype ι] [Decidab
     (hB : ∀ i, ((θ.trans θ').trans (θ.trans θ')) (B i) = lam i • B i)
     (s : ℝ) (y : L) :
     rpowLieEquiv B hlam hB s (θ y) = θ (rpowLieEquiv B hlam hB (-s) y) := by
-  have h := B.comp_eq_comp_of_apply_basis
-    (f := (((θ.trans θ').trans (θ.trans θ') : L ≃ₗ⁅ℝ⁆ L) : L →ₗ[ℝ] L))
-    (g₁ := Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ s)))
-    (g₂ := Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ (-s))))
-    (φ := (θ : L →ₗ[ℝ] L)) (c₁ := fun i ↦ lam i ^ s) (c₂ := fun i ↦ lam i ^ (-s)) hB
-    (Matrix.toLin_diagonal_apply_basis B B _)
-    (Matrix.toLin_diagonal_apply_basis B B _)
-    (·⁻¹) (fun i ↦ trans_sq_apply_involutive hθ hθ' (hlam i).ne' (hB i))
-    fun i j hj ↦ by rw [hj, Real.inv_rpow (hlam i).le, Real.rpow_neg (hlam i).le]
-  simpa only [rpowLieEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    coe_toLinearEquiv] using congr($h y)
+  simpa only [rpowLieEquiv_apply] using
+    toLin_diagonal_apply_eq_of_apply_basis B hB (·⁻¹)
+      (fun i ↦ trans_sq_apply_involutive hθ hθ' (hlam i).ne' (hB i))
+      (fun i j hj ↦ by rw [hj, Real.inv_rpow (hlam i).le, Real.rpow_neg (hlam i).le]) y
 
 /-- `θ.trans θ'` commutes with all real powers of `P = (θ.trans θ')²`. -/
 private theorem rpowLieEquiv_comm_trans {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -158,24 +169,15 @@ private theorem rpowLieEquiv_comm_trans {ι : Type*} [Fintype ι] [DecidableEq �
     (s : ℝ) (y : L) :
     (θ.trans θ') (rpowLieEquiv B hlam hB s y) =
       rpowLieEquiv B hlam hB s ((θ.trans θ') y) := by
-  have h := B.comp_eq_comp_of_apply_basis
-    (f := (((θ.trans θ').trans (θ.trans θ') : L ≃ₗ⁅ℝ⁆ L) : L →ₗ[ℝ] L))
-    (g₁ := Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ s)))
-    (g₂ := Matrix.toLin B B (Matrix.diagonal (fun i ↦ lam i ^ s)))
-    (φ := ((θ.trans θ' : L ≃ₗ⁅ℝ⁆ L) : L →ₗ[ℝ] L))
-    (c₁ := fun i ↦ lam i ^ s) (c₂ := fun i ↦ lam i ^ s) hB
-    (Matrix.toLin_diagonal_apply_basis B B _)
-    (Matrix.toLin_diagonal_apply_basis B B _)
-    id
-    (fun i ↦ by
-      simp only [LinearEquiv.coe_coe, coe_toLinearEquiv]
-      have hcomm : ((θ.trans θ').trans (θ.trans θ')) ((θ.trans θ') (B i)) =
-          (θ.trans θ') (((θ.trans θ').trans (θ.trans θ')) (B i)) := by
-        simp only [trans_apply]
-      rw [hcomm, hB i, map_smul, id_eq])
-    fun i j hj ↦ by rw [hj, id_eq]
-  simpa only [rpowLieEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    coe_toLinearEquiv] using congr($h y).symm
+  simpa only [rpowLieEquiv_apply] using
+    (toLin_diagonal_apply_eq_of_apply_basis B hB
+      (c₁ := fun i ↦ lam i ^ s) (c₂ := fun i ↦ lam i ^ s) (φ := θ.trans θ') id
+      (fun i ↦ by
+        have hcomm : ((θ.trans θ').trans (θ.trans θ')) ((θ.trans θ') (B i)) =
+            (θ.trans θ') (((θ.trans θ').trans (θ.trans θ')) (B i)) := by
+          simp only [trans_apply]
+        rw [hcomm, hB i, map_smul, id_eq])
+      (fun i j hj ↦ by rw [hj, id_eq]) y).symm
 
 /-- Intertwining `θ' (P^s y) = P^{-s} (θ' y)` for `P = (θ' ∘ θ)²`. -/
 private theorem rpowLieEquiv_apply_involutive' {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -228,25 +230,13 @@ private theorem logLieDerivation_apply_involutive {ι : Type*} [Fintype ι] [Dec
     (hθ : Function.Involutive θ) (hθ' : Function.Involutive θ')
     (hB : ∀ i, ((θ.trans θ').trans (θ.trans θ')) (B i) = lam i • B i) (y : L) :
     logLieDerivation B hB (θ y) = -θ (logLieDerivation B hB y) := by
-  have h := B.comp_eq_comp_of_apply_basis
-    (f := (((θ.trans θ').trans (θ.trans θ') : L ≃ₗ⁅ℝ⁆ L) : L →ₗ[ℝ] L))
-    (g₁ := Matrix.toLin B B (Matrix.diagonal (Real.log ∘ lam)))
-    (g₂ := Matrix.toLin B B (Matrix.diagonal (-(Real.log ∘ lam))))
-    (φ := (θ : L →ₗ[ℝ] L))
-    (c₁ := Real.log ∘ lam) (c₂ := -(Real.log ∘ lam)) hB
-    (Matrix.toLin_diagonal_apply_basis B B _)
-    (Matrix.toLin_diagonal_apply_basis B B _)
-    (·⁻¹)
+  have h := toLin_diagonal_apply_eq_of_apply_basis B hB
+    (c₁ := Real.log ∘ lam) (c₂ := -(Real.log ∘ lam)) (φ := θ) (·⁻¹)
     (fun i ↦ trans_sq_apply_involutive hθ hθ' (eigenvalue_ne_zero_of_apply_basis B (hB i))
       (hB i))
-    fun i j hj ↦ by simp only [Pi.neg_apply, Function.comp_apply, hj, Real.log_inv]
-  have hneg : Matrix.toLin B B (Matrix.diagonal (-(Real.log ∘ lam))) =
-      -Matrix.toLin B B (Matrix.diagonal (Real.log ∘ lam)) := by
-    rw [← map_neg, Matrix.diagonal_neg]
-    rfl
-  rw [hneg, LinearMap.comp_neg] at h
-  simpa only [logLieDerivation_apply, LinearMap.comp_apply, LinearMap.neg_apply,
-    LinearEquiv.coe_coe, coe_toLinearEquiv] using congr($h y)
+    (fun i j hj ↦ by simp only [Pi.neg_apply, Function.comp_apply, hj, Real.log_inv]) y
+  simpa only [logLieDerivation_apply, Pi.neg_def, ← Matrix.diagonal_neg, map_neg,
+    LinearMap.neg_apply] using h
 
 /-- If `ad Z` anticommutes with an involution `θ` on a centerless Lie algebra, then
 `Z ∈ θ.cartanP`. -/
