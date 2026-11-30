@@ -8,7 +8,10 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.ForgetGrading
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Equation
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded
+import TauCeti.Algebra.CharP.NegOnePow
 import TauCeti.LinearAlgebra.Multilinear.CompSplit
+import TauCeti.LinearAlgebra.Multilinear.Flip
+import TauCeti.LinearAlgebra.Multilinear.Homogeneous
 
 /-!
 # Forgetting the grading of a morphism of `A∞` modules in characteristic two
@@ -27,7 +30,7 @@ The relations of the ungraded morphism are the unsuspended module-morphism equat
 over a DG algebra the terms in which the algebra collapses a block of inputs are the differential
 and product terms (`TauCeti.IsNonUnitalDGAlgebra.sum_range_sum_Icc_evalNat_replaceBlock_m`). The
 graded equations hold on homogeneous inputs; the ungraded relations are multilinear, so they
-hold on all inputs (`TauCeti.eq_zero_of_forall_evalNat_apply_eq_zero`).
+hold on all inputs (`MultilinearMap.eq_zero_of_forall_evalNat_apply_eq_zero`).
 
 Forgetting the grading is a functor: it sends the identity morphism to the identity morphism
 (`TauCeti.AInfinityRightModuleHom.toUngradedAInfinityRightModuleHom_id`) and composites to
@@ -81,18 +84,13 @@ inputs first: a multilinear map in the algebra inputs with values in the linear 
 modules. This is the form of the components of a morphism of ungraded `A∞` modules
 (`TauCeti.UngradedAInfinityRightModuleHom`). -/
 noncomputable def ungradedMap (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N) where
-  toFun a :=
-    { toFun x := f.component n x a
-      map_add' x y := by simp
-      map_smul' c x := by simp }
-  map_update_add' a i u v := LinearMap.ext fun x => (f.component n x).map_update_add a i u v
-  map_update_smul' a i c u := LinearMap.ext fun x => (f.component n x).map_update_smul a i c u
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N) :=
+  (f.component n).flipMultilinear
 
 @[simp]
 theorem ungradedMap_apply (n : ℕ) (a : Fin n → A) (x : M) :
     f.ungradedMap n a x = f.component n x a :=
-  (rfl)
+  (f.component n).flipMultilinear_apply_apply a x
 
 end UngradedMap
 
@@ -102,14 +100,6 @@ variable {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜] [DirectSum.Deco
   {d : A →ₗ[R] A} {h : IsNonUnitalDGAlgebra 𝒜 d} {MM : AInfinityRightModule h.toAInfinityAlgebra M}
   {NN : AInfinityRightModule h.toAInfinityAlgebra N}
   {PP : AInfinityRightModule h.toAInfinityAlgebra P}
-
-/-- Homogeneous elements of the graded pieces `𝒜 p` are homogeneous for the grading of the `A∞`
-algebra of the DG algebra. -/
-private theorem mem_toAInfinityAlgebra_grading_piece {n : ℕ} {deg : ℕ → ℤ} {b : ℕ → A}
-    (hb : ∀ i < n, b i ∈ 𝒜 (deg i)) :
-    ∀ i < n, b i ∈ h.toAInfinityAlgebra.grading.piece (deg i) := fun i hi => by
-  simpa [IsNonUnitalDGAlgebra.toAInfinityAlgebra_grading,
-    InternalGrading.ofDecomposition_piece] using hb i hi
 
 /-- **The relations of a morphism over a DG algebra in characteristic two**, on homogeneous inputs:
 the unsuspended module-morphism equation of length `n` is the relation of length `n` of a morphism
@@ -123,10 +113,10 @@ private theorem ungradedRelation_of_mem [CharP R 2] (f : AInfinityRightModuleHom
         (f.ungradedMap k (fun l => b l) x) +
       ungradedStasheffDiff f.ungradedMap d n (fun i : Fin n => b i) x +
       ungradedStasheffMul f.ungradedMap n (fun i : Fin n => b i) x = 0 := by
-  have hE := f.componentEquation n hx deg b (mem_toAInfinityAlgebra_grading_piece hb)
+  have hE := f.componentEquation n hx deg b fun i hi =>
+    h.mem_toAInfinityAlgebra_grading_piece.2 (hb i hi)
   -- In characteristic two every sign `(-1) ^ k` acts trivially.
-  simp only [← negOnePow_smul_eq_negOnePowCast_smul,
-    negOnePow_smul_eq_self_of_neg_one_eq_one (R := R) (CharTwo.neg_eq 1)] at hE
+  simp only [negOnePowCast_smul_eq_self_of_charTwo] at hE
   rw [h.sum_range_sum_Icc_evalNat_replaceBlock_m (fun k => f.component k x) n b] at hE
   -- The composite terms are those of the ungraded relation.
   have hsrc : ∑ k : Fin (n + 1), f.ungradedMap (n - k) (fun l => b (k + l))
@@ -147,14 +137,14 @@ private theorem ungradedRelation_of_mem [CharP R 2] (f : AInfinityRightModuleHom
   have hdiff : ungradedStasheffDiff f.ungradedMap d n (fun i : Fin n => b i) x =
       ungradedStasheffDiff (fun k => f.component k x) d n fun i : Fin n => b i := by
     rw [ungradedStasheffDiff_apply, ungradedStasheffDiff_def]
-    rfl
+    simp only [ungradedMap_apply]
   have hmul : ungradedStasheffMul f.ungradedMap n (fun i : Fin n => b i) x =
       ungradedStasheffMul (fun k => f.component k x) n fun i : Fin n => b i := by
     cases n with
     | zero => simp
     | succ n =>
       rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ]
-      rfl
+      simp only [ungradedMap_apply]
   rw [hsrc, htgt, hdiff, hmul, hE]
   -- Each remaining term appears twice.
   set S := ∑ k ∈ range (n + 1),
@@ -196,8 +186,8 @@ noncomputable def toUngradedAInfinityRightModuleHom [CharP R 2]
       simp only [hΦ, _root_.add_apply, LinearMap.add_apply, _root_.sum_apply,
         LinearMap.sum_apply, MultilinearMap.compSplit_apply,
         ungradedStasheffDiffMultilinear_apply, ungradedStasheffMulMultilinear_apply]
-    rw [← hΦa, eq_zero_of_forall_evalNat_apply_eq_zero (𝒜 := 𝒜) (Φ := Φ) MM.grading
-      fun {x e} hx deg b hb => ?_, _root_.zero_apply, LinearMap.zero_apply]
+    rw [← hΦa, MultilinearMap.eq_zero_of_forall_evalNat_apply_eq_zero (𝒜 := 𝒜) (Φ := Φ)
+      MM.grading fun {x e} hx deg b hb => ?_, _root_.zero_apply, LinearMap.zero_apply]
     rw [evalNat_def, hΦa]
     exact f.ungradedRelation_of_mem n hx deg b hb
 
@@ -207,7 +197,7 @@ algebra inputs. -/
 theorem toUngradedAInfinityRightModuleHom_map [CharP R 2] (f : AInfinityRightModuleHom MM NN)
     (n : ℕ) (a : Fin n → A) (x : M) :
     f.toUngradedAInfinityRightModuleHom.map n a x = f.component n x a :=
-  (rfl)
+  f.ungradedMap_apply n a x
 
 /-- The first component of the ungraded morphism is the linear part of `f`. -/
 theorem toUngradedAInfinityRightModuleHom_map_zero [CharP R 2] (f : AInfinityRightModuleHom MM NN)
@@ -230,7 +220,7 @@ theorem toUngradedAInfinityRightModuleHom_id [CharP R 2] :
   | succ n =>
     rw [toUngradedAInfinityRightModuleHom_map, component_id_of_pos MM n.succ_pos,
       UngradedAInfinityRightModuleHom.id_map_add_one]
-    rfl
+    simp only [LinearMap.zero_apply, _root_.zero_apply]
 
 /-- On homogeneous inputs in characteristic two, the component of a composite with `n` algebra
 inputs is `∑_{i + j = n} g_{j+1}(f_{i+1}(x, a₁, …, aᵢ), aᵢ₊₁, …, aₙ)`. -/
@@ -239,7 +229,7 @@ private theorem evalNat_component_comp_of_mem [CharP R 2] (g : AInfinityRightMod
     (deg : ℕ → ℤ) (b : ℕ → A) (hb : ∀ i < n, b i ∈ 𝒜 (deg i)) :
     evalNat ((g.comp f).component n x) b = ∑ k ∈ range (n + 1),
       evalNat (g.component (n - k) (evalNat (f.component k x) b)) fun j => b (k + j) := by
-  have hb' := mem_toAInfinityAlgebra_grading_piece (h := h) hb
+  have hb' (i : ℕ) (hi : i < n) := h.mem_toAInfinityAlgebra_grading_piece.2 (hb i hi)
   have hc := (g.comp f).taylor_tmul_of_tprod_of_mem n hx deg b hb'
   rw [taylor_comp, LinearMap.comp_apply, barMap_tmul_of_tprod, map_sum,
     Finset.sum_congr rfl fun k hk ↦
@@ -252,8 +242,7 @@ private theorem evalNat_component_comp_of_mem [CharP R 2] (g : AInfinityRightMod
         g.taylor_tmul_of_tprod (q := 0)
         (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) hx deg b hb'] at hc
   -- In characteristic two every sign `(-1) ^ k` acts trivially.
-  simpa only [← negOnePow_smul_eq_negOnePowCast_smul,
-    negOnePow_smul_eq_self_of_neg_one_eq_one (R := R) (CharTwo.neg_eq 1)] using hc.symm
+  simpa only [negOnePowCast_smul_eq_self_of_charTwo] using hc.symm
 
 /-- **Forgetting the grading preserves composition.** -/
 @[simp]
@@ -264,7 +253,8 @@ theorem toUngradedAInfinityRightModuleHom_comp [CharP R 2] (g : AInfinityRightMo
   refine UngradedAInfinityRightModuleHom.ext (funext fun n => ?_)
   -- Both sides are multilinear in the algebra inputs; compare them on homogeneous inputs.
   rw [← sub_eq_zero]
-  refine eq_zero_of_forall_evalNat_apply_eq_zero (𝒜 := 𝒜) MM.grading fun {x e} hx deg b hb => ?_
+  refine MultilinearMap.eq_zero_of_forall_evalNat_apply_eq_zero (𝒜 := 𝒜) MM.grading
+    fun {x e} hx deg b hb => ?_
   rw [evalNat_def, _root_.sub_apply, LinearMap.sub_apply, sub_eq_zero,
     toUngradedAInfinityRightModuleHom_map, UngradedAInfinityRightModuleHom.comp_map_apply,
     ← evalNat_def, evalNat_component_comp_of_mem g f n hx deg b hb]

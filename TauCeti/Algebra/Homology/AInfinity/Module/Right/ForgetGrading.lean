@@ -9,7 +9,9 @@ public import TauCeti.Algebra.Homology.AInfinity.Algebra.DG
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Components
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Unit
-import TauCeti.LinearAlgebra.Multilinear.Span
+import TauCeti.Algebra.CharP.NegOnePow
+import TauCeti.LinearAlgebra.Multilinear.Flip
+import TauCeti.LinearAlgebra.Multilinear.Homogeneous
 
 /-!
 # Forgetting the grading of an `A∞` module in characteristic two
@@ -37,7 +39,7 @@ of the ungraded relation
 (`TauCeti.AInfinityRightModule.stasheffSum_eq_ungradedStasheff`). The graded equation holds on
 homogeneous inputs only, but the ungraded relation is multilinear in the algebra inputs and linear
 in the module input, so it holds everywhere, since homogeneous elements span
-(`TauCeti.eq_zero_of_forall_evalNat_apply_eq_zero`). The same two steps forget the grading of
+(`MultilinearMap.eq_zero_of_forall_evalNat_apply_eq_zero`). The same two steps forget the grading of
 morphisms, in `TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.ForgetGrading`.
 
 Forgetting the grading preserves strict units
@@ -55,10 +57,10 @@ the differential and the right multiplication.
 
 ## Main results
 
+* `TauCeti.IsNonUnitalDGAlgebra.mem_toAInfinityAlgebra_grading_piece`: the homogeneous elements
+  for the `A∞` algebra of a DG algebra are those of the DG algebra.
 * `TauCeti.IsNonUnitalDGAlgebra.sum_range_sum_Icc_evalNat_replaceBlock_m`: the terms in which the
   operations of a DG algebra collapse a block of inputs are the differential and product terms.
-* `TauCeti.eq_zero_of_forall_evalNat_apply_eq_zero`: a multilinear map in graded algebra inputs
-  with values in linear maps out of a graded module vanishes if it vanishes on homogeneous inputs.
 * `TauCeti.AInfinityRightModule.stasheffSum_eq_ungradedStasheff`: in characteristic two, the
   unsuspended module Stasheff expression over a DG algebra is the ungraded `A∞` relation.
 * `TauCeti.AInfinityRightModule.StrictUnit.isStrictlyUnital_toUngradedAInfinityRightModule`: a
@@ -97,18 +99,13 @@ multilinear map in the algebra inputs with values in the linear endomorphisms of
 is the form of the operations of an ungraded `A∞` module
 (`TauCeti.UngradedAInfinityRightModule`). -/
 noncomputable def ungradedAct (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M) where
-  toFun a :=
-    { toFun x := MM.m (n + 1) x a
-      map_add' x y := by simp
-      map_smul' c x := by simp }
-  map_update_add' a i u v := LinearMap.ext fun x => (MM.m (n + 1) x).map_update_add a i u v
-  map_update_smul' a i c u := LinearMap.ext fun x => (MM.m (n + 1) x).map_update_smul a i c u
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M) :=
+  (MM.m (n + 1)).flipMultilinear
 
 @[simp]
 theorem ungradedAct_apply (n : ℕ) (a : Fin n → A) (x : M) :
     MM.ungradedAct n a x = MM.m (n + 1) x a :=
-  (rfl)
+  (MM.m (n + 1)).flipMultilinear_apply_apply a x
 
 end UngradedAct
 
@@ -121,6 +118,12 @@ namespace IsNonUnitalDGAlgebra
 variable {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜] [DirectSum.Decomposition 𝒜]
   {d : A →ₗ[R] A} (h : IsNonUnitalDGAlgebra 𝒜 d) {V : Type*} [AddCommGroup V] [Module R V]
   (g : (k : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin k => A) V)
+
+/-- The homogeneous elements of degree `p` for the grading of the `A∞` algebra of a DG algebra are
+the elements of `𝒜 p`. -/
+theorem mem_toAInfinityAlgebra_grading_piece {p : ℤ} {a : A} :
+    a ∈ h.toAInfinityAlgebra.grading.piece p ↔ a ∈ 𝒜 p := by
+  rw [toAInfinityAlgebra_grading, InternalGrading.ofDecomposition_piece]
 
 /-- A family indexed by its number of inputs only depends on the arity through its value. -/
 private theorem evalNat_congr_arity {k k' : ℕ} (hk : k = k') (b : ℕ → A) :
@@ -214,31 +217,6 @@ theorem sum_range_sum_Icc_evalNat_replaceBlock_m (n : ℕ) (b : ℕ → A) :
 
 end IsNonUnitalDGAlgebra
 
-/-! ### Homogeneous inputs -/
-
-section Homogeneous
-
-variable {𝒜 : ℤ → Submodule R A} [DirectSum.Decomposition 𝒜]
-
-/-- **Homogeneous inputs suffice.** A multilinear map `Φ` in `n` inputs from the graded algebra,
-with values in the linear maps out of a graded module, vanishes as soon as `Φ (b 0, …, b (n - 1)) x`
-vanishes for every homogeneous `x` and all homogeneous `b 0, …, b (n - 1)`. The inputs are given as
-a sequence `b`, with degrees `deg`, as in the unsuspended Stasheff equations. -/
-theorem eq_zero_of_forall_evalNat_apply_eq_zero {N : Type*} [AddCommGroup N] [Module R N]
-    (G : InternalGrading R M ℤ) {n : ℕ}
-    {Φ : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] N)}
-    (hΦ : ∀ {x : M} {e : ℤ}, x ∈ G.piece e → ∀ (deg : ℕ → ℤ) (b : ℕ → A),
-      (∀ i < n, b i ∈ 𝒜 (deg i)) → evalNat Φ b x = 0) :
-    Φ = 0 := by
-  refine MultilinearMap.ext_of_decomposition (𝒜 := fun _ => 𝒜) fun a ha => ?_
-  choose deg hdeg using ha
-  refine DirectSum.decompose_lhom_ext G.piece fun e => LinearMap.ext fun x => ?_
-  have hx := hΦ x.property (fun i => if hi : i < n then deg ⟨i, hi⟩ else 0)
-    (fun i => if hi : i < n then a ⟨i, hi⟩ else 0) fun i hi => by simpa [hi] using hdeg ⟨i, hi⟩
-  simpa [evalNat_def] using hx
-
-end Homogeneous
-
 namespace AInfinityRightModule
 
 /-! ### The Stasheff relations in characteristic two -/
@@ -261,8 +239,7 @@ theorem stasheffSum_eq_ungradedStasheff [CharP R 2] (n : ℕ) (x : M) (e : ℤ) 
         ungradedStasheffMul MM.ungradedAct n (fun i : Fin n => b i) x := by
   -- In characteristic two every sign `(-1) ^ k` acts trivially.
   rw [stasheffSum_def]
-  simp only [← negOnePow_smul_eq_negOnePowCast_smul,
-    negOnePow_smul_eq_self_of_neg_one_eq_one (R := R) (CharTwo.neg_eq 1)]
+  simp only [negOnePowCast_smul_eq_self_of_charTwo]
   rw [add_assoc]
   congr 1
   · -- The composite terms agree on the nose.
@@ -274,11 +251,12 @@ theorem stasheffSum_eq_ungradedStasheff [CharP R 2] (n : ℕ) (x : M) (e : ℤ) 
     rw [h.sum_range_sum_Icc_evalNat_replaceBlock_m (fun k => MM.m (k + 1) x) n b,
       ungradedStasheffDiff_apply, ungradedStasheffDiff_def]
     congr 1
-    cases n with
-    | zero => simp
-    | succ n =>
-      rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ]
-      rfl
+    · simp only [ungradedAct_apply]
+    · cases n with
+      | zero => simp
+      | succ n =>
+        rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ]
+        simp only [ungradedAct_apply]
 
 /-! ### The ungraded module -/
 
@@ -304,12 +282,11 @@ noncomputable def toUngradedAInfinityRightModule [CharP R 2] :
       simp only [hΦ, _root_.add_apply, LinearMap.add_apply,
         ungradedStasheffCompMultilinear_apply, ungradedStasheffDiffMultilinear_apply,
         ungradedStasheffMulMultilinear_apply]
-    rw [← hΦa, eq_zero_of_forall_evalNat_apply_eq_zero (𝒜 := 𝒜) (Φ := Φ) MM.grading
-      fun {x e} hx deg b hb => ?_, _root_.zero_apply, LinearMap.zero_apply]
+    rw [← hΦa, MultilinearMap.eq_zero_of_forall_evalNat_apply_eq_zero (𝒜 := 𝒜) (Φ := Φ)
+      MM.grading fun {x e} hx deg b hb => ?_, _root_.zero_apply, LinearMap.zero_apply]
     -- On homogeneous inputs, the relation is the graded Stasheff equation.
-    have hst := MM.stasheff n hx deg b fun i hi => by
-      simpa [IsNonUnitalDGAlgebra.toAInfinityAlgebra_grading,
-        InternalGrading.ofDecomposition_piece] using hb i hi
+    have hst := MM.stasheff n hx deg b fun i hi =>
+      h.mem_toAInfinityAlgebra_grading_piece.2 (hb i hi)
     rwa [stasheffSum_eq_ungradedStasheff, ← hΦa, ← evalNat_def] at hst
 
 /-- The operation `m_{n+1}` of the ungraded module is the operation `m_{n+1}` of the graded
@@ -317,7 +294,7 @@ module. -/
 @[simp]
 theorem toUngradedAInfinityRightModule_act [CharP R 2] (n : ℕ) (a : Fin n → A) (x : M) :
     (MM.toUngradedAInfinityRightModule).act n a x = MM.m (n + 1) x a :=
-  (rfl)
+  MM.ungradedAct_apply n a x
 
 variable {MM} in
 /-- **Forgetting the grading preserves strict units.** If `e` is a strict unit of a right `A∞`
@@ -327,7 +304,9 @@ theorem StrictUnit.isStrictlyUnital_toUngradedAInfinityRightModule [CharP R 2] {
     (he : MM.StrictUnit e) :
     (MM.toUngradedAInfinityRightModule).IsStrictlyUnital fun _ : Unit => e :=
   (UngradedAInfinityRightModule.isStrictlyUnital_iff _).2 fun n hn a i _ hi =>
-    LinearMap.ext fun x => he.m_eq_zero_of_eq_unit (by omega) x a hi
+    LinearMap.ext fun x => by
+      rw [toUngradedAInfinityRightModule_act, LinearMap.zero_apply]
+      exact he.m_eq_zero_of_eq_unit (by omega) x a hi
 
 end AInfinityRightModule
 
