@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Smooth
-public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.CrossingPeriod
+public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Crossing.Period
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
@@ -76,18 +76,16 @@ theorem separates_of_subsingleton_deRhamCohomology_one [CompactSpace M] [Connect
     let r := ε / 2
     have hr : 0 < r := half_pos hε
     have hre : r < ε := half_lt_self hε
-    have hside {t : ℝ} (ht : t ≠ 0) (hm : (x, t) ∈ c.source) : c (x, t) ∉ range f := by
-      intro hft
-      have hz := (NormalCollar.mem_range_iff (c := c.toOpenPartialHomeomorph) hc hc0
-        (c.map_source hm)).1 hft
-      have hcoord : NormalCollar.coordinate c.toOpenPartialHomeomorph (c (x, t)) = t :=
-        NormalCollar.coordinate_apply (c := c.toOpenPartialHomeomorph) hm
-      rw [hcoord] at hz
-      exact ht hz
-    have hp := hside hr.ne' (NormalCollar.mem_source_pos (c := c.toOpenPartialHomeomorph) hc x
-      hr.le hre)
-    have hm := hside (neg_ne_zero.2 hr.ne')
-      (NormalCollar.mem_source_neg (c := c.toOpenPartialHomeomorph) hc x hr.le hre)
+    have hp : c (x, r) ∉ range f := by
+      refine (NormalCollar.disjoint_range_sidePos (c := c.toOpenPartialHomeomorph) hc hc0)
+        |>.subset_compl_left ?_
+      rw [NormalCollar.sidePos_def]
+      exact mem_image_of_mem _ ⟨mem_univ _, hr, hre⟩
+    have hm : c (x, -r) ∉ range f := by
+      refine (NormalCollar.disjoint_range_sideNeg (c := c.toOpenPartialHomeomorph) hc hc0)
+        |>.subset_compl_left ?_
+      rw [NormalCollar.sideNeg_def]
+      exact mem_image_of_mem _ ⟨mem_univ _, neg_lt_neg hre, neg_neg_of_pos hr⟩
     have hpath := (hclosed.isOpen_compl.isConnected_iff_isPathConnected).1 ⟨⟨_, hp⟩, h⟩
     exact NormalCollar.not_joinedIn_compl_of_subsingleton_deRhamCohomology_one hc hc0 hr hre x hH
       (hpath.joinedIn _ hp _ hm)

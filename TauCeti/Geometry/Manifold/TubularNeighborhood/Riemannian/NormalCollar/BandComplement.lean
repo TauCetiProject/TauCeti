@@ -171,10 +171,7 @@ theorem joinedIn_compl_band [CompactSpace M] [T2Space N]
     (h : JoinedIn (range f)ᶜ (c (x, r)) (c (x, -r))) :
     JoinedIn (c '' (univ ×ˢ Icc (-s) s))ᶜ (c (x, r)) (c (x, -r)) := by
   obtain ⟨R, hcont, hR, hfix⟩ := exists_pushOffBand hc hr hre hc0 hs
-  obtain ⟨γ, hγ⟩ := h
-  let p := γ.map' (hcont.mono (range_subset_iff.2 hγ))
-  refine ⟨p.cast (hfix x).1.symm (hfix x).2.symm, fun t ↦ ?_⟩
-  exact hR (hγ t)
+  simpa only [(hfix x).1, (hfix x).2] using (h.map hcont).mono hR.image_subset
 
 
 end TauCeti.NormalCollar

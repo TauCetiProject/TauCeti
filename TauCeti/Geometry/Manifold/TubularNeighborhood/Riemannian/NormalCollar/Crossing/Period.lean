@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Period
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.BandComplement
-public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.CrossingForm
+public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Crossing.Form
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -48,17 +48,14 @@ omit [CompactSpace M] [T2Space N] [FiniteDimensional ℝ V] [IsManifold J ∞ N]
 private theorem exists_path_normalSegment (hc : c.source = univ ×ˢ Ioo (-ε) ε)
     (hr : 0 ≤ r) (hre : r < ε) (x : M) :
     JoinedIn c.target (c (x, -r)) (c (x, r)) := by
-  have hseg : range (Path.segment (-r) r) = Icc (-r) r := by
-    rw [Path.range_segment, segment_eq_Icc (by linarith)]
   have hs : MapsTo (Prod.mk x) (Icc (-r) r) c.source := by
     intro t ht
     rw [hc]
     exact ⟨mem_univ _, Icc_subset_Ioo (neg_lt_neg hre) hre ht⟩
-  have hcont : ContinuousOn (fun t ↦ c (x, t)) (range (Path.segment (-r) r)) := by
-    rw [hseg]
-    exact c.contMDiffOn.continuousOn.comp (continuous_const.prodMk continuous_id).continuousOn hs
-  exact ⟨(Path.segment (-r) r).map' hcont,
-    fun t ↦ c.map_source (hs (hseg ▸ mem_range_self t))⟩
+  have hcont : ContinuousOn (fun t ↦ c (x, t)) (Icc (-r) r) :=
+    c.contMDiffOn.continuousOn.comp (continuous_const.prodMk continuous_id).continuousOn hs
+  exact ((JoinedIn.of_segment_subset (segment_eq_Icc (by linarith)).subset).map hcont).mono
+    (image_subset_iff.2 fun _ ht ↦ c.map_source (hs ht))
 
 omit [CompactSpace M] in
 private theorem pathClassIntegral_normalSegment {α : RoughForm J N ℝ 1}
@@ -99,10 +96,10 @@ theorem exists_period_eq_one_of_joinedIn_compl
   obtain ⟨α, hα, hd, hband, hcut⟩ :=
     exists_crossingForm hc (neg_lt_neg (hsr.trans hre)) (hsr.trans hre) hχ hχa hχb
   have hα₁ := hα.of_le (show (1 : ℕ∞ω) ≤ ∞ by simp)
-  let C := tsupport (show N → V [⋀^Fin 1]→L[ℝ] ℝ from α)
+  let C := _root_.tsupport (α := V [⋀^Fin 1]→L[ℝ] ℝ) α
   have hzero : IsPrimitiveOn α 0 Cᶜ := by
     refine ⟨(isClosed_tsupport _).isOpen_compl, mdifferentiableOn_const, fun y hy ↦ ?_⟩
-    rw [mextDeriv_ofFunction_zero, RoughForm.zero_apply]
+    rw [mextDeriv_ofFunction_zero, Pi.zero_apply]
     symm
     by_contra hne
     exact hy (subset_tsupport _ (Function.mem_support.mpr hne))
