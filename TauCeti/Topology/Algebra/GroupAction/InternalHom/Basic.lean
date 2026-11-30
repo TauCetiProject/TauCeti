@@ -27,12 +27,12 @@ equivariant homomorphism, and covariantly functorial in its target, by postcompo
 is exact on the modules killed by a prime `p`, for every `N`: this is the algebra behind the dual
 of a short exact sequence of finite `𝔽_p[G]`-modules.
 
-The sign-action check in `ProfiniteCohomology/README.md` §0.2 uses
-`InternalHom.smul_eq_self_iff_eq_zero_of_smul_eq_neg`, derived from `InternalHom.smul_eq_self_iff`.
-For `C₂` acting by sign on the source `ZMod 3` and trivially on the target `ZMod 3`,
-`ZMod.neg_eq_self_iff` rules out nonzero self-negatives (since `2 * n.val ≠ 3`).
-A globally fixed map is therefore zero by applying the criterion to the generator.
-Conversely, zero is fixed by every element by `InternalHom.smul_eq_self_iff`.
+The lemma `InternalHom.smul_eq_self_iff_eq_zero_of_smul_eq_neg`, derived from
+`InternalHom.smul_eq_self_iff`, gives the sign-action check in `ProfiniteCohomology/README.md` §0.2.
+Let `C₂` act by sign on the source `ZMod 3` and trivially on the target `ZMod 3`. If a target
+element `a : ZMod 3` satisfies `-a = a`, then `ZMod.neg_eq_self_iff` gives `a = 0` or
+`2 * a.val = 3`. The second case is impossible by parity. Applying the criterion to the generator
+shows that every globally fixed map is zero. Conversely, zero is globally fixed by `smul_zero`.
 
 ## Main definitions
 
