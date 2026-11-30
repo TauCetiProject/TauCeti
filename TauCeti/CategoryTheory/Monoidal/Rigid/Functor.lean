@@ -87,8 +87,9 @@ equivalence.
 * `CategoryTheory.Functor.mapLeftDualIso`: the comparison `F.obj (ᘁY) ≅ ᘁ(F.obj Y)`,
   characterized by `CategoryTheory.Functor.whiskerLeft_mapLeftDualIso_hom_evaluation`, with its
   inverse compatible with coevaluation by
-  `CategoryTheory.Functor.coevaluation_mapLeftDualIso_inv_whiskerRight`, and expressed as a left
-  mate of the identity by `CategoryTheory.Functor.mapLeftDualIso_hom_eq_leftMate`;
+  `CategoryTheory.Functor.coevaluation_mapLeftDualIso_inv_whiskerRight`, expressed as a left
+  mate of the identity by `CategoryTheory.Functor.mapLeftDualIso_hom_eq_leftMate`, and computed
+  for composites by `CategoryTheory.Functor.mapLeftDualIso_comp`;
 * `CategoryTheory.NatTrans.app_comp_mapRightDualIso_hom_comp_rightAdjointMate` and
   `CategoryTheory.Iso.hom_app_comp_mapRightDualIso_hom`: the comparison is natural with respect to
   monoidal natural transformations and isomorphisms;
@@ -355,6 +356,25 @@ theorem mapLeftDualIso_inv_eq_leftMate (Y : C) [HasLeftDual Y] [HasLeftDual (F.o
     (F.mapLeftDualIso Y).inv =
       ExactPairing.leftMate (F.mapExactPairing (ᘁY) Y) HasLeftDual.exact (𝟙 (F.obj Y)) := by
   rw [mapLeftDualIso, ExactPairing.leftDualIso_inv]
+
+/-- For a composite `F ⋙ G`, the comparison between the image of a left dual and the left dual of
+an image is the image under `G` of the comparison for `F`, followed by the comparison for `G`. Only
+the objects involved need left duals; that of `G.obj (F.obj Y)` is passed explicitly as the left
+dual of `(F ⋙ G).obj Y`, which instance search does not unfold. -/
+@[simp]
+theorem mapLeftDualIso_comp {E : Type*} [Category* E] [MonoidalCategory E]
+    (G : D ⥤ E) [G.Monoidal] (Y : C) [HasLeftDual Y] [HasLeftDual (F.obj Y)]
+    [hGFY : HasLeftDual (G.obj (F.obj Y))] :
+    (F ⋙ G).mapLeftDualIso Y (_hFY := hGFY) =
+      G.mapIso (F.mapLeftDualIso Y) ≪≫ G.mapLeftDualIso (F.obj Y) := by
+  ext
+  refine ExactPairing.leftDualHom_ext (Y := G.obj (F.obj Y)) (X := ᘁ(G.obj (F.obj Y))) ?_
+  refine (whiskerLeft_mapLeftDualIso_hom_evaluation (F := F ⋙ G) Y (_hFY := hGFY)).trans ?_
+  -- Unfold the objects of the composite, so that the evaluation identities of `F` and `G` apply.
+  dsimp only [Functor.comp_obj, Iso.trans_hom, Functor.mapIso_hom]
+  rw [MonoidalCategory.whiskerLeft_comp_assoc, whiskerLeft_mapLeftDualIso_hom_evaluation,
+    μ_natural_right_assoc, ← G.map_comp_assoc, whiskerLeft_mapLeftDualIso_hom_evaluation]
+  simp
 
 /-! ### Internal Hom comparisons -/
 
