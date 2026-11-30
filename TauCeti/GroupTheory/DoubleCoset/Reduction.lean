@@ -73,4 +73,20 @@ theorem mackeySubgroup_eq_bot_of_le_ker {J : Subgroup G} (hle : J ≤ K) {r : K 
     simpa only [MonoidHom.comp_apply, map_one] using MonoidHom.mem_ker.mp (hred ht))
   exact (MulAut.conj g⁻¹).injective (by simpa [t] using congrArg Subtype.val he)
 
+/-- If the class has trivial stabilizer at a sublevel containing the reduction kernel, then
+reduction is injective on the level-side stabilizer at the original level. -/
+theorem injective_mackey_reduction_of_eq_bot {J : Subgroup G} {r : K →* B}
+    (hred : r.ker ≤ J.subgroupOf K) (hfree : mackeySubgroup g J Γ = ⊥) :
+    Function.Injective (r.comp (mackeyToK g⁻¹ Γ K)) := by
+  rw [← MonoidHom.ker_eq_bot_iff]
+  refine (Subgroup.eq_bot_iff_forall _).mpr fun t ht ↦ ?_
+  have htJ : (t : G) ∈ J := by
+    simpa only [Subgroup.mem_subgroupOf, coe_mackeyToK_apply] using hred ht
+  have htΓ : g * (t : G) * g⁻¹ ∈ Γ := by
+    simpa only [inv_inv] using (mem_mackeySubgroup_iff.mp t.property).2
+  have ht' : g * (t : G) * g⁻¹ ∈ mackeySubgroup g J Γ :=
+    mem_mackeySubgroup_iff.mpr ⟨htΓ, by simpa [mul_assoc] using htJ⟩
+  rw [hfree, Subgroup.mem_bot] at ht'
+  exact Subtype.ext ((MulAut.conj g).injective (by simpa [MulAut.conj_apply] using ht'))
+
 end TauCeti
