@@ -168,6 +168,32 @@ theorem mvfderiv_eq_cast_apply {f : M → F} {x y : M} (h : x = y) (v : TangentS
   subst h
   rfl
 
+/-- Transporting along an equality preserves negation on tangent spaces. -/
+theorem tangentSpace_cast_neg {x y : M} (h : x = y) (v : TangentSpace I y) :
+    h ▸ (-v) = -(h ▸ v) := by
+  subst h
+  rfl
+
+/-- A transported tangent vector vanishes if and only if the original vector vanishes. -/
+theorem tangentSpace_cast_eq_zero_iff {x y : M} (h : x = y) (v : TangentSpace I y) :
+    h ▸ v = 0 ↔ v = 0 := by
+  subst h
+  rfl
+
+/-- Transporting a tangent vector forward and back along an equality recovers the original
+vector. -/
+theorem tangentSpace_cast_cast {x y : M} (h : x = y) (v : TangentSpace I y) :
+    h ▸ (h ▸ v : TangentSpace I x) = v := by
+  subst h
+  rfl
+
+/-- Replacing the base point and transporting a tangent vector produces the same point of the
+tangent bundle. -/
+theorem totalSpace_mk'_cast_tangentSpace {x y : M} (h : x = y) (v : TangentSpace I y) :
+    Bundle.TotalSpace.mk' E x (h ▸ v) = Bundle.TotalSpace.mk' E y v := by
+  subst h
+  rfl
+
 /-- The image of a tangent submodule under the vector-valued derivative agrees with its image
 under the manifold derivative into the self model of the target. -/
 @[simp] theorem _root_.Submodule.map_mvfderiv_eq_map_mfderiv {x : M}

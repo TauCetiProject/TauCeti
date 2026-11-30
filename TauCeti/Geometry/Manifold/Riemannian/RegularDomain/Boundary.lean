@@ -119,6 +119,22 @@ theorem IsBoundaryDefiningFunctionOn.boundarySecondFundamentalForm_apply_of_comp
   rw [hρU.boundarySecondFundamentalForm_apply hqU, hj.hessian_comp hρ,
     hj.norm_mvfderiv_comp_eq_norm_mgradient (hρ.mdifferentiableAt (by norm_num))]
 
+/-- **Ambient Hessian of a defining function on boundary tangent vectors.** If `j` is a local
+Riemannian isometry and `ρ ∘ j` is a boundary defining function near `q ∈ ∂M`, then
+`Hess^N ρ(dj dι u, dj dι w) = -|grad^N ρ(j q)| II_q(u, w)`. -/
+theorem IsBoundaryDefiningFunctionOn.hessian_mfderiv_subtypeVal_of_comp
+    (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
+    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
+    (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q)) (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
+    Manifold.hessian J ρ (j q)
+        (mfderiv (𝓡∂ (n + 1)) J j q (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u))
+        (mfderiv (𝓡∂ (n + 1)) J j q (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q w)) =
+      -‖Manifold.mgradient J ρ (j q)‖ * boundarySecondFundamentalForm q u w := by
+  rw [← hj.hessian_comp hρ, hρU.hessian_mfderiv_subtypeVal hqU u w,
+    hj.norm_mvfderiv_comp_eq_norm_mgradient (hρ.mdifferentiableAt two_ne_zero)]
+
 end Isometry
 
 section Sublevel

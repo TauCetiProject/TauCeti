@@ -85,14 +85,10 @@ theorem IsBoundaryDefiningFunctionOn.derivWithin_comp_curve_of_comp
           hq ▸ Manifold.curveVelocityWithin J γ s t₀⟫_ℝ := by
   have hcomp := Manifold.hasDerivWithinAt_comp_curve (hq ▸ hρ)
     (Manifold.hasMFDerivWithinAt_curveVelocityWithin hγ)
-  have hnu := hρU.mfderiv_inwardUnitNormal_of_comp hj hqU hρ
-  have hpos := (hρU.norm_mgradient_pos_of_comp hj hqU hρ).ne'
-  have hgrad : Manifold.mgradient J ρ (j q) =
-      ‖Manifold.mgradient J ρ (j q)‖ • mfderiv (𝓡∂ (n + 1)) J j q (inwardUnitNormal q) := by
-    rw [hnu, smul_inv_smul₀ hpos]
   rw [hcomp.derivWithin hs, mvfderiv_eq_cast_apply hq, ← Manifold.inner_mgradient]
-  nth_rw 1 [hgrad]
-  rw [real_inner_smul_left]
+  nth_rw 1 [← hj.mfderiv_mgradient_comp hρ]
+  rw [hρU.mgradient_eq_norm_smul_inwardUnitNormal hqU, map_smul,
+    hj.norm_mvfderiv_comp_eq_norm_mgradient hρ, real_inner_smul_left]
 
 /-- **Second-order contact of an ambient geodesic with a tangent velocity.** If `j : M → N` is a
 local Riemannian isometry, `ρ ∘ j` is a boundary defining function near `q ∈ ∂M`, and `γ` is a
@@ -118,29 +114,16 @@ theorem IsBoundaryDefiningFunctionOn.second_order_contact_isGeodesicCurveOnFrom
   have hmd : MDifferentiableAt J 𝓘(ℝ) ρ (j q) := hρ.mdifferentiableAt two_ne_zero
   refine ⟨?_, ?_, ?_⟩
   · simpa [hγ0] using hρU.eq_zero (q : M) hqU q.property
-  · have hvel : hγ0 ▸ Manifold.curveVelocityWithin J γ s 0 =
-        mfderiv (𝓡∂ (n + 1)) J j q (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u) :=
-      eq_of_heq ((eqRec_heq hγ0 _).trans hγ.velocity_heq)
-    rw [hρU.derivWithin_comp_curve_of_comp hj hqU hmd
+  · rw [hρU.derivWithin_comp_curve_of_comp hj hqU hmd
         (hγ.isGeodesicCurveOn.uniqueDiffOn 0 hγ.zero_mem)
         (hγ.isGeodesicCurveOn.mdifferentiableOn 0 hγ.zero_mem) hγ0,
-      hvel, hj.inner_mfderiv, inwardUnitNormal_def, inner_neg_left,
-      inner_outwardUnitNormal_mfderiv_subtypeVal, neg_zero]
-    exact mul_zero _
+      hγ.curveVelocityWithin_eq, tangentSpace_cast_cast, hj.inner_mfderiv,
+      inwardUnitNormal_def, inner_neg_left, inner_outwardUnitNormal_mfderiv_subtypeVal,
+      neg_zero, mul_zero]
   · have hd := hγ.isGeodesicCurveOn.hasDerivWithinAt_derivWithin_comp hγ.zero_mem (hγ0 ▸ hρ)
-    rw [hγ.curveVelocityWithin_eq, Manifold.hessian_cast_apply hγ0] at hd
-    have hnorm := (hρU.norm_mgradient_pos_of_comp hj hqU hmd).ne'
-    have hII := hρU.boundarySecondFundamentalForm_apply_of_comp hj hqU hρ u u
-    have hHess : Manifold.hessian J ρ (j q)
-        (mfderiv (𝓡∂ (n + 1)) J j q (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u))
-        (mfderiv (𝓡∂ (n + 1)) J j q (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u)) =
-        -‖Manifold.mgradient J ρ (j q)‖ * boundarySecondFundamentalForm q u u := by
-      rw [hII]
-      field_simp
-    rwa [hHess] at hd
+    rw [hγ.curveVelocityWithin_eq, Manifold.hessian_cast_apply hγ0,
+      hρU.hessian_mfderiv_subtypeVal_of_comp hj hqU hρ u u] at hd
+    exact hd
 
 /-- **Unrestricted second-order derivative contact of an ambient geodesic tangent to the boundary.**
 When `s ∈ 𝓝 0`, `HasDerivAt (deriv (ρ ∘ γ)) (-|grad^N ρ(j q)| II_q(u, u)) 0`. -/
@@ -176,9 +159,26 @@ theorem IsBoundaryDefiningFunctionOn.deriv_deriv_comp_isGeodesicCurveOnFrom
       -‖Manifold.mgradient J ρ (j q)‖ * boundarySecondFundamentalForm q u u :=
   (hρU.hasDerivAt_deriv_comp_isGeodesicCurveOnFrom hj hqU hρ hs hγ).deriv
 
-/-- **Second-order Taylor expansion (`o(t²)` form).** Under `C²` regularity of `ρ` and `γ`, an
-ambient geodesic tangent to the boundary at `0` satisfies
-`ρ(γ(t)) = -½ |grad^N ρ(j q)| II_q(u, u) t² + o(t²)`. -/
+/-- Quadratic Taylor polynomial of `ρ ∘ γ` at `0` along a tangent ambient geodesic. -/
+private theorem IsBoundaryDefiningFunctionOn.taylorWithinEval_two_comp_isGeodesicCurveOnFrom
+    (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
+    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) {q : (𝓡∂ (n + 1)).boundary M}
+    (hqU : (q : M) ∈ U) (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q))
+    {u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q} {γ : ℝ → N} {s : Set ℝ}
+    (hs : s ∈ 𝓝 (0 : ℝ))
+    (hγ : Manifold.IsGeodesicCurveOnFrom J γ s (j q)
+      (mfderiv (𝓡∂ (n + 1)) J j q
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u))) (t : ℝ) :
+    taylorWithinEval (ρ ∘ γ) 2 univ 0 t =
+      -‖Manifold.mgradient J ρ (j q)‖ * boundarySecondFundamentalForm q u u / 2 * t ^ 2 := by
+  have hcontact := hρU.second_order_contact_isGeodesicCurveOnFrom hj hqU hρ hγ
+  rw [taylorWithinEval_univ_two, hcontact.1, ← derivWithin_of_mem_nhds hs, hcontact.2.1,
+    hρU.deriv_deriv_comp_isGeodesicCurveOnFrom hj hqU hρ hs hγ]
+  ring
+
+/-- **Second-order Taylor expansion (`o(t²)` form).** If `ρ` is `C²` at `j q`, an ambient geodesic
+tangent to the boundary at `0` satisfies `ρ(γ(t)) = -½ |grad^N ρ(j q)| II_q(u, u) t² + o(t²)`. -/
 theorem IsBoundaryDefiningFunctionOn.isLittleO_comp_isGeodesicCurveOnFrom
     (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
     (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) {q : (𝓡∂ (n + 1)).boundary M}
@@ -195,14 +195,8 @@ theorem IsBoundaryDefiningFunctionOn.isLittleO_comp_isGeodesicCurveOnFrom
   have hcomp : ContDiffAt ℝ 2 (ρ ∘ γ) 0 := by
     rw [← contMDiffAt_iff_contDiffAt]
     exact (hγ.base_eq ▸ hρ).comp 0 (hγ.isGeodesicCurveOn.contMDiffOn.contMDiffAt hs)
-  have hcontact := hρU.second_order_contact_isGeodesicCurveOnFrom hj hqU hρ hγ
-  have htay : ∀ t : ℝ, taylorWithinEval (ρ ∘ γ) 2 univ 0 t =
-      -‖Manifold.mgradient J ρ (j q)‖ * boundarySecondFundamentalForm q u u / 2 * t ^ 2 :=
-    fun t ↦ by
-      rw [taylorWithinEval_univ_two, hcontact.1, ← derivWithin_of_mem_nhds hs, hcontact.2.1,
-        hρU.deriv_deriv_comp_isGeodesicCurveOnFrom hj hqU hρ hs hγ]
-      ring
-  simpa only [Function.comp_apply, sub_zero, htay] using
+  simpa only [Function.comp_apply, sub_zero,
+      hρU.taylorWithinEval_two_comp_isGeodesicCurveOnFrom hj hqU hρ hs hγ] using
     isLittleO_sub_taylorWithinEval_of_contDiffAt hcomp
 
 /-- **Tangent ambient geodesics leave a strictly convex boundary.** If `∂M` is strictly convex
@@ -292,14 +286,8 @@ theorem IsBoundaryDefiningFunctionOn.isBigO_comp_isGeodesicCurveOnFrom
     exact (hγ.base_eq ▸ hρ).comp 0
       ((by exact_mod_cast hγ3 : ContMDiffOn 𝓘(ℝ, ℝ) J 3 γ s).contMDiffAt hs)
   have hρ2 : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q) := hρ.of_le (by norm_num)
-  have hcontact := hρU.second_order_contact_isGeodesicCurveOnFrom hj hqU hρ2 hγ
-  have htay : ∀ t : ℝ, taylorWithinEval (ρ ∘ γ) 2 univ 0 t =
-      -‖Manifold.mgradient J ρ (j q)‖ * boundarySecondFundamentalForm q u u / 2 * t ^ 2 :=
-    fun t ↦ by
-      rw [taylorWithinEval_univ_two, hcontact.1, ← derivWithin_of_mem_nhds hs, hcontact.2.1,
-        hρU.deriv_deriv_comp_isGeodesicCurveOnFrom hj hqU hρ2 hs hγ]
-      ring
-  simpa only [Function.comp_apply, sub_zero, htay] using
+  simpa only [Function.comp_apply, sub_zero,
+      hρU.taylorWithinEval_two_comp_isGeodesicCurveOnFrom hj hqU hρ2 hs hγ] using
     isBigO_sub_taylorWithinEval_of_contDiffAt (n := 2) hcomp
 
 end AmbientC3
@@ -398,10 +386,8 @@ theorem deriv_deriv_comp_maximalGeodesic_scalarRegularSublevel
       (Manifold.isOpen_geodesicInterval.mem_nhds Manifold.zero_mem_geodesicInterval)
       (Manifold.isGeodesicCurveOnFrom_maximalGeodesic (I := I) (M := N)
         ((q : {x | f x ≤ a}) : N) v)
-  simp only [Function.comp_def, deriv_const_sub',
-    show (fun x ↦ -deriv (fun t ↦ f (Manifold.maximalGeodesic I N _ _ t)) x) =
-      -deriv (fun t ↦ f (Manifold.maximalGeodesic I N _ _ t)) from rfl,
-    deriv.neg, Manifold.mgradient_const_sub, norm_neg, neg_mul] at hdd
+  simp only [Function.comp_def, deriv_const_sub', deriv.fun_neg, Manifold.mgradient_const_sub,
+    norm_neg, neg_mul] at hdd
   exact neg_inj.mp hdd
 
 /-- **Strict convexity of a regular sublevel `{x | f x ≤ a}` via ambient geodesics:** `∂D` is
@@ -435,10 +421,7 @@ theorem isStrictlyConvexAt_scalarRegularSublevel_iff
       (ρ := fun y ↦ a - f y)
       (isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel hf hreg hn) (mem_univ _)
       (contMDiffAt_const.sub hfx)
-  simpa only [Function.comp_def, deriv_const_sub',
-    show (fun x ↦ -deriv (fun t ↦ f (Manifold.maximalGeodesic I N _ _ t)) x) =
-      -deriv (fun t ↦ f (Manifold.maximalGeodesic I N _ _ t)) from rfl,
-    deriv.neg, neg_lt_zero] using hiff
+  simpa only [Function.comp_def, deriv_const_sub', deriv.fun_neg, neg_lt_zero] using hiff
 
 /-- **Tangent ambient geodesics leave a strictly convex regular sublevel.** If `∂{f ≤ a}` is
 strictly convex at `q ∈ f⁻¹(a)` and `0 ≠ u ∈ T_q(f⁻¹(a))`, then for all sufficiently small nonzero

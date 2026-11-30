@@ -258,6 +258,22 @@ theorem IsBoundaryDefiningFunctionOn.boundarySecondFundamentalForm_apply {ρ : M
   -- `-⟨ν, ∇W⟩ * |dρ_q| = -(-(|dρ_q| * -⟨ν, ∇W⟩))`
   ring
 
+/-- **Hessian of a defining function on boundary tangent vectors.** For a boundary defining
+function `ρ` on an open set containing `q ∈ ∂M`,
+`Hess ρ(dι u, dι w) = -|dρ_q| II_q(u, w)`. -/
+theorem IsBoundaryDefiningFunctionOn.hessian_mfderiv_subtypeVal {ρ : M → ℝ} {U : Set M}
+    (hρ : IsBoundaryDefiningFunctionOn n ρ U) {q : (𝓡∂ (n + 1)).boundary M} (hqU : (q : M) ∈ U)
+    (u w : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q) :
+    Manifold.hessian (𝓡∂ (n + 1)) ρ q
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u)
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
+          (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q w) =
+      -‖mvfderiv (𝓡∂ (n + 1)) ρ q‖ * boundarySecondFundamentalForm q u w := by
+  have hnorm : ‖mvfderiv (𝓡∂ (n + 1)) ρ q‖ ≠ 0 := (hρ.norm_mvfderiv_pos hqU q.property).ne'
+  rw [hρ.boundarySecondFundamentalForm_apply hqU u w]
+  field_simp
+
 
 /-- **The second fundamental form through an extension of the outward normal.** Let `N` be a
 vector field on `M`, differentiable at `q ∈ ∂M`, equal to the outward unit normal at the boundary

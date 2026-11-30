@@ -16,6 +16,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Topology.Instances.Sign
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -59,7 +60,7 @@ ForTauCeti formalization, with topology compatibility repairs by Riccardo Brasca
 * `TauCeti.eventually_lt_of_sign_deriv`: the strict first-derivative test.
 * `TauCeti.eventually_nhdsGT_lt_of_deriv_pos`: its right-hand half, for a function with positive
   derivative just to the right of `x₀`.
-* `TauCeti.eventually_nhdsGT_lt_of_hasDerivWithinAt_Ici_neg`: one-sided strict second-derivative
+* `TauCeti.eventually_nhdsGT_gt_of_hasDerivWithinAt_Ici_neg`: one-sided strict second-derivative
   test on `[t₀, ∞)`.
 * `TauCeti.eventually_lt_of_deriv_deriv_pos`, `TauCeti.eventually_gt_of_deriv_deriv_neg`: the
   strict second-derivative tests.
@@ -175,19 +176,14 @@ theorem eventually_nhdsGT_lt_of_deriv_pos {f : ℝ → ℝ} {x₀ : ℝ} (hc : C
 /-- **One-sided strict second-derivative test on the right.** If `g : ℝ → ℝ` is differentiable
 within `[t₀, ∞)` near `t₀` on the right, has right derivative `0` at `t₀`, and its right
 derivative has negative right derivative at `t₀`, then `g t < g t₀` just to the right of `t₀`. -/
-theorem eventually_nhdsGT_lt_of_hasDerivWithinAt_Ici_neg {g : ℝ → ℝ} {t₀ d'' : ℝ}
+theorem eventually_nhdsGT_gt_of_hasDerivWithinAt_Ici_neg {g : ℝ → ℝ} {t₀ d'' : ℝ}
     (hgdiff : ∀ᶠ t in 𝓝[≥] t₀, DifferentiableWithinAt ℝ g (Set.Ici t₀) t)
     (hg'0 : derivWithin g (Set.Ici t₀) t₀ = 0)
     (hg'' : HasDerivWithinAt (derivWithin g (Set.Ici t₀)) d'' (Set.Ici t₀) t₀)
     (hd'' : d'' < 0) :
     ∀ᶠ t in 𝓝[>] t₀, g t < g t₀ := by
-  have hslope : ∀ᶠ t in 𝓝[>] t₀, slope (derivWithin g (Set.Ici t₀)) t₀ t < 0 := by
-    have h := (hasDerivWithinAt_iff_tendsto_slope.mp hg'').eventually (Iio_mem_nhds hd'')
-    rwa [show Set.Ici t₀ \ {t₀} = Set.Ioi t₀ by ext; simp [lt_iff_le_and_ne]] at h
   have hneg : ∀ᶠ t in 𝓝[>] t₀, derivWithin g (Set.Ici t₀) t < 0 := by
-    filter_upwards [hslope, self_mem_nhdsWithin] with t ht ht_gt
-    rw [slope_def_field, hg'0, sub_zero] at ht
-    exact ((div_neg_iff.mp ht).resolve_left fun h ↦ (sub_pos.mpr ht_gt).not_gt h.2).1
+    simpa [hg'0] using (hg''.mono Set.Ioi_subset_Ici_self).eventually_lt_of_neg hd''
   obtain ⟨b, hb, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
     (hneg.and ((nhdsWithin_mono t₀ Set.Ioi_subset_Ici_self) hgdiff))
   let b' : ℝ := (t₀ + b) / 2

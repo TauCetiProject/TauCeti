@@ -113,10 +113,10 @@ theorem abs_sub_taylorWithinEval_le {f : ℝ → ℝ} {n : ℕ} {M x₀ x : ℝ}
   gcongr
   exact hM y hy
 
-/-- **Asymptotic Taylor remainder (`o` form).** If `f : ℝ → ℝ` is `C^n` at `x₀`, then
+/-- **Asymptotic Taylor remainder (`o` form).** If `f : ℝ → E` is `C^n` at `x₀`, then
 `f x - taylorWithinEval f n univ x₀ x = o((x - x₀) ^ n)` as `x → x₀`. -/
-theorem isLittleO_sub_taylorWithinEval_of_contDiffAt {f : ℝ → ℝ} {n : ℕ} {x₀ : ℝ}
-    (hf : ContDiffAt ℝ n f x₀) :
+theorem isLittleO_sub_taylorWithinEval_of_contDiffAt {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {n : ℕ} {x₀ : ℝ} (hf : ContDiffAt ℝ n f x₀) :
     (fun x ↦ f x - taylorWithinEval f n univ x₀ x) =o[𝓝 x₀] fun x ↦ (x - x₀) ^ n := by
   obtain ⟨u, hu, hfu⟩ := hf.contDiffOn le_rfl (by simp)
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hu
