@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Algebra.Order.Ring.Unbundled.Basic
+import Mathlib.Tactic.ByContra
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Linarith
@@ -28,11 +30,19 @@ reads `(1 + a) ^ n ≤ 1 + (2 ^ n - 1) a`; over the reals the right side is the 
 `a ↦ (1 + a) ^ n` over `[0, 1]`, where that function is convex. This is the upper counterpart of
 Bernoulli's inequality `1 + n a ≤ (1 + a) ^ n`.
 
+In a linearly ordered semiring with `IsStrictOrderedRing` and `ExistsAddOfLE`, the two sums
+in the binary rearrangement inequality are equal exactly when one pair of factors agrees.
+This criterion gives the equality cases of weighted Chebyshev inequalities.
+
 In a linearly ordered semiring, clipping two nonnegative elements `x`, `y` at `1` preserves a
 lower bound `1 ≤ a x + y` when `a = 0` or `1 ≤ a`. This caps a dual certificate of a covering
 linear programme at `1` without losing feasibility.
 
 ## Main results
+
+* `TauCeti.mul_add_mul_eq_mul_add_mul_iff`: in a linearly ordered semiring with
+  `IsStrictOrderedRing` and `ExistsAddOfLE`, the binary rearrangement sums are equal if and
+  only if one pair of factors agrees.
 
 * `TauCeti.neg_lt_of_neg_lt_mul`: `-c < a` from `-c < a * p` for `0 ≤ c` and `1 ≤ p`.
 * `TauCeti.one_add_pow_mul_one_add_pow_le`: `(1 + s) ^ i (1 + t) ^ j ≤ (1 + s + t) ^ M` for
@@ -68,6 +78,22 @@ theorem one_add_pow_mul_one_add_pow_le {α : Type*} [Semiring α] [PartialOrder 
     _ = (1 + s + t) ^ (i + j) := (pow_add _ _ _).symm
     _ ≤ (1 + s + t) ^ M :=
         pow_le_pow_right₀ ((le_add_of_nonneg_right ht).trans' (le_add_of_nonneg_right hs)) h
+
+/-- In a linearly ordered semiring with `IsStrictOrderedRing` and `ExistsAddOfLE`, the binary
+rearrangement sums `a * d + b * c` and `a * c + b * d` are equal if and only if `a = b` or
+`c = d`. -/
+@[simp] theorem mul_add_mul_eq_mul_add_mul_iff {R : Type*} [Semiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [ExistsAddOfLE R] {a b c d : R} :
+    a * d + b * c = a * c + b * d ↔ a = b ∨ c = d := by
+  constructor
+  · intro heq
+    by_contra! h
+    rcases lt_or_gt_of_ne h.1 with hab | hab <;> rcases lt_or_gt_of_ne h.2 with hcd | hcd
+    · exact (mul_add_mul_lt_mul_add_mul hab hcd).ne heq
+    · exact (mul_add_mul_lt_mul_add_mul hab hcd).ne heq.symm
+    · exact (mul_add_mul_lt_mul_add_mul hab hcd).ne (by simpa only [add_comm] using heq.symm)
+    · exact (mul_add_mul_lt_mul_add_mul hab hcd).ne (by simpa only [add_comm] using heq)
+  · rintro (rfl | rfl) <;> simp [add_comm]
 
 /-- An upper bound of Bernoulli type: `(1 + a) ^ n + a ≤ 1 + 2 ^ n * a` for `0 ≤ a ≤ 1`, with
 equality at `a = 0` and at `a = 1`. Where subtraction is available this reads
