@@ -32,7 +32,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F
 /-- If `∂bar f = (z - a) • η` near `a`, there is a quotient `g` of `f - f a` by `z - a`
 such that `∂bar g = η` near `a`. The quotient is `C^n` at `a` if the source `η` is `C^n`
 on an open neighbourhood of `a`, with `n ≥ 1`. -/
-theorem exists_contDiffAt_division_of_conjWirtingerDeriv_apply_one_eq_smul
+private theorem exists_contDiffAt_sub_smul_and_conjWirtingerDeriv_apply_one_eventually_eq
     {n : ℕ∞} (hn : 1 ≤ n) {U : Set ℂ} (hU : IsOpen U) {f η : ℂ → F} {a : ℂ} (ha : a ∈ U)
     (hf : DifferentiableOn ℝ f U) (hη : ContDiffOn ℝ n η U)
     (heq : ∀ᶠ z in 𝓝 a, conjWirtingerDeriv f z 1 = (z - a) • η z) :
@@ -45,15 +45,19 @@ theorem exists_contDiffAt_division_of_conjWirtingerDeriv_apply_one_eq_smul
   have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
   have hu' (z : ℂ) : DifferentiableAt ℝ u z := hu.differentiable (by exact_mod_cast hn0) z
   have hr : AnalyticAt ℂ r a := by
-    apply Complex.analyticAt_iff_eventually_differentiableAt.2
-    filter_upwards [hU.mem_nhds ha, heq, hdu] with z hz hdz huz
-    have hfz := (hf z hz).differentiableAt (hU.mem_nhds hz)
-    have hcz := (hc z).restrictScalars ℝ
-    apply (differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero
-      (hfz.sub (hcz.fun_smul (hu' z)))).2
-    rw [conjWirtingerDeriv_sub hfz (hcz.fun_smul (hu' z)), sub_apply,
-      conjWirtingerDeriv_smul_apply hcz (hu' z), (hc z).conjWirtingerDeriv_eq_zero,
-      zero_apply, zero_smul, add_zero, huz, hdz, sub_self]
+    have hUev : ∀ᶠ z in 𝓝 a, z ∈ U := hU.mem_nhds ha
+    obtain ⟨δ, hδ, hV⟩ := Metric.eventually_nhds_iff_ball.1 (hUev.and (heq.and hdu))
+    have hcu : Differentiable ℝ (fun z ↦ c z • u z) :=
+      fun z ↦ ((hc z).restrictScalars ℝ).fun_smul (hu' z)
+    have hrV : DifferentiableOn ℂ r (Metric.ball a δ) := by
+      apply differentiableOn_sub_of_conjWirtingerDeriv_eq Metric.isOpen_ball
+        (hf.mono fun z hz ↦ (hV z hz).1) hcu.differentiableOn
+      intro z hz
+      obtain ⟨-, hfz, huz⟩ := hV z hz
+      rw [conjWirtingerDeriv_smul_apply ((hc z).restrictScalars ℝ) (hu' z),
+        (hc z).conjWirtingerDeriv_eq_zero]
+      simp [c, hfz, huz]
+    exact hrV.analyticAt (Metric.ball_mem_nhds _ hδ)
   have hq : AnalyticAt ℂ (dslope r a) a := hr.dslope a
   refine ⟨dslope r a + u, (hq.contDiffAt.restrict_scalars (𝕜 := ℝ)).add hu.contDiffAt, ?_⟩
   filter_upwards [hq.eventually_analyticAt, hdu] with z hz huz
@@ -63,20 +67,20 @@ theorem exists_contDiffAt_division_of_conjWirtingerDeriv_apply_one_eq_smul
     simp only [r, Pi.sub_apply, c]
     abel
   · have hz' := hz.differentiableAt
-    rw [conjWirtingerDeriv_add (hz'.restrictScalars ℝ) (hu' z), add_apply,
-      hz'.conjWirtingerDeriv_eq_zero, zero_apply, zero_add, huz]
-
+    rw [conjWirtingerDeriv_add (hz'.restrictScalars ℝ) (hu' z), hz'.conjWirtingerDeriv_eq_zero]
+    simp [huz]
 
 /-- The canonical divided difference `dslope f a` is the `C^n` quotient, including at `a`,
 and satisfies the divided conjugate Wirtinger equation near `a`. -/
-theorem contDiffAt_dslope_and_conjWirtingerDeriv_apply_one_eq_of_smul
+theorem
+    contDiffAt_dslope_and_eventually_conjWirtingerDeriv_eq_of_conjWirtingerDeriv_apply_one_eq_smul
     {n : ℕ∞} (hn : 1 ≤ n) {U : Set ℂ} (hU : IsOpen U) {f η : ℂ → F} {a : ℂ} (ha : a ∈ U)
     (hf : DifferentiableOn ℝ f U) (hη : ContDiffOn ℝ n η U)
     (heq : ∀ᶠ z in 𝓝 a, conjWirtingerDeriv f z 1 = (z - a) • η z) :
     ContDiffAt ℝ n (dslope f a) a ∧
       ∀ᶠ z in 𝓝 a, conjWirtingerDeriv (dslope f a) z 1 = η z := by
   obtain ⟨g, hg, hq⟩ :=
-    exists_contDiffAt_division_of_conjWirtingerDeriv_apply_one_eq_smul hn hU ha hf hη heq
+    exists_contDiffAt_sub_smul_and_conjWirtingerDeriv_apply_one_eventually_eq hn hU ha hf hη heq
   have hfa : DifferentiableAt ℂ f a := by
     refine (differentiableAt_iff_conjWirtingerDeriv_apply_one_eq_zero
       ((hf a ha).differentiableAt (hU.mem_nhds ha))).2 ?_
@@ -91,14 +95,9 @@ theorem contDiffAt_dslope_and_conjWirtingerDeriv_apply_one_eq_of_smul
     tendsto_nhds_unique_of_eventuallyEq
       ((continuousAt_dslope_same.2 hfa).mono_left nhdsWithin_le_nhds)
       (hg.continuousAt.mono_left nhdsWithin_le_nhds) hpunct
-  have hfull : dslope f a =ᶠ[𝓝 a] g := by
-    filter_upwards [hq] with z hz
-    rcases eq_or_ne z a with rfl | hza
-    · exact hcenter
-    · exact hcancel hza hz.1
+  have hfull := eventuallyEq_nhds_of_eventuallyEq_nhdsNE hpunct hcenter
   refine ⟨hg.congr_of_eventuallyEq hfull, ?_⟩
-  filter_upwards [hfull.eventually_nhds, hq] with z hz he
-  have hzg : dslope f a =ᶠ[𝓝 z] g := hz
-  rw [hzg.conjWirtingerDeriv_eq, he.2]
+  filter_upwards [hfull.eventuallyEq_nhds, hq] with z hz he
+  rw [hz.conjWirtingerDeriv_eq, he.2]
 
 end TauCeti
