@@ -23,9 +23,6 @@ its prime-primary components.
 * `IsAddTorsion.primaryComponent_isInternal`: a torsion abelian group is the internal direct sum
   of its primary components indexed by the natural primes.
 
-## References
-
-* L. Fuchs, *Abelian Groups* (2015), Chapter 4, Theorem 3.1, pp. 140–141.
 -/
 
 public section

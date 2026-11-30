@@ -44,8 +44,8 @@ quotient. Callers supply that structure, the `ZMod p` structures and all bases.
   groups for nonzero `p`, given a `ZMod p` basis of their `p`-torsion.
 * `IsAddTorsion.exists_addEquiv_pruferSum`: classification of divisible torsion groups.
 * `Module.Basis.exists_addEquiv_rat_pruferSum`: classification of divisible abelian groups.
-* `AddEquiv.lift_rank_quotient_torsion_eq_rat_pruferSum` and
-  `AddEquiv.lift_rank_torsionBy_eq_rat_pruferSum`: recover multiplicities from any decomposition.
+* `AddEquiv.lift_rank_quotient_torsion_eq_lift_mk` and
+  `AddEquiv.lift_rank_torsionBy_eq_lift_mk`: recover multiplicities from any decomposition.
 
 ## References
 
@@ -274,7 +274,7 @@ private theorem isAddTorsion_pruferSum {ι : Nat.Primes → Type w} :
 
 /-- In any Prüfer decomposition, the number of rational copies is the dimension of the
 torsion-free quotient. -/
-theorem _root_.AddEquiv.lift_rank_quotient_torsion_eq_rat_pruferSum
+theorem _root_.AddEquiv.lift_rank_quotient_torsion_eq_lift_mk
     {A : Type u} {ι₀ : Type v} {ι : Nat.Primes → Type w} [AddCommGroup A]
     [Module ℚ (A ⧸ AddCommGroup.torsion A)]
     (e : A ≃+ (ι₀ →₀ ℚ) × (⨁ p : Nat.Primes, (ι p →₀ ratCirclePrimaryComponent p))) :
@@ -353,7 +353,7 @@ private noncomputable def pruferSumTorsionByAddEquiv (ι₀ : Type v)
 
 /-- In any Prüfer decomposition, the number of copies at `p` is the dimension of the
 `p`-torsion of the original group. -/
-theorem _root_.AddEquiv.lift_rank_torsionBy_eq_rat_pruferSum
+theorem _root_.AddEquiv.lift_rank_torsionBy_eq_lift_mk
     {A : Type u} {ι₀ : Type v} {ι : Nat.Primes → Type w} [AddCommGroup A]
     (e : A ≃+ (ι₀ →₀ ℚ) × (⨁ q : Nat.Primes, (ι q →₀ ratCirclePrimaryComponent q)))
     (p : Nat.Primes) [Module (ZMod p) A[(p : ℤ)]] :

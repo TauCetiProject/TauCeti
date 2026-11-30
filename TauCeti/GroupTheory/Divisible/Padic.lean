@@ -23,8 +23,8 @@ multiplicities as the corresponding module ranks.
 * `Module.Basis.exists_addEquiv_rat_padicQuotientSum`: classification of divisible groups.
 * `Module.Basis.exists_addEquiv_maxDivisible_rat_padicQuotientSum`: classification of the maximal
   divisible subgroup, with summands labelled by the caller's basis index types.
-* `AddEquiv.lift_rank_quotient_torsion_eq_rat_padicQuotientSum` and
-  `AddEquiv.lift_rank_torsionBy_eq_rat_padicQuotientSum`: recover the rational and
+* `AddEquiv.lift_rank_quotient_torsion_eq_lift_mk_of_padicQuotient` and
+  `AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_padicQuotient`: recover the rational and
   p-primary multiplicities from any p-adic quotient decomposition.
 -/
 
@@ -116,26 +116,26 @@ universe u v w
 
 /-- In any p-adic quotient decomposition, the number of rational copies is the dimension of
 the torsion-free quotient. -/
-theorem _root_.AddEquiv.lift_rank_quotient_torsion_eq_rat_padicQuotientSum
+theorem _root_.AddEquiv.lift_rank_quotient_torsion_eq_lift_mk_of_padicQuotient
     {A : Type u} {ι₀ : Type v} {ι : Nat.Primes → Type w} [AddCommGroup A]
     [Module ℚ (A ⧸ AddCommGroup.torsion A)]
     (e : A ≃+ (ι₀ →₀ ℚ) ×
       (⨁ p : Nat.Primes, (ι p →₀ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])))) :
     Cardinal.lift.{v} (Module.rank ℚ (A ⧸ AddCommGroup.torsion A)) =
       Cardinal.lift.{u} (Cardinal.mk ι₀) :=
-  AddEquiv.lift_rank_quotient_torsion_eq_rat_pruferSum
+  AddEquiv.lift_rank_quotient_torsion_eq_lift_mk
     (e.trans (AddEquiv.prodCongr (AddEquiv.refl _) pruferSumEquivPadicQuotientSum.symm))
 
 /-- In any p-adic quotient decomposition, the number of copies at `p` is the dimension of the
 `p`-torsion of the original group. -/
-theorem _root_.AddEquiv.lift_rank_torsionBy_eq_rat_padicQuotientSum
+theorem _root_.AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_padicQuotient
     {A : Type u} {ι₀ : Type v} {ι : Nat.Primes → Type w} [AddCommGroup A]
     (e : A ≃+ (ι₀ →₀ ℚ) ×
       (⨁ q : Nat.Primes, (ι q →₀ ℚ_[q] ⧸ (1 : Submodule ℤ_[q] ℚ_[q]))))
     (p : Nat.Primes) [Module (ZMod p) A[(p : ℤ)]] :
     Cardinal.lift.{w} (Module.rank (ZMod p) A[(p : ℤ)]) =
       Cardinal.lift.{u} (Cardinal.mk (ι p)) :=
-  AddEquiv.lift_rank_torsionBy_eq_rat_pruferSum
+  AddEquiv.lift_rank_torsionBy_eq_lift_mk
     (e.trans (AddEquiv.prodCongr (AddEquiv.refl _) pruferSumEquivPadicQuotientSum.symm)) p
 
 end TauCeti

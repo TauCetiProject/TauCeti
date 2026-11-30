@@ -53,8 +53,7 @@ theorem isDivisible_primaryComponent_of_surjective_prime_nsmul {A : Type*} [AddC
       ∃ y ∈ primaryComponent A p, q • y = x := by
     obtain ⟨k, hk⟩ := mem_primaryComponent.mp hx
     by_cases hqp : q ∣ p
-    · obtain ⟨y, hy⟩ := h q hq hqp x
-      change q • y = x at hy
+    · obtain ⟨y, hy⟩ : ∃ y : A, q • y = x := h q hq hqp x
       obtain ⟨a, ha⟩ := hqp
       refine ⟨y, mem_primaryComponent.mpr ⟨k + 1, ?_⟩, hy⟩
       have hcoeff : p ^ (k + 1) = a * (p ^ k * q) := by
