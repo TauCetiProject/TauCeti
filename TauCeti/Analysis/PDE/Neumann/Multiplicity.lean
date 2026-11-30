@@ -90,8 +90,7 @@ theorem finrank_ker_mixedOperator_laplacian_empty
     finrank ℝ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu) (Omega := Omega)
         (1 : Matrix ι ι ℝ)) ∅).ker =
       Nat.card (ConnectedComponents (Omega : Set (EuclideanSpace ℝ ι))) := by
-  rw [ker_mixedOperator_laplacian_empty htop, ← W1p.finrank_ker_gradientL (mu := mu) (p := 2)]
-  exact (Submodule.equivMapOfInjective _ W1p.valueL_injective _).finrank_eq.symm
+  rw [ker_mixedOperator_laplacian_empty htop, W1p.finrank_map_valueL_ker_gradientL]
 
 /-- **The Neumann eigenvalue `0` is simple on a connected domain.** Let `Ω` be a nonempty
 preconnected open set of finite measure on which `H¹_∅(Ω) = H¹(Ω)`, as on a bounded connected

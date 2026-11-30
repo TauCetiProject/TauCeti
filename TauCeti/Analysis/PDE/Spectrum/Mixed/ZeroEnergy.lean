@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Spectrum.Mixed.MinMax
 public import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
+import TauCeti.Analysis.PDE.Neumann.Multiplicity
 
 /-!
 # Zero mixed eigenvalues of the Laplacian
@@ -22,16 +23,19 @@ values of dimension at least `k + 1`, that space is admissible with the constant
 nonempty bounded `Ω` with `Γ = ∅` the constants are such functions, so `λ₀(∅) = 0`
 (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`). When the zero-gradient functions of
 `H¹_Γ(Ω)` have values spanning at least two dimensions, `λ₀(Γ) = λ₁(Γ) = 0`, as on
-`(0, 1) ∪ (2, 3)` with `Γ = ∅` (`Examples/Analysis/PDE/Neumann/TwoIntervals.lean`). No Rellich
-property is used; only `λ₀(∅) = 0` needs `Ω` to be bounded and nonempty.
+`(0, 1) ∪ (2, 3)` with `Γ = ∅` (`Examples/Analysis/PDE/Neumann/TwoIntervals.lean`). These
+vanishing results use no Rellich property; among them only `λ₀(∅) = 0` needs `Ω` to be bounded and
+nonempty.
 
 Conversely, under the Rellich property, on a nonempty open set of finite measure with finitely
 many connected components and for every `Γ` missing `Ω`, `λₖ(Γ) > 0` as soon as `k` is at least
 the number `N` of components (`TauCeti.PDE.mixedEigenvalue_laplacian_pos_of_card_le`): the
 min–max value `λₖ` is attained, and a subspace of zero energy consists of functions with vanishing
-gradient, whose values span at most `N` dimensions (`TauCeti.W1p.finrank_ker_gradientL`). When
+gradient, whose values span `N` dimensions (`TauCeti.W1p.finrank_map_valueL_ker_gradientL`). On a
+preconnected `Ω` this gives `λ₁(Γ) > 0` (`TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`). When
 `H¹_∅(Ω) = H¹(Ω)`, as on a bounded Lipschitz domain, the functions with vanishing gradient are
-admissible for `Γ = ∅`, so `λₖ(∅) = 0` exactly for `k < N`
+admissible for `Γ = ∅`, and their values form the kernel of the Neumann Laplacian
+(`TauCeti.PDE.finrank_ker_mixedOperator_laplacian_empty`), so `λₖ(∅) = 0` exactly for `k < N`
 (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_eq_zero_iff`): the eigenvalue `0` of the Neumann
 Laplacian occurs `N` times in the min–max sequence.
 
@@ -43,6 +47,7 @@ Laplacian occurs `N` times in the min–max sequence.
 * `TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`: `λ₀(∅) = 0` on a nonempty bounded `Ω`.
 * `TauCeti.PDE.mixedEigenvalue_laplacian_pos_of_card_le`: under the Rellich property, `λₖ(Γ) > 0`
   when `k` is at least the number of connected components of `Ω`.
+* `TauCeti.PDE.mixedEigenvalue_laplacian_one_pos`: `λ₁(Γ) > 0` on a preconnected domain.
 * `TauCeti.PDE.mixedEigenvalue_laplacian_empty_eq_zero_iff`: under the Rellich property and
   `H¹_∅(Ω) = H¹(Ω)`, `λₖ(∅) = 0` if and only if `k` is less than the number of components.
 -/
@@ -111,26 +116,36 @@ theorem mixedEigenvalue_laplacian_pos_of_card_le [Nonempty ι]
   refine (mixedEigenvalue_laplacian_nonneg k).lt_of_ne' fun h ↦ ?_
   obtain ⟨W, hW, hC⟩ := (isLeast_mixedEigenvalue _ isCoercive_mixedForm_laplacian_one hΓ
     (fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _) hK hOmega k).1
-  let G : W1p mu Omega 2 →L[ℝ] Lp (EuclideanSpace ℝ ι) 2
-      (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) := W1p.gradientL
-  -- The kernel of the gradient is finite-dimensional: it is the space of functions on the
-  -- components.
-  have : Module.Finite ℝ (LinearMap.ker G.toLinearMap) :=
-    Module.Finite.equiv (W1p.componentFunEquivKerGradientL (mu := mu) (p := 2))
   -- A subspace on which `∫_Ω |∇v|² ≤ 0` consists of functions with vanishing gradient.
   have hle : W.map (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2)
-      (Γ := Γ)).toLinearMap ≤ (LinearMap.ker G.toLinearMap).map
+      (Γ := Γ)).toLinearMap ≤ (LinearMap.ker
+        (W1p.gradientL : W1p mu Omega 2 →L[ℝ] _).toLinearMap).map
         (W1p.valueL : W1p mu Omega 2 →L[ℝ] _).toLinearMap := by
     rintro _ ⟨v, hv, rfl⟩
     have hv' := hC v hv
     rw [h, zero_mul, energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq] at hv'
     have hg : W1p.gradient (v : W1p mu Omega 2) = 0 :=
       norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm hv' (sq_nonneg _)))
-    exact ⟨v, by simpa [G, W1p.gradientL_apply] using hg, by simp⟩
+    exact ⟨v, by simpa [W1p.gradientL_apply] using hg, by simp⟩
   have hrank := (Submodule.finrank_mono hle).trans_eq
-    ((Submodule.equivMapOfInjective _ W1p.valueL_injective _).finrank_eq.symm.trans
-      (W1p.finrank_ker_gradientL (mu := mu) (p := 2)))
+    (W1p.finrank_map_valueL_ker_gradientL (mu := mu) (p := 2))
   omega
+
+/-- **On a connected domain the second mixed eigenvalue of `-Δ` is positive.** On a nonempty
+preconnected open set of finite measure with the Rellich property, for every `Γ` missing `Ω`,
+`λ₁(Γ) > 0`. In particular, for `Γ = ∅` on a bounded `Ω`,
+`λ₀(∅) = 0 < λ₁(∅)` (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`), so `0` occurs once in
+the min–max sequence. -/
+theorem mixedEigenvalue_laplacian_one_pos [Nonempty ι]
+    [IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι)))] (hΓ : Disjoint Γ Omega)
+    (hK : IsCompactOperator (W1p.valueL (mu := mu) (Omega := Omega) (p := 2)))
+    (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
+    (hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty) :
+    0 < mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 1 := by
+  have : PreconnectedSpace (Omega : Set (EuclideanSpace ℝ ι)) := Subtype.preconnectedSpace hconn
+  have : Nonempty (Omega : Set (EuclideanSpace ℝ ι)) := hOmega.to_subtype
+  exact mixedEigenvalue_laplacian_pos_of_card_le hΓ hK hOmega
+    (Nat.card_eq_one_iff_unique.2 ⟨inferInstance, inferInstance⟩).le
 
 /-- **The multiplicity of the Neumann eigenvalue `0` in the min–max sequence.** On a nonempty open
 set of finite measure with finitely many connected components, the Rellich property and
@@ -146,29 +161,22 @@ theorem mixedEigenvalue_laplacian_empty_eq_zero_iff [Nonempty ι]
       k < Nat.card (ConnectedComponents (Omega : Set (EuclideanSpace ℝ ι))) := by
   refine ⟨fun h ↦ not_le.1 fun hk ↦ (mixedEigenvalue_laplacian_pos_of_card_le
     (Set.empty_disjoint _) hK hOmega hk).ne' h, fun hk ↦ ?_⟩
-  let G : W1p mu Omega 2 →L[ℝ] Lp (EuclideanSpace ℝ ι) 2
-      (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) := W1p.gradientL
-  -- The functions with vanishing gradient, as a subspace of `H¹_∅(Ω) = H¹(Ω)`.
+  -- The functions with vanishing gradient, as a subspace of `H¹_∅(Ω)`.
   let W : Submodule ℝ (W1pVanishingOn mu Omega 2 ∅) :=
-    (LinearMap.ker G.toLinearMap).comap (W1pVanishingOn mu Omega 2 ∅).subtype
+    (LinearMap.ker (W1p.gradientL : W1p mu Omega 2 →L[ℝ] _).toLinearMap).comap
+      (W1pVanishingOn mu Omega 2 ∅).subtype
   refine mixedEigenvalue_laplacian_eq_zero_of_le_finrank W
-    (fun v hv ↦ by simpa [W, G, W1p.gradientL_apply] using hv) ?_
+    (fun v hv ↦ by simpa [W, W1p.gradientL_apply] using hv) ?_
+  -- Their values form the kernel of the Neumann Laplacian, of dimension the number of components.
   have hmap : W.map (W1pVanishingOn.valueL (mu := mu) (Omega := Omega) (p := 2)
-      (Γ := ∅)).toLinearMap = (LinearMap.ker G.toLinearMap).map
-        (W1p.valueL : W1p mu Omega 2 →L[ℝ] _).toLinearMap := by
+      (Γ := ∅)).toLinearMap = (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
+        (Omega := Omega) (1 : Matrix ι ι ℝ)) ∅).ker := by
     ext f
-    simp only [W, Submodule.mem_map, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
-      W1pVanishingOn.valueL_apply, W1p.valueL_apply]
-    constructor
-    · rintro ⟨v, hv, rfl⟩
-      exact ⟨v, hv, rfl⟩
-    · rintro ⟨u, hu, rfl⟩
-      have hmem : u ∈ w1pVanishingOnSubmodule mu Omega 2 ∅ := by
-        rw [htop]
-        exact ClosedSubmodule.mem_top
-      exact ⟨⟨u, hmem⟩, hu, rfl⟩
-  rw [hmap, ← (Submodule.equivMapOfInjective _ W1p.valueL_injective _).finrank_eq,
-    W1p.finrank_ker_gradientL (mu := mu) (p := 2)]
+    simp only [W, mem_ker_mixedOperator_laplacian_iff (Set.empty_disjoint _), Submodule.mem_map,
+      Submodule.mem_comap, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+      W1pVanishingOn.valueL_apply, W1p.gradientL_apply, Submodule.subtype_apply]
+    exact ⟨fun ⟨v, hv, hf⟩ ↦ ⟨v, hf, hv⟩, fun ⟨v, hf, hv⟩ ↦ ⟨v, hv, hf⟩⟩
+  rw [hmap, finrank_ker_mixedOperator_laplacian_empty htop]
   omega
 
 end PDE
