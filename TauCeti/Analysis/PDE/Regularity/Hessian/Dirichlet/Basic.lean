@@ -29,12 +29,14 @@ Let `Ω ⊆ ℝ × E` be a bounded open set with `C²` boundary and let
 be a non-divergence-form operator whose principal coefficients `A` are continuous up to the boundary
 and elliptic there, with `b` and `c` bounded and measurable. This file turns the boundary
 Calderón–Zygmund estimate `‖D²u‖ ≤ C (‖L u‖ + ‖∇u‖ + ‖u‖)`
-(`TauCeti.exists_norm_iteratedGradient_le_of_continuousWithinAt_of_contDiff_graph`) into the
-a priori estimates of the Dirichlet problem `L u = f` in `Ω`, `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`,
-`1 < p < ∞`. Norms are those of `W^{2,p}(Ω)` and `Lᵖ(Ω)`.
+(`TauCeti.exists_norm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph`)
+into the a priori estimates of the Dirichlet problem `L u = f` in `Ω`,
+`u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, `1 < p < ∞`. Norms are those of `W^{2,p}(Ω)` and `Lᵖ(Ω)`.
 
 * **Gilbarg–Trudinger, Theorem 9.14.** `‖u‖_{W^{2,p}} ≤ C (‖L u‖ + ‖u‖_{Lᵖ})`
-  (`TauCeti.exists_norm_le_of_continuousWithinAt_of_contDiff_graph`). The lower-order terms are
+  (`TauCeti.exists_norm_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph`). Like the
+  boundary estimate, this holds on a bounded open set with `C^{1,1}` boundary, whose height
+  functions are differentiable with locally Lipschitz derivative. The lower-order terms are
   absorbed by Ehrling's inequality, which holds since `Ω` is a bounded Lipschitz domain
   (`TauCeti.exists_isLipschitzDomainWith_of_isBounded_of_contDiff`).
 * **Uniqueness.** For `b = 0`, `c ≤ 0` and `p ≥ n = dim (ℝ × E)`, a solution of `L u = 0` in
@@ -103,17 +105,20 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **The global estimate for the Dirichlet problem** (Gilbarg–Trudinger, Theorem 9.14). Let
-`1 < p < ∞` and let `Ω ⊆ ℝ × E` be a bounded open set with `C²` boundary. Let `A` be continuous
+`1 < p < ∞` and let `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary: near each boundary
+point, in rigid coordinates, `Ω` lies above the graph of a differentiable function with locally
+Lipschitz derivative. Let `A` be continuous
 within `Ω` and elliptic at every point of `closure Ω`, and let `b`, `c` be measurable and
 bounded. Then there is `C` such that every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solving
 `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere satisfies
 `‖u‖_{W^{2,p}(Ω)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`. -/
-theorem exists_norm_le_of_continuousWithinAt_of_contDiff_graph (hp : 1 < p) (hp_top : p ≠ ⊤)
-    {Omega : Opens (WithLp 2 (ℝ × E))}
+theorem exists_norm_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph (hp : 1 < p)
+    (hp_top : p ≠ ⊤) {Omega : Opens (WithLp 2 (ℝ × E))}
     (hΩ : Bornology.IsBounded (Omega : Set (WithLp 2 (ℝ × E))))
     (hbdry : ∀ x ∈ frontier (Omega : Set (WithLp 2 (ℝ × E))),
       ∃ (e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
-        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ ContDiff ℝ 2 φ ∧
+        e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧
+          LocallyLipschitz (fderiv ℝ φ) ∧
           ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Omega ↔ φ z.snd < z.fst))
     {A : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E)}
     (hcont : ∀ x ∈ closure (Omega : Set (WithLp 2 (ℝ × E))), ContinuousWithinAt A Omega x)
@@ -135,9 +140,14 @@ theorem exists_norm_le_of_continuousWithinAt_of_contDiff_graph (hp : 1 < p) (hp_
   have hA : AEStronglyMeasurable A (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
     ContinuousOn.aestronglyMeasurable (fun x hx => hcont x (subset_closure hx))
       Omega.isOpen.measurableSet
-  obtain ⟨C₀, hC₀⟩ := exists_norm_iteratedGradient_le_of_continuousWithinAt_of_contDiff_graph hp
-    hp_top hΩ hbdry hA hcont hell hb hbβ hc hcγ
-  obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_of_isBounded_of_contDiff one_le_two hΩ hbdry
+  obtain ⟨C₀, hC₀⟩ :=
+    exists_norm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph hp
+      hp_top hΩ hbdry hA hcont hell hb hbβ hc hcγ
+  -- A height function with continuous derivative makes `Ω` a Lipschitz domain.
+  obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_of_isBounded_of_contDiff le_rfl hΩ fun x hx => by
+    obtain ⟨e, φ, h₀, r₀, hex, hh₀, hr₀, hφ0, hφ, hDφ, hgraph⟩ := hbdry x hx
+    exact ⟨e, φ, h₀, r₀, hex, hh₀, hr₀, hφ0, contDiff_one_iff_fderiv.2 ⟨hφ, hDφ.continuous⟩,
+      hgraph⟩
   -- Ehrling's inequality `‖u‖_{W^{1,p}} ≤ ε ‖D²u‖ + C₁ ‖u‖_{Lᵖ}` with `2 C ε ≤ 1 / 2`.
   set C := max C₀ 0
   have hC : 0 ≤ C := le_max_right _ _
@@ -470,7 +480,11 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq (h
     filter_upwards [hTae' u, heq] with x h1 h2
     exact h1.trans h2
   -- Theorem 9.14, with a nonnegative constant `D`.
-  obtain ⟨D₀, hD₀⟩ := exists_norm_le_of_continuousWithinAt_of_contDiff_graph hp hp_top hΩ hbdry
+  obtain ⟨D₀, hD₀⟩ := exists_norm_le_of_continuousWithinAt_of_locallyLipschitz_fderiv_graph hp
+    hp_top hΩ (fun x hx => by
+      obtain ⟨e, φ, h₀, r₀, hex, hh₀, hr₀, hφ0, hφ, hgraph⟩ := hbdry x hx
+      exact ⟨e, φ, h₀, r₀, hex, hh₀, hr₀, hφ0, hφ.differentiable two_ne_zero,
+        (hφ.fderiv_right (m := 1) le_rfl).locallyLipschitz, hgraph⟩)
     hcont hell hb hbβ hc hcγ
   -- `T` is injective on zero boundary values by uniqueness, hence bounded below there.
   obtain ⟨κ, hκ, hκb⟩ := exists_pos_mul_norm_le_of_mem_w1p0Submodule hL hΩ T
