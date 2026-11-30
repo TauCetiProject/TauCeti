@@ -24,8 +24,6 @@ The proof: `B_{k+2}` is the image under `δ` of `H^{n-1}(q + 1 ≤ q + 1 + k)`, 
 receives a factorization of `δ` through the colimit, and the epimorphism transfers it to the
 terminal boundaries. No exactness of the colimits is used, and the canonical map need not be an
 isomorphism.
-
-See SpectralSequencesAndConvergence §4.3 of the Tau Ceti roadmap.
 -/
 
 public section
@@ -48,11 +46,34 @@ noncomputable def topArrows (q : ℤ) : ℕ ⥤ ComposableArrows EInt 1 where
   map_id _ := hom_ext₁ (Subsingleton.elim _ _) (Subsingleton.elim _ _)
   map_comp _ _ := hom_ext₁ (Subsingleton.elim _ _) (Subsingleton.elim _ _)
 
+/-- The `k`th arrow of `topArrows q` is `q + 1 ≤ q + 1 + k`. -/
+@[simp]
+theorem topArrows_obj (q : ℤ) (k : ℕ) :
+    (topArrows q).obj k =
+      mk₁ (homOfLE (WithBotTop.coe_le_coe.2 (by lia : q + 1 ≤ q + 1 + k))) := (rfl)
+
+/-- The transition maps of `topArrows q` are the identity at the source `q + 1`. -/
+@[simp]
+theorem topArrows_map (q : ℤ) {k k' : ℕ} (f : k ⟶ k') :
+    (topArrows q).map f = homMk₁ (F := (topArrows q).obj k) (G := (topArrows q).obj k') (𝟙 _)
+      (homOfLE (WithBotTop.coe_le_coe.2 (by have := leOfHom f; lia)))
+      (Subsingleton.elim _ _) := (rfl)
+
 /-- The sequential diagram `k ↦ H^{n-1}(q + 1 ≤ q + 1 + k)` at the native position `pq`, where
 `q = pq.2` and `n = pq.1 + pq.2`. -/
 @[expose]
 noncomputable def topDiagram (pq : ℤ × ℤ) : ℕ ⥤ C :=
   topArrows pq.2 ⋙ X.H (pq.1 + pq.2 - 1)
+
+/-- The `k`th term of the diagram is `H^{n-1}` of the `k`th arrow of `topArrows`. -/
+@[simp]
+theorem topDiagram_obj (pq : ℤ × ℤ) (k : ℕ) :
+    (X.topDiagram pq).obj k = (X.H (pq.1 + pq.2 - 1)).obj ((topArrows pq.2).obj k) := (rfl)
+
+/-- The transition maps of the diagram are `H^{n-1}` of those of `topArrows`. -/
+@[simp]
+theorem topDiagram_map (pq : ℤ × ℤ) {k k' : ℕ} (f : k ⟶ k') :
+    (X.topDiagram pq).map f = (X.H (pq.1 + pq.2 - 1)).map ((topArrows pq.2).map f) := (rfl)
 
 /-- The arrow `q + 1 ≤ ⊤` of `EInt`. -/
 noncomputable abbrev topArrow (q : ℤ) : ComposableArrows EInt 1 :=
@@ -74,10 +95,13 @@ noncomputable def topCocone (pq : ℤ × ℤ) : Cocone (X.topDiagram pq) :=
   Cocone.mk ((X.H (pq.1 + pq.2 - 1)).obj (topArrow pq.2))
     { app k := (X.H (pq.1 + pq.2 - 1)).map (topArrowsToTop pq.2 k)
       naturality {k k'} f := by
-        simp only [Functor.const_obj_obj, Functor.const_obj_map]
-        exact ((X.H (pq.1 + pq.2 - 1)).map_comp _ _).symm.trans
-          ((congrArg (X.H (pq.1 + pq.2 - 1)).map (topArrows_map_comp_topArrowsToTop pq.2 f)).trans
-            (Category.comp_id _).symm) }
+        dsimp only [topDiagram, Functor.comp_map, Functor.const_obj_map]
+        rw [← Functor.map_comp, topArrows_map_comp_topArrowsToTop]
+        exact (Category.comp_id _).symm }
+
+/-- The cone point is `H^{n-1}(q + 1 ≤ ⊤)`. -/
+theorem topCocone_pt (pq : ℤ × ℤ) :
+    (X.topCocone pq).pt = (X.H (pq.1 + pq.2 - 1)).obj (topArrow pq.2) := (rfl)
 
 /-- The leg of the cocone at `k`. -/
 theorem topCocone_ι_app (pq : ℤ × ℤ) (k : ℕ) :
@@ -90,13 +114,21 @@ noncomputable def boundaryMap (pq : ℤ × ℤ) (k : ℕ) :
       (homOfLE (WithBotTop.coe_le_coe.2 (by lia : pq.2 + 1 ≤ pq.2 + 1 + k)))
       (pq.1 + pq.2 - 1) (pq.1 + pq.2) ≫ (X.terminalMiddleIso pq).inv
 
+/-- The boundary map is `δ` followed by the identification with the `E_2` page. -/
+theorem boundaryMap_eq (pq : ℤ × ℤ) (k : ℕ) :
+    X.boundaryMap pq k = X.δ (homOfLE (coe_le_coe_add_one pq.2))
+      (homOfLE (WithBotTop.coe_le_coe.2 (by lia : pq.2 + 1 ≤ pq.2 + 1 + k)))
+      (pq.1 + pq.2 - 1) (pq.1 + pq.2) ≫ (X.terminalMiddleIso pq).inv := (rfl)
+
 /-- The boundaries `B_{k+2}(p, q)` are the image of the boundary map. -/
 theorem boundariesSubobject_eq_imageSubobject_boundaryMap (pq : ℤ × ℤ) (k : ℕ) :
     (X.spectralSequence E₂).boundariesSubobject pq ((k : ℤ) + 2) (by lia) =
       imageSubobject (X.boundaryMap pq k) := by
-  rw [X.boundariesSubobject_spectralSequence_eq_imageSubobject_δ E₂ pq _ _ _ _
-    ((pq.2 + 1 + k : ℤ) : EInt) rfl rfl (congrArg _ (by lia)) _ rfl, boundaryMap,
-    terminalMiddleIso_eq]
+  rw [X.boundariesSubobject_spectralSequence_eq_imageSubobject_δ E₂ pq _ _ (pq.2 : EInt)
+    ((pq.2 + 1 : ℤ) : EInt) ((pq.2 + 1 + k : ℤ) : EInt) rfl rfl (congrArg _ (by lia))
+    (pq.1 + pq.2) rfl, boundaryMap_eq, terminalMiddleIso_eq]
+  -- The two images differ only in the implicit source object, `(X.topDiagram pq).obj k`
+  -- against `(X.H _).obj (mk₁ _)`, which agree by `topDiagram_obj` and `topArrows_obj`.
   rfl
 
 /-- The terminal boundary map restricts to the boundary maps, by naturality of `δ`. -/
@@ -108,7 +140,7 @@ theorem topCocone_ι_app_comp_terminalShortComplex_f (pq : ℤ × ℤ) (k : ℕ)
     (homOfLE (coe_le_coe_add_one pq.2)) (homOfLE le_top) (𝟙 _) (topArrowsToTop pq.2 k)
     (pq.1 + pq.2 - 1) (pq.1 + pq.2) (Subsingleton.elim _ _) (by lia)
   rw [Functor.map_id, Category.comp_id] at hnat
-  rw [topCocone_ι_app, terminalShortComplex_f, boundaryMap]
+  rw [topCocone_ι_app, terminalShortComplex_f, boundaryMap_eq]
   exact (reassoc_of% hnat) _
 
 /-- **Continuity at `⊤`.** If the canonical map from the colimit of
@@ -156,6 +188,6 @@ theorem infiniteBoundaries_eq_terminalBoundaries (pq : ℤ × ℤ) [HasColimit (
     [Epi (colimit.desc (X.topDiagram pq) (X.topCocone pq))]
     [(X.spectralSequence E₂).HasInfiniteBoundariesAt pq] :
     (X.spectralSequence E₂).infiniteBoundaries pq = X.terminalBoundaries pq :=
-  ((X.spectralSequence E₂).isLUB_infiniteBoundaries pq).unique (X.isLUB_terminalBoundaries pq)
+  (X.spectralSequence E₂).infiniteBoundaries_eq_of_isLUB pq (X.isLUB_terminalBoundaries pq)
 
 end CategoryTheory.Abelian.SpectralObject
