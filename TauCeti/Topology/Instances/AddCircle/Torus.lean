@@ -8,9 +8,11 @@ module
 public import Mathlib.Topology.Instances.AddCircle.Defs
 public import Mathlib.Topology.Path
 public import TauCeti.Topology.Algebra.Module.Matrix
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Algebra.AddCircle
+import TauCeti.Algebra.Ring.Commute
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -36,8 +38,11 @@ intertwines `Matrix.smulVecHom A` with multiplication of vectors by `A`
 (`Matrix.smulVecHom_coe_pi`), so `[t]` lies in the kernel of `Matrix.smulVecHom A` exactly when
 `A t` has its coordinates in `pℤ` (`Matrix.coe_mem_ker_smulVecHom_iff`). The kernel is stated for
 the coercion of `Matrix.smulVecHom A` to an additive monoid homomorphism, the simp-normal form of
-`(Matrix.smulVecHom A).toAddMonoidHom`. Over a topological field `K` of characteristic zero, such
-as `ℝ`, and for `p ≠ 0`, the kernel of a square integer matrix `A` acting on the torus
+`(Matrix.smulVecHom A).toAddMonoidHom`. For a square matrix `A`, the points of period `n` of the
+map induced by `A` form the kernel of the map induced by `1 - Aⁿ`; the map induced by `A`
+preserves them (`Matrix.smulVecHom_mem_ker_one_sub_pow`), and they have period `n k` as well
+(`Matrix.ker_smulVecHom_one_sub_pow_le_mul`). Over a topological field `K` of characteristic
+zero, such as `ℝ`, and for `p ≠ 0`, the kernel of a square integer matrix `A` acting on the torus
 `ι → AddCircle p` has `Nat.card` equal to `|det A|` (`Matrix.natCard_ker_smulVecHom`). When
 `det A ≠ 0` the kernel is `A⁻¹ (p ℤⁱ) / p ℤⁱ`, a finite group with `|det A|` elements isomorphic
 to `ℤⁱ / A ℤⁱ` (`Matrix.quotientRangeEquivKerSmulVecHom`). When `det A = 0` it contains the image
@@ -46,7 +51,9 @@ is finite exactly when `det A ≠ 0`
 (`Matrix.finite_ker_smulVecHom_iff`). For a `1 × 1` matrix `n` the count is
 `AddCircle.natCard_torsionBy`, the number of points of the `n`-torsion of the circle. Applied to
 `1 - A`, it counts the fixed points of the toral automorphism induced by `A`
-(`AddCircle.nat_card_fixedPoints_generalLinearGroup_smul`).
+(`AddCircle.nat_card_fixedPoints_generalLinearGroup_smul`). When `det A ≠ 0` the map of the torus
+induced by `A` is moreover surjective, `[t]` being the image of `[A⁻¹ t]`
+(`Matrix.smulVecHom_addCircle_surjective`).
 -/
 
 public section
@@ -102,6 +109,40 @@ theorem coe_mem_ker_smulVecHom_iff (t : ι → K) :
   simp only [zsmul_eq_mul, eq_comm]
 
 end Ring
+
+section PeriodicPoints
+
+variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [Ring K] [TopologicalSpace K]
+  [IsTopologicalAddGroup K] {p : K}
+
+/-- The map of the torus induced by a square integer matrix `A` preserves the points of period `n`,
+the kernel of the map induced by `1 - Aⁿ`. -/
+theorem smulVecHom_mem_ker_one_sub_pow (A : Matrix ι ι ℤ) (n : ℕ) {x : ι → AddCircle p}
+    (hx : x ∈ ((1 - A ^ n).smulVecHom (AddCircle p) :
+      (ι → AddCircle p) →+ (ι → AddCircle p)).ker) :
+    A.smulVecHom (AddCircle p) x ∈
+      ((1 - A ^ n).smulVecHom (AddCircle p) : (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
+  rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass] at hx ⊢
+  -- `1 - Aⁿ` commutes with `A`, so `(1 - Aⁿ) (A x) = A ((1 - Aⁿ) x) = 0`.
+  have h := smulVecHom_mul A (AddCircle p) (1 - A ^ n)
+  rw [((Commute.refl A).one_sub_pow_left n).eq, smulVecHom_mul] at h
+  have hx' := congrArg (· x) h
+  simp only [ContinuousAddMonoidHom.coe_comp, Function.comp_apply] at hx'
+  rw [← hx', hx, map_zero]
+
+/-- A point of period `n` of the map of the torus induced by a square integer matrix `A` has
+period `n k`. -/
+theorem ker_smulVecHom_one_sub_pow_le_mul (A : Matrix ι ι ℤ) (n k : ℕ) :
+    ((1 - A ^ n).smulVecHom (AddCircle p) : (ι → AddCircle p) →+ (ι → AddCircle p)).ker ≤
+      ((1 - A ^ (n * k)).smulVecHom (AddCircle p) :
+        (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
+  intro x hx
+  rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass] at hx ⊢
+  -- `1 - Aⁿᵏ = (1 + Aⁿ + ⋯ + Aⁿ⁽ᵏ⁻¹⁾) (1 - Aⁿ)`.
+  rw [pow_mul, ← geom_sum_mul_neg, smulVecHom_mul, ContinuousAddMonoidHom.coe_comp,
+    Function.comp_apply, hx, map_zero]
+
+end PeriodicPoints
 
 variable {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℤ) (p : ℝ)
 
@@ -281,5 +322,15 @@ theorem finite_ker_smulVecHom_iff (A : Matrix ι ι ℤ) :
   · exact Nat.finite_of_card_ne_zero <| by
       rw [natCard_ker_smulVecHom p A hp]
       exact Int.natAbs_ne_zero.2 hA
+
+/-- **Surjectivity of an integer matrix acting on a torus.** A square integer matrix `A` with
+`det A ≠ 0` induces a surjective map of the torus `ι → AddCircle p`: the point `[t]` is the image of
+`[A⁻¹ t]`, the inverse taken over `K`. -/
+theorem smulVecHom_addCircle_surjective {A : Matrix ι ι ℤ} (hA : A.det ≠ 0) :
+    Function.Surjective (A.smulVecHom (AddCircle p)) := by
+  intro y
+  obtain ⟨t, rfl⟩ := AddCircle.exists_pi_coe_eq y
+  refine ⟨fun i ↦ (((A.map ((↑) : ℤ → K))⁻¹ *ᵥ t) i : AddCircle p), ?_⟩
+  rw [smulVecHom_coe_pi, mulVec_mulVec, mul_nonsing_inv _ (isUnit_det_map_intCast hA), one_mulVec]
 
 end Matrix

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Map
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Topology.VectorBundle.Trivialization
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 
@@ -76,7 +77,9 @@ The pullback of a `C^n` vector bundle along a `C^n` map `f`, given as an element
 underlying continuous map `(g : C(B', B))` of a bundled `C^n` map `g` a `C^n` vector bundle
 (`ContMDiffVectorBundle.pullbackContinuousMap`), and the restriction of a `C^n` vector bundle to
 an open subset, its pullback along the inclusion, a `C^n` vector bundle
-(`Bundle.Pullback.contMDiffVectorBundle_opens`).
+(`Bundle.Pullback.contMDiffVectorBundle_opens`), as are the pullbacks of a `C^n` vector bundle
+along the projections of a product (`Bundle.Pullback.contMDiffVectorBundle_fst`,
+`Bundle.Pullback.contMDiffVectorBundle_snd`).
 
 ## References
 
@@ -154,6 +157,7 @@ theorem contMDiff_lift (f : K) (hf : ContMDiff I' I n f) :
       (Pullback.lift f : TotalSpace F ((f : B' → B) *ᵖ E) → TotalSpace F E) :=
   fun p ↦ contMDiffAt_lift f (hf p.proj)
 
+open TauCeti.ManifoldTotalSpace in
 /-- Pulling back is natural: if a family `φ` of fibrewise maps from `E` to `E'` induces a `C^n` map
 of total spaces, then so does the family `x ↦ φ (f x)` pulled back along a `C^n` map `f`, from
 `f *ᵖ E` to `f *ᵖ E'`. The fibrewise maps need not be linear. -/
@@ -165,8 +169,18 @@ theorem contMDiff_fiberwise {F' : Type*} [NormedAddCommGroup F'] [NormedSpace �
     (f : K) (hf : ContMDiff I' I n f) :
     ContMDiff (I'.prod 𝓘(𝕜, F)) (I'.prod 𝓘(𝕜, F')) n
       fun p : TotalSpace F ((f : B' → B) *ᵖ E) ↦
-        TotalSpace.mk' F' (E := (f : B' → B) *ᵖ E') p.proj (φ (f p.proj) p.snd) :=
-  (contMDiff_iff f hf).2 ⟨contMDiff_proj _, hφ.comp (contMDiff_lift f hf)⟩
+        TotalSpace.mk' F' (E := (f : B' → B) *ᵖ E') p.proj (φ (f p.proj) p.snd) := by
+  have hφ' : ContMDiff (I.prod 𝓘(𝕜, F)) (I.prod 𝓘(𝕜, F')) n
+      (fiberwiseMap (F := F) (F' := F') φ) := by
+    simpa only [fiberwiseMap_eq, Function.comp_def] using
+      (contMDiff_homeomorph n F' E' I).comp
+        (hφ.comp (contMDiff_homeomorph_symm n F E I))
+  have h := contMDiff_fiberwiseMap_pullback f hf hφ'
+  refine ((contMDiff_homeomorph_symm n F' ((f : B' → B) *ᵖ E') I').comp
+    (h.comp (contMDiff_homeomorph n F ((f : B' → B) *ᵖ E) I'))).congr fun p ↦ ?_
+  -- The fibrewise map uses the original fibres through the pullback type alias.
+  erw [Function.comp_apply, Function.comp_apply, fiberwiseMap_homeomorph,
+    Homeomorph.symm_apply_apply]
 
 variable (E) in
 /-- The pullback of a bundle along the identity is the bundle itself: the canonical map
@@ -182,16 +196,29 @@ def idDiffeomorph :
   contMDiff_toFun := contMDiff_lift _ contMDiff_id
   contMDiff_invFun := (contMDiff_iff _ contMDiff_id).2 ⟨contMDiff_proj E, contMDiff_id⟩
 
+-- Specify the simp-normal identity map in the coercions, retaining the bundled bundle instance.
+-- A type annotation alone leaves the original pullback type in the elaborated coercion.
+noncomputable section
+
 @[simp]
 theorem idDiffeomorph_apply
     (p : TotalSpace F ((ContMDiffMap.id : C^m⟮I, B; I, B⟯) *ᵖ E)) :
-    idDiffeomorph (I := I) (n := n) E p = ⟨p.proj, p.snd⟩ :=
+    letI : FiberBundle F (id *ᵖ E) :=
+      inferInstanceAs (FiberBundle F ((ContMDiffMap.id : C^m⟮I, B; I, B⟯) *ᵖ E))
+    DFunLike.coe (F := TotalSpace F (id *ᵖ E) ≃ₘ^n⟮I.prod 𝓘(𝕜, F), I.prod 𝓘(𝕜, F)⟯
+      TotalSpace F E) (idDiffeomorph (I := I) (m := m) (n := n) E) p = ⟨p.proj, p.snd⟩ :=
   (rfl)
 
 @[simp]
 theorem idDiffeomorph_symm_apply (p : TotalSpace F E) :
-    (idDiffeomorph (I := I) (m := m) (n := n) E).symm p = ⟨p.proj, p.snd⟩ :=
+    letI : FiberBundle F (id *ᵖ E) :=
+      inferInstanceAs (FiberBundle F ((ContMDiffMap.id : C^m⟮I, B; I, B⟯) *ᵖ E))
+    DFunLike.coe (F := TotalSpace F E ≃ₘ^n⟮I.prod 𝓘(𝕜, F), I.prod 𝓘(𝕜, F)⟯
+      TotalSpace F (id *ᵖ E)) (Diffeomorph.symm (M := TotalSpace F (id *ᵖ E))
+        (idDiffeomorph (I := I) (m := m) (n := n) E)) p = ⟨p.proj, p.snd⟩ :=
   (rfl)
+
+end
 
 variable {EM'' H'' B'' : Type*} [NormedAddCommGroup EM''] [NormedSpace 𝕜 EM'']
   [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 EM'' H''}
@@ -399,6 +426,18 @@ instance Bundle.Pullback.contMDiffVectorBundle_opens [ContMDiffVectorBundle n F 
     (U : TopologicalSpace.Opens B) :
     ContMDiffVectorBundle n F ((⟨Subtype.val, continuous_subtypeVal⟩ : C(U, B)) *ᵖ E) IB :=
   Bundle.Pullback.contMDiffVectorBundle contMDiff_subtypeVal
+
+/-- The pullback of a `C^n` vector bundle on `B` along the first projection of `B × B'` is a `C^n`
+vector bundle. -/
+instance Bundle.Pullback.contMDiffVectorBundle_fst [ContMDiffVectorBundle n F E IB] :
+    ContMDiffVectorBundle n F ((ContinuousMap.fst : C(B × B', B)) *ᵖ E) (IB.prod IB') :=
+  Bundle.Pullback.contMDiffVectorBundle contMDiff_fst
+
+/-- The pullback of a `C^n` vector bundle on `B` along the second projection of `B' × B` is a `C^n`
+vector bundle. -/
+instance Bundle.Pullback.contMDiffVectorBundle_snd [ContMDiffVectorBundle n F E IB] :
+    ContMDiffVectorBundle n F ((ContinuousMap.snd : C(B' × B, B)) *ᵖ E) (IB'.prod IB) :=
+  Bundle.Pullback.contMDiffVectorBundle contMDiff_snd
 
 end ContMDiffVectorBundle
 

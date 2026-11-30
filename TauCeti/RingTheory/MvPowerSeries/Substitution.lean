@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
 public import Mathlib.RingTheory.PowerSeries.Substitution
+public import TauCeti.RingTheory.MvPowerSeries.Basic
 -- Proof-only: coefficients of three-variable polynomials, and quotients by an ideal.
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.MvPolynomial.Fin.Three
@@ -58,8 +60,15 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
   every other to `0`, for an index type of any size.
 * `MvPowerSeries.ne_of_subst_eq_X_of_subst_eq_zero` : a substitution sending one series to `X` and
   another to `0` separates them.
+* `MvPowerSeries.substAlgHom_apply_eq_subst_map` : substitution over a coefficient algebra
+  equals substitution after mapping the coefficients.
 * `MvPowerSeries.subst_powerSeriesSubst` : substituting into the composite of a one-variable
   series with a multivariate one is substituting into the inner series.
+* `MvPowerSeries.hasSubst_coe`: a finite family of polynomials without constant term can
+  be substituted as power series, by `MvPolynomial.constantCoeff_coe` and
+  `MvPowerSeries.hasSubst_of_constantCoeff_zero`.
+* `Matrix.hasSubst_toMvPolynomial`: matrix rows give a valid linear substitution when there
+  are finitely many rows and columns, by `Matrix.toMvPolynomial_constantCoeff`.
 * `MvPowerSeries.constantCoeff_subst_of_constantCoeff_zero` : substituting a family of series
   without constant term preserves the constant coefficient.
 * `MvPowerSeries.hasSubst_finTwo` : two substitutable series form a substitution family `![x, y]`
@@ -137,6 +146,26 @@ the work, so no new continuity lemma is needed.
 -/
 
 public section
+
+namespace MvPowerSeries
+
+/-- A finite family of polynomials without constant term can be substituted as power series. -/
+theorem hasSubst_coe {σ τ R : Type*} [CommRing R] [Finite σ] {a : σ → MvPolynomial τ R}
+    (ha : ∀ s, (a s).constantCoeff = 0) : HasSubst fun s ↦ (a s : MvPowerSeries τ R) :=
+  hasSubst_of_constantCoeff_zero fun i ↦ (MvPolynomial.constantCoeff_coe (a i)).trans (ha i)
+
+end MvPowerSeries
+
+namespace Matrix
+
+/-- The linear forms of a matrix with finitely many rows and columns form a valid power-series
+substitution. -/
+theorem hasSubst_toMvPolynomial {σ τ R : Type*} [CommRing R] [Finite σ] [Fintype τ]
+    (A : Matrix σ τ R) :
+    MvPowerSeries.HasSubst fun i ↦ (A.toMvPolynomial i : MvPowerSeries τ R) :=
+  MvPowerSeries.hasSubst_coe A.toMvPolynomial_constantCoeff
+
+end Matrix
 
 namespace MvPowerSeries
 
@@ -287,11 +316,19 @@ theorem ne_of_subst_eq_X_of_subst_eq_zero {O : Type*} [CommRing O] [Nontrivial O
     (ha : subst g a = PowerSeries.X) (hb : subst g b = 0) : a ≠ b := fun hab ↦
   PowerSeries.X_ne_zero (by rw [← ha, hab]; exact hb)
 
+/-- Substitution over a coefficient algebra equals substitution after mapping the coefficients. -/
+theorem substAlgHom_apply_eq_subst_map {R S σ τ : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] {a : σ → MvPowerSeries τ S} (ha : HasSubst a) (f : MvPowerSeries σ R) :
+    substAlgHom ha f = subst a (f.map (algebraMap R S)) := by
+  rw [map_algebraMap_eq_subst_X, subst_comp_subst_apply HasSubst.X ha]
+  simp only [subst_X ha, substAlgHom_apply]
+
 /-- Substituting `b` into the composite `f ∘ g` of a one-variable series `f` with a multivariate
-series `g` is substituting `g ∘ b` into `f`. -/
-theorem subst_powerSeriesSubst {O : Type*} [CommRing O] {σ' τ' : Type*}
-    {b : σ' → MvPowerSeries τ' O} (hb : HasSubst b) {g : MvPowerSeries σ' O}
-    (hg : PowerSeries.HasSubst g) (f : PowerSeries O) :
+series `g` is substituting `g ∘ b` into `f`, over a tower of coefficient rings. -/
+theorem subst_powerSeriesSubst {R S O : Type*} [CommRing R] [CommRing S] [CommRing O]
+    [Algebra R S] [Algebra S O] [Algebra R O] [IsScalarTower R S O] {σ' τ' : Type*}
+    {b : σ' → MvPowerSeries τ' O} (hb : HasSubst b) {g : MvPowerSeries σ' S}
+    (hg : PowerSeries.HasSubst g) (f : PowerSeries R) :
     subst b (PowerSeries.subst g f) = PowerSeries.subst (subst b g) f := by
   rw [PowerSeries.subst_def, PowerSeries.subst_def, subst_comp_subst_apply hg.const hb]
 

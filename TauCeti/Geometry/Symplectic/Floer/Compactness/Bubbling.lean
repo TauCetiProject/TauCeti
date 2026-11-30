@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 public import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Order.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
@@ -83,7 +84,27 @@ about `y` in a compact coordinate ball of a chart
 densities bound the derivatives of the coordinate expressions
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_le`), and the
 `C¹` convergence theorem for the coordinate Floer equation
-(`TauCeti.Floer.tendstoLocallyUniformlyOn_fderiv_of_stdComplexLineImag_sub`) applies.
+(`TauCeti.Floer.tendstoLocallyUniformlyOn_fderiv_of_stdComplexLineImag_sub`) applies. This step
+needs no compact window and no bubbling analysis: smooth solutions with energy densities bounded on
+compact subsets of an open set `S`, converging on `S` through `e`, converge in `C¹` to a `C¹`
+solution of the Floer equation on `S`
+(`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn`), which applies
+on domains such as a pair of pants once the bubbling points are found by other means. The same
+holds for families of data `K_p`, `J_p`, `C²` jointly in the parameter `p` of a
+finite-dimensional space: along solutions for parameters `pₙ → p₀`, the limit is a `C¹` solution
+for the limit data `K_{p₀}`, `J_{p₀}`
+(`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric`). The
+coordinate expressions then solve the coordinate Floer equations of the data adjoining the
+parameter, to which the `C¹` convergence theorem over converging parameters
+(`TauCeti.Floer.tendstoLocallyUniformlyOn_fderiv_of_stdComplexLineImag_sub_parametric`) applies,
+and the derivative bounds come from the energy densities uniformly over the compact set of the
+parameters and their limit
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_le_parametric`).
+Solutions of a single datum are the case of a constant family. For smooth solutions, energy
+densities bounded only eventually near every point, as off the bubbling points, are bounded along
+the whole sequence on every compact set, and the same conclusion holds (in the namespace
+`IsNondegenerate`,
+`contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric`).
 
 The energy of the limit is accounted for at the bubbling points, as for a symplectic vector space in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Limit` and for solutions in a single symplectic chart
@@ -178,7 +199,7 @@ private theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_o
   have hO : IsOpen O := hu.continuousOn.isOpen_inter_preimage hΩ (isOpen_extChartAt_source x)
   have hBO : closedBall z₀ r ⊆ O := fun y hy ↦ ⟨hBΩ hy, (huN hy).1⟩
   obtain ⟨hcd, -⟩ := ω.contDiffOn_extChartAt_comp_and_fderiv_stdComplexLineImag_sub hO
-    (hu.mono inter_subset_left) (fun y hy ↦ hy.2) fun y hy ↦ hfl y hy.1
+    (hu.mono inter_subset_left) (by norm_num) (fun y hy ↦ hy.2) fun y hy ↦ hfl y hy.1
   have hcont : ContinuousOn (fun y ↦ fderiv ℝ (φ ∘ u) y stdComplexLineReal) (closedBall z₀ r) :=
     ((hcd.continuousOn_fderiv_of_isOpen hO (by norm_num)).clm_apply continuousOn_const).mono hBO
   exact hmv hr (ball_subset_closedBall.trans hBD) (hu.mono (ball_subset_closedBall.trans hBΩ))
@@ -524,26 +545,35 @@ theorem IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_
     fun C hC hCZ ↦ (hbd C hC hCZ).imp fun _ h n ↦ h (ψ n), v, hv, hvK, hconv, hpt⟩
 
 omit [NormedSpace ℝ F] in
-/-- **The limit near a point, read in a chart.** Let `uₙ` be smooth solutions of the Floer
-equation on an open set `S ⊆ D` with values in `K`, with energy densities bounded on compact
-subsets of `S`, converging to `v` on `S` locally uniformly through `e` and pointwise in `M`. If
-`v y` lies in the source of the chart at `α`, then on a disc about `y` the coordinate expression
-`extChartAt I α ∘ v` is a `C¹` solution of the coordinate Floer equation, and the derivatives of
-`extChartAt I α ∘ uₙ` converge to its derivative locally uniformly. -/
+/-- **The limit near a point, read in a chart, over converging parameters.** Let `uₙ` be smooth
+solutions of the Floer equation for the data `K_{pₙ}` and `J_{pₙ}` on an open set `S ⊆ D` with
+values in `K`, where the parameters `pₙ` lie in a compact set `C` and converge to `p₀ ∈ C`, with
+energy densities bounded on compact subsets of `S`, converging to `v` on `S` locally uniformly
+through `e` and pointwise in `M`. If `v y` lies in the source of the chart at `α`, then on a disc
+about `y` the coordinate expression `extChartAt I α ∘ v` is a `C¹` solution of the coordinate Floer
+equation for `K_{p₀}` and `J_{p₀}`, and the derivatives of `extChartAt I α ∘ uₙ` converge to its
+derivative locally uniformly. -/
 private theorem IsNondegenerate.exists_ball_tendstoLocallyUniformlyOn_fderiv_extChartAt
-    (hω : ω.IsNondegenerate) (hU : IsOpen U) (hDU : D ⊆ U) (hD : IsCompact D) (hK : IsCompact K)
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Ks Kt : P → ℝ × ℝ → M → ℝ} (hω : ω.IsNondegenerate) {W : Set (P × (ℝ × ℝ))} {C : Set P}
+    (hW : IsOpen W) (hC : IsCompact C) (hD : IsCompact D) (hCDW : C ×ˢ D ⊆ W) (hK : IsCompact K)
     {α : M}
-    (hJ : ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J) (U ×ˢ (extChartAt I α).target))
-    (hXs : ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks) (U ×ˢ (extChartAt I α).target))
-    (hXt : ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt) (U ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z ∈ D, ∀ y, (hω.symplecticFormAt y).Tames (J z y))
+    (hJ : ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α (uncurry J))
+      (W ×ˢ (extChartAt I α).target))
+    (hXs : ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
+      (W ×ˢ (extChartAt I α).target))
+    (hXt : ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
+      (W ×ˢ (extChartAt I α).target))
+    (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ y, (hω.symplecticFormAt y).Tames (J p z y))
     (he : ContinuousOn e K) (he_inj : InjOn e K) {S : Set (ℝ × ℝ)} (hS : IsOpen S) (hSD : S ⊆ D)
+    {p : ℕ → P} {p₀ : P} (hpC : ∀ n, p n ∈ C) (hp₀ : p₀ ∈ C) (hp : Tendsto p atTop (𝓝 p₀))
     {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
     (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) S) (huK : ∀ n, MapsTo (u n) S K)
-    (hfl : ∀ n, ∀ z ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u n z))
-      (ω.perturbedMFDeriv Ks Kt (u n) z).toLinearMap)
+    (hfl : ∀ n, ∀ z ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (p n) z (u n z)) (ω.perturbedMFDeriv (Ks (p n)) (Kt (p n)) (u n) z).toLinearMap)
     (hbd : ∀ C, IsCompact C → C ⊆ S →
-      ∃ A, ∀ n, ∀ z ∈ C, ω.floerEnergyDensity Ks Kt (u n) z ≤ A)
+      ∃ A, ∀ n, ∀ z ∈ C, ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A)
     (hv : ContinuousOn v S) (hvK : MapsTo v S K)
     (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
     (hpt : ∀ z ∈ S, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
@@ -553,10 +583,11 @@ private theorem IsNondegenerate.exists_ball_tendstoLocallyUniformlyOn_fderiv_ext
       TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
         (fderiv ℝ (extChartAt I α ∘ v)) atTop (ball y r) ∧
       ∀ z ∈ ball y r, fderiv ℝ (extChartAt I α ∘ v) z stdComplexLineImag -
-          ω.hamiltonianOneFormInChartAt α Ks Kt (z, (extChartAt I α ∘ v) z) stdComplexLineImag =
-        Floer.almostComplexInChartAt I α J (z, (extChartAt I α ∘ v) z)
+          ω.hamiltonianOneFormInChartAt α (Ks p₀) (Kt p₀) (z, (extChartAt I α ∘ v) z)
+            stdComplexLineImag =
+        Floer.almostComplexInChartAt I α (J p₀) (z, (extChartAt I α ∘ v) z)
           (fderiv ℝ (extChartAt I α ∘ v) z stdComplexLineReal -
-            ω.hamiltonianOneFormInChartAt α Ks Kt (z, (extChartAt I α ∘ v) z)
+            ω.hamiltonianOneFormInChartAt α (Ks p₀) (Kt p₀) (z, (extChartAt I α ∘ v) z)
               stdComplexLineReal) := by
   set φ := extChartAt I α
   obtain ⟨κ, -, hKcT, r, hr, hcl, N, hN⟩ := hK.exists_closedBall_forall_mem_extChartAt_source he
@@ -565,44 +596,272 @@ private theorem IsNondegenerate.exists_ball_tendstoLocallyUniformlyOn_fderiv_ext
   have huN (n : ℕ) {z : ℝ × ℝ} (hz : z ∈ closedBall y r) :=
     (hN z hz).2 (n + N) (Nat.le_add_left N n)
   have hBS : ball y r ⊆ S := ball_subset_closedBall.trans hcl
-  -- On the open disc, the tail `u (n + N)` is read in the chart at `α`.
-  have hsmooth (n : ℕ) : ContDiffOn ℝ (⊤ : ℕ∞) (φ ∘ u (n + N)) (ball y r) :=
-    contMDiffOn_iff_contDiffOn.1 <| contMDiffOn_extChartAt.comp ((hu (n + N)).mono hBS)
-      fun z hz ↦ by
-        rw [mem_preimage, ← extChartAt_source I]
-        exact (huN n (ball_subset_closedBall hz)).1
+  -- On the open disc, the tail `u (n + N)` is read in the chart at `α`, where it solves the
+  -- coordinate Floer equation.
   have hchart (n : ℕ) := ω.contDiffOn_extChartAt_comp_and_fderiv_stdComplexLineImag_sub
-    isOpen_ball (((hu (n + N)).mono hBS).of_le (by norm_cast))
+    isOpen_ball ((hu (n + N)).mono hBS) (by simp)
     (fun z hz ↦ (huN n (ball_subset_closedBall hz)).1) fun z hz ↦ hfl (n + N) z (hBS hz)
-  -- Bounds on the energy densities give bounds on the derivatives in the chart.
-  have hbd' (C : Set (ℝ × ℝ)) (hC : IsCompact C) (hCB : C ⊆ ball y r) :
-      ∃ L, ∀ n, ∀ z ∈ C, ‖fderiv ℝ (φ ∘ u (n + N)) z‖ ≤ L := by
-    obtain ⟨A, hA⟩ := hbd C hC (hCB.trans hBS)
-    obtain ⟨L, hL⟩ := hω.exists_forall_norm_fderiv_extChartAt_comp_le (Kt := Kt) α hD
-      (isCompact_closedBall _ _) hKcT (hJ.continuousOn.mono (prod_mono hDU hKcT))
-      (hXs.continuousOn.mono (prod_mono hDU hKcT)) (hXt.continuousOn.mono (prod_mono hDU hKcT))
-      (fun z hz _ _ ↦ hJt z hz _) A
-    have hzS {z : ℝ × ℝ} (hz : z ∈ C) : z ∈ S := hBS (hCB hz)
-    exact ⟨L, fun n z hz ↦ hL (hSD (hzS hz)) (huN n (ball_subset_closedBall (hCB hz))).1
-      (huN n (ball_subset_closedBall (hCB hz))).2
+  -- Bounds on the energy densities give bounds on the derivatives in the chart, uniformly over
+  -- the compact set of parameters.
+  have hCDκ : (C ×ˢ D) ×ˢ closedBall (φ (v y)) κ ⊆ W ×ˢ (extChartAt I α).target :=
+    prod_mono hCDW hKcT
+  have hbd' (C' : Set (ℝ × ℝ)) (hC' : IsCompact C') (hCB : C' ⊆ ball y r) :
+      ∃ L, ∀ n, ∀ z ∈ C', ‖fderiv ℝ (φ ∘ u (n + N)) z‖ ≤ L := by
+    obtain ⟨A, hA⟩ := hbd C' hC' (hCB.trans hBS)
+    obtain ⟨L, hL⟩ := hω.exists_forall_norm_fderiv_extChartAt_comp_le_parametric (Kt := Kt) α hC
+      hD (isCompact_closedBall _ _) hKcT (hJ.continuousOn.mono hCDκ)
+      (hXs.continuousOn.mono hCDκ) (hXt.continuousOn.mono hCDκ)
+      (fun p hp z hz _ _ ↦ hJt p hp z hz _) A
+    have hzS {z : ℝ × ℝ} (hz : z ∈ C') : z ∈ S := hBS (hCB hz)
+    exact ⟨L, fun n z hz ↦ hL (hpC (n + N)) (hSD (hzS hz))
+      (huN n (ball_subset_closedBall (hCB hz))).1 (huN n (ball_subset_closedBall (hCB hz))).2
       (((hu (n + N)).mdifferentiableOn (by simp)).mdifferentiableAt (hS.mem_nhds (hzS hz)))
       (hfl (n + N) z (hzS hz)) (hA (n + N) z hz)⟩
-  obtain ⟨hv1, hdconv, heq⟩ := Floer.tendstoLocallyUniformlyOn_fderiv_of_stdComplexLineImag_sub
-    (J := Floer.almostComplexInChartAt I α J) (X := ω.hamiltonianOneFormInChartAt α Ks Kt)
-    (hU.prod (isOpen_extChartAt_target α)) (hJ.of_le (by norm_num))
-    ((contDiffOn_hamiltonianOneFormInChartAt hXs hXt).of_le (by norm_num)) isOpen_ball
-    (u := fun n ↦ φ ∘ u (n + N)) (v := φ ∘ v)
-    (fun z hz ↦ ⟨hDU (hSD (hBS hz)), φ.map_source (hvN (ball_subset_closedBall hz)).1⟩) hsmooth
-    (fun n z hz w ↦ Floer.almostComplexInChartAt_apply_apply
-      (φ.map_source (huN n (ball_subset_closedBall hz)).1) z w)
-    (fun n ↦ (hchart n).2) hbd'
-    (fun z hz ↦ (continuousAt_extChartAt' (hvN (ball_subset_closedBall hz)).1).tendsto.comp
-      ((hpt z (hBS hz)).comp (tendsto_add_atTop_nat N)))
-  refine ⟨r, hr, hBS, fun z hz ↦ (hvN (ball_subset_closedBall hz)).1, hv1, ?_, heq⟩
+  -- The coordinate Floer equations of the data adjoining the parameter.
+  obtain ⟨hv1, hdconv, heq⟩ :=
+    Floer.tendstoLocallyUniformlyOn_fderiv_of_stdComplexLineImag_sub_parametric
+      (J := Floer.almostComplexInChartAt I α (uncurry J))
+      (X := ω.hamiltonianOneFormInChartAt α (uncurry Ks) (uncurry Kt))
+      (hW.prod (isOpen_extChartAt_target α)) (hJ.of_le (by norm_num))
+      ((contDiffOn_hamiltonianOneFormInChartAt hXs hXt).of_le (by norm_num)) isOpen_ball
+      (p := fun n ↦ p (n + N)) (u := fun n ↦ φ ∘ u (n + N)) (v := φ ∘ v)
+      (hp.comp (tendsto_add_atTop_nat N))
+      (fun z hz ↦ ⟨hCDW ⟨hp₀, hSD (hBS hz)⟩, φ.map_source (hvN (ball_subset_closedBall hz)).1⟩)
+      (fun n ↦ (hchart n).1)
+      (fun n z hz w ↦ Floer.almostComplexInChartAt_apply_apply
+        (φ.map_source (huN n (ball_subset_closedBall hz)).1) _ w)
+      (fun n z hz ↦ by
+        simpa only [hamiltonianOneFormInChartAt_uncurry, Floer.almostComplexInChartAt_uncurry]
+          using (hchart n).2 z hz) hbd'
+      (fun z hz ↦ (continuousAt_extChartAt' (hvN (ball_subset_closedBall hz)).1).tendsto.comp
+        ((hpt z (hBS hz)).comp (tendsto_add_atTop_nat N)))
   -- Convergence of the tail is convergence of the sequence.
-  intro s hs z hz
-  obtain ⟨t, ht, hevt⟩ := hdconv s hs z hz
-  exact ⟨t, ht, by rwa [← map_add_atTop_eq_nat N, eventually_map]⟩
+  refine ⟨r, hr, hBS, fun z hz ↦ (hvN (ball_subset_closedBall hz)).1, hv1,
+    fun s hs z hz ↦ (hdconv s hs z hz).imp fun _ ⟨ht, hevt⟩ ↦
+      ⟨ht, by rwa [← map_add_atTop_eq_nat N, eventually_map]⟩, fun z hz ↦ ?_⟩
+  simpa only [hamiltonianOneFormInChartAt_uncurry, Floer.almostComplexInChartAt_uncurry] using
+    heq z hz
+
+omit [NormedSpace ℝ F] in
+/-- **Limits of Floer solutions with bounded energy densities over converging parameters are `C¹`
+Floer solutions.** Let `ω` be a nondegenerate two-form on a boundaryless manifold `M` with
+finite-dimensional model space, `K ⊆ M` compact and `S` an open set of the domain. Let the data
+`K_p = K_{s,p} ds + K_{t,p} dt` and `J_p(z, x)` depend on a parameter `p` of a finite-dimensional
+real normed space `P`, and let the structures and the Hamiltonian vector fields of `K_{s,p}` and
+`K_{t,p}`, read in the chart at every point of `K`, be `C²` jointly in `(p, z, y)` on `W` times the
+chart target, for an open `W ⊇ C × S`. Let `e : M → F` be continuous and injective on `K`. Let
+`uₙ` be smooth solutions of the Floer equation `(du - X_{K_{pₙ}})^{0,1} = 0` for `J_{pₙ}(z, u)` on
+`S` with values in `K`, for parameters `pₙ ∈ C` converging to `p₀ ∈ C` and structures `J_p`,
+`p ∈ C`, tamed by `ω` over `S`, whose energy densities are uniformly bounded on every compact
+subset of `S`, and which converge to a map `v : S → K`, continuous on `S`, locally uniformly
+through `e` and pointwise in `M`. Then
+
+* `v` is `C¹` on `S`;
+* the convergence holds in `C¹`: for every `α ∈ K`, the derivatives of the coordinate expressions
+  `extChartAt I α ∘ uₙ` converge to the derivative of `extChartAt I α ∘ v` locally uniformly on
+  the open set of points of `S` at which `v` lies in the source of the chart at `α`;
+* `v` solves the Floer equation for the limit data `K_{p₀}` and `J_{p₀}` on `S`.
+
+This is the regularity statement for the limits of the families of Floer data behind the
+operations of Floer theory, whose parameters converge along with the solutions. -/
+theorem
+    IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Ks Kt : P → ℝ × ℝ → M → ℝ} (hω : ω.IsNondegenerate) {S : Set (ℝ × ℝ)} (hS : IsOpen S)
+    (hK : IsCompact K) {W : Set (P × (ℝ × ℝ))} {C : Set P} (hW : IsOpen W) (hCW : C ×ˢ S ⊆ W)
+    (hJ : ∀ x ∈ K, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I x (uncurry J))
+      (W ×ˢ (extChartAt I x).target))
+    (hXs : ∀ x ∈ K, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt x (uncurry Ks))
+      (W ×ˢ (extChartAt I x).target))
+    (hXt : ∀ x ∈ K, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt x (uncurry Kt))
+      (W ×ˢ (extChartAt I x).target))
+    (he : ContinuousOn e K) (he_inj : InjOn e K)
+    (hJt : ∀ p ∈ C, ∀ z ∈ S, ∀ y, (hω.symplecticFormAt y).Tames (J p z y))
+    {p : ℕ → P} {p₀ : P} (hpC : ∀ n, p n ∈ C) (hp₀ : p₀ ∈ C) (hp : Tendsto p atTop (𝓝 p₀))
+    {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) S) (huK : ∀ n, MapsTo (u n) S K)
+    (hfl : ∀ n, ∀ z ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (p n) z (u n z)) (ω.perturbedMFDeriv (Ks (p n)) (Kt (p n)) (u n) z).toLinearMap)
+    (hbd : ∀ C, IsCompact C → C ⊆ S →
+      ∃ A, ∀ n, ∀ z ∈ C, ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A)
+    (hv : ContinuousOn v S) (hvK : MapsTo v S K)
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
+    (hpt : ∀ z ∈ S, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z))) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S ∧
+      (∀ α ∈ K, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
+        (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) ∧
+      ∀ y ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p₀ y (v y))
+        (ω.perturbedMFDeriv (Ks p₀) (Kt p₀) v y).toLinearMap := by
+  -- The parameters range over the compact set of the sequence and its limit.
+  set C' := insert p₀ (range p)
+  have hC'C : C' ⊆ C := insert_subset hp₀ (range_subset_iff.2 hpC)
+  -- Near every point of `S`, the limit is read in the chart at any point of `K` whose source
+  -- contains its value. The window is a closed disc about the point inside `S`.
+  have hloc {α : M} (hα : α ∈ K) {y : ℝ × ℝ} (hy : y ∈ S) (hyα : v y ∈ (extChartAt I α).source) :
+      ∃ r > 0, ball y r ⊆ S ∧ MapsTo v (ball y r) (extChartAt I α).source ∧
+        ContDiffOn ℝ 1 (extChartAt I α ∘ v) (ball y r) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
+          (fderiv ℝ (extChartAt I α ∘ v)) atTop (ball y r) ∧
+        ∀ z ∈ ball y r, fderiv ℝ (extChartAt I α ∘ v) z stdComplexLineImag -
+            ω.hamiltonianOneFormInChartAt α (Ks p₀) (Kt p₀) (z, (extChartAt I α ∘ v) z)
+              stdComplexLineImag =
+          Floer.almostComplexInChartAt I α (J p₀) (z, (extChartAt I α ∘ v) z)
+            (fderiv ℝ (extChartAt I α ∘ v) z stdComplexLineReal -
+              ω.hamiltonianOneFormInChartAt α (Ks p₀) (Kt p₀) (z, (extChartAt I α ∘ v) z)
+                stdComplexLineReal) := by
+    obtain ⟨ε, hε, hεS⟩ := Metric.isOpen_iff.1 hS y hy
+    have hcl : closedBall y (ε / 2) ⊆ S :=
+      (closedBall_subset_ball (half_lt_self hε)).trans hεS
+    have hbS : ball y (ε / 2) ⊆ S := ball_subset_closedBall.trans hcl
+    obtain ⟨r, hr, hrb, h⟩ := hω.exists_ball_tendstoLocallyUniformlyOn_fderiv_extChartAt hW
+      hp.isCompact_insert_range (isCompact_closedBall y (ε / 2)) ((prod_mono hC'C hcl).trans hCW)
+      hK (hJ α hα) (hXs α hα) (hXt α hα) (fun p hp z hz ↦ hJt p (hC'C hp) z (hcl hz)) he he_inj
+      isOpen_ball ball_subset_closedBall (fun n ↦ mem_insert_of_mem _ (mem_range_self n))
+      (mem_insert _ _) hp (fun n ↦ (hu n).mono hbS) (fun n ↦ (huK n).mono_left hbS)
+      (fun n z hz ↦ hfl n z (hbS hz)) (fun C hC hCb ↦ hbd C hC (hCb.trans hbS)) (hv.mono hbS)
+      (hvK.mono_left hbS) (hconv.mono hbS) (fun z hz ↦ hpt z (hbS hz))
+      (mem_ball_self (half_pos hε)) hyα
+    exact ⟨r, hr, hrb.trans hbS, h⟩
+  -- So the limit is `C¹` on `S`, and the derivatives converge in each chart.
+  obtain ⟨hvC1, hdconv⟩ :=
+    contMDiffOn_and_tendstoLocallyUniformlyOn_fderiv_extChartAt_comp_of_forall_exists_ball hS hv
+      hvK (Q := u) fun α hα y hy hyα ↦
+        (hloc hα hy hyα).imp fun _ ⟨hr, _, h₁, h₂, h₃, _⟩ ↦ ⟨hr, h₁, h₂, h₃⟩
+  refine ⟨hvC1, hdconv, fun y hy ↦ ?_⟩
+  -- In the chart at `v y`, the limit solves the Floer equation for the limit data at `y`.
+  obtain ⟨r, hr, -, -, -, -, heq⟩ := hloc (hvK hy) hy (mem_extChartAt_source (v y))
+  refine (ω.isComplexLinearMap_perturbedMFDeriv_iff_fderiv_extChartAt_comp_stdComplexLineImag_sub
+    (((hvC1 y hy).contMDiffAt (hS.mem_nhds hy)).mdifferentiableAt one_ne_zero)
+    (mem_extChartAt_source (v y))).2 ?_
+  simpa only [hamiltonianOneFormInChartAt_stdComplexLineReal,
+    hamiltonianOneFormInChartAt_stdComplexLineImag, Function.comp_apply] using
+    heq y (mem_ball_self hr)
+
+namespace IsNondegenerate
+
+omit [NormedSpace ℝ F] in
+/-- **Limits of smooth Floer solutions with eventually bounded energy densities over converging
+parameters are `C¹` Floer solutions.** This is
+`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric` when
+the energy densities of the solutions are only bounded eventually near every point of `S`, as off
+the bubbling points of a compactness theorem, and the Hamiltonian vector fields of `K_{s,p}` and
+`K_{t,p}` read in the chart at every point of `M` are `C²` on `W` times the chart target. Each
+`uₙ` is smooth and `pₙ ∈ C`, so the energy density of `uₙ` is continuous on `S`; with the eventual
+local bounds, the energy densities are then uniformly bounded on every compact subset of `S`
+(`IsCompact.exists_forall_le_of_eventually_nhds`), and this is the last part of the conclusion. -/
+theorem
+    contMDiffOn_and_isComplexLinearMap_of_eventually_floerEnergyDensity_le_parametric
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Ks Kt : P → ℝ × ℝ → M → ℝ} (hω : ω.IsNondegenerate) {S : Set (ℝ × ℝ)} (hS : IsOpen S)
+    (hK : IsCompact K) {W : Set (P × (ℝ × ℝ))} {C : Set P} (hW : IsOpen W) (hCW : C ×ˢ S ⊆ W)
+    (hJ : ∀ x ∈ K, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I x (uncurry J))
+      (W ×ˢ (extChartAt I x).target))
+    (hXs : ∀ x, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt x (uncurry Ks))
+      (W ×ˢ (extChartAt I x).target))
+    (hXt : ∀ x, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt x (uncurry Kt))
+      (W ×ˢ (extChartAt I x).target))
+    (he : ContinuousOn e K) (he_inj : InjOn e K)
+    (hJt : ∀ p ∈ C, ∀ z ∈ S, ∀ y, (hω.symplecticFormAt y).Tames (J p z y))
+    {p : ℕ → P} {p₀ : P} (hpC : ∀ n, p n ∈ C) (hp₀ : p₀ ∈ C) (hp : Tendsto p atTop (𝓝 p₀))
+    {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) S) (huK : ∀ n, MapsTo (u n) S K)
+    (hfl : ∀ n, ∀ z ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (p n) z (u n z)) (ω.perturbedMFDeriv (Ks (p n)) (Kt (p n)) (u n) z).toLinearMap)
+    (hbd : ∀ y ∈ S, ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ n in atTop, ∀ z ∈ N,
+      ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A)
+    (hv : ContinuousOn v S) (hvK : MapsTo v S K)
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
+    (hpt : ∀ z ∈ S, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z))) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S ∧
+      (∀ α ∈ K, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
+        (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) ∧
+      (∀ y ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J p₀ y (v y))
+        (ω.perturbedMFDeriv (Ks p₀) (Kt p₀) v y).toLinearMap) ∧
+      ∀ L, IsCompact L → L ⊆ S →
+        ∃ A, ∀ n, ∀ z ∈ L, ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A := by
+  -- The energy densities are continuous, so their eventual bounds are bounds along the whole
+  -- sequence.
+  have hmem (n : ℕ) (x : M) : MapsTo (fun q : (ℝ × ℝ) × E ↦ ((p n, q.1), q.2))
+      (S ×ˢ (extChartAt I x).target) (W ×ˢ (extChartAt I x).target) :=
+    fun q hq ↦ ⟨hCW ⟨hpC n, hq.1⟩, hq.2⟩
+  have hbd' (L : Set (ℝ × ℝ)) (hL : IsCompact L) (hLS : L ⊆ S) :
+      ∃ A, ∀ n, ∀ z ∈ L, ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n) z ≤ A :=
+    hL.exists_forall_le_of_eventually_nhds (fun n ↦
+      (ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hS
+        ((hu n).of_le (by norm_cast))
+        (fun x ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXs x).continuousOn
+          (hmem n x))
+        fun x ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXt x).continuousOn
+          (hmem n x)).mono hLS)
+      fun y hy ↦ hbd y (hLS hy)
+  obtain ⟨hvC1, hdconv, hvfl⟩ :=
+    hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric hS hK hW hCW hJ
+      (fun x _ ↦ hXs x) (fun x _ ↦ hXt x) he he_inj hJt hpC hp₀ hp hu huK hfl hbd' hv hvK hconv
+      hpt
+  exact ⟨hvC1, hdconv, hvfl, hbd'⟩
+
+end IsNondegenerate
+
+omit [NormedSpace ℝ F] in
+/-- **Limits of Floer solutions with bounded energy densities are `C¹` Floer solutions.** Let `ω`
+be a nondegenerate two-form on a boundaryless manifold `M` with finite-dimensional model space,
+`K ⊆ M` compact and `S` an open set of the domain. Let the structures `J(z, x)` and the Hamiltonian
+vector fields of `K_s` and `K_t`, read in the chart at every point of `K`, be `C²` on `S` times the
+chart target. Let `e : M → F` be continuous and injective on `K`. Let `uₙ` be smooth solutions of
+the Floer equation `(du - X_{K_s} ds - X_{K_t} dt)^{0,1} = 0` on `S` with values
+in `K`, for structures tamed by `ω` over `S`, whose
+energy densities are uniformly bounded on every compact subset of `S`, and which converge to a map
+`v : S → K`, continuous on `S`, locally uniformly through `e` and pointwise in `M`. Then
+
+* `v` is `C¹` on `S`;
+* the convergence holds in `C¹`: for every `α ∈ K`, the derivatives of the coordinate expressions
+  `extChartAt I α ∘ uₙ` converge to the derivative of `extChartAt I α ∘ v` locally uniformly on
+  the open set of points of `S` at which `v` lies in the source of the chart at `α`;
+* `v` solves the Floer equation on `S`.
+
+This is the regularity statement behind
+`IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_of_mapsTo`,
+where the bounds on the energy densities hold off the bubbling points. The statement is local,
+so `S` need not lie in a compact window. It is the case of a constant family of
+`IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric`. -/
+theorem IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn
+    (hω : ω.IsNondegenerate) {S : Set (ℝ × ℝ)} (hS : IsOpen S) (hK : IsCompact K)
+    (hJ : ∀ x ∈ K,
+      ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I x J) (S ×ˢ (extChartAt I x).target))
+    (hXs : ∀ x ∈ K,
+      ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt x Ks) (S ×ˢ (extChartAt I x).target))
+    (hXt : ∀ x ∈ K,
+      ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt x Kt) (S ×ˢ (extChartAt I x).target))
+    (he : ContinuousOn e K) (he_inj : InjOn e K)
+    (hJt : ∀ z ∈ S, ∀ y, (hω.symplecticFormAt y).Tames (J z y))
+    {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
+    (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) S) (huK : ∀ n, MapsTo (u n) S K)
+    (hfl : ∀ n, ∀ z ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u n z))
+      (ω.perturbedMFDeriv Ks Kt (u n) z).toLinearMap)
+    (hbd : ∀ C, IsCompact C → C ⊆ S →
+      ∃ A, ∀ n, ∀ z ∈ C, ω.floerEnergyDensity Ks Kt (u n) z ≤ A)
+    (hv : ContinuousOn v S) (hvK : MapsTo v S K)
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
+    (hpt : ∀ z ∈ S, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z))) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S ∧
+      (∀ α ∈ K, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
+        (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) ∧
+      ∀ y ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v y))
+        (ω.perturbedMFDeriv Ks Kt v y).toLinearMap := by
+  -- The constant family over the parameter space `ℝ`.
+  have hT (x : M) : MapsTo (fun q : (ℝ × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
+      ((univ ×ˢ S) ×ˢ (extChartAt I x).target) (S ×ˢ (extChartAt I x).target) :=
+    fun q hq ↦ ⟨hq.1.2, hq.2⟩
+  exact hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn_parametric
+    (J := fun _ : ℝ ↦ J) (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) hS hK (isOpen_univ.prod hS)
+    (C := univ) subset_rfl
+    (fun x hx ↦ Floer.contDiffOn_almostComplexInChartAt_uncurry_const (hJ x hx) (hT x))
+    (fun x hx ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXs x hx) (hT x))
+    (fun x hx ↦ contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt x hx) (hT x))
+    he he_inj (fun _ _ ↦ hJt) (p := fun _ ↦ 0) (fun _ ↦ mem_univ _) (mem_univ 0)
+    tendsto_const_nhds hu huK hfl hbd hv hvK hconv hpt
 
 /-- **Floer solutions in a manifold converge in `C¹` off finitely many bubbling points.** Under the
 hypotheses of
@@ -667,42 +926,17 @@ theorem
   refine ⟨δ, hδ, fun Ω u A hΩ hΩD hu huK hfl hcont hint hA ↦ ?_⟩
   obtain ⟨φ, hφ, Z, hZΩ, hcard, hconc, hbd, v, hv, hvK, hconv, hpt⟩ :=
     h0 hΩ hΩD (fun k ↦ (hu k).of_le (by norm_cast)) huK hfl hcont hint hA
-  set S := Ω \ (Z : Set (ℝ × ℝ))
-  have hS : IsOpen S := hΩ.sdiff Z.finite_toSet.isClosed
-  -- Near every point of `S`, the limit is read in the chart at any point of `K` whose source
-  -- contains its value.
-  have hloc {α : M} (hα : α ∈ K) {y : ℝ × ℝ} (hy : y ∈ S) (hyα : v y ∈ (extChartAt I α).source) :=
-    hω.exists_ball_tendstoLocallyUniformlyOn_fderiv_extChartAt (u := fun n ↦ u (φ n)) hU hDU hD
-      hK (hJ α hα) (hXs α hα) (hXt α hα) hJt (fun x hx ↦ (he x hx).continuousAt.continuousWithinAt)
-      he_inj hS (sdiff_subset.trans hΩD) (fun n ↦ (hu (φ n)).mono sdiff_subset)
-      (fun n ↦ (huK (φ n)).mono_left sdiff_subset) (fun n z hz ↦ hfl (φ n) z hz.1) hbd hv hvK
-      hconv hpt hy hyα
-  -- In the chart at `v y`, the limit is `C¹` near `y` and solves the Floer equation at `y`.
-  have hvy (y : ℝ × ℝ) (hy : y ∈ S) : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 v y ∧
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v y))
-        (ω.perturbedMFDeriv Ks Kt v y).toLinearMap := by
-    set χ := extChartAt I (v y)
-    obtain ⟨r, hr, -, hBs, hv1, -, heq⟩ := hloc (hvK hy) hy (mem_extChartAt_source (v y))
-    have hvB : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (ball y r) :=
-      ((contMDiffOn_extChartAt_symm (n := 1) (v y)).comp (contMDiffOn_iff_contDiffOn.2 hv1)
-        fun z hz ↦ χ.map_source (hBs hz)).congr fun z hz ↦ (χ.left_inv (hBs hz)).symm
-    have hvyA := hvB.contMDiffAt (ball_mem_nhds y hr)
-    refine ⟨hvyA,
-      (ω.isComplexLinearMap_perturbedMFDeriv_iff_fderiv_extChartAt_comp_stdComplexLineImag_sub
-        (hvyA.mdifferentiableAt one_ne_zero) (mem_extChartAt_source (v y))).2 ?_⟩
-    simpa only [hamiltonianOneFormInChartAt_stdComplexLineReal,
-      hamiltonianOneFormInChartAt_stdComplexLineImag, Function.comp_apply] using
-      heq y (mem_ball_self hr)
-  refine ⟨φ, hφ, Z, hZΩ, hcard, hconc, hbd, v, fun y hy ↦ (hvy y hy).1.contMDiffWithinAt, hvK,
-    hconv, hpt, fun α hα ↦ ?_, fun y hy ↦ (hvy y hy).2⟩
-  -- The convergence of the derivatives is local.
-  have hSα : IsOpen (S ∩ v ⁻¹' (extChartAt I α).source) :=
-    hv.isOpen_inter_preimage hS (isOpen_extChartAt_source α)
-  rw [hSα.tendstoLocallyUniformlyOn_iff_forall_tendsto]
-  rintro y ⟨hy, hyα⟩
-  obtain ⟨r, hr, -, -, -, hdconv, -⟩ := hloc hα hy hyα
-  exact isOpen_ball.tendstoLocallyUniformlyOn_iff_forall_tendsto.1 hdconv y (mem_ball_self hr)
-
+  have hS : IsOpen (Ω \ (Z : Set (ℝ × ℝ))) := hΩ.sdiff Z.finite_toSet.isClosed
+  have hSU : Ω \ ↑Z ⊆ U := sdiff_subset.trans (hΩD.trans hDU)
+  obtain ⟨hvC1, hdconv, hvfl⟩ := hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn
+    hS hK (fun x hx ↦ (hJ x hx).mono (prod_mono hSU subset_rfl))
+    (fun x hx ↦ (hXs x hx).mono (prod_mono hSU subset_rfl))
+    (fun x hx ↦ (hXt x hx).mono (prod_mono hSU subset_rfl))
+    (fun x hx ↦ (he x hx).continuousAt.continuousWithinAt) he_inj (fun z hz ↦ hJt z (hΩD hz.1))
+    (fun n ↦ (hu (φ n)).mono sdiff_subset)
+    (fun n ↦ (huK (φ n)).mono_left sdiff_subset) (fun n z hz ↦ hfl (φ n) z hz.1) hbd hv hvK
+    hconv hpt
+  exact ⟨φ, hφ, Z, hZΩ, hcard, hconc, hbd, v, hvC1, hvK, hconv, hpt, hdconv, hvfl⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- **The energy density is a continuous function of the jet in a chart.** If the Hamiltonian

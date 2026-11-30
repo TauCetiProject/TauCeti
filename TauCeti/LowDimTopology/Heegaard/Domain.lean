@@ -446,6 +446,13 @@ theorem isDomainBetween_withBasepoints {B : Type*} (b : B → Region) {x y : H.G
 theorem isDomainBetween_zero (x : H.Generator) : H.IsDomainBetween x x 0 := by
   simp
 
+/-- The zero domain connects a generator only to itself. -/
+theorem isDomainBetween_zero_iff {x y : H.Generator} : H.IsDomainBetween x y 0 ↔ x = y := by
+  refine ⟨fun h => H.generatorChain_injective ?_, fun h => h ▸ isDomainBetween_zero x⟩
+  have := h.1
+  rw [map_zero, map_zero] at this
+  exact (sub_eq_zero.mp this.symm).symm
+
 /-- The whole surface connects every generator to itself. -/
 theorem isDomainBetween_one (x : H.Generator) : H.IsDomainBetween x x 1 := by
   simp
@@ -532,6 +539,16 @@ periodic. -/
 theorem isDomainBetween_self_iff {x : H.Generator} {P : Region → ℤ} :
     H.IsDomainBetween x x P ∧ (∀ z, P (H.basepoint z) = 0) ↔ P ∈ H.periodicDomains := by
   simp [and_comm, and_assoc]
+
+/-- A periodic domain connects every generator to itself. -/
+theorem isDomainBetween_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (x : H.Generator) : H.IsDomainBetween x x P :=
+  (isDomainBetween_self_iff.mpr hP).1
+
+/-- A periodic domain has multiplicity zero at every basepoint. -/
+theorem basepoint_eq_zero_of_mem_periodicDomains {P : Region → ℤ} (hP : P ∈ H.periodicDomains)
+    (z : Basepoint) : P (H.basepoint z) = 0 :=
+  (mem_periodicDomains_iff.mp hP).1 z
 
 /-- Given a domain `D` connecting `x` to `y`, another domain `D'` connects `x` to `y` with the
 same basepoint multiplicities as `D` exactly when `D' - D` is periodic. So the domains connecting

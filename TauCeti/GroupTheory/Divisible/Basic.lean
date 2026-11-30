@@ -9,10 +9,12 @@ public import Mathlib.Data.PNat.Basic
 public import Mathlib.GroupTheory.Divisible
 
 import Mathlib.Algebra.Category.Grp.Injective
-import Mathlib.Data.Rat.Cast.CharZero
 
 /-!
-# Divisibility on `Additive` and compatible root families
+# Divisible subgroups and compatible root families
+
+`AddSubgroup.IsDivisible` expresses divisibility of a subgroup without choosing division
+operations.
 
 An `ℕ`-rootable monoid `G` becomes an `ℕ`-divisible additive monoid under `Additive G`:
 `Additive.instDivisibleByNat` transfers `RootableBy G ℕ` to `DivisibleBy (Additive G) ℕ`.
@@ -22,15 +24,23 @@ In an `ℕ`-divisible additive commutative group `A`, injectivity of `A` as a `�
 `y : ℕ+ → A` with `y 1 = x` and `d • y (n * d) = y n` for all `n d : ℕ+`. Transporting along
 `Additive` gives the multiplicative counterpart for `ℕ`-rootable commutative groups `G`, and
 handling zero separately extends this to commutative groups with zero `M₀` whose unit group `M₀ˣ`
-is `ℕ`-rootable.
+is `ℕ`-rootable. More generally, for a `ℤ`-divisible additive commutative group `A` and an element
+`d` of an additive commutative group `L` with no nonzero integer multiple in an additive subgroup
+`S`, Baer's criterion extends `1 ↦ c` along `ℤ ↪ L ⧸ S` to an additive homomorphism `L →+ A`
+vanishing on `S` and sending `d` to `c`.
 
 ## Main definitions
 
+* `AddSubgroup.IsDivisible`: a subgroup in which multiplication by every `n ≠ 0` is surjective.
 * `Additive.instDivisibleByNat`: transfers `RootableBy G ℕ` on a monoid `G` to
   `DivisibleBy (Additive G) ℕ`.
 
 ## Main results
 
+* `AddSubgroup.exists_addMonoidHom_eq_zero_and_apply_eq`,
+  `TauCeti.exists_addMonoidHom_apply_eq_zero_and_apply_eq`: additive homomorphisms `L →+ A` into a
+  `ℤ`-divisible group vanishing on a subgroup `S` (or on `a`) and taking a prescribed value at an
+  element `d` with no nonzero integer multiple in `S` (or in `ℤ • a`).
 * `TauCeti.exists_apply_one_eq_and_forall_nsmul_eq`: compatible `ℕ+`-indexed multiples in an
   `ℕ`-divisible additive commutative group.
 * `TauCeti.exists_apply_one_eq_and_forall_pow_eq`: compatible `ℕ+`-indexed roots in an `ℕ`-rootable
@@ -40,6 +50,63 @@ is `ℕ`-rootable.
 -/
 
 public section
+
+open Function
+
+namespace AddSubgroup
+
+section AddGroup
+
+variable {A B : Type*} [AddGroup A] [AddGroup B]
+
+/-- An additive subgroup `D` is **divisible** if every element of `D` is an `n`-fold multiple of
+an element of `D` for every `n ≠ 0`. -/
+def IsDivisible (D : AddSubgroup A) : Prop :=
+  ∀ n : ℕ, n ≠ 0 → ∀ x ∈ D, ∃ y ∈ D, n • y = x
+
+theorem isDivisible_def {D : AddSubgroup A} :
+    D.IsDivisible ↔ ∀ n : ℕ, n ≠ 0 → ∀ x ∈ D, ∃ y ∈ D, n • y = x :=
+  Iff.rfl
+
+/-- A subgroup is divisible exactly when multiplication by every `n ≠ 0` is surjective on it. -/
+theorem isDivisible_iff_surjective_nsmul {D : AddSubgroup A} :
+    D.IsDivisible ↔ ∀ n : ℕ, n ≠ 0 → Surjective fun y : D ↦ n • y := by
+  refine ⟨fun hD n hn x ↦ ?_, fun hD n hn x hx ↦ ?_⟩
+  · obtain ⟨y, hy, hyx⟩ := hD n hn x x.property
+    exact ⟨⟨y, hy⟩, Subtype.ext hyx⟩
+  · obtain ⟨y, hy⟩ := hD n hn ⟨x, hx⟩
+    exact ⟨y, y.property, congrArg Subtype.val hy⟩
+
+/-- A subgroup is divisible exactly when it carries a Mathlib `DivisibleBy _ ℕ` structure. -/
+theorem isDivisible_iff_nonempty_divisibleBy {D : AddSubgroup A} :
+    D.IsDivisible ↔ Nonempty (DivisibleBy D ℕ) := by
+  rw [isDivisible_iff_surjective_nsmul]
+  exact ⟨fun h ↦ ⟨divisibleByOfSMulRightSurj D ℕ fun hn ↦ h _ hn⟩,
+    fun ⟨_⟩ _ hn ↦ DivisibleBy.surjective_smul D ℕ hn⟩
+
+/-- The whole group is divisible exactly when multiplication by every `n ≠ 0` is surjective. -/
+theorem isDivisible_top_iff :
+    (⊤ : AddSubgroup A).IsDivisible ↔ ∀ n : ℕ, n ≠ 0 → Surjective fun x : A ↦ n • x :=
+  ⟨fun h n hn x ↦ (h n hn x trivial).imp fun _ hy ↦ hy.2,
+    fun h n hn x _ ↦ (h n hn x).imp fun _ hy ↦ ⟨trivial, hy⟩⟩
+
+@[simp]
+theorem isDivisible_bot : (⊥ : AddSubgroup A).IsDivisible := fun _ _ x hx ↦
+  ⟨0, zero_mem _, by rw [(mem_bot).1 hx, smul_zero]⟩
+
+namespace IsDivisible
+
+/-- The image of a divisible subgroup under an additive homomorphism is divisible. -/
+theorem map {D : AddSubgroup A} (hD : D.IsDivisible) (f : A →+ B) : (D.map f).IsDivisible := by
+  rintro n hn _ ⟨x, hx, rfl⟩
+  obtain ⟨y, hy, rfl⟩ := hD n hn x hx
+  exact ⟨f y, mem_map_of_mem f hy, (map_nsmul f n y).symm⟩
+
+end IsDivisible
+
+end AddGroup
+
+end AddSubgroup
 
 namespace Additive
 
@@ -52,7 +119,41 @@ instance instDivisibleByNat {G : Type*} [Monoid G] [RootableBy G ℕ] :
 
 end Additive
 
+namespace AddSubgroup
+
+/-- If no nonzero integer multiple of `d` lies in the additive subgroup `S`, then any element `c`
+of a `ℤ`-divisible additive commutative group `A` is the value at `d` of an additive homomorphism
+`L →+ A` vanishing on `S` (constructed via Baer's criterion on `L ⧸ S`). -/
+theorem exists_addMonoidHom_eq_zero_and_apply_eq {L A : Type*} [AddCommGroup L] [AddCommGroup A]
+    [DivisibleBy A ℤ] (S : AddSubgroup L) {d : L} (hd : ∀ n : ℤ, n ≠ 0 → n • d ∉ S) (c : A) :
+    ∃ w : L →+ A, (∀ s ∈ S, w s = 0) ∧ w d = c := by
+  let π : L →+ L ⧸ S := QuotientAddGroup.mk' S
+  let f : ℤ →+ L ⧸ S := zmultiplesHom (L ⧸ S) (π d)
+  have hf : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun n hn ↦
+    by_contra fun hn0 ↦ hd n hn0 <| (QuotientAddGroup.eq_zero_iff (n • d)).mp <| by
+      simpa [f, π, map_zsmul] using hn
+  obtain ⟨φ, hφ⟩ :=
+    (Module.Baer.of_divisible A).extension_property_addMonoidHom f hf (zmultiplesHom A c)
+  refine ⟨φ.comp π, fun s hs ↦ ?_, ?_⟩
+  · simp [π, (QuotientAddGroup.eq_zero_iff s).mpr hs]
+  · simpa [f, π] using DFunLike.congr_fun hφ 1
+
+end AddSubgroup
+
 namespace TauCeti
+
+/-- If no nonzero integer multiple of `d` lies in `ℤ • a`, then any element `c` of a `ℤ`-divisible
+additive commutative group `A` is the value at `d` of an additive homomorphism `L →+ A` sending `a`
+to `0`. -/
+theorem exists_addMonoidHom_apply_eq_zero_and_apply_eq {L A : Type*} [AddCommGroup L]
+    [AddCommGroup A] [DivisibleBy A ℤ] {a d : L}
+    (hd : ∀ (n k : ℤ), n ≠ 0 → n • d ≠ k • a) (c : A) :
+    ∃ w : L →+ A, w a = 0 ∧ w d = c := by
+  obtain ⟨w, hwS, hwd⟩ := (AddSubgroup.zmultiples a).exists_addMonoidHom_eq_zero_and_apply_eq
+    (fun n hn hmem ↦ by
+      obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp hmem
+      exact hd n k hn hk.symm) c
+  exact ⟨w, hwS a (AddSubgroup.mem_zmultiples a), hwd⟩
 
 /-- Every element of an `ℕ`-divisible additive commutative group admits a compatible `ℕ+`-indexed
 family of divisions: `y 1 = x` and `d • y (n * d) = y n` for all `n d : ℕ+`. -/
