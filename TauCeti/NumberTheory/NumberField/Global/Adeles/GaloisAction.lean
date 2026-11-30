@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
-import Mathlib.Algebra.Algebra.Hom.Rat
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
@@ -385,6 +384,12 @@ theorem finiteAdeleGaloisAction_apply (σ : L ≃ₐ[K] L) (a : FiniteAdeleRing 
     finiteAdeleGaloisAction K L σ a = finiteAdeleEquiv L L σ.toRingEquiv a :=
   (rfl)
 
+/-- The bundled Galois action on finite adeles is transport along the underlying ring
+automorphism. -/
+theorem finiteAdeleGaloisAction_eq (σ : L ≃ₐ[K] L) :
+    finiteAdeleGaloisAction K L σ = finiteAdeleEquiv L L σ.toRingEquiv :=
+  (rfl)
+
 /-- Transport of finite adeles along a power of a field automorphism is the corresponding power of
 the transport equivalence. Adapted from `New.adeleMap_gal_pow` in
 `grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean` of `grh-lean`
@@ -392,8 +397,9 @@ the transport equivalence. Adapted from `New.adeleMap_gal_pow` in
 @[simp]
 theorem finiteAdeleEquiv_pow (σ : L ≃+* L) (i : ℕ) :
     finiteAdeleEquiv L L (σ ^ i) = (finiteAdeleEquiv L L σ) ^ i := by
-  rw [← RingEquiv.toRingEquiv_toRatAlgEquiv σ, ← AlgEquiv.toRingEquiv_pow]
-  exact map_pow (finiteAdeleGaloisAction ℚ L) σ.toRatAlgEquiv i
+  have h := map_pow (finiteAdeleGaloisAction ℚ L) σ.toRatAlgEquiv i
+  simpa only [finiteAdeleGaloisAction_eq, AlgEquiv.toRingEquiv_pow,
+    RingEquiv.toRingEquiv_toRatAlgEquiv] using h
 
 /-- The Galois action on finite adeles extends the action on the diagonally embedded number
 field. -/
