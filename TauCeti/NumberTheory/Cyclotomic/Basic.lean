@@ -7,6 +7,8 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+
 /-!
 # Cyclotomic extensions in towers
 
@@ -58,15 +60,9 @@ theorem isAbelianGalois_of_isAbelianGalois (S : Set ℕ) (k K F : Type*) [Field 
       fun _ hn hn0 ↦ exists_isPrimitiveRoot K F hn hn0
   have : IsAbelianGalois k C := isAbelianGalois S k C
   -- `F` is the compositum of the image of `K` and the `S`-cyclotomic extension `C` of `k`.
-  -- Every element of `F` is a polynomial over `K` in roots of unity, hence lies in the compositum.
-  have htop : f.fieldRange ⊔ C = ⊤ := by
-    rw [eq_top_iff]
-    rintro x -
-    induction adjoin_roots (S := S) (A := K) x using Algebra.adjoin_induction with
-    | mem b hb => exact le_sup_right (α := IntermediateField k F) (subset_adjoin k _ hb)
-    | algebraMap y => exact le_sup_left (α := IntermediateField k F) ⟨y, rfl⟩
-    | add _ _ _ _ h₁ h₂ => exact add_mem h₁ h₂
-    | mul _ _ _ _ h₁ h₂ => exact mul_mem h₁ h₂
+  have htop : C ⊔ f.fieldRange = ⊤ :=
+    TauCeti.IntermediateField.adjoin_sup_fieldRange_eq_top k K F
+      (adjoin_eq_top_of_algebra _ _ ((iff_adjoin_eq_top S K F).1 ‹_›).2)
   exact .of_algHom ((equivOfEq htop).trans topEquiv).symm.toAlgHom
 
 end IsCyclotomicExtension

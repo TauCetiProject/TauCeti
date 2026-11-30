@@ -12,7 +12,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 
 /-!
-# Orders of roots of unity in rational cyclotomic extensions
+# Orders of roots of unity in cyclotomic extensions of number fields
 
 Over `ℚ`, a cyclotomic field of even positive level contains a root of unity exactly when
 its order divides the level (`IsPrimitiveRoot.mem_iff_dvd_of_isCyclotomicExtension_even`).
