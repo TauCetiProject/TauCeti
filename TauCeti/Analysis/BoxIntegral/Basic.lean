@@ -37,8 +37,8 @@ single Riemann term `vol J (f x)`. -/
 @[simp]
 theorem BoxIntegral.integralSum_single {I J : Box ι} (f : (ι → ℝ) → E) (vol : ι →ᵇᵃ E →L[ℝ] F)
     (hJ : J ≤ I) {x : ι → ℝ} (h : x ∈ Box.Icc I) :
-    integralSum f vol (TaggedPrepartition.single I J hJ x h) = vol J (f x) :=
-  Finset.sum_singleton (fun J' ↦ vol J' (f x)) J
+    integralSum f vol (TaggedPrepartition.single I J hJ x h) = vol J (f x) := by
+  simp [integralSum, Prepartition.single_boxes]
 
 /-- A linear map commutes with the integral sum of a function against the scalar box-additive map
 `vol.toSMul` over a tagged prepartition: the sums of `e ∘ g` are the images under `e` of those of

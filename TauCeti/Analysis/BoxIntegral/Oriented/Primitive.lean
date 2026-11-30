@@ -91,9 +91,7 @@ private theorem exists_pos_forall_norm_sub_sub_smul_le_of_completeSpace [Complet
       BoxAdditiveMap.volume = F v - F u :=
     ((hasHenstockIntervalIntegral_iff_of_lt huv).mp (hasHenstockIntervalIntegral_sub_of_primitive
       hF ⟨hau, huv.le.trans hvb⟩ ⟨hau.trans huv.le, hvb⟩)).integral_eq
-  rw [integralSum_single, TaggedPrepartition.single_toPrepartition, Prepartition.single_boxes,
-    Finset.sum_singleton, hval, dist_eq_norm', BoxAdditiveMap.volume_apply] at hest
-  simpa only [Fin.prod_univ_one, intervalBox_upper, intervalBox_lower] using hest
+  simpa [hval, dist_eq_norm', BoxAdditiveMap.volume_apply] using hest
 
 /-- The single-interval Saks–Henstock estimate for a primitive: there is a positive gauge `δ`
 such that for every subinterval `[u, v]` of `[a, b]` with a tag `t ∈ [u, v]` and length at most
