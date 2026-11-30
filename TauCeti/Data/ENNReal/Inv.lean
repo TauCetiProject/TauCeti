@@ -58,6 +58,7 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `ofReal (d ^ n / n) / m * ofReal (n * a) = ofReal (a * d ^ n / m.toReal)` for `m` finite and
   nonzero.
 * `ENNReal.inv_four_add_inv_four`: the Hölder exponent identity `1/4 + 1/4 = 1/2`.
+* `TauCeti.fact_one_le_four_ennreal`: `1 ≤ 4`, recorded as a `Fact` for use with `Lp` spaces.
 * `ENNReal.inv_mul_inv_mul_cancel`: the Hölder exponent `(c * (p * c)⁻¹)⁻¹` of `c` factors in
   `L^(p * c)` is `p`, for `c` finite and nonzero.
 * `ENNReal.le_of_forall_nnreal_gt`: `x ≤ y` follows from `x ≤ r` for every finite `r > y`, the
@@ -325,3 +326,11 @@ theorem le_of_forall_nnreal_gt {x y : ℝ≥0∞} (h : ∀ r : ℝ≥0, y < r �
     exact (h r hyr).trans hrb.le
 
 end ENNReal
+
+namespace TauCeti
+
+/-- `(1 : ℝ≥0∞) ≤ 4`, recorded as a `Fact` for use with `Lp` spaces. Compare Mathlib's
+`fact_one_le_two_ennreal`. -/
+instance fact_one_le_four_ennreal : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
+
+end TauCeti

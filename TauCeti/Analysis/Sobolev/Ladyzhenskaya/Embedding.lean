@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.GagliardoNirenberg.L2
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
+public import TauCeti.Data.ENNReal.Inv
 import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Basic
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -59,9 +60,6 @@ open MeasureTheory Module Set TopologicalSpace
 open scoped ENNReal NNReal
 
 namespace TauCeti
-
-/-- The exponent `4` is at least `1`, so `L⁴` is a normed space. -/
-instance fact_one_le_four_ennreal : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
 
 /-- The constant `C(d)` in Ladyzhenskaya's inequality
 `‖u‖₄ ≤ C(d) ‖u‖₂ ^ (1 - d / 4) ‖∇u‖₂ ^ (d / 4)`, for `d ∈ {2, 3, 4}`. It is `1` for `d = 2`, and

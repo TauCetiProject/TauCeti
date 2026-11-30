@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
 public import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Embedding
-import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -245,24 +244,6 @@ variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
   {v : α → WeakDerivStep volume ⊤ 2
     (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E))))}
 
-/-- **Hölder's inequality in time for a trilinear form** `B`. Let `1/p + 1/q = 1/r`. If
-`‖B(x(t), y(t), ·)‖ ≤ ‖a(t)‖ ‖c(t)‖` almost everywhere, then `‖B(x, y, ·)‖_r ≤ ‖a‖_p ‖c‖_q`.
-
-This step is proved for abstract spaces and then applied to `TauCeti.convectiveForm`. On the dual
-of the Sobolev space itself, identifying the operator-norm topology with the topology that instance
-search finds times out. -/
-private theorem eLpNorm_trilinear_comp_le {X Y Z A C : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedAddCommGroup Z]
-    [NormedSpace ℝ Z] [NormedAddCommGroup A] [NormedAddCommGroup C] {p q r : ℝ≥0∞}
-    [p.HolderTriple q r] (B : X →L[ℝ] Y →L[ℝ] StrongDual ℝ Z) {x : α → X} {y : α → Y}
-    {a : α → A} {c : α → C} (hx : AEStronglyMeasurable x ν) (hy : AEStronglyMeasurable y ν)
-    (ha : AEStronglyMeasurable a ν) (hc : AEStronglyMeasurable c ν)
-    (h : ∀ᵐ t ∂ν, ‖B (x t) (y t)‖ ≤ ‖a t‖ * ‖c t‖) :
-    eLpNorm (fun t ↦ B (x t) (y t)) r ν ≤ eLpNorm a p ν * eLpNorm c q ν := by
-  refine (eLpNorm_mono_ae_real (B.aestronglyMeasurable_comp₂ hx hy) h).trans ?_
-  have hac := eLpNorm_smul_le_mul_eLpNorm (p := p) (q := q) (r := r) ha.norm hc.norm
-  rwa [eLpNorm_norm _ ha, eLpNorm_norm _ hc] at hac
-
 /-- **The convective term in time**: for families `u(t)` and `v(t)` in `H¹`, with `u(t)`
 divergence-free for almost every `t`,
 `‖b(u, v, ·)‖_{L^{4/d}((H¹)*)} ≤ ‖u‖_{L^{8/d}(L⁴)} ‖v‖_{L^{8/d}(L⁴)}`. The theorem
@@ -277,10 +258,19 @@ theorem eLpNorm_convectiveForm_comp_le (hu : AEStronglyMeasurable u ν)
     simp only [ENNReal.inv_div (.inl (ENNReal.natCast_ne_top _)) (.inr (OfNat.ofNat_ne_zero _))]
     rw [← two_mul, ← mul_div_assoc, (by norm_num : (8 : ℝ≥0∞) = 2 * 4),
       ENNReal.mul_div_mul_left _ _ two_ne_zero ENNReal.ofNat_ne_top]⟩
-  exact eLpNorm_trilinear_comp_le (convectiveForm F hd) hu hv
-    ((WeakDerivStep.toLpFourL hd).continuous.comp_aestronglyMeasurable hu)
-    ((WeakDerivStep.toLpFourL hd).continuous.comp_aestronglyMeasurable hv)
-    (hdiv.mono fun t ht ↦ norm_convectiveForm_le_of_isSolenoidalOn hd (v t) ht)
+  -- Instance search for the normed structure of this dual space times out, so it is given here.
+  let _ : NormedAddCommGroup (StrongDual ℝ (WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E)))))) :=
+    ContinuousLinearMap.toNormedAddCommGroup
+  let _ : NormedSpace ℝ (StrongDual ℝ (WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp F 2 ((volume : Measure E).restrict (⊤ : Opens E)))))) :=
+    ContinuousLinearMap.toNormedSpace
+  have hm : AEStronglyMeasurable (fun t ↦ convectiveForm F hd (u t) (v t)) ν :=
+    ContinuousLinearMap.aestronglyMeasurable_comp₂ (𝕜 := ℝ) (convectiveForm F hd) hu hv
+  rw [← one_mul (eLpNorm _ (8 / _) ν)]
+  refine eLpNorm_le_mul_eLpNorm_mul_eLpNorm_of_ae_eNorm_le hm (hdiv.mono fun t ht ↦ ?_)
+  rw [one_mul, ← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
+  exact ENNReal.ofReal_le_ofReal (norm_convectiveForm_le_of_isSolenoidalOn hd (v t) ht)
 
 /-- **The convective term of a field in the energy class** in dimension `d ∈ {2, 3, 4}`: if `u(t)`
 and `v(t)` are families in `H¹` that lie in `L^∞(L²)`, with gradients in `L²(L²)`, and `u(t)` is
