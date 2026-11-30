@@ -30,6 +30,8 @@ The manifold interior is the open unit disc, and the manifold boundary is the un
 the boundary along which `TauCeti.DoubleAlong` doubles the disc to the Riemann sphere. The
 inclusion of the closed disc into `ℂ` is smooth up to the boundary, and the inclusion of the
 interior into `ℂ` is analytic for the complex structure induced on the interior.
+The interior is biholomorphic to the open unit disc `unitBallOpens ℂ` by the identity on complex
+coordinates.
 
 Mathlib's `closedBall (0 : ℂ) 1` already carries the half-space atlas
 `TauCeti.instChartedSpaceClosedBallComplex` modelled on `EuclideanHalfSpace 2`. The Cayley atlas
@@ -52,6 +54,8 @@ structures on separate types.
   to the boundary.
 * `Complex.UnitClosedDisc.contMDiff_coe_borderedInterior`: the inclusion of the interior into
   `ℂ` is analytic for the induced complex structure.
+* `Complex.UnitClosedDisc.borderedInteriorDiffeomorphUnitBall`: the biholomorphism of the
+  interior with the open unit disc.
 
 ## References
 

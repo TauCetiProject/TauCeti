@@ -250,7 +250,7 @@ theorem eq_zpow_mul_conj_iff_exists_eq_fiberMap_halfTwistIso_hom (k : ℤ) {z : 
     (hz : ‖(z : ℂ)‖ = 1) (v : ℂ) :
     v = (z : ℂ) ^ k * conj v ↔
       ∃ a : ℝ, v = ((halfTwistIso k).hom.fiberMap z (fun _ : Fin 1 ↦ (a : ℂ))) (0 : Fin 1) := by
-  rw [eq_zpow_mul_conj_iff_exists_real_mul_halfPower hz,
+  rw [eq_zpow_mul_conj_iff_exists_cpow_mul_ofReal hz,
     fiberMap_halfTwistIso_hom_of_norm_eq_one k hz]
   refine exists_congr fun a ↦ ?_
   -- Both the half-twist core and its trivial model have rank one.
