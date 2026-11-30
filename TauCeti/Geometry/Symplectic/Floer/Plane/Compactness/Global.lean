@@ -13,6 +13,7 @@ import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.MeasureTheory.Measure.BubblingSet
+import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Compact
 
@@ -231,45 +232,27 @@ private theorem exists_mem_nhds_forall_floerEnergyDensity_le_image_realChart_pos
       ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ n in atTop, ∀ x ∈ N, ω.floerEnergyDensity
         (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) x ≤ A := by
-  set g : ℝ × ℝ → ℝ × ℝ := fun y ↦ realChart positive.cylindricalEndLift (y + ((m : ℝ), 0))
   rintro _ ⟨⟨ζ, hζ, rfl⟩, hζZ⟩
-  -- A compact neighbourhood of `ζ` off the bubbling points, on which the end readings are bounded.
-  obtain ⟨L, hL, hLΩ, hLc⟩ := local_compact_nhds
-    ((hΩ.sdiff Z.finite_toSet.isClosed).mem_nhds ⟨hζ, fun h ↦ hζZ ⟨ζ, h, rfl⟩⟩)
-  obtain ⟨A, hA⟩ := hbd L hLc hLΩ
-  -- The Jacobian of the translated end lift is bounded below on it by some `c > 0`.
+  -- The Jacobian of the translated end lift is a continuous positive weight.
   have hdet : Continuous fun y : ℝ × ℝ ↦
       (fderiv ℝ (realChart positive.cylindricalEndLift) (y + ((m : ℝ), 0))).det :=
     ContinuousLinearMap.continuous_det.comp
       (((contDiff_realChart positive.contDiff_cylindricalEndLift (n := 1)).continuous_fderiv
         one_ne_zero).comp (continuous_id.add continuous_const))
-  obtain ⟨c, hc, hcL⟩ : ∃ c > 0, ∀ y ∈ L,
-      c ≤ (fderiv ℝ (realChart positive.cylindricalEndLift) (y + ((m : ℝ), 0))).det := by
-    obtain ⟨y₀, -, hmin⟩ := hLc.exists_isMinOn ⟨ζ, mem_of_mem_nhds hL⟩ hdet.continuousOn
-    exact ⟨_, positive.det_fderiv_realChart_cylindricalEndLift_pos _, fun y hy ↦ hmin hy⟩
-  refine ⟨g '' L, mem_of_superset ((isOpenMap_realChart_positive_add m _ isOpen_interior).mem_nhds
-    (mem_image_of_mem g (mem_interior_iff_mem_nhds.2 hL))) (image_mono interior_subset),
-    max A 0 / c, .of_forall fun n ↦ ?_⟩
-  rintro _ ⟨y, hy, rfl⟩
+  refine forall_mem_image_exists_mem_nhds_eventually_forall_le_of_isCompact_mul
+    (hΩ.sdiff Z.finite_toSet.isClosed) (isOpenMap_realChart_positive_add m) hdet.continuousOn
+    (fun y _ ↦ positive.det_fderiv_realChart_cylindricalEndLift_pos _) (fun C hC hCΩ ↦ ?_) _
+    ⟨ζ, ⟨hζ, fun h ↦ hζZ ⟨ζ, h, rfl⟩⟩, rfl⟩
+  obtain ⟨A, hA⟩ := hbd C hC hCΩ
+  refine ⟨A, .of_forall fun n y hy ↦ ?_⟩
   -- The energy density of the end reading is the Jacobian times that of `u`.
   have h := (ω.floerEnergyDensity_cylindrical_comp_add_right
     (fun t x ↦ p.endSign * H (p.endSign * t) x) (u (φ n) ∘ realChart positive.cylindricalEndLift)
     m y).trans (floerEnergyDensity_comp_realChart_positive ω (p.periodic_endSign_mul hH)
       (contMDiff_uncurry_const_mul_comp_const_mul p.endSign hHs)
-      (hT.trans (hΩT y (hLΩ hy).1).1.le) (hu (φ n) _))
+      (hT.trans (hΩT y (hCΩ hy).1).1.le) (hu (φ n) _))
   rw [← perturbation_eq_positive] at h
-  have hAy : (fderiv ℝ (realChart positive.cylindricalEndLift) (y + ((m : ℝ), 0))).det *
-      ω.floerEnergyDensity (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) (g y) ≤
-        max A 0 := by
-    rw [← h]
-    exact (hA n y hy).trans (le_max_left _ _)
-  rcases lt_or_ge (ω.floerEnergyDensity (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) (g y)) 0
-    with h0 | h0
-  · exact h0.le.trans (div_nonneg (le_max_right _ _) hc.le)
-  · rw [le_div_iff₀ hc, mul_comm]
-    exact (mul_le_mul_of_nonneg_right (hcL y hy) h0).trans hAy
+  exact h ▸ hA n y hy
 
 /-! ### The constants and thresholds of the windows -/
 
@@ -432,11 +415,9 @@ private theorem exists_pos_forall_window (hω : ω.IsNondegenerate) (p : PSSPlan
         (isOpen_window T none).measurableSet (subset_univ _)
         fun ε hε ↦ (hcz z hz ε hε).mono fun n hn ↦ (min_le_left _ _).trans hn,
       fun y hy ↦ ?_, e ∘ v, hv⟩
-    -- A compact neighbourhood of `y` off the bubbling points, on which the densities are bounded.
-    obtain ⟨L, hL, hLΩ, hLc⟩ := local_compact_nhds
-      (((isOpen_window T none).sdiff Z.finite_toSet.isClosed).mem_nhds hy)
-    obtain ⟨A', hA'⟩ := hbd L hLc hLΩ
-    exact ⟨L, hL, A', .of_forall fun n ↦ hA' n⟩
+    exact forall_exists_mem_nhds_eventually_forall_le_of_isCompact
+      ((isOpen_window T none).sdiff Z.finite_toSet.isClosed)
+      (fun L hLc hLΩ ↦ (hbd L hLc hLΩ).imp fun _ hA' ↦ .of_forall hA') y hy
   · have hEb (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_le hω p hH hHs₁ hB hJt
       ((hu k).of_le (by norm_num)) (hfl k) (ha k) (hA k)
     have hΩT (y : ℝ × ℝ) (hy : y ∈ endWindow T b) :=
