@@ -12,6 +12,7 @@ import Mathlib.Data.NNRat.Encodable
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Probability.IdentDistrib
+import TauCeti.Topology.Discrete
 
 /-!
 # Further properties of counting-path measures and law equivalences

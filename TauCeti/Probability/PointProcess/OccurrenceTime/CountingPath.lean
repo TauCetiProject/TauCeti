@@ -129,6 +129,7 @@ theorem pathOccurrenceTime_le_of_monotone_of_le {f : ℝ≥0 → ℕ} (hf : Mono
 
 /-- For a monotone path that is right-continuous at `t`, the `n`-th jump occurs on `[0, t]` if and
 only if `n < f t`. -/
+@[simp]
 theorem pathOccurrenceTime_le_iff_of_continuousWithinAt {f : ℝ≥0 → ℕ} (hf : Monotone f) {t : ℝ≥0}
     (hrc : ContinuousWithinAt f (Ioi t) t) (n : ℕ) :
     pathOccurrenceTime f n ≤ t ↔ n < f t := by
