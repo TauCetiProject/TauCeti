@@ -87,6 +87,8 @@ theorem uliftIntIso_complexFundamentalClass_eq_or_eq_neg :
       HomologicalOrientation.fundamentalClassEquiv_apply, one_smul, mul_smul, ← hd]
     exact (map_zsmul Φ.inv.hom k _).symm.trans
       ((congrArg Φ.inv.hom hk).trans ((Φ.hom_inv_id_apply _).trans complexFundamentalClass_def))
+  -- Unfold `Φ.hom` to the image `(F.map uliftIntIso.hom).app _` of the statement.
+  simp only [Φ, Iso.app_hom, Functor.mapIso_hom] at hk
   rcases Int.eq_one_or_neg_one_of_mul_eq_one hkd with rfl | rfl
   · exact Or.inl (hk.symm.trans (one_smul _ _))
   · exact Or.inr (hk.symm.trans (neg_one_zsmul _))
