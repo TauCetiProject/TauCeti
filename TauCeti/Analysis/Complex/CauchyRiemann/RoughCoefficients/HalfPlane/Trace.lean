@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.HalfPlane.Reflection
 public import TauCeti.Analysis.Sobolev.Local.Trace.OddReflection
-import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Interior
 import TauCeti.Analysis.Complex.Wirtinger.RealBoundary.Reflection
 
 /-!
@@ -19,8 +18,9 @@ involution. A continuous linear functional vanishing on that subspace turns the 
 into an odd scalar Sobolev function.
 
 Applied to the reflection of a weak Cauchy–Riemann solution and interior regularity, this
-recovers the boundary condition at exponents `1 < r < ∞`, including those for which Sobolev
-regularity does not imply continuity.
+recovers the boundary condition at every finite exponent `1 < r ≤ p`, where `p > 2` is the
+Sobolev exponent of the coefficients. This includes exponents for which Sobolev regularity does
+not imply continuity.
 
 ## Main declarations
 
@@ -77,12 +77,7 @@ theorem IsWeakCRSolutionHalf.hasRealAxisTraceIn {V : Type*} [NormedAddCommGroup 
     (hpq : p⁻¹ + q⁻¹ < 1) (hr : 1 < r) (hr_top : r ≠ ⊤) (hrp : r ≤ p)
     (hη : MemLpLoc r ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) η) :
     HasRealAxisTraceIn hr_top ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Λ ξ := by
-  have hw := h.isWeakCRSolution_crReflection hR hΩ hΛ
-    ((memLpLoc_crReflectionCoeff_iff hΩ).1 hc.memLpLoc_coeff)
-    ((memLpLoc_crReflectionDeriv_iff hΩ).1 hc.memLpLoc_deriv)
-    ((memLpLoc_crReflectionZeroth_iff hΩ).1 hc.memLpLoc_zeroth) hpq.le
-  have hJJ := ae_crReflectionCoeff_mul_self (R := R.toContinuousLinearEquiv) hΩ hJ2
   exact hasRealAxisTraceIn_of_memWkpLoc_twistedReflection hr_top hR hΩ hΛ
-    (hw.memWkpLoc_one_of_le hc hp hJJ hpq hr hr_top hrp (hη.twistedReflection hΩ _))
+    (h.memWkpLoc_twistedReflection hR hΩ hΛ hc hp hJ2 hpq hr hr_top hrp hη)
 
 end TauCeti

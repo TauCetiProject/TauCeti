@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.WeakSpace
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.HalfDisc.SurfaceMeasure
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Morrey
 public import TauCeti.Analysis.Sobolev.W1p.Translation
+public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
@@ -68,6 +69,8 @@ on small half-discs around each real point.
   flat segment (`TauCeti.W1p.mem_halfDiscFlatTraceZeroSubmodule_iff_halfDiscFlatTrace_ae_eq_zero`).
 * `TauCeti.W1p.mem_halfDiscFlatTraceZeroSubmodule_iff`: membership in terms of the trace operator
   of any Lipschitz constant of the half-disc.
+* `TauCeti.W1p.restrictL_mem_halfDiscFlatTraceZeroSubmodule_of_mem_w1p0Submodule`:
+  half-space Dirichlet Sobolev functions restrict to functions with zero flat trace.
 * `TauCeti.W1p.isClosed_halfDiscFlatTraceZeroSubmodule`,
   `TauCeti.W1p.isClosed_toWeakSpace_halfDiscFlatTraceZeroSubmodule`: the subspace is closed and
   weakly closed.
@@ -472,6 +475,24 @@ theorem W1p.restrictL_mem_halfDiscFlatTraceZeroSubmodule (hp : p ≠ (∞ : ℝ�
   filter_upwards [W1p.halfDiscFlatTrace_restrictL_ae hp hρr u,
     ae_restrict_of_ae_restrict_of_subset (halfDiscFlatSegment_mono hρr) hu] with x hx hx'
   rw [hx, hx']
+
+/-- A zero-boundary-value Sobolev function on the upper half-space has zero flat trace after
+restriction to a half-disc. -/
+theorem W1p.restrictL_mem_halfDiscFlatTraceZeroSubmodule_of_mem_w1p0Submodule
+    (hp : p ≠ ∞) (hle : halfDisc r ≤ normalHalfSpace (E := ℝ) 0)
+    {u : W1p volume (normalHalfSpace (E := ℝ) 0) p}
+    (hu : u ∈ w1p0Submodule volume (normalHalfSpace (E := ℝ) 0) p) :
+    W1p.restrictL hle u ∈ W1p.halfDiscFlatTraceZeroSubmodule hp r := by
+  refine w1p0Submodule_subset_of_isClosed
+    ((W1p.isClosed_halfDiscFlatTraceZeroSubmodule hp r).preimage
+      (W1p.restrictL hle).continuous) (fun φ => Set.mem_preimage.2 ?_) hu
+  apply (W1p.mem_halfDiscFlatTraceZeroSubmodule_iff_halfDiscFlatTrace_ae_eq_zero hp).2
+  have hTr := W1p.halfDiscFlatTrace_ae_eq_of_continuousOn hp φ.continuous.continuousOn
+    (W1p.value_restrictL_ofTestFunctionₗ_ae hle φ)
+  filter_upwards [hTr, ae_restrict_mem (measurableSet_halfDiscFlatSegment r)] with w hw hwS
+  rw [hw]
+  exact image_eq_zero_of_notMem_tsupport fun hs =>
+    ((mem_normalHalfSpace 0 w).1 (φ.tsupport_subset hs)).ne' (mem_halfDiscFlatSegment.1 hwS).2
 
 /-! ### From small half-discs to the whole flat segment -/
 
