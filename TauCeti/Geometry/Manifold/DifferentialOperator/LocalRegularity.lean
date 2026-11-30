@@ -21,43 +21,48 @@ Let `E` be a finite-dimensional real inner product space, `M` a manifold modelle
 `P : Γ(V) → Γ(W)` a differential operator of order at most `r` between smooth sections of
 finite-rank vector bundles, in Grothendieck's sense. Its transpose `T ↦ T ∘ P`
 (`TauCeti.BundleTest.localOperatorDualCLM`) acts on functionals on bundle tests, for instance on
-distributional sections of `W`. This file proves **interior elliptic regularity** for this action
-when `W` has rank one: if the principal symbol `σ(P)(ξ) : V_x → W_x`
-(`TauCeti.sectionPrincipalSymbol`) kills a fixed vector `u ∈ V_x` at no covector `ξ ≠ 0` at `x`,
-then `T` is as regular near `x` as `T ∘ P`, with a gain of `r` orders:
+distributional sections of `W`. This file proves **interior elliptic regularity** for this action:
+`T` is as regular near `x` as `T ∘ P`, with a gain of `r` orders.
+
+On the Sobolev scale `H^s` the rank of `W` is arbitrary. If vectors `u k ∈ V_x`, as many as the
+rank of `W`, have images under the principal symbol `σ(P)(ξ) : V_x → W_x`
+(`TauCeti.sectionPrincipalSymbol`) that are linearly independent at every covector `ξ ≠ 0` at `x`,
+then
+
+`T ∘ P ∈ H^s` near `x` ⟹ `T ∈ H^(s + r)` near `x`
+
+(`TauCeti.BundleTest.IsLocallySobolevAt.of_localOperatorDualCLM_of_linearIndependent`). This holds
+if `P` is elliptic at `x` (`TauCeti.IsSectionEllipticAt`): `σ(P)(ξ)` is bijective at every covector
+`ξ ≠ 0` at `x` (`TauCeti.IsSectionEllipticAt.isLocallySobolevAt_of_localOperatorDualCLM`). Together
+with the mapping property of differential operators, an operator elliptic at every point
+(`TauCeti.IsSectionElliptic`) shifts the `H^s` singular support exactly by its order:
+`singsupp_s(T ∘ P) = singsupp_(s + r)(T)`
+(`TauCeti.IsSectionElliptic.sobolevSingularSupport_localOperatorDualCLM`).
+
+When `W` has rank one, the condition is that `σ(P)(ξ)` kills a fixed vector `u ∈ V_x` at no
+covector `ξ ≠ 0` at `x`; for a line bundle `V` this is ellipticity of `P` at `x`. Under it, the
+`H^{s,p}`, `H^s` and Besov statements hold:
 
 `T ∘ P ∈ H^{s,p}` near `x` ⟹ `T ∈ H^{s + r,p}` near `x`, for `1 < p < ∞`
 
 (`TauCeti.BundleTest.IsLocallyMemSobolevAt.of_localOperatorDualCLM`), and the same on the Sobolev
 scale `H^s` (`TauCeti.BundleTest.IsLocallySobolevAt.of_localOperatorDualCLM`) and on the Besov
 scale `B^s_{p,q}`, `1 < p ≤ ∞` (`TauCeti.BundleTest.IsLocallyMemBesovAt.of_localOperatorDualCLM`).
-For a line bundle `V` the condition on `u ≠ 0` is ellipticity of `P` at `x`. If `P` is elliptic in
-this sense at every point, the `H^{s + r}` singular support of `T` lies in the `H^s` singular
-support of `T ∘ P`
+If `P` is elliptic in this sense at every point, the `H^{s + r}` singular support of `T` lies in
+the `H^s` singular support of `T ∘ P`
 (`TauCeti.BundleTest.sobolevSingularSupport_subset_sobolevSingularSupport_localOperatorDualCLM`).
-
-On the Sobolev scale `H^s` the rank of `W` is arbitrary. If `P` is elliptic at `x`
-(`TauCeti.IsSectionEllipticAt`): `σ(P)(ξ)` is bijective at every covector `ξ ≠ 0` at `x`, then
-
-`T ∘ P ∈ H^s` near `x` ⟹ `T ∈ H^(s + r)` near `x`
-
-(`TauCeti.IsSectionEllipticAt.isLocallySobolevAt_of_localOperatorDualCLM`). Together with the
-mapping property of differential operators, an operator elliptic at every point
-(`TauCeti.IsSectionElliptic`) shifts the `H^s` singular support exactly by its order:
-`singsupp_s(T ∘ P) = singsupp_(s + r)(T)`
-(`TauCeti.IsSectionElliptic.sobolevSingularSupport_localOperatorDualCLM`).
 
 ## The argument
 
-The three statements are instances of one transfer principle
+The rank-one `H^{s,p}` and Besov statements are instances of one transfer principle
 (`TauCeti.BundleTest.IsLocallyAt.of_localOperatorDualCLM`): for invariant notions of local
 regularity `A` and `B` on `E` (`Distribution.IsInvariantLocalRegularity`), if elliptic
 differential operators of order at most `r` on `C^∞(E)` improve `A` to `B` by transposition, then
-so do elliptic differential operators on bundles. Fix a chart `c` at `x` over which both bundles
-are trivial, frames `tV` and `tW`, the coefficients `v` of `u` in `tV`, a basis vector `b 0` of the
-model fibre of `W`, and a cutoff `χ` equal to `1` on a neighbourhood `U` of `c x`. Over `U`, the
-component of `T ∘ P` along `v` is the transpose `φ ↦ S (D φ)` of the component `S` of `T` along
-`b 0` by the `(b 0)*, v` entry `D` of the chart compression of `P`
+so do elliptic differential operators into a line bundle. Fix a chart `c` at `x` over which both
+bundles are trivial, frames `tV` and `tW`, the coefficients `v` of `u` in `tV`, a basis vector
+`b 0` of the model fibre of `W`, and a cutoff `χ` equal to `1` on a neighbourhood `U` of `c x`.
+Over `U`, the component of `T ∘ P` along `v` is the transpose `φ ↦ S (D φ)` of the component `S`
+of `T` along `b 0` by the `(b 0)*, v` entry `D` of the chart compression of `P`
 (`TauCeti.BundleTest.restrictCLM_chartComponent_localOperatorDualCLM_apply`). Its principal symbol
 at `c x` is read off from `σ(P)(ξ) u`
 (`smoothPrincipalSymbol_sectionChartCompressionDifferentialOperators_ne_zero` in the namespace
@@ -67,21 +72,27 @@ This chart argument follows the proof of microlocal elliptic regularity on bundl
 `TauCeti/Geometry/Manifold/DifferentialOperator/WaveFrontSet.lean`, and shares its chart steps.
 For the Sobolev and Besov scales this is
 `Distribution.IsLocallyMemSobolevAt.of_mem_differentialOperators` and its analogues, which rest on
-the parametrix of the pseudodifferential calculus on `ℝⁿ`; so the three statements above are for
-manifolds modelled on `ℝⁿ` (`TauCeti.CoordinateSpace n`).
+the parametrix of the pseudodifferential calculus on `ℝⁿ`.
 
-For `W` of any rank the chart compression of `P` is a square system. Choose a nonzero covector
-`ξ₀` at `x` and the vectors `u k ∈ V_x` that `σ(P)(ξ₀)` sends to the frame vectors `b k` of `W`.
-The components of `T ∘ P` along the coefficients `v k` of the `u k` are, over `U`,
-`φ ↦ ∑ i, S i (D i k φ)` for the components `S i` of `T` along `b i` and the `(b i)*, v k` entries
-`D i k` of the chart compression of `P`. At every covector `ξ ≠ 0` read in the chart, the matrix of
-principal symbols of the `D i k` is that of `σ(P)(ξ)` in the bases `u k` and `b i`, which is
-invertible since `σ(P)(ξ)` is, and interior elliptic regularity for square systems on `ℝⁿ`
-(`Distribution.IsLocallySobolevAt.of_forall_mem_differentialOperators`) applies to the `S i`.
+The `H^s` statements, for `W` of any rank, use a square system instead. The components of `T ∘ P`
+along the coefficients `v k` of the `u k` are, over `U`, `φ ↦ ∑ i, S i (D i k φ)` for the
+components `S i` of `T` along the basis vectors `b i` of the model fibre of `W` and the
+`(b i)*, v k` entries `D i k` of the chart compression of `P`. At every covector `ξ ≠ 0` read in
+the chart, the matrix of principal symbols of the `D i k` is that of `σ(P)(ξ)` in the vectors
+`u k` and the frame of `W_x`, which is invertible since the `σ(P)(ξ) u k` are linearly
+independent, and interior elliptic regularity for square systems on `ℝⁿ`
+(`Distribution.IsLocallySobolevAt.of_forall_mem_differentialOperators`) applies to the `S i`. For
+`P` elliptic at `x`, the `u k` are the vectors that `σ(P)(ξ₀)` sends to a frame of `W_x`, at one
+nonzero covector `ξ₀`.
+
+All the statements except the transfer principle are therefore for manifolds modelled on `ℝⁿ`
+(`TauCeti.CoordinateSpace n`).
 
 ## Main results
 
 * `TauCeti.BundleTest.IsLocallyAt.of_localOperatorDualCLM`: the transfer principle.
+* `TauCeti.BundleTest.IsLocallySobolevAt.of_localOperatorDualCLM_of_linearIndependent`: interior
+  elliptic regularity on `H^s` for differential operators between bundles of any rank.
 * `TauCeti.BundleTest.IsLocallyMemSobolevAt.of_localOperatorDualCLM`,
   `TauCeti.BundleTest.IsLocallySobolevAt.of_localOperatorDualCLM`,
   `TauCeti.BundleTest.IsLocallyMemBesovAt.of_localOperatorDualCLM`: interior elliptic regularity on
@@ -188,8 +199,9 @@ theorem IsLocallyAt.of_localOperatorDualCLM {A B : (Ω : Opens E) → 𝓓'(Ω, 
   have hS : B _ ((trivializationAt F' W x).chartComponent c hc hW T (b 0)) (c x) := by
     rw [← hB.restrictCLM_iff hUt hyU]
     exact hAB U D.val D.property _ _ (c x)
-      (fun _ _ _ hf hψ ↦
-        restrictCLM_chartComponent_localOperatorDualCLM_apply hP he hV hW hUt hU1 v b 0 hf hψ T)
+      (fun _ ψ _ hf hψ ↦ (restrictCLM_chartComponent_localOperatorDualCLM_apply hP he hV hW hUt
+        hU1 v b (ψ := fun _ ↦ ψ) hf (fun i ↦ Subsingleton.elim i 0 ▸ hψ) T).trans
+        (Fintype.sum_subsingleton _ 0))
       hD ((hA.restrictCLM_iff hUt hyU).2 ((isLocallyAt_iff hA _ hc hcs hV hxc).1 h v))
   -- Every component of `T` is a multiple of its component along `b 0`.
   refine (isLocallyAt_iff hB T hc hcs hW hxc).2
@@ -212,164 +224,59 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [FiberBundle F' W] [VectorBundle ℝ F' W] [ContMDiffVectorBundle ∞ F' W 𝓘(ℝ, CoordinateSpace n)]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯} {r : ℕ}
 
-/-- **Interior elliptic regularity on `H^{s,p}` for differential operators into a line bundle.**
-Let `1 < p < ∞`, let `P : Γ(V) → Γ(W)` be a differential operator of order at most `r` into a
-bundle `W` of rank one, and `u ∈ V_x` a vector killed by the principal symbol
-`σ(P)(ξ) : V_x → W_x` at no covector `ξ ≠ 0` at `x`. If the transpose `T ∘ P` of a functional `T`
-on the bundle tests of `W` is `H^{s,p}` near `x`, then `T` is `H^{s + r,p}` near `x`. -/
-theorem IsLocallyMemSobolevAt.of_localOperatorDualCLM {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) (hF' : Module.finrank ℝ F' = 1)
-    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
-    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ} {x : M} {u : V x} {s : ℝ}
-    (hσ : ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
-      sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint
-        ⟨P, hP⟩ ξ u ≠ 0)
-    (h : IsLocallyMemSobolevAt s p (localOperatorDualCLM P
-      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x) :
-    IsLocallyMemSobolevAt (s + r) p T x :=
-  isLocallyMemSobolevAt_def.2 <| IsLocallyAt.of_localOperatorDualCLM
-    (isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
-    (isInvariantLocalRegularity_isLocallyMemSobolevAt (s + r) hp hp_top)
-    (fun _ _ hD _ _ _ hR hσ' ↦ IsLocallyMemSobolevAt.of_mem_differentialOperators hp hp_top hD hR
-      hσ') hF' hP hσ (isLocallyMemSobolevAt_def.1 h)
-
-/-- **Interior elliptic regularity on `H^s` for differential operators into a line bundle.** Let
-`P : Γ(V) → Γ(W)` be a differential operator of order at most `r` into a bundle `W` of rank one,
-and `u ∈ V_x` a vector killed by the principal symbol `σ(P)(ξ) : V_x → W_x` at no covector `ξ ≠ 0`
-at `x`. If the transpose `T ∘ P` of a functional `T` on the bundle tests of `W` is `H^s` near `x`,
-then `T` is `H^(s + r)` near `x`. -/
-theorem IsLocallySobolevAt.of_localOperatorDualCLM (hF' : Module.finrank ℝ F' = 1)
-    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
-    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ} {x : M} {u : V x} {s : ℝ}
-    (hσ : ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
-      sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint
-        ⟨P, hP⟩ ξ u ≠ 0)
-    (h : IsLocallySobolevAt s (BundleTest.localOperatorDualCLM P
-      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x) :
-    IsLocallySobolevAt (s + r) T x :=
-  isLocallySobolevAt_def.2 <| IsLocallyAt.of_localOperatorDualCLM
-    (isInvariantLocalRegularity_isLocallySobolevAt s)
-    (isInvariantLocalRegularity_isLocallySobolevAt (s + r))
-    (fun _ _ hD _ _ _ hR hσ' ↦ IsLocallySobolevAt.of_mem_differentialOperators hD hR hσ') hF' hP
-    hσ (isLocallySobolevAt_def.1 h)
-
-/-- **Interior elliptic regularity on Besov spaces for differential operators into a line
-bundle.** Let `1 < p ≤ ∞` and `1 ≤ q ≤ ∞`, let `P : Γ(V) → Γ(W)` be a differential operator of
-order at most `r` into a bundle `W` of rank one, and `u ∈ V_x` a vector killed by the principal
-symbol `σ(P)(ξ) : V_x → W_x` at no covector `ξ ≠ 0` at `x`. If the transpose `T ∘ P` of a
-functional `T` on the bundle tests of `W` is `B^s_{p,q}` near `x`, then `T` is `B^{s + r}_{p,q}`
-near `x`. -/
-theorem IsLocallyMemBesovAt.of_localOperatorDualCLM {ρ : ContDiffBump (0 : CoordinateSpace n)}
-    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hp : 1 < p) (hF' : Module.finrank ℝ F' = 1)
-    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
-    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ} {x : M} {u : V x} {s : ℝ}
-    (hσ : ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
-      sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint
-        ⟨P, hP⟩ ξ u ≠ 0)
-    (h : IsLocallyMemBesovAt ρ s p q (localOperatorDualCLM P
-      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x) :
-    IsLocallyMemBesovAt ρ (s + r) p q T x :=
-  isLocallyMemBesovAt_def.2 <| IsLocallyAt.of_localOperatorDualCLM
-    (isInvariantLocalRegularity_isLocallyMemBesovAt ρ p q s)
-    (isInvariantLocalRegularity_isLocallyMemBesovAt ρ p q (s + r))
-    (fun _ _ hD _ _ _ hR hσ' ↦ IsLocallyMemBesovAt.of_mem_differentialOperators hp hD hR hσ') hF'
-    hP hσ (isLocallyMemBesovAt_def.1 h)
-
-/-- **Elliptic differential operators shift the `H^s` singular support by their order.** Let
-`P : Γ(V) → Γ(W)` be a differential operator of order at most `r` into a bundle `W` of rank one,
-elliptic at every point `x` in the sense that some `u ∈ V_x` is killed by the principal symbol
-`σ(P)(ξ)` at no covector `ξ ≠ 0` at `x`. Then `T` is `H^(s + r)` wherever `T ∘ P` is `H^s`. -/
-theorem sobolevSingularSupport_subset_sobolevSingularSupport_localOperatorDualCLM
-    (hF' : Module.finrank ℝ F' = 1)
-    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
-    (hσ : ∀ x : M, ∃ u : V x, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
-      sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint
-        ⟨P, hP⟩ ξ u ≠ 0)
-    (s : ℝ) (T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ) :
-    sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) (s + r) T ⊆
-      sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) s (localOperatorDualCLM P
-        (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) := by
-  intro x hx
-  rw [mem_sobolevSingularSupport_iff] at hx ⊢
-  obtain ⟨u, hu⟩ := hσ x
-  exact fun h ↦ hx (IsLocallySobolevAt.of_localOperatorDualCLM hF' hP hu h)
-
 omit [LindelofSpace M] [ContMDiffVectorBundle ∞ F' W 𝓘(ℝ, CoordinateSpace n)] in
-/-- **Frames for an elliptic operator.** Let `P : Γ(V) → Γ(W)` be a differential operator elliptic
-at `x`, and `c` a chart of the maximal atlas at `x` with frames `tV` and `tW` over its source. There
-are vectors `v k` of the model fibre of `V`, one for each vector `b k` of the basis
-`Module.finBasis` of the model fibre of `W`, such that at every nonzero covector `η` read in the
-chart the matrix with entries the `b i` coordinates of `σ(P)(η)` applied to the vectors with
-coefficients `v k` is invertible: the preimages of the `b k` under `σ(P)` at one nonzero
-covector. -/
-private theorem exists_forall_det_ne_zero_of_isSectionEllipticAt
+/-- **The principal symbol matrix in a chart.** Let `P : Γ(V) → Γ(W)` be a differential operator,
+`c` a chart of the maximal atlas at `x` with frames `tV` and `tW` over its source, and `u k ∈ V_x`
+vectors, one for each vector `b k` of the basis `Module.finBasis` of the model fibre of `W`, whose
+images under `σ(P)(ξ)` are linearly independent at every covector `ξ ≠ 0` at `x`. Then at every
+nonzero covector `η` read in the chart, the matrix with entries the `b i` coordinates of `σ(P)(η)`
+applied to the vectors with coefficients `v k` in the frame `tV`, for the coefficients `v k` of
+the `u k`, is invertible. -/
+private theorem det_ne_zero_of_linearIndependent
     (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
     {c : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {x : M} (hx : x ∈ c.source)
     {tV : Trivialization F (π F V)} [MemTrivializationAtlas tV] (hV : c.source ⊆ tV.baseSet)
     {tW : Trivialization F' (π F' W)} [MemTrivializationAtlas tW] (hW : c.source ⊆ tW.baseSet)
-    (hσ : IsSectionEllipticAt ⟨P, hP⟩ x) :
-    ∃ v : Fin (Module.finrank ℝ F') → F, ∀ η : CoordinateSpace n, η ≠ 0 → (Matrix.of fun i k ↦
+    {u : Fin (Module.finrank ℝ F') → V x}
+    (hσ : ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
+      LinearIndependent ℝ fun k ↦ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
+        BoundarylessManifold.isInteriorPoint ⟨P, hP⟩ ξ (u k))
+    {η : CoordinateSpace n} (hη : η ≠ 0) :
+    (Matrix.of fun i k ↦
       (Module.finBasis ℝ F').coord i (tW.continuousLinearMapAt ℝ (c.symm (c x))
         (sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) (x := c.symm (c x))
           BoundarylessManifold.isInteriorPoint ⟨P, hP⟩
           ((innerSL ℝ η : CoordinateSpace n →L[ℝ] ℝ).comp
             (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c (c.symm (c x))))
-          (tV.symmL ℝ (c.symm (c x)) (v k))))).det ≠ 0 := by
+          (tV.symmL ℝ (c.symm (c x)) (tV.continuousLinearMapAt ℝ x (u k)))))).det ≠ 0 := by
   have hc := contMDiffOn_of_mem_maximalAtlas he
   have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
-  -- Work at `z = c⁻¹ (c x)`, which is `x`.
-  set z := c.symm (c x)
-  have hzx : z = x := c.left_inv hx
-  have hσz : IsSectionEllipticAt ⟨P, hP⟩ z := hzx ▸ hσ
-  have hzW : z ∈ tW.baseSet := hW (hzx ▸ hx)
-  let b := Module.finBasis ℝ F'
-  -- The covector `⟪η, ·⟫ ∘ dc` at `z` is nonzero for `η ≠ 0`.
-  have hne (η : CoordinateSpace n) (hη : η ≠ 0) :
-      (innerSL ℝ η : CoordinateSpace n →L[ℝ] ℝ).comp
-        (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c z) ≠ 0 :=
+  -- The covector `⟪η, ·⟫ ∘ dc` is nonzero, since `dc ∘ dc⁻¹ = id` at `c x`.
+  have hne : (innerSL ℝ η : CoordinateSpace n →L[ℝ] ℝ).comp
+      (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c (c.symm (c x))) ≠ 0 :=
     mt (OpenPartialHomeomorph.MDifferentiable.comp_mfderiv_eq_zero_iff
       ⟨hc.mdifferentiableOn (by simp), hcs.mdifferentiableOn (by simp)⟩ (c.map_source hx)).1
       fun h0 ↦ hη (by simpa using congr($h0 η))
-  rcases subsingleton_or_nontrivial (CoordinateSpace n) with hE | hE
-  · exact ⟨0, fun η hη ↦ absurd (Subsingleton.elim η 0) hη⟩
-  -- The preimages `u k` of the `b k` under `σ(P)` at a nonzero covector `ξ₀`.
-  obtain ⟨η₀, hη₀⟩ := exists_ne (0 : CoordinateSpace n)
-  set σ₀ := sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) (x := z)
-    BoundarylessManifold.isInteriorPoint ⟨P, hP⟩ ((innerSL ℝ η₀ : CoordinateSpace n →L[ℝ] ℝ).comp
-      (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c z))
-  have hbij₀ : Function.Bijective σ₀ :=
-    hσz.sectionPrincipalSymbol_bijective BoundarylessManifold.isInteriorPoint (hne η₀ hη₀)
-  choose u hu using fun k ↦ hbij₀.2 (tW.symmL ℝ z (b k))
-  refine ⟨fun k ↦ tV.continuousLinearMapAt ℝ z (u k), fun η hη ↦ ?_⟩
+  rw [c.left_inv hx] at hne ⊢
   rw [Ne, ← Matrix.exists_mulVec_eq_zero_iff]
   rintro ⟨a, ha0, ha⟩
-  -- The combination `∑ k, a k • u k` is killed by `σ(P)` at `⟪η, ·⟫ ∘ dc`, so it vanishes.
-  have h1 : tW.continuousLinearMapAt ℝ z (sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
-      (x := z) BoundarylessManifold.isInteriorPoint ⟨P, hP⟩
+  -- The frame coordinates of `σ(P)(⟪η, ·⟫ ∘ dc) (∑ k, a k • u k)` vanish, so it vanishes.
+  have h1 : tW.continuousLinearMapAt ℝ x (sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
+      BoundarylessManifold.isInteriorPoint ⟨P, hP⟩
       ((innerSL ℝ η : CoordinateSpace n →L[ℝ] ℝ).comp
-        (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c z)) (∑ k, a k • u k)) = 0 :=
-    b.ext_elem fun i ↦ by
+        (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) c x)) (∑ k, a k • u k)) = 0 :=
+    (Module.finBasis ℝ F').ext_elem fun i ↦ by
       have hi := congrFun ha i
       simp only [Matrix.mulVec, dotProduct, Matrix.of_apply,
-        fun k ↦ tV.symmL_continuousLinearMapAt (R := ℝ) (hV (hzx ▸ hx)) (u k)] at hi
+        fun k ↦ tV.symmL_continuousLinearMapAt (R := ℝ) (hV hx) (u k)] at hi
       simpa [map_sum, map_smul, mul_comm] using hi
-  have h2 : ∑ k, a k • u k = 0 := by
-    refine (hσz.sectionPrincipalSymbol_bijective BoundarylessManifold.isInteriorPoint
-      (hne η hη)).1 ?_
-    rw [map_zero, ← tW.symmL_continuousLinearMapAt (R := ℝ) hzW (sectionPrincipalSymbol _ _ _ _ _),
-      h1, map_zero]
-  -- Applying `σ(P)` at `ξ₀`, the combination `∑ k, a k • b k` vanishes, so `a = 0`.
-  have h3 : ∑ k, a k • b k = 0 := by
-    have h0 : tW.symmL ℝ z (∑ k, a k • b k) = σ₀ (∑ k, a k • u k) := by simp [hu]
-    rw [← tW.continuousLinearMapAt_symmL (R := ℝ) hzW (∑ k, a k • b k), h0, h2, map_zero,
-      map_zero]
-  exact ha0 (funext (Fintype.linearIndependent_iff.1 b.linearIndependent a h3))
+  have h2 := congrArg (tW.symmL ℝ x) h1
+  rw [tW.symmL_continuousLinearMapAt (R := ℝ) (hW hx), map_zero] at h2
+  -- By linear independence of the `σ(P)(⟪η, ·⟫ ∘ dc) (u k)`, `a = 0`.
+  refine ha0 (funext (Fintype.linearIndependent_iff.1 (hσ _ hne) a ?_))
+  simpa [map_sum, map_smul] using h2
 
 /-- **Interior elliptic regularity on `H^s` in a chart.** Let `P : Γ(V) → Γ(W)` be a differential
 operator of order at most `r`, `c` a chart of the maximal atlas at `x` with frames `tV` and `tW`
@@ -424,13 +331,8 @@ private theorem isLocallySobolevAt_chartComponent_of_localOperatorDualCLM
       (R := fun k ↦ Distribution.restrictCLM (tV.chartComponent c hc hV
         (localOperatorDualCLM P hloc T) (v k))) (fun k φ' ψ' f hf hψ' ↦ ?_) (fun η hη ↦ ?_)
       (fun k ↦ (Distribution.isLocallySobolevAt_restrictCLM_iff hBt hyB).2 (h k)) i
-    · let φ : 𝓓(⟨c.target, c.open_target⟩, ℝ) := TestFunction.monoCLM ℝ φ'
-      have hφχ : ∀ z ∈ tsupport φ, χ z = 1 := fun z hz ↦
-        hB1 z (φ'.tsupport_subset (by simpa [φ, hBt] using hz))
-      rw [Distribution.restrictCLM_apply, chartComponent_localOperatorDualCLM_apply hloc he hV hW
-        hφχ (φ := φ) (by simpa [φ, hBt] using hf) (v k) b (fun i ↦ TestFunction.monoCLM ℝ (ψ' i))
-        fun i ↦ by simpa [hBt] using hψ' i]
-      simp
+    · exact restrictCLM_chartComponent_localOperatorDualCLM_apply hP he hV hW hBt hB1 (v k) b hf
+        hψ' T
     · convert hσ η hη using 2
       ext i k
       rw [Matrix.of_apply, Subtype.coe_eta]
@@ -443,12 +345,152 @@ private theorem isLocallySobolevAt_chartComponent_of_localOperatorDualCLM
   rw [chartComponent_eq_sum tW c hc hW b T w]
   exact Distribution.IsLocallySobolevAt.sum hy fun i _ ↦ (hS i).smul _
 
+/-- **Interior elliptic regularity on `H^s` for differential operators between bundles.** Let
+`P : Γ(V) → Γ(W)` be a differential operator of order at most `r`, and `u k ∈ V_x` vectors, as many
+as the rank of `W`, whose images under the principal symbol `σ(P)(ξ) : V_x → W_x` are linearly
+independent at every covector `ξ ≠ 0` at `x`. If the transpose `T ∘ P` of a functional `T` on the
+bundle tests of `W` is `H^s` near `x`, then `T` is `H^(s + r)` near `x`. In a chart and frames, `P`
+is a square system of differential operators, elliptic at `x`. For `W` of rank one the condition is
+that `σ(P)(ξ)` kills a fixed vector at no `ξ ≠ 0`; for `P` elliptic at `x` it holds for the
+preimages of a frame of `W_x` under `σ(P)` at one nonzero covector. -/
+theorem IsLocallySobolevAt.of_localOperatorDualCLM_of_linearIndependent
+    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ} {x : M} {s : ℝ}
+    {u : Fin (Module.finrank ℝ F') → V x}
+    (hσ : ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
+      LinearIndependent ℝ fun k ↦ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
+        BoundarylessManifold.isInteriorPoint ⟨P, hP⟩ ξ (u k))
+    (h : IsLocallySobolevAt s (BundleTest.localOperatorDualCLM P
+      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x) :
+    IsLocallySobolevAt (s + r) T x := by
+  -- A chart of the maximal atlas at `x` over which both bundles are trivial.
+  obtain ⟨c, he, hxc, hV, hW⟩ :=
+    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ F V F' W x
+  have hc := contMDiffOn_of_mem_maximalAtlas he
+  have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
+  exact (isLocallySobolevAt_iff T hc hcs hW hxc).2
+    (isLocallySobolevAt_chartComponent_of_localOperatorDualCLM hP he hV hW hxc
+      (fun k ↦ (trivializationAt F V x).continuousLinearMapAt ℝ x (u k))
+      (fun _ hη ↦ det_ne_zero_of_linearIndependent hP he hxc hV hW hσ hη)
+      fun k ↦ (isLocallySobolevAt_iff _ hc hcs hV hxc).1 h _)
+
+/-- **Interior elliptic regularity on `H^{s,p}` for differential operators into a line bundle.**
+Let `1 < p < ∞`, let `P : Γ(V) → Γ(W)` be a differential operator of order at most `r` into a
+bundle `W` of rank one, and `u ∈ V_x` a vector killed by the principal symbol
+`σ(P)(ξ) : V_x → W_x` at no covector `ξ ≠ 0` at `x`. If the transpose `T ∘ P` of a functional `T`
+on the bundle tests of `W` is `H^{s,p}` near `x`, then `T` is `H^{s + r,p}` near `x`. -/
+theorem IsLocallyMemSobolevAt.of_localOperatorDualCLM {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) (hF' : Module.finrank ℝ F' = 1)
+    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ} {x : M} {u : V x} {s : ℝ}
+    (hσ : ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
+      sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint
+        ⟨P, hP⟩ ξ u ≠ 0)
+    (h : IsLocallyMemSobolevAt s p (localOperatorDualCLM P
+      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x) :
+    IsLocallyMemSobolevAt (s + r) p T x :=
+  isLocallyMemSobolevAt_def.2 <| IsLocallyAt.of_localOperatorDualCLM
+    (isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
+    (isInvariantLocalRegularity_isLocallyMemSobolevAt (s + r) hp hp_top)
+    (fun _ _ hD _ _ _ hR hσ' ↦ IsLocallyMemSobolevAt.of_mem_differentialOperators hp hp_top hD hR
+      hσ') hF' hP hσ (isLocallyMemSobolevAt_def.1 h)
+
+/-- **Interior elliptic regularity on `H^s` for differential operators into a line bundle.** Let
+`P : Γ(V) → Γ(W)` be a differential operator of order at most `r` into a bundle `W` of rank one,
+and `u ∈ V_x` a vector killed by the principal symbol `σ(P)(ξ) : V_x → W_x` at no covector `ξ ≠ 0`
+at `x`. If the transpose `T ∘ P` of a functional `T` on the bundle tests of `W` is `H^s` near `x`,
+then `T` is `H^(s + r)` near `x`. -/
+theorem IsLocallySobolevAt.of_localOperatorDualCLM (hF' : Module.finrank ℝ F' = 1)
+    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ} {x : M} {u : V x} {s : ℝ}
+    (hσ : ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
+      sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint
+        ⟨P, hP⟩ ξ u ≠ 0)
+    (h : IsLocallySobolevAt s (BundleTest.localOperatorDualCLM P
+      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x) :
+    IsLocallySobolevAt (s + r) T x :=
+  have : Subsingleton (Fin (Module.finrank ℝ F')) := Fin.subsingleton_iff_le_one.2 hF'.le
+  IsLocallySobolevAt.of_localOperatorDualCLM_of_linearIndependent hP (u := fun _ ↦ u)
+    (fun ξ hξ ↦ (linearIndependent_subsingleton_index_iff _).2 fun _ ↦ hσ ξ hξ) h
+
+/-- **Interior elliptic regularity on Besov spaces for differential operators into a line
+bundle.** Let `1 < p ≤ ∞` and `1 ≤ q ≤ ∞`, let `P : Γ(V) → Γ(W)` be a differential operator of
+order at most `r` into a bundle `W` of rank one, and `u ∈ V_x` a vector killed by the principal
+symbol `σ(P)(ξ) : V_x → W_x` at no covector `ξ ≠ 0` at `x`. If the transpose `T ∘ P` of a
+functional `T` on the bundle tests of `W` is `B^s_{p,q}` near `x`, then `T` is `B^{s + r}_{p,q}`
+near `x`. -/
+theorem IsLocallyMemBesovAt.of_localOperatorDualCLM {ρ : ContDiffBump (0 : CoordinateSpace n)}
+    {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hp : 1 < p) (hF' : Module.finrank ℝ F' = 1)
+    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ} {x : M} {u : V x} {s : ℝ}
+    (hσ : ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
+      sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint
+        ⟨P, hP⟩ ξ u ≠ 0)
+    (h : IsLocallyMemBesovAt ρ s p q (localOperatorDualCLM P
+      (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x) :
+    IsLocallyMemBesovAt ρ (s + r) p q T x :=
+  isLocallyMemBesovAt_def.2 <| IsLocallyAt.of_localOperatorDualCLM
+    (isInvariantLocalRegularity_isLocallyMemBesovAt ρ p q s)
+    (isInvariantLocalRegularity_isLocallyMemBesovAt ρ p q (s + r))
+    (fun _ _ hD _ _ _ hR hσ' ↦ IsLocallyMemBesovAt.of_mem_differentialOperators hp hD hR hσ') hF'
+    hP hσ (isLocallyMemBesovAt_def.1 h)
+
+/-- **Elliptic differential operators shift the `H^s` singular support by their order.** Let
+`P : Γ(V) → Γ(W)` be a differential operator of order at most `r` into a bundle `W` of rank one,
+elliptic at every point `x` in the sense that some `u ∈ V_x` is killed by the principal symbol
+`σ(P)(ξ)` at no covector `ξ ≠ 0` at `x`. Then `T` is `H^(s + r)` wherever `T ∘ P` is `H^s`. -/
+theorem sobolevSingularSupport_subset_sobolevSingularSupport_localOperatorDualCLM
+    (hF' : Module.finrank ℝ F' = 1)
+    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
+    (hσ : ∀ x : M, ∃ u : V x, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
+      sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint
+        ⟨P, hP⟩ ξ u ≠ 0)
+    (s : ℝ) (T : BundleTest 𝓘(ℝ, CoordinateSpace n) F' W →L_c[ℝ] ℝ) :
+    sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) (s + r) T ⊆
+      sobolevSingularSupport 𝓘(ℝ, CoordinateSpace n) s (localOperatorDualCLM P
+        (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) := by
+  intro x hx
+  rw [mem_sobolevSingularSupport_iff] at hx ⊢
+  obtain ⟨u, hu⟩ := hσ x
+  exact fun h ↦ hx (IsLocallySobolevAt.of_localOperatorDualCLM hF' hP hu h)
+
+omit [LindelofSpace M] [ContMDiffVectorBundle ∞ F' W 𝓘(ℝ, CoordinateSpace n)] in
+/-- **Frames for an elliptic operator.** If a differential operator `P : Γ(V) → Γ(W)` is elliptic at
+`x`, there are vectors `u k ∈ V_x`, as many as the rank of `W`, whose images under `σ(P)(ξ)` are
+linearly independent at every covector `ξ ≠ 0` at `x`: the preimages under `σ(P)` at one nonzero
+covector of a frame of `W_x`. -/
+private theorem exists_forall_linearIndependent_of_isSectionEllipticAt
+    (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
+    {x : M} (hσ : IsSectionEllipticAt ⟨P, hP⟩ x) :
+    ∃ u : Fin (Module.finrank ℝ F') → V x,
+      ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ, ξ ≠ 0 →
+        LinearIndependent ℝ fun k ↦ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
+          BoundarylessManifold.isInteriorPoint ⟨P, hP⟩ ξ (u k) := by
+  rcases subsingleton_or_nontrivial (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) with hE | hE
+  · exact ⟨0, fun ξ hξ ↦ absurd (Subsingleton.elim ξ 0) hξ⟩
+  obtain ⟨ξ₀, hξ₀⟩ := exists_ne (0 : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
+  -- The frame `w` of `W_x` read off the trivialization at `x`, and its preimages `u k` at `ξ₀`.
+  let w := (Module.finBasis ℝ F').map ((trivializationAt F' W x).continuousLinearEquivAt ℝ x
+    (mem_baseSet_trivializationAt F' W x)).toLinearEquiv.symm
+  choose u hu using fun k ↦
+    (hσ.sectionPrincipalSymbol_bijective BoundarylessManifold.isInteriorPoint hξ₀).2 (w k)
+  have hli : LinearIndependent ℝ u := LinearIndependent.of_comp (sectionPrincipalSymbol
+    𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint ⟨P, hP⟩ ξ₀)
+    (by simpa [Function.comp_def, hu] using w.linearIndependent)
+  exact ⟨u, fun ξ hξ ↦ hli.map' _ (LinearMap.ker_eq_bot.2
+    (hσ.sectionPrincipalSymbol_bijective BoundarylessManifold.isInteriorPoint hξ).1)⟩
+
 /-- **Interior elliptic regularity on `H^s` for elliptic differential operators between
 bundles.** Let `P : Γ(V) → Γ(W)` be a differential operator of order at most `r` which is elliptic
 at `x`: its principal symbol `σ(P)(ξ) : V_x → W_x` is bijective at every covector `ξ ≠ 0` at `x`.
 If the transpose `T ∘ P` of a functional `T` on the bundle tests of `W` is `H^s` near `x`, then `T`
-is `H^(s + r)` near `x`. Unlike `TauCeti.BundleTest.IsLocallySobolevAt.of_localOperatorDualCLM`,
-`W` may have any rank: in a chart and frames, `P` is a square system of differential operators. -/
+is `H^(s + r)` near `x`. -/
 theorem _root_.TauCeti.IsSectionEllipticAt.isLocallySobolevAt_of_localOperatorDualCLM
     (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', W⟯ r)
@@ -457,16 +499,8 @@ theorem _root_.TauCeti.IsSectionEllipticAt.isLocallySobolevAt_of_localOperatorDu
     (h : IsLocallySobolevAt s (localOperatorDualCLM P
       (fun _ _ ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP) T) x) :
     IsLocallySobolevAt (s + r) T x := by
-  -- A chart of the maximal atlas at `x` over which both bundles are trivial.
-  obtain ⟨c, he, hxc, hV, hW⟩ :=
-    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ F V F' W x
-  have hc := contMDiffOn_of_mem_maximalAtlas he
-  have hcs := contMDiffOn_symm_of_mem_maximalAtlas he
-  -- Vectors `v k` for which the principal symbol matrix is invertible at every `η ≠ 0`.
-  obtain ⟨v, hv⟩ := exists_forall_det_ne_zero_of_isSectionEllipticAt hP he hxc hV hW hσ
-  exact (isLocallySobolevAt_iff T hc hcs hW hxc).2
-    (isLocallySobolevAt_chartComponent_of_localOperatorDualCLM hP he hV hW hxc v hv
-      fun k ↦ (isLocallySobolevAt_iff _ hc hcs hV hxc).1 h _)
+  obtain ⟨_, hu⟩ := exists_forall_linearIndependent_of_isSectionEllipticAt hP hσ
+  exact IsLocallySobolevAt.of_localOperatorDualCLM_of_linearIndependent hP hu h
 
 /-- **Elliptic differential operators between bundles shift the `H^s` singular support exactly by
 their order.** If `P : Γ(V) → Γ(W)` is an elliptic differential operator of order at most `r`, then

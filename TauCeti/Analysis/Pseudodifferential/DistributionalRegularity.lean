@@ -27,6 +27,7 @@ import TauCeti.Analysis.Pseudodifferential.ProperSupport.Differential.System
 import TauCeti.Analysis.Pseudodifferential.TemperedDistribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Geometry.Manifold.Algebra.VanishingIdeal.Pow
+import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -887,19 +888,10 @@ private theorem exists_isOpen_forall_isInvertible_differentialSymbol_sigma
     hk a.1 a.2 (Finset.mem_sigma.1 ha).2
   -- The system is elliptic at `x`: its principal symbol matrix is `(-1) ^ r σ(D)`.
   have hx (ξ : CoordinateSpace n) (hξ : ξ ≠ 0) :=
-    isInvertible_differentialSymbol_sigma (t := t) (k := k) (v := v) b (m := r) (x := x) (ξ := ξ)
-      (by
-        have hmat : (Matrix.of fun i j ↦ principalSymbol (t (i, j))
-            (fun a y ↦ 1 * (g (i, j) a y : ℂ)) (v (i, j)) r x ξ) =
-            ((-1 : ℂ) ^ r) • (Matrix.of fun i j ↦ TauCeti.smoothPrincipalSymbol
-              𝓘(ℝ, CoordinateSpace n) (x := x) BoundarylessManifold.isInteriorPoint
-              ⟨D i j, hD i j⟩ (innerSL ℝ ξ : CoordinateSpace n →L[ℝ] ℝ)).map (algebraMap ℝ ℂ) := by
-          ext i j
-          rw [Matrix.of_apply, hσD (i, j) ξ]
-          simp
-        rw [hmat, Matrix.det_smul, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-        exact mul_ne_zero (pow_ne_zero _ (pow_ne_zero _ (by norm_num)))
-          ((map_ne_zero (algebraMap ℝ ℂ)).2 (hσ ξ hξ)))
+    isInvertible_differentialSymbol_sigma (t := t) (k := k) (v := v) (g := g) b (m := r) (x := x)
+      (ξ := ξ)
+      (Matrix.det_ne_zero_of_forall_eq_mul_ofReal (c := (-1) ^ r) (pow_ne_zero _ (by norm_num))
+        (fun i j ↦ by simpa using hσD (i, j) ξ) (hσ ξ hξ))
   -- Invertibility of the principal symbol is an open condition in the position.
   obtain ⟨O, hO, hOo, hxO⟩ := _root_.eventually_nhds_iff.1
     (HomogeneousSymbol.eventually_forall_isInvertible_coefficient
