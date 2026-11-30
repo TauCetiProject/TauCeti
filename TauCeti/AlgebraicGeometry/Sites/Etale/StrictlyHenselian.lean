@@ -58,8 +58,13 @@ local instance : IsSepClosed (ResidueField R) :=
 
 /-- The point of the small étale site corresponding to the closed point of a strictly
 henselian local spectrum. -/
-@[expose] noncomputable def localClosedPointEtalePoint : (smallEtaleTopology (Spec R)).Point :=
+noncomputable def localClosedPointEtalePoint : (smallEtaleTopology (Spec R)).Point :=
   pointSmallEtale (localClosedPoint R)
+
+/-- The closed-point étale point is the geometric point given by the residue-field point. -/
+theorem localClosedPointEtalePoint_def :
+    localClosedPointEtalePoint R = pointSmallEtale (localClosedPoint R) :=
+  (rfl)
 
 variable (A : Type*) [Category* A] [HasColimitsOfSize.{u, u} A]
 
