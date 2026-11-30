@@ -157,6 +157,20 @@ theorem seminorm_inclusion_le (h : m ≤ m') (K : Compacts (CoordinateSpace n))
   refine (le_seminorm K α β a hx ξ).trans (mul_le_mul_of_nonneg_left ?_ (apply_nonneg _ _))
   exact rpow_weight_le_rpow_weight ξ (by linarith)
 
+/-- If two families of symbols have uniformly bounded seminorms, so does their difference, taken
+at the order of the first. -/
+theorem bddAbove_seminorm_sub_inclusion {ι : Type*} (h : m ≤ m') {f : ι → Symbol n V W m'}
+    {g : ι → Symbol n V W m} {K : Compacts (CoordinateSpace n)} {α β : List (Fin n)}
+    (hf : BddAbove (Set.range fun i ↦ Symbol.seminorm K α β (f i)))
+    (hg : BddAbove (Set.range fun i ↦ Symbol.seminorm K α β (g i))) :
+    BddAbove (Set.range fun i ↦ Symbol.seminorm K α β (f i - inclusion h (g i))) := by
+  obtain ⟨M, hM⟩ := hf
+  obtain ⟨M', hM'⟩ := hg
+  refine ⟨M + M', ?_⟩
+  rintro _ ⟨i, rfl⟩
+  exact (map_sub_le_add _ _ _).trans (add_le_add (hM ⟨i, rfl⟩)
+    ((seminorm_inclusion_le _ _ _ _ _).trans (hM' ⟨i, rfl⟩)))
+
 /-- The seminorms of the frequency derivative `∂_{ξ_j} a` are seminorms of `a` with one more
 frequency derivative. -/
 @[simp]

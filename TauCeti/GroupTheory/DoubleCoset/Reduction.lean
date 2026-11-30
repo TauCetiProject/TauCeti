@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.GroupTheory.QuotientGroup.Defs
-public import TauCeti.GroupTheory.Torsion
+public import TauCeti.GroupTheory.Torsion.Basic
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 
 /-!

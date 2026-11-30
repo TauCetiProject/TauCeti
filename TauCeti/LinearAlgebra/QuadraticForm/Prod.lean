@@ -57,8 +57,10 @@ the two summands gives an orthogonal family of the orthogonal sum.
   orthogonal sum along an equivalence of index types and summandwise isometries.
 * `QuadraticMap.IsometryEquiv.piSubtype`: deleting the summands of an orthogonal sum that are
   carried by trivial modules is isometric.
-* `QuadraticMap.IsometryEquiv.prodRestrictOrthogonal`: an orthogonal direct sum is isometric to
-  the original form.
+* `QuadraticMap.IsometryEquiv.prodRestrictOfIsCompl`: a direct sum of two polar-orthogonal
+  complementary subspaces is isometric to the original form.
+* `QuadraticMap.IsometryEquiv.prodRestrictOrthogonal`: the special case of a subspace and its
+  polar orthogonal complement.
 * `QuadraticMap.orthogonalGroupProd`: the orthogonal sum `O(Q₁) × O(Q₂) →* O(Q₁.prod Q₂)`.
 * `QuadraticMap.specialOrthogonalGroupProd`: its restriction
   `SO(Q₁) × SO(Q₂) →* SO(Q₁.prod Q₂)`.
@@ -655,19 +657,34 @@ section OrthogonalDecomposition
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
+/-- A decomposition of a quadratic space into two complementary subspaces that are orthogonal for
+the polar form gives an isometry from the product of the two restricted forms to the original
+form. -/
+noncomputable def IsometryEquiv.prodRestrictOfIsCompl (Q : QuadraticForm R V)
+    {W W' : Submodule R V} (hWW' : IsCompl W W') (horth : ∀ a ∈ W, ∀ c ∈ W', polar Q a c = 0) :
+    ((Q.restrict W).prod (Q.restrict W')).IsometryEquiv Q where
+  toLinearEquiv := W.prodEquivOfIsCompl W' hWW'
+  map_app' x := by
+    -- Expose the complementary-subspace equivalence as addition of the two components.
+    change Q ((x.1 : V) + x.2) = Q x.1 + Q x.2
+    rw [QuadraticMap.map_add Q, horth _ x.1.property _ x.2.property, add_zero]
+
+/-- The polar-orthogonal splitting isometry sends a pair to the sum of its components. -/
+@[simp]
+theorem IsometryEquiv.prodRestrictOfIsCompl_apply (Q : QuadraticForm R V)
+    {W W' : Submodule R V} (hWW' : IsCompl W W') (horth : ∀ a ∈ W, ∀ c ∈ W', polar Q a c = 0)
+    (x : W × W') :
+    IsometryEquiv.prodRestrictOfIsCompl Q hWW' horth x = (x.1 : V) + x.2 :=
+  Submodule.coe_prodEquivOfIsCompl' W W' hWW' x
+
 /-- An orthogonal direct-sum decomposition of a quadratic space, orthogonal for the polar form,
 gives an isometry from the product of the two restricted forms to the original form. -/
 noncomputable def IsometryEquiv.prodRestrictOrthogonal (Q : QuadraticForm R V)
     (W : Submodule R V) (hW : IsCompl W (LinearMap.BilinForm.orthogonal Q.polarBilin W)) :
     ((Q.restrict W).prod
-      (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin W))).IsometryEquiv Q where
-  toLinearEquiv := W.prodEquivOfIsCompl (LinearMap.BilinForm.orthogonal Q.polarBilin W) hW
-  map_app' x := by
-    -- Expose the complementary-subspace equivalence as addition of the two components.
-    change Q ((x.1 : V) + x.2) = Q x.1 + Q x.2
-    rw [QuadraticMap.map_add Q, (isOrtho_polarBilin.mp
-        (x.2.property x.1 x.1.property)).polar_eq_zero,
-      add_zero]
+      (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin W))).IsometryEquiv Q :=
+  IsometryEquiv.prodRestrictOfIsCompl Q hW fun a ha _ hc ↦
+    (isOrtho_polarBilin.mp (hc a ha)).polar_eq_zero
 
 /-- The orthogonal-decomposition isometry sends a pair to the sum of its components. -/
 @[simp]
