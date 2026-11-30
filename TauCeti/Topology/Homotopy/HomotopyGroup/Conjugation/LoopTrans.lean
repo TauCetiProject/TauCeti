@@ -206,10 +206,9 @@ theorem map_pathHmul_comp_conjLoopTransHom (p : Path x y) {ℓ₁ ℓ₂ m₁ m�
 section Transfer
 
 /-! Each construction above only depends on the points of the paths it is built from, so it
-commutes with composing all of them with one map `f`. Mathlib has no evaluation lemmas for
-`Path.extend` outside `[0, 1]`, for the homotopy `Path.Homotopy.reparam`, or for
-`Path.delayReflRight` and `Path.delayReflLeft`: the transfers through these unfold their
-definitions, which evaluate the given path at one point. -/
+commutes with composing all of them with one map `f`. Mathlib has no evaluation lemma for
+`Path.extend` outside `[0, 1]`: the transfer through it unfolds the definition, which evaluates
+the given path at one point. -/
 
 variable {Z : Type*} [TopologicalSpace Z] (f : Z → X)
 
@@ -237,18 +236,23 @@ private theorem extend_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a b} {δ 
 private theorem reparam_eval_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a b}
     {δ : Path a' b'} (h : ∀ t, γ t = f (δ t)) {φ : I → I} (hφ : Continuous φ) (hφ₀ : φ 0 = 0)
     (hφ₁ : φ 1 = 1) (s t : I) :
-    (Homotopy.reparam γ φ hφ hφ₀ hφ₁).eval s t = f ((Homotopy.reparam δ φ hφ hφ₀ hφ₁).eval s t) :=
-  h _
+    (Homotopy.reparam γ φ hφ hφ₀ hφ₁).eval s t =
+      f ((Homotopy.reparam δ φ hφ hφ₀ hφ₁).eval s t) := by
+  simp only [Homotopy.eval_apply, ContinuousMap.Homotopy.curry_apply,
+    ContinuousMap.HomotopyWith.coe_toHomotopy, Homotopy.reparam_apply]
+  exact extend_apply_of_apply f h _
 
 private theorem delayReflRight_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a b}
     {δ : Path a' b'} (h : ∀ t, γ t = f (δ t)) (θ t : I) :
-    delayReflRight θ γ t = f (delayReflRight θ δ t) :=
-  h _
+    delayReflRight θ γ t = f (delayReflRight θ δ t) := by
+  rw [delayReflRight_apply, delayReflRight_apply]
+  exact h _
 
 private theorem delayReflLeft_apply_of_apply {a b : X} {a' b' : Z} {γ : Path a b}
     {δ : Path a' b'} (h : ∀ t, γ t = f (δ t)) (θ t : I) :
-    delayReflLeft θ γ t = f (delayReflLeft θ δ t) :=
-  h _
+    delayReflLeft θ γ t = f (delayReflLeft θ δ t) := by
+  rw [delayReflLeft_apply, delayReflLeft_apply]
+  exact h _
 
 end Transfer
 
