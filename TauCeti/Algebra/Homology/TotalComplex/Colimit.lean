@@ -142,24 +142,21 @@ private lemma acyclic_total_of_bounded_of_columns
   -- `K` is the colimit of its truncations `σ^{≥ -m} K`, which vanish in the columns `< -m` and
   -- agree with `K` in the columns `≥ -m`
   let G := CochainComplex.stupidTruncGESequence K
-  have hG (m : ℕ) (p : ℤ) : IsZero ((G.obj m).X p) ∨ IsIso
-      ((kernel.ι (K.πStupidTrunc (ComplexShape.embeddingUpIntLE (-(m : ℤ) - 1)))).f p) := by
-    by_cases hp : p ≤ -(m : ℤ) - 1
-    · exact .inl (CochainComplex.isZero_kernel_πStupidTruncLE_X K _ hp)
-    · exact .inr (CochainComplex.isIso_kernel_ι_πStupidTruncLE_f K _ (by omega))
+  let ι (m : ℕ) := (CochainComplex.stupidTruncGESequenceCocone K).ι.app m
+  have hzero (m : ℕ) (p : ℤ) (hp : p < -(m : ℤ)) : IsZero ((G.obj m).X p) :=
+    CochainComplex.isZero_kernel_πStupidTruncLE_X K _ (by omega)
+  have hiso (m : ℕ) (p : ℤ) (hp : -(m : ℤ) ≤ p) : IsIso ((ι m).f p) :=
+    CochainComplex.isIso_kernel_ι_πStupidTruncLE_f K _ (by omega)
   -- so the antidiagonal `n` of `σ^{≥ -m} K` is supported in the columns `[-m, b]`
   have hfin (m : ℕ) (n : ℤ) : {p : ℤ | ¬ IsZero (((G.obj m).X p).X (n - p))}.Finite := by
     obtain ⟨b, hb⟩ := hb n
     refine (Set.finite_Icc (-(m : ℤ)) b).subset fun p hp ↦ ?_
     simp only [Set.mem_ofPred_eq] at hp
-    by_cases hp' : p ≤ -(m : ℤ) - 1
-    · exact absurd ((HomologicalComplex.eval C _ _).map_isZero
-        (CochainComplex.isZero_kernel_πStupidTruncLE_X K _ hp')) hp
-    · refine ⟨by omega, not_lt.1 fun hbp ↦ hp ?_⟩
-      have := CochainComplex.isIso_kernel_ι_πStupidTruncLE_f K (-(m : ℤ) - 1) (i := p) (by omega)
-      exact (hb p hbp).of_iso ((HomologicalComplex.eval C _ (n - p)).mapIso
-        (asIso ((kernel.ι (K.πStupidTrunc
-          (ComplexShape.embeddingUpIntLE (-(m : ℤ) - 1)))).f p)))
+    have hmp : -(m : ℤ) ≤ p :=
+      not_lt.1 fun hpm ↦ hp ((HomologicalComplex.eval C _ _).map_isZero (hzero m p hpm))
+    have := hiso m p hmp
+    exact ⟨hmp, not_lt.1 fun hbp ↦ hp ((hb p hbp).of_iso
+      ((HomologicalComplex.eval C _ (n - p)).mapIso (asIso ((ι m).f p))))⟩
   have : ∀ m, HomologicalComplex₂.HasTotal (G.obj m) (ComplexShape.up ℤ) := fun m ↦
     hasTotal_of_finite_antidiagonals _ (hfin m)
   have : HomologicalComplex₂.HasTotal (CochainComplex.stupidTruncGESequenceCocone K).pt
@@ -174,10 +171,10 @@ private lemma acyclic_total_of_bounded_of_columns
     (HomologicalComplex.homologyFunctor C (ComplexShape.up ℤ) n) hc).hom_ext fun m ↦ ?_)
   refine (((acyclic_total_of_finite_antidiagonals _ (hfin m) (.inl fun p ↦ ?_)) n).isZero_homology
     ).eq_of_src _ _
-  rcases hG m p with h | h
-  · exact HomologicalComplex.acyclic_of_isZero _ h
-  · exact fun q ↦ (hK p q).of_iso (asIso ((kernel.ι (K.πStupidTrunc
-      (ComplexShape.embeddingUpIntLE (-(m : ℤ) - 1)))).f p)).symm
+  by_cases hmp : p < -(m : ℤ)
+  · exact HomologicalComplex.acyclic_of_isZero _ (hzero m p hmp)
+  · have := hiso m p (not_lt.1 hmp)
+    exact fun q ↦ (hK p q).of_iso (asIso ((ι m).f p)).symm
 
 /-- **The acyclic assembly lemma for the direct-sum total complex of a half-plane double
 complex.** In an abelian category with exact sequential colimits, let `K` be a double complex
