@@ -44,6 +44,8 @@ subsolution on `Ω` to its zero extension on the whole space.
 
 ## Main declarations
 
+* `TauCeti.PDE.exists_lipschitzWith_matrixBilinearForm_eqOn`: a coefficient field with
+  Lipschitz bilinear forms on a set agrees there with one that is Lipschitz on the whole space.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_lipschitzWith_eqOn_inter`: a field uniformly elliptic
   and Lipschitz on a set `S` agrees, near a compact set `C` that may meet the boundary of `S`,
   with a bounded Lipschitz field on the whole space that is uniformly elliptic on a prescribed
@@ -78,6 +80,16 @@ namespace PDE
 variable {ι : Type*} [Fintype ι] {Omega : Opens (EuclideanSpace ℝ ι)}
   {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
 
+/-- Extend each matrix entry with the same Lipschitz bound as the original bilinear forms. -/
+theorem exists_lipschitzWith_entries_eqOn {X : Type*} [PseudoMetricSpace X]
+    {a : X → Matrix ι ι ℝ} {K : ℝ≥0} {S : Set X}
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) S) :
+    ∃ g : ι → ι → X → ℝ, (∀ i j, LipschitzWith K (g i j)) ∧
+      ∀ i j, EqOn (g i j) (fun x => a x i j) S := by
+  choose g hgL hgS using fun i j =>
+    (lipschitzOnWith_apply_apply_of_matrixBilinearForm hK i j).extend_real
+  exact ⟨g, hgL, fun i j x hx => (hgS i j hx).symm⟩
+
 /-- Extending the entries of a Lipschitz matrix field gives an extension whose bilinear form has
 Lipschitz bound given by summing the original constant over the entries. -/
 theorem exists_lipschitzWith_sum_matrixBilinearForm_eqOn {X : Type*} [PseudoMetricSpace X]
@@ -90,6 +102,18 @@ theorem exists_lipschitzWith_sum_matrixBilinearForm_eqOn {X : Type*} [PseudoMetr
   · exact fun x hx => Matrix.ext fun i j => hgS i j hx
   · exact lipschitzWith_matrixBilinearForm_of_forall (a := fun x => Matrix.of
       fun i j => g i j x) hgL
+
+/-- **A field that is Lipschitz on a set extends to a Lipschitz field on the whole space.** If
+`x ↦ a x` is Lipschitz on `S` in the operator norm of its bilinear forms, then `a` agrees on `S`
+with a field `abar` on the whole space whose bilinear forms are Lipschitz, with some constant
+`K'`. -/
+theorem exists_lipschitzWith_matrixBilinearForm_eqOn {X : Type*} [PseudoMetricSpace X]
+    {a : X → Matrix ι ι ℝ} {K : ℝ≥0} {S : Set X}
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) S) :
+    ∃ (abar : X → Matrix ι ι ℝ) (K' : ℝ≥0), EqOn abar a S ∧
+      LipschitzWith K' (fun x => matrixBilinearForm (abar x)) :=
+  let ⟨abar, h₁, h₂⟩ := exists_lipschitzWith_sum_matrixBilinearForm_eqOn hK
+  ⟨abar, _, h₁, h₂⟩
 
 /-- Entrywise Lipschitz extension and clamping give a global bound on the bilinear-form norm.
 The Lipschitz bound is the sum of the entrywise constants. -/
