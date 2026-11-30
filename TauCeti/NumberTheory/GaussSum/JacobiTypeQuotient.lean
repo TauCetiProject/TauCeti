@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.GaussSum
-public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Data.Rat.Floor
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.NumberTheory.AddCharacter.Trace
 import TauCeti.NumberTheory.GaussSum.Basic
 import TauCeti.NumberTheory.GaussSum.Stickelberger
 import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 import TauCeti.RingTheory.Valuation.Basic
 
 /-!
@@ -35,7 +37,8 @@ order `ℓ` changes `J_c(χ, ψ)` by a factor congruent to `1` above `ℓ`.
 Write `⟨x⟩ = x - ⌊x⌋` for the fractional part. For a prime `p`, a Teichmüller character `ω` of
 `𝔽_p` and `x = a / (p - 1)` with `0 ≤ a < p - 1`, the valuation of `J_c(ω⁻ᵃ, ψ)` at a prime `P`
 above `p`, normalised by `v_P(ζ_p - 1) = 1`, is `(p - 1) · m_c(x)` with
-`m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋`.
+`m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋`; normalised by `v_P(p) = 1`, it is `m_c(x)`, at every place above
+`p` of every field containing the values.
 
 ## Main results
 
@@ -43,15 +46,21 @@ above `p`, normalised by `v_P(ζ_p - 1) = 1`, is `(p - 1) · m_c(x)` with
   shift `x ↦ ψ (b x)`, `b` a unit.
 * `TauCeti.jacobiTypeQuotient_inv`: `J_c(χ⁻¹, ψ) = J_c(χ, ψ)⁻¹`.
 * `TauCeti.map_jacobiTypeQuotient`, `TauCeti.map_jacobiTypeQuotient_of_apply_eq_pow`: a ring
-  homomorphism `σ` of the values sends `J_c(χ, ψ)` to `J_c(σ ∘ χ, σ ∘ ψ)`; if `σ` raises the
-  values of `χ` to the `t`-th power, then `σ (J_c(χ, ψ)) = J_c(χ ^ t, ψ)`.
+  homomorphism `σ` of the values sends `J_c(χ, ψ)` to `J_c(σ ∘ χ, σ ∘ ψ)`; over a finite field,
+  if `σ` raises the values of `χ` to the `t`-th power, then `σ (J_c(χ, ψ)) = J_c(χ ^ t, ψ)`,
+  whatever `σ` does to the values of `ψ`.
 * `TauCeti.norm_jacobiTypeQuotient`: `‖J_c(χ, ψ)‖ = 1` for complex characters of a finite field.
 * `Valuation.map_jacobiTypeQuotient_eq_one`: `J_c(χ, ψ)` is a unit at every place not above the
   characteristic, as Gauss sums are (`Valuation.map_gaussSum_eq_one`).
 * `TauCeti.valuation_gaussSumPowDiv_inv_pow`: Stickelberger's valuation of `j_c(ω⁻ᵃ, ψ)` above
   `p`, through base-`p` digit sums.
 * `TauCeti.valuation_jacobiTypeQuotient_inv_pow`: over `𝔽_p`, the valuation of `J_c(ω⁻ᵃ, ψ)`
-  above `p` is `(p - 1) · (⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋)` with `x = a / (p - 1)`.
+  above `p` is `(p - 1) · (⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋)` with `x = a / (p - 1)`, normalised by
+  `v(ζ_p - 1) = 1`.
+* `TauCeti.valuation_jacobiTypeQuotient_inv_pow_eq_zpow`,
+  `TauCeti.valuation_jacobiTypeQuotient_inv_pow_eq_zpow_of_liesOver`: normalised by `v(p) = 1`,
+  the order of `J_c(ω⁻ᵃ, ψ)` above `p` is `m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋`, also at the places of any
+  extension of the coefficients, ramified or not.
 * `Valuation.map_jacobiTypeQuotient_mul_div_sub_one_lt_one`: if `η` is congruent to `1` at a
   place not above the characteristic, then so is `J_c(χ η, ψ) / J_c(χ, ψ)`.
 * `Valuation.map_jacobiTypeQuotient_mul_div_sub_one_lt_one_of_pow_eq_one`: if `η ^ ℓ = 1` for a
@@ -145,18 +154,6 @@ theorem map_jacobiTypeQuotient_of_compAddChar_eq_pow {σ : K →+* K} {χ χ' : 
   rw [map_jacobiTypeQuotient, hχ, hψ, AddChar.pow_mulShift, ← hb.unit_spec,
     jacobiTypeQuotient_mulShift]
 
-/-- **The Galois action on `J_c(χ, ψ)`, read on roots of unity.** Let `χ ^ m = 1` and
-`ψ ^ n = 1`, and let `μ` and `ζ` be primitive `m`-th and `n`-th roots of unity. If an
-endomorphism `σ` of the values sends `μ` to `μ ^ t` and `ζ` to `ζ ^ b` with `b` a unit, then
-`σ (J_c(χ, ψ)) = J_c(χ ^ t, ψ)`. -/
-theorem map_jacobiTypeQuotient_of_apply_eq_pow {χ : MulChar R K} {ψ : AddChar R K} {m n : ℕ}
-    [NeZero m] [NeZero n] (hχ : χ ^ m = 1) (hψ : ψ ^ n = 1) {μ ζ : K} (hμ : IsPrimitiveRoot μ m)
-    (hζ : IsPrimitiveRoot ζ n) {σ : K →+* K} {t b : ℕ} (hσμ : σ μ = μ ^ t) (hσζ : σ ζ = ζ ^ b)
-    (hb : IsUnit (b : R)) (c : ℕ) :
-    σ (jacobiTypeQuotient c χ ψ) = jacobiTypeQuotient c (χ ^ t) ψ :=
-  map_jacobiTypeQuotient_of_compAddChar_eq_pow (MulChar.ringHomComp_eq_pow hχ hμ hσμ)
-    (MonoidHom.compAddChar_eq_pow hψ hζ (σ := σ.toMonoidHom) hσζ) hb c
-
 end Ring
 
 section Field
@@ -174,6 +171,41 @@ theorem jacobiTypeQuotient_ne_zero (h : (Fintype.card F : K) ≠ 0) (c : ℕ) (�
     {ψ : AddChar F K} (hψ : ψ.IsPrimitive) : jacobiTypeQuotient c χ ψ ≠ 0 := by
   rw [jacobiTypeQuotient_def]
   exact div_ne_zero (gaussSumPowDiv_ne_zero h c χ hψ) (gaussSumPowDiv_ne_zero h c χ⁻¹ hψ)
+
+/-- **The Galois action on `J_c(χ, ψ)`, read on the values of `χ`.** Let `χ ^ m = 1` and let `μ`
+be a primitive `m`-th root of unity. If an endomorphism `σ` of the values sends `μ` to `μ ^ t`,
+then `σ (J_c(χ, ψ)) = J_c(χ ^ t, ψ)` for every additive character `ψ`: the values of `ψ` are
+`p`-th roots of unity, `p` the characteristic, on which `σ` acts by a power prime to `p`, and
+`J_c` does not see such a change of `ψ` (`jacobiTypeQuotient_mulShift`). -/
+theorem map_jacobiTypeQuotient_of_apply_eq_pow {χ : MulChar F K} {m : ℕ} [NeZero m]
+    (hχ : χ ^ m = 1) {μ : K} (hμ : IsPrimitiveRoot μ m) {σ : K →+* K} {t : ℕ}
+    (hσμ : σ μ = μ ^ t) (c : ℕ) (ψ : AddChar F K) :
+    σ (jacobiTypeQuotient c χ ψ) = jacobiTypeQuotient c (χ ^ t) ψ := by
+  have hσχ := MulChar.ringHomComp_eq_pow hχ hμ hσμ
+  rcases eq_or_ne ψ 1 with rfl | hψ
+  · refine map_jacobiTypeQuotient_of_compAddChar_eq_pow hσχ ?_ (b := 1) (by simp) c
+    ext x
+    simp
+  -- `σ` sends a value `ζ ≠ 1` of `ψ`, a primitive `p`-th root of unity, to a power `ζ ^ b`.
+  obtain ⟨x, hx⟩ : ∃ x, ψ x ≠ 1 := by
+    by_contra! h
+    exact hψ (by ext y; simp [h])
+  set p := ringChar F
+  have hp : Fact p.Prime := ⟨CharP.char_is_prime F p⟩
+  have hψp : ψ ^ p = 1 := by
+    ext y
+    rw [_root_.pow_apply, _root_.one_apply, ψ.pow_char_eq_one p]
+  have hζ : IsPrimitiveRoot (ψ x) p :=
+    IsPrimitiveRoot.iff_orderOf.2 (orderOf_eq_prime (ψ.pow_char_eq_one p x) hx)
+  obtain ⟨b, hbp, hσζ⟩ := hζ.eq_pow_of_pow_eq_one (ξ := σ (ψ x)) <| by
+    rw [← map_pow, ψ.pow_char_eq_one p, map_one]
+  -- `b` is prime to `p`, since `σ (ζ) ≠ 1`.
+  have hb : IsUnit (b : F) := by
+    refine Ne.isUnit fun h ↦ hx (σ.injective ?_)
+    rw [map_one, ← hσζ, Nat.eq_zero_of_dvd_of_lt ((CharP.cast_eq_zero_iff F p b).1 h) hbp,
+      pow_zero]
+  exact map_jacobiTypeQuotient_of_compAddChar_eq_pow hσχ
+    (MonoidHom.compAddChar_eq_pow hψp hζ (σ := σ.toMonoidHom) hσζ.symm) hb c
 
 /-- **`J_c(χ, ψ)` has absolute value `1`.** For complex characters of a finite field with `ψ`
 primitive, `j_c(χ, ψ)` and `j_c(χ⁻¹, ψ)` have the same absolute value, since
@@ -399,5 +431,64 @@ theorem valuation_jacobiTypeQuotient_inv_pow {f : ZMod p →+* R ⧸ v.asIdeal}
     rw [h, Int.fract_sub_natCast]
   rw [pow_eq_pow_mod a hord, hfrac, hfrac']
   exact valuation_jacobiTypeQuotient_inv_pow_of_lt hω hψ hζ c (Nat.mod_lt _ hn0)
+
+/-- **The order of `J_c` above `p`, normalised by `v(p) = 1`.** Under the hypotheses of
+`valuation_jacobiTypeQuotient_inv_pow`, `v(J_c(ω⁻ᵃ, ψ)) = v(p) ^ m_c(x)` with `x = a / (p - 1)`
+and `m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋`: for the valuation normalised by `v(p) = 1`, the quotient
+`J_c(ω⁻ᵃ, ψ)` has order `m_c(x)`. -/
+theorem valuation_jacobiTypeQuotient_inv_pow_eq_zpow {f : ZMod p →+* R ⧸ v.asIdeal}
+    {ω : MulChar (ZMod p) R} {ζ : R} {ψ : AddChar (ZMod p) R}
+    (hω : ∀ x, Ideal.Quotient.mk v.asIdeal (ω x) = f x)
+    (hψ : ∀ x, ψ x = ζ ^ x.val) (hζ : v.intValuation (ζ - 1) = WithZero.exp (-1))
+    (c a : ℕ) :
+    v.valuation K (jacobiTypeQuotient c ((ω⁻¹ ^ a).ringHomComp (algebraMap R K))
+        ((algebraMap R K).toMonoidHom.compAddChar ψ)) =
+      v.valuation K (p : K) ^ (⌊(c : ℚ) * Int.fract ((a : ℚ) / (p - 1 : ℕ))⌋ -
+        ⌊(c : ℚ) * Int.fract (-((a : ℚ) / (p - 1 : ℕ)))⌋) := by
+  have hζp : ζ ^ p = 1 := AddChar.pow_eq_one_of_apply_eq_pow_trace (F := ZMod p) (ψ := ψ)
+    fun x ↦ by rw [Algebra.trace_self_apply, hψ]
+  rw [valuation_jacobiTypeQuotient_inv_pow hω hψ hζ c a, ← map_natCast (algebraMap R K),
+    HeightOneSpectrum.valuation_of_algebraMap,
+    Valuation.map_natCast_eq_exp_of_pow_eq_one _ hζp hζ, ← WithZero.exp_zsmul]
+  congr 1
+  rw [smul_eq_mul]
+  ring
+
+/-- **The order of `J_c` above `p` after an extension of the coefficients.** Let `B` be a
+Dedekind domain over `R`, with fraction field `L`, and `w` a prime of `B` above `v`. Under the
+hypotheses of `valuation_jacobiTypeQuotient_inv_pow` at `v`, the quotient `J_c(ω⁻ᵃ, ψ)`, read in
+`L`, satisfies `w(J_c(ω⁻ᵃ, ψ)) = w(p) ^ m_c(x)` with `x = a / (p - 1)` and
+`m_c(x) = ⌊c ⟨x⟩⌋ - ⌊c ⟨-x⟩⌋`, however `w` ramifies over `v`: for the valuation normalised by
+`w(p) = 1`, the quotient has order `m_c(x)` at every place above `p` of a field containing its
+values. -/
+theorem valuation_jacobiTypeQuotient_inv_pow_eq_zpow_of_liesOver {B L : Type*} [CommRing B]
+    [IsDedekindDomain B] [Algebra R B] [Module.IsTorsionFree R B] [Field L] [Algebra R L]
+    [Algebra B L] [IsFractionRing B L] [IsScalarTower R B L] (w : HeightOneSpectrum B)
+    [w.asIdeal.LiesOver v.asIdeal] {f : ZMod p →+* R ⧸ v.asIdeal} {ω : MulChar (ZMod p) R}
+    {ζ : R} {ψ : AddChar (ZMod p) R} (hω : ∀ x, Ideal.Quotient.mk v.asIdeal (ω x) = f x)
+    (hψ : ∀ x, ψ x = ζ ^ x.val) (hζ : v.intValuation (ζ - 1) = WithZero.exp (-1))
+    (c a : ℕ) :
+    w.valuation L (jacobiTypeQuotient c ((ω⁻¹ ^ a).ringHomComp (algebraMap R L))
+        ((algebraMap R L).toMonoidHom.compAddChar ψ)) =
+      w.valuation L (p : L) ^ (⌊(c : ℚ) * Int.fract ((a : ℚ) / (p - 1 : ℕ))⌋ -
+        ⌊(c : ℚ) * Int.fract (-((a : ℚ) / (p - 1 : ℕ)))⌋) := by
+  -- `L` is an extension of the fraction field `K` of `R`, since `R → B → L` is injective.
+  have : FaithfulSMul R L := (faithfulSMul_iff_algebraMap_injective R L).2 <| by
+    rw [IsScalarTower.algebraMap_eq R B L, RingHom.coe_comp]
+    exact (IsFractionRing.injective B L).comp
+      (Module.isTorsionFree_iff_algebraMap_injective.1 inferInstance)
+  let := FractionRing.liftAlgebra R L
+  -- Read the quotient in `K` and transport its valuation along `w ∣ v`, where `w = v ^ e`.
+  have hJ : jacobiTypeQuotient c ((ω⁻¹ ^ a).ringHomComp (algebraMap R L))
+      ((algebraMap R L).toMonoidHom.compAddChar ψ) =
+        algebraMap (FractionRing R) L
+          (jacobiTypeQuotient c ((ω⁻¹ ^ a).ringHomComp (algebraMap R (FractionRing R)))
+            ((algebraMap R (FractionRing R)).toMonoidHom.compAddChar ψ)) := by
+    rw [map_jacobiTypeQuotient]
+    congr 1 <;> ext <;> simp [← IsScalarTower.algebraMap_apply]
+  rw [hJ, ← HeightOneSpectrum.valuation_liesOver L v w,
+    valuation_jacobiTypeQuotient_inv_pow_eq_zpow hω hψ hζ c a,
+    ← map_natCast (algebraMap (FractionRing R) L), ← HeightOneSpectrum.valuation_liesOver L v w,
+    ← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm]
 
 end TauCeti
