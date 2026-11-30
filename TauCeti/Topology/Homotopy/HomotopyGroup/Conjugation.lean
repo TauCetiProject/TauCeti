@@ -413,17 +413,13 @@ private theorem homotopic_conjLoopTransPath_trans (p : Path x y) (q : Path y z) 
   set π₁ := Path.segment (0 : ℝ) (1 / 2)
   set π₂ := Path.segment (1 / 2 : ℝ) 1
   have hp (t : I) : p t = φ (π₁ t) := by
-    have h : (π₁ t : ℝ) = t / 2 := by
-      rw [segment_apply, AffineMap.lineMap_apply_ring']
-      ring
-    rw [h, extend_trans_of_le_half _ _ (by linarith [unitInterval.le_one t]),
-      mul_div_cancel₀ _ two_ne_zero, extend_extends']
+    rw [segment_apply, AffineMap.lineMap_apply_ring',
+      extend_trans_of_le_half _ _ (by linarith [unitInterval.le_one t]),
+      show 2 * ((t : ℝ) * (1 / 2 - 0) + 0) = t by ring, extend_extends']
   have hq (t : I) : q t = φ (π₂ t) := by
-    have h : (π₂ t : ℝ) = 1 / 2 + t / 2 := by
-      rw [segment_apply, AffineMap.lineMap_apply_ring']
-      ring
-    rw [h, extend_trans_of_half_le _ _ (by linarith [unitInterval.nonneg t]),
-      show 2 * (1 / 2 + (t : ℝ) / 2) - 1 = t by ring, extend_extends']
+    rw [segment_apply, AffineMap.lineMap_apply_ring',
+      extend_trans_of_half_le _ _ (by linarith [unitInterval.nonneg t]),
+      show 2 * ((t : ℝ) * (1 - 1 / 2) + 1 / 2) - 1 = t by ring, extend_extends']
   have hx (t : I) : refl x t = φ (refl 0 t) := by simp [φ]
   have hz : φ 1 = z := by simp [φ]
   -- the model statement in the simply connected loop space of `ℝ`, mapped to `Ω X z`
