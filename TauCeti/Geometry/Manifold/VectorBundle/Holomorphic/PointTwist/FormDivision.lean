@@ -84,6 +84,16 @@ theorem pointTwistMul_pointTwistDivForm_apply {x z : X}
   · rw [pointTwistDivForm_apply]
     exact pointTwistMul_pointTwistDiv (F := F) (E := E) hz (η v)
 
+/-- For a form that vanishes at the twisting point, its quotient vanishes exactly when the form
+does. -/
+theorem pointTwistDivForm_eq_zero_iff {x z : X}
+    {η : TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (pointTwistCore F E x).Fiber z}
+    (hη : z = x → η = 0) : pointTwistDivForm F E x η = 0 ↔ η = 0 := by
+  refine ⟨fun h ↦ ContinuousLinearMap.ext fun v ↦ ?_, fun h ↦ by rw [h, pointTwistDivForm_zero]⟩
+  rw [← pointTwistMul_pointTwistDivForm_apply F E hη v, h, zero_apply, map_zero, zero_apply]
+  -- Both zeros live in the model fibre of the twist core, read through different instances.
+  rfl
+
 variable [IsManifold 𝓘(ℝ, ℂ) ∞ X] in
 /-- Fibrewise division preserves type `(0,1)`. -/
 theorem isZeroOneForm_pointTwistDivForm {j : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ) X}
@@ -184,7 +194,7 @@ theorem pointTwistMul_pointTwistDivSmoothForm_apply {x : X}
 
 /-- The quotient preserves the closed support of the input form exactly. -/
 @[simp]
-theorem pointTwistDivSmoothForm_tsupport {x : X}
+theorem tsupport_pointTwistDivSmoothForm {x : X}
     (η : Cₛ^n⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
       fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (pointTwistCore F E x).Fiber z⟯)
     (hη : ∀ᶠ z in 𝓝 x, η z = 0) :
@@ -193,16 +203,11 @@ theorem pointTwistDivSmoothForm_tsupport {x : X}
   congr 1
   ext z
   simp only [Set.mem_ofPred_eq, pointTwistDivSmoothForm_apply]
-  refine not_congr ⟨fun hz ↦ ?_, fun hz ↦ by rw [hz, pointTwistDivForm_zero]⟩
-  apply ContinuousLinearMap.ext
-  intro v
-  have hm := pointTwistMul_pointTwistDivForm_apply F E (η := η z) (fun h ↦ h ▸ hη.self_of_nhds) v
-  have hzv : pointTwistDivForm F E x (η z) v = 0 := by rw [hz, zero_apply]
-  exact hm.symm.trans ((congrArg (pointTwistMul F E x z) hzv).trans (map_zero _))
+  exact not_congr (pointTwistDivForm_eq_zero_iff F E fun h ↦ h ▸ hη.self_of_nhds)
 
 /-- A `C^n` twisted form vanishing near the twisting point has a unique `C^n` form which
 multiplies by the canonical section to the input at every point. -/
-theorem existsUnique_pointTwistMulForm_of_eventually_eq_zero {x : X}
+theorem existsUnique_pointTwistMul_apply_eq_of_eventually_eq_zero {x : X}
     (η : Cₛ^n⟮𝓘(ℝ, ℂ); ℂ →L[ℝ] F,
       fun z : X ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (pointTwistCore F E x).Fiber z⟯)
     (hη : ∀ᶠ z in 𝓝 x, η z = 0) :
