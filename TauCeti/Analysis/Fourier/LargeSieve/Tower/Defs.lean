@@ -139,10 +139,9 @@ index type `W`.
 
 The families are given only where they carry meaning: kernels and Gram kernels on the levels
 `0, …, L + 1`, the level data of the wave and Poisson steps on the positive levels
-`1, …, L + 1`, the block data on the final blocks of size `s` starting at level `b`, with
-`1 ≤ b ≤ L + 1` and `1 ≤ s ≤ L + 2 - b`, and the regularized data at positive
-regularization parameters. The total accessors `TowerData.kernel`, `TowerData.gram`,
-`TowerData.lattice` and so on extend each family by zero outside its domain. -/
+`1, …, L + 1`; the support lattices and lift scales omit the top-level unit block. The Fourier
+coefficients are given only for positive semidefinite matrices and frequencies in the dual
+lattice. The total accessors extend these families by zero outside their domains. -/
 @[ext]
 structure TowerData (E W : Type*) [Field E] (L f : ℕ) where
   /-- The decay exponent of the majorants, also the letter cost of one wave or lift step. -/
@@ -165,15 +164,18 @@ structure TowerData (E W : Type*) [Field E] (L f : ℕ) where
   gramOn : Set.Ioi (0 : ℝ) → (i : Fin (L + 2)) → W → Matrix (Point Eˣ i) (Point Eˣ i) ℂ
   /-- The periodicity lattice `latticeOn b s` for a final block of size `s` at level `b`. -/
   latticeOn : (b : Set.Icc 1 (L + 1)) → Set.Icc 1 (L + 2 - b) → AddSubgroup E
-  /-- The lattice `supportLatticeOn b s` containing the differences of inverse pivots on which
-  the kernel is supported, for a final block of size `s` at level `b`. -/
-  supportLatticeOn : (b : Set.Icc 1 (L + 1)) → Set.Icc 1 (L + 2 - b) → AddSubgroup E
+  /-- The support lattice for a final block other than the top-level unit block, containing the
+  differences of inverse pivots on which the kernel is supported. -/
+  supportLatticeOn : (b : Set.Icc 1 (L + 1)) →
+    {s : Set.Icc 1 (L + 2 - b) // ¬ (b.val = L + 1 ∧ s.val = 1)} → AddSubgroup E
   /-- The dual lattice at level `i`, containing the frequencies of the wave and Poisson bounds. -/
   dualLatticeOn : Set.Icc 1 (L + 1) → AddSubgroup E
   /-- The coordinate scales of the wave majorant at level `i`. -/
   waveScaleOn : Set.Icc 1 (L + 1) → Fin f → ℝ
-  /-- The coordinate scales of the lift majorant for a final block of size `s` at level `b`. -/
-  liftScaleOn : (b : Set.Icc 1 (L + 1)) → Set.Icc 1 (L + 2 - b) → Fin f → ℝ
+  /-- The coordinate scales of the lift majorant for a final block other than the top-level unit
+  block. -/
+  liftScaleOn : (b : Set.Icc 1 (L + 1)) →
+    {s : Set.Icc 1 (L + 2 - b) // ¬ (b.val = L + 1 ∧ s.val = 1)} → Fin f → ℝ
   /-- The relative periodization error at level `i`. -/
   errorOn : Set.Icc 1 (L + 1) → ℝ
   /-- The separation of the lattices, which controls the lattice sums and the volumes. -/
@@ -181,11 +183,12 @@ structure TowerData (E W : Type*) [Field E] (L f : ℕ) where
   /-- The volume factor `volumeOn b k` entering the block bound for blocks starting at
   level `b`. -/
   volumeOn : (b : Set.Icc 1 (L + 1)) → Set.Icc 1 (L + 2 - b) → ℝ
-  /-- The Fourier coefficient at `x` of the pairing of `κ` on prefixes `Y` at level `i - 1` with
-  the Gram kernel `gramOn ε i w`. For admissible strings and positive semidefinite `κ`,
-  `TowerBounds.wave` requires its zero coefficient to be the pairing itself. -/
+  /-- The Fourier coefficient at `x` of the pairing of a positive semidefinite `κ` on prefixes
+  `Y` at level `i - 1` with the Gram kernel `gramOn ε i w`, for `x` in the dual lattice. For
+  admissible strings, `TowerBounds.wave` requires its zero coefficient to be the pairing itself. -/
   frequencyOn : (ε : Set.Ioi (0 : ℝ)) → (i : Set.Icc 1 (L + 1)) → W →
-    (Y : Finset (Point Eˣ (i - 1))) → Matrix Y Y ℂ → E → ℂ
+    (Y : Finset (Point Eˣ (i - 1))) → {κ : Matrix Y Y ℂ // κ.PosSemidef} →
+    {x : E // x ∈ dualLatticeOn i} → ℂ
 
 namespace TowerData
 
@@ -214,10 +217,10 @@ def lattice (b s : ℕ) : AddSubgroup E :=
     D.latticeOn ⟨b, h.1⟩ ⟨s, h.2⟩ else ⊥
 
 /-- The support lattice for a final block of size `s` at level `b`, and `⊥` outside the blocks
-of the tower. -/
+of the tower or on the top-level unit block. -/
 def supportLattice (b s : ℕ) : AddSubgroup E :=
-  if h : b ∈ Set.Icc 1 (L + 1) ∧ s ∈ Set.Icc 1 (L + 2 - b) then
-    D.supportLatticeOn ⟨b, h.1⟩ ⟨s, h.2⟩ else ⊥
+  if h : b ∈ Set.Icc 1 (L + 1) ∧ s ∈ Set.Icc 1 (L + 2 - b) ∧ ¬ (b = L + 1 ∧ s = 1) then
+    D.supportLatticeOn ⟨b, h.1⟩ ⟨⟨s, h.2.1⟩, h.2.2⟩ else ⊥
 
 /-- The dual lattice at level `i`, and `⊥` outside the positive levels of the tower. -/
 def dualLattice (i : ℕ) : AddSubgroup E :=
@@ -228,10 +231,10 @@ def waveScale (i : ℕ) : Fin f → ℝ :=
   if h : i ∈ Set.Icc 1 (L + 1) then D.waveScaleOn ⟨i, h⟩ else 0
 
 /-- The lift scales for a final block of size `s` at level `b`, and `0` outside the blocks of
-the tower. -/
+the tower or on the top-level unit block. -/
 def liftScale (b s : ℕ) : Fin f → ℝ :=
-  if h : b ∈ Set.Icc 1 (L + 1) ∧ s ∈ Set.Icc 1 (L + 2 - b) then
-    D.liftScaleOn ⟨b, h.1⟩ ⟨s, h.2⟩ else 0
+  if h : b ∈ Set.Icc 1 (L + 1) ∧ s ∈ Set.Icc 1 (L + 2 - b) ∧ ¬ (b = L + 1 ∧ s = 1) then
+    D.liftScaleOn ⟨b, h.1⟩ ⟨⟨s, h.2.1⟩, h.2.2⟩ else 0
 
 /-- The periodization error at level `i`, and `0` outside the positive levels of the tower. -/
 def error (i : ℕ) : ℝ :=
@@ -244,10 +247,17 @@ def volume (b k : ℕ) : ℝ :=
     D.volumeOn ⟨b, h.1⟩ ⟨k, h.2⟩ else 0
 
 /-- The Fourier coefficient of the pairing at level `i` and regularization `ε`, and `0` unless
-`0 < ε` and `i` is a positive level of the tower. -/
+`0 < ε`, `i` is a positive level, `κ` is positive semidefinite, and `x` lies in the dual lattice. -/
 noncomputable def frequency (ε : ℝ) (i : ℕ) (w : W) (Y : Finset (Point Eˣ (i - 1)))
-    (κ : Matrix Y Y ℂ) (x : E) : ℂ :=
-  if h : 0 < ε ∧ i ∈ Set.Icc 1 (L + 1) then D.frequencyOn ⟨ε, h.1⟩ ⟨i, h.2⟩ w Y κ x else 0
+    (κ : Matrix Y Y ℂ) (x : E) : ℂ := by
+  classical
+  exact if h : 0 < ε ∧ i ∈ Set.Icc 1 (L + 1) ∧ κ.PosSemidef ∧ x ∈ D.dualLattice i then
+    D.frequencyOn ⟨ε, h.1⟩ ⟨i, h.2.1⟩ w Y ⟨κ, h.2.2.1⟩
+      ⟨x, by
+        have hi : D.dualLattice i = D.dualLatticeOn ⟨i, h.2.1⟩ := dite_eq_left h.2.1
+        rw [← hi]
+        exact h.2.2.2⟩
+  else 0
 
 @[simp] theorem kernel_coe (i : Fin (L + 2)) : D.kernel i = D.kernelOn i :=
   dite_eq_left i.isLt
@@ -262,6 +272,9 @@ theorem kernel_of_le {i : ℕ} (hi : L + 2 ≤ i) : D.kernel i = 0 :=
 theorem gram_of_nonpos {ε : ℝ} (hε : ε ≤ 0) (i : ℕ) (w : W) : D.gram ε i w = 0 :=
   dite_eq_right fun h => (not_lt.mpr hε) h.1
 
+theorem gram_of_le {i : ℕ} (hi : L + 2 ≤ i) (ε : ℝ) (w : W) : D.gram ε i w = 0 :=
+  dite_eq_right fun h => (Nat.not_lt_of_ge hi) h.2
+
 @[simp] theorem lattice_coe (b : Set.Icc 1 (L + 1)) (s : Set.Icc 1 (L + 2 - b)) :
     D.lattice b s = D.latticeOn b s :=
   dite_eq_left ⟨b.property, s.property⟩
@@ -270,12 +283,14 @@ theorem lattice_of_notMem {b s : ℕ} (h : ¬(b ∈ Set.Icc 1 (L + 1) ∧ s ∈ 
     D.lattice b s = ⊥ :=
   dite_eq_right h
 
-@[simp] theorem supportLattice_coe (b : Set.Icc 1 (L + 1)) (s : Set.Icc 1 (L + 2 - b)) :
-    D.supportLattice b s = D.supportLatticeOn b s :=
-  dite_eq_left ⟨b.property, s.property⟩
+@[simp] theorem supportLattice_coe (b : Set.Icc 1 (L + 1)) (s : Set.Icc 1 (L + 2 - b))
+    (hnot : ¬ (b.val = L + 1 ∧ s.val = 1)) :
+    D.supportLattice b s = D.supportLatticeOn b ⟨s, hnot⟩ :=
+  dite_eq_left ⟨b.property, s.property, hnot⟩
 
 theorem supportLattice_of_notMem {b s : ℕ}
-    (h : ¬(b ∈ Set.Icc 1 (L + 1) ∧ s ∈ Set.Icc 1 (L + 2 - b))) : D.supportLattice b s = ⊥ :=
+    (h : ¬(b ∈ Set.Icc 1 (L + 1) ∧ s ∈ Set.Icc 1 (L + 2 - b) ∧
+      ¬ (b = L + 1 ∧ s = 1))) : D.supportLattice b s = ⊥ :=
   dite_eq_right h
 
 @[simp] theorem dualLattice_coe (i : Set.Icc 1 (L + 1)) :
@@ -291,12 +306,14 @@ theorem dualLattice_of_notMem {i : ℕ} (hi : i ∉ Set.Icc 1 (L + 1)) : D.dualL
 theorem waveScale_of_notMem {i : ℕ} (hi : i ∉ Set.Icc 1 (L + 1)) : D.waveScale i = 0 :=
   dite_eq_right hi
 
-@[simp] theorem liftScale_coe (b : Set.Icc 1 (L + 1)) (s : Set.Icc 1 (L + 2 - b)) :
-    D.liftScale b s = D.liftScaleOn b s :=
-  dite_eq_left ⟨b.property, s.property⟩
+@[simp] theorem liftScale_coe (b : Set.Icc 1 (L + 1)) (s : Set.Icc 1 (L + 2 - b))
+    (hnot : ¬ (b.val = L + 1 ∧ s.val = 1)) :
+    D.liftScale b s = D.liftScaleOn b ⟨s, hnot⟩ :=
+  dite_eq_left ⟨b.property, s.property, hnot⟩
 
 theorem liftScale_of_notMem {b s : ℕ}
-    (h : ¬(b ∈ Set.Icc 1 (L + 1) ∧ s ∈ Set.Icc 1 (L + 2 - b))) : D.liftScale b s = 0 :=
+    (h : ¬(b ∈ Set.Icc 1 (L + 1) ∧ s ∈ Set.Icc 1 (L + 2 - b) ∧
+      ¬ (b = L + 1 ∧ s = 1))) : D.liftScale b s = 0 :=
   dite_eq_right h
 
 @[simp] theorem error_coe (i : Set.Icc 1 (L + 1)) : D.error i = D.errorOn i :=
@@ -314,13 +331,20 @@ theorem volume_of_notMem {b k : ℕ}
   dite_eq_right h
 
 @[simp] theorem frequency_coe (ε : Set.Ioi (0 : ℝ)) (i : Set.Icc 1 (L + 1)) (w : W)
-    (Y : Finset (Point Eˣ (i - 1))) (κ : Matrix Y Y ℂ) (x : E) :
-    D.frequency ε i w Y κ x = D.frequencyOn ε i w Y κ x :=
-  dite_eq_left ⟨ε.property, i.property⟩
+    (Y : Finset (Point Eˣ (i - 1))) (κ : Matrix Y Y ℂ) (hκ : κ.PosSemidef) (x : E)
+    (hx : x ∈ D.dualLatticeOn i) :
+    D.frequency ε i w Y κ x = D.frequencyOn ε i w Y ⟨κ, hκ⟩
+      ⟨x, hx⟩ := by
+  have hx' : x ∈ D.dualLattice i := by
+    rw [D.dualLattice_coe i]
+    exact hx
+  unfold frequency
+  rw [dite_eq_left ⟨ε.property, i.property, hκ, hx'⟩]
 
 theorem frequency_of_not {ε : ℝ} {i : ℕ} (h : ¬(0 < ε ∧ i ∈ Set.Icc 1 (L + 1))) (w : W)
-    (Y : Finset (Point Eˣ (i - 1))) (κ : Matrix Y Y ℂ) (x : E) : D.frequency ε i w Y κ x = 0 :=
-  dite_eq_right h
+    (Y : Finset (Point Eˣ (i - 1))) (κ : Matrix Y Y ℂ) (x : E) : D.frequency ε i w Y κ x = 0 := by
+  unfold frequency
+  exact dite_eq_right fun h' => h ⟨h'.1, h'.2.1⟩
 
 end Total
 
@@ -417,7 +441,7 @@ theorem blockPairing_def (ε : ℝ) {i j : ℕ} (hj : j < i) (w : W) (Y : Finset
     (S : Finset Eˣ) (p q : Y × S) :
     D.blockKernel hj Y S p q = D.kernel i (.snoc p.1 hj p.2) (.snoc q.1 hj q.2) := (rfl)
 
-theorem mem_cosetPivots {B : AddSubgroup E} {S : Finset Eˣ} {a : E ⧸ B} {t : Eˣ} :
+@[simp] theorem mem_cosetPivots {B : AddSubgroup E} {S : Finset Eˣ} {a : E ⧸ B} {t : Eˣ} :
     t ∈ cosetPivots B S a ↔ t ∈ S ∧ QuotientAddGroup.mk (t : E) = a := by
   classical
   unfold cosetPivots
