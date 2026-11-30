@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import TauCeti.MeasureTheory.Function.PolynomialMemLp
+
+import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 
 /-!
 # Integrability and `L²` membership of polynomials against a Gaussian measure
@@ -29,6 +31,10 @@ measure across `gaussianReal μ v = volume.withDensity (gaussianPDF μ v)`.
 Mathlib's `memLp_id_gaussianReal'` (Fernique) and Gaussian density API
 (`gaussianReal_of_var_ne_zero`, `measurable_gaussianPDF`, `gaussianPDFReal_def`) are consumed, not
 re-derived.
+
+The companion `ProbabilityTheory.HasGaussianLaw.integrable_abs_sub_pow_gaussianReal` and
+`ProbabilityTheory.HasGaussianLaw.integrable_sub_pow_gaussianReal` give shifted-power
+integrability for real Gaussian random variables.
 -/
 
 public section
@@ -121,3 +127,25 @@ theorem integrable_eval_mul_exp_neg_sq (q : ℝ[X]) :
   simpa only [sub_zero, he, div_one] using h
 
 end TauCeti
+
+namespace ProbabilityTheory.HasGaussianLaw
+
+open MeasureTheory
+open scoped ENNReal NNReal
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- Every natural power of the deviation of a real Gaussian random variable from any fixed center
+is integrable. -/
+theorem integrable_sub_pow_gaussianReal (hX : HasGaussianLaw X P) (a : ℝ) (n : ℕ) :
+    Integrable (fun ω ↦ (X ω - a) ^ n) P := by
+  exact (gaussianReal_sub_const hX.hasLaw_gaussianReal a).integrable_fun_comp
+    (TauCeti.integrable_pow_gaussianReal _ _ n)
+
+/-- Every natural power of the absolute deviation of a real Gaussian random variable from any
+fixed center is integrable. -/
+theorem integrable_abs_sub_pow_gaussianReal (hX : HasGaussianLaw X P) (a : ℝ) (n : ℕ) :
+    Integrable (fun ω ↦ |X ω - a| ^ n) P := by
+  simpa only [abs_pow] using (hX.integrable_sub_pow_gaussianReal a n).abs
+
+end ProbabilityTheory.HasGaussianLaw

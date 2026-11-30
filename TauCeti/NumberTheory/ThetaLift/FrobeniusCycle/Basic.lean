@@ -252,6 +252,11 @@ theorem e_ne_zero : T.e ≠ 0 := fun h ↦ by
   rw [h, pow_zero] at h5
   omega
 
+/-- The cycle prime `p` is at most the Frobenius power `P = p ^ e`. -/
+theorem p_le_P : T.p ≤ T.P := by
+  rw [T.P_def]
+  exact Nat.le_self_pow T.e_ne_zero _
+
 /-- The prime and the exponent of a Frobenius cycle are determined by `W` and `N`: the residue
 field of `W` has `p ^ (e * N)` elements. The two cycles may have different target rings. -/
 theorem p_eq_and_e_eq {S : Type*} [CommRing S] (T : FrobeniusCycle W R N)
