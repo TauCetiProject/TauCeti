@@ -41,6 +41,9 @@ of `ℕ∞`, with value `⊤` if there is no such time.
 * `Kernel.tvToStationary_antitone` and `Kernel.tvBetweenStarts_antitone`: for a Markov kernel
   on a finite space with measurable singletons, both distances are nonincreasing.
 * `Kernel.tvBetweenStarts_add_le`: the bound `D(s + t) ≤ D(s) D(t)`.
+* `Kernel.tendsto_tvToStationary_zero_iff`: for a finite kernel on a finite state space with
+  measurable singletons and an invariant probability measure, the two distances converge to zero
+  together.
 * `Kernel.mixingTime`: the mixing time `t_mix(ε)`.
 * `Kernel.mixingTime_le_iff`: for a Markov kernel on a finite space with measurable
   singletons, `t_mix(ε) ≤ t` exactly when `κ.tvToStationary π t ≤ ε`.
@@ -337,6 +340,22 @@ theorem tvToStationary_le_tvBetweenStarts [IsFiniteKernel κ] [IsProbabilityMeas
   refine tvToStationary_le_iff.mpr fun x ↦ ?_
   simpa only [Measure.dirac_bind (κ ^ t).measurable, hπ.pow_comp] using
     κ.tvDist_pow_comp_div_two_le_tvBetweenStarts (t := t) (Measure.dirac x) π
+
+/-- For a finite kernel on a finite state space with measurable singletons and an invariant
+probability measure, the worst-case distance to stationarity tends to zero exactly when the
+worst-case distance between starts tends to zero. -/
+theorem tendsto_tvToStationary_zero_iff [IsFiniteKernel κ] [IsProbabilityMeasure π]
+    (hπ : κ.Invariant π) :
+    Filter.Tendsto (κ.tvToStationary π) Filter.atTop (nhds 0) ↔
+      Filter.Tendsto κ.tvBetweenStarts Filter.atTop (nhds 0) := by
+  constructor
+  · intro h
+    refine squeeze_zero (fun _ ↦ tvBetweenStarts_nonneg)
+      (fun n ↦ tvBetweenStarts_le_two_mul_tvToStationary (κ := κ) (π := π) (t := n)) ?_
+    simpa using h.const_mul 2
+  · intro h
+    exact squeeze_zero (fun _ ↦ tvToStationary_nonneg)
+      (fun _ ↦ tvToStationary_le_tvBetweenStarts κ hπ) h
 
 variable {κ} [IsMarkovKernel κ]
 

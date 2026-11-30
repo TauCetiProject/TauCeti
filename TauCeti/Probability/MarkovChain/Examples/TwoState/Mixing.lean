@@ -19,10 +19,6 @@ distance is `1`. When `a + b ≠ 0`, the coefficient is the usual `max a b / (a 
 
 Both distances tend to zero exactly when `0 < a + b < 2`, allowing absorbing chains as well
 as irreducible ones. The identity chain and the deterministic exchange chain are excluded.
-The proof reuses `tvDist_twoStateChain_pow_comp` and the two row-to-equilibrium formulas.
-Mathlib's `tendsto_pow_atTop_nhds_zero_iff` supplies the geometric-sequence convergence
-criterion; the general comparison bounds between the two mixing distances transfer it to
-the distance to equilibrium.
 
 ## Main results
 
@@ -37,6 +33,9 @@ the distance to equilibrium.
 
 D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
 second edition, American Mathematical Society, 2017, §1.1 and Chapter 4.
+
+Formal inputs: `tvDist_twoStateChain_pow_comp`, the two row-to-equilibrium formulas, and
+Mathlib's `tendsto_pow_atTop_nhds_zero_iff`.
 -/
 
 public section
@@ -52,12 +51,14 @@ variable (a b : unitInterval)
 chain. This includes time zero, the identity chain, and the deterministic exchange chain. -/
 theorem tvBetweenStarts_twoStateChain (n : ℕ) :
     (twoStateChain a b).tvBetweenStarts n = |1 - (a : ℝ) - b| ^ n := by
+  have hdirac (x : Bool) : (twoStateChain a b ^ n) ∘ₘ Measure.dirac x =
+      (twoStateChain a b ^ n) x :=
+    Measure.dirac_bind (twoStateChain a b ^ n).measurable x
   have hpair (x y : Bool) :
       tvDist ((twoStateChain a b ^ n) x) ((twoStateChain a b ^ n) y) =
         |1 - (a : ℝ) - b| ^ n * tvDist (Measure.dirac x) (Measure.dirac y) := by
-    rw [← Measure.dirac_bind (twoStateChain a b ^ n).measurable,
-      ← Measure.dirac_bind (twoStateChain a b ^ n).measurable]
-    exact tvDist_twoStateChain_pow_comp a b n (by simp)
+    simpa only [hdirac] using
+      tvDist_twoStateChain_pow_comp a b n (ν := Measure.dirac x) (ν' := Measure.dirac y) (by simp)
   apply le_antisymm
   · apply Kernel.tvBetweenStarts_le_iff.mpr
     intro x y
@@ -73,28 +74,11 @@ The coefficient `max q (1 - q)` remains valid when both switching probabilities 
 theorem tvToStationary_twoStateChain (n : ℕ) :
     (twoStateChain a b).tvToStationary (twoStateEquilibrium a b) n =
       max ((a : ℝ) / (a + b)) (1 - a / (a + b)) * |1 - (a : ℝ) - b| ^ n := by
-  rw [max_mul_of_nonneg _ _ (pow_nonneg (abs_nonneg _) n)]
-  apply le_antisymm
-  · apply Kernel.tvToStationary_le_iff.mpr
-    intro x
-    cases x
-    · rw [tvDist_twoStateChain_pow_false_twoStateEquilibrium]
-      convert le_max_left ((a : ℝ) / (a + b) * |1 - (a : ℝ) - b| ^ n)
-        ((1 - a / (a + b)) * |1 - (a : ℝ) - b| ^ n) using 1
-      ring
-    · rw [tvDist_twoStateChain_pow_true_twoStateEquilibrium]
-      convert le_max_right ((a : ℝ) / (a + b) * |1 - (a : ℝ) - b| ^ n)
-        ((1 - a / (a + b)) * |1 - (a : ℝ) - b| ^ n) using 1
-      ring
-  · apply max_le
-    · have h := (twoStateChain a b).tvDist_pow_apply_div_two_le_tvToStationary
-        (π := twoStateEquilibrium a b) (t := n) false
-      rw [tvDist_twoStateChain_pow_false_twoStateEquilibrium] at h
-      linarith
-    · have h := (twoStateChain a b).tvDist_pow_apply_div_two_le_tvToStationary
-        (π := twoStateEquilibrium a b) (t := n) true
-      rw [tvDist_twoStateChain_pow_true_twoStateEquilibrium] at h
-      linarith
+  rw [Kernel.tvToStationary_def, iSup, Bool.range_eq, csSup_pair,
+    tvDist_twoStateChain_pow_false_twoStateEquilibrium,
+    tvDist_twoStateChain_pow_true_twoStateEquilibrium,
+    max_mul_of_nonneg _ _ (pow_nonneg (abs_nonneg _) n)]
+  congr 1 <;> ring
 
 /-- The two-state chain forgets its starting state exactly when the sum of its switching
 probabilities is strictly between zero and two. -/
@@ -109,16 +93,7 @@ exactly when the sum of its switching probabilities is strictly between zero and
 theorem tendsto_tvToStationary_twoStateChain_iff :
     Tendsto (fun n ↦ (twoStateChain a b).tvToStationary (twoStateEquilibrium a b) n)
       atTop (𝓝 0) ↔ 0 < (a : ℝ) + b ∧ (a : ℝ) + b < 2 := by
-  rw [← tendsto_tvBetweenStarts_twoStateChain_iff a b]
-  constructor
-  · intro h
-    refine squeeze_zero (fun _ ↦ Kernel.tvBetweenStarts_nonneg)
-      (fun n ↦ Kernel.tvBetweenStarts_le_two_mul_tvToStationary
-        (κ := twoStateChain a b) (π := twoStateEquilibrium a b) (t := n)) ?_
-    simpa using h.const_mul 2
-  · intro h
-    exact squeeze_zero (fun _ ↦ Kernel.tvToStationary_nonneg)
-      (fun _ ↦ Kernel.tvToStationary_le_tvBetweenStarts _
-        (twoStateChain_invariant_twoStateEquilibrium a b)) h
+  rw [Kernel.tendsto_tvToStationary_zero_iff _
+    (twoStateChain_invariant_twoStateEquilibrium a b), tendsto_tvBetweenStarts_twoStateChain_iff]
 
 end TauCeti.Probability
