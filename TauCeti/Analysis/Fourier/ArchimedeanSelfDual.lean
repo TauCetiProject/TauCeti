@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Complex
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
 # The self-dual measures of the standard characters of `ℝ` and `ℂ`
@@ -129,13 +130,12 @@ theorem fourierIntegral_complexTraceChar (f : ℂ → E) (w : ℂ) :
   refine integral_congr_ae (Filter.Eventually.of_forall fun z ↦ ?_)
   simp only [complexTraceChar_apply, neg_re, mul_neg, two_mul_re_mul]
 
-/-- The transform of `2 g (2 ·)` at `2 x` is `𝓕 g x`, by the substitution `u ↦ 2 u` of
-Jacobian `4`. -/
+/-- The transform of `2 g (2 ·)` at `2 x` is `𝓕 g x`: the dilation law `TauCeti.fourier_comp_smul`
+with `c = 2` in real dimension `2`. -/
 private theorem fourier_two_smul_comp_two_smul (g : ℂ → E) (x : ℂ) :
     (2 : ℝ) • 𝓕 (fun u ↦ (2 : ℝ) • g ((2 : ℝ) • u)) ((2 : ℝ) • x) = 𝓕 g x := by
-  simp only [fourier_eq, real_inner_smul_right, ← real_inner_smul_left, smul_comm _ (2 : ℝ)]
-  rw [integral_smul, Measure.integral_comp_smul volume (fun t ↦ 𝐞 (-⟪t, x⟫) • g t) (2 : ℝ),
-    finrank_real_complex, smul_smul, smul_smul]
+  rw [fourier_comp_smul (fun v ↦ (2 : ℝ) • g v), inv_smul_smul₀ two_ne_zero, finrank_real_complex]
+  simp only [fourier_eq, smul_comm _ (2 : ℝ), integral_smul, smul_smul]
   norm_num
 
 /-- **Twice Lebesgue measure is self-dual for `ψ_ℂ(z) = exp (2πi (z + conj z))`**: for an integrable
