@@ -12,8 +12,25 @@ public import TauCeti.AlgebraicTopology.FundamentalGroup.RepresentationAction
 # Mapping classes acting on finite connected covers
 
 Postcomposition of a cover projection by a self-homeomorphism descends to the isotopy class
-of the homeomorphism. The monodromy class comparison intertwines this action with the outer
-action on permutation representations.
+of the homeomorphism, so `MappingClassGroupFull X` acts on classes of connected `n`-sheeted
+covers of `X`. Ambient mapping classes act through `toMappingClassGroupFull`, and mapping
+classes relative to a marked set `P` act on covers of the punctured complement `Pᶜ` through
+restriction to the complement.
+
+In each case the monodromy class comparison intertwines the action on covers with the matching
+action on conjugacy classes of representations into `Equiv.Perm (Fin n)`. This is the
+mapping-class action on finite covers of punctured surfaces, read off from their monodromy.
+
+## Main declarations
+
+* `TauCeti.ConnectedCoverClass.mappingClassAction`: the action of `MappingClassGroupFull X`
+  on cover classes, also available as a `MulAction` instance.
+* `TauCeti.ConnectedCoverClass.monodromyClass_mappingClassGroupFull_smul` and
+  `TauCeti.ConnectedCoverClass.monodromyClass_ambientMappingClassGroup_smul`: monodromy is
+  equivariant for ordinary and ambient mapping classes.
+* `TauCeti.ConnectedCoverClass.punctureMappingClassAction` and
+  `TauCeti.ConnectedCoverClass.monodromyClass_punctureMappingClassAction`: the action of marked
+  mapping classes on covers of the punctured complement, and its monodromy equivariance.
 -/
 
 public section
@@ -33,10 +50,14 @@ private theorem monodromy_postcompose
     (C.pullbackSelf f.symm (image_mem_component f.symm)).monodromyClass =
       MappingClassGroupFull.mk X f • C.monodromyClass := by
   let δ : Path x (f x) := PathConnectedSpace.somePath x (f x)
+  -- `γ` is the image of `δ` under `f.symm`, reversed. Computing the pullback along `f.symm`
+  -- with this path lets `homeomorphMulAutOfPath_symm` identify its automorphism as the
+  -- inverse of the automorphism of `f` along `δ`.
+  let γ : Path x (f.symm x) := ((δ.map f.symm.continuous).cast rfl (f.symm_apply_apply x).symm).symm
+  have hγ : f.symm.homeomorphMulAutOfPath γ = (f.homeomorphMulAutOfPath δ)⁻¹ :=
+    f.homeomorphMulAutOfPath_symm δ
   obtain ⟨c, rfl⟩ := C.exists_mk_forgetNumbering_eq
-  rw [monodromyClass_pullbackSelf _ f.symm
-      ((δ.map f.symm.continuous).cast rfl (f.symm_apply_apply x).symm).symm,
-    f.homeomorphMulAutOfPath_symm δ, MulAut.inv_def, monodromyClass_mk_forgetNumbering,
+  rw [monodromyClass_pullbackSelf _ f.symm γ, hγ, MulAut.inv_def, monodromyClass_mk_forgetNumbering,
     f.mappingClassGroupFull_mk_smul_conjugacyClass δ,
     MonoidHom.ConjugacyClass.pullback_conjugacyClass]
 
@@ -105,11 +126,6 @@ theorem monodromyClass_mappingClassGroupFull_smul (a : MappingClassGroupFull X)
   rw [mappingClassGroupFull_mk_smul]
   exact monodromy_postcompose f C
 
-/-- Ambient mapping classes act on covers through their ordinary topological isotopy classes. -/
-noncomputable def ambientMappingClassAction (x : X) (n : ℕ) :
-    AmbientMappingClassGroup X →* Equiv.Perm (ConnectedCoverClass (X := TopCat.of X) x n) :=
-  (mappingClassAction x n).comp (AmbientMappingClassGroup.toMappingClassGroupFull X)
-
 /-- Ambient mapping classes act on cover classes through ordinary mapping classes. -/
 noncomputable instance : MulAction (AmbientMappingClassGroup X)
     (ConnectedCoverClass (X := TopCat.of X) x n) :=
@@ -120,14 +136,6 @@ theorem ambientMappingClassGroup_smul_def (a : AmbientMappingClassGroup X)
     (C : ConnectedCoverClass (X := TopCat.of X) x n) :
     a • C = AmbientMappingClassGroup.toMappingClassGroupFull X a • C :=
   rfl
-
-/-- The ambient mapping class action homomorphism is the scalar action. -/
-@[simp]
-theorem ambientMappingClassAction_apply (a : AmbientMappingClassGroup X)
-    (C : ConnectedCoverClass (X := TopCat.of X) x n) :
-    ambientMappingClassAction x n a C = a • C := by
-  rw [ambientMappingClassAction, MonoidHom.comp_apply, mappingClassAction_apply,
-    ambientMappingClassGroup_smul_def]
 
 /-- A representative of an ambient mapping class postcomposes the covering projection. -/
 @[simp]
@@ -159,7 +167,8 @@ noncomputable def punctureMappingClassAction
     (x : (Pᶜ : Set X)) (n : ℕ) :
     (homeomorphPreservingSet P ⧸ ambientIsotopicToIdRelSubgroup P) →*
       Equiv.Perm (ConnectedCoverClass (X := TopCat.of (Pᶜ : Set X)) x n) :=
-  (ambientMappingClassAction x n).comp (restrictComplAmbientMappingClassHom P)
+  (MulAction.toPermHom (AmbientMappingClassGroup (Pᶜ : Set X)) _).comp
+    (restrictComplAmbientMappingClassHom P)
 
 /-- A marked mapping class acts through its restriction to the punctured complement. -/
 @[simp]
@@ -167,7 +176,8 @@ theorem punctureMappingClassAction_apply {x : (Pᶜ : Set X)} {n : ℕ}
     (a : homeomorphPreservingSet P ⧸ ambientIsotopicToIdRelSubgroup P)
     (C : ConnectedCoverClass (X := TopCat.of (Pᶜ : Set X)) x n) :
     punctureMappingClassAction (P := P) x n a C = restrictComplAmbientMappingClassHom P a • C := by
-  rw [punctureMappingClassAction, MonoidHom.comp_apply, ambientMappingClassAction_apply]
+  rw [punctureMappingClassAction, MonoidHom.comp_apply, MulAction.toPermHom_apply,
+    MulAction.toPerm_apply]
 
 /-- A representative acts by postcomposing the projection by its restriction to the complement. -/
 theorem punctureMappingClassAction_mk
