@@ -216,16 +216,6 @@ theorem wittenExtDerivₗ_zero (f : C^∞⟮I, M; ℝ⟯) (k : ℕ) :
   ext v
   rw [wittenExtDerivₗ_apply, zero_mul, add_zero, mextDerivₗ_apply]
 
-/-- **The Leibniz rule for the Witten differential**: `d_t (g φ) = dg ∧ φ + g d_t φ` for a smooth
-function `g`. As for `d`, the commutator `[d_t, g]` is exterior multiplication by `dg`
-(`TauCeti.SmoothForm.mextDerivₗ_funSMulₗ`), since `t df ∧ ·` is linear over functions. -/
-theorem wittenExtDerivₗ_funSMulₗ (f g : C^∞⟮I, M; ℝ⟯) (t : ℝ) (φ : SmoothForm I M ℝ k) :
-    wittenExtDerivₗ f t k (SmoothForm.funSMulₗ g φ) =
-      SmoothForm.extDerivWedgeₗ g k φ + SmoothForm.funSMulₗ g (wittenExtDerivₗ f t k φ) := by
-  simp only [wittenExtDerivₗ_eq_add_smul, LinearMap.add_apply, LinearMap.smul_apply,
-    SmoothForm.mextDerivₗ_funSMulₗ, SmoothForm.extDerivWedgeₗ_funSMulₗ, map_add, map_smul]
-  abel
-
 /-- **The Witten differential squares to zero.** -/
 @[simp]
 theorem wittenExtDerivₗ_comp_wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (k : ℕ) :

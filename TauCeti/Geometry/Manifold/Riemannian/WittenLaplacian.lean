@@ -384,20 +384,6 @@ theorem wittenCodifferential_eq_add_smul_gradInteriorₗ (o : Manifold.Orientati
     show Real.exp (t * f x) * (-t * Real.exp (-t * f x)) = -t by linear_combination -t * h1 x,
     one_smul, neg_smul, sub_neg_eq_add]
 
-/-- **The Leibniz rule for the Witten codifferential**:
-`d_t^* (g β) = g d_t^* β - ι_(grad g) β` for a smooth function `g`. As for `d^*`, the commutator
-`[d_t^*, g]` is `-ι_(grad g)` (`TauCeti.SmoothForm.codifferential_funSMulₗ`), since
-`t ι_(grad f)` is linear over functions. -/
-theorem wittenCodifferential_funSMulₗ (o : Manifold.Orientation I M (Fin m))
-    (f g : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + 1 + l = m) (β : SmoothForm I M ℝ (k + 1)) :
-    wittenCodifferential o f t hkl (SmoothForm.funSMulₗ g β) =
-      SmoothForm.funSMulₗ g (wittenCodifferential o f t hkl β) -
-        SmoothForm.gradInteriorₗ g k β := by
-  simp only [wittenCodifferential_eq_add_smul_gradInteriorₗ, LinearMap.add_apply,
-    LinearMap.smul_apply, SmoothForm.codifferential_funSMulₗ, SmoothForm.gradInteriorₗ_funSMulₗ,
-    map_add, map_smul]
-  abel
-
 /-- **The Hessian term of the Witten Laplacian** on smooth `k`-forms of an oriented Riemannian
 manifold of dimension `m = k + l`,
 
