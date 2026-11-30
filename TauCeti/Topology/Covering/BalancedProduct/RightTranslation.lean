@@ -76,7 +76,8 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
   `[g, z] ↦ (g • ι z, g K)` is a bijection onto the pairs `(m, g K)` with `g⁻¹ • m` in the image of
   `ι`.
 * `TauCeti.BalancedProduct.isOpenQuotientMap_mk_toRightTranslation`: `(g, z) ↦ [g, z]` is an open
-  quotient map.
+  quotient map, so `G ×_K V` is open for every open `V ⊆ Z`
+  (`TauCeti.BalancedProduct.isOpen_setOf_exists_mk_toRightTranslation`).
 * `TauCeti.BalancedProduct.instContinuousSMulRightTranslation`,
   `TauCeti.BalancedProduct.instProperSMulRightTranslation`: `G` acts continuously on `G ×_K Z`,
   and properly when `K` acts properly on `Z`.
@@ -528,6 +529,18 @@ theorem isOpenQuotientMap_mk_toRightTranslation [ContinuousConstSMul K Z] :
         continuous_toFun := Subgroup.RightTranslation.continuous_toRightTranslation
         continuous_invFun := Subgroup.RightTranslation.continuous_toRightTranslation_symm } :
       G ≃ₜ K.RightTranslation).prodCongr (Homeomorph.refl Z)).isOpenQuotientMap
+
+/-- The classes `[g, z]` with `z` in an open set `V` form an open subset `G ×_K V` of `G ×_K Z`,
+when `K` acts on `Z` by homeomorphisms. -/
+theorem isOpen_setOf_exists_mk_toRightTranslation [ContinuousConstSMul K Z] {V : Set Z}
+    (hV : IsOpen V) :
+    IsOpen {y : BalancedProduct K K.RightTranslation Z |
+      ∃ g, ∃ z ∈ V, y = mk K (K.toRightTranslation g) z} := by
+  have h := (isOpenQuotientMap_mk_toRightTranslation (K := K) (Z := Z)).isOpenMap _
+    (isOpen_univ.prod hV)
+  convert h using 1
+  ext y
+  simp [eq_comm]
 
 /-- **`G` acts continuously on `G ×_K Z`** when `K` acts on `Z` by homeomorphisms. -/
 instance instContinuousSMulRightTranslation [ContinuousConstSMul K Z] :
