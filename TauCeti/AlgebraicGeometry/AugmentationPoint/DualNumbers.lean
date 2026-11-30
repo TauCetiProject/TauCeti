@@ -32,8 +32,7 @@ variable (R : Type*) [CommRing R]
 /-- Over a nonzero commutative ring, the dual-number augmentation is not flat on spectra. -/
 theorem not_flat_specMap_fstHom [Nontrivial R] :
     ¬ Flat (Spec.map (CommRingCat.ofHom (fstHom R R R).toRingHom)) := by
-  rw [Flat.SpecMap_iff, CommRingCat.hom_ofHom, ← algebraMap_eq_fstHom R]
-  rw [@RingHom.flat_algebraMap_iff (DualNumber R) R _ _ (algebraBase R R)]
+  rw [Flat.SpecMap_iff, CommRingCat.hom_ofHom]
   exact not_flat_augmentation R
 
 end DualNumber
