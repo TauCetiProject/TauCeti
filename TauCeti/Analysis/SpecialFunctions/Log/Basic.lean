@@ -16,6 +16,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 * `Real.abs_log_sub_log_le_log`: two positive reals within a factor `c` of each other have
   logarithms within `log c`.
 * `Real.mul_log_div`: `x log (x / y) = x log x - x log y` for `y ≠ 0`, including `x = 0`.
+* `TauCeti.one_le_mul_abs_log_div_of_le_abs_sub`: a lower bound on `|log (x / y)|` when
+  positive `x` and `y` are separated by at least `d > 0`.
 
 ## Upper boundedness of `Real.log` on bounded and compact sets
 
@@ -51,6 +53,39 @@ theorem coe_toNNReal_log_one_add {r : ℝ} (hr : 0 ≤ r) :
   coe_toNNReal _ (log_nonneg (by linarith))
 
 end Real
+
+namespace TauCeti
+
+open Real
+
+/-- If positive `x` and `y` differ by at least `d > 0`, then `|log (x / y)|` is at least
+`1 / (1 + y / d)`. -/
+theorem one_le_mul_abs_log_div_of_le_abs_sub {x y d : ℝ} (hx : 0 < x) (hy : 0 < y) (hd : 0 < d)
+    (hxy : d ≤ |x - y|) : 1 ≤ (1 + y / d) * |log (x / y)| := by
+  have hratio := div_pos hx hy
+  have hcoeff : 0 ≤ 1 + y / d := by positivity
+  have hmul : (1 + y / d) * (d / (y + d)) = 1 := by
+    field_simp
+    ring
+  refine hmul.ge.trans (mul_le_mul_of_nonneg_left ?_ hcoeff)
+  rcases le_or_gt x y with h | h
+  · rw [abs_of_nonpos (sub_nonpos.mpr h)] at hxy
+    rw [abs_of_nonpos (log_nonpos hratio.le ((div_le_one hy).2 h))]
+    calc
+      d / (y + d) ≤ d / y := div_le_div_of_nonneg_left hd.le hy (by linarith)
+      _ ≤ -log (x / y) := by
+        have hlog := log_le_sub_one_of_pos hratio
+        rw [div_le_iff₀ hy]
+        nlinarith [mul_le_mul_of_nonneg_right hlog hy.le, div_mul_cancel₀ x hy.ne']
+  · rw [abs_of_nonneg (sub_nonneg.mpr h.le)] at hxy
+    rw [abs_of_nonneg (log_nonneg ((one_le_div hy).2 h.le))]
+    have hlog := one_sub_inv_le_log_of_pos hratio
+    rw [inv_div] at hlog
+    refine le_trans ?_ hlog
+    rw [le_sub_comm, sub_div' (by positivity : (y + d) ≠ 0), one_mul, add_sub_cancel_right]
+    exact div_le_div_of_nonneg_left hy.le (by positivity) (by linarith)
+
+end TauCeti
 
 /-- For any bounded subset `s : Set ℝ`, the image `Real.log '' s` is bounded above (using
 `Real.log y = Real.log |y| ≤ |y|` across nonpositive values). -/

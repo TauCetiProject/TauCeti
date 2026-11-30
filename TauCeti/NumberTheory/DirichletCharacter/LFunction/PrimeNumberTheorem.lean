@@ -10,6 +10,7 @@ import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.Remainder
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.VonMangoldt
 import TauCeti.NumberTheory.LSeries.SmoothedSum.ZeroFreeRegion
 
 /-!

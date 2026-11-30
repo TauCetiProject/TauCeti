@@ -41,9 +41,11 @@ right derived functors by one degree:
   `R^{n+1} G (Q)` vanishes if and only if `R^{n+2} G (X)` does
   (`CategoryTheory.Functor.isZero_rightDerived_obj_X₃_iff`);
 * if `G` is left exact, then `R¹ G (X)` is the cokernel of `G I ⟶ G Q`
-  (`CategoryTheory.Functor.rightDerivedOneIsoCokernel`), so `G I ⟶ G Q` is an epimorphism if and
-  only if `R¹ G (X)` vanishes (`CategoryTheory.Functor.epi_map_g_iff_isZero_rightDerived_one`),
-  and `0 ⟶ G X ⟶ G I ⟶ G Q ⟶ 0` is short exact if and only if `R¹ G (X)` vanishes
+  (`CategoryTheory.Functor.rightDerivedOneIsoCokernel`), naturally in maps of such sequences
+  (`CategoryTheory.Functor.rightDerivedOneIsoCokernel_inv_naturality`), so `G I ⟶ G Q` is an
+  epimorphism if and only if `R¹ G (X)` vanishes
+  (`CategoryTheory.Functor.epi_map_g_iff_isZero_rightDerived_one`), and
+  `0 ⟶ G X ⟶ G I ⟶ G Q ⟶ 0` is short exact if and only if `R¹ G (X)` vanishes
   (`CategoryTheory.Functor.shortExact_map_iff_isZero_rightDerived_one`).
 
 These are the dimension-shifting steps of inductive arguments on vanishing derived functors,
@@ -285,6 +287,44 @@ lemma π_rightDerivedOneIsoCokernel_inv [PreservesFiniteLimits G] :
   refine Eq.trans ?_ (HomologicalComplex.liftCycles_i _ _ _ _ _).symm
   refine Eq.trans ?_ (G.comp_mapOfShortExactScOneIso_inv_τ₂ hS _ (G.map _))
   simp
+
+/-- The inverse of the cokernel presentation of `R¹ G` is natural in a map between short exact
+sequences with injective middle terms. -/
+@[reassoc]
+theorem rightDerivedOneIsoCokernel_inv_naturality [PreservesFiniteLimits G] {T : ShortComplex C}
+    (hT : T.ShortExact) [Injective T.X₂] (φ : S ⟶ T) :
+    cokernel.map (G.map S.g) (G.map T.g) (G.map φ.τ₂) (G.map φ.τ₃)
+        (by rw [← G.map_comp, φ.comm₂₃, G.map_comp]) ≫
+      (G.rightDerivedOneIsoCokernel hT).inv =
+        (G.rightDerivedOneIsoCokernel hS).inv ≫ (G.rightDerived 1).map φ.τ₁ := by
+  let R := injectiveResolution S.X₃
+  let Q := injectiveResolution T.X₃
+  let ψ := R.ofShortExactMap hS hT φ Q
+  rw [← cancel_epi (cokernel.π (G.map S.g)), cokernel.map, cokernel.π_desc_assoc,
+    Category.assoc, G.π_rightDerivedOneIsoCokernel_inv_assoc hS,
+    G.π_rightDerivedOneIsoCokernel_inv hT]
+  -- From here on the goal contains `G.map R.ι₀` and `G.map Q.ι₀`, whose targets `G (R⁰)` and
+  -- `G (Q⁰)` are the degree-one objects of the mapped extended resolutions only up to unfolding
+  -- `augment`. The goal is therefore not type-correct at the transparency `rw` uses to abstract
+  -- patterns, and these rewrites need `erw`.
+  erw [(R.ofShortExact hS).isoRightDerivedObj_inv_naturality φ.τ₁ _ ψ
+      (R.ofShortExact_ι_f_zero_comp_ofShortExactMap_f_zero hS hT φ Q) G 1,
+    Functor.comp_map, HomologicalComplex.homologyπ_naturality_assoc,
+    HomologicalComplex.liftCycles_comp_cyclesMap_assoc]
+  -- Both maps into the target cycles have the same composite with the cycle inclusion.
+  simp only [← Category.assoc]
+  apply congrArg (· ≫ _)
+  apply congrArg (· ≫ _)
+  -- `erw` for the same reason: `liftCycles_i` must match `G.map Q.ι₀` against a morphism into the
+  -- degree-one object of the mapped extended resolution.
+  erw [← cancel_mono (((G.mapHomologicalComplex _).obj (Q.ofShortExact hT).cocomplex).iCycles 1),
+    Category.assoc, HomologicalComplex.liftCycles_i, HomologicalComplex.liftCycles_i]
+  -- The degree-one component of the extended comparison is the degree-zero tail comparison.
+  -- The goal composes through the degree-one objects of the extended resolutions, which are
+  -- `R⁰` and `Q⁰` only up to unfolding `augment`, so the equation is applied by unification.
+  rw [Functor.mapHomologicalComplex_map_f, InjectiveResolution.ofShortExactMap_f_succ]
+  exact (G.map_comp _ _).symm.trans ((congrArg G.map
+    (InjectiveResolution.ι₀_comp_desc_f_zero φ.τ₃ Q R).symm).trans (G.map_comp _ _))
 
 include hS in
 /-- **Dimension shifting in degree one.** For a left exact functor `G` and a short exact sequence

@@ -592,6 +592,15 @@ section Multiplier
 
 variable {j : ℕ} {h B : ℝ}
 
+omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- A bound `B` on the scaled mixed derivatives `h ^ (n - a) ‖∂^{a, n - a} g‖` for `a ≤ n ≤ j` is
+nonnegative, since at order zero it bounds `‖g‖`. -/
+theorem nonneg_of_forall_pow_mul_norm_mixedIteratedFDeriv_le {g : E → F}
+    (hB : ∀ n ≤ j, ∀ a ≤ n, ∀ x, h ^ (n - a) * ‖V.mixedIteratedFDeriv n a g x‖ ≤ B) : 0 ≤ B := by
+  have := hB 0 (Nat.zero_le j) 0 le_rfl 0
+  rw [Nat.sub_self, pow_zero, one_mul] at this
+  exact (norm_nonneg _).trans this
+
 /-- Let `g` be of class `Cʲ` with mixed bounds `h ^ (n - a) ‖∂^{a, n - a} g‖ ≤ B` for
 `a ≤ n ≤ j`, and `δ` the normal dilation by `h > 0`. If the isotropic scale-one bounds
 `‖∂ⁱ (g ∘ δ)‖ ≤ 2ʲ B` give `‖φ ∘ δ‖_{j,1} ≤ (j + 1) 2ʲ (2ʲ B) ‖u ∘ δ‖_{j,1}`, then
@@ -614,8 +623,7 @@ private theorem memLp_and_mixedSemiclassicalSobolevNorm_le_of_comp_normalDilatio
         (j + 1) ^ 2 * 8 ^ j * B * V.mixedSemiclassicalSobolevNorm j h u := by
   obtain ⟨huD, hule⟩ :=
     V.memLp_iteratedFDeriv_comp_normalDilation_and_semiclassicalSobolevNorm_le hu hum hh
-  have hB0 : 0 ≤ B :=
-    (mul_nonneg (pow_nonneg hh.le _) (norm_nonneg _)).trans (hB 0 (Nat.zero_le _) 0 le_rfl 0)
+  have hB0 : 0 ≤ B := V.nonneg_of_forall_pow_mul_norm_mixedIteratedFDeriv_le hB
   obtain ⟨hφD, hφle⟩ := hφ huD fun i hi x ↦ by
     rw [one_pow, one_mul]
     exact (V.norm_iteratedFDeriv_comp_normalDilation_le (hg.of_le (by exact_mod_cast hi)) hh.le
