@@ -10,11 +10,10 @@ public import TauCeti.Analysis.Fourier.CharacterAnnihilator
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CosetExpansion
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralIdeal
 public import TauCeti.Topology.Algebra.Group.CharacterAnnihilator
-public import TauCeti.Topology.Algebra.Group.LocallyConstant
-public import TauCeti.Topology.Algebra.Group.OpenSubgroup.CosetDecomposition
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 
 /-!
@@ -25,17 +24,20 @@ standard character of `𝔸_f` (`finiteAdeleAddChar`) and `μ_f` the Haar measur
 (`finiteAdeleHaar`). This file develops the Fourier transform
 `𝓕_f g (y) = ∫ ψ_f (-x y) g (x) dμ_f (x)` (`finiteAdeleFourier`) on the space `C_c^∞(𝔸_f)` of
 locally constant compactly supported functions, the finite part of the adelic Schwartz–Bruhat
-space of `TauCeti.NumberTheory.NumberField.Global.Adeles.SchwartzBruhat`.
+space of `TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat`.
 
 The lattices are the adelic ideals `I Ô = finiteAdelicIdeal I` of the nonzero fractional ideals
 `I`; when a finite idele `t` represents `I`, `I Ô = t Ô`. For any Dedekind domain they form a
-basis of neighbourhoods of `0` and every compact set lies in one of them, so a test function is
-supported in some `t Ô` and invariant under translation by some other `t' Ô`, and is a finite sum
-of indicators of cosets of `t' Ô`. For a number field the annihilator of `I Ô` under
-`(x, y) ↦ ψ_f (x y)` is `𝔇⁻¹ I⁻¹ Ô`, with `𝔇⁻¹` the inverse different, so the annihilator of the
-annihilator is `I Ô` again, and `μ_f(I Ô) μ_f(𝔇⁻¹ I⁻¹ Ô) = μ_f(𝔇⁻¹ Ô)` because `μ_f(t Ô)` is the
-Haar character of `t`. An integral ideal `N` has `μ_f(N Ô) = N(N)⁻¹`, since `N Ô` has index
-`[𝓞 K : N]` in `Ô`; with Mathlib's `N(𝔇) = |d_K|` this gives `μ_f(𝔇⁻¹ Ô) = |d_K|`. The Fourier
+basis of neighbourhoods of `0` and every compact set lies in one of them
+(`IsDedekindDomain.FiniteAdeleRing.exists_finiteAdelicIdeal_subset_of_mem_nhds_zero`,
+`IsDedekindDomain.FiniteAdeleRing.exists_subset_finiteAdelicIdeal_of_isCompact`), so a test
+function is supported in some `t Ô` and invariant under translation by some other `t' Ô`
+(`IsDedekindDomain.FiniteAdeleRing.exists_finiteAdelicIdeal_forall_add_eq`). For a number field
+the annihilator of `I Ô` under `(x, y) ↦ ψ_f (x y)` is `𝔇⁻¹ I⁻¹ Ô`, with `𝔇⁻¹` the inverse
+different, so the annihilator of the annihilator is `I Ô` again, and
+`μ_f(I Ô) μ_f(𝔇⁻¹ I⁻¹ Ô) = μ_f(𝔇⁻¹ Ô)` because `μ_f(t Ô)` is the Haar character of `t`. An
+integral ideal `N` has `μ_f(N Ô) = N(N)⁻¹`, since `N Ô` has index `[𝓞 K : N]` in `Ô`; with
+Mathlib's `N(𝔇) = |d_K|` this gives `μ_f(𝔇⁻¹ Ô) = |d_K|`. The Fourier
 identities for character annihilators (`TauCeti.Analysis.Fourier.CharacterAnnihilator`) then show
 that `𝓕_f` maps `C_c^∞(𝔸_f)` to itself and give Fourier inversion
 `𝓕_f (𝓕_f g) (x) = |d_K| • g (-x)`. The self-dual measure for `ψ_f` is therefore
@@ -49,17 +51,12 @@ that `𝓕_f` maps `C_c^∞(𝔸_f)` to itself and give Fourier inversion
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.exists_finiteAdelicIdeal_subset_of_mem_nhds_zero`,
-  `IsDedekindDomain.FiniteAdeleRing.exists_subset_finiteAdelicIdeal_of_isCompact`: the adelic
-  ideals form a basis of neighbourhoods of `0`, and every compact set lies in one of them.
-* `IsDedekindDomain.FiniteAdeleRing.exists_eq_sum_indicator_finiteAdelicIdeal`: a test function on
-  the finite adeles is a finite sum of indicators of cosets of one adelic ideal.
 * `TauCeti.GlobalNumberFields.characterAnnihilator_finiteAdelicIdeal`: the annihilator of `I Ô` is
   `𝔇⁻¹ I⁻¹ Ô`.
 * `TauCeti.GlobalNumberFields.finiteAdeleHaar_finiteAdelicIdeal`: `μ_f(t Ô)` is the Haar character
   of `t`.
 * `TauCeti.GlobalNumberFields.finiteAdeleHaar_finiteAdelicIdeal_mk0`,
-  `TauCeti.GlobalNumberFields.finiteAdeleHaar_real_finiteAdelicIdeal_inverseDifferent`:
+  `TauCeti.GlobalNumberFields.finiteAdeleHaar_real_finiteAdelicIdeal_dual_one`:
   `μ_f(N Ô) = N(N)⁻¹` for an integral ideal `N`, and `μ_f(𝔇⁻¹ Ô) = |d_K|`.
 * `TauCeti.GlobalNumberFields.isLocallyConstant_finiteAdeleFourier`,
   `TauCeti.GlobalNumberFields.hasCompactSupport_finiteAdeleFourier`: `𝓕_f` preserves
@@ -80,96 +77,6 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing MeasureTheory NumberField Set Function
 open scoped Topology Pointwise nonZeroDivisors
-
-namespace IsDedekindDomain.FiniteAdeleRing
-
-variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
-  [IsFractionRing R K]
-
-/-- The finite adelic extension `I Ô` of a nonzero fractional ideal is the preimage of the
-integral finite adeles under multiplication by the inverse of any finite idele representing `I`. -/
-theorem coe_finiteAdelicIdeal_eq_preimage (t : 𝔸ᶠ[R, K]ˣ) {I : (FractionalIdeal R⁰ K)ˣ}
-    (ht : toFractionalIdeal t = I) :
-    (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]) =
-      (fun x ↦ (↑t⁻¹ : 𝔸ᶠ[R, K]) * x) ⁻¹' (integralAdeles R K : Set 𝔸ᶠ[R, K]) :=
-  Set.ext fun _ ↦ mem_finiteAdelicIdeal_iff t ht
-
-/-- The finite adelic extension of a nonzero fractional ideal is open. -/
-theorem isOpen_finiteAdelicIdeal (I : (FractionalIdeal R⁰ K)ˣ) :
-    IsOpen (finiteAdelicIdeal I : Set 𝔸ᶠ[R, K]) := by
-  obtain ⟨t, ht⟩ := toFractionalIdeal_surjective I
-  rw [coe_finiteAdelicIdeal_eq_preimage t ht]
-  exact (isOpen_integralAdeles R K).preimage (continuous_const.mul continuous_id)
-
-/-- The finite idele given by a nonzero element of `R`. -/
-private def unitOfNeZero (r : R) (hr : r ≠ 0) : 𝔸ᶠ[R, K]ˣ :=
-  Units.map (algebraMap K 𝔸ᶠ[R, K]).toMonoidHom
-    (Units.mk0 _ ((map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hr))
-
-private theorem coe_unitOfNeZero (r : R) (hr : r ≠ 0) :
-    (unitOfNeZero (K := K) r hr : 𝔸ᶠ[R, K]) = algebraMap R 𝔸ᶠ[R, K] r := by
-  simp [unitOfNeZero, ← IsScalarTower.algebraMap_apply]
-
-/-- **The adelic ideals form a basis of neighbourhoods of `0`.** Every neighbourhood of `0` in the
-finite adeles contains `t Ô` for some finite idele `t`, which can be taken to be the image of a
-nonzero element of `R`. -/
-theorem exists_finiteAdelicIdeal_subset_of_mem_nhds_zero {U : Set 𝔸ᶠ[R, K]} (hU : U ∈ 𝓝 0) :
-    ∃ t : 𝔸ᶠ[R, K]ˣ, (finiteAdelicIdeal (toFractionalIdeal t) : Set 𝔸ᶠ[R, K]) ⊆ U := by
-  have hU' : Subtype.val ⁻¹' U ∈ 𝓝 (0 : integralAdeles R K) :=
-    continuous_subtypeVal.continuousAt.preimage_mem_nhds (by simpa using hU)
-  obtain ⟨N, hN, hNU⟩ := (hasBasis_nhds_zero_completedIdeal (R := R) K).mem_iff.mp hU'
-  obtain ⟨r, hrN, hr⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
-  set t := unitOfNeZero (K := K) r hr
-  have ht : (t : 𝔸ᶠ[R, K]) = algebraMap R (integralAdeles R K) r := coe_unitOfNeZero r hr
-  refine ⟨t, fun x hx ↦ ?_⟩
-  rw [coe_finiteAdelicIdeal_eq_preimage t rfl, Set.mem_preimage] at hx
-  have hmem : algebraMap R (integralAdeles R K) r * ⟨_, hx⟩ ∈ completedIdeal K N :=
-    Ideal.mul_mem_right _ _ (algebraMap_mem_completedIdeal (K := K) hrN)
-  have hx' : ((algebraMap R (integralAdeles R K) r * ⟨_, hx⟩ : integralAdeles R K) :
-      𝔸ᶠ[R, K]) = x := by
-    rw [Subalgebra.coe_mul, ← ht, Subtype.coe_mk, Units.mul_inv_cancel_left]
-  simpa [hx'] using hNU hmem
-
-/-- **Compact sets of finite adeles lie in an adelic ideal.** Every compact set of finite adeles
-is contained in `t Ô` for some finite idele `t`. -/
-theorem exists_subset_finiteAdelicIdeal_of_isCompact {C : Set 𝔸ᶠ[R, K]} (hC : IsCompact C) :
-    ∃ t : 𝔸ᶠ[R, K]ˣ, C ⊆ finiteAdelicIdeal (toFractionalIdeal t) := by
-  obtain ⟨b, hb, hC'⟩ := mul_nonZeroDivisor_mem_integralAdeles_of_isCompact hC
-  refine ⟨(unitOfNeZero (K := K) b (nonZeroDivisors.ne_zero hb))⁻¹, fun x hx ↦ ?_⟩
-  rw [SetLike.mem_coe, mem_finiteAdelicIdeal_iff _ rfl, inv_inv, coe_unitOfNeZero, mul_comm]
-  exact hC' x hx
-
-/-- **A test function on the finite adeles has an adelic ideal of periods.** A locally constant
-compactly supported function on the finite adeles is invariant under translation by `t Ô` for some
-finite idele `t`. -/
-theorem exists_finiteAdelicIdeal_forall_add_eq {M : Type*} [Zero M] {g : 𝔸ᶠ[R, K] → M}
-    (hg : IsLocallyConstant g) (hgc : HasCompactSupport g) :
-    ∃ t : 𝔸ᶠ[R, K]ˣ, ∀ u ∈ finiteAdelicIdeal (toFractionalIdeal t), ∀ x, g (x + u) = g x := by
-  have hopen := TauCeti.isOpen_addRightTranslationStabilizer_of_hasCompactSupport hg hgc
-  obtain ⟨t, ht⟩ := exists_finiteAdelicIdeal_subset_of_mem_nhds_zero
-    (hopen.mem_nhds (zero_mem (TauCeti.addRightTranslationStabilizer g)))
-  exact ⟨t, fun u hu ↦ TauCeti.mem_addRightTranslationStabilizer.mp (ht hu)⟩
-
-open scoped Classical in
-/-- **Coset expansion of a test function on the finite adeles.** A locally constant compactly
-supported function on the finite adeles is a finite sum of indicators of cosets `y + t Ô` of one
-adelic ideal, with coefficients its values. -/
-theorem exists_eq_sum_indicator_finiteAdelicIdeal {M : Type*} [AddCommMonoid M]
-    {g : 𝔸ᶠ[R, K] → M} (hg : IsLocallyConstant g) (hgc : HasCompactSupport g) :
-    ∃ (t : 𝔸ᶠ[R, K]ˣ) (s : Finset 𝔸ᶠ[R, K]), ∀ x, g x = ∑ y ∈ s,
-      (finiteAdelicIdeal (toFractionalIdeal t) : Set 𝔸ᶠ[R, K]).indicator (fun _ ↦ g y) (x - y) := by
-  obtain ⟨t, ht⟩ := exists_finiteAdelicIdeal_forall_add_eq hg hgc
-  let H : OpenAddSubgroup 𝔸ᶠ[R, K] :=
-    ⟨(finiteAdelicIdeal (toFractionalIdeal t)).toAddSubgroup, isOpen_finiteAdelicIdeal _⟩
-  have hsupp : IsCompact (support g) :=
-    (LocallyConstant.hasCompactSupport_iff_isCompact_support (f := ⟨g, hg⟩)).mp hgc
-  obtain ⟨s, -, -, hs⟩ := H.exists_eq_sum_indicator_sub_mem (fun x _ u hu ↦ ht u hu x)
-    (ContinuousMap.id _) (fun x ↦ by simp [H]) (by simpa using hsupp)
-  have hH (z : 𝔸ᶠ[R, K]) : z ∈ H ↔ z ∈ finiteAdelicIdeal (toFractionalIdeal t) := Iff.rfl
-  refine ⟨t, s, fun x ↦ (hs x).trans (Finset.sum_congr rfl fun y _ ↦ ?_)⟩
-  simp only [hH, Set.indicator_apply, SetLike.mem_coe]
-
-end IsDedekindDomain.FiniteAdeleRing
 
 namespace TauCeti.GlobalNumberFields
 
@@ -212,9 +119,9 @@ theorem characterAnnihilator_finiteAdelicIdeal (I : (FractionalIdeal (𝓞 K)⁰
 /-- The normalized Haar measure of `t Ô` is the Haar character of the finite idele `t`. -/
 theorem finiteAdeleHaar_finiteAdelicIdeal (t : 𝔸fˣ) :
     finiteAdeleHaar K (finiteAdelicIdeal (toFractionalIdeal t)) = distribHaarChar 𝔸f t := by
-  rw [t.coe_finiteAdelicIdeal_eq_image rfl]
-  change finiteAdeleHaar K (t • (integralAdeles (𝓞 K) K : Set 𝔸f)) = _
-  rw [← distribHaarChar_mul, finiteAdeleHaar_integralAdeles, mul_one]
+  have h : (fun x : 𝔸f ↦ (t : 𝔸f) * x) = (t • ·) := funext fun x ↦ (Units.smul_def t x).symm
+  rw [t.coe_finiteAdelicIdeal_eq_image rfl, h, Set.image_smul, ← distribHaarChar_mul,
+    finiteAdeleHaar_integralAdeles, mul_one]
 
 /-- **The normalized volume of an integral adelic ideal**: for a nonzero ideal `N` of `𝓞 K`,
 `μ_f(N Ô) = N(N)⁻¹`, because `N Ô` has index `[𝓞 K : N]` in `Ô`. -/
@@ -256,7 +163,7 @@ theorem finiteAdeleHaar_finiteAdelicIdeal_mk0 {N : Ideal (𝓞 K)} (hN : N ≠ �
 /-- **The volume of the adelic inverse different is the discriminant**: `μ_f(𝔇⁻¹ Ô) = |d_K|`.
 Indeed `𝔇 Ô` has volume `N(𝔇)⁻¹ = |d_K|⁻¹`, and `𝔇⁻¹ Ô` and `𝔇 Ô` are `d Ô` and `d⁻¹ Ô` for one
 finite idele `d`, whose volumes are inverse Haar characters. -/
-theorem finiteAdeleHaar_real_finiteAdelicIdeal_inverseDifferent :
+theorem finiteAdeleHaar_real_finiteAdelicIdeal_dual_one :
     (finiteAdeleHaar K).real (finiteAdelicIdeal 𝔇⁻¹) = |(discr K : ℝ)| := by
   set D := differentIdeal ℤ (𝓞 K)
   have hD : D ≠ ⊥ := differentIdeal_ne_bot
@@ -287,7 +194,7 @@ theorem continuous_finiteAdeleAddChar_mul :
 
 /-- **The annihilator of an open subgroup is compact.** An open subgroup contains an adelic
 ideal `t Ô`, whose annihilator `𝔇⁻¹ t⁻¹ Ô` is compact. -/
-theorem isCompact_characterAnnihilator_of_isOpen {U : AddSubgroup 𝔸f}
+theorem isCompact_characterAnnihilator_finiteAdeleAddChar_of_isOpen {U : AddSubgroup 𝔸f}
     (hU : IsOpen (U : Set 𝔸f)) :
     IsCompact (U.characterAnnihilator (finiteAdeleAddChar K) (LinearMap.mul 𝔸f 𝔸f) : Set 𝔸f) := by
   obtain ⟨t, ht⟩ := exists_finiteAdelicIdeal_subset_of_mem_nhds_zero (hU.mem_nhds U.zero_mem)
@@ -331,7 +238,7 @@ theorem hasCompactSupport_finiteAdeleFourier {g : 𝔸f → ℂ} (hg : IsLocally
   obtain ⟨t, ht⟩ := exists_finiteAdelicIdeal_forall_add_eq hg hgc
   exact VectorFourier.hasCompactSupport_fourierIntegral _ _ _
     (U := (finiteAdelicIdeal (toFractionalIdeal t)).toAddSubgroup) (fun u hu x ↦ ht u hu x)
-    (isCompact_characterAnnihilator_of_isOpen (isOpen_finiteAdelicIdeal _))
+    (isCompact_characterAnnihilator_finiteAdeleAddChar_of_isOpen (isOpen_finiteAdelicIdeal _))
 
 /-- **Double annihilators of adelic ideals.** The annihilator of the annihilator of `I Ô`, for the
 transposed pairing, is `I Ô`. -/
@@ -342,8 +249,8 @@ theorem characterAnnihilator_characterAnnihilator_finiteAdelicIdeal
         (LinearMap.mul 𝔸f 𝔸f).flip =
       (finiteAdelicIdeal I).toAddSubgroup := by
   rw [LinearMap.flip_mul, characterAnnihilator_finiteAdelicIdeal,
-    characterAnnihilator_finiteAdelicIdeal, mul_inv_rev, inv_inv, mul_left_comm, mul_inv_cancel,
-    mul_one]
+    characterAnnihilator_finiteAdelicIdeal]
+  rw [mul_inv, inv_inv, mul_inv_cancel_left]
 
 /-- The volumes of `t Ô` for `μ_f` and of its annihilator `d t⁻¹ Ô` for `χ(d)⁻¹ μ_f` are
 reciprocal, where `d` represents `𝔇⁻¹` and `χ` is the Haar character. -/
@@ -355,14 +262,12 @@ private theorem real_mul_real_characterAnnihilator {d : 𝔸fˣ}
           (finiteAdeleAddChar K) (LinearMap.mul 𝔸f 𝔸f)) = 1 := by
   have ht0 : distribHaarChar 𝔸f t ≠ 0 := (distribHaarChar_pos (A := 𝔸f)).ne'
   have hd0 : distribHaarChar 𝔸f d ≠ 0 := (distribHaarChar_pos (A := 𝔸f)).ne'
-  have h1 : distribHaarChar 𝔸f t * ((distribHaarChar 𝔸f d)⁻¹ *
-      (distribHaarChar 𝔸f d * (distribHaarChar 𝔸f t)⁻¹)) = 1 := by
-    field_simp
   rw [characterAnnihilator_finiteAdelicIdeal, toFractionalIdeal_mul_inv hd,
     Submodule.coe_toAddSubgroup, measureReal_def, measureReal_def, smul_apply,
-    finiteAdeleHaar_finiteAdelicIdeal, finiteAdeleHaar_finiteAdelicIdeal, map_mul, map_inv,
-    ENNReal.smul_def, smul_eq_mul, ← ENNReal.coe_mul, ENNReal.coe_toReal, ENNReal.coe_toReal,
-    ← NNReal.coe_mul, h1, NNReal.coe_one]
+    finiteAdeleHaar_finiteAdelicIdeal, finiteAdeleHaar_finiteAdelicIdeal, map_mul, map_inv]
+  simp only [ENNReal.smul_def, smul_eq_mul, ← ENNReal.coe_mul, ENNReal.coe_toReal,
+    ← NNReal.coe_mul, NNReal.coe_eq_one]
+  field_simp
 
 /-- **Fourier inversion on the finite adeles for an integrable function with an ideal of
 periods.** If `g` is integrable and invariant under translation by `t Ô`, then
@@ -394,11 +299,12 @@ theorem finiteAdeleFourier_finiteAdeleFourier_of_forall_add_eq {g : 𝔸f → �
     simp [VectorFourier.fourierIntegral, finiteAdeleFourier, integral_smul_nnreal_measure]
   rw [hν, Pi.smul_apply] at key
   have hreal : |(discr K : ℝ)| = c := by
-    rw [← finiteAdeleHaar_real_finiteAdelicIdeal_inverseDifferent, measureReal_def, ← hd,
+    rw [← finiteAdeleHaar_real_finiteAdelicIdeal_dual_one, measureReal_def, ← hd,
       finiteAdeleHaar_finiteAdelicIdeal, ENNReal.coe_toReal]
   rw [hreal, ← key, NNReal.smul_def, smul_smul, NNReal.coe_inv,
     mul_inv_cancel₀ (NNReal.coe_ne_zero.mpr hc), one_smul]
-  rfl
+  -- `key` is stated for `VectorFourier.fourierIntegral`, which `finiteAdeleFourier` unfolds to.
+  simp only [finiteAdeleFourier]
 
 /-- **Fourier inversion on the finite adeles.** For a locally constant compactly supported `g`,
 `𝓕_f (𝓕_f g) (x) = |d_K| • g (-x)`. -/

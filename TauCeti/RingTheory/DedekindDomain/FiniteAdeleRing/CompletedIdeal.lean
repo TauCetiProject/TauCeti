@@ -46,6 +46,10 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
   of `NÔ` has `v`-adic valuation at most `exp (-k)`.
 * `IsDedekindDomain.FiniteAdeleRing.hasBasis_nhds_zero_completedIdeal`: the ideals `NÔ`, `N ≠ ⊥`,
   form a basis of neighbourhoods of `0` in `Ô`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_finiteAdelicIdeal_subset_of_mem_nhds_zero`,
+  `IsDedekindDomain.FiniteAdeleRing.exists_subset_finiteAdelicIdeal_of_isCompact`: consequently
+  the adelic ideals `t Ô` form a basis of neighbourhoods of `0` in the finite adeles, and every
+  compact set of finite adeles lies in one of them.
 
 ## References
 
@@ -316,5 +320,44 @@ theorem hasBasis_nhds_zero_completedIdeal :
   obtain ⟨y, hyU, hyx⟩ := hIk (x : 𝔸ᶠ[R, K]) x.property fun v hv ↦
     valued_le_of_mem_completedIdeal (hle v hv) hx
   rwa [← Subtype.ext hyx]
+
+/-- The finite idele given by a nonzero element of `R`. -/
+private def unitOfNeZero (r : R) (hr : r ≠ 0) : 𝔸ᶠ[R, K]ˣ :=
+  Units.map (algebraMap K 𝔸ᶠ[R, K]).toMonoidHom
+    (Units.mk0 _ ((map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hr))
+
+private theorem coe_unitOfNeZero (r : R) (hr : r ≠ 0) :
+    (unitOfNeZero (K := K) r hr : 𝔸ᶠ[R, K]) = algebraMap R 𝔸ᶠ[R, K] r := by
+  simp [unitOfNeZero, ← IsScalarTower.algebraMap_apply]
+
+open Topology in
+/-- **The adelic ideals form a basis of neighbourhoods of `0`.** Every neighbourhood of `0` in the
+finite adeles contains `t Ô` for some finite idele `t`, which can be taken to be the image of a
+nonzero element of `R`. -/
+theorem exists_finiteAdelicIdeal_subset_of_mem_nhds_zero {U : Set 𝔸ᶠ[R, K]} (hU : U ∈ 𝓝 0) :
+    ∃ t : 𝔸ᶠ[R, K]ˣ, (finiteAdelicIdeal (toFractionalIdeal t) : Set 𝔸ᶠ[R, K]) ⊆ U := by
+  have hU' : Subtype.val ⁻¹' U ∈ 𝓝 (0 : integralAdeles R K) :=
+    continuous_subtypeVal.continuousAt.preimage_mem_nhds (by simpa using hU)
+  obtain ⟨N, hN, hNU⟩ := (hasBasis_nhds_zero_completedIdeal (R := R) K).mem_iff.mp hU'
+  obtain ⟨r, hrN, hr⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
+  set t := unitOfNeZero (K := K) r hr
+  have ht : (t : 𝔸ᶠ[R, K]) = algebraMap R (integralAdeles R K) r := coe_unitOfNeZero r hr
+  refine ⟨t, fun x hx ↦ ?_⟩
+  rw [t.coe_finiteAdelicIdeal_eq_preimage rfl, Set.mem_preimage] at hx
+  have hmem : algebraMap R (integralAdeles R K) r * ⟨_, hx⟩ ∈ completedIdeal K N :=
+    Ideal.mul_mem_right _ _ (algebraMap_mem_completedIdeal (K := K) hrN)
+  have hx' : ((algebraMap R (integralAdeles R K) r * ⟨_, hx⟩ : integralAdeles R K) :
+      𝔸ᶠ[R, K]) = x := by
+    rw [Subalgebra.coe_mul, ← ht, Subtype.coe_mk, Units.mul_inv_cancel_left]
+  simpa [hx'] using hNU hmem
+
+/-- **Compact sets of finite adeles lie in an adelic ideal.** Every compact set of finite adeles
+is contained in `t Ô` for some finite idele `t`. -/
+theorem exists_subset_finiteAdelicIdeal_of_isCompact {C : Set 𝔸ᶠ[R, K]} (hC : IsCompact C) :
+    ∃ t : 𝔸ᶠ[R, K]ˣ, C ⊆ finiteAdelicIdeal (toFractionalIdeal t) := by
+  obtain ⟨b, hb, hC'⟩ := mul_nonZeroDivisor_mem_integralAdeles_of_isCompact hC
+  refine ⟨(unitOfNeZero (K := K) b (nonZeroDivisors.ne_zero hb))⁻¹, fun x hx ↦ ?_⟩
+  rw [SetLike.mem_coe, mem_finiteAdelicIdeal_iff _ rfl, inv_inv, coe_unitOfNeZero, mul_comm]
+  exact hC' x hx
 
 end IsDedekindDomain.FiniteAdeleRing

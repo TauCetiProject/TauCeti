@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteFourier
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfiniteFourier
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Finite
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Infinite
 
 /-!
 # Adelic Schwartz–Bruhat functions and their Fourier transform
@@ -34,8 +34,8 @@ results of the two factor files give:
   part `μ_∞` is already self-dual and the finite part `μ_f` is `|d_K|^(1/2)` times its self-dual
   measure, so for the self-dual measure `|d_K|^(-1/2) μ_𝔸` this is `f (-x)`.
 
-The standard character `ψ_std` of the roadmap, with `ψ_ℝ (x) = exp (2πix)`, is `x ↦ ψ (-x)`, so
-`𝓕 f (y) = ∫ f (x) ψ_std (x y) dx` is the transform of the roadmap.
+Tate's standard character `ψ_std` (Tate, §4.1), normalized by `ψ_ℝ (x) = exp (2πix)` at the real
+place, is `x ↦ ψ (-x)`, so `𝓕 f (y) = ∫ f (x) ψ_std (x y) dx` is Tate's transform `f̂`.
 
 ## Main definitions
 
@@ -82,24 +82,6 @@ local notation "𝔸f" => FiniteAdeleRing (𝓞 K) K
 
 local notation "eMixed" => InfiniteAdeleRing.continuousAddEquivMixedSpace K
 
-/-! ### Coset indicators -/
-
-/-- The indicator `x ↦ 1_L (x - a)` of a coset `a + L` of an open subgroup is locally constant. -/
-theorem isLocallyConstant_indicator_sub (L : OpenAddSubgroup 𝔸f) (a : 𝔸f) :
-    IsLocallyConstant fun x ↦ (L : Set 𝔸f).indicator (1 : 𝔸f → ℂ) (x - a) := by
-  simpa [Function.comp_def, LocallyConstant.coe_charFn] using
-    (LocallyConstant.charFn ℂ L.isClopen).isLocallyConstant.comp_continuous
-      (continuous_sub_right a)
-
-/-- The indicator of a coset `a + L` of a compact subgroup has compact support. -/
-theorem hasCompactSupport_indicator_sub {L : OpenAddSubgroup 𝔸f} (hL : IsCompact (L : Set 𝔸f))
-    (a : 𝔸f) : HasCompactSupport fun x ↦ (L : Set 𝔸f).indicator (1 : 𝔸f → ℂ) (x - a) := by
-  refine HasCompactSupport.of_support_subset_isCompact
-    (hL.image (f := fun x : 𝔸f ↦ x + a) (continuous_id.add continuous_const))
-    fun x hx ↦ ⟨x - a, ?_, sub_add_cancel x a⟩
-  by_contra h
-  exact hx (Set.indicator_of_notMem h _)
-
 /-! ### Pure tensors and the Schwartz–Bruhat space -/
 
 open scoped Classical in
@@ -111,6 +93,7 @@ def adeleTensor (φ : 𝓢(mixedSpace K, ℂ)) (g : 𝔸f → ℂ) : 𝔸[K] →
   fun x ↦ φ (eMixed x.1) * g x.2
 
 open scoped Classical in
+@[simp]
 theorem adeleTensor_apply (φ : 𝓢(mixedSpace K, ℂ)) (g : 𝔸f → ℂ) (x : 𝔸[K]) :
     adeleTensor K φ g x = φ (eMixed x.1) * g x.2 :=
   (rfl)
@@ -170,8 +153,8 @@ theorem adeleSchwartzBruhat_eq_span :
       IsLocallyConstant g ∧ HasCompactSupport g ∧ f = adeleTensor K φ g} := by
   refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr ?_)
   · rintro _ ⟨φ, L, a, hL, rfl⟩
-    exact Submodule.subset_span ⟨φ, _, isLocallyConstant_indicator_sub L a,
-      hasCompactSupport_indicator_sub hL a, rfl⟩
+    exact Submodule.subset_span ⟨φ, _, L.isLocallyConstant_indicator_sub a,
+      hL.hasCompactSupport_indicator_sub 1 a, rfl⟩
   · rintro _ ⟨φ, g, hg, hgc, rfl⟩
     exact adeleTensor_mem_adeleSchwartzBruhat φ hg hgc
 
@@ -180,8 +163,8 @@ theorem adeleSchwartzBruhat_eq_span :
 variable (K) in
 /-- **The Fourier transform on the adeles**, for the standard character `ψ` of `𝔸_K` and the
 normalized Haar measure `μ_𝔸 = μ_∞ × μ_f` (`adeleHaar`): `𝓕 f (y) = ∫ ψ (-x y) f (x) dμ_𝔸 (x)`.
-It is `VectorFourier.fourierIntegral` for the multiplication pairing. The standard character of
-the roadmap, with `ψ_ℝ (x) = exp (2πix)`, is `ψ_std = ψ (-·)`, so this is
+It is `VectorFourier.fourierIntegral` for the multiplication pairing. Tate's standard character
+(Tate, §4.1), with `ψ_ℝ (x) = exp (2πix)`, is `ψ_std = ψ (-·)`, so this is Tate's transform
 `f̂ (y) = ∫ f (x) ψ_std (x y) dx`. -/
 def adeleFourier (f : 𝔸[K] → ℂ) : 𝔸[K] → ℂ :=
   VectorFourier.fourierIntegral (adeleAddChar K) (adeleHaar K) (LinearMap.mul 𝔸[K] 𝔸[K]) f
@@ -201,8 +184,8 @@ theorem adeleFourier_adeleTensor (φ : 𝓢(mixedSpace K, ℂ)) (g : 𝔸f → �
   have h (x : 𝔸[K]) : adeleAddChar K (-(x * y)) • adeleTensor K φ g x =
       (infiniteAdeleAddChar K (-(x.1 * y.1)) • φ (eMixed x.1)) *
         (finiteAdeleAddChar K (-(x.2 * y.2)) • g x.2) := by
-    rw [adeleAddChar_apply, adeleTensor_apply, show (-(x * y)).1 = -(x.1 * y.1) from rfl,
-      show (-(x * y)).2 = -(x.2 * y.2) from rfl]
+    rw [adeleAddChar_apply, adeleTensor_apply, AdeleRing.fst_neg, AdeleRing.snd_neg,
+      AdeleRing.fst_mul, AdeleRing.snd_mul]
     simp only [Circle.smul_def, Circle.coe_mul, smul_eq_mul]
     ring
   rw [adeleFourier_apply, adeleTensor_apply,
@@ -222,8 +205,8 @@ theorem integrable_of_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ 
     obtain ⟨φ, L, a, hL, rfl⟩ := hf
     rw [adeleHaar_def]
     exact (integrable_comp_continuousAddEquivMixedSpace φ).mul_prod
-      ((isLocallyConstant_indicator_sub L a).continuous.integrable_of_hasCompactSupport
-        (μ := finiteAdeleHaar K) (hasCompactSupport_indicator_sub hL a))
+      ((L.isLocallyConstant_indicator_sub a).continuous.integrable_of_hasCompactSupport
+        (μ := finiteAdeleHaar K) (hL.hasCompactSupport_indicator_sub 1 a))
   | zero => exact integrable_zero _ _ _
   | add f g _ _ hf hg => exact hf.add hg
   | smul c f _ hf => exact hf.smul c
@@ -261,9 +244,9 @@ theorem adeleFourier_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ a
     obtain ⟨φ, L, a, hL, rfl⟩ := hf
     rw [adeleFourier_adeleTensor]
     exact adeleTensor_mem_adeleSchwartzBruhat _
-      (isLocallyConstant_finiteAdeleFourier (hasCompactSupport_indicator_sub hL a))
-      (hasCompactSupport_finiteAdeleFourier (isLocallyConstant_indicator_sub L a)
-        (hasCompactSupport_indicator_sub hL a))
+      (isLocallyConstant_finiteAdeleFourier (hL.hasCompactSupport_indicator_sub 1 a))
+      (hasCompactSupport_finiteAdeleFourier (L.isLocallyConstant_indicator_sub a)
+        (hL.hasCompactSupport_indicator_sub 1 a))
   | zero => simp
   | add f g hf hg hFf hFg => rw [adeleFourier_add hf hg]; exact add_mem hFf hFg
   | smul c f _ hFf => rw [adeleFourier_smul]; exact Submodule.smul_mem _ c hFf
@@ -292,8 +275,8 @@ theorem adeleFourier_adeleFourier {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwart
     obtain ⟨φ, L, a, hL, rfl⟩ := hf
     rw [adeleFourier_adeleTensor, adeleFourier_adeleTensor, adeleTensor_apply,
       mixedSchwartzFourier_mixedSchwartzFourier, finiteAdeleFourier_finiteAdeleFourier
-        (isLocallyConstant_indicator_sub L a) (hasCompactSupport_indicator_sub hL a),
-      adeleTensor_apply, ← map_neg, show (-x).1 = -x.1 from rfl, show (-x).2 = -x.2 from rfl,
+        (L.isLocallyConstant_indicator_sub a) (hL.hasCompactSupport_indicator_sub 1 a),
+      adeleTensor_apply, ← map_neg, AdeleRing.fst_neg, AdeleRing.snd_neg,
       Complex.real_smul, Complex.real_smul]
     ring
   | zero => simp
@@ -317,8 +300,8 @@ theorem comp_neg_mem_adeleSchwartzBruhat {f : 𝔸[K] → ℂ} (hf : f ∈ adele
       rw [show x.2 - -a = -(-x.2 - a) by abel]
       exact ⟨fun h ↦ neg_mem h, fun h ↦ by simpa only [neg_neg] using neg_mem h⟩
     simp only [adeleTensor_apply, compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
-      ContinuousLinearEquiv.neg_apply, show (-x).1 = -x.1 from rfl, show (-x).2 = -x.2 from rfl,
-      map_neg, Set.indicator_apply, SetLike.mem_coe, hL', Pi.one_apply]
+      ContinuousLinearEquiv.neg_apply, AdeleRing.fst_neg, AdeleRing.snd_neg, map_neg,
+      Set.indicator_apply, SetLike.mem_coe, hL', Pi.one_apply]
   | zero => exact (adeleSchwartzBruhat K).zero_mem
   | add f g _ _ hf hg => exact add_mem hf hg
   | smul c f _ hf => exact Submodule.smul_mem _ c hf

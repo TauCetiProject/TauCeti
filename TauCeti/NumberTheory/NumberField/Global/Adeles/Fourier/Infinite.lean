@@ -60,30 +60,6 @@ open MeasureTheory NumberField NumberField.InfinitePlace NumberField.mixedEmbedd
 open TauCeti.NumberField.mixedEmbedding
 open scoped ComplexConjugate FourierTransform RealInnerProductSpace
 
-/-! ### The trace pairing on the mixed space -/
-
-namespace TauCeti.NumberField.mixedEmbedding
-
-variable {K : Type*} [Field K] [NumberField K]
-
-/-- The Euclidean pairing of the mixed space is negated with its second argument. -/
-theorem mixedInner_neg_right (x y : mixedSpace K) :
-    mixedInner K x (-y) = -mixedInner K x y := by
-  rw [← mixedInnerBilin_apply, map_neg, mixedInnerBilin_apply]
-
-/-- `traceToEuclidean` is symmetric for the Euclidean pairing: both sides are the trace form
-`∑_{w real} x_w y_w + ∑_{w complex} 2 Re (x_w y_w)`. -/
-theorem mixedInner_traceToEuclidean_comm (x y : mixedSpace K) :
-    mixedInner K x (traceToEuclidean K y) = mixedInner K y (traceToEuclidean K x) := by
-  simp only [mixedInner_def, traceToEuclidean_apply_isReal, traceToEuclidean_apply_isComplex,
-    map_mul, map_ofNat, Complex.conj_conj, Complex.mul_re, Complex.mul_im, Complex.re_ofNat,
-    Complex.im_ofNat]
-  congr 1
-  · exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-  · exact Finset.sum_congr rfl fun _ _ ↦ by ring
-
-end TauCeti.NumberField.mixedEmbedding
-
 namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K]
@@ -97,15 +73,13 @@ theorem infiniteAdeleTrace_mul (x y : InfiniteAdeleRing K) :
     infiniteAdeleTrace K (x * y) = mixedInner K (eMixed x) (traceToEuclidean K (eMixed y)) := by
   rw [infiniteAdeleTrace_apply, sum_eq_sum_add_sum, mixedInner_def]
   congr 1 <;> refine Finset.sum_congr rfl fun w _ ↦ ?_
-  · have hmul : (x * y) w.val = x w.val * y w.val := rfl
-    rw [mult_isReal, Nat.cast_one, one_mul, hmul, map_mul,
+  · rw [mult_isReal, Nat.cast_one, one_mul, InfiniteAdeleRing.mul_apply, map_mul,
       ← Completion.extensionEmbeddingOfIsReal_apply w.property,
       ← Completion.extensionEmbeddingOfIsReal_apply w.property]
     simp only [InfiniteAdeleRing.continuousAddEquivMixedSpace_apply,
       InfiniteAdeleRing.ringEquiv_mixedSpace_apply, traceToEuclidean_apply_isReal,
       ← Complex.ofReal_mul, Complex.ofReal_re]
-  · have hmul : (x * y) w.val = x w.val * y w.val := rfl
-    simp only [mult_isComplex, Nat.cast_ofNat, hmul, map_mul,
+  · simp only [mult_isComplex, Nat.cast_ofNat, InfiniteAdeleRing.mul_apply, map_mul,
       InfiniteAdeleRing.continuousAddEquivMixedSpace_apply,
       InfiniteAdeleRing.ringEquiv_mixedSpace_apply, traceToEuclidean_apply_isComplex, map_ofNat,
       Complex.conj_conj, Complex.mul_re, Complex.mul_im, Complex.re_ofNat, Complex.im_ofNat]
@@ -132,15 +106,19 @@ theorem infiniteAdeleFourier_apply (f : InfiniteAdeleRing K → ℂ) (y : Infini
       ∫ x, infiniteAdeleAddChar K (-(x * y)) • f x ∂infiniteAdeleHaar K :=
   (rfl)
 
+/-- The identification of the mixed space with the infinite adeles is a measurable embedding. -/
+private theorem measurableEmbedding_continuousAddEquivMixedSpace_symm :
+    MeasurableEmbedding (eMixed).symm :=
+  (eMixed).symm.toHomeomorph.measurableEmbedding
+
 open scoped Classical in
 /-- A Schwartz function on the mixed space, read on the infinite adeles, is integrable for the
 normalized Haar measure `μ_∞`. -/
 theorem integrable_comp_continuousAddEquivMixedSpace (φ : 𝓢(mixedSpace K, ℂ)) :
     Integrable (fun x ↦ φ (eMixed x)) (infiniteAdeleHaar K) := by
-  have he : MeasurableEmbedding (eMixed).symm := (eMixed).symm.toHomeomorph.measurableEmbedding
   rw [infiniteAdeleHaar_def]
   refine Integrable.smul_measure ?_ (by simp)
-  rw [he.integrable_map_iff]
+  rw [measurableEmbedding_continuousAddEquivMixedSpace_symm.integrable_map_iff]
   simpa only [Function.comp_def, ContinuousAddEquiv.apply_symm_apply] using
     φ.integrable (μ := volume)
 
@@ -171,6 +149,9 @@ theorem mixedSchwartzFourier_apply (φ : 𝓢(mixedSpace K, ℂ)) (y : mixedSpac
   have h := mixedFourier_toMixed K φ ((euclidean.toMixed K).symm (-traceToEuclidean K y))
   rw [ContinuousLinearEquiv.apply_symm_apply] at h
   rw [h]
+  -- Both sides are `c • 𝓕 (φ ∘ euclidean.toMixed K)` at the same point: `mixedSchwartzFourier`
+  -- unfolds through `compCLMOfContinuousLinearEquiv_apply` and the Schwartz-space Fourier
+  -- transform `fourierTransformCLM`, whose coercion is the Fourier transform of the function.
   rfl
 
 open scoped Classical in
@@ -180,14 +161,14 @@ Schwartz on the mixed space and `e = InfiniteAdeleRing.continuousAddEquivMixedSp
 theorem infiniteAdeleFourier_comp_continuousAddEquivMixedSpace (φ : 𝓢(mixedSpace K, ℂ))
     (y : InfiniteAdeleRing K) :
     infiniteAdeleFourier K (fun x ↦ φ (eMixed x)) y = mixedSchwartzFourier K φ (eMixed y) := by
-  have he : MeasurableEmbedding (eMixed).symm := (eMixed).symm.toHomeomorph.measurableEmbedding
   rw [infiniteAdeleFourier_apply, infiniteAdeleHaar_def, integral_smul_measure,
-    he.integral_map, mixedSchwartzFourier_apply, mixedFourier_apply]
+    measurableEmbedding_continuousAddEquivMixedSpace_symm.integral_map,
+    mixedSchwartzFourier_apply, mixedFourier_apply]
   simp only [infiniteAdeleAddChar_neg_mul, ContinuousAddEquiv.apply_symm_apply,
     mixedInner_neg_right, neg_neg, ENNReal.toReal_pow, ENNReal.toReal_ofNat]
   rw [← Complex.coe_smul]
   push_cast
-  rfl
+  simp [smul_eq_mul]
 
 open scoped Classical in
 /-- The automorphism `-traceToEuclidean K` read on the Euclidean model. -/
@@ -248,6 +229,8 @@ theorem mixedSchwartzFourier_mixedSchwartzFourier (φ : 𝓢(mixedSpace K, ℂ))
   have hcomp : (fun u ↦ mixedSchwartzFourier K φ (τ u)) = c • (𝓕 (ψ : _ → ℂ) ∘ A) := by
     ext u
     rw [hF]
+    -- `ψ` is `φ ∘ τ` (`compCLMOfContinuousLinearEquiv_apply`) and `A u` is
+    -- `τ.symm (-traceToEuclidean K (τ u))` by definition of `negTraceEuclidean`.
     rfl
   have hinv : 𝓕 (𝓕 (ψ : _ → ℂ)) (τ.symm x) = ψ (-τ.symm x) := by
     have h := congrFun (ψ.continuous.fourierInv_fourier_eq ψ.integrable (𝓕 ψ).integrable)
