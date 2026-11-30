@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -23,7 +23,7 @@ The norm is at most the product of the factor norms. For `1 ≤ p` and a normed 
 nontrivially normed field whose scalars commute and associate with the multiplication,
 `MeasureTheory.Lp.prodMulL` bundles this construction as a bounded bilinear map of norm at most one.
 
-For s-finite measures and Hölder exponents `p` and `q` with `1 / p + 1 / q = 1`,
+For an s-finite measure `μ` and Hölder exponents `p` and `q` with `1 / p + 1 / q = 1`,
 `MeasureTheory.Lp.integrable_mul_comp_swap` shows that `(x, y) ↦ K₁ (x, y) * K₂ (y, x)` is
 integrable for `K₁ ∈ Lᵖ(μ ⊗ ν)` and `K₂ ∈ L^q(ν ⊗ μ)`.
 
@@ -224,15 +224,18 @@ end Bilinear
 
 section Swap
 
-variable [SFinite μ] [SFinite ν] {q : ℝ≥0∞} [p.HolderTriple q 1]
+variable [SFinite μ] {q : ℝ≥0∞} [p.HolderTriple q 1]
 
 /-- For Hölder exponents `p` and `q` with `1 / p + 1 / q = 1`, `K₁ ∈ Lᵖ(μ ⊗ ν)` and
-`K₂ ∈ L^q(ν ⊗ μ)`, the function `(x, y) ↦ K₁ (x, y) * K₂ (y, x)` is integrable on `μ ⊗ ν`. -/
+`K₂ ∈ L^q(ν ⊗ μ)`, the function `(x, y) ↦ K₁ (x, y) * K₂ (y, x)` is integrable on `μ ⊗ ν`.
+When `ν` is not s-finite, `μ.prod ν` is the zero measure and this holds trivially. -/
 theorem integrable_mul_comp_swap (K₁ : Lp A p (μ.prod ν)) (K₂ : Lp A q (ν.prod μ)) :
-    Integrable (fun z ↦ K₁ z * K₂ z.swap) (μ.prod ν) :=
-  memLp_one_iff_integrable.1 <| (Lp.memLp K₁).of_bilin (· * ·) 1
-    ((Lp.memLp K₂).comp_measurePreserving Measure.measurePreserving_swap) continuous_mul
-    (.of_forall fun z => by simpa only [one_mul] using nnNorm_mul_le _ _)
+    Integrable (fun z ↦ K₁ z * K₂ z.swap) (μ.prod ν) := by
+  by_cases hν : SFinite ν
+  · exact memLp_one_iff_integrable.1 <| (Lp.memLp K₁).of_bilin (· * ·) 1
+      ((Lp.memLp K₂).comp_measurePreserving Measure.measurePreserving_swap) continuous_mul
+      (.of_forall fun z => by simpa only [one_mul] using nnNorm_mul_le _ _)
+  · exact integrable_zero_measure.mono_measure (Measure.prod_eq_zero_of_not_sfinite hν).le
 
 end Swap
 
