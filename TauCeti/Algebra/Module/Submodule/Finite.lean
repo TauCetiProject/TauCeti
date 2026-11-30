@@ -48,6 +48,8 @@ generated `C' ≤ C`, and one inside `I • N` lies in `I • W` for a finitely 
   ideal multiple is controlled by a finitely generated submodule of the relevant piece.
 * `TauCeti.instModuleFiniteToAddSubgroup`: a finitely generated `ℤ`-submodule stays finitely
   generated when read as an additive subgroup.
+* `Submodule.finite_coe_sup`, `Submodule.finite_coe_biSup`: binary and finite indexed suprema
+  of finite submodules are finite as sets.
 -/
 
 public section
@@ -154,6 +156,29 @@ theorem FG.exists_fg_le_sup {A B C : Submodule R M} (hA : A.FG) (h : A ≤ B ⊔
     exact ⟨C₁ ⊔ C₂, hC₁.sup hC₂, sup_le hC₁C hC₂C,
       sup_le (hA₁.trans (sup_le_sup_left le_sup_left _))
         (hA₂.trans (sup_le_sup_left le_sup_right _))⟩
+
+/-- The supremum of two finite submodules is finite as a set. -/
+theorem finite_coe_sup (P Q : Submodule R M) [Finite P] [Finite Q] : Finite ↥(P ⊔ Q) := by
+  let f : P × Q → M := fun pq ↦ pq.1.val + pq.2.val
+  have hrange : (P ⊔ Q : Submodule R M).carrier ⊆ Set.range f := by
+    intro x hx
+    obtain ⟨p, hp, q, hq, rfl⟩ := mem_sup.mp hx
+    exact ⟨(⟨p, hp⟩, ⟨q, hq⟩), rfl⟩
+  exact Set.Finite.to_subtype (Set.Finite.subset (Set.finite_range f) hrange)
+
+/-- A finite indexed supremum of finite submodules is finite as a set. -/
+theorem finite_coe_biSup {ι : Type*} (N : ι → Submodule R M) (s : Finset ι)
+    (hN : ∀ i ∈ s, Finite (N i)) : Finite ↥(⨆ i ∈ s, N i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.notMem_empty, iSup_false, iSup_bot]
+    infer_instance
+  | @insert i s _ ih =>
+    rw [Finset.iSup_insert]
+    have : Finite (N i) := hN i (Finset.mem_insert_self i s)
+    have : Finite ↥(⨆ j ∈ s, N j) := ih fun j hj ↦ hN j (Finset.mem_insert_of_mem hj)
+    exact finite_coe_sup (N i) (⨆ j ∈ s, N j)
 
 end Semiring
 

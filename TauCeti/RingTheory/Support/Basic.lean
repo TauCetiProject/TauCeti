@@ -39,7 +39,9 @@ Every prime in the support of a finite product `∏ᵢ A ⧸ 𝔭 ^ nᵢ` contai
 (`Module.le_of_mem_support_pi_quotient_pow`).
 
 A finite module each of whose elements is killed by an element outside a prime `P` is killed by a
-single element outside `P` (`Module.exists_notMem_forall_smul_eq_zero`).
+single element outside `P` (`Module.exists_notMem_forall_smul_eq_zero`). Any prime containing the
+annihilator of `R ∙ x` lies in `Module.support R (R ∙ x)`
+(`Module.mem_support_span_singleton_of_annihilator_le`).
 -/
 
 public section
@@ -138,5 +140,16 @@ theorem exists_notMem_forall_smul_eq_zero {P : Ideal A} [P.IsPrime] (M : Type*)
   rw [Module.mem_support_iff_of_finite, IsConcreteLE.not_le_iff_exists] at hP
   obtain ⟨r, hr, hrP⟩ := hP
   exact ⟨r, hrP, Module.mem_annihilator.mp hr⟩
+
+/-- Any prime containing the annihilator of the cyclic submodule `R ∙ x` lies in
+`Module.support R (R ∙ x)`. -/
+theorem mem_support_span_singleton_of_annihilator_le {M : Type*} [AddCommGroup M] [Module A M]
+    {x : M} {p : PrimeSpectrum A} (hx : (Submodule.span A {x}).annihilator ≤ p.asIdeal) :
+    p ∈ Module.support A (Submodule.span A {x}) := by
+  rw [Module.mem_support_iff_of_finite]
+  refine le_trans (fun r hr ↦ ?_) hx
+  rw [Submodule.mem_annihilator]
+  intro y hy
+  exact Subtype.ext_iff.mp (Module.mem_annihilator.mp hr ⟨y, hy⟩)
 
 end Module

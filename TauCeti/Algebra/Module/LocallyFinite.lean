@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.DFinsupp
 public import Mathlib.RingTheory.Finiteness.Cardinality
 public import TauCeti.RingTheory.Finiteness.LocallyFinite
 
+import TauCeti.Algebra.Module.Submodule.Finite
+
 /-!
 # Modules that are unions of finite submodules
 
@@ -57,15 +59,6 @@ class IsLocallyFinite : Prop where
 
 variable {R M}
 
-private lemma finite_sup_submodule {P Q : Submodule R M} [Finite P] [Finite Q] :
-    Finite ↥(P ⊔ Q) := by
-  let f : P × Q → M := fun pq ↦ pq.1.val + pq.2.val
-  have hrange : (P ⊔ Q : Submodule R M).carrier ⊆ Set.range f := by
-    intro x hx
-    obtain ⟨p, hp, q, hq, rfl⟩ := Submodule.mem_sup.mp hx
-    exact ⟨(⟨p, hp⟩, ⟨q, hq⟩), rfl⟩
-  exact Set.Finite.to_subtype (Set.Finite.subset (Set.finite_range f) hrange)
-
 namespace IsLocallyFinite
 
 /-- Every finite module is locally finite. -/
@@ -92,7 +85,7 @@ theorem finite_span [IsLocallyFinite R M] (s : Finset M) :
   | @insert x s _ ih =>
     have : Finite (Submodule.span R {x}) := finite_span_singleton x
     rw [Finset.coe_insert, Set.insert_eq, Submodule.span_union]
-    exact finite_sup_submodule
+    exact Submodule.finite_coe_sup _ _
 
 /-- Every finitely generated submodule of a locally finite module is finite. -/
 theorem finite_of_fg [IsLocallyFinite R M] {N : Submodule R M} (hN : N.FG) : Finite N := by
@@ -107,24 +100,13 @@ theorem iSup_eq_top [IsLocallyFinite R M] :
   exact mem_iSup_of_mem (Submodule.span R {x}) <|
     mem_iSup_of_mem this (Submodule.mem_span_singleton_self x)
 
-private lemma finite_biSup_submodule {ι : Type*} (N : ι → Submodule R M) (hN : ∀ i, Finite (N i))
-    (s : Finset ι) : Finite ↥(⨆ i ∈ s, N i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [Finset.notMem_empty, iSup_false, iSup_bot]
-    infer_instance
-  | @insert i s _ ih =>
-    rw [Finset.iSup_insert]
-    exact @finite_sup_submodule _ _ _ _ _ _ _ (hN i) ih
-
 /-- A module that is the supremum of a family of finite submodules is locally finite. -/
 theorem of_iSup_eq_top {ι : Type*} {N : ι → Submodule R M} (hN : ∀ i, Finite (N i))
     (htop : ⨆ i, N i = ⊤) : IsLocallyFinite R M := by
   refine ⟨fun x ↦ ?_⟩
   obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.mp
     (htop ▸ Submodule.mem_top : x ∈ ⨆ i, N i)
-  have hfin : Finite ↥(⨆ i ∈ s, N i) := finite_biSup_submodule N hN s
+  have hfin : Finite ↥(⨆ i ∈ s, N i) := Submodule.finite_coe_biSup N s fun i _ ↦ hN i
   have hle : Submodule.span R {x} ≤ ⨆ i ∈ s, N i :=
     (Submodule.span_singleton_le_iff_mem _ _).mpr hs
   exact @Finite.of_injective _ _ hfin (Submodule.inclusion hle) (Submodule.inclusion_injective hle)

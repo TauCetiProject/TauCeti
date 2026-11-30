@@ -5,25 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Eval.Coeff
 public import TauCeti.Algebra.Module.LocallyFinite
 public import TauCeti.Algebra.Module.LocalizedModule.Artinian
 
 import Mathlib.Algebra.Module.Submodule.RestrictScalars
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Module.LocalizedModule.DirectSum
+import TauCeti.RingTheory.Support.Basic
 
 /-!
 # Localization decomposition of locally finite modules along a ring homomorphism
 
-Let `A →+* B` be a homomorphism of commutative rings and let `M` be a `B`-module that is locally
+Let `f : A →+* B` be a homomorphism of commutative rings and let `M` be a `B`-module that is locally
 finite as a set (`TauCeti.IsLocallyFinite B M`).
 
 * **Finite residue fields and maximal contraction.** Every prime `p ∈ Module.support B M` has a
   finite residue field `B ⧸ p.asIdeal` and is maximal; consequently its contraction
   `p.asIdeal.comap f` to `A` is maximal as well, with finite residue field
   (`TauCeti.finite_residueField_of_mem_support_of_isLocallyFinite`,
-  `TauCeti.isMaximal_comap_of_mem_support_of_isLocallyFinite`).
+  `RingHom.isMaximal_comap_of_mem_support_of_isLocallyFinite`).
 * **Localization decomposition over `MaximalSpectrum A`.** When `[Algebra A B]` acts compatibly on
   `M`, localizing `M` at any `𝔪 : MaximalSpectrum A` decomposes `M_𝔪` as the direct sum of the
   localizations `M_𝔐` over all `𝔐 : MaximalSpectrum B` in the support of `M` lying over `𝔪`
@@ -32,10 +32,6 @@ finite as a set (`TauCeti.IsLocallyFinite B M`).
   every `𝔐` lying over `𝔪` (`TauCeti.subsingleton_localizedModule_iff`), and for a graded locally
   finite module `M•`, concentration in a single degree transfers from `𝔪` to the maximal ideals
   `𝔐` over `𝔪` (`TauCeti.exists_maximalSpectrum_nontrivial_and_subsingleton_ne`).
-* **Symmetry and polynomial compatibility.** Contraction commutes with compatible ring
-  automorphisms (`TauCeti.comap_comap_ringEquiv`), polynomial reductions agree across the residue
-  field embedding `A ⧸ 𝔪 →+* B ⧸ 𝔐` (`TauCeti.polynomialMap_quotientMk_eq`), and localizations
-  transfer along any ring isomorphism `A ≃+* A₀` (`TauCeti.localizedMapOfRingEquiv`).
 
 ## Main definitions
 
@@ -43,39 +39,27 @@ finite as a set (`TauCeti.IsLocallyFinite B M`).
   `⨁ 𝔐, M_𝔐` indexed by maximal ideals `𝔐` in `Module.support B M` lying over `𝔪`.
 * `TauCeti.localizedEquivDirectSumOverMaximal`: the resulting `A`-linear equivalence
   `M_𝔪 ≃ₗ[A] ⨁ 𝔐, M_𝔐`.
-* `TauCeti.localizedMapOfRingEquiv`: the canonical `res`-semilinear map
-  `M_𝔪 →ₛₗ[res] N_𝔪₀` induced by a semilinear map `M →ₛₗ[res] N` along `res : A ≃+* A₀`.
 
 ## Main results
 
 * `TauCeti.isMaximal_of_mem_support_of_isLocallyFinite`: every prime in `Module.support B M` is
   maximal.
-* `TauCeti.isMaximal_comap_of_mem_support_of_isLocallyFinite`: every prime in `Module.support B M`
+* `RingHom.isMaximal_comap_of_mem_support_of_isLocallyFinite`: every prime in `Module.support B M`
   contracts to a maximal ideal of `A`.
 * `TauCeti.directSumOverMaximal_bijective`: bijectivity of `TauCeti.directSumOverMaximal`.
 * `TauCeti.subsingleton_localizedModule_iff`, `TauCeti.nontrivial_localizedModule_iff`:
   vanishing and nonvanishing of `M_𝔪` in terms of maximal ideals `𝔐` over `𝔪`.
-* `TauCeti.localizedMapOfRingEquiv_bijective`: transfer of localization across a ring isomorphism.
 -/
 
 public section
 
-open scoped DirectSum Polynomial
-
-namespace TauCeti
+open scoped DirectSum
 
 section Support
 
-variable {A B M : Type*} [CommRing A] [CommRing B] [AddCommGroup M] [Module B M]
+namespace TauCeti
 
-private lemma mem_support_span_singleton_of_annihilator_le {x : M} {p : PrimeSpectrum B}
-    (hx : (Submodule.span B {x}).annihilator ≤ p.asIdeal) :
-    p ∈ Module.support B (Submodule.span B {x}) := by
-  rw [Module.mem_support_iff_of_finite]
-  refine le_trans (fun r hr ↦ ?_) hx
-  rw [Submodule.mem_annihilator]
-  intro y hy
-  exact Subtype.ext_iff.mp (Module.mem_annihilator.mp hr ⟨y, hy⟩)
+variable {B M : Type*} [CommRing B] [AddCommGroup M] [Module B M]
 
 /-- Every prime ideal in the support of a locally finite module has a finite residue field. -/
 theorem finite_residueField_of_mem_support_of_isLocallyFinite [IsLocallyFinite B M]
@@ -84,7 +68,7 @@ theorem finite_residueField_of_mem_support_of_isLocallyFinite [IsLocallyFinite B
   obtain ⟨x, hx⟩ := Module.mem_support_iff_exists_annihilator.mp hp
   have : Finite (Submodule.span B {x}) := IsLocallyFinite.finite_span_singleton x
   exact finite_residueField_of_mem_support_of_finite
-    (mem_support_span_singleton_of_annihilator_le hx)
+    (Module.mem_support_span_singleton_of_annihilator_le hx)
 
 /-- Every prime ideal in the support of a locally finite module is maximal. -/
 theorem isMaximal_of_mem_support_of_isLocallyFinite [IsLocallyFinite B M]
@@ -94,40 +78,51 @@ theorem isMaximal_of_mem_support_of_isLocallyFinite [IsLocallyFinite B M]
     (@Finite.isField_of_domain (B ⧸ p.asIdeal) _ (Ideal.Quotient.isDomain _)
       (finite_residueField_of_mem_support_of_isLocallyFinite hp))
 
+end TauCeti
+
+namespace RingHom
+
+variable {A B M : Type*} [CommRing A] [CommRing B] [AddCommGroup M] [Module B M]
+
 /-- For a locally finite `B`-module `M` and any commutative ring homomorphism `f : A →+* B`,
 every prime in `Module.support B M` contracts to an ideal with finite residue ring. -/
 theorem finite_quotient_comap_of_mem_support_of_isLocallyFinite (f : A →+* B)
-    [IsLocallyFinite B M] {p : PrimeSpectrum B} (hp : p ∈ Module.support B M) :
-    Finite (A ⧸ p.asIdeal.comap f) :=
-  have : Finite (B ⧸ p.asIdeal) := finite_residueField_of_mem_support_of_isLocallyFinite hp
-  Finite.of_injective (Ideal.quotientMap p.asIdeal f le_rfl) Ideal.quotientMap_injective
+    [TauCeti.IsLocallyFinite B M] {p : PrimeSpectrum B} (hp : p ∈ Module.support B M) :
+    _root_.Finite (A ⧸ p.asIdeal.comap f) :=
+  have : _root_.Finite (B ⧸ p.asIdeal) :=
+    TauCeti.finite_residueField_of_mem_support_of_isLocallyFinite hp
+  _root_.Finite.of_injective (Ideal.quotientMap p.asIdeal f le_rfl) Ideal.quotientMap_injective
 
 /-- Every prime ideal in the support of a locally finite `B`-module contracts along any ring
 homomorphism `f : A →+* B` to a maximal ideal of `A`. -/
 theorem isMaximal_comap_of_mem_support_of_isLocallyFinite (f : A →+* B)
-    [IsLocallyFinite B M] {p : PrimeSpectrum B} (hp : p ∈ Module.support B M) :
+    [TauCeti.IsLocallyFinite B M] {p : PrimeSpectrum B} (hp : p ∈ Module.support B M) :
     (p.asIdeal.comap f).IsMaximal :=
   @Ideal.Quotient.maximal_of_isField A _ (p.asIdeal.comap f)
     (@Finite.isField_of_domain (A ⧸ p.asIdeal.comap f) _
       (@Ideal.Quotient.isDomain A _ (p.asIdeal.comap f) _ (p.isPrime.comap f))
       (finite_quotient_comap_of_mem_support_of_isLocallyFinite f hp))
 
-/-- Specialization of `TauCeti.finite_quotient_comap_of_mem_support_of_isLocallyFinite` to a
+/-- Specialization of `RingHom.finite_quotient_comap_of_mem_support_of_isLocallyFinite` to a
 maximal ideal `𝔐 : MaximalSpectrum B`. -/
-theorem finite_quotient_comap_of_mem_support (f : A →+* B) [IsLocallyFinite B M]
+theorem finite_quotient_comap_of_mem_support (f : A →+* B) [TauCeti.IsLocallyFinite B M]
     {𝔐 : MaximalSpectrum B} (h𝔐 : 𝔐.toPrimeSpectrum ∈ Module.support B M) :
-    Finite (A ⧸ 𝔐.asIdeal.comap f) :=
+    _root_.Finite (A ⧸ 𝔐.asIdeal.comap f) :=
   @finite_quotient_comap_of_mem_support_of_isLocallyFinite A B M _ _ _ _ f _
     𝔐.toPrimeSpectrum h𝔐
 
-/-- Specialization of `TauCeti.isMaximal_comap_of_mem_support_of_isLocallyFinite` to a maximal
+/-- Specialization of `RingHom.isMaximal_comap_of_mem_support_of_isLocallyFinite` to a maximal
 ideal `𝔐 : MaximalSpectrum B`. -/
-theorem isMaximal_comap_of_mem_support (f : A →+* B) [IsLocallyFinite B M]
+theorem isMaximal_comap_of_mem_support (f : A →+* B) [TauCeti.IsLocallyFinite B M]
     {𝔐 : MaximalSpectrum B} (h𝔐 : 𝔐.toPrimeSpectrum ∈ Module.support B M) :
     (𝔐.asIdeal.comap f).IsMaximal :=
   isMaximal_comap_of_mem_support_of_isLocallyFinite f h𝔐
 
+end RingHom
+
 end Support
+
+namespace TauCeti
 
 section DirectSumDecomposition
 
@@ -180,7 +175,7 @@ private lemma finite_nonzero_mk_overMaximal [IsLocallyFinite B M] (𝔪 : Maxima
       LocalizedModule.mk x (1 : 𝔐.val.asIdeal.primeCompl) ≠ 0} →
     {𝔐 : MaximalSpectrum B //
       𝔐.toPrimeSpectrum ∈ Module.support B (Submodule.span B {x})} := fun 𝔐 ↦
-    ⟨𝔐.val.val, mem_support_span_singleton_of_annihilator_le fun r hr ↦ by
+    ⟨𝔐.val.val, Module.mem_support_span_singleton_of_annihilator_le fun r hr ↦ by
       by_contra hrm
       apply 𝔐.property
       rw [← LocalizedModule.zero_mk (1 : 𝔐.val.val.asIdeal.primeCompl), LocalizedModule.mk_eq]
@@ -304,11 +299,11 @@ theorem directSumOverMaximal_mk [IsLocallyFinite B M] (𝔪 : MaximalSpectrum A)
     rw [← LinearMap.map_smul, LocalizedModule.smul'_mk, ← Submonoid.smul_def,
       LocalizedModule.mk_cancel, directSumOverMaximal, LocalizedModule.lift_mk_one]
   have h𝔐 := congrArg (fun w ↦ w 𝔐) hmul
+  have hmk : LocalizedModule.mk x (1 : 𝔐.val.asIdeal.primeCompl) = t • LocalizedModule.mk x t := by
+    rw [Submonoid.smul_def, LocalizedModule.smul'_mk, ← Submonoid.smul_def t,
+      LocalizedModule.mk_cancel]
   rw [DFinsupp.coe_smul, Pi.smul_apply, directSumOverMaximalTo_apply,
-    smul_localizedModule_eq_algebraMap 𝔐.property.2 s,
-    show LocalizedModule.mk x (1 : 𝔐.val.asIdeal.primeCompl) = t • LocalizedModule.mk x t by
-      rw [Submonoid.smul_def, LocalizedModule.smul'_mk, ← Submonoid.smul_def t,
-        LocalizedModule.mk_cancel]] at h𝔐
+    smul_localizedModule_eq_algebraMap 𝔐.property.2 s, hmk] at h𝔐
   exact IsLocalizedModule.smul_injective
     (LocalizedModule.mkLinearMap 𝔐.val.asIdeal.primeCompl M) t h𝔐
 
@@ -346,7 +341,7 @@ private lemma subsingleton_localizedModule_of_comap_ne
     Subsingleton (LocalizedModule 𝔪.asIdeal.primeCompl
       (LocalizedModule 𝔐.asIdeal.primeCompl N)) := by
   have hmax : (𝔐.asIdeal.comap (algebraMap A B)).IsMaximal :=
-    isMaximal_comap_of_mem_support (algebraMap A B) hsupp
+    RingHom.isMaximal_comap_of_mem_support (algebraMap A B) hsupp
   have hnotle : ¬ 𝔐.asIdeal.comap (algebraMap A B) ≤ 𝔪.asIdeal := fun hle ↦
     hne (hmax.eq_of_le 𝔪.isMaximal.ne_top hle)
   obtain ⟨a, ha_comap, ha_notMem⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
@@ -839,199 +834,5 @@ theorem exists_maximalSpectrum_nontrivial_and_subsingleton_ne {ι : Type*} (M : 
     (subsingleton_localizedModule_iff (A := A) (B := B) (M := M i) 𝔪).mp (hne i hi) 𝔐 hcomap⟩
 
 end VanishingAndConcentration
-
-section CompatibilityAndTransfer
-
-variable {A B : Type*} [CommRing A] [CommRing B]
-
-/-- Contraction along a ring homomorphism `f : A →+* B` commutes with preimages under compatible
-ring automorphisms. -/
-theorem comap_comap_ringEquiv (f : A →+* B) (ιA : A ≃+* A) (ιB : B ≃+* B)
-    (hcomm : ∀ a, f (ιA a) = ιB (f a)) (J : Ideal B) :
-    (J.comap ιB.toRingHom).comap f = (J.comap f).comap ιA.toRingHom := by
-  ext a
-  simp only [Ideal.mem_comap, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, hcomm]
-
-/-- Contraction along a ring homomorphism `f : A →+* B` commutes with images under compatible ring
-automorphisms. -/
-theorem comap_map_ringEquiv (f : A →+* B) (ιA : A ≃+* A) (ιB : B ≃+* B)
-    (hcomm : ∀ a, f (ιA a) = ιB (f a)) (J : Ideal B) :
-    (J.map ιB.toRingHom).comap f = (J.comap f).map ιA.toRingHom := by
-  ext a
-  rw [Ideal.mem_comap, Ideal.mem_map_iff_of_surjective ιB.toRingHom ιB.surjective,
-    Ideal.mem_map_iff_of_surjective ιA.toRingHom ιA.surjective]
-  constructor
-  · rintro ⟨b, hb, hfb⟩
-    refine ⟨ιA.symm a, ?_, ιA.apply_symm_apply a⟩
-    have hinv : f (ιA.symm a) = ιB.symm (f a) := by
-      apply ιB.injective
-      rw [ιB.apply_symm_apply, ← hcomm, ιA.apply_symm_apply]
-    have hbinv : b = ιB.symm (f a) := by
-      apply ιB.injective
-      rw [ιB.apply_symm_apply]
-      exact hfb
-    simpa only [Ideal.mem_comap, hinv, ← hbinv] using hb
-  · rintro ⟨a', ha', rfl⟩
-    exact ⟨f a', ha', (hcomm a').symm⟩
-
-/-- Reducing a polynomial `P : A[X]` along `f : A →+* B` and modulo `J : Ideal B` agrees with
-reducing `P` modulo `I : Ideal A` and pushing coefficients forward along the induced residue map
-`A ⧸ I →+* B ⧸ J`. -/
-theorem polynomialMap_quotientMk_eq (f : A →+* B) {I : Ideal A} {J : Ideal B}
-    (h : I ≤ J.comap f) (P : A[X]) :
-    (P.map f).map (Ideal.Quotient.mk J) =
-      (P.map (Ideal.Quotient.mk I)).map (Ideal.quotientMap J f h) := by
-  rw [Polynomial.map_map, Polynomial.map_map, Ideal.quotientMap_comp_mk]
-
-/-- Evaluation of the modulo-`J` reduction of `P.map f` at the image of `a : A ⧸ I` equals the
-image of the evaluation of the modulo-`I` reduction of `P` at `a`. -/
-theorem eval_polynomialMap_quotientMap (f : A →+* B) {I : Ideal A} {J : Ideal B}
-    (h : I ≤ J.comap f) (P : A[X]) (a : A ⧸ I) :
-    Polynomial.eval (Ideal.quotientMap J f h a) ((P.map f).map (Ideal.Quotient.mk J)) =
-      Ideal.quotientMap J f h (Polynomial.eval a (P.map (Ideal.Quotient.mk I))) := by
-  rw [polynomialMap_quotientMk_eq f h P, Polynomial.eval_map, ← Polynomial.eval₂_id]
-  simpa only [RingHom.comp_id] using
-    (Polynomial.hom_eval₂ (P.map (Ideal.Quotient.mk I)) (RingHom.id _)
-      (Ideal.quotientMap J f h) a).symm
-
-/-- Canonical residue-ring isomorphism `A ⧸ I₀.comap res ≃+* A₀ ⧸ I₀` induced by a ring
-isomorphism `res : A ≃+* A₀`. -/
-def quotientEquivComap {A₀ : Type*} [CommRing A₀] (res : A ≃+* A₀) (I₀ : Ideal A₀) :
-    A ⧸ I₀.comap (res : A →+* A₀) ≃+* A₀ ⧸ I₀ :=
-  Ideal.quotientEquiv (I₀.comap (res : A →+* A₀)) I₀ res
-    (Ideal.map_comap_of_surjective (res : A →+* A₀) res.surjective I₀).symm
-
-@[simp]
-theorem quotientEquivComap_mk {A₀ : Type*} [CommRing A₀] (res : A ≃+* A₀) (I₀ : Ideal A₀)
-    (a : A) :
-    quotientEquivComap res I₀ (Ideal.Quotient.mk (I₀.comap (res : A →+* A₀)) a) =
-      Ideal.Quotient.mk I₀ (res a) := by
-  rw [quotientEquivComap, Ideal.quotientEquiv_mk]
-
-section RingEquivTransfer
-
-variable {A₀ M N : Type*} [CommRing A₀] [AddCommGroup M] [Module A M]
-  [AddCommGroup N] [Module A₀ N] (res : A ≃+* A₀) (e : M →ₛₗ[(res : A →+* A₀)] N)
-
-private noncomputable def localizedMapOfRingEquivBase (I₀ : Ideal A₀) [I₀.IsPrime] :
-    letI := Module.compHom (LocalizedModule I₀.primeCompl N) (res : A →+* A₀)
-    M →ₗ[A] LocalizedModule I₀.primeCompl N :=
-  letI := Module.compHom (LocalizedModule I₀.primeCompl N) (res : A →+* A₀)
-  have hsmul (a : A) (y : LocalizedModule I₀.primeCompl N) :
-      a • y = res a • y := rfl
-  { toFun x := LocalizedModule.mk (e x) 1
-    map_add' x y := by
-      rw [e.map_add, ← LocalizedModule.mkLinearMap_apply I₀.primeCompl N,
-        ← LocalizedModule.mkLinearMap_apply I₀.primeCompl N (e x),
-        ← LocalizedModule.mkLinearMap_apply I₀.primeCompl N (e y), map_add]
-    map_smul' a x := by
-      rw [RingHom.id_apply, e.map_smulₛₗ, RingEquiv.coe_toRingHom, hsmul,
-        LocalizedModule.smul'_mk] }
-
-private lemma localizedMapOfRingEquiv_isUnit (I₀ : Ideal A₀) [I₀.IsPrime]
-    (s : (I₀.comap (res : A →+* A₀)).primeCompl) :
-    letI := Module.compHom (LocalizedModule I₀.primeCompl N) (res : A →+* A₀)
-    IsUnit (algebraMap A (Module.End A (LocalizedModule I₀.primeCompl N)) s) := by
-  let := Module.compHom (LocalizedModule I₀.primeCompl N) (res : A →+* A₀)
-  have hsmul (a : A) (y : LocalizedModule I₀.primeCompl N) :
-      a • y = res a • y := rfl
-  rw [Module.End.isUnit_iff]
-  let t : I₀.primeCompl := ⟨res s, s.property⟩
-  refine ⟨fun y₁ y₂ heq ↦ ?_, fun y ↦ ⟨LocalizedModule.divBy t y, ?_⟩⟩
-  · dsimp only [Module.algebraMap_end_apply] at heq
-    rw [hsmul, hsmul, ← Submonoid.smul_def t, ← Submonoid.smul_def t] at heq
-    exact IsLocalizedModule.smul_injective (LocalizedModule.mkLinearMap I₀.primeCompl N) t heq
-  · induction y using LocalizedModule.induction_on with | h n r =>
-    dsimp only [Module.algebraMap_end_apply]
-    rw [hsmul, LocalizedModule.divBy_apply, LocalizedModule.liftOn_mk]
-    dsimp only
-    rw [LocalizedModule.smul'_mk, ← Submonoid.smul_def t n,
-      LocalizedModule.mk_cancel_common_right]
-
-/-- Canonical `res`-semilinear map between localizations at `I₀.comap res` and `I₀` induced by
-a `res`-semilinear map `e : M →ₛₗ[res] N`. -/
-noncomputable def localizedMapOfRingEquiv (I₀ : Ideal A₀) [I₀.IsPrime] :
-    LocalizedModule (I₀.comap (res : A →+* A₀)).primeCompl M →ₛₗ[(res : A →+* A₀)]
-      LocalizedModule I₀.primeCompl N :=
-  letI := Module.compHom (LocalizedModule I₀.primeCompl N) (res : A →+* A₀)
-  { toFun := LocalizedModule.lift (I₀.comap (res : A →+* A₀)).primeCompl
-      (localizedMapOfRingEquivBase res e I₀) (localizedMapOfRingEquiv_isUnit (N := N) res I₀)
-    map_add' := (LocalizedModule.lift (I₀.comap (res : A →+* A₀)).primeCompl
-      (localizedMapOfRingEquivBase res e I₀)
-      (localizedMapOfRingEquiv_isUnit (N := N) res I₀)).map_add
-    map_smul' a x := (LocalizedModule.lift (I₀.comap (res : A →+* A₀)).primeCompl
-      (localizedMapOfRingEquivBase res e I₀)
-      (localizedMapOfRingEquiv_isUnit (N := N) res I₀)).map_smul a x }
-
-@[simp]
-theorem localizedMapOfRingEquiv_mk (I₀ : Ideal A₀) [I₀.IsPrime] (x : M)
-    (s : (I₀.comap (res : A →+* A₀)).primeCompl) :
-    localizedMapOfRingEquiv res e I₀ (LocalizedModule.mk x s) =
-      LocalizedModule.mk (e x) ⟨res s, s.property⟩ := by
-  let t : I₀.primeCompl := ⟨res s, s.property⟩
-  have hmul : t • localizedMapOfRingEquiv res e I₀ (LocalizedModule.mk x s) =
-      LocalizedModule.mk (e x) 1 := by
-    let := Module.compHom (LocalizedModule I₀.primeCompl N) (res : A →+* A₀)
-    have hs : localizedMapOfRingEquiv res e I₀ (s.val • LocalizedModule.mk x s) =
-        res s • localizedMapOfRingEquiv res e I₀ (LocalizedModule.mk x s) :=
-      (localizedMapOfRingEquiv res e I₀).map_smulₛₗ s.val _
-    rw [Submonoid.smul_def, ← hs, LocalizedModule.smul'_mk, ← Submonoid.smul_def,
-      LocalizedModule.mk_cancel]
-    exact LocalizedModule.lift_mk_one (S := (I₀.comap (res : A →+* A₀)).primeCompl)
-      (g := localizedMapOfRingEquivBase res e I₀)
-      (localizedMapOfRingEquiv_isUnit (N := N) res I₀) x
-  rw [show LocalizedModule.mk (e x) (1 : I₀.primeCompl) = t • LocalizedModule.mk (e x) t by
-    rw [Submonoid.smul_def, LocalizedModule.smul'_mk, ← Submonoid.smul_def t,
-      LocalizedModule.mk_cancel]] at hmul
-  exact IsLocalizedModule.smul_injective (LocalizedModule.mkLinearMap I₀.primeCompl N) t hmul
-
-/-- When `e : M →ₛₗ[res] N` is bijective, `TauCeti.localizedMapOfRingEquiv res e I₀` is a
-bijective `res`-semilinear map. -/
-theorem localizedMapOfRingEquiv_bijective (I₀ : Ideal A₀) [I₀.IsPrime]
-    (he : Function.Bijective e) :
-    Function.Bijective (localizedMapOfRingEquiv res e I₀) := by
-  constructor
-  · intro z₁ z₂ h
-    induction z₁ using LocalizedModule.induction_on with | h m₁ s₁ =>
-    induction z₂ using LocalizedModule.induction_on with | h m₂ s₂ =>
-    rw [localizedMapOfRingEquiv_mk, localizedMapOfRingEquiv_mk, LocalizedModule.mk_eq] at h
-    obtain ⟨⟨c₀, hc₀⟩, hc⟩ := h
-    have hcmem : res.symm c₀ ∈ (I₀.comap (res : A →+* A₀)).primeCompl := fun hmem ↦
-      hc₀ (by simpa [Ideal.mem_comap] using hmem)
-    rw [LocalizedModule.mk_eq]
-    refine ⟨⟨res.symm c₀, hcmem⟩, he.1 ?_⟩
-    simp only [Submonoid.smul_def] at hc
-    rw [Submonoid.smul_def, Submonoid.smul_def, Submonoid.smul_def, Submonoid.smul_def,
-      e.map_smulₛₗ, e.map_smulₛₗ, e.map_smulₛₗ, e.map_smulₛₗ]
-    change res (res.symm c₀) • res s₂ • e m₁ = res (res.symm c₀) • res s₁ • e m₂
-    rw [res.apply_symm_apply]
-    exact hc
-  · intro w
-    induction w using LocalizedModule.induction_on with | h n r =>
-    obtain ⟨m, rfl⟩ := he.2 n
-    have hsmem : res.symm r ∈ (I₀.comap (res : A →+* A₀)).primeCompl := fun hmem ↦
-      r.property (by simpa [Ideal.mem_comap] using hmem)
-    refine ⟨LocalizedModule.mk m ⟨res.symm r, hsmem⟩, ?_⟩
-    rw [localizedMapOfRingEquiv_mk]
-    congr 1
-    exact Subtype.ext (res.apply_symm_apply r)
-
-/-- Transfer of subsingleton localization along a bijective `res`-semilinear map. -/
-theorem subsingleton_localizedModule_iff_of_ringEquiv (I₀ : Ideal A₀) [I₀.IsPrime]
-    (he : Function.Bijective e) :
-    Subsingleton (LocalizedModule (I₀.comap (res : A →+* A₀)).primeCompl M) ↔
-      Subsingleton (LocalizedModule I₀.primeCompl N) :=
-  (Equiv.ofBijective _ (localizedMapOfRingEquiv_bijective res e I₀ he)).subsingleton_congr
-
-/-- Transfer of nontrivial localization along a bijective `res`-semilinear map. -/
-theorem nontrivial_localizedModule_iff_of_ringEquiv (I₀ : Ideal A₀) [I₀.IsPrime]
-    (he : Function.Bijective e) :
-    Nontrivial (LocalizedModule (I₀.comap (res : A →+* A₀)).primeCompl M) ↔
-      Nontrivial (LocalizedModule I₀.primeCompl N) :=
-  (Equiv.ofBijective _ (localizedMapOfRingEquiv_bijective res e I₀ he)).nontrivial_congr
-
-end RingEquivTransfer
-
-end CompatibilityAndTransfer
 
 end TauCeti

@@ -9,10 +9,12 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Support
+public import TauCeti.Algebra.Module.LocalizedModule.Support
 public import TauCeti.RingTheory.Artinian.FiniteLength
 public import TauCeti.RingTheory.Finiteness.Cardinality
 
 import Mathlib.RingTheory.Artinian.Ring
+import TauCeti.Algebra.Module.LocalizedModule.Basic
 
 /-!
 # Localization decomposition of modules over Artinian quotients
@@ -34,19 +36,17 @@ residue field in the support is finite as well.
 
 ## Main definitions
 
-* `LocalizedModule.piMaximal`: the canonical map `M →ₗ[R] Π m : MaximalSpectrum R, M_m`.
-* `LocalizedModule.piMaximalSupport`: the canonical map into the product over maximal ideals in
-  `Module.support R M`.
-* `LocalizedModule.directSumMaximalSupport`: the canonical map into the direct sum over maximal
-  ideals in `Module.support R M`.
-* `IsArtinianRing.piLocalizedEquiv`, `IsArtinianRing.directSumLocalizedEquiv`: localization
-  decompositions of a module over an Artinian ring.
-* `TauCeti.directSumLocalizedSupportEquivOfIsArtinianRingQuotient`: localization decomposition
-  when `R ⧸ Module.annihilator R M` is Artinian.
+* `IsArtinianRing.piLocalizedEquiv`, `IsArtinianRing.directSumLocalizedEquiv`,
+  `IsArtinianRing.piLocalizedSupportEquiv`, `IsArtinianRing.directSumLocalizedSupportEquiv`:
+  localization decompositions of a module over an Artinian ring.
+* `TauCeti.piLocalizedSupportEquivOfIsArtinianRingQuotient`,
+  `TauCeti.directSumLocalizedSupportEquivOfIsArtinianRingQuotient`,
+  `TauCeti.directSumLocalizedSupportEquivOfFinite`: localization decompositions when
+  `R ⧸ Module.annihilator R M` is Artinian (in particular, when `M` is finite).
 
 ## Main results
 
-* `LocalizedModule.piMaximal_injective`: injectivity of `M → Π m, M_m` over any commutative ring.
+* `IsArtinianRing.piMaximal_bijective`: bijectivity of `M → Π m, M_m` over an Artinian ring.
 * `TauCeti.isMaximal_of_mem_support_of_isArtinianRing_quotient`: every prime in the support of `M`
   is maximal when `R ⧸ Module.annihilator R M` is Artinian.
 * `TauCeti.finite_residueField_of_mem_support_of_finite`: for finite `M`, every prime in the
@@ -55,120 +55,9 @@ residue field in the support is finite as well.
   maximal ideal `m` acts nilpotently on `M_m` when `R ⧸ Module.annihilator R M` is Artinian.
 -/
 
-@[expose] public section
+public section
 
 open scoped DirectSum
-
-section General
-
-namespace LocalizedModule
-
-variable (R M : Type*) [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- The canonical map from a module to the product of its localizations at all maximal ideals. -/
-noncomputable def piMaximal :
-    M →ₗ[R] ∀ m : MaximalSpectrum R, LocalizedModule m.asIdeal.primeCompl M :=
-  LinearMap.pi fun m ↦ LocalizedModule.mkLinearMap m.asIdeal.primeCompl M
-
-@[simp]
-theorem piMaximal_apply (x : M) (m : MaximalSpectrum R) :
-    piMaximal R M x m = LocalizedModule.mk x 1 :=
-  rfl
-
-/-- Over any commutative ring, a module injects into the product of its localizations at the
-maximal ideals. -/
-theorem piMaximal_injective : Function.Injective (piMaximal R M) := by
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  have htop : (Submodule.span R {x}).annihilator = ⊤ := by
-    by_contra hne
-    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
-    have hxm := congrFun hx ⟨m, hm⟩
-    rw [piMaximal_apply, Pi.zero_apply, ← LocalizedModule.zero_mk (1 : m.primeCompl),
-      LocalizedModule.mk_eq] at hxm
-    obtain ⟨⟨s, hs⟩, hsx⟩ := hxm
-    simp only [one_smul, smul_zero] at hsx
-    exact hs (hle ((Submodule.mem_annihilator_span_singleton x s).mpr hsx))
-  have h1 : (1 : R) ∈ (Submodule.span R {x}).annihilator := htop ▸ Submodule.mem_top
-  simpa using (Submodule.mem_annihilator_span_singleton x 1).mp h1
-
-/-- The canonical map from a module to the product of its localizations at the maximal ideals
-lying in its support. -/
-noncomputable def piMaximalSupport :
-    M →ₗ[R]
-      ∀ m : {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M},
-        LocalizedModule m.val.asIdeal.primeCompl M :=
-  LinearMap.pi fun m ↦ LocalizedModule.mkLinearMap m.val.asIdeal.primeCompl M
-
-@[simp]
-theorem piMaximalSupport_apply (x : M)
-    (m : {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M}) :
-    piMaximalSupport R M x m = LocalizedModule.mk x 1 :=
-  rfl
-
-/-- Over any commutative ring, a module injects into the product of its localizations at the
-maximal ideals in its support. -/
-theorem piMaximalSupport_injective : Function.Injective (piMaximalSupport R M) := by
-  intro x y hxy
-  refine piMaximal_injective R M (funext fun m ↦ ?_)
-  by_cases hm : m.toPrimeSpectrum ∈ Module.support R M
-  · exact congrFun hxy ⟨m, hm⟩
-  · have : Subsingleton (LocalizedModule m.asIdeal.primeCompl M) :=
-      (Module.notMem_support_iff (p := m.toPrimeSpectrum)).mp hm
-    exact Subsingleton.elim _ _
-
-/-- Projection from the product over all maximal ideals to the product over maximal ideals in
-the support of `M`. -/
-noncomputable def piMaximalToSupport :
-    (∀ m : MaximalSpectrum R, LocalizedModule m.asIdeal.primeCompl M) →ₗ[R]
-      ∀ m : {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M},
-        LocalizedModule m.val.asIdeal.primeCompl M where
-  toFun f m := f m.val
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-/-- Omitting maximal ideals outside `Module.support R M` gives a linear equivalence on the product
-of localizations. -/
-noncomputable def piMaximalEquivSupport :
-    (∀ m : MaximalSpectrum R, LocalizedModule m.asIdeal.primeCompl M) ≃ₗ[R]
-      ∀ m : {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M},
-        LocalizedModule m.val.asIdeal.primeCompl M := by
-  classical
-  refine LinearEquiv.ofBijective (piMaximalToSupport R M) ⟨fun f g h ↦ funext fun m ↦ ?_, ?_⟩
-  · by_cases hm : m.toPrimeSpectrum ∈ Module.support R M
-    · exact congrFun h ⟨m, hm⟩
-    · have : Subsingleton (LocalizedModule m.asIdeal.primeCompl M) :=
-        (Module.notMem_support_iff (p := m.toPrimeSpectrum)).mp hm
-      exact Subsingleton.elim _ _
-  · intro g
-    refine ⟨fun m ↦ if hm : m.toPrimeSpectrum ∈ Module.support R M then g ⟨m, hm⟩ else 0,
-      funext fun m ↦ dite_eq_left m.property⟩
-
-@[simp]
-theorem piMaximalEquivSupport_comp_piMaximal :
-    (piMaximalEquivSupport R M).toLinearMap.comp (piMaximal R M) = piMaximalSupport R M :=
-  rfl
-
-/-- The canonical map from a module into the direct sum of its localizations at the maximal
-ideals in its support, when that support is finite. -/
-noncomputable def directSumMaximalSupport
-    [Finite {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M}] :
-    M →ₗ[R]
-      ⨁ m : {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M},
-        LocalizedModule m.val.asIdeal.primeCompl M :=
-  letI := Fintype.ofFinite {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M}
-  (DirectSum.linearEquivFunOnFintype R _ _).symm.toLinearMap.comp (piMaximalSupport R M)
-
-@[simp]
-theorem directSumMaximalSupport_apply
-    [Finite {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M}] (x : M)
-    (m : {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M}) :
-    directSumMaximalSupport R M x m = LocalizedModule.mk x 1 :=
-  rfl
-
-end LocalizedModule
-
-end General
 
 section Artinian
 
@@ -198,19 +87,19 @@ private lemma exists_idempotent_lift (n : ℕ) (hn : nilradical R ^ n = ⊥) :
       q (Ideal.Quotient.mk (nilradical R ^ (n + 1)) x) m' =
         q (Ideal.Quotient.mk (nilradical R ^ (n + 1)) y) m') : x = y :=
     hmk (q.injective (funext h))
+  have hqmk (x : R) (m' : MaximalSpectrum R) :
+      q (Ideal.Quotient.mk (nilradical R ^ (n + 1)) x) m' =
+        Ideal.Quotient.mk (m'.asIdeal ^ (n + 1)) x := by
+    simpa only [Ideal.Quotient.algebraMap_eq, Pi.algebraMap_apply] using
+      congrFun (q.commutes x) m'
   refine ⟨e, fun m ↦ hpi _ _ fun m' ↦ ?_, fun m m' hmm' ↦ hpi _ _ fun m'' ↦ ?_,
     fun m hm ↦ ?_, fun m a ha ↦ hpi _ _ fun m' ↦ ?_⟩
   · simp only [map_mul, Pi.mul_apply, hcomp]
-    by_cases h : m = m'
-    · subst h; simp
-    · simp [h]
+    rcases eq_or_ne m m' with rfl | h <;> simp [*]
   · simp only [map_mul, map_zero, Pi.mul_apply, Pi.zero_apply, hcomp]
-    by_cases h1 : m = m''
-    · subst h1; simp [hmm']
-    · simp [h1]
+    rcases eq_or_ne m m'' with rfl | h1 <;> simp [*]
   · have h1 := hcomp m m
-    simp only [Pi.single_eq_same] at h1
-    change Ideal.Quotient.mk (m.asIdeal ^ (n + 1)) (e m) = 1 at h1
+    rw [Pi.single_eq_same, hqmk] at h1
     have hdiff : e m - 1 ∈ m.asIdeal ^ (n + 1) := Ideal.Quotient.eq.mp h1
     have hle : m.asIdeal ^ (n + 1) ≤ m.asIdeal := Ideal.pow_le_self (Nat.succ_ne_zero n)
     exact m.isMaximal.ne_top <| (Ideal.eq_top_iff_one _).mpr <| by
@@ -220,15 +109,8 @@ private lemma exists_idempotent_lift (n : ℕ) (hn : nilradical R ^ n = ⊥) :
     · subst h
       have ha0 : Ideal.Quotient.mk (m'.asIdeal ^ (n + 1)) a = 0 :=
         Ideal.Quotient.eq_zero_iff_mem.mpr ha
-      change Ideal.Quotient.mk (m'.asIdeal ^ (n + 1)) a *
-        Pi.single (M := fun m'' : MaximalSpectrum R ↦ R ⧸ m''.asIdeal ^ (n + 1)) m' 1 m' = 0
-      rw [ha0, zero_mul]
+      rw [hqmk, ha0, zero_mul]
     · simp [Ne.symm h]
-
-private lemma exists_mk {R M : Type*} [CommSemiring R] {S : Submonoid R}
-    [AddCommMonoid M] [Module R M] (y : LocalizedModule S M) :
-    ∃ x s, LocalizedModule.mk x s = y :=
-  y.induction_on fun x s ↦ ⟨x, s, rfl⟩
 
 /-- **Stacks Lemma 10.53.6**: over a commutative Artinian ring, the canonical map from any
 module to the product of its localizations at all maximal ideals is bijective. -/
@@ -237,7 +119,7 @@ theorem piMaximal_bijective : Function.Bijective (LocalizedModule.piMaximal R M)
   have : Fintype (MaximalSpectrum R) := Fintype.ofFinite (MaximalSpectrum R)
   obtain ⟨n, hn⟩ := isNilpotent_nilradical R
   obtain ⟨e, he_idem, he_orth, he_notMem, he_kill⟩ := exists_idempotent_lift R n hn
-  choose xm sm hysm using fun m : MaximalSpectrum R ↦ exists_mk (y m)
+  choose xm sm hysm using fun m : MaximalSpectrum R ↦ LocalizedModule.exists_mk (y m)
   have hinv (m : MaximalSpectrum R) : ∃ v : R, (v * e m) * (sm m : R) = e m := by
     have hcop : Ideal.span {(sm m : R)} ⊔ m.asIdeal = ⊤ := by
       by_contra hne
@@ -285,8 +167,8 @@ noncomputable def piLocalizedEquiv :
 
 @[simp]
 theorem piLocalizedEquiv_apply (x : M) (m : MaximalSpectrum R) :
-    piLocalizedEquiv R M x m = LocalizedModule.mk x 1 :=
-  rfl
+    piLocalizedEquiv R M x m = LocalizedModule.mk x 1 := by
+  simp [piLocalizedEquiv]
 
 /-- An `R`-module over a commutative Artinian ring `R` is canonically isomorphic to the direct sum
 of its localizations at all maximal ideals of `R`. -/
@@ -297,8 +179,11 @@ noncomputable def directSumLocalizedEquiv :
 
 @[simp]
 theorem directSumLocalizedEquiv_apply (x : M) (m : MaximalSpectrum R) :
-    directSumLocalizedEquiv R M x m = LocalizedModule.mk x 1 :=
-  rfl
+    directSumLocalizedEquiv R M x m = LocalizedModule.mk x 1 := by
+  let := Fintype.ofFinite (MaximalSpectrum R)
+  simpa [directSumLocalizedEquiv] using
+    congrFun ((DirectSum.linearEquivFunOnFintype R _ _).apply_symm_apply
+      (piLocalizedEquiv R M x)) m
 
 /-- An `R`-module over a commutative Artinian ring `R` is canonically isomorphic to the product of
 its localizations at the maximal ideals in its support. -/
@@ -311,8 +196,8 @@ noncomputable def piLocalizedSupportEquiv :
 @[simp]
 theorem piLocalizedSupportEquiv_apply (x : M)
     (m : {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M}) :
-    piLocalizedSupportEquiv R M x m = LocalizedModule.mk x 1 :=
-  rfl
+    piLocalizedSupportEquiv R M x m = LocalizedModule.mk x 1 := by
+  simp [piLocalizedSupportEquiv]
 
 /-- An `R`-module over a commutative Artinian ring `R` is canonically isomorphic to the direct sum
 of its localizations at the maximal ideals in its support. -/
@@ -326,8 +211,11 @@ noncomputable def directSumLocalizedSupportEquiv :
 @[simp]
 theorem directSumLocalizedSupportEquiv_apply (x : M)
     (m : {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M}) :
-    directSumLocalizedSupportEquiv R M x m = LocalizedModule.mk x 1 :=
-  rfl
+    directSumLocalizedSupportEquiv R M x m = LocalizedModule.mk x 1 := by
+  let := Fintype.ofFinite {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M}
+  simpa [directSumLocalizedSupportEquiv] using
+    congrFun ((DirectSum.linearEquivFunOnFintype R _ _).apply_symm_apply
+      (piLocalizedSupportEquiv R M x)) m
 
 end IsArtinianRing
 
@@ -421,10 +309,10 @@ theorem exists_pow_smul_eq_zero_localizedModule_of_isArtinianRing_quotient
       intro hsm
       exact he_notMem q (hs ▸ Ideal.mem_map_of_mem π hsm)
     have hkill_ann : s * a ^ (n + 1) ∈ Module.annihilator R M := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem]
-      change π (s * a ^ (n + 1)) = 0
-      rw [map_mul, map_pow, hs, mul_comm]
-      exact he_kill q (π a ^ (n + 1)) (Ideal.pow_mem_pow (Ideal.mem_map_of_mem π ha) _)
+      have hq0 : π (s * a ^ (n + 1)) = 0 := by
+        rw [map_mul, map_pow, hs, mul_comm]
+        exact he_kill q (π a ^ (n + 1)) (Ideal.pow_mem_pow (Ideal.mem_map_of_mem π ha) _)
+      exact Ideal.Quotient.eq_zero_iff_mem.mp hq0
     refine ⟨n + 1, fun y ↦ ?_⟩
     refine y.induction_on fun x t ↦ ?_
     rw [LocalizedModule.smul'_mk, ← LocalizedModule.zero_mk t, LocalizedModule.mk_eq]
@@ -489,7 +377,7 @@ theorem piMaximalSupport_bijective_of_isArtinianRing_quotient
     ⟨q.asIdeal.comap π, isMaximal_comap_quotientMk q⟩
   choose xm sm hysm using
     fun m : {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M} ↦
-      IsArtinianRing.exists_mk (y m)
+      LocalizedModule.exists_mk (y m)
   let _ : Module Q M := Module.quotientAnnihilator
   let z (q : MaximalSpectrum Q) : LocalizedModule q.asIdeal.primeCompl M :=
     if h : (mkMax q).toPrimeSpectrum ∈ Module.support R M then
@@ -505,7 +393,8 @@ theorem piMaximalSupport_bijective_of_isArtinianRing_quotient
   let q : MaximalSpectrum Q := ⟨m.val.asIdeal.map π, IsArtinianRing.isMaximal_of_isPrime _⟩
   have hmq : mkMax q = m.val := MaximalSpectrum.ext (Ideal.comap_map_mk hle)
   have hm_supp : (mkMax q).toPrimeSpectrum ∈ Module.support R M := hmq ▸ m.property
-  have hx_q : LocalizedModule.mk x (1 : q.asIdeal.primeCompl) = z q := congrFun hx q
+  have hx_q : LocalizedModule.mk x (1 : q.asIdeal.primeCompl) = z q := by
+    simpa only [LocalizedModule.piMaximal_apply] using congrFun hx q
   dsimp only [z] at hx_q
   rw [dite_eq_left hm_supp] at hx_q
   have hsm : (sm ⟨mkMax q, hm_supp⟩ : R) ∉ m.val.asIdeal :=
@@ -513,6 +402,7 @@ theorem piMaximalSupport_bijective_of_isArtinianRing_quotient
   have hm_eq := mk_one_eq_of_quotient_eq m.val x (xm ⟨mkMax q, hm_supp⟩)
     ⟨(sm ⟨mkMax q, hm_supp⟩ : R), hsm⟩ q (Ideal.comap_map_mk hle)
     (sm ⟨mkMax q, hm_supp⟩).property hx_q
+  rw [LocalizedModule.piMaximalSupport_apply]
   exact hm_eq.trans (localized_mk_cast y hm_supp m.property hmq
     (xm ⟨mkMax q, hm_supp⟩) (sm ⟨mkMax q, hm_supp⟩) hsm (hysm ⟨mkMax q, hm_supp⟩))
 
@@ -530,8 +420,8 @@ noncomputable def piLocalizedSupportEquivOfIsArtinianRingQuotient
 theorem piLocalizedSupportEquivOfIsArtinianRingQuotient_apply
     (hArt : IsArtinianRing (R ⧸ Module.annihilator R M)) (x : M)
     (m : {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M}) :
-    piLocalizedSupportEquivOfIsArtinianRingQuotient hArt x m = LocalizedModule.mk x 1 :=
-  rfl
+    piLocalizedSupportEquivOfIsArtinianRingQuotient hArt x m = LocalizedModule.mk x 1 := by
+  simp [piLocalizedSupportEquivOfIsArtinianRingQuotient]
 
 /-- When `R ⧸ Module.annihilator R M` is Artinian, `M` is canonically isomorphic to the direct sum
 of its localizations at the finitely many maximal ideals in `Module.support R M`. -/
@@ -549,8 +439,12 @@ noncomputable def directSumLocalizedSupportEquivOfIsArtinianRingQuotient
 theorem directSumLocalizedSupportEquivOfIsArtinianRingQuotient_apply
     (hArt : IsArtinianRing (R ⧸ Module.annihilator R M)) (x : M)
     (m : {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M}) :
-    directSumLocalizedSupportEquivOfIsArtinianRingQuotient hArt x m = LocalizedModule.mk x 1 :=
-  rfl
+    directSumLocalizedSupportEquivOfIsArtinianRingQuotient hArt x m = LocalizedModule.mk x 1 := by
+  have := finite_support_maximalSpectrum_of_isArtinianRing_quotient hArt
+  let := Fintype.ofFinite {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M}
+  simpa [directSumLocalizedSupportEquivOfIsArtinianRingQuotient] using
+    congrFun ((DirectSum.linearEquivFunOnFintype R _ _).apply_symm_apply
+      (piLocalizedSupportEquivOfIsArtinianRingQuotient hArt x)) m
 
 /-- A finite-cardinality module is canonically isomorphic to the direct sum of its localizations
 at the finitely many maximal ideals in its support. -/
@@ -564,8 +458,8 @@ noncomputable def directSumLocalizedSupportEquivOfFinite [Finite M] :
 @[simp]
 theorem directSumLocalizedSupportEquivOfFinite_apply [Finite M] (x : M)
     (m : {m : MaximalSpectrum R // m.toPrimeSpectrum ∈ Module.support R M}) :
-    directSumLocalizedSupportEquivOfFinite x m = LocalizedModule.mk x 1 :=
-  rfl
+    directSumLocalizedSupportEquivOfFinite x m = LocalizedModule.mk x 1 := by
+  simp [directSumLocalizedSupportEquivOfFinite]
 
 end TauCeti
 

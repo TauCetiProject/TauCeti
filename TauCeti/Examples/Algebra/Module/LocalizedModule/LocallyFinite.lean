@@ -8,6 +8,7 @@ module
 import Mathlib.Algebra.DirectSum.Module
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.Algebra.Module.LocalizedModule.LocallyFinite
+import TauCeti.Algebra.Module.LocalizedModule.Map
 
 /-!
 # Examples of localized modules with locally finite operator action
@@ -109,7 +110,8 @@ example (m : MaximalSpectrum (ZMod 4)) :
     ∃ k : ℕ, ∀ y : LocalizedModule m.asIdeal.primeCompl (ZMod 4), (2 : ZMod 4) ^ k • y = 0 := by
   have h2 : (2 : ZMod 4) ∈ m.asIdeal :=
     m.isMaximal.isPrime.mem_of_pow_mem 2 (by
-      rw [show (2 : ZMod 4) ^ 2 = 0 from rfl]
+      have h2sq : (2 : ZMod 4) ^ 2 = 0 := rfl
+      rw [h2sq]
       exact m.asIdeal.zero_mem)
   exact exists_pow_smul_eq_zero_localizedModule_of_isArtinianRing_quotient inferInstance m h2
 
@@ -128,7 +130,7 @@ example (I₀ : MaximalSpectrum (ZMod 3 × ZMod 3)) :
       { toFun p := (p.2, p.1)
         map_add' _ _ := rfl
         map_smul' _ _ := rfl }
-    Function.Bijective (localizedMapOfRingEquiv swapRing swapLin I₀.asIdeal) := by
+    Function.Bijective (swapRing.localizedMapOfRingEquiv swapLin I₀.asIdeal) := by
   intro swapRing swapLin
-  refine localizedMapOfRingEquiv_bijective swapRing swapLin I₀.asIdeal
+  refine swapRing.localizedMapOfRingEquiv_bijective swapLin I₀.asIdeal
     ⟨fun p q h ↦ Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h), fun p ↦ ⟨(p.2, p.1), rfl⟩⟩
