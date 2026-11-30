@@ -26,9 +26,9 @@ groups up to degree `n + 1`.
   at every base point (`TauCeti.subsingleton_homotopyGroup_sphereMappingCone`). In particular `X`
   is path connected (`TauCeti.pathConnectedSpace_sphereMappingCone`), and simply connected for
   `n ≥ 1` (`TauCeti.simplyConnectedSpace_sphereMappingCone`).
-* **The first homotopy group.** For `n ≥ 1` the Hurewicz theorem identifies `π_{n+1}(X)` with
-  `H_{n+1}(X; ℤ) ≅ ℤ/m`. Writing the sphere as `Sⁿ⁺²`, for `f : Sⁿ⁺² → Sⁿ⁺²` of integral degree
-  `m`, this is `π_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³) ≅ ℤ/m`
+* **The first nontrivial homotopy group.** For `n ≥ 1` the Hurewicz theorem identifies
+  `π_{n+1}(X)` with `H_{n+1}(X; ℤ) ≅ ℤ/m`. Writing the sphere as `Sⁿ⁺²`, for `f : Sⁿ⁺² → Sⁿ⁺²` of
+  integral degree `m`, this is `π_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³) ≅ ℤ/m`
   (`TauCeti.sphereMappingConeHomotopyGroupAddEquiv`).
 * **Mod-two vanishing.** If the degree of `f` with coefficients in `𝔽₂` is odd, then `X` has the
   mod-two homology of a point, and for `n ≥ 1` it is simply connected, so Serre's mod-two vanishing
@@ -84,12 +84,12 @@ include h in
 /-- **The Moore space `Sⁿ⁺¹ ∪_f Dⁿ⁺²` is `n`-connected.** For every map `f : Sⁿ⁺¹ → Sⁿ⁺¹`, the
 homotopy group `πₖ(Sⁿ⁺¹ ∪_f Dⁿ⁺², x)` is trivial for `k ≤ n`, at every base point `x`: the CW
 complex `Sⁿ⁺¹ ∪_f Dⁿ⁺²` has a single `0`-cell and no cells in the dimensions `1, …, n`
-(`TauCeti.subsingleton_homotopyGroup_of_unique_cell_zero`). -/
+(`TauCeti.subsingleton_homotopyGroup_of_isEmpty_cell`). -/
 theorem subsingleton_homotopyGroup_sphereMappingCone {k : ℕ} (hk : k ≤ n)
     (x : sphereMappingCone f) : Subsingleton (π_ k (sphereMappingCone f) x) :=
   letI := sphereMappingConeCWComplex h f
   letI := uniqueCellZeroSphereMappingConeCWComplex h f n.succ_ne_zero
-  subsingleton_homotopyGroup_of_unique_cell_zero (n := n)
+  subsingleton_homotopyGroup_of_isEmpty_cell (n := n)
     (fun _ hm hmn ↦ isEmpty_cell_sphereMappingConeCWComplex h f (by omega) (by omega) (by omega))
     (by simpa using hk) x
 
@@ -114,7 +114,7 @@ theorem simplyConnectedSpace_sphereMappingCone (hn : n ≠ 0) :
 
 end Connectivity
 
-/-! ### The first homotopy group -/
+/-! ### The first nontrivial homotopy group -/
 
 section Hurewicz
 
@@ -128,11 +128,11 @@ variable {ι : Type} [Fintype ι] {n : ℕ} (h : Fintype.card ι = n + 1 + 1 + 1
     m • (reducedSingularHomologySphereIso (ModuleCat.of ℤ ℤ) b).inv)
 
 include h in
-/-- **The first homotopy group of a Moore space.** For `f : Sⁿ⁺² → Sⁿ⁺²` of degree `m`, in the
-sense that `f` sends the standard generator of `H_redₙ₊₂(Sⁿ⁺²; ℤ)` to `m` times the generator
-determined by the orthonormal basis `b`, `π_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³, x) ≅ ℤ/m` at every base point
-`x`. It is the Hurewicz isomorphism (`HomotopyGroup.hurewiczAddEquiv`) of the `(n + 1)`-connected
-space `Sⁿ⁺² ∪_f Dⁿ⁺³`, followed by `H_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³; ℤ) ≅ ℤ/m`
+/-- **The first nontrivial homotopy group of a Moore space.** For `f : Sⁿ⁺² → Sⁿ⁺²` of degree
+`m`, in the sense that `f` sends the standard generator of `H_redₙ₊₂(Sⁿ⁺²; ℤ)` to `m` times the
+generator determined by the orthonormal basis `b`, `π_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³, x) ≅ ℤ/m` at every base
+point `x`. It is the Hurewicz isomorphism (`HomotopyGroup.hurewiczAddEquiv`) of the
+`(n + 1)`-connected space `Sⁿ⁺² ∪_f Dⁿ⁺³`, followed by `H_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³; ℤ) ≅ ℤ/m`
 (`TauCeti.sphereMappingConeSingularHomologyIntLinearEquiv`). -/
 def sphereMappingConeHomotopyGroupAddEquiv (x : sphereMappingCone f) :
     Additive (π_ (n + 2) (sphereMappingCone f) x) ≃+ ZMod m.natAbs :=

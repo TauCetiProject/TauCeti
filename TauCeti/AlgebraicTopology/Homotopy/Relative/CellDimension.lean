@@ -28,7 +28,7 @@ path in `D` (for `n ≥ 2`).
 For an absolute CW complex with a single `0`-cell, the same applies to its `n`-skeleton, which is
 the point of that cell when there are no cells in the dimensions `1, …, n`: such a complex is path
 connected (`TauCeti.pathConnectedSpace_of_unique_cell_zero`) and has trivial `πₖ` for `k ≤ n` at
-every base point (`TauCeti.subsingleton_homotopyGroup_of_unique_cell_zero`).
+every base point (`TauCeti.subsingleton_homotopyGroup_of_isEmpty_cell`).
 
 The same connectivity then holds for any map `j : B → Y` that is weakly equivalent to the
 inclusion `D ↪ C`: given weak homotopy equivalences `f : D → B` and `g : C → Y` with
@@ -177,7 +177,7 @@ theorem pathConnectedSpace_of_unique_cell_zero : PathConnectedSpace C :=
 /-- **A CW complex with a single `0`-cell and no cells in the dimensions `1, …, n` is
 `n`-connected** (Hatcher, Corollary 4.12): the homotopy group `πₖ(C, x)` is trivial at every point
 `x`, where `k = Nat.card N ≤ n`. -/
-theorem subsingleton_homotopyGroup_of_unique_cell_zero {N : Type v} [Finite N]
+theorem subsingleton_homotopyGroup_of_isEmpty_cell {N : Type v} [Finite N]
     (hcell : ∀ m, 0 < m → m ≤ n → IsEmpty (cell C m)) (hN : Nat.card N ≤ n) (x : C) :
     Subsingleton (HomotopyGroup N C x) :=
   have := pathConnectedSpace_of_unique_cell_zero C
