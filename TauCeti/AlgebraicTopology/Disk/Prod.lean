@@ -216,6 +216,13 @@ theorem coe_handleOneOneHomeomorphIcc_apply (z : handle.{u} 1 1) :
     (handleOneOneHomeomorphIcc z : ℝ) = z.1.down.val 0 := by
   rw [handleOneOneHomeomorphIcc_apply, coe_diskOneHomeomorphIcc_apply]
 
+/-- The point of the handle `𝔻 1 × 𝔻 0` over `t ∈ [-1, 1]` has first factor the point of `𝔻 1`
+with coordinate `t`; its second factor is the only point of `𝔻 0`. -/
+@[simp]
+theorem handleOneOneHomeomorphIcc_symm_apply_fst (t : Icc (-1 : ℝ) 1) :
+    (handleOneOneHomeomorphIcc.{u}.symm t).1 = diskOneHomeomorphIcc.symm t :=
+  (rfl)
+
 /-- A point of the handle `𝔻 1 × 𝔻 0` lies on its attaching region `∂𝔻 1 × 𝔻 0` exactly when
 `TauCeti.TopCat.handleOneOneHomeomorphIcc` sends it to an endpoint `±1` of `[-1, 1]`. -/
 theorem abs_handleOneOneHomeomorphIcc_eq_one_iff (z : handle.{u} 1 1) :
