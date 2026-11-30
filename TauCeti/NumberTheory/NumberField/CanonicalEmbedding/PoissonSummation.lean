@@ -223,6 +223,12 @@ theorem mixedInnerBilin_apply (x y : mixedSpace K) :
   obtain ⟨y, rfl⟩ := (euclidean.toMixed K).surjective y
   simp [mixedInnerBilin]
 
+/-- The Euclidean pairing of the mixed space is negated with its second argument. -/
+@[simp]
+theorem mixedInner_neg_right (x y : mixedSpace K) :
+    mixedInner K x (-y) = -mixedInner K x y := by
+  rw [← mixedInnerBilin_apply, map_neg, mixedInnerBilin_apply]
+
 /-- Two points of the mixed space with the same Euclidean pairing against every vector of a basis
 are equal. -/
 theorem eq_of_forall_mixedInner_eq {ι : Type*} (b : Module.Basis ι ℝ (mixedSpace K))
