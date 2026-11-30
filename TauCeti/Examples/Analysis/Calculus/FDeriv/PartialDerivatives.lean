@@ -74,7 +74,7 @@ example :
       fin_cases i <;> simpa [h0, h1] using hasDerivAt_const (0 : ℝ) (0 : ℝ)
     · -- The quotient rule; the target derivative is the formula reduced over `x₁² + x₂²`.
       fin_cases i
-      · change HasDerivAt _ (x 1 * (x 1 ^ 2 - x 0 ^ 2) / (x 0 ^ 2 + x 1 ^ 2) ^ 2) 0
+      · simp only [Fin.zero_eta, Matrix.cons_val_zero]
         have hn : HasDerivAt (fun r : ℝ ↦ (x 0 + r) * x 1) (x 1) 0 := by
           simpa using ((hasDerivAt_id (0 : ℝ)).const_add (x 0)).mul_const (x 1)
         have hd : HasDerivAt (fun r : ℝ ↦ (x 0 + r) ^ 2 + x 1 ^ 2) (2 * x 0) 0 := by
@@ -83,7 +83,7 @@ example :
         · funext r
           simp [ratio]
         · ring
-      · change HasDerivAt _ (x 0 * (x 0 ^ 2 - x 1 ^ 2) / (x 0 ^ 2 + x 1 ^ 2) ^ 2) 0
+      · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one]
         have hn : HasDerivAt (fun r : ℝ ↦ x 0 * (x 1 + r)) (x 0) 0 := by
           simpa using ((hasDerivAt_id (0 : ℝ)).const_add (x 1)).const_mul (x 0)
         have hd : HasDerivAt (fun r : ℝ ↦ x 0 ^ 2 + (x 1 + r) ^ 2) (2 * x 1) 0 := by
