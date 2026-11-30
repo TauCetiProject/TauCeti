@@ -31,6 +31,7 @@ parameter sets are the ellipsoids `∑' j, a j² θ j² ≤ C²`.
 * `TauCeti.gaussSeqLaw θ ε`: the law of `Y = θ + ε ξ`.
 * `TauCeti.gaussSeqKernel ε`: the Markov observation kernel `θ ↦ gaussSeqLaw θ ε`.
 * `TauCeti.ellipsoid a C`: the ellipsoid `∑' j, a j² θ j² ≤ C²`, the sum taken in `ℝ≥0∞`.
+* `TauCeti.gaussSeqLoss θ y`: the squared sequence loss `∑' j, (y j - θ j)²` in `ℝ≥0∞`.
 * `TauCeti.gaussSeqRisk κ θ ε`: the squared-error risk of a randomized estimator `κ`.
 * `TauCeti.gaussSeqMinimax Θ ε`: the minimax risk over `Θ`.
 * `TauCeti.gaussSeqLinearMinimax Θ ε`: the minimax risk over `Θ` among diagonal linear
@@ -41,7 +42,7 @@ parameter sets are the ellipsoids `∑' j, a j² θ j² ≤ C²`.
 * `TauCeti.gaussSeqRisk_deterministic_diagonal_mul`, `TauCeti.gaussSeqRisk_diagonal`: the risk
   of the diagonal estimator `y ↦ c ⊙ y` is `∑' j, (c j² ε² + (1 - c j)² θ j²)`.
 * `TauCeti.gaussSeqMinimax_eq_minimaxRisk`: the minimax risk over `Θ` is Mathlib's
-  `ProbabilityTheory.minimaxRisk` for the squared sequence error and the observation kernel
+  `ProbabilityTheory.minimaxRisk` for the squared sequence loss and the observation kernel
   restricted to `Θ`.
 * `TauCeti.map_restrict_gaussSeqLaw_eq`: if `θ` and `θ'` agree outside a finite set `S`, the
   coordinates outside `S` have the same law under `gaussSeqLaw θ ε` and `gaussSeqLaw θ' ε`.
@@ -128,6 +129,18 @@ theorem gaussSeqKernel_apply (ε : ℝ) (θ : ℕ → ℝ) : gaussSeqKernel ε �
 instance (ε : ℝ) : IsMarkovKernel (gaussSeqKernel ε) :=
   ⟨fun θ ↦ by rw [gaussSeqKernel_apply]; infer_instance⟩
 
+/-- Only `ε²` enters the observation kernel. -/
+@[simp]
+theorem gaussSeqKernel_neg (ε : ℝ) : gaussSeqKernel (-ε) = gaussSeqKernel ε := by
+  ext1 θ
+  simp
+
+/-- Without noise the observation kernel is the identity kernel. -/
+@[simp]
+theorem gaussSeqKernel_zero : gaussSeqKernel 0 = Kernel.id := by
+  ext1 θ
+  simp [Kernel.id_apply]
+
 /-- The coordinates of the observation with index in a set `{j | p j}` have the product of the
 Gaussian laws of mean `θ j` and variance `ε²` over that set. -/
 theorem gaussSeqLaw_map_restrict (θ : ℕ → ℝ) (ε : ℝ) (p : ℕ → Prop) :
@@ -208,14 +221,42 @@ theorem zero_mem_ellipsoid (a : ℕ → ℝ) (C : ℝ) : (0 : ℕ → ℝ) ∈ e
 
 /-! ### Risks -/
 
+/-- The squared sequence loss `∑' j, (y j - θ j)²` of an estimate `y` of the parameter `θ`, a sum
+in `ℝ≥0∞`, so that an estimate with a nonsummable error has infinite loss. -/
+def gaussSeqLoss (θ y : ℕ → ℝ) : ℝ≥0∞ :=
+  ∑' j, ENNReal.ofReal ((y j - θ j) ^ 2)
+
+theorem gaussSeqLoss_def (θ y : ℕ → ℝ) :
+    gaussSeqLoss θ y = ∑' j, ENNReal.ofReal ((y j - θ j) ^ 2) :=
+  (rfl)
+
+/-- The squared sequence loss is jointly measurable in the parameter and the estimate. -/
+@[fun_prop]
+theorem measurable_gaussSeqLoss : Measurable (Function.uncurry gaussSeqLoss) := by
+  have h : Function.uncurry gaussSeqLoss =
+      fun p : (ℕ → ℝ) × (ℕ → ℝ) ↦ ∑' j, ENNReal.ofReal ((p.2 j - p.1 j) ^ 2) := rfl
+  rw [h]
+  exact Measurable.tsum fun j ↦ by fun_prop
+
+/-- For a fixed parameter the squared sequence loss is measurable in the estimate. -/
+@[fun_prop]
+theorem measurable_gaussSeqLoss_right (θ : ℕ → ℝ) : Measurable (gaussSeqLoss θ) :=
+  measurable_gaussSeqLoss.comp measurable_prodMk_left
+
 /-- The squared-error risk `∫⁻ ∑' j, (y j - θ j)²` of a randomized estimator `κ` in the Gaussian
-sequence model, a lower Lebesgue integral in `ℝ≥0∞`. -/
+sequence model, a lower Lebesgue integral in `ℝ≥0∞` of the squared sequence loss. -/
 def gaussSeqRisk (κ : Kernel (ℕ → ℝ) (ℕ → ℝ)) (θ : ℕ → ℝ) (ε : ℝ) : ℝ≥0∞ :=
-  ∫⁻ y, ∑' j, ENNReal.ofReal ((y j - θ j) ^ 2) ∂(κ ∘ₘ gaussSeqLaw θ ε)
+  ∫⁻ y, gaussSeqLoss θ y ∂(κ ∘ₘ gaussSeqLaw θ ε)
 
 theorem gaussSeqRisk_def (κ : Kernel (ℕ → ℝ) (ℕ → ℝ)) (θ : ℕ → ℝ) (ε : ℝ) :
-    gaussSeqRisk κ θ ε = ∫⁻ y, ∑' j, ENNReal.ofReal ((y j - θ j) ^ 2) ∂(κ ∘ₘ gaussSeqLaw θ ε) :=
+    gaussSeqRisk κ θ ε = ∫⁻ y, gaussSeqLoss θ y ∂(κ ∘ₘ gaussSeqLaw θ ε) :=
   (rfl)
+
+/-- The risk at `θ` is the integral of the squared sequence loss against the composite kernel
+`κ ∘ₖ gaussSeqKernel ε` at `θ`, the form of the risk in `ProbabilityTheory.minimaxRisk`. -/
+theorem gaussSeqRisk_eq_lintegral_comp (κ : Kernel (ℕ → ℝ) (ℕ → ℝ)) (θ : ℕ → ℝ) (ε : ℝ) :
+    gaussSeqRisk κ θ ε = ∫⁻ y, gaussSeqLoss θ y ∂((κ ∘ₖ gaussSeqKernel ε) θ) := by
+  rw [gaussSeqRisk_def, Kernel.comp_apply, gaussSeqKernel_apply]
 
 /-- Only `ε²` enters the risk. -/
 @[simp]
@@ -229,7 +270,8 @@ theorem gaussSeqRisk_deterministic {T : (ℕ → ℝ) → ℕ → ℝ} (hT : Mea
     gaussSeqRisk (Kernel.deterministic T hT) θ ε =
       ∫⁻ y, ∑' j, ENNReal.ofReal ((T y j - θ j) ^ 2) ∂gaussSeqLaw θ ε := by
   rw [gaussSeqRisk_def, Measure.deterministic_comp_eq_map,
-    lintegral_map (Measurable.tsum fun j ↦ by fun_prop) hT]
+    lintegral_map (measurable_gaussSeqLoss_right θ) hT]
+  rfl
 
 /-- The diagonal estimator `y ↦ c ⊙ y` is measurable. -/
 theorem measurable_diagonal_mul (c : ℕ → ℝ) : Measurable fun y : ℕ → ℝ ↦ fun j ↦ c j * y j := by
@@ -280,10 +322,10 @@ theorem gaussSeqMinimax_def (Θ : Set (ℕ → ℝ)) (ε : ℝ) :
   (rfl)
 
 /-- The minimax risk over `Θ` is Mathlib's `ProbabilityTheory.minimaxRisk` for the squared
-sequence error and the observation kernel restricted to `Θ`. -/
+sequence loss and the observation kernel restricted to `Θ`. -/
 theorem gaussSeqMinimax_eq_minimaxRisk (Θ : Set (ℕ → ℝ)) (ε : ℝ) :
     gaussSeqMinimax Θ ε =
-      minimaxRisk (fun (θ : Θ) (y : ℕ → ℝ) ↦ ∑' j, ENNReal.ofReal ((y j - θ.val j) ^ 2))
+      minimaxRisk (fun θ : Θ ↦ gaussSeqLoss θ.val)
         ((gaussSeqKernel ε).comap Subtype.val measurable_subtypeVal) := by
   simp only [gaussSeqMinimax_def, minimaxRisk, iInf_subtype', iSup_subtype', Kernel.comp_apply,
     Kernel.comap_apply, gaussSeqKernel_apply, gaussSeqRisk_def]
