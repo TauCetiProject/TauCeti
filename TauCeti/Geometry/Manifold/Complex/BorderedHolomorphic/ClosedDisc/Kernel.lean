@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UnitDisc.RotatingLine.Boundary
-public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.ClosedDisc.HalfTwist
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Basic
 import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # The smooth scalar Cauchy–Riemann kernel on the bordered unit disc
@@ -27,112 +25,12 @@ public noncomputable section
 open Function Set Filter Metric TopologicalSpace
 open scoped Manifold ContDiff Topology Complex.UnitDisc TauCeti.ComplexManifold ComplexConjugate
 
-namespace Complex.UnitClosedDisc
-
-open TauCeti
-
-local notation "U" => unitBallOpens ℂ
-local notation "IntD" => borderedInterior 𝕔𝔻
-
-private def interiorHomeomorph : IntD ≃ₜ U where
-  toFun x := ⟨(x.val : ℂ), mem_unitBallOpens.2 (mem_borderedInterior_iff.1 x.property)⟩
-  invFun z := ⟨mk (z : ℂ) (mem_unitBallOpens.1 z.property).le,
-    mem_borderedInterior_iff.2 (mem_unitBallOpens.1 z.property)⟩
-  left_inv x := Subtype.ext (Complex.UnitClosedDisc.coe_injective rfl)
-  right_inv z := Subtype.ext rfl
-  continuous_toFun := (continuous_coe.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun := by
-    have h : Continuous (fun z : U ↦ mk (z : ℂ) (mem_unitBallOpens.1 z.property).le) := by
-      apply isEmbedding_coe.isInducing.continuous_iff.2
-      have hcoe : (UnitClosedDisc.coe ∘
-          (fun z : U ↦ mk (z : ℂ) (mem_unitBallOpens.1 z.property).le)) = Subtype.val :=
-        funext fun z ↦ coe_mk _ _
-      exact hcoe.symm ▸ continuous_subtypeVal
-    exact h.subtype_mk _
-
-private theorem extChartAt_comp_interiorHomeomorph_symm (x : IntD) (z : U) :
-    extChartAt 𝓘(ℂ) x (interiorHomeomorph.symm z) =
-      I * (chartCenter x.val - z.val) / (chartCenter x.val + z.val) := by
-  rw [extChartAt_coe, comp_apply, modelWithCornersSelf_coe, id_eq, chartAt_borderedInterior_apply,
-    chartAt_eq, coe_cayleyChart_apply]
-  rfl
-
-/-- The ordinary open unit disc is biholomorphic to the interior of the bordered unit disc,
-by the identity on the underlying complex coordinates. -/
-def borderedInteriorDiffeomorphUnitBall : IntD ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ U where
-  toEquiv := interiorHomeomorph.toEquiv
-  contMDiff_toFun :=
-    (TauCeti.ContMDiff.subtypeVal_comp_iff (n := ω) U interiorHomeomorph.toEquiv).1
-      (contMDiff_coe_borderedInterior (n := ω))
-  contMDiff_invFun z := by
-    let x : IntD := interiorHomeomorph.symm z
-    refine contMDiffAt_iff_target.2 ⟨interiorHomeomorph.symm.continuous.continuousAt, ?_⟩
-    have hz : chartCenter x.val + (z : ℂ) ≠ 0 := by
-      intro h
-      have h' := congrArg norm (eq_neg_of_add_eq_zero_right h)
-      rw [norm_neg, norm_chartCenter] at h'
-      exact (mem_unitBallOpens.1 z.property).ne h'
-    have h := contDiffAt_I_mul_sub_div_add (n := ω) (chartCenter x.val) hz
-    have ha := (contMDiffAt_iff_contDiffAt.2 h).comp z contMDiff_subtypeVal.contMDiffAt
-    exact ha.congr_of_eventuallyEq
-      (Eventually.of_forall (extChartAt_comp_interiorHomeomorph_symm x))
-
-@[simp]
-theorem coe_borderedInteriorDiffeomorphUnitBall (x : IntD) :
-    (borderedInteriorDiffeomorphUnitBall x : ℂ) = (x.val : ℂ) :=
-  (rfl)
-
-@[simp]
-theorem coe_borderedInteriorDiffeomorphUnitBall_symm (z : U) :
-    ((borderedInteriorDiffeomorphUnitBall.symm z).val : ℂ) = (z : ℂ) :=
-  (rfl)
-
-end Complex.UnitClosedDisc
-
 namespace TauCeti
 
 open _root_.Complex Complex.UnitClosedDisc SmoothAlmostComplexStructure
 
 local notation "U" => unitBallOpens ℂ
 local notation "IntD" => borderedInterior 𝕔𝔻
-
-private theorem eq_zpow_mul_conj_iff_exists_real_mul_halfPower {w v : ℂ}
-    (hw : ‖w‖ = 1) (k : ℤ) :
-    v = w ^ k * conj v ↔ ∃ a : ℝ, v = w ^ ((k : ℂ) / 2) * (a : ℂ) := by
-  let r := w ^ ((k : ℂ) / 2)
-  have hw₀ : w ≠ 0 := norm_ne_zero_iff.1 (hw.trans_ne one_ne_zero)
-  have hr : ‖r‖ = 1 := by
-    rw [show r = w ^ ((k : ℂ) / 2) from rfl, norm_cpow_of_ne_zero hw₀, hw]
-    simp
-  have hr₀ : r ≠ 0 := norm_ne_zero_iff.1 (hr.trans_ne one_ne_zero)
-  have hr₂ : r * r = w ^ k := by
-    rw [← pow_two]
-    change (w ^ ((k : ℂ) / 2)) ^ (2 : ℕ) = w ^ k
-    rw [← cpow_ofNat_mul, show (2 : ℂ) * ((k : ℂ) / 2) = (k : ℂ) by ring, cpow_intCast]
-  have hconj : conj r = r⁻¹ := (inv_eq_conj hr).symm
-  constructor
-  · intro h
-    have hc : conj (r⁻¹ * v) = r⁻¹ * v := calc
-      _ = r * conj v := by rw [map_mul, map_inv₀, hconj, inv_inv]
-      _ = r⁻¹ * ((r * r) * conj v) := by
-        rw [← mul_assoc (r⁻¹), ← mul_assoc (r⁻¹), inv_mul_cancel₀ hr₀, one_mul]
-      _ = r⁻¹ * v := congrArg (r⁻¹ * ·) ((congrArg (· * conj v) hr₂).trans h.symm)
-    obtain ⟨a, ha⟩ := conj_eq_iff_real.1 hc
-    exact ⟨a, by rw [← ha, ← mul_assoc, mul_inv_cancel₀ hr₀, one_mul]⟩
-  · rintro ⟨a, rfl⟩
-    change r * (a : ℂ) = w ^ k * conj (r * (a : ℂ))
-    rw [← hr₂, map_mul, hconj, conj_ofReal, mul_assoc r r (r⁻¹ * (a : ℂ)),
-      ← mul_assoc r r⁻¹, mul_inv_cancel₀ hr₀, one_mul]
-
-/-- The fixed-line equation on the circle is precisely membership in the real line transported
-by the actual half-twist trivialization, read in the scalar coordinate. -/
-theorem eq_zpow_mul_conj_iff_exists_halfTwistFiber (k : ℤ) {z : 𝕔𝔻}
-    (hz : ‖(z : ℂ)‖ = 1) (v : ℂ) :
-    v = (z : ℂ) ^ k * conj v ↔
-      ∃ a : ℝ, v = ((halfTwistIso k).hom.fiberMap z (fun _ : Fin 1 ↦ (a : ℂ))) (0 : Fin 1) := by
-  rw [eq_zpow_mul_conj_iff_exists_real_mul_halfPower hz,
-    fiberMap_halfTwistIso_hom_of_norm_eq_one k hz]
-  rfl
 
 /-- The real subspace of functions smooth on the bordered disc, holomorphic on its interior,
 and with boundary values on the half-twist line of exponent `k`. -/
@@ -159,13 +57,15 @@ theorem mem_smoothUnitClosedDiscKernel_iff {k : ℤ} {g : 𝕔𝔻 → ℂ} :
 
 /-- A smooth function belongs to the kernel precisely when its native `∂bar` vanishes on the
 interior and its boundary values lie on the actual half-twist real line. -/
-theorem mem_smoothUnitClosedDiscKernel_iff_dbarFunction_eq_zero {k : ℤ} {g : 𝕔𝔻 → ℂ}
-    (hg : ContMDiff closedUpperHalfPlaneModel 𝓘(ℝ, ℂ) ∞ g) :
+theorem mem_smoothUnitClosedDiscKernel_iff_contMDiff_and_dbarFunction_eq_zero_and_exists_eq_fiberMap
+    {k : ℤ} {g : 𝕔𝔻 → ℂ} :
     g ∈ smoothUnitClosedDiscKernel k ↔
+      ContMDiff closedUpperHalfPlaneModel 𝓘(ℝ, ℂ) ∞ g ∧
       (∀ x : IntD, (ofComplexManifold ℂ IntD).dbarFunction (g ∘ (Subtype.val : IntD → 𝕔𝔻)) x = 0) ∧
       ∀ z : 𝕔𝔻, z ∉ (borderedInterior 𝕔𝔻 : Set 𝕔𝔻) →
         ∃ a : ℝ, g z = ((halfTwistIso k).hom.fiberMap z (fun _ : Fin 1 ↦ (a : ℂ))) (0 : Fin 1) := by
-  rw [mem_smoothUnitClosedDiscKernel_iff, and_iff_right hg]
+  rw [mem_smoothUnitClosedDiscKernel_iff]
+  refine and_congr_right fun hg ↦ ?_
   have hr : MDifferentiable 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (g ∘ (Subtype.val : IntD → 𝕔𝔻)) := by
     have h := (hg.comp contMDiff_subtypeVal).comp
       (borderedInteriorDiffeomorph (M := 𝕔𝔻) ∞).contMDiff
@@ -174,9 +74,9 @@ theorem mem_smoothUnitClosedDiscKernel_iff_dbarFunction_eq_zero {k : ℤ} {g : �
   exact Iff.and
     (forall_congr' fun x ↦ (dbarFunction_ofComplexManifold_eq_zero_iff (hr x)).symm)
     (forall_congr' fun z ↦
-      ⟨fun h hz ↦ (eq_zpow_mul_conj_iff_exists_halfTwistFiber k
+      ⟨fun h hz ↦ (eq_zpow_mul_conj_iff_exists_eq_fiberMap_halfTwistIso_hom k
           (notMem_borderedInterior_iff.1 hz) (g z)).1 (h (notMem_borderedInterior_iff.1 hz)),
-        fun h hz ↦ (eq_zpow_mul_conj_iff_exists_halfTwistFiber k hz (g z)).2
+        fun h hz ↦ (eq_zpow_mul_conj_iff_exists_eq_fiberMap_halfTwistIso_hom k hz (g z)).2
           (h (notMem_borderedInterior_iff.2 hz))⟩)
 
 private theorem mem_unitDiscCauchyRiemannKernel_of_smooth {k : ℤ} {g : 𝕔𝔻 → ℂ}
@@ -270,9 +170,9 @@ theorem conjReciprocalPolynomialsEquivSmoothUnitClosedDiscKernel_apply {k : ℤ}
     (p : conjReciprocalPolynomials k) (z : 𝕔𝔻) :
     (conjReciprocalPolynomialsEquivSmoothUnitClosedDiscKernel k p : 𝕔𝔻 → ℂ) z =
       (p : Polynomial ℂ).eval (z : ℂ) := by
-  change (conjReciprocalPolynomialsEquivUnitDiscCauchyRiemannKernel k p :
-    Metric.closedBall (0 : ℂ) 1 → ℂ) (homeomorphClosedBall z) = _
-  rw [conjReciprocalPolynomialsEquivUnitDiscCauchyRiemannKernel_apply, coe_homeomorphClosedBall]
+  rw [conjReciprocalPolynomialsEquivSmoothUnitClosedDiscKernel, LinearEquiv.trans_apply,
+    smoothUnitClosedDiscKernelEquivUnitDiscCauchyRiemannKernel_symm_apply,
+    conjReciprocalPolynomialsEquivUnitDiscCauchyRiemannKernel_apply, coe_homeomorphClosedBall]
 
 instance finiteDimensional_smoothUnitClosedDiscKernel (k : ℤ) :
     FiniteDimensional ℝ (smoothUnitClosedDiscKernel k) :=

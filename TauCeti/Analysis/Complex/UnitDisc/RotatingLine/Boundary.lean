@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Polynomial.ConjReciprocal
 public import TauCeti.Algebra.Polynomial.Eval.OnSet
 public import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Holomorphic functions on the disc with boundary values on a rotating line
@@ -111,6 +112,34 @@ namespace TauCeti
 
 open Complex Metric Module Polynomial Set
 open scoped ComplexConjugate Nat Real
+
+/-- On the unit circle, the fixed vectors of conjugation followed by multiplication by
+`w ^ k` form the real line through the specified complex half power. -/
+theorem eq_zpow_mul_conj_iff_exists_real_mul_halfPower {w v : ℂ}
+    (hw : ‖w‖ = 1) (k : ℤ) :
+    v = w ^ k * conj v ↔ ∃ a : ℝ, v = w ^ ((k : ℂ) / 2) * (a : ℂ) := by
+  set r := w ^ ((k : ℂ) / 2) with hr_def
+  have hw₀ : w ≠ 0 := norm_ne_zero_iff.1 (hw.trans_ne one_ne_zero)
+  have hr : ‖r‖ = 1 := by
+    rw [hr_def, norm_cpow_of_ne_zero hw₀, hw]
+    simp
+  have hr₀ : r ≠ 0 := norm_ne_zero_iff.1 (hr.trans_ne one_ne_zero)
+  have hr₂ : r * r = w ^ k := by
+    rw [hr_def, ← pow_two, ← cpow_ofNat_mul,
+      show (2 : ℂ) * ((k : ℂ) / 2) = (k : ℂ) by ring, cpow_intCast]
+  have hconj : conj r = r⁻¹ := (inv_eq_conj hr).symm
+  constructor
+  · intro h
+    have hc : conj (r⁻¹ * v) = r⁻¹ * v := by
+      rw [map_mul, map_inv₀, hconj, inv_inv]
+      field_simp
+      rw [← hr₂] at h
+      linear_combination -h
+    obtain ⟨a, ha⟩ := conj_eq_iff_real.1 hc
+    exact ⟨a, by rw [← ha]; field_simp⟩
+  · rintro ⟨a, rfl⟩
+    rw [← hr₂, map_mul, hconj, conj_ofReal]
+    field_simp
 
 /-! ### Boundary values of conjugate-reciprocal polynomials -/
 
