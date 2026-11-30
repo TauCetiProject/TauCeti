@@ -20,7 +20,8 @@ precomposition with a retraction of a section is a section of precomposition
 (`LinearMap.lcomp_comp_lcomp_eq_id`), that commuting squares `f' ∘ e₁ = e₂ ∘ f` and
 `g' ∘ e₁' = e₂' ∘ g` give the commuting square of products
 (`LinearMap.prodMap_comp_prodCongr_eq_of_comp_eq`), that negation commutes with every linear
-map (`LinearMap.comp_neg_eq_neg_comp`), and that a composite `P ∘ L` is bijective exactly when
+map (`LinearMap.comp_neg_eq_neg_comp`), that multiplication by a scalar commutes with every linear
+endomorphism (`LinearMap.lsmul_comp_comm`), and that a composite `P ∘ L` is bijective exactly when
 `L` is injective, `P` is onto, and the kernel of `P` is complementary to the range of `L`
 (`LinearMap.bijective_comp_iff`).
 -/
@@ -66,6 +67,11 @@ theorem comp_neg_eq_neg_comp {R M N : Type*} [Ring R] [AddCommGroup M] [Module R
     f ∘ₗ (LinearEquiv.neg R).toLinearMap = (LinearEquiv.neg R).toLinearMap ∘ₗ f := by
   ext
   simp
+
+/-- Multiplication by a scalar commutes with every linear endomorphism: `r • d m = d (r • m)`. -/
+theorem lsmul_comp_comm {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    (d : M →ₗ[R] M) (r : R) : lsmul R M r ∘ₗ d = d ∘ₗ lsmul R M r :=
+  ext fun m ↦ by simp
 
 section Ring
 
