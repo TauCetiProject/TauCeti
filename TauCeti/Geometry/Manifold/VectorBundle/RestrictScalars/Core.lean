@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
+import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
-# Real smooth vector bundles from complex transition maps
+# Smooth vector-bundle cores after scalar restriction
 
-A complex vector-bundle core on a real manifold with real-smooth transition functions induces
-a real smooth vector bundle on the same fibres and atlas. The transition maps of the real
-bundle are obtained by restricting scalars of the given complex-linear operators.
+The native scalar restriction of a vector-bundle core has the same fibres and atlas. Smooth
+coordinate changes over the smaller field give a smooth bundle structure for that scalar field.
 -/
 
 public section
@@ -23,44 +22,57 @@ open scoped ContDiff Manifold
 
 namespace VectorBundleCore
 
-variable {E H M F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+variable (𝕜 : Type*) {𝕜' E H M F ι : Type*}
+  [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F]
-  (Z : VectorBundleCore ℂ M F ι)
+  [NormedAddCommGroup F] [NormedSpace 𝕜' F] [NormedSpace 𝕜 F] [IsScalarTower 𝕜 𝕜' F]
+  (Z : VectorBundleCore 𝕜' M F ι)
 
-/-- The real scalar action on a fibre of a complex core is the action on the model fibre. -/
-abbrev moduleFiberReal (x : M) : Module ℝ (Z.Fiber x) :=
-  inferInstanceAs (Module ℝ F)
+/-- The restricted scalar action on a core fibre is the action on the model fibre. -/
+abbrev moduleFiberRestrictScalars (x : M) : Module 𝕜 (Z.Fiber x) :=
+  inferInstanceAs (Module 𝕜 F)
 
-attribute [local instance] moduleFiberReal
+-- Leave the original core's action and bundle instance preferred over the opt-in restriction.
+attribute [local instance low] moduleFiberRestrictScalars
 
-local instance scalarTowerFiberReal (x : M) : IsScalarTower ℝ ℂ (Z.Fiber x) :=
-  inferInstanceAs (IsScalarTower ℝ ℂ F)
+/-- The restricted action on each core fibre is compatible with its original scalar action. -/
+theorem scalarTowerFiberRestrictScalars (x : M) : IsScalarTower 𝕜 𝕜' (Z.Fiber x) :=
+  inferInstanceAs (IsScalarTower 𝕜 𝕜' F)
 
-/-- The underlying real vector bundle of a complex core on its original fibres and atlas. -/
-theorem vectorBundleReal : VectorBundle ℝ F Z.Fiber :=
-  VectorBundle.restrictScalars ℝ ℂ F Z.Fiber
+attribute [local instance] scalarTowerFiberRestrictScalars
 
-attribute [local instance] vectorBundleReal
+/-- The vector bundle obtained from a core by restricting scalars has its original fibres and
+atlas. -/
+theorem vectorBundleRestrictScalars : VectorBundle 𝕜 F Z.Fiber :=
+  VectorBundle.restrictScalars 𝕜 𝕜' F Z.Fiber
 
-/-- If the complex transition maps of a bundle core are real `C^n`, its native vector bundle
-with scalars restricted to `ℝ` is a `C^n` vector bundle. -/
-theorem contMDiffVectorBundle_real_of_contMDiffOn_coordChange {n : ℕ∞ω}
-    (hZ : ∀ i j, ContMDiffOn I 𝓘(ℝ, F →L[ℂ] F) n (Z.coordChange i j)
+attribute [local instance low] vectorBundleRestrictScalars
+
+local instance coreMemTrivializationAtlas (i : ι) : MemTrivializationAtlas (Z.localTriv i) :=
+  ⟨⟨i, rfl⟩⟩
+
+/-- On the overlap, the native atlas transition of the restricted bundle is the scalar
+restriction of the original core transition. -/
+theorem localTriv_coordChangeL_restrictScalars {i j : ι} {x : M}
+    (hx : x ∈ Z.baseSet i ∩ Z.baseSet j) :
+    ((Z.localTriv i).coordChangeL 𝕜 (Z.localTriv j) x : F →L[𝕜] F) =
+      (Z.coordChange i j x).restrictScalars 𝕜 := by
+  rw [← Trivialization.restrictScalars_coordChangeL 𝕜 𝕜'
+    (Z.localTriv i) (Z.localTriv j) (b := x), Z.localTriv_coordChangeL hx]
+
+/-- If the core transitions are `C^n` over the smaller field, the native bundle with restricted
+scalars is a `C^n` vector bundle. -/
+theorem contMDiffVectorBundle_restrictScalars_of_contMDiffOn_coordChange {n : ℕ∞ω}
+    (hZ : ∀ i j, ContMDiffOn I 𝓘(𝕜, F →L[𝕜'] F) n (Z.coordChange i j)
       (Z.baseSet i ∩ Z.baseSet j)) :
     ContMDiffVectorBundle n F Z.Fiber I := by
   constructor
   rintro - - ⟨i, rfl⟩ ⟨j, rfl⟩
-  let L := ContinuousLinearMap.restrictScalarsL ℂ F F ℝ ℝ
+  let L := ContinuousLinearMap.restrictScalarsL 𝕜' F F 𝕜 𝕜
   refine (L.contMDiff.comp_contMDiffOn (hZ i j)).congr fun x hx ↦ ?_
-  let : MemTrivializationAtlas (Z.localTriv i) := ⟨⟨i, rfl⟩⟩
-  let : MemTrivializationAtlas (Z.localTriv j) := ⟨⟨j, rfl⟩⟩
-  change ((Z.localTriv i).coordChangeL ℝ (Z.localTriv j) x : F →L[ℝ] F) = _
-  have hreal := (Trivialization.restrictScalars_coordChangeL ℝ ℂ
-    (Z.localTriv i) (Z.localTriv j) (b := x)).symm
-  rw [hreal]
-  ext v
-  exact Z.localTriv_coordChange_eq i j hx v
+  simpa only [L, ContinuousLinearMap.coe_restrict_scalarsL', Function.comp_apply, localTriv] using
+    Z.localTriv_coordChangeL_restrictScalars 𝕜 hx
 
 end VectorBundleCore
