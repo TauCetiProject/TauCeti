@@ -30,8 +30,10 @@ henselian local and field cases.
 
 ## References
 
-* Morel and Voevodsky, *A¹-homotopy theory of schemes*, §3.1, for Nisnevich coverings, and
-  §3.1, Proposition 1.8, for the vanishing of higher cohomology in the field case.
+* Morel and Voevodsky, *A¹-homotopy theory of schemes*, §3.1, for Nisnevich coverings. Their
+  §3.1, Proposition 1.8, bounds Nisnevich cohomological dimension by Krull dimension on the smooth
+  Nisnevich site `(Sm/S)_Nis`; its dimension-zero case is the corresponding vanishing for a field
+  on that big site, not on the small site treated here.
 * [Stacks Project, Lemma 15.11.6](https://stacks.math.columbia.edu/tag/09XI), for henselian lifting.
 -/
 
