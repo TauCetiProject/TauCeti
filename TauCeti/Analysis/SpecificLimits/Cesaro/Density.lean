@@ -7,14 +7,18 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
+public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Density
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Data.Finset.Card
 
 /-!
 # Natural density and discrete Cesàro characterizations
 
-A subset `J : Set ℕ` has *natural density* `d : ℝ` (`TauCeti.HasNaturalDensity J d`) when the
+A subset `J : Set ℕ` has *natural density* `d : ℝ` (`TauCeti.HasNaturalDensity J d`) when it has
+relative density `d` in `Set.univ` for the identity height
+`ArithmeticFamily.ofNat (id : ℕ → ℕ)`. Equivalently (`TauCeti.hasNaturalDensity_iff`), the
 proportion `#(J ∩ range N) / N` converges to `d` as `N → ∞`.
 
 For a bounded sequence `a : ℕ → ℝ` with `0 ≤ a n ≤ C`, the Koopman–von Neumann lemma
@@ -25,13 +29,16 @@ For a bounded sequence `a : ℕ → ℝ` with `0 ≤ a n ≤ C`, the Koopman–v
 
 ## Main definitions
 
-* `TauCeti.HasNaturalDensity`: natural density of a subset of `ℕ`.
+* `TauCeti.HasNaturalDensity`: natural density of a subset of `ℕ`, specializing
+  `ArithmeticFamily.HasDensity`.
 
 ## Main results
 
-* `TauCeti.HasNaturalDensity.compl`, `TauCeti.HasNaturalDensity.inter_one`: Boolean operations on
-  natural density; `TauCeti.HasNaturalDensity.neBot_inf_principal`: sets of positive density are
-  cofinally frequent.
+* `TauCeti.hasNaturalDensity_iff`, `TauCeti.hasNaturalDensity_iff_tendsto_cesaro`: the discrete
+  `Finset.range N` and Cesàro characterizations of natural density on `ℕ`.
+* `TauCeti.HasNaturalDensity.neBot_inf_principal`: sets of positive natural density are cofinally
+  frequent (`(atTop ⊓ 𝓟 J).NeBot`).
+* `TauCeti.cesaro_const`, `TauCeti.tendsto_cesaro_const`: Cesàro means of constant sequences.
 * `TauCeti.tendsto_cesaro_mul_of_tendsto_cesaro_abs_sub`: Cesàro limit of a product when one factor
   converges to a constant in Cesàro mean of absolute differences and the other is bounded with a
   Cesàro limit.
@@ -40,6 +47,11 @@ For a bounded sequence `a : ℕ → ℝ` with `0 ≤ a n ≤ C`, the Koopman–v
 * `TauCeti.tendsto_cesaro_iff_exists_hasNaturalDensity_one`: the Koopman–von Neumann lemma for
   bounded nonnegative sequences, and its centered form
   `TauCeti.tendsto_cesaro_abs_sub_iff_exists_hasNaturalDensity_one`.
+
+## References
+
+* O. Sarig, *Lecture Notes on Ergodic Theory*, 2023, Theorem 3.2 (2 ⇔ 4), p. 91.
+* P. Walters, *An Introduction to Ergodic Theory*, Springer GTM 79, 1982, Theorem 1.20.
 -/
 
 public section
@@ -50,18 +62,32 @@ namespace TauCeti
 
 /-! ### Natural density -/
 
-open Classical in
-/-- A subset `J : Set ℕ` has *natural density* `d` if the proportion `#(J ∩ range N) / N` converges
-to `d` as `N → ∞`. -/
-def HasNaturalDensity (J : Set ℕ) (d : ℝ) : Prop :=
-  Tendsto (fun N : ℕ ↦ ((Finset.range N).filter (· ∈ J)).card / (N : ℝ)) atTop (𝓝 d)
+/-- A subset `J : Set ℕ` has *natural density* `d` if it has relative density `d` in `Set.univ`
+with respect to `ArithmeticFamily.ofNat (id : ℕ → ℕ)`. -/
+abbrev HasNaturalDensity (J : Set ℕ) (d : ℝ) : Prop :=
+  (ArithmeticFamily.ofNat (id : ℕ → ℕ)).HasDensity J Set.univ d
 
 open Classical in
-/-- Unfolding `TauCeti.HasNaturalDensity`. -/
+/-- Natural density on `ℕ` is equivalent to convergence of the `Finset.range N` proportion. -/
 theorem hasNaturalDensity_iff (J : Set ℕ) (d : ℝ) :
     HasNaturalDensity J d ↔
-      Tendsto (fun N : ℕ ↦ ((Finset.range N).filter (· ∈ J)).card / (N : ℝ)) atTop (𝓝 d) :=
-  Iff.rfl
+      Tendsto (fun N : ℕ ↦ ((Finset.range N).filter (· ∈ J)).card / (N : ℝ)) atTop (𝓝 d) := by
+  rw [HasNaturalDensity, ArithmeticFamily.hasDensity_iff_tendsto_ratioLT]
+  have hratio : ∀ X : ℝ, (ArithmeticFamily.ofNat (id : ℕ → ℕ)).ratioLT J Set.univ X =
+      ((Finset.range ⌈X⌉₊).filter (· ∈ J)).card / (⌈X⌉₊ : ℝ) := fun X ↦ by
+    have hcount (S : Set ℕ) : (ArithmeticFamily.ofNat (id : ℕ → ℕ)).countLT S X =
+        ((Finset.range ⌈X⌉₊).filter (· ∈ S)).card := by
+      rw [ArithmeticFamily.countLT_eq_ncard, ← Set.ncard_coe_finset]
+      congr 1
+      ext n
+      simp only [Set.mem_ofPred_eq, ArithmeticFamily.height_ofNat, id_eq, Nat.lt_ceil,
+        Finset.mem_coe, Finset.mem_filter, Finset.mem_range]
+      exact and_comm
+    rw [ArithmeticFamily.ratioLT_apply, hcount (J ∩ Set.univ), Set.inter_univ, hcount Set.univ]
+    simp only [Set.mem_univ, Finset.filter_true, Finset.card_range]
+  rw [funext hratio]
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp tendsto_nat_ceil_atTop⟩
+  simpa only [Function.comp_def, Nat.ceil_natCast] using h.comp tendsto_natCast_atTop_atTop
 
 open Classical in
 /-- Natural density expressed as a Cesàro mean of the indicator of `J`. -/
@@ -69,110 +95,33 @@ theorem hasNaturalDensity_iff_tendsto_cesaro (J : Set ℕ) (d : ℝ) :
     HasNaturalDensity J d ↔
       Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, if n ∈ J then (1 : ℝ) else 0)
         atTop (𝓝 d) := by
-  simp only [HasNaturalDensity, Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one,
+  simp only [hasNaturalDensity_iff, Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one,
     Nat.cast_zero, div_eq_inv_mul]
-
-/-- The natural density of a set is unique. -/
-theorem HasNaturalDensity.unique {J : Set ℕ} {d₁ d₂ : ℝ}
-    (h₁ : HasNaturalDensity J d₁) (h₂ : HasNaturalDensity J d₂) : d₁ = d₂ :=
-  tendsto_nhds_unique h₁ h₂
-
-/-- Natural density is nonnegative. -/
-theorem HasNaturalDensity.nonneg {J : Set ℕ} {d : ℝ} (h : HasNaturalDensity J d) : 0 ≤ d :=
-  ge_of_tendsto h (Eventually.of_forall fun _ ↦ by positivity)
-
-/-- Natural density is at most `1`. -/
-theorem HasNaturalDensity.le_one {J : Set ℕ} {d : ℝ} (h : HasNaturalDensity J d) : d ≤ 1 := by
-  classical
-  refine le_of_tendsto h (eventually_atTop.mpr ⟨1, fun N hN ↦ ?_⟩)
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr hN
-  rw [div_le_one hN0]
-  exact_mod_cast (Finset.card_filter_le _ _).trans_eq (Finset.card_range N)
-
-/-- The empty set has natural density `0`. -/
-@[simp]
-theorem hasNaturalDensity_empty : HasNaturalDensity ∅ 0 := by
-  simp [HasNaturalDensity]
-
-/-- `Set.univ` has natural density `1`. -/
-@[simp]
-theorem hasNaturalDensity_univ : HasNaturalDensity Set.univ 1 := by
-  refine Tendsto.congr' (eventually_atTop.mpr ⟨1, fun N hN ↦ ?_⟩) tendsto_const_nhds
-  have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hN)
-  simp [div_self hN0]
-
-/-- The complement of a set of natural density `d` has natural density `1 - d`. -/
-theorem HasNaturalDensity.compl {J : Set ℕ} {d : ℝ} (h : HasNaturalDensity J d) :
-    HasNaturalDensity Jᶜ (1 - d) := by
-  classical
-  have hces := (hasNaturalDensity_iff_tendsto_cesaro J d).mp h
-  rw [hasNaturalDensity_iff_tendsto_cesaro]
-  have heq : ∀ᶠ N : ℕ in atTop,
-      (N : ℝ)⁻¹ * (∑ n ∈ Finset.range N, if n ∈ Jᶜ then (1 : ℝ) else 0) =
-        1 - (N : ℝ)⁻¹ * (∑ n ∈ Finset.range N, if n ∈ J then (1 : ℝ) else 0) := by
-    refine eventually_atTop.mpr ⟨1, fun N hN ↦ ?_⟩
-    have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hN)
-    have hsum : (∑ n ∈ Finset.range N, if n ∈ Jᶜ then (1 : ℝ) else 0) +
-        (∑ n ∈ Finset.range N, if n ∈ J then (1 : ℝ) else 0) = N := by
-      rw [← Finset.sum_add_distrib]
-      trans ∑ _n ∈ Finset.range N, (1 : ℝ)
-      · refine Finset.sum_congr rfl fun n _ ↦ ?_
-        by_cases hn : n ∈ J <;> simp [hn]
-      · simp
-    field_simp [hN0]
-    linarith
-  refine (tendsto_const_nhds.sub hces).congr' ?_
-  filter_upwards [heq] with N hN
-  convert hN.symm
-
-/-- A set whose complement has natural density `0` has natural density `1`. -/
-theorem hasNaturalDensity_one_of_compl_zero {J : Set ℕ} (h : HasNaturalDensity Jᶜ 0) :
-    HasNaturalDensity J 1 := by
-  simpa using h.compl
-
-/-- The intersection of two sets of natural density `1` has natural density `1`. -/
-theorem HasNaturalDensity.inter_one {J₁ J₂ : Set ℕ}
-    (h₁ : HasNaturalDensity J₁ 1) (h₂ : HasNaturalDensity J₂ 1) :
-    HasNaturalDensity (J₁ ∩ J₂) 1 := by
-  classical
-  refine hasNaturalDensity_one_of_compl_zero ?_
-  have hc₁ : HasNaturalDensity J₁ᶜ 0 := by simpa using h₁.compl
-  have hc₂ : HasNaturalDensity J₂ᶜ 0 := by simpa using h₂.compl
-  rw [hasNaturalDensity_iff_tendsto_cesaro] at hc₁ hc₂ ⊢
-  refine squeeze_zero (fun _ ↦ by positivity) (fun N ↦ ?_)
-    (by simpa only [add_zero] using hc₁.add hc₂)
-  rw [← mul_add, ← Finset.sum_add_distrib]
-  refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun n _ ↦ ?_)
-    (inv_nonneg.mpr (Nat.cast_nonneg _))
-  by_cases hn₁ : n ∈ J₁ <;> by_cases hn₂ : n ∈ J₂ <;> simp [hn₁, hn₂]
 
 /-- A set of positive natural density meets every tail `{n | M ≤ n}` (so `atTop ⊓ 𝓟 J` is
 nontrivial). -/
 theorem HasNaturalDensity.neBot_inf_principal {J : Set ℕ} {d : ℝ}
     (h : HasNaturalDensity J d) (hd : d ≠ 0) : (atTop ⊓ 𝓟 J).NeBot := by
-  classical
+  have hinf : J.Infinite := fun hfin ↦
+    hd (h.unique (ArithmeticFamily.hasDensity_zero_of_finite hfin Set.infinite_univ))
   rw [Filter.inf_principal_neBot_iff]
   intro s hs
   obtain ⟨M, hM⟩ := mem_atTop_sets.mp hs
-  by_contra hdisj
-  have hle : ∀ N : ℕ, ((Finset.range N).filter (· ∈ J)).card ≤ M := fun N ↦ by
-    calc
-      ((Finset.range N).filter (· ∈ J)).card
-          ≤ (Finset.range M).card := by
-            refine Finset.card_le_card fun n hn ↦ ?_
-            rw [Finset.mem_filter, Finset.mem_range] at hn
-            rw [Finset.mem_range]
-            by_contra hge
-            exact hdisj ⟨n, hM n (not_lt.mp hge), hn.2⟩
-      _ = M := Finset.card_range M
-  have hzero : HasNaturalDensity J 0 := by
-    rw [hasNaturalDensity_iff]
-    refine squeeze_zero (fun _ ↦ by positivity)
-      (fun N ↦ div_le_div_of_nonneg_right (Nat.cast_le.mpr (hle N)) (Nat.cast_nonneg _)) ?_
-    exact tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
-  exact hd (h.unique hzero)
+  obtain ⟨n, hnJ, hMn⟩ := hinf.exists_gt M
+  exact ⟨n, hM n hMn.le, hnJ⟩
 
 /-! ### Discrete Cesàro means -/
+
+/-- For `N ≥ 1`, the Cesàro mean of a constant `c` is `c`. -/
+theorem cesaro_const (c : ℝ) {N : ℕ} (hN : 0 < N) :
+    (N : ℝ)⁻¹ * ∑ _n ∈ Finset.range N, c = c := by
+  have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
+  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← mul_assoc, inv_mul_cancel₀ hN0, one_mul]
+
+/-- The Cesàro means of a constant sequence converge to that constant. -/
+theorem tendsto_cesaro_const (c : ℝ) :
+    Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ _n ∈ Finset.range N, c) atTop (𝓝 c) :=
+  tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨1, fun _ hN ↦ (cesaro_const c hN).symm⟩)
 
 /-- If `c₁` is Cesàro close to `α` in absolute value, `N⁻¹ ∑_{n < N} |c₁ n - α| → 0`, and
 `c₂` is bounded with Cesàro limit `β`, then `c₁ * c₂` has Cesàro limit `α * β`. -/
@@ -193,25 +142,20 @@ theorem tendsto_cesaro_mul_of_tendsto_cesaro_abs_sub {c₁ c₂ : ℕ → ℝ} {
     ring
   simp_rw [hsplit]
   rw [← zero_add (α * β)]
-  refine Tendsto.add ?_ (hβ.const_mul α)
-  have hlim : Tendsto (fun N : ℕ ↦ |(N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, (c₁ n - α) * c₂ n|)
-      atTop (𝓝 0) := by
-    refine squeeze_zero (fun _ ↦ abs_nonneg _) (fun N ↦ ?_)
-      (by simpa only [mul_zero] using hα.const_mul C)
-    rw [abs_mul, abs_of_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _)), mul_left_comm]
-    refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr (Nat.cast_nonneg _))
-    calc
-      |∑ n ∈ Finset.range N, (c₁ n - α) * c₂ n|
-          ≤ ∑ n ∈ Finset.range N, |(c₁ n - α) * c₂ n| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ n ∈ Finset.range N, C * |c₁ n - α| := by
-          refine Finset.sum_le_sum fun n _ ↦ ?_
-          rw [abs_mul, mul_comm C]
-          exact mul_le_mul_of_nonneg_left (hc₂ n) (abs_nonneg _)
-      _ = C * ∑ n ∈ Finset.range N, |c₁ n - α| := (Finset.mul_sum _ _ _).symm
-  rw [Metric.tendsto_atTop] at hlim ⊢
-  intro ε hε
-  obtain ⟨N₀, hN₀⟩ := hlim ε hε
-  exact ⟨N₀, fun N hN ↦ by simpa [Real.dist_eq, sub_zero, abs_abs] using hN₀ N hN⟩
+  refine Tendsto.add ((tendsto_zero_iff_abs_tendsto_zero _).mpr ?_) (hβ.const_mul α)
+  refine squeeze_zero (fun _ ↦ abs_nonneg _) (fun N ↦ ?_)
+    (by simpa only [mul_zero] using hα.const_mul C)
+  dsimp only [Function.comp_def]
+  rw [abs_mul, abs_of_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _)), mul_left_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr (Nat.cast_nonneg _))
+  calc
+    |∑ n ∈ Finset.range N, (c₁ n - α) * c₂ n|
+        ≤ ∑ n ∈ Finset.range N, |(c₁ n - α) * c₂ n| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ n ∈ Finset.range N, C * |c₁ n - α| := by
+        refine Finset.sum_le_sum fun n _ ↦ ?_
+        rw [abs_mul, mul_comm C]
+        exact mul_le_mul_of_nonneg_left (hc₂ n) (abs_nonneg _)
+    _ = C * ∑ n ∈ Finset.range N, |c₁ n - α| := (Finset.mul_sum _ _ _).symm
 
 /-- For a bounded nonnegative sequence `a`, `N⁻¹ ∑_{n < N} a n → 0` implies
 `N⁻¹ ∑_{n < N} (a n)² → 0`. -/
@@ -230,10 +174,11 @@ theorem tendsto_cesaro_sq_of_tendsto_cesaro {a : ℕ → ℝ} {C : ℝ}
   exact mul_le_mul_of_nonneg_right (haC n) (ha0 n)
 
 /-- If the Cesàro means of `(a n)²` tend to `0`, then the Cesàro means of `a n` (for `a n ≥ 0`)
-tend to `0`, by Cauchy–Schwarz. -/
+tend to `0`. -/
 theorem tendsto_cesaro_of_tendsto_cesaro_sq {a : ℕ → ℝ} (ha0 : ∀ n, 0 ≤ a n)
     (h : Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n ^ 2) atTop (𝓝 0)) :
     Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n) atTop (𝓝 0) := by
+  -- By Cauchy–Schwarz, the squared Cesàro means tend to `0`.
   have hsq : Tendsto (fun N : ℕ ↦ ((N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n) ^ 2) atTop (𝓝 0) := by
     refine squeeze_zero (fun _ ↦ sq_nonneg _) (fun N ↦ ?_) h
     rcases eq_or_ne N 0 with rfl | hN
@@ -246,19 +191,11 @@ theorem tendsto_cesaro_of_tendsto_cesaro_sq {a : ℕ → ℝ} (ha0 : ∀ n, 0 �
         (N : ℝ)⁻¹ * (N : ℝ)⁻¹ * (∑ n ∈ Finset.range N, a n) ^ 2
             ≤ (N : ℝ)⁻¹ * (N : ℝ)⁻¹ * ((N : ℝ) * ∑ n ∈ Finset.range N, a n ^ 2) := by
               gcongr
-        _ = (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n ^ 2 := by
-              field_simp [hN0.ne']
-  rw [Metric.tendsto_atTop] at hsq ⊢
-  intro ε hε
-  obtain ⟨N₀, hN₀⟩ := hsq (ε ^ 2) (sq_pos_of_pos hε)
-  refine ⟨N₀, fun N hN ↦ ?_⟩
-  have hnonneg : 0 ≤ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n :=
+        _ = (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n ^ 2 := by field_simp [hN0.ne']
+  have hnonneg : ∀ N : ℕ, 0 ≤ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n := fun N ↦
     mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _)) (Finset.sum_nonneg fun n _ ↦ ha0 n)
-  have hlt := hN₀ N hN
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (sq_nonneg _)] at hlt
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg hnonneg, ← abs_of_nonneg hnonneg,
-    ← abs_of_pos hε]
-  exact sq_lt_sq.mp (by simpa [sq_abs] using hlt)
+  simpa only [Function.comp_def, Real.sqrt_sq (hnonneg _), Real.sqrt_zero] using
+    (Real.continuous_sqrt.tendsto 0).comp hsq
 
 /-- For a bounded nonnegative sequence `a`, Cesàro convergence of `a` to `0` is equivalent to
 Cesàro convergence of `a²` to `0`. -/
@@ -303,116 +240,164 @@ theorem tendsto_cesaro_mul_nat_of_nonneg {a : ℕ → ℝ} (ha0 : ∀ n, 0 ≤ a
 
 /-! ### Koopman–von Neumann lemma -/
 
+private theorem hasNaturalDensity_superlevel_zero {a : ℕ → ℝ} (ha0 : ∀ n, 0 ≤ a n)
+    (h : Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n) atTop (𝓝 0)) (k : ℕ) :
+    HasNaturalDensity {n | 1 / ((k : ℝ) + 1) ≤ a n} 0 := by
+  classical
+  rw [hasNaturalDensity_iff]
+  refine squeeze_zero (fun _ ↦ by positivity) (fun N ↦ ?_)
+    (by simpa only [mul_zero] using h.const_mul ((k : ℝ) + 1))
+  rw [div_eq_inv_mul, mul_left_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr (Nat.cast_nonneg _))
+  rw [Finset.card_filter, Nat.cast_sum, Finset.mul_sum]
+  refine Finset.sum_le_sum fun n _ ↦ ?_
+  by_cases hn : 1 / ((k : ℝ) + 1) ≤ a n
+  · simp only [Set.mem_ofPred_eq, hn, ↓reduceIte, Nat.cast_one]
+    have hpos : (0 : ℝ) < (k : ℝ) + 1 := by positivity
+    calc
+      (1 : ℝ) = ((k : ℝ) + 1) * (1 / ((k : ℝ) + 1)) := by field_simp [hpos.ne']
+      _ ≤ ((k : ℝ) + 1) * a n := mul_le_mul_of_nonneg_left hn hpos.le
+  · simp only [Set.mem_ofPred_eq, hn, ↓reduceIte, Nat.cast_zero]
+    exact mul_nonneg (by positivity) (ha0 n)
+
+open Classical in
+private theorem exists_strictMono_threshold_of_hasNaturalDensity_zero {B : ℕ → Set ℕ}
+    (hB : ∀ k : ℕ, HasNaturalDensity (B k) 0) :
+    ∃ M : ℕ → ℕ, M 0 = 0 ∧ StrictMono M ∧
+      ∀ {k : ℕ}, 0 < k → ∀ N ≥ M k,
+        ((Finset.range N).filter (· ∈ B k)).card / (N : ℝ) < 1 / ((k : ℝ) + 1) := by
+  have hN0 : ∀ k : ℕ, ∃ N₀ : ℕ, ∀ N ≥ N₀,
+      ((Finset.range N).filter (· ∈ B k)).card / (N : ℝ) < 1 / ((k : ℝ) + 1) := fun k ↦
+    (Metric.tendsto_atTop.mp ((hasNaturalDensity_iff (B k) 0).mp (hB k))
+      (1 / ((k : ℝ) + 1)) (by positivity)).imp fun N₀ hN₀ N hN ↦ by
+        have := hN₀ N hN
+        rwa [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at this
+  choose N₀ hN₀ using hN0
+  let M : ℕ → ℕ := Nat.rec 0 fun k mk ↦ max (mk + 1) (N₀ (k + 1))
+  refine ⟨M, rfl, strictMono_nat_of_lt_succ fun k ↦
+    Nat.lt_of_lt_of_le (Nat.lt_succ_self (M k)) (le_max_left _ _), ?_⟩
+  rintro (_ | k) hk N hN
+  · exact absurd hk (lt_irrefl 0)
+  · exact hN₀ (k + 1) N ((le_max_right (M k + 1) (N₀ (k + 1))).trans hN)
+
+private theorem nat_mem_Ico_of_strictMono {M : ℕ → ℕ} (hM0 : M 0 = 0) (hM : StrictMono M)
+    (n : ℕ) : ∃ j : ℕ, n ∈ Set.Ico (M j) (M (j + 1)) := by
+  classical
+  have hex : ∃ k : ℕ, n < M (k + 1) :=
+    ⟨n, lt_of_lt_of_le (Nat.lt_succ_self n) (hM.id_le (n + 1))⟩
+  set j := Nat.find hex
+  refine ⟨j, ?_, Nat.find_spec hex⟩
+  rcases Nat.eq_zero_or_pos j with hj | hj
+  · rw [hj, hM0]; exact Nat.zero_le n
+  · have hmin : M (j.pred + 1) ≤ n := not_lt.mp (Nat.find_min hex (Nat.pred_lt hj.ne'))
+    rwa [← Nat.succ_eq_add_one, Nat.succ_pred_eq_of_pos hj] at hmin
+
+open Classical in
+private theorem hasNaturalDensity_iUnion_block_zero {B : ℕ → Set ℕ} (hBmono : Monotone B)
+    {M : ℕ → ℕ} (hM0 : M 0 = 0) (hMstrict : StrictMono M)
+    (hMN : ∀ {k : ℕ}, 0 < k → ∀ N ≥ M k,
+      ((Finset.range N).filter (· ∈ B k)).card / (N : ℝ) < 1 / ((k : ℝ) + 1)) :
+    HasNaturalDensity (⋃ k : ℕ, B k ∩ Set.Ico (M k) (M (k + 1))) 0 := by
+  let Bad : Set ℕ := ⋃ k : ℕ, B k ∩ Set.Ico (M k) (M (k + 1))
+  rw [hasNaturalDensity_iff, Metric.tendsto_atTop]
+  intro ε hε
+  obtain ⟨K₁, hK₁⟩ := exists_nat_one_div_lt hε
+  let K := max K₁ 1
+  have hKpos : 0 < K := le_max_right K₁ 1
+  have hKε : 1 / ((K : ℝ) + 1) < ε :=
+    (one_div_le_one_div_of_le (by positivity)
+      (by exact_mod_cast Nat.add_le_add_right (le_max_left K₁ 1) 1)).trans_lt hK₁
+  refine ⟨M K, fun N hN ↦ ?_⟩
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)]
+  obtain ⟨k, hklo, hkhi⟩ := nat_mem_Ico_of_strictMono hM0 hMstrict N
+  have hKk : K ≤ k := by
+    by_contra hlt
+    exact absurd hN (not_le.mpr (lt_of_lt_of_le hkhi
+      (hMstrict.monotone (Nat.succ_le_of_lt (not_le.mp hlt)))))
+  have hsub : (Finset.range N).filter (· ∈ Bad) ⊆ (Finset.range N).filter (· ∈ B k) := by
+    intro n hn
+    rw [Finset.mem_filter, Finset.mem_range] at hn ⊢
+    obtain ⟨hnN, hnBad⟩ := hn
+    obtain ⟨j, hnj, hjlo, _⟩ := Set.mem_iUnion.mp hnBad
+    have hjk : j ≤ k :=
+      Nat.lt_succ_iff.mp (hMstrict.lt_iff_lt.mp (lt_of_le_of_lt hjlo (hnN.trans hkhi)))
+    exact ⟨hnN, hBmono hjk hnj⟩
+  have hcard : (((Finset.range N).filter (· ∈ Bad)).card : ℝ) / N ≤
+      ((Finset.range N).filter (· ∈ B k)).card / N :=
+    div_le_div_of_nonneg_right (Nat.cast_le.mpr (Finset.card_le_card hsub)) (Nat.cast_nonneg _)
+  have hkε : (1 : ℝ) / ((k : ℝ) + 1) < ε :=
+    (one_div_le_one_div_of_le (by positivity)
+      (by exact_mod_cast Nat.add_le_add_right hKk 1)).trans_lt hKε
+  exact hcard.trans_lt ((hMN (lt_of_lt_of_le hKpos hKk) N hklo).trans hkε)
+
 /-- **Koopman–von Neumann lemma (forward direction).** For a nonnegative sequence `a : ℕ → ℝ`
 whose Cesàro means tend to `0`, there exists a subset `J ⊆ ℕ` of natural density `1` along which
 `a n → 0`. -/
 theorem exists_hasNaturalDensity_one_tendsto_of_tendsto_cesaro {a : ℕ → ℝ} (ha0 : ∀ n, 0 ≤ a n)
     (h : Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n) atTop (𝓝 0)) :
     ∃ J : Set ℕ, HasNaturalDensity J 1 ∧ Tendsto a (atTop ⊓ 𝓟 J) (𝓝 0) := by
-  classical
   -- Superlevel sets `B k = {n | 1 / (k + 1) ≤ a n}` are monotone in `k` and have density `0`.
   let B : ℕ → Set ℕ := fun k ↦ {n | 1 / ((k : ℝ) + 1) ≤ a n}
   have hBmono : Monotone B := fun j k hjk n hn ↦ by
-    have hk : (0 : ℝ) < (j : ℝ) + 1 := by positivity
-    have hle : (1 : ℝ) / ((k : ℝ) + 1) ≤ 1 / ((j : ℝ) + 1) :=
-      one_div_le_one_div_of_le hk (by exact_mod_cast Nat.add_le_add_right hjk 1)
-    exact hle.trans hn
-  have hBdens : ∀ k : ℕ, HasNaturalDensity (B k) 0 := fun k ↦ by
-    rw [hasNaturalDensity_iff]
-    refine squeeze_zero (fun _ ↦ by positivity) (fun N ↦ ?_)
-      (by simpa only [mul_zero] using h.const_mul ((k : ℝ) + 1))
-    rw [div_eq_inv_mul, mul_left_comm]
-    refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr (Nat.cast_nonneg _))
-    rw [Finset.card_filter, Nat.cast_sum, Finset.mul_sum]
-    refine Finset.sum_le_sum fun n _ ↦ ?_
-    by_cases hn : n ∈ B k
-    · simp only [hn, ↓reduceIte, Nat.cast_one]
-      have hpos : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-      calc
-        (1 : ℝ) = ((k : ℝ) + 1) * (1 / ((k : ℝ) + 1)) := by field_simp [hpos.ne']
-        _ ≤ ((k : ℝ) + 1) * a n := mul_le_mul_of_nonneg_left hn hpos.le
-    · simp only [hn, ↓reduceIte, Nat.cast_zero]
-      exact mul_nonneg (by positivity) (ha0 n)
-  have hN0 : ∀ k : ℕ, ∃ N₀ : ℕ, ∀ N ≥ N₀,
-      ((Finset.range N).filter (· ∈ B k)).card / (N : ℝ) < 1 / ((k : ℝ) + 1) := fun k ↦
-    (Metric.tendsto_atTop.mp (hBdens k) (1 / ((k : ℝ) + 1)) (by positivity)).imp fun N₀ hN₀ N hN ↦
-      by
-        have := hN₀ N hN
-        rwa [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at this
-  choose N₀ hN₀ using hN0
-  -- Choose strictly increasing thresholds `M k` with `M 0 = 0` so that above `M k` the density
-  -- of `B k` is below `1 / (k + 1)`.
-  let M : ℕ → ℕ := Nat.rec 0 fun k mk ↦ max (mk + 1) (N₀ (k + 1))
-  have hM0 : M 0 = 0 := rfl
-  have hMsucc : ∀ k, M k < M (k + 1) := fun k ↦
-    Nat.lt_of_lt_of_le (Nat.lt_succ_self (M k)) (le_max_left _ _)
-  have hMstrict : StrictMono M := strictMono_nat_of_lt_succ hMsucc
-  have hMN : ∀ {k : ℕ}, 0 < k → ∀ N ≥ M k,
-      ((Finset.range N).filter (· ∈ B k)).card / (N : ℝ) < 1 / ((k : ℝ) + 1) := by
-    rintro (_ | k) hk N hN
-    · exact absurd hk (lt_irrefl 0)
-    · exact hN₀ (k + 1) N ((le_max_right (M k + 1) (N₀ (k + 1))).trans hN)
+    have hle : (j : ℝ) + 1 ≤ (k : ℝ) + 1 := by exact_mod_cast Nat.add_le_add_right hjk 1
+    exact (one_div_le_one_div_of_le (by positivity) hle).trans hn
+  obtain ⟨M, hM0, hMstrict, hMN⟩ := exists_strictMono_threshold_of_hasNaturalDensity_zero
+    (hasNaturalDensity_superlevel_zero ha0 h)
   -- Excise `B k` on each block `[M k, M (k + 1))`.
-  let Bad : Set ℕ := ⋃ k : ℕ, (B k ∩ Set.Ico (M k) (M (k + 1)))
+  let Bad : Set ℕ := ⋃ k : ℕ, B k ∩ Set.Ico (M k) (M (k + 1))
   let J : Set ℕ := Badᶜ
-  have hM_cov : ∀ n : ℕ, ∃ j : ℕ, n ∈ Set.Ico (M j) (M (j + 1)) := fun n ↦ by
-    have hex : ∃ k : ℕ, n < M (k + 1) := ⟨n, lt_of_lt_of_le (Nat.lt_succ_self n)
-      (hMstrict.id_le (n + 1))⟩
-    set j := Nat.find hex
-    refine ⟨j, ?_, Nat.find_spec hex⟩
-    rcases Nat.eq_zero_or_pos j with hj | hj
-    · rw [hj, hM0]; exact Nat.zero_le n
-    · have hmin := not_lt.mp (Nat.find_min hex (Nat.pred_lt hj.ne'))
-      change M (j.pred + 1) ≤ n at hmin
-      rwa [Nat.pred_eq_sub_one, Nat.sub_add_cancel hj] at hmin
-  refine ⟨J, hasNaturalDensity_one_of_compl_zero ?_, ?_⟩
-  · -- Show `Bad` has natural density `0`.
-    rw [compl_compl, hasNaturalDensity_iff, Metric.tendsto_atTop]
-    intro ε hε
-    obtain ⟨K₁, hK₁⟩ := exists_nat_one_div_lt hε
-    let K := max K₁ 1
-    have hKpos : 0 < K := le_max_right K₁ 1
-    have hKε : 1 / ((K : ℝ) + 1) < ε :=
-      (one_div_le_one_div_of_le (by positivity)
-        (by exact_mod_cast Nat.add_le_add_right (le_max_left K₁ 1) 1)).trans_lt hK₁
-    refine ⟨M K, fun N hN ↦ ?_⟩
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)]
-    obtain ⟨k, hklo, hkhi⟩ := hM_cov N
-    have hKk : K ≤ k := by
-      by_contra hlt
-      exact absurd hN (not_le.mpr (lt_of_lt_of_le hkhi
-        (hMstrict.monotone (Nat.succ_le_of_lt (not_le.mp hlt)))))
-    have hsub : (Finset.range N).filter (· ∈ Bad) ⊆ (Finset.range N).filter (· ∈ B k) := by
-      intro n hn
-      rw [Finset.mem_filter, Finset.mem_range] at hn ⊢
-      obtain ⟨hnN, hnBad⟩ := hn
-      rw [Set.mem_iUnion] at hnBad
-      obtain ⟨j, hnj, hjlo, _⟩ := hnBad
-      have hjk : j ≤ k := Nat.lt_succ_iff.mp (hMstrict.lt_iff_lt.mp (lt_of_le_of_lt hjlo
-        (hnN.trans hkhi)))
-      exact ⟨hnN, hBmono hjk hnj⟩
-    have hcard : (((Finset.range N).filter (· ∈ Bad)).card : ℝ) / N ≤
-        ((Finset.range N).filter (· ∈ B k)).card / N :=
-      div_le_div_of_nonneg_right (Nat.cast_le.mpr (Finset.card_le_card hsub)) (Nat.cast_nonneg _)
-    have hkε : (1 : ℝ) / ((k : ℝ) + 1) < ε :=
-      (one_div_le_one_div_of_le (by positivity)
-        (by exact_mod_cast Nat.add_le_add_right hKk 1)).trans_lt hKε
-    exact hcard.trans_lt ((hMN (lt_of_lt_of_le hKpos hKk) N hklo).trans hkε)
-  · -- Show `a n → 0` along `atTop ⊓ 𝓟 J`.
-    rw [Metric.tendsto_nhds]
-    intro ε hε
-    rw [Filter.eventually_inf_principal, Filter.eventually_atTop]
-    obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
-    refine ⟨M k, fun n hn hnJ ↦ ?_⟩
-    obtain ⟨j, hjlo, hjhi⟩ := hM_cov n
-    have hkj : k ≤ j := Nat.lt_succ_iff.mp (hMstrict.lt_iff_lt.mp (lt_of_le_of_lt hn hjhi))
-    have hnot : n ∉ B j := fun hnj ↦
-      hnJ (Set.mem_iUnion.mpr ⟨j, hnj, hjlo, hjhi⟩)
-    rw [Set.mem_ofPred_eq, not_le] at hnot
-    have hjε : a n < ε := hnot.trans_le ((one_div_le_one_div_of_le (by positivity)
-      (by exact_mod_cast Nat.add_le_add_right hkj 1)).trans hk.le)
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (ha0 n)]
-    exact hjε
+  have hBad : HasNaturalDensity Bad 0 :=
+    hasNaturalDensity_iUnion_block_zero hBmono hM0 hMstrict hMN
+  have hJ : HasNaturalDensity J 1 := by
+    simpa [J, Set.compl_eq_univ_sdiff] using hBad.sdiff Set.univ_nonempty
+  refine ⟨J, hJ, ?_⟩
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  rw [Filter.eventually_inf_principal, Filter.eventually_atTop]
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
+  refine ⟨M k, fun n hn hnJ ↦ ?_⟩
+  obtain ⟨j, hjlo, hjhi⟩ := nat_mem_Ico_of_strictMono hM0 hMstrict n
+  have hkj : k ≤ j := Nat.lt_succ_iff.mp (hMstrict.lt_iff_lt.mp (lt_of_le_of_lt hn hjhi))
+  have hnot : n ∉ B j := fun hnj ↦ hnJ (Set.mem_iUnion.mpr ⟨j, hnj, hjlo, hjhi⟩)
+  rw [Set.mem_ofPred_eq, not_le] at hnot
+  have hle : (k : ℝ) + 1 ≤ (j : ℝ) + 1 := by exact_mod_cast Nat.add_le_add_right hkj 1
+  have hjε : a n < ε :=
+    hnot.trans_le ((one_div_le_one_div_of_le (by positivity) hle).trans hk.le)
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (ha0 n)]
+  exact hjε
+
+open Classical in
+private theorem cesaro_sum_le_of_eventually_lt {a : ℕ → ℝ} {C ε : ℝ} (hC0 : 0 ≤ C) (hε : 0 ≤ ε)
+    (haC : ∀ n, a n ≤ C) {J : Set ℕ} {M : ℕ} (hM : ∀ n ≥ M, n ∈ J → a n < ε) (N : ℕ) :
+    ∑ n ∈ Finset.range N, a n ≤
+      (N : ℝ) * ε + (M : ℝ) * C + C * ((Finset.range N).filter (· ∈ Jᶜ)).card := by
+  have hpt : ∀ n : ℕ, a n ≤ ε + ((if n < M then C else 0) + (if n ∈ Jᶜ then C else 0)) := by
+    intro n
+    have hJc : 0 ≤ if n ∈ Jᶜ then C else 0 := by split_ifs <;> first | exact hC0 | exact le_rfl
+    by_cases hnM : n < M
+    · simp only [hnM, ↓reduceIte]; linarith [haC n]
+    · by_cases hnJ : n ∈ J
+      · simp only [hnM, ↓reduceIte, Set.mem_compl_iff, hnJ, not_true_eq_false, add_zero]
+        exact (hM n (not_lt.mp hnM) hnJ).le
+      · simp only [hnM, ↓reduceIte, Set.mem_compl_iff, hnJ, not_false_eq_true, zero_add]
+        linarith [haC n]
+  calc
+    ∑ n ∈ Finset.range N, a n
+        ≤ ∑ n ∈ Finset.range N, (ε + ((if n < M then C else 0) + (if n ∈ Jᶜ then C else 0))) :=
+          Finset.sum_le_sum fun n _ ↦ hpt n
+    _ = (N : ℝ) * ε +
+          ((∑ n ∈ Finset.range N, if n < M then C else 0) +
+            ∑ n ∈ Finset.range N, if n ∈ Jᶜ then C else 0) := by
+          simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    _ ≤ (N : ℝ) * ε + ((M : ℝ) * C + C * ((Finset.range N).filter (· ∈ Jᶜ)).card) := by
+          gcongr
+          · rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+            refine mul_le_mul_of_nonneg_right ?_ hC0
+            norm_cast
+            exact (Finset.card_le_card fun n hn ↦
+              Finset.mem_range.mpr (Finset.mem_filter.mp hn).2).trans_eq (Finset.card_range M)
+          · rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
+    _ = (N : ℝ) * ε + (M : ℝ) * C + C * ((Finset.range N).filter (· ∈ Jᶜ)).card := by ring
 
 /-- **Koopman–von Neumann lemma (backward direction).** For a bounded nonnegative sequence `a`,
 if `a n → 0` along a set `J` of natural density `1`, then the Cesàro means of `a` tend to `0`. -/
@@ -421,80 +406,41 @@ theorem tendsto_cesaro_of_exists_hasNaturalDensity_one {a : ℕ → ℝ} {C : �
     (haJ : Tendsto a (atTop ⊓ 𝓟 J) (𝓝 0)) :
     Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n) atTop (𝓝 0) := by
   classical
+  -- Decompose the average into three `< ε / 3` parts: tail on `J`, head `< M`, and `Jᶜ`.
   have hC0 : 0 ≤ C := (ha0 0).trans (haC 0)
-  have hJc : HasNaturalDensity Jᶜ 0 := by simpa using hJ.compl
+  have hJc : HasNaturalDensity Jᶜ 0 := by
+    simpa [Set.compl_eq_univ_sdiff] using hJ.sdiff Set.univ_nonempty
   rw [hasNaturalDensity_iff] at hJc
   rw [Metric.tendsto_atTop]
   intro ε hε
-  obtain ⟨M, hM⟩ : ∃ M : ℕ, ∀ n ≥ M, n ∈ J → dist (a n) 0 < ε / 3 :=
-    Filter.eventually_atTop.mp (Filter.eventually_inf_principal.mp
+  obtain ⟨M, hM⟩ : ∃ M : ℕ, ∀ n ≥ M, n ∈ J → a n < ε / 3 := by
+    obtain ⟨M, hM⟩ := Filter.eventually_atTop.mp (Filter.eventually_inf_principal.mp
       (Metric.tendsto_nhds.mp haJ (ε / 3) (by positivity)))
+    exact ⟨M, fun n hn hnJ ↦ by
+      simpa [Real.dist_eq, sub_zero, abs_of_nonneg (ha0 n)] using hM n hn hnJ⟩
   have hC1 : 0 < C + 1 := by positivity
   obtain ⟨N₁, hN₁⟩ := Metric.tendsto_atTop.mp hJc (ε / (3 * (C + 1))) (by positivity)
   obtain ⟨N₂, hN₂⟩ := Metric.tendsto_atTop.mp
     (tendsto_const_nhds (x := (M : ℝ) * C).div_atTop tendsto_natCast_atTop_atTop) (ε / 3)
     (by positivity)
   refine ⟨max (max N₁ N₂) 1, fun N hN ↦ ?_⟩
-  have hNpos : 0 < N := lt_of_lt_of_le Nat.one_pos (le_of_max_le_right hN)
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr hNpos
+  have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr (lt_of_lt_of_le Nat.one_pos (le_of_max_le_right hN))
   have hN₁' := hN₁ N ((le_max_left N₁ N₂).trans (le_of_max_le_left hN))
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at hN₁'
   have hN₂' := hN₂ N ((le_max_right N₁ N₂).trans (le_of_max_le_left hN))
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at hN₂'
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at hN₁' hN₂'
   have havg_nonneg : 0 ≤ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n :=
     mul_nonneg (inv_nonneg.mpr hN0.le) (Finset.sum_nonneg fun n _ ↦ ha0 n)
   rw [Real.dist_eq, sub_zero, abs_of_nonneg havg_nonneg]
-  have hpt : ∀ n : ℕ, a n ≤ ε / 3 +
-      ((if n < M then C else 0) + (if n ∈ Jᶜ then C else 0)) := fun n ↦ by
-    by_cases hnM : n < M
-    · have := haC n
-      have : 0 ≤ (if n ∈ Jᶜ then C else 0) := by split_ifs <;> linarith
-      simp only [hnM, ↓reduceIte]
-      linarith
-    · by_cases hnJ : n ∈ J
-      · have hdist := hM n (not_lt.mp hnM) hnJ
-        rw [Real.dist_eq, sub_zero, abs_of_nonneg (ha0 n)] at hdist
-        simp [hnM, Set.mem_compl_iff, hnJ, hdist.le]
-      · have := haC n
-        simp [hnM, Set.mem_compl_iff, hnJ]
-        linarith
-  have hsum : ∑ n ∈ Finset.range N, a n ≤
-      (N : ℝ) * (ε / 3) + (M : ℝ) * C + C * ((Finset.range N).filter (· ∈ Jᶜ)).card := by
-    calc
-      ∑ n ∈ Finset.range N, a n
-          ≤ ∑ n ∈ Finset.range N,
-              (ε / 3 + ((if n < M then C else 0) + (if n ∈ Jᶜ then C else 0))) :=
-            Finset.sum_le_sum fun n _ ↦ hpt n
-      _ = (N : ℝ) * (ε / 3) +
-            ((∑ n ∈ Finset.range N, if n < M then C else 0) +
-              ∑ n ∈ Finset.range N, if n ∈ Jᶜ then C else 0) := by
-            simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-      _ ≤ (N : ℝ) * (ε / 3) + ((M : ℝ) * C + C * ((Finset.range N).filter (· ∈ Jᶜ)).card) := by
-            gcongr
-            · rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
-              refine mul_le_mul_of_nonneg_right ?_ hC0
-              norm_cast
-              exact ((Finset.card_le_card fun n hn ↦ by
-                rw [Finset.mem_filter] at hn; exact Finset.mem_range.mpr hn.2).trans_eq
-                  (Finset.card_range M))
-            · rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
-      _ = (N : ℝ) * (ε / 3) + (M : ℝ) * C + C * ((Finset.range N).filter (· ∈ Jᶜ)).card := by ring
   have hdiv : (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n ≤
-      ε / 3 + (M : ℝ) * C / N + C * (((Finset.range N).filter (· ∈ Jᶜ)).card / N) := by
-    calc
-      (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n
-          ≤ (N : ℝ)⁻¹ *
-              ((N : ℝ) * (ε / 3) + (M : ℝ) * C + C * ((Finset.range N).filter (· ∈ Jᶜ)).card) :=
-            mul_le_mul_of_nonneg_left hsum (inv_nonneg.mpr hN0.le)
-      _ = ε / 3 + (M : ℝ) * C / N + C * (((Finset.range N).filter (· ∈ Jᶜ)).card / N) := by
-            field_simp [hN0.ne']
-  have hJc_term : C * (((Finset.range N).filter (· ∈ Jᶜ)).card / N) < ε / 3 := by
-    calc
-      C * (((Finset.range N).filter (· ∈ Jᶜ)).card / N)
-          ≤ (C + 1) * (((Finset.range N).filter (· ∈ Jᶜ)).card / N) :=
-            mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-      _ < (C + 1) * (ε / (3 * (C + 1))) := mul_lt_mul_of_pos_left (by convert hN₁') hC1
-      _ = ε / 3 := by field_simp [hC1.ne']
+      ε / 3 + (M : ℝ) * C / N + C * (((Finset.range N).filter (· ∈ Jᶜ)).card / N) :=
+    (mul_le_mul_of_nonneg_left (cesaro_sum_le_of_eventually_lt hC0 (by positivity) haC hM N)
+      (inv_nonneg.mpr hN0.le)).trans_eq (by field_simp [hN0.ne'])
+  have hJc_term : C * (((Finset.range N).filter (· ∈ Jᶜ)).card / N) < ε / 3 := calc
+    C * (((Finset.range N).filter (· ∈ Jᶜ)).card / N)
+        ≤ (C + 1) * (((Finset.range N).filter (· ∈ Jᶜ)).card / N) :=
+          mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+    _ < (C + 1) * (ε / (3 * (C + 1))) := mul_lt_mul_of_pos_left (by convert hN₁') hC1
+    _ = ε / 3 := by field_simp [hC1.ne']
   linarith
 
 /-- **Koopman–von Neumann lemma.** A bounded nonnegative sequence `a : ℕ → ℝ` satisfies

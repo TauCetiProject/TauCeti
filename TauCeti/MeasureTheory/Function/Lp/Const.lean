@@ -31,6 +31,8 @@ extend continuously to `t = 1`.
 
 * `MeasureTheory.Lp.coeFn_sub_const`: subtracting a constant class `Lp.const p μ c` agrees almost
   everywhere with subtracting `c` pointwise.
+* `MeasureTheory.Lp.compMeasurePreserving_const`: composing a constant class `Lp.const p ν c`
+  with a measure-preserving map yields `Lp.const p μ c`.
 * `TauCeti.eLpNorm_sub_const_eq_enorm`: the deviation from a constant as a distance in `Lᵖ`.
 * `TauCeti.eLpNorm_sub_const_restrict_le_liminf`: Fatou along an exhaustion for the deviation from
   a constant.
@@ -53,6 +55,17 @@ theorem coeFn_sub_const (f : Lp F p μ) (c : F) :
     ⇑(f - Lp.const p μ c) =ᵐ[μ] fun x ↦ f x - c := by
   filter_upwards [Lp.coeFn_sub f (Lp.const p μ c), Lp.coeFn_const p μ c] with x hx hc
   rw [hx, Pi.sub_apply, hc, Function.const_apply]
+
+/-- Composing a constant `Lᵖ` class with a measure-preserving map yields the constant `Lᵖ`
+class. -/
+theorem compMeasurePreserving_const {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    [IsFiniteMeasure ν] {f : α → β} (hf : MeasurePreserving f μ ν) (c : F) :
+    Lp.compMeasurePreserving f hf (Lp.const p ν c) = Lp.const p μ c := by
+  refine Lp.ext ?_
+  filter_upwards [Lp.coeFn_compMeasurePreserving (Lp.const p ν c) hf,
+    hf.quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_const p ν c),
+    Lp.coeFn_const p μ c] with x h₁ h₂ h₃
+  exact h₁.trans (h₂.trans h₃.symm)
 
 end MeasureTheory.Lp
 

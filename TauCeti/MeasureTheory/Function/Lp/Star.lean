@@ -21,8 +21,8 @@ conjugation of classes of functions; these laws are part of the C⋆-algebra str
 Over any `RCLike` field, a class almost everywhere equal to a real-valued function is fixed by
 `star` (`MeasureTheory.Lp.star_eq_self_of_ae_eq_ofReal`), and for `1 ≤ p` pointwise real part and
 scalar inclusion identify `selfAdjoint (Lp 𝕜 p μ)` `ℝ`-linearly and isometrically with `Lp ℝ p μ`
-(`MeasureTheory.Lp.selfAdjointLinearIsometryEquiv`).
-`star` (`MeasureTheory.Lp.star_eq_self_of_ae_eq_ofReal`).
+(`MeasureTheory.Lp.selfAdjointLinearIsometryEquiv`). Precomposition by a measure-preserving
+map commutes with `star` (`MeasureTheory.Lp.star_compMeasurePreserving`).
 
 In addition, over any normed field `𝕜` with a norm-preserving additive star involution and a normed
 `𝕜`-space `E`, pointwise scalar multiplication by `star ∘ f` preserves `MemLp` membership whenever
@@ -67,6 +67,18 @@ theorem star_eq_self_of_ae_eq_ofReal [RCLike 𝕜] {f : Lp 𝕜 p μ} {u : α �
   ext
   filter_upwards [coeFn_star f, hf] with x h₁ h₂
   simp [h₁, h₂]
+
+/-- Pointwise `star` commutes with precomposition by a measure-preserving map on `Lᵖ`. -/
+theorem star_compMeasurePreserving {β : Type*} {mβ : MeasurableSpace β} {ν : Measure β}
+    {f : α → β} (hf : MeasurePreserving f μ ν) (u : Lp R p ν) :
+    star (Lp.compMeasurePreserving f hf u) = Lp.compMeasurePreserving f hf (star u) := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_star (Lp.compMeasurePreserving f hf u),
+    coeFn_compMeasurePreserving u hf,
+    coeFn_compMeasurePreserving (star u) hf,
+    hf.quasiMeasurePreserving.ae_eq_comp (coeFn_star u)] with x h₁ h₂ h₃ h₄
+  simp only [Pi.star_apply, Function.comp_apply] at h₁ h₂ h₃ h₄ ⊢
+  rw [h₁, h₂, h₃, h₄]
 
 end StarGroup
 

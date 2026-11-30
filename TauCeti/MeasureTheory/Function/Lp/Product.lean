@@ -16,9 +16,11 @@ The product `(x, y) ↦ f x * g y` of two square-integrable functions with value
 normed ring is square-integrable for the product measure. Neither measure needs to be s-finite.
 `MeasureTheory.eLpNorm_mul_prod_le` bounds the seminorm for a.e.-strongly-measurable functions,
 and `MeasureTheory.MemLp.mul_prod` gives membership. `MeasureTheory.Lp.prodMul` packages the
-product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws.
-The norm is at most the product of the factor norms. Over a nontrivially normed field,
-`MeasureTheory.Lp.prodMulL` bundles this construction as a bounded bilinear map of norm at most one.
+product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws,
+and commutes with precomposition by measure-preserving maps
+(`MeasureTheory.Lp.prodMul_compMeasurePreserving`). The norm is at most the product of the factor
+norms. Over a nontrivially normed field, `MeasureTheory.Lp.prodMulL` bundles this construction as a
+bounded bilinear map of norm at most one.
 
 For s-finite measures, `MeasureTheory.Lp.integrable_mul_comp_swap` shows that
 `(x, y) ↦ K₁ (x, y) * K₂ (y, x)` is integrable for `K₁ ∈ L²(μ ⊗ ν)` and `K₂ ∈ L²(ν ⊗ μ)`.
@@ -138,6 +140,23 @@ theorem prodMul_zero_right (F : Lp 𝕜 2 μ) :
     (Measure.quasiMeasurePreserving_snd (α := α) (μ := μ)).tendsto_ae.eventually
       (Lp.coeFn_zero 𝕜 2 ν)] with q h hz hg
   simp only [h, hz, hg, Pi.zero_apply, mul_zero]
+
+/-- `prodMul` commutes with precomposition by measure-preserving maps. -/
+theorem prodMul_compMeasurePreserving {α' β' : Type*} [MeasurableSpace α'] [MeasurableSpace β']
+    {μ' : Measure α'} {ν' : Measure β'} [SFinite μ] [SFinite ν]
+    {T : α → α'} {S : β → β'} (hT : MeasurePreserving T μ μ') (hS : MeasurePreserving S ν ν')
+    (f : Lp 𝕜 2 μ') (g : Lp 𝕜 2 ν') :
+    prodMul (compMeasurePreserving T hT f) (compMeasurePreserving S hS g) =
+      compMeasurePreserving (Prod.map T S) (hT.prod hS) (prodMul f g) := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_prodMul (compMeasurePreserving T hT f) (compMeasurePreserving S hS g),
+    Measure.quasiMeasurePreserving_fst.ae_eq_comp (coeFn_compMeasurePreserving f hT),
+    Measure.quasiMeasurePreserving_snd.ae_eq_comp (coeFn_compMeasurePreserving g hS),
+    coeFn_compMeasurePreserving (prodMul f g) (hT.prod hS),
+    (hT.prod hS).quasiMeasurePreserving.ae_eq_comp (coeFn_prodMul f g)]
+    with p h₁ h₂ h₃ h₄ h₅
+  simp only [Function.comp_apply] at h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₂, h₃, h₄, h₅, Prod.map_apply]
 
 end NonUnitalNormedRing
 

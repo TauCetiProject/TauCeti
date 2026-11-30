@@ -24,8 +24,10 @@ The main theorem, `birkhoffAverage_tendsto_metProjection`, says that the Birkhof
 composition operator converge in `L²` to this projection. It specializes Mathlib's von Neumann
 mean ergodic theorem
 `ContinuousLinearMap.tendsto_birkhoffAverage_orthogonalProjection` to the `L²` composition
-isometry. When `T` is ergodic on a probability space, `metProjection_eq_const_integral` identifies
-the projection with the constant class of the integral.
+isometry, whose inner products with Birkhoff averages expand as Cesàro sums of correlations
+(`inner_birkhoffAverage_compMeasurePreserving`). When `T` is ergodic on a probability space,
+`metProjection_eq_const_integral` identifies the projection with the constant class of the
+integral.
 -/
 
 public section
@@ -107,9 +109,9 @@ theorem metProjection_eq_const_integral [NormedSpace ℝ E] [IsProbabilityMeasur
     exact (hTm.quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_const 2 μ v)).trans
       (Lp.coeFn_const 2 μ v).symm
   have horth : ∀ v : E, inner 𝕜 v ((∫ ω, g ω ∂μ) - c) = 0 := fun v ↦ by
-    have h0 := (Submodule.mem_orthogonal _ _).mp
-      (sub_metProjection_mem_orthogonal (𝕜 := 𝕜) T hTm g) _ (hconst_mem v)
-    change inner 𝕜 (Lp.const 2 μ v) (g - p) = 0 at h0
+    have h0 : inner 𝕜 (Lp.const 2 μ v) (g - p) = 0 :=
+      (Submodule.mem_orthogonal _ _).mp
+        (sub_metProjection_mem_orthogonal (𝕜 := 𝕜) T hTm g) _ (hconst_mem v)
     rw [inner_sub_right, hp_const, L2.inner_const_left, L2.inner_const_left,
       integral_congr_ae (Lp.coeFn_const 2 μ c), ← inner_sub_right] at h0
     simpa [Function.const_apply] using h0
@@ -117,6 +119,21 @@ theorem metProjection_eq_const_integral [NormedSpace ℝ E] [IsProbabilityMeasur
     inner_self_eq_zero.mp (horth ((∫ ω, g ω ∂μ) - c))
   rw [sub_eq_zero] at hc_eq
   exact hp_const.trans (congrArg (Lp.const 2 μ) hc_eq.symm)
+
+omit [CompleteSpace E] in
+/-- The inner product with a Birkhoff average of the `L²` composition operator is the Cesàro sum
+of the iterated correlations. -/
+theorem inner_birkhoffAverage_compMeasurePreserving {Φ : Ω → Ω} (hΦ : MeasurePreserving Φ μ μ)
+    (F G : Lp E 2 μ) (N : ℕ) :
+    inner 𝕜 F (birkhoffAverage 𝕜
+        (Lp.compMeasurePreservingₗᵢ 𝕜 Φ hΦ).toContinuousLinearMap id N G) =
+      (N : 𝕜)⁻¹ * ∑ n ∈ Finset.range N,
+        inner 𝕜 F (Lp.compMeasurePreserving (Φ^[n]) (hΦ.iterate n) G) := by
+  simp only [birkhoffAverage, birkhoffSum, id_eq, inner_smul_right, inner_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rw [LinearIsometry.coe_toContinuousLinearMap, Lp.coe_compMeasurePreservingₗᵢ,
+    Lp.compMeasurePreserving_iterate]
 
 /-- The Birkhoff averages of the `L²` composition operator converge to the mean-ergodic
 projection onto its fixed space. -/
