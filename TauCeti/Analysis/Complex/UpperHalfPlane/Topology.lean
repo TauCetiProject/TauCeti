@@ -91,6 +91,15 @@ public section
 
 open Bornology Complex Filter Metric Set Topology UpperHalfPlane
 
+/-- Restrict a continuous function on the upper half-plane to a horizontal line of positive
+height. -/
+theorem ContinuousOn.comp_ofReal_add_mul_I_upperHalfPlane {Y : Type*} [TopologicalSpace Y]
+    {F : ℂ → Y} (hF : ContinuousOn F upperHalfPlaneSet) {y : ℝ} (hy : 0 < y) :
+    Continuous (fun x : ℝ ↦ F (x + y * Complex.I)) :=
+  hF.comp_continuous (continuous_ofReal.add continuous_const) fun x ↦ by
+    simpa only [upperHalfPlaneSet, mem_ofPred_eq, add_im, ofReal_im, mul_I_im, ofReal_re,
+      zero_add] using hy
+
 namespace Real
 
 /-- Every real point is in the closure of the open upper half-plane, so limits along the

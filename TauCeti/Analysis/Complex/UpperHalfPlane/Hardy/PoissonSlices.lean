@@ -77,12 +77,7 @@ theorem MemUpperHalfPlaneHardy.antitoneOn_eLpNorm_slice
   · exact le_rfl
   let u : ℝ := t - s
   have hu : 0 < u := sub_pos.mpr hst
-  have hslice : Continuous (fun x : ℝ ↦ F (x + s * I)) := by
-    apply hF.differentiableOn.continuousOn.comp_continuous (by fun_prop)
-    intro x
-    -- Every point of the line at height `s` lies in the upper half-plane.
-    change 0 < ((x : ℂ) + s * I).im
-    simpa only [add_im, ofReal_im, mul_I_im, ofReal_re, zero_add] using (mem_Ioi.mp hs)
+  have hslice := hF.continuous_slice (mem_Ioi.mp hs)
   have heq : (fun x : ℝ ↦ F (x + t * I)) = fun x : ℝ ↦
       upperHalfPlanePoissonIntegralFun (fun u : ℝ ↦ F (u + s * I)) (x + u * I) := by
     funext x
