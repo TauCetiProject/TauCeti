@@ -168,8 +168,10 @@ private theorem finitePresentationEvalModuleCompForgetIso_hom_app_smul
       Functor.whiskerLeft_app, Functor.associator_inv_app, Functor.isoWhiskerRight_hom,
       Functor.whiskerRight_app, ObjectProperty.ιOfLECompιIso_hom_app, evaluation_obj_map,
       NatTrans.id_app, Category.id_comp]
-    -- `((ModCat.ofFinitelyPresented _).obj F).obj` is definitionally `F.obj`, and Mathlib has
-    -- no `@[simp]` object lemma for `ObjectProperty.ιOfLE`.
+    -- `((ModCat.ofFinitelyPresented _).obj F).obj` appears only in the implicit codomain type
+    -- of `.hom.app ((ModCat.ofFinitelyPresented _).obj F)`, so `ObjectProperty.ιOfLE_obj_obj`
+    -- cannot rewrite it in the term and `Category.comp_id` inside `simp only` does not unfold
+    -- `@[implicit_reducible]` `ObjectProperty.ιOfLE`.
     exact Category.comp_id _
   have hmor :
       ((finiteProjectiveModules R).regularMulRightEndRingEquiv
@@ -257,7 +259,10 @@ private noncomputable def finitePresentationEquivalenceModCompEvalModuleIso :
   NatIso.ofComponents
     (fun M ↦ ModuleCat.isoMk ((finitePresentationEquivalenceModCompEvalForgetIso R).app M)
       fun r ↦ AddCommGrpCat.ext fun x ↦ by
-        have hsmul (A : ModuleCat.{u} R) (y : A) : (A.smul r).asHom y = r • y := rfl
+        have hsmul (A : ModuleCat.{u} R) (y : A) : (A.smul r).asHom y = r • y :=
+          -- Mathlib's `ModuleCat.smul` is defined via `AddCommGrpCat.ofHom (fun m ↦ r • m)` with
+          -- no `@[simp]` or apply lemma for `(A.smul r).asHom y`.
+          rfl
         rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hsmul, hsmul,
           Iso.app_hom, finitePresentationEquivalenceModCompEvalForgetIso_hom_app_apply,
           finitePresentationEquivalenceModCompEvalForgetIso_hom_app_apply,
@@ -314,7 +319,12 @@ private theorem finitePresentationEvaluationFunctorCompForgetIso_hom_app
     (x : ((finitePresentationEvaluationFunctor R).obj F).obj) :
     (finitePresentationEvaluationFunctorCompForgetIso R).hom.app F x =
       (finitePresentationEvalModuleCompForgetIso R).hom.app F
-        (((finitePresentationEvaluationFunctorCompιIso R).hom.app F).hom x) :=
+        (((finitePresentationEvaluationFunctorCompιIso R).hom.app F).hom x) := by
+  simp only [finitePresentationEvaluationFunctorCompForgetIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, ConcreteCategory.comp_apply,
+    ModuleCat.forget₂_map, AddCommGrpCat.hom_ofHom]
+  -- `AddCommGrpCat.ofHom f.hom` uses the `AddMonoidHom` coercion of a `LinearMap`, whose
+  -- underlying function is `f.hom` definitionally.
   rfl
 
 /-- Under `TauCeti.finitePresentationEvaluationFunctorCompForgetIso`, scalar multiplication by
@@ -397,6 +407,37 @@ noncomputable def finitePresentationEvaluationFunctorIso :
     finitePresentationEvaluationFunctor R ≅ (finitePresentationEquivalenceMod R).inverse :=
   CategoryTheory.Iso.isoInverseComp
     (finitePresentationEquivalenceModCompEvaluationFunctorIso R) ≪≫ Functor.rightUnitor _
+
+/-- The component of `TauCeti.finitePresentationEvaluationFunctorIso R` at `F` is given by the
+counit of `TauCeti.finitePresentationEquivalenceMod R` and
+`TauCeti.finitePresentationEquivalenceModCompEvaluationFunctorIso R`. -/
+@[simp]
+theorem finitePresentationEvaluationFunctorIso_hom_app
+    (F : (isFinitelyPresentedFunctor (finiteProjectiveModules R).FullSubcategory).FullSubcategory) :
+    (finitePresentationEvaluationFunctorIso R).hom.app F =
+      (finitePresentationEvaluationFunctor R).map
+          ((finitePresentationEquivalenceMod R).counitInv.app F) ≫
+        (finitePresentationEquivalenceModCompEvaluationFunctorIso R).hom.app
+          ((finitePresentationEquivalenceMod R).inverse.obj F) := by
+  simp only [finitePresentationEvaluationFunctorIso, Iso.trans_hom, NatTrans.comp_app,
+    Iso.isoInverseComp_hom_app, Functor.rightUnitor_hom_app]
+  -- The codomain of `finitePresentationEquivalenceModCompEvaluationFunctorIso.hom.app` is
+  -- `(𝟭 _).obj _`, which is definitionally equal to `_` (`Functor.id_obj`).
+  exact Category.comp_id _
+
+/-- The inverse component of `TauCeti.finitePresentationEvaluationFunctorIso R` at `F` is given by
+`TauCeti.finitePresentationEquivalenceModCompEvaluationFunctorIso R` and the counit of
+`TauCeti.finitePresentationEquivalenceMod R`. -/
+@[simp]
+theorem finitePresentationEvaluationFunctorIso_inv_app
+    (F : (isFinitelyPresentedFunctor (finiteProjectiveModules R).FullSubcategory).FullSubcategory) :
+    (finitePresentationEvaluationFunctorIso R).inv.app F =
+      (finitePresentationEquivalenceModCompEvaluationFunctorIso R).inv.app
+          ((finitePresentationEquivalenceMod R).inverse.obj F) ≫
+        (finitePresentationEvaluationFunctor R).map
+          ((finitePresentationEquivalenceMod R).counit.app F) := by
+  simp only [finitePresentationEvaluationFunctorIso, Iso.trans_inv, NatTrans.comp_app,
+    Functor.rightUnitor_inv_app, Iso.isoInverseComp_inv_app, Category.id_comp]
 
 /-- `TauCeti.finitePresentationEvaluationFunctor R` is an equivalence of categories. -/
 noncomputable instance : (finitePresentationEvaluationFunctor R).IsEquivalence :=

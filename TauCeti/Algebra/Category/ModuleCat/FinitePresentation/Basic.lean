@@ -193,4 +193,22 @@ noncomputable def finitePresentationModulesRegularLinearEquiv :
     (finitePresentationModulesRegular R).obj ≃ₗ[R] R :=
   (eqToIso (finitePresentationModulesRegular_obj R)).toLinearEquiv
 
+/-- `TauCeti.finitePresentationModulesRegularLinearEquiv` acts by the `eqToHom` transport of
+`TauCeti.finitePresentationModulesRegular_obj`. -/
+@[simp]
+theorem finitePresentationModulesRegularLinearEquiv_apply
+    (y : (finitePresentationModulesRegular R).obj) :
+    finitePresentationModulesRegularLinearEquiv R y =
+      (eqToHom (finitePresentationModulesRegular_obj R)) y :=
+  (rfl)
+
+/-- The inverse of `TauCeti.finitePresentationModulesRegularLinearEquiv` acts by the `eqToHom`
+transport of `TauCeti.finitePresentationModulesRegular_obj`. -/
+@[simp]
+theorem finitePresentationModulesRegularLinearEquiv_symm_apply (y : R) :
+    (finitePresentationModulesRegularLinearEquiv R).symm y =
+      (eqToHom (finitePresentationModulesRegular_obj R).symm) y := by
+  rw [LinearEquiv.symm_apply_eq, finitePresentationModulesRegularLinearEquiv_apply,
+    ← ConcreteCategory.comp_apply, eqToHom_trans, eqToHom_refl, ConcreteCategory.id_apply]
+
 end TauCeti

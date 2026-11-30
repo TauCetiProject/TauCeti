@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Abelian.Projective.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FinitePresentation.Basic
 public import TauCeti.CategoryTheory.Preadditive.Projectivization.Progenerator
 
+import TauCeti.CategoryTheory.Idempotents.Basic
+
 /-!
 # The progenerator equivalence for abelian categories
 
@@ -95,15 +97,7 @@ theorem finitePresentationModules_le_essImage [HasCokernels C]
     (P : C) [∀ {X Y : C} (f : X ⟶ Y),
       PreservesColimit (parallelPair f 0) (preadditiveCoyonedaObj P)] :
     finitePresentationModules (End P)ᵐᵒᵖ ≤ (preadditiveCoyonedaObj P).essImage := by
-  have : IsIdempotentComplete C := ⟨fun {X} p hp ↦ by
-    have hpi : p ≫ cokernel.π (𝟙 X - p) = cokernel.π (𝟙 X - p) := by
-      have hcond : cokernel.π (𝟙 X - p) - p ≫ cokernel.π (𝟙 X - p) = 0 := by
-        simpa only [Preadditive.sub_comp, Category.id_comp] using cokernel.condition (𝟙 X - p)
-      exact (sub_eq_zero.mp hcond).symm
-    refine ⟨cokernel (𝟙 X - p), cokernel.desc (𝟙 X - p) p (by simp [hp]),
-      cokernel.π (𝟙 X - p), (cancel_epi (cokernel.π (𝟙 X - p))).mp ?_, cokernel.π_desc _ _ _⟩
-    rw [← Category.assoc, cokernel.π_desc, Category.comp_id]
-    exact hpi⟩
+  have := Idempotents.isIdempotentComplete_of_hasCokernels C
   intro M hM
   rw [← presented_finiteProjectiveModules (End P)ᵐᵒᵖ] at hM
   obtain @⟨A₀, A₁, α, c, hc, hA₀, hA₁⟩ := hM

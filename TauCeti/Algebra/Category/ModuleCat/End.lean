@@ -181,5 +181,20 @@ theorem regularMulRightEndRingEquiv_apply_asHom {R₀ : S.FullSubcategory} (eR :
   exact congrArg Quiver.Hom.op (ObjectProperty.hom_ext _
     (h1.trans (h2.trans (ModuleCat.hom_ext (h3.trans h4)))))
 
+/-- The inverse of `CategoryTheory.ObjectProperty.regularMulRightEndRingEquiv` evaluates `f` at
+the image of `1 : R` and transports back along `eR`. -/
+@[simp]
+theorem regularMulRightEndRingEquiv_symm_apply {R₀ : S.FullSubcategory} (eR : R₀.obj ≃ₗ[R] R)
+    (f : End (op R₀)) :
+    (S.regularMulRightEndRingEquiv eR).symm f = eR (f.asHom.unop.hom (eR.symm 1)) := by
+  have h : (S.regularMulRightEndRingEquiv eR ((S.regularMulRightEndRingEquiv eR).symm f)).asHom =
+      f.asHom :=
+    congrArg End.asHom ((S.regularMulRightEndRingEquiv eR).apply_symm_apply f)
+  rw [regularMulRightEndRingEquiv_apply_asHom] at h
+  have h' := congrArg (fun k : (op R₀ ⟶ op R₀) ↦ k.unop.hom (eR.symm 1)) h
+  simpa only [Quiver.Hom.unop_op, ObjectProperty.homMk_hom, ModuleCat.hom_ofHom,
+    LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.mulRight_apply,
+    LinearEquiv.apply_symm_apply, one_mul, LinearEquiv.symm_apply_eq] using h'
+
 end CategoryTheory.ObjectProperty
 

@@ -65,7 +65,11 @@ noncomputable def additiveFunctorEvaluationFunctorCompForgetIso {D : Type u} [Ca
     additiveFunctorEvaluationFunctor.{w} φ ⋙ forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w} ≅
       AdditiveFunctor.forget D AddCommGrpCat.{w} ⋙ (evaluation D AddCommGrpCat.{w}).obj X :=
   NatIso.ofComponents (fun _ ↦ AddEquiv.toAddCommGrpIso (AddEquiv.refl _))
-    fun _ ↦ AddCommGrpCat.ext fun _ ↦ rfl
+    fun _ ↦ AddCommGrpCat.ext fun _ ↦
+      -- `ModuleCat.mkOfSMul` reduces definitionally to the carrier `F.obj.obj X`, and Mathlib
+      -- provides no lemma collapsing `forget₂` and `AddEquiv.toAddCommGrpIso (AddEquiv.refl _)`
+      -- across `ModuleCat.mkOfSMul`.
+      rfl
 
 noncomputable instance {D : Type u} [Category.{v} D] [Preadditive D] {X : D} {R : Type u'}
     [Ring R] (φ : R →+* End X) : (additiveFunctorEvaluationFunctor.{w} φ).Additive :=
@@ -74,6 +78,16 @@ noncomputable instance {D : Type u} [Category.{v} D] [Preadditive D] {X : D} {R 
     Functor.additive_of_iso (additiveFunctorEvaluationFunctorCompForgetIso.{w} φ).symm
   Functor.additive_of_comp_faithful
     (additiveFunctorEvaluationFunctor.{w} φ) (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w})
+
+private theorem additiveFunctorEvaluationFunctorCompForgetIso_hom_app_apply
+    {D : Type u} [Category.{v} D] [Preadditive D] {X : D} {R : Type u'} [Ring R] (φ : R →+* End X)
+    (F : D ⥤+ AddCommGrpCat.{w})
+    (x : (additiveFunctorEvaluationFunctor.{w} φ).obj F) :
+    dsimp% (additiveFunctorEvaluationFunctorCompForgetIso.{w} φ).hom.app F x = x := by
+  simp only [additiveFunctorEvaluationFunctorCompForgetIso, NatIso.ofComponents_hom_app]
+  -- `AddEquiv.toAddCommGrpIso (AddEquiv.refl _)` takes `AddCommGrpCat.of`, which matches the
+  -- underlying `AddCommGrpCat` of `ModuleCat.mkOfSMul _` only definitionally.
+  rfl
 
 /-- Under `TauCeti.additiveFunctorEvaluationFunctorCompForgetIso`, scalar multiplication by `r : R`
 acts as `F.obj.map (φ r).asHom`. -/
@@ -84,10 +98,13 @@ theorem additiveFunctorEvaluationFunctorCompForgetIso_hom_app_smul {D : Type u} 
     (x : (additiveFunctorEvaluationFunctor.{w} φ).obj F) :
     dsimp% (additiveFunctorEvaluationFunctorCompForgetIso.{w} φ).hom.app F (r • x) =
       (F.obj.map (φ r).asHom).hom
-        ((additiveFunctorEvaluationFunctorCompForgetIso.{w} φ).hom.app F x) :=
-  (ModuleCat.mkOfSMul'_smul ((F.obj.mapEndRingHom X).comp φ) r x).trans <| by
-    simp only [RingHom.comp_apply, Functor.mapEndRingHom_apply_asHom]
-    rfl
+        ((additiveFunctorEvaluationFunctorCompForgetIso.{w} φ).hom.app F x) := by
+  rw [additiveFunctorEvaluationFunctorCompForgetIso_hom_app_apply,
+    additiveFunctorEvaluationFunctorCompForgetIso_hom_app_apply]
+  refine (ModuleCat.mkOfSMul'_smul ((F.obj.mapEndRingHom X).comp φ) r x).trans ?_
+  simp only [RingHom.comp_apply, Functor.mapEndRingHom_apply_asHom]
+  -- `ConcreteCategory.hom` on `AddCommGrpCat` reduces definitionally to `AddCommGrpCat.Hom.hom`.
+  rfl
 
 /-- Under `TauCeti.additiveFunctorEvaluationFunctorCompForgetIso`, a natural transformation
 `θ : F ⟶ G` acts by its component `(θ.hom.app X).hom`. -/
