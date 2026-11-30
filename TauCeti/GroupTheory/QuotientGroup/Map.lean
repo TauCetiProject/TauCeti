@@ -46,6 +46,8 @@ rewritable.
 * `MonoidHom.quotientMap_mk`: evaluates `MonoidHom.quotientMap` on `QuotientGroup.mk g`.
 * `MonoidHom.quotientMap_id`, `MonoidHom.quotientMap_comp`, and
   `MonoidHom.quotientMap_comp_apply`: identity and composition laws for `MonoidHom.quotientMap`.
+* `MonoidHom.quotientMap_eq_quotientGroup_map`: identification with Mathlib's `QuotientGroup.map`
+  when both subgroups are normal.
 
 ## Usage
 
@@ -187,5 +189,12 @@ theorem quotientMap_comp_apply {G H K : Type*} [Group G] [Group H] [Group K]
     g.quotientMap hg (f.quotientMap hf x) =
       (g.comp f).quotientMap (hf.trans (Subgroup.comap_mono hg)) x :=
   congrFun (quotientMap_comp g f hg hf) x
+
+/-- When both subgroups are normal, `MonoidHom.quotientMap` agrees with the underlying function of
+Mathlib's `QuotientGroup.map`. -/
+theorem quotientMap_eq_quotientGroup_map {G H : Type*} [Group G] [Group H] (f : G →* H)
+    {I : Subgroup G} {J : Subgroup H} [I.Normal] [J.Normal] (hf : I ≤ J.comap f) :
+    f.quotientMap hf = ⇑(_root_.QuotientGroup.map I J f hf) :=
+  funext <| Quotient.ind fun g => by rw [quotientMap_mk, _root_.QuotientGroup.map_mk]
 
 end MonoidHom

@@ -91,10 +91,10 @@ theorem injective_of_iInf_pow_eq_bot_of_surjective_mapCotangent [IsNoetherianRin
     Function.Injective f := by
   have hfI' : I ≤ I.comap (f : A →+* A) := fun x hx => hfI hx
   have hquot' : Function.Surjective (Ideal.quotientMap I (f : A →+* A) hfI') := by
-    intro q
-    obtain ⟨x, hx⟩ := hquot q
-    exact ⟨Ideal.Quotient.mk I x, by
-      simpa only [Ideal.quotientMap_mk, AlgHom.coe_toRingHom, Function.comp_apply] using hx⟩
+    rw [← Function.Surjective.of_comp_iff (Ideal.quotientMap I (f : A →+* A) hfI')
+      Ideal.Quotient.mk_surjective, ← RingHom.coe_comp, Ideal.quotientMap_comp_mk hfI',
+      RingHom.coe_comp, AlgHom.coe_toRingHom]
+    exact hquot
   refine (f : A →+* A).injective_of_iInf_pow_eq_bot_of_surjective_quotient_of_surjective_cotangent
     I hsep hfI' hquot' fun y hy => ?_
   obtain ⟨c, hc⟩ := hcot (I.toCotangent ⟨y, hy⟩)

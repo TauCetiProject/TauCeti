@@ -68,18 +68,17 @@ private lemma pointsDiagram_map_apply
     {ι : Type r} [Category* ι]
     (D : ι ⥤ FiniteTypeCommHopfAlgCat.{u, v} F) {i j : ιᵒᵖ} (f : i ⟶ j)
     (g : WithConv (D.obj i.unop →ₐ[F] K)) :
+    -- `show` ascribes the evaluated functor-diagram image to `WithConv (D.obj j.unop →ₐ[F] K)` so
+    -- that `=` matches the codomain of `BialgHom.mapDomain` without unfolding `pointsFunctor`
+    -- globally.
     (show WithConv (D.obj j.unop →ₐ[F] K) from
       (D.op ⋙ FiniteTypeCommHopfAlgCat.pointsFunctor (R := F) ⋙
         (evaluation (CommAlgCat.{w} F) GrpCat.{max v w}).obj (CommAlgCat.of F K) ⋙
         forget GrpCat).map f g) =
       BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom (D.map f.unop)) g := by
-  apply WithConv.ext
-  apply AlgHom.ext
-  intro h
-  refine (FiniteTypeCommHopfAlgCat.pointsFunctor_map_app_apply_apply (D.map f.unop).op
-    (CommAlgCat.of F K) g h).trans ?_
-  symm
-  rw [BialgHom.mapDomain_apply, AlgHom.comp_apply, BialgHom.coe_toAlgHom, Quiver.Hom.unop_op]
+  rw [Functor.comp_map, Functor.comp_map, Functor.comp_map, evaluation_obj_map]
+  exact FiniteTypeCommHopfAlgCat.pointsFunctor_map_app_apply (R := F) (D.map f.unop).op
+    (CommAlgCat.of F K) g
 
 end
 
@@ -100,22 +99,28 @@ private noncomputable def langFiberSubfunctor
   obj i := {g : WithConv (D.obj i.unop →ₐ[F] K) |
     g⁻¹ * FiniteField.frobeniusPoints F n g = a i.unop}
   map {i j} f g hg := by
-    let φ := FiniteTypeCommHopfAlgCat.toBialgHom (D.map f.unop)
+    -- Identify the evaluated points-diagram elements at `i` and `j` with
+    -- `WithConv (D.obj _ →ₐ[F] K)` so `mapDomain`, `frobeniusPoints`, `Set.mem_ofPred_eq`, and
+    -- `pointsDiagram_map_apply` apply at implicit transparency.
     let g' : WithConv (D.obj i.unop →ₐ[F] K) := g
     have hg' : g'⁻¹ * FiniteField.frobeniusPoints F n g' = a i.unop := hg
+    let φ := FiniteTypeCommHopfAlgCat.toBialgHom (D.map f.unop)
     have hcomm : FiniteField.frobeniusPoints F n (BialgHom.mapDomain φ g') =
         BialgHom.mapDomain φ (FiniteField.frobeniusPoints F n g') :=
       (DFunLike.congr_fun (FiniteField.mapDomain_comp_frobeniusPoints φ n) g').symm
     have hmem : (BialgHom.mapDomain φ g')⁻¹ *
         FiniteField.frobeniusPoints F n (BialgHom.mapDomain φ g') = a j.unop := by
-      rw [hcomm, ← map_inv, ← map_mul, hg']
-      exact ha f.unop
-    have hmap := pointsDiagram_map_apply D f g'
-    dsimp only at hmap
-    rw [Set.mem_preimage]
-    exact Eq.mpr (congrArg (fun x : WithConv (D.obj j.unop →ₐ[F] K) =>
-      x ∈ {g : WithConv (D.obj j.unop →ₐ[F] K) |
-        g⁻¹ * FiniteField.frobeniusPoints F n g = a j.unop}) hmap) hmem
+      rw [hcomm, ← map_inv, ← map_mul]
+      exact (congrArg (BialgHom.mapDomain φ) hg').trans (ha f.unop)
+    let fg : WithConv (D.obj j.unop →ₐ[F] K) :=
+      (D.op ⋙ FiniteTypeCommHopfAlgCat.pointsFunctor (R := F) ⋙
+        (evaluation (CommAlgCat.{w} F) GrpCat.{max v w}).obj (CommAlgCat.of F K) ⋙
+        forget GrpCat).map f g
+    change fg ∈ {g : WithConv (D.obj j.unop →ₐ[F] K) |
+      g⁻¹ * FiniteField.frobeniusPoints F n g = a j.unop}
+    have hmap : fg = BialgHom.mapDomain φ g' := pointsDiagram_map_apply D f g'
+    rw [Set.mem_ofPred_eq, hmap]
+    exact hmem
 
 /-- The cofiltered diagram of Lang fibers `{g_i | g_i⁻¹ * F^n(g_i) = a_i}` associated to a
 compatible family `a` on a diagram `D` of finite-type commutative Hopf algebras. -/
@@ -137,8 +142,9 @@ private lemma langFiberFunctor_map_val
     {i j : ι} (u : i ⟶ j)
     (g : (langFiberFunctor D n a ha).obj (Opposite.op j)) :
     ((langFiberFunctor D n a ha).map u.op g).val =
-      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom (D.map u)) g.val :=
-  pointsDiagram_map_apply D u.op g.val
+      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom (D.map u)) g.val := by
+  rw [Subfunctor.toFunctor_map]
+  exact pointsDiagram_map_apply D u.op g.val
 
 variable [IsAlgClosed K]
 

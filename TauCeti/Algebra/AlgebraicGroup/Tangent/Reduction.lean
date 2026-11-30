@@ -11,10 +11,14 @@ public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 /-!
 # Differentials on reduced Hopf-algebra quotients
 
-Because the quotient morphism `H →ₐc[R] H ⧸ (TauCeti.HopfIdeal.reduction R H).toIdeal` is
-surjective, precomposition on counit-valued derivations along it is injective. Consequently,
-every bialgebra morphism whose differential at the identity vanishes induces a reduced morphism
-whose differential at the identity also vanishes.
+Over a reduced commutative ring `R`, for commutative Hopf algebras `H` and `H'` whose reduced
+quotients have reduced tensor squares `(H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H)` and
+`(H' ⧸ nilradical H') ⊗[R] (H' ⧸ nilradical H')`, the quotient morphism
+`H →ₐc[R] H ⧸ (TauCeti.HopfIdeal.reduction R H).toIdeal` is surjective, so precomposition on
+counit-valued derivations along it is injective. Consequently, under the reduction hypotheses of
+`TauCeti.HopfIdeal.reductionBialgHom`, any bialgebra morphism `φ : H →ₐc[R] H'` whose differential
+at the identity vanishes induces a reduced morphism whose differential at the identity also
+vanishes.
 
 ## Main results
 
@@ -30,8 +34,11 @@ namespace TauCeti
 
 universe u v w
 
-/-- A bialgebra morphism with zero differential at the identity induces a reduced morphism with
-zero differential at the identity. -/
+/-- Under the reduction hypotheses of `TauCeti.HopfIdeal.reductionBialgHom` (a reduced base `R`,
+commutative Hopf algebras `H` and `H'`, and reduced tensor squares
+`(H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H)` and `(H' ⧸ nilradical H') ⊗[R] (H' ⧸ nilradical H')`),
+a bialgebra morphism `φ : H →ₐc[R] H'` with zero differential at the identity induces a reduced
+morphism with zero differential at the identity. -/
 theorem derivationComp_reductionBialgHom_eq_zero
     {R : Type u} [CommRing R] [IsReduced R]
     {H : Type v} [CommRing H] [_root_.HopfAlgebra R H]

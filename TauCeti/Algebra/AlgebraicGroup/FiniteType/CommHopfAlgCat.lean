@@ -221,6 +221,15 @@ lemma pointsFunctor_map {H K : (FiniteTypeCommHopfAlgCat.{u, v} R)ᵒᵖ} (φ : 
     (pointsFunctor (R := R)).map φ = CommHopfAlgCat.Hom.mapPointsFunctor φ.unop.hom :=
   rfl
 
+/-- On points, `pointsFunctor.map φ` evaluated at `A` acts as `BialgHom.mapDomain` along
+`toBialgHom φ.unop`. -/
+lemma pointsFunctor_map_app_apply {H K : (FiniteTypeCommHopfAlgCat.{u, v} R)ᵒᵖ}
+    (φ : H ⟶ K) (A : CommAlgCat.{w} R)
+    (f : HopfAlgebra.points (R := R) (H := H.unop) A) :
+    ((pointsFunctor (R := R)).map φ).app A f =
+      BialgHom.mapDomain (A := A) (toBialgHom φ.unop) f :=
+  rfl
+
 /-- Pointwise form of the morphism part of `pointsFunctor`: the image of a point `f` under `φ`
 sends `h` to the value of `f` at the image of `h` under `φ`. -/
 -- The point is ascribed to its algebra-map type by `show … from`, so that the application to `h`

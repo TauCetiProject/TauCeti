@@ -66,12 +66,11 @@ theorem derivationComp_geometricFrobeniusBialgHom_eq_zero
   induction x using TensorProduct.inductionOn with
   | add y z hy hz => rw [map_add, map_add, hy, hz, add_zero]
   | tmul s h =>
-    have htmul :
-        (geometricFrobeniusBialgHom F K H : K ⊗[F] H →ₐ[K] K ⊗[F] H) (s ⊗ₜ[F] h) =
-          s • (((1 : K) ⊗ₜ[F] h) ^ Fintype.card F) := by
-      rw [BialgHom.coe_toAlgHom, geometricFrobeniusBialgHom_tmul, Algebra.TensorProduct.tmul_pow,
-        one_pow, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-    rw [htmul, Derivation.map_smul, d.map_pow_eq_zero_of_natCast_eq_zero hcardK, smul_zero]
+    have hpow : (1 : K) ⊗ₜ[F] (h ^ Fintype.card F) = ((1 : K) ⊗ₜ[F] h) ^ Fintype.card F := by
+      rw [Algebra.TensorProduct.tmul_pow, one_pow]
+    rw [BialgHom.coe_toAlgHom, geometricFrobeniusBialgHom_tmul,
+      TensorProduct.tmul_eq_smul_one_tmul, hpow, Derivation.map_smul,
+      d.map_pow_eq_zero_of_natCast_eq_zero hcardK, smul_zero]
 
 /-- Every positive power of the geometric Frobenius `id ⊗ Frob` on a base change `K ⊗[F] H`
 has zero differential. -/

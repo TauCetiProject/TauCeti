@@ -18,11 +18,10 @@ import TauCeti.GroupTheory.FixedSubgroup.Lang
 
 This file records two concrete illustrations of Lang's theorem:
 
-* **The general linear group**
-  (`TauCeti.Lang.surjective_inv_mul_generalLinearGroup_map_frobeniusAlgHom`):
-  for any finite field `F`, algebraically closed extension `K / F`, and `n : ℕ`, the Lang map
-  `g ↦ g⁻¹ * Frob(g)` induced by the entrywise `|F|`-power Frobenius is surjective on
-  `GL_n(K)`.
+* **The general linear group**:
+  as a consistency check (`example`) of `TauCeti.Lang.surjective_inv_mul_frobeniusPoints`, for
+  any finite field `F`, algebraically closed extension `K / F`, and `n : ℕ`, the Lang map
+  `g ↦ g⁻¹ * Frob(g)` induced by the entrywise `|F|`-power Frobenius is surjective on `GL_n(K)`.
 * **Failure without connectedness**
   (`TauCeti.Lang.inv_mul_frobeniusPoints_rootsOfUnityGroup_two_eq_one_of_odd_card`,
   `TauCeti.Lang.not_surjective_inv_mul_frobeniusPoints_rootsOfUnityGroup_two_of_odd_card`):
@@ -44,11 +43,8 @@ universe u w
 
 namespace TauCeti.Lang
 
-/-- **Lang's theorem for `GL_n`**: for a finite field `F`, an algebraically closed extension
-`K / F`, and any `n : ℕ`, the Lang map `g ↦ g⁻¹ * Frob(g)` of the entrywise `|F|`-power
-Frobenius is surjective on `GL_n(K)`. -/
-theorem surjective_inv_mul_generalLinearGroup_map_frobeniusAlgHom
-    {F : Type u} [Field F] [Fintype F]
+-- Consistency check specializing `surjective_inv_mul_frobeniusPoints` to `GL_n(K)`.
+example {F : Type u} [Field F] [Fintype F]
     {K : Type w} [Field K] [Algebra F K] [IsAlgClosed K] (n : ℕ) :
     Function.Surjective fun g : Matrix.GeneralLinearGroup (Fin n) K =>
       g⁻¹ * Matrix.GeneralLinearGroup.map

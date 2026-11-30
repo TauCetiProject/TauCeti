@@ -6,16 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 
 /-!
 # Points of the reduction of a commutative Hopf algebra
 
 Every algebra-valued point of a commutative Hopf algebra `H` valued in a reduced algebra `A`
-kills all nilpotent elements, and hence factors uniquely through the reduced quotient
-`H ⧸ (TauCeti.HopfIdeal.reduction R H).toIdeal`. This identification is a group isomorphism on
-convolution groups (`TauCeti.HopfIdeal.reductionPointsMulEquiv`) and is natural with respect to
-the induced map on reduced quotients (`TauCeti.HopfIdeal.reductionBialgHom`).
+kills all nilpotent elements, and hence factors uniquely as an algebra homomorphism through the
+nilradical quotient `H ⧸ nilradical H`. Over a reduced commutative ring `R`, when the tensor square
+`(H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H)` is also reduced, `TauCeti.HopfIdeal.reduction R H`
+packages the nilradical as a Hopf ideal and equips `H ⧸ (TauCeti.HopfIdeal.reduction R H).toIdeal`
+with its quotient Hopf algebra structure; the factorization then becomes a group isomorphism on
+convolution groups (`TauCeti.HopfIdeal.reductionPointsMulEquiv`), natural with respect to
+`TauCeti.HopfIdeal.reductionBialgHom`.
 
 ## Main declarations
 
@@ -24,7 +28,7 @@ the induced map on reduced quotients (`TauCeti.HopfIdeal.reductionBialgHom`).
 * `TauCeti.HopfIdeal.reductionPointsMulEquiv_apply`: evaluation as `BialgHom.mapDomain` along the
   quotient morphism.
 * `TauCeti.HopfIdeal.reductionPointsMulEquiv_symm_apply`: inverse evaluation via
-  `Ideal.Quotient.liftₐ`.
+  `TauCeti.HopfIdeal.liftQuotientPoint`.
 * `TauCeti.HopfIdeal.reductionPointsMulEquiv_mapDomain_reductionBialgHom`: naturality with respect
   to `TauCeti.HopfIdeal.reductionBialgHom`.
 -/
@@ -43,19 +47,20 @@ variable (H : Type v) [CommRing H] [_root_.HopfAlgebra R H]
 variable [IsReduced ((H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H))]
 variable (A : Type w) [CommSemiring A] [IsReduced A] [Algebra R A]
 
-/-- Every point of `H` valued in a reduced `R`-algebra factors uniquely through the reduced
-quotient `H ⧸ (HopfIdeal.reduction R H).toIdeal`. -/
+/-- Over a reduced base `R`, assuming `(H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H)` is reduced so
+that `H ⧸ (HopfIdeal.reduction R H).toIdeal` carries its quotient Hopf algebra structure, every
+point of `H` valued in a reduced `R`-algebra factors uniquely through
+`H ⧸ (HopfIdeal.reduction R H).toIdeal` as an isomorphism of convolution groups. -/
 noncomputable def reductionPointsMulEquiv :
     WithConv ((H ⧸ (reduction R H).toIdeal) →ₐ[R] A) ≃* WithConv (H →ₐ[R] A) :=
   let I := reduction R H
   let q := Bialgebra.Quotient.mkBialgHom I.toIdeal
   MulEquiv.ofBijective (BialgHom.mapDomain (A := A) q)
     ⟨BialgHom.mapDomain_injective_of_surjective q (Bialgebra.Quotient.mkBialgHom_surjective _),
-      fun a => by
-        refine ⟨toConv (Ideal.Quotient.liftₐ I.toIdeal a.ofConv fun _ hx =>
-          map_eq_zero_of_mem_reduction a.ofConv.toRingHom hx), ?_⟩
-        rw [BialgHom.mapDomain_apply, ofConv_toConv, Bialgebra.Quotient.mkBialgHom_toAlgHom,
-          Ideal.Quotient.liftₐ_comp, toConv_ofConv]⟩
+      fun a =>
+        ⟨liftQuotientPoint I a fun _ hx =>
+          map_eq_zero_of_mem_reduction a.ofConv.toRingHom (mem_toIdeal.mpr hx),
+          mapDomain_mkBialgHom_liftQuotientPoint I a _⟩⟩
 
 /-- `reductionPointsMulEquiv` acts by precomposition with the quotient bialgebra morphism. -/
 @[simp]
@@ -70,12 +75,11 @@ reduced quotient `H ⧸ (HopfIdeal.reduction R H).toIdeal`. -/
 @[simp]
 theorem reductionPointsMulEquiv_symm_apply (a : WithConv (H →ₐ[R] A)) :
     (reductionPointsMulEquiv R H A).symm a =
-      toConv (Ideal.Quotient.liftₐ (reduction R H).toIdeal a.ofConv fun _ hx =>
-        map_eq_zero_of_mem_reduction a.ofConv.toRingHom hx) := by
+      liftQuotientPoint (reduction R H) a fun _ hx =>
+        map_eq_zero_of_mem_reduction a.ofConv.toRingHom (mem_toIdeal.mpr hx) := by
   apply (reductionPointsMulEquiv R H A).injective
-  rw [MulEquiv.apply_symm_apply, reductionPointsMulEquiv_apply, BialgHom.mapDomain_apply,
-    ofConv_toConv, Bialgebra.Quotient.mkBialgHom_toAlgHom, Ideal.Quotient.liftₐ_comp,
-    toConv_ofConv]
+  rw [MulEquiv.apply_symm_apply, reductionPointsMulEquiv_apply]
+  exact (mapDomain_mkBialgHom_liftQuotientPoint (reduction R H) a _).symm
 
 variable {R H A}
 

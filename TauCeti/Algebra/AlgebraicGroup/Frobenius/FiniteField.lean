@@ -425,21 +425,6 @@ theorem baseChangePointsMulEquiv_symm_comp_mapDomain_geometricFrobeniusBialgHom 
   exact (BialgHom.baseChangePointsMulEquiv_symm_mapDomain (frobeniusBialgHom K H) f).trans
     (DFunLike.congr_fun mapDomain_frobeniusBialgHom _)
 
-private theorem mapDomain_pow {k H R : Type*} [CommSemiring k] [CommSemiring H]
-    [_root_.Bialgebra k H] [CommSemiring R] [Algebra k R] (φ : H →ₐc[k] H) (n : ℕ) :
-    ⇑(BialgHom.mapDomain (A := R) (φ ^ n)) = (⇑(BialgHom.mapDomain (A := R) φ))^[n] := by
-  induction n with
-  | zero =>
-    funext f
-    simp [BialgHom.End_toOne_one]
-  | succ n ih =>
-    funext f
-    rw [pow_succ', BialgHom.End_toMul_mul, BialgHom.mapDomain_comp, MonoidHom.comp_apply, ih,
-      Function.iterate_succ_apply]
-
-/-- **Base change identifies powers of the geometric Frobenius with `frobeniusPoints`.** Under
-`G(R) ≃ Hom_K(H, R)`, the map on points induced by `(geometricFrobeniusBialgHom K k H) ^ n` is
-`frobeniusPoints K n`. -/
 theorem baseChangePointsMulEquiv_symm_comp_mapDomain_geometricFrobeniusBialgHom_pow (n : ℕ) :
     ((AlgHom.baseChangePointsMulEquiv (k := K) (K := k) (A := H) (R := R)).symm :
         WithConv (k ⊗[K] H →ₐ[k] R) →* WithConv (H →ₐ[K] R)).comp
@@ -456,7 +441,7 @@ theorem baseChangePointsMulEquiv_symm_comp_mapDomain_geometricFrobeniusBialgHom_
       (baseChangePointsMulEquiv_symm_comp_mapDomain_geometricFrobeniusBialgHom
         (K := K) (k := k) (H := H) (R := R)) f
   ext f : 1
-  simpa only [MonoidHom.comp_apply, mapDomain_pow, iterate_frobeniusPoints_one] using
+  simpa only [MonoidHom.comp_apply, BialgHom.mapDomain_pow, iterate_frobeniusPoints_one] using
     hsemi.iterate_right n f
 
 end Geometric

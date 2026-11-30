@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Coset.Basic
+public import Mathlib.Logic.Embedding.Set
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.GroupTheory.QuotientGroup.Map
 import TauCeti.GroupTheory.FixedSubgroup.Lang
@@ -15,7 +17,7 @@ import TauCeti.GroupTheory.FixedSubgroup.Lang
 Let `F : G →* G` be an endomorphism of a group `G` and `J ≤ G` an `F`-invariant subgroup
 (`J ≤ J.comap F`), not necessarily normal. Then `F` induces a map `F.quotientMap hJF` on the
 left-coset space `G ⧸ J`, and a coset `gJ` is fixed by `F.quotientMap hJF` if and only if the
-Lang defect `g⁻¹ * F g` lies in `J` (`MonoidHom.quotientMap_mk_eq_self_iff`).
+Lang defect `g⁻¹ * F g` lies in `J` (`MonoidHom.isFixedPt_quotientMap_mk_iff`).
 
 The canonical map `G^F ⧸ J^F ↪ (G ⧸ J)^F` is injective
 (`MonoidHom.fixedSubgroupQuotientEmbedding`), and surjectivity of the Lang map `z ↦ z⁻¹ * F z`
@@ -31,8 +33,8 @@ on `J` upgrades it to a bijection `G^F ⧸ J^F ≃ (G ⧸ J)^F`
 
 ## Main statements
 
-* `MonoidHom.quotientMap_mk_eq_self_iff` and `MonoidHom.isFixedPt_quotientMap_mk_iff`: a
-  left coset `gJ` is fixed by `F.quotientMap hJF` if and only if `g⁻¹ * F g ∈ J`.
+* `MonoidHom.isFixedPt_quotientMap_mk_iff`: a left coset `gJ` is fixed by `F.quotientMap hJF`
+  if and only if `g⁻¹ * F g ∈ J`.
 * `MonoidHom.coe_fixedSubgroupQuotientEmbedding_mk`,
   `MonoidHom.fixedSubgroupQuotientEmbedding_surjective`, and
   `MonoidHom.coe_fixedSubgroupQuotientEquiv_mk`: evaluation and surjectivity of the fixed-coset
@@ -45,36 +47,31 @@ namespace MonoidHom
 
 variable {G : Type*} [Group G]
 
-/-- A left coset `gJ` is fixed by the induced endomorphism `F.quotientMap hJF` on `G ⧸ J` if and
-only if the Lang defect `g⁻¹ * F g` lies in `J`. -/
-theorem quotientMap_mk_eq_self_iff (F : G →* G) {J : Subgroup G} (hJF : J ≤ J.comap F) (g : G) :
-    F.quotientMap hJF (QuotientGroup.mk g) = QuotientGroup.mk g ↔ g⁻¹ * F g ∈ J := by
-  rw [quotientMap_mk, eq_comm, QuotientGroup.eq]
-
 /-- A left coset `gJ` is a fixed point of `F.quotientMap hJF` if and only if `g⁻¹ * F g ∈ J`. -/
 @[simp]
 theorem isFixedPt_quotientMap_mk_iff (F : G →* G) {J : Subgroup G} (hJF : J ≤ J.comap F)
     (g : G) :
-    Function.IsFixedPt (F.quotientMap hJF) (QuotientGroup.mk g) ↔ g⁻¹ * F g ∈ J :=
-  F.quotientMap_mk_eq_self_iff hJF g
+    Function.IsFixedPt (F.quotientMap hJF) (QuotientGroup.mk g) ↔ g⁻¹ * F g ∈ J := by
+  rw [Function.IsFixedPt, quotientMap_mk, eq_comm, QuotientGroup.eq]
 
 /-- The canonical injection `G^F ⧸ J^F ↪ (G ⧸ J)^F` sending the coset of a fixed element `g ∈ G^F`
 modulo `J.subgroupOf G^F` to the `F`-fixed coset `gJ ∈ (G ⧸ J)^F`. -/
 def fixedSubgroupQuotientEmbedding (F : G →* G) {J : Subgroup G} (hJF : J ≤ J.comap F) :
     ↥(TauCeti.fixedSubgroup F) ⧸ J.subgroupOf (TauCeti.fixedSubgroup F) ↪
-      Function.fixedPoints (F.quotientMap hJF) where
-  toFun := Quotient.lift
-    (fun g : TauCeti.fixedSubgroup F =>
-      ⟨QuotientGroup.mk (g : G), by
-        rw [Function.mem_fixedPoints_iff, quotientMap_mk, TauCeti.mem_fixedSubgroup.mp g.property]⟩)
-    (fun a b hab => Subtype.ext <| by
-      have hab' : (a : G)⁻¹ * (b : G) ∈ J :=
-        Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp hab)
-      exact Quotient.sound (QuotientGroup.leftRel_apply.mpr hab'))
-  inj' := Quotient.ind₂' fun a b h => by
-    have h' : QuotientGroup.mk (a : G) = QuotientGroup.mk (b : G) := congrArg Subtype.val h
-    rw [QuotientGroup.eq] at h'
-    exact Quotient.sound (QuotientGroup.leftRel_apply.mpr (Subgroup.mem_subgroupOf.mpr h'))
+      Function.fixedPoints (F.quotientMap hJF) :=
+  let topQuotEquiv : ↥(⊤ : Subgroup G) ⧸ J.subgroupOf ⊤ ≃ G ⧸ J :=
+    Quotient.congr Subgroup.topEquiv.toEquiv fun a b => by
+      dsimp
+      rw [← Quotient.eq'', ← Quotient.eq'', QuotientGroup.eq, QuotientGroup.eq]
+      rfl
+  let emb : ↥(TauCeti.fixedSubgroup F) ⧸ J.subgroupOf (TauCeti.fixedSubgroup F) ↪ G ⧸ J :=
+    (Subgroup.quotientSubgroupOfEmbeddingOfLE J (le_top : TauCeti.fixedSubgroup F ≤ ⊤)).trans
+      topQuotEquiv.toEmbedding
+  emb.codRestrict (Function.fixedPoints (F.quotientMap hJF)) <|
+    Quotient.ind fun g => by
+      rw [Function.mem_fixedPoints_iff]
+      change F.quotientMap hJF (QuotientGroup.mk (g : G)) = QuotientGroup.mk (g : G)
+      rw [quotientMap_mk, TauCeti.mem_fixedSubgroup.mp g.property]
 
 /-- `fixedSubgroupQuotientEmbedding` sends the coset of `g ∈ G^F` to the coset `gJ`. -/
 @[simp]
