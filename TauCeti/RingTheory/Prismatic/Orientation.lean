@@ -128,8 +128,9 @@ theorem crystalline_gen (h : P.IsCrystalline) : (crystalline h).gen = p :=
 
 /-- The generator `p` of a crystalline prism has `δ p = 1 - p ^ (p - 1)`. -/
 theorem delta_crystalline_gen (h : P.IsCrystalline) :
-    delta p (crystalline h).gen = 1 - (p : B) ^ (p - 1) :=
-  delta_natCast_self
+    delta p (crystalline h).gen = 1 - (p : B) ^ (p - 1) := by
+  rw [crystalline_gen]
+  exact delta_natCast_self
 
 end Orientation
 
