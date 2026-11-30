@@ -292,16 +292,49 @@ theorem fourComponentSphereFundamentalCoeffEquiv_symm_apply_coe (hC₀ : p lowCi
 
 end Coefficients
 
+/-- `C₀` lies in the band `-1` of the index filtration of the four-component model, of the
+components of rank `0`. -/
+theorem natCast_fourComponentSphere_rank_lowCircle_mem_Ioc :
+    ((fourComponentSphere R).rank lowCircle : ℝ) ∈ Ioc ((-1 : ℤ) : ℝ) ((-1 + 1 : ℤ) : ℝ) :=
+  (natCast_mem_Ioc_intCast_iff _ _).2 (by simp)
+
+/-- `N` lies in the band `-1` of the index filtration of the four-component model, of the
+components of rank `0`. -/
+theorem natCast_fourComponentSphere_rank_northPole_mem_Ioc :
+    ((fourComponentSphere R).rank northPole : ℝ) ∈ Ioc ((-1 : ℤ) : ℝ) ((-1 + 1 : ℤ) : ℝ) :=
+  (natCast_mem_Ioc_intCast_iff _ _).2 (by simp)
+
+/-- `S`, of rank `2`, does not lie in the band `-1` of the index filtration of the four-component
+model. -/
+theorem natCast_fourComponentSphere_rank_southPole_notMem_Ioc :
+    ((fourComponentSphere R).rank southPole : ℝ) ∉ Ioc ((-1 : ℤ) : ℝ) ((-1 + 1 : ℤ) : ℝ) :=
+  (natCast_mem_Ioc_intCast_iff _ _).not.2 (by simp)
+
+/-- `C₃`, of rank `1`, does not lie in the band `-1` of the index filtration of the four-component
+model. -/
+theorem natCast_fourComponentSphere_rank_highCircle_notMem_Ioc :
+    ((fourComponentSphere R).rank highCircle : ℝ) ∉ Ioc ((-1 : ℤ) : ℝ) ((-1 + 1 : ℤ) : ℝ) :=
+  (natCast_mem_Ioc_intCast_iff _ _).not.2 (by simp)
+
+/-- If no other component of the four-component model has the rank `λ_C` of `C`, then `C` is the
+only component in the band `λ_C - 1` of its index filtration. -/
+theorem natCast_fourComponentSphere_rank_mem_Ioc_iff {C : FourComponentSphereComponent}
+    (hC : ∀ D, FourComponentSphereComponent.rank D = FourComponentSphereComponent.rank C → D = C)
+    {q : ℤ} (hq : q = FourComponentSphereComponent.rank C - 1) (D : FourComponentSphereComponent) :
+    ((fourComponentSphere R).rank D : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ) ↔ D = C := by
+  rw [natCast_mem_Ioc_intCast_iff, hq, sub_add_cancel, fourComponentSphere_rank, Nat.cast_inj]
+  exact ⟨hC D, by rintro rfl; rfl⟩
+
 variable (R) in
 /-- **The first page of the index spectral sequence at `(1, -1)`**, `E¹_(0,0) = R²`: the
 coefficients of the point classes of `C₀` and `N`, the two components of rank `0`. -/
 noncomputable def fourComponentSphereIndexPointEquiv :
     ((fourComponentSphereIndexSpectralSequence R).page 2).X (1, -1) ≃ₗ[R] R × R :=
   (fourComponentSphereIndexFirstPageXIsoX R (1, -1) 0 (by norm_num)).toLinearEquiv ≪≫ₗ
-    fourComponentSpherePointCoeffEquiv R _ _ ((natCast_mem_Ioc_intCast_iff _ _).2 (by simp))
-      ((natCast_mem_Ioc_intCast_iff _ _).2 (by simp))
-      ((natCast_mem_Ioc_intCast_iff _ _).not.2 (by simp))
-      ((natCast_mem_Ioc_intCast_iff _ _).not.2 (by simp))
+    fourComponentSpherePointCoeffEquiv R _ _ natCast_fourComponentSphere_rank_lowCircle_mem_Ioc
+      natCast_fourComponentSphere_rank_northPole_mem_Ioc
+      natCast_fourComponentSphere_rank_southPole_notMem_Ioc
+      natCast_fourComponentSphere_rank_highCircle_notMem_Ioc
 
 /-- The identification of the first page at `(1, -1)` with `R²` takes the coefficients of the
 point classes of `C₀` and `N` of the corresponding chain. -/
@@ -319,10 +352,11 @@ the class of the chain `a` times the point class of `C₀` plus `b` times `N`. -
 theorem fourComponentSphereIndexPointEquiv_symm_apply (r : R × R) :
     (fourComponentSphereIndexPointEquiv R).symm r =
       (fourComponentSphereIndexFirstPageXIsoX R (1, -1) 0 (by norm_num)).inv.hom
-        ((fourComponentSpherePointCoeffEquiv R _ _ ((natCast_mem_Ioc_intCast_iff _ _).2 (by simp))
-          ((natCast_mem_Ioc_intCast_iff _ _).2 (by simp))
-          ((natCast_mem_Ioc_intCast_iff _ _).not.2 (by simp))
-          ((natCast_mem_Ioc_intCast_iff _ _).not.2 (by simp))).symm r) :=
+        ((fourComponentSpherePointCoeffEquiv R _ _
+          natCast_fourComponentSphere_rank_lowCircle_mem_Ioc
+          natCast_fourComponentSphere_rank_northPole_mem_Ioc
+          natCast_fourComponentSphere_rank_southPole_notMem_Ioc
+          natCast_fourComponentSphere_rank_highCircle_notMem_Ioc).symm r) :=
   (rfl)
 
 variable (R) in
@@ -331,9 +365,10 @@ of the fundamental class `[C₀]`. -/
 noncomputable def fourComponentSphereIndexFundamentalEquiv :
     ((fourComponentSphereIndexSpectralSequence R).page 2).X (0, -1) ≃ₗ[R] R :=
   (fourComponentSphereIndexFirstPageXIsoX R (0, -1) 1 (by norm_num)).toLinearEquiv ≪≫ₗ
-    fourComponentSphereFundamentalCoeffEquiv R _ _ ((natCast_mem_Ioc_intCast_iff _ _).2 (by simp))
-      ((natCast_mem_Ioc_intCast_iff _ _).not.2 (by simp))
-      ((natCast_mem_Ioc_intCast_iff _ _).not.2 (by simp))
+    fourComponentSphereFundamentalCoeffEquiv R _ _
+      natCast_fourComponentSphere_rank_lowCircle_mem_Ioc
+      natCast_fourComponentSphere_rank_southPole_notMem_Ioc
+      natCast_fourComponentSphere_rank_highCircle_notMem_Ioc
 
 /-- The identification of the first page at `(0, -1)` with `R` takes the coefficient of `[C₀]` of
 the corresponding chain. -/
@@ -350,9 +385,9 @@ theorem fourComponentSphereIndexFundamentalEquiv_symm_apply (r : R) :
     (fourComponentSphereIndexFundamentalEquiv R).symm r =
       (fourComponentSphereIndexFirstPageXIsoX R (0, -1) 1 (by norm_num)).inv.hom
         ((fourComponentSphereFundamentalCoeffEquiv R _ _
-          ((natCast_mem_Ioc_intCast_iff _ _).2 (by simp))
-          ((natCast_mem_Ioc_intCast_iff _ _).not.2 (by simp))
-          ((natCast_mem_Ioc_intCast_iff _ _).not.2 (by simp))).symm r) :=
+          natCast_fourComponentSphere_rank_lowCircle_mem_Ioc
+          natCast_fourComponentSphere_rank_southPole_notMem_Ioc
+          natCast_fourComponentSphere_rank_highCircle_notMem_Ioc).symm r) :=
   (rfl)
 
 variable (R) in
@@ -370,10 +405,8 @@ noncomputable def fourComponentSphereIndexFirstPageEquiv (C : FourComponentSpher
     ((fourComponentSphereIndexSpectralSequence R).page 2).X pq ≃ₗ[R] R :=
   (fourComponentSphereIndexFirstPageXIsoX R pq n (by rw [hpq]; ring)).toLinearEquiv ≪≫ₗ
     (fourComponentSphere R).restrictTotalDegreeCoordinateEquiv _ _
-      (fun D ↦ by
-        rw [natCast_mem_Ioc_intCast_iff, fourComponentSphere_rank, hpq, sub_add_cancel,
-          Nat.cast_inj]
-        exact ⟨hC D, fun h ↦ h ▸ rfl⟩) i (by simpa using hn)
+      (natCast_fourComponentSphere_rank_mem_Ioc_iff hC (congrArg Prod.snd hpq)) i
+      (by simpa using hn)
 
 /-- The identification of the first page at a coordinate of a component alone in its rank with `R`
 takes the coefficient of that coordinate of the corresponding chain. -/
@@ -402,11 +435,28 @@ theorem fourComponentSphereIndexFirstPageEquiv_symm_apply (C : FourComponentSphe
     (fourComponentSphereIndexFirstPageEquiv R C hC i pq n hn hpq).symm a =
       (fourComponentSphereIndexFirstPageXIsoX R pq n (by rw [hpq]; ring)).inv.hom
         (((fourComponentSphere R).restrictTotalDegreeCoordinateEquiv _ _
-          (fun D ↦ by
-            rw [natCast_mem_Ioc_intCast_iff, fourComponentSphere_rank, hpq, sub_add_cancel,
-              Nat.cast_inj]
-            exact ⟨hC D, fun h ↦ h ▸ rfl⟩) i (by simpa using hn)).symm a) :=
+          (natCast_fourComponentSphere_rank_mem_Ioc_iff hC (congrArg Prod.snd hpq)) i
+          (by simpa using hn)).symm a) :=
   (rfl)
+
+/-- **The first differential of the index spectral sequence of the four-component model.** Under
+the identifications of the first page with the chains of the bands
+(`TauCeti.BottChainData.fourComponentSphereIndexFirstPageXIsoX`), the differential from `pq` to
+`pq'` sends the class of a chain `x` of the upper band to the part on the lower band of its Bott
+differential. -/
+theorem fourComponentSphereIndexFirstPageXIsoX_hom_page_two_d (pq pq' : ℤ × ℤ) (n n' : ℤ)
+    (x : ((fourComponentSphereIndexSpectralSequence R).page 2).X pq)
+    (hp : pq'.1 = pq.1 + 2 := by norm_num) (hq : pq.2 = pq'.2 + 1 := by norm_num)
+    (hn : pq.1 + pq.2 = -n := by norm_num) (hn' : pq'.1 + pq'.2 = -n' := by norm_num) :
+    ((fourComponentSphereIndexFirstPageXIsoX R pq' n' hn').hom.hom
+        (((fourComponentSphereIndexSpectralSequence R).page 2).d pq pq' x)).val =
+      restrictProj R (fun C ↦ ((fourComponentSphere R).rank C : ℝ) ∈
+          Ioc (pq'.2 : ℝ) ((pq'.2 + 1 : ℤ) : ℝ))
+        ((fourComponentSphere R).differential
+          ((fourComponentSphereIndexFirstPageXIsoX R pq n hn).hom.hom x).val) :=
+  (fourComponentSphere R).spectralSequenceFirstPageXIsoX_hom_page_two_d _ _ _ _
+    Int.cast_mono fourComponentSphere_boundary hp hq hn hn'
+    (fun _ _ ↦ natCast_rank_eq_of_mem_Ioc _ _) (fun _ _ ↦ natCast_rank_eq_of_mem_Ioc _ _) x
 
 /-- **The first differential of the index spectral sequence from `C₃` to the components of rank
 `0`**, `E¹_(1,0) → E¹_(0,0)`, is `c ↦ (-c, c)` in the bases given by the point classes of `C₃`, and
@@ -419,13 +469,8 @@ theorem fourComponentSphereIndexPointEquiv_page_two_d
           (-1, 0) 1 (by simp) (by simp) x,
         fourComponentSphereIndexFirstPageEquiv R highCircle (fun _ ↦ eq_highCircle_of_rank_eq) 0
           (-1, 0) 1 (by simp) (by simp) x) := by
-  have h := (fourComponentSphere R).spectralSequenceFirstPageXIsoX_hom_page_two_d _ _ _ _
-    Int.cast_mono fourComponentSphere_boundary (pq := (-1, 0)) (pq' := (1, -1)) (n := 1) (n' := 0)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (fun _ _ ↦ natCast_rank_eq_of_mem_Ioc _ _) (fun _ _ ↦ natCast_rank_eq_of_mem_Ioc _ _) x
-  rw [fourComponentSphereIndexPointEquiv_apply, fourComponentSphereIndexFirstPageEquiv_apply]
-  simp only [fourComponentSphereIndexFirstPageXIsoX] at h ⊢
-  rw [h]
+  rw [fourComponentSphereIndexPointEquiv_apply, fourComponentSphereIndexFirstPageEquiv_apply,
+    fourComponentSphereIndexFirstPageXIsoX_hom_page_two_d (-1, 0) (1, -1) 1 0]
   simp [restrictProj_apply]
 
 /-- **The first differential of the index spectral sequence from `[C₃]` to `[C₀]`**,
@@ -437,17 +482,12 @@ theorem fourComponentSphereIndexFundamentalEquiv_page_two_d
         (((fourComponentSphereIndexSpectralSequence R).page 2).d (-2, 0) (0, -1) x) =
       -fourComponentSphereIndexFirstPageEquiv R highCircle (fun _ ↦ eq_highCircle_of_rank_eq) 1
         (-2, 0) 2 (by simp) (by simp) x := by
-  have h := (fourComponentSphere R).spectralSequenceFirstPageXIsoX_hom_page_two_d _ _ _ _
-    Int.cast_mono fourComponentSphere_boundary (pq := (-2, 0)) (pq' := (0, -1)) (n := 2) (n' := 1)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (fun _ _ ↦ natCast_rank_eq_of_mem_Ioc _ _) (fun _ _ ↦ natCast_rank_eq_of_mem_Ioc _ _) x
   -- the chain of `x` on the band of `C₃` vanishes on `S`
   have hS := (fourComponentSphere R).apply_eq_zero_of_mem_restrict_totalDegree _ _
     ((fourComponentSphereIndexFirstPageXIsoX R (-2, 0) 2 (by norm_num)).hom.hom x).property
     (C := southPole) ((natCast_mem_Ioc_intCast_iff _ _).not.2 (by simp))
-  rw [fourComponentSphereIndexFundamentalEquiv_apply, fourComponentSphereIndexFirstPageEquiv_apply]
-  simp only [fourComponentSphereIndexFirstPageXIsoX] at h hS ⊢
-  rw [h]
+  rw [fourComponentSphereIndexFundamentalEquiv_apply, fourComponentSphereIndexFirstPageEquiv_apply,
+    fourComponentSphereIndexFirstPageXIsoX_hom_page_two_d (-2, 0) (0, -1) 2 1]
   simp [restrictProj_apply, hS]
 
 /-- **The first differential of the index spectral sequence out of `S` vanishes**: `S` has rank
@@ -458,14 +498,8 @@ theorem fourComponentSphereIndexSpectralSequence_page_two_d_neg_three_one_eq_zer
   ext x
   refine (fourComponentSphereIndexFirstPageEquiv R highCircle (fun _ ↦ eq_highCircle_of_rank_eq) 0
     (-1, 0) 1 (by simp) (by simp)).injective ?_
-  have h := (fourComponentSphere R).spectralSequenceFirstPageXIsoX_hom_page_two_d _ _ _ _
-    Int.cast_mono fourComponentSphere_boundary (pq := (-3, 1)) (pq' := (-1, 0)) (n := 2) (n' := 1)
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (fun _ _ ↦ natCast_rank_eq_of_mem_Ioc _ _) (fun _ _ ↦ natCast_rank_eq_of_mem_Ioc _ _) x
   rw [fourComponentSphereIndexFirstPageEquiv_apply, ModuleCat.hom_zero, LinearMap.zero_apply,
-    map_zero]
-  simp only [fourComponentSphereIndexFirstPageXIsoX] at h ⊢
-  rw [h]
+    map_zero, fourComponentSphereIndexFirstPageXIsoX_hom_page_two_d (-3, 1) (-1, 0) 2 1]
   simp [restrictProj_apply]
 
 /-- The first differential of the index spectral sequence out of the point classes of `C₀` and `N`
