@@ -101,7 +101,10 @@ private theorem exists_complexification_of_local {E : Type*} [NormedAddCommGroup
       (ball (fun i ↦ ((x : ι → ℝ) i : ℂ)) (r x) ∩ ball (fun i ↦ ((y : ι → ℝ) i : ℂ)) (r y)) :=
     eqOn_inter_ball_of_forall_real (hF x) (hF y) fun v hv ↦ by rw [hFg x v hv.1, hFg y v hv.2]
   set W := ⋃ x : U, ball (fun i ↦ ((x : ι → ℝ) i : ℂ)) (r x)
-  have hWstar (z : ι → ℂ) : star z ∈ W ↔ z ∈ W := Complex.pi_star_mem_iUnion_ball_iff
+  -- the polydiscs are centred at real points, which conjugation fixes
+  have hstar (a : ι → ℝ) : star (fun i ↦ (a i : ℂ)) = fun i ↦ (a i : ℂ) := by ext i; simp
+  have hWstar (z : ι → ℂ) : star z ∈ W ↔ z ∈ W :=
+    Complex.pi_star_mem_iUnion_ball_iff.trans (by simp only [W, hstar])
   -- the glued extension, using any polydisc containing the point
   let G : (ι → ℂ) → E := fun z ↦ if h : z ∈ W then F (mem_iUnion.1 h).choose z else 0
   have hG (x : U) {z : ι → ℂ} (hz : z ∈ ball (fun i ↦ ((x : ι → ℝ) i : ℂ)) (r x)) :
@@ -118,7 +121,9 @@ private theorem exists_complexification_of_local {E : Type*} [NormedAddCommGroup
   · rw [hG ⟨x, hx⟩ (mem_ball_self (hr _)), hFg ⟨x, hx⟩ x (mem_ball_self (hr _))]
   · by_cases hz : z ∈ W
     · obtain ⟨x, hx⟩ := mem_iUnion.1 hz
-      rw [hG x (Complex.pi_star_mem_ball_iff.2 hx), hG x hx, hFs]
+      have hx' : star z ∈ ball (fun i ↦ ((x : ι → ℝ) i : ℂ)) (r x) := by
+        rwa [Complex.pi_star_mem_ball_iff, hstar]
+      rw [hG x hx', hG x hx, hFs]
     · have hz' : star z ∉ W := fun h ↦ hz ((hWstar z).1 h)
       simp only [G, hz, hz', ↓reduceDIte, star_zero]
 
@@ -170,9 +175,11 @@ theorem exists_eqOn_of_forall_real {E : Type*} [NormedAddCommGroup E] [NormedSpa
     exact ⟨min ε δ, lt_min hε hδ, (ball_subset_ball (min_le_left _ _)).trans hεW,
       (ball_subset_ball (min_le_right _ _)).trans hδU⟩
   choose s hs hsW hsU using hball
+  -- the polydiscs are centred at real points, which conjugation fixes
+  have hstar (a : ι → ℝ) : star (fun i ↦ (a i : ℂ)) = fun i ↦ (a i : ℂ) := by ext i; simp
   refine ⟨_, iUnion_subset hsW, isOpen_iUnion fun _ ↦ isOpen_ball,
     fun _ ↦ Complex.pi_ofReal_mem_iUnion_ball_iff hs hsU,
-    fun _ ↦ Complex.pi_star_mem_iUnion_ball_iff, fun z hz ↦ ?_⟩
+    fun _ ↦ Complex.pi_star_mem_iUnion_ball_iff.trans (by simp only [hstar]), fun z hz ↦ ?_⟩
   obtain ⟨x, hx⟩ := mem_iUnion.1 hz
   exact eqOn_inter_ball_of_forall_real (hF.mono (hsW x)) (hG.mono (hsW x))
     (fun y hy ↦ hFG y (hsU x hy.1)) ⟨hx, hx⟩
