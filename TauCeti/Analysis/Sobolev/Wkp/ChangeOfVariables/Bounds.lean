@@ -57,8 +57,6 @@ and weak Hessian of `u ∘ Φ`, and the transfer of local `W^{k,p}` regularity o
   `w ∘ Ψ` has the value of the restriction of `u`, and
   `TauCeti.Wkp.value_eq_value_restrictL_of_w1pCompL` the same when `u ∘ Φ` is the first-order
   change of variables of `u`.
-* `TauCeti.Wkp.exists_value_eq_value_restrictL_of_w1pCompL`: if `u ∘ Φ` is `W^{k,p}` near a
-  point, then so is `u` near its image.
 * `TauCeti.Wkp.IsChangeOfVariables.exists_w1p0_value_ae_eq_mul_value_of_ae_eq` and
   `TauCeti.Wkp.IsChangeOfVariables.exists_w1p0_value_ae_eq_mul_value_compL`: zero boundary values
   of `u ∈ W^{2,p}(Ω)` on a boundary portion carry over to `u ∘ Φ`.
@@ -378,21 +376,6 @@ theorem value_eq_value_restrictL_of_w1pCompL {Omega D V Ω' V'' : Opens E} {Ψ :
     ae_restrict_of_ae_restrict_of_subset hΩ'V
       (hΦ.ae_comp (W1p.value_restrictL_ae hD u))] with x h1 h2 h3
   rw [h1, h2, h3]
-
-/-- **Pushing `W^{k,p}` forward along a change of variables.** Let `Φ` be a change of variables
-from `Ω'` into `D ⊆ Ω`, and `Ψ` one of order `k` from `Ω ∩ V` into `Ω' ∩ V''` with
-`Φ ∘ Ψ = id` on `Ω ∩ V`. If `u ∘ Φ` is the value of an element of `W^{k,p}(Ω' ∩ V'')`, then `u` is
-the value of an element of `W^{k,p}(Ω ∩ V)`. -/
-theorem exists_value_eq_value_restrictL_of_w1pCompL {Omega D V Ω' V'' : Opens E} {Ψ : E → E}
-    {L' c' : ℝ} (hp : p ≠ ⊤) (hD : D ≤ Omega)
-    (hΦ : IsChangeOfVariables 1 Ω' D Φ L c)
-    (hΨ : IsChangeOfVariables k (Omega ⊓ V) (Ω' ⊓ V'') Ψ L' c')
-    (hΦΨ : RightInvOn Ψ Φ (Omega ⊓ V : Opens E)) {u : W1p mu Omega p}
-    {w : Wkp mu (Ω' ⊓ V'') p k}
-    (hw : value k w =
-      W1p.value (W1p.restrictL inf_le_left (hΦ.w1pCompL hp (W1p.restrictL hD u)))) :
-    ∃ w' : Wkp mu (Omega ⊓ V) p k, value k w' = W1p.value (W1p.restrictL inf_le_left u) :=
-  ⟨compL hΨ w, value_eq_value_restrictL_of_w1pCompL hp hD hΦ hΨ hΦΨ hw (value_compL_ae hΨ w)⟩
 
 /-- **Zero boundary values along a straightening chart.** Let `Φ` be a change of variables of order
 one from `Ω'` into `Ω ∩ O`, with continuous left inverse `Ψ` mapping `Ω ∩ O` into `Ω'`, and let
