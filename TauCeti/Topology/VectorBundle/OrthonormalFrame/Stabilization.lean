@@ -42,6 +42,7 @@ is followed by the extension along `Spinᶜ(n) → Spinᶜ(n + 1)`
   a frame `φ` of `E`.
 * `TauCeti.OrthonormalFrameLift.stabilize`: the stabilization of a lift of the orthonormal frame
   bundle of `E` to one of `E'`.
+* `TauCeti.OrthonormalFrameLift.Equiv.stabilize`: the stabilization of an equivalence of lifts.
 
 ## Main results
 
@@ -213,6 +214,36 @@ theorem toFrame_stabilize (s : OrthonormalFrameLift F E n G ρ) (p : TotalSpace 
     (s.stabilize hT₁ hTι hF' hρ hT hι).toFrame p =
       OrthonormalFrameBundle.stabilize hT₁ hTι hF' (s.toFrame p) :=
   (rfl)
+
+/-- **The stabilization of an equivalence of lifts**: the same bijections between fibres, as an
+equivalence of the stabilized lifts. -/
+def Equiv.stabilize {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t) :
+    (s.stabilize hT₁ hTι hF' hρ hT hι).Equiv (t.stabilize hT₁ hTι hF' hρ hT hι) where
+  toPrincipalBundleEquiv := φ.toPrincipalBundleEquiv
+  toFrame_map x p := congrArg (OrthonormalFrameBundle.stabilize hT₁ hTι hF') (φ.toFrame_map x p)
+
+@[simp]
+theorem Equiv.stabilize_toEquiv {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t) (x : X) :
+    (φ.stabilize hT₁ hTι hF' hρ hT hι).toEquiv x = φ.toEquiv x :=
+  (rfl)
+
+@[simp]
+theorem Equiv.stabilize_refl (s : OrthonormalFrameLift F E n G ρ) :
+    (Equiv.refl s).stabilize hT₁ hTι hF' hρ hT hι = Equiv.refl (s.stabilize hT₁ hTι hF' hρ hT hι) :=
+  -- Both sides are the identity of the same fibre, up to unfolding `stabilize_P`.
+  Equiv.ext fun x _ ↦ by rw [stabilize_toEquiv, refl_toEquiv, refl_toEquiv]; rfl
+
+@[simp]
+theorem Equiv.stabilize_symm {s t : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t) :
+    φ.symm.stabilize hT₁ hTι hF' hρ hT hι = (φ.stabilize hT₁ hTι hF' hρ hT hι).symm :=
+  Equiv.ext fun x _ ↦ by simp only [stabilize_toEquiv, symm_toEquiv]; rfl
+
+@[simp]
+theorem Equiv.stabilize_trans {s t u : OrthonormalFrameLift F E n G ρ} (φ : s.Equiv t)
+    (ψ : t.Equiv u) :
+    (φ.trans ψ).stabilize hT₁ hTι hF' hρ hT hι =
+      (φ.stabilize hT₁ hTι hF' hρ hT hι).trans (ψ.stabilize hT₁ hTι hF' hρ hT hι) :=
+  Equiv.ext fun x _ ↦ by simp only [stabilize_toEquiv, trans_toEquiv]; rfl
 
 end OrthonormalFrameLift
 
