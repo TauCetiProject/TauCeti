@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Circle.LinearODE.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # The eigenbasis of the asymptotic operator of a nondegenerate loop
@@ -215,11 +216,10 @@ theorem dense_span_of_I_smul_loopOperator_eq_smul (hL : (loopOperator T S).IsInv
     rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_eq, map_smul, h2,
       smul_comm (lam i)⁻¹ (-I), inv_smul_smul₀ (hlam i)]
     simp [N]
-  refine (G.surjective.denseRange.dense_image G.continuous
-    (Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span)).mono ?_
-  rintro _ ⟨x, hx, rfl⟩
-  refine (Submodule.map_span_le (G : CircleSobolev 0 F →ₗ[ℝ] CircleSobolev 1 F) _ _).2 ?_
-    ⟨x, hx, rfl⟩
+  refine (G.surjective.denseRange.dense_span_range_comp
+    (f := (G : CircleSobolev 0 F →ₗ[ℝ] CircleSobolev 1 F)) G.continuous
+    (Submodule.dense_iff_topologicalClosure_eq_top.2 b.dense_span)).mono
+    (Submodule.span_le.2 ?_)
   rintro _ ⟨i, rfl⟩
   simpa [hG] using Submodule.smul_mem _ (lam i)⁻¹
     (Submodule.subset_span (R := ℝ) (Set.mem_range_self (f := a) i))
