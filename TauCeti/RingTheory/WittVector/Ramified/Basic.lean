@@ -247,8 +247,8 @@ private theorem ramifiedGhost_aeval (n : ℕ) (Φ : MvPolynomial ι O) (x : ι �
 /-- Compatibility with polynomial evaluation gives an algebra homomorphism.
 Inlining keeps the resulting function computable when `g` is, even though the Witt operations
 in its proof are noncomputable. -/
-@[macro_inline]
-private def algHomOfAeval {B : Type*} [CommRing B] [Algebra O B] (g : W A → B)
+@[expose, macro_inline]
+def algHomOfAeval {B : Type*} [CommRing B] [Algebra O B] (g : W A → B)
     (hg : ∀ {ι : Type} (Φ : MvPolynomial ι O) (x : ι → W A),
       g (aeval x Φ) = aeval (fun i ↦ g (x i)) Φ) : W A →ₐ[O] B where
   toFun := g
@@ -365,6 +365,18 @@ theorem ghostComponent_map (f : A →ₐ[O] B) (x : W A) (n : ℕ) :
   exact ramifiedGhost_congr (fun i _ ↦ coeff_map f x i)
 
 end Map
+
+/-- Evaluating at the universal coordinates recovers the `i`-th Witt vector in a family. -/
+theorem map_aeval_mk_X {ι : Type*} (x : ι → W A) (i : ι) :
+    map (π := π) (aeval fun ik : ι × ℕ ↦ (x ik.1).coeff ik.2) (mk fun n ↦ X (i, n)) = x i := by
+  ext n
+  simp
+
+/-- Evaluating at a vector's coordinates recovers it from the universal Witt vector `mk X`. -/
+theorem map_aeval_coeff_mk_X (x : W A) :
+    map (π := π) (aeval x.coeff) (mk X) = x := by
+  ext n
+  simp
 
 @[simp]
 theorem zero_coeff (n : ℕ) : (0 : W A).coeff n = 0 := by

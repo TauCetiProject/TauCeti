@@ -65,17 +65,18 @@ open IsLocalRing MvPolynomial
 
 section Polynomial
 
-variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π : O}
+variable {O : Type*} [CommRing O] {π : O}
+
+private theorem ramifiedGhost_succ_X_sub_expand {q : ℕ} (n : ℕ) :
+    ramifiedGhost π q (n + 1) (X : ℕ → MvPolynomial ℕ O) -
+      expand q (ramifiedGhost π q n (X : ℕ → MvPolynomial ℕ O)) =
+        C π ^ (n + 1) * X (n + 1) := by
+  rw [ramifiedGhost_succ, map_ramifiedGhost, algebraMap_eq]
+  simp only [expand_X, add_sub_cancel_left]
+
+variable [IsLocalRing O] [Finite (ResidueField O)]
 
 local notation "q" => Nat.card (ResidueField O)
-
-private theorem dvd_expand_sub_pow (hπ : maximalIdeal O = Ideal.span {π}) {ι : Type*}
-    (a : MvPolynomial ι O) : C π ∣ expand q a - a ^ q := by
-  have : Fintype (ResidueField O) := Fintype.ofFinite _
-  have hker (r : O) : residue O r = 0 ↔ π ∣ r := by
-    rw [residue_eq_zero_iff, hπ, Ideal.mem_span_singleton]
-  rw [C_dvd_iff_map_hom_eq_zero (residue O) π hker]
-  simp [Nat.card_eq_fintype_card, map_expand, FiniteField.MvPolynomial.expand_card]
 
 private theorem existsUnique_ramifiedFrobeniusPoly (hπ : maximalIdeal O = Ideal.span {π})
     (hreg : π ∈ nonZeroDivisors O) :
@@ -85,12 +86,10 @@ private theorem existsUnique_ramifiedFrobeniusPoly (hπ : maximalIdeal O = Ideal
     simpa using map_dvd C (dvd_natCard_residueField hπ.le)
   let y (n : ℕ) : MvPolynomial ℕ O := ramifiedGhost π q (n + 1) X
   have hy (n : ℕ) : C π ^ (n + 1) ∣ y (n + 1) - expand q (y n) := by
-    have hsub : y (n + 1) - expand q (y n) = C π ^ (n + 2) * X (n + 2) := by
-      simp only [y, ramifiedGhost_succ (n + 1), map_ramifiedGhost, expand_X,
-        algebraMap_eq, add_sub_cancel_left]
-    rw [hsub, pow_succ]
+    dsimp only [y]
+    rw [ramifiedGhost_succ_X_sub_expand (n + 1), pow_succ]
     exact dvd_mul_of_dvd_left (dvd_mul_right _ _) _
-  obtain ⟨s, hs⟩ := (exists_ramifiedGhost_eq_iff hq (expand q) (dvd_expand_sub_pow hπ) y).2 hy
+  obtain ⟨s, hs⟩ := (exists_ramifiedGhost_eq_iff hq (expand q) (C_dvd_expand_sub_pow hπ) y).2 hy
   exact ⟨s, hs, fun t ht ↦ ramifiedGhost_injective (C_mem_nonZeroDivisors hreg)
     (funext fun n ↦ (ht n).trans (hs n).symm)⟩
 
@@ -240,69 +239,24 @@ private theorem ghostComponent_frobeniusFun (x : W A) (n : ℕ) :
     (Fact.out : maximalIdeal O = Ideal.span {π}) (Fact.out : π ∈ nonZeroDivisors O) n)
   simpa only [map_ramifiedGhost, aeval_X] using h
 
-private theorem frobeniusFun_zero_aux :
-    frobeniusFun (0 : W (MvPolynomial Empty O)) = 0 := by
+private theorem frobeniusFun_aeval_aux {ι : Type} (Φ : MvPolynomial ι O)
+    (x : ι → W (MvPolynomial (ι × ℕ) O)) :
+    frobeniusFun (aeval x Φ) = aeval (fun i ↦ frobeniusFun (x i)) Φ := by
   apply ghostMap_injective (C_mem_nonZeroDivisors Fact.out)
   funext n
-  simp [ghostComponent_frobeniusFun]
+  simp only [ghostMap_apply, ghostComponent_frobeniusFun, comp_aeval_apply]
 
-private theorem frobeniusFun_one_aux :
-    frobeniusFun (1 : W (MvPolynomial Empty O)) = 1 := by
-  apply ghostMap_injective (C_mem_nonZeroDivisors Fact.out)
-  funext n
-  simp [ghostComponent_frobeniusFun]
-
-private theorem frobeniusFun_add_aux (x y : W (MvPolynomial (Fin 2 × ℕ) O)) :
-    frobeniusFun (x + y) = frobeniusFun x + frobeniusFun y := by
-  apply ghostMap_injective (C_mem_nonZeroDivisors Fact.out)
-  funext n
-  simp [ghostComponent_frobeniusFun]
-
-private theorem frobeniusFun_mul_aux (x y : W (MvPolynomial (Fin 2 × ℕ) O)) :
-    frobeniusFun (x * y) = frobeniusFun x * frobeniusFun y := by
-  apply ghostMap_injective (C_mem_nonZeroDivisors Fact.out)
-  funext n
-  simp [ghostComponent_frobeniusFun]
-
-private theorem frobeniusFun_algebraMap_aux (r : O) :
-    frobeniusFun (algebraMap O (W (MvPolynomial Empty O)) r) =
-      algebraMap O (W (MvPolynomial Empty O)) r := by
-  apply ghostMap_injective (C_mem_nonZeroDivisors Fact.out)
-  funext n
-  simp [ghostComponent_frobeniusFun]
+private theorem frobeniusFun_aeval {ι : Type} (Φ : MvPolynomial ι O) (x : ι → W A) :
+    frobeniusFun (aeval x Φ) = aeval (fun i ↦ frobeniusFun (x i)) Φ := by
+  let f : MvPolynomial (ι × ℕ) O →ₐ[O] A := aeval fun ik : ι × ℕ ↦ (x ik.1).coeff ik.2
+  have h := congrArg (map (π := π) f)
+    (frobeniusFun_aeval_aux (O := O) (π := π) Φ (fun i ↦ mk fun n ↦ X (i, n)))
+  simpa only [map_frobeniusFun, comp_aeval_apply, Function.comp_def, map_aeval_mk_X, f] using h
 
 /-- The Frobenius `O`-algebra endomorphism on ramified Witt vectors, satisfying
 `w_n(frobenius x) = w_{n+1}(x)`. -/
-def frobenius : W A →ₐ[O] W A where
-  toFun := frobeniusFun
-  map_one' := by
-    have h := congrArg (map (π := π) (aeval (Empty.elim : Empty → A)))
-      (frobeniusFun_one_aux (O := O) (π := π))
-    simpa [map_frobeniusFun] using h
-  map_mul' x y := by
-    let x₀ : W (MvPolynomial (Fin 2 × ℕ) O) := mk (fun n ↦ X (0, n))
-    let y₀ : W (MvPolynomial (Fin 2 × ℕ) O) := mk (fun n ↦ X (1, n))
-    let f : MvPolynomial (Fin 2 × ℕ) O →ₐ[O] A := aeval (Function.uncurry ![x.coeff, y.coeff])
-    have hx : map (π := π) f x₀ = x := by ext n; simp [f, x₀]
-    have hy : map (π := π) f y₀ = y := by ext n; simp [f, y₀]
-    have h := congrArg (map (π := π) f) (frobeniusFun_mul_aux x₀ y₀)
-    simpa only [map_frobeniusFun, map_mul, hx, hy] using h
-  map_zero' := by
-    have h := congrArg (map (π := π) (aeval (Empty.elim : Empty → A)))
-      (frobeniusFun_zero_aux (O := O) (π := π))
-    simpa [map_frobeniusFun] using h
-  map_add' x y := by
-    let x₀ : W (MvPolynomial (Fin 2 × ℕ) O) := mk (fun n ↦ X (0, n))
-    let y₀ : W (MvPolynomial (Fin 2 × ℕ) O) := mk (fun n ↦ X (1, n))
-    let f : MvPolynomial (Fin 2 × ℕ) O →ₐ[O] A := aeval (Function.uncurry ![x.coeff, y.coeff])
-    have hx : map (π := π) f x₀ = x := by ext n; simp [f, x₀]
-    have hy : map (π := π) f y₀ = y := by ext n; simp [f, y₀]
-    have h := congrArg (map (π := π) f) (frobeniusFun_add_aux x₀ y₀)
-    simpa only [map_frobeniusFun, map_add, hx, hy] using h
-  commutes' r := by
-    have h := congrArg (map (π := π) (aeval (Empty.elim : Empty → A)))
-      (frobeniusFun_algebraMap_aux (O := O) (π := π) r)
-    simpa [map_frobeniusFun] using h
+def frobenius : W A →ₐ[O] W A :=
+  algHomOfAeval frobeniusFun frobeniusFun_aeval
 
 /-- The `n`-th coordinate of `frobenius x` evaluates `ramifiedFrobeniusPoly n` at `x.coeff`. -/
 theorem coeff_frobenius (x : W A) (n : ℕ) :
@@ -339,11 +293,9 @@ private theorem frobenius_verschiebung_aux (x : W (MvPolynomial ℕ O)) :
 /-- Composing Frobenius after Verschiebung is scalar multiplication by `π`. -/
 @[simp]
 theorem frobenius_verschiebung (x : W A) : frobenius (verschiebung x) = π • x := by
-  let x₀ : W (MvPolynomial ℕ O) := mk X
-  let f : MvPolynomial ℕ O →ₐ[O] A := aeval x.coeff
-  have hx : map (π := π) f x₀ = x := by ext n; simp [f, x₀]
-  have h := congrArg (map (π := π) f) (frobenius_verschiebung_aux (π := π) x₀)
-  simpa only [map_frobenius, map_verschiebung, map_smul, hx] using h
+  have h := congrArg (map (π := π) (aeval x.coeff))
+    (frobenius_verschiebung_aux (O := O) (π := π) (mk X))
+  simpa only [map_frobenius, map_verschiebung, map_smul, map_aeval_coeff_mk_X] using h
 
 /-- Iterated Frobenius after iterated Verschiebung is scalar multiplication by `π ^ n`. -/
 theorem iterate_frobenius_iterate_verschiebung (x : W A) (n : ℕ) :
@@ -365,13 +317,11 @@ private theorem verschiebung_mul_frobenius_aux (x y : W (MvPolynomial (Fin 2 × 
 /-- The projection formula `V (x * F y) = V x * y`. -/
 theorem verschiebung_mul_frobenius (x y : W A) :
     verschiebung (x * frobenius y) = verschiebung x * y := by
-  let x₀ : W (MvPolynomial (Fin 2 × ℕ) O) := mk (fun n ↦ X (0, n))
-  let y₀ : W (MvPolynomial (Fin 2 × ℕ) O) := mk (fun n ↦ X (1, n))
-  let f : MvPolynomial (Fin 2 × ℕ) O →ₐ[O] A := aeval (Function.uncurry ![x.coeff, y.coeff])
-  have hx : map (π := π) f x₀ = x := by ext n; simp [f, x₀]
-  have hy : map (π := π) f y₀ = y := by ext n; simp [f, y₀]
-  have h := congrArg (map (π := π) f) (verschiebung_mul_frobenius_aux (π := π) x₀ y₀)
-  simpa only [map_verschiebung, map_mul, map_frobenius, hx, hy] using h
+  have h := congrArg (map (π := π) (aeval fun ik : Fin 2 × ℕ ↦ (![x, y] ik.1).coeff ik.2))
+    (verschiebung_mul_frobenius_aux (O := O) (π := π)
+      (mk fun n ↦ X (0, n)) (mk fun n ↦ X (1, n)))
+  simpa only [map_verschiebung, map_mul, map_frobenius, map_aeval_mk_X,
+    Matrix.cons_val_zero, Matrix.cons_val_one] using h
 
 /-- The symmetric projection formula `V (F x * y) = x * V y`. -/
 theorem verschiebung_frobenius_mul (x y : W A) :
@@ -420,12 +370,11 @@ private theorem dvd_ghost_succ_sub_pow (n : ℕ) :
       ramifiedGhost π q n (X : ℕ → MvPolynomial ℕ O) ^ q := by
   have h1 : C π ∣ ramifiedGhost π q (n + 1) (X : ℕ → MvPolynomial ℕ O) -
       expand q (ramifiedGhost π q n (X : ℕ → MvPolynomial ℕ O)) := by
-    rw [ramifiedGhost_succ, map_ramifiedGhost, algebraMap_eq]
-    simp only [expand_X, add_sub_cancel_left, pow_succ', mul_assoc]
+    rw [ramifiedGhost_succ_X_sub_expand, pow_succ', mul_assoc]
     exact dvd_mul_right _ _
   have h2 : C π ∣ expand q (ramifiedGhost π q n (X : ℕ → MvPolynomial ℕ O)) -
       ramifiedGhost π q n (X : ℕ → MvPolynomial ℕ O) ^ q :=
-    dvd_expand_sub_pow Fact.out _
+    C_dvd_expand_sub_pow Fact.out _
   simpa only [sub_add_sub_cancel] using dvd_add h1 h2
 
 private theorem exists_ghost_eq_frobeniusDiff :
@@ -452,8 +401,7 @@ private theorem exists_ghost_eq_frobeniusDiff :
       ring
     have hdiff : C π ^ (n + 1) ∣ ramifiedGhost π q (n + 1) (X : ℕ → MvPolynomial ℕ O) -
         expand q (ramifiedGhost π q n (X : ℕ → MvPolynomial ℕ O)) := by
-      rw [ramifiedGhost_succ n, map_ramifiedGhost, algebraMap_eq]
-      simp only [expand_X, add_sub_cancel_left]
+      rw [ramifiedGhost_succ_X_sub_expand]
       exact dvd_mul_right _ _
     have hgeom : C π ∣ ∑ i ∈ Finset.range q,
         ramifiedGhost π q (n + 1) (X : ℕ → MvPolynomial ℕ O) ^ i *
@@ -463,8 +411,7 @@ private theorem exists_ghost_eq_frobeniusDiff :
     have hmul : C π ^ (n + 2) ∣ C π * (z (n + 1) - expand q (z n)) := by
       rw [hcalc]
       refine dvd_sub ?_ ?_
-      · rw [ramifiedGhost_succ (n + 1), map_ramifiedGhost, algebraMap_eq]
-        simp only [expand_X, add_sub_cancel_left]
+      · rw [ramifiedGhost_succ_X_sub_expand]
         exact dvd_mul_right _ _
       · rw [← geom_sum₂_mul, pow_succ']
         exact mul_dvd_mul hgeom hdiff
@@ -472,7 +419,7 @@ private theorem exists_ghost_eq_frobeniusDiff :
     refine ⟨d, (mul_cancel_left_mem_nonZeroDivisors hregC).1 ?_⟩
     rw [hd, pow_succ', mul_assoc]
   obtain ⟨u₀, hu₀⟩ := (exists_ramifiedGhost_eq_iff hq (expand q)
-    (dvd_expand_sub_pow Fact.out) z).2 hz_dwork
+    (C_dvd_expand_sub_pow Fact.out) z).2 hz_dwork
   exact ⟨u₀, fun n ↦ by rw [hu₀ n, hz n]⟩
 
 private theorem dvd_frobenius_sub_pow_aux :
@@ -492,15 +439,10 @@ private theorem dvd_frobenius_sub_pow_aux :
 `algebraMap O (W A) π ∣ frobenius x - x ^ q`. -/
 theorem dvd_frobenius_sub_pow (x : W A) :
     algebraMap O (W A) π ∣ frobenius x - x ^ q := by
-  let x₀ : W (MvPolynomial ℕ O) := mk X
-  let f : MvPolynomial ℕ O →ₐ[O] A := aeval x.coeff
-  have hx : map (π := π) f x₀ = x := by ext n; simp [f, x₀]
   obtain ⟨u₀, hu₀⟩ := dvd_frobenius_sub_pow_aux (O := O) (π := π)
-  refine ⟨map f u₀, ?_⟩
-  have h := congrArg (map (π := π) f) hu₀
-  rw [map_sub, map_pow, map_frobenius, map_mul, AlgHom.commutes] at h
-  rw [hx] at h
-  exact h
+  refine ⟨map (aeval x.coeff) u₀, ?_⟩
+  have h := congrArg (map (π := π) (aeval x.coeff)) hu₀
+  rwa [map_sub, map_pow, map_frobenius, map_mul, AlgHom.commutes, map_aeval_coeff_mk_X] at h
 
 end Identities
 

@@ -122,19 +122,13 @@ private theorem verschiebungFun_smul_aux (r : O) (x : W (MvPolynomial ℕ O)) :
 def verschiebung : W A →ₗ[O] W A where
   toFun := verschiebungFun
   map_add' x y := by
-    let x₀ : W (MvPolynomial (Fin 2 × ℕ) O) := mk (fun n ↦ X (0, n))
-    let y₀ : W (MvPolynomial (Fin 2 × ℕ) O) := mk (fun n ↦ X (1, n))
-    let f : MvPolynomial (Fin 2 × ℕ) O →ₐ[O] A := aeval (Function.uncurry ![x.coeff, y.coeff])
-    have hx : map (π := π) f x₀ = x := by ext n; simp [f, x₀]
-    have hy : map (π := π) f y₀ = y := by ext n; simp [f, y₀]
-    have h := congrArg (map (π := π) f) (verschiebungFun_add_aux x₀ y₀)
-    simpa only [map_verschiebungFun, map_add, hx, hy] using h
+    have h := congrArg (map (π := π) (aeval fun ik : Fin 2 × ℕ ↦ (![x, y] ik.1).coeff ik.2))
+      (verschiebungFun_add_aux (mk fun n ↦ X (0, n)) (mk fun n ↦ X (1, n)))
+    simpa only [map_verschiebungFun, map_add, map_aeval_mk_X, Matrix.cons_val_zero,
+      Matrix.cons_val_one] using h
   map_smul' r x := by
-    let x₀ : W (MvPolynomial ℕ O) := mk X
-    let f : MvPolynomial ℕ O →ₐ[O] A := aeval x.coeff
-    have hx : map (π := π) f x₀ = x := by ext n; simp [f, x₀]
-    have h := congrArg (map (π := π) f) (verschiebungFun_smul_aux r x₀)
-    simpa only [map_verschiebungFun, map_smul, hx, RingHom.id_apply] using h
+    have h := congrArg (map (π := π) (aeval x.coeff)) (verschiebungFun_smul_aux r (mk X))
+    simpa only [map_verschiebungFun, map_smul, map_aeval_coeff_mk_X, RingHom.id_apply] using h
 
 /-- The coordinates of `verschiebung x` are `0` at index `0` and `x.coeff n` at `n + 1`. -/
 theorem verschiebung_coeff (x : W A) (n : ℕ) :
@@ -289,12 +283,6 @@ theorem teichmuller_add_verschiebung_coeff_succ (a : A) (y : W A) (n : ℕ) :
     (teichmuller π a + verschiebung y).coeff (n + 1) = y.coeff n := by
   rw [teichmuller_add_verschiebung, coeff_mk]
 
-private theorem iterate_verschiebung_add (n : ℕ) (x y : W A) :
-    verschiebung^[n] (x + y) = verschiebung^[n] x + verschiebung^[n] y := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [Function.iterate_succ_apply', ih]
-
 /-- Every ramified Witt vector decomposes as a finite sum of `Verschiebung`-shifted Teichmüller
 representatives of its first `n` coordinates plus the `n`-fold Verschiebung of its tail. -/
 theorem eq_sum_iterate_verschiebung_teichmuller_add (x : W A) (n : ℕ) :
@@ -311,7 +299,7 @@ theorem eq_sum_iterate_verschiebung_teichmuller_add (x : W A) (n : ℕ) :
       | zero => simp
       | succ k => simp [Nat.add_assoc, Nat.add_comm 1 n]
     rw [Finset.sum_range_succ, Function.iterate_succ_apply (f := verschiebung), add_assoc]
-    conv_lhs => rw [ih, hsplit, iterate_verschiebung_add]
+    conv_lhs => rw [ih, hsplit, iterate_map_add verschiebung n]
 
 end RamifiedWittVector
 
