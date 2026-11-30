@@ -26,7 +26,8 @@ Marcinkiewicz). This file records its elementary arithmetic.
   `1 / s₁`.
 * `TauCeti.one_sub_mul_toReal_mul_inv_add_mul_eq_one_of_inv_eq`:
   `(1 - θ) * (s.toReal * (s₀⁻¹).toReal) + θ * (s.toReal * (s₁⁻¹).toReal) = 1`.
-* `TauCeti.inv_toReal_eq_of_inv_eq`: the same relation between the real exponents.
+* `TauCeti.inv_toReal_eq_of_inv_eq`: the same relation between the real exponents, and
+  `TauCeti.inv_eq_of_inv_toReal_eq` its converse for nonzero exponents.
 * `TauCeti.exists_inv_eq_ofReal_mul_inv_of_inv_eq`: for `s < ∞`, `1 / s₀ = r(0) / s` and
   `1 / s₁ = r(1) / s` for an affine `r ≥ 0` on `[0, 1]` with `r(θ) = 1`.
 * `TauCeti.mem_uIcc_of_inv_eq`: `s` lies between `s₀` and `s₁`.
@@ -86,6 +87,19 @@ theorem one_sub_mul_toReal_mul_inv_add_mul_eq_one_of_inv_eq (hs₀ : s₀ ≠ 0)
           simp only [ENNReal.toReal_inv]; ring
     _ = s.toReal * s.toReal⁻¹ := by rw [inv_toReal_eq_of_inv_eq hs₀ hs₁ hθ hs]
     _ = 1 := mul_inv_cancel₀ hs_pos.ne'
+
+/-- Conversely to `TauCeti.inv_toReal_eq_of_inv_eq`, nonzero exponents whose real exponents
+satisfy `1 / s = (1 - θ) / s₀ + θ / s₁`, with `∞` read as `0`, satisfy the same relation in
+`ℝ≥0∞`. -/
+theorem inv_eq_of_inv_toReal_eq (hs : s ≠ 0) (hs₀ : s₀ ≠ 0) (hs₁ : s₁ ≠ 0)
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (h : s.toReal⁻¹ = (1 - θ) * s₀.toReal⁻¹ + θ * s₁.toReal⁻¹) :
+    s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹ := by
+  have hinv (x : ℝ≥0∞) (hx : x ≠ 0) : x⁻¹ = ENNReal.ofReal x.toReal⁻¹ := by
+    rw [← ENNReal.toReal_inv, ENNReal.ofReal_toReal (ENNReal.inv_ne_top.2 hx)]
+  have h1 : 0 ≤ 1 - θ := sub_nonneg.2 hθ.2
+  rw [hinv s hs, hinv s₀ hs₀, hinv s₁ hs₁, ← ENNReal.ofReal_mul h1, ← ENNReal.ofReal_mul hθ.1,
+    ← ENNReal.ofReal_add (mul_nonneg h1 (inv_nonneg.2 ENNReal.toReal_nonneg))
+      (mul_nonneg hθ.1 (inv_nonneg.2 ENNReal.toReal_nonneg)), h]
 
 /-- For a finite interpolated exponent `1 / s = (1 - θ) / s₀ + θ / s₁`, there is a slope `k` with
 `1 / s₀ = (1 - θ k) / s` and `1 / s₁ = (1 + (1 - θ) k) / s`, both factors nonnegative. These are
