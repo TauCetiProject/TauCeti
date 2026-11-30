@@ -36,6 +36,10 @@ Without the equal-rank hypothesis the identity holds after multiplying both side
 in the same way as `LinearMap.X_pow_finrank_mul_charpoly_comp_comm`. All statements hold over an
 arbitrary commutative ring.
 
+For `f = 2` and a product `M₁ × M₂`, the endomorphism `(v₁, v₂) ↦ (B v₂, C v₁)` with block matrix
+`[[0, B], [C, 0]]` has characteristic polynomial `det (X ^ 2 - B C)`, up to powers of `X`
+(`LinearMap.X_pow_finrank_mul_charpoly_prod_comp_snd_comp_fst`).
+
 ## Main results
 
 * `Matrix.X_pow_mul_charpoly_eq_X_pow_mul_expand`: the matrix form, for `M` mapping the block
@@ -43,6 +47,8 @@ arbitrary commutative ring.
 * `LinearMap.X_pow_mul_charpoly_eq_X_pow_mul_expand`: the form for an internal direct sum.
 * `LinearMap.charpoly_eq_expand_charpoly_restrict_pow`: the equal-rank form.
 * `LinearMap.charpoly_restrict_pow_eq`: independence of the starting summand.
+* `LinearMap.X_pow_finrank_mul_charpoly_prod_comp_snd_comp_fst`,
+  `LinearMap.charpoly_prod_comp_snd_comp_fst`: the two-block form on a product.
 * `Matrix.expand_charpoly`: substituting `X ^ k` into `charpoly M` gives `det (X ^ k - M)`.
 -/
 
@@ -290,6 +296,65 @@ theorem charpoly_restrict_pow_eq [NeZero f] (hV : DirectSum.IsInternal V)
   expand_injective (NeZero.pos f) <| by
     rw [← charpoly_eq_expand_charpoly_restrict_pow hV hF hrank i,
       ← charpoly_eq_expand_charpoly_restrict_pow hV hF hrank j]
+
+section Prod
+
+variable {R M₁ M₂ : Type*} [CommRing R] [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂]
+  [Module R M₂]
+
+/-- The two factors of `M₁ × M₂`, indexed by `ZMod 2`, form an internal direct sum. -/
+private lemma isInternal_range_inl_inr :
+    DirectSum.IsInternal (![range (inl R M₁ M₂), range (inr R M₁ M₂)] : ZMod 2 → _) :=
+  (DirectSum.isInternal_submodule_iff_isCompl _ (i := 0) (j := 1) (by decide)
+    (Set.ext fun i ↦ by fin_cases i <;> simp)).mpr isCompl_range_inl_inr
+
+variable [Module.Free R M₁] [Module.Finite R M₁] [Module.Free R M₂] [Module.Finite R M₂]
+
+/-- **Two-block determinant.** The endomorphism `(v₁, v₂) ↦ (B v₂, C v₁)` of `M₁ × M₂`, with block
+matrix `[[0, B], [C, 0]]`, has characteristic polynomial that of `B ∘ C` with `X ^ 2` substituted
+for `X`, up to powers of `X` accounting for the ranks:
+`det (X - [[0, B], [C, 0]]) * X ^ rank M₁ = det (X ^ 2 - B C) * X ^ rank M₂`. -/
+theorem X_pow_finrank_mul_charpoly_prod_comp_snd_comp_fst (B : M₂ →ₗ[R] M₁) (C : M₁ →ₗ[R] M₂) :
+    X ^ finrank R M₁ * ((B ∘ₗ snd R M₁ M₂).prod (C ∘ₗ fst R M₁ M₂)).charpoly =
+      X ^ finrank R M₂ * expand R 2 (B ∘ₗ C).charpoly := by
+  nontriviality R
+  set F := (B ∘ₗ snd R M₁ M₂).prod (C ∘ₗ fst R M₁ M₂)
+  -- the two factors, indexed by `ZMod 2`, which `F` exchanges
+  let V : ZMod 2 → Submodule R (M₁ × M₂) := ![range (inl R M₁ M₂), range (inr R M₁ M₂)]
+  let e₁ : M₁ ≃ₗ[R] V 0 := LinearEquiv.ofInjective _ inl_injective
+  let e₂ : M₂ ≃ₗ[R] V 1 := LinearEquiv.ofInjective _ inr_injective
+  have : ∀ i, Module.Free R (V i) := fun i ↦ by
+    fin_cases i
+    exacts [.of_equiv e₁, .of_equiv e₂]
+  have : ∀ i, Module.Finite R (V i) := fun i ↦ by
+    fin_cases i
+    exacts [.equiv e₁, .equiv e₂]
+  have hF : ∀ i, MapsTo F (V i) (V (i + 1)) := fun i ↦ by
+    fin_cases i <;> rintro _ ⟨v, rfl⟩
+    exacts [⟨C v, by simp [F]⟩, ⟨B v, by simp [F]⟩]
+  -- on the first factor, `F ^ 2` is `B ∘ C`
+  have hrestrict : ((F ^ 2).restrict (mapsTo_pow_self hF 0)).charpoly = (B ∘ₗ C).charpoly := by
+    rw [← LinearEquiv.charpoly_conj e₁ (B ∘ₗ C)]
+    congr 1
+    refine LinearMap.ext fun x ↦ ?_
+    obtain ⟨v, rfl⟩ := e₁.surjective x
+    rw [LinearEquiv.conj_apply_apply, e₁.symm_apply_apply]
+    have he₁ : ∀ v, (e₁ v : M₁ × M₂) = inl R M₁ M₂ v := fun v ↦ LinearEquiv.ofInjective_apply _ v
+    ext <;> simp [F, he₁, sq]
+  have h := X_pow_mul_charpoly_eq_X_pow_mul_expand isInternal_range_inl_inr hF 0
+  rw [hrestrict, ← e₁.finrank_eq, Module.finrank_prod] at h
+  simpa using h
+
+/-- **Two-block determinant**, equal-rank case: the endomorphism `(v₁, v₂) ↦ (B v₂, C v₁)` of
+`M₁ × M₂` has characteristic polynomial that of `B ∘ C` with `X ^ 2` substituted for `X`. -/
+theorem charpoly_prod_comp_snd_comp_fst (h : finrank R M₁ = finrank R M₂) (B : M₂ →ₗ[R] M₁)
+    (C : M₁ →ₗ[R] M₂) :
+    ((B ∘ₗ snd R M₁ M₂).prod (C ∘ₗ fst R M₁ M₂)).charpoly = expand R 2 (B ∘ₗ C).charpoly := by
+  have := X_pow_finrank_mul_charpoly_prod_comp_snd_comp_fst B C
+  rw [h] at this
+  exact (isRegular_X_pow _).left.eq_iff.mp this
+
+end Prod
 
 end LinearMap
 
