@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.SelfHomTransport
+public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.SelfHom.Transport
 
 /-!
 # Checks for the transport of self-morphism sheaves along isomorphisms of objects
