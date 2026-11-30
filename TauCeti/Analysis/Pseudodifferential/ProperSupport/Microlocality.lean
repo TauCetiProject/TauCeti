@@ -412,7 +412,7 @@ theorem singularSupport_quantizeDistribution_subset (ha : a.HasNearDiagonalKerne
 `φ ↦ T (Re (Op(a) φ))` is the average of the quantization on distributions of the adjoint symbol
 applied to `T` (`TauCeti.Symbol.quantizeDistribution_properAdjoint_apply`) and of the conjugate of
 the same quantization applied to the conjugate of `T`. -/
-private theorem smul_add_apply_eq_re_quantizeTestFunctionCLM (ha : a.HasNearDiagonalKernel R)
+theorem smul_add_apply_eq_re_quantizeTestFunctionCLM (ha : a.HasNearDiagonalKernel R)
     (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) (φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) :
     ((2⁻¹ : ℂ) • (quantizeDistribution (ha.properAdjoint (lt_add_one R)) T +
       mapCLM (Ω := (⊤ : Opens (CoordinateSpace n))) Complex.conjCLE.toContinuousLinearMap

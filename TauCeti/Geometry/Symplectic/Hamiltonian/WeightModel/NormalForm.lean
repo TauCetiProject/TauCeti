@@ -11,8 +11,10 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.Analysis.Normed.Module.Prod
+import TauCeti.Geometry.Manifold.GroupAction.LocallyFree
 import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Symplectic.Darboux.EuclideanBasis
@@ -76,6 +78,8 @@ on the connected ball and is the constant `μ^ξ(p)`.
   theorem in these coordinates, on a round ball around a fixed point.
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`: the weight normal form of a
   Hamiltonian action of a compact commutative Lie group at a fixed point.
+* `MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_weight_eq_zero`: for an effective action, the
+  weights of a weight chart of a subgroup separate its Lie algebra.
 
 ## References
 
@@ -444,5 +448,56 @@ theorem exists_weightModelChart (hμ : σ.IsMomentMap (InfinitesimalAction.funda
 end IsMomentMap
 
 end SmoothTwoForm
+
+section Effective
+
+open scoped ContDiff
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G]
+  [CompactSpace G] [MulAction G M] [ContMDiffSMul I I' ∞ G M] [FaithfulSMul G M]
+
+/-- **Weights of an effective action.** Let `K` act on a preconnected manifold `M` through a
+homomorphism `φ : K →* G`, and let `chart` be a chart of `M` in which the fundamental vector fields
+of `K` are the generators of the rotations with weights `βⱼ`, as in the weight normal form
+`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`. If the compact commutative Lie group
+`G` acts effectively, an element of the Lie algebra of `K` killed by every weight is mapped to `0`
+by `dφ`. -/
+theorem _root_.MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_weight_eq_zero [PreconnectedSpace M]
+    {F HK : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace HK]
+    {IK : ModelWithCorners ℝ F HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
+    [MulAction K M] (φ : K →* G) (hφ : MDifferentiableAt IK I φ 1)
+    (hsmul : ∀ (k : K) (z : M), k • z = φ k • z) {n : ℕ} {β : Fin n → StrongDual ℝ F}
+    {chart : PartialDiffeomorph I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+      M (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞}
+    (hgen : ∀ y ∈ chart.source, ∀ ξ : GroupLieAlgebra IK K,
+      mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart y
+        (fundamentalVectorField I' ξ y) = weightInfinitesimalAction β (chart y) ξ)
+    (hne : chart.source.Nonempty) {η : F} (hη : ∀ k, β k η = 0) :
+    φ.groupLieAlgebraMap IK I η = 0 := by
+  have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
+  obtain ⟨y, hy, hyfree⟩ := (Lie.dense_setOf_isotropy_eq_bot (I := I) (I' := I') (G := G)
+    (M := M)).inter_open_nonempty chart.source chart.open_source hne
+  -- The fundamental vector field of `η` vanishes on the chart, so `dφ η` lies in the isotropy
+  -- algebra of a locally free point.
+  have h1 : fundamentalVectorField (I := IK) (G := K) I' η y = 0 := by
+    refine (chart.isInvertible_mfderiv (by simp) hy).injective ?_
+    rw [hgen y hy η, map_zero]
+    exact (mem_ker_weightInfinitesimalAction_iff β _ η).2 fun i _ ↦ hη i
+  have h2 : φ.groupLieAlgebraMap IK I η ∈
+      (InfinitesimalAction.fundamental I G I' M).isotropy y := by
+    rw [InfinitesimalAction.mem_isotropy_iff _ y, InfinitesimalAction.fundamental_apply,
+      φ.fundamentalVectorField_groupLieAlgebraMap hφ hsmul η]
+    exact h1
+  rw [mem_ofPred_eq.mp hyfree] at h2
+  exact (LieSubalgebra.mem_bot _).1 h2
+
+end Effective
 
 end TauCeti
