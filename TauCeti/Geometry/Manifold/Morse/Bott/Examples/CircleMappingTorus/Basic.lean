@@ -70,6 +70,7 @@ through chain maps are not.
 * `TauCeti.circleCellBoundary`: the boundary of the cellular chains of the circle with one vertex
   and one edge, graded by `TauCeti.circleCellGrading`, with coefficients in a rank-one local system
   of monodromy `u`.
+* `TauCeti.circleCellGradingEquiv`: the chains of a given degree are the multiples of one cell.
 * `TauCeti.BottChainData.circleMappingTorus`: the finite Bott model.
 * `TauCeti.BottChainData.circleMappingTorusComplex`: its Bott complex, whose term of degree `k` is
   `TauCeti.BottChainData.circleMappingTorusChains`.
@@ -163,6 +164,33 @@ theorem circleCellBoundary_mem_circleCellGrading (u : ℤˣ) {j : ℤ} {x : R ×
   rw [mem_circleCellGrading_iff] at hx ⊢
   exact ⟨fun h ↦ by simp [hx.2 (by omega)], fun _ ↦ by simp⟩
 
+/-- **The piece of degree `j` of the cellular chains of the circle is `R`.** For `j = i`, the
+chains of degree `j` are the multiples of the cell `i`, the vertex for `i = 0` and the edge for
+`i = 1`, and the coefficient of that cell is a linear isomorphism onto `R`. -/
+def circleCellGradingEquiv (i : Fin 2) {j : ℤ} (h : (i : ℤ) = j) :
+    circleCellGrading R R R j ≃ₗ[R] R where
+  toFun x := ![x.val.1, x.val.2] i
+  map_add' _ _ := by fin_cases i <;> rfl
+  map_smul' _ _ := by fin_cases i <;> rfl
+  invFun r := ⟨![(r, 0), (0, r)] i, by
+    subst h
+    fin_cases i <;> simp [mem_circleCellGrading_iff]⟩
+  left_inv x := by
+    subst h
+    have hx := mem_circleCellGrading_iff.1 x.property
+    fin_cases i <;> refine Subtype.ext (Prod.ext ?_ ?_) <;> simp_all
+  right_inv _ := by fin_cases i <;> rfl
+
+@[simp]
+theorem circleCellGradingEquiv_apply (i : Fin 2) {j : ℤ} (h : (i : ℤ) = j)
+    (x : circleCellGrading R R R j) : circleCellGradingEquiv i h x = ![x.val.1, x.val.2] i :=
+  (rfl)
+
+@[simp]
+theorem circleCellGradingEquiv_symm_apply_coe (i : Fin 2) {j : ℤ} (h : (i : ℤ) = j) (r : R) :
+    ((circleCellGradingEquiv i h).symm r : R × R) = ![(r, 0), (0, r)] i :=
+  (rfl)
+
 end CircleCell
 
 /-! ### The finite Bott model -/
@@ -205,6 +233,11 @@ theorem circleMappingTorus_boundary_one :
     (circleMappingTorus R u).boundary 1 = circleCellBoundary R u :=
   congrFun (ofBoundary_boundary ..) 1
 
+/-- With trivial monodromy, the torus, the cellular boundaries of both circles vanish. -/
+theorem circleMappingTorus_one_boundary_eq_zero (C : Fin 2) :
+    (circleMappingTorus R 1).boundary C = 0 := by
+  fin_cases C <;> simp
+
 @[simp]
 theorem circleMappingTorus_pushforward (C D : Fin 2) :
     (circleMappingTorus R u).pushforward C D = 0 :=
@@ -216,6 +249,21 @@ theorem correspondence_circleMappingTorus (C D : Fin 2) :
     (circleMappingTorus R u).correspondence C D = 0 := by
   rw [circleMappingTorus]
   exact correspondence_ofBoundary ..
+
+/-- The boundaries of the model lower the cellular degree by one. -/
+theorem circleMappingTorus_boundary_mem (C : Fin 2) (j : ℤ) (x : R × R)
+    (hx : x ∈ circleCellGrading R R R j) :
+    (circleMappingTorus R u).boundary C x ∈ circleCellGrading R R R (j - 1) := by
+  fin_cases C
+  · simp
+  · simpa using circleCellBoundary_mem_circleCellGrading u hx
+
+/-- The pushforwards of the model, which vanish, respect the cellular degrees. -/
+theorem circleMappingTorus_pushforward_mem (C D : Fin 2) (j : ℤ) (x : R × R)
+    (_ : x ∈ circleCellGrading R R R j) :
+    (circleMappingTorus R u).pushforward C D x ∈
+      circleCellGrading R R R (j + bottDegreeShift (circleMappingTorus R u).rank C D) := by
+  simp
 
 /-- The Bott differential of the model vanishes on the minimum circle. -/
 theorem differential_circleMappingTorus_apply_zero (x : Fin 2 → R × R) :
@@ -275,11 +323,7 @@ of `C₀`). Its term of degree `k` is `ModuleCat.of R (circleMappingTorusChains 
 definition (`TauCeti.BottChainData.chainComplex_X`). -/
 @[expose] noncomputable def circleMappingTorusComplex : ChainComplex (ModuleCat R) ℤ :=
   (circleMappingTorus R u).chainComplex (S := fun _ ↦ circleCellGrading R R R)
-    (fun C _ _ hx ↦ by
-      fin_cases C
-      · simp
-      · simpa using circleCellBoundary_mem_circleCellGrading u hx)
-    (fun _ _ _ _ _ ↦ by simp)
+    (circleMappingTorus_boundary_mem u) (circleMappingTorus_pushforward_mem u)
 
 /-- The differential of the Bott complex of the model is the Bott differential. -/
 @[simp]
