@@ -64,8 +64,9 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   monoids and additive groups respectively.
 * `FixedPoints.subgroup_quotient_map_subtype`: quotient fixed points on the normal subgroup's
   fixed subgroup give the original group's fixed subgroup inside the group acted on.
-* `FixedPoints.coprime_natCard_quotient`: the quotient acting group and the normal subgroup's
-  fixed subgroup have coprime orders when the original groups do.
+* `FixedPoints.coprime_natCard_quotient`: for any subgroup `H`, the fixed subgroup of `H` and the
+  quotient `G ⧸ H` have coprime cardinalities when `α` and `G` do; when `H` is normal, these are
+  the group acted on and the acting group of the induced quotient action.
 -/
 
 public section
@@ -264,7 +265,10 @@ group's fixed points, as subgroups of the group acted on. -/
       using ((FixedPoints.mem_subgroup G α x).1 hx g)
 
 omit [H.Normal] in
-/-- A coprime action induces a coprime quotient action on the normal subgroup's fixed points. -/
+/-- For any subgroup `H`, if `α` and `G` have coprime cardinalities, then so do the fixed
+subgroup of `H` and the quotient `G ⧸ H`. When `H` is normal, these are the group acted on and the
+acting group of the induced quotient action, so a coprime action induces a coprime quotient
+action. -/
 theorem _root_.FixedPoints.coprime_natCard_quotient (h : (Nat.card α).Coprime (Nat.card G)) :
     (Nat.card (FixedPoints.subgroup H α)).Coprime (Nat.card (G ⧸ H)) := by
   rw [← H.index_eq_card]
