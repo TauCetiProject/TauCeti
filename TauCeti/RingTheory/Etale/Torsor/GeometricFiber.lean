@@ -8,9 +8,9 @@ module
 public import TauCeti.RingTheory.Etale.Torsor.Basic
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.RingTheory.Etale.FiniteEtaleSplit.Basic
-import TauCeti.RingTheory.Etale.Galois
 import TauCeti.RingTheory.Etale.Torsor.Descent
 import TauCeti.RingTheory.Etale.Torsor.GaloisMap
+import TauCeti.RingTheory.TotallySplit
 
 /-!
 # Geometric fiber criterion for finite étale torsors
@@ -24,7 +24,7 @@ transitive. The action on points is precomposition with the action on the algebr
   and `AlgHom.exists_eq_comp_piEvalAlgHom`.
 * `TauCeti.Algebra.isFiniteEtaleTorsor_iff_exists_bijective_comp_toAlgHom` recognizes a torsor
   from this orbit map. It uses `TauCeti.IsFiniteEtaleSplit.nonempty_algHom` to obtain a point,
-  `Algebra.Etale.tensorProductEquivPi` to split the algebra, and
+  `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi` to split the algebra, and
   `TauCeti.Algebra.IsFiniteEtaleTorsor.of_baseChange_algEquiv_pi` to descend the torsor.
 
 The fibre criterion is the geometric description of Galois algebras in Merkurjev–Scavia,
@@ -105,12 +105,12 @@ theorem isFiniteEtaleTorsor_iff_exists_bijective_comp_toAlgHom (Ω : Type*) [Fie
     exact ⟨x, x.comp_toAlgHom_bijective_of_isFiniteEtaleTorsor h⟩
   · rintro ⟨x, hx⟩
     let p := Equiv.ofBijective (fun g : G ↦ x.comp (MulSemiringAction.toAlgHom K A g)) hx
-    let e := (Algebra.Etale.tensorProductEquivPi K Ω A).trans
+    let e := (IsFiniteSplit.tensorProductEquivPi K Ω A).trans
       (AlgEquiv.piCongrLeft' Ω (fun _ ↦ Ω) p.symm)
     refine IsFiniteEtaleTorsor.of_baseChange_algEquiv_pi Ω e ?_
     intro g z k
     have he (z : Ω ⊗[K] A) (k : G) :
-        e z k = Algebra.Etale.tensorProductEquivPi K Ω A z
+        e z k = IsFiniteSplit.tensorProductEquivPi K Ω A z
           (x.comp (MulSemiringAction.toAlgHom K A k)) := by
       simp only [e, AlgEquiv.trans_apply, AlgEquiv.piCongrLeft'_apply,
         Equiv.piCongrLeft'_apply, Equiv.symm_symm, p, Equiv.ofBijective_apply]
@@ -118,7 +118,7 @@ theorem isFiniteEtaleTorsor_iff_exists_bijective_comp_toAlgHom (Ω : Type*) [Fie
     | tmul ω a =>
       simp only [he, Algebra.TensorProduct.rightMulSemiringAction_smul_def,
         Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-        _root_.Algebra.Etale.tensorProductEquivPi_tmul,
+        IsFiniteSplit.tensorProductEquivPi_tmul,
         AlgHom.comp_apply, MulSemiringAction.toAlgHom_apply, mul_smul]
     | add z w hz hw =>
       simp only [smul_add, map_add, Pi.add_apply, hz, hw]
