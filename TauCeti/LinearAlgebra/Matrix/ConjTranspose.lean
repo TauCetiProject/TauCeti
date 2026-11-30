@@ -33,9 +33,14 @@ back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings 
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
+* `Matrix.star_dotProduct_mulVec_self_of_conjTranspose_eq_neg`,
+  `Matrix.dotProduct_mulVec_self_eq_zero_of_conjTranspose_eq_neg`: quadratic forms of skew-Hermitian
+  matrices are skew-adjoint, and vanish when `star` is trivial and addition is torsion-free.
 -/
 
 public section
+
+open scoped Matrix
 
 namespace Matrix
 
@@ -54,6 +59,8 @@ theorem conjTranspose_smul_one_of_starMul {R n : Type*} [MulZeroOneClass R] [Sta
     (c • (1 : Matrix n n R))ᴴ = star c • (1 : Matrix n n R) := by
   ext i j
   by_cases h : i = j <;> simp [conjTranspose_apply, h, eq_comm, TauCeti.star_zero_of_starMul]
+
+section CommSemiring
 
 variable {l m α : Type*} [CommSemiring α] [StarRing α]
 
@@ -77,6 +84,8 @@ theorem conjTranspose_map_intCast {R : Type*} [Ring R] [StarRing R] (X : Matrix 
     (X.map ((↑) : ℤ → R))ᴴ = (X.map ((↑) : ℤ → R))ᵀ := by
   ext i j
   simp
+
+end CommSemiring
 
 /-- A ring homomorphism commuting with star preserves matrix pairings, applying it to the
 form and both families of vectors. -/
@@ -117,5 +126,28 @@ theorem conjTranspose_inv_mul_mul_mul_inv_mul {q r : Type*} {B : Matrix n n R} {
   simp only [mul_nonsing_inv_cancel_left _ _ (isUnits_det_units x)]
 
 end CommRing
+
+/-- Over a star semiring, conjugating `star v ⬝ᵥ (M *ᵥ v)` replaces `M` by `Mᴴ`. -/
+theorem star_dotProduct_mulVec_self {n R : Type*} [Fintype n] [NonUnitalSemiring R] [StarRing R]
+    (M : Matrix n n R) (v : n → R) :
+    star (star v ⬝ᵥ (M *ᵥ v)) = star v ⬝ᵥ (Mᴴ *ᵥ v) := by
+  rw [← star_dotProduct, star_mulVec, dotProduct_mulVec]
+
+/-- For a skew-Hermitian matrix `Mᴴ = -M`, `star v ⬝ᵥ (M *ᵥ v)` is skew-adjoint. -/
+theorem star_dotProduct_mulVec_self_of_conjTranspose_eq_neg {n R : Type*} [Fintype n] [Ring R]
+    [StarRing R] {M : Matrix n n R} (hM : Mᴴ = -M) (v : n → R) :
+    star (star v ⬝ᵥ (M *ᵥ v)) = -(star v ⬝ᵥ (M *ᵥ v)) := by
+  rw [star_dotProduct_mulVec_self, hM, neg_mulVec, dotProduct_neg]
+
+/-- For a skew-Hermitian matrix `Mᴴ = -M` over a ring with trivial star and torsion-free
+addition, the quadratic form `v ⬝ᵥ (M *ᵥ v)` vanishes. -/
+theorem dotProduct_mulVec_self_eq_zero_of_conjTranspose_eq_neg {n R : Type*} [Fintype n] [Ring R]
+    [StarRing R] [TrivialStar R] [IsAddTorsionFree R] {M : Matrix n n R} (hM : Mᴴ = -M)
+    (v : n → R) : v ⬝ᵥ (M *ᵥ v) = 0 := by
+  have h := star_dotProduct_mulVec_self_of_conjTranspose_eq_neg hM v
+  have hv : star v = v := funext fun _ ↦ star_trivial _
+  rw [hv, star_trivial, eq_neg_iff_add_eq_zero, ← two_nsmul] at h
+  exact eq_of_nsmul_eq_nsmul_of_addCommute (by decide) (AddCommute.all _ _)
+    (h.trans (nsmul_zero 2).symm)
 
 end Matrix
