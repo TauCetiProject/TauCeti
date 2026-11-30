@@ -58,7 +58,7 @@ theorem finitePresentation_iff_isFinitelyPresentable {A : Type u} [Ring A] [Smal
 /-- A finitely presented left module over a ring is finitely presentable in the module category,
 with no smallness assumption on the ring: lifting universes to that of the ring reduces this to
 `finitePresentation_iff_isFinitelyPresentable`. -/
-theorem isFinitelyPresentable_of_finitePresentation {A : Type u} [Ring A] (M : ModuleCat.{v} A)
+instance isFinitelyPresentable_of_finitePresentation {A : Type u} [Ring A] (M : ModuleCat.{v} A)
     [Module.FinitePresentation A M] : IsFinitelyPresentable.{v} M := by
   let U := uliftFunctor.{u, v} A
   have : Module.FinitePresentation A (U.obj M) := .of_equiv ULift.moduleEquiv.symm

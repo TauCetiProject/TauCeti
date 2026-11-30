@@ -16,6 +16,8 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 public import TauCeti.CategoryTheory.Preadditive.Yoneda
 
+import TauCeti.CategoryTheory.ObjectProperty.Kernels
+
 /-!
 # Finitely presented functors
 
@@ -49,7 +51,7 @@ quotient of `U` and `G` is presented by `V₁ ⟶ V₀`, lift `U ⟶ F ⟶ G` to
 Finitely presented functors are also closed under binary biproducts, combining presentations
 by block matrices, and under retracts, as the cokernel of `𝟙 - e` for an idempotent `e`. So `mod C`
 contains zero and is closed under isomorphisms, cokernels, retracts and finite products and
-coproducts in the functor category.
+colimits in the functor category.
 
 For a property `P` of objects of `C`, the restriction `(-, X)|_P` of a representable functor to the
 full subcategory of `P` is a quotient of a single representable functor exactly when `X` has a
@@ -418,6 +420,15 @@ instance : (isFinitelyPresentedFunctor C).IsClosedUnderBinaryProducts where
 instance : (isFinitelyPresentedFunctor C).IsClosedUnderFiniteCoproducts := .mk'
 
 instance : (isFinitelyPresentedFunctor C).IsClosedUnderFiniteProducts := .mk'
+
+/-- Finitely presented functors are closed under finite colimits in the functor category. -/
+instance (J : Type*) [SmallCategory J] [FinCategory J] :
+    (isFinitelyPresentedFunctor C).IsClosedUnderColimitsOfShape J := by
+  let P := isFinitelyPresentedFunctor C
+  have : HasCoequalizers P.FullSubcategory := Preadditive.hasCoequalizers_of_hasCokernels
+  have : HasFiniteColimits P.FullSubcategory :=
+    hasFiniteColimits_of_hasCoequalizers_and_finite_coproducts
+  exact P.isClosedUnderColimitsOfShape_of_preservesColimitsOfShape_ι J
 
 end TauCeti
 

@@ -15,7 +15,6 @@ import Mathlib.CategoryTheory.Preadditive.Transfer
 import Mathlib.CategoryTheory.Presentable.Adjunction
 import Mathlib.CategoryTheory.Presentable.StrongGenerator
 import TauCeti.CategoryTheory.Functor.LocallySmall
-import TauCeti.CategoryTheory.ObjectProperty.Kernels
 import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 
 /-!
@@ -39,28 +38,6 @@ open CategoryTheory Limits Opposite
 namespace TauCeti.ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
-
-/-- Maps from the representable at `X` identify naturally with the elements of a module at `X`.
-The universe lift aligns the value universe with the universe of natural transformations. -/
-def coyonedaYonedaIsoForgetEval (X : C) :
-    coyoneda.obj (op ((yoneda C).obj X)) ≅ forgetEval X ⋙ uliftFunctor.{u} :=
-  NatIso.ofComponents
-    (fun _ ↦ (yonedaHomEquiv.toEquiv.trans Equiv.ulift.symm).toIso)
-    (fun f ↦ by
-      ext g
-      exact ULift.ext (yonedaHomEquiv_comp g f))
-
-/-- On a map out of a representable, the evaluation is the Yoneda equivalence. -/
-@[simp↓]
-lemma coyonedaYonedaIsoForgetEval_hom_app_down (X : C) (F : ModCat.{v} C)
-    (f : (yoneda C).obj X ⟶ F) :
-    ((coyonedaYonedaIsoForgetEval X).hom.app F f).down = yonedaHomEquiv f := (rfl)
-
-/-- The inverse evaluation sends an element to its map out of the representable. -/
-@[simp↓]
-lemma coyonedaYonedaIsoForgetEval_inv_app (X : C) (F : ModCat.{v} C)
-    (x : (forgetEval X ⋙ uliftFunctor.{u}).obj F) :
-    (coyonedaYonedaIsoForgetEval X).inv.app F x = yonedaHomEquiv.symm x.down := (rfl)
 
 /-- A representable module is finitely presentable in the morphism universe of the source. -/
 instance (X : C) : IsFinitelyPresentable.{v} ((yoneda C).obj X) := by
@@ -93,19 +70,6 @@ theorem isFinitelyPresentable_of_isFinitelyPresentedFunctor {F : ModCat.{v} C}
     cases j <;> assumption
   exact isCardinalPresentable_of_isColimit' (CokernelCofork.ofπ p hp) hc
     Cardinal.aleph0 ((hasCardinalLT_aleph0_iff _).2 inferInstance)
-
-private lemma isClosedUnderColimitsOfShape_finitelyPresented {J : Type v}
-    [SmallCategory J] [FinCategory J] :
-    ObjectProperty.IsClosedUnderColimitsOfShape
-      ((isFinitelyPresentedFunctor C).inverseImage
-        (additiveFunctor Cᵒᵖ AddCommGrpCat.{v}).ι) J := by
-  let P := isFinitelyPresentedFunctor C
-  have : HasCoequalizers P.FullSubcategory := Preadditive.hasCoequalizers_of_hasCokernels
-  have : HasFiniteColimits P.FullSubcategory :=
-    hasFiniteColimits_of_hasCoequalizers_and_finite_coproducts
-  have : P.IsClosedUnderColimitsOfShape J :=
-    P.isClosedUnderColimitsOfShape_of_preservesColimitsOfShape_ι J
-  exact ObjectProperty.IsClosedUnderColimitsOfShape.inverseImage J P _
 
 section EssentiallySmall
 
@@ -153,7 +117,8 @@ theorem isFinitelyPresentedFunctor_iff_isFinitelyPresentable {F : ModCat.{v} C} 
     apply Q.colimitsCardinalClosure_le
     · intro J _ hJ
       obtain ⟨_⟩ := (Arrow.finite_iff J).1 ((hasCardinalLT_aleph0_iff _).1 hJ)
-      exact isClosedUnderColimitsOfShape_finitelyPresented (J := J)
+      exact ObjectProperty.IsClosedUnderColimitsOfShape.inverseImage J
+        (isFinitelyPresentedFunctor C) _
     · rintro _ ⟨X⟩
       exact isFinitelyPresentedFunctor_preadditiveYoneda_obj _
   have heq : isCardinalPresentable (ModCat.{v} C) Cardinal.aleph0.{v} =

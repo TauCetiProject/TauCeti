@@ -13,8 +13,9 @@ import Mathlib.Algebra.Category.Grp.FilteredColimits
 # Evaluation of modules over a preadditive category
 
 Evaluation at an object followed by forgetting the abelian group structure preserves filtered
-colimits. By the preadditive Yoneda lemma, two maps from a representable into the same stage of a
-filtered diagram that agree in the colimit already agree at some later stage.
+colimits and is naturally isomorphic, up to a universe lift, to maps from the representable at
+that object. By the preadditive Yoneda lemma, two maps from a representable into the same stage
+of a filtered diagram that agree in the colimit already agree at some later stage.
 -/
 
 public section
@@ -46,6 +47,28 @@ instance (X : C) {J : Type*} [Category* J] [IsFiltered J] [Small.{w} J] [Locally
   let e := ((ShrinkHoms.equivalence.{w} J).trans (Shrink.equivalence.{w} _)).symm
   have := IsFiltered.of_equivalence e.symm
   exact preservesColimitsOfShape_of_equiv e (forgetEval X)
+
+/-- Maps from the representable at `X` identify naturally with the elements of a module at `X`.
+The universe lift aligns the value universe with the universe of natural transformations. -/
+def coyonedaYonedaIsoForgetEval (X : C) :
+    coyoneda.obj (op ((yoneda C).obj X)) ≅ forgetEval X ⋙ uliftFunctor.{u} :=
+  NatIso.ofComponents
+    (fun _ ↦ (yonedaHomEquiv.toEquiv.trans Equiv.ulift.symm).toIso)
+    (fun f ↦ by
+      ext g
+      exact ULift.ext (yonedaHomEquiv_comp g f))
+
+/-- On a map out of a representable, the evaluation is the Yoneda equivalence. -/
+@[simp↓]
+lemma coyonedaYonedaIsoForgetEval_hom_app_down (X : C) (F : ModCat.{v} C)
+    (f : (yoneda C).obj X ⟶ F) :
+    ((coyonedaYonedaIsoForgetEval X).hom.app F f).down = yonedaHomEquiv f := (rfl)
+
+/-- The inverse evaluation sends an element to its map out of the representable. -/
+@[simp↓]
+lemma coyonedaYonedaIsoForgetEval_inv_app (X : C) (F : ModCat.{v} C)
+    (x : (forgetEval X ⋙ uliftFunctor.{u}).obj F) :
+    (coyonedaYonedaIsoForgetEval X).inv.app F x = yonedaHomEquiv.symm x.down := (rfl)
 
 /-- Maps from a representable module agree if their evaluations agree on the identity. -/
 theorem yoneda_hom_ext_of_forgetEval {X : C} {M : ModCat.{v} C}
