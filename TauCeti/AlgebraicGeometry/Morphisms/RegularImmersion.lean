@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Regular
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 
 /-!
 # Regular immersions
@@ -42,8 +43,6 @@ need not be closed, is a regular immersion of codimension zero
 * `AlgebraicGeometry.Scheme.Hom.isRegularImmersion_iff_of_isClosedImmersion`: a closed immersion
   is a regular immersion of codimension `d` exactly when its ideal sheaf is regular of
   codimension `d`.
-* `AlgebraicGeometry.Scheme.Hom.isRegularImmersion_zero_of_isIso`: an isomorphism, for instance
-  the identity, is a regular immersion of codimension zero.
 * `AlgebraicGeometry.Scheme.Hom.isRegularImmersion_of_isEmpty`: an immersion with empty source is
   a regular immersion of every codimension.
 
@@ -77,26 +76,6 @@ theorem isRegularImmersion_iff {i : X ⟶ Y} [IsImmersion i] {d : ℕ} :
     i.IsRegularImmersion d ↔ i.liftCoborder.ker.IsLocallyRegular d :=
   Iff.rfl
 
-/-- A closed immersion `i` is a regular immersion of codimension `d` exactly when its ideal sheaf
-`i.ker` is regular of codimension `d`. -/
-theorem isRegularImmersion_iff_of_isClosedImmersion {i : X ⟶ Y} [IsClosedImmersion i] {d : ℕ} :
-    i.IsRegularImmersion d ↔ i.ker.IsLocallyRegular d := by
-  -- `X` is closed in `Y`, so `i.coborderRange` is all of `Y` and its inclusion is an isomorphism.
-  have htop : i.coborderRange = ⊤ :=
-    TopologicalSpace.Opens.ext i.isClosedEmbedding.isClosed_range.coborder_eq
-  have : IsIso i.coborderRange.ι := by rw [htop, ← Scheme.topIso_hom]; infer_instance
-  -- `i.liftCoborder` is the pullback of `i` along `i.coborderRange.ι`.
-  have hker : i.liftCoborder.ker = i.ker.comap i.coborderRange.ι := by
-    rw [Scheme.Hom.liftCoborder, ← IdealSheafData.ker_fst_of_isClosedImmersion,
-      ← (IsOpenImmersion.isPullback_lift_id i i.coborderRange.ι _).isoPullback_hom_fst,
-      Scheme.Hom.ker_comp_of_isIso]
-  rw [isRegularImmersion_iff, hker, IdealSheafData.isLocallyRegular_comap_iff_of_isIso]
-
-/-- **An isomorphism is a regular immersion of codimension zero**: its ideal sheaf is zero. -/
-theorem isRegularImmersion_zero_of_isIso (i : X ⟶ Y) [IsIso i] : i.IsRegularImmersion 0 := by
-  rw [isRegularImmersion_iff_of_isClosedImmersion, i.ker_eq_bot_of_isIso]
-  exact IdealSheafData.isLocallyRegular_bot
-
 /-- **An immersion with empty source is a regular immersion of every codimension**: its ideal sheaf
 has empty support, so the condition is vacuous. -/
 theorem isRegularImmersion_of_isEmpty (i : X ⟶ Y) [IsImmersion i] [IsEmpty X] (d : ℕ) :
@@ -105,20 +84,6 @@ theorem isRegularImmersion_of_isEmpty (i : X ⟶ Y) [IsImmersion i] [IsEmpty X] 
   refine IdealSheafData.isLocallyRegular_of_support_eq_bot ?_ d
   rw [← SetLike.coe_set_eq, Scheme.Hom.support_ker, Set.range_eq_empty, closure_empty,
     TopologicalSpace.Closeds.coe_bot]
-
-/-- For a closed immersion `j : X ⟶ V` and an open immersion `o : V ⟶ Y`, the open `V` lies in
-the open `(j ≫ o).coborderRange` in which `X` is closed: the preimage under `o` of the coborder of
-the range of `j ≫ o` is the coborder of the closed range of `j`, which is all of `V`. -/
-theorem range_subset_range_coborderRange_ι (j : X ⟶ V) [IsClosedImmersion j] (o : V ⟶ Y)
-    [IsOpenImmersion o] : Set.range o ⊆ Set.range (j ≫ o).coborderRange.ι := by
-  rw [Scheme.Opens.range_ι]
-  rintro _ ⟨v, rfl⟩
-  have : v ∈ o ⁻¹' coborder (Set.range (j ≫ o)) := by
-    rw [← o.isOpenEmbedding.coborder_preimage, Scheme.Hom.comp_base, TopCat.coe_comp,
-      Set.range_comp, o.isOpenEmbedding.injective.preimage_image,
-      coborder_eq_univ_iff.mpr j.isClosedEmbedding.isClosed_range]
-    trivial
-  exact this
 
 /-- **A regular immersion may be tested in any open in which the source is closed** (Stacks, Tag
 063J). If `i = j ≫ o` for a closed immersion `j : X ⟶ V` and an open immersion `o : V ⟶ Y`, then
@@ -130,7 +95,10 @@ theorem isRegularImmersion_iff_of_comp_eq {V : Scheme.{u}} (i : X ⟶ Y) [IsImme
     (j : X ⟶ V) [IsClosedImmersion j] (o : V ⟶ Y) [IsOpenImmersion o] (h : j ≫ o = i) {d : ℕ} :
     i.IsRegularImmersion d ↔ j.ker.IsLocallyRegular d := by
   subst h
-  let p := IsOpenImmersion.lift (j ≫ o).coborderRange.ι o (range_subset_range_coborderRange_ι j o)
+  let p := IsOpenImmersion.lift (j ≫ o).coborderRange.ι o (by
+    rw [Scheme.Opens.range_ι]
+    rintro _ ⟨v, rfl⟩
+    exact opensRange_le_coborderRange_comp j o (mem_opensRange.mpr ⟨v, rfl⟩))
   have hp : j ≫ p = (j ≫ o).liftCoborder := by
     rw [← cancel_mono (j ≫ o).coborderRange.ι, Category.assoc, IsOpenImmersion.lift_fac,
       liftCoborder_ι]
@@ -147,9 +115,16 @@ theorem isRegularImmersion_iff_of_comp_eq {V : Scheme.{u}} (i : X ⟶ Y) [IsImme
   rw [Scheme.Hom.support_ker, (j ≫ o).liftCoborder.isClosedEmbedding.isClosed_range.closure_eq]
   exact H
 
+/-- A closed immersion `i` is a regular immersion of codimension `d` exactly when its ideal sheaf
+`i.ker` is regular of codimension `d`. -/
+theorem isRegularImmersion_iff_of_isClosedImmersion {i : X ⟶ Y} [IsClosedImmersion i] {d : ℕ} :
+    i.IsRegularImmersion d ↔ i.ker.IsLocallyRegular d :=
+  isRegularImmersion_iff_of_comp_eq i i (𝟙 Y) (Category.comp_id i)
+
 /-- **Regular immersions are stable under composition with open immersions**: for an immersion
 `j : X ⟶ V` and an open immersion `o : V ⟶ Y`, `j ≫ o` is a regular immersion of codimension `d`
 exactly when `j` is. -/
+@[simp]
 theorem isRegularImmersion_comp_iff {V : Scheme.{u}} (j : X ⟶ V) [IsImmersion j] (o : V ⟶ Y)
     [IsOpenImmersion o] {d : ℕ} : (j ≫ o).IsRegularImmersion d ↔ j.IsRegularImmersion d :=
   (isRegularImmersion_iff_of_comp_eq _ j.liftCoborder (j.coborderRange.ι ≫ o)

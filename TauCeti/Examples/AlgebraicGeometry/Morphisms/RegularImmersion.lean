@@ -26,10 +26,9 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
   `(ε)`, so its square vanishes, and if it were a nonzerodivisor it would be zero, while `ε` is a
   nonzero element of the ideal.
 * The inclusion `𝔾_m ⟶ 𝔸¹_K` of the complement of the origin, the basic open `D(t)` of
-  `Spec K[t]`, is a regular immersion of codimension zero that is not a closed immersion (the
-  SchemeAndStackFoundations §5.5 Check on regular immersions that are not closed). Its range is
-  open, and it is not closed: `Spec K[t]` is irreducible, and `D(t)` contains the generic point
-  but not the origin.
+  `Spec K[t]`, is a regular immersion of codimension zero that is not a closed immersion
+  (Stacks, Tag 063J). Its range is open, and it is not closed: `Spec K[t]` is irreducible, and
+  `D(t)` contains the generic point but not the origin.
 -/
 
 public section
@@ -42,7 +41,7 @@ universe u
 
 -- The identity is a regular immersion of codimension zero.
 example (X : Scheme.{u}) : Scheme.Hom.IsRegularImmersion (𝟙 X) 0 :=
-  Scheme.Hom.isRegularImmersion_zero_of_isIso _
+  Scheme.Hom.isRegularImmersion_zero_of_isOpenImmersion _
 
 -- An immersion with empty source is a regular immersion of every codimension.
 example {X Y : Scheme.{u}} [IsEmpty X] (i : X ⟶ Y) [IsImmersion i] (d : ℕ) :
@@ -121,11 +120,11 @@ theorem not_isClosedImmersion_complementOrigin_ι : ¬ IsClosedImmersion (comple
         (complementOrigin K : Set (Spec (.of K[X]))) :=
       (PrimeSpectrum.mem_basicOpen _ _).2 (by simp [X_ne_zero])
     rw [h0] at h0'
-    exact h0'
+    exact Set.notMem_empty _ h0'
   · have hp : (Ideal.span {(X : K[X])}).IsPrime :=
       (Ideal.span_singleton_prime X_ne_zero).mpr prime_X
     have : (⟨_, hp⟩ : PrimeSpectrum K[X]) ∈ (complementOrigin K : Set (Spec (.of K[X]))) :=
-      h1 ▸ trivial
+      h1 ▸ Set.mem_univ _
     exact (PrimeSpectrum.mem_basicOpen _ _).1 this (Ideal.mem_span_singleton_self _)
 
 end ComplementOrigin

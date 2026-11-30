@@ -35,7 +35,9 @@ the open `i.coborderRange` is the restriction of the ideal sheaf `ker i`
 (`Scheme.Hom.ker_liftCoborder`). For a closed immersion, this open is all of `Y`
 (`Scheme.Hom.coborderRange_eq_top`). A pullback square of closed immersions therefore gives a
 pullback square of the closed immersions `liftCoborder` (`Scheme.Hom.isPullback_liftCoborder`),
-along the induced morphism of opens `Scheme.Hom.coborderRangeMap`.
+along the induced morphism of opens `Scheme.Hom.coborderRangeMap`. For a closed immersion followed
+by an open immersion, the open contains the image of the open immersion
+(`Scheme.Hom.opensRange_le_coborderRange_comp`).
 -/
 
 public section
@@ -99,6 +101,19 @@ theorem coborderRange_eq_top (i : Z ⟶ Y) [IsClosedImmersion i] : i.coborderRan
 instance isIso_coborderRange_ι (i : Z ⟶ Y) [IsClosedImmersion i] : IsIso i.coborderRange.ι := by
   rw [coborderRange_eq_top, ← Scheme.topIso_hom]
   infer_instance
+
+/-- For a closed immersion `j : Z ⟶ X` and an open immersion `o : X ⟶ Y`, the image of `o` lies in
+the open `(j ≫ o).coborderRange` in which `Z` is closed: the preimage under `o` of the coborder of
+the range of `j ≫ o` is the coborder of the closed range of `j`, which is all of `X`. -/
+theorem opensRange_le_coborderRange_comp (j : Z ⟶ X) [IsClosedImmersion j] (o : X ⟶ Y)
+    [IsOpenImmersion o] : o.opensRange ≤ (j ≫ o).coborderRange := by
+  rintro _ ⟨x, rfl⟩
+  -- The underlying set of `(j ≫ o).coborderRange` is `coborder (Set.range (j ≫ o))` by definition.
+  change x ∈ o ⁻¹' coborder (Set.range (j ≫ o))
+  rw [← o.isOpenEmbedding.coborder_preimage, Scheme.Hom.comp_base, TopCat.coe_comp,
+    Set.range_comp, o.isOpenEmbedding.injective.preimage_image,
+    coborder_eq_univ_iff.mpr j.isClosedEmbedding.isClosed_range]
+  exact Set.mem_univ x
 
 section Pullback
 
