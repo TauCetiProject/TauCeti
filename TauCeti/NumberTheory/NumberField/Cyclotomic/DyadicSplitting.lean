@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
-import TauCeti.Data.ZMod.DyadicOrder
+import TauCeti.Data.ZMod.OrderOf
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.RingTheory.Ideal.Contraction
 import TauCeti.RingTheory.Ideal.PrimesOver
@@ -77,16 +77,19 @@ theorem ncard_primesOver_dyadicCyclotomicTower {L : Type*} [Field L] [Algebra �
   let g (n : ℕ) : 𝓞 (F n) →ₐ[ℤ] 𝓞 E := (RingOfIntegers.mapRingHom (f n)).toIntAlgHom
   -- Use the images of the rings of integers as actual subalgebras of the full tower's integers.
   let S (n : ℕ) := (g n).range
+  have hg_coe (n : ℕ) (y : 𝓞 (F n)) : (((g n y : 𝓞 E) : E) : L) = ((y : F n) : L) := by
+    simp [g, f, RingOfIntegers.mapRingHom_apply, IntermediateField.coe_inclusion]
   have hmem (n : ℕ) (x : 𝓞 E) : x ∈ S n ↔ ((x : E) : L) ∈ F n := by
     constructor
     · rintro ⟨y, rfl⟩
+      rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hg_coe]
       exact (y : F n).property
     · intro hx
       let y : F n := ⟨((x : E) : L), hx⟩
       have hy : IsIntegral ℤ y :=
         (isIntegral_algHom_iff (IsScalarTower.toAlgHom ℤ (F n) L) Subtype.val_injective).mp
           (x.isIntegral_coe.map (IsScalarTower.toAlgHom ℤ E L))
-      exact ⟨⟨y, hy⟩, RingOfIntegers.ext (Subtype.ext rfl)⟩
+      exact ⟨⟨y, hy⟩, RingOfIntegers.ext (Subtype.ext (hg_coe n ⟨y, hy⟩))⟩
   have hmono : Monotone S := fun i j hij x hx ↦
     (hmem j x).2 (monotone_adjoin_pow_eq_one 2 ℚ L hij ((hmem i x).1 hx))
   have hcover (x : 𝓞 E) : ∃ n, x ∈ S n := by
@@ -103,8 +106,8 @@ theorem ncard_primesOver_dyadicCyclotomicTower {L : Type*} [Field L] [Algebra �
     have hcyc' : @IsCyclotomicExtension {2 ^ n} ℚ (F n) _ _ DivisionRing.toRatAlgebra := by
       rw [Subsingleton.elim (DivisionRing.toRatAlgebra : Algebra ℚ (F n)) (F n).algebra']
       exact hcyc
-    have hg : Function.Injective (g n) := fun x y h ↦
-      RingOfIntegers.ext (Subtype.ext (congrArg (fun z : 𝓞 E ↦ ((z : E) : L)) h))
+    have hg : Function.Injective (g n) := fun x y h ↦ RingOfIntegers.ext <| Subtype.ext <| by
+      rw [← hg_coe, ← hg_coe, h]
     rw [Ideal.ncard_primesOver_congr (AlgEquiv.ofInjective (g n) hg),
       @ncard_primesOver_two_pow_of_mod_four_eq_three (F n) _ _ n q hcyc' _ hq,
       min_eq_right (by omega)]

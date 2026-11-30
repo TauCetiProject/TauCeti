@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Ideal.GoingUp
 public import TauCeti.RingTheory.Ideal.LiesOver
 import Mathlib.Data.Set.Card
+import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Prime ideals above an ideal in an increasing union
@@ -31,10 +32,8 @@ theorem image_comap_primesOver {R A B : Type*} [CommRing R] [CommRing A] [CommRi
   · rintro _ ⟨P, ⟨hP, hPp⟩, rfl⟩
     exact ⟨hP.comap _, Ideal.comap_liesOver P p f⟩
   · rintro Q ⟨hQ, hQp⟩
-    have hker : RingHom.ker (f : A →+* B) = ⊥ :=
-      (RingHom.ker_eq_bot_iff_eq_zero _).mpr fun x hx ↦ hf (hx.trans (map_zero f).symm)
-    obtain ⟨P, hP, hPQ⟩ := Q.exists_comap_eq_of_isIntegral (f : A →+* B) hint
-      (hker.symm ▸ bot_le)
+    obtain ⟨⟨P, hP⟩, hPQ⟩ := RingHom.IsIntegral.comap_surjective hint hf ⟨Q, hQ⟩
+    replace hPQ : P.comap (f : A →+* B) = Q := congrArg PrimeSpectrum.asIdeal hPQ
     have hPp : P.LiesOver p := ⟨by
       rw [under_def, ← f.comp_algebraMap, ← comap_comap, hPQ, ← under_def, ← Q.over_def p]⟩
     exact ⟨P, ⟨hP, hPp⟩, hPQ⟩
