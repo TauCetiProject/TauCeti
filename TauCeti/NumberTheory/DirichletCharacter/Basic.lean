@@ -106,6 +106,8 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   coefficients against every pair of character multiplicities.
 * `DirichletCharacter.ne_one_of_mul_eq_one_right`: if `χ ≠ 1` and `χ.mul ψ = 1` for `ψ` of nonzero
   level, then `ψ ≠ 1`.
+* `DirichletCharacter.changeLevel_ofUnitHom_pow_eq_one_iff`: a power of the zero extension of a
+  unit homomorphism `χ`, raised to a nonzero level, is trivial exactly when that power of `χ` is.
 
 ## Provenance
 
@@ -721,5 +723,13 @@ theorem ne_one_of_mul_eq_one_right {R : Type*} [CommMonoidWithZero R] {M N : ℕ
   · have : NeZero (M.lcm N) := ⟨Nat.lcm_ne_zero hM (NeZero.ne N)⟩
     rw [DirichletCharacter.mul, map_one, mul_one, changeLevel_eq_one_iff] at hχψ
     exact hχ hχψ
+
+/-- A power of the zero extension of a unit homomorphism `χ : (ZMod N)ˣ →* Rˣ`, raised to a
+nonzero level `Q`, is trivial exactly when the same power of `χ` is trivial. -/
+theorem changeLevel_ofUnitHom_pow_eq_one_iff {R : Type*} [CommMonoidWithZero R] {N Q : ℕ}
+    [NeZero Q] (hN : N ∣ Q) {χ : (ZMod N)ˣ →* Rˣ} {n : ℕ} :
+    changeLevel hN (MulChar.ofUnitHom χ) ^ n = 1 ↔ χ ^ n = 1 := by
+  rw [← map_pow, changeLevel_eq_one_iff, MulChar.ofUnitHom_eq,
+    ← MulChar.mulEquivToUnitHom_symm_apply, ← map_pow, MulEquiv.map_eq_one_iff]
 
 end DirichletCharacter

@@ -142,7 +142,8 @@ private lemma exists_vanishingIdeal_closure_singleton_ideal_eq_span_singleton
     Ideal.exists_notMem_smul_le_span_singleton_of_map_eq (P := P.asIdeal) S hQa hreg
   have := hU'.isLocalization_basicOpen g
   refine ⟨X.affineBasicOpen (U := ⟨U, hU⟩) g, ?_, algebraMap Γ(X, U) Γ(X, X.basicOpen g) a,
-    (IsLocalization.Away.isSMulRegular_algebraMap hga : IsSMulRegular Γ(X, X.basicOpen g) _), ?_⟩
+    (IsLocalization.Away.isSMulRegular_algebraMap_iff.mpr fun b hb ↦ ⟨1, by simpa using hga b hb⟩ :
+      IsSMulRegular Γ(X, X.basicOpen g) _), ?_⟩
   · -- `x` lies in `D(g)` because `g ∉ P`.
     rw [X.affineBasicOpen_coe, X.mem_basicOpen _ _ hxU]
     exact (IsLocalization.AtPrime.isUnit_to_map_iff S P.asIdeal g).mpr hgP
