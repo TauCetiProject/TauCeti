@@ -58,7 +58,7 @@ polynomial be irreducible.
   monic irreducible, exactly one `i < deg S` has `x = y ^ q ^ i` if `P = S`, and none otherwise.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
   `x ^ q ^ i`, `i < deg (P ^ j)`.
-* `TauCeti.FiniteField.aroots_map_algHom`, `TauCeti.FiniteField.aroots_map_pow_card`: a
+* `TauCeti.FiniteField.map_aroots_algHom`, `TauCeti.FiniteField.map_aroots_pow_card`: a
   `k`-algebra endomorphism of a domain `K`, in particular the `q`-th power map, permutes the roots
   in `K` of every `p : k[X]`, with multiplicity.
 * `TauCeti.FiniteField.exists_algHom_units_eq`: a nonzero root in `K` of an irreducible `P` over
@@ -248,7 +248,7 @@ variable {K : Type*} [CommRing K]
 
 /-- A `k`-algebra endomorphism `σ` of a domain `K` permutes the roots in `K` of every `p : k[X]`,
 with multiplicity. -/
-theorem aroots_map_algHom [IsDomain K] {k : Type*} [CommRing k] [Algebra k K] (σ : K →ₐ[k] K)
+theorem map_aroots_algHom [IsDomain K] {k : Type*} [CommRing k] [Algebra k K] (σ : K →ₐ[k] K)
     (p : k[X]) : (p.aroots K).map σ = p.aroots K := by
   by_cases hp : p.map (algebraMap k K) = 0
   · simp [aroots_def, hp]
@@ -261,10 +261,10 @@ theorem aroots_map_algHom [IsDomain K] {k : Type*} [CommRing k] [Algebra k K] (�
 
 /-- For `k` finite with `q` elements, the `q`-th power map permutes the roots in `K` of every
 `p : k[X]`, with multiplicity. -/
-theorem aroots_map_pow_card [IsDomain K] {k : Type*} [Field k] [Fintype k] [Algebra k K]
+theorem map_aroots_pow_card [IsDomain K] {k : Type*} [Field k] [Fintype k] [Algebra k K]
     (p : k[X]) :
     (p.aroots K).map (· ^ Fintype.card k) = p.aroots K := by
-  rw [← _root_.FiniteField.coe_frobeniusAlgHom, aroots_map_algHom]
+  rw [← _root_.FiniteField.coe_frobeniusAlgHom, map_aroots_algHom]
 
 /-- A nonzero root `x ∈ K` of an irreducible `P` over a finite field `k` is the image of a unit `a`
 of a finite field `L ⊇ k` of degree `deg P` (namely `L = k[X]/(P)`) under a `k`-algebra map

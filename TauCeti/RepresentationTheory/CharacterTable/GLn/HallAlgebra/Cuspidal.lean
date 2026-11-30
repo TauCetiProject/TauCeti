@@ -369,7 +369,7 @@ theorem eigenvalueSum_comp_algHom (σ : K →ₐ[k] K) (η : K → ℂ) :
     (eigenvalueSum K (η ∘ σ) : HallAlgebra k) = eigenvalueSum K η :=
   ext_ofEnd fun _ g ↦ by
     rw [eigenvalueSum_ofEnd, eigenvalueSum_ofEnd, ← Multiset.map_map,
-      TauCeti.FiniteField.aroots_map_algHom]
+      TauCeti.FiniteField.map_aroots_algHom]
 
 /-- Green's cuspidal function of `η ∘ σ` is that of `η`, for every `k`-algebra endomorphism `σ`
 of `K`. -/
