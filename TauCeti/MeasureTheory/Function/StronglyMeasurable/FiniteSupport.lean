@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Almost everywhere finite strong measurability and sigma-finite support
@@ -17,11 +18,17 @@ independently under maps of the target.
 
 The pointwise criterion is Mathlib's
 `finStronglyMeasurable_iff_stronglyMeasurable_and_exists_set_sigmaFinite`.
+
+Consequently an almost everywhere finitely strongly measurable function vanishes almost everywhere
+on a purely infinite measurable set, one all of whose measurable subsets have measure zero or
+infinity:
+`MeasureTheory.AEFinStronglyMeasurable.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`.
 -/
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory Set Filter
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -43,3 +50,24 @@ theorem aefinStronglyMeasurable_iff_aestronglyMeasurable_and_exists_set_sigmaFin
   simp only [Set.indicator, hx]
 
 end TauCeti
+
+namespace MeasureTheory.AEFinStronglyMeasurable
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
+/-- An almost everywhere finitely strongly measurable function vanishes almost everywhere on a
+measurable set all of whose measurable subsets have measure zero or infinity. -/
+theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top
+    {β : Type*} [TopologicalSpace β] [Zero β] [T2Space β] {f : X → β}
+    (hf : AEFinStronglyMeasurable f μ) {S₀ : Set X} (hS₀ : MeasurableSet S₀)
+    (h₀ : ∀ s, MeasurableSet s → s ⊆ S₀ → μ s = 0 ∨ μ s = ∞) :
+    f =ᵐ[μ.restrict S₀] 0 := by
+  obtain ⟨t, ht, hft, htμ⟩ := hf.exists_set_sigmaFinite
+  have h0 : μ (S₀ ∩ t) = 0 :=
+    TauCeti.measure_inter_eq_zero_of_forall_measure_eq_zero_or_top hS₀ h₀
+  rw [EventuallyEq, ae_restrict_iff' ht.compl] at hft
+  rw [EventuallyEq, ae_restrict_iff' hS₀]
+  filter_upwards [hft, measure_eq_zero_iff_ae_notMem.1 h0] with x hxt hx hxS
+  exact hxt fun hxt' ↦ hx ⟨hxS, hxt'⟩
+
+end MeasureTheory.AEFinStronglyMeasurable
