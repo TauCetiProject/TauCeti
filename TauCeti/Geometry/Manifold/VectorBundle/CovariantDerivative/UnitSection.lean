@@ -23,7 +23,7 @@ component along `u` vanishes, and the component along `J u` is the real one-form
 
 `θ(v) = ⟪J u, ∇_v u⟫`
 
-(`CovariantDerivative.unitSectionForm`), the phase of `∇u` along the line. Twisting `∇` by
+(`CovariantDerivative.phaseForm`), the phase of `∇u` along the line. Twisting `∇` by
 `-θ ⊗ J` gives the **connection adapted to `u`**
 
 `∇'_v σ = ∇_v σ - θ(v) J σ`
@@ -34,7 +34,7 @@ scalar one-form, the only freedom among the Hermitian connections compatible wit
 multiplication on an irreducible module. The construction has the following properties.
 
 * **The phase vanishes.** The phase form of `u` for `∇'` vanishes wherever `‖J u‖ = 1`
-  (`CovariantDerivative.unitSectionForm_unitSectionConnection`), so `∇'_v u ⊥ J u`
+  (`CovariantDerivative.phaseForm_unitSectionConnection`), so `∇'_v u ⊥ J u`
   (`CovariantDerivative.inner_unitSectionConnection_apply_self_apply_eq_zero`); for a metric `∇`
   and `u` of constant length `1` near `x`, also `∇'_v u ⊥ u`
   (`CovariantDerivative.inner_unitSectionConnection_apply_self_eq_zero`).
@@ -67,7 +67,7 @@ the adapted connection is the spin connection `∇_{A₀}` of Taubes's canonical
 
 ## Main definitions
 
-* `CovariantDerivative.unitSectionForm`: the phase form `θ(v) = ⟪J u, ∇_v u⟫`.
+* `CovariantDerivative.phaseForm`: the phase form `θ(v) = ⟪J u, ∇_v u⟫`.
 * `CovariantDerivative.unitSectionConnection`: the adapted connection `∇ - θ ⊗ J`.
 
 ## References
@@ -100,16 +100,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- The **phase form** `θ(v) = ⟪J u, ∇_v u⟫` of a section `u` for a connection `∇` and a field
 `J` of endomorphisms: the component of `∇u` along `J u`. For a complex structure `J` and a unit
 section `u` it is the phase of `∇u` along the complex line `ℂ u`. -/
-def unitSectionForm (x : M) : TangentSpace I x →L[ℝ] ℝ :=
+def phaseForm (x : M) : TangentSpace I x →L[ℝ] ℝ :=
   (innerSL ℝ (J x (u x))).comp (cov u x)
 
 @[simp]
-theorem unitSectionForm_apply (x : M) (v : TangentSpace I x) :
-    cov.unitSectionForm J u x v = inner ℝ (J x (u x)) (cov u x v) := by
-  simp [unitSectionForm]
+theorem phaseForm_apply (x : M) (v : TangentSpace I x) :
+    cov.phaseForm J u x v = inner ℝ (J x (u x)) (cov u x v) := by
+  simp [phaseForm]
 
 /-- The **connection adapted to a section** `u`: the twist `∇'_v σ = ∇_v σ - θ(v) J σ` of `∇` by
-the phase form `θ` of `u` (`CovariantDerivative.unitSectionForm`). Wherever `‖J u‖ = 1`,
+the phase form `θ` of `u` (`CovariantDerivative.phaseForm`). Wherever `‖J u‖ = 1`,
 `∇'_v u` is orthogonal to `J u`
 (`CovariantDerivative.inner_unitSectionConnection_apply_self_apply_eq_zero`). For a metric
 connection `∇`, a skew-adjoint `J` and a section `u` of constant length `1` near `x`, it is also
@@ -118,7 +118,7 @@ orthogonal to `u`, hence to the complex line `ℂ u`
 def unitSectionConnection : _root_.CovariantDerivative I F V :=
   cov.addOneForm fun x ↦
     (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (TangentSpace I x) (V x)
-      (-cov.unitSectionForm J u x)).comp (J x)
+      (-cov.phaseForm J u x)).comp (J x)
 
 @[simp]
 theorem unitSectionConnection_apply (σ : Π x : M, V x) (x : M) (v : TangentSpace I x) :
@@ -129,18 +129,18 @@ theorem unitSectionConnection_apply (σ : Π x : M, V x) (x : M) (v : TangentSpa
 /-! ### The phase form of the adapted connection -/
 
 /-- Adapting a connection with vanishing phase form at `x` does not change it there. -/
-theorem unitSectionConnection_apply_of_unitSectionForm_eq_zero {x : M}
-    (h : cov.unitSectionForm J u x = 0) (σ : Π x : M, V x) :
+theorem unitSectionConnection_apply_of_phaseForm_eq_zero {x : M}
+    (h : cov.phaseForm J u x = 0) (σ : Π x : M, V x) :
     cov.unitSectionConnection J u σ x = cov σ x := by
   ext v
   have hv := congrArg (fun L ↦ L v) h
-  simp only [unitSectionForm_apply, zero_apply] at hv
+  simp only [phaseForm_apply, zero_apply] at hv
   simp [hv]
 
 /-- **The adapted connection has vanishing phase form**: wherever `‖J u‖ = 1`, the phase form of
 `u` for `∇'` vanishes. -/
-theorem unitSectionForm_unitSectionConnection {x : M} (hu : ‖J x (u x)‖ = 1) :
-    (cov.unitSectionConnection J u).unitSectionForm J u x = 0 := by
+theorem phaseForm_unitSectionConnection {x : M} (hu : ‖J x (u x)‖ = 1) :
+    (cov.unitSectionConnection J u).phaseForm J u x = 0 := by
   ext v
   simp [inner_sub_right, inner_smul_right, hu]
 
@@ -148,8 +148,8 @@ theorem unitSectionForm_unitSectionConnection {x : M} (hu : ‖J x (u x)‖ = 1)
 theorem inner_unitSectionConnection_apply_self_apply_eq_zero {x : M} (hu : ‖J x (u x)‖ = 1)
     (v : TangentSpace I x) :
     inner ℝ (cov.unitSectionConnection J u u x v) (J x (u x)) = 0 := by
-  rw [real_inner_comm, ← unitSectionForm_apply,
-    cov.unitSectionForm_unitSectionConnection J u hu, zero_apply]
+  rw [real_inner_comm, ← phaseForm_apply,
+    cov.phaseForm_unitSectionConnection J u hu, zero_apply]
 
 /-- **Adapting is independent of scalar twists.** Twisting `∇` by a scalar one-form `φ ⊗ J`
 before adapting it to `u` does not change the adapted connection at the points where
@@ -175,21 +175,21 @@ theorem unitSectionConnection_addOneForm_smulRightOneForm [IsManifold I 1 M]
 /-- If `‖J u‖ = 1` everywhere, a connection is its own adapted connection exactly when its phase
 form vanishes, that is when `∇u` is everywhere orthogonal to `J u`. -/
 theorem unitSectionConnection_eq_self_iff (hu : ∀ x, ‖J x (u x)‖ = 1) :
-    cov.unitSectionConnection J u = cov ↔ ∀ x, cov.unitSectionForm J u x = 0 := by
+    cov.unitSectionConnection J u = cov ↔ ∀ x, cov.phaseForm J u x = 0 := by
   refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
-  · rw [← cov.unitSectionForm_unitSectionConnection J u (hu x), h]
+  · rw [← cov.phaseForm_unitSectionConnection J u (hu x), h]
   · ext σ x : 3
-    exact cov.unitSectionConnection_apply_of_unitSectionForm_eq_zero J u (h x) σ
+    exact cov.unitSectionConnection_apply_of_phaseForm_eq_zero J u (h x) σ
 
 /-- **Uniqueness of the adapted connection.** If the twist `∇ + φ ⊗ J` of `∇` by a scalar one-form
 makes `∇u` orthogonal to `J u` at a point where `‖J u‖ = 1`, then it agrees there with the
 connection adapted to `u`. -/
 theorem addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_apply [IsManifold I 1 M]
     (φ : SmoothForm I M ℝ 1) {x : M} (hu : ‖J x (u x)‖ = 1)
-    (h : (cov.addOneForm (smulRightOneForm φ J)).unitSectionForm J u x = 0)
+    (h : (cov.addOneForm (smulRightOneForm φ J)).phaseForm J u x = 0)
     (σ : Π x : M, V x) :
     cov.addOneForm (smulRightOneForm φ J) σ x = cov.unitSectionConnection J u σ x := by
-  rw [← unitSectionConnection_apply_of_unitSectionForm_eq_zero _ J u h σ,
+  rw [← unitSectionConnection_apply_of_phaseForm_eq_zero _ J u h σ,
     cov.unitSectionConnection_addOneForm_smulRightOneForm_apply J u φ hu σ]
 
 /-! ### Metric, complex and Clifford structure -/
@@ -265,12 +265,12 @@ theorem diracOperator_unitSectionConnection [FiniteDimensional ℝ E] [IsManifol
     (c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x) (σ : Π x : M, V x) (x : M) :
     (cov.unitSectionConnection J u).diracOperator c σ x =
       cov.diracOperator c σ x -
-        c x (Riemannian.Tensor.rieszDual x (cov.unitSectionForm J u x)) (J x (σ x)) := by
-  have hneg : Riemannian.Tensor.rieszDual x (-cov.unitSectionForm J u x) =
-      -Riemannian.Tensor.rieszDual x (cov.unitSectionForm J u x) :=
+        c x (Riemannian.Tensor.rieszDual x (cov.phaseForm J u x)) (J x (σ x)) := by
+  have hneg : Riemannian.Tensor.rieszDual x (-cov.phaseForm J u x) =
+      -Riemannian.Tensor.rieszDual x (cov.phaseForm J u x) :=
     (Riemannian.Tensor.rieszDual (I := I) x).toLinearEquiv.map_neg _
   rw [unitSectionConnection, cov.diracOperator_addOneForm_of_forall_apply_eq c _ σ
-    (-cov.unitSectionForm J u x) (J x (σ x)) fun w ↦ by simp, hneg, map_neg, neg_apply,
+    (-cov.phaseForm J u x) (J x (σ x)) fun w ↦ by simp, hneg, map_neg, neg_apply,
     sub_eq_add_neg]
 
 /-! ### Smoothness and curvature -/
@@ -279,7 +279,7 @@ theorem diracOperator_unitSectionConnection [FiniteDimensional ℝ E] [IsManifol
 values of the phase form of `u`. -/
 theorem unitSectionConnection_eq_addOneForm_smulRightOneForm [IsManifold I 1 M]
     (θ : SmoothForm I M ℝ 1)
-    (hθ : ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.unitSectionForm J u x v) :
+    (hθ : ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.phaseForm J u x v) :
     cov.unitSectionConnection J u = cov.addOneForm (smulRightOneForm (-θ) J) := by
   ext σ x v
   simp [hθ, sub_eq_add_neg]
@@ -291,13 +291,13 @@ variable [IsManifold I ∞ M]
 /-- **The phase form of smooth data is a smooth one-form**: for a smooth connection, a smooth
 field `J` and a smooth section `u`, there is a smooth real one-form whose values are those of the
 phase form of `u`. -/
-theorem exists_smoothForm_eq_unitSectionForm [VectorBundle ℝ F V]
+theorem exists_smoothForm_eq_phaseForm [VectorBundle ℝ F V]
     [IsContMDiffRiemannianBundle I ∞ F V] [ContMDiffCovariantDerivative cov ∞]
     (hJ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
     (hu : CMDiff ∞ (T% u)) :
     ∃ θ : SmoothForm I M ℝ 1, ∀ x (v : TangentSpace I x),
-      θ.val x ![v] = cov.unitSectionForm J u x v := by
+      θ.val x ![v] = cov.phaseForm J u x v := by
   -- The section `J u` and its metric dual `⟪J u, ·⟫` are smooth.
   have hJu : CMDiff ∞ (T% (fun x ↦ J x (u x))) := hJ.clm_bundle_apply hu
   have hdual : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
@@ -309,9 +309,9 @@ theorem exists_smoothForm_eq_unitSectionForm [VectorBundle ℝ F V]
   have hcov := cov.contMDiff_covariantDerivative (n := ∞) (by simpa using hu)
   have hθ : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x
-        (cov.unitSectionForm J u x)) :=
+        (cov.phaseForm J u x)) :=
     hdual.clm_bundle_comp (V₃ := Bundle.Trivial M ℝ) hcov
-  refine ⟨SmoothForm.degreeOneEquiv.symm ⟨fun x ↦ cov.unitSectionForm J u x, hθ⟩,
+  refine ⟨SmoothForm.degreeOneEquiv.symm ⟨fun x ↦ cov.phaseForm J u x, hθ⟩,
     fun x v ↦ ?_⟩
   rw [← SmoothForm.degreeOneEquiv_apply_apply_vec, LinearEquiv.apply_symm_apply,
     ContMDiffSection.coeFn_mk]
@@ -324,7 +324,7 @@ theorem contMDiffCovariantDerivative_unitSectionConnection [VectorBundle ℝ F V
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
     (hu : CMDiff ∞ (T% u)) :
     ContMDiffCovariantDerivative (cov.unitSectionConnection J u) ∞ := by
-  obtain ⟨θ, hθ⟩ := cov.exists_smoothForm_eq_unitSectionForm J u hJ hu
+  obtain ⟨θ, hθ⟩ := cov.exists_smoothForm_eq_phaseForm J u hJ hu
   rw [cov.unitSectionConnection_eq_addOneForm_smulRightOneForm J u θ hθ]
   exact contMDiffCovariantDerivative_addOneForm_smulRightOneForm ‹_› (-θ) hJ
 
@@ -340,7 +340,7 @@ connections of `A₀ = A - 2 i θ` and `A`. The other hypotheses are the differe
 the vector fields and of the sections `∇_X σ`, `∇_Y σ` and `J σ`. -/
 theorem curvatureOperator_unitSectionConnection [IsManifold I 1 M] [VectorBundle ℝ F V]
     (θ : SmoothForm I M ℝ 1)
-    (hθ : ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.unitSectionForm J u x v)
+    (hθ : ∀ x (v : TangentSpace I x), θ.val x ![v] = cov.phaseForm J u x v)
     {X Y : Π x : M, TangentSpace I x} {σ : Π x : M, V x} {x : M}
     (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x)
     (hXσ : MDiffAt (T% (fun y ↦ cov σ y (X y))) x)
