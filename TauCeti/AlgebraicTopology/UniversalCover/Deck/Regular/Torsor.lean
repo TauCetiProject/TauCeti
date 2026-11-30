@@ -109,9 +109,9 @@ lemma addActionOfMulEquiv_vadd_eq_self_iff [PreconnectedSpace E] (hp : IsCoverin
     a +ᵥ e = e ↔ a = 0 := by
   let := addActionOfMulEquiv φ
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ zero_vadd A e⟩
-  rw [addActionOfMulEquiv_vadd] at h
+  rw [addActionOfMulEquiv_vadd, ← deck.smul_eq_apply] at h
   rw [← ofAdd_eq_one, ← φ.map_eq_one_iff]
-  exact eq_of_apply_eq hp _ 1 h
+  exact eq_of_smul_eq_smul hp _ 1 (h.trans (one_smul _ e).symm)
 
 /-- An isomorphism `Multiplicative A ≃* deck p` makes each fibre of a regular preconnected
 covering a torsor for the additive group `A`: `a` acts by the deck transformation labelled by

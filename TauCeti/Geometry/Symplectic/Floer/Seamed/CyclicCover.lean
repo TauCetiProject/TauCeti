@@ -145,6 +145,12 @@ theorem cyclicTorusClassGroup_eq_top (hν : Function.Surjective (ν.castZMod m))
     cyclicTorusClassGroup γ₀ ν m = ⊤ :=
   AddMonoidHom.range_eq_top.2 (cyclicTorusClassHom_surjective γ₀ ν m hν)
 
+/-- When the reduction of `ν` modulo `m` is onto, every class in `ℤ/m` lies in the image of the
+cyclic torus class. -/
+theorem mem_cyclicTorusClassGroup_of_surjective (hν : Function.Surjective (ν.castZMod m))
+    (x : ZMod m) : x ∈ cyclicTorusClassGroup γ₀ ν m :=
+  cyclicTorusClassGroup_eq_top γ₀ ν m hν ▸ AddSubgroup.mem_top x
+
 /-- **The cyclic torus class onto its image.** -/
 def cyclicTorusClass :
     Additive (HomotopyGroup (Fin 1) (pathComponent γ₀) (pathComponentSelf γ₀)) →+
@@ -407,7 +413,7 @@ theorem cyclicTorusClassCoverDeckEquivOfSurjective_apply
     (hν : Function.Surjective (ν.castZMod m)) (x : ZMod m) :
     cyclicTorusClassCoverDeckEquivOfSurjective γ₀ ν m hν (Multiplicative.ofAdd x) =
       cyclicTorusClassCoverDeckEquiv γ₀ ν m
-        (Multiplicative.ofAdd ⟨x, by rw [cyclicTorusClassGroup_eq_top γ₀ ν m hν]; trivial⟩) := by
+        (Multiplicative.ofAdd ⟨x, mem_cyclicTorusClassGroup_of_surjective γ₀ ν m hν x⟩) := by
   rw [cyclicTorusClassCoverDeckEquivOfSurjective, MulEquiv.trans_apply,
     AddEquiv.toMultiplicative_apply_apply, AddEquiv.symm_trans_apply, toAdd_ofAdd]
   refine congrArg (fun y ↦ cyclicTorusClassCoverDeckEquiv γ₀ ν m (Multiplicative.ofAdd y))
@@ -427,7 +433,7 @@ theorem cyclicTorusClassCoverDeckEquivOfSurjective_apply_mk
         (Quotient.mk'' e) =
       Quotient.mk'' (HomotopyGroup.pi1MulEquivFundamentalGroup a • e) := by
   have hlabel : (Multiplicative.ofAdd ⟨(ν (seamedTorusClass γ₀ (Additive.ofMul a)) : ZMod m),
-      by rw [cyclicTorusClassGroup_eq_top γ₀ ν m hν]; trivial⟩ :
+      mem_cyclicTorusClassGroup_of_surjective γ₀ ν m hν _⟩ :
         Multiplicative (cyclicTorusClassGroup γ₀ ν m)) =
       Multiplicative.ofAdd (cyclicTorusClass γ₀ ν m (Additive.ofMul a)) :=
     congrArg Multiplicative.ofAdd (Subtype.ext (cyclicTorusClassHom_apply γ₀ ν m _).symm)
