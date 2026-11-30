@@ -12,7 +12,7 @@ import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.Analysis.Normed.Module.InfiniteSum
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
-import TauCeti.NumberTheory.ArithmeticFunction.Wintner
+import TauCeti.NumberTheory.ArithmeticFunction.Wintner.Basic
 import TauCeti.NumberTheory.EulerProduct.Squarefree
 import TauCeti.NumberTheory.PrimeFactors.Bounds
 
