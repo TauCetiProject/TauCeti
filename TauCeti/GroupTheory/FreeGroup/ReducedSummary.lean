@@ -120,7 +120,7 @@ instance : Star (ReducedSummary α) where
 
 @[simp] protected theorem star_zero : star (0 : ReducedSummary α) = 0 := (rfl)
 
-private theorem star_one_eq : star (1 : ReducedSummary α) = 1 := (rfl)
+@[simp] protected theorem star_one : star (1 : ReducedSummary α) = 1 := (rfl)
 
 @[simp] theorem star_word (f l : α × Bool) (S : Finset α) :
     star (word f l S) = word (l.1, !l.2) (f.1, !f.2) S := (rfl)
@@ -128,7 +128,7 @@ private theorem star_one_eq : star (1 : ReducedSummary α) = 1 := (rfl)
 /-- The involution does not compare letters, so it needs no decidable equality on `α`. -/
 instance : InvolutiveStar (ReducedSummary α) where
   star_involutive x := by
-    cases x <;> simp [zero_eq_zero, one_eq_one, ReducedSummary.star_zero, star_one_eq]
+    cases x <;> simp [zero_eq_zero, one_eq_one]
 
 /-- The summary of the positive one-letter word `[(a, true)]` on the generator `a`. The negative
 one-letter word `[(a, false)]` has summary `star (ofGenerator a)`. -/
@@ -154,7 +154,7 @@ def SupportedIn (A : Set α) : ReducedSummary α → Prop
 
 @[simp] theorem supportedIn_star (A : Set α) (x : ReducedSummary α) :
     SupportedIn A (star x) ↔ SupportedIn A x := by
-  cases x <;> exact .rfl
+  cases x <;> simp [zero_eq_zero, one_eq_one]
 
 section Monoid
 
@@ -192,7 +192,7 @@ instance : StarMul (ReducedSummary α) where
   star_mul x y := by
     cases x <;> cases y <;>
       simp only [zero_eq_zero, one_eq_one, zero_mul, mul_zero, one_mul, mul_one,
-        ReducedSummary.star_zero, star_one_eq, star_word, word_mul_word]
+        ReducedSummary.star_zero, ReducedSummary.star_one, star_word, word_mul_word]
     split_ifs <;> simp_all [Finset.union_comm, eq_comm]
 
 /-- A product satisfies `SupportedIn A` exactly when it is not `0` and both factors satisfy
@@ -246,7 +246,8 @@ private theorem starVal_ofGenerator_trichotomy (w : List (α × Bool)) :
 
 /-- A word has summary `word f l S` exactly when it is reduced, begins with `f`, ends with `l`
 and `S` is the set of its generators. -/
-theorem starVal_ofGenerator_eq_word_iff (w : List (α × Bool)) (f l : α × Bool) (S : Finset α) :
+@[simp] theorem starVal_ofGenerator_eq_word_iff (w : List (α × Bool)) (f l : α × Bool)
+    (S : Finset α) :
     starVal ofGenerator w = word f l S ↔
       IsReduced w ∧ w.head? = some f ∧ w.getLast? = some l ∧ ∀ a, a ∈ S ↔ ∃ e, (a, e) ∈ w := by
   rcases starVal_ofGenerator_trichotomy w with ⟨rfl, hv⟩ | ⟨hw, hv⟩ | ⟨f', l', hw, hf, hl, hv⟩
@@ -256,7 +257,7 @@ theorem starVal_ofGenerator_eq_word_iff (w : List (α × Bool)) (f l : α × Boo
 
 /-- The value of a word satisfies `SupportedIn A` exactly when the word is reduced and all its
 generators lie in `A`. -/
-theorem supportedIn_starVal_ofGenerator_iff (A : Set α) (w : List (α × Bool)) :
+@[simp] theorem supportedIn_starVal_ofGenerator_iff (A : Set α) (w : List (α × Bool)) :
     SupportedIn A (starVal ofGenerator w) ↔ IsReduced w ∧ ∀ p ∈ w, p.1 ∈ A := by
   rcases starVal_ofGenerator_trichotomy w with ⟨rfl, hv⟩ | ⟨hw, hv⟩ | ⟨f, l, hw, -, -, hv⟩
   · simp [hv]
