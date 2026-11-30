@@ -82,6 +82,9 @@ theorem coe_codRestrict_apply (v : VectorMeasure α M) (p : Submodule R M) (h : 
 @[simp]
 theorem mapRange_codRestrict (v : VectorMeasure α M) (p : Submodule R M) (h : ∀ s, v s ∈ p) :
     (v.codRestrict p h).mapRange p.subtype.toAddMonoidHom
+      -- The `show` gives the continuity proof the literal type `mapRange` expects. Supplying
+      -- `p.subtypeL.continuous` directly leaves a proof of `Continuous ⇑p.subtypeL`, which is only
+      -- defeq to it, and `rw [mapRange_apply]` then fails on a motive that is not type-correct.
       (show Continuous p.subtype.toAddMonoidHom from continuous_subtypeVal) = v := by
   ext s -
   rfl

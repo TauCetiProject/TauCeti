@@ -34,9 +34,9 @@ measure-preserving map whose preimages exhaust the measurable sets of its source
 sets. Scalar targets have it for every σ-finite measure, by
 the scalar Radon–Nikodým theorem.
 
-On a countably generated measurable space, such as the unit interval, the property is separably
-determined: `X` has it exactly when every closed separable subspace has it, because every vector
-measure there has separable range.
+On a countably generated measurable space, such as ℝ (on which `TauCeti.HasRNP` uses Lebesgue
+measure restricted to `[0, 1]`), the property is separably determined: `X` has it exactly when
+every closed separable subspace has it, because every vector measure there has separable range.
 
 For closed subspaces, the density of the pushed-forward measure takes values in the subspace almost
 everywhere, because its image in the quotient has vanishing set integrals. For an absolutely
@@ -67,7 +67,8 @@ where `dν/dμ` vanishes is `ν`-null and hence invisible to the vector measure.
 * `TauCeti.HasRNPWith.exists_density_of_forall_apply_mem`: for complete `X`, a vector measure with
   values in a subspace having the property has a density.
 * `TauCeti.hasRNPWith_iff_forall_isSeparable` and `TauCeti.hasRNP_iff_forall_isSeparable`:
-  separable determination on countably generated measurable spaces, and for the unit interval.
+  separable determination on countably generated measurable spaces, and for Lebesgue measure on
+  `[0, 1]`.
 * `TauCeti.hasRNPWith_rclike`: real and complex scalars have the property for σ-finite measures.
 
 ## References
