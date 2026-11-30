@@ -361,7 +361,6 @@ theorem essSurj_pullback_ι_of_purityHolds {X : Scheme.{u}} [TopologicalSpace.No
     obtain ⟨x, hxW, -, hgen⟩ := W₀.isOpen.isClosed_compl.exists_maximal_specializes hy
     have : TopologicalSpace.NoetherianSpace W₀.toScheme :=
       W₀.ι.isOpenEmbedding.isInducing.noetherianSpace
-    have : QuasiCompact W₀.ι := ⟨fun _ _ _ ↦ TopologicalSpace.NoetherianSpace.isCompact _⟩
     obtain ⟨W', hW, hxW', V', ⟨e'⟩⟩ :=
       exists_extension_of_purityHolds hxW hgen (h x fun hxU ↦ hxW (hUW₀ hxU)) V₀
     refine hmax W' ⟨hUW₀.trans hW, V',
