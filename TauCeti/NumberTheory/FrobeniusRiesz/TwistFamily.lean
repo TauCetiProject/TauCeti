@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.DirichletCharacter.Primitive.CyclicFamily.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.FrobeniusCoset
 public import TauCeti.GroupTheory.FiniteAbelian.QuadraticTwists
+public import TauCeti.NumberTheory.DirichletCharacter.Primitive.LegendreTwist
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
@@ -19,6 +20,14 @@ trivial on the common kernel give the four twists of a cyclic family. The primit
 belongs to the untwisted family exactly when neither auxiliary prime divides its conductor.
 This is the distinction between the kept and discarded terms in Frobenius Riesz averages,
 as in Levent Alpöge's `Formalism.HC.HostRaw.Kept`.
+
+The discarded terms are Legendre twists. Suppose the two auxiliary characters pull back to the
+Legendre characters of primes `q` and `d` lifted to the ambient level. If the primitive source
+of the pullback of a surviving character lies outside the cyclic family, it is the primitive
+twist of a family member by `q`, by `d`, or by both. This identifies the primitive characters
+to which quadratic-twist estimates must be applied; the individual powers of the base
+character need not be primitive at the ambient level. The identification is the one used in
+Alpöge's `UpperTheory.Top.GChi` in `Development/AutomorphicArithmetic/CharacterBoxes/Supply.lean`.
 -/
 
 public section
@@ -51,5 +60,69 @@ theorem of_ofUnitHom_comp_mem_cyclicFamily_iff_not_dvd_level [CommGroup G]
     PrimitiveDirichletCharacter.level_of,
     f.not_dvd_conductor_ofUnitHom_comp_iff χ hq, f.not_dvd_conductor_ofUnitHom_comp_iff χ hd,
     hu, hv, Subgroup.zpowers_le, Subgroup.zpowers_le, mem_ker, mem_ker]
+
+
+open DirichletCharacter (changeLevel) in
+/-- Suppose the two auxiliary characters pull back to the lifted Legendre characters of `q` and
+`d`, and the pullback of `χ` is trivial on the common kernel of the pullbacks. If the primitive
+source of the pullback of `χ` lies outside the cyclic family of the primitive source of the
+pullback of `ψ`, then it is the primitive twist of a member of that family by `q`, by `d`, or by
+both. No primitivity of the base character or its powers at the common level is required. -/
+theorem exists_mem_cyclicFamily_of_ofUnitHom_comp_eq_legendreTwist
+    {q d : ℕ} [Fact q.Prime] [Fact d.Prime] [Monoid G]
+    (f : (ZMod N)ˣ →* G) (ψ α β χ : G →* ℂˣ) (hq : q ∣ N) (hd : d ∣ N)
+    (hα : MulChar.ofUnitHom (α.comp f) =
+      changeLevel hq ((quadraticChar (ZMod q)).ringHomComp (Int.castRingHom ℂ)))
+    (hβ : MulChar.ofUnitHom (β.comp f) =
+      changeLevel hd ((quadraticChar (ZMod d)).ringHomComp (Int.castRingHom ℂ)))
+    (hχ : (ψ.comp f).ker ⊓ (α.comp f).ker ⊓ (β.comp f).ker ≤ (χ.comp f).ker)
+    (hnot : PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (χ.comp f)) ∉
+      (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily) :
+    ∃ κ ∈ (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily,
+      PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (χ.comp f)) =
+          κ.legendreTwist (Fact.out : q.Prime) ∨
+        PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (χ.comp f)) =
+          κ.legendreTwist (Fact.out : d.Prime) ∨
+        PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (χ.comp f)) =
+          (κ.legendreTwist (Fact.out : q.Prime)).legendreTwist (Fact.out : d.Prime) := by
+  let e : ((ZMod N)ˣ →* ℂˣ) ≃* DirichletCharacter ℂ N := MulChar.mulEquivToUnitHom.symm
+  have he (η : (ZMod N)ˣ →* ℂˣ) : e η = MulChar.ofUnitHom η := by
+    simp only [e, MulChar.mulEquivToUnitHom_symm_apply, MulChar.ofUnitHom_eq]
+  have hsquare {p : ℕ} [Fact p.Prime] {η : G →* ℂˣ} (hp : p ∣ N)
+      (hη : MulChar.ofUnitHom (η.comp f) =
+        changeLevel hp ((quadraticChar (ZMod p)).ringHomComp (Int.castRingHom ℂ))) :
+      (η.comp f) ^ 2 = 1 := by
+    apply e.injective
+    rw [map_pow, map_one, he, hη]
+    exact (((quadraticChar_isQuadratic _).comp _).changeLevel hp).sq_eq_one
+  have hdual := (CommGroup.mem_subgroupOrderIsoSubgroupMonoidHom_iff (M := ℂ) _ _).mpr hχ
+  obtain ⟨l, i, j, hij⟩ := ((ψ.comp f).mem_dual_inf_ker_iff_exists_pow_mul _ _ _
+    (hsquare hq hα) (hsquare hd hβ)).mp hdual
+  have hprod := congrArg e hij
+  simp only [map_mul e, _root_.map_pow e, he, hα, hβ] at hprod
+  let ξ := MulChar.ofUnitHom (ψ.comp f) ^ l.val
+  have hξ : PrimitiveDirichletCharacter.of ξ ∈
+      (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily := by
+    have h := PrimitiveDirichletCharacter.of_zpow_mem_cyclicFamily
+      (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))) (l.val : ℤ)
+    rwa [← PrimitiveDirichletCharacter.of_zpow, zpow_natCast] at h
+  have hstep {p : ℕ} [Fact p.Prime] (hp : p ∣ N) (η : DirichletCharacter ℂ N) :
+      PrimitiveDirichletCharacter.of
+          (η * changeLevel hp ((quadraticChar (ZMod p)).ringHomComp (Int.castRingHom ℂ))) =
+        (PrimitiveDirichletCharacter.of η).legendreTwist (Fact.out : p.Prime) := by
+    rw [DirichletCharacter.of_mul_changeLevel_quadraticChar,
+      PrimitiveDirichletCharacter.legendreTwist_of]
+  refine ⟨PrimitiveDirichletCharacter.of ξ, hξ, ?_⟩
+  fin_cases i <;> fin_cases j
+  · simp only [pow_zero, mul_one] at hprod
+    exact (hnot (hprod ▸ hξ)).elim
+  · simp only [pow_zero, pow_one, mul_one] at hprod
+    exact Or.inr (Or.inl ((congrArg _ hprod.symm).trans (hstep hd ξ)))
+  · simp only [pow_zero, pow_one, mul_one] at hprod
+    exact Or.inl ((congrArg _ hprod.symm).trans (hstep hq ξ))
+  · simp only [pow_one] at hprod
+    refine Or.inr (Or.inr ?_)
+    -- Identify the primitive source of the inner twist before applying the outer one.
+    rw [← hprod, hstep hd, hstep hq]
 
 end MonoidHom
