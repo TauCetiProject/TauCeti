@@ -653,6 +653,42 @@ theorem setLIntegral_closedBall_enorm_ofReal_sub_rpow_lt_top (e : ℂ) {s : ℝ}
 
 end Complex
 
+namespace MeasureTheory.Measure
+
+open MeasureTheory Metric
+
+/-- The quadratic radial profile `(1 - ‖x‖²) / 2` integrates over the unit ball to
+the ball measure divided by dimension plus two. -/
+theorem integral_one_sub_norm_sq_div_two_unitBall {A : Type*}
+    [NormedAddCommGroup A] [NormedSpace ℝ A] [FiniteDimensional ℝ A]
+    [MeasurableSpace A] [BorelSpace A] (μ : Measure A) [μ.IsAddHaarMeasure] :
+    (∫ y in ball (0 : A) 1, (1 - ‖y‖ ^ 2) / 2 ∂μ) =
+      μ.real (ball 0 1) / (Module.finrank ℝ A + 2) := by
+  let d : ℝ := Module.finrank ℝ A
+  have hd : 0 < d + 2 := by dsimp [d]; positivity
+  have hint : IntegrableOn (fun y : A ↦ ‖y‖ ^ 2) (ball 0 1) μ := by
+    refine (?_ : IntegrableOn (fun y : A ↦ ‖y‖ ^ (2 : ℕ)) (closedBall 0 1) μ).mono_set
+      ball_subset_closedBall
+    exact (continuous_norm.pow 2).continuousOn.integrableOn_compact (isCompact_closedBall _ _)
+  have hp : (∫ y in ball (0 : A) 1, ‖y‖ ^ (2 : ℕ) ∂μ) =
+      d * μ.real (ball 0 1) / (d + 2) := by
+    have hdim : 0 ≤ d := by dsimp [d]; positivity
+    have hpow := TauCeti.integral_norm_rpow_ball (mu := μ) (s := 2)
+      (by exact (neg_nonpos.2 hdim).trans_lt (by norm_num)) (R := 1) zero_le_one
+    simpa only [Real.rpow_two, Real.one_rpow, one_mul, one_div, div_eq_mul_inv] using hpow
+  simp_rw [div_eq_mul_inv]
+  rw [integral_mul_const, integral_sub (integrableOn_const measure_ball_lt_top.ne) hint,
+    integral_const, hp]
+  simp only [smul_eq_mul, mul_one, Measure.real, Measure.restrict_apply_univ]
+  -- Identify the dimension cast with `d` for the scalar simplification.
+  change ((μ (ball 0 1)).toReal -
+    d * (μ (ball 0 1)).toReal / (d + 2)) * 2⁻¹ =
+    (μ (ball 0 1)).toReal * (d + 2)⁻¹
+  field_simp
+  ring
+
+end MeasureTheory.Measure
+
 namespace TauCeti
 
 open MeasureTheory Metric Set
