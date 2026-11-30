@@ -172,7 +172,7 @@ private theorem coe_symmetricAlgebraReynolds_mem_adjoin_homogeneous {d : ℕ}
   | zero => simp
   | add x y _ _ hx hy => simpa [add_mul] using add_mem hx hy
   | smul r x _ hx =>
-    rw [smul_mul_assoc, coe_symmetricAlgebraReynolds, map_smul, ← coe_symmetricAlgebraReynolds]
+    rw [smul_mul_assoc, coe_symmetricAlgebraReynolds_smul]
     exact B.smul_mem hx r
   | mem a ha =>
   -- Index the `#G` linear factors of `a` by the group.
@@ -242,7 +242,7 @@ theorem exists_finset_adjoin_eq_symmetricAlgebraInvariants [Module.Finite R M] :
   | zero => simp
   | add _ _ _ _ hx hy => simpa using add_mem hx hy
   | smul r _ _ h =>
-    rw [coe_symmetricAlgebraReynolds, map_smul, ← coe_symmetricAlgebraReynolds]
+    rw [coe_symmetricAlgebraReynolds_smul]
     exact Subalgebra.smul_mem _ h r
 
 end Homogeneous

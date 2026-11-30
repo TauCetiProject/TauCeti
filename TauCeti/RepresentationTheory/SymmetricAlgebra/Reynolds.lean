@@ -90,6 +90,12 @@ theorem coe_symmetricAlgebraReynolds_eq_sum (p : SymmetricAlgebra R M) :
       ⅟(Fintype.card G : R) • ∑ g : G, ρ.symmetricAlgebra g p :=
   ρ.symmetricAlgebra.averageMap_apply p
 
+/-- The Reynolds operator is linear over the base ring. -/
+theorem coe_symmetricAlgebraReynolds_smul (r : R) (p : SymmetricAlgebra R M) :
+    (ρ.symmetricAlgebraReynolds (r • p) : SymmetricAlgebra R M) =
+      r • (ρ.symmetricAlgebraReynolds p : SymmetricAlgebra R M) :=
+  map_smul ρ.symmetricAlgebra.averageMap r p
+
 /-- The trace `∑ g, g • p` is `#G` times the Reynolds image of `p`. -/
 theorem natCast_card_mul_coe_symmetricAlgebraReynolds (p : SymmetricAlgebra R M) :
     (Fintype.card G : SymmetricAlgebra R M) * ρ.symmetricAlgebraReynolds p =
@@ -156,8 +162,7 @@ theorem prod_eq_sum_symmetricAlgebraReynolds_mul [DecidableEq G]
     exact sum_congr rfl fun t _ ↦ by ring
   rw [← add_sum_erase _ _ (empty_mem_powerset _)] at h'
   simp only [card_empty, pow_zero, one_mul, sdiff_empty, prod_empty] at h'
-  rw [← OneMemClass.coe_one ρ.symmetricAlgebraInvariants, symmetricAlgebraReynolds_coe,
-    OneMemClass.coe_one, mul_one] at h'
+  rw [ρ.coe_symmetricAlgebraReynolds_of_mem (one_mem _), mul_one] at h'
   rw [eq_neg_of_add_eq_zero_left h', ← sum_neg_distrib]
   refine sum_congr rfl fun t _ ↦ ?_
   push_cast
