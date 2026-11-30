@@ -218,9 +218,10 @@ theorem isPositiveDensityMeasure_iff_forall_mem_maximalAtlas [IsManifold I 1 M] 
           (∀ y ∈ (e.extend I).target, 0 < w y) ∧
           (μ.restrict e.source).map (e.extend I) =
             (ν.restrict (e.extend I).target).withDensity fun y ↦ ENNReal.ofReal (w y) :=
-  ⟨fun hμ _ he ν _ ↦ hμ.exists_density_of_mem_maximalAtlas he ν, fun h x ν _ ↦ by
-    simpa only [extChartAt, (chartAt H x).extend_source] using
-      h (chartAt H x) (IsManifold.chart_mem_maximalAtlas x) ν⟩
+  ⟨fun hμ _ he ν _ ↦ hμ.exists_density_of_mem_maximalAtlas he ν, fun h ↦
+    isPositiveDensityMeasure_iff.2 fun x ν _ ↦ by
+      simpa only [extChartAt, (chartAt H x).extend_source] using
+        h (chartAt H x) (IsManifold.chart_mem_maximalAtlas x) ν⟩
 
 end Atlas
 

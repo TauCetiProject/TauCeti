@@ -89,11 +89,20 @@ chart it reads as every additive Haar measure `ν` on the model weighted by a st
 continuous function: the pushforward by `extChartAt I x` of `μ` restricted to the chart source is
 `ν` restricted to the chart target, with a density `y ↦ w y` that is continuous and positive on
 the target. -/
-@[expose] def IsPositiveDensityMeasure (μ : Measure M) : Prop :=
+def IsPositiveDensityMeasure (μ : Measure M) : Prop :=
   ∀ x : M, ∀ (ν : Measure E) [ν.IsAddHaarMeasure], ∃ w : E → ℝ,
     ContinuousOn w (extChartAt I x).target ∧ (∀ y ∈ (extChartAt I x).target, 0 < w y) ∧
     (μ.restrict (extChartAt I x).source).map (extChartAt I x) =
       (ν.restrict (extChartAt I x).target).withDensity fun y ↦ ENNReal.ofReal (w y)
+
+/-- Chartwise characterization of `IsPositiveDensityMeasure`. -/
+theorem isPositiveDensityMeasure_iff :
+    IsPositiveDensityMeasure I μ ↔
+      ∀ x : M, ∀ (ν : Measure E) [ν.IsAddHaarMeasure], ∃ w : E → ℝ,
+        ContinuousOn w (extChartAt I x).target ∧ (∀ y ∈ (extChartAt I x).target, 0 < w y) ∧
+        (μ.restrict (extChartAt I x).source).map (extChartAt I x) =
+          (ν.restrict (extChartAt I x).target).withDensity fun y ↦ ENNReal.ofReal (w y) :=
+  Iff.rfl
 
 /-- **The chart densities.** In the preferred chart at `x`, a positive continuous density measure
 reads as an additive Haar measure `ν` on the model weighted by a continuous function that is
