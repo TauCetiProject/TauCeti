@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Charpoly.Basic
+import Mathlib.Data.Finset.DenselyOrdered
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.Analysis.Matrix.SpectralPower
 import TauCeti.LinearAlgebra.Charpoly.Roots
-import TauCeti.LinearAlgebra.Charpoly.SpectralSplit
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 
 /-!
@@ -105,7 +105,14 @@ theorem exists_equiv_norm_inv_pow_apply_le_mul_pow_of_one_lt_aroots (f : End ℝ
     have hh := hf z⁻¹ ((Module.End.hasEigenvalue_baseChange_iff f).1 hi)
     rw [norm_inv] at hh
     exact (one_lt_inv₀ (norm_pos_iff.2 hz0)).1 hh
-  obtain ⟨r, hr0, hr1, hr⟩ := (e.symm : End ℝ E).exists_lt_one_forall_aroots_lt hroots
+  -- The finitely many inverse roots lie in a disc of some radius `0 < r < 1`.
+  obtain ⟨r, hr, hr1⟩ := Finset.exists_between'
+    (insert 0 (((e.symm : End ℝ E).charpoly.aroots ℂ).toFinset.image (‖·‖))) {1} <| by
+      simpa only [Finset.forall_mem_insert, Finset.forall_mem_image, Multiset.mem_toFinset,
+        Finset.mem_singleton, forall_eq] using ⟨one_pos, hroots⟩
+  simp only [Finset.forall_mem_insert, Finset.forall_mem_image, Multiset.mem_toFinset,
+    Finset.mem_singleton, forall_eq] at hr hr1
+  obtain ⟨hr0, hr⟩ := hr
   obtain ⟨C, hC, h⟩ := (e.symm : End ℝ E).exists_norm_pow_apply_le_of_aroots hr0 hr
   exact ⟨e, hcoe, C, r, hC, hr0, hr1, h⟩
 

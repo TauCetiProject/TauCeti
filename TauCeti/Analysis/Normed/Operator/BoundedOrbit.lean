@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Charpoly.Basic
+import Mathlib.Data.Finset.DenselyOrdered
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Analysis.Normed.Operator.SpectralPower
 import TauCeti.LinearAlgebra.Charpoly.SpectralSplit
@@ -79,7 +80,13 @@ at most `M`, then `v = 0`. -/
 theorem eq_zero_of_forall_exists_norm_le_pow_apply_eq_of_aroots_lt_one (f : End ℝ E)
     (hf : ∀ z ∈ f.charpoly.aroots ℂ, ‖z‖ < 1) {v : E} {M : ℝ}
     (hv : ∀ k : ℕ, ∃ a : E, ‖a‖ ≤ M ∧ (f ^ k) a = v) : v = 0 := by
-  obtain ⟨r, hr0, hr1, hr⟩ := f.exists_lt_one_forall_aroots_lt hf
+  obtain ⟨r, hr, hr1⟩ := Finset.exists_between'
+    (insert 0 ((f.charpoly.aroots ℂ).toFinset.image (‖·‖))) {1} <| by
+      simpa only [Finset.forall_mem_insert, Finset.forall_mem_image, Multiset.mem_toFinset,
+        Finset.mem_singleton, forall_eq] using ⟨one_pos, hf⟩
+  simp only [Finset.forall_mem_insert, Finset.forall_mem_image, Multiset.mem_toFinset,
+    Finset.mem_singleton, forall_eq] at hr hr1
+  obtain ⟨hr0, hr⟩ := hr
   obtain ⟨C, hC, hdecay⟩ := f.exists_norm_pow_apply_le_of_aroots hr0 hr
   have hbound (k : ℕ) : ‖v‖ ≤ C * r ^ k * M := by
     obtain ⟨a, ha, rfl⟩ := hv k

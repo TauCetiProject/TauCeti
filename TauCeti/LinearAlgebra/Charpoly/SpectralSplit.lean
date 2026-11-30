@@ -28,9 +28,6 @@ The annihilating-polynomial lemma `LinearMap.aeval_eq_zero_of_mem_aroots_of_aeva
 puts the roots of each restriction on the corresponding side of the cut. The identity
 `LinearMap.charpoly_eq_mul_restrict_of_isCompl` then recovers the multiplicities from the
 characteristic polynomial of the original endomorphism.
-
-The file also shows that if every characteristic root has modulus `< 1`, then all of them lie in
-a disc of some radius `r < 1` (`LinearMap.exists_lt_one_forall_aroots_lt`).
 -/
 
 public section
@@ -95,20 +92,5 @@ theorem exists_isCompl_restrict_aroots_norm_le_one (f : End ℝ V) :
     f.exists_isCompl_restrict_aroots_of_conj_invariant (fun z ↦ ‖z‖ ≤ 1)
       (fun z _ ↦ by rw [Complex.norm_conj])
   exact ⟨U, W, hUW, hU, hW, hstable, by simpa only [not_le] using hexpanding⟩
-
-/-- If every complex characteristic root of `f` has modulus `< 1`, then, as there are finitely
-many, all of them lie in a disc of some radius `0 < r < 1`. -/
-theorem exists_lt_one_forall_aroots_lt (f : End ℝ V) (hf : ∀ z ∈ f.charpoly.aroots ℂ, ‖z‖ < 1) :
-    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∀ z ∈ f.charpoly.aroots ℂ, ‖z‖ < r := by
-  set m : NNReal := (f.charpoly.aroots ℂ).toFinset.sup (‖·‖₊)
-  have hm : (m : ℝ) < 1 := by
-    have : m < 1 := (Finset.sup_lt_iff zero_lt_one).2 fun z hz ↦ by
-      rw [← NNReal.coe_lt_coe, coe_nnNorm, NNReal.coe_one]
-      exact hf z (Multiset.mem_toFinset.1 hz)
-    exact_mod_cast this
-  refine ⟨(1 + m) / 2, by positivity, by linarith, fun z hz ↦ ?_⟩
-  have : ‖z‖₊ ≤ m := Finset.le_sup (f := (‖·‖₊)) (Multiset.mem_toFinset.2 hz)
-  have : ‖z‖ ≤ m := by exact_mod_cast this
-  linarith
 
 end LinearMap
