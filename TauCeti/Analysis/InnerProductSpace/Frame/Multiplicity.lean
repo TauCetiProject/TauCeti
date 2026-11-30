@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Frame.Basic
-import TauCeti.NumberTheory.NumericalSemigroup.CoefficientBounds
+import TauCeti.NumberTheory.NumericalSemigroup.TwoGenerator
 
 /-!
 # Repetition and prescribed tight frame bounds
@@ -27,19 +27,6 @@ namespace TauCeti
 
 variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [Fintype ι] [Fintype κ]
-
-/-- The frame operator of the concatenation is the sum of the two frame operators. -/
-@[simp] theorem frameOperator_sum_elim (u : ι → E) (v : κ → E) :
-    frameOperator 𝕜 (Sum.elim u v) = frameOperator 𝕜 u + frameOperator 𝕜 v := by
-  ext x
-  simp [Fintype.sum_sum_type]
-
-/-- Indexing each vector by a second, independent index repeats its contribution to the
-frame operator once per element of that index type. -/
-@[simp] theorem frameOperator_comp_snd (u : ι → E) (κ : Type*) [Fintype κ] :
-    frameOperator 𝕜 (u ∘ (Prod.snd : κ × ι → ι)) = Fintype.card κ • frameOperator 𝕜 u := by
-  ext x
-  simp [Fintype.sum_prod_type, Finset.smul_sum, smul_comm (Fintype.card κ)]
 
 /-- Given finite families with coprime integral tight frame bounds `q` and `h`, obtain a family
 with bound `m` by repeating each vector of the first family `a` times and each vector of the
