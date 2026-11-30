@@ -23,13 +23,14 @@ variable {G α : Type*} [LeftCancelMonoid G] [Finite G]
 
 namespace MonoidHom
 
-/-- A homomorphism from a finite monoid into a normed ring takes values of norm `1`. -/
+/-- A homomorphism from a finite left-cancellative monoid into a normed ring takes values of
+norm `1`. -/
 @[simp]
 theorem norm_apply_eq_one_of_finite (φ : G →* α) (g : G) : ‖φ g‖ = 1 :=
   (φ.isOfFinOrder (isOfFinOrder_of_finite g)).norm_eq_one
 
-/-- A homomorphism from a finite monoid into the units of a normed ring takes values of
-norm `1`. -/
+/-- A homomorphism from a finite left-cancellative monoid into the units of a normed ring takes
+values of norm `1`. -/
 @[simp]
 theorem norm_coe_apply_eq_one_of_finite (χ : G →* αˣ) (g : G) : ‖(χ g : α)‖ = 1 :=
   ((Units.coeHom α).comp χ).norm_apply_eq_one_of_finite g
