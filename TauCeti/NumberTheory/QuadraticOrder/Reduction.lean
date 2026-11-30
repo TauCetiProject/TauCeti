@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.ZMod
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Algebra.QuadraticAlgebra.Ideal
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.Algebra.QuadraticAlgebra.Discriminant
 
 /-!
@@ -29,6 +30,8 @@ infinite, and at `m = 1` the quotient is the zero ring.
   `z ∈ (m)` exactly when `m` divides both coordinates of `z`, and `z ≡ w` modulo `(m)` exactly
   when the coordinates are congruent modulo `m`.
 * `QuadraticAlgebra.ker_mapRingHom_intCastRingHom`: the kernel of reduction modulo `m` is `(m)`.
+* `Int.units_map_zmod_two_neg_one_surjective`: when `a = -1`, every unit modulo `2` lifts to an
+  integral unit for any linear coefficient `b`.
 * `QuadraticAlgebra.quotientSpanNatCastEquiv`: the ring isomorphism
   `ℤ[ω]/(m) ≃+* (ℤ/m)[ω]` induced by reduction modulo `m`.
 * `QuadraticAlgebra.card_quotient_span_natCast`: `ℤ[ω]/(m)` has `m²` elements, read as `0`
@@ -79,6 +82,27 @@ theorem mk_eq_mk_span_natCast_iff {z w : QuadraticAlgebra ℤ a b} :
 theorem mapRingHom_intCastRingHom_surjective (a b : ℤ) (m : ℕ) :
     Function.Surjective (mapRingHom (Int.castRingHom (ZMod m)) a b) :=
   mapRingHom_surjective _ a b ZMod.intCast_surjective
+
+/-- Every unit modulo `2` in an integral quadratic algebra with constant coefficient `-1`
+lifts to an integral unit. The lifts are `1`, `omegaUnit b`, and `(omegaUnit b)²`. -/
+theorem _root_.Int.units_map_zmod_two_neg_one_surjective (b : ℤ) :
+    Function.Surjective (Units.map
+      (mapRingHom (Int.castRingHom (ZMod 2)) (-1) b).toMonoidHom) := by
+  intro u
+  have hu := isUnit_iff_norm_isUnit.mp u.isUnit
+  have key : ∀ c t s : ZMod 2, IsUnit (t ^ 2 + c * t * s + s ^ 2) →
+      (t = 1 ∧ s = 0) ∨ (t = 0 ∧ s = 1) ∨ (c = 1 ∧ t = 1 ∧ s = 1) := by decide
+  have hn : IsUnit (u.val.re ^ 2 + (b : ZMod 2) * u.val.re * u.val.im +
+      u.val.im ^ 2) := by
+    simpa [norm_def, sq, sub_eq_add_neg, ZMod.neg_eq_self_mod_two] using hu
+  have hωval := mapRingHom_omega (Int.castRingHom (ZMod 2)) (-1) b
+  rcases key _ _ _ hn with h | h | h
+  · refine ⟨1, Units.ext ?_⟩
+    ext <;> simp [h.1, h.2]
+  · refine ⟨TauCeti.QuadraticAlgebra.omegaUnit b, Units.ext ?_⟩
+    ext <;> simp [hωval, h.1, h.2]
+  · refine ⟨TauCeti.QuadraticAlgebra.omegaUnit b ^ 2, Units.ext ?_⟩
+    ext <;> simp [hωval, h.1, h.2.1, h.2.2, sq, ZMod.neg_eq_self_mod_two]
 
 /-- **The kernel of reduction modulo `m`.** Coefficientwise reduction
 `ℤ[ω] → (ℤ/m)[ω]` has kernel the principal ideal `(m)`, for every `m`, including `m = 0`. -/
