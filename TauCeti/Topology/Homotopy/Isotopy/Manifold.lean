@@ -15,27 +15,65 @@ import Mathlib.Topology.Order.ProjIcc
 /-!
 # Isotopies through homeomorphisms on topological manifolds
 
-Extend the isotopy in time by its endpoint maps. The level-preserving map on the product
-with the real line is an open embedding by invariance of domain (Hatcher, *Algebraic
-Topology*, Theorem 2B.3). Restriction to the unit interval yields a homeomorphism when
-all slices are onto.
+An isotopy starting at a homeomorphism onto a finite-dimensional boundaryless manifold,
+with onto slices, induces an ambient isotopy. Its endpoints are therefore ambient isotopic.
+The level-preserving total map is a homeomorphism: extend the time parameter to the real line
+using the endpoint maps, apply invariance of domain there, and restrict back to the unit interval.
+See Hatcher, *Algebraic Topology*, Theorem 2B.3, for invariance of domain.
 -/
 
 public noncomputable section
 
 open Function Module Set Topology unitInterval
 
-namespace TauCeti.AmbientIsotopy
+namespace TauCeti
 
-variable {X Y E : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E Y]
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+  (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)} (F : Isotopy (f₀ : C(X, Y)) f₁)
+
+namespace Isotopy
+
+/-- Onto time slices give a surjective level-preserving total map. -/
+theorem surjective_totalMap (F : Isotopy (f₀ : C(X, Y)) f₁)
+    (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
+    Surjective fun p : I × Y ↦ (p.1, F (p.1, f₀.symm p.2)) := by
+  rintro ⟨t, y⟩
+  obtain ⟨x, hx⟩ := hF t y
+  exact ⟨(t, f₀ x), by simpa using hx⟩
+
+end Isotopy
+
+namespace AmbientIsotopy
+
+variable (htotal : IsHomeomorph fun p : I × Y ↦ (p.1, F (p.1, f₀.symm p.2)))
+
+/-- An isotopy starting at a homeomorphism induces an ambient isotopy if its
+level-preserving total map is a homeomorphism. -/
+def ofIsotopy : AmbientIsotopy Y where
+  toFun p := F (p.1, f₀.symm p.2)
+  continuous_toFun := F.continuous.comp (by fun_prop)
+  isHomeomorph_total' := htotal
+  map_zero_left' := fun y ↦ by simp
+
+@[simp]
+theorem ofIsotopy_apply (p : I × Y) :
+    (ofIsotopy f₀ F htotal).toContinuousMap p = F (p.1, f₀.symm p.2) := by
+  rfl
+
+/-- The ambient isotopy traced by an isotopy carries its starting map to its endpoint. -/
+theorem final_ofIsotopy_apply (x : X) : (ofIsotopy f₀ F htotal).final (f₀ x) = f₁ x := by
+  simp
+
+end AmbientIsotopy
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [ChartedSpace E Y]
 
 include E in
-/-- An isotopy starting at a homeomorphism onto a finite-dimensional boundaryless manifold
-with onto slices gives an ambient isotopy of that manifold. -/
-def ofIsotopyOnManifold (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)}
-    (F : Isotopy (f₀ : C(X, Y)) f₁) (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
-    AmbientIsotopy Y := by
+/-- The level-preserving total map of an isotopy of a boundaryless manifold is
+an embedding. Extend the motion in time by keeping its endpoint maps constant. -/
+theorem Isotopy.isEmbedding_totalMap (F : Isotopy (f₀ : C(X, Y)) f₁) :
+    IsEmbedding fun p : I × Y ↦ (p.1, F (p.1, f₀.symm p.2)) := by
   let l (p : I × Y) : ℝ × Y := ((p.1 : ℝ), p.2)
   let q (p : I × Y) : I × Y := (p.1, F (p.1, f₀.symm p.2))
   let t (r : ℝ) : I := projIcc (0 : ℝ) 1 zero_le_one r
@@ -54,49 +92,27 @@ def ofIsotopyOnManifold (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)}
   have hcomp : l ∘ q = Q ∘ l := by
     funext p
     have ht : t p.1 = p.1 := projIcc_of_mem zero_le_one p.1.property
-    change ((p.1 : ℝ), F (p.1, f₀.symm p.2)) = ((p.1 : ℝ), F (t p.1, f₀.symm p.2))
-    rw [ht]
-  have hq : IsEmbedding q := hl.of_comp_iff.1 (hcomp ▸ hQemb.isEmbedding.comp hl)
-  have hsurj : Surjective q := by
-    rintro ⟨t, y⟩
-    obtain ⟨x, hx⟩ := hF t y
-    exact ⟨(t, f₀ x), by simpa [q] using hx⟩
-  exact
-    { toFun := fun p ↦ F (p.1, f₀.symm p.2)
-      continuous_toFun := F.continuous.comp (by fun_prop)
-      isHomeomorph_total' := (hq.toHomeomorphOfSurjective hsurj).isHomeomorph
-      map_zero_left' := fun y ↦ by simp }
+    exact Prod.ext rfl (congrArg (fun s ↦ F (s, f₀.symm p.2)) ht.symm)
+  exact hl.of_comp_iff.1 (by rw [hcomp]; exact hQemb.isEmbedding.comp hl)
 
 include E in
-@[simp]
-theorem ofIsotopyOnManifold_apply (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)}
-    (F : Isotopy (f₀ : C(X, Y)) f₁) (hF : ∀ t, Surjective fun x ↦ F (t, x)) (p : I × Y) :
-    (ofIsotopyOnManifold (E := E) f₀ F hF).toContinuousMap p = F (p.1, f₀.symm p.2) := by
-  unfold ofIsotopyOnManifold
-  rfl
-
-include E in
-/-- The ambient isotopy carries the initial homeomorphism to the final embedding. -/
-theorem final_ofIsotopyOnManifold_apply (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)}
-    (F : Isotopy (f₀ : C(X, Y)) f₁) (hF : ∀ t, Surjective fun x ↦ F (t, x)) (x : X) :
-    (ofIsotopyOnManifold (E := E) f₀ F hF).final (f₀ x) = f₁ x := by
-  simp
-
-end TauCeti.AmbientIsotopy
-
-namespace TauCeti
-
-variable {X Y E : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E Y]
+/-- For an isotopy of a boundaryless manifold with onto slices, the level-preserving
+total map is a homeomorphism. -/
+theorem Isotopy.isHomeomorph_totalMap (F : Isotopy (f₀ : C(X, Y)) f₁)
+    (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
+    IsHomeomorph fun p : I × Y ↦ (p.1, F (p.1, f₀.symm p.2)) :=
+  ((F.isEmbedding_totalMap (E := E) f₀).toHomeomorphOfSurjective
+    (F.surjective_totalMap f₀ hF)).isHomeomorph
 
 include E in
 /-- An isotopy of a homeomorphism onto a boundaryless manifold through onto slices
 witnesses that its endpoints are ambient isotopic. -/
-theorem Isotopy.ambientIsotopic_of_surjective (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)}
-    (F : Isotopy (f₀ : C(X, Y)) f₁) (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
+theorem Isotopy.ambientIsotopic_of_surjective (F : Isotopy (f₀ : C(X, Y)) f₁)
+    (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
     AmbientIsotopic (f₀ : C(X, Y)) f₁ := by
-  refine ambientIsotopic_def.2 ⟨AmbientIsotopy.ofIsotopyOnManifold (E := E) f₀ F hF, ?_⟩
+  have htotal := F.isHomeomorph_totalMap (E := E) f₀ hF
+  refine ambientIsotopic_def.2 ⟨AmbientIsotopy.ofIsotopy f₀ F htotal, ?_⟩
   ext x
-  exact AmbientIsotopy.final_ofIsotopyOnManifold_apply (E := E) f₀ F hF x
+  exact AmbientIsotopy.final_ofIsotopy_apply f₀ F htotal x
 
 end TauCeti

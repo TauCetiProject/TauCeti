@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.ChartedSpace
-public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import TauCeti.Topology.Homotopy.AmbientIsotopic.Basic
+public import TauCeti.Topology.Homotopy.Isotopy.Manifold
 
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 
@@ -36,8 +33,8 @@ There are two steps.
 
 ## Main definitions
 
-* `TauCeti.AmbientIsotopy.ofIsotopy`: the ambient isotopy traced by an isotopy of a homeomorphism
-  onto a compact Hausdorff space whose time slices are onto.
+* `TauCeti.Isotopy.isHomeomorph_totalMap_of_compactSpace`: the level-preserving total map
+  is a homeomorphism when the target is compact Hausdorff and the time slices are onto.
 
 ## Main results
 
@@ -65,40 +62,17 @@ namespace TauCeti
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
-namespace AmbientIsotopy
-
-variable [CompactSpace Y] [T2Space Y] (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)}
-  (F : Isotopy (f₀ : C(X, Y)) f₁) (hF : ∀ t, Surjective fun x ↦ F (t, x))
-
-/-- The **ambient isotopy traced by an isotopy** `F` starting at a homeomorphism `f₀ : X ≃ₜ Y` onto
-a compact Hausdorff space, all of whose time slices are onto: it is `(t, y) ↦ F (t, f₀⁻¹ y)`. Its
-level-preserving total map is a continuous bijection of the compact Hausdorff space `[0, 1] × Y`,
-hence a homeomorphism. It carries `f₀` to the end `f₁` of the isotopy
-(`TauCeti.AmbientIsotopy.final_ofIsotopy_apply`). -/
-def ofIsotopy : AmbientIsotopy Y where
-  toFun p := F (p.1, f₀.symm p.2)
-  continuous_toFun := F.continuous.comp (by fun_prop)
-  isHomeomorph_total' := by
-    refine isHomeomorph_iff_continuous_bijective.2
-      ⟨(continuous_fst.prodMk (F.continuous.comp (by fun_prop))), ?_, ?_⟩
-    · rintro ⟨t, y⟩ ⟨t', y'⟩ h
-      obtain ⟨rfl, h⟩ := Prod.mk.inj h
-      exact Prod.ext rfl (f₀.symm.injective ((F.isEmbedding_apply t).injective h))
-    · rintro ⟨t, z⟩
-      obtain ⟨x, hx⟩ := hF t z
-      exact ⟨(t, f₀ x), by simpa using hx⟩
-  map_zero_left' y := by simp
-
-@[simp]
-theorem ofIsotopy_apply (p : I × Y) :
-    (ofIsotopy f₀ F hF).toContinuousMap p = F (p.1, f₀.symm p.2) :=
-  (rfl)
-
-/-- The ambient isotopy traced by an isotopy `F` from `f₀` to `f₁` carries `f₀` to `f₁`. -/
-theorem final_ofIsotopy_apply (x : X) : (ofIsotopy f₀ F hF).final (f₀ x) = f₁ x := by
-  simp
-
-end AmbientIsotopy
+/-- If the target is compact Hausdorff and the slices are onto, the level-preserving
+total map is a homeomorphism by compactness. -/
+theorem Isotopy.isHomeomorph_totalMap_of_compactSpace [CompactSpace Y] [T2Space Y]
+    (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)} (F : Isotopy (f₀ : C(X, Y)) f₁)
+    (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
+    IsHomeomorph fun p : I × Y ↦ (p.1, F (p.1, f₀.symm p.2)) := by
+  refine isHomeomorph_iff_continuous_bijective.2
+    ⟨continuous_fst.prodMk (F.continuous.comp (by fun_prop)), ?_, F.surjective_totalMap f₀ hF⟩
+  rintro ⟨t, y⟩ ⟨t', y'⟩ h
+  obtain ⟨rfl, h⟩ := Prod.mk.inj h
+  exact Prod.ext rfl (f₀.symm.injective ((F.isEmbedding_apply t).injective h))
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [ChartedSpace E Y] [CompactSpace Y] [T2Space Y] [ConnectedSpace Y]
@@ -124,8 +98,6 @@ theorem isotopic_iff_ambientIsotopic (f₀ : X ≃ₜ Y) (f₁ : C(X, Y)) :
     Isotopic (f₀ : C(X, Y)) f₁ ↔ AmbientIsotopic (f₀ : C(X, Y)) f₁ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.isotopic f₀.isEmbedding⟩
   obtain ⟨F⟩ := isotopic_def.1 h
-  refine ambientIsotopic_def.2 ⟨AmbientIsotopy.ofIsotopy f₀ F (F.surjective_apply (E := E) f₀), ?_⟩
-  ext x
-  exact AmbientIsotopy.final_ofIsotopy_apply f₀ F _ x
+  exact F.ambientIsotopic_of_surjective (E := E) f₀ (F.surjective_apply (E := E) f₀)
 
 end TauCeti
