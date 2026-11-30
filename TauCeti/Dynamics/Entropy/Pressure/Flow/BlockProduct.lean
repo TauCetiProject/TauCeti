@@ -29,16 +29,12 @@ private theorem flowBowenEntourage_of_block_codes {V : SetRel X X} {a b : ℝ}
     (hx' : (g a x, v) ∈ g.flowBowenEntourage V b)
     (hy' : (g a y, v) ∈ g.flowBowenEntourage V b) :
     (x, y) ∈ g.flowBowenEntourage (V ○ V.inv) (a + b) := by
-  rw [g.mem_flowBowenEntourage_iff]
-  intro t ht
-  by_cases hta : t ≤ a
-  · exact SetRel.prodMk_mem_comp ((g.mem_flowBowenEntourage_iff.1 hx) t ⟨ht.1, hta⟩)
-      ((g.mem_flowBowenEntourage_iff.1 hy) t ⟨ht.1, hta⟩)
-  · have hmem : t - a ∈ Icc 0 b := ⟨by linarith, by linarith [ht.2]⟩
-    have h₁ := (g.mem_flowBowenEntourage_iff.1 hx') (t - a) hmem
-    have h₂ := (g.mem_flowBowenEntourage_iff.1 hy') (t - a) hmem
-    rw [← g.map_add, sub_add_cancel] at h₁ h₂
-    exact SetRel.prodMk_mem_comp h₁ h₂
+  have hcomp {t : ℝ} {p q w : X} (hp : (p, w) ∈ g.flowBowenEntourage V t)
+      (hq : (q, w) ∈ g.flowBowenEntourage V t) :
+      (p, q) ∈ g.flowBowenEntourage (V ○ V.inv) t :=
+    g.mem_flowBowenEntourage_iff.2 fun s hs ↦ SetRel.prodMk_mem_comp
+      (g.mem_flowBowenEntourage_iff.1 hp s hs) (g.mem_flowBowenEntourage_iff.1 hq s hs)
+  exact g.mem_flowBowenEntourage_add (hcomp hx hy) (hcomp hx' hy')
 
 /-- Two finite orbit covers at scale `V` bound the Bowen pressure sum at scale `V ○ V.inv`
 for the combined horizon. The constants bound the one-sided orbit-integral distortion for the
