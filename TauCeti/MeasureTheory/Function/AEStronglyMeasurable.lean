@@ -33,6 +33,9 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
   infimum.
 - `aestronglyMeasurable_iInf_of_tendsto_ae_antitone`: an a.e. limit of a sequence adapted to an
   antitone family `𝔽` is `AEStronglyMeasurable[⨅ n, 𝔽 n]`.
+- `MeasureTheory.AEStronglyMeasurable.congr_inseparable`: a function almost everywhere pointwise
+  inseparable from an `AEStronglyMeasurable[m]` function is `AEStronglyMeasurable[m]`, the
+  `Inseparable` analogue of `AEStronglyMeasurable.congr` for codomains that are not T₀.
 - `MeasureTheory.AEStronglyMeasurable.comp_aemeasurable_of_map_absolutelyContinuous`: if
   `μ.map f ≪ ν`, precomposition with an a.e.-measurable `f` preserves almost-everywhere strong
   measurability.
@@ -44,6 +47,10 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le`: an a.e. strongly
   measurable function with `‖f‖ ≤ C` almost everywhere agrees almost everywhere with a strongly
   measurable function bounded everywhere by `max C 0`.
+- `MeasureTheory.AEStronglyMeasurable.of_smul_restrict_norm_ne_zero`: over a seminormed ring `𝕜`
+  acting on a seminormed module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`, if `t ↦ f t • u t` and `u` are
+  a.e. strongly measurable, then `f` is a.e. strongly measurable on `{t | ‖u t‖ ≠ 0}`, with no
+  measurability hypothesis on `f`.
 - `MeasureTheory.aestronglyMeasurable_star_smul_of_aestronglyMeasurable` and
   `MeasureTheory.aestronglyMeasurable_star_smul_iff`: over a seminormed ring `𝕜` with a
   continuous star involution and a seminormed `𝕜`-module `E` with `‖c • x‖ = ‖c‖ * ‖x‖` (for
@@ -199,6 +206,24 @@ end TauCeti
 
 namespace MeasureTheory
 
+/-- A function that is almost everywhere pointwise inseparable from an a.e. strongly measurable
+function is a.e. strongly measurable. This is the `Inseparable` analogue of
+`AEStronglyMeasurable.congr`; it is useful when the codomain is not T₀, for instance a
+seminormed group. -/
+theorem AEStronglyMeasurable.congr_inseparable {α γ : Type*} {m m₀ : MeasurableSpace α}
+    {μ : Measure[m₀] α} [TopologicalSpace γ] {g h : α → γ} (hg : AEStronglyMeasurable[m] g μ)
+    (hgh : ∀ᵐ t ∂μ, Inseparable (g t) (h t)) : AEStronglyMeasurable[m] h μ := by
+  classical
+  have hm := hg.stronglyMeasurable_mk
+  refine ⟨fun t ↦ if Inseparable (hg.mk g t) (h t) then h t else hg.mk g t,
+    ⟨hm.approx, fun t ↦ ?_⟩, ?_⟩
+  · dsimp only
+    split_ifs with ht
+    · exact ht.nhds_eq ▸ hm.tendsto_approx t
+    · exact hm.tendsto_approx t
+  · filter_upwards [hg.ae_eq_mk, hgh] with t ht hi
+    simp [← ht, hi]
+
 variable {α β F : Type*} [MeasurableSpace α] [MeasurableSpace β] [TopologicalSpace F]
   {μ : Measure α} {ν : Measure β} {f : α → β} {g : β → F}
 
@@ -272,22 +297,6 @@ namespace MeasureTheory
 
 section StarSMul
 
-/-- A function pointwise inseparable almost everywhere from an a.e. strongly measurable one is
-a.e. strongly measurable. -/
-private theorem aestronglyMeasurable_of_ae_inseparable {α β : Type*} [MeasurableSpace α]
-    {μ : Measure α} [TopologicalSpace β] {g h : α → β} (hg : AEStronglyMeasurable g μ)
-    (hgh : ∀ᵐ t ∂μ, Inseparable (g t) (h t)) : AEStronglyMeasurable h μ := by
-  classical
-  have hm := hg.stronglyMeasurable_mk
-  refine ⟨fun t ↦ if Inseparable (hg.mk g t) (h t) then h t else hg.mk g t,
-    ⟨hm.approx, fun t ↦ ?_⟩, ?_⟩
-  · dsimp only
-    split_ifs with ht
-    · exact ht.nhds_eq ▸ hm.tendsto_approx t
-    · exact hm.tendsto_approx t
-  · filter_upwards [hg.ae_eq_mk, hgh] with t ht hi
-    simp [← ht, hi]
-
 variable {𝕜 E : Type*} [SeminormedRing 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E]
   [NormSMulClass 𝕜 E]
 
@@ -329,10 +338,11 @@ section Measure
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- If `u` and `t ↦ f t • u t` are a.e. strongly measurable, then `f` is a.e. strongly
-measurable on the set where `‖u t‖ ≠ 0`. -/
-private theorem aestronglyMeasurable_restrict_norm_ne_zero {f : α → 𝕜} {u : α → E}
-    (hu : AEStronglyMeasurable u μ) (hfu : AEStronglyMeasurable (fun t ↦ f t • u t) μ) :
+/-- Over a seminormed ring `𝕜` acting on a seminormed module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`,
+if `t ↦ f t • u t` and `u` are a.e. strongly measurable, then the scalar coefficient `f` is a.e.
+strongly measurable on the set where `‖u t‖ ≠ 0` (with no measurability hypothesis on `f`). -/
+theorem AEStronglyMeasurable.of_smul_restrict_norm_ne_zero {f : α → 𝕜} {u : α → E}
+    (hfu : AEStronglyMeasurable (fun t ↦ f t • u t) μ) (hu : AEStronglyMeasurable u μ) :
     AEStronglyMeasurable f (μ.restrict {t | ‖u t‖ ≠ 0}) := by
   classical
   set A := {t | ‖u t‖ ≠ 0}
@@ -347,8 +357,7 @@ private theorem aestronglyMeasurable_restrict_norm_ne_zero {f : α → 𝕜} {u 
       ((hu.prodMk hfu).restrict.congr ?_)
     filter_upwards [ae_restrict_mem₀ hAm] with t ht
     simp [G, ht]
-  refine aestronglyMeasurable_of_ae_inseparable (continuous_pairScalar.comp_aestronglyMeasurable hG)
-    ?_
+  refine (continuous_pairScalar.comp_aestronglyMeasurable hG).congr_inseparable ?_
   filter_upwards [ae_restrict_mem₀ hAm] with t ht
   have hspec := pairScalar_spec (G t)
   simp only [G, ht, dite_true] at hspec ⊢
@@ -372,8 +381,8 @@ theorem aestronglyMeasurable_star_smul_of_aestronglyMeasurable [Star 𝕜] [Cont
   rw [← A.piecewise_same fun t ↦ star (f t) • u t]
   refine AEStronglyMeasurable.piecewise hAm ?_ ?_
   · exact (continuous_star.comp_aestronglyMeasurable
-      (aestronglyMeasurable_restrict_norm_ne_zero hu hfu)).smul hu.restrict
-  · refine aestronglyMeasurable_of_ae_inseparable (aestronglyMeasurable_const (b := (0 : E))) ?_
+      (hfu.of_smul_restrict_norm_ne_zero hu)).smul hu.restrict
+  · refine (aestronglyMeasurable_const (b := (0 : E))).congr_inseparable ?_
     filter_upwards [ae_restrict_mem₀ hAm.compl] with t ht
     rw [Metric.inseparable_iff, dist_eq_norm, zero_sub, norm_neg, norm_smul,
       show ‖u t‖ = 0 by simpa [A] using ht, mul_zero]
