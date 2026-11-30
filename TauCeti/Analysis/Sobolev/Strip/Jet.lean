@@ -72,7 +72,8 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   frame by `β(s) • id` (`TauCeti.StripSobolev.cutoffCoeff_eq_frameJetCoeff` and
   `TauCeti.StripSobolev.jet_frame_eq_frameJetCoeff`), which is multiplicative and additive in
   `β` and essentially bounded on the strip when `β` is `C¹` with `β` and `β'` bounded
-  (`TauCeti.StripSobolev.memLp_cutoffCoeff`).
+  (`TauCeti.StripSobolev.memLp_cutoffCoeff`). A linear map applied to it splits into `β` and `β'`
+  terms (`ContinuousLinearMap.apply_cutoffCoeff`).
 * **Translation in the `s` direction** preserves the strip measure
   (`TauCeti.StripSobolev.measurePreserving_add_strip`) and commutes with taking jets
   (`TauCeti.StripSobolev.jet_comp_add`). It acts on `Lᵖ` of the strip by linear isometric
@@ -363,6 +364,14 @@ theorem cutoffCoeff_apply (β : ℝ → ℝ) (z : ℝ × ℝ) (v : V × V × V) 
     cutoffCoeff V β z v = (β z.1 • v.1, β z.1 • v.2.1 + deriv β z.1 • v.1, β z.1 • v.2.2) := by
   obtain ⟨a, b, c⟩ := v
   simp [cutoffCoeff]
+
+/-- A linear map `L` applied to the jet `cutoffCoeff V β z v` is `β` times `L v` plus `β'` times
+`L` applied to the value of `v` placed in the `s`-derivative slot. -/
+theorem _root_.ContinuousLinearMap.apply_cutoffCoeff {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] (L : V × V × V →L[ℝ] W) (β : ℝ → ℝ) (z : ℝ × ℝ) (v : V × V × V) :
+    L (cutoffCoeff V β z v) = β z.1 • L v + deriv β z.1 • L (0, v.1, 0) := by
+  simp only [cutoffCoeff_def, add_apply, smul_apply,
+    ContinuousLinearMap.id_apply, sSlot_apply, map_add, map_smul]
 
 /-- Where `β` is locally constant, equal to `b`, multiplication by `β(s)` is multiplication by `b`:
 the derivative term vanishes. -/
