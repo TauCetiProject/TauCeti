@@ -69,6 +69,18 @@ theorem zeroOnePartSMulRight_injective (x : M) {ξ : TangentSpace I x →L[ℝ] 
   exact (smul_right_injective (V x) hc)
     ((smul_right_injective (V x) (inv_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0))) he)
 
+/-- A real covector in complex coordinates is determined by its values at `1` and `i`. -/
+private theorem realCovector_eq_zero_of_basisOneI {U : Type*} [AddCommGroup U] [Module ℝ U]
+    (φ : ℂ ≃ₗ[ℝ] U) (ξ : U →ₗ[ℝ] ℝ) (h₁ : ξ (φ 1) = 0)
+    (hi : ξ (φ Complex.I) = 0) : ξ = 0 := by
+  have hcomp : ξ ∘ₗ φ.toLinearMap = 0 := by
+    apply Complex.basisOneI.ext
+    intro i
+    fin_cases i <;> simp [h₁, hi]
+  ext w
+  obtain ⟨z, rfl⟩ := φ.surjective w
+  simpa using DFunLike.congr_fun hcomp z
+
 /-- In real dimension two the tensor projection of a nonzero covector maps the coefficient
 fibre bijectively onto the space of `(0,1)`-forms. This uses no dimension bound on the
 coefficient fibre. -/
@@ -81,28 +93,20 @@ theorem zeroOnePartSMulRight_bijective (hE : finrank ℝ E = 2) (x : M)
     rw [VectorBundle.finrank_eq ℝ E (TangentSpace I) x, hE, finrank_self, mul_one])
   have hφ' (z : ℂ) : φ (Complex.I • z) = -(j x (φ z)) :=
     (hφ z).trans (((-j).almostComplexStructureAt_apply x (φ z)).trans (j.neg_apply x (φ z)))
-  let c : ℂ := ⟨ξ (φ 1), ξ (j x (φ 1))⟩
+  set c : ℂ := ⟨ξ (φ 1), ξ (j x (φ 1))⟩ with hc_def
   have hc : c ≠ 0 := by
     intro hz
     have hr : ξ (φ 1) = 0 := congrArg Complex.re hz
     have hi' : ξ (j x (φ 1)) = 0 := congrArg Complex.im hz
     have hi : ξ (φ Complex.I) = 0 := by
       rw [← mul_one Complex.I, ← smul_eq_mul, hφ', map_neg, hi', neg_zero]
-    apply hξ
-    ext u
-    obtain ⟨z, rfl⟩ := φ.surjective u
-    have hz' : z = z.re • (1 : ℂ) + z.im • Complex.I := by
-      simpa only [smul_eq_mul, mul_one] using (Complex.re_smul_add_im_smul z (1 : ℂ)).symm
-    calc
-      ξ (φ z) = ξ (φ (z.re • (1 : ℂ) + z.im • Complex.I)) := congrArg (ξ ∘ φ) hz'
-      _ = 0 := by rw [map_add, map_smul, map_smul, map_add, map_smul, map_smul, hr, hi,
-                    smul_zero, smul_zero, add_zero]
-      _ = (0 : TangentSpace I x →L[ℝ] ℝ) (φ z) := by rw [zero_apply]
+    have hlinear := realCovector_eq_zero_of_basisOneI φ ξ.toLinearMap hr hi
+    exact hξ (ContinuousLinearMap.ext fun w ↦ DFunLike.congr_fun hlinear w)
   refine ⟨j.zeroOnePartSMulRight_injective x hξ, fun η ↦ ?_⟩
   let L := j.zeroOneFormLinearEquiv x φ hφ' (V := V)
   refine ⟨c⁻¹ • ((2 : ℝ) • η.val (φ 1)), L.injective (LinearMap.ext_ring ?_)⟩
   simp only [L, j.zeroOneFormLinearEquiv_apply, zeroOnePartSMulRight_apply_apply]
-  change (2⁻¹ : ℝ) • (c • c⁻¹ • (2 : ℝ) • η.val (φ 1)) = η.val (φ 1)
-  rw [smul_inv_smul₀ hc, smul_smul, inv_mul_cancel₀ (two_ne_zero : (2 : ℝ) ≠ 0), one_smul]
+  rw [← hc_def, smul_inv_smul₀ hc, smul_smul,
+    inv_mul_cancel₀ (two_ne_zero : (2 : ℝ) ≠ 0), one_smul]
 
 end TauCeti.SmoothAlmostComplexStructure

@@ -57,33 +57,48 @@ local instance instZeroOneFiberBundle : FiberBundle Z W :=
 local instance : VectorBundle ℂ Z W := j.zeroOneVectorBundle (F := F) (V := V) ∞ le_rfl
 local instance : VectorBundle ℝ Z W := VectorBundle.restrictScalars ℝ ℂ Z W
 
+/-- Project the smooth covariant derivative to the native `(0,1)`-subbundle. -/
+private def smoothSectionAction (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ)
+    (σ : Cₛ^∞⟮I; F, V⟯) : Cₛ^∞⟮I; Z, W⟯ :=
+  ⟨fun x ↦ j.zeroOnePartToRange x (D σ x), by
+    have hσ : CMDiff (∞ + 1) (T% (σ : Π x : M, V x)) := by simpa using σ.contMDiff
+    exact ((j.contMDiff_zeroOneFormProjection (F := F) (V := V) ∞ le_rfl).comp
+      (hDs.contMDiff_univ hσ)).congr fun x ↦ by
+        rw [Function.comp_apply, SmoothAlmostComplexStructure.zeroOneFormProjection_apply]⟩
+
+private theorem smoothSectionAction_apply (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ)
+    (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
+    smoothSectionAction (j := j) hDs σ x = j.zeroOnePartToRange x (D σ x) := by
+  simp only [smoothSectionAction, ContMDiffSection.coeFn_mk]
+
 /-- The action on smooth sections with values in the native `(0,1)`-subbundle. -/
 def smoothSectionLinearMap (hD : IsRealCauchyRiemannOperator F j D)
     (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ) :
     Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; Z, W⟯ where
-  toFun σ :=
-    ⟨fun x ↦ j.zeroOnePartToRange x (D σ x), by
-      have hσ : CMDiff (∞ + 1) (T% (σ : Π x : M, V x)) := by simpa using σ.contMDiff
-      exact ((j.contMDiff_zeroOneFormProjection (F := F) (V := V) ∞ le_rfl).comp
-        (hDs.contMDiff_univ hσ)).congr fun x ↦ by
-          rw [Function.comp_apply, SmoothAlmostComplexStructure.zeroOneFormProjection_apply]⟩
+  toFun := smoothSectionAction (j := j) hDs
   map_add' σ τ := ContMDiffSection.ext fun x ↦ by
-    change j.zeroOnePartToRange x (D (σ + τ) x) =
-      j.zeroOnePartToRange x (D σ x) + j.zeroOnePartToRange x (D τ x)
+    simp only [ContMDiffSection.coe_add, Pi.add_apply, smoothSectionAction_apply]
     rw [hD.add (σ.contMDiff.mdifferentiableAt (by simp))
       (τ.contMDiff.mdifferentiableAt (by simp)), map_add]
   map_smul' c σ := ContMDiffSection.ext fun x ↦ by
-    change j.zeroOnePartToRange x (D (c • σ) x) = c • j.zeroOnePartToRange x (D σ x)
+    simp only [RingHom.id_apply, ContMDiffSection.coe_smul, Pi.smul_apply,
+      smoothSectionAction_apply]
     rw [hD.smul_const c (σ.contMDiff.mdifferentiableAt (by simp))]
     exact ((j.zeroOnePartToRange (V := V) x).restrictScalars ℝ).map_smul c (D σ x)
+
+/-- In each fibre the smooth section action is the projection of the derivative to its range. -/
+theorem smoothSectionLinearMap_apply (hD : IsRealCauchyRiemannOperator F j D)
+    (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ) (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
+    hD.smoothSectionLinearMap hDs σ x = j.zeroOnePartToRange x (D σ x) :=
+  smoothSectionAction_apply hDs σ x
 
 /-- The bundled action evaluates to the given real Cauchy–Riemann operator. -/
 @[simp]
 theorem coe_smoothSectionLinearMap_apply (hD : IsRealCauchyRiemannOperator F j D)
     (hDs : ContMDiffCovariantDerivativeOn F ∞ D Set.univ) (σ : Cₛ^∞⟮I; F, V⟯) (x : M) :
     ((hD.smoothSectionLinearMap hDs σ x : W x) : TangentSpace I x →L[ℝ] V x) = D σ x := by
-  change (j.zeroOnePartToRange x (D σ x) : TangentSpace I x →L[ℝ] V x) = D σ x
-  rw [SmoothAlmostComplexStructure.coe_zeroOnePartToRange, (hD.isZeroOneForm σ x).zeroOnePart_eq]
+  rw [smoothSectionLinearMap_apply, SmoothAlmostComplexStructure.coe_zeroOnePartToRange,
+    (hD.isZeroOneForm σ x).zeroOnePart_eq]
 
 /-- The multiplication commutator evaluates to the projected tensor of the differential of the
 multiplier with the section value. -/
@@ -94,13 +109,11 @@ theorem smulCommutator_smoothSectionLinearMap_apply (hD : IsRealCauchyRiemannOpe
       j.zeroOnePartSMulRight x (mvfderiv I f x) (σ x) := by
   apply Subtype.ext
   simp only [smulCommutator_apply_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
-    Submodule.coe_sub, coe_smoothSectionLinearMap_apply,
-    SmoothAlmostComplexStructure.coe_zeroOnePartSMulRight, ContMDiffSection.coe_smul_contMDiffMap]
-  change D ((f : M → ℝ) • (σ : Π x : M, V x)) x -
-    f x • ((hD.smoothSectionLinearMap hDs σ x : W x) : TangentSpace I x →L[ℝ] V x) = _
-  rw [coe_smoothSectionLinearMap_apply,
-    hD.leibniz (σ.contMDiff.mdifferentiableAt (by simp)) (f.contMDiff.mdifferentiableAt (by simp)),
-    add_sub_cancel_left]
+    Submodule.coe_sub, Pi.smul_apply', Submodule.coe_smul_of_tower,
+    coe_smoothSectionLinearMap_apply, SmoothAlmostComplexStructure.coe_zeroOnePartSMulRight,
+    ContMDiffSection.coe_smul_contMDiffMap]
+  rw [hD.leibniz (σ.contMDiff.mdifferentiableAt (by simp))
+    (f.contMDiff.mdifferentiableAt (by simp)), add_sub_cancel_left]
   exact (j.zeroOnePart_smulRight f σ x).symm
 
 /-- The native smooth-section action, bundled as a differential operator of order at most one. -/
