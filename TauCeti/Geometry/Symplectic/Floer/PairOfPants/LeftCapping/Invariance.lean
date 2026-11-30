@@ -102,15 +102,6 @@ section Path
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- Where `J` and `J'` agree on every target point, every member of the path of structures from
-`J` to `J'` is `J`. -/
-private theorem pathAlmostComplex_eq_of_eqOn {ω : SymplecticForm V}
-    {J₀ : AlmostComplexStructure V} (h₀ : ω.Compatible J₀)
-    {J J' : ℝ × ℝ → V → AlmostComplexStructure V} (hJt : ∀ z y, ω.Tames (J z y))
-    (hJt' : ∀ z y, ω.Tames (J' z y)) {S : Set (ℝ × ℝ)} (hJJ' : EqOn J J' S) (μ : ℝ)
-    {z : ℝ × ℝ} (hz : z ∈ S) : pathAlmostComplex h₀ hJt hJt' (μ, z) = J z :=
-  funext fun y ↦ pathAlmostComplex_of_eq h₀ μ (congrFun (hJJ' hz) y)
-
 /-- **The members of the path of structures satisfy the hypotheses of the semi-Fredholm
 theorems.** Let `J'` agree with `J` off a compact subset `K` of the capped surface `ℂ ∖ {1}`, let
 both be `C¹` and compatible with `ω` along `u`, and let `J` be the end structures `J_q(t)` beyond
@@ -174,7 +165,7 @@ private theorem exists_pathAlmostComplex_cappedExchange_hypotheses (ω : Symplec
           u (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V) := by
   -- Beyond the height `R`, the two ends avoid `K`, so there every member of the path is `J`.
   obtain ⟨R, hR0, hR1, hRinf⟩ := exists_forall_notMem_of_isCompact_capped hK hKU c
-  have hend := pathAlmostComplex_eq_of_eqOn h₀ hJt hJt' hJJ'
+  have hend := pathAlmostComplex_eq_of_eqOn (hJt := hJt) (hJ't := hJt') h₀ hJJ'
   have hone {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
       (hzR : max R₁ R ≤ (positiveEndCoord one z).1) :
       z ∈ {z | Complex.equivRealProdCLM.symm z ≠ 1} \ K :=
@@ -240,7 +231,7 @@ private theorem continuousOn_floerConformalSobolevOperator_pathAlmostComplex_cap
     (contDiffAt_uncurry_cappedExchangePerturbation hH hHs hL c (hKU hz) (u z) v).comp ((μ, z), u z)
       (contDiff_fst.snd.prodMk contDiff_snd).contDiffAt
   -- Off `K` every member of the path is `J`.
-  have hend := pathAlmostComplex_eq_of_eqOn h₀ hJt hJt' hJJ'
+  have hend := pathAlmostComplex_eq_of_eqOn (hJt := hJt) (hJ't := hJt') h₀ hJJ'
   exact ω.continuousOn_floerConformalSobolevOperator_family hUo.measurableSet hK
     (J := fun p y ↦ (pathAlmostComplex h₀ hJt hJt' p y).toLinearMap.toContinuousLinearMap)
     (fun μ _ z hz ↦ contDiffAt_pathAlmostComplex h₀ hJt hJt' (p := (μ, z)) (hJ z (hKU hz))
