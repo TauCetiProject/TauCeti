@@ -46,7 +46,7 @@ variable {R : Type u} [CommRing R]
 for any ideal `J` of a Noetherian ring `R`, coherent formal modules on the formal completion of
 `Spec R` along `V(J)` are equivalent to finite modules over the `J`-adic completion
 `AdicCompletion J R`. -/
-@[expose, stacks 087W]
+@[stacks 087W]
 def coherentFormalModuleEquivSpec (J : Ideal R) [IsNoetherianRing R] :
     FGModuleCat.{u} (AdicCompletion J R) ≌
       CoherentFormalModule
@@ -54,11 +54,32 @@ def coherentFormalModuleEquivSpec (J : Ideal R) [IsNoetherianRing R] :
           (IdealSheafData.ofIdealTop (J.map (ΓSpecIso (CommRingCat.of R)).inv.hom))) :=
   coherentFormalModuleEquivSpecOfFG J (IsNoetherian.noetherian J)
 
+/-- `coherentFormalModuleEquivSpec J` specializes `coherentFormalModuleEquivSpecOfFG J` to the
+canonical Noetherian finite-generation witness `IsNoetherian.noetherian J`. -/
+theorem coherentFormalModuleEquivSpec_eq (J : Ideal R) [IsNoetherianRing R] :
+    coherentFormalModuleEquivSpec J =
+      coherentFormalModuleEquivSpecOfFG J (IsNoetherian.noetherian J) :=
+  (rfl)
+
 /-- `coherentFormalModuleEquivSpec J` preserves addition of morphisms. -/
 instance (J : Ideal R) [IsNoetherianRing R] :
     (coherentFormalModuleEquivSpec J).functor.Additive := by
   have fg : J.FG := IsNoetherian.noetherian J
   exact inferInstanceAs (coherentFormalModuleEquivSpecOfFG J fg).functor.Additive
+
+/-- The inverse of `coherentFormalModuleEquivSpec J` transports along
+`(specIsoSpfCompletion J (IsNoetherian.noetherian J)).inv` and takes the inverse limit of
+levelwise global sections over the completed ring. -/
+@[simp]
+theorem coherentFormalModuleEquivSpec_inverse (J : Ideal R) [IsNoetherianRing R] :
+    (coherentFormalModuleEquivSpec J).inverse =
+      CoherentFormalModule.pullback
+          (specIsoSpfCompletion J (IsNoetherian.noetherian J)).inv ⋙
+        @CoherentFormalModule.finiteSectionsLim _ _
+          (AdicRing.completion J (IsNoetherian.noetherian J)).ideal
+          (AdicCompletion.isAdicComplete_self J (IsNoetherian.noetherian J)).toIsPrecomplete := by
+  rw [coherentFormalModuleEquivSpec_eq]
+  exact coherentFormalModuleEquivSpecOfFG_inverse J (IsNoetherian.noetherian J)
 
 end
 

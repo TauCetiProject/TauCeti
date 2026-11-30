@@ -735,6 +735,70 @@ theorem pullback_id_comp_app (f : 𝔛 ⟶ 𝔜) (M : CoherentFormalModule 𝔜)
       (pullbackId 𝔛).hom.app ((pullback f).obj M) := by
   simpa using NatTrans.congr_app (pullback_id_comp f) M
 
+/-- Pseudofunctorial cancellation of pullback composition along an isomorphism `e : 𝔜 ≅ 𝔛`
+when `k = e.hom ≫ h` and `e.inv ≫ k = h`. -/
+theorem pullback_inv_map_pullbackComp_hom_comp_pullbackComp_hom_app
+    {𝔗 : AdicThickeningSystem.{u}} (e : 𝔜 ≅ 𝔛) (h : 𝔛 ⟶ 𝔗) (k : 𝔜 ⟶ 𝔗)
+    (hk : k = e.hom ≫ h) (h_eq : e.inv ≫ k = h) (M : CoherentFormalModule 𝔗) :
+    (pullback e.inv).map
+        ((pullbackComp e.hom h).hom.app M ≫ (pullbackCongr hk.symm).hom.app M) ≫
+      (pullbackComp e.inv k).hom.app M ≫ (pullbackCongr h_eq).hom.app M =
+      (pullbackComp e.inv e.hom).hom.app ((pullback h).obj M) ≫
+        (pullbackCongr e.inv_hom_id).hom.app ((pullback h).obj M) ≫
+          (pullbackId 𝔛).hom.app ((pullback h).obj M) := by
+  have hk' := congrArg (fun τ ↦ τ.app M) (pullbackComp_hom_comp_pullbackCongr_hom e.inv hk.symm)
+  dsimp only [NatTrans.comp_app, Functor.whiskerRight_app] at hk'
+  have htrans :
+      (pullbackCongr (Category.assoc e.inv e.hom h)).hom.app M ≫
+          ((pullbackCongr (congrArg (e.inv ≫ ·) hk.symm)).hom.app M ≫
+            (pullbackCongr h_eq).hom.app M) =
+        (pullbackCongr (congrArg (· ≫ h) e.inv_hom_id)).hom.app M ≫
+          (pullbackCongr (Category.id_comp h)).hom.app M := by
+    rw [pullbackCongr_hom_app_trans, pullbackCongr_hom_app_trans]
+    refine (congrArg (fun p ↦ (pullbackCongr p).hom.app M)
+      (Subsingleton.elim _ ((congrArg (· ≫ h) e.inv_hom_id).trans (Category.id_comp h)))).trans ?_
+    exact (pullbackCongr_hom_app_trans _ _ M).symm
+  have hcongr := congrArg (fun τ ↦ τ.app M)
+    (pullbackCongr_hom_whiskerLeft_pullbackComp_hom e.inv_hom_id h)
+  dsimp only [NatTrans.comp_app, Functor.whiskerLeft_app] at hcongr
+  calc
+    (pullback e.inv).map
+          ((pullbackComp e.hom h).hom.app M ≫ (pullbackCongr hk.symm).hom.app M) ≫
+        (pullbackComp e.inv k).hom.app M ≫ (pullbackCongr h_eq).hom.app M
+      = (pullback e.inv).map ((pullbackComp e.hom h).hom.app M) ≫
+          ((pullback e.inv).map ((pullbackCongr hk.symm).hom.app M) ≫
+            (pullbackComp e.inv k).hom.app M) ≫
+          (pullbackCongr h_eq).hom.app M := by
+        simp only [Functor.map_comp, Category.assoc]
+    _ = ((pullback e.inv).map ((pullbackComp e.hom h).hom.app M) ≫
+          (pullbackComp e.inv (e.hom ≫ h)).hom.app M) ≫
+          ((pullbackCongr (congrArg (e.inv ≫ ·) hk.symm)).hom.app M ≫
+            (pullbackCongr h_eq).hom.app M) := by
+        rw [hk']
+        simp only [Category.assoc]
+    _ = (pullbackComp e.inv e.hom).hom.app ((pullback h).obj M) ≫
+          (pullbackComp (e.inv ≫ e.hom) h).hom.app M ≫
+          ((pullbackCongr (Category.assoc e.inv e.hom h)).hom.app M ≫
+            ((pullbackCongr (congrArg (e.inv ≫ ·) hk.symm)).hom.app M ≫
+              (pullbackCongr h_eq).hom.app M)) := by
+        rw [← pullbackComp_assoc_app e.inv e.hom h M]
+        simp only [Category.assoc]
+    _ = (pullbackComp e.inv e.hom).hom.app ((pullback h).obj M) ≫
+          ((pullbackComp (e.inv ≫ e.hom) h).hom.app M ≫
+            (pullbackCongr (congrArg (· ≫ h) e.inv_hom_id)).hom.app M) ≫
+          (pullbackCongr (Category.id_comp h)).hom.app M := by
+        rw [htrans]
+        simp only [Category.assoc]
+    _ = (pullbackComp e.inv e.hom).hom.app ((pullback h).obj M) ≫
+          ((pullbackCongr e.inv_hom_id).hom.app ((pullback h).obj M) ≫
+            (pullbackComp (𝟙 𝔛) h).hom.app M) ≫
+          (pullbackCongr (Category.id_comp h)).hom.app M := by
+        rw [← hcongr]
+    _ = (pullbackComp e.inv e.hom).hom.app ((pullback h).obj M) ≫
+          (pullbackCongr e.inv_hom_id).hom.app ((pullback h).obj M) ≫
+          (pullbackId 𝔛).hom.app ((pullback h).obj M) := by
+        simp only [Category.assoc, pullback_id_comp_app]
+
 /-- An isomorphism `e : 𝔛 ≅ 𝔜` of adic thickening systems induces an equivalence of categories of
 coherent formal modules by pullback along `e.hom` and `e.inv`. -/
 -- `@[expose]` is forced by dependent typing: clients must identify the types of

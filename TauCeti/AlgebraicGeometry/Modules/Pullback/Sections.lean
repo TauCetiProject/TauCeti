@@ -354,4 +354,72 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pu
   rw [pullbackSectionsLE_comp_hom, pullbackSectionsLE_congr,
     pullbackSectionsLE_comp b M U l V' hV' hO']
 
+/-- The pullback comparison for equal scheme morphisms preserves pulled-back global sections. -/
+lemma pullbackSections_congr {X Y : Scheme.{u}} {g g' : Y ⟶ X} (h : g = g')
+    (M : X.Modules) (s : Γ(M, ⊤)) :
+    ((pullbackCongr h).hom.app M).app ⊤ (pullbackSections g M ⊤ s) =
+      pullbackSections g' M ⊤ s := by
+  subst h
+  simp [pullbackCongr]
+
+/-- The pullback comparison `pullbackCongr h` identifies the pullback–pushforward adjunction
+unit maps on global sections. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackCongr_hom_app_unit_app {X Y : Scheme.{u}}
+    {f g : Y ⟶ X} (h : f = g) (M : X.Modules) (s : Γ(M, ⊤)) :
+    ((pullbackCongr h).hom.app M).app ⊤
+        (((pullbackPushforwardAdjunction f).unit.app M).app ⊤ s) =
+      ((pullbackPushforwardAdjunction g).unit.app M).app ⊤ s :=
+  pullbackSections_congr h M s
+
+/-- Around a commutative square `t ≫ r = l ≫ b`, compatible module maps `φ₀ : b^* N₁ ⟶ N₀`,
+`φ₁ : t^* P₁ ⟶ P₀`, `e₀ : l^* N₀ ⟶ P₀`, and `e₁ : r^* N₁ ⟶ P₁` commute with pulling back
+global sections. -/
+lemma pullbackSections_square {X₀ X₁ Y₀ Y₁ : Scheme.{u}}
+    {t : X₀ ⟶ X₁} {l : X₀ ⟶ Y₀} {r : X₁ ⟶ Y₁} {b : Y₀ ⟶ Y₁} (sq : CommSq t l r b)
+    {N₀ : Y₀.Modules} {N₁ : Y₁.Modules} {P₀ : X₀.Modules} {P₁ : X₁.Modules}
+    (φ₀ : (pullback b).obj N₁ ⟶ N₀)
+    (φ₁ : (pullback t).obj P₁ ⟶ P₀)
+    (e₀ : (pullback l).obj N₀ ⟶ P₀)
+    (e₁ : (pullback r).obj N₁ ⟶ P₁)
+    (h : ((pullbackCompIsoOfCommSq sq).hom.app N₁ ≫ (pullback l).map φ₀) ≫ e₀ =
+      (pullback t).map e₁ ≫ φ₁)
+    (x : Γ(N₁, ⊤)) :
+    (e₀.app ⊤) (l.pullbackSections _ ⊤ ((φ₀.app ⊤) (b.pullbackSections N₁ ⊤ x))) =
+      (φ₁.app ⊤) (t.pullbackSections _ ⊤ ((e₁.app ⊤) (r.pullbackSections N₁ ⊤ x))) := by
+  rw [← pullbackSectionsLE_top b, ← pullbackSectionsLE_top l,
+    ← pullbackSectionsLE_top r, ← pullbackSectionsLE_top t]
+  have hsq := pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq N₁
+    ⊤ ⊤ r.preimage_top.ge ⊤ b.preimage_top.ge ⊤
+    (t.preimage_top.ge.trans (Set.preimage_mono r.preimage_top.ge))
+    (l.preimage_top.ge.trans (Set.preimage_mono b.preimage_top.ge)) x
+  have hnat1 := pullbackSectionsLE_naturality l ((pullback b).obj N₁)
+    ⊤ ⊤ l.preimage_top.ge φ₀ (b.pullbackSectionsLE N₁ ⊤ ⊤ b.preimage_top.ge x)
+  have hnat2 := pullbackSectionsLE_naturality t _ ⊤ ⊤ t.preimage_top.ge e₁
+    (r.pullbackSectionsLE N₁ ⊤ ⊤ r.preimage_top.ge x)
+  have he := congrArg (fun k ↦ k.app ⊤ (t.pullbackSectionsLE _ ⊤ ⊤ t.preimage_top.ge
+    (r.pullbackSectionsLE N₁ ⊤ ⊤ r.preimage_top.ge x))) h
+  simp only [Modules.Hom.comp_app, ConcreteCategory.comp_apply] at he
+  rw [← hnat1, ← hsq]
+  exact he.trans (congrArg (φ₁.app ⊤) hnat2)
+
+/-- Cancellation of one-sided inverse module morphisms along a section `f ≫ g = 𝟙 X` on global
+sections. -/
+lemma pullbackSections_inv_hom_cancel {X Y : Scheme.{u}}
+    {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)
+    {M₀ : X.Modules} {N : Y.Modules}
+    (u : (pullback g).obj M₀ ⟶ N)
+    (v : (pullback f).obj N ⟶ M₀)
+    (huv : (pullback f).map u ≫ v = (pullbackCompIsoId hfg).hom.app M₀)
+    {y : Γ(M₀, ⊤)} {x : Γ(N, ⊤)}
+    (hy : (u.app ⊤) (g.pullbackSections M₀ ⊤ y) = x) :
+    y = (v.app ⊤) (f.pullbackSections N ⊤ x) := by
+  rw [← pullbackSectionsLE_top] at hy ⊢
+  rw [← hy, ← pullbackSectionsLE_naturality f _ ⊤ ⊤ f.preimage_top.ge u,
+    ← ConcreteCategory.comp_apply, ← Modules.Hom.comp_app, huv,
+    pullbackCompIsoId_hom_app, Modules.Hom.comp_app,
+    Modules.Hom.comp_app, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    pullbackSectionsLE_comp_hom,
+    pullbackSectionsLE_congr _ M₀ ⊤ ⊤ _ hfg y,
+    pullbackSectionsLE_top, pullbackSections_id]
+
 end AlgebraicGeometry.Scheme.Hom
