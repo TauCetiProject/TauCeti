@@ -187,11 +187,8 @@ private theorem decomposable_of_forall_exteriorFlagForms {r : ℕ}
   refine (_root_.exteriorPower.mem_range_ιMulti_iff_forall_ι_contract_mul_eq_zero θ).mpr
     fun η ↦ (Module.forall_dual_apply_eq_zero_iff k _).mp fun ξ ↦ ?_
   let B : ⋀[k]^(r + 1) M →ₗ[k] ⋀[k]^(r + 1) M →ₗ[k] k :=
-    LinearMap.mk₂ k
-      (fun θ₁ θ₂ ↦ ξ (_root_.ExteriorAlgebra.ι k
-        (_root_.exteriorPower.contract k M r η θ₁) * (θ₂ : ExteriorAlgebra k M)))
-      (fun _ _ _ ↦ by simp [add_mul]) (fun _ _ _ ↦ by simp)
-      (fun _ _ _ ↦ by simp [mul_add]) (fun _ _ _ ↦ by simp)
+    ((TauCeti.ExteriorAlgebra.wedgeLeftₗ k M (r + 1)).compr₂ (ξ ∘ₗ Submodule.subtype _)) ∘ₗ
+      _root_.exteriorPower.contract k M r η
   let s := _root_.SymmetricAlgebra.map k p₂.dualMap
     (TauCeti.SymmetricAlgebra.homogeneousSubmoduleTwoOfBilin B : _)
   have hs : s ∈ exteriorFlagForms k M (r + 1) :=
@@ -204,12 +201,15 @@ private theorem decomposable_of_forall_exteriorFlagForms {r : ℕ}
           (c * φ₀ (exteriorFlagVector k r (v ∘ Fin.castSucc))) •
             _root_.exteriorPower.ιMulti k (r + 1) v := by
         simp [p₂, mul_smul]
-      simp only [hpv, map_smul, LinearMap.smul_apply, B, LinearMap.mk₂_apply,
+      simp only [hpv, map_smul, LinearMap.smul_apply, B, LinearMap.comp_apply,
+        LinearMap.compr₂_apply, TauCeti.ExteriorAlgebra.wedgeLeftₗ_apply,
+        Submodule.subtype_apply, TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply,
         _root_.exteriorPower.ιMulti_apply_coe,
         _root_.exteriorPower.ι_contract_mul_ιMulti_eq_zero, map_zero, smul_zero]⟩
   have hval := hw s hs
-  rwa [_root_.SymmetricAlgebra.lift_eval_map_dualMap, hp₂,
+  rw [_root_.SymmetricAlgebra.lift_eval_map_dualMap, hp₂,
     TauCeti.SymmetricAlgebra.lift_eval_homogeneousSubmoduleTwoOfBilin] at hval
+  simpa [B] using hval
 
 private noncomputable def incidenceDual {m : ℕ}
     (η : ⋀[k]^m (Module.Dual k M)) (φ : Module.Dual k (FlagSpace k M m))
@@ -219,12 +219,9 @@ private noncomputable def incidenceDual {m : ℕ}
     _root_.exteriorPower.contract k M m η ∘ₗ
       (TensorProduct.lid k (⋀[k]^(m + 1) M)).toLinearMap ∘ₗ
         TensorProduct.map φ LinearMap.id ∘ₗ (flagSpaceSuccEquiv k M m).toLinearMap
-  TensorProduct.lift (LinearMap.mk₂ k
-    (fun (a : FlagSpace k M (m + 1)) (β : ⋀[k]^(m + 2) M) ↦
-      ξ (_root_.ExteriorAlgebra.ι k (g₁ a) * (β : ExteriorAlgebra k M)))
-    (fun _ _ _ ↦ by simp [add_mul]) (fun _ _ _ ↦ by simp)
-    (fun _ _ _ ↦ by simp [mul_add]) (fun _ _ _ ↦ by simp)) ∘ₗ
-      (flagSpaceSuccEquiv k M (m + 1)).toLinearMap
+  TensorProduct.lift
+    (((TauCeti.ExteriorAlgebra.wedgeLeftₗ k M (m + 2)).compr₂ (ξ ∘ₗ Submodule.subtype _)) ∘ₗ
+      g₁) ∘ₗ (flagSpaceSuccEquiv k M (m + 1)).toLinearMap
 
 private theorem incidenceDual_apply_symm_tmul {m : ℕ}
     (η : ⋀[k]^m (Module.Dual k M)) (φ : Module.Dual k (FlagSpace k M m))
@@ -236,9 +233,10 @@ private theorem incidenceDual_apply_symm_tmul {m : ℕ}
       φ a * ξ (_root_.ExteriorAlgebra.ι k (_root_.exteriorPower.contract k M m η α) *
         (β : ExteriorAlgebra k M)) := by
   simp only [incidenceDual, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply, TensorProduct.lift.tmul, LinearMap.mk₂_apply,
-    TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.lid_tmul, map_smul,
-    smul_mul_assoc, smul_eq_mul]
+    LinearEquiv.apply_symm_apply, TensorProduct.lift.tmul, LinearMap.smul_apply,
+    LinearMap.compr₂_apply, TauCeti.ExteriorAlgebra.wedgeLeftₗ_apply, Submodule.subtype_apply,
+    TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply, TensorProduct.map_tmul, LinearMap.id_apply,
+    TensorProduct.lid_tmul, map_smul, smul_eq_mul]
 
 private theorem incidenceDual_exteriorFlagVector_eq_zero {m : ℕ}
     (η : ⋀[k]^m (Module.Dual k M)) (φ : Module.Dual k (FlagSpace k M m))

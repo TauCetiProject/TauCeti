@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
+import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # Further results on exterior powers
@@ -813,16 +814,11 @@ theorem _root_.exteriorPower.ι_mul_ιMulti_eq_zero_of_mem_span {R M : Type*} [C
     (hy : y ∈ Submodule.span R (Set.range v)) :
     _root_.ExteriorAlgebra.ι R y * (_root_.exteriorPower.ιMulti R n v : ExteriorAlgebra R M) =
       0 := by
-  induction hy using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨j, rfl⟩ := hx
-    have h := (_root_.ExteriorAlgebra.ιMulti R (n + 1)).map_eq_zero_of_eq (Fin.cons (v j) v)
-      (i := 0) (j := j.succ) (by simp) (Fin.succ_ne_zero j).symm
-    rw [_root_.ExteriorAlgebra.ιMulti_succ_apply] at h
-    simpa [_root_.exteriorPower.ιMulti_apply_coe, Matrix.vecTail] using h
-  | zero => simp
-  | add x y _ _ hx hy => rw [map_add, add_mul, hx, hy, add_zero]
-  | smul r x _ hx => rw [map_smul, smul_mul_assoc, hx, smul_zero]
+  have h := (_root_.ExteriorAlgebra.ιMulti R (n + 1)).map_eq_zero_of_mem_span
+    (v := Fin.cons y v) (t := Finset.univ) v (by simp) fun i _ ↦
+      Fin.cases hy (fun j ↦ Submodule.subset_span ⟨j, rfl⟩) i
+  rw [_root_.ExteriorAlgebra.ιMulti_succ_apply] at h
+  simpa [_root_.exteriorPower.ιMulti_apply_coe, Matrix.vecTail] using h
 
 /-- If the exterior product of `u` is a nonzero scalar multiple of that of a linearly independent
 family `v`, then `u` is linearly independent and spans the same subspace as `v`. -/

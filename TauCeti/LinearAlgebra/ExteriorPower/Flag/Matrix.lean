@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Flag.Basic
 import Mathlib.LinearAlgebra.Basis.Flag
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
-import TauCeti.LinearAlgebra.TensorProduct.Segre
+import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # Flag stabilizers and upper-triangular matrices
@@ -47,24 +47,27 @@ private theorem mem_span_prefix_of_exteriorFlagVector_eq_smul {d : ℕ} {u v : F
           (c • exteriorFlagVector k r (v ∘ Fin.castSucc)) ⊗ₜ[k]
             _root_.exteriorPower.ιMulti k (r + 1) v := by
       simpa [TensorProduct.smul_tmul'] using congrArg (flagSpaceSuccEquiv k M r) h
-    have hne : (c • exteriorFlagVector k r (v ∘ Fin.castSucc)) ⊗ₜ[k]
-        _root_.exteriorPower.ιMulti k (r + 1) v ≠ 0 := by
-      rw [← TensorProduct.smul_tmul', ← flagSpaceSuccEquiv_exteriorFlagVector, ← map_smul,
-        LinearEquiv.map_ne_zero_iff]
-      exact smul_ne_zero hc (exteriorFlagVector_ne_zero_iff.mpr hv)
-    obtain ⟨a, ha₁, ha₂⟩ := TensorProduct.exists_units_smul_of_tmul_eq_tmul h'.symm hne
+    have hm₀ : Module.IsUnimodular k (c • exteriorFlagVector k r (v ∘ Fin.castSucc)) := by
+      let _ := Module.addCommMonoidToAddCommGroup k (M := FlagSpace k M r)
+      exact Module.isUnimodular_iff.mpr (Module.Projective.exists_dual_eq_one k
+        (smul_ne_zero hc (exteriorFlagVector_ne_zero_iff.mpr
+          (hv.comp _ (Fin.castSucc_injective r)))))
+    have hn₀ : Module.IsUnimodular k (_root_.exteriorPower.ιMulti k (r + 1) v) :=
+      Module.isUnimodular_iff.mpr (Module.Projective.exists_dual_eq_one k
+        ((_root_.exteriorPower.ιMulti_ne_zero_iff v).mpr hv))
+    obtain ⟨a, ha₁, ha₂⟩ := hm₀.exists_units_smul_of_tmul_eq_tmul hn₀ h'
     refine j.lastCases ?_ fun i ↦ ?_
-    · have hspan := (_root_.exteriorPower.span_range_eq_of_ιMulti_eq_smul hv a.ne_zero
-        (by rw [ha₂, Units.smul_def])).2
+    · have hspan := (_root_.exteriorPower.span_range_eq_of_ιMulti_eq_smul hv a⁻¹.ne_zero
+        (by rw [eq_inv_smul_iff.mpr ha₂.symm, Units.smul_def])).2
       have hrange : Set.range (v ∘ Fin.castLE (Fin.last r).isLt) = Set.range v :=
         Set.ext fun x ↦ by simp
       rw [hrange, ← hspan]
       exact Submodule.subset_span ⟨Fin.last r, rfl⟩
     · have ha_smul : exteriorFlagVector k r (u ∘ Fin.castSucc) =
-          (a⁻¹.val * c) • exteriorFlagVector k r (v ∘ Fin.castSucc) := by
-        rw [mul_smul, ← Units.smul_def, ha₁, inv_smul_smul]
+          (a.val * c) • exteriorFlagVector k r (v ∘ Fin.castSucc) := by
+        rw [ha₁, Units.smul_def, smul_smul]
       have hi := ih (hv.comp Fin.castSucc (Fin.castSucc_injective r))
-        (mul_ne_zero a⁻¹.ne_zero hc) ha_smul i
+        (mul_ne_zero a.ne_zero hc) ha_smul i
       have hcomp : (v ∘ Fin.castSucc) ∘ Fin.castLE i.isLt =
           v ∘ Fin.castLE i.castSucc.isLt := by
         funext x

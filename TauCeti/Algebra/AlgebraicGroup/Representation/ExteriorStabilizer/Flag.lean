@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Basis.Flag
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Flag
 import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Basic
+import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct.Stabilizer
 import TauCeti.Algebra.Coalgebra.Comodule.Flag.Basic
 import TauCeti.RepresentationTheory.SolvableImage

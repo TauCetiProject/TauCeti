@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Boundary
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Flag
+import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.Solvable.LieKolchin
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finrank
 import TauCeti.RingTheory.Smooth.GeometricallyReduced

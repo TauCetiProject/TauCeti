@@ -78,6 +78,19 @@ theorem mem_projectiveOrbitMap_kernelPoint_iff (m : M) (hm : Module.IsUnimodular
     simp only [AlgHom.kernelPoint_asIdeal, RingHom.mem_ker, AlgHom.coe_toRingHom,
       ← AlgHom.comp_apply, comp_orbitCoordinates]
 
+/-- A homogeneous polynomial vanishes at the base point `[m]` of the projective orbit morphism
+precisely when it vanishes on `m`. -/
+theorem mem_projectiveOrbitMap_counit_kernelPoint_iff (m : M) (hm : Module.IsUnimodular k m)
+    {s : SymmetricAlgebra k (Module.Dual k M)} {n : ℕ}
+    (hs : s ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M) n) :
+    s ∈ (projectiveOrbitMap (H := H) m hm
+        (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H))).asHomogeneousIdeal ↔
+      SymmetricAlgebra.lift (Module.Dual.eval k M m) s = 0 := by
+  have h := mem_projectiveOrbitMap_kernelPoint_iff (H := H) m hm 1 hs
+  simp only [map_one, one_apply_eq_self] at h
+  simp only [AlgHom.convOne_def, Algebra.ofId_self, AlgHom.id_comp] at h
+  exact h
+
 /-- A linear homogeneous coordinate vanishes at a rational orbit image exactly when the
 corresponding functional annihilates the translated vector. -/
 @[simp]

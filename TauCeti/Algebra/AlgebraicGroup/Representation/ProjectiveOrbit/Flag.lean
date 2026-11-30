@@ -78,10 +78,7 @@ theorem projectiveOrbitMap_counit_mem_exteriorFlagZeroLocus_iff [Module.Finite k
   refine (ProjectiveSpectrum.mem_zeroLocus _ _ _).trans ?_
   rw [exteriorPower.mem_exteriorFlagCone_iff]
   refine forall₂_congr fun s hs ↦ ?_
-  have h := mem_projectiveOrbitMap_kernelPoint_iff (H := H) w hw 1
+  exact mem_projectiveOrbitMap_counit_kernelPoint_iff (H := H) w hw
     (exteriorPower.mem_homogeneousSubmodule_of_mem_exteriorFlagForms hs)
-  simp only [map_one, one_apply_eq_self] at h
-  simp only [AlgHom.convOne_def, Algebra.ofId_self, AlgHom.id_comp] at h
-  exact h
 
 end TauCeti.Comodule

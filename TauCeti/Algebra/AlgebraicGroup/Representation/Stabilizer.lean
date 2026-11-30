@@ -16,7 +16,6 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 public import TauCeti.Algebra.HopfAlgebra.Antipode
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -50,9 +49,6 @@ The last statement is the infinitesimal input to the comparison of `G`-stable an
   rational points carrying `W` onto itself.
 * `Submodule.stabilizerHopfIdeal_le_iff`: its universal property among Hopf ideals.
 * `Submodule.stabilizerHopfIdeal_eq_bot_iff`: it vanishes exactly when `W` is a subcomodule.
-* `Submodule.stabilizerHopfIdeal_le_iff_exists_subcomodule_corestrict`:
-  `W.stabilizerHopfIdeal H ≤ J` exactly when `W` is a subcomodule under corestriction to
-  `H ⧸ J.toIdeal`.
 * `Submodule.stabilizerHopfIdeal_eq_of_forall_mem_quotientPointsSubgroup_iff`: recovering
   `W.stabilizerHopfIdeal H = I` from the point functor on all value algebras.
 * `Submodule.stabilizerHopfIdeal_eq_of_forall_map_endOfPoint_eq_iff`: recovering equality of two
@@ -331,8 +327,10 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_endOfPoint (W : Submo
     g ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
         (W.stabilizerHopfIdeal H) (CommAlgCat.of k A) ↔
       (W.baseChange A).map (Comodule.endOfPoint M g.ofConv) = W.baseChange A := by
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
-    W.stabilizerHopfIdeal_le_ker_iff g]
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+  -- Put pointwise vanishing into ideal-inclusion form to match `stabilizerHopfIdeal_le_ker_iff`.
+  change ((W.stabilizerHopfIdeal H).toIdeal ≤ RingHom.ker g.ofConv) ↔ _
+  rw [W.stabilizerHopfIdeal_le_ker_iff g]
 
 /-- A rational point lies in the stabilizer of `W` exactly when its action carries `W` onto
 itself. -/
@@ -358,26 +356,6 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff (W : Submodule k M)
   rw [mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_endOfPoint, hbc, ← map_comp, hcomp,
     map_comp]
   exact (map_injective_of_injective (TensorProduct.lid k M).symm.injective).eq_iff
-
-/-- A subspace `W` of an `H`-comodule `M` has stabilizer Hopf ideal at most `J` if and only if `W`
-is the underlying submodule of an `(H ⧸ J.toIdeal)`-subcomodule under corestriction. -/
-theorem stabilizerHopfIdeal_le_iff_exists_subcomodule_corestrict
-    (W : Submodule k M) (J : HopfIdeal k H) :
-    W.stabilizerHopfIdeal H ≤ J ↔
-      (letI : Comodule k (H ⧸ J.toIdeal) M :=
-        Comodule.Corestrict
-          (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of k H) J).hom.toCoalgHom
-       ∃ N : Subcomodule k (H ⧸ J.toIdeal) M, N.toSubmodule = W) := by
-  let q := (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of k H) J).hom
-  let _ : Comodule k (H ⧸ J.toIdeal) M := Comodule.Corestrict q.toCoalgHom
-  have hbot : W.stabilizerHopfIdeal H ≤ J ↔ W.stabilizerHopfIdeal (H ⧸ J.toIdeal) = ⊥ := by
-    rw [Submodule.stabilizerHopfIdeal_le_iff, eq_bot_iff, Submodule.stabilizerHopfIdeal_le_iff]
-    refine forall_congr' fun ψ ↦ forall₂_congr fun w _ ↦ ?_
-    rw [CoalgHom.matrixCoefficient_corestrict, HopfIdeal.mem_bot]
-    exact (CommHopfAlgCat.mkQuotient_eq_zero_iff (_root_.CommHopfAlgCat.of k H) J _).symm
-  rw [hbot, Submodule.stabilizerHopfIdeal_eq_bot_iff]
-  exact ⟨fun h ↦ ⟨Subcomodule.ofSubmodule W h, rfl⟩,
-    by rintro ⟨N, rfl⟩ w hw; exact N.coact_mem hw⟩
 
 /-- A subspace `W` of a comodule has stabilizer Hopf ideal `I` when every `H`-point in the universe
 of `H` lies in the `I`-quotient points subgroup if and only if it stabilizes `W`. -/
