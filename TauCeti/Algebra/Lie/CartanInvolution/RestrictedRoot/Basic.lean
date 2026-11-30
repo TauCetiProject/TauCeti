@@ -13,7 +13,6 @@ public import Mathlib.Order.CompactlyGenerated.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.Finiteness.Nilpotent
 import TauCeti.Algebra.Lie.Basic
-import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Restricted root spaces and maximal abelian subspaces of `𝔭`
@@ -134,7 +133,8 @@ theorem mem_restrictedRootSpace_span_singleton_iff {H : L} {μ : Dual R (R ∙ H
   refine ⟨fun h ↦ mem_restrictedRootSpace.mp h ⟨H, mem_span_singleton_self H⟩, fun h ↦ ?_⟩
   refine mem_restrictedRootSpace.mpr fun ⟨y, hy⟩ ↦ ?_
   obtain ⟨c, rfl⟩ := mem_span_singleton.mp hy
-  rw [mk_smul_mem_span_singleton, map_smul, smul_eq_mul, mul_smul, ← h, coe_smul, smul_lie]
+  rw [← SetLike.mk_smul_mk (r := c) (hx := mem_span_singleton_self H), map_smul, smul_eq_mul,
+    mul_smul, ← h, coe_smul, smul_lie]
 
 /-- An abelian submodule `𝔞` lies in its centralizer `𝔤_0`. -/
 theorem le_restrictedRootSpace_zero (h𝔞 : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) :

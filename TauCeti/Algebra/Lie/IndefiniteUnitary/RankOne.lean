@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Algebra.Lie.IndefiniteUnitary.Cartan
 import TauCeti.Data.Matrix.Basis
-import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Restricted roots of `𝔰𝔲(1, n)`

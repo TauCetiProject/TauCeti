@@ -38,8 +38,7 @@ multiplication, the additive subgroup underlying its span equals the additive su
 generates (`Submodule.span_eq_addSubgroupClosure_of_smul_mem`). If `r ↦ r • x` is injective, then
 `r ↦ r • x` identifies `R` with the line `R ∙ x`
 (`LinearEquiv.toSpanSingletonOfInjective`); for instance a non-zero-divisor `x` of a commutative
-ring identifies the ring with the principal ideal it generates. The element `c • x` of a line
-`R ∙ x` is `c` times its generator (`Submodule.mk_smul_mem_span_singleton`).
+ring identifies the ring with the principal ideal it generates.
 -/
 
 public section
@@ -270,17 +269,6 @@ theorem span_eq_addSubgroupClosure_of_smul_mem {R M : Type*} [Ring R] [AddCommGr
   exact (span_le (p := p)).mpr AddSubgroup.subset_closure
 
 end AddSubgroup
-
-section SpanSingleton
-
-variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {x : M}
-
-/-- The element `c • x` of the line `R ∙ x` is `c` times its generator. -/
-theorem mk_smul_mem_span_singleton (c : R) (h : c • x ∈ R ∙ x) :
-    (⟨c • x, h⟩ : R ∙ x) = c • ⟨x, mem_span_singleton_self x⟩ :=
-  Subtype.ext (coe_smul c ⟨x, mem_span_singleton_self x⟩).symm
-
-end SpanSingleton
 
 end Submodule
 
