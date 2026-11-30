@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine
 
 /-!
@@ -216,8 +217,6 @@ theorem compLinearIsometryEquiv_ofTestFunctionₗ (he : MeasurePreserving e μ �
   refine (compAffineEquiv_ofTestFunctionₗ (ν := ν) (p := p) μ e.toContinuousLinearEquiv 0
     (hUW_affine hUW) k φ).trans (congrArg (ofTestFunctionₗ k) ?_)
   ext x
-  rw [translateTestFunction_apply]
-  refine (ContinuousLinearEquiv.transportTestFunction_apply _ _ φ _).trans ?_
   refine Eq.trans ?_ (ContinuousLinearEquiv.transportTestFunction_apply _ _ φ _).symm
   simp [← LinearIsometryEquiv.toContinuousLinearEquiv_symm]
 

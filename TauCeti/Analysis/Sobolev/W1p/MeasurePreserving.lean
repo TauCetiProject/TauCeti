@@ -150,7 +150,7 @@ private theorem norm_compAux_le (hΦ : MeasurePreserving Φ μ ν)
   rw [← Submodule.norm_coe, ← Submodule.norm_coe u,
     ← Lp.norm_compMeasurePreserving (u : Sobolev1JetLp ν V p) hres]
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-  have hpt := W1p.ae_norm_coe_le_mul_of_ae_le hres.quasiMeasurePreserving
+  have hpt := W1p.ae_norm_apply_le_mul_of_ae_le hres.quasiMeasurePreserving
     (zero_le_one.trans (le_max_left 1 M))
     (by
       filter_upwards [value_compAux_ae hΦ hUV hΦl hM u] with x hx

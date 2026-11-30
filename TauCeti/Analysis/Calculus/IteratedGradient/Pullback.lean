@@ -78,8 +78,7 @@ def iteratedGradientPullback (B : E →L[ℝ] E') :
 
 @[simp]
 theorem iteratedGradientPullback_zero (B : E →L[ℝ] E') :
-    B.iteratedGradientPullback 0 = B.adjoint :=
-  (rfl)
+    B.iteratedGradientPullback 0 = B.adjoint := (rfl)
 
 /-- At index `j + 1`, the pullback composes `G` on the right with `B` and on the left with the
 index-`j` pullback. -/
@@ -92,15 +91,13 @@ theorem iteratedGradientPullback_succ_apply (B : E →L[ℝ] E') (j : ℕ)
 /-- At index `1` (second derivatives), the pullback of `G : E' →L[ℝ] E'` along `B : E →L[ℝ] E'`
 is the adjoint sandwich `B† ∘L G ∘L B`. -/
 theorem iteratedGradientPullback_one_apply (B : E →L[ℝ] E') (G : TauCeti.IteratedGradient E' 1) :
-    B.iteratedGradientPullback 1 G = B.adjoint.comp (G.comp B) :=
-  (rfl)
+    B.iteratedGradientPullback 1 G = B.adjoint.comp (G.comp B) := (rfl)
 
 /-- Evaluating a pulled-back iterated gradient of index `j + 1` at a direction `v` evaluates at
 `B v` and pulls back the resulting index-`j` field. -/
 theorem iteratedGradientPullback_succ_apply_apply (B : E →L[ℝ] E') (j : ℕ)
     (G : TauCeti.IteratedGradient E' (j + 1)) (v : E) :
-    B.iteratedGradientPullback (j + 1) G v = B.iteratedGradientPullback j (G (B v)) :=
-  (rfl)
+    B.iteratedGradientPullback (j + 1) G v = B.iteratedGradientPullback j (G (B v)) := (rfl)
 
 @[simp]
 theorem iteratedGradientPullback_id (j : ℕ) :
@@ -109,8 +106,7 @@ theorem iteratedGradientPullback_id (j : ℕ) :
   induction j with
   | zero => exact adjoint_id
   | succ j ih =>
-      ext1 G
-      rw [iteratedGradientPullback_succ_apply, ih, id_comp, comp_id, id_apply]
+      ext1 G; rw [iteratedGradientPullback_succ_apply, ih, id_comp, comp_id, id_apply]
 
 /-- Pullback of iterated gradients is contravariant: `(A ∘L B)* = B* ∘L A*`. -/
 theorem iteratedGradientPullback_comp {E'' : Type*} [NormedAddCommGroup E'']
@@ -123,28 +119,23 @@ theorem iteratedGradientPullback_comp {E'' : Type*} [NormedAddCommGroup E'']
       ext1 G
       rw [comp_apply, iteratedGradientPullback_succ_apply, iteratedGradientPullback_succ_apply,
         iteratedGradientPullback_succ_apply, ih]
-      ext v
-      simp only [comp_apply]
+      ext v; simp only [comp_apply]
 
 /-- Scaling the linear map by `c` scales the index-`j` pullback by `c ^ (j + 1)`, matching the
 derivative order `j + 1`. -/
 theorem iteratedGradientPullback_smul (c : ℝ) (B : E →L[ℝ] E') (j : ℕ) :
     (c • B).iteratedGradientPullback j = c ^ (j + 1) • B.iteratedGradientPullback j := by
   induction j with
-  | zero =>
-      rw [pow_one, iteratedGradientPullback_zero, iteratedGradientPullback_zero]
-      simp
+  | zero => simp [pow_one, iteratedGradientPullback_zero]
   | succ j ih =>
       ext1 G
       rw [smul_apply, iteratedGradientPullback_succ_apply, iteratedGradientPullback_succ_apply, ih]
-      ext v
-      simp only [comp_apply, smul_apply, map_smul, smul_smul, ← pow_succ']
+      ext v; simp only [comp_apply, smul_apply, map_smul, smul_smul, ← pow_succ']
 
 @[simp]
 theorem iteratedGradientPullback_zero_map (j : ℕ) :
     (0 : E →L[ℝ] E').iteratedGradientPullback j = 0 := by
-  simpa [zero_pow (Nat.succ_ne_zero j)] using
-    iteratedGradientPullback_smul 0 (0 : E →L[ℝ] E') j
+  simpa [zero_pow (Nat.succ_ne_zero j)] using iteratedGradientPullback_smul 0 (0 : E →L[ℝ] E') j
 
 /-- Pointwise operator-norm bound: pulling back an index-`j` iterated gradient along `B` multiplies
 its norm by at most `‖B‖ ^ (j + 1)`. -/
@@ -156,16 +147,10 @@ theorem norm_iteratedGradientPullback_apply_le (B : E →L[ℝ] E') (j : ℕ)
       rw [pow_one, iteratedGradientPullback_zero]
       exact (B.adjoint.le_opNorm G).trans_eq (by rw [LinearIsometryEquiv.norm_map])
   | succ j ih =>
-      refine opNorm_le_bound _ (by positivity) fun v ↦ ?_
-      calc
-        ‖B.iteratedGradientPullback (j + 1) G v‖
-            = ‖B.iteratedGradientPullback j (G (B v))‖ := rfl
-        _ ≤ ‖B‖ ^ (j + 1) * ‖G (B v)‖ := ih (G (B v))
-        _ ≤ ‖B‖ ^ (j + 1) * (‖G‖ * (‖B‖ * ‖v‖)) := by
-            gcongr
-            exact (G.le_opNorm (B v)).trans
-              (mul_le_mul_of_nonneg_left (B.le_opNorm v) (norm_nonneg _))
-        _ = ‖B‖ ^ (j + 1 + 1) * ‖G‖ * ‖v‖ := by rw [pow_succ]; ring
+      refine opNorm_le_bound _ (by positivity) fun v ↦
+        (ih (G (B v))).trans <| (mul_le_mul_of_nonneg_left ((G.le_opNorm (B v)).trans
+          (mul_le_mul_of_nonneg_left (B.le_opNorm v) (norm_nonneg _)))
+          (by positivity)).trans_eq (by rw [pow_succ]; ring)
 
 /-- Operator-norm bound: `‖B.iteratedGradientPullback j‖ ≤ ‖B‖ ^ (j + 1)`. -/
 theorem opNorm_iteratedGradientPullback_le (B : E →L[ℝ] E') (j : ℕ) :
@@ -213,12 +198,9 @@ theorem LinearIsometryEquiv.iteratedGradientPullback_eq_iteratedGradientCongr_sy
       ((e.iteratedGradientCongr j).symm :
         TauCeti.IteratedGradient E' j →L[ℝ] TauCeti.IteratedGradient E j) := by
   induction j with
-  | zero =>
-      rw [ContinuousLinearMap.iteratedGradientPullback_zero, e.iteratedGradientCongr_zero]
-      exact e.adjoint_eq_symm
+  | zero => simp [e.iteratedGradientCongr_zero, e.adjoint_eq_symm]
   | succ j ih =>
-      ext1 G
-      rw [ContinuousLinearMap.iteratedGradientPullback_succ_apply, ih]
+      ext1 G; rw [ContinuousLinearMap.iteratedGradientPullback_succ_apply, ih]
       exact (e.iteratedGradientCongr_symm_succ_apply j G).symm
 
 namespace ContinuousLinearEquiv
@@ -229,30 +211,25 @@ def iteratedGradientPullbackEquiv (e : E ≃L[ℝ] E') (j : ℕ) :
     TauCeti.IteratedGradient E' j ≃L[ℝ] TauCeti.IteratedGradient E j :=
   ofContinuousLinearMap ((e : E →L[ℝ] E').iteratedGradientPullback j)
     ((e.symm : E' →L[ℝ] E).iteratedGradientPullback j)
-    (by
-      rw [← ContinuousLinearMap.iteratedGradientPullback_comp, coe_symm_comp_coe,
-        ContinuousLinearMap.iteratedGradientPullback_id])
-    (by
-      rw [← ContinuousLinearMap.iteratedGradientPullback_comp, coe_comp_coe_symm,
-        ContinuousLinearMap.iteratedGradientPullback_id])
+    (by rw [← ContinuousLinearMap.iteratedGradientPullback_comp, coe_symm_comp_coe,
+      ContinuousLinearMap.iteratedGradientPullback_id])
+    (by rw [← ContinuousLinearMap.iteratedGradientPullback_comp, coe_comp_coe_symm,
+      ContinuousLinearMap.iteratedGradientPullback_id])
 
 @[simp]
 theorem iteratedGradientPullbackEquiv_apply (e : E ≃L[ℝ] E') (j : ℕ)
     (G : TauCeti.IteratedGradient E' j) :
-    e.iteratedGradientPullbackEquiv j G = (e : E →L[ℝ] E').iteratedGradientPullback j G :=
-  (rfl)
+    e.iteratedGradientPullbackEquiv j G = (e : E →L[ℝ] E').iteratedGradientPullback j G := (rfl)
 
 @[simp]
 theorem coe_iteratedGradientPullbackEquiv (e : E ≃L[ℝ] E') (j : ℕ) :
     (e.iteratedGradientPullbackEquiv j :
         TauCeti.IteratedGradient E' j →L[ℝ] TauCeti.IteratedGradient E j) =
-      (e : E →L[ℝ] E').iteratedGradientPullback j :=
-  (rfl)
+      (e : E →L[ℝ] E').iteratedGradientPullback j := (rfl)
 
 @[simp]
 theorem iteratedGradientPullbackEquiv_symm (e : E ≃L[ℝ] E') (j : ℕ) :
-    (e.iteratedGradientPullbackEquiv j).symm = e.symm.iteratedGradientPullbackEquiv j :=
-  (rfl)
+    (e.iteratedGradientPullbackEquiv j).symm = e.symm.iteratedGradientPullbackEquiv j := (rfl)
 
 /-- Pullback of iterated gradients along the identity continuous linear equivalence is the identity
 equivalence. -/

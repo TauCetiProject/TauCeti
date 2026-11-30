@@ -78,9 +78,7 @@ theorem norm_value_compAffineL_le_of_isAddHaarMeasure (μ : Measure E) [μ.IsAdd
     (B : E ≃L[ℝ] E') (b : E') (hUW : MapsTo (fun x ↦ B x + b) U W) (k : ℕ) (u : Wkp ν W p k) :
     ‖value k (compAffineL μ B b hUW k u)‖ ≤
       (Measure.addHaarScalarFactor (μ.map B) ν : ℝ) ^ (1 / p).toReal * ‖value k u‖ := by
-  simpa only [one_mul] using
-    Lp.norm_le_mul_addHaarScalarFactor_rpow_of_ae_le (value k (compAffineL μ B b hUW k u)) B b hUW
-      zero_le_one ((value_compAffineL_ae μ B b hUW k u).mono fun x hx ↦ by rw [hx, one_mul])
+  rw [value_compAffineL_eq]; exact Lp.norm_compContinuousLinearEquivAddRestrict_le _ B b hUW
 
 /-- **Two-space order-`k + 1` upper bound under `MapsTo`.** For `x ↦ B x + b` mapping `U` into
 `W`, the highest weak-derivative norm scales by at most
@@ -109,9 +107,8 @@ theorem seminorm_compAffineL_le_of_isAddHaarMeasure (μ : Measure E) [μ.IsAddHa
   cases j with
   | zero => simpa only [seminorm_zero_apply, pow_zero, one_mul] using
       norm_value_compAffineL_le_of_isAddHaarMeasure μ B b hUW k u
-  | succ j =>
-      rw [seminorm_succ_apply, seminorm_succ_apply, toOrderL_compAffineL]
-      exact norm_iteratedGradient_compAffineL_le_of_isAddHaarMeasure μ B b hUW j (toOrderL hj u)
+  | succ j => rw [seminorm_succ_apply, seminorm_succ_apply, toOrderL_compAffineL]; exact
+      norm_iteratedGradient_compAffineL_le_of_isAddHaarMeasure μ B b hUW j (toOrderL hj u)
 
 /-- **Two-space full Sobolev norm bound under `MapsTo` (`1 ≤ p ≤ ∞`).** For `x ↦ B x + b`
 mapping `U` into `W`, `‖compAffineL μ B b hUW k u‖` is bounded by
@@ -161,12 +158,8 @@ theorem norm_value_compAffineEquiv_of_isAddHaarMeasure (μ : Measure E) [μ.IsAd
     (u : Wkp ν W p k) :
     ‖value k (compAffineEquiv μ B b hUW k u)‖ =
       (Measure.addHaarScalarFactor (μ.map B) ν : ℝ) ^ (1 / p).toReal * ‖value k u‖ := by
-  have hae : (value k (compAffineEquiv μ B b hUW k u) : E → ℝ) =ᵐ[μ.restrict U]
-      fun x ↦ (1 : ℝ) • value k u (B x + b) := by
-    simpa only [one_smul] using value_compAffineEquiv_ae μ B b hUW k u
-  simpa only [norm_one, one_mul] using
-    Lp.norm_eq_mul_addHaarScalarFactor_rpow_of_ae_eq (value k (compAffineEquiv μ B b hUW k u))
-      B b hUW (1 : ℝ) hae
+  rw [compAffineEquiv_apply, value_compAffineL_eq]
+  exact Lp.norm_compContinuousLinearEquivAddRestrict (value k u) B b hUW
 
 /-- **Two-space reverse exact order-zero scaling on preimages.** When
 `U = (fun x ↦ B x + b) ⁻¹' W`, the `Lᵖ` value norm of `u` equals
@@ -195,8 +188,7 @@ theorem norm_iteratedGradient_compAffineEquiv_le_of_isAddHaarMeasure (μ : Measu
       ‖(B : E →L[ℝ] E')‖ ^ (k + 1) *
         (Measure.addHaarScalarFactor (μ.map B) ν : ℝ) ^ (1 / p).toReal *
         ‖iteratedGradient k u‖ := by
-  rw [compAffineEquiv_apply]
-  exact norm_iteratedGradient_compAffineL_le_of_isAddHaarMeasure μ B b
+  rw [compAffineEquiv_apply]; exact norm_iteratedGradient_compAffineL_le_of_isAddHaarMeasure μ B b
     (hUW ▸ mapsTo_preimage _ _) k u
 
 /-- **Two-space forward `Wkp.seminorm` scaling on preimages (`1 ≤ p ≤ ∞`).** For `F x = B x + b`

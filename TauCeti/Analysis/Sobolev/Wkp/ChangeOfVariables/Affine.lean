@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.IteratedGradient.Pullback
-public import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
-public import TauCeti.Analysis.Distribution.TestFunction.Translation
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Affine
+public import TauCeti.Analysis.Sobolev.Wkp.Exponent
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 public import TauCeti.Analysis.Sobolev.Wkp.Zero
 public import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
@@ -31,7 +30,8 @@ Whenever `x ↦ B x + b` maps `U` into `W`, precomposition `u ↦ u (B · + b)` 
 `u ∈ W^{k+1,p}(W)`, the order-`k + 1` weak derivative of the pullback is
 `(B.iteratedGradientPullback k) (D^{k+1}u (B · + b))` a.e., with zero lower-order mixing. When
 `U = (fun x ↦ B x + b) ⁻¹' W`, the inverse map `y ↦ B.symm y - B.symm b` furnishes an isomorphism
-`TauCeti.Wkp.compAffineEquiv` preserving and reflecting `W^{k,p}_0` (`TauCeti.wkp0Submodule`).
+`TauCeti.Wkp.compAffineEquiv` preserving and reflecting membership in `W^{k,p}_0`
+(`TauCeti.wkp0Submodule`), the `W^{k,p}`-norm closure of `C_c^∞`.
 
 Order-by-order seminorm scaling, Ciarlet geometric bounds, and exact dilation identities for
 homotheties are in `TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine.Scaling`.
@@ -48,7 +48,9 @@ homotheties are in `TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Affine.Scalin
   `TauCeti.Wkp.iteratedGradient_one_compAffineEquiv_ae`,
   `TauCeti.Wkp.iteratedGradient_one_compAffineEquiv_zero_ae`: value and derivative formulas.
 * `TauCeti.Wkp.toOrderL_compAffineL`, `TauCeti.Wkp.restrictL_compAffineL`,
-  `TauCeti.Wkp.restrictL_compAffineEquiv`: order truncation and restriction compatibility.
+  `TauCeti.Wkp.restrictL_compAffineEquiv`, `TauCeti.Wkp.ofExponentLEL_compAffineL`,
+  `TauCeti.Wkp.ofExponentLEL_compAffineEquiv`: order truncation, restriction, and
+  exponent-lowering compatibility.
 * `TauCeti.Wkp.compAffineL_ofTestFunctionₗ`, `TauCeti.Wkp.compAffineEquiv_ofTestFunctionₗ`,
   `TauCeti.Wkp.compAffineEquiv_mem_wkp0Submodule_iff`,
   `TauCeti.Wkp.firstOrder_compAffineEquiv_mem_w1p0Submodule`, `TauCeti.Wkp0.compAffineEquiv`:
@@ -172,12 +174,10 @@ private def compAffineBound (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[�
       ‖pullbackGradientLp (ν := ν) (p := p) μ B b hUW (k + 1)‖
 
 private theorem compAffineBound_nonneg (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E')
-    (b : E') (hUW : MapsTo (fun x ↦ B x + b) U W) (k : ℕ) :
-    0 ≤ compAffineBound (ν := ν) (p := p) μ B b hUW k := by
-  induction k with
-  | zero =>
-      exact add_nonneg (ContinuousLinearMap.opNorm_nonneg _) (ContinuousLinearMap.opNorm_nonneg _)
-  | succ k ih => exact add_nonneg ih (ContinuousLinearMap.opNorm_nonneg _)
+    (b : E') (hUW : MapsTo (fun x ↦ B x + b) U W) :
+    ∀ k : ℕ, 0 ≤ compAffineBound (ν := ν) (p := p) μ B b hUW k
+  | 0 => add_nonneg (ContinuousLinearMap.opNorm_nonneg _) (ContinuousLinearMap.opNorm_nonneg _)
+  | k + 1 => add_nonneg (compAffineBound_nonneg μ B b hUW k) (ContinuousLinearMap.opNorm_nonneg _)
 
 private theorem norm_compAffineSpec_le (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E')
     (b : E') (hUW : MapsTo (fun x ↦ B x + b) U W) :
@@ -282,30 +282,28 @@ theorem compAffineL_eq_iff (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[�
 /-- Affine pullback commutes with forgetting the highest weak derivative. -/
 theorem lowerOrder_compAffineL (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')
     (hUW : MapsTo (fun x ↦ B x + b) U W) (k : ℕ) (u : Wkp ν W p (k + 1)) :
-    lowerOrder k (compAffineL μ B b hUW (k + 1) u) = compAffineL μ B b hUW k (lowerOrder k u) := by
-  refine ((compAffineL_eq_iff μ B b hUW k (lowerOrder k u) _).2 ?_).symm
-  filter_upwards [value_compAffineL_ae μ B b hUW (k + 1) u] with x hx
-  rw [← value_succ, hx, value_succ]
+    lowerOrder k (compAffineL μ B b hUW (k + 1) u) = compAffineL μ B b hUW k (lowerOrder k u) :=
+  ext k <| by rw [← value_succ, value_compAffineL_eq, value_compAffineL_eq, value_succ]
 
 /-- Affine pullback commutes with order truncation `TauCeti.Wkp.toOrderL`. -/
 theorem toOrderL_compAffineL (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')
     (hUW : MapsTo (fun x ↦ B x + b) U W) {j k : ℕ} (h : j ≤ k) (u : Wkp ν W p k) :
-    toOrderL h (compAffineL μ B b hUW k u) = compAffineL μ B b hUW j (toOrderL h u) := by
-  refine ((compAffineL_eq_iff μ B b hUW j (toOrderL h u) _).2 ?_).symm
-  rw [value_toOrderL]
-  filter_upwards [value_compAffineL_ae μ B b hUW k u] with x hx
-  rw [hx, value_toOrderL]
+    toOrderL h (compAffineL μ B b hUW k u) = compAffineL μ B b hUW j (toOrderL h u) :=
+  ext j <| by rw [value_toOrderL, value_compAffineL_eq, value_compAffineL_eq, value_toOrderL]
 
 /-- Affine pullback commutes with taking the first-order Sobolev component. -/
 theorem firstOrder_compAffineL (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')
     (hUW : MapsTo (fun x ↦ B x + b) U W) (k : ℕ) (u : Wkp ν W p (k + 1)) :
     firstOrder k (compAffineL μ B b hUW (k + 1) u) =
-      (compAffineL μ B b hUW 1 (firstOrder k u) : W1p μ U p) := by
-  refine W1p.ext_value (Lp.ext ?_)
-  rw [value_firstOrder, ← value_one (mu := μ) (Omega := U) (p := p)]
-  filter_upwards [value_compAffineL_ae μ B b hUW (k + 1) u,
-    value_compAffineL_ae μ B b hUW 1 (firstOrder k u)] with x hx1 hx2
-  rw [hx1, hx2, value_one (mu := ν) (Omega := W) (p := p) (firstOrder k u), value_firstOrder]
+      (compAffineL μ B b hUW 1 (firstOrder k u) : W1p μ U p) :=
+  W1p.ext_value <|
+    (value_firstOrder k _).trans <|
+      (value_compAffineL_eq μ B b hUW (k + 1) u).trans <|
+        (congrArg (Lp.compContinuousLinearEquivAddRestrict ℝ μ ν B b hUW)
+          ((value_firstOrder k u).symm.trans
+            (value_one (mu := ν) (Omega := W) (p := p) (firstOrder k u)).symm)).trans <|
+          (value_compAffineL_eq μ B b hUW 1 (firstOrder k u)).symm.trans
+            (value_one (mu := μ) (Omega := U) (p := p) _)
 
 /-- Affine pullback commutes with restriction to open subdomains. -/
 theorem restrictL_compAffineL (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')
@@ -321,16 +319,26 @@ theorem restrictL_compAffineL (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L
     hqmp.ae (value_restrictL_ae hW k u)] with x h1 h2 h3
   rw [h1, h2, h3]
 
+/-- On finite-measure domains, lowering the integrability exponent commutes with
+`TauCeti.Wkp.compAffineL`. -/
+theorem ofExponentLEL_compAffineL {q : ℝ≥0∞} [Fact (1 ≤ q)] (μ : Measure E) [μ.IsAddHaarMeasure]
+    [IsFiniteMeasure (μ.restrict (U : Set E))] [IsFiniteMeasure (ν.restrict (W : Set E'))]
+    (B : E ≃L[ℝ] E') (b : E') (hUW : MapsTo (fun x ↦ B x + b) U W)
+    (hpq : p ≤ q) (k : ℕ) (u : Wkp ν W q k) :
+    ofExponentLEL hpq k (compAffineL μ B b hUW k u) =
+      compAffineL μ B b hUW k (ofExponentLEL hpq k u) :=
+  ext k <| by
+    rw [value_ofExponentLEL, value_compAffineL_eq, value_compAffineL_eq, value_ofExponentLEL,
+      Lp.ofExponentLEL_compContinuousLinearEquivAddRestrict]
+
 /-- Precomposing with the identity affine map `x ↦ x + 0` is the identity operator on
 `W^{k,p}(U)`. -/
 @[simp]
 theorem compAffineL_refl_zero (μ : Measure E) [μ.IsAddHaarMeasure]
     (hU : MapsTo (fun x : E ↦ ContinuousLinearEquiv.refl ℝ E x + 0) U U) (k : ℕ) :
     compAffineL (ν := μ) (p := p) μ (ContinuousLinearEquiv.refl ℝ E) 0 hU k =
-      ContinuousLinearMap.id ℝ (Wkp μ U p k) := by
-  ext1 u
-  refine (compAffineL_eq_iff μ _ _ hU k u u).2 ?_
-  filter_upwards with x; simp
+      ContinuousLinearMap.id ℝ (Wkp μ U p k) :=
+  ContinuousLinearMap.ext fun u ↦ ext k <| by simp [value_compAffineL_eq]
 
 /-- **Contravariant functoriality.** Precomposing with `y ↦ B₂ y + b₂` and then with
 `x ↦ B₁ x + b₁` equals precomposing with `x ↦ (B₁.trans B₂) x + (B₂ b₁ + b₂)`. -/
@@ -343,13 +351,11 @@ theorem compAffineL_comp {E'' : Type*} [NormedAddCommGroup E''] [InnerProductSpa
         (compAffineL (ν := ρ) (p := p) ν B₂ b₂ hWO k) =
       compAffineL (ν := ρ) (p := p) μ (B₁.trans B₂) (B₂ b₁ + b₂)
         (by exact B₁.toLinearEquiv.mapsTo_trans_add b₁ hUW B₂.toLinearEquiv b₂ hWO) k := by
-  ext1 u; symm
-  refine (compAffineL_eq_iff μ _ _ _ k u _).2 ?_
-  have hqmp := Measure.quasiMeasurePreserving_continuousLinearEquiv_add_restrict μ ν B₁ b₁ hUW
-  filter_upwards [value_compAffineL_ae μ B₁ b₁ hUW k (compAffineL ν B₂ b₂ hWO k u),
-    hqmp.ae (value_compAffineL_ae ν B₂ b₂ hWO k u)] with x h1 h2
-  rw [ContinuousLinearMap.comp_apply, h1, h2]
-  exact congrArg (value k u) (B₁.toLinearEquiv.trans_add_apply b₁ B₂.toLinearEquiv b₂ x).symm
+  ext1 u
+  exact ext k <| by
+    rw [ContinuousLinearMap.comp_apply, value_compAffineL_eq, value_compAffineL_eq,
+      value_compAffineL_eq, ← ContinuousLinearMap.comp_apply,
+      Lp.compContinuousLinearEquivAddRestrict_comp]
 
 /-! ### Preimage Banach-space isomorphism and `W^{k,p}_0` invariance -/
 
@@ -503,6 +509,17 @@ theorem restrictL_compAffineEquiv (μ : Measure E) [μ.IsAddHaarMeasure] (B : E 
   exact restrictL_compAffineL μ B b hU hW (hUW ▸ mapsTo_preimage _ _)
     (hUW' ▸ mapsTo_preimage _ _) k u
 
+/-- On finite-measure domains, lowering the integrability exponent commutes with
+`TauCeti.Wkp.compAffineEquiv`. -/
+theorem ofExponentLEL_compAffineEquiv {q : ℝ≥0∞} [Fact (1 ≤ q)] (μ : Measure E) [μ.IsAddHaarMeasure]
+    [IsFiniteMeasure (μ.restrict (U : Set E))] [IsFiniteMeasure (ν.restrict (W : Set E'))]
+    (B : E ≃L[ℝ] E') (b : E') (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W)
+    (hpq : p ≤ q) (k : ℕ) (u : Wkp ν W q k) :
+    ofExponentLEL hpq k (compAffineEquiv μ B b hUW k u) =
+      compAffineEquiv μ B b hUW k (ofExponentLEL hpq k u) := by
+  rw [compAffineEquiv_apply, compAffineEquiv_apply]
+  exact ofExponentLEL_compAffineL μ B b (hUW ▸ mapsTo_preimage _ _) hpq k u
+
 /-- Precomposing with the identity affine map `x ↦ x + 0` is the identity equivalence on
 `W^{k,p}(U)`. -/
 @[simp]
@@ -528,53 +545,45 @@ theorem compAffineEquiv_trans {E'' : Type*} [NormedAddCommGroup E''] [InnerProdu
       ← ContinuousLinearMap.comp_apply,
       compAffineL_comp μ B₁ b₁ (hUW ▸ mapsTo_preimage _ _) B₂ b₂ (hWO ▸ mapsTo_preimage _ _) k]
 
-/-- Pulling back an embedded test function `φ` on `W` along `x ↦ B x + b` gives the translated
-and linearly transported test function on `U`, whenever the inverse affine map carries `W` into
-`U`. -/
+/-- Pulling back an embedded test function `φ` on `W` along `x ↦ B x + b` gives the embedded
+composite `φ.compOfIsProperMap`, whenever the inverse affine map carries `W` into `U`. -/
 theorem compAffineL_ofTestFunctionₗ (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E')
     (b : E') (hUW : MapsTo (fun x ↦ B x + b) U W)
     (hWU : MapsTo (fun y ↦ B.symm y + -B.symm b) W U) (k : ℕ) (φ : 𝓓(W, ℝ)) :
     compAffineL μ B b hUW k (ofTestFunctionₗ (mu := ν) (p := p) k φ) =
-      ofTestFunctionₗ k (translateTestFunction (h := -B.symm b) (mapsTo_preimage _ _)
-        (B.symm.transportTestFunction ℝ
-          (Ω := ⟨(· + -B.symm b) ⁻¹' U, U.isOpen.preimage (continuous_add_const _)⟩) hWU φ)) := by
-  let ψ : 𝓓(U, ℝ) := translateTestFunction (h := -B.symm b) (mapsTo_preimage _ _)
-    (B.symm.transportTestFunction ℝ
-      (Ω := ⟨(· + -B.symm b) ⁻¹' U, U.isOpen.preimage (continuous_add_const _)⟩) hWU φ)
+      ofTestFunctionₗ k (φ.compOfIsProperMap (f := fun x ↦ B x + b)
+        ((B : E →L[ℝ] E').contDiff.add contDiff_const)
+        ((B.toHomeomorph.trans (Homeomorph.addRight b)).isProperMap)
+        fun _ hx ↦ by simpa using hWU hx) := by
   refine (compAffineL_eq_iff μ B b hUW k _ _).2 ?_
-  have hqmp := Measure.quasiMeasurePreserving_continuousLinearEquiv_add_restrict μ ν B b hUW
-  filter_upwards [value_ofTestFunctionₗ (mu := μ) (p := p) k ψ ▸ testFunctionLp_apply_ae p ψ,
-    hqmp.ae (value_ofTestFunctionₗ (mu := ν) (p := p) k φ ▸ testFunctionLp_apply_ae p φ)]
-    with x hx hy
-  simp only [ψ] at hx; rw [hx, hy, translateTestFunction_apply]
-  exact (ContinuousLinearEquiv.transportTestFunction_apply _ _ φ _).trans (congrArg φ (by simp))
+  filter_upwards [value_ofTestFunctionₗ_ae (mu := μ) (p := p) k _,
+    (Measure.quasiMeasurePreserving_continuousLinearEquiv_add_restrict μ ν B b hUW).ae
+      (value_ofTestFunctionₗ_ae (mu := ν) (p := p) k φ)] with x hx hy
+  exact hx.trans ((TestFunction.compOfIsProperMap_apply _ _ _ _ x).trans hy.symm)
 
-/-- Pulling back an embedded test function `φ` on `W` by `compAffineEquiv` gives the translated
-and linearly transported test function on `U`. -/
+/-- Pulling back an embedded test function `φ` on `W` by `compAffineEquiv` gives the embedded
+composite `φ.compOfIsProperMap`. -/
 theorem compAffineEquiv_ofTestFunctionₗ (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E')
     (b : E') (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) (k : ℕ) (φ : 𝓓(W, ℝ)) :
     compAffineEquiv (ν := ν) (p := p) μ B b hUW k (ofTestFunctionₗ k φ) =
-      ofTestFunctionₗ k (translateTestFunction (h := -B.symm b) (mapsTo_preimage _ _)
-        (B.symm.transportTestFunction ℝ
-          (Ω := ⟨(· + -B.symm b) ⁻¹' U, U.isOpen.preimage (continuous_add_const _)⟩)
-          (B.toLinearEquiv.mapsTo_symm_add_neg b hUW) φ)) := by
-  rw [compAffineEquiv_apply]
-  exact compAffineL_ofTestFunctionₗ μ B b (hUW ▸ mapsTo_preimage _ _)
-    (B.toLinearEquiv.mapsTo_symm_add_neg b hUW) k φ
+      ofTestFunctionₗ k (φ.compOfIsProperMap (f := fun x ↦ B x + b)
+        ((B : E →L[ℝ] E').contDiff.add contDiff_const)
+        ((B.toHomeomorph.trans (Homeomorph.addRight b)).isProperMap) hUW.ge) := by
+  rw [compAffineEquiv_apply]; exact compAffineL_ofTestFunctionₗ μ B b
+    (hUW ▸ mapsTo_preimage _ _) (B.toLinearEquiv.mapsTo_symm_add_neg b hUW) k φ
 
 /-- `compAffineEquiv` maps `W^{k,p}_0(W)` into `W^{k,p}_0(U)` for every `1 ≤ p ≤ ∞`. -/
 theorem compAffineEquiv_mem_wkp0Submodule (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E')
     (b : E') (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) (k : ℕ) {u : Wkp ν W p k}
     (hu : u ∈ wkp0Submodule ν W p k) :
-    compAffineEquiv μ B b hUW k u ∈ wkp0Submodule μ U p k := by
-  refine wkp0Submodule_subset_of_isClosed k
+    compAffineEquiv μ B b hUW k u ∈ wkp0Submodule μ U p k :=
+  wkp0Submodule_subset_of_isClosed k
     ((wkp0Submodule μ U p k).isClosed.preimage (compAffineEquiv μ B b hUW k).continuous)
-    (fun φ ↦ ?_) hu
-  rw [mem_preimage, compAffineEquiv_ofTestFunctionₗ]
-  exact ofTestFunctionₗ_mem_wkp0Submodule k _
+    (fun φ ↦ by rw [mem_preimage, compAffineEquiv_ofTestFunctionₗ]
+                exact ofTestFunctionₗ_mem_wkp0Submodule k _) hu
 
-/-- **Zero boundary values are invariant under invertible affine maps** at every order `k` and
-every exponent `1 ≤ p ≤ ∞`. -/
+/-- **`compAffineEquiv` preserves and reflects membership in `W^{k,p}_0`**, the `W^{k,p}`-norm
+closure of `C_c^∞`, at every order `k` and every exponent `1 ≤ p ≤ ∞`. -/
 @[simp]
 theorem compAffineEquiv_mem_wkp0Submodule_iff (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E')
     (b : E') (hUW : (U : Set E) = (fun x ↦ B x + b) ⁻¹' W) (k : ℕ) {u : Wkp ν W p k} :
@@ -604,12 +613,8 @@ theorem W1p.value_compAffineEquiv_ae (μ : Measure E) [μ.IsAddHaarMeasure] (B :
     (W1p.value (Wkp.compAffineEquiv μ B b hUW 1 u : W1p μ U p) : E → ℝ) =ᵐ[μ.restrict U]
       fun x ↦ W1p.value u (B x + b) := by
   -- `Wkp _ _ p 1` is definitionally `W1p _ _ p` via semireducible `sobolevStage 0`.
-  have hv1 := congrArg (fun f : Lp ℝ p (μ.restrict U) ↦ (f : E → ℝ))
-    (Wkp.value_one (Wkp.compAffineEquiv μ B b hUW 1 u))
-  have hv2 := congrArg (fun f : Lp ℝ p (ν.restrict W) ↦ (f : E' → ℝ))
-    (Wkp.value_one (u : Wkp ν W p 1))
   filter_upwards [Wkp.value_compAffineEquiv_ae μ B b hUW 1 u] with x hx
-  rw [← hv1, ← hv2]; exact hx
+  simpa only [Wkp.value_one, Wkp.value_one (u : Wkp ν W p 1)] using hx
 
 /-- Order-one gradient specialization of `TauCeti.Wkp.iteratedGradient_compAffineEquiv_ae` to
 `W1p`: since `Wkp ν W p 1` is definitionally `W1p ν W p`, the `Lᵖ` weak gradient of
@@ -620,12 +625,9 @@ theorem W1p.gradient_compAffineEquiv_ae (μ : Measure E) [μ.IsAddHaarMeasure] (
     (W1p.gradient (Wkp.compAffineEquiv μ B b hUW 1 u : W1p μ U p) : E → E) =ᵐ[μ.restrict U]
       fun x ↦ (B : E →L[ℝ] E').adjoint (W1p.gradient u (B x + b)) := by
   -- `Wkp _ _ p 1` is definitionally `W1p _ _ p` via semireducible `sobolevStage 0`.
-  have hg1 := congrArg (fun f : Lp E p (μ.restrict U) ↦ (f : E → E))
-    (Wkp.iteratedGradient_zero (Wkp.compAffineEquiv μ B b hUW 1 u))
-  have hg2 := congrArg (fun f : Lp E' p (ν.restrict W) ↦ (f : E' → E'))
-    (Wkp.iteratedGradient_zero (u : Wkp ν W p 1))
   filter_upwards [Wkp.iteratedGradient_compAffineEquiv_ae μ B b hUW 0 u] with x hx
-  rw [← hg1, ← hg2]; simpa only [ContinuousLinearMap.iteratedGradientPullback_zero] using hx
+  simpa only [Wkp.iteratedGradient_zero, Wkp.iteratedGradient_zero (u : Wkp ν W p 1),
+    ContinuousLinearMap.iteratedGradientPullback_zero] using hx
 
 /-- **Affine Banach-space isomorphism of `W^{k,p}_0` for all `1 ≤ p ≤ ∞`.** -/
 def Wkp0.compAffineEquiv (μ : Measure E) [μ.IsAddHaarMeasure] (B : E ≃L[ℝ] E') (b : E')

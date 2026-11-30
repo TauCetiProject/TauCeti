@@ -21,10 +21,10 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 /-!
 # Changes of variables in the spaces `W^{1,p}_Γ(Ω)`
 
-The space `W^{1,p}_Γ(Ω)` of Sobolev functions vanishing on `Γ`
-(`TauCeti.w1pVanishingOnSubmodule`) is transported by changes of variables: if `p < ∞`, `Φ` is
-smooth and proper, maps `U` injectively into `V`, has derivative bounded on `U` and Jacobian
-determinant bounded away from zero on `U`, and `u ∈ W^{1,p}_Γ(V)`, then
+The space `W^{1,p}_Γ(Ω)` (`TauCeti.w1pVanishingOnSubmodule`), the `W^{1,p}(Ω)`-norm closure of
+restricted test functions supported away from `closure Γ`, is transported by changes of
+variables: if `p < ∞`, `Φ` is smooth and proper, maps `U` injectively into `V`, has derivative
+bounded on `U` and Jacobian determinant bounded away from zero on `U`, and `u ∈ W^{1,p}_Γ(V)`, then
 `u ∘ Φ ∈ W^{1,p}_{Φ⁻¹(Γ)}(U)` (`TauCeti.W1p.compL_mem_w1pVanishingOnSubmodule`). The composite
 `φ ∘ Φ` of a generator `φ` is again a generator, since `tsupport (φ ∘ Φ) ⊆ Φ⁻¹(tsupport φ)` misses
 `Φ⁻¹(closure Γ) ⊇ closure (Φ⁻¹(Γ))`, and the composition operator is continuous.
@@ -186,7 +186,7 @@ end ChangeOfVariables
 
 /-! ### Affine changes of variables: rigid motions and dilations -/
 
-/-- **Affine changes of variables preserve vanishing on a boundary part**, for every exponent
+/-- **Affine changes of variables transport `W^{1,p}_Γ` membership**, for every exponent
 `1 ≤ p ≤ ∞`: for a continuous linear equivalence `B : E ≃L[ℝ] E'`, `b : E'`, and
 `U = (fun x => B x + b) ⁻¹' V`, precomposition along `x => B x + b` maps `W^{1,p}_Γ(V)` into
 `W^{1,p}_{(fun x => B x + b)⁻¹(Γ)}(U)`. -/
@@ -232,9 +232,8 @@ theorem Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule_iff {E' : Type*}
   refine ⟨fun hu => ?_, Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule mu B b hUV⟩
   have h := Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule (nu := mu) nu B.symm (-B.symm b)
     (B.toLinearEquiv.eq_preimage_symm_add_neg b hUV) hu
-  have hpre : (fun y => B.symm y + -B.symm b) ⁻¹' ((fun x => B x + b) ⁻¹' Γ) = Γ := by
-    ext y
-    simp
+  have hpre : (fun y => B.symm y + -B.symm b) ⁻¹' ((fun x => B x + b) ⁻¹' Γ) = Γ :=
+    (B.toLinearEquiv.eq_preimage_symm_add_neg b rfl).symm
   have h' : ((Wkp.compAffineEquiv (ν := nu) (p := p) mu B b hUV 1).symm
       (Wkp.compAffineEquiv mu B b hUV 1 u) : W1p nu V p) ∈ w1pVanishingOnSubmodule nu V p Γ := by
     rw [Wkp.compAffineEquiv_symm mu B b hUV 1]
@@ -302,7 +301,7 @@ variable {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [Finite
   [MeasurableSpace E'] [BorelSpace E'] {nu : Measure E'} [nu.IsAddHaarMeasure] {V : Opens E'}
   {Φ : E → E'} {M : ℝ}
 
-/-- **Measure-preserving changes of variables preserve vanishing on a boundary part**, for every
+/-- **Measure-preserving changes of variables transport `W^{1,p}_Γ` membership**, for every
 exponent: if `Φ` is smooth, proper and measure-preserving, satisfies `U = Φ⁻¹(V)` and
 `LocallyLipschitzOn U Φ`, and has uniformly bounded derivative `‖fderiv ℝ Φ x‖ ≤ M` on `U`,
 then precomposition with `Φ` maps `W^{1,p}_Γ(V)` into `W^{1,p}_{Φ⁻¹(Γ)}(U)`. -/

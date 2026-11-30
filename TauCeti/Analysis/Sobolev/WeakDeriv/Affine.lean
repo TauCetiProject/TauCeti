@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Translation
+-- Private: inverse-domain `MapsTo` lemma for affine equivalences is used only in the converse.
+import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 
 /-!
 # Affine change of variables for weak derivatives
@@ -69,12 +71,10 @@ theorem _root_.ContinuousLinearEquiv.hasWeakFDerivOn_comp_add_iff_of_isAddHaarMe
     fun h ↦ h.comp_continuousLinearEquiv_add_of_isAddHaarMeasure μ e b (hUV ▸ mapsTo_preimage _ _)⟩
   have hinv : ∀ y, e (e.symm y + -e.symm b) + b = y := fun y ↦ by
     rw [map_add, map_neg, e.apply_symm_apply, e.apply_symm_apply, neg_add_cancel_right]
-  have hVU : MapsTo (fun y ↦ e.symm y + -e.symm b) V U := fun y hy ↦ by
-    rw [hUV, mem_preimage, hinv]
-    exact hy
   simpa only [hinv, ContinuousLinearMap.comp_assoc, e.coe_comp_coe_symm,
     ContinuousLinearMap.comp_id] using
-    h.comp_continuousLinearEquiv_add_of_isAddHaarMeasure ν e.symm (-e.symm b) hVU
+    h.comp_continuousLinearEquiv_add_of_isAddHaarMeasure ν e.symm (-e.symm b)
+      (e.toLinearEquiv.mapsTo_symm_add_neg b hUV)
 
 end Affine
 

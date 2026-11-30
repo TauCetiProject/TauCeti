@@ -752,7 +752,7 @@ theorem W1p.norm_apply_sq_ae (u : W1p mu Omega p) :
 /-- Almost-everywhere pointwise bounds on the value and weak gradient of `v` in terms of
 `M * ‖W1p.value u (Φ x)‖` and `M * ‖W1p.gradient u (Φ x)‖` (`0 ≤ M`) along a
 quasi-measure-preserving map `Φ` yield the pointwise bound on the Sobolev jet. -/
-theorem W1p.ae_norm_coe_le_mul_of_ae_le {E' : Type*} [NormedAddCommGroup E']
+theorem W1p.ae_norm_apply_le_mul_of_ae_le {E' : Type*} [NormedAddCommGroup E']
     [InnerProductSpace ℝ E'] [MeasurableSpace E'] [OpensMeasurableSpace E']
     {ν : Measure E'} [ν.IsAddHaarMeasure] {W : Opens E'} {Φ : E → E'}
     (hΦ : QuasiMeasurePreserving Φ (mu.restrict Omega) (ν.restrict W))
@@ -771,7 +771,7 @@ theorem W1p.ae_norm_coe_le_mul_of_ae_le {E' : Type*} [NormedAddCommGroup E']
 /-- Almost-everywhere pointwise norm equalities for the value and weak gradient of `v` and
 `u ∘ Φ` along a quasi-measure-preserving map `Φ` yield the pointwise norm equality for the
 Sobolev jets. -/
-theorem W1p.ae_norm_coe_eq_of_ae_eq {E' : Type*} [NormedAddCommGroup E']
+theorem W1p.ae_norm_apply_eq_of_ae_eq {E' : Type*} [NormedAddCommGroup E']
     [InnerProductSpace ℝ E'] [MeasurableSpace E'] [OpensMeasurableSpace E']
     {ν : Measure E'} [ν.IsAddHaarMeasure] {W : Opens E'} {Φ : E → E'}
     (hΦ : QuasiMeasurePreserving Φ (mu.restrict Omega) (ν.restrict W))

@@ -986,7 +986,7 @@ theorem norm_le_mul_pow_of_ae_le {E' : Type*} [MeasurableSpace E'] [NormedAddCom
     ∀ (k : ℕ) (u : Wkp ν W p k), ‖T k u‖ ≤ C * M ^ k * ‖u‖
   | 0, u => by simpa only [pow_zero, mul_one] using h0 u
   | 1, u => by
-      have hpt := W1p.ae_norm_coe_le_mul_of_ae_le hΦ
+      have hpt := W1p.ae_norm_apply_le_mul_of_ae_le hΦ
         (v := firstOrder 0 (T 1 u)) (u := firstOrder 0 u) (zero_le_one.trans hM)
         (by
           filter_upwards [hval₁ u] with x hx
@@ -1037,7 +1037,7 @@ theorem norm_map_eq_of_measurePreserving_of_ae_norm_eq {E' : Type*} [MeasurableS
       filter_upwards [hval₀ u, Lp.coeFn_compMeasurePreserving (value 0 u) hΦ] with x hx hcomp
       rw [hx, hcomp, Function.comp_apply]
   | 1, u => by
-      have hpt := W1p.ae_norm_coe_eq_of_ae_eq hΦ.quasiMeasurePreserving
+      have hpt := W1p.ae_norm_apply_eq_of_ae_eq hΦ.quasiMeasurePreserving
         (v := firstOrder 0 (T 1 u)) (u := firstOrder 0 u)
         (by
           filter_upwards [hval₀ (lowerOrder 0 u)] with x hx

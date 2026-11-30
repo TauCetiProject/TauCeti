@@ -18,11 +18,12 @@ domain: an inequality holds on `U` with constant `C` exactly when it holds on `V
 `|c| C`. Since this is an equivalence for every `C`, the optimal constant on `V` is `|c|` times the
 optimal constant on `U`.
 
-* **Poincaré–Friedrichs.** For a set `Γ` and `1 ≤ p ≤ ∞`, the inequality
-  `‖u‖_{Lᵖ} ≤ C ‖∇u‖_{Lᵖ}` holds on the space `W^{1,p}_{(c • ·)⁻¹(Γ)}(U)` of Sobolev functions
-  vanishing on `(c • ·)⁻¹(Γ)` exactly when `‖u‖_{Lᵖ} ≤ |c| C ‖∇u‖_{Lᵖ}` holds on `W^{1,p}_Γ(V)`
-  (`TauCeti.W1p.forall_norm_value_le_mul_norm_gradient_iff_of_preimage_smul`). At `Γ` the frontier
-  this is the zero-boundary Poincaré inequality on `W^{1,p}_0`
+* **Poincaré–Friedrichs.** For a set `Γ` and `1 ≤ p ≤ ∞`, let `W^{1,p}_Γ(V)` denote the
+  `W^{1,p}(V)`-norm closure of restricted test functions supported away from `closure Γ`. The
+  inequality `‖u‖_{Lᵖ} ≤ C ‖∇u‖_{Lᵖ}` holds on `W^{1,p}_{(c • ·)⁻¹(Γ)}(U)` exactly when
+  `‖u‖_{Lᵖ} ≤ |c| C ‖∇u‖_{Lᵖ}` holds on `W^{1,p}_Γ(V)`
+  (`TauCeti.W1p.forall_norm_value_le_mul_norm_gradient_iff_of_preimage_smul`). At `Γ = frontier V`
+  this is the Poincaré inequality on `W^{1,p}_0`, the `W^{1,p}`-norm closure of `C_c^∞`
   (`TauCeti.w1pVanishingOnSubmodule_frontier`).
 * **Poincaré–Wirtinger.** For `S ⊆ V`, the inequality `‖u - ⨍_{(c • ·)⁻¹(S)} u‖_{Lᵖ} ≤ C ‖∇u‖_{Lᵖ}`
   holds on `W^{1,p}(U)` exactly when `‖u - ⨍_S u‖_{Lᵖ} ≤ |c| C ‖∇u‖_{Lᵖ}` holds on `W^{1,p}(V)`
@@ -34,8 +35,9 @@ affine pullback `TauCeti.Wkp.compAffineEquiv` specialized to
 (`TauCeti.Wkp.norm_value_compAffineEquiv_smulLeft`,
 `TauCeti.Wkp.norm_iteratedGradient_compAffineEquiv_smulLeft`): the `Lᵖ` norm of the function is
 multiplied by `|c| ^ (-n / p)` and that of its gradient by `|c| ^ (1 - n / p)`, so their ratio by
-`|c|⁻¹`. Means over a set are unchanged by the dilation, and so is vanishing on a boundary part,
-which is dilated along (`TauCeti.Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule_iff`).
+`|c|⁻¹`. Means over a set are unchanged by the dilation, and so is membership in `W^{1,p}_Γ`, which
+is transported between `W^{1,p}_Γ(V)` and `W^{1,p}_{(c • ·)⁻¹(Γ)}(U)`
+(`TauCeti.Wkp.compAffineEquiv_mem_w1pVanishingOnSubmodule_iff`).
 
 ## Main declarations
 
