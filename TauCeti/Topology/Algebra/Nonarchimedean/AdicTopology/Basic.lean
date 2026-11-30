@@ -220,6 +220,22 @@ theorem exists_pow_succ_le {J : Ideal R} (hI : IsAdic I) (hJ : IsOpen (J : Set R
   obtain ⟨n, -, hn⟩ := hI.hasBasis_nhds_zero.mem_iff.mp (hJ.mem_nhds J.zero_mem)
   exact ⟨n, (Ideal.pow_le_pow_right n.le_succ).trans hn⟩
 
+/-- The product of two ideals of definition is an ideal of definition: it contains a power of
+the first, so it is open, and it lies in the first. -/
+theorem mul {J : Ideal R} (hI : IsAdic I) (hJ : IsAdic J) : IsAdic (I * J) := by
+  have : IsTopologicalRing R := hI ▸ I.nonarchimedean.toIsTopologicalRing
+  obtain ⟨n, hn⟩ := hI.exists_pow_succ_le (by simpa using hJ.isOpen_pow 1)
+  refine hI.isAdic_iff_isOpen_and_exists_pow_le.mpr
+    ⟨?_, 1, by simpa using Ideal.mul_le_left (I := I) (J := J)⟩
+  refine Submodule.isOpen_mono ?_ (hI.isOpen_pow (n + 2))
+  rw [pow_succ']
+  exact Ideal.mul_mono_right hn
+
+/-- A positive power of an ideal of definition is an ideal of definition. -/
+theorem pow (hI : IsAdic I) {m : ℕ} (hm : m ≠ 0) : IsAdic (I ^ m) :=
+  hI.isAdic_iff_isOpen_and_exists_pow_le.mpr ⟨hI.isOpen_pow m, 1, by
+    simpa using Ideal.pow_le_self hm⟩
+
 /-- A continuous ring homomorphism carries some positive power of an ideal of definition of its
 source into any open ideal of its target. -/
 theorem exists_pow_succ_le_comap {S : Type*} [CommRing S] [TopologicalSpace S] {J : Ideal S}
