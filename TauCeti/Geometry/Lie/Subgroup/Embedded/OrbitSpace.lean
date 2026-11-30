@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Form
-import TauCeti.Data.Setoid.Basic
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
 
 /-!
 # Orbit spaces of a Lie subgroup over the orbit space of the group
@@ -26,7 +26,9 @@ with `σ ∘ ρ_K = ρ_G` for the two orbit projections. It is a smooth surjecti
 (`TauCeti.Lie.EmbeddedLieSubgroupData.contMDiff_orbitRel_map_of_le`,
 `TauCeti.Lie.EmbeddedLieSubgroupData.isSubmersion_orbitRel_map_of_le`), because it is the map of
 orbit spaces induced by the identity of `M`, equivariant along the inclusion `K → G`
-(`ProperSMul.contMDiff_orbitRelQuotientMap`, `ProperSMul.isSubmersion_orbitRelQuotientMap`).
+(`Setoid.map_of_le_orbitRel_subgroup_le`), and equivariant smooth submersions descend to smooth
+submersions of orbit spaces (`ProperSMul.contMDiff_orbitRelQuotientMap`,
+`ProperSMul.isSubmersion_orbitRelQuotientMap`).
 
 The second part of the file descends exterior derivatives along `ρ_K`. Let `α` be a one-form on `M`
 which is invariant under `K` and pairs every fundamental vector field of `G` with a constant,
@@ -113,12 +115,9 @@ theorem contMDiff_orbitRel_map_of_le :
   have := d.contMDiffSMul (I'' := I') (M := M)
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have := d.isClosed
-  convert ProperSMul.contMDiff_orbitRelQuotientMap (I := 𝓘(ℝ, F)) (I₂ := I) le_rfl
-    (φ := (⟨id, fun _ _ ↦ rfl⟩ : M →ₑ[(Subtype.val : K → G)] M)) (contMDiff_id (I := I')) using 1
-  refine Quotient.mk_surjective.injective_comp_right ?_
-  dsimp only
-  rw [Setoid.map_of_le_comp_mk, MulActionHom.orbitRelQuotientMap_comp_mk]
-  exact (Function.comp_id _).symm
+  rw [Setoid.map_of_le_orbitRel_subgroup_le]
+  exact ProperSMul.contMDiff_orbitRelQuotientMap (I := 𝓘(ℝ, F)) (I₂ := I) le_rfl
+    (contMDiff_id (I := I'))
 
 /-- **The projection `M ⧸ K → M ⧸ G` is a submersion**, for the charts of the quotient manifold
 theorem on both orbit spaces, those of `M ⧸ K` built from the embedded Lie subgroup structure `d`
@@ -140,13 +139,9 @@ theorem isSubmersion_orbitRel_map_of_le :
   have := d.contMDiffSMul (I'' := I') (M := M)
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have := d.isClosed
-  convert ProperSMul.isSubmersion_orbitRelQuotientMap (I := 𝓘(ℝ, F)) (I₂ := I) le_rfl (by simp)
-    (φ := (⟨id, fun _ _ ↦ rfl⟩ : M →ₑ[(Subtype.val : K → G)] M)) (IsSubmersion.id (I := I'))
-    using 1
-  refine Quotient.mk_surjective.injective_comp_right ?_
-  dsimp only
-  rw [Setoid.map_of_le_comp_mk, MulActionHom.orbitRelQuotientMap_comp_mk]
-  exact (Function.comp_id _).symm
+  rw [Setoid.map_of_le_orbitRel_subgroup_le]
+  exact ProperSMul.isSubmersion_orbitRelQuotientMap (I := 𝓘(ℝ, F)) (I₂ := I) le_rfl (by simp)
+    (IsSubmersion.id (I := I'))
 
 end Smooth
 
