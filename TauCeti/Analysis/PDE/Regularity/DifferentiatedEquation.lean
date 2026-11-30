@@ -44,6 +44,8 @@ right-hand side contains `∂ᵢ∂ₑaⁱʲ`, needs them to be `C²`; the Leibn
 
 ## Main declarations
 
+* `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_sum_sum`: the energy form of a continuous
+  coefficient field against a test function, entry by entry.
 * `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_neg_sub_of_hasWeakLineDerivOn`: a weak derivative
   `∂ₑ` moves from the solution onto the test function across the energy form of a `C¹`
   coefficient field, at the cost of the energy form of the coefficient field `∂ₑa`.
@@ -82,7 +84,7 @@ variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.Is
 
 /-- The drift- and mass-free energy form of `w ∈ H¹(Ω)` against a test function `φ`, entry by
 entry: `a(w, φ) = ∑ᵢ ∑ⱼ ∫ (∂ᵢφ) (aⁱʲ ∂ⱼw)`, each integral taken over the whole space. -/
-private theorem energyFormH1_ofTestFunctionₗ_eq_sum_sum {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+theorem energyFormH1_ofTestFunctionₗ_eq_sum_sum {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     (ha : ∀ i j, ContinuousOn (fun x => a x i j) Omega) (w : W1p mu Omega 2)
     (φ : 𝓓(Omega, ℝ)) :
     energyFormH1 a 0 0 w (W1p.ofTestFunctionₗ mu Omega 2 φ) =

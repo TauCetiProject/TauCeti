@@ -123,6 +123,9 @@ there is a constant `C`, depending on `k`, `V`, `Ω` and the coefficients, with
   first derivative of a weak solution solves an equation with data in `W^{k,2}`.
 * `TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_contDiffOn`: the same
   for `C^{k+2}` coefficients on a neighbourhood of the compact set `closure Ω`.
+* `TauCeti.PDE.exists_energyFormH1_restrictL_eq_setIntegral`: a weak solution with data in
+  `W^{k,2}(Ω)` restricts to a weak solution on an open set between a compactly contained `V` and
+  `Ω`.
 * `TauCeti.PDE.exists_wkp_forcing_energyFormH1_principal_eq_of_contDiffOn`: for `Cᵏ` drift
   and mass, `u ∈ H^{k+1}` and data in `W^{k,2}`, the forcing of the principal equation lies in
   `W^{k,2}`.
@@ -501,7 +504,7 @@ theorem exists_wkp_forcing_energyFormH1_principal_eq_of_contDiffOn
 /-- A weak solution restricts to an intermediate open set: for `V` with compact closure inside
 `Ω` there is an open `W` with `closure V ⊆ W`, `closure W` compact and contained in `Ω`, on which
 the restriction of `u` solves the same equation with the restricted data. -/
-private theorem exists_energyFormH1_restrictL_eq_setIntegral
+theorem exists_energyFormH1_restrictL_eq_setIntegral
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {c : EuclideanSpace ℝ ι → ℝ} {k : ℕ} {F : Wkp mu Omega 2 k} {u : W1p mu Omega 2}
     (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
