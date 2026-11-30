@@ -9,8 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import Mathlib.Topology.Instances.NNReal.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 
 /-!
 # Approximation numbers, rank, and compactness
@@ -135,12 +134,10 @@ theorem isCompactOperator_of_tendsto_singularValue {T : E →L[𝕜] F}
 some real `r > 0`, is a compact operator. -/
 theorem isCompactOperator_of_summable_singularValue_rpow {T : E →L[𝕜] F} {r : ℝ} (hr : 0 < r)
     (h : Summable fun n ↦ T.singularValue n ^ r) : IsCompactOperator T := by
-  refine isCompactOperator_of_tendsto_singularValue ?_
-  have h0 := (NNReal.continuousAt_rpow_const (Or.inr (one_div_nonneg.2 hr.le))).tendsto.comp
-    (NNReal.tendsto_atTop_zero_of_summable h)
-  rw [NNReal.zero_rpow (one_div_ne_zero hr.ne')] at h0
-  refine h0.congr fun n ↦ ?_
-  simp only [Function.comp_apply, ← NNReal.rpow_mul, mul_one_div_cancel hr.ne', NNReal.rpow_one]
+  refine isCompactOperator_of_tendsto_singularValue (NNReal.tendsto_coe.1 ?_)
+  rw [← Nat.cofinite_eq_atTop]
+  exact TauCeti.tendsto_cofinite_zero_of_summable_rpow hr (fun _ ↦ NNReal.coe_nonneg _)
+    (by simpa only [NNReal.coe_rpow] using NNReal.summable_coe.2 h)
 
 end ContinuousLinearMap
 

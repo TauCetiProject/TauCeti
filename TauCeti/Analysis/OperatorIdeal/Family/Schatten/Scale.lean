@@ -37,8 +37,9 @@ closed), so every Schatten class is a Banach space.
 ## Main results
 
 * `TauCeti.schattenGauge_of_ne_top`, `TauCeti.schattenGauge_top`: the two cases.
-* `TauCeti.mem_finiteSubmodule_schattenOperatorGauge_top_iff`: `S_∞` consists of the compact
-  operators.
+* `TauCeti.mem_finiteSubmodule_schattenOperatorGauge_top_iff`,
+  `TauCeti.finiteSubmodule_schattenOperatorGauge_top`, `TauCeti.schattenGauge_top_lt_top_iff`:
+  `S_∞` consists of the compact operators.
 * `TauCeti.mem_finiteSubmodule_schattenOperatorGauge_iff`: for `p < ∞`, `S_p` consists of the
   operators with `Σ aₙ^p < ∞`.
 * `TauCeti.norm_schattenClass_top`: the norm of `S_∞` is the operator norm.
@@ -193,17 +194,30 @@ theorem mem_finiteSubmodule_schattenOperatorGauge_iff (hp' : p ≠ ∞) (X : E �
   rw [schattenOperatorGauge_of_ne_top p E F hp']
   exact OperatorIdealFamily.mem_finiteSubmodule_schatten_iff _ _ X
 
-/-- An operator lies in `S_∞` exactly when it is compact. -/
-theorem mem_finiteSubmodule_schattenOperatorGauge_top_iff (X : E →L[𝕜] F) :
-    X ∈ (schattenOperatorGauge ∞ E F).finiteSubmodule ↔ IsCompactOperator X := by
-  rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply]
+/-- The `∞`-gauge of an operator is finite exactly when the operator is compact. This is the
+simp normal form of membership in `S_∞`. -/
+@[simp]
+theorem schattenGauge_top_lt_top_iff (X : E →L[𝕜] F) :
+    schattenGauge ∞ X < ∞ ↔ IsCompactOperator X := by
   by_cases hX : IsCompactOperator X
   · rw [schattenGauge_top_of_isCompactOperator hX]
     exact iff_of_true eNorm_lt_top hX
   · rw [schattenGauge_top_of_not_isCompactOperator hX]
     exact iff_of_false (lt_irrefl _) hX
 
+/-- An operator lies in `S_∞` exactly when it is compact. -/
+theorem mem_finiteSubmodule_schattenOperatorGauge_top_iff (X : E →L[𝕜] F) :
+    X ∈ (schattenOperatorGauge ∞ E F).finiteSubmodule ↔ IsCompactOperator X := by
+  rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply, schattenGauge_top_lt_top_iff]
+
+variable (𝕜 E F) in
+/-- The operators of `S_∞` are exactly those of Mathlib's submodule of compact operators. -/
+theorem finiteSubmodule_schattenOperatorGauge_top :
+    (schattenOperatorGauge (𝕜 := 𝕜) ∞ E F).finiteSubmodule = compactOperator (RingHom.id 𝕜) E F :=
+  Submodule.ext mem_finiteSubmodule_schattenOperatorGauge_top_iff
+
 /-- On `S_∞`, the norm is the operator norm. -/
+@[simp]
 theorem norm_schattenClass_top (X : SchattenClass 𝕜 ∞ E F) :
     ‖X‖ = ‖X.toContinuousLinearMap‖ := by
   have hX := (mem_finiteSubmodule_schattenOperatorGauge_top_iff X.toContinuousLinearMap).1
