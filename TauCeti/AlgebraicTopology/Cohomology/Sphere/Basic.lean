@@ -232,6 +232,18 @@ lemma singularCohomologySphereEquiv_apply (e : X ≃ₕ Metric.sphere (0 : F) 1)
   rw [singularCohomologySphereEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply,
     Iso.symm_hom, singularCohomologyIso_inv]
 
+/-- The inverse of `ContinuousMap.HomotopyEquiv.singularCohomologySphereEquiv` sends `c` to the
+pullback along `e.topCatSphere hF : X ≃ₕ TopCat.sphere (n + 1)` of the sphere class evaluating
+to `c` on the standard homology generator (`TauCeti.singularCohomologyTopCatSphereEquiv`). -/
+@[simp]
+lemma singularCohomologySphereEquiv_symm_apply (e : X ≃ₕ Metric.sphere (0 : F) 1) {n : ℕ}
+    (hF : Module.finrank ℝ F = n + 1 + 1) (c : M) :
+    (e.singularCohomologySphereEquiv k M hF).symm c =
+      TopCat.singularCohomologyMap (TopCat.ofHom (e.topCatSphere hF).toFun) (n + 1)
+        ((singularCohomologyTopCatSphereEquiv k M n).symm c) := by
+  rw [singularCohomologySphereEquiv, LinearEquiv.symm_trans_apply, Iso.toLinearEquiv_symm,
+    Iso.toLinearEquiv_apply, Iso.symm_symm_eq, singularCohomologyIso_hom]
+
 end ContinuousMap.HomotopyEquiv
 
 namespace TopCat
