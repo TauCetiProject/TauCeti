@@ -19,12 +19,12 @@ finite adele ring of `R`.  Both are defined as type synonyms, so the Hausdorff p
 underlying products is not found by instance search.  This file records it, so that closedness of
 discrete subgroups and separation of quotients apply to the adele ring.  For the same reason
 `Prod.fst_mul` does not apply to adeles, so the file also records that the components of sums,
-products, and differences of adeles are the corresponding sums, products, and differences of
-components (`NumberField.AdeleRing.fst_mul`, `NumberField.AdeleRing.snd_mul`,
+products, differences, and negatives of adeles are the corresponding sums, products, differences,
+and negatives of components (`NumberField.AdeleRing.fst_mul`, `NumberField.AdeleRing.snd_mul`,
 `NumberField.AdeleRing.fst_add`, `NumberField.AdeleRing.snd_add`, `NumberField.AdeleRing.fst_sub`,
-`NumberField.AdeleRing.snd_sub`), and that the embeddings of a completion at an infinite place into
-the infinite adele ring and into the adele ring are continuous
-(`NumberField.InfiniteAdeleRing.continuous_ofCompletion`,
+`NumberField.AdeleRing.snd_sub`, `NumberField.AdeleRing.fst_neg`, `NumberField.AdeleRing.snd_neg`),
+and that the embeddings of a completion at an infinite place into the infinite adele ring and into
+the adele ring are continuous (`NumberField.InfiniteAdeleRing.continuous_ofCompletion`,
 `NumberField.AdeleRing.continuous_ofCompletion`), as is the embedding of a completion at a finite
 place into the adele ring (`NumberField.AdeleRing.continuous_ofAdicCompletion`).
 
@@ -256,6 +256,19 @@ variable {R K} in
 /-- The finite component of a product of adeles is the product of their finite components. -/
 @[simp]
 theorem AdeleRing.snd_mul (a b : AdeleRing R K) : (a * b).2 = a.2 * b.2 :=
+  rfl
+
+variable {R K} in
+/-- The infinite component of the negative of an adele is the negative of its infinite component.
+-/
+@[simp]
+theorem AdeleRing.fst_neg (a : AdeleRing R K) : (-a).1 = -a.1 :=
+  rfl
+
+variable {R K} in
+/-- The finite component of the negative of an adele is the negative of its finite component. -/
+@[simp]
+theorem AdeleRing.snd_neg (a : AdeleRing R K) : (-a).2 = -a.2 :=
   rfl
 
 variable {R K} in
