@@ -176,26 +176,28 @@ noncomputable def restrictAut : Subgroup.centralizer {σ} →* F.pairing.Aut whe
     have hg := Subgroup.mem_centralizer_singleton_iff.mp g.property
     Equiv.mk' F.pairing F.pairing
       ((g : P.Aut).weightEquiv.fixedSubmoduleCongr (Equiv.weightEquiv_comp_weightMap_of_commute hg))
-      ((g : P.Aut).weightEquiv.toEquiv.subtypeEquiv fun _ ↦ by
-        rw [LinearEquiv.coe_toEquiv, Equiv.weightEquiv_apply,
-          weightMap_mem_foldedIndices_iff (g : P.Aut) (Equiv.indexEquiv_comm_of_commute hg)])
+      (foldedIndicesCongr (g : P.Aut) (Equiv.indexEquiv_comm_of_commute hg))
       fun u ↦ Subtype.ext <| by
-        simp only [LinearEquiv.fixedSubmoduleCongr_apply, F.coe_root,
-          _root_.Equiv.subtypeEquiv_apply, LinearEquiv.coe_toEquiv]
-  map_one' := Equiv.weightHom_injective _ <| LinearEquiv.ext fun x ↦ Subtype.ext <| by
-    simp [Equiv.mk']
-  map_mul' g h := Equiv.weightHom_injective _ <| LinearEquiv.ext fun x ↦ Subtype.ext <| by
-    simp [Equiv.mk']
+        simp only [LinearEquiv.fixedSubmoduleCongr_apply, F.coe_root, coe_foldedIndicesCongr_apply,
+          Equiv.weightEquiv_apply]
+  map_one' := Equiv.weightHom_injective _ <| LinearEquiv.ext fun x ↦ Subtype.ext <| by simp
+  map_mul' g h := Equiv.weightHom_injective _ <| LinearEquiv.ext fun x ↦ Subtype.ext <| by simp
+
+/-- The restriction acts on fixed vectors by the weight map of the original automorphism. -/
+@[simp] theorem coe_weightMap_restrictAut_apply (g : Subgroup.centralizer {σ})
+    (x : LinearMap.fixedSubmodule σ.weightMap) :
+    ((F.restrictAut g).weightMap x : M) = (g : P.Aut).weightMap (x : M) := by
+  simp [restrictAut]
 
 /-- The restriction acts on fixed vectors by the original action. -/
 @[simp] theorem coe_restrictAut_smul (g : Subgroup.centralizer {σ})
     (x : LinearMap.fixedSubmodule σ.weightMap) :
     ((F.restrictAut g • x : LinearMap.fixedSubmodule σ.weightMap) : M) = (g : P.Aut) • (x : M) := by
   -- The action of `P.Aut` on `M` is by definition evaluation of `weightEquiv` (Mathlib states no
-  -- lemma for it), and `Equiv.mk'` takes its weight map to be the given linear equivalence.
-  change ((F.restrictAut g).weightEquiv x : M) = (g : P.Aut).weightEquiv x
-  simp only [restrictAut, MonoidHom.coe_mk, OneHom.coe_mk, Equiv.weightEquiv_apply]
-  exact LinearEquiv.fixedSubmoduleCongr_apply _ _ x
+  -- lemma for it).
+  have hx : F.restrictAut g • x = (F.restrictAut g).weightEquiv x := rfl
+  have hgx : (g : P.Aut) • (x : M) = (g : P.Aut).weightEquiv x := rfl
+  rw [hx, hgx, Equiv.weightEquiv_apply, Equiv.weightEquiv_apply, coe_weightMap_restrictAut_apply]
 
 /-- The restriction permutes the folded roots by the original action on their vectors. -/
 @[simp] theorem coe_indexEquiv_restrictAut (g : Subgroup.centralizer {σ})
@@ -209,8 +211,9 @@ noncomputable def restrictAut : Subgroup.centralizer {σ} →* F.pairing.Aut whe
     (F.restrictAut g).indexEquiv ⟨P.orbitSum σ i, P.orbitSum_mem_foldedIndices σ i⟩ =
       ⟨P.orbitSum σ ((g : P.Aut).indexEquiv i),
         P.orbitSum_mem_foldedIndices σ ((g : P.Aut).indexEquiv i)⟩ :=
-  Subtype.ext <| weightMap_orbitSum (g : P.Aut)
-    (Equiv.indexEquiv_comm_of_commute (Subgroup.mem_centralizer_singleton_iff.mp g.property)) i
+  Subtype.ext <| by
+    simpa [restrictAut] using weightMap_orbitSum (g : P.Aut)
+      (Equiv.indexEquiv_comm_of_commute (Subgroup.mem_centralizer_singleton_iff.mp g.property)) i
 
 /-- On a pairwise-orthogonal orbit, the product of the reflections over the orbit restricts to the
 folded reflection in its orbit sum. -/

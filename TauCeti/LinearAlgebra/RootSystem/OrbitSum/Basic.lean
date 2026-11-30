@@ -38,6 +38,8 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
 * `RootPairing.orbitIndices`: the distinct indices in the orbit of a root index.
 * `RootPairing.orbitSum`: the sum of the roots in that orbit, each counted once.
 * `RootPairing.foldedIndices`: the set of all orbit sums.
+* `RootPairing.foldedIndicesCongr`: the bijection between the sets of orbit sums induced by
+  an equivalence of root pairings intertwining two automorphisms.
 
 ## Main results
 
@@ -397,16 +399,40 @@ variable {P σ}
 theorem mem_foldedIndices {x : M} : x ∈ P.foldedIndices σ ↔ ∃ i, P.orbitSum σ i = x :=
   Iff.rfl
 
+section Congr
+
+variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+  {P₂ : RootPairing ι₂ R M₂ N₂} [Finite ι₂] {τ : P₂.Aut}
+
 /-- An equivalence of root pairings intertwining `σ` and `τ` on the root indices carries the orbit
 sums of `σ` exactly onto those of `τ`. -/
-theorem weightMap_mem_foldedIndices_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
-    [AddCommGroup N₂] [Module R N₂] {P₂ : RootPairing ι₂ R M₂ N₂} [Finite ι₂] (e : P.Equiv P₂)
-    {τ : P₂.Aut} (h : ∀ j, e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j))
+theorem weightMap_mem_foldedIndices_iff (e : P.Equiv P₂)
+    (h : ∀ j, e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j))
     {x : M} : e.weightMap x ∈ P₂.foldedIndices τ ↔ x ∈ P.foldedIndices σ := by
   refine ⟨fun ⟨j, hj⟩ ↦ ⟨e.indexEquiv.symm j, e.weightEquiv.injective ?_⟩, fun ⟨i, hi⟩ ↦
     ⟨e.indexEquiv i, (weightMap_orbitSum e h i).symm.trans (congrArg e.weightMap hi)⟩⟩
   rw [Equiv.weightEquiv_apply, Equiv.weightEquiv_apply, weightMap_orbitSum e h,
     Equiv.apply_symm_apply, hj]
+
+/-- An equivalence of root pairings intertwining `σ` and `τ` on the root indices restricts to a
+bijection from the orbit sums of `σ` onto those of `τ`. -/
+noncomputable def foldedIndicesCongr (e : P.Equiv P₂)
+    (h : ∀ j, e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j)) :
+    P.foldedIndices σ ≃ P₂.foldedIndices τ :=
+  e.weightEquiv.toEquiv.subtypeEquiv fun _ ↦ (weightMap_mem_foldedIndices_iff e h).symm
+
+@[simp] theorem coe_foldedIndicesCongr_apply (e : P.Equiv P₂)
+    (h : ∀ j, e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j))
+    (u : P.foldedIndices σ) : (foldedIndicesCongr e h u : M₂) = e.weightMap (u : M) := by
+  rfl
+
+@[simp] theorem coe_foldedIndicesCongr_symm_apply (e : P.Equiv P₂)
+    (h : ∀ j, e.indexEquiv (σ.indexEquiv j) = τ.indexEquiv (e.indexEquiv j))
+    (v : P₂.foldedIndices τ) :
+    ((foldedIndicesCongr e h).symm v : M) = e.weightEquiv.symm (v : M₂) := by
+  rfl
+
+end Congr
 
 instance : Finite (P.foldedIndices σ) :=
   Set.finite_range _
