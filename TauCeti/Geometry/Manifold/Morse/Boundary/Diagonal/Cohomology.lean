@@ -8,7 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Cochain
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.ChainMap
 public import TauCeti.Algebra.Homology.ModuleCat.Bilinear
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Augmentation
 import TauCeti.Algebra.Module.ZMod.Sign
+import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Unit
+import TauCeti.Data.Finsupp.MapDomain
 
 /-!
 # The mod-two Morse cup product on cohomology
@@ -56,12 +59,32 @@ classes of two cocycles to the class of their cup product
 the instance for the Morse cochain complexes of the product on the cohomology of cochain
 complexes of modules `TauCeti.CochainComplex.moduleCatHomologyMap₂`.
 
+**The unit.** The augmentation restricted to the chains of index `0`, the cochain of degree `0`
+taking the value `1` at every critical point of index `0`, is a cocycle, since the augmentation
+vanishes on boundaries
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainComplex_d_morseCochainUnit`). Its class
+is the **unit class** `1 ∈ H⁰(f, X; ZMod 2)`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCohomologyUnit`). When the root and one leaf of
+a Morse–Smale triple follow the same Morse–Smale pseudo-gradient `X₀`, the augmentation is a unit
+for the cup product of Y-slices on the nose
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCupProduct_morseAugmentation_left_self`), so
+the unit cocycle is a unit for the cup product of cochains and the unit class is a two-sided unit
+for the cup product on cohomology:
+
+`1 ∪ x = x` for `(X₀, X₁, X₀)` and `x ∪ 1 = x` for `(X₀, X₀, X₂)`
+
+(`IsMorseSmaleTriple.morseCohomologyCupProduct_morseCohomologyUnit_left` and
+`IsMorseSmaleTriple.morseCohomologyCupProduct_morseCohomologyUnit_right`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient`).
+
 ## Main definitions
 
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainCupProduct`: the cup product of
   mod-two Morse cochains of degrees `i` and `j`, a cochain of degree `i + j`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.morseCohomologyCupProduct`: the mod-two
   Morse cup product on cohomology.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCochainUnit`: the unit cocycle of degree `0`.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseCohomologyUnit`: the unit class.
 
 ## Main results
 
@@ -73,6 +96,14 @@ complexes of modules `TauCeti.CochainComplex.moduleCatHomologyMap₂`.
   the Leibniz rule for the cup product of cochains.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.morseCohomologyCupProduct_homologyπ`: the cup
   product of the classes of two cocycles is the class of their cup product.
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple`:
+
+* `morseCochainCupProduct_morseCochainUnit_left`, `morseCochainCupProduct_morseCochainUnit_right`:
+  the unit cocycle is a two-sided unit for the cup product of cochains.
+* `morseCohomologyCupProduct_morseCohomologyUnit_left`,
+  `morseCohomologyCupProduct_morseCohomologyUnit_right`: the unit class is a two-sided unit for the
+  cup product on cohomology.
 
 ## References
 
@@ -177,6 +208,71 @@ theorem morseCochainCupProduct_hom_single {i j n : ℕ} (hn : i + j = n)
 
 end Cochain
 
+/-! ### The unit cocycle -/
+
+section Unit
+
+variable {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hX : IsAdaptedPseudoGradient f X}
+  (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+
+/-- **The unit cocycle** of the mod-two Morse cochain complex: the cochain of degree `0` taking the
+value `1` at every critical point of index `0` (`morseCochainUnit_hom_single`), the sum of the dual
+cochains of the minima. It is the augmentation `TauCeti.morseAugmentation` restricted to the chains
+of index `0`, and is a cocycle (`morseCochainComplex_d_morseCochainUnit`). -/
+noncomputable def morseCochainUnit : (h.morseCochainComplex hf).X 0 :=
+  h.morseCochainRestriction hf 0 (morseAugmentation f)
+
+/-- The unit cocycle is the restriction of the augmentation to the chains of index `0`. -/
+theorem morseCochainUnit_def :
+    h.morseCochainUnit hf = h.morseCochainRestriction hf 0 (morseAugmentation f) :=
+  (rfl)
+
+/-- The unit cocycle takes the value `1` at every critical point of index `0`. -/
+@[simp]
+theorem morseCochainUnit_hom_single
+    (q : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 0}) :
+    ((h.morseCochainUnit hf).hom (Finsupp.single q 1)).down = 1 := by
+  rw [morseCochainUnit_def, morseCochainRestriction_hom_apply, Finsupp.mapDomain_single,
+    morseAugmentation_single]
+  simp [q.property]
+
+/-- The extension by zero of the unit cocycle to all mod-two Morse chains is the augmentation. -/
+@[simp]
+theorem morseCochainExtension_morseCochainUnit :
+    h.morseCochainExtension hf 0 (h.morseCochainUnit hf) = morseAugmentation f := by
+  refine Finsupp.lhom_ext fun q a ↦ ?_
+  rw [← Finsupp.smul_single_one, map_smul, map_smul, morseAugmentation_single]
+  by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0
+  · rw [morseCochainExtension_single_of_eq _ _ _ _ hq, morseCochainUnit_hom_single]
+    simp [hq]
+  · simp [morseCochainExtension_single_of_ne _ _ _ _ hq, hq]
+
+/-- **The unit cochain is a cocycle**: its coboundary `ε ∘ ∂` vanishes, since the augmentation
+vanishes on boundaries. -/
+theorem morseCochainComplex_d_morseCochainUnit :
+    ((h.morseCochainComplex hf).d 0 1).hom (h.morseCochainUnit hf) = 0 := by
+  rw [morseCochainUnit_def, morseCochainComplex_d_morseCochainRestriction,
+    h.morseAugmentation_comp_morseBoundary hf, map_zero]
+
+/-- **The unit class** of mod-two Morse cohomology: the class in degree `0` of the unit cocycle
+`morseCochainUnit`, the sum of the dual cochains of the minima. It is a two-sided unit for the
+mod-two Morse cup product on cohomology
+(`IsMorseSmaleTriple.morseCohomologyCupProduct_morseCohomologyUnit_left` and
+`IsMorseSmaleTriple.morseCohomologyCupProduct_morseCohomologyUnit_right`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient`). -/
+noncomputable def morseCohomologyUnit : (h.morseCochainComplex hf).homology 0 :=
+  ((h.morseCochainComplex hf).homologyπ 0).hom ((h.morseCochainComplex hf).moduleCatCyclesMk
+    (h.morseCochainUnit hf) 1 (by simp) (h.morseCochainComplex_d_morseCochainUnit hf))
+
+/-- The unit class is the class of the unit cocycle. -/
+theorem morseCohomologyUnit_def :
+    h.morseCohomologyUnit hf =
+      ((h.morseCochainComplex hf).homologyπ 0).hom ((h.morseCochainComplex hf).moduleCatCyclesMk
+        (h.morseCochainUnit hf) 1 (by simp) (h.morseCochainComplex_d_morseCochainUnit hf)) :=
+  (rfl)
+
+end Unit
+
 end IsMorseSmale
 
 /-! ### The Leibniz rule and the cup product on cohomology -/
@@ -246,6 +342,71 @@ theorem morseCohomologyCupProduct_homologyπ {i j n : ℕ} (hn : i + j = n)
             h.morseCochainComplex_d_morseCochainCupProduct h₀ h₁ h₂ hf₀ hf₁ hf₂ hn a b)
           i j n hn a b) :=
   CochainComplex.moduleCatHomologyMap₂_homologyπ _ _ i j n hn a b
+
+end IsMorseSmaleTriple
+
+/-! ### The unit laws -/
+
+namespace IsMorseSmaleTriple
+
+section Unit
+
+variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+  {hX₂ : IsAdaptedPseudoGradient f₂ X₂}
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale)
+  (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+
+/-- **The unit cocycle is a left unit for the cup product of cochains.** For a Morse–Smale triple
+`(X₀, X₁, X₀)` whose root and second leaf follow the same Morse–Smale pseudo-gradient, the cup
+product of the unit cocycle of `f₁` with a cochain `b` of `f₀` is `b`. -/
+theorem morseCochainCupProduct_morseCochainUnit_left (h : IsMorseSmaleTriple hX₀ hX₁ hX₀) {j : ℕ}
+    (b : (h₀.morseCochainComplex hf₀).X j) :
+    h₀.morseCochainCupProduct h₁ h₀ hf₀ hf₁ hf₀ 0 j j (zero_add j) (h₁.morseCochainUnit hf₁) b =
+      b := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun (c : {p : criticalPoints 𝓘(ℝ, E) f₀ //
+    manifoldMorseIndex 𝓘(ℝ, E) f₀ p = j} →₀ ZMod 2) ↦ ULift.ext ?_)
+  rw [IsMorseSmale.morseCochainCupProduct_hom_apply,
+    IsMorseSmale.morseCochainExtension_morseCochainUnit,
+    h₀.morseCupProduct_morseAugmentation_left_self hf₀ hf₁
+      fun _ _ hpr _ hc ↦ h.morseYSlice_eq_empty hf₀ (by omega),
+    IsMorseSmale.morseCochainExtension_apply, Finsupp.subtypeDomain_mapDomain_subtype]
+
+/-- **The unit cocycle is a right unit for the cup product of cochains.** For a Morse–Smale triple
+`(X₀, X₀, X₂)` whose root and first leaf follow the same Morse–Smale pseudo-gradient, the cup
+product of a cochain `a` of `f₀` with the unit cocycle of `f₂` is `a`. -/
+theorem morseCochainCupProduct_morseCochainUnit_right (h : IsMorseSmaleTriple hX₀ hX₀ hX₂)
+    {i : ℕ} (a : (h₀.morseCochainComplex hf₀).X i) :
+    h₀.morseCochainCupProduct h₀ h₂ hf₀ hf₀ hf₂ i 0 i (add_zero i) a (h₂.morseCochainUnit hf₂) =
+      a := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun (c : {p : criticalPoints 𝓘(ℝ, E) f₀ //
+    manifoldMorseIndex 𝓘(ℝ, E) f₀ p = i} →₀ ZMod 2) ↦ ULift.ext ?_)
+  rw [IsMorseSmale.morseCochainCupProduct_hom_apply,
+    IsMorseSmale.morseCochainExtension_morseCochainUnit,
+    h₀.morseCupProduct_morseAugmentation_right_self hf₀ hf₂
+      fun _ _ hpq _ hc ↦ h.morseYSlice_eq_empty hf₀ (by omega),
+    IsMorseSmale.morseCochainExtension_apply, Finsupp.subtypeDomain_mapDomain_subtype]
+
+/-- **The unit class is a left unit for the Morse cup product on cohomology.** For a Morse–Smale
+triple `(X₀, X₁, X₀)` of Morse–Smale pseudo-gradients whose root and second leaf agree, the cup
+product of the unit class of `f₁` with a class `x` of `f₀` is `x`. -/
+theorem morseCohomologyCupProduct_morseCohomologyUnit_left (h : IsMorseSmaleTriple hX₀ hX₁ hX₀)
+    {j : ℕ} (x : (h₀.morseCochainComplex hf₀).homology j) :
+    h.morseCohomologyCupProduct h₀ h₁ h₀ hf₀ hf₁ hf₀ 0 j j (zero_add j)
+      (h₁.morseCohomologyUnit hf₁) x = x :=
+  CochainComplex.moduleCatHomologyMap₂_unit_left _ _ _ _
+    (h.morseCochainCupProduct_morseCochainUnit_left h₀ h₁ hf₀ hf₁) x
+
+/-- **The unit class is a right unit for the Morse cup product on cohomology.** For a Morse–Smale
+triple `(X₀, X₀, X₂)` of Morse–Smale pseudo-gradients whose root and first leaf agree, the cup
+product of a class `x` of `f₀` with the unit class of `f₂` is `x`. -/
+theorem morseCohomologyCupProduct_morseCohomologyUnit_right (h : IsMorseSmaleTriple hX₀ hX₀ hX₂)
+    {i : ℕ} (x : (h₀.morseCochainComplex hf₀).homology i) :
+    h.morseCohomologyCupProduct h₀ h₀ h₂ hf₀ hf₀ hf₂ i 0 i (add_zero i) x
+      (h₂.morseCohomologyUnit hf₂) = x :=
+  CochainComplex.moduleCatHomologyMap₂_unit_right _ _ _ _
+    (h.morseCochainCupProduct_morseCochainUnit_right h₀ h₂ hf₀ hf₂) x
+
+end Unit
 
 end IsMorseSmaleTriple
 

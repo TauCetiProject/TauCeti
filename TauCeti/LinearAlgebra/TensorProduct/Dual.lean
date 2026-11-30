@@ -14,7 +14,9 @@ The canonical map `E* ⊗ F* → (E ⊗ F)*` commutes with precomposition in bot
 In particular it transports the tensor product of transposed endomorphisms to the transpose
 of their tensor product. This applies to grading operators as well as algebra actions.
 Dually to a map `Δ : M → N₁ ⊗ N₂`, tensor duality gives the bilinear cup product
-`a ∪ b = (a ⊗ b) ∘ Δ` of linear forms on `N₁` and on `N₂` (`LinearMap.cupProduct`).
+`a ∪ b = (a ⊗ b) ∘ Δ` of linear forms on `N₁` and on `N₂` (`LinearMap.cupProduct`). A form `a`
+with `(a ⊗ 1) ∘ Δ = id` is then a left unit for it
+(`LinearMap.cupProduct_apply_eq_comp_lid_comp_rTensor_comp`), and symmetrically on the right.
 For finite projective modules the map is Mathlib's equivalence `TensorProduct.dualDistribEquiv`,
 and for linear isomorphisms `α` and `β` naturality reads: pairing with dual factors transported
 by `α⁻¹` and `β⁻¹` is pairing after `(α ⊗ β)⁻¹`
@@ -61,6 +63,32 @@ theorem cupProduct_apply {M N₁ N₂ : Type*} [AddCommMonoid M] [Module R M] [A
     TensorProduct.ext' fun _ _ ↦ by simp
   rw [cupProduct, compr₂_apply, TensorProduct.mk_apply, comp_apply, h, dualMap_apply',
     comp_assoc]
+
+/-- **The cup product with a form on the first factor.** The cup product `a ∪ b` along `Δ` is `b`
+applied to the image of `Δ` under `a ⊗ 1 : N₁ ⊗ N₂ → R ⊗ N₂ ≃ N₂`. In particular `a ∪ b = b` for
+every `b` when `(a ⊗ 1) ∘ Δ` is the identity, that is, when `a` is a counit for `Δ` on the left. -/
+theorem cupProduct_apply_eq_comp_lid_comp_rTensor_comp {M N₁ N₂ : Type*} [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N₁] [Module R N₁] [AddCommMonoid N₂] [Module R N₂]
+    (Δ : M →ₗ[R] N₁ ⊗[R] N₂) (a : N₁ →ₗ[R] R) (b : N₂ →ₗ[R] R) :
+    Δ.cupProduct a b = b ∘ₗ (TensorProduct.lid R N₂).toLinearMap ∘ₗ a.rTensor N₂ ∘ₗ Δ := by
+  have h : mul' R R ∘ₗ TensorProduct.map a b =
+      b ∘ₗ (TensorProduct.lid R N₂).toLinearMap ∘ₗ a.rTensor N₂ :=
+    TensorProduct.ext' fun _ _ ↦ by simp
+  rw [cupProduct_apply, ← comp_assoc, h]
+  simp only [comp_assoc]
+
+/-- **The cup product with a form on the second factor.** The cup product `a ∪ b` along `Δ` is `a`
+applied to the image of `Δ` under `1 ⊗ b : N₁ ⊗ N₂ → N₁ ⊗ R ≃ N₁`. In particular `a ∪ b = a` for
+every `a` when `(1 ⊗ b) ∘ Δ` is the identity, that is, when `b` is a counit for `Δ` on the right. -/
+theorem cupProduct_apply_eq_comp_rid_comp_lTensor_comp {M N₁ N₂ : Type*} [AddCommMonoid M]
+    [Module R M] [AddCommMonoid N₁] [Module R N₁] [AddCommMonoid N₂] [Module R N₂]
+    (Δ : M →ₗ[R] N₁ ⊗[R] N₂) (a : N₁ →ₗ[R] R) (b : N₂ →ₗ[R] R) :
+    Δ.cupProduct a b = a ∘ₗ (TensorProduct.rid R N₁).toLinearMap ∘ₗ b.lTensor N₁ ∘ₗ Δ := by
+  have h : mul' R R ∘ₗ TensorProduct.map a b =
+      a ∘ₗ (TensorProduct.rid R N₁).toLinearMap ∘ₗ b.lTensor N₁ :=
+    TensorProduct.ext' fun _ _ ↦ by simp [mul_comm]
+  rw [cupProduct_apply, ← comp_assoc, h]
+  simp only [comp_assoc]
 
 end LinearMap
 
