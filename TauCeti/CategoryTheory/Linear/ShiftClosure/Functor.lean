@@ -31,26 +31,6 @@ variable {k : Type w} [CommRing k]
   (hF : ∀ {X Y : C} {p : ℤ} {f : X ⟶ Y},
     f ∈ (G.hom X Y).piece p → F.map f ∈ (H.hom (F.obj X) (F.obj Y)).piece p)
 
-/-- Restrict a degree-preserving functor to the degree-zero categories. -/
-@[expose, implicit_reducible]
-def mapDegreeZero : G.DegreeZero ⥤ H.DegreeZero where
-  obj X := ⟨F.obj X.obj⟩
-  map f := ⟨F.map f.val, hF f.property⟩
-  map_id X := Subtype.ext (F.map_id X.obj)
-  map_comp f g := Subtype.ext (F.map_comp f.val g.val)
-
-@[simp] theorem mapDegreeZero_obj (X : G.DegreeZero) :
-    (F.mapDegreeZero G H hF).obj X = ⟨F.obj X.obj⟩ := (rfl)
-
-@[simp] theorem mapDegreeZero_map_val {X Y : G.DegreeZero} (f : X ⟶ Y) :
-    ((F.mapDegreeZero G H hF).map f).val = F.map f.val := (rfl)
-
-instance [F.Additive] : (F.mapDegreeZero G H hF).Additive where
-  map_add := Subtype.ext F.map_add
-
-instance [F.Linear k] : (F.mapDegreeZero G H hF).Linear k where
-  map_smul f c := Subtype.ext (F.map_smul c f.val)
-
 /-- Extend a degree-preserving functor to formal shifts. The object map computes on shifted
 objects so that its morphisms have the expected source and target. -/
 @[expose, implicit_reducible]

@@ -69,21 +69,19 @@ instance [F.Linear k] : (F.extendGradedShiftClosure G H hF S).Linear k :=
 def inclusionExtendGradedShiftClosureIso :
     GradedShiftClosure.inclusion G ⋙ F.extendGradedShiftClosure G H hF S ≅
       F.mapDegreeZero G H hF :=
-  NatIso.ofComponents (fun X ↦
-    ({ hom := ⟨(S (F.obj X.obj) 0).iso.hom, by simpa using (S (F.obj X.obj) 0).hom_mem⟩
-       inv := ⟨(S (F.obj X.obj) 0).iso.inv, (S (F.obj X.obj) 0).inv_mem⟩
-       hom_inv_id := Subtype.ext (S (F.obj X.obj) 0).iso.hom_inv_id
-       inv_hom_id := Subtype.ext (S (F.obj X.obj) 0).iso.inv_hom_id } :
-      (⟨(S (F.obj X.obj) 0).obj⟩ : H.DegreeZero) ≅ ⟨F.obj X.obj⟩))
-    (fun f ↦ Subtype.ext (by simp [Category.assoc, GradedShiftClosure.inclusion]))
+  isoWhiskerLeft (F.mapDegreeZero G H hF)
+    (HomGrading.ShiftRepresentation.inclusionEvaluationIso S) ≪≫
+      (F.mapDegreeZero G H hF).rightUnitor
 
 @[simp] theorem inclusionExtendGradedShiftClosureIso_hom_app_val (X : G.DegreeZero) :
     ((F.inclusionExtendGradedShiftClosureIso G H hF S).hom.app X).val =
-      (S (F.obj X.obj) 0).iso.hom := (rfl)
+      (S (F.obj X.obj) 0).iso.hom := by
+  simp [inclusionExtendGradedShiftClosureIso, mapDegreeZero]
 
 @[simp] theorem inclusionExtendGradedShiftClosureIso_inv_app_val (X : G.DegreeZero) :
     ((F.inclusionExtendGradedShiftClosureIso G H hF S).inv.app X).val =
-      (S (F.obj X.obj) 0).iso.inv := (rfl)
+      (S (F.obj X.obj) 0).iso.inv := by
+  simp [inclusionExtendGradedShiftClosureIso, mapDegreeZero]
 
 /-- The comparison from the extension to the original functor after forgetting degrees. -/
 def extendGradedShiftClosureForgetIso :
@@ -123,17 +121,17 @@ variable (L : GradedShiftClosure G ⥤ H.DegreeZero)
 /-- A homogeneous comparison identifies any extension with the chosen one. -/
 def extendGradedShiftClosureUniqueIso : L ≅ F.extendGradedShiftClosure G H hF S :=
   NatIso.ofComponents (fun X ↦
-    ({ hom := ⟨q.hom.app X ≫ (S (F.obj X.obj) X.shift).iso.inv, by
-         simpa using H.comp_mem (hq X) (S (F.obj X.obj) X.shift).inv_mem⟩
-       inv := ⟨(S (F.obj X.obj) X.shift).iso.hom ≫ q.inv.app X, by
-         simpa using H.comp_mem (S (F.obj X.obj) X.shift).hom_mem (hq' X)⟩
+    ({ hom := ⟨q.hom.app X ≫ (S (F.obj X.obj) X.shift).iso.inv,
+         H.comp_mem_zero (hq X) (S (F.obj X.obj) X.shift).inv_mem⟩
+       inv := ⟨(S (F.obj X.obj) X.shift).iso.hom ≫ q.inv.app X,
+         H.comp_mem_zero (S (F.obj X.obj) X.shift).hom_mem (hq' X)⟩
        hom_inv_id := Subtype.ext (by simp [Category.assoc, HomGrading.forget])
        inv_hom_id := Subtype.ext (by simp [Category.assoc]) } :
         L.obj X ≅ (⟨(S (F.obj X.obj) X.shift).obj⟩ : H.DegreeZero)))
     (fun {X Y} f ↦ Subtype.ext (by
       have hn := q.hom.naturality f
       simp only [Functor.comp_map, HomGrading.forget_map, GradedShiftClosure.forget_map] at hn
-      simpa only [HomGrading.val_comp, Subtype.coe_mk, extendGradedShiftClosure_map_val,
+      simpa only [HomGrading.DegreeZero.val_comp, Subtype.coe_mk, extendGradedShiftClosure_map_val,
         Category.assoc, Iso.inv_hom_id_assoc] using congrArg
           (fun g ↦ g ≫ (S (F.obj Y.obj) Y.shift).iso.inv) hn))
 

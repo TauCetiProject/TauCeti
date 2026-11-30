@@ -17,7 +17,8 @@ live in the category of all morphisms, rather than its degree-zero subcategory.
 
 Chosen representations evaluate the formal shift closure in the degree-zero category.
 Conjugating a morphism of degree `a-b` by the two representing isomorphisms makes it have
-degree zero. This gives a linear equivalence, with the inclusion at shift zero as inverse.
+degree zero. This gives a linear equivalence on hom spaces and a category equivalence
+with the degree-zero category, whose inverse is the inclusion at shift zero.
 Changing the chosen representations gives a canonical natural isomorphism, satisfying the
 identity and cocycle laws. A degree-preserving functor into a category with represented
 shifts therefore extends to the formal shift closure.
@@ -84,16 +85,17 @@ def homEquiv (X Y : GradedShiftClosure G) :
 @[simp] theorem homEquiv_apply_val (X Y : GradedShiftClosure G) (f : X ⟶ Y) :
     (homEquiv S X Y f).val =
       (S X.obj X.shift).iso.hom ≫ f.val ≫ (S Y.obj Y.shift).iso.inv := by
-  unfold homEquiv
-  exact Category.assoc _ _ _
+  rw [homEquiv, LinearEquiv.ofSubmodules_apply, CategoryTheory.Linear.homCongr_apply]
+  simp only [Iso.symm_inv, Iso.symm_hom, Category.assoc]
 
 /-- The inverse conjugation recovers the original homogeneous morphism. -/
 @[simp] theorem homEquiv_symm_apply_val (X Y : GradedShiftClosure G)
     (f : (⟨(S X.obj X.shift).obj⟩ : G.DegreeZero) ⟶ ⟨(S Y.obj Y.shift).obj⟩) :
     ((homEquiv S X Y).symm f).val =
       (S X.obj X.shift).iso.inv ≫ f.val ≫ (S Y.obj Y.shift).iso.hom := by
-  unfold homEquiv
-  rfl
+  rw [homEquiv, LinearEquiv.ofSubmodules_symm_apply,
+    CategoryTheory.Linear.homCongr_symm_apply]
+  simp only [Iso.symm_hom, Iso.symm_inv]
 
 /-- Evaluate each formal shift at its chosen representation. The object map computes so
 that morphism types expose their representing objects. -/
@@ -181,10 +183,10 @@ variable (T U : ∀ X a, G.ShiftRepresentation X a)
 comparison through the underlying object. -/
 def evaluationIso : evaluation S ≅ evaluation T :=
   NatIso.ofComponents (fun X ↦
-    ({ hom := ⟨(S X.obj X.shift).iso.hom ≫ (T X.obj X.shift).iso.inv, by
-        simpa using G.comp_mem (S X.obj X.shift).hom_mem (T X.obj X.shift).inv_mem⟩
-       inv := ⟨(T X.obj X.shift).iso.hom ≫ (S X.obj X.shift).iso.inv, by
-        simpa using G.comp_mem (T X.obj X.shift).hom_mem (S X.obj X.shift).inv_mem⟩
+    ({ hom := ⟨(S X.obj X.shift).iso.hom ≫ (T X.obj X.shift).iso.inv,
+        G.comp_mem_zero (S X.obj X.shift).hom_mem (T X.obj X.shift).inv_mem⟩
+       inv := ⟨(T X.obj X.shift).iso.hom ≫ (S X.obj X.shift).iso.inv,
+        G.comp_mem_zero (T X.obj X.shift).hom_mem (S X.obj X.shift).inv_mem⟩
        hom_inv_id := Subtype.ext (by simp [Category.assoc])
        inv_hom_id := Subtype.ext (by simp [Category.assoc]) } :
        (⟨(S X.obj X.shift).obj⟩ : G.DegreeZero) ≅ ⟨(T X.obj X.shift).obj⟩))

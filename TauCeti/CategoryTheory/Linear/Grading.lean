@@ -18,8 +18,9 @@ integer gradings. Identities have degree zero and composition adds degrees. The 
 category retains all morphisms; `HomGrading.DegreeZero` selects the degree-zero morphisms.
 In particular, forgetting the grading and selecting degree zero are different operations.
 
-A graded algebra gives a one-object example. These data also allow formal shifts of objects,
-whose degree-zero morphisms may have nonzero degree in the original category.
+Degree-preserving functors restrict to the degree-zero categories, preserving additivity
+and linearity. A graded algebra gives a one-object example. These data also allow formal
+shifts of objects, whose degree-zero morphisms may have nonzero degree in the original category.
 -/
 
 public section
@@ -28,7 +29,7 @@ namespace TauCeti
 
 open CategoryTheory
 
-universe v u w
+universe v u v' u' w
 
 variable (k : Type w) [CommRing k] (C : Type u) [Category.{v} C] [Preadditive C] [Linear k C]
 
@@ -49,6 +50,12 @@ structure HomGrading where
 namespace HomGrading
 
 variable {k C} (G : HomGrading k C)
+
+/-- Composing maps of opposite degrees gives a degree-zero map. -/
+theorem comp_mem_zero {X Y Z : C} {p : ℤ} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hf : f ∈ (G.hom X Y).piece (-p)) (hg : g ∈ (G.hom Y Z).piece p) :
+    f ≫ g ∈ (G.hom X Z).piece 0 := by
+  simpa using G.comp_mem hf hg
 
 /-- The objects of the degree-zero category associated to an internally graded category. -/
 @[ext]
@@ -74,12 +81,16 @@ instance : Linear k G.DegreeZero where
   smul_comp _ _ _ _ _ _ := Subtype.ext (Linear.smul_comp ..)
   comp_smul _ _ _ _ _ _ := Subtype.ext (Linear.comp_smul ..)
 
+namespace DegreeZero
+
 /-- The underlying identity in the degree-zero category is the original identity. -/
 @[simp] theorem val_id (X : G.DegreeZero) : (𝟙 X : X ⟶ X).val = 𝟙 X.obj := (rfl)
 
 /-- Degree-zero composition is the original composition. -/
 @[simp] theorem val_comp {X Y Z : G.DegreeZero} (f : X ⟶ Y) (g : Y ⟶ Z) :
     (f ≫ g).val = f.val ≫ g.val := (rfl)
+
+end DegreeZero
 
 /-- Selecting degree zero includes faithfully into the category of all morphisms. -/
 @[expose, implicit_reducible] def forget : G.DegreeZero ⥤ C where
@@ -119,3 +130,36 @@ noncomputable def singleObj {A : Type v} [Ring A] [Algebra k A]
 
 end HomGrading
 end TauCeti
+
+open TauCeti
+
+namespace CategoryTheory.Functor
+
+variable {k : Type w} [CommRing k]
+  {C : Type u} [Category.{v} C] [Preadditive C] [CategoryTheory.Linear k C]
+  {D : Type u'} [Category.{v'} D] [Preadditive D] [CategoryTheory.Linear k D]
+  (F : C ⥤ D) (G : HomGrading k C) (H : HomGrading k D)
+  (hF : ∀ {X Y : C} {p : ℤ} {f : X ⟶ Y},
+    f ∈ (G.hom X Y).piece p → F.map f ∈ (H.hom (F.obj X) (F.obj Y)).piece p)
+
+/-- Restrict a degree-preserving functor to the degree-zero categories. -/
+@[expose, implicit_reducible]
+def mapDegreeZero : G.DegreeZero ⥤ H.DegreeZero where
+  obj X := ⟨F.obj X.obj⟩
+  map f := ⟨F.map f.val, hF f.property⟩
+  map_id X := Subtype.ext (F.map_id X.obj)
+  map_comp f g := Subtype.ext (F.map_comp f.val g.val)
+
+@[simp] theorem mapDegreeZero_obj (X : G.DegreeZero) :
+    (F.mapDegreeZero G H hF).obj X = ⟨F.obj X.obj⟩ := (rfl)
+
+@[simp] theorem mapDegreeZero_map_val {X Y : G.DegreeZero} (f : X ⟶ Y) :
+    ((F.mapDegreeZero G H hF).map f).val = F.map f.val := (rfl)
+
+instance [F.Additive] : (F.mapDegreeZero G H hF).Additive where
+  map_add := Subtype.ext F.map_add
+
+instance [F.Linear k] : (F.mapDegreeZero G H hF).Linear k where
+  map_smul f c := Subtype.ext (F.map_smul c f.val)
+
+end CategoryTheory.Functor
