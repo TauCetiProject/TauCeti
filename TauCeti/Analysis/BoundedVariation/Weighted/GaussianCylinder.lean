@@ -7,7 +7,7 @@ module
 
 import TauCeti.Probability.Distributions.Gaussian.NullSets
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.Analysis.Calculus.BumpFunction.Exhaustion
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 import TauCeti.Topology.Algebra.Module.Trace
 import Mathlib.MeasureTheory.Integral.Prod
@@ -19,7 +19,7 @@ import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.LinearAlgebra.Trace
+import TauCeti.LinearAlgebra.Trace.Prod
 
 /-!
 # Gaussian perimeter of cylinders
@@ -39,29 +39,6 @@ public section
 open LinearMap
 open scoped RealInnerProductSpace
 
-namespace LinearMap
-
-variable {R M N : Type*} [Field R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N] [FiniteDimensional R M] [FiniteDimensional R N]
-
-private theorem trace_eq_trace_fst_comp_inl_add_trace_snd_comp_inr (A : (M × N) →ₗ[R] M × N) :
-    trace R (M × N) A =
-      trace R M ((fst R M N).comp (A.comp (inl R M N))) +
-        trace R N ((snd R M N).comp (A.comp (inr R M N))) := by
-  have hid : (id : (M × N) →ₗ[R] M × N) =
-      (inl R M N).comp (fst R M N) + (inr R M N).comp (snd R M N) := by
-    ext p <;> simp
-  calc
-    trace R (M × N) A = trace R (M × N) (A.comp id) := by rw [comp_id]
-    _ = trace R (M × N) ((A.comp (inl R M N)).comp (fst R M N)) +
-        trace R (M × N) ((A.comp (inr R M N)).comp (snd R M N)) := by
-      rw [hid, comp_add, map_add, comp_assoc, comp_assoc]
-    _ = _ := by
-      rw [trace_comp_comm' (fst R M N) (A.comp (inl R M N)),
-        trace_comp_comm' (snd R M N) (A.comp (inr R M N))]
-
-end LinearMap
-
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -74,7 +51,7 @@ private theorem trace_eq_trace_orthogonalProjectionOnto_add_trace_orthogonalProj
       LinearMap.trace ℝ Kᗮ
         (Kᗮ.orthogonalProjectionOnto.toLinearMap.comp (A.comp Kᗮ.subtype)) := by
   let e := K.prodEquivOfIsCompl Kᗮ K.isCompl_orthogonal
-  rw [← LinearMap.trace_conj' A e.symm, trace_eq_trace_fst_comp_inl_add_trace_snd_comp_inr]
+  rw [← LinearMap.trace_conj' A e.symm, LinearMap.trace_prod]
   congr 1
   · congr 1
     apply LinearMap.ext
@@ -445,29 +422,6 @@ private theorem integral_gaussianDivergence_liftedField (K : Submodule ℝ E) {S
 open Filter
 open scoped Topology Filter
 
-private def gaussianCylinderBump (F : Type*) [Zero F] (n : ℕ) : ContDiffBump (0 : F) :=
-  ⟨(n : ℝ) + 1, (n : ℝ) + 2, by positivity, by linarith⟩
-
-private theorem tendsto_integral_gaussianCylinderBump :
-    Tendsto (fun n ↦ ∫ z, gaussianCylinderBump E n z ∂stdGaussian E) atTop (𝓝 1) := by
-  have h := tendsto_integral_of_dominated_convergence (μ := stdGaussian E)
-    (F := fun n z ↦ gaussianCylinderBump E n z) (f := fun _ ↦ (1 : ℝ))
-    (fun _ ↦ 1)
-    (fun n ↦ (gaussianCylinderBump E n).continuous.aestronglyMeasurable)
-    (integrable_const _)
-    (fun n ↦ .of_forall fun z ↦ by
-      rw [Real.norm_of_nonneg (gaussianCylinderBump E n).nonneg]
-      exact (gaussianCylinderBump E n).le_one)
-    (.of_forall fun z ↦ by
-      refine tendsto_const_nhds.congr' ?_
-      obtain ⟨N, hN⟩ := exists_nat_ge ‖z‖
-      filter_upwards [eventually_ge_atTop N] with n hn
-      symm
-      apply (gaussianCylinderBump E n).one_of_mem_closedBall
-      rw [Metric.mem_closedBall, dist_zero_right]
-      exact hN.trans ((Nat.cast_le.mpr hn).trans (by dsimp [gaussianCylinderBump]; linarith)))
-  simpa using h
-
 private theorem le_gaussianPerimeter_preimage_orthogonalProjectionOnto
     (K : Submodule ℝ E) {S : Set K} (hS : MeasurableSet S) :
     gaussianPerimeter S ≤ gaussianPerimeter (K.orthogonalProjectionOnto ⁻¹' S) := by
@@ -481,21 +435,31 @@ private theorem le_gaussianPerimeter_preimage_orthogonalProjectionOnto
     simp only [TestFunction.divergenceCLM_apply, a]
     exact (integral_gaussianDivergence_mul_eq _).symm
   rw [hd]
+  obtain ⟨_, χ, hχ, hχc, hχ01, _, hχev⟩ :=
+    exists_seq_contDiff_cutoff_eventually_eq_one (E := Kᗮ)
+  have hχlim : Tendsto (fun n ↦ ∫ y, χ n y ∂stdGaussian Kᗮ) atTop (𝓝 1) := by
+    have h := tendsto_integral_of_dominated_convergence (μ := stdGaussian Kᗮ)
+      (F := χ) (f := fun _ ↦ (1 : ℝ)) (fun _ ↦ 1)
+      (fun n ↦ (hχ n).continuous.aestronglyMeasurable) (integrable_const _)
+      (fun n ↦ .of_forall fun y ↦ by
+        rw [Real.norm_of_nonneg (hχ01 n y).1]
+        exact (hχ01 n y).2)
+      (.of_forall fun y ↦ tendsto_const_nhds.congr' ((hχev y).mono fun _ he ↦ he.symm))
+    simpa using h
   have hlim : Tendsto (fun n ↦ ENNReal.ofReal
-      (a * ∫ y, gaussianCylinderBump Kᗮ n y ∂stdGaussian Kᗮ)) atTop (𝓝 (ENNReal.ofReal a)) := by
+      (a * ∫ y, χ n y ∂stdGaussian Kᗮ)) atTop (𝓝 (ENNReal.ofReal a)) := by
     simpa only [mul_one, Function.comp_def] using (ENNReal.continuous_ofReal.tendsto (a * 1)).comp
-      (tendsto_const_nhds.mul (tendsto_integral_gaussianCylinderBump (E := Kᗮ)))
+      (tendsto_const_nhds.mul hχlim)
   refine le_of_tendsto hlim (.of_forall fun n ↦ ?_)
-  let χ := gaussianCylinderBump Kᗮ n
-  have hχ : ContDiff ℝ 1 χ := χ.contDiff
-  have hXχ (z : E) : ‖liftedField K X χ z‖ ≤ 1 := by
-    rw [liftedField, norm_smul, Real.norm_of_nonneg χ.nonneg]
-    exact (mul_le_mul_of_nonneg_right χ.le_one (norm_nonneg _)).trans
+  have hsmooth : ContDiff ℝ 1 (χ n) := (hχ n).of_le (by simp)
+  have hXχ (z : E) : ‖liftedField K X (χ n) z‖ ≤ 1 := by
+    rw [liftedField, norm_smul, Real.norm_of_nonneg (hχ01 n _).1]
+    exact (mul_le_mul_of_nonneg_right (hχ01 n _).2 (norm_nonneg _)).trans
       (by simpa using hX1 (K.orthogonalProjectionOnto z))
-  rw [← integral_gaussianDivergence_liftedField K hS hX hχ]
+  rw [← integral_gaussianDivergence_liftedField K hS hX hsmooth]
   exact ofReal_integral_gaussianDivergence_indicator_le
     (hS.preimage K.orthogonalProjectionOnto.continuous.measurable)
-    (liftedField_contDiff K hX hχ) (liftedField_compact K X.hasCompactSupport χ.hasCompactSupport)
+    (liftedField_contDiff K hX hsmooth) (liftedField_compact K X.hasCompactSupport (hχc n))
     hXχ
 
 /-- The Gaussian perimeter of a cylinder equals that of its Lebesgue-measurable base, including
