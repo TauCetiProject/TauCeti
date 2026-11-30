@@ -379,35 +379,11 @@ theorem mfderiv_reebVectorField_of_mpullback_eq [FiniteDimensional ℝ F]
     {α : SmoothForm I M ℝ 1} {β : SmoothForm J N ℝ 1} (φ : PartialDiffeomorph I J M N ∞)
     (hφ : ∀ y ∈ φ.source, TauCeti.mpullback I J φ β.val y = α.val y) {x : M}
     (hx : x ∈ φ.source) (hβ : IsContactFormAt β.val (φ x)) :
-    mfderiv I J φ x (α.reebVectorField x) = β.reebVectorField (φ x) := by
-  have hφx : ContMDiffAt I J 2 φ x :=
-    (φ.contMDiffOn.contMDiffAt (φ.open_source.mem_nhds hx)).of_le (by simp)
-  have hβx : ContMDiffAt J (J.prod 𝓘(ℝ, F [⋀^Fin 1]→L[ℝ] ℝ)) 1
-      (fun y ↦ Bundle.TotalSpace.mk' (F [⋀^Fin 1]→L[ℝ] ℝ) y (β.val y)) (φ x) :=
-    (β.contMDiff (φ x)).of_le (by simp)
-  have hdφ := φ.isInvertible_mfderiv (by simp) hx
-  have : FiniteDimensional ℝ E := LinearEquiv.finiteDimensional
-    (LinearEquiv.ofBijective (mfderiv I J φ x).toLinearMap hdφ.bijective :
-      TangentSpace I x ≃ₗ[ℝ] TangentSpace J (φ x)).symm
-  -- Near `x`, `φ^* β` and `α` agree, so their exterior derivatives agree at `x`.
-  have hd : mextDeriv (TauCeti.mpullback I J φ β.val) x = mextDeriv α.val x :=
-    mextDeriv_congr_of_eventuallyEq (Filter.eventually_of_mem (φ.open_source.mem_nhds hx) hφ)
-  have hαx : IsContactFormAt α.val x :=
-    (isContactFormAt_congr (hφ x hx).symm fun v _ w _ ↦ by rw [hd]).2
-      ((isContactFormAt_mpullback_iff hφx hβx hdφ.bijective).2 hβ)
-  refine (SmoothForm.eq_reebVectorField_iff_of_isContactFormAt hβ).2 ⟨?_, fun w ↦ ?_⟩
-  · have h := SmoothForm.apply_reebVectorField_of_isContactFormAt hαx
-    rw [← hφ x hx, TauCeti.mpullback_apply] at h
-    convert h using 2
-    ext i
-    fin_cases i
-    rfl
-  · obtain ⟨u, rfl⟩ := hdφ.surjective w
-    have h := SmoothForm.mextDeriv_reebVectorField_left_of_isContactFormAt hαx u
-    rw [← hd, ← mpullback_mextDeriv_at hφx hβx, TauCeti.mpullback_apply] at h
-    convert h using 2
-    ext i
-    fin_cases i <;> rfl
+    mfderiv I J φ x (α.reebVectorField x) = β.reebVectorField (φ x) :=
+  SmoothForm.mfderiv_reebVectorField_of_mpullback_eventuallyEq
+    ((φ.contMDiffOn.contMDiffAt (φ.open_source.mem_nhds hx)).of_le (by simp))
+    (φ.isInvertible_mfderiv (by simp) hx).bijective
+    (Filter.eventually_of_mem (φ.open_source.mem_nhds hx) hφ) hβ
 
 /-! ### Levi forms under conformal pullbacks -/
 

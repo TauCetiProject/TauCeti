@@ -74,16 +74,8 @@ theorem mvfderiv_reebVectorField_of_innerProductContactForm
       (isContactForm_innerProductContactForm V) _)
   ext v
   -- A one-form only sees the single entry `v 0` of `v`.
-  have hv : v = ![v 0] := by
-    ext i
-    fin_cases i
-    rfl
-  rw [TauCeti.mpullback_apply]
-  conv_rhs => rw [hv, ← hchart y hy (v 0)]
-  congr 1
-  funext i
-  fin_cases i
-  simp
+  have hv : v = ![v 0] := (FinVec.etaExpand_eq v).symm
+  rw [hv, TauCeti.mpullback_apply_one, ← mvfderiv_apply_eq_mfderiv_apply, hchart y hy]
 
 /-- **Reeb trajectories are vertical lines in a strict Darboux chart.** Let `chart` be a partial
 diffeomorphism from `M` to `V × V × ℝ` which pulls the standard contact form `dz - ⟪p, dq⟫` back to
