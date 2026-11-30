@@ -91,7 +91,8 @@ end Punctured
 
 section Action
 
-variable {V : Type*} [NormedAddCommGroup V] {G : Type*} [Group G] [DistribMulAction G V]
+variable {V : Type*} [AddMonoid V] [TopologicalSpace V] [T1Space V] {G : Type*} [Group G]
+  [DistribMulAction G V]
 
 /-- A group acting linearly on `V` acts on the punctured space `V ∖ {0}`. -/
 instance : MulAction G (puncturedSpace V) where
@@ -105,7 +106,12 @@ theorem coe_smul_puncturedSpace (g : G) (q : puncturedSpace V) :
     ((g • q : puncturedSpace V) : V) = g • (q : V) :=
   (rfl)
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 V] {E H : Type*}
+end Action
+
+section SmoothAction
+
+variable {V : Type*} [NormedAddCommGroup V] {G : Type*} [Group G] [DistribMulAction G V]
+  {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 V] {E H : Type*}
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   [TopologicalSpace G] [ChartedSpace H G] {n : ℕ∞ω}
 
@@ -122,7 +128,7 @@ instance [ContMDiffConstSMul 𝓘(𝕜, V) n G V] :
   ⟨fun g ↦ (ContMDiff.subtypeVal_comp_iff (puncturedSpace V) _).1 <|
     (ContMDiffConstSMul.contMDiff_const_smul g).comp contMDiff_subtypeVal⟩
 
-end Action
+end SmoothAction
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {n : ℕ}
   [Fact (finrank ℝ V = n + 1)]
