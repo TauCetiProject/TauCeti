@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.ODE.Gronwall
 public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -14,8 +15,9 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 /-!
 # Exponential bounds from a bound on the derivative
 
-If the right derivative of `f` on `[a, b)` has norm at most `M e^{α(t - a)}` with `α ≠ 0`, then
-`‖f t - f a‖ ≤ (M / α) (e^{α(t - a)} - 1)` on `[a, b]`; for `α > 0` and `M ≥ 0` this gives
+If the right derivative of `f` on `[a, b)` has norm at most `M e^{α(t - a)}`, then
+`‖f t - f a‖ ≤ gronwallBound 0 α M (t - a)` on `[a, b]`, which is `(M / α) (e^{α(t - a)} - 1)` for
+`α ≠ 0` and `M (t - a)` for `α = 0`; for `α > 0` and `M ≥ 0` this gives
 `‖f t‖ ≤ (‖f a‖ + M / α) e^{α(t - a)}`. Iterating this, an exponential bound of positive
 rate on the `n`th derivative of a `C^n` function on `[a, ∞)` gives exponential bounds of the
 same rate on all lower derivatives. This is the form in which a Laplace integral of an
@@ -24,7 +26,7 @@ integration by parts (`TauCeti.Analysis.LaplaceTransform.IntegrationByParts`).
 
 ## Main results
 
-* `TauCeti.norm_sub_le_mul_exp_sub_one_of_norm_deriv_right_le`: the bound for the increment of
+* `TauCeti.norm_sub_le_gronwallBound_of_norm_deriv_right_le`: the bound for the increment of
   `f` from the bound for `f'`.
 * `TauCeti.norm_le_mul_exp_of_hasDerivWithinAt`: the resulting bound for `f`, for `α > 0`.
 * `ContDiffOn.exists_norm_iteratedDerivWithin_le_mul_exp`: the bound for the lower derivatives
@@ -48,22 +50,26 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 namespace TauCeti
 
 /-- If `f` is continuous on `[a, b]`, has right derivative `f' x` at every `x ∈ [a, b)`, and
-`‖f' x‖ ≤ M e^{α(x - a)}` there with `α ≠ 0`, then `‖f x - f a‖ ≤ (M / α) (e^{α(x - a)} - 1)` for
-every `x ∈ [a, b]`. -/
-theorem norm_sub_le_mul_exp_sub_one_of_norm_deriv_right_le {f f' : ℝ → E} {a b α M : ℝ}
-    (hα : α ≠ 0) (hf : ContinuousOn f (Icc a b))
+`‖f' x‖ ≤ M e^{α(x - a)}` there, then `‖f x - f a‖ ≤ gronwallBound 0 α M (x - a)` for every
+`x ∈ [a, b]`. The bound is `(M / α) (e^{α(x - a)} - 1)` for `α ≠ 0` and `M (x - a)` for
+`α = 0`. -/
+theorem norm_sub_le_gronwallBound_of_norm_deriv_right_le {f f' : ℝ → E} {a b α M : ℝ}
+    (hf : ContinuousOn f (Icc a b))
     (hf' : ∀ x ∈ Ico a b, HasDerivWithinAt f (f' x) (Ici x) x)
     (hb : ∀ x ∈ Ico a b, ‖f' x‖ ≤ M * Real.exp (α * (x - a))) :
-    ∀ x ∈ Icc a b, ‖f x - f a‖ ≤ M / α * (Real.exp (α * (x - a)) - 1) := by
-  -- the bound `B x = (M / α) (e^{α(x - a)} - 1)` vanishes at `a` and has derivative
-  -- `M e^{α(x - a)}`
-  have hB (x : ℝ) : HasDerivAt (fun y ↦ M / α * (Real.exp (α * (y - a)) - 1))
+    ∀ x ∈ Icc a b, ‖f x - f a‖ ≤ gronwallBound 0 α M (x - a) := by
+  -- the bound `B x = gronwallBound 0 α M (x - a)` vanishes at `a` and has derivative
+  -- `α B x + M = M e^{α(x - a)}`
+  have hB (x : ℝ) : HasDerivAt (fun y ↦ gronwallBound 0 α M (y - a))
       (M * Real.exp (α * (x - a))) x := by
-    have h := ((((hasDerivAt_id' x).sub_const a).const_mul α).exp.sub_const 1).const_mul (M / α)
-    convert h using 1
-    field_simp
+    convert hasDerivAt_gronwallBound_shift 0 α M x a using 1
+    rcases eq_or_ne α 0 with rfl | hα
+    · simp
+    · rw [gronwallBound_of_K_ne_0 hα]
+      field_simp
+      ring
   exact image_norm_le_of_norm_deriv_right_le_deriv_boundary (hf.sub continuousOn_const)
-    (fun x hx ↦ (hf' x hx).sub_const (f a)) (by simp) hB hb
+    (fun x hx ↦ (hf' x hx).sub_const (f a)) (by simp [gronwallBound_x0]) hB hb
 
 /-- If `f` is continuous on `[a, t]`, has right derivative `f' u` at every `u ∈ [a, t)`, and
 `‖f' u‖ ≤ M e^{α(u - a)}` there with `α > 0` and `M ≥ 0`, then
@@ -73,7 +79,8 @@ theorem norm_le_mul_exp_of_hasDerivWithinAt {f f' : ℝ → E} {a α M t : ℝ} 
     (hf' : ∀ u ∈ Ico a t, HasDerivWithinAt f (f' u) (Ici u) u)
     (hb : ∀ u ∈ Ico a t, ‖f' u‖ ≤ M * Real.exp (α * (u - a))) :
     ‖f t‖ ≤ (‖f a‖ + M / α) * Real.exp (α * (t - a)) := by
-  have h := norm_sub_le_mul_exp_sub_one_of_norm_deriv_right_le hα.ne' hf hf' hb t ⟨ht, le_rfl⟩
+  have h := norm_sub_le_gronwallBound_of_norm_deriv_right_le hf hf' hb t ⟨ht, le_rfl⟩
+  simp only [gronwallBound_of_K_ne_0 hα.ne', zero_mul, zero_add] at h
   have he : 1 ≤ Real.exp (α * (t - a)) := Real.one_le_exp (by nlinarith)
   have hMα : 0 ≤ M / α := div_nonneg hM hα.le
   calc ‖f t‖ ≤ ‖f a‖ + ‖f t - f a‖ := norm_le_norm_add_norm_sub' (f t) (f a)

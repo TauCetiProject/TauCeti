@@ -42,7 +42,8 @@ hypothesis holds with that `M`; it also assumes `q` to be `C^∞`.
 
 * `TauCeti.integral_cexp_neg_mul_smul_eq_sum_add`: `n` integrations by parts in a Laplace
   integral, `L[q](s) = ∑_{k<n} s^{-k-1} q^{(k)}(0) + s^{-n} L[q^{(n)}](s)`, when the Laplace
-  integrals of `q, q', …, q^{(n)}` converge at `s ≠ 0`.
+  integrals of `q, q', …, q^{(n)}` converge at `s ≠ 0` and `q^{(k)}` for `k < n` is right
+  continuous at `0` and differentiable on `(0, ∞)`.
 * `Asymptotics.hasAsymptoticExpansion_laplace_of_contDiffWithinAt`: the expansion (DLMF 2.3.2).
 * `Asymptotics.norm_integral_cexp_neg_mul_sub_sum_le`: the error bound (DLMF 2.3.3).
 
@@ -68,12 +69,17 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 
-/-- **Repeated integration by parts in a Laplace integral.** Let `q` be `C^n` on `[0, ∞)`, let
-`s ≠ 0`, and let the Laplace integrands `t ↦ e^{-st} q^{(k)}(t)` be integrable on `(0, ∞)` for
-every `k ≤ n` (derivatives within `[0, ∞)`). Then
-`∫₀^∞ e^{-st} q(t) dt = ∑_{k<n} s^{-k-1} q^{(k)}(0) + s^{-n} ∫₀^∞ e^{-st} q^{(n)}(t) dt`. -/
+/-- **Repeated integration by parts in a Laplace integral.** Let `s ≠ 0`, write `q^{(k)}` for the
+`k`th derivative of `q` within `[0, ∞)`, and for every `k < n` let `q^{(k)}` be right continuous
+at `0` and have derivative `q^{(k+1)}(t)` at every `t > 0`. Let the Laplace integrands
+`t ↦ e^{-st} q^{(k)}(t)` be integrable on `(0, ∞)` for every `k ≤ n`. Then
+`∫₀^∞ e^{-st} q(t) dt = ∑_{k<n} s^{-k-1} q^{(k)}(0) + s^{-n} ∫₀^∞ e^{-st} q^{(n)}(t) dt`.
+The `n`th derivative may have an integrable singularity at `0`; the hypotheses hold when `q` is
+`C^n` on `[0, ∞)`. -/
 theorem integral_cexp_neg_mul_smul_eq_sum_add {q : ℝ → E} {s : ℂ} {n : ℕ} (hs : s ≠ 0)
-    (hq : ContDiffOn ℝ n q (Ici 0))
+    (hcont : ∀ k < n, ContinuousWithinAt (iteratedDerivWithin k q (Ici 0)) (Ici 0) 0)
+    (hderiv : ∀ k < n, ∀ t ∈ Ioi (0 : ℝ),
+      HasDerivAt (iteratedDerivWithin k q (Ici 0)) (iteratedDerivWithin (k + 1) q (Ici 0) t) t)
     (hint : ∀ k ≤ n, Integrable (fun t : ℝ => cexp (-s * t) • iteratedDerivWithin k q (Ici 0) t)
       (volume.restrict (Ioi 0))) :
     ∫ t in Ioi (0 : ℝ), cexp (-s * t) • q t =
@@ -82,12 +88,10 @@ theorem integral_cexp_neg_mul_smul_eq_sum_add {q : ℝ → E} {s : ℂ} {n : ℕ
   induction n with
   | zero => simp
   | succ n ih =>
-    have hn : (n : WithTop ℕ∞) < (n + 1 : ℕ) := mod_cast n.lt_succ_self
-    rw [ih (hq.of_le hn.le) fun k hk => hint k (by omega)]
+    rw [ih (fun k hk => hcont k (by omega)) (fun k hk => hderiv k (by omega))
+      fun k hk => hint k (by omega)]
     -- one integration by parts: `L[q^{(n+1)}](s) = s L[q^{(n)}](s) - q^{(n)}(0)`
-    have hL := hasLaplace_deriv
-      ((hq.continuousOn_iteratedDerivWithin hn.le (uniqueDiffOn_Ici 0)) 0 self_mem_Ici)
-      (fun t (ht : 0 < t) => hq.hasDerivAt_iteratedDerivWithin hn (Ici_mem_nhds ht))
+    have hL := hasLaplace_deriv (hcont n n.lt_succ_self) (hderiv n n.lt_succ_self)
       (hint n (by omega)).hasLaplace (hint (n + 1) le_rfl)
     have hs' : (s ^ (n + 1))⁻¹ * s = (s ^ n)⁻¹ := by
       rw [pow_succ, mul_inv, inv_mul_cancel_right₀ hs]
@@ -119,7 +123,7 @@ theorem hasAsymptoticExpansion_laplace_of_contDiffWithinAt {q : ℝ → ℂ} {σ
       =O[𝓝[>] 0] fun t => t ^ N := by
     rcases N with _ | N
     · simpa using (hq.continuousWithinAt.tendsto.mono_left hle).isBigO_one ℝ
-    refine ((taylor_isBigO (convex_Ici 0) self_mem_Ici (n := N)
+    refine ((taylor_isBigO (convex_Ici 0) (n := N)
       (hq.of_le (mod_cast le_top))).mono hle).congr (fun t => ?_) fun t => by simp
     simp only [taylor_within_apply, d, sub_zero, Complex.real_smul]
     push_cast
@@ -176,8 +180,14 @@ theorem norm_integral_cexp_neg_mul_sub_sum_le {E : Type*} [NormedAddCommGroup E]
     (ae_restrict_of_forall_mem measurableSet_Ioi hb) hσs
   rw [mul_zero, Real.exp_zero, mul_one] at hL
   have hs₀ : s ≠ 0 := fun h => by simp [h] at hs
-  rw [integral_cexp_neg_mul_smul_eq_sum_add hs₀ hq hint, add_sub_cancel_left, norm_smul, norm_inv,
-    norm_pow]
+  have hcont (k : ℕ) (hk : k < n) :
+      ContinuousWithinAt (iteratedDerivWithin k q (Ici 0)) (Ici 0) 0 :=
+    (hq.continuousOn_iteratedDerivWithin (mod_cast hk.le) (uniqueDiffOn_Ici 0)) 0 self_mem_Ici
+  have hderiv (k : ℕ) (hk : k < n) (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :
+      HasDerivAt (iteratedDerivWithin k q (Ici 0)) (iteratedDerivWithin (k + 1) q (Ici 0) t) t :=
+    hq.hasDerivAt_iteratedDerivWithin (mod_cast hk) (Ici_mem_nhds ht)
+  rw [integral_cexp_neg_mul_smul_eq_sum_add hs₀ hcont hderiv hint, add_sub_cancel_left, norm_smul,
+    norm_inv, norm_pow]
   calc (‖s‖ ^ n)⁻¹ * ‖∫ t in Ioi (0 : ℝ), cexp (-s * t) • iteratedDerivWithin n q (Ici 0) t‖
       ≤ (‖s‖ ^ n)⁻¹ * (M / (s.re - σ)) := by gcongr
     _ = M / (‖s‖ ^ n * (s.re - σ)) := by
