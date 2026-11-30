@@ -10,7 +10,7 @@ public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.CoordChange
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!

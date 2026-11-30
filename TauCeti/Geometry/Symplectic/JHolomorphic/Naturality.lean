@@ -144,8 +144,9 @@ theorem cauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero
   rw [cauchyRiemannLinearization_comp j J K u ξ Φ x hu hξ hΦ hJ hK hJK, hhol, comp_zero,
     add_zero]
 
-/-- At a vanishing defect, the normalized linearization intertwines the target-coordinate
-differential. -/
+/-- Let `dΦ` intertwine `J` and `K` near `u x`. At a vanishing defect, the normalized
+linearization of the transformed map `Φ ∘ u` in the transformed direction `y ↦ dΦ(u y)(ξ y)` is
+`dΦ(u x)` composed with the normalized linearization of `u` in the direction `ξ`. -/
 theorem normalizedCauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero
     (j : U →L[ℝ] U) (J : V → V →L[ℝ] V) (K : W → W →L[ℝ] W)
     (u ξ : U → V) (Φ : V → W) (x : U)

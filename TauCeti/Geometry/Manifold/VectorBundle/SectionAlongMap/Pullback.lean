@@ -21,7 +21,9 @@ coordinate reading `sectionCoord` in the trivialization of `B` at `f x`. Hence a
 boundaryless source, a section of `g *ᵖ B` along a `C^n` map `g`, `C^n` into the total space, read
 in any trivialization of `B` containing the image point through an inverse chart of the source, is
 `C^n` in the ordinary sense
-(`TauCeti.Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm_of_contMDiffAt_pullback`).
+(`TauCeti.Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm_of_contMDiffAt_pullback`), and
+likewise for differentiability
+(`differentiableAt_sectionCoord_comp_extChartAt_symm_of_mdifferentiableAt_pullback`).
 -/
 
 public section
@@ -71,7 +73,7 @@ variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM] [Topologi
 /-- On a boundaryless source, a section of the pullback bundle `g *ᵖ B` that is `C^n` into the
 total space at the point over `z`, with `g` also `C^n` there, has a `C^n` coordinate reading at
 `z` when parametrized by the inverse chart at `p`, in any trivialization of `B` whose base set
-contains the image point. The section is lifted to `B` with `Bundle.Pullback.contMDiffAt_lift`. -/
+contains the image point. The section is read in `B` by composing it with `Pullback.lift g`. -/
 theorem contDiffAt_sectionCoord_comp_extChartAt_symm_of_contMDiffAt_pullback {n : ℕ∞ω}
     [ContMDiffVectorBundle n F₀ B I] [IsManifold J n N] [J.Boundaryless] (g : K)
     {σ : ∀ y, ((g : N → M) *ᵖ B) y} {p : N} {q : M} {z : F}
@@ -80,9 +82,35 @@ theorem contDiffAt_sectionCoord_comp_extChartAt_symm_of_contMDiffAt_pullback {n 
     (hσ : ContMDiffAt J (J.prod 𝓘(𝕜, F₀)) n
       (fun y ↦ TotalSpace.mk' F₀ (E := (g : N → M) *ᵖ B) y (σ y)) ((extChartAt J p).symm z))
     (hq : g ((extChartAt J p).symm z) ∈ (trivializationAt F₀ B q).baseSet) :
-    ContDiffAt 𝕜 n (sectionCoord 𝕜 (F := F₀) (V := B) g σ q ∘ (extChartAt J p).symm) z :=
-  contDiffAt_sectionCoord_comp_extChartAt_symm (F := F₀) g σ hz
-    ((Bundle.Pullback.contMDiffAt_lift g hg).comp _ hσ) hq
+    ContDiffAt 𝕜 n (sectionCoord 𝕜 (F := F₀) (V := B) g σ q ∘ (extChartAt J p).symm) z := by
+  -- Composing with `Pullback.lift g` reads `σ` as a section of `B` along `g`: the composite sends
+  -- `y` to `Pullback.lift g ⟨y, σ y⟩`, which unfolds to `⟨g y, σ y⟩`.
+  have hlift : ContMDiffAt J (I.prod 𝓘(𝕜, F₀)) n
+      (fun y ↦ TotalSpace.mk' F₀ (E := B) (g y) (σ y)) ((extChartAt J p).symm z) := by
+    have h := (Bundle.Pullback.contMDiffAt_lift g hg).comp _ hσ
+    simpa only [Function.comp_def, Bundle.Pullback.lift] using h
+  exact contDiffAt_sectionCoord_comp_extChartAt_symm (F := F₀) g σ hz hlift hq
+
+/-- On a boundaryless source, a section of the pullback bundle `g *ᵖ B` that is differentiable into
+the total space at the point over `z`, with `g` also differentiable there, has a differentiable
+coordinate reading at `z` when parametrized by the inverse chart at `p`, in any trivialization of
+`B` whose base set contains the image point. The section is read in `B` by composing it with
+`Pullback.lift g`. -/
+theorem differentiableAt_sectionCoord_comp_extChartAt_symm_of_mdifferentiableAt_pullback
+    [ContMDiffVectorBundle 1 F₀ B I] [IsManifold J 1 N] [J.Boundaryless] (g : K)
+    {σ : ∀ y, ((g : N → M) *ᵖ B) y} {p : N} {q : M} {z : F}
+    (hz : z ∈ (extChartAt J p).target)
+    (hg : MDifferentiableAt J I g ((extChartAt J p).symm z))
+    (hσ : MDifferentiableAt J (J.prod 𝓘(𝕜, F₀))
+      (fun y ↦ TotalSpace.mk' F₀ (E := (g : N → M) *ᵖ B) y (σ y)) ((extChartAt J p).symm z))
+    (hq : g ((extChartAt J p).symm z) ∈ (trivializationAt F₀ B q).baseSet) :
+    DifferentiableAt 𝕜 (sectionCoord 𝕜 (F := F₀) (V := B) g σ q ∘ (extChartAt J p).symm) z := by
+  -- As in the `C^n` form, the composite with `Pullback.lift g` unfolds to `y ↦ ⟨g y, σ y⟩`.
+  have hlift : MDifferentiableAt J (I.prod 𝓘(𝕜, F₀))
+      (fun y ↦ TotalSpace.mk' F₀ (E := B) (g y) (σ y)) ((extChartAt J p).symm z) := by
+    have h := (Bundle.Pullback.mdifferentiableAt_lift g hg).comp _ hσ
+    simpa only [Function.comp_def, Bundle.Pullback.lift] using h
+  exact differentiableAt_sectionCoord_comp_extChartAt_symm (F := F₀) g σ hz hlift hq
 
 end Regularity
 
