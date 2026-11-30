@@ -17,6 +17,10 @@ short exact coefficient sequences, for any complex shape and without flatness as
 on the coefficients. This supplies the short exact sequences used to compute coefficient
 connecting maps with projective resolutions.
 
+With the trivial representation `k` as coefficients, sending `x` to the class of `1 ⊗ x` is a
+chain map from the complex, with the action forgotten, onto the tensor coinvariants `(k ⊗ P)_G`
+(`HomologicalComplex.coinvariantsTensorMkChainMap`). It is natural in the complex and onto.
+
 The tensor-coinvariant construction is due to Amelia Livingston in Mathlib.
 
 ## References
@@ -67,5 +71,52 @@ theorem shortExact_map_coinvariantsTensorFunctor
   apply HomologicalComplex.shortExact_of_degreewise_shortExact
   intro n
   exact hS.map_coinvariantsTensor_projective (P.X n)
+
+/-! ### The class of `1 ⊗ x` -/
+
+section CoinvariantsTensorMk
+
+variable (P : HomologicalComplex (Rep.{u} k G) c)
+
+/-- **The class `[1 ⊗ x]` as a chain map.** For a complex `P` of representations, sending `x` to
+the class of `1 ⊗ x` in the tensor coinvariants `(k ⊗ P)_G` with the trivial representation is a
+chain map from `P`, with the action forgotten. It is the quotient map onto the coinvariants
+(`Rep.coinvariantsMk`) after the left unitor `x ↦ 1 ⊗ x`, applied degreewise. -/
+def coinvariantsTensorMkChainMap :
+    ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex c).obj P ⟶
+      (((Rep.coinvariantsTensor k G).obj (Rep.trivial k G k)).mapHomologicalComplex c).obj P :=
+  (NatTrans.mapHomologicalComplex (Rep.coinvariantsMk k G ≫
+    Functor.whiskerRight (MonoidalCategory.leftUnitorNatIso (Rep.{u} k G)).inv
+      (Rep.coinvariantsFunctor k G) :
+      forget₂ (Rep.{u} k G) (ModuleCat.{u} k) ⟶
+        (Rep.coinvariantsTensor k G).obj (Rep.trivial k G k)) c).app P
+
+/-- The chain map `coinvariantsTensorMkChainMap` sends `x` to the class of `1 ⊗ x`. -/
+-- Not a simp lemma: `simp` first rewrites the type of the coercion on the left-hand side, through
+-- `Functor.mapHomologicalComplex_obj_X`, so the `simpNF` linter rejects it.
+theorem coinvariantsTensorMkChainMap_f_hom_apply (n : ι) (x : P.X n) :
+    (P.coinvariantsTensorMkChainMap.f n).hom x =
+      Rep.coinvariantsTensorMk (Rep.trivial k G k) (P.X n) (1 : k) x :=
+  (rfl)
+
+variable {P} in
+/-- The class `[1 ⊗ x]` is natural in the complex of representations. -/
+@[reassoc]
+theorem coinvariantsTensorMkChainMap_naturality {Q : HomologicalComplex (Rep.{u} k G) c}
+    (f : P ⟶ Q) :
+    P.coinvariantsTensorMkChainMap ≫
+        (((Rep.coinvariantsTensor k G).obj (Rep.trivial k G k)).mapHomologicalComplex c).map f =
+      ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex c).map f ≫
+        Q.coinvariantsTensorMkChainMap :=
+  (NatTrans.mapHomologicalComplex_naturality _ f).symm
+
+/-- The class `[1 ⊗ x]` is onto the tensor coinvariants with the trivial representation. -/
+instance epi_coinvariantsTensorMkChainMap : Epi P.coinvariantsTensorMkChainMap :=
+  epi_of_epi_f _ fun n ↦ by
+    simp only [coinvariantsTensorMkChainMap, NatTrans.mapHomologicalComplex_app_f,
+      NatTrans.comp_app, Functor.whiskerRight_app]
+    infer_instance
+
+end CoinvariantsTensorMk
 
 end HomologicalComplex

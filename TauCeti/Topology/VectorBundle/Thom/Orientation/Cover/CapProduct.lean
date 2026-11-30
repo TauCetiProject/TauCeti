@@ -28,9 +28,12 @@ the coefficient of `o(E)` taking the value `1` at the orientation `τ(0)`
 
 (`TauCeti.VectorBundleOrientationCover.singularChainComplexMap_comp_thomPairTwistedChainMap`), with
 the sign `(-1)^(r s)` in degree `r + s` built into `TopPair.pushforwardCapChainMap`. Every simplex
-of `E` lifts to `E'`, so this describes the descended Thom map by a formula in terms of `φ`
-alone. This formula is the descended side of a comparison with the cap product with a Thom class
-with coefficients in the orientation system; that comparison is not made here.
+of `E` lifts to `E'`: the push-forward `q_*` is onto on relative chains
+(`TauCeti.VectorBundleOrientationCover.epi_singularChainComplexMap_coverThomPairMap`, an instance
+of `TopPair.epi_singularChainComplexMap_of_isQuotientCoveringMap`), so this describes the descended
+Thom map by a formula in terms of `φ` alone. This formula is the descended side of a comparison
+with the cap product with a Thom class with coefficients in the orientation system; that comparison
+is not made here.
 
 The chain map `coverSignChainMap`, in
 `TauCeti.Topology.VectorBundle.Orientation.Cover.SignRepresentation`, is on the sign coinvariants
@@ -44,6 +47,8 @@ follows `thomPairTwistedChainMap` step by step on generators down to that identi
 * `TauCeti.VectorBundleOrientationCover.singularChainComplexMap_comp_thomPairTwistedChainMap`: on
   chains lifted from the orientation cover, the descended chain-level Thom map is capping with `φ`
   upstairs followed by `coverSignChainMap`.
+* `TauCeti.VectorBundleOrientationCover.epi_singularChainComplexMap_coverThomPairMap`: every
+  relative chain of `(E, E₀)` is pushed forward from `(E', E'₀)`.
 
 ## References
 
@@ -359,5 +364,19 @@ theorem singularChainComplexMap_comp_thomPairTwistedChainMap
     Rep.coinvariantsTensor_obj_map_coinvariantsTensorMk]
   rw [extendXIso_hom_singularChainsRepCap_f_singularChainsRepπ (F := F) (E := E) k s hφ σ]
   exact coinvariantsTensorSingularChainsRepIsoTwisted_trivial_sign_mk hι k s _
+
+include hι in
+variable (F E) in
+/-- **Every relative chain of the Thom pair lifts to the orientation cover**: the push-forward
+`q_* : C(E', E'₀; k) ⟶ C(E, E₀; k)` along the map of Thom pairs of the orientation double cover is
+an epimorphism. The relative chains of `(E, E₀)` are the coinvariants of those of `(E', E'₀)` under
+the deck involution (`TopPair.coinvariantsTensorSingularChainsRepIsoTwisted`), and the push-forward
+is the quotient map onto them. So `singularChainComplexMap_comp_thomPairTwistedChainMap` determines
+`thomPairTwistedChainMap`. -/
+theorem epi_singularChainComplexMap_coverThomPairMap :
+    Epi (TopPair.singularChainComplexMap (coverThomPairMap F E ι) (ModuleCat.of k k)) :=
+  TopPair.epi_singularChainComplexMap_of_isQuotientCoveringMap k
+    (isQuotientCoveringMap_coverThomPairMap_fst F E ι hι).ulift
+    (isQuotientCoveringMap_coverThomPairMap_snd F E ι hι).ulift (fun _ ↦ thomPair_map_smul _)
 
 end TauCeti.VectorBundleOrientationCover
