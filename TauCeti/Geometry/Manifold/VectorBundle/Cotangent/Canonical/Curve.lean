@@ -29,7 +29,8 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
 
 local instance : Subsingleton (Fin (finrank ℂ ℂ)) := by rw [finrank_self]; infer_instance
 
-private def curveIndex : Fin (finrank ℂ ℂ) := ⟨0, by rw [finrank_self]; decide⟩
+/-- The unique index of a tuple of length `finrank ℂ ℂ = 1`. -/
+def curveIndex : Fin (finrank ℂ ℂ) := ⟨0, by rw [finrank_self]; decide⟩
 
 /-- A top-degree complex covector on a curve is a continuous complex-linear functional on its
 tangent space. -/
@@ -42,20 +43,19 @@ def complexCurveDualEquiv (x : M) :
   exact (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℂ) (E := TangentSpace 𝓘(ℂ) x)
     (F := ℂ) curveIndex).symm.toContinuousLinearEquiv
 
+/-- The inverse fibre equivalence is `ContinuousAlternatingMap.ofSubsingleton` at
+`curveIndex`. -/
+theorem complexCurveDualEquiv_symm_apply (x : M) (η : StrongDual ℂ (TangentSpace 𝓘(ℂ) x)) :
+    (complexCurveDualEquiv x).symm η =
+      ContinuousAlternatingMap.ofSubsingleton ℂ (TangentSpace 𝓘(ℂ) x) ℂ curveIndex η := by
+  simp [complexCurveDualEquiv, ContinuousAlternatingMap.ofSubsingletonLIE_apply]
+
 /-- The functional of a canonical covector evaluates it on the constant one-entry tuple. -/
 @[simp]
 theorem complexCurveDualEquiv_apply (x : M) (ω : CanonicalBundle 𝓘(ℂ) M x)
     (v : TangentSpace 𝓘(ℂ) x) : complexCurveDualEquiv x ω v = ω (fun _ ↦ v) := by
-  -- Evaluation uses the underlying degree-one alternating-map equivalence. The isometry and
-  -- continuous linear equivalence wrappers have definitionally the same inverse function.
-  change (ContinuousAlternatingMap.ofSubsingleton ℂ (TangentSpace 𝓘(ℂ) x) ℂ curveIndex).symm
-    ω v = _
-  rw [ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply]
-
-private theorem complexCurveDualEquiv_symm_apply (x : M) (η : StrongDual ℂ (TangentSpace 𝓘(ℂ) x)) :
-    (complexCurveDualEquiv x).symm η =
-      ContinuousAlternatingMap.ofSubsingleton ℂ (TangentSpace 𝓘(ℂ) x) ℂ curveIndex η :=
-  rfl
+  conv_rhs => rw [← (complexCurveDualEquiv x).symm_apply_apply ω]
+  rw [complexCurveDualEquiv_symm_apply, ContinuousAlternatingMap.ofSubsingleton_apply_apply]
 
 /-- The alternating covector of a functional evaluates it on the unique tuple entry. -/
 theorem complexCurveDualEquiv_symm_apply_apply_at (x : M)
@@ -70,7 +70,7 @@ theorem complexCurveDualEquiv_symm_apply_apply_at (x : M)
 theorem complexCurveDualEquiv_symm_apply_apply (x : M)
     (η : StrongDual ℂ (TangentSpace 𝓘(ℂ) x))
     (v : Fin (finrank ℂ ℂ) → TangentSpace 𝓘(ℂ) x) :
-    ((complexCurveDualEquiv x).symm η) v = η (v ⟨0, by rw [finrank_self]; decide⟩) :=
+    ((complexCurveDualEquiv x).symm η) v = η (v curveIndex) :=
   complexCurveDualEquiv_symm_apply_apply_at x η v _
 
 variable [IsManifold 𝓘(ℂ) 1 M]
@@ -92,8 +92,8 @@ private theorem continuous_complexCurveDualEquiv_symm :
   intro q
   simp only [id_eq, complexCurveDualEquiv_symm_apply,
     FiberBundle.trivializationAt_continuousAlternatingMap_apply,
-    hom_trivializationAt_apply, ContinuousAlternatingMap.inCoordinates_ofSubsingleton]
-  rfl
+    hom_trivializationAt_apply, ContinuousAlternatingMap.inCoordinates_ofSubsingleton,
+    L, Function.comp_apply, ContinuousAlternatingMap.ofSubsingletonLIE_apply]
 
 /-- The canonical line and the strong dual of the complex tangent line have homeomorphic total
 spaces. The homeomorphism acts by `complexCurveDualEquiv` over the identity of the curve. -/

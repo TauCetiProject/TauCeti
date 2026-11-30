@@ -33,7 +33,7 @@ variable {M : Type} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(�
 
 variable [SigmaCompactSpace M] in
 /-- The first Chern class of the canonical line is the negative of the complex tangent class. -/
-theorem lineFirstChernClass_eq_neg_tangent :
+theorem lineFirstChernClass_eq_neg_lineFirstChernClass_tangentSpace :
     lineFirstChernClass (ℂ [⋀^Fin (finrank ℂ ℂ)]→L[ℂ] ℂ) (CanonicalBundle 𝓘(ℂ) M)
       (finBasis ℂ ℂ).finrank_continuousAlternatingMap_eq_one =
       -lineFirstChernClass ℂ (TangentSpace 𝓘(ℂ) : M → Type) (finrank_self ℂ) := by
@@ -73,7 +73,7 @@ theorem evalFundamentalClass_lineFirstChernClass_eq_neg_eulerChar :
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
         (lineFirstChernClass (ℂ [⋀^Fin (finrank ℂ ℂ)]→L[ℂ] ℂ) (CanonicalBundle 𝓘(ℂ) M)
           (finBasis ℂ ℂ).finrank_continuousAlternatingMap_eq_one)).down = -eulerChar M := by
-  rw [lineFirstChernClass_eq_neg_tangent, lineFirstChernClass_def, map_neg]
+  rw [lineFirstChernClass_eq_neg_lineFirstChernClass_tangentSpace, lineFirstChernClass_def, map_neg]
   exact congrArg Neg.neg (evalFundamentalClass_complexEulerClass_tangentSpace_eq_eulerChar (M := M))
 
 end TauCeti.CanonicalBundle
