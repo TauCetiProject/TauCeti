@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.InducedOrientation
 public import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.SchottkyDouble.Basic
 public import TauCeti.Geometry.Manifold.Complex.Orientation
-import TauCeti.Analysis.Complex.Determinant
+import Mathlib.LinearAlgebra.Complex.Determinant
 
 /-!
 # Orientations of the two Schottky sheets
@@ -42,8 +42,7 @@ theorem isOrientationReversingAt_swap (z : SchottkyDouble M) :
   rw [orientationAt_complexManifoldOrientation_eq_complexOrientation,
     orientationAt_complexManifoldOrientation_eq_complexOrientation]
   refine (Orientation.map_eq_neg_iff_det_neg _ _ (oD).card_eq).2 ?_
-  change (Complex.conjCLE : ℂ →L[ℝ] ℂ).det < 0
-  rw [Complex.det_conjCLE]
+  rw [Complex.conjCLE_toLinearEquiv, Complex.det_conjAe]
   norm_num
 
 section NativeSheets
