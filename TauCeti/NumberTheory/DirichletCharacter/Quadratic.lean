@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.DirichletCharacter.Bounds
-public import TauCeti.NumberTheory.LegendreSymbol.Basic
+public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
 public import TauCeti.NumberTheory.MulChar.Basic
 
@@ -147,11 +147,10 @@ theorem isPrimitive_quadraticChar (hp2 : p ≠ 2) : IsPrimitive (quadraticChar (
 /-- For an odd prime `p`, the Legendre character modulo `p` is even exactly when `p` is `1`
 modulo `4`. -/
 theorem even_quadraticChar_iff (hp2 : p ≠ 2) : Even (quadraticChar (ZMod p)) ↔ p % 4 = 1 := by
-  have hcast : ((-1 : ℤ) : ZMod p) = -1 := by simp only [Int.cast_neg, Int.cast_one]
   have hp : p.Prime := Fact.out
   have hmod : p % 4 = 1 ∨ p % 4 = 3 :=
     Nat.odd_mod_four_iff.mp (hp.eq_two_or_odd.resolve_left hp2)
-  rw [Even, ← hcast, legendreSym.quadraticChar_apply_intCast, legendreSym.at_neg_one hp2]
+  rw [Even, quadraticChar_neg_one (by rwa [ZMod.ringChar_zmod_n]), ZMod.card]
   rcases hmod with h | h
   · simp only [ZMod.χ₄_nat_one_mod_four h, h]
   · rw [ZMod.χ₄_nat_three_mod_four h, h]
