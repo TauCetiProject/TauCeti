@@ -102,12 +102,49 @@ theorem lieSmoothOrbitMap_apply (v : lieSmoothVectors I π) (g : G) :
   congrFun (coe_lieSmoothOrbitMap v) g
 
 omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless] in
+/-- The bundled orbit map of the zero vector is zero. -/
+@[simp]
+theorem lieSmoothOrbitMap_zero : lieSmoothOrbitMap (0 : lieSmoothVectors I π) = 0 := by
+  ext g
+  simp only [lieSmoothOrbitMap_apply, ZeroMemClass.coe_zero, map_zero, ContMDiffMap.coe_zero,
+    Pi.zero_apply]
+
+omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless] in
+/-- The bundled orbit map respects addition of smooth vectors. -/
+@[simp]
+theorem lieSmoothOrbitMap_add (v w : lieSmoothVectors I π) :
+    lieSmoothOrbitMap (v + w) = lieSmoothOrbitMap v + lieSmoothOrbitMap w := by
+  ext g
+  simp only [lieSmoothOrbitMap_apply, Submodule.coe_add, map_add, ContMDiffMap.coe_add,
+    Pi.add_apply]
+
+omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless] in
+/-- The bundled orbit map respects negation of smooth vectors. -/
+@[simp]
+theorem lieSmoothOrbitMap_neg (v : lieSmoothVectors I π) :
+    lieSmoothOrbitMap (-v) = -lieSmoothOrbitMap v := by
+  ext g
+  simp only [lieSmoothOrbitMap_apply, Submodule.coe_neg, map_neg, ContMDiffMap.coe_neg,
+    Pi.neg_apply]
+
+omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless] in
 /-- The bundled orbit map respects subtraction of smooth vectors. -/
+@[simp]
 theorem lieSmoothOrbitMap_sub (v w : lieSmoothVectors I π) :
     lieSmoothOrbitMap (v - w) = lieSmoothOrbitMap v - lieSmoothOrbitMap w := by
   ext g
   simp only [coe_lieSmoothOrbitMap, Submodule.coe_sub, map_sub, ContMDiffMap.coe_sub,
     Pi.sub_apply]
+
+omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G] [I.Boundaryless] in
+/-- The bundled orbit map respects real scalar multiplication of smooth vectors. -/
+@[simp]
+theorem lieSmoothOrbitMap_smul [NormedSpace ℝ 𝕜] [IsScalarTower ℝ 𝕜 V] (r : ℝ)
+    (v : lieSmoothVectors I π) :
+    lieSmoothOrbitMap (r • v) = r • lieSmoothOrbitMap v := by
+  ext g
+  simp only [lieSmoothOrbitMap_apply, Submodule.coe_smul_of_tower,
+    ContinuousLinearMap.map_smul_of_tower, ContMDiffMap.coe_smul, Pi.smul_apply]
 
 omit [FiniteDimensional ℝ E] [T2Space G] [I.Boundaryless] in
 /-- The coordinate derivative of the orbit of a difference is the difference of the

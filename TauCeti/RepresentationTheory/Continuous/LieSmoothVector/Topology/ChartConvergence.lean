@@ -132,11 +132,52 @@ public def orbitMap (v : LieSmoothSpace I π X) : C^∞⟮I, G; 𝓘(ℝ, V), V�
   lieSmoothOrbitMap v.toSmooth
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [Fintype ι] in
+/-- The smooth orbit map coerces to the original orbit function. -/
+public theorem coe_orbitMap (v : LieSmoothSpace I π X) :
+    (orbitMap I π X v : G → V) = fun g ↦ π g (v.toSmooth : V) :=
+  coe_lieSmoothOrbitMap v.toSmooth
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [Fintype ι] in
 /-- Evaluation of the smooth orbit map is the original action. -/
 @[simp]
 public theorem orbitMap_apply (v : LieSmoothSpace I π X) (g : G) :
-    orbitMap I π X v g = π g (v.toSmooth : V) := by
-  rw [orbitMap, lieSmoothOrbitMap_apply]
+    orbitMap I π X v g = π g (v.toSmooth : V) :=
+  congrFun (coe_orbitMap v) g
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [Fintype ι] in
+/-- The smooth orbit map of the zero vector is zero. -/
+@[simp]
+public theorem orbitMap_zero : orbitMap I π X 0 = 0 :=
+  by simp only [orbitMap, toSmooth_zero, lieSmoothOrbitMap_zero]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [Fintype ι] in
+/-- The smooth orbit map respects addition. -/
+@[simp]
+public theorem orbitMap_add (v w : LieSmoothSpace I π X) :
+    orbitMap I π X (v + w) = orbitMap I π X v + orbitMap I π X w :=
+  by simp only [orbitMap, toSmooth_add, lieSmoothOrbitMap_add]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [Fintype ι] in
+/-- The smooth orbit map respects negation. -/
+@[simp]
+public theorem orbitMap_neg (v : LieSmoothSpace I π X) :
+    orbitMap I π X (-v) = -orbitMap I π X v :=
+  by simp only [orbitMap, toSmooth_neg, lieSmoothOrbitMap_neg]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [Fintype ι] in
+/-- The smooth orbit map respects subtraction. -/
+@[simp]
+public theorem orbitMap_sub (v w : LieSmoothSpace I π X) :
+    orbitMap I π X (v - w) = orbitMap I π X v - orbitMap I π X w :=
+  by simp only [orbitMap, toSmooth_sub, lieSmoothOrbitMap_sub]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [Fintype ι] in
+/-- The smooth orbit map respects real scalar multiplication. -/
+@[simp]
+public theorem orbitMap_smul [NormedSpace ℝ 𝕜] [IsScalarTower ℝ 𝕜 V] (r : ℝ)
+    (v : LieSmoothSpace I π X) :
+    orbitMap I π X (r • v) = r • orbitMap I π X v :=
+  by simp only [orbitMap, toSmooth_real_smul, lieSmoothOrbitMap_smul]
 
 /-- Convergence in the word-seminorm topology is exactly weak Whitney convergence of the
 bundled orbit maps. -/
@@ -162,7 +203,7 @@ public theorem tendsto_nhds_iff_tendsto_orbitMap
       (fun a z ↦ ContMDiffMap.chartIteratedFDeriv (orbitMap I π X (u a)) x m hm z)
       (fun z ↦ ContMDiffMap.chartIteratedFDeriv (orbitMap I π X v) x m hm z) l K
     simpa only [Function.comp_def, ContMDiffMap.chartIteratedFDeriv_self_target_apply,
-      orbitMap, coe_lieSmoothOrbitMap] using hh
+      coe_orbitMap] using hh
   · intro h x m K hK hKT
     let S : Set (extChartAt I x).target := Subtype.val ⁻¹' K
     have hKr : K ⊆ Set.range (Subtype.val : (extChartAt I x).target → E) :=
@@ -173,7 +214,7 @@ public theorem tendsto_nhds_iff_tendsto_orbitMap
       (h x m (by simp)) S hS
     refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
     filter_upwards [Metric.tendstoUniformlyOn_iff.1 ht ε hε] with a ha y hy
-    simpa only [ContMDiffMap.chartIteratedFDeriv_self_target_apply, orbitMap, coe_lieSmoothOrbitMap]
+    simpa only [ContMDiffMap.chartIteratedFDeriv_self_target_apply, coe_orbitMap]
       using ha (⟨y, hKT hy⟩ : (extChartAt I x).target) hy
 
 /-- The orbit map is an embedding in the scoped weak Whitney topology. -/
