@@ -288,16 +288,6 @@ section Boundaryless
 
 variable [I.Boundaryless] [I'.Boundaryless]
 
-omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ E] [FiniteDimensional ℝ P] [IsManifold I ∞ M]
-  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)] [I.Boundaryless] in
-/-- Near the chart image of `f x`, the structure `J` read in the chart at `f x` squares to `-1`. -/
-private theorem eventually_inChart_inChart (x : M) :
-    ∀ᶠ y in 𝓝 (writtenInExtChartAt I I' x f (extChartAt I x x)),
-      ∀ v, J.inChart (f x) y (J.inChart (f x) y v) = -v := by
-  rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]
-  filter_upwards [extChartAt_target_mem_nhds (I := I') (f x)] with y hy v
-  exact J.inChart_inChart (f x) hy v
-
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ P] in
 /-- At a pseudoholomorphic point, the chart linearization is complex antilinear: it anticommutes
 `j_x` on the source with `J_{f x}` on the ambient tangent space, `L (j v) = -J (L v)`. -/
@@ -307,7 +297,8 @@ theorem isComplexAntilinear_normalChartLinearization {x : M}
       (f.normalChartLinearization hn j J ν x).toLinearMap := by
   have h := isComplexAntilinear_cauchyRiemannLinearization (f.normalChartLift hn ν x)
     (fun v ↦ by rw [j.inChart_extChartAt_self]; exact j.apply_apply x v)
-    (eventually_inChart_inChart x) hfx.cauchyRiemannOperator_writtenInExtChartAt_eq_zero
+    (J.eventually_inChart_inChart_writtenInExtChartAt f x)
+    hfx.cauchyRiemannOperator_writtenInExtChartAt_eq_zero
   rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)] at h
   -- Read `j x` and `J (f x)` as the structures in the charts at their own centres.
   rw [← j.inChart_extChartAt_self, ← J.inChart_extChartAt_self]
