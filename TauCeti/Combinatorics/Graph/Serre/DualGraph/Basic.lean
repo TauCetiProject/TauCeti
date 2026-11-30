@@ -40,8 +40,11 @@ at a band, and they lie over distinct darts of `Δ`: the band is the product of 
 interval. For instance, a place strictly inside an edge of `Γ` lying in no triangle lies in a
 band.
 
-That the dual graph is a tree when the flag complex of `Γ` has trivial first cohomology is proved
-in `TauCeti/Combinatorics/Graph/Serre/DualGraph/Tree.lean`.
+When `Δ` is acyclic, the images of adjacent vertices of `Γ` are joined in `Δ` (for instance, when
+`Δ` is a tree) and the flag complex of `Γ` has trivial first cohomology with coefficients in some
+nontrivial abelian group, such as `ℤ/2` or `ℤ`, the dual graph is acyclic; it is a tree when
+moreover `Γ` is connected. This is proved in
+`TauCeti/Combinatorics/Graph/Serre/DualGraph/Tree.lean`.
 
 ## Main definitions
 
