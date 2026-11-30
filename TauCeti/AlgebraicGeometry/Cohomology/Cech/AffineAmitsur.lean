@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.RingTheory.Flat.Amitsur.Indexed
 
 import Mathlib.Algebra.Category.ModuleCat.Abelian
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import Mathlib.AlgebraicGeometry.Group.Affine
 import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Functor
 
@@ -126,11 +126,14 @@ theorem singletonSmallEtaleGaCech_exactAt_succ_of_isAffine
     (V : (Spec R).Etale) [IsAffine V.left] [Surjective V.hom] (n : ℕ) :
     ((cechComplexFunctor (fun _ : PUnit.{u + 1} ↦ V)).obj
       ((Scheme.restrictSmallEtale (Spec R)).obj (Scheme.Ga (Spec R))).obj).ExactAt (n + 1) := by
-  obtain ⟨D, e, hW⟩ := TauCeti.AlgebraicGeometry.exists_spec_iso_of_isAffine (X := V.left) V.hom
+  obtain ⟨⟨D⟩, ⟨e⟩⟩ := (essImage_algSpec (G := Over.mk V.hom)).2 ‹_›
+  let e₀ : Spec (.of D) ≅ V.left := (Over.forget _).mapIso e
+  have hW : Spec.map (CommRingCat.ofHom (algebraMap R D)) = e₀.hom ≫ V.hom :=
+    (Over.w e.hom).symm
   have : Etale (Spec.map (CommRingCat.ofHom (algebraMap R D))) := hW ▸ inferInstance
   have : Surjective (Spec.map (CommRingCat.ofHom (algebraMap R D))) := hW ▸ inferInstance
   let W := Scheme.Etale.mk (Spec.map (CommRingCat.ofHom (algebraMap R D)))
-  let e' : W ≅ V := MorphismProperty.Over.isoMk e hW.symm
+  let e' : W ≅ V := MorphismProperty.Over.isoMk e₀ hW.symm
   let U₁ : PUnit.{u + 1} → (Spec R).Etale := fun _ ↦ V
   let U₂ : PUnit.{u + 1} → (Spec R).Etale := fun _ ↦ W
   let Q := ((Scheme.restrictSmallEtale (Spec R)).obj (Scheme.Ga (Spec R))).obj

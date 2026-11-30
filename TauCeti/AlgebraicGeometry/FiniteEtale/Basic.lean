@@ -186,13 +186,16 @@ theorem spec_map_hom_comp_specObjObjIso_hom {A B : CommAlgCat.FiniteEtale.{u} R}
 private theorem exists_spec_iso (X : FiniteEtaleScheme (Spec R)) :
     ∃ A : (CommAlgCat.FiniteEtale.{u} R)ᵒᵖ, Nonempty ((spec R).obj A ≅ X) := by
   have : IsAffine X.obj.left := isAffine_of_isAffineHom X.obj.hom
-  obtain ⟨D, e, hφ⟩ := AlgebraicGeometry.exists_spec_iso_of_isAffine X.obj.hom
+  obtain ⟨⟨D⟩, ⟨e⟩⟩ := (essImage_algSpec (G := X.obj)).2 ‹_›
+  let e₀ : Spec (.of D) ≅ X.obj.left := (Over.forget _).mapIso e
+  have hφ : Spec.map (CommRingCat.ofHom (algebraMap R D)) = e₀.hom ≫ X.obj.hom :=
+    (Over.w e.hom).symm
   have hfinite : IsFinite (Spec.map (CommRingCat.ofHom (algebraMap R D))) := hφ ▸ inferInstance
   have hetale : Etale (Spec.map (CommRingCat.ofHom (algebraMap R D))) := hφ ▸ inferInstance
   have : Module.Finite R D := RingHom.finite_algebraMap.mp ((IsFinite.SpecMap_iff _).mp hfinite)
   have : Algebra.Etale R D :=
     RingHom.etale_algebraMap.mp ((HasRingHomProperty.Spec_iff (P := @Etale)).mp hetale)
-  exact ⟨op (CommAlgCat.FiniteEtale.of R D), ⟨ObjectProperty.isoMk _ (Over.isoMk e hφ.symm)⟩⟩
+  exact ⟨op (CommAlgCat.FiniteEtale.of R D), ⟨ObjectProperty.isoMk _ e⟩⟩
 
 instance essSurj_spec : (spec R).EssSurj where
   mem_essImage X := exists_spec_iso R X

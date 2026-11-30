@@ -67,8 +67,6 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   over `Spec R` are the `R`-algebra homomorphisms `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk`: `algSpec A` is `Spec A` with structure
   morphism `Spec.algebraMap R A`.
-* `TauCeti.AlgebraicGeometry.exists_spec_iso_of_isAffine`: an affine scheme with a morphism to
-  `Spec R` is the spectrum of an `R`-algebra, compatibly with that morphism.
 -/
 
 public section
@@ -321,14 +319,6 @@ theorem algSpecObjIsoOverMk_hom_left : (algSpecObjIsoOverMk A).hom.left = 𝟙 _
 @[simp]
 theorem algSpecObjIsoOverMk_inv_left : (algSpecObjIsoOverMk A).inv.left = 𝟙 _ :=
   (rfl)
-
-/-- An affine scheme `X` with a morphism `f : X ⟶ Spec R` is the spectrum of an `R`-algebra,
-compatibly with `f`: the algebra is the global sections of `X`, with algebra map induced by `f`. -/
-theorem exists_spec_iso_of_isAffine {X : Scheme.{u}} [IsAffine X] (f : X ⟶ Spec R) :
-    ∃ (D : CommAlgCat.{u} R) (e : Spec (.of D) ≅ X),
-      Spec.map (CommRingCat.ofHom (algebraMap R D)) = e.hom ≫ f := by
-  let _ : Algebra R Γ(X, ⊤) := (Spec.preimage (X.isoSpec.inv ≫ f)).hom.toAlgebra
-  exact ⟨CommAlgCat.of R Γ(X, ⊤), X.isoSpec.symm, Spec.map_preimage _⟩
 
 variable (A B) in
 /-- Morphisms `algSpec B ⟶ algSpec A` of schemes over `Spec R` are the `R`-algebra homomorphisms
