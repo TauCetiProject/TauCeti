@@ -56,20 +56,26 @@ namespace HyperbolicSplitting
 variable (S₁ : HyperbolicSplitting I f Λ₁) (S₂ : HyperbolicSplitting I f Λ₂)
   (h₁ : MapsTo f.symm Λ₁ Λ₁) (h₂ : MapsTo f.symm Λ₂ Λ₂)
 
+/-- The bound `C λⁿ K` of a splitting is monotone in its constant and rate. -/
+private theorem C_mul_rate_pow_mul_le_of_le {Λ : Set M} (S : HyperbolicSplitting I f Λ)
+    {C r : ℝ} (hC : S.C ≤ C) (hr : S.rate ≤ r) (n : ℕ) {K : ℝ} (hK : 0 ≤ K) :
+    S.C * S.rate ^ n * K ≤ C * r ^ n * K :=
+  mul_le_mul_of_nonneg_right (mul_le_mul hC (pow_le_pow_left₀ S.rate_pos.le hr n)
+    (pow_nonneg S.rate_pos.le n) (S.C_pos.le.trans hC)) hK
+
 open Classical in
 /-- The splitting over `Λ₁ ∪ Λ₂` glued from hyperbolic splittings over `Λ₁` and `Λ₂`, both mapped
 into themselves by `f⁻¹`: the subspaces at `x` are those of `S₁` when `x ∈ Λ₁` and those of `S₂`
 otherwise, the constant is `max C₁ C₂` and the rate `max λ₁ λ₂`. The two splittings agree on
 `Λ₁ ∩ Λ₂` (`stable_union_of_mem_right`, `unstable_union_of_mem_right`). -/
-@[expose]
 def union (h₁ : MapsTo f.symm Λ₁ Λ₁) (h₂ : MapsTo f.symm Λ₂ Λ₂) :
     HyperbolicSplitting I f (Λ₁ ∪ Λ₂) where
   C := max S₁.C S₂.C
   rate := max S₁.rate S₂.rate
   stable x := if hx : (x : M) ∈ Λ₁ then S₁.stable ⟨x, hx⟩
-    else S₂.stable ⟨x, ((mem_union _ _ _).1 x.property).resolve_left hx⟩
+    else S₂.stable ⟨x, x.property.resolve_left hx⟩
   unstable x := if hx : (x : M) ∈ Λ₁ then S₁.unstable ⟨x, hx⟩
-    else S₂.unstable ⟨x, ((mem_union _ _ _).1 x.property).resolve_left hx⟩
+    else S₂.unstable ⟨x, x.property.resolve_left hx⟩
   mapsTo := S₁.mapsTo.union_union S₂.mapsTo
   C_pos := lt_max_of_lt_left S₁.C_pos
   rate_pos := lt_max_of_lt_left S₁.rate_pos
@@ -82,7 +88,7 @@ def union (h₁ : MapsTo f.symm Λ₁ Λ₁) (h₂ : MapsTo f.symm Λ₂ Λ₂) 
     by_cases hx : (x : M) ∈ Λ₁
     · simp only [hx, S₁.mapsTo hx, ↓reduceDIte]
       exact S₁.map_stable _
-    · have hx₂ : (x : M) ∈ Λ₂ := ((mem_union _ _ _).1 x.property).resolve_left hx
+    · have hx₂ : (x : M) ∈ Λ₂ := x.property.resolve_left hx
       simp only [hx, ↓reduceDIte]
       rw [S₂.map_stable ⟨x, hx₂⟩]
       split_ifs with hfx
@@ -92,30 +98,32 @@ def union (h₁ : MapsTo f.symm Λ₁ Λ₁) (h₂ : MapsTo f.symm Λ₂ Λ₂) 
     by_cases hx : (x : M) ∈ Λ₁
     · simp only [hx, S₁.mapsTo hx, ↓reduceDIte]
       exact S₁.map_unstable _
-    · have hx₂ : (x : M) ∈ Λ₂ := ((mem_union _ _ _).1 x.property).resolve_left hx
+    · have hx₂ : (x : M) ∈ Λ₂ := x.property.resolve_left hx
       simp only [hx, ↓reduceDIte]
       rw [S₂.map_unstable ⟨x, hx₂⟩]
       split_ifs with hfx
       · exact (S₁.unstable_eq_at S₂ h₁ h₂ hfx (S₂.mapsTo hx₂)).symm
       · rfl
   norm_stable_le x n v hv := by
-    have := S₁.C_pos; have := S₁.rate_pos; have := S₂.C_pos; have := S₂.rate_pos
-    split_ifs at hv with hx
-    · exact (S₁.norm_stable_le _ n v hv).trans (by gcongr <;> simp)
-    · exact (S₂.norm_stable_le _ n v hv).trans (by gcongr <;> simp)
+    split_ifs at hv
+    · exact (S₁.norm_stable_le _ n v hv).trans
+        (S₁.C_mul_rate_pow_mul_le_of_le (le_max_left ..) (le_max_left ..) n (norm_nonneg v))
+    · exact (S₂.norm_stable_le _ n v hv).trans
+        (S₂.C_mul_rate_pow_mul_le_of_le (le_max_right ..) (le_max_right ..) n (norm_nonneg v))
   norm_unstable_le x n v hv := by
-    have := S₁.C_pos; have := S₁.rate_pos; have := S₂.C_pos; have := S₂.rate_pos
-    split_ifs at hv with hx
-    · exact (S₁.norm_unstable_le _ n v hv).trans (by gcongr <;> simp)
-    · exact (S₂.norm_unstable_le _ n v hv).trans (by gcongr <;> simp)
+    split_ifs at hv
+    · exact (S₁.norm_unstable_le _ n v hv).trans
+        (S₁.C_mul_rate_pow_mul_le_of_le (le_max_left ..) (le_max_left ..) n (norm_nonneg v))
+    · exact (S₂.norm_unstable_le _ n v hv).trans
+        (S₂.C_mul_rate_pow_mul_le_of_le (le_max_right ..) (le_max_right ..) n (norm_nonneg v))
 
 @[simp]
-theorem C_union : (S₁.union S₂ h₁ h₂).C = max S₁.C S₂.C :=
-  rfl
+theorem C_union : (S₁.union S₂ h₁ h₂).C = max S₁.C S₂.C := by
+  unfold union; rfl
 
 @[simp]
-theorem rate_union : (S₁.union S₂ h₁ h₂).rate = max S₁.rate S₂.rate :=
-  rfl
+theorem rate_union : (S₁.union S₂ h₁ h₂).rate = max S₁.rate S₂.rate := by
+  unfold union; rfl
 
 /-- At a point of `Λ₁`, the glued stable subspace is that of `S₁`. -/
 theorem stable_union_of_mem_left {x : M} (hx : x ∈ Λ₁) :
@@ -145,22 +153,14 @@ end HyperbolicSplitting
 
 variable [IsManifold I 1 M]
 
-omit [RiemannianBundle (TangentSpace I : M → Type _)] [IsManifold I 1 M] in
-/-- A diffeomorphism maps a set with `f(Λ) = Λ` into itself under its inverse. -/
-private theorem mapsTo_symm_of_image_eq {Λ : Set M} (h : ⇑f '' Λ = Λ) : MapsTo f.symm Λ Λ := by
-  intro x hx
-  rw [← h] at hx
-  obtain ⟨y, hy, rfl⟩ := hx
-  rwa [f.symm_apply_apply]
-
-/-- **The union of two hyperbolic sets is hyperbolic**, with constant `max C₁ C₂` and rate
-`max λ₁ λ₂` (`TauCeti.HyperbolicSplitting.union`). -/
+/-- **The union of two hyperbolic sets is hyperbolic.** For explicit constants, see
+`TauCeti.HyperbolicSplitting.union` (`C_union`, `rate_union`). -/
 theorem IsHyperbolicSet.union (h₁ : IsHyperbolicSet I f Λ₁) (h₂ : IsHyperbolicSet I f Λ₂) :
     IsHyperbolicSet I f (Λ₁ ∪ Λ₂) :=
   have := h₁.isContinuousRiemannianBundle
   .mk (h₁.isCompact.union h₂.isCompact) (by rw [image_union, h₁.image_eq, h₂.image_eq])
     (h₁.nonempty_hyperbolicSplitting.some.union h₂.nonempty_hyperbolicSplitting.some
-      (mapsTo_symm_of_image_eq h₁.image_eq) (mapsTo_symm_of_image_eq h₂.image_eq))
+      h₁.mapsTo_symm h₂.mapsTo_symm)
 
 /-- **A finite union of hyperbolic sets is hyperbolic**, for a continuous Riemannian metric. -/
 theorem IsHyperbolicSet.biUnion_finset

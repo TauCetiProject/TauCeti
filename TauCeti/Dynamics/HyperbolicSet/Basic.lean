@@ -213,6 +213,10 @@ theorem IsHyperbolicSet.isCompact (h : IsHyperbolicSet I f Λ) : IsCompact Λ :=
 theorem IsHyperbolicSet.image_eq (h : IsHyperbolicSet I f Λ) : ⇑f '' Λ = Λ :=
   h.2.2.1
 
+/-- A hyperbolic set is mapped into itself by `f⁻¹`. -/
+theorem IsHyperbolicSet.mapsTo_symm (h : IsHyperbolicSet I f Λ) : MapsTo f.symm Λ Λ :=
+  (f.image_eq_preimage_symm Λ ▸ h.image_eq).ge
+
 theorem IsHyperbolicSet.nonempty_hyperbolicSplitting (h : IsHyperbolicSet I f Λ) :
     Nonempty (HyperbolicSplitting I f Λ) :=
   h.2.2.2
