@@ -90,7 +90,8 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
   `‖u‖_{L^q(Ω)} ≤ max(1, C(n, p)) ‖u‖_{W^{1,p}(Ω)}` on `W^{1,p}_0(Ω)`, with
   `TauCeti.W1p.memLp_value_of_mem_w1p0Submodule_of_mem_Icc` the inclusion into `L^q(Ω)` and
   `TauCeti.W1p0.lpEmbeddingL` the embedding `W^{1,p}_0(Ω) →L[ℝ] L^q(Ω)`, identified with the
-  function itself by `TauCeti.W1p0.coeFn_lpEmbeddingL`.
+  function itself by `TauCeti.W1p0.coeFn_lpEmbeddingL` and bounded by the same constant in
+  `TauCeti.W1p0.norm_lpEmbeddingL_le`.
 
 ## References
 
@@ -718,5 +719,17 @@ theorem W1p0.coeFn_lpEmbeddingL (hpstar : pstar ≠ ∞)
   let _ := Fact.mk ((Fact.out : (1 : ℝ≥0∞) ≤ p).trans hq.1)
   rw [W1p0.lpEmbeddingL, LinearMap.mkContinuous_apply, W1p0.toLpₗ_apply]
   exact MemLp.coeFn_toLp _
+
+/-- The image of `u` under `TauCeti.W1p0.lpEmbeddingL` is bounded in `L^q(Ω)` by
+`max(1, C(n, p))` times the graph norm of `u`, with `C(n, p) = TauCeti.sobolevConst n p`. -/
+theorem W1p0.norm_lpEmbeddingL_le (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) {q : ℝ≥0∞} (hq : q ∈ Icc p pstar)
+    (u : W1p0 (volume : Measure E) Omega p) :
+    ‖W1p0.lpEmbeddingL hpstar hexp hq u‖ ≤
+      max 1 (sobolevConst (finrank ℝ E) p.toReal) * ‖u‖ := by
+  let _ := Fact.mk ((Fact.out : (1 : ℝ≥0∞) ≤ p).trans hq.1)
+  rw [W1p0.lpEmbeddingL]
+  exact ContinuousLinearMap.le_of_opNorm_le _
+    (LinearMap.mkContinuous_norm_le _ (by positivity) _) u
 
 end TauCeti
