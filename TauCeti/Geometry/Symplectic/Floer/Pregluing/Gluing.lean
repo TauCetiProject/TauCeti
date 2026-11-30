@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
 import TauCeti.Topology.Instances.Real.Periodic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
@@ -140,12 +141,6 @@ private theorem exists_forall_norm_hamiltonianVectorField_le (ω : SymplecticFor
       (continuous_id.prodMk (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)))
   exact ⟨Bx, (norm_nonneg _).trans (hBx 0), hBx⟩
 
-/-- The rate `c e^{-κ R}` tends to zero as `R → ∞`. -/
-private theorem tendsto_mul_exp_neg_mul_atTop {κ : ℝ} (hκ : 0 < κ) (c : ℝ) :
-    Tendsto (fun R ↦ c * Real.exp (-(κ * R))) atTop (𝓝 0) := by
-  simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-    (tendsto_id.const_mul_atTop hκ)).const_mul c
-
 /-- The hypotheses on the coefficients and on the reference map shared by the Newton iteration
 `TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floer_add` and by the persistence of right
 inverses `TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerSection_of_mul_norm_le`, for the
@@ -213,7 +208,7 @@ private theorem eventually_exists_rightInverse_preglue_of_exp (ω : SymplecticFo
           (preglue x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧
         ‖Q‖ ≤ 8 * (‖Qu‖ + ‖Qv‖) := by
   -- Uniform `C¹` convergence at the ends follows from the exponential rate.
-  have hexp := tendsto_mul_exp_neg_mul_atTop hκ C
+  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
   have hexp' : Tendsto (fun s ↦ C * Real.exp (κ * s)) atBot (𝓝 0) := by
     simpa using (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot hκ)).const_mul C
   exact ω.eventually_exists_rightInverse_floerSobolevOperator_preglue hJ hH hJp hHp hx hxp hu hv
@@ -287,7 +282,7 @@ theorem exists_eventually_exists_norm_le_ae_floer_preglue_add (ω : SymplecticFo
   set Q₀ := 8 * (‖Qu‖ + ‖Qv‖)
   set Λ := ‖continuousValue (V := V) p‖ * (2 * K + M * B' + N)
   -- For large `R` the defect is small against these constants, and the Newton iteration applies.
-  have hexp := tendsto_mul_exp_neg_mul_atTop hκ (2 * Q₀ ^ 2 * Λ * max Cd 0)
+  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop (2 * Q₀ ^ 2 * Λ * max Cd 0) hκ
   refine ⟨2 * Q₀ * max Cd 0, ?_⟩
   filter_upwards [hCd, hQ, hexp.eventually_lt_const one_pos] with R hR ⟨Q, hQR, hQn⟩ hRs
   have hc : (eLpNorm (ω.floerOperator (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2)
@@ -472,7 +467,7 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerSection
   set Λ := ‖continuousValue (V := V) p‖ * (2 * K + M * B' + N)
   set r := 1 / (16 * S * Λ + 1) with hr
   have hr0 : 0 < r := by positivity
-  have hexp := tendsto_mul_exp_neg_mul_atTop hκ C'
+  have hexp := Real.tendsto_const_mul_exp_neg_mul_atTop C' hκ
   refine ⟨C', r, hr0, ?_⟩
   filter_upwards [hC', hQ, hexp.eventually (gt_mem_nhds hr0)] with R ⟨ξ, hξn, hξ⟩ ⟨Q, hQR, hQn⟩ hRr
   refine ⟨fun y hy ↦ ?_, ξ, hξn, hξn.trans hRr.le, hξ⟩
