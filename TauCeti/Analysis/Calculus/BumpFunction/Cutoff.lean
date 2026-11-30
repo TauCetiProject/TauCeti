@@ -853,22 +853,45 @@ theorem exists_forall_contDiff_cutoff_ball [InnerProductSpace ℝ E] [ProperSpac
   rw [show (r + R) / 2 - r = (R - r) / 2 by ring]
   field_simp
 
+/-- **Radial cutoffs with small gradient.** For `0 ≤ r` and `0 < ε` there is `R₂ > r`, depending
+only on `r` and `ε`, such that for every centre `x₀` some smooth `ψ` with values in `[0, 1]`
+equals one on `closedBall x₀ r`, has topological support in `closedBall x₀ R₂`, and has derivative
+at most `ε`. It is a cutoff from `exists_forall_contDiff_cutoff_closedBall` with a gap large enough
+to make its gradient small. -/
+theorem exists_contDiff_cutoff_closedBall_norm_fderiv_le [InnerProductSpace ℝ E] [CompleteSpace E]
+    {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 < ε) :
+    ∃ R₂ > r, ∀ x₀ : E, ∃ ψ : E → ℝ, ContDiff ℝ ∞ ψ ∧ range ψ ⊆ Icc 0 1 ∧
+      EqOn ψ 1 (Metric.closedBall x₀ r) ∧ tsupport ψ ⊆ Metric.closedBall x₀ R₂ ∧
+        ∀ x, ‖fderiv ℝ ψ x‖ ≤ ε := by
+  obtain ⟨C, hC, hcut⟩ := exists_forall_contDiff_cutoff_closedBall (E := E)
+  set K : ℝ := C / ε + 1
+  have hK : 0 < K := by positivity
+  refine ⟨r + K, lt_add_of_pos_right r hK, fun x₀ ↦ ?_⟩
+  obtain ⟨ψ, hψ, hψr, hψ1, hψt, hψd, -⟩ := hcut x₀ hr (lt_add_of_pos_right r hK)
+  refine ⟨ψ, hψ, hψr, hψ1, hψt, fun x ↦ ?_⟩
+  have hg : ‖fderiv ℝ ψ x‖ ≤ C / K := by
+    have := hψd x
+    rwa [gradient, LinearIsometryEquiv.norm_map, add_sub_cancel_left] at this
+  refine hg.trans ?_
+  rw [div_le_iff₀ hK]
+  have : C / ε * ε = C := div_mul_cancel₀ _ hε.ne'
+  nlinarith
+
 open Real in
 /-- **A slowly rising angle.** For `0 ≤ R` and `0 < ε`, some smooth `θ` vanishes on the closed
 ball of radius `R`, equals `π / 2` near every point outside a larger ball of radius `R₂`, and has
 gradient at most `ε`. Then `cos θ` and `sin θ` form a partition of unity in the sense of squares
 whose gradients are at most `ε`, as used in IMS-type localization. The angle is
-`π / 2 * (1 - ψ)` for a radial cutoff `ψ` from `exists_forall_contDiff_cutoff_closedBall` with a
-gap large enough to make its gradient small. -/
+`π / 2 * (1 - ψ)` for a radial cutoff `ψ` from `exists_contDiff_cutoff_closedBall_norm_fderiv_le`
+with gradient at most `2 ε / π`. -/
 theorem exists_contDiff_angle_cutoff [InnerProductSpace ℝ E] [CompleteSpace E] {R ε : ℝ}
     (hR : 0 ≤ R) (hε : 0 < ε) :
     ∃ R₂ > R, ∃ θ : E → ℝ, ContDiff ℝ ∞ θ ∧ (∀ z, ‖z‖ ≤ R → θ z = 0) ∧
       (∀ z, R₂ < ‖z‖ → θ =ᶠ[𝓝 z] fun _ ↦ π / 2) ∧ ∀ z, ‖fderiv ℝ θ z‖ ≤ ε := by
-  obtain ⟨C, hC, hcut⟩ := exists_forall_contDiff_cutoff_closedBall (E := E)
-  set K : ℝ := π * C / (2 * ε) + 1
-  have hK : 0 < K := by positivity
-  obtain ⟨ψ, hψ, -, hψ1, hψt, hψd, -⟩ := hcut 0 hR (lt_add_of_pos_right R hK)
-  refine ⟨R + K, lt_add_of_pos_right R hK, fun z ↦ π / 2 * (1 - ψ z),
+  obtain ⟨R₂, hR₂, hcut⟩ :=
+    exists_contDiff_cutoff_closedBall_norm_fderiv_le (E := E) hR (by positivity : 0 < 2 * ε / π)
+  obtain ⟨ψ, hψ, -, hψ1, hψt, hψd⟩ := hcut 0
+  refine ⟨R₂, hR₂, fun z ↦ π / 2 * (1 - ψ z),
     contDiff_const.mul (contDiff_const.sub hψ), fun z hz ↦ ?_, fun z hz ↦ ?_, fun z ↦ ?_⟩
   · have : ψ z = 1 := hψ1 (by simpa using hz)
     simp [this]
@@ -880,16 +903,22 @@ theorem exists_contDiff_angle_cutoff [InnerProductSpace ℝ E] [CompleteSpace E]
     simp [this]
   · have hd : HasFDerivAt (fun z ↦ π / 2 * (1 - ψ z)) ((π / 2) • -fderiv ℝ ψ z) z :=
       (((hψ.differentiable (by simp)) z).hasFDerivAt.const_sub 1).const_mul (π / 2)
-    have hg : ‖fderiv ℝ ψ z‖ ≤ C / K := by
-      have := hψd z
-      rwa [gradient, LinearIsometryEquiv.norm_map, add_sub_cancel_left] at this
-    have hCK : π * C ≤ 2 * ε * K := by
-      have : π * C / (2 * ε) * (2 * ε) = π * C := div_mul_cancel₀ _ (by positivity)
-      nlinarith
     rw [hd.fderiv, norm_smul, norm_neg, Real.norm_eq_abs, abs_of_pos (by positivity)]
-    calc π / 2 * ‖fderiv ℝ ψ z‖ ≤ π / 2 * (C / K) := by gcongr
-      _ = π * C / (2 * K) := div_mul_div_comm _ _ _ _
-      _ ≤ ε := by rw [div_le_iff₀ (by positivity)]; linarith
+    calc π / 2 * ‖fderiv ℝ ψ z‖ ≤ π / 2 * (2 * ε / π) := by gcongr; exact hψd z
+      _ = ε := by field_simp
+
+/-- A function `θ₀` on the line with derivative at most `ε`, composed with `Φ - s₀` for a
+differentiable `Φ` with gradient at most one, has gradient at most `ε`. -/
+theorem norm_fderiv_comp_sub_le [NormedSpace ℝ E] {θ₀ : ℝ → ℝ} {Φ : E → ℝ} {ε : ℝ} (s₀ : ℝ)
+    (hθ₀ : Differentiable ℝ θ₀) (hΦ : Differentiable ℝ Φ) (hθ₀d : ∀ t, ‖fderiv ℝ θ₀ t‖ ≤ ε)
+    (hΦd : ∀ z, ‖fderiv ℝ Φ z‖ ≤ 1) (z : E) :
+    ‖fderiv ℝ (fun t ↦ θ₀ (Φ t - s₀)) z‖ ≤ ε := by
+  have hd : HasFDerivAt (fun t ↦ θ₀ (Φ t - s₀))
+      ((fderiv ℝ θ₀ (Φ z - s₀)).comp (fderiv ℝ Φ z)) z :=
+    (hθ₀ _).hasFDerivAt.comp z ((hΦ z).hasFDerivAt.sub_const s₀)
+  rw [hd.fderiv]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  simpa using mul_le_mul (hθ₀d _) (hΦd z) (norm_nonneg _) ((norm_nonneg _).trans (hθ₀d 0))
 
 open Real in
 /-- An angle cutoff `θ₀` with gradient at most `ε` that equals `π / 2` near every `t` with
@@ -900,56 +929,33 @@ theorem norm_fderiv_comp_sub_le_and_eventuallyEq [NormedSpace ℝ E] {θ₀ : �
     (hθ₀out : ∀ t, R₂ < ‖t‖ → θ₀ =ᶠ[𝓝 t] fun _ ↦ π / 2)
     (hθ₀d : ∀ t, ‖fderiv ℝ θ₀ t‖ ≤ ε) (hΦd : ∀ z, ‖fderiv ℝ Φ z‖ ≤ 1) :
     (∀ z, ‖fderiv ℝ (fun t ↦ θ₀ (Φ t - s₀)) z‖ ≤ ε) ∧
-      ∀ z, R₂ < Φ z - s₀ → (fun t ↦ θ₀ (Φ t - s₀)) =ᶠ[𝓝 z] fun _ ↦ π / 2 := by
-  refine ⟨fun z ↦ ?_, fun z hz ↦ ?_⟩
-  · have hd : HasFDerivAt (fun t ↦ θ₀ (Φ t - s₀))
-        ((fderiv ℝ θ₀ (Φ z - s₀)).comp (fderiv ℝ Φ z)) z :=
-      (hθ₀ _).hasFDerivAt.comp z ((hΦ z).hasFDerivAt.sub_const s₀)
-    rw [hd.fderiv]
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    simpa using mul_le_mul (hθ₀d _) (hΦd z) (norm_nonneg _) ((norm_nonneg _).trans (hθ₀d 0))
-  · exact ((hΦ z).sub_const s₀).continuousAt.eventually (hθ₀out _ (hz.trans_le (le_abs_self _)))
+      ∀ z, R₂ < Φ z - s₀ → (fun t ↦ θ₀ (Φ t - s₀)) =ᶠ[𝓝 z] fun _ ↦ π / 2 :=
+  ⟨norm_fderiv_comp_sub_le s₀ hθ₀ hΦ hθ₀d hΦd, fun z hz ↦
+    ((hΦ z).sub_const s₀).continuousAt.eventually (hθ₀out _ (hz.trans_le (le_abs_self _)))⟩
 
 /-- **A cutoff along a function.** For `0 ≤ r` and `0 < ε` there is `R₂ > r` with the following
 property. For every smooth `Φ` with gradient at most one and every `s₀`, some smooth `b` with
 values in `[0, 1]` and gradient at most `ε` equals one where `|Φ - s₀| ≤ r` and vanishes near
 every point where `R₂ < |Φ - s₀|`. It is `ψ (Φ - s₀)` for a cutoff `ψ` on the line from
-`exists_forall_contDiff_cutoff_closedBall` with a gap large enough to make its gradient small;
-`R₂` depends only on `r` and `ε`. -/
+`exists_contDiff_cutoff_closedBall_norm_fderiv_le`; `R₂` depends only on `r` and `ε`. -/
 theorem exists_contDiff_cutoff_comp_sub [NormedSpace ℝ E] {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 < ε) :
     ∃ R₂ > r, ∀ {Φ : E → ℝ}, ContDiff ℝ ∞ Φ → (∀ z, ‖fderiv ℝ Φ z‖ ≤ 1) → ∀ s₀ : ℝ,
       ∃ b : E → ℝ, ContDiff ℝ ∞ b ∧ (∀ z, 0 ≤ b z ∧ b z ≤ 1) ∧
         (∀ z, |Φ z - s₀| ≤ r → b z = 1) ∧ (∀ z, R₂ < |Φ z - s₀| → b =ᶠ[𝓝 z] fun _ ↦ 0) ∧
         ∀ z, ‖fderiv ℝ b z‖ ≤ ε := by
-  obtain ⟨C, hC, hcut⟩ := exists_forall_contDiff_cutoff_closedBall (E := ℝ)
-  set K : ℝ := C / ε + 1
-  have hK : 0 < K := by positivity
-  obtain ⟨ψ, hψ, hψr, hψ1, hψt, hψd, -⟩ := hcut 0 hr (lt_add_of_pos_right r hK)
-  refine ⟨r + K, lt_add_of_pos_right r hK, fun {Φ} hΦ hΦd s₀ ↦ ?_⟩
+  obtain ⟨R₂, hR₂, hcut⟩ := exists_contDiff_cutoff_closedBall_norm_fderiv_le (E := ℝ) hr hε
+  obtain ⟨ψ, hψ, hψr, hψ1, hψt, hψd⟩ := hcut 0
+  refine ⟨R₂, hR₂, fun {Φ} hΦ hΦd s₀ ↦ ?_⟩
   have hΦs : Continuous fun z ↦ Φ z - s₀ := hΦ.continuous.sub continuous_const
   refine ⟨fun z ↦ ψ (Φ z - s₀), hψ.comp (hΦ.sub contDiff_const), fun z ↦ hψr ⟨_, rfl⟩,
-    fun z hz ↦ hψ1 (by simpa using hz), fun z hz ↦ ?_, fun z ↦ ?_⟩
-  · filter_upwards [(isOpen_lt continuous_const hΦs.abs).mem_nhds hz] with w hw
-    refine image_eq_zero_of_notMem_tsupport fun h ↦ ?_
-    have := hψt h
-    simp only [Metric.mem_closedBall, Real.dist_eq, sub_zero] at this
-    linarith
-  · have hd : HasFDerivAt (fun z ↦ ψ (Φ z - s₀))
-        ((fderiv ℝ ψ (Φ z - s₀)).comp (fderiv ℝ Φ z)) z :=
-      ((hψ.differentiable (by simp)) _).hasFDerivAt.comp z
-        (((hΦ.differentiable (by simp)) z).hasFDerivAt.sub_const s₀)
-    have hg : ‖fderiv ℝ ψ (Φ z - s₀)‖ ≤ C / K := by
-      have := hψd (Φ z - s₀)
-      rwa [gradient, LinearIsometryEquiv.norm_map, add_sub_cancel_left] at this
-    have hCK : C / K ≤ ε := by
-      rw [div_le_iff₀ hK]
-      have : C / ε * ε = C := div_mul_cancel₀ _ hε.ne'
-      nlinarith
-    rw [hd.fderiv]
-    calc ‖(fderiv ℝ ψ (Φ z - s₀)).comp (fderiv ℝ Φ z)‖
-        ≤ ‖fderiv ℝ ψ (Φ z - s₀)‖ * ‖fderiv ℝ Φ z‖ := ContinuousLinearMap.opNorm_comp_le _ _
-      _ ≤ ε * 1 := mul_le_mul (hg.trans hCK) (hΦd z) (norm_nonneg _) hε.le
-      _ = ε := mul_one ε
+    fun z hz ↦ hψ1 (by simpa using hz), fun z hz ↦ ?_,
+    norm_fderiv_comp_sub_le s₀ (hψ.differentiable (by simp)) (hΦ.differentiable (by simp)) hψd
+      hΦd⟩
+  filter_upwards [(isOpen_lt continuous_const hΦs.abs).mem_nhds hz] with w hw
+  refine image_eq_zero_of_notMem_tsupport fun h ↦ ?_
+  have := hψt h
+  simp only [Metric.mem_closedBall, Real.dist_eq, sub_zero] at this
+  linarith
 
 /-- **A smooth cutoff of the identity on the line.** For `r < R`, some smooth `k : ℝ → ℝ`
 equals the identity on `[-r, r]`, vanishes for `|s| ≥ R`, and has derivative `1` on `(-r, r)`.
