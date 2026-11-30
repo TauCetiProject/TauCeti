@@ -217,6 +217,12 @@ theorem hasFDerivAt_norm_sq_sub (x₀ x : F) :
     HasFDerivAt (fun y => ‖y - x₀‖ ^ 2) (2 • innerSL ℝ (x - x₀)) x := by
   simpa using ((hasFDerivAt_id x).sub_const x₀).norm_sq
 
+/-- The regularized distance to a point is smooth when the regularization is positive. -/
+theorem contDiff_sqrt_add_norm_sub_sq {b : ℝ} (hb : 0 < b) (x₀ : F) {k : WithTop ℕ∞} :
+    ContDiff ℝ k (fun y : F ↦ √(b + ‖y - x₀‖ ^ 2)) :=
+  (contDiff_const.add ((contDiff_id.sub contDiff_const).norm_sq ℝ)).sqrt
+    fun x ↦ (add_pos_of_pos_of_nonneg hb (sq_nonneg ‖x - x₀‖)).ne'
+
 /-- The regularized distance `y ↦ √(b + ‖y - x₀‖²)` to a point `x₀` has derivative
 `(√(b + ‖x - x₀‖²))⁻¹ ⟪x - x₀, ·⟫` at every point `x` with `b + ‖x - x₀‖² ≠ 0`, in particular
 everywhere when `b > 0`. -/

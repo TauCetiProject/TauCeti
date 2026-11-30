@@ -189,8 +189,7 @@ theorem contDiff_softMinDist (hb : 0 < b) (s : Finset E) {n : WithTop ℕ∞} :
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simpa [funext fun z : E ↦ softMinDist_empty b z] using contDiff_const (c := (0 : ℝ))
   have hS : ContDiff ℝ n fun t : E ↦ ∑ a ∈ s, Real.exp (-√(b + ‖t - a‖ ^ 2)) :=
-    ContDiff.sum fun a _ ↦ ((contDiff_const.add
-      ((contDiff_id.sub contDiff_const).norm_sq ℝ)).sqrt fun t ↦ by positivity).neg.exp
+    ContDiff.sum fun a _ ↦ (contDiff_sqrt_add_norm_sub_sq hb a).neg.exp
   exact (hS.log fun t ↦ (sum_exp_pos hs).ne').neg
 
 /-- **The derivative of the soft minimum.** It is the convex combination of the derivatives
