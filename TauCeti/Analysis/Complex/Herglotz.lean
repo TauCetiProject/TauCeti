@@ -157,7 +157,8 @@ private lemma coe_sub_ne_zero (hw : w ∈ ball (0 : ℂ) 1) (z : Circle) : (z : 
   rintro rfl
   simp at hw
 
-private lemma continuous_add_div_sub (hw : w ∈ ball (0 : ℂ) 1) :
+/-- For a point inside the unit disc, the Herglotz kernel is continuous on the circle. -/
+lemma continuous_herglotzKernel (hw : w ∈ ball (0 : ℂ) 1) :
     Continuous fun z : Circle ↦ ((z : ℂ) + w) / ((z : ℂ) - w) :=
   (continuous_subtypeVal.add continuous_const).div (continuous_subtypeVal.sub continuous_const)
     (coe_sub_ne_zero hw)
@@ -195,11 +196,11 @@ theorem _root_.MeasureTheory.Measure.differentiableOn_herglotzTransform
       ((continuous_subtypeVal.sub continuous_const).pow 2)
       fun z ↦ pow_ne_zero 2 (coe_sub_ne_zero hw₀ z)
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun _ ↦ 2 / ε ^ 2)
-    (ball_mem_nhds w₀ hε) ?_ ((continuous_add_div_sub hw₀).integrable_of_hasCompactSupport
+    (ball_mem_nhds w₀ hε) ?_ ((continuous_herglotzKernel hw₀).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)) hF'.aestronglyMeasurable ?_ (integrable_const _)
     (ae_of_all _ hderiv)).2.differentiableAt.differentiableWithinAt
   · filter_upwards [ball_mem_nhds w₀ hε] with w hw
-    exact (continuous_add_div_sub (hball hw)).aestronglyMeasurable
+    exact (continuous_herglotzKernel (hball hw)).aestronglyMeasurable
   · refine ae_of_all _ fun z w hw ↦ ?_
     rw [norm_div, norm_mul, norm_pow, Circle.norm_coe, Complex.norm_ofNat, mul_one]
     gcongr
@@ -298,7 +299,7 @@ theorem exists_isFiniteMeasure_eq_herglotzTransform_add
       (𝓝 (∫ z : Circle, ((z : ℂ) + w) / ((z : ℂ) - w) ∂μ)) := by
     simpa only [μf, μf₀, FiniteMeasure.toMeasure_mk, BoundedContinuousFunction.mkOfCompact_apply,
       ContinuousMap.coe_mk] using (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1
-        hweak (.mkOfCompact ⟨_, continuous_add_div_sub hw⟩)
+        hweak (.mkOfCompact ⟨_, continuous_herglotzKernel hw⟩)
   have hFlim : Tendsto (fun n ↦ F (r n * w)) U (𝓝 (F w)) := by
     have h : Tendsto (fun n ↦ (r n : ℂ) * w) atTop (𝓝 w) := by
       simpa using ((continuous_ofReal.tendsto 1).comp hr_lim).mul_const w
