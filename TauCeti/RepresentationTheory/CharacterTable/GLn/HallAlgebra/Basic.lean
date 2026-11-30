@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.Basic.Complex.Basic
 public import TauCeti.LinearAlgebra.Matrix.SimilarityClass
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.LinearAlgebra.Charpoly.Quotient
@@ -55,6 +57,9 @@ subgroups is not proved here.
 * `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_eq_add`,
   `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_prodMap`: `β_η` is additive along an invariant subspace
   and its quotient, and on block diagonal maps.
+* `TauCeti.HallAlgebra.eigenvalueSum_comp_pow_card_pow`,
+  `TauCeti.HallAlgebra.greenCuspidal_comp_pow_card_pow`: for algebraically closed `K`, precomposing
+  `η` with a power of the `|k|`-Frobenius map leaves `β_η` and `C_η` unchanged.
 
 ## References
 
@@ -683,6 +688,37 @@ theorem greenCuspidal_ofEnd [Finite k] (η : K → ℂ) {V : Type*} [AddCommGrou
         moebius (ofEnd (g.invtRestrict W.prop)) := by
   simp [greenCuspidal_eq_mul_constOne K η (F := fun c ↦ eigenvalueSum K η c * moebius c)
     fun _ ↦ rfl, mul_ofEnd, constOne_apply]
+
+/-- For an algebraically closed extension `K` of a finite field `k`, precomposing `η : K → ℂ` with
+the `i`-th power of the `|k|`-Frobenius map leaves `eigenvalueSum K η` unchanged. -/
+theorem eigenvalueSum_comp_pow_card_pow [Finite k] [IsAlgClosed K] (η : K → ℂ) (i : ℕ) :
+    eigenvalueSum (k := k) K (fun z : K ↦ η (z ^ Nat.card k ^ i)) = eigenvalueSum K η := by
+  have := Fintype.ofFinite k
+  ext c
+  have h_map : (c.charpoly.map (algebraMap k K)).map
+      (_root_.FiniteField.frobeniusAlgHom k K ^ i).toRingHom =
+      c.charpoly.map (algebraMap k K) := by
+    rw [Polynomial.map_map]
+    congr 1
+    ext a
+    simp
+  have h_res := (IsAlgClosed.splits (c.charpoly.map (algebraMap k K))).roots_map
+    (_root_.FiniteField.frobeniusAlgHom k K ^ i).toRingHom
+  rw [h_map] at h_res
+  have h_roots :
+      (c.charpoly.aroots K).map (fun z : K ↦ z ^ Nat.card k ^ i) = c.charpoly.aroots K := by
+    simpa [Polynomial.aroots_def, _root_.FiniteField.coe_frobeniusAlgHom,
+      Nat.card_eq_fintype_card] using h_res.symm
+  simpa [eigenvalueSum] using congrArg (fun s ↦ (s.map η).sum) h_roots
+
+/-- For an algebraically closed extension `K` of a finite field `k`, precomposing `η : K → ℂ` with
+the `i`-th power of the `|k|`-Frobenius map leaves `greenCuspidal K η` unchanged. -/
+theorem greenCuspidal_comp_pow_card_pow [Finite k] [IsAlgClosed K] (η : K → ℂ) (i : ℕ) :
+    greenCuspidal (k := k) K (fun z : K ↦ η (z ^ Nat.card k ^ i)) = greenCuspidal K η := by
+  have h_eig (c : SimilarityClass k) :
+      eigenvalueSum K (fun z : K ↦ η (z ^ Nat.card k ^ i)) c = eigenvalueSum K η c :=
+    congrFun (eigenvalueSum_comp_pow_card_pow K η i) c
+  simp_rw [greenCuspidal, h_eig]
 
 end Green
 
