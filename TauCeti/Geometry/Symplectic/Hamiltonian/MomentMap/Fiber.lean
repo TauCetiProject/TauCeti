@@ -46,9 +46,10 @@ real weight `βⱼ` on the Lie algebra `𝔥` of `G_x`, and `μ = μ(x) - ½ Σ�
   weight, they are isotropic, and `dim W = dim G - dim 𝔥`. Effectiveness makes the weights span
   `𝔥*`. Counting dimensions in the `σ`-orthogonal `W^σ`, which contains `W` and the coordinate
   space `ℂ^J` of the nonzero weights, shows that there are exactly `dim 𝔥` nonzero weights, that
-  they form a basis of `𝔥*`, and that `W^σ = W ⊕ ℂ^J`. This is where `dim M = 2 dim G` is used;
-  for higher complexity the nonzero weights at a point can be dependent, as for the circle acting
-  on `ℂ²` with weights `1` and `-1`, whose zero fibre is a cone rather than an orbit.
+  they form a basis of `𝔥*` (`TauCeti.bijective_pi_of_weightChart`), and that `W^σ = W ⊕ ℂ^J`.
+  This is where `dim M = 2 dim G` is used; for higher complexity the nonzero weights at a point
+  can be dependent, as for the circle acting on `ℂ²` with weights `1` and `-1`, whose zero fibre
+  is a cone rather than an orbit.
 * **The fibre meets a slice only at `x`.** Since the nonzero weights are independent, there is
   `η ∈ 𝔥` with `βⱼ(η) = 1` for each of them, so a point of the fibre in the chart has no coordinates
   of nonzero weight. On a complement `Q` of `W` in the coordinate space of the zero weights, the
@@ -62,6 +63,8 @@ real weight `βⱼ` on the Lie algebra `𝔥` of `G_x`, and `μ = μ(x) - ½ Σ�
 
 ## Main results
 
+* `TauCeti.bijective_pi_of_weightChart`: the nonzero weights of a weight chart of the stabilizer
+  form a basis of the dual of its Lie algebra.
 * `TauCeti.SmoothTwoForm.IsMomentMap.eventually_exists_smul_eq_of_weightChart`: the local statement
   in a weight chart of the stabilizer.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.eventually_exists_smul_eq`: on a symplectic toric
@@ -115,22 +118,17 @@ private theorem finrank_coordSubmodule_le (hn : finrank ℝ E = n)
   have hWK : LinearMap.range A ≤ ωs.orthogonal (LinearMap.range A) := by
     rintro _ ⟨η, rfl⟩
     exact SymplecticForm.mem_orthogonal_iff.2 fun _ ⟨ξ, hξ⟩ ↦ hξ ▸ hωA ξ η
-  -- Each coordinate plane pairs to zero: either the weight or the coordinates of `A ξ` vanish.
+  have hAC (ξ : E) : A ξ ∈ coordSubmodule {k | β k ≠ 0}ᶜ :=
+    mem_coordSubmodule.2 fun k hk ↦ hAβ ξ k (by simpa using hk)
+  -- The orbit directions and `ℂ^J` have disjoint supports, so they pair to zero.
   have hCK : coordSubmodule {k | β k ≠ 0} ≤ ωs.orthogonal (LinearMap.range A) := by
     intro c hc
-    rw [mem_coordSubmodule] at hc
     rw [SymplecticForm.mem_orthogonal_iff]
     rintro _ ⟨ξ, rfl⟩
-    simp only [ωs, stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
-    rw [Finset.sum_eq_zero fun k _ ↦ ?_, Finset.sum_eq_zero fun k _ ↦ ?_, sub_zero] <;>
-      by_cases hβk : β k = 0
-    all_goals first
-      | simp [(hc k (by simpa using hβk)).1, (hc k (by simpa using hβk)).2]
-      | simp [(hAβ ξ k hβk).1, (hAβ ξ k hβk).2]
+    exact stdSymplecticForm_eq_zero_of_mem_coordSubmodule (hAC ξ) (by rwa [compl_compl])
   have hdisj : LinearMap.range A ⊓ coordSubmodule {k | β k ≠ 0} = ⊥ :=
     eq_bot_iff.2 fun w ⟨⟨ξ, hξ⟩, hc⟩ ↦ (Submodule.mem_bot ℝ).2
-      (Submodule.disjoint_def.1 (isCompl_coordSubmodule _).disjoint w hc
-        (mem_coordSubmodule.2 fun k hk ↦ hξ ▸ hAβ ξ k (by simpa using hk)))
+      (Submodule.disjoint_def.1 (isCompl_coordSubmodule _).disjoint w hc (hξ ▸ hAC ξ))
   have h₁ := ωs.finrank_orthogonal (LinearMap.range A)
   have h₂ := Submodule.finrank_le (LinearMap.range A)
   have h₃ := LinearMap.finrank_range_add_finrank_ker A
@@ -142,14 +140,14 @@ private theorem finrank_coordSubmodule_le (hn : finrank ℝ E = n)
   exact ⟨by omega, sup_le hWK hCK, by omega⟩
 
 /-- **The weights at a point of a symplectic toric manifold.** Under the hypotheses of
-`finrank_coordSubmodule_le`, suppose moreover that the weights `βₖ` span `F*`. Then some `η ∈ F`
-has `βₖ(η) = 1` for every nonzero weight, and `(im A)^σ = im A ⊕ ℂ^J`. -/
-private theorem exists_weights_eq_one_and_orthogonal_eq (hn : finrank ℝ E = n)
+`finrank_coordSubmodule_le`, suppose moreover that the weights `βₖ` span `F*`. Then the nonzero
+weights take independent values, `η ↦ (βₖ(η))_{βₖ ≠ 0}` is onto, and `(im A)^σ = im A ⊕ ℂ^J`. -/
+private theorem surjective_pi_and_orthogonal_eq (hn : finrank ℝ E = n)
     (hker : finrank ℝ (LinearMap.ker A) = finrank ℝ F)
     (hβ : ∀ η, (∀ k, β k η = 0) → η = 0)
     (hAβ : ∀ ξ k, β k ≠ 0 → (A ξ).1 k = 0 ∧ (A ξ).2 k = 0)
     (hωA : ∀ ξ η, stdSymplecticForm (A ξ) (A η) = 0) :
-    (∃ η₁, ∀ k, β k ≠ 0 → β k η₁ = 1) ∧
+    Surjective (LinearMap.pi fun k : {k // β k ≠ 0} ↦ (β k : F →ₗ[ℝ] ℝ)) ∧
       LinearMap.range A ⊔ coordSubmodule {k | β k ≠ 0} =
         (stdSymplecticForm (V := EuclideanSpace ℝ (Fin n))).orthogonal (LinearMap.range A) := by
   classical
@@ -176,14 +174,14 @@ private theorem exists_weights_eq_one_and_orthogonal_eq (hn : finrank ℝ E = n)
   rw [finrank_prod, ← two_mul] at hge
   have hPsurj : Surjective P := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (by rw [finrank_prod]; omega)).1 hPinj
-  refine ⟨?_, Submodule.eq_of_le_of_finrank_eq hsub (by omega)⟩
-  obtain ⟨⟨η₁, η₂⟩, hη⟩ := hPsurj ⟨(WithLp.toLp 2 fun k ↦ if β k = 0 then 0 else 1, 0),
-    mem_coordSubmodule.2 fun k hk ↦ by simp only [mem_ofPred_eq, not_not] at hk; simp [hk]⟩
-  refine ⟨η₁, fun k hk ↦ ?_⟩
+  refine ⟨fun t ↦ ?_, Submodule.eq_of_le_of_finrank_eq hsub (by omega)⟩
+  obtain ⟨⟨η₁, η₂⟩, hη⟩ := hPsurj ⟨(WithLp.toLp 2 fun k ↦ if hk : β k = 0 then 0 else t ⟨k, hk⟩,
+    0), mem_coordSubmodule.2 fun k hk ↦ by simp only [mem_ofPred_eq, not_not] at hk; simp [hk]⟩
+  refine ⟨η₁, funext fun k ↦ ?_⟩
   have := congrArg (fun c : coordSubmodule {k | β k ≠ 0} ↦
     (c : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)).1 k) hη
   rw [(hP _ k).1] at this
-  simpa [hk] using this
+  simpa [k.property] using this
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 /-- **A slice transverse to the orbit directions.** If `(im A)^σ = im A ⊕ ℂ^J` and `im A` has no
@@ -221,7 +219,8 @@ private theorem exists_slice
     have hc0 : c = 0 := Submodule.disjoint_def.1 (isCompl_coordSubmodule _).disjoint c hc
       (by rw [show c = q - A ξ by rw [← hqc]; abel]; exact C.sub_mem q.property (hAC ξ))
     rw [hc0, add_zero] at hqc
-    have := hQ₀.disjoint.le_bot ⟨show q ∈ (LinearMap.range A).comap C.subtype from ⟨ξ, hqc⟩, hq⟩
+    have := hQ₀.disjoint.le_bot
+      ⟨Submodule.mem_comap.2 (LinearMap.mem_range.2 ⟨ξ, hqc⟩), hq⟩
     simpa using this
 
 end Linear
@@ -280,16 +279,13 @@ private theorem exists_orbitDirections (hdim : finrank ℝ E' = 2 * finrank ℝ 
       (InfinitesimalAction.fundamental I G I' M).eval x with hAdef
   have hA (ξ : GroupLieAlgebra I G) : A ξ = mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) ×
       EuclideanSpace ℝ (Fin n)) chart x (fundamentalVectorField I' ξ x) :=
-    congrArg (mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart x)
-      ((InfinitesimalAction.eval_apply (a := InfinitesimalAction.fundamental I G I' M) (x := x)
-        ξ).trans (congrFun (InfinitesimalAction.fundamental_apply (I := I) (G := G) (I' := I')
-          (M := M) ξ) x))
+    congrArg (mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart x) (by
+      rw [InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply])
   -- The kernel of `A` is the isotropy algebra `ι(F)`, since the chart is a local diffeomorphism.
   have hker : LinearMap.ker A = LinearMap.range (ι : F →ₗ[ℝ] GroupLieAlgebra I G) := by
     rw [hiso, InfinitesimalAction.isotropy_toSubmodule, hAdef]
-    exact LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot'.2 fun v hv ↦
-      (chart.mfderiv_symm_apply_mfderiv_apply (by simp) hx v).symm.trans
-        ((congrArg _ hv).trans (map_zero _)))
+    exact LinearMap.ker_comp_of_ker_eq_bot _
+      (LinearMap.ker_eq_bot.2 (chart.isInvertible_mfderiv (by simp) hx).injective)
   refine ⟨A, hA, hn, by rw [hker, LinearMap.finrank_range_of_inj hι], fun ξ k hk ↦ ?_,
     fun ξ η ↦ ?_⟩
   · rw [hA]
@@ -297,36 +293,36 @@ private theorem exists_orbitDirections (hdim : finrank ℝ E' = 2 * finrank ℝ 
   · rw [hA, hA, ← mvfderiv_apply_eq_mfderiv_apply, ← mvfderiv_apply_eq_mfderiv_apply, ← hform]
     exact horbit ξ η
 
-omit [I.Boundaryless] [FiniteDimensional ℝ F] in
-/-- In a symplectic chart at `x` with `chart x = 0`, the derivative at `0` of the moment map read
-through the chart is `w ↦ ω(d chart (· _M x), w)`. -/
-private theorem fderiv_comp_symm_apply_eq_stdSymplecticForm
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hx : x ∈ chart.source)
-    (hcx : chart x = 0)
+omit [I.Boundaryless] in
+/-- **The nonzero weights at a point of a symplectic toric manifold form a basis.** Let
+`ι : F → 𝔤` be injective with image the isotropy algebra `𝔤_x`, and let `chart` be a symplectic
+chart at `x` in which a group `K` fixing the orbit of `x` pointwise acts by the rotations of
+characters `χⱼ` with real weights `βⱼ ∈ F*`. Suppose that the weights span `F*`, that the orbit of
+`x` is isotropic and that `dim M = 2 dim G`. Then the nonzero weights are the coordinates of a
+linear isomorphism `F ≃ ℝ^J`, `J = {k | βₖ ≠ 0}`: they are linearly independent and span `F*`, and
+there are `dim F` of them. At a fixed point, where every weight is nonzero, this is
+`TauCeti.bijective_pi_of_mfderiv_eq`. -/
+theorem _root_.TauCeti.bijective_pi_of_weightChart (hdim : finrank ℝ E' = 2 * finrank ℝ E)
+    {ι : F →L[ℝ] GroupLieAlgebra I G} (hι : Injective ι)
+    (hiso : LinearMap.range (ι : F →ₗ[ℝ] GroupLieAlgebra I G) =
+      ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule)
+    (hβ : ∀ k η, χ k (exp η) = Circle.exp (β k η)) (hx : x ∈ chart.source)
+    (hequiv : ∀ h : K, ∀ y ∈ chart.source,
+      chart (h • y) = weightRotation (fun j ↦ Complex.arg (χ j h)) (chart y))
+    (hfix : ∀ (h : K) (g : G), h • g • x = g • x)
     (hform : ∀ v w : TangentSpace I' x,
       σ.eval₂ x v w = stdSymplecticForm (mvfderiv I' chart x v) (mvfderiv I' chart x w))
-    {A : GroupLieAlgebra I G →ₗ[ℝ] EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)}
-    (hA : ∀ ξ, A ξ = mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
-      chart x (fundamentalVectorField I' ξ x))
-    (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (ξ : GroupLieAlgebra I G) :
-    fderiv ℝ ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm)
-      0 w ξ = stdSymplecticForm (A ξ) w := by
-  have h0 : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ chart.target :=
-    hcx ▸ chart.map_source hx
-  have hs : chart.symm 0 = x := hcx ▸ chart.left_inv hx
-  have hu : mvfderiv I' chart x (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) ×
-      EuclideanSpace ℝ (Fin n)) I' chart.symm 0 w) = w := by
-    subst hs
-    exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans
-      (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 w)
-  have hv : mvfderiv I' chart x ((InfinitesimalAction.fundamental I G I' M) ξ x) = A ξ :=
-    (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans ((congrArg (fun Z : ∀ y : M, TangentSpace I' y ↦
-      mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart x (Z x))
-        (InfinitesimalAction.fundamental_apply (I := I) (G := G) (I' := I') (M := M) ξ)).trans
-          (hA ξ).symm)
-  exact (fderiv_comp_symm_apply_apply h hx hcx w ξ).trans
-    ((h.differential_apply_eq_eval₂ x _ ξ).trans
-      ((hform _ _).trans (congrArg₂ (fun a b ↦ stdSymplecticForm a b) hv hu)))
+    (hweight : ∀ η, (∀ k, β k η = 0) → η = 0)
+    (horbit : ∀ ξ η : GroupLieAlgebra I G,
+      σ.eval₂ x (fundamentalVectorField I' ξ x) (fundamentalVectorField I' η x) = 0) :
+    Bijective (LinearMap.pi fun k : {k // β k ≠ 0} ↦ (β k : F →ₗ[ℝ] ℝ)) := by
+  obtain ⟨A, -, hn, hker, hAβ, hωA⟩ := exists_orbitDirections (G := G) (σ := σ) hdim hx hι hiso
+    hβ hequiv hfix hform horbit
+  refine ⟨(injective_iff_map_eq_zero _).2 fun η hη ↦ hweight η fun k ↦ ?_,
+    (surjective_pi_and_orthogonal_eq hn hker hweight hAβ hωA).1⟩
+  by_cases hk : β k = 0
+  · simp [hk]
+  · simpa using congrFun hη ⟨k, hk⟩
 
 omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] [FiniteDimensional ℝ E] [I.Boundaryless]
   [LieGroup I ∞ G] in
@@ -356,12 +352,6 @@ private theorem surjective_mfderiv_smul_chart_symm {P : Type*} [NormedAddCommGro
       mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) I' chart.symm (T 0)
         (T p) :=
     congrArg (fun L ↦ L p) hσ.mfderiv
-  have hinjx (a b : TangentSpace I' (chart.symm 0))
-      (hab : mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart
-        (chart.symm 0) a = mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
-          chart (chart.symm 0) b) : a = b :=
-    (chart.mfderiv_symm_apply_mfderiv_apply (by simp) hx a).symm.trans
-      ((congrArg _ hab).trans (chart.mfderiv_symm_apply_mfderiv_apply (by simp) hx b))
   intro w
   set v : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) :=
     mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart (chart.symm 0) w
@@ -369,7 +359,7 @@ private theorem surjective_mfderiv_smul_chart_symm {P : Type*} [NormedAddCommGro
   obtain ⟨ξ, p, hw⟩ := hspan v
   refine ⟨(ξ, p), (mfderiv_smul_slice_apply hσ.mdifferentiableAt _ _).trans ?_⟩
   rw [hdσ, Function.comp_apply, map_zero T]
-  refine hinjx _ _ ?_
+  refine (chart.isInvertible_mfderiv (by simp) hx).injective ?_
   rw [map_add, hw, ← hv]
   exact (congrArg (fun z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) ↦ v - T p + z)
     (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 (T p))).trans (sub_add_cancel v (T p))
@@ -443,7 +433,9 @@ theorem eventually_exists_smul_eq_of_weightChart
   have hs : chart.symm 0 = x := hcx ▸ chart.left_inv hx
   obtain ⟨A, hA, hn, hker, hAβ, hωA⟩ := exists_orbitDirections (G := G) (σ := σ) hdim hx hι hiso
     hβ hequiv hfix hform horbit
-  obtain ⟨⟨η₁, hη₁⟩, hK⟩ := exists_weights_eq_one_and_orthogonal_eq hn hker hweight hAβ hωA
+  obtain ⟨hsurj, hK⟩ := surjective_pi_and_orthogonal_eq hn hker hweight hAβ hωA
+  obtain ⟨η₁, hη₁'⟩ := hsurj fun _ ↦ 1
+  have hη₁ (k : Fin n) (hk : β k ≠ 0) : β k η₁ = 1 := by simpa using congrFun hη₁' ⟨k, hk⟩
   obtain ⟨Q, hQC, hspan, hQK⟩ := exists_slice hAβ hK
   -- The moment map read in the chart has derivative `w ↦ ω(A ·, w)` at `0`, injective on `Q`.
   set f := (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm
@@ -453,8 +445,7 @@ theorem eventually_exists_smul_eq_of_weightChart
       ((chart.symm.contMDiffOn_toFun 0 h0).contMDiffAt (chart.open_target.mem_nhds h0)))
   have hinj := (hcd.differentiableAt (by simp)).hasFDerivAt.eventually_eq_of_sub_mem_of_apply_eq
     (Q := Q) fun q hq hDq ↦ hQK q hq fun ξ ↦ by
-      rw [← fderiv_comp_symm_apply_eq_stdSymplecticForm h hx hcx hform hA, hDq]
-      exact zero_apply _
+      rw [hA, ← fderiv_comp_symm_apply_eq_stdSymplecticForm h hx hcx hform, hDq]; exact zero_apply _
   -- Sweep the slice `ℂ^J ⊕ Q` by the action, and pull a point of the fibre back to the slice.
   let T : coordSubmodule {k | β k ≠ 0} × Q →L[ℝ] EuclideanSpace ℝ (Fin n) ×
     EuclideanSpace ℝ (Fin n) := (coordSubmodule {k | β k ≠ 0}).subtypeL.coprod Q.subtypeL
@@ -481,6 +472,7 @@ theorem eventually_exists_smul_eq_of_weightChart
     rw [show (p.1 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) = T p - p.2 by
       rw [hT]; abel]
     exact Submodule.sub_mem _ hwC (hQC p.2.property))
+  rw [mem_preimage, mem_ofPred_eq] at hpN
   have hw0 : T p = 0 := hpN (by simpa only [sub_zero, hT, hc, zero_add] using p.2.property)
     (by simp only [Function.comp_apply, hf, hs, hsw])
   rw [hw0, hs] at hy

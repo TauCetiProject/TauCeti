@@ -470,31 +470,31 @@ of `K` are the generators of the rotations with weights `βⱼ`, as in the weigh
 `G` acts effectively, an element of the Lie algebra of `K` killed by every weight is mapped to `0`
 by `dφ`. -/
 theorem _root_.MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_weight_eq_zero [PreconnectedSpace M]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {K : Type*} [TopologicalSpace K]
-    [ChartedSpace F K] [Group K] [MulAction K M] (φ : K →* G)
-    (hφ : MDifferentiableAt 𝓘(ℝ, F) I φ 1) (hsmul : ∀ (k : K) (z : M), k • z = φ k • z) {n : ℕ}
-    {β : Fin n → StrongDual ℝ F}
+    {F HK : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace HK]
+    {IK : ModelWithCorners ℝ F HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
+    [MulAction K M] (φ : K →* G) (hφ : MDifferentiableAt IK I φ 1)
+    (hsmul : ∀ (k : K) (z : M), k • z = φ k • z) {n : ℕ} {β : Fin n → StrongDual ℝ F}
     {chart : PartialDiffeomorph I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
       M (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞}
-    (hgen : ∀ y ∈ chart.source, ∀ ξ : GroupLieAlgebra 𝓘(ℝ, F) K,
+    (hgen : ∀ y ∈ chart.source, ∀ ξ : GroupLieAlgebra IK K,
       mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart y
         (fundamentalVectorField I' ξ y) = weightInfinitesimalAction β (chart y) ξ)
     (hne : chart.source.Nonempty) {η : F} (hη : ∀ k, β k η = 0) :
-    φ.groupLieAlgebraMap 𝓘(ℝ, F) I η = 0 := by
+    φ.groupLieAlgebraMap IK I η = 0 := by
   have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
   obtain ⟨y, hy, hyfree⟩ := (Lie.dense_setOf_isotropy_eq_bot (I := I) (I' := I') (G := G)
     (M := M)).inter_open_nonempty chart.source chart.open_source hne
   -- The fundamental vector field of `η` vanishes on the chart, so `dφ η` lies in the isotropy
   -- algebra of a locally free point.
-  have h1 : fundamentalVectorField I' (η : GroupLieAlgebra 𝓘(ℝ, F) K) y = 0 :=
-    (chart.mfderiv_symm_apply_mfderiv_apply (by simp) hy _).symm.trans ((congrArg _
-      ((hgen y hy η).trans ((mem_ker_weightInfinitesimalAction_iff β _ η).2
-        fun i _ ↦ hη i))).trans (map_zero _))
-  have h2 : φ.groupLieAlgebraMap 𝓘(ℝ, F) I η ∈
-      (InfinitesimalAction.fundamental I G I' M).isotropy y :=
-    (InfinitesimalAction.mem_isotropy_iff _ y).2 ((congrFun (InfinitesimalAction.fundamental_apply
-      (I := I) (G := G) (I' := I') (M := M) _) y).trans ((congrFun
-        (φ.fundamentalVectorField_groupLieAlgebraMap hφ hsmul η) y).trans h1))
+  have h1 : fundamentalVectorField (I := IK) (G := K) I' η y = 0 := by
+    refine (chart.isInvertible_mfderiv (by simp) hy).injective ?_
+    rw [hgen y hy η, map_zero]
+    exact (mem_ker_weightInfinitesimalAction_iff β _ η).2 fun i _ ↦ hη i
+  have h2 : φ.groupLieAlgebraMap IK I η ∈
+      (InfinitesimalAction.fundamental I G I' M).isotropy y := by
+    rw [InfinitesimalAction.mem_isotropy_iff _ y, InfinitesimalAction.fundamental_apply,
+      φ.fundamentalVectorField_groupLieAlgebraMap hφ hsmul η]
+    exact h1
   rw [mem_ofPred_eq.mp hyfree] at h2
   exact (LieSubalgebra.mem_bot _).1 h2
 

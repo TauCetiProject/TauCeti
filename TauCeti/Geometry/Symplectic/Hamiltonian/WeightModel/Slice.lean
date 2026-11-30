@@ -75,7 +75,8 @@ Condevaux–Dazord–Molino and Hilgert–Neeb–Plank (`TauCeti.IsConvexChart`)
   `zₖ`, `k ∈ s`, are `TauCeti.finsetCoord s`, in which `μ_β` composed with a linear map is again a
   weight model moment map when `βₖ = 0` off `s` (`TauCeti.weightMomentMap_comp_eq`). The vectors
   supported in a set `s` of coordinates form the subspace `TauCeti.coordSubmodule s`, a complement
-  of the one for the complement of `s` (`TauCeti.isCompl_coordSubmodule`).
+  of the one for the complement of `s` (`TauCeti.isCompl_coordSubmodule`) and symplectically
+  orthogonal to it (`TauCeti.stdSymplecticForm_eq_zero_of_mem_coordSubmodule`).
 
 The disjointness of `A` from the span of the weights is what makes the `A`-component of a value
 well defined; it holds in the slice model since `𝔥⁰ ∩ 𝔪⁰ = (𝔥 + 𝔪)⁰ = 0`. Constructing such
@@ -296,6 +297,21 @@ theorem isCompl_coordSubmodule (s : Set ι) : IsCompl (coordSubmodule s) (coordS
     refine Submodule.mem_sup.2 ⟨c, mem_coordSubmodule.2 fun k hk ↦ by simp [c, hk], v - c,
       mem_coordSubmodule.2 fun k hk ↦ by simp [c, show k ∈ s by simpa using hk],
       add_sub_cancel _ _⟩
+
+/-- **Vectors with disjoint supports are symplectically orthogonal.** A vector of `ℂ^ι` supported
+in `s` and one supported in the complement of `s` pair to zero under the standard symplectic
+form. -/
+theorem stdSymplecticForm_eq_zero_of_mem_coordSubmodule {s : Set ι}
+    {u w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hu : u ∈ coordSubmodule s)
+    (hw : w ∈ coordSubmodule sᶜ) : stdSymplecticForm u w = 0 := by
+  rw [mem_coordSubmodule] at hu hw
+  simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
+  -- Each coordinate plane pairs to zero: the coordinates of `u` or those of `w` vanish.
+  rw [Finset.sum_eq_zero fun k _ ↦ ?_, Finset.sum_eq_zero fun k _ ↦ ?_, sub_zero] <;>
+    by_cases hk : k ∈ s
+  all_goals first
+    | simp [(hw k (by simpa using hk)).1, (hw k (by simpa using hk)).2]
+    | simp [(hu k hk).1, (hu k hk).2]
 
 /-- **Zeros of the weight model moment map along a vector of weight one.** If `η ∈ 𝔱` has
 `αₖ(η) = 1` for every nonzero weight `αₖ`, then a point `w` of `ℂ^ι` with `μ_α(w)(η) = 0` has no
