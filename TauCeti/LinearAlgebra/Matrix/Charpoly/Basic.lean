@@ -10,8 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 /-!
 # Evaluation of the characteristic matrix
 
-`Matrix.map_eval_charmatrix` specializes the characteristic matrix at a scalar,
-using `Matrix.matPolyEquiv_charmatrix` and `matPolyEquiv_eval_eq_map`.
+`Matrix.map_eval_charmatrix` shows that evaluating the characteristic matrix entrywise at
+`t` gives `Matrix.scalar n t - M`. This is used to extract the adjugate in
+`TauCeti.LinearAlgebra.Matrix.Charpoly.Adjugate`.
 -/
 
 public section

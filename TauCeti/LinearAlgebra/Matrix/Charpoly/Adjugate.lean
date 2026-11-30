@@ -19,8 +19,15 @@ import Mathlib.RingTheory.Polynomial.Tower
 The formula `Matrix.adjugate_eq_smul_aeval_charpoly_divX` recovers the actual adjugate from
 the positive-degree characteristic coefficients, even for singular matrices.
 Thus `AlgHom.adjugate_mem_range_of_charpoly_coeff_succ_mem_range` descends the adjugate without
-having to lift the determinant. See ShortProof's `New.exists_adjugate_of_charpoly_mem` for
-the related multiplier theorem.
+having to lift the determinant.
+
+## References
+
+The signed evaluation formula for the actual adjugate is proved independently.
+The related determinant multiplier theorem is `New.exists_adjugate_of_charpoly_mem` in
+[ShortProof], `grh-lean` (https://github.com/lsernau/grh-lean),
+file `grh/src/Lib/General/LinearAlgebra/Eigenvalues.lean` at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -52,6 +59,7 @@ theorem Matrix.adjugate_eq_smul_aeval_charpoly_divX {R n : Type*} [CommRing R] [
         simpa only [N, hscalar, RingHom.mapMatrix_apply, coe_evalRingHom] using
           matPolyEquiv_eval_eq_map M.charmatrix.adjugate (0 : R)
       _ = _ := by
+        -- Evaluate the characteristic matrix at zero before taking its adjugate.
         rw [RingHom.map_adjugate, RingHom.mapMatrix_apply, coe_evalRingHom,
           Matrix.map_eval_charmatrix, hscalar, zero_sub]
   -- Replace the adjugate of `-M` and cancel the two powers of `-1`.
