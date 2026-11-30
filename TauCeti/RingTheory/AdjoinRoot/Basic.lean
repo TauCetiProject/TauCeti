@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Regular.RegularSequence
 
+import Mathlib.Algebra.CharP.Algebra
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Regular.Pair
@@ -24,7 +25,11 @@ multiplication by the root, and the annihilators of the powers of the root in th
 polynomial ring `R[X]/(X ^ n)`. It also adds the algebra maps out of `AdjoinRoot f` into any
 algebra, the `n`th-root classes in `R[X]/(X ^ n - C a)`, the degree-bounded representatives of
 classes modulo a monic relator, rank counts for quotients of `R[X]/(X ^ n)`, and the base change
-of `AdjoinRoot g`, in particular of the truncated polynomial algebra `k[X]/(X ^ N)`.
+of `AdjoinRoot g`, in particular of the truncated polynomial algebra `k[X]/(X ^ N)`. A nontrivial
+root extension of a characteristic-zero field has characteristic zero (`AdjoinRoot.instCharZero`),
+and adjoining a root of a nonzero polynomial preserves integrality over a base ring
+(`Algebra.IsIntegral.adjoinRoot`, with instances `AdjoinRoot.instIsIntegral` and
+`AdjoinRoot.instIsIntegralRat`).
 
 ## Main results
 
@@ -83,6 +88,11 @@ of `AdjoinRoot g`, in particular of the truncated polynomial algebra `k[X]/(X ^ 
   `R`-algebra `T` is `T[X]/(g)`, with `g` mapped into `T[X]`. Mathlib's `AdjoinRoot.tensorAlgEquiv`
   lands in `AdjoinRoot` over `T ⊗[R] R` instead; this is it followed by `T ⊗[R] R ≃ T`, the form
   in which norms over `T` of base changes of `AdjoinRoot g` can be computed.
+* `AdjoinRoot.instCharZero`: a nontrivial root extension of a characteristic-zero field has
+  characteristic zero.
+* `Algebra.IsIntegral.adjoinRoot`: adjoining a root of a nonzero polynomial to a field integral
+  over `R` gives a ring integral over `R`; `AdjoinRoot.instIsIntegral` and
+  `AdjoinRoot.instIsIntegralRat` are the instances for irreducible polynomials.
 * `AdjoinRoot.free_X_pow`, `AdjoinRoot.finite_X_pow`: the truncated polynomial algebra
   `R[X]/(X ^ N)` is a finite free `R`-module.
 * `AdjoinRoot.tensorXPowAlgEquiv k R N`: for a `k`-algebra `R`, the `k`-algebra isomorphism
@@ -552,6 +562,35 @@ end TensorProduct
 end AdjoinRoot
 
 namespace AdjoinRoot
+
+/-- A nontrivial root extension of a characteristic-zero field has characteristic zero. -/
+instance instCharZero {E : Type*} [Field E] [CharZero E] {P : E[X]} [Nontrivial (AdjoinRoot P)] :
+    CharZero (AdjoinRoot P) :=
+  charZero_of_injective_algebraMap (algebraMap E (AdjoinRoot P)).injective
+
+/-- Adjoining a root of a nonzero polynomial, possibly reducible, to a field integral over `R` gives
+a ring integral over `R`. -/
+theorem _root_.Algebra.IsIntegral.adjoinRoot {R E : Type*} [CommRing R] [Field E] [Algebra R E]
+    [Algebra.IsIntegral R E] {P : E[X]} (hP : P ≠ 0) : Algebra.IsIntegral R (AdjoinRoot P) :=
+  have : Module.Finite E (AdjoinRoot P) := (powerBasis hP).finite
+  Algebra.IsIntegral.trans E
+
+/-- Adjoining a root of an irreducible polynomial to a field integral over `R` gives a ring
+integral over `R`. -/
+instance instIsIntegral {R E : Type*} [CommRing R] [Field E] [Algebra R E]
+    [Algebra.IsIntegral R E] {P : E[X]} [Fact (Irreducible P)] :
+    Algebra.IsIntegral R (AdjoinRoot P) :=
+  .adjoinRoot (Fact.out : Irreducible P).ne_zero
+
+/-- Adjoining a root of an irreducible polynomial to a characteristic-zero field algebraic over
+`ℚ` gives a field algebraic over `ℚ`. This is `Algebra.IsIntegral.adjoinRoot` transported to the
+`ℚ`-algebra structure of the characteristic-zero field `E[X]/(P)`, which instance search does not
+identify with the one induced from `E`. -/
+instance instIsIntegralRat {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] {P : E[X]}
+    [Fact (Irreducible P)] : Algebra.IsIntegral ℚ (AdjoinRoot P) := by
+  convert Algebra.IsIntegral.adjoinRoot (R := ℚ) (Fact.out : Irreducible P).ne_zero
+  -- The two `ℚ`-algebra structures agree, as `ℚ`-algebra structures are unique.
+  exact Subsingleton.elim _ _
 
 variable {R : Type*} [CommRing R]
 
