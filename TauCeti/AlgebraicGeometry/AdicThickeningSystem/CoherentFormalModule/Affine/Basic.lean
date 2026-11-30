@@ -341,13 +341,8 @@ def coherentFormalModuleEquivSpecSelfFunctorCompSpecFiniteSectionsTowerIso (J : 
       TauCeti.ModuleTower.finiteReduction J :=
   Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft _
-      (Functor.isoWhiskerLeft _
-        (Functor.isoWhiskerRight
-          (eqToIso (CoherentFormalModule.pullbackEquiv_inverse (specIso J)).symm) _) ≪≫
-        (Functor.associator _ _ _).symm ≪≫
-        Functor.isoWhiskerRight
-          (CoherentFormalModule.pullbackEquiv (specIso J)).unitIso.symm _ ≪≫
-        Functor.leftUnitor _) ≪≫
+      ((CoherentFormalModule.pullbackEquiv (specIso J)).funInvIdAssoc
+        (CoherentFormalModule.finiteSectionsTower J)) ≪≫
     CoherentFormalModule.spfEquivFGModuleCatInverseCompFiniteSectionsTowerIso
       ⟨R, J, IsNoetherian.noetherian J⟩
 
@@ -447,14 +442,8 @@ def coherentFormalModuleEquivSpecOfFGFunctorCompFiniteSectionsTowerIso (J : Idea
   letI := Ideal.isNoetherianRing_adicCompletion_of_fg J fg
   Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft _
-      (Functor.isoWhiskerLeft _
-        (Functor.isoWhiskerRight
-          (eqToIso (CoherentFormalModule.pullbackEquiv_inverse (specIsoSpfCompletion J fg)).symm)
-          _) ≪≫
-        (Functor.associator _ _ _).symm ≪≫
-        Functor.isoWhiskerRight
-          (CoherentFormalModule.pullbackEquiv (specIsoSpfCompletion J fg)).unitIso.symm _ ≪≫
-        Functor.leftUnitor _) ≪≫
+      ((CoherentFormalModule.pullbackEquiv (specIsoSpfCompletion J fg)).funInvIdAssoc
+        (CoherentFormalModule.finiteSectionsTower (AdicRing.completion J fg).ideal)) ≪≫
     CoherentFormalModule.spfEquivFGModuleCatInverseCompFiniteSectionsTowerIso
       (AdicRing.completion J fg)
 

@@ -593,17 +593,6 @@ theorem pullbackComp_inv_app_app {𝔗 : AdicThickeningSystem.{u}} (f : 𝔛 ⟶
         (Scheme.Modules.pullbackComp (f.app n) (g.app n)).inv.app (M.obj n) := by
   rfl
 
-/-- `pullbackCongr` along `rfl` is the identity isomorphism. -/
-@[simp]
-theorem pullbackCongr_refl (f : 𝔛 ⟶ 𝔜) : pullbackCongr (rfl : f = f) = Iso.refl _ := by
-  simp [pullbackCongr]
-
-/-- `pullbackCongr` respects transitivity of morphism equalities. -/
-theorem pullbackCongr_trans {f g h : 𝔛 ⟶ 𝔜} (h₁ : f = g) (h₂ : g = h) :
-    pullbackCongr (h₁.trans h₂) = pullbackCongr h₁ ≪≫ pullbackCongr h₂ := by
-  subst h₁ h₂
-  simp [pullbackCongr]
-
 /-- Compatibility of `pullbackComp` with replacing the first morphism by an equal one. -/
 @[reassoc]
 theorem pullbackCongr_hom_whiskerLeft_pullbackComp_hom {𝔗 : AdicThickeningSystem.{u}}
@@ -611,7 +600,7 @@ theorem pullbackCongr_hom_whiskerLeft_pullbackComp_hom {𝔗 : AdicThickeningSys
     Functor.whiskerLeft (pullback g) (pullbackCongr hf).hom ≫ (pullbackComp f' g).hom =
       (pullbackComp f g).hom ≫ (pullbackCongr (congrArg (· ≫ g) hf)).hom := by
   subst hf
-  simp
+  simp [pullbackCongr]
 
 /-- Compatibility of `pullbackComp` with replacing the second morphism by an equal one. -/
 @[reassoc]
@@ -620,7 +609,7 @@ theorem pullbackComp_hom_comp_pullbackCongr_hom {𝔗 : AdicThickeningSystem.{u}
     Functor.whiskerRight (pullbackCongr hg).hom (pullback f) ≫ (pullbackComp f g').hom =
       (pullbackComp f g).hom ≫ (pullbackCongr (congrArg (f ≫ ·) hg)).hom := by
   subst hg
-  simp
+  simp [pullbackCongr]
 
 /-- Associativity of pullback of coherent formal modules: the two ways of identifying
 `pullback h ⋙ pullback g ⋙ pullback f` with `pullback (f ≫ g ≫ h)` agree. -/
@@ -832,9 +821,14 @@ theorem pullbackComp_hom_comp_pullbackCongr_hom_comp_pullbackId_hom_app_app
           ((Scheme.Modules.pullbackCongr h3).hom.app (M.obj n) ≫
             (Scheme.Modules.pullbackId (𝔛.X n)).hom.app (M.obj n)) =
         (Scheme.Modules.pullbackCompIsoId ((h1.trans h2).trans h3)).hom.app (M.obj n) := by
-    rw [Category.assoc,
-      Scheme.Modules.pullbackCongr_hom_app_comp_pullbackCongr_hom_app_assoc,
-      Scheme.Modules.pullbackCongr_hom_app_comp_pullbackCongr_hom_app_assoc,
+    have hcongr {a b c : 𝔛.X n ⟶ 𝔛.X n} (p : a = b) (q : b = c) :
+        (Scheme.Modules.pullbackCongr p).hom.app (M.obj n) ≫
+          (Scheme.Modules.pullbackCongr q).hom.app (M.obj n) =
+          (Scheme.Modules.pullbackCongr (p.trans q)).hom.app (M.obj n) :=
+      congrArg (fun i ↦ i.hom.app (M.obj n))
+        (eqToIso_trans (congrArg Scheme.Modules.pullback p)
+          (congrArg Scheme.Modules.pullback q))
+    rw [Category.assoc, reassoc_of% hcongr h2 h3, reassoc_of% hcongr h1 (h2.trans h3),
       ← Scheme.Modules.pullbackCompIsoId_hom_app]
   rw [pullbackComp_hom_app_app, pullbackCongr_hom_app_app, pullbackId_hom_app_app]
   exact heq
@@ -1102,10 +1096,7 @@ isomorphic to `completionFunctorBotInv X`, which evaluates at level `0` and pull
 noncomputable def completionFunctorBotInvIso :
     (completionFunctor X ⊥).inv ≅ completionFunctorBotInv X :=
   (Functor.leftUnitor _).symm ≪≫
-    Functor.isoWhiskerRight (botCompletionCounitIso X).symm _ ≪≫
-    Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft _ (completionFunctor X ⊥).asEquivalence.unitIso.symm ≪≫
-    Functor.rightUnitor _
+    Iso.compInverseIso (H := (completionFunctor X ⊥).asEquivalence) (botCompletionCounitIso X).symm
 
 /-- On underlying `X.Modules`, `(completionFunctor X ⊥).inv` is naturally isomorphic to evaluation
 at level `0` followed by pullback along `inv (toScheme X ⊥ 0)`. -/

@@ -337,8 +337,8 @@ lemma moduleSpecΓFunctor_map_pullbackComp_hom_unit
   calc moduleSpecΓFunctor.map ((Scheme.Modules.pullbackComp f g).hom.app M)
         (moduleSpecΓFunctor.map ((Scheme.Modules.pullbackComp f g).inv.app M) z)
       = moduleSpecΓFunctor.map ((Scheme.Modules.pullbackComp f g).inv.app M ≫
-          (Scheme.Modules.pullbackComp f g).hom.app M) z :=
-        (moduleSpecΓFunctor_map_comp_apply _ _ z).symm
+          (Scheme.Modules.pullbackComp f g).hom.app M) z := by
+        simp only [Functor.map_comp, ModuleCat.comp_apply]
     _ = z := by rw [Iso.inv_hom_id_app, CategoryTheory.Functor.map_id, ModuleCat.id_apply]
 
 /-- Around a commutative square of spectra, `pullbackCompIsoOfCommSq` intertwines the two
@@ -358,10 +358,9 @@ lemma moduleSpecΓFunctor_map_pullbackCompIsoOfCommSq_unit
         (moduleSpecΓFunctor.map ((Scheme.Modules.pullbackPushforwardAdjunction b).unit.app M)
           m) := by
   rw [Scheme.Modules.pullbackCompIsoOfCommSq_hom_app]
-  refine (moduleSpecΓFunctor_map_comp_apply _ _ _).trans ?_
+  simp only [Functor.map_comp]
   refine (congrArg (moduleSpecΓFunctor.map ((Scheme.Modules.pullbackComp l b).inv.app M)) ?_).trans
     (moduleSpecΓFunctor_map_pullbackComp_inv_unit l b M m)
-  refine (moduleSpecΓFunctor_map_comp_apply _ _ _).trans ?_
   refine (congrArg (moduleSpecΓFunctor.map ((Scheme.Modules.pullbackCongr sq.w).hom.app M))
     (moduleSpecΓFunctor_map_pullbackComp_hom_unit t r M m)).trans ?_
   exact moduleSpecΓFunctor_map_unit_pullbackCongr sq.w M m
@@ -384,7 +383,9 @@ lemma moduleSpecΓFunctor_map_pullbackCompIsoOfCommSq_inv_unit
           m) := by
   refine (congrArg (moduleSpecΓFunctor.map ((Scheme.Modules.pullbackCompIsoOfCommSq sq).inv.app M))
     (moduleSpecΓFunctor_map_pullbackCompIsoOfCommSq_unit sq M m).symm).trans ?_
-  refine (moduleSpecΓFunctor_map_comp_apply _ _ _).symm.trans ?_
+  refine ((elementwise_of% (moduleSpecΓFunctor.map_comp
+    ((Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app M)
+    ((Scheme.Modules.pullbackCompIsoOfCommSq sq).inv.app M))) _).symm.trans ?_
   rw [Iso.hom_inv_id_app, CategoryTheory.Functor.map_id]
   rfl
 
@@ -415,10 +416,9 @@ lemma moduleSpecΓFunctor_map_pullbackCompIsoId_unit
         ((Scheme.Modules.pullbackPushforwardAdjunction (𝟙 (Spec R₀))).unit.app M) m) = m :=
     (congrArg ((((Scheme.Modules.pullbackId (Spec R₀)).hom.app M).app ⊤).hom) h1).trans h2
   rw [Scheme.Modules.pullbackCompIsoId_hom_app]
-  refine (moduleSpecΓFunctor_map_comp_apply _ _ _).trans ?_
+  simp only [Functor.map_comp]
   refine (congrArg (moduleSpecΓFunctor.map ((Scheme.Modules.pullbackId (Spec R₀)).hom.app M))
     ?_).trans hid
-  refine (moduleSpecΓFunctor_map_comp_apply _ _ _).trans ?_
   refine (congrArg (moduleSpecΓFunctor.map ((Scheme.Modules.pullbackCongr h).hom.app M))
     (moduleSpecΓFunctor_map_pullbackComp_hom_unit f g M m)).trans ?_
   exact moduleSpecΓFunctor_map_unit_pullbackCongr h M m
@@ -476,10 +476,10 @@ lemma moduleSpecΓFunctor_map_square_transition
         (Iso.inv_hom_id_app_assoc (Scheme.Modules.pullbackCompIsoOfCommSq sq) M₀_m1 _)
   refine (congrArg (moduleSpecΓFunctor.map e₀)
     (moduleSpecΓFunctor_map_unit_naturality l t₀ _)).trans ?_
-  refine (moduleSpecΓFunctor_map_comp_apply _ _ _).symm.trans ?_
-  refine (congrArg (fun k ↦ (moduleSpecΓFunctor.map k) _) hnat').trans ?_
-  refine (moduleSpecΓFunctor_map_comp_apply _ _ _).trans ?_
-  refine (moduleSpecΓFunctor_map_comp_apply _ _ _).trans ?_
+  refine ((elementwise_of% (moduleSpecΓFunctor.map_comp
+    ((Scheme.Modules.pullback l).map t₀) e₀)) _).symm.trans ?_
+  rw [hnat']
+  simp only [Functor.map_comp]
   refine (congrArg (fun z ↦ moduleSpecΓFunctor.map t₁
     (moduleSpecΓFunctor.map ((Scheme.Modules.pullback t).map e₁) z))
     (moduleSpecΓFunctor_map_pullbackCompIsoOfCommSq_inv_unit sq M₀_m1 x)).trans ?_
@@ -507,7 +507,8 @@ lemma moduleSpecΓFunctor_map_inv_hom_cancel
   refine Eq.trans ?_ h1.symm
   refine (moduleSpecΓFunctor_map_pullbackCompIsoId_unit h M₀ y).symm.trans ?_
   refine (congrArg (fun k ↦ moduleSpecΓFunctor.map k _) huv.symm).trans ?_
-  refine (moduleSpecΓFunctor_map_comp_apply _ _ _).trans ?_
+  refine ((elementwise_of% (moduleSpecΓFunctor.map_comp
+    ((Scheme.Modules.pullback f).map u) v)) _).trans ?_
   exact congrArg (moduleSpecΓFunctor.map v) (moduleSpecΓFunctor_map_unit_naturality f u _).symm
 
 end

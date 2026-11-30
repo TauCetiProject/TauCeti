@@ -620,6 +620,16 @@ theorem completionIso_hom :
       AdicThickeningSystem.spfMap (algebraMap R (AdicCompletion I R)) Ideal.le_comap_map :=
   (rfl)
 
+/-- At each level `n`, `completionIso I fg` is `Spec.map` of the quotient map induced by
+`algebraMap R (AdicCompletion I R)`. -/
+theorem completionIso_hom_app (n : ℕ) :
+    (completionIso I fg).hom.app n =
+      Spec.map (CommRingCat.ofHom (Ideal.quotientMap ((AdicRing.completion I fg).ideal ^ (n + 1))
+        (algebraMap R (AdicCompletion I R))
+        ((Ideal.pow_right_mono Ideal.le_comap_map (n + 1)).trans
+          (Ideal.le_comap_pow _ (n + 1))))) := by
+  rw [completionIso_hom, AdicThickeningSystem.spfMap_app]
+
 /-- `completionIso` lies over the morphism `Spec R̂ ⟶ Spec R` induced by the completion map. -/
 @[reassoc]
 theorem completionIso_hom_spfToSpec :
