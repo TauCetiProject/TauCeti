@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+public import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Finiteness
 public import TauCeti.AlgebraicGeometry.Morphisms.Alteration
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
@@ -16,21 +17,25 @@ Let `f : X ⟶ Y` be a dominant morphism of integral schemes whose pullback of r
 `f^* : K(Y) → K(X)` is integral, for instance finite. Then the generic point of `X` is the only
 point of `X` over the generic point of `Y`: at a point `x` with `f x = η_Y`, the stalk `𝒪_{X,x}`
 is a domain between the field `K(Y)` and the integral extension `K(X)`, hence a field, and a point
-whose stalk is a field has no proper generization. If `f` is moreover proper, it is finite over an
-open neighbourhood of `η_Y` (Mathlib's
+whose stalk is a field has no proper generization
+(`AlgebraicGeometry.Scheme.eq_genericPoint_of_isField_stalk`). If `f` is moreover proper, it is
+finite over an open neighbourhood of `η_Y` (Mathlib's
 `AlgebraicGeometry.exists_isFinite_morphismRestrict_of_finite_preimage_singleton`, from Zariski's
-main theorem), so `f` is an alteration.
+main theorem), so `f` is an alteration. This applies when `f` has nonzero topological degree, as
+`f^*` is then finite.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.eq_genericPoint_of_isField_stalk`: in an irreducible scheme, a point
-  whose stalk is a field is the generic point.
+* `AlgebraicGeometry.Scheme.Hom.isField_stalk_of_apply_eq_genericPoint`: for `f^*` integral, the
+  stalk at a point over `η_Y` is a field.
 * `AlgebraicGeometry.Scheme.Hom.eq_genericPoint_of_apply_eq_genericPoint`: for `f^*` integral, a
   point over `η_Y` is `η_X`; `AlgebraicGeometry.Scheme.Hom.preimage_genericPoint` is the fibre
   form `f⁻¹{η_Y} = {η_X}`.
 * `AlgebraicGeometry.Scheme.Hom.isAlteration_of_isIntegral_functionFieldMap`: **generic
   finiteness**, a proper dominant morphism of integral schemes with `f^*` integral is an
   alteration.
+* `AlgebraicGeometry.Scheme.Hom.isAlteration_of_topologicalDegree_ne_zero`: a proper dominant
+  morphism of integral schemes of nonzero topological degree is an alteration.
 
 -/
 
@@ -42,31 +47,18 @@ universe u
 
 namespace AlgebraicGeometry
 
-/-- **A point whose stalk is a field is the generic point.** In an irreducible scheme, the
-generic point is a generization of every point `x`, and the generizations of `x` are the image of
-`Spec 𝒪_{X,x}`, which is a single point when `𝒪_{X,x}` is a field. -/
-theorem Scheme.eq_genericPoint_of_isField_stalk {X : Scheme.{u}} [IrreducibleSpace X] {x : X}
-    (hx : IsField (X.presheaf.stalk x)) : x = genericPoint X := by
-  obtain ⟨z, hz⟩ : genericPoint X ∈ Set.range (X.fromSpecStalk x) := by
-    rw [Scheme.range_fromSpecStalk]
-    exact genericPoint_specializes x
-  let := hx.toField
-  have : Subsingleton (PrimeSpectrum (X.presheaf.stalk x)) := inferInstance
-  rw [← hz, Subsingleton.elim (α := PrimeSpectrum (X.presheaf.stalk x)) z
-    (IsLocalRing.closedPoint _), Scheme.fromSpecStalk_closedPoint]
-
 namespace Scheme.Hom
 
 variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
 
 /-- **A point over the generic point has a field as stalk** when `f^*` is integral. Let
 `f : X ⟶ Y` be a dominant morphism of integral schemes with `f^* : K(Y) → K(X)` integral, and
-`x` a point with `f x = η_Y`. Then `𝒪_{X,x}` is a field: it is a domain receiving `K(Y)` through
-the map of stalks, compatibly with `f^*` and the inclusion `𝒪_{X,x} ⊆ K(X)`, so it is integral
-over the field `K(Y)`. -/
+`x` a point with `f x = η_Y`. Then `𝒪_{X,x}` is a field. -/
 theorem isField_stalk_of_apply_eq_genericPoint (f : X ⟶ Y) [IsDominant f]
     (hf : f.functionFieldMap.hom.IsIntegral) {x : X} (hx : f x = genericPoint Y) :
     IsField (X.presheaf.stalk x) := by
+  -- `𝒪_{X,x}` is a domain receiving `K(Y)` through the map of stalks, compatibly with `f^*` and
+  -- the inclusion `𝒪_{X,x} ⊆ K(X)`, so it is integral over the field `K(Y)`.
   -- `ψ : K(Y) → 𝒪_{X,x}` is the map of stalks at `x`, read from the generic stalk of `Y`.
   let ψ : Y.functionField ⟶ X.presheaf.stalk x :=
     Y.presheaf.stalkSpecializes (specializes_of_eq hx) ≫ f.stalkMap x
@@ -78,10 +70,7 @@ theorem isField_stalk_of_apply_eq_genericPoint (f : X ⟶ Y) [IsDominant f]
       (Y.presheaf.stalkSpecializes (specializes_of_eq hx) a)
     have hid : algebraMap (Y.presheaf.stalk (f x)) Y.functionField
         (Y.presheaf.stalkSpecializes (specializes_of_eq hx) a) = a := by
-      change (Y.presheaf.stalkSpecializes (specializes_of_eq hx) ≫
-        Y.presheaf.stalkSpecializes ((genericPoint_spec Y).specializes trivial)).hom a = a
-      rw [TopCat.Presheaf.stalkSpecializes_comp, TopCat.Presheaf.stalkSpecializes_refl]
-      rfl
+      simp [RingHom.algebraMap_toAlgebra]
     rw [hid] at h
     exact h.symm
   let := ψ.hom.toAlgebra
@@ -129,6 +118,13 @@ theorem isAlteration_of_isIntegral_functionFieldMap (f : X ⟶ Y) [IsProper f] [
     (hf : f.functionFieldMap.hom.IsIntegral) : IsAlteration f := by
   obtain ⟨V, hV, _⟩ := f.exists_isFinite_morphismRestrict_of_isIntegral_functionFieldMap hf
   exact (isAlteration_iff f).2 ⟨inferInstance, inferInstance, V, ⟨_, hV⟩, inferInstance⟩
+
+/-- **Proper morphisms of nonzero topological degree are alterations.** A proper dominant morphism
+`g : X ⟶ Y` of integral schemes with `e(g) ≠ 0` is finite over a nonempty open of `Y`. -/
+theorem isAlteration_of_topologicalDegree_ne_zero (g : X ⟶ Y) [IsProper g] [IsDominant g]
+    (h : g.toRationalMap.topologicalDegree ≠ 0) : IsAlteration g :=
+  g.isAlteration_of_isIntegral_functionFieldMap
+    (.of_finite (g.finite_functionFieldMap_of_topologicalDegree_ne_zero h))
 
 end Scheme.Hom
 
