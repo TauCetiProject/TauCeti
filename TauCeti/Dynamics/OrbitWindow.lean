@@ -39,7 +39,7 @@ the orbit label is the itinerary `TauCeti.iteratedPartitionLabel T ξ n`, reinde
 
 * `TauCeti.measurable_orbitLabel`, `TauCeti.measurable_windowSum`: measurability.
 * `TauCeti.windowSum_union`, `TauCeti.orbitEntourage_union`: finite-union laws.
-* `TauCeti.windowSum_map_mulRight`, `TauCeti.orbitEntourage_image_mulRight`,
+* `TauCeti.windowSum_image_mulRight`, `TauCeti.orbitEntourage_image_mulRight`,
   `TauCeti.orbitLabel_image_mulRight`: right translation of the window for monoid actions.
 * `TauCeti.windowSum_iterateWindow`, `TauCeti.orbitEntourage_iterateWindow`,
   `TauCeti.orbitLabel_iterateWindow`: the identifications with `birkhoffSum`, `dynEntourage`
@@ -173,11 +173,12 @@ section Monoid
 
 variable [Monoid M] [MulAction M X]
 
-/-- **Right translation of a window.** Translating the window on the right by `h` evaluates the
-window sum at `h • x`. -/
-theorem windowSum_map_mulRight [AddCommMonoid E] [IsRightCancelMul M] (F : Finset M) (h : M)
-    (f : X → E) (x : X) :
-    windowSum (F.map (mulRightEmbedding h)) f x = windowSum F f (h • x) := by
+/-- **Right translation of a window.** Translating the window on the right by `h`, injectively
+on the window, evaluates the window sum at `h • x`. -/
+theorem windowSum_image_mulRight [AddCommMonoid E] [DecidableEq M] (F : Finset M) (h : M)
+    (hinj : Set.InjOn (· * h) F) (f : X → E) (x : X) :
+    windowSum (F.image (· * h)) f x = windowSum F f (h • x) := by
+  rw [windowSum, sum_image hinj]
   simp [windowSum, mul_smul]
 
 /-- Translating the window on the right by `h` pulls the orbit entourage back along `h • ·`. -/
