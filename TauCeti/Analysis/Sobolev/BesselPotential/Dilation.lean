@@ -105,7 +105,7 @@ theorem toDistr_dilate (u : H^{s, p}(E, F)) :
     (dilate F hp hp_top s hc u).toDistr =
       compCLMOfContinuousLinearEquiv F (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc))
         u.toDistr :=
-  (toDistr_compContinuousLinearEquiv _ u).trans (DFunLike.congr_fun (compCLM_toEquiv _ _ _) _)
+  toDistr_compContinuousLinearEquiv _ u
 
 /-- The inverse of the dilation by `c` is the dilation by `c⁻¹`. -/
 @[simp]
@@ -119,10 +119,11 @@ theorem dilate_symm :
 /-- The dilation by `1` is the identity. -/
 @[simp]
 theorem dilate_one : dilate (E := E) F hp hp_top s one_ne_zero = .refl ℂ _ := by
-  refine ContinuousLinearEquiv.ext <| (SchwartzMap.denseRange_toBesselPotentialSpaceCLM s
-    hp_top).equalizer (ContinuousLinearEquiv.continuous _) (ContinuousLinearEquiv.continuous _) ?_
-  funext φ
-  simp
+  rw [dilate, ← compContinuousLinearEquiv_refl (F := F) (hp := hp) (hp_top := hp_top) (s := s)]
+  congr 1
+  ext x
+  simp only [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0, one_smul,
+    ContinuousLinearEquiv.coe_refl', id_eq]
 
 /-- Successive dilations multiply their scales: dilating `u (c • ·)` by `d` gives
 `u ((c * d) • ·)`. -/
@@ -130,9 +131,12 @@ theorem dilate_one : dilate (E := E) F hp hp_top s one_ne_zero = .refl ℂ _ := 
 theorem dilate_dilate {d : ℝ} (hd : d ≠ 0) (u : H^{s, p}(E, F)) :
     dilate F hp hp_top s hd (dilate F hp hp_top s hc u) =
       dilate F hp hp_top s (mul_ne_zero hc hd) u := by
-  refine (SchwartzMap.denseRange_toBesselPotentialSpaceCLM s hp_top).induction_on u
-    (isClosed_eq (by fun_prop) (by fun_prop)) fun φ ↦ ?_
-  simp
+  rw [dilate, dilate, dilate, ← ContinuousLinearEquiv.trans_apply,
+    ← compContinuousLinearEquiv_trans]
+  congr 2
+  ext x
+  simp only [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.smulLeft_apply_apply,
+    Units.smul_def, Units.val_mk0, smul_smul]
 
 /-! ### The norm of a dilate in `H^s` -/
 
@@ -187,8 +191,8 @@ theorem min_mul_norm_sq_le_norm_dilate_sq {hp : 1 < (2 : ℝ≥0∞)} {hp_top : 
   -- Apply the upper bound to the dilation by `c⁻¹`, which inverts the dilation by `c`.
   have h := norm_dilate_sq_le (hp := hp) (hp_top := hp_top) (hc := inv_ne_zero hc)
     (dilate F hp hp_top s hc u)
-  rw [← dilate_symm (hc := hc), ContinuousLinearEquiv.symm_apply_apply, inv_pow, abs_inv,
-    inv_inv, abs_inv, Real.inv_rpow (abs_nonneg c)] at h
+  rw [← dilate_symm (hc := hc), ContinuousLinearEquiv.symm_apply_apply] at h
+  simp only [inv_pow, abs_inv, inv_inv, Real.inv_rpow (abs_nonneg c)] at h
   have hn : |c ^ finrank ℝ E| ≠ 0 := abs_ne_zero.2 (pow_ne_zero _ hc)
   have hy : 0 < |c| ^ (2 * s) := Real.rpow_pos_of_pos (abs_pos.2 hc) _
   calc |c ^ finrank ℝ E|⁻¹ * min 1 (|c| ^ (2 * s)) * ‖u‖ ^ 2

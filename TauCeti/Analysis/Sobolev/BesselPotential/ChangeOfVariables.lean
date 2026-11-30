@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariables
+public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
 public import TauCeti.Analysis.Sobolev.BesselPotential.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
@@ -86,7 +87,9 @@ automorphisms of `E`.
   inverse the pullback along `Φ⁻¹` (`BesselPotentialSpace.compCLE_symm`); on Schwartz functions it
   is composition with `Φ` (`BesselPotentialSpace.compCLE_toBesselPotentialSpaceCLM`).
 * `BesselPotentialSpace.compContinuousLinearEquiv`: the pullback along a continuous linear
-  automorphism of `E`, as an isomorphism of `H^{s,p}`, `s ∈ ℝ`.
+  automorphism of `E`, as an isomorphism of `H^{s,p}`, `s ∈ ℝ`, with its identity and composition
+  laws `BesselPotentialSpace.compContinuousLinearEquiv_refl` and
+  `BesselPotentialSpace.compContinuousLinearEquiv_trans`.
 
 ## References
 
@@ -391,12 +394,13 @@ def compContinuousLinearEquiv (hp : 1 < p) (hp_top : p ≠ ∞) (s : ℝ) (e : E
     (fun _ hn _ ↦ ⟨_, (e : E →L[ℝ] E).norm_iteratedFDeriv_le_norm hn⟩)
     (fun _ hn _ ↦ ⟨_, (e.symm : E →L[ℝ] E).norm_iteratedFDeriv_le_norm hn⟩)
 
+/-- The distribution of the pullback of `u` along `e` is the pullback of the distribution of `u`
+along `e`. -/
 @[simp]
 theorem toDistr_compContinuousLinearEquiv (e : E ≃L[ℝ] E) (u : H^{s, p}(E, F)) :
     (compContinuousLinearEquiv F hp hp_top s e u).toDistr =
-      TemperedDistribution.compCLM F e.toEquiv e.hasTemperateGrowth e.symm.hasTemperateGrowth
-        u.toDistr :=
-  toDistr_compCLE u
+      TemperedDistribution.compCLMOfContinuousLinearEquiv F e u.toDistr :=
+  (toDistr_compCLE u).trans (DFunLike.congr_fun (TemperedDistribution.compCLM_toEquiv _ _ _) _)
 
 /-- The inverse of the pullback along `e` is the pullback along `e⁻¹`. -/
 @[simp]
@@ -411,6 +415,22 @@ theorem compContinuousLinearEquiv_toBesselPotentialSpaceCLM (e : E ≃L[ℝ] E) 
     compContinuousLinearEquiv F hp hp_top s e (SchwartzMap.toBesselPotentialSpaceCLM s p u) =
       SchwartzMap.toBesselPotentialSpaceCLM s p
         (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e u) :=
-  (compCLE_toBesselPotentialSpaceCLM u).trans (congrArg _ (SchwartzMap.ext fun _ ↦ rfl))
+  (compCLE_toBesselPotentialSpaceCLM u).trans (congrArg _ (SchwartzMap.ext fun _ ↦ by simp))
+
+/-- The pullback along the identity is the identity. -/
+@[simp]
+theorem compContinuousLinearEquiv_refl :
+    compContinuousLinearEquiv F hp hp_top s (ContinuousLinearEquiv.refl ℝ E) =
+      ContinuousLinearEquiv.refl ℂ _ :=
+  ContinuousLinearEquiv.ext <| funext fun _ ↦ ext (by simp)
+
+/-- Pulling back along a composite `e₁.trans e₂` is pulling back along `e₂` and then along
+`e₁`. -/
+theorem compContinuousLinearEquiv_trans (e₁ e₂ : E ≃L[ℝ] E) :
+    compContinuousLinearEquiv F hp hp_top s (e₁.trans e₂) =
+      (compContinuousLinearEquiv F hp hp_top s e₂).trans
+        (compContinuousLinearEquiv F hp hp_top s e₁) :=
+  ContinuousLinearEquiv.ext <| funext fun _ ↦ ext <| by
+    simp [TemperedDistribution.compCLMOfContinuousLinearEquiv_trans]
 
 end BesselPotentialSpace
