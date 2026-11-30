@@ -9,21 +9,19 @@ public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.DiscreteValuationRing.SubmoduleCount
 public import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.LinearAlgebra.Dimension.Localization
-import TauCeti.LinearAlgebra.Pi.Submodule
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 import TauCeti.RingTheory.Ideal.Quotient.ChineseRemainder
-import TauCeti.RingTheory.Length
 
 /-!
 # Counting submodules over Dedekind domains
 
-For a finite flat module over a characteristic-zero Dedekind domain with finite quotients,
+For a finite flat module of positive rank over a Dedekind domain `R` with finite quotients,
 `TauCeti.card_submodule_cardQuot_eq_sum_gaussianBinomial_of_isDedekindDomain` counts submodules
-of index `i > 0` and positive rank by summing products of Gaussian binomials over ideals of
-norm `i`. The proof splits the quotient by `i • ⊤` using Chinese remaindering and applies the
-discrete valuation ring count to each prime-power factor.
+of index `i`, for `i` nonzero in `R`, by summing products of Gaussian binomials over the ideals
+of norm `i` (`Ideal.absNormFiber`). The proof splits the quotient by `i • ⊤` using Chinese
+remaindering and applies the discrete valuation ring count to each prime-power factor.
 
 `Ideal.finprod_gaussianBinomial_le_absNorm_pow` bounds each summand by the ideal norm raised
 to the rank of the module.
@@ -48,19 +46,6 @@ private abbrev Stalk (P : HeightOneSpectrum R) (M : Type*) [AddCommGroup M] [Mod
 
 private abbrev StalkPower (P : HeightOneSpectrum R) (M : Type*) [AddCommGroup M] [Module R M]
     (n : ℕ) := maximalIdeal (PrimeLocalRing P) ^ n • (⊤ : Submodule (PrimeLocalRing P) (Stalk P M))
-
-private noncomputable def quotientSplitEquiv {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {B : Submodule R M} {X : ι → Type*} [∀ k, AddCommGroup (X k)] [∀ k, Module R (X k)]
-    (crt : (M ⧸ B) ≃ₗ[R] (∀ k, X k))
-    (hscalar : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0)
-    (i : ℕ) :
-    {N : Submodule R (M ⧸ B) // N.cardQuot = i} ≃
-      {N : ∀ k, Submodule R (X k) // ∏ k, (N k).cardQuot = i} :=
-  (((piEquivOfScalarAction X hscalar).symm.trans (orderIsoMapComap crt.symm).toEquiv).subtypeEquiv
-    fun N ↦ by
-      -- The equivalence is a composition of the inverse product splitting and transport.
-      change _ ↔ (((piEquivOfScalarAction X hscalar).symm N).map crt.symm.toLinearMap).cardQuot = i
-      rw [piEquivOfScalarAction_symm_apply, cardQuot_map_equiv, cardQuot_pi]).symm
 
 private noncomputable def localQuotientEquiv (P : HeightOneSpectrum R) (a : ℕ) :
     Submodule R (Stalk P M ⧸ StalkPower P M a) ≃
@@ -119,7 +104,7 @@ private theorem stalkPower_le_of_cardQuot_dvd {ι : Type*} [Fintype ι]
     (ha : ∏ k, (P k).asIdeal ^ a k = span {(i : R)}) (k : ι)
     {N : Submodule (PrimeLocalRing (P k)) (Stalk (P k) M)} (hd : N.cardQuot ∣ i) :
     StalkPower (P k) M (a k) ≤ N := by
-  have hm := HeightOneSpectrum.map_prod_prime_powers P a hP k
+  have hm := Ideal.map_algebraMap_localizationAtPrime_prod_asIdeal_pow P a hP k
   rw [ha, Ideal.map_span, Set.image_singleton, map_natCast] at hm
   unfold StalkPower
   rw [← hm]
@@ -146,7 +131,7 @@ private noncomputable def indexEquivPi {ι : Type*} [Fintype ι]
     (p := fun N ↦ ∏ k, (N k).cardQuot = i)
     (q := fun N ↦ ∏ k, (N k).val.cardQuot = i) fun N ↦
       (congrArg (· = i) (hcard N)).symm.to_iff
-  let eSplit := quotientSplitEquiv (X := X) (crtEquiv P hP a ha) (exists_smul_eq_ite P hP a) i
+  let eSplit := subtypeCardQuotPiEquiv (X := X) (crtEquiv P hP a ha) (exists_smul_eq_ite P hP a) i
   let ePi := (Equiv.subtypePiEquivPi (p := fun k N ↦ singlePowers k ≤ N)).symm.subtypeEquiv
     (p := fun N ↦ ∏ k, (N k).val.cardQuot = i)
     (q := fun N ↦ ∏ k, (N.val k).cardQuot = i) (fun _ ↦ Iff.rfl)
@@ -159,16 +144,6 @@ private noncomputable def indexEquivPi {ι : Type*} [Fintype ι]
 
 private noncomputable abbrev multiplicityAt (J : Ideal R) (P : HeightOneSpectrum R) :=
   (Associates.mk P.asIdeal).count (Associates.mk J).factors
-
-/-- A local submodule of nonzero index has index the residue cardinality raised to the length of
-its quotient. -/
-private theorem cardQuot_eq_absNorm_pow_length
-    {P : HeightOneSpectrum R} {N : Submodule (PrimeLocalRing P) (Stalk P M)}
-    (hN : N.cardQuot ≠ 0) :
-    N.cardQuot = absNorm P.asIdeal ^ (Module.length (PrimeLocalRing P) (Stalk P M ⧸ N)).toNat := by
-  have := finite_quotient_of_cardQuot_ne_zero hN
-  rw [cardQuot_apply, P.absNorm_eq_residueCard]
-  exact natCard_eq_pow_length_toNat
 
 /-- A product of prime powers over `S` is a nonzero ideal `J` supported on `S` exactly when its
 exponents are the multiplicities of `J`. -/
@@ -194,7 +169,8 @@ private theorem absNorm_lengthIdeal
     {N : ∀ P : S, Submodule (PrimeLocalRing P.val) (Stalk P.val M)}
     (hN : ∀ P, (N P).cardQuot ≠ 0) :
     absNorm (lengthIdeal N : Ideal R) = ∏ P, (N P).cardQuot := by
-  simp only [lengthIdeal, map_prod, map_pow, cardQuot_eq_absNorm_pow_length (hN _)]
+  simp only [lengthIdeal, map_prod, map_pow, cardQuot_eq_pow_length (hN _),
+    HeightOneSpectrum.absNorm_eq_residueCard]
 
 /-- Ideal-fibre characterization: for tuples of nonzero index, `lengthIdeal N = J` exactly when
 each local index is the residue cardinality raised to the multiplicity of `J`. -/
@@ -210,7 +186,7 @@ private theorem lengthIdeal_eq_iff [Ring.HasFiniteQuotients R]
   rw [Subtype.ext_iff, lengthIdeal,
     prod_pow_eq_iff (mem_nonZeroDivisors_iff_ne_zero.mp J.property) hS]
   exact forall_congr' fun P ↦ by
-    rw [cardQuot_eq_absNorm_pow_length (hN P)]
+    rw [cardQuot_eq_pow_length (hN P), ← P.val.absNorm_eq_residueCard]
     exact (Nat.pow_right_injective P.val.one_lt_absNorm).eq_iff.symm
 
 /-- Group local tuples by the ideal whose prime multiplicities are their quotient lengths. -/
@@ -266,30 +242,26 @@ private theorem finprod_gaussian_eq_prod (J : Ideal R) (j : ℕ)
 
 end Dedekind
 
-/-- The number of submodules of positive index `i` in a finite flat module of rank `j + 1`
-is a sum over the nonzero ideals of norm `i`. A prime of norm `q` with multiplicity `e` in
-such an ideal contributes the Gaussian binomial `[e + j, j]_q`. -/
+/-- The number of submodules of index `i`, for `i` nonzero in `R`, in a finite flat module of
+rank `j + 1` is a sum over the nonzero ideals of norm `i`. A prime of norm `q` with multiplicity
+`e` in such an ideal contributes the Gaussian binomial `[e + j, j]_q`. -/
 theorem card_submodule_cardQuot_eq_sum_gaussianBinomial_of_isDedekindDomain
-    {R : Type*} [CommRing R] [IsDedekindDomain R] [CharZero R] [Ring.HasFiniteQuotients R]
+    {R : Type*} [CommRing R] [IsDedekindDomain R] [Ring.HasFiniteQuotients R]
     (M : Type*) [AddCommGroup M] [Module R M] [Module.Finite R M]
-    [Module.Flat R M] {i j : ℕ} (hi : i ≠ 0) (hM : finrank R M = j + 1) :
+    [Module.Flat R M] {i j : ℕ} (hi : (i : R) ≠ 0) (hM : finrank R M = j + 1) :
     Nat.card {N : Submodule R M // N.cardQuot = i} =
-      ∑ J ∈ ((Ring.HasFiniteQuotients.finite_absNorm_eq (S := R) i).preimage
-        (f := fun J : (Ideal R)⁰ ↦ (J : Ideal R)) Subtype.val_injective.injOn).toFinset,
-        ∏ᶠ P : HeightOneSpectrum R, gaussianBinomial (absNorm P.asIdeal)
+      ∑ J ∈ absNormFiber R i, ∏ᶠ P : HeightOneSpectrum R, gaussianBinomial (absNorm P.asIdeal)
           ((Associates.mk P.asIdeal).count (Associates.mk (J : Ideal R)).factors + j) j := by
   classical
   let I : Ideal R := span {(i : R)}
-  have hI : I ≠ 0 := fun h ↦ hi (Nat.cast_eq_zero.mp
-    ((Ideal.span_singleton_eq_bot (x := (i : R))).mp (h.trans Ideal.zero_eq_bot)))
+  have hI : I ≠ 0 := fun h ↦ hi ((Ideal.span_singleton_eq_bot (x := (i : R))).mp
+    (h.trans Ideal.zero_eq_bot))
+  have hi' : i ≠ 0 := fun h ↦ hi (by rw [h, Nat.cast_zero])
   let S := (Ideal.finite_factors hI).toFinset
   have hS (P : HeightOneSpectrum R) (hP : P ∉ S) : multiplicityAt I P = 0 :=
     count_eq_zero_of_notMem_finite_factors hI hP
-  let ideals : Finset ((Ideal R)⁰) :=
-    ((Ring.HasFiniteQuotients.finite_absNorm_eq (S := R) i).preimage
-      (f := fun J : (Ideal R)⁰ ↦ (J : Ideal R)) Subtype.val_injective.injOn).toFinset
-  have hmem (J : (Ideal R)⁰) : J ∈ ideals ↔ absNorm (J : Ideal R) = i := by
-    simp only [ideals, Set.Finite.mem_toFinset, Set.mem_preimage, Set.mem_ofPred_eq]
+  let ideals := absNormFiber R i
+  have hmem (J : (Ideal R)⁰) : J ∈ ideals ↔ absNorm (J : Ideal R) = i := mem_absNormFiber
   have hJS (J : (Ideal R)⁰) (hJ : absNorm (J : Ideal R) = i)
       (P : HeightOneSpectrum R) (hP : P ∉ S) : multiplicityAt (J : Ideal R) P = 0 := by
     have hle : I ≤ (J : Ideal R) := (Ideal.span_singleton_le_iff_mem _).mpr
@@ -299,7 +271,7 @@ theorem card_submodule_cardQuot_eq_sum_gaussianBinomial_of_isDedekindDomain
     exact Nat.eq_zero_of_le_zero (hc.trans (hS P hP).le)
   let global := indexEquivPi (M := M) (fun P : S ↦ P.val) Subtype.val_injective
     (fun P ↦ multiplicityAt I P.val) (prod_asIdeal_pow_count_eq hI S hS)
-  let fiber := localFiberEquiv (M := M) i hi hJS
+  let fiber := localFiberEquiv (M := M) i hi' hJS
   let c := Equiv.subtypeEquivRight hmem
   let localCount (J : (Ideal R)⁰) (P : S) :=
     {N : Submodule (PrimeLocalRing P.val) (Stalk P.val M) //

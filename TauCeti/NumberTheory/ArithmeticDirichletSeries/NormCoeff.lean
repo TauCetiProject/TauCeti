@@ -12,8 +12,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+public import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
-import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Regrouping ideal arithmetic functions by absolute norm
@@ -70,6 +70,12 @@ noncomputable def normFiber (n : ℕ) : Finset ((Ideal (𝓞 K))⁰) :=
 theorem mem_normFiber {I : (Ideal (𝓞 K))⁰} {n : ℕ} :
     I ∈ normFiber K n ↔ Ideal.absNorm (I : Ideal (𝓞 K)) = n := by
   simp [normFiber]
+
+/-- The absolute-norm fibre of a number field is the fibre `Ideal.absNormFiber` of its ring of
+integers. -/
+theorem normFiber_eq_absNormFiber (n : ℕ) : normFiber K n = Ideal.absNormFiber (𝓞 K) n := by
+  ext I
+  simp
 
 /-- The absolute-norm fibre, viewed as a set, is the preimage of `{n}` under the absolute norm. -/
 theorem coe_normFiber (n : ℕ) :

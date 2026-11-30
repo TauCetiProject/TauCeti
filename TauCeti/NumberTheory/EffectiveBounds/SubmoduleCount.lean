@@ -38,14 +38,9 @@ theorem card_submodule_cardQuot_eq_sum_gaussianBinomial
       ∑ J ∈ normFiber E i, ∏ᶠ P : HeightOneSpectrum (𝓞 E),
         gaussianBinomial (absNorm P.asIdeal)
           ((Associates.mk P.asIdeal).count (Associates.mk (J : Ideal (𝓞 E))).factors + j) j := by
-  classical
-  have hFiber : ((Ring.HasFiniteQuotients.finite_absNorm_eq (S := 𝓞 E) i).preimage
-      (f := fun J : (Ideal (𝓞 E))⁰ ↦ (J : Ideal (𝓞 E)))
-      Subtype.val_injective.injOn).toFinset = normFiber E i := by
-    ext J
-    simp only [Set.Finite.mem_toFinset, Set.mem_preimage, Set.mem_ofPred_eq, mem_normFiber]
-  simpa only [hFiber] using
-    card_submodule_cardQuot_eq_sum_gaussianBinomial_of_isDedekindDomain L hi hL
+  rw [normFiber_eq_absNormFiber]
+  exact card_submodule_cardQuot_eq_sum_gaussianBinomial_of_isDedekindDomain L
+    (Nat.cast_ne_zero.mpr hi) hL
 
 /-- For a finite flat module of rank `r` over the ring of integers of
 `E`, the number of submodules of positive index `i` is at most
