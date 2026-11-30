@@ -50,13 +50,8 @@ theorem IsTopologicallyMixing.eventually_orbit_transitions_of_totallyBounded {f 
   obtain ⟨a, ha, hxa⟩ := mem_iUnion₂.mp (hKs hx)
   obtain ⟨b, hb, hzb⟩ := mem_iUnion₂.mp (hLt hz)
   obtain ⟨_, ⟨y, hy, rfl⟩, hy'⟩ := hn a ha b hb
-  have htri (p q r : X) (hp : p ∈ B q) (hr : r ∈ B q) : dist p r < ε := by
-    calc
-      _ ≤ dist p q + dist q r := dist_triangle _ _ _
-      _ < ε / 2 + ε / 2 := add_lt_add (Metric.mem_ball.mp hp)
-        (by simpa only [dist_comm] using Metric.mem_ball.mp hr)
-      _ = ε := add_halves ε
-  exact ⟨y, htri y a x hy hxa, htri (f^[n] y) b z hy' hzb⟩
+  exact ⟨y, Metric.ball_half_subset a (Metric.mem_ball_comm.mp hxa) hy,
+    Metric.ball_half_subset b (Metric.mem_ball_comm.mp hzb) hy'⟩
 
 /-- Each sufficiently long orbit length connects any two balls of a prescribed positive radius
 for a topologically mixing map on a compact space. -/
