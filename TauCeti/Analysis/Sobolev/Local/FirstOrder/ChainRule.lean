@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The chain rule for continuous members of the first-order local Sobolev class
@@ -15,12 +14,12 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 Let `E` be a finite-dimensional real normed space with an additive Haar measure `μ`, `Ω ⊆ E` open,
 and `u` a continuous member of `W^{1,p}_loc(Ω; F)` (`TauCeti.MemW1pLoc`). If `g : F → G` is `C¹`
 on an open set `W` containing `u '' Ω`, then `g ∘ u` belongs to `W^{1,p}_loc(Ω; G)`
-(`TauCeti.MemW1pLoc.comp_contDiffOn`), and for every weak derivative `Du` of `u` the map
+(`TauCeti.MemW1pLoc.contDiffOn_comp`), and for every weak derivative `Du` of `u` the map
 `x ↦ Dg(u x) ∘ Du x` is a weak derivative of `g ∘ u` (`TauCeti.HasWeakFDerivOn.contDiffOn_comp`),
 so every weak derivative of `g ∘ u` agrees with it almost everywhere
 (`TauCeti.HasWeakFDerivOn.ae_eq`). No bound on `Dg` is assumed: on a compact subset `K` of `Ω`
 the map `x ↦ Dg(u x)` is continuous, hence bounded, because `u` is continuous, and the local `Lᵖ`
-condition on the derivative is `MeasureTheory.MemLp.clm_comp_of_continuousOn`. The domain-dependent
+condition on the derivative is `TauCeti.MemLpLoc.continuousOn_clm_comp`. The domain-dependent
 composition `x ↦ g(x, u x)` follows by composing with the graph map
 (`TauCeti.MemW1pLoc.contDiffOn_comp_graph`).
 
@@ -29,7 +28,7 @@ Continuity of `u` is a hypothesis: without it the composition can leave the clas
 
 ## Main declarations
 
-* `TauCeti.MemW1pLoc.comp_contDiffOn`: continuous members compose with maps `C¹` on an open set
+* `TauCeti.MemW1pLoc.contDiffOn_comp`: continuous members compose with maps `C¹` on an open set
   containing their image.
 * `TauCeti.MemW1pLoc.contDiff_comp`: the same for globally `C¹` maps.
 * `TauCeti.MemW1pLoc.contDiffOn_comp_graph`: the domain-dependent composition `x ↦ g(x, u x)`.
@@ -56,22 +55,18 @@ variable {E F G H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 belongs to `W^{1,p}_loc(Ω; F)`, and `g` is `C¹` on an open set `W` containing `u '' Ω`, then
 `g ∘ u` belongs to `W^{1,p}_loc(Ω; G)`. Its weak derivative is `x ↦ Dg(u x) ∘ Du x`
 (`TauCeti.HasWeakFDerivOn.contDiffOn_comp`). -/
-theorem MemW1pLoc.comp_contDiffOn {g : F → G} {W : Set F} (hu : MemW1pLoc p Ω u μ)
+theorem MemW1pLoc.contDiffOn_comp {g : F → G} {W : Set F} (hu : MemW1pLoc p Ω u μ)
     (huc : ContinuousOn u Ω) (hW : IsOpen W) (hg : ContDiffOn ℝ 1 g W) (huW : MapsTo u Ω W) :
     MemW1pLoc p Ω (fun x ↦ g (u x)) μ := by
   obtain ⟨Du, hDu, hDup⟩ := hu.exists_hasWeakFDerivOn
   have hDgc : ContinuousOn (fderiv ℝ g) W := hg.continuousOn_fderiv_of_isOpen hW le_rfl
-  refine memW1pLoc_iff.2 ⟨(hg.continuousOn.comp huc huW).memLpLoc, _,
-    hDu.contDiffOn_comp huc hW hg huW, memLpLoc_iff.2 fun K hKΩ hK ↦ ?_⟩
-  have hgu : ContinuousOn (fun x ↦ fderiv ℝ g (u x)) K :=
-    hDgc.comp (huc.mono hKΩ) (huW.mono_left hKΩ)
-  have hDuK : MemLp Du p (μ.restrict K) := memLpLoc_iff.1 hDup K hKΩ hK
-  exact hDuK.clm_comp_of_continuousOn hgu hK hK.measurableSet subset_rfl
+  exact memW1pLoc_iff.2 ⟨(hg.continuousOn.comp huc huW).memLpLoc, _,
+    hDu.contDiffOn_comp huc hW hg huW, hDup.continuousOn_clm_comp (hDgc.comp huc huW)⟩
 
 /-- **The chain rule for continuous members of `W^{1,p}_loc` and globally `C¹` maps.** -/
 theorem MemW1pLoc.contDiff_comp {g : F → G} (hu : MemW1pLoc p Ω u μ) (huc : ContinuousOn u Ω)
     (hg : ContDiff ℝ 1 g) : MemW1pLoc p Ω (fun x ↦ g (u x)) μ :=
-  hu.comp_contDiffOn huc isOpen_univ hg.contDiffOn (mapsTo_univ _ _)
+  hu.contDiffOn_comp huc isOpen_univ hg.contDiffOn (mapsTo_univ _ _)
 
 variable [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H] in
 omit [CompleteSpace G] in
@@ -82,7 +77,7 @@ then `x ↦ g (x, u x)` belongs to `W^{1,p}_loc(Ω; H)`. Its weak derivative is
 theorem MemW1pLoc.contDiffOn_comp_graph {g : E × F → H} {W : Set (E × F)}
     (hu : MemW1pLoc p Ω u μ) (huc : ContinuousOn u Ω) (hW : IsOpen W) (hg : ContDiffOn ℝ 1 g W)
     (huW : ∀ x ∈ (Ω : Set E), (x, u x) ∈ W) : MemW1pLoc p Ω (fun x ↦ g (x, u x)) μ := by
-  have hid : MemW1pLoc p Ω (fun x : E ↦ x) μ := (ContinuousLinearMap.id ℝ E).memW1pLoc
-  exact (hid.prodMk hu).comp_contDiffOn (continuousOn_id.prodMk huc) hW hg huW
+  have hid : MemW1pLoc p Ω (fun x : E ↦ x) μ := contDiff_id.memW1pLoc
+  exact (hid.prodMk hu).contDiffOn_comp (continuousOn_id.prodMk huc) hW hg huW
 
 end TauCeti
