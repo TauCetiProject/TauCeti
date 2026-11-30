@@ -78,6 +78,8 @@ The lemmas in the namespace `TauCeti.IsAdaptedPseudoGradient` are abbreviated be
 
 * `op_barraudCorneaCocycle_m_circleCos_smul`: the entry of the cocycle acts on a DG local system
   concentrated in degree zero as `α ↦ r g⁻¹ (α - T α)`.
+* `circleCosHomologyZeroLinearEquiv_homologyπ`, `coe_circleCosHomologyNegOneLinearEquiv_homologyπ`:
+  the two equivalences read off the value of a cycle at the minimum, respectively the maximum.
 * `TauCeti.mapOfEq_circleCosArcCollapseUnit_fundamentalGroupHom_circleCosLoop`: that collapse
   sends the loop once around the circle to the generator of `π₁(ℝ ⧸ ℤ)`.
 * `nonempty_circleCos_homology_linearEquiv_addCircleDoubleCover`: with coefficients in the double
@@ -138,6 +140,10 @@ theorem mapOfEq_circleCosArcCollapseUnit_fundamentalGroupHom_circleCosLoop :
   refine (AddCircle.windingNumberIso _).injective (Multiplicative.toAdd.injective ?_)
   simp only [AddCircle.windingNumberIso_apply, toAdd_ofAdd]
   have hc₀ := circleCosArcCollapse_apply_criticalPoints circleCosMaxCrit
+  -- `circleCosArcCollapseUnit` is by definition the rescaling composed with
+  -- `circleCosArcCollapse`, and the carrier of `TopCat.of (AddCircle 1)` is `AddCircle 1`, so its
+  -- value at the maximum is the rescaled value of the collapse: `h₀` is
+  -- `circleCosArcCollapseUnit_apply_criticalPoints` read through this unfolding.
   have h₀ : AddCircle.homeomorphAddCircle (2 * π) 1 Real.two_pi_pos.ne' one_ne_zero
       (circleCosArcCollapse circleCosMaxCrit) = ((0 : ℝ) : AddCircle (1 : ℝ)) :=
     circleCosArcCollapseUnit_apply_criticalPoints circleCosMaxCrit
@@ -147,6 +153,8 @@ theorem mapOfEq_circleCosArcCollapseUnit_fundamentalGroupHom_circleCosLoop :
       C(AddCircle (2 * π), AddCircle (1 : ℝ))) circleCosArcCollapse hc₀ (hc₀ ▸ h₀)
     (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop)
   rw [AddCircle.windingNumber_zsmulLoop]
+  -- By the same unfolding, `mapOfEq circleCosArcCollapseUnit` is the `mapOfEq` of the composition
+  -- that `hcomp` rewrites.
   refine (congrArg AddCircle.windingNumber hcomp.symm).trans ?_
   rw [AddCircle.windingNumber_mapOfEq_homeomorphAddCircle]
   exact (congrArg AddCircle.windingNumber
@@ -203,31 +211,22 @@ section Homology
 
 variable (hmax : ind circleCosMaxCrit = 1) (hmin : ind circleCosMinCrit = 0) (hr : IsUnit r)
 
-/-- The invertible factor `r g⁻¹` of the action of the entry of the cocycle. -/
-private noncomputable def unitSmulRepresentation (hr : IsUnit r)
-    (g : FundamentalGroup Y y₀) : 𝓕 ≃ₗ[R] 𝓕 :=
-  LinearEquiv.ofLinearMap (hr.unit.val • h𝓕.representation g⁻¹)
-    (hr.unit⁻¹.val • h𝓕.representation g)
-    (LinearMap.ext fun α ↦ by simp [smul_smul])
-    (LinearMap.ext fun α ↦ by simp [smul_smul])
-
-private theorem unitSmulRepresentation_apply (hr : IsUnit r) (g : FundamentalGroup Y y₀) (α : 𝓕) :
-    unitSmulRepresentation h𝓕 hr g α = r • h𝓕.representation g⁻¹ α :=
-  (rfl)
-
 include hS₁ hS₂ hr in
-/-- Right multiplication by the entry of the cocycle is `r g⁻¹ ∘ (1 - T)`. -/
+/-- Right multiplication by the entry of the cocycle is `r g⁻¹ ∘ (1 - T)`, where the invertible
+factor `r g⁻¹` is the action of `g⁻¹` followed by the scalar `r`. -/
 private theorem toLinearMap_op_barraudCorneaCocycle_m_circleCos_eq :
     DistribSMul.toLinearMap R 𝓕 (op ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).m
         circleCosMaxCrit circleCosMinCrit)) =
-      (unitSmulRepresentation h𝓕 hr (MooreLoopSpace.fundamentalGroupHom y₀
-          (circleCosHalfLoop θ (hθ circleCosMaxCrit) (hθ circleCosMinCrit) 1)) : 𝓕 →ₗ[R] 𝓕) ∘ₗ
+      (((LinearMap.GeneralLinearGroup.generalLinearEquiv R 𝓕 (h𝓕.representation.asGroupHom
+          (MooreLoopSpace.fundamentalGroupHom y₀
+            (circleCosHalfLoop θ (hθ circleCosMaxCrit) (hθ circleCosMinCrit) 1))⁻¹)).trans
+          (LinearEquiv.smulOfUnit hr.unit) : 𝓕 ≃ₗ[R] 𝓕) : 𝓕 →ₗ[R] 𝓕) ∘ₗ
         (1 - h𝓕.representation (FundamentalGroup.mapOfEq θ (hθ circleCosMaxCrit)
           (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop))⁻¹) :=
   LinearMap.ext fun α ↦ by
     rw [DistribSMul.toLinearMap_apply,
-      hX.op_barraudCorneaCocycle_m_circleCos_smul hdense hθ hc S hS₁ hS₂ h𝓕, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, unitSmulRepresentation_apply, LinearMap.sub_apply, one_apply_eq_self]
+      hX.op_barraudCorneaCocycle_m_circleCos_smul hdense hθ hc S hS₁ hS₂ h𝓕]
+    simp [LinearEquiv.smulOfUnit, Units.smul_def, Representation.asGroupHom_apply]
 
 /-- **The DG Morse homology of the circle in degree `0` is the module of coinvariants.** Let `S`
 give the two trajectories from the maximum to the minimum opposite unit coefficients `r` and `-r`,
@@ -243,7 +242,8 @@ noncomputable def circleCosHomologyZeroLinearEquiv :
   (TwistingCocycle.homologyZeroLinearEquivOfIsConcentratedInDegreeZero
       (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S)
       eq_circleCosMaxCrit_or_eq_circleCosMinCrit hmax hmin h𝓕).trans
-    (Submodule.Quotient.equiv _ _ (unitSmulRepresentation h𝓕 hr _).symm
+    (Submodule.Quotient.equiv _ _ ((LinearMap.GeneralLinearGroup.generalLinearEquiv R 𝓕
+        (h𝓕.representation.asGroupHom _⁻¹)).trans (LinearEquiv.smulOfUnit hr.unit)).symm
       ((Submodule.map_symm_eq_iff _).2 (by
         rw [hX.toLinearMap_op_barraudCorneaCocycle_m_circleCos_eq hdense hθ hc S hS₁ hS₂ h𝓕 hr,
           LinearMap.range_comp, ← neg_sub, LinearMap.range_neg])))
@@ -266,6 +266,46 @@ noncomputable def circleCosHomologyNegOneLinearEquiv :
       rw [hX.toLinearMap_op_barraudCorneaCocycle_m_circleCos_eq hdense hθ hc S hS₁ hS₂ h𝓕 hr,
         LinearMap.ker_comp, LinearEquiv.ker, Submodule.comap_bot, ← neg_sub,
         LinearMap.ker_neg]))
+
+/-- The equivalence `circleCosHomologyZeroLinearEquiv` sends the class of a cycle to the class of
+`r⁻¹ g v`, where `v` is the value of the cycle at the minimum and `g` is the class of the loop
+traced by `θ` along the upper half-circle. -/
+theorem circleCosHomologyZeroLinearEquiv_homologyπ
+    (z : ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
+      𝓕.differential 𝓕.isDGRightModule).cycles 0) :
+    hX.circleCosHomologyZeroLinearEquiv hdense hθ hc S hS₁ hS₂ h𝓕 hmax hmin hr
+        (((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
+          𝓕.differential 𝓕.isDGRightModule).homologyπ 0 z) =
+      Submodule.Quotient.mk ((hr.unit⁻¹ : Rˣ) • h𝓕.representation
+        (MooreLoopSpace.fundamentalGroupHom y₀
+          (circleCosHalfLoop θ (hθ circleCosMaxCrit) (hθ circleCosMinCrit) 1))
+        ((twistedCochainComplexXEquiv
+          (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).mem_graded
+          (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twisting 𝓕.isDGRightModule 0
+          (((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
+            𝓕.differential 𝓕.isDGRightModule).iCycles 0 z) : _ → 𝓕) circleCosMinCrit)) := by
+  rw [circleCosHomologyZeroLinearEquiv, LinearEquiv.trans_apply,
+    TwistingCocycle.homologyZeroLinearEquivOfIsConcentratedInDegreeZero_homologyπ,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_coe]
+  congr 1
+  rw [LinearEquiv.symm_apply_eq]
+  simp [LinearEquiv.smulOfUnit, Representation.asGroupHom_apply]
+
+/-- The equivalence `circleCosHomologyNegOneLinearEquiv` sends the class of a cycle to its value at
+the maximum. -/
+theorem coe_circleCosHomologyNegOneLinearEquiv_homologyπ
+    (z : ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
+      𝓕.differential 𝓕.isDGRightModule).cycles (-1)) :
+    (hX.circleCosHomologyNegOneLinearEquiv hdense hθ hc S hS₁ hS₂ h𝓕 hmax hmin hr
+        (((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
+          𝓕.differential 𝓕.isDGRightModule).homologyπ (-1) z) : 𝓕) =
+      (twistedCochainComplexXEquiv
+        (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).mem_graded
+        (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twisting 𝓕.isDGRightModule (-1)
+        (((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
+          𝓕.differential 𝓕.isDGRightModule).iCycles (-1) z) : _ → 𝓕) circleCosMaxCrit := by
+  rw [circleCosHomologyNegOneLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    TwistingCocycle.coe_homologyNegOneLinearEquivOfIsConcentratedInDegreeZero_homologyπ]
 
 end Homology
 

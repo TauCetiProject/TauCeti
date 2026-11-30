@@ -388,8 +388,7 @@ theorem windingNumberIso_fundamentalGroupMulEquivOfPath [Fact (0 < p)] {a b : Ad
 
 /-- **Rescaling the circle preserves winding numbers**: the homeomorphism `ℝ ⧸ pℤ ≃ₜ ℝ ⧸ qℤ`,
 `x ↦ x q / p`, of two circles of positive periods induces on fundamental groups a map preserving
-the winding number. A lift `f` of a loop of `ℝ ⧸ pℤ` rescales to the lift `f q / p` of its image,
-and the winding number is the displacement of the lift divided by the period. -/
+the winding number. -/
 theorem windingNumber_mapOfEq_homeomorphAddCircle {q : ℝ} [hp : Fact (0 < p)] [hq : Fact (0 < q)]
     {x : AddCircle p} {y : AddCircle q} (h : homeomorphAddCircle p q hp.out.ne' hq.out.ne' x = y)
     (g : FundamentalGroup (AddCircle p) x) :
@@ -397,6 +396,8 @@ theorem windingNumber_mapOfEq_homeomorphAddCircle {q : ℝ} [hp : Fact (0 < p)] 
         (homeomorphAddCircle p q hp.out.ne' hq.out.ne' : C(AddCircle p, AddCircle q)) h g) =
       windingNumber g := by
   subst h
+  -- A lift `f` of a loop of `ℝ ⧸ pℤ` rescales to the lift `f q / p` of its image, and the winding
+  -- number is the displacement of the lift divided by the period.
   obtain ⟨γ, rfl⟩ : ∃ γ : Path x x, FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ) = g :=
     ⟨_, FundamentalGroup.fromPath_mk_out g⟩
   obtain ⟨e, he⟩ := QuotientAddGroup.mk_surjective x
