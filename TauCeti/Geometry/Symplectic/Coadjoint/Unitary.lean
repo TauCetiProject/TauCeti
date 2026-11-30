@@ -45,7 +45,11 @@ Consequently:
   `s_j ≠ s_k` (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion`), and the
   stabilizer the number of pairs with `s_j = s_k`
   (`TauCeti.finrank_lieAnnihilator_unitaryTorusDualInclusion`). If the distinct values of `s`
-  have multiplicities `m₁, …, m_r`, these are `n² - ∑ mᵢ²` and `∑ mᵢ²`.
+  have multiplicities `m₁, …, m_r`, these are `n² - ∑ mᵢ²` and `∑ mᵢ²`. For pairwise distinct
+  values the orbit has dimension `n (n - 1)`
+  (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_of_injective`), and for
+  `U(n + 1)` and `s = (1, 0, …, 0)`, the orbit of a rank-one projector, it has dimension `2 n`
+  (`TauCeti.finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_single`).
 * **Compatible complex structure.** Since every coefficient `2 (s_j - s_k)` is positive,
   multiplication of the coordinates by `i` (`TauCeti.unitaryRootComplexStructure s`) is a complex
   structure compatible with `ω_s` (`TauCeti.compatible_unitaryRootComplexStructure`).
@@ -332,6 +336,48 @@ theorem finrank_lieAnnihilator_unitaryTorusDualInclusion :
     rw [← Fintype.card_sum]
     exact Fintype.card_congr (Equiv.sumCompl fun p : ι × ι => s p.1 = s p.2)
   omega
+
+/-- **The orbit of `U(n + 1)` through `⟨diag(1, 0, …, 0), ·⟩` has dimension `2 n`**: its tangent
+model `𝔲(n + 1) ⧸ 𝔲(n + 1)_ν` has real dimension `2 n`, the dimension of `CPⁿ`. The pairs `(j, k)`
+on which `s = (1, 0, …, 0)` decreases are the `(0, k)` with `k ≠ 0`. -/
+theorem finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_single (n : ℕ) :
+    finrank ℝ (unitaryLieAlgebra (Fin (n + 1)) ⧸
+        (lieAnnihilator ℝ (unitaryLieAlgebra (Fin (n + 1)))
+          (unitaryTorusDualInclusion (Fin (n + 1)) (Pi.single 0 1))).toSubmodule) = 2 * n := by
+  rw [finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_eq_two_mul]
+  congr 1
+  -- `s k < s j` for `s = Pi.single 0 1` exactly when `j = 0` and `k ≠ 0`.
+  have hs (j k : Fin (n + 1)) :
+      (Pi.single 0 1 : Fin (n + 1) → ℝ) k < (Pi.single 0 1 : Fin (n + 1) → ℝ) j ↔
+        j = 0 ∧ k ≠ 0 := by
+    rcases eq_or_ne j 0 with rfl | hj <;> rcases eq_or_ne k 0 with rfl | hk <;>
+      simp [*]
+  have e : {p : Fin (n + 1) × Fin (n + 1) //
+      (Pi.single 0 1 : Fin (n + 1) → ℝ) p.2 < (Pi.single 0 1 : Fin (n + 1) → ℝ) p.1} ≃
+        {k : Fin (n + 1) // k ≠ 0} :=
+    { toFun := fun p ↦ ⟨p.val.2, ((hs _ _).1 p.property).2⟩
+      invFun := fun k ↦ ⟨(0, k.val), (hs _ _).2 ⟨rfl, k.property⟩⟩
+      left_inv := fun p ↦ by
+        obtain ⟨⟨j, k⟩, h⟩ := p
+        obtain ⟨rfl, -⟩ := (hs j k).1 h
+        rfl
+      right_inv := fun _ ↦ rfl }
+  rw [Fintype.card_congr e, Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique,
+    Nat.add_sub_cancel]
+
+/-- **The regular coadjoint orbits of `U(n)` have dimension `n (n - 1)`**: for pairwise distinct
+`s₁, …, sₙ`, the tangent model of the orbit through `⟨diag(s), ·⟩` has real dimension `n (n - 1)`,
+twice the number of positive roots. For `U(3)` and `s = (1, 0, -1)` this is `6`. -/
+theorem finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion_of_injective
+    (hs : Function.Injective s) :
+    finrank ℝ (unitaryLieAlgebra ι ⧸
+        (lieAnnihilator ℝ (unitaryLieAlgebra ι) (unitaryTorusDualInclusion ι s)).toSubmodule) =
+      Fintype.card ι * (Fintype.card ι - 1) := by
+  rw [finrank_quotient_lieAnnihilator_unitaryTorusDualInclusion,
+    Fintype.card_congr (Equiv.subtypeEquivRight fun p : ι × ι ↦ hs.ne_iff),
+    Fintype.card_subtype_compl, Fintype.card_prod,
+    Fintype.card_congr (Equiv.subtypeProdEquivSigmaSubtype fun a b : ι ↦ a = b)]
+  simp [Nat.mul_sub_one]
 
 /-! ### The compatible complex structure and the orientation -/
 
