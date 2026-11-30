@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
+import TauCeti.Data.Nat.Carry
 
 /-!
 # Power sections for extensions with finite cyclic quotient
@@ -98,15 +99,15 @@ theorem factorSetFun_cyclicPowerSection {e : E} (he : S.rightHom e = g) {a : M}
       if orderOf g ≤ cyclicLog g hg x + cyclicLog g hg y then a else 1 := by
   apply S.inl_injective
   rw [inl_factorSetFun]
-  simp only [GroupExtension.cyclicPowerSection_apply, cyclicLog_mul, ← pow_add]
-  have hx := cyclicLog_lt g hg x
-  have hy := cyclicLog_lt g hg y
-  split_ifs with h
-  · have hpow : e ^ (cyclicLog g hg x + cyclicLog g hg y) =
-        e ^ orderOf g * e ^ (cyclicLog g hg x + cyclicLog g hg y - orderOf g) := by
-      rw [← pow_add, Nat.add_sub_of_le h]
-    rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega), hpow, mul_inv_cancel_right, ha]
-  · rw [Nat.mod_eq_of_lt (by omega), mul_inv_cancel, map_one]
+  simp only [GroupExtension.cyclicPowerSection_apply, cyclicLog_mul]
+  have hcarry := Nat.add_eq_mod_add_carry (one_mul (orderOf g))
+    (cyclicLog_lt g hg x) (cyclicLog_lt g hg y)
+  simp only [one_mul] at hcarry
+  conv_lhs =>
+    lhs
+    rw [← pow_add, hcarry, Nat.add_comm, pow_add, pow_mul]
+  rw [mul_inv_cancel_right]
+  split_ifs <;> simp [ha]
 
 end FactorSetFun
 

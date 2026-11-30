@@ -10,7 +10,6 @@ public import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.GroupTheory.GroupAction.Norm
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
-import TauCeti.RepresentationTheory.ToAction
 
 /-!
 # The norm of a representation of a finite cyclic group
@@ -73,9 +72,9 @@ theorem norm_apply_eq_zero_of_apply_eq_neg [Fintype G] (hg : ∀ x, x ∈ Subgro
     ρ.norm v = 0 := by
   rw [Representation.norm, LinearMap.sum_apply]
   let _ : DistribMulAction G V := DistribMulAction.compHom V ρ
-  simp_rw [← ρ.distribMulAction_compHom_smul]
-  exact TauCeti.sum_smul_eq_zero_of_smul_eq_neg (G := G) (M := V) hg hord
-    (fun w ↦ (ρ.distribMulAction_compHom_smul g w).trans (hneg w)) v
+  simpa only [MulAction.compHom_smul_def, Module.End.smul_def] using
+    TauCeti.sum_smul_eq_zero_of_smul_eq_neg (G := G) (M := V) hg hord
+      (fun w ↦ by simpa only [MulAction.compHom_smul_def, Module.End.smul_def] using hneg w) v
 
 end Negation
 

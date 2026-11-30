@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.GroupTheory.OrderOfElement
 
 import Mathlib.GroupTheory.GroupAction.ConjAct
-import TauCeti.Algebra.GroupAction.Inversion
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 
 /-!
@@ -80,14 +80,10 @@ theorem sum_smul_eq_zero_of_smul_eq_neg {G M : Type*} [Group G] [Fintype G] [Add
     ∑ x : G, x • m = 0 := by
   rw [← sum_range_orderOf_eq_sum g hg (fun x ↦ x • m)]
   obtain ⟨q, hq⟩ := hord
-  rw [hq, ← two_mul]
-  clear hq
-  induction q with
-  | zero => simp
-  | succ q ih =>
-    have hsucc : 2 * (q + 1) = (2 * q + 1) + 1 := by omega
-    rw [hsucc, Finset.sum_range_succ, Finset.sum_range_succ, ih, zero_add,
-      pow_smul_of_smul_eq_neg hneg, pow_smul_of_smul_eq_neg hneg]
-    simp
+  rw [hq, ← two_mul, Finset.sum_range_mul_eq_sum_sum]
+  exact Finset.sum_eq_zero fun k _ ↦ by
+    change ∑ l ∈ Finset.range (1 + 1), g ^ (2 * k + l) • m = 0
+    rw [Finset.sum_range_succ, Finset.sum_range_one]
+    simp [pow_succ', mul_smul, hneg]
 
 end TauCeti

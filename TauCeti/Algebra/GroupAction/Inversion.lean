@@ -82,6 +82,14 @@ theorem _root_.MonoidHom.map_invMulDistribMulAction_smul {N : Type*} [CommGroup 
 
 end InvActionSmul
 
+private theorem pow_smul_eq_iterate {G M : Type*} [Monoid G] [MulAction G M] (g : G) (j : ℕ)
+    (m : M) : (g ^ j) • m = (fun x : M ↦ g • x)^[j] m :=
+  calc
+    (g ^ j) • m = (MulAction.toEndHom (M := G) (α := M) (g ^ j) : M → M) m := rfl
+    _ = ((MulAction.toEndHom (M := G) (α := M) g ^ j : Function.End M) : M → M) m := by
+      rw [map_pow]
+    _ = (fun x : M ↦ g • x)^[j] m := rfl
+
 /-- If `g : G` acts on `M` by inversion, then `g ^ j` fixes every element for even `j` and inverts
 it for odd `j`. -/
 @[to_additive (dont_translate := G) pow_smul_of_smul_eq_neg
@@ -90,10 +98,10 @@ it for odd `j`. -/
 theorem pow_smul_of_smul_eq_inv {G M : Type*} [Monoid G] [Group M] [MulDistribMulAction G M]
     {g : G} (hinv : ∀ m : M, g • m = m⁻¹) (j : ℕ) (m : M) :
     (g ^ j) • m = if Even j then m else m⁻¹ := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [pow_succ', mul_smul, ih, hinv]
-    by_cases hj : Even j <;> simp [hj, Nat.even_add_one]
+  have hact : (fun x : M ↦ g • x) = (·⁻¹) := funext hinv
+  rw [pow_smul_eq_iterate, hact]
+  rcases Nat.even_or_odd j with hj | hj
+  · simp [hj, inv_involutive.iterate_even hj]
+  · simp [Nat.not_even_iff_odd.2 hj, inv_involutive.iterate_odd hj]
 
 end TauCeti
