@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Inverse
 import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.Finsupp.WellFounded
-import TauCeti.Algebra.Order.Antidiag.Finsupp
+import TauCeti.Algebra.Order.Antidiag.Finsupp.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
