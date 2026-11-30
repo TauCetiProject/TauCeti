@@ -45,30 +45,35 @@ private theorem map_tautological_restrictScalars (V : finiteGrassmannian ℂ r N
     Submodule.restrictScalars_mem, mem_toEuclidean, ofLp_complexEuclideanRealLinearIsometryEquiv,
     mem_realify, ContinuousLinearEquiv.symm_apply_apply]
 
+private noncomputable def tautologicalRestrictScalars (V : finiteGrassmannian ℂ r N) :
+    Tautological ℂ r N V ≃L[ℝ] V.toEuclidean.starProjection.range.restrictScalars ℝ where
+  toLinearEquiv :=
+    (V.toEuclidean.starProjection.range.restrictScalarsEquiv ℝ).symm.restrictScalars ℝ
+  -- Restricting scalars preserves the underlying subtype and its topology.
+  continuous_toFun := continuous_id
+  continuous_invFun := continuous_id
+
+@[simp] private theorem tautologicalRestrictScalars_apply (V : finiteGrassmannian ℂ r N)
+    (v : Tautological ℂ r N V) : (tautologicalRestrictScalars V v).val = v.val := by
+  -- The inverse of `Submodule.restrictScalarsEquiv` keeps the ambient vector unchanged.
+  rfl
+
 /-- Interleaving coordinates identifies the underlying real vector space of the complex
 tautological fibre with the real tautological fibre over the realified plane. -/
 noncomputable def realifyTautologicalEquiv (V : finiteGrassmannian ℂ r N) :
-    Tautological ℂ r N V ≃L[ℝ] Tautological ℝ (2 * r) (2 * N) V.realify := by
-  let P := V.toEuclidean.starProjection.range
-  let e : Tautological ℂ r N V ≃L[ℝ] P.restrictScalars ℝ :=
-    { toLinearEquiv := (P.restrictScalarsEquiv ℝ).symm.restrictScalars ℝ
-      -- Restricting scalars preserves the underlying subtype and its topology.
-      continuous_toFun := continuous_id
-      continuous_invFun := continuous_id }
-  exact e.trans ((complexEuclideanRealLinearIsometryEquiv N).toContinuousLinearEquiv.ofSubmodules
-    (P.restrictScalars ℝ) V.realify.toEuclidean.starProjection.range
-    (map_tautological_restrictScalars V))
+    Tautological ℂ r N V ≃L[ℝ] Tautological ℝ (2 * r) (2 * N) V.realify :=
+  (tautologicalRestrictScalars V).trans
+    ((complexEuclideanRealLinearIsometryEquiv N).toContinuousLinearEquiv.ofSubmodules
+      (V.toEuclidean.starProjection.range.restrictScalars ℝ)
+      V.realify.toEuclidean.starProjection.range (map_tautological_restrictScalars V))
 
 /-- On ambient vectors the fibre equivalence is the interleaved Euclidean isometry. -/
 theorem realifyTautologicalEquiv_apply_isometry (V : finiteGrassmannian ℂ r N)
     (v : Tautological ℂ r N V) :
     (V.realifyTautologicalEquiv v).val = complexEuclideanRealLinearIsometryEquiv N v.val := by
-  rw [realifyTautologicalEquiv, ContinuousLinearEquiv.trans_apply,
-    ContinuousLinearEquiv.ofSubmodules_apply]
-  exact congrArg
-    (fun u : V.toEuclidean.starProjection.range.restrictScalars ℝ ↦
-      complexEuclideanRealLinearIsometryEquiv N u.val)
-    (Submodule.restrictScalarsEquiv_symm_apply ℝ ℂ _ _ v)
+  simp only [realifyTautologicalEquiv, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.ofSubmodules_apply, tautologicalRestrictScalars_apply,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv]
 
 /-- On ambient vectors the fibre equivalence splits each complex coordinate. -/
 @[simp] theorem realifyTautologicalEquiv_apply (V : finiteGrassmannian ℂ r N)

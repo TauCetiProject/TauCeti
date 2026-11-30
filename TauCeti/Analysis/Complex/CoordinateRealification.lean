@@ -160,10 +160,10 @@ theorem complexPiEquivRealPi_apply_complexRealIndexEquiv {n : 鈩晑 (z : Fin n 鈫
   fin_cases k
   路 convert complexPiEquivRealPi_apply_two_mul z i using 2
     路 exact Fin.ext (by simp)
-    路 rfl
+    路 simp
   路 convert complexPiEquivRealPi_apply_two_mul_add_one z i using 2
     路 exact Fin.ext (by simp)
-    路 rfl
+    路 simp
 
 /-- Splitting interleaved real coordinates after reindexing by distributivity agrees with
 splitting the complex coordinates first and realifying each block. -/
