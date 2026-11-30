@@ -214,8 +214,8 @@ theorem basicOpen_eq_top_iff (f : R) : basicOpen f = ⊤ ↔ IsUnit f := by
 /-- For an ideal `I` of a commutative ring `S` contained in the Jacobson radical of `S`, an open
 subset of the prime spectrum of `S` contains the zero locus of `I` exactly when it is the whole
 spectrum. -/
-theorem zeroLocus_subset_iff_eq_top_of_le_jacobson_bot {S : Type*} [CommRing S] {I : Ideal S}
-    (hI : I ≤ Ideal.jacobson ⊥) {U : TopologicalSpace.Opens (PrimeSpectrum S)} :
+theorem zeroLocus_subset_iff_eq_top_of_le_jacobson {S : Type*} [CommRing S] {I : Ideal S}
+    (hI : I ≤ Ring.jacobson S) {U : TopologicalSpace.Opens (PrimeSpectrum S)} :
     zeroLocus (I : Set S) ⊆ U ↔ U = ⊤ := by
   refine ⟨fun hU ↦ TopologicalSpace.Opens.coe_eq_univ.mp (Set.eq_univ_of_forall fun x ↦ ?_),
     fun hU ↦ ?_⟩
@@ -225,7 +225,7 @@ theorem zeroLocus_subset_iff_eq_top_of_le_jacobson_bot {S : Type*} [CommRing S] 
       U.isOpen (hU ?_)
     -- a maximal ideal contains the Jacobson radical, so `m` is a point of `V(I)`
     rw [mem_zeroLocus, SetLike.coe_subset_coe]
-    exact hI.trans (Ideal.jacobson_bot.trans_le (Ring.jacobson_le_of_isMaximal m))
+    exact hI.trans (Ring.jacobson_le_of_isMaximal m)
   · rw [hU, TopologicalSpace.Opens.coe_top]
     exact Set.subset_univ _
 

@@ -74,6 +74,6 @@ theorem uniqueFactorizationMonoid (h : ringKrullDim R ≤ 2) : UniqueFactorizati
   have := valuationRing_of_ringKrullDim_le_one (R := R ⧸ span {x})
     (ENat.WithBot.add_le_add_one_right_iff.mp hdim)
   exact UniqueFactorizationMonoid.of_isPrincipalIdealRing_quotient_span_singleton
-    (x := x) (by rwa [jacobson_eq_maximalIdeal ⊥ bot_ne_top])
+    (x := x) (by rwa [ringJacobson_eq_maximalIdeal R])
 
 end TauCeti.IsRegularLocalRing

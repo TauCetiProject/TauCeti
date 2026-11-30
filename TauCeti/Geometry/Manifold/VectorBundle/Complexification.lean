@@ -592,19 +592,8 @@ vanishes. This uses no manifold-regularity assumptions beyond those needed to de
 theorem conjEquiv_eq_self_iff
     (σ : Cₛ^n⟮IB; Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯) :
     conjEquiv IB F n E σ = σ ↔ imaginaryPartLinearMap IB F n E σ = 0 := by
-  constructor
-  · intro h
-    have ht : -imaginaryPartLinearMap IB F n E σ = imaginaryPartLinearMap IB F n E σ := by
-      simpa only [imaginaryPartLinearMap_conjEquiv] using
-        congrArg (imaginaryPartLinearMap IB F n E) h
-    have htwo : (2 : ℝ) • imaginaryPartLinearMap IB F n E σ = 0 := by
-      rw [two_smul]
-      exact add_eq_zero_iff_eq_neg.mpr ht.symm
-    exact (smul_eq_zero.mp htwo).resolve_left two_ne_zero
-  · intro h
-    apply (complexificationEquivProd IB F n E).injective
-    simp only [complexificationEquivProd_apply, realPartLinearMap_conjEquiv,
-      imaginaryPartLinearMap_conjEquiv, h, neg_zero]
+  simp only [ContMDiffSection.ext_iff, conjEquiv_apply, imaginaryPartLinearMap_apply,
+    tmulConj_eq_self_iff_imaginaryPart_eq_zero, coe_zero, Pi.zero_apply]
 
 variable (IB F n E) in
 /-- Real sections are exactly the existing `realPoints` submodule of native conjugation on
@@ -625,9 +614,7 @@ def realPointsConjEquiv : Cₛ^n⟮IB; F, E⟯ ≃ₗ[ℝ]
   left_inv s := realPartLinearMap_oneTmulLinearMap s
   right_inv σ := by
     apply Subtype.ext
-    have hfix : conjEquiv IB F n E σ.val = σ.val := by
-      simpa only [LinearEquiv.coe_coe] using (mem_realPoints.mp σ.property)
-    have him := (conjEquiv_eq_self_iff σ.val).mp hfix
+    have him := (conjEquiv_eq_self_iff σ.val).mp (map_coe_realPoints σ)
     simpa only [him, map_zero, add_zero] using
       oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap σ.val
 
