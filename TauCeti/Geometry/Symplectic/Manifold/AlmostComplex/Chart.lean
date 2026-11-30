@@ -77,6 +77,8 @@ part of the equivalence; native tangent-frame transitions give coordinate conjug
 * `TauCeti.SmoothAlmostComplexStructure.inChart_inChart`,
   `TauCeti.SmoothAlmostComplexStructure.inChart_comp_inChart`: it squares to `-1` on the chart
   target, pointwise and as a composite of continuous linear maps.
+* `TauCeti.SmoothAlmostComplexStructure.eventually_inChart_inChart_writtenInExtChartAt`: for a
+  boundaryless model, it squares to `-1` near the chart image of `u p`, for any map `u`.
 * `TauCeti.SmoothAlmostComplexStructure.inChart_extChartAt_self`: it is `J x` at the chart point.
 * `TauCeti.SmoothAlmostComplexStructure.inChart_modelWithCornersSelf`: on a model space it is the
   structure's own endomorphism field.
@@ -717,6 +719,20 @@ theorem inChart_inChart {z : E} (hz : z ∈ (extChartAt I x).target) (w : E) :
 theorem inChart_comp_inChart {z : E} (hz : z ∈ (extChartAt I x).target) :
     J.inChart x z ∘L J.inChart x z = -ContinuousLinearMap.id ℝ E :=
   ContinuousLinearMap.ext (J.inChart_inChart x hz)
+
+/-- For a boundaryless model, near the chart image of `u p`, the structure read in the chart at
+`u p` squares to `-1`. The base point is written as the coordinate expression of `u : X → M` at
+the centre of the chart at `p`, the form in which the Cauchy–Riemann equation in charts is
+stated. -/
+theorem eventually_inChart_inChart_writtenInExtChartAt [I.Boundaryless]
+    {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
+    {IX : ModelWithCorners ℝ EX HX} [TopologicalSpace X] [ChartedSpace HX X]
+    (u : X → M) (p : X) :
+    ∀ᶠ z in 𝓝 (writtenInExtChartAt IX I p u (extChartAt IX p p)),
+      ∀ v, J.inChart (u p) z (J.inChart (u p) z v) = -v := by
+  rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source p)]
+  filter_upwards [extChartAt_target_mem_nhds (I := I) (u p)] with z hz v
+  exact J.inChart_inChart (u p) hz v
 
 /-- At the chart point, the almost complex structure read in the chart is `J x`. -/
 theorem inChart_extChartAt_self : J.inChart x (extChartAt I x x) = J.toEndomorphism x := by

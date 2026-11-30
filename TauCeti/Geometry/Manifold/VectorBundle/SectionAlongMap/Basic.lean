@@ -22,7 +22,9 @@ space. A section continuous into the total space has a continuous coordinate rea
 trivialization containing the image point. For a differentiable base map, differentiability of
 the total-space section at a point is equivalent to differentiability of its coordinate reading
 in any trivialization containing the image point. The corresponding equivalences within a set
-hold both for differentiability and for higher manifold regularity. A differentiable coordinate
+hold both for differentiability and for higher manifold regularity. On a boundaryless source, a
+`C^n` section along a `C^n` map read through an inverse chart is `C^n` in the ordinary sense
+(`TauCeti.Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm`). A differentiable coordinate
 reading has differentiable coordinates in any basis of the model fibre
 (`TauCeti.Manifold.mdifferentiableAt_repr_sectionCoord`). On the base set, a section
 expands in the local frame of a model-fibre basis with coefficients read from its coordinate
@@ -323,5 +325,24 @@ theorem contMDiffWithinAt_sectionCoord_iff {n : ℕ∞ω} {s : Set N} {x : M} {t
     (e.coe_mem_source.mpr hx)]
   exact ⟨fun h ↦ ⟨hγ, h.congr_of_eventuallyEq heq.symm heq₀.symm⟩,
     fun h ↦ h.2.congr_of_eventuallyEq heq heq₀⟩
+
+omit [ContMDiffVectorBundle 1 F V I] in
+/-- On a boundaryless source, a section along `γ` that is `C^n` into the total space at the
+point over `z`, with `γ` also `C^n` there, has a `C^n` coordinate reading at `z` when
+parametrized by the inverse chart at `p`, in any trivialization whose base set contains the image
+point. -/
+theorem contDiffAt_sectionCoord_comp_extChartAt_symm {n : ℕ∞ω} [ContMDiffVectorBundle n F V I]
+    [IsManifold J n N] [J.Boundaryless] {x : M} {p : N} {z : E'}
+    (hz : z ∈ (extChartAt J p).target)
+    (hγ : ContMDiffAt J I n γ ((extChartAt J p).symm z))
+    (hW : ContMDiffAt J (I.prod 𝓘(𝕜, F)) n
+      (fun r ↦ TotalSpace.mk' F (γ r) (W r)) ((extChartAt J p).symm z))
+    (hx : γ ((extChartAt J p).symm z) ∈ (trivializationAt F V x).baseSet) :
+    ContDiffAt 𝕜 n (sectionCoord 𝕜 (F := F) γ W x ∘ (extChartAt J p).symm) z := by
+  have h := (contMDiffWithinAt_sectionCoord_iff γ W (s := Set.univ) hγ.contMDiffWithinAt hx).2
+    hW.contMDiffWithinAt
+  rw [contMDiffWithinAt_univ] at h
+  exact (h.comp z ((contMDiffOn_extChartAt_symm p z hz).contMDiffAt
+    ((isOpen_extChartAt_target p).mem_nhds hz))).contDiffAt
 
 end TauCeti.Manifold
