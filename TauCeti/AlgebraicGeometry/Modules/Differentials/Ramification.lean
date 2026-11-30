@@ -557,14 +557,11 @@ theorem ramificationCartierDivisor_eq_zeroDivisor [IsIntegral X] [Mono (cotangen
         ⟨(Scheme.Modules.pullback f).obj (Y.relativeDifferentials R),
           SheafOfModules.isInvertible_pullback f (Y.relativeDifferentials R)⟩
         ⟨X.relativeDifferentials R, inferInstance⟩
-        (cotangentMap R f) :=
-  InvertibleSheaf.toCartierDivisor_eq_zeroDivisor
-    ⟨(Scheme.Modules.pullback f).obj (Y.relativeDifferentials R),
-      SheafOfModules.isInvertible_pullback f (Y.relativeDifferentials R)⟩
-    ⟨X.relativeDifferentials R, inferInstance⟩
-    (cotangentMap R f)
-    (isEffectiveCartier_ramificationIdealSheaf R f)
-    (ramificationIdealSheaf_eq_imageIdealSheaf_twistedToUnit R f)
+        (cotangentMap R f) := by
+  refine (isEffective_ramificationCartierDivisor R f).eq_of_idealSheaf_eq
+    (InvertibleSheaf.isEffective_zeroDivisor _ _ _) ?_
+  rw [idealSheaf_ramificationCartierDivisor, InvertibleSheaf.idealSheaf_zeroDivisor]
+  exact ramificationIdealSheaf_eq_imageIdealSheaf_twistedToUnit R f
 
 /-- The line-bundle class of the Cartier ramification divisor is
 `[Ω_{X/R}] · (f^* [Ω_{Y/R}])⁻¹`. -/

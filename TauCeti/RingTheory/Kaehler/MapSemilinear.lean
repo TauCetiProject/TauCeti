@@ -54,9 +54,10 @@ outside the `letI` scope.
 * `KaehlerDifferential.mapSemilinear_apply_symm_apply`, `mapSemilinear_symm_apply_apply`: along
   an algebra isomorphism the maps for `e` and `e.symm` are mutually inverse.
 * `KaehlerDifferential.mapSemilinearOfRingEquiv_id`, `mapSemilinearOfRingEquiv_comp`,
-  `mapSemilinearOfRingEquiv_apply_symm_apply`, `mapSemilinearEquivOfRingEquiv_refl`,
-  `mapSemilinearEquivOfRingEquiv_trans`: identity, composition, inverse, and compatibility laws
-  for the ring-equivalence Kähler maps and equivalences.
+  `mapSemilinearEquivOfRingEquiv_apply`, `mapSemilinearEquivOfRingEquiv_symm_apply`,
+  `mapSemilinearEquivOfRingEquiv_refl`, `mapSemilinearEquivOfRingEquiv_trans`: identity,
+  composition, inverse, and compatibility laws for the ring-equivalence Kähler maps and
+  equivalences.
 * `KaehlerDifferential.span_singleton_mapSemilinear_eq_top_iff`: a generating differential
   transfers along an algebra isomorphism.
 * `KaehlerDifferential.nonempty_linearEquiv_pi_of_algEquiv`: freeness of the Kähler
@@ -360,42 +361,13 @@ theorem mapSemilinearOfRingEquiv_comp_apply (eR₁ : R ≃+* R') (eA₁ : A ≃+
 
 end Comp
 
-/-- Mapping along `eR.symm, eA.symm` and then `eR, eA` is the identity on `Ω[A'⁄R']`. -/
-theorem mapSemilinearOfRingEquiv_apply_symm_apply (eR : R ≃+* R') (eA : A ≃+* A')
-    (h : ∀ r : R, algebraMap R' A' (eR r) = eA (algebraMap R A r)) (ω : Ω[A'⁄R']) :
-    mapSemilinearOfRingEquiv eR eA h
-        (mapSemilinearOfRingEquiv eR.symm eA.symm
-          (RingEquiv.apply_symm_of_comm eR eA (algebraMap R A) (algebraMap R' A') h) ω) = ω :=
-  DFunLike.congr_fun
-    (mapSemilinearOfRingHom_comp_eq_id (φR₂ := eR.toRingHom)
-      (RingEquiv.apply_symm_of_comm eR eA (algebraMap R A) (algebraMap R' A') h)
-      h fun x ↦ eA.apply_symm_apply x) ω
-
-/-- Mapping along `eR, eA` and then `eR.symm, eA.symm` is the identity on `Ω[A⁄R]`. -/
-theorem mapSemilinearOfRingEquiv_symm_apply_apply (eR : R ≃+* R') (eA : A ≃+* A')
-    (h : ∀ r : R, algebraMap R' A' (eR r) = eA (algebraMap R A r)) (ω : Ω[A⁄R]) :
-    mapSemilinearOfRingEquiv eR.symm eA.symm
-        (RingEquiv.apply_symm_of_comm eR eA (algebraMap R A) (algebraMap R' A') h)
-        (mapSemilinearOfRingEquiv eR eA h ω) = ω :=
-  mapSemilinearOfRingEquiv_apply_symm_apply eR.symm eA.symm
-    (RingEquiv.apply_symm_of_comm eR eA (algebraMap R A) (algebraMap R' A') h) ω
-
 /-- When the base ring is fixed, `mapSemilinearOfRingEquiv` along `RingEquiv.refl R` and an
 `R`-algebra equivalence `e : A ≃ₐ[R] B` agrees with `mapSemilinear e.toAlgHom`. -/
 theorem mapSemilinearOfRingEquiv_refl_eq_mapSemilinear_apply (e : A ≃ₐ[R] B)
     (h : ∀ r : R, algebraMap R B (RingEquiv.refl R r) = e.toRingEquiv (algebraMap R A r))
     (ω : Ω[A⁄R]) :
-    mapSemilinearOfRingEquiv (RingEquiv.refl R) e.toRingEquiv h ω = mapSemilinear e.toAlgHom ω := by
-  have hσ : e.toAlgHom.toRingHom = (e.toRingEquiv : A →+* B) := by
-    simpa only [AlgHom.toRingHom_eq_coe] using AlgEquiv.toRingHom_toAlgHom (e := e)
-  have hcast : ∀ {σ₁ σ₂ : A →+* B} (hσ : σ₁ = σ₂) (f : Ω[A⁄R] →ₛₗ[σ₁] Ω[B⁄R]) (ω' : Ω[A⁄R]),
-      (hσ ▸ f) ω' = f ω' := by
-    rintro _ _ rfl _ _; rfl
-  rw [← hcast hσ (mapSemilinear e.toAlgHom) ω]
-  refine DFunLike.congr_fun
-    (LinearMap.ext_on_range (span_range_derivation R A) fun x ↦ ?_) ω
-  rw [mapSemilinearOfRingEquiv_D, hcast hσ, mapSemilinear_D, AlgEquiv.coe_toRingEquiv,
-    AlgEquiv.toAlgHom_apply]
+    mapSemilinearOfRingEquiv (RingEquiv.refl R) e.toRingEquiv h ω = mapSemilinear e.toAlgHom ω :=
+  (rfl)
 
 attribute [local instance] RingHomInvPair.of_ringEquiv in
 /-- **The semilinear isomorphism of Kähler differentials along commuting ring isomorphisms**

@@ -7,11 +7,13 @@ module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 
 /-!
 # Proper integral curves over a field
@@ -120,5 +122,41 @@ theorem IsCurveOver.coheight_section_eq_one [X.IsCurveOver k] {s : Spec (.of k) 
     rfl
   rw [← TauCeti.topologicalKrullDim_eq_iSup_coheight, hX] at this
   exact absurd this (by decide)
+
+variable (k) in
+/-- **Any dominant morphism between curves over a field is finite**: it is proper because `X` is
+proper over `k` and `Y` is separated over `k`, and its fibers are finite because the generic point
+of `X` is the only point mapping to the generic point of `Y`, while every other fiber is a proper
+closed subset of `X`. -/
+theorem IsCurveOver.isFinite_of_isDominant {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    [X.IsCurveOver k] [Y.IsCurveOver k] (f : X ⟶ Y) [f.IsOver (Spec (.of k))]
+    [IsDominant f] : IsFinite f := by
+  have hproper : IsProper f := by
+    have : IsProper (f ≫ Y ↘ Spec (.of k)) := by
+      rw [HomIsOver.comp_over (f := f) (S := Spec (.of k))]
+      infer_instance
+    exact IsProper.of_comp f (Y ↘ Spec (.of k))
+  have : IsNoetherian X := IsCurveOver.isNoetherian k X
+  have : Nontrivial Y := IsCurveOver.nontrivial k Y
+  have hYdim : topologicalKrullDim Y ≤ 1 := (IsCurveOver.topologicalKrullDim_eq_one k).le
+  have hXdim : topologicalKrullDim X ≤ 1 := (IsCurveOver.topologicalKrullDim_eq_one k).le
+  have hgen : f (genericPoint X) = genericPoint Y := f.genericPoint_eq_of_isDominant
+  have hfin : ∀ y : Y, (f ⁻¹' {y}).Finite := fun y ↦ by
+    rcases eq_or_ne y (genericPoint Y) with rfl | hy
+    · refine (Set.finite_singleton (genericPoint X)).subset fun x hx ↦ ?_
+      by_contra hne
+      have hcl : IsClosed (f '' {x}) :=
+        f.isClosedMap _
+          (TauCeti.AlgebraicGeometry.Scheme.isClosed_singleton_of_ne_genericPoint hXdim hne)
+      rw [Set.image_singleton, Set.mem_preimage.mp hx] at hcl
+      have hall (y' : Y) : y' = genericPoint Y := (genericPoint_specializes y').mem_closed hcl rfl
+      obtain ⟨y₁, y₂, hne'⟩ := exists_pair_ne Y
+      exact hne' ((hall y₁).trans (hall y₂).symm)
+    · refine TauCeti.AlgebraicGeometry.Scheme.finite_of_isClosed_of_genericPoint_notMem hXdim
+        ((TauCeti.AlgebraicGeometry.Scheme.isClosed_singleton_of_ne_genericPoint hYdim hy).preimage
+          f.continuous) ?_
+      simp [hgen, hy.symm]
+  have : LocallyQuasiFinite f := LocallyQuasiFinite.of_finite_preimage_singleton f hfin
+  exact IsFinite.of_isProper_of_locallyQuasiFinite f
 
 end AlgebraicGeometry.Scheme

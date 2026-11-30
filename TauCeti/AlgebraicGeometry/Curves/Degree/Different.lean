@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Place.Hom
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Cartier.Inverse
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.FunctionField
 public import TauCeti.FieldTheory.FunctionField.Different.Divisor
-import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
 import TauCeti.AlgebraicGeometry.CartierDivisor.WeilComparison
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
@@ -255,22 +255,22 @@ theorem finrank_ramificationIdealSheaf_eq_relativeDegree
     (((ramificationIdealSheaf k f).subschemeι ≫ X ↘ Spec (.of k)).finrank default : ℤ) =
       SchemeWeilDivisor.relativeDegree (X ↘ Spec (.of k))
         (ramificationCartierDivisor k f).toWeilDivisor := by
-  have hI := isEffectiveCartier_ramificationIdealSheaf k f
   have hdimX : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mpr
       (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le
-  have hfin : IsFinite ((ramificationIdealSheaf k f).subschemeι ≫ X ↘ Spec (.of k)) :=
-    hI.isFinite_subschemeι_comp
   have := Scheme.IsCurveOver.isNoetherian k X
   have := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  have hsec : (isEffective_ramificationCartierDivisor k f).sectionsIdealSheaf =
+      ramificationIdealSheaf k f := by
+    rw [← idealSheaf_ramificationCartierDivisor k f]
+    exact Scheme.IdealSheafData.ext (funext fun U ↦ Ideal.ext fun a ↦
+      (Scheme.CartierDivisor.IsEffective.mem_sectionsIdealSheaf_ideal_iff _).trans
+        (Scheme.CartierDivisor.IsEffective.mem_idealSheaf_ideal_iff _ U a).symm)
   have hdeg : (((ramificationIdealSheaf k f).subschemeι ≫
       X ↘ Spec (.of k)).finrank default : ℤ) =
       LineBundleClass.eulerDegree k (ramificationCartierDivisor k f).toLineBundleClass := by
-    rw [← (isEffective_ramificationCartierDivisor k f).toCartierDivisor_idealSheaf,
-      Scheme.IdealSheafData.IsEffectiveCartier.toLineBundleClass_toCartierDivisor,
-      LineBundleClass.mk_toInvertibleSheaf_congr _ hI
-        (idealSheaf_ramificationCartierDivisor k f)]
-    exact (hI.eulerDegree_inv_mk_toInvertibleSheaf k _ default).symm
+    rw [← hsec,
+      (isEffective_ramificationCartierDivisor k f).eulerDegree_toLineBundleClass k default]
   rw [hdeg, Scheme.CartierDivisor.toLineBundleClass_eq_toWeilDivisor
       (Scheme.IsCurveOver.coheight_le_one (k := k)),
     LineBundleClass.eulerDegree_toLineBundleClass k
@@ -308,37 +308,6 @@ theorem finrank_ramificationIdealSheaf_eq_degree_different
       (Scheme.IsCurveOver.coheight_le_one (k := k)),
     equivFunctionFieldDivisor_toWeilDivisor_ramificationCartierDivisor k f hmap hsep]
 
-/-- **Any dominant morphism between curves over a field is finite**: it is proper because `X` is
-proper over `k` and `Y` is separated over `k`, and its fibers are finite because the generic point
-of `X` is the only point mapping to the generic point of `Y`, while every other fiber is a proper
-closed subset of `X`. -/
-private theorem isFinite_of_isDominant [X.IsCurveOver k] [Y.IsCurveOver k] : IsFinite f := by
-  have hproper : IsProper f := by
-    have : IsProper (f ≫ Y ↘ Spec (.of k)) := by
-      rw [HomIsOver.comp_over (f := f) (S := Spec (.of k))]
-      infer_instance
-    exact IsProper.of_comp f (Y ↘ Spec (.of k))
-  have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
-  have : Nontrivial Y := Scheme.IsCurveOver.nontrivial k Y
-  have hYdim : topologicalKrullDim Y ≤ 1 := (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
-  have hXdim : topologicalKrullDim X ≤ 1 := (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
-  have hgen : f (genericPoint X) = genericPoint Y := f.genericPoint_eq_of_isDominant
-  have hfin : ∀ y : Y, (f ⁻¹' {y}).Finite := fun y ↦ by
-    rcases eq_or_ne y (genericPoint Y) with rfl | hy
-    · refine (Set.finite_singleton (genericPoint X)).subset fun x hx ↦ ?_
-      by_contra hne
-      have hcl : IsClosed (f '' {x}) :=
-        f.isClosedMap _ (Scheme.isClosed_singleton_of_ne_genericPoint hXdim hne)
-      rw [Set.image_singleton, Set.mem_preimage.mp hx] at hcl
-      have hall (y' : Y) : y' = genericPoint Y := (genericPoint_specializes y').mem_closed hcl rfl
-      obtain ⟨y₁, y₂, hne'⟩ := exists_pair_ne Y
-      exact hne' ((hall y₁).trans (hall y₂).symm)
-    · refine Scheme.finite_of_isClosed_of_genericPoint_notMem hXdim
-        ((Scheme.isClosed_singleton_of_ne_genericPoint hYdim hy).preimage f.continuous) ?_
-      simp [hgen, hy.symm]
-  have : LocallyQuasiFinite f := LocallyQuasiFinite.of_finite_preimage_singleton f hfin
-  exact IsFinite.of_isProper_of_locallyQuasiFinite f
-
 /-- **Scheme-theoretic Riemann–Hurwitz formula with the trace-dual different** on the
 separable-residue branch:
 `deg Ω_{X/k} = [k(X) : k(Y)] · deg Ω_{Y/k} + deg Diff(k(X) / k(Y))`. -/
@@ -364,7 +333,7 @@ theorem eulerDegree_relativeDifferentials_eq_finrank_mul_add_degree_different
         InvertibleSheaf.eulerDegree k ⟨Y.relativeDifferentials k, inferInstance⟩ +
         Divisor.degree (Divisor.different k X.functionField
           (Scheme.IsCurveOver.isFunctionField (k := k) (X := Y))) := by
-  have : IsFinite f := isFinite_of_isDominant k f
+  have : IsFinite f := Scheme.IsCurveOver.isFinite_of_isDominant k f
   have : FiniteDimensional Y.functionField X.functionField :=
     (Scheme.IsCurveOver.isFunctionField (k := k)).finiteDimensional_of_isFunctionField
       (Scheme.IsCurveOver.isFunctionField (k := k))

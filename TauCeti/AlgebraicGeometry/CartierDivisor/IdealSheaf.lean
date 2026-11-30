@@ -933,15 +933,6 @@ theorem idealSheaf_zeroDivisor :
     (isEffective_zeroDivisor L₁ L₂ φ).idealSheaf = (twistedToUnit L₁ L₂ φ).imageIdealSheaf :=
   Scheme.IdealSheafData.IsEffectiveCartier.idealSheaf_toCartierDivisor _
 
-/-- Any effective Cartier ideal sheaf `I` equal to `(twistedToUnit L₁ L₂ φ).imageIdealSheaf`
-defines the zero divisor of `φ`. -/
-theorem toCartierDivisor_eq_zeroDivisor {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
-    (h : I = (twistedToUnit L₁ L₂ φ).imageIdealSheaf) :
-    hI.toCartierDivisor = zeroDivisor L₁ L₂ φ :=
-  (hI.toCartierDivisor_eq_iff
-    ((tensorProduct L₁ (dual L₂)).isEffectiveCartier_imageIdealSheaf
-      (twistedToUnit L₁ L₂ φ))).mpr h
-
 /-- The line-bundle class of the zero divisor of `φ : L₁.obj ⟶ L₂.obj` is `[L₂] · [L₁]⁻¹`. -/
 @[simp]
 theorem toLineBundleClass_zeroDivisor :
