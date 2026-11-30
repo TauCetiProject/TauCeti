@@ -246,22 +246,6 @@ end unitaryGroupOf
 
 end CommRing
 
-/-- If `M` and `b` are invertible matrices over a field with `bᴴ * A * b = Mᴴ * A * M`, then
-`M * b⁻¹` lies in `unitaryGroupOf A`. -/
-theorem mkOfDetNeZero_mul_inv_mem_unitaryGroupOf {R : Type*} [Field R] [StarRing R]
-    {A M b : Matrix n n R} (hM : M.det ≠ 0) (hb : b.det ≠ 0) (h : bᴴ * A * b = Mᴴ * A * M) :
-    GeneralLinearGroup.mkOfDetNeZero (M * b⁻¹) (by
-      rw [det_mul, det_nonsing_inv, Ring.inverse_eq_inv']
-      exact mul_ne_zero hM (inv_ne_zero hb)) ∈ unitaryGroupOf A := by
-  rw [mem_unitaryGroupOf_iff, GeneralLinearGroup.val_mkOfDetNeZero, star_eq_conjTranspose,
-    conjTranspose_mul]
-  calc (b⁻¹)ᴴ * Mᴴ * A * (M * b⁻¹) = (b⁻¹)ᴴ * (Mᴴ * A * M) * b⁻¹ := by
-        simp only [Matrix.mul_assoc]
-    _ = ((b⁻¹)ᴴ * bᴴ) * A * (b * b⁻¹) := by rw [← h]; simp only [Matrix.mul_assoc]
-    _ = A := by
-        rw [← conjTranspose_mul, mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hb),
-          conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
-
 section Skew
 
 omit [DecidableEq n] in

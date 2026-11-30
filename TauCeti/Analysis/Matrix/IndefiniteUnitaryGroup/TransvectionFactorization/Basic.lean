@@ -18,6 +18,7 @@ import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Data.Fintype.Sort
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.LDU
 
@@ -80,11 +81,6 @@ namespace TauCeti
 open Finset Matrix OrderDual Real
 
 /-! ### Block-LDU factorization of the transvection Gram matrix -/
-
-/-- For `0 < x`, `√x = exp (log x / 2)`. -/
-private theorem sqrt_eq_exp_log_div_two {x : ℝ} (hx : 0 < x) :
-    √x = Real.exp (Real.log x / 2) := by
-  rw [Real.sqrt_eq_rpow, Real.rpow_def_of_pos hx, one_div, div_eq_mul_inv]
 
 section BlockLDU
 
@@ -225,15 +221,26 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular [Linear
           rw [hD_eq]
           simpa only [J, Complex.coe_algebraMap] using congrArg (fun X ↦ Uᴴ * X * U) hsq
       _ = Mᴴ * J * M := hG.symm
-  have hM_det : M.det ≠ 0 := by
-    rw [Matrix.det_unitaryTransvection (by rwa [TauCeti.starRingEnd_comp_eq_star]) (-t)]
-    exact one_ne_zero
-  refine ⟨⟨_, Matrix.mkOfDetNeZero_mul_inv_mem_unitaryGroupOf hM_det hb_det hbGb⟩, b,
+  have hJunit : IsUnit J :=
+    (Matrix.isUnit_iff_isUnit_det J).mpr (by
+      rw [Matrix.det_diagonal]
+      exact isUnit_iff_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr fun i _ ↦
+        Complex.ofReal_ne_zero.mpr (hd i)))
+  have hfix : star (M * b⁻¹) * J * (M * b⁻¹) = J := by
+    have hpull := Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq (A := J) (B := bᴴ * J * b)
+      (by rw [star_eq_conjTranspose, hbGb.symm]) b⁻¹ b⁻¹
+    rw [star_eq_conjTranspose, hpull]
+    calc b⁻¹ᴴ * (bᴴ * J * b) * b⁻¹ = (b * b⁻¹)ᴴ * J * (b * b⁻¹) := by
+          simp only [conjTranspose_mul, Matrix.mul_assoc]
+      _ = J := by
+          rw [Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hb_det), conjTranspose_one,
+            Matrix.one_mul, Matrix.mul_one]
+  refine ⟨Matrix.unitaryGroupOf.ofMatrix hJunit (M * b⁻¹) hfix, b,
     (blockTriangular_diagonal _).mul hU.blockTriangular, hb_det, ?_, fun k ↦ ?_⟩
-  · rw [Matrix.GeneralLinearGroup.val_mkOfDetNeZero, Matrix.mul_assoc,
+  · rw [Matrix.unitaryGroupOf.val_ofMatrix, Matrix.mul_assoc,
       Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hb_det), Matrix.mul_one]
   · simp only [b, Matrix.diagonal_mul, hU.apply_of_eq rfl, Matrix.one_apply_eq, mul_one]
-    rw [sqrt_eq_exp_log_div_two (hq_pos k), Real.log_div (hp_le k).ne' (hp_lt k).ne']
+    rw [Real.sqrt_eq_exp_log_div_two (hq_pos k), Real.log_div (hp_le k).ne' (hp_lt k).ne']
 
 end BlockLDU
 
@@ -411,7 +418,7 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_pr
         exact Finset.sum_congr rfl fun k _ ↦ by ring
     _ ≤ Real.exp (2 * (B * η) - Real.log y * 2⁻¹) := Real.exp_le_exp.mpr hlog_bound
     _ = Real.exp (2 * B * η) / √y := by
-        rw [Real.exp_sub, ← div_eq_mul_inv, ← sqrt_eq_exp_log_div_two (by linarith), mul_assoc]
+        rw [Real.exp_sub, ← div_eq_mul_inv, ← Real.sqrt_eq_exp_log_div_two (by linarith), mul_assoc]
 
 end CharacterDecay
 

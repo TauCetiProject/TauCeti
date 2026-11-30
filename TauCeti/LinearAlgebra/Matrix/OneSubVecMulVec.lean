@@ -199,4 +199,30 @@ theorem one_sub_smul_vecMulVec_mulVec (c : R) (v w x : n → α) :
     (1 - c • vecMulVec v w) *ᵥ x = x - c • MulOpposite.op (w ⬝ᵥ x) • v := by
   rw [sub_mulVec, one_mulVec, smul_mulVec, vecMulVec_mulVec]
 
+/-- Leading block determinant of a rank-one diagonal perturbation
+`diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)` on any predicate `P : n → Prop`. -/
+theorem det_toSquareBlockProp_diagonal_sub_smul_vecMulVec (d v w : n → R) (c : R) (P : n → Prop)
+    [DecidablePred P] :
+    ((diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)).toSquareBlockProp P).det =
+      (∏ i : {i // P i}, d i) * (1 - c * ∑ l ∈ Finset.univ.filter P, w l * d l * v l) := by
+  let J_P : Matrix {i // P i} {i // P i} R := diagonal fun i ↦ d i
+  let v_P : {i // P i} → R := fun i ↦ v i
+  let w_P : {i // P i} → R := fun i ↦ w i * d i
+  have hblk : (diagonal d - c • (diagonal d * vecMulVec v w * diagonal d)).toSquareBlockProp P =
+      J_P * (1 + (-c) • vecMulVec v_P w_P) := by
+    rw [Matrix.mul_add, Matrix.mul_one, mul_smul_comm]
+    ext i j
+    simp only [toSquareBlockProp_def, Matrix.of_apply, Matrix.sub_apply, Matrix.add_apply,
+      Matrix.smul_apply, smul_eq_mul, Matrix.mul_diagonal, Matrix.diagonal_mul, vecMulVec_apply,
+      J_P, v_P, w_P]
+    by_cases hij : i = j
+    · subst hij; simp only [diagonal_apply_eq]; ring
+    · have hij' : (i : n) ≠ (j : n) := fun h ↦ hij (Subtype.ext h)
+      simp only [diagonal_apply_ne _ hij, diagonal_apply_ne _ hij']; ring
+  have hdot : w_P ⬝ᵥ v_P = ∑ l ∈ Finset.univ.filter P, w l * d l * v l := by
+    simp only [w_P, v_P, dotProduct,
+      Finset.sum_subtype (Finset.univ.filter P) (fun _ ↦ Finset.mem_filter_univ _)]
+  rw [hblk, Matrix.det_mul, Matrix.det_diagonal, TauCeti.det_one_add_smul_vecMulVec, hdot]
+  ring
+
 end Matrix

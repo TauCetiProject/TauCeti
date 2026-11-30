@@ -492,6 +492,19 @@ theorem eq_diagonal_of_blockTriangular {R : Type*} [Zero R] [LinearOrder α] {o 
     · exact hD₁ (toDual_lt_toDual.mpr hlt)
     · exact hD hgt
 
+/-- For an injective map `o : n → α` into a linear order and `f : n → M` into a commutative
+monoid, the product of `f` over `{j // o j ≤ o k}` splits as `f k` times the product over
+`{j // o j < o k}`. -/
+theorem _root_.Finset.prod_subtype_le_eq_mul_prod_subtype_lt {n α M : Type*} [Fintype n]
+    [LinearOrder α] [CommMonoid M] {o : n → α} (ho : Function.Injective o) (f : n → M) (k : n) :
+    (∏ j : {j // o j ≤ o k}, f j) = f k * ∏ j : {j // o j < o k}, f j := by
+  classical
+  rw [← Finset.prod_subtype (f := f) (Finset.univ.filter fun j : n ↦ o j ≤ o k)
+      (fun _ ↦ Finset.mem_filter_univ _),
+    Finset.filter_le_eq_insert_filter_lt ho k, Finset.prod_insert (by simp),
+    Finset.prod_subtype (f := f) (Finset.univ.filter fun j : n ↦ o j < o k)
+      (fun _ ↦ Finset.mem_filter_univ _)]
+
 /-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
 minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/
 theorem BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt {R : Type*} [CommRing R] [Fintype m]
