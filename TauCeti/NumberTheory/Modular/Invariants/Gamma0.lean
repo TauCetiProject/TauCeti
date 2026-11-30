@@ -5,17 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Nat.Totient
-public import TauCeti.NumberTheory.Modular.Invariants.Geometry
+public import TauCeti.NumberTheory.Modular.Invariants.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Basic
-import TauCeti.NumberTheory.Modular.CuspOrbits
+import TauCeti.NumberTheory.Modular.Invariants.Geometry.Cusps
+import TauCeti.NumberTheory.Modular.Invariants.Geometry.Elliptic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Count
 
 /-!
 # Congruence specializations of modular-triple invariants (`Γ₀(N)`)
 
-Using the geometric comparison theorems from `TauCeti.NumberTheory.Modular.Invariants.Geometry`,
+Using the geometric comparison theorems from
+`TauCeti.NumberTheory.Modular.Invariants.Geometry.Cusps` and
+`TauCeti.NumberTheory.Modular.Invariants.Geometry.Elliptic`,
 this file evaluates the combinatorial invariants of `TauCeti.CongruenceSubgroup.Gamma0Projective N`:
 
 * **Cusp counts and widths**: `cuspCount_Gamma0Projective`, `cuspCount_Gamma0Projective_of_prime`,

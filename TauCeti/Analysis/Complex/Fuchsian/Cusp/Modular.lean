@@ -44,9 +44,8 @@ theorem isCuspPoint_map_sl2zToPSL2R_iff_isCusp (H : Subgroup SL(2, ℤ)) (c : On
     obtain ⟨⟨_, g, hg, rfl⟩, hfix, hpar⟩ :=
       Subgroup.isCuspPoint_iff_exists_mem_stabilizer_isParabolic.mp hc
     refine ⟨Matrix.SpecialLinearGroup.mapGL ℝ g, Subgroup.mem_map_of_mem _ hg, ?_, ?_⟩
-    · change (sl2zToPSL2R g).IsParabolic at hpar
-      rw [← psl2zToPSL2R_mk] at hpar
-      exact (TauCeti.isParabolic_psl2zToPSL2R_iff g).mp hpar
+    · exact (TauCeti.isParabolic_psl2zToPSL2R_iff g).mp <| by
+        simpa only [psl2zToPSL2R_mk] using hpar
     · have hsmul : (sl2zToPSL2R g) • c = c := mem_stabilizer_iff.mp hfix
       rwa [← psl2zToPSL2R_mk, TauCeti.psl2zToPSL2R_smul_boundary] at hsmul
   · rintro ⟨p, hp, hpar, hfix⟩

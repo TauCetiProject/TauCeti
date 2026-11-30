@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Cosets
 
 /-!
 # Coset description of Fuchsian elliptic orbits
@@ -41,15 +41,17 @@ theorem injective_inverseTranslateOrbit_on_fixed {Γ' : Subgroup PSL(2, ℤ)}
     mem_stabilizer_iff.mp ((Subgroup.zpowers_le.mpr (mem_stabilizer_iff.mpr hq₂)) ht)
   rw [Subgroup.smul_def, ht_fix] at hsmul; exact hsmul.symm
 
-/-- When `stabilizer PSL(2, ℤ) z₀ = ⟨s⟩` has order `p > 0`, the `(Γ'.map psl2zToPSL2R)`-orbit of
+/-- When `stabilizer PSL(2, ℤ) z₀ = ⟨s⟩` has order `p`, the `(Γ'.map psl2zToPSL2R)`-orbit of
 `inverseTranslateOrbit Γ' z₀ q` has stabilizer order `p` iff `s` fixes the coset `q`. -/
 theorem cardStabilizerOnOrbit_inverseTranslateOrbit_eq_iff
-    {Γ' : Subgroup PSL(2, ℤ)} {z₀ : ℍ} {s : PSL(2, ℤ)} {p : ℕ} (hp : 0 < p)
+    {Γ' : Subgroup PSL(2, ℤ)} {z₀ : ℍ} {s : PSL(2, ℤ)} {p : ℕ}
     (hstab : stabilizer PSL(2, ℤ) z₀ = Subgroup.zpowers s)
     (hcard : Nat.card (Subgroup.zpowers s) = p) (q : PSL(2, ℤ) ⧸ Γ') :
     cardStabilizerOnOrbit (inverseTranslateOrbit Γ' z₀ q) = p ↔ s • q = q := by
   induction q using QuotientGroup.induction_on with | H g =>
-  have : Finite (Subgroup.zpowers s) := Nat.finite_of_card_ne_zero (hcard ▸ hp.ne')
+  have : Finite (Subgroup.zpowers s) := Nat.finite_of_card_ne_zero <| by
+    rw [← hstab, ← ellipticOrder_mk]
+    exact (ellipticOrder_pos _).ne'
   have hcard_eq : Nat.card (stabilizer (Γ'.map psl2zToPSL2R) (g⁻¹ • z₀)) =
       Nat.card (stabilizer Γ' (g⁻¹ • z₀)) :=
     TauCeti.card_stabilizer_congr (f := id)
@@ -59,19 +61,16 @@ theorem cardStabilizerOnOrbit_inverseTranslateOrbit_eq_iff
     hcard_eq, ← TauCeti.card_stabilizer_coset_eq_card_stabilizer_inv_smul Γ' z₀ g]
   have hsz : Nat.card (stabilizer (↥(stabilizer PSL(2, ℤ) z₀)) (g : PSL(2, ℤ) ⧸ Γ')) =
       Nat.card (stabilizer (↥(Subgroup.zpowers s)) (g : PSL(2, ℤ) ⧸ Γ')) :=
-    (fun (H : Subgroup PSL(2, ℤ)) (hH : stabilizer PSL(2, ℤ) z₀ = H) ↦
-      show Nat.card (stabilizer (↥(stabilizer PSL(2, ℤ) z₀)) (g : PSL(2, ℤ) ⧸ Γ')) =
-          Nat.card (stabilizer (↥H) (g : PSL(2, ℤ) ⧸ Γ')) from by
-        subst hH; rfl) _ hstab
+    congrArg (fun H : Subgroup PSL(2, ℤ) ↦ Nat.card (stabilizer (↥H) (g : PSL(2, ℤ) ⧸ Γ'))) hstab
   rw [hsz, ← hcard, Subgroup.card_eq_iff_eq_top, Subgroup.eq_top_iff']
   simp only [mem_stabilizer_iff, Subgroup.smul_def, Subtype.forall]
   exact ⟨fun h ↦ h s (Subgroup.mem_zpowers s), fun hs t ht ↦
     mem_stabilizer_iff.mp (Subgroup.zpowers_le.mpr (mem_stabilizer_iff.mpr hs) ht)⟩
 
 /-- Bijection between `s`-fixed cosets in `PSL(2, ℤ) ⧸ Γ'` and `(Γ'.map psl2zToPSL2R)`-orbits of
-`g • z₀` having stabilizer order `p`, when `stabilizer PSL(2, ℤ) z₀ = ⟨s⟩` has order `p > 0`. -/
+`g • z₀` having stabilizer order `p`, when `stabilizer PSL(2, ℤ) z₀ = ⟨s⟩` has order `p`. -/
 def fixedCosetEquivEllipticTranslateOrbit (Γ' : Subgroup PSL(2, ℤ)) {z₀ : ℍ}
-    {s : PSL(2, ℤ)} {p : ℕ} (hp : 0 < p)
+    {s : PSL(2, ℤ)} {p : ℕ}
     (hstab : stabilizer PSL(2, ℤ) z₀ = Subgroup.zpowers s)
     (hcard : Nat.card (Subgroup.zpowers s) = p) :
     {q : PSL(2, ℤ) ⧸ Γ' // s • q = q} ≃
@@ -82,21 +81,21 @@ def fixedCosetEquivEllipticTranslateOrbit (Γ' : Subgroup PSL(2, ℤ)) {z₀ : �
     (fun q ↦ ⟨inverseTranslateOrbit Γ' z₀ q.val,
       ⟨by induction q.val using QuotientGroup.induction_on with | H g =>
           exact ⟨g⁻¹, by rw [inverseTranslateOrbit_mk, UpperHalfPlane.psl2zToPSL2R_smul]⟩,
-        (cardStabilizerOnOrbit_inverseTranslateOrbit_eq_iff hp hstab hcard q.val).mpr q.property⟩⟩)
+        (cardStabilizerOnOrbit_inverseTranslateOrbit_eq_iff hstab hcard q.val).mpr q.property⟩⟩)
     ⟨fun ⟨_, _⟩ ⟨_, hq₂⟩ horb ↦ Subtype.ext <|
       injective_inverseTranslateOrbit_on_fixed hstab hq₂ (congrArg Subtype.val horb),
     fun ⟨_, ⟨g, rfl⟩, ho⟩ ↦ ⟨⟨((g⁻¹ : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ'), by
-        rw [← cardStabilizerOnOrbit_inverseTranslateOrbit_eq_iff hp hstab hcard,
+        rw [← cardStabilizerOnOrbit_inverseTranslateOrbit_eq_iff hstab hcard,
           inverseTranslateOrbit_mk, inv_inv, UpperHalfPlane.psl2zToPSL2R_smul]; exact ho⟩,
       Subtype.ext <| by
         dsimp only; rw [inverseTranslateOrbit_mk, inv_inv, UpperHalfPlane.psl2zToPSL2R_smul]⟩⟩
 
 /-- Underlying orbit of `fixedCosetEquivEllipticTranslateOrbit`. -/
 @[simp] theorem fixedCosetEquivEllipticTranslateOrbit_val (Γ' : Subgroup PSL(2, ℤ)) {z₀ : ℍ}
-    {s : PSL(2, ℤ)} {p : ℕ} (hp : 0 < p)
+    {s : PSL(2, ℤ)} {p : ℕ}
     (hstab : stabilizer PSL(2, ℤ) z₀ = Subgroup.zpowers s)
     (hcard : Nat.card (Subgroup.zpowers s) = p) (q : {q : PSL(2, ℤ) ⧸ Γ' // s • q = q}) :
-    (fixedCosetEquivEllipticTranslateOrbit Γ' hp hstab hcard q).val =
+    (fixedCosetEquivEllipticTranslateOrbit Γ' hstab hcard q).val =
       inverseTranslateOrbit Γ' z₀ q.val := (rfl)
 
 /-- For an elliptic order `p` whose points all lie in the `SL(2, ℤ)`-orbit of `z₀`, elliptic
@@ -132,7 +131,7 @@ order `2`: the fixed coset `g Γ'` maps to the orbit of `g⁻¹ • i`. -/
 def fixedCosetSEquivOrderTwoEllipticOrbits (Γ' : Subgroup PSL(2, ℤ)) :
     {q : PSL(2, ℤ) ⧸ Γ' // (S : PSL(2, ℤ)) • q = q} ≃
       {q : orbitRel.Quotient (Γ'.map psl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 2} :=
-  (fixedCosetEquivEllipticTranslateOrbit Γ' two_pos stabilizer_psl_I_eq_zpowers
+  (fixedCosetEquivEllipticTranslateOrbit Γ' stabilizer_psl_I_eq_zpowers
     (by rw [Nat.card_zpowers, orderOf_coe_S])).trans
     (ellipticTranslateEquivOrder Γ' fun z _ ↦ by
       rcases Γ'.liftSL.exists_smul_eq_of_card_stabilizer_ne_one (z := z) (by omega) with
@@ -155,7 +154,7 @@ stabilizer order `3`: the fixed coset `g Γ'` maps to the orbit of `g⁻¹ • �
 def fixedCosetREquivOrderThreeEllipticOrbits (Γ' : Subgroup PSL(2, ℤ)) :
     {q : PSL(2, ℤ) ⧸ Γ' // (R : PSL(2, ℤ)) • q = q} ≃
       {q : orbitRel.Quotient (Γ'.map psl2zToPSL2R) ℍ // cardStabilizerOnOrbit q = 3} :=
-  (fixedCosetEquivEllipticTranslateOrbit Γ' (by decide) stabilizer_psl_ρ_eq_zpowers
+  (fixedCosetEquivEllipticTranslateOrbit Γ' stabilizer_psl_ρ_eq_zpowers
     (by rw [Nat.card_zpowers, orderOf_coe_R])).trans
     (ellipticTranslateEquivOrder Γ' fun z _ ↦ by
       rcases Γ'.liftSL.exists_smul_eq_of_card_stabilizer_ne_one (z := z) (by omega) with

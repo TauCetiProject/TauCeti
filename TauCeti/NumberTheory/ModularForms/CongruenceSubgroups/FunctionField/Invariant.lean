@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
-import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Extension
 
 /-!

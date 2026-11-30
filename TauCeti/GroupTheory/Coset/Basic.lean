@@ -167,6 +167,17 @@ expand to quotient maps. -/
 
 end QuotientTower
 
+/-- The quotient map `G ⧸ H → G ⧸ K` for `H ≤ K` is equivariant under left translation by
+`G`. -/
+@[to_additive (attr := simp) /-- The quotient map `G ⧸ H → G ⧸ K` for `H ≤ K` is equivariant
+under left translation by `G`. -/]
+theorem quotientMapOfLE_smul {G : Type*} [Group G] {H K : Subgroup G}
+    (hHK : H ≤ K) (g : G) (q : G ⧸ H) :
+    quotientMapOfLE hHK (g • q) = g • quotientMapOfLE hHK q := by
+  induction q using QuotientGroup.induction_on with | H x =>
+  rw [MulAction.Quotient.smul_mk, quotientMapOfLE_apply_mk, quotientMapOfLE_apply_mk,
+    MulAction.Quotient.smul_mk]
+
 /-- Each fibre of the map `G / H → G / K`, for `H ≤ K`, has cardinality `[K : H]`.
 No finiteness or normality assumption on either subgroup is needed. -/
 @[to_additive /-- Each fibre of the map `G / H → G / K`, for `H ≤ K`, has cardinality

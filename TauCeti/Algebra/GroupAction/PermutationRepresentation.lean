@@ -179,6 +179,15 @@ def fixedPermutationRepresentationEquiv (e : α ≃ β) (g : G) :
     (e.fixedPermutationRepresentationEquiv g x).val = e.symm x.val :=
   (rfl)
 
+/-- Evaluating `Equiv.fixedPermutationRepresentationEquiv` at a fixed point of the form `e a`
+recovers `a`. -/
+@[simp] theorem fixedPermutationRepresentationEquiv_apply_mk
+    (e : α ≃ β) (g : G) (a : α) (ha : e.permutationRepresentation g (e a) = e a) :
+    e.fixedPermutationRepresentationEquiv g ⟨e a, ha⟩ =
+      ⟨a, by rwa [← MulAction.mem_stabilizer_iff,
+        ← e.permutationRepresentation_apply_eq_self_iff]⟩ :=
+  Subtype.ext ((e.fixedPermutationRepresentationEquiv_apply g _).trans (e.symm_apply_apply a))
+
 /-- Evaluating the inverse of `Equiv.fixedPermutationRepresentationEquiv` at `y` gives
 `e y.val`. -/
 @[simp] theorem fixedPermutationRepresentationEquiv_symm_apply

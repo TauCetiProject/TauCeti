@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.DoubleCoset.Map
 public import TauCeti.GroupTheory.DoubleCoset.Orbits
 public import TauCeti.GroupTheory.GroupAction.Orbit.CycleType
 public import TauCeti.NumberTheory.Modular.CosetTriple
-import TauCeti.GroupTheory.Perm.Semiconj
 
 /-!
 # Combinatorial invariants of the modular coset triple
@@ -135,30 +134,6 @@ theorem ellipticThree_eq_count_fullCycleType :
     ellipticThree Γ' e = (modularTriple Γ' e).σ0.fullCycleType.count 1 := by
   rw [ellipticThree, Perm.count_one_fullCycleType_eq_card_filter]
 
-/-- Transporting fixed points between `(modularTriple Γ' e).σ0` and `permR Γ' e` via conjugation
-by the involution `permS Γ' e`. -/
-noncomputable def fixedσ0EquivFixedPermR :
-    {x : Fin n // (modularTriple Γ' e).σ0 x = x} ≃ {x : Fin n // permR Γ' e x = x} :=
-  have hS_inv : (permS Γ' e)⁻¹ = permS Γ' e :=
-    inv_eq_of_mul_eq_one_right (by rw [← sq]; exact modularTriple_σ1_sq Γ' e)
-  have hS_idem (x : Fin n) : permS Γ' e (permS Γ' e x) = x := by
-    rw [← Perm.mul_apply, ← sq, modularTriple_σ1_sq, Perm.one_apply]
-  have hiff (x : Fin n) :
-      permR Γ' e (permS Γ' e x) = permS Γ' e x ↔ (modularTriple Γ' e).σ0 x = x := by
-    rw [permR_eq_permS_inv_mul_σ0_inv_mul_permS, Perm.mul_apply, Perm.mul_apply, hS_inv, hS_idem,
-      (permS Γ' e).injective.eq_iff, Perm.inv_eq_iff_eq, eq_comm]
-  { toFun := fun ⟨x, hx⟩ ↦ ⟨permS Γ' e x, (hiff x).mpr hx⟩
-    invFun := fun ⟨y, hy⟩ ↦ ⟨permS Γ' e y, (hiff (permS Γ' e y)).mp (by rwa [hS_idem])⟩
-    left_inv := fun ⟨x, _⟩ ↦ Subtype.ext (hS_idem x)
-    right_inv := fun ⟨y, _⟩ ↦ Subtype.ext (hS_idem y) }
-
-/-- Evaluating `fixedσ0EquivFixedPermR` on `e (g Γ')` gives `e ((S * g) Γ')`. -/
-@[simp] theorem fixedσ0EquivFixedPermR_mk (g : PSL(2, ℤ))
-    (hg : (modularTriple Γ' e).σ0 (e (g : PSL(2, ℤ) ⧸ Γ')) = e (g : PSL(2, ℤ) ⧸ Γ')) :
-    (fixedσ0EquivFixedPermR Γ' e ⟨e (g : PSL(2, ℤ) ⧸ Γ'), hg⟩).val =
-      e ((((S : PSL(2, ℤ)) * g : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ')) := by
-  simp [fixedσ0EquivFixedPermR, permS, MulAction.Quotient.smul_mk]
-
 /-- `ellipticThree Γ' e` equally counts the fixed points of `permR Γ' e`, via
 `fixedσ0EquivFixedPermR`. -/
 theorem ellipticThree_eq_card_fixed_permR :
@@ -228,10 +203,8 @@ private def cosetProjOfLE {Γ'' Γ' : Subgroup PSL(2, ℤ)} (h : Γ'' ≤ Γ')
 
 private theorem semiconj_cosetProjOfLE {Γ'' Γ' : Subgroup PSL(2, ℤ)} (h : Γ'' ≤ Γ')
     (e'' : PSL(2, ℤ) ⧸ Γ'' ≃ Fin m) (e' : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
-    Function.Semiconj (cosetProjOfLE h e'' e') (permT Γ'' e'') (permT Γ' e') := by
-  intro y; obtain ⟨q, rfl⟩ := e''.surjective y
-  induction q using QuotientGroup.induction_on with | H g =>
-  simp [cosetProjOfLE, permT, MulAction.Quotient.smul_mk]
+    Function.Semiconj (cosetProjOfLE h e'' e') (permT Γ'' e'') (permT Γ' e') :=
+  fun y ↦ by simp [cosetProjOfLE, permT, Subgroup.quotientMapOfLE_smul]
 
 /-- The canonical map on `permT`-cycles induced by `Γ'' ≤ Γ'`, sending the cycle of `e'' (g Γ'')`
 to the cycle of `e' (g Γ')`. -/

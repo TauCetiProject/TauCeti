@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.PermutationTriple.Examples
 public import TauCeti.GroupTheory.QuotientGroup.MulAut
 public import TauCeti.GroupTheory.TriangleGroup.CosetTriple
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
-import Mathlib.Dynamics.PeriodicPts.Lemmas
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 
@@ -25,8 +24,10 @@ with `σ0 ^ 3 = 1` and `σ1 ^ 2 = 1`. Specializing `TauCeti.GroupTheory.Triangle
 along `modularEquiv` gives Millington's dictionary and subgroup counts for `PSL(2, ℤ)`:
 
 * **The modular triple (`TauCeti.ModularGroup.modularTriple`).** Its components are the coset
-  permutations of `U`, `S`, and `T` (`permS`, `permT`, and `permR` for `S`, `T`, and `R = S T`).
-  The coset permutation of `T′ = !![1, 0; 1, 1]` is `σ0 * σ1`
+  permutations of `U`, `S`, and `T` (`permS`, `permT`, and `permR` for `S`, `T`, and `R = S T`,
+  with `fixedσ0EquivFixedPermR` transporting fixed points between `σ0` and `permR`, and
+  `sameCycle_permT_iff` identifying `permT`-cycles with `⟨T⟩`-orbits). The coset permutation of
+  `T′ = !![1, 0; 1, 1]` is `σ0 * σ1`
   (`TauCeti.ModularGroup.permutationRepresentation_coe_tPrime`). Via
   `TauCeti.ModularGroup.modularTriple_eq_cosetTriple`, the triple is connected with stabilizer `Γ'`
   at `e 1`, monodromy `PSL(2, ℤ) ⧸ Γ'.normalCore`, and `IsRegular ↔ Γ'.Normal`; its representation
@@ -138,6 +139,33 @@ theorem permR_eq_permS_inv_mul_σ0_inv_mul_permS (Γ' : Subgroup PSL(2, ℤ))
     ← map_mul, ← coe_S_mul_coe_R_inv_mul_coe_S_inv]
   exact congrArg _ (by group)
 
+/-- Transporting fixed points between `(modularTriple Γ' e).σ0` and `permR Γ' e` via conjugation
+by the involution `permS Γ' e`. -/
+noncomputable def fixedσ0EquivFixedPermR (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
+    {x : Fin n // (modularTriple Γ' e).σ0 x = x} ≃ {x : Fin n // permR Γ' e x = x} :=
+  have hS_sq : permS Γ' e ^ 2 = 1 := by
+    rw [permS, modularTriple_σ1, ← map_pow, coe_S_sq, map_one]
+  have hS_inv : (permS Γ' e)⁻¹ = permS Γ' e :=
+    inv_eq_of_mul_eq_one_right (by rw [← sq]; exact hS_sq)
+  have hS_idem (x : Fin n) : permS Γ' e (permS Γ' e x) = x := by
+    rw [← Perm.mul_apply, ← sq, hS_sq, Perm.one_apply]
+  have hiff (x : Fin n) :
+      permR Γ' e (permS Γ' e x) = permS Γ' e x ↔ (modularTriple Γ' e).σ0 x = x := by
+    rw [permR_eq_permS_inv_mul_σ0_inv_mul_permS, Perm.mul_apply, Perm.mul_apply, hS_inv, hS_idem,
+      (permS Γ' e).injective.eq_iff, Perm.inv_eq_iff_eq, eq_comm]
+  { toFun := fun ⟨x, hx⟩ ↦ ⟨permS Γ' e x, (hiff x).mpr hx⟩
+    invFun := fun ⟨y, hy⟩ ↦ ⟨permS Γ' e y, (hiff (permS Γ' e y)).mp (by rwa [hS_idem])⟩
+    left_inv := fun ⟨x, _⟩ ↦ Subtype.ext (hS_idem x)
+    right_inv := fun ⟨y, _⟩ ↦ Subtype.ext (hS_idem y) }
+
+/-- Evaluating `fixedσ0EquivFixedPermR` on `e (g Γ')` gives `e ((S * g) Γ')`. -/
+@[simp] theorem fixedσ0EquivFixedPermR_mk (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n)
+    (g : PSL(2, ℤ))
+    (hg : (modularTriple Γ' e).σ0 (e (g : PSL(2, ℤ) ⧸ Γ')) = e (g : PSL(2, ℤ) ⧸ Γ')) :
+    (fixedσ0EquivFixedPermR Γ' e ⟨e (g : PSL(2, ℤ) ⧸ Γ'), hg⟩).val =
+      e ((((S : PSL(2, ℤ)) * g : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ')) := by
+  simp [fixedσ0EquivFixedPermR, permS, MulAction.Quotient.smul_mk]
+
 /-- `permR Γ' e` has order dividing `3`. -/
 @[simp] theorem permR_pow_three (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
     permR Γ' e ^ 3 = 1 := by
@@ -165,6 +193,14 @@ theorem permT_pow_apply_eq_iff (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸
       g⁻¹ * (T : PSL(2, ℤ)) ^ k * g ∈ Γ' := by
   rw [permT, modularTriple_σinf, ← map_pow]
   exact e.permutationRepresentation_quotient_apply_eq_self_iff ((T : PSL(2, ℤ)) ^ k) g
+
+/-- **The cycles of `σinf` are the orbits of the powers of `T`**: the cosets numbered `e q` and
+`e q'` lie in one cycle of `permT Γ' e` exactly when `Tʲ q = q'` for some integer `j`. -/
+theorem sameCycle_permT_iff (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n)
+    (q q' : PSL(2, ℤ) ⧸ Γ') :
+    (permT Γ' e).SameCycle (e q) (e q') ↔ ∃ j : ℤ, (T : PSL(2, ℤ)) ^ j • q = q' := by
+  simp only [Perm.SameCycle, permT, modularTriple_σinf, ← map_zpow,
+    Equiv.permutationRepresentation_apply, e.symm_apply_apply, e.apply_eq_iff_eq]
 
 /-- `permS Γ' e` fixes `e (g Γ')` if and only if `g⁻¹ * S * g ∈ Γ'`. -/
 theorem permS_apply_eq_self_iff (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n)
@@ -210,8 +246,8 @@ theorem minimalPeriod_permT_eq_sInf (Γ' : Subgroup PSL(2, ℤ)) (e : PSL(2, ℤ
     Function.minimalPeriod (permT Γ' e) (e (g : PSL(2, ℤ) ⧸ Γ')) =
       sInf {h : ℕ | 0 < h ∧ g⁻¹ * (T : PSL(2, ℤ)) ^ h * g ∈ Γ'} := by
   rw [Function.minimalPeriod_eq_sInf_n_pos_IsPeriodicPt]; congr 1; ext h
-  simp only [Set.mem_ofPred_eq, Function.IsPeriodicPt, Function.IsFixedPt,
-    Equiv.Perm.iterate_eq_pow, permT_pow_apply_eq_iff]
+  simp only [Set.mem_ofPred_eq, Function.isPeriodicPt_iff_minimalPeriod_dvd,
+    minimalPeriod_permT_dvd_iff]
 
 /-- For `σ : SL(2, ℤ)`, the period of `permT Γ' e` at `e (σ⁻¹ Γ')` (for the cusp `σ • ∞`) is the
 least positive `h` with `σ T ^ h σ⁻¹ ∈ Γ'.liftSL`. -/

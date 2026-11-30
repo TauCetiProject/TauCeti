@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.Period
 public import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import Mathlib.Data.ZMod.QuotientGroup
 import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
@@ -25,6 +26,9 @@ translation `TSL` (`T = [1, 1; 0, 1]`). Its orbits are the **cusp translation or
 * `TauCeti.ModularForm.cuspTranslationOrbitWidth`: the period of the `TSL`-action on an orbit,
   characterized at integral representatives by `cuspTranslationOrbitWidth_mk_dvd_iff` and
   `cuspTranslationOrbitWidth_mk_inf`, and at the base coset by `cuspTranslationOrbitWidth_mk_one`.
+* `TauCeti.ModularForm.sum_cuspTranslationOrbitWidth` and
+  `TauCeti.ModularForm.sum_div_cuspTranslationOrbitWidth`: the widths sum to the index, and
+  summing a function weighted by reciprocal width over cosets equals its sum over orbits.
 -/
 
 public section
@@ -163,6 +167,38 @@ lemma cuspTranslationOrbitWidth_pos [𝒢.IsFiniteRelIndex 𝒮ℒ] (c : CuspTra
   rw [minimalPeriod_TSL_dvd_iff, inv_one, one_mul, mul_one, TSL, Subgroup.coe_pow,
     MonoidHom.coe_rangeRestrict, ← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
     Subgroup.T_pow_mem_iff]
+
+/-- **The widths of the cusp translation orbits sum to the index**
+`[SL(2, ℤ) : 𝒢 ⊓ SL(2, ℤ)]`. -/
+lemma sum_cuspTranslationOrbitWidth [𝒢.IsFiniteRelIndex 𝒮ℒ] :
+    ∑ c : CuspTranslationOrbit 𝒢, cuspTranslationOrbitWidth c =
+      Nat.card (𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ) := by
+  simp_rw [cuspTranslationOrbitWidth_def]
+  exact ((𝒢.subgroupOf 𝒮ℒ).index_eq_card ▸
+    Subgroup.index_eq_sum_minimalPeriod (𝒢.subgroupOf 𝒮ℒ) TSL).symm
+
+/-- **A cusp translation orbit of width `m` contains `m` cosets**, in the form of a sum: weighting
+each coset by the reciprocal width of its orbit, a sum over the cosets is the sum over the
+orbits. -/
+lemma sum_div_cuspTranslationOrbitWidth [𝒢.IsFiniteRelIndex 𝒮ℒ]
+    [Fintype (𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ)] (G : CuspTranslationOrbit 𝒢 → ℚ) :
+    ∑ q : 𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ,
+        G ⟦q⟧ / cuspTranslationOrbitWidth (⟦q⟧ : CuspTranslationOrbit 𝒢) =
+      ∑ c, G c := by
+  rw [← (Subgroup.quotientEquivSigmaZMod (𝒢.subgroupOf 𝒮ℒ) TSL).symm.sum_comp,
+    Fintype.sum_sigma]
+  refine Fintype.sum_congr _ _ fun c ↦ ?_
+  have hc (x : ZMod (minimalPeriod (TSL • ·) c.out)) :
+      (⟦(Subgroup.quotientEquivSigmaZMod (𝒢.subgroupOf 𝒮ℒ) TSL).symm ⟨c, x⟩⟧ :
+        CuspTranslationOrbit 𝒢) = c := by
+    rw [Subgroup.quotientEquivSigmaZMod_symm_apply]
+    exact (Quotient.sound (orbitRel_apply.mpr (mem_orbit _
+      (⟨TSL ^ (ZMod.cast x : ℤ), Subgroup.zpow_mem_zpowers _ _⟩ : Subgroup.zpowers TSL)))).trans
+      (Quotient.out_eq c)
+  have hw : (cuspTranslationOrbitWidth c : ℚ) ≠ 0 := by
+    exact_mod_cast (cuspTranslationOrbitWidth_pos c).ne'
+  simp only [hc, Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
+  rw [← cuspTranslationOrbitWidth_def, mul_div_cancel₀ _ hw]
 
 end Width
 

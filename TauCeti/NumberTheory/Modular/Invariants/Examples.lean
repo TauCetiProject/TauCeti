@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Modular.Invariants.Basic
 import TauCeti.Combinatorics.PermutationTriple.ComputedInvariants
-import TauCeti.Combinatorics.PermutationTriple.Decidable
 
 /-!
 # Non-completeness of the classical modular invariant vector
