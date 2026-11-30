@@ -95,34 +95,6 @@ theorem norm_LFunction_le_level_mul_norm_div_re (hχ : χ ≠ 1) {s : ℂ} (hs :
   rw [χ.LFunction_eq_mul_integral hχ hs]
   exact TauCeti.LSeries.norm_mul_integral_le_of_bound _ (χ.norm_sum_Icc_le_level hχ) hs
 
-/-- If `‖a k‖ ≤ 1` for every `k`, then `∫_{(1, x]} ‖∑_{1 ≤ k ≤ t} a k‖ t⁻² dt ≤ log x` for
-`1 ≤ x`. -/
-private theorem setIntegral_Ioc_norm_sum_mul_rpow_le_log {a : ℕ → ℂ} (ha : ∀ k, ‖a k‖ ≤ 1)
-    {x : ℝ} (hx : 1 ≤ x) :
-    ∫ t in Set.Ioc 1 x, ‖∑ k ∈ Icc 1 ⌊t⌋₊, a k‖ * t ^ (-2 : ℝ) ≤ Real.log x := by
-  have hinv : IntegrableOn (fun t : ℝ ↦ t⁻¹) (Set.Ioc 1 x) :=
-    (continuousOn_inv₀.mono fun t (ht : t ∈ Set.Icc 1 x) ↦
-      (zero_lt_one.trans_le ht.1).ne').integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self
-  calc
-    _ ≤ ∫ t in Set.Ioc 1 x, t⁻¹ := by
-      refine integral_mono_of_nonneg ((ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _
-        fun t ht ↦ mul_nonneg (norm_nonneg _) (Real.rpow_nonneg (zero_lt_one.trans ht.1).le _)))
-        hinv ((ae_restrict_iff' measurableSet_Ioc).2 (ae_of_all _ fun t ht ↦ ?_))
-      have ht0 : 0 < t := zero_lt_one.trans ht.1
-      -- Termwise, the partial sum up to `t` has norm at most `⌊t⌋₊ ≤ t`.
-      have hsum : ‖∑ k ∈ Icc 1 ⌊t⌋₊, a k‖ ≤ t :=
-        calc
-          _ ≤ ∑ _k ∈ Icc 1 ⌊t⌋₊, (1 : ℝ) := (norm_sum_le _ _).trans (sum_le_sum fun k _ ↦ ha k)
-          _ ≤ t := by simpa using Nat.floor_le ht0.le
-      calc
-        _ ≤ t * t ^ (-2 : ℝ) := mul_le_mul_of_nonneg_right hsum (Real.rpow_nonneg ht0.le _)
-        _ = t⁻¹ := by
-          rw [Real.rpow_neg ht0.le, Real.rpow_two]
-          field_simp
-    _ = Real.log x := by
-      rw [← intervalIntegral.integral_of_le hx, integral_inv_of_pos one_pos (by linarith),
-        div_one]
-
 /-- **A logarithmic bound for `L(1, χ)`.** The continued L-function of a nonprincipal character
 of level `N` satisfies `‖L(1, χ)‖ ≤ 1 + log N`. Primitivity is not assumed; for a primitive
 character, `N` is the conductor. -/
@@ -142,7 +114,8 @@ theorem norm_LFunction_one_le_one_add_log (hχ : χ ≠ 1) :
   have hlow : ‖∫ t in Set.Ioc 1 (N : ℝ), f t‖ ≤ Real.log N := by
     refine (norm_integral_le_integral_norm _).trans ?_
     rw [setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ hnorm (zero_lt_one.trans ht.1)]
-    exact setIntegral_Ioc_norm_sum_mul_rpow_le_log (fun k ↦ χ.norm_le_one k) hN
+    simpa only [one_mul] using
+      TauCeti.LSeries.setIntegral_Ioc_norm_sum_mul_rpow_le_mul_log _ (fun k ↦ χ.norm_le_one k) hN
   have hhigh : ‖∫ t in Set.Ioi (N : ℝ), f t‖ ≤ 1 := by
     have h := TauCeti.norm_integral_mul_cpow_le_of_bound hN0
       (fun t _ ↦ χ.norm_sum_Icc_le_level hχ ⌊t⌋₊) (s := 1) (by simp)
