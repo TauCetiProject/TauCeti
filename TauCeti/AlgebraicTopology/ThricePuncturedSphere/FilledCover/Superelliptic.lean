@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Genus
-public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.AnalyticBelyiPair
+public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.AnalyticBelyiPair.Basic
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.Superelliptic
 public import TauCeti.Analysis.Complex.RiemannSurface.Branch.Sphere
 

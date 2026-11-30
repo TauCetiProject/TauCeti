@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.TopBranchedCover.Invariants
+public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.TopBranchedCover.Classification
 public import TauCeti.Analysis.Complex.RiemannSurface.BelyiPair.Basic
 
+import TauCeti.Analysis.Complex.RiemannSurface.BelyiPair.FiberCount
 import TauCeti.Analysis.Complex.RiemannSurface.Branch.CycleType
 
 /-!
@@ -413,22 +414,6 @@ theorem isoClassEquivTopBranchedCoverIsoClass_trans_equivConnectedIsoClass (n : 
     TopBranchedCover.IsoClass.equivConnectedIsoClass n (toTopBranchedCoverIsoClass n P) =
       isoClassEquivConnectedIsoClass n P :=
   Equiv.congr_fun (isoClassEquivTopBranchedCoverIsoClass_trans_equivConnectedIsoClass n) P
-
-/-- `isoClassEquivConnectedIsoClass` matches `isoClassRamificationPartitions` with `cycleData`. -/
-@[simp] theorem cycleData_isoClassEquivConnectedIsoClass {n : ℕ} (P : Quotient (isoSetoid.{0} n)) :
-    (isoClassEquivConnectedIsoClass n P).cycleData = isoClassRamificationPartitions n P := by
-  simp [← equivConnectedIsoClass_toTopBranchedCoverIsoClass]
-
-/-- `isoClassEquivConnectedIsoClass` preserves the order of the automorphism group. -/
-@[simp] theorem automorphismOrder_isoClassEquivConnectedIsoClass {n : ℕ}
-    (P : Quotient (isoSetoid.{0} n)) :
-    (isoClassEquivConnectedIsoClass n P).automorphismOrder = isoClassNatCardAut n P := by
-  simp [← equivConnectedIsoClass_toTopBranchedCoverIsoClass]
-
-/-- `isoClassEquivConnectedIsoClass` preserves regularity. -/
-@[simp] theorem isRegular_isoClassEquivConnectedIsoClass {n : ℕ} (P : Quotient (isoSetoid.{0} n)) :
-    (isoClassEquivConnectedIsoClass n P).IsRegular ↔ IsoClassIsRegular n P := by
-  simp [← equivConnectedIsoClass_toTopBranchedCoverIsoClass]
 
 /-! ### Ramification over `0`, `1` and `∞` -/
 

@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.AnalyticBelyiPair
+public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.AnalyticBelyiPair.Basic
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.TopBranchedCover.Genus
 public import TauCeti.Analysis.Complex.RiemannSurface.BelyiPair.Genus
 public import TauCeti.Analysis.Complex.RiemannSurface.Branch.Sphere
+public import TauCeti.Combinatorics.PermutationTriple.ClassInvariants
+
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
 
 /-!
 # Genus and Riemann–Hurwitz for three-point covers
@@ -55,7 +59,13 @@ theorem two_mul_genus_X_sub_two_eq :
     have hχ : eulerChar P.X = 2 - 2 * (genus P.X : ℤ) := by
       simp [P.eulerChar_X_eq_eulerChar_monodromyTriple ν', P.genus_X_eq_genus_monodromyTriple ν',
         (P.isCoveringMap_restrict.isConnected_monodromyTriple ν').two_sub_two_mul_genus]
-    linear_combination hχ - P.β.eulerChar_eq_two_mul_degree_sub_ramificationDegree
+    have hY : @eulerChar (OnePoint ℂ) _ P.β.finiteCWType_codomain =
+        2 - 2 * (@genus (OnePoint ℂ) _ P.β.finiteCWType_codomain : ℤ) := by
+      rw [eulerChar_onePoint, Complex.finrank_real_complex, genus_onePoint_complex]
+      norm_num
+    have h := P.β.two_mul_genus_sub_two_eq_of_eulerChar_eq hχ hY
+    rw [genus_onePoint_complex] at h
+    linear_combination h
 
 end AnalyticBelyiPair
 

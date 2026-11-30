@@ -11,8 +11,6 @@ public import TauCeti.Analysis.Complex.RiemannSurface.LocalNormalForm
 public import TauCeti.Analysis.Complex.RiemannSurface.PowerMap
 
 import TauCeti.AlgebraicTopology.ThricePuncturedSphere.RestrictOver
-import TauCeti.Analysis.Complex.RiemannSurface.Branch.FiberCount
-import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.GroupTheory.GroupAction.Free
 
@@ -340,24 +338,6 @@ theorem ramificationPartitions_def (P : AnalyticBelyiPair.{u}) : P.ramificationP
     (P.toTopBranchedCover h).ramificationPartitions = P.ramificationPartitions := by
   simp only [TopBranchedCover.ramificationPartitions_def, ramificationPartitions_def,
     P.parts_ramificationPartition_toTopBranchedCover h]
-
-/-- Over `marked`, `(P.β ⁻¹' marked).ncard + ramificationDegree P.β = 3 * degree P.β`. -/
-theorem ncard_preimage_marked_add_ramificationDegree_β (P : AnalyticBelyiPair.{u}) :
-    (P.β ⁻¹' marked).ncard + ramificationDegree P.β = 3 * degree P.β := by
-  rw [P.β.ncard_preimage_add_ramificationDegree finite_marked P.branchValues_subset,
-    ncard_marked, mul_comm]
-
-/-- The preimage of `marked` splits into the three disjoint fibres over `0`, `1` and `∞`. -/
-theorem ncard_preimage_marked (P : AnalyticBelyiPair.{u}) :
-    (P.β ⁻¹' marked).ncard = (P.β ⁻¹' {((0 : ℂ) : OnePoint ℂ)}).ncard +
-      (P.β ⁻¹' {((1 : ℂ) : OnePoint ℂ)}).ncard + (P.β ⁻¹' {(∞ : OnePoint ℂ)}).ncard := by
-  classical
-  rw [Set.ncard_preimage_eq_sum_ncard_preimage_singleton P.β finite_marked
-      fun y _ ↦ P.β.finite_fiber y,
-    show finite_marked.toFinset =
-      {((0 : ℂ) : OnePoint ℂ), ((1 : ℂ) : OnePoint ℂ), (∞ : OnePoint ℂ)} by
-      ext; simp [mem_marked],
-    Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton, add_assoc]
 
 /-! ### Maps over the sphere are holomorphic -/
 
