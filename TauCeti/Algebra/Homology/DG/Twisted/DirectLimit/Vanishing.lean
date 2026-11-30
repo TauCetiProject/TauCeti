@@ -30,10 +30,11 @@ escape upwards: every `i` has some `j ≥ i` such that every generator at `j` ha
 every generator at `i`. Then every term of the direct system of cohomology groups is killed by a
 transition map, so the direct limit vanishes in every degree, for every coefficient module and with
 no boundedness hypothesis on its cohomology
-(`TauCeti.ContinuationSystem.isZero_of_isColimit_homologyFunctor`). The same holds for the classical
-homology (`TauCeti.ContinuationSystem.isZero_of_isColimit_indexClassicalHomologyFunctor`) and, when
-colimits of shape `ι` exist and are exact, for every term of the colimit of the index spectral
-sequences from `E₂` on
+(`TauCeti.ContinuationSystem.isZero_of_isColimit_homologyFunctor`). The classical homology only
+needs every `i` to have some `j ≥ i` whose generators share no index with those at `i`; its direct
+limit then vanishes (`TauCeti.ContinuationSystem.isZero_of_isColimit_indexClassicalHomologyFunctor`)
+and, when colimits of shape `ι` exist and are exact, so does every term of the colimit of the index
+spectral sequences from `E₂` on
 (`TauCeti.ContinuationSystem.isZero_colimit_indexSpectralSequenceFunctor_page_X`).
 
 This is the algebraic mechanism behind the vanishing of the symplectic homology of the ball. On
@@ -50,7 +51,7 @@ it also covers `𝓕 = ⊕_{k ∈ ℤ} ℤ[k]`, whose cohomology is bounded neit
 ## Main results
 
 * `TauCeti.ContinuationSystem.homologyFunctor_map_eq_zero_of_forall_lt`,
-  `TauCeti.ContinuationSystem.indexClassicalHomologyFunctor_map_eq_zero_of_forall_lt`: the
+  `TauCeti.ContinuationSystem.indexClassicalHomologyFunctor_map_eq_zero_of_forall_ne`: the
   transition maps of a continuation system between such indices vanish.
 * `TauCeti.ContinuationSystem.isZero_of_isColimit_homologyFunctor`: the direct limit of a
   continuation system whose indices escape upwards is zero.
@@ -98,14 +99,14 @@ theorem homologyFunctor_map_eq_zero_of_forall_lt {i j : ι} (g : i ⟶ j)
   -- definitionally the zero morphism of its preadditive structure produced by `homologyMap_zero`.
   exact HomologicalComplex.homologyMap_zero ..
 
-/-- **The classical transition maps between strictly increasing indices vanish**: if every
-generator at `j` has larger index than every generator at `i`, the map from the classical homology
-at `i` to the classical homology at `j` is zero. -/
-theorem indexClassicalHomologyFunctor_map_eq_zero_of_forall_lt {i j : ι} (g : i ⟶ j)
-    (hind : ∀ x y, S.ind i x < S.ind j y) (k q : ℤ) :
+/-- **The classical transition maps between disjoint indices vanish**: if no generator at `j`
+has the index of a generator at `i`, the map from the classical homology at `i` to the classical
+homology at `j` is zero. -/
+theorem indexClassicalHomologyFunctor_map_eq_zero_of_forall_ne {i j : ι} (g : i ⟶ j)
+    (hind : ∀ x y, S.ind i x ≠ S.ind j y) (k q : ℤ) :
     (S.indexClassicalHomologyFunctor hM h𝒜 k q).map g = 0 := by
   rw [indexClassicalHomologyFunctor_map,
-    ContinuationCocycle.indexClassicalMap_eq_zero_of_forall_ne hM _ fun x y ↦ (hind x y).ne]
+    ContinuationCocycle.indexClassicalMap_eq_zero_of_forall_ne hM _ hind]
   -- As in `homologyFunctor_map_eq_zero_of_forall_lt`, the two zero morphisms of `ModuleCat` agree
   -- definitionally.
   exact HomologicalComplex.homologyMap_zero ..
@@ -125,22 +126,24 @@ theorem isZero_of_isColimit_homologyFunctor
     ⟨j, homOfLE hij, S.homologyFunctor_map_eq_zero_of_forall_lt hM h𝒜 _ hind n⟩) hc
 
 /-- **The direct limit of the classical homology of a continuation system whose indices escape
-upwards is zero**: the second page of the colimit spectral sequence vanishes. -/
+upwards is zero**: if every `i` has some `j ≥ i` whose generators share no index with those at `i`,
+then the second page of the colimit spectral sequence vanishes. -/
 theorem isZero_of_isColimit_indexClassicalHomologyFunctor
-    (hS : ∀ i, ∃ j, i ≤ j ∧ ∀ x y, S.ind i x < S.ind j y) (k q : ℤ)
+    (hS : ∀ i, ∃ j, i ≤ j ∧ ∀ x y, S.ind i x ≠ S.ind j y) (k q : ℤ)
     {c : Cocone (S.indexClassicalHomologyFunctor hM h𝒜 k q)} (hc : IsColimit c) : IsZero c.pt :=
   Functor.isZero_of_isColimit_of_forall_exists (fun i ↦
     have ⟨j, hij, hind⟩ := hS i
-    ⟨j, homOfLE hij, S.indexClassicalHomologyFunctor_map_eq_zero_of_forall_lt hM h𝒜 _ hind k q⟩)
+    ⟨j, homOfLE hij, S.indexClassicalHomologyFunctor_map_eq_zero_of_forall_ne hM h𝒜 _ hind k q⟩)
     hc
 
 /-- **The colimit spectral sequence of a continuation system whose indices escape upwards is zero
-from `E₂` on**: every term of every page from the second (page `3` in Mathlib's numbering) of the
-colimit of the index spectral sequences vanishes. -/
+from `E₂` on**: if every `i` has some `j ≥ i` whose generators share no index with those at `i`,
+then every term of every page from the second (page `3` in Mathlib's numbering) of the colimit of
+the index spectral sequences vanishes. -/
 theorem isZero_colimit_indexSpectralSequenceFunctor_page_X
     [HasColimitsOfShape ι (ModuleCat.{max uP uM} R)]
     [HasExactColimitsOfShape ι (ModuleCat.{max uP uM} R)]
-    (hS : ∀ i, ∃ j, i ≤ j ∧ ∀ x y, S.ind i x < S.ind j y) (r : ℤ) (hr : 3 ≤ r)
+    (hS : ∀ i, ∃ j, i ≤ j ∧ ∀ x y, S.ind i x ≠ S.ind j y) (r : ℤ) (hr : 3 ≤ r)
     (pq : ℤ × ℤ) :
     IsZero (((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).page r hr).X pq) :=
   -- On `E₂` each term is the direct limit of the classical homology, and zero terms stay zero.
