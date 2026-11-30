@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Distribution.VectorBundle
 public import TauCeti.Geometry.Symplectic.Manifold.Flat
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Polar
-import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 
 /-!
 # Symplectic distributions
@@ -20,8 +19,8 @@ Let `σ` be a smooth two-form on a manifold `M` and let `D` be a smooth distribu
 nondegenerate on `TM`; this file is about its restrictions to the fibres of `D`. These are the
 continuous bilinear forms `σ_x|D_x` (`TauCeti.SmoothTwoForm.restrictFlat`), and they form a smooth
 section of the bundle of bilinear forms on `D`
-(`TauCeti.SmoothTwoForm.contMDiff_restrictFlat`): evaluated on a local frame of `D`, they are
-values of `σ` on smooth tangent fields.
+(`TauCeti.SmoothTwoForm.contMDiff_restrictFlat`), as the pullback of `σ` along the smooth inclusion
+of `D` into the tangent bundle (`TauCeti.SmoothTwoForm.contMDiff_precomp_comp_flat_comp`).
 
 When `σ_x` is nondegenerate on `D_x` at every point, `D` is therefore a smooth symplectic vector
 bundle, with fibrewise symplectic forms `TauCeti.SmoothTwoForm.restrictSymplecticForm`. The general
@@ -121,21 +120,8 @@ theorem contMDiff_restrictFlat (σ : SmoothTwoForm I M)
   let := hD.fiberBundle
   let := hD.vectorBundle
   have := hD.contMDiffVectorBundle
-  intro x
-  let e := trivializationAt (Fin k → ℝ) (fun x ↦ D x) x
-  let b := Pi.basisFun ℝ (Fin k)
-  -- The members of a local frame of `D` are smooth tangent fields on its base set.
-  have hframe (i : Fin k) : ContMDiffOn I I.tangent ∞
-      (fun y ↦ TotalSpace.mk' E y ((e.localFrame b i y : D y) : TangentSpace I y)) e.baseSet :=
-    hD.contMDiff_totalSpace_inclusion.comp_contMDiffOn (e.contMDiffOn_localFrame_baseSet ∞ b i)
-  -- Test the bilinear section on two copies of the local frame: each evaluation is a value of `σ`
-  -- on two smooth tangent fields.
-  have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame (I := I) (n := ∞) b
-    (e := e) subset_rfl (A := σ.restrictFlat D) fun i j y hy ↦ by
-    simpa using (σ.contMDiffAt_apply (b := id) ((hframe i y hy).contMDiffAt
-      (e.open_baseSet.mem_nhds hy)) ((hframe j y hy).contMDiffAt
-      (e.open_baseSet.mem_nhds hy))).contMDiffWithinAt (s := e.baseSet)
-  exact hform.contMDiffAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt _ _ x))
+  exact σ.contMDiff_precomp_comp_flat_comp (m := ∞) (f := id) (fun x ↦ (D x).subtypeL)
+    hD.contMDiff_totalSpace_inclusion
 
 /-- **A symplectic distribution carries a smooth compatible complex structure.** Let `D` be a
 smooth distribution of rank `k` on a σ-compact Hausdorff manifold modelled on a finite-dimensional
