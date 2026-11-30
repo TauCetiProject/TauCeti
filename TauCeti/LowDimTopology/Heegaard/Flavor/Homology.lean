@@ -116,11 +116,10 @@ theorem mapRange_linearMap_comp_minusDifferential :
         H.minusDifferential χ =
       (H.infinityDifferential χ).restrictScalars (ZMod 2)[X] ∘ₗ
         Finsupp.mapRange.linearMap (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) := by
-  have h : ⇑(Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) = toLaurent :=
-    funext algebraMap_eq_toLaurent
   refine LinearMap.ext fun c => ?_
-  simp only [LinearMap.comp_apply, Finsupp.mapRange.linearMap_apply, h,
-    LinearMap.restrictScalars_apply, infinityDifferential_mapRange_toLaurent]
+  simp only [LinearMap.comp_apply, Finsupp.mapRange.linearMap_apply,
+    coe_algebraLinearMap_eq_toLaurent, LinearMap.restrictScalars_apply,
+    infinityDifferential_mapRange_toLaurent]
 
 variable (H χ) in
 /-- The quotient map `CF^∞ → CF⁺` is a chain map: it intertwines the infinity differential with
@@ -247,16 +246,12 @@ variable (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0)
 `HF⁻`. -/
 theorem exact_minusToInfinity_infinityToPlus :
     Function.Exact (H.minusToInfinity h) (H.infinityToPlus h) := by
-  -- The additive maps underlying `Algebra.linearMap` and `toLaurent` agree, and so do those
-  -- underlying the infinity differential and its restriction of scalars.
-  have hu : (Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]).toAddMonoidHom =
-      (toLaurent : (ZMod 2)[X] →+* (ZMod 2)[T;T⁻¹]).toAddMonoidHom :=
-    AddMonoidHom.ext algebraMap_eq_toLaurent
+  -- The additive maps underlying the infinity differential and its restriction of scalars agree.
   have hd : ((H.infinityDifferential χ).restrictScalars (ZMod 2)[X]).toAddMonoidHom =
       (H.infinityDifferential χ).toAddMonoidHom :=
     AddMonoidHom.ext fun c => by simp
   refine LinearMap.exact_homologyMap_of_isShortExactDifferential _ _ _ _ _ _ _ ?_
-  rw [Finsupp.mapRange.linearMap_toAddMonoidHom, hu, hd]
+  rw [Finsupp.mapRange.linearMap_toAddMonoidHom, algebraLinearMap_toAddMonoidHom, hd]
   exact H.isShortExactDifferential_mapRange_toLaurent_mkQ h
 
 /-- **The image of `HF^∞` in `HF⁺` is `U`-power torsion.** Every class of `HF⁺` coming from
@@ -284,23 +279,19 @@ variable (h : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0)
 vanishes too, so this is the inclusion `CF⁻ → CF^∞`. -/
 theorem minusToInfinity_injective_of_minusDifferential_eq_zero
     (h₀ : H.minusDifferential χ = 0) : Function.Injective (H.minusToInfinity h) := by
-  have hinf : H.infinityDifferential χ = 0 :=
-    infinityDifferential_eq_zero_iff.mpr (minusDifferential_eq_zero_iff.mp h₀)
+  have hinf := infinityDifferential_eq_zero_of_minusDifferential_eq_zero h₀
   refine (LinearMap.homologyMap_injective_iff _ _ _ _).mpr fun m _ ⟨c, hc⟩ => ?_
   -- The infinity differential vanishes, so `m` maps to zero in `CF^∞`, and the inclusion
   -- `CF⁻ → CF^∞` is injective.
-  have hu : ⇑(Algebra.linearMap (ZMod 2)[X] (ZMod 2)[T;T⁻¹]) = toLaurent :=
-    funext algebraMap_eq_toLaurent
   have hm : m = 0 := Finsupp.mapRange_injective _ (map_zero _) toLaurent_injective <| by
-    simpa [hinf, hu] using hc.symm
+    simpa [hinf, coe_algebraLinearMap_eq_toLaurent] using hc.symm
   exact hm ▸ zero_mem _
 
 /-- When the minus differential vanishes, `HF^∞ → HF⁺` is surjective: every cycle of `CF⁺` lifts
 to a cycle of `CF^∞`, since the infinity differential vanishes too. -/
 theorem infinityToPlus_surjective_of_minusDifferential_eq_zero
     (h₀ : H.minusDifferential χ = 0) : Function.Surjective (H.infinityToPlus h) := by
-  have hinf : H.infinityDifferential χ = 0 :=
-    infinityDifferential_eq_zero_iff.mpr (minusDifferential_eq_zero_iff.mp h₀)
+  have hinf := infinityDifferential_eq_zero_of_minusDifferential_eq_zero h₀
   intro c
   obtain ⟨⟨w, hw⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ c
   obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ w
