@@ -36,6 +36,8 @@ Nevanlinna kernel `(1 + x * z) / (x - z)`.
   non-atomic-at-`1` part of a circle measure.
 * `TauCeti.integral_circle_eq_atom_add_integral_cayleyPushforward`: decomposition of an integral
   over the circle into its atom at `1` and its real-line part.
+* `TauCeti.map_boundaryCayley_cayleyPushforward_add_atom`: a finite circle measure is recovered
+  from its atom at `1` and its Cayley pushforward.
 * `TauCeti.nevanlinnaKernel_im`, `TauCeti.norm_nevanlinnaKernel_le` and
   `TauCeti.integrable_nevanlinnaKernel`: the imaginary part of the kernel, its boundedness on the
   real line, and the resulting integrability against a finite measure.
@@ -201,6 +203,21 @@ theorem integral_circle_eq_atom_add_integral_cayleyPushforward {E : Type*}
       refine integral_congr_ae ((ae_restrict_mem (measurableSet_singleton 1).compl).mono ?_)
       intro z hz
       exact congrArg f (boundaryCayley_inverseCayleyCoord (by simpa using hz)).symm
+
+/-- Reattaching the atom at `1` to the boundary Cayley image of the Cayley pushforward recovers
+the original finite circle measure. -/
+@[simp]
+theorem map_boundaryCayley_cayleyPushforward_add_atom (mu : Measure Circle) [IsFiniteMeasure mu] :
+    mu.cayleyPushforward.map boundaryCayley + mu {1} • Measure.dirac 1 = mu := by
+  have : IsFiniteMeasure (mu {1} • Measure.dirac (1 : Circle)) :=
+    (Measure.dirac (1 : Circle)).smul_finite (measure_ne_top mu _)
+  refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun f ↦ ?_
+  rw [integral_add_measure (f.integrable _) (f.integrable _),
+    integral_map continuous_boundaryCayley.measurable.aemeasurable
+      f.continuous.aestronglyMeasurable,
+    integral_smul_measure, integral_dirac,
+    integral_circle_eq_atom_add_integral_cayleyPushforward mu f f.continuous, add_comm,
+    Measure.real_def]
 
 /-- The Nevanlinna kernel on the upper half-plane. -/
 def nevanlinnaKernel (z : ℂ) (x : ℝ) : ℂ :=

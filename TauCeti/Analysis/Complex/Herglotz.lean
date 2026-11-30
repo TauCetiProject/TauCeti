@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Poisson
+public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import TauCeti.MeasureTheory.Group.Circle
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.Normed.Module.Connected
@@ -33,6 +34,8 @@ complete Bernstein functions.
 * `MeasureTheory.Measure.differentiableOn_herglotzTransform` and
   `MeasureTheory.Measure.re_herglotzTransform_nonneg`: the transform of a finite measure is
   holomorphic on the disc with nonnegative real part.
+* `TauCeti.continuous_herglotzTransform_finiteMeasure`: evaluation of the transform at a point
+  of the disc is continuous for weak convergence of finite measures.
 * `TauCeti.exists_isFiniteMeasure_eq_herglotzTransform_add`: **the Herglotz representation
   theorem**.
 * `TauCeti.differentiableOn_and_re_nonneg_iff_exists_eq_herglotzTransform_add`: the resulting
@@ -162,6 +165,14 @@ lemma continuous_herglotzKernel (hw : w ∈ ball (0 : ℂ) 1) :
     Continuous fun z : Circle ↦ ((z : ℂ) + w) / ((z : ℂ) - w) :=
   (continuous_subtypeVal.add continuous_const).div (continuous_subtypeVal.sub continuous_const)
     (coe_sub_ne_zero hw)
+
+/-- Evaluation of the Herglotz transform inside the disc is continuous for weak convergence. -/
+theorem continuous_herglotzTransform_finiteMeasure (hw : w ∈ ball (0 : ℂ) 1) :
+    Continuous fun μ : FiniteMeasure Circle ↦ (μ : Measure Circle).herglotzTransform w := by
+  simp only [Measure.herglotzTransform_def]
+  exact continuous_iff_continuousAt.2 fun μ ↦
+    (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 tendsto_id
+      (.mkOfCompact ⟨_, continuous_herglotzKernel hw⟩)
 
 /-- The Herglotz transform `w ↦ ∫ (z + w) / (z - w) dμ(z)` of a finite measure on the unit
 circle is holomorphic on the unit disc. -/
