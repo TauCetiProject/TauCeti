@@ -93,7 +93,7 @@ theorem orthogonal_map (P : OrthogonalRelevantPair Q_W Q_V j)
 
 /-- A vector lies in the orthogonal complement of `P.map e_W e_V` if and only if its preimage
 under `e_V` lies in `P.orthogonal`. -/
-theorem mem_map_orthogonal_iff (P : OrthogonalRelevantPair Q_W Q_V j)
+theorem mem_orthogonal_map_iff (P : OrthogonalRelevantPair Q_W Q_V j)
     (e_W : Q_W.IsometryEquiv Q_W') (e_V : Q_V.IsometryEquiv Q_V') {v' : V'} :
     v' ∈ (P.map e_W e_V).orthogonal ↔ e_V.symm v' ∈ P.orthogonal := by
   simp [P.orthogonal_map e_W e_V]
