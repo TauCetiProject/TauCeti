@@ -9,10 +9,10 @@ public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.LegendreTwist
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.FiniteFamily.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Principal
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic.LocalFactor
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic.TwistDecomposition
-import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # A shared real zero gap for quadratic Dirichlet twists
@@ -78,9 +78,7 @@ theorem exists_pos_real_zero_gap_of_legendreTwists (f : ℕ) [NeZero f] :
   obtain he | he | he | he := hcases <;> rw [he] at hz'
   · have hzψ := (hlift ψ _).mp hz'
     rcases eq_or_ne ψ 1 with rfl | hψ₁
-    · have hζ := (hlift (1 : DirichletCharacter ℂ 1) (one_dvd B)).mp (by simpa using hzψ)
-      rw [LFunction_modOne_eq] at hζ
-      exact (TauCeti.riemannZeta_lt_zero hpos hβ.2).ne (by simp [hζ])
+    · exact LFunction_one_ofReal_ne_zero hpos hβ.2 hzψ
     · linarith [hbase B le_rfl ψ hψ₁ β hβ.2 hzψ, hβδ.1, min_le_left r (1 / 2)]
   · exact (htwist ψ hψ β hβc).1 ((hlift _ _).mp hz')
   · exact (htwist ψ hψ β hβc).2.1 ((hlift _ _).mp hz')
