@@ -21,7 +21,10 @@ compatibility with scalar multiplication, bundling both as the linear map
 `TauCeti.indicatorConstLpₗ`. Together with the norm formula
 `MeasureTheory.norm_indicatorConstLp`, this makes `c ↦ indicatorConstLp p hs hμs c` a bounded
 linear map, so closed subspaces of `Lᵖ` can be tested on indicator classes of a dense set of
-constants.
+constants. When `μ s` is positive this map multiplies distances by `μ(s) ^ (1 / p)`, so it embeds
+the constants into `Lᵖ`. Conversely, for a fixed nonzero constant, indicator classes on sets of
+finite measure that are close in `Lᵖ` come from sets whose symmetric difference has small
+measure; this holds for every `p ≠ 0`, including `p = ∞`.
 
 For finite exponents, the `Lᵖ` seminorm of a fixed `Lᵖ` function on sets whose measure tends to
 zero tends to zero (`MeasureTheory.MemLp.tendsto_eLpNorm_restrict_of_tendsto_measure`), so cutting
@@ -45,6 +48,10 @@ constant indicator classes it intersects the supporting sets.
 
 * `TauCeti.indicatorConstLp_eq_zero_iff`: an `Lᵖ` constant indicator class vanishes if and only if
   the set has measure zero or the constant is zero.
+* `TauCeti.dist_indicatorConstLp_eq_dist_mul`: on a measurable set `s` of finite positive measure,
+  the indicator classes of `a` and `b` are at distance `‖a - b‖ μ(s) ^ (1 / p)`.
+* `TauCeti.exists_measure_symmDiff_lt_of_dist_indicatorConstLp_lt`: indicator classes of a fixed
+  nonzero constant that are close in `Lᵖ` come from sets with small symmetric difference.
 * `TauCeti.indicatorConstLp_smul`: the indicator class of `a • c` is `a` times that of `c`.
 * `TauCeti.indicatorConstLpₗ`: the indicator class `indicatorConstLp p hs hμs c` as a linear map
   in `c`.
@@ -96,6 +103,43 @@ theorem indicatorConstLp_eq_zero_iff {s : Set α} {hs : MeasurableSet s} {hμs :
       indicatorConstLp_inj hs hμs .empty (by simp) hc, ae_eq_empty]
 
 end Zero
+
+section Distance
+
+open scoped symmDiff
+
+variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
+  {s : Set α}
+
+/-- For `p ≠ 0` and a measurable set `s` of finite positive measure, the indicator classes of two
+constants on `s` are at distance `‖a - b‖ μ(s) ^ (1 / p)` in `Lᵖ`. -/
+theorem dist_indicatorConstLp_eq_dist_mul (hp0 : p ≠ 0) (hs : MeasurableSet s) (hμs : μ s ≠ ∞)
+    (hμs0 : μ s ≠ 0) (a b : E) :
+    dist (indicatorConstLp p hs hμs a) (indicatorConstLp p hs hμs b) =
+      dist a b * μ.real s ^ (1 / p.toReal) := by
+  rw [Lp.dist_eq_norm, neg_add_eq_sub, indicatorConstLp_sub, norm_indicatorConstLp' hp0 hμs0,
+    dist_comm, dist_eq_norm]
+
+/-- For `p ≠ 0` and a fixed nonzero constant `x`, indicator classes of `x` on measurable sets of
+finite measure that are close in `Lᵖ` come from sets whose symmetric difference has small
+measure. -/
+theorem exists_measure_symmDiff_lt_of_dist_indicatorConstLp_lt (hp0 : p ≠ 0) {x : E} (hx : x ≠ 0)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ ⦃s t : Set α⦄ (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (ht : MeasurableSet t)
+      (hμt : μ t ≠ ∞), dist (indicatorConstLp p hs hμs x) (indicatorConstLp p ht hμt x) < δ →
+        μ (s ∆ t) < ENNReal.ofReal ε := by
+  refine ⟨‖x‖ * ε ^ (1 / p.toReal), by positivity, fun s t hs hμs ht hμt h ↦ ?_⟩
+  by_cases h0 : μ (s ∆ t) = 0
+  · rw [h0]
+    exact ENNReal.ofReal_pos.2 hε
+  rw [dist_indicatorConstLp_eq_norm, norm_indicatorConstLp' hp0 h0] at h
+  have h' := lt_of_mul_lt_mul_left h (norm_nonneg x)
+  rcases (ENNReal.toReal_nonneg (a := p)).eq_or_lt with hp | hp
+  · simp [← hp] at h'
+  · rw [ENNReal.lt_ofReal_iff_toReal_lt (measure_symmDiff_ne_top hμs hμt), ← measureReal_def]
+    exact (Real.rpow_lt_rpow_iff measureReal_nonneg hε.le (by positivity)).1 h'
+
+end Distance
 
 variable {α 𝕜 E : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞} [NormedAddCommGroup E]
   [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {s : Set α}

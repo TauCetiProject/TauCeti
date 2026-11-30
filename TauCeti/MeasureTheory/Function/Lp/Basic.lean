@@ -307,21 +307,20 @@ theorem nontrivial_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
     obtain ⟨s, hs, hμs0, hμs⟩ := ((Lp.memLp f).aefinStronglyMeasurable hp0 hp)
       |>.exists_measurableSet_measure_pos_lt_top fun h ↦ hf (Lp.eq_zero_iff_ae_eq_zero.2 h)
     exact ⟨s, hs, hμs0.ne', hμs.ne⟩
-  · rintro ⟨⟨c, d, hcd⟩, s, hs, hμs0, hμs⟩
-    refine ⟨indicatorConstLp p hs hμs (c - d), 0, fun h ↦ ?_⟩
-    rw [← Lp.norm_eq_zero_iff (pos_iff_ne_zero.2 hp0), norm_indicatorConstLp' hp0 hμs0] at h
-    exact mul_ne_zero (norm_ne_zero_iff.2 (sub_ne_zero.2 hcd))
-      (Real.rpow_pos_of_pos (ENNReal.toReal_pos hμs0 hμs) _).ne' h
+  · rintro ⟨_, s, hs, hμs0, hμs⟩
+    obtain ⟨c, hc⟩ := exists_ne (0 : E)
+    refine ⟨indicatorConstLp p hs hμs c, indicatorConstLp p .empty (by simp) c, ?_⟩
+    rwa [Ne, indicatorConstLp_inj hs hμs .empty (by simp) hc, ae_eq_empty]
 
 /-- For `0 < p < ∞`, the Bochner space `Lᵖ(μ; E)` is zero exactly when `E` is zero or every
 measurable set of finite measure is null. -/
 theorem subsingleton_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
     Subsingleton (Lp E p μ) ↔
       Subsingleton E ∨ ∀ s, MeasurableSet s → μ s ≠ ∞ → μ s = 0 := by
-  rw [← not_nontrivial_iff_subsingleton, nontrivial_Lp_iff hp0 hp,
-    ← not_nontrivial_iff_subsingleton, not_and_or, not_exists]
-  refine or_congr_right (forall_congr' fun s ↦ ?_)
-  tauto
+  rw [← not_nontrivial_iff_subsingleton, nontrivial_Lp_iff hp0 hp]
+  push Not
+  rw [imp_iff_not_or, not_nontrivial_iff_subsingleton]
+  exact or_congr_right (forall₂_congr fun _ _ ↦ not_imp_comm)
 
 end TauCeti
 

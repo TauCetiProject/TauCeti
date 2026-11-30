@@ -9,13 +9,15 @@ public import Mathlib.MeasureTheory.Measure.MeasuredSets
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 
 /-!
-# Separable measures and the metric space of measurable sets
+# Separable measures and the pseudometric space of finite-measure sets
 
 A measure `μ` is separable (`MeasureTheory.IsSeparable μ`) when a countable family of measurable
 sets approximates every measurable set of finite measure, in the measure of the symmetric
 difference. This file identifies separability of `μ` with separability of the space of measurable
 sets of finite measure with the pseudo-distance `μ(s ∆ t)`, the finite-measure part of Mathlib's
-`MeasureTheory.MeasuredSets`.
+`MeasureTheory.MeasuredSets`. This is a pseudometric space, not a metric space: distinct sets that
+agree almost everywhere are at distance zero. The statement here is about the pseudometric space
+itself, not about its metric quotient, which identifies sets that are equal almost everywhere.
 
 ## Main results
 
