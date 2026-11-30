@@ -55,7 +55,8 @@ Unlike the local statements, `s` need not be open or a neighbourhood of a point,
 holds up to the boundary of a domain on which `g` is only `C²` in the interior. Combined with
 Leibniz's rule, a product `x ↦ φ x * v (χ x)` of a `C³` factor `φ` with a function `v` of class
 `C^{2,α}` on a bounded convex open set, composed with a `C³` map `χ`, has `α`-Hölder second
-derivative on any bounded convex open set whose closure lies where `χ` and `φ` are `C³`
+derivative on any bounded convex open set `S` of a proper space that `χ` maps into the domain of
+`v` and whose closure lies where `χ` and `φ` are `C³`
 (`TauCeti.exists_holderOnWith_iteratedFDeriv_two_mul_comp`). This is how `C^{2,α}` regularity is
 transferred through a smooth change of variables and a smooth weight, as for a Kelvin transform.
 -/
