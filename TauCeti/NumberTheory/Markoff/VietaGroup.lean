@@ -42,7 +42,8 @@ are `SimpleGraph.ConnectedComponent`s.
 * `TauCeti.markoffVietaGroup R`: the Vieta group `V(R)`.
 * `TauCeti.markoffGroup R`: the Markoff group `Γ(R)`.
 * `TauCeti.markoffNonzeroGraph R`: the Markoff graph on `X*(R)`.
-* `TauCeti.markoffConnectedComponentEquiv R`: its connected components are the `V(R)`-orbits.
+* `TauCeti.markoffNonzeroGraphConnectedComponentEquiv R`: its connected components are the
+  `V(R)`-orbits.
 
 ## Main results
 
@@ -233,6 +234,7 @@ def markoffNonzeroGraph (R : Type*) [CommRing R] : SimpleGraph (markoffSetNonzer
 
 /-- Two points of `X*(R)` are adjacent in the Markoff graph exactly when they are distinct and
 related by a Vieta move. Adjacency is symmetric because the moves are involutions. -/
+@[simp]
 theorem markoffNonzeroGraph_adj {x y : markoffSetNonzero R} :
     (markoffNonzeroGraph R).Adj x y ↔ x ≠ y ∧ ∃ i, markoffVietaPerm R i x = y := by
   rw [markoffNonzeroGraph, SimpleGraph.fromRel_adj]
@@ -305,7 +307,7 @@ theorem connectedComponentMk_markoffVietaPerm (i : Fin 3) (x : markoffSetNonzero
 
 /-- The connected components of the Markoff graph on `X*(R)` are the orbits of the Vieta
 group. -/
-def markoffConnectedComponentEquiv (R : Type*) [CommRing R] :
+def markoffNonzeroGraphConnectedComponentEquiv (R : Type*) [CommRing R] :
     (markoffNonzeroGraph R).ConnectedComponent ≃
       MulAction.orbitRel.Quotient (markoffVietaGroup R) (markoffSetNonzero R) :=
   Quot.congr (Equiv.refl _) fun x y => by
@@ -315,16 +317,16 @@ def markoffConnectedComponentEquiv (R : Type*) [CommRing R] :
 
 /-- The component of `x` corresponds to the orbit of `x`. -/
 @[simp]
-theorem markoffConnectedComponentEquiv_connectedComponentMk (x : markoffSetNonzero R) :
-    markoffConnectedComponentEquiv R ((markoffNonzeroGraph R).connectedComponentMk x) =
+theorem markoffNonzeroGraphConnectedComponentEquiv_connectedComponentMk (x : markoffSetNonzero R) :
+    markoffNonzeroGraphConnectedComponentEquiv R ((markoffNonzeroGraph R).connectedComponentMk x) =
       Quotient.mk'' x :=
   (rfl)
 
 /-- The orbit of `x` corresponds to the component of `x`. -/
 @[simp]
-theorem markoffConnectedComponentEquiv_symm_mk (x : markoffSetNonzero R) :
-    (markoffConnectedComponentEquiv R).symm (Quotient.mk'' x) =
+theorem markoffNonzeroGraphConnectedComponentEquiv_symm_mk (x : markoffSetNonzero R) :
+    (markoffNonzeroGraphConnectedComponentEquiv R).symm (Quotient.mk'' x) =
       (markoffNonzeroGraph R).connectedComponentMk x := by
-  rw [Equiv.symm_apply_eq, markoffConnectedComponentEquiv_connectedComponentMk]
+  rw [Equiv.symm_apply_eq, markoffNonzeroGraphConnectedComponentEquiv_connectedComponentMk]
 
 end TauCeti
