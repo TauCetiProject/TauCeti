@@ -21,6 +21,11 @@ intrinsic weak pseudoholomorphic equation is exactly the existing analytic-chart
 * `TauCeti.isWeakPseudoholomorphicOnGroupoid_iff_isWeakPseudoholomorphicOn`: the interior case.
 * `TauCeti.isWeakPseudoholomorphicOnGroupoid_iff_isWeakPseudoholomorphicOnBordered`: the
   bordered case.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Section 3.1 and Appendix B.
 -/
 
 public section
@@ -48,7 +53,8 @@ theorem isWeakPseudoholomorphicOnGroupoid_iff_isWeakPseudoholomorphicOn (hs : Is
       IsWeakPseudoholomorphicOn J ν p u s := by
   have hG : IsManifold.maximalAtlas 𝓘(ℂ) 1 X ⊆ IsManifold.maximalAtlas 𝓘(ℝ, ℂ) 1 X :=
     IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero 1 one_ne_zero
-  rw [isWeakPseudoholomorphicOnGroupoid_iff_chartEquation hs hG ?_, isWeakPseudoholomorphicOn_iff]
+  rw [isWeakPseudoholomorphicOnGroupoid_iff_memWkpLocMapOnGroupoid_isWeakCauchyRiemannOn hs hG ?_,
+    isWeakPseudoholomorphicOn_iff]
   · have hTerm (φ : OpenPartialHomeomorph X ℂ) (ψ : OpenPartialHomeomorph M E) :
         ν.chartTermExtend φ ψ = ν.chartTerm φ ψ := by
       funext z v
@@ -79,7 +85,7 @@ theorem isWeakPseudoholomorphicOnGroupoid_iff_isWeakPseudoholomorphicOnBordered 
     IsWeakPseudoholomorphicOnGroupoid borderedHolomorphicGroupoid ν p u s ↔
       IsWeakPseudoholomorphicOnBordered J ν p u s := by
   have hG := borderedHolomorphicGroupoid_maximalAtlas_subset (M := X) (n := 1) (by simp)
-  rw [isWeakPseudoholomorphicOnGroupoid_iff_chartEquation hs hG ?_,
+  rw [isWeakPseudoholomorphicOnGroupoid_iff_memWkpLocMapOnGroupoid_isWeakCauchyRiemannOn hs hG ?_,
     isWeakPseudoholomorphicOnBordered_iff]
   intro φ hφ z hz
   have hz' := interior_subset hz

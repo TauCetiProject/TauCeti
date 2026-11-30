@@ -27,6 +27,11 @@ by the local Sobolev predicate.
 * `TauCeti.IsCauchyRiemannEquationAEOn`: the equation for a specified differential field.
 * `TauCeti.IsWeakPseudoholomorphicOnGroupoid`: the weak equation on a fixed Sobolev carrier.
 * `TauCeti.isWeakPseudoholomorphicOnGroupoid_iff_locally`: locality on open sets.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Section 3.1 and Appendix B.
 -/
 
 public section
@@ -85,7 +90,7 @@ theorem mono (h : IsCauchyRiemannEquationAEOn ν u du s) (hts : t ⊆ s) :
     ((isCauchyRiemannEquationAEOn_iff.1 h).mono fun _ hx ↦ ⟨hts hx.1, hx.2⟩)
 
 /-- Replacing the field by an almost-everywhere equal one preserves the equation. -/
-theorem congr_deriv (h : IsCauchyRiemannEquationAEOn ν u du s)
+theorem congr_deriv_of_isNullSet (h : IsCauchyRiemannEquationAEOn ν u du s)
     (hdu : IsNullSet IX {x ∈ s | du x ≠ du' x}) : IsCauchyRiemannEquationAEOn ν u du' s := by
   classical
   rw [isCauchyRiemannEquationAEOn_iff] at h ⊢
@@ -107,12 +112,12 @@ theorem intro (hu : MemWkpLocMapOnGroupoid G IX I p 1 u s)
   isWeakPseudoholomorphicOnGroupoid_iff.2 ⟨hu, du, hdu, heq⟩
 
 /-- A weak solution for `G` is a first-order local Sobolev map in `G`. -/
-theorem memWkpLocMapOn (h : IsWeakPseudoholomorphicOnGroupoid G ν p u s) :
+theorem memWkpLocMapOnGroupoid (h : IsWeakPseudoholomorphicOnGroupoid G ν p u s) :
     MemWkpLocMapOnGroupoid G IX I p 1 u s := (isWeakPseudoholomorphicOnGroupoid_iff.1 h).1
 
 /-- A weak solution is continuous on its domain. -/
 theorem continuousOn (h : IsWeakPseudoholomorphicOnGroupoid G ν p u s) : ContinuousOn u s :=
-  h.memWkpLocMapOn.continuousOn
+  h.memWkpLocMapOnGroupoid.continuousOn
 
 /-- Restriction preserves weak solutions. -/
 theorem mono (h : IsWeakPseudoholomorphicOnGroupoid G ν p u s) (hts : t ⊆ s) :
@@ -121,11 +126,11 @@ theorem mono (h : IsWeakPseudoholomorphicOnGroupoid G ν p u s) (hts : t ⊆ s) 
   exact IsWeakPseudoholomorphicOnGroupoid.intro (hu.mono hts) (hdu.mono hts) (heq.mono hts)
 
 /-- The equation holds with every weak differential on an open set. -/
-theorem equation_of_hasWeakMFDerivOn [HasGroupoid X G]
+theorem isCauchyRiemannEquationAEOn_of_hasWeakMFDerivOnGroupoid [HasGroupoid X G]
     (h : IsWeakPseudoholomorphicOnGroupoid G ν p u s) (hs : IsOpen s)
     (hdu : HasWeakMFDerivOnGroupoid G IX I u du s) : IsCauchyRiemannEquationAEOn ν u du s := by
   obtain ⟨_, _, hD, heq⟩ := isWeakPseudoholomorphicOnGroupoid_iff.1 h
-  exact heq.congr_deriv (hD.isNullSet_ne hs hdu)
+  exact heq.congr_deriv_of_isNullSet (hD.isNullSet_ne hs hdu)
 
 end IsWeakPseudoholomorphicOnGroupoid
 
@@ -138,11 +143,12 @@ include hG
 
 /-- On open sets, local Sobolev regularity and the equation for every weak differential
 characterize the intrinsic weak equation. -/
-theorem isWeakPseudoholomorphicOnGroupoid_iff_forall_hasWeakMFDerivOn (hs : IsOpen s) :
+theorem isWeakPseudoholomorphicOnGroupoid_iff_forall_hasWeakMFDerivOnGroupoid (hs : IsOpen s) :
     IsWeakPseudoholomorphicOnGroupoid G ν p u s ↔
       MemWkpLocMapOnGroupoid G IX I p 1 u s ∧
       ∀ du, HasWeakMFDerivOnGroupoid G IX I u du s → IsCauchyRiemannEquationAEOn ν u du s := by
-  refine ⟨fun h ↦ ⟨h.memWkpLocMapOn, fun _ ↦ h.equation_of_hasWeakMFDerivOn hs⟩,
+  refine ⟨fun h ↦ ⟨h.memWkpLocMapOnGroupoid,
+    fun _ ↦ h.isCauchyRiemannEquationAEOn_of_hasWeakMFDerivOnGroupoid hs⟩,
     fun ⟨hu, heq⟩ ↦ ?_⟩
   obtain ⟨du, hdu⟩ := hu.exists_hasWeakMFDerivOnGroupoid hG hs
   exact IsWeakPseudoholomorphicOnGroupoid.intro hu hdu (heq du hdu)
@@ -153,15 +159,16 @@ theorem isWeakPseudoholomorphicOnGroupoid_iff_locally [CompleteSpace E] (hs : Is
     IsWeakPseudoholomorphicOnGroupoid G ν p u s ↔
       ∀ x ∈ s, ∃ U, IsOpen U ∧ x ∈ U ∧ IsWeakPseudoholomorphicOnGroupoid G ν p u (s ∩ U) := by
   refine ⟨fun h _ _ ↦ ⟨univ, isOpen_univ, mem_univ _, h.mono inter_subset_left⟩, fun h ↦ ?_⟩
-  rw [isWeakPseudoholomorphicOnGroupoid_iff_forall_hasWeakMFDerivOn hG hs]
+  rw [isWeakPseudoholomorphicOnGroupoid_iff_forall_hasWeakMFDerivOnGroupoid hG hs]
   refine ⟨memWkpLocMapOnGroupoid_iff_locally.2 ?_, fun du hdu ↦ ?_⟩
   · intro x hx
     obtain ⟨U, hU, hxU, hu⟩ := h x hx
-    refine ⟨s ∩ U, inter_mem self_mem_nhdsWithin ?_, hu.memWkpLocMapOn⟩
+    refine ⟨s ∩ U, inter_mem self_mem_nhdsWithin ?_, hu.memWkpLocMapOnGroupoid⟩
     exact mem_nhdsWithin_of_mem_nhds (hU.mem_nhds hxU)
   · refine isCauchyRiemannEquationAEOn_iff.2 (isNullSet_iff_forall_exists_nhds.2 fun x hx ↦ ?_)
     obtain ⟨U, hU, hxU, hu⟩ := h x hx.1
-    have huEq := hu.equation_of_hasWeakMFDerivOn (hs.inter hU) (hdu.mono inter_subset_left)
+    have huEq := hu.isCauchyRiemannEquationAEOn_of_hasWeakMFDerivOnGroupoid (hs.inter hU)
+      (hdu.mono inter_subset_left)
     exact ⟨U, hU.mem_nhds hxU, (isCauchyRiemannEquationAEOn_iff.1 huEq).mono
       fun _ hy ↦ ⟨⟨hy.1.1, hy.2⟩, hy.1.2⟩⟩
 

@@ -87,6 +87,21 @@ theorem apply_eq_re_smul_one_add_im_smul_I {F : Type*} [AddCommMonoid F] [Module
   rw [← map_smul, ← map_smul, ← map_add]
   simp
 
+/-- Let `a : ℂ → T` be a surjective real-linear map carrying multiplication by `I` to `j`, in the
+sense that `a I = j (a 1)`. Two real-linear maps `P Q : T → U` that both anticommute with `j` and
+`J`, `P ∘ j = -J ∘ P`, agree as soon as they agree at `a 1`. -/
+theorem eq_of_apply_eq_of_anticommute {T U : Type*} [AddCommGroup T] [Module ℝ T]
+    [AddCommGroup U] [Module ℝ U] (a : ℂ →ₗ[ℝ] T) (ha : Function.Surjective a)
+    (j : T →ₗ[ℝ] T) (J : U →ₗ[ℝ] U) (haI : a Complex.I = j (a 1)) {P Q : T →ₗ[ℝ] U}
+    (hP : ∀ w, P (j w) = -J (P w)) (hQ : ∀ w, Q (j w) = -J (Q w)) (h : P (a 1) = Q (a 1)) :
+    P = Q := by
+  have hI : P (a Complex.I) = Q (a Complex.I) := by rw [haI, hP, hQ, h]
+  ext w
+  obtain ⟨z, rfl⟩ := ha w
+  rw [← comp_apply, ← comp_apply, apply_eq_re_smul_one_add_im_smul_I (P ∘ₗ a),
+    apply_eq_re_smul_one_add_im_smul_I (Q ∘ₗ a), comp_apply, comp_apply, comp_apply, comp_apply,
+    h, hI]
+
 end LinearMap
 
 namespace Complex

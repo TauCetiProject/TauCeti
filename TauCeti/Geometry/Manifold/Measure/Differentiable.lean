@@ -128,4 +128,15 @@ theorem IsNullSet.measure_inter_preimage_extend_symm_eq_zero (hA : IsNullSet I A
   exact measure_mono_null (fun z ⟨hzt, hzA⟩ ↦ (em (z ∈ interior (φ.extend I).target)).elim
     (fun hz ↦ Or.inr ⟨hz, hzA⟩) (fun hz ↦ Or.inl ⟨hzt, hz⟩)) (measure_union_null hbd hint)
 
+omit [LindelofSpace M] in
+/-- For any `C¹` chart `φ` and null set `A`, the inverse extended chart sends almost every point of
+its target outside `A`. -/
+theorem IsNullSet.ae_extend_symm_notMem (hA : IsNullSet I A)
+    {φ : OpenPartialHomeomorph M H} (hφ : φ ∈ IsManifold.maximalAtlas I 1 M)
+    (μ : Measure E) [μ.IsAddHaarMeasure] :
+    ∀ᵐ z ∂μ, z ∈ (φ.extend I).target → (φ.extend I).symm z ∉ A := by
+  filter_upwards [compl_mem_ae_iff.2 (hA.measure_inter_preimage_extend_symm_eq_zero hφ μ)]
+    with z hz ht hzA
+  exact hz ⟨ht, hzA⟩
+
 end TauCeti

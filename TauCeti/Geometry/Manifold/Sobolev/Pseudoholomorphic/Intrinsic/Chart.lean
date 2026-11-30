@@ -23,8 +23,13 @@ interior of a bordered chart, and the Sobolev condition retains the bounds up to
 
 ## Main result
 
-* `TauCeti.isWeakPseudoholomorphicOnGroupoid_iff_chartEquation`: comparison with planar weak
-  Cauchy–Riemann equations in isothermal charts.
+* `TauCeti.isWeakPseudoholomorphicOnGroupoid_iff_memWkpLocMapOnGroupoid_isWeakCauchyRiemannOn`:
+  comparison with planar weak Cauchy–Riemann equations in isothermal charts.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Section 3.1 and Appendix B.
 -/
 
 public section
@@ -61,14 +66,10 @@ private theorem equation_iff_eval_frame (a : ℂ ≃L[ℝ] T) (b : U ≃L[ℝ] E
     rw [← b.injective.eq_iff]
     simp only [P, Q, add_apply, ContinuousLinearMap.comp_apply, map_add, map_smul,
       smul_apply, ← ha, hb]
-  have hFrame : P = Q ↔ P (a 1) = Q (a 1) := by
-    refine ⟨fun h ↦ DFunLike.congr_fun h _, fun h ↦ ?_⟩
-    have hI : P (a Complex.I) = Q (a Complex.I) := by rw [ha, hP, hQ, h]
-    ext w
-    obtain ⟨z, rfl⟩ := a.surjective w
-    have hc (A : T →L[ℝ] U) : A (a z) = z.re • A (a 1) + z.im • A (a Complex.I) :=
-      (A.comp a.toContinuousLinearMap).toLinearMap.apply_eq_re_smul_one_add_im_smul_I z
-    rw [hc P, hc Q, h, hI]
+  have hFrame : P = Q ↔ P (a 1) = Q (a 1) :=
+    ⟨fun h ↦ DFunLike.congr_fun h _, fun h ↦ ContinuousLinearMap.coe_inj.1 <|
+      LinearMap.eq_of_apply_eq_of_anticommute a.toLinearEquiv.toLinearMap a.surjective
+        j.toLinearMap J.toLinearMap ha hP hQ h⟩
   exact hFrame.trans h₁
 
 end Frame
@@ -89,52 +90,6 @@ variable {HX X : Type*} [TopologicalSpace HX] [TopologicalSpace X] [ChartedSpace
 private def chartDomain (IX : ModelWithCorners ℝ ℂ HX) (φ : OpenPartialHomeomorph X HX)
     (ψ : OpenPartialHomeomorph M H) (u : X → M) (s : Set X) : Set ℂ :=
   (φ.extend IX).target ∩ (φ.extend IX).symm ⁻¹' (s ∩ u ⁻¹' ψ.source)
-
-omit [ChartedSpace H M] in
-private theorem ae_chart_compl_of_isNullSet (hA : IsNullSet IX A)
-    (hφ : φ ∈ IsManifold.maximalAtlas IX 1 X) :
-    ∀ᵐ z ∂volume.restrict (interior (chartDomain IX φ ψ u s)), (φ.extend IX).symm z ∉ A := by
-  rw [ae_restrict_iff' isOpen_interior.measurableSet]
-  filter_upwards [compl_mem_ae_iff.2 (hA.measure_inter_preimage_extend_symm_eq_zero hφ volume)]
-    with z hz hdom hzA
-  exact hz ⟨(interior_subset hdom).1, hzA⟩
-
-omit [IsManifold IX ∞ X] in
-private theorem isNullSet_of_ae_chart_compl (hAs : A ⊆ s) (hs : IsOpen s) (hu : ContinuousOn u s)
-    (hA : ∀ a : X, ∀ b : M,
-      ∀ᵐ z ∂volume.restrict (interior (chartDomain IX (chartAt HX a) (chartAt H b) u s)),
-        (extChartAt IX a).symm z ∉ A) : IsNullSet IX A := by
-  rw [isNullSet_iff]
-  intro a μ _
-  let e := extChartAt IX a
-  let W := e.target ∩ e.symm ⁻¹' s
-  let V (b : M) := interior W ∩ (u ∘ e.symm) ⁻¹' (chartAt H b).source
-  have hVo (b : M) : IsOpen (V b) :=
-    (hu.comp ((continuousOn_extChartAt_symm a).mono (interior_subset.trans inter_subset_left))
-      fun _ hz ↦ (interior_subset hz).2).isOpen_inter_preimage
-        isOpen_interior (chartAt H b).open_source
-  have hVsub (b : M) : V b ⊆ interior (chartDomain IX (chartAt HX a) (chartAt H b) u s) :=
-    interior_maximal (fun _ hz ↦ ⟨(interior_subset hz.1).1, (interior_subset hz.1).2, hz.2⟩) (hVo b)
-  have hVnull (b : M) : μ (V b ∩ e.symm ⁻¹' A) = 0 := by
-    apply Measure.absolutelyContinuous_isAddHaarMeasure μ volume
-    have h := (ae_restrict_iff' isOpen_interior.measurableSet).1 (hA a b)
-    refine measure_mono_null (t := {z | z ∈ _ → e.symm z ∉ A}ᶜ) ?_ (mem_ae_iff.1 h)
-    exact fun z hz hi ↦ hi (hVsub b hz.1) hz.2
-  obtain ⟨B, hB, hBcov⟩ := isOpen_iUnion_countable V hVo
-  have hWnull : μ (W \ interior W) = 0 := (chartAt HX a).measure_diff_interior_extend_eq_zero hs μ
-  refine measure_mono_null ?_ (measure_union_null hWnull
-    ((measure_biUnion_null_iff hB).2 fun b _ ↦ hVnull b))
-  rintro z ⟨x, ⟨hxA, hxe⟩, rfl⟩
-  have hzx : e.symm (e x) = x := e.left_inv hxe
-  have hzW : e x ∈ W := ⟨e.map_source hxe, by simpa only [mem_preimage, hzx] using hAs hxA⟩
-  by_cases hzi : e x ∈ interior W
-  · have hzV : e x ∈ V (u x) := ⟨hzi, by
-      simpa only [mem_preimage, Function.comp_apply, hzx] using mem_chart_source H (u x)⟩
-    have hmem : e x ∈ ⋃ b, V b := mem_iUnion.2 ⟨u x, hzV⟩
-    obtain ⟨b, hb, hzVb⟩ := mem_iUnion₂.1 (hBcov ▸ hmem)
-    have hpre : e x ∈ e.symm ⁻¹' A := by rwa [mem_preimage, hzx]
-    exact Or.inr (mem_iUnion₂.2 ⟨b, hb, hzVb, hpre⟩)
-  · exact Or.inl ⟨hzW, hzi⟩
 
 private theorem equation_iff_chartEquation
     (hφ : φ ∈ IsManifold.maximalAtlas IX 1 X) (hψ : ψ ∈ IsManifold.maximalAtlas I ∞ M)
@@ -215,23 +170,23 @@ private theorem weakEquation_chart {G : StructureGroupoid HX} {p : ENNReal}
   apply isWeakCauchyRiemannOn_iff_forall_hasWeakFDerivOn.2
   refine ⟨φ.continuousOn_extend_comp_symm ψ hu.continuousOn Subset.rfl,
     hu.memWkpLoc_chart hφ hψ, fun D hD ↦ ?_⟩
-  have ha := ae_chart_compl_of_isNullSet (ψ := ψ) (u := u) (s := s)
-    (isCauchyRiemannEquationAEOn_iff.1 heq) hφ₁
+  have ha := (isCauchyRiemannEquationAEOn_iff.1 heq).ae_extend_symm_notMem hφ₁ volume
   have hD' : ∀ᵐ z ∂volume.restrict (interior (chartDomain IX φ ψ u s)),
       D z = chartTangentHom IX I φ ψ u du z := hD.ae_eq (hdu.hasWeakFDerivOn_chart hφ hψ)
-  rw [ae_restrict_iff' isOpen_interior.measurableSet] at ha hD' ⊢
+  rw [ae_restrict_iff' isOpen_interior.measurableSet] at hD' ⊢
   filter_upwards [ha, hD'] with z hzEq hzD hz
   have hp := interior_subset hz
   have htz : z ∈ interior (φ.extend IX).target := (interior_mono inter_subset_left) hz
   rw [hzD hz]
   have hchart := (equation_iff_chartEquation (du := du) (ν := ν) hφ₁ hψ hp.1 hp.2.2
-    (hj z htz)).1 (not_not.1 fun hne ↦ hzEq hz ⟨hp.2.1, hne⟩)
+    (hj z htz)).1 (not_not.1 fun hne ↦ hzEq hp.1 ⟨hp.2.1, hne⟩)
   simpa only [ψ.coe_extendTrans_refl, Function.comp_apply] using hchart
 
 /-- For a fixed groupoid, if inverse charts intertwine `i` with the source structure in their
 interiors, the intrinsic equation is equivalent to the planar weak equations in those charts.
 The local Sobolev condition is measured on their full overlaps, including the boundary. -/
-theorem isWeakPseudoholomorphicOnGroupoid_iff_chartEquation {G : StructureGroupoid HX}
+theorem isWeakPseudoholomorphicOnGroupoid_iff_memWkpLocMapOnGroupoid_isWeakCauchyRiemannOn
+    {G : StructureGroupoid HX}
     [HasGroupoid X G] [LindelofSpace X] {p : ENNReal} (hs : IsOpen s)
     (hG : G.maximalAtlas X ⊆ IsManifold.maximalAtlas IX 1 X)
     (hj : ∀ φ ∈ G.maximalAtlas X, ∀ z ∈ interior (φ.extend IX).target,
@@ -246,12 +201,13 @@ theorem isWeakPseudoholomorphicOnGroupoid_iff_chartEquation {G : StructureGroupo
             (J.chartField φ (ψ.extendTrans I (Homeomorph.refl E)) ∘ IX.symm)
             (ν.chartTermExtend φ (ψ.extendTrans I (Homeomorph.refl E)))
             (ψ.extendTrans I (Homeomorph.refl E) ∘ u ∘ (φ.extend IX).symm) := by
-  refine ⟨fun h ↦ ⟨h.memWkpLocMapOn, fun φ hφ ψ hψ ↦
+  refine ⟨fun h ↦ ⟨h.memWkpLocMapOnGroupoid, fun φ hφ ψ hψ ↦
     weakEquation_chart h hφ (hG hφ) hψ (hj φ hφ)⟩,
     fun ⟨hu, heq⟩ ↦ ?_⟩
   obtain ⟨du, hdu⟩ := hu.exists_hasWeakMFDerivOnGroupoid hG hs
   refine IsWeakPseudoholomorphicOnGroupoid.intro hu hdu (isCauchyRiemannEquationAEOn_iff.2 ?_)
-  refine isNullSet_of_ae_chart_compl (H := H) (fun _ hx ↦ hx.1) hs hu.continuousOn ?_
+  refine isNullSet_of_forall_ae_extChartAt_symm_notMem (H := H) (fun _ hx ↦ hx.1) hs
+    hu.continuousOn ?_
   intro a b
   let φ := chartAt HX a
   let ψ := chartAt H b
