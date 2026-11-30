@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MonoidAlgebra.Twisted.Star
+public import TauCeti.Algebra.MonoidAlgebra.Twisted.Trace
 public import TauCeti.Analysis.StarAlgebra.GNS.Basic
 
 /-!
@@ -44,14 +45,16 @@ variable {G : Type*} [Group G] {α : G → G → ℂˣ} [IsFactorSet α] [IsStar
 /-- Over `ℂ`, **the coefficient at the identity** as a positive functional on `ℂ_α[G]`, when
 `α g⁻¹ g = 1` for every `g`. -/
 noncomputable def identityCoefficient : StarPositiveFunctional (twistedMonoidAlgebra ℂ G α) where
-  toLinearMap := (basis ℂ G α).coord 1
-  square_nonneg := repr_star_mul_self_apply_one_nonneg hα
+  toLinearMap := scalarTrace ℂ G α
+  square_nonneg x := by
+    rw [scalarTrace_apply]
+    exact repr_star_mul_self_apply_one_nonneg hα x
 
 /-- `identityCoefficient` evaluates as the coefficient at the identity. -/
 @[simp]
 theorem identityCoefficient_apply (x : twistedMonoidAlgebra ℂ G α) :
     identityCoefficient hα x = (basis ℂ G α).repr x 1 :=
-  (rfl)
+  scalarTrace_apply x
 
 /-- The coefficient at the identity is faithful: its GNS null space is trivial. -/
 theorem nullSubmodule_identityCoefficient : (identityCoefficient hα).nullSubmodule = ⊥ := by
