@@ -126,7 +126,7 @@ private theorem ae_forall_singleton_le_one_of_isFiniteMeasure
   obtain ⟨f, hf, hfinj⟩ :=
     MeasurableSpace.measurable_injection_nat_bool_of_countablySeparated X
   let μ := Λ.map f
-  have : NullSingletonClass μ := Measure.nullSingletonClass_map_of_injective hf hfinj
+  have : NullSingletonClass μ := Measure.nullSingletonClass_map_of_injective hf.aemeasurable hfinj
   let r := (μ univ).toNNReal
   obtain ⟨g, hg⟩ := μ.exists_measurePreserving_of_nullSingleton_of_measure_univ_eq
     ((r : ℝ≥0∞) • nnvolume.restrict (Ioc 0 1)) (by simp [r])

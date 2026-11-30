@@ -133,7 +133,8 @@ theorem mutuallySingular_matrixNormalMeasure_volume (M : Matrix ι κ ℝ)
     have hnull : NullSingletonClass (volume : Measure (Matrix ι κ ℝ)) := by
       rw [← (volume_preserving_matrixVecMeasurableEquiv (m := ι) (n := κ)).symm.map_eq]
       exact Measure.nullSingletonClass_map_of_injective
-        (matrixVecMeasurableEquiv 2).symm.measurable (matrixVecMeasurableEquiv 2).symm.injective
+        (matrixVecMeasurableEquiv 2).symm.measurable.aemeasurable
+        (matrixVecMeasurableEquiv 2).symm.injective
     exact @mutuallySingular_dirac _ _ _ M volume hnull
 
 /-- At a singular Kronecker covariance, the ambient Radon--Nikodym derivative of a matrix normal

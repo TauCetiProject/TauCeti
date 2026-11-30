@@ -34,12 +34,13 @@ sample and its absolute ranks.
 
 * `TauCeti.map_prod_sort_orderStatistics_pi` — the sorting permutation and the sorted sample are
   independent, with the uniform law on the permutations;
-* `TauCeti.measure_rank_eq_perm` — the law of the ranks: the ranks are `σ + 1` and the sorted
-  sample lies in `A` with probability `(n!)⁻¹` times the probability of the latter;
-* `TauCeti.measure_absRank_eq_perm` — the absolute ranks of an atomless sample on `ℝ` are
-  uniform on the permutations;
-* `TauCeti.measure_signs_absRank_eq` — for a symmetric atomless law on `ℝ`, every sign vector
-  and every absolute-rank permutation together have probability `(2ⁿ n!)⁻¹`.
+* `MeasureTheory.Measure.measure_rank_eq_perm` — the law of the ranks: the ranks are `σ + 1`
+  and the sorted sample lies in `A` with probability `(n!)⁻¹` times the probability of the
+  latter;
+* `MeasureTheory.Measure.measure_absRank_eq_perm` — the absolute ranks of an atomless sample on
+  `ℝ` are uniform on the permutations;
+* `MeasureTheory.Measure.measure_signs_absRank_eq` — for a symmetric atomless law on `ℝ`, every
+  sign vector and every absolute-rank permutation together have probability `(2ⁿ n!)⁻¹`.
 
 ## References
 
@@ -97,8 +98,8 @@ permutation `σ` and every measurable set `A` of sorted tuples, the event that t
 `σ + 1` and the sorted sample lies in `A` has probability `(n!)⁻¹` times the probability that the
 sorted sample lies in `A`. With `A = univ` the rank vector takes each permutation with
 probability `(n!)⁻¹`. -/
-theorem measure_rank_eq_perm (σ : Equiv.Perm (Fin n)) {A : Set (Fin n → α)}
-    (hA : MeasurableSet A) :
+theorem _root_.MeasureTheory.Measure.measure_rank_eq_perm (σ : Equiv.Perm (Fin n))
+    {A : Set (Fin n → α)} (hA : MeasurableSet A) :
     (Measure.pi fun _ : Fin n ↦ P)
         {x | (∀ i, rank x i = (σ i : ℕ) + 1) ∧ (fun i ↦ x (Tuple.sort x i)) ∈ A} =
       ((n.factorial : ℝ≥0∞))⁻¹ *
@@ -122,8 +123,8 @@ theorem measure_rank_eq_perm (σ : Equiv.Perm (Fin n)) {A : Set (Fin n → α)}
 
 /-- Under an atomless law on `ℝ` the vector of absolute ranks of an i.i.d. sample takes each
 permutation, shifted by one, with probability `(n!)⁻¹`. -/
-theorem measure_absRank_eq_perm (P : Measure ℝ) [IsProbabilityMeasure P] [NullSingletonClass P]
-    (σ : Equiv.Perm (Fin n)) :
+theorem _root_.MeasureTheory.Measure.measure_absRank_eq_perm (P : Measure ℝ)
+    [IsProbabilityMeasure P] [NullSingletonClass P] (σ : Equiv.Perm (Fin n)) :
     (Measure.pi fun _ : Fin n ↦ P) {x | ∀ i, absRank x i = (σ i : ℕ) + 1} =
       ((n.factorial : ℝ≥0∞))⁻¹ := by
   have habs : Measurable fun t : ℝ ↦ |t| := continuous_abs.measurable
@@ -131,14 +132,13 @@ theorem measure_absRank_eq_perm (P : Measure ℝ) [IsProbabilityMeasure P] [Null
   have : NullSingletonClass (P.map fun t ↦ |t|) :=
     Measure.nullSingletonClass_map_of_countable_preimage habs.aemeasurable fun t ↦
       ((toFinite {t, -t}).subset fun s hs ↦ by
-        rw [mem_preimage, mem_singleton_iff] at hs
-        rw [mem_insert_iff, mem_singleton_iff, ← hs]
-        rcases abs_choice s with h | h <;> simp [h]).countable
+        simpa only [mem_insert_iff, mem_singleton_iff] using
+          eq_or_eq_neg_of_abs_eq (show |s| = t from hs)).countable
   have : IsProbabilityMeasure (P.map fun t ↦ |t|) :=
     (Measure.isProbabilityMeasure_map_iff habs.aemeasurable).2 inferInstance
   have hmp := measurePreserving_pi (fun _ : Fin n ↦ P) (fun _ ↦ P.map fun t ↦ |t|)
     fun _ ↦ habs.measurePreserving P
-  have h := measure_rank_eq_perm (P.map fun t ↦ |t|) σ MeasurableSet.univ
+  have h := (P.map fun t ↦ |t|).measure_rank_eq_perm σ MeasurableSet.univ
   simp only [mem_univ, and_true, ofPred_true, measure_univ, mul_one] at h
   have hmeas : MeasurableSet {y : Fin n → ℝ | ∀ i, rank y i = (σ i : ℕ) + 1} :=
     measurableSet_setOfPred.2 (Measurable.forall fun i ↦ (measurable_rank i).eq measurable_const)
@@ -160,8 +160,8 @@ private theorem measurableSet_signs_absRank (b : Fin n → Bool) (σ : Equiv.Per
 
 /-- The event that the signs of an i.i.d. sample from a symmetric atomless law on `ℝ` are `b`
 and its absolute ranks are `σ + 1` has a probability that does not depend on `b`. -/
-private theorem measure_signs_absRank_eq_measure_signs_absRank (P : Measure ℝ)
-    [IsProbabilityMeasure P] [NullSingletonClass P] (hsymm : P.map Neg.neg = P)
+private theorem _root_.MeasureTheory.Measure.measure_signs_absRank_eq_measure_signs_absRank
+    (P : Measure ℝ) [SigmaFinite P] [NullSingletonClass P] (hsymm : P.map Neg.neg = P)
     (σ : Equiv.Perm (Fin n)) (b b' : Fin n → Bool) :
     (Measure.pi fun _ : Fin n ↦ P)
         {x | (∀ i, decide (0 < x i) = b' i) ∧ ∀ i, absRank x i = (σ i : ℕ) + 1} =
@@ -193,8 +193,8 @@ private theorem measure_signs_absRank_eq_measure_signs_absRank (P : Measure ℝ)
 i.i.d. sample are independent fair Bernoulli variables, independent of the vector of absolute
 ranks, which takes each permutation, shifted by one, with probability `(n!)⁻¹`: every sign
 vector `b` and permutation `σ` together have probability `(2ⁿ n!)⁻¹`. -/
-theorem measure_signs_absRank_eq (P : Measure ℝ) [IsProbabilityMeasure P]
-    [NullSingletonClass P] (hsymm : P.map Neg.neg = P) (b : Fin n → Bool)
+theorem _root_.MeasureTheory.Measure.measure_signs_absRank_eq (P : Measure ℝ)
+    [IsProbabilityMeasure P] [NullSingletonClass P] (hsymm : P.map Neg.neg = P) (b : Fin n → Bool)
     (σ : Equiv.Perm (Fin n)) :
     (Measure.pi fun _ : Fin n ↦ P)
         {x | (∀ i, decide (0 < x i) = b i) ∧ ∀ i, absRank x i = (σ i : ℕ) + 1} =
@@ -211,8 +211,9 @@ theorem measure_signs_absRank_eq (P : Measure ℝ) [IsProbabilityMeasure P]
   have h := measure_iUnion hdisj (fun b ↦ measurableSet_signs_absRank b σ)
     (μ := Measure.pi fun _ : Fin n ↦ P)
   -- Each of the `2 ^ n` sign events has the same probability, and they add up to `(n!)⁻¹`.
-  rw [← hunion, measure_absRank_eq_perm, tsum_fintype,
-    Finset.sum_congr rfl fun b' _ ↦ measure_signs_absRank_eq_measure_signs_absRank P hsymm σ b b'
+  rw [← hunion, P.measure_absRank_eq_perm, tsum_fintype,
+    Finset.sum_congr rfl fun b' _ ↦
+      Measure.measure_signs_absRank_eq_measure_signs_absRank P hsymm σ b b'
     ] at h
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_bool,
     Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat] at h

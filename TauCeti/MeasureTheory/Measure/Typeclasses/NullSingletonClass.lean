@@ -16,8 +16,9 @@ This file records closure of `MeasureTheory.NullSingletonClass` under the zero m
 addition, and scalar multiplication, characterizes when sums and scaled measures have null
 singletons, shows that Dirac measures never have null singletons, that measures without atoms on
 spaces with measurable singletons have null singletons, that null singletons pass to absolutely
-continuous measures, and that an almost everywhere measurable map with countable fibres, in
-particular an injective measurable map, preserves null singletons, and proves that removing
+continuous measures, and that an almost everywhere measurable map with countable fibres into a
+space with measurable singletons, in particular an injective one, preserves null singletons, and
+proves that removing
 countably many inputs changes the image of an arbitrary map only on a null set. Dually, a map
 injective on a set meets a countable set at a null set of points of that set.
 
@@ -109,9 +110,9 @@ theorem Measure.nullSingletonClass_map_of_countable_preimage {β : Type*} [Measu
     rw [Measure.map_apply_of_aemeasurable hf (measurableSet_singleton y)]
     exact (hfib y).measure_zero μ⟩
 
-/-- An injective measurable map into a space whose singletons are measurable sends a measure
-with null singletons to a measure with null singletons: each singleton has an at-most-singleton
-preimage, which is null.
+/-- An injective almost everywhere measurable map into a space whose singletons are measurable
+sends a measure with null singletons to a measure with null singletons: each singleton has an
+at-most-singleton preimage, which is null.
 
 Adapted from Cameron Freer's private `noAtoms_map_of_injective` in `Graphon/MeasureIso.lean` at
 commit `9f7be59fa754d260a544b4cfd83d6a5b94f7552e`:
@@ -120,10 +121,9 @@ original work is copyright Cameron Freer and licensed under Apache 2.0, and it a
 a measurable embedding, where the measurability and injectivity of `f` are separated here. -/
 theorem Measure.nullSingletonClass_map_of_injective {β : Type*} [MeasurableSpace β]
     {μ : Measure α} [NullSingletonClass μ] {f : α → β}
-    [MeasurableSingletonClass β] (hf : Measurable f) (hInj : Function.Injective f) :
+    [MeasurableSingletonClass β] (hf : AEMeasurable f μ) (hInj : Function.Injective f) :
     NullSingletonClass (Measure.map f μ) :=
-  nullSingletonClass_map_of_countable_preimage hf.aemeasurable fun _ ↦
-    (Set.Subsingleton.countable fun _ ha _ hb ↦ hInj (ha.trans hb.symm))
+  nullSingletonClass_map_of_countable_preimage hf fun y ↦ (Set.countable_singleton y).preimage hInj
 
 end MeasureTheory
 

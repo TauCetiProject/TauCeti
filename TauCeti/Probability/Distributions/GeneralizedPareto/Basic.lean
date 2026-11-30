@@ -284,7 +284,8 @@ instance nullSingletonClass_generalizedParetoMeasure (s ξ : ℝ) :
     exact ⟨fun _ ↦ by simp⟩
   rw [generalizedParetoMeasure_of_pos hs]
   exact Measure.nullSingletonClass_map_of_injective
-    (measurable_generalizedParetoMap s ξ) (strictMono_generalizedParetoMap hs ξ).injective
+    (measurable_generalizedParetoMap s ξ).aemeasurable
+    (strictMono_generalizedParetoMap hs ξ).injective
 
 /-- A variable obtained from a rate-one exponential variable by the generalized Pareto
 transformation has the corresponding generalized Pareto law. -/
