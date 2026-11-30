@@ -274,13 +274,6 @@ theorem surjective_singularHomologyReductionMod_one (X : TopCat.{u}) (m : ℕ) :
       (smul_right_injective _ (Nat.cast_ne_zero.2 hm))
 
 open scoped Pointwise in
-private lemma ideal_span_singleton_smul_top_eq_range_lsmul {R M : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] (r : R) :
-    Ideal.span {r} • (⊤ : Submodule R M) = LinearMap.range (LinearMap.lsmul R M r) := by
-  rw [Submodule.ideal_span_singleton_smul, Submodule.pointwise_smul_def, ← LinearMap.range_eq_map]
-  rfl
-
-open scoped Pointwise in
 /-- **The first mod-`m` homology is the first integral homology modulo `m`**: reduction modulo `m`
 induces a `ℤ`-linear equivalence `H₁(X; ℤ) ⧸ (m) • H₁(X; ℤ) ≃ₗ[ℤ] H₁(X; ℤ/m)` (for all
 `m : ℕ`). -/
@@ -291,7 +284,7 @@ def singularHomologyOneZModLinearEquiv (X : TopCat.{u}) (m : ℕ) :
       ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
         (ModuleCat.of ℤ (ULift.{u} (ZMod m)))).obj X :=
   let e := ((Submodule.quotEquivOfEq _ _
-    ((ideal_span_singleton_smul_top_eq_range_lsmul (m : ℤ)).trans
+    ((LinearMap.range_lsmul_eq_ideal_span_singleton_smul_top (m : ℤ)).symm.trans
       (X.ker_singularHomologyReductionMod m 1).symm)).trans
     ((X.singularHomologyReductionMod m 1).hom.quotKerEquivOfSurjective
       (X.surjective_singularHomologyReductionMod_one m)) : _ ≃+ _)
@@ -370,7 +363,7 @@ theorem subsingleton_singularHomology_one_iff_surjective_zsmul (X : TopCat.{u}) 
   rw [← ModuleCat.isZero_iff_subsingleton,
     ← X.isZero_singularHomology_zmod_iff_of_ringEquiv m e, ModuleCat.isZero_iff_subsingleton,
     ← (X.singularHomologyOneZModLinearEquiv m).toEquiv.subsingleton_congr,
-    Submodule.Quotient.subsingleton_iff, ideal_span_singleton_smul_top_eq_range_lsmul,
+    Submodule.Quotient.subsingleton_iff, ← LinearMap.range_lsmul_eq_ideal_span_singleton_smul_top,
     LinearMap.range_eq_top, LinearMap.coe_lsmul_int]
 
 /-! ### Vanishing criteria and divisibility transfer -/
@@ -535,18 +528,14 @@ theorem isZero_singularHomology_zmod_iff_forall_prime (X : TopCat.{u}) (m : ℕ)
           (ModuleCat.of ℤ (ULift.{u} (ZMod p)))).obj X) := by
   refine ⟨fun h p _ hpm ↦ X.isZero_singularHomology_zmod_of_dvd hpm n h, ?_⟩
   have hm : m ≠ 0 := NeZero.ne m
-  clear ‹NeZero m›
-  revert hm
+  intro h
   induction m using Nat.recOnMul with
-  | zero => intro hm _; exact (hm rfl).elim
-  | one =>
-    intro _ _
-    exact X.isZero_singularHomology_zmod_one n
-  | prime p hp => exact fun _ h ↦ h p hp dvd_rfl
+  | zero => exact (hm rfl).elim
+  | one => exact X.isZero_singularHomology_zmod_one n
+  | prime p hp => exact h p hp dvd_rfl
   | mul a b iha ihb =>
-    intro hab h
-    have : NeZero a := ⟨left_ne_zero_of_mul hab⟩
-    have : NeZero b := ⟨right_ne_zero_of_mul hab⟩
+    have : NeZero a := ⟨left_ne_zero_of_mul hm⟩
+    have : NeZero b := ⟨right_ne_zero_of_mul hm⟩
     exact (X.isZero_singularHomology_zmod_mul_iff a b n).2
       ⟨iha (NeZero.ne a) fun p hp hpa ↦ h p hp (hpa.trans (dvd_mul_right a b)),
        ihb (NeZero.ne b) fun p hp hpb ↦ h p hp (hpb.trans (dvd_mul_left b a))⟩

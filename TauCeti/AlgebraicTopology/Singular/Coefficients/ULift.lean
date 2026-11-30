@@ -140,10 +140,9 @@ theorem singularHomologyUliftModuleIso_hom_naturality_coeff (R : Type v) [Ring R
   have hφ : φ ≫ (ModuleCat.restrictScalarsUliftIso.{u} (R := R) N).inv =
       (ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).inv ≫ F.map φ' := by
     ext x
-    change (ModuleCat.restrictScalarsUliftIso.{u} (R := R) N).inv (φ x) =
-      (F.map φ') ((ModuleCat.restrictScalarsUliftIso.{u} (R := R) M).inv x)
-    rw [ModuleCat.restrictScalarsUliftIso_inv_apply, ModuleCat.restrictScalarsUliftIso_inv_apply]
-    rfl
+    simp only [ModuleCat.of_coe, ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply]
+    exact (ModuleCat.restrictScalarsUliftIso_inv_apply N (φ.hom x)).trans
+      (congrArg φ.hom (ModuleCat.restrictScalarsUliftIso_inv_apply M x)).symm
   rw [singularHomologyUliftModuleIso_hom, singularHomologyUliftModuleIso_hom,
     ← Category.assoc, ← NatTrans.comp_app, ← Functor.map_comp, hφ, Functor.map_comp,
     NatTrans.comp_app, Category.assoc]

@@ -84,12 +84,10 @@ lemma singularChainComplexFunctorObjCompMapIso_inv_naturality_coeff
           (((singularChainComplexFunctor C).map φ).app X) := by
   rw [singularChainComplexFunctorObjCompMapIso_inv_app,
     singularChainComplexFunctorObjCompMapIso_inv_app]
-  change ((SSet.chainComplexFunctor D).map (F.map φ)).app (TopCat.toSSet.obj X) ≫
-      ((SSet.chainComplexFunctorObjCompMapIso F R₂).app (TopCat.toSSet.obj X)).inv =
-    ((SSet.chainComplexFunctorObjCompMapIso F R₁).app (TopCat.toSSet.obj X)).inv ≫
-      (F.mapHomologicalComplex (.down ℕ)).map
-        (((SSet.chainComplexFunctor C).map φ).app (TopCat.toSSet.obj X))
-  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+  dsimp only [singularChainComplexFunctor, Functor.comp_map, Functor.whiskeringLeft_obj_map,
+    Functor.whiskerLeft_app]
+  rw [← Iso.app_inv, ← Iso.app_inv, Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp,
+    Iso.app_hom, Iso.app_hom]
   ext n
   refine (isColimitOfPreserves F ((TopCat.toSSet.obj X).isColimitChainComplexXCofan R₁ n)).hom_ext
     fun ⟨x⟩ ↦ ?_
@@ -168,17 +166,8 @@ lemma singularHomologyFunctorObjCompIso_inv_naturality_coeff
       (singularChainComplexFunctorObjCompMapIso_inv_naturality_coeff F φ X)
   have hnat := (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.naturality
     (((singularChainComplexFunctor C).map φ).app X)
-  dsimp [HomologicalComplex.homologyFunctor] at hnat
-  change HomologicalComplex.homologyMap
-        (((singularChainComplexFunctor D).map (F.map φ)).app X) n ≫
-      HomologicalComplex.homologyMap
-        ((singularChainComplexFunctorObjCompMapIso F R₂).inv.app X) n ≫
-      (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.app _ =
-    (HomologicalComplex.homologyMap
-        ((singularChainComplexFunctorObjCompMapIso F R₁).inv.app X) n ≫
-      (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.app _) ≫
-      F.map (HomologicalComplex.homologyMap
-        (((singularChainComplexFunctor C).map φ).app X) n)
+  dsimp only [singularHomologyFunctor, Functor.comp_map, Functor.whiskeringRight_obj_map,
+    Functor.whiskerRight_app, HomologicalComplex.homologyFunctor_map] at hnat ⊢
   rw [← Category.assoc, hchain, Category.assoc, hnat, Category.assoc]
 
 /-- For a faithful additive functor `F : C ⥤ D` preserving coproducts and homology,

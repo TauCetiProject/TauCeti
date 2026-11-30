@@ -16,6 +16,7 @@ import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.ZMod
 import TauCeti.AlgebraicTopology.Homotopy.WhiteheadTower
 import TauCeti.AlgebraicTopology.Singular.Homotopy.CWApproximation
 import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
+import TauCeti.Data.ZMod.RingHoms
 
 /-!
 # Homotopy groups of acyclic spaces along the Whitehead tower
@@ -146,15 +147,14 @@ theorem subsingleton_singularHomology_nConnectedCover_cwApproximation_of_ringEqu
       Subsingleton (((singularChains k).obj W).homology q) := by
     have := hw.isIso_singularHomologyMap (ModuleCat.of k k) q
     exact (subsingleton_singularChains_homology_iff_of_isIso k (cwApproximationMap X x) q).2 hq
-  have hmk : ((m : ℤ) : k) = 0 :=
-    e.injective (by rw [map_intCast, Int.cast_natCast, ZMod.natCast_self, map_zero])
   have hbij : Function.Bijective fun a : Additive (π_ (n + 2) W w) ↦ (m : ℤ) • a :=
     bijective_zsmul_homotopyGroup_of_subsingleton_lower_homotopyGroups_of_isZero_ringEquiv e
       (fun j hj1 hj2 ↦ hW j (by omega) hj2)
       (ModuleCat.isZero_iff_subsingleton.2 (hWk (n + 2) hn))
       (ModuleCat.isZero_iff_subsingleton.2 (hWk (n + 3) hn'))
   exact subsingleton_singularHomology_nConnectedCover_of_fiber k W w n hW
-    (fun hY' ↦ IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_bijective_zsmul k hmk hbij
+    (fun hY' ↦ IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_bijective_zsmul k
+      e.intCast_eq_zero_of_zmod hbij
       (hY'.of_mulEquiv (MulEquiv.multiplicativeAdditive _).symm))
     i (hWk i hi)
 

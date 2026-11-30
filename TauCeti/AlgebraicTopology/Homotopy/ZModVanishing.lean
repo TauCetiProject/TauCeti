@@ -19,6 +19,7 @@ import TauCeti.AlgebraicTopology.EilenbergMacLane.UniquelyDivisible
 import TauCeti.AlgebraicTopology.Homotopy.AcyclicCover
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.ZMod
 import TauCeti.AlgebraicTopology.Singular.Coefficients.ZModCoefficientSequence
+import TauCeti.Data.ZMod.RingHoms
 import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
 
 /-!
@@ -115,8 +116,6 @@ theorem bijective_zsmul_homotopyGroup_of_isZero_singularHomology_ringEquiv {k : 
     {n : ℕ} (hY : ∀ q, 2 ≤ q → q ≤ n + 3 →
       IsZero (((singularChains k).obj (TopCat.of Y)).homology q)) :
     Function.Bijective fun a : Additive (π_ (n + 2) Y y) ↦ (m : ℤ) • a :=
-  have hmk : ((m : ℤ) : k) = 0 :=
-    e.injective (by rw [map_intCast, Int.cast_natCast, ZMod.natCast_self, map_zero])
   prop_homotopyGroup_of_subsingleton_singularHomology k
     (fun G _ ↦ Function.Bijective fun a : G ↦ (m : ℤ) • a) 1
     (fun hE h ↦ (hE.bijective_zsmul_iff (m : ℤ)).1 h)
@@ -126,7 +125,8 @@ theorem bijective_zsmul_homotopyGroup_of_isZero_singularHomology_ringEquiv {k : 
         (ModuleCat.isZero_iff_subsingleton.2 (hZk (j + 2) le_rfl (by omega)))
         (ModuleCat.isZero_iff_subsingleton.2 (hZk (j + 3) (by omega) le_rfl)))
     (fun hA _ _ _ _ _ hX ↦
-      IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_bijective_zsmul k hmk hA hX)
+      IsEilenbergMacLaneSpace.subsingleton_singularHomology_of_bijective_zsmul k
+        e.intCast_eq_zero_of_zmod hA hX)
     y n fun q hq1 hq2 ↦ ModuleCat.isZero_iff_subsingleton.1 (hY q hq1 hq2)
 
 /-- **Sharp finite-range mod-`m` vanishing theorem.** Let `Y` be a space in any universe `u` with a

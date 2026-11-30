@@ -6,18 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearMap
+public import Mathlib.RingTheory.Ideal.Operations
+public import Mathlib.RingTheory.Ideal.Span
 
 /-!
 # Left scalar multiplication as a linear endomorphism
 
-Supplements `Mathlib.LinearAlgebra.BilinearMap` with composition and integer-action identities
-for `LinearMap.lsmul`:
+Supplements `Mathlib.LinearAlgebra.BilinearMap` with composition, integer-action, and range
+identities for `LinearMap.lsmul`:
 
 * `LinearMap.lsmul_mul`: `LinearMap.lsmul R M (r * s)` is the composite of `LinearMap.lsmul R M r`
   and `LinearMap.lsmul R M s`.
 * `LinearMap.coe_lsmul_intCast` and `LinearMap.coe_lsmul_int`: as a function on an additive
   commutative group with an `R`-module structure, `LinearMap.lsmul R M (k : R)` (and in particular
   `LinearMap.lsmul ℤ M k`) agrees with the group `ℤ`-action `fun x ↦ k • x`.
+* `LinearMap.range_lsmul_eq_ideal_span_singleton_smul_top`: the range of `LinearMap.lsmul R M r`
+  is `(r) • ⊤`.
 -/
 
 public section
@@ -45,5 +49,14 @@ theorem coe_lsmul_intCast {R M : Type*} [CommRing R] [AddCommGroup M] [Module R 
 theorem coe_lsmul_int {M : Type*} [AddCommGroup M] [Module ℤ M] (k : ℤ) :
     ⇑(LinearMap.lsmul ℤ M k) = fun x : M ↦ k • x := by
   simpa using coe_lsmul_intCast (R := ℤ) k
+
+open scoped Pointwise in
+/-- The range of left scalar multiplication by `r` on `M` is the submodule `(r) • ⊤`. -/
+theorem range_lsmul_eq_ideal_span_singleton_smul_top {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] (r : R) :
+    LinearMap.range (LinearMap.lsmul R M r) = Ideal.span {r} • (⊤ : Submodule R M) := by
+  rw [Submodule.ideal_span_singleton_smul, Submodule.pointwise_smul_def, ← LinearMap.range_eq_map]
+  ext x
+  simp
 
 end LinearMap
