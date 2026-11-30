@@ -13,6 +13,7 @@ public import TauCeti.FieldTheory.Finite.Card
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Data.Fintype.Card
 
 /-!
 # Root-indexed multiplicative characters for Green's cuspidal functions
@@ -203,7 +204,8 @@ section FiniteField
 
 variable {F K : Type*} [Field F] [Fintype F] [Field K] (T : MulChar K ℂ) (φ : F →+* K)
 
-open TauCeti.FiniteField (map_pow_card_sub_one_eq_one card_sub_one_ne_zero)
+open TauCeti.FiniteField (map_pow_card_sub_one_eq_one)
+open Fintype (card_sub_one_ne_zero)
 
 /-- The homomorphism `a ↦ θ_{φ a} ∘ φ` from the units of a finite field `F` with `q` elements to the
 characters of `F`, the characters `θ` taken with `n = q - 1`. -/

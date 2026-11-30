@@ -11,6 +11,7 @@ import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.AdjoinRoot
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.Data.Fintype.Card
 import TauCeti.FieldTheory.Finite.CharpolyMulLeft
 import TauCeti.FieldTheory.Finite.MinpolyOrbit
 
@@ -93,7 +94,7 @@ noncomputable def greenTau (T : MulChar K ℂ) (P : k[X]) : HallAlgebra k :=
 variable (T : MulChar K ℂ) (P : k[X])
 
 /-- `τ_P` vanishes off the classes of size `deg P`. -/
-theorem greenTau_apply_of_dim_ne {c : SimilarityClass k} (hc : c.dim ≠ P.natDegree) :
+theorem greenTau_apply_eq_zero_of_dim_ne {c : SimilarityClass k} (hc : c.dim ≠ P.natDegree) :
     greenTau T P c = 0 := by
   simp [greenTau, rankPart_apply, hc]
 
@@ -102,10 +103,6 @@ theorem isCuspidal_greenTau : (greenTau T P).IsCuspidal :=
   ((isCuspidal_greenCuspidal K _).rankPart _).smul _
 
 variable {T P}
-
-omit [Algebra k K] in
-private theorem card_pow_ne_zero (d : ℕ) : Fintype.card k ^ d ≠ 0 :=
-  pow_ne_zero _ Fintype.card_ne_zero
 
 /-- In rank `d = deg P`, replacing the root `x` of `P` by `x ^ a` in `θ_x` has the same effect on
 `C_{θ_x}` as precomposing `θ_x` with the `a`-th power map. -/
@@ -117,7 +114,7 @@ private theorem rankPart_greenCuspidal_thetaChar_pow (hP : Irreducible P) {x : K
       rankPart P.natDegree
         (greenCuspidal K fun z ↦ T.thetaChar (Fintype.card k ^ P.natDegree - 1) x (z ^ a)) := by
   set n := Fintype.card k ^ P.natDegree - 1
-  have hn : n ≠ 0 := TauCeti.FiniteField.card_pow_sub_one_ne_zero k hP.natDegree_pos.ne'
+  have hn : n ≠ 0 := Fintype.card_pow_sub_one_ne_zero k hP.natDegree_pos.ne'
   have hx_pow := TauCeti.FiniteField.pow_card_pow_sub_one_eq_one hP hx hx0
   refine ext_ofEnd fun m g ↦ ?_
   simp only [rankPart_apply, dim_ofEnd, Module.finrank_fin_fun]
@@ -150,9 +147,9 @@ theorem greenTau_eq (hP : Irreducible P) {x : K} (hx : aeval x P = 0) :
     rw [← Multiset.mem_map, ← TauCeti.FiniteField.aroots_eq_map_pow_card_pow hP hx]
     exact mem_aroots.2 ⟨hP.ne_zero, hx₀⟩
   by_cases hx0 : x = 0
-  · rw [hx0, zero_pow (card_pow_ne_zero i)] at hi
+  · rw [hx0, zero_pow (Fintype.card_pow_ne_zero k i)] at hi
     rw [← hi, hx0]
-  · rw [← hi, rankPart_greenCuspidal_thetaChar_pow hP hx hx0 (card_pow_ne_zero i),
+  · rw [← hi, rankPart_greenCuspidal_thetaChar_pow hP hx hx0 (Fintype.card_pow_ne_zero k i),
       greenCuspidal_comp_pow_card_pow]
 
 end Definition
@@ -184,7 +181,7 @@ private theorem eigenvalueSum_thetaChar_ofEnd_lmul (φ : L →ₐ[k] K) (b z : L
   refine congrArg Multiset.sum (Multiset.map_congr rfl fun i _ ↦ ?_)
   rw [Function.comp_apply, MulChar.thetaCharRestrict_apply, AlgHom.coe_toRingHom,
     Units.val_pow_eq_pow_val, map_pow, map_pow,
-    T.thetaChar_pow_left (TauCeti.FiniteField.card_sub_one_ne_zero L) (h_pow b) (h_pow z)]
+    T.thetaChar_pow_left (Fintype.card_sub_one_ne_zero L) (h_pow b) (h_pow z)]
 
 variable [DecidableEq k]
 
@@ -286,7 +283,7 @@ theorem rankInner_greenTau (hT : Function.Injective T) (hP : Irreducible P) (hPm
   · -- `τ_S` lives in another rank.
     rw [ite_eq_right fun h : P = S ↦ hdeg (by rw [h])]
     exact rankInner_eq_zero_of_right _ fun c hc ↦
-      greenTau_apply_of_dim_ne T S (hc.trans_ne (Ne.symm hdeg))
+      greenTau_apply_eq_zero_of_dim_ne T S (hc.trans_ne (Ne.symm hdeg))
   -- Write `x = φ a` for a unit `a` of `L`, and find a root `φ b` of `S` with `b ∈ Lˣ`.
   obtain ⟨L, _, _, _, φ, a, rfl, hd⟩ := TauCeti.FiniteField.exists_algHom_units_eq hP hx
     (ne_zero_of_aeval_eq_zero_of_coeff_zero_ne_zero hP0 hx)
