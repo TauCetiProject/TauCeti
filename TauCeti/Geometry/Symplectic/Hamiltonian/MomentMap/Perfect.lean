@@ -80,7 +80,11 @@ manifold modelled on a finite-dimensional space:
   (`TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_sum_of_simplyConnectedSpace`,
   `TauCeti.SmoothTwoForm.IsMomentMap.bettiNumber_eq_zero_of_odd_of_simplyConnectedSpace`).
 
-These follow from the lacunary principle for the Morse–Bott inequalities
+These are the corresponding results for Morse–Bott families with pieces of even index
+(`TauCeti.IsMorseBottFamily.eulerChar_eq_sum_eulerChar_of_even`,
+`TauCeti.IsMorseBottFamily.bettiNumber_eq_sum_of_even`,
+`TauCeti.IsMorseBottFamily.bettiNumber_eq_sum_of_simplyConnectedSpace_of_even` and their
+odd-degree companions), which follow from the lacunary principle for the Morse–Bott inequalities
 (`TauCeti.IsMorseBottFamily.bettiNumber_eq_sum_of_forall_eq_zero_or_eq_zero`): since every index is
 even, the counts `cₙ = ∑ b_{n - λ_a}(S a; K)` vanish in odd degrees. The hypotheses on the pieces
 cannot be dropped: a trivial action on a symplectic surface of positive genus has a single critical
@@ -312,32 +316,8 @@ include hi
 compact Lie group acting smoothly by symplectomorphisms of a compact manifold, with moment map `μ`,
 let `i a : S a → M` be a Morse–Bott family of a component `μ^ξ`. Then `χ(M) = ∑ₐ χ(S a)`. -/
 theorem eulerChar_eq_sum_eulerChar [FiniteCWType M] [∀ a, FiniteCWType (S a)] :
-    eulerChar M = ∑ a, eulerChar (S a) := by
-  rw [hi.eulerChar_eq_sum_neg_one_pow_index_mul_eulerChar]
-  exact Finset.sum_congr rfl fun a _ ↦ by rw [(h.even_index hσ hσG hi a).neg_one_pow, one_mul]
-
-omit [SecondCountableTopology M] [CompactSpace M] [∀ a, FiniteDimensional ℝ (F a)]
-  [∀ a, (J a).Boundaryless] [∀ a, IsManifold (J a) ∞ (S a)] in
-/-- If the odd Betti numbers of the pieces of a Morse–Bott family of a moment map component vanish,
-then so do its Morse–Bott counts `cₙ = ∑ b_{n - λ_a}(S a; K)` in odd degrees, the indices `λ_a`
-being even. -/
-private theorem sum_bettiNumber_eq_zero_of_odd [SigmaCompactSpace M] (K : Type u) [Ring K]
-    (hodd : ∀ a j, Odd j → bettiNumber K (S a) j = 0) {n : ℕ} (hn : Odd n) :
-    ∑ a with hi.index a ≤ n, bettiNumber K (S a) (n - hi.index a) = 0 :=
-  Finset.sum_eq_zero fun a ha ↦
-    hodd a _ (Nat.Odd.sub_even (Finset.mem_filter.1 ha).2 hn (h.even_index hσ hσG hi a))
-
-omit [SecondCountableTopology M] [CompactSpace M] [∀ a, FiniteDimensional ℝ (F a)]
-  [∀ a, (J a).Boundaryless] [∀ a, IsManifold (J a) ∞ (S a)] in
-/-- Of any two consecutive Morse–Bott counts of a moment map component whose pieces have vanishing
-odd Betti numbers, one vanishes. -/
-private theorem sum_bettiNumber_eq_zero_or_eq_zero [SigmaCompactSpace M] (K : Type u) [Ring K]
-    (hodd : ∀ a j, Odd j → bettiNumber K (S a) j = 0) (n : ℕ) :
-    ∑ a with hi.index a ≤ n, bettiNumber K (S a) (n - hi.index a) = 0 ∨
-      ∑ a with hi.index a ≤ n + 1, bettiNumber K (S a) (n + 1 - hi.index a) = 0 := by
-  rcases n.even_or_odd with hn | hn
-  · exact .inr (h.sum_bettiNumber_eq_zero_of_odd hσ hσG hi K hodd hn.add_one)
-  · exact .inl (h.sum_bettiNumber_eq_zero_of_odd hσ hσG hi K hodd hn)
+    eulerChar M = ∑ a, eulerChar (S a) :=
+  hi.eulerChar_eq_sum_eulerChar_of_even (h.even_index hσ hσG hi)
 
 /-- **Moment map components are perfect in characteristic two over evenly graded critical
 submanifolds.** For a compact Lie group acting smoothly by symplectomorphisms of a compact
@@ -348,9 +328,8 @@ over the pieces of index at most `n`. -/
 theorem bettiNumber_eq_sum_of_two_eq_zero (K : Type u) [Field K] (h2 : (2 : K) = 0)
     (hodd : ∀ a j, Odd j → bettiNumber K (S a) j = 0) (n : ℕ) :
     bettiNumber K M n = ∑ a with hi.index a ≤ n, bettiNumber K (S a) (n - hi.index a) :=
-  hi.bettiNumber_eq_sum_of_forall_eq_zero_or_eq_zero K h2
-    (fun a s ↦ hi.manifoldMorseIndex_eq_index (by simp) a s)
-    (h.sum_bettiNumber_eq_zero_or_eq_zero hσ hσG hi K hodd) n
+  hi.bettiNumber_eq_sum_of_even K h2 (fun a s ↦ hi.manifoldMorseIndex_eq_index (by simp) a s)
+    (h.even_index hσ hσG hi) hodd n
 
 omit [Fintype ι] in
 /-- **Odd Betti numbers in characteristic two vanish over evenly graded critical submanifolds.**
@@ -359,11 +338,9 @@ map `μ`, let `i a : S a → M` be a Morse–Bott family of a component `μ^ξ` 
 characteristic two. If the odd Betti numbers of every piece over `K` vanish, so do those of `M`. -/
 theorem bettiNumber_eq_zero_of_odd_of_two_eq_zero (K : Type u) [Field K] (h2 : (2 : K) = 0)
     (hodd : ∀ a j, Odd j → bettiNumber K (S a) j = 0) {n : ℕ} (hn : Odd n) :
-    bettiNumber K M n = 0 := by
-  have : Finite ι := hi.finite
-  have := Fintype.ofFinite ι
-  rw [h.bettiNumber_eq_sum_of_two_eq_zero hσ hσG hi K h2 hodd n,
-    h.sum_bettiNumber_eq_zero_of_odd hσ hσG hi K hodd hn]
+    bettiNumber K M n = 0 :=
+  hi.bettiNumber_eq_zero_of_odd_of_even K h2
+    (fun a s ↦ hi.manifoldMorseIndex_eq_index (by simp) a s) (h.even_index hσ hσG hi) hodd hn
 
 /-- **Moment map components are perfect over simply connected evenly graded critical
 submanifolds.** For a compact Lie group acting smoothly by symplectomorphisms of a compact
@@ -374,10 +351,8 @@ sum running over the pieces of index at most `n`. -/
 theorem bettiNumber_eq_sum_of_simplyConnectedSpace [∀ a, SimplyConnectedSpace (S a)] (K : Type u)
     [Field K] (hodd : ∀ a j, Odd j → bettiNumber K (S a) j = 0) (n : ℕ) :
     bettiNumber K M n = ∑ a with hi.index a ≤ n, bettiNumber K (S a) (n - hi.index a) :=
-  congrFun (eq_of_forall_sum_range_neg_one_pow_mul_le
-    (hi.sum_range_neg_one_pow_mul_bettiNumber_le_sum_of_simplyConnectedSpace K
-      fun a s ↦ hi.manifoldMorseIndex_eq_index (by simp) a s)
-    (h.sum_bettiNumber_eq_zero_or_eq_zero hσ hσG hi K hodd)) n
+  hi.bettiNumber_eq_sum_of_simplyConnectedSpace_of_even K
+    (fun a s ↦ hi.manifoldMorseIndex_eq_index (by simp) a s) (h.even_index hσ hσG hi) hodd n
 
 omit [Fintype ι] in
 /-- **Odd Betti numbers vanish over simply connected evenly graded critical submanifolds.** For a
@@ -387,11 +362,9 @@ connected, and let `K` be any field. If the odd Betti numbers of every piece ove
 those of `M`. -/
 theorem bettiNumber_eq_zero_of_odd_of_simplyConnectedSpace [∀ a, SimplyConnectedSpace (S a)]
     (K : Type u) [Field K] (hodd : ∀ a j, Odd j → bettiNumber K (S a) j = 0) {n : ℕ}
-    (hn : Odd n) : bettiNumber K M n = 0 := by
-  have : Finite ι := hi.finite
-  have := Fintype.ofFinite ι
-  rw [h.bettiNumber_eq_sum_of_simplyConnectedSpace hσ hσG hi K hodd n,
-    h.sum_bettiNumber_eq_zero_of_odd hσ hσG hi K hodd hn]
+    (hn : Odd n) : bettiNumber K M n = 0 :=
+  hi.bettiNumber_eq_zero_of_odd_of_simplyConnectedSpace_of_even K
+    (fun a s ↦ hi.manifoldMorseIndex_eq_index (by simp) a s) (h.even_index hσ hσG hi) hodd hn
 
 end MorseBott
 
