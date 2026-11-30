@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
 /-!
 # Iterated derivatives of a composition with a homothety
@@ -48,21 +50,19 @@ theorem iteratedFDeriv_comp_homothety {f : E → F} {k : ℕ} (hf : ContDiff �
 
 /-- **Rescaling a derivative bound.** If `f(x) = u ^ ℓ g(u⁻¹ x)` with `u > 0`, and the `k`-th
 derivative of `g` at `u⁻¹ x` is bounded by `C (1 + ‖u⁻¹ x‖) ^ (ℓ - k)`, then the `k`-th derivative
-of `f` at `x` is bounded by `C (‖x‖ + u) ^ (ℓ - k)`. -/
+of `f` at `x` is bounded by `C (‖x‖ + u) ^ (ℓ - k)`. No smoothness of `g` is needed. -/
 theorem norm_iteratedFDeriv_le_of_eq_rpow_smul_comp_smul {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : E → F} {k : ℕ} {C u ℓ : ℝ}
-    (hu : 0 < u) (hg : ContDiff ℝ k g) (hfg : ∀ x, f x = u ^ ℓ • g (u⁻¹ • x)) {x : E}
+    (hu : 0 < u) (hfg : ∀ x, f x = u ^ ℓ • g (u⁻¹ • x)) {x : E}
     (hC : ‖iteratedFDeriv ℝ k g (u⁻¹ • x)‖ ≤ C * (1 + ‖u⁻¹ • x‖) ^ (ℓ - k)) :
     ‖iteratedFDeriv ℝ k f x‖ ≤ C * (‖x‖ + u) ^ (ℓ - k) := by
-  have hsmooth : ContDiffAt ℝ k (fun y ↦ g (u⁻¹ • y)) x :=
-    (hg.comp (contDiff_const_smul _)).contDiffAt
   have hpow : u ^ ℓ * u⁻¹ ^ k = u ^ (ℓ - k) := by
     rw [Real.rpow_sub_natCast hu.ne', inv_pow, div_eq_mul_inv]
   have hnorm : u * (1 + ‖u⁻¹ • x‖) = ‖x‖ + u := by
     rw [norm_smul_of_nonneg (by positivity)]
     field_simp
     ring
-  rw [funext hfg, iteratedFDeriv_const_smul_apply' hsmooth, iteratedFDeriv_comp_const_smul _ hg,
+  rw [funext hfg, iteratedFDeriv_fun_const_smul_apply, iteratedFDeriv_comp_const_smul_apply,
     smul_smul, hpow, norm_smul, Real.norm_of_nonneg (by positivity), ← hnorm,
     Real.mul_rpow hu.le (by positivity), mul_left_comm]
   gcongr

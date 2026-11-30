@@ -253,7 +253,7 @@ theorem exists_norm_iteratedFDeriv_oseenKernel_le (k : ℕ) :
     rw [oseenKernel_eq_smul_oseenKernel_one ht, rpow_neg (sqrt_nonneg t), inv_pow]
     norm_cast
   rw [neg_add']
-  exact norm_iteratedFDeriv_le_of_eq_rpow_smul_comp_smul (sqrt_pos.2 ht) hO hscale (hC _)
+  exact norm_iteratedFDeriv_le_of_eq_rpow_smul_comp_smul (sqrt_pos.2 ht) hscale (hC _)
 
 /-- **Pointwise bound on the Oseen kernel.** There is a constant `C`, independent of `t` and `x`,
 such that `‖O_t(x)‖ ≤ C (‖x‖ + √t)^(-(d + 1))` for all `t > 0` and `x`. -/
