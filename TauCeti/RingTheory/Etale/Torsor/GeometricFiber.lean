@@ -19,9 +19,9 @@ A finite étale algebra over a field is a torsor under a finite group precisely 
 over a separably closed extension is nonempty and the right action on the fibre is simply
 transitive. The action on points is precomposition with the action on the algebra.
 
-* `AlgHom.comp_toAlgHom_bijective_of_isFiniteEtaleTorsor` identifies the fibre of a torsor with
-  the group using any point with values in a domain. It uses the Galois isomorphism
-  and `AlgHom.exists_eq_comp_piEvalAlgHom`.
+* `IsFiniteEtaleTorsor.comp_toAlgHom_bijective` identifies the fibre of a torsor with
+  the group using any point with values in a domain. It uses the Galois isomorphism,
+  `AlgHom.sigmaEquivPi`, and `AlgHom.exists_eq_comp_piEvalAlgHom`.
 * `TauCeti.Algebra.isFiniteEtaleTorsor_iff_exists_bijective_comp_toAlgHom` recognizes a torsor
   from this orbit map. It uses `TauCeti.IsFiniteEtaleSplit.nonempty_algHom` to obtain a point,
   `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi` to split the algebra, and
@@ -35,7 +35,9 @@ public section
 
 open scoped TensorProduct
 
-section
+namespace TauCeti.Algebra
+
+namespace IsFiniteEtaleTorsor
 
 variable {G R A D : Type*}
 variable [Group G] [_root_.Finite G] [CommRing R] [CommRing A] [Algebra R A]
@@ -44,13 +46,12 @@ variable [Group G] [_root_.Finite G] [CommRing R] [CommRing A] [Algebra R A]
 
 /-- Given a point `x : A →ₐ[R] D` of a finite étale torsor with values in a domain, every
 `D`-valued point is obtained by precomposing `x` with a unique group element. -/
-theorem AlgHom.comp_toAlgHom_bijective_of_isFiniteEtaleTorsor (x : A →ₐ[R] D)
-    (h : TauCeti.Algebra.IsFiniteEtaleTorsor G R A) :
+theorem comp_toAlgHom_bijective (x : A →ₐ[R] D)
+    [IsFiniteEtaleTorsor G R A] :
     Function.Bijective (fun g : G ↦ x.comp (MulSemiringAction.toAlgHom R A g)) := by
-  let e := (TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap (h := h) G R A).restrictScalars R
+  let e := (galoisMap G R A).restrictScalars R
   have he (a b : A) (g : G) : e (a ⊗ₜ[R] b) g = a * g • b := by
-    simpa only [e, AlgEquiv.restrictScalars_apply] using
-      TauCeti.Algebra.IsFiniteEtaleTorsor.galoisMap_tmul (h := h) a b g
+    simpa only [e, AlgEquiv.restrictScalars_apply] using galoisMap_tmul a b g
   constructor
   · intro g k hgk
     have hproj : x.comp (Pi.evalAlgHom R (fun _ : G ↦ A) g) =
@@ -60,11 +61,10 @@ theorem AlgHom.comp_toAlgHom_bijective_of_isFiniteEtaleTorsor (x : A →ₐ[R] D
       intro a b
       have hb : x (g • b) = x (k • b) := AlgHom.congr_fun hgk b
       simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, Pi.evalAlgHom_apply, he, map_mul, hb]
-    by_contra hne
-    classical
-    have hsingle := AlgHom.congr_fun hproj (Pi.single g (1 : A))
-    exact one_ne_zero (by simpa only [AlgHom.comp_apply, Pi.evalAlgHom_apply, Pi.single_eq_same,
-      (Pi.single_eq_of_ne (Ne.symm hne)), map_one, map_zero] using hsingle)
+    exact congrArg Sigma.fst
+      ((AlgHom.sigmaEquivPi (fun _ : G ↦ A) D).injective
+        (a₁ := ⟨g, x⟩) (a₂ := ⟨k, x⟩)
+        (by simpa only [AlgHom.sigmaEquivPi_apply] using hproj))
   · intro y
     let f := Algebra.TensorProduct.lift x y (fun _ _ ↦ Commute.all _ _)
     obtain ⟨g, q, hq⟩ := (f.comp e.symm.toAlgHom).exists_eq_comp_piEvalAlgHom
@@ -79,9 +79,7 @@ theorem AlgHom.comp_toAlgHom_bijective_of_isFiniteEtaleTorsor (x : A →ₐ[R] D
     simpa only [AlgHom.comp_apply, MulSemiringAction.toAlgHom_apply, map_one, one_mul, ← hfirst]
       using (hpair 1 b).symm
 
-end
-
-namespace TauCeti.Algebra
+end IsFiniteEtaleTorsor
 
 variable {G K A : Type*}
 variable [Group G] [_root_.Finite G] [Field K] [CommRing A] [Algebra K A]
@@ -102,7 +100,7 @@ theorem isFiniteEtaleTorsor_iff_exists_bijective_comp_toAlgHom (Ω : Type*) [Fie
     have := h.faithfullyFlat
     have := h.finite
     obtain ⟨x⟩ := IsFiniteEtaleSplit.nonempty_algHom (R := K) Ω A
-    exact ⟨x, x.comp_toAlgHom_bijective_of_isFiniteEtaleTorsor h⟩
+    exact ⟨x, IsFiniteEtaleTorsor.comp_toAlgHom_bijective x⟩
   · rintro ⟨x, hx⟩
     let p := Equiv.ofBijective (fun g : G ↦ x.comp (MulSemiringAction.toAlgHom K A g)) hx
     let e := (IsFiniteSplit.tensorProductEquivPi K Ω A).trans
