@@ -56,7 +56,7 @@ The construction follows the Mittag–Leffler / Runge exhaustion scheme:
    unchanged on `Ω`.
 4. Put `u 0 = v 0` (i.e. `a 0 = 0`) and `u j = v j - a j` for `j ≥ 1`, and set
    `U x w = ∑' j, u j x w`. On any local box `ball x₀ ρ ×ˢ ball z₀ r` with `ball x₀ ρ ⊆ D (m + 1)`
-   and `closedBall z₀ (2 * r) ⊆ interior (C (m + 1))`, the parameter-only bounds on
+   and `ball z₀ (2 * r) ⊆ interior (C (m + 1))`, the parameter-only bounds on
    `j ≥ max (m + 1) k` yield joint smoothness on `s ×ˢ Ω` via
    `TauCeti.contDiffOn_tsum_of_eventually_norm_iteratedFDeriv_partial_le` (through the
    mixed-derivative Cauchy estimate `(1 + 2^k / r)^k * 2⁻ʲ`). Splitting at `m + 1` shows both
@@ -206,7 +206,7 @@ variable {P : Type uP} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
 /-- Local smoothness of the shell series `U x w = ∑' j, u j x w` on a box
 `ball x₀ ρ ×ˢ ball z₀ r` when `ball x₀ ρ ⊆ D (m + 1)` and
-`closedBall z₀ (2 * r) ⊆ interior (C (m + 1))`. -/
+`ball z₀ (2 * r) ⊆ interior (C (m + 1))`. -/
 private theorem contDiffOn_shell_series_box {s : Set (P × Q)} {Ω : Set ℂ}
     {D : ℕ → Set (P × Q)} {C : ℕ → Set ℂ} {u : ℕ → P × Q → ℂ → F}
     (hD_mono : Monotone D) (hC_mono : Monotone C)
@@ -216,16 +216,17 @@ private theorem contDiffOn_shell_series_box {s : Set (P × Q)} {Ω : Set ℂ}
     (hu_bd : ∀ j, 1 ≤ j → ∀ k ≤ j, ∀ x ∈ D j, ∀ w ∈ C j,
       ‖iteratedFDeriv ℝ k (fun x' ↦ u j x' w) x‖ ≤ (1 / 2 : ℝ) ^ j)
     {m : ℕ} {x₀ : P × Q} {z₀ : ℂ} {ρ r : ℝ} (hr : 0 < r)
-    (hball_x : ball x₀ ρ ⊆ D (m + 1)) (hball_z : closedBall z₀ (2 * r) ⊆ interior (C (m + 1))) :
+    (hball_x : ball x₀ ρ ⊆ D (m + 1)) (hball_z : ball z₀ (2 * r) ⊆ interior (C (m + 1))) :
     ContDiffOn ℝ ∞ (fun p : (P × Q) × ℂ ↦ ∑' j, u j p.1 p.2) (ball x₀ ρ ×ˢ ball z₀ r) := by
-  have hCD : ball x₀ ρ ×ˢ interior (C (m + 1)) ⊆ s ×ˢ Ω :=
-    prod_mono (hball_x.trans (hD_sub (m + 1))) (interior_subset.trans (hC_sub (m + 1)))
+  have hCD : ball x₀ ρ ×ˢ ball z₀ (2 * r) ⊆ s ×ˢ Ω :=
+    prod_mono (hball_x.trans (hD_sub (m + 1)))
+      (hball_z.trans (interior_subset.trans (hC_sub (m + 1))))
   refine contDiffOn_tsum_of_eventually_norm_iteratedFDeriv_partial_le
-    isOpen_ball isOpen_interior hr hball_z (fun j ↦ (hu_cd j).mono hCD) ?_
+    isOpen_ball hr (fun j ↦ (hu_cd j).mono hCD) ?_
     (fun _ _ ↦ summable_geometric_two) fun k _ ↦ ?_
   · rw [Nat.cofinite_eq_atTop, eventually_atTop]
-    exact ⟨m + 1, fun j hj x hx ↦ (hu_hol j (by omega) x (hD_sub (m + 1) (hball_x hx))).mono
-      (interior_mono (hC_mono hj))⟩
+    exact ⟨m + 1, fun j hj x hx ↦ ((hu_hol j (by omega) x (hD_sub (m + 1) (hball_x hx))).mono
+      (interior_mono (hC_mono hj))).mono hball_z⟩
   · rw [Nat.cofinite_eq_atTop, eventually_atTop]
     exact ⟨max (m + 1) k, fun j hj x hx w hw ↦
       hu_bd j (by omega) k ((le_max_right _ _).trans hj) x
@@ -342,7 +343,7 @@ theorem exists_contDiffOn_conjWirtingerDeriv_apply_one_eq_with_holomorphic_param
     have hr : 0 < r := by positivity
     exact (contDiffOn_shell_series_box hD_mono hC_mono hD_sub hC_sub hu_cd hu_hol hu_bd hr
       (hball_x.trans interior_subset)
-      ((closedBall_subset_ball (by dsimp [r]; linarith)).trans hball_z)).contDiffAt
+      ((ball_subset_ball (by dsimp [r]; linarith)).trans hball_z)).contDiffAt
       ((isOpen_ball.prod isOpen_ball).mem_nhds ⟨mem_ball_self hρ, mem_ball_self hr⟩)
       |>.contDiffWithinAt
   · intro x₀ hx₀ z₀ hz₀
