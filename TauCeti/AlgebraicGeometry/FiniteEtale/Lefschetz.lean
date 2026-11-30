@@ -40,9 +40,7 @@ the proof of the local Lefschetz extension theorem (Stacks, Lemma 58.20.7 (0BLM)
 extension of a cover `V` whose restriction to the hypersurface section extends, to the full
 faithfulness of restriction to the punctured spectrum of `A ⧸ (f)` (Stacks, Lemma 58.19.7 (0BLJ),
 for depth at least three). The same argument shows that purity (`TauCeti.IsLocalRing.PurityHolds`)
-passes from `A ⧸ I` to `A` under the full faithfulness hypothesis; for a henselian pair `(A, (f))`
-this is the shape of the inductive step in the proof of purity for regular local rings (Stacks,
-Lemma 58.21.3 (0BMA)).
+passes from `A ⧸ I` to `A` under the full faithfulness hypothesis.
 
 The general statements, for any such `A → A'`, are
 `TauCeti.IsLocalRing.extends_iff_extends_pullback` and
@@ -56,7 +54,8 @@ For a Noetherian local ring `A` complete along a nonzerodivisor `f`, the theorem
 by henselianity, then lifts the comparison morphism using algebraic Hartogs and
 `RingTheory.Sequence.IsWeaklyRegular.existsUnique_lift_of_isAdicComplete_span_singleton`.
 Restriction to the punctured hypersurface reflects isomorphisms, so the comparison is an
-isomorphism.
+isomorphism. This completed hypersurface extension theorem is used in the induction proving
+purity for regular local rings (Stacks, Lemma 58.21.3 (0BMA)).
 
 ## Main results
 
@@ -228,7 +227,6 @@ private lemma exists_lift_restrictPuncturedQuotient_spec {f : A}
   let H := (isPullback_puncturedSpectrum_toSpecΓ A hdepth V.obj.hom).flip
   let eC : (Over.pullback j).obj Z ≅ V.obj := Over.isoMk H.isoPullback.symm H.isoPullback_inv_snd
   have : Etale (pullback.snd (Spec.algebraMap A C) j) := by
-    have : IsIso eC.hom.left := inferInstanceAs (IsIso ((Over.forget _).map eC.hom))
     have : Etale eC.hom.left := inferInstance
     have h : eC.hom.left ≫ V.obj.hom = pullback.snd (Spec.algebraMap A C) j := by
       exact (Over.w eC.hom).trans (Over.pullback_obj_hom j Z)
@@ -328,13 +326,13 @@ theorem extends_of_extends_quotient_of_isAdicComplete {f : A} (hreg : IsSMulRegu
     ∃ Y : FiniteEtaleScheme (Spec (.of A)), Nonempty ((restrictPunctured A).obj Y ≅ V) := by
   let I : Ideal A := Ideal.span {f}
   let A₀ := A ⧸ I
-  let q := Spec.algebraMap A A₀
+  let q := Spec.map (CommRingCat.ofHom (algebraMap A A₀))
   have hq : ((maximalIdeal A).map (algebraMap A A₀)).radical = maximalIdeal A₀ :=
     radical_map_maximalIdeal_quotient I
   obtain ⟨Y₀, ⟨e₀⟩⟩ := hV
   have : HenselianRing A I := IsAdicComplete.henselianRing A I
   have : (FiniteEtaleScheme.pullback q).EssSurj := by
-    dsimp only [q, Spec.algebraMap]
+    dsimp only [q]
     rw [Ideal.Quotient.algebraMap_eq]
     infer_instance
   obtain ⟨Y, ⟨eB⟩⟩ := Functor.EssSurj.mem_essImage (FiniteEtaleScheme.pullback q) Y₀

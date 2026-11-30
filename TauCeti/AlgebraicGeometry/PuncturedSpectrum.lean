@@ -113,8 +113,9 @@ theorem basicOpen_le_preimage_puncturedSpectrum {B : Type u} [CommRing B] [Algeb
 /-- A basic open defined by an element of the maximal ideal lies in the punctured spectrum. -/
 theorem basicOpen_le_puncturedSpectrum {t : R} (ht : t ∈ IsLocalRing.maximalIdeal R) :
     PrimeSpectrum.basicOpen t ≤ puncturedSpectrum R := by
-  simpa [Spec.algebraMap, Algebra.algebraMap_self] using
-    basicOpen_le_preimage_puncturedSpectrum R (B := R) ht
+  intro x hx
+  refine (mem_puncturedSpectrum_iff R x).mpr fun he ↦ ?_
+  exact (PrimeSpectrum.mem_basicOpen t x).mp hx (he.symm ▸ ht)
 
 /-- The deleted closed point lies outside the punctured spectrum. -/
 theorem closedPoint_notMem_puncturedSpectrum :

@@ -107,8 +107,11 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}}
 
-/-- Purity when the map on the chosen stalks is finite. Finiteness of the scheme morphism alone
-does not imply this stalkwise finiteness. -/
+/-- A locally finitely presented morphism is étale near a point `x` if its source stalk is a
+normal domain, its target stalk is regular of positive dimension at most the source-stalk
+dimension, the map on these stalks is finite, and the stalk maps at all codimension-one
+generizations of `x` in the source are formally unramified. Finiteness of the scheme morphism
+alone does not imply the required stalkwise finiteness. -/
 theorem exists_etale_of_finite_stalkMap (f : X ⟶ Y)
     [LocallyOfFinitePresentation f] (x : X) [IsDomain (X.presheaf.stalk x)]
     [IsIntegrallyClosed (X.presheaf.stalk x)] [IsRegularLocalRing (Y.presheaf.stalk (f x))]
