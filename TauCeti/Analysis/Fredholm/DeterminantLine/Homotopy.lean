@@ -51,6 +51,9 @@ Small rectangles are combined by the concatenation and reversal laws of transpor
 * `TauCeti.detLineOrientationTransport_eq_of_homotopy`,
   `TauCeti.detLineOrientationTransport_eq_of_homotopy_of_eq`: transport is invariant under
   homotopies relative to the endpoints.
+* `TauCeti.detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn`: transport along paths
+  which agree on the interval of transport commutes with the identifications of the determinant
+  lines of equal operators.
 
 ## References
 
@@ -452,6 +455,35 @@ theorem detLineOrientationTransport_eq_of_homotopy_of_eq {T₁ T₂ : ℝ → E 
   obtain rfl : T₁ = fun t ↦ H (s₀, t) := funext fun t ↦ (h₁ t).symm
   obtain rfl : T₂ = fun t ↦ H (s₁, t) := funext fun t ↦ (h₂ t).symm
   exact detLineOrientationTransport_eq_of_homotopy hH hF ha hb o
+
+/-- **Transport along paths agreeing on the interval of transport.** Transport from `a` to `b`
+along two paths of operators which agree on `[[a, b]]` agrees, once the determinant lines of the
+equal operators at the endpoints are identified by `LinearMap.detLineCongrOfEq`. -/
+theorem detLineOrientationTransport_map_detLineCongrOfEq_of_eqOn {T₁ T₂ : ℝ → E →L[ℝ] F}
+    (h : EqOn T₁ T₂ (uIcc a b)) (hT₁ : ContinuousOn T₁ (uIcc a b))
+    (hF₁ : ∀ t ∈ uIcc a b, IsFredholm (T₁ t)) (hT₂ : ContinuousOn T₂ (uIcc a b))
+    (hF₂ : ∀ t ∈ uIcc a b, IsFredholm (T₂ t)) (o : Module.Ray ℝ (T₁ a : E →ₗ[ℝ] F).detLine) :
+    detLineOrientationTransport a b hT₂ hF₂
+        (Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg _ (h left_mem_uIcc))) o) =
+      Module.Ray.map (LinearMap.detLineCongrOfEq (congrArg _ (h right_mem_uIcc)))
+        (detLineOrientationTransport a b hT₁ hF₁ o) := by
+  classical
+  -- The homotopy which is `T₁` on the edge `s = 0` and `T₂` elsewhere: on the rectangle over
+  -- `[[a, b]]` it is the path `T₁`, constant in `s`.
+  let H : ℝ × ℝ → E →L[ℝ] F := fun p ↦ if p.1 = 0 then T₁ p.2 else T₂ p.2
+  have hH : EqOn H (fun p ↦ T₁ p.2) (uIcc 0 1 ×ˢ uIcc a b) := fun p hp ↦ by
+    by_cases hp₀ : p.1 = 0
+    · simp [H, hp₀]
+    · simp [H, hp₀, h hp.2]
+  exact detLineOrientationTransport_eq_of_homotopy_of_eq (s₀ := 0) (s₁ := 1)
+    ((hT₁.comp continuousOn_snd fun p (hp : p ∈ uIcc (0 : ℝ) 1 ×ˢ uIcc a b) ↦ hp.2).congr hH)
+    (fun p hp ↦ by rw [hH hp]; exact hF₁ p.2 hp.2) (fun _ ↦ by simp [H])
+    (fun _ ↦ by simp [H])
+    (fun s hs ↦ (hH (x := (s, a)) ⟨hs, left_mem_uIcc⟩).trans
+      (hH (x := (0, a)) ⟨left_mem_uIcc, left_mem_uIcc⟩).symm)
+    (fun s hs ↦ (hH (x := (s, b)) ⟨hs, right_mem_uIcc⟩).trans
+      (hH (x := (0, b)) ⟨left_mem_uIcc, right_mem_uIcc⟩).symm)
+    hT₁ hF₁ hT₂ hF₂ _ _ o
 
 end Square
 
