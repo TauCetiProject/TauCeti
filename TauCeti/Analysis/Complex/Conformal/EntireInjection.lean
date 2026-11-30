@@ -145,7 +145,7 @@ theorem exists_eq_mul_add_of_injective (hf : Differentiable ℂ f) (hinj : Injec
   have hd : _root_.deriv φ 0 ≠ 0 :=
     TauCeti.deriv_ne_zero_of_injOn hdiff isOpen_ball hinjφ (mem_ball_self one_pos)
   -- Near `0`, `‖φ w‖` is at least half of `‖φ'(0)‖ ‖w‖`.
-  have hslope := TauCeti.eventually_norm_deriv_div_two_mul_norm_sub_le φ 0
+  have hslope := TauCeti.eventually_mul_norm_sub_le_norm_sub (half_lt_self (norm_pos_iff.2 hd))
   simp only [sub_zero, hφ0] at hslope
   -- Hence `‖f z - f 0‖ ≤ 2 ‖z‖ / ‖φ'(0)‖` at infinity, so `f` has linear growth.
   have hO : f =O[cobounded ℂ] (· ^ 1) := by

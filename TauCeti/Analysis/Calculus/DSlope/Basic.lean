@@ -24,8 +24,8 @@ congruence, and coordinate factorization also use the derivative at the base poi
   (`Complex.affine_of_mapsTo_ball_of_norm_dslope_eq_div`) takes, and the two Tau Ceti consumers of
   that equality case — the Schwarz--Pick rigidity theorem and the classification of the disc
   rotations — reach it by exactly this route, at base point `0`.
-* `TauCeti.eventually_norm_deriv_div_two_mul_norm_sub_le`: near `a`, the increment
-  `‖f w - f a‖` is at least `‖deriv f a‖ / 2 * ‖w - a‖`.
+* `TauCeti.eventually_mul_norm_sub_le_norm_sub`: for every `c < ‖deriv f a‖`, near `a` the
+  increment `‖f w - f a‖` is at least `c * ‖w - a‖`.
 * `TauCeti.sum_add_pow_sub_smul_iterate_dslope`: Taylor's formula with divided-difference
   remainder, `f b = Σ_{j<n} (b - a)^j • c_j + (b - a)^n • q_n b`, where `c_j` is the value at `a`
   of the `j`-th iterated divided difference `(swap dslope a)^[j] f` and `q_n` is the `n`-th one.
@@ -70,19 +70,21 @@ lemma norm_dslope_eq_one_of_norm_sub_map_eq {𝕜 E : Type*} [NontriviallyNormed
   rw [dslope_of_ne _ hxy, slope_def_module, norm_smul, norm_inv, hnorm,
     inv_mul_cancel₀ (norm_ne_zero_iff.mpr (sub_ne_zero.mpr hxy))]
 
-/-- **A local lower bound on increments.** Near `a`, `‖f w - f a‖` is at least
-`‖deriv f a‖ / 2 * ‖w - a‖`. If `f` is not differentiable at `a`, then `deriv f a = 0` and the
-bound is trivial. -/
-theorem eventually_norm_deriv_div_two_mul_norm_sub_le {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] (f : 𝕜 → E) (a : 𝕜) :
-    ∀ᶠ w in nhds a, ‖deriv f a‖ / 2 * ‖w - a‖ ≤ ‖f w - f a‖ := by
+/-- **A local lower bound on increments.** For every `c < ‖deriv f a‖`, near `a` the increment
+`‖f w - f a‖` is at least `c * ‖w - a‖`. If `f` is not differentiable at `a`, then
+`deriv f a = 0`, so `c < 0` and the bound is trivial. -/
+theorem eventually_mul_norm_sub_le_norm_sub {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {a : 𝕜} {c : ℝ}
+    (hc : c < ‖deriv f a‖) :
+    ∀ᶠ w in nhds a, c * ‖w - a‖ ≤ ‖f w - f a‖ := by
   rcases eq_or_ne (deriv f a) 0 with hd | hd
-  · exact .of_forall fun w ↦ by simp [hd]
-  have hc : ContinuousAt (dslope f a) a :=
+  · rw [hd, norm_zero] at hc
+    exact .of_forall fun w ↦
+      (mul_nonpos_of_nonpos_of_nonneg hc.le (norm_nonneg _)).trans (norm_nonneg _)
+  have hcont : ContinuousAt (dslope f a) a :=
     continuousAt_dslope_same.2 (differentiableAt_of_deriv_ne_zero hd)
-  have hpos : 0 < ‖deriv f a‖ := norm_pos_iff.2 hd
-  have hlt : ‖deriv f a‖ / 2 < ‖dslope f a a‖ := by rw [dslope_same]; linarith
-  filter_upwards [hc.norm.eventually (lt_mem_nhds hlt)] with w hw
+  rw [← dslope_same] at hc
+  filter_upwards [hcont.norm.eventually (lt_mem_nhds hc)] with w hw
   rw [← sub_smul_dslope f a w, norm_smul, mul_comm]
   exact mul_le_mul_of_nonneg_left hw.le (norm_nonneg _)
 
