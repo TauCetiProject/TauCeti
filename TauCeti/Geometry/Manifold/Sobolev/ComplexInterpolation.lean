@@ -190,8 +190,7 @@ private theorem sumSpaceEmbed_sumLiftChartSobolevReconstruction
   have h₁ : sumLiftChartSobolevReconstruction he ψ χ
       ((besselPotentialPiLpCouple n ι s₀ s₁).sndToSum y₁) = _ :=
     sumLift_sndToSum (W := (chartSobolevCouple he ψ s₀ s₁).SumSpace) _ _ _ _ y₁
-  simp [h₀, h₁, hY', sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum,
-    chartSobolevInclusion_chartSobolevReconstruction]
+  simp [h₀, h₁, hY', sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum]
 
 end Retract
 

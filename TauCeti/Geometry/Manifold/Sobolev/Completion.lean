@@ -448,6 +448,7 @@ theorem chartSobolevPullback_toBesselPotentialSpaceCLM (s : ℝ) (u : 𝓢(Coord
 /-- The pullback from a chart commutes with the inclusions: for `r ≤ s`, pulling back
 `v ∈ H^s(ℝⁿ)` into `H^s(M)` and including the result in `H^r(M)` is pulling back `v`, included
 in `H^r(ℝⁿ)`, into `H^r(M)`. -/
+@[simp]
 theorem chartSobolevInclusion_chartSobolevPullback (h : r ≤ s) (v : H^{s}(CoordinateSpace n)) :
     chartSobolevInclusion he ψ h (chartSobolevPullback he ψ hc χ s v) =
       chartSobolevPullback he ψ hc χ r (BesselPotentialSpace.inclusion h v) := by
@@ -481,12 +482,13 @@ theorem chartSobolevReconstruction_apply (s : ℝ)
 /-- The reconstructions of different orders commute with the inclusions: for `r ≤ s`, including
 the reconstruction of `w ∈ ⨁ᵢ H^s(ℝⁿ)` in `H^r(M)` is reconstructing `w`, included in
 `⨁ᵢ H^r(ℝⁿ)`. -/
+@[simp]
 theorem chartSobolevInclusion_chartSobolevReconstruction (h : r ≤ s)
     (w : PiLp 2 fun _ : ι ↦ H^{s}(CoordinateSpace n)) :
     chartSobolevInclusion he ψ h (chartSobolevReconstruction he ψ χ s w) =
       chartSobolevReconstruction he ψ χ r
         (PiLp.piMap 2 (fun _ ↦ BesselPotentialSpace.inclusion h) w) := by
-  simp [chartSobolevReconstruction_apply, chartSobolevInclusion_chartSobolevPullback]
+  simp [chartSobolevReconstruction_apply]
 
 /-- For a chart partition and cutoffs `χᵢ = 1` on the supports of the `ψᵢ`, the reconstruction of
 the chart readings `(ψᵢ · (u ∘ eᵢ⁻¹))ᵢ` of a smooth function `u` is `u`: the pieces
