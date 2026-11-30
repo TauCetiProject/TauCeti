@@ -46,7 +46,8 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
   that of the stationary cylinder are controlled by those of `u` and `v`
   (`TauCeti.Floer.norm_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_sub_le`); for the
   `t`-derivative no derivative of the cutoff enters
-  (`TauCeti.Floer.norm_fderiv_preglue_apply_sub_le`).
+  (`TauCeti.Floer.norm_fderiv_preglue_apply_sub_le`), so bounds on the `t`-derivatives of `x`, `u`
+  and `v` bound that of `w_R` uniformly in `R` (`TauCeti.Floer.norm_fderiv_preglue_apply_le`).
 * **Locality.** For `s < -1` the Floer operator of `w_R` is that of `u` at `(s + R, t)`, and for
   `s > 1` that of `v` at `(s - R, t)`
   (`TauCeti.SymplecticForm.floerOperator_preglue_of_lt_neg_one`,
@@ -377,6 +378,22 @@ theorem norm_fderiv_preglue_apply_sub_le {x' : V} (hx : HasDerivAt x x' z.2)
     stdComplexLineImag_fst, stdComplexLineImag_snd, one_smul, smul_zero, zero_smul, add_zero]
   rw [add_assoc, add_sub_cancel_left]
   exact norm_add_le_of_le (norm_pregluingCutoff_smul_le _ _) (norm_pregluingCutoff_smul_le _ _)
+
+/-- **A bound on the `t`-derivative of the pre-glued map.** If the derivative `x'(t)` of the loop
+is at most `Bx` and the `t`-derivatives of `u` at `(s + R, t)` and of `v` at `(s - R, t)` are at
+most `B`, then the `t`-derivative of the pre-glued map at `(s, t)` is at most `2 B + 3 Bx`, for
+every gluing parameter `R`. -/
+theorem norm_fderiv_preglue_apply_le {x' : V} {B Bx : ℝ} (hx : HasDerivAt x x' z.2)
+    (hu : DifferentiableAt ℝ u (z + (R, 0))) (hv : DifferentiableAt ℝ v (z - (R, 0)))
+    (hx' : ‖x'‖ ≤ Bx) (huB : ‖fderiv ℝ u (z + (R, 0)) (0, 1)‖ ≤ B)
+    (hvB : ‖fderiv ℝ v (z - (R, 0)) (0, 1)‖ ≤ B) :
+    ‖fderiv ℝ (preglue x u v R) z (0, 1)‖ ≤ 2 * B + 3 * Bx := by
+  have h := norm_fderiv_preglue_apply_sub_le hx hu hv
+  rw [stdComplexLineImag_eq] at h
+  have h₁ := norm_sub_norm_le (fderiv ℝ (preglue x u v R) z (0, 1)) x'
+  have h₂ := norm_sub_le (fderiv ℝ u (z + (R, 0)) (0, 1)) x'
+  have h₃ := norm_sub_le (fderiv ℝ v (z - (R, 0)) (0, 1)) x'
+  linarith
 
 end Floer
 

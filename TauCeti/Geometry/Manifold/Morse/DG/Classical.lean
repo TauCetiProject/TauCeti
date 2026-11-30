@@ -67,16 +67,13 @@ entrywise identity gives the comparison of complexes.
 * **Classical recovery.** The DG Morse complex with coefficients in `L`, read in degree zero, is
   isomorphic to the Morse complex with coefficients in `θ^* L`
   (`IsMorseSmale.dgMorseComplexClassicalIso`), so DG Morse homology with coefficients concentrated
-  in degree zero is Morse homology with local coefficients.
+  in degree zero is Morse homology with local coefficients. When `θ` is homotopic to the identity,
+  as for the map of Barraud, Damian, Humilière and Oancea through the collapse of a tree, `θ^* L`
+  is isomorphic to `L`; that identification is made in
+  `TauCeti.Geometry.Manifold.Morse.DG.LocalSystem`.
 * **Naturality in the local system.** For a morphism `η : L ⟶ L'`, the identification carries the
   map of DG Morse complexes induced by `η` to the map of Morse complexes induced by `θ^* η`
   (`IsMorseSmale.dgMorseComplexClassicalIso_hom_naturality`).
-* **Homotopies of the evaluation map.** If `θ` is homotopic to `g : M → Y`, transport along the
-  homotopy identifies `θ^* L` with `g^* L`, so the DG Morse complex is isomorphic to the Morse
-  complex with coefficients in `g^* L` (`IsMorseSmale.dgMorseComplexClassicalIsoOfHomotopy`). When
-  `Y = M` and `θ` is homotopic to the identity, as for the map of Barraud, Damian, Humilière and
-  Oancea through the collapse of a tree, this is the Morse complex with coefficients in `L` itself
-  (`IsMorseSmale.dgMorseComplexClassicalIsoOfHomotopyId`).
 
 ## Main results
 
@@ -100,10 +97,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   local system is isomorphic to the Morse complex with coefficients in `θ^* L`.
 * `IsMorseSmale.dgMorseComplexClassicalIso_hom_naturality`: this isomorphism is natural in the
   local system.
-* `IsMorseSmale.dgMorseComplexClassicalIsoOfHomotopy`,
-  `IsMorseSmale.dgMorseComplexClassicalIsoOfHomotopyId`: the DG Morse complex is isomorphic to the
-  Morse complex with coefficients in `g^* L` for every `g` homotopic to `θ`, and with coefficients
-  in `L` when `θ : M → M` is homotopic to the identity.
 
 In the namespace `TauCeti`:
 
@@ -638,50 +631,9 @@ theorem dgMorseComplexClassicalIso_hom_naturality {L' : LocalCoefficientSystem.{
           (FundamentalGroupoid.mk (x : M)))
         (congrFun (twistedMorseComplexXEquiv_dgMorseComplexClassicalIso_hom_f h hf hdense hθ hc S
           𝔬 hS L n g) x).symm).trans
-        (twistedMorseComplexXEquiv_twistedMorseComplexMap_f_apply hf _ h
+        (h.twistedMorseComplexXEquiv_twistedMorseComplexMap_f hf _
           (h.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero hf hdense hθ hc S 𝔬 hS
             L') _ n _ x).symm
-
-/-- **`∂² = 0` for the Morse boundary with coefficients in a pullback along a map homotopic to
-`θ`.** Under the hypotheses of
-`IsMorseSmale.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero`, for every map
-`g : M → Y` homotopic to `θ` the Morse boundary with coefficients in `g^* L` squares to zero, since
-`g^* L` is isomorphic to `θ^* L`. -/
-theorem twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero_of_homotopy
-    {g : C(M, Y)} (H : θ.Homotopy g) :
-    hX.twistedMorseBoundary 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) g).obj L) hf ∘ₗ
-        hX.twistedMorseBoundary 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) g).obj L)
-          hf = 0 :=
-  h.twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_iso hf
-    (h.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero hf hdense hθ hc S 𝔬 hS L)
-    ((LocalCoefficientSystem.pullbackHomotopyIso (X := TopCat.of M) H).app L)
-
-open CategoryTheory in
-/-- **Classical recovery along a homotopy of the evaluation map.** If `θ` is homotopic to a map
-`g : M → Y`, the DG Morse complex with coefficients in `L`, read at `y₀` as a DG local system
-concentrated in degree zero, is isomorphic to the Morse complex with coefficients in `g^* L`:
-`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dgMorseComplexClassicalIso` followed by the
-isomorphism of Morse complexes induced by the transport along the homotopy
-(`TauCeti.LocalCoefficientSystem.pullbackHomotopyIso`). -/
-noncomputable def dgMorseComplexClassicalIsoOfHomotopy {g : C(M, Y)} (H : θ.Homotopy g) :
-    hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L) ≅
-      hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) g).obj L) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero_of_homotopy hf hdense hθ
-          hc S 𝔬 hS L H) :=
-  h.dgMorseComplexClassicalIso hf hdense hθ hc S 𝔬 hS L ≪≫
-    h.twistedMorseComplexIso hf _ _
-      ((LocalCoefficientSystem.pullbackHomotopyIso (X := TopCat.of M) H).app L)
-
-open CategoryTheory in
-/-- The isomorphism of classical recovery along a homotopy is `dgMorseComplexClassicalIso`
-followed by the map of Morse complexes induced by the transport along the homotopy. -/
-@[simp]
-theorem dgMorseComplexClassicalIsoOfHomotopy_hom {g : C(M, Y)} (H : θ.Homotopy g) :
-    (h.dgMorseComplexClassicalIsoOfHomotopy hf hdense hθ hc S 𝔬 hS L H).hom =
-      (h.dgMorseComplexClassicalIso hf hdense hθ hc S 𝔬 hS L).hom ≫
-        h.twistedMorseComplexMap hf _ _
-          ((LocalCoefficientSystem.pullbackHomotopyIso (X := TopCat.of M) H).hom.app L) := by
-  rw [dgMorseComplexClassicalIsoOfHomotopy, Iso.trans_hom, twistedMorseComplexIso_hom, Iso.app_hom]
 
 end Complex
 
@@ -690,74 +642,3 @@ end IsMorseSmale
 end IsAdaptedPseudoGradient
 
 end TauCeti
-
-/-! ### Classical recovery when the evaluation map is homotopic to the identity -/
-
-namespace TauCeti.IsAdaptedPseudoGradient.IsMorseSmale
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [CompactSpace M] [T2Space M]
-  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*}
-  {hX : IsAdaptedPseudoGradient f X} {c : ι → ℝ} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-  {θ : C(M, TopCat.of M)} {y₀ : M} {R : Type u} [CommRing R]
-  [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
-  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-  (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
-    (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
-  (𝔬 : MorseOrientation f X)
-  (hS : ∀ (x y : criticalPoints 𝓘(ℝ, E) f)
-    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
-    (w : hX.morseBrokenTrajectorySpace c x y),
-    NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) w =
-      hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
-        (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w))
-  (L : LocalCoefficientSystem.{u, u, w} R (TopCat.of M))
-
-include hθ hS in
-/-- **`∂² = 0` with coefficients in every local system.** Under the hypotheses of
-`IsMorseSmale.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero`, with `Y = M` and
-the map `θ : M → M` homotopic to the identity, the Morse boundary with coefficients in any local
-system `L` on `M` squares to zero, since `L` is isomorphic to `θ^* L`. -/
-theorem twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_homotopy_id
-    (H : θ.Homotopy (ContinuousMap.id M)) :
-    hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0 :=
-  h.twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_iso hf
-    (h.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero_of_homotopy hf hdense hθ hc
-      S 𝔬 hS L H)
-    ((LocalCoefficientSystem.pullbackIdIso (TopCat.of M)).app L)
-
-open CategoryTheory in
-/-- **Classical recovery when the evaluation map is homotopic to the identity.** Let `θ : M → M`,
-sending every critical point of `f` to `y₀`, be homotopic to the identity, as is the collapse of
-a tree joining the critical points used by Barraud, Damian, Humilière and Oancea. Then for every
-local system `L` on `M`, the DG Morse complex with coefficients in `L`, read at `y₀` as a DG local
-system concentrated in degree zero, is isomorphic to the Morse complex with coefficients in `L`
-itself: `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dgMorseComplexClassicalIsoOfHomotopy`
-followed by the identification of the pullback along the identity with `L`
-(`TauCeti.LocalCoefficientSystem.pullbackIdIso`). So DG Morse homology with coefficients
-concentrated in degree zero is Morse homology with the same local coefficients. -/
-noncomputable def dgMorseComplexClassicalIsoOfHomotopyId (H : θ.Homotopy (ContinuousMap.id M)) :
-    hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L) ≅
-      hX.twistedMorseComplex 𝔬 L hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_homotopy_id hf hdense hθ hc S
-          𝔬 hS L H) :=
-  h.dgMorseComplexClassicalIsoOfHomotopy hf hdense hθ hc S 𝔬 hS L H ≪≫
-    h.twistedMorseComplexIso hf _ _ ((LocalCoefficientSystem.pullbackIdIso (TopCat.of M)).app L)
-
-open CategoryTheory in
-/-- The isomorphism of classical recovery for an evaluation map homotopic to the identity is the
-isomorphism along the homotopy followed by the map of Morse complexes induced by the
-identification of the pullback along the identity with `L`. -/
-@[simp]
-theorem dgMorseComplexClassicalIsoOfHomotopyId_hom (H : θ.Homotopy (ContinuousMap.id M)) :
-    (h.dgMorseComplexClassicalIsoOfHomotopyId hf hdense hθ hc S 𝔬 hS L H).hom =
-      (h.dgMorseComplexClassicalIsoOfHomotopy hf hdense hθ hc S 𝔬 hS L H).hom ≫
-        h.twistedMorseComplexMap hf _ _
-          ((LocalCoefficientSystem.pullbackIdIso (TopCat.of M)).hom.app L) := by
-  rw [dgMorseComplexClassicalIsoOfHomotopyId, Iso.trans_hom, twistedMorseComplexIso_hom,
-    Iso.app_hom]
-
-end TauCeti.IsAdaptedPseudoGradient.IsMorseSmale
