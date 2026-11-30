@@ -227,8 +227,8 @@ theorem transvectionUnit_mem_map_iwahoriOne_iff {i j : m} (hij : i ≠ j)
   · intro hg
     obtain ⟨h1, hlow, -⟩ := (mem_map_iwahoriOne_iff A).mp hg
     rcases lt_or_gt_of_ne hij with hlt | hgt
-    · exact Or.inl ⟨hlt, by simpa [transvectionUnit_apply_self] using h1 i j⟩
-    · exact Or.inr ⟨hgt, by simpa [transvectionUnit_apply_self] using hlow hgt⟩
+    · exact Or.inl ⟨hlt, by simpa [coe_transvectionUnit_apply_same] using h1 i j⟩
+    · exact Or.inr ⟨hgt, by simpa [coe_transvectionUnit_apply_same] using hlow hgt⟩
   · intro h
     have hc_le : A.valuation c ≤ 1 := h.elim (fun ⟨_, hle⟩ ↦ hle) (fun ⟨_, hlt⟩ ↦ hlt.le)
     let a : A := ⟨c, (A.valuation_le_one_iff c).mp hc_le⟩

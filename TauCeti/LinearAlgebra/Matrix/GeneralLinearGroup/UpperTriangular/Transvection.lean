@@ -67,7 +67,7 @@ theorem transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff [CommRing 
     rcases lt_or_gt_of_ne hij with hlt | hgt
     · exact Or.inl hlt
     · exact Or.inr (by
-        simpa [transvectionUnit_apply_self] using
+        simpa [coe_transvectionUnit_apply_same] using
           (mem_upperUnitriangularCongruenceSubgroup_iff.mp h).1 hgt)
   · rw [← map_mem_upperUnitriangularGroup_iff, map_transvectionUnit]
     rintro (hlt | ha)
