@@ -318,21 +318,6 @@ theorem UniformlyEllipticOn.exists_hasWeakLineDerivOn_and_energyFormH1_eq_neg_se
 
 /-! ### Differentiating the equation with differentiable coefficients -/
 
-omit [mu.IsAddHaarMeasure] in
-/-- Coefficients whose entries have bounded derivatives on `Ω`, of any order, give an essentially
-bounded drift- and mass-free energy integrand on `Ω`: the entries are continuous and bounded. -/
-private theorem memLp_energyIntegrand_of_bddDerivOn {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    {k : ℕ} (ha : ∀ i j, BddDerivOn ℝ k (fun x => a x i j) (Omega : Set (EuclideanSpace ℝ ι))) :
-    MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega) := by
-  choose C hC using fun i j => (ha i j).exists_norm_le
-  refine memLp_energyIntegrand_of_abs_apply_le (fun i j => (ha i j).contDiffOn.continuousOn)
-    (M := ∑ i, ∑ j, |C i j|) fun i j x hx => ?_
-  rw [← Real.norm_eq_abs]
-  exact (hC i j x hx).trans ((le_abs_self _).trans ((Finset.single_le_sum
-    (fun _ _ => abs_nonneg _) (Finset.mem_univ j)).trans (Finset.single_le_sum
-      (f := fun i => ∑ j, |C i j|) (fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _)
-      (Finset.mem_univ i))))
-
 /-- **The derivative of a weak solution with coefficients with bounded derivatives.** Let the
 entries of `a` be of class `C^{k+2}` on `Ω` with derivatives of order at most `k + 2` bounded on
 `Ω`, let `F ∈ W^{k+1,2}(Ω)`, and let `u ∈ H^{k+2}(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = F` against
@@ -354,7 +339,6 @@ theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_bddDerivOn
       ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 d (v : W1p mu Omega 2) =
         ∫ x in Omega, Wkp.value k G x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
   refine exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top k
-    (fun i j => (ha i j).contDiffOn.continuousOn) (memLp_energyIntegrand_of_bddDerivOn ha)
     (fun i j => ?_) hw hu e
   -- `aⁱʲ = aⁱʲ · 1`, where `1 ∈ W^{k+2,∞}(Ω)` and `aⁱʲ` has bounded derivatives.
   obtain ⟨one, hone, -⟩ := Wkp.exists_value_ae_eq_const (mu := mu) (Omega := Omega) (k + 2) 1

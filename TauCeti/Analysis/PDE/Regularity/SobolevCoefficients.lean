@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.EnergyForm.Restriction
 public import TauCeti.Analysis.PDE.Regularity.Interior.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
@@ -193,16 +194,63 @@ private theorem integral_smul_value_add_sum_sum {k : ℕ} (φ : 𝓓(Omega, ℝ)
     integrable_finsetSum _ fun _ _ => hloc _]
   simp only [integral_finsetSum _ fun _ _ => hloc _]
 
-/-- **The derivative of a weak solution with coefficients in `W^{k+2,∞}`.** Let the entries of `a`
-be continuous on `Ω` and equal almost everywhere on `Ω` to elements of `W^{k+2,∞}(Ω)`, with an
-essentially bounded energy density, let `F ∈ W^{k+1,2}(Ω)`, and let `u ∈ H^{k+2}(Ω)` solve
-`-∂ᵢ(aⁱʲ ∂ⱼu) = F` against `H¹₀(Ω)`. Then along every direction `e` the derivative
-`∂ₑu ∈ H¹(Ω)` solves `-∂ᵢ(aⁱʲ ∂ⱼ(∂ₑu)) = G` against `H¹₀(Ω)` for some `G ∈ W^{k,2}(Ω)`, namely
-`G = ∂ₑF + ∑ᵢⱼ ∂ᵢ((∂ₑaⁱʲ) ∂ⱼu)`. -/
-theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top
+/-- Coefficients continuous on `Ω` whose entries agree almost everywhere on `Ω` with elements of
+`W^{m,∞}(Ω)` have an essentially bounded drift- and mass-free energy density on `Ω`. -/
+private theorem memLp_energyIntegrand_of_continuousOn_of_wkp_top {m : ℕ}
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    (hcont : ∀ i j, ContinuousOn (fun x => a x i j) Omega)
+    (hA : ∀ i j, ∃ A : Wkp mu Omega ∞ m,
+      (Wkp.value m A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j) :
+    MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega) := by
+  have hmem : ∀ i j, MemLp (fun x => a x i j) ⊤ (mu.restrict Omega) := fun i j =>
+    (Lp.memLp (Wkp.value m (hA i j).choose)).ae_eq (hA i j).choose_spec
+  refine memLp_top_of_bound (f := fun x => energyIntegrand (a x) 0 0)
+    (aestronglyMeasurable_energyIntegrand (b := fun _ => 0) (c := fun _ => 0)
+      (ContinuousOn.aestronglyMeasurable (β := ι → ι → ℝ)
+        (continuousOn_pi.2 fun i => continuousOn_pi.2 (hcont i)) Omega.isOpen.measurableSet)
+      aestronglyMeasurable_const aestronglyMeasurable_const)
+    (∑ i, ∑ j, lpNorm (fun x => a x i j) ⊤ (mu.restrict Omega) + 0 + 0) ?_
+  -- Almost everywhere, each entry is bounded by its `L^∞` norm.
+  filter_upwards [Filter.eventually_all.2 fun i => Filter.eventually_all.2 fun j =>
+    ae_le_lpNorm_exponent_top (hmem i j)] with x hx
+  refine opNorm_energyIntegrand_le_of_bounds
+    (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => lpNorm_nonneg) (fun eta xi => ?_)
+    (by simp) (by simp)
+  simpa [Real.norm_eq_abs] using (matrixBilinearForm (a x)).le_of_opNorm₂_le_of_le
+    ((norm_matrixBilinearForm_le_sum_abs (a x)).trans (Finset.sum_le_sum fun i _ =>
+      Finset.sum_le_sum fun j _ => (Real.norm_eq_abs (a x i j)) ▸ hx i j)) le_rfl le_rfl
+
+/-- The precise representatives of the entries of a coefficient field in `W^{m+1,∞}(Ω)` form a
+coefficient field with locally Lipschitz entries, equal almost everywhere on `Ω` to the given one,
+whose entries again agree almost everywhere on `Ω` with elements of `W^{m+1,∞}(Ω)`. -/
+private theorem exists_locallyLipschitzOn_ae_eq_of_wkp_top {m : ℕ}
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    (hA : ∀ i j, ∃ A : Wkp mu Omega ∞ (m + 1),
+      (Wkp.value (m + 1) A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j) :
+    ∃ a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ,
+      (∀ i j, LocallyLipschitzOn (Omega : Set (EuclideanSpace ℝ ι)) fun x => a' x i j) ∧
+        a' =ᵐ[mu.restrict Omega] a ∧
+        ∀ i j, ∃ A : Wkp mu Omega ∞ (m + 1),
+          (Wkp.value (m + 1) A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega]
+            fun x => a' x i j := by
+  choose A hA using hA
+  set a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ := fun x => Matrix.of fun i j =>
+    MeasureTheory.preciseRepresentative mu (W1p.value (Wkp.firstOrder m (A i j))) x
+  have ha'a : ∀ i j, (fun x => a' x i j) =ᵐ[mu.restrict Omega] fun x => a x i j := fun i j =>
+    (W1p.ae_eq_preciseRepresentative (Wkp.firstOrder m (A i j))).symm.trans
+      (by rw [Wkp.value_firstOrder]; exact hA i j)
+  refine ⟨a', fun i j => W1p.locallyLipschitzOn_preciseRepresentative _, ?_,
+    fun i j => ⟨A i j, (hA i j).trans (ha'a i j).symm⟩⟩
+  filter_upwards [Filter.eventually_all.2 fun i => Filter.eventually_all.2 (ha'a i)] with x hx
+  ext i j
+  exact hx i j
+
+/-- The differentiated equation of
+`TauCeti.PDE.exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top`, when the
+entries of `a` are themselves continuous on `Ω`. -/
+private theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top_of_continuousOn
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (k : ℕ)
     (hcont : ∀ i j, ContinuousOn (fun x => a x i j) Omega)
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega))
     (hA : ∀ i j, ∃ A : Wkp mu Omega ∞ (k + 2),
       (Wkp.value (k + 2) A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
     {F : Wkp mu Omega 2 (k + 1)} {u : W1p mu Omega 2}
@@ -214,6 +262,7 @@ theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top
       HasWeakLineDerivOn mu Omega (W1p.value u) (W1p.value d) e ∧
       ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 d (v : W1p mu Omega 2) =
         ∫ x in Omega, Wkp.value k G x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
+  have hcoeff := memLp_energyIntegrand_of_continuousOn_of_wkp_top hcont hA
   obtain ⟨w, hw⟩ := hw
   set b := EuclideanSpace.basisFun ι ℝ
   choose A hA using hA
@@ -246,6 +295,30 @@ theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top
   simp only [TestFunction.lineDerivOp_apply] at hF ⊢
   rw [hF, neg_neg]
   conv_rhs => rw [integral_smul_value_add_sum_sum]
+
+/-- **The derivative of a weak solution with coefficients in `W^{k+2,∞}`.** Let the entries of `a`
+agree almost everywhere on `Ω` with elements of `W^{k+2,∞}(Ω)`, let `F ∈ W^{k+1,2}(Ω)`, and let
+`u ∈ H^{k+2}(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = F` against `H¹₀(Ω)`. Then along every direction `e` the
+derivative `∂ₑu ∈ H¹(Ω)` solves `-∂ᵢ(aⁱʲ ∂ⱼ(∂ₑu)) = G` against `H¹₀(Ω)` for some
+`G ∈ W^{k,2}(Ω)`, namely `G = ∂ₑF + ∑ᵢⱼ ∂ᵢ((∂ₑaⁱʲ) ∂ⱼu)`. -/
+theorem exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (k : ℕ)
+    (hA : ∀ i j, ∃ A : Wkp mu Omega ∞ (k + 2),
+      (Wkp.value (k + 2) A : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
+    {F : Wkp mu Omega 2 (k + 1)} {u : W1p mu Omega 2}
+    (hw : ∃ w : Wkp mu Omega 2 (k + 2), Wkp.value (k + 2) w = W1p.value u)
+    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+      ∫ x in Omega, Wkp.value (k + 1) F x * W1p.value (v : W1p mu Omega 2) x ∂mu)
+    (e : EuclideanSpace ℝ ι) :
+    ∃ (d : W1p mu Omega 2) (G : Wkp mu Omega 2 k),
+      HasWeakLineDerivOn mu Omega (W1p.value u) (W1p.value d) e ∧
+      ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 d (v : W1p mu Omega 2) =
+        ∫ x in Omega, Wkp.value k G x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
+  -- The energy form only sees `a` almost everywhere: use the continuous precise representatives.
+  obtain ⟨a', hlip, ha'a, hA'⟩ := exists_locallyLipschitzOn_ae_eq_of_wkp_top hA
+  simp only [energyFormH1_congr_ae ha'a.symm .rfl .rfl] at hu ⊢
+  exact exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top_of_continuousOn k
+    (fun i j => (hlip i j).continuousOn) hA' hw hu e
 
 /-! ### Moving lower-order terms to the right-hand side -/
 
@@ -410,7 +483,6 @@ private theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top_o
         (W1p.value (W1p.restrictL hVΩ' u)) (Wkp.value (k + 2) Z) (e l) := fun l => by
       obtain ⟨d, G', hd, hdG⟩ :=
         exists_hasWeakLineDerivOn_and_energyFormH1_eq_setIntegral_of_wkp_top k
-          (fun i j => (hlipW i j).continuousOn) hcoeffW
           (fun i j => exists_wkp_top_restrict hWΩ (hA i j)) ⟨U₂, hU₂⟩ hG (e l)
       obtain ⟨Z, hZ⟩ := ih haW hlipW
         (fun i j => exists_wkp_top_of_succ (exists_wkp_top_restrict hWΩ (hA i j)))
@@ -455,24 +527,12 @@ theorem UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top [Decidabl
     ∃ U : Wkp mu V 2 (k + 2), Wkp.value (k + 2) U =
       W1p.value (W1p.restrictL (SetLike.coe_subset_coe.mp (subset_closure.trans hVΩ)) u) := by
   -- Replace the entries of `a` by their precise representatives, which are locally Lipschitz.
-  choose A hA using hA
-  set a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ := fun x => Matrix.of fun i j =>
-    MeasureTheory.preciseRepresentative mu (W1p.value (Wkp.firstOrder k (A i j))) x
-  have hlip : ∀ i j, LocallyLipschitzOn (Omega : Set (EuclideanSpace ℝ ι)) fun x => a' x i j :=
-    fun i j => W1p.locallyLipschitzOn_preciseRepresentative _
-  have ha'a : ∀ i j, (fun x => a' x i j) =ᵐ[mu.restrict Omega] fun x => a x i j := fun i j =>
-    (W1p.ae_eq_preciseRepresentative (Wkp.firstOrder k (A i j))).symm.trans
-      (by rw [Wkp.value_firstOrder]; exact hA i j)
-  have ha'a' : a' =ᵐ[mu.restrict Omega] a := by
-    filter_upwards [Filter.eventually_all.2 fun i => Filter.eventually_all.2 (ha'a i)] with x hx
-    ext i j
-    exact hx i j
+  obtain ⟨a', hlip, ha'a, hA'⟩ := exists_locallyLipschitzOn_ae_eq_of_wkp_top hA
   have ha' : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a' lam Lam :=
     ha.of_ae_eq_of_continuousOn Omega.isOpen (continuousOn_pi.2 fun i => continuousOn_pi.2
-      fun j => (hlip i j).continuousOn) ha'a'
-  exact ha'.exists_value_eq_value_restrictL_of_wkp_top_of_locallyLipschitzOn k hlip
-    (fun i j => ⟨A i j, (hA i j).trans (ha'a i j).symm⟩) hb hc
-    (fun v => by rw [energyFormH1_congr_ae ha'a' .rfl .rfl]; exact hu v) hV hVΩ
+      fun j => (hlip i j).continuousOn) ha'a
+  exact ha'.exists_value_eq_value_restrictL_of_wkp_top_of_locallyLipschitzOn k hlip hA' hb hc
+    (fun v => by rw [energyFormH1_congr_ae ha'a .rfl .rfl]; exact hu v) hV hVΩ
 
 end PDE
 
