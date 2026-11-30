@@ -66,17 +66,17 @@ private theorem gaussianPair_jacobiMajorant_le (j : Fin 2) (X : ℕ) {c : ℕ �
       _ = _ := by ring
 
 /-- The second moment of the normalized Gaussian theta series twisted by `J(-v | n°)` is
-bounded by `C * max X u⁻² * u^(-2δ)` over `1 ≤ v ≤ X`, with `C` independent of the
+bounded by `C * max X u⁻² * u^(-2δ)` over `1 ≤ v ≤ X`, with `C` independent of the parity,
 coefficients, scale and numerator cutoff. Here `n°` is the odd part of `n`. -/
-theorem exists_sum_norm_gaussianThetaSeries_jacobiSym_sq_le (j : Fin 2) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ C ≥ 0, ∀ (X : ℕ) (c : ℕ → ℂ), (∀ n : ℕ+, ‖c n‖ ≤ 1) → ∀ u ≥ 0,
+theorem exists_sum_norm_gaussianThetaSeries_jacobiSym_sq_le {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C ≥ 0, ∀ (j : Fin 2) (X : ℕ) (c : ℕ → ℂ), (∀ n : ℕ+, ‖c n‖ ≤ 1) → ∀ u ≥ 0,
       (∑ v ∈ Icc 1 X, ‖gaussianThetaSeries j
         (fun n ↦ c n * (jacobiSym (-(v : ℤ)) (ordCompl[2] n) : ℂ)) u‖ ^ 2) ≤
         C * max (X : ℝ) (u⁻¹ ^ 2) * u ^ (-2 * δ) := by
   classical
   obtain ⟨A, hA, hdiag⟩ := exists_summable_and_mul_tsum_gaussianMonomial_isSquare_ordCompl_le hδ
   obtain ⟨B, hB, hoff⟩ := exists_summable_and_mul_tsum_gaussianMonomial_sqrt_mul_log_le hδ
-  refine ⟨A + 2 * B, by positivity, fun X c hc u hu ↦ ?_⟩
+  refine ⟨A + 2 * B, by positivity, fun j X c hc u hu ↦ ?_⟩
   rcases hu.eq_or_lt with rfl | hu
   · simp [gaussianThetaSeries_def, Real.zero_rpow (by linarith : -(2 * δ) ≠ 0)]
   let a (n : ℕ+) : ℂ := c n * gaussianMonomial j (n * u)
@@ -122,19 +122,19 @@ theorem exists_sum_norm_gaussianThetaSeries_jacobiSym_sq_le (j : Fin 2) {δ : �
         _ = _ := by ring
 
 /-- At scales `u ≥ 1 / T`, the Jacobi-twisted theta second moment over the numerators
-`1 ≤ v ≤ T²` is at most `C * T² * u^(-2δ)`. -/
-theorem exists_sum_norm_gaussianThetaSeries_jacobiSym_sq_le_cutoff
-    (j : Fin 2) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ C ≥ 0, ∀ (c : ℕ → ℂ), (∀ n : ℕ+, ‖c n‖ ≤ 1) → ∀ {T : ℝ}, 0 ≤ T → ∀ {u : ℝ}, T⁻¹ ≤ u →
+`1 ≤ v ≤ T²` is at most `C * T² * u^(-2δ)`, with `C` independent of the parity. -/
+theorem exists_sum_norm_gaussianThetaSeries_jacobiSym_sq_le_cutoff {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C ≥ 0, ∀ (j : Fin 2) (c : ℕ → ℂ), (∀ n : ℕ+, ‖c n‖ ≤ 1) →
+      ∀ {T : ℝ}, 0 ≤ T → ∀ {u : ℝ}, T⁻¹ ≤ u →
       (∑ v ∈ Icc 1 ⌊T ^ 2⌋₊, ‖gaussianThetaSeries j
         (fun n ↦ c n * (jacobiSym (-(v : ℤ)) (ordCompl[2] n) : ℂ)) u‖ ^ 2) ≤
         C * T ^ 2 * u ^ (-2 * δ) := by
-  obtain ⟨C, hC, h⟩ := exists_sum_norm_gaussianThetaSeries_jacobiSym_sq_le j hδ
-  refine ⟨C, hC, fun c hc T hT u hu ↦ ?_⟩
+  obtain ⟨C, hC, h⟩ := exists_sum_norm_gaussianThetaSeries_jacobiSym_sq_le hδ
+  refine ⟨C, hC, fun j c hc T hT u hu ↦ ?_⟩
   rcases hT.eq_or_lt with rfl | hT
   · simp
   have hu₀ := (inv_pos.mpr hT).trans_le hu
-  refine (h _ c hc _ hu₀.le).trans ?_
+  refine (h j _ c hc _ hu₀.le).trans ?_
   have hInv : u⁻¹ ≤ T := inv_le_of_inv_le₀ hT hu
   exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
     (max_le (Nat.floor_le (sq_nonneg T)) (pow_le_pow_left₀ (by positivity) hInv 2)) hC)
