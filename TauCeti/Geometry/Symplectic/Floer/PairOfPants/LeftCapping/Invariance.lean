@@ -21,9 +21,12 @@ input-exchange family capped at `0`, `K_c = TauCeti.Floer.cappedExchangePerturba
 output end, recentred at `c`, carries `H_∞`; the capped puncture `0` is an interior point. The
 realization `D_u : W^{1,2}_0(ℂ ∖ {1}, V) → L²(ℂ ∖ {1}, V)` of the linearized Floer operator of such
 data (`TauCeti.SymplecticForm.floerConformalSobolevOperator` for the weight
-`TauCeti.Floer.cappedCylindricalWeight`) has finite-dimensional kernel and closed range for every
-almost complex structure `J` which far out on the two ends is a `C¹` family `J_q(t)` and is
-compatible with `ω` along `u` (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Sobolev`).
+`TauCeti.Floer.cappedCylindricalWeight`) has finite-dimensional kernel and closed range under the
+hypotheses of the semi-Fredholm theorems of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Sobolev`: `0 ≤ c ≤ 1`, the almost
+complex structure `J` is compatible with `ω` along `u` and far out on the two ends is a `C¹` family
+`J_q(t)` compatible along nondegenerate limit orbits `x_q`, and `u` solves the Floer equation on
+the ends and converges to the `x_q`.
 
 This file proves that the Fredholm property and the index of `D_u` depend only on the data near
 the two ends. Let `(J', K'_s, K'_t)` be Floer data on `ℂ ∖ {1}` that agree with `(J, K_c)` off a
@@ -36,6 +39,11 @@ then the two have the same index
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_cappedExchange_data`). So the
 index along the capped family may be computed from any convenient choice of data over a compact
 part of `ℂ ∖ {1}`, including a neighbourhood of the capped puncture `0`.
+
+This is the capped-surface counterpart of the invariance under the data for the pair of pants
+(`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_pairOfPants_data`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Invariance`) and for the PSS plane
+(`TauCeti.Geometry.Symplectic.Floer.Plane.Invariance`), and the proof follows the same route.
 
 The proof has two steps.
 
@@ -58,8 +66,6 @@ The proof has two steps.
 
 ## Main results
 
-* `TauCeti.Floer.exists_forall_notMem_of_isCompact_capped`: a compact subset of `ℂ ∖ {1}` lies
-  below some height of the input end at `1` and of the output end recentred at `c`.
 * `TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_iff_of_cappedExchange_data`:
   the Fredholm property of the operator along the capped family does not depend on the data over a
   compact subset of `ℂ ∖ {1}`.
@@ -88,58 +94,6 @@ open scoped ENNReal NNReal Manifold Topology
 
 namespace TauCeti
 
-namespace Floer
-
-/-- **A compact subset of the capped surface stays below some height of its ends.** For a compact
-set `K` of the capped surface `ℂ ∖ {1}` and any `c`, there is a positive height `R` such that no
-point of the pair of pants beyond `R` on the input end at `1` lies in `K`, and every point beyond
-`R` on the output end, moved by `c`, lies in `ℂ ∖ {1}` but not in `K`. -/
-theorem exists_forall_notMem_of_isCompact_capped {K : Set (ℝ × ℝ)} (hK : IsCompact K)
-    (hKU : K ⊆ {z | Complex.equivRealProdCLM.symm z ≠ 1}) (c : ℝ) :
-    ∃ R, 0 < R ∧
-      (∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord one z).1 → z ∉ K) ∧
-      ∀ z : ℝ × ℝ, R ≤ (positiveEndCoord inf z).1 →
-        Complex.equivRealProdCLM.symm (z + (c, 0)) ≠ 1 ∧ z + (c, 0) ∉ K := by
-  -- `K` stays at distance at least `δ > 0` from `1`.
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (f := fun z ↦
-    ‖Complex.equivRealProdCLM.symm z - 1‖⁻¹) (ContinuousOn.inv₀ (by fun_prop)
-      fun z hz ↦ norm_ne_zero_iff.2 (sub_ne_zero.2 (hKU hz)))
-  set δ : ℝ := (max B 1)⁻¹
-  have hKδ (z : ℝ × ℝ) (hz : z ∈ K) : δ ≤ ‖Complex.equivRealProdCLM.symm z - 1‖ := by
-    have hd : 0 < ‖Complex.equivRealProdCLM.symm z - 1‖ :=
-      norm_pos_iff.2 (sub_ne_zero.2 (hKU hz))
-    have h := (le_abs_self _).trans ((hB z hz).trans (le_max_left B 1))
-    exact (inv_le_comm₀ hd (lt_max_of_lt_right one_pos)).1 h
-  set r := -log (2 * δ) / (2 * π)
-  -- The coordinate of the output end recentred at `c` is bounded on `K ∪ {1}`.
-  obtain ⟨N, hN⟩ := exists_forall_fst_positiveEndCoord_inf_sub_le (c := c)
-    (hK.union (isCompact_singleton (x := ((1 : ℝ), (0 : ℝ)))))
-  refine ⟨max (max (r + 1) (N + 1)) 1, lt_max_of_lt_right one_pos, fun z hz hR hzK ↦ ?_,
-    fun z hR ↦ ?_⟩
-  -- On the input end, a point of `K` lies at most at the height `r`.
-  · have hz1 : Complex.equivRealProdCLM.symm z ≠ one.endCenter := by
-      rw [endCenter_one]
-      exact (mem_thricePuncturedSphereReal_iff.1 hz).2
-    have hre : (one.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ r := by
-      rw [re_endCoord_le_iff (by decide) hz1, endCenter_one]
-      have he : Real.exp (-(2 * π * r)) = 2 * δ := by
-        rw [show -(2 * π * r) = log (2 * δ) by simp only [r]; field_simp]
-        exact Real.exp_log (by positivity)
-      rw [he]
-      linarith [hKδ z hzK]
-    rw [fst_positiveEndCoord, endSign_one, one_mul] at hR
-    linarith [le_max_left (r + 1) (N + 1), le_max_left (max (r + 1) (N + 1)) 1]
-  -- On the output end, a point beyond the height `N` moved by `c` lies off `K ∪ {1}`.
-  · have hnot : z + (c, 0) ∉ K ∪ {((1 : ℝ), (0 : ℝ))} := fun h ↦ by
-      have := hN _ h
-      rw [add_sub_cancel_right] at this
-      linarith [le_max_right (r + 1) (N + 1), le_max_left (max (r + 1) (N + 1)) 1]
-    refine ⟨fun h ↦ hnot (Or.inr ?_), fun h ↦ hnot (Or.inl h)⟩
-    rw [mem_singleton_iff, ← Complex.equivRealProdCLM.symm.injective.eq_iff, h]
-    simp [Complex.ext_iff]
-
-end Floer
-
 namespace SymplecticForm
 
 open Floer ConformalSobolev
@@ -147,6 +101,15 @@ open Floer ConformalSobolev
 section Path
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- Where `J` and `J'` agree on every target point, every member of the path of structures from
+`J` to `J'` is `J`. -/
+private theorem pathAlmostComplex_eq_of_eqOn {ω : SymplecticForm V}
+    {J₀ : AlmostComplexStructure V} (h₀ : ω.Compatible J₀)
+    {J J' : ℝ × ℝ → V → AlmostComplexStructure V} (hJt : ∀ z y, ω.Tames (J z y))
+    (hJt' : ∀ z y, ω.Tames (J' z y)) {S : Set (ℝ × ℝ)} (hJJ' : EqOn J J' S) (μ : ℝ)
+    {z : ℝ × ℝ} (hz : z ∈ S) : pathAlmostComplex h₀ hJt hJt' (μ, z) = J z :=
+  funext fun y ↦ pathAlmostComplex_of_eq h₀ μ (congrFun (hJJ' hz) y)
 
 /-- **The members of the path of structures satisfy the hypotheses of the semi-Fredholm
 theorems.** Let `J'` agree with `J` off a compact subset `K` of the capped surface `ℂ ∖ {1}`, let
@@ -211,9 +174,7 @@ private theorem exists_pathAlmostComplex_cappedExchange_hypotheses (ω : Symplec
           u (z + (c, 0)) : ℝ × ℝ →ₗ[ℝ] V) := by
   -- Beyond the height `R`, the two ends avoid `K`, so there every member of the path is `J`.
   obtain ⟨R, hR0, hR1, hRinf⟩ := exists_forall_notMem_of_isCompact_capped hK hKU c
-  have hend (μ : ℝ) {z : ℝ × ℝ} (hz : z ∈ {z | Complex.equivRealProdCLM.symm z ≠ 1} \ K) :
-      pathAlmostComplex h₀ hJt hJt' (μ, z) = J z :=
-    funext fun y ↦ pathAlmostComplex_of_eq h₀ μ (congrFun (hJJ' hz) y)
+  have hend := pathAlmostComplex_eq_of_eqOn h₀ hJt hJt' hJJ'
   have hone {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal)
       (hzR : max R₁ R ≤ (positiveEndCoord one z).1) :
       z ∈ {z | Complex.equivRealProdCLM.symm z ≠ 1} \ K :=
@@ -279,9 +240,7 @@ private theorem continuousOn_floerConformalSobolevOperator_pathAlmostComplex_cap
     (contDiffAt_uncurry_cappedExchangePerturbation hH hHs hL c (hKU hz) (u z) v).comp ((μ, z), u z)
       (contDiff_fst.snd.prodMk contDiff_snd).contDiffAt
   -- Off `K` every member of the path is `J`.
-  have hend (μ : ℝ) {z : ℝ × ℝ} (hz : z ∈ {z | Complex.equivRealProdCLM.symm z ≠ 1} \ K) :
-      pathAlmostComplex h₀ hJt hJt' (μ, z) = J z :=
-    funext fun y ↦ pathAlmostComplex_of_eq h₀ μ (congrFun (hJJ' hz) y)
+  have hend := pathAlmostComplex_eq_of_eqOn h₀ hJt hJt' hJJ'
   exact ω.continuousOn_floerConformalSobolevOperator_family hUo.measurableSet hK
     (J := fun p y ↦ (pathAlmostComplex h₀ hJt hJt' p y).toLinearMap.toContinuousLinearMap)
     (fun μ _ z hz ↦ contDiffAt_pathAlmostComplex h₀ hJt hJt' (p := (μ, z)) (hJ z (hKU hz))
@@ -391,18 +350,19 @@ private theorem isFredholm_iff_and_index_eq_of_cappedExchange_almostComplex
   obtain ⟨J₀, h₀⟩ := ω.exists_compatible
   obtain ⟨R₂, hR₂⟩ := exists_pathAlmostComplex_cappedExchange_hypotheses ω h₀ hJt hJt' hK hKU
     hJJ' hJeq hJeq_inf hJ hJ' hc hc' hF hF_inf
-  have hker (μ : ℝ) :=
-    ω.finiteDimensional_ker_floerConformalSobolevOperator_cappedExchangePerturbation hH hHs hL hc₀
-      hc₁ hX hx hnd hJe hJex (hR₂ μ).1 (hR₂ μ).2.1 (hR₂ μ).2.2.1 hu (hR₂ μ).2.2.2.1
-      (hR₂ μ).2.2.2.2.1 (hR₂ μ).2.2.2.2.2 hux hux_inf hδ hδ_inf
-  have hrange (μ : ℝ) :=
-    ω.isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation hH hHs hL hc₀ hc₁ hX
-      hx hnd hJe hJex (hR₂ μ).1 (hR₂ μ).2.1 (hR₂ μ).2.2.1 hu (hR₂ μ).2.2.2.1 (hR₂ μ).2.2.2.2.1
-      (hR₂ μ).2.2.2.2.2 hux hux_inf hδ hδ_inf
-  have hM (μ : ℝ) := ω.memLp_floerConformalJetCoeff_cappedExchangePerturbation hH hHs hL hc₀ hc₁
-    (fun q hq ↦ (continuous_iff_continuousAt.2 fun t ↦ (hx q hq t).continuousAt).continuousOn)
-    hJe (hR₂ μ).1 (hR₂ μ).2.1 (hR₂ μ).2.2.1 hu (hR₂ μ).2.2.2.2.1 (hR₂ μ).2.2.2.2.2 hux hux_inf hδ
-    hδ_inf
+  have hker (μ : ℝ) := by
+    obtain ⟨hJμ, hJμ_inf, hJμs, hcμ, hFμ, hFμ_inf⟩ := hR₂ μ
+    exact ω.finiteDimensional_ker_floerConformalSobolevOperator_cappedExchangePerturbation hH hHs
+      hL hc₀ hc₁ hX hx hnd hJe hJex hJμ hJμ_inf hJμs hu hcμ hFμ hFμ_inf hux hux_inf hδ hδ_inf
+  have hrange (μ : ℝ) := by
+    obtain ⟨hJμ, hJμ_inf, hJμs, hcμ, hFμ, hFμ_inf⟩ := hR₂ μ
+    exact ω.isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation hH hHs hL hc₀
+      hc₁ hX hx hnd hJe hJex hJμ hJμ_inf hJμs hu hcμ hFμ hFμ_inf hux hux_inf hδ hδ_inf
+  have hM (μ : ℝ) := by
+    obtain ⟨hJμ, hJμ_inf, hJμs, -, hFμ, hFμ_inf⟩ := hR₂ μ
+    exact ω.memLp_floerConformalJetCoeff_cappedExchangePerturbation hH hHs hL hc₀ hc₁
+      (fun q hq ↦ (continuous_iff_continuousAt.2 fun t ↦ (hx q hq t).continuousAt).continuousOn)
+      hJe hJμ hJμ_inf hJμs hu hFμ hFμ_inf hux hux_inf hδ hδ_inf
   -- The operators of the path depend continuously on the parameter, so the Fredholm property and
   -- the index are constant along it.
   set U : Set (ℝ × ℝ) := {z | Complex.equivRealProdCLM.symm z ≠ 1}
