@@ -254,14 +254,15 @@ theorem injective_precomp_iff_denseRange [RCLike 𝕜] [AddCommGroup E] [Topolog
     ← Submodule.dense_iff_orthogonalBilin_topDualPairing_flip_eq_bot, LinearMap.coe_range, coe_coe]
   rfl
 
-/-- Over `ℝ` or `ℂ`, the closure of `T.range` is the preannihilator of the kernel of
-the transpose `precomp 𝕜 T`, by the norm double-annihilator theorem. -/
+/-- Over a field satisfying `IsRCLikeNormedField`, the closure of `T.range` is the preannihilator
+of the kernel of the transpose `precomp 𝕜 T`, by the norm double-annihilator theorem. -/
 theorem topologicalClosure_range_eq_orthogonalBilin_ker_precomp
-    [RCLike 𝕜] [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
+    [NormedField 𝕜] [IsRCLikeNormedField 𝕜] [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
     [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (T : E →L[𝕜] F) :
     T.range.topologicalClosure =
       (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).ker.orthogonalBilin
         (topDualPairing 𝕜 F) := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
   rw [ker_precomp_eq_orthogonalBilin_range]
   exact (Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
     T.range).symm
