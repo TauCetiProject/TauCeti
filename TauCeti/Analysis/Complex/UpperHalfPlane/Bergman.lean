@@ -20,7 +20,7 @@ for every real `α`, the weighted Bergman space
 functions with values in a complex Banach space `F`, square integrable for `y ^ α dx dy`, is a
 Banach space (`TauCeti.WeightedBergmanSpace.instCompleteSpace`) with continuous point evaluations
 (`TauCeti.WeightedBergmanSpace.evalCLM`). For suitable `α` these are the spaces on which the
-holomorphic discrete series of `PSL₂(ℝ)` is realised, once the action is defined.
+holomorphic discrete series of `PSL₂(ℝ)` is realised.
 
 ## References
 
@@ -55,8 +55,9 @@ theorem upperHalfPlaneWeightedMeasure_apply (α : ℝ) {A : Set ℂ} (hA : Measu
 /-- The measure `y ^ α dx dy` on the upper half-plane is a Bergman measure for the
 upper half-plane. -/
 instance isBergmanMeasure_upperHalfPlaneWeightedMeasure (α : ℝ) :
-    IsBergmanMeasure upperHalfPlaneOpens (upperHalfPlaneWeightedMeasure α) :=
-  isBergmanMeasure_weightedAreaMeasure
+    IsBergmanMeasure upperHalfPlaneOpens (upperHalfPlaneWeightedMeasure α) := by
+  rw [upperHalfPlaneWeightedMeasure_eq]
+  exact isBergmanMeasure_weightedAreaMeasure
     (fun _ hz ↦ (Complex.continuous_im.continuousAt.rpow_const
       (Or.inl (mem_upperHalfPlaneOpens.1 hz).ne')).continuousWithinAt)
     fun _ hz ↦ Real.rpow_pos_of_pos (mem_upperHalfPlaneOpens.1 hz) α
