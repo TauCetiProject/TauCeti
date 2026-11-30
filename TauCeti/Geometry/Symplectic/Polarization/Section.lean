@@ -210,9 +210,9 @@ vector space when the connection commutes with complex scalars. -/
 noncomputable def _root_.CovariantDerivative.complexPolarizedSections
     (hc : ∀ (c : ℂ) (t : M → ℂ), cov (c • t) = c • cov t) : Submodule ℂ (M → ℂ) where
   toAddSubmonoid := (cov.polarizedSections P).toAddSubmonoid
-  smul_mem' c _ hs := ⟨fun x ↦ Trivial.mdifferentiableAt_section_iff.2
-    (mdifferentiableAt_const.mul (Trivial.mdifferentiableAt_section_iff.1 (hs.1 x)) :
-      MDifferentiableAt I 𝓘(ℝ, ℂ) ((fun _ ↦ c) * _) x),
+  smul_mem' c _ hs := ⟨fun x ↦ Trivial.mdifferentiableAt_section_iff.2 <| by
+    simpa only [Pi.smul_def, Pi.mul_def, smul_eq_mul] using
+      mdifferentiableAt_const.mul (Trivial.mdifferentiableAt_section_iff.1 (hs.1 x)),
     hs.2.complex_const_smul hc c⟩
 
 /-- A function lies in `complexPolarizedSections` exactly when it is differentiable and
