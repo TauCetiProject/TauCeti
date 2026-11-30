@@ -196,14 +196,19 @@ theorem indepNum_le (hB : G.IsWeightedAdjMatrix B) :
   obtain ⟨s, hs⟩ := G.exists_isNIndepSet_indepNum
   -- The form of `B` vanishes on the space `W` of vectors supported on the coclique `s`.
   let f := Function.ExtendByZero.linearMap ℝ ℝ ((↑) : s → V)
-  have hf : Function.Injective f := Function.extend_injective Subtype.val_injective (0 : V → ℝ)
+  have hf : Function.Injective f := fun g₁ g₂ h =>
+    Function.extend_injective Subtype.val_injective (0 : V → ℝ) <| funext fun x => by
+      simpa only [f, Function.ExtendByZero.linearMap_apply] using congrFun h x
   have hW : Module.finrank ℝ (LinearMap.range f) = G.indepNum := by
     rw [LinearMap.finrank_range_of_inj hf, Module.finrank_fintype_fun_eq_card, Fintype.card_coe,
       hs.card_eq]
   have hform : ∀ v ∈ LinearMap.range f, v ⬝ᵥ B *ᵥ v = 0 := by
     rintro _ ⟨g, rfl⟩
     refine hB.dotProduct_mulVec_eq_zero_of_isIndepSet hs.isIndepSet fun x hx => ?_
-    exact Function.extend_apply' _ _ _ fun ⟨y, hy⟩ => hx (hy ▸ y.property)
+    refine (Function.ExtendByZero.linearMap_apply ℝ ℝ _ g x).trans <|
+      Function.extend_apply' _ _ _ ?_
+    rintro ⟨y, rfl⟩
+    exact hx y.property
   have hpos := hB.isHermitian.card_pos_eigenvalues_add_finrank_le
     (W := LinearMap.range f) fun v hv => by simp [hform v hv]
   have hneg := hB.isHermitian.card_neg_eigenvalues_add_finrank_le
@@ -230,8 +235,12 @@ theorem indepNum_le_of_posSemidef [Finite V] (hB : G.IsWeightedAdjMatrix B) {c :
   set χ : V → ℝ := (s : Set V).indicator 1
   have hχB : χ ⬝ᵥ B *ᵥ χ = 0 := hB.dotProduct_mulVec_indicator_eq_zero_of_isIndepSet hs.isIndepSet
   have hχ : χ ⬝ᵥ χ = #s := indicator_one_dotProduct_self s
+  have hχ1 : χ ⬝ᵥ 1 = #s := indicator_one_dotProduct_one s
+  -- `J χ` is the constant vector `(𝟙 ⬝ᵥ χ) 𝟙`.
+  have hJχ : (Matrix.of fun _ _ => (1 : ℝ)) *ᵥ χ = (χ ⬝ᵥ 1) • (1 : V → ℝ) :=
+    funext fun x => by simp [mulVec, dotProduct_comm χ, Pi.one_def]
   have hχJ : χ ⬝ᵥ (Matrix.of fun _ _ => (1 : ℝ)) *ᵥ χ = #s ^ 2 := by
-    simp [χ, dotProduct, mulVec, Set.indicator_apply, sq]
+    rw [hJχ, dotProduct_smul, hχ1, smul_eq_mul, sq]
   have hform := h.dotProduct_mulVec_nonneg χ
   simp only [star_trivial, sub_mulVec, add_mulVec, one_mulVec, smul_mulVec, dotProduct_sub,
     dotProduct_add, dotProduct_smul, hχB, hχ, hχJ, hs.card_eq, smul_eq_mul] at hform
