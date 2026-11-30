@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import Mathlib.Analysis.Complex.Circle
+import Mathlib.GroupTheory.Index
 import TauCeti.Analysis.Complex.Circle.Torsion
-import Mathlib.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Finiteness of circle-valued character extensions
@@ -19,16 +19,6 @@ image, as it does for nonzero archimedean weights of Hecke characters.
 -/
 
 public section
-
-/-- A finite group has only finitely many circle-valued homomorphisms, since each value is a
-root of unity of order dividing the cardinality of the group. -/
-instance Circle.instFiniteMonoidHom {G : Type*} [Group G] [Finite G] : Finite (G →* Circle) := by
-  have h := Circle.finite_setOf_pow_eq_one_pi (κ := G) (n := Nat.card G) Nat.card_pos.ne'
-  let f : (G →* Circle) → {g : G → Circle | g ^ Nat.card G = 1} := fun ψ ↦
-    ⟨ψ, funext fun x ↦ by
-      simp only [Pi.pow_apply, Pi.one_apply, ← map_pow, pow_card_eq_one', map_one]⟩
-  exact @Finite.of_injective _ _ h.to_subtype f fun _ _ he ↦
-    DFunLike.coe_injective (congrArg Subtype.val he)
 
 /-- A prescribed circle-valued character on `H` has finitely many extensions trivial on `N`
 if the coset space of `H ⊔ N` is finite. No continuity assumption is needed for finiteness. -/
@@ -42,8 +32,8 @@ theorem MonoidHom.finite_setOf_domRestrict_eq_of_finite_quotient {G : Type*} [Gr
     let K := Subgroup.normalClosure (↑(H ⊔ N) : Set G)
     have hK : H ⊔ N ≤ K := Subgroup.le_normalClosure
     let D := domRestrictHom K Circle
-    let : Finite (G ⧸ K) := Finite.of_surjective (Subgroup.quotientMapOfLE hK)
-      (Quotient.ind' fun g ↦ ⟨QuotientGroup.mk g, Subgroup.quotientMapOfLE_apply_mk _ _⟩)
+    have : (H ⊔ N).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+    have : K.FiniteIndex := Subgroup.finiteIndex_of_le hK
     have hdiff (ψ : S) : K ≤ (ψ.val / φ).ker := by
       have hle : H ⊔ N ≤ (ψ.val / φ).ker := by
         refine sup_le ?_ ?_

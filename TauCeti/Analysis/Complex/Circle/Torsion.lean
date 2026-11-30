@@ -50,6 +50,7 @@ finite group `{±1}ʳ`.
   are dense.
 * `Circle.finite_setOf_pow_eq_one`, `Circle.finite_setOf_pow_eq_one_pi`: for `n ≠ 0` the
   `n`-torsion of the circle, and of a finite product of circles, is finite.
+* `Circle.instFiniteMonoidHom`: a finite group has finitely many circle-valued homomorphisms.
 * `Circle.infinite_setOf_pow_eq_one_pi`: for `n ≥ 2` the `n`-torsion of an infinite product of
   circles is infinite.
 * `Circle.isEmpty_mulEquiv_pi`: an infinite product of circles is not isomorphic as a group to a
@@ -104,6 +105,16 @@ theorem finite_setOf_pow_eq_one_pi {κ : Type*} [Finite κ] {n : ℕ} (hn : n �
     {f : κ → Circle | f ^ n = 1}.Finite := by
   refine (Finite.pi fun _ ↦ finite_setOf_pow_eq_one hn).subset fun f hf i ↦ ?_
   simpa using congrFun hf i
+
+/-- A finite group has only finitely many circle-valued homomorphisms, since each value is a
+root of unity of order dividing the cardinality of the group. -/
+instance instFiniteMonoidHom {G : Type*} [Group G] [Finite G] : Finite (G →* Circle) := by
+  have h := finite_setOf_pow_eq_one_pi (κ := G) (n := Nat.card G) Nat.card_pos.ne'
+  let f : (G →* Circle) → {g : G → Circle | g ^ Nat.card G = 1} := fun ψ ↦
+    ⟨ψ, funext fun x ↦ by
+      simp only [Pi.pow_apply, Pi.one_apply, ← map_pow, pow_card_eq_one', map_one]⟩
+  exact @Finite.of_injective _ _ h.to_subtype f fun _ _ he ↦
+    DFunLike.coe_injective (congrArg Subtype.val he)
 
 /-- **The `n`-torsion of an infinite product of circles is infinite.** For `n ≥ 2` and an
 infinite index type `ι`, infinitely many `f : ι → S¹` satisfy `f ^ n = 1`: a primitive `n`-th root
