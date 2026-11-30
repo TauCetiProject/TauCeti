@@ -72,9 +72,11 @@ namespace TauCeti
 /-- Contraction of primes along a quasi-finite algebra is strictly monotone: comparable primes
 lying over the same prime are equal. -/
 theorem primeSpectrumComap_strictMono_of_quasiFinite [Algebra.QuasiFinite R S] :
-    StrictMono (PrimeSpectrum.comap (algebraMap R S)) := fun _ _ h ↦
-  lt_of_le_of_ne (fun _ hx ↦ h.le hx) fun heq ↦ h.ne <| PrimeSpectrum.ext <|
-    Algebra.QuasiFinite.eq_of_le_of_under_eq (R := R) _ _ h.le congr(($heq).asIdeal)
+    StrictMono (PrimeSpectrum.comap (algebraMap R S)) := fun P Q h ↦ by
+  rw [← PrimeSpectrum.asIdeal_lt_asIdeal, PrimeSpectrum.comap_asIdeal, PrimeSpectrum.comap_asIdeal]
+  rw [← PrimeSpectrum.asIdeal_lt_asIdeal] at h
+  exact lt_of_le_of_ne (Ideal.comap_mono h.le) fun heq ↦
+    h.ne (Algebra.QuasiFinite.eq_of_le_of_under_eq _ _ h.le heq)
 
 end TauCeti
 
