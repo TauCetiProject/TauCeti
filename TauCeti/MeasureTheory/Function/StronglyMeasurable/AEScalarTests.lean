@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasur
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Normed.Module.Span
 import TauCeti.Analysis.Normed.Operator.Norming
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Completion
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
@@ -128,11 +129,8 @@ theorem aestronglyMeasurable_iff_separating_tests
     apply (stronglyMeasurable_iff_separating_tests E hsep hgE).2
     intro x' hx'
     exact ((htest x' hx').congr (hfg.fun_comp x')).nullMeasurable
-  borelize X
-  apply (aestronglyMeasurable_iff_nullMeasurable_separable.2
-    ⟨hg.measurable, range g, hg.isSeparable_range,
-      Filter.Eventually.of_forall mem_range_self⟩).congr
-  exact hfg.symm
+  exact ((MeasureTheory.stronglyMeasurable_nullMeasurableSpace_iff hg.isSeparable_range).1
+    hg).congr hfg.symm
 
 end Separating
 
@@ -198,11 +196,8 @@ theorem aestronglyMeasurable_iff_scalar_tests {f : S → X} :
     apply (stronglyMeasurable_iff_scalar_tests (𝕜 := 𝕜) _).2
     exact ⟨⟨E, hEc, hEs, hgE⟩,
       fun x' ↦ ((htest x').congr (hfg.fun_comp x')).nullMeasurable⟩
-  borelize X
-  apply (aestronglyMeasurable_iff_nullMeasurable_separable.2
-    ⟨hg.measurable, range g, hg.isSeparable_range,
-      Filter.Eventually.of_forall mem_range_self⟩).congr
-  exact hfg.symm
+  exact ((MeasureTheory.stronglyMeasurable_nullMeasurableSpace_iff hg.isSeparable_range).1
+    hg).congr hfg.symm
 
 /-- **A.e. finite Pettis measurability.** For an arbitrary measure, a function is a.e. finitely
 strongly measurable exactly when it is essentially valued in a closed separable linear subspace
