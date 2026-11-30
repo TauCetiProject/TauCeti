@@ -81,7 +81,9 @@ and all caps. The inert primes up to `X` have local deficits bounded by an error
 plus the entire contribution from `missed p`, a subset of the tops `T`. The summed weighted
 error budget is `C` per top and lift in units of `b`; the weighted count of missed tops costs
 at most `B * #T / x`. On a dropped prime set `gain p = loss p = 0` and `missed p = T`.
-No gain is counted beyond `X` or at the exceptional prime `d`. -/
+Gain is counted only at the inert primes up to `X` (the set `low`): it vanishes at every other
+prime up to `M`, including `d`, the split primes, the primes ramified into `q.ker`, and all primes
+beyond `X`. -/
 theorem eventually_sum_frobeniusRieszSum_sub_netGain_le (L : ℝ) {δ : ℝ} (hδ : δ < 1) :
     ∀ᶠ x : ℝ in atTop,
       ∀ {N : ℕ} [NeZero N] {G K ι κ : Type*} [Group G] [Fintype G] [CommRing K] [IsDomain K]
