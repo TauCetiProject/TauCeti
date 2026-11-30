@@ -33,7 +33,11 @@ twisting chain system.
   composition maps are associative and the equation holds at every `y` of smaller index
   (`TauCeti.cubicalChainDifferential_cellChainSum`). This is the condition for the inductive step
   of the construction of a cell chain system, as `TauCeti.cubicalChainDifferential_twistingChainSum`
-  is for twisting chain systems; the existence of a bounding chain needs a separate argument.
+  is for twisting chain systems. Only the cells `y` with `0 ≤ ind y < ind x` contribute
+  (`TauCeti.cellChainSum_eq_sum_subtype`), so the cell sum of a cell of index at most `0`
+  vanishes. The chains of the cells are then chosen by induction on the index, as fundamental
+  chains relative to the boundary (`TauCeti.CellChainSystem.exists_isRepresenting` and its
+  face-by-face forms).
 * Evaluate the trajectories into a topological monoid `G` by maps `q x y : M x y → G`,
   multiplicative along `ι`, so that `S` gives the twisting cocycle `m x y = q_* (s x y)` over the
   chains `C_*(G; R)` (`TauCeti.TwistingChainSystem.twistingCocycle`), and evaluate the cells into a
@@ -66,6 +70,9 @@ cocycle equation.
 
 ## Main results
 
+* `TauCeti.cellChainSum_congr`, `TauCeti.cellChainSum_eq_sum_subtype`,
+  `TauCeti.cellChainSum_eq_zero_of_nonpos`: the cell sum of `x` only involves the cells of index
+  between `0` and `ind x`.
 * `TauCeti.cubicalChainDifferential_cellChainSum`: the cell sum is a cycle.
 * `TauCeti.cubicalChainSumMap_cellChainSum`: push-forward of the cell sum along evaluation maps.
 * `TauCeti.CellChainSystem.cubicalChainDifferential_cubicalChainSumMap`: the boundary of the
@@ -132,6 +139,45 @@ theorem CellChainSystem.ext {S : TwistingChainSystem ind ι R} {C₁ C₂ : Cell
   cases C₁; cases C₂
   congr
   exact funext h
+
+/-! ### The cells contributing to the cell sum -/
+
+section Graded
+
+variable {S : TwistingChainSystem ind ι R} {σ σ' : ∀ x, normalizedCubicalChainAlgebra (U x) R}
+
+/-- The cell sum of `x` only depends on the chains of the cells `y` with `ind y < ind x`, since the
+chain of `(x, y)` vanishes for the other `y`. -/
+theorem cellChainSum_congr {x : P} (h : ∀ y, ind y < ind x → σ y = σ' y) :
+    cellChainSum κ R S.chain σ x = cellChainSum κ R S.chain σ' x := by
+  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  rcases lt_or_ge (ind y) (ind x) with hyx | hxy
+  · rw [h y hyx]
+  · simp [S.chain_eq_zero_of_le hxy]
+
+/-- Only the `y` with `0 ≤ ind y < ind x` contribute to the cell sum of `x` of chains of
+cohomological degrees `-ind y`: the chain of `(x, y)` vanishes when `ind x ≤ ind y`, and the chain
+of the cell `y` when `ind y < 0`. -/
+theorem cellChainSum_eq_sum_subtype (hσ : ∀ x, σ x ∈ cubicalChainGrading (U x) R (-ind x))
+    (x : P) :
+    cellChainSum κ R S.chain σ x = ∑ y : {y // 0 ≤ ind y ∧ ind y < ind x},
+      cubicalChainSumPairing R (κ x y.val) (S.chain x y.val) (σ y.val) := by
+  rw [cellChainSum_def, ← Finset.sum_filter_of_ne (p := fun y ↦ 0 ≤ ind y ∧ ind y < ind x)
+    fun y _ hy ↦ ?_, Finset.sum_subtype (p := fun y ↦ 0 ≤ ind y ∧ ind y < ind x) _ (by simp)]
+  -- Outside that range one of the two factors has positive cohomological degree, so vanishes.
+  by_contra hy'
+  rcases le_or_gt (ind x) (ind y) with hxy | hyx
+  · exact hy (by simp [S.chain_eq_zero_of_le hxy])
+  · exact hy (by simp [eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (hσ y)])
+
+/-- The cell sum of a cell `x` with `ind x ≤ 0` vanishes, for chains of the cells of cohomological
+degrees `-ind y`. -/
+theorem cellChainSum_eq_zero_of_nonpos (hσ : ∀ x, σ x ∈ cubicalChainGrading (U x) R (-ind x))
+    {x : P} (hx : ind x ≤ 0) : cellChainSum κ R S.chain σ x = 0 := by
+  rw [cellChainSum_eq_sum_subtype hσ]
+  exact Finset.sum_eq_zero fun y _ ↦ absurd y.prop (by omega)
+
+end Graded
 
 /-! ### The cell sum is a cycle -/
 
