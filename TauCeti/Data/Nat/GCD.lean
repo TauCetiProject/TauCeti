@@ -41,6 +41,9 @@ coprime only to `1`.
 * `Nat.gcd_mul_right_div_gcd`: `m.gcd (n * k) = m.gcd n * (m / m.gcd n).gcd k`.
 * `Nat.two_le_of_not_dvd`: if a nonzero `m` does not divide `b`, then `2 ≤ m`.
 * `Nat.Coprime.not_dvd_of_two_le`: if `b` is prime to `m ≥ 2`, then `m ∤ b`.
+* `Nat.dvd_mul_iff_div_gcd_dvd`: `b ∣ a * k ↔ b / a.gcd b ∣ k` for `b ≠ 0`.
+* `Nat.mul_eq_mul_div_gcd_mul_div`: `a * k = b * (a / a.gcd b * (k / (b / a.gcd b)))` when
+  `b / a.gcd b ∣ k`.
 -/
 
 public section
@@ -50,6 +53,25 @@ namespace Nat
 /-- The least common multiple of two nonzero natural numbers is nonzero. -/
 instance neZero_lcm (m n : ℕ) [NeZero m] [NeZero n] : NeZero (lcm m n) :=
   ⟨lcm_ne_zero (NeZero.ne m) (NeZero.ne n)⟩
+
+/-- Divisibility of a product `a * k` by `b ≠ 0` reduces to divisibility of `k` by
+`b / a.gcd b`. -/
+theorem dvd_mul_iff_div_gcd_dvd {a b k : ℕ} (hb : b ≠ 0) :
+    b ∣ a * k ↔ b / a.gcd b ∣ k := by
+  rw [Nat.div_dvd_iff_dvd_mul (Nat.gcd_dvd_right a b)
+    (Nat.pos_of_ne_zero (Nat.gcd_ne_zero_right hb)),
+    Nat.gcd_comm, Nat.dvd_gcd_mul_iff_dvd_mul]
+
+/-- Factoring a product `a * k` across `b` when `b / a.gcd b ∣ k`:
+`a * k = b * (a / a.gcd b * (k / (b / a.gcd b)))`. -/
+theorem mul_eq_mul_div_gcd_mul_div {a b k : ℕ} (h : b / a.gcd b ∣ k) :
+    a * k = b * (a / a.gcd b * (k / (b / a.gcd b))) := by
+  calc a * k
+      = a.gcd b * (a / a.gcd b) * k := by rw [Nat.mul_div_cancel' (Nat.gcd_dvd_left a b)]
+    _ = a.gcd b * (b / a.gcd b * (a / a.gcd b * (k / (b / a.gcd b)))) := by
+          rw [mul_left_comm (b / a.gcd b), Nat.mul_div_cancel' h, mul_assoc]
+    _ = b * (a / a.gcd b * (k / (b / a.gcd b))) := by
+          rw [← mul_assoc, Nat.mul_div_cancel' (Nat.gcd_dvd_right a b)]
 
 /-- For divisors `m` and `d` of `n`, `d / gcd (m, d) * (n / lcm (m, d)) = n / m`. For the
 cyclic group of order `n`, an orbit of size `n / m` splits into `n / lcm (m, d)` orbits of the

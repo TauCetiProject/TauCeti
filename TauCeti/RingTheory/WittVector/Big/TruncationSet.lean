@@ -201,14 +201,13 @@ theorem coe_div (S : TruncationSet) (n : ℕ) : ((S / n : TruncationSet) : Set �
 theorem div_div (S : TruncationSet) (n k : ℕ) : S / n / k = S / (n * k) := by
   ext; simp [mul_assoc]
 
-theorem div_comm (S : TruncationSet) (n k : ℕ) : S / n / k = S / k / n := by
+theorem div_right_comm (S : TruncationSet) (n k : ℕ) : S / n / k = S / k / n := by
   rw [div_div, div_div, mul_comm]
 
 /-- Iterating quotient by `a` and `b / gcd(a, b)` gives the quotient by `lcm(a, b)`. -/
 theorem div_div_div_gcd (S : TruncationSet) (a b : ℕ) :
     S / a / (b / a.gcd b) = S / Nat.lcm a b := by
-  rw [div_div, ← Nat.mul_div_assoc a (Nat.gcd_dvd_right a b)]
-  rfl
+  rw [div_div, ← Nat.mul_div_assoc a (Nat.gcd_dvd_right a b), Nat.lcm]
 
 /-- Iterating quotient by `b` and `a / gcd(a, b)` gives the quotient by `lcm(a, b)`. -/
 theorem div_div_div_gcd_right (S : TruncationSet) (a b : ℕ) :

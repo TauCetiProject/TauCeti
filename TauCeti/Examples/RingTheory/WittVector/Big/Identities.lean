@@ -107,7 +107,7 @@ example {R : Type*} [CommRing R]
     BigWittVector.frobenius 2 (BigWittVector.verschiebung 3 x) =
       BigWittVector.verschiebung 3
         (BigWittVector.restrict
-          (TruncationSet.div_comm (TruncationSet.divisors 12) 2 3).le
+          (TruncationSet.div_right_comm (TruncationSet.divisors 12) 2 3).le
           (BigWittVector.frobenius 2 x)) :=
   BigWittVector.frobenius_verschiebung_of_coprime (by decide) x
 

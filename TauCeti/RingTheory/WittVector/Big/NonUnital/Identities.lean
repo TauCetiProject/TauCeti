@@ -62,7 +62,7 @@ theorem frobenius_verschiebung_gcd (a b : ℕ) (x : NonUnitalBigWittVector (S / 
 theorem frobenius_verschiebung_of_coprime {a b : ℕ} (hab : a.Coprime b)
     (x : NonUnitalBigWittVector (S / b) R) :
     frobenius a (verschiebung b x) =
-      verschiebung b (restrict (TruncationSet.div_comm S a b).le (frobenius a x)) := by
+      verschiebung b (restrict (TruncationSet.div_right_comm S a b).le (frobenius a x)) := by
   apply toBigWitt_injective
   simp only [toBigWitt_frobenius, toBigWitt_verschiebung, toBigWitt_restrict,
     BigWittVector.frobenius_verschiebung_of_coprime hab]
