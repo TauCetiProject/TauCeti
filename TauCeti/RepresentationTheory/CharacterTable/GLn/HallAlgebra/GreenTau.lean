@@ -147,9 +147,9 @@ theorem greenTau_eq (hP : Irreducible P) {x : K} (hx : aeval x P = 0) :
     rw [← Multiset.mem_map, ← TauCeti.FiniteField.aroots_eq_map_pow_card_pow hP hx]
     exact mem_aroots.2 ⟨hP.ne_zero, hx₀⟩
   by_cases hx0 : x = 0
-  · rw [hx0, zero_pow (Fintype.card_pow_ne_zero k i)] at hi
+  · rw [hx0, zero_pow (pow_ne_zero i Fintype.card_ne_zero)] at hi
     rw [← hi, hx0]
-  · rw [← hi, rankPart_greenCuspidal_thetaChar_pow hP hx hx0 (Fintype.card_pow_ne_zero k i),
+  · rw [← hi, rankPart_greenCuspidal_thetaChar_pow hP hx hx0 (pow_ne_zero i Fintype.card_ne_zero),
       greenCuspidal_comp_pow_card_pow]
 
 end Definition
