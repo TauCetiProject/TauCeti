@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.FlatTorus.Inverse
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # The inverse of the Cauchy–Riemann operator on the divisor bundle of a flat line

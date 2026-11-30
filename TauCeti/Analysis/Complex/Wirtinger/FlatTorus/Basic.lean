@@ -645,15 +645,6 @@ end Estimate
 
 section Irrational
 
-/-- **A change of basis keeps a basis linearly independent.** If `ω₁, ω₂` are linearly
-independent over `ℝ` and the real numbers `a, b, c, d` satisfy `a d - b c ≠ 0`, then
-`a ω₁ + b ω₂` and `c ω₁ + d ω₂` are linearly independent over `ℝ`. -/
-theorem im_conj_ofReal_mul_add_mul_ofReal_mul_add_ne_zero (hω : (conj ω₁ * ω₂).im ≠ 0)
-    {a b c d : ℝ} (hdet : a * d - b * c ≠ 0) :
-    (conj (a * ω₁ + b * ω₂) * (c * ω₁ + d * ω₂)).im ≠ 0 := by
-  rw [im_conj_ofReal_mul_add_mul_ofReal_mul_add]
-  exact mul_ne_zero hdet hω
-
 /-- **The constant of the coercivity estimates is positive** when one of the two twists is not an
 integer and both lattice vectors are nonzero. -/
 theorem pi_sq_div_two_mul_sq_abs_sub_round_div_add_pos {x y : ℝ}
