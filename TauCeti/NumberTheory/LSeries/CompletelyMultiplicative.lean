@@ -123,8 +123,7 @@ theorem LSeries_ne_zero (hf : f.IsCompletelyMultiplicative) (hs : LSeriesSummabl
 /-- For a completely multiplicative `f` and a point `s` of absolute convergence, the sum over the
 primes of `-log (1 - f p * p ^ (-s))`, the logarithm of the Euler product, is the `L`-series of
 `n ↦ f n * Λ n / log n`. The proof is adapted from Mathlib's
-`DirichletCharacter.eulerProduct_log_eq_LSeries`, with the character replaced by `f` and its two
-uses of the bound by `1` replaced by absolute convergence at `s`. -/
+`DirichletCharacter.eulerProduct_log_eq_LSeries`. -/
 theorem eulerProduct_log_eq_LSeries (hf : f.IsCompletelyMultiplicative)
     (hs : LSeriesSummable f s) :
     ∑' p : Nat.Primes, -Complex.log (1 - f p * (p : ℂ) ^ (-s)) =
