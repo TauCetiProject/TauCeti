@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.LinearAlgebra.Multilinear.FinCast
 
 /-!
 # Type `DA` bimodules and associativity of the box tensor product
@@ -188,14 +189,6 @@ theorem typeDABoxMap_apply {dA : A →ₗ[R] A} {T : Type*} {ιA : T → A} {X :
     typeDABoxMap coeff N p q =
       ∑ᶠ k, PiTensorProduct.lift (coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 :=
   (rfl)
-
-/-- Two evaluations of a family of multilinear maps on tuples of equal lengths with equal entries
-agree. -/
-theorem multilinearFamily_apply_congr {V : Type*} [AddCommGroup V] [Module R V]
-    (f : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) V) {m n : ℕ} (h : m = n)
-    {b : Fin m → A} {a : Fin n → A} (hab : ∀ l, b l = a (Fin.cast h l)) : f m b = f n a := by
-  subst h
-  exact congrArg _ (funext hab)
 
 end Relations
 

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
 import Mathlib.Algebra.Algebra.Bilinear
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.BigOperators.Ring.List
+import TauCeti.LinearAlgebra.Multilinear.FinCast
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
 import TauCeti.RingTheory.TensorProduct.Basic
 
@@ -131,11 +132,6 @@ private theorem lTensorAct_tmul_tmul (n : ℕ) (a : Fin n → A) (b : Fin n → 
       (b₀ * (List.ofFn b).prod) ⊗ₜ[R] Mm.act n a m + if n = 0 then dB b₀ ⊗ₜ[R] m else 0 := by
   cases n <;> simp [lTensorAct, lTensorEval_tmul_tmul, MultilinearMap.mkPiAlgebraFin_apply]
 
-private theorem act_congr {j j' : ℕ} (h : j = j') {a : Fin j → A} {a' : Fin j' → A}
-    (ha : ∀ l, a l = a' (Fin.cast h l)) : Mm.act j a = Mm.act j' a' := by
-  subst h
-  exact congrArg (Mm.act j) (funext ha)
-
 private theorem prod_ofFn_eq_one {j : ℕ} (hj : j = 0) (f : Fin j → B) : (List.ofFn f).prod = 1 := by
   subst hj
   simp
@@ -164,13 +160,13 @@ private theorem lTensorAct_comp_tmul (hB : IsUngradedDGAlgebra dB) {n : ℕ} (k 
   · congr 1
     split_ifs with h
     · have hact : Mm.act k (fun l => a ⟨l, by omega⟩) = Mm.act n a :=
-        Mm.act_congr h fun _ => rfl
+        multilinearFamily_apply_congr Mm.act h fun _ => rfl
       rw [← hπ, prod_ofFn_eq_one (by omega) (fun l : Fin (n - k) => b ⟨k + l, by omega⟩),
         mul_one, hact]
     · rfl
   · split_ifs with h
     · have hact : Mm.act (n - k) (fun l => a ⟨k + l, by omega⟩) = Mm.act n a :=
-        Mm.act_congr (by omega) fun l => congrArg a (Fin.ext (by simp [h]))
+        multilinearFamily_apply_congr Mm.act (by omega) fun l => congrArg a (Fin.ext (by simp [h]))
       rw [← hπ, prod_ofFn_eq_one h (fun l : Fin k => b ⟨l, by omega⟩), one_mul, hact]
     · rfl
 
