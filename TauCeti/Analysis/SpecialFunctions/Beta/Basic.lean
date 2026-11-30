@@ -134,7 +134,8 @@ second integrand with first parameter `1 / 2`, using
 `MeasureTheory.integral_image_eq_integral_abs_deriv_smul`.
 Full-line integrability is an instance of Mathlib's
 `integrable_rpow_neg_one_add_norm_sq`, and the integral value folds the two halves of the line
-together with `MeasureTheory.integral_comp_abs`.
+together with `integral_comp_abs`. This symmetry identity is an equality of Bochner integrals
+and does not assert integrability.
 
 ## References
 
@@ -623,7 +624,7 @@ theorem integrable_one_add_sq_rpow (hs : 1 / 2 < s) :
 /-- The total mass of the Cauchy-type kernel `(1 + x ^ 2) ^ (-s)` is `Β(1/2, s - 1/2)`. -/
 theorem integral_one_add_sq_rpow (hs : 1 / 2 < s) :
     ∫ x : ℝ, (1 + x ^ 2) ^ (-s) = beta (1 / 2) (s - 1 / 2) := by
-  have hb : (0 : ℝ) < s - 1 / 2 := by linarith
+  have hb := sub_pos.mpr hs
   have hbp := integral_rpow_mul_one_add_rpow (a := 1 / 2) (b := s - 1 / 2) (by norm_num) hb
   have hsum : (1 / 2 : ℝ) + (s - 1 / 2) = s := by ring
   have hsub : (1 / 2 : ℝ) - 1 = -(1 / 2) := by norm_num

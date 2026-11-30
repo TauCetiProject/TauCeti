@@ -53,6 +53,9 @@ This sends a class of coordinate `d` to `1` when `d` and `k` are coprime. -/
 def invMulCastZMod (d k : ℕ) : H →+ ZMod k :=
   (AddMonoidHom.mulLeft ((d : ZMod k)⁻¹)).comp (f.castZMod k)
 
+/-- Reduction modulo `n` is `f` followed by the cast `ℤ → ZMod n`. -/
+theorem castZMod_eq_comp (n : ℕ) : f.castZMod n = (Int.castAddHom (ZMod n)).comp f := (rfl)
+
 @[simp]
 theorem castZMod_apply (n : ℕ) (x : H) :
     f.castZMod n x = (f x : ZMod n) := (rfl)

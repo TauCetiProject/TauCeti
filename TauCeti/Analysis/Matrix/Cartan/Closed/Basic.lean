@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Star.Unitary
+public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.Analysis.Matrix.Cartan.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
@@ -410,6 +410,15 @@ theorem mem_hermitianLieSubmodule_iff (hH : IsClosed (H : Set (GL n 𝕜))) {X :
     X ∈ H.hermitianLieSubmodule ↔
       X.IsHermitian ∧ ∀ t : ℝ, ∃ h ∈ H, (h : Matrix n n 𝕜) = NormedSpace.exp (t • X) := by
   rw [mem_hermitianLieSubmodule, forall_exists_mem_coe_eq_exp_smul_iff_mem_linearLieSubalgebra hH,
+    ← Matrix.isHermitian_iff_isSelfAdjoint]
+
+/-- For a closed subgroup `H` of `GL n 𝕜`, a matrix lies in the Hermitian part `𝔭_H` of the Lie
+algebra of `H` exactly when it is Hermitian and the unit exponentials of its real multiples lie in
+`H`. -/
+theorem mem_hermitianLieSubmodule_iff_forall_expUnit_mem (hH : IsClosed (H : Set (GL n 𝕜)))
+    {X : Matrix n n 𝕜} :
+    X ∈ H.hermitianLieSubmodule ↔ X.IsHermitian ∧ ∀ t : ℝ, TauCeti.expUnit (t • X) ∈ H := by
+  rw [mem_hermitianLieSubmodule, H.mem_linearLieSubalgebra_iff hH, mem_linearLieAlgebra_iff,
     ← Matrix.isHermitian_iff_isSelfAdjoint]
 
 /-- The Hermitian part of the Lie algebra of the whole group `GL n 𝕜` is the space of all
