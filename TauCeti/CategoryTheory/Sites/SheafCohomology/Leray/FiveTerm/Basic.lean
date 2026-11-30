@@ -149,7 +149,7 @@ theorem exact_lerayEdge_one_lerayFiveTermCokernelMap :
       lerayFiveTermAux_lerayEdge]
     exact (exact_map_map (pf.shortExact_cokernelMapFToMapX₃ hS) 0).apply_apply_eq_zero v
 
-variable [EnoughInjectives (Sheaf K AddCommGrpCat.{w})]
+variable [HasInjectiveResolutions (Sheaf K AddCommGrpCat.{w})]
 
 /-- **A map `H¹(D, F) ⟶ H⁰(C, R¹ f_* F)` for the five-term exact sequence** of the Leray spectral
 sequence, defined using the chosen short exact sequence `0 ⟶ F ⟶ I ⟶ Q ⟶ 0` with `I` injective:
@@ -245,7 +245,7 @@ theorem exact_lerayFiveTermMap_lerayTransgression :
     exact map_zero (H.δ (TauCeti.cokernelSequence_shortExact (pf.map S.f)) 1 2 rfl)
 
 /-- The five-term sequence is exact at `H²(C, f_* F)`. -/
-theorem exact_lerayTransgression_lerayEdge_two :
+theorem exact_lerayTransgression_lerayEdge_two [EnoughInjectives (Sheaf K AddCommGrpCat.{w})] :
     Function.Exact (lerayTransgression (pf := pf) hS) (lerayEdge adj c S.X₁ 2) := by
   have := hS.mono_f
   let hT := TauCeti.cokernelSequence_shortExact (pf.map S.f)

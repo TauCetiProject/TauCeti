@@ -62,7 +62,7 @@ theorem lerayFiveTermCokernelMap_naturality (hS : S.ShortExact) (hT : T.ShortExa
   rw [← δ_naturality 0 1 rfl hS hT φ, lerayFiveTermCokernelMap_δ, lerayFiveTermCokernelMap_δ]
   exact lerayFiveTermAux_naturality adj c φ y
 
-variable [EnoughInjectives (Sheaf K AddCommGrpCat.{w})]
+variable [HasInjectiveResolutions (Sheaf K AddCommGrpCat.{w})]
 
 /-- The Leray map to degree-zero cohomology of the first derived direct image
 commutes with maps of injective presentations. -/
@@ -95,16 +95,5 @@ theorem lerayFiveTermMap_naturality
       comm₁₂ := hfg.symm
       comm₂₃ := (hS.exact.g_desc (g ≫ T.g) hzero).symm }
   exact lerayFiveTermMap_naturality_of_shortComplexHom adj c hS hT φ x
-
-/-- Two injective presentations of the same coefficient sheaf give the same
-Leray map after identifying their left objects. -/
-theorem lerayFiveTermMap_eq_of_left_eq
-    (hS : S.ShortExact) (hT : T.ShortExact) [Injective S.X₂] [Injective T.X₂]
-    (h : S.X₁ = T.X₁) (x : H S.X₁ 1) :
-    lerayFiveTermMap adj c hT (H.map (eqToHom h) 1 x) =
-      H.map (eqToHom (congrArg (pf.rightDerived 1).obj h)) 0
-        (lerayFiveTermMap adj c hS x) := by
-  rw [← eqToHom_map (pf.rightDerived 1)]
-  exact lerayFiveTermMap_naturality adj c hS hT (eqToHom h) x
 
 end CategoryTheory.Sheaf.H
