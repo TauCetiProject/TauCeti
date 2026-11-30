@@ -28,12 +28,23 @@ modular forms.
 
 ## Main results
 
+* `Subring.mem_matrix`: membership in the matrix subring `𝒪.matrix` is entrywise membership.
 * `TauCeti.mem_subringCongruenceSubgroup`: membership in terms of the matrix subring `𝒪.matrix`.
 -/
 
 public section
 
 open Matrix
+
+namespace Subring
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {R : Type*} [NonAssocRing R] {S : Subring R}
+
+/-- A matrix lies in the matrix subring `S.matrix` exactly when all its entries lie in `S`. -/
+theorem mem_matrix {M : Matrix n n R} : M ∈ S.matrix ↔ ∀ i j, M i j ∈ S :=
+  .rfl
+
+end Subring
 
 namespace TauCeti
 

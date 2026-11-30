@@ -63,8 +63,9 @@ how membership in the big cell is read off a Bruhat normal form.
   `D`.
 * `Matrix.det_submatrix_castLE_mul_mul`: for `Fin n`-indexed matrices, the leading principal
   minors of `L * M * U` are those of `M` for lower unitriangular `L` and upper unitriangular `U`.
-* `Matrix.det_submatrix_mul_of_apply_eq_one_apply`: right multiplication by a matrix whose
-  columns on a finite family of indices are unitriangular keeps the minor on that family.
+* `Matrix.submatrix_mul_of_apply_eq_one_apply`, `Matrix.det_submatrix_mul_of_apply_eq_one_apply`:
+  right multiplication by a matrix whose columns on a finite family of indices are unitriangular
+  multiplies the blocks on that family, and keeps the minor on that family.
 * `Matrix.exists_blockUnitriangular_mul_blockTriangular`: block row reduction.
 * `Matrix.exists_blockLDU`: a block `LDU` factorization exists when the leading blocks on the
   strict initial segments have unit determinants.
@@ -144,6 +145,18 @@ theorem BlockUnitriangular.submatrix {n : Type*} [DecidableEq n] (h : M.BlockUni
     {f : n → m} (hf : Function.Injective f) : (M.submatrix f f).BlockUnitriangular (b ∘ f) :=
   ⟨h.1.submatrix, fun i j hij => by
     rw [submatrix_apply, h.2 hij, ← submatrix_one f hf, submatrix_apply]⟩
+
+/-- Let `f` pick out some indices, ordered by a linear order on its domain. If each column `f b` of
+`A` agrees with the identity matrix outside the rows `f a` with `a < b`, then the block of `A` on
+the rows and columns `f` is unitriangular. -/
+theorem blockUnitriangular_submatrix_of_apply_eq_one_apply {ι : Type*} [LinearOrder ι]
+    (A : Matrix m m R) {f : ι → m} (hf : Function.Injective f)
+    (hA : ∀ k b, (∀ a, f a = k → b ≤ a) → A k (f b) = (1 : Matrix m m R) k (f b)) :
+    (A.submatrix f f).BlockUnitriangular id :=
+  blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun a b hab => by
+    have hba : b ≤ a := not_lt.mp hab
+    rw [submatrix_apply, hA (f a) b fun a' h => hba.trans (hf h).ge, ← submatrix_one f hf,
+      submatrix_apply]
 
 /-- A square block of a block unitriangular matrix is block unitriangular for the restricted
 ranking. -/
@@ -244,6 +257,18 @@ theorem mul_eq_of_blockUnitriangular_toDual {Z D : Matrix m m R}
   · rw [(hZ.1.mul hD') (toDual_lt_toDual.mpr hij), hD' (toDual_lt_toDual.mpr hij)]
   · exact hZ.mul_apply_of_eq hD' (congrArg toDual hij)
   · rw [hZD hij, hD hij]
+
+/-- **Blocks of a product with a unitriangular family of columns.** Let `f` pick out finitely many
+indices, ordered by a linear order on its domain. If each column `f b` of `A` agrees with the
+identity matrix outside the rows `f a` with `a < b`, then the block of `M * A` on the rows and
+columns `f` is the product of the blocks of `M` and `A`. -/
+theorem submatrix_mul_of_apply_eq_one_apply {ι : Type*} [Fintype ι] [LinearOrder ι]
+    (M A : Matrix m m R) {f : ι → m} (hf : Function.Injective f)
+    (hA : ∀ k b, (∀ a, f a = k → b ≤ a) → A k (f b) = (1 : Matrix m m R) k (f b)) :
+    (M * A).submatrix f f = M.submatrix f f * A.submatrix f f :=
+  -- The columns `f b` of `A` vanish outside the rows `f a`.
+  submatrix_mul_of_injective_right M A f f f hf fun k b hk => by_contra fun hk' => hk <| by
+    rw [hA k b fun a h => (hk' ⟨a, h⟩).elim, one_apply_ne fun h => hk' ⟨b, h.symm⟩]
 
 end Mul
 
@@ -430,17 +455,8 @@ theorem det_submatrix_mul_of_apply_eq_one_apply {ι : Type*} [Fintype ι] [Linea
     (M A : Matrix m m R) {f : ι → m} (hf : Function.Injective f)
     (hA : ∀ k b, (∀ a, f a = k → b ≤ a) → A k (f b) = (1 : Matrix m m R) k (f b)) :
     ((M * A).submatrix f f).det = (M.submatrix f f).det := by
-  -- The columns `f b` of `A` vanish outside the rows `f a`, so the block of `M * A` on `f` is the
-  -- product of the blocks of `M` and `A`, and the block of `A` is unitriangular.
-  have h_block : (M * A).submatrix f f = M.submatrix f f * A.submatrix f f :=
-    submatrix_mul_of_injective_right M A f f f hf fun k b hk => by_contra fun hk' => hk <| by
-      rw [hA k b fun a h => (hk' ⟨a, h⟩).elim, one_apply_ne fun h => hk' ⟨b, h.symm⟩]
-  have h_tri : (A.submatrix f f).BlockUnitriangular id :=
-    blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun a b hab => by
-      have hba : b ≤ a := not_lt.mp hab
-      rw [submatrix_apply, hA (f a) b fun a' h => hba.trans (hf h).ge, ← submatrix_one f hf,
-        submatrix_apply]
-  rw [h_block, det_mul, h_tri.det_eq_one, mul_one]
+  rw [submatrix_mul_of_apply_eq_one_apply M A hf hA, det_mul,
+    (blockUnitriangular_submatrix_of_apply_eq_one_apply A hf hA).det_eq_one, mul_one]
 
 /-- **Leading principal minors of `L * M * U`.** For a lower unitriangular `L` and an upper
 unitriangular `U`, the leading principal minors of `L * M * U` are those of `M`. -/

@@ -572,22 +572,49 @@ theorem splitWeylElement_inv : (splitWeylElement l p T)⁻¹ = splitWeylElement 
 
 end Weyl
 
+/-- Two matrices commute when, at each index `k`, the row and the column `k` of one of them are
+those of `1`: then `(A - 1) (B - 1) = 0 = (B - 1) (A - 1)`, and both `A B` and `B A` are
+`A + B - 1`. -/
+private theorem mul_comm_of_forall_apply_eq_one_apply {n R : Type*} [Fintype n] [DecidableEq n]
+    [Ring R] {A B : Matrix n n R}
+    (h : ∀ k, ((∀ i, A i k = (1 : Matrix n n R) i k) ∧ ∀ j, A k j = (1 : Matrix n n R) k j) ∨
+      ((∀ i, B i k = (1 : Matrix n n R) i k) ∧ ∀ j, B k j = (1 : Matrix n n R) k j)) :
+    A * B = B * A := by
+  have h_zero {A B : Matrix n n R}
+      (h : ∀ k, (∀ i, A i k = (1 : Matrix n n R) i k) ∨ ∀ j, B k j = (1 : Matrix n n R) k j) :
+      (A - 1) * (B - 1) = 0 := by
+    ext i j
+    rw [Matrix.mul_apply, Matrix.zero_apply]
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    rcases h k with h | h
+    · rw [Matrix.sub_apply A, h i, sub_self, zero_mul]
+    · rw [Matrix.sub_apply B, h j, sub_self, mul_zero]
+  calc A * B = (A - 1) * (B - 1) + (A + B - 1) := by
+        simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one]
+        abel
+    _ = (B - 1) * (A - 1) + (A + B - 1) := by
+        rw [h_zero fun k ↦ (h k).imp And.left And.right,
+          h_zero fun k ↦ (h k).symm.imp And.left And.right]
+    _ = B * A := by
+        simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one]
+        abel
+
 section WeylFloor
 
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
 
-/-- **The leading minors of a Weyl element.** For `l ≤ ϱ` and `j ≤ l`, the leading minor of order
+/-- **The leading minors of a Weyl element.** For `j ≤ ϱ` and `j ≤ l`, the leading minor of order
 `j` of the frame Gram matrix of the Weyl element `w_p` of the first `l` pairs is `p₀ ⋯ p_{j-1}`. -/
-theorem frameMinor_splitWeylElement {l : ℕ} (hl : l ≤ ϱ) (p : Fin ϱ → Rˣ) (j : Fin (ϱ + 2))
-    (hj : (j : ℕ) ≤ l) :
+theorem frameMinor_splitWeylElement {l : ℕ} (p : Fin ϱ → Rˣ) (j : Fin (ϱ + 2))
+    (hjϱ : (j : ℕ) ≤ ϱ) (hj : (j : ℕ) ≤ l) :
     frameMinor T ((splitWeylElement l p T : GL (BesselIndex ϱ κ) R) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) j =
-      ∏ a : Fin j, (p (Fin.castLE (hj.trans hl) a) : R) := by
+      ∏ a : Fin j, (p (Fin.castLE hjϱ a) : R) := by
   -- The first `j` frame vectors are `e_a`, which `w_p` sends to `p_a e*_a`: the block is diagonal.
   have h_block : (frameGram T ((splitWeylElement l p T : GL (BesselIndex ϱ κ) R) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)).submatrix (Fin.castLE j.is_le)
-        (Fin.castLE j.is_le) = diagonal fun a : Fin j ↦ (p (Fin.castLE (hj.trans hl) a) : R) := by
+        (Fin.castLE j.is_le) = diagonal fun a : Fin j ↦ (p (Fin.castLE hjϱ a) : R) := by
     ext a b
     have ha := a.isLt
     have hb := b.isLt
@@ -633,24 +660,9 @@ theorem commute_splitWeylElement {l : ℕ} (p : Fin ϱ → Rˣ) {s : unitaryGrou
           fun j ↦ by
           simpa only [Matrix.mul_one, ha, ↓reduceIte] using
             splitWeylMatrix_mul_apply_eStar l p 1 a j⟩
-  -- Hence `(W - 1) (s - 1) = 0 = (s - 1) (W - 1)`, and both `W s` and `s W` are `W + s - 1`.
-  have h_left : (W - 1) * (S - 1) = 0 := by
-    ext i j
-    refine Finset.sum_eq_zero fun k _ ↦ ?_
-    rcases h_supp k with ⟨h, -⟩ | ⟨-, h⟩ <;> simp [h]
-  have h_right : (S - 1) * (W - 1) = 0 := by
-    ext i j
-    refine Finset.sum_eq_zero fun k _ ↦ ?_
-    rcases h_supp k with ⟨-, h⟩ | ⟨h, -⟩ <;> simp [h]
   refine Subtype.ext <| Units.ext ?_
   simp only [Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement]
-  calc W * S = (W - 1) * (S - 1) + (W + S - 1) := by
-        simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one]
-        abel
-    _ = (S - 1) * (W - 1) + (W + S - 1) := by rw [h_left, h_right]
-    _ = S * W := by
-        simp only [sub_mul, mul_sub, Matrix.one_mul, Matrix.mul_one]
-        abel
+  exact mul_comm_of_forall_apply_eq_one_apply h_supp
 
 end WeylFloor
 
@@ -764,28 +776,21 @@ theorem besselSimpleRootSum_mul {s u : unitaryGroupOf (splitGram ϱ T)} (hs : s 
     (hu : u ∈ besselS ϱ T) :
     besselSimpleRootSum (s * u) = besselSimpleRootSum s + besselSimpleRootSum u := by
   simp only [besselSimpleRootSum_def, Subgroup.coe_mul, Units.val_mul, ← Finset.sum_add_distrib]
-  -- On the frame, the elements of `S` are unitriangular, and the columns `f_b` of `u` vanish off
-  -- the frame, so the frame block of `s u` is the product of those of `s` and `u`.
-  have h_tri {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselS ϱ T) :
-      (((v : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
-        besselFrame besselFrame).BlockUnitriangular id :=
-    blockUnitriangular_iff_forall_le.2 fun c b hbc ↦ by
-      rw [submatrix_apply, partialUnitriangularSubgroup_apply_besselFrame hv b.isLt
-        (by simpa using hbc), ← submatrix_one (besselFrame (κ := κ)) besselFrame_injective,
-        submatrix_apply]
-  have h_block : (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
-      ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)).submatrix
-        besselFrame besselFrame =
-      (((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
-          besselFrame besselFrame) *
-        (((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
-          besselFrame besselFrame) :=
-    submatrix_mul_of_injective_right _ _ _ _ _ besselFrame_injective fun k b hkb ↦
-      by_contra fun hk ↦ hkb <| by
-        rw [partialUnitriangularSubgroup_apply_besselFrame hu b.isLt
-            (le_splitLevel_of_forall_inl b.is_le fun c hc ↦
-              absurd ⟨c.castSucc, by rw [besselFrame_castSucc, hc]⟩ hk),
-          Matrix.one_apply_ne fun h ↦ hk ⟨b, h.symm⟩]
+  -- The column `f_b` of an element of `S` is that of `1` outside the earlier frame vectors, so the
+  -- frame blocks of the elements of `S` are unitriangular, and the frame block of `s u` is the
+  -- product of those of `s` and `u`.
+  have h_col {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselS ϱ T) (k : BesselIndex ϱ κ)
+      (b : Fin (ϱ + 1)) (hk : ∀ a, besselFrame a = k → b ≤ a) :
+      ((v : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k
+        (besselFrame b) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k (besselFrame b) :=
+    partialUnitriangularSubgroup_apply_besselFrame hv b.isLt
+      (le_splitLevel_of_forall_inl b.is_le fun c hc ↦
+        hk c.castSucc (by rw [besselFrame_castSucc, hc]))
+  have h_tri {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselS ϱ T) :=
+    blockUnitriangular_submatrix_of_apply_eq_one_apply _ besselFrame_injective (h_col hv)
+  have h_block := submatrix_mul_of_apply_eq_one_apply
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) _
+    besselFrame_injective (h_col hu)
   -- One step above the diagonal, the product of unitriangular matrices adds the entries.
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   simpa only [← h_block, submatrix_apply] using
@@ -870,16 +875,20 @@ theorem mem_besselCongruenceSubgroup_of_besselU_mul {𝒪 : Subring R} {g : Rˣ}
       (besselS_le_normalizer_besselU (besselH_le_besselS hh)) u⁻¹).1 (inv_mem hu)
   have hinv : h⁻¹ * u⁻¹ * h * h⁻¹ = (u * h)⁻¹ := by group
   obtain ⟨h₁, h₂, h₃⟩ := mem_subringCongruenceSubgroup.1 (mem_besselCongruenceSubgroup.1 huh)
+  rw [Subring.mem_matrix] at h₁ h₂ h₃
+  have h₀ : ∀ i j, (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j ∈ 𝒪 :=
+    Subring.mem_matrix.1 (one_mem _)
   refine mem_besselCongruenceSubgroup.2 (mem_subringCongruenceSubgroup.2
-    ⟨fun i j ↦ ?_, fun i j ↦ ?_, fun i j ↦ ?_⟩)
+    ⟨Subring.mem_matrix.2 fun i j ↦ ?_, Subring.mem_matrix.2 fun i j ↦ ?_,
+      Subring.mem_matrix.2 fun i j ↦ ?_⟩)
   · rcases besselH_apply_eq_or hu hh i j with e | e <;> rw [e]
-    exacts [h₁ i j, 𝒪.matrix.one_mem i j]
+    exacts [h₁ i j, h₀ i j]
   · have e := besselH_apply_eq_or hconj (inv_mem hh) i j
     rw [hinv] at e
     rw [← Subgroup.coe_inv]
     rcases e with e | e <;> rw [e]
     · simpa using h₂ i j
-    · exact 𝒪.matrix.one_mem i j
+    · exact h₀ i j
   · rw [Matrix.smul_apply, Matrix.sub_apply]
     rcases besselH_apply_eq_or hu hh i j with e | e <;> rw [e]
     · simpa [Matrix.sub_apply] using h₃ i j
