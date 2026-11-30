@@ -21,9 +21,10 @@ by the orbit entourage `TauCeti.orbitEntourage F U`, and for `IterateMulAct T` a
 `{0, …, n - 1}` they are exactly those (`TauCeti.isOrbitCoverOf_iterateWindow_iff`,
 `TauCeti.isOrbitNetIn_iterateWindow_iff`). No amenability is needed.
 
-Spanning sets stay spanning for smaller windows and larger entourages, separated sets stay
-separated for larger windows and smaller entourages, and an equivariant map sending `U`-close
-pairs to `V`-close pairs carries `U`-spanning sets of `K` to `V`-spanning sets of the image.
+Spanning sets stay spanning for smaller windows, larger entourages and smaller sets, separated
+sets stay separated for larger windows, smaller entourages and larger sets, and an equivariant
+map sending `U`-close pairs to `V`-close pairs carries `U`-spanning sets of `K` to `V`-spanning
+sets of the image.
 
 ## Main definitions
 
@@ -33,7 +34,11 @@ pairs to `V`-close pairs carries `U`-spanning sets of `K` to `V`-spanning sets o
 
 * `TauCeti.isOrbitCoverOf_iterateWindow_iff`, `TauCeti.isOrbitNetIn_iterateWindow_iff`.
 * `TauCeti.IsOrbitCoverOf.anti_window`, `TauCeti.IsOrbitCoverOf.mono_entourage`,
-  `TauCeti.IsOrbitNetIn.mono_window`, `TauCeti.IsOrbitNetIn.anti_entourage`.
+  `TauCeti.IsOrbitCoverOf.anti_set`, `TauCeti.IsOrbitNetIn.mono_window`,
+  `TauCeti.IsOrbitNetIn.anti_entourage`, `TauCeti.IsOrbitNetIn.mono_set`.
+* `TauCeti.isOrbitCoverOf_empty`, `TauCeti.isOrbitCoverOf_empty_right`,
+  `TauCeti.isOrbitCoverOf_empty_window`, `TauCeti.isOrbitNetIn_empty`,
+  `TauCeti.isOrbitNetIn_singleton`: degenerate cases.
 * `TauCeti.IsOrbitCoverOf.image`: factor transport of spanning sets.
 -/
 
@@ -65,7 +70,49 @@ theorem isOrbitNetIn_def {F : Finset M} {K : Set X} {U : SetRel X X} {s : Set X}
     IsOrbitNetIn F K U s ↔ s ⊆ K ∧ s.PairwiseDisjoint fun x ↦ (orbitEntourage F U).inv.ball x :=
   Iff.rfl
 
-variable {F G : Finset M} {K : Set X} {U V : SetRel X X} {s : Set X}
+variable {F G : Finset M} {K L : Set X} {U V : SetRel X X} {s : Set X}
+
+/-- Every set spans the empty set. -/
+@[simp]
+theorem isOrbitCoverOf_empty : IsOrbitCoverOf F (∅ : Set X) U s :=
+  SetRel.IsCover.empty
+
+/-- Only the empty set is spanned by the empty set. -/
+@[simp]
+theorem isOrbitCoverOf_empty_right : IsOrbitCoverOf F K U ∅ ↔ K = ∅ :=
+  SetRel.isCover_empty_right
+
+/-- A set spanning a nonempty set is nonempty. -/
+theorem IsOrbitCoverOf.nonempty (hK : K.Nonempty) (h : IsOrbitCoverOf F K U s) : s.Nonempty :=
+  SetRel.IsCover.nonempty h hK
+
+/-- Along the empty window, `s` spans `K` exactly when `K` is empty or `s` is nonempty. -/
+@[simp]
+theorem isOrbitCoverOf_empty_window :
+    IsOrbitCoverOf (∅ : Finset M) K U s ↔ K = ∅ ∨ s.Nonempty := by
+  rcases K.eq_empty_or_nonempty with rfl | hK
+  · simp
+  refine ⟨fun h ↦ .inr (h.nonempty hK), fun h ↦ ?_⟩
+  obtain ⟨y, hy⟩ := h.resolve_left hK.ne_empty
+  exact fun _ _ ↦ ⟨y, hy, by simp⟩
+
+/-- Spanning sets of `K` span every subset of `K`. -/
+theorem IsOrbitCoverOf.anti_set (hKL : K ⊆ L) (h : IsOrbitCoverOf F L U s) :
+    IsOrbitCoverOf F K U s :=
+  SetRel.IsCover.anti hKL h
+
+/-- The empty set is separated in every set. -/
+theorem isOrbitNetIn_empty : IsOrbitNetIn F K U (∅ : Set X) :=
+  ⟨Set.empty_subset K, Set.pairwiseDisjoint_empty⟩
+
+/-- A singleton of a point of `K` is separated in `K`. -/
+theorem isOrbitNetIn_singleton {x : X} (hx : x ∈ K) : IsOrbitNetIn F K U {x} :=
+  ⟨Set.singleton_subset_iff.2 hx, Set.pairwiseDisjoint_singleton x _⟩
+
+/-- Separated subsets of `K` are separated in every superset of `K`. -/
+theorem IsOrbitNetIn.mono_set (hKL : K ⊆ L) (h : IsOrbitNetIn F K U s) :
+    IsOrbitNetIn F L U s :=
+  ⟨h.1.trans hKL, h.2⟩
 
 /-- Spanning sets for a window span for every smaller window. -/
 theorem IsOrbitCoverOf.anti_window (hFG : F ⊆ G) (h : IsOrbitCoverOf G K U s) :

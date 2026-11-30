@@ -248,6 +248,7 @@ theorem measurable_comp_smul_orbitSigma {F : Finset M} (ξ : X → A) {g : M} (h
   orbitSigma_le_iff.1 le_rfl g hg
 
 /-- A singleton window `{g}` gives the σ-algebra of the label `ξ (g • ·)`. -/
+@[simp]
 theorem orbitSigma_singleton (g : M) (ξ : X → A) :
     orbitSigma {g} ξ = MeasurableSpace.comap (fun x ↦ ξ (g • x)) inferInstance :=
   le_antisymm (orbitSigma_le_iff.2 fun _ hh ↦ mem_singleton.1 hh ▸ comap_measurable _)
