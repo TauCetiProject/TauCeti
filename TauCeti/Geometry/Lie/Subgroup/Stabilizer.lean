@@ -53,6 +53,8 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_stabilizer`: **the Lie algebra of `G_x` is the isotropy
   algebra `𝔤_x`**, transported to left-invariant derivations by evaluation at the identity.
 * `TauCeti.Lie.finrank_lieSubalgebraOfSubgroup_stabilizer`: in particular `dim G_x = dim 𝔤_x`.
+* `TauCeti.Lie.range_groupLieAlgebraMap_subtype_stabilizer`: the differential at `1` of the
+  inclusion `G_x → G` maps the Lie algebra of `G_x` onto `𝔤_x`.
 * `TauCeti.Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot`: the stabilizer is discrete
   exactly when the isotropy algebra is trivial.
 * `TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot`: a point with trivial stabilizer has
@@ -151,6 +153,51 @@ theorem finrank_lieSubalgebraOfSubgroup_stabilizer [CompleteSpace E']
   let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G) h₁
   exact (e.toLinearEquiv.ofSubmodules _ _
     (Submodule.map_comap_eq_of_surjective e.surjective _)).finrank_eq
+
+omit [T2Space G] [T2Space M] [BoundarylessManifold I' M] in
+/-- **The differential of the inclusion of the stabilizer.** For any charts on the stabilizer `G_x`
+in which the inclusion `G_x → G` is differentiable at `1`, its differential at `1` takes the Lie
+algebra of `G_x` into the isotropy algebra `𝔤_x`, since `G_x` fixes `x`. -/
+theorem groupLieAlgebraMap_subtype_stabilizer_mem_isotropy [CompleteSpace E'] {x : M}
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [ChartedSpace F (MulAction.stabilizer G x)]
+    (hφ : MDifferentiableAt 𝓘(ℝ, F) I (MulAction.stabilizer G x).subtype 1)
+    (η : GroupLieAlgebra 𝓘(ℝ, F) (MulAction.stabilizer G x)) :
+    (MulAction.stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I η ∈
+      (InfinitesimalAction.fundamental I G I' M).isotropy x := by
+  have hconst : (fun h : MulAction.stabilizer G x ↦ h • x) = fun _ ↦ x :=
+    funext fun h ↦ MulAction.mem_stabilizer_iff.1 h.property
+  rw [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply,
+    MonoidHom.fundamentalVectorField_groupLieAlgebraMap _ hφ (fun _ _ ↦ rfl),
+    fundamentalVectorField_apply, hconst, mfderiv_const]
+  -- The goal `0 η = 0` evaluates the zero map into `T_x M`, typed as a map into `T_{1 • x} M`.
+  -- Both are the model space of `M`, but this blocks `zero_apply` and `simp`, so the goal is
+  -- closed by evaluating the zero map by definition.
+  rfl
+
+omit [T2Space G] [T2Space M] [BoundarylessManifold I' M] in
+/-- **The Lie algebra of the stabilizer maps onto the isotropy algebra.** For an embedded Lie
+subgroup structure on the stabilizer `G_x` modelled on a space of the dimension of `𝔤_x`, such as
+the one given by the closed-subgroup theorem, the differential at `1` of the inclusion `G_x → G`
+maps the Lie algebra of `G_x` onto `𝔤_x`. -/
+theorem range_groupLieAlgebraMap_subtype_stabilizer [CompleteSpace E'] {x : M} {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (d : EmbeddedLieSubgroupData I (MulAction.stabilizer G x) F)
+    (hdim : Module.finrank ℝ F =
+      Module.finrank ℝ ((InfinitesimalAction.fundamental I G I' M).isotropy x)) :
+    let _ := d.chartedSpace
+    ((MulAction.stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).range =
+      ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule := by
+  let _ := d.chartedSpace
+  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+  have hφ : MDifferentiableAt 𝓘(ℝ, F) I (MulAction.stabilizer G x).subtype 1 :=
+    (d.contMDiff_subtypeVal 1).mdifferentiableAt (by simp)
+  have hinj : Function.Injective
+      ((MulAction.stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I) := fun a b hab ↦ by
+    rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply] at hab
+    exact d.injective_mfderiv_subtypeVal 1 hab
+  refine Submodule.eq_of_le_of_finrank_eq ?_ ((LinearMap.finrank_range_of_inj hinj).trans hdim)
+  rintro _ ⟨η, rfl⟩
+  exact groupLieAlgebraMap_subtype_stabilizer_mem_isotropy hφ η
 
 /-- **Locally free points.** The stabilizer of `x` is discrete exactly when the isotropy algebra
 `𝔤_x` is trivial, that is, when `ξ ↦ ξ_M(x)` is injective

@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
-import Mathlib.Analysis.Normed.Module.Complemented
 import TauCeti.Geometry.Lie.Subgroup.Embedded
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -54,7 +52,8 @@ coordinates of nonzero weight. Hence `dμ_x`, which is onto `𝔤_x⁰`, vanishe
 of nonzero weight, and the inverse function theorem completes `(a, z_{βₖ ≠ 0})` to a chart of `M`
 at `x`. In this chart `μ` is the slice model of
 `TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice`, whose convexity charts transport to
-`M`.
+`M` (`TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap`). The isotropy algebra `𝔤_x` is the
+image of the Lie algebra of `G_x` (`TauCeti.Lie.range_groupLieAlgebraMap_subtype_stabilizer`).
 
 ## Main results
 
@@ -86,207 +85,6 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-/-! ### Coordinates on a set of planes -/
-
-section Coordinates
-
-variable {n : ℕ} (s : Finset (Fin n))
-
-/-- The coordinates `zₖ`, `k ∈ s`, of `ℂⁿ = ℝⁿ × ℝⁿ`. -/
-private noncomputable def finsetCoord :
-    (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) →L[ℝ]
-      EuclideanSpace ℝ s × EuclideanSpace ℝ s :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun v ↦ (WithLp.toLp 2 fun k ↦ v.1 k.val, WithLp.toLp 2 fun k ↦ v.2 k.val)
-      map_add' := fun v w ↦ by ext <;> simp
-      map_smul' := fun c v ↦ by ext <;> simp }
-
-private theorem finsetCoord_apply_fst (v : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
-    (k : s) : (finsetCoord s v).1 k = v.1 k.val :=
-  (rfl)
-
-private theorem finsetCoord_apply_snd (v : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
-    (k : s) : (finsetCoord s v).2 k = v.2 k.val :=
-  (rfl)
-
-/-- The extension by zero of a vector given in the coordinates `zₖ`, `k ∈ s`. -/
-private def extendFinsetCoord (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
-    EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) :=
-  (WithLp.toLp 2 fun k ↦ if h : k ∈ s then z.1 ⟨k, h⟩ else 0,
-    WithLp.toLp 2 fun k ↦ if h : k ∈ s then z.2 ⟨k, h⟩ else 0)
-
-private theorem finsetCoord_extendFinsetCoord (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
-    finsetCoord s (extendFinsetCoord s z) = z := by
-  ext k <;> simp [finsetCoord_apply_fst, finsetCoord_apply_snd, extendFinsetCoord, k.property]
-
-private theorem extendFinsetCoord_apply_of_notMem (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s)
-    {k : Fin n} (hk : k ∉ s) :
-    (extendFinsetCoord s z).1 k = 0 ∧ (extendFinsetCoord s z).2 k = 0 := by
-  simp [extendFinsetCoord, hk]
-
-/-- The weight model moment map only sees the coordinates of nonzero weight: if `βₖ = 0` for
-`k ∉ s`, then `μ_β` composed with a linear map `P` is the weight model moment map of the weights
-`βₖ ∘ P`, `k ∈ s`, read in the coordinates `zₖ`, `k ∈ s`. -/
-private theorem weightMomentMap_comp_eq {𝔥 𝔱 : Type*} [NormedAddCommGroup 𝔥] [NormedSpace ℝ 𝔥]
-    [NormedAddCommGroup 𝔱] [NormedSpace ℝ 𝔱] {β : Fin n → StrongDual ℝ 𝔥}
-    (hs : ∀ k ∉ s, β k = 0) (P : 𝔱 →L[ℝ] 𝔥)
-    (v : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
-    (weightMomentMap β v).comp P =
-      weightMomentMap (fun k : s ↦ (β k).comp P) (finsetCoord s v) := by
-  ext ξ
-  simp only [ContinuousLinearMap.comp_apply, weightMomentMap_apply, finsetCoord_apply_fst,
-    finsetCoord_apply_snd]
-  rw [Finset.sum_coe_sort s fun k ↦ (β k) (P ξ) * (v.1 k ^ 2 + v.2 k ^ 2),
-    Finset.sum_subset (Finset.subset_univ s) fun k _ hk ↦ by simp [hs k hk]]
-
-end Coordinates
-
-/-! ### Charts reading a map as the slice model -/
-
-section Model
-
-variable {𝔱 𝔥 : Type*} [NormedAddCommGroup 𝔱] [NormedSpace ℝ 𝔱] [NormedAddCommGroup 𝔥]
-  [NormedSpace ℝ 𝔥]
-
-/-- The transpose `ν ↦ ν ∘ ι` of `ι` on continuous duals: `ContinuousLinearMap.precomp` with its
-ring homomorphisms fixed to the identity of `ℝ`, so that its kernel and range elaborate. -/
-private noncomputable def dualRestrict (ι : 𝔥 →L[ℝ] 𝔱) : StrongDual ℝ 𝔱 →L[ℝ] StrongDual ℝ 𝔥 :=
-  ContinuousLinearMap.precomp ℝ ι
-
-private theorem dualRestrict_apply (ι : 𝔥 →L[ℝ] 𝔱) (ν : StrongDual ℝ 𝔱) :
-    dualRestrict ι ν = ν.comp ι :=
-  (rfl)
-
-/-- For `P ∘ ι = id`, the covectors vanishing on the image of `ι` meet the covectors factoring
-through `P` trivially. -/
-private theorem disjoint_ker_dualRestrict_span {κ : Type*} {ι : 𝔥 →L[ℝ] 𝔱} {P : 𝔱 →L[ℝ] 𝔥}
-    (hP : P.comp ι = .id ℝ 𝔥) (γ : κ → StrongDual ℝ 𝔥) :
-    Disjoint (dualRestrict ι).ker (Submodule.span ℝ (range fun k ↦ (γ k).comp P)) := by
-  rw [Submodule.disjoint_def]
-  intro ν hν hspan
-  have hle : Submodule.span ℝ (range fun k ↦ (γ k).comp P) ≤ (dualRestrict P).range :=
-    Submodule.span_le.2 fun _ ⟨k, hk⟩ ↦ ⟨γ k, hk⟩
-  obtain ⟨l, rfl⟩ := hle hspan
-  simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, dualRestrict_apply,
-    ContinuousLinearMap.comp_assoc, hP, ContinuousLinearMap.comp_id] at hν
-  simp [dualRestrict_apply, hν]
-
-/-- For `P ∘ ι = id`, the covectors vanishing on the image of `ι` are the covectors of the kernel
-of `P`, extended along the projection `ContinuousLinearMap.projKerOfRightInverse`. -/
-private noncomputable def kerDualHomeomorph {ι : 𝔥 →L[ℝ] 𝔱} {P : 𝔱 →L[ℝ] 𝔥}
-    (hP : P.comp ι = .id ℝ 𝔥) : StrongDual ℝ P.ker ≃ₜ (dualRestrict ι).ker :=
-  (ContinuousLinearEquiv.ofContinuousLinearMap
-    ((dualRestrict (P.projKerOfRightInverse ι fun η ↦ congr($hP η))).codRestrict _ fun l ↦ by
-      have h : (P.projKerOfRightInverse ι fun η ↦ congr($hP η)).comp ι = 0 := by
-        ext η
-        simp
-      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, dualRestrict_apply, dualRestrict_apply,
-        ContinuousLinearMap.comp_assoc, h, ContinuousLinearMap.comp_zero])
-    ((dualRestrict P.ker.subtypeL).comp (Submodule.subtypeL _))
-    (by
-      ext ν ξ
-      have hν : (ν : StrongDual ℝ 𝔱).comp ι = 0 := ν.property
-      simpa [dualRestrict_apply] using congr($hν (P ξ)))
-    (by
-      ext l ⟨m, hm⟩
-      have hm' : P m = 0 := hm
-      simp only [ContinuousLinearMap.coe_comp, comp_apply, Submodule.subtypeL_apply,
-        ContinuousLinearMap.coe_codRestrict_apply, dualRestrict_apply,
-        ContinuousLinearMap.id_apply]
-      congr 1
-      ext
-      simp [hm'])).toHomeomorph
-
-private theorem coe_kerDualHomeomorph_dualRestrict {ι : 𝔥 →L[ℝ] 𝔱} {P : 𝔱 →L[ℝ] 𝔥}
-    (hP : P.comp ι = .id ℝ 𝔥) (ν : StrongDual ℝ 𝔱) :
-    (kerDualHomeomorph hP (dualRestrict P.ker.subtypeL ν) : StrongDual ℝ 𝔱) =
-      ν - (ν.comp ι).comp P := by
-  ext ξ
-  simp [kerDualHomeomorph, dualRestrict_apply]
-
-variable {n : ℕ}
-
-/-- The derivative of the slice coordinates `(a, z)` is onto `(ker P)* × ℂ^s`: the covector part
-`D` is onto the annihilator of the image of `ι` and vanishes on the vectors supported in `s`. -/
-private theorem range_prod_eq_top {ι : 𝔥 →L[ℝ] 𝔱} {P : 𝔱 →L[ℝ] 𝔥} (hP : P.comp ι = .id ℝ 𝔥)
-    {s : Finset (Fin n)}
-    {D : (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) →L[ℝ] StrongDual ℝ 𝔱}
-    (hrange : ∀ ν : StrongDual ℝ 𝔱, ν.comp ι = 0 → ∃ v, D v = ν)
-    (hvan : ∀ w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n),
-      (∀ k ∉ s, w.1 k = 0 ∧ w.2 k = 0) → D w = 0) :
-    (((dualRestrict P.ker.subtypeL).comp D).prod (finsetCoord s)).range = ⊤ := by
-  rw [LinearMap.range_eq_top]
-  rintro ⟨l, z⟩
-  set a := kerDualHomeomorph hP l
-  obtain ⟨v, hv⟩ := hrange a a.property
-  have hl : dualRestrict P.ker.subtypeL a = l := (kerDualHomeomorph hP).left_inv l
-  have h0 (z) : D (extendFinsetCoord s z) = 0 :=
-    hvan _ fun _ hk ↦ extendFinsetCoord_apply_of_notMem s z hk
-  refine ⟨v - extendFinsetCoord s (finsetCoord s v) + extendFinsetCoord s z, ?_⟩
-  rw [map_add, map_sub]
-  refine Prod.ext ?_ ?_
-  · simp [h0, hv, hl]
-  · simp [finsetCoord_extendFinsetCoord]
-
-/-- **Convexity charts from a chart reading a map as the slice model.** Let `ι : 𝔥 → 𝔱` be
-injective and let `ψ` be a chart of `X` at `x` with values in `ℂⁿ`, `ψ x = 0`, in which
-`(f - f(x)) ∘ ι` is the weight model moment map `μ_β` of weights `βₖ ∈ 𝔥*`. Suppose that
-`f ∘ ψ⁻¹` has strict derivative `D` at `0`, that `D` is onto the annihilator of the image of `ι`,
-and that `D` vanishes on the vectors whose coordinates of weight zero vanish. Then `x` lies in a
-convexity chart of `f`. -/
-private theorem exists_isConvexChart_of_comp_eq_weightMomentMap [FiniteDimensional ℝ 𝔱]
-    {X : Type*} [TopologicalSpace X]
-    {ψ : OpenPartialHomeomorph X (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))} {x : X}
-    (hx : x ∈ ψ.source) (hψx : ψ x = 0) {f : X → StrongDual ℝ 𝔱} {ι : 𝔥 →L[ℝ] 𝔱}
-    (hι : Injective ι) {β : Fin n → StrongDual ℝ 𝔥}
-    (hf : ∀ y ∈ ψ.source, (f y - f x).comp ι = weightMomentMap β (ψ y))
-    {D : (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) →L[ℝ] StrongDual ℝ 𝔱}
-    (hD : HasStrictFDerivAt (f ∘ ψ.symm) D 0)
-    (hrange : ∀ ν : StrongDual ℝ 𝔱, ν.comp ι = 0 → ∃ v, D v = ν)
-    (hvan : ∀ w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n),
-      (∀ k, β k = 0 → w.1 k = 0 ∧ w.2 k = 0) → D w = 0) :
-    ∃ U, x ∈ U ∧ IsConvexChart f U := by
-  classical
-  -- A left inverse `P` of `ι`; the covectors vanishing on the image of `ι` are those of `ker P`.
-  obtain ⟨P₀, hP₀⟩ := ι.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hι)
-  have hP : (LinearMap.toContinuousLinearMap P₀).comp ι = .id ℝ 𝔥 :=
-    ContinuousLinearMap.coe_injective hP₀
-  set R := dualRestrict (LinearMap.toContinuousLinearMap P₀).ker.subtypeL
-  -- The coordinates `z_N` of nonzero weight.
-  set s := Finset.univ.filter fun k ↦ β k ≠ 0
-  have hs : ∀ k ∉ s, β k = 0 := fun k hk ↦ by simpa [s] using hk
-  -- The slice coordinates `(π, R (f ∘ ψ⁻¹ - f x), z_N)`, where `π` projects onto the kernel of
-  -- the derivative `J` of the last two.
-  set J := (R.comp D).prod (finsetCoord s)
-  obtain ⟨C, hC⟩ := Submodule.exists_isCompl J.ker
-  set π := LinearMap.toContinuousLinearMap (Submodule.projectionOnto _ C hC)
-  have hπC : π.ker = C := by
-    ext v
-    exact Submodule.projectionOnto_apply_eq_zero_iff hC
-  have hπJ : IsCompl π.ker J.ker := hπC ▸ hC.symm
-  have hΦ : HasStrictFDerivAt (fun v ↦ (π v, (R (f (ψ.symm v) - f x), finsetCoord s v)))
-      (ContinuousLinearMap.equivProdOfSurjectiveOfIsCompl π J
-        (LinearMap.range_eq_top.2 fun p ↦ ⟨p, Submodule.projectionOnto_apply_left hC p⟩)
-        (range_prod_eq_top hP hrange fun w hw ↦ hvan w fun k hk ↦ hw k (by simp [s, hk]))
-        hπJ : _ →L[ℝ] _) 0 :=
-    π.hasStrictFDerivAt.prodMk ((R.hasStrictFDerivAt.comp 0 (hD.sub_const (f x))).prodMk
-      (finsetCoord s).hasStrictFDerivAt)
-  refine exists_isConvexChart_of_eqOn_add_weightMomentMap (ν := f x)
-    (e := (ψ.trans (hΦ.toOpenPartialHomeomorph _)).trans ((Homeomorph.refl _).prodCongr
-      ((kerDualHomeomorph hP).prodCongr (Homeomorph.refl _))).toOpenPartialHomeomorph)
-    (disjoint_ker_dualRestrict_span hP fun k : s ↦ β k) (fun y hy ↦ ?_)
-    ⟨⟨hx, by simpa [hψx] using hΦ.mem_toOpenPartialHomeomorph_source⟩, trivial⟩
-    -- The last coordinates of the composite chart are `finsetCoord s ∘ ψ`, by definition.
-    (show finsetCoord s (ψ x) = 0 by rw [hψx, map_zero])
-  have hy' := ψ.left_inv hy.1.1
-  simp only [comp_apply, OpenPartialHomeomorph.coe_trans, Homeomorph.toOpenPartialHomeomorph_apply,
-    HasStrictFDerivAt.toOpenPartialHomeomorph_coe, Homeomorph.coe_prodCongr, Prod.map_snd,
-    Prod.map_fst, Homeomorph.refl_apply, id_eq, hy', R, coe_kerDualHomeomorph_dualRestrict,
-    hf y hy.1.1, weightMomentMap_comp_eq s hs]
-  abel
-
-end Model
-
 namespace SmoothTwoForm.IsMomentMap
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
@@ -305,6 +103,18 @@ variable {n : ℕ} {K F : Type*} [Monoid K] [MulAction K M] [NormedAddCommGroup 
   {χ : Fin n → K → Circle} {β : Fin n → StrongDual ℝ F} {exp : F → K}
   {chart : PartialDiffeomorph I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
     M (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞} {x : M}
+
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ M] in
+/-- A chart sending `x` to `0` sends `0` back to `x`. -/
+private theorem chart_symm_zero (hx : x ∈ chart.source) (hcx : chart x = 0) :
+    chart.symm 0 = x :=
+  hcx ▸ chart.left_inv hx
+
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ M] in
+/-- A chart sending `x` to `0` has `0` in its target. -/
+private theorem zero_mem_chart_target (hx : x ∈ chart.source) (hcx : chart x = 0) :
+    (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ chart.target :=
+  hcx ▸ chart.map_source hx
 
 omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ M] [FiniteDimensional ℝ E]
   [I.Boundaryless] [LieGroup I ∞ G] in
@@ -344,6 +154,9 @@ private theorem coord_mfderiv_fundamentalVectorField_eq_zero
     ((chart.mdifferentiableAt (by simp) ((one_smul G x).symm ▸ hx)).comp (1 : G)
       ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).mdifferentiableAt
         (by simp))) ξ
+  -- `L ∘ (chart ∘ (· • x))` is `fun g ↦ L (chart (g • x))` by definition of composition. Rewriting
+  -- with `Function.comp_def` instead also rewrites the base points of the tangent spaces in the
+  -- type of `hL`, after which `hcomp` no longer matches.
   rw [show L ∘ (chart ∘ fun g : G ↦ g • x) = fun g ↦ L (chart (g • x)) from rfl, hev.mfderiv_eq,
     mfderiv_const, L.mfderiv_eq, one_smul] at hL
   rw [ContinuousLinearMap.comp_zero, hcomp] at hL
@@ -361,9 +174,8 @@ private theorem fderiv_comp_symm_apply_apply
         w ξ =
       h.differential x (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) I'
         chart.symm 0 w) ξ := by
-  have hs : chart.symm 0 = x := hcx ▸ chart.left_inv hx
-  have h0 : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ chart.target :=
-    hcx ▸ chart.map_source hx
+  have hs := chart_symm_zero hx hcx
+  have h0 := zero_mem_chart_target hx hcx
   have hchain := (mvfderiv_eq_fderiv_apply ((fun y ↦
     (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0 w).symm.trans
     ((mvfderiv_apply_eq_mfderiv_apply _ 0 w).trans (mfderiv_comp_apply_of_eq 0
@@ -389,9 +201,8 @@ private theorem fderiv_comp_symm_eq_zero
       w = 0 := by
   have hu : mvfderiv I' chart x (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
       I' chart.symm 0 w) = w := by
-    have hs : chart.symm 0 = x := hcx ▸ chart.left_inv hx
-    have h0 : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ chart.target :=
-      hcx ▸ chart.map_source hx
+    have hs := chart_symm_zero hx hcx
+    have h0 := zero_mem_chart_target hx hcx
     subst hs
     exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans
       (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 w)
@@ -453,8 +264,7 @@ private theorem exists_isConvexChart_of_weightChart
     (hμ : ∀ y ∈ chart.source, ∀ η, μ y (ι η) = μ x (ι η) + weightMomentMap β (chart y) η) :
     ∃ U, x ∈ U ∧
       IsConvexChart (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) U := by
-  have h0 : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ chart.target :=
-    hcx ▸ chart.map_source hx
+  have h0 := zero_mem_chart_target hx hcx
   -- `μ ∘ chart⁻¹` is smooth at `0`.
   have hcd : ContDiffAt ℝ ∞
       ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) 0 :=
@@ -476,41 +286,6 @@ end WeightChart
 section Stabilizer
 
 variable [CompactSpace G] [T2Space M]
-
-omit [I'.Boundaryless] [I.Boundaryless] [CompactSpace G] [T2Space M] in
-/-- An injective linear map `ι : 𝔥 → 𝔤` into the isotropy algebra `𝔤_x`, with `dim 𝔥 = dim 𝔤_x`,
-is onto `𝔤_x`. -/
-private theorem exists_eq_of_mem_isotropy {x : M} {V : Type*} [AddCommGroup V] [Module ℝ V]
-    {ι : V →ₗ[ℝ] GroupLieAlgebra I G} (hι : Injective ι)
-    (hiso : ∀ η, ι η ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x)
-    (hdim : Module.finrank ℝ V =
-      Module.finrank ℝ ((InfinitesimalAction.fundamental I G I' M).isotropy x))
-    {ξ : GroupLieAlgebra I G} (hξ : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x) :
-    ∃ η, ι η = ξ := by
-  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hle : LinearMap.range ι ≤
-      ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule := by
-    rintro _ ⟨η, rfl⟩
-    exact hiso η
-  rw [← LieSubalgebra.mem_toSubmodule, ← Submodule.eq_of_le_of_finrank_eq hle
-    ((LinearMap.finrank_range_of_inj hι).trans hdim)] at hξ
-  exact hξ
-
-omit [I'.Boundaryless] [I.Boundaryless] [CompactSpace G] [T2Space M] in
-/-- The differential at `1` of the inclusion of the stabilizer `G_x` takes values in the isotropy
-algebra `𝔤_x`. -/
-private theorem groupLieAlgebraMap_subtype_mem_isotropy {x : M} {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [ChartedSpace F (MulAction.stabilizer G x)]
-    (hφ : MDifferentiableAt 𝓘(ℝ, F) I (MulAction.stabilizer G x).subtype 1)
-    (η : GroupLieAlgebra 𝓘(ℝ, F) (MulAction.stabilizer G x)) :
-    (MulAction.stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I η ∈
-      (InfinitesimalAction.fundamental I G I' M).isotropy x := by
-  rw [InfinitesimalAction.mem_isotropy_iff, InfinitesimalAction.fundamental_apply,
-    MonoidHom.fundamentalVectorField_groupLieAlgebraMap _ hφ (fun _ _ ↦ rfl),
-    fundamentalVectorField_apply,
-    show (fun h : MulAction.stabilizer G x ↦ h • x) = fun _ ↦ x from funext fun h ↦ h.property,
-    mfderiv_const]
-  rfl
 
 /-- **Convexity charts of a torus moment map.** Let a compact commutative Lie group `G` act
 smoothly on a finite-dimensional symplectic manifold `(M, σ)` without boundary, preserving `σ`,
@@ -545,11 +320,13 @@ theorem exists_isConvexChart (h : σ.IsMomentMap (InfinitesimalAction.fundamenta
   have hL : Injective L := fun a b hab ↦ by
     rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply] at hab
     exact d.injective_mfderiv_subtypeVal 1 hab
-  have hiso (ξ) (hξ : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x) :
-      ∃ η, L η = ξ :=
-    exists_eq_of_mem_isotropy (ι := L.toLinearMap) hL (groupLieAlgebraMap_subtype_mem_isotropy hφ)
+  have hrange : L.range = ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule :=
+    Lie.range_groupLieAlgebraMap_subtype_stabilizer d
       (Lie.finrank_lieSubalgebraOfSubgroup_stabilizer (I := I) (I' := I')
-        (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) x) hξ
+        (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G)) x)
+  have hiso (ξ) (hξ : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x) :
+      ∃ η, L η = ξ := by
+    rwa [← LieSubalgebra.mem_toSubmodule, ← hrange, LinearMap.mem_range] at hξ
   -- `dι`, read on the model spaces.
   let ι : F →L[ℝ] E :=
     { toFun := fun η ↦ L η

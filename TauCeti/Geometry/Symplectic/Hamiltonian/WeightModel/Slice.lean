@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Analysis.Convex.LocalToGlobal
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import Mathlib.Analysis.Normed.Module.Complemented
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Convexity
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 import TauCeti.Topology.OpenPartialHomeomorph.Germ
 
 /-!
@@ -61,6 +64,16 @@ Condevaux–Dazord–Molino and Hilgert–Neeb–Plank (`TauCeti.IsConvexChart`)
   section this is the cone `μ(x) + A + cone{-αₖ}` with vertex `μ(x)`
   (`TauCeti.map_nhds_eq_nhdsWithin_apply_vadd_add_range_weightMomentMap`), the local cone of
   Hilgert, Neeb and Plank.
+* **Charts from a linear model of the derivative.** Such a chart need not be given in advance. If
+  `ψ : X → ℂ^ι` is a chart at `x` in which `(f - f(x)) ∘ i` is the weight model moment map `μ_β`,
+  for an injective `i : 𝔥 → 𝔱`, and the derivative `D` of `f ∘ ψ⁻¹` at `0` is onto the
+  annihilator of the image of `i` and vanishes on the vectors whose coordinates of weight zero
+  vanish, then the inverse function theorem completes the coordinates `(a, z_{βₖ ≠ 0})` to a chart
+  reading `f` as the slice model, with `A` the annihilator of the image of `i`; so `x` lies in a
+  convexity chart of `f` (`TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap`). Here `a`
+  is read through `ContinuousLinearMap.kerPrecompEquivOfLeftInverse`, and the coordinates
+  `zₖ`, `k ∈ s`, are `TauCeti.finsetCoord s`, in which `μ_β` composed with a linear map is again a
+  weight model moment map when `βₖ = 0` off `s` (`TauCeti.weightMomentMap_comp_eq`).
 
 The disjointness of `A` from the span of the weights is what makes the `A`-component of a value
 well defined; it holds in the slice model since `𝔥⁰ ∩ 𝔪⁰ = (𝔥 + 𝔪)⁰ = 0`. Constructing such
@@ -85,6 +98,9 @@ the weight normal form at a fixed point.
 * `TauCeti.map_nhds_eq_nhdsWithin_vadd_add_range_weightMomentMap`,
   `TauCeti.map_nhds_eq_nhdsWithin_apply_vadd_add_range_weightMomentMap`: the germ of its image is
   the germ of the local cone, which at a point of the zero section has its vertex there.
+* `TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap`: a map reading as the weight model
+  along an injective `i : 𝔥 → 𝔱`, with derivative onto the annihilator of the image of `i`, has a
+  convexity chart at the base point.
 
 ## References
 
@@ -159,6 +175,68 @@ theorem isPreconnected_prod_inter_preimage_add_weightMomentMap {U : Set (StrongD
     exact ⟨x, ⟨⟨by rwa [hax], by rw [hax]; exact a.property⟩, hx⟩, hax, rfl⟩
   · rintro ⟨x, ⟨⟨hxU, hxA⟩, hx⟩, rfl, rfl⟩
     exact ⟨(⟨_, hxA⟩, x), ⟨⟨hxU, hx⟩, sub_add_cancel _ _⟩, rfl⟩
+
+/-! ### Coordinates on a set of planes -/
+
+section Coordinates
+
+variable (s : Finset ι)
+
+/-- The coordinates `zₖ`, `k ∈ s`, of `ℂ^ι = ℝ^ι × ℝ^ι`. -/
+@[expose] noncomputable def finsetCoord :
+    (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] EuclideanSpace ℝ s × EuclideanSpace ℝ s :=
+  LinearMap.toContinuousLinearMap
+    { toFun := fun v ↦ (WithLp.toLp 2 fun k ↦ v.1 k.val, WithLp.toLp 2 fun k ↦ v.2 k.val)
+      map_add' := fun v w ↦ by ext <;> simp
+      map_smul' := fun c v ↦ by ext <;> simp }
+
+/-- The `q`-coordinates of `TauCeti.finsetCoord s v` are those of `v` indexed by `s`. -/
+@[simp]
+theorem finsetCoord_apply_fst (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (k : s) :
+    (finsetCoord s v).1 k = v.1 k.val :=
+  rfl
+
+/-- The `p`-coordinates of `TauCeti.finsetCoord s v` are those of `v` indexed by `s`. -/
+@[simp]
+theorem finsetCoord_apply_snd (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (k : s) :
+    (finsetCoord s v).2 k = v.2 k.val :=
+  rfl
+
+/-- The extension by zero of a vector given in the coordinates `zₖ`, `k ∈ s`. -/
+@[expose] def extendFinsetCoord [DecidableEq ι] (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
+    EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
+  (WithLp.toLp 2 fun k ↦ if h : k ∈ s then z.1 ⟨k, h⟩ else 0,
+    WithLp.toLp 2 fun k ↦ if h : k ∈ s then z.2 ⟨k, h⟩ else 0)
+
+/-- Reading the extension by zero in the coordinates indexed by `s` recovers the vector. -/
+@[simp]
+theorem finsetCoord_extendFinsetCoord [DecidableEq ι]
+    (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
+    finsetCoord s (extendFinsetCoord s z) = z := by
+  ext k <;> simp [extendFinsetCoord, k.property]
+
+omit [Fintype ι] in
+/-- The extension by zero vanishes at the coordinates outside `s`. -/
+theorem extendFinsetCoord_apply_of_notMem [DecidableEq ι]
+    (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) {k : ι} (hk : k ∉ s) :
+    (extendFinsetCoord s z).1 k = 0 ∧ (extendFinsetCoord s z).2 k = 0 := by
+  simp [extendFinsetCoord, hk]
+
+/-- The weight model moment map only sees the coordinates of nonzero weight: if `βₖ = 0` for
+`k ∉ s`, then `μ_β` composed with a continuous linear map `r` is the weight model moment map of
+the weights `βₖ ∘ r`, `k ∈ s`, read in the coordinates `zₖ`, `k ∈ s`. -/
+theorem weightMomentMap_comp_eq {𝔥 : Type*} [NormedAddCommGroup 𝔥] [NormedSpace ℝ 𝔥]
+    {β : ι → StrongDual ℝ 𝔥} (hs : ∀ k ∉ s, β k = 0) (r : 𝔱 →L[ℝ] 𝔥)
+    (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    (weightMomentMap β v).comp r =
+      weightMomentMap (fun k : s ↦ (β k).comp r) (finsetCoord s v) := by
+  ext ξ
+  simp only [ContinuousLinearMap.comp_apply, weightMomentMap_apply, finsetCoord_apply_fst,
+    finsetCoord_apply_snd]
+  rw [Finset.sum_coe_sort s fun k ↦ (β k) (r ξ) * (v.1 k ^ 2 + v.2 k ^ 2),
+    Finset.sum_subset (Finset.subset_univ s) fun k _ hk ↦ by simp [hs k hk]]
+
+end Coordinates
 
 variable [FiniteDimensional ℝ 𝔱]
 
@@ -359,5 +437,115 @@ theorem map_nhds_eq_nhdsWithin_apply_vadd_add_range_weightMomentMap [Topological
   -- Translating by `a₀ ∈ A` does not move `A + cone{-αₖ}`.
   rw [map_nhds_eq_nhdsWithin_vadd_add_range_weightMomentMap hA hf hx, hfx, add_vadd,
     ← vadd_add_assoc a₀, vadd_coe_set (show a₀ ∈ A from (e x).2.1.property)]
+
+
+/-! ### Charts reading a map as the slice model -/
+
+section Model
+
+variable {𝔥 : Type*} [NormedAddCommGroup 𝔥] [NormedSpace ℝ 𝔥]
+
+/-- The transpose `ν ↦ ν ∘ j` of `j` on continuous duals: `ContinuousLinearMap.precomp`, typed for
+a normed space `𝔥`. For the inclusion of `ker r`, a term `ContinuousLinearMap.precomp ℝ _` typed
+directly gives `ker r` its subtype topology, and the normed derivative lemmas
+(`HasStrictFDerivAt.prodMk`, the inverse function theorem) then fail to unify with it: the
+elaboration of `exists_isConvexChart_of_comp_eq_weightMomentMap` times out. Typing it through a
+normed `𝔥` gives `ker r` its normed instances instead. -/
+private noncomputable def dualRestrict (j : 𝔥 →L[ℝ] 𝔱) : StrongDual ℝ 𝔱 →L[ℝ] StrongDual ℝ 𝔥 :=
+  ContinuousLinearMap.precomp ℝ j
+
+omit [FiniteDimensional ℝ 𝔱] in
+private theorem dualRestrict_apply (j : 𝔥 →L[ℝ] 𝔱) (ν : StrongDual ℝ 𝔱) :
+    dualRestrict j ν = ν.comp j :=
+  rfl
+
+omit [FiniteDimensional ℝ 𝔱] in
+/-- The derivative of the slice coordinates `(a, z)` is onto `(ker r)* × ℂ^s`: the covector part
+`D` is onto the annihilator of the image of `i` and vanishes on the vectors supported in `s`. -/
+private theorem range_prod_eq_top {i : 𝔥 →L[ℝ] 𝔱} {r : 𝔱 →L[ℝ] 𝔥}
+    (hr : LeftInverse r i) {s : Finset ι}
+    {D : (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] StrongDual ℝ 𝔱}
+    (hrange : ∀ ν : StrongDual ℝ 𝔱, ν.comp i = 0 → ∃ v, D v = ν)
+    (hvan : ∀ w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι,
+      (∀ k ∉ s, w.1 k = 0 ∧ w.2 k = 0) → D w = 0) :
+    (((dualRestrict r.ker.subtypeL).comp D).prod (finsetCoord s)).range = ⊤ := by
+  classical
+  rw [LinearMap.range_eq_top]
+  rintro ⟨l, z⟩
+  set e := ContinuousLinearMap.kerPrecompEquivOfLeftInverse ℝ i r hr
+  obtain ⟨v, hv⟩ := hrange (e.symm l) (LinearMap.mem_ker.1 (e.symm l).property)
+  have hl : dualRestrict r.ker.subtypeL (e.symm l) = l := e.apply_symm_apply l
+  have h0 (z) : D (extendFinsetCoord s z) = 0 :=
+    hvan _ fun _ hk ↦ extendFinsetCoord_apply_of_notMem s z hk
+  refine ⟨v - extendFinsetCoord s (finsetCoord s v) + extendFinsetCoord s z, ?_⟩
+  rw [map_add, map_sub]
+  refine Prod.ext ?_ ?_
+  · simp [h0, hv, hl]
+  · simp
+
+/-- **Convexity charts from a chart reading a map as the slice model.** Let `i : 𝔥 → 𝔱` be
+injective and let `ψ` be a chart of `X` at `x` with values in `ℂ^ι`, `ψ x = 0`, in which
+`(f - f(x)) ∘ i` is the weight model moment map `μ_β` of weights `βₖ ∈ 𝔥*`. Suppose that
+`f ∘ ψ⁻¹` has strict derivative `D` at `0`, that `D` is onto the annihilator of the image of `i`,
+and that `D` vanishes on the vectors whose coordinates of weight zero vanish. Then `x` lies in a
+convexity chart of `f`. -/
+theorem exists_isConvexChart_of_comp_eq_weightMomentMap
+    {ψ : OpenPartialHomeomorph X (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)} {x : X}
+    (hx : x ∈ ψ.source) (hψx : ψ x = 0) {f : X → StrongDual ℝ 𝔱} {i : 𝔥 →L[ℝ] 𝔱}
+    (hi : Injective i) {β : ι → StrongDual ℝ 𝔥}
+    (hf : ∀ y ∈ ψ.source, (f y - f x).comp i = weightMomentMap β (ψ y))
+    {D : (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] StrongDual ℝ 𝔱}
+    (hD : HasStrictFDerivAt (f ∘ ψ.symm) D 0)
+    (hrange : ∀ ν : StrongDual ℝ 𝔱, ν.comp i = 0 → ∃ v, D v = ν)
+    (hvan : ∀ w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι,
+      (∀ k, β k = 0 → w.1 k = 0 ∧ w.2 k = 0) → D w = 0) :
+    ∃ U, x ∈ U ∧ IsConvexChart f U := by
+  classical
+  -- A left inverse `r` of `i`; the covectors vanishing on the image of `i` are those of `ker r`.
+  obtain ⟨r₀, hr₀⟩ := i.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hi)
+  set r := LinearMap.toContinuousLinearMap r₀
+  have hr : LeftInverse r i := fun η ↦ congr($hr₀ η)
+  set R := dualRestrict r.ker.subtypeL
+  -- The coordinates `z_N` of nonzero weight.
+  set s := Finset.univ.filter fun k ↦ β k ≠ 0
+  have hs : ∀ k ∉ s, β k = 0 := fun k hk ↦ by simpa [s] using hk
+  -- The slice coordinates `(π, R (f ∘ ψ⁻¹ - f x), z_N)`, where `π` projects onto the kernel of
+  -- the derivative `J` of the last two.
+  set J := (R.comp D).prod (finsetCoord s)
+  obtain ⟨C, hC⟩ := Submodule.exists_isCompl J.ker
+  set π := LinearMap.toContinuousLinearMap (Submodule.projectionOnto _ C hC)
+  have hπC : π.ker = C := by
+    ext v
+    exact Submodule.projectionOnto_apply_eq_zero_iff hC
+  have hπJ : IsCompl π.ker J.ker := hπC ▸ hC.symm
+  have hΦ : HasStrictFDerivAt (fun v ↦ (π v, (R (f (ψ.symm v) - f x), finsetCoord s v)))
+      (ContinuousLinearMap.equivProdOfSurjectiveOfIsCompl π J
+        (LinearMap.range_eq_top.2 fun p ↦ ⟨p, Submodule.projectionOnto_apply_left hC p⟩)
+        (range_prod_eq_top hr hrange fun w hw ↦ hvan w fun k hk ↦ hw k (by simp [s, hk]))
+        hπJ : _ →L[ℝ] _) 0 :=
+    π.hasStrictFDerivAt.prodMk ((R.hasStrictFDerivAt.comp 0 (hD.sub_const (f x))).prodMk
+      (finsetCoord s).hasStrictFDerivAt)
+  -- The covectors vanishing on the image of `i` meet the span of the weights `βₖ ∘ r` trivially.
+  have hA : Disjoint (ContinuousLinearMap.precomp ℝ i : StrongDual ℝ 𝔱 →L[ℝ] StrongDual ℝ 𝔥).ker
+      (Submodule.span ℝ (range fun k : s ↦ (β k).comp r)) :=
+    (ContinuousLinearMap.disjoint_ker_precomp_range_precomp hr).mono_right
+      (Submodule.span_le.2 (by rintro _ ⟨k, rfl⟩; exact ⟨β k, rfl⟩))
+  refine exists_isConvexChart_of_eqOn_add_weightMomentMap (ν := f x)
+    (e := (ψ.trans (hΦ.toOpenPartialHomeomorph _)).trans ((Homeomorph.refl _).prodCongr
+      ((ContinuousLinearMap.kerPrecompEquivOfLeftInverse ℝ i r hr).symm.toHomeomorph.prodCongr
+        (Homeomorph.refl _))).toOpenPartialHomeomorph) hA (fun y hy ↦ ?_)
+    ⟨⟨hx, by simpa [hψx] using hΦ.mem_toOpenPartialHomeomorph_source⟩, trivial⟩
+    -- The last coordinates of the composite chart are `finsetCoord s ∘ ψ`, by definition.
+    (show finsetCoord s (ψ x) = 0 by rw [hψx, map_zero])
+  have hy' := ψ.left_inv hy.1.1
+  simp only [comp_apply, OpenPartialHomeomorph.coe_trans, Homeomorph.toOpenPartialHomeomorph_apply,
+    HasStrictFDerivAt.toOpenPartialHomeomorph_coe, Homeomorph.coe_prodCongr, Prod.map_snd,
+    Prod.map_fst, Homeomorph.refl_apply, id_eq, hy', R, dualRestrict_apply,
+    ContinuousLinearEquiv.coe_toHomeomorph,
+    ContinuousLinearMap.coe_kerPrecompEquivOfLeftInverse_symm_comp_subtypeL, hf y hy.1.1,
+    weightMomentMap_comp_eq s hs]
+  abel
+
+end Model
 
 end TauCeti
