@@ -195,16 +195,6 @@ theorem mul_formMatrix_mul_transpose_eq_iff {T : Type*} [Semiring T] {l : ℕ}
           simp only [Matrix.mul_assoc, formMatrix_mul_self, Matrix.mul_one]
       _ = formMatrix T l := by rw [h, Matrix.one_mul]
 
-/-- The matrices preserving `J_l` are closed under products. -/
-theorem mul_mul_formMatrix_mul_transpose_mul {T : Type*} [CommSemiring T] {l : ℕ}
-    {a b : Matrix (Fin l) (Fin l) T}
-    (ha : a * formMatrix T l * aᵀ = formMatrix T l)
-    (hb : b * formMatrix T l * bᵀ = formMatrix T l) :
-    a * b * formMatrix T l * (a * b)ᵀ = formMatrix T l :=
-  calc a * b * formMatrix T l * (a * b)ᵀ = a * (b * formMatrix T l * bᵀ) * aᵀ := by
-        simp only [transpose_mul, Matrix.mul_assoc]
-    _ = formMatrix T l := by rw [hb, ha]
-
 /-- The determinant of `J_l` is a unit, as `J_l² = 1`. -/
 theorem isUnit_det_formMatrix {T : Type*} [CommRing T] {l : ℕ} : IsUnit (formMatrix T l).det :=
   isUnit_det_of_left_inverse formMatrix_mul_self

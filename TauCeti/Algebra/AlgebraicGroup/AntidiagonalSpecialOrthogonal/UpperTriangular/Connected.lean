@@ -191,7 +191,7 @@ private theorem isUpperUnitriangular_unipotentPart (hdet : g.det = 1) :
 
 private theorem unipotentPart_mul_antitranspose :
     unipotentPart hg hform * (unipotentPart hg hform).antitranspose = 1 :=
-  (mul_formMatrix_mul_transpose_eq_iff _).mp <| mul_mul_formMatrix_mul_transpose_mul
+  (mul_formMatrix_mul_transpose_eq_iff _).mp <| ConstantForm.mul_mul_mul_transpose_mul
     (diagonal_torusCharacter_mul_formMatrix_mul_transpose _) hform
 
 /-- **An upper triangular point of `SO_l^J` is `diag(t) · cayleyCoord 1 Y`** for the diagonal
@@ -258,7 +258,7 @@ private theorem paramMatrix_mem (s : ULift.{0} (Fin (l / 2)) → Aˣ) (x : Fin l
       (isNilpotent_of_isUpperTriangular_of_diag_eq_zero (isUpperTriangular_nilMatrix x)
         (nilMatrix_apply_self x)).isUnit_one_add
       (antitranspose_nilMatrix x))
-  exact ⟨mul_mul_formMatrix_mul_transpose_mul
+  exact ⟨ConstantForm.mul_mul_mul_transpose_mul
     (diagonal_torusCharacter_mul_formMatrix_mul_transpose s) hC,
     (blockTriangular_diagonal _).mul
       (isUpperUnitriangular_cayleyCoord_one_nilMatrix x).isUpperTriangular⟩
