@@ -1250,17 +1250,14 @@ noncomputable def prodSubAdd (h2 : IsUnit (2 : Module.End R V)) : (V × V) ≃�
   -- Halving the sum and the difference of `x - y` and `x + y` recovers `x` and `y`.
   have half : ∀ x y : V, (↑h2.unit⁻¹ : Module.End R V) ((x + y) + (x - y)) = x ∧
       (↑h2.unit⁻¹ : Module.End R V) ((x + y) - (x - y)) = y := fun x y ↦ by
-    have hhalf (z : V) : (↑h2.unit⁻¹ : Module.End R V) (z + z) = z := by
-      simpa only [mul_apply_eq_comp, Module.End.ofNat_apply, two_smul, one_apply_eq_self] using
-        LinearMap.congr_fun h2.val_inv_mul z
     constructor
-    · convert hhalf x using 2; abel
-    · convert hhalf y using 2; abel
+    · convert Module.End.isUnit_inv_apply_apply_of_isUnit h2 x using 2; simp; abel
+    · convert Module.End.isUnit_inv_apply_apply_of_isUnit h2 y using 2; simp; abel
   { toLinearMap := LinearMap.prodSubAdd R V
     invFun p :=
       ((↑h2.unit⁻¹ : Module.End R V) (p.2 + p.1), (↑h2.unit⁻¹ : Module.End R V) (p.2 - p.1))
     left_inv p := by
-      ext
+      ext <;> simp only [LinearMap.toFun_eq_coe, LinearMap.prodSubAdd_apply]
       exacts [(half p.1 p.2).1, (half p.1 p.2).2]
     right_inv p := by
       ext <;> simp only [LinearMap.toFun_eq_coe, LinearMap.prodSubAdd_apply, ← map_sub, ← map_add]
@@ -1294,9 +1291,8 @@ theorem prodSubAdd_symm_apply_eq_smul (h2 : IsUnit (2 : Module.End R V)) (h2' : 
   -- Doubling the scalar half gives back the vector, so the inverse of doubling returns the half.
   have key (v : V) : (↑h2.unit⁻¹ : Module.End R V) v = (↑h2'.unit⁻¹ : R) • v := by
     have h : (2 : Module.End R V) ((↑h2'.unit⁻¹ : R) • v) = v := by
-      rw [Module.End.ofNat_apply, two_smul, ← add_smul, ← two_mul, h2'.mul_val_inv, one_smul]
-    nth_rewrite 1 [← h]
-    exact LinearMap.congr_fun h2.val_inv_mul _
+      simp [← ofNat_smul_eq_nsmul (R := R), smul_smul]
+    simpa [h] using Module.End.isUnit_inv_apply_apply_of_isUnit h2 ((↑h2'.unit⁻¹ : R) • v)
   simp [key]
 
 end SubAdd
