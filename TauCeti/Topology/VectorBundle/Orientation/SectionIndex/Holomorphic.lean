@@ -115,7 +115,7 @@ open Bundle CategoryTheory Filter Module Set Topology
 
 namespace Bundle.Trivialization
 
-variable {M : Type} [TopologicalSpace M] {E : M → Type} [TopologicalSpace (TotalSpace ℂ E)]
+variable {M : Type*} [TopologicalSpace M] {E : M → Type*} [TopologicalSpace (TotalSpace ℂ E)]
   [∀ x, AddCommMonoid (E x)] [∀ x, Module ℝ (E x)] (e : Trivialization ℂ (π ℂ E))
   [e.IsLinear ℝ]
   (φ : OpenPartialHomeomorph M ℂ) {z : M} {s : ∀ x, E x} {v σ : ℂ → ℂ}
@@ -167,7 +167,7 @@ namespace TauCeti
 
 section Finite
 
-variable {M : Type} [TopologicalSpace M] [CompactSpace M] [ConnectedSpace M] {E : M → Type}
+variable {M : Type*} [TopologicalSpace M] [CompactSpace M] [ConnectedSpace M] {E : M → Type*}
   [TopologicalSpace (TotalSpace ℂ E)] [∀ x, AddCommMonoid (E x)] [∀ x, Module ℝ (E x)]
   {s : ∀ x, E x}
 
