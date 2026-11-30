@@ -22,7 +22,7 @@ solutions (`TauCeti.IsDiracSolution.eq_diracFundamentalMatrix_mulVec`).
 * **Reflection.** `Q_q` has real entries, so `M_q(t, conj z) = conj M_q(t, z)` entrywise for every
   complex potential: `A, B, C, D` are real entire functions
   (`TauCeti.diracFundamentalMatrix_conj`, `TauCeti.conj_diracFundamentalMatrix_conj`,
-  `TauCeti.conj_diracFundamentalMatrix_ofReal`).
+  `TauCeti.conj_diracFundamentalMatrix_ofReal`). This needs `q` integrable only on `[0, t]`.
 * **Sign of the potential.** `Ω Q_q Ω⁻¹ = -Q_q = Q_{-q}`, so conjugation by `Ω` carries solutions
   for `q` to solutions for `-q`, and `Ω M_q(t, z) = M_{-q}(t, z) Ω`
   (`TauCeti.mul_diracFundamentalMatrix_neg_potential`). In entries, `A_{-q} = D_q`,
@@ -129,42 +129,34 @@ theorem IsDiracSolution.star {X : ℝ → Fin 2 → ℂ} (hX : IsDiracSolution q
     rw [starL'_apply, starL'_apply, ← hc]
     exact RingHom.map_mulVec (starRingEnd ℂ) (diracCoeff q z s) v i
 
-/-- **Reflection symmetry.** For a potential `q` locally integrable on `[0, ∞)` and `t ≥ 0`,
+/-- **Reflection symmetry.** For a potential `q` integrable on `[0, t]` with `t ≥ 0`,
 `M_q(t, conj z) = conj M_q(t, z)` entrywise. In particular the entries `A, B, C, D` of the
 fundamental matrix are real entire functions, for every complex potential. -/
-theorem diracFundamentalMatrix_conj (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t) (z : ℂ) :
+theorem diracFundamentalMatrix_conj (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (z : ℂ) :
     diracFundamentalMatrix q t (conj z) = (diracFundamentalMatrix q t z).map (starRingEnd ℂ) := by
-  have hqt : IntegrableOn q (Icc 0 t) :=
-    hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+  -- Replace `q` by its zero extension `1_{[0, t]} q`, which is locally integrable on `[0, ∞)`.
+  have hsub : Ι 0 t ⊆ Icc 0 t := uIoc_of_le ht ▸ Ioc_subset_Icc_self
+  rw [← diracFundamentalMatrix_indicator_of_uIoc_subset hsub (conj z),
+    ← diracFundamentalMatrix_indicator_of_uIoc_subset hsub z]
+  have hqc : LocallyIntegrableOn ((Icc 0 t).indicator q) (Ici 0) :=
+    (hq.integrable_indicator measurableSet_Icc).locallyIntegrable.locallyIntegrableOn _
   ext i j
-  have := congrFun ((isDiracSolution_diracFundamentalMatrix_mulVec hq z
-    (Pi.single j 1)).star.eq_diracFundamentalMatrix_mulVec hqt ht) i
+  have := congrFun ((isDiracSolution_diracFundamentalMatrix_mulVec hqc z
+    (Pi.single j 1)).star.eq_diracFundamentalMatrix_mulVec
+      (hqc.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc) ht) i
   rw [diracFundamentalMatrix_zero, one_mulVec, ← Pi.single_star, star_one, mulVec_single] at this
   simpa using this.symm
 
-/-- The entries of the fundamental matrix are real entire functions: for `q` locally integrable on
-`[0, ∞)` and `t ≥ 0`, `conj M_q(t, conj z) = M_q(t, z)` entrywise. -/
-theorem conj_diracFundamentalMatrix_conj (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t)
+/-- The entries of the fundamental matrix are real entire functions: for `q` integrable on
+`[0, t]` with `t ≥ 0`, `conj M_q(t, conj z) = M_q(t, z)` entrywise. -/
+theorem conj_diracFundamentalMatrix_conj (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
     (z : ℂ) (i j : Fin 2) :
     conj (diracFundamentalMatrix q t (conj z) i j) = diracFundamentalMatrix q t z i j := by
   rw [diracFundamentalMatrix_conj hq ht z, map_apply, conj_conj]
 
-/-- Conjugation of the spectral parameter conjugates the fundamental matrix entrywise. The
-potential only needs to be integrable on the finite interval up to the endpoint. -/
-theorem conj_diracFundamentalMatrix_conj_of_integrableOn_Icc (hq : IntegrableOn q (Icc 0 t))
-    (ht : 0 ≤ t) (z : ℂ) (i j : Fin 2) :
-    conj (diracFundamentalMatrix q t (conj z) i j) = diracFundamentalMatrix q t z i j := by
-  have hqc : LocallyIntegrableOn ((Icc 0 t).indicator q) (Ici 0) :=
-    ((integrable_indicator_iff measurableSet_Icc).2 hq).locallyIntegrable.locallyIntegrableOn _
-  have hsub : Ι 0 t ⊆ Icc 0 t := by
-    rw [uIoc_of_le ht]
-    exact Ioc_subset_Icc_self
-  simpa only [diracFundamentalMatrix_indicator_of_uIoc_subset hsub] using
-    conj_diracFundamentalMatrix_conj hqc ht z i j
-
 /-- On the real axis the entries of the fundamental matrix are real: for `x : ℝ`,
 `conj M_q(t, x) = M_q(t, x)` entrywise. -/
-theorem conj_diracFundamentalMatrix_ofReal (hq : LocallyIntegrableOn q (Ici 0)) (ht : 0 ≤ t)
+theorem conj_diracFundamentalMatrix_ofReal (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
     (x : ℝ) (i j : Fin 2) :
     conj (diracFundamentalMatrix q t x i j) = diracFundamentalMatrix q t x i j := by
   have := congrFun (congrFun (diracFundamentalMatrix_conj hq ht (x : ℂ)) i) j

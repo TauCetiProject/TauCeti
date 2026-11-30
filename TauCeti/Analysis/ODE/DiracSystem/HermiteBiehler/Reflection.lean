@@ -64,16 +64,20 @@ include hq ht
 theorem conj_diracHermiteBiehler_conj :
     conj (diracHermiteBiehler q t (conj z)) =
       diracFundamentalMatrix q t z 0 0 + I * diracFundamentalMatrix q t z 1 0 := by
-  rw [diracHermiteBiehler_def, map_sub, map_mul, conj_I, conj_diracFundamentalMatrix_conj hq ht,
-    conj_diracFundamentalMatrix_conj hq ht]
+  have hqt : IntegrableOn q (Icc 0 t) :=
+    hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
+  rw [diracHermiteBiehler_def, map_sub, map_mul, conj_I, conj_diracFundamentalMatrix_conj hqt ht,
+    conj_diracFundamentalMatrix_conj hqt ht]
   ring
 
 /-- **The reflection of `E~`.** `E~#(t, z) = conj E~(t, conj z) = B(t, z) + i D(t, z)`. -/
 theorem conj_diracHermiteBiehlerDirichlet_conj :
     conj (diracHermiteBiehlerDirichlet q t (conj z)) =
       diracFundamentalMatrix q t z 0 1 + I * diracFundamentalMatrix q t z 1 1 := by
+  have hqt : IntegrableOn q (Icc 0 t) :=
+    hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
   rw [diracHermiteBiehlerDirichlet_def, map_sub, map_mul, conj_I,
-    conj_diracFundamentalMatrix_conj hq ht, conj_diracFundamentalMatrix_conj hq ht]
+    conj_diracFundamentalMatrix_conj hqt ht, conj_diracFundamentalMatrix_conj hqt ht]
   ring
 
 /-- `A = (E + E#) / 2`. -/
@@ -175,8 +179,10 @@ theorem diracHermiteBiehler_neg_conj_of_eqOn_conj {q' : ℝ → ℂ}
     (hq : LocallyIntegrableOn q (Ici 0)) (hconj : EqOn q' (fun s ↦ conj (q s)) (Ici 0))
     (ht : 0 ≤ t) (z : ℂ) :
     diracHermiteBiehler q' t (-conj z) = conj (diracHermiteBiehler q t z) := by
+  have hqt : IntegrableOn q (Icc 0 t) :=
+    hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
   rw [diracHermiteBiehler_def, diracHermiteBiehler_def,
-    diracFundamentalMatrix_neg_of_eqOn_conj hq hconj ht, diracFundamentalMatrix_conj hq ht]
+    diracFundamentalMatrix_neg_of_eqOn_conj hq hconj ht, diracFundamentalMatrix_conj hqt ht]
   simp
 
 /-- **The conjugate potential for `E~`.** For `q` locally integrable on `[0, ∞)`, a potential `q'`
@@ -185,8 +191,10 @@ theorem diracHermiteBiehlerDirichlet_neg_conj_of_eqOn_conj {q' : ℝ → ℂ}
     (hq : LocallyIntegrableOn q (Ici 0)) (hconj : EqOn q' (fun s ↦ conj (q s)) (Ici 0))
     (ht : 0 ≤ t) (z : ℂ) :
     diracHermiteBiehlerDirichlet q' t (-conj z) = -conj (diracHermiteBiehlerDirichlet q t z) := by
+  have hqt : IntegrableOn q (Icc 0 t) :=
+    hq.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc
   rw [diracHermiteBiehlerDirichlet_def, diracHermiteBiehlerDirichlet_def,
-    diracFundamentalMatrix_neg_of_eqOn_conj hq hconj ht, diracFundamentalMatrix_conj hq ht]
+    diracFundamentalMatrix_neg_of_eqOn_conj hq hconj ht, diracFundamentalMatrix_conj hqt ht]
   simp only [map_apply, of_apply, cons_val', cons_val_zero, cons_val_one, empty_val',
     cons_val_fin_one, map_sub, map_mul, conj_I]
   ring
