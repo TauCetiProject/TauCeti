@@ -157,7 +157,7 @@ theorem bijective_singularHomologyMap_pontryaginThomSphereMap_comp [ConnectedSpa
 /-- **A framed point is collapsed by a map of degree `±1`.** Let `ρ : S × ℝᵏ → M` be a framed tube
 in a compact oriented `k`-manifold, `k ≥ 1`, around a core `S` with a single point. Then the
 Pontryagin–Thom collapse `M → Sᵏ` has degree `1` or `-1`: near the point it is the inverse of the
-chart `v ↦ ρ (x, v)`, and every other point is sent to the basepoint. -/
+chart `v ↦ ρ (x, v)`, and every point outside the image of the tube is sent to the basepoint. -/
 theorem degree_pontryaginThomSphereMap_eq_one_or_eq_neg_one [Unique S] {g : S → M}
     {ρ : S × (Fin k → ℝ) → M} (h : IsFramedTube g ρ)
     (s₀ : sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) (hk : 1 ≤ k) :
