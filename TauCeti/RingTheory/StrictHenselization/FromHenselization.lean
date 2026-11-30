@@ -107,6 +107,6 @@ theorem eq_fromHenselization
     f = fromHenselization R Ω :=
   Henselization.algHom_ext_of_map_le_jacobson
     ((map_maximalIdeal_le (algebraMap R (algebra R Ω))).trans
-      (IsLocalRing.jacobson_eq_maximalIdeal _ bot_ne_top).ge)
+      (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge)
 
 end TauCeti.StrictHenselization
