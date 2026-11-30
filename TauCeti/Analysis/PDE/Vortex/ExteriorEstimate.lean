@@ -42,14 +42,18 @@ absorbed by the potentials; the exterior bound
 on its disc.
 
 The radius of that bound depends on the vortex only through how fast `|α|² → 1` and `∇₁ α → 0`
-at infinity. Both rates are uniform over the smooth framed vortices of degree `m` whose zeros lie in
-a fixed disc (`exists_forall_lt_normSq_of_forall_mem_norm_le`,
+at infinity. Both are controlled by the distance to the zeros, uniformly over the smooth framed
+vortices of degree `m` (`one_sub_lt_normSq_of_forall_le_norm_sub`,
 `exists_norm_covariantDerivative_le_mul_exp_of_forall_le_norm_sub`), so the lower bound
-`vortexMass` of the potential exceeds any `a < 1/4` outside a common radius
-(`exists_forall_lt_vortexMass_of_forall_mem_norm_le`). Since the potential is at least
-`vortexMass` times `|y|²`
-(`mul_integral_norm_sq_le_integral_norm_sq_gaugeFixedOperator_of_le_vortexMass`), the exterior
-bound for `L_x` holds with one radius for all these vortices, collisions of zeros included
+`vortexMass` of the potential exceeds any `a < 1/4` at a common distance from the zeros
+(`exists_forall_lt_vortexMass_of_forall_le_norm_sub`), and in particular outside a common radius
+when the zeros lie in a fixed disc (`exists_forall_lt_vortexMass_of_forall_mem_norm_le`). Since
+the potential is at least `vortexMass` times `|y|²`
+(`mul_integral_norm_sq_le_integral_norm_sq_gaugeFixedOperator_of_le_vortexMass`), the bound for
+`L_x` holds for all these vortices, collisions of zeros included, for variations vanishing within
+a common distance of the zeros
+(`exists_forall_integral_norm_sq_gaugeFixedOperator_ge_of_forall_le_norm_sub`) and, when the zeros
+lie in a fixed disc, outside a common radius
 (`exists_forall_exterior_integral_norm_sq_gaugeFixedOperator_ge_of_forall_mem_norm_le`). Every
 compact window of divisors lies in such a disc.
 
@@ -322,21 +326,18 @@ theorem mul_integral_norm_sq_le_integral_norm_sq_gaugeFixedOperator_of_le_vortex
   rw [integral_norm_sq_gaugeFixedOperator hx hy hyc]
   linarith
 
-/-- **A common lower bound on the vortex mass over a window of divisors.** For every degree `m`,
-radius `R₀` and `a < 1 / 4` there is a radius `R` such that every smooth plane vortex with the
-degree-`m` end framing whose zeros lie in the closed disc of radius `R₀` satisfies
-`a < vortexMass x z` for every `z` with `‖z‖ > R`. -/
-theorem exists_forall_lt_vortexMass_of_forall_mem_norm_le (m : ℕ) (R₀ : ℝ) {a : ℝ}
-    (ha : a < 1 / 4) :
-    ∃ R, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+/-- **A lower bound on the vortex mass away from the zeros, uniformly over the moduli space.**
+For every degree `m` and `a < 1 / 4` there is a distance `ρ` such that every smooth plane vortex
+with the degree-`m` end framing satisfies `a < vortexMass x z` at every point `z` at distance at
+least `ρ` from all of its zeros. The distance depends only on `m` and `a`, not on the vortex or on
+the position of its zeros. -/
+theorem exists_forall_lt_vortexMass_of_forall_le_norm_sub (m : ℕ) {a : ℝ} (ha : a < 1 / 4) :
+    ∃ ρ, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
       (∀ z, equation x z = 0) →
       Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
-      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) → (∀ b ∈ D, ‖b‖ ≤ R₀) →
-      ∀ z, R < ‖z‖ → a < vortexMass x z := by
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      ∀ z, (∀ b ∈ D, ρ ≤ ‖z - b‖) → a < vortexMass x z := by
   obtain ⟨δ, hδ, rfl⟩ : ∃ δ, 0 < δ ∧ a = 1 / 4 - 2 * δ := ⟨(1 / 4 - a) / 2, by linarith, by ring⟩
-  -- Far out, `|α|² > 1 - 2 δ`, so both entries of the minimum in `vortexMass` exceed `1/4 - δ`.
-  obtain ⟨R₁, hR₁⟩ := exists_forall_lt_normSq_of_forall_mem_norm_le m R₀ (θ := 1 - 2 * δ)
-    (by linarith)
   -- At distance `ρ₀` from every zero, `|∇₁ α| ≤ K exp (-ρ₀ / 4) ≤ δ`.
   obtain ⟨K, R₂, hK, hcov⟩ := exists_norm_covariantDerivative_le_mul_exp_of_forall_le_norm_sub m
     (c := 1 / 4) (by norm_num) (by norm_num)
@@ -350,17 +351,34 @@ theorem exists_forall_lt_vortexMass_of_forall_mem_norm_le (m : ℕ) (R₀ : ℝ)
       _ = δ * (K / (K + 1)) := by rw [inv_div]; ring
       _ ≤ δ * 1 := by gcongr; exact (div_le_one (by positivity)).2 (by linarith)
       _ = δ := mul_one δ
-  refine ⟨max R₁ (R₀ + ρ₀), fun x D hx hsol hframe hD hD₀ z hz ↦ ?_⟩
-  have hzR := (le_max_right R₁ (R₀ + ρ₀)).trans_lt hz
-  have hs := hR₁ x D hx hsol hframe hD hD₀ z ((le_max_left _ _).trans_lt hz)
-  have hc := hcov x D hx hsol hframe hD z ρ₀ hρ₀R (fun b hb ↦ by
-    linarith [norm_sub_norm_le z b, hD₀ b hb]) 1
+  -- At distance `√(m C / (2 δ))` from every zero, `4 |α|² > 1 - 2 δ`.
+  set ρ₁ : ℝ := √(m * (16 * m + 1) / (2 * δ))
+  refine ⟨max ρ₀ ρ₁, fun x D hx hsol hframe hD z hz ↦ ?_⟩
+  have hs := one_sub_lt_normSq_of_forall_le_norm_sub hx hsol hframe hD (C := 16 * m + 1)
+    (by linarith) (by positivity : 0 < 2 * δ) fun b hb ↦ (le_max_right _ _).trans (hz b hb)
+  have hc := hcov x D hx hsol hframe hD z ρ₀ hρ₀R (fun b hb ↦ (le_max_left _ _).trans (hz b hb)) 1
   rw [norm_one, mul_one] at hc
   have hmin : 1 / 4 - δ <
       min (x z 2 ^ 2 + x z 3 ^ 2) ((12 * (x z 2 ^ 2 + x z 3 ^ 2) - 1) / 8) :=
     lt_min (by linarith) (by linarith)
   rw [vortexMass_def]
   linarith
+
+/-- **A common lower bound on the vortex mass over a window of divisors.** For every degree `m`,
+radius `R₀` and `a < 1 / 4` there is a radius `R` such that every smooth plane vortex with the
+degree-`m` end framing whose zeros lie in the closed disc of radius `R₀` satisfies
+`a < vortexMass x z` for every `z` with `‖z‖ > R`. -/
+theorem exists_forall_lt_vortexMass_of_forall_mem_norm_le (m : ℕ) (R₀ : ℝ) {a : ℝ}
+    (ha : a < 1 / 4) :
+    ∃ R, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) → (∀ b ∈ D, ‖b‖ ≤ R₀) →
+      ∀ z, R < ‖z‖ → a < vortexMass x z := by
+  -- Beyond `R₀ + ρ`, every zero is at distance at least `ρ`.
+  obtain ⟨ρ, hρ⟩ := exists_forall_lt_vortexMass_of_forall_le_norm_sub m ha
+  exact ⟨R₀ + ρ, fun x D hx hsol hframe hD hD₀ z hz ↦ hρ x D hx hsol hframe hD z fun b hb ↦ by
+    linarith [norm_sub_norm_le z b, hD₀ b hb]⟩
 
 /-- **Exterior coercivity of the gauge-fixed vortex operator, uniformly over a window of
 divisors.** For every degree `m`, radius `R₀` and `|c| < 1/2` there is a radius `R > 0` with
@@ -385,6 +403,29 @@ theorem exists_forall_exterior_integral_norm_sq_gaugeFixedOperator_ge_of_forall_
       (hx.of_le (by simp)) hy hyc (fun z _ ↦ hsol z)
       fun z hz ↦ (hR x D hx hsol hframe hD hD₀ z ?_).le⟩
   exact (le_max_left R 1).trans_lt (lt_of_not_ge fun h ↦ hz (hzero z h))
+
+/-- **Exterior coercivity of the gauge-fixed vortex operator away from the zeros, uniformly over
+the moduli space.** For every degree `m` and `|c| < 1/2` there is a distance `ρ` with the following
+property. For every smooth plane vortex `x` with the degree-`m` end framing and zero divisor `D`,
+every compactly supported `C²` variation `y` vanishing within distance `ρ` of the zeros satisfies
+`c² ∫ |y|² ≤ ∫ |L_x y|²`. The distance depends only on `m` and `c`; unlike the radius of
+`exists_forall_exterior_integral_norm_sq_gaugeFixedOperator_ge_of_forall_mem_norm_le`, it allows
+zeros anywhere in the plane, including clusters that separate or move off to infinity. -/
+theorem exists_forall_integral_norm_sq_gaugeFixedOperator_ge_of_forall_le_norm_sub (m : ℕ) {c : ℝ}
+    (hc : |c| < 1 / 2) :
+    ∃ ρ, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      ∀ y : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ 2 y → HasCompactSupport y →
+        (∀ z, y z ≠ 0 → ∀ b ∈ D, ρ ≤ ‖z - b‖) →
+        c ^ 2 * (∫ z, ‖y z‖ ^ 2 ∂μ) ≤ ∫ z, ‖gaugeFixedOperator x y z‖ ^ 2 ∂μ := by
+  obtain ⟨ρ, hρ⟩ := exists_forall_lt_vortexMass_of_forall_le_norm_sub m (a := c ^ 2)
+    (by nlinarith [sq_abs c, abs_nonneg c])
+  exact ⟨ρ, fun x D hx hsol hframe hD y hy hyc hzero ↦
+    mul_integral_norm_sq_le_integral_norm_sq_gaugeFixedOperator_of_le_vortexMass
+      (hx.of_le (by simp)) hy hyc (fun z _ ↦ hsol z)
+      fun z hz ↦ (hρ x D hx hsol hframe hD z (hzero z hz)).le⟩
 
 end Operator
 

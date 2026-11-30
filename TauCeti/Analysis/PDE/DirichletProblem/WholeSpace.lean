@@ -33,7 +33,8 @@ namely `∫ ⟨a ∇u, ∇φ⟩ + κ ∫ u φ = ∫ f φ + ∫ ⟨G, ∇φ⟩` f
   as `TauCeti.PDE.dirichletForcing` plus `TauCeti.PDE.divergenceForcing`.
 
 Regularity of the solution on `ℝ^{n+1}`, for coefficients of small mean oscillation and data
-also in `Lᵖ`, is in `TauCeti/Analysis/PDE/Regularity/VanishingMeanOscillation/ZeroOrderShift.lean`.
+also in `Lᵖ`, is in
+`TauCeti/Analysis/PDE/Regularity/VanishingMeanOscillation/ZeroOrderShift/Basic.lean`.
 -/
 
 public section

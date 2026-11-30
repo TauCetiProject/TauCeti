@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.NumberTheory.LSeries.PrimesInAP
+import Mathlib.Data.Finset.CastCard
 import TauCeti.NumberTheory.PrimeCounting
 import TauCeti.NumberTheory.SumPrimePow
 
@@ -141,6 +142,22 @@ theorem exists_prime_of_thetaAP_lt {q : ℕ} {a : ZMod q} {x y : ℝ}
 
 theorem primeCountAP_mono (q : ℕ) (a : ZMod q) : Monotone (primeCountAP q a) := fun _ _ hxy ↦
   card_le_card <| filter_subset_filter _ <| Nat.primesLE_mono <| Nat.floor_mono hxy
+
+/-- Counting the primes in a residue class in `(x, y]` amounts to subtracting the endpoint
+counts. The cutoffs are rounded down, as in `primeCountAP`. -/
+theorem card_filter_primesLE_sdiff_eq_primeCountAP_sub (q : ℕ) (a : ZMod q) {x y : ℝ}
+    (hxy : x ≤ y) :
+    (#{p ∈ Nat.primesLE ⌊y⌋₊ \ Nat.primesLE ⌊x⌋₊ | ((p : ℕ) : ZMod q) = a} : ℝ) =
+      (primeCountAP q a y : ℝ) - primeCountAP q a x := by
+  have hfilter :
+      {p ∈ Nat.primesLE ⌊y⌋₊ \ Nat.primesLE ⌊x⌋₊ | ((p : ℕ) : ZMod q) = a} =
+        {p ∈ Nat.primesLE ⌊y⌋₊ | ((p : ℕ) : ZMod q) = a} \
+        {p ∈ Nat.primesLE ⌊x⌋₊ | ((p : ℕ) : ZMod q) = a} := by
+    ext p
+    simp only [mem_filter, mem_sdiff]
+    tauto
+  rw [hfilter, primeCountAP_def, primeCountAP_def]
+  exact cast_card_sdiff (filter_subset_filter _ (Nat.primesLE_mono (Nat.floor_mono hxy)))
 
 /-! ### Comparison with the unrestricted functions -/
 
