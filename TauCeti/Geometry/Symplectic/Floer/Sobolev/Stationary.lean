@@ -59,9 +59,11 @@ proves that `D` is bounded below, and that in a unitary frame (`J_t = i`) it is 
   `TauCeti.CircleSobolev.isInvertible_loopOperator_iff`).
 * **Bounded below on `W^{1,p}`.** In a unitary frame the bound from below on `W^{1,2}` carries
   over to the realization of `D` on `W^{1,p}(ℝ × S¹, F)` for every `2 < p < ∞`
-  (`TauCeti.Floer.exists_forall_norm_le_mul_norm_jetOperator_stationaryJetCoeff_comp_subtypeL`), by
-  the interior Calderón–Zygmund estimate
-  (`TauCeti.CylinderSobolev.exists_forall_norm_le_mul_norm_jetOperator_comp_subtypeL_of_two_lt`).
+  (`TauCeti.Floer.exists_forall_norm_le_mul_norm_jetOperator_stationaryJetCoeff_comp_subtypeL`),
+  by the transfer theorem from `W^{1,2}` to `W^{1,p}` bounds
+  (`TauCeti.CylinderSobolev.exists_forall_norm_le_mul_norm_jetOperator_comp_subtypeL_of_two_lt`),
+  which rests on the interior Calderón–Zygmund estimate
+  (`TauCeti.exists_eLpNorm_le_of_hasWeakConjWirtingerDerivOn`).
   The nonlinear Floer section is formed on `W^{1,p}` with `p > 2`.
 * **The stationary cylinder of Floer theory.** At the stationary cylinder `u(s, t) = x(t)` over an
   orbit `x` of a Hamiltonian `H`, the coefficient field of the linearized Floer operator is
@@ -461,10 +463,10 @@ theorem stationarySobolevEquiv_symm_stationarySobolevOperator_apply
 finite-dimensional complex inner product space, with `J_t = i`, and let `S` be a continuous loop of
 real-linear maps of `F`, infinitesimally symplectic for `Im ⟪·, ·⟫`, with `det (1 - Ψ(1)) ≠ 0` for
 the return map `Ψ(1)` of `ζ' = S_t ζ`. Then for every `2 < p < ∞` the realization of
-`D ξ = ∂s ξ + i (∂t ξ - S_t ξ)` on `W^{1,p}(ℝ × S¹, F)` is bounded below: `‖x‖ ≤ C ‖D x‖`. This is
-the estimate from below on `W^{1,2}`
-(`TauCeti.Floer.exists_forall_norm_le_mul_norm_stationarySobolevOperator`) carried to `W^{1,p}` by
-`TauCeti.CylinderSobolev.exists_forall_norm_le_mul_norm_jetOperator_comp_subtypeL_of_two_lt`. -/
+`D ξ = ∂s ξ + i (∂t ξ - S_t ξ)` on `W^{1,p}(ℝ × S¹, F)` is bounded below: `‖x‖ ≤ C ‖D x‖`.
+
+See also `TauCeti.Floer.exists_forall_norm_le_mul_norm_stationarySobolevOperator`, the same bound
+on `W^{1,2}`. -/
 theorem exists_forall_norm_le_mul_norm_jetOperator_stationaryJetCoeff_comp_subtypeL
     {S : ℝ → F →L[ℝ] F} (hSc : Continuous S)
     (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0)

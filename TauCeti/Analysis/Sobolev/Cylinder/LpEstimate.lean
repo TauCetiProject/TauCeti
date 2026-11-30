@@ -7,10 +7,14 @@ module
 
 public import TauCeti.Analysis.Sobolev.Cylinder
 public import TauCeti.Analysis.Sobolev.JetOperator
-import TauCeti.Analysis.Sobolev.Morrey.Basic
+import TauCeti.Analysis.Sobolev.Cylinder.Morrey
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Complex.Wirtinger.Regularity
 import TauCeti.Analysis.Complex.Wirtinger.Weak
+import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
@@ -92,43 +96,6 @@ open StripSobolev (jet stripMeasure jet_apply jet_smul_fst jetLp coeFn_jetLp nor
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- Reading `ℂ` as `ℝ × ℝ` after a horizontal translation by `c`: the integral over
-`((· + c) ⁻¹' s) ×ℂ t` of `g (w.re + c, w.im)` is the integral of `g` over `s × t`. -/
-private theorem setLIntegral_reProdIm_comp_add (g : ℝ × ℝ → ℝ≥0∞) (c : ℝ) (s t : Set ℝ) :
-    ∫⁻ w in ((· + c) ⁻¹' s) ×ℂ t, g (w.re + c, w.im) = ∫⁻ z in s ×ˢ t, g z := by
-  set φ : ℂ → ℝ × ℝ := fun w ↦ (w.re + c, w.im)
-  have hφ : φ = (· + ((c, 0) : ℝ × ℝ)) ∘ measurableEquivRealProd := by
-    ext w <;> simp [φ, measurableEquivRealProd_apply]
-  have hmp : MeasurePreserving φ volume volume := by
-    rw [hφ]
-    exact (measurePreserving_add_right volume ((c, 0) : ℝ × ℝ)).comp
-      volume_preserving_equiv_real_prod
-  have hemb : MeasurableEmbedding φ := by
-    rw [hφ]
-    exact (measurableEmbedding_addRight _).comp measurableEquivRealProd.measurableEmbedding
-  have hpre : φ ⁻¹' (s ×ˢ t) = ((· + c) ⁻¹' s) ×ℂ t := by
-    ext w
-    simp [φ, mem_reProdIm]
-  rw [← hpre]
-  exact hmp.setLIntegral_comp_preimage_emb hemb g (s ×ˢ t)
-
-/-- A function of period one in `t` has at most three times its integral over `s × [0, 1]` on
-`s × (-1, 2)`. -/
-private theorem setLIntegral_prod_Ioo_neg_one_two_le {g : ℝ × ℝ → ℝ≥0∞}
-    (hg : ∀ s t, g (s, t + 1) = g (s, t)) {s : Set ℝ} (hs : MeasurableSet s) :
-    ∫⁻ z in s ×ˢ Ioo (-1) 2, g z ≤ 3 * ∫⁻ z in s ×ˢ Icc 0 1, g z := by
-  have hper : Periodic g ((0 : ℝ), (1 : ℝ)) := fun z ↦ by
-    obtain ⟨a, b⟩ := z
-    simpa using hg a b
-  have h := hper.setLIntegral_prod_Ico_intCast_add_natCast hs (-1) 3
-  push_cast at h
-  calc ∫⁻ z in s ×ˢ Ioo (-1) 2, g z ≤ ∫⁻ z in s ×ˢ Ico (-1 : ℝ) (-1 + 3), g z :=
-        lintegral_mono_set (prod_mono le_rfl fun x hx ↦ ⟨hx.1.le, by linarith [hx.2]⟩)
-    _ = 3 * ∫⁻ z in s ×ˢ Ico 0 1, g z := h
-    _ ≤ 3 * ∫⁻ z in s ×ˢ Icc 0 1, g z := by
-        gcongr
-        exact Ico_subset_Icc_self
-
 /-- The integral over the rectangle `[-1, 1] × [0, 1]` of `ℂ` of `g (w.re + c, w.im)` is the
 integral of `g` over the window `[c - 1, c + 1] × [0, 1]` of the strip. -/
 private theorem setLIntegral_reProdIm_Icc_comp_add (g : ℝ × ℝ → ℝ≥0∞) (c : ℝ) :
@@ -146,18 +113,15 @@ private theorem setLIntegral_reProdIm_Ioo_comp_add_le {g : ℝ × ℝ → ℝ≥
       3 * ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, g z := by
   have h := setLIntegral_reProdIm_comp_add g c (Ioo (c - 2) (c + 2)) (Ioo (-1) 2)
   rw [preimage_add_const_Ioo, sub_sub_cancel_left, add_sub_cancel_left] at h
-  exact h.trans_le (setLIntegral_prod_Ioo_neg_one_two_le hg measurableSet_Ioo)
-
-/-- The pointwise bound `‖a‖ ≤ ‖b‖ + ‖c‖`, raised to the power `q ≥ 1` in `ℝ≥0∞`. -/
-private theorem enorm_rpow_le_two_rpow_mul {E G H : Type*} [NormedAddCommGroup E]
-    [NormedAddCommGroup G] [NormedAddCommGroup H] {a : E} {b : G} {c : H} (h : ‖a‖ ≤ ‖b‖ + ‖c‖)
-    {q : ℝ} (hq : 1 ≤ q) :
-    ‖a‖ₑ ^ q ≤ 2 ^ (q - 1) * (‖b‖ₑ ^ q + ‖c‖ₑ ^ q) := by
-  have h' : ‖a‖ₑ ≤ ‖b‖ₑ + ‖c‖ₑ := by
-    simpa only [← ofReal_norm, ← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
-      using ENNReal.ofReal_le_ofReal h
-  exact (ENNReal.rpow_le_rpow h' (by linarith)).trans
-    (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq)
+  have hper : Periodic g ((0 : ℝ), (1 : ℝ)) := fun z ↦ by
+    obtain ⟨a, b⟩ := z
+    simpa using hg a b
+  have hsub : Ioo (-1 : ℝ) 2 ⊆ Ico (((-1 : ℤ) : ℝ)) ((-1 : ℤ) + (3 : ℕ)) := fun t ht ↦ by
+    push_cast
+    exact ⟨ht.1.le, by linarith [ht.2]⟩
+  refine h.trans_le ((hper.setLIntegral_prod_le_natCast_mul_of_subset_Ico measurableSet_Ioo
+    hsub).trans_eq ?_)
+  norm_num
 
 /-- **The interior estimate on a rectangle of `ℂ`.** For `1 < p < ∞` there is a constant `A` such
 that every `C¹` map `u : ℂ → F` satisfies `∫_K ‖u‖ᵖ + ∫_K ‖Du‖ᵖ ≤ A (∫_Ω ‖\bar∂u‖ᵖ + ∫_Ω ‖u‖ᵖ)` for
@@ -292,7 +256,8 @@ private theorem exists_setLIntegral_jet_le {p : ℝ≥0} (hp : 1 < p) :
           ∫⁻ w in Icc (-1) 1 ×ℂ Icc 0 1, ‖fderiv ℝ u w‖ₑ ^ (p : ℝ)) := by
         rw [← lintegral_add_left (hu.continuous.eNorm.measurable.pow_const _),
           ← lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg (by linarith) (by simp))]
-        exact lintegral_mono fun w ↦ enorm_rpow_le_two_rpow_mul (hjet w) hq
+        exact lintegral_mono fun w ↦
+          ENNReal.enorm_rpow_le_two_rpow_mul_add_of_norm_le_add (hjet w) hq
     _ ≤ 2 ^ ((p : ℝ) - 1) * (A * ((∫⁻ w in Ioo (-2) 2 ×ℂ Ioo (-1) 2,
           ‖conjWirtingerDeriv u w 1‖ₑ ^ (p : ℝ)) +
           ∫⁻ w in Ioo (-2) 2 ×ℂ Ioo (-1) 2, ‖u w‖ₑ ^ (p : ℝ))) := by gcongr; exact hAu u hu
@@ -310,33 +275,6 @@ private theorem exists_setLIntegral_jet_le {p : ℝ≥0} (hp : 1 < p) :
             (fun s t ↦ by rw [hper]) c
     _ = _ := by ring
 
-/-- A function of period one in `t` has at most three times its integral over the window
-`(z.1 - 1, z.1 + 1) × [0, 1]` on the unit ball about `z`, which lies in three periods of the
-window. -/
-private theorem setLIntegral_ball_le_three_mul {g : ℝ × ℝ → ℝ≥0∞}
-    (hg : ∀ s t, g (s, t + 1) = g (s, t)) (z : ℝ × ℝ) :
-    ∫⁻ y in ball z 1, g y ≤ 3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1, g y := by
-  set n : ℤ := ⌊z.2 - 1⌋
-  have hsub : ball z 1 ⊆ Ioo (z.1 - 1) (z.1 + 1) ×ˢ Ico (n : ℝ) (n + (3 : ℕ)) := by
-    intro y hy
-    simp only [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, abs_lt] at hy
-    have h₁ := Int.floor_le (z.2 - 1)
-    have h₂ := Int.lt_floor_add_one (z.2 - 1)
-    simp only [mem_prod, mem_Ioo, mem_Ico, Nat.cast_ofNat]
-    exact ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
-  have hper : Periodic g ((0 : ℝ), (1 : ℝ)) := fun y ↦ by
-    obtain ⟨a, b⟩ := y
-    simpa using hg a b
-  calc ∫⁻ y in ball z 1, g y
-      ≤ ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Ico (n : ℝ) (n + (3 : ℕ)), g y :=
-        lintegral_mono_set hsub
-    _ = 3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Ico 0 1, g y := by
-        rw [hper.setLIntegral_prod_Ico_intCast_add_natCast measurableSet_Ioo]
-        norm_num
-    _ ≤ 3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1, g y := by
-        gcongr
-        exact Ico_subset_Icc_self
-
 /-- **Morrey's estimate on windows of the cylinder.** For `p > 2` there is a constant `A` such that
 every `C¹` section `ξ` of period one in `t` satisfies
 `‖ξ z‖ᵖ ≤ A ∫_{(s - 1, s + 1) × [0, 1]} ‖jet ξ‖ᵖ` at every point `z = (s, t)`. -/
@@ -345,38 +283,21 @@ private theorem exists_enorm_rpow_le_setLIntegral_jet {p : ℝ≥0} (hp : 2 < p)
       ∀ z : ℝ × ℝ, ‖ξ z‖ₑ ^ (p : ℝ) ≤
         A * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1, ‖jet ξ y‖ₑ ^ (p : ℝ) := by
   set q : ℝ := (p : ℝ)
-  have hp1 : 1 ≤ p := (by norm_num : (1 : ℝ≥0) ≤ 2).trans hp.le
   have hq : 0 ≤ q := p.coe_nonneg
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
-  have hp' : (Module.finrank ℝ (ℝ × ℝ) : ℝ≥0) < p := by
-    rw [Module.finrank_prod, Module.finrank_self]
-    exact_mod_cast hp
-  obtain ⟨C, hC⟩ := exists_enorm_le_mul_eLpNorm_add_eLpNorm_fderiv (μ := volume) (F := F) hp1 hp'
-    1 (measure_ball_pos volume (0 : ℝ × ℝ) one_pos).ne'
-  refine ⟨(3 * C : ℝ≥0∞) ^ q * 3, ENNReal.mul_ne_top
-    (ENNReal.rpow_ne_top_of_nonneg hq (ENNReal.mul_ne_top (by simp) (by simp))) (by simp),
-    fun ξ hξ hper z ↦ ?_⟩
-  set N := eLpNorm (jet ξ) p (volume.restrict (ball z 1))
-  have h₁ : ‖ξ z‖ₑ ≤ 3 * C * N := by
-    have hder := eLpNorm_fderiv_le_two_mul_eLpNorm_jet (μ := volume.restrict (ball z 1))
-      (hξ.continuous_fderiv one_ne_zero).aestronglyMeasurable p
-    have hval := eLpNorm_le_eLpNorm_jet (μ := volume.restrict (ball z 1))
-      hξ.continuous.aestronglyMeasurable p
-    calc ‖ξ z‖ₑ ≤ C * (eLpNorm ξ p (volume.restrict (ball z 1)) +
-          eLpNorm (fderiv ℝ ξ) p (volume.restrict (ball z 1))) :=
-          hC _ ξ z isOpen_ball ((convex_ball z 1).starConvex (mem_ball_self one_pos))
-            hξ.contDiffOn (by rw [inter_self, Measure.addHaar_ball_center volume z])
-      _ ≤ C * (N + 2 * N) := by gcongr
-      _ = 3 * C * N := by ring
-  have hball := setLIntegral_ball_le_three_mul (g := fun y ↦ ‖jet ξ y‖ₑ ^ q)
-    (fun a b ↦ by simp only [jet_add_one_of_periodic hper a b]) z
-  calc ‖ξ z‖ₑ ^ q ≤ (3 * C * N) ^ q := ENNReal.rpow_le_rpow h₁ hq
-    _ = (3 * C : ℝ≥0∞) ^ q * ∫⁻ y in ball z 1, ‖jet ξ y‖ₑ ^ q := by
+  have hp0 : p ≠ 0 := (zero_lt_two.trans hp).ne'
+  obtain ⟨C, hC⟩ := exists_enorm_le_mul_eLpNorm_jet_restrict_ball (V := F) hp
+  refine ⟨(C : ℝ≥0∞) ^ q * 3, ENNReal.mul_ne_top
+    (ENNReal.rpow_ne_top_of_nonneg hq ENNReal.coe_ne_top) (by simp), fun ξ hξ hper z ↦ ?_⟩
+  have hball := setLIntegral_ball_le_three_mul_setLIntegral_Ioo_prod_of_periodic
+    (g := fun y ↦ ‖jet ξ y‖ₑ ^ q) (fun a b ↦ by simp only [jet_add_one_of_periodic hper a b]) z
+  calc ‖ξ z‖ₑ ^ q ≤ ((C : ℝ≥0∞) * eLpNorm (jet ξ) p (volume.restrict (ball z 1))) ^ q :=
+        ENNReal.rpow_le_rpow (hC hξ z) hq
+    _ = (C : ℝ≥0∞) ^ q * ∫⁻ y in ball z 1, ‖jet ξ y‖ₑ ^ q := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ hq,
           eLpNorm_nnreal_pow_eq_lintegral hp0 (continuous_jet hξ).aestronglyMeasurable]
-    _ ≤ (3 * C : ℝ≥0∞) ^ q * (3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1,
+    _ ≤ (C : ℝ≥0∞) ^ q * (3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1,
           ‖jet ξ y‖ₑ ^ q) := by gcongr
-    _ = (3 * C : ℝ≥0∞) ^ q * 3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1,
+    _ = (C : ℝ≥0∞) ^ q * 3 * ∫⁻ y in Ioo (z.1 - 1) (z.1 + 1) ×ˢ Icc 0 1,
           ‖jet ξ y‖ₑ ^ q := by ring
 
 /-! ### A weighted `W^{1,2}` estimate -/
@@ -394,6 +315,14 @@ private theorem weight_le_one (δ u : ℝ) : weight δ u ≤ 1 :=
 private theorem contDiff_weight (δ : ℝ) : ContDiff ℝ ⊤ (weight δ) := by
   unfold weight
   exact (contDiff_const.add ((contDiff_const.mul contDiff_id).pow 2)).inv fun u ↦ by positivity
+
+private theorem continuous_weight (δ : ℝ) : Continuous (weight δ) :=
+  (contDiff_weight δ).continuous
+
+/-- The weight about the centre `c`, `z ↦ w(z.1 - c)`, is continuous. -/
+private theorem continuous_weight_fst_sub (δ c : ℝ) :
+    Continuous fun z : ℝ × ℝ ↦ weight δ (z.1 - c) :=
+  (continuous_weight δ).comp (continuous_fst.sub continuous_const)
 
 private theorem hasDerivAt_weight (δ u : ℝ) :
     HasDerivAt (weight δ) (-(2 * δ * (δ * u)) * weight δ u ^ 2) u := by
@@ -420,20 +349,10 @@ private theorem abs_deriv_weight_le (δ u : ℝ) :
 private theorem integrable_weight_sq {δ : ℝ} (hδ : δ ≠ 0) :
     Integrable fun u ↦ weight δ u ^ 2 := by
   refine (integrable_inv_one_add_sq.comp_mul_left' hδ).mono'
-    ((contDiff_weight δ).continuous.pow 2).aestronglyMeasurable (Filter.Eventually.of_forall
+    ((continuous_weight δ).pow 2).aestronglyMeasurable (Filter.Eventually.of_forall
       fun u ↦ ?_)
   rw [Real.norm_of_nonneg (sq_nonneg _), sq]
   exact mul_le_of_le_one_left (weight_pos δ u).le (weight_le_one δ u)
-
-/-- Absorbing half of the left-hand side: `E ≤ X + E / 2` with `E` finite gives `E ≤ 2 X`. -/
-private theorem le_two_mul_of_le_add_inv_two_mul {E X : ℝ≥0∞} (hE : E ≠ ∞)
-    (h : E ≤ X + 2⁻¹ * E) : E ≤ 2 * X := by
-  have h' : 2⁻¹ * E + 2⁻¹ * E ≤ X + 2⁻¹ * E := by
-    rwa [← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
-  have h'' := (ENNReal.add_le_add_iff_right (ENNReal.mul_ne_top (by simp) hE)).1 h'
-  calc E = 2 * (2⁻¹ * E) := by
-        rw [← mul_assoc, ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
-    _ ≤ 2 * X := by gcongr
 
 /-- The slope `δ = (2 C₀ + 1)⁻¹` of the weight satisfies `δ ≤ 1` and `C₀ δ ≤ 1 / 2`. -/
 private theorem coe_inv_two_mul_add_one_le (C₀ : ℝ≥0) :
@@ -483,7 +402,7 @@ private theorem eLpNorm_jet_weight_smul_le {M : ℝ × ℝ → F × F × F →L[
     (((contDiff_weight δ).comp (contDiff_id.sub contDiff_const)).of_le le_top) hξ
   set d : ℝ × ℝ → F := fun z ↦ (-(2 * δ * (δ * (z.1 - c))) * weight δ (z.1 - c) ^ 2) • ξ z
   have hdc : Continuous d := by
-    have := (contDiff_weight δ).continuous
+    have := continuous_weight δ
     have := hξ1.continuous
     fun_prop
   have hDη : (fun z ↦ M z (jet η z)) = fun z ↦ weight δ (z.1 - c) • M z (jet ξ z) + d z := by
@@ -493,7 +412,9 @@ private theorem eLpNorm_jet_weight_smul_le {M : ℝ × ℝ → F × F × F →L[
     have h := eLpNorm_le_mul_eLpNorm_of_ae_le_mul (g := jet η) (c := δ) (μ := stripMeasure)
       hdc.aestronglyMeasurable (Filter.Eventually.of_forall (jet_weight_smul c hξ1 · |>.2)) 2
     rwa [ENNReal.ofReal_coe_nnreal] at h
-  refine le_two_mul_of_le_add_inv_two_mul (memLp_jet hη 2).eLpNorm_ne_top ?_
+  refine (ENNReal.le_mul_two_of_le_add_div_two (memLp_jet hη 2).eLpNorm_ne_top ?_).trans_eq
+    (mul_comm _ _)
+  rw [ENNReal.div_eq_inv_mul]
   calc eLpNorm (jet η) 2 stripMeasure ≤ C₀ * eLpNorm (fun z ↦ M z (jet η z)) 2 stripMeasure :=
         h2 η hη
     _ ≤ C₀ * (eLpNorm (fun z ↦ weight δ (z.1 - c) • M z (jet ξ z)) 2 stripMeasure +
@@ -524,8 +445,7 @@ private theorem eLpNorm_weight_smul_jet_le {M : ℝ × ℝ → F × F × F →L[
         stripMeasure := by
   set δ : ℝ≥0 := (2 * C₀ + 1)⁻¹
   have hξ1 : ContDiff ℝ 1 ξ := (mem_testSection_iff.1 hξ).1.of_le (by norm_num)
-  have hwc : Continuous fun z : ℝ × ℝ ↦ weight δ (z.1 - c) :=
-    (contDiff_weight δ).continuous.comp (continuous_fst.sub continuous_const)
+  have hwc := continuous_weight_fst_sub δ c
   -- The weighted jet of `ξ` is the jet of `w ξ` up to the commutator term.
   have hpt (z : ℝ × ℝ) : ‖weight δ (z.1 - c) • jet ξ z‖ ≤
       2 * ‖jet (fun z ↦ weight δ (z.1 - c) • ξ z) z‖ := by
@@ -548,57 +468,6 @@ private theorem eLpNorm_weight_smul_jet_le {M : ℝ × ℝ → F × F × F →L[
 
 /-! ### Averaging over windows -/
 
-/-- The integral over the window `(c - r, c + r) × [0, 1]` as an integral over the strip of a
-function of `(c, z)`, measurable when `g` is. -/
-private theorem setLIntegral_window_eq (g : ℝ × ℝ → ℝ≥0∞) (r c : ℝ) :
-    ∫⁻ z in Ioo (c - r) (c + r) ×ˢ Icc 0 1, g z =
-      ∫⁻ z, {x : ℝ × (ℝ × ℝ) | x.2.1 ∈ Ioo (x.1 - r) (x.1 + r)}.indicator (fun x ↦ g x.2) (c, z)
-        ∂stripMeasure := by
-  have hA : MeasurableSet (Ioo (c - r) (c + r) ×ˢ (univ : Set ℝ)) :=
-    measurableSet_Ioo.prod MeasurableSet.univ
-  have hset : Ioo (c - r) (c + r) ×ˢ Icc 0 1 =
-      Ioo (c - r) (c + r) ×ˢ (univ : Set ℝ) ∩ (univ : Set ℝ) ×ˢ Icc 0 1 := by
-    ext z; simp
-  rw [hset, ← Measure.restrict_restrict hA, ← lintegral_indicator hA]
-  refine lintegral_congr fun z ↦ ?_
-  simp only [indicator, mem_prod, mem_univ, and_true, mem_ofPred_eq]
-
-private theorem measurableSet_window (r : ℝ) :
-    MeasurableSet {x : ℝ × (ℝ × ℝ) | x.2.1 ∈ Ioo (x.1 - r) (x.1 + r)} := by
-  simp only [mem_Ioo]
-  exact (measurableSet_lt (by fun_prop) (by fun_prop)).inter
-    (measurableSet_lt (by fun_prop) (by fun_prop))
-
-/-- The integral over a window of a measurable function is measurable in the centre. -/
-private theorem measurable_setLIntegral_window {g : ℝ × ℝ → ℝ≥0∞} (hg : Measurable g) (r : ℝ) :
-    Measurable fun c ↦ ∫⁻ z in Ioo (c - r) (c + r) ×ˢ Icc 0 1, g z := by
-  simp_rw [setLIntegral_window_eq]
-  exact ((hg.comp measurable_snd).indicator (measurableSet_window r)).lintegral_prod_right'
-
-/-- **Averaging over windows.** The integrals of a measurable function over the windows
-`(c - r) (c + r) × [0, 1]`, integrated over the centre `c`, give `2 r` times its integral over
-the strip. -/
-private theorem lintegral_setLIntegral_window {g : ℝ × ℝ → ℝ≥0∞} (hg : Measurable g) (r : ℝ) :
-    ∫⁻ c, ∫⁻ z in Ioo (c - r) (c + r) ×ˢ Icc 0 1, g z =
-      ENNReal.ofReal (2 * r) * ∫⁻ z, g z ∂stripMeasure := by
-  simp_rw [setLIntegral_window_eq]
-  rw [lintegral_lintegral_swap (μ := volume) (ν := stripMeasure)
-    (f := fun c z ↦ {x : ℝ × (ℝ × ℝ) | x.2.1 ∈ Ioo (x.1 - r) (x.1 + r)}.indicator
-      (fun x ↦ g x.2) (c, z))
-    ((hg.comp measurable_snd).indicator (measurableSet_window r)).aemeasurable,
-    ← lintegral_const_mul _ hg]
-  refine lintegral_congr fun z ↦ ?_
-  have h : (fun c ↦ {x : ℝ × (ℝ × ℝ) | x.2.1 ∈ Ioo (x.1 - r) (x.1 + r)}.indicator
-      (fun x ↦ g x.2) (c, z)) = (Ioo (z.1 - r) (z.1 + r)).indicator fun _ ↦ g z := by
-    funext c
-    simp only [indicator, mem_ofPred_eq, mem_Ioo]
-    congr 1
-    exact propext ⟨fun h ↦ ⟨by linarith [h.2], by linarith [h.1]⟩,
-      fun h ↦ ⟨by linarith [h.2], by linarith [h.1]⟩⟩
-  rw [h, lintegral_indicator_const measurableSet_Ioo, Real.volume_Ioo, mul_comm]
-  congr 2
-  ring
-
 /-- The integral over the strip of a function of `s` alone is its integral over the line. -/
 private theorem lintegral_comp_fst_stripMeasure {h : ℝ → ℝ≥0∞} (hh : Measurable h) :
     ∫⁻ z, h z.1 ∂stripMeasure = ∫⁻ s, h s := by
@@ -607,33 +476,6 @@ private theorem lintegral_comp_fst_stripMeasure {h : ℝ → ℝ≥0∞} (hh : M
   simp
 
 /-! ### The estimate on a window -/
-
-/-- `x ^ (1 - 1 / r) y ≤ x + y ^ r` for `r ≥ 1`: whichever of `x` and `y ^ r` is larger
-dominates the product. -/
-private theorem rpow_one_sub_inv_mul_le {r : ℝ} (hr : 1 ≤ r) (x y : ℝ≥0∞) :
-    x ^ (1 - r⁻¹) * y ≤ x + y ^ r := by
-  have hr0 : 0 < r := zero_lt_one.trans_le hr
-  have hθ : 0 ≤ 1 - r⁻¹ := sub_nonneg.2 (inv_le_one_of_one_le₀ hr)
-  rcases le_or_gt (y ^ r) x with h | h
-  · have hy : y ≤ x ^ r⁻¹ := by
-      simpa only [ENNReal.rpow_rpow_inv hr0.ne'] using
-        ENNReal.rpow_le_rpow h (inv_nonneg.2 hr0.le)
-    calc x ^ (1 - r⁻¹) * y ≤ x ^ (1 - r⁻¹) * x ^ r⁻¹ := by gcongr
-      _ = x := by
-          rw [← ENNReal.rpow_add_of_nonneg _ _ hθ (inv_nonneg.2 hr0.le), sub_add_cancel,
-            ENNReal.rpow_one]
-      _ ≤ x + y ^ r := le_self_add
-  · have hx : x ^ (1 - r⁻¹) ≤ y ^ (r - 1) := by
-      calc x ^ (1 - r⁻¹) ≤ (y ^ r) ^ (1 - r⁻¹) := ENNReal.rpow_le_rpow h.le hθ
-        _ = y ^ (r - 1) := by
-            rw [← ENNReal.rpow_mul]
-            congr 1
-            field_simp
-    calc x ^ (1 - r⁻¹) * y ≤ y ^ (r - 1) * y := by gcongr
-      _ = y ^ (r - 1) * y ^ (1 : ℝ) := by rw [ENNReal.rpow_one]
-      _ = y ^ r := by
-          rw [← ENNReal.rpow_add_of_nonneg _ _ (by linarith) zero_le_one, sub_add_cancel]
-      _ ≤ x + y ^ r := le_add_self
 
 omit [FiniteDimensional ℂ F] in
 /-- **Interpolation on a window.** By Morrey's estimate the supremum of `‖ξ‖` on the window of
@@ -677,8 +519,8 @@ private theorem setLIntegral_window_rpow_le {p : ℝ≥0} (hp : 2 < p) {ξ : ℝ
   have heq : (ε * A * J) ^ θ * (ε ^ (-θ) * L) = (A * J) ^ θ * L := by
     rw [show (ε * A * J) ^ θ * (ε ^ (-θ) * L) = (ε ^ θ * ε ^ (-θ)) * ((A * J) ^ θ * L) by
       rw [mul_assoc ε A J, ENNReal.mul_rpow_of_nonneg _ _ hθ]; ring, hεθ, one_mul]
-  have hyoung := rpow_one_sub_inv_mul_le ((one_le_div two_pos).2 hq.le) (ε * A * J)
-    (ε ^ (-θ) * L)
+  have hyoung := ENNReal.rpow_one_sub_inv_mul_le_add_rpow ((one_le_div two_pos).2 hq.le)
+    (ε * A * J) (ε ^ (-θ) * L)
   rw [hθdef] at hyoung
   exact hint.trans (heq.symm.trans_le hyoung)
 
@@ -701,8 +543,7 @@ private theorem setLIntegral_window_sq_le {ξ f : ℝ × ℝ → F} (hξ : ContD
       (ENNReal.ofReal (1 + (2 * δ) ^ 2) * C) ^ (2 : ℝ) *
         eLpNorm (fun z ↦ weight δ (z.1 - c) • f z) 2 stripMeasure ^ (2 : ℝ) := by
   set a : ℝ≥0∞ := ENNReal.ofReal (1 + (2 * δ) ^ 2) with ha
-  have hwc : Continuous fun z : ℝ × ℝ ↦ weight δ (z.1 - c) :=
-    (contDiff_weight δ).continuous.comp (continuous_fst.sub continuous_const)
+  have hwc := continuous_weight_fst_sub δ c
   have hpt : ∀ z ∈ Ioo (c - 2) (c + 2) ×ˢ Icc (0 : ℝ) 1,
       ‖ξ z‖ₑ ^ (2 : ℝ) ≤ a ^ (2 : ℝ) * ‖weight δ (z.1 - c) • jet ξ z‖ₑ ^ (2 : ℝ) := by
     intro z hz
@@ -744,8 +585,7 @@ private theorem eLpNorm_weight_smul_rpow_le {p : ℝ≥0} (hp : 2 < p) {f : ℝ 
       (∫⁻ u, ENNReal.ofReal (weight δ u ^ 2)) ^ ((p : ℝ) / 2 - 1) *
         ∫⁻ z, ENNReal.ofReal (weight δ (z.1 - c) ^ 2) * ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure := by
   set ρ : ℝ × ℝ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (weight δ (z.1 - c) ^ 2)
-  have hwc : Continuous fun z : ℝ × ℝ ↦ weight δ (z.1 - c) :=
-    (contDiff_weight δ).continuous.comp (continuous_fst.sub continuous_const)
+  have hwc := continuous_weight_fst_sub δ c
   have hρ : Measurable ρ := (hwc.pow 2).measurable.ennreal_ofReal
   set ν := stripMeasure.withDensity ρ
   -- The weighted norm of `f` is the norm of `f` for the measure `ν`.
@@ -766,13 +606,13 @@ private theorem eLpNorm_weight_smul_rpow_le {p : ℝ≥0} (hp : 2 < p) {f : ℝ 
   have hνuniv : ν univ = ∫⁻ u, ENNReal.ofReal (weight δ u ^ 2) := by
     rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
       lintegral_comp_fst_stripMeasure (h := fun s ↦ ENNReal.ofReal (weight δ (s - c) ^ 2))
-        (((contDiff_weight δ).continuous.comp (continuous_id.sub continuous_const)).pow 2
+        (((continuous_weight δ).comp (continuous_id.sub continuous_const)).pow 2
           |>.measurable.ennreal_ofReal),
       lintegral_sub_right_eq_self (fun u ↦ ENNReal.ofReal (weight δ u ^ 2)) c]
   have hνp : eLpNorm f p ν ^ (p : ℝ) = ∫⁻ z, ρ z * ‖f z‖ₑ ^ (p : ℝ) ∂stripMeasure := by
     rw [eLpNorm_nnreal_pow_eq_lintegral (zero_lt_two.trans hp).ne' hf.aestronglyMeasurable,
       lintegral_withDensity_eq_lintegral_mul _ hρ (hf.eNorm.measurable.pow_const _)]
-    rfl
+    simp only [Pi.mul_apply]
   have hhol : eLpNorm f 2 ν ≤ eLpNorm f p ν * ν univ ^ (1 / (2 : ℝ) - 1 / (p : ℝ)) := by
     simpa using eLpNorm_le_eLpNorm_mul_rpow_measure_univ (μ := ν) (p := 2) (q := p)
       (by exact_mod_cast hp.le) hf.aestronglyMeasurable
@@ -846,7 +686,7 @@ private theorem setLIntegral_window_jet_le {p : ℝ≥0} (hp : 1 < p)
             rw [add_sub_cancel_right]
         _ ≤ _ := norm_sub_le _ _
         _ ≤ _ := by gcongr; exact ((B z).le_opNorm _).trans (by gcongr; exact hBK z hz)
-    refine (enorm_rpow_le_two_rpow_mul hle hq).trans_eq ?_
+    refine (ENNReal.enorm_rpow_le_two_rpow_mul_add_of_norm_le_add hle hq).trans_eq ?_
     rw [eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ (by linarith), mul_add, ← mul_assoc]
     simp [a, eNorm_eq_nnNorm]
   have hG : ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1,
@@ -877,14 +717,14 @@ private theorem lintegral_lintegral_weight_mul {δ : ℝ} {g : ℝ × ℝ → �
     ∫⁻ c, ∫⁻ z, ENNReal.ofReal (weight δ (z.1 - c) ^ 2) * g z ∂stripMeasure =
       (∫⁻ u, ENNReal.ofReal (weight δ u ^ 2)) * ∫⁻ z, g z ∂stripMeasure := by
   have hwm : Measurable fun x : ℝ × (ℝ × ℝ) ↦ ENNReal.ofReal (weight δ (x.2.1 - x.1) ^ 2) * g x.2 :=
-    ((((contDiff_weight δ).continuous.comp (continuous_fst.comp continuous_snd |>.sub
+    ((((continuous_weight δ).comp (continuous_fst.comp continuous_snd |>.sub
       continuous_fst)).pow 2).measurable.ennreal_ofReal).mul (hg.comp measurable_snd)
   rw [lintegral_lintegral_swap (μ := volume) (ν := stripMeasure)
     (f := fun c z ↦ ENNReal.ofReal (weight δ (z.1 - c) ^ 2) * g z) hwm.aemeasurable,
     ← lintegral_const_mul _ hg]
   refine lintegral_congr fun z ↦ ?_
   rw [lintegral_mul_const (g z) (f := fun c ↦ ENNReal.ofReal (weight δ (z.1 - c) ^ 2))
-    (((contDiff_weight δ).continuous.comp (continuous_const.sub continuous_id)).pow 2
+    (((continuous_weight δ).comp (continuous_const.sub continuous_id)).pow 2
       |>.measurable.ennreal_ofReal)]
   congr 1
   exact lintegral_sub_left_eq_self (μ := volume) (fun u ↦ ENNReal.ofReal (weight δ u ^ 2)) z.1
@@ -919,10 +759,14 @@ private theorem lintegral_jet_rpow_le_of_window {p : ℝ≥0} {ξ f : ℝ × ℝ
   have hfm : Measurable fun z ↦ ‖f z‖ₑ ^ (p : ℝ) := hf.eNorm.measurable.pow_const _
   have hR := lintegral_lintegral_weight_mul (δ := δ) hfm
   rw [hI] at hR
-  have hJ₁ := lintegral_setLIntegral_window hjm 1
-  have hJ₃ := lintegral_setLIntegral_window hjm 3
-  have hN₂ := lintegral_setLIntegral_window hfm 2
-  norm_num at hJ₁ hJ₃ hN₂
+  have hJ₁ : ∫⁻ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) = 2 * J := by
+    rw [lintegral_setLIntegral_Ioo_sub_add_prod hjm 1 (Icc 0 1), mul_one, ENNReal.ofReal_ofNat]
+  have hJ₃ : ∫⁻ c, ∫⁻ z in Ioo (c - 3) (c + 3) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) = 6 * J := by
+    rw [lintegral_setLIntegral_Ioo_sub_add_prod hjm 3 (Icc 0 1),
+      show (2 : ℝ) * 3 = 6 by norm_num, ENNReal.ofReal_ofNat]
+  have hN₂ : ∫⁻ c, ∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖f z‖ₑ ^ (p : ℝ) = 4 * N := by
+    rw [lintegral_setLIntegral_Ioo_sub_add_prod hfm 2 (Icc 0 1),
+      show (2 : ℝ) * 2 = 4 by norm_num, ENNReal.ofReal_ofNat]
   have hsum : 2 * J ≤ A * (4 * N + (ε * A' * (6 * J) + E * K * (I * N))) := by
     calc 2 * J = ∫⁻ c, ∫⁻ z in Ioo (c - 1) (c + 1) ×ˢ Icc 0 1, ‖jet ξ z‖ₑ ^ (p : ℝ) := hJ₁.symm
       _ ≤ ∫⁻ c, A * ((∫⁻ z in Ioo (c - 2) (c + 2) ×ˢ Icc 0 1, ‖f z‖ₑ ^ (p : ℝ)) +
@@ -932,9 +776,11 @@ private theorem lintegral_jet_rpow_le_of_window {p : ℝ≥0} {ξ f : ℝ × ℝ
           lintegral_mono fun c ↦ (h₁ c).trans (by gcongr; exact h₂ c)
       _ = A * (4 * N + (ε * A' * (6 * J) + E * K * (I * N))) := by
           rw [lintegral_const_mul' _ _ hA, lintegral_add_left
-            (measurable_setLIntegral_window hfm 2), lintegral_add_left
-            ((measurable_setLIntegral_window hjm 3).const_mul _),
-            lintegral_const_mul _ (measurable_setLIntegral_window hjm 3),
+            (measurable_setLIntegral_Ioo_sub_add_prod (μ := volume) hfm 2 (Icc 0 1)),
+            lintegral_add_left ((measurable_setLIntegral_Ioo_sub_add_prod (μ := volume) hjm 3
+              (Icc 0 1)).const_mul _),
+            lintegral_const_mul _ (measurable_setLIntegral_Ioo_sub_add_prod (μ := volume) hjm 3
+              (Icc 0 1)),
             lintegral_const_mul' _ _ (ENNReal.mul_ne_top hE hK), hR, hN₂, hJ₃]
   have habs : J + J ≤ J + (A * 4 + A * E * K * I) * N := by
     calc J + J = 2 * J := (two_mul J).symm
@@ -944,38 +790,11 @@ private theorem lintegral_jet_rpow_le_of_window {p : ℝ≥0} {ξ f : ℝ × ℝ
       _ = J + (A * 4 + A * E * K * I) * N := by rw [one_mul]
   exact (ENNReal.add_le_add_iff_left hJ).1 habs
 
-/-- From `∫ ‖g‖ᵖ ≤ A ∫ ‖f‖ᵖ` with `A` finite to `‖g‖_p ≤ A^(1/p) ‖f‖_p`. -/
-private theorem eLpNorm_le_of_lintegral_rpow_le {E G : Type*} [NormedAddCommGroup E]
-    [NormedAddCommGroup G] {μ : Measure (ℝ × ℝ)} {p : ℝ≥0} (hp : p ≠ 0) {A : ℝ≥0∞}
-    (hA : A ≠ ∞) {g : ℝ × ℝ → E} {f : ℝ × ℝ → G} (hg : AEStronglyMeasurable g μ)
-    (hf : AEStronglyMeasurable f μ)
-    (h : ∫⁻ z, ‖g z‖ₑ ^ (p : ℝ) ∂μ ≤ A * ∫⁻ z, ‖f z‖ₑ ^ (p : ℝ) ∂μ) :
-    eLpNorm g p μ ≤ (A ^ (p : ℝ)⁻¹).toNNReal * eLpNorm f p μ := by
-  rw [eLpNorm_nnreal_eq_lintegral hp hg, eLpNorm_nnreal_eq_lintegral hp hf,
-    ENNReal.coe_toNNReal (ENNReal.rpow_ne_top_of_nonneg (by positivity) hA), one_div,
-    ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
-  exact ENNReal.rpow_le_rpow h (by positivity)
-
-/-- For finite `X`, the number `ε = (X + 1)⁻¹` is positive, finite and satisfies `X ε ≤ 1`. -/
-private theorem inv_add_one_facts {X : ℝ≥0∞} (hX : X ≠ ∞) :
-    (X + 1)⁻¹ ≠ 0 ∧ (X + 1)⁻¹ ≠ ∞ ∧ X * (X + 1)⁻¹ ≤ 1 := by
-  have h : X + 1 ≠ ∞ := ENNReal.add_ne_top.2 ⟨hX, by simp⟩
-  refine ⟨ENNReal.inv_ne_zero.2 h, ENNReal.inv_ne_top.2 (by simp), ?_⟩
-  calc X * (X + 1)⁻¹ ≤ (X + 1) * (X + 1)⁻¹ := by gcongr; exact le_self_add
-    _ = 1 := ENNReal.mul_inv_cancel (by simp) h
-
 /-- **The `W^{1,p}` estimate from the `W^{1,2}` estimate.** Let `F` be a finite-dimensional complex
 inner product space and `D ξ = M (jet ξ) = ∂s ξ + i ∂t ξ + B ξ` a first-order operator on the
 cylinder with continuous coefficient field and bounded zeroth-order term `‖B‖ ≤ K`. If `D` bounds
 the `W^{1,2}` norm of every test section, `‖jet ξ‖₂ ≤ C₀ ‖D ξ‖₂`, then for every `2 < p < ∞` it
-bounds the `W^{1,p}` norm: `‖jet ξ‖_p ≤ C ‖D ξ‖_p`.
-
-The interior Calderón–Zygmund estimate controls the jet on unit windows by `D ξ` and `ξ` on larger
-windows. Morrey's estimate and the `L²` bound interpolate the `Lᵖ` norm of `ξ` on a window between
-the `Lᵖ` norm of the jet and the `L²` norm of `ξ`, and a weighted form of the `W^{1,2}` estimate
-with the weight `(1 + (δ (s - c))²)⁻¹` controls that `L²` norm by `D ξ`, away from `c` with a
-square-integrable decay. Integrating over the centres `c` of the windows and absorbing the jet
-term gives the estimate on the whole cylinder. -/
+bounds the `W^{1,p}` norm: `‖jet ξ‖_p ≤ C ‖D ξ‖_p`. -/
 theorem exists_eLpNorm_jet_le_mul_eLpNorm_of_two_lt {M : ℝ × ℝ → F × F × F →L[ℝ] F}
     (hMc : Continuous M) {B : ℝ × ℝ → F →L[ℝ] F}
     (hM : ∀ z v, M z v = v.2.1 + I • v.2.2 + B z v.1) {K : ℝ≥0}
@@ -999,17 +818,15 @@ theorem exists_eLpNorm_jet_le_mul_eLpNorm_of_two_lt {M : ℝ × ℝ → F × F �
   have hq1 : 0 ≤ (p : ℝ) - 1 := by linarith [show (1 : ℝ) < p by exact_mod_cast hp1]
   have hq2 : 0 ≤ (p : ℝ) / 2 - 1 := by linarith [show (2 : ℝ) < p by exact_mod_cast hp]
   have hA₂ : A₂ ≠ ∞ := by finiteness
-  obtain ⟨hε0, hεt, hεA⟩ := inv_add_one_facts
-    (ENNReal.mul_ne_top (ENNReal.mul_ne_top hA₂ hA₃) (by simp : (6 : ℝ≥0∞) ≠ ∞))
   set ε := (A₂ * A₃ * 6 + 1)⁻¹
-  replace hεA : A₂ * (ε * A₃) * 6 ≤ 1 := by
-    calc A₂ * (ε * A₃) * 6 = (A₂ * A₃ * 6) * ε := by ring
-      _ ≤ 1 := hεA
+  have hε0 : ε ≠ 0 := ENNReal.inv_ne_zero.2 (by finiteness)
+  have hεt : ε ≠ ∞ := ENNReal.inv_ne_top.2 (by simp)
+  have hεA : A₂ * (ε * A₃) * 6 ≤ 1 := by
+    rw [show A₂ * (ε * A₃) * 6 = A₂ * A₃ * 6 / (A₂ * A₃ * 6 + 1) by rw [div_eq_mul_inv]; ring]
+    exact ENNReal.div_le_of_le_mul (by rw [one_mul]; exact le_self_add)
   set E := (ε ^ (-(1 - ((p : ℝ) / 2)⁻¹))) ^ ((p : ℝ) / 2)
-  have hE : E ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by positivity) fun h ↦ by
-    rcases ENNReal.rpow_eq_top_iff.1 h with h | h
-    · exact hε0 h.1
-    · exact hεt h.1
+  have hE : E ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_nonneg (by positivity) (ENNReal.rpow_ne_top_of_ne_zero hε0 hεt)
   set K₃ := (ENNReal.ofReal (1 + (2 * (δ : ℝ)) ^ 2) * (4 * (C₀ : ℝ≥0∞))) ^ (p : ℝ) *
     I ^ ((p : ℝ) / 2 - 1)
   have hK₃ : K₃ ≠ ∞ := by finiteness
@@ -1030,8 +847,12 @@ theorem exists_eLpNorm_jet_le_mul_eLpNorm_of_two_lt {M : ℝ × ℝ → F × F �
         gcongr
         exact rpow_setLIntegral_window_sq_le hp hξ1 hf c
           (eLpNorm_weight_smul_jet_le hM0 h2 hξ c))
-  exact eLpNorm_le_of_lintegral_rpow_le hp0 hA' (continuous_jet hξ1).aestronglyMeasurable
-    hf.aestronglyMeasurable hmain
+  refine eLpNorm_le_of_lintegral_rpow_le (by exact_mod_cast hp0) ENNReal.coe_ne_top
+    (continuous_jet hξ1).aestronglyMeasurable ?_
+  rwa [ENNReal.coe_toReal, ENNReal.mul_rpow_of_nonneg _ _ hq0.le,
+    eLpNorm_nnreal_pow_eq_lintegral hp0 hf.aestronglyMeasurable, ENNReal.coe_toNNReal
+      (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 hq0.le) hA'),
+    ← ENNReal.rpow_mul, inv_mul_cancel₀ hq0.ne', ENNReal.rpow_one]
 
 section W1p
 
