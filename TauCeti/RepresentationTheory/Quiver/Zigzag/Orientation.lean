@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Combinatorics.Quiver.Reorient
+public import TauCeti.Combinatorics.Quiver.UnderlyingGraph
 public import TauCeti.Combinatorics.SimpleGraph.AdditiveFunction
 public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Basic
@@ -38,6 +39,8 @@ one convenient witness that every graph admits an orientation.
 * `TauCeti.DoubledQuiver.OrientedQuiver`: the quiver of the chosen darts.
 * `TauCeti.DoubledQuiver.OrientedQuiver.homEquiv`: its arrows over a pair of graph vertices are
   exactly the adjacency proofs whose dart the orientation selects.
+* `TauCeti.DoubledQuiver.OrientedQuiver.underlyingGraphIso`: the graph underlying the oriented
+  quiver is the graph itself.
 * `TauCeti.DoubledQuiver.OrientedQuiver.map`: a graph homomorphism that sends chosen darts to
   chosen darts maps one oriented quiver to the other. It is functorial (`map_id`, `map_comp`) and
   commutes with `forget` (`map_comp_forget`).
@@ -246,6 +249,29 @@ theorem homEquiv_symm_apply {i j : V} (h : G.Adj i j) (ho : (⟨(i, j), h⟩ : G
 theorem exists_eq_arrow {i j : V} (e : vertex G o i ⟶ vertex G o j) :
     ∃ (h : G.Adj i j) (ho : (⟨(i, j), h⟩ : G.Dart) ∈ o), e = arrow G o h ho :=
   ⟨(homEquiv G o i j e).val, (homEquiv G o i j e).property, Subsingleton.elim _ _⟩
+
+/-- Two vertices are adjacent in the graph underlying an oriented quiver exactly when they are
+adjacent in the graph: one of the two darts over each edge is chosen. -/
+theorem underlyingGraph_adj_vertex {i j : V} :
+    (Quiver.underlyingGraph (OrientedQuiver G o)).Adj (vertex G o i) (vertex G o j) ↔
+      G.Adj i j := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Quiver.underlyingGraph_adj.mpr ⟨?_, ?_⟩⟩
+  · obtain ⟨-, e | e⟩ := Quiver.underlyingGraph_adj.mp h
+    · exact (exists_eq_arrow G o e.some).1
+    · exact (exists_eq_arrow G o e.some).1.symm
+  · simpa [← vertexEquiv_apply] using h.ne
+  · by_cases ho : (⟨(i, j), h⟩ : G.Dart) ∈ o
+    · exact .inl ⟨arrow G o h ho⟩
+    · exact .inr ⟨arrow G o h.symm ((o.symm_mem_iff_notMem _).2 ho)⟩
+
+/-- The graph underlying the oriented quiver of an orientation of `G` is `G`. -/
+def underlyingGraphIso : G ≃g Quiver.underlyingGraph (OrientedQuiver G o) where
+  toEquiv := vertexEquiv G o
+  map_rel_iff' := underlyingGraph_adj_vertex G o
+
+@[simp]
+theorem underlyingGraphIso_apply (i : V) : underlyingGraphIso G o i = vertex G o i :=
+  (rfl)
 
 /-- For the linear-order orientation, there is one arrow from `i` to `j` exactly when `i < j`
 and the vertices are adjacent. -/
