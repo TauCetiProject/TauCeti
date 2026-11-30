@@ -56,39 +56,44 @@ private theorem splittingCoordinate_add_eta_lie
     (c₀ : twoCocycle K L₀ (TrivialLieModule K L₀ K))
     {πQ : Q →ₗ⁅K⁆ L₀} (hπQ : Function.Surjective πQ)
     (hcent : ∀ z ∈ πQ.ker, ∀ y : Q, ⁅y, z⁆ = 0) (μ : πQ.ker →ₗ[K] K)
-    {sec : L₀ →ₗ[K] Q} (hsec : Function.LeftInverse πQ sec)
+    {sec : L₀ →ₗ[K] (isExtension_of_surjective πQ hπQ).extension.L}
+    (hsec : Function.LeftInverse (isExtension_of_surjective πQ hπQ).extension.proj sec)
     (η : oneCochain K L₀ (TrivialLieModule K L₀ K)) {t : K}
     (hω :
       letI : IsLieAbelian πQ.ker := ⟨fun _ b ↦ Subtype.ext (hcent _ b.property _)⟩
-      letI := (Extension.ofSurjective πQ hπQ).ringModuleOf
-      letI := (Extension.ofSurjective πQ hπQ).lieModuleOf
+      letI := (isExtension_of_surjective πQ hπQ).extension.ringModuleOf
+      letI := (isExtension_of_surjective πQ hπQ).extension.lieModuleOf
       twoCochainMap ((TrivialLieModule.equiv K L₀ K).symm.toLinearMap ∘ₗ μ) LieHom.id
-          ((Extension.ofSurjective πQ hπQ).twoCocycleOf (s := sec) hsec).val =
+          ((isExtension_of_surjective πQ hπQ).extension.twoCocycleOf hsec).val =
         t • (c₀ : twoCochain K L₀ _) + d₁₂ K L₀ (TrivialLieModule K L₀ K) η)
-    (y₁ y₂ : Q) :
+    (y₁ y₂ : (isExtension_of_surjective πQ hπQ).extension.L) :
+    let E := (isExtension_of_surjective πQ hπQ).extension
     let e := TrivialLieModule.equiv K L₀ K
-    (μ ∘ₗ (Extension.ofSurjective πQ hπQ).splittingCoordinate hsec +
-      e.toLinearMap ∘ₗ η ∘ₗ πQ.toLinearMap) ⁅y₁, y₂⁆ =
-      t * e ((c₀ : twoCochain K L₀ _) (πQ y₁) (πQ y₂)) := by
+    (μ ∘ₗ E.splittingCoordinate hsec +
+      e.toLinearMap ∘ₗ η ∘ₗ E.proj.toLinearMap) ⁅y₁, y₂⁆ =
+      t * e ((c₀ : twoCochain K L₀ _) (E.proj y₁) (E.proj y₂)) := by
+  let E := (isExtension_of_surjective πQ hπQ).extension
   let : IsLieAbelian πQ.ker := ⟨fun _ b ↦ Subtype.ext (hcent _ b.property _)⟩
-  let := (Extension.ofSurjective πQ hπQ).ringModuleOf
-  let := (Extension.ofSurjective πQ hπQ).lieModuleOf
+  let := E.ringModuleOf
+  let := E.lieModuleOf
   let e := TrivialLieModule.equiv K L₀ K
-  have hbra : ⁅y₁, y₂⁆ = ⁅sec (πQ y₁), sec (πQ y₂)⁆ := by
-    have h1 := hcent (y₁ - sec (πQ y₁)) (by simp [hsec (πQ y₁)]) y₂
+  have hcentE (z : E.L) (hz : z ∈ E.proj.ker) (y : E.L) : ⁅y, z⁆ = 0 :=
+    hcent z (LieHom.mem_ker.mpr (LieHom.mem_ker.mp hz)) y
+  have hbra : ⁅y₁, y₂⁆ = ⁅sec (E.proj y₁), sec (E.proj y₂)⁆ := by
+    have h1 := hcentE (y₁ - sec (E.proj y₁)) (by rw [LieHom.mem_ker, map_sub, hsec, sub_self]) y₂
     rw [← lie_skew, neg_eq_zero, sub_lie, sub_eq_zero] at h1
-    have h2 := hcent (y₂ - sec (πQ y₂)) (by simp [hsec (πQ y₂)]) (sec (πQ y₁))
+    have h2 := hcentE (y₂ - sec (E.proj y₂))
+      (by rw [LieHom.mem_ker, map_sub, hsec, sub_self]) (sec (E.proj y₁))
     rw [lie_sub, sub_eq_zero] at h2
     exact h1.trans h2
   have hω_eval := congrArg
-    (fun c : twoCochain K L₀ (TrivialLieModule K L₀ K) ↦ e (c (πQ y₁) (πQ y₂))) hω
+    (fun c : twoCochain K L₀ (TrivialLieModule K L₀ K) ↦ e (c (E.proj y₁) (E.proj y₂))) hω
   simp only [e, twoCochainMap_apply_apply, LieHom.id_apply, LinearMap.comp_apply,
     LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply, add_apply_apply, smul_apply_apply,
     d₁₂_apply_apply_ofTrivial, map_add, map_smul, map_neg, smul_eq_mul] at hω_eval
   simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
     LieHom.coe_toLinearMap, LieHom.map_lie]
-  rw [hbra,
-    ← (Extension.ofSurjective πQ hπQ).twoCocycleOf_eq_splittingCoordinate hsec (πQ y₁) (πQ y₂),
+  rw [hbra, ← E.twoCocycleOf_eq_splittingCoordinate hsec (E.proj y₁) (E.proj y₂),
     twoCochain_val_apply, hω_eval]
   ring
 
@@ -104,30 +109,34 @@ private theorem exists_linearMap_lie_eq_mul_of_twoCocycle_eq
     ∃ (ψ : Q →ₗ[K] K) (t : K), (∀ x (hx : x ∈ πQ.ker), ψ x = μ ⟨x, hx⟩) ∧
       (∀ y₁ y₂ : Q, ψ ⁅y₁, y₂⁆ =
         t * TrivialLieModule.equiv K L₀ K ((c₀ : twoCochain K L₀ _) (πQ y₁) (πQ y₂))) := by
+  let E := (isExtension_of_surjective πQ hπQ).extension
   have : IsLieAbelian πQ.ker := ⟨fun _ b ↦ Subtype.ext (hcent _ b.property _)⟩
-  let := (Extension.ofSurjective πQ hπQ).ringModuleOf
-  let := (Extension.ofSurjective πQ hπQ).lieModuleOf
+  let := E.ringModuleOf
+  let := E.lieModuleOf
   have : LieModule.IsTrivial L₀ πQ.ker := ⟨fun p z ↦ by
-    obtain ⟨y, rfl⟩ := (Extension.ofSurjective πQ hπQ).proj_surjective p
-    have hyz : ⁅y, (Extension.ofSurjective πQ hπQ).toKer z⁆ = 0 :=
-      Subtype.ext (hcent _ z.property y)
-    rw [(Extension.ofSurjective πQ hπQ).ringModuleOf_bracket_proj, hyz, map_zero]⟩
-  obtain ⟨sec, hsec⟩ := LinearMap.exists_rightInverse_of_surjective πQ.toLinearMap
-    (LinearMap.range_eq_top.mpr hπQ)
-  have hsec' : Function.LeftInverse (Extension.ofSurjective πQ hπQ).proj sec :=
+    obtain ⟨y, rfl⟩ := E.proj_surjective p
+    have hyz : ⁅y, E.toKer z⁆ = 0 := Subtype.ext (hcent _ z.property y)
+    rw [E.ringModuleOf_bracket_proj, hyz, map_zero]⟩
+  obtain ⟨sec, hsec⟩ := LinearMap.exists_rightInverse_of_surjective E.proj.toLinearMap
+    (LinearMap.range_eq_top.mpr E.proj_surjective)
+  have hsec' : Function.LeftInverse E.proj sec :=
     fun p ↦ congrArg (fun g : L₀ →ₗ[K] L₀ ↦ g p) hsec
   let e := TrivialLieModule.equiv K L₀ K
   have hω := twoCochainMap_mem_twoCocycle (e.symm.toLinearMap ∘ₗ μ) LieHom.id
-    ((Extension.ofSurjective πQ hπQ).twoCocycleOf hsec').property
+    (E.twoCocycleOf hsec').property
   rw [hc₀] at hω
   obtain ⟨_, hmem, _, ⟨η, rfl⟩, hω_eq⟩ := Submodule.mem_sup.mp hω
   obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.mp hmem
-  refine ⟨μ ∘ₗ (Extension.ofSurjective πQ hπQ).splittingCoordinate hsec' +
-      e.toLinearMap ∘ₗ η ∘ₗ πQ.toLinearMap, t, fun x hx ↦ ?_,
-    splittingCoordinate_add_eta_lie c₀ hπQ hcent μ hsec' η hω_eq.symm⟩
-  have hsplit : (Extension.ofSurjective πQ hπQ).splittingCoordinate hsec' x = ⟨x, hx⟩ :=
-    (Extension.ofSurjective πQ hπQ).splittingCoordinate_incl hsec' ⟨x, hx⟩
-  simp [hsplit, LieHom.mem_ker.mp hx]
+  refine ⟨μ ∘ₗ E.splittingCoordinate hsec' + e.toLinearMap ∘ₗ η ∘ₗ E.proj.toLinearMap,
+    t, fun x hx ↦ ?_, fun y₁ y₂ ↦ ?_⟩
+  · change μ (E.splittingCoordinate hsec' x) + e (η (E.proj x)) = μ ⟨x, hx⟩
+    have hsplit : E.splittingCoordinate hsec' x = ⟨x, hx⟩ :=
+      E.splittingCoordinate_incl hsec' ⟨x, hx⟩
+    have hpx : E.proj x = 0 := LieHom.mem_ker.mp hx
+    simp [hsplit, hpx]
+  · have h := splittingCoordinate_add_eta_lie c₀ hπQ hcent μ hsec' η hω_eq.symm y₁ y₂
+    simp only [IsExtension.extension_proj] at h
+    exact h
 
 /-- Dual-separation criterion: if `c₀` spans `H²(L₀, K)`, `Q` is perfect, and `πQ : Q →ₗ⁅K⁆ L₀`
 is a central extension (surjective with `πQ.ker` central in `Q`), then any ideal `Z ≤ πQ.ker`

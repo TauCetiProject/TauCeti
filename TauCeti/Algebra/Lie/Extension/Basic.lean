@@ -49,8 +49,6 @@ and comparisons with extensions whose kernels are themselves abelian Lie algebra
   `LieAlgebra.ofTwoCocycle.mem_ker_proj_comp_iff`,
   `LieAlgebra.ofTwoCocycle.exists_bracket_sum_pairing_eq_one`), remaining central in
   `derivationExtension`;
-* `LieAlgebra.Extension.ofSurjective`: bundling a surjective Lie homomorphism `f : L →ₗ⁅R⁆ M` as an
-  `Extension R f.ker M` with middle algebra `L`;
 * `LieAlgebra.Extension.ofTwoCocycleEquiv`: the comparison of an extension with abelian kernel
   and a linear section with the model of Mathlib's native `Extension.twoCocycleOf`.
 
@@ -653,44 +651,6 @@ end Trivial
 end ofTwoCocycle
 
 namespace Extension
-
-section OfSurjective
-
-/-- Bundle a surjective Lie algebra homomorphism `f : L →ₗ⁅R⁆ M` as an `Extension R f.ker M`
-with middle algebra `L`. -/
-abbrev ofSurjective {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-    [LieRing M] [LieAlgebra R M] (f : L →ₗ⁅R⁆ M) (hf : Function.Surjective f) :
-    Extension R f.ker M :=
-  ⟨L, inferInstance, inferInstance, f.ker.incl, f, isExtension_of_surjective f hf⟩
-
-theorem ofSurjective_L {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-    [LieRing M] [LieAlgebra R M] (f : L →ₗ⁅R⁆ M) (hf : Function.Surjective f) :
-    (ofSurjective f hf).L = L :=
-  (rfl)
-
-@[simp]
-theorem ofSurjective_incl {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-    [LieRing M] [LieAlgebra R M] (f : L →ₗ⁅R⁆ M) (hf : Function.Surjective f) :
-    (ofSurjective f hf).incl = f.ker.incl :=
-  (rfl)
-
-@[simp]
-theorem ofSurjective_proj {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-    [LieRing M] [LieAlgebra R M] (f : L →ₗ⁅R⁆ M) (hf : Function.Surjective f) :
-    (ofSurjective f hf).proj = f :=
-  (rfl)
-
-theorem ofSurjective_incl_apply {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-    [LieRing M] [LieAlgebra R M] (f : L →ₗ⁅R⁆ M) (hf : Function.Surjective f) (x : f.ker) :
-    (ofSurjective f hf).incl x = (x : L) :=
-  (rfl)
-
-theorem ofSurjective_proj_apply {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-    [LieRing M] [LieAlgebra R M] (f : L →ₗ⁅R⁆ M) (hf : Function.Surjective f) (x : L) :
-    (ofSurjective f hf).proj x = f x :=
-  (rfl)
-
-end OfSurjective
 
 noncomputable section
 
