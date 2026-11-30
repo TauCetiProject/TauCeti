@@ -51,6 +51,7 @@ seminorms `LinearMap.endSobolevSeminorm` along the operators `dπ(X_i)` (in
 * `ContRepresentation.wordSeminorm_apply`, `ContRepresentation.sobolevSeminorm_apply`: the two
   seminorms as explicit sums.
 * `ContRepresentation.wordSeminorm_zero`: `P_0` is the norm.
+* `ContRepresentation.norm_wordAction_le_wordSeminorm`: `‖dπ(X_w) v‖ ≤ P_k(v)` for `|w| ≤ k`.
 * `ContRepresentation.wordSeminorm_succ`: `P_{k+1}(v) = ‖v‖ + ∑ i, P_k(dπ(X_i) v)`.
 * `ContRepresentation.sobolevSeminorm_le_wordSeminorm`: `Q_k ≤ P_k`.
 * `ContRepresentation.wordSeminorm_mono`: `P_k ≤ P_l` for `k ≤ l`.
@@ -168,6 +169,17 @@ theorem wordSeminorm_apply (X : ι → LeftInvariantDerivation I G) (k : ℕ)
     wordSeminorm I π X k v =
       ∑ w : BoundedWord ι k, ‖(wordAction I π X (List.ofFn w.2) v : V)‖ := by
   simp [wordSeminorm_eq_endWordSeminorm, Seminorm.endWordSeminorm_apply, wordAction]
+
+/-- A word of length at most `k` is bounded by the word seminorm `P_k`:
+`‖dπ(X_w) v‖ ≤ P_k(v)` for `|w| ≤ k`. -/
+theorem norm_wordAction_le_wordSeminorm (X : ι → LeftInvariantDerivation I G) {k : ℕ}
+    {w : List ι} (hw : w.length ≤ k) (v : lieSmoothVectors I π) :
+    ‖(wordAction I π X w v : V)‖ ≤ wordSeminorm I π X k v := by
+  rw [wordSeminorm_apply]
+  have h := Finset.single_le_sum (f := fun bw : BoundedWord ι k ↦
+      ‖(wordAction I π X (List.ofFn bw.2) v : V)‖) (fun _ _ ↦ norm_nonneg _)
+    (Finset.mem_univ ⟨⟨w.length, Nat.lt_succ_of_le hw⟩, w.get⟩)
+  simpa only [List.ofFn_get] using h
 
 /-- The word seminorm of order zero is the norm of `V`. -/
 @[simp]

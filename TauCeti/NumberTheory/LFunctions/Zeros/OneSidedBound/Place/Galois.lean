@@ -64,15 +64,30 @@ with the complex automorphism. -/
     exact AlgEquiv.restrictNormal_apply _ _ _
   exact DFunLike.congr_fun hemb x
 
+/-- The linear series associated to the frame vector `ζ ^ k` in coordinate `i`, using the
+conjugate of each chosen embedding and a common scale `a`. -/
+def zetaLinearSeries {ι : Type*} (a : ℂ) (k : ℕ) (i : ι) :
+    MvPowerSeries ((ZMod (P.q₁ s))ˣ × ι) ℂ :=
+  ∑ u : (ZMod (P.q₁ s))ˣ, C (a * conj (P.hostEmbedding s u (P.hostRoot s ^ k))) * X (u, i)
+
+/-- Expand the cyclotomic frame form as a linear combination of the place variables. -/
+theorem zetaLinearSeries_def {ι : Type*} (a : ℂ) (k : ℕ) (i : ι) :
+    P.zetaLinearSeries s a k i =
+      ∑ u : (ZMod (P.q₁ s))ˣ, C (a * conj (P.hostEmbedding s u (P.hostRoot s ^ k))) * X (u, i) :=
+  (rfl)
+
+/-- Cyclotomic frame forms have zero constant term, so they admit formal substitution. -/
+@[simp] theorem constantCoeff_zetaLinearSeries {ι : Type*} (a : ℂ) (k : ℕ) (i : ι) :
+    constantCoeff (P.zetaLinearSeries s a k i) = 0 := by
+  simp [zetaLinearSeries_def]
+
 /-- The cyclotomic frame form in coordinate `i`, with scale `a` and frame vector `ζ ^ k`,
 transforms by conjugating `a` and renaming only the place variables. The renaming is by the
 inverse permutation because the coefficient at label `u` moves to the value at label `σu`. -/
 theorem map_zetaLinearSeries {ι : Type*} (σ : ℂ ≃ₐ[P.baseField] ℂ) (a : ℂ) (k : ℕ) (i : ι) :
-    map σ.toRingHom (∑ u : (ZMod (P.q₁ s))ˣ,
-      C (a * conj (P.hostEmbedding s u (P.hostRoot s ^ k))) * X (u, i)) =
+    map σ.toRingHom (P.zetaLinearSeries s a k i) =
       rename ((P.hostPlaceLabelPerm s σ).symm.prodCongr (Equiv.refl ι))
-        (∑ u : (ZMod (P.q₁ s))ˣ,
-          C (σ a * conj (P.hostEmbedding s u (P.hostRoot s ^ k))) * X (u, i)) := by
+        (P.zetaLinearSeries s (σ a) k i) := by
   classical
   have hpow (u : (ZMod (P.q₁ s))ˣ) :
       (P.hostEmbedding s u (P.hostRoot s ^ k)) ^ P.q₁ s = 1 := by
@@ -87,7 +102,7 @@ theorem map_zetaLinearSeries {ι : Type*} (σ : ℂ ≃ₐ[P.baseField] ℂ) (a 
       σ (conj (P.hostEmbedding s u (P.hostRoot s ^ k))) =
         conj (P.hostEmbedding s (P.hostPlaceLabelPerm s σ u) (P.hostRoot s ^ k)) := by
     rw [hconj u, hconj (P.hostPlaceLabelPerm s σ u), map_inv₀, hostEmbedding_hostPlaceLabelPerm]
-  simp only [map_sum, map_mul, map_C, map_X, rename_C, rename_X]
+  simp only [zetaLinearSeries_def, map_sum, map_mul, map_C, map_X, rename_C, rename_X]
   refine Fintype.sum_equiv (P.hostPlaceLabelPerm s σ) _ _ fun u ↦ ?_
   simp only [Equiv.prodCongr_apply, Prod.map_apply, Equiv.symm_apply_apply, Equiv.refl_apply,
     RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, hσ]
