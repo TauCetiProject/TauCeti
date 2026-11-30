@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import TauCeti.Combinatorics.SimpleGraph.AdjMatrix
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
 /-!
@@ -25,7 +25,7 @@ two hold on every nonempty vertex type and the third for `n ≥ 3`: the index `n
 `ℕ`, and for the graph `K₂` the coefficient at the truncated index `n - 3 = 0` is `a₂ = -1`, not
 `-2t = 0`.
 
-The small principal minors are computed in `TauCeti.Combinatorics.SimpleGraph.AdjMatrix`.
+The small principal minors are computed in `TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic`.
 
 ## Main results
 
