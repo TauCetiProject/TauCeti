@@ -7,8 +7,12 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Laurent
 public import TauCeti.RingTheory.MvPolynomial.FlagMinor.SAGBI
+public import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 public import TauCeti.RingTheory.MvPolynomial.Subalgebra.WeightFiltration
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.MvPolynomial.SAGBI.Criterion
+import TauCeti.RingTheory.MvPolynomial.SAGBI.Weight
+import TauCeti.RingTheory.MvPolynomial.Subalgebra.Degeneration
 
 /-!
 # Flat positive weight-Rees degeneration of the flag-minor algebra
@@ -232,13 +236,15 @@ theorem exists_pos_weight_flagMinorAlgebra_degeneration (k : Type*) [Field k] :
     fun I ↦ rename toLex (flagMinor k I.val)
   obtain ⟨w, ι, r, Q, e, hw, hcw, hgw, hker, hr, hQw, hQc⟩ :=
     exists_pos_weight_flagMinor_certificate (n := n) k
-  have hinit' : Algebra.adjoin k (MvPolynomial.weightInitialForm w '' (A : Set _)) =
-      lex.initialAlgebra A := by
+  have hinitAlg : A.weightInitialAlgebra w = lex.initialAlgebra A := by
     rw [← hadj]
-    refine (TauCeti.MvPolynomial.adjoin_weightInitialForm_eq hcw hgw hker hr hQw hQc).trans ?_
+    refine (TauCeti.MvPolynomial.weightInitialAlgebra_adjoin_eq hcw hgw hker hr hQw hQc).trans ?_
     rw [← hsagbi.adjoin_leadingTerm, ← Set.range_comp]
     exact congrArg (Algebra.adjoin k) (congrArg Set.range
       (funext fun I ↦ by simp [leadingTerm_rename_toLex_flagMinor]))
+  have hinit' : Algebra.adjoin k (MvPolynomial.weightInitialForm w '' (A : Set _)) =
+      lex.initialAlgebra A := by
+    simpa only [Subalgebra.weightInitialAlgebra_def] using hinitAlg
   have hrees_eq : (TauCeti.MvPolynomial.weightReesAeval c
       (fun I ↦ Finsupp.weight w (flagDiagonalExponent I.val))).range =
       (A.weightReesAlgebra w).map (Polynomial.mapAlgHom A.val) :=
@@ -248,12 +254,13 @@ theorem exists_pos_weight_flagMinorAlgebra_degeneration (k : Type*) [Field k] :
   · -- 2. Identify the special fiber `t = 0` with the Gelfand-Tsetlin semigroup algebra.
     let := TauCeti.coeffSubalgebra.algebra (A.weightFiltration w) (A.one_mem_weightFiltration_one w)
     let := Algebra.compHom k (Polynomial.evalRingHom (0 : k))
-    refine ⟨(A.weightReesAlgebraSpecialFiberEquiv w).trans
-        ((Subalgebra.equivOfEq _ _ hinit').trans (initialAlgebraFlagMinorEquiv n k).symm),
+    refine ⟨(A.baseChangeZeroWeightReesAlgebraEquiv w).trans
+        ((Subalgebra.equivOfEq _ _ hinitAlg).trans (initialAlgebraFlagMinorEquiv n k).symm),
       fun I hIm ↦ ?_⟩
     rw [AlgEquiv.trans_apply, AlgEquiv.trans_apply, AlgEquiv.symm_apply_eq]
     apply Subtype.ext
-    rw [Subalgebra.equivOfEq_apply, Subalgebra.coe_weightReesAlgebraSpecialFiberEquiv_tmul_monomial]
+    rw [Subalgebra.equivOfEq_apply, Subalgebra.baseChangeZeroWeightReesAlgebraEquiv_tmul,
+      one_smul, Subalgebra.coe_weightReesSymbolToInitial, Subalgebra.weightReesSymbol_monomial]
     have hcomp : weightedHomogeneousComponent w (Finsupp.weight w (flagDiagonalExponent I))
         (rename toLex (flagMinor k I)) = monomial (flagDiagonalExponent I) 1 := by
       rw [← (htop I).2, ← MvPolynomial.weightInitialForm_def, (htop I).1]
