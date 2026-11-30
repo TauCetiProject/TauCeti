@@ -88,7 +88,7 @@ theorem isIrreducibleMorphism_hom {X Y : FGModuleCat.{w} A} (hX : Indecomposable
     let i' : X ⟶ Z' := F.preimage i
     let q' : Z' ⟶ Y := F.preimage q
     have hfac : i' ≫ q' = f := F.map_injective (by simpa [i', q'] using hq)
-    have hq' : IsSplitEpi q' := (hf.factors i' q' hfac).resolve_left fun _ ↦
+    have hq' : IsSplitEpi q' := hf.isSplitEpi_of_not_isSplitMono hfac fun _ ↦
       hS.isLeftAlmostSplit_f.not_isSplitMono
         (by simpa [i'] using (inferInstance : IsSplitMono (F.map i')))
     have hqs : IsSplitEpi q := by simpa [q'] using (inferInstance : IsSplitEpi (F.map q'))
@@ -100,7 +100,7 @@ theorem isIrreducibleMorphism_hom {X Y : FGModuleCat.{w} A} (hX : Indecomposable
     let s' : X ⟶ W' := F.preimage s
     let p' : W' ⟶ Y := F.preimage p
     have hfac : s' ≫ p' = f := F.map_injective (by simpa [s', p'] using hs)
-    have hs' : IsSplitMono s' := (hf.factors s' p' hfac).resolve_right fun _ ↦
+    have hs' : IsSplitMono s' := hf.isSplitMono_of_not_isSplitEpi hfac fun _ ↦
       hS.isRightAlmostSplit_g.not_isSplitEpi
         (by simpa [p'] using (inferInstance : IsSplitEpi (F.map p')))
     have hss : IsSplitMono s := by simpa [s'] using (inferInstance : IsSplitMono (F.map s'))

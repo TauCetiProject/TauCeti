@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Quiver
 public import TauCeti.Algebra.Category.ModuleCat.RepresentationFinite
 public import TauCeti.CategoryTheory.Preadditive.Radical.IrreducibleMorphismQuiver.Valued
 public import TauCeti.RingTheory.CentralIdempotent
-import Mathlib.RingTheory.HopkinsLevitzki
 import TauCeti.Algebra.Category.FGModuleCat.AlmostSplit.Irreducible
 import TauCeti.Algebra.Category.FGModuleCat.RepresentationFinite
 import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Component
