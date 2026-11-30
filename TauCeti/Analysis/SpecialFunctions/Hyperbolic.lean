@@ -76,6 +76,8 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 * `Complex.norm_cosh_le` — `‖cosh z‖ ≤ (‖exp z‖ + ‖exp (-z)‖) / 2` for complex `z`.
 * `Complex.norm_cosh_mul_le` — `‖cosh z * w‖ ≤ (‖exp z * w‖ + ‖exp (-z) * w‖) / 2` for complex
   `z` and `w`.
+* `Complex.norm_sq_sinh_eq` — `‖sinh w‖ ^ 2 = (cosh (2 Re w) - cos (2 Im w)) / 2`.
+* `Complex.eventually_sinh_ne_zero` — the zeros of `Complex.sinh` are isolated.
 * `Real.four_mul_sinh_half_sq` — `4 * sinh (r / 2) ^ 2 = (exp (r / 2) - exp (-(r / 2))) ^ 2`.
 * `Real.cosh_eq_one_add_two_mul_sinh_half_sq` — `cosh x = 1 + 2 * sinh (x / 2) ^ 2`, the
   half-argument formula that turns `cosh` into a square under the substitution
@@ -445,7 +447,7 @@ end Real
 
 namespace Complex
 
-open scoped Real
+open scoped Real Topology
 
 /-- `1 + exp (2 * z) = 2 * cosh z * exp z`. -/
 theorem one_add_exp_two_mul (z : ℂ) : 1 + exp (2 * z) = 2 * cosh z * exp z := by
@@ -523,6 +525,28 @@ theorem norm_cosh_mul_le (z w : ℂ) : ‖cosh z * w‖ ≤ (‖exp z * w‖ + �
         gcongr
         exact norm_cosh_le z
     _ = _ := by rw [norm_mul, norm_mul]; ring
+
+/-- `‖sinh w‖ ^ 2 = (cosh (2 Re w) - cos (2 Im w)) / 2`, that is `sinh² (Re w) + sin² (Im w)`. -/
+theorem norm_sq_sinh_eq (w : ℂ) :
+    ‖sinh w‖ ^ 2 = (Real.cosh (2 * w.re) - Real.cos (2 * w.im)) / 2 := by
+  obtain ⟨x, y, rfl⟩ : ∃ x y : ℝ, w = x + y * I := ⟨w.re, w.im, (re_add_im w).symm⟩
+  rw [← ofReal_inj, ofReal_pow, ← mul_conj', ← sinh_conj]
+  simp only [map_add, map_mul, conj_ofReal, conj_I, mul_neg, sinh_add, sinh_neg, cosh_neg,
+    sinh_mul_I, cosh_mul_I, add_re, add_im, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im,
+    mul_zero, mul_one, zero_add, add_zero, sub_self, ofReal_div, ofReal_sub,
+    ofReal_cosh, ofReal_cos, ofReal_mul, ofReal_ofNat]
+  -- Expand both products and use `I² = -1`, `cosh² - sinh² = 1` and `sin² + cos² = 1`.
+  linear_combination (-(cosh x ^ 2 * sin y ^ 2)) * I_sq - 1 / 2 * cosh_two_mul (x : ℂ) +
+    1 / 2 * cos_two_mul (y : ℂ) + (sin y ^ 2 - 1 / 2) * cosh_sq_sub_sinh_sq (x : ℂ) +
+    (sinh x ^ 2 + 1) * sin_sq_add_cos_sq (y : ℂ)
+
+/-- The zeros of `sinh` are isolated: `sinh w ≠ 0` for every `w ≠ w₀` near `w₀`. -/
+theorem eventually_sinh_ne_zero (w₀ : ℂ) : ∀ᶠ w in 𝓝[≠] w₀, sinh w ≠ 0 := by
+  rcases eq_or_ne (sinh w₀) 0 with h | h
+  · -- At a zero, `cosh w₀ ≠ 0` since `cosh² - sinh² = 1`, so `sinh` has a simple zero.
+    have hc : cosh w₀ ≠ 0 := fun hc ↦ by simpa [h, hc] using cosh_sq_sub_sinh_sq w₀
+    simpa [h] using (hasDerivAt_sinh w₀).eventually_ne hc
+  · exact nhdsWithin_le_nhds (continuous_sinh.continuousAt.eventually_ne h)
 
 end Complex
 

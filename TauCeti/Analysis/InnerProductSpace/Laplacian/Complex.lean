@@ -10,35 +10,41 @@ import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Isometry
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comp
+import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
 
 /-!
 # The Laplacian on the complex plane and holomorphic functions
 
 The complex plane `ℂ` is a real inner product space, so Mathlib's Laplacian `Δ` acts on functions
-on `ℂ`. This file records how it interacts with holomorphic functions.
+on `ℂ`. This file records how it interacts with holomorphic changes of variables and with
+functions of one real coordinate.
 
-* `AnalyticAt.laplacian_comp`, `TauCeti.laplacian_comp_of_analyticAt`: the **conformal
-  Laplacian**. For `φ` holomorphic at `w` and `f` of class `C²` near `φ w`,
-  `Δ (f ∘ φ) w = |φ′(w)|² Δ f (φ w)`. The real derivative of `φ` at `w` is multiplication by
-  `φ′(w) = |φ′(w)| e^{i arg φ′(w)}`, a multiple of a rotation, and `Δ φ = 0`, so this is the
-  conformal case of the chain rule `ContDiffAt.laplacian_fun_comp_of_fderiv_eq_smul`.
-* `TauCeti.laplacian_comp_ofReal_re`, `TauCeti.laplacian_comp_ofReal_im`: for a function `Y` of
-  class `C²` in the complex sense (for instance an entire function), the Laplacian of
-  `w ↦ Y (Re w)` is `Y'' (Re w)`, and that of `w ↦ Y (Im w)` is `Y'' (Im w)`.
-* `TauCeti.laplacian_mul_comp_ofReal_re_im`: for entire `X`, `Θ`, the Laplacian of the separated
-  product `w ↦ X (Re w) Θ (Im w)` is `X'' (Re w) Θ (Im w) + X (Re w) Θ'' (Im w)`.
+* `AnalyticAt.laplacian_comp`: the **Laplacian under a holomorphic change of variables**. For `φ`
+  holomorphic at `w` and `f` of class `C²` near `φ w`, `Δ (f ∘ φ) w = |φ′(w)|² Δ f (φ w)`. The
+  real derivative of `φ` at `w` is multiplication by `φ′(w) = |φ′(w)| e^{i arg φ′(w)}`, a multiple
+  of a rotation, and `Δ φ = 0`, so this is the chain rule
+  `ContDiffAt.laplacian_fun_comp_of_fderiv_eq_smul` for a derivative that is a multiple of an
+  isometry.
+* `TauCeti.laplacian_comp_re`, `TauCeti.laplacian_comp_im`: for every `Y : ℝ → F`, the Laplacian
+  of `w ↦ Y (Re w)` is `Y'' (Re w)`, and that of `w ↦ Y (Im w)` is `Y'' (Im w)`. These are the
+  plane waves `TauCeti.laplacian_comp_inner` in the directions `1` and `I`.
+* `ContDiffAt.laplacian_mul_comp_re_im`: for `X`, `Θ : ℝ → 𝔸` of class `C²` at `Re w` and
+  `Im w`, the Laplacian of the separated product `w ↦ X (Re w) Θ (Im w)` is
+  `X'' (Re w) Θ (Im w) + X (Re w) Θ'' (Im w)`. It is the product rule
+  `ContDiffAt.laplacian_fun_mul_complex`, whose mixed terms vanish by
+  `TauCeti.fderiv_comp_inner`; `Differentiable.laplacian_mul_comp_ofReal_re_im` is the case of
+  entire `X`, `Θ : ℂ → ℂ` restricted to the real axis.
 -/
 
 public section
 
 namespace TauCeti
 
-open Complex InnerProductSpace Laplacian Real
+open Complex InnerProductSpace Laplacian
 
-/-- **The conformal Laplacian.** For `φ : ℂ → ℂ` holomorphic at `w` and `f : ℂ → F` of class
-`C²` near `φ w`, `Δ (f ∘ φ) w = |φ′(w)|² Δ f (φ w)`. -/
+/-- **The Laplacian under a holomorphic change of variables.** For `φ : ℂ → ℂ` holomorphic at
+`w` and `f : ℂ → F` of class `C²` near `φ w`, `Δ (f ∘ φ) w = |φ′(w)|² Δ f (φ w)`. -/
 theorem _root_.AnalyticAt.laplacian_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {φ : ℂ → ℂ} {f : ℂ → F} {w : ℂ} (hφ : AnalyticAt ℂ φ w) (hf : ContDiffAt ℝ 2 f (φ w)) :
     Δ (f ∘ φ) w = ‖deriv φ w‖ ^ 2 • Δ f (φ w) := by
@@ -55,76 +61,54 @@ theorem _root_.AnalyticAt.laplacian_comp {F : Type*} [NormedAddCommGroup F] [Nor
   rw [Function.comp_def, hf.laplacian_fun_comp_of_fderiv_eq_smul
     ((hφ.contDiffAt (n := 2)).restrict_scalars ℝ) hφ', hΔφ, map_zero, add_zero]
 
-/-- **The conformal Laplacian** for complex-valued `f`: for `φ : ℂ → ℂ` holomorphic at `w` and
-`f : ℂ → ℂ` of class `C²` near `φ w`, `Δ (f ∘ φ) w = |φ′(w)|² Δ f (φ w)`. -/
-theorem laplacian_comp_of_analyticAt {φ f : ℂ → ℂ} {w : ℂ} (hφ : AnalyticAt ℂ φ w)
-    (hf : ContDiffAt ℝ 2 f (φ w)) :
-    Δ (f ∘ φ) w = ((‖deriv φ w‖ ^ 2 : ℝ) : ℂ) * Δ f (φ w) := by
-  rw [hφ.laplacian_comp hf, real_smul]
+section Coordinates
 
-section VectorValued
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {Y : ℂ → F}
+/-- For every `Y : ℝ → F`, the Laplacian of `w ↦ Y (Re w)` is `Y'' (Re w)`. -/
+theorem laplacian_comp_re (Y : ℝ → F) (w : ℂ) :
+    Δ (fun z : ℂ ↦ Y z.re) w = deriv (deriv Y) w.re := by
+  simpa [Complex.inner] using laplacian_comp_inner Y (1 : ℂ) w
 
-/-- For a function `Y` of class `C²` in the complex sense, the Laplacian of `w ↦ Y (Re w)` is
-`Y'' (Re w)`. -/
-theorem laplacian_comp_ofReal_re (hY : ContDiff ℂ 2 Y) (w : ℂ) :
-    Δ (fun w : ℂ ↦ Y w.re) w = deriv (deriv Y) w.re := by
-  have h := (ofRealCLM.comp reCLM).iteratedFDeriv_comp_right
-    (hY.restrict_scalars ℝ) w le_rfl
-  simp only [Function.comp_def, ContinuousLinearMap.comp_apply, reCLM_apply, ofRealCLM_apply]
-    at h
-  have h1 : (fun i ↦ (ofRealCLM.comp reCLM) (![1, 1] i)) = ![(1 : ℂ), 1] := by
-    ext i; fin_cases i <;> simp
-  have hI : (fun i ↦ (ofRealCLM.comp reCLM) (![I, I] i)) = 0 := by
-    ext i; fin_cases i <;> simp
-  simp only [laplacian_eq_iteratedFDeriv_complexPlane, h,
-    ContinuousMultilinearMap.compContinuousLinearMap_apply, h1, hI,
-    ContinuousMultilinearMap.map_zero, add_zero]
-  rw [← ContDiffAt.restrictScalars_iteratedFDeriv (𝕜 := ℝ) hY.contDiffAt]
-  simp [iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod, iteratedDeriv_succ]
+/-- For every `Y : ℝ → F`, the Laplacian of `w ↦ Y (Im w)` is `Y'' (Im w)`. -/
+theorem laplacian_comp_im (Y : ℝ → F) (w : ℂ) :
+    Δ (fun z : ℂ ↦ Y z.im) w = deriv (deriv Y) w.im := by
+  simpa [Complex.inner] using laplacian_comp_inner Y I w
 
-/-- For a function `Y` of class `C²` in the complex sense, the Laplacian of `w ↦ Y (Im w)` is
-`Y'' (Im w)`. -/
-theorem laplacian_comp_ofReal_im (hY : ContDiff ℂ 2 Y) (w : ℂ) :
-    Δ (fun w : ℂ ↦ Y w.im) w = deriv (deriv Y) w.im := by
-  -- `Im w = Re (-I w)`, and multiplication by `-I` is a rotation.
-  have h := congrFun (laplacian_comp_linearIsometryEquiv_right
-    (rotation (Circle.exp (-(π / 2)))) fun w : ℂ ↦ Y w.re) w
-  have hrot : ∀ z : ℂ, rotation (Circle.exp (-(π / 2))) z = -I * z := fun z ↦ by
-    rw [rotation_apply, Circle.coe_exp]
-    push_cast
-    rw [neg_mul, Complex.exp_neg, exp_pi_div_two_mul_I, inv_I]
-  simp only [Function.comp_def, hrot, laplacian_comp_ofReal_re hY] at h
-  simpa using h
+end Coordinates
 
-end VectorValued
+/-- For `X`, `Θ : ℝ → 𝔸` of class `C²` at `Re w` and `Im w`, the Laplacian of the separated
+product `z ↦ X (Re z) Θ (Im z)` at `w` is `X'' (Re w) Θ (Im w) + X (Re w) Θ'' (Im w)`. -/
+theorem _root_.ContDiffAt.laplacian_mul_comp_re_im {𝔸 : Type*} [NormedCommRing 𝔸]
+    [NormedAlgebra ℝ 𝔸] {X Θ : ℝ → 𝔸} {w : ℂ} (hX : ContDiffAt ℝ 2 X w.re)
+    (hΘ : ContDiffAt ℝ 2 Θ w.im) :
+    Δ (fun z : ℂ ↦ X z.re * Θ z.im) w =
+      deriv (deriv X) w.re * Θ w.im + X w.re * deriv (deriv Θ) w.im := by
+  have hXr : ContDiffAt ℝ 2 (fun z : ℂ ↦ X z.re) w := hX.comp w reCLM.contDiff.contDiffAt
+  have hΘi : ContDiffAt ℝ 2 (fun z : ℂ ↦ Θ z.im) w := hΘ.comp w imCLM.contDiff.contDiffAt
+  -- The mixed terms vanish: `z ↦ X (Re z)` is constant along `I`, `z ↦ Θ (Im z)` along `1`.
+  have hX' : fderiv ℝ (fun z : ℂ ↦ X z.re) w I = 0 := by
+    simpa [Complex.inner] using congrArg (· I) (fderiv_comp_inner X (1 : ℂ) w)
+  have hΘ' : fderiv ℝ (fun z : ℂ ↦ Θ z.im) w 1 = 0 := by
+    simpa [Complex.inner] using congrArg (· 1) (fderiv_comp_inner Θ I w)
+  rw [hXr.laplacian_fun_mul_complex hΘi, hX', hΘ', laplacian_comp_re, laplacian_comp_im]
+  ring
 
-variable {X Θ : ℂ → ℂ}
-
-/-- For entire functions `X` and `Θ`, the Laplacian of the separated product
-`w ↦ X (Re w) Θ (Im w)` is `X'' (Re w) Θ (Im w) + X (Re w) Θ'' (Im w)`. -/
-theorem laplacian_mul_comp_ofReal_re_im (hX : Differentiable ℂ X) (hΘ : Differentiable ℂ Θ)
-    (w : ℂ) :
+/-- For entire `X`, `Θ : ℂ → ℂ`, the Laplacian of the separated product `w ↦ X (Re w) Θ (Im w)`
+is `X'' (Re w) Θ (Im w) + X (Re w) Θ'' (Im w)`. -/
+theorem _root_.Differentiable.laplacian_mul_comp_ofReal_re_im {X Θ : ℂ → ℂ}
+    (hX : Differentiable ℂ X) (hΘ : Differentiable ℂ Θ) (w : ℂ) :
     Δ (fun w : ℂ ↦ X w.re * Θ w.im) w =
       deriv (deriv X) w.re * Θ w.im + X w.re * deriv (deriv Θ) w.im := by
-  have hXr : ContDiff ℝ 2 fun w : ℂ ↦ X w.re :=
-    ((hX.contDiff (n := 2)).restrict_scalars ℝ).comp (ofRealCLM.comp reCLM).contDiff
-  have hΘi : ContDiff ℝ 2 fun w : ℂ ↦ Θ w.im :=
-    ((hΘ.contDiff (n := 2)).restrict_scalars ℝ).comp (ofRealCLM.comp imCLM).contDiff
-  -- The mixed terms vanish: `w ↦ X (Re w)` is constant along `I`, `w ↦ Θ (Im w)` along `1`.
-  have hX' : fderiv ℝ (fun w : ℂ ↦ X w.re) w I = 0 := by
-    rw [show (fun w : ℂ ↦ X w.re) = X ∘ ofRealCLM.comp reCLM from rfl,
-      (((hX _).hasFDerivAt.restrictScalars ℝ).comp w
-        (ofRealCLM.comp reCLM).hasFDerivAt).fderiv]
-    simp
-  have hΘ' : fderiv ℝ (fun w : ℂ ↦ Θ w.im) w 1 = 0 := by
-    rw [show (fun w : ℂ ↦ Θ w.im) = Θ ∘ ofRealCLM.comp imCLM from rfl,
-      (((hΘ _).hasFDerivAt.restrictScalars ℝ).comp w
-        (ofRealCLM.comp imCLM).hasFDerivAt).fderiv]
-    simp
-  rw [hXr.contDiffAt.laplacian_fun_mul_complex hΘi.contDiffAt, hX', hΘ',
-    laplacian_comp_ofReal_re hX.contDiff, laplacian_comp_ofReal_im hΘ.contDiff]
-  ring
+  -- Restricted to the real axis, an entire function has the same first two derivatives.
+  have hres {Y : ℂ → ℂ} (hY : Differentiable ℂ Y) (t : ℝ) :
+      deriv (deriv fun s : ℝ ↦ Y s) t = deriv (deriv Y) t := by
+    have h₁ : deriv (fun s : ℝ ↦ Y s) = fun s : ℝ ↦ deriv Y (s : ℂ) :=
+      funext fun s ↦ (hY (s : ℂ)).hasDerivAt.comp_ofReal.deriv
+    rw [h₁]
+    exact ((hY.analyticAt t).deriv.differentiableAt.hasDerivAt.comp_ofReal).deriv
+  have hC {Y : ℂ → ℂ} (hY : Differentiable ℂ Y) (t : ℝ) : ContDiffAt ℝ 2 (fun s : ℝ ↦ Y s) t :=
+    (((hY.contDiff (n := 2)).restrict_scalars ℝ).comp ofRealCLM.contDiff).contDiffAt
+  rw [(hC hX w.re).laplacian_mul_comp_re_im (hC hΘ w.im), hres hX, hres hΘ]
 
 end TauCeti
