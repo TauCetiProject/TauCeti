@@ -190,9 +190,11 @@ theorem exists_isUnit_mul_finiteAdeleEquiv_eq {L : Type*} [Field L] [NumberField
     simp only [σ₀, conj, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv, AlgEquiv.autCongr_apply,
       AlgEquiv.trans_apply, RingEquiv.symm_toRatAlgEquiv, RingEquiv.symm_symm,
       RingEquiv.coe_toRatAlgEquiv, RingEquiv.apply_symm_apply]
-  have hcomm : ∀ a, finiteAdeleEquiv L₀ L₀ σ₀ (finiteAdeleEquiv L L₀ e.symm a) =
-      finiteAdeleEquiv L L₀ e.symm (finiteAdeleEquiv L L σ a) :=
-    RingEquiv.congr_fun (finiteAdeleEquiv_comm e.symm σ σ₀ hring)
+  have hcomm (a : FiniteAdeleRing (𝓞 L) L) :
+      finiteAdeleEquiv L₀ L₀ σ₀ (finiteAdeleEquiv L L₀ e.symm a) =
+        finiteAdeleEquiv L L₀ e.symm (finiteAdeleEquiv L L σ a) := by
+    rw [← RingEquiv.trans_apply, finiteAdeleEquiv_trans, hring, ← finiteAdeleEquiv_trans,
+      RingEquiv.trans_apply]
   have hord : orderOf σ₀ = orderOf σ := by
     rw [AlgEquiv.orderOf_toRingEquiv, MulEquiv.orderOf_eq, RingEquiv.orderOf_toRatAlgEquiv]
   have hu₀ : ∏ i ∈ Finset.range (orderOf σ₀), finiteAdeleEquiv L₀ L₀ (σ₀ ^ i) u₀ = 1 := by
@@ -235,15 +237,15 @@ theorem exists_finiteIdele_div_map_finiteAdeleGaloisAction_eq_iff {K L : Type*} 
     have hiter (i : ℕ) (z : (FiniteAdeleRing (𝓞 L) L)ˣ) :
         Units.map (finiteAdeleGaloisAction K L (σ ^ i) :
           FiniteAdeleRing (𝓞 L) L →* FiniteAdeleRing (𝓞 L) L) z = τ^[i] z := by
-      induction i with
-      | zero => apply Units.ext; simp [τ]
-      | succ i ih =>
-        rw [Function.iterate_succ_apply', ← ih]
-        apply Units.ext
-        simp only [τ, Units.coe_map, MonoidHom.coe_ofClass, pow_succ', map_mul, RingAut.mul_apply]
+      apply Units.ext
+      have hsc : Function.Semiconj Units.val τ (finiteAdeleGaloisAction K L σ) :=
+        fun u ↦ by simp only [τ, Units.coe_map, MonoidHom.coe_ofClass]
+      rw [Units.coe_map, MonoidHom.coe_ofClass, map_pow, RingAut.coe_pow, ← hsc.iterate_right i]
     have htele := congrArg Inv.inv (TauCeti.map_prod_iterate_div τ (orderOf σ) y)
     have hord : τ^[orderOf σ] y = y := by
-      rw [← hiter, pow_orderOf_eq_one, map_one]; rfl
+      rw [← hiter, pow_orderOf_eq_one, map_one]
+      apply Units.ext
+      simp only [Units.coe_map, MonoidHom.coe_ofClass, RingAut.one_apply]
     rw [hord, div_self', inv_one, inv_div, map_prod, ← Finset.prod_div_distrib] at htele
     rw [Finset.prod_congr rfl fun i _ ↦ by
       rw [hiter, iterate_map_div, ← Function.iterate_succ_apply, Function.iterate_succ_apply']]

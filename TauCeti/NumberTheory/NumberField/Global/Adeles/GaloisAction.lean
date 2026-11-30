@@ -363,14 +363,6 @@ theorem adeleEquiv_trans (M : Type*) [Field M] [NumberField M]
 
 end Equiv
 
-/-- If a square of field isomorphisms commutes (`e.trans τ' = τ.trans e`), then the induced
-transport maps on finite adeles commute as well. -/
-theorem finiteAdeleEquiv_comm {L L' : Type*} [Field L] [NumberField L] [Field L'] [NumberField L']
-    (e : L ≃+* L') (τ : L ≃+* L) (τ' : L' ≃+* L') (h : e.trans τ' = τ.trans e) :
-    (finiteAdeleEquiv L L' e).trans (finiteAdeleEquiv L' L' τ') =
-      (finiteAdeleEquiv L L τ).trans (finiteAdeleEquiv L L' e) := by
-  rw [finiteAdeleEquiv_trans, h, ← finiteAdeleEquiv_trans]
-
 section Galois
 
 variable [NumberField L] [Algebra K L]
@@ -388,7 +380,6 @@ noncomputable def finiteAdeleGaloisAction :
 
 /-- Evaluation of the Galois action on finite adeles uses transport along the underlying field
 automorphism. -/
-@[simp]
 theorem finiteAdeleGaloisAction_apply (σ : L ≃ₐ[K] L) (a : FiniteAdeleRing (𝓞 L) L) :
     finiteAdeleGaloisAction K L σ a = finiteAdeleEquiv L L σ.toRingEquiv a :=
   (rfl)
