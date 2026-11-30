@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
@@ -23,11 +24,13 @@ For a general bundle of tests the components change under a change of chart `κ 
 the Jacobian `|det Dκ|` (`Bundle.Trivialization.restrictCLM_chartComponent_eq_sum`): a test function
 read in `c'` is pushed forward along `κ` as a density. For the dual-density bundle the change of
 preferred frame is itself the density transition, which multiplies by the inverse Jacobian
-(`TauCeti.coordChangeL_trivializationAt_dualDensity`):
+(`TauCeti.coordChangeL_trivializationAt_dualDensity`, from
+`TauCeti.DensityBundle.coordChangeL_trivializationAt`):
 
 `G'(x) v = |det D(κ⁻¹)(κ y)| · v ∘ G_W(x)` at `x = c'⁻¹ y`,
 
-where `G_W` is the change of the preferred frames of `W`. The two factors cancel, so the components
+where `G_W` is the change of the preferred frames of `W`. The two factors cancel
+(`TauCeti.abs_det_fderiv_mul_abs_det_tangentCoordChange`), so the components
 of a distributional section transform like functions, with no Jacobian
 (`TauCeti.BundleDistribution.restrictCLM_chartComponent_eq_sum`):
 
@@ -47,8 +50,6 @@ pullback along a smooth map, do not depend on the charts.
 
 * `TauCeti.coordChangeL_trivializationAt_dualDensity`: the change of preferred frame of the
   dual-density bundle.
-* `TauCeti.abs_det_fderiv_mul_abs_det_tangentCoordChange`: the Jacobian of a change of preferred
-  charts cancels the determinant of the tangent coordinate change in the opposite direction.
 * `TauCeti.BundleDistribution.restrictCLM_chartComponent_eq_sum`: the change of chart for the
   components of a distributional section.
 * `TauCeti.BundleDistribution.restrictCLM_chartComponent_eq_of_coordChangeL_eq_id`,
@@ -98,20 +99,7 @@ theorem coordChangeL_trivializationAt_dualDensity {α α' x : M}
       |(tangentCoordChange I α α' x).det| •
         v.comp ((trivializationAt G W α).coordChangeL ℝ (trivializationAt G W α') x :
           G →L[ℝ] G) := by
-  set eT := trivializationAt E (TangentSpace I : M → Type _) α
-  set eT' := trivializationAt E (TangentSpace I : M → Type _) α'
   rw [hom_trivializationAt_baseSet, hom_trivializationAt_baseSet] at hx
-  have hD : ∀ β, trivializationAt ℝ (DensityBundle I M) β =
-      (trivializationAt E (TangentSpace I : M → Type _) β).density := fun β ↦
-    Density.trivializationAt_eq β
-  have hxT : x ∈ eT'.baseSet ∩ eT.baseSet := by
-    have h1 := hx.1.2
-    have h2 := hx.2.2
-    rw [hD, Trivialization.density_baseSet] at h1 h2
-    exact ⟨h1, h2⟩
-  -- The tangent transition is the tangent coordinate change.
-  have hcoord : (eT.coordChangeL ℝ eT' x : E →L[ℝ] E) = tangentCoordChange I α α' x :=
-    (tangentBundleCore I M).trivializationAt_coordChangeL ⟨hxT.2, hxT.1⟩
   -- The model covector `v` is read in the frame at `α'` from the map `L`.
   set L : W x →L[ℝ] DensityBundle I M x :=
     ((trivializationAt ℝ (DensityBundle I M) α').symmL ℝ x).comp
@@ -138,70 +126,13 @@ theorem coordChangeL_trivializationAt_dualDensity {α α' x : M}
   have hden (r : ℝ) : ((trivializationAt ℝ (DensityBundle I M) α)
       ⟨x, (trivializationAt ℝ (DensityBundle I M) α').symm x r⟩).2 =
         |(tangentCoordChange I α α' x).det| * r := by
-    rw [hD α', hD α,
-      ← Trivialization.coordChangeL_apply (R := ℝ) _ _ (by simpa [eT, eT'] using hxT)]
-    have h := congrArg (· r) (Trivialization.density_coordChangeL eT' eT hxT)
-    simp only [Trivialization.densityCoordChange_apply, hcoord] at h
-    exact h
+    rw [← Trivialization.coordChangeL_apply (R := ℝ) _ _ ⟨hx.1.2, hx.2.2⟩]
+    have hxc := hx
+    simp only [DensityBundle.baseSet_trivializationAt] at hxc
+    exact congrArg (· r) (DensityBundle.coordChangeL_trivializationAt (I := I) ⟨hxc.1.2, hxc.2.2⟩)
   rw [hden, smul_eq_mul]
 
 end CoordChange
-
-/-! ### The Jacobian of a change of preferred charts -/
-
-section Jacobian
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-
-/-- Let `c` and `c'` agree with the preferred charts at `α` and at `α'` on their sources. The
-Jacobian of the change of charts `κ = c ∘ c'⁻¹` at `y` cancels the determinant of the tangent
-coordinate change from the chart at `α` to the chart at `α'` at the point `c'⁻¹ y`: the latter is
-the derivative of `κ⁻¹` at `κ y`. -/
-theorem abs_det_fderiv_mul_abs_det_tangentCoordChange {α α' : M}
-    {c c' : OpenPartialHomeomorph M E} (hcs : c.source ⊆ (extChartAt I α).source)
-    (hcs' : c'.source ⊆ (extChartAt I α').source) (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
-    (hcα' : ∀ x ∈ c'.source, c' x = extChartAt I α' x) {y : E}
-    (hy : y ∈ (c'.symm.trans c).source) :
-    |(fderiv ℝ (c'.symm.trans c) y).det| * |(tangentCoordChange I α α' (c'.symm y)).det| = 1 := by
-  have hyt : y ∈ c'.target := hy.1
-  have hx : c'.symm y ∈ c.source := hy.2
-  -- On the target of `c'`, the inverse of `c'` is the inverse of the preferred chart at `α'`.
-  have hsymm : ∀ z ∈ c'.target, c'.symm z = (extChartAt I α').symm z := fun z hz ↦ by
-    have hz' := c'.map_target hz
-    have h1 : extChartAt I α' (c'.symm z) = z := by rw [← hcα' _ hz', c'.right_inv hz]
-    conv_rhs => rw [← h1]
-    rw [(extChartAt I α').left_inv (hcs' hz')]
-  -- Near `y`, the change of charts is the change of preferred charts.
-  have heq : c'.symm.trans c =ᶠ[𝓝 y] extChartAt I α ∘ (extChartAt I α').symm := by
-    filter_upwards [(c'.symm.trans c).open_source.mem_nhds hy] with z hz
-    simp only [OpenPartialHomeomorph.coe_trans, Function.comp_apply, ← hsymm z hz.1]
-    exact hcα _ hz.2
-  -- The target of `c'` lies in the range of the model, so `y` is an interior point of it.
-  have hrange : range I ∈ 𝓝 y := by
-    refine Filter.mem_of_superset (c'.open_target.mem_nhds hyt) fun z hz ↦ ?_
-    have hz' := c'.map_target hz
-    rw [← c'.right_inv hz, hcα' _ hz']
-    exact extChartAt_target_subset_range α' ((extChartAt I α').map_source (hcs' hz'))
-  have hext : extChartAt I α' (c'.symm y) = y := by
-    rw [← hcα' _ (c'.map_target hyt), c'.right_inv hyt]
-  -- So the Jacobian is that of the tangent coordinate change from `α'` to `α`.
-  have hD : fderiv ℝ (c'.symm.trans c) y = tangentCoordChange I α' α (c'.symm y) := by
-    rw [heq.fderiv_eq, tangentCoordChange_def, hext, fderivWithin_of_mem_nhds hrange]
-  have hxs : c'.symm y ∈ (extChartAt I α').source ∩ (extChartAt I α).source ∩
-      (extChartAt I α').source := ⟨⟨hcs' (c'.map_target hyt), hcs hx⟩, hcs' (c'.map_target hyt)⟩
-  have hcomp : (tangentCoordChange I α α' (c'.symm y)).comp
-      (tangentCoordChange I α' α (c'.symm y)) = ContinuousLinearMap.id ℝ E := by
-    ext v
-    exact (tangentCoordChange_comp hxs).trans (tangentCoordChange_self hxs.2)
-  have hdet : (tangentCoordChange I α α' (c'.symm y)).det *
-      (tangentCoordChange I α' α (c'.symm y)).det = 1 := by
-    rw [ContinuousLinearMap.det, ContinuousLinearMap.det, ← LinearMap.det_comp,
-      ← ContinuousLinearMap.toLinearMap_comp, hcomp, ContinuousLinearMap.coe_id, LinearMap.det_id]
-  rw [hD, ← abs_mul, mul_comm, hdet, abs_one]
-
-end Jacobian
 
 /-! ### The change of chart for the components of a distributional section -/
 
