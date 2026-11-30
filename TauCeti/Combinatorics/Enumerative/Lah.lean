@@ -33,6 +33,8 @@ two expansions in Pochhammer polynomials are in `TauCeti.RingTheory.Polynomial.P
 * `Nat.lah`: the Lah numbers, defined by their recurrence.
 * `Nat.lah_succ_succ`, `Nat.lah_succ_left`, `Nat.lah_succ_right`: the recurrence, with both
   indices, the first index, or the second index written as a successor.
+* `Nat.lah_self`, `Nat.lah_one_right`, `Nat.lah_succ_self_left`: the values `L(n, n) = 1`,
+  `L(n + 1, 1) = (n + 1)!` and `L(n + 1, n) = n (n + 1)`.
 * `Nat.lah_succ_succ_mul_factorial`: the closed form `L(n + 1, k + 1) (k + 1)! = C(n, k) (n + 1)!`.
 * `Nat.cast_lah_eq_choose_mul_factorial_div`: in a division semiring where `k!` is not zero,
   `L(n, k) = C(n - 1, k - 1) n! / k!` for `n ≠ 0` and `k ≠ 0`.
@@ -102,6 +104,20 @@ theorem lah_self (n : ℕ) : lah n n = 1 := by
   induction n with
   | zero => rfl
   | succ n ih => rw [lah_succ_succ, lah_eq_zero_of_lt n.lt_succ_self, ih, mul_zero, zero_add]
+
+/-- `L(n + 1, 1) = (n + 1)!`. -/
+theorem lah_one_right (n : ℕ) : lah (n + 1) 1 = (n + 1)! := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [lah_succ_succ, ih, lah_succ_zero, add_zero, factorial_succ (n + 1)]
+
+/-- `L(n + 1, n) = n (n + 1)`. -/
+theorem lah_succ_self_left (n : ℕ) : lah (n + 1) n = n * (n + 1) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [lah_succ_succ, ih, lah_self]
+    linear_combination
 
 /-- The closed form `L(n + 1, k + 1) (k + 1)! = C(n, k) (n + 1)!` of the Lah numbers. -/
 theorem lah_succ_succ_mul_factorial (n k : ℕ) :
