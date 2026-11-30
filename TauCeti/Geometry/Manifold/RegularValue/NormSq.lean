@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Geometry.Manifold.RegularValue
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 
 /-!
@@ -20,8 +19,8 @@ On a real inner product space every nonzero value of `x ↦ ‖x‖²` is regula
 as `x ≠ 0`. The same holds for every nonzero value of `x ↦ -‖x‖²`
 (`TauCeti.isRegularValue_neg_norm_sq`), whose derivative is the negated one. More generally, for a
 subspace `K` with orthogonal projection `P`, the map `x ↦ ‖P x‖²` has derivative `v ↦ 2 ⟪P x, v⟫`
-(`Submodule.hasFDerivAt_norm_sq_starProjection`) and gradient `2 P x`, and every nonzero value of
-it is regular (`Submodule.isRegularValue_norm_sq_starProjection`).
+(`Submodule.hasFDerivAt_norm_sq_starProjection`), so every nonzero value of it is regular
+(`Submodule.isRegularValue_norm_sq_starProjection`).
 -/
 
 public section
@@ -34,23 +33,6 @@ open TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (K : Submodule ℝ E)
   [K.HasOrthogonalProjection]
-
-/-- The squared norm of the orthogonal projection onto `K` has derivative `v ↦ 2 ⟪P x, v⟫`. -/
-theorem hasFDerivAt_norm_sq_starProjection (x : E) :
-    HasFDerivAt (fun y : E ↦ ‖K.starProjection y‖ ^ (2 : ℕ))
-      ((2 : ℝ) • innerSL ℝ (K.starProjection x)) x := by
-  convert (K.starProjection.hasFDerivAt (x := x)).norm_sq using 1
-  ext v
-  simp [K.inner_starProjection_left_eq_right, K.starProjection_starProjection_apply, two_mul]
-
-/-- The squared norm of the orthogonal projection onto `K` has gradient `2 P x`. -/
-theorem hasGradientAt_norm_sq_starProjection [CompleteSpace E] (x : E) :
-    HasGradientAt (fun y : E ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) ((2 : ℝ) • K.starProjection x)
-      x := by
-  rw [hasGradientAt_iff_hasFDerivAt]
-  convert K.hasFDerivAt_norm_sq_starProjection x using 1
-  ext v
-  simp
 
 /-- The squared norm of the orthogonal projection onto `K` is smooth. -/
 theorem contMDiff_norm_sq_starProjection :

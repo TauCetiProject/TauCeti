@@ -121,8 +121,9 @@ theorem norm_starProjection_eq_sqrt_of_mem_boundary_starProjectionSublevel
   have h := (Set.ext_iff.1 (boundary_scalarRegularSublevel
     (K.isRegularValue_norm_sq_starProjection hc.ne') hn le_rfl
     (K.contMDiff_norm_sq_starProjection.of_le ENat.LEInfty.out)) q).1 q.property
-  have h' : ‖K.starProjection ((q : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) : E)‖ ^ 2 = c :=
-    h
+  have h' :
+      ‖K.starProjection ((q : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c}) : E)‖ ^ 2 = c := by
+    simpa only [Set.mem_ofPred_eq] using h
   rw [← Real.sqrt_sq (norm_nonneg _), h']
 
 /-- The gradient of `x ↦ ‖P x‖²` has length `2 √c` at a boundary point of `{‖P x‖² ≤ c}`. -/
@@ -198,15 +199,7 @@ theorem exists_mfderiv_boundary_starProjectionSublevel_eq_iff
   · rintro ⟨u, rfl⟩
     exact (key _).2 (mfderiv_subtypeVal_mem_boundaryTangentSpace q u)
   · intro hU
-    obtain ⟨e, he⟩ := isInvertible_mfderiv_subtypeVal_scalarRegularSublevel
-      (K.contMDiff_norm_sq_starProjection.of_le ENat.LEInfty.out)
-      (K.isRegularValue_norm_sq_starProjection hc.ne') hn q.val
-    obtain ⟨V, hV⟩ := e.surjective U
-    have hV' :
-        (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
-          (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q V : E) = U := by
-      rw [← he]
-      exact hV
+    obtain ⟨V, hV'⟩ := hj.mfderiv_surjective q U
     rw [← hV', key, boundaryTangentSpace_def, LinearMap.mem_range] at hU
     obtain ⟨u, hu⟩ := hU
     exact ⟨u, by rw [← hV']; exact congrArg _ hu⟩
@@ -312,15 +305,10 @@ theorem injective_mfderiv_boundary_starProjectionSublevel
   let := starProjectionSublevelChartedSpace K hc hn
   have := isManifold_scalarRegularSublevel (K.isRegularValue_norm_sq_starProjection hc.ne') hn
     ENat.LEInfty.out K.contMDiff_norm_sq_starProjection
-  obtain ⟨e, he⟩ := isInvertible_mfderiv_subtypeVal_scalarRegularSublevel
-    (K.contMDiff_norm_sq_starProjection.of_le ENat.LEInfty.out)
-    (K.isRegularValue_norm_sq_starProjection hc.ne') hn q.val
-  have hj : Function.Injective
-      (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E)
-        (Subtype.val : {x : E | ‖K.starProjection x‖ ^ (2 : ℕ) ≤ c} → E) q) := by
-    rw [← he]
-    exact e.injective
-  exact hj.comp (injective_mfderiv_subtypeVal_boundary q)
+  let := starProjectionSublevelRiemannianBundle K hc hn
+  exact ((isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel
+    K.contMDiff_norm_sq_starProjection (K.isRegularValue_norm_sq_starProjection hc.ne') hn
+    ).mfderiv_injective q).comp (injective_mfderiv_subtypeVal_boundary q)
 
 /-- **Principal directions along `K`.** At a boundary point `q` of `{‖P x‖² ≤ c}`, a tangent vector
 `u` of the boundary with `U = dj dι u ∈ K` is an eigenvector of the Weingarten map with eigenvalue
@@ -349,7 +337,9 @@ theorem boundaryWeingarten_starProjectionSublevel_eq_smul_of_mem
   apply injective_mfderiv_boundary_starProjectionSublevel K hc hn q
   rw [Function.comp_apply, Function.comp_apply, map_smul, map_smul,
     mfderiv_boundaryWeingarten_starProjectionSublevel K hc hn q u]
-  exact congrArg _ (K.starProjection_eq_self_iff.2 hu)
+  rw [K.starProjection_eq_self_iff.2 hu]
+  -- The scalar multiplications of `E` and of its tangent space `TangentSpace 𝓘(ℝ, E) q` agree.
+  rfl
 
 /-- **Principal directions along `Kᗮ`.** At a boundary point `q` of `{‖P x‖² ≤ c}`, a tangent
 vector `u` of the boundary with `U = dj dι u ∈ Kᗮ` is an eigenvector of the Weingarten map with
@@ -461,13 +451,13 @@ private theorem linearIndependent_circle_axis (p : EuclideanSpace ℝ (Fin 3))
     LinearIndependent ℝ ![!₂[-p 1, p 0, 0], EuclideanSpace.single (2 : Fin 3) (1 : ℝ)] := by
   rw [LinearIndependent.pair_iff]
   intro s t hst
-  have h0 := congrArg (fun v : EuclideanSpace ℝ (Fin 3) ↦ v 0) hst
-  have h1 := congrArg (fun v : EuclideanSpace ℝ (Fin 3) ↦ v 1) hst
-  have h2 := congrArg (fun v : EuclideanSpace ℝ (Fin 3) ↦ v 2) hst
-  simp only [Fin.isValue, PiLp.add_apply, PiLp.smul_apply, Matrix.cons_val_zero,
-    smul_eq_mul, mul_neg, ne_eq, Fin.reduceEq, not_false_eq_true, PiLp.single_eq_of_ne, mul_zero,
-    add_zero, PiLp.zero_apply, neg_eq_zero, mul_eq_zero, Matrix.cons_val_one, Matrix.cons_val,
-    PiLp.single_eq_same, mul_one, zero_add] at h0 h1 h2
+  -- Read off the three coordinates of `s • (-p₁, p₀, 0) + t • e₂ = 0`.
+  have h0 : s = 0 ∨ p 1 = 0 := by
+    simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 3) ↦ v 0) hst
+  have h1 : s = 0 ∨ p 0 = 0 := by
+    simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 3) ↦ v 1) hst
+  have h2 : t = 0 := by
+    simpa using congrArg (fun v : EuclideanSpace ℝ (Fin 3) ↦ v 2) hst
   refine ⟨?_, h2⟩
   rcases h0 with hs | h0
   · exact hs
