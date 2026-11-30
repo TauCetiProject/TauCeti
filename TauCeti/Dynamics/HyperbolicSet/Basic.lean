@@ -41,12 +41,14 @@ metrics they do not depend on the metric, since any two are uniformly equivalent
 ## Main results
 
 * `TauCeti.IsHyperbolicSet.subset`: a closed subset `Λ'` of a hyperbolic set with `f(Λ') = Λ'`
-  is hyperbolic, with the restricted splitting and the same constants.
+  is hyperbolic. `TauCeti.HyperbolicSplitting.mono` restricts a splitting to such a subset with
+  the same constants.
 * `TauCeti.isHyperbolicSet_empty`: for a continuous metric, the empty set is a hyperbolic set of
   every diffeomorphism.
-* `TauCeti.isHyperbolicSet_refl_iff`: if the model space is nontrivial, the identity has no
-  nonempty hyperbolic set, and `TauCeti.not_isAnosov_refl`: the identity of a nonempty manifold
-  of positive dimension is not Anosov.
+* `TauCeti.isHyperbolicSet_refl_iff`: if the model space is nontrivial and the metric
+  continuous, a set is hyperbolic for the identity exactly when it is empty, and
+  `TauCeti.not_isAnosov_refl`: the identity of a nonempty manifold of positive dimension is not
+  Anosov.
 
 ## References
 
@@ -185,8 +187,9 @@ theorem IsHyperbolicSet.nonempty_hyperbolicSplitting (h : IsHyperbolicSet I f Λ
     Nonempty (HyperbolicSplitting I f Λ) :=
   h.2.2.2
 
-/-- A closed subset `Λ'` of a hyperbolic set with `f(Λ') = Λ'` is hyperbolic, with the restricted
-splitting and the same constants. -/
+/-- A closed subset `Λ'` of a hyperbolic set with `f(Λ') = Λ'` is hyperbolic. See
+`TauCeti.HyperbolicSplitting.mono` for the restriction of a splitting, which keeps its
+constants. -/
 theorem IsHyperbolicSet.subset (h : IsHyperbolicSet I f Λ) (hcl : IsClosed Λ') (hsub : Λ' ⊆ Λ)
     (himage : ⇑f '' Λ' = Λ') : IsHyperbolicSet I f Λ' :=
   have := h.isContinuousRiemannianBundle
@@ -226,14 +229,15 @@ theorem norm_mfderiv_iterate_refl (n : ℕ) {x : M} (v : TangentSpace I x) :
   have h : (⇑(Diffeomorph.refl I M 1))^[n] = id := by rw [Diffeomorph.coe_refl, iterate_id]
   rw [h, mfderiv_id, ContinuousLinearMap.id_apply]
 
-/-- If the model space is nontrivial and the metric continuous, the identity has no nonempty
-hyperbolic set: `D(idⁿ)` is the identity, so the estimates force `E^s_x = E^u_x = 0`, which
-cannot be complementary in a nonzero tangent space. -/
+/-- If the model space is nontrivial and the metric continuous, a set is hyperbolic for the
+identity exactly when it is empty. -/
 @[simp]
 theorem isHyperbolicSet_refl_iff [Nontrivial E]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] :
     IsHyperbolicSet I (Diffeomorph.refl I M 1) Λ ↔ Λ = ∅ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ isHyperbolicSet_empty I _⟩
+  -- `D(idⁿ)` is the identity, so the estimates force `E^s_x = E^u_x = 0`, which cannot be
+  -- complementary in a nonzero tangent space.
   obtain ⟨S⟩ := h.nonempty_hyperbolicSplitting
   refine eq_empty_iff_forall_notMem.2 fun x hx ↦ ?_
   have hzero : ∀ p : Submodule ℝ (TangentSpace I x),
