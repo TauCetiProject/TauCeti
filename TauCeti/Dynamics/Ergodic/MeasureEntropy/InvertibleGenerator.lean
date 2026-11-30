@@ -15,7 +15,7 @@ import TauCeti.InformationTheory.CondExpPartitionEntropy.Countable
 Let `e : X ≃ᵐ X` preserve a probability measure `μ`, and let `ξ` be a measurable countable label
 of finite entropy that is a one-sided generator: the σ-algebras of the labels `ξ ∘ e^[k]`,
 `k : ℕ`, generate the σ-algebra of `X` modulo `μ`-null sets. Then `h_μ(e) = 0`
-(`TauCeti.measureEntropy_eq_zero_of_generator`).
+(`MeasurableEquiv.measureEntropy_eq_zero_of_generator`).
 
 By the Kolmogorov–Sinai theorem `h_μ(e) = h_μ(e, ξ)`, and by the future formula
 `TauCeti.partitionEntropyRate_eq_condExpCountablePartitionEntropy_future`,
@@ -26,12 +26,12 @@ the conditional entropy vanishes (`TauCeti.condExpCountablePartitionEntropy_eq_z
 
 ## Main results
 
-* `TauCeti.partitionEntropyRate_eq_zero_of_generator`: for an invertible system and a one-sided
-  generator `ξ`, `h_μ(e, ξ) = 0`.
-* `TauCeti.tendsto_conditionalPartitionEntropy_iteratedPartitionLabel_comp_of_generator`: for an
-  invertible system and a one-sided generator `ξ`, `H(ξ | join_N ξ ∘ e) → 0`.
-* `TauCeti.measureEntropy_eq_zero_of_generator`: an invertible system with a one-sided generator
-  has zero Kolmogorov–Sinai entropy.
+* `MeasurableEquiv.partitionEntropyRate_eq_zero_of_generator`: for an invertible system and a
+  one-sided generator `ξ`, `h_μ(e, ξ) = 0`.
+* `MeasurableEquiv.tendsto_conditionalPartitionEntropy_iteratedPartitionLabel_comp_of_generator`:
+  for an invertible system and a one-sided generator `ξ`, `H(ξ | join_N ξ ∘ e) → 0`.
+* `MeasurableEquiv.measureEntropy_eq_zero_of_generator`: an invertible system with a one-sided
+  generator has zero Kolmogorov–Sinai entropy.
 
 ## References
 
@@ -43,7 +43,9 @@ public section
 open MeasureTheory Filter Topology
 open scoped ENNReal
 
-namespace TauCeti
+namespace MeasurableEquiv
+
+open TauCeti
 
 variable {X ι : Type*} {mX : MeasurableSpace X} {μ : Measure X}
   [Countable ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
@@ -83,7 +85,7 @@ theorem tendsto_conditionalPartitionEntropy_iteratedPartitionLabel_comp_of_gener
   -- `tendsto_conditionalPartitionEntropy_future` writes `iteratedPartitionLabel e ξ N ∘ e`
   -- as `fun x ↦ iteratedPartitionLabel e ξ N (e x)`.
   have h := tendsto_conditionalPartitionEntropy_future he hξ hH
-  rwa [partitionEntropyRate_eq_zero_of_generator e he hξ hH hgen] at h
+  rwa [e.partitionEntropyRate_eq_zero_of_generator he hξ hH hgen] at h
 
 /-- **Invertible systems with a one-sided generator have zero entropy.** Let `e : X ≃ᵐ X`
 preserve a probability measure `μ`, and let `ξ` be a measurable countable label of finite entropy
@@ -95,6 +97,6 @@ theorem measureEntropy_eq_zero_of_generator (e : X ≃ᵐ X) (he : MeasurePreser
       MeasurableSet[⨆ k : ℕ, MeasurableSpace.comap (fun x ↦ ξ (e^[k] x)) ‹_›] t ∧ s =ᵐ[μ] t) :
     measureEntropy μ e = 0 := by
   rw [measureEntropy_eq_partitionEntropyRate_of_generator he hξ hH hgen,
-    partitionEntropyRate_eq_zero_of_generator e he hξ hH hgen]
+    e.partitionEntropyRate_eq_zero_of_generator he hξ hH hgen]
 
-end TauCeti
+end MeasurableEquiv
