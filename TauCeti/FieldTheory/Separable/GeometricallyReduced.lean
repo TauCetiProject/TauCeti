@@ -59,6 +59,8 @@ Reducedness after extending scalars to *any* algebraically closed field `L` suff
   extension `K / k`, `Algebra.IsGeometricallyReduced k K ↔ Algebra.IsSeparablyGenerated k K`.
 * `TauCeti.isGeometricallyReduced_iff_isTranscendentalSeparable`: for an arbitrary field extension
   `K / k`, `Algebra.IsGeometricallyReduced k K ↔ Algebra.IsTranscendentalSeparable k K`.
+* `TauCeti.isTranscendentalSeparable_of_isSeparablyGenerated`: a separably generated field
+  extension is transcendentally separable.
 * `Algebra.IsGeometricallyReduced.trans`: transitivity of geometric reducedness for field towers
   `k → E → F`.
 
@@ -223,6 +225,17 @@ theorem isGeometricallyReduced_iff_isTranscendentalSeparable (k K : Type*) [Fiel
       (AlgebraicClosure k)
     exact isReduced_of_injective (Algebra.TensorProduct.comm k (AlgebraicClosure k) K)
       (Algebra.TensorProduct.comm k (AlgebraicClosure k) K).injective
+
+/-- A separably generated field extension `K / k` (`Algebra.IsSeparablyGenerated k K`, not
+necessarily finitely generated) is transcendentally separable: it is geometrically reduced by
+`TauCeti.isReduced_tensorProduct_of_isSeparablyGenerated`. -/
+theorem isTranscendentalSeparable_of_isSeparablyGenerated (k K : Type*) [Field k] [Field K]
+    [Algebra k K] [Algebra.IsSeparablyGenerated k K] : Algebra.IsTranscendentalSeparable k K := by
+  refine (isGeometricallyReduced_iff_isTranscendentalSeparable k K).mp ?_
+  rw [Algebra.isGeometricallyReduced_field_iff]
+  have := isReduced_tensorProduct_of_isSeparablyGenerated (k := k) (K := K) (AlgebraicClosure k)
+  exact isReduced_of_injective (Algebra.TensorProduct.comm k (AlgebraicClosure k) K)
+    (Algebra.TensorProduct.comm k (AlgebraicClosure k) K).injective
 
 /-- If `K / k` is a geometrically reduced field extension, then `K ⊗[k] A` is reduced for every
 reduced commutative `k`-algebra `A`. -/
