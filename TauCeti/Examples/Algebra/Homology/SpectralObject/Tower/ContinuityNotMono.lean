@@ -21,8 +21,8 @@ isomorphism. This file shows the weaker hypothesis is genuinely weaker.
 Take `K = (ℤ →(id) ℤ)` in degrees `-1, 0` with the filtration `G_t = 0` for `t < 0` and
 `G_t = K^0` for finite `t ≥ 0` (the spectral object
 `TauCeti.Examples.NonExhaustive.spectralObject`), and the native position `(3, -2)`, so
-`q = -2` and `n = 1`. In the roadmap's notation this is `G_j = 0` in degree `n - 2` for all finite
-`j` and `G_j = ℤ` in degree `n - 1` exactly for `j ≥ q + 2`. Then:
+`q = -2` and `n = 1`. Equivalently, `G_j = 0` in degree `n - 2` for all finite `j`, and
+`G_j = ℤ` in degree `n - 1` exactly for `j ≥ q + 2`. Then:
 
 * the diagram `k ↦ H^0(-1 ≤ -1 + k) = H^0(G_{k-1})` is constant from `k = 1` on, with value
   `H^0(K^0) = ℤ`, so its colimit is nonzero;
@@ -66,26 +66,17 @@ theorem isZero_H_of_nonneg (m : ℤ) {a b : ℤ} (ha : 0 ≤ a) (hab : a ≤ b) 
     (by rw [filtrationEInt_coe, filtrationEInt_coe, filtration_of_nonneg ha,
       filtration_of_nonneg (ha.trans hab)]) m
 
-/-- The maps `H^m(a ≤ b) ⟶ H^m(a ≤ c)` for `a ≤ b ≤ c` with `0 ≤ b` are isomorphisms, by the
-exact sequences of the triple `a ≤ b ≤ c`, whose third terms `H^{m-1}(b ≤ c)` and `H^m(b ≤ c)`
-vanish. -/
+/-- The maps `H^m(a ≤ b) ⟶ H^m(a ≤ c)` for `a ≤ b ≤ c` with `0 ≤ b` are isomorphisms. -/
 theorem isIso_H_map (m : ℤ) {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) (hb : 0 ≤ b)
     (φ : mk₁ (eIntHomOfLE hab) ⟶ mk₁ (eIntHomOfLE (hab.trans hbc))) :
     IsIso ((spectralObject.H m).map φ) := by
   have hφ : φ = twoδ₂Toδ₁ (eIntHomOfLE hab) (eIntHomOfLE hbc) (eIntHomOfLE (hab.trans hbc))
       (Subsingleton.elim _ _) :=
     hom_ext₁ (Subsingleton.elim _ _) (Subsingleton.elim _ _)
-  have hm : Mono ((spectralObject.H m).map φ) := by
-    rw [hφ]
-    exact (spectralObject.exact₁ (eIntHomOfLE hab) (eIntHomOfLE hbc)
-      (eIntHomOfLE (hab.trans hbc)) (Subsingleton.elim _ _) (m - 1) m).mono_g
-      ((isZero_H_of_nonneg (m - 1) hb hbc).eq_of_src _ _)
-  have he : Epi ((spectralObject.H m).map φ) := by
-    rw [hφ]
-    exact (spectralObject.exact₂ (eIntHomOfLE hab) (eIntHomOfLE hbc)
-      (eIntHomOfLE (hab.trans hbc)) (Subsingleton.elim _ _) m).epi_f
-      ((isZero_H_of_nonneg m hb hbc).eq_of_tgt _ _)
-  exact isIso_of_mono_of_epi _
+  -- The third terms `H^{m-1}(b ≤ c)` and `H^m(b ≤ c)` of the triple `a ≤ b ≤ c` vanish.
+  rw [hφ]
+  exact spectralObject.isIso_H_map_twoδ₂Toδ₁ (m - 1) m (by lia) _ _ _ _
+    (isZero_H_of_nonneg (m - 1) hb hbc) (isZero_H_of_nonneg m hb hbc)
 
 /-- **The diagram is constant from `k = 1` on**: its transition maps are the maps
 `H^0(-1 ≤ -1 + k) ⟶ H^0(-1 ≤ -1 + k')` with `-1 + k ≥ 0`. -/
@@ -93,11 +84,17 @@ theorem isEventuallyConstantFrom_terminalTopDiagram : diagram.IsEventuallyConsta
   intro k f
   have hk : (1 : ℤ) ≤ k := by exact_mod_cast leOfHom f
   rw [SpectralObject.terminalTopDiagram_map]
-  exact isIso_H_map _ (by lia) (by lia) (by norm_num) _
+  -- By `EInt.truncatedTopArrows_obj`, the arrow `(EInt.truncatedTopArrows (-2)).obj k` is
+  -- `mk₁ (eIntHomOfLE _)` for `-2 + 1 ≤ -2 + 1 + k`, so `isIso_H_map` applies with `a = -1`,
+  -- `b = -1 + k` and `c = -1 + k'`.
+  exact isIso_H_map _ (by lia) (by lia) (by lia) _
 
 /-- The term `H^0(-1 ≤ 0)` of the diagram at `k = 1` is nonzero: it is `H^0(K^0) = ℤ`. -/
-theorem not_isZero_diagram_obj_one : ¬ IsZero (diagram.obj 1) :=
-  not_isZero_H_neg_one_zero
+theorem not_isZero_diagram_obj_one : ¬ IsZero (diagram.obj 1) := by
+  rw [SpectralObject.terminalTopDiagram_obj, EInt.truncatedTopArrows_obj]
+  -- The goal is `H^{3 + -2 - 1}(-2 + 1 ≤ -2 + 1 + 1)`, which is `H^0(-1 ≤ 0)` by evaluating the
+  -- pair projections and the integer arithmetic.
+  exact not_isZero_H_neg_one_zero
 
 /-- **The colimit of the diagram is nonzero**: the diagram is constant with value `ℤ` from
 `k = 1` on, so its colimit is that value. -/
@@ -107,12 +104,15 @@ theorem not_isZero_colimit : ¬ IsZero (colimit diagram) := fun h ↦ by
   exact not_isZero_diagram_obj_one (h.of_iso (asIso (colimit.ι diagram 1)))
 
 /-- **`H^0(-1 ≤ ⊤) = H^0(K) = 0`**, `K` being contractible. -/
-theorem isZero_terminalTopCocone_pt : IsZero cocone.pt :=
-  isZero_H_neg_one_top 0
+theorem isZero_terminalTopCocone_pt : IsZero cocone.pt := by
+  rw [SpectralObject.terminalTopCocone_pt]
+  -- The goal is `H^{3 + -2 - 1}(-2 + 1 ≤ ⊤)` (`topArrow` is an abbreviation), which is
+  -- `H^0(-1 ≤ ⊤)` by evaluating the pair projections and the integer arithmetic.
+  exact isZero_H_neg_one_top 0
 
 /-- **The canonical map from the colimit is an epimorphism**: its target vanishes. -/
 instance epi_colimitDesc : Epi (colimit.desc diagram cocone) :=
-  ⟨fun _ _ _ ↦ isZero_terminalTopCocone_pt.eq_of_src _ _⟩
+  isZero_terminalTopCocone_pt.epi _
 
 /-- **The canonical map from the colimit is not a monomorphism**: its target vanishes and its
 source does not. -/
