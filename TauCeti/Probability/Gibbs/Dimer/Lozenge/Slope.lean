@@ -39,10 +39,10 @@ The edge densities, hence the slope, are additive and homogeneous in `μ`
 on probability measures, since they evaluate clopen cylinder events
 (`TauCeti.continuous_lozengeEdgeDensity`, `TauCeti.continuous_lozengeSlope`).
 
-The rotation `ρ` carries `𝒢_inv` to itself
-(`TauCeti.map_edgePermConfig_rot_mem_lozengeGibbsInvariant`) and permutes the three densities, so
-it turns the slope `(s, t)` of a translation-invariant probability measure carried by plane tilings
-into `(1 − s − t, s)` (`TauCeti.lozengeSlope_map_edgePermConfig_rot`).
+The rotation `ρ`, which carries `𝒢_inv` to itself, permutes the three densities
+(`TauCeti.lozengeEdgeDensity_map_edgePermConfig_rot`), so it turns the slope `(s, t)` of a
+translation-invariant probability measure carried by plane tilings into `(1 − s − t, s)`
+(`TauCeti.lozengeSlope_map_edgePermConfig_rot`).
 
 For every `p`, the slope fibre of the invariant lozenge Gibbs measures over `p` is weakly compact
 (`TauCeti.isCompact_setOf_mem_lozengeGibbsInvariant_lozengeSlope_eq`) and convex
@@ -363,36 +363,6 @@ theorem continuous_lozengeSlope :
   (continuous_lozengeEdgeDensity 0).prodMk (continuous_lozengeEdgeDensity 1)
 
 /-! ### The rotation -/
-
-/-- `ρ` commutes with the translations of configurations up to `ρ` on the translation vector. -/
-theorem edgePermConfig_rot_vadd (w : ℤ × ℤ) (ω : TriEdge → Bool) :
-    edgePermConfig TriEdge.rot (w +ᵥ ω) = latticeRot w +ᵥ edgePermConfig TriEdge.rot ω := by
-  funext e
-  obtain ⟨e, rfl⟩ := TriEdge.rot.surjective e
-  rw [vadd_config_apply, edgePermConfig_apply, edgePermConfig_apply, Equiv.symm_apply_apply,
-    ← map_neg, ← TriEdge.rot_vadd, Equiv.symm_apply_apply, vadd_config_apply]
-
-/-- The rotation `ρ` carries translation-invariant measures to translation-invariant measures. -/
-theorem vaddInvariantMeasure_map_edgePermConfig_rot (μ : Measure (TriEdge → Bool))
-    [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ] :
-    VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) (μ.map (edgePermConfig TriEdge.rot)) := by
-  refine ⟨fun w s hs => ?_⟩
-  have hpre : edgePermConfig TriEdge.rot ⁻¹' ((w +ᵥ ·) ⁻¹' s) =
-      (latticeRot.symm w +ᵥ ·) ⁻¹' (edgePermConfig TriEdge.rot ⁻¹' s) := by
-    ext ω
-    simp [edgePermConfig_rot_vadd]
-  rw [Measure.map_apply (edgePermConfig TriEdge.rot).measurable (measurable_const_vadd w hs),
-    hpre, VAddInvariantMeasure.measure_preimage_vadd _
-      ((edgePermConfig TriEdge.rot).measurable hs),
-    Measure.map_apply (edgePermConfig TriEdge.rot).measurable hs]
-
-/-- **The rotation preserves `𝒢_inv`.** -/
-theorem map_edgePermConfig_rot_mem_lozengeGibbsInvariant {μ : Measure (TriEdge → Bool)}
-    (hμ : μ ∈ lozengeGibbsInvariant) :
-    μ.map (edgePermConfig TriEdge.rot) ∈ lozengeGibbsInvariant := by
-  obtain ⟨hG, hinv⟩ := mem_lozengeGibbsInvariant_iff.1 hμ
-  exact mem_lozengeGibbsInvariant_iff.2
-    ⟨hG.map_rot, vaddInvariantMeasure_map_edgePermConfig_rot μ⟩
 
 /-- The rotation `ρ` turns the density of the direction `k` of a translation-invariant measure into
 that of the direction `k + 1`. -/

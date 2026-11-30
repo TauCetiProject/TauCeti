@@ -68,20 +68,20 @@ theorem edgePermConfig_rot_frozen (k : Fin 3) :
 /-- `ρ_* δ_{M₁} = δ_{M₂}`. -/
 theorem map_edgePermConfig_rot_dirac_frozen_zero :
     (Measure.dirac (frozen 0)).map (edgePermConfig TriEdge.rot) = Measure.dirac (frozen 1) := by
-  rw [Measure.map_dirac' (edgePermConfig TriEdge.rot).measurable, edgePermConfig_rot_frozen]
-  rfl
+  rw [Measure.map_dirac' (edgePermConfig TriEdge.rot).measurable, edgePermConfig_rot_frozen,
+    zero_add]
 
 /-- The rotation formula `slope (ρ_* μ) = (1 − s − t, s)` at `μ = δ_{M₁}` gives `(0, 1)`, the slope
 of `δ_{M₂}`. -/
 theorem lozengeSlope_map_edgePermConfig_rot_dirac_frozen_zero :
     lozengeSlope ((Measure.dirac (frozen 0)).map (edgePermConfig TriEdge.rot)) = (0, 1) ∧
       lozengeSlope (Measure.dirac (frozen 1)) = (0, 1) := by
-  have : VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) (Measure.dirac (frozen 0)) :=
-    instVAddInvariantMeasureDiracDecideKEq 0
   refine ⟨?_, lozengeSlope_dirac_frozen_one⟩
+  have h := lozengeSlope_dirac_frozen_zero
+  -- `frozen 0` is the configuration `fun e => decide (e.k = 0)` of the frozen-tiling API.
+  unfold frozen at h ⊢
   rw [lozengeSlope_map_edgePermConfig_rot
-    (by rw [ae_dirac_eq]; exact (isFrozenTiling_decide_k_eq 0).isTiling),
-    lozengeSlope_dirac_frozen_zero]
+    (by rw [ae_dirac_eq]; exact (isFrozenTiling_decide_k_eq 0).isTiling), h]
   norm_num
 
 /-- The average of the three frozen point masses. -/
