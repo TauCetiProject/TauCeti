@@ -61,9 +61,8 @@ of normal frame is used.
 
 ## Main definitions
 
-* `TauCeti.SmoothEmbedding.symplecticNormalSpace`: the symplectic complement of the tangent space.
-* `TauCeti.SmoothEmbedding.symplecticNormalProjection`: the projection onto it along the tangent
-  space.
+* `TauCeti.SmoothEmbedding.symplecticNormalProjection`: the projection onto the symplectic normal
+  space along the tangent space.
 * `TauCeti.SmoothEmbedding.symplecticNormalFiberBundle`: the symplectic normal bundle `TM^σ`, a
   subbundle of `f *ᵖ TN`.
 * `TauCeti.SmoothEmbedding.symplecticNormalBundleDiffeomorph`: its identification with the
@@ -114,53 +113,14 @@ variable {E V H G M N : Type*}
 
 section Pointwise
 
-/-- The **symplectic normal space** of an embedding `f` at `x` for a nondegenerate two-form `σ`:
-the symplectic complement `df_x(T_x M)^σ` of the tangent space in `T_(f x) N`. -/
-def symplecticNormalSpace (f : SmoothEmbedding I J n M N) (hσ : σ.IsNondegenerate) (x : M)
-    (hn : n ≠ 0) : Submodule ℝ (TangentSpace J (f x)) :=
-  (hσ.symplecticFormAt (f x)).orthogonal (f.isImmersion.tangentRange x hn)
-
-omit [FiniteDimensional ℝ V] in
-/-- The symplectic normal space is the symplectic complement of the tangent range. -/
-theorem symplecticNormalSpace_def (f : SmoothEmbedding I J n M N) (hσ : σ.IsNondegenerate)
-    (x : M) (hn : n ≠ 0) :
-    f.symplecticNormalSpace hσ x hn =
-      (hσ.symplecticFormAt (f x)).orthogonal (f.isImmersion.tangentRange x hn) :=
-  (rfl)
-
-omit [FiniteDimensional ℝ V] in
-/-- An ambient tangent vector lies in the symplectic normal space exactly when `σ` pairs every
-tangent vector of the embedded submanifold with it to zero. -/
-@[simp]
-theorem mem_symplecticNormalSpace_iff {f : SmoothEmbedding I J n M N} {x : M} {hn : n ≠ 0}
-    {w : TangentSpace J (f x)} :
-    w ∈ f.symplecticNormalSpace hσ x hn ↔
-      ∀ u : TangentSpace I x, SmoothBundleForm.eval₂ σ (f x) (mfderiv I J f x u) w = 0 := by
-  simp [symplecticNormalSpace_def]
-
 /-- At a point of a symplectic submanifold embedding the symplectic normal space is a symplectic
 subspace. -/
 theorem isSymplectic_symplecticNormalSpace (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
     (hσ.symplecticFormAt (f x)).IsSymplectic (f.symplecticNormalSpace hσ x hn) := by
   have : FiniteDimensional ℝ (TangentSpace J (f x)) := inferInstanceAs (FiniteDimensional ℝ V)
+  rw [symplecticNormalSpace_def]
   exact (IsNondegenerate.hasSymplecticTangentImages_iff_forall.1 h x).orthogonal
-
-/-- At a point of a symplectic submanifold embedding the tangent space and the symplectic normal
-space are complementary. -/
-theorem isCompl_tangentRange_symplecticNormalSpace (f : SmoothEmbedding I J n M N)
-    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
-    IsCompl (f.isImmersion.tangentRange x hn) (f.symplecticNormalSpace hσ x hn) := by
-  have : FiniteDimensional ℝ (TangentSpace J (f x)) := inferInstanceAs (FiniteDimensional ℝ V)
-  exact (IsNondegenerate.hasSymplecticTangentImages_iff_forall.1 h x).isCompl
-
-/-- Symplectic representatives lie in the symplectic normal space. -/
-theorem symplecticNormalRepresentative_mem_symplecticNormalSpace (f : SmoothEmbedding I J n M N)
-    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0)
-    (v : f.isImmersion.NormalSpace x hn) :
-    f.symplecticNormalRepresentative h x hn v ∈ f.symplecticNormalSpace hσ x hn :=
-  (f.symplecticNormalSpace_def hσ x hn).ge
-    (f.symplecticNormalRepresentative_mem_orthogonal h x hn v)
 
 /-- The symplectic normal space has the codimension of the embedding:
 `dim (T_x M)^σ + dim M = dim N`. -/
@@ -169,20 +129,18 @@ theorem finrank_symplecticNormalSpace_add_finrank (f : SmoothEmbedding I J n M N
     finrank ℝ (f.symplecticNormalSpace hσ x hn) + finrank ℝ E = finrank ℝ V := by
   have h := (hσ.symplecticFormAt (f x)).finrank_add_finrank_orthogonal
     (f.isImmersion.tangentRange x hn)
-  rw [IsImmersion.tangentRange_def,
+  rw [← symplecticNormalSpace_def, IsImmersion.tangentRange_def,
     LinearMap.finrank_range_of_inj (f.isImmersion.mfderiv_injective hn x)] at h
   exact (add_comm _ _).trans h
 
 /-- The **symplectic projection** at `x`: the projection of `T_(f x) N` onto the symplectic normal
-space along the tangent space of the symplectic submanifold. It sends `v` to the symplectic
-representative of the normal class of `v`. -/
+space along the tangent space of the symplectic submanifold (`Submodule.projectionOntoL`). It
+sends `v` to the symplectic representative of the normal class of `v`. -/
 def symplecticNormalProjection (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
     TangentSpace J (f x) →L[ℝ] f.symplecticNormalSpace hσ x hn :=
-  ((f.symplecticNormalRepresentative h x hn).comp (f.isImmersion.normalClassL x hn)).codRestrict
-    (f.symplecticNormalSpace hσ x hn) fun _ ↦ by
-      rw [ContinuousLinearMap.comp_apply]
-      exact f.symplecticNormalRepresentative_mem_symplecticNormalSpace h x hn _
+  (f.symplecticNormalSpace hσ x hn).projectionOntoL (f.isImmersion.tangentRange x hn)
+    (f.isTopCompl_tangentRange_symplecticNormalSpace h x hn).symm
 
 /-- The symplectic projection of `v` is the symplectic representative of its normal class. -/
 @[simp]
@@ -190,16 +148,16 @@ theorem coe_symplecticNormalProjection_apply (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) (v : TangentSpace J (f x)) :
     (f.symplecticNormalProjection h x hn v : TangentSpace J (f x)) =
       f.symplecticNormalRepresentative h x hn (f.isImmersion.normalClass x hn v) := by
-  rw [symplecticNormalProjection, ContinuousLinearMap.coe_codRestrict_apply,
-    ContinuousLinearMap.comp_apply, IsImmersion.normalClassL_apply]
+  refine ((f.symplecticNormalRepresentative_eq_iff h x hn _ _).2
+    ⟨(f.symplecticNormalProjection h x hn v).property, ?_⟩).symm
+  rw [IsImmersion.normalClass_eq_iff, ← neg_sub]
+  exact neg_mem (Submodule.sub_projection_mem _ v)
 
 /-- The symplectic projection kills exactly the tangent space. -/
 theorem symplecticNormalProjection_eq_zero_iff (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) (v : TangentSpace J (f x)) :
-    f.symplecticNormalProjection h x hn v = 0 ↔ v ∈ f.isImmersion.tangentRange x hn := by
-  rw [← Submodule.coe_eq_zero, coe_symplecticNormalProjection_apply,
-    map_eq_zero_iff _ (f.symplecticNormalRepresentative_injective h x hn),
-    IsImmersion.normalClass_eq_zero_iff]
+    f.symplecticNormalProjection h x hn v = 0 ↔ v ∈ f.isImmersion.tangentRange x hn :=
+  Submodule.projectionOntoL_apply_eq_zero_iff _
 
 /-- The symplectic projection kills the tangent vectors of the embedded submanifold. -/
 @[simp]
@@ -214,16 +172,13 @@ theorem symplecticNormalProjection_coe (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0)
     (w : f.symplecticNormalSpace hσ x hn) :
     f.symplecticNormalProjection h x hn w = w :=
-  Subtype.ext <| by
-    rw [coe_symplecticNormalProjection_apply,
-      symplecticNormalRepresentative_normalClass_of_mem _ h x hn
-        ((f.symplecticNormalSpace_def hσ x hn).le w.property)]
+  Submodule.projectionOntoL_apply_left _ w
 
 /-- The symplectic projection is surjective. -/
 theorem symplecticNormalProjection_surjective (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
     Surjective (f.symplecticNormalProjection h x hn) :=
-  fun w ↦ ⟨w, f.symplecticNormalProjection_coe h x hn w⟩
+  Submodule.projectionOntoL_surjective _
 
 end Pointwise
 
@@ -264,10 +219,8 @@ theorem hasLocalContMDiffSubbundleFrames_symplecticNormalSpace {r : ℕ}
   -- Elaborate in the fibres `TangentSpace J (f x)`, not in the pullback fibres.
   have hrange (x : M) : LinearMap.range ((f.symplecticNormalSpace hσ x hn).subtype ∘ₗ
       (f.symplecticNormalProjection h x hn).toLinearMap :
-        TangentSpace J (f x) →ₗ[ℝ] TangentSpace J (f x)) = f.symplecticNormalSpace hσ x hn := by
-    rw [LinearMap.range_comp, LinearMap.range_eq_top.2
-      (f.symplecticNormalProjection_surjective h x hn), Submodule.map_top,
-      Submodule.range_subtype]
+        TangentSpace J (f x) →ₗ[ℝ] TangentSpace J (f x)) = f.symplecticNormalSpace hσ x hn :=
+    Submodule.range_projection _
   have hfin (x : M) : finrank ℝ (f.symplecticNormalSpace hσ x hn) = r := by
     have := f.finrank_symplecticNormalSpace_add_finrank hσ x hn
     omega
@@ -295,6 +248,16 @@ def symplecticNormalFiberBundle {r : ℕ} (f : SmoothEmbedding I J n M N)
     (hr : finrank ℝ V = finrank ℝ E + r) :
     FiberBundle (Fin r → ℝ) fun x ↦ f.symplecticNormalSpace hσ x hn :=
   (f.hasLocalContMDiffSubbundleFrames_symplecticNormalSpace h hn hm hm' hr).fiberBundle
+
+/-- The fibre bundle structure of `TM^σ` is the one given by its `C^m` local frames
+(`TauCeti.HasLocalContMDiffSubbundleFrames.fiberBundle`); its trivializations are described by
+`TauCeti.HasLocalContMDiffSubbundleFrames.mem_trivializationAtlas_fiberBundle_iff`. -/
+theorem symplecticNormalFiberBundle_def {r : ℕ} (f : SmoothEmbedding I J n M N)
+    (h : hσ.HasSymplecticTangentImages I f) (hn : n ≠ 0) (hm : m + 1 ≤ n) (hm' : m + 1 ≤ ∞)
+    (hr : finrank ℝ V = finrank ℝ E + r) :
+    f.symplecticNormalFiberBundle h hn hm hm' hr =
+      (f.hasLocalContMDiffSubbundleFrames_symplecticNormalSpace h hn hm hm' hr).fiberBundle :=
+  (rfl)
 
 /-- **The symplectic normal bundle is a topological vector bundle**, with the fibre bundle
 structure `TauCeti.SmoothEmbedding.symplecticNormalFiberBundle` installed by `letI`. -/
@@ -449,9 +412,7 @@ def symplecticNormalBundleDiffeomorph {r : ℕ} (f : SmoothEmbedding I J n M N)
   (f.normalBundleDiffeomorphOfKer (P := P) hn hm (by omega)
     (fun x ↦ f.symplecticNormalProjection h x hn)
     (f.symplecticNormalProjection_eq_zero_iff h · hn)
-    (fun x ↦ by
-      rw [symplecticNormalSpace_def]
-      exact (f.normalSpaceSymplecticComplementEquiv h x hn).toLinearEquiv.finrank_eq)
+    (fun x ↦ (f.normalSpaceSymplecticComplementEquiv h x hn).toLinearEquiv.finrank_eq)
     (f.contMDiff_symplecticNormalProjection h hn hm hm' hr)).symm
 
 /-- The comparison diffeomorphism takes a symplectic normal vector to its normal class, over the

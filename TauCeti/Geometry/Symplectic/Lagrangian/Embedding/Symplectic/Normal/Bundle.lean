@@ -196,11 +196,12 @@ theorem symplecticNormalRepresentative_normalMap (hn : n ≠ 0) (hn' : n' ≠ 0)
   refine (g.symplecticNormalRepresentative_eq_iff hg (u x) hn' _ _).2 ⟨?_, ?_⟩
   · -- `dv` maps the tangent space of `f` onto that of `g` and preserves the forms, so it maps
     -- the symplectic complement of the first into that of the second.
+    rw [symplecticNormalSpace_def]
     refine SymplecticForm.mem_orthogonal_iff.2 fun t ht ↦ ?_
     rw [← f.map_tangentRange_mfderiv g hn hn' hv h hsurj] at ht
     obtain ⟨t, ht, rfl⟩ := ht
-    have hw := SymplecticForm.mem_orthogonal_iff.1
-      (f.symplecticNormalRepresentative_mem_orthogonal hf x hn ν) t ht
+    have hw := SymplecticForm.mem_orthogonal_iff.1 ((f.symplecticNormalSpace_def hσ x hn).le
+      (f.symplecticNormalRepresentative_mem_symplecticNormalSpace hf x hn ν)) t ht
     simp only [IsNondegenerate.symplecticFormAt_apply, ContinuousLinearMap.coe_coe,
       ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe] at hw ⊢
     rw [SmoothForm.eval₂_tangentSpaceCast τ hfx, hvσ, hw]
