@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Rectangle
 
 /-!
@@ -38,7 +39,8 @@ records the derivatives of a section cut off by a function of `s`.
   `TauCeti.Floer.fderiv_smul_fst_apply_stdComplexLineImag`: the derivatives of a section cut off
   by a function `β(s)` are `∂s (β ξ) = β ∂s ξ + β' ξ` and `∂t (β ξ) = β ∂t ξ`.
 * `TauCeti.Floer.sobolevDensity_add_le`: the density of `ξ₁ + ξ₂` is at most twice the sum of the
-  densities of `ξ₁` and `ξ₂`.
+  densities of `ξ₁` and `ξ₂`; `TauCeti.Floer.setIntegral_sobolevDensity_add_le` integrates this
+  over a measurable set.
 * `TauCeti.Floer.setLIntegral_le_ofReal_mul_setIntegral_sobolevDensity`: on a compact set where a
   conformal weight `ρ` is at most `B`, the weighted energy `∫ (ρ ‖ξ‖² + ‖∂s ξ‖² + ‖∂t ξ‖²)` is at
   most `B + 1` times the `W^{1,2}` energy.
@@ -148,6 +150,17 @@ theorem sobolevDensity_add_le {ξ₁ ξ₂ : ℝ × ℝ → V} {z : ℝ × ℝ} 
   simp only [add_apply, Pi.add_apply]
   linarith [hsq (fderiv ℝ ξ₁ z stdComplexLineReal) (fderiv ℝ ξ₂ z stdComplexLineReal),
     hsq (fderiv ℝ ξ₁ z stdComplexLineImag) (fderiv ℝ ξ₂ z stdComplexLineImag), hsq (ξ₁ z) (ξ₂ z)]
+
+/-- The `W^{1,2}` energy of a sum over a measurable set `s` is at most twice the sum of the
+energies: `sobolevDensity_add_le`, integrated. -/
+theorem setIntegral_sobolevDensity_add_le {ξ₁ ξ₂ : ℝ × ℝ → V} {s : Set (ℝ × ℝ)}
+    (hs : MeasurableSet s) (h₁ : ∀ z ∈ s, DifferentiableAt ℝ ξ₁ z)
+    (h₂ : ∀ z ∈ s, DifferentiableAt ℝ ξ₂ z) (hi₁ : IntegrableOn (sobolevDensity ξ₁) s)
+    (hi₂ : IntegrableOn (sobolevDensity ξ₂) s) :
+    ∫ z in s, sobolevDensity (ξ₁ + ξ₂) z ≤
+      2 * (∫ z in s, sobolevDensity ξ₁ z) + 2 * ∫ z in s, sobolevDensity ξ₂ z :=
+  setIntegral_le_mul_add_mul_of_le hs (fun _ _ ↦ sobolevDensity_nonneg _ _) hi₁ hi₂ fun z hz ↦
+    sobolevDensity_add_le (h₁ z hz) (h₂ z hz)
 
 /-- If a `C¹` map `g` agrees with `η` on a compact set `s`, the `L²` norm of `η` on `s` is at most
 the `W^{1,2}` energy of `g` there. -/
