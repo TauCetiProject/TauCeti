@@ -734,9 +734,9 @@ compact sets.** Let `(K_{s,p}, K_{t,p})` be Hamiltonian perturbations depending 
 `p`, whose Hamiltonian vector fields read in the chart at every point of `M` are continuous on `W`
 times the chart target, for a set `W ⊇ C × S` with `S` open. Let `uₙ` be `C¹` maps on `S` and
 `pₙ ∈ C`. If near every point of `S` the energy densities of `uₙ` for the data at `pₙ` are bounded
-from some index on, then they are bounded on every compact subset of `S`, uniformly in `n`: each
-energy density is continuous, so it is bounded on a compact set, and finitely many of the local
-bounds cover it. -/
+from some index on, then they are bounded on every compact subset of `S`, uniformly in `n`. This
+turns the eventual local bounds given by the compactness theorems into the bounds on compact sets
+assumed by the parametric elliptic `C¹` convergence theorem. -/
 theorem forall_isCompact_exists_forall_floerEnergyDensity_le_parametric [I.Boundaryless]
     {P : Type*} [TopologicalSpace P] {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × (ℝ × ℝ))}
     {C : Set P} {S : Set (ℝ × ℝ)} (hS : IsOpen S) (hCSW : C ×ˢ S ⊆ W)

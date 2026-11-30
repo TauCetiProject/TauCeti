@@ -27,8 +27,7 @@ that for smooth solutions the limit `v` is a solution for the limiting parameter
 the solutions converge to it in `C¹`, in the sense that the derivatives of the coordinate
 expressions in every chart of `M` converge locally uniformly. In the same namespace, this is
 `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pairOfPantsPerturbation_add_global`.
-So the limit of a sequence in the universal moduli space, off its bubbling points, lies again in
-the universal moduli space.
+So `(p₀, v)` solves the equation of the universal moduli space on `S \ Z`.
 
 The components of `K + δ_p` are `C³` jointly in the parameter, the domain point of `S` and the
 target point, so their Hamiltonian vector fields are `C²` in every chart jointly in the parameter
