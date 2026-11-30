@@ -236,6 +236,10 @@ private def halveMap (h : IsSolidTorusNeighborhood f Φ) :
       linarith, rfl⟩,
     (h.isEmbedding.continuous.comp SolidTorus.isEmbedding_halve.continuous).subtype_mk _⟩
 
+private theorem coe_halveMap_apply (h : IsSolidTorusNeighborhood f Φ) (x : SolidTorus) :
+    (h.halveMap x : X) = Φ (SolidTorus.halve x) :=
+  (rfl)
+
 /-- The torus at radius `1 / 2`, included in the open solid torus, is the boundary torus of the
 half-radius solid torus. -/
 private theorem puncturedToOpen_comp_torusHomotopyEquiv (h : IsSolidTorusNeighborhood f Φ) :
@@ -251,9 +255,10 @@ private def openToTorus (h : IsSolidTorusNeighborhood f Φ) :
 
 private theorem openToTorus_halveMap (h : IsSolidTorusNeighborhood f Φ) (x : SolidTorus) :
     h.openToTorus (h.halveMap x) = (1, x.2) := by
-  have hx := h.isEmbedding.injective
-    (congrArg Subtype.val (h.openSolidTorusHomeomorph.apply_symm_apply (h.halveMap x)))
-  exact Prod.ext rfl ((congrArg Prod.snd hx).trans (SolidTorus.halve_snd x))
+  have hx := congrArg Subtype.val (h.openSolidTorusHomeomorph.apply_symm_apply (h.halveMap x))
+  rw [coe_openSolidTorusHomeomorph_apply, openSolidTorusMap, coe_halveMap_apply] at hx
+  exact Prod.ext rfl ((congrArg Prod.snd (h.isEmbedding.injective hx)).trans
+    (SolidTorus.halve_snd x))
 
 /-- The meridian at radius `1 / 2` dies in the open solid torus. -/
 private theorem singularHomologyMap_puncturedToOpen_torusClass_eq_zero
