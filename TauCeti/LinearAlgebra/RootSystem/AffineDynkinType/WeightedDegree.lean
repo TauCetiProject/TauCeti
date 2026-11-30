@@ -20,10 +20,9 @@ then `aᵢ = D · Cᵢ ≥ 0` and `∑ᵢ δᵢ aᵢ = D · (∑ᵢ δᵢ Cᵢ)`
 the fibre. A half-fibre of a second pencil meeting a simple fibre gives weighted degree two.
 
 This file introduces the finite set `TauCeti.AffineDynkinType.weightedDegreeVectors t n` of such
-vectors, shows that the automorphisms of the diagram preserve the marks and therefore act on it,
-and determines it for weighted degree two on the affine diagrams `D₈` (Kodaira type `I₄*`) and
-`E₇` (Kodaira type `III*`), together with the orbits of the full automorphism group of the
-diagram.
+vectors, shows that the automorphisms of the diagram act on it, and determines it for weighted
+degree two on the affine diagrams `D₈` (Kodaira type `I₄*`) and `E₇` (Kodaira type `III*`),
+together with the orbits of the full automorphism group of the diagram.
 
 * On `D₈` there are fifteen vectors in six orbits, represented by a single `1` at node `1`, `2`
   or `3`, by ones at the two leaves `0` and `7` of the same fork, by ones at the leaves `0` and `8`
@@ -53,10 +52,8 @@ at `C₀`.
 
 ## Main results
 
-* `TauCeti.AffineDynkinType.marks_comp_iso`: graph automorphisms of an affine diagram preserve its
-  marks.
-* `TauCeti.AffineDynkinType.comp_mem_weightedDegreeVectors`: graph automorphisms act on the
-  vectors of weighted degree `n`.
+* `SimpleGraph.Iso.comp_mem_weightedDegreeVectors`: graph automorphisms act on the vectors of
+  weighted degree `n`, since they preserve the marks (`SimpleGraph.Iso.marks_comp`).
 * `TauCeti.AffineDynkinType.weightedDegreeVectors_D8_two`,
   `TauCeti.AffineDynkinType.card_weightedDegreeVectors_D8_two`: the fifteen vectors of weighted
   degree two on `D₈`.
@@ -78,47 +75,6 @@ public section
 open Finset
 
 namespace TauCeti.AffineDynkinType
-
-/-! ## Graph automorphisms preserve the marks -/
-
-/-- **Graph automorphisms of an affine diagram preserve its marks.** For a valid graphical diagram
-the marks are the unique primitive positive null vector, and away from that range they are
-constant. -/
-theorem marks_comp_iso {t : AffineDynkinType} (σ : t.graph ≃g t.graph) : t.marks ∘ σ = t.marks := by
-  by_cases h : t.Valid ∧ t.IsGraphical
-  · obtain ⟨ht, hg⟩ := h
-    have hc (j : Fin t.nodes) : ((t.marks j).toNat : ℤ) = t.marks j :=
-      Int.toNat_of_nonneg (t.marks_pos j).le
-    have ha (i : Fin t.nodes) :
-        ∑ j ∈ t.graph.neighborFinset i, (t.marks j).toNat = 2 * (t.marks i).toNat := by
-      have hs := sum_marks_neighborFinset_eq_two_mul ht hg i
-      zify
-      simpa only [hc] using hs
-    have key := σ.eq_gcd_smul_marks_comp ht hg ha
-    simp only [hc] at key
-    set g : ℤ := ((univ.gcd fun i ↦ (t.marks i).toNat : ℕ) : ℤ)
-    -- Summing `δ = g • (δ ∘ σ)` over the nodes gives `∑ δ = g * ∑ δ`, and `∑ δ > 0`, so `g = 1`.
-    have hi (i : Fin t.nodes) : t.marks i = g * t.marks (σ i) := by
-      simpa using congrFun key i
-    have hsum : ∑ i, t.marks i = g * ∑ i, t.marks i := by
-      calc ∑ i, t.marks i = ∑ i, g * t.marks (σ i) := sum_congr rfl fun i _ ↦ hi i
-        _ = g * ∑ i, t.marks i := by
-          rw [← mul_sum]
-          exact congrArg (g * ·) (Equiv.sum_comp σ.toEquiv t.marks)
-    have hpos : 0 < ∑ i, t.marks i := sum_pos (fun i _ ↦ t.marks_pos i) univ_nonempty
-    have hg1 : g = 1 := mul_right_cancel₀ hpos.ne' (hsum.symm.trans (one_mul _).symm)
-    funext i
-    simpa [hg1] using (hi i).symm
-  · funext i
-    cases t with
-    | A n => simp only [Function.comp_apply, marks_A_apply]
-    | D n =>
-      have hn : n < 4 := by simpa [isGraphical_D] using h
-      simp only [Function.comp_apply, marks_D_apply]
-      split_ifs <;> omega
-    | E6 => simp [isGraphical_E6] at h
-    | E7 => simp [isGraphical_E7] at h
-    | E8 => simp [isGraphical_E8] at h
 
 /-! ## Vectors of weighted degree `n` -/
 
@@ -147,13 +103,21 @@ theorem mem_weightedDegreeVectors {t : AffineDynkinType} {n : ℕ} {a : Fin t.no
       le_mul_of_one_le_left (Int.natCast_nonneg _) (Int.add_one_le_of_lt (t.marks_pos i))
   omega
 
+end TauCeti.AffineDynkinType
+
+namespace SimpleGraph
+
 /-- **Graph automorphisms act on the vectors of weighted degree `n`**, by relabelling the nodes. -/
-theorem comp_mem_weightedDegreeVectors {t : AffineDynkinType} {n : ℕ} (σ : t.graph ≃g t.graph)
-    {a : Fin t.nodes → ℕ} : a ∘ σ ∈ t.weightedDegreeVectors n ↔ a ∈ t.weightedDegreeVectors n := by
-  simp only [mem_weightedDegreeVectors, Function.comp_apply]
+theorem Iso.comp_mem_weightedDegreeVectors {t : TauCeti.AffineDynkinType} {n : ℕ}
+    (σ : t.graph ≃g t.graph) {a : Fin t.nodes → ℕ} :
+    a ∘ σ ∈ t.weightedDegreeVectors n ↔ a ∈ t.weightedDegreeVectors n := by
+  simp only [TauCeti.AffineDynkinType.mem_weightedDegreeVectors, Function.comp_apply]
   rw [← Equiv.sum_comp σ.toEquiv (fun i ↦ t.marks i * (a i : ℤ))]
-  have hσ (i : Fin t.nodes) : t.marks (σ i) = t.marks i := congrFun (marks_comp_iso σ) i
-  simp only [RelIso.coe_fn_toEquiv, hσ]
+  simp only [RelIso.coe_fn_toEquiv, Iso.marks_apply]
+
+end SimpleGraph
+
+namespace TauCeti.AffineDynkinType
 
 /-! ## An invariant of graph automorphisms -/
 
@@ -191,6 +155,12 @@ private def isoOfPerm {t : AffineDynkinType} (σ : Equiv.Perm (Fin t.nodes))
     (h : ∀ i j, t.graph.Adj (σ i) (σ j) ↔ t.graph.Adj i j) : t.graph ≃g t.graph :=
   ⟨σ, h _ _⟩
 
+/-- The automorphism `isoOfPerm σ h` acts on the nodes as `σ`. -/
+@[simp]
+private theorem coe_isoOfPerm {t : AffineDynkinType} (σ : Equiv.Perm (Fin t.nodes))
+    (h : ∀ i j, t.graph.Adj (σ i) (σ j) ↔ t.graph.Adj i j) : ⇑(isoOfPerm σ h) = σ :=
+  rfl
+
 /-! ## Weighted degree two on `D₈` -/
 
 /-- The marks of `D₈`: `2` on the interior nodes `1, …, 5` of the path, `1` on the four leaves. -/
@@ -222,6 +192,13 @@ opposite forks; a `2` at node `0`. -/
 def degreeTwoRepD8 : Fin 6 → Fin (D 8).nodes → ℕ :=
   ![Pi.single 1 1, Pi.single 2 1, Pi.single 3 1, Pi.single 0 1 + Pi.single 7 1,
     Pi.single 0 1 + Pi.single 8 1, Pi.single 0 2]
+
+/-- The values of `TauCeti.AffineDynkinType.degreeTwoRepD8`, listed in order. -/
+@[simp]
+theorem degreeTwoRepD8_eq : degreeTwoRepD8 =
+    ![Pi.single 1 1, Pi.single 2 1, Pi.single 3 1, Pi.single 0 1 + Pi.single 7 1,
+      Pi.single 0 1 + Pi.single 8 1, Pi.single 0 2] :=
+  (rfl)
 
 /-- Each representative `TauCeti.AffineDynkinType.degreeTwoRepD8 j` has weighted degree two. -/
 theorem degreeTwoRepD8_mem_weightedDegreeVectors (j : Fin 6) :
@@ -272,8 +249,8 @@ theorem existsUnique_comp_eq_degreeTwoRepD8 {a : Fin (D 8).nodes → ℕ}
   let s := swapLeavesD8Left
   let s' := swapLeavesD8Right
   have hr : ⇑r = ![6, 5, 4, 3, 2, 1, 0, 8, 7] := coe_reverseD_eight
-  have hs : ⇑s = Equiv.swap 0 7 := rfl
-  have hs' : ⇑s' = Equiv.swap 6 8 := rfl
+  have hs : ⇑s = Equiv.swap 0 7 := coe_isoOfPerm _ _
+  have hs' : ⇑s' = Equiv.swap 6 8 := coe_isoOfPerm _ _
   rw [weightedDegreeVectors_D8_two] at ha
   simp only [mem_insert, mem_singleton] at ha
   rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
@@ -288,12 +265,12 @@ theorem existsUnique_comp_eq_degreeTwoRepD8 {a : Fin (D 8).nodes → ℕ}
   · exact ⟨5, RelIso.refl _, by decide⟩
   · exact ⟨5, r, by rw [hr]; decide⟩
   · exact ⟨5, s, by rw [hs]; decide⟩
-  · exact ⟨5, r.trans s', by rw [show ⇑(r.trans s') = s' ∘ r from rfl, hr, hs']; decide⟩
+  · exact ⟨5, s'.comp r, by rw [SimpleGraph.Iso.coe_comp, hr, hs']; decide⟩
   -- incidences at two distinct leaves
   · exact ⟨4, s', by rw [hs']; decide⟩
   · exact ⟨3, RelIso.refl _, by decide⟩
   · exact ⟨4, RelIso.refl _, by decide⟩
-  · exact ⟨4, s.trans s', by rw [show ⇑(s.trans s') = s' ∘ s from rfl, hs, hs']; decide⟩
+  · exact ⟨4, s'.comp s, by rw [SimpleGraph.Iso.coe_comp, hs, hs']; decide⟩
   · exact ⟨3, r, by rw [hr]; decide⟩
   · exact ⟨4, s, by rw [hs]; decide⟩
 
@@ -317,6 +294,12 @@ of the short arm; ones at the ends `4` and `7` of the long arms; a single `1` at
 node `4`. -/
 def degreeTwoRepE7 : Fin 4 → Fin E7.nodes → ℕ :=
   ![Pi.single 1 1, Pi.single 4 1 + Pi.single 7 1, Pi.single 3 1, Pi.single 4 2]
+
+/-- The values of `TauCeti.AffineDynkinType.degreeTwoRepE7`, listed in order. -/
+@[simp]
+theorem degreeTwoRepE7_eq : degreeTwoRepE7 =
+    ![Pi.single 1 1, Pi.single 4 1 + Pi.single 7 1, Pi.single 3 1, Pi.single 4 2] :=
+  (rfl)
 
 /-- Each representative `TauCeti.AffineDynkinType.degreeTwoRepE7 j` has weighted degree two. -/
 theorem degreeTwoRepE7_mem_weightedDegreeVectors (j : Fin 4) :
@@ -346,7 +329,7 @@ theorem existsUnique_comp_eq_degreeTwoRepE7 {a : Fin E7.nodes → ℕ}
     ∃! j : Fin 4, ∃ σ : E7.graph ≃g E7.graph, a ∘ σ = degreeTwoRepE7 j := by
   refine existsUnique_of_exists_of_unique ?_ fun j k ⟨σ, hj⟩ ⟨τ, hk⟩ ↦
     eq_of_comp_eq_of_injective injective_localProfile_degreeTwoRepE7 hj hk
-  have hs : ⇑swapArmsE7 = ⇑swapArmsE7Perm := rfl
+  have hs : ⇑swapArmsE7 = ⇑swapArmsE7Perm := coe_isoOfPerm _ _
   rw [weightedDegreeVectors_E7_two] at ha
   simp only [mem_insert, mem_singleton] at ha
   rcases ha with rfl | rfl | rfl | rfl | rfl | rfl
