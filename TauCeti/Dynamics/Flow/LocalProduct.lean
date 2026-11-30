@@ -99,6 +99,43 @@ theorem localStrongUnstableSet_mono (h : δ ≤ ε) :
     g.localStrongUnstableSet x δ ⊆ g.localStrongUnstableSet x ε :=
   localStrongStableSet_mono h
 
+/-- Membership of a pair moved by the flow in the local strong stable set: the bound is required
+from time `s` onwards. -/
+theorem apply_mem_localStrongStableSet_iff (s : ℝ) :
+    g s y ∈ g.localStrongStableSet (g s x) δ ↔
+      (∀ t : ℝ, s ≤ t → dist (g t x) (g t y) ≤ δ) ∧
+        Tendsto (fun t : ℝ ↦ dist (g t x) (g t y)) atTop (𝓝 0) := by
+  simp only [mem_localStrongStableSet_iff, ← g.map_add]
+  refine and_congr ⟨fun h t ht ↦ ?_, fun h t ht ↦ h _ (le_add_of_nonneg_left ht)⟩ ?_
+  · simpa using h (t - s) (sub_nonneg.2 ht)
+  · have h := (tendsto_map'_iff (f := fun t : ℝ ↦ dist (g t x) (g t y))
+      (g := fun t : ℝ ↦ t + s) (x := atTop) (y := 𝓝 0)).symm
+    rwa [map_add_atTop_eq] at h
+
+/-- Membership of a pair moved backwards by the flow in the local strong unstable set: the bound
+is required from backward time `s` onwards. -/
+theorem apply_neg_mem_localStrongUnstableSet_iff (s : ℝ) :
+    g (-s) y ∈ g.localStrongUnstableSet (g (-s) x) δ ↔
+      (∀ t : ℝ, s ≤ t → dist (g (-t) x) (g (-t) y) ≤ δ) ∧
+        Tendsto (fun t : ℝ ↦ dist (g (-t) x) (g (-t) y)) atTop (𝓝 0) := by
+  simpa only [localStrongStableSet_reverse, Flow.reverse_apply] using
+    apply_mem_localStrongStableSet_iff (g := g.reverse) (x := x) (y := y) (δ := δ) s
+
+/-- The local strong stable set is carried into itself by the flow in forward time. -/
+theorem apply_mem_localStrongStableSet {s : ℝ} (hs : 0 ≤ s)
+    (hy : y ∈ g.localStrongStableSet x δ) : g s y ∈ g.localStrongStableSet (g s x) δ :=
+  (apply_mem_localStrongStableSet_iff s).2
+    ⟨fun t ht ↦ (mem_localStrongStableSet_iff.1 hy).1 t (hs.trans ht),
+      (mem_localStrongStableSet_iff.1 hy).2⟩
+
+/-- The local strong unstable set is carried into itself by the flow in backward time. -/
+theorem apply_neg_mem_localStrongUnstableSet {s : ℝ} (hs : 0 ≤ s)
+    (hy : y ∈ g.localStrongUnstableSet x δ) :
+    g (-s) y ∈ g.localStrongUnstableSet (g (-s) x) δ :=
+  (apply_neg_mem_localStrongUnstableSet_iff s).2
+    ⟨fun t ht ↦ (mem_localStrongUnstableSet_iff.1 hy).1 t (hs.trans ht),
+      (mem_localStrongUnstableSet_iff.1 hy).2⟩
+
 end Flow
 
 namespace TauCeti
@@ -139,12 +176,8 @@ private theorem eq_of_dist_le_forall_time_of_contraction {δ κ c : ℝ} (hκ : 
       |>.mul_const δ
   have hbound : ∀ᶠ t : ℝ in atTop, dist x y ≤ c * Real.exp (-(κ * t)) * δ := by
     filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-    have hy : g (-t) y ∈ g.localStrongStableSet (g (-t) x) δ := by
-      apply Flow.mem_localStrongStableSet_iff.2
-      refine ⟨fun s _ ↦ ?_, ?_⟩
-      · simpa only [g.map_add] using hclose (s + -t)
-      · simpa only [Function.comp_def, g.map_add, id_eq] using
-          hlim.comp (tendsto_atTop_add_const_right atTop (-t) tendsto_id)
+    have hy : g (-t) y ∈ g.localStrongStableSet (g (-t) x) δ :=
+      (Flow.apply_mem_localStrongStableSet_iff (-t)).2 ⟨fun s _ ↦ hclose s, hlim⟩
     have hb := hcon hy t ht
     have hfactor : 0 ≤ c * Real.exp (-(κ * t)) :=
       mul_nonneg hc (Real.exp_pos _).le
