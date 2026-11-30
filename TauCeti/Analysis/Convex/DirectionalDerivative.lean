@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Convex.Subdifferential
 
+import TauCeti.Analysis.Convex.EffectiveDomain
+
 /-!
 # One-sided directional derivatives of extended-real functions
 
@@ -30,9 +32,11 @@ is already the subgradient inequality.
 * `TauCeti.dirDeriv`: the directional derivative, the infimum of the difference quotients.
 * `TauCeti.dirDeriv_le` and `TauCeti.le_dirDeriv_iff`: it is a lower bound of every difference
   quotient, and the greatest one.
-* `TauCeti.apply_add_smul_le_of_convex_epigraph` and
-  `TauCeti.apply_add_smul_eq_bot_of_convex_epigraph`: a function with convex epigraph lies below
-  its chords along a ray, and a value `⊥` propagates towards a point where it is below a real.
+* `TauCeti.dirDeriv_zero_eq_sub`, `TauCeti.dirDeriv_smul_of_pos`,
+  `TauCeti.dirDeriv_eq_bot_of_eq_top`, `TauCeti.dirDeriv_add_const`,
+  `TauCeti.dirDeriv_const_mul_of_pos`: the zero direction, positive homogeneity in the direction,
+  the value `⊥` where `f x = ⊤`, invariance under adding a real constant, and scaling of `f` by a
+  positive real.
 * `TauCeti.monotoneOn_dirDeriv_quotient`: for a convex `f`, the difference quotient is monotone
   in `t > 0`.
 * `TauCeti.tendsto_dirDeriv`: for a convex `f`, the difference quotients tend to
@@ -56,17 +60,21 @@ open Filter Set Topology
 
 namespace TauCeti
 
-variable {E F : Type*} [AddCommGroup E] [Module ℝ E]
+variable {E F : Type*} {f : E → EReal} {x d : E}
 
+section Add
+
+variable [Add E] [SMul ℝ E]
+
+variable (f x d) in
 /-- The one-sided directional derivative `f'(x; d)` of `f : E → EReal`, the infimum over `t > 0`
 of the difference quotients `t⁻¹ * (f (x + t • d) - f x)`. For a convex `f` it is their limit as
 `t ↓ 0` (`tendsto_dirDeriv`); for other `f` it is a junk value. -/
-def dirDeriv (f : E → EReal) (x d : E) : EReal :=
+def dirDeriv : EReal :=
   ⨅ t : Ioi (0 : ℝ), (((t : ℝ)⁻¹ : ℝ) : EReal) * (f (x + (t : ℝ) • d) - f x)
 
-variable {f : E → EReal} {x d : E}
-
-theorem dirDeriv_def (f : E → EReal) (x d : E) :
+variable (f x d) in
+theorem dirDeriv_def :
     dirDeriv f x d = ⨅ t : Ioi (0 : ℝ), (((t : ℝ)⁻¹ : ℝ) : EReal) * (f (x + (t : ℝ) • d) - f x) :=
   (rfl)
 
@@ -82,37 +90,112 @@ theorem le_dirDeriv_iff {c : EReal} :
   rw [dirDeriv_def, le_iInf_iff, Subtype.forall]
   rfl
 
+/-- At a point where `f x = ⊤` every difference quotient is `⊥`, and so is the directional
+derivative. -/
+theorem dirDeriv_eq_bot_of_eq_top (hx : f x = ⊤) : dirDeriv f x d = ⊥ :=
+  le_bot_iff.1 ((dirDeriv_le one_pos).trans (by simp [hx]))
+
+@[simp]
+theorem dirDeriv_top : dirDeriv (fun _ ↦ (⊤ : EReal)) x d = ⊥ :=
+  dirDeriv_eq_bot_of_eq_top rfl
+
+@[simp]
+theorem dirDeriv_bot : dirDeriv (fun _ ↦ (⊥ : EReal)) x d = ⊥ :=
+  le_bot_iff.1 ((dirDeriv_le one_pos).trans (by simp))
+
+/-- A real constant has directional derivative `0`. -/
+@[simp]
+theorem dirDeriv_const (c : ℝ) : dirDeriv (fun _ ↦ (c : EReal)) x d = 0 := by
+  have hq (t : ℝ) : ((t⁻¹ : ℝ) : EReal) * ((c : EReal) - c) = 0 := by
+    rw [← EReal.coe_sub, sub_self, EReal.coe_zero, mul_zero]
+  exact le_antisymm ((dirDeriv_le one_pos).trans_eq (hq 1))
+    (le_dirDeriv_iff.2 fun t _ ↦ (hq t).ge)
+
+/-- Adding a real constant to `f` does not change its directional derivatives. -/
+@[simp]
+theorem dirDeriv_add_const (c : ℝ) : dirDeriv (fun y ↦ f y + c) x d = dirDeriv f x d := by
+  simp only [dirDeriv_def, EReal.add_sub_add_comm (.inr (EReal.coe_ne_top c))
+    (.inr (EReal.coe_ne_bot c)), ← EReal.coe_sub, sub_self, EReal.coe_zero, add_zero]
+
+/-- Adding a real constant to `f` does not change its directional derivatives. -/
+@[simp]
+theorem dirDeriv_const_add (c : ℝ) : dirDeriv (fun y ↦ c + f y) x d = dirDeriv f x d := by
+  simp only [add_comm (c : EReal), dirDeriv_add_const]
+
+/-- Scaling `f` by a positive real `c` scales its directional derivatives by `c`. -/
+theorem dirDeriv_const_mul_of_pos {c : ℝ} (hc : 0 < c) :
+    dirDeriv (fun y ↦ (c : EReal) * f y) x d = c * dirDeriv f x d := by
+  have hq (t : ℝ) : ((t⁻¹ : ℝ) : EReal) * ((c : EReal) * f (x + t • d) - c * f x) =
+      c * (((t⁻¹ : ℝ) : EReal) * (f (x + t • d) - f x)) := by
+    rw [← EReal.mul_sub_of_nonneg_of_ne_top (EReal.coe_nonneg.2 hc.le) (EReal.coe_ne_top c),
+      mul_left_comm]
+  refine le_antisymm ?_ (le_dirDeriv_iff.2 fun t ht ↦ (hq t).symm ▸
+    mul_le_mul_of_nonneg_left (dirDeriv_le ht) (EReal.coe_nonneg.2 hc.le))
+  rw [← EReal.coe_mul_le_coe_mul_iff (inv_pos.2 hc), ← mul_assoc, ← EReal.coe_mul,
+    inv_mul_cancel₀ hc.ne', EReal.coe_one, one_mul]
+  refine le_dirDeriv_iff.2 fun t ht ↦ (mul_le_mul_of_nonneg_left
+    (dirDeriv_le (f := fun y ↦ (c : EReal) * f y) ht)
+    (EReal.coe_nonneg.2 (inv_nonneg.2 hc.le))).trans_eq ?_
+  rw [hq, ← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hc.ne', EReal.coe_one, one_mul]
+
+end Add
+
+section Zero
+
+variable [AddZeroClass E] [SMulZeroClass ℝ E]
+
+/-- In the zero direction the directional derivative is `f x - f x`: `0` where `f x` is finite
+and `⊥` where it is infinite. -/
+theorem dirDeriv_zero_eq_sub : dirDeriv f x 0 = f x - f x := by
+  rcases eq_or_ne (f x) ⊤ with h | h
+  · rw [dirDeriv_eq_bot_of_eq_top h, h, EReal.sub_top]
+  rcases eq_or_ne (f x) ⊥ with h' | h'
+  · rw [h', EReal.bot_sub]
+    exact le_bot_iff.1 ((dirDeriv_le one_pos).trans (by simp [h']))
+  rw [EReal.sub_self h h']
+  exact le_antisymm ((dirDeriv_le one_pos).trans (by simp [EReal.sub_self h h']))
+    (le_dirDeriv_iff.2 fun t _ ↦ by simp [EReal.sub_self h h'])
+
+/-- Where `f x` is finite, the directional derivative in the zero direction is `0`. -/
+@[simp]
+theorem dirDeriv_zero (hb : f x ≠ ⊥) (ht : f x ≠ ⊤) : dirDeriv f x 0 = 0 := by
+  rw [dirDeriv_zero_eq_sub, EReal.sub_self ht hb]
+
+end Zero
+
+section MulAction
+
+variable [Add E] [MulAction ℝ E]
+
 /-- The directional derivative is at most the increment `f (x + d) - f x`. -/
 theorem dirDeriv_le_sub : dirDeriv f x d ≤ f (x + d) - f x := by
   simpa using dirDeriv_le (f := f) (x := x) (d := d) one_pos
 
-/-- Along a ray from `x`, a function with convex epigraph lies below the chord: if `f x ≤ r` and
-`f (x + t • d) ≤ c` with `0 ≤ s ≤ t`, then `f (x + s • d) ≤ (1 - s / t) * r + s / t * c`. -/
-theorem apply_add_smul_le_of_convex_epigraph (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    {r c s t : ℝ} (hr : f x ≤ r) (hc : f (x + t • d) ≤ c) (hs : 0 ≤ s) (hst : s ≤ t) :
-    f (x + s • d) ≤ (((1 - s / t) * r + s / t * c : ℝ) : EReal) := by
-  rcases (hs.trans hst).eq_or_lt with rfl | ht
-  · obtain rfl : s = 0 := le_antisymm hst hs
-    simpa using hr
-  have h := hf (x := (x, r)) (y := (x + t • d, c)) hr hc (sub_nonneg.2 ((div_le_one ht).2 hst))
-    (div_nonneg hs ht.le) (by ring)
-  have hpt : (1 - s / t) • x + (s / t) • (x + t • d) = x + s • d := by
-    rw [smul_add, smul_smul, div_mul_cancel₀ s ht.ne']
-    module
-  simpa only [mem_ofPred_eq, Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd,
-    smul_eq_mul, hpt] using h
+/-- The directional derivative is positively homogeneous in the direction. -/
+theorem dirDeriv_smul_of_pos {c : ℝ} (hc : 0 < c) :
+    dirDeriv f x (c • d) = c * dirDeriv f x d := by
+  refine le_antisymm ?_ (le_dirDeriv_iff.2 fun t ht ↦ ?_)
+  · rw [← EReal.coe_mul_le_coe_mul_iff (inv_pos.2 hc), ← mul_assoc, ← EReal.coe_mul,
+      inv_mul_cancel₀ hc.ne', EReal.coe_one, one_mul]
+    refine le_dirDeriv_iff.2 fun t ht ↦ ?_
+    have h := dirDeriv_le (f := f) (x := x) (d := c • d) (div_pos ht hc)
+    rw [smul_smul, div_mul_cancel₀ t hc.ne'] at h
+    refine (mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.2 (inv_nonneg.2 hc.le))).trans_eq ?_
+    rw [← mul_assoc, ← EReal.coe_mul]
+    congr 3
+    field_simp
+  · have h := dirDeriv_le (f := f) (x := x) (d := d) (mul_pos ht hc)
+    rw [← smul_smul] at h
+    refine (mul_le_mul_of_nonneg_left h (EReal.coe_nonneg.2 hc.le)).trans_eq ?_
+    rw [← mul_assoc, ← EReal.coe_mul]
+    congr 3
+    field_simp
 
-/-- Along a ray from a point where a function with convex epigraph is below some real number, a
-value `⊥` at `x + t • d` propagates to every `x + s • d` with `0 < s ≤ t`. -/
-theorem apply_add_smul_eq_bot_of_convex_epigraph (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    {r s t : ℝ} (hr : f x ≤ r) (hbot : f (x + t • d) = ⊥) (hs : 0 < s) (hst : s ≤ t) :
-    f (x + s • d) = ⊥ := by
-  have ht : 0 < s / t := div_pos hs (hs.trans_le hst)
-  refine (EReal.eq_bot_iff_forall_lt _).2 fun y ↦ ?_
-  refine (apply_add_smul_le_of_convex_epigraph hf hr (hbot ▸ bot_le) hs.le hst
-    (c := (y - 1 - (1 - s / t) * r) / (s / t))).trans_lt (EReal.coe_lt_coe_iff.2 ?_)
-  rw [mul_div_cancel₀ _ ht.ne']
-  linarith
+end MulAction
+
+section Module
+
+variable [AddCommMonoid E] [Module ℝ E]
 
 /-- For a convex `f`, the difference quotient `t ↦ t⁻¹ * (f (x + t • d) - f x)` is monotone on
 `t > 0`. -/
@@ -154,7 +237,9 @@ theorem tendsto_dirDeriv (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (x d :
   have h := (monotoneOn_dirDeriv_quotient hf x d).tendsto_nhdsGT (OrderBot.bddBelow _)
   rwa [sInf_image', ← dirDeriv_def] at h
 
-variable [AddCommMonoid F] [Module ℝ F]
+end Module
+
+variable [AddCommGroup E] [Module ℝ E] [AddCommMonoid F] [Module ℝ F]
 
 /-- **Subgradients and directional derivatives**: for any pairing `B` and any `f`, `y` is a
 subgradient of `f` at `x` exactly when `B d y ≤ dirDeriv f x d` for every direction `d`. No
