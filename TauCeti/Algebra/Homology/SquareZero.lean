@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.Finsupp.SumProd
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Module.Equiv.Basic
+public import TauCeti.LinearAlgebra.LinearMap.Comp
 public import TauCeti.LinearAlgebra.LinearMap.Ker
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Prod
@@ -138,6 +139,17 @@ theorem homologyπ_eq_zero_iff (hd : d ∘ₗ d = 0) (z : ker d) :
     d.homologyπ hd z = 0 ↔ (z : M) ∈ range d :=
   Submodule.Quotient.mk_eq_zero _
 
+/-- Two cycles have the same class exactly when they differ by a value of `d`. -/
+theorem homologyπ_eq_homologyπ_iff (hd : d ∘ₗ d = 0) {z z' : M} (hz : z ∈ ker d)
+    (hz' : z' ∈ ker d) :
+    d.homologyπ hd ⟨z, hz⟩ = d.homologyπ hd ⟨z', hz'⟩ ↔ z - z' ∈ range d := by
+  rw [← sub_eq_zero, ← map_sub, homologyπ_eq_zero_iff, Submodule.coe_sub]
+
+/-- A scalar multiple of the class of a cycle is the class of the scalar multiple of the cycle. -/
+theorem smul_homologyπ (hd : d ∘ₗ d = 0) (s : S) {z : M} (hz : z ∈ ker d) :
+    s • d.homologyπ hd ⟨z, hz⟩ = d.homologyπ hd ⟨s • z, Submodule.smul_mem _ s hz⟩ := by
+  rw [← map_smul, SetLike.mk_smul_mk]
+
 /-- The homology of a zero endomorphism is the whole module: every element is a cycle and only
 `0` is a boundary. -/
 noncomputable def homologyEquivOfEqZero (hd : d ∘ₗ d = 0) (h : d = 0) : d.homology hd ≃ₗ[S] M :=
@@ -211,6 +223,14 @@ theorem homologyMap_mk (f : M →ₛₗ[σ] N) (hd : d ∘ₗ d = 0) (he : e ∘
     (hf : f ∘ₛₗ d = e ∘ₛₗ f) (z : ker d) :
     homologyMap f hd he hf (Submodule.Quotient.mk z) =
       Submodule.Quotient.mk ⟨f z, map_mem_ker_of_comp_eq (d := d) (e := e) f hf z.property⟩ :=
+  (rfl)
+
+/-- The induced map on homology sends the class of a cycle `z` to the class of `f z`, stated on
+`LinearMap.homologyπ`. -/
+theorem homologyMap_homologyπ (f : M →ₛₗ[σ] N) (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
+    (hf : f ∘ₛₗ d = e ∘ₛₗ f) {z : M} (hz : z ∈ ker d) :
+    homologyMap f hd he hf (d.homologyπ hd ⟨z, hz⟩) =
+      e.homologyπ he ⟨f z, map_mem_ker_of_comp_eq (d := d) (e := e) f hf hz⟩ :=
   (rfl)
 
 /-- **Homotopic chain maps induce the same map on homology.** If `f - g = e ∘ h + h ∘ d` for some
@@ -716,6 +736,21 @@ theorem homologyRestrictScalarsEquiv_symm_mk (hd : d ∘ₗ d = 0) (z : ker d) :
   rw [LinearEquiv.symm_apply_eq, homologyRestrictScalarsEquiv_mk]
 
 end RestrictScalars
+
+section Lsmul
+
+variable {S M : Type*} [CommRing S] [AddCommGroup M] [Module S M] (d : M →ₗ[S] M)
+
+/-- Multiplication by a scalar, a chain map since it commutes with `d`, induces multiplication by
+that scalar on homology. -/
+@[simp]
+theorem homologyMap_lsmul (hd : d ∘ₗ d = 0) (r : S) :
+    homologyMap (lsmul S M r) hd hd (lsmul_comp_comm d r) = lsmul S (d.homology hd) r := by
+  refine LinearMap.ext fun x ↦ ?_
+  obtain ⟨⟨z, hz⟩, rfl⟩ := d.homologyπ_surjective hd x
+  simp only [homologyMap_homologyπ, lsmul_apply, smul_homologyπ]
+
+end Lsmul
 
 section Tensor
 
