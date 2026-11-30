@@ -31,6 +31,10 @@ import Mathlib.FieldTheory.Finite.Trace
 -- Non-public: lifting an invertible scalar matrix to a unit of `F` is used only inside the
 -- surjectivity half of the classification.
 import TauCeti.Algebra.Group.Units.Basic
+-- Non-public: `Matrix.GeneralLinearGroup.scalar_neg` and `Units.ne_neg_self_of_two_ne_zero` are
+-- used only to separate the scalars `1` and `-1`.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.Algebra.Ring.Units
 
 /-!
 # The conjugacy classes of `GL₂` over a field
@@ -71,7 +75,8 @@ describing the centralizer of a non-scalar matrix rather than its conjugacy clas
   is conjugate to the companion element of its characteristic polynomial.
 * `TauCeti.eq_of_mem_range_scalar_of_isConj`: a scalar element of `GL n R` is alone in its class,
   `TauCeti.not_isConj_of_mem_range_scalar`: it is therefore not conjugate to a non-scalar one, and
-  `TauCeti.isConj_scalar_iff`: two scalar elements are conjugate only when they are equal.
+  `TauCeti.isConj_scalar_iff`: two scalar elements are conjugate only when they are equal, so
+  `TauCeti.not_isConj_one_neg_one_GL`: `1` and `-1` are not conjugate when `2 ≠ 0`.
 * `TauCeti.isConj_iff_of_notMem_range_scalar`: **the classification**, two non-scalar elements of
   `GL₂(F)` are conjugate exactly when they have the same trace and the same determinant.
 * `TauCeti.GL2NonSplitTorus.isConj_gl2NonSplitTorusHom_iff`: the elements of the non-split torus
@@ -134,6 +139,19 @@ theorem isConj_scalar_iff [Nonempty n] (a b : Rˣ) :
     fun h => h ▸ IsConj.refl _⟩
 
 end Invariants
+
+section Neg
+
+variable {n : Type*} [DecidableEq n] [Fintype n] [Nonempty n] {R : Type*} [CommRing R]
+
+/-- **`1` and `-1` are not conjugate in `GL n R`** when `n` is nonempty and `2 ≠ 0` in `R`: both
+are scalar, and the units `1` and `-1` of `R` are distinct. -/
+theorem not_isConj_one_neg_one_GL (hR : (2 : R) ≠ 0) : ¬ IsConj (1 : GL n R) (-1) := by
+  rw [← map_one (Matrix.GeneralLinearGroup.scalar n), ← Matrix.GeneralLinearGroup.scalar_neg,
+    isConj_scalar_iff]
+  exact Units.ne_neg_self_of_two_ne_zero hR 1
+
+end Neg
 
 /-! ### The classification in `GL₂` -/
 

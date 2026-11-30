@@ -43,7 +43,7 @@ determined by its value at the generator, so its class is the conjugacy class of
 ## Main statements
 
 * `MonoidHom.ConjugacyClass`: monoid homomorphisms modulo simultaneous conjugation.
-* `MonoidHom.conjugacyClass_eq_iff_isConj_zmod`: two homomorphisms from `ℤ/Nℤ` are conjugate
+* `MonoidHom.conjugacyClass_eq_iff_isConj_mzmod`: two homomorphisms from `ℤ/Nℤ` are conjugate
   exactly when their values at the generator are.
 * `MonoidHom.ConjugacyClass.pullback_id` and `MonoidHom.ConjugacyClass.pullback_comp`:
   identity and composition of pullbacks.
@@ -147,7 +147,7 @@ theorem conjugacyClass_eq_iff {ρ σ : G →* K} :
     exact ⟨ConjAct.toConjAct k, by rw [conjAct_smul_def, ConjAct.ofConjAct_toConjAct, ← hk]⟩
 
 /-- Two homomorphisms from `ℤ/Nℤ` are conjugate exactly when their values at the generator are. -/
-theorem conjugacyClass_eq_iff_isConj_zmod {N : ℕ} {ρ σ : Multiplicative (ZMod N) →* K} :
+theorem conjugacyClass_eq_iff_isConj_mzmod {N : ℕ} {ρ σ : Multiplicative (ZMod N) →* K} :
     ρ.conjugacyClass = σ.conjugacyClass ↔ IsConj (ρ (.ofAdd 1)) (σ (.ofAdd 1)) := by
   rw [conjugacyClass_eq_iff, isConj_comm, isConj_iff]
   refine ⟨fun ⟨k, hk⟩ ↦ ⟨k, by rw [hk]; simp⟩, fun ⟨k, hk⟩ ↦ ⟨k, ext_mzmod ?_⟩⟩

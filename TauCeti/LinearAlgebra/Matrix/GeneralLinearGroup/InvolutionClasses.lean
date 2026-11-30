@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.Algebra.Ring.Units
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
@@ -18,22 +19,25 @@ import Mathlib.Data.Fin.VecNotation
 
 A homomorphism from `ℤ/2` to a group `H` is the same as an element `h` with `h² = 1`
 (`TauCeti.zmodMonoidHomEquiv`), and two homomorphisms from `ℤ/Nℤ` are conjugate exactly when their
-values at the generator are conjugate (`MonoidHom.conjugacyClass_eq_iff_isConj_zmod`).
+values at the generator are conjugate (`MonoidHom.conjugacyClass_eq_iff_isConj_mzmod`).
 
 Over a field `F` in which `2 ≠ 0`, an involution of `GL₂(F)` of determinant `1` is `1` or `-1`
 (`Matrix.det_eq_one_iff_of_mul_self_eq_one_fin_two`). One of determinant `-1` has trace `0`
 (`Matrix.trace_eq_zero_of_mul_self_eq_one_of_det_eq_neg_one_fin_two`), so it has the distinct
 eigenvalues `1` and `-1` and is conjugate to `diag(1, -1)`
 (`TauCeti.isConj_diagGL_of_trace_of_det`).
-The scalars `1` and `-1` and the non-scalar `diag(1, -1)` are pairwise non-conjugate, so the classes
-of homomorphisms `ℤ/2 → GL₂(F)` are the three classes of `1`, `-1` and `diag(1, -1)`
-(`TauCeti.natCard_conjugacyClass_zmodTwo_GL_fin_two`).
+The scalars `1` and `-1` and the non-scalar `diag(1, -1)` are pairwise non-conjugate
+(`TauCeti.not_isConj_one_neg_one_GL`, `TauCeti.not_isConj_one_diagGL` and
+`TauCeti.not_isConj_neg_one_diagGL`), so the classes of homomorphisms `ℤ/2 → GL₂(F)` are the three
+classes of `1`, `-1` and `diag(1, -1)`
+(`TauCeti.natCard_conjugacyClass_mzmod_two_GL_fin_two`).
 
 ## Main results
 
+* `TauCeti.diagGL_one_neg_one_sq`: `diag(1, -1)` is an involution.
 * `TauCeti.eq_one_or_eq_neg_one_or_isConj_diagGL_of_sq_eq_one`: when `2 ≠ 0`, an involution of
   `GL₂(F)` is `1`, `-1` or conjugate to `diag(1, -1)`.
-* `TauCeti.natCard_conjugacyClass_zmodTwo_GL_fin_two`: there are three classes of homomorphisms
+* `TauCeti.natCard_conjugacyClass_mzmod_two_GL_fin_two`: there are three classes of homomorphisms
   from `ℤ/2` to `GL₂(F)` when `2 ≠ 0` in `F`.
 -/
 
@@ -43,14 +47,15 @@ open Matrix
 
 namespace TauCeti
 
+/-- `diag(1, -1)` is an involution of `GL₂(R)`. -/
+theorem diagGL_one_neg_one_sq {R : Type*} [Ring R] : diagGL ![(1 : Rˣ), -1] ^ 2 = 1 := by
+  rw [← map_pow, ← map_one diagGL]
+  congr 1
+  ext i
+  fin_cases i <;> simp
+
 variable {F : Type*} [Field F] (hF : (2 : F) ≠ 0)
 include hF
-
-/-- When `2 ≠ 0`, the units `1` and `-1` are distinct. -/
-private theorem one_ne_neg_one_units : (1 : Fˣ) ≠ -1 := fun h ↦ hF <| by
-  have h' := congrArg Units.val h
-  rw [Units.val_one, Units.val_neg, Units.val_one] at h'
-  linear_combination h'
 
 /-- When `2 ≠ 0`, every involution of `GL₂(F)` is `1`, `-1` or conjugate to `diag(1, -1)`. -/
 theorem eq_one_or_eq_neg_one_or_isConj_diagGL_of_sq_eq_one {g : GL (Fin 2) F} (hg : g ^ 2 = 1) :
@@ -62,7 +67,8 @@ theorem eq_one_or_eq_neg_one_or_isConj_diagGL_of_sq_eq_one {g : GL (Fin 2) F} (h
       (fun h ↦ Units.ext ?_) (fun h ↦ .inl (Units.ext ?_))
     · rw [h, Units.val_one]
     · rw [h, Units.val_neg, Units.val_one]
-  · refine .inr (.inr (isConj_diagGL_of_trace_of_det (one_ne_neg_one_units hF) ?_ ?_))
+  · refine .inr (.inr (isConj_diagGL_of_trace_of_det (Units.ne_neg_self_of_two_ne_zero hF 1)
+      ?_ ?_))
     · rw [trace_eq_zero_of_mul_self_eq_one_of_det_eq_neg_one_fin_two hM hdet]
       simp
     · rw [hdet]
@@ -70,33 +76,19 @@ theorem eq_one_or_eq_neg_one_or_isConj_diagGL_of_sq_eq_one {g : GL (Fin 2) F} (h
 
 /-- **Three classes of homomorphisms `ℤ/2 → GL₂(F)`** when `2 ≠ 0` in `F`: those of the
 homomorphisms sending the generator to `1`, to `-1` and to `diag(1, -1)`. -/
-theorem natCard_conjugacyClass_zmodTwo_GL_fin_two :
+theorem natCard_conjugacyClass_mzmod_two_GL_fin_two :
     Nat.card (MonoidHom.ConjugacyClass (Multiplicative (ZMod 2)) (GL (Fin 2) F)) = 3 := by
-  have h1 := one_ne_neg_one_units hF
-  have hs1 : (1 : GL (Fin 2) F) = GeneralLinearGroup.scalar (Fin 2) 1 := (map_one _).symm
-  have hsm1 : (-1 : GL (Fin 2) F) = GeneralLinearGroup.scalar (Fin 2) (-1) :=
-    Units.ext (by simp [← diagonal_one, diagonal_neg])
-  have hd : diagGL ![(1 : Fˣ), -1] ^ 2 = 1 := by
-    rw [← map_pow, ← map_one diagGL]
-    congr 1
-    ext i
-    fin_cases i <;> simp
+  have h1 := Units.ne_neg_self_of_two_ne_zero hF 1
   let v : Fin 3 → GL (Fin 2) F := ![1, -1, diagGL ![1, -1]]
   have hv : ∀ i, v i ^ 2 = 1 := fun i ↦ match i with
     | 0 => one_pow 2
     | 1 => neg_one_sq
-    | 2 => hd
+    | 2 => diagGL_one_neg_one_sq
   let f : Fin 3 → MonoidHom.ConjugacyClass (Multiplicative (ZMod 2)) (GL (Fin 2) F) :=
     fun i ↦ ((zmodMonoidHomEquiv 2 _).symm ⟨v i, hv i⟩).conjugacyClass
   have hf (i : Fin 3) (ρ : Multiplicative (ZMod 2) →* GL (Fin 2) F) :
       f i = ρ.conjugacyClass ↔ IsConj (v i) (ρ (.ofAdd 1)) := by
-    rw [MonoidHom.conjugacyClass_eq_iff_isConj_zmod, zmodMonoidHomEquiv_symm_apply_ofAdd_one]
-  have h1m1 : ¬IsConj (1 : GL (Fin 2) F) (-1) := by
-    rwa [hsm1, hs1, isConj_scalar_iff]
-  have h1d : ¬IsConj (1 : GL (Fin 2) F) (diagGL ![1, -1]) :=
-    hs1 ▸ not_isConj_scalar_diagGL 1 h1
-  have hm1d : ¬IsConj (-1 : GL (Fin 2) F) (diagGL ![1, -1]) :=
-    hsm1 ▸ not_isConj_scalar_diagGL (-1) h1
+    rw [MonoidHom.conjugacyClass_eq_iff_isConj_mzmod, zmodMonoidHomEquiv_symm_apply_ofAdd_one]
   have hinj : Function.Injective f := by
     intro i j hij
     have key : IsConj (v i) (v j) := by
@@ -105,12 +97,12 @@ theorem natCard_conjugacyClass_zmodTwo_GL_fin_two :
     | 0, 0, _ => rfl
     | 1, 1, _ => rfl
     | 2, 2, _ => rfl
-    | 0, 1, h => exact absurd h h1m1
-    | 1, 0, h => exact absurd h.symm h1m1
-    | 0, 2, h => exact absurd h h1d
-    | 2, 0, h => exact absurd h.symm h1d
-    | 1, 2, h => exact absurd h hm1d
-    | 2, 1, h => exact absurd h.symm hm1d
+    | 0, 1, h => exact absurd h (not_isConj_one_neg_one_GL hF)
+    | 1, 0, h => exact absurd h.symm (not_isConj_one_neg_one_GL hF)
+    | 0, 2, h => exact absurd h (not_isConj_one_diagGL h1)
+    | 2, 0, h => exact absurd h.symm (not_isConj_one_diagGL h1)
+    | 1, 2, h => exact absurd h (not_isConj_neg_one_diagGL h1)
+    | 2, 1, h => exact absurd h.symm (not_isConj_neg_one_diagGL h1)
   have hsurj : Function.Surjective f := by
     intro c
     refine c.induction_on fun ρ ↦ ?_

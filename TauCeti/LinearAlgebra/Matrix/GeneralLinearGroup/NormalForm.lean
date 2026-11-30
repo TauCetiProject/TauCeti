@@ -20,6 +20,8 @@ import TauCeti.RingTheory.Norm.Quadratic
 -- Non-public: `Matrix.GeneralLinearGroup.center_eq_range_scalar` turns a scalar element of `GL₂`
 -- into the scalar matrix of a unit, in a proof only.
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+-- Non-public: `Matrix.GeneralLinearGroup.scalar_neg` writes `-1` as a scalar, in a proof only.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # The four conjugacy normal forms of `GL₂` over a finite field
@@ -89,7 +91,8 @@ that `TauCeti.conjClassesGLFinTwoEquiv` supplies anonymously.
   determinant.
 * `TauCeti.exists_isConj_normalForm`: **every element of `GL₂(F)`, for `F` finite with a degree-`2`
   extension `E`, is conjugate to one of the four normal forms.**
-* `TauCeti.not_isConj_scalar_diagGL`, `TauCeti.not_isConj_scalar_jordanGL_one`,
+* `TauCeti.not_isConj_scalar_diagGL` (with its cases `TauCeti.not_isConj_one_diagGL` and
+  `TauCeti.not_isConj_neg_one_diagGL`), `TauCeti.not_isConj_scalar_jordanGL_one`,
   `TauCeti.not_isConj_scalar_gl2NonSplitTorusHom`, `TauCeti.not_isConj_diagGL_jordanGL_one`,
   `TauCeti.not_isConj_diagGL_gl2NonSplitTorusHom` and
   `TauCeti.not_isConj_jordanGL_one_gl2NonSplitTorusHom`: **the four families are pairwise
@@ -314,6 +317,20 @@ needed: `diagGL ![b, b]` is the scalar `b`. -/
 theorem not_isConj_scalar_diagGL (a : Fˣ) {b c : Fˣ} (hbc : b ≠ c) :
     ¬ IsConj (Matrix.GeneralLinearGroup.scalar (Fin 2) a) (diagGL ![b, c]) :=
   not_isConj_of_mem_range_scalar ⟨(a : F), rfl⟩ (notMem_range_scalar_diagGL_pair hbc)
+
+/-- **`1` is not conjugate to a split semisimple normal form**, the scalar `a = 1` case of
+`TauCeti.not_isConj_scalar_diagGL`. -/
+theorem not_isConj_one_diagGL {b c : Fˣ} (hbc : b ≠ c) :
+    ¬ IsConj (1 : GL (Fin 2) F) (diagGL ![b, c]) := by
+  rw [← map_one (Matrix.GeneralLinearGroup.scalar (Fin 2))]
+  exact not_isConj_scalar_diagGL 1 hbc
+
+/-- **`-1` is not conjugate to a split semisimple normal form**, the scalar `a = -1` case of
+`TauCeti.not_isConj_scalar_diagGL`. -/
+theorem not_isConj_neg_one_diagGL {b c : Fˣ} (hbc : b ≠ c) :
+    ¬ IsConj (-1 : GL (Fin 2) F) (diagGL ![b, c]) := by
+  rw [← map_one (Matrix.GeneralLinearGroup.scalar (Fin 2)), ← Matrix.GeneralLinearGroup.scalar_neg]
+  exact not_isConj_scalar_diagGL (-1) hbc
 
 /-- **A scalar is not conjugate to a Jordan block.** The two have the same characteristic
 polynomial `(X - a)²` when their eigenvalues agree, so this is exactly where trace and determinant
