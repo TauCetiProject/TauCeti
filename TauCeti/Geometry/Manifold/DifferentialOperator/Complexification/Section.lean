@@ -49,12 +49,14 @@ namespace ContMDiffSection
 
 variable {r' : ℕ∞ω}
 
-/-- Complexify an operator on sections by base change, using the canonical equivalences with
-sections of the complexified bundles. -/
-def complexifyLinearMap (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯) :
-    Γℂ⟮F, V; r⟯ →ₗ[ℂ] Γℂ⟮G, W; r'⟯ :=
-  (complexificationEquiv I G r' W).toLinearMap ∘ₗ D.baseChange ℂ ∘ₗ
-    (complexificationEquiv I F r V).symm.toLinearMap
+/-- Real-linear complexification of section operators by base change and the canonical
+equivalences with sections of the complexified bundles. -/
+def complexifyLinearMap :
+    (Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯) →ₗ[ℝ]
+      (Γℂ⟮F, V; r⟯ →ₗ[ℂ] Γℂ⟮G, W; r'⟯) :=
+  ((complexificationEquiv I F r V).arrowCongr
+    (complexificationEquiv I G r' W)).toLinearMap.restrictScalars ℝ ∘ₗ
+      LinearMap.baseChangeHom ℝ ℂ _ _
 
 /-- The complexified operator applies the original operator separately to the real and imaginary
 parts of a section. -/
@@ -73,12 +75,6 @@ theorem complexifyLinearMap_oneTmulLinearMap (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ
     complexifyLinearMap D (oneTmulLinearMap I F r V s) = oneTmulLinearMap I G r' W (D s) := by
   simp [complexifyLinearMap_apply]
 
-/-- Complexification sends the zero operator to the zero operator. -/
-@[simp]
-theorem complexifyLinearMap_zero :
-    complexifyLinearMap (0 : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯) = 0 := by
-  simp [complexifyLinearMap]
-
 /-- The real part after the complexified operator is the original operator on the real part. -/
 @[simp]
 theorem realPartLinearMap_complexifyLinearMap (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯)
@@ -95,16 +91,10 @@ theorem imaginaryPartLinearMap_complexifyLinearMap (D : Cₛ^r⟮I; F, V⟯ →�
       D (imaginaryPartLinearMap I F r V s) := by
   simp [complexifyLinearMap_apply]
 
-end ContMDiffSection
-
-namespace TauCeti
-
-open ContMDiffSection
-
 /-- The commutator with multiplication by a real function commutes with complexification of a
 section operator. -/
 @[simp]
-theorem smulCommutator_ofReal_complexifySectionLinearMap (f : C^r⟮I, M; ℝ⟯)
+theorem smulCommutator_ofReal_complexifyLinearMap (f : C^r⟮I, M; ℝ⟯)
     (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r⟮I; G, W⟯) :
     smulCommutator ℂ (ContMDiffMap.ofReal f) (complexifyLinearMap D) =
       complexifyLinearMap (smulCommutator ℝ f D) := by
@@ -113,7 +103,7 @@ theorem smulCommutator_ofReal_complexifySectionLinearMap (f : C^r⟮I, M; ℝ⟯
 
 /-- For a complex multiplier the commutator splits into the complexifications of the
 commutators of the original section operator with the real and imaginary parts. -/
-theorem smulCommutator_complexifySectionLinearMap (f : C^r⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯)
+theorem smulCommutator_complexifyLinearMap (f : C^r⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯)
     (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r⟮I; G, W⟯) :
     smulCommutator ℂ f (complexifyLinearMap D) =
       complexifyLinearMap (smulCommutator ℝ f.re D) +
@@ -123,10 +113,10 @@ theorem smulCommutator_complexifySectionLinearMap (f : C^r⟮I, M; 𝓘(ℝ, ℂ
         (complexifyLinearMap D) := by rw [ContMDiffMap.ofReal_re_add_I_smul_im]
     _ = _ := by
       simp only [smulCommutator_add, smulCommutator_smul, LinearMap.add_apply, LinearMap.smul_apply,
-        smulCommutator_ofReal_complexifySectionLinearMap]
+        smulCommutator_ofReal_complexifyLinearMap]
 
 /-- Complexification preserves differential-operator order for section operators. -/
-theorem complexifySectionLinearMap_mem_differentialOperators {m : ℕ}
+theorem complexifyLinearMap_mem_differentialOperators {m : ℕ}
     {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r⟮I; G, W⟯}
     (hD : D ∈ differentialOperators ℝ C^r⟮I, M; ℝ⟯ Cₛ^r⟮I; F, V⟯ Cₛ^r⟮I; G, W⟯ m) :
     complexifyLinearMap D ∈
@@ -134,16 +124,16 @@ theorem complexifySectionLinearMap_mem_differentialOperators {m : ℕ}
   induction m generalizing D with
   | zero =>
     refine mem_differentialOperators_zero_iff_smulCommutator.2 fun f ↦ ?_
-    rw [smulCommutator_complexifySectionLinearMap,
+    rw [smulCommutator_complexifyLinearMap,
       smulCommutator_eq_zero_of_mem_differentialOperators_zero hD f.re,
       smulCommutator_eq_zero_of_mem_differentialOperators_zero hD f.im]
-    simp only [complexifyLinearMap_zero, smul_zero, add_zero]
+    simp only [map_zero, smul_zero, add_zero]
   | succ m ih =>
     refine mem_differentialOperators_succ_iff.2 fun f ↦ ?_
-    rw [smulCommutator_complexifySectionLinearMap]
+    rw [smulCommutator_complexifyLinearMap]
     exact add_mem (ih (smulCommutator_mem_differentialOperators hD f.re))
       (Submodule.smul_mem _ _ (ih (smulCommutator_mem_differentialOperators hD f.im)))
 
-end TauCeti
+end ContMDiffSection
 
 end Complexification
