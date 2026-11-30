@@ -94,9 +94,9 @@ example : invariantIrreducibleCharacters ℂ squareGroup (Multiplicative (ZMod 7
   have hcard : Nat.card (invariantIrreducibleCharacters ℂ squareGroup
       (Multiplicative (ZMod 7))) = 1 := by
     rw [natCard_invariantIrreducibleCharacters_zpowers, natCard_fixedBy_conjClasses_squareAut]
-  obtain ⟨χ, hχ⟩ := Nat.card_eq_one_iff_exists.1 hcard
+  have := (Nat.card_eq_one_iff_unique.1 hcard).1
   refine Set.eq_singleton_iff_unique_mem.2 ⟨h1, fun ψ hψ => ?_⟩
-  exact (congrArg Subtype.val (hχ ⟨ψ, hψ⟩)).trans (congrArg Subtype.val (hχ ⟨_, h1⟩)).symm
+  exact congrArg Subtype.val (Subsingleton.elim ⟨ψ, hψ⟩ ⟨_, h1⟩)
 
 /-- **The fixed-point subgroup `C_{C₇}(C₃)` is trivial**: only `1` satisfies `r² = r`. -/
 example : FixedPoints.subgroup squareGroup (Multiplicative (ZMod 7)) = ⊥ := by

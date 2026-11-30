@@ -390,6 +390,12 @@ theorem numClasses_eq_card_conjClasses : d.numClasses = Nat.card (ConjClasses G)
   classical
   simpa only [Nat.card_fin] using Nat.card_congr d.equivConjClasses
 
+/-- **An automorphism moves the `i`-th class to the class numbered by the image of its
+representative.** -/
+theorem smul_classOf (σ : MulAut G) (i : Fin d.numClasses) :
+    σ • d.classOf i = d.classOf (d.index (σ (d.rep i))) := by
+  rw [classOf_index, classOf_eq_mk, MulAut.smul_conjClasses_mk]
+
 /-- **Fixed conjugacy classes of an automorphism, counted on the numbering**: `σ` fixes as many
 conjugacy classes as there are indices `i` with `σ (d.rep i)` again in the `i`-th class. For
 concrete class data the right-hand side is decidable, so the kernel can count the fixed classes. -/
@@ -398,8 +404,7 @@ theorem natCard_fixedBy_conjClasses_eq_card (σ : MulAut G) :
       Fintype.card {i : Fin d.numClasses // d.index (σ (d.rep i)) = i} := by
   rw [← Nat.card_eq_fintype_card]
   refine Nat.card_congr (d.equivConjClasses.subtypeEquiv fun i => ?_).symm
-  rw [MulAction.mem_fixedBy, equivConjClasses_apply, classOf_eq_mk, MulAut.smul_conjClasses_mk,
-    ← classOf_index, ← classOf_eq_mk, classOf_inj]
+  rw [MulAction.mem_fixedBy, equivConjClasses_apply, smul_classOf, classOf_inj]
 
 /-! ### Reindexing numbered tables -/
 
