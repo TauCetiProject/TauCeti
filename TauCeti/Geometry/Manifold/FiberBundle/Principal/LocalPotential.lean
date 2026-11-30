@@ -99,6 +99,44 @@ def preferredSection (x y : B) : ManifoldTotalSpace G P :=
   letI := fun b ↦ nonempty_fiber_of_nonempty G P b
   ManifoldTotalSpace.homeomorph G P ⟨y, (trivializationAt G P x).symm y 1⟩
 
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
+  [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- Over the base set of the preferred trivialization at `x`, the preferred section at `x` is the
+inverse of that trivialization at `(y, 1)`. -/
+theorem homeomorph_symm_preferredSection {x y : B} (hy : y ∈ (trivializationAt G P x).baseSet) :
+    (ManifoldTotalSpace.homeomorph G P).symm (preferredSection G P x y) =
+      (trivializationAt G P x).toOpenPartialHomeomorph.symm (y, 1) := by
+  have := fun b ↦ nonempty_fiber_of_nonempty G P b
+  rw [preferredSection, Homeomorph.symm_apply_apply]
+  exact (trivializationAt G P x).mk_symm hy 1
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
+  [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- Over the base set of the preferred trivialization at `x`, the preferred section at `x` has
+coordinates `(y, 1)` in that trivialization. -/
+@[simp]
+theorem trivializationAt_homeomorph_symm_preferredSection {x y : B}
+    (hy : y ∈ (trivializationAt G P x).baseSet) :
+    trivializationAt G P x ((ManifoldTotalSpace.homeomorph G P).symm (preferredSection G P x y)) =
+      (y, 1) := by
+  rw [homeomorph_symm_preferredSection hy]
+  exact (trivializationAt G P x).apply_symm_apply' hy
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
+  [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- The preferred section at `x` is `C^n` at `x`, for every `n`. -/
+theorem contMDiffAt_preferredSection {n : ℕ∞ω} (x : B) :
+    ContMDiffAt IB (IB.prod IG) n (preferredSection G P x) x :=
+  letI := fun b ↦ nonempty_fiber_of_nonempty G P b
+  ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm x (1 : G)
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G]
+  [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- The preferred section at `x` is differentiable at `x`. -/
+theorem mdifferentiableAt_preferredSection (x : B) :
+    MDifferentiableAt IB (IB.prod IG) (preferredSection G P x) x :=
+  (contMDiffAt_preferredSection (n := 1) x).mdifferentiableAt one_ne_zero
+
 omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- Near `x`, a local section `s` of `P` is the preferred section at `x` acted on by the coordinate
 of `s` in the preferred trivialization at `x`. -/
@@ -179,11 +217,8 @@ theorem mpullback_apply_sub_mpullback_apply (hA : IsConnectionForm A) {s : ∀ y
         (leftMaurerCartanForm IG G).val x ![v] =
       Lie.adjointContinuousLinearMap (I := IG) (trivializationAt G P x ⟨x, s x⟩).2⁻¹
         (mpullback (F := EG) IB (IB.prod IG) (preferredSection G P x) A.val x ![v]) := by
-  have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  have hs₀ : MDifferentiableAt IB (IB.prod IG) (preferredSection G P x) x :=
-    (ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm (n := 1) (IB := IB)
-      (IF := IG) x (1 : G)).mdifferentiableAt one_ne_zero
-  have h := hA.mpullback_op_smul_apply_sub_mpullback_apply hs₀
+  have h := hA.mpullback_op_smul_apply_sub_mpullback_apply
+    (mdifferentiableAt_preferredSection (IB := IB) (IG := IG) x)
     (ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd (IF := IG) hs) v
   rwa [← (eventuallyEq_op_smul_preferredSection s x).mpullback_eq] at h
 
