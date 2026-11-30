@@ -34,6 +34,11 @@ integers of the pulled-back valuation `v.comap σ`. A bound `v (f y) ≤ γ` on 
 `σ`-semilinear map `f` on a set persists on the span of that set over this ring, by the ultrametric
 inequality.
 
+## Main definitions
+
+* `Valuation.integerMap`: the ring homomorphism `v.integer →+* v'.integer` induced by a ring map
+  `g : R →+* R'` along which `v'.comap g` is equivalent to `v`.
+
 ## Main results
 
 * `Valuation.Integers.isDomain`: the ring of integers of a domain is a domain.
@@ -46,6 +51,8 @@ inequality.
 * `Valuation.units_smul_integer`: a unit of valuation one maps the ring of integers onto itself.
 * `Valuation.map_apply_le_of_mem_span_comap_integer`: a valuation bound on the values of a
   semilinear map on a set holds on its span over the pulled-back ring of integers.
+* `Valuation.map_mem_integer`, `Valuation.coe_integerMap_apply`, `Valuation.integerMap_id`,
+  `Valuation.integerMap_comp`: mapping and functoriality for `Valuation.integerMap`.
 -/
 
 public section
@@ -148,5 +155,43 @@ theorem map_apply_le_of_mem_span_comap_integer {S M : Type*} [Ring S] [AddCommMo
       simpa [Valuation.comap_apply] using (Valuation.mem_integer_iff _ _).mp e.property
     rw [Subring.smul_def, map_smulₛₗ, smul_eq_mul, map_mul]
     exact mul_le_of_le_one_of_le he hy
+
+section IntegerMap
+
+variable {R R' Γ₀ Γ₀' : Type*} [Ring R] [Ring R']
+  [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₀']
+  {v : Valuation R Γ₀} {v' : Valuation R' Γ₀'}
+
+/-- A ring homomorphism `g : R →+* R'` along which `v'.comap g` is equivalent to `v` maps
+`v.integer` into `v'.integer`. -/
+theorem map_mem_integer {g : R →+* R'} (hg : (v'.comap g).IsEquiv v) {x : R}
+    (hx : x ∈ v.integer) : g x ∈ v'.integer :=
+  hg.le_one_iff_le_one.2 hx
+
+/-- The ring homomorphism `v.integer →+* v'.integer` induced by a ring map `g : R →+* R'`
+along which the two valuations are equivalent. -/
+def integerMap (g : R →+* R') (hg : (v'.comap g).IsEquiv v) : v.integer →+* v'.integer :=
+  g.restrict v.integer v'.integer fun _ => map_mem_integer hg
+
+/-- Coercion of `Valuation.integerMap g hg x` to `R'` agrees with `g x`. -/
+@[simp]
+theorem coe_integerMap_apply (g : R →+* R') (hg : (v'.comap g).IsEquiv v) (x : v.integer) :
+    (integerMap g hg x : R') = g x :=
+  (rfl)
+
+/-- The identity ring homomorphism induces the identity on `v.integer`. -/
+@[simp]
+theorem integerMap_id (hg : (v.comap (RingHom.id R)).IsEquiv v) :
+    integerMap (RingHom.id R) hg = RingHom.id _ :=
+  RingHom.ext fun _ => Subtype.ext rfl
+
+/-- Composition of ring maps induces the composite homomorphism on integer rings. -/
+theorem integerMap_comp {R'' Γ₀'' : Type*} [Ring R''] [LinearOrderedCommGroupWithZero Γ₀'']
+    {v'' : Valuation R'' Γ₀''} {g : R →+* R'} {g' : R' →+* R''} (hg : (v'.comap g).IsEquiv v)
+    (hg' : (v''.comap g').IsEquiv v') (hgg' : (v''.comap (g'.comp g)).IsEquiv v) :
+    integerMap (g'.comp g) hgg' = (integerMap g' hg').comp (integerMap g hg) :=
+  RingHom.ext fun _ => Subtype.ext rfl
+
+end IntegerMap
 
 end Valuation

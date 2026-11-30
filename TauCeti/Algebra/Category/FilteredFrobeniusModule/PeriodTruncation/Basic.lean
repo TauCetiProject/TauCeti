@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FilteredFrobeniusModule.Basic
+public import TauCeti.Algebra.Ring.Hom
 public import TauCeti.RingTheory.Valuation.PeriodTruncation.Basic
 
 /-!
@@ -205,11 +206,10 @@ noncomputable def mapHom (f : Λ →+* v.integer) (f' : Λ →+* v'.integer)
     (hf : ∀ w : Λ, (f' w : E') = g (f w)) :
     v.periodTruncationModule p r hp0 hp1 hr hσ f ⟶
       v'.periodTruncationModule p r
-        (fun h => hp0 (g.injective ((map_natCast g p).trans (h.trans g.map_zero.symm))))
-        (map_natCast g p ▸ hg.lt_one_iff_lt_one.2 hp1) hr hσ f' :=
-  let hp0' : (p : E') ≠ 0 :=
-    fun h => hp0 (g.injective ((map_natCast g p).trans (h.trans g.map_zero.symm)))
-  let hp1' : v' (p : E') < 1 := map_natCast g p ▸ hg.lt_one_iff_lt_one.2 hp1
+        (RingHom.natCast_ne_zero_of_injective g.injective hp0)
+        (natCast_lt_one_of_isEquiv hg hp1) hr hσ f' :=
+  let hp0' : (p : E') ≠ 0 := RingHom.natCast_ne_zero_of_injective g.injective hp0
+  let hp1' : v' (p : E') < 1 := natCast_lt_one_of_isEquiv hg hp1
   let e := periodTruncationModuleEquiv hp0 hp1 hr hσ f
   let e' := periodTruncationModuleEquiv hp0' hp1' hr hσ f'
   let mapLin :

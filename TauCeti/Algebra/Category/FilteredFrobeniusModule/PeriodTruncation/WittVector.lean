@@ -118,11 +118,11 @@ theorem map_residueToPeriodTruncation {E' Γ₀' : Type*} [Field E']
     (hf : ∀ w : WittVector p k, (f' w : E') = g (f w)) (c : k) :
     PeriodTruncation.map p r g hg (v.residueToPeriodTruncation hp0 hp1 hr f c) =
       v'.residueToPeriodTruncation
-        (fun h => hp0 (g.injective ((map_natCast g p).trans (h.trans g.map_zero.symm))))
-        (map_natCast g p ▸ hg.lt_one_iff_lt_one.2 hp1) hr f' c := by
+        (RingHom.natCast_ne_zero_of_injective g.injective hp0)
+        (natCast_lt_one_of_isEquiv hg hp1) hr f' c := by
   rw [residueToPeriodTruncation_eq_mk_teichmuller, residueToPeriodTruncation_eq_mk_teichmuller,
     PeriodTruncation.map_mk]
   exact congrArg (Ideal.Quotient.mk _)
-    (Subtype.ext ((PeriodTruncation.coe_integerMap_apply g hg (f _)).trans (hf _).symm))
+    (Subtype.ext ((coe_integerMap_apply g hg (f _)).trans (hf _).symm))
 
 end Valuation

@@ -24,6 +24,7 @@ cancellation fails in `WithBot ℕ∞` in general, because of `⊥` and `⊤`.
 ## Main results
 
 * `ENat.coe_ne_zero_of_add_one_le`: a successor bound gives a nonzero extended order.
+* `ENat.natCast_lt_natCast_mul_iff`: for `0 < d`, `(m : ℕ∞) < (d : ℕ∞) * a ↔ m / d + 1 ≤ a`.
 * `ENat.WithBot.lt_natCast_of_add_one_eq`: if `c + 1 = k` with `k : ℕ`, then `c < k`.
 * `ENat.WithBot.natCast_le_natCast_of_add_eq_of_le`: if `n + d = N = n' + d'` with `d' ≤ d` and
   `0 ≤ N < ⊤`, then `n ≤ n'`.
@@ -37,6 +38,18 @@ namespace ENat
 theorem coe_ne_zero_of_add_one_le {n r : ℕ∞} (h : n + 1 ≤ r) : (r : WithTop ℕ∞) ≠ 0 := by
   have hr : (0 : ℕ∞) < r := (add_pos_of_right zero_lt_one n).trans_le h
   exact_mod_cast hr.ne'
+
+/-- For a positive natural number `d`, `(m : ℕ∞) < (d : ℕ∞) * a` holds if and only if
+`m / d + 1 ≤ a`. -/
+theorem natCast_lt_natCast_mul_iff {m d : ℕ} (hd : 0 < d) (a : ℕ∞) :
+    (m : ℕ∞) < (d : ℕ∞) * a ↔ ((m / d + 1 : ℕ) : ℕ∞) ≤ a := by
+  cases a with
+  | top =>
+    rw [ENat.mul_top (Nat.cast_ne_zero.2 hd.ne')]
+    exact iff_of_true (lt_top_iff_ne_top.2 (WithTop.natCast_ne_top _)) le_top
+  | coe n =>
+    simp only [← Nat.cast_mul, Nat.cast_lt, Nat.cast_le, Nat.div_lt_iff_lt_mul hd,
+      Nat.add_one_le_iff, mul_comm]
 
 end ENat
 

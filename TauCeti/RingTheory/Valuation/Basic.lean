@@ -23,6 +23,7 @@ underlying set of Mathlib's additive subgroup `Valuation.leAddSubgroup`.
 * `Valuation.map_sub_of_distinct_val`: when `v x ≠ v y`, `v (x - y) = max (v x) (v y)`.
 * `Valuation.coe_leAddSubgroup`: the subgroup `v.leAddSubgroup γ` is the set `{x | v x ≤ γ}`.
 * `Valuation.map_mul_mul_inv_le`: if `v a ≤ v b`, then `v (a * c * b⁻¹) ≤ v c`.
+* `Valuation.natCast_lt_one_of_isEquiv`: if `v' ∘ g ∼ v` and `v n < 1`, then `v' n < 1`.
 -/
 
 public section
@@ -59,6 +60,14 @@ theorem map_mul_mul_inv_le {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedComm
     have hpos : 0 < v b := pos_iff_ne_zero.mpr (by simp [hb])
     have hratio : v a * (v b)⁻¹ ≤ 1 := (mul_inv_le_iff₀ hpos).mpr (by simpa using hab)
     simpa using mul_le_mul_of_nonneg_right hratio zero_le
+
+/-- If `v'.comap g` is equivalent to `v` and `v n < 1`, then `v' n < 1`. -/
+theorem natCast_lt_one_of_isEquiv {R R' Γ₀ Γ₀' : Type*} [Ring R] [Ring R']
+    [LinearOrderedCommMonoidWithZero Γ₀] [LinearOrderedCommMonoidWithZero Γ₀']
+    {v : Valuation R Γ₀} {v' : Valuation R' Γ₀'} {g : R →+* R'}
+    (hg : (v'.comap g).IsEquiv v) {n : ℕ} (hn : v (n : R) < 1) : v' (n : R') < 1 := by
+  rw [← map_natCast g n]
+  exact hg.lt_one_iff_lt_one.2 hn
 
 end Valuation
 

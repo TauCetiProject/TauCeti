@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Henselian
@@ -25,10 +26,11 @@ A henselian valuation subring `A` of `K` admits a unique prolongation to each al
 extension `L / K`: the unique valuation subring whose pullback to `K` is `A` is the
 integral closure of `A` in `L`. Uniqueness means equality of valuation subrings, independent
 of value groups or normalizations. This applies in particular to complete discrete valuation
-rings, giving `Valuation.mem_integralClosure_iff_mem_integer` for any valuation `v` on `E`
-bounded by `1` on a henselian discrete valuation ring `O` and strictly `< 1` at a nonzero
-element of `O`. Every `K`-automorphism of `L` preserves the prolongation, so the decomposition
-group for its ramification action is the full group.
+rings, giving `Valuation.mem_integralClosure_iff_mem_integer` (together with
+`Valuation.integers_integralClosure` and `Valuation.mem_integralClosure_iff_mem_comap_integer`)
+for any valuation `v` on `E` bounded by `1` on a henselian discrete valuation ring `O` and
+strictly `< 1` at a nonzero element of `O`. Every `K`-automorphism of `L` preserves the
+prolongation, so the decomposition group for its ramification action is the full group.
 
 ## References
 
@@ -200,5 +202,44 @@ theorem mem_integralClosure_iff_mem_integer {O K E Γ₀ : Type*} [CommRing O] [
     rw [ValuationSubring.algebraMap_apply, ValuationRing.coe_equivInteger_apply,
       ← IsScalarTower.algebraMap_apply O K E]
   rw [mem_integralClosure_iff, e.isIntegral_iff halg_eq x, ← hmemB]
+
+/-- For a henselian discrete valuation ring `O` with fraction field `K` and an algebraic
+extension `E / K`, `integralClosure O E` is a ring of integers for any valuation `v` on `E`
+bounded by `1` on `O` and `< 1` at a nonzero element of `O`. -/
+theorem integers_integralClosure {O K E Γ₀ : Type*} [CommRing O] [IsDomain O]
+    [IsDiscreteValuationRing O] [HenselianRing O (maximalIdeal O)] [Field K] [Algebra O K]
+    [IsFractionRing O K] [Field E] [Algebra K E] [Algebra.IsAlgebraic K E] [Algebra O E]
+    [IsScalarTower O K E] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation E Γ₀}
+    (hle : ∀ a : O, v (algebraMap O E a) ≤ 1) {ϖ : O} (hϖ0 : ϖ ≠ 0)
+    (hϖ1 : v (algebraMap O E ϖ) < 1) :
+    v.Integers (integralClosure O E) where
+  hom_inj := Subtype.coe_injective
+  map_le_one x := (mem_integralClosure_iff_mem_integer hle hϖ0 hϖ1
+    (Algebra.IsAlgebraic.isAlgebraic (R := K) (x : E))).1 x.property
+  exists_of_le_one r hr :=
+    ⟨⟨r, (mem_integralClosure_iff_mem_integer hle hϖ0 hϖ1
+      (Algebra.IsAlgebraic.isAlgebraic (R := K) r)).2 hr⟩, rfl⟩
+
+/-- Specialization of `Valuation.mem_integralClosure_iff_mem_integer` to an intermediate field
+`E₁ / K` inside `E / K`, using the restricted valuation `v.comap E₁.val.toRingHom`. -/
+theorem mem_integralClosure_iff_mem_comap_integer {O K E Γ₀ : Type*} [CommRing O] [IsDomain O]
+    [IsDiscreteValuationRing O] [HenselianRing O (maximalIdeal O)] [Field K] [Algebra O K]
+    [IsFractionRing O K] [Field E] [Algebra K E] [Algebra O E] [IsScalarTower O K E]
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation E Γ₀}
+    (hle : ∀ a : O, v (algebraMap O E a) ≤ 1) {ϖ : O} (hϖ0 : ϖ ≠ 0)
+    (hϖ1 : v (algebraMap O E ϖ) < 1) (E₁ : IntermediateField K E)
+    [Algebra O E₁] [IsScalarTower O K E₁] {x : E₁} (hx : IsAlgebraic K x) :
+    x ∈ integralClosure O E₁ ↔ x ∈ (v.comap E₁.val.toRingHom).integer := by
+  have hle₁ : ∀ a : O, (v.comap E₁.val.toRingHom) (algebraMap O E₁ a) ≤ 1 := fun a => by
+    rw [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      IsScalarTower.algebraMap_apply O K E₁, AlgHom.commutes,
+      ← IsScalarTower.algebraMap_apply O K E]
+    exact hle a
+  have hϖ1₁ : (v.comap E₁.val.toRingHom) (algebraMap O E₁ ϖ) < 1 := by
+    rw [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      IsScalarTower.algebraMap_apply O K E₁, AlgHom.commutes,
+      ← IsScalarTower.algebraMap_apply O K E]
+    exact hϖ1
+  exact mem_integralClosure_iff_mem_integer hle₁ hϖ0 hϖ1₁ hx
 
 end Valuation

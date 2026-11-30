@@ -26,7 +26,7 @@ finite over `k`.
 
 ## Main results
 
-* `TauCeti.WittVector.smul_residueModule`: `WittVector.constantCoeff w • x = w • x` under
+* `TauCeti.WittVector.constantCoeff_smul`: `WittVector.constantCoeff w • x = w • x` under
   `residueModule`.
 * `TauCeti.WittVector.isScalarTower_residueModule`: `IsScalarTower (WittVector p k) k M` under
   `constantCoeffAlgebra` and `residueModule`.
@@ -65,7 +65,7 @@ noncomputable def residueModule (k : Type*) {M : Type*} [CommRing k] [CharP k p]
 
 /-- Under `residueModule`, the `k`-scalar action of `WittVector.constantCoeff w` equals the
 `W(k)`-scalar action of `w`. -/
-theorem smul_residueModule (k : Type*) {M : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
+theorem constantCoeff_smul (k : Type*) {M : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
     [AddCommGroup M] [Module (WittVector p k) M] (hpM : ∀ x : M, p • x = 0)
     (w : WittVector p k) (x : M) :
     let _ := residueModule k hpM
@@ -92,7 +92,7 @@ theorem isScalarTower_residueModule (k : Type*) {M : Type*} [CommRing k] [CharP 
     IsScalarTower (WittVector p k) k M := by
   let _ : Algebra (WittVector p k) k := constantCoeffAlgebra p k
   let _ : Module k M := residueModule k hpM
-  exact IsScalarTower.of_algebraMap_smul (smul_residueModule k hpM)
+  exact IsScalarTower.of_algebraMap_smul (constantCoeff_smul k hpM)
 
 /-- If `M` is a `W(k)`-module killed by `p`, two Witt vectors with the same constant coefficient
 act identically on `M`. -/
@@ -101,7 +101,7 @@ theorem smul_eq_smul_of_constantCoeff_eq {M : Type*} [AddCommGroup M]
     (h : _root_.WittVector.constantCoeff w₁ = _root_.WittVector.constantCoeff w₂) (x : M) :
     w₁ • x = w₂ • x := by
   let _ := residueModule k hpM
-  rw [← smul_residueModule k hpM w₁ x, ← smul_residueModule k hpM w₂ x, h]
+  rw [← constantCoeff_smul k hpM w₁ x, ← constantCoeff_smul k hpM w₂ x, h]
 
 /-- Under `residueModule`, scalar multiplication by `c : k` equals the `W(k)`-action of the
 Teichmüller lift `WittVector.teichmuller p c`. -/
@@ -114,7 +114,7 @@ theorem residueModule_smul (k : Type*) {M : Type*} [CommRing k] [CharP k p] [Per
   conv_lhs =>
     rw [← _root_.WittVector.teichmuller_coeff_zero (p := p) c,
       ← _root_.WittVector.constantCoeff_apply]
-  exact smul_residueModule k hpM (_root_.WittVector.teichmuller p c) x
+  exact constantCoeff_smul k hpM (_root_.WittVector.teichmuller p c) x
 
 /-- Every `W(k)`-linear map between `p`-torsion `W(k)`-modules is `k`-linear for the respective
 `residueModule` structures. -/

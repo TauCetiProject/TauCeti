@@ -297,6 +297,7 @@ theorem homEquivTuple_toHom (tuple : HomTuple v hp0 hp1 hr f b) :
     homEquivTuple v hp0 hp1 hr f b tuple.toHom = tuple :=
   (homEquivTuple v hp0 hp1 hr f b).apply_symm_apply tuple
 
+@[simp]
 theorem homEquivTuple_symm_apply (tuple : HomTuple v hp0 hp1 hr f b) :
     (homEquivTuple v hp0 hp1 hr f b).symm tuple = tuple.toHom :=
   (rfl)
@@ -367,9 +368,9 @@ theorem IsPermittedLift.map {E' Γ₀' : Type*} [Field E'] [LinearOrderedCommGro
     {Λ : Matrix ι κ k} {Λhat : Matrix ι κ v.integer}
     (hlift : v.IsPermittedLift hp0 hp1 hr f Λ Λhat) :
     v'.IsPermittedLift
-      (fun h => hp0 (g.injective ((map_natCast g p).trans (h.trans g.map_zero.symm))))
-      (map_natCast g p ▸ hg.lt_one_iff_lt_one.2 hp1) hr f' Λ
-      (Λhat.map (PeriodTruncation.integerMap g hg)) := by
+      (RingHom.natCast_ne_zero_of_injective g.injective hp0)
+      (natCast_lt_one_of_isEquiv hg hp1) hr f' Λ
+      (Λhat.map (integerMap g hg)) := by
   intro s t
   have h := congrArg (PeriodTruncation.map p r g hg) (hlift s t)
   rw [PeriodTruncation.map_mk, map_residueToPeriodTruncation v hp0 hp1 hr f f' g hg hf] at h
@@ -467,22 +468,6 @@ theorem ExactPeriodSolutions.map_comp {E₁ Γ₁ E₂ Γ₂ E₃ Γ₃ : Type*}
   ext t
   rfl
 
-theorem ExactPeriodSolutions.map_id_val {E₁ Γ₁ : Type*} [Field E₁]
-    [LinearOrderedCommGroupWithZero Γ₁] {v₁ : Valuation E₁ Γ₁} {p : ℕ} {ι : Type*} [Fintype ι]
-    {weight : ι → ℕ} {Λhat : Matrix ι ι v₁.integer}
-    (x : ExactPeriodSolutions v₁ p weight Λhat) (t : ι) :
-    (x.map (RingHom.id v₁.integer)).val t = x.val t :=
-  (rfl)
-
-theorem ExactPeriodSolutions.map_comp_val {E₁ Γ₁ E₂ Γ₂ E₃ Γ₃ : Type*} [Field E₁] [Field E₂]
-    [Field E₃] [LinearOrderedCommGroupWithZero Γ₁] [LinearOrderedCommGroupWithZero Γ₂]
-    [LinearOrderedCommGroupWithZero Γ₃] {v₁ : Valuation E₁ Γ₁} {v₂ : Valuation E₂ Γ₂}
-    {v₃ : Valuation E₃ Γ₃} {p : ℕ} {ι : Type*} [Fintype ι] {weight : ι → ℕ}
-    {Λhat : Matrix ι ι v₁.integer} (g : v₁.integer →+* v₂.integer)
-    (g' : v₂.integer →+* v₃.integer) (x : ExactPeriodSolutions v₁ p weight Λhat) (t : ι) :
-    (x.map (g'.comp g)).val t = ((x.map g).map g').val t :=
-  (rfl)
-
 end ExactSolutionsDef
 
 section ExactSolutionsHom
@@ -547,7 +532,7 @@ variable {E E' : Type uE} {Γ₀ Γ₀' : Type*} [Field E] [Field E']
   (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
   (hr : r + 1 < p) (f : WittVector p k →+* v.integer) (f' : WittVector p k →+* v'.integer)
 
-/-- Reducing a mapped exact period solution `(x.map (integerMap g hg)).toHom` agrees with
+/-- Reducing a mapped exact period solution `(x.map (Valuation.integerMap g hg)).toHom` agrees with
 postcomposing `x.toHom` with `Valuation.PeriodTruncation.mapHom`. -/
 theorem ExactPeriodSolutions.toHom_map (g : E →+* E') (hg : (v'.comap g).IsEquiv v)
     (hf : ∀ w : WittVector p k, (f' w : E') = g (f w))
@@ -556,7 +541,7 @@ theorem ExactPeriodSolutions.toHom_map (g : E →+* E') (hg : (v'.comap g).IsEqu
     {Λhat : Matrix (Fin b.dim) (Fin b.dim) v.integer}
     (hlift : v.IsPermittedLift hp0 hp1 hr f b.frobMatrix Λhat)
     (x : ExactPeriodSolutions v p b.weight Λhat) :
-    (x.map (Valuation.PeriodTruncation.integerMap g hg)).toHom (hlift.map f' g hg hf) =
+    (x.map (Valuation.integerMap g hg)).toHom (hlift.map f' g hg hf) =
       x.toHom hlift ≫
         Valuation.PeriodTruncation.mapHom hp0 hp1 hr (WittVector.isFrobeniusLift_frobenius p k)
           f f' g hg hf := by

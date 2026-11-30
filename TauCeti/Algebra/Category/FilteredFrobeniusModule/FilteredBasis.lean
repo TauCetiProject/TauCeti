@@ -200,8 +200,7 @@ theorem map_phi_nat_eq_sum
         ⟨g (b.basis t), hg n (b.basis_mem_fil_of_le hle)⟩ := by
       ext1
       have hv_coe : (v t : N) = b.basis.repr x t • g (b.basis t) := by simp [v, hle]
-      rw [hv_coe, TauCeti.WittVector.residueModule_smul]
-      rfl
+      rw [hv_coe, TauCeti.WittVector.residueModule_smul, Submodule.coe_smul]
     rw [hv, (N.phi n).map_smulₛₗ, _root_.WittVector.frobenius_teichmuller, ← map_pow,
       ← TauCeti.WittVector.residueModule_smul k hpN]
     rcases eq_or_lt_of_le hle with rfl | hlt

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Integers
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.Valuation.Basic
+public import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Fontaine's filtered truncation of a valuation ring
@@ -44,9 +45,8 @@ no hypothesis; their membership lemmas hold once `p` is prime and `(p : E) ≠ 0
 * `Valuation.periodFiltration v p r i`: its image `Filⁱ A` in the truncation.
 * `Valuation.periodFrobenius v p r i`: the divided Frobenius `φᵢ : Filⁱ A → A`, bundled as an
   additive map by `Valuation.periodFrobeniusAddHom`.
-* `Valuation.PeriodTruncation.integerMap`: the ring map `v.integer →+* v'.integer` induced by a
-  field map `E → E'` along which the two valuations are equivalent.
-* `Valuation.PeriodTruncation.map`: the ring map of truncations induced by such a field map.
+* `Valuation.PeriodTruncation.map`: the ring map of truncations induced by a field map `E → E'`
+  along which the valuations are equivalent.
 
 ## Main results
 
@@ -557,10 +557,6 @@ namespace PeriodTruncation
 variable {E' E'' Γ₀' Γ₀'' : Type*} [Field E'] [Field E''] [LinearOrderedCommGroupWithZero Γ₀']
   [LinearOrderedCommGroupWithZero Γ₀''] {v' : Valuation E' Γ₀'} {v'' : Valuation E'' Γ₀''}
 
-private lemma map_mem_integer {g : E →+* E'} (hg : (v'.comap g).IsEquiv v) {x : E}
-    (hx : x ∈ v.integer) : g x ∈ v'.integer :=
-  hg.le_one_iff_le_one.2 hx
-
 private lemma pow_lt_pow_iff_of_isEquiv {g : E →+* E'} (hg : (v'.comap g).IsEquiv v) (x : E)
     (n m : ℕ) : v' (g x) ^ n < v' (p : E') ^ m ↔ v x ^ n < v (p : E) ^ m := by
   simpa using hg.lt_iff_lt (x := x ^ n) (y := (p : E) ^ m)
@@ -569,26 +565,6 @@ private lemma pow_le_pow_iff_of_isEquiv {g : E →+* E'} (hg : (v'.comap g).IsEq
     (n m : ℕ) : v' (g x) ^ n ≤ v' (p : E') ^ m ↔ v x ^ n ≤ v (p : E) ^ m := by
   simpa using hg.le_iff_le (x := x ^ n) (y := (p : E) ^ m)
 
-/-- The ring homomorphism `v.integer →+* v'.integer` induced by a field map `g : E →+* E'`
-along which the two valuations are equivalent. -/
-def integerMap (g : E →+* E') (hg : (v'.comap g).IsEquiv v) : v.integer →+* v'.integer :=
-  g.restrict v.integer v'.integer fun _ => map_mem_integer hg
-
-@[simp]
-theorem coe_integerMap_apply (g : E →+* E') (hg : (v'.comap g).IsEquiv v) (x : v.integer) :
-    (integerMap g hg x : E') = g x :=
-  (rfl)
-
-@[simp]
-theorem integerMap_id (hg : (v.comap (RingHom.id E)).IsEquiv v) :
-    integerMap (RingHom.id E) hg = RingHom.id _ :=
-  RingHom.ext fun _ => Subtype.ext rfl
-
-theorem integerMap_comp {g : E →+* E'} {g' : E' →+* E''} (hg : (v'.comap g).IsEquiv v)
-    (hg' : (v''.comap g').IsEquiv v') (hgg' : (v''.comap (g'.comp g)).IsEquiv v) :
-    integerMap (g'.comp g) hgg' = (integerMap g' hg').comp (integerMap g hg) :=
-  RingHom.ext fun _ => Subtype.ext rfl
-
 variable (p r) in
 /-- The ring map of truncations `A(E) → A(E')` induced by a field map `g : E → E'` along which
 the valuations are equivalent, `v' ∘ g ∼ v`; for instance a `K`-embedding of algebraic extensions
@@ -596,8 +572,8 @@ of `K` inside an algebraic closure carrying an extended valuation. -/
 noncomputable def map (g : E →+* E') (hg : (v'.comap g).IsEquiv v) :
     v.PeriodTruncation p r →+* v'.PeriodTruncation p r :=
   Ideal.quotientMap _ (integerMap g hg) <|
-    Ideal.span_le.2 fun _ (hx : _ < _) =>
-      Ideal.subset_span ((pow_lt_pow_iff_of_isEquiv hg _ _ _).2 hx)
+    Ideal.span_le.2 fun _ (hx : _ < _) => Ideal.subset_span <| by
+      simpa [SetLike.mem_coe, coe_integerMap_apply] using (pow_lt_pow_iff_of_isEquiv hg _ _ _).2 hx
 
 @[simp]
 theorem map_mk {g : E →+* E'} (hg : (v'.comap g).IsEquiv v) (x : v.integer) :
@@ -623,7 +599,8 @@ theorem periodFiltration_le_comap_map {g : E →+* E'} (hg : (v'.comap g).IsEqui
     Ideal.span_le]
   intro x (hx : _ ≤ _)
   rw [SetLike.mem_coe, Ideal.mem_comap, RingHom.comp_apply, map_mk]
-  exact Ideal.mem_map_of_mem _ (Ideal.subset_span ((pow_le_pow_iff_of_isEquiv hg _ _ _).2 hx))
+  refine Ideal.mem_map_of_mem _ (Ideal.subset_span ?_)
+  simpa [SetLike.mem_coe, coe_integerMap_apply] using (pow_le_pow_iff_of_isEquiv hg _ _ _).2 hx
 
 /-- The truncation map commutes with the divided Frobenius maps. -/
 theorem map_periodFrobenius [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
@@ -637,7 +614,7 @@ theorem map_periodFrobenius [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E
   · obtain ⟨x, hx, hxa⟩ := exists_mk_eq a
     have hx' : integerMap g hg x ∈ v'.periodFiltrationIdeal p i := by
       rw [mem_periodFiltrationIdeal] at hx ⊢
-      exact (pow_le_pow_iff_of_isEquiv hg _ _ _).2 hx
+      simpa [coe_integerMap_apply] using (pow_le_pow_iff_of_isEquiv hg _ _ _).2 hx
     rw [periodFrobenius_eq_mk hp0 hp1 hr hi hx hxa (frobLift_spec hx), map_mk,
       periodFrobenius_eq_mk hp0' hp1' hr hi hx' (by rw [← map_mk hg, hxa])]
     ext

@@ -84,17 +84,15 @@ private theorem mem_integralClosure_iff_mem_comap_integer {p : ℕ} [Fact p.Prim
     (hp1 : v (p : E) < 1) (f : WittVector p k →+* v.integer)
     (hf : ∀ w : WittVector p k, (f w : E) = algebraMap K E (algebraMap (WittVector p k) K w))
     {x : E₁} :
-    x ∈ integralClosure (WittVector p k) E₁ ↔ x ∈ (v.comap E₁.val.toRingHom).integer := by
+    x ∈ integralClosure (WittVector p k) E₁ ↔ x ∈ (v.comap E₁.val.toRingHom).integer :=
   have _ : IsAdicComplete (IsLocalRing.maximalIdeal (WittVector p k)) (WittVector p k) :=
     (WittVector.irreducible (k := k) p).maximalIdeal_eq ▸ WittVector.isAdicCompleteIdealSpanP
-  have _ : HenselianRing (WittVector p k) (IsLocalRing.maximalIdeal (WittVector p k)) :=
-    inferInstance
-  have hpW0 : (p : WittVector p k) ≠ 0 := WittVector.p_ne_zero p k
   have hpW1 :
       (v.comap E₁.val.toRingHom) (algebraMap (WittVector p k) E₁ (p : WittVector p k)) < 1 := by
     simpa [Valuation.comap_apply] using hp1
-  exact Valuation.mem_integralClosure_iff_mem_integer (O := WittVector p k) (K := K)
-    (val_algebraMap_le_one E₁ f hf) hpW0 hpW1 (Algebra.IsAlgebraic.isAlgebraic x)
+  Valuation.mem_integralClosure_iff_mem_integer (O := WittVector p k) (K := K)
+    (val_algebraMap_le_one E₁ f hf) (WittVector.p_ne_zero p k) hpW1
+    (Algebra.IsAlgebraic.isAlgebraic (R := K) x)
 
 private theorem integers_integralClosure {p : ℕ} [Fact p.Prime] {k : Type*} [Field k]
     [CharP k p] [PerfectRing k p] {K : Type*} [Field K] [Algebra (WittVector p k) K]
@@ -104,11 +102,14 @@ private theorem integers_integralClosure {p : ℕ} [Fact p.Prime] {k : Type*} [F
     {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation E Γ₀}
     (hp1 : v (p : E) < 1) (f : WittVector p k →+* v.integer)
     (hf : ∀ w : WittVector p k, (f w : E) = algebraMap K E (algebraMap (WittVector p k) K w)) :
-    (v.comap E₁.val.toRingHom).Integers (integralClosure (WittVector p k) E₁) where
-  hom_inj := Subtype.coe_injective
-  map_le_one x := (mem_integralClosure_iff_mem_comap_integer E₁ hp1 f hf).1 x.property
-  exists_of_le_one r hr :=
-    ⟨⟨r, (mem_integralClosure_iff_mem_comap_integer E₁ hp1 f hf).2 hr⟩, rfl⟩
+    (v.comap E₁.val.toRingHom).Integers (integralClosure (WittVector p k) E₁) :=
+  have _ : IsAdicComplete (IsLocalRing.maximalIdeal (WittVector p k)) (WittVector p k) :=
+    (WittVector.irreducible (k := k) p).maximalIdeal_eq ▸ WittVector.isAdicCompleteIdealSpanP
+  have hpW1 :
+      (v.comap E₁.val.toRingHom) (algebraMap (WittVector p k) E₁ (p : WittVector p k)) < 1 := by
+    simpa [Valuation.comap_apply] using hp1
+  Valuation.integers_integralClosure (O := WittVector p k) (K := K)
+    (val_algebraMap_le_one E₁ f hf) (WittVector.p_ne_zero p k) hpW1
 
 end ValuationDVRHelpers
 
@@ -148,6 +149,62 @@ private theorem isUnit_det_integralClosure {p : ℕ} [Fact p.Prime] {k : Type*} 
   rw [← e.symm_apply_apply Amat.det]
   exact he_det.map e.symm.toRingHom
 
+private theorem isAdicComplete_integralClosure {p : ℕ} [Fact p.Prime] {k : Type*} [Field k]
+    [CharP k p] [PerfectRing k p] {K : Type*} [Field K] [Algebra (WittVector p k) K]
+    [IsFractionRing (WittVector p k) K] {E : Type*} [Field E] [Algebra K E]
+    (E₁ : IntermediateField K E) [FiniteDimensional K E₁] [Algebra (WittVector p k) E₁]
+    [IsScalarTower (WittVector p k) K E₁]
+    [IsAdicComplete (IsLocalRing.maximalIdeal (WittVector p k)) (WittVector p k)] :
+    IsAdicComplete (IsLocalRing.maximalIdeal (integralClosure (WittVector p k) E₁))
+      (integralClosure (WittVector p k) E₁) :=
+  have _ : Module.Finite (WittVector p k) (integralClosure (WittVector p k) E₁) :=
+    TauCeti.IsIntegralClosure.finite_of_isAdicComplete (WittVector p k) K E₁ _
+  _root_.IsAdicComplete.of_finite_of_isLocalRing (WittVector p k) _
+
+private theorem exists_integralClosure_ramification {p : ℕ} [Fact p.Prime] {k : Type*} [Field k]
+    {K : Type*} [Field K] {E : Type*} [Field E] [Algebra K E]
+    (E₁ : IntermediateField K E) [Algebra (WittVector p k) E₁]
+    {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
+    {v : Valuation E Γ₀} (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
+    [IsDiscreteValuationRing (integralClosure (WittVector p k) E₁)]
+    (hv₁ : (v.comap E₁.val.toRingHom).Integers (integralClosure (WittVector p k) E₁)) :
+    ∃ (e : ℕ) (ϖ u_p : integralClosure (WittVector p k) E₁),
+      1 ≤ e ∧ Irreducible ϖ ∧ IsUnit u_p ∧
+        (p : integralClosure (WittVector p k) E₁) = u_p * ϖ ^ e := by
+  let O₁ := integralClosure (WittVector p k) E₁
+  obtain ⟨ϖ, hϖ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O₁
+  let ψ : O₁ →+* E := E₁.val.toRingHom.comp (algebraMap O₁ E₁)
+  have hpO0 : (p : O₁) ≠ 0 := ne_zero_of_map (f := ψ) (by simpa using hp0)
+  have hpO_nu : ¬ IsUnit (p : O₁) := fun h => by
+    have h1 : (v.comap E₁.val.toRingHom) (algebraMap O₁ E₁ (p : O₁)) = 1 := hv₁.one_of_isUnit h
+    rw [map_natCast, Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      map_natCast] at h1
+    exact hp1.ne h1
+  obtain ⟨e, u_p, hp_fac⟩ := _root_.IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hpO0 hϖ
+  have he : 1 ≤ e := by
+    by_contra! he0
+    rw [Nat.lt_one_iff.1 he0, pow_zero, mul_one] at hp_fac
+    exact hpO_nu (hp_fac ▸ u_p.isUnit)
+  exact ⟨e, ϖ, u_p, he, hϖ, u_p.isUnit, hp_fac⟩
+
+private theorem mem_maximalIdeal_pow_integralClosure_iff {p r e : ℕ} [hp : Fact p.Prime]
+    {k : Type*} [Field k] {K : Type*} [Field K] {E : Type*} [Field E] [Algebra K E]
+    (E₁ : IntermediateField K E) [Algebra (WittVector p k) E₁]
+    {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation E Γ₀} (hp0 : (p : E) ≠ 0)
+    (hv₁ : (v.comap E₁.val.toRingHom).Integers (integralClosure (WittVector p k) E₁))
+    {ϖ u_p : integralClosure (WittVector p k) E₁}
+    [IsDiscreteValuationRing (integralClosure (WittVector p k) E₁)]
+    (hϖ : Irreducible ϖ) (hu_p : IsUnit u_p)
+    (hp_fac : (p : integralClosure (WittVector p k) E₁) = u_p * ϖ ^ e)
+    (u : integralClosure (WittVector p k) E₁) (y : v.integer)
+    (huy : E₁.val (algebraMap (integralClosure (WittVector p k) E₁) E₁ u) = (y : E)) :
+    u ∈ IsLocalRing.maximalIdeal (integralClosure (WittVector p k) E₁) ^
+        ((e * r) / (p - 1) + 1) ↔
+      y ∈ v.periodIdeal p r := by
+  rw [← hv₁.pow_sub_one_lt_pow_iff_mem_maximalIdeal_pow hp.out.one_lt hϖ hu_p hp_fac,
+    Valuation.comap_apply, Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    huy, map_natCast, v.mem_periodIdeal hp0]
+
 private theorem exists_exact_lift_finite {p r : ℕ} [hp : Fact p.Prime] {k : Type*} [Field k]
     [CharP k p] [PerfectRing k p] {K : Type*} [Field K] [Algebra (WittVector p k) K]
     [IsFractionRing (WittVector p k) K] {E : Type*} [Field E] [Algebra K E]
@@ -165,39 +222,26 @@ private theorem exists_exact_lift_finite {p r : ℕ} [hp : Fact p.Prime] {k : Ty
     ∃ x : ExactPeriodSolutions v p weight Λhat,
       ∀ t, Ideal.Quotient.mk (v.periodIdeal p r) (x.val t) =
         Ideal.Quotient.mk (v.periodIdeal p r) (x₀ t) := by
-  -- Equip `O₁ = integralClosure W(k) E₁` with its complete DVR structure, lift the approximate
-  -- solution `(x₀, q₀)` and matrix `Λhat` into `O₁`, apply
-  -- `Valuation.exists_exact_lift_of_isAdicComplete`, and push the exact solution to `v.integer`.
+  -- Equip `O₁ = integralClosure W(k) E₁` with its complete DVR structure and ramification data,
+  -- apply `TauCeti.IsDiscreteValuationRing.exists_exact_lift_of_isAdicComplete`, and push to `E`.
   have hp0 : (p : E) ≠ 0 := WittVector.FractionRing.p_ne_zero_of_algebra p k K
   let _ : Algebra (WittVector p k) E₁ := Algebra.compHom E₁ (algebraMap (WittVector p k) K)
   have _ : IsScalarTower (WittVector p k) K E₁ := IsScalarTower.of_algebraMap_eq' rfl
-  have _ : IsAdicComplete (IsLocalRing.maximalIdeal (WittVector p k)) (WittVector p k) := by
-    rw [(WittVector.irreducible p).maximalIdeal_eq]
-    exact WittVector.isAdicCompleteIdealSpanP
+  have _ : IsAdicComplete (IsLocalRing.maximalIdeal (WittVector p k)) (WittVector p k) :=
+    (WittVector.irreducible (k := k) p).maximalIdeal_eq ▸ WittVector.isAdicCompleteIdealSpanP
   let O₁ := integralClosure (WittVector p k) E₁
   have _ : IsDiscreteValuationRing O₁ :=
     TauCeti.integralClosure.isDiscreteValuationRing (WittVector p k) K E₁
-  have _ : Module.Finite (WittVector p k) O₁ :=
-    TauCeti.IsIntegralClosure.finite_of_isAdicComplete (WittVector p k) K E₁ O₁
   have _ : IsAdicComplete (IsLocalRing.maximalIdeal O₁) O₁ :=
-    _root_.IsAdicComplete.of_finite_of_isLocalRing (WittVector p k) O₁
-  obtain ⟨ϖ, hϖ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O₁
-  let ψ : O₁ →+* E := E₁.val.toRingHom.comp (algebraMap O₁ E₁)
-  have hψ_inj : Function.Injective ψ := E₁.val.injective.comp Subtype.coe_injective
+    isAdicComplete_integralClosure E₁
   have hv₁ : (v.comap E₁.val.toRingHom).Integers O₁ := integers_integralClosure E₁ hp1 f hf
-  have hpO0 : (p : O₁) ≠ 0 := ne_zero_of_map (f := ψ) (by simpa using hp0)
-  have hpO_nu : ¬ IsUnit (p : O₁) := fun h => by
-    have h1 : (v.comap E₁.val.toRingHom) (algebraMap O₁ E₁ (p : O₁)) = 1 := hv₁.one_of_isUnit h
-    rw [map_natCast, Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      map_natCast] at h1
-    exact hp1.ne h1
-  obtain ⟨e, u_p, hp_fac⟩ := _root_.IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hpO0 hϖ
-  have he : 1 ≤ e := by
-    by_contra! he0
-    rw [Nat.lt_one_iff.1 he0, pow_zero, mul_one] at hp_fac
-    exact hpO_nu (hp_fac ▸ u_p.isUnit)
+  obtain ⟨e, ϖ, u_p, he, hϖ, hu_p, hp_fac⟩ :=
+    exists_integralClosure_ramification E₁ hp0 hp1 hv₁
   have hm0_lt : e * r < (p - 1) * ((e * r) / (p - 1) + 1) :=
     Nat.lt_mul_div_succ (e * r) (Nat.sub_pos_of_lt hp.out.one_lt)
+  let ψ : O₁ →+* E := E₁.val.toRingHom.comp (algebraMap O₁ E₁)
+  have hψ_inj : Function.Injective ψ := E₁.val.injective.comp Subtype.coe_injective
+  have hψ_coe : ∀ u : O₁, E₁.val (algebraMap O₁ E₁ u) = ψ u := fun _ => rfl
   let toO₁ : ∀ y : v.integer, (y : E) ∈ E₁ → O₁ := fun y hy =>
     ⟨⟨(y : E), hy⟩, (mem_integralClosure_iff_mem_comap_integer E₁ hp1 f hf).2 y.property⟩
   have hψ_toO₁ : ∀ y hy, ψ (toO₁ y hy) = (y : E) := fun _ _ => rfl
@@ -212,43 +256,30 @@ private theorem exists_exact_lift_finite {p r : ℕ} [hp : Fact p.Prime] {k : Ty
     exact h
   have hu₀O : ∀ t, (∑ s, Amat s t * z₀O s) - q₀O t ∈
       IsLocalRing.maximalIdeal O₁ ^ ((e * r) / (p - 1) + 1) := fun t => by
-    rw [← Valuation.mem_periodIdeal_iff_mem_maximalIdeal_pow hv₁ hp.out.one_lt hϖ u_p.isUnit
-      hp_fac]
-    have hψ_coe : ∀ u : O₁, E₁.val (algebraMap O₁ E₁ u) = ψ u := fun _ => rfl
     have hval : E₁.val (algebraMap O₁ E₁ ((∑ s, Amat s t * z₀O s) - q₀O t)) =
         (((∑ s, Λhat s t * x₀ s) - q₀ t : v.integer) : E) := by
-      rw [hψ_coe, map_sub, map_sum]
-      simp only [map_mul, Amat, z₀O, q₀O, hψ_toO₁]
-      push_cast
-      rfl
-    have hvp : (v.comap (E₁.val : E₁ →+* E)) (p : E₁) ^ r = v (p : E) ^ r := by
-      simp [Valuation.comap_apply]
-    rw [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hval, hvp]
-    exact (v.mem_periodIdeal hp0).1 (hu₀ t)
-  obtain ⟨zLim, hzLim_sub, hzLim_eq⟩ := Valuation.exists_exact_lift_of_isAdicComplete hr he hw
-    hm0_lt hϖ u_p.isUnit hp_fac hAmat z₀O q₀O hz₀ hu₀O
-  refine ⟨⟨fun t => ⟨ψ (zLim t),
-      (mem_integralClosure_iff_mem_comap_integer E₁ hp1 f hf).1 (zLim t).property⟩,
-    fun t => ?_⟩, fun t => ?_⟩
-  · refine Subtype.ext ?_
-    have h := congrArg ψ (hzLim_eq t)
-    simp only [map_pow, map_mul, map_neg, map_natCast, map_sum, Amat, hψ_toO₁] at h
-    push_cast
+      rw [hψ_coe, map_sub, map_sum, AddSubgroupClass.coe_sub, AddSubmonoidClass.coe_finsetSum]
+      refine congrArg₂ (· - ·) (Finset.sum_congr rfl fun s _ => ?_) (hψ_toO₁ _ _)
+      rw [map_mul, Subring.coe_mul, hψ_toO₁, hψ_toO₁]
+    exact (mem_maximalIdeal_pow_integralClosure_iff E₁ hp0 hv₁ hϖ hu_p hp_fac _ _ hval).2
+      (hu₀ t)
+  obtain ⟨zLim, hzLim_sub, hzLim_eq⟩ :=
+    TauCeti.IsDiscreteValuationRing.exists_exact_lift_of_isAdicComplete hr he hw
+      hm0_lt hϖ hu_p hp_fac hAmat z₀O q₀O hz₀ hu₀O
+  let zVal : ι → v.integer := fun t =>
+    ⟨ψ (zLim t), (mem_integralClosure_iff_mem_comap_integer E₁ hp1 f hf).1 (zLim t).property⟩
+  refine ⟨⟨zVal, fun t => Subtype.ext ?_⟩, fun t => ?_⟩
+  · have h := congrArg ψ (hzLim_eq t)
+    simp only [map_pow, map_mul, map_neg, map_natCast, map_sum, Amat, hψ_toO₁,
+      Subring.coe_pow, Subring.coe_mul, Subring.coe_neg, Subring.coe_natCast,
+      AddSubmonoidClass.coe_finsetSum, zVal] at h ⊢
     exact h
-  · rw [v.periodTruncation_mk_eq_mk_iff hp0]
-    have hψ_coe : ∀ u : O₁, E₁.val (algebraMap O₁ E₁ u) = ψ u := fun _ => rfl
-    have hsub :
-        ((⟨ψ (zLim t),
-          (mem_integralClosure_iff_mem_comap_integer E₁ hp1 f hf).1 (zLim t).property⟩ :
-            v.integer) : E) - (x₀ t : E) =
-          E₁.val (algebraMap O₁ E₁ (zLim t - z₀O t)) := by
-      rw [hψ_coe, map_sub]
-      dsimp only [z₀O]
-      rw [hψ_toO₁]
-    rw [hsub]
-    have hmem := (Valuation.mem_periodIdeal_iff_mem_maximalIdeal_pow hv₁ hp.out.one_lt hϖ
-      u_p.isUnit hp_fac (zLim t - z₀O t)).2 (hzLim_sub t)
-    simpa [Valuation.comap_apply] using hmem
+  · rw [Ideal.Quotient.eq]
+    have hval : E₁.val (algebraMap O₁ E₁ (zLim t - z₀O t)) =
+        ((zVal t - x₀ t : v.integer) : E) := by
+      rw [hψ_coe, map_sub, AddSubgroupClass.coe_sub, hψ_toO₁]
+    exact (mem_maximalIdeal_pow_integralClosure_iff E₁ hp0 hv₁ hϖ hu_p hp_fac _ _ hval).1
+      (hzLim_sub t)
 
 /-- Surjectivity of `ExactPeriodSolutions.toHom : Ĵ(M, Λhat, E) → (M ⟶ A(E))` whenever `E` is
 an algebraic extension of `K = Frac W(k)`. -/
@@ -476,59 +507,38 @@ theorem ExactPeriodSolutions.linearEquivHom_toEquiv :
   (rfl)
 
 @[simp]
-theorem ExactPeriodSolutions.toHom_zero :
-    letI := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
-    (0 : ExactPeriodSolutions v p b.weight Λhat).toHom hlift = 0 := by
-  have hp0 : (p : E) ≠ 0 := WittVector.FractionRing.p_ne_zero_of_algebra p k K
-  let _ := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
-  let _ := ExactPeriodSolutions.zmodModule hp1 hr f hf hgen b hlift
-  let _ := zmodModuleHom M
-    (v.periodTruncationModule p r hp0 hp1 hr (WittVector.isFrobeniusLift_frobenius p k) f)
-    (Valuation.nsmul_periodTruncationModule_eq_zero hp0 hp1 hr
-      (WittVector.isFrobeniusLift_frobenius p k) f)
-  exact map_zero (ExactPeriodSolutions.linearEquivHom hp1 hr f hf hgen b hlift)
-
-@[simp]
 theorem ExactPeriodSolutions.toHom_add
     (x y : ExactPeriodSolutions v p b.weight Λhat) :
     letI := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
-    (x + y).toHom hlift = x.toHom hlift + y.toHom hlift := by
-  have hp0 : (p : E) ≠ 0 := WittVector.FractionRing.p_ne_zero_of_algebra p k K
-  let _ := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
-  let _ := ExactPeriodSolutions.zmodModule hp1 hr f hf hgen b hlift
-  let _ := zmodModuleHom M
-    (v.periodTruncationModule p r hp0 hp1 hr (WittVector.isFrobeniusLift_frobenius p k) f)
-    (Valuation.nsmul_periodTruncationModule_eq_zero hp0 hp1 hr
-      (WittVector.isFrobeniusLift_frobenius p k) f)
-  exact map_add (ExactPeriodSolutions.linearEquivHom hp1 hr f hf hgen b hlift) x y
+    (x + y).toHom hlift = x.toHom hlift + y.toHom hlift :=
+  letI := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
+  map_add (ExactPeriodSolutions.equivHom hp1 hr f hf hgen b hlift).addEquiv x y
+
+@[simp]
+theorem ExactPeriodSolutions.toHom_zero :
+    letI := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
+    (0 : ExactPeriodSolutions v p b.weight Λhat).toHom hlift = 0 :=
+  letI := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
+  map_zero (AddMonoidHom.mk' (fun x : ExactPeriodSolutions v p b.weight Λhat => x.toHom hlift)
+    (ExactPeriodSolutions.toHom_add hp1 hr f hf hgen b hlift))
 
 @[simp]
 theorem ExactPeriodSolutions.toHom_neg
     (x : ExactPeriodSolutions v p b.weight Λhat) :
     letI := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
-    (-x).toHom hlift = -(x.toHom hlift) := by
-  have hp0 : (p : E) ≠ 0 := WittVector.FractionRing.p_ne_zero_of_algebra p k K
-  let _ := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
-  let _ := ExactPeriodSolutions.zmodModule hp1 hr f hf hgen b hlift
-  let _ := zmodModuleHom M
-    (v.periodTruncationModule p r hp0 hp1 hr (WittVector.isFrobeniusLift_frobenius p k) f)
-    (Valuation.nsmul_periodTruncationModule_eq_zero hp0 hp1 hr
-      (WittVector.isFrobeniusLift_frobenius p k) f)
-  exact map_neg (ExactPeriodSolutions.linearEquivHom hp1 hr f hf hgen b hlift) x
+    (-x).toHom hlift = -(x.toHom hlift) :=
+  letI := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
+  map_neg (AddMonoidHom.mk' (fun x : ExactPeriodSolutions v p b.weight Λhat => x.toHom hlift)
+    (ExactPeriodSolutions.toHom_add hp1 hr f hf hgen b hlift)) x
 
 @[simp]
 theorem ExactPeriodSolutions.toHom_sub
     (x y : ExactPeriodSolutions v p b.weight Λhat) :
     letI := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
-    (x - y).toHom hlift = x.toHom hlift - y.toHom hlift := by
-  have hp0 : (p : E) ≠ 0 := WittVector.FractionRing.p_ne_zero_of_algebra p k K
-  let _ := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
-  let _ := ExactPeriodSolutions.zmodModule hp1 hr f hf hgen b hlift
-  let _ := zmodModuleHom M
-    (v.periodTruncationModule p r hp0 hp1 hr (WittVector.isFrobeniusLift_frobenius p k) f)
-    (Valuation.nsmul_periodTruncationModule_eq_zero hp0 hp1 hr
-      (WittVector.isFrobeniusLift_frobenius p k) f)
-  exact map_sub (ExactPeriodSolutions.linearEquivHom hp1 hr f hf hgen b hlift) x y
+    (x - y).toHom hlift = x.toHom hlift - y.toHom hlift :=
+  letI := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
+  map_sub (AddMonoidHom.mk' (fun x : ExactPeriodSolutions v p b.weight Λhat => x.toHom hlift)
+    (ExactPeriodSolutions.toHom_add hp1 hr f hf hgen b hlift)) x y
 
 @[simp]
 theorem ExactPeriodSolutions.toHom_smul
@@ -541,15 +551,16 @@ theorem ExactPeriodSolutions.toHom_smul
         hp1 hr (WittVector.isFrobeniusLift_frobenius p k) f)
       (Valuation.nsmul_periodTruncationModule_eq_zero _ hp1 hr
         (WittVector.isFrobeniusLift_frobenius p k) f)
-    (c • x).toHom hlift = c • x.toHom hlift := by
-  have hp0 : (p : E) ≠ 0 := WittVector.FractionRing.p_ne_zero_of_algebra p k K
-  let _ := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
-  let _ := ExactPeriodSolutions.zmodModule hp1 hr f hf hgen b hlift
-  let _ := zmodModuleHom M
-    (v.periodTruncationModule p r hp0 hp1 hr (WittVector.isFrobeniusLift_frobenius p k) f)
-    (Valuation.nsmul_periodTruncationModule_eq_zero hp0 hp1 hr
+    (c • x).toHom hlift = c • x.toHom hlift :=
+  letI := ExactPeriodSolutions.addCommGroup hp1 hr f hf hgen b hlift
+  letI := ExactPeriodSolutions.zmodModule hp1 hr f hf hgen b hlift
+  letI := zmodModuleHom M
+    (v.periodTruncationModule p r
+      (WittVector.FractionRing.p_ne_zero_of_algebra p k K)
+      hp1 hr (WittVector.isFrobeniusLift_frobenius p k) f)
+    (Valuation.nsmul_periodTruncationModule_eq_zero _ hp1 hr
       (WittVector.isFrobeniusLift_frobenius p k) f)
-  exact map_smul (ExactPeriodSolutions.linearEquivHom hp1 hr f hf hgen b hlift) c x
+  map_smul (ExactPeriodSolutions.linearEquivHom hp1 hr f hf hgen b hlift) c x
 
 end EquivAndModule
 

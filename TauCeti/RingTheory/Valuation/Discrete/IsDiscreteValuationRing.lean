@@ -36,6 +36,8 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
   valuation satisfies `v x ≤ v y` exactly when `y ∣ x`.
 * `IsDedekindDomain.HeightOneSpectrum.supp_intValuation`: the adic valuation of a height-one
   prime of a Dedekind domain has zero support.
+* `IsDedekindDomain.HeightOneSpectrum.intValuation_lt_exp_iff_mem_succ`: `v.intValuation x <
+  WithZero.exp (-n)` iff `x ∈ v.asIdeal ^ (n + 1)`.
 * `Irreducible.valuation_algebraMap_lt_one_iff_dvd` and
   `Irreducible.valuation_algebraMap_eq_one_iff_not_dvd`: for a uniformiser `ϖ`, `v r < 1` exactly
   when `ϖ ∣ r`, and `v r = 1` exactly when `ϖ ∤ r`.
@@ -87,6 +89,17 @@ theorem supp_intValuation {A : Type*} [CommRing A] [IsDedekindDomain A]
   ext x
   rw [Valuation.mem_supp_iff, Ideal.mem_bot]
   exact ⟨fun h ↦ by_contra fun hx ↦ v.intValuation_ne_zero x hx h, fun h ↦ h ▸ map_zero _⟩
+
+/-- The `v`-adic valuation of `x : A` is strictly less than `WithZero.exp (-n)` if and only if
+`x ∈ v.asIdeal ^ (n + 1)`. -/
+theorem intValuation_lt_exp_iff_mem_succ {A : Type*} [CommRing A] [IsDedekindDomain A]
+    (v : HeightOneSpectrum A) {n : ℕ} {x : A} :
+    v.intValuation x < WithZero.exp (-(n : ℤ)) ↔ x ∈ v.asIdeal ^ (n + 1) := by
+  rw [← v.intValuation_le_pow_iff_mem x (n + 1)]
+  by_cases hx : x = 0
+  · subst hx; simp
+  · rw [v.intValuation_if_neg hx, WithZero.exp_lt_exp, WithZero.exp_le_exp]
+    omega
 
 end IsDedekindDomain.HeightOneSpectrum
 

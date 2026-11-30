@@ -9,10 +9,11 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Valuation.Integers
-import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import TauCeti.Data.ENat.Monoid
 import TauCeti.RingTheory.AdicCompletion.Newton
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.PeriodTruncation.Basic
 
 /-!
@@ -25,45 +26,36 @@ ring `O₁`, together with the comparison translating the multiplicative period-
 
 ## Main results
 
-* `Valuation.add_pow_sub_pow_mem_maximalIdeal_pow`: DVR specialization of
+* `TauCeti.IsDiscreteValuationRing.add_pow_sub_pow_mem_maximalIdeal_pow`: DVR specialization of
   `Valuation.valuation_pow_sub_pow_lt`, giving `(z + δ) ^ p - z ^ p ∈ 𝔪 ^ (e * w + m₀ + n + 1)`.
-* `Valuation.exists_exact_lift_of_isAdicComplete`: multivariable Newton/Hensel lifting for
-  approximate solutions of `z t ^ p = (-p) ^ (weight t) * ∑ s, Amat s t * z s` when
+* `TauCeti.IsDiscreteValuationRing.exists_exact_lift_of_isAdicComplete`: multivariable Newton/Hensel
+  lifting for approximate solutions of `z t ^ p = (-p) ^ (weight t) * ∑ s, Amat s t * z s` when
   `IsUnit Amat.det` and `e * r < (p - 1) * m₀`.
-* `Valuation.mem_periodIdeal_iff_mem_maximalIdeal_pow`: equivalence between the period-ideal
-  condition `v₁ x ^ (p - 1) < v₁ p ^ r` on `O₁` and membership in `𝔪 ^ ((e * r) / (p - 1) + 1)`.
+* `Valuation.Integers.pow_sub_one_lt_pow_iff_mem_maximalIdeal_pow`: equivalence between the
+  period-ideal condition `v₁ x ^ (p - 1) < v₁ p ^ r` on `O₁` and membership in
+  `𝔪 ^ ((e * r) / (p - 1) + 1)`.
 -/
 
 public section
 
-namespace Valuation
+namespace TauCeti.IsDiscreteValuationRing
 
 section Hensel
 
-open IsLocalRing IsDedekindDomain.HeightOneSpectrum
-
-private lemma intValuation_lt_exp_iff_mem_succ {O₁ : Type*} [CommRing O₁] [IsDomain O₁]
-    [IsDiscreteValuationRing O₁] {N : ℕ} {x : O₁} :
-    (IsDiscreteValuationRing.maximalIdeal O₁).intValuation x < WithZero.exp (-(N : ℤ)) ↔
-      x ∈ maximalIdeal O₁ ^ (N + 1) := by
-  have has : (IsDiscreteValuationRing.maximalIdeal O₁).asIdeal = maximalIdeal O₁ := rfl
-  rw [← has, ← (IsDiscreteValuationRing.maximalIdeal O₁).intValuation_le_pow_iff_mem x (N + 1)]
-  by_cases hx : x = 0
-  · subst hx; simp
-  · rw [intValuation_if_neg _ hx, WithZero.exp_lt_exp, WithZero.exp_le_exp]
-    omega
+open Valuation _root_.IsLocalRing IsDedekindDomain.HeightOneSpectrum
 
 /-- DVR specialization of `Valuation.valuation_pow_sub_pow_lt`: if `z ^ p = (-p) ^ w * q` and
 `δ ∈ maximalIdeal O₁ ^ (m₀ + n)` with `w ≤ r < p - 1`, `(p : O₁) = u_p * ϖ ^ e`, and
 `e * r < (p - 1) * m₀`, then `(z + δ) ^ p - z ^ p ∈ maximalIdeal O₁ ^ (e * w + m₀ + n + 1)`. -/
 theorem add_pow_sub_pow_mem_maximalIdeal_pow {O₁ : Type*} [CommRing O₁] [IsDomain O₁]
-    [IsDiscreteValuationRing O₁] {p r w e m₀ n : ℕ} [hp : Fact p.Prime] (hr : r + 1 < p)
+    [_root_.IsDiscreteValuationRing O₁] {p r w e m₀ n : ℕ} [hp : Fact p.Prime] (hr : r + 1 < p)
     (he : 1 ≤ e) (hw : w ≤ r) (hm0 : e * r < (p - 1) * m₀) {ϖ u_p : O₁}
     (hϖ : Irreducible ϖ) (hu_p : IsUnit u_p) (hp_fac : (p : O₁) = u_p * ϖ ^ e)
     {z q δ : O₁} (hz : z ^ p = (-(p : O₁)) ^ w * q)
     (hδ : δ ∈ maximalIdeal O₁ ^ (m₀ + n)) :
     (z + δ) ^ p - z ^ p ∈ maximalIdeal O₁ ^ (e * w + m₀ + n + 1) := by
-  let v₀ := (IsDiscreteValuationRing.maximalIdeal O₁).valuation (FractionRing O₁)
+  -- Evaluate the normalized `𝔪`-adic valuation `v₀` at `ϖ`, `u_p`, and `p`.
+  let v₀ := (_root_.IsDiscreteValuationRing.maximalIdeal O₁).valuation (FractionRing O₁)
   let ι : O₁ →+* FractionRing O₁ := algebraMap O₁ (FractionRing O₁)
   have hϖ_val : v₀ (ι ϖ) = WithZero.exp (-1 : ℤ) := by
     rw [valuation_of_algebraMap]
@@ -75,6 +67,7 @@ theorem add_pow_sub_pow_mem_maximalIdeal_pow {O₁ : Type*} [CommRing O₁] [IsD
     rw [map_natCast, map_mul, map_pow] at hp'
     rw [hp', map_mul, map_pow, hu_val, one_mul, hϖ_val, ← WithZero.exp_nsmul, nsmul_eq_mul,
       mul_neg_one]
+  -- Check the hypotheses of `Valuation.valuation_pow_sub_pow_lt` for `Mval = ι (ϖ ^ (m₀ + n))`.
   have hp0 : (p : FractionRing O₁) ≠ 0 := by
     rw [← map_natCast ι, hp_fac]
     exact IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero
@@ -102,6 +95,7 @@ theorem add_pow_sub_pow_mem_maximalIdeal_pow {O₁ : Type*} [CommRing O₁] [IsD
       nlinarith [hm0, Nat.zero_le n, hp.out.one_lt]
     zify at hlt ⊢
     linarith
+  -- Convert the resulting strict valuation bound into `maximalIdeal O₁ ^ (e * w + m₀ + n + 1)`.
   have hlt := valuation_pow_sub_pow_lt v₀ hp0 hp1 hr hw hMpos hδM ha hM
   simp only [← _root_.map_add, ← _root_.map_pow, ← _root_.map_sub] at hlt
   rw [valuation_of_algebraMap] at hlt
@@ -114,10 +108,24 @@ theorem add_pow_sub_pow_mem_maximalIdeal_pow {O₁ : Type*} [CommRing O₁] [IsD
     push_cast
     ring
   rw [hrhs] at hlt
-  simpa [add_assoc] using intValuation_lt_exp_iff_mem_succ.1 hlt
+  -- `(_root_.IsDiscreteValuationRing.maximalIdeal O₁).asIdeal` is `maximalIdeal O₁`.
+  have hmem : (z + δ) ^ p - z ^ p ∈
+      (_root_.IsDiscreteValuationRing.maximalIdeal O₁).asIdeal ^ (e * w + m₀ + n + 1) := by
+    simpa [add_assoc] using
+      (_root_.IsDiscreteValuationRing.maximalIdeal O₁).intValuation_lt_exp_iff_mem_succ.1 hlt
+  exact hmem
+
+private lemma exists_neg_natCast_pow_mul_mem {O₁ : Type*} [CommRing O₁] [IsDomain O₁]
+    [_root_.IsDiscreteValuationRing O₁] {p w e m : ℕ} {ϖ u_p x : O₁}
+    (hϖ : Irreducible ϖ) (hu_p : IsUnit u_p) (hp_fac : (p : O₁) = u_p * ϖ ^ e)
+    (hx : x ∈ maximalIdeal O₁ ^ (e * w + m)) :
+    ∃ err ∈ maximalIdeal O₁ ^ m, (-(p : O₁)) ^ w * err = x := by
+  have hneg_fac : -(p : O₁) = (-u_p) * ϖ ^ e := by rw [hp_fac, neg_mul]
+  exact TauCeti.IsLocalRing.exists_mul_pow_mem_maximalIdeal_pow hϖ.maximalIdeal_eq
+    hu_p.neg hneg_fac hx
 
 private lemma exists_scalar_correction {O₁ : Type*} [CommRing O₁] [IsDomain O₁]
-    [IsDiscreteValuationRing O₁] {p r w e m₀ : ℕ} [Fact p.Prime] (hr : r + 1 < p)
+    [_root_.IsDiscreteValuationRing O₁] {p r w e m₀ : ℕ} [Fact p.Prime] (hr : r + 1 < p)
     (he : 1 ≤ e) (hw : w ≤ r) (hm0 : e * r < (p - 1) * m₀) {ϖ u_p : O₁}
     (hϖ : Irreducible ϖ) (hu_p : IsUnit u_p) (hp_fac : (p : O₁) = u_p * ϖ ^ e)
     {z₀ q₀ : O₁} (hz₀ : z₀ ^ p = (-(p : O₁)) ^ w * q₀) (y : O₁) :
@@ -133,10 +141,7 @@ private lemma exists_scalar_correction {O₁ : Type*} [CommRing O₁] [IsDomain 
   have hmem : (z₀ + ϖ ^ m₀ * y) ^ p - z₀ ^ p ∈ maximalIdeal O₁ ^ (e * w + (m₀ + 1)) := by
     simpa [add_assoc] using
       add_pow_sub_pow_mem_maximalIdeal_pow hr he hw hm0 hϖ hu_p hp_fac hz₀ hδ
-  have hneg_fac : -(p : O₁) = (-u_p) * ϖ ^ e := by rw [hp_fac, neg_mul]
-  obtain ⟨err, herr_mem, herr_eq⟩ :=
-    TauCeti.IsLocalRing.exists_mul_pow_mem_maximalIdeal_pow hϖ.maximalIdeal_eq hu_p.neg hneg_fac
-      hmem
+  obtain ⟨err, herr_mem, herr_eq⟩ := exists_neg_natCast_pow_mul_mem hϖ hu_p hp_fac hmem
   rw [TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq, pow_succ] at herr_mem
   obtain ⟨g₀, hg₀⟩ := herr_mem
   refine ⟨ϖ * g₀, dvd_mul_right ϖ g₀, ?_, fun h => absurd h hy0⟩
@@ -144,7 +149,7 @@ private lemma exists_scalar_correction {O₁ : Type*} [CommRing O₁] [IsDomain 
   ring
 
 private lemma pow_dvd_scalar_correction_sub {O₁ : Type*} [CommRing O₁] [IsDomain O₁]
-    [IsDiscreteValuationRing O₁] {p r w e m₀ k : ℕ} [Fact p.Prime] (hr : r + 1 < p)
+    [_root_.IsDiscreteValuationRing O₁] {p r w e m₀ k : ℕ} [Fact p.Prime] (hr : r + 1 < p)
     (he : 1 ≤ e) (hw : w ≤ r) (hm0 : e * r < (p - 1) * m₀) {ϖ u_p : O₁}
     (hϖ : Irreducible ϖ) (hu_p : IsUnit u_p) (hp_fac : (p : O₁) = u_p * ϖ ^ e)
     {z₀ q₀ y y' g g' : O₁} (hz₀ : z₀ ^ p = (-(p : O₁)) ^ w * q₀)
@@ -173,10 +178,7 @@ private lemma pow_dvd_scalar_correction_sub {O₁ : Type*} [CommRing O₁] [IsDo
     have hexp : e * w + m₀ + k + 1 = e * w + (m₀ + (k + 1)) := by omega
     rw [← hshift, ← hexp]
     exact add_pow_sub_pow_mem_maximalIdeal_pow hr he hw hm0 hϖ hu_p hp_fac hz hδ
-  have hneg_fac : -(p : O₁) = (-u_p) * ϖ ^ e := by rw [hp_fac, neg_mul]
-  obtain ⟨err, herr_mem, herr_eq⟩ :=
-    TauCeti.IsLocalRing.exists_mul_pow_mem_maximalIdeal_pow hϖ.maximalIdeal_eq hu_p.neg hneg_fac
-      hmem
+  obtain ⟨err, herr_mem, herr_eq⟩ := exists_neg_natCast_pow_mul_mem hϖ hu_p hp_fac hmem
   have hmul : (-(p : O₁)) ^ w * (c * (g' - g)) = (-(p : O₁)) ^ w * err := by
     rw [mul_sub, mul_sub, hg', hg, herr_eq]
     ring
@@ -190,7 +192,7 @@ given an approximate solution `z₀` of `z t ^ p = (-p) ^ (weight t) * ∑ s, Am
 modulo `maximalIdeal O₁ ^ m₀` with `e * r < (p - 1) * m₀` and `IsUnit Amat.det`, there exists an
 exact solution `z` congruent to `z₀` modulo `maximalIdeal O₁ ^ m₀`. -/
 theorem exists_exact_lift_of_isAdicComplete {O₁ ι : Type*} [CommRing O₁] [IsDomain O₁]
-    [IsDiscreteValuationRing O₁] [IsAdicComplete (maximalIdeal O₁) O₁]
+    [_root_.IsDiscreteValuationRing O₁] [IsAdicComplete (maximalIdeal O₁) O₁]
     [Fintype ι] [DecidableEq ι] {p r e m₀ : ℕ} [Fact p.Prime] (hr : r + 1 < p) (he : 1 ≤ e)
     {weight : ι → ℕ} (hw : ∀ t, weight t ≤ r) (hm0 : e * r < (p - 1) * m₀) {ϖ u_p : O₁}
     (hϖ : Irreducible ϖ) (hu_p : IsUnit u_p) (hp_fac : (p : O₁) = u_p * ϖ ^ e)
@@ -200,6 +202,7 @@ theorem exists_exact_lift_of_isAdicComplete {O₁ ι : Type*} [CommRing O₁] [I
     ∃ z : ι → O₁, (∀ t, z t - z₀ t ∈ maximalIdeal O₁ ^ m₀) ∧
       (∀ t, z t ^ p = (-(p : O₁)) ^ weight t * ∑ s, Amat s t * z s) := by
   have _ : IsAdicComplete (Ideal.span {ϖ}) O₁ := hϖ.maximalIdeal_eq ▸ inferInstance
+  -- Parametrize `z = z₀ + ϖ ^ m₀ * y` with initial defect `r₀` and higher-order error `g`.
   let c : O₁ := ϖ ^ m₀
   have hr₀_ex : ∀ t, ∃ r₀ : O₁, c * r₀ = (∑ s, Amat s t * z₀ s) - q₀ t := fun t => by
     obtain ⟨r₀, hr₀⟩ := (TauCeti.IsLocalRing.mem_maximalIdeal_pow_iff_dvd hϖ.maximalIdeal_eq).1
@@ -210,6 +213,7 @@ theorem exists_exact_lift_of_isAdicComplete {O₁ ι : Type*} [CommRing O₁] [I
       (-(p : O₁)) ^ weight t * (c * g) = (z₀ t + c * y) ^ p - z₀ t ^ p ∧ (y = 0 → g = 0) :=
     fun t y => exists_scalar_correction hr he (hw t) hm0 hϖ hu_p hp_fac (hz₀ t) y
   choose g hg_dvd hg_eq hg_zero using hg_ex
+  -- Define `F y = 0` with invertible Jacobian `Amat.transpose` and Newton seed `y₀`.
   let F : (ι → O₁) → (ι → O₁) := fun y t => r₀ t + (Amat.transpose.mulVec y) t - g t (y t)
   let y₀ : ι → O₁ := -(Amat.transpose⁻¹.mulVec (F 0))
   have hAT : IsUnit Amat.transpose.det := Matrix.isUnit_det_transpose Amat hAmat
@@ -217,6 +221,7 @@ theorem exists_exact_lift_of_isAdicComplete {O₁ ι : Type*} [CommRing O₁] [I
   have hy₀_mul : Amat.transpose.mulVec y₀ = -r₀ := by
     simp only [y₀, hF0, Matrix.mulVec_neg, Matrix.mulVec_mulVec,
       Matrix.mul_nonsing_inv _ hAT, Matrix.one_mulVec]
+  -- Verify `ϖ ∣ F y₀` and that differences satisfy the multivariable Newton contraction `hA`.
   have h₀ : ∀ t, ϖ ∣ F y₀ t := fun t => by
     have ht := congrFun hy₀_mul t
     simp only [F, ht, Pi.neg_apply, add_neg_cancel, zero_sub, dvd_neg]
@@ -232,6 +237,7 @@ theorem exists_exact_lift_of_isAdicComplete {O₁ ι : Type*} [CommRing O₁] [I
     rw [hFsub, dvd_neg]
     exact pow_dvd_scalar_correction_sub hr he (hw t) hm0 hϖ hu_p hp_fac (hz₀ t)
       (hg_eq t (y t)) (hg_eq t (y' t)) (hyy' t)
+  -- Run multivariable Newton iteration and translate `F y = 0` back to the exact equations.
   obtain ⟨y, ⟨_, hFy⟩, -⟩ :=
     TauCeti.IsAdicComplete.existsUnique_eq_zero_of_isUnit_det ϖ F hAT y₀ h₀ hA
   refine ⟨fun t => z₀ t + c * y t, fun t => ?_, fun t => ?_⟩
@@ -249,27 +255,19 @@ theorem exists_exact_lift_of_isAdicComplete {O₁ ι : Type*} [CommRing O₁] [I
 
 end Hensel
 
+end TauCeti.IsDiscreteValuationRing
+
+namespace Valuation.Integers
+
 section PrecisionComparison
 
 open IsLocalRing
-
-private lemma mul_lt_iff_addVal_le {p r e : ℕ} (hp : 1 < p) (a : ℕ∞) :
-    ((e * r : ℕ) : ℕ∞) < (p - 1) • a ↔ (((e * r) / (p - 1) + 1 : ℕ) : ℕ∞) ≤ a := by
-  have hp1 : 0 < p - 1 := Nat.sub_pos_of_lt hp
-  cases a with
-  | top =>
-    have hne : ((p - 1 : ℕ) : ℕ∞) ≠ 0 := Nat.cast_ne_zero.2 hp1.ne'
-    rw [nsmul_eq_mul, ENat.mul_top hne]
-    exact iff_of_true (lt_top_iff_ne_top.2 (WithTop.natCast_ne_top _)) le_top
-  | coe n =>
-    simp only [nsmul_eq_mul, ← Nat.cast_mul, Nat.cast_lt, Nat.cast_le,
-      Nat.div_lt_iff_lt_mul hp1, Nat.add_one_le_iff, mul_comm]
 
 /-- For a discrete valuation ring `O₁` realizing the integers of `(E₁, v₁)`
 (`hv₁ : v₁.Integers O₁`), with `(p : O₁) = u_p * ϖ ^ e`, the period-ideal cutoff
 `v₁ x ^ (p - 1) < v₁ p ^ r` for `x : O₁` coincides with membership in
 `maximalIdeal O₁ ^ ((e * r) / (p - 1) + 1)`. -/
-theorem mem_periodIdeal_iff_mem_maximalIdeal_pow {O₁ E₁ Γ₀ : Type*} [CommRing O₁] [IsDomain O₁]
+theorem pow_sub_one_lt_pow_iff_mem_maximalIdeal_pow {O₁ E₁ Γ₀ : Type*} [CommRing O₁] [IsDomain O₁]
     [IsDiscreteValuationRing O₁] [Field E₁] [LinearOrderedCommGroupWithZero Γ₀]
     [Algebra O₁ E₁] {v₁ : Valuation E₁ Γ₀} (hv₁ : v₁.Integers O₁)
     {p r e : ℕ} (hp : 1 < p) {ϖ u_p : O₁} (hϖ : Irreducible ϖ) (hu_p : IsUnit u_p)
@@ -277,30 +275,31 @@ theorem mem_periodIdeal_iff_mem_maximalIdeal_pow {O₁ E₁ Γ₀ : Type*} [Comm
     v₁ (algebraMap O₁ E₁ x) ^ (p - 1) < v₁ (p : E₁) ^ r ↔
       x ∈ maximalIdeal O₁ ^ ((e * r) / (p - 1) + 1) := by
   have haddVal_p :
-      _root_.IsDiscreteValuationRing.addVal O₁ ((p : O₁) ^ r) = ((e * r : ℕ) : ℕ∞) := by
-    rw [AddValuation.map_pow, _root_.IsDiscreteValuationRing.addVal_def (p : O₁) hu_p.unit hϖ e
+      IsDiscreteValuationRing.addVal O₁ ((p : O₁) ^ r) = ((e * r : ℕ) : ℕ∞) := by
+    rw [AddValuation.map_pow, IsDiscreteValuationRing.addVal_def (p : O₁) hu_p.unit hϖ e
       hp_fac, nsmul_eq_mul, ← Nat.cast_mul, mul_comm]
   have haddVal_x :
-      _root_.IsDiscreteValuationRing.addVal O₁ (x ^ (p - 1)) =
-        (p - 1) • _root_.IsDiscreteValuationRing.addVal O₁ x :=
+      IsDiscreteValuationRing.addVal O₁ (x ^ (p - 1)) =
+        (p - 1) • IsDiscreteValuationRing.addVal O₁ x :=
     AddValuation.map_pow _ _ _
   calc
     v₁ (algebraMap O₁ E₁ x) ^ (p - 1) < v₁ (p : E₁) ^ r
         ↔ ¬ v₁ (algebraMap O₁ E₁ ((p : O₁) ^ r)) ≤ v₁ (algebraMap O₁ E₁ (x ^ (p - 1))) := by
           simp [not_le]
     _ ↔ ¬ (x ^ (p - 1) ∣ (p : O₁) ^ r) := not_congr hv₁.dvd_iff_le.symm
-    _ ↔ ¬ (_root_.IsDiscreteValuationRing.addVal O₁ (x ^ (p - 1)) ≤
-          _root_.IsDiscreteValuationRing.addVal O₁ ((p : O₁) ^ r)) :=
-          not_congr _root_.IsDiscreteValuationRing.addVal_le_iff_dvd.symm
-    _ ↔ _root_.IsDiscreteValuationRing.addVal O₁ ((p : O₁) ^ r) <
-          _root_.IsDiscreteValuationRing.addVal O₁ (x ^ (p - 1)) := not_le
-    _ ↔ ((e * r : ℕ) : ℕ∞) < (p - 1) • _root_.IsDiscreteValuationRing.addVal O₁ x := by
-          rw [haddVal_p, haddVal_x]
-    _ ↔ (((e * r) / (p - 1) + 1 : ℕ) : ℕ∞) ≤ _root_.IsDiscreteValuationRing.addVal O₁ x :=
-          mul_lt_iff_addVal_le hp _
+    _ ↔ ¬ (IsDiscreteValuationRing.addVal O₁ (x ^ (p - 1)) ≤
+          IsDiscreteValuationRing.addVal O₁ ((p : O₁) ^ r)) :=
+          not_congr IsDiscreteValuationRing.addVal_le_iff_dvd.symm
+    _ ↔ IsDiscreteValuationRing.addVal O₁ ((p : O₁) ^ r) <
+          IsDiscreteValuationRing.addVal O₁ (x ^ (p - 1)) := not_le
+    _ ↔ ((e * r : ℕ) : ℕ∞) <
+          ((p - 1 : ℕ) : ℕ∞) * IsDiscreteValuationRing.addVal O₁ x := by
+          rw [haddVal_p, haddVal_x, nsmul_eq_mul]
+    _ ↔ (((e * r) / (p - 1) + 1 : ℕ) : ℕ∞) ≤ IsDiscreteValuationRing.addVal O₁ x :=
+          ENat.natCast_lt_natCast_mul_iff (Nat.sub_pos_of_lt hp) _
     _ ↔ x ∈ maximalIdeal O₁ ^ ((e * r) / (p - 1) + 1) :=
           TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal.symm
 
 end PrecisionComparison
 
-end Valuation
+end Valuation.Integers

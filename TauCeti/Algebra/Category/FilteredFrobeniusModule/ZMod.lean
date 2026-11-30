@@ -49,7 +49,6 @@ noncomputable def zmodModuleHom {p : ℕ} (M N : FilteredFrobeniusModule σ ϖ)
 
 /-- Precomposition with `f : M₁ ⟶ M₂` as a `ZMod p`-linear map `(M₂ ⟶ N) →ₗ[ZMod p] (M₁ ⟶ N)`
 when `N` is killed by `p`. -/
-@[expose]
 noncomputable def precompZModLinearMap {p : ℕ} {M₁ M₂ : FilteredFrobeniusModule σ ϖ}
     (N : FilteredFrobeniusModule σ ϖ) (hN : ∀ y : N, p • y = 0) (f : M₁ ⟶ M₂) :
     let _ : Module (ZMod p) (M₂ ⟶ N) := zmodModuleHom M₂ N hN
@@ -63,7 +62,7 @@ noncomputable def precompZModLinearMap {p : ℕ} {M₁ M₂ : FilteredFrobeniusM
 theorem precompZModLinearMap_apply {p : ℕ} {M₁ M₂ : FilteredFrobeniusModule σ ϖ}
     (N : FilteredFrobeniusModule σ ϖ) (hN : ∀ y : N, p • y = 0) (f : M₁ ⟶ M₂) (g : M₂ ⟶ N) :
     precompZModLinearMap N hN f g = f ≫ g :=
-  rfl
+  (rfl)
 
 theorem precompZModLinearMap_id {p : ℕ} (M N : FilteredFrobeniusModule σ ϖ)
     (hN : ∀ y : N, p • y = 0) :
@@ -88,7 +87,6 @@ theorem precompZModLinearMap_comp {p : ℕ} {M₁ M₂ M₃ : FilteredFrobeniusM
 
 /-- Postcomposition with `f : N₁ ⟶ N₂` as a `ZMod p`-linear map
 `(M ⟶ N₁) →ₗ[ZMod p] (M ⟶ N₂)` when both `N₁` and `N₂` are killed by `p`. -/
-@[expose]
 noncomputable def postcompZModLinearMap {p : ℕ} (M : FilteredFrobeniusModule σ ϖ)
     {N₁ N₂ : FilteredFrobeniusModule σ ϖ}
     (hN₁ : ∀ y : N₁, p • y = 0) (hN₂ : ∀ y : N₂, p • y = 0) (f : N₁ ⟶ N₂) :
@@ -104,7 +102,7 @@ theorem postcompZModLinearMap_apply {p : ℕ} (M : FilteredFrobeniusModule σ ϖ
     {N₁ N₂ : FilteredFrobeniusModule σ ϖ}
     (hN₁ : ∀ y : N₁, p • y = 0) (hN₂ : ∀ y : N₂, p • y = 0) (f : N₁ ⟶ N₂) (g : M ⟶ N₁) :
     postcompZModLinearMap M hN₁ hN₂ f g = g ≫ f :=
-  rfl
+  (rfl)
 
 theorem postcompZModLinearMap_id {p : ℕ} (M N : FilteredFrobeniusModule σ ϖ)
     (hN : ∀ y : N, p • y = 0) :

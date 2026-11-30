@@ -59,6 +59,8 @@ along field and completion isomorphisms.
 * `RingHom.isDomain_of_forall_map_pow_mul_map_pow_eq_one`: a nontrivial ring admitting two
   homomorphisms into a nontrivial commutative semiring satisfying `g x ^ d * g' x ^ n = 1`
   (`d ≠ 0 ∨ n ≠ 0`) on nonzero elements is a domain.
+* `RingHom.natCast_ne_zero_of_injective`: an injective ring homomorphism preserves non-vanishing
+  of natural number casts.
 -/
 
 public section
@@ -185,5 +187,11 @@ theorem isDomain_of_forall_map_pow_mul_map_pow_eq_one {R S : Type*} [Ring R]
     · rw [zero_pow hd, zero_mul] at h1; exact zero_ne_one h1
     · rw [zero_pow hn, mul_zero] at h1; exact zero_ne_one h1⟩
   NoZeroDivisors.to_isDomain R
+
+/-- An injective ring homomorphism preserves non-vanishing of natural number casts. -/
+theorem natCast_ne_zero_of_injective {R S F : Type*} [Semiring R] [Semiring S]
+    [FunLike F R S] [RingHomClass F R S] {g : F} (hg : Function.Injective g) {n : ℕ}
+    (hn : (n : R) ≠ 0) : (n : S) ≠ 0 := by
+  simpa only [map_natCast] using (map_ne_zero_iff g hg).2 hn
 
 end RingHom
