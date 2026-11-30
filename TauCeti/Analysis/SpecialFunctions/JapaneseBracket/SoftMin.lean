@@ -10,7 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Exp
 
 /-!
@@ -143,8 +142,7 @@ theorem softMinDist_le_infDist_add_sqrt :
     (Finset.coe_nonempty.2 hs) z
   refine (softMinDist_le_sqrt (Finset.mem_coe.1 ha)).trans ?_
   rw [hd, dist_eq_norm]
-  calc √(b + ‖z - a‖ ^ 2) ≤ √b + √(‖z - a‖ ^ 2) := Real.sqrt_add_le_add_sqrt b _
-    _ = ‖z - a‖ + √b := by rw [Real.sqrt_sq (norm_nonneg _), add_comm]
+  exact sqrt_add_norm_sub_sq_le_norm_sub_add_sqrt b a z
 
 /-- The soft minimum of the regularized distances to a set of at most `m` points is within
 `√b + log m` of the distance to the set. -/
@@ -203,8 +201,7 @@ theorem contDiff_softMinDist (hb : 0 < b) (s : Finset E) {n : WithTop ℕ∞} :
   rcases s.eq_empty_or_nonempty with rfl | hs
   · simpa [funext fun z : E ↦ softMinDist_empty b z] using contDiff_const (c := (0 : ℝ))
   have hS : ContDiff ℝ n fun t : E ↦ ∑ a ∈ s, Real.exp (-√(b + ‖t - a‖ ^ 2)) :=
-    ContDiff.sum fun a _ ↦ ((contDiff_const.add
-      ((contDiff_id.sub contDiff_const).norm_sq ℝ)).sqrt fun t ↦ by positivity).neg.exp
+    ContDiff.sum fun a _ ↦ (contDiff_sqrt_add_norm_sub_sq hb a).neg.exp
   exact (hS.log fun t ↦ (sum_exp_pos hs).ne').neg
 
 /-- **The derivative of the soft minimum.** It is the convex combination of the derivatives
