@@ -40,13 +40,6 @@ that continuous linear maps out of `R[[Γ]]` are determined by their values on t
 
 ## Main results
 
-* `TauCeti.completedGroupAlgebra.linearMap_ext_of_continuous`,
-  `TauCeti.completedGroupAlgebra.algHom_ext_of_continuous`: continuous linear maps and continuous
-  algebra homomorphisms out of `R[[Γ]]` into a Hausdorff space agree once they agree on the group
-  elements.
-* `TauCeti.completedGroupAlgebra.isCompactModule`: over a compact, Hausdorff, totally disconnected
-  ring, the completed group algebra of a group with finite open normal quotients is a compact
-  module.
 * `TauCeti.completedGroupAlgebra.continuousLift_of`,
   `TauCeti.completedGroupAlgebra.continuous_continuousLift`,
   `TauCeti.completedGroupAlgebra.eq_continuousLift`: the lift extends `τ`, is continuous, and is
@@ -64,45 +57,6 @@ namespace TauCeti
 namespace completedGroupAlgebra
 
 universe u v w
-
-section Ext
-
-variable {R : Type u} [CommRing R] [TopologicalSpace R] {Γ : Type v} [Group Γ] [TopologicalSpace Γ]
-  {M : Type w} [AddCommMonoid M] [Module R M] [TopologicalSpace M] [T2Space M]
-
-/-- **Continuous linear maps out of `R[[Γ]]` are determined by the group elements.** Two
-continuous `R`-linear maps from the completed group algebra to a Hausdorff module agree once they
-agree on every group element, since the group elements span a dense submodule. -/
-theorem linearMap_ext_of_continuous {f g : completedGroupAlgebra R Γ →ₗ[R] M}
-    (hf : Continuous f) (hg : Continuous g) (h : ∀ γ : Γ, f (of R Γ γ) = g (of R Γ γ)) :
-    f = g :=
-  LinearMap.coe_injective <| hf.ext_on (dense_span_range_of R Γ) hg <|
-    LinearMap.eqOn_span' (Set.forall_mem_range.2 h)
-
-/-- **Continuous algebra homomorphisms out of `R[[Γ]]` are determined by the group elements.**
-Two continuous `R`-algebra homomorphisms from the completed group algebra to a Hausdorff
-`R`-algebra agree once they agree on every group element. -/
-theorem algHom_ext_of_continuous {A : Type w} [Semiring A] [Algebra R A] [TopologicalSpace A]
-    [T2Space A] {f g : completedGroupAlgebra R Γ →ₐ[R] A} (hf : Continuous f) (hg : Continuous g)
-    (h : ∀ γ : Γ, f (of R Γ γ) = g (of R Γ γ)) : f = g :=
-  AlgHom.toLinearMap_injective (linearMap_ext_of_continuous hf hg h)
-
-end Ext
-
-section IsCompactModule
-
-variable (R : Type u) [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R]
-  [T2Space R] [TotallyDisconnectedSpace R] (Γ : Type v) [Group Γ] [TopologicalSpace Γ]
-  [∀ U : OpenNormalSubgroup Γ, Finite (Γ ⧸ U.toSubgroup)]
-
-/-- **The completed group algebra is a compact module.** Over a compact, Hausdorff, totally
-disconnected ring `R`, such as `ℤ_p` or the ring of integers of a finite extension of `ℚ_p`, the
-completed group algebra of a group whose open normal quotients are finite (for instance a compact
-group) is a compact `R`-module. -/
-theorem isCompactModule : IsCompactModule R (completedGroupAlgebra R Γ) :=
-  ⟨inferInstance, inferInstance, inferInstance, inferInstance⟩
-
-end IsCompactModule
 
 section LeftMulAction
 

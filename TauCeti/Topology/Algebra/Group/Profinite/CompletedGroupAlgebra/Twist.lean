@@ -28,8 +28,9 @@ measure by the function `κ`. The levelwise universal property
 `TauCeti.completedGroupAlgebra.lift` does not produce `Tw_κ` unless `κ` factors through a finite
 quotient of `Γ`, which fails for instance for the cyclotomic character. The twists compose like
 the characters, `Tw_κ ∘ Tw_κ' = Tw_{κκ'}` and `Tw_1 = id`, so the inverse of `Tw_κ` is
-`Tw_{κ⁻¹}`. Twisting the coefficients of Iwasawa cohomology by `κ` makes it
-`Tw_κ`-semilinear, which is how Iwasawa modules of twisted Galois representations are compared.
+`Tw_{κ⁻¹}`. The comparison `x ↦ x ⊗ t_κ` between the Iwasawa cohomology of `T` and of its twist
+`T(κ)` is `Tw_{κ⁻¹}`-semilinear, which is how Iwasawa modules of twisted Galois representations
+are compared.
 
 For commutative `Γ`, inversion `γ ↦ γ⁻¹` is a continuous automorphism and induces the
 **involution** `ι` of `R[[Γ]]`, with `ι(γ) = γ⁻¹` and `ι ∘ ι = id`; it is the `R`-algebra
@@ -114,16 +115,12 @@ the group elements. -/
 private theorem charTwistAlgHom_comp (κ κ' : Γ →ₜ* Rˣ) :
     (charTwistAlgHom κ).comp (charTwistAlgHom κ') = charTwistAlgHom (κ * κ') :=
   eq_continuousLift _ _ _ ((continuous_charTwistAlgHom κ).comp (continuous_charTwistAlgHom κ'))
-    fun γ ↦ by
-      rw [AlgHom.comp_apply, charTwistAlgHom_of, map_smul, charTwistAlgHom_of, smul_smul,
-        twistedOf_apply, ContinuousMonoidHom.mul_apply, Units.val_mul, mul_comm]
+    fun γ ↦ by simp [charTwistAlgHom_of, twistedOf_apply, smul_smul, mul_comm]
 
 /-- Twisting by the trivial character is the identity. -/
 private theorem charTwistAlgHom_one :
     charTwistAlgHom (1 : Γ →ₜ* Rˣ) = AlgHom.id R (completedGroupAlgebra R Γ) :=
-  (eq_continuousLift _ _ _ continuous_id fun γ ↦ by
-    rw [AlgHom.id_apply, twistedOf_apply, ContinuousMonoidHom.coe_one, Pi.one_apply,
-      Units.val_one, one_smul]).symm
+  (eq_continuousLift _ _ _ continuous_id fun γ ↦ by simp [twistedOf_apply]).symm
 
 /-- **The twist by a continuous character.** For a continuous character `κ : Γ →ₜ* Rˣ`, the
 `R`-algebra automorphism `Tw_κ` of the completed group algebra sending each group element `γ` to
@@ -168,7 +165,7 @@ theorem charTwist_one : charTwist (1 : Γ →ₜ* Rˣ) = AlgEquiv.refl :=
 /-- The inverse of the twist by `κ` is the twist by `κ⁻¹`. -/
 @[simp]
 theorem charTwist_symm (κ : Γ →ₜ* Rˣ) : (charTwist κ).symm = charTwist κ⁻¹ :=
-  (rfl)
+  AlgEquiv.ext fun x ↦ (charTwist κ).symm_apply_eq.2 (by simp)
 
 end CharTwist
 
@@ -177,41 +174,35 @@ section Involution
 variable (R : Type u) [CommRing R] {Γ : Type v} [CommGroup Γ] [TopologicalSpace Γ]
   [ContinuousInv Γ]
 
-/-- Inversion induces an involution of `R[[Γ]]`: inverting twice is the identity. -/
-private theorem map_inv_comp_map_inv :
-    (map R (invMonoidHom : Γ →* Γ) continuous_inv).comp (map R invMonoidHom continuous_inv) =
-      AlgHom.id R (completedGroupAlgebra R Γ) :=
-  (map_comp R (invMonoidHom : Γ →* Γ) continuous_inv invMonoidHom continuous_inv).symm.trans <| by
-    convert map_id R (Γ := Γ) using 2
-    exact MonoidHom.ext inv_inv
-
 /-- **The involution of the completed group algebra.** For a commutative group `Γ` with continuous
 inversion, the `R`-algebra automorphism `ι` of `R[[Γ]]` induced by inversion, sending each group
 element `γ` to `γ⁻¹` (`involution_of`). It is its own inverse (`involution_involution`). -/
 noncomputable def involution : completedGroupAlgebra R Γ ≃ₐ[R] completedGroupAlgebra R Γ :=
-  AlgEquiv.ofAlgHom (map R invMonoidHom continuous_inv) (map R invMonoidHom continuous_inv)
-    (map_inv_comp_map_inv R) (map_inv_comp_map_inv R)
+  domCongr R
+    { MulEquiv.inv Γ with continuous_toFun := continuous_inv, continuous_invFun := continuous_inv }
 
 /-- The involution sends the group element `γ` to `γ⁻¹`. -/
 @[simp]
 theorem involution_of (γ : Γ) : involution R (of R Γ γ) = of R Γ γ⁻¹ :=
-  map_of R _ _ γ
-
-/-- The involution is involutive. -/
-@[simp]
-theorem involution_involution (x : completedGroupAlgebra R Γ) :
-    involution R (involution R x) = x :=
-  congr($(map_inv_comp_map_inv R) x)
+  domCongr_of R _ γ
 
 /-- The involution is its own inverse. -/
 @[simp]
 theorem involution_symm : (involution R).symm = involution R (Γ := Γ) :=
-  (rfl)
+  (domCongr_symm R _).trans <| congrArg (domCongr R) <| ContinuousMulEquiv.ext fun _ ↦ rfl
+
+/-- The involution is involutive. -/
+@[simp]
+theorem involution_involution (x : completedGroupAlgebra R Γ) :
+    involution R (involution R x) = x := by
+  simpa only [involution_symm] using (involution R).symm_apply_apply x
 
 /-- The involution is continuous when the open normal quotients of `Γ` are finite. -/
 theorem continuous_involution [TopologicalSpace R] [ContinuousAdd R]
-    [∀ U : OpenNormalSubgroup Γ, Finite (Γ ⧸ U.toSubgroup)] : Continuous (involution R (Γ := Γ)) :=
-  continuous_map R _ _
+    [∀ U : OpenNormalSubgroup Γ, Finite (Γ ⧸ U.toSubgroup)] :
+    Continuous (involution R (Γ := Γ)) := by
+  rw [involution, coe_domCongr]
+  exact continuous_map R _ _
 
 end Involution
 
