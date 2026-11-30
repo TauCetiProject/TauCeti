@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Injective
 public import TauCeti.Algebra.Category.ModuleCat.MatlisDuality.Basic
+public import TauCeti.Algebra.Category.ModuleCat.RegularDual
 public import TauCeti.RingTheory.MatlisDuality.Nakayama
 
 import TauCeti.Algebra.Category.FGModuleCat.Projective
@@ -20,16 +21,15 @@ equivalence from the finitely generated projective left `A`-modules to the finit
 generated injective left `A`-modules. Its action on maps is precomposition through
 both duals.
 
-The functor is the composite of the regular dual `ModuleCat.regularDual` and the right Matlis
-dual `ModuleCat.matlisDualOp`, restricted to the two full subcategories. Full faithfulness is
+The functor is the composite of the regular dual `ModuleCat.regularDual` (from
+`TauCeti/Algebra/Category/ModuleCat/RegularDual.lean`) and the right Matlis dual
+`ModuleCat.matlisDualOp`, restricted to the two full subcategories. Full faithfulness is
 `TauCeti.IsInjectiveEnvelope.bijective_mapOp_lcomp`. Essential surjectivity is
 `TauCeti.IsInjectiveEnvelope.moduleInjective_iff_exists_linearEquiv`, which rests on
 `TauCeti.IsInjectiveEnvelope.nakayamaEquiv`.
 
 ## Main definitions
 
-* `ModuleCat.regularDual`: the regular dual `Hom_A(-, A)` as a functor to the opposite of the
-  category of right modules.
 * `TauCeti.IsInjectiveEnvelope.nakayamaFunctor`: the Nakayama functor `ν`.
 * `TauCeti.IsInjectiveEnvelope.nakayamaFunctorObjIso`: the underlying module of `ν P` is
   `D_R (Hom_A(P, A))`.
@@ -51,19 +51,6 @@ open CategoryTheory Opposite
 open scoped ModuleCat.Algebra
 
 universe u v w z
-
-namespace ModuleCat
-
-/-- The regular dual `Hom_A(-, A)`, from left `A`-modules to the opposite of right
-`A`-modules. A map acts by precomposition. -/
-@[expose, simps]
-def regularDual (A : Type v) [Ring A] : ModuleCat.{z} A ⥤ (ModuleCat.{max z v} Aᵐᵒᵖ)ᵒᵖ where
-  obj M := op (ModuleCat.of Aᵐᵒᵖ (Module.Dual A M))
-  map g := (ModuleCat.ofHom (g.hom.lcomp Aᵐᵒᵖ A)).op
-
-instance (A : Type v) [Ring A] : (regularDual.{v, z} A).Additive where
-
-end ModuleCat
 
 namespace TauCeti.IsInjectiveEnvelope
 
