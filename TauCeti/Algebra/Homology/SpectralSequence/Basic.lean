@@ -122,12 +122,24 @@ lemma Hom.fromPage_fromPage {E E' : SpectralSequence C c r₀} {s t : ℤ}
   (rfl)
 
 /-- Rebasing spectral sequences from page `r₀` to page `s ≥ r₀`, as a functor. -/
-@[expose, simps]
 def fromPageFunctor (C : Type u) [Category.{v} C] [Abelian C] {κ : Type*}
     (c : ℤ → ComplexShape κ) (r₀ s : ℤ) (hs : r₀ ≤ s := by lia) :
     SpectralSequence C c r₀ ⥤ SpectralSequence C c s where
   obj E := E.fromPage s hs
   map f := f.fromPage s hs
+
+@[simp]
+lemma fromPageFunctor_obj {s : ℤ} {hs : r₀ ≤ s} (E : SpectralSequence C c r₀) :
+    (fromPageFunctor C c r₀ s hs).obj E = E.fromPage s hs :=
+  (rfl)
+
+@[simp]
+lemma fromPageFunctor_map {s : ℤ} {hs : r₀ ≤ s} {E E' : SpectralSequence C c r₀} (f : E ⟶ E') :
+    (fromPageFunctor C c r₀ s hs).map f =
+      eqToHom (fromPageFunctor_obj E) ≫ f.fromPage s hs ≫
+        eqToHom (fromPageFunctor_obj E').symm := by
+  change f.fromPage s hs = eqToHom rfl ≫ f.fromPage s hs ≫ eqToHom rfl
+  simp
 
 @[simp]
 lemma fromPage_self : E.fromPage r₀ le_rfl = E := rfl

@@ -22,7 +22,8 @@ An endomorphism of `ℤ` in `ModuleCat ℤ` is multiplication by an integer `m`,
 multiplication by `n` or by `-n` (`ModuleCat.eq_smul_id_or_eq_neg_smul_id_of_cokernel_iso_zmod`).
 
 Two objects of `ModuleCat ℤ` with the same prime number of elements are isomorphic
-(`ModuleCat.nonempty_iso_of_card_eq_prime`).
+(`ModuleCat.nonempty_iso_of_card_eq_prime`), and multiplication by a nonzero integer on a
+torsion-free `ℤ`-module is a monomorphism (`ModuleCat.mono_zsmul_id`).
 -/
 
 public section
@@ -48,6 +49,12 @@ theorem ofHom_toIntLinearMap_comp_eq_zero_iff (a : M →+ N) (b : N →+ P) :
 end AddMonoidHom
 
 namespace ModuleCat
+
+/-- Multiplication by a nonzero integer on a torsion-free `ℤ`-module is a monomorphism. -/
+theorem mono_zsmul_id {M : ModuleCat.{u} ℤ} [IsAddTorsionFree M] {n : ℤ} (hn : n ≠ 0) :
+    Mono (n • 𝟙 M) :=
+  (ModuleCat.mono_iff_injective _).2 fun x y h ↦
+    ((AddCommute.all x y).zsmul_right_inj hn).mp (by simpa using h)
 
 /-- An endomorphism of `ℤ` whose cokernel is `ℤ/n` is multiplication by `n` or by `-n`. -/
 theorem eq_smul_id_or_eq_neg_smul_id_of_cokernel_iso_zmod {n : ℕ}

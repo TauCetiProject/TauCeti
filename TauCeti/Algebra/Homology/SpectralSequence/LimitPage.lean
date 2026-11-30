@@ -158,9 +158,9 @@ noncomputable def limitPageπ : (E.infiniteCycles pq : C) ⟶ E.limitPage pq :=
 theorem limitPageπ_eq :
     E.limitPageπ pq =
       Subobject.ofLE _ _ (E.limitPagePresentation_Z pq).ge ≫ (E.limitPagePresentation pq).π := by
-  dsimp only [limitPageπ, limitPage, limitPagePresentation, SubquotientPresentation.quotient]
-  rw [Subobject.ofLE_refl, Category.id_comp, ← SubquotientPresentation.cokernel_π_iso_hom,
-    Iso.refl_hom, Category.comp_id]
+  dsimp only [limitPagePresentation, SubquotientPresentation.quotient]
+  rw [Subobject.ofLE_refl, Category.id_comp]
+  exact (SubquotientPresentation.π_quotient _ _ _).symm
 
 instance : Epi (E.limitPageπ pq) :=
   inferInstanceAs (Epi (cokernel.π _))
@@ -197,6 +197,14 @@ theorem limitPageDesc_limitPageπ :
     E.limitPageDesc pq (E.limitPageπ pq) (E.ofLE_limitPageπ pq) = 𝟙 (E.limitPage pq) := by
   ext1
   simp
+
+/-- Descending `E.limitPageπ pq ≫ g` out of `E.limitPage pq` gives `g`. -/
+@[simp]
+theorem limitPageDesc_limitPageπ_comp {Y : C} (g : E.limitPage pq ⟶ Y)
+    (hg : Subobject.ofLE (E.infiniteBoundaries pq) (E.infiniteCycles pq)
+        (E.infiniteBoundaries_le_infiniteCycles pq) ≫ (E.limitPageπ pq ≫ g) = 0) :
+    E.limitPageDesc pq (E.limitPageπ pq ≫ g) hg = g :=
+  E.limitPage_hom_ext pq (E.limitPageπ_desc pq _ hg)
 
 /-- `E.limitPageπ pq` is a cokernel of the inclusion `B_∞(pq) ⟶ Z_∞(pq)`. -/
 noncomputable def limitPageIsCokernel :
@@ -585,13 +593,27 @@ end
 
 /-- Taking the limit page at `pq` as a functor `SpectralSequence C c r₀ ⥤ C`, when `C` has
 countable products and countable coproducts. -/
-@[expose, simps]
 noncomputable def limitPageFunctor (C : Type u) [Category.{v} C] [Abelian C]
     [HasCountableProducts C] [HasCountableCoproducts C]
     {κ : Type*} (c : ℤ → ComplexShape κ) (r₀ : ℤ) (pq : κ) :
     SpectralSequence C c r₀ ⥤ C where
   obj E := E.limitPage pq
   map f := f.limitPageMap pq
+
+@[simp]
+theorem limitPageFunctor_obj [HasCountableProducts C] [HasCountableCoproducts C] (pq : κ)
+    (E : SpectralSequence C c r₀) :
+    (limitPageFunctor C c r₀ pq).obj E = E.limitPage pq :=
+  (rfl)
+
+@[simp]
+theorem limitPageFunctor_map [HasCountableProducts C] [HasCountableCoproducts C] (pq : κ)
+    {E E' : SpectralSequence C c r₀} (f : E ⟶ E') :
+    (limitPageFunctor C c r₀ pq).map f =
+      eqToHom (limitPageFunctor_obj pq E) ≫ f.limitPageMap pq ≫
+        eqToHom (limitPageFunctor_obj pq E').symm := by
+  change f.limitPageMap pq = eqToHom rfl ≫ f.limitPageMap pq ≫ eqToHom rfl
+  simp
 
 end Functoriality
 

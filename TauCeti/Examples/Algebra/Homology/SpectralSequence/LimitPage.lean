@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Homology.HomologicalComplex.Double
 public import TauCeti.Algebra.Homology.SpectralSequence.LimitPage
 public import TauCeti.Examples.Algebra.Homology.SpectralObject.Tower.TimesTwo
+import TauCeti.Algebra.Category.ModuleCat.Int
 
 /-!
 # Stabilization and limit pages of spectral sequences: checks
@@ -49,9 +50,10 @@ def graded (X : κ → C) : SpectralSequence C c r₀ where
   iso r _ pq _ _ :=
     ((HomologicalComplex.graded (c r) X).XIsoHomologyOfDEqZero pq (by simp) (by simp)).symm
 
-private lemma graded_page (X : κ → C) (r : ℤ) (hr : r₀ ≤ r) :
+@[simp]
+lemma graded_page (X : κ → C) (r : ℤ) (hr : r₀ ≤ r) :
     (graded c r₀ X).page r hr = HomologicalComplex.graded (c r) X :=
-  rfl
+  (rfl)
 
 lemma degeneratesAt_graded (X : κ → C) : (graded c r₀ X).DegeneratesAt r₀ le_rfl :=
   ((graded c r₀ X).degeneratesAt_iff r₀ le_rfl).mpr fun _ _ _ _ ↦ by rw [graded_page]
@@ -98,7 +100,7 @@ section TimesTwoPage2
 abbrev cohShape (r : ℤ) : ComplexShape (ℕ × ℕ) :=
   ComplexShape.spectralSequenceNat (r, 1 - r)
 
-private lemma cohShape_rel_two : (cohShape 2).Rel (0, 1) (2, 0) := by
+lemma cohShape_rel_two : (cohShape 2).Rel (0, 1) (2, 0) := by
   simp [cohShape]
 
 private lemma pair_ne : ((0 : ℕ), (1 : ℕ)) ≠ (2, 0) := by
@@ -110,8 +112,9 @@ abbrev freeZ : ModuleCat ℤ := ModuleCat.of ℤ ℤ
 /-- Multiplication by `2` on `ℤ`. -/
 abbrev mulTwo : freeZ ⟶ freeZ := 2 • 𝟙 freeZ
 
-private lemma mono_mulTwo : Mono mulTwo :=
-  (ModuleCat.mono_iff_injective _).2 fun x y h ↦ by simpa [mulTwo] using h
+private lemma mono_mulTwo : Mono mulTwo := by
+  rw [mulTwo, ← natCast_zsmul]
+  exact ModuleCat.mono_zsmul_id (by norm_num)
 
 /-- The cokernel `ℤ / 2ℤ` of multiplication by `2` on `ℤ`. -/
 abbrev targetCok : ModuleCat ℤ := cokernel mulTwo
@@ -119,37 +122,35 @@ abbrev targetCok : ModuleCat ℤ := cokernel mulTwo
 private abbrev page2 : HomologicalComplex (ModuleCat ℤ) (cohShape 2) :=
   HomologicalComplex.double mulTwo cohShape_rel_two
 
-private def page3Obj (pq : ℕ × ℕ) : ModuleCat ℤ :=
-  if pq = (2, 0) then targetCok else 0
+private abbrev page3 (r : ℤ) : HomologicalComplex (ModuleCat ℤ) (cohShape r) :=
+  (HomologicalComplex.single (ModuleCat ℤ) (cohShape r) (2, 0)).obj targetCok
 
-private lemma isZero_page3Obj {pq : ℕ × ℕ} (h : pq ≠ (2, 0)) : IsZero (page3Obj pq) := by
-  simpa [page3Obj, h] using isZero_zero _
-
-private def page2HomologyIso (pq : ℕ × ℕ) : page2.homology pq ≅ page3Obj pq :=
+private def page2HomologyIso (pq : ℕ × ℕ) : page2.homology pq ≅ (page3 3).X pq :=
   if h2 : pq = (2, 0) then
     eqToIso (by rw [h2]) ≪≫
       HomologicalComplex.doubleHomologyIso₁ pair_ne (cokernelIsCokernel mulTwo) ≪≫
-      eqToIso (by simp [page3Obj, h2, targetCok])
+      (HomologicalComplex.singleObjXSelf (cohShape 3) (2, 0) targetCok).symm ≪≫
+      eqToIso (by rw [h2])
   else if h1 : pq = (0, 1) then
     eqToIso (by rw [h1]) ≪≫
       (haveI := mono_mulTwo
       IsZero.iso
         ((isZero_kernel_of_mono mulTwo).of_iso
           (HomologicalComplex.doubleHomologyIso₀ pair_ne (limit.isLimit _)))
-        (isZero_page3Obj h2))
+        (HomologicalComplex.isZero_single_obj_X (cohShape 3) (2, 0) targetCok pq h2))
   else
     IsZero.iso (HomologicalComplex.isZero_double_homology mulTwo cohShape_rel_two pq h1 h2)
-      (isZero_page3Obj h2)
+      (HomologicalComplex.isZero_single_obj_X (cohShape 3) (2, 0) targetCok pq h2)
 
 private def timesTwoPage (r : ℤ) : HomologicalComplex (ModuleCat ℤ) (cohShape r) :=
-  if hr : r = 2 then hr ▸ page2 else HomologicalComplex.graded (cohShape r) page3Obj
+  if hr : r = 2 then hr ▸ page2 else page3 r
 
 @[simp]
 private lemma timesTwoPage_two : timesTwoPage 2 = page2 := by
   simp [timesTwoPage]
 
 private lemma timesTwoPage_of_ne {r : ℤ} (hr : r ≠ 2) :
-    timesTwoPage r = HomologicalComplex.graded (cohShape r) page3Obj :=
+    timesTwoPage r = page3 r :=
   dite_eq_right hr
 
 /-- Explicit `E₂`-spectral sequence with `E₂^{0,1} = ℤ →(×2) E₂^{2,0} = ℤ` and zero elsewhere,
@@ -167,20 +168,27 @@ def timesTwoPage2 : SpectralSequence (ModuleCat ℤ) cohShape 2 where
         eqToIso (congrArg (fun K ↦ K.X pq) (timesTwoPage_of_ne h32).symm)
     · have hr'2 : r' ≠ 2 := by lia
       have h0 : (timesTwoPage r).d ((cohShape r).prev pq) pq = 0 := by
-        rw [timesTwoPage_of_ne hr2]
+        rw [timesTwoPage_of_ne hr2, HomologicalComplex.single_obj_d]
       have h1 : (timesTwoPage r).d pq ((cohShape r).next pq) = 0 := by
-        rw [timesTwoPage_of_ne hr2]
+        rw [timesTwoPage_of_ne hr2, HomologicalComplex.single_obj_d]
       refine (HomologicalComplex.XIsoHomologyOfDEqZero _ pq h0 h1).symm ≪≫ eqToIso ?_
       rw [timesTwoPage_of_ne hr2, timesTwoPage_of_ne hr'2]
+      rfl
 
-private lemma timesTwoPage2_page (r : ℤ) (hr : 2 ≤ r) :
-    timesTwoPage2.page r hr = timesTwoPage r :=
-  rfl
+@[simp]
+lemma timesTwoPage2_page_two {hr : 2 ≤ 2} :
+    timesTwoPage2.page 2 hr = HomologicalComplex.double mulTwo cohShape_rel_two :=
+  (rfl)
+
+lemma timesTwoPage2_page_of_ne {r : ℤ} (hr : 2 ≤ r) (hne : r ≠ 2) :
+    timesTwoPage2.page r hr =
+      (HomologicalComplex.single (ModuleCat ℤ) (cohShape r) (2, 0)).obj targetCok :=
+  dite_eq_right hne
 
 lemma d_timesTwoPage2_two_ne_zero :
     (timesTwoPage2.page 2 le_rfl).d (0, 1) (2, 0) ≠ 0 := by
   intro h
-  rw [timesTwoPage2_page, timesTwoPage_two, HomologicalComplex.double_d _ _ pair_ne] at h
+  rw [timesTwoPage2_page_two, HomologicalComplex.double_d _ _ pair_ne] at h
   have hm : mulTwo = 0 := by
     simpa using congrArg ((HomologicalComplex.doubleXIso₀ mulTwo cohShape_rel_two).inv ≫ · ≫
       (HomologicalComplex.doubleXIso₁ mulTwo cohShape_rel_two pair_ne).hom) h
@@ -207,8 +215,7 @@ lemma not_stabilisesAt_timesTwoPage2_two_zero :
 
 lemma degeneratesAt_timesTwoPage2_three : timesTwoPage2.DegeneratesAt 3 (by norm_num) :=
   (timesTwoPage2.degeneratesAt_iff 3 (by norm_num)).mpr fun r h3r pq pq' ↦ by
-    have hne : r ≠ 2 := by lia
-    rw [timesTwoPage2_page, timesTwoPage_of_ne hne]
+    rw [timesTwoPage2_page_of_ne (by lia) (by lia), HomologicalComplex.single_obj_d]
 
 example : timesTwoPage2.IsRegularAt (0, 1) ∧ timesTwoPage2.IsCoregularAt (0, 1) :=
   ⟨(degeneratesAt_timesTwoPage2_three.stabilisesAt (0, 1)).isRegularAt,
@@ -226,14 +233,16 @@ instance hasLimitPageAt_timesTwoPage2 (pq : ℕ × ℕ) : timesTwoPage2.HasLimit
 
 lemma isZero_limitPage_timesTwoPage2_zero_one : IsZero (timesTwoPage2.limitPage (0, 1)) := by
   have h3 : IsZero ((timesTwoPage2.page 3 (by norm_num)).X (0, 1)) := by
-    rw [timesTwoPage2_page, timesTwoPage_of_ne (by norm_num)]
-    exact isZero_page3Obj pair_ne
+    rw [timesTwoPage2_page_of_ne (by norm_num) (by norm_num)]
+    exact HomologicalComplex.isZero_single_obj_X (cohShape 3) (2, 0) targetCok (0, 1) pair_ne
   exact timesTwoPage2.isZero_limitPage_of_isZero_page_X (0, 1) 3 (by norm_num) h3
 
 /-- At `(2, 0)`, the limit page of `timesTwoPage2` is isomorphic to `cokernel (×2)`. -/
 def targetCokIsoLimitPage : targetCok ≅ timesTwoPage2.limitPage (2, 0) :=
   have hst := degeneratesAt_timesTwoPage2_three.stabilisesAt (2, 0)
-  eqToIso (by rw [timesTwoPage2_page, timesTwoPage_of_ne (by norm_num)]; simp [page3Obj]) ≪≫
+  (HomologicalComplex.singleObjXSelf (cohShape 3) (2, 0) targetCok).symm ≪≫
+    eqToIso (congrArg (fun K ↦ K.X (2, 0))
+      (timesTwoPage2_page_of_ne (r := 3) (by norm_num) (by norm_num)).symm) ≪≫
     (timesTwoPage2.limitPageIsoPageX (2, 0) 3 (by norm_num) hst).symm
 
 /-- At `(2, 0)`, the limit page of `timesTwoPage2` is nonzero. -/
@@ -241,16 +250,11 @@ lemma not_isZero_limitPage_timesTwoPage2_two_zero :
     ¬ IsZero (timesTwoPage2.limitPage (2, 0)) := by
   intro hz
   have hzCok : IsZero targetCok := hz.of_iso targetCokIsoLimitPage
-  let φ : freeZ ⟶ ModuleCat.of ℤ (ZMod 2) := ModuleCat.ofHom (Algebra.linearMap ℤ (ZMod 2))
-  have hφ : mulTwo ≫ φ = 0 := by
-    ext
-    simp [mulTwo, φ, (by decide : (2 : ZMod 2) = 0)]
-  have hzero : φ = 0 := by
-    calc φ = cokernel.π mulTwo ≫ cokernel.desc mulTwo φ hφ := (cokernel.π_desc _ _ _).symm
-      _ = 0 ≫ cokernel.desc mulTwo φ hφ := by rw [hzCok.eq_of_tgt (cokernel.π mulTwo) 0]
-      _ = 0 := zero_comp
-  have h1 := ConcreteCategory.congr_hom hzero (1 : ℤ)
-  simp [φ, freeZ] at h1
+  have : Epi mulTwo := Preadditive.epi_of_isZero_cokernel mulTwo hzCok
+  obtain ⟨x, hx⟩ := (ModuleCat.epi_iff_surjective mulTwo).mp inferInstance (1 : ℤ)
+  let y : ℤ := x
+  have hy : y + y = 1 := by simpa [mulTwo, two_smul] using hx
+  omega
 
 end TimesTwoPage2
 

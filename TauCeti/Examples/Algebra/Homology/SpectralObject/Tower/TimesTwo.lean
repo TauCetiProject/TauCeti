@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 public import TauCeti.Algebra.Homology.SpectralObject.Tower.FirstPage
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.SpectralObject
 import Mathlib.Algebra.Homology.HomologySequence
+import TauCeti.Algebra.Category.ModuleCat.Int
 import TauCeti.Algebra.Homology.HomologicalComplex.Double
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Algebra.Homology.Subobject
@@ -72,8 +73,9 @@ abbrev spectralObject : SpectralObject (ModuleCat ℤ) EInt :=
 
 /-- **`H^0(K) = 0`** for `K = (ℤ →(×2) ℤ)`: the differential `×2` is injective. -/
 theorem isZero_homology_zero : IsZero (complex.homology 0) := by
-  have : Mono (2 • 𝟙 (ModuleCat.of ℤ ℤ)) := (ModuleCat.mono_iff_injective _).2 fun x y h => by
-    simpa using h
+  have : Mono (2 • 𝟙 (ModuleCat.of ℤ ℤ)) := by
+    rw [← natCast_zsmul]
+    exact ModuleCat.mono_zsmul_id (by norm_num)
   exact (isZero_kernel_of_mono _).of_iso (doubleHomologyIso₀ zero_ne_one (limit.isLimit _))
 
 /-- **`H^0(-2 ≤ 0) = 0`**: it is `H^0(G_0 / G_{-2}) = H^0(K)`. -/
