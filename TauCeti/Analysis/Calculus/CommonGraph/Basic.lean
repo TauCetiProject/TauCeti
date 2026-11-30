@@ -211,6 +211,54 @@ theorem eventually_le_of_hasStrictFDerivAt {ρ : WithLp 2 (E × ℝ) → ℝ}
     field_simp
   linarith [mul_pos hdpos hρv]
 
+/-- Two graph presentations through a common point restrict to ordered graphs over a common
+open base when a transverse defining function has opposite signs on their images.
+Only continuity of the heights and horizontal projections is needed; the sources may be
+arbitrary topological spaces. -/
+theorem IsGraphPresentation.exists_common_le
+    {F₁ F₂ : Type*} [TopologicalSpace F₁] [TopologicalSpace F₂]
+    {f₁ : F₁ → WithLp 2 (E × ℝ)} {f₂ : F₂ → WithLp 2 (E × ℝ)}
+    {V₁ : Set F₁} {V₂ : Set F₂} {D₁ D₂ : Set E} {u₁ u₂ : E → ℝ}
+    (hG₁ : IsGraphPresentation f₁ V₁ D₁ u₁) (hG₂ : IsGraphPresentation f₂ V₂ D₂ u₂)
+    (hV₁ : IsOpen V₁) (hV₂ : IsOpen V₂) (hD₁ : IsOpen D₁) (hD₂ : IsOpen D₂)
+    (hu₁ : ContinuousOn u₁ D₁) (hu₂ : ContinuousOn u₂ D₂)
+    (hf₁ : ContinuousOn (fun x ↦ (f₁ x).fst) V₁)
+    (hf₂ : ContinuousOn (fun x ↦ (f₂ x).fst) V₂)
+    {a₁ : F₁} {a₂ : F₂} (ha₁ : a₁ ∈ V₁) (ha₂ : a₂ ∈ V₂) (hp : f₁ a₁ = f₂ a₂)
+    {ρ : WithLp 2 (E × ℝ) → ℝ} {ρ' : WithLp 2 (E × ℝ) →L[ℝ] ℝ}
+    (hρ : HasStrictFDerivAt ρ ρ' (f₁ a₁)) (hρv : 0 < ρ' (WithLp.toLp 2 (0, 1)))
+    (hρ₁ : ∀ x ∈ V₁, ρ (f₁ x) ≤ 0) (hρ₂ : ∀ x ∈ V₂, 0 ≤ ρ (f₂ x)) :
+    ∃ D ⊆ D₁ ∩ D₂, IsOpen D ∧ (f₁ a₁).fst ∈ D ∧
+      ∃ W₁ ⊆ V₁, IsOpen W₁ ∧ a₁ ∈ W₁ ∧ ∃ W₂ ⊆ V₂, IsOpen W₂ ∧ a₂ ∈ W₂ ∧
+        IsGraphPresentation f₁ W₁ D u₁ ∧ IsGraphPresentation f₂ W₂ D u₂ ∧
+        ∀ y ∈ D, u₁ y ≤ u₂ y := by
+  set x₀ := (f₁ a₁).fst with hx₀
+  set t₀ := (f₁ a₁).snd with ht₀
+  have hx₀₂ : (f₂ a₂).fst = x₀ := by rw [hx₀, hp]
+  have hx₀D₁ : x₀ ∈ D₁ := hG₁.mapsTo ha₁
+  have hx₀D₂ : x₀ ∈ D₂ := hx₀₂ ▸ hG₂.mapsTo ha₂
+  have hu₁₀ : u₁ x₀ = t₀ := (hG₁.snd_eq a₁ ha₁).symm
+  have hu₂₀ : u₂ x₀ = t₀ := by
+    rw [← hx₀₂, ← hG₂.snd_eq a₂ ha₂, ht₀, hp]
+  have hρp : HasStrictFDerivAt ρ ρ' (WithLp.toLp 2 (x₀, t₀)) := by
+    simpa only [WithLp.ofLp_fst, WithLp.ofLp_snd] using
+      (WithLp.toLp_ofLp 2 (f₁ a₁)) ▸ hρ
+  have hle := eventually_le_of_hasStrictFDerivAt hρp hρv
+    (hu₁.continuousAt (hD₁.mem_nhds hx₀D₁)) (hu₂.continuousAt (hD₂.mem_nhds hx₀D₂)) hu₁₀ hu₂₀
+    (eventually_of_mem (hD₁.mem_nhds hx₀D₁) (hG₁.forall_graph_of_forall (P := fun z ↦ ρ z ≤ 0) hρ₁))
+    (eventually_of_mem (hD₂.mem_nhds hx₀D₂) (hG₂.forall_graph_of_forall (P := fun z ↦ 0 ≤ ρ z) hρ₂))
+  obtain ⟨O, hOle, hO, hx₀O⟩ := eventually_nhds_iff.mp hle
+  let D := (D₁ ∩ D₂) ∩ O
+  have hDo : IsOpen D := (hD₁.inter hD₂).inter hO
+  refine ⟨D, inter_subset_left, hDo, ⟨⟨hx₀D₁, hx₀D₂⟩, hx₀O⟩,
+    V₁ ∩ (fun x ↦ (f₁ x).fst) ⁻¹' D, inter_subset_left,
+    hf₁.isOpen_inter_preimage hV₁ hDo, ⟨ha₁, ⟨hx₀D₁, hx₀D₂⟩, hx₀O⟩,
+    V₂ ∩ (fun x ↦ (f₂ x).fst) ⁻¹' D, inter_subset_left,
+    hf₂.isOpen_inter_preimage hV₂ hDo,
+    ⟨ha₂, by rw [mem_preimage, hx₀₂]; exact ⟨⟨hx₀D₁, hx₀D₂⟩, hx₀O⟩⟩,
+    hG₁.restrict fun y hy ↦ hy.1.1, hG₂.restrict fun y hy ↦ hy.1.2,
+    fun y hy ↦ hOle y hy.2⟩
+
 /-- **Common graph presentation of two touching hypersurfaces.** Let `f₁` and `f₂` be maps into
 `E × ℝ`, `Cᵏ` for `k ≠ 0` on open sets `U₁` and `U₂`, with bijective horizontal derivatives
 at `a₁ ∈ U₁` and `a₂ ∈ U₂`, and `f₁ a₁ = f₂ a₂ = p`. Assume that `f₂` takes values in `{0 ≤ ρ}`
@@ -238,40 +286,13 @@ theorem exists_common_isGraphPresentation_le [CompleteSpace E] [CompleteSpace F]
     exists_isGraphPresentation hk hU₁ ha₁ hf₁ hbij₁
   obtain ⟨V₂, hV₂U, hV₂, haV₂, D₂, hD₂, u₂, hu₂, hG₂⟩ :=
     exists_isGraphPresentation hk hU₂ ha₂ hf₂ hbij₂
-  set x₀ : E := (f₁ a₁).fst with hx₀
-  set t₀ : ℝ := (f₁ a₁).snd with ht₀
-  have hx₀₂ : (f₂ a₂).fst = x₀ := by rw [hx₀, hp]
-  have hx₀D₁ : x₀ ∈ D₁ := hG₁.mapsTo haV₁
-  have hx₀D₂ : x₀ ∈ D₂ := hx₀₂ ▸ hG₂.mapsTo haV₂
-  have hu₁₀ : u₁ x₀ = t₀ := (hG₁.snd_eq a₁ haV₁).symm
-  have hu₂₀ : u₂ x₀ = t₀ := by
-    rw [← hx₀₂, ← hG₂.snd_eq a₂ haV₂, ht₀, hp]
-  have hD : IsOpen (D₁ ∩ D₂) := hD₁.inter hD₂
-  have hx₀D : x₀ ∈ D₁ ∩ D₂ := ⟨hx₀D₁, hx₀D₂⟩
-  have hρ₁' := hG₁.forall_graph_of_forall (P := fun z ↦ ρ z ≤ 0)
-    (fun x hx ↦ hρ₁ x (hV₁U hx))
-  have hρ₂' := hG₂.forall_graph_of_forall (P := fun z ↦ 0 ≤ ρ z)
-    (fun x hx ↦ hρ₂ x (hV₂U hx))
-  have hρp : HasStrictFDerivAt ρ ρ' (WithLp.toLp 2 (x₀, t₀)) := by
-    simpa only [WithLp.ofLp_fst, WithLp.ofLp_snd] using
-      (WithLp.toLp_ofLp 2 (f₁ a₁)) ▸ hρ
-  have hle := eventually_le_of_hasStrictFDerivAt hρp hρv
-    ((hu₁.continuousOn.continuousAt (hD₁.mem_nhds hx₀D₁)))
-    ((hu₂.continuousOn.continuousAt (hD₂.mem_nhds hx₀D₂))) hu₁₀ hu₂₀
-    (eventually_of_mem (hD₁.mem_nhds hx₀D₁) hρ₁') (eventually_of_mem (hD₂.mem_nhds hx₀D₂) hρ₂')
-  obtain ⟨O, hOle, hO, hx₀O⟩ := eventually_nhds_iff.mp hle
-  let D := (D₁ ∩ D₂) ∩ O
-  have hDo : IsOpen D := hD.inter hO
-  refine ⟨D, hDo, ⟨hx₀D, hx₀O⟩,
-    V₁ ∩ (fun x ↦ (f₁ x).fst) ⁻¹' D, fun x hx ↦ hV₁U hx.1,
-    ((WithLp.continuous_fst 2 E ℝ).comp_continuousOn
-      (hf₁.continuousOn.mono hV₁U)).isOpen_inter_preimage hV₁ hDo, ⟨haV₁, hx₀D, hx₀O⟩,
-    V₂ ∩ (fun x ↦ (f₂ x).fst) ⁻¹' D, fun x hx ↦ hV₂U hx.1,
-    ((WithLp.continuous_fst 2 E ℝ).comp_continuousOn
-      (hf₂.continuousOn.mono hV₂U)).isOpen_inter_preimage hV₂ hDo,
-    ⟨haV₂, by rw [mem_preimage, hx₀₂]; exact ⟨hx₀D, hx₀O⟩⟩,
-    u₁, u₂, hu₁.mono fun y hy ↦ hy.1.1, hu₂.mono fun y hy ↦ hy.1.2,
-    hG₁.restrict fun y hy ↦ hy.1.1, hG₂.restrict fun y hy ↦ hy.1.2,
-    fun y hy ↦ hOle y hy.2⟩
+  obtain ⟨D, hDsub, hD, haD, W₁, hW₁V, hW₁, haW₁, W₂, hW₂V, hW₂, haW₂, hG₁', hG₂', hle⟩ :=
+    hG₁.exists_common_le hG₂ hV₁ hV₂ hD₁ hD₂ hu₁.continuousOn hu₂.continuousOn
+      ((WithLp.continuous_fst 2 E ℝ).comp_continuousOn (hf₁.continuousOn.mono hV₁U))
+      ((WithLp.continuous_fst 2 E ℝ).comp_continuousOn (hf₂.continuousOn.mono hV₂U))
+      haV₁ haV₂ hp hρ hρv (fun x hx ↦ hρ₁ x (hV₁U hx)) (fun x hx ↦ hρ₂ x (hV₂U hx))
+  exact ⟨D, hD, haD, W₁, hW₁V.trans hV₁U, hW₁, haW₁, W₂, hW₂V.trans hV₂U, hW₂, haW₂,
+    u₁, u₂, hu₁.mono (hDsub.trans inter_subset_left), hu₂.mono (hDsub.trans inter_subset_right),
+    hG₁', hG₂', hle⟩
 
 end TauCeti
