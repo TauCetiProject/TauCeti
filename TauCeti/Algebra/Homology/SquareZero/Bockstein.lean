@@ -108,6 +108,15 @@ private noncomputable def coneHomologyAddEquiv :
       (comp_snd_comp_mappingCone hexact hπe))
     (homologyMap_comp_snd_bijective hd he hq hf hinj hπ hexact hπe)
 
+/-- The equivalence `coneHomologyAddEquiv` sends the class of a cone cycle `(a, b)` to the class of
+`π b`. -/
+private theorem coneHomologyAddEquiv_homologyπ {a : M} {b : N}
+    (hz : (a, b) ∈ ker (mappingCone d e f)) (hb : π b ∈ ker q) :
+    coneHomologyAddEquiv hd he hq hf hinj hπ hexact hπe
+        ((mappingCone d e f).homologyπ (mappingCone_comp_self f hd he hf) ⟨(a, b), hz⟩) =
+      q.homologyπ hq ⟨π b, hb⟩ :=
+  homologyMap_homologyπ _ _ _ _ hz
+
 /-- The first coordinate of a cycle of the mapping cone of `f` is a cycle. -/
 private theorem neg_fst_mem_ker (z : M × N) (hz : z ∈ ker (mappingCone d e f)) :
     (-(fst S M N)) z ∈ ker d := by
@@ -148,14 +157,8 @@ theorem homologyδ_homologyπ {a : M} {b : N} (hab : e b = f a) (hb : π b ∈ k
       d.homologyπ hd ⟨a, ha⟩ := by
   have hz : (-a, b) ∈ ker (mappingCone d e f) :=
     mem_ker_mappingCone_of_add_eq_zero he hf hinj (by simp [hab])
-  have hsymm : (coneHomologyAddEquiv hd he hq hf hinj hπ hexact hπe).symm
-      (q.homologyπ hq ⟨π b, hb⟩) = Submodule.Quotient.mk ⟨(-a, b), hz⟩ := by
-    rw [AddEquiv.symm_apply_eq, coneHomologyAddEquiv, AddEquiv.ofBijective_apply, homologyMap_mk,
-      homologyπ_apply]
-    exact congrArg _ (Subtype.ext (by simp only [comp_apply, snd_apply]))
-  rw [homologyδ, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, hsymm,
-    LinearMap.toAddMonoidHom_coe, coneHomologyNegFst_mk, homologyπ_apply]
-  exact congrArg _ (Subtype.ext (neg_neg a))
+  simp [homologyδ, ← coneHomologyAddEquiv_homologyπ hd he hq hf hinj hπ hexact hπe hz hb,
+    coneHomologyNegFst_mk]
 
 include he hf hinj hπ hexact hπe in
 /-- Every class of `H(q)` is the class of some `π b`, and then `e b = f a` for a cycle `a`. -/

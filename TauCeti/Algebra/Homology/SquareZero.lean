@@ -746,8 +746,9 @@ that scalar on homology. -/
 @[simp]
 theorem homologyMap_lsmul (hd : d ∘ₗ d = 0) (r : S) :
     homologyMap (lsmul S M r) hd hd (lsmul_comp_comm d r) = lsmul S (d.homology hd) r := by
-  ext z
-  simpa [← Submodule.Quotient.mk_smul] using congrArg _ (Subtype.ext (Submodule.coe_smul r z).symm)
+  refine LinearMap.ext fun x ↦ ?_
+  obtain ⟨⟨z, hz⟩, rfl⟩ := d.homologyπ_surjective hd x
+  simp only [homologyMap_homologyπ, lsmul_apply, smul_homologyπ]
 
 end Lsmul
 

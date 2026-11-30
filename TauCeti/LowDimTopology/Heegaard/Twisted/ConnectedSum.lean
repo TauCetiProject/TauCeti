@@ -15,6 +15,7 @@ import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 import TauCeti.Algebra.Homology.SquareZero.Quotient
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Exactness
+import TauCeti.LinearAlgebra.Finsupp.MapRange
 
 /-!
 # The twisted hat complex of a connected sum with `S¹ × S²`
@@ -517,21 +518,9 @@ private theorem exact_lsmul_retractCoefficients :
         MonoidAlgebra (ZMod 2) (Multiplicative (H.sumCircleTimesSphere r₀).periodicDomains))
       (1 + single (Multiplicative.ofAdd (H.sumCircleTimesSpherePeriodicDomainsEquiv r₀ (0, 1)))
         (1 : ZMod 2)))
-      (H.retractCoefficients r₀) := by
-  intro c
-  constructor
-  · intro hc
-    have h (y : H.Generator) : c y ∈ Ideal.span {1 + single (Multiplicative.ofAdd
-        (H.sumCircleTimesSpherePeriodicDomainsEquiv r₀ (0, 1))) (1 : ZMod 2)} := by
-      rw [← ker_sumCircleTimesSphereTwistedRetraction, RingHom.mem_ker]
-      simpa using congr($hc y)
-    choose v hv using fun y => Ideal.mem_span_singleton'.1 (h y)
-    exact ⟨Finsupp.equivFunOnFinite.symm v, Finsupp.ext fun y => by simp [← hv y]; ring⟩
-  · rintro ⟨w, rfl⟩
-    exact Finsupp.ext fun y => by
-      simp only [LinearMap.lsmul_apply, retractCoefficients_apply, Finsupp.smul_apply,
-        smul_eq_mul, map_mul, sumCircleTimesSphereTwistedRetraction_one_add_single, zero_mul,
-        Finsupp.coe_zero, Pi.zero_apply]
+      (H.retractCoefficients r₀) :=
+  Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton
+    (H.ker_sumCircleTimesSphereTwistedRetraction r₀)
 
 end Retraction
 

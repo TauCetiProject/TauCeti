@@ -13,6 +13,7 @@ public import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 public import TauCeti.Algebra.Group.UniqueProds.Submonoid
 public import Mathlib.Algebra.Field.ZMod
 import TauCeti.Algebra.MonoidAlgebra.Exactness
+import TauCeti.LinearAlgebra.Finsupp.MapRange
 
 /-!
 # Changing the coefficients of the twisted hat complex to `𝔽₂`
@@ -174,6 +175,13 @@ section Cyclic
 
 variable {P : H.periodicDomains}
 
+/-- For `P ≠ 0`, multiplication by `1 + t^P` on the group ring of the periodic domains is
+injective. -/
+private theorem isSMulRegular_one_add_single_ofAdd (hP : P ≠ 0) :
+    IsSMulRegular (MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains))
+      (1 + single (Multiplicative.ofAdd P) (1 : ZMod 2)) :=
+  isSMulRegular_one_add_single (ofAdd_eq_one.not.mpr hP) 1
+
 /-- If the periodic domains are the multiples of `P`, a twisted chain reduces to zero along the
 augmentation exactly when it is a multiple of `1 + t^P`. -/
 theorem exact_smul_augmentationChainMap (hgen : AddSubgroup.zmultiples P = ⊤) :
@@ -181,31 +189,12 @@ theorem exact_smul_augmentationChainMap (hgen : AddSubgroup.zmultiples P = ⊤) 
       ((1 + single (Multiplicative.ofAdd P) (1 : ZMod 2)) • · :
         (H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) → _)
       H.augmentationChainMap := by
-  intro c
   -- The monomial `t^P` generates the group of periodic domains, written multiplicatively.
   have hgen' : Subgroup.zpowers (Multiplicative.ofAdd P) = ⊤ := SetLike.coe_injective <| by
     rw [← ofAdd_image_zmultiples_eq_zpowers_ofAdd, hgen, AddSubgroup.coe_top,
       Set.image_univ_of_surjective Multiplicative.ofAdd.surjective, Subgroup.coe_top]
-  have hker (a : MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
-      augmentation (ZMod 2) _ a = 0 ↔
-        ∃ b, (1 + single (Multiplicative.ofAdd P) (1 : ZMod 2)) * b = a := by
-    rw [← RingHom.mem_ker,
-      TauCeti.MonoidAlgebra.ker_augmentation_eq_span_one_add_single (ZMod 2) hgen',
-      Ideal.mem_span_singleton']
-    simp only [mul_comm]
-  constructor
-  · intro hc
-    choose b hb using fun x ↦ (hker (c x)).mp (by simpa using congr($hc x))
-    classical
-    refine ⟨Finsupp.onFinset c.support (fun x ↦ if c x = 0 then 0 else b x) fun x hx ↦ ?_, ?_⟩
-    · rw [Finsupp.mem_support_iff]
-      intro h0
-      simp [h0] at hx
-    · ext x
-      by_cases h0 : c x = 0 <;> simp [h0, hb]
-  · rintro ⟨b, rfl⟩
-    ext x
-    simpa using (hker _).mpr ⟨b x, rfl⟩
+  exact Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton
+    (TauCeti.MonoidAlgebra.ker_augmentation_eq_span_one_add_single (ZMod 2) hgen')
 
 end Cyclic
 
@@ -227,7 +216,7 @@ noncomputable def twistedHatBockstein :
     (H.hatDifferential χ).homology (hatDifferential_comp_self_eq_zero_of_twisted hd) →+
       (H.twistedHatDifferential r χ).homology hd :=
   LinearMap.bockstein hd (hatDifferential_comp_self_eq_zero_of_twisted hd)
-    (isSMulRegular_one_add_single (ofAdd_eq_one.not.mpr hP) (1 : ZMod 2)).finsupp
+    (isSMulRegular_one_add_single_ofAdd hP).finsupp
     augmentationChainMap_surjective (exact_smul_augmentationChainMap hgen)
     augmentationChainMap_comp_twistedHatDifferential
 
@@ -255,7 +244,7 @@ theorem exact_smul_homologyMap_augmentationChainMap :
         (hatDifferential_comp_self_eq_zero_of_twisted hd)
         augmentationChainMap_comp_twistedHatDifferential) :=
   LinearMap.exact_smul_homologyMap hd _
-    (isSMulRegular_one_add_single (ofAdd_eq_one.not.mpr hP) (1 : ZMod 2)).finsupp
+    (isSMulRegular_one_add_single_ofAdd hP).finsupp
     augmentationChainMap_surjective (exact_smul_augmentationChainMap hgen) _
 
 /-- **Exactness at the hat homology.** A hat class is the reduction of a twisted class exactly when
@@ -306,6 +295,12 @@ variable {n : ℕ} {Point Region : Type v} {Basepoint : Type w}
   (hgen : AddSubgroup.zmultiples P = ⊤) (hP : P ≠ 0)
   (hd : H.twistedHatDifferential r χ ∘ₗ H.twistedHatDifferential r χ = 0)
 
+/-- The identification `ModuleCat.torOneQuotientSpanSingletonIso` of
+`Tor₁^R(HF_tw, R ⧸ (1 + t^P))` with the `(1 + t^P)`-torsion of the twisted homology `HF_tw`. -/
+private noncomputable def twistedHatTorOneEquiv :=
+  (ModuleCat.torOneQuotientSpanSingletonIso (isSMulRegular_one_add_single_ofAdd hP)
+    (ModuleCat.of _ ((H.twistedHatDifferential r χ).homology hd))).toLinearEquiv
+
 /-- **The derived change of coefficients.** When the periodic domains are the multiples of `P ≠ 0`,
 the map from the hat homology to `Tor₁^R(HF_tw, R ⧸ (1 + t^P))`, where `HF_tw` is the twisted
 homology and `R ⧸ (1 + t^P) = 𝔽₂`
@@ -321,9 +316,7 @@ noncomputable def twistedHatTorOneMap :
         (ModuleCat.of _ ((H.twistedHatDifferential r χ).homology hd))).obj
         (ModuleCat.of _ (MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains) ⧸
           Ideal.span {1 + single (Multiplicative.ofAdd P) (1 : ZMod 2)})) :=
-  (ModuleCat.torOneQuotientSpanSingletonIso
-      (isSMulRegular_one_add_single (ofAdd_eq_one.not.mpr hP) (1 : ZMod 2))
-      _).toLinearEquiv.symm.toAddMonoidHom.comp
+  (twistedHatTorOneEquiv hP hd).symm.toAddMonoidHom.comp
     ((twistedHatBockstein hgen hP hd).codRestrict (Submodule.torsionBy _ _ _) fun x ↦
       Submodule.mem_torsionBy_iff _ _ |>.mpr <|
         (exact_twistedHatBockstein_smul hgen hP hd _).mpr ⟨x, rfl⟩)
@@ -339,18 +332,15 @@ theorem coe_torOneQuotientSpanSingletonIso_twistedHatTorOneMap
         (ModuleCat.of _ ((H.twistedHatDifferential r χ).homology hd))).toLinearEquiv
         (twistedHatTorOneMap hgen hP hd x) : (H.twistedHatDifferential r χ).homology hd) =
       twistedHatBockstein hgen hP hd x := by
-  simp [twistedHatTorOneMap]
+  simp [twistedHatTorOneMap, twistedHatTorOneEquiv]
 
 /-- The map from the hat homology to `Tor₁^R(HF_tw, R ⧸ (1 + t^P))` is onto. -/
 theorem twistedHatTorOneMap_surjective : Function.Surjective (twistedHatTorOneMap hgen hP hd) := by
   intro y
-  let e := (ModuleCat.torOneQuotientSpanSingletonIso
-    (isSMulRegular_one_add_single (ofAdd_eq_one.not.mpr hP) (1 : ZMod 2))
-    (ModuleCat.of _ ((H.twistedHatDifferential r χ).homology hd))).toLinearEquiv
   obtain ⟨x, hx⟩ := (exact_twistedHatBockstein_smul hgen hP hd _).mp
-    ((Submodule.mem_torsionBy_iff _ _).mp (e y).property)
-  exact ⟨x, e.injective (Subtype.ext (by
-    rw [coe_torOneQuotientSpanSingletonIso_twistedHatTorOneMap, hx]))⟩
+    ((Submodule.mem_torsionBy_iff _ _).mp (twistedHatTorOneEquiv hP hd y).property)
+  exact ⟨x, (twistedHatTorOneEquiv hP hd).injective
+    (Subtype.ext ((coe_torOneQuotientSpanSingletonIso_twistedHatTorOneMap hgen hP hd x).trans hx))⟩
 
 /-- **Exactness at the hat homology, through `Tor₁`.** A hat class is the reduction of a twisted
 class exactly when its `Tor₁` class vanishes. -/
