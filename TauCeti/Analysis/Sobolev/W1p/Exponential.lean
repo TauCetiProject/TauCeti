@@ -165,13 +165,12 @@ private theorem lintegral_ofReal_mul_pow_le (hE : finrank ℝ E = 2) {f : E → 
   set G : ℝ := (lintegralPowLePowLIntegralFDerivConst μ 2 : ℝ)
   set A := ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ
   set M := ∫ x, f x ^ 2 ∂μ
-  have heven : ∀ x, 0 ≤ f x ^ (2 * n + 2) := fun x ↦ by
-    rw [show 2 * n + 2 = 2 * (n + 1) by ring, pow_mul]; positivity
   have hint : Integrable (fun x ↦ 2 * 4 ^ n / (2 * n)! * f x ^ (2 * n + 2)) μ :=
     ((hf.continuous.pow _).integrable_of_hasCompactSupport
       (hfs.comp_left (g := (· ^ (2 * n + 2))) (by simp))).const_mul _
   rw [← ofReal_integral_eq_lintegral_ofReal hint
-    (Eventually.of_forall fun x ↦ mul_nonneg (by positivity) (heven x)),
+    (Eventually.of_forall fun x ↦
+      mul_nonneg (by positivity) (Even.pow_nonneg ⟨n + 1, by ring⟩ _)),
     ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
   have hmom := integral_pow_le_mul_factorial_sq_mul μ hE hf hfs n
@@ -203,8 +202,6 @@ theorem lintegral_exp_sub_one_sq_le (hE : finrank ℝ E = 2) {f : E → ℝ} (hf
   -- The terms of the series `2 t² cosh (2t) = ∑ 2 · 4ⁿ t ^ (2n + 2) / (2n)!`.
   obtain ⟨c, hc⟩ : ∃ c : ℕ → ℝ, c = fun n ↦ (2 * 4 ^ n / (2 * n)! : ℝ) := ⟨_, rfl⟩
   have hc0 (n : ℕ) : 0 ≤ c n := by rw [hc]; positivity
-  have heven (n : ℕ) (t : ℝ) : 0 ≤ t ^ (2 * n + 2) := by
-    rw [show 2 * n + 2 = 2 * (n + 1) by ring, pow_mul]; positivity
   have hsum (x : E) :
       HasSum (fun n ↦ c n * f x ^ (2 * n + 2)) (2 * f x ^ 2 * Real.cosh (2 * f x)) := by
     have h := (Real.hasSum_cosh (2 * f x)).mul_left (2 * f x ^ 2)
@@ -214,12 +211,10 @@ theorem lintegral_exp_sub_one_sq_le (hE : finrank ℝ E = 2) {f : E → ℝ} (hf
     ring
   have hpt (x : E) : ENNReal.ofReal ((Real.exp (f x) - 1) ^ 2) ≤
       ∑' n, ENNReal.ofReal (c n * f x ^ (2 * n + 2)) := by
-    rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ mul_nonneg (hc0 n) (heven n _))
+    rw [← ENNReal.ofReal_tsum_of_nonneg
+      (fun n ↦ mul_nonneg (hc0 n) (Even.pow_nonneg ⟨n + 1, by ring⟩ _))
       (hsum x).summable, (hsum x).tsum_eq]
     exact ENNReal.ofReal_le_ofReal (exp_sub_one_sq_le_two_mul_sq_mul_cosh (f x))
-  have hint (n : ℕ) : Integrable (fun x ↦ c n * f x ^ (2 * n + 2)) μ :=
-    ((hfc.pow _).integrable_of_hasCompactSupport
-      (hfs.comp_left (g := (· ^ (2 * n + 2))) (by simp))).const_mul _
   -- Each term is bounded by the moment bound and `((n + 1)!)² ≤ 4ⁿ (2n)!`.
   have hterm (n : ℕ) : ∫⁻ x, ENNReal.ofReal (c n * f x ^ (2 * n + 2)) ∂μ ≤
       ENNReal.ofReal (2 * M) * ENNReal.ofReal (16 * (G * A)) ^ n := by
@@ -233,7 +228,7 @@ theorem lintegral_exp_sub_one_sq_le (hE : finrank ℝ E = 2) {f : E → ℝ} (hf
   calc ∫⁻ x, ENNReal.ofReal ((Real.exp (f x) - 1) ^ 2) ∂μ
       ≤ ∫⁻ x, ∑' n, ENNReal.ofReal (c n * f x ^ (2 * n + 2)) ∂μ := lintegral_mono hpt
     _ = ∑' n, ∫⁻ x, ENNReal.ofReal (c n * f x ^ (2 * n + 2)) ∂μ :=
-        lintegral_tsum fun n ↦ (hint n).aemeasurable.ennreal_ofReal
+        lintegral_tsum fun n ↦ ((hfc.pow _).const_mul (c n)).aemeasurable.ennreal_ofReal
     _ ≤ ∑' n, ENNReal.ofReal (2 * M) * ENNReal.ofReal (16 * (G * A)) ^ n :=
         tsum_le_tsum hterm
     _ = ENNReal.ofReal (2 * M) * (1 - ENNReal.ofReal (16 * (G * A)))⁻¹ := by
