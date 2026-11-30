@@ -57,6 +57,9 @@ to the canonical fraction fields used by Mathlib's different API.
 * `TauCeti.Place.algebraIntegersExtension` and `TauCeti.Place.isScalarTowerIntegersExtension`: the
   action of the valuation ring of a place of `F / k` on an `F`-algebra `F'`, to be installed
   with `attribute [local instance 10]`.
+* `TauCeti.Place.algebraConstantsIntegralClosure` and
+  `TauCeti.Place.isScalarTower_constants_integralClosure`: the action of an integral constant
+  extension `k'` on the local integral closure `𝒪'_P`, to be installed locally when needed.
 * `TauCeti.Place.restrict`: the place of `F / k` that a place of `F' / k'` lies over.
 * `TauCeti.Place.ramificationIdx`: the ramification index `e(P' | P)`.
 * `TauCeti.Place.relativeDegree`: the relative degree `f(P' | P) = [F'_{P'} : F_P]`.
@@ -82,6 +85,8 @@ to the canonical fraction fields used by Mathlib's different API.
   is equivalent to that of `P`.
 * `TauCeti.Place.restrict_map_restrictScalars`: transport along an isomorphism over `F`
   preserves the place below.
+* `TauCeti.Place.restrict_restrictConstants`, `TauCeti.Place.ramificationIdx_restrictConstants`:
+  restricting the constant field of `P'` preserves `restrict` and `ramificationIdx`.
 * `TauCeti.Place.linearIndependent_mul_pow_of_linearIndependent_residue`: the independence
   statement carrying the fundamental inequality, together with the three ingredients of its
   proof — `TauCeti.Place.ord_sum_eq_zero_of_isUnit`,
@@ -339,35 +344,24 @@ def constantsEquiv : Place k F' ≃ Place k' F' where
       isTrivialOn := ⟨fun c hc ↦ Q.valuation_eq_one_of_isAlgebraic
         (IsIntegral.algebraMap (Algebra.IsIntegral.isIntegral (R := k) c)).isAlgebraic
         fun h ↦ hc ((algebraMap k' F').injective (by rw [h, map_zero]))⟩ }
-  invFun Q :=
-    { valuation := Q.valuation
-      valuation_surjective := Q.valuation_surjective
-      isTrivialOn := ⟨fun c hc ↦ by
-        rw [IsScalarTower.algebraMap_apply k k' F']
-        exact Q.isTrivialOn.eq_one _ fun h ↦
-          hc ((algebraMap k k').injective (by rw [h, map_zero]))⟩ }
+  invFun := restrictConstants k
   left_inv _ := rfl
   right_inv _ := rfl
 
 variable {k k' F'}
 
 @[simp]
-theorem valuation_constantsEquiv (Q : Place k F') :
-    (constantsEquiv k k' F' Q).valuation = Q.valuation := (rfl)
+theorem constantsEquiv_symm_apply (Q : Place k' F') :
+    (constantsEquiv k k' F').symm Q = Q.restrictConstants k := (rfl)
 
 @[simp]
-theorem valuation_constantsEquiv_symm (Q : Place k' F') :
-    ((constantsEquiv k k' F').symm Q).valuation = Q.valuation := (rfl)
+theorem valuation_constantsEquiv (Q : Place k F') :
+    (constantsEquiv k k' F' Q).valuation = Q.valuation := (rfl)
 
 @[simp]
 theorem integers_constantsEquiv (Q : Place k F') :
     (constantsEquiv k k' F' Q).integers = Q.integers :=
   SetLike.ext fun x ↦ by rw [mem_integers_iff, mem_integers_iff, valuation_constantsEquiv]
-
-@[simp]
-theorem integers_constantsEquiv_symm (Q : Place k' F') :
-    ((constantsEquiv k k' F').symm Q).integers = Q.integers :=
-  SetLike.ext fun x ↦ by rw [mem_integers_iff, mem_integers_iff, valuation_constantsEquiv_symm]
 
 end Constants
 
@@ -613,6 +607,23 @@ theorem algebraMap_mem_filtration {r : F} {m : ℕ}
   rw [mem_filtration_iff_le_ord _ ((map_ne_zero _).mpr h0), ord_algebraMap_restrict k F P']
   have he : (1 : ℤ) ≤ ramificationIdx F P' := mod_cast ramificationIdx_pos F P'
   nlinarith
+
+/-- Restricting the constant field of `P'` to `k` does not change its restriction to `F / k`. -/
+@[simp]
+theorem restrict_restrictConstants :
+    (P'.restrictConstants k).restrict k F = P'.restrict k F := by
+  refine (restrict_eq_iff_integers_le k F _ _).mpr fun f hf ↦ ?_
+  rw [integers_restrictConstants]
+  exact (mem_integers_restrict_iff k F P' f).mp hf
+
+omit [Field k] [Algebra k F] [Algebra k k'] [Algebra k F'] [IsScalarTower k k' F']
+  [IsScalarTower k F F'] [Algebra.IsIntegral F F'] in
+/-- Restricting the constant field of `P'` does not change its ramification index over `F`. -/
+@[simp]
+theorem ramificationIdx_restrictConstants {k₀ : Type*} [Field k₀] [Algebra k₀ k']
+    [Algebra k₀ F'] [IsScalarTower k₀ k' F'] :
+    ramificationIdx F (P'.restrictConstants k₀) = ramificationIdx F P' := by
+  simp [ramificationIdx_def]
 
 end Restrict
 

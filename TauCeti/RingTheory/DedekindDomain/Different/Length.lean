@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.Different.Basic
+public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.RingTheory.LocalRing.Length
 public import TauCeti.RingTheory.DiscreteValuationRing.Length
 
@@ -20,7 +21,8 @@ different exponent times the full residue degree. In particular the residue degr
 its inseparable factor; no separability of residue fields is required.
 
 The quotient comparison only requires that the different be principal, and is proved with
-`B` a Dedekind domain before specializing to a discrete valuation ring.
+`B` a Dedekind domain before specializing to a discrete valuation ring or localizing at a
+submonoid `S` of `B`.
 
 ## References
 
@@ -101,6 +103,23 @@ theorem length_traceDual_quotient_eq_length_quotient_differentIdeal
     (Ideal.span_singleton_generator _).symm
   exact ((quotientDifferentIdealEquivTraceDualQuotient (K := K) (L := L) hδ).restrictScalars
     A).length_eq.symm
+
+/-- Localizing at a submonoid `S` of `B` preserves the equality of `A`-lengths between the
+complementary-module quotient and the quotient by the different whenever the different is
+principal. -/
+theorem length_localizedModule_traceDual_quotient_eq_length_localizedModule_quotient_differentIdeal
+    (S : Submonoid B) [Submodule.IsPrincipal (differentIdeal A B)] :
+    Module.length A (LocalizedModule S ((Submodule.traceDual A K (1 : Submodule B L)) ⧸
+        (1 : Submodule B L).comap (Submodule.traceDual A K (1 : Submodule B L)).subtype)) =
+      Module.length A (LocalizedModule S (B ⧸ differentIdeal A B)) := by
+  let δ := Submodule.IsPrincipal.generator (differentIdeal A B)
+  have hδ : differentIdeal A B = Ideal.span {δ} :=
+    (Ideal.span_singleton_generator _).symm
+  exact (((IsLocalizedModule.mapEquiv S
+    (LocalizedModule.mkLinearMap S (B ⧸ differentIdeal A B))
+    (LocalizedModule.mkLinearMap S _)
+    (Localization S) (quotientDifferentIdealEquivTraceDualQuotient (K := K) (L := L) hδ)
+    ).restrictScalars B).restrictScalars A).length_eq.symm
 
 /-- **The complementary-module length formula.** Over a local base and a discrete valuation
 ring upstairs, `length_A(C/B) = d * [κ(B) : κ(A)]`, with `d` the multiplicity of the maximal

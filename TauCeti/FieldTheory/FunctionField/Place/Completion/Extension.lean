@@ -19,14 +19,24 @@ ramification index `e(P' ∣ P)` (`ramificationIdx_completionPlace`). The induce
 makes the completed extension available for local Galois theory.
 
 The algebra structure is explicit, since choosing different places above `P` gives different
-completed extensions. Install `completionExtensionAlgebra` locally. When the constant fields
-agree, `isScalarTower_completionExtensionAlgebra` also identifies the original constant action
-through the completed extension. The completed extension restricts to an injective local
-homomorphism `completionIntegersExtension` of completed valuation rings, whose algebra
-`completionIntegersExtensionAlgebra` is likewise installed locally and makes `𝒪̂_{P'}` a
-torsion-free `𝒪̂_P`-subalgebra of `F̂_{P'}` (`isScalarTower_completionIntegersExtensionAlgebra`,
-`isTorsionFree_completionIntegers`).
-No finiteness, separability, or residue-field assumptions are needed.
+completed extensions. Install `completionExtensionAlgebra` locally; together with
+`isScalarTower_restrictConstants_completion` (in `Place/Completion/Basic.lean`),
+`isScalarTower_completionExtensionAlgebra` identifies the base constant action through the
+completed extension, and `isScalarTower_completionScalarAlgebra` gives the tower
+`F → F̂_P → F̂'_{P'}` via `completionScalarAlgebra`. Every element of `F'` remains separable over
+`F̂_P` inside `F̂'_{P'}` when `F' / F` is separable (`isSeparable_completionEmbedding`).
+
+The completed extension restricts to an injective local homomorphism `completionIntegersExtension`
+of completed valuation rings, whose algebra `completionIntegersExtensionAlgebra` is likewise
+installed locally and makes `𝒪̂_{P'}` a torsion-free `𝒪̂_P`-subalgebra of `F̂'_{P'}`
+(`isScalarTower_completionIntegersExtensionAlgebra`, `isTorsionFree_completionIntegers`).
+Separately, the uncompleted base valuation ring `𝒪_P` acts on `𝒪̂_{P'}` via
+`completionIntegersBaseAlgebra` (`𝒪_P → 𝒪̂_P → 𝒪̂_{P'}`,
+`isScalarTower_completionIntegersBaseAlgebra`), and the local integral closure `𝒪'_P` embeds
+injectively into `𝒪̂_{P'}` as an `𝒪_P`-algebra via `completionIntegersIntegralClosureHom`. The
+completion maps, valuation-ring embeddings, and scalar towers require no finiteness, separability,
+or residue-field assumptions (only `isSeparable_completionEmbedding` assumes `F' / F` is
+separable).
 
 The construction uses Mathlib's `UniformSpace.Completion.mapRingHom`. The valuation-extension
 argument follows `IsDedekindDomain.HeightOneSpectrum.valued_adicCompletionExtension` in
@@ -39,6 +49,8 @@ and Matthew Jasper.
 
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Sections I.7 and III.1.
 * J.-P. Serre, *Local Fields*, Chapter II, Section 3.
+* `IsDedekindDomain.HeightOneSpectrum.isSeparable_adicCompletion_of_isSeparable` in
+  `TauCeti/RingTheory/DedekindDomain/AdicValuation/Semilocal.lean`.
 -/
 
 public section
@@ -149,6 +161,7 @@ theorem algebraMap_completionExtensionAlgebra :
 
 /-- Completion preserves the ramification index, with no finiteness assumption on the residue
 extension. -/
+@[simp]
 theorem ramificationIdx_completionPlace :
     letI := P.completionExtensionAlgebra P' hP
     ramificationIdx P.Completion P'.completionPlace = ramificationIdx F P' := by
@@ -175,6 +188,37 @@ theorem completionExtension_algebraMap (c : k) :
   rw [← P.completionEmbedding.commutes c,
     completionExtension_completionEmbedding, ← IsScalarTower.algebraMap_apply k F F',
     IsScalarTower.algebraMap_apply k k' F', P'.completionEmbedding.commutes]
+
+/-- For `P'` lying over `P`, `F → F̂_P → F̂'_{P'}` is a scalar tower with
+`completionScalarAlgebra`. -/
+theorem isScalarTower_completionScalarAlgebra :
+    letI := P'.completionScalarAlgebra F
+    letI := P.completionExtensionAlgebra P' hP
+    letI := P.completionAlgebra
+    IsScalarTower F P.Completion P'.Completion := by
+  let _ := P'.completionScalarAlgebra F
+  let _ := P.completionExtensionAlgebra P' hP
+  let _ := P.completionAlgebra
+  exact IsScalarTower.of_algebraMap_eq fun x ↦ by
+    rw [algebraMap_completionScalarAlgebra, algebraMap_completion,
+      algebraMap_completionExtensionAlgebra, P.completionExtension_completionEmbedding P' hP x]
+
+/-- Every element of `F'` remains separable over `F̂_P` inside `F̂_{P'}` when `F' / F` is
+separable (cf. `IsDedekindDomain.HeightOneSpectrum.isSeparable_adicCompletion_of_isSeparable` in
+`TauCeti/RingTheory/DedekindDomain/AdicValuation/Semilocal.lean`). -/
+theorem isSeparable_completionEmbedding [Algebra.IsSeparable F F'] (y : F') :
+    letI := P.completionExtensionAlgebra P' hP
+    IsSeparable P.Completion (P'.completionEmbedding y) := by
+  let _ := P.completionExtensionAlgebra P' hP
+  let _ := P.completionAlgebra
+  let _ := P'.completionAlgebra
+  let _ := P'.completionScalarAlgebra F
+  have : IsScalarTower F F' P'.Completion := .of_algebraMap_eq fun x ↦ by
+    rw [algebraMap_completionScalarAlgebra P' F, algebraMap_completion]
+  have := P.isScalarTower_completionScalarAlgebra P' hP
+  simpa only [IsScalarTower.coe_toAlgHom', algebraMap_completion] using
+    ((Algebra.IsSeparable.isSeparable F y).map
+      (IsScalarTower.toAlgHom F F' P'.Completion) (RingHom.injective _)).tower_top P.Completion
 
 section Integers
 
@@ -271,6 +315,80 @@ instance isTorsionFree_completionIntegers :
     P.coe_algebraMap_completionIntegersExtensionAlgebra P' hP] at hab'
   exact (P.completionExtension P' hP).injective hab'
 
+section IntegralClosure
+
+attribute [local instance 10] algebraIntegersExtension isScalarTowerIntegersExtension
+
+/-- The completed valuation ring `𝒪̂_{P'}` is an `𝒪_P`-algebra via `𝒪_P → 𝒪̂_P → 𝒪̂_{P'}`.
+Like `TauCeti.Place.completionIntegersExtensionAlgebra`, this structure depends on the chosen place
+over `P` and is installed locally. -/
+@[instance_reducible]
+noncomputable def completionIntegersBaseAlgebra :
+    Algebra P.integers P'.completionPlace.integers :=
+  ((P.completionIntegersExtension P' hP).comp P.completionIntegersEmbedding.toRingHom).toAlgebra
+
+/-- The chosen `𝒪_P`-algebra map into `𝒪̂_{P'}` factors through `completionIntegersExtension`. -/
+@[simp]
+theorem algebraMap_completionIntegersBaseAlgebra (r : P.integers) :
+    letI := P.completionIntegersBaseAlgebra P' hP
+    algebraMap P.integers P'.completionPlace.integers r =
+      P.completionIntegersExtension P' hP (P.completionIntegersEmbedding r) :=
+  RingHom.congr_fun (RingHom.algebraMap_toAlgebra _) r
+
+/-- The scalar tower `𝒪_P → 𝒪̂_P → 𝒪̂_{P'}` for the local `𝒪_P`-algebra structure on `𝒪̂_{P'}`. -/
+theorem isScalarTower_completionIntegersBaseAlgebra :
+    letI := P.completionIntegersBaseAlgebra P' hP
+    letI := P.completionIntegersExtensionAlgebra P' hP
+    letI := P.completionIntegersAlgebra
+    IsScalarTower P.integers P.completionPlace.integers P'.completionPlace.integers := by
+  let _ := P.completionIntegersBaseAlgebra P' hP
+  let _ := P.completionIntegersExtensionAlgebra P' hP
+  let _ := P.completionIntegersAlgebra
+  refine IsScalarTower.of_algebraMap_eq fun r ↦ ?_
+  rw [algebraMap_completionIntegersBaseAlgebra, algebraMap_completionIntegersAlgebra,
+    P.algebraMap_completionIntegersExtensionAlgebra P' hP]
+
+/-- The canonical `𝒪_P`-algebra homomorphism from the local integral closure `𝒪'_P` to the
+completed valuation ring `𝒪̂_{P'}` at a place `P'` lying over `P`. -/
+noncomputable def completionIntegersIntegralClosureHom :
+    letI := P.completionIntegersBaseAlgebra P' hP
+    integralClosure P.integers F' →ₐ[P.integers] P'.completionPlace.integers :=
+  letI := P.completionIntegersBaseAlgebra P' hP
+  ⟨P'.completionIntegersEmbedding.toRingHom.comp
+      ((algebraMap (integralClosure P.integers F') F').codRestrict P'.integers fun b ↦ by
+        subst hP
+        exact algebraMap_mem_integers_of_mem_integralClosure k F P' b),
+    fun r ↦ Subtype.ext <| by
+      simp [algebraMap_completionIntegersBaseAlgebra,
+        IsScalarTower.algebraMap_apply P.integers F F']⟩
+
+/-- Coercing `completionIntegersIntegralClosureHom` to `F̂_{P'}` is `P'.completionEmbedding`. -/
+@[simp]
+theorem coe_completionIntegersIntegralClosureHom (b : integralClosure P.integers F') :
+    (P.completionIntegersIntegralClosureHom P' hP b : P'.Completion) =
+      P'.completionEmbedding (b : F') := by
+  dsimp [completionIntegersIntegralClosureHom]
+  exact P'.completionIntegersEmbedding_apply _
+
+/-- `P'.completionEmbedding` intertwines `algebraMap 𝒪'_P F'` and `algebraMap 𝒪̂_{P'} F̂_{P'}`
+via `TauCeti.Place.completionIntegersIntegralClosureHom`. -/
+theorem completionEmbedding_algebraMap_eq_completionIntegersIntegralClosureHom
+    (b : integralClosure P.integers F') :
+    P'.completionEmbedding (algebraMap (integralClosure P.integers F') F' b) =
+      algebraMap P'.completionPlace.integers P'.Completion
+        (P.completionIntegersIntegralClosureHom P' hP b) := by
+  rw [ValuationSubring.algebraMap_apply, coe_completionIntegersIntegralClosureHom,
+    Subalgebra.algebraMap_apply]
+
+/-- The canonical homomorphism `𝒪'_P →ₐ[𝒪_P] 𝒪̂_{P'}` is injective. -/
+theorem completionIntegersIntegralClosureHom_injective :
+    Function.Injective (P.completionIntegersIntegralClosureHom P' hP) := fun _ _ h ↦
+  Subtype.ext <| P'.completionEmbedding.toRingHom.injective <| by
+    simpa only [coe_completionIntegersIntegralClosureHom, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe] using congrArg Subtype.val h
+
+end IntegralClosure
+
 end Integers
 
 section Tower
@@ -300,25 +418,7 @@ end Extension
 
 section Constants
 
-variable {k F F' : Type*} [Field k] [Field F] [Field F']
-  [Algebra k F] [Algebra k F'] [Algebra F F'] [IsScalarTower k F F']
-  [Algebra.IsIntegral F F'] (P : Place k F) (P' : Place k F')
-  (hP : P'.restrict k F = P)
-
-/-- The original constants act through the chosen embedding of completed fields. The scalar
-operations are those of the actual algebra structures: the inherited completion scalar action
-can have a different presentation. -/
-theorem isScalarTower_completionExtensionAlgebra :
-    letI := P.completionExtensionAlgebra P' hP
-    @IsScalarTower k P.Completion P'.Completion
-      (P.instAlgebraCompletion).toSMul (P.completionExtensionAlgebra P' hP).toSMul
-      (P'.instAlgebraCompletion).toSMul := by
-  let := P.completionExtensionAlgebra P' hP
-  apply IsScalarTower.of_algebraMap_eq
-  intro c
-  rw [P.algebraMap_completionExtensionAlgebra P' hP]
-  simpa only [Algebra.algebraMap_self_apply] using
-    (P.completionExtension_algebraMap P' hP c).symm
+variable {k F : Type*} [Field k] [Field F] [Algebra k F] (P : Place k F)
 
 /-- Completion sends the identity extension to the identity map. -/
 @[simp]
@@ -330,5 +430,114 @@ theorem completionExtension_self :
   simp
 
 end Constants
+
+section RestrictConstants
+
+variable {k k' F F' : Type*} [Field k] [Field k'] [Field F] [Field F']
+  [Algebra k F] [Algebra k k'] [Algebra k' F'] [Algebra k F'] [Algebra F F']
+  [IsScalarTower k k' F'] [IsScalarTower k F F'] [Algebra.IsIntegral F F']
+
+/-- The base constants act on `P'.Completion` (via `P'.restrictConstants k`) through the chosen
+embedding of completed fields. The scalar operations are those of the actual algebra structures:
+the inherited completion scalar action can have a different presentation. -/
+theorem isScalarTower_completionExtensionAlgebra
+    (P : Place k F) (P' : Place k' F') (hP : P'.restrict k F = P) :
+    letI := P.completionExtensionAlgebra P' hP
+    letI := (P'.restrictConstants k).instAlgebraCompletion
+    @IsScalarTower k P.Completion P'.Completion
+      (P.instAlgebraCompletion).toSMul (P.completionExtensionAlgebra P' hP).toSMul
+      ((P'.restrictConstants k).instAlgebraCompletion).toSMul := by
+  let _ := P.completionExtensionAlgebra P' hP
+  let _ := (P'.restrictConstants k).instAlgebraCompletion
+  have := P'.isScalarTower_restrictConstants_completion k
+  apply IsScalarTower.of_algebraMap_eq
+  intro c
+  rw [P.algebraMap_completionExtensionAlgebra P' hP, P.completionExtension_algebraMap P' hP c,
+    ← IsScalarTower.algebraMap_apply k k' P'.Completion]
+
+/-- Restricting the constant field of `P'` to `k` does not change `completionExtension`. -/
+@[simp]
+theorem completionExtension_restrictConstants
+    (P : Place k F) (P' : Place k' F') (hP : P'.restrict k F = P) :
+    P.completionExtension (P'.restrictConstants k)
+        ((restrict_restrictConstants k F P').trans hP) =
+      P.completionExtension P' hP :=
+  P.eq_completionExtension_of_continuous P' hP
+    (P.continuous_completionExtension (P'.restrictConstants k) _) fun x ↦ by
+      rw [P.completionExtension_completionEmbedding (P'.restrictConstants k) _,
+        completionEmbedding_restrictConstants]
+
+/-- Restricting the constant field of `P'` to `k` does not change `completionExtensionAlgebra`. -/
+@[simp]
+theorem completionExtensionAlgebra_restrictConstants
+    (P : Place k F) (P' : Place k' F') (hP : P'.restrict k F = P) :
+    P.completionExtensionAlgebra (P'.restrictConstants k)
+        ((restrict_restrictConstants k F P').trans hP) =
+      P.completionExtensionAlgebra P' hP :=
+  congrArg RingHom.toAlgebra (P.completionExtension_restrictConstants P' hP)
+
+/-- Restricting the constant field of `P'` to `k` commutes with `completionIntegersExtension`
+under the canonical identification of completed valuation rings. -/
+theorem completionIntegersExtension_restrictConstants
+    (P : Place k F) (P' : Place k' F') (hP : P'.restrict k F = P) :
+    (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (integers_completionPlace_restrictConstants (k := k) P')) :
+        (P'.restrictConstants k).completionPlace.integers →+* P'.completionPlace.integers).comp
+        (P.completionIntegersExtension (P'.restrictConstants k)
+          ((restrict_restrictConstants k F P').trans hP)) =
+      P.completionIntegersExtension P' hP := by
+  refine RingHom.ext fun x ↦ Subtype.ext ?_
+  rw [RingHom.comp_apply, RingEquiv.coe_toRingHom, RingEquiv.coe_subringCongr_apply,
+    coe_completionIntegersExtension, coe_completionIntegersExtension,
+    completionExtension_restrictConstants]
+
+/-- Pointwise form of `completionIntegersExtension_restrictConstants`. -/
+@[simp]
+theorem completionIntegersExtension_restrictConstants_apply
+    (P : Place k F) (P' : Place k' F') (hP : P'.restrict k F = P)
+    (x : P.completionPlace.integers) :
+    RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (integers_completionPlace_restrictConstants (k := k) P'))
+        (P.completionIntegersExtension (P'.restrictConstants k)
+          ((restrict_restrictConstants k F P').trans hP) x) =
+      P.completionIntegersExtension P' hP x :=
+  RingHom.congr_fun (P.completionIntegersExtension_restrictConstants P' hP) x
+
+/-- Restricting the constant field of `P'` to `k` commutes with
+`completionIntegersIntegralClosureHom` under the canonical identification of completed valuation
+rings. -/
+theorem completionIntegersIntegralClosureHom_restrictConstants
+    (P : Place k F) (P' : Place k' F') (hP : P'.restrict k F = P) :
+    letI := P.completionIntegersBaseAlgebra (P'.restrictConstants k)
+      ((restrict_restrictConstants k F P').trans hP)
+    letI := P.completionIntegersBaseAlgebra P' hP
+    (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (integers_completionPlace_restrictConstants (k := k) P')) :
+        (P'.restrictConstants k).completionPlace.integers →+* P'.completionPlace.integers).comp
+        (P.completionIntegersIntegralClosureHom (P'.restrictConstants k)
+          ((restrict_restrictConstants k F P').trans hP)).toRingHom =
+      (P.completionIntegersIntegralClosureHom P' hP).toRingHom := by
+  let _ := P.completionIntegersBaseAlgebra (P'.restrictConstants k)
+    ((restrict_restrictConstants k F P').trans hP)
+  let _ := P.completionIntegersBaseAlgebra P' hP
+  refine RingHom.ext fun b ↦ Subtype.ext ?_
+  rw [RingHom.comp_apply, RingEquiv.coe_toRingHom, RingEquiv.coe_subringCongr_apply,
+    AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, RingHom.coe_coe,
+    coe_completionIntegersIntegralClosureHom, coe_completionIntegersIntegralClosureHom,
+    completionEmbedding_restrictConstants]
+
+/-- Pointwise form of `completionIntegersIntegralClosureHom_restrictConstants`. -/
+@[simp]
+theorem completionIntegersIntegralClosureHom_restrictConstants_apply
+    (P : Place k F) (P' : Place k' F') (hP : P'.restrict k F = P)
+    (b : integralClosure P.integers F') :
+    RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (integers_completionPlace_restrictConstants (k := k) P'))
+        (P.completionIntegersIntegralClosureHom (P'.restrictConstants k)
+          ((restrict_restrictConstants k F P').trans hP) b) =
+      P.completionIntegersIntegralClosureHom P' hP b :=
+  RingHom.congr_fun (P.completionIntegersIntegralClosureHom_restrictConstants P' hP) b
+
+end RestrictConstants
 
 end TauCeti.Place

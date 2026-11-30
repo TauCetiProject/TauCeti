@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
-public import Mathlib.Topology.Algebra.Valued.WithVal
+public import TauCeti.Topology.Algebra.Valued.WithVal
 public import Mathlib.RingTheory.AdicCompletion.Noetherian
 
 /-!
@@ -27,7 +27,12 @@ field and its completion. No finiteness or perfectness of the residue field is a
 
 The `PlaceCompletionExtension` scope installs the single-place completion algebra structures
 `F → F̂_P`, `𝒪_P → F̂_P`, and `𝒪_P → 𝒪̂_P` together with their `algebraMap` characterizations and
-scalar towers, kept scoped to avoid global `Algebra` instance diamonds.
+scalar towers, kept scoped to avoid global `Algebra` instance diamonds; the underlying generic
+`R`-algebra `TauCeti.Place.completionScalarAlgebra` acts for any commutative ring `R` with
+`[Algebra R F]`, and restricting constants leaves `completionEmbedding`,
+`completionIntegersEmbedding`, and `completionPlace` unchanged
+(`isScalarTower_restrictConstants_completion`, `completionPlace_restrictConstants`,
+`integers_completionPlace_restrictConstants`, `completionIntegersEmbedding_restrictConstants`).
 
 The underlying complete field and extension of the valuation are Mathlib's
 `Valuation.Completion` and `Valued.valuedCompletion`.
@@ -332,14 +337,24 @@ theorem degree_completionPlace : P.completionPlace.degree = P.degree := by
 
 section ScopedInstances
 
-/-- Scalar multiplication on `WithVal P.valuation` by any `F`-algebra base `S` is uniformly
-continuous. Kept as an explicit theorem rather than a global instance so it cannot compete with
-`TauCeti.Place.instAlgebraCompletion` at `S = k`. -/
-theorem uniformContinuousConstSMul_withVal {S : Type*} [CommSemiring S]
-    [Algebra S F] :
-    UniformContinuousConstSMul S (WithVal P.valuation) := ⟨fun s ↦ by
-  simp_rw [WithVal.smul_right_def, Algebra.smul_def]
-  exact (Ring.uniformContinuousConstSMul (WithVal P.valuation)).uniformContinuous_const_smul _⟩
+/-- For a scalar ring `R` acting on `F`, the `R`-algebra structure on `P.Completion` whose scalar
+multiplication matches `UniformSpace.Completion.instSMul`. Marked `@[expose]` so downstream modules
+retain definitional equality between its `SMul` projection and `UniformSpace.Completion.instSMul`
+in `IsScalarTower` and tensor-product instances. -/
+@[expose, instance_reducible]
+noncomputable def completionScalarAlgebra (R : Type*) [CommRing R] [Algebra R F] :
+    Algebra R P.Completion :=
+  haveI := WithVal.uniformContinuousConstSMul_of_isScalarTower R P.valuation
+  UniformSpace.Completion.algebra (WithVal P.valuation) R
+
+/-- The `R`-algebra map into `P.Completion` factors through `P.completionEmbedding`. -/
+@[simp]
+theorem algebraMap_completionScalarAlgebra (R : Type*) [CommRing R] [Algebra R F] (r : R) :
+    letI := P.completionScalarAlgebra R
+    algebraMap R P.Completion r = P.completionEmbedding (algebraMap R F r) := by
+  let _ := P.completionScalarAlgebra R
+  rw [UniformSpace.Completion.algebraMap_def, WithVal.algebraMap_right_apply,
+    P.completionEmbedding_apply]
 
 /-- The `F`-algebra structure on `F̂_P` whose scalar multiplication matches
 `UniformSpace.Completion.instSMul`. Installed in the `PlaceCompletionExtension` scope. Marked
@@ -347,8 +362,7 @@ theorem uniformContinuousConstSMul_withVal {S : Type*} [CommSemiring S]
 `UniformSpace.Completion.instSMul` in `IsScalarTower` and tensor-product instances. -/
 @[expose, instance_reducible]
 noncomputable def completionAlgebra : Algebra F P.Completion :=
-  haveI := P.uniformContinuousConstSMul_withVal (S := F)
-  UniformSpace.Completion.algebra (WithVal P.valuation) F
+  P.completionScalarAlgebra F
 
 /-- The `𝒪_P`-algebra structure on `F̂_P` whose scalar multiplication matches
 `UniformSpace.Completion.instSMul`. Installed in the `PlaceCompletionExtension` scope. Marked
@@ -356,8 +370,7 @@ noncomputable def completionAlgebra : Algebra F P.Completion :=
 `UniformSpace.Completion.instSMul` in `IsScalarTower` and tensor-product instances. -/
 @[expose, instance_reducible]
 noncomputable def completionIntegersFieldAlgebra : Algebra P.integers P.Completion :=
-  haveI := P.uniformContinuousConstSMul_withVal (S := P.integers)
-  UniformSpace.Completion.algebra (WithVal P.valuation) P.integers
+  P.completionScalarAlgebra P.integers
 
 /-- The valuation ring `𝒪_P` acts on its completion `𝒪̂_P` through
 `TauCeti.Place.completionIntegersEmbedding`. Installed in the `PlaceCompletionExtension` scope. -/
@@ -374,18 +387,15 @@ scoped[PlaceCompletionExtension] attribute [instance]
 open scoped PlaceCompletionExtension
 
 /-- The scoped `F`-algebra structure on `F̂_P` acts via `TauCeti.Place.completionEmbedding`. -/
-@[simp]
 theorem algebraMap_completion (x : F) :
     algebraMap F P.Completion x = P.completionEmbedding x := by
-  rw [UniformSpace.Completion.algebraMap_def, WithVal.algebraMap_right_apply,
-    Algebra.algebraMap_self_apply, P.completionEmbedding_apply]
+  simpa only [Algebra.algebraMap_self_apply] using P.algebraMap_completionScalarAlgebra F x
 
 /-- The scoped `𝒪_P`-algebra structure on `F̂_P` acts via `TauCeti.Place.completionEmbedding`. -/
-@[simp]
 theorem algebraMap_completionIntegersFieldAlgebra (r : P.integers) :
     algebraMap P.integers P.Completion r = P.completionEmbedding r := by
-  rw [UniformSpace.Completion.algebraMap_def, WithVal.algebraMap_right_apply,
-    ValuationSubring.algebraMap_apply, P.completionEmbedding_apply]
+  simpa only [ValuationSubring.algebraMap_apply] using
+    P.algebraMap_completionScalarAlgebra P.integers r
 
 /-- The scoped `𝒪_P`-algebra structure on `𝒪̂_P` acts via
 `TauCeti.Place.completionIntegersEmbedding`. -/
@@ -413,5 +423,80 @@ scoped[PlaceCompletionExtension] attribute [instance]
   TauCeti.Place.completionIntegersIsScalarTower
 
 end ScopedInstances
+
+section RestrictConstants
+
+variable {k k' F' : Type*} [Field k] [Field k'] [Field F']
+  [Algebra k k'] [Algebra k' F'] [Algebra k F'] [IsScalarTower k k' F']
+
+/-- Restricting the constant field of `P'` does not change `completionEmbedding`. -/
+@[simp]
+theorem completionEmbedding_restrictConstants (P' : Place k' F') (x : F') :
+    (P'.restrictConstants k).completionEmbedding x = P'.completionEmbedding x := by
+  rw [completionEmbedding_apply, completionEmbedding_apply]
+
+variable (k) in
+/-- The canonical constant-field action on `P'.Completion` (from `P'.restrictConstants k`)
+factors through `k → k' → P'.Completion`. -/
+theorem isScalarTower_restrictConstants_completion (P' : Place k' F') :
+    letI := (P'.restrictConstants k).instAlgebraCompletion
+    @IsScalarTower k k' P'.Completion Algebra.toSMul P'.instAlgebraCompletion.toSMul
+      (P'.restrictConstants k).instAlgebraCompletion.toSMul := by
+  let _ := (P'.restrictConstants k).instAlgebraCompletion
+  refine IsScalarTower.of_algebraMap_eq fun c ↦ ?_
+  rw [← (P'.restrictConstants k).completionEmbedding.commutes c,
+    ← P'.completionEmbedding.commutes (algebraMap k k' c),
+    completionEmbedding_restrictConstants, IsScalarTower.algebraMap_apply k k' F']
+
+/-- Restricting the constant field of `P'` commutes with `completionPlace` under the induced
+scalar tower `k → k' → P'.Completion`. -/
+@[simp]
+theorem completionPlace_restrictConstants (P' : Place k' F') :
+    letI := (P'.restrictConstants k).instAlgebraCompletion
+    haveI := P'.isScalarTower_restrictConstants_completion k
+    (P'.restrictConstants k).completionPlace =
+      @Place.restrictConstants k' P'.Completion _ _ P'.instAlgebraCompletion
+        k _ _ (P'.restrictConstants k).instAlgebraCompletion this P'.completionPlace := by
+  ext x
+  simp
+
+/-- Restricting the constant field of `P'` does not change `P'.completionPlace.integers`. -/
+theorem integers_completionPlace_restrictConstants (P' : Place k' F') :
+    (P'.restrictConstants k).completionPlace.integers = P'.completionPlace.integers := by
+  let _ := (P'.restrictConstants k).instAlgebraCompletion
+  have := P'.isScalarTower_restrictConstants_completion k
+  rw [completionPlace_restrictConstants, integers_restrictConstants]
+
+/-- Restricting the constant field of `P'` commutes with `completionIntegersEmbedding` under the
+canonical identifications of valuation rings. -/
+theorem completionIntegersEmbedding_restrictConstants (P' : Place k' F') :
+    (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (integers_completionPlace_restrictConstants (k := k) P')) :
+        (P'.restrictConstants k).completionPlace.integers →+* P'.completionPlace.integers).comp
+        (P'.restrictConstants k).completionIntegersEmbedding.toRingHom =
+      P'.completionIntegersEmbedding.toRingHom.comp
+        (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+          (integers_restrictConstants (k := k) P')) :
+          (P'.restrictConstants k).integers →+* P'.integers) := by
+  refine RingHom.ext fun x ↦ Subtype.ext ?_
+  rw [RingHom.comp_apply, RingHom.comp_apply, RingEquiv.coe_toRingHom, RingEquiv.coe_toRingHom,
+    AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, RingHom.coe_coe,
+    RingEquiv.coe_subringCongr_apply, completionIntegersEmbedding_apply,
+    completionIntegersEmbedding_apply, RingEquiv.coe_subringCongr_apply,
+    completionEmbedding_restrictConstants]
+
+/-- Pointwise form of `completionIntegersEmbedding_restrictConstants`. -/
+@[simp]
+theorem completionIntegersEmbedding_restrictConstants_apply (P' : Place k' F')
+    (x : (P'.restrictConstants k).integers) :
+    RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+        (integers_completionPlace_restrictConstants (k := k) P'))
+        ((P'.restrictConstants k).completionIntegersEmbedding x) =
+      P'.completionIntegersEmbedding
+        (RingEquiv.subringCongr (congrArg ValuationSubring.toSubring
+          (integers_restrictConstants (k := k) P')) x) :=
+  RingHom.congr_fun (completionIntegersEmbedding_restrictConstants P') x
+
+end RestrictConstants
 
 end TauCeti.Place
