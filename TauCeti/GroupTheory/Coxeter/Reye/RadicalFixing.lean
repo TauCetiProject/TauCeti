@@ -76,7 +76,7 @@ is the criterion for identifying the image of the T246 reflection group modulo `
 * `TauCeti.mul_reyeShear_mul_inv`: conjugating a shear by `g` precomposes its linear form with
   the inverse of the induced symplectic map.
 * `TauCeti.reyeSymplecticReduction_reyeSymplecticSection`,
-  `TauCeti.surjective_reyeSymplecticReduction`: the section is a right inverse of the reduction,
+  `TauCeti.reyeSymplecticReduction_surjective`: the section is a right inverse of the reduction,
   which is therefore surjective.
 * `TauCeti.reyeSymplecticSection_eq_reyeShear_mul_mul_inv`: changing the section `σ` conjugates
   the splitting by the shear of the `u`-coordinate of the change.
@@ -437,6 +437,13 @@ theorem reyeSymplecticSection_apply (g : (polarQuotientBilin reyeQuadratic).isom
           reyeQuadratic (σ (Submodule.Quotient.mk x))) • reyeRadicalZ :=
   (rfl)
 
+/-- The symplectic section acts through its underlying section map. -/
+private theorem reyeSymplecticSection_apply_eq_sectionMap
+    (g : (polarQuotientBilin reyeQuadratic).isometryGroup) (x : ReyeReduction) :
+    (((reyeSymplecticSection hσ g : reyeRadicalFixingSubgroup) : orthogonalGroup reyeQuadratic) :
+        ReyeReduction ≃ₗ[ZMod 2] ReyeReduction) x = sectionMap hσ g x :=
+  (rfl)
+
 /-- The symplectic section is a right inverse of the symplectic reduction. -/
 @[simp]
 theorem reyeSymplecticReduction_reyeSymplecticSection
@@ -497,8 +504,8 @@ theorem reyeSymplecticSection_eq_reyeShear_mul_mul_inv
   rw [map_add, map_smul, hu, Submodule.Quotient.mk_add, Submodule.Quotient.mk_smul, hmk, smul_zero,
     add_zero, ← reyeSymplecticReduction_apply_mk, reyeSymplecticReduction_reyeSymplecticSection]
   -- Both sections act through their section maps; compare them with `sectionMap_eq_add`.
-  change sectionMap hσ' g x = sectionMap hσ g x + _ + _
-  rw [sectionMap_eq_add hσ hσ']
+  rw [reyeSymplecticSection_apply_eq_sectionMap hσ', reyeSymplecticSection_apply_eq_sectionMap hσ,
+    sectionMap_eq_add hσ hσ']
   simp only [LinearMap.neg_apply, LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.proj_apply]
   module
 
@@ -506,7 +513,7 @@ end Section
 
 /-- **The symplectic reduction is surjective**: every isometry of the alternating form on
 `H / rad(b)` lifts to an isometry of `q` fixing the polar radical. -/
-theorem surjective_reyeSymplecticReduction : Function.Surjective reyeSymplecticReduction := by
+theorem reyeSymplecticReduction_surjective : Function.Surjective reyeSymplecticReduction := by
   obtain ⟨σ, hσ⟩ := (LinearMap.ker (polarBilin reyeQuadratic)).mkQ.exists_rightInverse_of_surjective
     (Submodule.range_mkQ _)
   exact fun g ↦ ⟨reyeSymplecticSection hσ g, reyeSymplecticReduction_reyeSymplecticSection hσ g⟩
@@ -531,7 +538,7 @@ noncomputable def reyeRadicalFixingExtension :
   rightHom := reyeSymplecticReduction
   inl_injective := reyeShear_injective
   range_inl_eq_ker_rightHom := range_reyeShear
-  rightHom_surjective := surjective_reyeSymplecticReduction
+  rightHom_surjective := reyeSymplecticReduction_surjective
 
 @[simp]
 theorem reyeRadicalFixingExtension_inl : reyeRadicalFixingExtension.inl = reyeShear :=
