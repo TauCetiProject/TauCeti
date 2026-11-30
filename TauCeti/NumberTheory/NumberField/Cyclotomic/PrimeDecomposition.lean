@@ -7,17 +7,18 @@ module
 
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Compositum
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.Cyclotomic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.NumberField.Quadratic.Frobenius
 import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 import TauCeti.NumberTheory.RamificationInertia.Tower
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # Decomposition groups in cyclotomic composita
@@ -37,16 +38,17 @@ public section
 
 open scoped NumberField Pointwise
 open NumberField
-open TauCeti.NumberField (complexConjugationAt complexConjugationAt_ne_one
-  complexConjugationAt_restrictNormal_of_isComplex orderOf_complexConjugationAt)
+open TauCeti.NumberField (complexConjugationAt complexConjugationAt_restrictNormal_of_isComplex
+  orderOf_complexConjugationAt)
 
 namespace Ideal
 
 variable {K E : Type*} [Field K] [NumberField K] [Field E] [NumberField E]
-  [Algebra K E] [IsScalarTower ℚ K E] [IsGalois ℚ K]
+  [Algebra K E] [IsScalarTower ℚ K E]
   {n : ℕ} [NeZero n] [IsCyclotomicExtension {n} K E] {ζ : E}
   {p : ℕ} (Q : Ideal (𝓞 E)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
 
+variable [IsGalois ℚ K] in
 /-- An automorphism of a cyclotomic compositum fixes a prime above `p` exactly when its two
 coordinates are a common power of the two Frobenius coordinates. Here `τ` is an arithmetic
 Frobenius at the contracted prime and `p` is prime to the level and base discriminant. -/
@@ -59,30 +61,26 @@ theorem smul_eq_self_iff_exists_pow_restrictNormal_and_autToPow (hζ : IsPrimiti
     IsCyclotomicExtension.isGalois_of_isGalois_of_isCyclotomicExtension ℚ K E {n}
   have hQ : Q ≠ ⊥ := ne_bot_of_liesOver_of_ne_bot (p := span {(p : ℤ)})
     (by simpa using hp.ne_zero) Q
-  -- The cyclotomic extension can add ramification only at primes dividing the level.
-  have hpd : (discr E).natAbs.Coprime p := by
-    rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
-    intro h
-    rcases IsCyclotomicExtension.prime_dvd_natAbs_discr_or_dvd_of_dvd_natAbs_discr K E n hp h
-      with hd | hd
-    · exact (hp.coprime_iff_not_dvd.mp hdisc.symm) hd
-    · exact (hp.coprime_iff_not_dvd.mp hn) hd
-  have : Algebra.IsUnramifiedAt (𝓞 ℚ) Q := by
-    rw [← ramificationIdx_eq_one_iff, ramificationIdx_ringOfIntegers_rat_eq_int]
-    exact ((coprime_natAbs_discr_iff_isUnramifiedIn (K := E) hp).mp hpd).ramificationIdx_eq_one
-      ‹_›
   have : (Q.under (𝓞 K)).LiesOver (span {(p : ℤ)}) :=
     ⟨by rw [under_under, ← Q.over_def (span {(p : ℤ)})]⟩
-  have : Algebra.IsUnramifiedAt (𝓞 ℚ) (Q.under (𝓞 K)) := by
+  have hun : (Q.under (𝓞 K)).ramificationIdx ℤ = 1 :=
+    ((coprime_natAbs_discr_iff_isUnramifiedIn (K := K) hp).mp hdisc).ramificationIdx_eq_one ‹_›
+  have : Algebra.IsUnramifiedAt ℤ (Q.under (𝓞 K)) := ramificationIdx_eq_one_iff.mp hun
+  have : Algebra.IsUnramifiedAt (𝓞 ℚ) (Q.under (𝓞 K)) :=
+    ramificationIdx_eq_one_iff.mp (by rwa [ramificationIdx_ringOfIntegers_rat_eq_int])
+  have hnmem : (n : 𝓞 E) ∉ Q := by
+    simpa using (Q.algebraMap_mem_iff_dvd_of_liesOver (n : ℤ)).not.mpr
+      (Int.natCast_dvd_natCast.not.mpr (hp.coprime_iff_not_dvd.mp hn))
+  have : Algebra.IsUnramifiedAt (𝓞 ℚ) Q := by
     rw [← ramificationIdx_eq_one_iff, ramificationIdx_ringOfIntegers_rat_eq_int]
-    exact ((coprime_natAbs_discr_iff_isUnramifiedIn (K := K) hp).mp hdisc).ramificationIdx_eq_one
-      ‹_›
+    have hunE := Q.isUnramifiedAt_int_of_isCyclotomicExtension (K := K) hnmem
+    exact ramificationIdx_eq_one_iff.mpr hunE
   obtain ⟨φ, hφ⟩ := NumberField.exists_isArithFrobAt ℚ Q hQ
   have hrest : AlgEquiv.restrictNormalHom K φ = τ :=
     NumberField.isArithFrobAt_eq_of_isUnramifiedAt hφ.restrictNormal
       ((isArithFrobAt_ringOfIntegers_rat_iff _ _).mpr hτ)
   have hcyc := ((isArithFrobAt_ringOfIntegers_rat_iff _ _).mp hφ).autToPow_eq_unitOfCoprime
-    hζ hp hn
+    Ideal.IsPrime.ne_top' hζ hn
   have hj (j : ℕ) : AlgEquiv.restrictNormalHom K (φ ^ j) = τ ^ j := by
     rw [map_pow, hrest]
   rw [← MulAction.mem_stabilizer_iff, ← Q.zpowers_eq_stabilizer_of_isArithFrobAt hφ,
@@ -96,29 +94,6 @@ theorem smul_eq_self_iff_exists_pow_restrictNormal_and_autToPow (hζ : IsPrimiti
       (((map_pow _ _ _).trans (congrArg (· ^ j) hcyc)).trans h₂.symm)
 
 variable [Algebra.IsQuadraticExtension ℚ K] [IsGalois ℚ E]
-
-/-- At an inert prime of an imaginary quadratic base, the restriction of complex conjugation
-of the host is arithmetic Frobenius at the base prime. -/
-private theorem isArithFrobAt_restrictNormal_conj_of_inert (hp : p.Prime)
-    (hdeg : (Q.under (𝓞 K)).inertiaDeg ℤ = 2) (w : InfinitePlace E) (hw : w.IsRamified ℚ)
-    (hv : (w.comap (algebraMap K E)).IsComplex) :
-    IsArithFrobAt ℤ ((complexConjugationAt ℚ w hw).restrictNormal K) (Q.under (𝓞 K)) := by
-  let c := (complexConjugationAt ℚ w hw).restrictNormal K
-  have hc : c ≠ 1 := by
-    dsimp only [c]
-    rw [complexConjugationAt_restrictNormal_of_isComplex ℚ w hw hv]
-    exact complexConjugationAt_ne_one ℚ _ _
-  have hP : Q.under (𝓞 K) ≠ ⊥ :=
-    Ideal.IsIntegral.under_ne_bot _ (ne_bot_of_liesOver_of_ne_bot (p := span {(p : ℤ)})
-      (by simpa using hp.ne_zero) Q)
-  obtain ⟨τ, hτ⟩ := NumberField.exists_isArithFrobAt ℚ (Q.under (𝓞 K)) hP
-  have hne : τ ≠ 1 := by
-    intro h
-    have hdvd := inertiaDeg_dvd_orderOf _ ((isArithFrobAt_ringOfIntegers_rat_iff _ _).mp hτ)
-    rw [h, orderOf_one, hdeg] at hdvd
-    exact (by decide : ¬ 2 ∣ 1) hdvd
-  have heq : τ = c := (Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq ℚ K hc τ).resolve_left hne
-  exact (isArithFrobAt_ringOfIntegers_rat_iff _ _).mp (heq ▸ hτ : IsArithFrobAt _ c _)
 
 /-- At an inert prime of an imaginary quadratic base, an automorphism over the base fixes `Q`
 when its cyclotomic exponent is an even power of `−p`, and sends `Q` to its conjugate when it
@@ -154,8 +129,12 @@ theorem smul_eq_complexConjugationAt_pow_smul_iff_of_inert (hζ : IsPrimitiveRoo
     intro P _ hP
     rw [ramificationIdx_eq_of_isGaloisGroup (span {(p : ℤ)}) P (Q.under (𝓞 K)) Gal(K/ℚ)]
     omega
-  have hfrob : IsArithFrobAt ℤ (c.restrictNormal K) (Q.under (𝓞 K)) :=
-    Q.isArithFrobAt_restrictNormal_conj_of_inert hp hdeg w hw hv
+  have hfrob : IsArithFrobAt ℤ (c.restrictNormal K) (Q.under (𝓞 K)) := by
+    rw [show c = complexConjugationAt ℚ w hw from rfl,
+      complexConjugationAt_restrictNormal_of_isComplex ℚ w hw hv]
+    exact (Q.under (𝓞 K)).isArithFrobAt_complexConjugationAt_of_inert
+      (IsIntegral.under_ne_bot _ (ne_bot_of_liesOver_of_ne_bot (p := span {(p : ℤ)})
+        (by simpa using hp.ne_zero) Q)) hdeg _ _
   rw [← hact, ← inv_smul_eq_iff, ← mul_smul,
     Q.smul_eq_self_iff_exists_pow_restrictNormal_and_autToPow hζ hp hn hdisc hfrob]
   simp only [← hr, map_mul, map_inv, map_pow, hrg, mul_one, hc]
