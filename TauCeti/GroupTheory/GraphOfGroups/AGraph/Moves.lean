@@ -31,14 +31,16 @@ Each move is defined here for a whole family of elements at once: `AGraph.conj g
 the darts, and `AGraph.adjust a` for a family `a_f ∈ A_{o([f])}` indexed by the darts. The moves
 A0 at a single vertex and A2 at a single dart are the families `Pi.mulSingle`. A family of
 Bass–Serre moves is a move on geometric edges when `c` takes the same value on a dart and on its
-reverse; the move A1 at a single dart `f` is the family with value `c` at `f` and at its reverse,
-and `1` elsewhere.
+reverse (`AGraph.IsRevInvariant`); the move A1 at a single dart `f` is the family with value `c` at
+`f` and at its reverse, and `1` elsewhere.
 
 ## Main definitions
 
 * `TauCeti.GraphOfGroups.AGraph.conj`: the conjugation move A0.
 * `TauCeti.GraphOfGroups.AGraph.bassSerre`: the Bass–Serre move A1.
 * `TauCeti.GraphOfGroups.AGraph.adjust`: the simple adjustment A2.
+* `TauCeti.GraphOfGroups.AGraph.IsRevInvariant`: a family of elements of the edge groups, indexed
+  by the darts, taking the same value on a dart and on its reverse.
 
 ## Main statements
 
@@ -65,9 +67,6 @@ and `1` elsewhere.
 * I. Kapovich, R. Weidmann, A. Myasnikov, *Foldings, graphs of groups and the membership problem*,
   Internat. J. Algebra Comput. 15 (2005), §4.1, Definitions 4.5, 4.6 and 4.7, Proposition 4.15
   and Lemma 4.16.
-* The moves and their preservation theorems were first formalised in
-  [Tau Ceti PR #39438](https://github.com/TauCetiProject/TauCeti/pull/39438), accepted at head
-  `69d53542b6`.
 -/
 
 public section
@@ -185,12 +184,16 @@ theorem subgroup_conj : (B.conj g).subgroup = B.subgroup.map (MulAut.conj (MulEq
   -- so both inclusions come from `subgroup_map_conj_le_mk`, with the families `g` and `g⁻¹`.
   have h := subgroup_map_conj_le_mk (B := B.conj g) (grp := B.grp) (lab := B.labelα) g⁻¹
     (fun z => ?_) fun f => ⟨1, one_mem _, ?_⟩
-  · -- Conjugating back by `g_{u₀}⁻¹` is the inverse of conjugating by `g_{u₀}`.
-    rw [Subgroup.map_le_iff_le_comap, Pi.inv_apply, map_inv, map_inv, map_inv, MulAut.inv_def,
-      Subgroup.comap_equiv_eq_map_symm', MulEquiv.symm_symm] at h
-    exact h.antisymm (subgroup_map_conj_le_mk g (fun z => le_rfl) fun f => ⟨1, one_mem _, by
-      simp only [one_mul, inv_mul_cancel_left]⟩)
-  · rw [conj_grp, Subgroup.map_conj_map_conj, Pi.inv_apply, inv_mul_cancel, map_one]
+  · refine le_antisymm (fun y hy => ?_) (subgroup_map_conj_le_mk g (fun z => le_rfl) fun f =>
+      ⟨1, one_mem _, by simp only [one_mul, inv_mul_cancel_left]⟩)
+    -- `y` lies in the conjugate of `L(B)` by `x = g_{u₀}` exactly when `x⁻¹ y x` lies in `L(B)`,
+    -- and `h`, for the family `g⁻¹`, conjugates `y` by `x⁻¹`.
+    have hy' := h ⟨y, hy, rfl⟩
+    simp only [MulEquiv.coe_toMonoidHom, Pi.inv_apply, map_inv, MulAut.conj_inv_apply] at hy'
+    rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply]
+    -- `hy'` is about `B` with its own vertex groups and labels, that is, about `B`.
+    exact hy'
+  · simp only [conj_grp, Subgroup.map_conj_map_conj, Pi.inv_apply, inv_mul_cancel, map_one]
     exact (Subgroup.map_id _).le
   · simp [map_inv]
 
@@ -236,8 +239,9 @@ theorem IsFolded.conj (hB : B.IsFolded) : (B.conj g).IsFolded where
     rw [eq_inv_mul_of_mul_eq h]
     simp only [mul_assoc, conj_typ]
   comap_eq f := by
-    rw [grpSrc_conj, grpTgt_conj, conj_labelα, labelω_conj, Subgroup.map_conj_map_conj,
-      Subgroup.map_conj_map_conj, mul_inv_rev, inv_mul_cancel_right, inv_mul_cancel_right]
+    -- The conjugations by `g` at the two ends cancel against those in the new labels.
+    simp only [grpSrc_conj, grpTgt_conj, conj_labelα, labelω_conj, Subgroup.map_conj_map_conj,
+      mul_inv_rev, inv_mul_cancel_right]
     exact hB.comap_eq f
 
 /-- A conjugation move preserves foldedness (Kapovich, Weidmann and Myasnikov, Lemma 4.16 (1)). -/
@@ -322,6 +326,37 @@ edge group as `[f]`. -/
   unfold bassSerre
   simp [mul_assoc]
 
+/-- A family `c_f ∈ A_[f]` indexed by the darts of `B` is invariant under reversal when it takes the
+same value on a dart `f` and on its reverse: `c_{f⁻¹}` is `c_f`, read in `A_[f⁻¹]` through
+`[f⁻¹] = [f]⁻¹`, a dart with the same edge group as `[f]`. A family of Bass–Serre moves is then a
+family of moves on geometric edges. -/
+structure IsRevInvariant : Prop where
+  /-- The family takes the same value on a dart and on its reverse. -/
+  apply_rev : ∀ f, c (B.graph.rev f) = MulEquiv.cast (M := 𝔸.edgeGroup)
+    ((congrArg Γ.toGeomEdge (B.typ.map_rev f)).trans (Γ.toGeomEdge_rev _)).symm (c f)
+
+/-- A family is invariant under reversal when its value on the reverse of every dart is its value
+on the dart. -/
+theorem isRevInvariant_iff : B.IsRevInvariant c ↔ ∀ f, c (B.graph.rev f) = MulEquiv.cast
+    (M := 𝔸.edgeGroup) ((congrArg Γ.toGeomEdge (B.typ.map_rev f)).trans (Γ.toGeomEdge_rev _)).symm
+      (c f) :=
+  ⟨fun h => h.apply_rev, fun h => ⟨h⟩⟩
+
+/-- The trivial family is invariant under reversal. -/
+theorem isRevInvariant_one : B.IsRevInvariant 1 :=
+  ⟨fun _ => (map_one _).symm⟩
+
+variable {B c} in
+/-- The product of two families invariant under reversal is invariant under reversal. -/
+theorem IsRevInvariant.mul {c' : ∀ f : B.graph.E, 𝔸.edgeGroup (Γ.toGeomEdge (B.typ.mapE f))}
+    (hc' : B.IsRevInvariant c') (hc : B.IsRevInvariant c) : B.IsRevInvariant (c' * c) :=
+  ⟨fun f => by rw [Pi.mul_apply, Pi.mul_apply, map_mul, hc'.apply_rev, hc.apply_rev]⟩
+
+variable {B c} in
+/-- The inverse of a family invariant under reversal is invariant under reversal. -/
+theorem IsRevInvariant.inv (hc : B.IsRevInvariant c) : B.IsRevInvariant c⁻¹ :=
+  ⟨fun f => by rw [Pi.inv_apply, Pi.inv_apply, map_inv, hc.apply_rev]⟩
+
 variable {B c} in
 /-- After a Bass–Serre move by a family taking the same value on a dart `f` and on its reverse,
 the label `f_ω` of `f` is `ω_[f](c_f) f_ω`. -/
@@ -351,9 +386,7 @@ private theorem homotopic_toHom_mapLetter_bassSerre {e : B.graph.E}
 variable {B c} in
 /-- Every `𝔹`-path is read as homotopic `𝔸`-paths in `B.bassSerre c` and in `B`, when `c` takes the
 same value on a dart and on its reverse. -/
-private theorem homotopic_toHom_mapPath_bassSerre (hc : ∀ f, c (B.graph.rev f) =
-    MulEquiv.cast (M := 𝔸.edgeGroup)
-      ((congrArg Γ.toGeomEdge (B.typ.map_rev f)).trans (Γ.toGeomEdge_rev _)).symm (c f))
+private theorem homotopic_toHom_mapPath_bassSerre (hc : B.IsRevInvariant c)
     {y z : B.toGraphOfGroups.LetterVertex} (p : B.toGraphOfGroups.Path y z) :
     Path.Homotopic ((B.bassSerre c).toHom.mapPath p) (B.toHom.mapPath p) := by
   induction p with
@@ -371,12 +404,11 @@ private theorem homotopic_toHom_mapPath_bassSerre (hc : ∀ f, c (B.graph.rev f)
       obtain ⟨e, rfl, rfl⟩ := f
       rw [← B.graph.dart_def e]
       -- The dart `e` of `B` is a dart of `B.bassSerre c`, whose graph is that of `B`.
-      exact homotopic_toHom_mapLetter_bassSerre (hc e)
+      exact homotopic_toHom_mapLetter_bassSerre (hc.apply_rev e)
 
 /-- A Bass–Serre move by a family taking the same value on a dart and on its reverse preserves the
 represented subgroup (Kapovich, Weidmann and Myasnikov, Proposition 4.15 for the move A1). -/
-@[simp] theorem subgroup_bassSerre (hc : ∀ f, c (B.graph.rev f) = MulEquiv.cast (M := 𝔸.edgeGroup)
-    ((congrArg Γ.toGeomEdge (B.typ.map_rev f)).trans (Γ.toGeomEdge_rev _)).symm (c f)) :
+@[simp] theorem subgroup_bassSerre (hc : B.IsRevInvariant c) :
     (B.bassSerre c).subgroup = B.subgroup := by
   -- Every `𝔹`-path reads homotopic `𝔸`-paths in `B` and in `B.bassSerre c`.
   ext x
@@ -396,9 +428,8 @@ represented subgroup (Kapovich, Weidmann and Myasnikov, Proposition 4.15 for the
 variable {B c} in
 /-- A Bass–Serre move by a family taking the same value on a dart and on its reverse carries a
 folded `𝔸`-graph to a folded one (Kapovich, Weidmann and Myasnikov, Lemma 4.16 (1)). -/
-theorem IsFolded.bassSerre (hB : B.IsFolded) (hc : ∀ f, c (B.graph.rev f) = MulEquiv.cast
-    (M := 𝔸.edgeGroup) ((congrArg Γ.toGeomEdge (B.typ.map_rev f)).trans (Γ.toGeomEdge_rev _)).symm
-      (c f)) : (B.bassSerre c).IsFolded where
+theorem IsFolded.bassSerre (hB : B.IsFolded) (hc : B.IsRevInvariant c) :
+    (B.bassSerre c).IsFolded where
   eq_of_label f₁ f₂ hs he := by
     rintro ⟨a', ha', c₀, h⟩
     rw [grpSrc_bassSerre] at ha'
@@ -410,23 +441,20 @@ theorem IsFolded.bassSerre (hB : B.IsFolded) (hc : ∀ f, c (B.graph.rev f) = Mu
     rw [mul_inv_eq_iff_eq_mul.1 h, map_mul, map_mul, map_inv]
     simp only [mul_assoc, bassSerre_typ]
   comap_eq f := by
-    rw [grpSrc_bassSerre, grpTgt_bassSerre, bassSerre_labelα, labelω_bassSerre_of_rev (hc f),
-      mul_inv_rev, inv_inv, ← Subgroup.map_conj_map_conj, ← Subgroup.map_conj_map_conj]
-    simp only [bassSerre_typ]
-    rw [Subgroup.comap_map_conj, Subgroup.comap_map_conj, hB.comap_eq f]
+    -- The new labels add the conjugation by `α(c_f)`, respectively `ω(c_f)`, which passes through
+    -- the preimages under `α` and `ω` as the conjugation by `c_f`.
+    simp only [grpSrc_bassSerre, grpTgt_bassSerre, bassSerre_labelα,
+      labelω_bassSerre_of_rev (hc.apply_rev f), mul_inv_rev, inv_inv, ← Subgroup.map_conj_map_conj,
+      bassSerre_typ, Subgroup.comap_map_conj, hB.comap_eq f]
 
 /-- A Bass–Serre move by a family taking the same value on a dart and on its reverse preserves
 foldedness (Kapovich, Weidmann and Myasnikov, Lemma 4.16 (1)). -/
-@[simp] theorem isFolded_bassSerre_iff (hc : ∀ f, c (B.graph.rev f) =
-    MulEquiv.cast (M := 𝔸.edgeGroup)
-      ((congrArg Γ.toGeomEdge (B.typ.map_rev f)).trans (Γ.toGeomEdge_rev _)).symm (c f)) :
+@[simp] theorem isFolded_bassSerre_iff (hc : B.IsRevInvariant c) :
     (B.bassSerre c).IsFolded ↔ B.IsFolded := by
   refine ⟨fun h => ?_, fun h => h.bassSerre hc⟩
-  -- The family `c⁻¹` takes the same value on a dart and on its reverse; the darts of
-  -- `B.bassSerre c` are those of `B`.
-  simpa using IsFolded.bassSerre (B := B.bassSerre c) (c := c⁻¹) h fun f => by
-    rw [Pi.inv_apply, Pi.inv_apply, map_inv]
-    exact congrArg Inv.inv (hc f)
+  -- The family `c⁻¹` is invariant under reversal, as a family over `B.bassSerre c`, whose darts
+  -- and types are those of `B`.
+  simpa using IsFolded.bassSerre (B := B.bassSerre c) (c := c⁻¹) h ⟨hc.inv.apply_rev⟩
 
 end bassSerre
 
@@ -551,8 +579,9 @@ theorem IsFolded.adjust (hB : B.IsFolded) (ha : ∀ f, a f ∈ B.grpSrc f) :
       rw [mem_grpTgt]
       simp only [MulEquiv.cast_apply, cast_cast] at this ⊢
       exact B.cast_mem_grp (B.graph.src_rev f) this
-    rw [grpSrc_adjust, grpTgt_adjust, adjust_labelα, labelω_adjust, mul_inv_rev,
-      ← Subgroup.map_conj_map_conj, ← Subgroup.map_conj_map_conj]
+    -- The new labels add the conjugations by `a_f⁻¹` and `a_{f⁻¹}`, which fix the vertex groups.
+    simp only [grpSrc_adjust, grpTgt_adjust, adjust_labelα, labelω_adjust, mul_inv_rev,
+      ← Subgroup.map_conj_map_conj]
     simpa only [adjust_typ, MulEquiv.toMonoidHom_eq_coe,
       Subgroup.mem_normalizer_iff_map_conj_eq.mp (Subgroup.le_normalizer (inv_mem (ha f))),
       Subgroup.mem_normalizer_iff_map_conj_eq.mp (Subgroup.le_normalizer (inv_mem h₂))]

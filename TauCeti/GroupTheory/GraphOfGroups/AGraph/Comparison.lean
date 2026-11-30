@@ -53,9 +53,6 @@ trivial twisting elements, so the pullback's `ν` factors through `π₁(𝔹', 
 
 * I. Kapovich, R. Weidmann, A. Myasnikov, *Foldings, graphs of groups and the membership problem*,
   Internat. J. Algebra Comput. 15 (2005), §4, Proposition 4.15.
-* The comparison was first formalised in
-  [Tau Ceti PR #39438](https://github.com/TauCetiProject/TauCeti/pull/39438), accepted at head
-  `69d53542b6`.
 -/
 
 public section

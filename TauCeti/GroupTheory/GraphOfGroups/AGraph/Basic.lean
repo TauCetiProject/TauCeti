@@ -81,9 +81,6 @@ rank of its underlying graph plus the sum of the ranks of its vertex groups.
   Internat. J. Algebra Comput. 15 (2005), §3, Definition 3.1, Convention 3.2, Definition 3.3,
   Example 3.4, Convention 3.5, Definition 3.6, Proposition 3.7, Remark 3.8 and Lemma 3.9; §4,
   Definition 4.1 and Example 4.4; §6, Definition 6.1.
-* The helpers `cast_vertexHom_nil_mem_subgroup`, `cast_mem_grp` and `rankGrp_congr` come from
-  [Tau Ceti PR #39438](https://github.com/TauCetiProject/TauCeti/pull/39438), accepted at head
-  `69d53542b6`.
 -/
 
 public section
