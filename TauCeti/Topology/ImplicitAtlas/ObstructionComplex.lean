@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.InvariantChains
+public import TauCeti.Data.Fintype.BigOperators
 public import TauCeti.Topology.ImplicitAtlas.PartialComplex.Basic
-import TauCeti.Data.Fintype.BigOperators
 
 /-!
 # The obstruction complex of an implicit atlas
@@ -123,6 +123,20 @@ def invariantChainsFunctorObstructionPairHomologyIso (B : Finset A) (n : ℤ) {q
         hq ≪≫ Representation.limitComplZeroPairChainsHomologyIso
           (Representation.externalPi fun α : B ↦ ρ α) (isUnit_natCard_pi_iff.2 fun α ↦ hΓ α)
 
+/-- The identification of the cohomology of the invariant chains of the obstruction pair in degree
+`n - m_B` with the top local homology is the identification of the homology of an extended complex
+followed by the inclusion of the invariant chains. -/
+@[reassoc]
+theorem invariantChainsFunctorObstructionPairHomologyIso_hom (B : Finset A) (n : ℤ) {q : ℤ}
+    (hq : n - finrank ℝ ((α : B) → E α) = q) :
+    (invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B n hq).hom =
+      (HomologicalComplex.extendHomologyIso (limit (TopPair.diagonalChainAction
+        (partialVirtualCoefficients ρ k B) (obstructionPair ρ B)))
+          (ComplexShape.embeddingUpIntLE n) hq).hom ≫
+        (Representation.limitComplZeroPairChainsHomologyIso (Representation.externalPi
+          fun α : B ↦ ρ α) (isUnit_natCard_pi_iff.2 fun α ↦ hΓ α)).hom :=
+  (rfl)
+
 include hΓ in
 /-- **The obstruction complex has cohomology only in degree `0`** (Pardon, Section 4.2): for
 `q ≠ 0`, `H^q(B_B) = 0`. -/
@@ -141,6 +155,15 @@ def obstructionComplexHomologyZeroIso (B : Finset A) :
         ((partialVirtualCoefficients ρ k B).obj (SingleObj.star _)) (finrank ℝ ((α : B) → E α)) :=
   invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B _ (sub_self _)
 
+/-- The identification of the degree `0` cohomology of the obstruction complex with the top local
+homology is the case `n = m_B` of `invariantChainsFunctorObstructionPairHomologyIso`, after
+unfolding the obstruction complex (`obstructionComplex_def`). -/
+theorem obstructionComplexHomologyZeroIso_hom (B : Finset A) :
+    (obstructionComplexHomologyZeroIso ρ hΓ B).hom =
+      eqToHom (by rw [obstructionComplex_def]) ≫
+        (invariantChainsFunctorObstructionPairHomologyIso ρ hΓ B _ (sub_self _)).hom :=
+  (Category.id_comp _).symm
+
 include hΓ in
 /-- **The cohomology of the obstruction complex in degree `0` is a copy of the dual orientation
 line** `o_(E_B)^∨`: the top local homology of `E_B` at the origin with coefficients in `o_(E_B)^∨`
@@ -151,6 +174,16 @@ def obstructionComplexHomologyZeroIsoCoefficients (B : Finset A) :
   obstructionComplexHomologyZeroIso ρ hΓ B ≪≫
     singularHomologyComplSingletonFinrankIso _ (OpenPartialHomeomorph.refl _)
       (Set.mem_univ (0 : (α : B) → E α))
+
+/-- The identification of the degree `0` cohomology of the obstruction complex with the dual
+orientation line goes through the top local homology of `E_B` at the origin. -/
+@[reassoc]
+theorem obstructionComplexHomologyZeroIsoCoefficients_hom (B : Finset A) :
+    (obstructionComplexHomologyZeroIsoCoefficients ρ hΓ B).hom =
+      (obstructionComplexHomologyZeroIso ρ hΓ B).hom ≫
+        (singularHomologyComplSingletonFinrankIso _ (OpenPartialHomeomorph.refl _)
+          (Set.mem_univ (0 : (α : B) → E α))).hom :=
+  (rfl)
 
 include hΓ in
 /-- **The cohomology of the obstruction complex in degree `0` is an invertible module**, a line

@@ -114,6 +114,14 @@ def complZeroPairChainsHomologyIso (i : ℕ) :
   eqToIso <| congrArg (fun K ↦ HomologicalComplex.homology K i)
     (TopPair.diagonalChainAction_obj_eq _ _)
 
+/-- The identification of the homology of the local chains with the local homology is the
+transport along the equality of complexes `TopPair.diagonalChainAction_obj_eq`. -/
+theorem complZeroPairChainsHomologyIso_hom (i : ℕ) :
+    (complZeroPairChainsHomologyIso σ k i).hom =
+      eqToHom (congrArg (fun K ↦ HomologicalComplex.homology K i)
+        (TopPair.diagonalChainAction_obj_eq _ _)) :=
+  (rfl)
+
 variable {k} [Finite G] (hG : IsUnit (Nat.card G : k))
 
 include hG in
@@ -151,5 +159,14 @@ def limitComplZeroPairChainsHomologyIso :
   haveI := isIso_homologyMap_limit_π_complZeroPairChains σ hG (finrank ℝ V)
   asIso (HomologicalComplex.homologyMap (limit.π (σ.complZeroPairChains k) (SingleObj.star _))
     (finrank ℝ V)) ≪≫ complZeroPairChainsHomologyIso σ k _
+
+/-- The identification of the homology of the invariant local chains in the dimension with the
+top local homology is induced by the inclusion of the invariant chains. -/
+@[reassoc]
+theorem limitComplZeroPairChainsHomologyIso_hom :
+    (limitComplZeroPairChainsHomologyIso σ hG).hom =
+      HomologicalComplex.homologyMap (limit.π (σ.complZeroPairChains k) (SingleObj.star _))
+        (finrank ℝ V) ≫ (complZeroPairChainsHomologyIso σ k _).hom :=
+  (rfl)
 
 end Representation
