@@ -12,7 +12,7 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Basic
 import TauCeti.Geometry.Manifold.Sobolev.Smooth
@@ -192,8 +192,7 @@ theorem hasCompactResolvent_chartSobolevRealization (hm : 0 < m) {z : ℂ}
   rw [chartSobolevRealization_def] at hz ⊢
   exact ContinuousLinearMap.hasCompactResolvent_domainOperator
     (isCompactOperator_chartSobolevToLp hc ψ hμ hψ hm)
-    (ContinuousLinearMap.isInvertible_iff_bijective.2
-      (ContinuousLinearMap.bijective_smul_sub_of_mem_resolventSet hz))
+    (ContinuousLinearMap.mem_resolventSet_domainOperator_iff.1 hz)
 
 variable [NeZero n]
 
