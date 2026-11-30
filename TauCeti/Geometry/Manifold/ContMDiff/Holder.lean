@@ -319,8 +319,7 @@ section ProdMk
 variable {E'' H'' N' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [TopologicalSpace H'']
   [TopologicalSpace N'] [ChartedSpace H'' N'] {J' : ModelWithCorners ℝ E'' H''} {g' : M → N'}
 
-/-- The pair of two maps that are `C^{k,α}` at `x` is `C^{k,α}` at `x`, with the larger of the
-two Hölder constants. -/
+/-- The pair of two maps that are `C^{k,α}` at `x` is `C^{k,α}` at `x` into the product. -/
 theorem ContMDiffHolderAt.prodMk (hf : ContMDiffHolderAt I J k α f x)
     (hg : ContMDiffHolderAt I J' k α g' x) :
     ContMDiffHolderAt I (J.prod J') k α (fun y ↦ (f y, g' y)) x := by
@@ -355,8 +354,8 @@ theorem ContMDiffHolderAt.prodMk (hf : ContMDiffHolderAt I J k α f x)
                 (range I ∩ Metric.ball z r₂) c) := by
       rw [hrep, iteratedFDerivWithin_prodMk (hd₁.mono hs₁ c hc) (hd₂.mono hs₂ c hc) (hU _) hc
           le_rfl, iteratedFDerivWithin_subset hs₁ (hU _) (hU _) hd₁ hc,
-        iteratedFDerivWithin_subset hs₂ (hU _) (hU _) hd₂ hc]
-      rfl
+        iteratedFDerivWithin_subset hs₂ (hU _) (hU _) hd₂ hc, ContinuousMultilinearMap.prodL_apply,
+        Equiv.toFun_as_coe, ContinuousMultilinearMap.prodEquiv_apply]
     rw [hderiv ha, hderiv hb, LinearIsometryEquiv.edist_map]
     exact hpair a ha b hb
 
