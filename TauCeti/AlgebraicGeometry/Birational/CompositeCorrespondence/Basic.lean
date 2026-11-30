@@ -430,7 +430,7 @@ theorem ker_graphLift_le_map_tripleToYZ :
       (compositeLift sX sY sZ f g) (compositeLift_comp sX sY sZ f g)).ker.map
       (tripleToYZ sX sY sZ) := by
   rw [Scheme.IdealSheafData.map_ker]
-  exact Hom.ker_le_ker_of_homOfLE_comp_eq (dense_compositeDomainYZ f g)
+  exact Hom.ker_le_ker_of_homOfLE_comp_eq (fun x _ ↦ dense_compositeDomainYZ f g x)
     (compositeDomainYZ_le_compositeDomain f g) _ _ _
     (homOfLE_opensGraph_tripleToYZ sX sY sZ f g)
 

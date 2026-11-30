@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 import Mathlib.RingTheory.RingHom.Injective
 
 /-!
@@ -36,7 +37,7 @@ image of a scheme-theoretically dominant morphism is its whole target
 (`AlgebraicGeometry.IsSchemeTheoreticallyDominant.isIso_imageι`). Two opens, one
 scheme-theoretically dense in the other, have the same scheme-theoretic closure
 (`AlgebraicGeometry.Scheme.Opens.ker_ι_eq_of_isSchemeTheoreticallyDominant`). For a reduced
-scheme, restricting a morphism out of an open to a smaller dense open does not change its kernel
+open, restricting a morphism out of it to a dense smaller open does not change its kernel
 (`AlgebraicGeometry.Scheme.Hom.ker_homOfLE_comp`), so kernels of morphisms out of opens can be
 compared on a dense open (`AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_homOfLE_comp_eq`).
 -/
@@ -72,19 +73,19 @@ theorem _root_.AlgebraicGeometry.Scheme.Opens.ker_ι_eq_of_isSchemeTheoretically
     V.ι.ker = V'.ι.ker := by
   rw [← Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant (X.homOfLE h) V'.ι, Scheme.homOfLE_ι]
 
-/-- For `X` reduced and `V ⊆ U` a dense open, precomposition with the inclusion of `V` into `U` does
-not change the kernel of a morphism out of `U`. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_homOfLE_comp [IsReduced X] {U V : X.Opens}
-    (hV : Dense (V : Set X)) (hVU : V ≤ U) (φ : U.toScheme ⟶ Y) :
+/-- For a reduced open `U` and an open `V ⊆ U` dense in `U`, precomposition with the inclusion of
+`V` into `U` does not change the kernel of a morphism out of `U`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_homOfLE_comp {U V : X.Opens} [IsReduced U]
+    (hV : (U : Set X) ⊆ closure V) (hVU : V ≤ U) (φ : U.toScheme ⟶ Y) :
     (X.homOfLE hVU ≫ φ).ker = φ.ker := by
-  have := Opens.isDominant_homOfLE hV hVU
+  have := (Opens.isDominant_homOfLE_iff hVU).mpr hV
   have := IsSchemeTheoreticallyDominant.of_isDominant (X.homOfLE hVU)
   exact Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant _ _
 
-/-- For `X` reduced, if `a : U ⟶ T` restricted to a dense open `V ⊆ U` factors as `m ≫ b`, then
-`ker b ≤ ker a`. -/
+/-- For a reduced open `U`, if `a : U ⟶ T` restricted to an open `V ⊆ U` dense in `U` factors as
+`m ≫ b`, then `ker b ≤ ker a`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_homOfLE_comp_eq {T A : Scheme.{u}}
-    [IsReduced X] {U V : X.Opens} (hV : Dense (V : Set X)) (hVU : V ≤ U)
+    {U V : X.Opens} [IsReduced U] (hV : (U : Set X) ⊆ closure V) (hVU : V ≤ U)
     (a : U.toScheme ⟶ T) (m : V.toScheme ⟶ A) (b : A ⟶ T) (h : X.homOfLE hVU ≫ a = m ≫ b) :
     b.ker ≤ a.ker := by
   rw [← Scheme.Hom.ker_homOfLE_comp hV hVU a, h]
@@ -109,24 +110,15 @@ theorem ext_of_isSchemeTheoreticallyDominant
   let g' : X' ⟶ Y' := Over.homMk g h.symm
   let ι' : W' ⟶ X' := Over.homMk ι
   have : IsSeparated Y'.hom := inferInstanceAs (IsSeparated s)
-  have hι' : ι' ≫ f' = ι' ≫ g' := by
-    apply Over.OverMorphism.ext
-    simpa only [Over.comp_left, ι', f', g', Over.homMk_left] using hι
-  have hker : (equalizer.ι f' g').left.ker = ⊥ := by
-    apply le_antisymm _ bot_le
-    calc
-      (equalizer.ι f' g').left.ker ≤
-          ((equalizer.lift ι' hι').left ≫ (equalizer.ι f' g').left).ker :=
-        Scheme.Hom.le_ker_comp _ _
-      _ = ι.ker := by
-        rw [← Over.comp_left, equalizer.lift_ι]
-        simp only [ι', Over.homMk_left]
-      _ = ⊥ := ι.ker_eq_bot
+  -- `ι` factors through the closed equalizer, so the equalizer is scheme-theoretically dominant
+  have : IsSchemeTheoreticallyDominant (equalizer.ι f' g').left := by
+    apply +allowSynthFailures IsSchemeTheoreticallyDominant.of_comp (equalizer.lift ι' ?_).left
+    · rwa [← Over.comp_left, equalizer.lift_ι]
+    · ext1; exact hι
   have : IsIso (equalizer.ι f' g').left :=
-    IsClosedImmersion.isIso_iff_ker_eq_bot.mpr hker
+    IsClosedImmersion.isIso_iff_ker_eq_bot.mpr (equalizer.ι f' g').left.ker_eq_bot
   rw [← cancel_epi (equalizer.ι f' g').left]
-  simpa only [Over.comp_left, f', g', Over.homMk_left] using
-    congrArg Over.Hom.left (equalizer.condition f' g')
+  congrm $(equalizer.condition f' g').left
 
 end TauCeti
 

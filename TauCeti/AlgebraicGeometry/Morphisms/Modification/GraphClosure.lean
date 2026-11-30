@@ -136,7 +136,7 @@ theorem ker_opensGraph_homOfLE_comp [IsReduced X] {V : X.Opens} (hV : Dense (V :
     (opensGraph f q V (X.homOfLE hVU ≫ g)
         (by rw [Category.assoc, hg, Scheme.homOfLE_ι_assoc])).ker =
       (opensGraph f q U g hg).ker := by
-  rw [← homOfLE_comp_opensGraph, Scheme.Hom.ker_homOfLE_comp hV]
+  rw [← homOfLE_comp_opensGraph, Scheme.Hom.ker_homOfLE_comp fun x _ ↦ hV x]
 
 /-- The *graph closure* of `g : U ⟶ P` over `S`: the scheme-theoretic image of the graph of `g`
 in `X ×_S P`. -/

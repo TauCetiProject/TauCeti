@@ -425,7 +425,7 @@ theorem ker_graphLift_le_of_homOfLE_comp_eq {X Y T : Scheme.{u}} [IsReduced X] (
     (hfst : X.homOfLE hVU ≫ a ≫ pullback.fst _ _ = m ≫ h.representative.domain.ι)
     (hsnd : X.homOfLE hVU ≫ a ≫ pullback.snd _ _ = m ≫ h.representative.hom) :
     (graphLift h).ker ≤ a.ker :=
-  Hom.ker_le_ker_of_homOfLE_comp_eq hV hVU a m _
+  Hom.ker_le_ker_of_homOfLE_comp_eq (fun x _ ↦ hV x) hVU a m _
     (pullback.hom_ext (by simpa using hfst) (by simpa using hsnd))
 
 /-- For `X` reduced, let `c` be a morphism out of a dense open `U ⊆ X` and `p : Q ⟶ X × T` a
