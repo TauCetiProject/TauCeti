@@ -430,6 +430,40 @@ private theorem standard_boundary_normSq_lt_one {x ε : ℝ} (hε : 0 < ε) :
   rw [himag] at hnonpos
   linarith
 
+/-- If `0 < q < 1`, `q * (1 - q) ^ 2 ≤ b ^ 2 * (q + 1) ^ 2` and `b * (1 - q) = ε * q` with
+`0 < ε`, then `(1 - q) ^ 2 ≤ 2 * ε`. -/
+private theorem one_sub_sq_le_two_mul_of_mul_one_sub_sq_le {q b ε : ℝ} (hε : 0 < ε)
+    (hq : 0 < q) (hq_lt : q < 1) (hbound : q * (1 - q) ^ 2 ≤ b ^ 2 * (q + 1) ^ 2)
+    (himag : b * (1 - q) = ε * q) :
+    (1 - q) ^ 2 ≤ 2 * ε := by
+  have himag_sq : b ^ 2 * (1 - q) ^ 2 = ε ^ 2 * q ^ 2 := by
+    have h := congrArg (fun t : ℝ ↦ t ^ 2) himag
+    nlinarith [h]
+  -- Multiplying the scalar bound by `(1 - q)^2` lets the imaginary identity
+  -- replace `b^2 * (1 - q)^2` by `ε^2 * q^2`.
+  have hfour : (1 - q) ^ 4 ≤ ε ^ 2 * q * (q + 1) ^ 2 := by
+    apply le_of_mul_le_mul_left ?_ hq
+    calc
+      q * (1 - q) ^ 4 ≤ b ^ 2 * (q + 1) ^ 2 * (1 - q) ^ 2 := by
+        calc
+          q * (1 - q) ^ 4 = (q * (1 - q) ^ 2) * (1 - q) ^ 2 := by ring
+          _ ≤ (b ^ 2 * (q + 1) ^ 2) * (1 - q) ^ 2 :=
+            mul_le_mul_of_nonneg_right hbound (sq_nonneg _)
+          _ = b ^ 2 * (q + 1) ^ 2 * (1 - q) ^ 2 := by ring
+      _ = (b ^ 2 * (1 - q) ^ 2) * (q + 1) ^ 2 := by ring
+      _ = (ε ^ 2 * q ^ 2) * (q + 1) ^ 2 := by rw [himag_sq]
+      _ = q * (ε ^ 2 * q * (q + 1) ^ 2) := by ring
+  have hprod : q * (q + 1) ^ 2 ≤ 4 := by nlinarith [hq.le, hq_lt.le]
+  have hfour' : (1 - q) ^ 4 ≤ (2 * ε) ^ 2 := by
+    calc
+      (1 - q) ^ 4 ≤ ε ^ 2 * (q * (q + 1) ^ 2) := by nlinarith [hfour]
+      _ ≤ ε ^ 2 * 4 := mul_le_mul_of_nonneg_left hprod (sq_nonneg ε)
+      _ = (2 * ε) ^ 2 := by ring
+  have hfour'' : ((1 - q) ^ 2) ^ 2 ≤ (2 * ε) ^ 2 := by
+    convert hfour' using 1
+    ring
+  exact (sq_le_sq₀ (sq_nonneg (1 - q)) (by positivity)).1 hfour''
+
 private theorem standard_boundary_normSq_bound_of_mem_Icc {x ε : ℝ}
     (hx : x ∈ Icc (-2) 2) (hε : 0 < ε) :
     (1 - standardSemicircleResolventNormSq x ε) ^ 2 ≤ 2 * ε := by
@@ -460,33 +494,7 @@ private theorem standard_boundary_normSq_bound_of_mem_Icc {x ε : ℝ}
     exact h
   have hbound_b : q * (1 - q) ^ 2 ≤ b ^ 2 * (q + 1) ^ 2 := by
     exact Real.mul_one_sub_sq_le_sq_mul_add_one_sq_of_sq_le_four hqdef hreal hx2
-  have himag_sq : b ^ 2 * (1 - q) ^ 2 = ε ^ 2 * q ^ 2 := by
-    have h := congrArg (fun t : ℝ ↦ t ^ 2) himag
-    nlinarith [h]
-  -- Multiplying the scalar bound by `(1 - q)^2` lets the imaginary identity
-  -- replace `b^2 * (1 - q)^2` by `ε^2 * q^2`.
-  have hfour : (1 - q) ^ 4 ≤ ε ^ 2 * q * (q + 1) ^ 2 := by
-    apply le_of_mul_le_mul_left ?_ hq
-    calc
-      q * (1 - q) ^ 4 ≤ b ^ 2 * (q + 1) ^ 2 * (1 - q) ^ 2 := by
-        calc
-          q * (1 - q) ^ 4 = (q * (1 - q) ^ 2) * (1 - q) ^ 2 := by ring
-          _ ≤ (b ^ 2 * (q + 1) ^ 2) * (1 - q) ^ 2 :=
-            mul_le_mul_of_nonneg_right hbound_b (sq_nonneg _)
-          _ = b ^ 2 * (q + 1) ^ 2 * (1 - q) ^ 2 := by ring
-      _ = (b ^ 2 * (1 - q) ^ 2) * (q + 1) ^ 2 := by ring
-      _ = (ε ^ 2 * q ^ 2) * (q + 1) ^ 2 := by rw [himag_sq]
-      _ = q * (ε ^ 2 * q * (q + 1) ^ 2) := by ring
-  have hprod : q * (q + 1) ^ 2 ≤ 4 := by nlinarith [hq.le, hq_lt.le]
-  have hfour' : (1 - q) ^ 4 ≤ (2 * ε) ^ 2 := by
-    calc
-      (1 - q) ^ 4 ≤ ε ^ 2 * (q * (q + 1) ^ 2) := by nlinarith [hfour]
-      _ ≤ ε ^ 2 * 4 := mul_le_mul_of_nonneg_left hprod (sq_nonneg ε)
-      _ = (2 * ε) ^ 2 := by ring
-  have hfour'' : ((1 - q) ^ 2) ^ 2 ≤ (2 * ε) ^ 2 := by
-    convert hfour' using 1
-    ring
-  exact (sq_le_sq₀ (sq_nonneg (1 - q)) (by positivity)).1 hfour''
+  exact one_sub_sq_le_two_mul_of_mul_one_sub_sq_le hε hq hq_lt hbound_b himag
 
 private theorem tendsto_standard_resolvent_normSq_of_mem_Icc {x : ℝ}
     (hx : x ∈ Icc (-2) 2) :
