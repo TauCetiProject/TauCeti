@@ -17,9 +17,10 @@ import Mathlib.Tactic.Positivity
 # Separated words for theta-lift chains
 
 The inner entries of a weight word are obtained by shifting a common baseline by either zero or
-one letter step, after subtracting a half. The same bit is used at all places: two distinct words
-therefore differ at a common index at every place. Counting these words gives enough copies of
-the full source spaces to meet the redundancy bound used in the frame comparison.
+one letter step, after subtracting a half. The same bit is used at all places: for two distinct
+words there is a common index at which, at every place, their inner weights are exactly one
+letter step `Δ` apart, so they differ there whenever `Δ > 0`. Counting these words gives enough
+copies of the full source spaces to meet the redundancy bound used in the frame comparison.
 
 The choice of inner weights and the use of the sum of full source ranks follow Levent Alpöge's
 `Formalism.MainNotions.S.StandingNumericalData` and `Formalism.MainNotions.Lnk.frame_at_of`
@@ -80,9 +81,11 @@ theorem exists_thetaChainWordCode_iff {k : ℕ} {C₀ Γ x c : ℝ}
     log_mul hpos.ne' (rpow_pos_of_pos hx _).ne', log_mul hC₀.ne' (pow_ne_zero _ hΓ),
     log_pow, log_rpow hx, log_pow, Nat.cast_ofNat]
 
-/-- The word count follows eventually from the rank budget `SizeW`. The quantity dominating
-`x ^ ε` is `q = m ^ 5 * |A| * x ^ ε`, and the frame parameter is `exp (2 * CΓ * q)`. The
-threshold is independent of `q` and the chosen rank `k`. -/
+/-- If `4 * CΓ / log 2 < Cw`, then for all sufficiently large `x`, every `q ≥ x ^ ε` and every
+rank `k` with `Cw * q ≤ k` admit a code of exactly `⌈C₀ * exp (2 * CΓ * q) ^ 2 * x ^ c⌉₊` inner
+binary words of length `k - 2`. The threshold on `x` is independent of `q` and `k`. In the
+intended application `q` is a quantity dominating `x ^ ε` and `exp (2 * CΓ * q)` is the frame
+parameter. -/
 theorem eventually_exists_thetaChainWordCode {ε C₀ CΓ Cw c : ℝ}
     (hε : 0 < ε) (hCw : 4 * CΓ / log 2 < Cw) :
     ∀ᶠ x : ℝ in atTop, ∀ (q : ℝ) (k : ℕ), x ^ ε ≤ q → Cw * q ≤ (k : ℝ) →
