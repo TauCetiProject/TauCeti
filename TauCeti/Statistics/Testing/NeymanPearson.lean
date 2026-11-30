@@ -556,21 +556,35 @@ theorem npSumError_eq_sub_integral [SigmaFinite P] [IsFiniteMeasure Q] (t : ℝ)
     {T : X → ℝ} (hT : Integrable T (P + Q)) :
     npSumError P Q t T = t * Q.real univ -
       ∫ x, T x * (t * (Q.rnDeriv (P + Q) x).toReal - (P.rnDeriv (P + Q) x).toReal) ∂(P + Q) := by
-  let μ := P + Q
-  have hPμ : P ≪ μ := Measure.absolutelyContinuous_of_le (Measure.le_add_right le_rfl)
-  have hQμ : Q ≪ μ := Measure.absolutelyContinuous_of_le (Measure.le_add_left le_rfl)
+  have hPμ : P ≪ P + Q := Measure.absolutelyContinuous_of_le (Measure.le_add_right le_rfl)
+  have hQμ : Q ≪ P + Q := Measure.absolutelyContinuous_of_le (Measure.le_add_left le_rfl)
   have hTP : Integrable T P := hT.mono_measure (Measure.le_add_right le_rfl)
   have hTQ : Integrable T Q := hT.mono_measure (Measure.le_add_left le_rfl)
-  have hTp : Integrable (fun x ↦ (P.rnDeriv μ x).toReal * T x) μ :=
+  have hTp : Integrable (fun x ↦ (P.rnDeriv (P + Q) x).toReal * T x) (P + Q) :=
     (integrable_toReal_rnDeriv_mul_iff hPμ).2 hTP
-  have hTq : Integrable (fun x ↦ (Q.rnDeriv μ x).toReal * (t * T x)) μ :=
+  have hTq : Integrable (fun x ↦ (Q.rnDeriv (P + Q) x).toReal * (t * T x)) (P + Q) :=
     (integrable_toReal_rnDeriv_mul_iff hQμ).2 (hTQ.const_mul t)
-  have hrew : (fun x ↦ T x * (t * (Q.rnDeriv μ x).toReal - (P.rnDeriv μ x).toReal)) =
-      fun x ↦ (Q.rnDeriv μ x).toReal * (t * T x) - (P.rnDeriv μ x).toReal * T x :=
-    funext fun x ↦ by ring
-  rw [npSumError_apply, integral_sub (integrable_const 1) hTQ, integral_const, smul_eq_mul,
-    mul_one, hrew, integral_sub hTq hTp, integral_toReal_rnDeriv_mul hQμ,
-    integral_toReal_rnDeriv_mul hPμ, integral_const_mul]
+  have h1mT : ∫ x, (1 - T x) ∂Q = Q.real univ - ∫ x, T x ∂Q := by
+    rw [integral_sub (integrable_const 1) hTQ]
+    simp
+  have hscore :
+      ∫ x, T x * (t * (Q.rnDeriv (P + Q) x).toReal - (P.rnDeriv (P + Q) x).toReal) ∂(P + Q) =
+        t * ∫ x, T x ∂Q - ∫ x, T x ∂P := by
+    have hrew :
+        (fun x ↦ T x * (t * (Q.rnDeriv (P + Q) x).toReal - (P.rnDeriv (P + Q) x).toReal)) =
+          fun x ↦ (Q.rnDeriv (P + Q) x).toReal * (t * T x) -
+            (P.rnDeriv (P + Q) x).toReal * T x :=
+      funext fun x ↦ by ring
+    calc
+      ∫ x, T x * (t * (Q.rnDeriv (P + Q) x).toReal - (P.rnDeriv (P + Q) x).toReal) ∂(P + Q)
+        = ∫ x, (Q.rnDeriv (P + Q) x).toReal * (t * T x) -
+            (P.rnDeriv (P + Q) x).toReal * T x ∂(P + Q) := by rw [hrew]
+      _ = ∫ x, (Q.rnDeriv (P + Q) x).toReal * (t * T x) ∂(P + Q) -
+            ∫ x, (P.rnDeriv (P + Q) x).toReal * T x ∂(P + Q) := integral_sub hTq hTp
+      _ = ∫ x, t * T x ∂Q - ∫ x, T x ∂P := by
+            rw [integral_toReal_rnDeriv_mul hQμ, integral_toReal_rnDeriv_mul hPμ]
+      _ = t * ∫ x, T x ∂Q - ∫ x, T x ∂P := by simp [integral_const_mul]
+  rw [npSumError_apply, h1mT, hscore]
   ring
 
 /-- **The Neyman–Pearson lemma (sum-of-errors form).** For finite measures `P` and `Q`, `t > 0`,
