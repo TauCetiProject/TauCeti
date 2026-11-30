@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Complex.Wirtinger.Potential
 import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
@@ -25,10 +24,10 @@ the canonical section of a point twist.
 
 public noncomputable section
 
-open Bundle Filter Set
-open scoped ContDiff Distributions Manifold Topology
+open Filter Set TauCeti
+open scoped ContDiff Manifold Topology
 
-namespace TauCeti
+namespace Bundle.Trivialization
 
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [T2Space X]
   [IsManifold 𝓘(ℂ) ∞ X]
@@ -40,47 +39,6 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [T2Space X]
   {c : OpenPartialHomeomorph X ℂ} (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℂ) ∞ X)
   {x : X} (hxc : x ∈ c.source) (hxt : x ∈ t.baseSet)
   {U : Set X} (hU : IsOpen U) (hxU : x ∈ U)
-
-include hc hxc hxt hU hxU in
-private theorem exists_compactSection_chartReading_eq_near {g : ℂ → F} (hg : ContDiff ℝ ∞ g) :
-    ∃ s : Cₛ^∞⟮𝓘(ℝ, ℂ); F, V⟯, IsCompact s.tsupport ∧ s.tsupport ⊆ U ∧
-      (fun z ↦ (t ⟨c.symm z, s (c.symm z)⟩).2) =ᶠ[𝓝 (c x)] g := by
-  have : IsManifold 𝓘(ℝ, ℂ) ∞ X := IsManifold.restrictScalars ℝ ‹IsManifold 𝓘(ℂ) ∞ X›
-  let : VectorBundle ℝ F V := VectorBundle.restrictScalars ℝ ℂ F V
-  have : ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ) :=
-    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-      (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℂ))
-  let b := c.restr t.baseSet
-  have hbsource : b.source = c.source ∩ t.baseSet := c.restr_source' _ t.open_baseSet
-  have hbt : b.source ⊆ t.baseSet := hbsource ▸ inter_subset_right
-  have hxb : x ∈ b.source := hbsource.symm ▸ ⟨hxc, hxt⟩
-  have hcb : b ∈ IsManifold.maximalAtlas 𝓘(ℝ, ℂ) ∞ X :=
-    restr_mem_maximalAtlas _ (IsManifold.maximalAtlas_subset_restrictScalars ℝ hc) t.open_baseSet
-  have hb : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ b b.source := contMDiffOn_of_mem_maximalAtlas hcb
-  have hz : c x ∈ b.target := b.map_source hxb
-  let Ω := b.target ∩ b.symm ⁻¹' U
-  have hΩ : IsOpen Ω := b.symm.isOpen_inter_preimage hU
-  have hxΩ : c x ∈ Ω := ⟨hz, by
-    change c.symm (c x) ∈ U
-    rwa [c.left_inv hxc]⟩
-  obtain ⟨χ, hχ, -, hχone, hχc, hχΩ⟩ := isCompact_singleton.exists_contDiff_cutoff_eventuallyEq_one
-    hΩ (singleton_subset_iff.2 hxΩ)
-  have hχg : tsupport (χ • g) ⊆ Ω := (tsupport_smul_subset_left χ g).trans hχΩ
-  let φ : 𝓓(⟨b.target, b.open_target⟩, F) :=
-    ⟨χ • g, hχ.smul hg, hχc.smul_right, hχg.trans inter_subset_left⟩
-  let s := t.chartTestSection b hb hbt φ
-  have hs : IsCompact s.val.tsupport := ContMDiffSection.mem_compactlySupported.1 s.property
-  have hsU : s.val.tsupport ⊆ U := by
-    rw [t.tsupport_chartTestSection b hb hbt φ]
-    rintro _ ⟨z, hz', rfl⟩
-    exact (hχg hz').2
-  refine ⟨s.val, hs, hsU, ?_⟩
-  filter_upwards [b.open_target.mem_nhds hz, hχone (c x) (mem_singleton _)] with w hw hχw
-  have hmem := b.map_target hw
-  have h := t.continuousLinearMapAt_chartTestSection b hb hbt φ hmem
-  rw [t.continuousLinearMapAt_apply_of_mem ℝ (hbt hmem), b.right_inv hw] at h
-  change (t ⟨b.symm w, s.val (b.symm w)⟩).2 = g w
-  exact h.trans (by change χ w • g w = g w; rw [hχw, one_smul])
 
 include hc hxc hxt hU hxU in
 /-- Given a smooth local forcing `f` in a holomorphic coordinate and frame, one can solve its
@@ -98,26 +56,26 @@ theorem exists_smoothSection_conjWirtingerDeriv_chartReading_eq_near [CompleteSp
   let a := (t ⟨x, v⟩).2 - g (c x)
   let G : ℂ → F := fun z ↦ g z + a
   have hG : ContDiff ℝ ∞ G := hg.add contDiff_const
-  obtain ⟨s, hs, hsU, hread⟩ := exists_compactSection_chartReading_eq_near t hc hxc hxt hU hxU hG
+  have : IsManifold 𝓘(ℝ, ℂ) ∞ X := IsManifold.restrictScalars ℝ ‹IsManifold 𝓘(ℂ) ∞ X›
+  let : VectorBundle ℝ F V := VectorBundle.restrictScalars ℝ ℂ F V
+  have : ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ) :=
+    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
+      (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℂ))
+  have hcℝ : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ c c.source :=
+    contMDiffOn_of_mem_maximalAtlas (IsManifold.maximalAtlas_subset_restrictScalars ℝ hc)
+  obtain ⟨s, hs, hsU, hread⟩ :=
+    t.exists_contMDiffSection_chartReading_eventuallyEq c hcℝ hxc hxt hU hxU hG
   refine ⟨s, hs, hsU, ?_, hG.contDiffAt.congr_of_eventuallyEq hread, ?_⟩
-  · have hvalue : G (c x) = (t ⟨x, v⟩).2 := by
-      change g (c x) + ((t ⟨x, v⟩).2 - g (c x)) = _
-      rw [add_comm, sub_add_cancel]
+  · have hvalue : G (c x) = (t ⟨x, v⟩).2 := by simp only [G, a, add_sub_cancel]
+    have hreadx : (t ⟨c.symm (c x), s (c.symm (c x))⟩).2 = G (c x) := hread.self_of_nhds
+    rw [c.left_inv hxc] at hreadx
+    have heqv : (t ⟨x, s x⟩).2 = (t ⟨x, v⟩).2 := hreadx.trans hvalue
     apply (t.linearEquivAt ℂ x hxt).injective
-    have hleft := congrArg (fun y ↦ (t ⟨y, s y⟩).2) (c.left_inv hxc)
-    simpa only [Trivialization.linearEquivAt_apply] using
-      hleft.symm.trans (hread.self_of_nhds.trans hvalue)
+    rw [Trivialization.linearEquivAt_apply, Trivialization.linearEquivAt_apply, heqv]
   · filter_upwards [eventually_eventually_nhds.2 hread, heq] with z hz hzEq
     intro w
-    have hd : conjWirtingerDeriv (fun y ↦ (t ⟨c.symm y, s (c.symm y)⟩).2) z =
-        conjWirtingerDeriv g z := by
-      rw [conjWirtingerDeriv_eq_complexAntilinearPart, Filter.EventuallyEq.fderiv_eq hz,
-        ← conjWirtingerDeriv_eq_complexAntilinearPart, conjWirtingerDeriv_add_const]
-    rw [hd]
-    calc
-      conjWirtingerDeriv g z w = conjWirtingerDeriv g z (w • (1 : ℂ)) := by
-        rw [smul_eq_mul, mul_one]
-      _ = star w • conjWirtingerDeriv g z 1 := map_smulₛₗ _ _ _
-      _ = _ := by rw [hzEq]
+    have hzG : (fun y ↦ (t ⟨c.symm y, s (c.symm y)⟩).2) =ᶠ[𝓝 z] G := hz
+    have hd := hzG.conjWirtingerDeriv_eq.trans (conjWirtingerDeriv_add_const g a z)
+    rw [hd, conjWirtingerDeriv_apply_eq_conj_smul_apply_one, hzEq, Complex.star_def]
 
-end TauCeti
+end Bundle.Trivialization
