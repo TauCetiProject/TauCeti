@@ -123,6 +123,8 @@ and every `H^s` wave front set are preserved up to the shift by `m`.
   of a distribution in a chart and a frame.
 * `TauCeti.Symbol.waveFrontSet_eq_empty_of_forall_apply_eq_re_quantizeTestFunctionCLM`: for a
   smoothing symbol `a`, that transpose has empty wave front set.
+* `TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySobolevAt`:
+  the same transpose is microlocally `H^{s - m}` wherever `T` is microlocally `H^s`.
 * `TauCeti.Symbol.isMicrolocallySobolevAt_quantizeDistribution`: if `T` is microlocally `H^s` at
   `(x, ξ)`, then `Op(a) T` is microlocally `H^{s - m}` there.
 * `TauCeti.Symbol.sobolevWaveFrontSet_quantizeDistribution_subset`: **the order shift of the `H^s`
@@ -525,6 +527,26 @@ theorem sobolevSingularSupport_quantizeDistribution_subset (ha : a.HasNearDiagon
     (quantizeDistribution ha T).sobolevSingularSupport (s - m) ⊆ T.sobolevSingularSupport s := by
   rw [← fst_image_sobolevWaveFrontSet, ← fst_image_sobolevWaveFrontSet]
   exact image_mono (sobolevWaveFrontSet_quantizeDistribution_subset ha s T)
+
+/-- **The transpose of a properly supported operator shifts microlocal Sobolev regularity.** Let
+`T` be a distribution on `ℝⁿ` and `a` a scalar symbol of order `m` whose quantization has kernel
+supported within distance `R` of the diagonal. The transpose `φ ↦ T (Re (Op(a) φ))` of the real
+part of `Op(a)` is a distribution `D`, and `D` is microlocally `H^{s - m}` at every `(x, ξ)` at
+which `T` is microlocally `H^s`. As for microlocal smoothness, `D` is the average of the
+quantization on distributions of the adjoint symbol, of order `m`, applied to `T` and of the
+conjugate of the same quantization applied to the conjugate of `T`. -/
+theorem exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isMicrolocallySobolevAt
+    (ha : a.HasNearDiagonalKernel R) (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
+    ∃ D : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ),
+      (∀ φ, D φ = T (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM
+        (quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ)))) ∧
+      ∀ s x ξ, T.IsMicrolocallySobolevAt s x ξ → D.IsMicrolocallySobolevAt (s - m) x ξ := by
+  refine ⟨_, smul_add_apply_eq_re_quantizeTestFunctionCLM ha T, fun s x ξ h ↦ ?_⟩
+  -- The adjoint quantization loses `m` orders, and conjugation reflects the covector.
+  refine ((isMicrolocallySobolevAt_quantizeDistribution _ h).add
+    (isMicrolocallySobolevAt_conj_iff.2 (isMicrolocallySobolevAt_quantizeDistribution _
+      (isMicrolocallySobolevAt_conj_iff.2 ?_)))).smul _
+  rwa [neg_neg]
 
 end Symbol
 
