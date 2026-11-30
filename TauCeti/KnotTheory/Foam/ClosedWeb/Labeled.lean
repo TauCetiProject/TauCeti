@@ -208,7 +208,9 @@ private theorem orientation_zero_incident_of_one_or_two (W : LabeledClosedWeb.{u
   obtain ⟨h0, h1, h2⟩ := W.edgeLabel_ends_of_one_or_two v hl
   fin_cases i <;> simp [h0, h1, h2]
 
-private theorem orientation_zero_incident_opposite_eq_not_of_one_or_two
+/-- The odd ends at the two vertices incident to an edge have opposite orientations when
+the labels at both vertices lie in `{1,2}`. -/
+theorem orientation_zero_incident_opposite_eq_not_of_one_or_two
     (W : LabeledClosedWeb.{u} ℕ) (d : W.End)
     (hl : ∀ i : Fin 3, W.edgeLabel (W.ends (W.incident d, i)).1 = 1 ∨
       W.edgeLabel (W.ends (W.incident d, i)).1 = 2)

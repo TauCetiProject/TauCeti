@@ -174,22 +174,14 @@ namespace LabeledClosedWeb
 
 variable (W : LabeledClosedWeb.{u} ℕ)
 
-private theorem orientation_zero_incident_endSwap_eq_not_of_one_or_two
-    (hl : ∀ e, W.edgeLabel e = 1 ∨ W.edgeLabel e = 2) (d : W.End) :
-    (W.ends (W.incident (W.toClosedWeb.endSwap d), 0)).2 =
-      !(W.ends (W.incident d, 0)).2 := by
-  have h := W.isSplit_incident_iff_isMerge_incident_opposite_of_one_or_two d
-    (fun _ => hl _) (fun _ => hl _)
-  simp only [ClosedWeb.isSplit_def, ClosedWeb.isMerge_def] at h
-  simp only [ClosedWeb.endSwap_apply]
-  cases h0 : (W.ends (W.incident d, 0)).2 <;>
-    cases h1 : (W.ends (W.incident (d.1, !d.2), 0)).2 <;> simp_all
-
 /-- Every face of a `{1,2}`-labelled web has even boundary length. -/
 theorem even_faceLength_of_one_or_two (hl : ∀ e, W.edgeLabel e = 1 ∨ W.edgeLabel e = 2)
     (f : W.toClosedWeb.Face) : Even (W.toClosedWeb.faceLength f) :=
   W.toClosedWeb.even_faceLength_of_bipartition (fun v => (W.ends (v, 0)).2)
-    (W.orientation_zero_incident_endSwap_eq_not_of_one_or_two hl) f
+    (fun d => by
+      simpa only [ClosedWeb.endSwap_apply] using
+        W.orientation_zero_incident_opposite_eq_not_of_one_or_two d
+          (fun _ => hl _) (fun _ => hl _)) f
 
 /-- A compatibly planar `{1,2}`-labelled closed web with a vertex has a digon or square
 face boundary. This counts occurrences and makes no assertion that the boundary is simple. -/
@@ -199,7 +191,10 @@ theorem exists_faceLength_two_or_four (hl : ∀ e, W.edgeLabel e = 1 ∨ W.edgeL
       W.toClosedWeb.faceLength f = 2 ∨ W.toClosedWeb.faceLength f = 4 :=
   ClosedWeb.IsCompatiblyPlanar.exists_faceLength_two_or_four W.toClosedWeb hp
     (fun v => (W.ends (v, 0)).2)
-    (W.orientation_zero_incident_endSwap_eq_not_of_one_or_two hl)
+    (fun d => by
+      simpa only [ClosedWeb.endSwap_apply] using
+        W.orientation_zero_incident_opposite_eq_not_of_one_or_two d
+          (fun _ => hl _) (fun _ => hl _))
 
 end LabeledClosedWeb
 
