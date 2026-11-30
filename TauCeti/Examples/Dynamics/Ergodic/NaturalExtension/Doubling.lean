@@ -49,7 +49,7 @@ example : zeroHistory ≠ halvingHistory ∧
   have hne : zeroHistory ≠ halvingHistory := fun h ↦ by
     have := congrArg (naturalExtensionCoordinate 1) h
     simp only [zeroHistory, halvingHistory, naturalExtensionCoordinate_mk, pow_one] at this
-    exact AddCircle.coe_half_period_ne_zero one_ne_zero this.symm
+    exact AddCircle.coe_half_period_ne_zero one_ne_zero (this.symm.trans (AddCircle.coe_zero _))
   have hproj :
       naturalExtensionProjection zeroHistory = naturalExtensionProjection halvingHistory := by
     simp [zeroHistory, halvingHistory, AddCircle.coe_period]

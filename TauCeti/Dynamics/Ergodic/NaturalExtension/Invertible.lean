@@ -97,8 +97,12 @@ theorem naturalExtensionBackward_naturalExtensionOfEquiv (x : X) :
 `x ↦ (e⁻ᵏ x)_k` carries `μ` to the history law of the natural extension. -/
 theorem measurePreserving_naturalExtensionOfEquiv [StandardBorelSpace X] {μ : Measure X}
     [IsProbabilityMeasure μ] (hT : MeasurePreserving e μ μ) :
-    MeasurePreserving (naturalExtensionOfEquiv e) μ (naturalExtensionHistoryLaw hT) :=
-  MeasurePreserving.symm (naturalExtensionOfEquiv e).symm
-    (measurePreserving_naturalExtensionProjection hT)
+    MeasurePreserving (naturalExtensionOfEquiv e) μ (naturalExtensionHistoryLaw hT) := by
+  have h :
+      MeasurePreserving (naturalExtensionOfEquiv e).symm (naturalExtensionHistoryLaw hT) μ := by
+    rw [show ⇑(naturalExtensionOfEquiv e).symm = naturalExtensionProjection from
+      funext (naturalExtensionOfEquiv_symm_apply e)]
+    exact measurePreserving_naturalExtensionProjection hT
+  simpa only [MeasurableEquiv.symm_symm] using MeasurePreserving.symm _ h
 
 end TauCeti
