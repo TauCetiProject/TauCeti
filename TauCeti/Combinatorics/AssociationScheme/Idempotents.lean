@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Combinatorics.AssociationScheme.Basic
+public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Dimension.Finrank
@@ -21,6 +22,7 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RingTheory.Idempotents.Eigenvalue
 import TauCeti.RingTheory.Idempotents.LinearIndependent
+import TauCeti.RingTheory.Idempotents.Primitive.Central
 
 /-!
 # Primitive idempotents of a symmetric association scheme
@@ -466,6 +468,34 @@ theorem eq_of_isIdempotentElem_of_mul_eq (hE : IsPrimitiveIdempotents rel E)
     (hp_ne : p ≠ 0) {i : Fin (d + 1)} (hpE : p * E i = p) : p = E i :=
   hpE.symm.trans (hp_idem.mul_eq_right_of_mul_eq_smul (hE.mul_eq_smul hp_mem i) (hpE.symm ▸ hp_ne))
 
+private theorem isPrimitiveIdempotent_subalgebra {S : Subalgebra ℝ (Matrix X X ℝ)}
+    (hS : ∀ {M}, M ∈ S ↔ M ∈ bmAlgebra rel) (hE : IsPrimitiveIdempotents rel E)
+    (i : Fin (d + 1)) :
+    TauCeti.IsPrimitiveIdempotent (⟨E i, hS.mpr (hE.mem_bmAlgebra i)⟩ : S) := by
+  refine TauCeti.isPrimitiveIdempotent_of_eq_zero_or_eq (Subtype.ext (hE.complete.idem i).eq)
+    (fun h0 => hE.ne_zero i (congrArg Subtype.val h0)) fun f hf _ hfe => ?_
+  by_cases hf0 : (f : Matrix X X ℝ) = 0
+  · exact Or.inl (Subtype.ext hf0)
+  · exact Or.inr (Subtype.ext (hE.eq_of_isIdempotentElem_of_mul_eq (hS.mp f.property)
+      (hf.map S.val) hf0 (congrArg Subtype.val hfe)))
+
+/-- Each idempotent `E i` is a primitive idempotent in the Bose–Mesner subalgebra
+`h.bmSubalgebra`. -/
+theorem isPrimitiveIdempotent_bmSubalgebra (h : IsAssocScheme rel)
+    (hE : IsPrimitiveIdempotents rel E) (i : Fin (d + 1)) :
+    TauCeti.IsPrimitiveIdempotent
+      (⟨E i, h.mem_bmSubalgebra_iff.mpr (hE.mem_bmAlgebra i)⟩ : h.bmSubalgebra) :=
+  isPrimitiveIdempotent_subalgebra h.mem_bmSubalgebra_iff hE i
+
+/-- A family `E` of primitive idempotents forms a complete family of orthogonal idempotents in
+the Bose–Mesner subalgebra `h.bmSubalgebra`. -/
+theorem completeOrthogonalIdempotents_bmSubalgebra (h : IsAssocScheme rel)
+    (hE : IsPrimitiveIdempotents rel E) :
+    CompleteOrthogonalIdempotents
+      (fun i => (⟨E i, h.mem_bmSubalgebra_iff.mpr (hE.mem_bmAlgebra i)⟩ : h.bmSubalgebra)) :=
+  (CompleteOrthogonalIdempotents.map_injective_iff
+    h.bmSubalgebra.val.toRingHom Subtype.val_injective).1 hE.complete
+
 /-- Expansion of any element of `bmAlgebra rel` in the basis `E`. -/
 theorem eq_sum_smul (hE : IsPrimitiveIdempotents rel E)
     {M : Matrix X X ℝ} (hM : M ∈ bmAlgebra rel) :
@@ -600,43 +630,52 @@ theorem isInternal_range (hE : IsPrimitiveIdempotents rel E) :
       (f := DirectSum.coeLinearMap fun i => LinearMap.range (E i).mulVecLin)).1
       (by rw [DirectSum.range_coeLinearMap, hE.iSup_range_eq_top])
 
-private theorem eq_of_mul_ne_zero (hE : IsPrimitiveIdempotents rel E)
-    {E' : Fin (d + 1) → Matrix X X ℝ} (hE' : IsPrimitiveIdempotents rel E')
-    {i k : Fin (d + 1)} (hk : E' i * E k ≠ 0) : E' i = E k := by
-  have hcomm : E k * E' i = E' i * E k := by
-    conv_lhs => rw [hE.eq_sum_smul (hE'.mem_bmAlgebra i)]
-    rw [mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero_of_sum_eq_one
-        (fun _ _ _ _ hne => hE.complete.ortho hne) hE.complete.complete _ (Finset.mem_univ k),
-      ← hE.mul_eq_smul (hE'.mem_bmAlgebra i) k]
-  have hEk : E' i * E k = E k := (hE'.complete.idem i).mul_eq_right_of_mul_eq_smul
-    (hE.mul_eq_smul (hE'.mem_bmAlgebra i) k) hk
-  have hEi : E k * E' i = E' i := (hE.complete.idem k).mul_eq_right_of_mul_eq_smul
-    (hE'.mul_eq_smul (hE.mem_bmAlgebra k) i) (hcomm ▸ hk)
-  exact hEi.symm.trans (hcomm.trans hEk)
+private theorem mul_eq_sum_smul_of_mem_bmAlgebra (hE : IsPrimitiveIdempotents rel E)
+    {M N : Matrix X X ℝ} (hM : M ∈ bmAlgebra rel) (hN : N ∈ bmAlgebra rel) :
+    M * N = ∑ i, (((M * E i).trace / (E i).trace) *
+      ((N * E i).trace / (E i).trace)) • E i := by
+  conv_lhs => rw [hE.eq_sum_smul hN, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  conv_lhs => rw [Matrix.mul_smul, hE.mul_eq_smul hM i, smul_smul, mul_comm]
 
 /-- **Uniqueness of primitive idempotents.** Any two families of primitive idempotents of the same
 scheme differ by a permutation of `Fin (d + 1)` fixing `0`. -/
 theorem exists_perm (hE : IsPrimitiveIdempotents rel E)
     {E' : Fin (d + 1) → Matrix X X ℝ} (hE' : IsPrimitiveIdempotents rel E') :
     ∃ σ : Equiv.Perm (Fin (d + 1)), σ 0 = 0 ∧ ∀ i, E' i = E (σ i) := by
-  have hex : ∀ i, ∃ k, E' i = E k := by
-    intro i
-    have hsum : ∑ k, E' i * E k = E' i := by
-      rw [← Finset.mul_sum, hE.complete.complete, mul_one]
-    have hne : ∃ k, E' i * E k ≠ 0 := by
-      by_contra! hall
-      exact hE'.ne_zero i (by simpa [hall] using hsum.symm)
-    obtain ⟨k, hk⟩ := hne
-    exact ⟨k, eq_of_mul_ne_zero hE hE' hk⟩
-  choose f hf using hex
-  have hf_inj : Function.Injective f := fun i j hij =>
-    hE'.injective (by rw [hf i, hf j, hij])
-  let σ : Equiv.Perm (Fin (d + 1)) :=
-    Equiv.ofBijective f (Finite.injective_iff_bijective.mp hf_inj)
+  have hone : (1 : Matrix X X ℝ) ∈ bmAlgebra rel :=
+    hE.complete.complete ▸ Submodule.sum_mem _ fun i _ => hE.mem_bmAlgebra i
+  let S : Subalgebra ℝ (Matrix X X ℝ) :=
+    { __ := bmAlgebra rel
+      one_mem' := hone
+      mul_mem' := fun {M N} hM hN => by
+        rw [mul_eq_sum_smul_of_mem_bmAlgebra hE hM hN]
+        exact Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ _ (hE.mem_bmAlgebra i)
+      algebraMap_mem' := fun r => by
+        rw [Algebra.algebraMap_eq_smul_one]
+        exact Submodule.smul_mem _ r hone }
+  let _inst : CommRing S :=
+    { __ := (inferInstance : Ring S)
+      mul_comm := fun ⟨M, hM⟩ ⟨N, hN⟩ => Subtype.ext <| by
+        simp only [Subalgebra.coe_mul]
+        rw [mul_eq_sum_smul_of_mem_bmAlgebra hE hM hN,
+          mul_eq_sum_smul_of_mem_bmAlgebra hE hN hM]
+        exact Finset.sum_congr rfl fun i _ => by rw [mul_comm] }
+  let e : Fin (d + 1) → S := fun i => ⟨E i, hE.mem_bmAlgebra i⟩
+  let e' : Fin (d + 1) → S := fun i => ⟨E' i, hE'.mem_bmAlgebra i⟩
+  have he_comp : CompleteOrthogonalIdempotents e :=
+    (CompleteOrthogonalIdempotents.map_injective_iff
+      S.val.toRingHom Subtype.val_injective).1 hE.complete
+  have he'_comp : CompleteOrthogonalIdempotents e' :=
+    (CompleteOrthogonalIdempotents.map_injective_iff
+      S.val.toRingHom Subtype.val_injective).1 hE'.complete
+  obtain ⟨σ, hσ⟩ := he'_comp.exists_equiv_of_isPrimitiveIdempotent he_comp
+    (fun i => isPrimitiveIdempotent_subalgebra Iff.rfl hE' i)
+    (fun i => isPrimitiveIdempotent_subalgebra Iff.rfl hE i)
   have hσ0 : σ 0 = 0 := hE.injective <| by
-    simp only [σ, Equiv.ofBijective_apply]
-    rw [← hf 0, hE'.apply_zero, hE.apply_zero]
-  exact ⟨σ, hσ0, hf⟩
+    have h0 := congrArg Subtype.val (hσ 0)
+    simpa [e, e', hE'.apply_zero, hE.apply_zero] using h0.symm
+  exact ⟨σ, hσ0, fun i => congrArg Subtype.val (hσ i)⟩
 
 end IsPrimitiveIdempotents
 
