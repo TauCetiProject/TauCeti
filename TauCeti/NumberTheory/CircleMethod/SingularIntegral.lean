@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
+import TauCeti.Data.Finset.NatAntidiagonal
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -18,17 +19,18 @@ contribute `μ(q) c_q(N) / φ(q)³` times the *singular integral* `∫_{|β| ≤
 to the weighted count of representations of `N` as a sum of three primes. This file evaluates
 that integral.
 
-* `TauCeti.integral_geomSum_cube`: over a full period,
+* `TauCeti.integral_sum_expTwoPiI_pow_three_mul`: over a full period,
   `∫₀¹ T(β)³ e(-Nβ) dβ = (N - 1)(N - 2) / 2` for `N ≥ 1`, the number of ordered triples of positive
-  integers with sum `N`, by orthogonality
+  integers with sum `N` (`Finset.Nat.card_filter_Icc_triple`), by orthogonality
   (`TauCeti.integral_sum_mul_expTwoPiI_pow_three_mul`).
-* `TauCeti.integral_norm_geomSum_cube_le`, `TauCeti.setIntegral_norm_geomSum_cube_le`: the
-  tails are small. From `|T(β)| ≤ 1 / (2|β|)` on `[-1/2, 1/2]`,
-  `∫_{c ≤ β ≤ 1/2} |T(β)|³ dβ ≤ 1 / (16 c²)` for `c > 0`, and
-  `∫_{|β| ≤ 1/2, |β| > Q/N} |T(β)|³ dβ ≤ N² / (8 Q²)` for `Q > 0`.
-* `TauCeti.norm_integral_geomSum_cube_sub_le`: hence, by periodicity, for `0 < Q` and `2Q ≤ N`,
-  `|∫_{|β| ≤ Q/N} T(β)³ e(-Nβ) dβ - (N - 1)(N - 2) / 2| ≤ N² / (8 Q²)`. With `Q = (log N)^B`
-  this is the main term `N² / 2` of the singular integral with an error `O(N² (log N)^(-2B))`.
+* `TauCeti.integral_norm_sum_expTwoPiI_pow_three_le`,
+  `TauCeti.setIntegral_norm_sum_expTwoPiI_pow_three_le`: the tails are small. From
+  `|T(β)| ≤ 1 / (2|β|)` on `[-1/2, 1/2]`, `∫_{c ≤ β ≤ 1/2} |T(β)|³ dβ ≤ 1 / (16 c²)` for
+  `c > 0`, and `∫_{|β| ≤ 1/2, |β| > Q/N} |T(β)|³ dβ ≤ N² / (8 Q²)` for `Q > 0`.
+* `TauCeti.norm_integral_sum_expTwoPiI_pow_three_mul_sub_le`: hence, by periodicity, for `0 < Q`
+  and `2Q ≤ N`, `|∫_{|β| ≤ Q/N} T(β)³ e(-Nβ) dβ - (N - 1)(N - 2) / 2| ≤ N² / (8 Q²)`.
+  With `Q = (log N)^B` this is the main term `N² / 2` of the singular integral with an error
+  `O(N² (log N)^(-2B))`.
 
 ## References
 
@@ -46,47 +48,15 @@ open scoped Real
 
 namespace TauCeti
 
-/-- There are `binom(N - 1, 2)` ordered triples of positive integers with sum `N`. -/
-private theorem card_filter_Icc_triple (N : ℕ) :
-    #{x ∈ Icc 1 N ×ˢ Icc 1 N ×ˢ Icc 1 N | x.1 + x.2.1 + x.2.2 = N} = (N - 1).choose 2 := by
-  have hc (a b : ℕ) : #{c ∈ Icc 1 N | a + b + c = N} = if a + b < N then 1 else 0 := by
-    split_ifs with h
-    · rw [Finset.card_eq_one]
-      refine ⟨N - (a + b), ?_⟩
-      ext c
-      simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_singleton]
-      omega
-    · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      simp only [Finset.mem_Icc]
-      omega
-  have hb (a : ℕ) : #{b ∈ Icc 1 N | a + b < N} = N - 1 - a := by
-    have : ({b ∈ Icc 1 N | a + b < N} : Finset ℕ) = Ico 1 (N - a) := by
-      ext b
-      simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_Ico]
-      omega
-    rw [this, Nat.card_Ico]
-    omega
-  rw [Finset.card_filter, Finset.sum_product]
-  simp_rw [Finset.sum_product, ← Finset.card_filter, hc, Finset.sum_boole, Nat.cast_id, hb]
-  -- Reflecting `a ↦ N - 1 - a` turns the sum into `∑_{1 ≤ j < N} (j - 1) = binom(N - 1, 2)`.
-  rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, ← Finset.sum_range_reflect]
-  rcases N with _ | N
-  · simp
-  calc _ = ∑ j ∈ range (N + 1), (j - 1) :=
-        Finset.sum_congr (by simp) fun j hj ↦ by rw [Finset.mem_range] at hj; omega
-    _ = (N + 1 - 1).choose 2 := by
-        rw [Finset.sum_range_succ', Nat.add_sub_cancel, Nat.choose_two_right,
-          ← Finset.sum_range_id]
-        simp
-
 /-- **The singular integral over a period**: for `N ≥ 1`,
 `∫₀¹ (∑_{n=1}^N e(nβ))³ e(-Nβ) dβ = (N - 1)(N - 2) / 2`, the number of ordered triples of positive
 integers with sum `N`. -/
-theorem integral_geomSum_cube {N : ℕ} (hN : 1 ≤ N) :
+theorem integral_sum_expTwoPiI_pow_three_mul {N : ℕ} (hN : 1 ≤ N) :
     ∫ β in (0 : ℝ)..1, (∑ n ∈ Icc 1 N, expTwoPiI (n * β)) ^ 3 * expTwoPiI (-(N * β)) =
       ((N : ℂ) - 1) * ((N : ℂ) - 2) / 2 := by
   have h := integral_sum_mul_expTwoPiI_pow_three_mul (Icc 1 N) (fun _ ↦ 1) N
-  simp only [one_mul, mul_one, Finset.sum_const, card_filter_Icc_triple, nsmul_eq_mul] at h
+  simp only [one_mul, mul_one, Finset.sum_const, Finset.Nat.card_filter_Icc_triple,
+    nsmul_eq_mul] at h
   rw [h, Nat.cast_choose_two]
   obtain ⟨M, rfl⟩ := Nat.exists_eq_add_of_le' hN
   push_cast
@@ -95,7 +65,7 @@ theorem integral_geomSum_cube {N : ℕ} (hN : 1 ≤ N) :
 /-- The tail of the singular integral: for `c > 0`,
 `∫_c^{1/2} |∑_{n=1}^N e(nβ)|³ dβ ≤ 1 / (16 c²)`, uniformly in `N`, from the bound
 `|∑_{n=1}^N e(nβ)| ≤ 1 / (2|β|)` for `0 < |β| ≤ 1/2`. -/
-theorem integral_norm_geomSum_cube_le (N : ℕ) {c : ℝ} (hc : 0 < c) :
+theorem integral_norm_sum_expTwoPiI_pow_three_le (N : ℕ) {c : ℝ} (hc : 0 < c) :
     ∫ β in c..1 / 2, ‖∑ n ∈ Icc 1 N, expTwoPiI (n * β)‖ ^ 3 ≤ 1 / (16 * c ^ 2) := by
   have hcont : Continuous fun β : ℝ ↦ ‖∑ n ∈ Icc 1 N, expTwoPiI (n * β)‖ ^ 3 := by fun_prop
   rcases le_or_gt c (1 / 2) with hc2 | hc2
@@ -139,7 +109,7 @@ private theorem two_tails_eq (N Q : ℝ) :
 
 /-- The tails of the singular integral: for `Q > 0`, the integral of `|∑_{n=1}^N e(nβ)|³` over
 the `β ∈ [-1/2, 1/2]` with `|β| > Q/N` is at most `N² / (8 Q²)`. -/
-theorem setIntegral_norm_geomSum_cube_le (N : ℕ) {Q : ℝ} (hQ : 0 < Q) :
+theorem setIntegral_norm_sum_expTwoPiI_pow_three_le (N : ℕ) {Q : ℝ} (hQ : 0 < Q) :
     ∫ β in {β : ℝ | |β| ≤ 1 / 2 ∧ Q / N < |β|}, ‖∑ n ∈ Icc 1 N, expTwoPiI (n * β)‖ ^ 3 ≤
       N ^ 2 / (8 * Q ^ 2) := by
   rcases N.eq_zero_or_pos with rfl | hN
@@ -167,7 +137,7 @@ theorem setIntegral_norm_geomSum_cube_le (N : ℕ) {Q : ℝ} (hQ : 0 < Q) :
       ← intervalIntegral.integral_of_le (by linarith), ← intervalIntegral.integral_of_le hc2,
       ← intervalIntegral.integral_comp_neg, ← two_tails_eq]
     simp_rw [norm_sum_expTwoPiI_mul_neg]
-    have := integral_norm_geomSum_cube_le N hc
+    have := integral_norm_sum_expTwoPiI_pow_three_le N hc
     linarith
   · rw [Set.Ico_eq_empty (by linarith), Set.Ioc_eq_empty (by linarith)]
     simp only [MeasureTheory.Measure.restrict_empty, MeasureTheory.integral_zero_measure,
@@ -176,7 +146,7 @@ theorem setIntegral_norm_geomSum_cube_le (N : ℕ) {Q : ℝ} (hQ : 0 < Q) :
 
 /-- **The truncated singular integral**: for `0 < Q` with `2Q ≤ N`,
 `|∫_{-Q/N}^{Q/N} (∑_{n=1}^N e(nβ))³ e(-Nβ) dβ - (N - 1)(N - 2) / 2| ≤ N² / (8 Q²)`. -/
-theorem norm_integral_geomSum_cube_sub_le {N : ℕ} {Q : ℝ} (hQ : 0 < Q)
+theorem norm_integral_sum_expTwoPiI_pow_three_mul_sub_le {N : ℕ} {Q : ℝ} (hQ : 0 < Q)
     (hQN : 2 * Q ≤ N) :
     ‖(∫ β in -(Q / N)..Q / N,
         (∑ n ∈ Icc 1 N, expTwoPiI (n * β)) ^ 3 * expTwoPiI (-(N * β))) -
@@ -195,7 +165,7 @@ theorem norm_integral_geomSum_cube_sub_le {N : ℕ} {Q : ℝ} (hQ : 0 < Q)
     simp only [hg_def, mul_add, mul_one, neg_add, ← Int.cast_natCast (R := ℝ),
       ← Int.cast_neg, expTwoPiI_add_intCast]
   have hfull : ∫ β in -(1 / 2)..1 / 2, g β = ((N : ℂ) - 1) * ((N : ℂ) - 2) / 2 := by
-    rw [← integral_geomSum_cube hN1]
+    rw [← integral_sum_expTwoPiI_pow_three_mul hN1]
     have := hper.intervalIntegral_add_eq (-(1 / 2)) 0
     norm_num at this
     exact this
@@ -205,12 +175,12 @@ theorem norm_integral_geomSum_cube_sub_le {N : ℕ} {Q : ℝ} (hQ : 0 < Q)
   have hright : ‖∫ β in c..1 / 2, g β‖ ≤ 1 / (16 * c ^ 2) := by
     refine (intervalIntegral.norm_integral_le_integral_norm hc2).trans ?_
     simp_rw [hnorm]
-    exact integral_norm_geomSum_cube_le N hc
+    exact integral_norm_sum_expTwoPiI_pow_three_le N hc
   have hleft : ‖∫ β in -(1 / 2)..-c, g β‖ ≤ 1 / (16 * c ^ 2) := by
     refine (intervalIntegral.norm_integral_le_integral_norm (by linarith)).trans ?_
     rw [← intervalIntegral.integral_comp_neg]
     simp_rw [hnorm, norm_sum_expTwoPiI_mul_neg]
-    exact integral_norm_geomSum_cube_le N hc
+    exact integral_norm_sum_expTwoPiI_pow_three_le N hc
   have hsplit : ∫ β in -(1 / 2)..1 / 2, g β =
       (∫ β in -(1 / 2)..-c, g β) + (∫ β in -c..c, g β) + ∫ β in c..1 / 2, g β := by
     rw [intervalIntegral.integral_add_adjacent_intervals (hii _ _) (hii _ _),
@@ -230,7 +200,7 @@ theorem norm_integral_geomSum_cube_sub_le {N : ℕ} {Q : ℝ} (hQ : 0 < Q)
 sum `5`. A geometric sum started at `n = 0` would count the `21` triples of nonnegative integers. -/
 example : ∫ β in (0 : ℝ)..1,
     (∑ n ∈ Icc 1 5, expTwoPiI ((n : ℕ) * β)) ^ 3 * expTwoPiI (-((5 : ℕ) * β)) = 6 := by
-  rw [integral_geomSum_cube (by norm_num)]
+  rw [integral_sum_expTwoPiI_pow_three_mul (by norm_num)]
   norm_num
 
 end TauCeti
