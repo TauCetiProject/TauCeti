@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Opposite
 
 /-!
-# Naturality of the homology of an unopposite complex
+# Homology of opposite and unopposite complexes
 
 For a homological complex `K` in an opposite category `Vᵒᵖ`, Mathlib identifies the homology of
 the complex `K.unop` in `V` with the unopposite of the homology of `K`
@@ -24,6 +24,9 @@ Mathlib's computation of `Ext` from a projective resolution passes through `homo
 
 * `TauCeti.HomologicalComplex.homologyUnop_inv_naturality`: the inverse of `homologyUnop` is
   natural in the complex.
+* `TauCeti.HomologicalComplex.cyclesOpIso_inv_op_iCycles`: the identification of the cycles of
+  `K.op` with the opposite of the opcycles of `K` turns the inclusion of the cycles into the
+  opposite of the projection onto the opcycles.
 -/
 
 public section
@@ -46,5 +49,14 @@ theorem homologyUnop_inv_naturality {K L : HomologicalComplex Vᵒᵖ c} (φ : K
   -- `homologyUnop` is by definition the unopposite of `homologyOp` of the unopposite complex, and
   -- applying `opFunctor` to the unopposite of `φ` gives back `φ` definitionally.
   exact congrArg Quiver.Hom.unop (homologyOp_hom_naturality ((unopFunctor _ _).map φ.op) i)
+
+/-- The inverse of the identification of the cycles of `K.op` with the opposite of the opcycles of
+`K`, followed by the inclusion of the cycles of `K.op`, is the opposite of the projection onto the
+opcycles. -/
+@[reassoc]
+theorem cyclesOpIso_inv_op_iCycles (K : HomologicalComplex V c) (i : ι) [K.HasHomology i] :
+    (K.cyclesOpIso i).inv ≫ K.op.iCycles i = (K.pOpcycles i).op :=
+  -- `K.op.sc i` is `(K.sc i).op` by definition.
+  (K.sc i).cyclesOpIso_inv_op_iCycles
 
 end TauCeti.HomologicalComplex

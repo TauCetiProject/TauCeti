@@ -18,6 +18,7 @@ public import Mathlib.CategoryTheory.Abelian.Images
 
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 import Mathlib.Algebra.Homology.Opposite
+import TauCeti.Algebra.Homology.Opposite
 import TauCeti.CategoryTheory.Abelian.Images
 
 /-!
@@ -57,7 +58,7 @@ the cycles in some degree induce the same map on homology there
 sequence requires homology only in the two selected degrees.
 The exactness results additionally require homology of the cycle sequence itself.
 Dually, the map `K.fromOpcycles i j` from the opcycles in degree `i` to `K.X j` is killed by the
-projection onto the opcycles in degree `j` (`HomologicalComplex.fromOpcycles_comp_pOpcycles`), and
+projection onto the opcycles in degree `j` (`HomologicalComplex.fromOpcycles_pOpcycles`), and
 when `c.Rel i j`, that is, when the complex shape permits a differential from `i` to `j`, and `K`
 is exact in degree `i`, the sequence `0 ⟶ K.opcycles i ⟶ K.X j ⟶ K.opcycles j ⟶ 0` is short exact
 (`HomologicalComplex.shortExact_mk_fromOpcycles_pOpcycles`).
@@ -143,7 +144,7 @@ lemma iCycles_toCycles (i j : ι) [K.HasHomology i] [K.HasHomology j] :
 /-- The map from the opcycles in degree `i` to `K.X j`, followed by the projection onto the
 opcycles in degree `j`, vanishes. -/
 @[reassoc (attr := simp)]
-lemma fromOpcycles_comp_pOpcycles (i j : ι) [K.HasHomology i] [K.HasHomology j] :
+lemma fromOpcycles_pOpcycles (i j : ι) [K.HasHomology i] [K.HasHomology j] :
     K.fromOpcycles i j ≫ K.pOpcycles j = 0 := by
   rw [← cancel_epi (K.pOpcycles i), K.p_fromOpcycles_assoc, K.d_pOpcycles, comp_zero]
 
@@ -312,15 +313,13 @@ is exact in degree `i`, its opcycles fit into a short exact sequence
 `HomologicalComplex.shortExact_mk_iCycles_toCycles`. -/
 lemma shortExact_mk_fromOpcycles_pOpcycles (i j : ι) [K.HasHomology i] [K.HasHomology j]
     [(ShortComplex.mk (K.fromOpcycles i j) (K.pOpcycles j)
-      (K.fromOpcycles_comp_pOpcycles i j)).HasHomology] (hij : c.Rel i j) (hK : K.ExactAt i) :
+      (K.fromOpcycles_pOpcycles i j)).HasHomology] (hij : c.Rel i j) (hK : K.ExactAt i) :
     (ShortComplex.mk (K.fromOpcycles i j) (K.pOpcycles j)
-      (K.fromOpcycles_comp_pOpcycles i j)).ShortExact := by
-  let S := ShortComplex.mk (K.fromOpcycles i j) (K.pOpcycles j) (K.fromOpcycles_comp_pOpcycles i j)
-  have hp : (K.cyclesOpIso j).inv ≫ K.op.iCycles j = (K.pOpcycles j).op :=
-    (K.sc j).cyclesOpIso_inv_op_iCycles
+      (K.fromOpcycles_pOpcycles i j)).ShortExact := by
+  let S := ShortComplex.mk (K.fromOpcycles i j) (K.pOpcycles j) (K.fromOpcycles_pOpcycles i j)
   let e : S.op ≅ K.op.cyclesShortComplex j i :=
     ShortComplex.isoMk (K.cyclesOpIso j).symm (Iso.refl _) (K.cyclesOpIso i).symm
-      (hp.trans (Category.comp_id _).symm)
+      ((TauCeti.HomologicalComplex.cyclesOpIso_inv_op_iCycles K j).trans (Category.comp_id _).symm)
       ((Category.id_comp _).trans (K.fromOpcycles_op_cyclesOpIso_inv i j).symm)
   have := ShortComplex.hasHomology_of_iso e
   exact (ShortComplex.shortExact_of_iso e.symm
