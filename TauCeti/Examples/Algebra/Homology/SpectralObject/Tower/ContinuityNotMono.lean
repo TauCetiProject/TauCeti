@@ -83,17 +83,17 @@ theorem isIso_H_map (m : ℤ) {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) (hb 
 theorem isEventuallyConstantFrom_terminalTopDiagram : diagram.IsEventuallyConstantFrom 1 := by
   intro k f
   have hk : (1 : ℤ) ≤ k := by exact_mod_cast leOfHom f
-  rw [SpectralObject.terminalTopDiagram_map]
-  -- By `EInt.truncatedTopArrows_obj`, the arrow `(EInt.truncatedTopArrows (-2)).obj k` is
-  -- `mk₁ (eIntHomOfLE _)` for `-2 + 1 ≤ -2 + 1 + k`, so `isIso_H_map` applies with `a = -1`,
-  -- `b = -1 + k` and `c = -1 + k'`.
+  -- Unfold the diagram to `H^0` of the arrows `-1 ≤ -1 + k`, normalising the indices, so that
+  -- `isIso_H_map` applies with `a = -1`, `b = -1 + 1` and `c = -1 + k`.
+  dsimp only [diagram, SpectralObject.terminalTopDiagram, EInt.truncatedTopArrows,
+    Functor.comp_obj, Functor.comp_map, Int.reduceAdd, Int.reduceSub, Int.reduceNeg]
   exact isIso_H_map _ (by lia) (by lia) (by lia) _
 
 /-- The term `H^0(-1 ≤ 0)` of the diagram at `k = 1` is nonzero: it is `H^0(K^0) = ℤ`. -/
 theorem not_isZero_diagram_obj_one : ¬ IsZero (diagram.obj 1) := by
   rw [SpectralObject.terminalTopDiagram_obj, EInt.truncatedTopArrows_obj]
-  -- The goal is `H^{3 + -2 - 1}(-2 + 1 ≤ -2 + 1 + 1)`, which is `H^0(-1 ≤ 0)` by evaluating the
-  -- pair projections and the integer arithmetic.
+  -- Evaluate the pair projections and the integer arithmetic: the goal becomes `H^0(-1 ≤ 0)`.
+  dsimp only [Int.reduceAdd, Int.reduceSub, Int.reduceNeg]
   exact not_isZero_H_neg_one_zero
 
 /-- **The colimit of the diagram is nonzero**: the diagram is constant with value `ℤ` from
@@ -106,8 +106,8 @@ theorem not_isZero_colimit : ¬ IsZero (colimit diagram) := fun h ↦ by
 /-- **`H^0(-1 ≤ ⊤) = H^0(K) = 0`**, `K` being contractible. -/
 theorem isZero_terminalTopCocone_pt : IsZero cocone.pt := by
   rw [SpectralObject.terminalTopCocone_pt]
-  -- The goal is `H^{3 + -2 - 1}(-2 + 1 ≤ ⊤)` (`topArrow` is an abbreviation), which is
-  -- `H^0(-1 ≤ ⊤)` by evaluating the pair projections and the integer arithmetic.
+  -- Evaluate the pair projections and the integer arithmetic: the goal becomes `H^0(-1 ≤ ⊤)`.
+  dsimp only [EInt.topArrow, Int.reduceAdd, Int.reduceSub, Int.reduceNeg]
   exact isZero_H_neg_one_top 0
 
 /-- **The canonical map from the colimit is an epimorphism**: its target vanishes. -/
