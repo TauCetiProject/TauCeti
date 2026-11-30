@@ -95,16 +95,20 @@ theorem exists_finset_sum_selfDualAddChar_star_dotProduct_eq_ite
   set s : (FiniteAdeleRing (𝓞 E) E)ˣ := star t⁻¹ with hs
   set L := piIntegralAdeles (𝓞 E) E n
   -- The finite group `Ôⁿ ⧸ (Ôⁿ ∩ conj t · Ôⁿ)`: the subgroup is open in the compact group `Ôⁿ`.
-  let H := (L.comap (DistribMulAction.toAddMonoidEnd _ _ s)).addSubgroupOf L
-  have hHopen : IsOpen (H : Set L) := AddSubgroup.addSubgroupOf_isOpen L _ <|
-    (isOpen_piIntegralAdeles _ _ _).preimage (continuous_const_smul s)
+  let H := (L.comap (DistribSMul.toAddMonoidHom _ s)).addSubgroupOf L
+  have hHopen : IsOpen (H : Set L) := AddSubgroup.addSubgroupOf_isOpen L _ <| by
+    have hsmul : ⇑(DistribSMul.toAddMonoidHom (n → FiniteAdeleRing (𝓞 E) E) s) = (s • ·) :=
+      funext (DistribSMul.toAddMonoidHom_apply _ s)
+    rw [AddSubgroup.coe_comap, hsmul]
+    exact (isOpen_piIntegralAdeles _ _ _).preimage (continuous_const_smul s)
   have : CompactSpace L := isCompact_iff_compactSpace.1 <| by
     rw [coe_piIntegralAdeles]
     exact isCompact_univ_pi fun _ ↦ isCompact_integralAdeles
   have : Fintype (L ⧸ H) := @Fintype.ofFinite _ (AddSubgroup.quotient_finite_of_isOpen H hHopen)
   have hH : ∀ u ∈ H, ∃ v ∈ L, (u : n → FiniteAdeleRing (𝓞 E) E) = star t • v := fun u hu ↦
     ⟨s • (u : n → FiniteAdeleRing (𝓞 E) E),
-      AddSubgroup.mem_comap.1 (AddSubgroup.mem_addSubgroupOf.1 hu),
+      by simpa only [AddSubgroup.mem_comap, DistribSMul.toAddMonoidHom_apply] using
+        AddSubgroup.mem_addSubgroupOf.1 hu,
       by rw [hs, star_inv, smul_inv_smul]⟩
   -- `Y` is the image of the representatives under the injective map `u ↦ conj t⁻¹ u`.
   let y (q : L ⧸ H) : n → FiniteAdeleRing (𝓞 E) E := s • (q.out : n → FiniteAdeleRing (𝓞 E) E)

@@ -29,8 +29,8 @@ lattice of integral adelic vectors modulo a smaller lattice.
 
 * `AddChar.quotientLift_mk`, `AddChar.quotientLift_eq_zero_iff`: the induced character
   evaluates at a coset as `ψ` at a representative, and it is trivial exactly when `ψ` is.
-* `AddChar.quotientLift_comp_mk'`, `AddChar.eq_quotientLift_iff`: the pullback and uniqueness
-  properties of the induced character.
+* `AddChar.quotientLift_compAddMonoidHom_mk'`, `AddChar.eq_quotientLift_iff`: the pullback and
+  uniqueness properties of the induced character.
 * `AddChar.quotientLift_zero`, `AddChar.quotientLift_add`: descent of the trivial character and
   of a sum of characters.
 * `AddChar.sum_quotient_out_eq_ite`: the sum of `ψ` over representatives of the cosets of `H`.
@@ -64,7 +64,7 @@ theorem quotientLift_eq_zero_iff (ψ : AddChar A M) (H : AddSubgroup A) [H.Norma
 
 /-- Pulling the quotient character back along the quotient map recovers the character. -/
 @[simp]
-theorem quotientLift_comp_mk' (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal]
+theorem quotientLift_compAddMonoidHom_mk' (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal]
     (hψ : ∀ h ∈ H, ψ h = 1) :
     (ψ.quotientLift H hψ).compAddMonoidHom (QuotientAddGroup.mk' H) = ψ := by
   ext a
@@ -76,10 +76,10 @@ theorem eq_quotientLift_iff (ψ : AddChar A M) (H : AddSubgroup A) [H.Normal]
     χ = ψ.quotientLift H hψ ↔ χ.compAddMonoidHom (QuotientAddGroup.mk' H) = ψ := by
   constructor
   · rintro rfl
-    exact ψ.quotientLift_comp_mk' H hψ
+    exact ψ.quotientLift_compAddMonoidHom_mk' H hψ
   · intro h
     apply compAddMonoidHom_injective_left _ (QuotientAddGroup.mk'_surjective H)
-    exact h.trans (ψ.quotientLift_comp_mk' H hψ).symm
+    exact h.trans (ψ.quotientLift_compAddMonoidHom_mk' H hψ).symm
 
 /-- The trivial character descends to the trivial character. -/
 @[simp]
