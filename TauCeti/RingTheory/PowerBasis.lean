@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.PowerBasis
+import Mathlib.Algebra.Algebra.Hom.Rat
 
 /-!
 # The constant coordinate of a power basis, and multiplication by the generator
@@ -20,6 +21,8 @@ along `x ^ 0 = 1` is an `R`-linear map `S → R` sending `1` to `1`. So `R · 1`
 
 ## Main statements
 
+* `PowerBasis.ringHom_ext`: ring homomorphisms out of a `ℚ`-algebra with a power basis over `ℚ`
+  are determined by their value on the generator.
 * `PowerBasis.exists_linearMap_apply_one`: an algebra with a power basis retracts onto its scalars.
 * `PowerBasis.exists_algebraMap_eq_of_algebraMap_eq_smul`: the scalars are saturated with respect
   to nonzerodivisors: if `n • x` is a scalar for a nonzerodivisor `n`, then so is `x`.
@@ -34,6 +37,13 @@ along `x ^ 0 = 1` is an `R`-linear map `S → R` sending `1` to `1`. So `R · 1`
 -/
 
 public section
+
+/-- Two ring homomorphisms out of a `ℚ`-algebra with a power basis over `ℚ` are equal as soon as
+they agree on the generator, since ring homomorphisms between `ℚ`-algebras are `ℚ`-linear. This is
+the ring homomorphism form of Mathlib's `PowerBasis.algHom_ext`. -/
+theorem PowerBasis.ringHom_ext {S S' : Type*} [Ring S] [Algebra ℚ S] [Ring S'] [Algebra ℚ S']
+    (pb : PowerBasis ℚ S) ⦃f g : S →+* S'⦄ (h : f pb.gen = g pb.gen) : f = g :=
+  RingHom.ext fun x => congr($(pb.algHom_ext (f := f.toRatAlgHom) (g := g.toRatAlgHom) h) x)
 
 /-- **An algebra with a power basis retracts onto its scalars**: the coordinate along
 `pb.gen ^ 0 = 1` is an `R`-linear map `S → R` sending `1` to `1`. -/

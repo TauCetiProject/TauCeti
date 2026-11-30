@@ -41,6 +41,10 @@ and `‖a * c - b * d‖ₑ ≤ ‖a - b‖ₑ + ‖c - d‖ₑ` for `‖b‖ �
 Multiplying by elements of norm at most one on the left, on the right or on both sides does not
 increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
 `TauCeti.norm_mul_le_of_norm_le_one_right`, `TauCeti.norm_mul_mul_le_of_norm_le_one`).
+
+Powers of two elements of norm at most `M` differ by at most `n * M ^ (n - 1)` times their
+distance: `‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖` (`TauCeti.norm_pow_sub_pow_le`), which bounds the
+error of evaluating a polynomial at an approximation of its argument.
 -/
 
 public section
@@ -176,6 +180,25 @@ theorem norm_mul_pow_le {R : Type*} [SeminormedRing R] (x y : R) (n : ℕ) :
   · simp
   · exact (norm_mul_le _ _).trans
       (mul_le_mul_of_nonneg_left (norm_pow_le' y n.succ_pos) (norm_nonneg x))
+
+/-- **Difference of powers.** If `‖x‖ ≤ M` and `‖y‖ ≤ M`, then
+`‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖`. Neither commutativity nor `‖1‖ = 1` is needed. -/
+theorem norm_pow_sub_pow_le {R : Type*} [SeminormedRing R] {x y : R} {M : ℝ} (hx : ‖x‖ ≤ M)
+    (hy : ‖y‖ ≤ M) (n : ℕ) : ‖x ^ n - y ^ n‖ ≤ n * M ^ (n - 1) * ‖x - y‖ := by
+  have hM : 0 ≤ M := (norm_nonneg x).trans hx
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    calc ‖x ^ (n + 1) - y ^ (n + 1)‖ = ‖x * (x ^ n - y ^ n) + (x - y) * y ^ n‖ := by
+          rw [pow_succ', pow_succ', mul_sub, sub_mul, sub_add_sub_cancel]
+      _ ≤ ‖x‖ * ‖x ^ n - y ^ n‖ + ‖x - y‖ * ‖y‖ ^ n :=
+          (norm_add_le _ _).trans (add_le_add (norm_mul_le _ _) (norm_mul_pow_le _ _ _))
+      _ ≤ M * (n * M ^ (n - 1) * ‖x - y‖) + ‖x - y‖ * M ^ n := by gcongr
+      _ = (n + 1 : ℕ) * M ^ (n + 1 - 1) * ‖x - y‖ := by
+          rcases n with _ | n
+          · simp
+          · push_cast
+            ring
 
 /-- Left-multiplying by `uⁿ` decreases the norm by at most `‖u⁻¹‖ⁿ`, including the case `n = 0`. -/
 theorem _root_.Units.norm_le_norm_inv_pow_mul_norm_pow_mul {R : Type*} [SeminormedRing R] (u : Rˣ)

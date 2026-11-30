@@ -50,6 +50,8 @@ An enclosure of width zero, on the other hand, determines the enclosed number
   `q` in the interval.
 * `TauCeti.RealEnclosure.ofRat`, `TauCeti.RealEnclosure.ofLE`: the degenerate enclosure `[q, q]`
   of a rational `q`, and the enlargement of an enclosure to a larger interval.
+* `TauCeti.RealEnclosure.ofAbsSubLe`: the enclosure `[q - e, q + e]` given by a rational centre `q`
+  and a rational error bound `e` with `|t - q| ≤ e`; it has width `2e`.
 * `TauCeti.ComplexEnclosure.max_abs_sub_le_width`: every point `w` of the box satisfies
   `max (|Re z - Re w|, |Im z - Im w|) ≤ width`; at absolute precision `n` the bound is `2⁻ⁿ`
   (`TauCeti.ComplexEnclosure.HasPrecision.max_abs_sub_le`).
@@ -171,6 +173,38 @@ def ofLE (E : RealEnclosure t) (J : NonemptyInterval ℚ) (h : E.interval ≤ J)
 theorem ofLE_interval (E : RealEnclosure t) (J : NonemptyInterval ℚ) (h : E.interval ≤ J) :
     (E.ofLE J h).interval = J :=
   (rfl)
+
+/-- The enclosure `[q - e, q + e]` of `t` given by a rational centre `q` and a rational error
+bound `e` with `|t - q| ≤ e`. -/
+def ofAbsSubLe {q e : ℚ} (h : |t - q| ≤ e) : RealEnclosure t where
+  interval := ⟨(q - e, q + e), by
+    dsimp only
+    linarith [Rat.cast_nonneg.mp ((abs_nonneg _).trans h)]⟩
+  fst_le := by
+    have := (abs_le.mp h).1
+    push_cast
+    linarith
+  le_snd := by
+    have := (abs_le.mp h).2
+    push_cast
+    linarith
+
+@[simp]
+theorem fst_ofAbsSubLe_interval {q e : ℚ} (h : |t - q| ≤ e) :
+    (ofAbsSubLe h).interval.fst = q - e :=
+  (rfl)
+
+@[simp]
+theorem snd_ofAbsSubLe_interval {q e : ℚ} (h : |t - q| ≤ e) :
+    (ofAbsSubLe h).interval.snd = q + e :=
+  (rfl)
+
+/-- The enclosure `[q - e, q + e]` has width `2e`. -/
+@[simp]
+theorem length_ofAbsSubLe_interval {q e : ℚ} (h : |t - q| ≤ e) :
+    (ofAbsSubLe h).interval.length = 2 * e := by
+  rw [NonemptyInterval.length, fst_ofAbsSubLe_interval, snd_ofAbsSubLe_interval]
+  ring
 
 /-- A real enclosure has *absolute precision* `n` when its width is at most `2⁻ⁿ`. -/
 def HasPrecision (E : RealEnclosure t) (n : ℕ) : Prop :=
