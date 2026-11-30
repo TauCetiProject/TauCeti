@@ -107,19 +107,15 @@ open TensorSignature
 
 variable {Λ : Type u} [Add Λ]
 
-/-- The monoidal quotient from freely generated coupons to web diagrams. -/
-abbrev quotientFunctor : (signature Λ).FreeMonoidal ⥤ WebDiagramCat Λ :=
-  Presented.quotientFunctor Rel
-
 /-- The oriented strand with label `a` and upward direction precisely when `b = true`. -/
 abbrev strand (a : Λ) (b : Bool) : WebDiagramCat Λ :=
-  quotientFunctor.obj (freeStrand a b)
+  (Presented.quotientFunctor Rel).obj (freeStrand a b)
 
 /-- The chosen duality of a strand with its oppositely oriented strand. -/
 @[instance_reducible] def strandPairing (a : Λ) (b : Bool) :
     ExactPairing (strand a b) (strand a (!b)) where
-  coevaluation' := quotientFunctor.map (freeCup a b)
-  evaluation' := quotientFunctor.map (freeEvaluation a b)
+  coevaluation' := (Presented.quotientFunctor Rel).map (freeCup a b)
+  evaluation' := (Presented.quotientFunctor Rel).map (freeEvaluation a b)
   coevaluation_evaluation' := Presented.sound (.coevaluation_evaluation a b)
   evaluation_coevaluation' := Presented.sound (.evaluation_coevaluation a b)
 
@@ -133,21 +129,21 @@ instance strandExactPairingTrue (a : Λ) :
 
 /-- The cup with left direction `b`. -/
 abbrev cup (a : Λ) (b : Bool) : 𝟙_ (WebDiagramCat Λ) ⟶ strand a b ⊗ strand a (!b) :=
-  quotientFunctor.map (freeCup a b)
+  (Presented.quotientFunctor Rel).map (freeCup a b)
 
 /-- The cap with left direction `b`. -/
 abbrev cap (a : Λ) (b : Bool) : strand a b ⊗ strand a (!b) ⟶ 𝟙_ (WebDiagramCat Λ) :=
-  quotientFunctor.map (FreeMonoidal.coupon (S := signature Λ) (.cap a b))
+  (Presented.quotientFunctor Rel).map (FreeMonoidal.coupon (S := signature Λ) (.cap a b))
 
 /-- The upward merge retains its ordered label equation. -/
 abbrev merge {a b c : Λ} (h : a + b = c) :
     strand a true ⊗ strand b true ⟶ strand c true :=
-  quotientFunctor.map (FreeMonoidal.coupon (S := signature Λ) (.merge h))
+  (Presented.quotientFunctor Rel).map (FreeMonoidal.coupon (S := signature Λ) (.merge h))
 
 /-- The upward split retains its ordered label equation. -/
 abbrev split {a b c : Λ} (h : a + b = c) :
     strand c true ⟶ strand a true ⊗ strand b true :=
-  quotientFunctor.map (FreeMonoidal.coupon (S := signature Λ) (.split h))
+  (Presented.quotientFunctor Rel).map (FreeMonoidal.coupon (S := signature Λ) (.split h))
 
 /-- A circle is the composite of its oriented cup and cap; its value is not prescribed. -/
 def circle (a : Λ) (b : Bool) : 𝟙_ (WebDiagramCat Λ) ⟶ 𝟙_ (WebDiagramCat Λ) :=
@@ -227,38 +223,6 @@ theorem map_eq_map_of_rel ⦃X Y : (signature Λ).FreeMonoidal⦄ ⦃f g : X ⟶
 oriented dualities, and the merge and split maps. -/
 abbrev lift : WebDiagramCat Λ ⥤ C :=
   Presented.lift F (liftCoupon F m d) (map_eq_map_of_rel F m d)
-
-/-- A cup with downward left strand is interpreted by that chosen coevaluation. -/
-@[simp] theorem lift_map_freeCup_false (a : Λ) :
-    (FreeMonoidal.lift (S := signature Λ) F (liftCoupon F m d)).map (freeCup a false) =
-      η_ (F (a, false)) (F (a, true)) :=
-  FreeMonoidal.lift_map_coupon (S := signature Λ) F (liftCoupon F m d) (.cup a false)
-
-/-- A cup with upward left strand is interpreted by the other chosen coevaluation. -/
-@[simp] theorem lift_map_freeCup_true (a : Λ) :
-    (FreeMonoidal.lift (S := signature Λ) F (liftCoupon F m d)).map (freeCup a true) =
-      η_ (F (a, true)) (F (a, false)) :=
-  FreeMonoidal.lift_map_coupon (S := signature Λ) F (liftCoupon F m d) (.cup a true)
-
-/-- A cap with downward left strand evaluates the upward-downward pairing. -/
-@[simp] theorem lift_map_cap_false (a : Λ) :
-    (lift F m d).map (cap a false) = ε_ (F (a, true)) (F (a, false)) :=
-  FreeMonoidal.lift_map_coupon (S := signature Λ) F (liftCoupon F m d) (.cap a false)
-
-/-- A cap with upward left strand evaluates the downward-upward pairing. -/
-@[simp] theorem lift_map_cap_true (a : Λ) :
-    (lift F m d).map (cap a true) = ε_ (F (a, false)) (F (a, true)) :=
-  FreeMonoidal.lift_map_coupon (S := signature Λ) F (liftCoupon F m d) (.cap a true)
-
-/-- The interpretation sends an upward merge to its prescribed map. -/
-@[simp] theorem lift_map_merge {a b c : Λ} (h : a + b = c) :
-    (lift F m d).map (merge h) = m h :=
-  FreeMonoidal.lift_map_coupon (S := signature Λ) F (liftCoupon F m d) (.merge h)
-
-/-- The interpretation sends an upward split to its prescribed map. -/
-@[simp] theorem lift_map_split {a b c : Λ} (h : a + b = c) :
-    (lift F m d).map (split h) = d h :=
-  FreeMonoidal.lift_map_coupon (S := signature Λ) F (liftCoupon F m d) (.split h)
 
 end Interpretation
 

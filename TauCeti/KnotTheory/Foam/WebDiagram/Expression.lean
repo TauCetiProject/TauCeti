@@ -42,19 +42,6 @@ variable {Λ : Type u} [Add Λ]
 abbrev boundary (s : WebBoundary Λ) : WebDiagramCat Λ :=
   listTensor (fun x : Λ × Bool ↦ strand x.1 x.2) s
 
-/-- Remove the terminal tensor unit from a singleton boundary. -/
-abbrev singletonIso (a : Λ) (b : Bool) : boundary [(a, b)] ≅ strand a b :=
-  ρ_ (strand a b)
-
-/-- Remove the terminal tensor unit from a two-strand boundary. -/
-abbrev pairIso (a : Λ) (b : Bool) (c : Λ) (d : Bool) :
-    boundary [(a, b), (c, d)] ≅ strand a b ⊗ strand c d :=
-  whiskerLeftIso (strand a b) (ρ_ (strand c d))
-
-/-- Split the tensor product of a concatenated boundary word. -/
-abbrev appendIso (s t : WebBoundary Λ) : boundary (s ++ t) ≅ boundary s ⊗ boundary t :=
-  listTensorAppendIso (fun x : Λ × Bool ↦ strand x.1 x.2) s t
-
 end WebDiagramCat
 
 /-- Monoidal web diagrams between ordered signed boundary words. These are morphisms in the
@@ -72,15 +59,18 @@ open WebDiagramCat
 Boundary comparison maps are inserted only at tensor products and at generator ports. -/
 def toDiagram : {s t : WebBoundary Λ} → WebExpr Λ s t → WebDiagram Λ s t
   | _, _, .id _ => 𝟙 _
-  | _, _, .cup a b => WebDiagramCat.cup a b ≫ (pairIso a b a (!b)).inv
-  | _, _, .cap a b => (pairIso a b a (!b)).hom ≫ WebDiagramCat.cap a b
+  | _, _, .cup a b => WebDiagramCat.cup a b ≫ (whiskerLeftIso (strand a b) (ρ_ (strand a (!b)))).inv
+  | _, _, .cap a b => (whiskerLeftIso (strand a b) (ρ_ (strand a (!b)))).hom ≫ WebDiagramCat.cap a b
   | _, _, .merge (a := a) (b := b) (c := c) h =>
-    (pairIso a true b true).hom ≫ WebDiagramCat.merge h ≫ (singletonIso c true).inv
+    (whiskerLeftIso (strand a true) (ρ_ (strand b true))).hom ≫ WebDiagramCat.merge h ≫
+      (ρ_ (strand c true)).inv
   | _, _, .split (a := a) (b := b) (c := c) h =>
-    (singletonIso c true).hom ≫ WebDiagramCat.split h ≫ (pairIso a true b true).inv
+    (ρ_ (strand c true)).hom ≫ WebDiagramCat.split h ≫
+      (whiskerLeftIso (strand a true) (ρ_ (strand b true))).inv
   | _, _, .comp f g => toDiagram f ≫ toDiagram g
   | _, _, @tensor _ _ s t s' t' f g =>
-    (appendIso s s').hom ≫ (toDiagram f ⊗ₘ toDiagram g) ≫ (appendIso t t').inv
+    (listTensorAppendIso (fun x ↦ strand x.1 x.2) s s').hom ≫ (toDiagram f ⊗ₘ toDiagram g) ≫
+      (listTensorAppendIso (fun x ↦ strand x.1 x.2) t t').inv
 
 /-- Straight strands are interpreted as the identity. -/
 @[simp] theorem toDiagram_id (s : WebBoundary Λ) : (id s : WebExpr Λ s s).toDiagram = 𝟙 _ :=
@@ -93,25 +83,28 @@ def toDiagram : {s t : WebBoundary Λ} → WebExpr Λ s t → WebDiagram Λ s t
 /-- Tensor is interpreted using the canonical comparison for concatenated words. -/
 @[simp] theorem toDiagram_tensor {s' t'} (f : WebExpr Λ s t) (g : WebExpr Λ s' t') :
     (tensor f g).toDiagram =
-      (appendIso s s').hom ≫ (f.toDiagram ⊗ₘ g.toDiagram) ≫ (appendIso t t').inv := (rfl)
+      (listTensorAppendIso (fun x ↦ strand x.1 x.2) s s').hom ≫ (f.toDiagram ⊗ₘ g.toDiagram) ≫
+        (listTensorAppendIso (fun x ↦ strand x.1 x.2) t t').inv := (rfl)
 
 /-- The cup retains its orientation and is transported only at its two output ports. -/
 @[simp] theorem toDiagram_cup (a : Λ) (b : Bool) :
-    (cup a b).toDiagram = WebDiagramCat.cup a b ≫ (pairIso a b a (!b)).inv := (rfl)
+    (cup a b).toDiagram =
+      WebDiagramCat.cup a b ≫ (whiskerLeftIso (strand a b) (ρ_ (strand a (!b)))).inv := (rfl)
 
 /-- The cap retains its orientation and is transported only at its two input ports. -/
 @[simp] theorem toDiagram_cap (a : Λ) (b : Bool) :
-    (cap a b).toDiagram = (pairIso a b a (!b)).hom ≫ WebDiagramCat.cap a b := (rfl)
+    (cap a b).toDiagram =
+      (whiskerLeftIso (strand a b) (ρ_ (strand a (!b)))).hom ≫ WebDiagramCat.cap a b := (rfl)
 
 /-- An upward merge is the prescribed coupon with the canonical port comparisons. -/
 @[simp] theorem toDiagram_merge {a b c : Λ} (h : a + b = c) :
-    (merge h).toDiagram = (pairIso a true b true).hom ≫ WebDiagramCat.merge h ≫
-      (singletonIso c true).inv := (rfl)
+    (merge h).toDiagram = (whiskerLeftIso (strand a true) (ρ_ (strand b true))).hom ≫
+      WebDiagramCat.merge h ≫ (ρ_ (strand c true)).inv := (rfl)
 
 /-- An upward split is the prescribed coupon with the canonical port comparisons. -/
 @[simp] theorem toDiagram_split {a b c : Λ} (h : a + b = c) :
-    (split h).toDiagram = (singletonIso c true).hom ≫ WebDiagramCat.split h ≫
-      (pairIso a true b true).inv := (rfl)
+    (split h).toDiagram = (ρ_ (strand c true)).hom ≫ WebDiagramCat.split h ≫
+      (whiskerLeftIso (strand a true) (ρ_ (strand b true))).inv := (rfl)
 
 /-- Changing boundary identifications is interpreted as the corresponding equality maps. -/
 theorem toDiagram_cast {s' t' : WebBoundary Λ} (hs : s = s') (ht : t = t')
@@ -125,14 +118,6 @@ theorem toDiagram_cast {s' t' : WebBoundary Λ} (hs : s = s') (ht : t = t')
 @[simp] theorem toDiagram_circle (a : Λ) (b : Bool) :
     (circle a b).toDiagram = WebDiagramCat.circle a b := by
   simp [circle_def, WebDiagramCat.circle_def]
-
-/-- Two independent composable events interchange in the ordinary monoidal presentation. -/
-theorem toDiagram_tensor_comp_tensor {s₁ t₁ r₁ s₂ t₂ r₂ : WebBoundary Λ}
-    (f₁ : WebExpr Λ s₁ t₁) (f₂ : WebExpr Λ s₂ t₂)
-    (g₁ : WebExpr Λ t₁ r₁) (g₂ : WebExpr Λ t₂ r₂) :
-    (comp (tensor f₁ f₂) (tensor g₁ g₂)).toDiagram =
-      (tensor (comp f₁ g₁) (comp f₂ g₂)).toDiagram := by
-  simp [Category.assoc]
 
 end WebExpr
 
