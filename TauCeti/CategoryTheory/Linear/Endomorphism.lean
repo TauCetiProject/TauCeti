@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import TauCeti.CategoryTheory.Endomorphism
 
 /-!
 # The constructor `End.of` and the algebraic structure of `End X`
@@ -35,7 +36,8 @@ An endomorphism with a scalar multiple equal to the identity is invertible
 `n` that is a unit of the ground semiring (`CategoryTheory.Linear.isIso_nsmul_id`).
 
 An additive linear functor induces an algebra homomorphism on endomorphisms,
-`Functor.mapEndAlgHom`, which is injective, respectively bijective, exactly when the functor is
+`Functor.mapEndAlgHom`, which has the same underlying function as Mathlib's monoid homomorphism
+`Functor.mapEnd`; so, like it, it is injective, respectively bijective, exactly when the functor is
 injective, respectively bijective, on the object's endomorphisms (for instance, injective when the
 functor is faithful).
 -/
@@ -191,24 +193,20 @@ theorem mapEndAlgHom_asHom (X : C) (f : End X) :
     (F.mapEndAlgHom R X f).asHom = F.map f.asHom :=
   (rfl)
 
-/-- On underlying morphisms, the induced algebra homomorphism is the functor's action on `X ⟶ X`,
-read through the bijection `End.homEquiv`. -/
-private lemma coe_mapEndAlgHom_eq_comp (X : C) :
-    ⇑(F.mapEndAlgHom R X) = End.homEquiv.symm ∘ F.map ∘ End.homEquiv :=
-  funext fun f ↦ End.ext (by simp)
-
 /-- The induced algebra homomorphism on `End X` is injective exactly when the functor is injective
 on the endomorphisms of `X`, as it is for a faithful functor. -/
+@[simp]
 theorem mapEndAlgHom_injective_iff (X : C) :
     Function.Injective (F.mapEndAlgHom R X) ↔
-      Function.Injective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
-  rw [coe_mapEndAlgHom_eq_comp, Equiv.comp_injective, Equiv.injective_comp]
+      Function.Injective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) :=
+  F.mapEnd_injective_iff X
 
 /-- The induced algebra homomorphism on `End X` is bijective exactly when the functor is bijective
 on the endomorphisms of `X`. -/
+@[simp]
 theorem mapEndAlgHom_bijective_iff (X : C) :
     Function.Bijective (F.mapEndAlgHom R X) ↔
-      Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) := by
-  rw [coe_mapEndAlgHom_eq_comp, Equiv.comp_bijective, Equiv.bijective_comp]
+      Function.Bijective (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)) :=
+  F.mapEnd_bijective_iff X
 
 end CategoryTheory.Functor
