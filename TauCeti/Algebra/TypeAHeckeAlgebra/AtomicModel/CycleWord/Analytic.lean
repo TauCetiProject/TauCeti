@@ -41,14 +41,11 @@ private theorem eval_denom_ne_zero {K : Type*} [NormedField K] {ι : Type*} [Fin
   have hpa : ‖p a‖ ≤ ∑ b, ‖p b‖ := Finset.single_le_sum (fun _ _ ↦ norm_nonneg _) (by simp)
   have h1M : 1 ≤ M := le_max_left _ _; have hQM : ‖(q : K) ^ 2‖ ≤ M := by simp [M]
   split_ifs <;> intro h0
-  · have hnorm : ‖(q : K) ^ 2 * p a * x‖ = 1 := by
-      simpa [sub_eq_zero.mp h0] using norm_one (α := K)
-    have hle : ‖(q : K) ^ 2 * p a * x‖ ≤ M * (∑ b, ‖p b‖) * ‖x‖ := by simp only [norm_mul]; gcongr
-    linarith
-  · have hneg : p a * x = -1 := eq_neg_of_add_eq_zero_left (by simpa [add_comm] using h0)
-    have hnorm : ‖p a * x‖ = 1 := by rw [hneg, norm_neg, norm_one]
-    have hle : ‖p a * x‖ ≤ M * (∑ b, ‖p b‖) * ‖x‖ := by rw [norm_mul, ← one_mul ‖p a‖]; gcongr
-    linarith
+  · have : ‖(q : K) ^ 2 * p a * x‖ = 1 := by simpa [sub_eq_zero.mp h0] using norm_one (α := K)
+    linarith [show ‖(q : K) ^ 2 * p a * x‖ ≤ M * (∑ b, ‖p b‖) * ‖x‖ by simp only [norm_mul]; gcongr]
+  · have : ‖p a * x‖ = 1 := by
+      rw [show p a * x = -1 from eq_neg_of_add_eq_zero_right (by simpa using h0)]; simp
+    linarith [show ‖p a * x‖ ≤ M * (∑ b, ‖p b‖) * ‖x‖ by rw [norm_mul, ← one_mul ‖p a‖]; gcongr]
 
 /-- **Analytic evaluation of the cycle-trace generating function on a finite alphabet** on the disk
 `max 1 (max ‖Q‖ ‖Q - 1‖) * (∑ a, ‖p a‖) * ‖x‖ < 1` (`Q = q ^ 2`). -/
@@ -63,17 +60,17 @@ theorem atomicTrace_cycleWord_generating_eval {K : Type*} [NormedField K]
   have hsum := summable_norm_atomicTrace_cycleWord_mul_pow pos q p hx; refine ⟨hsum, ?_⟩
   let F : PowerSeries K := PowerSeries.mk fun m ↦
     if m = 0 then 1 else ((q : K) ^ 2 - 1) * atomicTrace pos q p m (cycleWord q m)
-  let P : Polynomial K := ∏ a, cycleGeneratingFactor pos p ((q : K) ^ 2) 1 a
-  let Qp : Polynomial K := ∏ a, cycleGeneratingFactor pos p 1 ((q : K) ^ 2) a
+  let P := ∏ a, cycleGeneratingFactor pos p ((q : K) ^ 2) 1 a
   have hF_sum : Summable fun m : ℕ ↦ ‖PowerSeries.coeff m F • x ^ m‖ :=
     (summable_nat_add_iff 1).mp <| (hsum.mul_left ‖(q : K) ^ 2 - 1‖).of_nonneg_of_le
       (fun _ ↦ norm_nonneg _) fun m ↦ by simp [F, smul_eq_mul, mul_assoc]
   have heval := PowerSeries.evalAt_mul_coe_of_summable_norm P hF_sum
-  have hFP : F * (P : PowerSeries K) = (Qp : PowerSeries K) := by
-    dsimp only [F, P, Qp]; simp only [← Polynomial.coeToPowerSeries.ringHom_apply, map_prod]
-    exact atomicTrace_cycleWord_generating_function_eq_prod pos q p
+  have hFP : F * (P : PowerSeries K) =
+      ((∏ a, cycleGeneratingFactor pos p 1 ((q : K) ^ 2) a : Polynomial K) : PowerSeries K) := by
+    simpa only [F, P, ← Polynomial.coeToPowerSeries.ringHom_apply, map_prod] using
+      atomicTrace_cycleWord_generating_function_eq_prod pos q p
   rw [hFP, PowerSeries.evalAt_coe, PowerSeries.evalAt_def, hF_sum.of_norm.tsum_eq_zero_add] at heval
-  simp only [F, P, Qp, PowerSeries.coeff_mk, ↓reduceIte, smul_eq_mul, pow_zero, mul_one,
+  simp only [F, P, PowerSeries.coeff_mk, ↓reduceIte, smul_eq_mul, pow_zero, mul_one,
     Nat.succ_ne_zero, mul_assoc, hsum.of_norm.tsum_mul_left, Polynomial.coe_aeval_eq_eval,
     Polynomial.eval_prod] at heval
   rw [(eq_div_iff (Finset.prod_ne_zero_iff.mpr fun a _ ↦ eval_denom_ne_zero pos q p hx a)).mpr

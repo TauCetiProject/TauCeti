@@ -60,8 +60,8 @@ restricting the alphabet to the support `{a : ι₀ // w a ≠ 0}`. -/
   ι := {a : ι₀ // w a ≠ 0}
   pos a := pos a.val
   weight a := w a.val
-  summable_norm_weight := (hw_sum.congr fun _ ↦ (Complex.norm_real _).symm).comp_injective
-    Subtype.val_injective
+  summable_norm_weight :=
+    (hw_sum.congr fun _ ↦ (Complex.norm_real _).symm).comp_injective Subtype.val_injective
   weight_pos a := (hw_nonneg a.val).lt_of_ne' a.property
   tsum_weight := (Subtype.val_injective.tsum_eq fun a (ha : w a ≠ 0) ↦ ⟨⟨a, ha⟩, rfl⟩).trans hw_tsum
   trace_eq {n} x := (countableAtomicTrace_subtype_eq_of_eq_zero pos q (fun a ↦ w a ≠ 0) _
@@ -76,8 +76,8 @@ alphabet. -/
 
 /-- The weight of `CountableAtomicRealization.ofNonneg` is inherited from the ambient alphabet. -/
 @[simp] theorem CountableAtomicRealization.ofNonneg_weight (a : {a : ι₀ // w a ≠ 0}) :
-    (CountableAtomicRealization.ofNonneg pos w hw_sum hw_nonneg hw_tsum hw_eq).weight a = w a.val :=
-  rfl
+    (CountableAtomicRealization.ofNonneg pos w hw_sum hw_nonneg hw_tsum hw_eq).weight a =
+      w a.val := rfl
 
 end
 

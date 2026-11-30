@@ -49,56 +49,56 @@ private def sumEquiv : (ℕ ⊕ ℕ) ≃ (ℕ ⊕ₗ ℕᵒᵈ) := (Equiv.sumCon
 
 /-- Absolute summability of `twoSidedGeom a₁ a₂ r` for `0 ≤ r < 1`. -/
 theorem summable_norm_twoSidedGeom (a₁ a₂ : ℝ) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
-    Summable fun a ↦ ‖twoSidedGeom a₁ a₂ r a‖ := by
-  have hgeom := summable_geometric_of_lt_one hr0 hr1
-  exact sumEquiv.summable_iff.mp <| Summable.sum _
-    ((hgeom.mul_left ‖a₁‖).congr fun k ↦ by simp [sumEquiv, abs_of_nonneg hr0])
-    ((hgeom.mul_left ‖a₂‖).congr fun k ↦ by simp [sumEquiv, abs_of_nonneg hr0])
+    Summable fun a ↦ ‖twoSidedGeom a₁ a₂ r a‖ :=
+  have hg := summable_geometric_of_lt_one hr0 hr1
+  sumEquiv.summable_iff.mp <| Summable.sum _ ((hg.mul_left ‖a₁‖).congr fun _ ↦ by
+    simp [sumEquiv, abs_of_nonneg hr0]) ((hg.mul_left ‖a₂‖).congr fun _ ↦ by
+      simp [sumEquiv, abs_of_nonneg hr0])
 
 /-- Total sum `(a₁ + a₂) / (1 - r)` of `twoSidedGeom a₁ a₂ r` for `0 ≤ r < 1`. -/
 theorem tsum_twoSidedGeom (a₁ a₂ : ℝ) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
     (∑' a, twoSidedGeom a₁ a₂ r a) = (a₁ + a₂) / (1 - r) := by
-  have hgeom := summable_geometric_of_lt_one hr0 hr1
+  have hg := summable_geometric_of_lt_one hr0 hr1
   rw [(sumEquiv.tsum_eq _).symm.trans (Summable.tsum_sum (f := twoSidedGeom a₁ a₂ r ∘ sumEquiv)
-    (by simpa [comp_def, sumEquiv] using hgeom.mul_left a₁)
-    (by simpa [comp_def, sumEquiv] using hgeom.mul_left a₂))]
-  simp [sumEquiv, hgeom.tsum_mul_left, tsum_geometric_of_lt_one hr0 hr1]; ring
+    (by simpa [comp_def, sumEquiv] using hg.mul_left a₁)
+    (by simpa [comp_def, sumEquiv] using hg.mul_left a₂))]
+  simp [sumEquiv, hg.tsum_mul_left, tsum_geometric_of_lt_one hr0 hr1]; ring
 
 /-- Initial-segment sum of `twoSidedGeom a₁ a₂ r` strictly below `Sum.inlₗ m`. -/
 theorem mul_tsum_lt_twoSidedGeom_inl (a₁ a₂ r : ℝ) (m : ℕ) :
     (1 - r) * (∑' a : ℕ ⊕ₗ ℕᵒᵈ, if a < Sum.inlₗ m then twoSidedGeom a₁ a₂ r a else 0) =
       a₁ * (1 - r ^ m) := by
-  have hpref : HasSum (fun k : ℕ ↦ if k < m then a₁ * r ^ k else 0)
-      (∑ k ∈ Finset.range m, a₁ * r ^ k) := (hasSum_subtype_iff_indicator.mp
-    ((Finset.range m).hasSum fun k ↦ a₁ * r ^ k)).congr fun k ↦ by simp [Set.indicator_apply]
+  have hp : HasSum (fun k : ℕ ↦ if k < m then a₁ * r ^ k else 0)
+      (∑ k ∈ Finset.range m, a₁ * r ^ k) :=
+    (hasSum_subtype_iff_indicator.mp ((Finset.range m).hasSum (a₁ * r ^ ·))).congr fun _ ↦ by
+      simp [Set.indicator_apply]
   rw [(sumEquiv.tsum_eq _).symm.trans (Summable.tsum_sum (f := (fun a ↦ if a < Sum.inlₗ m then
-    twoSidedGeom a₁ a₂ r a else 0) ∘ sumEquiv) (by simpa [comp_def, sumEquiv] using hpref.summable)
+    twoSidedGeom a₁ a₂ r a else 0) ∘ sumEquiv) (by simpa [comp_def, sumEquiv] using hp.summable)
     (by simp [comp_def, sumEquiv]))]
-  simp [sumEquiv, hpref.tsum_eq, ← Finset.mul_sum, mul_left_comm, mul_neg_geom_sum]
+  simp [sumEquiv, hp.tsum_eq, ← Finset.mul_sum, mul_left_comm, mul_neg_geom_sum]
 
 /-- Initial-segment sum of `twoSidedGeom a₁ a₂ r` strictly below `Sum.inrₗ (toDual m)`. -/
 theorem mul_tsum_lt_twoSidedGeom_inr (a₁ a₂ : ℝ) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (m : ℕ) :
     (1 - r) * (∑' a : ℕ ⊕ₗ ℕᵒᵈ, if a < Sum.inrₗ (toDual m) then twoSidedGeom a₁ a₂ r a else 0) =
       a₁ + a₂ * r ^ (m + 1) := by
-  have hgeom := summable_geometric_of_lt_one hr0 hr1; have h₂ := hgeom.mul_left a₂
-  have htail_sum : Summable fun k : ℕ ↦ if m < k then a₂ * r ^ k else 0 := ((
-    summable_subtype_iff_indicator (s := (Finset.range (m + 1) : Set ℕ)ᶜ)).mp ((Finset.range
-      (m + 1)).summable_compl_iff.mpr h₂)).congr fun k ↦ by simp [Set.indicator_apply]
-  have htail : (∑' k : ℕ, if m < k then a₂ * r ^ k else 0) =
+  have hg := summable_geometric_of_lt_one hr0 hr1; have h₂ := hg.mul_left a₂
+  have ht : (∑' k : ℕ, if m < k then a₂ * r ^ k else 0) =
       (∑' k : ℕ, a₂ * r ^ k) - ∑ k ∈ Finset.range (m + 1), a₂ * r ^ k := by
-    have hsplit := h₂.sum_add_tsum_compl (s := Finset.range (m + 1))
-    rw [tsum_subtype (s := (Finset.range (m + 1) : Set ℕ)ᶜ) (fun k ↦ a₂ * r ^ k), tsum_congr (g :=
-      fun k ↦ if m < k then a₂ * r ^ k else 0) fun k ↦ by simp [Set.indicator_apply]] at hsplit
+    have hs := h₂.sum_add_tsum_compl (s := Finset.range (m + 1))
+    rw [tsum_subtype (s := (Finset.range (m + 1) : Set ℕ)ᶜ) (a₂ * r ^ ·), tsum_congr (g :=
+      fun k ↦ if m < k then a₂ * r ^ k else 0) (by intro _; simp [Set.indicator_apply])] at hs
     linarith
   rw [(sumEquiv.tsum_eq _).symm.trans (Summable.tsum_sum (f := (fun a ↦ if a < Sum.inrₗ (toDual m)
     then twoSidedGeom a₁ a₂ r a else 0) ∘ sumEquiv)
-    (by simpa [comp_def, sumEquiv] using hgeom.mul_left a₁)
-    (by simpa [comp_def, sumEquiv] using htail_sum))]
+    (by simpa [comp_def, sumEquiv] using hg.mul_left a₁)
+    (by simpa [comp_def, sumEquiv] using ((summable_subtype_iff_indicator
+      (s := (Finset.range (m + 1) : Set ℕ)ᶜ)).mp ((Finset.range (m + 1)).summable_compl_iff.mpr
+        h₂)).congr fun _ ↦ by simp [Set.indicator_apply]))]
   simp only [comp_def, sumEquiv, Equiv.trans_apply, Equiv.sumCongr_apply, Equiv.coe_refl,
     Sum.map_inl, Sum.map_inr, twoSidedGeom_inl, twoSidedGeom_inr, ofDual_toDual, Sum.inrₗ,
-    Sum.Lex.inl_lt_inr, Sum.Lex.inr_lt_inr_iff, toDual_lt_toDual, ↓reduceIte, htail,
-    hgeom.tsum_mul_left, tsum_geometric_of_lt_one hr0 hr1, ← Finset.mul_sum, Function.id_def]
+    Sum.Lex.inl_lt_inr, Sum.Lex.inr_lt_inr_iff, toDual_lt_toDual, ↓reduceIte, ht, hg.tsum_mul_left,
+    tsum_geometric_of_lt_one hr0 hr1, ← Finset.mul_sum, Function.id_def]
   rw [mul_add, mul_sub, mul_left_comm (1 - r) a₂ (∑ _ ∈ _, _), mul_neg_geom_sum]
-  have h1r : 1 - r ≠ 0 := sub_ne_zero.mpr hr1.ne'; field_simp; ring
+  have : 1 - r ≠ 0 := sub_ne_zero.mpr hr1.ne'; field_simp; ring
 
 end TauCeti

@@ -89,8 +89,7 @@ theorem val_inv_mul_eq_val_add_val_inv {q u : Rˣ} (hu : (u : R) = 1 + (q : R) ^
 `q * (q * η - q⁻¹ * (1 - η)) = (1 + q ^ 2) * η - 1`. -/
 theorem mul_sub_val_inv_mul_one_sub (q : Rˣ) (η : R) :
     (q : R) * ((q : R) * η - ↑q⁻¹ * (1 - η)) = (1 + (q : R) ^ 2) * η - 1 := by
-  rw [mul_sub, ← mul_assoc, ← sq, ← mul_assoc, Units.mul_inv, one_mul, add_mul, one_mul]
-  abel
+  rw [mul_sub, ← mul_assoc, ← sq, ← mul_assoc, Units.mul_inv, one_mul, add_mul, one_mul]; abel
 
 /-- If `r + s = 1` for units `r` and `s`, then `r⁻¹ + (-(s r⁻¹)) = 1`. This trades a pair adding
 up to one for another such pair whose first entry is `r⁻¹`, as in the Steinberg relation. -/

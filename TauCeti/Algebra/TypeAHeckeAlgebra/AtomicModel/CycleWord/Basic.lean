@@ -213,13 +213,11 @@ theorem map_atomicTrace_cycleWord [Finite ι] {S : Type*} [CommRing S]
       atomicTrace pos (Units.map f.toMonoidHom q) (fun a ↦ f (p a)) m
         (cycleWord (Units.map f.toMonoidHom q) m) := by
   let := Fintype.ofFinite ι
-  have hdiag (b c : ι) : f (crossingDiag pos q b c) =
-      crossingDiag pos (Units.map f.toMonoidHom q) b c := by simp [crossingDiag, apply_ite f]
-  have hlast (k : ℕ) (c : ι) : f (lastLetterSum pos q p k c) =
-      lastLetterSum pos (Units.map f.toMonoidHom q) (fun a ↦ f (p a)) k c := by
-    induction k generalizing c with
-    | zero => simp [lastLetterSum_zero]
-    | succ k ih => simp only [lastLetterSum_succ, map_mul, map_sum, hdiag, ih]
+  have hdiag (b c : ι) : f (crossingDiag pos q b c) = crossingDiag pos
+      (Units.map f.toMonoidHom q) b c := by simp [crossingDiag, apply_ite f]
+  have hlast (k : ℕ) (c : ι) : f (lastLetterSum pos q p k c) = lastLetterSum pos
+      (Units.map f.toMonoidHom q) (fun a ↦ f (p a)) k c := by
+    induction k generalizing c <;> simp_all [lastLetterSum_zero, lastLetterSum_succ]
   rcases m with _ | m <;> [simp; simp only [atomicTrace_cycleWord_eq_sum_lastLetterSum, map_sum,
     hlast]]
 
@@ -235,17 +233,13 @@ private theorem lastLetterSeries_mul (c : ι) :
       C (p c) * (1 + C ((q : R) ^ 2 - 1) * X * ∑ b with b < c, lastLetterSeries pos q p b) := by
   set ε : R := if pos c then (q : R) ^ 2 else -1
   set S := ∑ b with b < c, lastLetterSeries pos q p b
-  -- Put both sides in the form `constant + series * X`, so that the coefficients of degree
-  -- `m + 1` follow from `coeff_succ_mul_X` without expanding a product of two series.
-  rw [show lastLetterSeries pos q p c * (1 - C (ε * p c) * X) =
-      lastLetterSeries pos q p c - C (ε * p c) * lastLetterSeries pos q p c * X by ring,
-    show C (p c) * (1 + C ((q : R) ^ 2 - 1) * X * S) =
-      C (p c) + C (p c * ((q : R) ^ 2 - 1)) * S * X by rw [map_mul]; ring]
+  rw [show lastLetterSeries pos q p c * (1 - C (ε * p c) * X) = lastLetterSeries pos q p c -
+      C (ε * p c) * lastLetterSeries pos q p c * X by ring, show C (p c) * (1 + C ((q : R) ^ 2 - 1)
+      * X * S) = C (p c) + C (p c * ((q : R) ^ 2 - 1)) * S * X by rw [map_mul]; ring]
   ext (_ | m)
   · simp [lastLetterSeries, lastLetterSum_zero]
-  · simp only [map_sub, map_add, coeff_succ_mul_X, coeff_C_mul, coeff_C, lastLetterSeries,
-      coeff_mk, S, map_sum, lastLetterSum_succ, sum_crossingDiag_mul, ε, reduceCtorEq, ↓reduceIte,
-      zero_add]
+  · simp only [map_sub, map_add, coeff_succ_mul_X, coeff_C_mul, coeff_C, lastLetterSeries, coeff_mk,
+      S, map_sum, lastLetterSum_succ, sum_crossingDiag_mul, ε, reduceCtorEq, ↓reduceIte, zero_add]
     split_ifs <;> ring
 
 /-- Adding the letters of a lower set of the alphabet in increasing order: the series
@@ -260,35 +254,30 @@ private theorem lastLetterSeries_prod (s : Finset ι) (hs : ∀ a ∈ s, ∀ b <
   | empty => simp
   | insert a s hlt ih =>
     have has : a ∉ s := fun h ↦ (hlt a h).false
-    -- The letters before `a` are exactly those of `s`.
     have hfilter : ({b | b < a} : Finset ι) = s := by
       ext b; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       exact ⟨fun hb ↦ (Finset.mem_insert.mp (hs a (Finset.mem_insert_self a s) b hb)).resolve_left
         hb.ne, hlt b⟩
-    have hs' : ∀ a ∈ s, ∀ b < a, b ∈ s := fun x hx b hb ↦
-      (Finset.mem_insert.mp (hs x (Finset.mem_insert_of_mem hx) b hb)).resolve_left
-        (hb.trans (hlt x hx)).ne
+    have hs' : ∀ a ∈ s, ∀ b < a, b ∈ s := fun x hx b hb ↦ (Finset.mem_insert.mp
+      (hs x (Finset.mem_insert_of_mem hx) b hb)).resolve_left (hb.trans (hlt x hx)).ne
     have ha := lastLetterSeries_mul pos q p a; rw [hfilter] at ha
     rw [Finset.sum_insert has, Finset.prod_insert has, Finset.prod_insert has]
     simp only [map_mul, map_sub, map_one] at ha ih ⊢
     linear_combination (1 - C (if pos a then (q : R) ^ 2 else -1) * C (p a) * X +
-        (C ((q : R) ^ 2) - 1) * X * C (p a)) * ih hs' +
-      (C ((q : R) ^ 2) - 1) * X * (∏ b ∈ s, (1 - C (if pos b then (q : R) ^ 2 else -1) *
-        C (p b) * X)) * ha
+      (C ((q : R) ^ 2) - 1) * X * C (p a)) * ih hs' + (C ((q : R) ^ 2) - 1) * X *
+      (∏ b ∈ s, (1 - C (if pos b then (q : R) ^ 2 else -1) * C (p b) * X)) * ha
 
 /-- **The cycle-trace generating identity for atomic traces.** With `Q = q ^ 2`, the generating
 series `1 + (Q - 1) * ∑ (m ≥ 1), tr (ζₘ) * X ^ m` of the atomic traces of the cycle words, times
 the factor `1 - Q * p a * X` of each positive letter and `1 + p a * X` of each negative letter,
 is the product of the factors `1 - p a * X` of the positive letters and `1 + Q * p a * X` of the
 negative letters. -/
-theorem atomicTrace_cycleWord_generating_function :
-    PowerSeries.mk (fun m ↦
-        if m = 0 then 1 else ((q : R) ^ 2 - 1) * atomicTrace pos q p m (cycleWord q m)) *
-        ∏ a, (if pos a then 1 - C ((q : R) ^ 2 * p a) * X else 1 + C (p a) * X) =
-      ∏ a, (if pos a then 1 - C (p a) * X else 1 + C ((q : R) ^ 2 * p a) * X) := by
-  have hseries : PowerSeries.mk (fun m ↦
-      if m = 0 then 1 else ((q : R) ^ 2 - 1) * atomicTrace pos q p m (cycleWord q m)) =
-      1 + C ((q : R) ^ 2 - 1) * X * ∑ b, lastLetterSeries pos q p b := by
+theorem atomicTrace_cycleWord_generating_function : PowerSeries.mk (fun m ↦ if m = 0 then 1 else
+      ((q : R) ^ 2 - 1) * atomicTrace pos q p m (cycleWord q m)) *
+      ∏ a, (if pos a then 1 - C ((q : R) ^ 2 * p a) * X else 1 + C (p a) * X) =
+    ∏ a, (if pos a then 1 - C (p a) * X else 1 + C ((q : R) ^ 2 * p a) * X) := by
+  have hseries : PowerSeries.mk (fun m ↦ if m = 0 then 1 else ((q : R) ^ 2 - 1) * atomicTrace pos
+      q p m (cycleWord q m)) = 1 + C ((q : R) ^ 2 - 1) * X * ∑ b, lastLetterSeries pos q p b := by
     ext (_ | m)
     · simp
     · rw [mul_assoc, map_add, coeff_C_mul, coeff_succ_X_mul, map_sum]
@@ -296,10 +285,9 @@ theorem atomicTrace_cycleWord_generating_function :
   have hD : ∏ a, (if pos a then 1 - C ((q : R) ^ 2 * p a) * X else 1 + C (p a) * X) =
       ∏ a, (1 - C ((if pos a then (q : R) ^ 2 else -1) * p a) * X) := Finset.prod_congr rfl
     fun a _ ↦ by split_ifs <;> [rfl; (simp only [map_mul, map_neg, map_one]; ring)]
-  have hN : ∏ a, (if pos a then 1 - C (p a) * X else 1 + C ((q : R) ^ 2 * p a) * X) =
-      ∏ a, (1 + C (((q : R) ^ 2 - 1 - if pos a then (q : R) ^ 2 else -1) * p a) * X) :=
-    Finset.prod_congr rfl fun a _ ↦ by
-      split_ifs <;> simp only [map_mul, map_sub, map_neg, map_one, map_pow] <;> ring
+  have hN : ∏ a, (if pos a then 1 - C (p a) * X else 1 + C ((q : R) ^ 2 * p a) * X) = ∏ a, (1 + C
+      (((q : R) ^ 2 - 1 - if pos a then (q : R) ^ 2 else -1) * p a) * X) := Finset.prod_congr rfl
+    fun a _ ↦ by split_ifs <;> simp only [map_mul, map_sub, map_neg, map_one, map_pow] <;> ring
   rw [hseries, hD, hN]
   exact lastLetterSeries_prod pos q p Finset.univ fun _ _ _ _ ↦ Finset.mem_univ _
 

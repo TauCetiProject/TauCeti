@@ -91,8 +91,7 @@ theorem signedChecked_star_single_apply (x : TypeAHeckeAlgebra R q n) (w u : Fin
       simpa only [Ring.inverse_unit] using hq.out.ringInverse
     simp only [star_T, signedChecked_T, LinearMap.smul_apply, coe_smul, Pi.smul_apply, smul_eq_mul,
       star_mul', hinv.star_eq, Units.mul_right_inj]
-    rw [(isSelfAdjoint_signedCheckedR_single_apply pos hq.out _ _ _ _).star_eq,
-      signedCheckedR_single_apply_comm]
+    exact (star_signedCheckedR_single_apply pos hq.out _ _ _ _).symm
   | algebraMap r =>
     by_cases h : w = u <;> simp [← algebraMap_star_comm, Module.algebraMap_end_apply, h]
   | add y z _ _ hy hz =>
@@ -116,20 +115,17 @@ theorem signedChecked_star_mul_single_apply [Fintype ι] (x y : TypeAHeckeAlgebr
     (v w : Fin n → ι) :
     signedChecked pos q (star x * y) (single v 1) w =
       ∑ u, star (signedChecked pos q x (single w 1) u) * signedChecked pos q y (single v 1) u := by
-  rw [map_mul, mul_apply_eq_comp, LinearMap.apply_apply_eq_finsuppSum_mul,
-    sum_fintype _ _ (by simp)]
-  simp only [RingHom.id_apply, signedChecked_star_single_apply, mul_comm]
+  rw [map_mul, mul_apply_eq_comp, LinearMap.apply_apply_eq_finsuppSum_mul, sum_fintype _ _
+    (by simp)]; simp only [RingHom.id_apply, signedChecked_star_single_apply, mul_comm]
 
 /-- **Diagonal sum-of-squares formula** for `signedChecked pos q (star x * x)`, without assuming a
 finite alphabet. -/
 theorem signedChecked_star_mul_self_single_apply (x : TypeAHeckeAlgebra R q n) (w : Fin n → ι) :
     signedChecked pos q (star x * x) (single w 1) w =
       ∑ u ∈ (signedChecked pos q x (single w 1)).support,
-        star (signedChecked pos q x (single w 1) u) *
-          signedChecked pos q x (single w 1) u := by
+        star (signedChecked pos q x (single w 1) u) * signedChecked pos q x (single w 1) u := by
   rw [map_mul, mul_apply_eq_comp, LinearMap.apply_apply_eq_finsuppSum_mul, Finsupp.sum]
-  exact Finset.sum_congr rfl fun u _ ↦ by
-    rw [RingHom.id_apply, signedChecked_star_single_apply, mul_comm]
+  exact Finset.sum_congr rfl fun u _ ↦ by simp [signedChecked_star_single_apply, mul_comm]
 
 /-- Every diagonal entry of `signedChecked pos q (star x * x)` is nonnegative. -/
 theorem signedChecked_star_mul_self_single_apply_nonneg [PartialOrder R] [StarOrderedRing R]
@@ -145,8 +141,7 @@ theorem signedChecked_single_apply_eq_zero_of_star_mul_self [PartialOrder R] [St
     [NoZeroDivisors R] (x : TypeAHeckeAlgebra R q n) {w : Fin n → ι}
     (hdiag : signedChecked pos q (star x * x) (single w 1) w = 0) (u : Fin n → ι) :
     signedChecked pos q x (single w 1) u = 0 := by
-  rw [signedChecked_star_mul_self_single_apply] at hdiag
-  by_contra hne
+  rw [signedChecked_star_mul_self_single_apply] at hdiag; by_contra hne
   exact hne ((mul_eq_zero.mp ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦
     star_mul_self_nonneg _).mp hdiag u (Finsupp.mem_support_iff.mpr hne))).elim star_eq_zero.mp id)
 
@@ -154,15 +149,13 @@ theorem signedChecked_single_apply_eq_zero_of_star_mul_self [PartialOrder R] [St
 @[simp]
 theorem atomicTrace_star [Finite ι] (hp : ∀ a, IsSelfAdjoint (p a)) (x : TypeAHeckeAlgebra R q n) :
     atomicTrace pos q p n (star x) = star (atomicTrace pos q p n x) := by
-  have := Fintype.ofFinite ι
-  simp only [atomicTrace_eq_sum, signedChecked_star_single_apply, star_sum, star_mul',
-    star_prod, (hp _).star_eq]
+  have := Fintype.ofFinite ι; simp only [atomicTrace_eq_sum, signedChecked_star_single_apply,
+    star_sum, star_mul', star_prod, (hp _).star_eq]
 
 /-- Conjugating `atomicTrace` conjugates both the weights and the argument. -/
 theorem star_atomicTrace [Finite ι] (x : TypeAHeckeAlgebra R q n) :
     star (atomicTrace pos q p n x) = atomicTrace pos q (star ∘ p) n (star x) := by
-  cases nonempty_fintype ι
-  rw [atomicTrace_eq_sum, atomicTrace_eq_sum, star_sum]
+  cases nonempty_fintype ι; rw [atomicTrace_eq_sum, atomicTrace_eq_sum, star_sum]
   exact Finset.sum_congr rfl fun w _ ↦ by simp [mul_comm, signedChecked_star_single_apply]
 
 /-- **Positivity of atomic traces.** Over a commutative star-ordered ring, for a self-adjoint
@@ -170,11 +163,9 @@ parameter and nonnegative weights, the atomic trace of `star x * x` is nonnegati
 theorem atomicTrace_star_mul_self_nonneg [Finite ι] [PartialOrder R] [StarOrderedRing R]
     (hp : ∀ a, 0 ≤ p a) (x : TypeAHeckeAlgebra R q n) :
     0 ≤ atomicTrace pos q p n (star x * x) := by
-  have := Fintype.ofFinite ι
-  rw [atomicTrace_eq_sum]
+  have := Fintype.ofFinite ι; rw [atomicTrace_eq_sum]
   refine Finset.sum_nonneg fun w _ ↦ mul_nonneg ?_ (Finset.prod_nonneg fun i _ ↦ hp (w i))
-  rw [signedChecked_star_mul_single_apply]
-  exact Finset.sum_nonneg fun u _ ↦ star_mul_self_nonneg _
+  rw [signedChecked_star_mul_single_apply]; exact Finset.sum_nonneg fun u _ ↦ star_mul_self_nonneg _
 
 end TypeAHeckeAlgebra
 
@@ -189,11 +180,8 @@ theorem map_star_mul_self_nonneg_of_eq_atomicTrace [Finite ι] (pos : ι → Pro
     {τ : InfiniteTypeAHeckeAlgebra R q →ₗ[R] R}
     (h : ∀ m (y : TypeAHeckeAlgebra R q m), TypeAHeckeAlgebra.atomicTrace pos q p m y =
       τ (TypeAHeckeAlgebra.toInfinite R q m y))
-    (x : InfiniteTypeAHeckeAlgebra R q) :
-    0 ≤ τ (star x * x) := by
-  obtain ⟨m, hm⟩ := exists_mem_stage x
-  rw [← TypeAHeckeAlgebra.range_toInfinite] at hm
-  obtain ⟨y, rfl⟩ := (AlgHom.mem_range _).1 hm
+    (x : InfiniteTypeAHeckeAlgebra R q) : 0 ≤ τ (star x * x) := by
+  obtain ⟨m, y, rfl⟩ := exists_toInfinite_eq x
   rw [← TypeAHeckeAlgebra.toInfinite_star, ← map_mul, ← h]
   exact TypeAHeckeAlgebra.atomicTrace_star_mul_self_nonneg pos q p hp₀ _
 

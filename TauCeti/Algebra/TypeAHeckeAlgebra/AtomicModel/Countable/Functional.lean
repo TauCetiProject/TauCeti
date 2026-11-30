@@ -42,8 +42,7 @@ noncomputable def countableAtomicPositiveFunctional (q : ℂˣ) [Fact (IsSelfAdj
 /-- Evaluating `countableAtomicPositiveFunctional` at an element recovers `countableAtomicTrace`. -/
 @[simp] theorem countableAtomicPositiveFunctional_apply (q : ℂˣ) [Fact (IsSelfAdjoint (q : ℂ))]
     {p : ι → ℂ} (hp : Summable fun a ↦ ‖p a‖) (hp0 : ∀ a, 0 ≤ p a) (n : ℕ)
-    (x : TypeAHeckeAlgebra ℂ q n) :
-    countableAtomicPositiveFunctional pos q hp hp0 n x = countableAtomicTrace pos q p hp n x :=
-  (rfl)
+    (x : TypeAHeckeAlgebra ℂ q n) : countableAtomicPositiveFunctional pos q hp hp0 n x =
+      countableAtomicTrace pos q p hp n x := (rfl)
 
 end TauCeti.TypeAHeckeAlgebra

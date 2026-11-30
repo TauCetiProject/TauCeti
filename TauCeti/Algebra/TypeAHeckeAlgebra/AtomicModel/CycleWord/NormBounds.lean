@@ -38,11 +38,11 @@ theorem norm_signedChecked_cycleWord_single_apply_le : ∀ {m : ℕ} (w : Fin (m
     have ih := norm_signedChecked_cycleWord_single_apply_le (Fin.init w)
     set z := signedChecked pos q (cycleWord q (m + 1)) (single (Fin.init w) 1) (Fin.init w)
     refine le_trans ?_ (mul_le_mul_of_nonneg_right ih (by positivity)); split_ifs
-    · exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ((le_max_left _ _).trans
-        (le_max_right _ _)) (norm_nonneg z))
+    · exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left
+        ((le_max_left _ _).trans (le_max_right _ _)) (norm_nonneg z))
     · rw [mul_neg, mul_one, norm_neg]; exact le_mul_of_one_le_right (norm_nonneg z) (le_max_left ..)
-    · exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ((le_max_right _ _).trans
-        (le_max_right _ _)) (norm_nonneg z))
+    · exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left
+        ((le_max_right _ _).trans (le_max_right _ _)) (norm_nonneg z))
     · rw [mul_zero, norm_zero]; positivity
 
 /-- Norm bound on the finite atomic trace of a cycle word `cycleWord (m + 1)`. -/

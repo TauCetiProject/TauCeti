@@ -42,12 +42,10 @@ variable {R : Type*} [CommRing R] {ι : Type*} [LinearOrder ι] (pos : ι → Pr
   suffices h : (signedChecked pos q (tailIncl q n x)).comp L = L.comp (signedChecked pos q x) by
     simpa [L] using LinearMap.congr_fun h v
   refine signedChecked_comp_eq_of_forall_T pos q _ L (fun i ↦ ?_) x
-  have hstrand : BraidGroup.strand (⟨i + 1, by omega⟩ : Fin (n + 1 - 1)) =
-      (BraidGroup.strand i).succ := Fin.ext (by simp)
-  have hstrandSucc : BraidGroup.strandSucc (⟨i + 1, by omega⟩ : Fin (n + 1 - 1)) =
-      (BraidGroup.strandSucc i).succ := Fin.ext (by simp)
   rw [tailIncl_T, signedChecked_T, signedChecked_T, LinearMap.smul_comp, LinearMap.comp_smul,
-    hstrand, hstrandSucc, signedCheckedR_comp_lmapDomain_cons]
+    show BraidGroup.strand (⟨i + 1, by omega⟩ : Fin (n + 1 - 1)) = (BraidGroup.strand i).succ from
+      Fin.ext (by simp), show BraidGroup.strandSucc (⟨i + 1, by omega⟩ : Fin (n + 1 - 1)) =
+      (BraidGroup.strandSucc i).succ from Fin.ext (by simp), signedCheckedR_comp_lmapDomain_cons]
 
 /-- `tailIncl` acts block-diagonally on words grouped by their first letter. -/
 theorem signedChecked_tailIncl_single_cons_apply_cons (x : TypeAHeckeAlgebra R q n)
@@ -58,7 +56,7 @@ theorem signedChecked_tailIncl_single_cons_apply_cons (x : TypeAHeckeAlgebra R q
   split_ifs with had
   · subst d; exact mapDomain_apply_of_injective (@Fin.cons_right_injective _ (fun _ ↦ ι) a) _ _
   · apply mapDomain_of_notMem_range; rintro ⟨_, hv⟩
-    exact had (by simpa using congrArg (fun z : Fin (n + 1) → ι ↦ z 0) hv)
+    exact had (by simpa using congrArg (· 0) hv)
 
 /-- Diagonal entry of `tailIncl x * T 0` at `Fin.cons a w`. -/
 theorem signedChecked_tailIncl_mul_T_zero_single_cons_apply
@@ -68,9 +66,9 @@ theorem signedChecked_tailIncl_mul_T_zero_single_cons_apply
       ((q⁻¹ : Rˣ) : R) * signedChecked pos q x (single w 1) w *
         (if a = w 0 then (if pos (w 0) then (q : R) ^ 2 else -1)
           else if a < w 0 then (q : R) ^ 2 - 1 else 0) := by
-  have hj : BraidGroup.strand (n := n + 2) (0 : Fin (n + 1)) = 0 := Fin.ext (by simp)
-  have hk : BraidGroup.strandSucc (n := n + 2) (0 : Fin (n + 1)) = Fin.succ 0 := Fin.ext (by simp)
-  simp only [map_mul, mul_apply_eq_comp, signedChecked_T, hj, hk, LinearMap.smul_apply,
+  simp only [map_mul, mul_apply_eq_comp, signedChecked_T, show BraidGroup.strand (n := n + 2)
+      (0 : Fin (n + 1)) = 0 from Fin.ext (by simp), show BraidGroup.strandSucc (n := n + 2)
+      (0 : Fin (n + 1)) = Fin.succ 0 from Fin.ext (by simp), LinearMap.smul_apply,
     signedCheckedR_single_one, Fin.cons_zero, Fin.cons_succ, Fin.cons_comp_swap_zero]
   rcases lt_trichotomy a (w 0) with h | rfl | h
   · simp only [h.ne, h.ne', h, ↓reduceIte, map_sub, map_smul, Finsupp.smul_apply,
@@ -98,9 +96,8 @@ private theorem sum_leftSlice [Fintype ι] (p : ι → R) (b : ι) :
 
 /-- **First-site (left-slice) Markov rule** for `atomicTrace`. -/
 theorem atomicTrace_T_zero_mul_tailIncl [Fintype ι] (p : ι → R) {z : R}
-    (hz : ∀ b, (if pos b then (q : R) ^ 2 else -1) * p b +
-      ((q : R) ^ 2 - 1) * ∑ a with a < b, p a = q * z)
-    (x : TypeAHeckeAlgebra R q (n + 1)) :
+    (hz : ∀ b, (if pos b then (q : R) ^ 2 else -1) * p b + ((q : R) ^ 2 - 1) *
+      ∑ a with a < b, p a = q * z) (x : TypeAHeckeAlgebra R q (n + 1)) :
     atomicTrace pos q p (n + 2) (T q (0 : Fin (n + 1)) * tailIncl q (n + 1) x) =
       z * atomicTrace pos q p (n + 1) x := by
   rw [atomicTrace_mul_comm, atomicTrace_eq_sum, ← (Fin.consEquiv fun _ ↦ ι).sum_comp]
@@ -121,7 +118,7 @@ theorem atomicTrace_eq_ocneanuTrace_of_leftSlice [Fintype ι] (p : ι → R) {z 
     (fun _ _ ↦ atomicTrace_castAdd_mul_natAdd pos q p)
     (fun _ ↦ atomicTrace_T_zero_mul_tailIncl pos q p hz) n x
 
-/-- **Positive discrete geometric model in first-site R-order** (`z = c * q ^ (2 * r + 1)`). -/
+/-- Real-weighted geometric model in first-site order (`z = c * q ^ (2 * r + 1)`). -/
 theorem atomicTrace_geometric_leftSlice_eq {r : ℕ} {c : R}
     (hc : c * ∑ a ∈ Finset.range (r + 1), ((q : R) ^ 2) ^ a = 1) (x : TypeAHeckeAlgebra R q n) :
     atomicTrace (fun _ : Fin (r + 1) ↦ True) q (fun a ↦ c * ((q : R) ^ 2) ^ (r - (a : ℕ))) n x =
@@ -134,15 +131,14 @@ theorem atomicTrace_geometric_leftSlice_eq {r : ℕ} {c : R}
         c * ∑ k ∈ Finset.Ico ((r - (b : ℕ)) + 1) (r + 1), ((q : R) ^ 2) ^ k := by
       rw [← Finset.mul_sum, Finset.sum_filter]; congr 1
       refine (Fintype.sum_equiv Fin.revPerm _ (fun a ↦ if r - (b : ℕ) < a then
-          ((q : R) ^ 2) ^ (a : ℕ) else 0) fun a ↦ by
-        simp only [Fin.revPerm_apply, Fin.val_rev, Fin.lt_def]
-        split_ifs <;> congr 1 <;> omega).trans ?_
+          ((q : R) ^ 2) ^ (a : ℕ) else 0) fun a ↦ ?_).trans ?_
+      · simp only [Fin.revPerm_apply, Fin.val_rev, Fin.lt_def]; split_ifs <;> congr 1 <;> omega
       rw [Fin.sum_univ_eq_sum_range (fun a ↦ if r - (b : ℕ) < a then ((q : R) ^ 2) ^ a else 0),
         ← Finset.sum_filter]; congr 1; ext k; simp; omega
-    have hqpow : ((q : R) ^ 2) ^ (r + 1) = (q : R) * (q : R) ^ (2 * r + 1) := by ring
     have hg := geom_sum_Ico_mul ((q : R) ^ 2) (by omega : r - (b : ℕ) + 1 ≤ r + 1)
-    rw [pow_succ' ((q : R) ^ 2) (r - (b : ℕ)), hqpow] at hg
-    simp only [↓reduceIte, hI]; linear_combination c * hg
+    rw [pow_succ' ((q : R) ^ 2) (r - (b : ℕ)), show ((q : R) ^ 2) ^ (r + 1) =
+      (q : R) * (q : R) ^ (2 * r + 1) by ring] at hg; simp only [↓reduceIte, hI]
+    linear_combination c * hg
 
 /-- **Negative discrete geometric model in first-site R-order** (`z = -(c * q⁻¹)`). -/
 theorem atomicTrace_negGeometric_eq {r : ℕ} {c : R}

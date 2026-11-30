@@ -123,9 +123,7 @@ namespace Finset
 theorem prod_eq_zero_of_not_forall {α β R : Type*} [CommMonoidWithZero R] (s : Finset α)
     (P : β → Prop) {p : β → R} (hp : ∀ a, ¬ P a → p a = 0) {w : α → β}
     (hw : ¬ ∀ i ∈ s, P (w i)) : ∏ i ∈ s, p (w i) = 0 := by
-  push Not at hw
-  obtain ⟨i, his, hi⟩ := hw
-  exact prod_eq_zero his (hp (w i) hi)
+  push Not at hw; obtain ⟨i, his, hi⟩ := hw; exact prod_eq_zero his (hp (w i) hi)
 
 /-- If the weight `w` vanishes outside `U`, then the weighted sum over the points of `S` lying in
 `U` is the weighted sum over all of `S`. -/

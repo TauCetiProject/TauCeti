@@ -13,10 +13,8 @@ import Mathlib.Tactic.FieldSimp
 /-!
 # Countable geometric models on Wenzl's continuous interval
 
-For `q : ℂˣ` with `Q = q ^ 2 > 0` and `z = q * η - q⁻¹ * (1 - η)`, we construct countable
-two-sided geometric models on `ℕ ⊕ₗ ℕᵒᵈ` realizing `η` in Wenzl's continuous interval
-(`wenzlGtOneWeight` for `1 < Q`, `wenzlLtOneWeight` for `0 < Q < 1`). Cf. Wenzl (1988, §3),
-Neretin (arXiv:2101.02133, §§1.6–1.7, §3.1).
+Constructs countable two-sided geometric models on `ℕ ⊕ₗ ℕᵒᵈ` for `1 < Q` (`wenzlGtOneWeight`)
+and `0 < Q < 1` (`wenzlLtOneWeight`) (cf. Wenzl 1988, §3; Neretin, arXiv:2101.02133, §§1.6–1.7).
 -/
 
 public section
@@ -39,8 +37,7 @@ instance : DecidablePred wenzlGtOnePos :=
 @[simp] theorem not_wenzlGtOnePos_inr (k : ℕᵒᵈ) : ¬ wenzlGtOnePos (Sum.inrₗ k) := by
   simp [wenzlGtOnePos]
 
-/-- Geometric weights on `ℕ ⊕ₗ ℕᵒᵈ` for `1 < Q`: `((1 + Q) * η - 1) / Q ^ (k + 1)` on `ℕ` and
-`(Q - (1 + Q) * η) / Q ^ (k + 1)` on `ℕᵒᵈ`. -/
+/-- Geometric weights on `ℕ ⊕ₗ ℕᵒᵈ` for `1 < Q`. -/
 noncomputable def wenzlGtOneWeight (Q η : ℝ) : ℕ ⊕ₗ ℕᵒᵈ → ℝ :=
   twoSidedGeom (((1 + Q) * η - 1) * Q⁻¹) ((Q - (1 + Q) * η) * Q⁻¹) Q⁻¹
 
@@ -58,8 +55,7 @@ theorem wenzlGtOneWeight_eq_twoSidedGeom (Q η : ℝ) : wenzlGtOneWeight Q η =
 
 /-- For `1 < Q` and `η ∈ [1 / (1 + Q), Q / (1 + Q)]`, `wenzlGtOneWeight Q η` is nonnegative. -/
 theorem wenzlGtOneWeight_nonneg {Q : ℝ} (hQ : 1 < Q) {η : ℝ}
-    (hη : η ∈ Set.Icc (1 / (1 + Q)) (Q / (1 + Q))) (a : ℕ ⊕ₗ ℕᵒᵈ) :
-    0 ≤ wenzlGtOneWeight Q η a :=
+    (hη : η ∈ Set.Icc (1 / (1 + Q)) (Q / (1 + Q))) (a : ℕ ⊕ₗ ℕᵒᵈ) : 0 ≤ wenzlGtOneWeight Q η a :=
   have hQi : 0 ≤ Q⁻¹ := inv_nonneg.mpr (zero_lt_one.trans hQ).le
   twoSidedGeom_nonneg (mul_nonneg (by linarith [(div_le_iff₀ (by linarith : 0 < 1 + Q)).mp hη.1])
     hQi) (mul_nonneg (by linarith [(le_div_iff₀ (by linarith : 0 < 1 + Q)).mp hη.2]) hQi) hQi a
@@ -71,19 +67,18 @@ theorem summable_norm_wenzlGtOneWeight {Q : ℝ} (hQ : 1 < Q) (η : ℝ) :
     (inv_lt_one_of_one_lt₀ hQ)
 
 /-- For `1 < Q` and any `η : ℝ`, the total weight of `wenzlGtOneWeight Q η` is `1`. -/
-theorem tsum_wenzlGtOneWeight {Q : ℝ} (hQ : 1 < Q) (η : ℝ) :
-    (∑' a, wenzlGtOneWeight Q η a) = 1 := by
-  have hQ0 : Q ≠ 0 := (zero_lt_one.trans hQ).ne'; have hQ1 : Q - 1 ≠ 0 := sub_ne_zero.mpr hQ.ne'
-  rw [wenzlGtOneWeight_eq_twoSidedGeom, tsum_twoSidedGeom _ _
-    (inv_nonneg.mpr (zero_lt_one.trans hQ).le) (inv_lt_one_of_one_lt₀ hQ)]; field_simp; ring
+theorem tsum_wenzlGtOneWeight {Q : ℝ} (hQ : 1 < Q) (η : ℝ) : (∑' a, wenzlGtOneWeight Q η a) = 1 :=
+  by have : Q ≠ 0 := (zero_lt_one.trans hQ).ne'; have : Q - 1 ≠ 0 := sub_ne_zero.mpr hQ.ne'
+     rw [wenzlGtOneWeight_eq_twoSidedGeom, tsum_twoSidedGeom _ _
+       (inv_nonneg.mpr (zero_lt_one.trans hQ).le) (inv_lt_one_of_one_lt₀ hQ)]; field_simp; ring
 
 /-- Every left slice of `wenzlGtOneWeight Q η` equals `(1 + Q) * η - 1`. -/
 theorem wenzlGtOneWeight_leftSlice {Q : ℝ} (hQ : 1 < Q) (η : ℝ) (b : ℕ ⊕ₗ ℕᵒᵈ) :
     (if wenzlGtOnePos b then Q else -1) * wenzlGtOneWeight Q η b +
       (Q - 1) * (∑' a, if a < b then wenzlGtOneWeight Q η a else 0) = (1 + Q) * η - 1 := by
   have hQ0 : Q ≠ 0 := (zero_lt_one.trans hQ).ne'
-  have hQsub : Q - 1 = Q * (1 - Q⁻¹) := by field_simp
-  rw [hQsub, mul_assoc]; obtain ⟨m | m, rfl⟩ := toLex.surjective b
+  rw [show Q - 1 = Q * (1 - Q⁻¹) by field_simp, mul_assoc]
+  obtain ⟨m | m, rfl⟩ := toLex.surjective b
   · rw [wenzlGtOneWeight_inl, wenzlGtOneWeight_eq_twoSidedGeom, mul_tsum_lt_twoSidedGeom_inl]
     simp only [wenzlGtOnePos_inl, ↓reduceIte]; field_simp; ring
   · rw [← toDual_ofDual m, wenzlGtOneWeight_inr, wenzlGtOneWeight_eq_twoSidedGeom,
@@ -133,8 +128,7 @@ theorem wenzlLtOneWeight_eq_twoSidedGeom (Q η : ℝ) :
 
 /-- For `0 < Q < 1` and `η ∈ [Q / (1 + Q), 1 / (1 + Q)]`, `wenzlLtOneWeight Q η` is nonnegative. -/
 theorem wenzlLtOneWeight_nonneg {Q : ℝ} (hQ0 : 0 < Q) {η : ℝ}
-    (hη : η ∈ Set.Icc (Q / (1 + Q)) (1 / (1 + Q))) (a : ℕ ⊕ₗ ℕᵒᵈ) :
-    0 ≤ wenzlLtOneWeight Q η a :=
+    (hη : η ∈ Set.Icc (Q / (1 + Q)) (1 / (1 + Q))) (a : ℕ ⊕ₗ ℕᵒᵈ) : 0 ≤ wenzlLtOneWeight Q η a :=
   twoSidedGeom_nonneg (by linarith [(le_div_iff₀ (by linarith : 0 < 1 + Q)).mp hη.2])
     (by linarith [(div_le_iff₀ (by linarith : 0 < 1 + Q)).mp hη.1]) hQ0.le a
 
@@ -166,7 +160,7 @@ theorem countableAtomicTrace_wenzlLtOneWeight_eq_ocneanuTrace {q : ℂˣ} {Q : �
       InfiniteTypeAHeckeAlgebra.ocneanuTrace ℂ q
         ((q : ℂ) * η - (↑q⁻¹ : ℂ) * (1 - η)) (toInfinite ℂ q n x) :=
   countableAtomicTrace_ofReal_eq_ocneanuTrace_of_leftSlice wenzlLtOnePos hqQ
-    (summable_norm_wenzlLtOneWeight hQ0 hQ1 η) η
-    (tsum_wenzlLtOneWeight hQ0 hQ1 η) (wenzlLtOneWeight_leftSlice hQ0 hQ1 η) x
+    (summable_norm_wenzlLtOneWeight hQ0 hQ1 η) η (tsum_wenzlLtOneWeight hQ0 hQ1 η)
+    (wenzlLtOneWeight_leftSlice hQ0 hQ1 η) x
 
 end TauCeti.TypeAHeckeAlgebra

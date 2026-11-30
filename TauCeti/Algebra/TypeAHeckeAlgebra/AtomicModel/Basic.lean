@@ -15,7 +15,6 @@ import Mathlib.Tactic.Module
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.Data.Set.Function
 
 /-!
 # Atomic tensor models of Markov traces on the type-A Hecke algebra
@@ -166,10 +165,10 @@ theorem signedChecked_comp_lmapDomain_strictMono {ι' : Type*} [LinearOrder ι']
     (pos' : ι' → Prop) [DecidablePred pos'] {g : ι' → ι} (hg : StrictMono g)
     (hpos : ∀ a, pos (g a) ↔ pos' a) (x : TypeAHeckeAlgebra R q n) :
     (signedChecked pos q x).comp (lmapDomain R R (fun v : Fin n → ι' ↦ g ∘ v)) =
-      (lmapDomain R R (fun v : Fin n → ι' ↦ g ∘ v)).comp (signedChecked pos' q x) := by
-  refine signedChecked_comp_eq_of_forall_T pos q (AlgHom.id R _) _ (fun i ↦ ?_) x
-  rw [AlgHom.id_apply, signedChecked_T, signedChecked_T, LinearMap.smul_comp,
-    LinearMap.comp_smul, signedCheckedR_comp_lmapDomain_strictMono pos pos' (q : R) hg hpos]
+      (lmapDomain R R (fun v : Fin n → ι' ↦ g ∘ v)).comp (signedChecked pos' q x) :=
+  signedChecked_comp_eq_of_forall_T pos q (AlgHom.id R _) _ (fun i ↦ by
+    rw [AlgHom.id_apply, signedChecked_T, signedChecked_T, LinearMap.smul_comp,
+      LinearMap.comp_smul, signedCheckedR_comp_lmapDomain_strictMono pos pos' (q : R) hg hpos]) x
 
 /-- **Alphabet embedding invariance of `signedChecked`** on matrix entries under strictly monotone
 sign-preserving maps `g : ι' → ι`. -/
@@ -178,10 +177,9 @@ theorem signedChecked_strictMono_single_apply {ι' : Type*} [LinearOrder ι']
     (hpos : ∀ a, pos (g a) ↔ pos' a) (x : TypeAHeckeAlgebra R q n) (w u : Fin n → ι') :
     signedChecked pos q x (single (g ∘ w) 1) (g ∘ u) =
       signedChecked pos' q x (single w 1) u := by
-  have hw := LinearMap.congr_fun
-    (signedChecked_comp_lmapDomain_strictMono pos q pos' hg hpos x) (single w 1)
-  simpa [mapDomain_apply_of_injective (hg.injective.comp_left (α := Fin n))] using
-    congrArg (· (g ∘ u)) hw
+  simpa [mapDomain_apply_of_injective (hg.injective.comp_left (α := Fin n))] using congrArg
+    (· (g ∘ u)) (LinearMap.congr_fun
+      (signedChecked_comp_lmapDomain_strictMono pos q pos' hg hpos x) (single w 1))
 
 /-- The action of an element after adding an uncrossed last strand is its original action with
 the last letter held fixed. -/
@@ -373,13 +371,10 @@ theorem atomicTrace_subtype_eq_of_eq_zero [Finite ι] (P : ι → Prop)
       atomicTrace pos q p n x := by
   classical
   cases nonempty_fintype ι
-  have hoff : ∀ w ∈ (Finset.univ : Finset (Fin n → ι)),
-      w ∉ Finset.univ.image (fun (w : Fin n → {a : ι // P a}) ↦ Subtype.val ∘ w) →
-      signedChecked pos q x (single w 1) w * ∏ i, p (w i) = 0 := fun w _ hw ↦ by
-    rw [Finset.prod_eq_zero_of_not_forall Finset.univ P hp fun hP ↦ hw <|
-      Finset.mem_image.mpr ⟨fun i ↦ ⟨w i, hP i (Finset.mem_univ i)⟩, Finset.mem_univ _, rfl⟩,
-      mul_zero]
-  rw [atomicTrace_eq_sum, atomicTrace_eq_sum, ← Finset.sum_subset (Finset.subset_univ _) hoff,
+  rw [atomicTrace_eq_sum, atomicTrace_eq_sum, ← Finset.sum_subset (Finset.subset_univ
+      (Finset.univ.image fun w : Fin n → {a : ι // P a} ↦ Subtype.val ∘ w)) (fun w _ hw ↦ by
+    rw [Finset.prod_eq_zero_of_not_forall Finset.univ P hp fun hP ↦ hw <| Finset.mem_image.mpr
+      ⟨fun i ↦ ⟨w i, hP i (Finset.mem_univ i)⟩, Finset.mem_univ _, rfl⟩, mul_zero]),
     Finset.sum_image (Subtype.val_injective.comp_left.injOn)]
   exact Finset.sum_congr rfl fun w _ ↦ by
     rw [signedChecked_strictMono_single_apply pos q (fun a : {a : ι // P a} ↦ pos a)
@@ -405,9 +400,8 @@ theorem atomicTrace_orderIso {α β : Type*} [LinearOrder α] [LinearOrder β] [
   have := Fintype.ofFinite α; have := Fintype.ofFinite β
   rw [atomicTrace_eq_sum, atomicTrace_eq_sum, ← (Equiv.piCongrRight fun _ ↦ e.toEquiv).sum_comp]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  have hw : (Equiv.piCongrRight fun _ ↦ e.toEquiv) w = e ∘ w :=
-    funext fun i ↦ Equiv.piCongrRight_apply (fun _ ↦ e.toEquiv) w i
-  rw [hw, signedChecked_strictMono_single_apply posβ q posα e.strictMono hpos x w w]; simp [hp]
+  rw [show (Equiv.piCongrRight fun _ ↦ e.toEquiv) w = e ∘ w from rfl,
+    signedChecked_strictMono_single_apply posβ q posα e.strictMono hpos x w w]; simp [hp]
 
 /-- **A geometric atomic model.** On `r + 1` positive letters with weights `c * Q ^ a`,
 `Q = q ^ 2`, normalized by `c * [r + 1]_Q = 1`, the atomic trace is the Ocneanu trace with

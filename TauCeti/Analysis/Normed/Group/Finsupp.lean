@@ -71,9 +71,8 @@ theorem sum_norm_sum_le {ι : Type*} (f : ι → α →₀ E) (s : Finset ι) :
   classical
   induction s using Finset.induction with
   | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi, Finset.sum_insert hi]
-    exact (sum_norm_add_le _ _).trans (add_le_add_right ih _)
+  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi]; exact
+      (sum_norm_add_le _ _).trans (add_le_add_right ih _)
 
 /-- The `ℓ¹`-sum of norms is invariant under negation. -/
 @[simp]

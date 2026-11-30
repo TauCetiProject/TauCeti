@@ -817,8 +817,7 @@ theorem eq_toInfinite_of_T_zero_mul_tailIncl (hτ : IsMarkovTrace z τ)
     (h_block : ∀ a b x y, φ (a + b) (castAdd R q a b x * natAdd R q a b y) = φ a x * φ b y)
     (h_left : ∀ n x,
       φ (n + 2) (TypeAHeckeAlgebra.T q (0 : Fin (n + 1)) * tailIncl q (n + 1) x) = z * φ (n + 1) x)
-    (n : ℕ) (x : TypeAHeckeAlgebra R q n) :
-    φ n x = τ (toInfinite R q n x) := by
+    (n : ℕ) (x : TypeAHeckeAlgebra R q n) : φ n x = τ (toInfinite R q n x) := by
   let ψ (m : ℕ) := τ.comp (toInfinite R q m).toLinearMap
   have hψm (a b : ℕ) (u : TypeAHeckeAlgebra R q a) (v : TypeAHeckeAlgebra R q b) :
       ψ (a + b) (castAdd R q a b u * natAdd R q a b v) = ψ a u * ψ b v := by

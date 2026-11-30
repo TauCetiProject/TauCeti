@@ -15,20 +15,9 @@ import Mathlib.Tactic.Linarith
 # Wenzl's positive-real parameter set
 
 This file defines Wenzl's positive-real projection parameter set `TauCeti.wenzlPositiveSet` for
-`Q > 0` and records its interval inclusion, inversion, and complement symmetries, together with the
-Markov-parameter conversion `TauCeti.mul_markovParam_proj_eq`.
-
-## Main definitions
-
-* `TauCeti.wenzlPositiveSet Q`: Wenzl's positive-real projection parameter set, the closed interval
-  between `1 / (1 + Q)` and `Q / (1 + Q)` union `{wenzlParam d Q | d ≠ 0}`.
-
-## Main results
-
-* `TauCeti.wenzlPositiveSet_inv` and `TauCeti.one_sub_mem_wenzlPositiveSet_iff`: symmetries of
-  `wenzlPositiveSet Q` (`mem_wenzlPositiveSet_iff`, `wenzlParam_mem_wenzlPositiveSet`).
-* `TauCeti.mul_markovParam_proj_eq`: converting a real projection parameter to the scaled Markov
-  parameter `q * z` in `ℂ`.
+`Q > 0` and records its interval inclusion, inversion (`wenzlPositiveSet_inv`), and complement
+(`one_sub_mem_wenzlPositiveSet_iff`) symmetries, together with the Markov-parameter conversion
+`TauCeti.mul_markovParam_proj_eq`.
 -/
 
 public section
@@ -68,23 +57,22 @@ theorem mem_wenzlPositiveSet_of_mem_Icc_of_le_one {Q : ℝ} (hQ0 : 0 ≤ Q) (hQ1
 /-- Inversion symmetry `wenzlPositiveSet Q⁻¹ = wenzlPositiveSet Q` for `0 < Q`. -/
 @[simp] theorem wenzlPositiveSet_inv {Q : ℝ} (hQ : 0 < Q) :
     wenzlPositiveSet Q⁻¹ = wenzlPositiveSet Q := by
-  have h1 : 1 / (1 + Q⁻¹) = Q / (1 + Q) := by field_simp; ring
-  have h2 : Q⁻¹ / (1 + Q⁻¹) = 1 / (1 + Q) := by field_simp; ring
-  ext η; simp [mem_wenzlPositiveSet_iff, h1, h2, min_comm (Q / (1 + Q)),
+  ext η; simp [mem_wenzlPositiveSet_iff, show 1 / (1 + Q⁻¹) = Q / (1 + Q) by field_simp; ring,
+    show Q⁻¹ / (1 + Q⁻¹) = 1 / (1 + Q) by field_simp; ring, min_comm (Q / (1 + Q)),
     max_comm (Q / (1 + Q)), wenzlParam_inv]
 
 /-- Complement symmetry `1 - η ∈ wenzlPositiveSet Q ↔ η ∈ wenzlPositiveSet Q` for `0 < Q`. -/
 @[simp] theorem one_sub_mem_wenzlPositiveSet_iff {Q : ℝ} (hQ : 0 < Q) {η : ℝ} :
     1 - η ∈ wenzlPositiveSet Q ↔ η ∈ wenzlPositiveSet Q := by
-  suffices h : ∀ x ∈ wenzlPositiveSet Q, 1 - x ∈ wenzlPositiveSet Q from ⟨fun hx ↦ by
-    simpa using h (1 - η) hx, h η⟩
+  suffices h : ∀ x ∈ wenzlPositiveSet Q, 1 - x ∈ wenzlPositiveSet Q from
+    ⟨fun hx ↦ by simpa using h (1 - η) hx, h η⟩
   rintro x (hx | ⟨d, hd, rfl⟩)
   · have hmm : min (1 / (1 + Q)) (Q / (1 + Q)) + max (1 / (1 + Q)) (Q / (1 + Q)) = 1 :=
       (min_add_max _ _).trans (by have : 1 + Q ≠ 0 := by { linarith }; field_simp)
     exact Or.inl ⟨by linarith [hx.2], by linarith [hx.1]⟩
-  · refine Or.inr ⟨-d, neg_ne_zero.mpr hd, ?_⟩; linarith [wenzlParam_add_wenzlParam_neg (mul_ne_zero
+  · exact Or.inr ⟨-d, neg_ne_zero.mpr hd, by linarith [wenzlParam_add_wenzlParam_neg (mul_ne_zero
       (by linarith : 1 + Q ≠ 0) (sum_pos (fun i _ ↦ pow_pos hQ i) (nonempty_range_iff.mpr
-        (Int.natAbs_ne_zero.mpr hd))).ne')]
+        (Int.natAbs_ne_zero.mpr hd))).ne')]⟩
 
 /-- Converting projection parameter `η` to `q * z`:
 `q * (q * η - q⁻¹ * (1 - η)) = (1 + Q) * η - 1`. -/

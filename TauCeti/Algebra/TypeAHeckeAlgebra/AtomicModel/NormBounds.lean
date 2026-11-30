@@ -46,19 +46,17 @@ theorem exists_norm_signedChecked_single_apply_le (x : TypeAHeckeAlgebra R q n) 
     have := norm_nonneg ((q : R) ^ 2 - 1); have := norm_nonneg (q : R); split_ifs
     · exact (hs _ w).trans (by nlinarith)
     · rw [neg_smul, one_smul, Finsupp.sum_norm_neg]; exact (h1 w).trans (by nlinarith)
-    · rw [sub_eq_add_neg]; refine (Finsupp.sum_norm_add_le _ _).trans ?_
-      rw [Finsupp.sum_norm_neg]; exact (add_le_add (hs _ _) (hs _ _)).trans (by nlinarith)
+    · rw [sub_eq_add_neg]; exact (Finsupp.sum_norm_add_le _ _).trans (by
+        rw [Finsupp.sum_norm_neg]; exact (add_le_add (hs _ _) (hs _ _)).trans (by nlinarith))
     · rw [Finsupp.sum_norm_neg]; exact (hs _ _).trans (by nlinarith)
   | algebraMap r => exact ⟨‖r‖ * ‖(1 : R)‖, by positivity, fun w ↦ by
       rw [AlgHom.commutes, Module.algebraMap_end_apply]; exact hs r w⟩
-  | add _ _ _ _ hx hy =>
-    obtain ⟨Bx, hBx0, hBx⟩ := hx; obtain ⟨By, hBy0, hBy⟩ := hy
-    exact ⟨Bx + By, add_nonneg hBx0 hBy0, fun w ↦ by
+  | add _ _ _ _ hx hy => exact let ⟨Bx, hBx0, hBx⟩ := hx; let ⟨By, hBy0, hBy⟩ := hy
+    ⟨Bx + By, add_nonneg hBx0 hBy0, fun w ↦ by
       rw [map_add, LinearMap.add_apply]
       exact (Finsupp.sum_norm_add_le _ _).trans (add_le_add (hBx w) (hBy w))⟩
-  | mul _ _ _ _ hx hy =>
-    obtain ⟨Bx, hBx0, hBx⟩ := hx; obtain ⟨By, hBy0, hBy⟩ := hy
-    exact ⟨Bx * By, mul_nonneg hBx0 hBy0, fun w ↦ by
+  | mul _ _ _ _ hx hy => exact let ⟨Bx, hBx0, hBx⟩ := hx; let ⟨By, hBy0, hBy⟩ := hy
+    ⟨Bx * By, mul_nonneg hBx0 hBy0, fun w ↦ by
       rw [map_mul, mul_apply_eq_comp]
       exact (LinearMap.sum_norm_apply_le _ hBx _).trans (by gcongr; exact hBy w)⟩
 

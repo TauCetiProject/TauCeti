@@ -30,26 +30,25 @@ theorem nonempty_countableAtomicRealization_wenzlParam {q : ℂˣ} {Q : ℝ} (hQ
     (hQ : (Q : ℂ) = (q : ℂ) ^ 2) {d : ℤ} (hd : d ≠ 0) :
     Nonempty (CountableAtomicRealization q
       ((q : ℂ) * ((wenzlParam d Q : ℝ) : ℂ) - (↑q⁻¹ : ℂ) * (1 - ((wenzlParam d Q : ℝ) : ℂ)))) := by
-  obtain ⟨_ | r, rfl | rfl⟩ := Int.eq_nat_or_neg d <;>
-    [exact absurd rfl hd; exact absurd (by simp) hd; skip; skip]
+  obtain ⟨_ | r, rfl | rfl⟩ := Int.eq_nat_or_neg d <;> [exact absurd rfl hd;
+    exact absurd (by simp) hd; skip; skip]
   all_goals
     set Z : ℝ := ∑ a ∈ Finset.range (r + 1), Q ^ a; set c : ℝ := Z⁻¹
     have hZ0 : 0 < Z := Finset.sum_pos (fun a _ ↦ pow_pos hQ0 a) (by simp)
     have hcZ : (c : ℂ) * ∑ a ∈ Finset.range (r + 1), ((q : ℂ) ^ 2) ^ a = 1 := by
       simpa [c, Z, hQ] using congrArg ((↑) : ℝ → ℂ) (inv_mul_cancel₀ hZ0.ne')
     have h1Q : 1 + (q : ℂ) ^ 2 ≠ 0 := by rw [← hQ]; exact mod_cast (by linarith : (1 + Q : ℝ) ≠ 0)
-    have hmap (k : ℤ) : ((wenzlParam k Q : ℝ) : ℂ) = wenzlParam k ((q : ℂ) ^ 2) :=
-      hQ ▸ map_wenzlParam Complex.ofRealHom k Q
     have htsum : (∑' a : Fin (r + 1), c * Q ^ (a : ℕ)) = 1 := by
       rw [tsum_fintype, ← Finset.mul_sum, Fin.sum_univ_eq_sum_range]; exact inv_mul_cancel₀ hZ0.ne'
-  · exact ⟨⟨Fin (r + 1), fun _ ↦ True, fun a ↦ c * Q ^ (a : ℕ), (hasSum_fintype _).summable,
-      fun a ↦ mul_pos (inv_pos.mpr hZ0) (pow_pos hQ0 a), htsum, fun x ↦ by
-        rw [hmap, mul_wenzlParam_natCast_sub h1Q hcZ, countableAtomicTrace_eq_atomicTrace]
-        simpa [hQ] using atomicTrace_geometric_eq q hcZ x⟩⟩
-  · exact ⟨⟨Fin (r + 1), fun _ ↦ False, fun a ↦ c * Q ^ (a : ℕ), (hasSum_fintype _).summable,
-      fun a ↦ mul_pos (inv_pos.mpr hZ0) (pow_pos hQ0 a), htsum, fun x ↦ by
-        rw [hmap, mul_wenzlParam_neg_natCast_sub h1Q hcZ, countableAtomicTrace_eq_atomicTrace]
-        simpa [hQ] using atomicTrace_negGeometric_eq q hcZ x⟩⟩
+    have hpos (a : Fin (r + 1)) : 0 < c * Q ^ (a : ℕ) := mul_pos (inv_pos.mpr hZ0) (pow_pos hQ0 a)
+    have hmap (k : ℤ) : ((wenzlParam k Q : ℝ) : ℂ) = wenzlParam k ((q : ℂ) ^ 2) :=
+      hQ ▸ map_wenzlParam Complex.ofRealHom k Q
+  · exact ⟨⟨Fin (r + 1), fun _ ↦ True, _, (hasSum_fintype _).summable, hpos, htsum, fun x ↦ by
+      rw [hmap, mul_wenzlParam_natCast_sub h1Q hcZ, countableAtomicTrace_eq_atomicTrace]
+      simpa [hQ] using atomicTrace_geometric_eq q hcZ x⟩⟩
+  · exact ⟨⟨Fin (r + 1), fun _ ↦ False, _, (hasSum_fintype _).summable, hpos, htsum, fun x ↦ by
+      rw [hmap, mul_wenzlParam_neg_natCast_sub h1Q hcZ, countableAtomicTrace_eq_atomicTrace]
+      simpa [hQ] using atomicTrace_negGeometric_eq q hcZ x⟩⟩
 
 /-- **Countable atomic realization of the Ocneanu trace on Wenzl's positive set** away from
 `(Q, η) = (1, 1 / 2)`. -/
@@ -60,16 +59,16 @@ theorem nonempty_countableAtomicRealization_ocneanuTrace {q : ℂˣ} {Q : ℝ} (
   have : Countable (ℕ ⊕ₗ ℕᵒᵈ) := Countable.of_equiv (ℕ ⊕ ℕᵒᵈ) toLex.symm
   rcases mem_wenzlPositiveSet_iff.mp hη with hIcc | ⟨d, hd, rfl⟩
   · rcases lt_trichotomy Q 1 with hQlt | rfl | hQgt
-    · have hle := div_le_div_of_nonneg_right hQlt.le (by linarith : 0 ≤ 1 + Q)
-      rw [min_eq_right hle, max_eq_left hle] at hIcc
+    · rw [min_eq_right (div_le_div_of_nonneg_right hQlt.le (by linarith)),
+        max_eq_left (div_le_div_of_nonneg_right hQlt.le (by linarith))] at hIcc
       exact ⟨.ofNonneg wenzlLtOnePos (wenzlLtOneWeight Q η)
         (summable_norm_wenzlLtOneWeight hQ0 hQlt η) (wenzlLtOneWeight_nonneg hQ0 hIcc)
         (tsum_wenzlLtOneWeight hQ0 hQlt η) fun x ↦
           countableAtomicTrace_wenzlLtOneWeight_eq_ocneanuTrace hQ0 hQlt hQ.symm η x⟩
     · rw [one_add_one_eq_two, min_self, max_self, Set.Icc_self, Set.mem_singleton_iff] at hIcc
       exact absurd ⟨rfl, hIcc⟩ hreg
-    · have hle := div_le_div_of_nonneg_right hQgt.le (by linarith : 0 ≤ 1 + Q)
-      rw [min_eq_left hle, max_eq_right hle] at hIcc
+    · rw [min_eq_left (div_le_div_of_nonneg_right hQgt.le (by linarith)),
+        max_eq_right (div_le_div_of_nonneg_right hQgt.le (by linarith))] at hIcc
       exact ⟨.ofNonneg wenzlGtOnePos (wenzlGtOneWeight Q η)
         (summable_norm_wenzlGtOneWeight hQgt η) (wenzlGtOneWeight_nonneg hQgt hIcc)
         (tsum_wenzlGtOneWeight hQgt η) fun x ↦

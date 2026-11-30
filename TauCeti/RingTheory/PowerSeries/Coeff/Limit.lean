@@ -39,12 +39,11 @@ theorem tendsto_coeff_of_mul_eq {R ι : Type*} [Ring R] [TopologicalSpace R] [Is
   | ind k ih =>
     have hsolve (P Q : R⟦X⟧) (hQ : constantCoeff Q = 1) :
         coeff k P = coeff k (P * Q) - ∑ i ∈ Finset.range k, coeff i P * coeff (k - i) Q := by
-      rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ coeff i P * coeff j Q)
-          k, Finset.sum_range_succ, Nat.sub_self, coeff_zero_eq_constantCoeff, hQ, mul_one,
+      rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (coeff · P * coeff · Q),
+        Finset.sum_range_succ, Nat.sub_self, coeff_zero_eq_constantCoeff, hQ, mul_one,
         add_sub_cancel_left]
     simp_rw [fun i ↦ hsolve (F i) (B i) (hB_const i), hmul, hsolve L B₀ hB₀_const, hmul₀]
-    exact (hA k).sub (tendsto_finsetSum _ fun i hi ↦
-      (ih i (Finset.mem_range.mp hi)).mul (hB (k - i)))
+    exact (hA k).sub (tendsto_finsetSum _ fun i hi ↦ (ih i (Finset.mem_range.mp hi)).mul (hB _))
 
 /-- Coefficientwise convergence of `(1 + C (c / N) * X) ^ N` to `rescale c (exp 𝕜)`. -/
 theorem tendsto_coeff_one_add_div_pow {𝕜 : Type*} [Field 𝕜] [Algebra ℚ 𝕜] [TopologicalSpace 𝕜]
@@ -70,8 +69,8 @@ theorem tendsto_coeff_one_add_div_pow {𝕜 : Type*} [Field 𝕜] [Algebra ℚ �
         (Finset.prod_congr rfl fun i hi ↦ Nat.cast_sub ((Finset.mem_range.mp hi).le.trans hkN))
     have hprod : ∏ i ∈ Finset.range k, (1 - (i : 𝕜) * (N : 𝕜)⁻¹) =
         (∏ i ∈ Finset.range k, ((N : 𝕜) - i)) / (N : 𝕜) ^ k := by
-      have hNk : (N : 𝕜) ^ k = ∏ _i ∈ Finset.range k, (N : 𝕜) := by simp
-      rw [hNk, ← Finset.prod_div_distrib]; exact Finset.prod_congr rfl fun i _ ↦ by field_simp
+      rw [show (N : 𝕜) ^ k = ∏ _i ∈ Finset.range k, (N : 𝕜) by simp, ← Finset.prod_div_distrib]
+      exact Finset.prod_congr rfl fun i _ ↦ by field_simp
     rw [hpow, map_sum]; simp only [coeff_C_mul_X_pow, Finset.sum_ite_eq, Finset.mem_range,
       Nat.lt_succ_iff.mpr hkN, ↓reduceIte, hprod, ← hdesc, div_pow]; field_simp
   have h1 : Tendsto (fun N : ℕ ↦ ∏ i ∈ Finset.range k, (1 - (i : 𝕜) * (N : 𝕜)⁻¹)) atTop (𝓝 1) := by

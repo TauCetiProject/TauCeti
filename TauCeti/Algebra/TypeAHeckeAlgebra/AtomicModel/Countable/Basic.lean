@@ -76,11 +76,11 @@ theorem countableAtomicTrace_subtype_eq_of_eq_zero (P : ι → Prop) (p : ι →
       (fun a ↦ p a) (hp_sum.comp_injective Subtype.val_injective) n x =
       countableAtomicTrace pos q p hp_sum n x := by
   rw [countableAtomicTrace_apply, countableAtomicTrace_apply, ← (Subtype.val_injective.comp_left
-    (α := Fin n)).tsum_eq (f := fun w : Fin n → ι ↦ signedChecked pos q x (single w 1) w *
-      ∏ i, p (w i)) fun w hw ↦ by
+    (α := Fin n)).tsum_eq (f := fun w : Fin n → ι ↦ signedChecked pos q x (single w 1) w * ∏ i, p
+      (w i)) fun w hw ↦ by
     by_contra hrange; rw [Set.mem_range_comp_subtype_val] at hrange
-    exact hw (mul_eq_zero_of_right _ (Finset.prod_eq_zero_of_not_forall Finset.univ P hp fun hP ↦
-      hrange fun i ↦ hP i (Finset.mem_univ _)))]
+    exact hw <| mul_eq_zero_of_right _ <| Finset.prod_eq_zero_of_not_forall Finset.univ P hp
+      fun hP ↦ hrange fun i ↦ hP i (Finset.mem_univ _)]
   exact tsum_congr fun w ↦ congrArg (· * ∏ i, p (w i)) (signedChecked_strictMono_single_apply
     pos q _ (Subtype.strictMono_coe P) (fun _ ↦ Iff.rfl) x w w).symm
 
@@ -101,12 +101,12 @@ theorem tendsto_atomicTrace_finset (p : ι → R) (hp : Summable fun a ↦ ‖p 
     (tendsto_atTop_atTop.mpr fun T ↦ ⟨T.biUnion fun w ↦ Finset.univ.image w, fun s hs w hw ↦
       Fintype.mem_piFinset.mpr fun i ↦ hs (Finset.mem_biUnion.mpr ⟨w, hw,
         Finset.mem_image_of_mem w (Finset.mem_univ i)⟩)⟩)).congr fun s ↦ ?_
-  rw [comp_apply, atomicTrace_eq_sum]; symm
-  refine Finset.sum_bij (fun (w : Fin n → s) _ ↦ Subtype.val ∘ w) (fun w _ ↦
-    Fintype.mem_piFinset.mpr fun i ↦ (w i).property) (fun _ _ _ _ h ↦ funext fun i ↦ Subtype.ext
-    (congrFun h i)) (fun w hw ↦ ⟨fun i ↦ ⟨w i, Fintype.mem_piFinset.mp hw i⟩, Finset.mem_univ _,
-    rfl⟩) fun w _ ↦ by rw [signedChecked_strictMono_single_apply pos q (fun a : s ↦ pos a)
-      (fun _ _ h ↦ h) fun _ ↦ Iff.rfl]; rfl
+  rw [comp_apply, atomicTrace_eq_sum]; exact (Finset.sum_bij (fun (w : Fin n → s) _ ↦
+    Subtype.val ∘ w) (fun w _ ↦ Fintype.mem_piFinset.mpr fun i ↦ (w i).property) (fun _ _ _ _ h ↦
+      funext fun i ↦ Subtype.ext (congrFun h i)) (fun w hw ↦ ⟨fun i ↦ ⟨w i,
+        Fintype.mem_piFinset.mp hw i⟩, Finset.mem_univ _, rfl⟩) fun w _ ↦ by
+      rw [signedChecked_strictMono_single_apply pos q (fun a : s ↦ pos a) (fun _ _ h ↦ h)
+        fun _ ↦ Iff.rfl]; rfl).symm
 
 /-- The countable atomic trace is tracial. -/
 theorem countableAtomicTrace_mul_comm (p : ι → R) (hp : Summable fun a ↦ ‖p a‖) {n : ℕ}
@@ -124,8 +124,7 @@ theorem countableAtomicTrace_mul_comm (p : ι → R) (hp : Summable fun a ↦ �
 
 /-- Adding an uncrossed last strand multiplies `countableAtomicTrace` by `∑' a, p a`. -/
 @[simp] theorem countableAtomicTrace_strandIncl (p : ι → R) (hp : Summable fun a ↦ ‖p a‖) {n : ℕ}
-    (x : TypeAHeckeAlgebra R q n) :
-    countableAtomicTrace pos q p hp (n + 1) (strandIncl R q n x) =
+    (x : TypeAHeckeAlgebra R q n) : countableAtomicTrace pos q p hp (n + 1) (strandIncl R q n x) =
       countableAtomicTrace pos q p hp n x * ∑' a, p a :=
   tendsto_nhds_unique (tendsto_atomicTrace_finset pos q p hp (n + 1) (strandIncl R q n x)) <|
     ((tendsto_atomicTrace_finset pos q p hp n x).mul hp.of_norm.hasSum).congr fun s ↦ by

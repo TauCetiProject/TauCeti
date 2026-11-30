@@ -171,15 +171,13 @@ puts the old last entry at the end. -/
 theorem snoc_comp_swap_last {n : ℕ} (c : Fin (n + 1) → α) (z : α) :
     snoc c z ∘ Equiv.swap (last n).castSucc (last (n + 1)) =
       snoc (Function.update c (last n) z) (c (last n)) := by
-  rw [Equiv.comp_swap_eq_update]
-  simp [← snoc_update, update_snoc_last]
+  rw [Equiv.comp_swap_eq_update]; simp [← snoc_update, update_snoc_last]
 
 /-- Exchanging the first two entries of `Fin.cons z c` replaces the first entry of `c` by `z` and
 puts the old first entry at the front. -/
 theorem cons_comp_swap_zero {n : ℕ} (z : α) (c : Fin (n + 1) → α) :
     cons z c ∘ Equiv.swap 0 (0 : Fin (n + 1)).succ = cons (c 0) (Function.update c 0 z) := by
-  rw [Equiv.comp_swap_eq_update, Function.update_comm (succ_ne_zero _)]
-  simp
+  rw [Equiv.comp_swap_eq_update, Function.update_comm (succ_ne_zero _)]; simp
 
 /-- Exchanging the entries `j.succ` and `k.succ` of `Fin.cons z c` is prepending `z` to `c` with
 the entries `j` and `k` exchanged. -/
