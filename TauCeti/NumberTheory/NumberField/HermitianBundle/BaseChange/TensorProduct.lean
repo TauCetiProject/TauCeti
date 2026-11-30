@@ -103,6 +103,25 @@ def isometryEquivBaseChangeTmul (E F : HermitianBundle.{u, v} K) :
       ((E.baseChange (L := L)).tmul (F.baseChange (L := L))).metric :=
   E.metric.isometryEquivBaseChangeTmul F.metric
 
+@[simp]
+theorem isometryEquivBaseChangeTmul_tmul (E F : HermitianBundle.{u, v} K) (a : 𝓞 L) (x : E)
+    (y : F) :
+    E.isometryEquivBaseChangeTmul F (a ⊗ₜ (x ⊗ₜ y)) = (a ⊗ₜ x) ⊗ₜ (1 ⊗ₜ y) :=
+  E.metric.isometryEquivBaseChangeTmul_tmul F.metric a x y
+
+@[simp]
+theorem toLinearEquiv_isometryEquivBaseChangeTmul (E F : HermitianBundle.{u, v} K) :
+    (E.isometryEquivBaseChangeTmul F (L := L)).toLinearEquiv =
+      TensorProduct.AlgebraTensorModule.distribBaseChange (𝓞 K) (𝓞 L) E F :=
+  (rfl)
+
+/-- The inverse isometry sends `(a ⊗ x) ⊗ (b ⊗ y)` to `(a b) ⊗ (x ⊗ y)`. -/
+@[simp]
+theorem isometryEquivBaseChangeTmul_symm_tmul (E F : HermitianBundle.{u, v} K) (a b : 𝓞 L)
+    (x : E) (y : F) :
+    (E.isometryEquivBaseChangeTmul F).symm ((a ⊗ₜ x) ⊗ₜ (b ⊗ₜ y)) = (a * b) ⊗ₜ (x ⊗ₜ y) :=
+  E.metric.isometryEquivBaseChangeTmul_symm_tmul F.metric a b x y
+
 end HermitianBundle
 
 end TauCeti
