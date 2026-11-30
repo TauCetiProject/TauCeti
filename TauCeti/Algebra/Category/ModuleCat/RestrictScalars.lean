@@ -79,6 +79,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
   scalars along a ring homomorphism `f : R →+* S` making `S` a projective `R`-module.
 * `RingEquiv.projective_restrictScalars_iff`: projectivity is invariant under restriction of
   scalars along a ring isomorphism.
+* `RingEquiv.exists_restrictScalars_linearEquiv_quotient`: a quotient of the regular module
+  remains a quotient of the regular module after restriction along a ring isomorphism.
 * `Function.Exact.smul_mem_range`: if `P → Q → M` is exact with `M` a module with scalars
   restricted along `φ`, then every scalar killed by `φ` multiplies `Q` into the image of `P`.
 * `ModuleCat.preservesColimitsOfShape_restrictScalars`: restriction of scalars preserves colimits
@@ -240,6 +242,20 @@ theorem restrictScalarsSemilinearEquiv_symm_apply (e : R ≃+* S) (M : ModuleCat
     (m : M) :
     (e.restrictScalarsSemilinearEquiv M).symm m = m :=
   (rfl)
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- A quotient of the regular `S`-module, after restriction along `e : R ≃+* S`, is linearly
+equivalent to `R ⧸ I` for some left ideal `I` of `R`. -/
+theorem exists_restrictScalars_linearEquiv_quotient (e : R ≃+* S) {Y : ModuleCat.{u₂} S}
+    (q : ModuleCat.of S S ⟶ Y) (hq : Function.Surjective q) :
+    ∃ I : Ideal R, Nonempty ((R ⧸ I) ≃ₗ[R] (ModuleCat.restrictScalars (e : R →+* S)).obj Y) := by
+  let g : R →ₗ[R] (ModuleCat.restrictScalars (e : R →+* S)).obj Y :=
+    (e.restrictScalarsSemilinearEquiv Y).symm.toLinearMap.comp
+      (q.hom.comp e.toSemilinearEquiv.toLinearMap)
+  have hg : Function.Surjective g :=
+    (e.restrictScalarsSemilinearEquiv Y).symm.surjective.comp
+      (hq.comp e.toSemilinearEquiv.surjective)
+  exact ⟨LinearMap.ker g, ⟨g.quotKerEquivOfSurjective hg⟩⟩
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
 /-- **Projectivity along a ring isomorphism.** Restricting scalars along a ring isomorphism
