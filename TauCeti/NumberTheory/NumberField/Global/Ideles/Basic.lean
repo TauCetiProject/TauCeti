@@ -7,9 +7,9 @@ module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import Mathlib.Topology.Algebra.Group.Units
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Connected
 
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
@@ -26,7 +26,11 @@ component and trivial infinite components, and its counterpart
 `NumberField.IdeleGroup.ofInfiniteIdele` with a given infinite component and trivial finite
 components.  The finite component is how ideles are handed to and from the
 finite-idele theory of fractional ideals: on a principal idele the finite component is the
-principal finite idele of the same element.
+principal finite idele of the same element. The infinite component, read in the mixed space
+`ℝ^{r₁} × ℂ^{r₂}`, is the homomorphism `NumberField.IdeleGroup.toMixedUnits`; multiplication by it
+is the `ℝ`-linear automorphism `TauCeti.GlobalNumberFields.mixedSpaceMulIdele` of the mixed space,
+and `TauCeti.GlobalNumberFields.continuousAddEquivMixedSpace_mul` says that reading infinite adeles
+in the mixed space turns multiplication by the infinite component of an idele into it.
 
 The coordinate maps `IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord` and
 `NumberField.InfinitePlace.ideleInfiniteCoord` read the local units of an idele,
@@ -113,6 +117,18 @@ element. -/
 theorem toFiniteIdele_unitEmbedding (x : Kˣ) :
     toFiniteIdele R K (unitEmbedding R K x) = FiniteAdeleRing.unitEmbedding R K x :=
   Units.ext (rfl)
+
+/-- The infinite component of an idele, read as a unit of the mixed space `ℝ^{r₁} × ℂ^{r₂}`
+through `InfiniteAdeleRing.ringEquiv_mixedSpace`. -/
+def toMixedUnits : IdeleGroup R K →* (mixedEmbedding.mixedSpace K)ˣ :=
+  Units.map ((InfiniteAdeleRing.ringEquiv_mixedSpace K).toMonoidHom.comp
+    (MonoidHom.fst (InfiniteAdeleRing K) (FiniteAdeleRing R K)))
+
+@[simp]
+theorem coe_toMixedUnits (x : IdeleGroup R K) :
+    (toMixedUnits R K x : mixedEmbedding.mixedSpace K) =
+      InfiniteAdeleRing.ringEquiv_mixedSpace K (x : AdeleRing R K).1 :=
+  (rfl)
 
 /-- The idele with the given finite component and all infinite components equal to `1`. -/
 def ofFiniteIdele : (FiniteAdeleRing R K)ˣ →* IdeleGroup R K :=
@@ -606,5 +622,31 @@ theorem _root_.NumberField.InfinitePlace.ideleInfiniteCoord_twoInf (w : Infinite
   rw [InfinitePlace.coe_ideleInfiniteCoord, coe_twoInf, Units.coe_map, Units.val_mk0,
     RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, map_ofNat]
   simp only [InfiniteAdeleRing.ofNat_apply]
+
+/-! ### Multiplication by the infinite component of an idele -/
+
+local notation "eMixed" => InfiniteAdeleRing.continuousAddEquivMixedSpace K
+
+/-- Reading the infinite adeles in the mixed space turns multiplication by the infinite component
+of an idele into multiplication by `IdeleGroup.toMixedUnits`. -/
+theorem continuousAddEquivMixedSpace_mul (a : 𝔸[K]ˣ) (x : InfiniteAdeleRing K) :
+    eMixed ((a : 𝔸[K]).1 * x) =
+      (IdeleGroup.toMixedUnits (𝓞 K) K a : mixedEmbedding.mixedSpace K) * eMixed x := by
+  rw [IdeleGroup.coe_toMixedUnits, InfiniteAdeleRing.continuousAddEquivMixedSpace_apply,
+    InfiniteAdeleRing.continuousAddEquivMixedSpace_apply, map_mul]
+
+variable (K) in
+/-- **Multiplication by the infinite component of an idele** on the mixed space
+`ℝ^{r₁} × ℂ^{r₂}`, as an `ℝ`-linear automorphism: `z ↦ u z`, with
+`u = IdeleGroup.toMixedUnits (𝓞 K) K a`. -/
+def mixedSpaceMulIdele (a : 𝔸[K]ˣ) :
+    mixedEmbedding.mixedSpace K ≃L[ℝ] mixedEmbedding.mixedSpace K :=
+  ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (IdeleGroup.toMixedUnits (𝓞 K) K a)
+
+@[simp]
+theorem mixedSpaceMulIdele_apply (a : 𝔸[K]ˣ) (z : mixedEmbedding.mixedSpace K) :
+    mixedSpaceMulIdele K a z =
+      (IdeleGroup.toMixedUnits (𝓞 K) K a : mixedEmbedding.mixedSpace K) * z := by
+  simp [mixedSpaceMulIdele, Units.smul_def]
 
 end TauCeti.GlobalNumberFields

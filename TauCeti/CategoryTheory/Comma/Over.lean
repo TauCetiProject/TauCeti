@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
-public import Mathlib.CategoryTheory.Limits.Shapes.StrongEpi
 
 /-!
 # Isomorphisms and base change of objects over a base
@@ -26,8 +25,10 @@ induced morphism `A ×_S T ⟶ B ×_S T`, which is the pullback of `g` along the
 `T` over `S'` agree, `T ×_{S'} (S' ×_S X) ≅ T ×_S X` (`pullbackRightPullbackFstIso`), naturally in
 `T`.
 
-Factorization through a monomorphism can be checked after base change whenever the projection
-to the source is a strong epimorphism. This uses Mathlib's `StrongEpi.llp` and `CommSq.lift`.
+Factorization through a morphism `i` over `S` can be checked after base change whenever the
+projection to the source has the left lifting property against the underlying morphism of `i`,
+for instance when it is a strong epimorphism and `i` is a monomorphism (Mathlib's
+`StrongEpi.llp`). The factorization is obtained from `CommSq.lift`.
 
 ## Main declarations
 
@@ -43,8 +44,9 @@ to the source is a strong epimorphism. This uses Mathlib's `StrongEpi.llp` and `
   `Over.map Z'.hom` with `Over.map p.left ⋙ Over.map Z.hom`.
 * `CategoryTheory.Over.isPullback_pullback_map_left`: base change of a morphism over `S` is a
   pullback of it.
-* `CategoryTheory.Over.exists_comp_pullback_map_eq_iff`: factorization through a monomorphism
-  can be checked after base change if the projection to the source is a strong epimorphism.
+* `CategoryTheory.Over.exists_comp_pullback_map_eq_iff`: factorization through a morphism `i`
+  can be checked after base change if the projection to the source has the left lifting property
+  against `i.left`.
 * `CategoryTheory.Over.pullbackRightPullbackFstIso_inv_comp_pullback_map`: the identification
   `T ×_S X ≅ T ×_{S'} (S' ×_S X)` is natural in `T` over `S'`.
 * `CategoryTheory.Over.mapSection`: a section of a presheaf on `Over S` over `T` restricts to a
@@ -132,7 +134,8 @@ an object `T` over `S'`, where `T` lies over `S` through `g : S' ⟶ S`, commute
 induced by a morphism `φ : T ⟶ T'` over `S'`. -/
 @[reassoc]
 theorem pullbackRightPullbackFstIso_inv_comp_pullback_map {C : Type u} [Category.{v} C]
-    [HasPullbacks C] {S S' X : C} (f : X ⟶ S) (g : S' ⟶ S) {T T' : Over S'} (φ : T ⟶ T') :
+    {S S' X : C} (f : X ⟶ S) (g : S' ⟶ S) [HasPullbacksAlong f]
+    [HasPullbacksAlong (pullback.fst g f)] {T T' : Over S'} (φ : T ⟶ T') :
     (pullbackRightPullbackFstIso g f T.hom).inv ≫ ((Over.pullback (pullback.fst g f)).map φ).left =
       ((Over.pullback f).map ((Over.map g).map φ)).left ≫
         (pullbackRightPullbackFstIso g f T'.hom).inv := by
@@ -142,12 +145,13 @@ theorem pullbackRightPullbackFstIso_inv_comp_pullback_map {C : Type u} [Category
     · simp
     · simp
 
-/-- A morphism over `S` factors through a monomorphism if and only if its base change along
-`p` does, provided the projection to its source is a strong epimorphism. -/
+/-- A morphism `f : Z ⟶ Y` over `S` factors through `i : X ⟶ Y` if and only if its base change
+along `p` does, provided the projection `Z ×_S S' ⟶ Z` has the left lifting property against
+`i.left`. This holds when that projection is a strong epimorphism and `i` is a monomorphism. -/
 theorem exists_comp_pullback_map_eq_iff {C : Type u} [Category.{v} C]
     {S S' : C} (p : S' ⟶ S) [HasPullbacksAlong p]
-    {X Y Z : Over S} [StrongEpi (pullback.fst Z.hom p)]
-    (i : X ⟶ Y) [Mono i] (f : Z ⟶ Y) :
+    {X Y Z : Over S} (i : X ⟶ Y) (f : Z ⟶ Y)
+    [HasLiftingProperty (pullback.fst Z.hom p) i.left] :
     (∃ g : (Over.pullback p).obj Z ⟶ (Over.pullback p).obj X,
       g ≫ (Over.pullback p).map i = (Over.pullback p).map f) ↔
       ∃ g : Z ⟶ X, g ≫ i = f := by

@@ -86,6 +86,12 @@ def ofSheafMap {F G : Sheaf Scheme.fppfTopology (Type u)} (α : F ⟶ G) :
     (ofSheaf F).Hom (ofSheaf G) :=
   Pseudofunctor.ofPresheafMap α.hom
 
+/-- The underlying strong transformation is the one induced by the presheaf morphism. -/
+lemma ofSheafMap_def {F G : Sheaf Scheme.fppfTopology (Type u)} (α : F ⟶ G) :
+    ofSheafMap α = Pseudofunctor.ofPresheafMap α.hom := by
+  unfold ofSheafMap
+  rfl
+
 /-- The morphism of stacks induced by `α` applies `α` to the underlying elements. -/
 @[simp]
 lemma ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj {F G : Sheaf Scheme.fppfTopology (Type u)}
