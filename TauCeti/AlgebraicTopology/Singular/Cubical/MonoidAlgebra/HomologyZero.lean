@@ -86,6 +86,15 @@ def loopZeroChainToGroupAlgebra :
 
 variable {X x R}
 
+/-- The class of a zero chain is its class in the homology of the normalized cubical chain
+complex, through the identification `cycles₀Iso` of the zero cycles with the zero chains. -/
+theorem loopHomologyZeroπ_apply (a : NormalizedCubicalChain (MooreLoopSpace X x) R 0) :
+    loopHomologyZeroπ X x R a =
+      (((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace X x))).homologyπ 0).hom
+        (((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace X x))).cycles₀Iso.inv
+          a) :=
+  (rfl)
+
 /-- The isomorphism on homology agrees with the zero-chain group-algebra projection. -/
 @[simp]
 theorem loopHomologyZeroIso_hom_π
