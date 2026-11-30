@@ -737,11 +737,6 @@ theorem swapCLM_swapCLM (Φ : BundleTest (I.prod J) G (Bundle.Trivial (X × Y) G
     swapCLM (swapCLM Φ) = Φ :=
   BundleTest.ext fun z ↦ by rw [swapCLM_apply, swapCLM_apply, Prod.swap_swap]
 
-/-- The support of a swapped test is contained in the swapped support. -/
-theorem closure_swapCLM_ne_zero_subset (Φ : BundleTest (J.prod I) G (Bundle.Trivial (Y × X) G)) :
-    closure {z | swapCLM Φ z ≠ 0} ⊆ Prod.swap ⁻¹' closure {w | Φ w ≠ 0} :=
-  closure_compCLM_ne_zero_subset _ _ Φ
-
 /-- Composing a map `K` on the tests on `X × Y` with the swap moves its support by the swap:
 every point of the support of `Φ ↦ K (Φ ∘ swap)` on `Y × X` has its swap in `supp K`. -/
 theorem dsupport_comp_swapCLM_subset {W : Type*} [Zero W]
