@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Ring
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Map
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Product
 
 /-!
 # The product of class-indexed counts does not depend on the auxiliary data
