@@ -11,24 +11,25 @@ public import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
 public import TauCeti.Topology.VectorBundle.SymmetricBilinear
 import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Topology.VectorBundle.Extension
+import TauCeti.Topology.VectorBundle.Riemannian.Existence
 import TauCeti.Topology.VectorBundle.Section
 import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # Extending continuous Riemannian metrics from a closed set
 
-A continuous positive definite symmetric form prescribed on a closed subset of a finite-rank
-real vector bundle extends to a global continuous Riemannian metric, given a background metric.
+A continuous positive definite symmetric form prescribed on a closed subset of the base
+of a finite-rank real vector bundle extends to a global continuous Riemannian metric.
 The extension agrees exactly with the prescribed form on that subset, so one can globalize a
 locally specified metric while retaining its values on the closed region of interest.
 -/
 
 public section
 
-open Bundle Set TauCeti
+open Bundle Set
 open scoped Topology
 
-namespace Bundle.ContinuousRiemannianMetric
+namespace TauCeti
 
 universe u w
 
@@ -66,15 +67,16 @@ private theorem exists_metric_of_positive_section
 
 variable [NormalSpace B] [ParacompactSpace B]
 
-/-- A positive symmetric section on a closed set extends to a continuous Riemannian metric if
-a continuous Riemannian metric is already given on the whole bundle. -/
-theorem exists_extension
-    (g₀ : ContinuousRiemannianMetric F V) {K : Set B} (hK : IsClosed K)
+/-- A positive symmetric section on a closed subset of the base extends to a global
+continuous Riemannian metric with the prescribed values there. -/
+theorem exists_continuousRiemannianMetric_extension
+    {K : Set B} (hK : IsClosed K)
     (σ : ∀ x, symmetricBilinearMaps ℝ (V x) ℝ)
     (hσ : ContinuousOn (fun x ↦ TotalSpace.mk' (symmetricBilinearMaps ℝ F ℝ)
       (E := fun y ↦ symmetricBilinearMaps ℝ (V y) ℝ) x (σ x)) K)
     (hpos : ∀ x ∈ K, ∀ v : V x, v ≠ 0 → 0 < (σ x).val v v) :
     ∃ g : ContinuousRiemannianMetric F V, ∀ x ∈ K, g.inner x = (σ x).val := by
+  obtain ⟨g₀⟩ := nonempty_continuousRiemannianMetric (F := F) (E := V)
   let Eₛ := fun x ↦ symmetricBilinearMaps ℝ (V x) ℝ
   let Fₛ := symmetricBilinearMaps ℝ F ℝ
   have : TietzeExtension.{u, w} Fₛ := TietzeExtension.of_tvs ℝ
@@ -90,7 +92,7 @@ theorem exists_extension
   let baseline : ∀ x, Eₛ x := fun x ↦ ⟨g₀.inner x,
     (mem_symmetricBilinearMaps ℝ (V x) ℝ _).mpr (g₀.symm x)⟩
   have hbase : Continuous (fun x ↦ TotalSpace.mk' Fₛ x (baseline x)) :=
-    continuous_symmetricBilinearSection_of_coe g₀.continuous
+    continuous_totalSpace_symmetricBilinearMaps_of_coe g₀.continuous
   let A : ∀ x, Eₛ x := fun x ↦ c x • τ x + (1 - c x) • baseline x
   have hsmul := TauCeti.VectorBundle.continuous_smul ℝ Fₛ (fun x : B ↦ ↥(Eₛ x))
   have hA : Continuous (fun x ↦ TotalSpace.mk' Fₛ x (A x)) :=
@@ -98,7 +100,8 @@ theorem exists_extension
       (hsmul.comp ((continuous_const.sub c.continuous).prodMk hbase))
   have hApos (x : B) (v : V x) (hv : v ≠ 0) : 0 < (A x).val v v := by
     -- Evaluate the sum and scalar multiples of bilinear forms at `(v, v)`.
-    change 0 < c x * (τ x).val v v + (1 - c x) * g₀.inner x v v
+    simp only [A, baseline, Submodule.coe_add, Submodule.coe_smul,
+      add_apply, smul_apply, smul_eq_mul]
     by_cases hzero : c x = 0
     · simpa only [hzero, zero_mul, sub_zero, one_mul, zero_add] using g₀.pos x v hv
     · have hx : x ∈ U := by
@@ -110,4 +113,4 @@ theorem exists_extension
   obtain ⟨g, hg⟩ := exists_metric_of_positive_section A hA hApos
   exact ⟨g, fun x hx ↦ (hg x).trans (by simp [A, hc₁ hx, heq x hx])⟩
 
-end Bundle.ContinuousRiemannianMetric
+end TauCeti

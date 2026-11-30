@@ -352,7 +352,7 @@ theorem continuous_totalSpace_coe_symmetricBilinearMaps :
   exact (coe_trivializationAt_symmetricBilinearMaps_snd hq q.snd).symm
 
 /-- A symmetric bilinear section is continuous whenever its underlying bilinear section is. -/
-theorem continuous_symmetricBilinearSection_of_coe
+theorem continuous_totalSpace_symmetricBilinearMaps_of_coe
     {X : Type*} [TopologicalSpace X] {b : X → B}
     {σ : ∀ x, symmetricBilinearMaps 𝕜 (V (b x)) G}
     (h : Continuous fun x ↦ TotalSpace.mk' (F →L[𝕜] F →L[𝕜] G)
