@@ -158,14 +158,13 @@ theorem mvfderiv_inner_eq {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) 
     mvfderiv IB (fun y ↦ ⟪σ y, τ y⟫_𝕜) x v =
       ⟪covariantDerivative A σ x v, τ x⟫_𝕜 + ⟪σ x, covariantDerivative A τ x v⟫_𝕜 := by
   set β := (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := F)).toContinuousLinearMap
-  have hβ : ∀ (g : G) (u w : F), β (g • u) (g • w) = β u w :=
-    inner_smul_smul_of_isIsometricSMul
+  have hβ : ∀ (g : G) (u w : F), β (g • u) (g • w) = β u w := fun g u w ↦ by
+    simpa [β] using inner_smul_smul_of_isIsometricSMul g u w
   -- The fibre inner product is the fibre map induced by the `ℝ`-bilinear inner product of `F`.
   have hinner (y : B) (a b : AssociatedBundle G P F y) : ⟪a, b⟫_𝕜 = bilinMap G P β y a b := by
     obtain ⟨p, a, rfl⟩ := exists_mk a
     obtain ⟨b, rfl⟩ := (mk_bijective (G := G) (F := F) p).2 b
-    rw [inner_mk, bilinMap_mk hβ]
-    rfl
+    rw [inner_mk, bilinMap_mk hβ, IsBoundedBilinearMap.toContinuousLinearMap_apply]
   simp only [hinner]
   exact mvfderiv_bilinMap_eq hβ hA hσ hτ v
 
