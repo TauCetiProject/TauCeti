@@ -23,14 +23,17 @@ The measurable structure of `WithLp p (X × Y)` is the one pulled back from `X �
 measurability is a statement about the product measurable space and only the distance changes
 along the type synonym.
 
-We also record `PiLp.measurable_coordIndicator`: coordinatewise masking of a `PiLp` vector onto
-a measurable set is measurable.
+We also record measurability facts about the coordinates of `PiLp`: a coordinate box with
+measurable sides is measurable, the inclusion `PiLp.single` of one coordinate is measurable, and
+coordinatewise masking of a `PiLp` vector onto a measurable set is measurable.
 
 ## Main statements
 
 * `TauCeti.edist_toLp_rpow` — the `p`-th power of the `ℓ^p` product distance is the sum of the
   `p`-th powers of the two factor distances;
 * `TauCeti.measurable_edist_withLp_prod` — joint measurability of the `ℓ^p` product distance;
+* `PiLp.measurableSet_setOf_forall_mem` — a coordinate box with measurable sides is measurable;
+* `PiLp.measurable_single` — the inclusion of one coordinate is measurable;
 * `PiLp.measurable_coordIndicator` — measurability of coordinatewise masking.
 -/
 
@@ -78,6 +81,24 @@ theorem measurable_edist_withLp_prod
 end TauCeti
 
 namespace PiLp
+
+section Coordinates
+
+variable {p : ℝ≥0∞} {ι : Type*} {β : ι → Type*} [∀ i, MeasurableSpace (β i)]
+
+/-- A coordinate box `{x | ∀ i, x i ∈ s i}` with measurable sides `s i` is measurable. -/
+theorem measurableSet_setOf_forall_mem [Countable ι] {s : ∀ i, Set (β i)}
+    (hs : ∀ i, MeasurableSet (s i)) : MeasurableSet {x : PiLp p β | ∀ i, x i ∈ s i} := by
+  rw [Set.ofPred_forall]
+  exact .iInter fun i ↦ (hs i).preimage ((measurable_pi_apply i).comp (WithLp.measurable_ofLp p _))
+
+/-- The inclusion `PiLp.single p i` of the `i`-th coordinate is measurable. -/
+theorem measurable_single [DecidableEq ι] [∀ i, Zero (β i)] (i : ι) :
+    Measurable (single p (β := β) i) :=
+  -- `PiLp.single p i` is `toLp p` applied to `Pi.single i`, which is `Function.update 0 i`.
+  (WithLp.measurable_toLp p _).comp (measurable_update 0 (a := i))
+
+end Coordinates
 
 /-- Coordinatewise masking onto a measurable set is measurable. -/
 theorem measurable_coordIndicator {p : ℝ≥0∞} {ι' α : Type*} [Zero α] [MeasurableSpace α]
