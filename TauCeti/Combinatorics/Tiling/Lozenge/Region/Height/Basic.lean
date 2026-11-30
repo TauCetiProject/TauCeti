@@ -40,6 +40,8 @@ to `R` commutes with restricting its height function.
   region correspond bijectively to normalised height functions on it.
 * `TauCeti.IsHeightFunctionOn.isTiling_tilingOfHeightOn_iff`: the free tiling of a height function
   is a tiling exactly when the increment along every boundary edge is neutral.
+* `TauCeti.IsHeightFunctionOn.isTiling_tilingOfHeightOn_of_eqOn`: whether the free tiling of a
+  height function on `R` is a tiling of `R` depends only on its values on `∂R`.
 * `TauCeti.IsTiling.tilingOfHeightOn_tilingHeight`: the free tiling on `R` of the height function of
   a plane tiling `M` is the restriction `M ∩ E(R)`.
 
@@ -228,6 +230,16 @@ theorem IsHeightFunctionOn.isTiling_tilingOfHeightOn_iff (hH : IsHeightFunctionO
   have heR := boundaryEdges_subset_regionEdges he
   rw [mem_tilingOfHeightOn, not_and_or, or_iff_left (not_not.2 heR)]
   exact ne_one_sub_neutralIncrement_iff (hH e heR)
+
+/-- **Tileability depends only on the boundary values**: if two height functions on `R` agree on
+the boundary vertices and the free tiling of the first is a tiling of `R`, so is the free tiling of
+the second. -/
+theorem IsHeightFunctionOn.isTiling_tilingOfHeightOn_of_eqOn (hH : IsHeightFunctionOn R H)
+    (hH' : IsHeightFunctionOn R H') (hM : IsTiling R (tilingOfHeightOn R H))
+    (hbd : Set.EqOn H H' (boundaryVertices R)) : IsTiling R (tilingOfHeightOn R H') := by
+  refine hH'.isTiling_tilingOfHeightOn_iff.2 fun e he => ?_
+  rw [← hbd (target_mem_boundaryVertices he), ← hbd (v_mem_boundaryVertices he)]
+  exact hH.isTiling_tilingOfHeightOn_iff.1 hM e he
 
 /-- **Restriction commutes with heights**: the free tiling on a region `R` of the height function
 of a plane tiling `M` is the restriction `M ∩ E(R)`. That this height function is a height function

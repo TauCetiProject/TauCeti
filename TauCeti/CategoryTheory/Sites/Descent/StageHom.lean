@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Elements.CostructuredArrow
+public import TauCeti.CategoryTheory.Elements.WeightedPresheaf
 public import TauCeti.CategoryTheory.Elements.FilteredColimit
 public import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
+public import TauCeti.CategoryTheory.Sites.Descent.PresheafHomMap
 public import Mathlib.CategoryTheory.Limits.Types.Filtered
 
 import Mathlib.CategoryTheory.Filtered.Final
@@ -104,6 +105,78 @@ theorem stageHomComparison_app_apply (c : Cone D) (a : (Over i)ᵒᵖ)
   unfold stageHomComparison
   rfl
 
+/-- The Hom-weight comparison commutes with precomposition by an arrow at the original
+stage. This permits varying the object at which the Kan extension is evaluated. -/
+theorem stageHomComparison_precomp (c : Cone D) {U' : F.obj (.mk (op (D.obj i)))}
+    (f : U' ⟶ U) (a : (Over i)ᵒᵖ) (V : F.obj (.mk (op (D.obj i))))
+    (g : ((F.stageHomDiagram D U).obj a).obj V) :
+    ((F.stageHomComparison D U' c).app a).app V
+        ((F.map (D.map a.unop.hom).op.toLoc).toFunctor.map f ≫ g) =
+      (F.map (c.π.app i).op.toLoc).toFunctor.map f ≫
+        ((F.stageHomComparison D U c).app a).app V g := by
+  erw [F.stageHomComparison_app_apply, F.stageHomComparison_app_apply]
+  erw [pullHom_comp _ _ _ _ _ _ (c.w a.unop.hom) (c.w a.unop.hom) (c.w a.unop.hom),
+    pullHom_map]
+
+/-- The stage Hom weights form a contravariant functor in the evaluation object. -/
+abbrev stageHomInSource : (F.obj (.mk (op (D.obj i))))ᵒᵖ ⥤
+    (Over i)ᵒᵖ ⥤ (F.obj (.mk (op (D.obj i)))) ⥤ Type w :=
+  Functor.curry.obj (F.presheafHomBifunctor (D.obj i)) ⋙ CategoryTheory.flipFunctor _ _ _ ⋙
+    (Functor.whiskeringLeft _ _ _).obj (Over.post (X := i) D).op
+
+private def stageHomInSourceFiberIso (U : F.obj (.mk (op (D.obj i)))) (a : (Over i)ᵒᵖ) :
+    ((F.stageHomInSource D).obj (op U)).obj a ≅ (F.stageHomDiagram D U).obj a :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun {V V'} f ↦ by
+    -- Currying inserts the identity on the source, so the bifunctor action is postcomposition.
+    have h := F.presheafHomMap_id_left U f
+    change (F.presheafHomMap (𝟙 U) f).app ((Over.post (X := i) D).op.obj a) ≫ 𝟙 _ =
+      𝟙 _ ≫ (F.presheafHomPostcomp U f).app ((Over.post (X := i) D).op.obj a)
+    erw [h, Category.comp_id])
+
+private def stageHomInSourceIso (U : F.obj (.mk (op (D.obj i)))) :
+    (F.stageHomInSource D).obj (op U) ≅ F.stageHomDiagram D U :=
+  NatIso.ofComponents (F.stageHomInSourceFiberIso D U) (fun {a b} f ↦ by
+    apply NatTrans.ext
+    funext V
+    -- Both stage maps use the same pullback on Hom sets. The two component maps
+    -- from the fibre comparisons are identities on these Hom sets.
+    change ((F.stageHomDiagram D U).map f).app V ≫ 𝟙 _ =
+      𝟙 _ ≫ ((F.stageHomDiagram D U).map f).app V
+    rw [Category.comp_id, Category.id_comp])
+
+/-- The limit Hom weight, contravariant in the chosen evaluation object. -/
+abbrev coneHomInSource (c : Cone D) : (F.obj (.mk (op (D.obj i))))ᵒᵖ ⥤
+    (F.obj (.mk (op (D.obj i)))) ⥤ Type w :=
+  (F.map (c.π.app i).op.toLoc).toFunctor.op ⋙ coyoneda ⋙
+    (Functor.whiskeringLeft _ _ _).obj (F.map (c.π.app i).op.toLoc).toFunctor
+
+/-- The stage-to-limit comparison of Hom weights as a cocone of bifunctors. -/
+def stageHomInSourceCocone (c : Cone D) : Cocone (F.stageHomInSource D (i := i)).flip where
+  pt := F.coneHomInSource D (i := i) c
+  ι :=
+    { app a :=
+        { app U := (F.stageHomInSourceFiberIso D U.unop a).hom ≫
+            (F.stageHomComparison D U.unop c).app a
+          naturality U U' f := by
+            ext V g
+            -- At the target object V, currying inserts its identity map in the bifunctor.
+            -- The fibre comparisons are identity functions on the underlying Hom sets.
+            change ((F.stageHomComparison D U'.unop c).app a).app V
+                ((F.presheafHomMap f.unop (𝟙 V)).app ((Over.post (X := i) D).op.obj a) g) =
+              (F.map (c.π.app i).op.toLoc).toFunctor.map f.unop ≫
+                ((F.stageHomComparison D U.unop c).app a).app V g
+            erw [F.presheafHomMap_app_apply, Functor.map_id, Category.comp_id]
+            exact F.stageHomComparison_precomp D U.unop c f.unop a V g }
+      naturality a b q := by
+        apply NatTrans.ext
+        funext U
+        apply NatTrans.ext
+        funext V
+        apply ConcreteCategory.hom_ext
+        intro g
+        exact ConcreteCategory.congr_hom
+          (NatTrans.congr_app ((F.stageHomComparison D U.unop c).naturality q) V) g }
+
 /-- At an index over `i`, the corresponding Hom weight is given by base change along that index. -/
 def stageHomDiagramObjIso (a : (Over i)ᵒᵖ) :
     (F.stageHomDiagram D U).obj a ≅
@@ -132,6 +205,42 @@ theorem stageHomDiagramObjIso_inv_app_apply (a : (Over i)ᵒᵖ)
       (((F.stageHomDiagramObjIso D U a).inv.app V) g = g) :=
   (rfl)
 
+/-- The bifunctor at one later stage is the Hom weight of that stage's base-change functor. -/
+def stageHomInSourceObjIso (a : (Over i)ᵒᵖ) :
+    (F.stageHomInSource D).flip.obj a ≅
+      (F.map (D.map a.unop.hom).op.toLoc).toFunctor.op ⋙ coyoneda ⋙
+        (Functor.whiskeringLeft _ _ _).obj (F.map (D.map a.unop.hom).op.toLoc).toFunctor :=
+  NatIso.ofComponents (fun U ↦ F.stageHomInSourceFiberIso D U.unop a ≪≫
+    F.stageHomDiagramObjIso D U.unop a) (fun {U U'} f ↦ by
+    ext V g
+    -- The weight comparison is the identity on the underlying Hom type.
+    change (F.presheafHomMap f.unop (𝟙 V)).app ((Over.post (X := i) D).op.obj a) g =
+      (F.map (D.map a.unop.hom).op.toLoc).toFunctor.map f.unop ≫ g
+    erw [F.presheafHomMap_app_apply, Functor.map_id, Category.comp_id]
+    rfl)
+
+/-- The forward stage comparison preserves the underlying Hom element. -/
+@[simp]
+theorem stageHomInSourceObjIso_hom_app_apply (a : (Over i)ᵒᵖ)
+    (U V : F.obj (.mk (op (D.obj i))))
+    (g : (((F.stageHomInSource D).flip.obj a).obj (op U)).obj V) :
+    dsimp% only [Functor.flip_obj_obj, Functor.comp_obj, flipFunctor_obj,
+      Functor.whiskeringLeft_obj_obj, Functor.op_obj, Over.post_obj,
+      Functor.curry_obj_obj_obj, yoneda_obj_obj]
+      (((((F.stageHomInSourceObjIso D a).hom.app (op U)).app V) g) = g) :=
+  (rfl)
+
+/-- The inverse stage comparison preserves the underlying Hom element. -/
+@[simp]
+theorem stageHomInSourceObjIso_inv_app_apply (a : (Over i)ᵒᵖ)
+    (U V : F.obj (.mk (op (D.obj i))))
+    (g : (((F.stageHomInSource D).flip.obj a).obj (op U)).obj V) :
+    dsimp% only [Functor.flip_obj_obj, Functor.comp_obj, flipFunctor_obj,
+      Functor.whiskeringLeft_obj_obj, Functor.op_obj, Over.post_obj,
+      Functor.curry_obj_obj_obj, yoneda_obj_obj]
+      (((((F.stageHomInSourceObjIso D a).inv.app (op U)).app V) g) = g) :=
+  (rfl)
+
 /-- Descent of morphisms and of their same-stage equality make the Hom cocone pointwise
 colimiting. The index is the cofiltered category of stages over `i`, taken oppositely. -/
 noncomputable def isColimitStageHomCoconeAt [IsCofilteredOrEmpty I] (c : Cone D)
@@ -153,6 +262,120 @@ open Functor.Elements
 
 variable {A : Type*} [Category* A]
   [∀ a, HasColimitsOfShape (oppositeDiagram (F.stageHomDiagram D U) |>.obj a) A]
+
+section Natural
+
+variable [∀ W : (F.obj (.mk (op (D.obj i)))) ⥤ Type w,
+  HasColimitsOfShape W.Elementsᵒᵖ A]
+
+/-- The later-stage diagram of presheaves on the chosen initial stage, with the limit
+Hom weight providing the cocone point. -/
+noncomputable abbrev stageWeightedPresheafCocone (c : Cone D)
+    (P : (F.obj (.mk (op (D.obj i))))ᵒᵖ ⥤ A) :=
+  ((Functor.whiskeringRight _ _ _).obj (colimitWithWeight P)).mapCocone
+    (F.stageHomInSourceCocone D (i := i) c)
+
+/-- If the geometric Hom weights are pointwise colimits, the weighted presheaf
+comparison is a colimit on the entire original stage. -/
+noncomputable def isColimitStageWeightedPresheafCocone (c : Cone D)
+    (P : (F.obj (.mk (op (D.obj i))))ᵒᵖ ⥤ A)
+    (h : ∀ U V : F.obj (.mk (op (D.obj i))),
+      IsColimit (((evaluation _ _).obj V).mapCocone (F.stageHomCocone D U c))) :
+    IsColimit (F.stageWeightedPresheafCocone D (i := i) c P) := by
+  apply evaluationJointlyReflectsColimits
+  intro U
+  let e := F.stageHomInSourceIso D U.unop
+  let t := F.stageHomCocone D U.unop c
+  let t' := (Cocone.precompose e.hom).obj t
+  apply isColimitMapCoconeColimitWithWeight P t'
+  intro V
+  let ev := (evaluation (F.obj (.mk (op (D.obj i)))) (Type w)).obj V
+  let eV := Functor.isoWhiskerRight e ev
+  let tV := ev.mapCocone t
+  exact (IsColimit.precomposeHomEquiv eV tV).symm (h U.unop V)
+
+/-- At a later stage the weighted presheaf is the pullback Kan extension
+restricted again along that stage's base-change functor. -/
+noncomputable def stageWeightedPresheafObjIso
+    (P : (F.obj (.mk (op (D.obj i))))ᵒᵖ ⥤ A) (a : (Over i)ᵒᵖ)
+    {E : Functor.LeftExtension (F.map (D.map a.unop.hom).op.toLoc).toFunctor.op P}
+    (hE : E.IsPointwiseLeftKanExtension)
+    [∀ X, HasColimit (CostructuredArrow.proj (F.map (D.map a.unop.hom).op.toLoc).toFunctor.op
+      (op X) ⋙ P)] :
+    (F.stageHomInSource D (i := i)).flip.obj a ⋙ colimitWithWeight P ≅
+      (F.map (D.map a.unop.hom).op.toLoc).toFunctor.op ⋙ E.right :=
+  Functor.isoWhiskerRight (F.stageHomInSourceObjIso D a) _ ≪≫
+    Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ (E.weightedPresheafIso hE)
+
+/-- At the limit the weighted presheaf is the pullback Kan extension restricted to
+the chosen stage along the cone leg. -/
+noncomputable def stageWeightedPresheafPointIso (c : Cone D)
+    (P : (F.obj (.mk (op (D.obj i))))ᵒᵖ ⥤ A)
+    {E : Functor.LeftExtension (F.map (c.π.app i).op.toLoc).toFunctor.op P}
+    (hE : E.IsPointwiseLeftKanExtension)
+    [∀ X, HasColimit (CostructuredArrow.proj (F.map (c.π.app i).op.toLoc).toFunctor.op
+      (op X) ⋙ P)] :
+    (F.stageWeightedPresheafCocone D (i := i) c P).pt ≅
+      (F.map (c.π.app i).op.toLoc).toFunctor.op ⋙ E.right :=
+  Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ (E.weightedPresheafIso hE)
+
+/-- The stage comparison sends a weighted generator to its Kan unit followed
+by the map of the corresponding base-changed morphism. -/
+@[reassoc (attr := simp)]
+theorem ι_stageWeightedPresheafObjIso_hom_app
+    (P : (F.obj (.mk (op (D.obj i))))ᵒᵖ ⥤ A) (a : (Over i)ᵒᵖ)
+    {E : Functor.LeftExtension (F.map (D.map a.unop.hom).op.toLoc).toFunctor.op P}
+    (hE : E.IsPointwiseLeftKanExtension)
+    [∀ X, HasColimit (CostructuredArrow.proj (F.map (D.map a.unop.hom).op.toLoc).toFunctor.op
+      (op X) ⋙ P)] (M : F.obj (.mk (op (D.obj i))))
+    (x : (((F.stageHomInSource D).flip.obj a).obj (op M)).Elementsᵒᵖ) :
+    dsimp% only [Functor.flip_obj_obj, Functor.comp_obj, flipFunctor_obj,
+      Functor.whiskeringLeft_obj_obj, Functor.op_obj, Over.post_obj, Functor.Elements.π_obj]
+      (colimit.ι ((π (((F.stageHomInSource D).flip.obj a).obj (op M))).op ⋙ P) x ≫
+        (F.stageWeightedPresheafObjIso D P a hE).hom.app (op M) =
+      E.hom.app (op x.unop.obj) ≫ E.right.map
+        ((((F.stageHomInSourceObjIso D a).hom.app (op M)).app x.unop.obj) x.unop.val).op) := by
+  unfold stageWeightedPresheafObjIso
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    Functor.associator_hom_app, Category.id_comp]
+  let w := (F.stageHomInSourceObjIso D a).hom.app (op M)
+  let z := (F.map (D.map a.unop.hom).op.toLoc).toFunctor.obj M
+  -- The first map transports the stage weight and the second is the weighted Kan map.
+  exact (ι_colimitWithWeight_map_assoc P w x ((E.weightedPresheafIso hE).hom.app (op z))).trans
+    (E.ι_weightedPresheafIso_hom_app hE z (w.mapElements.op.obj x))
+
+/-- The weight at the vertex is the Hom weight of the cone leg. -/
+theorem stageWeightedPresheafCocone_pt_obj (c : Cone D)
+    (P : (F.obj (.mk (op (D.obj i))))ᵒᵖ ⥤ A)
+    (M : F.obj (.mk (op (D.obj i)))) :
+    (F.stageWeightedPresheafCocone D (i := i) c P).pt.obj (op M) =
+      colimit ((π (F.coneHomWeight D M c)).op ⋙ P) := by
+  unfold stageWeightedPresheafCocone stageHomInSourceCocone
+  rfl
+
+/-- The limit comparison sends a generator to its canonical structure map in
+the left Kan extension. -/
+@[reassoc (attr := simp)]
+theorem ι_stageWeightedPresheafPointIso_hom_app (c : Cone D)
+    (P : (F.obj (.mk (op (D.obj i))))ᵒᵖ ⥤ A)
+    {E : Functor.LeftExtension (F.map (c.π.app i).op.toLoc).toFunctor.op P}
+    (hE : E.IsPointwiseLeftKanExtension)
+    [∀ X, HasColimit (CostructuredArrow.proj (F.map (c.π.app i).op.toLoc).toFunctor.op
+      (op X) ⋙ P)] (M : F.obj (.mk (op (D.obj i))))
+    (x : (F.coneHomWeight D M c).Elementsᵒᵖ) :
+    colimit.ι ((π (F.coneHomWeight D M c)).op ⋙ P) x ≫
+      eqToHom (F.stageWeightedPresheafCocone_pt_obj D c P M).symm ≫
+      (F.stageWeightedPresheafPointIso D c P hE).hom.app (op M) =
+    E.hom.app (op x.unop.obj) ≫ E.right.map x.unop.val.op := by
+  unfold stageWeightedPresheafPointIso
+  -- At the explicit weight of the cone point, its vertex transport is an identity.
+  erw [eqToHom_refl, Category.id_comp]
+  erw [Iso.trans_hom, NatTrans.comp_app, Functor.associator_hom_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Category.id_comp]
+  exact E.ι_weightedPresheafIso_hom_app hE _ x
+
+end Natural
 
 /-- The presheaf colimit diagram on the stages over `i`. Evaluation at a stage is the
 colimit of sections over the stage's Hom weight, as for a pointwise left Kan extension. -/
