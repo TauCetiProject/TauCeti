@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Stokes.Stress
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 
 /-!
@@ -61,6 +62,8 @@ Finally, `TauCeti.Stokes.contDiffAt_stress_apply`, `TauCeti.Stokes.contDiffAt_st
 reciprocal flux from `C^{k+1}` velocities and `C^k` pressures, as needed to integrate these
 identities; `TauCeti.Stokes.differentiableAt_stress_mulVec` and
 `TauCeti.Stokes.differentiableAt_reciprocalFlux` are their pointwise differentiable counterparts.
+`TauCeti.Stokes.continuousOn_velocityGradient` and `TauCeti.Stokes.continuousOn_stress` give
+matrix-valued continuity on a set for a `C¹` velocity and continuous pressure.
 
 ## References
 
@@ -280,6 +283,26 @@ theorem contDiffAt_stress_apply (μ : ℝ) {k : WithTop ℕ∞} {u : (ι → ℝ
   split_ifs
   · exact hp
   · exact contDiffAt_const
+
+/-- The velocity gradient is continuous on a set where the velocity is `C¹` at each point. -/
+theorem continuousOn_velocityGradient {s : Set (ι → ℝ)} {u : (ι → ℝ) → ι → ℝ}
+    (hu : ∀ x ∈ s, ContDiffAt ℝ 1 u x) : ContinuousOn (velocityGradient u) s :=
+  continuousOn_pi.mpr fun i ↦ continuousOn_pi.mpr fun j x hx ↦
+    (contDiffAt_velocityGradient_apply (k := 0) (hu x hx) i j).continuousAt.continuousWithinAt
+
+/-- The stress is continuous on a set where the velocity is `C¹` at each point and the pressure
+is continuous on the set. -/
+theorem continuousOn_stress (μ : ℝ) {s : Set (ι → ℝ)} {u : (ι → ℝ) → ι → ℝ}
+    {p : (ι → ℝ) → ℝ} (hu : ∀ x ∈ s, ContDiffAt ℝ 1 u x) (hp : ContinuousOn p s) :
+    ContinuousOn (stress μ u p) s := by
+  have hstress : stress μ u p = fun x ↦
+      μ • (velocityGradient u x + (velocityGradient u x)ᵀ) - p x • 1 :=
+    funext fun x ↦ (stress_def μ u p x).trans (newtonianStress_def μ (p x) (velocityGradient u x))
+  rw [hstress]
+  have hA := continuousOn_velocityGradient hu
+  have hAt : ContinuousOn (fun x ↦ (velocityGradient u x)ᵀ) s :=
+    continuous_id.matrix_transpose.comp_continuousOn hA
+  exact ((hA.add hAt).const_smul μ).sub (hp.smul continuousOn_const)
 
 /-- The work flux `σ(u,p) v` of a `C^{k+1}` velocity `u` and a `C^k` pressure `p` against a `C^k`
 velocity `v` is `C^k`. -/
