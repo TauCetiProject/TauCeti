@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.Fpqc
+public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.AlgebraicGeometry.Descent.Fpqc
 public import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 public import TauCeti.AlgebraicGeometry.Sites.Big.Representability

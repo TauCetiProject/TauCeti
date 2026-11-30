@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.AlgebraicGeometry.Sites.Proetale
-public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
@@ -18,9 +17,7 @@ public import TauCeti.CategoryTheory.Sites.Over.Basic
 
 Every point of a scheme lies in the image of some member of any fppf covering sieve, since the
 sieve contains a jointly surjective fppf covering family. Zariski coverings are fppf coverings,
-since open immersions are flat and locally of finite presentation. On the big fppf site of a
-scheme `S`, the base change `T ×_S S' ⟶ T` of a surjective flat morphism `p : S' ⟶ S`, locally
-of finite presentation, generates a covering sieve of `T`.
+since open immersions are flat and locally of finite presentation.
 
 The étale topology is coarser than the fppf topology, since étale morphisms are flat and locally
 of finite presentation, and hence also coarser than the fpqc topology. So on the big site
@@ -36,8 +33,6 @@ therefore also continuous for the fpqc topology on `Over S`, so a sheaf on the b
   scheme are jointly surjective.
 * `AlgebraicGeometry.Scheme.zariskiTopology_le_fppfTopology`: Zariski coverings are fppf
   coverings.
-* `AlgebraicGeometry.Scheme.Hom.generate_singleton_counit_mem_fppfTopology_over`: the base change
-  `T ×_S S' ⟶ T` of an fppf morphism generates a covering sieve of the big fppf site.
 * `AlgebraicGeometry.Scheme.etaleTopology_le_fppfTopology`: étale coverings are fppf coverings.
 * the instances `(𝟭 (Over S)).IsContinuous (etaleTopology.over S) (fppfTopology.over S)` and
   `(𝟭 (Over S)).IsContinuous (etaleTopology.over S) (fpqcTopology.over S)`.
@@ -112,25 +107,3 @@ noncomputable abbrev restrictSmallEtale (S : Scheme.{u}) {A : Type*} [Category.{
   (Etale.forget S).sheafPushforwardContinuous A (smallEtaleTopology S) (fpqcTopology.over S)
 
 end AlgebraicGeometry.Scheme
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-open Limits
-
-universe u
-
-variable {S S' : Scheme.{u}} (p : S' ⟶ S)
-
-/-- The base change `T ×_S S' ⟶ T` of a surjective flat morphism `p : S' ⟶ S`, locally of finite
-presentation, generates a covering sieve of `T` on the big fppf site of `S`. -/
-theorem generate_singleton_counit_mem_fppfTopology_over [Surjective p] [Flat p]
-    [LocallyOfFinitePresentation p] (T : Over S) :
-    Sieve.generate (.singleton ((Over.mapPullbackAdj p).counit.app T)) ∈
-      (fppfTopology.over S) T := by
-  rw [← Presieve.ofArrows_pUnit.{0}, GrothendieckTopology.mem_over_iff,
-    Sieve.overEquiv_ofArrows]
-  refine Precoverage.generate_mem_toGrothendieck ?_
-  rw [Presieve.ofArrows_pUnit, Over.mapPullbackAdj_counit_app]
-  exact (pullback.fst T.hom p).singleton_mem_fppfPrecoverage
-
-end AlgebraicGeometry.Scheme.Hom

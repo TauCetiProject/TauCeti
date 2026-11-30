@@ -66,4 +66,11 @@ instance instFlatToProjectiveOrbit (m : M) (hm : Module.IsUnimodular k m) :
   intro y z hy hz
   exact exists_projectiveOrbitTranslation_eq_of_mem_closedPoints m hm hy hz
 
+/-- The surjective morphism from a reduced finite-type affine group onto the projective orbit
+scheme of a line, viewed over `Spec k`, is flat on underlying schemes. -/
+instance instFlatToProjectiveOrbitOver (m : M) (hm : Module.IsUnimodular k m) :
+    Flat (toProjectiveOrbitOver (H := H) m hm).left := by
+  rw [toProjectiveOrbitOver_left]
+  exact (inferInstance : Flat (toProjectiveOrbit (H := H) m hm))
+
 end TauCeti.Comodule
