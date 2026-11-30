@@ -274,7 +274,8 @@ theorem GL2CuspidalVirtualCharacter_comp_powMonoidHom (θ : Eˣ →* ℂˣ) (ψ 
   · rw [GL2CuspidalVirtualCharacter_apply_gl2NonSplitTorusHom _ _ hx,
       GL2CuspidalVirtualCharacter_apply_gl2NonSplitTorusHom _ _ hx,
       MonoidHom.comp_apply, MonoidHom.comp_apply, powMonoidHom_apply, powMonoidHom_apply,
-      ← Nat.card_eq_fintype_card, FiniteField.units_pow_natCard_pow_natCard x, add_comm]
+      ← Nat.card_eq_fintype_card, FiniteField.units_pow_natCard_pow_natCard
+        (Algebra.IsQuadraticExtension.finrank_eq_two F E).le x, add_comm]
 
 /-! ### Distinct orbits give distinct virtual characters -/
 
@@ -328,7 +329,8 @@ theorem eq_or_eq_comp_powMonoidHom_of_GL2CuspidalVirtualCharacter_eq {θ θ' : E
       (MonoidHom.cancel_left Units.coeHom_injective).mp had
     refine Or.inr ?_
     rw [hθ, ← Nat.card_eq_fintype_card, MonoidHom.comp_assoc,
-      FiniteField.units_powMonoidHom_comp_powMonoidHom, MonoidHom.comp_id]
+      FiniteField.units_powMonoidHom_comp_powMonoidHom
+        (Algebra.IsQuadraticExtension.finrank_eq_two F E).le, MonoidHom.comp_id]
 
 /-- **The orbit `{θ, θ^q}` is the exact fibre of the cuspidal virtual character**: two cuspidal
 virtual characters built from nontrivial additive characters agree exactly when their inducing

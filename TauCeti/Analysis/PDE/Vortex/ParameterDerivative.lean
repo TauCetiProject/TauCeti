@@ -91,7 +91,7 @@ denotes the weighted norm `‖exp(c ρ) g‖₂` of the values of `g`.
   through order `k`. Sobolev norms are those of the coordinates in Mathlib's Bessel-potential
   spaces `H^s(ℂ)`.
 * **Weighted Sobolev estimates for the adjoints** are in
-  `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.AdjointSobolev`.
+  `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev`.
 
 * **Second derivatives.** For a family `a` that is `C²` at `p₀`, write `Q''` and `π''` for the
   derivatives along `w` of `p ↦ DQ(p) v` and `p ↦ Dπ(p) v`, and `a''` for that of `p ↦ Da(p) v`.
@@ -112,15 +112,16 @@ denotes the weighted norm `‖exp(c ρ) g‖₂` of the values of `g`.
 
 * **The second derivative of the adjoints.** The derivative `(Q†)''` along `w` of
   `p ↦ D(Q†)(p) v` is the adjoint of `Q''`, and its weighted `L²` and Sobolev estimates are in
-  `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.AdjointSobolev`.
+  `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev`.
 
 The weighted Sobolev versions of the second derivative estimates for `Q` and `π` are in
 `TauCeti.Analysis.PDE.Vortex.SecondParameterDerivative`. The weighted `L²` estimates for the
 derivatives of every order along curves are in
 `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.IteratedDeriv`
 (`exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_le` and
-`exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le`); their weighted
-Sobolev versions at order three and higher are not treated.
+`exists_forall_eLpNorm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le`), with their
+weighted Sobolev versions. Those for the adjoints are in
+`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.IteratedDeriv`.
 
 ## References
 
@@ -1331,12 +1332,9 @@ theorem exists_forall_eLpNorm_exp_mul_smul_adjoint_orthogonalRightInverse_le_of_
     exists_forall_eLpNorm_exp_mul_smul_orthogonalRightInverse_le_of_forall_mem_norm_le
       m R₀ (c := -c) (by rwa [abs_neg])
   refine ⟨K, fun x D hx hsol hframe hD hD₀ a hax g ↦ ?_⟩
-  rw [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ),
-    ← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)]
-  refine ContinuousLinearMap.eLpNorm_exp_mul_smul_adjoint_apply_le _ (fun f ↦ ?_) g
+  refine ContinuousLinearMap.eLpNorm_exp_mul_smul_adjoint_apply_le_restrict_coe_opens_top _
+    (fun f ↦ ?_) g
   have h := hK x D hx hsol hframe hD hD₀ a hax f
-  rw [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ),
-    ← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)] at h
   simpa only [ContinuousLinearMap.comp_apply] using h
 
 /-- The derivative along `u` of the adjoints `(ι ∘ Q p)†` of the orthogonal right inverses, read as
@@ -1398,12 +1396,9 @@ theorem
   refine ⟨K, fun x D hx hbound hsol hframe hD hD₀ X _ _ a p₀ hax ha v g ↦ ?_⟩
   -- The derivative of `p ↦ (ι ∘ Q p)†` is `(ι ∘ Q')†`, and `ι ∘ Q'` is estimated at the rate `-c`.
   rw [fderiv_adjoint_orthogonalRightInverse_apply hx hsol hframe hax ha]
-  rw [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ),
-    ← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)]
-  refine ContinuousLinearMap.eLpNorm_exp_mul_smul_adjoint_apply_le _ (fun f ↦ ?_) g
+  refine ContinuousLinearMap.eLpNorm_exp_mul_smul_adjoint_apply_le_restrict_coe_opens_top _
+    (fun f ↦ ?_) g
   have h := hK x D hx hbound hsol hframe hD hD₀ hax ha v f
-  rw [← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ),
-    ← eLpNorm_restrict_coe_opens_top (volume : Measure ℂ)] at h
   simpa only [ContinuousLinearMap.comp_apply] using h
 
 /-- Along a family of coefficients `Cⁿ` at `p₀`, whose value at `p₀` is the class of a smooth plane

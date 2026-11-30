@@ -16,6 +16,13 @@ The sum `logPsiAP q a x` weights each prime power in the class `a` up to and inc
 by `Λ(n) / n`. Abel summation expresses it in terms of the unweighted progression sum
 `psiAP q a`. This is the finite identity underlying Mertens' theorem in progressions.
 
+Under weighted integrability of the progression error above one,
+`Chebyshev.logPsiAP_eq_mul_log_add_sub_integral` expresses the sum in terms of
+the main logarithmic term, the normalized endpoint error, and the weighted tail.
+`Chebyshev.tendsto_logPsiAP_sub_mul_log_sub` gives the limit after subtracting
+the logarithmic term and the endpoint error using Mathlib’s
+`MeasureTheory.tendsto_integral_Ioi_zero`.
+
 For a positive modulus the non-unit classes together account for a bounded correction.
 Each prime divisor `p` of the modulus contributes a term tending to `log p / (p - 1)`.
 
@@ -26,7 +33,7 @@ Each prime divisor `p` of the modulus contributes a term tending to `log p / (p 
 
 public section
 
-open Finset ArithmeticFunction Filter
+open Finset ArithmeticFunction Filter MeasureTheory Set
 open scoped Topology
 
 namespace Chebyshev
@@ -83,6 +90,55 @@ theorem logPsiAP_eq_psiAP_div_add_integral (q : ℕ) (a : ZMod q) (x : ℝ) :
   have he : (-1 : ℝ) - 1 = -2 := by norm_num
   simpa [he, Real.rpow_neg_one, div_eq_mul_inv, mul_comm] using
     TauCeti.sum_Icc_rpow_mul_eq (vonMangoldt.residueClass a) (-1) x
+
+/-- If `E(t) = psiAP q a t - c * t` is absolutely integrable against `dt/t²` above one,
+then for `x > 0` the logarithmic sum equals `c * log x` plus the constant
+`c + ∫ t in Ioi 1, E(t) / t²` and the normalized endpoint error `E(x) / x`,
+less the weighted tail.
+At level one this is the transfer used by Ramaré (2013). -/
+theorem logPsiAP_eq_mul_log_add_sub_integral {q : ℕ} {a : ZMod q} {c x : ℝ} (hx : 0 < x)
+    (h : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - c * t) / t ^ 2) (Ioi 1)) :
+    logPsiAP q a x = c * Real.log x +
+      (c + ∫ t in Ioi (1 : ℝ), (psiAP q a t - c * t) / t ^ 2) +
+      (psiAP q a x - c * x) / x - ∫ t in Ioi x, (psiAP q a t - c * t) / t ^ 2 := by
+  have hpos : uIcc 1 x ⊆ Ioi (0 : ℝ) := ordConnected_Ioi.uIcc_subset zero_lt_one hx
+  have hne (t : ℝ) (ht : t ∈ uIcc 1 x) : t ≠ 0 := (hpos ht).ne'
+  have hE : IntervalIntegrable (fun t : ℝ ↦ (psiAP q a t - c * t) / t ^ 2) volume 1 x := by
+    simp only [div_eq_mul_inv]
+    exact ((psiAP_mono q a).intervalIntegrable.sub
+      (Continuous.intervalIntegrable (by fun_prop) 1 x)).mul_continuousOn
+        ((continuousOn_id.pow 2).inv₀ fun t ht ↦ pow_ne_zero _ (hne t ht))
+  have hinv : IntervalIntegrable (fun t : ℝ ↦ c * t⁻¹) volume 1 x :=
+    (intervalIntegral.intervalIntegrable_inv hne continuousOn_id).const_mul c
+  have hlog : (∫ t in (1 : ℝ)..x, c * t⁻¹) = c * Real.log x := by
+    rw [intervalIntegral.integral_const_mul, integral_inv_of_pos zero_lt_one hx, div_one]
+  have hsplit : (∫ t in (1 : ℝ)..x, psiAP q a t / t ^ 2) =
+      (∫ t in (1 : ℝ)..x, (psiAP q a t - c * t) / t ^ 2) + c * Real.log x := by
+    rw [← hlog, ← intervalIntegral.integral_add hE hinv]
+    exact intervalIntegral.integral_congr fun t ht ↦ by
+      have ht₀ : t ≠ 0 := hne t ht
+      field
+  have htail := intervalIntegral.integral_interval_add_Ioi' hE.symm h
+  rw [intervalIntegral.integral_symm 1 x] at htail
+  rw [logPsiAP_eq_psiAP_div_add_integral, hsplit, ← htail, sub_div,
+    mul_div_cancel_right₀ _ hx.ne']
+  ring
+
+/-- Under weighted integrability above one, subtracting both `c * log x` and the
+normalized endpoint error from the logarithmic progression sum leaves a term that tends to
+`c + ∫ t in Ioi 1, (psiAP q a t - c * t) / t²`. If `psiAP q a x / x` tends to `c`, the
+logarithmic sum centered by `c * log x` alone has the same limit. -/
+theorem tendsto_logPsiAP_sub_mul_log_sub {q : ℕ} {a : ZMod q} {c : ℝ}
+    (h : IntegrableOn (fun t : ℝ ↦ (psiAP q a t - c * t) / t ^ 2) (Ioi 1)) :
+    Tendsto (fun x : ℝ ↦ logPsiAP q a x - c * Real.log x - (psiAP q a x / x - c)) atTop
+      (𝓝 (c + ∫ t in Ioi (1 : ℝ), (psiAP q a t - c * t) / t ^ 2)) := by
+  have htail : Tendsto (fun x : ℝ ↦ ∫ t in Ioi x, (psiAP q a t - c * t) / t ^ 2)
+      atTop (𝓝 0) := tendsto_integral_Ioi_zero tendsto_id
+  rw [← sub_zero (c + ∫ t in Ioi (1 : ℝ), (psiAP q a t - c * t) / t ^ 2)]
+  refine (htail.const_sub _).congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
+  rw [logPsiAP_eq_mul_log_add_sub_integral hx h, sub_div, mul_div_cancel_right₀ _ hx.ne']
+  ring
 
 /-- Character expansion of the logarithmic sum in a reduced residue class. -/
 theorem logPsiAP_eq_sum_char [NeZero q] (ha : IsUnit a) (x : ℝ) :

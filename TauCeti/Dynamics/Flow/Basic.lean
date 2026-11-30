@@ -32,6 +32,7 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.orbit_reverse`: reversing time does not change the orbits.
 * `Flow.prod`: the product of two flows with the same time.
 * `Flow.continuous_eval_const`: the flow line `t ↦ ϕ t x` through a point is continuous.
+* `Flow.continuousVAdd`: the action `ϕ.toAddAction` of a flow is jointly continuous.
 * `Flow.map_nsmul`: the time-`(k • t)` map is the `k`-th iterate of the time-`t` map.
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
   the time-`t` map, with inverse the time-`(-t)` map.
@@ -41,6 +42,7 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.tendsto_abs_atTop_of_forall_apply_ne`: times between points converging to two points that
   no time joins tend to infinity in absolute value.
 * `Flow.homotopic_of_eq_apply`: maps sending each point to two times of its flow line are homotopic.
+* `Flow.homotopic_id`: each time map of a flow of `ℝ` is homotopic to the identity.
 * `Flow.homotopic_id_restrict`: on a forward invariant set, each forward time map is homotopic to
   the identity.
 -/
@@ -136,6 +138,13 @@ theorem prod_apply {β : Type*} [TopologicalSpace β] [AddZero τ] (ϕ : Flow τ
 theorem continuous_eval_const [AddZero τ] (ϕ : Flow τ α) (x : α) : Continuous fun t ↦ ϕ t x :=
   ϕ.continuous continuous_id continuous_const
 
+/-- The action `ϕ.toAddAction` of a flow is jointly continuous, since `t +ᵥ x` is `ϕ t x` by
+definition of `Flow.toAddAction`. -/
+theorem continuousVAdd [AddMonoid τ] (ϕ : Flow τ α) :
+    @ContinuousVAdd τ α ϕ.toAddAction.toVAdd _ _ :=
+  letI := ϕ.toAddAction
+  ⟨ϕ.cont'⟩
+
 /-- The time-`(k • t)` map of a flow is the `k`-th iterate of its time-`t` map. -/
 theorem map_nsmul [AddMonoid τ] (ϕ : Flow τ α) (k : ℕ) (t : τ) : ϕ (k • t) = (ϕ t)^[k] := by
   induction k with
@@ -228,6 +237,14 @@ theorem homotopic_of_eq_apply {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpa
     exact ϕ.continuous (by fun_prop) (hp.comp continuous_snd)
   · exact hι.injective ((hG (0, y)).trans (by simp [hF₀]))
   · exact hι.injective ((hG (1, y)).trans (by simp [hF₁]))
+
+/-- The time-`t` map of a flow of `ℝ` is homotopic to the identity, through the time-`u t` maps with
+`u ∈ [0, 1]`. -/
+theorem homotopic_id (ϕ : Flow ℝ α) (t : ℝ) :
+    (⟨ϕ t, ϕ.continuous_toFun t⟩ : C(α, α)).Homotopic (ContinuousMap.id α) :=
+  ϕ.homotopic_of_eq_apply Topology.IsEmbedding.id continuous_id continuous_const continuous_const
+    (τ₀ := fun _ ↦ t) (τ₁ := fun _ ↦ 0) (fun _ ↦ rfl) (fun x ↦ (map_zero_apply ϕ x).symm)
+    fun _ _ _ ↦ Set.mem_range_self _
 
 /-- On a forward invariant set, the time-`t` map of the flow with `t ≥ 0` is homotopic to the
 identity, through the time-`u t` maps with `u ∈ [0, 1]`. -/

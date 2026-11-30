@@ -43,6 +43,8 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   `TauCeti.Topology.Homotopy.AmbientIsotopic.Basic`.
 * `TauCeti.AmbientIsotopy Y`: a homotopy of `Y` from the identity whose total
   level-preserving map is a homeomorphism.
+* `TauCeti.AmbientIsotopy.toHomotopy`: an ambient isotopy as a homotopy from the identity to
+  its final map.
 * `TauCeti.AmbientIsotopy.reparamHomeomorph`: the level-preserving self-homeomorphism
   `(y, s) ↦ (Φ (ρ s, y), s)` of `Y × T` obtained by reparametrising an ambient isotopy along a
   continuous map `ρ : T → I`.
@@ -232,6 +234,16 @@ theorem finalHomeomorph_apply (y : Y) : Φ.finalHomeomorph y = Φ.final y :=
 @[simp]
 theorem ofClass_finalHomeomorph : (Φ.finalHomeomorph : C(Y, Y)) = Φ.final :=
   ContinuousMap.ext Φ.finalHomeomorph_apply
+
+/-- An ambient isotopy is a homotopy from the identity of `Y` to its final map. -/
+def toHomotopy : (ContinuousMap.id Y).Homotopy Φ.final where
+  toContinuousMap := Φ.toContinuousMap
+  map_zero_left := Φ.map_zero_left
+  map_one_left _ := rfl
+
+@[simp]
+theorem toHomotopy_apply (p : I × Y) : Φ.toHomotopy p = Φ.toContinuousMap p :=
+  (rfl)
 
 /-- The constant ambient isotopy at the identity. -/
 def refl (Y : Type*) [TopologicalSpace Y] : AmbientIsotopy Y where
