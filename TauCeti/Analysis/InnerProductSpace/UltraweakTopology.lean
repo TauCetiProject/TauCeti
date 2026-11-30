@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.WeakOperatorTopology
+public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.InnerProductSpace.HilbertSum
 public import TauCeti.Analysis.LocallyConvex.UltrastrongTopology
 import Mathlib.Analysis.InnerProductSpace.Dual
@@ -33,9 +34,9 @@ transported along the ampliation. A net `Tᵢ` converges ultraweakly to `T` exac
 
 The topology lives on the type copy `TauCeti.ContinuousLinearMapUltraweak 𝕜 E F`, in the manner of
 Mathlib's `E →WOT[𝕜] F`. The copy is a Hausdorff locally convex topological vector space, with the
-seminorms `‖⟪η, (⊕ T) ξ⟫‖` (`withSeminorms`). On operators of a Hilbert space the adjoint is
-ultraweakly continuous and multiplication is separately continuous; between general spaces,
-precomposition by bounded operators, postcomposition by linear isometric equivalences, and
+seminorms `‖⟪η, (⊕ T) ξ⟫‖` (`withSeminorms`). On operators of a Hilbert space the adjoint and
+compression are ultraweakly continuous and multiplication is separately continuous; between general
+spaces, precomposition by bounded operators, postcomposition by linear isometric equivalences, and
 ampliation to `ℓ²(ι, ·)` are ultraweakly continuous without completeness assumptions, while
 postcomposition by general bounded operators is ultraweakly continuous between complete codomains.
 
@@ -533,6 +534,17 @@ theorem closure_image_ofCLM_of_closure_image_wot {t u : Set (E →L[𝕜] F)} {C
   simpa only [q, Set.image_image] using hwot
 
 end Comparison
+
+/-- Compression along a bounded operator between Hilbert spaces is ultraweakly continuous. -/
+@[fun_prop]
+theorem continuous_compression {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
+    [CompleteSpace E] [CompleteSpace G] (X : G →L[𝕜] E) :
+    Continuous fun A : ContinuousLinearMapUltraweak 𝕜 E E ↦
+      ofCLM (A.toCLM.compression X) := by
+  refine continuous_of_continuous_inner_ampliation_apply fun ξ η ↦ ?_
+  refine (continuous_inner_ampliation_apply (lp.ampliation ℕ 2 X ξ)
+    (lp.ampliation ℕ 2 X η)).congr fun A ↦ ?_
+  simp [lp.inner_ampliation_apply, ContinuousLinearMap.adjoint_inner_right]
 
 end ContinuousLinearMapUltraweak
 
