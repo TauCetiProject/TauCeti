@@ -28,12 +28,14 @@ deduces the Künneth formula for the cohomology of the twisted complex over a fi
   with zero differential. Its twisted complex `R ⊗ ⟨P⟩` with coefficients in `R`, itself a DG right
   module over `R` (`TauCeti.IsDGAlgebra.isDGRightModule`), is the module `P → R` graded by `-ind`,
   with the differential `(D g) y = Σ_x g x * ε(m x y)`: a cochain complex of free `R`-modules, with
-  the generator `x` in degree `-ind x` (`TauCeti.TwistingCocycle.twistedCochainComplexGenerator`).
+  the generator `x` in degree `-ind x` (`TauCeti.TwistingCocycle.twistedCochainComplexGenerator`,
+  from `TauCeti.Algebra.Homology.DG.Twisted.Complex`).
 * **The twisted complex is a tensor product.** With coefficients acted on trivially, the twisted
   complex `M ⊗ ⟨P⟩` of `m` is isomorphic to the tensor product of the complex `M` with the free
   complex `R ⊗ ⟨P⟩` of `ε ∘ m` (`TauCeti.TwistingCocycle.twistedCochainComplexTensorIso`), through
-  `α ⊗ g ↦ (x ↦ g x • α)`, with inverse `f ↦ Σ_x f x ⊗ x`. The Koszul sign `(-1) ^ |α|` of the
-  twisted differential is the sign `(-1) ^ p` of the differential of the tensor product.
+  `α ⊗ g ↦ (x ↦ g x • α)`, with inverse `f ↦ Σ_x f x ⊗ x`, built from the coefficients
+  `TauCeti.TwistingCocycle.twistedCochainComplexCoeff` of a chain. The Koszul sign `(-1) ^ |α|`
+  of the twisted differential is the sign `(-1) ^ p` of the differential of the tensor product.
 * **The Künneth formula.** Over a field `k`, every complex is homotopy equivalent to its cohomology,
   so the Künneth map is an isomorphism
   (`HomologicalComplex.isIso_homologyKunneth_of_isSplitMono_of_isSplitEpi`), and
@@ -49,10 +51,6 @@ complex of the augmented counts of trajectories.
 
 ## Main definitions
 
-* `TauCeti.TwistingCocycle.twistedCochainComplexGenerator`: the generator `x` of the twisted
-  complex `R ⊗ ⟨P⟩` of a twisting cocycle over the ground ring.
-* `TauCeti.TwistingCocycle.twistedCochainComplexCoeff`: the coefficient of a generator in a chain
-  of a twisted complex.
 * `TauCeti.TwistingCocycle.twistedCochainComplexTensorIso`: with coefficients acted on trivially,
   the tensor product of the coefficients with the free complex of `ε ∘ m` is the twisted complex.
 * `TauCeti.TwistingCocycle.twistedCochainComplexHomologyKunnethIso`: the Künneth isomorphism
@@ -87,33 +85,6 @@ namespace TauCeti
 universe u uA uR uP
 
 namespace TwistingCocycle
-
-section Generator
-
-variable {R : Type uR} [CommRing R] {P : Type uP} [Fintype P] {ind : P → ℤ}
-  (c : TwistingCocycle (trivialGrading R R) (0 : R →ₗ[R] R) P ind)
-
-open scoped Classical in
-/-- The **generator** `x` of the twisted complex `R ⊗ ⟨P⟩` of a twisting cocycle over the ground
-ring, with coefficients in the ground ring: the function `Pi.single x 1`, of degree `-ind x`. -/
-def twistedCochainComplexGenerator (x : P) :
-    (c.twistedCochainComplex (0 : R →ₗ[R] R) (isDGAlgebra_trivialGrading R).isDGRightModule).X
-      (-ind x) :=
-  (twistedCochainComplexXEquiv c.mem_graded c.twisting _ (-ind x)).symm
-    ⟨Pi.single x 1, (mem_twistedTotalGrading_iff).mpr fun y ↦ by
-      rcases eq_or_ne y x with rfl | hy
-      · simp
-      · simp [Pi.single_eq_of_ne hy]⟩
-
-@[simp]
-theorem twistedCochainComplexXEquiv_twistedCochainComplexGenerator [DecidableEq P] (x : P) :
-    (twistedCochainComplexXEquiv c.mem_graded c.twisting
-        (isDGAlgebra_trivialGrading R).isDGRightModule (-ind x)
-        (c.twistedCochainComplexGenerator x) : P → R) = Pi.single x 1 := by
-  rw [twistedCochainComplexGenerator, LinearEquiv.apply_symm_apply]
-  convert rfl
-
-end Generator
 
 section TensorComparison
 
@@ -226,31 +197,6 @@ private theorem ιTensorObj_tmul_congr {p q p' q' n : ℤ} (hp : p' = p) (hq : q
   obtain rfl := (gradedCochainComplexXEquiv p').injective (Subtype.ext hα)
   obtain rfl := (ℰ q').injective (Subtype.ext hg)
   rfl
-
-variable {m} in
-/-- The **coefficient** of a generator `x` in a chain of total degree `n` of the twisted complex
-`M ⊗ ⟨P⟩`: an element of degree `n + ind x` of the coefficients. -/
-def twistedCochainComplexCoeff (n : ℤ) (x : P) : (𝒯).X n →ₗ[R] (𝒦).X (n + ind x) where
-  toFun f := (gradedCochainComplexXEquiv (n + ind x)).symm
-    ⟨(twistedCochainComplexXEquiv m.mem_graded m.twisting hM n f : P → M) x,
-      (mem_twistedTotalGrading_iff.mp
-        (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n f).property) x⟩
-  map_add' f f' := by
-    rw [← map_add]
-    congr 1
-    ext
-    simp
-  map_smul' r f := by
-    rw [← map_smul]
-    congr 1
-    ext
-    simp
-
-@[simp]
-theorem gradedCochainComplexXEquiv_twistedCochainComplexCoeff (n : ℤ) (x : P) (f : (𝒯).X n) :
-    (gradedCochainComplexXEquiv (n + ind x) (twistedCochainComplexCoeff hM n x f) : M) =
-      (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n f : P → M) x := by
-  simp [twistedCochainComplexCoeff]
 
 /-- The comparison in degree `n`, from the twisted complex to the tensor product complex:
 `f ↦ Σ_x f x ⊗ x`. -/

@@ -48,8 +48,11 @@ with coefficients in its DG local system only sees the classical counts of traje
 The declarations cited without the `TauCeti.` prefix are in the namespace
 `TauCeti.IsAdaptedPseudoGradient`. The twisting of the Barraud–Cornea cocycle is invisible for the
 DG local system of a trivial fibration, unlike for the path-loop fibration, where the loops act on
-their own chains: DG Morse homology then only sees the homology of the fibre and the Morse homology
-of `f`. The identification of the latter with the singular homology of `M`, which would give
+their own chains: DG Morse homology then only sees the homology of the fibre and that of the free
+complex `k ⊗ ⟨Crit f⟩` of the augmented cocycle, which for a Morse–Smale pseudo-gradient over
+`ZMod 2` and a chain system giving every trajectory the coefficient `1` is the mod-two Morse
+homology of `f` (`IsMorseSmale.map_barraudCorneaCocycle_m_eq_morseBoundaryCoeff`). The
+identification of the latter with the singular homology of `M`, which would give
 `H_*(M) ⊗ H_*(F)`, is not made here.
 
 ## Main definitions
