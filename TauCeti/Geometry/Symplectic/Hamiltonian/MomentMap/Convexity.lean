@@ -317,9 +317,7 @@ theorem exists_isConvexChart (h : σ.IsMomentMap (InfinitesimalAction.fundamenta
       fun g ↦ g.property
   -- The differential `dι : Lie(G_x) → 𝔤` of the inclusion is injective, onto `𝔤_x`.
   set L := (MulAction.stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I
-  have hL : Injective L := fun a b hab ↦ by
-    rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply] at hab
-    exact d.injective_mfderiv_subtypeVal 1 hab
+  have hL : Injective L := d.injective_groupLieAlgebraMap_subtype
   have hrange : L.range = ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule :=
     Lie.range_groupLieAlgebraMap_subtype_stabilizer d
       (Lie.finrank_lieSubalgebraOfSubgroup_stabilizer (I := I) (I' := I')

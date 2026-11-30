@@ -191,11 +191,8 @@ theorem range_groupLieAlgebraMap_subtype_stabilizer [CompleteSpace E'] {x : M} {
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   have hφ : MDifferentiableAt 𝓘(ℝ, F) I (MulAction.stabilizer G x).subtype 1 :=
     (d.contMDiff_subtypeVal 1).mdifferentiableAt (by simp)
-  have hinj : Function.Injective
-      ((MulAction.stabilizer G x).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I) := fun a b hab ↦ by
-    rw [MonoidHom.groupLieAlgebraMap_apply, MonoidHom.groupLieAlgebraMap_apply] at hab
-    exact d.injective_mfderiv_subtypeVal 1 hab
-  refine Submodule.eq_of_le_of_finrank_eq ?_ ((LinearMap.finrank_range_of_inj hinj).trans hdim)
+  refine Submodule.eq_of_le_of_finrank_eq ?_
+    ((LinearMap.finrank_range_of_inj d.injective_groupLieAlgebraMap_subtype).trans hdim)
   rintro _ ⟨η, rfl⟩
   exact groupLieAlgebraMap_subtype_stabilizer_mem_isotropy hφ η
 
