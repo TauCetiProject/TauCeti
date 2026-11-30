@@ -175,24 +175,21 @@ theorem IsClassicalElliptic.exists_toChartSobolevSpace_eq_of_chartSobolevExtensi
     induction k with
     | zero =>
       refine ⟨chartSobolevInclusion hc ψ (by simp) x, ?_⟩
-      rw [← ContinuousLinearMap.comp_apply, chartSobolevInclusion_comp_chartSobolevInclusion,
-        chartSobolevInclusion_self, one_apply_eq_self]
+      simp
     | succ k ih =>
       -- If `x ∈ H^{s + k m}(M)`, then `P x = z x ∈ H^{s + k m}(M)`, so `x ∈ H^{s + (k + 1) m}(M)`.
       obtain ⟨y, hy⟩ := ih
       have hk : s + (k + 1 : ℕ) * m - m ≤ s + k * m := by push_cast; linarith
       refine hPe.exists_chartSobolevInclusion_eq hP hψ hψ _
         (y := chartSobolevInclusion hc ψ hk (z • y)) ?_
-      rw [hx, ← hy, ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply,
-        chartSobolevInclusion_comp_chartSobolevInclusion,
-        chartSobolevInclusion_comp_chartSobolevInclusion, map_smul]
+      rw [hx, ← hy]
+      simp
   -- So `x` lies in every Sobolev space, hence is smooth.
   obtain ⟨u, rfl⟩ := (mem_range_toChartSobolevSpace_iff hc ψ hψ x).2 fun t hst ↦ by
     obtain ⟨k, hk⟩ := exists_nat_ge ((t - s) / m)
     have hkt : t ≤ s + k * m := by rw [div_le_iff₀ hm] at hk; linarith
     obtain ⟨y, rfl⟩ := hxk k
-    exact ⟨chartSobolevInclusion hc ψ hkt y, by
-      rw [← ContinuousLinearMap.comp_apply, chartSobolevInclusion_comp_chartSobolevInclusion]⟩
+    exact ⟨chartSobolevInclusion hc ψ hkt y, chartSobolevInclusion_chartSobolevInclusion_apply ..⟩
   refine ⟨u, toChartSobolevSpace_injective hc ψ hψ (s - m) ?_, rfl⟩
   rw [← chartSobolevExtension_toChartSobolevSpace_of_mem hP hψ le_rfl, hx, map_smul]
   simp
