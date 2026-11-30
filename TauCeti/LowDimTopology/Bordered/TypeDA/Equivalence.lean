@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Hom
-import Mathlib.LinearAlgebra.Matrix.Bilinear
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.LinearAlgebra.Multilinear.CompSplit
 import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
@@ -77,6 +77,8 @@ matching idempotents (`TauCeti.TypeDAStructure.boxTensorTypeD`) is not treated h
 * `TauCeti.TypeDAHom.boxModuleHom_comp`: `M ⊠ (g ∘ f) = (M ⊠ g) ∘ (M ⊠ f)`.
 * `TauCeti.TypeDAHom.comp_assoc`, `TauCeti.TypeDAHom.comp_id` and `TauCeti.TypeDAHom.id_comp`:
   composition is associative and unital.
+* `TauCeti.TypeDAHom.add_comp`, `TauCeti.TypeDAHom.comp_add`, `TauCeti.TypeDAHom.zero_comp` and
+  `TauCeti.TypeDAHom.comp_zero`: composition is additive in each argument.
 * `TauCeti.TypeDAHom.typeABoxMapOfHom_boxModuleHom_apply`: `(M ⊠ f) ⊠ N = M ⊠ (f ⊠ N)`.
 * `TauCeti.TypeDAHom.boxMorphism_comp`: `(g ∘ f) ⊠ N = (f ⊠ N) * (g ⊠ N)`.
 * `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxMorphism_eq_mul_add_idMorphism`:
@@ -233,39 +235,31 @@ theorem boxModuleHom_map_eq_zero (f : TypeDAHom P P') (hM : IsUngradedDGRightMod
     {n : ℕ} (hf : f.coeff n = 0) : (f.boxModuleHom hM).map n = 0 :=
   MultilinearMap.ext fun a => LinearMap.ext fun ψ => by simp [hf]
 
+/-- `M ⊠ –` is additive: `M ⊠ (f + g) = M ⊠ f + M ⊠ g`. -/
+@[simp]
+theorem boxModuleHom_add (f g : TypeDAHom P P') (hM : IsUngradedDGRightModule dB dM) :
+    (f + g).boxModuleHom hM = f.boxModuleHom hM + g.boxModuleHom hM := by
+  ext n a ψ
+  simp [continuationMap_add]
+
+/-- The components of `M ⊠ 0` vanish. -/
+@[simp]
+theorem boxModuleHom_zero_map (hM : IsUngradedDGRightModule dB dM) (n : ℕ) :
+    ((0 : TypeDAHom P P').boxModuleHom hM).map n = 0 :=
+  boxModuleHom_map_eq_zero 0 hM (zero_coeff n)
+
 end BoxModuleHom
 
 /-! ### Composites -/
 
 section Comp
 
-/-- The product `F(a₁, …, aᵢ) * G(aᵢ₊₁, …, aₙ)` of multilinear families of matrices along the
-split of `n = i + j` inputs after the `i`-th. -/
-private noncomputable def mulSplit {i j n : ℕ}
-    (F : MultilinearMap (RingHom.id R) (fun _ : Fin i => A) (Matrix Y Y' B))
-    (G : MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (Matrix Y' Y'' B)) (h : i + j = n) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y'' B) :=
-  ((TensorProduct.lift (mulLinearMap R)).compMultilinearMap
-    (F.domCoprod G)).domDomCongr (finSumFinEquiv.trans (finCongr h))
-
-omit [Fintype Y] [Fintype Y''] in
-private theorem mulSplit_apply {i j n : ℕ}
-    (F : MultilinearMap (RingHom.id R) (fun _ : Fin i => A) (Matrix Y Y' B))
-    (G : MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (Matrix Y' Y'' B)) (h : i + j = n)
-    (a : Fin n → A) :
-    mulSplit F G h a = F (fun l => a ⟨l, by omega⟩) * G (fun l => a ⟨i + l, by omega⟩) := by
-  simp only [mulSplit, MultilinearMap.domDomCongr_apply, LinearMap.compMultilinearMap_apply,
-    MultilinearMap.domCoprod_apply, TensorProduct.lift.tmul, mulLinearMap_apply_apply,
-    Equiv.trans_apply, finSumFinEquiv_apply_left,
-    finSumFinEquiv_apply_right, finCongr_apply]
-  rfl
-
 /-- The coefficient matrices of a composite: `∑_{i + j = n} fᵢ(a₁, …, aᵢ) * gⱼ(aᵢ₊₁, …, aₙ)`. -/
 private noncomputable def compCoeff
     (g : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y' Y'' B))
     (f : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B)) (n : ℕ) :
     MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y'' B) :=
-  ∑ k : Fin (n + 1), mulSplit (f k) (g (n - k)) (by omega)
+  ∑ k : Fin (n + 1), (f k).mulSplit (g (n - k)) (by omega)
 
 omit [Fintype Y] [Fintype Y''] in
 private theorem compCoeff_apply
@@ -274,7 +268,7 @@ private theorem compCoeff_apply
     (a : Fin n → A) :
     compCoeff g f n a = ∑ k : Fin (n + 1), f k (fun l => a ⟨l, by have := l.isLt; omega⟩) *
       g (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩) := by
-  simp only [compCoeff, sum_apply, mulSplit_apply]
+  simp only [compCoeff, sum_apply, MultilinearMap.mulSplit_apply]
 
 variable {M : Type*} [AddCommGroup M] [Module R M] [Module Bᵐᵒᵖ M] [SMulCommClass R Bᵐᵒᵖ M]
   [IsScalarTower R Bᵐᵒᵖ M] [CharP R 2] {dM : M →ₗ[R] M}
@@ -379,6 +373,34 @@ theorem comp_assoc (hdB : IsUngradedDGAlgebra dB) {Y''' : Type*} [Fintype Y''']
   eq_of_boxModuleHom_eq hdB (by
     simp only [boxModuleHom_comp, UngradedAInfinityRightModuleHom.comp_assoc])
 
+/-- Composition distributes over the sum of the homomorphisms composed after. -/
+@[simp]
+theorem add_comp (hdB : IsUngradedDGAlgebra dB) (g₁ g₂ : TypeDAHom P' P'') (f : TypeDAHom P P') :
+    (g₁ + g₂).comp f hdB = g₁.comp f hdB + g₂.comp f hdB :=
+  eq_of_boxModuleHom_eq hdB (by
+    simp only [boxModuleHom_comp, boxModuleHom_add, UngradedAInfinityRightModuleHom.add_comp])
+
+/-- Composition distributes over the sum of the homomorphisms composed first. -/
+@[simp]
+theorem comp_add (hdB : IsUngradedDGAlgebra dB) (g : TypeDAHom P' P'') (f₁ f₂ : TypeDAHom P P') :
+    g.comp (f₁ + f₂) hdB = g.comp f₁ hdB + g.comp f₂ hdB :=
+  eq_of_boxModuleHom_eq hdB (by
+    simp only [boxModuleHom_comp, boxModuleHom_add, UngradedAInfinityRightModuleHom.comp_add])
+
+/-- Composing after the zero homomorphism gives zero. -/
+@[simp]
+theorem zero_comp (hdB : IsUngradedDGAlgebra dB) (f : TypeDAHom P P') :
+    (0 : TypeDAHom P' P'').comp f hdB = 0 := by
+  ext n a y y''
+  simp [comp_coeff_apply]
+
+/-- Composing before the zero homomorphism gives zero. -/
+@[simp]
+theorem comp_zero (hdB : IsUngradedDGAlgebra dB) (g : TypeDAHom P' P'') :
+    g.comp (0 : TypeDAHom P P') hdB = 0 := by
+  ext n a y y''
+  simp [comp_coeff_apply]
+
 section Identity
 
 variable (hι : ∀ s, IsIdempotentElem (ιB s))
@@ -451,10 +473,10 @@ private theorem exists_bound {M : Type*} [AddCommGroup M] [Module R M] [Module B
   · exact hN hf
   refine ⟨K₁ + K₂ + K₃ + 1, fun n hn => ?_, fun k hk x x' => by
     rw [h₃ k (by omega), map_zero, LinearMap.zero_apply]⟩
-  rw [UngradedAInfinityRightModule.matrixAct_eq_zero_of_act_eq_zero _ X
-    ((f.boxModuleHom hM).cone_act_eq_zero (P.boxModule_act_eq_zero_of_le hM h₁ n (by omega))
-      (P'.boxModule_act_eq_zero_of_le hM h₂ n (by omega))
-      (f.boxModuleHom_map_eq_zero hM (h₃ n (by omega)))), zero_apply]
+  exact N.cone_matrixAct_eq_zero_of_act_eq_zero (K := K₁ + K₂ + K₃ + 1)
+    (fun n hn => P.boxModule_act_eq_zero_of_le hM h₁ n (by omega))
+    (fun n hn => P'.boxModule_act_eq_zero_of_le hM h₂ n (by omega))
+    (fun n hn => f.boxModuleHom_map_eq_zero hM (h₃ n (by omega))) n hn
 
 /-- **Associativity for homomorphisms of type `DA` bimodules, on row vectors.** The map of box
 tensor products with `N` induced by the morphism `M ⊠ f` of type `A` modules is the action of
@@ -509,7 +531,7 @@ private theorem lift_mulSplit_iteratedCoeff {i j n : ℕ}
     (F : MultilinearMap (RingHom.id R) (fun _ : Fin i => A) (Matrix Y Y' B))
     (G : MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (Matrix Y' Y'' B)) (h : i + j = n)
     (x x'' : X) :
-    PiTensorProduct.lift (mulSplit F G h) (N.iteratedCoeff n x x'') =
+    PiTensorProduct.lift (F.mulSplit G h) (N.iteratedCoeff n x x'') =
       ∑ x', PiTensorProduct.lift F (N.iteratedCoeff i x x') *
         PiTensorProduct.lift G (N.iteratedCoeff j x' x'') := by
   -- Both sides are sums over pairs of paths `r₁` of length `i` and `r₂` of length `j` with
@@ -519,7 +541,7 @@ private theorem lift_mulSplit_iteratedCoeff {i j n : ℕ}
       F (fun t => N.coeff (r₁ t.castSucc) (r₁ t.succ)) *
         G (fun t => N.coeff (r₂ t.castSucc) (r₂ t.succ))
     else 0 with hg
-  have hL : PiTensorProduct.lift (mulSplit F G h) (N.iteratedCoeff n x x'') =
+  have hL : PiTensorProduct.lift (F.mulSplit G h) (N.iteratedCoeff n x x'') =
       ∑ w : Fin (n + 1) → X, g (fun t => w ⟨t, by have := t.isLt; omega⟩)
         (fun t => w ⟨i + t, by have := t.isLt; omega⟩) := by
     rw [TypeDStructure.lift_iteratedCoeff, sum_filter]
@@ -527,7 +549,7 @@ private theorem lift_mulSplit_iteratedCoeff {i j n : ℕ}
     have h0 : w ⟨((0 : Fin (i + 1)) : ℕ), by omega⟩ = w 0 := congrArg w (Fin.ext rfl)
     have hl : w ⟨i + (Fin.last j : ℕ), by omega⟩ = w (Fin.last n) :=
       congrArg w (Fin.ext (by simp [h]))
-    simp only [hg, h0, hl, mulSplit_apply]
+    simp only [hg, h0, hl, MultilinearMap.mulSplit_apply]
     -- The coefficients along the two halves of `w` are those along the restricted paths, up to
     -- the values of the indices in `Fin`.
     split_ifs
