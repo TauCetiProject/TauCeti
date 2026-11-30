@@ -104,7 +104,9 @@ theorem extract_map (F : RepresentedImplicitDoubleFunctor R₁ R₂) {a b c d : 
 /-- Extraction takes the identity represented functor to the identity double functor. -/
 @[simp]
 theorem extract_id : (id R₁).extract = StrictDoubleFunctor.id R₁.extract := by
-  rfl
+  refine StrictDoubleFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl) ?_
+  intro a b c d p q l r α
+  exact heq_of_eq (ImplicitDoubleFunctor.id_mapSquare α)
 
 /-- Extraction preserves composition as equality of full strict double functors. -/
 @[simp]
