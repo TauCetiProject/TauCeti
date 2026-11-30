@@ -349,7 +349,7 @@ theorem torsionPeriodClassHom_injective (hφ : ⇑φ = fun y ↦ A • y) :
 /-- The map `(c, n) ↦ n [γ₀] - ι c` is surjective: a class `h` differs from `N(h) [γ₀]` by a class
 of time period zero, which comes from the fibre
 (`TauCeti.SmoothMappingTorus.intTimePeriodHom_eq_zero_iff_mem_range`). So `H₁(Y_φ; ℤ)` is
-`ℤⁱ ⧸ (1 - A) ℤⁱ × ℤ`, and the torsion labels are its torsion classes. -/
+`ℤⁱ ⧸ (1 - A) ℤⁱ × ℤ`. -/
 theorem torsionPeriodClassHom_surjective (hφ : ⇑φ = fun y ↦ A • y) :
     Function.Surjective (torsionPeriodClassHom φ hφ) := by
   intro h
