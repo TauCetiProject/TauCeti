@@ -27,7 +27,7 @@ ring `O₁`, together with the comparison translating the multiplicative period-
 ## Main results
 
 * `TauCeti.IsDiscreteValuationRing.add_pow_sub_pow_mem_maximalIdeal_pow`: DVR specialization of
-  `Valuation.valuation_pow_sub_pow_lt`, giving `(z + δ) ^ p - z ^ p ∈ 𝔪 ^ (e * w + m₀ + n + 1)`.
+  `Valuation.map_add_pow_sub_pow_lt`, giving `(z + δ) ^ p - z ^ p ∈ 𝔪 ^ (e * w + m₀ + n + 1)`.
 * `TauCeti.IsDiscreteValuationRing.exists_exact_lift_of_isAdicComplete`: multivariable Newton/Hensel
   lifting for approximate solutions of `z t ^ p = (-p) ^ (weight t) * ∑ s, Amat s t * z s` when
   `IsUnit Amat.det` and `e * r < (p - 1) * m₀`.
@@ -44,7 +44,7 @@ section Hensel
 
 open Valuation _root_.IsLocalRing IsDedekindDomain.HeightOneSpectrum
 
-/-- DVR specialization of `Valuation.valuation_pow_sub_pow_lt`: if `z ^ p = (-p) ^ w * q` and
+/-- DVR specialization of `Valuation.map_add_pow_sub_pow_lt`: if `z ^ p = (-p) ^ w * q` and
 `δ ∈ maximalIdeal O₁ ^ (m₀ + n)` with `w ≤ r < p - 1`, `(p : O₁) = u_p * ϖ ^ e`, and
 `e * r < (p - 1) * m₀`, then `(z + δ) ^ p - z ^ p ∈ maximalIdeal O₁ ^ (e * w + m₀ + n + 1)`. -/
 theorem add_pow_sub_pow_mem_maximalIdeal_pow {O₁ : Type*} [CommRing O₁] [IsDomain O₁]
@@ -67,7 +67,7 @@ theorem add_pow_sub_pow_mem_maximalIdeal_pow {O₁ : Type*} [CommRing O₁] [IsD
     rw [map_natCast, map_mul, map_pow] at hp'
     rw [hp', map_mul, map_pow, hu_val, one_mul, hϖ_val, ← WithZero.exp_nsmul, nsmul_eq_mul,
       mul_neg_one]
-  -- Check the hypotheses of `Valuation.valuation_pow_sub_pow_lt` for `Mval = ι (ϖ ^ (m₀ + n))`.
+  -- Check the hypotheses of `Valuation.map_add_pow_sub_pow_lt` for `Mval = ι (ϖ ^ (m₀ + n))`.
   have hp0 : (p : FractionRing O₁) ≠ 0 := by
     rw [← map_natCast ι, hp_fac]
     exact IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero
@@ -96,7 +96,7 @@ theorem add_pow_sub_pow_mem_maximalIdeal_pow {O₁ : Type*} [CommRing O₁] [IsD
     zify at hlt ⊢
     linarith
   -- Convert the resulting strict valuation bound into `maximalIdeal O₁ ^ (e * w + m₀ + n + 1)`.
-  have hlt := valuation_pow_sub_pow_lt v₀ hp0 hp1 hr hw hMpos hδM ha hM
+  have hlt := map_add_pow_sub_pow_lt v₀ hp0 hp1 hr hw hMpos hδM ha hM
   simp only [← _root_.map_add, ← _root_.map_pow, ← _root_.map_sub] at hlt
   rw [valuation_of_algebraMap] at hlt
   have hrhs : v₀ ((p : FractionRing O₁) ^ w) * v₀ (ι (ϖ ^ (m₀ + n))) =

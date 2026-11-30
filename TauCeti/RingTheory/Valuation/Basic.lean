@@ -23,7 +23,7 @@ underlying set of Mathlib's additive subgroup `Valuation.leAddSubgroup`.
 * `Valuation.map_sub_of_distinct_val`: when `v x ≠ v y`, `v (x - y) = max (v x) (v y)`.
 * `Valuation.coe_leAddSubgroup`: the subgroup `v.leAddSubgroup γ` is the set `{x | v x ≤ γ}`.
 * `Valuation.map_mul_mul_inv_le`: if `v a ≤ v b`, then `v (a * c * b⁻¹) ≤ v c`.
-* `Valuation.natCast_lt_one_of_isEquiv`: if `v' ∘ g ∼ v` and `v n < 1`, then `v' n < 1`.
+* `Valuation.IsEquiv.natCast_lt_one`: if `v' ∘ g ∼ v` and `v n < 1`, then `v' n < 1`.
 * `Valuation.map_eq_one_of_pow_eq_one`: a root of unity of nonzero order has valuation `1`.
 -/
 
@@ -63,7 +63,7 @@ theorem map_mul_mul_inv_le {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedComm
     simpa using mul_le_mul_of_nonneg_right hratio zero_le
 
 /-- If `v'.comap g` is equivalent to `v` and `v n < 1`, then `v' n < 1`. -/
-theorem natCast_lt_one_of_isEquiv {R R' Γ₀ Γ₀' : Type*} [Ring R] [Ring R']
+theorem IsEquiv.natCast_lt_one {R R' Γ₀ Γ₀' : Type*} [Ring R] [Ring R']
     [LinearOrderedCommMonoidWithZero Γ₀] [LinearOrderedCommMonoidWithZero Γ₀']
     {v : Valuation R Γ₀} {v' : Valuation R' Γ₀'} {g : R →+* R'}
     (hg : (v'.comap g).IsEquiv v) {n : ℕ} (hn : v (n : R) < 1) : v' (n : R') < 1 := by

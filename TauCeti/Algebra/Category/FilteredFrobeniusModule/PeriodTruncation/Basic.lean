@@ -207,9 +207,9 @@ noncomputable def mapHom (f : Λ →+* v.integer) (f' : Λ →+* v'.integer)
     v.periodTruncationModule p r hp0 hp1 hr hσ f ⟶
       v'.periodTruncationModule p r
         (RingHom.natCast_ne_zero_of_injective g.injective hp0)
-        (natCast_lt_one_of_isEquiv hg hp1) hr hσ f' :=
+        (hg.natCast_lt_one hp1) hr hσ f' :=
   let hp0' : (p : E') ≠ 0 := RingHom.natCast_ne_zero_of_injective g.injective hp0
-  let hp1' : v' (p : E') < 1 := natCast_lt_one_of_isEquiv hg hp1
+  let hp1' : v' (p : E') < 1 := hg.natCast_lt_one hp1
   let e := periodTruncationModuleEquiv hp0 hp1 hr hσ f
   let e' := periodTruncationModuleEquiv hp0' hp1' hr hσ f'
   let mapLin :

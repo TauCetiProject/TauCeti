@@ -62,54 +62,29 @@ namespace TauCeti.FilteredFrobeniusModule
 
 section ValuationDVRHelpers
 
-private theorem val_algebraMap_le_one {p : ℕ} [Fact p.Prime] {k : Type*} [Field k]
-    {K : Type*} [Field K] [Algebra (WittVector p k) K] {E : Type*} [Field E] [Algebra K E]
-    (E₁ : IntermediateField K E) [Algebra (WittVector p k) E₁]
-    [IsScalarTower (WittVector p k) K E₁] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
-    {v : Valuation E Γ₀} (f : WittVector p k →+* v.integer)
-    (hf : ∀ w : WittVector p k, (f w : E) = algebraMap K E (algebraMap (WittVector p k) K w))
-    (w : WittVector p k) :
-    (v.comap E₁.val.toRingHom) (algebraMap (WittVector p k) E₁ w) ≤ 1 := by
-  have heq : E₁.val (algebraMap (WittVector p k) E₁ w) = (f w : E) := by
-    rw [IsScalarTower.algebraMap_apply (WittVector p k) K E₁ w, AlgHom.commutes, hf w]
-  rw [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, heq]
-  exact (f w).property
-
-private theorem mem_integralClosure_iff_mem_comap_integer {p : ℕ} [Fact p.Prime] {k : Type*}
-    [Field k] [CharP k p] [PerfectRing k p] {K : Type*} [Field K] [Algebra (WittVector p k) K]
-    [IsFractionRing (WittVector p k) K] {E : Type*} [Field E] [Algebra K E]
-    (E₁ : IntermediateField K E) [FiniteDimensional K E₁]
-    [Algebra (WittVector p k) E₁] [IsScalarTower (WittVector p k) K E₁]
-    {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation E Γ₀}
-    (hp1 : v (p : E) < 1) (f : WittVector p k →+* v.integer)
-    (hf : ∀ w : WittVector p k, (f w : E) = algebraMap K E (algebraMap (WittVector p k) K w))
-    {x : E₁} :
-    x ∈ integralClosure (WittVector p k) E₁ ↔ x ∈ (v.comap E₁.val.toRingHom).integer :=
-  have _ : IsAdicComplete (IsLocalRing.maximalIdeal (WittVector p k)) (WittVector p k) :=
-    (WittVector.irreducible (k := k) p).maximalIdeal_eq ▸ WittVector.isAdicCompleteIdealSpanP
-  have hpW1 :
-      (v.comap E₁.val.toRingHom) (algebraMap (WittVector p k) E₁ (p : WittVector p k)) < 1 := by
-    simpa [Valuation.comap_apply] using hp1
-  Valuation.mem_integralClosure_iff_mem_integer (O := WittVector p k) (K := K)
-    (val_algebraMap_le_one E₁ f hf) (WittVector.p_ne_zero p k) hpW1
-    (Algebra.IsAlgebraic.isAlgebraic (R := K) x)
+private theorem isAdicComplete_maximalIdeal_wittVector (p : ℕ) [Fact p.Prime] (k : Type*)
+    [Field k] [CharP k p] [PerfectRing k p] :
+    IsAdicComplete (IsLocalRing.maximalIdeal (WittVector p k)) (WittVector p k) :=
+  (WittVector.irreducible (k := k) p).maximalIdeal_eq ▸ WittVector.isAdicCompleteIdealSpanP
 
 private theorem integers_integralClosure {p : ℕ} [Fact p.Prime] {k : Type*} [Field k]
     [CharP k p] [PerfectRing k p] {K : Type*} [Field K] [Algebra (WittVector p k) K]
     [IsFractionRing (WittVector p k) K] {E : Type*} [Field E] [Algebra K E]
+    [Algebra (WittVector p k) E] [IsScalarTower (WittVector p k) K E]
     (E₁ : IntermediateField K E) [FiniteDimensional K E₁]
     [Algebra (WittVector p k) E₁] [IsScalarTower (WittVector p k) K E₁]
+    [IsAdicComplete (IsLocalRing.maximalIdeal (WittVector p k)) (WittVector p k)]
     {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation E Γ₀}
-    (hp1 : v (p : E) < 1) (f : WittVector p k →+* v.integer)
-    (hf : ∀ w : WittVector p k, (f w : E) = algebraMap K E (algebraMap (WittVector p k) K w)) :
-    (v.comap E₁.val.toRingHom).Integers (integralClosure (WittVector p k) E₁) :=
-  have _ : IsAdicComplete (IsLocalRing.maximalIdeal (WittVector p k)) (WittVector p k) :=
-    (WittVector.irreducible (k := k) p).maximalIdeal_eq ▸ WittVector.isAdicCompleteIdealSpanP
-  have hpW1 :
-      (v.comap E₁.val.toRingHom) (algebraMap (WittVector p k) E₁ (p : WittVector p k)) < 1 := by
-    simpa [Valuation.comap_apply] using hp1
-  Valuation.integers_integralClosure (O := WittVector p k) (K := K)
-    (val_algebraMap_le_one E₁ f hf) (WittVector.p_ne_zero p k) hpW1
+    (hle : ∀ w : WittVector p k, v (algebraMap (WittVector p k) E w) ≤ 1)
+    (hpW : v (algebraMap (WittVector p k) E (p : WittVector p k)) < 1) :
+    (v.comap E₁.val.toRingHom).Integers (integralClosure (WittVector p k) E₁) where
+  hom_inj := Subtype.coe_injective
+  map_le_one x := (Valuation.mem_integralClosure_iff_mem_comap_integer hle
+    (WittVector.p_ne_zero p k) hpW E₁ (Algebra.IsAlgebraic.isAlgebraic (R := K) (x : E₁))).1
+    x.property
+  exists_of_le_one r hr :=
+    ⟨⟨r, (Valuation.mem_integralClosure_iff_mem_comap_integer hle (WittVector.p_ne_zero p k) hpW
+      E₁ (Algebra.IsAlgebraic.isAlgebraic (R := K) r)).2 hr⟩, rfl⟩
 
 end ValuationDVRHelpers
 
@@ -120,11 +95,13 @@ section ExistenceAndEquiv
 private theorem isUnit_det_integralClosure {p : ℕ} [Fact p.Prime] {k : Type*} [Field k]
     [CharP k p] [PerfectRing k p] {K : Type*} [Field K] [Algebra (WittVector p k) K]
     [IsFractionRing (WittVector p k) K] {E : Type*} [Field E] [Algebra K E]
+    [Algebra (WittVector p k) E] [IsScalarTower (WittVector p k) K E]
     (E₁ : IntermediateField K E) [FiniteDimensional K E₁] [Algebra (WittVector p k) E₁]
-    [IsScalarTower (WittVector p k) K E₁] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
-    {v : Valuation E Γ₀} (hp1 : v (p : E) < 1)
-    (f : WittVector p k →+* v.integer)
-    (hf : ∀ w : WittVector p k, (f w : E) = algebraMap K E (algebraMap (WittVector p k) K w))
+    [IsScalarTower (WittVector p k) K E₁]
+    [IsAdicComplete (IsLocalRing.maximalIdeal (WittVector p k)) (WittVector p k)]
+    {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation E Γ₀}
+    (hle : ∀ w : WittVector p k, v (algebraMap (WittVector p k) E w) ≤ 1)
+    (hpW : v (algebraMap (WittVector p k) E (p : WittVector p k)) < 1)
     {ι : Type*} [Fintype ι] [DecidableEq ι] {Λhat : Matrix ι ι v.integer} (hΛ : IsUnit Λhat.det)
     (Amat : Matrix ι ι (integralClosure (WittVector p k) E₁))
     (hAmat_eq : ∀ s t, E₁.val (Amat s t : E₁) = (Λhat s t : E)) :
@@ -133,7 +110,8 @@ private theorem isUnit_det_integralClosure {p : ℕ} [Fact p.Prime] {k : Type*} 
   let B : ValuationSubring E₁ := v.valuationSubring.comap E₁.val.toRingHom
   have hsub : O₁.toSubring = B.toSubring := by
     ext x
-    exact mem_integralClosure_iff_mem_comap_integer E₁ hp1 f hf
+    exact Valuation.mem_integralClosure_iff_mem_comap_integer hle (WittVector.p_ne_zero p k) hpW
+      E₁ (Algebra.IsAlgebraic.isAlgebraic (R := K) x)
   let e : O₁.toSubring ≃+* B.toSubring := RingEquiv.subringCongr hsub
   let inc : B →+* v.valuationSubring :=
     E₁.val.toRingHom.restrict B v.valuationSubring fun _ hx => ValuationSubring.mem_comap.mp hx
@@ -225,16 +203,22 @@ private theorem exists_exact_lift_finite {p r : ℕ} [hp : Fact p.Prime] {k : Ty
   -- Equip `O₁ = integralClosure W(k) E₁` with its complete DVR structure and ramification data,
   -- apply `TauCeti.IsDiscreteValuationRing.exists_exact_lift_of_isAdicComplete`, and push to `E`.
   have hp0 : (p : E) ≠ 0 := WittVector.FractionRing.p_ne_zero_of_algebra p k K
+  let _ : Algebra (WittVector p k) E := Algebra.compHom E (algebraMap (WittVector p k) K)
+  have _ : IsScalarTower (WittVector p k) K E := IsScalarTower.of_algebraMap_eq' rfl
   let _ : Algebra (WittVector p k) E₁ := Algebra.compHom E₁ (algebraMap (WittVector p k) K)
   have _ : IsScalarTower (WittVector p k) K E₁ := IsScalarTower.of_algebraMap_eq' rfl
-  have _ : IsAdicComplete (IsLocalRing.maximalIdeal (WittVector p k)) (WittVector p k) :=
-    (WittVector.irreducible (k := k) p).maximalIdeal_eq ▸ WittVector.isAdicCompleteIdealSpanP
+  have _ := isAdicComplete_maximalIdeal_wittVector p k
+  have hle : ∀ w : WittVector p k, v (algebraMap (WittVector p k) E w) ≤ 1 := fun w => by
+    rw [IsScalarTower.algebraMap_apply (WittVector p k) K E w, ← hf w]
+    exact (f w).property
+  have hpW : v (algebraMap (WittVector p k) E (p : WittVector p k)) < 1 := by
+    simpa using hp1
   let O₁ := integralClosure (WittVector p k) E₁
   have _ : IsDiscreteValuationRing O₁ :=
     TauCeti.integralClosure.isDiscreteValuationRing (WittVector p k) K E₁
   have _ : IsAdicComplete (IsLocalRing.maximalIdeal O₁) O₁ :=
     isAdicComplete_integralClosure E₁
-  have hv₁ : (v.comap E₁.val.toRingHom).Integers O₁ := integers_integralClosure E₁ hp1 f hf
+  have hv₁ : (v.comap E₁.val.toRingHom).Integers O₁ := integers_integralClosure E₁ hle hpW
   obtain ⟨e, ϖ, u_p, he, hϖ, hu_p, hp_fac⟩ :=
     exists_integralClosure_ramification E₁ hp0 hp1 hv₁
   have hm0_lt : e * r < (p - 1) * ((e * r) / (p - 1) + 1) :=
@@ -243,12 +227,14 @@ private theorem exists_exact_lift_finite {p r : ℕ} [hp : Fact p.Prime] {k : Ty
   have hψ_inj : Function.Injective ψ := E₁.val.injective.comp Subtype.coe_injective
   have hψ_coe : ∀ u : O₁, E₁.val (algebraMap O₁ E₁ u) = ψ u := fun _ => rfl
   let toO₁ : ∀ y : v.integer, (y : E) ∈ E₁ → O₁ := fun y hy =>
-    ⟨⟨(y : E), hy⟩, (mem_integralClosure_iff_mem_comap_integer E₁ hp1 f hf).2 y.property⟩
+    ⟨⟨(y : E), hy⟩,
+      (Valuation.mem_integralClosure_iff_mem_comap_integer hle (WittVector.p_ne_zero p k) hpW E₁
+        (Algebra.IsAlgebraic.isAlgebraic (R := K) _)).2 y.property⟩
   have hψ_toO₁ : ∀ y hy, ψ (toO₁ y hy) = (y : E) := fun _ _ => rfl
   let z₀O : ι → O₁ := fun t => toO₁ (x₀ t) (hx₀_E₁ t)
   let q₀O : ι → O₁ := fun t => toO₁ (q₀ t) (hq₀_E₁ t)
   let Amat : Matrix ι ι O₁ := fun s t => toO₁ (Λhat s t) (hΛ_E₁ s t)
-  have hAmat : IsUnit Amat.det := isUnit_det_integralClosure E₁ hp1 f hf hΛ Amat (fun _ _ => rfl)
+  have hAmat : IsUnit Amat.det := isUnit_det_integralClosure E₁ hle hpW hΛ Amat (fun _ _ => rfl)
   have hz₀ : ∀ t, z₀O t ^ p = (-(p : O₁)) ^ weight t * q₀O t := fun t => hψ_inj <| by
     have h := congrArg v.integer.subtype (hx₀ t)
     simp only [map_pow, map_mul, map_neg, map_natCast, Subring.coe_subtype,
@@ -267,7 +253,9 @@ private theorem exists_exact_lift_finite {p r : ℕ} [hp : Fact p.Prime] {k : Ty
     TauCeti.IsDiscreteValuationRing.exists_exact_lift_of_isAdicComplete hr he hw
       hm0_lt hϖ hu_p hp_fac hAmat z₀O q₀O hz₀ hu₀O
   let zVal : ι → v.integer := fun t =>
-    ⟨ψ (zLim t), (mem_integralClosure_iff_mem_comap_integer E₁ hp1 f hf).1 (zLim t).property⟩
+    ⟨ψ (zLim t),
+      (Valuation.mem_integralClosure_iff_mem_comap_integer hle (WittVector.p_ne_zero p k) hpW E₁
+        (Algebra.IsAlgebraic.isAlgebraic (R := K) _)).1 (zLim t).property⟩
   refine ⟨⟨zVal, fun t => Subtype.ext ?_⟩, fun t => ?_⟩
   · have h := congrArg ψ (hzLim_eq t)
     simp only [map_pow, map_mul, map_neg, map_natCast, map_sum, Amat, hψ_toO₁,

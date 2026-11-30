@@ -369,7 +369,7 @@ theorem IsPermittedLift.map {E' Γ₀' : Type*} [Field E'] [LinearOrderedCommGro
     (hlift : v.IsPermittedLift hp0 hp1 hr f Λ Λhat) :
     v'.IsPermittedLift
       (RingHom.natCast_ne_zero_of_injective g.injective hp0)
-      (natCast_lt_one_of_isEquiv hg hp1) hr f' Λ
+      (hg.natCast_lt_one hp1) hr f' Λ
       (Λhat.map (integerMap g hg)) := by
   intro s t
   have h := congrArg (PeriodTruncation.map p r g hg) (hlift s t)
@@ -418,7 +418,7 @@ theorem ExactPeriodSolutions.mem_periodFiltrationIdeal {E Γ₀ : Type*} [Field 
     {weight : ι → ℕ} {Λhat : Matrix ι ι v.integer}
     (x : ExactPeriodSolutions v p weight Λhat) (t : ι) :
     x.val t ∈ v.periodFiltrationIdeal p (weight t) := by
-  refine v.subset_periodFiltrationIdeal ?_
+  refine v.mem_periodFiltrationIdeal_of_le ?_
   have hval := congrArg (fun z : v.integer => v (z : E)) (x.eq t)
   push_cast at hval
   simp only [map_pow, map_mul, Valuation.map_neg] at hval
@@ -621,7 +621,7 @@ theorem ExactPeriodSolutions.ext_of_periodTruncation_mk_eq {E Γ₀ : Type*} [Fi
     rw [hdiff, mul_sub, ← hx1, ← hx2]
   have ha : v (x'.val t₁ : E) ^ p ≤ v (p : E) ^ weight t₁ :=
     (v.mem_periodFiltrationIdeal).1 (x'.mem_periodFiltrationIdeal t₁)
-  have hlt := Valuation.valuation_pow_sub_pow_lt v hp0 hp1 hr (hw t₁) hMpos
+  have hlt := Valuation.map_add_pow_sub_pow_lt v hp0 hp1 hr (hw t₁) hMpos
     (ht₀ t₁ (Finset.mem_univ _)) ha hMlt
   have hv_eq : v (p : E) ^ weight t₁ * v (u t₁ : E) =
       v (((x'.val t₁ : E) + (δ t₁ : E)) ^ p - (x'.val t₁ : E) ^ p) := by

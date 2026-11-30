@@ -230,16 +230,12 @@ theorem mem_integralClosure_iff_mem_comap_integer {O K E Γ₀ : Type*} [CommRin
     (hϖ1 : v (algebraMap O E ϖ) < 1) (E₁ : IntermediateField K E)
     [Algebra O E₁] [IsScalarTower O K E₁] {x : E₁} (hx : IsAlgebraic K x) :
     x ∈ integralClosure O E₁ ↔ x ∈ (v.comap E₁.val.toRingHom).integer := by
-  have hle₁ : ∀ a : O, (v.comap E₁.val.toRingHom) (algebraMap O E₁ a) ≤ 1 := fun a => by
-    rw [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      IsScalarTower.algebraMap_apply O K E₁, AlgHom.commutes,
-      ← IsScalarTower.algebraMap_apply O K E]
-    exact hle a
-  have hϖ1₁ : (v.comap E₁.val.toRingHom) (algebraMap O E₁ ϖ) < 1 := by
-    rw [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-      IsScalarTower.algebraMap_apply O K E₁, AlgHom.commutes,
-      ← IsScalarTower.algebraMap_apply O K E]
-    exact hϖ1
-  exact mem_integralClosure_iff_mem_integer hle₁ hϖ0 hϖ1₁ hx
+  have hval : ∀ a : O, (v.comap E₁.val.toRingHom) (algebraMap O E₁ a) = v (algebraMap O E a) :=
+    fun a => by
+      rw [Valuation.comap_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+        IsScalarTower.algebraMap_apply O K E₁, AlgHom.commutes,
+        ← IsScalarTower.algebraMap_apply O K E]
+  exact mem_integralClosure_iff_mem_integer (fun a => (hval a).trans_le (hle a))
+    hϖ0 ((hval ϖ).trans_lt hϖ1) hx
 
 end Valuation

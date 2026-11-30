@@ -125,7 +125,6 @@ noncomputable def frobMatrix : Matrix (Fin b.dim) (Fin b.dim) k :=
   letI := TauCeti.WittVector.residueModule k hpM
   b.basis.toMatrix fun t => M.phi (b.weight t) ⟨b.basis t, b.basis_mem_fil t⟩
 
-@[simp]
 theorem frobMatrix_apply (s t : Fin b.dim) :
     let _ := TauCeti.WittVector.residueModule k hpM
     b.frobMatrix s t = b.basis.repr (M.phi (b.weight t) ⟨b.basis t, b.basis_mem_fil t⟩) s := by

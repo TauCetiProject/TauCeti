@@ -69,7 +69,7 @@ no hypothesis; their membership lemmas hold once `p` is prime and `(p : E) ≠ 0
   `σ`-semilinearity over a ring with a Frobenius lift `σ`, such as `W(k)`.
 * `Valuation.periodFrobenius_eq_zero_of_mem_succ`: `φᵢ` vanishes on `Filⁱ⁺¹ A`, the relation
   `φᵢ = p φᵢ₊₁` of a filtered Frobenius module in a ring killed by `p`.
-* `Valuation.valuation_pow_sub_pow_lt`: strict prime-power perturbation bound
+* `Valuation.map_add_pow_sub_pow_lt`: strict prime-power perturbation bound
   `v ((a + δ₁) ^ p - a ^ p) < v p ^ w * v Mval`.
 * `Valuation.PeriodTruncation.map_id`, `Valuation.PeriodTruncation.map_comp`,
   `Valuation.PeriodTruncation.periodFiltration_le_comap_map`,
@@ -187,7 +187,7 @@ theorem charP_periodTruncation [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : 
 
 /-- An integer with `v x ^ p ≤ v p ^ i` lies in `Valuation.periodFiltrationIdeal v p i`
 without requiring `p ≠ 0`. -/
-theorem subset_periodFiltrationIdeal {i : ℕ} {x : v.integer}
+theorem mem_periodFiltrationIdeal_of_le {i : ℕ} {x : v.integer}
     (hx : v (x : E) ^ p ≤ v (p : E) ^ i) : x ∈ v.periodFiltrationIdeal p i :=
   Ideal.subset_span hx
 
@@ -306,11 +306,14 @@ private lemma frobLift_spec [NeZero p] {i : ℕ} {x : v.integer}
   have h : (-(p : v.integer)) ^ i ∣ x ^ p := dvd_pow_of_mem_periodFiltrationIdeal hx
   simp only [frobLift, h, ↓reduceDIte, ← h.choose_spec]
 
+private lemma natCast_ne_zero (hp0 : (p : E) ≠ 0) : (p : v.integer) ≠ 0 :=
+  ne_zero_of_map (f := v.integer.subtype) (by simpa using hp0)
+
 private lemma frobLift_eq [NeZero p] (hp0 : (p : E) ≠ 0) {i : ℕ} {x y : v.integer}
     (hx : x ∈ v.periodFiltrationIdeal p i) (hy : (-(p : v.integer)) ^ i * y = x ^ p) :
     frobLift p i x = y :=
-  mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (ne_zero_of_map (f := v.integer.subtype)
-    (by simpa using hp0)))) ((frobLift_spec hx).trans hy.symm)
+  mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (natCast_ne_zero hp0)))
+    ((frobLift_spec hx).trans hy.symm)
 
 /-- The divided Frobenius is additive modulo `p`: the cross terms of `(x + y) ^ p` are divisible
 by `p * (-p) ^ i`. -/
@@ -328,8 +331,7 @@ private lemma frobLift_add_sub_mem [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v
     rw [mul_sub, mul_sub, frobLift_spec (add_mem hx hy), frobLift_spec hx, frobLift_spec hy,
       add_pow_prime_eq' (Fact.out : p.Prime), hs]
     ring
-  rw [mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (ne_zero_of_map (f := v.integer.subtype)
-    (by simpa using hp0)))) key]
+  rw [mul_left_cancel₀ (pow_ne_zero _ (neg_ne_zero.2 (natCast_ne_zero hp0))) key]
   exact Ideal.mul_mem_right _ _ (natCast_mem_periodIdeal hp0 hp1 hr)
 
 /-- Changing the representative by an element of the period ideal changes `x ^ p / (-p) ^ i` by
@@ -526,7 +528,7 @@ private theorem map_mul_pow_mul_pow_lt (v : Valuation E Γ₀) {p r w k : ℕ}
 /-- Strict prime-power perturbation estimate at the period cutoff: if `v a ^ p ≤ v p ^ w`,
 `v δ₁ ≤ v Mval`, and `v Mval ^ (p - 1) < v p ^ r` for `w ≤ r < p - 1`, then
 `v ((a + δ₁) ^ p - a ^ p) < v p ^ w * v Mval`. -/
-theorem valuation_pow_sub_pow_lt (v : Valuation E Γ₀) {p r w : ℕ} [hp : Fact p.Prime]
+theorem map_add_pow_sub_pow_lt (v : Valuation E Γ₀) {p r w : ℕ} [hp : Fact p.Prime]
     (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1) (hr : r + 1 < p) (hw : w ≤ r)
     {a δ₁ Mval : E} (hMpos : 0 < v Mval) (hδM : v δ₁ ≤ v Mval)
     (ha : v a ^ p ≤ v (p : E) ^ w) (hM : v Mval ^ (p - 1) < v (p : E) ^ r) :
@@ -609,7 +611,7 @@ theorem map_periodFrobenius [Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E
     map p r g hg (v.periodFrobenius p r i a) =
       v'.periodFrobenius p r i ⟨map p r g hg a, periodFiltration_le_comap_map hg i a.property⟩ := by
   have hp0' : (p : E') ≠ 0 := by simpa using g.injective.ne hp0
-  have hp1' : v' (p : E') < 1 := by simpa using hg.lt_one_iff_lt_one.2 hp1
+  have hp1' : v' (p : E') < 1 := hg.natCast_lt_one hp1
   rcases le_or_gt i r with hi | hi
   · obtain ⟨x, hx, hxa⟩ := exists_mk_eq a
     have hx' : integerMap g hg x ∈ v'.periodFiltrationIdeal p i := by
