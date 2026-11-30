@@ -55,6 +55,18 @@ theorem boxBoundarySum_def (a b : Fin (n + 1) → ℝ)
       ∑ i, ((∫ x in Icc (a ∘ i.succAbove) (b ∘ i.succAbove), F i (i.insertNth (b i) x)) -
         ∫ x in Icc (a ∘ i.succAbove) (b ∘ i.succAbove), F i (i.insertNth (a i) x)) := (rfl)
 
+/-- The boundary sum depends only on the component fields on the closed box. -/
+theorem boxBoundarySum_congr {a b : Fin (n + 1) → ℝ} (hab : a ≤ b)
+    {F G : Fin (n + 1) → (Fin (n + 1) → ℝ) → E}
+    (h : ∀ i, EqOn (F i) (G i) (Icc a b)) :
+    boxBoundarySum a b F = boxBoundarySum a b G := by
+  simp only [boxBoundarySum_def]
+  refine Finset.sum_congr rfl fun i _ ↦ congrArg₂ (· - ·) ?_ ?_
+  · exact setIntegral_congr_fun measurableSet_Icc fun _ hx ↦
+      h i (Fin.insertNth_mem_Icc.mpr ⟨right_mem_Icc.mpr (hab i), hx⟩)
+  · exact setIntegral_congr_fun measurableSet_Icc fun _ hx ↦
+      h i (Fin.insertNth_mem_Icc.mpr ⟨left_mem_Icc.mpr (hab i), hx⟩)
+
 /-- On the unit cube, the boundary flux is the sum of front-minus-back integrals over
 unit cubes of one lower dimension. -/
 theorem boxBoundarySum_zero_one (F : Fin (n + 1) → (Fin (n + 1) → ℝ) → E) :
