@@ -41,15 +41,10 @@ example : trivialIsometryEquivDetProd (K := K) 1 =
   have he : e (exteriorPower.ιMulti (𝓞 K) 1 ![1]) = 1 := by
     rw [HermitianMetric.isometryEquivExteriorPowerOne_apply, exteriorPower.oneEquiv_ιMulti,
       Matrix.cons_val_zero]
-  have h1 : e.symm 1 = exteriorPower.ιMulti (𝓞 K) 1 ![1] := by
-    simpa only [he] using e.symm_apply_apply (exteriorPower.ιMulti (𝓞 K) 1 ![1])
-  have hl : (HermitianMetric.tensorLId (HermitianMetric.trivial K)).symm 1 =
-      (1 : 𝓞 K) ⊗ₜ[𝓞 K] (1 : 𝓞 K) := by
-    conv_lhs => rw [← one_smul (𝓞 K) (1 : 𝓞 K),
-      ← HermitianMetric.tensorLId_apply_tmul (HermitianMetric.trivial K)]
-    exact HermitianMetric.IsometryEquiv.symm_apply_apply _ _
+  have h1 : e.symm 1 = exteriorPower.ιMulti (𝓞 K) 1 ![1] := e.symm_apply_eq.mpr he.symm
   rw [trivialIsometryEquivDetProd, HermitianMetric.IsometryEquiv.trans_apply,
-    HermitianMetric.IsometryEquiv.trans_apply, hl, HermitianMetric.IsometryEquiv.tmul_apply_tmul,
+    HermitianMetric.IsometryEquiv.trans_apply, HermitianMetric.tensorLId_symm_apply,
+    HermitianMetric.IsometryEquiv.tmul_apply_tmul,
     h1, HermitianMetric.isometryEquivWedgeTensor_apply, exteriorPower.wedgeTensor_tmul_ιMulti]
   congr 1
   funext i
