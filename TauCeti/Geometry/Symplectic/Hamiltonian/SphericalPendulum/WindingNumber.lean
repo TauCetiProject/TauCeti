@@ -86,8 +86,6 @@ namespace TauCeti
 
 /-! ### The regular values read in `ℂ` -/
 
-private theorem im_conj_one_mul_I_ne_zero : ((starRingEnd ℂ) 1 * Complex.I).im ≠ 0 := by simp
-
 /-- The regular values of the spherical pendulum together with the focus–focus value, read in `ℂ`
 through the coordinates `c ↦ c 0 + c 1 i` in the basis `1`, `i`. -/
 private noncomputable def regularValuesComplex : Set ℂ :=
