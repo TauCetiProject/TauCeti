@@ -42,6 +42,7 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.tendsto_abs_atTop_of_forall_apply_ne`: times between points converging to two points that
   no time joins tend to infinity in absolute value.
 * `Flow.homotopic_of_eq_apply`: maps sending each point to two times of its flow line are homotopic.
+* `Flow.homotopic_id`: each time map of a flow of `ℝ` is homotopic to the identity.
 * `Flow.homotopic_id_restrict`: on a forward invariant set, each forward time map is homotopic to
   the identity.
 -/
@@ -236,6 +237,14 @@ theorem homotopic_of_eq_apply {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpa
     exact ϕ.continuous (by fun_prop) (hp.comp continuous_snd)
   · exact hι.injective ((hG (0, y)).trans (by simp [hF₀]))
   · exact hι.injective ((hG (1, y)).trans (by simp [hF₁]))
+
+/-- The time-`t` map of a flow of `ℝ` is homotopic to the identity, through the time-`u t` maps with
+`u ∈ [0, 1]`. -/
+theorem homotopic_id (ϕ : Flow ℝ α) (t : ℝ) :
+    (⟨ϕ t, ϕ.continuous_toFun t⟩ : C(α, α)).Homotopic (ContinuousMap.id α) :=
+  ϕ.homotopic_of_eq_apply Topology.IsEmbedding.id continuous_id continuous_const continuous_const
+    (τ₀ := fun _ ↦ t) (τ₁ := fun _ ↦ 0) (fun _ ↦ rfl) (fun x ↦ (map_zero_apply ϕ x).symm)
+    fun _ _ _ ↦ Set.mem_range_self _
 
 /-- On a forward invariant set, the time-`t` map of the flow with `t ≥ 0` is homotopic to the
 identity, through the time-`u t` maps with `u ∈ [0, 1]`. -/
