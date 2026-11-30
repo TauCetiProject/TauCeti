@@ -130,6 +130,7 @@ theorem _root_.Submodule.linearCombination_mem {S : Type*} [Semiring S] [Module 
 
 /-- A linear combination of functions, evaluated at a point, is the linear combination of their
 values at that point. -/
+@[simp]
 theorem _root_.Finsupp.linearCombination_pi_apply {Y : Type*} (v : ι → Y → M) (l : ι →₀ R)
     (y : Y) :
     Finsupp.linearCombination R v l y = Finsupp.linearCombination R (fun i ↦ v i y) l :=
