@@ -189,10 +189,12 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_co
     pathAlmostComplex_pathHamiltonian_eq_pairOfPants_endData ω h₀ (ι := fun w ↦ (p.2, w)) hJt₁
       hJt₂ (Ks := Ks₁) (Kt := Kt₁) (Ks' := Ks₂) (Kt' := Kt₂) hR₁ hR₂ hR (hJeq₁ p.2 hp)
       (hJeq₂ p.2 hp) (hK₁ p.2 hp) (hK₂ p.2 hp) (hF₁ p.2 hp) p.1
-  have hreg (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
-    contDiffAt_pathAlmostComplex_and_pathHamiltonian_family (n := 1) (m := 2) h₀ hJt₁ hJt₂
-      (p := p) (hJ₁ p.2 hp z hz) (hJ₂ p.2 hp z hz) (hKs₁ p.2 hp z hz)
-      (hKs₂ p.2 hp z hz) (hKt₁ p.2 hp z hz) (hKt₂ p.2 hp z hz)
+  have hJreg (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) hz :=
+    contDiffAt_pathAlmostComplex_family h₀ hJt₁ hJt₂ (p := p) (hJ₁ p.2 hp z hz) (hJ₂ p.2 hp z hz)
+  have hKsreg (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) hz :=
+    contDiffAt_pathHamiltonian_family (p := p) (hKs₁ p.2 hp z hz) (hKs₂ p.2 hp z hz)
+  have hKtreg (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ) hz :=
+    contDiffAt_pathHamiltonian_family (p := p) (hKt₁ p.2 hp z hz) (hKt₂ p.2 hp z hz)
   refine detLineOrientationTransport_eq_of_homotopy_of_eq (s₀ := 0) (s₁ := 1)
     (H := fun p ↦ ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
       (fun z y ↦
@@ -207,19 +209,19 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_pairOfPants_co
       (Ks := fun r ↦ pathHamiltonian Ks₁ Ks₂ (r.1.1, (r.1.2, r.2)))
       (Kt := fun r ↦ pathHamiltonian Kt₁ Kt₂ (r.1.1, (r.1.2, r.2)))
       (fun p hp ↦ (hdata p hp.2).1) (fun p hp ↦ (hdata p hp.2).2.1)
-      (fun p hp z hz ↦ (hreg p hp.2 z hz).1) (fun p hp z hz ↦ (hreg p hp.2 z hz).2.1)
-      (fun p hp z hz ↦ (hreg p hp.2 z hz).2.2) hu (fun p hp ↦ (hdata p hp.2).2.2) hux hδ
+      (fun p hp z hz ↦ hJreg p hp.2 z hz) (fun p hp z hz ↦ hKsreg p hp.2 z hz)
+      (fun p hp z hz ↦ hKtreg p hp.2 z hz) hu (fun p hp ↦ (hdata p hp.2).2.2) hux hδ
   -- Each member differs from the data of the first path at `μ` only over the core of `S`.
   · exact fun p hp ↦ (isFredholm_floerConformalSobolevOperator_iff_of_pairOfPants_data ω hH hHs hX
       hx hnd hJe hJex (J := fun z ↦ J₁ (p.2, z))
       (J' := fun z ↦ pathAlmostComplex h₀ hJt₁ hJt₂ (p.1, (p.2, z))) (hJeq₁ p.2 hp.2)
       (hdata p hp.2).1 (hK₁ p.2 hp.2) (hdata p hp.2).2.1
       (fun z hz ↦ (hJ₁ p.2 hp.2 z hz).comp_prodMap_prodMk_right)
-      (fun z hz ↦ (hreg p hp.2 z hz).1.comp_prodMap_prodMk_right)
+      (fun z hz ↦ (hJreg p hp.2 z hz).comp_prodMap_prodMk_right)
       (fun z hz ↦ (hKs₁ p.2 hp.2 z hz).comp_prodMap_prodMk_right)
       (fun z hz ↦ (hKt₁ p.2 hp.2 z hz).comp_prodMap_prodMk_right)
-      (fun z hz ↦ (hreg p hp.2 z hz).2.1.comp_prodMap_prodMk_right)
-      (fun z hz ↦ (hreg p hp.2 z hz).2.2.comp_prodMap_prodMk_right)
+      (fun z hz ↦ (hKsreg p hp.2 z hz).comp_prodMap_prodMk_right)
+      (fun z hz ↦ (hKtreg p hp.2 z hz).comp_prodMap_prodMk_right)
       (fun _ y ↦ hJt₁ _ y) (fun _ y ↦ tames_pathAlmostComplex h₀ _ y) (hc₁ p.2 hp.2)
       (fun z hz ↦ compatible_pathAlmostComplex h₀ (hc₁ p.2 hp.2 z hz) (hc₂ p.2 hp.2 z hz)) hu
       (hF₁ p.2 hp.2) hux hδ).1 (hFr₁ p.2 hp.2)

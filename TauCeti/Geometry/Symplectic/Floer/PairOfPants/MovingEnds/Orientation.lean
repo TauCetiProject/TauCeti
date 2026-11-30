@@ -472,11 +472,12 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_con
     pathAlmostComplex_pathHamiltonian_eq_movingEnds_endData ω h₀ (ι' := fun w ↦ (p.2, w)) hJt₁
       hJt₂ (hJeq₁ p.2 hp.2) (hJeq₂ p.2 hp.2) (hJoutq₁ p.2 hp.2) (hJoutq₂ p.2 hp.2) (hK₁ p.2 hp.2)
       (hK₂ p.2 hp.2) (hKout₁ p.2 hp.2) (hKout₂ p.2 hp.2) (hF₁ p.2 hp.2) (hFout₁ p.2 hp.2) p.1
-  have hreg (p : ℝ × ℝ) (hp : p ∈ uIcc (0 : ℝ) 1 ×ˢ uIcc a₀ b₀) (z : ℝ × ℝ)
-      (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i) :=
-    contDiffAt_pathAlmostComplex_and_pathHamiltonian_family (n := 3) (m := 4) h₀ hJt₁ hJt₂
-      (p := p) (hJ₁ p.2 hp.2 z hz) (hJ₂ p.2 hp.2 z hz) (hKs₁ p.2 hp.2 z hz) (hKs₂ p.2 hp.2 z hz)
-      (hKt₁ p.2 hp.2 z hz) (hKt₂ p.2 hp.2 z hz)
+  have hJreg (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a₀ b₀) (z : ℝ × ℝ) hz :=
+    contDiffAt_pathAlmostComplex_family h₀ hJt₁ hJt₂ (p := p) (hJ₁ p.2 hp z hz) (hJ₂ p.2 hp z hz)
+  have hKsreg (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a₀ b₀) (z : ℝ × ℝ) hz :=
+    contDiffAt_pathHamiltonian_family (p := p) (hKs₁ p.2 hp z hz) (hKs₂ p.2 hp z hz)
+  have hKtreg (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a₀ b₀) (z : ℝ × ℝ) hz :=
+    contDiffAt_pathHamiltonian_family (p := p) (hKt₁ p.2 hp z hz) (hKt₂ p.2 hp z hz)
   refine detLineOrientationTransport_eq_of_homotopy_of_eq (s₀ := 0) (s₁ := 1)
     (H := fun p ↦ ω.floerConformalSobolevOperator
       {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
@@ -494,18 +495,18 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_con
       (Ks := fun r ↦ pathHamiltonian Ks₁ Ks₂ (r.1.1, (r.1.2, r.2)))
       (Kt := fun r ↦ pathHamiltonian Kt₁ Kt₂ (r.1.1, (r.1.2, r.2)))
       (fun p hp ↦ (hdata p hp).1) (fun p hp ↦ (hdata p hp).2.1) (fun p hp ↦ (hdata p hp).2.2.1)
-      (fun p hp ↦ (hdata p hp).2.2.2.1) (fun p hp z hz ↦ (hreg p hp z hz).1.of_le (by norm_num))
-      (fun p hp z hz ↦ (hreg p hp z hz).2.1.of_le (by norm_num))
-      (fun p hp z hz ↦ (hreg p hp z hz).2.2.of_le (by norm_num))
+      (fun p hp ↦ (hdata p hp).2.2.2.1) (fun p hp z hz ↦ (hJreg p hp.2 z hz).of_le (by norm_num))
+      (fun p hp z hz ↦ (hKsreg p hp.2 z hz).of_le (by norm_num))
+      (fun p hp z hz ↦ (hKtreg p hp.2 z hz).of_le (by norm_num))
       (fun z hz ↦ (hu z hz).of_le (by norm_num)) (fun p hp ↦ (hdata p hp).2.2.2.2.1)
       (fun p hp ↦ (hdata p hp).2.2.2.2.2) hux hδ huxout hδout
   -- Every member is Fredholm, as data on a sphere with moving input ends.
   · exact fun p hp ↦ isFredholm_floerConformalSobolevOperator_of_movingEnds ω hH hHs hHout hHouts
       ha hsep hout hX hx hnd hJe hJex hXout hxout hndout hJout hJoutx
       (hdata p hp).1 (hdata p hp).2.1 (hdata p hp).2.2.1 (hdata p hp).2.2.2.1
-      (fun z hz ↦ (hreg p hp z hz).1.comp_prodMap_prodMk_right)
-      (fun z hz ↦ (hreg p hp z hz).2.1.comp_prodMap_prodMk_right)
-      (fun z hz ↦ (hreg p hp z hz).2.2.comp_prodMap_prodMk_right) hu
+      (fun z hz ↦ (hJreg p hp.2 z hz).comp_prodMap_prodMk_right)
+      (fun z hz ↦ (hKsreg p hp.2 z hz).comp_prodMap_prodMk_right)
+      (fun z hz ↦ (hKtreg p hp.2 z hz).comp_prodMap_prodMk_right) hu
       (fun z hz ↦ compatible_pathAlmostComplex h₀ (hc₁ p.2 hp.2 z hz) (hc₂ p.2 hp.2 z hz))
       (hdata p hp).2.2.2.2.1 (hdata p hp).2.2.2.2.2 hux hδ huxout hδout
   · exact fun μ ↦ by simp only [pathAlmostComplex_zero, pathHamiltonian_zero]
