@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.OffDiagonalKernel
 public import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Basic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
 import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
 
 /-!
@@ -35,14 +36,15 @@ space to bounded continuous functions (`TauCeti.quantizeSchwartzCLM`).
 
 The kernel recovers the operator, `kernelOperator K_a ψ = Op(a) ψ`
 (`TauCeti.Symbol.kernelOperator_schwartzKernel`), and is the only distribution doing so
-(`TauCeti.Symbol.eq_schwartzKernel_iff`). It is linear in the symbol and only depends on its
-coefficient. The function kernels of `TauCeti.Analysis.Pseudodifferential.Kernel` and
+(`TauCeti.Symbol.eq_schwartzKernel_iff`). It is linear in the symbol
+(`TauCeti.Symbol.schwartzKernelₗ`) and only depends on its coefficient. The function kernels of
+`TauCeti.Analysis.Pseudodifferential.Kernel` and
 `TauCeti.Analysis.Pseudodifferential.OffDiagonalKernel` are identified with it:
 
 * for `m < -n` it is the continuous function `TauCeti.quantizationKernel`
   (`TauCeti.Symbol.schwartzKernel_eq_ofFun_quantizationKernel`);
-* for every order, on an open rectangle `Ω × O` with `Ω` and `O` disjoint, so away from the
-  diagonal, it is the smooth function `TauCeti.Symbol.offDiagonalKernel`
+* for every order, on every open set of pairs `(x, y)` with `x ≠ y`, so away from the diagonal,
+  it is the smooth function `TauCeti.Symbol.offDiagonalKernel`
   (`TauCeti.Symbol.restrictCLM_schwartzKernel_eq_ofFun_offDiagonalKernel`).
 
 The support of the kernel reflects the supports of the operator:
@@ -57,6 +59,7 @@ The support of the kernel reflects the supports of the operator:
 ## Main definitions
 
 * `TauCeti.Symbol.schwartzKernel`: the Schwartz kernel `K_a` of `Op(a)`.
+* `TauCeti.Symbol.schwartzKernelₗ`: the Schwartz kernel as a linear map in the symbol.
 
 ## Main results
 
@@ -64,7 +67,8 @@ The support of the kernel reflects the supports of the operator:
   `K_a (φ ⊗ ψ) = ∫ φ · Op(a) ψ`.
 * `TauCeti.Symbol.eq_schwartzKernel_iff`: uniqueness of the kernel.
 * `TauCeti.Symbol.schwartzKernel_add`, `TauCeti.Symbol.schwartzKernel_smul`,
-  `TauCeti.Symbol.schwartzKernel_zero`, `TauCeti.Symbol.schwartzKernel_congr`: linearity in the
+  `TauCeti.Symbol.schwartzKernel_zero`, `TauCeti.Symbol.schwartzKernel_neg`,
+  `TauCeti.Symbol.schwartzKernel_sub`, `TauCeti.Symbol.schwartzKernel_congr`: linearity in the
   symbol, and dependence on the coefficient only.
 * `TauCeti.Symbol.schwartzKernel_eq_ofFun_quantizationKernel`: the function kernel for `m < -n`.
 * `TauCeti.Symbol.restrictCLM_schwartzKernel_eq_ofFun_offDiagonalKernel`: the smooth kernel off
@@ -86,7 +90,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set TopologicalSpace Distribution
-open scoped SchwartzMap Distributions BoundedContinuousFunction
+open scoped SchwartzMap Distributions BoundedContinuousFunction ContDiff
 
 namespace TauCeti
 
@@ -102,11 +106,23 @@ private theorem coe_top_eq_prod :
         ((⊤ : Opens (CoordinateSpace n)) : Set (CoordinateSpace n)) := by
   simp
 
-/-- The quantization of a symbol on a Schwartz function is locally integrable. -/
-private theorem locallyIntegrableOn_quantizeSchwartzValue (a : Symbol n ℂ ℂ m)
-    (u : 𝓢(CoordinateSpace n, ℂ)) (s : Set (CoordinateSpace n)) :
-    LocallyIntegrableOn (quantizeSchwartzValue a.coefficient u) s :=
-  (a.continuous_quantizeSchwartzValue_coefficient u).locallyIntegrable.locallyIntegrableOn s
+/-- The lift `y ↦ (ψ y : ℂ)` of a real test function `ψ` has the same topological support. -/
+private theorem tsupport_postcompCLM_ofRealCLM (ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) :
+    tsupport (SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ ψ)) =
+      tsupport ψ := by
+  unfold tsupport
+  congr 1
+  ext y
+  simp
+
+/-- A scalar continuous linear map applied to the lift `(ψ y : ℂ)` of a real test function `ψ` is
+`ψ y` times its value at `1`. -/
+private theorem clm_apply_postcompCLM_ofRealCLM (k : ℂ →L[ℂ] ℂ)
+    (ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) (y : CoordinateSpace n) :
+    k (SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ ψ) y) =
+      ψ y • k 1 := by
+  rw [SchwartzMap.postcompCLM_apply, TestFunction.toSchwartzMapCLM_apply, Complex.ofRealCLM_apply,
+    ← Complex.coe_smul, ← map_smul, smul_eq_mul, mul_one]
 
 /-- The operator `ψ ↦ Op(a) ψ` from real test functions to complex-valued distributions. -/
 private def quantizeOfFunₗ (a : Symbol n ℂ ℂ m) :
@@ -114,8 +130,9 @@ private def quantizeOfFunₗ (a : Symbol n ℂ ℂ m) :
   toFun ψ := ofFun ⊤ (quantizeSchwartzValue a.coefficient
     (SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ ψ))) volume ⊤
   map_add' ψ ψ' := by
-    rw [map_add, map_add, ← ofFun_add (locallyIntegrableOn_quantizeSchwartzValue a _ _)
-      (locallyIntegrableOn_quantizeSchwartzValue a _ _)]
+    rw [map_add, map_add,
+      ← ofFun_add ((a.locallyIntegrable_quantizeSchwartzValue_coefficient _).locallyIntegrableOn _)
+        ((a.locallyIntegrable_quantizeSchwartzValue_coefficient _).locallyIntegrableOn _)]
     congr 1
     funext x
     obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice x
@@ -139,45 +156,29 @@ there, and `Op(θ a)` is continuous into bounded continuous functions. -/
 private theorem continuous_quantizeOfFunₗ_apply (a : Symbol n ℂ ℂ m)
     (φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) :
     Continuous fun ψ ↦ quantizeOfFunₗ a ψ φ := by
-  obtain ⟨θ, hθ, hθ01⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+  obtain ⟨θ, hθ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     (Ω := (⊤ : Opens (CoordinateSpace n))) φ.hasCompactSupport.isCompact (by simp)
-  -- The coefficient `θ(x) a(x, ξ)` has a growth bound uniform in the position.
-  set b : CoordinateSpace n × CoordinateSpace n → ℂ →L[ℂ] ℂ :=
-    fun q ↦ (θ q.1 : ℂ) • a.coefficient q with hb_def
-  have hb : Continuous b :=
-    (Complex.continuous_ofReal.comp (θ.continuous.comp continuous_fst)).smul
-      a.contDiff_coefficient.continuous
-  obtain ⟨C, hC0, hC⟩ := a.exists_bound_coefficient (tsupport θ) θ.hasCompactSupport.isCompact
-  have hbound : ∃ C m : ℝ, ∀ x ξ, ‖b (x, ξ)‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-    refine ⟨C, m, fun x ξ ↦ ?_⟩
-    by_cases hx : x ∈ tsupport θ
-    · have hθx : |θ x| ≤ 1 := abs_le.2 ⟨by linarith [(hθ01 x).1], (hθ01 x).2⟩
-      calc ‖b (x, ξ)‖ = |θ x| * ‖a.coefficient (x, ξ)‖ := by
-            simp [b, norm_smul]
-        _ ≤ 1 * (C * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) :=
-            mul_le_mul hθx (hC x hx ξ) (norm_nonneg _) zero_le_one
-        _ = C * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := one_mul _
-    · simp only [b, image_eq_zero_of_notMem_tsupport hx, Complex.ofReal_zero, zero_smul,
-        norm_zero]
-      positivity
-  -- On the support of `φ`, the quantizations of `a` and `b` agree.
+  -- The cut-off symbol `θ(x) a(x, ξ)` has compact spatial support, so it is uniform.
+  have hθc : ContDiff ℝ ∞ fun y ↦ (θ y : ℂ) := Complex.ofRealCLM.contDiff.comp θ.contDiff
+  have hu := (hasCompactSpatialSupport_smulLeft hθc
+    (θ.hasCompactSupport.comp_left Complex.ofReal_zero) a).isUniform
+  -- On the support of `φ`, the quantizations of `a` and `θ a` agree.
   have heq (ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)) : quantizeOfFunₗ a ψ φ =
-      ∫ x, φ x • quantizeSchwartzCLM hb hbound
+      ∫ x, φ x • quantizeUniformCLM (smulLeft hθc a) hu
         (SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ ψ)) x := by
-    rw [quantizeOfFunₗ_apply, ofFun_apply (locallyIntegrableOn_quantizeSchwartzValue a _ _)]
+    rw [quantizeOfFunₗ_apply,
+      ofFun_apply ((a.locallyIntegrable_quantizeSchwartzValue_coefficient _).locallyIntegrableOn _)]
     refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
     dsimp only
     by_cases hx : x ∈ tsupport φ
-    · have h := quantizeSchwartzValue_comp_fst_smul_left (fun y ↦ (θ y : ℂ)) a.coefficient
-        (SchwartzMap.postcompCLM Complex.ofRealCLM (TestFunction.toSchwartzMapCLM ℝ ψ)) x
-      simp only at h
-      rw [quantizeSchwartzCLM_apply, hb_def, h, hθ.self_of_nhdsSet x hx, Complex.ofReal_one,
-        one_smul]
+    · rw [quantizeUniformCLM_apply, quantizeSchwartzValue_smulLeft, hθ.self_of_nhdsSet x hx,
+        Complex.ofReal_one, one_smul]
     · simp [image_eq_zero_of_notMem_tsupport hx]
   simp_rw [heq]
   exact (φ.continuous.integrable_of_hasCompactSupport
     φ.hasCompactSupport).continuous_integral_smul.comp
-      (((quantizeSchwartzCLM hb hbound).restrictScalars ℝ).continuous.comp
+      ((((SchwartzMap.toBoundedContinuousFunctionCLM ℂ _ _).comp
+        (quantizeUniformCLM (smulLeft hθc a) hu)).restrictScalars ℝ).continuous.comp
         ((SchwartzMap.postcompCLM Complex.ofRealCLM).continuous.comp
           (TestFunction.toSchwartzMapCLM ℝ).continuous))
 
@@ -210,7 +211,7 @@ theorem schwartzKernel_apply_prodSMulCLM (a : Symbol n ℂ ℂ m)
       ∫ x, φ x • quantizeSchwartzValue a.coefficient (SchwartzMap.postcompCLM Complex.ofRealCLM
         (TestFunction.toSchwartzMapCLM ℝ ψ)) x := by
   rw [← kernelOperator_apply, kernelOperator_schwartzKernel,
-    ofFun_apply (locallyIntegrableOn_quantizeSchwartzValue a _ _)]
+    ofFun_apply ((a.locallyIntegrable_quantizeSchwartzValue_coefficient _).locallyIntegrableOn _)]
 
 /-- **Uniqueness of the kernel.** A distribution on `ℝⁿ × ℝⁿ` is the Schwartz kernel of `Op(a)`
 exactly when its operator sends every real test function `ψ` to `Op(a) ψ`. -/
@@ -233,8 +234,9 @@ theorem schwartzKernel_add (a b : Symbol n ℂ ℂ m) :
     (a + b).schwartzKernel = a.schwartzKernel + b.schwartzKernel := by
   refine ((eq_schwartzKernel_iff (a + b)).2 fun ψ ↦ ?_).symm
   rw [map_add, LinearMap.add_apply, kernelOperator_schwartzKernel, kernelOperator_schwartzKernel,
-    ← ofFun_add (locallyIntegrableOn_quantizeSchwartzValue a _ _)
-      (locallyIntegrableOn_quantizeSchwartzValue b _ _), coefficient_add]
+    ← ofFun_add ((a.locallyIntegrable_quantizeSchwartzValue_coefficient _).locallyIntegrableOn _)
+      ((b.locallyIntegrable_quantizeSchwartzValue_coefficient _).locallyIntegrableOn _),
+    coefficient_add]
   congr 1
   funext x
   exact (quantizeSchwartzValue_coefficient_add a b _ x).symm
@@ -246,7 +248,9 @@ theorem schwartzKernel_smul (c : ℂ) (a : Symbol n ℂ ℂ m) :
   refine ((eq_schwartzKernel_iff (c • a)).2 fun ψ ↦ ?_).symm
   ext φ
   rw [kernelOperator_apply, smul_apply, schwartzKernel_apply_prodSMulCLM,
-    ofFun_apply (locallyIntegrableOn_quantizeSchwartzValue (c • a) _ _), ← integral_smul]
+    ofFun_apply
+      (((c • a).locallyIntegrable_quantizeSchwartzValue_coefficient _).locallyIntegrableOn _),
+    ← integral_smul]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   dsimp only
   rw [coefficient_smul, quantizeSchwartzValue_smul_left]
@@ -260,6 +264,28 @@ theorem schwartzKernel_zero : (0 : Symbol n ℂ ℂ m).schwartzKernel = 0 := by
       quantizeSchwartzValue (0 : Symbol n ℂ ℂ m).coefficient u = 0 :=
     funext fun x ↦ by rw [coefficient_zero, quantizeSchwartzValue_zero_left, Pi.zero_apply]
   rw [map_zero, LinearMap.zero_apply, h, ofFun_zero]
+
+/-- The Schwartz kernel `a ↦ K_a`, as a linear map from symbols of order `m` to distributions. -/
+def schwartzKernelₗ :
+    Symbol n ℂ ℂ m →ₗ[ℂ] 𝓓'((⊤ : Opens (CoordinateSpace n × CoordinateSpace n)), ℂ) where
+  toFun := schwartzKernel
+  map_add' := schwartzKernel_add
+  map_smul' := schwartzKernel_smul
+
+@[simp]
+theorem schwartzKernelₗ_apply (a : Symbol n ℂ ℂ m) : schwartzKernelₗ a = a.schwartzKernel :=
+  (rfl)
+
+/-- The Schwartz kernel of `-a` is minus the Schwartz kernel of `a`. -/
+@[simp]
+theorem schwartzKernel_neg (a : Symbol n ℂ ℂ m) : (-a).schwartzKernel = -a.schwartzKernel :=
+  map_neg schwartzKernelₗ a
+
+/-- The Schwartz kernel of a difference of symbols is the difference of their Schwartz kernels. -/
+@[simp]
+theorem schwartzKernel_sub (a b : Symbol n ℂ ℂ m) :
+    (a - b).schwartzKernel = a.schwartzKernel - b.schwartzKernel :=
+  map_sub schwartzKernelₗ a b
 
 /-- **The function kernel of a symbol of order below `-n`.** For `m < -n` the Schwartz kernel of
 `Op(a)` is the continuous function `K_a(x, y) = ∫ exp(2πi ⟪ζ, x - y⟫) a(x, 2πζ) dζ`
@@ -275,16 +301,13 @@ theorem schwartzKernel_eq_ofFun_quantizationKernel (a : Symbol n ℂ ℂ m) (hm 
   congr 1
   funext x
   rw [quantizeSchwartzValue_eq_integral_quantizationKernel (a.integrable_coefficient hm x)]
-  refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-  simp only [SchwartzMap.postcompCLM_apply, TestFunction.toSchwartzMapCLM_apply,
-    Complex.ofRealCLM_apply, ← Complex.coe_smul, smul_eq_mul]
-  rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
+  exact integral_congr_ae (ae_of_all _ fun y ↦ (clm_apply_postcompCLM_ofRealCLM _ ψ y).symm)
 
-/-- **The kernel is smooth off the diagonal.** On an open rectangle `Ω × O` with `Ω` and `O`
-disjoint, the Schwartz kernel of `Op(a)` is the function `TauCeti.Symbol.offDiagonalKernel`, which
-is smooth there (`TauCeti.Symbol.contDiffOn_offDiagonalKernel`). -/
-theorem restrictCLM_schwartzKernel_eq_ofFun_offDiagonalKernel (a : Symbol n ℂ ℂ m)
-    {Ω O : Opens (CoordinateSpace n)} (hΩO : Disjoint (Ω : Set (CoordinateSpace n)) O)
+/-- On an open rectangle `Ω × O` with `Ω` and `O` disjoint, the Schwartz kernel of `Op(a)` is the
+function `TauCeti.Symbol.offDiagonalKernel`. -/
+private theorem restrictCLM_schwartzKernel_eq_ofFun_offDiagonalKernel_of_prod
+    (a : Symbol n ℂ ℂ m) {Ω O : Opens (CoordinateSpace n)}
+    (hΩO : Disjoint (Ω : Set (CoordinateSpace n)) O)
     {V : Opens (CoordinateSpace n × CoordinateSpace n)}
     (hV : (V : Set (CoordinateSpace n × CoordinateSpace n)) = (Ω : Set _) ×ˢ (O : Set _)) :
     (restrictCLM a.schwartzKernel : 𝓓'(V, ℂ)) =
@@ -303,7 +326,8 @@ theorem restrictCLM_schwartzKernel_eq_ofFun_offDiagonalKernel (a : Symbol n ℂ 
   -- Both sides are distributions of functions on `Ω`, which agree there since `ψ` is supported
   -- in `O`, away from `Ω`.
   ext φ
-  rw [restrictCLM_apply, ofFun_apply (locallyIntegrableOn_quantizeSchwartzValue a _ _),
+  rw [restrictCLM_apply,
+    ofFun_apply ((a.locallyIntegrable_quantizeSchwartzValue_coefficient _).locallyIntegrableOn _),
     ofFun_apply (locallyIntegrableOn_integral_smul hV.symm.subset hk ψ),
     TestFunction.coe_monoCLM_of_le le_rfl le_top]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
@@ -314,19 +338,64 @@ theorem restrictCLM_schwartzKernel_eq_ofFun_offDiagonalKernel (a : Symbol n ℂ 
       TestFunction.coe_monoCLM_of_le le_rfl le_top ψ
     have hxψ : x ∉ tsupport (SchwartzMap.postcompCLM Complex.ofRealCLM
         (TestFunction.toSchwartzMapCLM ℝ (TestFunction.monoCLM ℝ ψ :
-          𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)))) := fun hx' ↦ by
-      have : x ∈ tsupport ψ := by
-        refine tsupport_comp_subset (g := ⇑Complex.ofRealCLM) (map_zero _) _ ?_
-        simpa [hψ] using hx'
-      exact disjoint_left.1 hΩO hxΩ (ψ.tsupport_subset this)
-    rw [quantizeSchwartzValue_eq_integral_offDiagonalKernel a (by
-      simpa [hψ] using ψ.hasCompactSupport.comp_left (g := ⇑Complex.ofRealCLM) (map_zero _)) hxψ]
+          𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)))) := by
+      rw [tsupport_postcompCLM_ofRealCLM, hψ]
+      exact fun hx' ↦ disjoint_left.1 hΩO hxΩ (ψ.tsupport_subset hx')
+    have hψc : HasCompactSupport (SchwartzMap.postcompCLM Complex.ofRealCLM
+        (TestFunction.toSchwartzMapCLM ℝ (TestFunction.monoCLM ℝ ψ :
+          𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)))) := by
+      rw [HasCompactSupport, tsupport_postcompCLM_ofRealCLM]
+      exact (TestFunction.monoCLM ℝ ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℝ)).hasCompactSupport
+    rw [quantizeSchwartzValue_eq_integral_offDiagonalKernel a hψc hxψ]
     congr 1
     refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-    simp only [SchwartzMap.postcompCLM_apply, TestFunction.toSchwartzMapCLM_apply,
-      Complex.ofRealCLM_apply, hψ, ← Complex.coe_smul, smul_eq_mul]
-    rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
+    dsimp only
+    rw [clm_apply_postcompCLM_ofRealCLM, hψ]
   · simp [image_eq_zero_of_notMem_tsupport hx]
+
+/-- **The kernel is smooth off the diagonal.** On every open set `V` of pairs `(x, y)` with
+`x ≠ y`, for instance the whole complement of the diagonal, the Schwartz kernel of `Op(a)` is the
+function `TauCeti.Symbol.offDiagonalKernel`, which is smooth there
+(`TauCeti.Symbol.contDiffOn_offDiagonalKernel`). -/
+theorem restrictCLM_schwartzKernel_eq_ofFun_offDiagonalKernel (a : Symbol n ℂ ℂ m)
+    {V : Opens (CoordinateSpace n × CoordinateSpace n)}
+    (hV : (V : Set (CoordinateSpace n × CoordinateSpace n)) ⊆ {p | p.1 ≠ p.2}) :
+    (restrictCLM a.schwartzKernel : 𝓓'(V, ℂ)) =
+      ofFun V (fun p ↦ offDiagonalKernel a p.1 p.2 1) volume ⊤ := by
+  set f : CoordinateSpace n × CoordinateSpace n → ℂ := fun p ↦ offDiagonalKernel a p.1 p.2 1
+  have hk : ContinuousOn f V :=
+    (a.continuousOn_offDiagonalKernel.clm_apply continuousOn_const).mono hV
+  -- Around each point `p` of `V`, a rectangle of disjoint balls inside `V`.
+  have hr (p : V) : ∃ r > 0, Metric.ball p.val.1 r ×ˢ Metric.ball p.val.2 r ⊆ V ∧
+      Disjoint (Metric.ball p.val.1 r) (Metric.ball p.val.2 r) := by
+    obtain ⟨ε, hε, hεV⟩ := Metric.isOpen_iff.1 V.isOpen p.val p.property
+    have hd : 0 < dist p.val.1 p.val.2 := dist_pos.2 (hV p.property)
+    refine ⟨min ε (dist p.val.1 p.val.2 / 2), lt_min hε (half_pos hd), ?_,
+      Metric.ball_disjoint_ball (by linarith [min_le_right ε (dist p.val.1 p.val.2 / 2)])⟩
+    rw [ball_prod_same]
+    exact (Metric.ball_subset_ball (min_le_left _ _)).trans hεV
+  choose r hr0 hrV hrd using hr
+  -- The difference of both sides vanishes on each of these rectangles.
+  have hvan (p : V) : IsVanishingOn
+      ((restrictCLM a.schwartzKernel : 𝓓'(V, ℂ)) - ofFun V f volume ⊤)
+      (Metric.ball p.val.1 (r p) ×ˢ Metric.ball p.val.2 (r p)) := by
+    intro χ hχ
+    let W : Opens (CoordinateSpace n × CoordinateSpace n) :=
+      ⟨Metric.ball p.val.1 (r p) ×ˢ Metric.ball p.val.2 (r p),
+        Metric.isOpen_ball.prod Metric.isOpen_ball⟩
+    have hWV : W ≤ V := hrV p
+    obtain ⟨χ', rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset hWV hχ
+    have h := restrictCLM_schwartzKernel_eq_ofFun_offDiagonalKernel_of_prod a (V := W)
+      (Ω := ⟨Metric.ball p.val.1 (r p), Metric.isOpen_ball⟩)
+      (O := ⟨Metric.ball p.val.2 (r p), Metric.isOpen_ball⟩) (hrd p) rfl
+    rw [sub_apply, ← restrictCLM_apply, restrictCLM_restrictCLM hWV le_top, h,
+      ofFun_apply ((hk.mono hWV).locallyIntegrableOn W.isOpen.measurableSet),
+      ofFun_apply (hk.locallyIntegrableOn V.isOpen.measurableSet),
+      TestFunction.coe_monoCLM_of_le le_rfl hWV, sub_self]
+  have hvanV := isVanishingOn_iUnion _ (fun p ↦ Metric.isOpen_ball.prod Metric.isOpen_ball) hvan
+  refine sub_eq_zero.1 (ContinuousLinearMap.ext fun φ ↦ hvanV φ fun q hq ↦ ?_)
+  have hqV : q ∈ V := φ.tsupport_subset hq
+  exact mem_iUnion.2 ⟨⟨q, hqV⟩, Metric.mem_ball_self (hr0 _), Metric.mem_ball_self (hr0 _)⟩
 
 /-- **Proper support.** If `Op(a)` has its kernel within distance `R` of the diagonal, then the
 Schwartz kernel of `Op(a)` is supported in `{(x, y) | dist x y ≤ R}`. -/
