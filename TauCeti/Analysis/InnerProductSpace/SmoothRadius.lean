@@ -8,14 +8,15 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # A smooth approximation to distance from a point
 
 On a real inner product space the radius `√(ε² + ‖x - a‖²)` is smooth for nonzero `ε`.
-Its Fréchet derivative has operator norm strictly less than one. The derivative specializes
-`TauCeti.hasFDerivAt_sqrt_add_norm_sub_sq` at `b = ε ^ 2`.
+Its Fréchet derivative has operator norm strictly less than one. The smoothness, derivative and
+bounds specialize the regularized-distance API `TauCeti.contDiff_sqrt_add_norm_sub_sq`,
+`TauCeti.hasFDerivAt_sqrt_add_norm_sub_sq` and `TauCeti.norm_fderiv_sqrt_add_norm_sub_sq_lt_one`
+at `b = ε ^ 2`.
 The regularization is useful in smooth cutoffs for propagation cones.
 -/
 
@@ -55,18 +56,15 @@ theorem smoothRadius_pos {ε : ℝ} (hε : ε ≠ 0) (a x : E) : 0 < smoothRadiu
 /-- The regularization increases the distance by at most the absolute parameter. -/
 theorem smoothRadius_le_norm_sub_add_abs (ε : ℝ) (a x : E) :
     smoothRadius ε a x ≤ ‖x - a‖ + |ε| := by
-  rw [smoothRadius_def]
-  calc
-    √(ε ^ 2 + ‖x - a‖ ^ 2) ≤ √(ε ^ 2) + √(‖x - a‖ ^ 2) :=
-      Real.sqrt_add_le_add_sqrt _ _
-    _ = ‖x - a‖ + |ε| := by rw [Real.sqrt_sq_eq_abs, Real.sqrt_sq (norm_nonneg _), add_comm]
+  rw [smoothRadius_def, ← Real.sqrt_sq_eq_abs]
+  exact sqrt_add_norm_sub_sq_le_norm_sub_add_sqrt (ε ^ 2) a x
 
 /-- The displacement divided by the smoothed radius has norm less than one. -/
-theorem norm_smoothRadius_scaled_sub_lt_one [NormedSpace ℝ E] {ε : ℝ} (hε : ε ≠ 0) (a x : E) :
-    ‖(smoothRadius ε a x)⁻¹ • (x - a)‖ < 1 := by
-  have hpos := smoothRadius_pos hε a x
-  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hpos), ← div_eq_inv_mul]
-  exact (div_lt_one hpos).2 (norm_sub_lt_smoothRadius hε a x)
+theorem norm_inv_smoothRadius_smul_sub_lt_one [NormedSpace ℝ E] {ε : ℝ} (hε : ε ≠ 0)
+    (a x : E) : ‖(smoothRadius ε a x)⁻¹ • (x - a)‖ < 1 := by
+  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 (smoothRadius_pos hε a x)),
+    ← div_eq_inv_mul, smoothRadius_def]
+  exact norm_div_sqrt_add_norm_sq_lt_one (sq_pos_of_ne_zero hε) (x - a)
 
 section InnerProductSpace
 
@@ -89,12 +87,8 @@ theorem hasFDerivAt_smoothRadius {ε : ℝ} (hε : ε ≠ 0) (a x : F) :
 /-- The Fréchet derivative has operator norm strictly less than one. -/
 theorem norm_fderiv_smoothRadius_lt_one {ε : ℝ} (hε : ε ≠ 0) (a x : F) :
     ‖fderiv ℝ (smoothRadius ε a) x‖ < 1 := by
-  have h : ‖fderiv ℝ (smoothRadius ε a) x‖ = ‖x - a‖ / smoothRadius ε a x := by
-    rw [funext (smoothRadius_def ε a)]
-    exact (norm_fderiv_sqrt_add_norm_sub_sq (b := ε ^ 2) (x₀ := a) (x := x)
-        (add_pos_of_pos_of_nonneg (sq_pos_of_ne_zero hε) (sq_nonneg ‖x - a‖)).ne')
-  rw [h]
-  exact (div_lt_one (smoothRadius_pos hε a x)).2 (norm_sub_lt_smoothRadius hε a x)
+  rw [funext (smoothRadius_def ε a)]
+  exact norm_fderiv_sqrt_add_norm_sub_sq_lt_one (sq_pos_of_ne_zero hε) a x
 
 end InnerProductSpace
 
