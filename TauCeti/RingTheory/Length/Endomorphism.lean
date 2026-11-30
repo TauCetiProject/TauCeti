@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.RingTheory.Length
-import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.LinearAlgebra.Dimension.Localization
@@ -344,53 +343,6 @@ end TauCeti
 
 namespace LinearMap
 
-private theorem length_quotient_le_finrank_mul_of_ker_le {O N E : Type*}
-    [CommRing O] [IsDomain O] [IsNoetherianRing O] [AddCommGroup N] [Module O N]
-    [AddCommGroup E] [Module O E] [Module.Finite O E] [Module.IsTorsionFree O E]
-    (f : N →ₗ[O] E) (K : Submodule O N) (hker : f.ker ≤ K) (c : ℕ∞)
-    (h : ∀ [Module.Finite O (N ⧸ f.ker)] [Module.IsTorsionFree O (N ⧸ f.ker)],
-      Module.length O ((N ⧸ f.ker) ⧸ K.map f.ker.mkQ) ≤ (Module.finrank O (N ⧸ f.ker) : ℕ∞) * c) :
-    Module.length O (N ⧸ K) ≤ (Module.finrank O E : ℕ∞) * c := by
-  let e := f.quotKerEquivRange
-  let g := f.range.subtype.comp e.toLinearMap
-  have hg : Function.Injective g := f.range.injective_subtype.comp e.injective
-  have := Module.Finite.of_injective g hg
-  have := hg.moduleIsTorsionFree g (map_smul g)
-  rw [← (f.ker.quotientQuotientEquivQuotient K hker).length_eq]
-  refine h.trans ?_
-  gcongr
-  exact g.finrank_le_finrank_of_injective hg
-
-/-- If `ker f ≤ K` and `aN ≤ K` for a scalar `a`, then the quotient length of `N ⧸ K` is bounded
-by the rank of a finite torsion-free codomain times `ord a`. -/
-theorem length_quotient_le_finrank_mul_ord_of_ker_le {O N E : Type*} [CommRing O] [IsDomain O]
-    [IsNoetherianRing O] [Ring.KrullDimLE 1 O] [AddCommGroup N] [Module O N]
-    [AddCommGroup E] [Module O E] [Module.Finite O E] [Module.IsTorsionFree O E]
-    (f : N →ₗ[O] E) (K : Submodule O N) (hker : LinearMap.ker f ≤ K) {a : O}
-    (hK : ∀ n : N, a • n ∈ K) :
-    Module.length O (N ⧸ K) ≤ (Module.finrank O E : ℕ∞) * Ring.ord O a := by
-  refine f.length_quotient_le_finrank_mul_of_ker_le K hker (Ring.ord O a) ?_
-  intro _ _
-  rcases eq_or_ne a 0 with rfl | ha
-  · -- For `a = 0`, bound by the length before quotienting by the image of `K`.
-    rw [Ring.ord_zero]
-    refine (Module.length_le_of_surjective _ (Submodule.mkQ_surjective _)).trans ?_
-    rcases eq_or_ne (Module.finrank O (N ⧸ f.ker)) 0 with h0 | h0
-    · have := Module.finrank_zero_iff.mp h0
-      rw [Module.length_eq_zero_iff.mpr this]
-      exact zero_le
-    by_cases hO : Module.length O O = ⊤
-    · rw [hO, ENat.mul_top (Nat.cast_ne_zero.mpr h0)]
-      exact le_top
-    have : IsArtinianRing O :=
-      (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp hO)).2
-    let : Field O := (IsArtinianRing.isField_of_isDomain O).toField
-    rw [Module.length_eq_finrank O (N ⧸ f.ker), Module.length_eq_finrank O O, Module.finrank_self,
-      Nat.cast_one, mul_one]
-  refine TauCeti.length_quotient_le_finrank_mul_ord ha fun q ↦ ?_
-  obtain ⟨n, rfl⟩ := f.ker.mkQ_surjective q
-  exact Submodule.mem_map.mpr ⟨a • n, hK n, map_smul f.ker.mkQ a n⟩
-
 /-- Over a Dedekind domain, if `ker f ≤ K` and `I • N ≤ K`, then the colength of `K` is at most
 the colength of `I` times the rank of the finite torsion-free codomain of `f`. -/
 theorem length_quotient_le_finrank_mul_length_of_ker_le
@@ -399,12 +351,18 @@ theorem length_quotient_le_finrank_mul_length_of_ker_le
     (f : N →ₗ[O] E) (K : Submodule O N) (hker : f.ker ≤ K) (I : Ideal O)
     (hK : I • (⊤ : Submodule O N) ≤ K) :
     Module.length O (N ⧸ K) ≤ (Module.finrank O E : ℕ∞) * Module.length O (O ⧸ I) := by
-  refine f.length_quotient_le_finrank_mul_of_ker_le K hker (Module.length O (O ⧸ I)) ?_
-  intro _ _
+  let e := f.quotKerEquivRange
+  let g := f.range.subtype.comp e.toLinearMap
+  have hg : Function.Injective g := f.range.injective_subtype.comp e.injective
+  have := Module.Finite.of_injective g hg
+  have := hg.moduleIsTorsionFree g (map_smul g)
+  rw [← (f.ker.quotientQuotientEquivQuotient K hker).length_eq]
   have hmap : I • (⊤ : Submodule O (N ⧸ f.ker)) ≤ K.map f.ker.mkQ := by
     simpa only [Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ] using
       Submodule.map_mono (f := f.ker.mkQ) hK
-  exact (Module.length_le_of_surjective _ (Submodule.factor_surjective hmap)).trans
-    (TauCeti.length_quotient_smul_top_le_finrank_mul I)
+  refine (Module.length_le_of_surjective _ (Submodule.factor_surjective hmap)).trans ?_
+  refine (TauCeti.length_quotient_smul_top_le_finrank_mul I).trans ?_
+  gcongr
+  exact g.finrank_le_finrank_of_injective hg
 
 end LinearMap

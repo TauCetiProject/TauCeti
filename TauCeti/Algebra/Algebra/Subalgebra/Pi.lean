@@ -33,18 +33,14 @@ a finite `O`-module, the product `∀ i, B i` is finite and hence integral over 
 finite-product criterion `Subalgebra.isUnit_iff_forall_isUnit_apply` and the homogeneous
 finite-product criterion `Subalgebra.isUnit_iff_isUnit_prod`.
 
-## Point-separating subalgebras of a finite product of rings
+## Point-separating subalgebras of a finite product of a field
 
 For a field `K` and a finite type `ι`, a subalgebra of `ι → K` that separates the points of `ι`
 (Mathlib's `Set.SeparatesPoints`) is everything (`Subalgebra.eq_top_of_separatesPoints`). This
-is the finite, purely algebraic form of the Stone–Weierstrass theorem. Over an integral domain
-`R`, the product over `j ≠ i` of differences of elements separating `i` from `j` vanishes off `i`
-and is nonzero at `i` (`Subalgebra.exists_support_eq_singleton_of_separates_point`); this only
-needs `i` to be separated from the other points. Multiplying by an element vanishing off `i` acts
-as the scalar given by evaluation at `i` (`Subalgebra.mul_eq_smul_of_support_subset_singleton`).
-Over a
-field, normalizing it gives the indicator `Pi.single i 1`
-(`Subalgebra.single_one_mem_of_separates_point`).
+is the finite, purely algebraic form of the Stone–Weierstrass theorem. The proof is Lagrange
+interpolation: for each `j ≠ i` some affine function of an element of the subalgebra is `1` at
+`i` and `0` at `j`, and the product of these is the indicator `Pi.single i 1` of `i`
+(`Subalgebra.single_one_mem_of_separatesPoints`).
 
 ## Main results
 
@@ -57,12 +53,9 @@ field, normalizing it gives the indicator `Pi.single i 1`
 * `Subalgebra.supportIdeal`: the ideal of elements of a subalgebra of `ι → R` vanishing off a
   set `s`, with `Subalgebra.mem_supportIdeal`, `Subalgebra.supportIdeal_mono`,
   `Subalgebra.supportIdeal_empty`, and `Subalgebra.supportIdeal_univ`.
-* `Subalgebra.exists_support_eq_singleton_of_separates_point`: a subalgebra of `ι → R` over an
-  integral domain separating `i` from the other points contains an element vanishing off `i` and
-  nonzero at `i`.
 * `Subalgebra.mul_eq_smul_of_support_subset_singleton`: multiplication by an element vanishing off
   `i` is the scalar action of evaluation at `i`.
-* `Subalgebra.single_one_mem_of_separates_point`: a point-separating subalgebra of `ι → K`
+* `Subalgebra.single_one_mem_of_separatesPoints`: a point-separating subalgebra of `ι → K`
   contains every indicator `Pi.single i 1`.
 * `Subalgebra.eq_top_of_separatesPoints`: finite Stone–Weierstrass theorem.
 -/
@@ -156,32 +149,6 @@ theorem supportIdeal_empty : A.supportIdeal ∅ = ⊥ := by
 theorem supportIdeal_univ : A.supportIdeal Set.univ = ⊤ :=
   eq_top_iff.mpr fun _ _ ↦ mem_supportIdeal.mpr fun i hi ↦ absurd (Set.mem_univ i) hi
 
-end SupportIdeal
-
-section SeparatesPoints
-
-/-- A subalgebra of `ι → R` over an integral domain `R` with `ι` finite that separates `i` from
-every other point contains an element vanishing off `i` and nonzero at `i`. This is the singleton
-case of `GlobalTheory.CutFam.exists_ne_zero` from Levent Alpöge's Riemann hypothesis
-formalization. -/
-theorem exists_support_eq_singleton_of_separates_point {R ι : Type*} [CommRing R] [IsDomain R]
-    [Finite ι] (S : Subalgebra R (ι → R)) (i : ι) (h : ∀ j ≠ i, ∃ f ∈ S, f i ≠ f j) :
-    ∃ b ∈ S, (∀ j ≠ i, b j = 0) ∧ b i ≠ 0 := by
-  classical
-  have := Fintype.ofFinite ι
-  have hfactor : ∀ j : {j : ι // j ≠ i}, ∃ g ∈ S, g j.val = 0 ∧ g i ≠ 0 := by
-    intro j
-    obtain ⟨f, hf, hji⟩ := h j.val j.property
-    refine ⟨f - algebraMap R _ (f j.val), S.sub_mem hf (S.algebraMap_mem _), ?_, ?_⟩
-    · simp
-    · simpa [sub_ne_zero] using hji
-  choose g hgS hgj hgi using hfactor
-  refine ⟨∏ j, g j, S.prod_mem fun j _ ↦ hgS j, fun j hj ↦ ?_, ?_⟩
-  · rw [Finset.prod_apply]
-    exact Finset.prod_eq_zero (Finset.mem_univ ⟨j, hj⟩) (hgj ⟨j, hj⟩)
-  · rw [Finset.prod_apply]
-    exact Finset.prod_ne_zero_iff.mpr fun j _ ↦ hgi j
-
 /-- Multiplication by an element of a subalgebra of `ι → R` vanishing off `i` is scalar
 multiplication by evaluation at `i`. -/
 theorem mul_eq_smul_of_support_subset_singleton {R ι : Type*} [CommSemiring R]
@@ -194,19 +161,39 @@ theorem mul_eq_smul_of_support_subset_singleton {R ι : Type*} [CommSemiring R]
     simp [mul_comm]
   · simp [hb j hj]
 
+end SupportIdeal
+
+section SeparatesPoints
+
 variable {K ι : Type*} [Field K] [Finite ι] {S : Subalgebra K (ι → K)}
 
-/-- A subalgebra of `ι → K`, for a finite type `ι`, that separates `i` from every other point
-contains the indicator function of `i`. -/
-theorem single_one_mem_of_separates_point [DecidableEq ι] (i : ι)
-    (h : ∀ j ≠ i, ∃ f ∈ S, f i ≠ f j) : Pi.single i (1 : K) ∈ S := by
-  obtain ⟨b, hb, hzero, hne⟩ := S.exists_support_eq_singleton_of_separates_point i h
-  suffices Pi.single i (1 : K) = (b i)⁻¹ • b from this ▸ S.smul_mem hb _
-  funext j
-  by_cases hj : j = i
-  · subst j
-    simp [hne]
-  · simp [Pi.single_eq_of_ne hj, hzero j hj]
+/-- A subalgebra of `ι → K` that separates the points of the finite type `ι` contains the
+indicator function of each point. -/
+theorem single_one_mem_of_separatesPoints [DecidableEq ι]
+    (h : (S : Set (ι → K)).SeparatesPoints) (i : ι) : Pi.single i (1 : K) ∈ S := by
+  have := Fintype.ofFinite ι
+  -- for each `j ≠ i`, a function in `S` that is `1` at `i` and `0` at `j`
+  have hfactor : ∀ j, ∃ g ∈ S, g i = 1 ∧ (i ≠ j → g j = 0) := by
+    intro j
+    by_cases hij : i = j
+    · exact ⟨1, S.one_mem, rfl, fun h => absurd hij h⟩
+    obtain ⟨f, hf, hfij⟩ := h hij
+    refine ⟨(f i - f j)⁻¹ • (f - algebraMap K _ (f j)),
+      S.smul_mem (S.sub_mem hf (S.algebraMap_mem _)) _, ?_, fun _ => ?_⟩ <;>
+    simp only [Pi.smul_apply, Pi.sub_apply, Pi.algebraMap_apply, Algebra.algebraMap_self,
+      RingHom.id_apply, smul_eq_mul, sub_self, mul_zero, inv_mul_cancel₀ (sub_ne_zero.mpr hfij)]
+  choose g hgS hgi hgj using hfactor
+  -- Lagrange interpolation: the indicator of `i` is the product of these functions
+  have hprod : Pi.single i 1 = ∏ j, g j := by
+    funext k
+    rw [Finset.prod_apply]
+    by_cases hk : k = i
+    · subst hk
+      rw [Pi.single_eq_same, eq_comm]
+      exact Finset.prod_eq_one fun j _ => hgi j
+    · rw [Pi.single_eq_of_ne hk, eq_comm]
+      exact Finset.prod_eq_zero (Finset.mem_univ k) (hgj k (Ne.symm hk))
+  exact hprod ▸ S.prod_mem fun j _ => hgS j
 
 /-- **Finite Stone–Weierstrass theorem.** A subalgebra of `ι → K` that separates the points of
 the finite type `ι` is `⊤`. -/
@@ -217,7 +204,7 @@ theorem eq_top_of_separatesPoints (h : (S : Set (ι → K)).SeparatesPoints) : S
   rw [← Finset.univ_sum_single f]
   refine S.sum_mem fun i _ => ?_
   rw [← mul_one (f i), ← smul_eq_mul, Pi.single_smul']
-  exact S.smul_mem (single_one_mem_of_separates_point i fun j hj ↦ h (Ne.symm hj)) _
+  exact S.smul_mem (single_one_mem_of_separatesPoints h i) _
 
 end SeparatesPoints
 
