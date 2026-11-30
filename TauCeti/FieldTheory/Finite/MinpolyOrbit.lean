@@ -50,6 +50,8 @@ polynomial be irreducible.
   element.
 * `TauCeti.FiniteField.pow_card_pow_eq_self_iff`: for a root `x` of an irreducible `P`,
   `x ^ q ^ n = x` if and only if `deg P ∣ n`.
+* `TauCeti.FiniteField.pow_card_pow_sub_one_eq_one`: a nonzero root of an irreducible `P` is a
+  `(q ^ deg P - 1)`-th root of unity.
 * `TauCeti.FiniteField.aroots_eq_map_pow_card_pow`: the roots of an irreducible `P` with
   multiplicity are `x ^ q ^ i`, `i < deg P`.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
@@ -68,8 +70,8 @@ polynomial be irreducible.
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
   `New.root_pow_card_pow_eq_self_iff`, `New.root_pow_card_pow_eq_iff_modEq`,
   `New.aroots_eq_frobenius_orbit` and `New.aroots_pow_eq_frobenius_orbit`; and, from
-  `src/Lib/LocalGL/Green/TauFunctions.lean`, `New.aroots_map_frobenius_pow`, stated here for any
-  algebra endomorphism.
+  `src/Lib/LocalGL/Green/TauFunctions.lean`, `New.root_pow_card_pow_pred_eq_one` and
+  `New.aroots_map_frobenius_pow`, the latter stated here for any algebra endomorphism.
 -/
 
 public section
@@ -155,6 +157,12 @@ variable [CommRing K] [IsDomain K] [Algebra k K] (hP : Irreducible P) {x : K}
   (hx : aeval x P = 0)
 
 include hP hx
+
+/-- A nonzero root `x` of `P` is a `(q ^ deg P - 1)`-th root of unity. -/
+theorem pow_card_pow_sub_one_eq_one (hx0 : x ≠ 0) :
+    x ^ (Fintype.card k ^ P.natDegree - 1) = 1 :=
+  (mul_eq_right₀ hx0).1 ((pow_sub_one_mul (pow_ne_zero _ Fintype.card_ne_zero) x).trans
+    ((pow_card_pow_eq_self_iff hP hx).2 dvd_rfl))
 
 /-- The roots of `P` in `K`, with multiplicity, are `x ^ q ^ i` for `i < deg P`. -/
 theorem aroots_eq_map_pow_card_pow :

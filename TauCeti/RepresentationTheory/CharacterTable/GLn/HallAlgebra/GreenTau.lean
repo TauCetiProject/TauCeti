@@ -61,7 +61,6 @@ The parametrisation `χ ↦ x_χ` of the characters of `k` by `kˣ` is `MulChar.
 * Adapted from `src/Lib/LocalGL/Green/TauFunctions.lean` in grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
   `New.greenTau`, `New.chosenRoot`, `New.isCuspidal_greenTau`, `New.greenTau_eq_zero_of_dim_ne`,
-  `New.root_pow_card_pow_pred_eq_one`,
   `New.rankPart_greenCuspidal_pow`, `New.greenTau_eq` and `New.rankInner_greenTau`.
 -/
 
@@ -110,12 +109,6 @@ omit [Algebra k K] in
 private theorem card_pow_sub_one_ne_zero {d : ℕ} (hd : d ≠ 0) : Fintype.card k ^ d - 1 ≠ 0 :=
   Nat.sub_ne_zero_of_lt (Nat.one_lt_pow hd Fintype.one_lt_card)
 
-/-- A nonzero root `x` of an irreducible `P` of degree `d` is a `(q ^ d - 1)`-th root of unity. -/
-private theorem pow_card_pow_sub_one_eq_one (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
-    (hx0 : x ≠ 0) : x ^ (Fintype.card k ^ P.natDegree - 1) = 1 :=
-  (mul_eq_right₀ hx0).1 ((pow_sub_one_mul (card_pow_ne_zero _) x).trans
-    ((TauCeti.FiniteField.pow_card_pow_eq_self_iff hP hx).2 dvd_rfl))
-
 /-- In rank `d = deg P`, replacing the root `x` of `P` by `x ^ a` in `θ_x` has the same effect on
 `C_{θ_x}` as precomposing `θ_x` with the `a`-th power map. -/
 private theorem rankPart_greenCuspidal_thetaChar_pow (hP : Irreducible P) {x : K}
@@ -127,7 +120,7 @@ private theorem rankPart_greenCuspidal_thetaChar_pow (hP : Irreducible P) {x : K
         (greenCuspidal K fun z ↦ T.thetaChar (Fintype.card k ^ P.natDegree - 1) x (z ^ a)) := by
   set n := Fintype.card k ^ P.natDegree - 1
   have hn : n ≠ 0 := card_pow_sub_one_ne_zero hP.natDegree_pos.ne'
-  have hx_pow := pow_card_pow_sub_one_eq_one hP hx hx0
+  have hx_pow := TauCeti.FiniteField.pow_card_pow_sub_one_eq_one hP hx hx0
   refine ext_ofEnd fun m g ↦ ?_
   simp only [rankPart_apply, dim_ofEnd, Module.finrank_fin_fun]
   split_ifs with hm
