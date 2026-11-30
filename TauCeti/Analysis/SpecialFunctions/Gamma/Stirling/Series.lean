@@ -371,6 +371,39 @@ private theorem integral_zero_natCast_log_ofReal_add {z : ℂ} (hz : z ∈ slitP
     exact ofReal_add_mem_slitPlane hz hu.1
   simpa only [Complex.ofReal_zero, add_zero, Complex.ofReal_natCast] using hlog
 
+/-- The Euler–Maclaurin boundary terms of `u ↦ log (u + z)` on `[0, N]`, of orders `2` to `2n`,
+are the differences `stirlingTerm j (z + N) - stirlingTerm j z` for `1 ≤ j ≤ n`. -/
+private theorem sum_Icc_bernoulli_smul_iteratedDeriv_log_sub (n : ℕ) {z : ℂ} (hz : z ∈ slitPlane)
+    (N : ℕ) :
+    ∑ s ∈ Finset.Icc 2 (2 * n), (bernoulli s / (s ! : ℝ) : ℝ) •
+        (iteratedDeriv (s - 1) (fun t : ℝ ↦ Complex.log ((t : ℂ) + z)) (N : ℝ) -
+          iteratedDeriv (s - 1) (fun t : ℝ ↦ Complex.log ((t : ℂ) + z)) 0) =
+      ∑ j ∈ Finset.Icc 1 n, (stirlingTerm j (z + N) - stirlingTerm j z) := by
+  rw [sum_Icc_two_mul_bernoulli_smul n fun s ↦
+    iteratedDeriv (s - 1) (fun t : ℝ ↦ Complex.log ((t : ℂ) + z)) (N : ℝ) -
+      iteratedDeriv (s - 1) (fun t : ℝ ↦ Complex.log ((t : ℂ) + z)) 0]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  have hj1 : 1 ≤ j := (Finset.mem_Icc.mp hj).1
+  rw [smul_sub,
+    stirlingTerm_eq_bernoulli_smul_iteratedDeriv_log j hj1
+      (ofReal_add_mem_slitPlane hz (Nat.cast_nonneg N)),
+    stirlingTerm_eq_bernoulli_smul_iteratedDeriv_log j hj1 (ofReal_add_mem_slitPlane hz le_rfl)]
+  simp
+
+/-- The Euler–Maclaurin remainder of order `2n` of `u ↦ log (u + z)` on `[0, N]` is minus the
+integral of Olver's periodic Bernoulli kernel `B̃_{2n}(u) / (2n (u + z) ^ (2n))`. -/
+private theorem smul_integral_bernoulliFun_smul_iteratedDeriv_log {n : ℕ} (hn : 1 ≤ n) {z : ℂ}
+    (hz : z ∈ slitPlane) (N : ℕ) :
+    ((-1 : ℝ) ^ (2 * n) / ((2 * n)! : ℝ)) •
+        ∫ u in (0 : ℝ)..(N : ℝ), bernoulliFun (2 * n) (Int.fract u) •
+          iteratedDeriv (2 * n) (fun t : ℝ ↦ Complex.log ((t : ℂ) + z)) u =
+      -∫ u in (0 : ℝ)..(N : ℝ),
+        (bernoulliFun (2 * n) (Int.fract u) : ℂ) / ((2 * n : ℂ) * ((u : ℂ) + z) ^ (2 * n)) := by
+  rw [← intervalIntegral.integral_smul, ← intervalIntegral.integral_neg]
+  refine intervalIntegral.integral_congr fun u hu ↦ ?_
+  rw [uIcc_of_le (Nat.cast_nonneg N)] at hu
+  exact div_factorial_smul_bernoulliFun_iteratedDeriv_log hn (ofReal_add_mem_slitPlane hz hu.1)
+
 /-- Finite-truncation identity from Euler–Maclaurin of order `2n` applied to `u ↦ log (u + z)`. -/
 private theorem stirlingSeriesRemainder_succ_eq_sub_intervalIntegral {n : ℕ} (hn : 1 ≤ n) {z : ℂ}
     (hz : z ∈ slitPlane) (N : ℕ) :
@@ -401,25 +434,15 @@ private theorem stirlingSeriesRemainder_succ_eq_sub_intervalIntegral {n : ℕ} (
   have hbern_sum :
       ∑ s ∈ Finset.Icc 2 (2 * n),
         (bernoulli s / (s ! : ℝ) : ℝ) • (g (s - 1) (N : ℝ) - g (s - 1) 0) =
-      ∑ j ∈ Finset.Icc 1 n, (stirlingTerm j (z + N) - stirlingTerm j z) := by
-    rw [sum_Icc_two_mul_bernoulli_smul n fun s ↦ g (s - 1) (N : ℝ) - g (s - 1) 0]
-    refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have hj1 : 1 ≤ j := (Finset.mem_Icc.mp hj).1
-    rw [smul_sub,
-      stirlingTerm_eq_bernoulli_smul_iteratedDeriv_log j hj1
-        (ofReal_add_mem_slitPlane hz (Nat.cast_nonneg N)),
-      stirlingTerm_eq_bernoulli_smul_iteratedDeriv_log j hj1 (ofReal_add_mem_slitPlane hz le_rfl)]
-    simp
+      ∑ j ∈ Finset.Icc 1 n, (stirlingTerm j (z + N) - stirlingTerm j z) :=
+    sum_Icc_bernoulli_smul_iteratedDeriv_log_sub n hz N
   -- 3. Order-`2n` remainder integral matches Olver's periodic Bernoulli kernel
   have hrem_int :
       ((-1 : ℝ) ^ (2 * n) / ((2 * n)! : ℝ)) •
         ∫ u in (0 : ℝ)..(N : ℝ), bernoulliFun (2 * n) (Int.fract u) • g (2 * n) u =
       -∫ u in (0 : ℝ)..(N : ℝ),
-        (bernoulliFun (2 * n) (Int.fract u) : ℂ) / ((2 * n : ℂ) * ((u : ℂ) + z) ^ (2 * n)) := by
-    rw [← intervalIntegral.integral_smul, ← intervalIntegral.integral_neg]
-    refine intervalIntegral.integral_congr fun u hu ↦ ?_
-    rw [uIcc_of_le (Nat.cast_nonneg N)] at hu
-    exact div_factorial_smul_bernoulliFun_iteratedDeriv_log hn (ofReal_add_mem_slitPlane hz hu.1)
+        (bernoulliFun (2 * n) (Int.fract u) : ℂ) / ((2 * n : ℂ) * ((u : ℂ) + z) ^ (2 * n)) :=
+    smul_integral_bernoulliFun_smul_iteratedDeriv_log hn hz N
   -- 4. Substitute the sum and log integral into `hEM` and rearrange into `r_{n+1}(z)`
   simp only [Int.cast_zero, Int.cast_natCast] at hEM
   have hsum_lhs : ∑ j ∈ Finset.Icc (0 : ℤ) (N : ℤ), g 0 (j : ℝ) =
