@@ -711,7 +711,7 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_le_mul_norm (m : ℕ) (B : �
     (fun i n hn ↦ ⟨B, hxb i n hn⟩) hΦ (fun i j ↦ ⟨M, hM0, fun n hn z ↦ hM _ i j n hn z⟩) hK₁
     (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
       (contDiff_fderivWeightCoeff hΦ c) fun i j n hn z ↦ (hM _ i j n hn z).trans (le_max_right _ _))
-    hweak (eLpNorm_exp_mul_softMinDist_smul_le one_pos
+    hweak (eLpNorm_exp_mul_softMinDist_smul_le zero_le_one
       (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
       (Lp.aestronglyMeasurable f) (Lp.aestronglyMeasurable y)
       (hK₀ x D hx hsol hframe hD f y hweak horth)) hv
@@ -776,7 +776,7 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm (m
     (hK₁b x _ hx (fun i n hn z ↦ (hxb i n hn z).trans (le_max_left _ _))
       (fun i j ↦ (contDiff_fderivWeightCoeff hΦ c j i).neg)
       fun i j n hn z ↦ by simpa using (hM _ j i n hn z).trans (le_max_right _ _))
-    hweak hg (eLpNorm_exp_mul_softMinDist_smul_le one_pos
+    hweak hg (eLpNorm_exp_mul_softMinDist_smul_le zero_le_one
       (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe) (Lp.aestronglyMeasurable g)
       (Lp.aestronglyMeasurable _) (hK₀ x D hx hsol hframe hD Q hweak horth g)) hv
 
