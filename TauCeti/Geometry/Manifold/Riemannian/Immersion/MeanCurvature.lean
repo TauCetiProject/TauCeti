@@ -55,12 +55,17 @@ form `B_x : T_xM × T_xM → T_{f x}N` (`TauCeti.immersionSecondFundamentalFormA
 * `TauCeti.inner_immersionShapeOperatorAt`: `⟪S_ν v, w⟫ = ⟪B_x(v, w), ν⟫`.
 * `TauCeti.immersionShapeOperatorAt_add`, `TauCeti.immersionShapeOperatorAt_smul`: `S_ν` is linear
   in `ν`.
+* `TauCeti.immersionSecondFundamentalFormAt_eq_inner_smul`: in codimension one,
+  `B_x(u, w) = ⟪S_ν u, w⟫ ν` for a unit normal `ν`.
+* `TauCeti.det_immersionShapeOperatorAt_smul`, `TauCeti.det_immersionShapeOperatorAt_neg`:
+  `det S_{c ν} = c ^ m det S_ν`, so `det S_{-ν} = det S_ν` in even dimension `m`.
 * `TauCeti.isSymmetric_immersionShapeOperatorAt`: `S_ν` is self-adjoint for a torsion-free `∇`.
 * `TauCeti.hasEigenvalue_immersionShapeOperatorAt_immersionPrincipalCurvatures`,
   `TauCeti.immersionPrincipalCurvatures_eq_of_eigenbasis`: the principal curvatures are the
   eigenvalues of `S_ν`, and a decreasing diagonalization of `S_ν` computes them.
 * `TauCeti.immersionPrincipalCurvatures_neg`: reversing `ν` negates the principal curvatures and
   reverses their order.
+* `TauCeti.det_immersionShapeOperatorAt`: `det S_ν` is the product of the principal curvatures.
 * `TauCeti.immersionMeanCurvatureVector_eq_sum`: `H = (1 / m) ∑ᵢ B_x(eᵢ, eᵢ)` in any orthonormal
   basis.
 * `TauCeti.immersionMeanCurvatureVector_mem`: `H` is normal.
@@ -141,6 +146,23 @@ theorem eq_immersionShapeOperatorAt_iff (ν : TangentSpace J (f x))
   refine ext_inner_right ℝ fun w ↦ ?_
   rw [h, inner_immersionShapeOperatorAt]
 
+/-- **The second fundamental form in codimension one.** If the normal space of `f` at `x` is a
+line and `ν` is a unit normal vector, then `B_x(u, w) = ⟪S_ν u, w⟫ ν`. -/
+theorem immersionSecondFundamentalFormAt_eq_inner_smul
+    (hline : finrank ℝ (orthogonalNormalSpace I J f x) = 1) {ν : TangentSpace J (f x)}
+    (hν : ν ∈ orthogonalNormalSpace I J f x) (hν1 : ‖ν‖ = 1) (u w : TangentSpace I x) :
+    immersionSecondFundamentalFormAt cov f x u w =
+      ⟪immersionShapeOperatorAt cov f x ν u, w⟫_ℝ • ν := by
+  have hne : (⟨ν, hν⟩ : orthogonalNormalSpace I J f x) ≠ 0 := by
+    intro h0
+    have : ν = 0 := congrArg Subtype.val h0
+    simp [this] at hν1
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' _ hne).1 hline
+    ⟨_, immersionSecondFundamentalFormAt_mem u w⟩
+  have hc' : c • ν = immersionSecondFundamentalFormAt cov f x u w := congrArg Subtype.val hc
+  rw [inner_immersionShapeOperatorAt, ← hc', inner_smul_left, real_inner_self_eq_norm_sq, hν1]
+  simp
+
 /-- The shape operator is additive in the normal direction: `S_{ν + ν'} = S_ν + S_{ν'}`. -/
 @[simp]
 theorem immersionShapeOperatorAt_add (ν ν' : TangentSpace J (f x)) :
@@ -169,6 +191,22 @@ theorem immersionShapeOperatorAt_zero :
 theorem immersionShapeOperatorAt_neg (ν : TangentSpace J (f x)) :
     immersionShapeOperatorAt (I := I) cov f x (-ν) = -immersionShapeOperatorAt cov f x ν := by
   simpa using immersionShapeOperatorAt_smul (I := I) (cov := cov) (-1) ν
+
+/-- Scaling the normal direction by `c` scales the determinant of the shape operator by
+`c ^ dim M`: `det S_{c ν} = c ^ m det S_ν`. -/
+theorem det_immersionShapeOperatorAt_smul (c : ℝ) (ν : TangentSpace J (f x)) :
+    LinearMap.det (immersionShapeOperatorAt (I := I) cov f x (c • ν)) =
+      c ^ finrank ℝ E * LinearMap.det (immersionShapeOperatorAt (I := I) cov f x ν) := by
+  -- `TangentSpace I x` is `E` by definition, so the two dimensions agree.
+  have hdim : finrank ℝ (TangentSpace I x) = finrank ℝ E := rfl
+  rw [immersionShapeOperatorAt_smul, LinearMap.det_smul, hdim]
+
+/-- In even dimension, the determinant of the shape operator does not depend on the sign of the
+normal: `det S_{-ν} = det S_ν`. -/
+theorem det_immersionShapeOperatorAt_neg (hE : Even (finrank ℝ E)) (ν : TangentSpace J (f x)) :
+    LinearMap.det (immersionShapeOperatorAt (I := I) cov f x (-ν)) =
+      LinearMap.det (immersionShapeOperatorAt (I := I) cov f x ν) := by
+  rw [← neg_one_smul ℝ ν, det_immersionShapeOperatorAt_smul, hE.neg_one_pow, one_mul]
 
 /-- **The shape operator is self-adjoint** for a torsion-free covariant derivative, since the
 second fundamental form is then symmetric. -/
@@ -244,6 +282,15 @@ theorem trace_immersionShapeOperatorAt (ht : cov.IsTorsionFree) {m : ℕ} (hm : 
     LinearMap.trace ℝ _ (immersionShapeOperatorAt (I := I) cov f x ν) =
       ∑ i, immersionPrincipalCurvatures I f x ht hm ν i :=
   (isSymmetric_immersionShapeOperatorAt ht ν).trace_eq_sum_eigenvalues _
+
+/-- The determinant of the shape operator `S_ν` is the product of the principal curvatures in the
+direction `ν`. For a unit normal `ν` of a hypersurface this is the Gauss–Kronecker curvature; for
+a surface in a 3-dimensional flat ambient space and a unit normal `ν` it is the Gauss curvature. -/
+theorem det_immersionShapeOperatorAt (ht : cov.IsTorsionFree) {m : ℕ} (hm : finrank ℝ E = m)
+    (ν : TangentSpace J (f x)) :
+    LinearMap.det (immersionShapeOperatorAt (I := I) cov f x ν) =
+      ∏ i, immersionPrincipalCurvatures I f x ht hm ν i :=
+  (isSymmetric_immersionShapeOperatorAt ht ν).det_eq_prod_eigenvalues _
 
 /-! ### The mean curvature vector -/
 
