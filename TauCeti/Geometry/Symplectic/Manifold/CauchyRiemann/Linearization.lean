@@ -35,10 +35,10 @@ points of the curve.
 
 * `TauCeti.manifoldCauchyRiemannLinearization`: the linearization, with its chart formula
   `TauCeti.manifoldCauchyRiemannLinearization_def` and its real linearity.
-* `TauCeti.isComplexAntilinear_manifoldCauchyRiemannLinearization`: along a pseudoholomorphic
-  curve into a boundaryless target, its values are complex antilinear.
+* `TauCeti.isComplexAntilinear_manifoldCauchyRiemannLinearization`: for a curve into a
+  boundaryless target that is pseudoholomorphic at `x`, its value at `x` is complex antilinear.
 * `TauCeti.normalizedCauchyRiemannLinearization_writtenInExtChartAt_eq_tangentCoordChange_comp`:
-  the chart-change identity along a pseudoholomorphic curve.
+  the chart-change identity at a point where the curve is pseudoholomorphic.
 * `TauCeti.contMDiff_manifoldCauchyRiemannLinearization`: smooth sections have smooth images.
 
 ## References
@@ -117,19 +117,18 @@ section Covariance
 
 variable [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless]
 
-/-- Along a pseudoholomorphic curve into a boundaryless target, for a smooth ambient section, the
-linearization in the preferred charts at `x` and `f x` agrees with the linearization in the
-preferred charts at a point `b` and at its image `f b`, provided `x` lies in the source of the
-chart at `b` and `f x` lies in the source of the chart at `f b`. The source tangent coordinates are
-transported from the chart at `x` to the chart at `b`, and the target tangent coordinates from the
-chart at `f b` to the chart at `f x`. The term from differentiating the target transition vanishes
-because the curve solves the Cauchy–Riemann equation. -/
+/-- For a curve into a boundaryless target that is pseudoholomorphic at `x`, and a smooth ambient
+section, the linearization in the preferred charts at `x` and `f x` agrees with the linearization
+in the preferred charts at a point `b` and at its image `f b`, provided `x` lies in the source of
+the chart at `b` and `f x` lies in the source of the chart at `f b`. The source tangent coordinates
+are transported from the chart at `x` to the chart at `b`, and the target tangent coordinates from
+the chart at `f b` to the chart at `f x`. The term from differentiating the target transition
+vanishes because the curve solves the Cauchy–Riemann equation at `x`. -/
 theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_eq_tangentCoordChange_comp
-    (J : SmoothAlmostComplexStructure I N)
-    (hJu : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)
-    {ξ : ∀ y : S, V y}
+    (J : SmoothAlmostComplexStructure I N) {ξ : ∀ y : S, V y}
     (hξ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
       (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y))) {b x : S}
+    (hfx : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f x)
     (hb : x ∈ (extChartAt 𝓘(ℝ, ℂ) b).source) (hfb : f x ∈ (extChartAt I (f b)).source) :
     normalizedCauchyRiemannLinearization j (J.inChart (f x))
       (writtenInExtChartAt 𝓘(ℝ, ℂ) I x f)
@@ -185,8 +184,10 @@ theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_eq_tangentCoord
       (J.toContMDiff ⊤).eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart hfb
         (mem_extChartAt_source (f x))
   have hhol : cauchyRiemannOperator j Z w c = 0 := by
-    have h := (hJu.isPseudoholomorphicAt ((extChartAt 𝓘(ℝ, ℂ) b).symm c)
-      ).cauchyRiemannOperator_writtenInExtChartAt_eq_zero_of_mem hUmem.1 hUmem.2
+    have hfx' : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f
+        ((extChartAt 𝓘(ℝ, ℂ) b).symm c) := by
+      rwa [(extChartAt 𝓘(ℝ, ℂ) b).left_inv hb]
+    have h := hfx'.cauchyRiemannOperator_writtenInExtChartAt_eq_zero_of_mem hUmem.1 hUmem.2
     rw [SmoothAlmostComplexStructure.inChart_ofComplexManifold hUmem.1] at h
     exact h
   have ht := normalizedCauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero
@@ -332,13 +333,12 @@ theorem manifoldCauchyRiemannLinearization_add (J : SmoothAlmostComplexStructure
 
 variable [I.Boundaryless]
 
-/-- Along a pseudoholomorphic curve into a boundaryless target, the linearization of any ambient
-section is complex antilinear at each point `x`: it anti-intertwines multiplication by `i` on the
+/-- For a curve into a boundaryless target that is pseudoholomorphic at `x`, the linearization of
+any ambient section is complex antilinear at `x`: it anti-intertwines multiplication by `i` on the
 source tangent space and the almost complex structure at `f x`. -/
 theorem isComplexAntilinear_manifoldCauchyRiemannLinearization
-    (J : SmoothAlmostComplexStructure I N)
-    (hJu : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)
-    (ξ : ∀ y : S, V y) (x : S) :
+    (J : SmoothAlmostComplexStructure I N) (ξ : ∀ y : S, V y) {x : S}
+    (hfx : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f x) :
     IsComplexAntilinear (j : ℂ →L[ℝ] ℂ).toLinearMap (J.toEndomorphism (f x)).toLinearMap
       (manifoldCauchyRiemannLinearization f J ξ x).toLinearMap := by
   have hwx : writtenInExtChartAt 𝓘(ℝ, ℂ) I x f (extChartAt 𝓘(ℝ, ℂ) x x) =
@@ -346,7 +346,7 @@ theorem isComplexAntilinear_manifoldCauchyRiemannLinearization
   have hj (v : ℂ) : j (j v) = -v := by simp [← mul_assoc]
   have hhol : cauchyRiemannOperator j (J.inChart (f x)) (writtenInExtChartAt 𝓘(ℝ, ℂ) I x f)
       (extChartAt 𝓘(ℝ, ℂ) x x) = 0 := by
-    have h := (hJu.isPseudoholomorphicAt x).cauchyRiemannOperator_writtenInExtChartAt_eq_zero
+    have h := hfx.cauchyRiemannOperator_writtenInExtChartAt_eq_zero
     rw [SmoothAlmostComplexStructure.inChart_ofComplexManifold (mem_extChartAt_target x)] at h
     exact h
   have hD := isComplexAntilinear_cauchyRiemannLinearization
@@ -361,17 +361,16 @@ theorem isComplexAntilinear_manifoldCauchyRiemannLinearization
     isComplexLinear_of_apply fun _ ↦ rfl
   exact (hT.comp_isComplexAntilinear hD).smul (2⁻¹ : ℝ)
 
-/-- Along a pseudoholomorphic curve into a boundaryless target, for a smooth ambient section, the
-linearization at a point `x` read in the tangent trivializations at `b` and `f b` is the
+/-- For a curve into a boundaryless target that is pseudoholomorphic at `x`, and a smooth ambient
+section, the linearization at `x` read in the tangent trivializations at `b` and `f b` is the
 normalized coordinate linearization in the preferred charts at `b` and `f b`, evaluated at the
 chart image of `x`. Here `x` lies in the source of the chart at `b` and `f x` lies in the source
 of the chart at `f b`. -/
 theorem inCoordinates_manifoldCauchyRiemannLinearization
-    (J : SmoothAlmostComplexStructure I N)
-    (hJu : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f)
-    {ξ : ∀ y : S, V y}
+    (J : SmoothAlmostComplexStructure I N) {ξ : ∀ y : S, V y}
     (hξ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
       (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y))) {b x : S}
+    (hfx : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f x)
     (hb : x ∈ (extChartAt 𝓘(ℝ, ℂ) b).source) (hfb : f x ∈ (extChartAt I (f b)).source) :
     inCoordinates ℂ TS E V b x b x (manifoldCauchyRiemannLinearization f J ξ x) =
       normalizedCauchyRiemannLinearization j (J.inChart (f b))
@@ -406,7 +405,7 @@ theorem inCoordinates_manifoldCauchyRiemannLinearization
     rfl
   rw [h_coord, DFunLike.congr_fun
     (normalizedCauchyRiemannLinearization_writtenInExtChartAt_eq_tangentCoordChange_comp
-      f J hJu hξ hb hfb)]
+      f J hξ hfx hb hfb)]
   simp only [ContinuousLinearMap.comp_apply]
   rw [tangentCoordChange_tangentCoordChange hfb (mem_extChartAt_source (f x)),
     tangentCoordChange_tangentCoordChange hb (mem_extChartAt_source x)]
@@ -439,6 +438,6 @@ theorem contMDiff_manifoldCauchyRiemannLinearization
     ((isOpen_extChartAt_source (f b)).mem_nhds (mem_extChartAt_source (I := I) (f b)))
   filter_upwards [hb, hfb] with x hx hfx
   rw [hom_trivializationAt_apply]
-  exact inCoordinates_manifoldCauchyRiemannLinearization f J hJu hξ hx hfx
+  exact inCoordinates_manifoldCauchyRiemannLinearization f J hξ (hJu.isPseudoholomorphicAt x) hx hfx
 
 end TauCeti
