@@ -5,6 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
@@ -22,7 +23,8 @@ The examples cite the general results. DLMF 2.1.4, `tanh z ∼ z` as `z → 0`, 
 `Complex.isEquivalent_tanh` of `TauCeti.Analysis.SpecialFunctions.Hyperbolic`.
 DLMF 2.1.5, `e^{-x} = o(1)` as `x → +∞`, is Mathlib's `Real.tendsto_exp_neg_atTop_nhds_zero`.
 DLMF 2.1.6, `sin(πn + n⁻¹) = O(n⁻¹)` as `n → ±∞` in `ℤ`, follows from
-`Int.abs_sin_pi_mul_intCast_add_le` of `TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds`.
+`Real.abs_sin_add_int_mul_pi` of `TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds` and
+Mathlib's `Real.abs_sin_le_abs`.
 The sector statements are `TauCeti.cexp_neg_isLittleO_one_sector` and
 `TauCeti.not_cexp_neg_isLittleO_one_rightHalfPlane` of
 `TauCeti.Analysis.SpecialFunctions.Exp.Decay`. DLMF 2.1.7, `e^{ix} = O(1)` on `ℝ`, is
@@ -66,10 +68,12 @@ example :
   not_cexp_neg_isLittleO_one_rightHalfPlane
 
 /-- DLMF 2.1.6: `sin(πn + n⁻¹) = O(n⁻¹)` as `n → ±∞` in `ℤ`, with constant `1` for every `n` by
-`Int.abs_sin_pi_mul_intCast_add_le`. -/
+`Real.abs_sin_add_int_mul_pi` and `Real.abs_sin_le_abs`. -/
 example : (fun n : ℤ => Real.sin (π * n + (n : ℝ)⁻¹)) =O[atTop ⊔ atBot] fun n => (n : ℝ)⁻¹ :=
   IsBigO.of_bound 1 (Eventually.of_forall fun n => by
-    simpa [Real.norm_eq_abs] using n.abs_sin_pi_mul_intCast_add_le (n : ℝ)⁻¹)
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, add_comm, mul_comm π, Real.abs_sin_add_int_mul_pi,
+      one_mul]
+    exact Real.abs_sin_le_abs)
 
 /-- DLMF 2.1.7: `e^{ix} = O(1)` for `x ∈ ℝ`, on the whole real line (the filter `⊤`). -/
 example : (fun x : ℝ => exp (x * I)) =O[⊤] fun _ => (1 : ℝ) :=
