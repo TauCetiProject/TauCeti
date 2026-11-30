@@ -286,11 +286,11 @@ theorem extend_comp_extend_genericIso_hom (N : Model Q j A) {Y : Over S} (hY : P
     M.extend Y hY f ≫ N.extend M.model hM M.genericIso.hom = N.extend Y hY' f := by
   simpa using M.extend_comp_extend N hY hY' hM f (𝟙 A)
 
--- Exposed so the transported marking and extensions have the original total space
--- definitionally in importing modules.
+-- Exposed and implicit-reducible so the transported fibre map and extensions have the original
+-- total space definitionally in importing modules, including during simplification.
 /-- Transport the marking along an isomorphism of generic fibres, preserving the total space
 and its mapping property. -/
-@[expose] def ofIso (e : A ≅ B) : Model P j B where
+@[expose, implicit_reducible] def ofIso (e : A ≅ B) : Model P j B where
   model := M.model
   genericIso := M.genericIso ≪≫ e
   smooth := M.smooth
@@ -307,6 +307,25 @@ theorem ofIso_model (e : A ≅ B) : (M.ofIso e).model = M.model :=
 @[simp]
 theorem ofIso_genericIso (e : A ≅ B) : (M.ofIso e).genericIso = M.genericIso ≪≫ e :=
   (rfl)
+
+/-- The marked fibre map for the transported model is precomposed with the inverse isomorphism. -/
+@[simp]
+theorem ofIso_genericι (e : A ≅ B) : (M.ofIso e).genericι = e.inv.left ≫ M.genericι := by
+  -- The pullback projection depends on the total space. Use the original space for reassociation.
+  change (e.inv ≫ M.genericIso.inv).left ≫ pullback.fst M.model.hom j =
+    e.inv.left ≫ M.genericIso.inv.left ≫ pullback.fst M.model.hom j
+  rw [Over.comp_left, Category.assoc]
+
+/-- Extension into the transported model first composes with the inverse isomorphism. -/
+@[simp]
+theorem ofIso_extend (e : A ≅ B) {Y : Over S} (hY : P Y.hom)
+    (f : (Over.pullback j).obj Y ⟶ B) :
+    (M.ofIso e).extend Y hY f = M.extend Y hY (f ≫ e.inv) := by
+  symm
+  apply (M.ofIso e).extend_unique
+  -- Use the original codomain so `map_extend_assoc` matches the base-changed extension.
+  change (Over.pullback j).map (M.extend Y hY (f ≫ e.inv)) ≫ M.genericIso.hom ≫ e.hom = f
+  simp only [M.map_extend_assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 -- Exposed so that importing modules see `(M.ofLE hPQ).model` as definitionally `M.model`, for
 -- instance to compose morphisms into the converted model with morphisms out of `M.model`.

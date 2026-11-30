@@ -140,6 +140,13 @@ theorem isEmpty_model_splitTorus (hR : ¬ IsField R) (hP : P (𝟙 (Spec (.of R)
       rw [Category.comp_id, MulEquiv.apply_symm_apply]
       exact congrArg Units.val (freeAbelianCharEquiv_symm_apply_ofAdd_single (fun _ ↦ u) i)
 
+/-- A generic fibre isomorphic over the fraction field to a positive-rank split torus also
+admits no finite-type marked model for a test class containing the base. -/
+theorem isEmpty_model_splitTorus_of_iso (hR : ¬ IsField R) (hP : P (𝟙 (Spec (.of R))))
+    {σ : Type u} [Finite σ] [Nonempty σ] (e : A ≅ (SplitTorus.groupScheme K σ).X) :
+    IsEmpty (Model P (Spec.algebraMap R K) A) :=
+  ⟨fun M ↦ (isEmpty_model_splitTorus hR hP σ).false (M.ofIso e)⟩
+
 end FractionField
 
 end TauCeti.AlgebraicGeometry.Neron
