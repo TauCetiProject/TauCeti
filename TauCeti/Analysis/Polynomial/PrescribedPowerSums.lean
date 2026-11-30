@@ -30,8 +30,9 @@ uses `1 ≤ k ≤ m`.
 On bounded sequences the Newton coefficients are Lipschitz: if `‖M k‖ ≤ A` and
 `‖M' k - M k‖ ≤ δ ≤ 1` for `1 ≤ k ≤ j`, then `‖b_j(M') - b_j(M)‖ ≤ δ (2A + 3)ʲ`
 (`TauCeti.norm_newtonCoeff_sub_le`), so the coefficients of the Newton polynomials of degree `m`
-differ by at most `δ (2A + 3)ᵐ` (`TauCeti.norm_coeff_newtonPolynomial_sub_le`). This controls
-how far the Newton polynomial moves when the moments move a little.
+differ by at most `δ (2A + 3)ᵐ`
+(`TauCeti.norm_coeff_newtonPolynomial_sub_coeff_newtonPolynomial_le`). This controls how far the
+Newton polynomial moves when the moments move a little.
 
 The Newton coefficients are polynomials in the moments, so they depend smoothly on moments that
 depend smoothly on a parameter (`TauCeti.contDiffAt_newtonCoeff`).
@@ -161,8 +162,8 @@ theorem norm_newtonCoeff_sub_le {M M' : ℕ → K} {A δ : ℝ} (hA : 0 ≤ A) (
 /-- **The Newton polynomial is Lipschitz on bounded sequences.** If `‖M k‖ ≤ A` and
 `‖M' k - M k‖ ≤ δ` for every `1 ≤ k ≤ m`, with `A ≥ 0` and `0 ≤ δ ≤ 1`, then every coefficient of
 the Newton polynomials of degree `m` of `M` and `M'` differs by at most `δ (2A + 3)ᵐ`. -/
-theorem norm_coeff_newtonPolynomial_sub_le {M M' : ℕ → K} {A δ : ℝ} (hA : 0 ≤ A) (hδ₀ : 0 ≤ δ)
-    (hδ : δ ≤ 1) {m : ℕ} (hM : ∀ k ≠ 0, k ≤ m → ‖M k‖ ≤ A)
+theorem norm_coeff_newtonPolynomial_sub_coeff_newtonPolynomial_le {M M' : ℕ → K} {A δ : ℝ}
+    (hA : 0 ≤ A) (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1) {m : ℕ} (hM : ∀ k ≠ 0, k ≤ m → ‖M k‖ ≤ A)
     (hM' : ∀ k ≠ 0, k ≤ m → ‖M' k - M k‖ ≤ δ) (i : ℕ) :
     ‖(newtonPolynomial M' m).coeff i - (newtonPolynomial M m).coeff i‖ ≤
       δ * (2 * A + 3) ^ m := by
