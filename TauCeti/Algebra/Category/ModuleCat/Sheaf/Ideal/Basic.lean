@@ -34,7 +34,7 @@ monoid with unit the full ideal sheaf (EGA I, Ch. 0, 4.3.2; K. Fujiwara and F. K
   with `mem_ofIdeals_sections_iff` and the universal property `ofIdeals_le_iff`;
 * the `CommMonoid` structure on ideal sheaves, with `mem_mul_sections_iff` and
   `mem_pow_sections_iff` describing the sections of products and powers, and its compatibility
-  with the order (`mul_le_mul`, `mul_le_left`, `mul_le_right`, `pow_le_pow_right`);
+  with the order (`mul_mono`, `mul_le_left`, `mul_le_right`, `pow_le_pow_right`);
 * `SheafOfModules.Submodule.ofIdeals_eq_of_isBasis`: on a topological space, an ideal sheaf whose
   sections over the members of a basis are the given ideals is the ideal sheaf they generate.
 -/
@@ -226,7 +226,7 @@ lemma sections_pow_le (n : ℕ) (U : Cᵒᵖ) : N.sections U ^ n ≤ (N ^ n).sec
 
 /-- The product of ideal sheaves is monotone in both factors. -/
 @[gcongr]
-lemma mul_le_mul {N₃ N₄ : (SheafOfModules.unit (ringCatSheaf R)).Submodule} (h₁ : N₁ ≤ N₃)
+lemma mul_mono {N₃ N₄ : (SheafOfModules.unit (ringCatSheaf R)).Submodule} (h₁ : N₁ ≤ N₃)
     (h₂ : N₂ ≤ N₄) : N₁ * N₂ ≤ N₃ * N₄ :=
   ofIdeals_mono fun U ↦ Ideal.mul_mono (h₁ U) (h₂ U)
 
