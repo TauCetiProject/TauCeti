@@ -39,6 +39,15 @@ theorem scatter_apply (ν v w : E) :
       (v - ⟪v - w, ν⟫_ℝ • ν, w + ⟪v - w, ν⟫_ℝ • ν) := by
   simp [scatter, Module.preReflection_apply, smul_neg, sub_neg_eq_add, real_inner_comm ν]
 
+/-- Scattering depends continuously on the normal and the velocities jointly. -/
+theorem continuous_scatter_uncurry : Continuous fun q : E × (E × E) ↦ scatter q.1 q.2 := by
+  have h : (fun q : E × (E × E) ↦ scatter q.1 q.2) = fun q ↦
+      (q.2.1 - ⟪q.2.1 - q.2.2, q.1⟫_ℝ • q.1, q.2.2 + ⟪q.2.1 - q.2.2, q.1⟫_ℝ • q.1) := by
+    funext ⟨ν, v, w⟩
+    exact scatter_apply ν v w
+  rw [h]
+  fun_prop
+
 /-- Reversing the line of centers gives the same scattering map. -/
 @[simp]
 theorem scatter_neg (ν : E) : scatter (-ν) = scatter ν := by

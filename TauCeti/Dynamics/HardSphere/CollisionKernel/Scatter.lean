@@ -15,14 +15,15 @@ The change of variables `Θ(v, w, ω) = (σ_ω(v, w), −ω)` passes between pre
 velocities: it scatters the two velocities along the unit normal `ω` and reverses the normal.
 It is an involution (`TauCeti.HardSphere.collisionScatter_involutive`), it preserves the
 hard-sphere collision kernel `((w − v)·ω)₊` (`TauCeti.HardSphere.collisionKernel_collisionScatter`),
-and in finite dimension it preserves the product of Haar measures on the velocities with an
+and in finite dimension it preserves the product of a Haar measure on the velocities with an
 antipodally invariant measure on the normals, in particular `vol ⊗ vol ⊗ σ_S`
 (`TauCeti.HardSphere.measurePreserving_collisionScatter_volume`). The particle exchange
-`(v, w, ω) ↦ (w, v, −ω)` with the same properties is `TauCeti.HardSphere.collisionSwap`.
+`(v, w, ω) ↦ (w, v, −ω)` with the same properties is `TauCeti.HardSphere.collisionSwap`, and
+the two changes of variables commute (`TauCeti.HardSphere.collisionScatter_collisionSwap`).
 
-See Gallagher, Saint-Raymond and Texier, *From Newton to Boltzmann*, lines 394–400 for the
-involution and lines 432–437 for the unit Jacobian of the change of variables, as cited in
-§2.2 of the TauCetiRoadmap roadmap `HardSphereDynamicsAndKineticLimits`.
+See Gallagher, Saint-Raymond and Texier, *From Newton to Boltzmann* (arXiv:1208.5753v2),
+Chapter 2, for the involution and, at (2.2.1), for the unit Jacobian of the change of
+variables.
 -/
 
 public section
@@ -76,8 +77,9 @@ theorem collisionScatter_inner (z : (E × E) × sphere (0 : E) 1) :
       ⟪z.1.2 - z.1.1, (z.2 : E)⟫_ℝ := by
   obtain ⟨p, ω⟩ := z
   have h := scatter_inner_sub (ω : E) (norm_eq_of_mem_sphere ω) p
-  simp only [collisionScatter_fst, collisionScatter_snd, coe_neg_sphere, inner_neg_right]
-  rw [← neg_sub, inner_neg_left, neg_neg, h, ← inner_neg_left, neg_sub]
+  simp only [collisionScatter_fst, collisionScatter_snd, coe_neg_sphere, inner_neg_right,
+    inner_sub_left] at h ⊢
+  linarith
 
 /-- The pre/post-collisional change of variables preserves the hard-sphere collision
 kernel. -/
@@ -86,33 +88,30 @@ theorem collisionKernel_collisionScatter (z : (E × E) × sphere (0 : E) 1) :
     collisionKernel (collisionScatter z) = collisionKernel z := by
   rw [collisionKernel_def, collisionKernel_def, collisionScatter_inner]
 
-/-- Scattering depends continuously on the normal and the velocities jointly. -/
-theorem continuous_scatter_uncurry :
-    Continuous fun q : sphere (0 : E) 1 × (E × E) ↦ scatter (q.1 : E) q.2 := by
-  have h : (fun q : sphere (0 : E) 1 × (E × E) ↦ scatter (q.1 : E) q.2) = fun q ↦
-      (q.2.1 - ⟪q.2.1 - q.2.2, (q.1 : E)⟫_ℝ • (q.1 : E),
-        q.2.2 + ⟪q.2.1 - q.2.2, (q.1 : E)⟫_ℝ • (q.1 : E)) := by
-    funext q
-    exact scatter_apply _ _ _
-  rw [h]
-  fun_prop
+/-- The pre/post-collisional change of variables commutes with the particle exchange. -/
+theorem collisionScatter_collisionSwap (z : (E × E) × sphere (0 : E) 1) :
+    collisionScatter (collisionSwap z) = collisionSwap (collisionScatter z) := by
+  simp only [collisionScatter_def, collisionSwap_def, coe_neg_sphere, scatter_neg, scatter_swap]
 
 /-- In finite dimension the pre/post-collisional change of variables preserves the product of
-two Haar measures on the velocities with an antipodally invariant measure on the normals. -/
+a Haar measure on the velocity pair with an antipodally invariant measure on the normals. -/
 theorem measurePreserving_collisionScatter [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] (μ₁ μ₂ : Measure E) [μ₁.IsAddHaarMeasure]
-    [μ₂.IsAddHaarMeasure] (σ : Measure (sphere (0 : E) 1)) [σ.IsNegInvariant] [SFinite σ] :
-    MeasurePreserving collisionScatter ((μ₁.prod μ₂).prod σ) ((μ₁.prod μ₂).prod σ) := by
-  have hskew : MeasurePreserving (fun q : sphere (0 : E) 1 × (E × E) ↦ (q.1, scatter (q.1 : E) q.2))
-      (σ.prod (μ₁.prod μ₂)) (σ.prod (μ₁.prod μ₂)) :=
+    [BorelSpace E] (μ : Measure (E × E)) [μ.IsAddHaarMeasure]
+    (σ : Measure (sphere (0 : E) 1)) [σ.IsNegInvariant] [SFinite σ] :
+    MeasurePreserving collisionScatter (μ.prod σ) (μ.prod σ) := by
+  let skew := fun q : sphere (0 : E) 1 × (E × E) ↦ (q.1, scatter (q.1 : E) q.2)
+  have hskew : MeasurePreserving skew (σ.prod μ) (σ.prod μ) :=
     (MeasurePreserving.id σ).skew_product (g := fun ω p ↦ scatter (ω : E) p)
-      continuous_scatter_uncurry.measurable
-      (ae_of_all _ fun ω ↦
-        (measurePreserving_scatter_prod (ω : E) (norm_eq_of_mem_sphere ω) μ₁ μ₂).map_eq)
-  have hneg := (MeasurePreserving.id (μ₁.prod μ₂)).prod σ.measurePreserving_neg
-  have h := hneg.comp ((Measure.measurePreserving_swap).comp
-    (hskew.comp Measure.measurePreserving_swap))
-  exact h
+      (continuous_scatter_uncurry.comp (continuous_subtypeVal.prodMap continuous_id)).measurable
+      (ae_of_all _ fun ω ↦ (measurePreserving_scatter (ω : E) (norm_eq_of_mem_sphere ω) μ).map_eq)
+  have hneg := (MeasurePreserving.id μ).prod σ.measurePreserving_neg
+  have hcomp : (collisionScatter : (E × E) × sphere (0 : E) 1 → _) =
+      Prod.map id Neg.neg ∘ Prod.swap ∘ skew ∘ Prod.swap := by
+    funext z
+    rw [collisionScatter_def]
+    rfl
+  rw [hcomp]
+  exact hneg.comp (Measure.measurePreserving_swap.comp (hskew.comp Measure.measurePreserving_swap))
 
 /-- The pre/post-collisional change of variables preserves `vol ⊗ vol ⊗ σ_S`, the product of
 the ambient volume on the velocities with its unit-sphere surface measure on the normal. -/
@@ -121,6 +120,6 @@ theorem measurePreserving_collisionScatter_volume [FiniteDimensional ℝ E] [Mea
     MeasurePreserving collisionScatter
       ((volume.prod volume).prod (volume : Measure E).toSphere)
       ((volume.prod volume).prod (volume : Measure E).toSphere) :=
-  measurePreserving_collisionScatter volume volume (volume : Measure E).toSphere
+  measurePreserving_collisionScatter (volume.prod volume) (volume : Measure E).toSphere
 
 end TauCeti.HardSphere
