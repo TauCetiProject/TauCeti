@@ -20,6 +20,7 @@ homeomorphisms between their interiors and between their boundaries.
 
 ## Main declarations
 
+* `Homeomorph.finrank_eq_of_chartedSpace`: invariance of model dimension under homeomorphism.
 * `Homeomorph.isInteriorPoint_iff` and `Homeomorph.isBoundaryPoint_iff`: pointwise
   preservation of interior and boundary points.
 * `Homeomorph.preimage_manifoldInterior`, `Homeomorph.image_manifoldInterior`,
@@ -102,7 +103,12 @@ private theorem exists_mem_open_inter_extChartAt_interior {𝕜 E H M : Type*}
     rw [(extChartAt I x).right_inv (interior_subset hwI)]
     exact interior_mono (extChartAt_target_subset_range x) hwI⟩
 
-private theorem finrank_eq_of_homeomorph {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+end Helpers
+
+/-- **Invariance of dimension for charted spaces.** If a nonempty charted space `M` modelled with
+corners on a finite-dimensional normed space `E` over `ℝ` or `ℂ` is homeomorphic to a charted
+space `N` modelled on `E'`, then `finrank 𝕜 E = finrank 𝕜 E'`. -/
+theorem finrank_eq_of_chartedSpace {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     [IsRCLikeNormedField 𝕜] {E H E' H' : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) [NormedAddCommGroup E']
     [NormedSpace 𝕜 E'] [TopologicalSpace H'] (I' : ModelWithCorners 𝕜 E' H') {M N : Type*}
@@ -146,8 +152,6 @@ private theorem finrank_eq_of_homeomorph {𝕜 : Type*} [NontriviallyNormedField
     isOpenEmbedding_extChartAt_restrict I' (e.isOpenMap _ hU) fun _ ⟨_, hz, hzw⟩ => hzw ▸ hz.2
   exact hf.finrank_eq (hg₀.comp (e.image _).isOpenEmbedding)
 
-end Helpers
-
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E H E' H' : Type*} [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) [NormedAddCommGroup E']
   [NormedSpace 𝕜 E'] [TopologicalSpace H'] (I' : ModelWithCorners 𝕜 E' H') {M N : Type*}
@@ -162,7 +166,7 @@ theorem isInteriorPoint_iff (e : M ≃ₜ N) (x : M) :
   by_cases h𝕜 : IsRCLikeNormedField 𝕜
   · have : Nonempty M := ⟨x⟩
     exact e.toOpenPartialHomeomorph.isInteriorPoint_iff I I'
-      (finrank_eq_of_homeomorph I I' e) (mem_univ x)
+      (e.finrank_eq_of_chartedSpace I I') (mem_univ x)
   · simp [ModelWithCorners.IsInteriorPoint, I.range_eq_univ_of_not_isRCLikeNormedField h𝕜,
       I'.range_eq_univ_of_not_isRCLikeNormedField h𝕜]
 

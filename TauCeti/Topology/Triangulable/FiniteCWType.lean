@@ -75,11 +75,9 @@ theorem _root_.AbstractSimplicialComplex.exists_finite_vertex_image_of_homeomorp
       e' '' (K'.vertex '' V) = S := by
   have := e.symm.compactSpace
   have hfin : Finite ι := (K.compactSpace_realization_iff_finite).mp inferInstance
-  obtain ⟨ι', inst', K', e', V, hfin', hman', hV⟩ :=
+  obtain ⟨ι', K', e', V, hfin', hman', hV⟩ :=
     K.exists_homeomorph_vertex_image_of_homeomorph e hS
-  exact ⟨ι', K', e', V, hfin' hfin, fun n hK =>
-    (K'.toPreAbstractSimplicialComplex.isCombinatorialManifold_congr_decidableEq
-      inst' (Classical.decEq ι')).mp (hman' n hK), hV⟩
+  exact ⟨ι', K', e', V, hfin' hfin, hman', hV⟩
 
 /-- Every finite subset of a compact triangulable space is the image of a vertex set in some
 finite complex `K'` and homeomorphism `e : Realization K' ≃ₜ X`. -/

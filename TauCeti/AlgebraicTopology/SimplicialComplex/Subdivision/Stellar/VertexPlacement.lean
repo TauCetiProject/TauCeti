@@ -259,12 +259,12 @@ stellar subdivision when `x` is not already a vertex) and a homeomorphism
 dimension whose vertex images include `x` and every vertex of `K`. -/
 theorem exists_homeomorph_vertex_image {ι : Type u} [DecidableEq ι]
     (K : AbstractSimplicialComplex ι) (x : Realization K) :
-    ∃ (ι' : Type u) (_ : DecidableEq ι') (K' : AbstractSimplicialComplex ι')
+    ∃ (ι' : Type u) (K' : AbstractSimplicialComplex ι')
       (e : Realization K' ≃ₜ Realization K),
       (Finite ι → Finite ι') ∧
       (∀ n, PreAbstractSimplicialComplex.IsCombinatorialManifold
         K.toPreAbstractSimplicialComplex n →
-        PreAbstractSimplicialComplex.IsCombinatorialManifold
+        @PreAbstractSimplicialComplex.IsCombinatorialManifold ι' (Classical.decEq ι')
           K'.toPreAbstractSimplicialComplex n) ∧
       (∃ u : ι', e (K'.vertex u) = x) ∧
       (∀ w : ι, ∃ w' : ι', e (K'.vertex w') = K.vertex w) := by
@@ -273,8 +273,10 @@ theorem exists_homeomorph_vertex_image {ι : Type u} [DecidableEq ι]
   have hne : x.val.support.Nonempty := K.isRelLowerSet_faces.prop_of_mem hσK
   by_cases hcard : x.val.support.card = 1
   · obtain ⟨v, hv⟩ := Finset.card_eq_one.mp hcard
-    exact ⟨ι, inferInstance, K, Homeomorph.refl _, id, fun _ h => h,
+    refine ⟨ι, K, Homeomorph.refl _, id, fun _ h => ?_,
       ⟨v, (Realization.eq_vertex_of_support_eq K x hv).symm⟩, fun w => ⟨w, rfl⟩⟩
+    rwa [PreAbstractSimplicialComplex.isCombinatorialManifold_congr_decidableEq
+      (Classical.decEq ι) _]
   · have hgt : 1 < x.val.support.card :=
       lt_of_le_of_ne (Finset.card_pos.mpr hne) (Ne.symm hcard)
     let K' := K.stellarSubdivisionOption hσK hgt
@@ -285,9 +287,11 @@ theorem exists_homeomorph_vertex_image {ι : Type u} [DecidableEq ι]
     have hb : b.val.support = x.val.support :=
       support_faceBarycenter K ⟨x.val.support, hσK⟩
     let move := K.simplexMoveHomeomorph b x hb rfl
-    refine ⟨Option ι, inferInstance, K', est.trans move, fun _ => inferInstance,
-      fun _ hK => K.isCombinatorialManifold_stellarSubdivisionOption hσK hgt hK,
+    refine ⟨Option ι, K', est.trans move, fun _ => inferInstance, fun _ hK => ?_,
       ⟨none, ?_⟩, fun w => ⟨some w, ?_⟩⟩
+    · rw [PreAbstractSimplicialComplex.isCombinatorialManifold_congr_decidableEq
+        (Classical.decEq (Option ι)) inferInstance]
+      exact K.isCombinatorialManifold_stellarSubdivisionOption hσK hgt hK
     · have hest : est (K'.vertex none) = b :=
         Subtype.ext (K.stellarSubdivisionOptionHomeomorph_vertex_none hσK hgt)
       simp [hest, move]
@@ -302,23 +306,25 @@ finiteness and combinatorial manifold dimension such that every point of `S` is 
 vertex of `K'`. -/
 theorem exists_homeomorph_finset_vertex_image {ι : Type u} [DecidableEq ι]
     (K : AbstractSimplicialComplex ι) (S : Finset (Realization K)) :
-    ∃ (ι' : Type u) (_ : DecidableEq ι') (K' : AbstractSimplicialComplex ι')
+    ∃ (ι' : Type u) (K' : AbstractSimplicialComplex ι')
       (e : Realization K' ≃ₜ Realization K),
       (Finite ι → Finite ι') ∧
       (∀ n, PreAbstractSimplicialComplex.IsCombinatorialManifold
         K.toPreAbstractSimplicialComplex n →
-        PreAbstractSimplicialComplex.IsCombinatorialManifold
+        @PreAbstractSimplicialComplex.IsCombinatorialManifold ι' (Classical.decEq ι')
           K'.toPreAbstractSimplicialComplex n) ∧
       (∀ s ∈ S, ∃ u : ι', e (K'.vertex u) = s) := by
   classical
   induction S using Finset.induction_on with
   | empty =>
-    exact ⟨ι, inferInstance, K, Homeomorph.refl _, id, fun _ h => h, fun _ h => by simp at h⟩
+    refine ⟨ι, K, Homeomorph.refl _, id, fun _ h => ?_, fun _ h => by simp at h⟩
+    rwa [PreAbstractSimplicialComplex.isCombinatorialManifold_congr_decidableEq
+      (Classical.decEq ι) _]
   | @insert x S₀ _ ih =>
-    obtain ⟨ι₀, _, K₀, e₀, hfin₀, hman₀, hvert₀⟩ := ih
-    obtain ⟨ι₁, _, K₁, e₁, hfin₁, hman₁, ⟨u, hu⟩, hkeep⟩ :=
-      exists_homeomorph_vertex_image K₀ (e₀.symm x)
-    refine ⟨ι₁, inferInstance, K₁, e₁.trans e₀, hfin₁ ∘ hfin₀,
+    obtain ⟨ι₀, K₀, e₀, hfin₀, hman₀, hvert₀⟩ := ih
+    obtain ⟨ι₁, K₁, e₁, hfin₁, hman₁, ⟨u, hu⟩, hkeep⟩ :=
+      @exists_homeomorph_vertex_image _ (Classical.decEq ι₀) K₀ (e₀.symm x)
+    refine ⟨ι₁, K₁, e₁.trans e₀, hfin₁ ∘ hfin₀,
       fun n h => hman₁ n (hman₀ n h), fun s hs => ?_⟩
     rcases Finset.mem_insert.mp hs with rfl | hs₀
     · exact ⟨u, by simp [hu]⟩
@@ -332,17 +338,17 @@ vertex image under `e` equals `S`, preserving vertex finiteness and combinatoria
 dimension. -/
 theorem exists_homeomorph_vertex_image_of_finite {ι : Type u} [DecidableEq ι]
     (K : AbstractSimplicialComplex ι) {S : Set (Realization K)} (hS : S.Finite) :
-    ∃ (ι' : Type u) (_ : DecidableEq ι') (K' : AbstractSimplicialComplex ι')
+    ∃ (ι' : Type u) (K' : AbstractSimplicialComplex ι')
       (e : Realization K' ≃ₜ Realization K) (V : Set ι'),
       (Finite ι → Finite ι') ∧
       (∀ n, PreAbstractSimplicialComplex.IsCombinatorialManifold
         K.toPreAbstractSimplicialComplex n →
-        PreAbstractSimplicialComplex.IsCombinatorialManifold
+        @PreAbstractSimplicialComplex.IsCombinatorialManifold ι' (Classical.decEq ι')
           K'.toPreAbstractSimplicialComplex n) ∧
       e '' (K'.vertex '' V) = S := by
-  obtain ⟨ι', _, K', e, hfin, hman, hvert⟩ :=
+  obtain ⟨ι', K', e, hfin, hman, hvert⟩ :=
     exists_homeomorph_finset_vertex_image K hS.toFinset
-  refine ⟨ι', inferInstance, K', e, {u : ι' | e (K'.vertex u) ∈ S}, hfin, hman, ?_⟩
+  refine ⟨ι', K', e, {u : ι' | e (K'.vertex u) ∈ S}, hfin, hman, ?_⟩
   ext s
   constructor
   · rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩
@@ -358,17 +364,17 @@ manifold dimension. -/
 theorem exists_homeomorph_vertex_image_of_homeomorph {ι : Type u} [DecidableEq ι]
     {X : Type*} [TopologicalSpace X] (K : AbstractSimplicialComplex ι)
     (e : Realization K ≃ₜ X) {S : Set X} (hS : S.Finite) :
-    ∃ (ι' : Type u) (_ : DecidableEq ι') (K' : AbstractSimplicialComplex ι')
+    ∃ (ι' : Type u) (K' : AbstractSimplicialComplex ι')
       (e' : Realization K' ≃ₜ X) (V : Set ι'),
       (Finite ι → Finite ι') ∧
       (∀ n, PreAbstractSimplicialComplex.IsCombinatorialManifold
         K.toPreAbstractSimplicialComplex n →
-        PreAbstractSimplicialComplex.IsCombinatorialManifold
+        @PreAbstractSimplicialComplex.IsCombinatorialManifold ι' (Classical.decEq ι')
           K'.toPreAbstractSimplicialComplex n) ∧
       e' '' (K'.vertex '' V) = S := by
-  obtain ⟨ι', _, K', e₀, V, hfin, hman, hV⟩ :=
+  obtain ⟨ι', K', e₀, V, hfin, hman, hV⟩ :=
     K.exists_homeomorph_vertex_image_of_finite (hS.preimage e.injective.injOn)
-  refine ⟨ι', inferInstance, K', e₀.trans e, V, hfin, hman, ?_⟩
+  refine ⟨ι', K', e₀.trans e, V, hfin, hman, ?_⟩
   rw [← Set.image_preimage_eq S e.surjective, ← hV]
   ext y
   simp [Homeomorph.trans_apply]

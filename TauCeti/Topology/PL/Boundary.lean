@@ -70,42 +70,15 @@ variable {M : Type u} [TopologicalSpace M] {n : ℕ} (s : PLStructure M (n + 1))
   {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [ChartedSpace H M]
 
-private theorem finiteDimensional_of_plStructure
-    (s : PLStructure M (n + 1)) {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [ChartedSpace H M] [Nonempty M] :
-    FiniteDimensional ℝ E := by
-  have : CompactSpace M := s.compactSpace
-  have : T2Space M := s.t2Space
-  obtain ⟨x⟩ := ‹Nonempty M›
-  let c := extChartAt I x
-  obtain ⟨z, hz⟩ := interior_extChartAt_target_nonempty I x
-  let y := c.symm z
-  have hy : y ∈ c.source := c.map_target (interior_subset hz)
-  have hcy : c y = z := c.right_inv (interior_subset hz)
-  have hO : IsOpen (c.source ∩ c ⁻¹' interior c.target) :=
-    isOpen_extChartAt_preimage' x isOpen_interior
-  obtain ⟨K, hKc, hyK, hKsub⟩ :=
-    exists_compact_subset hO ⟨hy, by simpa only [mem_preimage, hcy] using hz⟩
-  have hK_im : IsCompact (c '' K) :=
-    hKc.image_of_continuousOn ((continuousOn_extChartAt x).mono (hKsub.trans inter_subset_left))
-  have hKnhds : K ∈ 𝓝 y := mem_interior_iff_mem_nhds.mp hyK
-  have hznhds : c '' K ∈ 𝓝 z := by
-    have h1 : c.symm ⁻¹' K ∈ 𝓝 z :=
-      hcy ▸ (continuousAt_extChartAt_symm' hy).preimage_mem_nhds
-        ((c.left_inv hy).symm ▸ hKnhds)
-    refine Filter.mem_of_superset (Filter.inter_mem (isOpen_interior.mem_nhds hz) h1) ?_
-    rintro w ⟨hwI, hwK⟩
-    exact ⟨c.symm w, hwK, c.right_inv (interior_subset hwI)⟩
-  obtain ⟨r, hr₀, hr⟩ := Metric.nhds_basis_closedBall.mem_iff.mp hznhds
-  exact .of_isCompact_closedBall ℝ hr₀ (hK_im.of_isClosed_subset Metric.isClosed_closedBall hr)
-
 /-- For any `(n + 1)`-dimensional PL structure on a charted space `M`, a point lies on the
 manifold boundary iff its barycentric support lies in `manifoldBoundary`. -/
 theorem isBoundaryPoint_iff (x : M) :
     I.IsBoundaryPoint x ↔
       (s.e.symm x).val.support ∈ manifoldBoundary s.K.toPreAbstractSimplicialComplex := by
   have : Nonempty M := ⟨x⟩
-  have : FiniteDimensional ℝ E := finiteDimensional_of_plStructure s I
+  have : CompactSpace M := s.compactSpace
+  have : T2Space M := s.t2Space
+  have : FiniteDimensional ℝ E := .of_locallyCompact_manifold M I
   let := s.isCombinatorialManifold.realizationChartedSpace
   rw [s.e.symm.isBoundaryPoint_iff I (𝓡∂ (n + 1)) x]
   exact s.isCombinatorialManifold.isBoundaryPoint_realizationChartedSpace_iff (s.e.symm x)
@@ -125,7 +98,9 @@ theorem preimage_boundary :
       {x : Realization s.K |
         x.val.support ∈ manifoldBoundary s.K.toPreAbstractSimplicialComplex} := by
   by_cases hM : Nonempty M
-  · have : FiniteDimensional ℝ E := finiteDimensional_of_plStructure s I
+  · have : CompactSpace M := s.compactSpace
+    have : T2Space M := s.t2Space
+    have : FiniteDimensional ℝ E := .of_locallyCompact_manifold M I
     let := s.isCombinatorialManifold.realizationChartedSpace
     rw [s.e.preimage_boundary (𝓡∂ (n + 1)) I]
     exact s.isCombinatorialManifold.boundary_realizationChartedSpace
@@ -145,7 +120,9 @@ theorem image_manifoldInterior :
     s.e '' {x : Realization s.K |
       x.val.support ∉ manifoldBoundary s.K.toPreAbstractSimplicialComplex} = I.interior M := by
   by_cases hM : Nonempty M
-  · have : FiniteDimensional ℝ E := finiteDimensional_of_plStructure s I
+  · have : CompactSpace M := s.compactSpace
+    have : T2Space M := s.t2Space
+    have : FiniteDimensional ℝ E := .of_locallyCompact_manifold M I
     let := s.isCombinatorialManifold.realizationChartedSpace
     rw [← s.isCombinatorialManifold.interior_realizationChartedSpace]
     exact s.e.image_manifoldInterior (𝓡∂ (n + 1)) I
@@ -178,26 +155,9 @@ definitionally. -/
   e :=
     letI := Classical.propDecidable
     if hM : Nonempty M then
-      have : FiniteDimensional ℝ E := by
-        have : CompactSpace M := s.compactSpace
-        have : T2Space M := s.t2Space
-        obtain ⟨x⟩ := hM
-        let c := extChartAt I x
-        obtain ⟨z, hz⟩ := interior_extChartAt_target_nonempty I x
-        have hy := c.map_target (interior_subset hz)
-        have hcy : extChartAt I x (c.symm z) = z := c.right_inv (interior_subset hz)
-        obtain ⟨K, hKc, hyK, hKsub⟩ := exists_compact_subset
-          (isOpen_extChartAt_preimage' x isOpen_interior)
-          ⟨hy, by rw [mem_preimage, hcy]; exact hz⟩
-        have hznhds : c '' K ∈ 𝓝 z := Filter.mem_of_superset (Filter.inter_mem
-          (isOpen_interior.mem_nhds hz) (hcy ▸
-            (continuousAt_extChartAt_symm' hy).preimage_mem_nhds ((c.left_inv hy).symm ▸
-              mem_interior_iff_mem_nhds.mp hyK)))
-          fun w hw => ⟨c.symm w, hw.2, c.right_inv (interior_subset hw.1)⟩
-        obtain ⟨r, hr₀, hr⟩ := Metric.nhds_basis_closedBall.mem_iff.mp hznhds
-        exact .of_isCompact_closedBall ℝ hr₀ ((hKc.image_of_continuousOn
-          ((continuousOn_extChartAt x).mono (hKsub.trans inter_subset_left))).of_isClosed_subset
-          Metric.isClosed_closedBall hr)
+      have : CompactSpace M := s.compactSpace
+      have : T2Space M := s.t2Space
+      have : FiniteDimensional ℝ E := .of_locallyCompact_manifold M I
       let := s.isCombinatorialManifold.realizationChartedSpace
       (restrictToVerticesRealizationHomeomorph
         (K := s.K) (manifoldBoundary_le (K := s.K.toPreAbstractSimplicialComplex))).trans
@@ -256,7 +216,9 @@ theorem coe_boundary_e (y : Realization (s.boundary I).K) :
       s.e ⟨Finsupp.mapDomain Subtype.val y.val,
         mapDomain_mem_realization_of_restrictToVertices manifoldBoundary_le y⟩ := by
   have hM : Nonempty M := ⟨((s.boundary I).e y : M)⟩
-  have : FiniteDimensional ℝ E := finiteDimensional_of_plStructure s I
+  have : CompactSpace M := s.compactSpace
+  have : T2Space M := s.t2Space
+  have : FiniteDimensional ℝ E := .of_locallyCompact_manifold M I
   let := s.isCombinatorialManifold.realizationChartedSpace
   dsimp only [boundary]
   rw [dite_eq_left hM]
