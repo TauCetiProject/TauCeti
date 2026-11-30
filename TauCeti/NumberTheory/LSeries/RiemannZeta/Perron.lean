@@ -118,9 +118,8 @@ theorem hasSum_residue_riemannZetaPerronIntegrand_neg_two_mul_nat_add_one {x : �
   have hz : ‖(x : ℂ)⁻¹ ^ 2‖ < 1 := by
     simpa [norm_pow, ← abs_inv, sq_abs] using hr
   have hlog : Complex.log (1 - (x : ℂ)⁻¹ ^ 2) = (Real.log (1 - x⁻¹ ^ 2) : ℂ) := by
-    symm
-    push_cast [ofReal_log (sub_nonneg.mpr hr.le)]
-    rfl
+    simpa only [ofReal_sub, ofReal_one, ofReal_pow, ofReal_inv] using
+      (ofReal_log (sub_nonneg.mpr hr.le)).symm
   have hs := (hasSum_taylorSeries_neg_log' hz).mul_left (1 / 2 : ℂ)
   rw [hlog] at hs
   simp only [mul_neg, ← neg_mul] at hs
