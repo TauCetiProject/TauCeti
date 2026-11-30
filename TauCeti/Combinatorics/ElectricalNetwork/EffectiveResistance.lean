@@ -170,8 +170,9 @@ theorem det_groundedLaplacian_eq_zero_of_not_connected (hN : ¬N.graph.Connected
     (N.groundedLaplacian z).det = 0 := by
   classical
   obtain ⟨u, hu⟩ : ∃ u, ¬N.graph.Reachable u z := by
-    by_contra! h
-    exact hN ((SimpleGraph.connected_iff _).2 ⟨fun p q => (h p).trans (h q).symm, ⟨z⟩⟩)
+    obtain ⟨u, hu⟩ := (by simpa [SimpleGraph.connected_iff_exists_forall_reachable] using hN :
+      ∀ v, ∃ w, ¬N.graph.Reachable v w) z
+    exact ⟨u, mt SimpleGraph.Reachable.symm hu⟩
   have huz : u ≠ z := fun h => hu (h ▸ .rfl)
   -- The indicator of the component of `u`, which does not contain `z`.
   let g : {x // x ≠ z} → ℝ := fun x => if N.graph.Reachable u x then 1 else 0
