@@ -344,18 +344,14 @@ theorem isComplexAntilinear_manifoldCauchyRiemannLinearization
   have hwx : writtenInExtChartAt 𝓘(ℝ, ℂ) I x f (extChartAt 𝓘(ℝ, ℂ) x x) =
       extChartAt I (f x) (f x) := writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)
   have hj (v : ℂ) : j (j v) = -v := by simp [← mul_assoc]
-  have hJ : ∀ᶠ y in 𝓝 (writtenInExtChartAt 𝓘(ℝ, ℂ) I x f (extChartAt 𝓘(ℝ, ℂ) x x)),
-      ∀ v, J.inChart (f x) y (J.inChart (f x) y v) = -v := by
-    rw [hwx]
-    filter_upwards [extChartAt_target_mem_nhds' (mem_extChartAt_target (I := I) (f x))] with y hy
-      using J.inChart_inChart (f x) hy
   have hhol : cauchyRiemannOperator j (J.inChart (f x)) (writtenInExtChartAt 𝓘(ℝ, ℂ) I x f)
       (extChartAt 𝓘(ℝ, ℂ) x x) = 0 := by
     have h := (hJu.isPseudoholomorphicAt x).cauchyRiemannOperator_writtenInExtChartAt_eq_zero
     rw [SmoothAlmostComplexStructure.inChart_ofComplexManifold (mem_extChartAt_target x)] at h
     exact h
   have hD := isComplexAntilinear_cauchyRiemannLinearization
-    (Manifold.sectionCoord ℝ (F := E) f ξ (f x) ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) hj hJ hhol
+    (Manifold.sectionCoord ℝ (F := E) f ξ (f x) ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) hj
+    (J.eventually_inChart_inChart_writtenInExtChartAt f x) hhol
   rw [hwx, SmoothAlmostComplexStructure.inChart_extChartAt_self] at hD
   rw [manifoldCauchyRiemannLinearization_def, normalizedCauchyRiemannLinearization_def, hwx,
     SmoothAlmostComplexStructure.inChart_extChartAt_self]
@@ -403,6 +399,10 @@ theorem inCoordinates_manifoldCauchyRiemannLinearization
         tangentCoordChange I (f x) (f b) (f x) (A (tangentCoordChange 𝓘(ℝ, ℂ) b x x v)) := by
     unfold ContinuousLinearMap.inCoordinates
     rw [hTarget, hSource, manifoldCauchyRiemannLinearization_def]
+    -- Both sides are the composite of the two transitions and `A`, applied to `v`; they agree by
+    -- unfolding `ContinuousLinearMap.comp` and the definitional identification of the fibres
+    -- `V x` and `TS x` with `E` and `ℂ`. Rewriting with `comp_apply` fails here, because the
+    -- unfolded composite is only type-correct up to that identification.
     rfl
   rw [h_coord, DFunLike.congr_fun
     (normalizedCauchyRiemannLinearization_writtenInExtChartAt_eq_tangentCoordChange_comp

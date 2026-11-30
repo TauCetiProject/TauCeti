@@ -246,6 +246,19 @@ theorem IsPseudoholomorphicAt.cauchyRiemannOperator_writtenInExtChartAt_eq_zero
     j.inChart_extChartAt_self]
   exact sub_eq_zero.2 (hu.mfderiv_apply_commute v)
 
+omit [IsManifold I ∞ M] [I.Boundaryless] in
+/-- For a boundaryless target, near the chart image of `u x`, the structure `J` read in the chart
+at `u x` squares to `-1`. The base point is written as the coordinate expression of `u` at the
+centre of the chart at `x`, as in
+`TauCeti.IsPseudoholomorphicAt.cauchyRiemannOperator_writtenInExtChartAt_eq_zero`. -/
+theorem SmoothAlmostComplexStructure.eventually_inChart_inChart_writtenInExtChartAt
+    [I'.Boundaryless] (J : SmoothAlmostComplexStructure I' M') (u : M → M') (x : M) :
+    ∀ᶠ y in 𝓝 (writtenInExtChartAt I I' x u (extChartAt I x x)),
+      ∀ v, J.inChart (u x) y (J.inChart (u x) y v) = -v := by
+  rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]
+  filter_upwards [extChartAt_target_mem_nhds (I := I') (u x)] with y hy v
+  exact J.inChart_inChart (u x) hy v
+
 /-- Away from the chart centre, the coordinate expression of `u` in the charts at `x` and at `u x`
 solves the Cauchy–Riemann equation at every chart point `z` whose point `y` is one where `u` is
 pseudoholomorphic and lands in the target chart, for the source structure read in the chart at `x`
