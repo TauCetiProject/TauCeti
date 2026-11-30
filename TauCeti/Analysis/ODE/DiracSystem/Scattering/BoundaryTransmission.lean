@@ -59,7 +59,8 @@ private theorem ae_reciprocalTransmissionBoundary_ne_zero
 /-- For a potential square-integrable on the positive half-line, for almost every `x` the boundary
 transmission at `x` is nonzero and is the limit of the transmission through every nontangential
 cone at `x`. -/
-theorem ae_tendsto_diracScatteringABoundary (hq : MemLp q 2 (volume.restrict (Ici 0))) :
+theorem ae_ne_zero_and_tendsto_nontangentialFilter_diracScatteringABoundary
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     ∀ᵐ x : ℝ, diracScatteringABoundary q x ≠ 0 ∧
       ∀ α : ℝ, Tendsto (diracScatteringALimit q) (nontangentialFilter α x)
         (𝓝 (diracScatteringABoundary q x)) := by
