@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Prod
+public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Algebra.Group.Submonoid.Operations
 
 /-!
@@ -22,7 +23,8 @@ For a homomorphism `f : M × N →* P` into a group, the triangular map
 `(m, n) ↦ (m, f (m, n))` is surjective exactly when its second component on `{1} × N` is
 surjective. The additive version gives the same criterion for additive homomorphisms, without
 any scalar or topological assumptions. For a homomorphism `f : M →* P` into a commutative group,
-the kernel of `(m, p) ↦ f m * p` is the graph of `m ↦ (f m)⁻¹`, so it is isomorphic to `M`.
+the kernel of `(m, p) ↦ f m * p` is the graph of `m ↦ (f m)⁻¹`, so it is isomorphic to `M`, and
+more generally its fibre over `p` is the graph of `m ↦ p / f m`.
 
 The file also records the value and the inverse of a product `MulEquiv.prodCongr` of two
 multiplicative isomorphisms, which Mathlib states only for the underlying `Equiv.prodCongr`, the
@@ -44,10 +46,16 @@ identities as the product of the two factors.
 
 * `MonoidHom.surjective_fst_prod_iff`: the triangular map `(m, n) ↦ (m, f (m, n))` is surjective
   if and only if `f.comp (MonoidHom.inr M N)` is.
+* `MonoidHom.preimage_coprod_id_singleton`: the fibre of `(m, p) ↦ f m * p` over `p` is the graph
+  of `m ↦ p / f m`.
 * `MulEquiv.prodCongr_apply`, `MulEquiv.prodCongr_symm`: the product of two isomorphisms acts
   componentwise, and its inverse is the product of the inverses.
 * `MulEquiv.iterate_prodCongr_eq_id`: the product of two automorphisms of order dividing `m` has
   order dividing `m`.
+* `powMonoidHom_prod`, `nsmulAddMonoidHom_prod`: the `n`-th power / multiplication-by-`n` map on
+  a product of commutative monoids is the product of those maps on the factors.
+* `Subgroup.range_powMonoidHom_prod`, `AddSubgroup.range_nsmulAddMonoidHom_prod`: the subgroup of
+  `n`-th powers / `n`-multiples in a product is the product of those subgroups on the factors.
 -/
 
 public section
@@ -125,6 +133,21 @@ theorem coe_mkerCoprodIdEquiv_apply (f : M →* P) (m : M) :
 theorem mkerCoprodIdEquiv_symm_apply (f : M →* P) (x : mker (f.coprod (MonoidHom.id P))) :
     (mkerCoprodIdEquiv f).symm x = (x : M × P).1 := (rfl)
 
+/-- For a homomorphism `f : M →* P` into a commutative group, the fibre of `(m, q) ↦ f m * q` over
+`p` is the graph of `m ↦ p / f m`. -/
+@[to_additive /-- For an additive homomorphism `f : M →+ P` into an additive commutative group, the
+fibre of `(m, q) ↦ f m + q` over `p` is the graph of `m ↦ p - f m`. -/]
+theorem preimage_coprod_id_singleton (f : M →* P) (p : P) :
+    f.coprod (MonoidHom.id P) ⁻¹' {p} = Set.range fun m => (m, p / f m) := by
+  ext ⟨m, q⟩
+  simp only [Set.mem_preimage, coprod_apply, id_apply, Set.mem_singleton_iff, Set.mem_range,
+    Prod.mk.injEq]
+  constructor
+  · rintro rfl
+    exact ⟨m, rfl, mul_div_cancel_left _ _⟩
+  · rintro ⟨m', rfl, rfl⟩
+    exact mul_div_cancel _ _
+
 end MkerCoprodId
 
 end MonoidHom
@@ -197,3 +220,26 @@ theorem ofProdCoprod_symm_apply (x : A × B) :
 end ofProdCoprod
 
 end MulEquiv
+
+/-- The `n`-th power map on a product of commutative monoids is the product of the `n`-th power
+maps on the factors. -/
+@[to_additive nsmulAddMonoidHom_prod
+/-- Multiplication by `n` on a product of commutative additive monoids is the product of
+multiplication by `n` on the factors. -/]
+theorem powMonoidHom_prod {A B : Type*} [CommMonoid A] [CommMonoid B] (n : ℕ) :
+    (powMonoidHom n : A × B →* A × B) = (powMonoidHom n).prodMap (powMonoidHom n) := by
+  ext x <;> simp
+
+namespace Subgroup
+
+/-- The subgroup of `n`-th powers in a product is the product of the subgroups of `n`-th
+powers. -/
+@[to_additive range_nsmulAddMonoidHom_prod
+  /-- The subgroup of `n`-multiples in a product is the product of the subgroups of
+  `n`-multiples. -/]
+theorem range_powMonoidHom_prod {A B : Type*} [CommGroup A] [CommGroup B] (n : ℕ) :
+    (powMonoidHom n : A × B →* A × B).range =
+      (powMonoidHom n : A →* A).range.prod (powMonoidHom n : B →* B).range := by
+  rw [powMonoidHom_prod, MonoidHom.range_prodMap]
+
+end Subgroup

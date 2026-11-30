@@ -37,7 +37,12 @@ image of a scheme-theoretically dominant morphism is its whole target
 scheme-theoretically dense in the other, have the same scheme-theoretic closure
 (`AlgebraicGeometry.Scheme.Opens.ker_ι_eq_of_isSchemeTheoreticallyDominant`). For a reduced
 scheme, restricting a morphism out of an open to a smaller dense open does not change its kernel
-(`AlgebraicGeometry.Scheme.Hom.ker_homOfLE_comp`).
+(`AlgebraicGeometry.Scheme.Hom.ker_homOfLE_comp`), so kernels of morphisms out of opens can be
+compared on a dense open (`AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_homOfLE_comp_eq`).
+Taking the fibre product with a flat scheme preserves schematic dominance for quasi-compact
+morphisms. The fibre product of two such morphisms is schematically dominant if the target of the
+first and the source of the second are flat over the base
+(`CategoryTheory.Over.Hom.isSchemeTheoreticallyDominant_tensorHom`).
 -/
 
 public section
@@ -79,6 +84,15 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_homOfLE_comp [IsReduced X] {U V 
   have := Opens.isDominant_homOfLE hV hVU
   have := IsSchemeTheoreticallyDominant.of_isDominant (X.homOfLE hVU)
   exact Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant _ _
+
+/-- For `X` reduced, if `a : U ⟶ T` restricted to a dense open `V ⊆ U` factors as `m ≫ b`, then
+`ker b ≤ ker a`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_homOfLE_comp_eq {T A : Scheme.{u}}
+    [IsReduced X] {U V : X.Opens} (hV : Dense (V : Set X)) (hVU : V ≤ U)
+    (a : U.toScheme ⟶ T) (m : V.toScheme ⟶ A) (b : A ⟶ T) (h : X.homOfLE hVU ≫ a = m ≫ b) :
+    b.ker ≤ a.ker := by
+  rw [← Scheme.Hom.ker_homOfLE_comp hV hVU a, h]
+  exact Scheme.Hom.le_ker_comp m b
 
 /-- The scheme-theoretic image of a scheme-theoretically dominant morphism is the whole target. -/
 instance _root_.AlgebraicGeometry.IsSchemeTheoreticallyDominant.isIso_imageι (f : X ⟶ Y)
@@ -168,3 +182,47 @@ instance IsOpenImmersion.isSchemeTheoreticallyDominant_lift {W V Z : Scheme.{u}}
   IsSchemeTheoreticallyDominant.of_isPullback (IsOpenImmersion.isPullback_lift_id u v H).flip
 
 end AlgebraicGeometry
+
+namespace CategoryTheory.Over.Hom
+
+open MonoidalCategory
+
+universe u
+
+/-- Taking the fibre product on the right with a flat scheme preserves schematic dominance of a
+quasi-compact morphism over the base. -/
+theorem isSchemeTheoreticallyDominant_whiskerRight {S : Scheme.{u}} {X Y : Over S}
+    (f : X ⟶ Y) (Z : Over S) [IsSchemeTheoreticallyDominant f.left] [QuasiCompact f.left]
+    [Flat Z.hom] : IsSchemeTheoreticallyDominant (f ▷ Z).left := by
+  have h : IsPullback (pullback.fst X.hom Z.hom) (f ▷ Z).left f.left
+      (pullback.fst Y.hom Z.hom) := by
+    refine IsPullback.of_bot ?_ (Over.whiskerRight_left_fst f).symm (.of_hasPullback _ _)
+    simpa only [Over.whiskerRight_left_snd, Over.w] using IsPullback.of_hasPullback X.hom Z.hom
+  exact IsSchemeTheoreticallyDominant.of_isPullback h
+
+/-- Taking the fibre product on the left with a flat scheme preserves schematic dominance of a
+quasi-compact morphism over the base. -/
+theorem isSchemeTheoreticallyDominant_whiskerLeft {S : Scheme.{u}} {X Y : Over S}
+    (f : X ⟶ Y) (Z : Over S) [IsSchemeTheoreticallyDominant f.left] [QuasiCompact f.left]
+    [Flat Z.hom] : IsSchemeTheoreticallyDominant (Z ◁ f).left := by
+  have h : IsPullback (pullback.snd Z.hom X.hom) (Z ◁ f).left f.left
+      (pullback.snd Z.hom Y.hom) := by
+    refine IsPullback.of_bot ?_ (Over.whiskerLeft_left_snd f).symm
+      (IsPullback.of_hasPullback Z.hom Y.hom).flip
+    simpa only [Over.whiskerLeft_left_fst, Over.w] using
+      (IsPullback.of_hasPullback Z.hom X.hom).flip
+  exact IsSchemeTheoreticallyDominant.of_isPullback h
+
+/-- The fibre product of two quasi-compact scheme-theoretically dominant morphisms is
+scheme-theoretically dominant if the target of the first and the source of the second are flat
+over the base. -/
+theorem isSchemeTheoreticallyDominant_tensorHom {S : Scheme.{u}} {X Y X' Y' : Over S}
+    (f : X ⟶ Y) (g : X' ⟶ Y') [IsSchemeTheoreticallyDominant f.left] [QuasiCompact f.left]
+    [IsSchemeTheoreticallyDominant g.left] [QuasiCompact g.left] [Flat X'.hom] [Flat Y.hom] :
+    IsSchemeTheoreticallyDominant (f ⊗ₘ g).left := by
+  have := f.isSchemeTheoreticallyDominant_whiskerRight X'
+  have := g.isSchemeTheoreticallyDominant_whiskerLeft Y
+  rw [tensorHom_def, Over.comp_left]
+  infer_instance
+
+end CategoryTheory.Over.Hom

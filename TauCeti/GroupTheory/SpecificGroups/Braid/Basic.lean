@@ -10,6 +10,7 @@ import Mathlib.GroupTheory.Perm.Cycle.Type
 public import TauCeti.GroupTheory.Coxeter.Artin
 public import TauCeti.GroupTheory.Coxeter.Matrix
 public import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
@@ -129,6 +130,13 @@ universal property `TauCeti.ArtinGroup.lift` and its computation rule over to `B
 theorem sigma_eq_gen (i : Fin (n - 1)) :
     sigma i = ArtinGroup.gen (CoxeterMatrix.A (n - 1)) i :=
   (rfl)
+
+/-- Transport along an equality of strand counts sends each generator to the same crossing. -/
+theorem cast_sigma {k : ℕ} (h : n = k) (i : Fin (n - 1)) :
+    MulEquiv.cast (M := BraidGroup) h (sigma i) =
+      sigma (Fin.cast (congrArg (· - 1) h) i) := by
+  subst k
+  simp [MulEquiv.cast_apply]
 
 /-- Disjoint crossings commute. -/
 theorem sigma_mul_sigma_comm {i j : Fin (n - 1)} (h : (i : ℕ) + 2 ≤ j ∨ (j : ℕ) + 2 ≤ i) :
@@ -345,10 +353,7 @@ theorem revPerm_mul_transposition (i : Fin (n - 1)) :
 @[simp]
 theorem revPerm_mul_transposition_mul_revPerm (i : Fin (n - 1)) :
     Fin.revPerm * transposition i * Fin.revPerm = transposition i.rev := by
-  have hself : (Fin.revPerm : Equiv.Perm (Fin n)) * Fin.revPerm = 1 := by
-    ext x
-    simp
-  rw [revPerm_mul_transposition, mul_assoc, hself, mul_one]
+  rw [revPerm_mul_transposition, mul_assoc, Fin.revPerm_mul_self, mul_one]
 
 /-- Distinct braid indices have distinct adjacent transpositions. -/
 theorem transposition_injective : Function.Injective (transposition (n := n)) := by

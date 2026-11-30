@@ -15,8 +15,8 @@ import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Flattening
+import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
-import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Schauder estimates near a curved boundary for divergence-form equations
@@ -225,9 +225,7 @@ private theorem norm_preciseRepresentative_le_of_holderOnWith {H B : Opens
     hAt ((Lp.memLp (W1p.gradient v)).mono_measure
       (Measure.restrict_mono (hAB'.trans inter_subset_left) le_rfl))
     (ae_restrict_of_ae_restrict_of_subset hAB'
-      (MeasureTheory.ae_eq_restrict_inter_preciseRepresentative_restrict B.isOpen
-        (((Lp.memLp (W1p.gradient v)).mono_measure
-          (Measure.restrict_mono inter_subset_left le_rfl)).locallyIntegrable (by norm_num))))
+      (W1p.gradient_ae_eq_preciseRepresentative_restrict v B.isOpen inter_subset_left))
     (y := y) (M := K * R ^ (β : ℝ)) (C := ‖W1p.gradient v‖ ^ 2)
     (fun z hz => by
       rw [← dist_eq_norm]
@@ -501,29 +499,6 @@ private theorem ae_value_w1pCompL_eq_zero (hΦ : Wkp.IsChangeOfVariables 1 U' U 
   have : y' = y := by rw [← hΨΦ hy'.2, hyy', hΨΦ (hrU' hyB)]
   exact (hH y).2 (this ▸ hy'.1)
 
-/-- **Integrability of Hölder data on a piece of finite measure.** On an open set `D` of finite
-measure inside `t`, a uniformly elliptic coefficient `a` that is Hölder on `t` defines an
-essentially bounded energy integrand, and a field `G` that is Hölder and bounded on `t` is
-square integrable. -/
-private theorem memLp_energyIntegrand_and_memLp_of_holderOnWith {α : ℝ≥0} (hα : 0 < α)
-    {D : Opens (EuclideanSpace ℝ (Fin (n + 1)))} [IsFiniteMeasure (volume.restrict
-      (D : Set (EuclideanSpace ℝ (Fin (n + 1)))))] {t : Set (EuclideanSpace ℝ (Fin (n + 1)))}
-    (hDt : (D : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ t)
-    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
-    {Ka : ℝ≥0} (hell : UniformlyEllipticOn t a lam Lam)
-    (hKa : HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) t)
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {KG : ℝ≥0} {M : ℝ}
-    (hG : HolderOnWith KG α G t) (hGM : ∀ x ∈ t, ‖G x‖ ≤ M) :
-    MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (volume.restrict D) ∧
-      MemLp G 2 (volume.restrict D) :=
-  ⟨memLp_energyIntegrand_of_memLp_top (hell.pos.le.trans hell.le)
-      (((continuousOn_of_continuousOn_matrixBilinearForm (hKa.continuousOn hα)).mono
-        hDt).aestronglyMeasurable D.isOpen.measurableSet)
-      (fun _ hx => hell.upper_bound (hDt hx)) (memLp_top_const 0) (memLp_top_const 0),
-    MemLp.of_bound (((hG.continuousOn hα).mono hDt).aestronglyMeasurable
-      D.isOpen.measurableSet) _
-      ((ae_restrict_mem D.isOpen.measurableSet).mono fun x hx => hGM x (hDt hx))⟩
-
 /-- **The flat data are bounded by the curved data.** For the flattened function `v = u ∘ Φ`,
 the flattened datum `f' = pullbackDensity Φ f` and a constant `c_G`,
 `K_G c_G + ‖f'‖_{L^q(B ∩ H)} + ‖∇v‖_{L²(B)} ≤ max c_G (max 1 L) (K_G + ‖f‖_{L^q(S)} + ‖u‖_{H¹(W)})`
@@ -555,41 +530,6 @@ private theorem flat_data_le {W B V D H : Opens (EuclideanSpace ℝ (Fin (n + 1)
   have hf0 : 0 ≤ (eLpNorm f q (volume.restrict S)).toReal := ENNReal.toReal_nonneg
   rw [NNReal.coe_mul]
   nlinarith [KG.coe_nonneg, norm_nonneg u, cG.coe_nonneg]
-
-/-- **The pieces of a flattening chart over a ball.** For an open `B ⊆ U'` there are open sets
-`V` and `D` such that `Φ` is a change of variables from `B` into `V` and from `B ∩ H` into `D`,
-with inverse `Ψ` from `D` into `B ∩ H`, where `V ⊆ U`, `D ⊆ V ∩ Ω` and `D` contains every point of
-`Ω ∩ U` that `Ψ` maps into `B`. -/
-private theorem exists_opens_of_isChangeOfVariables
-    (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L 1)
-    (hΨΦ : LeftInvOn Ψ Φ U')
-    (himage : Φ '' ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ U') = (Ω : Set _) ∩ U)
-    {B H : Opens (EuclideanSpace ℝ (Fin (n + 1)))} (hH : ∀ y, y ∈ H ↔ c₀ < ⟪y, ν⟫_ℝ)
-    (hBU' : (B : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ U') :
-    ∃ V D : Opens (EuclideanSpace ℝ (Fin (n + 1))),
-      (∀ x ∈ (V : Set (EuclideanSpace ℝ (Fin (n + 1)))), Ψ x ∈ B) ∧ D ≤ V ∧
-      (D : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Ω ∧ V ≤ U ∧
-      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ∩ U, Ψ x ∈ B → x ∈ D) ∧
-      Wkp.IsChangeOfVariables 1 B V Φ L 1 ∧ Wkp.IsChangeOfVariables 1 (B ⊓ H) D Φ L 1 ∧
-      Wkp.IsChangeOfVariables 1 D (B ⊓ H) Ψ L 1 := by
-  let V : Opens (EuclideanSpace ℝ (Fin (n + 1))) :=
-    ⟨U ∩ Ψ ⁻¹' B, hΨ.differentiableOn.continuousOn.isOpen_inter_preimage U.isOpen B.isOpen⟩
-  have hΦB : Wkp.IsChangeOfVariables 1 B V Φ L 1 :=
-    hΦ.mono_set (fun y hy => hBU' hy) fun y hy =>
-      ⟨hΦ.mapsTo (hBU' hy), by rw [mem_preimage, hΨΦ (hBU' hy)]; exact hy⟩
-  refine ⟨V, V ⊓ Ω, fun x hx => hx.2, inf_le_left, fun x hx => hx.2, fun x hx => hx.1,
-    fun x hx hxB => ⟨⟨hx.2, hxB⟩, hx.1⟩, hΦB, ?_, ?_⟩
-  · refine hΦ.mono_set (fun y hy => hBU' hy.1) fun y hy => ⟨hΦB.mapsTo hy.1, ?_⟩
-    have hmem : Φ y ∈ (Ω : Set _) ∩ U := by
-      rw [← himage]
-      exact mem_image_of_mem Φ ⟨(hH y).1 hy.2, hBU' hy.1⟩
-    exact hmem.1
-  · refine hΨ.mono_set (fun x hx => hx.1.1) fun x hx => ?_
-    have hx' : x ∈ Φ '' ({y | c₀ < ⟪y, ν⟫_ℝ} ∩ U') := by
-      rw [himage]
-      exact ⟨hx.2, hx.1.1⟩
-    obtain ⟨y, hy, rfl⟩ := hx'
-    exact ⟨hx.1.2, by rw [hΨΦ hy.2]; exact (hH y).2 hy.1⟩
 
 /-- **The folded flattened coefficients.** Let `Φ` and `Ψ` be mutually inverse changes of
 variables with Jacobian determinant one and `DΨ` `α`-Hölder, let `B(y₀, r) ⊆ U'` be centred on the
@@ -750,11 +690,20 @@ theorem exists_holderOnWith_gradient_of_isChangeOfVariables
       ⟨hy.2, hrU' hy.1⟩,
       hΦball hy.1⟩
   have hy₀s : y₀ ∈ ball y₀ r ∩ {y | c₀ ≤ ⟪y, ν⟫_ℝ} := ⟨mem_ball_self hr, hy₀ν.ge⟩
-  obtain ⟨V, D', hVB, hDV, hDΩ, hVU, hsubD, hΦB, hΦD, hΨD⟩ :=
-    exists_opens_of_isChangeOfVariables hΦ hΨ hΨΦ himage hH (B := B) hrU'
+  obtain ⟨V, hV, hΦB, hΦD, hΨD, hΨΦB', hΦΨV, -⟩ :=
+    exists_isChangeOfVariables_inf_of_image_eq (H := H) (B := B) hΦ hΨ hΨΦ hΦΨ himage hrU'
+  rw [inf_comm H B] at hΦD hΨD
+  set D' : Opens (EuclideanSpace ℝ (Fin (n + 1))) := Ω ⊓ V
+  have hVB (x : EuclideanSpace ℝ (Fin (n + 1))) (hx : x ∈ (V : Set _)) : Ψ x ∈ B :=
+    (hV.subset hx).2
+  have hDV : D' ≤ V := inf_le_right
+  have hDΩ : (D' : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Ω := fun x hx => hx.1
+  have hVU : V ≤ U := fun x hx => (hV.subset hx).1
+  have hsubD (x : EuclideanSpace ℝ (Fin (n + 1))) (hx : x ∈ (Ω : Set _) ∩ U) (hxB : Ψ x ∈ B) :
+      x ∈ D' := ⟨hx.1, hV.symm.subset ⟨hx.2, hxB⟩⟩
   have hD'U : D' ≤ U := hDV.trans hVU
-  have hΨΦB : LeftInvOn Ψ Φ (B ⊓ H) := hΨΦ.mono fun y hy => hrU' hy.1
-  have hΦΨD : RightInvOn Ψ Φ D' := hΦΨ.mono hD'U
+  have hΨΦB : LeftInvOn Ψ Φ (B ⊓ H) := hΨΦB'.mono inter_subset_left
+  have hΦΨD : RightInvOn Ψ Φ D' := hΦΨV.mono hDV
   have hVρ : (V : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ ball (Φ y₀) ρ := fun x hx => by
     rw [← hΦΨ (hVU hx)]
     exact hΦball (hVB x hx)
@@ -796,8 +745,8 @@ theorem exists_holderOnWith_gradient_of_isChangeOfVariables
   have hv0 := ae_value_w1pCompL_eq_zero hΦ hΨΦ himage hrU' hVW hΦB hu0 hH
   have hD'cl : (D' : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ t :=
     fun x hx => ⟨subset_closure (hD't hx).1, (hD't hx).2⟩
-  obtain ⟨ha, hGcD⟩ := memLp_energyIntegrand_and_memLp_of_holderOnWith (hβ.trans_le hβα) hD'cl
-    hell hKa hGc hGD
+  obtain ⟨ha, hGcD⟩ := memLp_energyIntegrand_and_memLp_of_holderOnWith (mu := volume)
+    (hβ.trans_le hβα) hD'cl hell hKa hGc hGD
   have hDWΩ : D' ≤ W ⊓ Ω := fun x hx => ⟨hVW (hDV hx), hDΩ hx⟩
   have hveq := energyFormH1_restrictL_w1pCompL_eq hVW hDWΩ hΦB hΦD hΨD
     hΨΦB hΦΨD hu ha hGcD (hfD.mono_exponent hq)
@@ -843,9 +792,7 @@ theorem exists_holderOnWith_gradient_of_isChangeOfVariables
     hsubD x ⟨hx.1, hρ'U hx.2⟩ (ball_subset_ball (by linarith : r / 4 ≤ r) (hΨball hx.2))
   exact ae_restrict_of_ae_restrict_of_subset hsub
     (ae_gradient_eq_adjoint_fderiv_apply hΦ hΨ hΨΦ hΦΨ hVW hD'U hΦB hΨD u
-      (MeasureTheory.ae_eq_restrict_inter_preciseRepresentative_restrict B.isOpen
-        (((Lp.memLp (W1p.gradient v)).mono_measure
-          (Measure.restrict_mono inter_subset_left le_rfl)).locallyIntegrable (by norm_num))))
+      (W1p.gradient_ae_eq_preciseRepresentative_restrict v B.isOpen inter_subset_left))
 
 /-- **Schauder estimate near a `C^{1,α}` boundary for divergence-form equations.** Suppose that in
 rigid coordinates `e` centred at `x₀ = e⁻¹ 0`, inside the normal cylinder of half-height `h₀` and

@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.RCLike.ContinuousMap
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Topology.ContinuousMap.ContinuousSqrt
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Integrals of continuous functions on a compact space
@@ -22,7 +25,9 @@ Throughout, `X` is a compact space whose measurable sets include the open sets
 (`OpensMeasurableSpace X`). On such a space, every continuous function is integrable against a
 finite measure (`Continuous.integrable_of_compactSpace`, `ContinuousMap.integrable`), as is its
 product with an integrable function against any measure
-(`MeasureTheory.Integrable.mul_continuous_of_compactSpace`), and integration against a finite
+(`MeasureTheory.Integrable.mul_continuous_of_compactSpace`). When the finite measure is positive on
+nonempty open sets, a continuous `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes
+(`Continuous.eq_zero_of_integral_inner_self_eq_zero`). Integration against a finite
 measure is Lipschitz, hence continuous, in the integrand for the sup norm on `C(X, E)`
 (`MeasureTheory.Measure.lipschitzWith_integral_continuousMap`,
 `TauCeti.continuous_integral_continuousMap`). This is what lets an identity between integrals
@@ -32,7 +37,8 @@ For `𝕜 = ℝ` or `ℂ`, integration against a finite measure is a positive li
 `C(X, 𝕜)` (`ContinuousMap.integralPositiveLinearMap`), the compact-space, `𝕜`-valued counterpart of
 Mathlib's `CompactlySupportedContinuousMap.integralPositiveLinearMap`. For `𝕜 = ℂ` it is a positive
 functional on the commutative C⋆-algebra `C(X, ℂ)`, and a state when the measure is a probability
-measure.
+measure. In particular, integration against a probability measure concentrated on a compact set `K`
+is a state on `C(K, 𝕜)` (`ContinuousMap.integralPositiveLinearMap_comap_subtypeVal_one`).
 
 A `𝕜`-linear functional on `C(X, 𝕜)` that agrees with integration on real functions agrees with it
 everywhere (`LinearMap.apply_eq_integral_of_forall_realToRCLike`), since every `f : C(X, 𝕜)` is
@@ -74,6 +80,19 @@ theorem MeasureTheory.Integrable.mul_continuous_of_compactSpace {𝕜 : Type*} [
     Integrable (fun x ↦ φ x * f x) μ :=
   hφ.mul_of_top_left (hf.memLp_top_of_hasCompactSupport (.of_compactSpace _) μ)
 
+/-- On a compact space with a finite measure `μ` positive on nonempty open sets, a continuous
+function `u` with values in an inner product space and `∫ ⟪u, u⟫ dμ = 0` vanishes. -/
+theorem Continuous.eq_zero_of_integral_inner_self_eq_zero {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {μ : Measure X} [IsFiniteMeasure μ]
+    [μ.IsOpenPosMeasure] {u : X → E} (hu : Continuous u) (h : ∫ x, inner 𝕜 (u x) (u x) ∂μ = 0) :
+    u = 0 := by
+  simp only [inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, integral_ofReal,
+    RCLike.ofReal_eq_zero] at h
+  ext x
+  by_contra hx
+  exact ((hu.norm.pow 2).integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) (x := x)
+    (.of_compactSpace _) (fun _ ↦ sq_nonneg _) (by simpa using hx)).ne' h
+
 end Integrable
 
 section integralPositiveLinearMap
@@ -102,6 +121,17 @@ theorem ContinuousMap.integralPositiveLinearMap_one :
   simp [integral_const, RCLike.real_smul_eq_coe_mul]
 
 end integralPositiveLinearMap
+
+/-- Integration against a probability measure `μ` on a Hausdorff space concentrated on a compact
+set `K` is a state on `C(K, 𝕜)`. -/
+theorem ContinuousMap.integralPositiveLinearMap_comap_subtypeVal_one {X 𝕜 : Type*}
+    [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X] [RCLike 𝕜]
+    {K : Set X} [CompactSpace K] {μ : Measure X} [IsProbabilityMeasure μ] (hμ : μ Kᶜ = 0) :
+    integralPositiveLinearMap (μ.comap ((↑) : K → X)) (1 : C(K, 𝕜)) = 1 := by
+  have hK : MeasurableSet K := (isCompact_iff_compactSpace.2 ‹_›).isClosed.measurableSet
+  rw [integralPositiveLinearMap_one, Measure.real,
+    (MeasurableEmbedding.subtypeVal hK).comap_apply]
+  simp [(prob_compl_eq_zero_iff hK).1 hμ]
 
 /-- On a compact space, a `𝕜`-linear functional `φ` on `C(X, 𝕜)` that agrees with integration
 against a finite measure `μ` on real functions is integration against `μ`. -/

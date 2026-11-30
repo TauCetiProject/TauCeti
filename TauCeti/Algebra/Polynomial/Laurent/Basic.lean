@@ -47,6 +47,7 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
 
 * `LaurentPolynomial.T_sum`: the monomial of a finite sum of exponents is the product of the
   monomials.
+* `LaurentPolynomial.T_mul_mul_T_neg`: multiplying by `Tⁿ` and by `T⁻ⁿ` cancel.
 * `LaurentPolynomial.mapDomainAlgHom_mulRight_T` and
   `LaurentPolynomial.mapDomainAlgHom_mulRight_comp_toAlgHom`: the substitution `T ↦ Tⁿ` sends
   `Tᵐ` to `T^{mn}` and fixes constants.
@@ -60,8 +61,11 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
 * `TauCeti.laurentEval_eq_eval₂`: over a commutative target, this evaluation is Mathlib's
   `LaurentPolynomial.eval₂`.
 * `LaurentPolynomial.hom_eval₂`: a ring homomorphism commutes with `LaurentPolynomial.eval₂`.
+* `LaurentPolynomial.algebraMap_T_zpow`: into a division ring, `T n` maps to the `n`-th power of
+  the image of `T`.
 * `LaurentPolynomial.laurentEval_one_eq_sum`: evaluating a Laurent polynomial at `1` sums its
   coefficients.
+* `LaurentPolynomial.eval₂_id_one_eq_sum_coeff`: so does `LaurentPolynomial.eval₂` at `T = 1`.
 * `TauCeti.eval₂_C_injective_of_val_eq_T`: the substitution `T ↦ Tᵏ` is injective for `k ≠ 0`.
 * `TauCeti.mul_laurentEval`: an element commuting with a unit `u` up to a scalar `c` moves past
   evaluation at `u` by rescaling by `c`.
@@ -78,6 +82,13 @@ namespace LaurentPolynomial
 
 variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
 variable [Algebra R A] [Algebra R B]
+
+/-- The semilinear map of Laurent inversion acts by the substitution `T ↦ T⁻¹`. -/
+@[simp↓]
+theorem invert_toSemilinearMap_apply (p : R[T;T⁻¹]) :
+    (invert (R := R)).toRingEquiv.toRingHom.toSemilinearMap p = invert p := by
+  rw [RingHom.toSemilinearMap_apply, RingHom.toFun_eq_coe, RingEquiv.toRingHom_eq_coe,
+    RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
 
 /-- A map of Laurent coefficient algebras maps constant Laurent polynomials coefficientwise. -/
 @[simp]
@@ -104,6 +115,11 @@ theorem T_sub_T_ne_zero {R : Type*} [Ring R] [Nontrivial R] {m n : ℤ} (h : m �
   have hc := congrArg (fun p : R[T;T⁻¹] => p.coeff m) hzero
   simp [AddMonoidAlgebra.coeff_sub, h.symm] at hc
 
+/-- Multiplying by `Tⁿ` and by `T⁻ⁿ` cancel. -/
+theorem T_mul_mul_T_neg {R : Type*} [Semiring R] (n : ℤ) (f : R[T;T⁻¹]) :
+    T n * f * T (-n) = f := by
+  rw [T_mul, mul_T_assoc, add_neg_cancel, T_zero, mul_one]
+
 /-- The substitution `T ↦ Tⁿ` sends the Laurent monomial `Tᵐ` to `T^{mn}`. -/
 theorem mapDomainAlgHom_mulRight_T (n m : ℤ) :
     AddMonoidAlgebra.mapDomainAlgHom R A (AddMonoidHom.mulRight n) (T m) = T (m * n) := by
@@ -128,6 +144,18 @@ theorem hom_eval₂ {R S U : Type*} [CommSemiring R] [CommSemiring S] [CommSemir
   induction p using LaurentPolynomial.induction_on' with
   | add p q hp hq => rw [map_add, map_add, map_add, hp, hq]
   | C_mul_T n a => simp [eval₂_C_mul_T, ← map_zpow]
+
+/-- In a division ring `B` that is an `R[T;T⁻¹]`-algebra, the Laurent monomial `T n` maps to the
+`n`-th integer power of the image of `T`. -/
+theorem algebraMap_T_zpow {R B : Type*} [CommSemiring R] [DivisionRing B] [Algebra R[T;T⁻¹] B]
+    (n : ℤ) : algebraMap R[T;T⁻¹] B (T n) = algebraMap R[T;T⁻¹] B (T 1) ^ n := by
+  have h₀ : algebraMap R[T;T⁻¹] B (T 1) ≠ 0 := ((isUnit_T 1).map _).ne_zero
+  have h₁ : algebraMap R[T;T⁻¹] B (T (-1)) = (algebraMap R[T;T⁻¹] B (T 1))⁻¹ :=
+    eq_inv_of_mul_eq_one_right (by rw [← map_mul, ← T_add, add_neg_cancel, T_zero, map_one])
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ n ih => rw [T_add, map_mul, ih, zpow_add_one₀ h₀]
+  | pred n ih => rw [sub_eq_add_neg, T_add, map_mul, ih, h₁, zpow_add₀ h₀, zpow_neg_one]
 
 end LaurentPolynomial
 
@@ -271,6 +299,12 @@ theorem laurentEval_eq_eval₂ {S : Type*} [CommSemiring S] [Algebra R S] (u : S
 theorem _root_.LaurentPolynomial.laurentEval_one_eq_sum (f : R[T;T⁻¹]) :
     laurentEval (1 : Rˣ) f = f.coeff.sum fun _ c ↦ c := by
   simp [laurentEval, AddMonoidAlgebra.lift_apply']
+
+/-- Evaluating a Laurent polynomial at `T = 1` sums its coefficients. -/
+theorem _root_.LaurentPolynomial.eval₂_id_one_eq_sum_coeff (p : R[T;T⁻¹]) :
+    eval₂ (RingHom.id R) 1 p = ∑ n ∈ p.coeff.support, p.coeff n := by
+  rw [← Algebra.algebraMap_self, eval₂_eq_smeval, smeval_eq_sum, Finsupp.sum]
+  simp
 
 /-- **Substituting a nonzero power of `T` is injective.**  Evaluating a Laurent polynomial at a
 unit of `R[T;T⁻¹]` whose value is `T k` substitutes `Tᵏ` for `T`; for `k ≠ 0` this sends distinct
