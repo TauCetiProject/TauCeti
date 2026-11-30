@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.Sphere.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Excision
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Sphere.Basic
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
+import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.HomologyZero
+import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 
 /-!
 # Multiplication by the attaching class on the homology of the loops of a sphere
@@ -79,6 +81,8 @@ product `z · x`. The sign is absorbed in `TauCeti.sphereLoopHomologyMulRightEqu
   attaching cycle.
 * `TauCeti.sphereLoopHomologyMulRightEquiv_homologyπ`: the isomorphism sends the class of a cycle
   `z` to the class of the product `z · x`.
+* `TauCeti.bijective_smul_homologyπ_sphereAttachingCycle`: `H_{n-1}(Ω_b Sⁿ; k)` is free of rank
+  one on the class of `x`.
 
 ## References
 
@@ -548,5 +552,46 @@ theorem isZero_homology_sphereLoop {j : ℕ} (hj : ¬ (m + 1) ∣ j) :
   (isZero_singularHomology_mooreLoopSpace_sphere (n := m + 2)
     (by simp [finrank_euclideanSpace, h]) (by omega) (spherePolePoint h) k hj).of_iso
     (singularCubicalHomologyIso k _ j).symm
+
+
+/-- **`H_{n-1}(Ω_b Sⁿ; k)` is free of rank one on the class of the attaching cycle.** For the
+sphere `Sⁿ`, `n = m + 2`, `r ↦ r • [x]` is a bijection `k ≃ H_{n-1}(Ω_b Sⁿ; k)`, where `x` is the
+attaching cycle. The sphere is simply connected, so `H₀(Ω_b Sⁿ; k)` is free of rank one on the
+class of the constant loop (`TauCeti.bijective_smul_one_loopHomologyZero`), and the product with
+`x` carries this class to `[x]` (`TauCeti.sphereLoopHomologyMulRightEquiv_homologyπ`). -/
+theorem bijective_smul_homologyπ_sphereAttachingCycle :
+    Function.Bijective fun r : k ↦ r • (((normalizedCubicalChainComplex k).obj
+      (TopCat.of (MooreLoopSpace Sph (spherePolePoint h)))).homologyπ (m + 1)).hom
+        (sphereAttachingCycle h k) := by
+  have : SimplyConnectedSpace Sph :=
+    simplyConnectedSpace_sphere_of_lt_finrank (by rw [finrank_euclideanSpace, h]; omega) 0
+      zero_le_one
+  let K := (normalizedCubicalChainComplex k).obj
+    (TopCat.of (MooreLoopSpace Sph (spherePolePoint h)))
+  let one := NormalizedCubicalChain.one (MooreLoopSpace Sph (spherePolePoint h)) k
+  let x := (K.iCycles (m + 1)).hom (sphereAttachingCycle h k)
+  -- `cycles₀Iso` is `iCyclesIso 0 0`, whose inverse is a section of `iCycles 0`.
+  have hone : (K.iCycles 0).hom (K.cycles₀Iso.inv one) = one :=
+    ConcreteCategory.congr_hom (K.iCyclesIso_inv_hom_id 0 0 (by simp) (by simp)) one
+  -- The product with `x` sends the unit of `H₀` to the class of a cycle with the chain `1 · x`,
+  -- which lives in degree `0 + (m + 1)`; generalize the degree to reach `m + 1`.
+  have key : ∀ n (hn : 0 + (m + 1) = n) (y : K.cycles n), (K.iCycles n).hom y =
+      NormalizedCubicalChain.cast k hn (NormalizedCubicalChain.mul _ k 0 (m + 1) one x) →
+      ∃ e : loopHomologyZero Sph (spherePolePoint h) k ≃ₗ[k] K.homology n,
+        e 1 = (K.homologyπ n).hom y := by
+    rintro n rfl y hy
+    refine ⟨sphereLoopHomologyMulRightEquiv h k 0, ?_⟩
+    rw [← loopHomologyZeroπ_one, loopHomologyZeroπ_apply]
+    exact sphereLoopHomologyMulRightEquiv_homologyπ h k 0 _ y (hy.trans
+      ((NormalizedCubicalChain.cast_rfl k _).trans
+        (congrArg (fun c ↦ NormalizedCubicalChain.mul _ k 0 (m + 1) c x) hone.symm)))
+  obtain ⟨e, he⟩ := key (m + 1) (Nat.zero_add _) (sphereAttachingCycle h k)
+    (NormalizedCubicalChain.one_mul x).symm
+  have hfun : (fun r : k ↦ r • (K.homologyπ (m + 1)).hom (sphereAttachingCycle h k)) =
+      e ∘ fun r ↦ r • (1 : loopHomologyZero Sph (spherePolePoint h) k) := by
+    ext r
+    rw [Function.comp_apply, map_smul, he]
+  rw [hfun]
+  exact e.bijective.comp bijective_smul_one_loopHomologyZero
 
 end TauCeti

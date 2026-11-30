@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Action
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.HomologyZero
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.ConnectedMap
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Orbit
 
@@ -22,7 +23,11 @@ A point acts by its orbit map: the action of a chain `a` of a monoid `G` on the 
 `y` of a space with a right `G`-action is the push-forward of `a` along `g ↦ y · g`
 (`TauCeti.NormalizedCubicalChain.cast_act_ofCube_point_left`). On `F'` this is the orbit map
 `Ω_b B → F'`, `ω ↦ x · ω` (`TauCeti.MooreReplacement.Fiber.orbitMap`), so `[x] · a` is the
-push-forward of `a` along it (`TauCeti.MooreReplacement.Fiber.cast_act_ofCube_point_left`).
+push-forward of `a` along it (`TauCeti.MooreReplacement.Fiber.cast_act_ofCube_point_left`). On
+homology, the orbit map therefore sends the class of a cycle `z` to the class `[x] · [z]` of the
+cycle `[x] · z` (`TauCeti.MooreReplacement.Fiber.homologyMap_orbitMap_homologyπ`), and the unit of
+`H₀(Ω_b B)` to the class of the point `x`
+(`TauCeti.MooreReplacement.Fiber.homologyMap_orbitMap_one`).
 
 The orbit map is as connected as the total space `E`
 (`TauCeti.MooreReplacement.Fiber.isNConnected_orbitMap`). So when `π_k(E, e)` vanishes for every
@@ -36,10 +41,11 @@ of the DG local system.
 
 ## Main results
 
-* `TauCeti.NormalizedCubicalChain.cast_act_ofCube_point_left`: a point acts by push-forward along
-  its orbit map.
-* `TauCeti.MooreReplacement.Fiber.cast_act_ofCube_point_left`: on the fibre of the Moore-path
-  replacement, along `TauCeti.MooreReplacement.Fiber.orbitMap`.
+* `TauCeti.MooreReplacement.Fiber.cast_act_ofCube_point_left`: a point of the fibre of the
+  Moore-path replacement acts by push-forward along `TauCeti.MooreReplacement.Fiber.orbitMap`.
+* `TauCeti.MooreReplacement.Fiber.homologyMap_orbitMap_homologyπ`,
+  `TauCeti.MooreReplacement.Fiber.homologyMap_orbitMap_one`: on homology, the orbit map is the
+  action on the class of the point.
 * `TauCeti.MooreReplacement.Fiber.isIso_homologyMap_orbitMap`: the orbit map of a point over an
   `n`-connected total space induces isomorphisms on homology below degree `n`.
 
@@ -61,21 +67,6 @@ universe u
 
 namespace TauCeti
 
-namespace NormalizedCubicalChain
-
-variable {Y G : Type*} [TopologicalSpace Y] [TopologicalSpace G] [SMul Gᵐᵒᵖ Y]
-  [ContinuousSMul Gᵐᵒᵖ Y] {R : Type*} [CommRing R]
-
-/-- **A point acts by its orbit map**: the action of a chain `a` of `G` on the `0`-cube at `y` is
-the push-forward of `a` along the orbit map `g ↦ y · g`. -/
-theorem cast_act_ofCube_point_left (y : Y) {q : ℕ} (a : NormalizedCubicalChain G R q) :
-    cast R (Nat.zero_add q) (act Y G R 0 q (ofCube Y R (SingularCube.point y)) a) =
-      map R ((actMap Y G).comp ((ContinuousMap.const G y).prodMk (ContinuousMap.id G))) q a := by
-  rw [act_def, ← map_cast, crossProduct_point_left, ← LinearMap.comp_apply (map R (actMap Y G) q),
-    ← map_comp]
-
-end NormalizedCubicalChain
-
 namespace MooreReplacement.Fiber
 
 variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] {p : C(E, B)} {b : B}
@@ -92,6 +83,55 @@ theorem cast_act_ofCube_point_left (x : Fiber p b) {q : ℕ}
   rw [NormalizedCubicalChain.cast_act_ofCube_point_left]
   congr 2
   exact ContinuousMap.ext fun ω ↦ by simp [actMap_apply]
+
+/-- **The orbit map on homology is the action on the class of the point.** For a `q`-cycle `z` of
+the Moore loops, the orbit map `ω ↦ x · ω` sends the class of `z` to the class of `[x] · z`, given
+as any cycle `w` of `F'` whose chain is the action of `z` on the `0`-cube at `x`. -/
+theorem homologyMap_orbitMap_homologyπ (x : Fiber p b) {q : ℕ}
+    (z : ((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace B b))).cycles q)
+    (w : ((normalizedCubicalChainComplex R).obj (TopCat.of (Fiber p b))).cycles q)
+    (hw : (((normalizedCubicalChainComplex R).obj (TopCat.of (Fiber p b))).iCycles q).hom w =
+      NormalizedCubicalChain.cast R (Nat.zero_add q)
+        (NormalizedCubicalChain.act (Fiber p b) (MooreLoopSpace B b) R 0 q
+          (NormalizedCubicalChain.ofCube (Fiber p b) R (SingularCube.point x))
+          ((((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace B b))).iCycles
+            q).hom z))) :
+    (HomologicalComplex.homologyMap
+        ((normalizedCubicalChainComplex R).map (TopCat.ofHom (orbitMap x))) q).hom
+        ((((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace B b))).homologyπ
+          q).hom z) =
+      (((normalizedCubicalChainComplex R).obj (TopCat.of (Fiber p b))).homologyπ q).hom w := by
+  let φ := (normalizedCubicalChainComplex R).map (TopCat.ofHom (orbitMap x))
+  -- The cycle map sends `z` to `w`, since both have the chain `[x] · z`.
+  have hz : (HomologicalComplex.cyclesMap φ q).hom z = w := by
+    refine (ModuleCat.mono_iff_injective (HomologicalComplex.iCycles _ q)).1 inferInstance ?_
+    rw [hw]
+    refine Eq.trans ?_ (cast_act_ofCube_point_left x _).symm
+    exact ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i φ q) z
+  rw [← ModuleCat.comp_apply, HomologicalComplex.homologyπ_naturality, ModuleCat.comp_apply, hz]
+
+/-- **The orbit map sends the unit to the class of the point.** In degree `0`, the orbit map
+`ω ↦ x · ω` sends the unit of `H₀(Ω_b B; R)`, the class of the constant loop, to the class of the
+`0`-cube at `x`. -/
+theorem homologyMap_orbitMap_one (x : Fiber p b) :
+    (HomologicalComplex.homologyMap
+        ((normalizedCubicalChainComplex R).map (TopCat.ofHom (orbitMap x))) 0).hom
+        (1 : loopHomologyZero B b R) =
+      (((normalizedCubicalChainComplex R).obj (TopCat.of (Fiber p b))).homologyπ 0).hom
+        (((normalizedCubicalChainComplex R).obj (TopCat.of (Fiber p b))).cycles₀Iso.inv
+          (NormalizedCubicalChain.ofCube (Fiber p b) R (SingularCube.point x))) := by
+  -- `cycles₀Iso` is `iCyclesIso 0 0`, whose inverse is a section of `iCycles 0`.
+  have hi (K : ChainComplex (ModuleCat R) ℕ) (a : K.X 0) :
+      (K.iCycles 0).hom (K.cycles₀Iso.inv a) = a :=
+    ConcreteCategory.congr_hom (K.iCyclesIso_inv_hom_id 0 0 (by simp) (by simp)) a
+  rw [← loopHomologyZeroπ_one, loopHomologyZeroπ_apply]
+  refine homologyMap_orbitMap_homologyπ x _ _ ?_
+  refine (hi _ _).trans ((NormalizedCubicalChain.cast_rfl R _).trans ?_).symm
+  refine (congrArg (NormalizedCubicalChain.act (Fiber p b) (MooreLoopSpace B b) R 0 0
+    (NormalizedCubicalChain.ofCube (Fiber p b) R (SingularCube.point x)))
+      (hi ((normalizedCubicalChainComplex R).obj (TopCat.of (MooreLoopSpace B b)))
+        (NormalizedCubicalChain.one (MooreLoopSpace B b) R))).trans ?_
+  rw [NormalizedCubicalChain.one_def, NormalizedCubicalChain.act_ofCube_point, op_one, one_smul]
 
 /-- **The orbit map of a point over an `n`-connected total space is a homology isomorphism below
 degree `n`.** If `π_k(E, e)` is trivial for every `k ≤ n`, at the point `e = x.val.point` under `x`,
