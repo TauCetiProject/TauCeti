@@ -244,12 +244,6 @@ theorem totalSpaceDualHomEquiv_eq_pullback_map_evalIso_hom_comp (E : FiniteLocal
       (Scheme.Modules.pullback T.hom).map (evalIso E).hom.hom ≫
         relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual (dual E)))
           T e' := by
-  -- instance search does not see through the abbreviation `dual E` to its underlying sheaf
-  have : (dual E).obj.IsLocallyFree := (dual E).property.1
-  have : (dual E).obj.IsFinitePresentation := (dual E).property.2
-  have : (dual E).obj.IsFiniteType :=
-    let F : _root_.SheafOfModules X.ringCatSheaf := (dual E).obj
-    inferInstanceAs F.IsFiniteType
   -- the functional on `q^* E^∨∨` of `e'` is evaluation at the section `s` of `q^* E^∨` of `e'`
   have hR : relativeSpecSymmetricAlgebraPullbackHomEquiv ((toQuasicoherent X).obj (dual (dual E)))
       T e' = (((Scheme.Modules.pullback T.hom).ihomComparison (dual E).obj).app (𝟙_ X.Modules) ≫
