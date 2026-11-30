@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Riccati
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
@@ -19,7 +20,8 @@ Let the potential be square-integrable on the positive half-line and let the spe
 lie in the open upper half-plane. Then the primitive of the potential times the Riccati variable
 converges absolutely, with a common majorant above every positive imaginary height. The
 transmission coefficients converge, uniformly on each such half-plane, to the exponential of the
-full Riccati primitive. The limit is holomorphic in the open upper half-plane.
+full Riccati primitive. The limit is holomorphic in the open upper half-plane and tends to `1`
+as the imaginary part of the spectral parameter tends to infinity.
 
 ## References
 
@@ -194,5 +196,29 @@ theorem norm_inv_diracScatteringALimit_le_one_of_memLp (hq : MemLp q 2 (volume.r
     (z : ℂ) (hz : z ∈ {z : ℂ | 0 < z.im}) : ‖(diracScatteringALimit q z)⁻¹‖ ≤ 1 :=
   norm_inv_diracScatteringALimit_le_one (hq.locallyIntegrableOn one_le_two)
     (integrableOn_mul_diracScatteringRiccati hq hz) (le_of_lt hz)
+
+/-- For a potential square-integrable on the positive half-line, the infinite-time transmission
+coefficient tends to `1` along any path whose imaginary part tends to infinity. -/
+theorem tendsto_diracScatteringALimit_of_tendsto_im {q : ℝ → ℂ}
+    (hq : MemLp q 2 (volume.restrict (Ici 0))) {ι : Type*} {l : Filter ι} {z : ι → ℂ}
+    (hz : Tendsto (fun i ↦ (z i).im) l atTop) :
+    Tendsto (fun i ↦ diracScatteringALimit q (z i)) l (𝓝 1) := by
+  let μ := volume.restrict (Ici (0 : ℝ))
+  let C := lpNorm q 2 μ
+  have hb : Tendsto (fun i ↦ C * (C / (z i).im)) l (𝓝 0) := by
+    simpa only [mul_zero] using (tendsto_const_nhds.div_atTop hz (a := C)).const_mul C
+  have hP : Tendsto (fun i ↦ ∫ s in Ioi 0, q s * diracScatteringRiccati q s (z i)) l (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ hb
+    filter_upwards [hz.eventually_gt_atTop (0 : ℝ)] with i hi
+    let r := fun s ↦ diracScatteringRiccati q s (z i)
+    have hr := memLp_diracScatteringRiccati hq hi
+    rw [← integral_Ici_eq_integral_Ioi]
+    calc
+      ‖∫ s, q s * r s ∂μ‖ ≤ ∫ s, ‖q s‖ * ‖r s‖ ∂μ := by
+        simpa only [norm_mul] using (norm_integral_le_integral_norm (fun s ↦ q s * r s) (μ := μ))
+      _ ≤ C * lpNorm r 2 μ := hq.integral_norm_mul_norm_le_lpNorm_mul_lpNorm hr
+      _ ≤ _ := mul_le_mul_of_nonneg_left (lpNorm_diracScatteringRiccati_le hq hi) lpNorm_nonneg
+  have h := continuous_exp.continuousAt.tendsto.comp hP
+  simpa only [Function.comp_def, exp_zero, diracScatteringALimit_def] using h
 
 end TauCeti
