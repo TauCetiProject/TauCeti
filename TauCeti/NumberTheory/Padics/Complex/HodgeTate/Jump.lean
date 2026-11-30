@@ -47,6 +47,9 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 ## Main definitions
 
 * `PadicComplex.hodgeTateMaps j ρ γ u`: the Hodge–Tate maps of weight `u` at `γ`.
+* `PadicComplex.hodgeTateMaps.pull`: pulling back Hodge–Tate maps along a `φ`-semilinear map
+  `i : T' →ₛₗ[φ] T` that is eventually equivariant near `1` for compatible scalar maps
+  `γ' = γ.comp φ` (`RingHomCompTriple φ γ γ'`).
 * `PadicComplex.hodgeTateJump j ρ γ u`: their dimension over `PadicAlgCl p`.
 * `PadicComplex.HasHodgeTateJumps j ρ γ J`: `J` is the multiset of Hodge–Tate jumps at `γ`.
 
@@ -72,8 +75,10 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 The definitions and the argument follow `New.Period.hodgeTateMaps`, `New.Period.jump`,
 `New.Period.HasJumps` (`src/Lib/PadicHodge/Crystalline/Basic.lean`) and
 `New.Period.hodgeTateMaps.mem_span_same_weight`, `New.Period.hasJumps_of_basis`
-(`src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean`), and `New.Period.jump_eq_zero_iff`
-(`src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`) of grh-lean
+(`src/Lib/PadicHodge/Crystalline/HodgeTateForms.lean`), `New.Period.jump_eq_zero_iff`, and
+`New.Period.hodgeTateMaps.pull`
+(`src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`)
+of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
@@ -107,6 +112,57 @@ theorem mem_hodgeTateMaps {u : ℤ} {f : T →ₛₗ[γ] ℂ_[p]} :
     f ∈ hodgeTateMaps j ρ γ u ↔
       ∀ x, ∀ᶠ g in comap j (𝓝 1), f (ρ g x) = twist (-u) (j g).toRingEquiv * j g • f x :=
   Iff.rfl
+
+section Pull
+
+variable {R' T' : Type*} [CommSemiring R'] [AddCommMonoid T'] [Module R' T']
+  {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
+  {ρ : Representation R Γ T} {σ : Representation R' Γ T'}
+  {γ : R →+* ℂ_[p]} {γ' : R' →+* ℂ_[p]} {φ : R' →+* R}
+
+/-- Pulling back along a `φ`-semilinear map `i : T' →ₛₗ[φ] T` with compatible coefficient maps
+`γ' = γ.comp φ` (witnessed by `[RingHomCompTriple φ γ γ']`) that is eventually equivariant near `1`
+at each `x : T'` (`∀ x, ∀ᶠ g in comap j (𝓝 1), i (σ g x) = ρ g (i x)`) induces a
+`PadicAlgCl p`-linear map `f ↦ f ∘ₛₗ i` from `hodgeTateMaps j ρ γ u` to
+`hodgeTateMaps j σ γ' u`. -/
+noncomputable def hodgeTateMaps.pull [RingHomCompTriple φ γ γ'] (u : ℤ) (i : T' →ₛₗ[φ] T)
+    (hi : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), i (σ g x) = ρ g (i x)) :
+    hodgeTateMaps j ρ γ u →ₗ[PadicAlgCl p] hodgeTateMaps j σ γ' u :=
+  (LinearMap.lcompₛₗ (PadicAlgCl p) ℂ_[p] γ i).restrict fun f hf ↦
+    mem_hodgeTateMaps.mpr fun x ↦ by
+      filter_upwards [hi x, (mem_hodgeTateMaps.mp hf) (i x)] with g heq hw
+      simpa [heq] using hw
+
+@[simp]
+theorem hodgeTateMaps.pull_apply [RingHomCompTriple φ γ γ'] (u : ℤ) (i : T' →ₛₗ[φ] T)
+    (hi : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), i (σ g x) = ρ g (i x))
+    (f : hodgeTateMaps j ρ γ u) :
+    ((hodgeTateMaps.pull u i hi f : hodgeTateMaps j σ γ' u) : T' →ₛₗ[γ'] ℂ_[p]) =
+      f.val.comp i := by
+  rfl
+
+@[simp]
+theorem hodgeTateMaps.pull_id (u : ℤ) :
+    hodgeTateMaps.pull (j := j) (ρ := ρ) (σ := ρ) (γ := γ) (γ' := γ) u LinearMap.id
+      (fun _ ↦ Filter.Eventually.of_forall fun _ ↦ rfl) = LinearMap.id := by
+  ext f x
+  rfl
+
+theorem hodgeTateMaps.pull_comp {R'' T'' : Type*} [CommSemiring R''] [AddCommMonoid T'']
+    [Module R'' T''] {τ : Representation R'' Γ T''} {γ'' : R'' →+* ℂ_[p]}
+    {ψ : R'' →+* R'} {χ : R'' →+* R} [RingHomCompTriple φ γ γ'] [RingHomCompTriple ψ γ' γ'']
+    [RingHomCompTriple ψ φ χ] [RingHomCompTriple χ γ γ''] (u : ℤ)
+    (i : T' →ₛₗ[φ] T) (hi : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), i (σ g x) = ρ g (i x))
+    (k : T'' →ₛₗ[ψ] T') (hk : ∀ x : T'', ∀ᶠ g in comap j (𝓝 1), k (τ g x) = σ g (k x)) :
+    (hodgeTateMaps.pull (γ := γ') (γ' := γ'') u k hk).comp
+        (hodgeTateMaps.pull (γ := γ) (γ' := γ') u i hi) =
+      hodgeTateMaps.pull (γ := γ) (γ' := γ'') u (i.comp (σ₁₃ := χ) k) (fun x ↦ by
+        filter_upwards [hk x, hi (k x)] with g h1 h2
+        simp [h1, h2]) := by
+  ext f x
+  rfl
+
+end Pull
 
 /-- The *Hodge–Tate jump* of weight `u` at `γ`: the dimension over `PadicAlgCl p` of the space of
 Hodge–Tate maps of weight `u` at `γ`, and `0` if it is infinite. -/

@@ -27,6 +27,8 @@ spectra under adding edges rest on this decomposition.
   and `1` to `1`.
 * `SimpleGraph.degMatrix_map`: the degree matrix is preserved by any additive map sending `1`
   to `1`.
+* `SimpleGraph.adjMatrix_apply_nonneg`, `SimpleGraph.adjMatrix_apply_pos_iff`: the entries of
+  the adjacency matrix are nonnegative, and positive exactly at the edges.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
   of `v` and `w`.
 * `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`: for a `d`-regular graph, `A J = d J`,
@@ -60,6 +62,20 @@ theorem degMatrix_map [AddMonoidWithOne R] [AddMonoidWithOne S] [AddMonoidHomCla
     (G.degMatrix R).map f = G.degMatrix S := by
   ext v w
   simp [degMatrix, diagonal_apply, apply_ite f, map_natCast' f (map_one f)]
+
+/-- The entries of the adjacency matrix are nonnegative in any order in which `0 ≤ 1`. -/
+theorem adjMatrix_apply_nonneg [Zero R] [One R] [Preorder R] [ZeroLEOneClass R] (v w : V) :
+    0 ≤ G.adjMatrix R v w := by
+  rw [adjMatrix_apply]
+  split_ifs
+  exacts [zero_le_one, le_rfl]
+
+/-- In an order in which `0 < 1`, the `(v, w)` entry of the adjacency matrix is positive exactly
+when `v` and `w` are adjacent. -/
+theorem adjMatrix_apply_pos_iff [Zero R] [One R] [PartialOrder R] [ZeroLEOneClass R]
+    [NeZero (1 : R)] (v w : V) : 0 < G.adjMatrix R v w ↔ G.Adj v w := by
+  rw [adjMatrix_apply]
+  split_ifs with h <;> simp [h]
 
 /-- The `(v, w)` entry of the square of the adjacency matrix is the number of common neighbours
 of `v` and `w`; on the diagonal this is the degree of `v`. -/
