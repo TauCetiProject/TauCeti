@@ -160,6 +160,8 @@ range, so the value is a `dite` rather than a plain application.
   read off the value.
 * `TauCeti.sum_ite_val_add`: a sum against the indicator of `b = k + j` picks out the summand at
   `b - j`, or vanishes when there is no such index.
+* `TauCeti.sum_ite_eq_val` and `TauCeti.sum_ite_val_eq`: the case `j = 0`, a sum against the
+  indicator of `b = k` picks out the summand at `b`.
 * `TauCeti.finSigmaFinEquiv_lt_finSigmaFinEquiv_iff`: listing blocks consecutively orders their
   entries lexicographically.
 * `TauCeti.exists_foldl_eq_of_parent`: a decreasing parent table gives paths from its root.
@@ -1242,6 +1244,18 @@ theorem sum_ite_val_add {M : Type*} [AddCommMonoid M] {n : ℕ} (f : Fin n → M
     intro k _
     have := k.isLt
     exact ite_eq_right (by omega)
+
+/-- **An indicator of an index value picks out one summand.** Summing `f` over `Fin n` against the
+indicator of `b = k` gives `f` at the index `b` when that is a valid index, and `0` otherwise: the
+case `j = 0` of `TauCeti.sum_ite_val_add`. -/
+theorem sum_ite_eq_val {M : Type*} [AddCommMonoid M] {n : ℕ} (f : Fin n → M) (b : ℕ) :
+    ∑ k : Fin n, (if b = (k : ℕ) then f k else 0) = if h : b < n then f ⟨b, h⟩ else 0 := by
+  simpa using sum_ite_val_add f b 0
+
+/-- `TauCeti.sum_ite_eq_val` with the indicator of `k = b`. -/
+theorem sum_ite_val_eq {M : Type*} [AddCommMonoid M] {n : ℕ} (f : Fin n → M) (b : ℕ) :
+    ∑ k : Fin n, (if (k : ℕ) = b then f k else 0) = if h : b < n then f ⟨b, h⟩ else 0 := by
+  simpa [eq_comm] using sum_ite_eq_val f b
 
 open _root_.Finset in
 /-- Listing blocks of sizes `d 0, …, d (k - 1)` consecutively, `finSigmaFinEquiv` orders the
