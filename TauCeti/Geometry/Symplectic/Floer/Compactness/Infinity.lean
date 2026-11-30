@@ -455,17 +455,22 @@ theorem IsNondegenerate.integrableOn_and_setIntegral_le_of_eq_comp_inv (hω : ω
 omit [FiniteDimensional ℝ E] in
 /-- **Bubbling data in the chart at `∞`, read in the plane chart.** Let `r > 0`, let
 `ι = realChart (·⁻¹)` be the inversion, which exchanges the exterior `U = {|z| > r}` and the
-punctured disc `Ω = {0 < |y| < r⁻¹}`, and let `uₖ` be `C¹` maps of the plane chart, with
-expressions `uₖ ∘ ι` in the chart at `∞`. Let `gₖ ≥ 0` be integrable densities which on `U` are
-the symplectic area densities of the `uₖ`. Suppose that along the sequence the area of the
-`uₖ ∘ ι` concentrates, at least `δ`, at each point of a finite set `Z ⊆ Ω`, that their area
-densities are bounded on every compact subset of `Ω \ Z`, and that the `uₖ ∘ ι`, read through `e`,
-converge locally uniformly on `Ω \ Z` to `f`. Then the `gₖ` concentrate, at least `δ` within `U`,
-at each point of `ι '' Z`, they are eventually bounded near every point of `U \ ι '' Z`, and the
-`uₖ`, read through `e`, converge locally uniformly on `U \ ι '' Z` to `f ∘ ι`. -/
+punctured disc `Ω = {0 < |y| < r⁻¹}`, and let `uₖ` be maps of the plane chart, `C¹` on `U`, with
+expressions `uₖ ∘ ι` in the chart at `∞`. Let `gₖ` be densities, nonnegative and integrable on
+`U`, which on `U` are the symplectic area densities of the `uₖ`. Suppose that along the sequence
+the area of the `uₖ ∘ ι` concentrates, at least `δ`, at each point of a finite set `Z ⊆ Ω`, that
+their area densities are bounded on every compact subset of `Ω \ Z`, and that the `uₖ ∘ ι`, read
+through `e`, converge locally uniformly on `Ω \ Z` to `f`. Then the `gₖ` concentrate, at least `δ`
+within `U`, at each point of `ι '' Z`, they are eventually bounded near every point of
+`U \ ι '' Z`, and the `uₖ`, read through `e`, converge locally uniformly on `U \ ι '' Z` to
+`f ∘ ι`. -/
 theorem bubbling_compl_closedBall_of_comp_realChart_inv [UniformSpace F] {e : M → F} {r δ : ℝ}
-    (hr : 0 < r) {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u k))
-    {g : ℕ → ℝ × ℝ → ℝ} (hg0 : ∀ k z, 0 ≤ g k z) (hint : ∀ k, Integrable (g k))
+    (hr : 0 < r) {u : ℕ → ℝ × ℝ → M}
+    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u k)
+      (equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ))
+    {g : ℕ → ℝ × ℝ → ℝ} (hg0 : ∀ k, ∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ,
+      0 ≤ g k z)
+    (hint : ∀ k, IntegrableOn (g k) (equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ))
     (hg : ∀ k, ∀ z ∈ equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ, g k z =
       SmoothBundleForm.eval₂ ω (u k z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag))
@@ -494,8 +499,8 @@ theorem bubbling_compl_closedBall_of_comp_realChart_inv [UniformSpace F] {e : M 
   have hΩ : IsOpen Ω := (isOpen_ball.sdiff isClosed_singleton).preimage (by fun_prop)
   have hιU : MapsTo ι U Ω := mapsTo_realChart (mapsTo_inv_compl_closedBall_ball_diff_singleton hr)
   have hιΩ : MapsTo ι Ω U := mapsTo_realChart (mapsTo_inv_ball_diff_singleton_compl_closedBall r)
-  have hU0 (z : ℝ × ℝ) (hz : z ∈ U) : equivRealProdCLM.symm z ≠ 0 :=
-    (ne_of_mem_of_not_mem (mem_closedBall_self hr.le) hz).symm
+  have hU0 (z) (hz : z ∈ U) : equivRealProdCLM.symm z ≠ 0 := fun h ↦ hz (by simp [h, hr.le])
+  have hmd k x (hx : x ∈ U) := ((hu k).contMDiffAt (hU.mem_nhds hx)).mdifferentiableAt one_ne_zero
   have hιι : ι ∘ ι = id := TauCeti.Complex.realChart_inv_involutive.comp_self
   have hι {z : ℝ × ℝ} (hz : equivRealProdCLM.symm z ≠ 0) : ContDiffAt ℝ 1 ι z :=
     TauCeti.Complex.contDiffAt_realChart_inv hz
@@ -511,9 +516,10 @@ theorem bubbling_compl_closedBall_of_comp_realChart_inv [UniformSpace F] {e : M 
     refine hk.trans ?_
     rw [← setIntegral_congr_fun hs fun w hw ↦ by
       rw [eval₂_mfderiv_comp_stdComplexLine ω ((hι hw.2.2).differentiableAt one_ne_zero)
-        ((hu k).mdifferentiableAt one_ne_zero), ← hg k _ (hιΩ hw.2), ← smul_eq_mul],
+        (hmd k _ (hιΩ hw.2)), ← hg k _ (hιΩ hw.2), ← smul_eq_mul],
       ← integral_image_realChart_inv hs fun w hw ↦ hw.2.2]
-    exact setIntegral_mono_set (hint k).integrableOn (ae_of_all _ fun z ↦ hg0 k z)
+    exact setIntegral_mono_set ((hint k).mono_set inter_subset_right) (ae_restrict_of_forall_mem
+      (measurableSet_ball.inter hU.measurableSet) fun z hz ↦ hg0 k z hz.2)
       (Eventually.of_forall (image_subset_iff.2 fun w hw ↦ ⟨hε'ι hw.1, hιΩ hw.2⟩))
   · -- Near `z`, the density of `u = (u ∘ ι) ∘ ι` is that of `u ∘ ι` times `det dι ≤ r⁻⁴`.
     intro z hz
@@ -529,8 +535,7 @@ theorem bubbling_compl_closedBall_of_comp_realChart_inv [UniformSpace F] {e : M 
       exact ⟨by positivity, pow_le_pow_left₀ (by positivity) (inv_strictAnti₀ hr hxr).le 4⟩
     have hux : u k = (u k ∘ ι) ∘ ι := by rw [comp_assoc, hιι, comp_id]
     rw [hg k x hx.1, hux, eval₂_mfderiv_comp_stdComplexLine ω
-      ((hι (hU0 _ hx.1)).differentiableAt one_ne_zero)
-      (((hu k).mdifferentiableAt one_ne_zero).comp _
+      ((hι (hU0 _ hx.1)).differentiableAt one_ne_zero) ((hmd k _ (hιΩ (hιU hx.1))).comp _
         ((hι (hιU hx.1).2).differentiableAt one_ne_zero).mdifferentiableAt)]
     exact (mul_le_mul_of_nonneg_left ((hA k _ (ball_subset_closedBall hx.2)).trans
       (le_max_left _ _)) hdet.1).trans (mul_le_mul_of_nonneg_right hdet.2 (le_max_right _ _))

@@ -297,14 +297,14 @@ private theorem exists_pos_forall_subseq_compl_closedBall_cappedComparison (h₀
         (TauCeti.Complex.contDiffAt_realChart_inv hy.2).contMDiffAt.contMDiffWithinAt)
       fun k y _ _ ↦ rfl
   obtain ⟨hconc', hbd', hconv'⟩ := bubbling_compl_closedBall_of_comp_realChart_inv hr
-    (u := fun k ↦ u (φ k)) (fun k ↦ (hu _).of_le (by norm_num))
+    (u := fun k ↦ u (φ k)) (fun k ↦ ((hu _).of_le (by norm_num)).contMDiffOn)
     (g := fun k ↦ σ.floerEnergyDensity
       (fun z x ↦ cappedComparisonPerturbation H (R (φ k)) (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ cappedComparisonPerturbation H (R (φ k)) (equivRealProdCLM.symm z) x Complex.I)
       (u (φ k)))
-    (fun k z ↦ floerEnergyDensity_nonneg h₀.isNondegenerate
+    (fun k z _ ↦ floerEnergyDensity_nonneg h₀.isNondegenerate
       (h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _) (hfl _ z))
-    (fun k ↦ hint _) (fun k z hz ↦ hdens (hRC _) _ hz) hZ hconc hbd hconv
+    (fun k ↦ (hint _).integrableOn) (fun k z hz ↦ hdens (hRC _) _ hz) hZ hconc hbd hconv
   exact ⟨φ, hφ, _, hconc', hbd', _, hconv'⟩
 
 /-- **Solutions of the capped comparison family in a closed manifold converge off finitely many
