@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.Torus.TypeD
 import TauCeti.Algebra.CharP.Two
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The surgery exact triangle of the solid-torus type `D` structures
@@ -233,50 +234,6 @@ theorem exists_homotopyEquiv_torusRho₁₂TypeD_torusSurgeryCone_zero [CharP R 
 
 /-! ### The triangles `∞, -(n + 2), -(n + 1)` -/
 
-section FinSum
-
-/-! The coefficients of the chains are indexed by `Fin (n + 1)` and compared through their values
-in `ℕ`. The following evaluations of sums of such coefficients are used in the entrywise checks
-below. -/
-
-variable {M : Type*} [AddCommMonoid M] {k : ℕ}
-
-private theorem sum_ite_val_eq (a : ℕ) (f : Fin k → M) :
-    ∑ i : Fin k, (if (i : ℕ) = a then f i else 0) = if h : a < k then f ⟨a, h⟩ else 0 := by
-  split_ifs with h
-  · rw [Fintype.sum_eq_single ⟨a, h⟩ fun i hi ↦ ite_eq_right_iff.2 fun h' ↦ absurd (Fin.ext h') hi]
-    simp
-  · exact Finset.sum_eq_zero fun i _ ↦ ite_eq_right_iff.2 fun h' ↦ absurd (h' ▸ i.isLt) h
-
-private theorem sum_ite_eq_val_add_one (b : ℕ) (f : Fin k → M) :
-    ∑ i : Fin k, (if b = (i : ℕ) + 1 then f i else 0) =
-      if h : b - 1 < k ∧ 0 < b then f ⟨b - 1, h.1⟩ else 0 := by
-  have h (i : Fin k) : (if b = (i : ℕ) + 1 then f i else 0) =
-      if (i : ℕ) = b - 1 then (if 0 < b then f i else 0) else 0 := by
-    split_ifs <;> first | rfl | omega
-  simp_rw [h, sum_ite_val_eq]
-  split_ifs <;> first | rfl | omega
-
-private theorem sum_ite_ite_val_eq (a : ℕ) (p : Fin k → Prop) [DecidablePred p] (f : Fin k → M) :
-    ∑ i : Fin k, (if p i then (if (i : ℕ) = a then f i else 0) else 0) =
-      if h : a < k then (if p ⟨a, h⟩ then f ⟨a, h⟩ else 0) else 0 := by
-  rw [← sum_ite_val_eq a fun i ↦ if p i then f i else 0]
-  exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> rfl
-
-private theorem sum_ite_ite_eq_val (a : ℕ) (p : Fin k → Prop) [DecidablePred p] (f : Fin k → M) :
-    ∑ i : Fin k, (if p i then (if a = (i : ℕ) then f i else 0) else 0) =
-      if h : a < k then (if p ⟨a, h⟩ then f ⟨a, h⟩ else 0) else 0 := by
-  simp_rw [eq_comm (a := a), sum_ite_ite_val_eq]
-
-private theorem sum_ite_ite_eq_val_add_one (b : ℕ) (p : Fin k → Prop) [DecidablePred p]
-    (f : Fin k → M) :
-    ∑ i : Fin k, (if p i then (if b = (i : ℕ) + 1 then f i else 0) else 0) =
-      if h : b - 1 < k ∧ 0 < b then (if p ⟨b - 1, h.1⟩ then f ⟨b - 1, h.1⟩ else 0) else 0 := by
-  rw [← sum_ite_eq_val_add_one b fun i ↦ if p i then f i else 0]
-  exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> rfl
-
-end FinSum
-
 /-- The morphism `F` from the chain `torusChainTypeD n` to the cone `torusSurgeryCone (n + 1)`:
 `a ↦ ρ₃ ⊗ y + ι₀ ⊗ x` and `cₗ ↦ ∑_{j ≤ l} ι₁ ⊗ γⱼ`. -/
 private def chainToSurgeryConeSucc (n : ℕ) :
@@ -332,8 +289,8 @@ private theorem mem_morphisms_surgeryConeSucc [CharP R 2] (n : ℕ) :
 
 /-- The cycle conditions, `F G = 1` and `∂H = G F + 1` for the morphisms `F`, `G` and `H`. These
 are identities between explicit matrices over the torus algebra, checked entrywise. The sums over
-the generators `γⱼ` and `cₗ` are evaluated by the lemmas above, leaving a case analysis on the
-indices in which every surviving term appears twice and cancels in characteristic two. -/
+the generators `γⱼ` and `cₗ` are evaluated by `TauCeti.sum_ite_val_add`, leaving a case analysis
+on the indices in which every surviving term appears twice and cancels in characteristic two. -/
 private theorem surgeryConeSucc_identities [CharP R 2] (n : ℕ) :
     (torusChainTypeD R n).morphismDifferential (torusSurgeryCone R (n + 1))
         (chainToSurgeryConeSucc R n) = 0 ∧
@@ -345,6 +302,12 @@ private theorem surgeryConeSucc_identities [CharP R 2] (n : ℕ) :
           (surgeryConeSuccHomotopy R n) =
         surgeryConeSuccToChain R n * chainToSurgeryConeSucc R n +
           (torusSurgeryCone R (n + 1)).idMorphism := by
+  have sum_val_eq (a : ℕ) {k : ℕ} (f : Fin k → matchedSummand R genusOne.pair 1) :
+      ∑ i : Fin k, (if (i : ℕ) = a then f i else 0) = if h : a < k then f ⟨a, h⟩ else 0 := by
+    simpa [eq_comm] using sum_ite_val_add f a 0
+  have sum_eq_val (a : ℕ) {k : ℕ} (f : Fin k → matchedSummand R genusOne.pair 1) :
+      ∑ i : Fin k, (if a = (i : ℕ) then f i else 0) = if h : a < k then f ⟨a, h⟩ else 0 := by
+    simpa using sum_ite_val_add f a 0
   simp only [← Matrix.ext_iff, Sum.forall, Option.forall]
   repeat' first | intro _ | apply And.intro
   all_goals simp only [TypeDStructure.morphismDifferential_apply, Matrix.add_apply,
@@ -368,8 +331,8 @@ private theorem surgeryConeSucc_identities [CharP R 2] (n : ℕ) :
     Fin.isValue, Option.some.injEq, Sum.inr.injEq, PUnit.default_eq_unit, reduceCtorEq,
     ↓reduceIte]
   all_goals simp only [ite_add_zero, Finset.sum_add_distrib, Fin.ext_iff, Fin.val_zero,
-    Fin.val_last, ite_true, sum_ite_val_eq, sum_ite_ite_val_eq, sum_ite_ite_eq_val,
-    sum_ite_ite_eq_val_add_one]
+    Fin.val_last, ite_true, ← ite_and (P := (_ : ℕ) ≤ _), and_comm (a := (_ : ℕ) ≤ _),
+    ite_and (P := _ = _), sum_ite_val_add, sum_val_eq, sum_eq_val]
   all_goals split_ifs
   all_goals first
     | omega
