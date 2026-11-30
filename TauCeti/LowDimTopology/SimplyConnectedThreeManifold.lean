@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Absolute
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
-public import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.CodimensionOne
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Topology.Instances.Shrink
@@ -16,11 +15,10 @@ import TauCeti.Topology.Instances.Shrink
 # The first homotopy groups of a closed simply connected three-manifold
 
 For a closed simply connected topological three-manifold, Poincaré duality gives
-`H₂(M; ℤ) = 0`. Hurewicz in degree two then shows that the manifold is 2-connected.
-Hurewicz in degree three identifies `π₃(M, x)` with the infinite cyclic top homology.
-
-The integer coordinate uses local homology at a fixed reference point. Keeping this point
-fixed lets a based class move along a path without changing its coordinate.
+`H₂(M; ℤ) = 0`. The degree-two Hurewicz comparison
+`TauCeti.subsingleton_homotopyGroup_of_isZero_singularHomologyFunctor_ulift_of_le` then gives
+2-connectedness. In degree three the integer coordinate of a based class is determined by
+its Hurewicz image in top homology and the chart at a fixed reference point.
 
 ## References
 
@@ -63,49 +61,10 @@ theorem subsingleton_homotopyGroup_threeManifold_of_lt (hd : finrank ℝ E = 3) 
         (E := Fin 3 → ℝ) (by simp) (ModuleCat.of ℤ (ULift.{0} ℤ))
   exact (HomotopyGroup.homeomorphEquiv (N := Fin 2) e x).subsingleton
 
-/-- The integer coordinate on integral top homology in positive dimension, obtained by restricting
-to local homology at the reference point `z` and using its chart. -/
-def singularHomologyTopAddEquivOfSimplyConnectedSpace {n : ℕ} (hd : finrank ℝ E = n + 1) (z : M) :
-    (((singularHomologyFunctor (ModuleCat.{u} ℤ) (n + 1)).obj
-      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)) ≃+ ℤ :=
-  haveI : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
-  letI : ChartedSpace (ULift.{u} (Fin (n + 1)) → ℝ) M :=
-    ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [hd])
-  let top := singularHomologyIsoOfSimplyConnectedSpace (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ))
-    (E := ULift.{u} (Fin (n + 1)) → ℝ) (n := n) (by simp) z
-  ((TopCat.of M).singularHomologyUliftAddEquiv ℤ (n + 1)).trans
-    (top.toLinearEquiv.toAddEquiv.trans AddEquiv.ulift)
-
-/-- Transporting the coefficients of a top homology class, restricting it to `z` and applying
-the chart isomorphism there gives its integer coordinate. -/
-theorem singularHomologyTopAddEquivOfSimplyConnectedSpace_apply {n : ℕ}
-    (hd : finrank ℝ E = n + 1) (z : M)
-    (a : ((singularHomologyFunctor (ModuleCat.{u} ℤ) (n + 1)).obj
-      (ModuleCat.of ℤ (ULift.{u} ℤ))).obj (TopCat.of M)) :
-    let _ : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
-    let F := ULift.{u} (Fin (n + 1)) → ℝ
-    let _ : ChartedSpace F M := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [F, hd])
-    let N := ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)
-    let b := (TopCat.of M).singularHomologyUliftAddEquiv ℤ (n + 1) a
-    singularHomologyTopAddEquivOfSimplyConnectedSpace hd z a =
-      ((singularHomologyComplSingletonIsoOfFinrankEq N (chartAt F z) (mem_chart_source F z)
-        (n := n) (by simp [F])).hom (singularHomologyToLocalHomology N z (n + 1) b)).down := by
-  intro _ F _ N b
-  calc
-    _ = ((singularHomologyIsoOfSimplyConnectedSpace N (E := F) (n := n)
-      (by simp [F]) z).hom b).down := by
-        dsimp only [singularHomologyTopAddEquivOfSimplyConnectedSpace]
-        erw [AddEquiv.trans_apply, AddEquiv.trans_apply, LinearEquiv.coe_addEquiv_apply,
-          CategoryTheory.Iso.toLinearEquiv_apply]
-        exact congrFun Equiv.ulift_apply _
-    _ = _ := by
-      rw [singularHomologyToLocalHomology_apply N z (k := n + 1) b,
-        singularHomologyIsoOfSimplyConnectedSpace_hom]
-      erw [ModuleCat.comp_apply, ModuleCat.comp_apply]
-
 /-- The third homotopy group of a closed simply connected three-manifold is infinite cyclic.
-The integer of a based class at `x` is its Hurewicz image in top homology, read in the local
-homology coordinate at the reference point `z`. Its sign depends on the coordinate. -/
+The degree-three `HomotopyGroup.hurewiczUliftAddEquiv` sends a based class at `x` to its
+Hurewicz image. The integer assigned by `TauCeti.singularHomologyTopAddEquivOfSimplyConnectedSpace`
+uses the chart at the reference point `z`, which determines the sign. -/
 def homotopyGroupThreeManifoldAddEquiv (hd : finrank ℝ E = 3) (z x : M) :
     Additive (HomotopyGroup (Fin 3) M x) ≃+ ℤ :=
   (HomotopyGroup.hurewiczUliftAddEquiv (n := 1)
@@ -118,8 +77,9 @@ theorem homotopyGroupThreeManifoldAddEquiv_apply (hd : finrank ℝ E = 3) (z x :
     homotopyGroupThreeManifoldAddEquiv hd z x a =
       singularHomologyTopAddEquivOfSimplyConnectedSpace hd z
         (HomotopyGroup.hurewiczUliftIntHom M x 2 a) := by
-  simp only [homotopyGroupThreeManifoldAddEquiv, AddEquiv.trans_apply,
-    HomotopyGroup.hurewiczUliftAddEquiv_apply, HomotopyGroup.hurewiczUliftIntHom_apply,
-    HomotopyGroup.hurewiczHom_apply]
+  unfold homotopyGroupThreeManifoldAddEquiv
+  rw [AddEquiv.trans_apply, ← HomotopyGroup.hurewiczUliftAddEquiv_toAddMonoidHom
+    (n := 1) (fun _ ↦ subsingleton_homotopyGroup_threeManifold_of_lt hd x),
+    AddEquiv.coe_toAddMonoidHom]
 
 end TauCeti

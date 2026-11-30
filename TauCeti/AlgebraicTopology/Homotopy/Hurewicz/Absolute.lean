@@ -410,6 +410,11 @@ def hurewiczUliftAddEquiv (hX : ∀ k < n + 2, Subsingleton (HomotopyGroup (Fin 
     funext a
     exact hurewiczUliftIntHom_apply X x (n + 1) a
 
+/-- The forward homomorphism of the integral Hurewicz equivalence is the integral Hurewicz map. -/
+theorem hurewiczUliftAddEquiv_toAddMonoidHom
+    (hX : ∀ k < n + 2, Subsingleton (HomotopyGroup (Fin k) X x)) :
+    (hurewiczUliftAddEquiv hX).toAddMonoidHom = hurewiczUliftIntHom X x (n + 1) := (rfl)
+
 /-- `HomotopyGroup.hurewiczUliftAddEquiv` evaluates `hurewiczHom` at `1 : ULift.{u} ℤ`. -/
 @[simp]
 theorem hurewiczUliftAddEquiv_apply (hX : ∀ k < n + 2, Subsingleton (HomotopyGroup (Fin k) X x))
