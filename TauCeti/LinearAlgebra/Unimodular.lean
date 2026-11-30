@@ -50,13 +50,16 @@ and, since the rows of an invertible matrix are unimodular, it gives every such 
   `Matrix.GeneralLinearGroup.isUnimodular_mulVec_iff`.
 * `TauCeti.Module.isUnimodular_pi_iff`: a finitely indexed coordinate vector `v : ι → R` over a
   semiring is unimodular if and only if `∑ i, v i * b i = 1` for some `b`.
+* `TauCeti.Module.isUnimodular_pi_iff_span_range_eq_top`: over a commutative semiring, such a
+  vector is unimodular if and only if its coordinates generate the unit ideal.
 * `TauCeti.Module.isUnimodular_iff_exists_isUnit`: over a directly finite local semiring, a vector
   with finitely many coordinates is unimodular if and only if one of its coordinates is a unit.
 * `Module.IsUnimodular.ringHom_comp`: applying a ring homomorphism to the coordinates preserves
   unimodularity, and `RingEquiv.isUnimodular_comp_iff`: applying a ring isomorphism leaves it
   unchanged.
-* `TauCeti.Module.isUnimodular_pi_prod_iff`: a coordinate vector over a product `R × S` is
-  unimodular exactly when both of its components are.
+* `TauCeti.Module.isUnimodular_pi_prod_iff`, `TauCeti.Module.isUnimodular_pi_pi_iff`: a
+  coordinate vector over a product `R × S`, or over a product `∀ j, R j` of a family, is
+  unimodular exactly when each of its components is.
 * `TauCeti.forall_mul_eq_mul_iff_exists_units`: two coordinate families generating the unit ideal
   are unit multiples of one another exactly when their `2 × 2` minors vanish.
 * `LinearMap.kerProdEquivOfApplyEqOne`: if a linear functional `f` takes the value `1` at `v`, then
@@ -224,6 +227,13 @@ theorem isUnimodular_pi_iff {R ι : Type*} [Semiring R] [Fintype ι] {v : ι →
       (f := ∑ i : ι, (LinearMap.mulRight R (b i)).comp (LinearMap.proj i)) ?_
     simpa [LinearMap.sum_apply, LinearMap.mulRight_apply] using hb
 
+/-- Over a commutative semiring, a finitely indexed coordinate vector `v : ι → R` is unimodular if
+and only if its coordinates generate the unit ideal. -/
+theorem isUnimodular_pi_iff_span_range_eq_top {R ι : Type*} [CommSemiring R] [Finite ι]
+    {v : ι → R} : Module.IsUnimodular R v ↔ Ideal.span (Set.range v) = ⊤ := by
+  rw [Module.Basis.isUnimodular_iff_span_repr_eq_top (b := Pi.basisFun R ι),
+    show ⇑((Pi.basisFun R ι).repr v) = v from funext (Pi.basisFun_repr R ι v)]
+
 /-- Over a directly finite local semiring, a vector with finitely many coordinates is unimodular
 if and only if one of its coordinates is a unit. -/
 theorem isUnimodular_iff_exists_isUnit {R ι : Type*} [Semiring R] [IsLocalRing R]
@@ -270,6 +280,16 @@ theorem TauCeti.Module.isUnimodular_pi_prod_iff {R S ι : Type*} [Semiring R] [S
   obtain ⟨b₂, hb₂⟩ := isUnimodular_pi_iff.mp h₂
   exact isUnimodular_pi_iff.mpr ⟨fun i ↦ (b₁ i, b₂ i), Prod.ext (by simpa [Prod.fst_sum] using hb₁)
     (by simpa [Prod.snd_sum] using hb₂)⟩
+
+/-- A coordinate vector over a product of a family of semirings is unimodular exactly when each of
+its components is. -/
+theorem TauCeti.Module.isUnimodular_pi_pi_iff {ι J : Type*} {R : J → Type*}
+    [∀ j, Semiring (R j)] [Finite ι] {v : ι → ∀ j, R j} :
+    Module.IsUnimodular (∀ j, R j) v ↔ ∀ j, Module.IsUnimodular (R j) fun i ↦ v i j := by
+  refine ⟨fun h j ↦ h.ringHom_comp (Pi.evalRingHom R j), fun h ↦ ?_⟩
+  have := Fintype.ofFinite ι
+  choose b hb using fun j ↦ isUnimodular_pi_iff.mp (h j)
+  exact isUnimodular_pi_iff.mpr ⟨fun i j ↦ b j i, funext fun j ↦ by simpa using hb j⟩
 
 namespace TauCeti
 

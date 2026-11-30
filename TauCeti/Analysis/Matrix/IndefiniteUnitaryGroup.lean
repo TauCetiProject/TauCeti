@@ -10,9 +10,10 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Matrix.DotProduct
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
-public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import TauCeti.Topology.Instances.Matrix
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -34,8 +35,10 @@ that use the topology or the order of `ℝ` and `ℂ`.
 * For invertible `A` over a Hausdorff commutative topological ring with continuous star,
   `unitaryGroupOf A` is a closed subset of the matrices with the subspace topology
   (`Matrix.unitaryGroupOf.isClosedEmbedding_val`, in
-  `TauCeti.Topology.Algebra.Matrix.UnitaryGroup`); over `ℝ` or `ℂ` this makes `U(p, q)` locally
-  compact and second countable.
+  `TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic`); over `ℝ` or `ℂ` this makes
+  `U(p, q)` locally compact and second countable.
+* Over a topological ring, the conjugation `g ↦ b⁻¹ g b` and the bijection `g ↦ a g b` between the
+  unitary groups of congruent forms `A` and `bᴴ (t A) b` are continuous.
 * For a unitary Gram matrix `A` over `ℝ` or `ℂ`, such as `diag(1, …, 1, -1, …, -1)`, the inverse
   `A⁻¹ * star g * A` of `g ∈ unitaryGroupOf A` has the operator norm of `g`, since multiplying by
   a unitary matrix and taking adjoints preserve the operator norm. As `1 ≤ ‖g‖ * ‖g⁻¹‖`, every such
@@ -49,9 +52,13 @@ that use the topology or the order of `ℝ` and `ℂ`.
   `unitaryGroupOf A`, for Hermitian `A`, as the preservation of the values `⟨z, z⟩`.
 * `LieAlgebra.Orthogonal.star_dotProduct_indefiniteDiagonal_mulVec_self`: the values of the
   indefinite Hermitian form.
+* `Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`: over `ℝ` or `ℂ` and for invertible `A`,
+  `‖det g‖ = 1`.
 * `Matrix.norm_val_inv_of_mem_unitaryGroupOf`: for unitary `A`, `‖g⁻¹‖ = ‖g‖` in the operator
   norm.
 * `Matrix.one_le_norm_val_of_mem_unitaryGroupOf`: for unitary `A`, `1 ≤ ‖g‖` in the operator norm.
+* `Matrix.unitaryGroupOf.continuous_conjEquiv`, `Matrix.unitaryGroupOf.continuous_transport`: the
+  conjugation and transport maps between unitary groups of congruent forms are continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_fromBlocksHom`: the block-diagonal embedding
   of `U(p) × U(q)` is continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_range_fromBlocksHom`: the block-diagonal
@@ -78,6 +85,28 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
+section Congruence
+
+variable {R : Type*} [CommRing R] [StarRing R] [TopologicalSpace R] [IsTopologicalRing R]
+  {A A' : Matrix n n R} {b : GL n R} {K : Type*} [Semifield K] [Algebra K R] {t : K}
+
+/-- The conjugation isomorphism `g ↦ b⁻¹ g b` between unitary groups of congruent forms is
+continuous. -/
+theorem unitaryGroupOf.continuous_conjEquiv (ht : t ≠ 0)
+    (hb : star (b : Matrix n n R) * (t • A) * b = A') : Continuous (conjEquiv ht hb) :=
+  (((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk
+    fun g ↦ inv_mul_mul_mem hb g.property).congr fun g ↦ (conjEquiv_apply ht hb g).symm
+
+/-- The bijection `g ↦ a g b` between unitary groups of congruent forms
+(`Matrix.unitaryGroupOf.transport`) is continuous. -/
+theorem unitaryGroupOf.continuous_transport (ht : t ≠ 0)
+    (hb : star (b : Matrix n n R) * (t • A) * b = A') {a : GL n R}
+    (hab : a * b ∈ unitaryGroupOf A') : Continuous (transport ht hb hab) :=
+  ((continuous_const (y := (⟨a * b, hab⟩ : unitaryGroupOf A'))).mul
+    (continuous_conjEquiv ht hb)).congr fun g ↦ (transport_apply ht hb hab g).symm
+
+end Congruence
+
 /-- **Membership in `unitaryGroupOf A` by polarization.** Over `ℝ` or `ℂ` and for Hermitian `A`,
 `g ∈ unitaryGroupOf A` exactly when `⟨g z, g z⟩ = ⟨z, z⟩` for every `z`, where
 `⟨z, z⟩ = star z ⬝ᵥ A *ᵥ z`. -/
@@ -95,6 +124,12 @@ theorem mem_unitaryGroupOf_iff_forall_dotProduct_self {𝕜 : Type*} [RCLike �
   intro z
   rw [sub_mulVec, dotProduct_sub, sub_eq_zero, ← h z, star_eq_conjTranspose,
     star_dotProduct_conjTranspose_mul_mul_mulVec]
+
+/-- Over `ℝ` or `ℂ`, an element of `unitaryGroupOf A`, for invertible `A`, has determinant of
+norm `1`: the determinant is a unitary scalar (`Matrix.det_mem_unitary_of_mem_unitaryGroupOf`). -/
+theorem norm_det_eq_one_of_mem_unitaryGroupOf {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
+    (hA : IsUnit A) {g : GL n 𝕜} (hg : g ∈ unitaryGroupOf A) : ‖(g : Matrix n n 𝕜).det‖ = 1 :=
+  CStarRing.norm_of_mem_unitary (det_mem_unitary_of_mem_unitaryGroupOf hA hg)
 
 section OperatorNorm
 
