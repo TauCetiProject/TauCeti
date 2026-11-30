@@ -17,17 +17,18 @@ import TauCeti.Topology.VectorBundle.Smul
 /-!
 # Extending continuous Riemannian metrics from a closed set
 
-Extend the symmetric forms as a section of the symmetric bilinear bundle. Positivity holds in
-a neighborhood of the closed set, where a cutoff blends the extended form with a given global
-metric.
+A continuous positive definite symmetric form prescribed on a closed subset of a finite-rank
+real vector bundle extends to a global continuous Riemannian metric, given a background metric.
+The extension agrees exactly with the prescribed form on that subset, so one can globalize a
+locally specified metric while retaining its values on the closed region of interest.
 -/
 
 public section
 
-open Bundle Set
+open Bundle Set TauCeti
 open scoped Topology
 
-namespace TauCeti
+namespace Bundle.ContinuousRiemannianMetric
 
 universe u w
 
@@ -37,33 +38,37 @@ variable {B : Type u} [TopologicalSpace B]
   [∀ x, Module ℝ (V x)]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
 
-omit [FiniteDimensional ℝ F] in
-/-- A symmetric bilinear section is continuous whenever its underlying bilinear section is. -/
-theorem continuous_symmetricBilinearSection_of_coe
-    {X : Type*} [TopologicalSpace X] {b : X → B}
-    {σ : ∀ x, symmetricBilinearMaps ℝ (V (b x)) ℝ}
-    (h : Continuous fun x ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
-      (E := fun y ↦ V y →L[ℝ] V y →L[ℝ] ℝ) (b x) (↑(σ x))) :
-    Continuous fun x ↦ TotalSpace.mk' (symmetricBilinearMaps ℝ F ℝ)
-      (E := fun y ↦ symmetricBilinearMaps ℝ (V y) ℝ) (b x) (σ x) := by
-  refine continuous_iff_continuousAt.mpr fun x ↦ ?_
-  have hc := (FiberBundle.continuousAt_totalSpace (F →L[ℝ] F →L[ℝ] ℝ) _).mp
-    (h.continuousAt (x := x))
-  rw [FiberBundle.continuousAt_totalSpace]
-  refine ⟨hc.1, ?_⟩
-  refine Topology.IsInducing.subtypeVal.continuousAt_iff.mpr (hc.2.congr_of_eventuallyEq ?_)
-  let e := trivializationAt F V (b x)
-  have hx := mem_baseSet_trivializationAt F V (b x)
-  filter_upwards [hc.1.preimage_mem_nhds (e.open_baseSet.mem_nhds hx)] with y hy
-  exact coe_trivializationAt_symmetricBilinearMaps_snd hy (σ y)
+variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+
+private theorem exists_metric_of_positive_section
+    (A : ∀ x, symmetricBilinearMaps ℝ (V x) ℝ)
+    (hA : Continuous (fun x ↦ TotalSpace.mk' (symmetricBilinearMaps ℝ F ℝ) x (A x)))
+    (hApos : ∀ x (v : V x), v ≠ 0 → 0 < (A x).val v v) :
+    ∃ g : ContinuousRiemannianMetric F V, ∀ x, g.inner x = (A x).val := by
+  let : ∀ x, FiniteDimensional ℝ (V x) := fun x ↦ VectorBundle.finiteDimensional ℝ F V x
+  let : ∀ x, T2Space (V x) := fun x ↦ FiberBundle.t2Space F V x
+  have hAsymm (x : B) (v w : V x) : (A x).val v w = (A x).val w v :=
+    (mem_symmetricBilinearMaps ℝ (V x) ℝ _).mp (A x).property v w
+  let R := RiemannianMetric.ofFiniteDimensional (fun x ↦ (A x).val.toBilinForm)
+    (fun x ↦ LinearMap.BilinForm.isSymm_def.mpr (hAsymm x)) hApos
+  have hR (x : B) : R.inner x = (A x).val := by
+    ext v w
+    exact RiemannianMetric.ofFiniteDimensional_inner
+      (fun x ↦ (A x).val.toBilinForm)
+      (fun x ↦ LinearMap.BilinForm.isSymm_def.mpr (hAsymm x)) hApos x v w
+  exact ⟨{
+    inner := fun x ↦ (A x).val
+    symm := hAsymm
+    pos := hApos
+    isVonNBounded := fun x ↦ by rw [← hR]; exact R.isVonNBounded x
+    continuous := continuous_totalSpace_coe_symmetricBilinearMaps.comp hA
+  }, fun _ ↦ rfl⟩
 
 variable [NormalSpace B] [ParacompactSpace B]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, FiniteDimensional ℝ (V x)] [∀ x, T2Space (V x)]
 
 /-- A positive symmetric section on a closed set extends to a continuous Riemannian metric if
 a continuous Riemannian metric is already given on the whole bundle. -/
-theorem exists_continuousRiemannianMetric_extension
+theorem exists_extension
     (g₀ : ContinuousRiemannianMetric F V) {K : Set B} (hK : IsClosed K)
     (σ : ∀ x, symmetricBilinearMaps ℝ (V x) ℝ)
     (hσ : ContinuousOn (fun x ↦ TotalSpace.mk' (symmetricBilinearMaps ℝ F ℝ)
@@ -92,6 +97,7 @@ theorem exists_continuousRiemannianMetric_extension
     Continuous.add_section ℝ (hsmul.comp (c.continuous.prodMk hτ))
       (hsmul.comp ((continuous_const.sub c.continuous).prodMk hbase))
   have hApos (x : B) (v : V x) (hv : v ≠ 0) : 0 < (A x).val v v := by
+    -- Evaluate the sum and scalar multiples of bilinear forms at `(v, v)`.
     change 0 < c x * (τ x).val v v + (1 - c x) * g₀.inner x v v
     by_cases hzero : c x = 0
     · simpa only [hzero, zero_mul, sub_zero, one_mul, zero_add] using g₀.pos x v hv
@@ -101,23 +107,7 @@ theorem exists_continuousRiemannianMetric_extension
       exact add_pos_of_pos_of_nonneg
         (mul_pos (lt_of_le_of_ne (hc x).1 (Ne.symm hzero)) (hx v hv))
         (mul_nonneg (sub_nonneg.mpr (hc x).2) (g₀.pos x v hv).le)
-  have hAsymm (x : B) (v w : V x) : (A x).val v w = (A x).val w v :=
-    (mem_symmetricBilinearMaps ℝ (V x) ℝ _).mp (A x).property v w
-  let R := RiemannianMetric.ofFiniteDimensional (fun x ↦ (A x).val.toBilinForm)
-    (fun x ↦ LinearMap.BilinForm.isSymm_def.mpr (hAsymm x)) hApos
-  have hR (x : B) : R.inner x = (A x).val := by
-    ext v w
-    exact RiemannianMetric.ofFiniteDimensional_inner
-      (fun x ↦ (A x).val.toBilinForm)
-      (fun x ↦ LinearMap.BilinForm.isSymm_def.mpr (hAsymm x)) hApos x v w
-  refine ⟨{
-    inner := fun x ↦ (A x).val
-    symm := hAsymm
-    pos := hApos
-    isVonNBounded := fun x ↦ by rw [← hR]; exact R.isVonNBounded x
-    continuous := continuous_totalSpace_coe_symmetricBilinearMaps.comp hA
-  }, fun x hx ↦ ?_⟩
-  change (A x).val = (σ x).val
-  simp [A, hc₁ hx, heq x hx]
+  obtain ⟨g, hg⟩ := exists_metric_of_positive_section A hA hApos
+  exact ⟨g, fun x hx ↦ (hg x).trans (by simp [A, hc₁ hx, heq x hx])⟩
 
-end TauCeti
+end Bundle.ContinuousRiemannianMetric
