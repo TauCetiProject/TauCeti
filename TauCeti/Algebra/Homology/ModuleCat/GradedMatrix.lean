@@ -193,6 +193,7 @@ theorem gradedMatrixComplex_d_basis (a b : A) (i : {i // e i = a}) :
 /-- In the bases of generators, the matrix of the differential of `gradedMatrixComplex e D` from
 degree `a` to degree `b` is the transpose of the block of `D` with rows of degree `a` and columns
 of degree `b`. -/
+@[simp]
 theorem toMatrix_gradedMatrixComplex_d [DecidableEq ι] (a b : A) :
     LinearMap.toMatrix (gradedMatrixComplexBasis e D hD hDD a)
         (gradedMatrixComplexBasis e D hD hDD b) ((gradedMatrixComplex e D hD hDD).d a b).hom =
