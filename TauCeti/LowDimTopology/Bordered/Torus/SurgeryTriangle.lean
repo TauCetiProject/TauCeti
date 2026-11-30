@@ -152,20 +152,14 @@ theorem morphismDifferential_torusSurgeryMap [CharP R 2] (n : ℕ) :
   rcases x with _ | l
   · simp [oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (3 : Fin 4) ≠ 1)]
   · -- Only `γₗ₊₁` contributes to the sum over the generators of the chain.
-    have hsum (a : ℕ) : ∑ m : Fin (n + 1), (if (m : ℕ) = a then
-        oneStrandChord R genusOne.pair (by decide : (1 : Fin 4) < 3) else 0) =
-        if a < n + 1 then oneStrandChord R genusOne.pair (by decide : (1 : Fin 4) < 3) else 0 := by
-      rw [Fin.sum_univ_eq_sum_range (fun i ↦ if i = a then
-        oneStrandChord R genusOne.pair (by decide : (1 : Fin 4) < 3) else 0), Finset.sum_ite_eq']
-      simp only [Finset.mem_range]
     by_cases hl : l = Fin.last n
-    · simp [hl, mul_add, hsum, genusOne_pair_one, genusOne_pair_three,
+    · simp [hl, mul_add, sum_ite_val_eq, genusOne_pair_one, genusOne_pair_three,
         add_self_eq_zero_of_charTwo R,
         oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (2 : Fin 4) ≠ 0)]
     · have : (l : ℕ) + 1 < n + 1 := by
         have := Fin.val_lt_last hl
         omega
-      simp [hl, this, hsum, genusOne_pair_one, genusOne_pair_three,
+      simp [hl, this, sum_ite_val_eq, genusOne_pair_one, genusOne_pair_three,
         add_self_eq_zero_of_charTwo R,
         oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (2 : Fin 4) ≠ 0)]
 
@@ -302,20 +296,17 @@ private theorem surgeryConeSucc_identities [CharP R 2] (n : ℕ) :
           (surgeryConeSuccHomotopy R n) =
         surgeryConeSuccToChain R n * chainToSurgeryConeSucc R n +
           (torusSurgeryCone R (n + 1)).idMorphism := by
-  have sum_val_eq (a : ℕ) {k : ℕ} (f : Fin k → matchedSummand R genusOne.pair 1) :
-      ∑ i : Fin k, (if (i : ℕ) = a then f i else 0) = if h : a < k then f ⟨a, h⟩ else 0 := by
-    simpa [eq_comm] using sum_ite_val_add f a 0
-  have sum_eq_val (a : ℕ) {k : ℕ} (f : Fin k → matchedSummand R genusOne.pair 1) :
-      ∑ i : Fin k, (if a = (i : ℕ) then f i else 0) = if h : a < k then f ⟨a, h⟩ else 0 := by
-    simpa using sum_ite_val_add f a 0
   simp only [← Matrix.ext_iff, Sum.forall, Option.forall]
   repeat' first | intro _ | apply And.intro
+  -- Evaluate every entry. This is `simp only` since `split_ifs` follows it, which the flexible
+  -- linter forbids after a plain `simp`. `ite_ite_distrib_right` moves the guards `j ≤ l` of `F`
+  -- inside the indicators of `G`, so that `sum_ite_val_add` and its `j = 0` cases evaluate the
+  -- sums; it is pinned to these guards because, unpinned, it loops on the nested indicators.
   all_goals simp only [TypeDStructure.morphismDifferential_apply, Matrix.add_apply,
     Matrix.mul_apply, Matrix.map_apply, matchedSummandDifferential_apply_of_le_one le_rfl,
     Fintype.sum_sum_type, Fintype.sum_option, Fintype.sum_unique, Matrix.zero_apply,
     TypeDStructure.idMorphism_apply, chainToSurgeryConeSucc, surgeryConeSuccToChain,
-    surgeryConeSuccHomotopy]
-  all_goals simp only [Matrix.of_apply, Matrix.zero_apply, Matrix.fromBlocks_apply₁₁,
+    surgeryConeSuccHomotopy, Matrix.of_apply, Matrix.fromBlocks_apply₁₁,
     Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂,
     TypeDStructure.cone_coeff, TypeDStructure.cone_idem, Sum.elim_inl, Sum.elim_inr,
     torusChainTypeD_coeff_none_right, torusChainTypeD_coeff_none_some,
@@ -328,15 +319,15 @@ private theorem surgeryConeSucc_identities [CharP R 2] (n : ℕ) :
     oneStrandChord_mul_oneStrandChord_of_ne _ _ _ (by decide : (2 : Fin 4) ≠ 0),
     add_self_eq_zero_of_charTwo R, mul_add, add_mul, mul_ite, ite_mul, mul_zero, zero_mul,
     add_zero, zero_add, add_eq_left, ite_self, Finset.sum_add_distrib, Finset.sum_const_zero,
-    Fin.isValue, Option.some.injEq, Sum.inr.injEq, PUnit.default_eq_unit, reduceCtorEq,
-    ↓reduceIte]
-  all_goals simp only [ite_add_zero, Finset.sum_add_distrib, Fin.ext_iff, Fin.val_zero,
-    Fin.val_last, ite_true, ← ite_and (P := (_ : ℕ) ≤ _), and_comm (a := (_ : ℕ) ≤ _),
-    ite_and (P := _ = _), sum_ite_val_add, sum_val_eq, sum_eq_val]
+    Fin.isValue, Option.some.injEq, Sum.inr.injEq, reduceCtorEq, ↓reduceIte, ite_add_zero,
+    Fin.ext_iff, Fin.val_zero, Fin.val_last, ite_ite_distrib_right (p := (_ : ℕ) ≤ _),
+    sum_ite_val_add, sum_ite_val_eq, sum_ite_eq_val]
+  -- Split on the remaining index conditions: the branches with inconsistent conditions on the
+  -- indices close by `omega`, and in the others the two sides agree up to the order of the
+  -- summands and terms occurring twice, which cancel in characteristic two.
   all_goals split_ifs
   all_goals first
     | omega
-    | contradiction
     | simp [add_self_eq_zero_of_charTwo R, add_comm]
 
 /-- **The surgery exact triangle `∞, -(n + 2), -(n + 1)` of the solid-torus type `D`
