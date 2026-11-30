@@ -281,13 +281,8 @@ private theorem exists_marked_etale_curve_of_isIntegral {k : Type u} [Field k] {
     have hz' : z ∈ (U : Set V)ᶜ := h ▸ Set.mem_univ z
     exact hz' hz
   obtain ⟨h, hh, hsub⟩ := π.exists_ne_zero_image_subset_zeroLocus U.isOpen.isClosed_compl hU_ne
-  let B := h.totalDegree + 2
-  have hB2 : 2 ≤ B := by omega
+  obtain ⟨B, hB2, -, hφ⟩ := exists_avoiding_graph hh
   have hB : B ≠ 0 := by omega
-  have hdeg : ∀ d ∈ h.support, ∀ i, d i < B := fun d hd i ↦ by
-    have := (monomial_le_degreeOf i hd).trans (degreeOf_le_totalDegree h i)
-    omega
-  have hφ : polynomialGraph k m B h ≠ 0 := (polynomialGraph_eq_zero_iff hdeg).not.mpr hh
   refine ⟨B, (π.markedComponent hB y hy).toScheme,
     (π.markedComponent hB y hy).ι ≫ pullback.snd _ _,
     (π.markedComponent hB y hy).ι ≫ pullback.fst _ _,

@@ -21,8 +21,7 @@ integral over `k`, a `k`-rational point `c` of `C`, and a `k`-morphism `g : C �
 nothing is assumed of `Y` away from `V`.
 
 Unlike Bertini constructions over finite fields, the curve is produced over `k` itself with no
-extension of scalars, and in dimension zero it is a constant morphism from the affine line. The
-proof reduces to an integral affine étale chart centred at `y` via
+extension of scalars. The proof reduces to an integral affine étale chart centred at `y` via
 `AlgebraicGeometry.Smooth.exists_etale_chart_of_section` and applies
 `AlgebraicGeometry.Scheme.Hom.exists_marked_etale_curve`.
 
