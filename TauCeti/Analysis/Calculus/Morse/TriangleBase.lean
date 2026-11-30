@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.Morse.Prod
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 
 /-!
@@ -1068,17 +1069,6 @@ theorem neg_gradient_triangleBasePotential_triangleBaseOrbitCurve (hCσ : 0 ≤ 
       smul_eq_mul, snd_triangleBaseOrbitCurve]
     ring
 
-/-- A neighbourhood of a point `(a, b)` of the `L²` plane contains the points whose coordinates are
-`ε`-close to `a` and to `b`, for some `ε > 0`. -/
-private theorem exists_forall_abs_sub_lt_mem {a b : ℝ} {V : Set (WithLp 2 (ℝ × ℝ))}
-    (hV : V ∈ 𝓝 (WithLp.toLp 2 (a, b))) :
-    ∃ ε > 0, ∀ x y : ℝ, |x - a| < ε → |y - b| < ε → WithLp.toLp 2 (x, y) ∈ V := by
-  have h := (WithLp.prod_continuous_toLp 2 ℝ ℝ).continuousAt.preimage_mem_nhds hV
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 h
-  refine ⟨ε, hε, fun x y hx hy ↦ hball ?_⟩
-  rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq]
-  exact ⟨hx, hy⟩
-
 /-- **The orbit curves leave the source uniformly.** For `C ≥ 0`, near `t = 0` the orbit curves of
 the times `σ ∈ [0, S]` lie, uniformly in `σ`, in any given neighbourhood of the source `(0, 0)`
 within the triangle. -/
@@ -1087,7 +1077,7 @@ theorem eventually_forall_triangleBaseOrbitCurve_mem_of_mem_nhdsWithin_toLp_zero
     (hU : U ∈ 𝓝[triangleBase] WithLp.toLp 2 (0, 0)) :
     ∀ᶠ t in 𝓝[>] 0, ∀ σ ∈ Icc 0 S, triangleBaseOrbitCurve C σ t ∈ U := by
   obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
-  obtain ⟨ε, hε, hεV⟩ := exists_forall_abs_sub_lt_mem hV
+  obtain ⟨ε, hε, hεV⟩ := WithLp.exists_pos_forall_toLp_mem_of_mem_nhds hV
   -- The flow for the longest time moves a small point furthest, and still close to `0`.
   have hcont : ContinuousAt (intervalBaseFlow C (max S 0)) 0 :=
     (contDiff_intervalBaseFlow_of_mul_nonneg (mul_nonneg hC (le_max_right S 0))
@@ -1100,9 +1090,9 @@ theorem eventually_forall_triangleBaseOrbitCurve_mem_of_mem_nhdsWithin_toLp_zero
   have h0 := (intervalBaseFlow_mem_Icc_zero_one C σ ht').1
   have h1 := intervalBaseFlow_le_intervalBaseFlow hC (hσ.2.trans (le_max_left S 0)) ht'
   refine hVU ⟨hεV _ _ ?_ ?_, triangleBaseOrbitCurve_mem_triangleBase (mul_nonneg hC hσ.1) ht'⟩
-  · rw [sub_zero, abs_of_nonneg h0]
+  · rw [Real.dist_eq, sub_zero, abs_of_nonneg h0]
     exact h1.trans_lt htS
-  · rw [sub_zero, abs_of_pos ht.1]
+  · rw [Real.dist_eq, sub_zero, abs_of_pos ht.1]
     exact htε
 
 /-- **The orbit curves reach the sink uniformly.** For `C ≥ 0`, near `t = 1` the orbit curves of
@@ -1113,7 +1103,7 @@ theorem eventually_forall_triangleBaseOrbitCurve_mem_of_mem_nhdsWithin_toLp_one_
     (hU : U ∈ 𝓝[triangleBase] WithLp.toLp 2 (1, 1)) :
     ∀ᶠ t in 𝓝[<] 1, ∀ σ, 0 ≤ σ → triangleBaseOrbitCurve C σ t ∈ U := by
   obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
-  obtain ⟨ε, hε, hεV⟩ := exists_forall_abs_sub_lt_mem hV
+  obtain ⟨ε, hε, hεV⟩ := WithLp.exists_pos_forall_toLp_mem_of_mem_nhds hV
   filter_upwards [Ioo_mem_nhdsLT (show max (1 - ε) 0 < 1 from
     max_lt_iff.2 ⟨by linarith, zero_lt_one⟩)] with t ht σ hσ
   obtain ⟨htε, ht0⟩ := max_lt_iff.1 ht.1
@@ -1122,9 +1112,9 @@ theorem eventually_forall_triangleBaseOrbitCurve_mem_of_mem_nhdsWithin_toLp_one_
   have h0 := le_intervalBaseFlow (mul_nonneg hC hσ) ht'
   have h1 := (intervalBaseFlow_mem_Icc_zero_one C σ ht').2
   refine hVU ⟨hεV _ _ ?_ ?_, triangleBaseOrbitCurve_mem_triangleBase (mul_nonneg hC hσ) ht'⟩
-  · rw [abs_sub_lt_iff]
+  · rw [Real.dist_eq, abs_sub_lt_iff]
     constructor <;> linarith
-  · rw [abs_sub_lt_iff]
+  · rw [Real.dist_eq, abs_sub_lt_iff]
     constructor <;> linarith [ht.2]
 
 end OrbitCurve

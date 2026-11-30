@@ -63,6 +63,8 @@ reached by this family.
 
 * `TauCeti.IsTriangleField.isMIntegralCurve_triangleOrbitContinuationField_iff`: its trajectories
   are those of `W` along the orbit.
+* `TauCeti.IsTriangleField.snd_eq_triangleBaseOrbitCurve_of_isMIntegralCurve`: a trajectory of
+  `W` through a point of an orbit curve runs along the curve.
 * `TauCeti.IsTriangleField.morseContinuationSlice_triangleOrbitContinuationField`: its continuation
   slices.
 * `TauCeti.IsTriangleField.isContinuationField_triangleOrbitContinuationField`: it is a
@@ -180,6 +182,19 @@ theorem isMIntegralCurve_triangleOrbitContinuationField_iff (hCσ : 0 ≤ C * σ
   isMIntegralCurve_curveContinuationField_iff (hasDerivAt_triangleBaseOrbitCurve hCσ)
     (hW.snd_triangleBaseOrbitCurve_eq hCσ) hℓ
 
+/-- **A trajectory through an orbit curve runs along it.** For a triangle field `W` at rate `C` and
+`C σ ≥ 0`, an integral curve `γ` of `W` passing at time `0` through the point of parameter `1 / 2`
+of the orbit curve of time `σ` is at time `s` at its point of parameter `Φ_s (1 / 2)`: the flow of
+the base carries it along the curve. -/
+theorem snd_eq_triangleBaseOrbitCurve_of_isMIntegralCurve (hCσ : 0 ≤ C * σ)
+    {γ : ℝ → M × WithLp 2 (ℝ × ℝ)} (hγ : IsMIntegralCurve γ W)
+    (hγ0 : (γ 0).2 = triangleBaseOrbitCurve C σ (1 / 2)) (s : ℝ) :
+    (γ s).2 = triangleBaseOrbitCurve C σ (intervalBaseFlow C s (1 / 2)) := by
+  have hmem : (1 / 2 : ℝ) ∈ Icc 0 1 := ⟨by norm_num, by norm_num⟩
+  have h₀ : (γ 0).2 ∈ triangleBase := hγ0 ▸ triangleBaseOrbitCurve_mem_triangleBase hCσ hmem
+  rw [hW.snd_eq_triangleBaseFlow hγ h₀ s, hγ0, sub_zero,
+    triangleBaseFlow_triangleBaseOrbitCurve C s σ ⟨by norm_num, by norm_num⟩]
+
 /-- **The continuation slices of an orbit continuation field.** For a triangle field `W` at rate
 `C` and `C σ ≥ 0`, the middle-level slice of the continuation trajectories of the orbit
 continuation field of time `σ` from `(p, 0)` to `(r, 1)` consists of the points `x` such that a
@@ -195,14 +210,9 @@ theorem morseContinuationSlice_triangleOrbitContinuationField (hCσ : 0 ≤ C * 
   obtain ⟨_, hℓ⟩ := exists_apply_triangleBaseOrbitCurve_sub_eq (C := C) (σ := σ)
   have h := morseContinuationSlice_curveContinuationField_eq
     (hasDerivAt_triangleBaseOrbitCurve hCσ) (hW.snd_triangleBaseOrbitCurve_eq hCσ) hℓ
-    (fun γ hγ hγ0 s ↦ ⟨intervalBaseFlow C s (1 / 2), ?_⟩) p r
-  · rwa [triangleBaseOrbitCurve_apply_zero, triangleBaseOrbitCurve_apply_one] at h
-  -- A trajectory of `W` through a point of the orbit curve runs along the curve, carried by the
-  -- flow of the base.
-  have hmem : (1 / 2 : ℝ) ∈ Icc 0 1 := ⟨by norm_num, by norm_num⟩
-  have h₀ : (γ 0).2 ∈ triangleBase := hγ0 ▸ triangleBaseOrbitCurve_mem_triangleBase hCσ hmem
-  rw [hW.snd_eq_triangleBaseFlow hγ h₀ s, hγ0, sub_zero,
-    triangleBaseFlow_triangleBaseOrbitCurve C s σ ⟨by norm_num, by norm_num⟩]
+    (fun γ hγ hγ0 s ↦
+      ⟨_, hW.snd_eq_triangleBaseOrbitCurve_of_isMIntegralCurve hCσ hγ hγ0 s⟩) p r
+  rwa [triangleBaseOrbitCurve_apply_zero, triangleBaseOrbitCurve_apply_one] at h
 
 /-- **The orbit continuation fields form a family of continuation fields.** For a triangle field
 `W` from `X₀` through `X₁` to `X₂` at rate `C ≥ 0` and a time `S ≥ 0`, the orbit continuation
@@ -246,8 +256,7 @@ theorem mem_morseDigonSlice_triangleOrbitContinuationField (hC : 0 ≤ C) {S : �
   rw [mem_morseDigonSlice]
   refine and_congr_right fun hy ↦ ?_
   rw [hW.morseContinuationSlice_triangleOrbitContinuationField
-    (mul_nonneg hC (mul_nonneg hS hy.1))]
-  rfl
+    (mul_nonneg hC (mul_nonneg hS hy.1)), mem_ofPred_eq]
 
 end IsTriangleField
 
