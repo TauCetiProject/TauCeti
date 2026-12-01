@@ -236,7 +236,8 @@ private theorem exists_besselPotential_smul_eq_add_and_norm_le (φ : ContDiffBum
     Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 (by rw [coe_toLpCLM, hu])
   refine ⟨r, ?_, hrn.trans ?_⟩
   · rw [← hr, ← map_add, ← Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq (r := 2) huf .rfl,
-      ← toDistr_paraproductLpCLM_add hN hs u v hu hv, toDistr_add, toDistr_inclusion, add_assoc]
+      ← toDistr_paraproductLpCLM_add_paraproductRightLpCLM_add_resonantCLM_eq_smul hN hs u v hu
+        hv, toDistr_add, toDistr_inclusion, add_assoc]
   · calc C₃ * ‖y‖ ≤ C₃ * (C₁ * ‖u‖ * ‖g‖ + C₂ * ‖u‖ * (C₀ * ‖g‖)) := by gcongr
       _ = C₃ * (C₁ + C₂ * C₀) * ‖u‖ * ‖g‖ := by ring
 

@@ -64,8 +64,8 @@ The time-weighted product estimate lives in
   `T_u^N v + T_v^N u + R_N(u, v)` for any admissible gap `N`.
 * Single-block (`toDistr_smulL_of_block_eq_zero`) and constant-`1` (`smulL_one_left`,
   `smulL_one_right`) identities.
-* `TauCeti.BesovSpace.toDistr_paraproductLpCLM_add`: Bony's decomposition of the pointwise product
-  of elements of positive regularity.
+* `TauCeti.BesovSpace.toDistr_paraproductLpCLM_add_paraproductRightLpCLM_add_resonantCLM_eq_smul`:
+  Bony's decomposition of the pointwise product of elements of positive regularity.
 * `TauCeti.BesovSpace.exists_toDistr_eq_smul_and_norm_le`: for `s > 0`, the product of
   `u ∈ B^s_{p₁,q} ∩ L^{p₃}` and `v ∈ B^s_{p₂,q} ∩ L^{p₄}` lies in `B^s_{r,q}`, with the tame
   estimate above, uniformly in the exponents.
@@ -345,8 +345,9 @@ omit [p₁.HolderTriple p₂ r] in
 be represented by `f ∈ L^{p₃}` and `v ∈ B^s_{p₂,q}` by `g ∈ L^{p₄}`, with
 `1/r = 1/p₁ + 1/p₄ = 1/p₃ + 1/p₂`. For every gap `N` with `φ.rOut < 2 ^ N * φ.rIn`, the paraproducts
 `T_f v` and `T_g u` and the resonant part `R_N(u, g)` add up to the pointwise product `u g`. -/
-theorem toDistr_paraproductLpCLM_add {N : ℕ} (hN : φ.rOut < 2 ^ N * φ.rIn) [Fact (1 ≤ p₃)]
-    [Fact (1 ≤ p₄)] [Fact (1 ≤ q)] [p₁.HolderTriple p₄ r] [p₃.HolderTriple p₂ r] (hs : 0 < s)
+theorem toDistr_paraproductLpCLM_add_paraproductRightLpCLM_add_resonantCLM_eq_smul {N : ℕ}
+    (hN : φ.rOut < 2 ^ N * φ.rIn) [Fact (1 ≤ p₃)] [Fact (1 ≤ p₄)] [Fact (1 ≤ q)]
+    [p₁.HolderTriple p₄ r] [p₃.HolderTriple p₂ r] (hs : 0 < s)
     (u : BesovSpace ℂ φ s p₁ q) (v : BesovSpace F φ s p₂ q) {f : Lp ℂ p₃ (volume : Measure E)}
     {g : Lp F p₄ (volume : Measure E)} (hf : u.toDistr = f) (hg : v.toDistr = g) :
     (paraproductLpCLM r hN f v).toDistr + (paraproductRightLpCLM r hN u g).toDistr +
@@ -405,7 +406,7 @@ theorem exists_toDistr_eq_smul_and_norm_le (hs : 0 < s) :
   set w₃ := resonantCLM r q N hs₀ u g'
   refine ⟨w₁ + w₂ + inclusion F φ r hle le_rfl w₃, ?_, ?_⟩
   · rw [toDistr_add, toDistr_add, toDistr_inclusion]
-    exact toDistr_paraproductLpCLM_add hN hs u v hf hg
+    exact toDistr_paraproductLpCLM_add_paraproductRightLpCLM_add_resonantCLM_eq_smul hN hs u v hf hg
   · have hn₁ : ‖w₁‖ ≤ C₁ * ‖f‖ * ‖v‖ :=
       ((paraproductLpCLM r hN).le_opNorm₂ f v).trans (by gcongr; exact h₁)
     have hn₂ : ‖w₂‖ ≤ C₂ * ‖u‖ * ‖g‖ :=
