@@ -173,6 +173,35 @@ end ProbabilityTheory
 
 namespace MeasureTheory.Measure
 
+/-- The cdf of a nonzero finite measure is the mass of the closed ray divided by total mass. -/
+theorem cdf_eq_measureReal_div (μ : Measure ℝ) [IsFiniteMeasure μ] [NeZero μ] (x : ℝ) :
+    cdf μ x = μ.real (Iic x) / μ.real univ := by
+  have hmarg : ((dirac Unit.unit).prod μ).fst = μ univ • dirac Unit.unit := by
+    ext1 s hs
+    rw [fst_apply hs, ← prod_univ, prod_prod, smul_apply, smul_eq_mul, mul_comm]
+  have hmass : μ univ * ENNReal.ofReal (cdf μ x) = μ (Iic x) := by
+    simpa only [cdf, hmarg, prod_prod, measure_univ, one_mul, lintegral_smul_measure,
+      lintegral_dirac] using! lintegral_condCDF ((dirac Unit.unit).prod μ) x
+  apply (eq_div_iff measureReal_univ_ne_zero).2
+  simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal (cdf_nonneg μ x), Measure.real,
+    mul_comm] using congrArg ENNReal.toReal hmass
+
+/-- Multiplying a finite measure by a positive finite constant preserves its cdf. -/
+@[simp]
+theorem cdf_nnreal_smul (μ : Measure ℝ) [IsFiniteMeasure μ] (c : ℝ≥0) (hc : c ≠ 0) :
+    cdf (c • μ) = cdf μ := by
+  obtain rfl | hμ := eq_or_ne μ 0
+  · simp
+  have : NeZero μ := ⟨hμ⟩
+  have hc' : (c : ℝ) ≠ 0 := by exact_mod_cast hc
+  have : NeZero (c • μ) := ⟨by
+    change (c : ℝ≥0∞) • μ ≠ 0
+    simp [hc, hμ]⟩
+  ext x
+  rw [cdf_eq_measureReal_div, cdf_eq_measureReal_div, measureReal_nnreal_smul_apply,
+    measureReal_nnreal_smul_apply]
+  exact mul_div_mul_left _ _ hc'
+
 /-- A cdf composed with an a.e. measurable function belongs to every `Lᵖ` on a finite measure
 space, since its values lie in `[0, 1]`. -/
 theorem memLp_cdf_comp (ν : Measure ℝ) {α : Type*} [MeasurableSpace α]
