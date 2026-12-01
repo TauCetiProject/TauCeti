@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.LocalHomology.Twisted
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Over
-import TauCeti.Algebra.Module.Equiv.SpanSingleton
+import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 
 /-!
 # Twisted top classes under the shriek map of a point
@@ -128,10 +128,10 @@ theorem span_twistedHomologyComplFiberIso_hom_fiberLocalization_eq_top {ε : ℝ
     (hμ : Submodule.span R {(((pullback p.hom).obj L).fiberLocalization id y m).hom μ} = ⊤) :
     Submodule.span R
         {(TopCat.twistedHomologyComplFiberIso L e hb hε hε₀ hp n m h).hom.hom
-          ((((pullback p.hom).obj L).fiberLocalization p b m).hom μ)} = ⊤ := by
-  rw [← (TopCat.twistedHomologyComplFiberIso L e hb hε hε₀ hp n m h).toLinearEquiv_apply,
-    LinearEquiv.span_singleton_apply_eq_top_iff]
-  exact span_fiberLocalization_eq_top e hb h hy φ ψ hp hμ
+          ((((pullback p.hom).obj L).fiberLocalization p b m).hom μ)} = ⊤ :=
+  (ModuleCat.span_singleton_apply_eq_top_iff
+    (TopCat.twistedHomologyComplFiberIso L e hb hε hε₀ hp n m h).hom).2
+    (span_fiberLocalization_eq_top e hb h hy φ ψ hp hμ)
 
 include hb h hy in
 /-- **The image of a twisted top class under a map of fibrations** (Barraud–Damian–Humilière–Oancea,

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.FundamentalClass.Twisted
 public import TauCeti.Geometry.Manifold.Orientation.Cover.LivesOver
+import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 
 /-!
 # The twisted fundamental class of the total space of a fibration
@@ -38,7 +39,7 @@ is a copy of `ℤ`: it is the fibre of `o(TM)` at `y`
 orientation over `y`
 (`TauCeti.Manifold.OrientationCover.nonempty_twistedLocalHomology_linearEquiv`). The isomorphism
 `η` carries both facts to the coefficients `p*L`
-(`TopPair.span_twistedHomologyCoefficientMap_apply_eq_top_iff`), and the
+(`TopPair.twistedHomologyCoefficientIso`, `ModuleCat.span_singleton_apply_eq_top_iff`), and the
 general statement for pulled-back coefficients
 (`TauCeti.LocalCoefficientSystem.span_twistedHomologyComplFiberIso_hom_fiberLocalization_eq_top`)
 applies.
@@ -106,9 +107,9 @@ private theorem exists_linearEquiv_and_span_fiberLocalization_eq_top (y : M) :
   have hloc := congrArg (fun φ ↦ φ.hom (twistedFundamentalClass M hE))
     (twistedHomologyCoefficientMap_comp_fiberLocalization η.hom (id : M → M) y (n + 1))
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hloc
-  rw [hloc]
-  exact (TopPair.span_twistedHomologyCoefficientMap_apply_eq_top_iff
-    (P := TopPair.ofSubset (((id : M → M) ⁻¹' {y})ᶜ : Set (_root_.TopCat.of M))) η).2
+  rw [hloc, ← TopPair.twistedHomologyCoefficientIso_hom
+    (P := TopPair.ofSubset (((id : M → M) ⁻¹' {y})ᶜ : Set (_root_.TopCat.of M))) η]
+  exact (ModuleCat.span_singleton_apply_eq_top_iff _).2
     (span_fiberLocalization_twistedFundamentalClass_eq_top hE y)
 
 omit [T2Space M] [CompactSpace M] [T1Space B] in
