@@ -542,7 +542,7 @@ theorem exists_mem_nhds_forall_cutoffTempered_restrictCLM_iff {Ω' : Opens E} (h
   constructor
   · rintro ⟨U, hU, hUΩ', hT⟩
     refine ⟨U, hU, hUΩ'.trans h, fun ψ hψ ↦ ?_⟩
-    obtain ⟨ψ', rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset h (hψ.trans hUΩ')
+    obtain ⟨ψ', rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset ℝ h (hψ.trans hUΩ')
     rw [← cutoffTempered_restrictCLM]
     exact hT ψ' (by rwa [TestFunction.coe_monoCLM_of_le le_rfl h] at hψ)
   · rintro ⟨U, hU, -, hT⟩
