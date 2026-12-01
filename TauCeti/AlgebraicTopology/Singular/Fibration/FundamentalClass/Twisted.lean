@@ -29,8 +29,9 @@ generator of `Hₙ(F; L_b)`
 the twisted shriek image of the twisted top class of `E` is, up to a unit, the top class of the
 fibre. Only the localization of `μ` at one point `y` of the fibre is used, together with the
 hypotheses that `Hₙ(F; L_b)` and the twisted local homology `Hₙ₊ᵣ(E, E ∖ {y}; p*L)` are both
-isomorphic to `R`. The localization of `μ` at `y` factors through its localization at the fibre,
-and a linear map between two copies of `R` reflects generators
+isomorphic to `R`. The localization of `μ` at `y` factors through its localization at the fibre
+(`TauCeti.LocalCoefficientSystem.fiberLocalization_comp_twistedHomologyComplRestriction`), and a
+linear map between two copies of `R` reflects generators
 (`LinearMap.span_singleton_eq_top_of_span_singleton_apply_eq_top`).
 
 Combined with the naturality of the twisted shriek map
@@ -73,48 +74,6 @@ universe u
 
 namespace TauCeti.LocalCoefficientSystem
 
-section Restriction
-
-variable {E : _root_.TopCat.{u}} {M : Type*} {p : E → M} {b : M} {y : E}
-
-/-- The map of pairs `(E, E ∖ p⁻¹(b)) ⟶ (E, E ∖ {y})` for a point `y` of the fibre over `b`, whose
-ambient component is the identity of `E` by definition. -/
-private abbrev fiberComplPointPairMap (hy : p y = b) :
-    TopPair.ofSubset ((p ⁻¹' {b})ᶜ : Set E) ⟶
-      TopPair.ofSubset (((id : E → E) ⁻¹' {y})ᶜ : Set E) :=
-  have hσ : MapsTo (𝟙 E : E ⟶ E) ((p ⁻¹' {b})ᶜ) (((id : E → E) ⁻¹' {y})ᶜ) := by
-    intro x hx hxy
-    exact hx (by simp_all)
-  TopPair.ofHom (𝟙 E) (TopCat.ofHom ⟨hσ.restrict, (𝟙 E : E ⟶ E).hom.continuous.restrict hσ⟩)
-
-/-- **The localization at a point factors through the localization at its fibre**: for a point `y`
-of the fibre of `p` over `b` and a local system `K` on `E`, some linear map
-`Hₘ(E, E ∖ p⁻¹(b); K) → Hₘ(E, E ∖ {y}; K)` sends the localization of every class at the fibre to
-its localization at `y`. -/
-private theorem exists_linearMap_fiberLocalization {R : Type*} [Ring R]
-    (K : LocalCoefficientSystem.{_, u, u} R E) (hy : p y = b) (m : ℕ) :
-    ∃ r : (TopPair.ofSubset ((p ⁻¹' {b})ᶜ : Set E)).twistedHomology K m →ₗ[R]
-        (TopPair.ofSubset (((id : E → E) ⁻¹' {y})ᶜ : Set E)).twistedHomology K m,
-      ∀ α, r ((K.fiberLocalization p b m).hom α) = (K.fiberLocalization id y m).hom α := by
-  -- The map of pairs has identity ambient component, so on absolute homology it is the identity,
-  -- up to the identification of `K` with its pullback along the identity. The ambient space
-  -- `(TopPair.ofSubset _).fst` of the pairs is `E` only up to unfolding, so the rewrites are `erw`.
-  have key : (TopPair.ofSubset ((p ⁻¹' {b})ᶜ : Set E)).twistedHomologyπ K m ≫
-      (TopPair.ofSubset ((p ⁻¹' {b})ᶜ : Set E)).twistedHomologyCoefficientMap
-        ((pullbackIdIso E).inv.app K) m ≫
-      TopPair.twistedHomologyMap (fiberComplPointPairMap hy) K m =
-      (TopPair.ofSubset (((id : E → E) ⁻¹' {y})ᶜ : Set E)).twistedHomologyπ K m := by
-    erw [TopPair.twistedHomologyπ_comp_twistedHomologyCoefficientMap_assoc,
-      ← TopPair.twistedHomologyπ_naturality, twistedHomologyMap_id]
-    erw [← twistedHomologyCoefficientMap_comp_assoc, Iso.inv_hom_id_app,
-      twistedHomologyCoefficientMap_id, Category.id_comp]
-  exact ⟨((TopPair.ofSubset ((p ⁻¹' {b})ᶜ : Set E)).twistedHomologyCoefficientMap
-      ((pullbackIdIso E).inv.app K) m ≫
-    TopPair.twistedHomologyMap (fiberComplPointPairMap hy) K m).hom,
-    fun α ↦ congrArg (fun φ ↦ φ.hom α) key⟩
-
-end Restriction
-
 variable {V : Type u} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {E B : _root_.TopCat.{u}} [T1Space B] {p : E ⟶ B} {R : Type*} [CommRing R]
   {L : LocalCoefficientSystem.{_, u, u} R B} (e : OpenPartialHomeomorph B V) {b : B}
@@ -138,11 +97,15 @@ theorem span_fiberLocalization_eq_top
     (hμ : Submodule.span R {(((pullback p.hom).obj L).fiberLocalization id y m).hom μ} = ⊤) :
     Submodule.span R {(((pullback p.hom).obj L).fiberLocalization p b m).hom μ} = ⊤ := by
   obtain ⟨ε, hε₀, hε⟩ := Metric.isOpen_iff.1 e.open_target (e b) (e.map_source hb)
-  obtain ⟨r, hr⟩ := exists_linearMap_fiberLocalization ((pullback p.hom).obj L) hy m
-  -- The localization along the fibre is a copy of `R`, through the homology of the fibre.
-  refine LinearMap.span_singleton_eq_top_of_span_singleton_apply_eq_top r
+  have hyb : ((id : E → E) ⁻¹' {y}) ⊆ p ⁻¹' {b} := by
+    rintro _ rfl
+    exact hy
+  -- The localization along the fibre is a copy of `R`, through the homology of the fibre, and it
+  -- restricts to the localization at `y`.
+  refine LinearMap.span_singleton_eq_top_of_span_singleton_apply_eq_top
+    (((pullback p.hom).obj L).twistedHomologyComplRestriction hyb m).hom
     ((TopCat.twistedHomologyComplFiberIso L e hb hε hε₀ hp n m h).toLinearEquiv.trans ψ) φ ?_
-  rw [hr]
+  rw [← ModuleCat.comp_apply, fiberLocalization_comp_twistedHomologyComplRestriction]
   exact hμ
 
 include hy in

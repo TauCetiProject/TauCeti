@@ -56,6 +56,9 @@ the definition because it does not depend on a chart at `b`.
 ## Main definitions
 
 * `TauCeti.LocalCoefficientSystem.fiberLocalization`: the map `Hₖ(E; K) → Hₖ(E, E ∖ p⁻¹(b); K)`.
+* `TauCeti.LocalCoefficientSystem.twistedHomologyComplRestriction`: the restriction
+  `Hₖ(E, E ∖ T; K) → Hₖ(E, E ∖ S; K)` for `S ⊆ T`, compatible with localization at the fibre
+  (`TauCeti.LocalCoefficientSystem.fiberLocalization_comp_twistedHomologyComplRestriction`).
 * `TauCeti.LocalCoefficientSystem.fiberComplTwistedHomologyMap`: the map
   `Hₖ(E, E ∖ p⁻¹(b); p*L) → Hₖ(E', E' ∖ p'⁻¹(b); p'*L)` induced by a map over the base.
 * `TauCeti.LocalCoefficientSystem.LivesOverFundamentalClass`: its value at `α` is nonzero.
@@ -139,6 +142,43 @@ theorem twistedHomologyMap_comp_fiberLocalization (σ : E ⟶ E') {p : E → M} 
       ((pullback σ.hom).obj K').fiberLocalization p b k ≫
         TopPair.twistedHomologyMap (fiberComplPairMap σ h b) K' k :=
   TopPair.twistedHomologyπ_naturality (fiberComplPairMap σ h b) K' k
+
+/-- The **restriction of twisted local homology** along an inclusion `S ⊆ T` of subsets of `E`: the
+map `Hₖ(E, E ∖ T; K) → Hₖ(E, E ∖ S; K)` induced by the map of pairs `(E, E ∖ T) ⟶ (E, E ∖ S)`. That
+map of pairs has the identity of `E` as ambient component by definition, so its twisted homology
+map has source coefficients the pullback of `K` along the identity, identified with `K` first. This
+is the twisted counterpart of `TauCeti.localHomologyRestriction`. -/
+noncomputable def twistedHomologyComplRestriction {S T : Set E} (h : S ⊆ T) (k : ℕ) :
+    (TopPair.ofSubset Tᶜ).twistedHomology K k ⟶ (TopPair.ofSubset Sᶜ).twistedHomology K k :=
+  have hσ : MapsTo (𝟙 E : E ⟶ E) Tᶜ Sᶜ := fun _ hx hxS ↦ hx (h hxS)
+  (TopPair.ofSubset Tᶜ).twistedHomologyCoefficientMap ((pullbackIdIso E).inv.app K) k ≫
+    TopPair.twistedHomologyMap
+      (TopPair.ofHom (𝟙 E) (TopCat.ofHom ⟨hσ.restrict, (𝟙 E : E ⟶ E).hom.continuous.restrict hσ⟩)
+        : TopPair.ofSubset Tᶜ ⟶ TopPair.ofSubset Sᶜ) K k
+
+/-- **Restriction of twisted local homology commutes with the passage from absolute homology**: for
+`S ⊆ T`, the image of a class in `Hₖ(E, E ∖ T; K)` restricts to its image in `Hₖ(E, E ∖ S; K)`. -/
+@[reassoc]
+theorem twistedHomologyπ_comp_twistedHomologyComplRestriction {S T : Set E} (h : S ⊆ T) (k : ℕ) :
+    (TopPair.ofSubset Tᶜ).twistedHomologyπ K k ≫ K.twistedHomologyComplRestriction h k =
+      (TopPair.ofSubset Sᶜ).twistedHomologyπ K k := by
+  -- The ambient space `(TopPair.ofSubset _).fst` of the pairs is `E` only up to unfolding, so the
+  -- rewrites are `erw`.
+  erw [TopPair.twistedHomologyπ_comp_twistedHomologyCoefficientMap_assoc,
+    ← TopPair.twistedHomologyπ_naturality, twistedHomologyMap_id]
+  erw [← twistedHomologyCoefficientMap_comp_assoc, Iso.inv_hom_id_app,
+    twistedHomologyCoefficientMap_id, Category.id_comp]
+
+/-- **Localization at a fibre restricts to localization at a smaller fibre**: if the fibre of
+`q : E → M'` over `c` lies in the fibre of `p : E → M` over `b`, for instance a point of the fibre
+of `p` with `q` the identity, then the localization at the fibre of `p` followed by the restriction
+`Hₖ(E, E ∖ p⁻¹(b); K) → Hₖ(E, E ∖ q⁻¹(c); K)` is the localization at the fibre of `q`. -/
+@[reassoc]
+theorem fiberLocalization_comp_twistedHomologyComplRestriction {M' : Type*} {p : E → M}
+    {q : E → M'} {b : M} {c : M'} (h : q ⁻¹' {c} ⊆ p ⁻¹' {b}) (k : ℕ) :
+    K.fiberLocalization p b k ≫ K.twistedHomologyComplRestriction h k =
+      K.fiberLocalization q c k :=
+  K.twistedHomologyπ_comp_twistedHomologyComplRestriction h k
 
 end Localization
 

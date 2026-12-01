@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.FundamentalClass.Twisted
 public import TauCeti.Geometry.Manifold.Orientation.Cover.LivesOver
-import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
 # The twisted fundamental class of the total space of a fibration
@@ -36,7 +35,9 @@ local homology `Hₙ₊₁(M, M ∖ {y}; o(TM))`
 (`TauCeti.Manifold.OrientationCover.span_fiberLocalization_twistedFundamentalClass_eq_top`), which
 is a copy of `ℤ`: it is the fibre of `o(TM)` at `y`
 (`TauCeti.TopCat.twistedHomologyComplSingletonIso`), identified with `ℤ` by evaluation at a local
-orientation over `y`. The isomorphism `η` carries both facts to the coefficients `p*L`, and the
+orientation over `y` (`TauCeti.Manifold.OrientationCover.twistedLocalHomologyLinearEquiv`). The
+isomorphism `η` carries both facts to the coefficients `p*L`
+(`TopPair.span_twistedHomologyCoefficientMap_apply_eq_top_iff`), and the
 general statement for pulled-back coefficients
 (`TauCeti.LocalCoefficientSystem.span_twistedHomologyComplFiberIso_hom_fiberLocalization_eq_top`)
 applies.
@@ -85,15 +86,6 @@ variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   (e : OpenPartialHomeomorph B V) {b : B} (hb : b ∈ e.source) {k : ℕ}
   (h : k + finrank ℝ V = n + 1)
 
-/-- An isomorphism of local systems carries generators of relative twisted homology to
-generators. -/
-private theorem span_twistedHomologyCoefficientMap_eq_top {P : TopPair.{0}}
-    {K K' : LocalCoefficientSystem.{0, 0, 0} ℤ P.fst} (θ : K ≅ K') {d : ℕ}
-    {z : P.twistedHomology K d} (hz : (ℤ ∙ z) = ⊤) :
-    (ℤ ∙ (P.twistedHomologyCoefficientMap θ.hom d).hom z) = ⊤ := by
-  have h := (P.twistedHomologyCoefficientIso θ d).toLinearEquiv.span_singleton_apply_eq_top_iff.2 hz
-  rwa [Iso.toLinearEquiv_apply, TopPair.twistedHomologyCoefficientIso_hom] at h
-
 omit [T1Space B] in
 include hE in
 /-- **The twisted local homology of `M` at a point is infinite cyclic, with coefficients pulled
@@ -108,44 +100,28 @@ private theorem exists_linearEquiv_and_span_fiberLocalization_eq_top (y : M) :
         ⊤ := by
   obtain ⟨x, hx⟩ := VectorBundleOrientationCover.surjective_proj (F := E)
     (E := (TangentSpace 𝓘(ℝ, E) : M → Type)) (Fintype.card_fin _) y
-  obtain ⟨δ, hδ₀, hδ⟩ := Metric.isOpen_iff.1 (chartAt E y).open_target (chartAt E y y)
-    ((chartAt E y).map_source (mem_chart_source E y))
-  -- The twisted local homology with coefficients `o(TM)` is the fibre of `o(TM)` at `y`, a copy of
-  -- `ℤ` by evaluation at the orientation `x` of the tangent space at `y`.
-  have e₁ : (TopPair.ofSubset (((id : M → M) ⁻¹' {y})ᶜ : Set (_root_.TopCat.of M))).twistedHomology
-      ((isCoveringMap_projHom E M).signLocalSystem ℤ _
-        VectorBundleOrientationCover.proj_comp_deck) (n + 1) ≅
-      ((isCoveringMap_projHom E M).signLocalSystem ℤ _
-        VectorBundleOrientationCover.proj_comp_deck).obj (FundamentalGroupoid.mk y) :=
-    hE ▸ TopCat.twistedHomologyComplSingletonIso _ (chartAt E y) (mem_chart_source E y) hδ hδ₀
-  let eM := (e₁.toLinearEquiv.trans ((isCoveringMap_projHom E M).signLocalSystemObjEquiv _
-    VectorBundleOrientationCover.proj_comp_deck (FundamentalGroupoid.mk y))).trans
-      (signFiberEquiv VectorBundleOrientationCover.deck_ne_self
-        (fun _ _ h ↦ VectorBundleOrientationCover.eq_or_eq_deck (Fintype.card_fin _) h) ⟨x, hx⟩)
   -- The isomorphism `η` carries the coefficients `o(TM)` to `p*L`, compatibly with localization.
   refine ⟨((TopPair.ofSubset (((id : M → M) ⁻¹' {y})ᶜ : Set (_root_.TopCat.of M))
-    ).twistedHomologyCoefficientIso η (n + 1)).toLinearEquiv.symm.trans eM, ?_⟩
+    ).twistedHomologyCoefficientIso η (n + 1)).toLinearEquiv.symm.trans
+      (twistedLocalHomologyLinearEquiv hE hx), ?_⟩
   have hloc := congrArg (fun φ ↦ φ.hom (twistedFundamentalClass M hE))
     (twistedHomologyCoefficientMap_comp_fiberLocalization η.hom (id : M → M) y (n + 1))
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hloc
   rw [hloc]
-  exact span_twistedHomologyCoefficientMap_eq_top
-    (P := TopPair.ofSubset (((id : M → M) ⁻¹' {y})ᶜ : Set (_root_.TopCat.of M))) η
+  exact (TopPair.span_twistedHomologyCoefficientMap_apply_eq_top_iff
+    (P := TopPair.ofSubset (((id : M → M) ⁻¹' {y})ᶜ : Set (_root_.TopCat.of M))) η).2
     (span_fiberLocalization_twistedFundamentalClass_eq_top hE y)
 
 omit [T2Space M] [CompactSpace M] [T1Space B] in
-/-- A fibre whose homology in some degree is a copy of `ℤ` is nonempty, since the homology of the
-empty space vanishes. -/
+/-- A fibre whose homology in some degree is a copy of `ℤ` is nonempty, since a space with nonzero
+singular homology is nonempty (`TauCeti.nonempty_of_not_isZero_singularHomology`). -/
 private theorem exists_apply_eq_of_linearEquiv {N : ModuleCat.{0} ℤ}
     (ψ : (((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj N).obj
       (_root_.TopCat.of (p ⁻¹' {b})) : ModuleCat.{0} ℤ) ≃ₗ[ℤ] ℤ) :
     ∃ y : M, p y = b := by
-  rcases isEmpty_or_nonempty (p ⁻¹' {b}) with h | ⟨⟨y, hy⟩⟩
-  · have : IsEmpty (_root_.TopCat.of (p ⁻¹' {b})) := h
-    have := ModuleCat.isZero_iff_subsingleton.1
-      (isZero_singularHomology_of_isEmpty N (_root_.TopCat.of (p ⁻¹' {b})) k)
-    exact absurd (ψ.symm.injective (Subsingleton.elim _ _)) zero_ne_one
-  · exact ⟨y, hy⟩
+  obtain ⟨⟨y, hy⟩⟩ := nonempty_of_not_isZero_singularHomology fun hz ↦ zero_ne_one <|
+    ψ.symm.injective ((ModuleCat.isZero_iff_subsingleton.1 hz).elim _ _)
+  exact ⟨y, hy⟩
 
 include hE in
 /-- **The twisted shriek image of the twisted top class of the total space generates the homology

@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
 # The coefficient long exact sequence in twisted singular homology
@@ -32,7 +33,8 @@ on absolute and on relative twisted homology
 subtraction (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientMap_sub`). An isomorphism
 of local systems induces an isomorphism on absolute and on relative twisted homology
 (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientIso`,
-`TopPair.twistedHomologyCoefficientIso`).
+`TopPair.twistedHomologyCoefficientIso`), which on relative twisted homology carries generators to
+generators (`TopPair.span_twistedHomologyCoefficientMap_apply_eq_top_iff`).
 
 These are sequences varying the coefficients on one space. They supply the geometric connecting
 maps needed to compare local-coefficient homology with algebraic homology theories, in particular
@@ -220,6 +222,17 @@ lemma twistedHomologyCoefficientIso_inv {L K : LocalCoefficientSystem.{u, v, max
     (P.twistedHomologyCoefficientIso e k).inv = P.twistedHomologyCoefficientMap e.inv k := by
   simp only [twistedHomologyCoefficientIso, Functor.mapIso_inv,
     HomologicalComplex.homologyFunctor_map, twistedChainComplexCoefficientIso_inv]
+
+/-- **An isomorphism of local systems carries generators to generators** of relative twisted
+homology: for `e : L ≅ K`, the image of a class `z` under the induced map spans
+`Hₖ(P; K)` if and only if `z` spans `Hₖ(P; L)`. -/
+theorem span_twistedHomologyCoefficientMap_apply_eq_top_iff
+    {L K : LocalCoefficientSystem.{u, v, max v w} R P.fst} (e : L ≅ K) {k : ℕ}
+    {z : P.twistedHomology L k} :
+    Submodule.span R {(P.twistedHomologyCoefficientMap e.hom k).hom z} = ⊤ ↔
+      Submodule.span R {z} = ⊤ := by
+  rw [← twistedHomologyCoefficientIso_hom, ← Iso.toLinearEquiv_apply]
+  exact LinearEquiv.span_singleton_apply_eq_top_iff _
 
 end TopPair
 
