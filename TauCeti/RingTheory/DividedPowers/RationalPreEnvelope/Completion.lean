@@ -39,8 +39,9 @@ power pre-envelope `TauCeti.rationalPDPreEnvelope T J`.
 ## Main results
 
 * `TauCeti.rationalPDEnvelope.ofPreEnvelope_apply`,
-  `TauCeti.rationalPDEnvelope.ofPreEnvelope_algebraMap`: action of `ofPreEnvelope` on elements of
-  the pre-envelope and on `T`.
+  `TauCeti.rationalPDEnvelope.ofPreEnvelope_algebraMap`,
+  `TauCeti.rationalPDEnvelope.of_algebraMap`: action of `ofPreEnvelope` and `AdicCompletion.of` on
+  elements of the pre-envelope and on `T`.
 * `TauCeti.rationalPDEnvelope.isAdicComplete`: `rationalPDEnvelope T J n` is `n`-adically complete.
 * `TauCeti.rationalPDEnvelope.isRegular_natCast`: `n` is a regular element of
   `rationalPDEnvelope T J n` whenever `n ≠ 0`.
@@ -106,12 +107,20 @@ theorem ofPreEnvelope_apply (S : Type*) [CommRing S] [Algebra S T]
       AdicCompletion.of (Ideal.span {(n : rationalPDPreEnvelope T J)}) _ y := by
   rfl
 
-/-- On elements of `T`, `ofPreEnvelope` agrees with `algebraMap T (rationalPDEnvelope T J n)`. -/
+/-- `AdicCompletion.of` sends `algebraMap T (rationalPDPreEnvelope T J) t` to
+`algebraMap T (rationalPDEnvelope T J n) t`. -/
 @[simp]
+theorem of_algebraMap (t : T) :
+    AdicCompletion.of (Ideal.span {(n : rationalPDPreEnvelope T J)}) _
+        (algebraMap T (rationalPDPreEnvelope T J) t) =
+      algebraMap T (rationalPDEnvelope T J n) t :=
+  (AdicCompletion.algebraMap_apply _ t).symm
+
+/-- On elements of `T`, `ofPreEnvelope` agrees with `algebraMap T (rationalPDEnvelope T J n)`. -/
 theorem ofPreEnvelope_algebraMap (S : Type*) [CommRing S] [Algebra S T] (t : T) :
     ofPreEnvelope (J := J) (n := n) S (algebraMap T (rationalPDPreEnvelope T J) t) =
       algebraMap T (rationalPDEnvelope T J n) t := by
-  rw [ofPreEnvelope_apply, AdicCompletion.algebraMap_apply]
+  rw [ofPreEnvelope_apply, of_algebraMap]
 
 /-- For `n ≠ 0`, `n` is a regular element (non-zero-divisor) of `rationalPDEnvelope T J n`. -/
 theorem isRegular_natCast (hn : n ≠ 0) :
