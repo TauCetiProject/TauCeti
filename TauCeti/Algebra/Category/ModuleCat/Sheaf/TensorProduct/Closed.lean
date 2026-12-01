@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Colimits
 public import Mathlib.CategoryTheory.Monoidal.Braided.Reflection
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.MonoidalClosed
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Monoidal
+public import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 public import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
 
 /-!
@@ -108,11 +109,8 @@ abbrev _root_.SheafOfModules.dual
 
 /-- An isomorphism of sheaves induces an isomorphism of their duals. -/
 def _root_.SheafOfModules.dualIso {M N : _root_.SheafOfModules.{u} (ringCatSheaf R)}
-    (e : M ≅ N) : M.dual ≅ N.dual := by
-  have hpre : IsIso (pre e.inv) := by
-    unfold pre
-    infer_instance
-  exact asIso ((pre e.inv).app (_root_.SheafOfModules.unit (ringCatSheaf R)))
+    (e : M ≅ N) : M.dual ≅ N.dual :=
+  asIso ((pre e.inv).app (_root_.SheafOfModules.unit (ringCatSheaf R)))
 
 /-- The forward map on duals induced by an isomorphism is precomposition with its inverse. -/
 @[simp]
@@ -129,9 +127,6 @@ theorem _root_.SheafOfModules.dualIso_inv
     (_root_.SheafOfModules.dualIso e).inv =
       (pre e.hom).app (_root_.SheafOfModules.unit (ringCatSheaf R)) := by
   rw [_root_.SheafOfModules.dualIso, asIso_inv]
-  have _ : IsIso (pre e.inv) := by  -- This instance is needed for IsIso.inv_eq_of_hom_inv_id
-    unfold pre
-    infer_instance
   apply IsIso.inv_eq_of_hom_inv_id
   rw [← NatTrans.comp_app, ← pre_map, e.hom_inv_id, pre_id, NatTrans.id_app]
 
