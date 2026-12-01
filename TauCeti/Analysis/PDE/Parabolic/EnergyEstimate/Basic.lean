@@ -52,6 +52,8 @@ No measurability of `t ↦ A(t)` is assumed: the equation and the integrability 
 * `TauCeti.HasWeakLineDerivOn.norm_sq_add_two_mul_integral_eq_of_gelfandDual`: the energy
   identity `‖w t‖² + 2 ∫ₛᵗ A(r) u u = ‖w s‖² + 2 ∫ₛᵗ f(u)`, for the equation tested with `u`.
 * `TauCeti.HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_gelfandDual`: the energy estimate.
+* `TauCeti.HasWeakLineDerivOn.norm_sub_sq_add_mul_integral_le_of_gelfandDual`: the energy estimate
+  for the difference of two weak solutions, which is continuous dependence on the data.
 * `TauCeti.HasWeakLineDerivOn.eqOn_of_gelfandDual`: two weak solutions with the same initial
   value have the same continuous representative.
 * `TauCeti.HasWeakLineDerivOn.ae_eq_of_gelfandDual`: two weak solutions with the same initial
@@ -298,6 +300,43 @@ theorem HasWeakLineDerivOn.sq_mul_integral_norm_sub_sq_le_of_gelfandDual
         (A t - Ah t) (ub t)‖ ^ 2 := by linarith
   linarith [(le_inv_mul_iff₀ hα).1 key]
 
+/-- **Continuous dependence for linear parabolic equations.** Let `ι : V →L[ℝ] H` define a Gelfand
+triple, and let `A(t)` satisfy Gårding's inequality `α ‖v‖² - β ‖ι v‖² ≤ A(t) v v` with `α > 0` and
+`β ≥ 0` for almost every `t ∈ (a, b)`. If `u₁` and `u₂` are weak solutions in `L²(a, b; V)` of
+`uᵢ' + A(t) uᵢ = fᵢ` on `(a, b)`, with continuous representatives `w₁` and `w₂` on `[a, b]`, then
+`‖w₁ t - w₂ t‖² + α ∫ₐᵗ ‖u₁ - u₂‖² ≤
+  exp (2 β (t - a)) (‖w₁ a - w₂ a‖² + α⁻¹ ∫ₐᵗ ‖f₁ - f₂‖²)`
+for every `t ∈ [a, b]`. Only the difference `f₁ - f₂` has to be square integrable. -/
+theorem HasWeakLineDerivOn.norm_sub_sq_add_mul_integral_le_of_gelfandDual {u₁ u₂ : ℝ → V}
+    {u₁' u₂' f₁ f₂ : ℝ → StrongDual ℝ V} {w₁ w₂ : ℝ → H}
+    (h₁ : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ ι.gelfandDual (ι (u₁ t))) u₁' 1)
+    (h₂ : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ (fun t ↦ ι.gelfandDual (ι (u₂ t))) u₂' 1)
+    (hu₁ : MemLp u₁ 2 (volume.restrict (Ioo a b))) (hu₁' : MemLp u₁' 2 (volume.restrict (Ioo a b)))
+    (hu₂ : MemLp u₂ 2 (volume.restrict (Ioo a b))) (hu₂' : MemLp u₂' 2 (volume.restrict (Ioo a b)))
+    (hf : MemLp (f₁ - f₂) 2 (volume.restrict (Ioo a b))) (hα : 0 < α) (hβ : 0 ≤ β)
+    (hA : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v, α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2 ≤ A t v v)
+    (heq₁ : ∀ᵐ t ∂volume.restrict (Ioo a b), u₁' t + A t (u₁ t) = f₁ t)
+    (heq₂ : ∀ᵐ t ∂volume.restrict (Ioo a b), u₂' t + A t (u₂ t) = f₂ t)
+    (hw₁ : ContinuousOn w₁ (Icc a b)) (hae₁ : (fun t ↦ ι (u₁ t)) =ᵐ[volume.restrict (Ioo a b)] w₁)
+    (hw₂ : ContinuousOn w₂ (Icc a b)) (hae₂ : (fun t ↦ ι (u₂ t)) =ᵐ[volume.restrict (Ioo a b)] w₂)
+    {t : ℝ} (ht : t ∈ Icc a b) :
+    ‖w₁ t - w₂ t‖ ^ 2 + α * ∫ s in a..t, ‖u₁ s - u₂ s‖ ^ 2 ≤
+      exp (2 * β * (t - a)) * (‖w₁ a - w₂ a‖ ^ 2 + α⁻¹ * ∫ s in a..t, ‖f₁ s - f₂ s‖ ^ 2) := by
+  -- `u₁ - u₂` solves the equation with the right-hand side `f₁ - f₂`.
+  have hd : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
+      (fun t ↦ ι.gelfandDual (ι ((u₁ - u₂) t))) (u₁' - u₂') 1 :=
+    (h₁.sub h₂).congr_ae (.of_forall fun t ↦ by simp only [Pi.sub_apply, map_sub])
+  have heq : ∀ᵐ t ∂volume.restrict (Ioo a b),
+      (u₁' - u₂') t + A t ((u₁ - u₂) t) = (f₁ - f₂) t := by
+    filter_upwards [heq₁, heq₂] with t e₁ e₂
+    simp only [Pi.sub_apply, map_sub, ← e₁, ← e₂]
+    abel
+  have hae : (fun t ↦ ι ((u₁ - u₂) t)) =ᵐ[volume.restrict (Ioo a b)] w₁ - w₂ := by
+    filter_upwards [hae₁, hae₂] with t e₁ e₂
+    rw [Pi.sub_apply, map_sub, e₁, e₂, Pi.sub_apply]
+  simpa only [Pi.sub_apply] using hd.norm_sq_add_mul_integral_le_of_gelfandDual (hu₁.sub hu₂)
+    (hu₁'.sub hu₂') hf hα hβ hA heq (hw₁.sub hw₂) hae ht
+
 /-- The energy estimate for the difference of two weak solutions with the same initial value and
 right-hand side: `‖w₁ t - w₂ t‖² + α ∫ₐᵗ ‖u₁ - u₂‖² ≤ 0` on `[a, b]`. -/
 private theorem norm_sq_add_mul_integral_sub_nonpos {u₁ u₂ : ℝ → V}
@@ -314,29 +353,11 @@ private theorem norm_sq_add_mul_integral_sub_nonpos {u₁ u₂ : ℝ → V}
     (hw₂ : ContinuousOn w₂ (Icc a b)) (hae₂ : (fun t ↦ ι (u₂ t)) =ᵐ[volume.restrict (Ioo a b)] w₂)
     (h₀ : w₁ a = w₂ a) {t : ℝ} (ht : t ∈ Icc a b) :
     ‖w₁ t - w₂ t‖ ^ 2 + α * ∫ s in a..t, ‖u₁ s - u₂ s‖ ^ 2 ≤ 0 := by
-  -- `u₁ - u₂` solves the homogeneous equation with zero initial value.
-  have hd : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
-      (fun t ↦ ι.gelfandDual (ι ((u₁ - u₂) t))) (u₁' - u₂') 1 := by
-    have e : (fun t ↦ ι.gelfandDual (ι ((u₁ - u₂) t))) =
-        (fun t ↦ ι.gelfandDual (ι (u₁ t))) - fun t ↦ ι.gelfandDual (ι (u₂ t)) := by
-      ext1 t
-      simp only [Pi.sub_apply, map_sub]
-    rw [e]
-    exact h₁.sub h₂
-  have heq : ∀ᵐ t ∂volume.restrict (Ioo a b),
-      (u₁' - u₂') t + A t ((u₁ - u₂) t) = (0 : ℝ → StrongDual ℝ V) t := by
-    filter_upwards [heq₁, heq₂] with t e₁ e₂
-    rw [Pi.sub_apply, Pi.sub_apply, map_sub, Pi.zero_apply]
-    calc u₁' t - u₂' t + (A t (u₁ t) - A t (u₂ t))
-        = (u₁' t + A t (u₁ t)) - (u₂' t + A t (u₂ t)) := by abel
-      _ = 0 := by rw [e₁, e₂, sub_self]
-  have hae : (fun t ↦ ι ((u₁ - u₂) t)) =ᵐ[volume.restrict (Ioo a b)] w₁ - w₂ := by
-    filter_upwards [hae₁, hae₂] with t e₁ e₂
-    rw [Pi.sub_apply, map_sub, e₁, e₂, Pi.sub_apply]
-  have := hd.norm_sq_add_mul_integral_le_of_gelfandDual (hu₁.sub hu₂) (hu₁'.sub hu₂')
-    (MemLp.zero (ε := StrongDual ℝ V)) hα hβ hA heq (hw₁.sub hw₂) hae ht
-  simp only [Pi.sub_apply, Pi.zero_apply, h₀, sub_self, norm_zero] at this
-  simpa using this
+  have hf : MemLp (f - f) 2 (volume.restrict (Ioo a b)) := by
+    rw [sub_self]
+    exact MemLp.zero (ε := StrongDual ℝ V)
+  simpa [h₀] using h₁.norm_sub_sq_add_mul_integral_le_of_gelfandDual h₂ hu₁ hu₁' hu₂ hu₂' hf hα hβ
+    hA heq₁ heq₂ hw₁ hae₁ hw₂ hae₂ ht
 
 /-- **Uniqueness for linear parabolic equations: continuous representatives.** Let `ι : V →L[ℝ] H`
 define a Gelfand triple, and let `A(t)` satisfy Gårding's inequality
