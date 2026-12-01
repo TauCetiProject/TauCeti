@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.ExactSequence
 public import TauCeti.Algebra.Homology.SpectralObject.ConvergingSpectralSequence
 
 /-!
@@ -13,29 +14,18 @@ public import TauCeti.Algebra.Homology.SpectralObject.ConvergingSpectralSequence
 The zero spectral object (`CategoryTheory.Abelian.SpectralObject.zero`) has every functor `H^n`
 constant at `0` and every connecting morphism zero. Every spectral object has a unique morphism to
 it (`CategoryTheory.Abelian.SpectralObject.toZero`,
-`CategoryTheory.Abelian.SpectralObject.toZero_ext`). Indexed by `EInt`, it has convergence
+`CategoryTheory.Abelian.SpectralObject.toZero_ext`), so it is a terminal object
+(`CategoryTheory.Abelian.SpectralObject.isTerminalZero`). Indexed by `EInt`, it has convergence
 bounds `a, b` in every degree for all `a` and `b`
 (`CategoryTheory.Abelian.SpectralObject.hasConvergenceBounds_zero`). So for a spectral object `X`
 with convergence bounds in degrees `I`, the morphism `X ⟶ 0` induces a morphism of weakly
 converging spectral sequences
 (`CategoryTheory.Abelian.SpectralObject.weaklyConvergingSpectralSequenceToZero`).
-
-A composable pair with zero middle object is exact
-(`CategoryTheory.ComposableArrows.exact_mk₂_of_isZero`).
 -/
 
 @[expose] public section
 
 open CategoryTheory Limits ZeroObject ComposableArrows
-
-namespace CategoryTheory.ComposableArrows
-
-/-- A composable pair whose middle object is zero is exact. -/
-lemma exact_mk₂_of_isZero {C : Type*} [Category* C] [Abelian C] {X₀ X₁ X₂ : C} (f : X₀ ⟶ X₁)
-    (g : X₁ ⟶ X₂) (h : IsZero X₁) : (mk₂ f g).Exact :=
-  exact₂_mk _ (by simp [h.eq_of_src g 0]) (ShortComplex.exact_of_isZero_X₂ _ h)
-
-end CategoryTheory.ComposableArrows
 
 namespace CategoryTheory.Abelian.SpectralObject
 
@@ -52,19 +42,43 @@ noncomputable def zero : SpectralObject C ι where
 
 variable {C ι}
 
+/-- Every `H^n` of the zero spectral object is the constant functor at `0`. -/
+@[simp]
+lemma zero_H (n : ℤ) : (zero C ι).H n = (Functor.const _).obj 0 :=
+  rfl
+
+/-- Every connecting morphism of the zero spectral object is zero. -/
+@[simp]
+lemma zero_δ {i j k : ι} (f : i ⟶ j) (g : j ⟶ k) (n₀ n₁ : ℤ) (hn₁ : n₀ + 1 = n₁) :
+    (zero C ι).δ f g n₀ n₁ hn₁ = 0 :=
+  rfl
+
 /-- Every `H^n` of the zero spectral object vanishes. -/
 lemma isZero_zero_H (n : ℤ) (D : ComposableArrows ι 1) : IsZero (((zero C ι).H n).obj D) :=
   isZero_zero C
-
 
 /-- The morphism from a spectral object to the zero spectral object. -/
 noncomputable def toZero (X : SpectralObject C ι) : X ⟶ zero C ι where
   hom _ := 0
   comm _ _ _ _ _ _ _ _ := (isZero_zero_H _ _).eq_of_tgt _ _
 
+/-- Every component of the morphism to the zero spectral object is zero. -/
+@[simp]
+lemma toZero_hom (X : SpectralObject C ι) (n : ℤ) : (toZero X).hom n = 0 :=
+  rfl
+
 /-- Morphisms to the zero spectral object are equal. -/
 lemma toZero_ext {X : SpectralObject C ι} (φ ψ : X ⟶ zero C ι) : φ = ψ :=
   Hom.ext (funext fun n ↦ NatTrans.ext (funext fun D ↦ (isZero_zero_H n D).eq_of_tgt _ _))
+
+/-- The morphism `toZero X` is the unique morphism from `X` to the zero spectral object. -/
+noncomputable instance (X : SpectralObject C ι) : Unique (X ⟶ zero C ι) where
+  default := toZero X
+  uniq _ := toZero_ext _ _
+
+/-- The zero spectral object is a terminal object. -/
+noncomputable def isTerminalZero : IsTerminal (zero C ι) :=
+  IsTerminal.ofUnique _
 
 /-- The zero spectral object indexed by `EInt` has convergence bounds `a, b` in every degree. -/
 lemma hasConvergenceBounds_zero (n a b : ℤ) : (zero C EInt).HasConvergenceBounds n a b :=
@@ -81,5 +95,14 @@ noncomputable def weaklyConvergingSpectralSequenceToZero {I : Set ℤ} (X : Spec
       (zero C EInt).weaklyConvergingSpectralSequence I
         (fun n _ ↦ ⟨0, 0, hasConvergenceBounds_zero n 0 0⟩) :=
   weaklyConvergingSpectralSequenceMap (toZero X) hX _
+
+/-- The morphism of weakly converging spectral sequences induced by `X ⟶ 0` is the one
+`weaklyConvergingSpectralSequenceMap` assigns to `toZero X`. -/
+@[simp]
+lemma weaklyConvergingSpectralSequenceToZero_eq {I : Set ℤ} (X : SpectralObject C EInt)
+    (hX : ∀ n ∈ I, ∃ a b, X.HasConvergenceBounds n a b) :
+    weaklyConvergingSpectralSequenceToZero X hX =
+      weaklyConvergingSpectralSequenceMap (toZero X) hX _ :=
+  rfl
 
 end CategoryTheory.Abelian.SpectralObject
