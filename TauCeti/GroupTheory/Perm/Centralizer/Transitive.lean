@@ -5,54 +5,55 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Opposite
 public import TauCeti.Algebra.GroupAction.CosetRepresentation
 public import TauCeti.GroupTheory.Perm.Centralizer.Basic
 import TauCeti.GroupTheory.GroupAction.Centralizer
-import TauCeti.GroupTheory.GroupAction.Primitive
-import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
 
 /-!
-# The structure of the centralizer of a transitive permutation group
+# The centralizer of a transitive group action
 
-Let `H` be a group of permutations of `Ω`, with centralizer `C` in `Equiv.Perm Ω`, and let `a` be a
-point with stabilizer `H_a` in `H`. The orbit of `a` under `C` is the set of points whose
-stabilizer in `H` is `H_a`, and `C` is transitive exactly when `H` acts freely.
+Let a group `G` act transitively on `Ω`, let `C` be the centralizer in `Equiv.Perm Ω` of the image
+`Set.range (MulAction.toPermHom G Ω)` of `G`, and let `a` be a point with stabilizer `G_a`. Then
+`C` is isomorphic to the quotient `N_G(G_a) / G_a` of the normalizer of the stabilizer, the class
+of `n` acting by `g • a ↦ (g * n⁻¹) • a`. So `C` is trivial exactly when `G_a` is its own
+normalizer, and when `G_a` is finite the orbit of `a` under `C` is the set of fixed points of
+`G_a`.
 
-Suppose that `H` is transitive. Then `C` acts freely and is isomorphic to the quotient
-`N_H(H_a) / H_a` of the normalizer of the stabilizer, the class of `n` acting by
-`h • a ↦ (h * n⁻¹) • a`. So `C` is trivial exactly when `H_a` is its own normalizer. When `H` is
-regular, `C` is regular and isomorphic to `H`, and the centralizer of `C` is `H`. When `H` is
-commutative, `C = H`. When `H` is primitive and does not act freely, `C` is trivial.
+When `G` is regular, that is, transitive and free, `C` is regular and isomorphic to `G`, and the
+centralizer of `C` is the image of `G`. For `G` acting on itself by left multiplication, `C` is the
+group of right multiplications.
+
+A subgroup `H` of `Equiv.Perm Ω` is the image of its own action
+(`Subgroup.range_coe_mulActionToPermHom`), so for `G = H` these are statements about the
+centralizer of a transitive permutation group.
 
 ## Main definitions
 
-* `Subgroup.normalizerQuotientStabilizerMulEquivCentralizer`: the isomorphism from
-  `N_H(H_a) / H_a` onto the centralizer of a transitive group `H`.
-* `Subgroup.regularMulEquivCentralizer`: the isomorphism from a regular group `H` onto its
-  centralizer.
+* `TauCeti.MulAction.normalizerQuotientStabilizerMulEquivCentralizer`: the isomorphism from
+  `N_G(G_a) / G_a` onto the centralizer of the image of a transitive action of `G`.
+* `TauCeti.MulAction.regularMulEquivCentralizer`: the isomorphism from `G` onto the centralizer of
+  the image of a regular action of `G`, in the coordinates given by the base point `a`.
 
 ## Main results
 
-* `Subgroup.normalizerQuotientStabilizerMulEquivCentralizer_mk_smul`: the class of `n` sends `h • a`
-  to `(h * n⁻¹) • a`.
-* `Subgroup.orbit_centralizer_eq_setOf_stabilizer_eq`: the orbit of `a` under the centralizer of
-  any permutation group is the set of points with the same stabilizer as `a`.
-* `Subgroup.orbit_centralizer_eq_fixedPoints_stabilizer`: for a transitive group and a finite
-  stabilizer of `a`, that orbit is the set of fixed points of the stabilizer.
-* `Subgroup.centralizer_eq_bot_iff_normalizer_stabilizer_eq_self`: the centralizer of a transitive
-  group is trivial exactly when a point stabilizer is its own normalizer.
-* `Subgroup.isPretransitive_centralizer_of_isCancelSMul`,
-  `Subgroup.isPretransitive_centralizer_iff_isCancelSMul`: the centralizer of a group acting freely
-  is transitive, and the centralizer is transitive exactly when the group acts freely.
-* `Subgroup.centralizer_centralizer_eq_of_regular`: a regular group is the centralizer of its
-  centralizer.
-* `Subgroup.regularMulEquivCentralizer_apply_smul`: for a regular group `H`, the element `h` goes to
-  the permutation `k • a ↦ (k * h⁻¹) • a`.
-* `Subgroup.centralizer_eq_self_of_isPretransitive_of_isMulCommutative`: a transitive commutative
-  group is its own centralizer.
-* `Subgroup.centralizer_eq_bot_of_isPreprimitive_of_not_isCancelSMul`: a primitive group that does
-  not act freely has trivial centralizer.
+* `TauCeti.MulAction.normalizerQuotientStabilizerMulEquivCentralizer_mk_smul_smul`,
+  `TauCeti.MulAction.normalizerQuotientStabilizerMulEquivCentralizer_mk_smul`: the class of `n`
+  sends `g • a` to `(g * n⁻¹) • a`, and `a` to `n⁻¹ • a`.
+* `TauCeti.MulAction.orbit_centralizer_range_toPermHom_eq_fixedPoints_stabilizer`: for a finite
+  stabilizer of `a`, the orbit of `a` under the centralizer is the set of fixed points of the
+  stabilizer.
+* `TauCeti.MulAction.centralizer_range_toPermHom_eq_bot_iff_normalizer_stabilizer_eq_self`: the
+  centralizer is trivial exactly when a point stabilizer is its own normalizer.
+* `TauCeti.MulAction.regularMulEquivCentralizer_apply_smul_smul`,
+  `TauCeti.MulAction.regularMulEquivCentralizer_apply_smul`: for a regular action, the element `h`
+  goes to the permutation sending `k • a` to `(k * h⁻¹) • a`, and `a` to `h⁻¹ • a`.
+* `TauCeti.MulAction.centralizer_centralizer_range_toPermHom`: the image of a regular action is the
+  centralizer of its centralizer.
+* `TauCeti.MulAction.centralizer_range_toPermHom_self`,
+  `TauCeti.MulAction.mem_centralizer_range_toPermHom_self_iff`: the centralizer of the left
+  multiplications of a group is the group of right multiplications.
 
 ## References
 
@@ -66,161 +67,89 @@ commutative, `C = H`. When `H` is primitive and does not act freely, `C` is triv
 
 public section
 
-namespace Subgroup
+namespace TauCeti.MulAction
 
-open MulAction
+open _root_.MulAction
 
-variable {G Ω : Type*}
-
-section OrbitTransport
-
-variable [Group G] [MulAction G Ω] {a b : Ω}
-
-variable (G) in
-open Classical in
-/-- For points `a` and `b` with the same stabilizer, the map sending `g • a` to `g • b`, a point
-`g • b` outside the orbit of `a` to `g • a`, and fixing every other point. -/
-private noncomputable def orbitTransport (a b x : Ω) : Ω :=
-  if hx : x ∈ orbit G a then (mem_orbit_iff.mp hx).choose • b
-  else if hx : x ∈ orbit G b then (mem_orbit_iff.mp hx).choose • a
-  else x
-
-private theorem orbitTransport_smul (hab : stabilizer G a = stabilizer G b) (g : G) :
-    orbitTransport G a b (g • a) = g • b := by
-  rw [orbitTransport, dite_eq_left (mem_orbit a g)]
-  exact (TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer b _ g).mpr
-    (hab ▸ (TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer a _ g).mp
-      (mem_orbit_iff.mp (mem_orbit a g)).choose_spec)
-
-private theorem orbitTransport_smul_of_notMem (hab : stabilizer G a = stabilizer G b) (g : G)
-    (hg : g • b ∉ orbit G a) : orbitTransport G a b (g • b) = g • a := by
-  rw [orbitTransport, dite_eq_right hg, dite_eq_left (mem_orbit b g)]
-  exact (TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer a _ g).mpr
-    (hab ▸ (TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer b _ g).mp
-      (mem_orbit_iff.mp (mem_orbit b g)).choose_spec)
-
-private theorem orbitTransport_of_notMem {x : Ω} (ha : x ∉ orbit G a) (hb : x ∉ orbit G b) :
-    orbitTransport G a b x = x := by
-  rw [orbitTransport, dite_eq_right ha, dite_eq_right hb]
-
-private theorem orbitTransport_orbitTransport (hab : stabilizer G a = stabilizer G b) (x : Ω) :
-    orbitTransport G b a (orbitTransport G a b x) = x := by
-  by_cases hxa : x ∈ orbit G a
-  · obtain ⟨g, rfl⟩ := mem_orbit_iff.mp hxa
-    rw [orbitTransport_smul hab, orbitTransport_smul hab.symm]
-  by_cases hxb : x ∈ orbit G b
-  · obtain ⟨g, rfl⟩ := mem_orbit_iff.mp hxb
-    -- If `g • a` lay in the orbit of `b`, the two orbits would coincide.
-    rw [orbitTransport_smul_of_notMem hab g hxa]
-    exact orbitTransport_smul_of_notMem hab.symm g fun hmem ↦
-      hxa (((orbit_smul g a).symm.trans (orbit_eq_iff.mpr hmem)) ▸ mem_orbit b g)
-  · rw [orbitTransport_of_notMem hxa hxb, orbitTransport_of_notMem hxb hxa]
-
-private theorem orbitTransport_smul_apply (hab : stabilizer G a = stabilizer G b) (g : G) (x : Ω) :
-    orbitTransport G a b (g • x) = g • orbitTransport G a b x := by
-  have hg (c y : Ω) (hy : y ∉ orbit G c) : g • y ∉ orbit G c := fun hmem ↦
-    hy (by simpa using mem_orbit_of_mem_orbit g⁻¹ hmem)
-  by_cases hxa : x ∈ orbit G a
-  · obtain ⟨h, rfl⟩ := mem_orbit_iff.mp hxa
-    rw [← mul_smul, orbitTransport_smul hab, orbitTransport_smul hab, mul_smul]
-  by_cases hxb : x ∈ orbit G b
-  · obtain ⟨h, rfl⟩ := mem_orbit_iff.mp hxb
-    rw [orbitTransport_smul_of_notMem hab h hxa, ← mul_smul,
-      orbitTransport_smul_of_notMem hab _ (mul_smul g h b ▸ hg a _ hxa), mul_smul]
-  · rw [orbitTransport_of_notMem hxa hxb, orbitTransport_of_notMem (hg a x hxa) (hg b x hxb)]
-
-end OrbitTransport
-
-variable (H : Subgroup (Equiv.Perm Ω))
-
-/-- The orbit of a point under the centralizer of a permutation group consists of the points with
-the same stabilizer. -/
-theorem orbit_centralizer_eq_setOf_stabilizer_eq (a : Ω) :
-    orbit (centralizer (H : Set (Equiv.Perm Ω))) a = {b | stabilizer H b = stabilizer H a} := by
-  ext b
-  rw [mem_orbit_iff, Set.mem_ofPred_eq]
-  refine ⟨?_, fun hab ↦ ?_⟩
-  · rintro ⟨c, rfl⟩
-    exact stabilizer_centralizer_smul H c a
-  -- The permutation `σ` with underlying map `orbitTransport H a b` commutes with `H` and sends `a`
-  -- to `b`.
-  let σ : Equiv.Perm Ω := ⟨orbitTransport H a b, orbitTransport H b a,
-    orbitTransport_orbitTransport hab.symm, orbitTransport_orbitTransport hab⟩
-  refine ⟨⟨σ, mem_centralizer_iff.mpr fun h hh ↦ Equiv.ext fun x ↦ ?_⟩, ?_⟩
-  · lift h to H using hh
-    have key := orbitTransport_smul_apply hab.symm h x
-    rw [Subgroup.smul_def, Subgroup.smul_def, Equiv.Perm.smul_def, Equiv.Perm.smul_def] at key
-    rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
-    exact key.symm
-  · rw [Subgroup.mk_smul, Equiv.Perm.smul_def]
-    simpa only [σ, Equiv.coe_fn_mk, one_smul] using orbitTransport_smul hab.symm (1 : H)
+variable (G : Type*) {Ω : Type*} [Group G] [MulAction G Ω]
 
 section Pretransitive
 
-variable [IsPretransitive H Ω]
+variable [IsPretransitive G Ω]
 
-private theorem range_quotientStabilizerEquiv_permutationRepresentation (a : Ω) :
-    Set.range ((TauCeti.quotientStabilizerEquiv H a).permutationRepresentation (G := H)) =
-      (H : Set (Equiv.Perm Ω)) := by
-  have h : (TauCeti.quotientStabilizerEquiv H a).permutationRepresentation = H.subtype :=
-    (TauCeti.quotientStabilizerEquiv H a).permutationRepresentation_eq_of_map_smul
-      (fun g q ↦ TauCeti.quotientStabilizerEquiv_smul H a g q)
-  rw [h]
-  exact Subtype.range_coe_subtype
+/-- The permutation representation on the cosets of a point stabilizer of a transitive action,
+read on `Ω` through `TauCeti.quotientStabilizerEquiv`, is the action itself. -/
+private theorem permutationRepresentation_quotientStabilizerEquiv (a : Ω) :
+    (quotientStabilizerEquiv G a).permutationRepresentation = toPermHom G Ω :=
+  (quotientStabilizerEquiv G a).permutationRepresentation_eq_of_map_smul
+    fun g q ↦ quotientStabilizerEquiv_smul G a g q
 
-/-- For a transitive permutation group `H`, right multiplication by the inverse of a normalizer
-representative induces a centralizing permutation. This identifies the normalizer quotient of a
-point stabilizer of `H` with the centralizer of `H`. -/
+/-- For a transitive action of `G` and a point `a`, the isomorphism from the quotient
+`N_G(G_a) / G_a` of the normalizer of the stabilizer of `a` onto the centralizer of the image of
+`G` in the permutations. The class of `n` goes to the permutation `g • a ↦ (g * n⁻¹) • a`; see
+`normalizerQuotientStabilizerMulEquivCentralizer_mk_smul_smul`. -/
 noncomputable def normalizerQuotientStabilizerMulEquivCentralizer (a : Ω) :
-    (stabilizer H a).normalizerQuotient ≃* centralizer (H : Set (Equiv.Perm Ω)) :=
-  let e := TauCeti.quotientStabilizerEquiv H a
+    (stabilizer G a).normalizerQuotient ≃* Subgroup.centralizer (Set.range (toPermHom G Ω)) :=
   (MulEquiv.inv' _).trans <|
-    e.centralizerPermutationRepresentationQuotientMulEquiv.symm.trans
-      (MulEquiv.subgroupCongr (congrArg centralizer
-        (range_quotientStabilizerEquiv_permutationRepresentation H a)))
+    (quotientStabilizerEquiv G a).centralizerPermutationRepresentationQuotientMulEquiv.symm.trans
+      (MulEquiv.subgroupCongr (congrArg (fun ρ : G →* Equiv.Perm Ω ↦
+        Subgroup.centralizer (Set.range ρ))
+        (permutationRepresentation_quotientStabilizerEquiv G a)))
 
 /-- The centralizer of the coset representation, read on `Ω` through
 `TauCeti.quotientStabilizerEquiv`: the permutation attached to the class of a normalizer element
-`n` sends the translate `h • a` to `(h * n) • a`. -/
+`n` sends the translate `g • a` to `(g * n) • a`. -/
 private theorem coe_centralizerPermutationRepresentationQuotientMulEquiv_symm_smul (a : Ω)
-    (n : normalizer (stabilizer H a : Set H)) (h : H) :
-    ((TauCeti.quotientStabilizerEquiv H a).centralizerPermutationRepresentationQuotientMulEquiv.symm
-      (MulOpposite.op (n : (stabilizer H a).normalizerQuotient)) : Equiv.Perm Ω) (h • a) =
-        (h * (n : H)) • a := by
-  simp only [← TauCeti.quotientStabilizerEquiv_mk H a,
+    (n : Subgroup.normalizer (stabilizer G a : Set G)) (g : G) :
+    ((quotientStabilizerEquiv G a).centralizerPermutationRepresentationQuotientMulEquiv.symm
+      (MulOpposite.op (n : (stabilizer G a).normalizerQuotient)) : Equiv.Perm Ω) (g • a) =
+        (g * (n : G)) • a := by
+  simp only [← quotientStabilizerEquiv_mk G a,
     Equiv.coe_centralizerPermutationRepresentationQuotientMulEquiv_symm_apply]
 
 /-- The class of a normalizer element `n` acts as the permutation that the centralizer of the
 coset representation attaches to the class of `n⁻¹`. -/
 private theorem normalizerQuotientStabilizerMulEquivCentralizer_mk_smul_eq (a : Ω)
-    (n : normalizer (stabilizer H a : Set H)) (x : Ω) :
-    normalizerQuotientStabilizerMulEquivCentralizer H a (n : (stabilizer H a).normalizerQuotient) •
-      x = ((TauCeti.quotientStabilizerEquiv H a
-        ).centralizerPermutationRepresentationQuotientMulEquiv.symm (MulOpposite.op
-          ((n⁻¹ : normalizer (stabilizer H a : Set H)) : (stabilizer H a).normalizerQuotient)) :
-        Equiv.Perm Ω) x :=
+    (n : Subgroup.normalizer (stabilizer G a : Set G)) (x : Ω) :
+    normalizerQuotientStabilizerMulEquivCentralizer G a
+      (n : (stabilizer G a).normalizerQuotient) • x =
+        ((quotientStabilizerEquiv G a).centralizerPermutationRepresentationQuotientMulEquiv.symm
+          (MulOpposite.op ((n⁻¹ : Subgroup.normalizer (stabilizer G a : Set G)) :
+            (stabilizer G a).normalizerQuotient)) : Equiv.Perm Ω) x :=
   -- This exposes the definition of `normalizerQuotientStabilizerMulEquivCentralizer` as a
   -- composite: inversion, then the inverse of the coset-representation equivalence, then a
   -- `MulEquiv.subgroupCongr`, which does not change the underlying permutation. The centralizer
   -- acts on `Ω` by applying that permutation.
   rfl
 
-/-- The class of a normalizer element `n` acts on the translate `h • a` by right multiplication
-of `h` by `n⁻¹`. -/
+/-- The class of a normalizer element `n` acts on the translate `g • a` by right multiplication
+of `g` by `n⁻¹`. -/
+@[simp]
+theorem normalizerQuotientStabilizerMulEquivCentralizer_mk_smul_smul (a : Ω)
+    (n : Subgroup.normalizer (stabilizer G a : Set G)) (g : G) :
+    normalizerQuotientStabilizerMulEquivCentralizer G a
+      (n : (stabilizer G a).normalizerQuotient) • g • a = (g * (n : G)⁻¹) • a := by
+  rw [normalizerQuotientStabilizerMulEquivCentralizer_mk_smul_eq,
+    coe_centralizerPermutationRepresentationQuotientMulEquiv_symm_smul, Subgroup.coe_inv]
+
+/-- The class of a normalizer element `n` sends the base point `a` to `n⁻¹ • a`. Since the
+centralizer acts freely, this value determines the permutation. -/
 @[simp]
 theorem normalizerQuotientStabilizerMulEquivCentralizer_mk_smul (a : Ω)
-    (n : normalizer (stabilizer H a : Set H)) (h : H) :
-    normalizerQuotientStabilizerMulEquivCentralizer H a
-      (n : (stabilizer H a).normalizerQuotient) • (h • a) = (h * (n : H)⁻¹) • a := by
-  rw [normalizerQuotientStabilizerMulEquivCentralizer_mk_smul_eq,
-    coe_centralizerPermutationRepresentationQuotientMulEquiv_symm_smul, coe_inv]
+    (n : Subgroup.normalizer (stabilizer G a : Set G)) :
+    normalizerQuotientStabilizerMulEquivCentralizer G a
+      (n : (stabilizer G a).normalizerQuotient) • a = (n : G)⁻¹ • a := by
+  simpa only [one_smul, one_mul] using
+    normalizerQuotientStabilizerMulEquivCentralizer_mk_smul_smul G a n 1
 
-/-- For a transitive permutation group with a finite point stabilizer, the orbit under the
-centralizer is the fixed-point set of that stabilizer. In particular this holds for a transitive
-group on a finite set of points. -/
-theorem orbit_centralizer_eq_fixedPoints_stabilizer (a : Ω) [Finite (stabilizer H a)] :
-    orbit (centralizer (H : Set (Equiv.Perm Ω))) a = fixedPoints (stabilizer H a) Ω := by
-  rw [orbit_centralizer_eq_setOf_stabilizer_eq]
+/-- For a transitive action with a finite point stabilizer, the orbit of that point under the
+centralizer of the image is the fixed-point set of the stabilizer. In particular this holds for a
+transitive action on a finite set of points. -/
+theorem orbit_centralizer_range_toPermHom_eq_fixedPoints_stabilizer (a : Ω)
+    [Finite (stabilizer G a)] :
+    orbit (Subgroup.centralizer (Set.range (toPermHom G Ω))) a =
+      fixedPoints (stabilizer G a) Ω := by
+  rw [orbit_centralizer_range_toPermHom_eq_setOf_stabilizer_eq]
   ext b
   rw [Set.mem_ofPred_eq, mem_fixedPoints]
   constructor
@@ -228,111 +157,120 @@ theorem orbit_centralizer_eq_fixedPoints_stabilizer (a : Ω) [Finite (stabilizer
     rw [Subgroup.smul_def]
     exact mem_stabilizer_iff.mp (h.ge g.property)
   · intro h
-    obtain ⟨g, hg⟩ := exists_smul_eq H a b
+    obtain ⟨g, hg⟩ := exists_smul_eq G a b
     let e := stabilizerEquivStabilizer hg.symm
-    have : Finite (stabilizer H b) := Finite.of_injective _ e.symm.injective
-    exact (eq_of_le_of_card_ge (fun s hs ↦ mem_stabilizer_iff.mpr (h ⟨s, hs⟩))
+    have : Finite (stabilizer G b) := Finite.of_injective _ e.symm.injective
+    exact (Subgroup.eq_of_le_of_card_ge (fun s hs ↦ mem_stabilizer_iff.mpr (h ⟨s, hs⟩))
       (Nat.card_congr e.toEquiv).ge).symm
 
-/-- The centralizer of a transitive permutation group is trivial exactly when a point stabilizer is
-self-normalizing. -/
-theorem centralizer_eq_bot_iff_normalizer_stabilizer_eq_self (a : Ω) :
-    centralizer (H : Set (Equiv.Perm Ω)) = ⊥ ↔
-      normalizer (stabilizer H a : Set H) = stabilizer H a := by
-  rw [normalizer_stabilizer_eq_self_iff]
-  constructor
-  · intro hc h hh
-    have hmem : h • a ∈ orbit (centralizer (H : Set (Equiv.Perm Ω))) a := by
-      rwa [orbit_centralizer_eq_setOf_stabilizer_eq]
-    obtain ⟨c, hca⟩ := mem_orbit_iff.mp hmem
-    have hc1 : (c : Equiv.Perm Ω) = 1 := Subgroup.mem_bot.mp (hc ▸ c.property)
-    simpa [Subgroup.smul_def, hc1] using hca.symm
-  · intro hn
-    refine (eq_bot_iff_forall _).mpr fun c hc ↦ eq_one_of_mem_centralizer_of_apply_eq
-      inferInstance hc (i := a) ?_
-    obtain ⟨h, hh⟩ := exists_smul_eq H a (c a)
-    rw [← hh]
-    exact hn _ (hh ▸ stabilizer_centralizer_smul H ⟨c, hc⟩ a)
+variable {G} in
+/-- The centralizer of the image of a transitive action is trivial exactly when a point stabilizer
+is its own normalizer. -/
+theorem centralizer_range_toPermHom_eq_bot_iff_normalizer_stabilizer_eq_self (a : Ω) :
+    Subgroup.centralizer (Set.range (toPermHom G Ω)) = ⊥ ↔
+      Subgroup.normalizer (stabilizer G a : Set G) = stabilizer G a := by
+  rw [Subgroup.eq_bot_iff_card, ← permutationRepresentation_quotientStabilizerEquiv G a,
+    Equiv.natCard_centralizer_permutationRepresentation_quotient, Subgroup.relIndex_eq_one]
+  exact ⟨fun h ↦ le_antisymm h Subgroup.le_normalizer, le_of_eq⟩
 
 end Pretransitive
 
-/-- The centralizer of a permutation group acting freely is transitive. -/
-theorem isPretransitive_centralizer_of_isCancelSMul [IsCancelSMul H Ω] :
-    IsPretransitive (centralizer (H : Set (Equiv.Perm Ω))) Ω :=
-  ⟨fun a b ↦ mem_orbit_iff.mp <| by
-    rw [orbit_centralizer_eq_setOf_stabilizer_eq, Set.mem_ofPred_eq,
-      IsCancelSMul.stabilizer_eq_bot, IsCancelSMul.stabilizer_eq_bot]⟩
+section Regular
 
-/-- Transitivity of the centralizer is equivalent to freeness of the original action. -/
-@[simp]
-theorem isPretransitive_centralizer_iff_isCancelSMul :
-    IsPretransitive (centralizer (H : Set (Equiv.Perm Ω))) Ω ↔ IsCancelSMul H Ω := by
-  refine ⟨fun h ↦ isCancelSMul_iff_eq_one_of_smul_eq.mpr fun g a ha ↦ ?_,
-    fun _ ↦ isPretransitive_centralizer_of_isCancelSMul H⟩
-  refine eq_of_smul_eq_smul fun (b : Ω) ↦ ?_
-  obtain ⟨c, rfl⟩ := h.exists_smul_eq a b
-  rw [one_smul, ← centralizer_smul_comm, ha]
+variable [IsPretransitive G Ω] [IsCancelSMul G Ω]
 
-/-- The centralizer of the centralizer of a regular permutation group is the original group. -/
-theorem centralizer_centralizer_eq_of_regular [IsPretransitive H Ω] [IsCancelSMul H Ω] :
-    centralizer (centralizer (H : Set (Equiv.Perm Ω)) : Set (Equiv.Perm Ω)) = H := by
-  have := isPretransitive_centralizer_of_isCancelSMul H
-  have := isCancelSMul_centralizer_of_faithfulSMul_of_isPretransitive (Ω := Ω)
-    (centralizer (H : Set (Equiv.Perm Ω)))
-  exact (TauCeti.eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul
-    (X := Ω) (le_centralizer_iff.mp (le_refl (centralizer (H : Set (Equiv.Perm Ω)))))).symm
-
-/-- A transitive commutative permutation group is its own centralizer. -/
-theorem centralizer_eq_self_of_isPretransitive_of_isMulCommutative [IsPretransitive H Ω]
-    [IsMulCommutative H] : centralizer (H : Set (Equiv.Perm Ω)) = H := by
-  have := isCancelSMul_centralizer_of_faithfulSMul_of_isPretransitive (Ω := Ω) H
-  exact (TauCeti.eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul
-    (X := Ω) (le_centralizer_iff_isMulCommutative.mpr inferInstance)).symm
-
-/-- For a regular permutation group, the centralizer is isomorphic to the group itself. -/
-noncomputable def regularMulEquivCentralizer [IsPretransitive H Ω] [IsCancelSMul H Ω] (a : Ω) :
-    H ≃* centralizer (H : Set (Equiv.Perm Ω)) :=
+/-- For a regular action of `G` and a base point `a`, the isomorphism from `G` onto the centralizer
+of the image of `G` in the permutations, in the coordinates `k ↦ k • a` that the base point gives
+on `Ω`: the element `h` goes to the permutation `k • a ↦ (k * h⁻¹) • a`; see
+`regularMulEquivCentralizer_apply_smul_smul`. The isomorphism depends on the base point: at the
+base point `m • a` it sends `h` to the image of `m⁻¹ * h * m` under the isomorphism at `a`, which
+is a different permutation when `m` and `h` do not commute. -/
+noncomputable def regularMulEquivCentralizer (a : Ω) :
+    G ≃* Subgroup.centralizer (Set.range (toPermHom G Ω)) :=
   QuotientGroup.quotientBot.symm.trans <|
-    (normalizerQuotientEquivQuotientOfNormal (H := (⊥ : Subgroup H))).symm.trans <|
-      (normalizerQuotientCongr (IsCancelSMul.stabilizer_eq_bot (G := H) a)).symm.trans <|
-        normalizerQuotientStabilizerMulEquivCentralizer H a
+    (Subgroup.normalizerQuotientEquivQuotientOfNormal (H := (⊥ : Subgroup G))).symm.trans <|
+      (Subgroup.normalizerQuotientCongr (IsCancelSMul.stabilizer_eq_bot (G := G) a)).symm.trans <|
+        normalizerQuotientStabilizerMulEquivCentralizer G a
 
-/-- The isomorphism of a regular group with its centralizer sends an element `n`, taken in the
+/-- The isomorphism of a regular action with the centralizer sends an element `n`, taken in the
 normalizer of the stabilizer of `a`, to the image of the class of `n` under
 `normalizerQuotientStabilizerMulEquivCentralizer`. -/
-private theorem regularMulEquivCentralizer_coe [IsPretransitive H Ω] [IsCancelSMul H Ω] (a : Ω)
-    (n : normalizer (stabilizer H a : Set H)) :
-    regularMulEquivCentralizer H a n = normalizerQuotientStabilizerMulEquivCentralizer H a
-      (n : (stabilizer H a).normalizerQuotient) :=
+private theorem regularMulEquivCentralizer_coe (a : Ω)
+    (n : Subgroup.normalizer (stabilizer G a : Set G)) :
+    regularMulEquivCentralizer G a n = normalizerQuotientStabilizerMulEquivCentralizer G a
+      (n : (stabilizer G a).normalizerQuotient) :=
   -- This exposes the definition of `regularMulEquivCentralizer` as a composite: each of
   -- `QuotientGroup.quotientBot`, `normalizerQuotientEquivQuotientOfNormal` and
   -- `normalizerQuotientCongr` sends the class of an element to the class of the same element.
   rfl
 
-/-- The centralizer isomorphism acts in regular coordinates by right multiplication by
-the inverse. -/
+/-- For a regular action, the image of `h` in the centralizer sends `k • a` to `(k * h⁻¹) • a`:
+in the coordinates given by the base point, it is right multiplication by `h⁻¹`. -/
 @[simp]
-theorem regularMulEquivCentralizer_apply_smul [IsPretransitive H Ω] [IsCancelSMul H Ω]
-    (a : Ω) (h k : H) :
-    regularMulEquivCentralizer H a h • (k • a) = (k * h⁻¹) • a := by
-  have hh : h ∈ normalizer (stabilizer H a : Set H) := by
-    rw [IsCancelSMul.stabilizer_eq_bot, normalizer_eq_top]
-    exact mem_top h
-  lift h to normalizer (stabilizer H a : Set H) using hh
-  rw [regularMulEquivCentralizer_coe, normalizerQuotientStabilizerMulEquivCentralizer_mk_smul]
+theorem regularMulEquivCentralizer_apply_smul_smul (a : Ω) (h k : G) :
+    regularMulEquivCentralizer G a h • k • a = (k * h⁻¹) • a := by
+  have hh : h ∈ Subgroup.normalizer (stabilizer G a : Set G) := by
+    rw [IsCancelSMul.stabilizer_eq_bot, Subgroup.normalizer_eq_top]
+    exact Subgroup.mem_top h
+  lift h to Subgroup.normalizer (stabilizer G a : Set G) using hh
+  rw [regularMulEquivCentralizer_coe, normalizerQuotientStabilizerMulEquivCentralizer_mk_smul_smul]
 
-/-- A primitive permutation group with a nontrivial stabilizer has trivial centralizer. -/
-theorem centralizer_eq_bot_of_isPreprimitive_of_not_isCancelSMul [IsPreprimitive H Ω]
-    (hreg : ¬ IsCancelSMul H Ω) : centralizer (H : Set (Equiv.Perm Ω)) = ⊥ := by
-  rw [isCancelSMul_iff_stabilizer_eq_bot, not_forall] at hreg
-  obtain ⟨a, ha⟩ := hreg
-  refine (eq_bot_iff_forall _).mpr fun c hc ↦ eq_one_of_mem_centralizer_of_apply_eq
-    inferInstance hc (i := a) ?_
-  have hfix : (⟨c, hc⟩ : centralizer (H : Set (Equiv.Perm Ω))) • a ∈
-      fixedPoints (stabilizer H a) Ω := mem_fixedPoints.mpr fun g ↦ by
-    rw [Subgroup.smul_def g]
-    exact mem_stabilizer_iff.mp ((stabilizer_centralizer_smul H ⟨c, hc⟩ a).ge g.property)
-  rwa [TauCeti.MulAction.fixedPoints_stabilizer_eq_singleton a ha, Set.mem_singleton_iff,
-    Subgroup.mk_smul, Equiv.Perm.smul_def] at hfix
+/-- For a regular action, the image of `h` in the centralizer sends the base point `a` to
+`h⁻¹ • a`. Since the centralizer acts freely, this value determines the permutation. -/
+@[simp]
+theorem regularMulEquivCentralizer_apply_smul (a : Ω) (h : G) :
+    regularMulEquivCentralizer G a h • a = h⁻¹ • a := by
+  simpa only [one_smul, one_mul] using regularMulEquivCentralizer_apply_smul_smul G a h 1
 
-end Subgroup
+/-- The image of a regular action in the permutations is the centralizer of its centralizer. -/
+theorem centralizer_centralizer_range_toPermHom :
+    Subgroup.centralizer
+        (Subgroup.centralizer (Set.range (toPermHom G Ω)) : Set (Equiv.Perm Ω)) =
+      (toPermHom G Ω).range := by
+  have := isPretransitive_centralizer_range_toPermHom_of_isCancelSMul (Ω := Ω) G
+  have := (isPretransitive_range_toPermHom_iff G Ω).mpr inferInstance
+  refine (eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul (X := Ω)
+    (Subgroup.le_centralizer_iff.mp ?_)).symm
+  rw [MonoidHom.coe_range]
+
+end Regular
+
+/-- For a group acting on itself by left multiplication, the isomorphism with the centralizer
+based at `1` sends `h` to right multiplication by `h⁻¹`. -/
+private theorem coe_regularMulEquivCentralizer_one (h : G) :
+    (regularMulEquivCentralizer G (1 : G) h : Equiv.Perm G) = Equiv.mulRight h⁻¹ :=
+  Equiv.ext fun k ↦ by
+    simpa [Subgroup.smul_def] using regularMulEquivCentralizer_apply_smul_smul G (1 : G) h k
+
+/-- The centralizer of the left multiplications of a group, the image of the action of `G` on
+itself, is the subgroup of right multiplications, the image of the action of the opposite group
+`Gᵐᵒᵖ` on `G`. -/
+theorem centralizer_range_toPermHom_self :
+    Subgroup.centralizer (Set.range (toPermHom G G)) = (toPermHom Gᵐᵒᵖ G).range := by
+  have key (m : Gᵐᵒᵖ) : toPermHom Gᵐᵒᵖ G m =
+      (regularMulEquivCentralizer G (1 : G) m.unop⁻¹ : Equiv.Perm G) := by
+    rw [coe_regularMulEquivCentralizer_one, inv_inv]
+    exact Equiv.ext fun x ↦ by simp
+  ext c
+  constructor
+  · intro hc
+    obtain ⟨h, hh⟩ := (regularMulEquivCentralizer G (1 : G)).surjective ⟨c, hc⟩
+    exact ⟨MulOpposite.op h⁻¹, by rw [key, MulOpposite.unop_op, inv_inv, hh]⟩
+  · rintro ⟨m, rfl⟩
+    rw [key]
+    exact SetLike.coe_mem _
+
+variable {G} in
+/-- The permutations of a group commuting with every left multiplication are the right
+multiplications `x ↦ x * g⁻¹`. -/
+@[simp]
+theorem mem_centralizer_range_toPermHom_self_iff {c : Equiv.Perm G} :
+    c ∈ Subgroup.centralizer (Set.range (toPermHom G G)) ↔ ∃ g : G, c = Equiv.mulRight g⁻¹ := by
+  rw [centralizer_range_toPermHom_self]
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact ⟨g.unop⁻¹, Equiv.ext fun x ↦ by simp⟩
+  · rintro ⟨g, rfl⟩
+    exact ⟨MulOpposite.op g⁻¹, Equiv.ext fun x ↦ by simp⟩
+
+end TauCeti.MulAction

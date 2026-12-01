@@ -45,6 +45,8 @@ assumed.
   only the identity fixes a point.
 * `TauCeti.eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul`: a transitive subgroup of
   a subgroup acting freely and faithfully is that whole subgroup.
+* `TauCeti.isCancelSMul_of_smulCommClass_of_isPretransitive`: of two commuting actions, one
+  transitive and the other faithful, the faithful one is free.
 * `TauCeti.isPretransitive_prod_left`: a product with a subsingleton stays pretransitive.
 * `TauCeti.isPretransitive_of_prime_natCard_of_smul_ne`: an action on a set with a prime number
   `p` of points is transitive as soon as some element `g` moves a point fixed by `g ^ p`.
@@ -84,6 +86,17 @@ theorem isPretransitive_prod_left [IsPretransitive G X] [Subsingleton Y] :
   ⟨fun p q => (exists_smul_eq G p.1 q.1).imp fun _ hg => Prod.fst_injective hg⟩
 
 end SMul
+
+/-- Of two commuting actions on `α`, one transitive and the other faithful, the faithful one is
+free: two scalars agreeing at one point agree at each of its translates by the transitive action,
+which are all the points. For a group action the hypothesis `IsLeftCancelSMul N α` holds
+automatically. -/
+theorem isCancelSMul_of_smulCommClass_of_isPretransitive (M : Type*) {N α : Type*} [SMul M α]
+    [SMul N α] [SMulCommClass M N α] [IsPretransitive M α] [FaithfulSMul N α]
+    [IsLeftCancelSMul N α] : IsCancelSMul N α where
+  right_cancel' n₁ n₂ a h := eq_of_smul_eq_smul fun b ↦ by
+    obtain ⟨m, rfl⟩ := exists_smul_eq M a b
+    rw [← smul_comm m, h, smul_comm m]
 
 /-- **An element moving a point of prime period acts transitively in prime degree.** If a group
 acts on a set with a prime number `p` of points, and some element `g` moves a point `x` that
