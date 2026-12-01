@@ -34,6 +34,8 @@ additive measure `μ_∞` (`dx`, `2 dx dy`) with density `∏_w |x_w|_w⁻¹`
 ## Main results
 
 * `TauCeti.GlobalNumberFields.isHaarMeasure_infiniteIdeleHaar`: `d^×x_∞` is a Haar measure.
+* `TauCeti.GlobalNumberFields.measurable_ringEquiv_mixedSpace_units`: reading an infinite idele
+  in the mixed space is measurable.
 * `TauCeti.GlobalNumberFields.map_infiniteIdeleHaar`: its pushforward to the mixed space is
   `TauCeti.mixedMultHaar`.
 * `TauCeti.GlobalNumberFields.infiniteIdeleHaar_preimage`: the `d^×x_∞` mass of the units in a
@@ -79,6 +81,11 @@ instance isHaarMeasure_infiniteIdeleHaar : (infiniteIdeleHaar K).IsHaarMeasure :
   rw [infiniteIdeleHaar_def]
   exact ContinuousMulEquiv.isHaarMeasure_map _ _
 
+/-- Reading an infinite idele in the mixed space `ℝ^{r₁} × ℂ^{r₂}` is measurable. -/
+theorem measurable_ringEquiv_mixedSpace_units :
+    Measurable fun x : (InfiniteAdeleRing K)ˣ ↦ InfiniteAdeleRing.ringEquiv_mixedSpace K x :=
+  ((InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K).comp Units.continuous_val).measurable
+
 open scoped Classical in
 /-- **The defining equation of `d^×x_∞`.** Carried to the mixed space `ℝ^{r₁} × ℂ^{r₂}`, the Haar
 measure `d^×x_∞` on `K_∞ˣ` is `TauCeti.mixedMultHaar`, that is the additive measure `μ_∞`
@@ -100,10 +107,8 @@ theorem map_infiniteIdeleHaar :
   have hℂ : SigmaFinite (complexUnitsMultHaar.map Units.val) := by
     rw [map_val_complexUnitsMultHaar]
     infer_instance
-  have hval : Measurable fun x : (InfiniteAdeleRing K)ˣ ↦
-      InfiniteAdeleRing.ringEquiv_mixedSpace K x :=
-    ((InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K).comp Units.continuous_val).measurable
-  rw [infiniteIdeleHaar_def, map_map hval (map_continuous _).measurable, hcomp,
+  rw [infiniteIdeleHaar_def,
+    map_map (measurable_ringEquiv_mixedSpace_units K) (map_continuous _).measurable, hcomp,
     ← map_prod_map _ _ (by fun_prop) (by fun_prop),
     pi_map_pi fun _ ↦ Units.continuous_val.measurable.aemeasurable,
     pi_map_pi fun _ ↦ Units.continuous_val.measurable.aemeasurable]
@@ -117,10 +122,7 @@ theorem infiniteIdeleHaar_preimage {s : Set (mixedSpace K)} (hs : MeasurableSet 
     infiniteIdeleHaar K
         ((fun x : (InfiniteAdeleRing K)ˣ ↦ InfiniteAdeleRing.ringEquiv_mixedSpace K x) ⁻¹' s) =
       mixedMultHaar K s := by
-  have hval : Measurable fun x : (InfiniteAdeleRing K)ˣ ↦
-      InfiniteAdeleRing.ringEquiv_mixedSpace K x :=
-    ((InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K).comp Units.continuous_val).measurable
-  rw [← map_apply hval hs, map_infiniteIdeleHaar]
+  rw [← map_apply (measurable_ringEquiv_mixedSpace_units K) hs, map_infiniteIdeleHaar]
 
 open scoped Classical in
 /-- **The unit box of the infinite ideles.** The infinite ideles with `x_w ∈ [1, e]` at every real
