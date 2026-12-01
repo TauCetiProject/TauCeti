@@ -182,18 +182,18 @@ private noncomputable def windingQuasiUnitary : CStarSuspension ℂ :=
   ofUnitIntervalMap windingQuasiUnitaryMap windingQuasiUnitaryMap_zero
     windingQuasiUnitaryMap_one
 
-private theorem toLoopMap_windingQuasiUnitary :
-    toLoopMap windingQuasiUnitary = windingQuasiUnitaryMap :=
-  toLoopMap_ofUnitIntervalMap _ _ _
+private theorem toUnitIntervalMap_windingQuasiUnitary :
+    toUnitIntervalMap windingQuasiUnitary = windingQuasiUnitaryMap :=
+  toUnitIntervalMap_ofUnitIntervalMap _ _ _
 
 private theorem windingQuasiUnitary_relation :
     star windingQuasiUnitary + windingQuasiUnitary +
       star windingQuasiUnitary * windingQuasiUnitary = 0 := by
-  apply toLoopMap_injective
+  apply toUnitIntervalMap_injective
   ext s
   set u : Circle := AddCircle.homeomorphCircle one_ne_zero (AddCircle.zsmulLoop (1 : ℝ) 0 1 s)
   have hu : star (u : ℂ) * (u : ℂ) = 1 := by simp [mul_comm, Complex.mul_conj]
-  simp only [map_add, map_mul, map_star, map_zero, toLoopMap_windingQuasiUnitary,
+  simp only [map_add, map_mul, map_star, map_zero, toUnitIntervalMap_windingQuasiUnitary,
     ContinuousMap.add_apply, ContinuousMap.mul_apply, ContinuousMap.star_apply,
     ContinuousMap.zero_apply, windingQuasiUnitaryMap, ContinuousMap.coe_mk]
   rw [star_sub, star_one]; linear_combination hu
@@ -203,27 +203,27 @@ section NullHomotopy
 variable (H : NonUnitalStarAlgHom.Homotopy (.id ℂ (CStarSuspension ℂ))
   (0 : CStarSuspension ℂ →⋆ₙₐ[ℂ] CStarSuspension ℂ))
 
-/-- Complex-valued continuous square `(t, s) ↦ toLoopMap (H_t(windingQuasiUnitary)) s` induced by
-a null-homotopy `H` of `CStarSuspension ℂ`. -/
+/-- Complex-valued continuous square `(t, s) ↦ toUnitIntervalMap (H_t(windingQuasiUnitary)) s`
+induced by a null-homotopy `H` of `CStarSuspension ℂ`. -/
 private noncomputable def windingComplexSquare : C(I × I, ℂ) :=
-  ((ContinuousMap.compNonUnitalStarAlgHom I (toLoopMap (A := ℂ))
-      (map_continuous (toLoopMap (A := ℂ))))
+  ((ContinuousMap.compNonUnitalStarAlgHom I (toUnitIntervalMap (A := ℂ))
+      (map_continuous (toUnitIntervalMap (A := ℂ))))
     (H.toHom windingQuasiUnitary)).uncurry
 
 private theorem windingComplexSquare_apply (p : I × I) :
-    windingComplexSquare H p = toLoopMap (H.toHom windingQuasiUnitary p.1) p.2 := by
+    windingComplexSquare H p = toUnitIntervalMap (H.toHom windingQuasiUnitary p.1) p.2 := by
   simp [windingComplexSquare, Function.uncurry]
 
 private theorem windingComplexSquare_relation (p : I × I) :
     star (windingComplexSquare H p) + windingComplexSquare H p +
       star (windingComplexSquare H p) * windingComplexSquare H p = 0 := by
-  have hrel := congrArg (fun x => toLoopMap (H.eval p.1 x) p.2) windingQuasiUnitary_relation
+  have hrel := congrArg (fun x => toUnitIntervalMap (H.eval p.1 x) p.2) windingQuasiUnitary_relation
   simpa only [map_add, map_mul, map_star, map_zero, ContinuousMap.add_apply,
     ContinuousMap.mul_apply, ContinuousMap.star_apply, ContinuousMap.zero_apply,
     NonUnitalStarAlgHom.Homotopy.eval_apply, ← windingComplexSquare_apply] using hrel
 
-/-- Circle-valued continuous square `(t, s) ↦ toLoopMap (H_t(windingQuasiUnitary)) s + 1` induced
-by a null-homotopy `H` of `CStarSuspension ℂ`. -/
+/-- Circle-valued continuous square `(t, s) ↦ toUnitIntervalMap (H_t(windingQuasiUnitary)) s + 1`
+induced by a null-homotopy `H` of `CStarSuspension ℂ`. -/
 private noncomputable def windingCircleSquare : C(I × I, Circle) :=
   ⟨fun p => ⟨windingComplexSquare H p + 1, by
     have hmul : star (windingComplexSquare H p + 1) * (windingComplexSquare H p + 1) = 1 := by
@@ -234,7 +234,7 @@ private noncomputable def windingCircleSquare : C(I × I, Circle) :=
     Continuous.subtype_mk ((windingComplexSquare H).continuous.add continuous_const) _⟩
 
 private theorem coe_windingCircleSquare (t s : I) :
-    (windingCircleSquare H (t, s) : ℂ) = toLoopMap (H.toHom windingQuasiUnitary t) s + 1 :=
+    (windingCircleSquare H (t, s) : ℂ) = toUnitIntervalMap (H.toHom windingQuasiUnitary t) s + 1 :=
   congrArg (· + 1) (windingComplexSquare_apply H (t, s))
 
 /-- Transport a null-homotopy of `.id ℂ (CStarSuspension ℂ)` along `windingQuasiUnitary` to a
@@ -253,7 +253,7 @@ private noncomputable def windingNullHomotopy :
       map_zero_left s := by
         have hU0 : U (0, s) = eCircle (AddCircle.zsmulLoop (1 : ℝ) 0 1 s) := by
           apply Circle.ext; rw [coe_windingCircleSquare]
-          simp [toLoopMap_windingQuasiUnitary, windingQuasiUnitaryMap, eCircle]
+          simp [toUnitIntervalMap_windingQuasiUnitary, windingQuasiUnitaryMap, eCircle]
         simp [W, hU0]
       map_one_left s := by
         have hU1 : U (1, s) = 1 := by apply Circle.ext; rw [coe_windingCircleSquare]; simp
@@ -261,7 +261,8 @@ private noncomputable def windingNullHomotopy :
       prop' t s hs := by
         have hUs : U (t, s) = 1 := by
           apply Circle.ext; rw [coe_windingCircleSquare]
-          rcases hs with rfl | rfl <;> simp [toLoopMap_apply_zero, toLoopMap_apply_one]
+          rcases hs with rfl | rfl <;>
+            simp [toUnitIntervalMap_apply_zero, toUnitIntervalMap_apply_one]
         rcases hs with rfl | rfl <;> simp [W, hUs, he1] }
 
 end NullHomotopy
@@ -280,7 +281,10 @@ theorem not_isContractibleCStarAlgebra_complex :
       FundamentalGroup.one_def.symm
   have hw := congrArg (AddCircle.windingNumber (p := (1 : ℝ)) (x := (0 : ℝ))) hfg
   rw [AddCircle.windingNumber_zsmulLoop (p := (1 : ℝ)) 0 1] at hw
-  simp [AddCircle.windingNumber] at hw
+  -- The winding number is a homomorphism, so it sends `1` to `0`.
+  have hw1 : AddCircle.windingNumber (p := (1 : ℝ)) (x := (0 : ℝ)) 1 = 0 :=
+    congrArg Multiplicative.toAdd (map_one (AddCircle.windingNumberIso (p := (1 : ℝ)) 0))
+  exact one_ne_zero (hw.trans hw1)
 
 end NonContractibleComplex
 

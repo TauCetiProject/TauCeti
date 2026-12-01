@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
+public import TauCeti.Analysis.CStarAlgebra.ContinuousMap.EvalKer
 public import TauCeti.Analysis.CStarAlgebra.Hom
 public import TauCeti.Analysis.CStarAlgebra.Quotient
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.TanHomeomorph
-public import TauCeti.Order.Interval.Set.Inclusion
 public import TauCeti.Topology.ContinuousMap.Star
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
-public import TauCeti.Topology.Order.Interval.Basic
 public import TauCeti.Topology.UnitInterval.Basic
 
 /-!
@@ -35,10 +34,10 @@ evaluation at `1`, and its kernel is the suspension.
   `TauCeti.CStarSuspension.equivKerEvalOne` and `TauCeti.CStarSuspension.mem_range_toCone_iff`:
   the exact sequence `0 → CStarSuspension A → CStarCone A → A → 0`, with the isometric linear
   section `a ↦ (t ↦ t • a)` of `evalOne`.
-* `TauCeti.CStarSuspension.toLoopMap`: the isometric `⋆`-embedding of the suspension into
+* `TauCeti.CStarSuspension.toUnitIntervalMap`: the isometric `⋆`-embedding of the suspension into
   `C(unitInterval, A)` as the loops vanishing at `0` and `1`.
 * `TauCeti.CStarCone.map` and `TauCeti.CStarSuspension.map`: functoriality for
-  `⋆`-homomorphisms, natural for `evalOne`, `toCone`, `toUnitIntervalMap` and `toLoopMap`.
+  `⋆`-homomorphisms, natural for `evalOne`, `toCone` and both `toUnitIntervalMap`s.
 * `TauCeti.CStarSuspension.symmEquiv` and `TauCeti.CStarSuspension.equivReal`: the orientation
   reversal `t ↦ 1 - t` and the `⋆`-isomorphism `CStarSuspension A ≃⋆ₐ[𝕜] C₀(ℝ, A)` through
   `t ↦ tan(π(t - 1/2))`.
@@ -54,75 +53,6 @@ public section
 open Set Topology unitInterval
 open scoped CStarAlgebra ZeroAtInfty
 
-namespace ContinuousMap
-
-/-- For a compact space `X` and `x : X`, `ContinuousMap.evalKerSubalgebra ℂ A x` is
-`⋆`-isomorphic to the closed two-sided kernel ideal
-`TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A x)`. -/
-def evalKerSubalgebraEquivKerEval (X A : Type*) [TopologicalSpace X] [CompactSpace X]
-    [NonUnitalCStarAlgebra A] (x : X) :
-    evalKerSubalgebra ℂ A x ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A x) where
-  toFun F := ⟨F.val, (TwoSidedIdeal.mem_ker _).mpr <| by
-    simpa using mem_evalKerSubalgebra.mp F.property⟩
-  invFun F := ⟨F.val, mem_evalKerSubalgebra.mpr <| by
-    simpa using (TwoSidedIdeal.mem_ker _).mp F.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  map_star' _ := rfl
-
-@[simp] theorem coe_evalKerSubalgebraEquivKerEval_apply {X A : Type*} [TopologicalSpace X]
-    [CompactSpace X] [NonUnitalCStarAlgebra A] (x : X) (F : evalKerSubalgebra ℂ A x) :
-    ((evalKerSubalgebraEquivKerEval X A x F :
-      TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A x)) : C(X, A)) = F.val := (rfl)
-
-@[simp] theorem coe_evalKerSubalgebraEquivKerEval_symm_apply {X A : Type*} [TopologicalSpace X]
-    [CompactSpace X] [NonUnitalCStarAlgebra A] (x : X)
-    (F : TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A x)) :
-    (((evalKerSubalgebraEquivKerEval X A x).symm F : evalKerSubalgebra ℂ A x) : C(X, A)) =
-      F.val := (rfl)
-
-end ContinuousMap
-
-namespace ZeroAtInftyContinuousMap
-
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] [R1Space Y]
-  {e : X → Y} {y₀ : Y}
-
-/-- When an open embedding `e : X → Y` into an `R₁` space misses only the point `y₀`, extension by
-zero identifies `C₀(X, A)` with `TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀)`. -/
-noncomputable def equivKerEvalOfRangeComplSingleton (A : Type*) [NonUnitalCStarAlgebra A]
-    (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ range e ↔ y = y₀) :
-    C₀(X, A) ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀) :=
-  (extendZeroStarAlgEquiv ℂ A he).trans
-    { toFun g := ⟨g.val, (TwoSidedIdeal.mem_ker _).mpr <| by
-        simpa using mem_zeroOnComplRangeSubalgebra.mp g.property y₀ ((hcompl y₀).mpr rfl)⟩
-      invFun g := ⟨g.val, mem_zeroOnComplRangeSubalgebra.mpr fun y hy => by
-        simpa [(hcompl y).mp hy] using
-          (TwoSidedIdeal.mem_ker (evalNonUnitalStarAlgHom ℂ A y₀)).mp g.property⟩
-      left_inv _ := rfl
-      right_inv _ := rfl
-      map_mul' _ _ := rfl
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      map_star' _ := rfl }
-
-@[simp] theorem coe_equivKerEvalOfRangeComplSingleton_apply {A : Type*} [NonUnitalCStarAlgebra A]
-    (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ range e ↔ y = y₀) (f : C₀(X, A)) :
-    ((equivKerEvalOfRangeComplSingleton A he hcompl f :
-      TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀)) : C₀(Y, A)) = extendZero he f := by
-  simp [equivKerEvalOfRangeComplSingleton]
-
-@[simp] theorem equivKerEvalOfRangeComplSingleton_symm_apply {A : Type*} [NonUnitalCStarAlgebra A]
-    (he : IsOpenEmbedding e) (hcompl : ∀ y, y ∉ range e ↔ y = y₀)
-    (g : TwoSidedIdeal.ker (evalNonUnitalStarAlgHom ℂ A y₀)) (x : X) :
-    (equivKerEvalOfRangeComplSingleton A he hcompl).symm g x = (g : C₀(Y, A)) (e x) :=
-  extendZeroStarAlgEquiv_symm_apply he _ x
-
-end ZeroAtInftyContinuousMap
-
 namespace TauCeti
 
 /-- The cone `C₀((0, 1], A)` of a topological space with zero (in particular, a C⋆-algebra). -/
@@ -132,24 +62,6 @@ abbrev CStarCone (A : Type*) [TopologicalSpace A] [Zero A] : Type _ := C₀(Ioc 
 C⋆-algebra). -/
 abbrev CStarSuspension (A : Type*) [TopologicalSpace A] [Zero A] : Type _ :=
   C₀(Ioo (0 : ℝ) 1, A)
-
-/-- The open embedding `(0, 1] → [0, 1]`. -/
-theorem isOpenEmbedding_inclusion_Ioc_Icc_unitInterval :
-    IsOpenEmbedding (Set.inclusion (Ioc_subset_Icc_self : Ioc (0 : ℝ) 1 ⊆ I)) :=
-  isOpenEmbedding_inclusion_Ioc_Icc isOpen_Ioi
-
-/-- The open embedding `(0, 1) → (0, 1]`. -/
-theorem isOpenEmbedding_inclusion_Ioo_Ioc_unitInterval :
-    IsOpenEmbedding (Set.inclusion (Ioo_subset_Ioc_self : Ioo (0 : ℝ) 1 ⊆ Ioc 0 1)) :=
-  isOpenEmbedding_inclusion_Ioo_Ioc isOpen_Iio
-
-theorem notMem_range_inclusion_Ioc_unitInterval_iff (t : I) :
-    t ∉ range (Set.inclusion (Ioc_subset_Icc_self : Ioc (0 : ℝ) 1 ⊆ I)) ↔ t = 0 := by
-  rw [notMem_range_inclusion_Ioc_Icc_iff, ← Subtype.coe_inj, Icc.coe_zero]
-
-theorem notMem_range_inclusion_Ioo_Ioc_one_iff (t : Ioc (0 : ℝ) 1) :
-    t ∉ range (Set.inclusion (Ioo_subset_Ioc_self : Ioo (0 : ℝ) 1 ⊆ Ioc 0 1)) ↔ t = 1 := by
-  rw [notMem_range_inclusion_Ioo_Ioc_iff, ← Subtype.coe_inj, Ioc.coe_one]
 
 namespace CStarCone
 
@@ -377,8 +289,8 @@ section Topological
 noncomputable def ofCone {A : Type*} [TopologicalSpace A] [Zero A] (f : CStarCone A)
     (hf1 : f 1 = 0) : CStarSuspension A :=
   ZeroAtInftyContinuousMap.restrictOfZeroOnComplRange
-    isOpenEmbedding_inclusion_Ioo_Ioc_unitInterval.isInducing f fun t ht => by
-      obtain rfl := (notMem_range_inclusion_Ioo_Ioc_one_iff t).mp ht
+    isOpenEmbedding_inclusion_Ioo_Ioc_zero_one.isInducing f fun t ht => by
+      obtain rfl := (notMem_range_inclusion_Ioo_Ioc_zero_one_iff t).mp ht
       exact hf1
 
 @[simp] theorem ofCone_apply {A : Type*} [TopologicalSpace A] [Zero A] (f : CStarCone A)
@@ -403,8 +315,8 @@ theorem continuous_ofCone {X A : Type*} [TopologicalSpace X]
     (hF1 : ∀ x, F x 1 = 0) :
     Continuous fun x => ofCone (F x) (hF1 x) :=
   ZeroAtInftyContinuousMap.continuous_restrictOfZeroOnComplRange
-    isOpenEmbedding_inclusion_Ioo_Ioc_unitInterval.isInducing hF fun x t ht => by
-      obtain rfl := (notMem_range_inclusion_Ioo_Ioc_one_iff t).mp ht
+    isOpenEmbedding_inclusion_Ioo_Ioc_zero_one.isInducing hF fun x t ht => by
+      obtain rfl := (notMem_range_inclusion_Ioo_Ioc_zero_one_iff t).mp ht
       exact hF1 x
 
 /-- A continuous family of loops vanishing at `0` and `1` gives a continuous family in
@@ -464,11 +376,11 @@ variable {A B C : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 by `0` at `1`): the inclusion of the kernel of the cone quotient map. -/
 noncomputable def toCone : CStarSuspension A →⋆ₙₐ[ℂ] CStarCone A :=
   ZeroAtInftyContinuousMap.extendZeroNonUnitalStarAlgHom ℂ A
-    isOpenEmbedding_inclusion_Ioo_Ioc_unitInterval
+    isOpenEmbedding_inclusion_Ioo_Ioc_zero_one
 
 theorem coe_toCone :
     ⇑(toCone (A := A)) =
-      ZeroAtInftyContinuousMap.extendZero isOpenEmbedding_inclusion_Ioo_Ioc_unitInterval :=
+      ZeroAtInftyContinuousMap.extendZero isOpenEmbedding_inclusion_Ioo_Ioc_zero_one :=
   ZeroAtInftyContinuousMap.coe_extendZeroNonUnitalStarAlgHom ℂ A _
 
 @[simp] theorem toCone_apply_inclusion (f : CStarSuspension A) (x : Ioo (0 : ℝ) 1) :
@@ -477,7 +389,7 @@ theorem coe_toCone :
 @[simp] theorem toCone_apply_one (f : CStarSuspension A) : toCone f 1 = 0 := by
   rw [coe_toCone]
   exact ZeroAtInftyContinuousMap.extendZero_apply_of_notMem_range _ f
-    ((notMem_range_inclusion_Ioo_Ioc_one_iff 1).mpr rfl)
+    ((notMem_range_inclusion_Ioo_Ioc_zero_one_iff 1).mpr rfl)
 
 theorem evalOne_toCone (f : CStarSuspension A) : CStarCone.evalOne (toCone f) = 0 := by
   simp
@@ -487,7 +399,7 @@ theorem evalOne_toCone (f : CStarSuspension A) : CStarCone.evalOne (toCone f) = 
 
 theorem toCone_injective : Function.Injective (toCone (A := A)) :=
   coe_toCone (A := A) ▸
-    ZeroAtInftyContinuousMap.extendZero_injective isOpenEmbedding_inclusion_Ioo_Ioc_unitInterval
+    ZeroAtInftyContinuousMap.extendZero_injective isOpenEmbedding_inclusion_Ioo_Ioc_zero_one
 
 theorem isometry_toCone : Isometry (toCone (A := A)) :=
   NonUnitalStarAlgHom.isometry toCone toCone_injective
@@ -496,7 +408,7 @@ theorem isometry_toCone : Isometry (toCone (A := A)) :=
     toCone (ofCone f hf1) = f := by
   rw [coe_toCone]
   exact ZeroAtInftyContinuousMap.extendZero_restrictOfZeroOnComplRange
-    isOpenEmbedding_inclusion_Ioo_Ioc_unitInterval f _
+    isOpenEmbedding_inclusion_Ioo_Ioc_zero_one f _
 
 @[simp] theorem ofCone_toCone (g : CStarSuspension A) :
     ofCone (toCone g) (toCone_apply_one g) = g :=
@@ -507,7 +419,7 @@ theorem isometry_toCone : Isometry (toCone (A := A)) :=
 noncomputable def equivKerEvalOne :
     CStarSuspension A ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (CStarCone.evalOne (A := A)) :=
   ZeroAtInftyContinuousMap.equivKerEvalOfRangeComplSingleton A
-    isOpenEmbedding_inclusion_Ioo_Ioc_unitInterval notMem_range_inclusion_Ioo_Ioc_one_iff
+    isOpenEmbedding_inclusion_Ioo_Ioc_zero_one notMem_range_inclusion_Ioo_Ioc_zero_one_iff
 
 @[simp] theorem coe_equivKerEvalOne_apply (f : CStarSuspension A) :
     ((equivKerEvalOne f : TwoSidedIdeal.ker (CStarCone.evalOne (A := A))) : CStarCone A) =
@@ -529,63 +441,52 @@ theorem mem_range_toCone_iff {f : CStarCone A} :
 
 /-- The isometric `⋆`-homomorphism embedding `CStarSuspension A` into `C(unitInterval, A)` as the
 loops vanishing at `0` and `1`. -/
-noncomputable def toLoopMap : CStarSuspension A →⋆ₙₐ[ℂ] C(I, A) :=
+noncomputable def toUnitIntervalMap : CStarSuspension A →⋆ₙₐ[ℂ] C(I, A) :=
   CStarCone.toUnitIntervalMap.comp toCone
 
-@[simp] theorem toLoopMap_apply_inclusion (f : CStarSuspension A) (x : Ioo (0 : ℝ) 1) :
-    toLoopMap f (Set.inclusion Ioo_subset_Icc_self x) = f x := by
-  have h : Set.inclusion Ioo_subset_Icc_self x =
-      Set.inclusion Ioc_subset_Icc_self (Set.inclusion Ioo_subset_Ioc_self x) := rfl
-  rw [toLoopMap, NonUnitalStarAlgHom.comp_apply, h, CStarCone.toUnitIntervalMap_apply_inclusion,
+@[simp] theorem toUnitIntervalMap_apply_inclusion (f : CStarSuspension A) (x : Ioo (0 : ℝ) 1) :
+    toUnitIntervalMap f (Set.inclusion Ioo_subset_Icc_self x) = f x := by
+  rw [← Set.inclusion_inclusion Ioo_subset_Ioc_self Ioc_subset_Icc_self, toUnitIntervalMap,
+    NonUnitalStarAlgHom.comp_apply, CStarCone.toUnitIntervalMap_apply_inclusion,
     toCone_apply_inclusion]
 
-@[simp] theorem toLoopMap_apply_zero (f : CStarSuspension A) : toLoopMap f 0 = 0 := by
-  simp [toLoopMap]
+@[simp] theorem toUnitIntervalMap_apply_zero (f : CStarSuspension A) :
+    toUnitIntervalMap f 0 = 0 := by
+  simp [toUnitIntervalMap]
 
-@[simp] theorem toLoopMap_apply_one (f : CStarSuspension A) : toLoopMap f 1 = 0 := by
-  simp [toLoopMap]
+@[simp] theorem toUnitIntervalMap_apply_one (f : CStarSuspension A) :
+    toUnitIntervalMap f 1 = 0 := by
+  simp [toUnitIntervalMap]
 
-theorem toLoopMap_injective : Function.Injective (toLoopMap (A := A)) :=
+theorem toUnitIntervalMap_injective : Function.Injective (toUnitIntervalMap (A := A)) :=
   CStarCone.toUnitIntervalMap_injective.comp toCone_injective
 
-theorem isometry_toLoopMap : Isometry (toLoopMap (A := A)) :=
-  NonUnitalStarAlgHom.isometry toLoopMap toLoopMap_injective
+theorem isometry_toUnitIntervalMap : Isometry (toUnitIntervalMap (A := A)) :=
+  NonUnitalStarAlgHom.isometry toUnitIntervalMap toUnitIntervalMap_injective
 
-@[simp] theorem toLoopMap_ofUnitIntervalMap (g : C(I, A)) (hg0 : g 0 = 0) (hg1 : g 1 = 0) :
-    toLoopMap (ofUnitIntervalMap g hg0 hg1) = g := by
-  rw [toLoopMap, NonUnitalStarAlgHom.comp_apply, ofUnitIntervalMap, toCone_ofCone,
+@[simp] theorem toUnitIntervalMap_ofUnitIntervalMap (g : C(I, A)) (hg0 : g 0 = 0) (hg1 : g 1 = 0) :
+    toUnitIntervalMap (ofUnitIntervalMap g hg0 hg1) = g := by
+  rw [toUnitIntervalMap, NonUnitalStarAlgHom.comp_apply, ofUnitIntervalMap, toCone_ofCone,
     CStarCone.toUnitIntervalMap_ofUnitIntervalMap]
 
-@[simp] theorem ofUnitIntervalMap_toLoopMap (f : CStarSuspension A) :
-    ofUnitIntervalMap (toLoopMap f) (toLoopMap_apply_zero f) (toLoopMap_apply_one f) = f :=
-  toLoopMap_injective (toLoopMap_ofUnitIntervalMap _ _ _)
+@[simp] theorem ofUnitIntervalMap_toUnitIntervalMap (f : CStarSuspension A) :
+    ofUnitIntervalMap (toUnitIntervalMap f) (toUnitIntervalMap_apply_zero f)
+      (toUnitIntervalMap_apply_one f) = f :=
+  toUnitIntervalMap_injective (toUnitIntervalMap_ofUnitIntervalMap _ _ _)
 
-/-- The range of `toLoopMap` is the set of loops vanishing at `0` and `1`. -/
-theorem mem_range_toLoopMap_iff {g : C(I, A)} :
-    g ∈ range (toLoopMap (A := A)) ↔ g 0 = 0 ∧ g 1 = 0 :=
-  ⟨fun ⟨f, hf⟩ => hf ▸ ⟨toLoopMap_apply_zero f, toLoopMap_apply_one f⟩,
-    fun ⟨hg0, hg1⟩ => ⟨ofUnitIntervalMap g hg0 hg1, toLoopMap_ofUnitIntervalMap g hg0 hg1⟩⟩
+/-- The range of `toUnitIntervalMap` is the set of loops vanishing at `0` and `1`. -/
+theorem mem_range_toUnitIntervalMap_iff {g : C(I, A)} :
+    g ∈ range (toUnitIntervalMap (A := A)) ↔ g 0 = 0 ∧ g 1 = 0 :=
+  ⟨fun ⟨f, hf⟩ => hf ▸ ⟨toUnitIntervalMap_apply_zero f, toUnitIntervalMap_apply_one f⟩,
+    fun ⟨hg0, hg1⟩ => ⟨ofUnitIntervalMap g hg0 hg1, toUnitIntervalMap_ofUnitIntervalMap g hg0 hg1⟩⟩
 
-/-- Two loops in `C(unitInterval, A)` vanishing at `0` and `1` agree if they agree on `(0, 1)`. -/
-private theorem continuousMap_ext_of_eqOn_Ioo {g₁ g₂ : C(I, A)} (h₀ : g₁ 0 = g₂ 0)
-    (h₁ : g₁ 1 = g₂ 1)
-    (h : ∀ x : Ioo (0 : ℝ) 1, g₁ (Set.inclusion Ioo_subset_Icc_self x) =
-      g₂ (Set.inclusion Ioo_subset_Icc_self x)) : g₁ = g₂ := by
-  ext t
-  rcases eq_or_ne t 0 with rfl | ht0
-  · exact h₀
-  rcases eq_or_ne t 1 with rfl | ht1
-  · exact h₁
-  exact h ⟨t, lt_of_le_of_ne t.property.1 (fun h => ht0 (Subtype.ext h.symm)),
-    lt_of_le_of_ne t.property.2 (fun h => ht1 (Subtype.ext h))⟩
-
-/-- `toLoopMap` intertwines `symmEquiv` with precomposition by `unitInterval.symm`. -/
-@[simp] theorem toLoopMap_symmEquiv (f : CStarSuspension A) :
-    toLoopMap (symmEquiv ℂ A f) = (toLoopMap f).comp ⟨σ, continuous_symm⟩ :=
-  continuousMap_ext_of_eqOn_Ioo (by simp) (by simp) fun x => by
-    simp only [toLoopMap_apply_inclusion, symmEquiv_apply, ContinuousMap.comp_apply,
+/-- `toUnitIntervalMap` intertwines `symmEquiv` with precomposition by `unitInterval.symm`. -/
+@[simp] theorem toUnitIntervalMap_symmEquiv (f : CStarSuspension A) :
+    toUnitIntervalMap (symmEquiv ℂ A f) = (toUnitIntervalMap f).comp ⟨σ, continuous_symm⟩ :=
+  unitInterval_continuousMap_ext_of_eqOn_Ioo (by simp) (by simp) fun x => by
+    simp only [toUnitIntervalMap_apply_inclusion, symmEquiv_apply, ContinuousMap.comp_apply,
       ContinuousMap.coe_mk]
-    rw [← inclusion_Ioo_Icc_iooSymmHomeomorph, toLoopMap_apply_inclusion]
+    rw [← inclusion_Ioo_Icc_iooSymmHomeomorph, toUnitIntervalMap_apply_inclusion]
 
 /-- The suspension of a `⋆`-homomorphism `φ : A →⋆ₙₐ[ℂ] B`, acting pointwise. -/
 def map (φ : A →⋆ₙₐ[ℂ] B) : CStarSuspension A →⋆ₙₐ[ℂ] CStarSuspension B :=
@@ -607,15 +508,14 @@ theorem map_comp (ψ : B →⋆ₙₐ[ℂ] C) (φ : A →⋆ₙₐ[ℂ] B) :
 theorem toCone_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
     toCone.comp (map φ) = (CStarCone.map φ).comp toCone :=
   (ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom_comp_extendZeroNonUnitalStarAlgHom
-    isOpenEmbedding_inclusion_Ioo_Ioc_unitInterval φ (map_continuous φ)).symm
+    isOpenEmbedding_inclusion_Ioo_Ioc_zero_one φ (map_continuous φ)).symm
 
-/-- `toLoopMap` commutes with postcomposition by a `⋆`-homomorphism. -/
-theorem toLoopMap_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
-    toLoopMap.comp (map φ) =
-      (ContinuousMap.compNonUnitalStarAlgHom I φ (map_continuous φ)).comp toLoopMap := by
-  rw [toLoopMap, NonUnitalStarAlgHom.comp_assoc, toCone_comp_map,
-    ← NonUnitalStarAlgHom.comp_assoc, CStarCone.toUnitIntervalMap_comp_map,
-    NonUnitalStarAlgHom.comp_assoc, toLoopMap]
+/-- `toUnitIntervalMap` commutes with postcomposition by a `⋆`-homomorphism. -/
+theorem toUnitIntervalMap_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
+    toUnitIntervalMap.comp (map φ) =
+      (ContinuousMap.compNonUnitalStarAlgHom I φ (map_continuous φ)).comp toUnitIntervalMap :=
+  NonUnitalStarAlgHom.ext fun f =>
+    unitInterval_continuousMap_ext_of_eqOn_Ioo (by simp) (by simp) fun x => by simp
 
 end Basic
 
