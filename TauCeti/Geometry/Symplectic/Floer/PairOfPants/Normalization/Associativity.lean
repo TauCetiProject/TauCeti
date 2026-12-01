@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity
 import TauCeti.Geometry.Symplectic.Complex.Line
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Normalization.Continuation
 import TauCeti.Topology.Separation.Basic
 import TauCeti.Topology.Instances.Real.Periodic
 
@@ -229,14 +230,6 @@ theorem hamiltonianCurvature_associativityPerturbation_const_target (ω : Smooth
     associativityPerturbation_const_target_fun k kout kG kG' L τ x, hamiltonianCurvature_const,
     hamiltonianCurvature_const]
 
-omit [IsManifold I ⊤ M] in
-/-- A period-one `C¹` function of time is a period-one `C¹` Hamiltonian on any target. -/
-private theorem periodic_and_contMDiff_const_target {h : ℝ → ℝ} (hp : Periodic h 1)
-    (hs : ContDiff ℝ 1 h) :
-    Periodic (fun t (_ : M) ↦ h t) 1 ∧
-      ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry fun t (_ : M) ↦ h t) :=
-  ⟨hp.comp (Function.const M), hs.contMDiff.comp contMDiff_fst⟩
-
 /-- Period-one continuous normalizations of the four kinds of Hamiltonian of the associativity
 family are bounded. -/
 private theorem exists_abs_le_associativity_const (hk : ∀ i, Periodic (k i) 1)
@@ -250,25 +243,6 @@ private theorem exists_abs_le_associativity_const (hk : ∀ i, Periodic (k i) 1)
   obtain ⟨BG, hBG⟩ := hkG.exists_forall_norm_le one_ne_zero hkGs.continuous
   obtain ⟨BG', hBG'⟩ := hkG'.exists_forall_norm_le one_ne_zero hkG's.continuous
   exact ⟨B, Bout, BG, BG', hB, hBout, hBG, hBG'⟩
-
-omit [IsManifold I ⊤ M] in
-/-- Off the input punctures of the configuration at `τ`, a component of the associativity family,
-read in the real coordinates of the domain, is differentiable in the domain point. -/
-private theorem differentiableAt_associativityPerturbation_domain (hH : ∀ i, Periodic (H i) 1)
-    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
-    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (hG : Periodic G 1)
-    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G)) (hG' : Periodic G' 1)
-    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G')) (hL : 4 < L) {τ : ℝ}
-    {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) (x : M) (v : ℂ) :
-    DifferentiableAt ℝ (fun z' ↦ associativityPerturbation H Hout G G' L τ
-      (Complex.equivRealProdCLM.symm z') x v) z := by
-  have h := contMDiffAt_uncurry_associativityPerturbation_apply (n := 1) hH hHs hHout hHouts hG
-    hGs hG' hG's hL v (q := (τ, z)) hz x
-  have hg : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 1
-      (fun z' : ℝ × ℝ ↦ ((τ, z'), x)) z :=
-    (contMDiffAt_const.prodMk_space contMDiffAt_id).prodMk contMDiffAt_const
-  exact ((h.comp z hg).mdifferentiableAt one_ne_zero).differentiableAt
 
 /-- **The curvature of the normalized associativity family.** Off the input punctures of the
 configuration at `τ`, for a neck length `L > 4`, the curvature of the family of the Hamiltonians
@@ -305,13 +279,12 @@ theorem hamiltonianCurvature_associativityPerturbation_add_const (ω : SmoothTwo
           (fun z x ↦ associativityPerturbation (fun i t (_ : M) ↦ k i t) (fun t (_ : M) ↦ kout t)
             (fun t (_ : M) ↦ kG t) (fun t (_ : M) ↦ kG' t) L τ (Complex.equivRealProdCLM.symm z) x
             Complex.I) z x := by
-  have hc (h : ℝ → ℝ) (hp : Periodic h 1) (hs : ContDiff ℝ 1 h) :=
-    periodic_and_contMDiff_const_target (I := I) (M := M) hp hs
   have hdk (v : ℂ) := differentiableAt_associativityPerturbation_domain (I := I)
     (H := fun i t (_ : M) ↦ k i t) (Hout := fun t _ ↦ kout t) (G := fun t _ ↦ kG t)
-    (G' := fun t _ ↦ kG' t) (fun i ↦ (hc _ (hk i) (hks i)).1) (fun i ↦ (hc _ (hk i) (hks i)).2)
-    (hc _ hkout hkouts).1 (hc _ hkout hkouts).2 (hc _ hkG hkGs).1 (hc _ hkG hkGs).2
-    (hc _ hkG' hkG's).1 (hc _ hkG' hkG's).2 hL hz x v
+    (G' := fun t _ ↦ kG' t) (fun i ↦ (hk i).const_target)
+    (fun i ↦ (hks i).contMDiff_uncurry_const_target) hkout.const_target
+    hkouts.contMDiff_uncurry_const_target hkG.const_target hkGs.contMDiff_uncurry_const_target
+    hkG'.const_target hkG's.contMDiff_uncurry_const_target hL hz x v
   rw [associativityPerturbation_add_const_fun H Hout G G' k kout kG kG' L τ x,
     associativityPerturbation_add_const_fun H Hout G G' k kout kG kG' L τ x,
     hamiltonianCurvature_add_const ω
@@ -395,15 +368,14 @@ theorem setIntegral_hamiltonianCurvature_associativityPerturbation_const (ω : S
     funext z
     rw [SymplecticForm.eval₂_constSmooth_mfderiv_stdComplexLine _ (fun _ ↦ (0 : ℂ)) z]
     simp
-  have hc (h : ℝ → ℝ) (hp : Periodic h 1) (hs : ContDiff ℝ 1 h) :=
-    periodic_and_contMDiff_const_target (I := 𝓘(ℝ, ℂ)) (M := ℂ) hp hs
   -- The energy identity for the constant map `0` leaves only the curvature and the end terms.
   have hid := IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation
     (SymplecticForm.isNondegenerate_constSmooth stdComplexSymplecticForm)
     (H := fun i t (_ : ℂ) ↦ k i t) (Hout := fun t _ ↦ kout t) (G := fun t _ ↦ kG t)
-    (G' := fun t _ ↦ kG' t) (fun i ↦ (hc _ (hk i) (hks i)).1) (fun i ↦ (hc _ (hk i) (hks i)).2)
-    (hc _ hkout hkouts).1 (hc _ hkout hkouts).2 (hc _ hkG hkGs).1 (hc _ hkG hkGs).2
-    (hc _ hkG' hkG's).1 (hc _ hkG' hkG's).2 hL τ (B := B) (fun i t _ ↦ hB i t)
+    (G' := fun t _ ↦ kG' t) (fun i ↦ (hk i).const_target)
+    (fun i ↦ (hks i).contMDiff_uncurry_const_target) hkout.const_target
+    hkouts.contMDiff_uncurry_const_target hkG.const_target hkGs.contMDiff_uncurry_const_target
+    hkG'.const_target hkG's.contMDiff_uncurry_const_target hL τ (B := B) (fun i t _ ↦ hB i t)
     (fun t _ ↦ hBout t) (fun t _ ↦ hBG t) (fun t _ ↦ hBG' t) (u := fun _ ↦ (0 : ℂ))
     contMDiffOn_const (x := fun _ _ ↦ 0) (xout := fun _ ↦ 0) (fun _ _ ↦ tendsto_const_nhds)
     (fun _ ↦ tendsto_const_nhds) (by rw [hE]; exact integrableOn_zero)
@@ -457,8 +429,6 @@ theorem setIntegral_hamiltonianCurvature_associativityPerturbation_add_const
   have hS : IsOpen {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} :=
     isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous
-  have hc (h : ℝ → ℝ) (hp : Periodic h 1) (hs : ContDiff ℝ 1 h) :=
-    periodic_and_contMDiff_const_target (I := I) (M := M) hp hs
   -- The curvature of the normalization is the exterior derivative of a one-form on the domain, so
   -- it is measurable, and its integrated absolute value is bounded uniformly in `τ`.
   have hκ : Integrable (fun z ↦ ω.hamiltonianCurvature
@@ -468,9 +438,10 @@ theorem setIntegral_hamiltonianCurvature_associativityPerturbation_add_const
         (fun t (_ : M) ↦ kG t) (fun t (_ : M) ↦ kG' t) L τ (Complex.equivRealProdCLM.symm z) x
         Complex.I) z (u z)) := by
     refine ⟨?_, (ω.lintegral_enorm_hamiltonianCurvature_associativityPerturbation_le
-      (fun i ↦ (hc _ (hk i) (hks i)).1) (fun i ↦ (hc _ (hk i) (hks i)).2)
-      (hc _ hkout hkouts).1 (hc _ hkout hkouts).2 (hc _ hkG hkGs).1 (hc _ hkG hkGs).2
-      (hc _ hkG' hkG's).1 (hc _ hkG' hkG's).2 hL τ (B := B) (fun i t _ ↦ hB i t)
+      (fun i ↦ (hk i).const_target)
+      (fun i ↦ (hks i).contMDiff_uncurry_const_target) hkout.const_target
+      hkouts.contMDiff_uncurry_const_target hkG.const_target hkGs.contMDiff_uncurry_const_target
+      hkG'.const_target hkG's.contMDiff_uncurry_const_target hL τ (B := B) (fun i t _ ↦ hB i t)
       (fun t _ ↦ hBout t) (fun t _ ↦ hBG t) (fun t _ ↦ hBG' t) u).trans_lt
       (by simp [ENNReal.mul_lt_top, ENNReal.add_lt_top, ENNReal.sum_lt_top])⟩
     simp_rw [associativityPerturbation_const_target_fun k kout kG kG' L τ (u 0),

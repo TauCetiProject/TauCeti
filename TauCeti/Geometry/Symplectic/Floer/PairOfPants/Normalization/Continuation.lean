@@ -75,10 +75,16 @@ namespace Floer
 
 variable {M : Type*} {c : Puncture → ℝ → ℝ} {L : Puncture → ℝ}
 
+/-- A periodic function `h` of time gives a target-independent Hamiltonian of the same
+period. -/
+theorem _root_.Function.Periodic.const_target {h : ℝ → ℝ} {T : ℝ} (hh : Periodic h T) :
+    Periodic (fun t (_ : M) ↦ h t) T :=
+  fun t ↦ funext fun _ ↦ hh t
+
 /-- Periodic normalizations `c_q` give target-independent Hamiltonians of the same period. -/
 theorem periodic_const_target {T : ℝ} (hc : ∀ q, Periodic (c q) T) (q : Puncture) :
     Periodic (fun t (_ : M) ↦ c q t) T :=
-  fun t ↦ funext fun _ ↦ hc q t
+  (hc q).const_target
 
 /-- Continuous periodic normalizations `c_q` give target-independent Hamiltonians with uniform
 bounds `B q`, as the energy identities take them. -/
@@ -94,12 +100,20 @@ theorem contDiff_uncurry_const_target {V : Type*} [NormedAddCommGroup V] [Normed
     ContDiff ℝ n (uncurry fun t (_ : V) ↦ c q t) :=
   (hcs q).comp contDiff_fst
 
+/-- A `Cⁿ` function `h` of time gives a `Cⁿ` target-independent Hamiltonian on a manifold
+`M`. -/
+theorem _root_.ContDiff.contMDiff_uncurry_const_target {E G : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M]
+    [ChartedSpace G M] {n : WithTop ℕ∞} {h : ℝ → ℝ} (hh : ContDiff ℝ n h) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry fun t (_ : M) ↦ h t) :=
+  hh.contMDiff.comp contMDiff_fst
+
 /-- `Cⁿ` normalizations `c_q` give `Cⁿ` target-independent Hamiltonians on a manifold `M`. -/
 theorem contMDiff_uncurry_const_target {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
     {n : WithTop ℕ∞} (hcs : ∀ q, ContDiff ℝ n (c q)) (q : Puncture) :
     ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry fun t (_ : M) ↦ c q t) :=
-  (hcs q).contMDiff.comp contMDiff_fst
+  (hcs q).contMDiff_uncurry_const_target
 
 /-- The components of the perturbation between target-independent Hamiltonians, as functions of
 the domain point alone: their values at any target point `y`. -/
