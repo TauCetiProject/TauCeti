@@ -532,17 +532,6 @@ theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_memVMO {p : ℝ≥0∞} 
 
 /-! ### Lower-order terms and compact sets -/
 
-/-- An operator elliptic with constant `λ` and bounded by `Λ` on `ℝ^{n+1}` has `λ ≤ Λ`. -/
-private theorem le_of_mem_ellipticCLMSet {lam Lam : ℝ} {M : E →L[ℝ] E}
-    (hM : M ∈ ellipticCLMSet lam Lam) : lam ≤ Lam := by
-  obtain ⟨hlow, hup⟩ := mem_ellipticCLMSet_iff.1 hM
-  set ξ : E := EuclideanSpace.single 0 1
-  have hξ : ‖ξ‖ = 1 := by simp [ξ]
-  have h₁ := hlow ξ
-  have h₂ := hup ξ ξ
-  rw [hξ] at h₁ h₂
-  linarith [le_abs_self ⟪ξ, M ξ⟫_ℝ]
-
 /-- The arithmetic of the ball estimate: a bound by
 `C₀ (F + β G + γ V + R⁻¹ G + R⁻² V)` is a bound by a multiple of `F + G + V`. -/
 private theorem le_mul_add_add_of_le_mul_add_add {X C₀ F G V g G' V' β γ s t : ℝ} (hC₀ : 0 ≤ C₀)
