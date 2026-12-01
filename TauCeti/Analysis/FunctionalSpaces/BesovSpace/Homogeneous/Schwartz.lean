@@ -220,8 +220,9 @@ theorem summable_norm_inner_toLp_block (hσ : σ ≤ (Module.finrank ℝ E : ℝ
   simpa using (lp.memℓp u.weightedBlocks).summable (by simp)
 
 /-- **The realisation paired with a Schwartz function.** For `σ ≤ n/2` and `u ∈ \dot B^σ_{2,1}`,
-the value of the realisation `∑ⱼ Pⱼ u` of `u` at a Schwartz function `ψ` is the absolutely
-convergent sum of the pairings `∫ ψ(x) Pⱼ u(x) dx`. -/
+the value of the realisation `∑ⱼ Pⱼ u` of `u` at a Schwartz function `ψ` is the sum of the
+pairings `∫ ψ(x) Pⱼ u(x) dx`. These pairings are `⟪conj ψ, Pⱼ u⟫`, so the series also converges
+absolutely, by `summable_norm_inner_toLp_block`. -/
 theorem hasSum_integral_mul_block (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2)
     (u : HomogeneousBesovSpace ℂ φ σ 2 1) (ψ : 𝓢(E, ℂ)) :
     HasSum (fun j ↦ ∫ x, ψ x * u.block j x)

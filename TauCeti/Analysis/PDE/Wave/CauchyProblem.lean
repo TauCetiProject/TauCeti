@@ -87,7 +87,8 @@ own, and so does the series of tested forcings. So `U` is a weak solution of the
 
 (`ContDiffBump.hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block`). The data
 terms converge absolutely, since a Schwartz function has `‖Pⱼ ψ‖₂ ≤ C 2^{jσ}` for `σ ≤ n / 2`
-(`TauCeti.HomogeneousBesovSpace.hasSum_inner_toLp_block`).
+(`TauCeti.HomogeneousBesovSpace.summable_norm_inner_toLp_block`), and their sum is the value of the
+realisation (`TauCeti.HomogeneousBesovSpace.hasSum_inner_toLp_block`).
 
 When the data are `L²` functions `f₀`, `g₀` and the forcing is a function `G₀ : ℝ → L²(E)`
 integrable on `[0, T]`, with blocks `Gⱼ(s) = Pⱼ G₀(s)`, any such sum agrees with Duhamel's formula
