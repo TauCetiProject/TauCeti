@@ -22,7 +22,8 @@ import TauCeti.Topology.Algebra.Module.BilinearForm
 On a flat inner product space with its standard Riemannian metric, the manifold gradient agrees
 with Mathlib's `gradient`; the squared norm therefore has the expected radial gradient `2x`, of
 length `2 ‖x‖`, the squared distance `‖x - c‖²` to a point `c` has gradient `2 (x - c)`, of length
-`2 ‖x - c‖`, the negated squared norm has gradient `-2x`, and the squared norm of an orthogonal
+`2 ‖x - c‖`, the negated squared norm has gradient `-2x`, the negated squared distance has
+gradient `-2 (x - c)`, and the squared norm of an orthogonal
 projection `P` has gradient `2 P x`. For an arbitrary Riemannian metric on a normed space, the
 gradient is read in linear coordinates through its pairing with constant vectors, and its squared
 length is `|dφ|² = dφ(g⁻¹ dφ)` for the metric coefficient field `g`.
@@ -168,6 +169,22 @@ theorem norm_mgradient_neg_norm_sq_model_space {F : Type*} [NormedAddCommGroup F
     ‖mgradient 𝓘(ℝ, F) (fun y : F ↦ -‖y‖ ^ 2) x‖ = 2 * ‖x‖ := by
   dsimp only
   rw [← Pi.neg_def, mgradient_neg, norm_neg, norm_mgradient_norm_sq_model_space]
+
+/-- In the standard flat metric, the gradient of the negated squared distance to `c`, read in `F`,
+is `-2 (x - c)`. -/
+@[simp]
+theorem fromTangentSpace_mgradient_neg_norm_sub_sq_model_space {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (c x : F) :
+    NormedSpace.fromTangentSpace x (mgradient 𝓘(ℝ, F) (fun y : F ↦ -‖y - c‖ ^ (2 : ℕ)) x) =
+      -((2 : ℝ) • (x - c)) := by
+  rw [← Pi.neg_def, mgradient_neg, map_neg, fromTangentSpace_mgradient_norm_sub_sq_model_space]
+
+/-- In the standard flat metric, the gradient of the negated squared distance to `c` has length
+`2 ‖x - c‖`. -/
+theorem norm_mgradient_neg_norm_sub_sq_model_space {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (c x : F) :
+    ‖mgradient 𝓘(ℝ, F) (fun y : F ↦ -‖y - c‖ ^ (2 : ℕ)) x‖ = 2 * ‖x - c‖ := by
+  rw [← Pi.neg_def, mgradient_neg, norm_neg, norm_mgradient_norm_sub_sq_model_space]
 
 /-- A genuine nonzero linear defining functional has nonzero native metric gradient. -/
 theorem _root_.ContinuousLinearMap.mgradient_ne_zero {F : Type*} [NormedAddCommGroup F]

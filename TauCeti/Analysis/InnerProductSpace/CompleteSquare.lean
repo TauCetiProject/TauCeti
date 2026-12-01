@@ -45,6 +45,9 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
 * `TauCeti.norm_sq_norm_smul_sub_inv_norm_smul`: the squared norm of the normalized reflection
   vector as a polynomial.
 * `TauCeti.norm_add_smul_sub_sq`: the squared distance along a line as a quadratic polynomial.
+* `TauCeti.norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero`: along a line tangent at `q` to the sphere
+  `‖x - c‖ = R`, the function `‖x - c‖² - R²` is `t² ‖v‖²`; so the line leaves the closed ball for
+  `t ≠ 0` and `v ≠ 0` (`TauCeti.lt_norm_add_smul_sub_of_inner_eq_zero`).
 * `TauCeti.norm_sub_mul_inner_div_smul_sq_le`: if `‖h‖ ≠ 0` and `γ ‖r‖ ‖h‖ ≤ |⟪r, h⟫|` with
   `γ ≥ 0`, then removing `ν ∈ [0, 2]` times the projection of `r` on `h` multiplies `‖r‖²` by
   at most `1 - ν (2 - ν) γ²`.
@@ -87,6 +90,14 @@ theorem norm_add_smul_sub_sq (x ξ y : F) (t : ℝ) :
     ‖x + t • ξ - y‖ ^ 2 = ‖x - y‖ ^ 2 + 2 * ⟪ξ, x - y⟫ * t + ‖ξ‖ ^ 2 * t ^ 2 := by
   rw [add_sub_right_comm, norm_add_sq_real, real_inner_smul_right, real_inner_comm, norm_smul,
     mul_pow, Real.norm_eq_abs, sq_abs]
+  ring
+
+/-- **Tangent lines to a sphere.** If `‖q - c‖ = R` and `v ⊥ q - c`, then along the tangent line
+`q + t v` the function `‖x - c‖² - R²`, which defines the sphere, is `t² ‖v‖²`. -/
+theorem norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero {c q v : F} {R : ℝ} (hq : ‖q - c‖ = R)
+    (hv : ⟪q - c, v⟫ = 0) (t : ℝ) :
+    ‖q + t • v - c‖ ^ 2 - R ^ 2 = t ^ 2 * ‖v‖ ^ 2 := by
+  rw [norm_add_smul_sub_sq, hq, real_inner_comm, hv]
   ring
 
 /-- A shrunken projection step along a correlated direction contracts the squared norm. If
@@ -284,6 +295,21 @@ theorem abs_two_mul_inner_sub_norm_sq_div_le {w h : F} {δ : ℝ} (hδ : 0 < δ)
     _ = 2 * (‖h‖ / ‖w‖) + (‖h‖ / ‖w‖) ^ 2 := by
         field_simp
     _ ≤ 2 * (‖h‖ / δ) + (‖h‖ / δ) ^ 2 := by gcongr
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- **Tangent lines leave the closed ball.** If `‖q - c‖ = R`, `v ⊥ q - c`, `v ≠ 0` and `t ≠ 0`,
+then `q + t v` lies outside the closed ball of radius `R` about `c`. -/
+theorem lt_norm_add_smul_sub_of_inner_eq_zero {c q v : E} {R : ℝ}
+    (hq : ‖q - c‖ = R) (hv : ⟪q - c, v⟫ = 0) (hv0 : v ≠ 0) {t : ℝ} (ht : t ≠ 0) :
+    R < ‖q + t • v - c‖ := by
+  have h := norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero hq hv t
+  have hpos : 0 < t ^ 2 * ‖v‖ ^ 2 := by positivity
+  exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by linarith)
+
+end Normed
 
 end TauCeti
 

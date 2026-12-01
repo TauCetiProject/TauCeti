@@ -10,8 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Weingarten.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
-import TauCeti.Geometry.Manifold.Riemannian.Hessian.ChainRule
-import TauCeti.Geometry.Manifold.Riemannian.Laplacian
+import TauCeti.Geometry.Manifold.Riemannian.Hessian.NormSq
 
 /-!
 # Closed exteriors of balls with centre `c` and radius `R` as regular domains
@@ -22,8 +21,9 @@ sublevel `{-‖x - c‖² ≤ -R²}` of `f = -‖· - c‖²` at its regular val
 (`TauCeti.isRegularValue_neg_norm_sub_sq`), with its half-space atlas
 `TauCeti.closedExteriorSublevelChartedSpace` and the metric
 `TauCeti.closedExteriorSublevelRiemannianBundle` pulled back along the inclusion `j : D → E`. In
-the flat metric `f` has gradient `-2 (x - c)` (`TauCeti.mgradient_neg_norm_sub_sq_model_space`)
-and Hessian `-2 g` (`TauCeti.hessian_neg_norm_sub_sq_model_space`). The boundary of `D` is the
+the flat metric `f` has gradient `-2 (x - c)`
+(`TauCeti.Manifold.fromTangentSpace_mgradient_neg_norm_sub_sq_model_space`) and Hessian `-2 g`
+(`TauCeti.Manifold.hessian_neg_norm_sub_sq_model_space`). The boundary of `D` is the
 sphere `{‖x - c‖ = R}` (`TauCeti.boundary_closedExteriorSublevel`), and at a boundary point `x`
 this gives:
 
@@ -39,8 +39,9 @@ this gives:
 
 Tangent lines enter the exterior to second order: for `‖q - c‖ = R` and `v ⊥ q - c`, the
 defining function `ρ = ‖x - c‖² - R²` satisfies `ρ(q + t v) = t² ‖v‖²`
-(`TauCeti.norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero`), so `q + t v` lies outside the closed
-ball for `t ≠ 0` and `v ≠ 0` (`TauCeti.lt_norm_add_smul_sub_of_inner_eq_zero`).
+(`TauCeti.norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero`, in
+`TauCeti.Analysis.InnerProductSpace.CompleteSquare`), so `q + t v` lies outside the closed ball
+for `t ≠ 0` and `v ≠ 0` (`TauCeti.lt_norm_add_smul_sub_of_inner_eq_zero`).
 
 The sets are written `{x : E | -‖x - c‖ ^ (2 : ℕ) ≤ -R ^ (2 : ℕ)}`: with an unannotated exponent,
 a numeral whose type is still pending inside a binder type blocks the instance search for the
@@ -60,73 +61,6 @@ open scoped ContDiff Manifold RealInnerProductSpace
 noncomputable section
 
 namespace TauCeti
-
-section NoFiniteDimensional
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- **Tangent lines to a sphere.** If `‖q - c‖ = R` and `v ⊥ q - c`, then along the tangent line
-`q + t v` the defining function `‖x - c‖² - R²` of the exterior is `t² ‖v‖²`. -/
-theorem norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero {c q v : E} {R : ℝ} (hq : ‖q - c‖ = R)
-    (hv : ⟪q - c, v⟫ = 0) (t : ℝ) :
-    ‖q + t • v - c‖ ^ 2 - R ^ 2 = t ^ 2 * ‖v‖ ^ 2 := by
-  have h : q + t • v - c = (q - c) + t • v := by abel
-  rw [h, norm_add_sq_real, hq, inner_smul_right, hv, norm_smul, Real.norm_eq_abs, mul_pow,
-    sq_abs]
-  ring
-
-/-- **Tangent lines leave the closed ball.** If `‖q - c‖ = R`, `v ⊥ q - c`, `v ≠ 0` and `t ≠ 0`,
-then `q + t v` lies outside the closed ball of radius `R` about `c`. -/
-theorem lt_norm_add_smul_sub_of_inner_eq_zero {c q v : E} {R : ℝ}
-    (hq : ‖q - c‖ = R) (hv : ⟪q - c, v⟫ = 0) (hv0 : v ≠ 0) {t : ℝ} (ht : t ≠ 0) :
-    R < ‖q + t • v - c‖ := by
-  have h := norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero hq hv t
-  have hpos : 0 < t ^ 2 * ‖v‖ ^ 2 := by positivity
-  exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by linarith)
-
-/-- The negated squared distance to `c` is smooth. -/
-theorem contMDiff_neg_norm_sub_sq (c : E) :
-    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ (fun x : E ↦ -‖x - c‖ ^ (2 : ℕ)) :=
-  (contMDiff_norm_sub_sq c).neg
-
-/-- Every nonzero value of the negated squared distance to `c` is a regular value. -/
-theorem isRegularValue_neg_norm_sub_sq (c : E) {a : ℝ} (ha : a ≠ 0) :
-    IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) (fun x : E ↦ -‖x - c‖ ^ (2 : ℕ)) a :=
-  isRegularValue_neg_iff.2 (isRegularValue_norm_sub_sq c (neg_ne_zero.2 ha))
-
-end NoFiniteDimensional
-
-section Calculus
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- In the standard flat metric, the gradient of the negated squared distance to `c` is
-`-2 (x - c)`. -/
-theorem mgradient_neg_norm_sub_sq_model_space (c x : E) :
-    NormedSpace.fromTangentSpace x
-        (Manifold.mgradient 𝓘(ℝ, E) (fun y : E ↦ -‖y - c‖ ^ (2 : ℕ)) x) =
-      -((2 : ℝ) • (x - c)) := by
-  rw [← Pi.neg_def, Manifold.mgradient_neg, map_neg,
-    Manifold.fromTangentSpace_mgradient_norm_sub_sq_model_space]
-
-/-- In the standard flat metric, the gradient of the negated squared distance to `c` has length
-`2 ‖x - c‖`. -/
-theorem norm_mgradient_neg_norm_sub_sq_model_space (c x : E) :
-    ‖Manifold.mgradient 𝓘(ℝ, E) (fun y : E ↦ -‖y - c‖ ^ (2 : ℕ)) x‖ = 2 * ‖x - c‖ := by
-  rw [← Pi.neg_def, Manifold.mgradient_neg, norm_neg,
-    Manifold.norm_mgradient_norm_sub_sq_model_space]
-
-/-- In the standard flat metric, the Hessian of the negated squared distance to `c` is `-2` times
-the inner product. -/
-theorem hessian_neg_norm_sub_sq_model_space (c x : E) (v w : TangentSpace 𝓘(ℝ, E) x) :
-    Manifold.hessian 𝓘(ℝ, E) (fun y : E ↦ -‖y - c‖ ^ (2 : ℕ)) x v w =
-      -(2 * ⟪NormedSpace.fromTangentSpace x v, NormedSpace.fromTangentSpace x w⟫) := by
-  have h := Manifold.hessian_const_sub 0 ((contMDiff_norm_sub_sq c).contMDiffAt.of_le
-    (by simp) (x := x)) v w
-  simp only [zero_sub] at h
-  rw [h, Manifold.hessian_norm_sub_sq_model_space]
-
-end Calculus
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {n : ℕ} (c : E) {R : ℝ} (hR : 0 < R) (hn : finrank ℝ E = n + 1)
@@ -215,10 +149,11 @@ theorem mfderiv_inwardUnitNormal_closedExteriorSublevel
       R⁻¹ • (((q : {x : E | -‖x - c‖ ^ (2 : ℕ) ≤ -R ^ (2 : ℕ)}) : E) - c) := by
   rw [mfderiv_inwardUnitNormal_scalarRegularSublevel (contMDiff_neg_norm_sub_sq c)
     (isRegularValue_neg_norm_sub_sq c (neg_ne_zero.2 (pow_ne_zero 2 hR.ne'))) hn q,
-    norm_mgradient_neg_norm_sub_sq_model_space,
+    Manifold.norm_mgradient_neg_norm_sub_sq_model_space,
     norm_sub_eq_of_mem_boundary_closedExteriorSublevel c hR hn q]
   apply (NormedSpace.fromTangentSpace (𝕜 := ℝ) _).injective
-  rw [map_neg, map_smul, mgradient_neg_norm_sub_sq_model_space, smul_neg, neg_neg, smul_smul]
+  rw [map_neg, map_smul, Manifold.fromTangentSpace_mgradient_neg_norm_sub_sq_model_space, smul_neg,
+    neg_neg, smul_smul]
   -- The right side applies `fromTangentSpace` to `R⁻¹ • (x - c)`, a vector of `E` rather than of
   -- `TangentSpace 𝓘(ℝ, E) x`, so the equation `fromTangentSpace_apply` is used explicitly.
   refine Eq.trans ?_ (NormedSpace.fromTangentSpace_apply _ _).symm
@@ -242,7 +177,8 @@ theorem boundarySecondFundamentalForm_closedExteriorSublevel
   ext u w
   rw [boundarySecondFundamentalForm_scalarRegularSublevel_apply (contMDiff_neg_norm_sub_sq c)
     (isRegularValue_neg_norm_sub_sq c (neg_ne_zero.2 (pow_ne_zero 2 hR.ne'))) hn q u w,
-    hessian_neg_norm_sub_sq_model_space, norm_mgradient_neg_norm_sub_sq_model_space,
+    Manifold.hessian_neg_norm_sub_sq_model_space,
+    Manifold.norm_mgradient_neg_norm_sub_sq_model_space,
     norm_sub_eq_of_mem_boundary_closedExteriorSublevel c hR hn q, LinearMap.smul_apply,
     LinearMap.smul_apply, boundaryInducedForm_apply,
     ← (isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel (contMDiff_neg_norm_sub_sq c)
