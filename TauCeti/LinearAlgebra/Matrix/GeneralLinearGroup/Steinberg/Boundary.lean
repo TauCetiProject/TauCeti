@@ -45,6 +45,8 @@ lies in `K₂(R ⧸ I)` with boundary the given class.
 
 * `TauCeti.AlgebraicK2.boundary`: the boundary homomorphism `K₂(S) → K₁(R, ker f)` of a
   surjective ring homomorphism `f : R →+* S`.
+* `TauCeti.AlgebraicK2.quotientBoundary`: the boundary homomorphism `K₂(R ⧸ I) → K₁(R, I)` of a
+  two-sided ideal `I`, the boundary of the quotient map transported along `ker (R → R ⧸ I) = I`.
 
 ## Main results
 
@@ -58,6 +60,10 @@ lies in `K₂(R ⧸ I)` with boundary the given class.
   `K₂(S)`.
 * `TauCeti.AlgebraicK2.mulExact_boundary_toAlgebraicK1`: exactness of
   `K₂(S) → K₁(R, ker f) → K₁(R)` at `K₁(R, ker f)`.
+* `TauCeti.AlgebraicK2.quotientBoundary_mk`, `TauCeti.AlgebraicK2.mulExact_map_quotientBoundary`,
+  `TauCeti.AlgebraicK2.mulExact_quotientBoundary_toAlgebraicK1`: the same statements for the
+  quotient form `K₂(R ⧸ I) → K₁(R, I)`, which continue
+  `TauCeti.idealAlgebraicK1.mulExact_toAlgebraicK1_map_mk'` to the left.
 
 ## References
 
@@ -134,6 +140,12 @@ private def liftClass (f : R →+* S) :
     (((toStableGL R).comp (Subgroup.subtype _)).codRestrict _ fun y ↦
       toStableGL_mem_congruenceSubgroup_ker f y.property)
 
+/-- `liftClass f y` is the class in `K₁(R, ker f)` of the image of `y` in `GL_∞(R)`. -/
+private theorem liftClass_apply (y : (toStableGL S).ker.comap (IndexedSteinbergGroup.map f)) :
+    liftClass f y = idealAlgebraicK1.mk (ker f)
+      ⟨toStableGL R y, toStableGL_mem_congruenceSubgroup_ker f y.property⟩ := by
+  simp [liftClass, MonoidHom.codRestrict_apply]
+
 include hf in
 /-- Lifts of the identity of `K₂(S)` have trivial class: they lie in the kernel of `St(f)`, whose
 image in `GL_∞(R)` is `E_∞(R, ker f)`. -/
@@ -151,7 +163,8 @@ private theorem ker_subgroupComap_le_ker_liftClass :
 `f : R →+* S`: an element of `K₂(S) ⊆ St(S)` is lifted to `St(R)`, and the image of the lift in
 `GL_∞(R)` is congruent to `1` modulo `ker f`; its class in `K₁(R, ker f)` does not depend on the
 lift (`TauCeti.AlgebraicK2.boundary_mk`). For the quotient map `R → R ⧸ I`, whose kernel is `I`
-(`TwoSidedIdeal.ker_ringCon_mk'`), this is the boundary `K₂(R ⧸ I) → K₁(R, I)`. -/
+(`TwoSidedIdeal.ker_ringCon_mk'`), this gives the boundary `K₂(R ⧸ I) → K₁(R, I)`
+(`TauCeti.AlgebraicK2.quotientBoundary`). -/
 def boundary : AlgebraicK2 S →* idealAlgebraicK1 (ker f) :=
   ((IndexedSteinbergGroup.map f).subgroupComap (toStableGL S).ker).liftOfSurjective
     ((IndexedSteinbergGroup.map f).subgroupComap_surjective _
@@ -165,9 +178,11 @@ lies in `K₂(S)`, the boundary of `St(f)(y)` is the class in `K₁(R, ker f)` o
 theorem boundary_mk (y : SteinbergGroup R)
     (hy : IndexedSteinbergGroup.map f y ∈ (toStableGL S).ker) :
     boundary hf (⟨IndexedSteinbergGroup.map f y, hy⟩ : AlgebraicK2 S) =
-      idealAlgebraicK1.mk (ker f) ⟨toStableGL R y, toStableGL_mem_congruenceSubgroup_ker f hy⟩ :=
-  MonoidHom.liftOfRightInverse_comp_apply _ _ _ _
-    (⟨y, hy⟩ : (toStableGL S).ker.comap (IndexedSteinbergGroup.map f))
+      idealAlgebraicK1.mk (ker f) ⟨toStableGL R y, toStableGL_mem_congruenceSubgroup_ker f hy⟩ := by
+  have hx : (⟨IndexedSteinbergGroup.map f y, hy⟩ : AlgebraicK2 S) =
+      (IndexedSteinbergGroup.map f).subgroupComap (toStableGL S).ker ⟨y, hy⟩ :=
+    Subtype.ext (MonoidHom.subgroupComap_apply_coe _ (toStableGL S).ker ⟨y, hy⟩).symm
+  rw [hx, boundary, MonoidHom.liftOfRightInverse_comp_apply, liftClass_apply]
 
 include hf in
 /-- Every element of `K₂(S)` is `St(f)(y)` for some `y ∈ St(R)`. -/
@@ -176,7 +191,7 @@ private theorem exists_eq_mk (x : AlgebraicK2 S) :
       x = ⟨IndexedSteinbergGroup.map f y, hy⟩ := by
   obtain ⟨⟨y, hy⟩, rfl⟩ := (IndexedSteinbergGroup.map f).subgroupComap_surjective _
     (IndexedSteinbergGroup.map_surjective hf) x
-  exact ⟨y, hy, rfl⟩
+  exact ⟨y, hy, Subtype.ext (MonoidHom.subgroupComap_apply_coe _ _ _)⟩
 
 /-- **Exactness of `K₂(R) → K₂(S) → K₁(R, ker f)` at `K₂(S)`** for a surjective ring homomorphism
 `f`: an element of `K₂(S)` has trivial boundary exactly when it comes from `K₂(R)`. -/
@@ -226,6 +241,62 @@ theorem boundary_map (x : AlgebraicK2 R) : boundary hf (map f x) = 1 :=
 theorem toAlgebraicK1_boundary (x : AlgebraicK2 S) :
     idealAlgebraicK1.toAlgebraicK1 (ker f) (boundary hf x) = 1 :=
   ((mulExact_boundary_toAlgebraicK1 hf) (boundary hf x)).2 ⟨x, rfl⟩
+
+/-! ### The quotient form `K₂(R ⧸ I) → K₁(R, I)` -/
+
+section Quotient
+
+variable (I : TwoSidedIdeal R)
+
+/-- The **boundary homomorphism** `K₂(R ⧸ I) → K₁(R, I)` of a two-sided ideal `I`: the boundary
+`TauCeti.AlgebraicK2.boundary` of the quotient map `R → R ⧸ I`, transported along the equality
+`ker (R → R ⧸ I) = I` (`TwoSidedIdeal.ker_ringCon_mk'`). -/
+def quotientBoundary : AlgebraicK2 I.ringCon.Quotient →* idealAlgebraicK1 I :=
+  (idealAlgebraicK1.map (RingHom.id R) fun _ hx ↦ (mem_comap _).2 ((ker_ringCon_mk' I).le hx)).comp
+    (boundary I.ringCon.mk'_surjective)
+
+/-- The boundary of `St(R → R ⧸ I)(y) ∈ K₂(R ⧸ I)` is the class in `K₁(R, I)` of the image of `y`
+in `GL_∞(R)`, whatever the lift `y`. -/
+@[simp]
+theorem quotientBoundary_mk (y : SteinbergGroup R)
+    (hy : IndexedSteinbergGroup.map I.ringCon.mk' y ∈ (toStableGL I.ringCon.Quotient).ker) :
+    quotientBoundary I (⟨IndexedSteinbergGroup.map I.ringCon.mk' y, hy⟩ : AlgebraicK2 _) =
+      idealAlgebraicK1.mk I
+        ⟨toStableGL R y, ker_ringCon_mk' I ▸ toStableGL_mem_congruenceSubgroup_ker _ hy⟩ := by
+  rw [quotientBoundary, MonoidHom.comp_apply, boundary_mk, idealAlgebraicK1.map_mk]
+  simp
+
+/-- **Exactness of `K₂(R) → K₂(R ⧸ I) → K₁(R, I)` at `K₂(R ⧸ I)`**: an element of `K₂(R ⧸ I)` has
+trivial boundary exactly when it comes from `K₂(R)`. -/
+theorem mulExact_map_quotientBoundary :
+    Function.MulExact (map I.ringCon.mk') (quotientBoundary I) := by
+  -- Generalise the ideal `ker (R → R ⧸ I) = I` so that the transport becomes the identity.
+  suffices h : ∀ (J : TwoSidedIdeal R) (hJ : ker I.ringCon.mk' = J),
+      Function.MulExact (map I.ringCon.mk')
+        ((idealAlgebraicK1.map (RingHom.id R) fun _ hx ↦ (mem_comap _).2 (hJ.le hx)).comp
+          (boundary I.ringCon.mk'_surjective)) from
+    h I (ker_ringCon_mk' I)
+  rintro _ rfl
+  rw [idealAlgebraicK1.map_id, MonoidHom.id_comp]
+  exact mulExact_map_boundary _
+
+/-- **Exactness of `K₂(R ⧸ I) → K₁(R, I) → K₁(R)` at `K₁(R, I)`**: a class of `K₁(R, I)` dies in
+`K₁(R)` exactly when it is a boundary. This continues
+`TauCeti.idealAlgebraicK1.mulExact_toAlgebraicK1_map_mk'` to the left. -/
+theorem mulExact_quotientBoundary_toAlgebraicK1 :
+    Function.MulExact (quotientBoundary I) (idealAlgebraicK1.toAlgebraicK1 I) := by
+  -- Generalise the ideal `ker (R → R ⧸ I) = I` so that the transport becomes the identity.
+  suffices h : ∀ (J : TwoSidedIdeal R) (hJ : ker I.ringCon.mk' = J),
+      Function.MulExact
+        ((idealAlgebraicK1.map (RingHom.id R) fun _ hx ↦ (mem_comap _).2 (hJ.le hx)).comp
+          (boundary I.ringCon.mk'_surjective))
+        (idealAlgebraicK1.toAlgebraicK1 J) from
+    h I (ker_ringCon_mk' I)
+  rintro _ rfl
+  rw [idealAlgebraicK1.map_id, MonoidHom.id_comp]
+  exact mulExact_boundary_toAlgebraicK1 _
+
+end Quotient
 
 end AlgebraicK2
 
