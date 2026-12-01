@@ -17,8 +17,11 @@ homeomorphisms into the model spaces, for instance charts. The reading of `f` in
 the map `c' ∘ f ∘ c⁻¹` between the model spaces (`ContMDiffMap.chartReadingMap`). It is defined on
 the open set of the points `z` of the target of `c` whose point `c⁻¹ z` is mapped by `f` into the
 source of `c'` (`ContMDiffMap.chartReadingDomain`), which it maps into the target of `c'`
-(`ContMDiffMap.mapsTo_chartReadingMap`). When `c⁻¹` and `c'` are `C^n` on the target of `c` and
-on the source of `c'`, the reading is `C^n` on this set (`ContMDiffMap.contDiffOn_chartReadingMap`).
+(`ContMDiffMap.mapsTo_chartReadingMap`). Changing either chart composes the reading with the
+transition between the two charts (`ContMDiffMap.eqOn_chartReadingMap_trans_left`,
+`ContMDiffMap.eqOn_chartReadingMap_trans_right`). When `c⁻¹` and `c'` are `C^n` on the target of
+`c` and on the source of `c'`, the reading is `C^n` on this set
+(`ContMDiffMap.contDiffOn_chartReadingMap`).
 -/
 
 public section
@@ -68,6 +71,24 @@ theorem mapsTo_chartReadingMap :
     MapsTo (f.chartReadingMap c c') (f.chartReadingDomain c c')
       (⟨c'.target, c'.open_target⟩ : Opens E') :=
   fun _ hz ↦ c'.map_source hz.2
+
+/-- **Changing the target chart.** On the domain of the reading of `f` in `c` and `c'₁`, the
+reading in `c` and `c'₂` is the reading in `c` and `c'₁` followed by the transition
+`c'₂ ∘ c'₁⁻¹`. -/
+theorem eqOn_chartReadingMap_trans_left (c'₁ c'₂ : OpenPartialHomeomorph Y E') :
+    EqOn (f.chartReadingMap c c'₂) (c'₁.symm.trans c'₂ ∘ f.chartReadingMap c c'₁)
+      (f.chartReadingDomain c c'₁) := fun z hz ↦ by
+  rw [Function.comp_apply, OpenPartialHomeomorph.trans_apply, chartReadingMap_apply,
+    chartReadingMap_apply, c'₁.left_inv ((f.mem_chartReadingDomain c c'₁).1 hz).2]
+
+/-- **Changing the source chart.** On the source of the transition `c₂ ∘ c₁⁻¹`, the reading of `f`
+in `c₁` and `c'` is the transition followed by the reading in `c₂` and `c'`. -/
+theorem eqOn_chartReadingMap_trans_right (c₁ c₂ : OpenPartialHomeomorph X E) :
+    EqOn (f.chartReadingMap c₁ c') (f.chartReadingMap c₂ c' ∘ c₁.symm.trans c₂)
+      (c₁.symm.trans c₂).source := fun z hz ↦ by
+  rw [OpenPartialHomeomorph.trans_source, mem_inter_iff, mem_preimage] at hz
+  rw [Function.comp_apply, OpenPartialHomeomorph.trans_apply, chartReadingMap_apply,
+    chartReadingMap_apply, c₂.left_inv hz.2]
 
 variable {c c'} in
 /-- The reading of `f` in `c` and `c'` is `C^n` on its domain when `c⁻¹` is `C^n` on the target of

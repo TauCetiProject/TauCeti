@@ -50,9 +50,11 @@ compatible family of chart distributions: on the overlap of the charts at `α` a
 `κ^* Φ_α^* T_{f α}` and `Φ_{α'}^* T_{f α'}`, for the chart transition `κ`, are the pullback of
 `T_{f α}` along the reading of `f` in the charts at `α'` and `f α`, by the functoriality of the
 Euclidean pullback (`Distribution.pullback_eq_pullback_compCLMOfSubmersion`,
-`Distribution.pullback_eq_compCLMOfSubmersion_pullback`) and the transformation law of the
-readings of `T`. They therefore glue to a scalar distribution on `X`
-(`TauCeti.BundleDistribution.ofChartReadings`).
+`Distribution.pullback_eq_compCLMOfSubmersion_pullback`), the change of charts in the readings of
+`f` (`ContMDiffMap.eqOn_chartReadingMap_trans_left`,
+`ContMDiffMap.eqOn_chartReadingMap_trans_right`) and the transformation law of the readings of `T`
+(`TauCeti.BundleDistribution.restrictCLM_chartReading_eq_compCLMOfSubmersion`). They therefore glue
+to a scalar distribution on `X` (`TauCeti.BundleDistribution.ofChartReadings`).
 
 The readings pair test functions with the preferred frames of the density lines, which read
 densities in the Haar measure `μ_E` of the basis `Module.finBasis ℝ E`
@@ -99,6 +101,25 @@ theorem isMicrolocallySmoothAt_chartReading {T : BundleDistribution I M ℝ (Tri
   chartReading_def T β ▸ (BundleTest.isMicrolocallySmoothAt_iff T (contMDiffOn_baseSetChart _ β)
     (contMDiffOn_baseSetChart_symm _ β) (baseSetChart_source_subset _ β) hy ξ).1 h (.id ℝ ℝ)
 
+/-- **The readings of a scalar distribution transform like functions**, with the chart transition
+`κ = c_α ∘ c_β⁻¹` as a submersion: on an open set `B` of the source of `κ`, the reading at `β` is
+the pullback `TauCeti.Distribution.compCLMOfSubmersion` of the reading at `α` along `κ`, for any
+Haar measure `μ` of the model. -/
+theorem restrictCLM_chartReading_eq_compCLMOfSubmersion [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) [μ.IsAddHaarMeasure] (T : BundleDistribution I M ℝ (Trivial M ℝ)) (α β : M)
+    {B : Opens E}
+    (hB : (B : Set E) ⊆ ((scalarDensityChart I β).symm.trans (scalarDensityChart I α)).source) :
+    (Distribution.restrictCLM (T.chartReading β) : 𝓓'(B, ℂ)) =
+      compCLMOfSubmersion μ μ ((scalarDensityChart I β).symm.trans (scalarDensityChart I α))
+        ((contDiffOn_scalarDensityChart_symm_trans_and_symm α β).1.mono hB)
+        ((mapsTo_scalarDensityChart_symm_trans α β).mono_left hB)
+        (fun _ hy ↦ surjective_fderiv_scalarDensityChart_symm_trans α β (hB hy))
+        (T.chartReading α) := by
+  rw [compCLMOfSubmersion_eq_compCLMOfOpenPartialHomeomorph μ
+    (contDiffOn_scalarDensityChart_symm_trans_and_symm α β).1
+    (contDiffOn_scalarDensityChart_symm_trans_and_symm α β).2 hB]
+  exact restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph T α β hB
+
 end TauCeti.BundleDistribution
 
 namespace ContMDiffMap
@@ -117,6 +138,12 @@ variable {E H X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
 section ChartReading
 
 variable (f : C^∞⟮I, X; J, Y⟯)
+
+/-- The reading of `f` in the preferred charts at `α` and `β` is smooth on its domain. -/
+theorem contDiffOn_chartReadingMap_scalarDensityChart (α : X) (β : Y) :
+    ContDiffOn ℝ ∞ (f.chartReadingMap (scalarDensityChart I α) (scalarDensityChart J β))
+      (f.chartReadingDomain (scalarDensityChart I α) (scalarDensityChart J β)) :=
+  f.contDiffOn_chartReadingMap (contMDiffOn_baseSetChart_symm _ α) (contMDiffOn_baseSetChart _ β)
 
 /-- The chart image of `α` lies in the domain of the reading of `f` in the preferred charts at `α`
 and `f α`. -/
@@ -244,8 +271,7 @@ private def pullbackReading
       Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume) •
     (T.chartReading (f α)).pullback
       (f.chartReadingMap (scalarDensityChart I α) (scalarDensityChart J (f α)))
-      (f.contDiffOn_chartReadingMap (contMDiffOn_baseSetChart_symm _ α)
-        (contMDiffOn_baseSetChart _ (f α))) (f.mapsTo_chartReadingMap _ _)
+      (f.contDiffOn_chartReadingMap_scalarDensityChart α (f α)) (f.mapsTo_chartReadingMap _ _)
       (f.adjoint_fderiv_chartReadingMap_ne_zero hT α (f α))
 
 omit [T2Space X] [T2Space Y] [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E']
@@ -300,43 +326,27 @@ private theorem isCompatibleChartFamily_pullbackReading
     exact ⟨dβ.map_source (hpt y hy).2.1, (hpt y hy).2.2⟩
   have hBα' : (B : Set E) ≤ f.chartReadingDomain cβ dα := fun y hy ↦
     (f.mem_chartReadingDomain _ _).2 ⟨((f.mem_chartReadingDomain _ _).1 (hBβ hy)).1, (hpt y hy).2.2⟩
-  have hR : (Distribution.restrictCLM (T.chartReading (f β)) : 𝓓'(Ω'', ℂ)) =
-      compCLMOfSubmersion volume volume κ' hκ'.1 (mapsTo_scalarDensityChart_symm_trans _ _)
-        (fun _ hz ↦ surjective_fderiv_scalarDensityChart_symm_trans _ _ hz)
-        (T.chartReading (f α)) := by
-    rw [compCLMOfSubmersion_eq_compCLMOfOpenPartialHomeomorph volume hκ'.1 hκ'.2 subset_rfl]
-    exact restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph T (f α) (f β) subset_rfl
   -- On `B`, the reading of `f` at `β` and `f α` is the reading at `β` and `f β` followed by `κ'`,
   -- and the reading at `α` and `f α` preceded by `κ`.
-  have hκ'Φ : EqOn (f.chartReadingMap cβ dα) (κ' ∘ f.chartReadingMap cβ dβ) B :=
-    fun y hy ↦ by
-      rw [Function.comp_apply, OpenPartialHomeomorph.trans_apply,
-        ContMDiffMap.chartReadingMap_apply, ContMDiffMap.chartReadingMap_apply,
-        dβ.left_inv (hpt y hy).2.1]
-  have hΦκ : EqOn (f.chartReadingMap cβ dα) (f.chartReadingMap cα dα ∘ κ) B :=
-    fun y hy ↦ by
-      rw [Function.comp_apply, OpenPartialHomeomorph.trans_apply,
-        ContMDiffMap.chartReadingMap_apply, ContMDiffMap.chartReadingMap_apply,
-        cα.left_inv (hpt y hy).1]
-  have hh (y : E) (hy : y ∈ B) :=
-    f.adjoint_fderiv_chartReadingMap_ne_zero hT β (f α) y (hBα' hy)
+  have hκ'Φ := (f.eqOn_chartReadingMap_trans_left cβ dβ dα).mono hBβ
+  have hΦκ := (f.eqOn_chartReadingMap_trans_right dα cβ cα).mono hB
+  have hh (y : E) (hy : y ∈ B) := f.adjoint_fderiv_chartReadingMap_ne_zero hT β (f α) y (hBα' hy)
   simp only [pullbackReading, map_smul]
   congr 1
   rw [Distribution.restrictCLM_pullback _ _ hBβ, ← Distribution.pullback_restrictCLM _ hΩ'' hΦB,
-    Distribution.pullback_congr_left hR,
+    Distribution.pullback_congr_left
+      (restrictCLM_chartReading_eq_compCLMOfSubmersion volume T (f α) (f β) (B := Ω'') subset_rfl),
     ← Distribution.pullback_eq_pullback_compCLMOfSubmersion _ _ _ _ _
-      ((f.contDiffOn_chartReadingMap (contMDiffOn_baseSetChart_symm _ β)
-        (contMDiffOn_baseSetChart _ (f α))).mono hBα')
+      ((f.contDiffOn_chartReadingMap_scalarDensityChart β (f α)).mono hBα')
       ((f.mapsTo_chartReadingMap cβ dα).mono_left hBα') hκ'Φ hh,
     Distribution.pullback_eq_compCLMOfSubmersion_pullback
-      (f.contDiffOn_chartReadingMap (contMDiffOn_baseSetChart_symm _ α)
-        (contMDiffOn_baseSetChart _ (f α)))
+      (f.contDiffOn_chartReadingMap_scalarDensityChart α (f α))
       (f.mapsTo_chartReadingMap cα dα) (hκ.1.mono hB) hBα
       (fun _ hy ↦ surjective_fderiv_scalarDensityChart_symm_trans _ _ (hB hy)) _ _ hΦκ,
     compCLMOfSubmersion_eq_compCLMOfOpenPartialHomeomorph volume hκ.1 hκ.2 hB]
   exact Distribution.adjoint_fderiv_apply_ne_zero_compCLMOfSubmersion
-    (((f.contDiffOn_chartReadingMap (contMDiffOn_baseSetChart_symm _ β)
-      (contMDiffOn_baseSetChart _ (f β))).mono hBβ).differentiableOn (by simp)) hΦB hκ'.1
+    (((f.contDiffOn_chartReadingMap_scalarDensityChart β (f β)).mono hBβ).differentiableOn
+      (by simp)) hΦB hκ'.1
     (mapsTo_scalarDensityChart_symm_trans _ _)
     (fun _ hz ↦ surjective_fderiv_scalarDensityChart_symm_trans _ _ hz) hκ'Φ hh
 
@@ -384,8 +394,7 @@ theorem restrictCLM_chartReading_pullback
           Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume) •
         (T.chartReading (f α)).pullback
           (f.chartReadingMap (scalarDensityChart I α) (scalarDensityChart J (f α)))
-          (f.contDiffOn_chartReadingMap (contMDiffOn_baseSetChart_symm _ α)
-            (contMDiffOn_baseSetChart _ (f α))) (f.mapsTo_chartReadingMap _ _)
+          (f.contDiffOn_chartReadingMap_scalarDensityChart α (f α)) (f.mapsTo_chartReadingMap _ _)
           (f.adjoint_fderiv_chartReadingMap_ne_zero hT α (f α)) :=
   restrictCLM_chartReading_ofChartReadings (fun _ ↦ f.chartReadingDomain_le _ _)
     f.extChartAt_mem_chartReadingDomain (mapCLM_conj_pullbackReading hT)
@@ -405,8 +414,7 @@ theorem eq_pullback_iff
           Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume) •
         (T.chartReading (f α)).pullback
           (f.chartReadingMap (scalarDensityChart I α) (scalarDensityChart J (f α)))
-          (f.contDiffOn_chartReadingMap (contMDiffOn_baseSetChart_symm _ α)
-            (contMDiffOn_baseSetChart _ (f α))) (f.mapsTo_chartReadingMap _ _)
+          (f.contDiffOn_chartReadingMap_scalarDensityChart α (f α)) (f.mapsTo_chartReadingMap _ _)
           (f.adjoint_fderiv_chartReadingMap_ne_zero hT α (f α)) :=
   eq_ofChartReadings_iff (fun _ ↦ f.chartReadingDomain_le _ _)
     f.extChartAt_mem_chartReadingDomain (mapCLM_conj_pullbackReading hT)
