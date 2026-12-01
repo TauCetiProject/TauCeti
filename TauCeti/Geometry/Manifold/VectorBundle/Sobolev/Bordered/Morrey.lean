@@ -450,7 +450,7 @@ theorem toSection_lowerOrdersL {d : ℕ}
 omit [Fact (1 ≤ p)] in
 /-- In order one, the Morrey condition `2 < k p` is `2 < p`. This is the form in which order-one
 callers supply it to `TauCeti.BorderedSobolevSection.toSection`. -/
-theorem two_lt_one_mul (hp : 2 < p) : 2 < ((1 : ℕ) : ℝ≥0∞) * p := by simpa using hp
+theorem two_lt_natCast_one_mul (hp : 2 < p) : 2 < ((1 : ℕ) : ℝ≥0∞) * p := by simpa using hp
 
 /-- The chart expressions of the continuous representative are, on the chart images and including
 their points on the real axis, the representatives `TauCeti.halfPlanePreciseRepresentative` of the
@@ -459,7 +459,7 @@ theorem eqOn_halfCoord_toSection (hp : 2 < p) {w : BorderedSobolevSection A p 1}
     (hs : ∀ i, A.halfSectionChartData.chartValueL volume p 1 i w
       =ᵐ[volume.restrict (A.halfImage i : Set ℂ)] A.halfCoord i s)
     (i : Fin A.n) :
-    EqOn (A.halfCoord i (toSection (two_lt_one_mul hp) w))
+    EqOn (A.halfCoord i (toSection (two_lt_natCast_one_mul hp) w))
       (halfPlanePreciseRepresentative (A.halfCoord i s)) (A.halfClosedImage i) := by
   have hu := memWkpLoc_halfCoord w hs i
   exact A.eqOn_halfClosedImage_of_ae_eq ((chartValueL_ae_eq_halfCoord_toSection _ w i).symm.trans
@@ -474,7 +474,7 @@ image, which may contain points of the real axis. -/
 theorem exists_holderOnWith_halfCoord_toSection (hp : 2 < p) (w : BorderedSobolevSection A p 1)
     (i : Fin A.n) {K : Set ℂ} (hK : IsCompact K) (hKi : K ⊆ A.halfClosedImage i) :
     ∃ C : ℝ≥0, HolderOnWith C ((1 : ℝ≥0∞) - 2 / p).toNNReal
-      (A.halfCoord i (toSection (two_lt_one_mul hp) w)) K := by
+      (A.halfCoord i (toSection (two_lt_natCast_one_mul hp) w)) K := by
   obtain ⟨s, hs, hmem⟩ := exists_section_memWkpLoc w
   have hu := hmem i
   rw [A.halfClosedImage_eq_inter] at hu
