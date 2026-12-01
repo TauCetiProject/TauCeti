@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Balakrishnan
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.BoundedSupport
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Differential
 import TauCeti.Analysis.Complex.Sector.Bounds
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 
 /-!
 # Seeley's cut-off symbol of a Laplace-type operator minus a spectral parameter
@@ -624,19 +625,13 @@ theorem exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion
   -- operator, whose power is the scalar `q(x, ξ) ^ (-σ)`.
   obtain ⟨r, hr⟩ : ∃ r : NNReal, (r : ℝ) = q (x, ξ) := ⟨⟨_, (hq x ξ hξ0).le⟩, rfl⟩
   have hr0 : 0 < r := by rw [← NNReal.coe_pos, hr]; exact hq x ξ hξ0
-  have hmap (r : NNReal) :
-      algebraMap NNReal (V →L[ℂ] V) r = (r : ℝ) • ContinuousLinearMap.id ℂ V := by
-    simp [Algebra.algebraMap_eq_smul_one, NNReal.smul_def, ContinuousLinearMap.one_def]
-  have hpow : algebraMap NNReal (V →L[ℂ] V) r ^ (-σ) =
-      (q (x, ξ) ^ (-σ) : ℝ) • ContinuousLinearMap.id ℂ V := by
-    rw [CFC.rpow_algebraMap, hmap]
-    simp [hr]
-  rw [hprincipal x ξ hξ hξ0 _ (isStrictlyPositive_algebraMap hr0) fun t ht => ?_, hpow]
+  rw [hprincipal x ξ hξ hξ0 _ (isStrictlyPositive_algebraMap hr0) fun t ht => ?_,
+    CFC.rpow_algebraMap_eq_smul_one, hr, ContinuousLinearMap.one_def]
   -- Along the negative real axis, at `‖ξ‖ ≥ 2`, the leading term is `q(x, ξ) + t`.
   have hmem : -(t : ℂ) ∈ Λ := by simpa using hΛ (-t) (by linarith)
   simp [coefficient_cutoffExpansion_zero,
     coefficient_sub_spectralParameter_add_originCutoff_of_two_le_norm x hξ.le hmem,
-    coefficient_ofDifferentialSymbol _ _ _ _ _ _ x ξ hmem, hprin, hmap, hr,
+    coefficient_ofDifferentialSymbol _ _ _ _ _ _ x ξ hmem, hprin, algebraMap_nnreal_eq_smul_one, hr,
     ContinuousLinearMap.one_def, Complex.coe_smul]
 
 end ParameterSymbol
