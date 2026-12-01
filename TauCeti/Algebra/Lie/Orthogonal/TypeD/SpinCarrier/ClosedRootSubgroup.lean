@@ -12,7 +12,7 @@ public import
 /-!
 # Closed root subgroups of the type-D full-spin carrier
 
-For every Bourbaki node of type `D_n`, the raising and lowering root-subgroup maps into
+For every node of type `D_n`, the raising and lowering root-subgroup maps into
 `TauCeti.TypeDSpinCarrier.groupScheme n hn` are closed copies of the additive group scheme.
 
 The proof reads a unit coefficient directly from the exterior model of the full spin
