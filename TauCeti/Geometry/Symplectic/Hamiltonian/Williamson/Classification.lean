@@ -43,7 +43,8 @@ blocks, and the last `2 k_f` carry focus-focus pairs. Then:
 * the Williamson blocks of a Darboux basis with `m + 2 f` planes and elliptic planes `u` have type
   `(|u|, m - |u|, f)` (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_williamsonBlocks`);
   in particular the elliptic blocks of a Darboux basis with `n` planes have type `(n, 0, 0)`
-  (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_elliptic`).
+  (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_elliptic`), and its hyperbolic blocks
+  have type `(0, n, 0)` (`TauCeti.SymplecticForm.IsDarbouxBasis.hasWilliamsonType_hyperbolic`).
 
 The type of a nondegenerate singular point of an integrable system is the type of its family of
 transversal Hessians, in `TauCeti.Geometry.Symplectic.Hamiltonian.SingularPoint.Williamson`.
@@ -119,6 +120,23 @@ theorem IsDarbouxBasis.hasWilliamsonType_elliptic {n : ℕ} {b : Basis (Fin n ×
     have hmem : Fin.castAdd (0 * 2) k ∈ Finset.univ.map (Fin.castAddEmb (0 * 2)) :=
       Finset.mem_map_of_mem _ (Finset.mem_univ k)
     rw [williamsonBlocks_inl, ellipticHyperbolic_of_mem hmem]
+    simp
+  ext R
+  refine ⟨?_, fun ⟨k, hR⟩ ↦ ⟨.inl k, hR ▸ hk k⟩⟩
+  rintro ⟨k | ⟨j, -⟩, rfl⟩
+  · exact ⟨k, (hk k).symm⟩
+  · exact j.elim0
+
+/-- **The hyperbolic type.** The hyperbolic blocks `xₖ yₖ` of a Darboux basis with `n` planes have
+Williamson type `(0, n, 0)`. -/
+theorem IsDarbouxBasis.hasWilliamsonType_hyperbolic {n : ℕ} {b : Basis (Fin n × Fin 2) ℝ V}
+    (hb : ω.IsDarbouxBasis b) : ω.HasWilliamsonType (hyperbolic b) 0 n 0 := by
+  have h := hb.hasWilliamsonType_williamsonBlocks (f := 0) ∅
+  rw [Finset.card_empty, Nat.sub_zero] at h
+  refine (hasWilliamsonType_iff_of_span_eq (congrArg _ ?_)).1 h
+  -- No plane carries an elliptic block, and there are no focus-focus pairs.
+  have hk (k : Fin n) : williamsonBlocks (f := 0) b ∅ (.inl k) = hyperbolic b k := by
+    rw [williamsonBlocks_inl, ellipticHyperbolic_of_notMem (by simp)]
     simp
   ext R
   refine ⟨?_, fun ⟨k, hR⟩ ↦ ⟨.inl k, hR ▸ hk k⟩⟩
