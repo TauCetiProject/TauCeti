@@ -153,15 +153,7 @@ theorem TemperedDistribution.memSobolev_iff_forall_postcomp_coord [FiniteDimensi
         (PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap f) := by
   refine ⟨fun hf j ↦ hf.postcomp _, fun h ↦ ?_⟩
   have := FiniteDimensional.fintypeBasisIndex b
-  -- `f` is the sum of its coordinates times the basis vectors.
-  have hf : f = ∑ j, PointwiseConvergenceCLM.postcomp _
-      (ContinuousLinearMap.toSpanSingleton ℂ (b j))
-        (PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap f) := by
-    ext φ
-    simp only [_root_.sum_apply, PointwiseConvergenceCLM.postcomp_apply_apply,
-      ContinuousLinearMap.toSpanSingleton_apply]
-    exact (b.sum_repr (f φ)).symm
-  rw [hf]
+  rw [← PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord b f]
   exact Finset.sum_induction _ (MemSobolev s p) (fun _ _ ↦ MemSobolev.add)
     (memSobolev_fun_zero E _ s p) fun j _ ↦ (h j).postcomp _
 

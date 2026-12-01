@@ -88,7 +88,7 @@ private lemma pointwiseSmashι_app (K : PointedSSet.{0}) (X : SymmetricSequence.
 
 private instance (K : PointedSSet.{0}) (X : SymmetricSequence.{0}) :
     IsIso (pointwiseSmashι K X) :=
-  DayFunctor.isIso_of_isIso_app (pointwiseSmashι K X) fun ⟨n⟩ ↦
+  (DayFunctor.Hom.isIso_iff_isIso_app (pointwiseSmashι K X)).2 fun ⟨n⟩ ↦
     IsIso.comp_isIso' (β_ K (X.functor.obj (FiniteBijection.mk n))).isIso_hom
       (isIso_tensorFreeZeroι X K n)
 

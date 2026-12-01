@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.EllipticRegularity
-public import TauCeti.Analysis.Sobolev.BesselPotential.Local
+public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Microlocality
 
 /-!
 # Properly supported pseudodifferential operators on `H^{s,p}`
@@ -20,8 +21,11 @@ Bessel-potential scale `H^{s,p}`, in the sense of `Distribution.IsLocallyMemSobo
 * **Local mapping.** If `T` is `H^{s + m,p}` near every point of the closed `R`-neighbourhood of
   the support of a test function `ψ`, then `ψ Op(a) T ∈ H^{s,p}`
   (`Distribution.memSobolev_cutoffTempered_quantizeDistribution_of_forall_isLocallyMemSobolevAt`).
-  Pointwise: if `T` is `H^{s,p}` near every point of the closed ball of radius `R` about `x`, then
-  `Op(a) T` is `H^{s - m,p}` near `x` (`TauCeti.Symbol.isLocallyMemSobolevAt_quantizeDistribution`).
+  Pointwise: if `T` is `H^{s,p}` near `x`, then `Op(a) T` is `H^{s - m,p}` near `x`
+  (`TauCeti.Symbol.isLocallyMemSobolevAt_quantizeDistribution`), since `Op(a)` is pseudolocal.
+  The same holds for the transpose `φ ↦ T (Re (Op(a) φ))` of the real part of `Op(a)`
+  (`TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemSobolevAt`),
+  the Euclidean step of the order shift between vector bundles.
 * **Local elliptic regularity.** If `a` has a formal left parametrix `b`,
   `1 ∼ ∑ₖ sharpTerm b a k`, then
 
@@ -121,33 +125,46 @@ namespace TauCeti
 variable {n : ℕ} {m R : ℝ} {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)} {x : CoordinateSpace n}
   {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Local `H^{s,p}` mapping of properly supported operators.** Let `1 < p < ∞`. If `Op(a)` has
-order `m` and kernel supported within distance `R` of the diagonal, and `T` is `H^{s,p}` near every
-point of the closed ball of radius `R` about `x`, then `Op(a) T` is `H^{s - m,p}` near `x`. -/
+/-- **Properly supported operators shift local `H^{s,p}` regularity at each point.** Let
+`1 < p < ∞`. If `Op(a)` has order `m` and kernel supported within distance `R` of the diagonal, and
+the distribution `T` is `H^{s,p}` near `x`, then `Op(a) T` is `H^{s - m,p}` near `x`. Unlike
+`Distribution.memSobolev_cutoffTempered_quantizeDistribution_of_forall_isLocallyMemSobolevAt`, no
+regularity of `T` away from `x` is assumed: `Op(a)` is pseudolocal
+(`TauCeti.Symbol.singularSupport_quantizeDistribution_subset`). -/
 theorem Symbol.isLocallyMemSobolevAt_quantizeDistribution {a : Symbol n ℂ ℂ m}
     (ha : a.HasNearDiagonalKernel R) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
-    (hT : ∀ y ∈ closedBall x R, T.IsLocallyMemSobolevAt s p y) :
-    (quantizeDistribution ha T).IsLocallyMemSobolevAt (s - m) p x := by
-  rcases le_or_gt R 0 with hR | hR
-  · rw [ha.quantizeDistribution_eq_zero hR, zero_apply]
-    exact Distribution.isLocallyMemSobolevAt_zero_iff.2 (Opens.mem_top x)
-  -- `T` is `H^{s,p}` near every point of a larger closed ball `closedBall x (δ + R)`.
-  obtain ⟨δ, hδ, hδG⟩ := (isCompact_closedBall x R).exists_cthickening_subset_open
-    (Distribution.isOpen_setOf_isLocallyMemSobolevAt s p T) hT
-  rw [cthickening_closedBall hδ.le hR.le] at hδG
-  -- A cutoff `ψ` equal to one near `x` and supported in `ball x δ` has `ψ Op(a) T ∈ H^{s - m,p}`.
-  obtain ⟨ψ, hψ1, hψδ⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤) (Ω := ⊤)
-    (isCompact_singleton (x := x)) isOpen_ball (singleton_subset_iff.2 (mem_ball_self hδ)) (by simp)
-  rw [nhdsSet_singleton] at hψ1
-  refine (Distribution.isLocallyMemSobolevAt_iff_exists_memSobolev_cutoffTempered hp hp_top).2
-    ⟨ψ, by simp [hψ1.self_of_nhds],
-      Distribution.memSobolev_cutoffTempered_quantizeDistribution_of_forall_isLocallyMemSobolevAt
-        ha hp hp_top fun y hy ↦ ?_⟩
-  -- The closed `R`-neighbourhood of `ball x δ` lies in `closedBall x (δ + R)`.
-  rw [sub_add_cancel]
-  refine hδG ?_
-  have hy' := cthickening_subset_of_subset R (hψδ.trans ball_subset_closedBall) hy
-  rwa [cthickening_closedBall hR.le hδ.le, add_comm] at hy'
+    (h : T.IsLocallyMemSobolevAt s p x) :
+    (quantizeDistribution ha T).IsLocallyMemSobolevAt (s - m) p x :=
+  quantizeDistribution_of_forall_cutoffTempered ha (fun _ _ ↦ .add)
+    (fun _ ↦ Distribution.isLocallyMemSobolevAt_of_notMem_singularSupport trivial)
+    (Distribution.isOpen_setOf_isLocallyMemSobolevAt s p T) h fun χ hχ ↦
+      -- The cut-off `χ T` lies in `H^{s,p}`, so `Op(a) (χ T)` is `H^{s - m,p}` everywhere.
+      Distribution.isLocallyMemSobolevAt_iff.2 ⟨univ, Filter.univ_mem, fun _ _ ↦ trivial, fun _ _ ↦
+        Distribution.memSobolev_cutoffTempered_quantizeDistribution_of_forall_isLocallyMemSobolevAt
+          ha hp hp_top fun _ _ ↦ by
+            rw [sub_add_cancel]
+            exact (Distribution.memSobolev_cutoffTempered_of_forall_isLocallyMemSobolevAt
+              fun _ hz ↦ hχ hz).isLocallyMemSobolevAt_toDistribution hp hp_top trivial⟩
+
+/-- **The transpose of a properly supported operator shifts local `H^{s,p}` regularity.** Let `T`
+be a distribution on `ℝⁿ` and `a` a scalar symbol of order `m` whose quantization has kernel
+supported within distance `R` of the diagonal. The transpose `φ ↦ T (Re (Op(a) φ))` of the real
+part of `Op(a)` is a distribution `D`, which for `1 < p < ∞` is `H^{s - m,p}` near every point
+near which `T` is `H^{s,p}`. -/
+theorem Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemSobolevAt
+    {a : Symbol n ℂ ℂ m} (ha : a.HasNearDiagonalKernel R)
+    (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
+    ∃ D : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ),
+      (∀ φ, D φ = T (TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM
+        (quantizeTestFunctionCLM ha (TestFunction.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM φ)))) ∧
+      ∀ (s : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)], 1 < p → p ≠ (∞ : ℝ≥0∞) → ∀ x : CoordinateSpace n,
+        T.IsLocallyMemSobolevAt s p x → D.IsLocallyMemSobolevAt (s - m) p x :=
+  let ⟨D, hD, h⟩ := exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_imp ha T
+  ⟨D, hD, fun s p _ hp hp_top x hT ↦ h (P := (·.IsLocallyMemSobolevAt s p x))
+    (Q := (·.IsLocallyMemSobolevAt (s - m) p x))
+    (isLocallyMemSobolevAt_quantizeDistribution · hp hp_top)
+    Distribution.isLocallyMemSobolevAt_conj_iff.2 Distribution.isLocallyMemSobolevAt_conj_iff.2
+    .add (fun c _ h ↦ h.smul c) hT⟩
 
 /-- **Local `H^{s,p}` regularity for symbols elliptic above a radius.** If `a` is elliptic above
 some radius, `Op(a)` has kernel supported within distance `R` of the diagonal and `1 < p < ∞`, then

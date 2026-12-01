@@ -121,6 +121,17 @@ theorem continuationHom_f_apply (ν : ContinuationCocycle mP mQ) (hM : IsDGRight
         (twistedCochainComplexXEquiv mP.mem_graded mP.twisting hM n x : P → M) :=
   termHom_apply mP mQ hM _ n n _ x
 
+/-- **A continuation cocycle into generators of strictly larger index induces the zero continuation
+map**, over an algebra concentrated in degrees `≤ 0`. -/
+theorem continuationHom_eq_zero_of_forall_lt (ν : ContinuationCocycle mP mQ)
+    (hM : IsDGRightModule h ℳ dM) (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (hind : ∀ x y, ind x < indQ y) :
+    ν.continuationHom hM = 0 := by
+  ext n : 1
+  refine termHom_ext fun f ↦ ?_
+  rw [continuationHom_f_apply]
+  ext y
+  simp [continuationMap_apply, ν.ν_eq_zero_of_lt_of_nonpos h𝒜 (hind _ y)]
+
 /-- The Kronecker continuation cocycle induces the identity morphism. -/
 @[simp]
 theorem continuationHom_refl [DecidableEq P] (hM : IsDGRightModule h ℳ dM) :

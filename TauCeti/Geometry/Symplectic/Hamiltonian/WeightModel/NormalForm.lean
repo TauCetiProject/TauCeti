@@ -209,7 +209,7 @@ theorem IsSymplectic.exists_weightRotation_darbouxChart (hσ : σ.IsSymplectic)
   obtain ⟨n, χ, L, hL, hLd⟩ := hσ.isNondegenerate.exists_continuousLinearEquiv_mfderiv_smul
     (I := I) hG hp
   -- The equivariant Darboux chart at `p`, followed by these coordinates.
-  obtain ⟨c₀, hpc₀, hc₀p, hc₀G, hc₀σ, -⟩ := hσ.exists_equivariant_darbouxChart (IG := I) hG hp
+  obtain ⟨c₀, hpc₀, hc₀p, -, hc₀G, hc₀σ, -⟩ := hσ.exists_equivariant_darbouxChart (IG := I) hG hp
   let c₁ := c₀.trans (L.toPartialDiffeomorph (n := ∞))
   have hc₁ : (c₁ : M → EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) = L ∘ c₀ := by
     rw [PartialDiffeomorph.coe_trans, ContinuousLinearEquiv.toPartialDiffeomorph_toPartialEquiv]
@@ -293,28 +293,10 @@ private theorem mfderiv_fundamentalVectorField_eq_weightGenerator {ι : Type*} [
       rw [hα]
       exact congrArg (fun a ↦ Complex.arg (Circle.exp a)) ((α k).map_smul t ξ)
     rw [hχ, hθ, weightRotation_arg_circleExp]
-  have hx : mulInvariantExp (I := I) ((0 : ℝ) • ξ) • x = x := by
-    rw [zero_smul, mulInvariantExp_zero, one_smul]
-  -- Differentiate `t ↦ f (exp (t ξ) • x)` at `t = 0` in two ways.
-  have hcomp := (hx ▸ hf).hasMFDerivAt.comp 0
-    (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ x 0)
   have hmodel := hasDerivAt_weightRotation_smul (fun k ↦ α k ξ) (f x) 0
-  rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply,
-    show (fun s : ℝ ↦ weightRotation (s • fun k ↦ α k ξ) (f x)) =
-      f ∘ fun s : ℝ ↦ mulInvariantExp (I := I) (s • ξ) • x from (funext hcurve).symm] at hmodel
-  have hd := congrArg (fun T ↦ T (1 : ℝ))
-    (hcomp.mfderiv.symm.trans hmodel.hasFDerivAt.hasMFDerivAt.mfderiv)
-  beta_reduce at hd
-  rw [hx] at hd
-  have e₁ : ((mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) f x).comp
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ x))) (1 : ℝ) =
-      mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) f x
-        (fundamentalVectorField I' ξ x) := by
-    simp
-  have e₂ : ContinuousLinearMap.toSpanSingleton ℝ (weightGenerator (fun k ↦ α k ξ) (f x))
-      (1 : ℝ) = weightGenerator (fun k ↦ α k ξ) (f x) := by
-    simp
-  exact e₁.symm.trans (hd.trans e₂)
+  rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply] at hmodel
+  exact mfderiv_fundamentalVectorField_eq_of_hasDerivAt hf
+    (hmodel.congr_of_eventuallyEq (.of_forall hcurve))
 
 omit [I'.Boundaryless] [I.Boundaryless] [T2Space G] [IsTopologicalGroup G] [CompactSpace G] in
 /-- Let `f : M → ℂ^ι` be a chart at `x` pulling the standard form back to `σ`, which sends `ξ_M`
@@ -336,29 +318,11 @@ private theorem mfderiv_sub_weightMomentMap_eq_zero
   -- of the Lie algebra, of the model moment map.
   have hd := (ContinuousLinearMap.apply ℝ ℝ (show E from ξ)).hasFDerivAt.comp (f x)
     (hasFDerivAt_weightMomentMap α (f x)).differentiableAt.hasFDerivAt
-  have hWc : (fun y ↦ weightMomentMap α (f y) ξ) =
-      (⇑(ContinuousLinearMap.apply ℝ ℝ (show E from ξ)) ∘ weightMomentMap α) ∘ f := (rfl)
-  have hWd := hWc ▸ hd.differentiableAt.comp_mdifferentiableAt hf
-  refine ⟨(hμ.mdifferentiableAt ξ x).sub hWd, ContinuousLinearMap.ext fun v ↦ ?_⟩
-  have hμv : mvfderiv I' (fun y ↦ μ y ξ) x v =
-      fderiv ℝ (weightMomentMap α) (f x) (mvfderiv I' f x v) ξ := by
-    rw [← hμ.eval₂_apply, InfinitesimalAction.fundamental_apply, hform,
-      mvfderiv_apply_eq_mfderiv_apply f x (fundamentalVectorField I' ξ x), hgen]
-    have h := stdSymplecticForm_weightInfinitesimalAction α (f x) (mvfderiv I' f x v)
-      (show E from ξ)
-    rw [weightInfinitesimalAction_apply] at h
-    exact h
-  have hWv : mvfderiv I' (fun y ↦ weightMomentMap α (f y) ξ) x v =
-      fderiv ℝ (weightMomentMap α) (f x) (mvfderiv I' f x v) ξ := by
-    rw [hWc, mvfderiv_comp_apply x hd.differentiableAt.mdifferentiableAt hf,
-      mvfderiv_eq_fderiv_apply, hd.fderiv]
-    -- The tangent spaces of a normed space are the space itself, so `mvfderiv` and `mfderiv`
-    -- of `f` agree, and the evaluation map unfolds.
-    rfl
-  have h := DFunLike.congr_fun (mvfderiv_sub (hμ.mdifferentiableAt ξ x) hWd) v
-  rw [sub_apply, hμv, hWv, sub_self] at h
-  rw [← mvfderiv_apply_eq_mfderiv_apply]
-  exact h
+  refine hμ.mfderiv_sub_comp_eq_zero (Q := fun z ↦ weightMomentMap α z ξ) hf hform
+    (by rw [InfinitesimalAction.fundamental_apply]; exact hgen) hd.differentiableAt fun u ↦ ?_
+  have h := stdSymplecticForm_weightInfinitesimalAction α (f x) u (show E from ξ)
+  rw [weightInfinitesimalAction_apply] at h
+  exact (DFunLike.congr_fun hd.fderiv u).trans h.symm
 
 /-- **The weight normal form at a fixed point.** Let a compact commutative Lie group `G`, with Lie
 algebra `𝔤 = E`, act smoothly on a finite-dimensional symplectic manifold `(M, σ)` without
@@ -432,16 +396,11 @@ theorem exists_weightModelChart (hμ : σ.IsMomentMap (InfinitesimalAction.funda
     rw [← htarget] at hB
     rw [← chart.toPartialEquiv.symm_image_target_eq_source]
     exact hB.image _ chart.contMDiffOn_invFun.continuousOn
-  have : PreconnectedSpace chart.source := isPreconnected_iff_preconnectedSpace.1 hsrc
-  have hloc : IsLocallyConstant (chart.source.domRestrict F) :=
-    (IsLocallyConstant.iff_eventually_eq _).2 fun z ↦
-      (continuous_subtypeVal.tendsto z).eventually
-        (MDifferentiableOn.eventuallyEq_const_of_mfderiv_eq_zero
-          (fun y hy ↦ (hF hy).1.mdifferentiableWithinAt) chart.open_source
-          (fun y hy ↦ (hF hy).2) z.property)
-  have hFx := hloc.apply_eq_of_preconnectedSpace ⟨x, hx⟩ ⟨p, hpchart⟩
+  have hFx : F x = F p := MDifferentiableOn.apply_eq_of_mfderiv_eq_zero
+    (fun y hy ↦ (hF hy).1.mdifferentiableWithinAt) chart.open_source hsrc (fun y hy ↦ (hF hy).2)
+    hx hpchart
   have h0 : (0 : StrongDual ℝ E) ξ = 0 := zero_apply _
-  simp only [Set.domRestrict, F, Pi.sub_apply, hchartp, weightMomentMap_zero, h0,
+  simp only [F, Pi.sub_apply, hchartp, weightMomentMap_zero, h0,
     sub_zero] at hFx
   linarith
 

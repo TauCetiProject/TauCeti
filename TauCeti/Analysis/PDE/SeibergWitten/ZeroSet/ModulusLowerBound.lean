@@ -50,6 +50,15 @@ Extracting a subsequence along which `α n 0 (x n) → 0` turns this into the un
 same hypotheses, `|α n 0 (x n)|²` is eventually bounded below by a positive constant
 (`TauCeti.SeibergWitten.exists_pos_eventually_le_norm_sq_of_ne_zero`).
 
+**Uniform constants.** The constants are uniform over all solutions satisfying the hypotheses with
+fixed bounds: given bounds on the derivatives of the blown-up fields, a common rate of decay for
+the blown-up forcing and `β`, and the defect constants, there are `θ > 0` and `r₀` such that
+`|α 0 x|² ≥ θ` for every such solution at a parameter `r ≥ r₀` and every point `x` at distance at
+least `ϱ h` from the zeros of `α 0`
+(`TauCeti.SeibergWitten.exists_pos_forall_le_norm_sq_of_forall_mem_ball_ne_zero`). Otherwise
+solutions at parameters `r n ≥ n` with `|α n 0 (x n)|² < 1 / (n + 1)` would contradict the
+sequential statement.
+
 The analytic inputs, namely the derivative bounds of the blown-up fields, the decay of the
 blown-up `β` and the quadratic defect bound, are hypotheses, as in the other files on the zero
 set.
@@ -61,6 +70,9 @@ set.
   `x n`, the coefficient at `x n` does not tend to zero.
 * `TauCeti.SeibergWitten.exists_pos_eventually_le_norm_sq_of_ne_zero`: under the same
   hypotheses, `|α n 0 (x n)|²` is eventually bounded below by a positive constant.
+* `TauCeti.SeibergWitten.exists_pos_forall_le_norm_sq_of_forall_mem_ball_ne_zero`: the lower
+  bound with constants `θ` and `r₀` uniform over all solutions satisfying the hypotheses with
+  fixed bounds.
 
 ## References
 
@@ -273,5 +285,66 @@ theorem exists_pos_eventually_le_norm_sq_of_ne_zero [MeasurableSpace V] [BorelSp
     (hψ'.eventually hbound) hϱ (hψ'.eventually hzero) ?_
   exact tendsto_zero_iff_norm_tendsto_zero.2 <| squeeze_zero (fun _ ↦ norm_nonneg _)
     (fun n ↦ (hψα n).le) tendsto_one_div_add_atTop_nhds_zero_nat
+
+include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ in
+/-- **A uniform lower bound on the canonical-line coefficient away from its zeros.** Fix bounds
+`A m R` and `B m R` on the derivatives of order `m` of the blown-up curvatures and spinor
+coefficients on the ball of radius `R`, a common rate `ε z r → 0` for the decay of the blown-up
+forcing and of the coefficient of `u₁` at each blown-up point `z`, Taubes's quadratic defect
+constants `C`, `c₀`, `σ₀`, and a radius `ϱ > 0`. There are `θ > 0` and `r₀` with the following
+property. Let `(b, α 0 u₀ + α 1 u₁)` be a smooth solution of the large-parameter equations with
+forcing `η` at a parameter `r ≥ r₀`, `h > 0` with `h ^ 2 * r = 1 / 2`, and `x` a point such that,
+blown up by `h` about `x`,
+
+* the curvature and the spinor coefficients have their derivatives of order `m` on the ball of
+  radius `R` bounded by `A m R` and `B m R`;
+* the forcing `h ^ 2 η` and the coefficient `α 1` are bounded at each blown-up point `z` by
+  `ε z r`;
+* the defect energy satisfies `E_r(B_σ(x)) ≤ C σ²` for `c₀ / √r ≤ σ ≤ σ₀`;
+* the coefficient `α 0` has no zeros within distance `ϱ h` of `x`.
+
+Then `θ ≤ |α 0 x|²`. This is the uniform form of
+`exists_pos_eventually_le_norm_sq_of_ne_zero`: the constants `θ` and `r₀` depend only on the
+bounds, not on the solution or the point. -/
+theorem exists_pos_forall_le_norm_sq_of_forall_mem_ball_ne_zero [MeasurableSpace V]
+    [BorelSpace V] (μ : Measure V) [μ.IsAddHaarMeasure] (A B : ℕ → ℝ → ℝ) {ε : V → ℝ → ℝ}
+    (hε : ∀ z, Tendsto (ε z) atTop (𝓝 0)) {C c₀ σ₀ ϱ : ℝ} (hσ₀ : 0 < σ₀) (hϱ : 0 < ϱ) :
+    ∃ θ > 0, ∃ r₀, ∀ {h r : ℝ} {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : Fin 2 → V → ℂ}
+      {η : V → ⋀[ℝ]^2 V} {x : V}, 0 < h → h ^ 2 * r = 1 / 2 → r₀ ≤ r →
+      ContDiff ℝ (⊤ : ℕ∞) b → (∀ j, ContDiff ℝ (⊤ : ℕ∞) (α j)) →
+      (∀ y, ∑ i, ∑ j, covariantDeriv b (α j) y (e i) • ρ (ι Q (e i)) (w j : W) = 0) →
+      (∀ y, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+          o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+        (r / 4) • J.kahlerForm - (quadraticTwoForm o ρ hkl
+          (((√r : ℝ) : ℂ) • ∑ j, α j y • w j) : ⋀[ℝ]^2 V) - η y) →
+      (∀ z, ‖h ^ 2 • η (x + h • z)‖ ≤ ε z r) →
+      (∀ m R, ∀ z ∈ ball (0 : V) R,
+        ‖iteratedFDeriv ℝ m (extDeriv fun z ↦ h • b (x + h • z)) z‖ ≤ A m R) →
+      (∀ m R j, ∀ z ∈ ball (0 : V) R,
+        ‖iteratedCovariantDeriv (fun z ↦ h • b (x + h • z)) (fun z ↦ α j (x + h • z)) m z‖ ≤
+          B m R) →
+      (∀ z, ‖α 1 (x + h • z)‖ ≤ ε z r) →
+      (∀ σ, c₀ / √r ≤ σ → σ ≤ σ₀ →
+        defectMeasure μ r (α 0) (α 1) (closedBall x σ) ≤ ENNReal.ofReal (C * σ ^ 2)) →
+      (∀ y ∈ ball x (ϱ * h), α 0 y ≠ 0) →
+      θ ≤ ‖α 0 x‖ ^ 2 := by
+  by_contra! H
+  -- Otherwise there are solutions at parameters `r n ≥ n` with `|α n 0 (x n)|² < 1 / (n + 1)`.
+  choose h r b α η x hh hr hrn hb hα hD hF hη hFb hcov hβ hbound hzero hlt using
+    fun n : ℕ ↦ H (1 / (n + 1)) (by positivity) n
+  have hrt : Tendsto r atTop atTop := tendsto_atTop_mono hrn tendsto_natCast_atTop_atTop
+  have hεr (z : V) : Tendsto (fun n ↦ ε z (r n)) atTop (𝓝 0) := (hε z).comp hrt
+  -- The sequential lower bound applies to these solutions.
+  obtain ⟨θ, hθ, hθn⟩ := exists_pos_eventually_le_norm_sq_of_ne_zero hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁
+    (μ := μ) hh hr hrt hb hα (fun y ↦ .of_forall fun n ↦ hD n _)
+    (fun y ↦ .of_forall fun n ↦ hF n _) (fun z ↦ squeeze_zero_norm (fun n ↦ hη n z) (hεr z))
+    (fun m R ↦ ⟨A m R, fun n ↦ hFb n m R⟩) (fun m R ↦ ⟨B m R, fun n j ↦ hcov n m R j⟩)
+    (fun z ↦ squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ hβ n z) (hεr z)) (le_max_right C 0)
+    hσ₀ (.of_forall fun n s hs₁ hs₂ ↦ (hbound n s hs₁ hs₂).trans
+      (ENNReal.ofReal_le_ofReal (by gcongr; exact le_max_left C 0))) hϱ (.of_forall hzero)
+  -- It contradicts `|α n 0 (x n)|² < 1 / (n + 1) → 0`.
+  obtain ⟨n, hn, hθn'⟩ := ((tendsto_order.1 tendsto_one_div_add_atTop_nhds_zero_nat).2 θ hθ
+    |>.and hθn).exists
+  exact (hθn'.trans_lt (hlt n)).not_gt hn
 
 end TauCeti.SeibergWitten

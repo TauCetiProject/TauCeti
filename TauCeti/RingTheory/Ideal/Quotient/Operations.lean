@@ -51,7 +51,8 @@ If every class modulo a maximal ideal `m` comes from `f`, then `m.comap f` is ma
 (`Ideal.isMaximal_comap_of_surjective_quotient_mk_comp`).
 
 For ideals `J ≤ I`, the image of `I` in `R ⧸ J` is a minimal nonzero ideal exactly when `I` covers
-`J` (`Ideal.isAtom_map_mk_iff_covBy`).
+`J` (`Ideal.isAtom_map_mk_iff_covBy`). The preimage in `R` of a nonzero ideal of `R ⧸ q` strictly
+contains `q` (`Ideal.lt_comap_mk_of_ne_bot`).
 
 For an element `p` of a commutative `R`-algebra `B`, the sequence `B → B → B ⧸ (p)`, whose first
 map is multiplication by `p`, is exact (`Ideal.exact_mulLeft_mkₐ_span_singleton`).
@@ -192,6 +193,12 @@ theorem isAtom_map_mk_iff_covBy {I J : Ideal R} (h : J ≤ I) :
   simp only [hJ] at key
   -- The inverse of the correspondence sends `I` to `I.map (Quotient.mk J)` by definition.
   exact key
+
+/-- The preimage in `R` of a nonzero ideal of `R ⧸ q` strictly contains `q`. -/
+theorem lt_comap_mk_of_ne_bot {q : Ideal R} {P : Ideal (R ⧸ q)} (hP : P ≠ ⊥) :
+    q < P.comap (Quotient.mk q) := by
+  simpa [← RingHom.ker_eq_comap_bot] using
+    (orderEmbeddingOfSurjective _ Quotient.mk_surjective).strictMono (bot_lt_iff_ne_bot.mpr hP)
 
 /-- A linear endomorphism commuting with multiplication by each element of a set `s` preserves the
 ideal spanned by `s`, so it induces a compatible endomorphism of the quotient by that ideal. -/
