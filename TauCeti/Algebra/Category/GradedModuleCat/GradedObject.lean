@@ -14,12 +14,12 @@ import Mathlib.Algebra.Module.Submodule.Equiv
 /-!
 # Internally graded modules and graded objects
 
-Over a ring concentrated in degree zero, a graded module is an internally graded module
-with no additional action data. The equivalence with Mathlib's graded objects takes the
-homogeneous pieces in one direction and forms their external direct sum in the other.
-The morphism formulas identify degree-preserving linear maps with families of linear maps
-on the homogeneous pieces. The comparisons with reindexing, degreewise coproducts and
-graded tensors respect the component maps.
+For an algebra concentrated in degree zero, its action preserves every homogeneous piece.
+The equivalence with Mathlib's graded objects takes those pieces as modules over the algebra
+in one direction and forms their external direct sum in the other. The morphism formulas
+identify degree-preserving linear maps with families of linear maps on the homogeneous pieces.
+The functor taking pieces over the base ring also compares reindexing, degreewise coproducts
+and graded tensors.
 
 The functors are definitionally equal on objects to the homogeneous pieces and external
 direct sums, so component maps accept elements of these modules directly. The equivalence's
@@ -60,150 +60,241 @@ theorem toGradedObjectFunctor_map_apply {M N : GradedModuleCat.{v} 𝒜}
 
 end Pieces
 
+section Trivial
+
+variable {A : Type w} [Ring A] [Algebra R A]
+
+/-- Over a trivially graded algebra, the homogeneous pieces are submodules over the algebra. -/
+@[expose, implicit_reducible]
+def gradingOverAlgebra (M : GradedModuleCat.{v} (trivialGrading R A)) :
+    InternalGrading A M ℤ where
+  piece p :=
+    { toAddSubmonoid := (M.grading.piece p).toAddSubmonoid
+      smul_mem' a _ hx := by
+        have ha : a ∈ trivialGrading R A 0 := by simp
+        exact zero_vadd ℤ p ▸ M.gradedSMul.smul_mem ha hx }
+  isInternal := M.grading.isInternal
+
+/-- Restricting the scalar action of a homogeneous piece recovers the original submodule. -/
+@[simp]
+theorem gradingOverAlgebra_piece_restrictScalars
+    (M : GradedModuleCat.{v} (trivialGrading R A)) (p : ℤ) :
+    (M.gradingOverAlgebra.piece p).restrictScalars R = M.grading.piece p :=
+  SetLike.coe_injective rfl
+
+/-- The algebra-valued graded object of homogeneous pieces over a trivially graded algebra. -/
+@[expose, implicit_reducible]
+def toGradedObjectOverAlgebraFunctor :
+    GradedModuleCat.{v} (trivialGrading R A) ⥤ GradedObject ℤ (ModuleCat.{v} A) where
+  obj M := M.gradingOverAlgebra.toGradedObject
+  map f p := ModuleCat.ofHom <| f.hom.restrict fun _ hx ↦ map_mem f (p := p) hx
+
+/-- The forward functor restricts the algebra-linear map to the given degree. -/
+@[simp]
+theorem toGradedObjectOverAlgebraFunctor_map_apply {M N : GradedModuleCat.{v} (trivialGrading R A)}
+    (f : M ⟶ N) (p : ℤ) (x : M.grading.piece p) :
+    Subtype.val (toGradedObjectOverAlgebraFunctor.map f p x) = f.hom x :=
+  (rfl)
+
 /-- Make an internally graded module from the external direct sum of a graded object. -/
 @[expose, implicit_reducible]
 noncomputable def ofGradedObjectFunctor :
-    GradedObject ℤ (ModuleCat.{v} R) ⥤ GradedModuleCat.{v} (trivialGrading R R) where
-  obj X :=
-    { carrier := ⨁ p : ℤ, X p
-      grading := InternalGrading.ofGradedObject R X }
+    GradedObject ℤ (ModuleCat.{v} A) ⥤ GradedModuleCat.{v} (trivialGrading R A) where
+  obj X := by
+    let V := ⨁ p : ℤ, X p
+    letI := Module.restrictScalars R A V
+    letI := IsScalarTower.restrictScalars R A V
+    refine
+      { carrier := V
+        grading :=
+          { piece := fun p ↦ (InternalGrading.gradedObjectPiece A X p).restrictScalars R
+            isInternal := ?_ }
+        gradedSMul := ⟨?_⟩ }
+    · -- Restricting the scalar action leaves the additive recomposition map unchanged.
+      change DirectSum.IsInternal (InternalGrading.gradedObjectPiece A X)
+      rw [← funext (InternalGrading.ofGradedObject_piece A X)]
+      exact (InternalGrading.ofGradedObject A X).isInternal
+    · intro p q a x ha hx
+      rcases (mem_trivialGrading_iff R A).mp ha with rfl | rfl
+      · rw [zero_vadd]
+        exact (InternalGrading.gradedObjectPiece A X q).smul_mem a hx
+      · simp only [zero_smul, Submodule.zero_mem]
   map {X Y} f := ofHom (DirectSum.lmap fun p ↦ (f p).hom) <|
     LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
-      simp only [add_zero, InternalGrading.ofGradedObject_piece] at hx ⊢
+      simp only [add_zero, Submodule.restrictScalars_mem] at hx ⊢
       obtain ⟨a, rfl⟩ := hx
       exact ⟨f p a, (DirectSum.lmap_lof (fun q ↦ (f q).hom) p a).symm⟩
-  map_id X := by
-    apply hom_ext
-    apply DirectSum.linearMap_ext R
-    intro p
-    ext x
-    simp
-  map_comp {X Y Z} f g := by
-    apply hom_ext
-    apply DirectSum.linearMap_ext R
-    intro p
-    ext x
-    simp
+  map_id _ := hom_ext DirectSum.lmap_id
+  map_comp f g := hom_ext (DirectSum.lmap_comp (fun p ↦ (f p).hom) (fun p ↦ (g p).hom))
 
 /-- The inverse functor assembles the component maps by acting on each direct-sum inclusion. -/
 @[simp↓]
-theorem ofGradedObjectFunctor_map_lof {X Y : GradedObject ℤ (ModuleCat.{v} R)}
+theorem ofGradedObjectFunctor_map_lof {X Y : GradedObject ℤ (ModuleCat.{v} A)}
     (f : X ⟶ Y) (p : ℤ) (x : X p) :
-    (ofGradedObjectFunctor.map f).hom (DirectSum.lof R ℤ (fun q ↦ X q) p x) =
-      DirectSum.lof R ℤ (fun q ↦ Y q) p (f p x) :=
+    (ofGradedObjectFunctor (R := R) |>.map f).hom (DirectSum.lof A ℤ (fun q ↦ X q) p x) =
+      DirectSum.lof A ℤ (fun q ↦ Y q) p (f p x) :=
   DirectSum.lmap_lof (fun q ↦ (f q).hom) p x
 
 /-- Decomposing an internally graded module and recomposing its homogeneous pieces gives
 the original module, by a degree-preserving isomorphism. -/
-noncomputable def ofToGradedObjectIso (M : GradedModuleCat.{v} (trivialGrading R R)) :
-    M ≅ ofGradedObjectFunctor.obj (toGradedObjectFunctor.obj M) := by
-  let N := ofGradedObjectFunctor.obj (toGradedObjectFunctor.obj M)
-  -- Use the two scalar actions carried by the graded module, even though both rings are R.
-  let e := @LinearEquiv.extendScalarsOfSurjective R R _ _ _ M N _ _
-    M.isModuleBase M.isModule M.isScalarTower N.isModuleBase N.isModule N.isScalarTower
-    Function.surjective_id (DirectSum.decomposeLinearEquiv M.grading.piece)
-  refine isoMk (M := M) (N := N) e fun p x ↦ ?_
-  -- Forget the scalar extension and expose the grading projection for the range calculation.
-  change x ∈ M.grading.piece p ↔ DirectSum.decomposeLinearEquiv M.grading.piece x ∈
-    (InternalGrading.ofGradedObject R (toGradedObjectFunctor.obj M)).piece p
-  rw [InternalGrading.ofGradedObject_piece]
+noncomputable def ofToGradedObjectIso (M : GradedModuleCat.{v} (trivialGrading R A)) :
+    M ≅ ofGradedObjectFunctor.obj (toGradedObjectOverAlgebraFunctor.obj M) := by
+  let e := DirectSum.decomposeLinearEquiv M.gradingOverAlgebra.piece
+  refine isoMk e fun p x ↦ ?_
+  -- Membership in the recomposed piece means membership in the range of its inclusion.
+  change x ∈ M.grading.piece p ↔ e x ∈
+    InternalGrading.gradedObjectPiece A (toGradedObjectOverAlgebraFunctor.obj M) p
   constructor
   · intro hx
     exact ⟨⟨x, hx⟩, (DirectSum.decomposeLinearEquiv_apply_coe _ _ _).symm⟩
   · rintro ⟨y, hy⟩
     have hxy : y.val = x := calc
-      _ = (DirectSum.decomposeLinearEquiv M.grading.piece).symm
-          (DirectSum.lof R ℤ (fun q ↦ M.grading.piece q) p y) :=
-        (DirectSum.decomposeLinearEquiv_symm_lof M.grading.piece p y).symm
+      _ = e.symm
+          (DirectSum.lof A ℤ (fun q ↦ M.gradingOverAlgebra.piece q) p y) :=
+        (DirectSum.decomposeLinearEquiv_symm_lof M.gradingOverAlgebra.piece p y).symm
       _ = _ := (congrArg
-        (fun z ↦ (DirectSum.decomposeLinearEquiv M.grading.piece).symm z) hy).trans
-        (LinearEquiv.symm_apply_apply (DirectSum.decomposeLinearEquiv M.grading.piece) x)
+        (fun z ↦ e.symm z) hy).trans
+        (e.symm_apply_apply x)
     exact hxy ▸ y.property
 
 /-- On homogeneous elements the decomposition is the corresponding direct-sum inclusion. -/
 @[simp↓]
 theorem ofToGradedObjectIso_hom_apply_of_mem
-    (M : GradedModuleCat.{v} (trivialGrading R R)) (p : ℤ) (x : M.grading.piece p) :
-    (ofToGradedObjectIso M).hom.hom x = DirectSum.lof R ℤ (fun q ↦ M.grading.piece q) p x :=
-  DirectSum.decomposeLinearEquiv_apply_coe M.grading.piece p x
+    (M : GradedModuleCat.{v} (trivialGrading R A)) (p : ℤ) (x : M.grading.piece p) :
+    (ofToGradedObjectIso M).hom.hom x =
+      DirectSum.lof A ℤ (fun q ↦ M.gradingOverAlgebra.piece q) p x :=
+  DirectSum.decomposeLinearEquiv_apply_coe M.gradingOverAlgebra.piece p x
 
-variable (R) in
-/-- Internally graded modules over a trivially graded ring and Mathlib's graded objects
+/-- The copy of each component in the external direct sum recovers the original component. -/
+noncomputable def ofGradedObjectOverAlgebraIso (X : GradedObject ℤ (ModuleCat.{v} A)) :
+    toGradedObjectOverAlgebraFunctor.obj (ofGradedObjectFunctor (R := R) |>.obj X) ≅ X :=
+  GradedObject.isoMk _ _ fun p ↦ (InternalGrading.gradedObjectPieceEquiv A X p).symm.toModuleIso
+
+/-- Re-including a recovered component gives the original element of the external direct sum. -/
+@[simp]
+theorem ofGradedObjectOverAlgebraIso_hom_apply (X : GradedObject ℤ (ModuleCat.{v} A)) (p : ℤ)
+    (x : (toGradedObjectOverAlgebraFunctor.obj (ofGradedObjectFunctor (R := R) |>.obj X)) p) :
+    DirectSum.lof A ℤ (fun q ↦ X q) p ((ofGradedObjectOverAlgebraIso (R := R) X).hom p x) =
+      x.val := by
+  let e := InternalGrading.gradedObjectPieceEquiv A X p
+  exact (InternalGrading.gradedObjectPieceEquiv_apply A X p (e.symm x)).symm.trans
+    (congrArg Subtype.val (e.apply_symm_apply x))
+
+/-- The inverse component comparison includes a homogeneous element into the external sum. -/
+@[simp]
+theorem ofGradedObjectOverAlgebraIso_inv_apply (X : GradedObject ℤ (ModuleCat.{v} A)) (p : ℤ)
+    (x : X p) :
+    ((ofGradedObjectOverAlgebraIso (R := R) X).inv p x).val =
+      DirectSum.lof A ℤ (fun q ↦ X q) p x :=
+  InternalGrading.gradedObjectPieceEquiv_apply A X p x
+
+variable (R A) in
+/-- Internally graded modules over a trivially graded algebra and Mathlib's graded objects
 are equivalent by restriction to homogeneous pieces and external direct sum. -/
 @[expose, implicit_reducible]
 noncomputable def gradedObjectEquivalence :
-    GradedModuleCat.{v} (trivialGrading R R) ≌ GradedObject ℤ (ModuleCat.{v} R) where
-  functor := toGradedObjectFunctor
+    GradedModuleCat.{v} (trivialGrading R A) ≌ GradedObject ℤ (ModuleCat.{v} A) where
+  functor := toGradedObjectOverAlgebraFunctor
   inverse := ofGradedObjectFunctor
   unitIso := NatIso.ofComponents ofToGradedObjectIso fun {M N} f ↦ by
     apply hom_ext
-    apply @InternalGrading.linearMap_ext R M _ _ M.isModuleBase ℤ _ R _ M.isModule
+    apply @InternalGrading.linearMap_ext R M _ _ M.isModuleBase ℤ _ A _ M.isModule
       _ _ _ M.grading
     intro p x hx
     simp only [hom_comp, LinearMap.comp_apply, Functor.comp_map, Functor.id_map,
       ofToGradedObjectIso_hom_apply_of_mem M p ⟨x, hx⟩,
       ofToGradedObjectIso_hom_apply_of_mem N p ⟨f.hom x, map_mem f hx⟩]
-    exact (ofGradedObjectFunctor_map_lof
-      (toGradedObjectFunctor.map f) p ⟨x, hx⟩).symm
-  counitIso := NatIso.ofComponents (InternalGrading.ofGradedObjectToGradedObjectIso R)
+    exact (ofGradedObjectFunctor_map_lof (R := R)
+      (toGradedObjectOverAlgebraFunctor.map f) p ⟨x, hx⟩).symm
+  counitIso := NatIso.ofComponents (ofGradedObjectOverAlgebraIso (R := R))
     fun {X Y} f ↦ by
       ext p x
       -- Include both sides back into the external sum to compare their linear maps.
       apply DirectSum.of_injective (β := fun q ↦ Y q) p
-      simp only [← DirectSum.lof_eq_of R ℤ, Functor.comp_map, Functor.id_map,
+      simp only [← DirectSum.lof_eq_of A ℤ, Functor.comp_map, Functor.id_map,
         GradedObject.categoryOfGradedObjects_comp, ModuleCat.comp_apply]
-      rw [InternalGrading.ofGradedObjectToGradedObjectIso_hom_apply,
-        toGradedObjectFunctor_map_apply, ← ofGradedObjectFunctor_map_lof,
-        InternalGrading.ofGradedObjectToGradedObjectIso_hom_apply]
+      rw [ofGradedObjectOverAlgebraIso_hom_apply,
+        toGradedObjectOverAlgebraFunctor_map_apply, ← ofGradedObjectFunctor_map_lof (R := R),
+        ofGradedObjectOverAlgebraIso_hom_apply]
   functor_unitIso_comp M := by
     ext p x
     simp only [NatIso.ofComponents_hom_app, GradedObject.categoryOfGradedObjects_comp,
       ModuleCat.comp_apply, GradedObject.categoryOfGradedObjects_id, ModuleCat.id_apply]
-    apply DirectSum.of_injective (β := fun q ↦ M.grading.piece q) p
-    simp only [← DirectSum.lof_eq_of R ℤ]
-    exact (InternalGrading.ofGradedObjectToGradedObjectIso_hom_apply R
-      (toGradedObjectFunctor.obj M) p
-      (toGradedObjectFunctor.map (ofToGradedObjectIso M).hom p x)).trans
-      ((toGradedObjectFunctor_map_apply (ofToGradedObjectIso M).hom p x).trans
+    apply DirectSum.of_injective (β := fun q ↦ M.gradingOverAlgebra.piece q) p
+    simp only [← DirectSum.lof_eq_of A ℤ]
+    exact (ofGradedObjectOverAlgebraIso_hom_apply (R := R)
+      (toGradedObjectOverAlgebraFunctor.obj M) p
+      (toGradedObjectOverAlgebraFunctor.map (ofToGradedObjectIso M).hom p x)).trans
+      ((toGradedObjectOverAlgebraFunctor_map_apply (ofToGradedObjectIso M).hom p x).trans
         (ofToGradedObjectIso_hom_apply_of_mem M p x))
 
 /-- The forward functor of the equivalence takes homogeneous pieces. -/
 @[simp]
 theorem gradedObjectEquivalence_functor :
-    (gradedObjectEquivalence R).functor = toGradedObjectFunctor (𝒜 := trivialGrading R R) :=
+    (gradedObjectEquivalence R A).functor = toGradedObjectOverAlgebraFunctor (R := R) (A := A) :=
   (rfl)
 
 /-- The inverse functor of the equivalence forms the external direct sum. -/
 @[simp]
 theorem gradedObjectEquivalence_inverse :
-    (gradedObjectEquivalence R).inverse = ofGradedObjectFunctor.{u, v} :=
+    (gradedObjectEquivalence R A).inverse = ofGradedObjectFunctor (R := R) :=
   (rfl)
 
 /-- The degreewise comparison after taking a direct sum is the original component isomorphism. -/
 @[simp]
-theorem gradedObjectEquivalence_counitIso_app (X : GradedObject ℤ (ModuleCat.{v} R)) :
-    (gradedObjectEquivalence R).counitIso.app X =
-      InternalGrading.ofGradedObjectToGradedObjectIso R X :=
+theorem gradedObjectEquivalence_counitIso_app (X : GradedObject ℤ (ModuleCat.{v} A)) :
+    (gradedObjectEquivalence R A).counitIso.app X =
+      ofGradedObjectOverAlgebraIso (R := R) X :=
   (rfl)
 
 /-- The unit at an internally graded module is its decomposition isomorphism. -/
 @[simp]
-theorem gradedObjectEquivalence_unitIso_app (M : GradedModuleCat.{v} (trivialGrading R R)) :
-    (gradedObjectEquivalence R).unitIso.app M = ofToGradedObjectIso M :=
+theorem gradedObjectEquivalence_unitIso_app (M : GradedModuleCat.{v} (trivialGrading R A)) :
+    (gradedObjectEquivalence R A).unitIso.app M = ofToGradedObjectIso M :=
   (rfl)
 
 /-- Recomposing a single summand includes its homogeneous element into the original module. -/
 @[simp]
 theorem ofToGradedObjectIso_inv_apply_lof
-    (M : GradedModuleCat.{v} (trivialGrading R R)) (p : ℤ) (x : M.grading.piece p) :
-    (ofToGradedObjectIso M).inv.hom (DirectSum.lof R ℤ (fun q ↦ M.grading.piece q) p x) =
+    (M : GradedModuleCat.{v} (trivialGrading R A)) (p : ℤ) (x : M.grading.piece p) :
+    (ofToGradedObjectIso M).inv.hom (DirectSum.lof A ℤ (fun q ↦ M.gradingOverAlgebra.piece q) p x) =
       (x : M) :=
-  DirectSum.decomposeLinearEquiv_symm_lof M.grading.piece p x
+  DirectSum.decomposeLinearEquiv_symm_lof M.gradingOverAlgebra.piece p x
 
-/-- Taking homogeneous pieces is an equivalence over a ring concentrated in degree zero.
-In particular, the functor preserves the categorical direct sums of graded modules. -/
+/-- Taking algebra-module pieces is an equivalence over an algebra concentrated in degree zero. -/
+instance : (toGradedObjectOverAlgebraFunctor (R := R) (A := A)).IsEquivalence :=
+  (gradedObjectEquivalence R A).isEquivalence_functor
+
+end Trivial
+
+/-- Over the trivially graded base ring, the two homogeneous-piece functors are naturally
+isomorphic by the identity on the underlying homogeneous elements. -/
+def toGradedObjectOverAlgebraFunctorIso :
+    (toGradedObjectOverAlgebraFunctor (R := R) (A := R)) ≅
+      toGradedObjectFunctor (𝒜 := trivialGrading R R) := by
+  refine NatIso.ofComponents (fun M ↦ GradedObject.isoMk _ _ fun p ↦
+    LinearEquiv.toModuleIso
+      { toFun := id
+        invFun := id
+        left_inv := fun _ ↦ rfl
+        right_inv := fun _ ↦ rfl
+        map_add' := fun _ _ ↦ rfl
+        map_smul' := fun a x ↦ Subtype.ext <|
+          @algebraMap_smul R _ R _ _ M _ M.isModule M.isModuleBase M.isScalarTower a x.val }) ?_
+  intro M N f
+  ext p x
+  rfl
+
+/-- The comparison of homogeneous-piece functors retains the underlying homogeneous element. -/
+@[simp]
+theorem toGradedObjectOverAlgebraFunctorIso_hom_apply
+    (M : GradedModuleCat.{v} (trivialGrading R R)) (p : ℤ) (x : M.grading.piece p) :
+    toGradedObjectOverAlgebraFunctorIso.hom.app M p x = x :=
+  (rfl)
+
+/-- Over the trivially graded base ring, taking the base-module pieces is also an equivalence. -/
 instance : (toGradedObjectFunctor (𝒜 := trivialGrading R R)).IsEquivalence :=
-  (gradedObjectEquivalence R).isEquivalence_functor
+  Functor.isEquivalence_of_iso toGradedObjectOverAlgebraFunctorIso
 
 section Shift
 
