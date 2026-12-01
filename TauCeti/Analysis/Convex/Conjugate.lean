@@ -344,7 +344,8 @@ theorem legendreTransformToReal_le_iff {q : G} {a : ℝ}
   rw [← EReal.coe_le_coe_iff, coe_legendreTransformToReal hq, fenchelConjugate_le_iff]
   simp only [innerₗ_apply_apply, ← EReal.coe_sub, EReal.coe_le_coe_iff]
 
-/-- The real Legendre transform is bounded below by the negative value at zero. -/
+/-- Where the extended-real conjugate is finite, the real Legendre transform is bounded below by
+the negative of the original function's value at zero. -/
 theorem neg_apply_zero_le_legendreTransformToReal {q : G}
     (hq : fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊤) :
     -H 0 ≤ legendreTransformToReal H q := by
