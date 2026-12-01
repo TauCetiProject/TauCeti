@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.GraphFlattening.Direction
 public import TauCeti.Analysis.InnerProductSpace.GraphPatch
+public import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 public import TauCeti.Analysis.PDE.Regularity.Boundary.GradientLp
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
@@ -14,7 +15,6 @@ import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Operator.Bilinear
-import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.Boundary.SmallMeanOscillation
 import TauCeti.Analysis.PDE.Regularity.HarmonicReplacement
@@ -182,7 +182,7 @@ private theorem aestronglyMeasurable_pullbackPrincipal_shearAlong (hγ : Differe
 elliptic with constants `λ, Λ`, and a shear `Φ = shearAlong γ ν` by a function with derivative
 bounded by `K`, the constant matrix `A' = DΦ(z)⁻¹ A DΦ(z)⁻ᵀ` is uniformly elliptic with constants
 `λ / (1 + K)²` and `(1 + K)^(n + 1) (1 + K)² Λ`. -/
-private theorem uniformlyEllipticOn_pullbackPrincipal_shearAlong_const (hν : ‖ν‖ = 1)
+theorem uniformlyEllipticOn_pullbackPrincipal_shearAlong_const (hν : ‖ν‖ = 1)
     (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
     (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {lam Lam : ℝ}
     (hA : UniformlyEllipticOn univ (fun _ : E => A) lam Lam) (z : E) :
@@ -396,7 +396,7 @@ private theorem norm_gradient_comp_shearAlong_le (hν : ‖ν‖ = 1) (hγ : Dif
 
 /-- The adjoint of the derivative of the shear `Φ = shearAlong γ ν` by a function with
 `‖Dγ‖ ≤ K` increases norms by at most the factor `1 + K`. -/
-private theorem norm_adjoint_fderiv_shearAlong_apply_le (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
+theorem norm_adjoint_fderiv_shearAlong_apply_le (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
     (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) (y w : E) :
     ‖(fderiv ℝ (shearAlong γ ν) y).adjoint w‖ ≤ (1 + K) * ‖w‖ :=
   ContinuousLinearMap.le_of_opNorm_le _ ((LinearIsometryEquiv.norm_map _ _).trans_le
@@ -420,7 +420,7 @@ private theorem eLpNorm_restrict_le_of_ae_norm_comp_shearAlong_le (hγ : Measura
 /-- **Norms through the shear, from the flat side.** If `‖g y‖ ≤ c ‖f (Φ y)‖` almost everywhere
 on a set `t` contained in `Φ⁻¹(S)`, for the shear `Φ = shearAlong γ ν`, and `f ∈ L^q(S)`, then
 `g ∈ L^q(t)` and `‖g‖_{L^q(t)} ≤ c ‖f‖_{L^q(S)}`, since `Φ` preserves volume. -/
-private theorem memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong
+theorem memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong
     (hγ : Measurable γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) {f : E → F} {g : E → F'}
     {S t : Set E} (hS : MeasurableSet S) (htS : t ⊆ shearAlong γ ν ⁻¹' S) {q : ℝ≥0∞}
     (hf : MemLp f q (volume.restrict S)) (hg : AEStronglyMeasurable g (volume.restrict t)) {c : ℝ}
@@ -517,17 +517,17 @@ private theorem integrableOn_comp_shearAlong_and_setIntegral_le (hν : ‖ν‖ 
         exact h.symm
 
 open Metric in
-/-- **Half-ball averages through the shear.** Let the shear `Φ = shearAlong γ ν`, with
-`‖Dγ‖ ≤ K`, carry the half-space `H = {0 < ⟪y, ν⟫}` onto `Ω`, and let `B(c, r)` be a ball centred
-in the closed half-space. Let `f ≥ 0` be integrable on `B(Φ c, (1 + K) r) ∩ Ω`, and let
-`0 ≤ g y ≤ α f (Φ y) + κ` on `B(c, r) ∩ H`, with `α ≥ 0`. Then
-`⨍_{B(c, r) ∩ H} g ≤ 2 α (1 + K)^(n+1) ⨍_{B(Φ c, (1 + K) r) ∩ Ω} f + κ`, since the half-ball
-`B(c, r) ∩ H` has at least half the measure of `B(c, r)`. -/
+/-- **Averages through the shear.** Let the shear `Φ = shearAlong γ ν`, with `‖Dγ‖ ≤ K`, carry
+`H = Φ⁻¹(Ω)` onto `Ω`, and let `B(c, r) ∩ H` have at least half the measure of `B(c, r)`, as a
+half-ball centred in the closed half-space does. Let `f ≥ 0` be integrable on
+`B(Φ c, (1 + K) r) ∩ Ω`, and let `0 ≤ g y ≤ α f (Φ y) + κ` on `B(c, r) ∩ H`, with `α ≥ 0`. Then
+`⨍_{B(c, r) ∩ H} g ≤ 2 α (1 + K)^(n+1) ⨍_{B(Φ c, (1 + K) r) ∩ Ω} f + κ`. -/
 private theorem setAverage_le_of_le_mul_comp_shearAlong_add (hν : ‖ν‖ = 1)
     (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
-    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Set E} (hH : H = {y | 0 < ⟪y, ν⟫_ℝ})
-    (hpre : shearAlong γ ν ⁻¹' Ω = H) (hΩ : MeasurableSet Ω) {c : E} {r : ℝ}
-    (hc : 0 ≤ ⟪c, ν⟫_ℝ) (hr : 0 < r) {f g : E → ℝ} (hf0 : ∀ x, 0 ≤ f x)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Set E} (hpre : shearAlong γ ν ⁻¹' Ω = H)
+    (hΩ : MeasurableSet Ω) {c : E} {r : ℝ} (hr : 0 < r)
+    (hhalf : volume.real (ball c r) ≤ 2 * volume.real (ball c r ∩ H)) {f g : E → ℝ}
+    (hf0 : ∀ x, 0 ≤ f x)
     (hfi : IntegrableOn f (ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω))
     (hg0 : ∀ y ∈ ball c r ∩ H, 0 ≤ g y) {α κ : ℝ} (hα : 0 ≤ α)
     (hgf : ∀ y ∈ ball c r ∩ H, g y ≤ α * f (shearAlong γ ν y) + κ) :
@@ -552,16 +552,9 @@ private theorem setAverage_le_of_le_mul_comp_shearAlong_add (hν : ‖ν‖ = 1)
           rw [integral_add (hfS.const_mul α) hconst, integral_const_mul, setIntegral_const,
             smul_eq_mul, mul_comm (volume.real S)]
       _ ≤ α * (∫ x in S', f x) + κ * volume.real S := by gcongr
-  -- The measures: `|B(c, r)| ≤ 2 |S|` and `|S'| ≤ (1 + K)^(n+1) |B(c, r)|`.
-  have hν0 : ν ≠ 0 := fun h => by simp [h] at hν
+  -- The measures: `|S'| ≤ (1 + K)^(n+1) |B(c, r)|`.
   have hball : 0 < volume.real (ball c r) :=
     ENNReal.toReal_pos (measure_ball_pos volume c hr).ne' measure_ball_lt_top.ne
-  have hhalf : volume.real (ball c r) ≤ 2 * volume.real S := by
-    have hsub : {y | ⟪c, ν⟫_ℝ < ⟪y, ν⟫_ℝ} ∩ ball c r ⊆ S := fun y hy =>
-      ⟨hy.2, by rw [hH]; exact hc.trans_lt hy.1⟩
-    have h := measureReal_mono hsub hSfin.ne
-    rw [volume.addHaar_real_setOf_lt_inner_inter_ball hν0 rfl] at h
-    linarith
   have hS'le : volume.real S' ≤ (1 + K) ^ (n + 1) * volume.real (ball c r) := by
     refine (measureReal_mono inter_subset_left measure_ball_lt_top.ne).trans_eq ?_
     rw [volume.addHaar_real_ball_of_pos _ (by positivity), volume.addHaar_real_ball_of_pos c hr,
@@ -653,7 +646,7 @@ private theorem eLpNorm_gradient_le_of_shearAlong (hν : ‖ν‖ = 1) (hγ : Di
 `Φ⁻¹(s)`, and `a ∘ Φ` transformed with the derivative of the chart frozen at `x₀` elsewhere. If
 `Dγ` is within `ε` of `Dγ(x₀)` on `s`, then `b` is measurable and bounded on `H`, and within
 `(1 + K)² ‖a ∘ Φ - A‖ + 2 M (1 + K) ε` of every constant `A`, `‖A‖ ≤ M`, transformed at `Ψ x₀`. -/
-private theorem exists_eqOn_pullbackPrincipal_and_norm_sub_le (hν : ‖ν‖ = 1)
+theorem exists_eqOn_pullbackPrincipal_and_norm_sub_le (hν : ‖ν‖ = 1)
     (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
     (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Opens E} (hpre : shearAlong γ ν ⁻¹' (Ω : Set E) = H)
     (hmpH : MeasurePreserving (shearAlong γ ν) (volume.restrict H) (volume.restrict Ω))
@@ -718,16 +711,17 @@ private theorem exists_eqOn_pullbackPrincipal_and_norm_sub_le (hν : ‖ν‖ = 
     gcongr
 
 open Metric in
-/-- **Small mean oscillation after flattening.** If `a` has mean oscillation at most `δ` on the
-parts in `Ω` of the balls centred in `{γ ≤ ⟪·, ν⟫}`, and `b` is within
-`(1 + K)² ‖a ∘ Φ - A‖ + 2 M (1 + K) ε` of every constant `A` with `‖A‖ ≤ M` transformed at `z₀`,
-then `b` has mean deviation at most `2 (1 + K)^(n+3) δ + 2 |Λ| (1 + K) ε` on every half-ball
-`B(c, r) ∩ H` centred in the closed half-space from a transformed uniformly elliptic matrix. -/
-private theorem exists_uniformlyEllipticOn_and_setAverage_le_of_shearAlong (hν : ‖ν‖ = 1)
+/-- **Small mean oscillation after flattening.** Let the shear `Φ = shearAlong γ ν`, with
+`‖Dγ‖ ≤ K`, carry `H = Φ⁻¹(Ω)` onto `Ω`, and let `B(c, r) ∩ H` have at least half the measure of
+`B(c, r)`. If `A` is uniformly elliptic with constants `λ, Λ` and `a` has mean deviation at most
+`δ` from `A` on `B(Φ c, (1 + K) r) ∩ Ω`, and `b` is within `(1 + K)² ‖a ∘ Φ - A‖ + 2 M (1 + K) ε`
+of every constant `A` with `‖A‖ ≤ M` transformed at `z₀`, then `b` has mean deviation at most
+`2 (1 + K)^(n+3) δ + 2 |Λ| (1 + K) ε` on `B(c, r) ∩ H` from the transform of `A` at `z₀`, which is
+uniformly elliptic with constants `λ / (1 + K)²` and `(1 + K)^(n+3) Λ`. -/
+theorem exists_uniformlyEllipticOn_and_setAverage_le_of_shearAlong (hν : ‖ν‖ = 1)
     (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
-    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Set E} (hH : H = {y | 0 < ⟪y, ν⟫_ℝ})
-    (hpre : shearAlong γ ν ⁻¹' Ω = H) (hΩ : MeasurableSet Ω)
-    {a b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω H : Set E} (hpre : shearAlong γ ν ⁻¹' Ω = H)
+    (hΩ : MeasurableSet Ω) {a b : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (ha : AEStronglyMeasurable a (volume.restrict Ω)) {lam Lam : ℝ}
     (hbd : ∀ x ∈ Ω, ‖matrixBilinearForm (a x)‖ ≤ Lam) {z₀ : E} {ε δ : ℝ}
     (hbA : ∀ {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {M : ℝ}, ‖matrixBilinearForm A‖ ≤ M →
@@ -735,26 +729,23 @@ private theorem exists_uniformlyEllipticOn_and_setAverage_le_of_shearAlong (hν 
           matrixBilinearForm (pullbackPrincipal (shearAlong γ ν) (fun _ => A) z₀)‖ ≤
         (1 + K) ^ 2 * ‖matrixBilinearForm (a (shearAlong γ ν y)) - matrixBilinearForm A‖ +
           2 * M * (1 + K) * ε)
-    (hosc : ∀ (c : E) (r : ℝ), γ c ≤ ⟪c, ν⟫_ℝ → 0 < r →
-      ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-        UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
-          ⨍ x in ball c r ∩ Ω, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ)
-    {c : E} {r : ℝ} (hc : 0 ≤ ⟪c, ν⟫_ℝ) (hr : 0 < r) :
-    ∃ A' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
-      UniformlyEllipticOn (ball c r) (fun _ => A') (1 * lam / (1 + K) ^ 2)
+    {c : E} {r : ℝ} (hr : 0 < r) (hhalf : volume.real (ball c r) ≤ 2 * volume.real (ball c r ∩ H))
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (hA : UniformlyEllipticOn (ball (shearAlong γ ν c) ((1 + K) * r)) (fun _ => A) lam Lam)
+    (havg : ⨍ x in ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω,
+      ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ) :
+    UniformlyEllipticOn (ball c r)
+        (fun _ => pullbackPrincipal (shearAlong γ ν) (fun _ => A) z₀) (1 * lam / (1 + K) ^ 2)
         ((1 + K) ^ Fintype.card (Fin (n + 1)) * (1 + K) ^ 2 * Lam) ∧
-      ⨍ y in ball c r ∩ H, ‖matrixBilinearForm (b y) - matrixBilinearForm A'‖ ≤
+      ⨍ y in ball c r ∩ H, ‖matrixBilinearForm (b y) -
+          matrixBilinearForm (pullbackPrincipal (shearAlong γ ν) (fun _ => A) z₀)‖ ≤
         2 * (1 + K) ^ 2 * (1 + K) ^ (n + 1) * δ + 2 * |Lam| * (1 + K) * ε := by
-  -- The image of the centre lies in `{γ ≤ ⟪·, ν⟫}`; freeze `a` on the ball about it.
-  have hΦc : γ (shearAlong γ ν c) ≤ ⟪shearAlong γ ν c, ν⟫_ℝ := by
-    linarith [real_inner_shearAlong_sub hν hγν c]
-  obtain ⟨A, hA, havg⟩ := hosc _ ((1 + K) * r) hΦc (by positivity)
   obtain ⟨hlam, hlL, hAx⟩ := uniformlyEllipticOn_iff.1 hA
   have hAu : UniformlyEllipticOn univ (fun _ : E => A) lam Lam :=
     uniformlyEllipticOn_iff.2 ⟨hlam, hlL, fun _ _ => hAx (mem_ball_self (by positivity))⟩
   have hAM : ‖matrixBilinearForm A‖ ≤ |Lam| :=
     (hAu.opNorm_matrixBilinearForm_le (mem_univ c)).trans (le_abs_self _)
-  refine ⟨_, (uniformlyEllipticOn_pullbackPrincipal_shearAlong_const hν hγ hγν hK hAu
+  refine ⟨(uniformlyEllipticOn_pullbackPrincipal_shearAlong_const hν hγ hγν hK hAu
     z₀).mono_set (subset_univ _), ?_⟩
   have hfi : IntegrableOn (fun x => ‖matrixBilinearForm (a x) - matrixBilinearForm A‖)
       (ball (shearAlong γ ν c) ((1 + K) * r) ∩ Ω) :=
@@ -766,7 +757,7 @@ private theorem exists_uniformlyEllipticOn_and_setAverage_le_of_shearAlong (hν 
           rw [norm_norm (matrixBilinearForm (a x) - matrixBilinearForm A)]
           exact (norm_sub_le (matrixBilinearForm (a x)) (matrixBilinearForm A)).trans
             (add_le_add (hbd x hx.2) hAM)))
-  refine (setAverage_le_of_le_mul_comp_shearAlong_add hν hγ hγν hK hH hpre hΩ hc hr
+  refine (setAverage_le_of_le_mul_comp_shearAlong_add hν hγ hγν hK hpre hΩ hr hhalf
     (f := fun x => ‖matrixBilinearForm (a x) - matrixBilinearForm A‖)
     (g := fun y => ‖matrixBilinearForm (b y) -
       matrixBilinearForm (pullbackPrincipal (shearAlong γ ν) (fun _ => A) z₀)‖)
@@ -907,9 +898,14 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_inter_le_of_graph {p : ℝ≥0�
           ((1 + K) ^ Fintype.card (Fin (n + 1)) * (1 + K) ^ 2 * Lam) ∧
         ⨍ y in ball c r ∩ (H : Set E), ‖matrixBilinearForm (b y) - matrixBilinearForm A'‖ ≤
           δ₀ := by
-    obtain ⟨A', hA', havg⟩ := exists_uniformlyEllipticOn_and_setAverage_le_of_shearAlong hν hγd
-      hγν hK (H := (H : Set E)) rfl hpre Ω.isOpen.measurableSet ha hbd hbA hosc hc hr
-    refine ⟨A', hA', havg.trans_eq ?_⟩
+    -- Freeze `a` on the ball about the image of the centre, which lies in `{γ ≤ ⟪·, ν⟫}`.
+    obtain ⟨A, hA, havgA⟩ := hosc (shearAlong γ ν c) ((1 + K) * r)
+      (by linarith [real_inner_shearAlong_sub hν hγν c]) (by positivity)
+    obtain ⟨hA', havg⟩ := exists_uniformlyEllipticOn_and_setAverage_le_of_shearAlong hν hγd hγν hK
+      (H := (H : Set E)) hpre Ω.isOpen.measurableSet ha hbd hbA hr
+      (volume.addHaar_real_ball_le_two_mul_addHaar_real_ball_inter_setOf_lt_inner
+        (fun h => by simp [h] at hν) hc) hA havgA
+    refine ⟨_, hA', havg.trans_eq ?_⟩
     rw [← add_mul]
     exact mul_div_cancel₀ δ₀ hD.ne'
   -- The flat estimate for small mean oscillation, applied to `b`.
@@ -980,7 +976,7 @@ private theorem exists_value_gradient_and_energyFormH1_eq_of_shearAlong (hν : �
 supported in `B(x₀, ρ)`, and `v` has value `u ∘ Φ` on `U' = Φ⁻¹(Ω ∩ B(x₀, ρ))` for the shear
 `Φ = shearAlong γ ν`, then `χ v ∈ H¹₀(U')` for every smooth `χ` compactly supported in the ball of
 radius `r` about `Ψ x₀`, for the inverse shear `Ψ = shearAlong (-γ) ν` and `(1 + K) r ≤ ρ / 2`. -/
-private theorem exists_w1p0_value_ae_eq_mul_of_shearAlong (hν : ‖ν‖ = 1)
+theorem exists_w1p0_value_ae_eq_mul_of_shearAlong (hν : ‖ν‖ = 1)
     (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
     (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω U' : Opens E} {x₀ : E} {ρ : ℝ} (hρ : 0 < ρ)
     (hU' : (U' : Set E) = shearAlong γ ν ⁻¹' ((Ω : Set E) ∩ ball x₀ ρ)) {u : W1p volume Ω 2}
@@ -1032,7 +1028,7 @@ private theorem exists_w1p0_value_ae_eq_mul_of_shearAlong (hν : ‖ν‖ = 1)
 `B(x₀, ρ)` with the region above the graph of `γ`, and `(1 + K) r ≤ ρ`, then inside the ball of
 radius `r` about `Ψ x₀`, for the inverse shear `Ψ = shearAlong (-γ) ν`, the preimage of
 `Ω ∩ B(x₀, ρ)` under the shear `Φ = shearAlong γ ν` is the half-space `{0 < ⟪y, ν⟫}`. -/
-private theorem preimage_inter_ball_inter_ball_eq (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
+theorem preimage_inter_ball_inter_ball_eq (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
     (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω : Opens E}
     {x₀ : E} {ρ r : ℝ} (hΩ : ∀ x ∈ ball x₀ ρ, x ∈ Ω ↔ γ x < ⟪x, ν⟫_ℝ) (hr : (1 + K) * r ≤ ρ) :
     shearAlong γ ν ⁻¹' ((Ω : Set E) ∩ ball x₀ ρ) ∩ ball (shearAlong (-γ) ν x₀) r =
@@ -1065,7 +1061,7 @@ private theorem preimage_inter_ball_subset (hν : ‖ν‖ = 1) (hγ : Different
 `U' = Φ⁻¹(Ω ∩ B(x₀, ρ))`, for the shear `Φ = shearAlong γ ν`, then for `r ≤ ρ` and
 `(1 + K) r ≤ s`, `‖∇u‖_{Lᵖ(Ω ∩ B(x₀, r))} ≤ (1 + K) ‖∇v‖_{Lᵖ(U' ∩ B(Ψ x₀, s))}`, for the inverse
 shear `Ψ = shearAlong (-γ) ν`. -/
-private theorem eLpNorm_gradient_inter_ball_le_of_shearAlong (hν : ‖ν‖ = 1)
+theorem eLpNorm_gradient_inter_ball_le_of_shearAlong (hν : ‖ν‖ = 1)
     (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
     (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω U' : Opens E} {x₀ : E} {ρ r s : ℝ}
     (hU' : (U' : Set E) = shearAlong γ ν ⁻¹' ((Ω : Set E) ∩ ball x₀ ρ)) (hr : r ≤ ρ)
@@ -1090,7 +1086,7 @@ For the shear `Φ = shearAlong γ ν` and `t ⊆ U' = Φ⁻¹(S)`, the flattened
 `Lᵖ(t)`, and the transformed coefficient `a'` is measurable on `t`, with
 `‖G'‖_{Lᵖ(t)} ≤ (1 + K) ‖G‖_{Lᵖ(S)}` and
 `‖∇v‖_{L²(t)} ≤ (1 + K) ‖∇u‖_{L²(S)}`. -/
-private theorem exists_flattened_of_shearAlong (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
+theorem exists_flattened_of_shearAlong (hν : ‖ν‖ = 1) (hγ : Differentiable ℝ γ)
     (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω U' : Opens E}
     {x₀ : E} {ρ : ℝ} (hU' : (U' : Set E) = shearAlong γ ν ⁻¹' ((Ω : Set E) ∩ ball x₀ ρ))
     {t : Set E} (ht : t ⊆ U') {p : ℝ≥0∞} (hp : 2 ≤ p)

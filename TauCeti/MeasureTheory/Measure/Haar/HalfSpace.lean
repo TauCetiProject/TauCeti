@@ -449,4 +449,16 @@ theorem inv_two_mul_addHaar_closedBall_le_addHaar_closedBall_inter_setOf_lt_inne
     ← μ.addHaar_setOf_lt_inner_inter_closedBall hν (x := x) (r := r) rfl]
   exact measure_mono (inter_subset_inter_left _ fun y hy => hx.trans_lt hy)
 
+/-- The upper half-space `{y | c < ⟪y, ν⟫}` contains at least half of every open ball centred in
+its closure `{c ≤ ⟪·, ν⟫}`, for any additive Haar measure, in real measure. -/
+theorem addHaar_real_ball_le_two_mul_addHaar_real_ball_inter_setOf_lt_inner
+    (μ : Measure E) [μ.IsAddHaarMeasure] {ν x : E} {c r : ℝ} (hν : ν ≠ 0) (hx : c ≤ ⟪x, ν⟫) :
+    μ.real (ball x r) ≤ 2 * μ.real (ball x r ∩ {y | c < ⟪y, ν⟫}) := by
+  have hsub : {y | ⟪x, ν⟫ < ⟪y, ν⟫} ∩ ball x r ⊆ ball x r ∩ {y | c < ⟪y, ν⟫} :=
+    fun y hy => ⟨hy.2, hx.trans_lt hy.1⟩
+  have h := measureReal_mono hsub ((measure_mono inter_subset_left).trans_lt
+    (measure_ball_lt_top (μ := μ))).ne
+  rw [μ.addHaar_real_setOf_lt_inner_inter_ball hν rfl] at h
+  linarith
+
 end MeasureTheory.Measure
