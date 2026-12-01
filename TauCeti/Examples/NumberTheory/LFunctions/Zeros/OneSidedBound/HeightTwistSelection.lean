@@ -86,7 +86,7 @@ example (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ (1680 * N)) {β B : �
       ∃ C : ℝ, ∀ᶠ y : ℝ in atTop, primeRemainder d (1680 * N) y ≤ C * y ^ (β - 1)) :
     χ.LFunction ρ ≠ 0 :=
   LFunction_ne_zero_of_primeRemainder_le_of_density ((ZMod.isUnit_iff_coprime _ _).mpr
-      (coprime_div_two_sub_one_of_dvd (NeZero.ne _) ((by norm_num : 4 ∣ 1680).trans
+      (Nat.coprime_div_two_sub_one_of_four_dvd (NeZero.ne _) ((by norm_num : 4 ∣ 1680).trans
         (dvd_mul_right _ _))))
     χ (by linarith) hρ le_rfl hreg ⟨B, hB, hcount⟩ hR
 

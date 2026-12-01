@@ -14,7 +14,7 @@ import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 # Reduction to the moduli of the one-sided prime sum bound
 
 At each positive multiple `q₀` of `1680`, the designated class `q₀ / 2 - 1` is reduced
-(`coprime_div_two_sub_one_of_dvd`) and congruent to `7` modulo `8`
+(`Nat.coprime_div_two_sub_one_of_four_dvd`) and congruent to `7` modulo `8`
 (`Nat.div_two_sub_one_modEq_of_mul_dvd`). Dirichlet's theorem gives arbitrarily large primes in
 this class, so the possible parameter moduli are exactly the positive multiples of `1680`.
 
@@ -39,7 +39,7 @@ theorem Parameters.exists_q₀_eq_and_lt_d {q₀ : ℕ} (hq₀ : q₀ ≠ 0) (hq
     ∃ P : Parameters, P.q₀ = q₀ ∧ B < P.d := by
   obtain ⟨d, hd, hprime, hmod⟩ := Filter.frequently_atTop'.mp
     (Nat.frequently_atTop_prime_and_modEq hq₀
-      (coprime_div_two_sub_one_of_dvd hq₀ ((by norm_num : 4 ∣ 1680).trans hq))) B
+      (Nat.coprime_div_two_sub_one_of_four_dvd hq₀ ((by norm_num : 4 ∣ 1680).trans hq))) B
   exact ⟨Parameters.ofModEq hq hprime hmod, Parameters.ofModEq_q₀ hq hprime hmod,
     (Parameters.ofModEq_d hq hprime hmod).symm ▸ hd⟩
 
