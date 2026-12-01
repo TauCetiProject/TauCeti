@@ -134,17 +134,21 @@ private theorem integrableOn_splitWeight (hσ0 : 0 < σ) (hσ1 : σ < 1) (hw : 0
 /-- The integral of the split weight: `∫₀^∞ splitWeight = (C' / (1 - σ) + C / σ) w ^ (-σ)`. -/
 private theorem integral_splitWeight (hσ0 : 0 < σ) (hσ1 : σ < 1) (hw : 0 < w) :
     ∫ t in Ioi (0 : ℝ), splitWeight σ w C C' t = (C' / (1 - σ) + C / σ) * w ^ (-σ) := by
+  have hIoc : ∫ t in Ioc 0 w, splitWeight σ w C C' t = C' / w * (w ^ (-σ + 1) / (-σ + 1)) := by
+    rw [setIntegral_congr_fun measurableSet_Ioc (g := fun t ↦ C' / w * t ^ (-σ))
+        (fun t ht ↦ by simp [splitWeight, ht.2]), integral_const_mul,
+      ← intervalIntegral.integral_of_le hw.le, integral_rpow (Or.inl (by linarith)),
+      Real.zero_rpow (by linarith), sub_zero]
+  have hIoi : ∫ t in Ioi w, splitWeight σ w C C' t = C * (-w ^ (-σ - 1 + 1) / (-σ - 1 + 1)) := by
+    rw [setIntegral_congr_fun measurableSet_Ioi (g := fun t ↦ C * t ^ (-σ - 1))
+        (fun t (ht : w < t) ↦ by simp [splitWeight, not_le.2 ht]), integral_const_mul,
+      integral_Ioi_rpow_of_lt (by linarith) hw]
   rw [← Ioc_union_Ioi_eq_Ioi hw.le, setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
-    (integrableOn_Ioc_splitWeight hσ1 hw) (integrableOn_Ioi_splitWeight hσ0 hw),
-    setIntegral_congr_fun measurableSet_Ioc (g := fun t ↦ C' / w * t ^ (-σ))
-      (fun t ht ↦ by simp [splitWeight, ht.2]),
-    setIntegral_congr_fun measurableSet_Ioi (g := fun t ↦ C * t ^ (-σ - 1))
-      (fun t (ht : w < t) ↦ by simp [splitWeight, not_le.2 ht]),
-    integral_const_mul, integral_const_mul, ← intervalIntegral.integral_of_le hw.le,
-    integral_rpow (Or.inl (by linarith)), integral_Ioi_rpow_of_lt (by linarith) hw,
-    Real.zero_rpow (by linarith), sub_zero, sub_add_cancel, show -σ + 1 = 1 - σ by ring,
-    Real.rpow_sub hw, Real.rpow_one, Real.rpow_neg hw.le]
+    (integrableOn_Ioc_splitWeight hσ1 hw) (integrableOn_Ioi_splitWeight hσ0 hw), hIoc, hIoi,
+    Real.rpow_add_one hw.ne', sub_add_cancel]
+  have : -σ + 1 ≠ 0 := ne_of_gt (by linarith)
   field_simp
+  ring
 
 /-- A quantity `y` bounded by `C`, and by `t C' / w`, is dominated after multiplication by the
 weight `t ^ (-σ - 1)` by the split weight. -/
@@ -168,6 +172,16 @@ variable {n : ℕ} {R : TopologicalSpace.Opens ℂ} {V W : Type*} [NormedAddComm
 /-! ### Decay in the parameter -/
 
 section Decay
+
+/-- At the reciprocal parameter `-t⁻¹`, a decay witness `b` of `a` is `-t⁻¹ a`. -/
+private theorem coefficient_neg_inv_eq_smul {a : WeakParameterSymbol n R V W d m}
+    {b : WeakParameterSymbol n R V W d (m - d)}
+    (hb : ∀ p r, b.coefficient p r = r • a.coefficient p r) (t : ℝ) :
+    (fun q ↦ b.coefficient q (-(t : ℂ)⁻¹)) = (-(t : ℂ)⁻¹) • fun q ↦ a.coefficient q (-(t : ℂ)⁻¹) :=
+  funext fun q ↦ hb q _
+
+private theorem norm_neg_inv_ofReal {t : ℝ} (ht : 0 < t) : ‖-(t : ℂ)⁻¹‖ = t⁻¹ := by
+  rw [norm_neg, norm_inv, Complex.norm_real, Real.norm_of_nonneg ht.le]
 
 /-- A weakly parameter-dependent symbol `a` of frequency order `m` and anisotropy `d` **decays in
 the parameter** if `r a(x, ξ, r)` is a weakly parameter-dependent symbol of order `m - d`. At the
@@ -285,17 +299,12 @@ private theorem exists_bound_iteratedFDeriv_integrand
   rw [a.iteratedFDeriv_integrand hR ht, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _)]
   refine rpow_mul_le_splitWeight ht (hM _ hr p hp') ?_
   -- The derivatives of `b(·, -t⁻¹) = -t⁻¹ a(·, -t⁻¹)` bound `t⁻¹` times those of `a`.
-  have hba : (fun q ↦ b.coefficient q (-(t : ℂ)⁻¹)) =
-      (-(t : ℂ)⁻¹) • fun q ↦ a.coefficient q (-(t : ℂ)⁻¹) := funext fun q ↦ hb q _
   have h := hM' _ hr p hp'
-  rw [hba, iteratedFDeriv_const_smul_apply (((a.contDiff_coefficient_apply hr).of_le
-    (by exact_mod_cast le_top)).contDiffAt), norm_smul, norm_neg, norm_inv, Complex.norm_real,
-    Real.norm_of_nonneg ht.le] at h
+  rw [coefficient_neg_inv_eq_smul hb, iteratedFDeriv_const_smul_apply
+    (((a.contDiff_coefficient_apply hr).of_le (by exact_mod_cast le_top)).contDiffAt), norm_smul,
+    norm_neg_inv_ofReal ht] at h
   rw [div_one]
-  calc ‖iteratedFDeriv ℝ k (fun q ↦ a.coefficient q (-(t : ℂ)⁻¹)) p‖
-      = t * (t⁻¹ * ‖iteratedFDeriv ℝ k (fun q ↦ a.coefficient q (-(t : ℂ)⁻¹)) p‖) := by
-        field_simp
-    _ ≤ t * M' := mul_le_mul_of_nonneg_left h ht.le
+  exact (inv_mul_le_iff₀ ht).1 h
 
 /-- On the unit ball around each point, the integrals of the derivatives of the integrand form a
 Taylor series of `(x, ξ) ↦ ∫₀^∞ t ^ (-σ - 1) a(x, ξ, -t⁻¹) dt`: differentiation under the integral
@@ -392,16 +401,10 @@ private theorem exists_norm_mixedDeriv_integral_le {K : Set (CoordinateSpace n)}
     rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _)]
     refine rpow_mul_le_splitWeight ht (hD x hx ξ _ hr) ?_
     -- The mixed derivatives of `b(·, -t⁻¹) = -t⁻¹ a(·, -t⁻¹)`, of order `m - d`.
-    have hba : (fun q ↦ b.coefficient q (-(t : ℂ)⁻¹)) =
-        (-(t : ℂ)⁻¹) • fun q ↦ a.coefficient q (-(t : ℂ)⁻¹) := funext fun q ↦ hb q _
     have h := hD' x hx ξ _ hr
-    rw [hba, mixedDeriv_const_smul, norm_smul, norm_neg, norm_inv, Complex.norm_real,
-      Real.norm_of_nonneg ht.le, show (m - d - β.length) / 2 = (m - β.length) / 2 - d / 2 by ring,
-      Real.rpow_sub hB] at h
-    calc ‖mixedDeriv α β (fun q ↦ a.coefficient q (-(t : ℂ)⁻¹)) x ξ‖
-        = t * (t⁻¹ * ‖mixedDeriv α β (fun q ↦ a.coefficient q (-(t : ℂ)⁻¹)) x ξ‖) := by
-          field_simp
-      _ ≤ t * (D' * A / w) := mul_le_mul_of_nonneg_left (h.trans_eq (by ring)) ht.le
+    rw [coefficient_neg_inv_eq_smul hb, mixedDeriv_const_smul, norm_smul, norm_neg_inv_ofReal ht,
+      show (m - d - β.length) / 2 = (m - β.length) / 2 - d / 2 by ring, Real.rpow_sub hB] at h
+    exact (inv_mul_le_iff₀ ht).1 (h.trans_eq (by ring))
   calc ‖∫ t in Ioi (0 : ℝ),
         t ^ (-σ - 1) • mixedDeriv α β (fun q ↦ a.coefficient q (-(t : ℂ)⁻¹)) x ξ‖
       ≤ ∫ t in Ioi (0 : ℝ), splitWeight σ w (D * A) (D' * A) t :=
@@ -432,7 +435,8 @@ whose set of reciprocal parameters contains the open negative real axis, and let
 `(x, ξ) ↦ (sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) a(x, ξ, -t⁻¹) dt`
 
 is a symbol of order `m - d σ` (`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral`).
-For the normalized resolvent of a symbol `p` of order `d` it is pointwise the power `p ^ (-σ)`
+For the normalized resolvent of a parameter-elliptic symbol `p` of order `d` with values in the
+operators on a Hilbert space, it is `p(q) ^ (-σ)` at every `q` where `p(q)` is strictly positive
 (`TauCeti.WeakParameterSymbol.coefficient_balakrishnanIntegral_normalizedResolvent`). -/
 def balakrishnanIntegral : Symbol n V W (m - d * σ) :=
   ((Real.sin (Real.pi * σ) / Real.pi : ℝ) : ℂ) • integralSymbol hR hσ0 hσ1 ha
@@ -472,6 +476,7 @@ theorem balakrishnanIntegral_zero :
       (m := m)) = 0 :=
   Symbol.ext <| funext fun p ↦ by simp
 
+@[simp]
 theorem balakrishnanIntegral_add {a a' : WeakParameterSymbol n R V W d m}
     (ha : a.HasParameterDecay) (ha' : a'.HasParameterDecay) :
     balakrishnanIntegral hR hσ0 hσ1 (ha.add ha') =
@@ -482,6 +487,7 @@ theorem balakrishnanIntegral_add {a a' : WeakParameterSymbol n R V W d m}
     rw [integral_add (integrableOn_integrand hR hσ0 hσ1 ha p)
       (integrableOn_integrand hR hσ0 hσ1 ha' p), smul_add]
 
+@[simp]
 theorem balakrishnanIntegral_smul {a : WeakParameterSymbol n R V W d m}
     (ha : a.HasParameterDecay) (c : ℂ) :
     balakrishnanIntegral hR hσ0 hσ1 (ha.smul c) = c • balakrishnanIntegral hR hσ0 hσ1 ha :=
@@ -489,6 +495,7 @@ theorem balakrishnanIntegral_smul {a : WeakParameterSymbol n R V W d m}
     simp only [coefficient_balakrishnanIntegral, Symbol.coefficient_smul, Pi.smul_apply,
       coefficient_smul, smul_comm _ c, integral_smul]
 
+-- Not `@[simp]`: `simp` proves it from `balakrishnanIntegral_smul`.
 theorem balakrishnanIntegral_neg {a : WeakParameterSymbol n R V W d m}
     (ha : a.HasParameterDecay) :
     balakrishnanIntegral hR hσ0 hσ1 ha.neg = -balakrishnanIntegral hR hσ0 hσ1 ha :=
@@ -496,6 +503,7 @@ theorem balakrishnanIntegral_neg {a : WeakParameterSymbol n R V W d m}
     simp only [coefficient_balakrishnanIntegral, Symbol.coefficient_neg, Pi.neg_apply,
       coefficient_neg, smul_neg, integral_neg]
 
+@[simp]
 theorem balakrishnanIntegral_sub {a a' : WeakParameterSymbol n R V W d m}
     (ha : a.HasParameterDecay) (ha' : a'.HasParameterDecay) :
     balakrishnanIntegral hR hσ0 hσ1 (ha.sub ha') =
@@ -514,6 +522,7 @@ theorem HasParameterDecay.inclusion {m' : ℝ} (h : m ≤ m') {a : WeakParameter
     rw [coefficient_inclusion, coefficient_inclusion, hb]⟩
 
 /-- The Balakrishnan integral commutes with the inclusions of frequency orders. -/
+@[simp]
 theorem balakrishnanIntegral_inclusion {m' : ℝ} (h : m ≤ m') {a : WeakParameterSymbol n R V W d m}
     (ha : a.HasParameterDecay) :
     balakrishnanIntegral hR hσ0 hσ1 (ha.inclusion h) =
@@ -570,8 +579,7 @@ theorem coefficient_balakrishnanIntegral_normalizedResolvent {p : Symbol n V V d
   -- `A + t = t (1 - (-t⁻¹) A)`, and the normalized resolvent inverts `1 - (-t⁻¹) A`.
   have hsplit : p.coefficient q + t • (1 : V →L[ℂ] V) =
       (t : ℂ) • (1 - (-(t : ℂ)⁻¹) • p.coefficient q) := by
-    rw [smul_sub, neg_smul, smul_neg, sub_neg_eq_add, smul_smul, mul_inv_cancel₀ ht', one_smul,
-      add_comm, Complex.coe_smul]
+    simp [smul_smul, ht', Complex.coe_smul, add_comm]
   rw [hsplit, mul_smul_comm, ContinuousLinearMap.mul_def,
     coefficient_normalizedResolvent_comp q (neg_inv_mem hR ht),
     ← ContinuousLinearMap.one_def, Complex.coe_smul]
@@ -598,8 +606,9 @@ theorem coefficient_balakrishnanIntegral_normalizedResolvent_besselPotential
       ContinuousLinearMap.one_def]
   rw [coefficient_balakrishnanIntegral_normalizedResolvent hR hσ0 hσ1 h
       (hcoef ▸ isStrictlyPositive_algebraMap hr0), hcoef, CFC.rpow_algebraMap, hmap,
-    Symbol.coefficient_besselPotential, NNReal.coe_rpow, hr, ← Real.rpow_mul hw.le,
-    Complex.coe_smul, ContinuousLinearMap.one_def]
+    Symbol.coefficient_besselPotential]
+  simp only [NNReal.coe_rpow, hr, ← Real.rpow_mul hw.le, Complex.coe_smul,
+    ContinuousLinearMap.one_def]
   congr 2
   ring
 

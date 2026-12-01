@@ -34,8 +34,9 @@ The derivative in a parameter, `x ↦ deriv (fun t ↦ f t x) θ`, of a family o
 strongly measurable functions `f t` is almost everywhere strongly measurable where the family is
 almost everywhere differentiable at `θ`: it is the almost everywhere limit of the difference
 quotients along a sequence `θ + rⁿ`. Conversely, the derivative `t ↦ fderiv 𝕜 (f t) x` at a fixed
-point of a family of functions on a finite-dimensional space is measurable in the parameter `t`
-whenever the values `f t y` are: its values on a basis are limits of difference quotients.
+point of a family of functions on a finite-dimensional space is almost everywhere strongly
+measurable in the parameter `t` whenever the values `f t y` are and almost every `f t` is
+differentiable at that point: its values on a basis are such derivatives in a parameter.
 
 ## Main results
 
@@ -50,7 +51,7 @@ whenever the values `f t y` are: its values on a basis are limits of difference 
   an almost everywhere differentiable family of measurable functions is measurable.
 * `TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt`: the derivative at a fixed point
   of a family of functions on a finite-dimensional space, measurable in the parameter, is
-  measurable in the parameter.
+  measurable in the parameter when almost every member is differentiable at that point.
 -/
 
 public section
@@ -87,22 +88,17 @@ theorem aestronglyMeasurable_fderiv_of_ae_differentiableAt {𝕜 α E F : Type*}
     {μ : Measure α} {f : α → E → F} {x : E} (hf : ∀ y, AEStronglyMeasurable (fun t ↦ f t y) μ)
     (hd : ∀ᵐ t ∂μ, DifferentiableAt 𝕜 (f t) x) :
     AEStronglyMeasurable (fun t ↦ fderiv 𝕜 (f t) x) μ := by
-  -- Each directional derivative is the limit of the difference quotients along `x + rⁿ v`.
+  -- Each directional derivative is the derivative in `s` of `f t (x + s v)` at `0`.
   have happ (v : E) : AEStronglyMeasurable (fun t ↦ fderiv 𝕜 (f t) x v) μ := by
-    obtain ⟨r, hr₀, hr₁⟩ := NormedField.exists_norm_lt_one 𝕜
-    have hr : Filter.Tendsto (fun n : ℕ ↦ r ^ n) Filter.atTop (nhdsWithin 0 {0}ᶜ) :=
-      tendsto_nhdsWithin_iff.2 ⟨tendsto_pow_atTop_nhds_zero_of_norm_lt_one hr₁,
-        Filter.Eventually.of_forall fun n ↦ pow_ne_zero n (norm_pos_iff.1 hr₀)⟩
-    refine aestronglyMeasurable_of_tendsto_ae Filter.atTop
-      (f := fun (n : ℕ) t ↦ (r ^ n)⁻¹ • (f t (x + r ^ n • v) - f t x))
-      (fun n ↦ ((hf _).sub (hf x)).const_smul _) ?_
-    filter_upwards [hd] with t ht
     have hl : HasDerivAt (fun s : 𝕜 ↦ x + s • v) v 0 := by
       simpa using HasDerivAt.const_add x (HasDerivAt.smul_const (hasDerivAt_id (0 : 𝕜)) v)
-    have hx : HasFDerivAt (f t) (fderiv 𝕜 (f t) x) (x + (0 : 𝕜) • v) := by
-      simpa using ht.hasFDerivAt
-    have h := HasFDerivAt.comp_hasDerivAt (0 : 𝕜) hx hl
-    simpa [Function.comp_def] using (hasDerivAt_iff_tendsto_slope_zero.1 h).comp hr
+    have h : ∀ᵐ t ∂μ, HasDerivAt (fun s : 𝕜 ↦ f t (x + s • v)) (fderiv 𝕜 (f t) x v) 0 := by
+      filter_upwards [hd] with t ht
+      exact HasFDerivAt.comp_hasDerivAt (0 : 𝕜) (by simpa using ht.hasFDerivAt) hl
+    refine (aestronglyMeasurable_deriv_of_ae_differentiableAt (f := fun s t ↦ f t (x + s • v))
+      (θ := 0) (fun s ↦ hf _) (h.mono fun t ht ↦ ht.differentiableAt)).congr ?_
+    filter_upwards [h] with t ht
+    exact ht.deriv
   -- A linear map on a finite-dimensional space is determined by its values on a basis.
   let b := Module.finBasis 𝕜 E
   have hsum : (fun t ↦ fderiv 𝕜 (f t) x) = fun t ↦ ∑ i,
