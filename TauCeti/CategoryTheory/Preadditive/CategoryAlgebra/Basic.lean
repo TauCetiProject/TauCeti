@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.DFinsupp
 
 import Mathlib.Algebra.Ring.Associator
 import Mathlib.Data.DFinsupp.Small
+import TauCeti.CategoryTheory.Preadditive.Basic
 
 /-!
 # Category algebras
@@ -187,21 +188,6 @@ private noncomputable def mulEntry (p q : C × C) :
   exact if h : p.2 = q.1 then
     (AddMonoidHom.compr₂ compHom (singleAddHom p.1 q.2)).comp (rightComp _ (eqToHom h))
   else 0
-
-/-- Composition with a fixed left factor applies by definition; Mathlib states no
-application lemma for `Preadditive.leftComp`. -/
-private theorem leftComp_apply {X Y : C} (Z : C) (f : X ⟶ Y) (g : Y ⟶ Z) :
-    leftComp Z f g = f ≫ g := (rfl)
-
-/-- Composition with a fixed right factor applies by definition; Mathlib states no
-application lemma for `Preadditive.rightComp`. -/
-private theorem rightComp_apply (X : C) {Y Z : C} (g : Y ⟶ Z) (f : X ⟶ Y) :
-    rightComp X g f = f ≫ g := (rfl)
-
-/-- Bundled composition applies by definition; Mathlib states no application lemma for
-`Preadditive.compHom`. -/
-private theorem compHom_apply {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    compHom f g = f ≫ g := (rfl)
 
 /-- On composable positions, the entry product inserts the composite. -/
 private theorem mulEntry_same {X Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
