@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Basic
+public import TauCeti.Data.Set.BoolIndicator
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.Probability.UniformOn
@@ -91,13 +92,9 @@ so that it fires before `mem_torusConfigurations` unfolds the membership. -/
 
 /-- **There are finitely many torus configurations** for `n₁, n₂ ≥ 1`. -/
 theorem finite_torusConfigurations (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) (a b : ℕ) :
-    (torusConfigurations n₁ n₂ a b).Finite := by
-  classical
-  refine ((finite_setOf_isTorusTiling hn₁ hn₂).image fun M e => decide (e ∈ M)).subset ?_
-  intro ω hω
-  refine ⟨{e | ω e = true}, hω.1, ?_⟩
-  funext e
-  simp
+    (torusConfigurations n₁ n₂ a b).Finite :=
+  ((finite_setOf_isTorusTiling hn₁ hn₂).preimage setOf_eq_true_injective.injOn).subset
+    fun _ hω => hω.1
 
 /-- **Torus configurations exist exactly for the attainable height changes**:
 `n₂ a + n₁ b ≤ n₁ n₂`. -/
@@ -106,10 +103,7 @@ theorem torusConfigurations_nonempty_iff (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) :
   classical
   rw [← exists_isTorusTiling_heightChange_eq_iff hn₁ hn₂]
   refine ⟨fun ⟨ω, hω⟩ => ⟨_, hω⟩, fun ⟨M, hM⟩ => ⟨fun e => decide (e ∈ M), ?_⟩⟩
-  have hset : {e | decide (e ∈ M) = true} = M := by
-    ext e
-    simp
-  rw [mem_torusConfigurations, hset]
+  rw [mem_torusConfigurations, setOf_decide_mem_eq]
   exact hM
 
 /-! ### Torus measures -/
@@ -208,18 +202,24 @@ theorem torusMeasure_def (n : ℕ) (s t : ℝ) :
     torusMeasure n s t = torusHeightMeasure n n ⌊n * s⌋₊ ⌊n * t⌋₊ :=
   (rfl)
 
+/-- For `(s, t)` in the closed slope triangle, the height change `(⌊ns⌋, ⌊nt⌋)` is attainable on
+the `n × n` torus: `n ⌊ns⌋ + n ⌊nt⌋ ≤ n n`. -/
+theorem mul_natFloor_add_mul_natFloor_le_mul_self_of_add_le_one (n : ℕ) {s t : ℝ} (hs : 0 ≤ s)
+    (ht : 0 ≤ t) (hst : s + t ≤ 1) : n * ⌊n * s⌋₊ + n * ⌊n * t⌋₊ ≤ n * n := by
+  rw [← mul_add]
+  refine Nat.mul_le_mul_left n ?_
+  -- `⌊ns⌋ + ⌊nt⌋ ≤ ns + nt ≤ n`.
+  have h₁ := Nat.floor_le (a := (n : ℝ) * s) (by positivity)
+  have h₂ := Nat.floor_le (a := (n : ℝ) * t) (by positivity)
+  have : (n : ℝ) * s + n * t ≤ n := by nlinarith [n.cast_nonneg (α := ℝ)]
+  exact_mod_cast (add_le_add h₁ h₂).trans this
+
 /-- **`μ^{s,t}_n` is a probability measure** for `n ≥ 1` and `(s, t)` in the closed slope
 triangle. -/
 theorem isProbabilityMeasure_torusMeasure {n : ℕ} (hn : 0 < n) {s t : ℝ} (hs : 0 ≤ s)
     (ht : 0 ≤ t) (hst : s + t ≤ 1) : IsProbabilityMeasure (torusMeasure n s t) :=
-  isProbabilityMeasure_torusHeightMeasure hn hn (by
-    rw [← mul_add]
-    refine Nat.mul_le_mul_left n ?_
-    -- `⌊ns⌋ + ⌊nt⌋ ≤ ns + nt ≤ n`.
-    have h₁ := Nat.floor_le (a := (n : ℝ) * s) (by positivity)
-    have h₂ := Nat.floor_le (a := (n : ℝ) * t) (by positivity)
-    have : (n : ℝ) * s + n * t ≤ n := by nlinarith [n.cast_nonneg (α := ℝ)]
-    exact_mod_cast (add_le_add h₁ h₂).trans this)
+  isProbabilityMeasure_torusHeightMeasure hn hn
+    (mul_natFloor_add_mul_natFloor_le_mul_self_of_add_le_one n hs ht hst)
 
 /-- **The measures `μ^{s,t}_n` are invariant under all of `ℤ²`.** -/
 instance instVAddInvariantMeasureTorusMeasure (n : ℕ) (s t : ℝ) :
