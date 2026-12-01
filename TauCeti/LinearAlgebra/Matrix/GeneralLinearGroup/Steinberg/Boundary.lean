@@ -152,11 +152,11 @@ image in `GL_∞(R)` is `E_∞(R, ker f)`. -/
 private theorem ker_subgroupComap_le_ker_liftClass :
     ((IndexedSteinbergGroup.map f).subgroupComap (toStableGL S).ker).ker ≤ (liftClass f).ker := by
   intro y hy
-  have hk : IndexedSteinbergGroup.map f (y : SteinbergGroup R) = 1 := by
-    exact (MonoidHom.subgroupComap_apply_coe _ _ y).symm.trans
+  have hk : IndexedSteinbergGroup.map f (y : SteinbergGroup R) = 1 :=
+    (MonoidHom.subgroupComap_apply_coe _ _ y).symm.trans
       (congrArg Subtype.val (MonoidHom.mem_ker.1 hy))
-  rw [MonoidHom.mem_ker, liftClass, MonoidHom.comp_apply, idealAlgebraicK1.mk_eq_one_iff,
-    MonoidHom.codRestrict_apply, ← map_toStableGL_ker_map hf]
+  rw [MonoidHom.mem_ker, liftClass_apply, idealAlgebraicK1.mk_eq_one_iff,
+    ← map_toStableGL_ker_map hf]
   exact Subgroup.mem_map_of_mem _ (MonoidHom.mem_ker.2 hk)
 
 /-- The **boundary homomorphism** `K₂(S) → K₁(R, ker f)` of a surjective ring homomorphism
@@ -266,35 +266,45 @@ theorem quotientBoundary_mk (y : SteinbergGroup R)
   rw [quotientBoundary, MonoidHom.comp_apply, boundary_mk, idealAlgebraicK1.map_mk]
   simp
 
+/-- A property of the boundary of `R → R ⧸ I`, stated for an arbitrary target ideal, transfers to
+`quotientBoundary I`: generalising the ideal `ker (R → R ⧸ I) = I` turns the transport into the
+identity. -/
+private theorem quotientBoundary_of_boundary
+    {P : ∀ J : TwoSidedIdeal R, (AlgebraicK2 I.ringCon.Quotient →* idealAlgebraicK1 J) → Prop}
+    (h : P _ (boundary I.ringCon.mk'_surjective)) : P I (quotientBoundary I) := by
+  suffices key : ∀ (J : TwoSidedIdeal R) (hJ : ker I.ringCon.mk' = J),
+      P J ((idealAlgebraicK1.map (RingHom.id R) fun _ hx ↦ (mem_comap _).2 (hJ.le hx)).comp
+        (boundary I.ringCon.mk'_surjective)) from
+    key I (ker_ringCon_mk' I)
+  rintro _ rfl
+  rwa [idealAlgebraicK1.map_id, MonoidHom.id_comp]
+
 /-- **Exactness of `K₂(R) → K₂(R ⧸ I) → K₁(R, I)` at `K₂(R ⧸ I)`**: an element of `K₂(R ⧸ I)` has
 trivial boundary exactly when it comes from `K₂(R)`. -/
 theorem mulExact_map_quotientBoundary :
-    Function.MulExact (map I.ringCon.mk') (quotientBoundary I) := by
-  -- Generalise the ideal `ker (R → R ⧸ I) = I` so that the transport becomes the identity.
-  suffices h : ∀ (J : TwoSidedIdeal R) (hJ : ker I.ringCon.mk' = J),
-      Function.MulExact (map I.ringCon.mk')
-        ((idealAlgebraicK1.map (RingHom.id R) fun _ hx ↦ (mem_comap _).2 (hJ.le hx)).comp
-          (boundary I.ringCon.mk'_surjective)) from
-    h I (ker_ringCon_mk' I)
-  rintro _ rfl
-  rw [idealAlgebraicK1.map_id, MonoidHom.id_comp]
-  exact mulExact_map_boundary _
+    Function.MulExact (map I.ringCon.mk') (quotientBoundary I) :=
+  quotientBoundary_of_boundary I (P := fun _ g ↦ Function.MulExact (map I.ringCon.mk') g)
+    (mulExact_map_boundary _)
 
 /-- **Exactness of `K₂(R ⧸ I) → K₁(R, I) → K₁(R)` at `K₁(R, I)`**: a class of `K₁(R, I)` dies in
 `K₁(R)` exactly when it is a boundary. This continues
 `TauCeti.idealAlgebraicK1.mulExact_toAlgebraicK1_map_mk'` to the left. -/
 theorem mulExact_quotientBoundary_toAlgebraicK1 :
-    Function.MulExact (quotientBoundary I) (idealAlgebraicK1.toAlgebraicK1 I) := by
-  -- Generalise the ideal `ker (R → R ⧸ I) = I` so that the transport becomes the identity.
-  suffices h : ∀ (J : TwoSidedIdeal R) (hJ : ker I.ringCon.mk' = J),
-      Function.MulExact
-        ((idealAlgebraicK1.map (RingHom.id R) fun _ hx ↦ (mem_comap _).2 (hJ.le hx)).comp
-          (boundary I.ringCon.mk'_surjective))
-        (idealAlgebraicK1.toAlgebraicK1 J) from
-    h I (ker_ringCon_mk' I)
-  rintro _ rfl
-  rw [idealAlgebraicK1.map_id, MonoidHom.id_comp]
-  exact mulExact_boundary_toAlgebraicK1 _
+    Function.MulExact (quotientBoundary I) (idealAlgebraicK1.toAlgebraicK1 I) :=
+  quotientBoundary_of_boundary I
+    (P := fun J g ↦ Function.MulExact g (idealAlgebraicK1.toAlgebraicK1 J))
+    (mulExact_boundary_toAlgebraicK1 _)
+
+/-- The boundary `K₂(R ⧸ I) → K₁(R, I)` vanishes on the image of `K₂(R)`. -/
+@[simp]
+theorem quotientBoundary_map (x : AlgebraicK2 R) : quotientBoundary I (map I.ringCon.mk' x) = 1 :=
+  ((mulExact_map_quotientBoundary I) (map I.ringCon.mk' x)).2 ⟨x, rfl⟩
+
+/-- Boundaries of `K₂(R ⧸ I)` vanish in `K₁(R)`. -/
+@[simp]
+theorem toAlgebraicK1_quotientBoundary (x : AlgebraicK2 I.ringCon.Quotient) :
+    idealAlgebraicK1.toAlgebraicK1 I (quotientBoundary I x) = 1 :=
+  ((mulExact_quotientBoundary_toAlgebraicK1 I) (quotientBoundary I x)).2 ⟨x, rfl⟩
 
 end Quotient
 
