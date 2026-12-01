@@ -19,14 +19,15 @@ Let `φ` be a bump function on a finite-dimensional real inner product space `V`
 the `L²` Fourier multipliers whose symbols are the homogeneous Littlewood–Paley cutoffs
 `ψⱼ = φ (2^{-j} ·) - φ (2^{1-j} ·)`, `j ∈ ℤ`, or the pieces `ψ₀ = φ, ψ₁, ψ₂, …` of the
 inhomogeneous partition. For `1 < p < ∞` the norm of `f` in `Lᵖ` is bounded by a constant times
-that of its square function `S f = (∑ⱼ ‖Pⱼ f‖²)^{1/2}`; for the homogeneous blocks this is, in the
-`TauCeti` namespace,
+that of its square function `S f = (∑ⱼ ‖Pⱼ f‖²)^{1/2}` when `V` is nonzero; for the homogeneous
+blocks this is, in the `TauCeti` namespace,
 `exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow`.
 This file shows that the reverse inequality `‖f‖_∞ ≤ C ‖S f‖_∞` fails at `p = ∞`, for functions
-with values in any nonzero complex Hilbert space `F`: for the homogeneous blocks on every `V`
-(`ContDiffBump.not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_littlewoodPaley_sq_rpow`), and
-for the inhomogeneous blocks on every nonzero `V`
-(`ContDiffBump.not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow`).
+with values in any nonzero complex Hilbert space `F`. In the `ContDiffBump` namespace, for the
+homogeneous blocks on every `V` this is
+`not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow`,
+and for the inhomogeneous blocks on every nonzero `V` it is
+`not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow`.
 So the equivalence of `‖f‖_p` and `‖S f‖_p` does not extend to `p = ∞`.
 
 ## The witness
@@ -155,7 +156,7 @@ private theorem fourierMultiplierCLM_piece_eq_zero (v : F) (k : ℤ)
   rw [← SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul m (g := 0) hm fun ξ ↦ ?_]
   · exact (SchwartzMap.toLpCLM ℂ F 2 volume).map_zero
   rw [piece, FourierTransform.fourier_fourierInv_eq, pieceSymbol_apply, Complex.coe_smul,
-    smul_smul, mul_left_comm, hρ, mul_zero, zero_smul]
+    smul_smul, mul_left_comm (ρ ξ), hρ, mul_zero, zero_smul]
   simp
 
 /-- The partial sums of the pieces grow linearly in `L^∞`: `‖∑_{i < N} G_{k i}‖_∞ ≥ N ‖v‖`,
@@ -170,8 +171,8 @@ private theorem nat_mul_le_eLpNorm_top_sum_piece [Nontrivial V] (v : F) (k : ℕ
     simp [G, φ.piece_apply_zero, Nat.cast_smul_eq_nsmul]
   rw [hsum, eLpNorm_congr_ae (G.coeFn_toLp 2 volume)]
   calc N * (‖v‖₊ : ℝ≥0∞) = ‖G 0‖ₑ := by
-        rw [hG0, eNorm_smul, ← ofReal_norm, Complex.norm_natCast, ENNReal.ofReal_natCast]
-        rfl
+        rw [hG0, eNorm_smul, ← ofReal_norm, Complex.norm_natCast, ENNReal.ofReal_natCast,
+          eNorm_eq_nnNorm]
     _ ≤ eLpNormEssSup G volume :=
         (Continuous.ae_le_iff_le volume G.continuous.eNorm continuous_const).1
           ae_le_eLpNormEssSup 0
@@ -206,50 +207,40 @@ private theorem eLpNorm_fourierInv_littlewoodPaley_zero_mul_ne_top (v : F) :
   ENNReal.mul_ne_top (φ.memLp_fourierInv_littlewoodPaley 0 1).eLpNorm_ne_top
     ENNReal.ofReal_ne_top
 
+/-! ### The windows around the lacunary frequencies -/
+
+/-- The window `(a k - (L + 1), a k + (L + 1))` of indices around the lacunary frequency `a k`,
+`a = 2 (L + 1)`, has at most `2 (L + 1)` elements. -/
+private theorem card_Ioo_lacunary_le (L : ℕ) (k : ℤ) :
+    (Finset.Ioo (2 * (L + 1) * k - (L + 1)) (2 * (L + 1) * k + (L + 1))).card ≤ 2 * (L + 1) := by
+  rw [Int.card_Ioo]
+  omega
+
+/-- The windows `(a k - (L + 1), a k + (L + 1))`, `a = 2 (L + 1)`, of distinct `k` are
+disjoint. -/
+private theorem disjoint_Ioo_lacunary (L : ℕ) {k k' : ℤ} (h : k ≠ k') :
+    Disjoint (Finset.Ioo (2 * (L + 1) * k - (L + 1)) (2 * (L + 1) * k + (L + 1)))
+      (Finset.Ioo (2 * (L + 1) * k' - (L + 1)) (2 * (L + 1) * k' + (L + 1))) := by
+  wlog hlt : k < k' generalizing k k'
+  · exact (this h.symm (h.symm.lt_of_le (not_lt.1 hlt))).symm
+  have : 2 * (L + 1) * (k + 1) ≤ 2 * (L + 1) * k' :=
+    mul_le_mul_of_nonneg_left (by omega) (by positivity)
+  rw [mul_add_one] at this
+  exact Finset.disjoint_left.2 fun j hj hj' ↦ by
+    rw [Finset.mem_Ioo] at hj hj'
+    omega
+
 /-! ### Failure of the reverse square function inequality at `p = ∞` -/
 
-/-- The homogeneous case on a nonzero space, where the lacunary witness exists. -/
-private theorem not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_littlewoodPaley_sq_rpow_aux
-    [Nontrivial V] [Nontrivial F] {m : ℤ → Lp ℂ ∞ (volume : Measure V)}
-    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) :
-    ¬ ∃ C : ℝ≥0, ∀ f : Lp F 2 (volume : Measure V), eLpNorm f ∞ volume ≤ C * eLpNorm
-      (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) ∞ volume := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : F)
-  obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ
-  -- The pieces sit at the frequencies `2^{a i}`, `a = 2 (L + 1)`, with windows of width `L + 1`.
-  set a : ℤ := 2 * (L + 1)
-  set s : ℕ → Finset ℤ := fun i ↦ Finset.Ioo (a * i - (L + 1)) (a * i + (L + 1)) with hs
-  have hρ : ∀ (i : ℕ) (j : ℤ), j ∉ s i →
-      ∀ ξ, φ.littlewoodPaley j ξ * φ.littlewoodPaley (a * i) ξ = 0 := by
-    intro i j hj ξ
-    rw [hs, Finset.mem_Ioo, not_and_or, not_lt, not_lt] at hj
-    rcases hj with hj | hj
-    · exact hL j (a * i) (by omega) ξ
-    · rw [mul_comm]
-      exact hL (a * i) j (by omega) ξ
-  have hcard : ∀ i, (s i).card ≤ 2 * (L + 1) := fun i ↦ by
-    rw [hs, Int.card_Ioo]
-    omega
-  have hdisj : Pairwise fun i i' ↦ Disjoint (s i) (s i') := by
-    intro i i' hii'
-    rw [Finset.disjoint_left]
-    intro j hj hj'
-    rw [hs, Finset.mem_Ioo] at hj hj'
-    rcases lt_or_gt_of_ne hii' with h | h
-    · have : a * ((i : ℤ) + 1) ≤ a * i' := mul_le_mul_of_nonneg_left (by omega) (by omega)
-      rw [mul_add_one] at this
-      omega
-    · have : a * ((i' : ℤ) + 1) ≤ a * i := mul_le_mul_of_nonneg_left (by omega) (by omega)
-      rw [mul_add_one] at this
-      omega
-  refine TauCeti.not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_sq_rpow
-    (fun j ↦ Lp.fourierMultiplierCLM F (m j)) (fun i ↦ (φ.piece v (a * i)).toLp 2) s
-    (nnNorm_pos.2 hv) (φ.eLpNorm_fourierInv_littlewoodPaley_zero_mul_ne_top v) hcard hdisj
-    ?_ ?_ ?_
-  · exact φ.nat_mul_le_eLpNorm_top_sum_piece v fun i ↦ a * i
-  · exact fun _ j _ ↦ φ.eLpNorm_top_fourierMultiplierCLM_piece_le v (hm j)
-  · exact fun i j hj ↦ φ.fourierMultiplierCLM_piece_eq_zero v (a * i)
-      (ρ := φ.littlewoodPaley j) (hm j) (hρ i j hj)
+/-- On the zero space every homogeneous block vanishes, so the square function is `0`. -/
+private theorem eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow_eq_zero
+    [Subsingleton V] {m : ℤ → Lp ℂ ∞ (volume : Measure V)}
+    (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))
+    (f : Lp F 2 (volume : Measure V)) (p : ℝ≥0∞) :
+    eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
+      volume = 0 := by
+  simp only [fourierMultiplierCLM_littlewoodPaley_eq_zero (hm _), zero_apply]
+  exact (eLpNorm_congr_ae (g := 0) (.of_forall fun x ↦ by simp)).trans eLpNorm_zero
 
 /-- **The reverse homogeneous Littlewood–Paley inequality fails at `p = ∞`.** Let `V` be a
 finite-dimensional real inner product space, let `φ` be a smooth bump function on `V`, and let
@@ -260,31 +251,51 @@ constant `C` satisfies
 `‖f‖_∞ ≤ C ‖(∑_{j ∈ ℤ} ‖Pⱼ f‖²)^{1/2}‖_∞`
 
 for all `f ∈ L²(V, F)`. Each symbol enters as any element of `L^∞` almost everywhere equal to
-`ψⱼ`. On the zero space every cutoff vanishes and the square function is `0`. For `1 < p < ∞` the
-inequality holds; in the `TauCeti` namespace this is
+`ψⱼ`. On the zero space every cutoff vanishes and the square function is `0`, so the inequality
+fails for every `p`. For `1 < p < ∞` and nonzero `V` the inequality holds; in the `TauCeti`
+namespace this is
 `exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow`. -/
-theorem not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_littlewoodPaley_sq_rpow
+theorem
+    not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow
     [Nontrivial F] {m : ℤ → Lp ℂ ∞ (volume : Measure V)}
     (hm : ∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) :
     ¬ ∃ C : ℝ≥0, ∀ f : Lp F 2 (volume : Measure V), eLpNorm f ∞ volume ≤ C * eLpNorm
       (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) ∞ volume := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : F)
   rcases subsingleton_or_nontrivial V with hV | hV
-  · -- On the zero space every block vanishes, so the square function of `f ≠ 0` is `0`.
+  · -- On the zero space the square function of `f ≠ 0` is `0`.
     rintro ⟨C, hC⟩
-    obtain ⟨v, hv⟩ := exists_ne (0 : F)
     set f : Lp F 2 (volume : Measure V) := indicatorConstLp 2
       (Metric.isOpen_ball (x := (0 : V)) (ε := 1)).measurableSet measure_ball_lt_top.ne v
     have hf : f ≠ 0 := fun h ↦ (TauCeti.indicatorConstLp_eq_zero_iff.1 h).elim
       (Metric.measure_ball_pos volume (0 : V) one_pos).ne' hv
-    have hS : eLpNorm (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ))
-        ∞ volume = 0 := by
-      simp only [fourierMultiplierCLM_littlewoodPaley_eq_zero (hm _), zero_apply]
-      exact (eLpNorm_congr_ae (g := 0) (.of_forall fun x ↦ by simp)).trans eLpNorm_zero
     have h := hC f
-    rw [hS, mul_zero, nonpos_iff_eq_zero,
-      eLpNorm_eq_zero_iff ENNReal.top_ne_zero] at h
+    rw [φ.eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow_eq_zero hm, mul_zero,
+      nonpos_iff_eq_zero, eLpNorm_eq_zero_iff ENNReal.top_ne_zero] at h
     exact hf (Lp.eq_zero_iff_ae_eq_zero.2 h)
-  · exact φ.not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_littlewoodPaley_sq_rpow_aux hm
+  · -- On a nonzero space the lacunary witness exists.
+    obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ
+    -- The pieces sit at the frequencies `2^{a i}`, `a = 2 (L + 1)`, with windows of width
+    -- `L + 1`.
+    set a : ℤ := 2 * (L + 1)
+    set s : ℕ → Finset ℤ := fun i ↦ Finset.Ioo (a * i - (L + 1)) (a * i + (L + 1)) with hs
+    have hρ : ∀ (i : ℕ) (j : ℤ), j ∉ s i →
+        ∀ ξ, φ.littlewoodPaley j ξ * φ.littlewoodPaley (a * i) ξ = 0 := by
+      intro i j hj ξ
+      rw [hs, Finset.mem_Ioo, not_and_or, not_lt, not_lt] at hj
+      rcases hj with hj | hj
+      · exact hL j (a * i) (by omega) ξ
+      · rw [mul_comm]
+        exact hL (a * i) j (by omega) ξ
+    refine TauCeti.not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_sq_rpow
+      (fun j ↦ Lp.fourierMultiplierCLM F (m j)) (fun i ↦ (φ.piece v (a * i)).toLp 2) s
+      (nnNorm_pos.2 hv) (φ.eLpNorm_fourierInv_littlewoodPaley_zero_mul_ne_top v)
+      (fun i ↦ card_Ioo_lacunary_le L i)
+      (fun i i' h ↦ disjoint_Ioo_lacunary L (Nat.cast_injective.ne h)) ?_ ?_ ?_
+    · exact φ.nat_mul_le_eLpNorm_top_sum_piece v fun i ↦ a * i
+    · exact fun _ j _ ↦ φ.eLpNorm_top_fourierMultiplierCLM_piece_le v (hm j)
+    · exact fun i j hj ↦ φ.fourierMultiplierCLM_piece_eq_zero v (a * i)
+        (ρ := φ.littlewoodPaley j) (hm j) (hρ i j hj)
 
 /-- **The reverse inhomogeneous Littlewood–Paley inequality fails at `p = ∞`.** Let `V` be a
 nonzero finite-dimensional real inner product space, let `φ` be a smooth bump function on `V`, and
@@ -305,53 +316,43 @@ theorem not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq
       (fun x ↦ (∑' j, ‖Lp.fourierMultiplierCLM F (m j) f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) ∞ volume := by
   obtain ⟨v, hv⟩ := exists_ne (0 : F)
   obtain ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ
-  -- The pieces sit at the frequencies `2^{a (i + 1)}`, `a = 2 (L + 1)`, away from `ψ₀`.
-  set a : ℕ := 2 * (L + 1)
-  set s : ℕ → Finset ℕ := fun i ↦ Finset.Ioo (a * (i + 1) - (L + 1)) (a * (i + 1) + (L + 1))
-    with hs
-  have hai : ∀ i, a ≤ a * (i + 1) := fun i ↦ Nat.le_mul_of_pos_right a (Nat.succ_pos i)
-  have hk : ∀ i : ℕ, φ.littlewoodPaley ((a * (i + 1) : ℕ) : ℤ) =
-      φ.inhomogeneousLittlewoodPaley (a * (i + 1)) := fun i ↦
-    (φ.inhomogeneousLittlewoodPaley_of_ne_zero (by have := hai i; omega)).symm
-  have hρ : ∀ i j : ℕ, j ∉ s i → ∀ ξ, φ.inhomogeneousLittlewoodPaley j ξ *
-      φ.littlewoodPaley ((a * (i + 1) : ℕ) : ℤ) ξ = 0 := by
-    intro i j hj ξ
-    have := hai i
-    rw [hk i]
-    rw [hs, Finset.mem_Ioo, not_and_or, not_lt, not_lt] at hj
-    rcases hj with hj | hj
-    · exact hL j (a * (i + 1)) (by omega) ξ
-    · rw [mul_comm]
-      exact hL (a * (i + 1)) j (by omega) ξ
-  have hcard : ∀ i, (s i).card ≤ 2 * (L + 1) := fun i ↦ by
-    rw [hs, Nat.card_Ioo]
+  -- The pieces sit at the frequencies `2^{a (i + 1)}`, `a = 2 (L + 1)`, away from `ψ₀`, with the
+  -- windows of the homogeneous case restricted to `ℕ`.
+  set c : ℕ → ℕ := fun i ↦ 2 * (L + 1) * (i + 1) with hc
+  have hc₀ : ∀ i, 2 * (L + 1) ≤ c i := fun i ↦ Nat.le_mul_of_pos_right _ (Nat.succ_pos i)
+  have hcZ : ∀ i, ((c i : ℕ) : ℤ) = 2 * (L + 1) * ((i : ℤ) + 1) := fun i ↦ by
+    rw [hc]
+    push_cast
+    ring
+  set s : ℕ → Finset ℕ := fun i ↦ (Finset.Ioo (2 * (L + 1) * ((i : ℤ) + 1) - (L + 1))
+    (2 * (L + 1) * ((i : ℤ) + 1) + (L + 1))).preimage Nat.cast Nat.cast_injective.injOn with hs
+  have hmem : ∀ i j, j ∈ s i ↔ c i < j + (L + 1) ∧ j < c i + (L + 1) := fun i j ↦ by
+    have := hcZ i
+    rw [hs, Finset.mem_preimage, Finset.mem_Ioo]
     omega
-  have hdisj : Pairwise fun i i' ↦ Disjoint (s i) (s i') := by
-    intro i i' hii'
-    rw [Finset.disjoint_left]
-    intro j hj hj'
-    rw [hs, Finset.mem_Ioo] at hj hj'
-    have h1 := hai i
-    have h2 := hai i'
-    rcases lt_or_gt_of_ne hii' with h | h
-    · have : a * (i + 1 + 1) ≤ a * (i' + 1) := Nat.mul_le_mul_left a (by omega)
-      rw [mul_add_one a (i + 1)] at this
-      omega
-    · have : a * (i' + 1 + 1) ≤ a * (i + 1) := Nat.mul_le_mul_left a (by omega)
-      rw [mul_add_one a (i' + 1)] at this
-      omega
+  have hρ : ∀ i j : ℕ, j ∉ s i →
+      ∀ ξ, φ.inhomogeneousLittlewoodPaley j ξ * φ.littlewoodPaley (c i) ξ = 0 := by
+    intro i j hj ξ
+    have := hc₀ i
+    rw [← φ.inhomogeneousLittlewoodPaley_of_ne_zero (by omega : c i ≠ 0)]
+    rw [hmem, not_and_or, not_lt, not_lt] at hj
+    rcases hj with hj | hj
+    · exact hL j (c i) (by omega) ξ
+    · rw [mul_comm]
+      exact hL (c i) j (by omega) ξ
   refine TauCeti.not_exists_eLpNorm_top_le_mul_eLpNorm_tsum_enorm_sq_rpow
-    (fun j ↦ Lp.fourierMultiplierCLM F (m j))
-    (fun i ↦ (φ.piece v ((a * (i + 1) : ℕ) : ℤ)).toLp 2) s
-    (nnNorm_pos.2 hv) (φ.eLpNorm_fourierInv_littlewoodPaley_zero_mul_ne_top v) hcard hdisj
-    ?_ ?_ ?_
-  · exact φ.nat_mul_le_eLpNorm_top_sum_piece v fun i ↦ ((a * (i + 1) : ℕ) : ℤ)
+    (fun j ↦ Lp.fourierMultiplierCLM F (m j)) (fun i ↦ (φ.piece v (c i)).toLp 2) s
+    (nnNorm_pos.2 hv) (φ.eLpNorm_fourierInv_littlewoodPaley_zero_mul_ne_top v)
+    (fun i ↦ (Finset.card_le_card_of_injOn Nat.cast (fun _ hj ↦ Finset.mem_preimage.1 hj)
+      Nat.cast_injective.injOn).trans (card_Ioo_lacunary_le L _))
+    (fun i i' h ↦ Finset.disjoint_preimage (disjoint_Ioo_lacunary L (by omega))) ?_ ?_ ?_
+  · exact φ.nat_mul_le_eLpNorm_top_sum_piece v fun i ↦ c i
   · -- In a window `j ≥ 1`, so `Δⱼ` is the homogeneous block `Pⱼ`.
     refine fun i j hj ↦ φ.eLpNorm_top_fourierMultiplierCLM_piece_le_of_ne_zero v ?_ (hm j)
-    have := hai i
-    rw [hs, Finset.mem_Ioo] at hj
+    have := hc₀ i
+    rw [hmem] at hj
     omega
-  · exact fun i j hj ↦ φ.fourierMultiplierCLM_piece_eq_zero v ((a * (i + 1) : ℕ) : ℤ)
+  · exact fun i j hj ↦ φ.fourierMultiplierCLM_piece_eq_zero v (c i)
       (ρ := φ.inhomogeneousLittlewoodPaley j) (hm j) (hρ i j hj)
 
 end ContDiffBump
