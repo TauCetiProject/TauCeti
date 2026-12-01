@@ -52,6 +52,8 @@ weight `k`.
 
 ## Main definitions
 
+* `TauCeti.WeierstrassHopfAlgebroid.scalingConj`: conjugation by a pure scaling, as an
+  automorphism of the groupoid of Weierstrass curves.
 * `TauCeti.WeierstrassHopfAlgebroid.cobarScaling`: the scaling coaction on `Γ^{⊗_A n}`.
 * `TauCeti.WeierstrassHopfAlgebroid.cobarScalingComponent`: the weight-`w` component.
 * `TauCeti.WeierstrassHopfAlgebroid.weightedCobarObjectComponent`,
@@ -63,6 +65,7 @@ weight `k`.
 * `cobarRingEquiv_cobarScaling`: `cobarScaling n` classifies the conjugate of the universal string.
 * `cobarScaling_comp_cobarMap`: the coaction commutes with the structure maps.
 * `eval₂_one_comp_cobarScaling`: at `T = 1` the coaction is the identity.
+* `mapRingHom_cobarScaling_comp_cobarScaling`: the coaction is coassociative.
 * `cobarScaling_cobarScalingComponent`, `sum_cobarScalingComponent`,
   `cobarScalingComponent_cobarScalingComponent`: the components grade `Γ^{⊗_A n}`.
 * `cobarScalingComponent_eq_zero_of_neg`: there are no negative weights.
@@ -94,14 +97,14 @@ open _root_.WeierstrassCurve.VariableChange (scaling conj_scaling_apply)
 /-- Conjugation by the pure scaling `(μ, 0, 0, 0)`, as an automorphism of the groupoid of
 Weierstrass curves over `R`: the curve `W` goes to `(μ, 0, 0, 0) • W` and the change of variables
 `C` to its conjugate. -/
-private abbrev scalingConj (R : Type*) [CommRing R] (μ : Rˣ) :
+def scalingConj (R : Type*) [CommRing R] (μ : Rˣ) :
     ActionCategory (VariableChange R) (WeierstrassCurve R) ⥤
       ActionCategory (VariableChange R) (WeierstrassCurve R) :=
   ActionCategory.map _ (MulActionHom.conjSMul (scaling R μ))
 
 /-- Base change along `φ` commutes with conjugation by a pure scaling, whose scaling factor is
 mapped by `φ` as well. -/
-private theorem mapComposableArrows_scalingConj {R S : Type*} [CommRing R] [CommRing S]
+theorem mapComposableArrows_scalingConj {R S : Type*} [CommRing R] [CommRing S]
     (φ : R →+* S) (μ : Rˣ) {n : ℕ}
     (x : ComposableArrows (ActionCategory (VariableChange R) (WeierstrassCurve R)) n) :
     ((ActionCategory.map (VariableChange.mapHom φ) (mapMulActionHom φ)).mapComposableArrows n).obj
@@ -110,7 +113,7 @@ private theorem mapComposableArrows_scalingConj {R S : Type*} [CommRing R] [Comm
         (((ActionCategory.map (VariableChange.mapHom φ) (mapMulActionHom φ)).mapComposableArrows
           n).obj x) := by
   apply (nerveEquiv _ _ n).injective
-  simp only [nerveEquiv_mapComposableArrows_obj]
+  simp only [scalingConj, nerveEquiv_mapComposableArrows_obj]
   refine Prod.ext ?_ (funext fun i ↦ ?_)
   · simp only [MulActionHom.conjSMul_apply, mapMulActionHom_apply]
     rw [← map_variableChange, VariableChange.map_scaling]
@@ -134,7 +137,7 @@ theorem cobarRingEquiv_cobarScaling (n : ℕ) :
       (scaling _ (genericUnit (cobarRing n))⁻¹ • (cobarRingEquiv _ n C).1,
         fun i ↦ MulAut.conj (scaling _ (genericUnit (cobarRing n))⁻¹)
           ((cobarRingEquiv _ n C).2 i)) := by
-  rw [← nerveEquiv_cobarNerveEquiv, cobarScaling, Equiv.apply_symm_apply,
+  rw [← nerveEquiv_cobarNerveEquiv, cobarScaling, Equiv.apply_symm_apply, scalingConj,
     nerveEquiv_mapComposableArrows_obj, nerveEquiv_cobarNerveEquiv]
   exact Prod.ext (MulActionHom.conjSMul_apply _ _) rfl
 
@@ -169,7 +172,8 @@ theorem cobarScaling_comp_cobarMap {m n : SimplexCategory} (f : m ⟶ n) :
     ← cobarNerveEquiv_comp, hC, map_inv, units_map_mapRingHom_genericUnit,
     cobarNerveEquiv_comp_cobarMap]
   -- The functor induced by conjugation commutes with the simplicial operators of the nerve.
-  rfl
+  exact (NatTrans.naturality_apply (nerveMap (scalingConj _ (genericUnit (cobarRing n.len))⁻¹))
+    f.op _).symm
 
 /-- The coaction on `Γ^{⊗_A (n + 1)}` extends the coaction on the first `n` factors. -/
 theorem cobarScaling_comp_algebraMap (n : ℕ) :
@@ -277,6 +281,7 @@ theorem cobarScaling_universalChange_t (n : ℕ) :
 /-! ### The weight characters -/
 
 /-- The coaction fixes every integer power of the scaling coordinate `u` of the last arrow. -/
+@[simp]
 theorem cobarScaling_universalChange_u_zpow (n : ℕ) (k : ℤ) :
     cobarScaling (n + 1) ((universalChange (cobarRing n)).u ^ k : (ChangeRing (cobarRing n))ˣ) =
       C (((universalChange (cobarRing n)).u ^ k : (ChangeRing (cobarRing n))ˣ) :
@@ -288,11 +293,10 @@ theorem cobarScaling_universalChange_u_zpow (n : ℕ) (k : ℤ) :
   exact congrArg Units.val h
 
 /-- The weight character `u⁻ᵏ` is fixed by the coaction. The ring `Γ` is spelled
-`cobarRing (0 + 1)`, the form in which `cobarScaling_universalChange_u_zpow` specializes; stated
-with the numeral `1`, elaboration unfolds the cobar rings too far. -/
+`cobarRing ⦋1⦌.len`, the source of the edges `SimplexCategory.mkOfLe` in `cobarWeight`. -/
 private theorem cobarScaling_weightCharacter (k : ℤ) :
-    cobarScaling (0 + 1) (weightCharacter k : ArrowRing) =
-      C (R := cobarRing (0 + 1)) (weightCharacter k : ArrowRing) := by
+    cobarScaling ⦋1⦌.len (weightCharacter k : ArrowRing) =
+      C (R := cobarRing ⦋1⦌.len) (weightCharacter k : ArrowRing) := by
   rw [weightCharacter_def]
   exact cobarScaling_universalChange_u_zpow 0 (-k)
 
@@ -302,8 +306,7 @@ private theorem cobarScaling_weightCharacter (k : ℤ) :
 theorem cobarScaling_cobarWeight (k : ℤ) {m n : SimplexCategory} (f : m ⟶ n) :
     cobarScaling n.len (cobarWeight k f) = C (cobarWeight k f) := by
   rw [cobarWeight_def, ← RingHom.comp_apply, cobarScaling_comp_cobarMap, RingHom.comp_apply]
-  -- The source of the edge is `[1]`, whose cobar ring is `Γ`.
-  erw [cobarScaling_weightCharacter]
+  rw [cobarScaling_weightCharacter]
   exact AddMonoidAlgebra.mapRingHom_single _ _ _
 
 /-! ### Coassociativity -/
@@ -311,7 +314,7 @@ theorem cobarScaling_cobarWeight (k : ℤ) {m n : SimplexCategory} (f : m ⟶ n)
 /-- **The coaction is coassociative**: conjugating by two pure scalings in succession is
 conjugating by their product. The right side applies the diagonal `T ↦ T ⊗ T` of `B[T, T⁻¹]`, which
 sends `b Tⁿ` to `(b Tⁿ) Tⁿ` in `B[T, T⁻¹][T, T⁻¹]` (inner variable first). -/
-private theorem mapRingHom_cobarScaling_comp_cobarScaling (n : ℕ) :
+theorem mapRingHom_cobarScaling_comp_cobarScaling (n : ℕ) :
     (AddMonoidAlgebra.mapRingHom ℤ (cobarScaling n)).comp (cobarScaling n) =
       ((rescale _ (genericUnit (cobarRing n))).toRingHom.comp
         (AddMonoidAlgebra.mapRingHom ℤ C)).comp (cobarScaling n) := by
@@ -427,10 +430,9 @@ theorem cobarScalingComponent_weightedCobarMap (k w : ℤ) {m n : SimplexCategor
     (x : cobarRing m.len) :
     cobarScalingComponent n.len w (weightedCobarMap k f x) =
       weightedCobarMap k f (cobarScalingComponent m.len w x) := by
-  rw [weightedCobarMap_apply, weightedCobarMap_apply, cobarScalingComponent_apply,
-    cobarScalingComponent_apply, map_mul, cobarScaling_cobarWeight, ← RingHom.comp_apply,
-    cobarScaling_comp_cobarMap, RingHom.comp_apply, coeff_C_mul,
-    AddMonoidAlgebra.coeff_mapRingHom]
+  simp only [weightedCobarMap_apply, cobarScalingComponent_apply, map_mul, cobarScaling_cobarWeight,
+    ← RingHom.comp_apply, cobarScaling_comp_cobarMap]
+  simp [coeff_C_mul]
 
 /-- The weight-`w` component, as an endomorphism of the weight-`k` cobar construction. -/
 def weightedCobarObjectComponent (k w : ℤ) : weightedCobarObject k ⟶ weightedCobarObject k where

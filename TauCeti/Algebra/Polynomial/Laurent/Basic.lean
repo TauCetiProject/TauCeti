@@ -14,9 +14,7 @@ public import Mathlib.Data.Int.Cast.Lemmas
 
 Coefficient maps preserve the Laurent variable and map constant Laurent polynomials through the
 coefficient homomorphism. The lemmas `LaurentPolynomial.mapAlgHom_C` and
-`LaurentPolynomial.mapAlgHom_T` record these identities for algebra homomorphisms, and
-`LaurentPolynomial.toLaurent_comp_mapRingHom` says that the inclusion of polynomials commutes with
-maps of coefficient rings.
+`LaurentPolynomial.mapAlgHom_T` record these identities for algebra homomorphisms.
 
 Mathlib's `LaurentPolynomial.eval₂` substitutes a unit of a *commutative* semiring into a Laurent
 polynomial.  The Laurent coefficient ring of graded `K`-theory has to act on abelian groups, so it
@@ -104,15 +102,6 @@ theorem mapAlgHom_C (φ : A →ₐ[R] B) (a : A) :
 theorem mapAlgHom_T (φ : A →ₐ[R] B) (n : ℤ) :
     (AddMonoidAlgebra.mapAlgHom ℤ φ) (T n) = T n := by
   simp only [T, AddMonoidAlgebra.mapAlgHom_single, map_one]
-
-/-- Including polynomials into Laurent polynomials commutes with maps of coefficient rings. -/
-theorem toLaurent_comp_mapRingHom (f : A →+* B) :
-    Polynomial.toLaurent.comp (Polynomial.mapRingHom f) =
-      (AddMonoidAlgebra.mapRingHom ℤ f).comp Polynomial.toLaurent := by
-  refine Polynomial.ringHom_ext (fun a ↦ ?_) ?_ <;>
-    simp only [RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_C, Polynomial.map_X,
-      Polynomial.toLaurent_C, Polynomial.toLaurent_X, ← single_eq_C, T,
-      AddMonoidAlgebra.mapRingHom_single, map_one]
 
 /-- The Laurent monomial of a finite sum of exponents is the product of the monomials. -/
 theorem T_sum {ι : Type*} (s : Finset ι) (f : ι → ℤ) :
@@ -522,9 +511,8 @@ theorem coeff_rescale (c : Aˣ) (p : A[T;T⁻¹]) (n : ℤ) :
   | add p r hp hr => simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hr,
       mul_add]
   | C_mul_T m a =>
-    rw [map_mul, rescale_C, rescale_T, ← mul_assoc, ← map_mul, ← single_eq_C_mul_T,
-      ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_apply, Finsupp.single_apply]
+    rw [map_mul, rescale_C, rescale_T, ← mul_assoc, ← map_mul]
+    simp only [← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
     split_ifs with h <;> simp [h, mul_comm]
 
 /-- If `x` commutes with a unit `u` up to the scalar `c`, that is `x u = c u x`, then moving `x`
