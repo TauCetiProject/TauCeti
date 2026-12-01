@@ -452,4 +452,37 @@ theorem coeFn_discreteSeriesKernelICoeff (u : discreteSeriesSpace n) :
       fun g : SL(2, ℝ) ↦ ⟪discreteSeriesKernelI n, holomorphicDiscreteSeries n g u⟫_ℂ :=
   MemLp.coeFn_toLp (memLp_inner_discreteSeriesKernelI u)
 
+/-- **Square integrability of the `K_i` matrix coefficients**, `MemLp` form: the matrix
+coefficient `g ↦ ⟪K_i, π_n(g) u⟫` lies in `L²(SL(2, ℝ))`. -/
+theorem memLp_inner_discreteSeriesKernelI (u : discreteSeriesSpace n) :
+    MemLp (fun g : SL(2, ℝ) ↦ ⟪discreteSeriesKernelI n, holomorphicDiscreteSeries n g u⟫_ℂ) 2
+      volume :=
+  memLp_iff.2 (by
+    rw [eLpNorm_inner_discreteSeriesKernelI]
+    exact ENNReal.ofReal_lt_top)
+
+/-- **The coefficient map** `u ↦ ⟪K_i, π_n(·) u⟫` of the kernel vector `K_i`, as a linear isometry
+of `A²_n` into `L²(SL(2, ℝ))` for the Haar measure normalized as in
+`Matrix.SpecialLinearGroup.instMeasureSpaceSL2R`. -/
+def discreteSeriesKernelICoeff (n : ℕ) :
+    discreteSeriesSpace n →ₗᵢ[ℂ] Lp ℂ 2 (volume : Measure SL(2, ℝ)) where
+  toFun u := (memLp_inner_discreteSeriesKernelI u).toLp _
+  map_add' u v := by
+    simp only [map_add, inner_add_right]
+    exact MemLp.toLp_add (memLp_inner_discreteSeriesKernelI u)
+      (memLp_inner_discreteSeriesKernelI v)
+  map_smul' c u := by
+    convert MemLp.toLp_const_smul c (memLp_inner_discreteSeriesKernelI u) using 2
+    funext g
+    simp [inner_smul_right]
+  norm_map' u := by
+    rw [LinearMap.coe_mk, AddHom.coe_mk, Lp.norm_toLp, eLpNorm_inner_discreteSeriesKernelI,
+      ENNReal.toReal_ofReal (norm_nonneg u)]
+
+/-- `TauCeti.discreteSeriesKernelICoeff n u` is the class of `g ↦ ⟪K_i, π_n(g) u⟫`. -/
+theorem coeFn_discreteSeriesKernelICoeff (u : discreteSeriesSpace n) :
+    discreteSeriesKernelICoeff n u =ᵐ[volume]
+      fun g : SL(2, ℝ) ↦ ⟪discreteSeriesKernelI n, holomorphicDiscreteSeries n g u⟫_ℂ :=
+  MemLp.coeFn_toLp (memLp_inner_discreteSeriesKernelI u)
+
 end TauCeti
