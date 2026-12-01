@@ -99,9 +99,11 @@ moves or changes shape, which no compact window of divisors covers.
   divisors `D₁ + D₂`, `D₁` and `D₂`.
 * `TauCeti.Vortex.norm_sectionValue_le_of_add`: `|α_x| ≤ |α_{y₁}|` for vortices with divisors
   `D₁ + D₂` and `D₁`.
-* `TauCeti.Vortex.integrable_one_sub_sq_norm_sectionValue_mul_one_sub`,
-  `TauCeti.Vortex.integrable_sq_norm_sectionValue_sub_mul`: the overlap `(1 - s₁) (1 - s₂)` and
-  the comparison error `s_x - s₁ s₂` are integrable.
+* `TauCeti.Vortex.integrable_one_sub_sq_norm_sectionValue_mul_one_sub`: the overlap
+  `(1 - s₁) (1 - s₂)` is integrable when `1 - s₁` is integrable and `y₂` has continuous section
+  with `s₂ → 1` at infinity.
+* `TauCeti.Vortex.integrable_sq_norm_sectionValue_sub_mul`: the comparison error `s_x - s₁ s₂` of
+  three vortices is integrable.
 * `TauCeti.Vortex.integral_abs_sq_norm_sectionValue_sub_mul_eq`:
   `∫ |s_x - s₁ s₂| = ∫ (1 - s₁) (1 - s₂)`.
 * `TauCeti.Vortex.tendsto_integral_abs_sq_norm_sectionValue_sub_mul`: the `L¹` distance between
@@ -504,9 +506,10 @@ private theorem exists_forall_norm_one_sub_sq_norm_sectionValue_le
   obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 g.isBounded_range
   exact ⟨C, fun z ↦ hC _ ⟨z, rfl⟩⟩
 
-/-- The overlap `(1 - |α_{y₁}|²) (1 - |α_{y₂}|²)` is integrable when the defect of `y₁` is, as
-it is for a vortex (`TauCeti.Vortex.integrable_one_sub_sq_norm_sectionValue`), and `y₂` has
-continuous section with `|α| → 1` at infinity. -/
+/-- The overlap `(1 - |α_{y₁}|²) (1 - |α_{y₂}|²)` is `μ`-integrable when the defect
+`1 - |α_{y₁}|²` is `μ`-integrable and `y₂` has continuous section with `|α_{y₂}| → 1` at infinity.
+The defect is integrable, for instance, when `μ` is an additive Haar measure and `y₁` is a `C²`
+vortex with `|α| → 1` at infinity (`TauCeti.Vortex.integrable_one_sub_sq_norm_sectionValue`). -/
 theorem integrable_one_sub_sq_norm_sectionValue_mul_one_sub {μ : Measure ℂ}
     (h₁ : Integrable (fun z ↦ 1 - ‖sectionValue y₁ z‖ ^ 2) μ) (hy₂ : Continuous (sectionValue y₂))
     (hy₂lim : Tendsto (fun z ↦ 4 * (y₂ z 2 ^ 2 + y₂ z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) :
@@ -582,8 +585,9 @@ theorem integral_abs_sq_norm_sectionValue_sub_mul_eq {D₁ D₂ : Multiset ℂ}
   ring
 
 /-- The overlap of the defect of `y₁` with the defect of the translate `z ↦ y₂ (z + a)` tends to
-zero as `a → ∞`, by dominated convergence: it is bounded by a multiple of the integrable defect of
-`y₁`, and tends to zero pointwise because `|α_{y₂}| → 1` at infinity. -/
+zero as `a → ∞`, by dominated convergence: the absolute value of the integrand is at most
+`C |1 - |α_{y₁}|²|`, where `C` bounds `|1 - |α_{y₂}|²|` and the defect of `y₁` is
+`μ`-integrable, and the integrand tends to zero pointwise because `|α_{y₂}| → 1` at infinity. -/
 private theorem tendsto_integral_one_sub_mul_one_sub_comp_add {μ : Measure ℂ}
     (h₁ : Integrable (fun z ↦ 1 - ‖sectionValue y₁ z‖ ^ 2) μ) (hy₂ : Continuous (sectionValue y₂))
     (hy₂lim : Tendsto (fun z ↦ 4 * (y₂ z 2 ^ 2 + y₂ z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) :
