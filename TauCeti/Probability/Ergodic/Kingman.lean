@@ -140,32 +140,44 @@ private lemma ae_fLimsup_le_condExp [IsFiniteMeasure μ] (hT : MeasurePreserving
 
 /-! ### Upper bound via block Birkhoff averaging -/
 
-private lemma ae_le_birkhoffSum_div_rem (hT : QuasiMeasurePreserving T μ μ) {f : ℕ → Ω → ℝ}
+private lemma ae_le_birkhoffSum_div_rem {f : ℕ → Ω → ℝ}
     (hf : IsSubadditiveProcess μ T f) {m : ℕ} (hm : 0 < m) :
     let φ₁ : Ω → ℝ := fun x ↦ max (f 1 x) 0
     ∀ᵐ x ∂μ, ∀ n : ℕ, m ≤ n → f n x ≤
       birkhoffSum T^[m] (f m) (n / m) x + birkhoffSum T φ₁ m (T^[m]^[n / m] x) := by
   intro φ₁
-  have h0 : ∀ᵐ x ∂μ, ∀ q r : ℕ, 0 < q → r < m → f (q * m + r) x ≤
-      birkhoffSum T^[m] (f m) q x + birkhoffSum T φ₁ m (T^[m]^[q] x) := by
-    refine ae_all_iff.mpr fun q ↦ ae_all_iff.mpr fun r ↦ ?_
-    by_cases hq : 0 < q; swap; · exact ae_of_all _ fun _ h _ ↦ (hq h).elim
-    by_cases hrm : r < m; swap; · exact ae_of_all _ fun _ _ h ↦ (hrm h).elim
-    rcases eq_or_ne r 0 with rfl | hr0
-    · filter_upwards [hf.ae_le_birkhoffSum_iterate hm hq] with x hx _ _
-      exact hx.trans (le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ ↦ le_max_right _ _))
-    · have hr := Nat.pos_of_ne_zero hr0
-      filter_upwards [hf.ae_le_birkhoffSum_iterate hm hq,
-        hf.ae_le (q * m) r (Nat.mul_pos hq hm) hr,
-        (hT.iterate (q * m)).ae (hf.ae_le_birkhoffSum hr)] with x hq' hadd hbir _ _
-      have hb12 : birkhoffSum T (f 1) r (T^[q * m] x) ≤ birkhoffSum T φ₁ m (T^[m]^[q] x) :=
-        (Finset.sum_le_sum fun _ _ ↦ le_max_left _ _).trans <| by
-          rw [← iterate_mul, Nat.mul_comm m q]
-          exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hrm.le)
-            fun _ _ _ ↦ le_max_right _ _
+  have hstep : ∀ᵐ x ∂μ, ∀ q j : ℕ, 0 < q →
+      f (q * m + (j + 1)) x ≤ f (q * m + j) x + f 1 (T^[q * m + j] x) :=
+    ae_all_iff.mpr fun q ↦ ae_all_iff.mpr fun j ↦ eventually_imp_distrib_left.mpr fun hq ↦
+      hf.ae_le (q * m + j) 1 (Nat.add_pos_left (Nat.mul_pos hq hm) j) one_pos
+  have hblk : ∀ᵐ x ∂μ, ∀ q : ℕ, 0 < q → f (q * m) x ≤ birkhoffSum T^[m] (f m) q x :=
+    ae_all_iff.mpr fun q ↦ eventually_imp_distrib_left.mpr fun hq ↦
+      hf.ae_le_birkhoffSum_iterate hm hq
+  filter_upwards [hstep, hblk] with x hx_step hx_blk n hmn
+  have hq : 0 < n / m := Nat.div_pos hmn hm
+  have hr : ∀ r ≤ m, f (n / m * m + r) x ≤
+      birkhoffSum T^[m] (f m) (n / m) x + birkhoffSum T φ₁ r (T^[m]^[n / m] x) := by
+    intro r _
+    induction r with
+    | zero => simpa using (hx_blk (n / m) hq).trans (le_add_of_nonneg_right le_rfl)
+    | succ r ih =>
+      have h1 := ih (by omega)
+      have h2 := hx_step (n / m) r hq
+      have h3 : f 1 (T^[n / m * m + r] x) ≤ φ₁ (T^[n / m * m + r] x) := le_max_left _ _
+      have h4 : birkhoffSum T φ₁ (r + 1) (T^[m]^[n / m] x) =
+          birkhoffSum T φ₁ r (T^[m]^[n / m] x) + φ₁ (T^[n / m * m + r] x) := by
+        rw [birkhoffSum_add_right_apply, birkhoffSum_one_apply, ← iterate_mul,
+          Nat.mul_comm m (n / m), ← iterate_add_apply, Nat.add_comm r]
       linarith
-  filter_upwards [h0] with x hx n hmn
-  simpa only [Nat.div_add_mod'] using hx (n / m) (n % m) (Nat.div_pos hmn hm) (Nat.mod_lt n hm)
+  have hsum : birkhoffSum T φ₁ (n % m) (T^[m]^[n / m] x) ≤
+      birkhoffSum T φ₁ m (T^[m]^[n / m] x) :=
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (Nat.mod_lt n hm).le)
+      fun _ _ _ ↦ le_max_right _ _
+  calc f n x = f (n / m * m + n % m) x := by rw [Nat.div_add_mod' n m]
+    _ ≤ birkhoffSum T^[m] (f m) (n / m) x + birkhoffSum T φ₁ (n % m) (T^[m]^[n / m] x) :=
+        hr (n % m) (Nat.mod_lt n hm).le
+    _ ≤ birkhoffSum T^[m] (f m) (n / m) x + birkhoffSum T φ₁ m (T^[m]^[n / m] x) :=
+        add_le_add le_rfl hsum
 
 private lemma ae_fLimsup_ne_top [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
     {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f)
@@ -186,7 +198,7 @@ private lemma ae_fLimsup_le_condExp_iterate [IsFiniteMeasure μ] (hT : MeasurePr
     have ht := hratio.add (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ))
     rw [add_zero] at ht
     exact ht.congr' ((eventually_gt_atTop 0).mono fun n _ ↦ by dsimp only; push_cast; rw [add_div])
-  filter_upwards [ae_le_birkhoffSum_div_rem hT.quasiMeasurePreserving hf hm,
+  filter_upwards [ae_le_birkhoffSum_div_rem hf hm,
     (hT.iterate m).ae_tendsto_birkhoffAverage_condExp (hint m hm),
     (hT.iterate m).ae_tendsto_birkhoffAverage_condExp hΦ] with x hx hbir hbirΦ
   set rhs : ℕ → ℝ := fun n ↦ ((n / m : ℕ) : ℝ) / n * birkhoffAverage ℝ T^[m] (f m) (n / m) x +
@@ -247,8 +259,9 @@ private noncomputable def truncError {f : ℕ → Ω → ℝ} (hf : IsSubadditiv
 private lemma measurableSet_truncBadSet {f : ℕ → Ω → ℝ} (hf : IsSubadditiveProcess μ T f)
     {ψ : Ω → ℝ} (hψm : Measurable ψ) (ε : ℝ) (N : ℕ) :
     MeasurableSet (truncBadSet hf ψ ε N) := by
-  rw [show truncBadSet hf ψ ε N = ⋃ n ∈ Finset.Icc 1 N, {x | mkF hf n x ≤ n * (ψ x + ε)} by
-    ext; simp [truncBadSet]]
+  have hset : truncBadSet hf ψ ε N = ⋃ n ∈ Finset.Icc 1 N, {x | mkF hf n x ≤ n * (ψ x + ε)} := by
+    ext; simp [truncBadSet]
+  rw [hset]
   exact Finset.measurableSet_biUnion _ fun n _ ↦
     measurableSet_le (measurable_mkF hf n) ((hψm.add measurable_const).const_mul _)
 
@@ -266,12 +279,13 @@ private lemma greedy_partition_bound {F : ℕ → ℕ → ℝ} {b h : ℕ → �
     rcases lt_trichotomy (k + t k) M with h1 | h1 | h1
     · have ih' := ih (M - (k + t k)) (by omega) (k + t k) h1 rfl
       have hf := hsub k (t k) (M - (k + t k)) (ht1 k) (by omega)
-      rw [show t k + (M - (k + t k)) = M - k by omega] at hf
+      have hadd : t k + (M - (k + t k)) = M - k := by omega
+      rw [hadd] at hf
       have hsum : h k + ∑ s ∈ Finset.Ico (k + t k) M, h s ≤ ∑ s ∈ Finset.Ico k M, h s := by
         have h1' := Finset.single_le_sum (fun s _ ↦ hh0 s) (Finset.mem_Ico.mpr ⟨le_rfl, hlt⟩)
         linarith [Finset.sum_Ico_consecutive h (le_of_lt hlt) (le_of_lt h1)]
       have hc : (t k : ℝ) * c + ((M - (k + t k) : ℕ) : ℝ) * c = ((M - k : ℕ) : ℝ) * c := by
-        rw [← add_mul]; congr 1; norm_cast; omega
+        rw [← add_mul, ← Nat.cast_add, hadd]
       rw [← d]; linarith [hstep k]
     · have hMk : M - k = t k := by omega
       rw [← d, hMk]
@@ -831,8 +845,9 @@ private lemma tendsto_L1_aux [IsFiniteMeasure μ] (hT : MeasurePreserving T μ �
     refine (integral_mono (hfn.sub hg_int).abs (hiA.add hiB) fun x ↦ ?_).trans_eq
       (integral_add hiA hiB)
     simp only [Pi.add_apply, Pi.sub_apply, Real.norm_eq_abs]
-    rw [show f n x / n - g x = (birkhoffAverage ℝ T φ₁ n x - C x) - (u n x - (C x - g x)) by
-      dsimp [u]; ring]
+    have hsplit : f n x / n - g x = (birkhoffAverage ℝ T φ₁ n x - C x) - (u n x - (C x - g x)) := by
+      dsimp [u]; ring
+    rw [hsplit]
     exact abs_sub _ _
   have hL1_u := tendsto_L1_diff_aux hT hf hint hγ hg_int hg_lim hrate_eq
   exact squeeze_zero (fun _ ↦ integral_nonneg fun _ ↦ abs_nonneg _) htri
