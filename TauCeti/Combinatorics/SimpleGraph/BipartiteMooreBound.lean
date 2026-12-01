@@ -46,7 +46,7 @@ def bipartiteMooreBound (k m : ℕ) : ℕ := 2 * ∑ i ∈ range m, (k - 1) ^ i
 theorem bipartiteMooreBound_def (k m : ℕ) :
     bipartiteMooreBound k m = 2 * ∑ i ∈ range m, (k - 1) ^ i := (rfl)
 
-/-- The bipartite Moore number of radius `0` is `0`. -/
+/-- The bipartite Moore number `bipartiteMooreBound k 0` is `0`. -/
 @[simp]
 theorem bipartiteMooreBound_zero (k : ℕ) : bipartiteMooreBound k 0 = 0 := by
   simp [bipartiteMooreBound_def]
@@ -56,7 +56,7 @@ theorem bipartiteMooreBound_succ (k m : ℕ) :
     bipartiteMooreBound k (m + 1) = bipartiteMooreBound k m + 2 * (k - 1) ^ m := by
   simp [bipartiteMooreBound_def, sum_range_succ, mul_add]
 
-/-- The bipartite Moore number of radius `1` is `2`, the two ends of an edge. -/
+/-- The bipartite Moore number `bipartiteMooreBound k 1` is `2`, the two ends of an edge. -/
 @[simp]
 theorem bipartiteMooreBound_one (k : ℕ) : bipartiteMooreBound k 1 = 2 := by
   simp [bipartiteMooreBound_succ]
