@@ -102,11 +102,7 @@ theorem semidirectGraphHomeomorph_mul {U : Subgroup G} {ι : H →* G}
     U.semidirectGraphHomeomorph ι hU hι q₁ * U.semidirectGraphHomeomorph ι hU hι q₂ =
       U.semidirectGraphHomeomorph ι hU hι
         (U.semidirectGraphAction ι hU q₂.2⁻¹ q₁.1 * q₂.1, q₁.2 * q₂.2) := by
-  ext
-  · simp only [Subgroup.coe_mul, Prod.fst_mul, semidirectGraphHomeomorph_apply]
-    rw [semidirectGraphAction_apply_val]
-    simp [mul_assoc]
-  · simp
+  ext <;> simp [mul_assoc]
 
 /-- The coordinate homeomorphism `(u, h) ↦ (ι h * u, h)` is related to
 `Subgroup.semidirectGraphMulEquiv` by conjugating the first coordinate by `ι h`. -/

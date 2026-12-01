@@ -103,6 +103,14 @@ theorem semidirectGraphAction_apply_val {U : Subgroup G} {ι : H →* G}
     (U.semidirectGraphAction ι hU h u).val = ι h * u.val * (ι h)⁻¹ := by
   simp [semidirectGraphAction]
 
+/-- Value of the inverse of `Subgroup.semidirectGraphAction` in the ambient group `G`. -/
+@[to_additive (attr := simp) /-- Value of the inverse of `AddSubgroup.semidirectGraphAction` in
+the ambient additive group `G`. -/]
+theorem semidirectGraphAction_symm_apply_val {U : Subgroup G} {ι : H →* G}
+    {hU : ∀ h : H, ι h ∈ Subgroup.normalizer (U : Set G)} (h : H) (u : U) :
+    ((U.semidirectGraphAction ι hU h).symm u).val = (ι h)⁻¹ * u.val * ι h := by
+  simp [semidirectGraphAction]
+
 /-- `Subgroup.semidirectGraphAction` agrees with Mathlib's `Subgroup.normalizerMonoidHom`
 composed with `ι.codRestrict _ hU`. -/
 theorem semidirectGraphAction_eq (U : Subgroup G) (ι : H →* G)
