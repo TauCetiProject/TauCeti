@@ -16,6 +16,7 @@ import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Analysis.Holder.LeibnizWithin
 
 /-!
 # Hölder differentiability in manifold charts
@@ -26,7 +27,12 @@ The setwise and global predicates require this local condition at each point in 
 manifold. They allow arbitrary exponents and impose no uniform bound over the manifold.
 For maps into a normed space the class is closed under sums, differences, negation, constant
 multiples and continuous linear maps of the values (`TauCeti.ContMDiffHolderAt.add`,
-`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp` and their `On` and global versions).
+`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp` and their `On` and global versions). For
+`α ≤ 1` it is also closed under continuous bilinear maps of the values
+(`TauCeti.ContMDiffHolderAt.continuousLinearMap_comp₂`), so under products with real functions
+(`TauCeti.ContMDiffHolderAt.smul`) and, for maps into a normed algebra, under products
+(`TauCeti.ContMDiffHolderAt.mul`). The bound on the relative chart ball is the Leibniz rule within
+a set, `ContinuousLinearMap.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex`.
 
 The chart-based formulation is motivated by Kevin Buzzard's team, *100 definitions for Tau Ceti:
 textbook versions* (22 October 2026), Definition 32.2(b) and Remark 32(3). That scalar definition
@@ -510,6 +516,98 @@ theorem ContMDiffHolder.sub (hu : ContMDiffHolder I 𝓘(ℝ, F) k α u)
 theorem ContMDiffHolder.const_smul (c : ℝ) (hu : ContMDiffHolder I 𝓘(ℝ, F) k α u) :
     ContMDiffHolder I 𝓘(ℝ, F) k α (c • u) :=
   fun x ↦ (hu x).const_smul c
+
+section Bilinear
+
+variable {K A : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K] [NormedRing A] [NormedAlgebra ℝ A]
+  {w : M → G}
+
+/-- The bilinear product `y ↦ B (u y) (w y)` of two maps into normed spaces that are `C^{k,α}` at
+`x` is `C^{k,α}` at `x`, for `α ≤ 1`. -/
+theorem ContMDiffHolderAt.continuousLinearMap_comp₂ (B : F →L[ℝ] G →L[ℝ] K) (hα : α ≤ 1)
+    (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x) (hw : ContMDiffHolderAt I 𝓘(ℝ, G) k α w x) :
+    ContMDiffHolderAt I 𝓘(ℝ, K) k α (fun y ↦ B (u y) (w y)) x := by
+  obtain ⟨hcu, r₁, hr₁, C₁, hdom₁, hd₁, hH₁⟩ := hu
+  obtain ⟨hcw, r₂, hr₂, C₂, -, hd₂, hH₂⟩ := hw
+  let z := extChartAt I x x
+  let s := range I ∩ Metric.ball z (min r₁ r₂)
+  have hs₁ : s ⊆ range I ∩ Metric.ball z r₁ :=
+    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_left _ _))
+  have hs₂ : s ⊆ range I ∩ Metric.ball z r₂ :=
+    inter_subset_inter_right _ (Metric.ball_subset_ball (min_le_right _ _))
+  have hU : UniqueDiffOn ℝ s := I.uniqueDiffOn.inter Metric.isOpen_ball
+  have hconv : Convex ℝ s := I.convex_range.inter (convex_ball _ _)
+  have hbdd : Bornology.IsBounded s := Metric.isBounded_ball.subset inter_subset_right
+  have hrep : writtenInExtChartAt I 𝓘(ℝ, K) x (fun y ↦ B (u y) (w y)) =
+      fun e ↦ B (writtenInExtChartAt I 𝓘(ℝ, F) x u e) (writtenInExtChartAt I 𝓘(ℝ, G) x w e) := by
+    simp only [writtenInExtChartAt_modelWithCornersSelf]
+    rfl
+  have hu' := hd₁.mono hs₁
+  have hw' := hd₂.mono hs₂
+  obtain ⟨C, hC⟩ := B.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex hU hconv hbdd hα
+    hu' hw' (holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_left _ _) hd₁
+      (hH₁.mono hs₁))
+    (holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_right _ _) hd₂ (hH₂.mono hs₂))
+  refine ⟨(B.continuous.continuousAt.comp hcu).clm_apply hcw, min r₁ r₂, lt_min hr₁ hr₂, C,
+    fun y hy ↦ ⟨(hdom₁ (hs₁ hy)).1, by simp⟩, ?_, ?_⟩
+  · rw [hrep]
+    exact B.isBoundedBilinearMap.contDiff.comp₂_contDiffOn hu' hw'
+  · rw [hrep]
+    exact hC
+
+/-- The bilinear product of two maps into normed spaces that are `C^{k,α}` on `s` is `C^{k,α}` on
+`s`, for `α ≤ 1`. -/
+theorem ContMDiffHolderOn.continuousLinearMap_comp₂ (B : F →L[ℝ] G →L[ℝ] K) (hα : α ≤ 1)
+    (hu : ContMDiffHolderOn I 𝓘(ℝ, F) k α u s) (hw : ContMDiffHolderOn I 𝓘(ℝ, G) k α w s) :
+    ContMDiffHolderOn I 𝓘(ℝ, K) k α (fun y ↦ B (u y) (w y)) s :=
+  fun x hx ↦ (hu x hx).continuousLinearMap_comp₂ B hα (hw x hx)
+
+/-- The bilinear product of two `C^{k,α}` maps into normed spaces is `C^{k,α}`, for `α ≤ 1`. -/
+theorem ContMDiffHolder.continuousLinearMap_comp₂ (B : F →L[ℝ] G →L[ℝ] K) (hα : α ≤ 1)
+    (hu : ContMDiffHolder I 𝓘(ℝ, F) k α u) (hw : ContMDiffHolder I 𝓘(ℝ, G) k α w) :
+    ContMDiffHolder I 𝓘(ℝ, K) k α (fun y ↦ B (u y) (w y)) :=
+  fun x ↦ (hu x).continuousLinearMap_comp₂ B hα (hw x)
+
+/-- The product of a real function and a map into a normed space, both `C^{k,α}` at `x`, is
+`C^{k,α}` at `x`, for `α ≤ 1`. -/
+theorem ContMDiffHolderAt.smul {c : M → ℝ} (hα : α ≤ 1)
+    (hc : ContMDiffHolderAt I 𝓘(ℝ, ℝ) k α c x) (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x) :
+    ContMDiffHolderAt I 𝓘(ℝ, F) k α (fun y ↦ c y • u y) x :=
+  hc.continuousLinearMap_comp₂ (ContinuousLinearMap.lsmul ℝ ℝ) hα hu
+
+/-- The product of a real function and a map into a normed space, both `C^{k,α}` on `s`, is
+`C^{k,α}` on `s`, for `α ≤ 1`. -/
+theorem ContMDiffHolderOn.smul {c : M → ℝ} (hα : α ≤ 1)
+    (hc : ContMDiffHolderOn I 𝓘(ℝ, ℝ) k α c s) (hu : ContMDiffHolderOn I 𝓘(ℝ, F) k α u s) :
+    ContMDiffHolderOn I 𝓘(ℝ, F) k α (fun y ↦ c y • u y) s :=
+  fun x hx ↦ (hc x hx).smul hα (hu x hx)
+
+/-- The product of a `C^{k,α}` real function and a `C^{k,α}` map into a normed space is
+`C^{k,α}`, for `α ≤ 1`. -/
+theorem ContMDiffHolder.smul {c : M → ℝ} (hα : α ≤ 1) (hc : ContMDiffHolder I 𝓘(ℝ, ℝ) k α c)
+    (hu : ContMDiffHolder I 𝓘(ℝ, F) k α u) : ContMDiffHolder I 𝓘(ℝ, F) k α (fun y ↦ c y • u y) :=
+  fun x ↦ (hc x).smul hα (hu x)
+
+/-- The product of two maps into a normed algebra that are `C^{k,α}` at `x` is `C^{k,α}` at `x`,
+for `α ≤ 1`. -/
+theorem ContMDiffHolderAt.mul {a b : M → A} (hα : α ≤ 1)
+    (ha : ContMDiffHolderAt I 𝓘(ℝ, A) k α a x) (hb : ContMDiffHolderAt I 𝓘(ℝ, A) k α b x) :
+    ContMDiffHolderAt I 𝓘(ℝ, A) k α (a * b) x :=
+  ha.continuousLinearMap_comp₂ (ContinuousLinearMap.mul ℝ A) hα hb
+
+/-- The product of two maps into a normed algebra that are `C^{k,α}` on `s` is `C^{k,α}` on `s`,
+for `α ≤ 1`. -/
+theorem ContMDiffHolderOn.mul {a b : M → A} (hα : α ≤ 1)
+    (ha : ContMDiffHolderOn I 𝓘(ℝ, A) k α a s) (hb : ContMDiffHolderOn I 𝓘(ℝ, A) k α b s) :
+    ContMDiffHolderOn I 𝓘(ℝ, A) k α (a * b) s :=
+  fun x hx ↦ (ha x hx).mul hα (hb x hx)
+
+/-- The product of two `C^{k,α}` maps into a normed algebra is `C^{k,α}`, for `α ≤ 1`. -/
+theorem ContMDiffHolder.mul {a b : M → A} (hα : α ≤ 1) (ha : ContMDiffHolder I 𝓘(ℝ, A) k α a)
+    (hb : ContMDiffHolder I 𝓘(ℝ, A) k α b) : ContMDiffHolder I 𝓘(ℝ, A) k α (a * b) :=
+  fun x ↦ (ha x).mul hα (hb x)
+
+end Bilinear
 
 end NormedSpace
 
