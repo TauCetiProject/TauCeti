@@ -484,7 +484,7 @@ theorem integral_smul_translateLp_ae_eq_convolution (hp : p ≠ ∞) {k : E → 
       · exact integral_of_not_completeSpace fun _ ↦ hF (completeSpace_of_completeSpace_Lp F p μ)
     rw [h0]
     filter_upwards [Lp.coeFn_zero F p μ] with x hx
-    exact hx.trans (integral_of_not_completeSpace hF).symm
+    rw [hx, Pi.zero_apply, convolution_lsmul, integral_of_not_completeSpace hF]
   refine ae_eq_of_forall_setIntegral_eq_of_sigmaFinite
     (fun s _ hμs ↦ ?_) (fun s _ hμs ↦ ?_) fun s _ hμs ↦ ?_
   · have _ : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne

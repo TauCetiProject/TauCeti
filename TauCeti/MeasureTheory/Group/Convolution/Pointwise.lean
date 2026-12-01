@@ -110,7 +110,8 @@ The finite-measure `Lᵖ → L¹` restriction and `Set.setIntegralLp` Fubini arg
 case (`MeasureTheory.Integrable.smul_comp_inv_mul_swap_restrict_prod` and the σ-compact step of
 `MeasureTheory.Lp.convolutionL_ae_eq`) is adapted from the finite-dimensional additive proofs of
 `MeasureTheory.Integrable.convolution_integrand_restrict` and
-`TauCeti.convolutionLp_ae_eq_convolution` in `TauCeti/MeasureTheory/Function/Lp/Convolution.lean`.
+`TauCeti.integral_smul_translateLp_ae_eq_convolution` in
+`TauCeti/MeasureTheory/Function/Lp/Convolution.lean`.
 
 ## References
 
