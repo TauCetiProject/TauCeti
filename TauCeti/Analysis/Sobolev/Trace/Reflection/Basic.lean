@@ -274,7 +274,7 @@ theorem contDiff_normalReflection (a : ℝ) {n : WithTop ℕ∞} :
 def normalReflectionTestFunction {a : ℝ} {U : Opens (WithLp 2 (ℝ × E))}
     (hU : MapsTo (normalReflection E a) U U)
     (φ : 𝓓(U, ℝ)) : 𝓓(U, ℝ) :=
-  φ.compOfIsProperMap (contDiff_normalReflection a)
+  φ.compOfIsProperMap (contDiff_normalReflection a).contDiffOn
     (normalReflection E a).toHomeomorph.isHomeomorph.isProperMap (fun x hx ↦ by
       have hρx : normalReflection E a x ∈ U := hx
       simpa only [normalReflection_normalReflection] using hU hρx)
@@ -284,7 +284,7 @@ theorem normalReflectionTestFunction_apply {a : ℝ} {U : Opens (WithLp 2 (ℝ �
     (hU : MapsTo (normalReflection E a) U U)
     (φ : 𝓓(U, ℝ)) (x : WithLp 2 (ℝ × E)) :
     normalReflectionTestFunction hU φ x = φ (normalReflection E a x) :=
-  TestFunction.compOfIsProperMap_apply φ _ _ _ x
+  congrFun (TestFunction.compOfIsProperMap_apply φ _ _ _) x
 
 /-- Average a test function with its normal reflection, with weights `1 / 2` and `ε / 2`.
 When `ε * ε = 1`, the result transforms by the sign `ε` under reflection. -/
@@ -307,7 +307,7 @@ theorem normalReflectionProjectionTestFunction_apply (a ε : ℝ)
     Pi.smul_apply, Pi.add_apply, smul_eq_mul, normalReflectionTestFunction_apply]
 
 /-- The smooth parity projection transforms by `ε` under normal reflection if `ε * ε = 1`. -/
-theorem normalReflectionProjectionTestFunction_parity (a ε : ℝ) (hε : ε * ε = 1)
+theorem normalReflectionProjectionTestFunction_apply_normalReflection (a ε : ℝ) (hε : ε * ε = 1)
     (φ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ)) (x : WithLp 2 (ℝ × E)) :
     normalReflectionProjectionTestFunction a ε φ (normalReflection E a x) =
       ε * normalReflectionProjectionTestFunction a ε φ x := by

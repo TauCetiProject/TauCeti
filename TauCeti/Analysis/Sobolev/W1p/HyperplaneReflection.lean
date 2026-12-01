@@ -51,7 +51,8 @@ vanishes near `∂B` its extension by zero lies in `W^{1,p}_0(U ∩ H)`
 * `TauCeti.W1p.compHyperplaneReflectionL`: precomposition with the hyperplane reflection.
 * `TauCeti.W1p.compHyperplaneReflectionL_compHyperplaneReflectionL`: it is an involution, and
   `TauCeti.W1p.norm_gradient_compHyperplaneReflectionL`: it preserves the `Lᵖ` norm of the weak
-  gradient.
+  gradient, and `TauCeti.W1p.norm_compHyperplaneReflectionL_le`: it does not increase the
+  Sobolev norm.
 * `TauCeti.W1p.value_sub_compHyperplaneReflectionL_ae`: the odd reflection `u - u ∘ ρ` of a
   function vanishing off `H` agrees with it on `U ∩ H`, and
   `TauCeti.W1p.gradient_sub_compHyperplaneReflectionL_ae_of_value_ae_eq_zero`: so does its weak
@@ -162,6 +163,25 @@ theorem W1p.compHyperplaneReflectionL_compHyperplaneReflectionL (hp : p ≠ ⊤)
   rw [W1p.compHyperplaneReflectionL]
   exact W1p.compL_compL_of_leftInvOn _ _ _ _ _ _ _ _ _ _ _ _ _ _
     (fun x _ => hyperplaneReflection_hyperplaneReflection ν c x) u
+
+/-- Precomposition with the hyperplane reflection does not increase the Sobolev norm. -/
+theorem W1p.norm_compHyperplaneReflectionL_le (hp : p ≠ ⊤)
+    (hU : MapsTo (hyperplaneReflection ν c) U U) (u : W1p mu U p) :
+    ‖W1p.compHyperplaneReflectionL hp ν c hU u‖ ≤ ‖u‖ := by
+  have h := W1p.norm_compL_le (hyperplaneReflection ν c) hp
+    (differentiable_hyperplaneReflection ν c).differentiableOn
+    (hyperplaneReflection ν c).injective.injOn hU
+    (fun x _ => AffineIsometryEquiv.norm_fderiv_le _ x) one_pos
+    (fun x _ => (abs_det_fderiv_hyperplaneReflection ν c x).ge) u
+  rw [max_self, inv_one, Real.one_rpow, one_mul, one_mul] at h
+  rwa [W1p.compHyperplaneReflectionL_eq_compL]
+
+/-- Precomposition with the hyperplane reflection has operator norm at most one. -/
+theorem W1p.opNorm_compHyperplaneReflectionL_le (hp : p ≠ ⊤)
+    (hU : MapsTo (hyperplaneReflection ν c) U U) :
+    ‖(W1p.compHyperplaneReflectionL hp ν c hU : W1p mu U p →L[ℝ] W1p mu U p)‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ by
+    simpa only [one_mul] using W1p.norm_compHyperplaneReflectionL_le hp hU u
 
 /-- **The odd reflection extends a function vanishing off the half-space.** If `u ∈ W^{1,p}(U)`
 vanishes on `U ∖ H`, where `H = {x | c < ⟪x, ν⟫}`, then `u - u ∘ ρ` agrees with `u` on `U ∩ H`. -/
