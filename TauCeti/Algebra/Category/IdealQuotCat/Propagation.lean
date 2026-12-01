@@ -29,7 +29,7 @@ preserve injections or surjections.
 
 public section
 
-universe u v w
+universe u v v' w
 
 open CategoryTheory TauCeti TauCeti.IdealQuotCat
 
@@ -59,7 +59,7 @@ theorem idealQuotientProjection_scalarHom {X Y : IdealQuotCat R M} (r : R)
     LinearMap.intertwiningMap_of_isIntertwiningMap, Rep.smul_hom, hom_scalarHom,
     Ideal.smulMapQ_comp_mkQ, LinearMap.comp_smul]
 
-variable (F : Rep.{v} R G ⥤ ModuleCat.{v} R)
+variable (F : Rep.{v} R G ⥤ ModuleCat.{v'} R)
   (L : Submodule R (F.obj (Rep.of ρ)))
 
 /-- Propagate a submodule by its image under the equivariant coefficient projection after
