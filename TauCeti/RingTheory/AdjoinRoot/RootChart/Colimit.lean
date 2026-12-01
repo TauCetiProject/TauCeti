@@ -130,8 +130,8 @@ theorem of_factorialRootChartTransition {i j : ℕ} (h : i ≤ j) (x : rootChart
 
 /-- The insertion `ιᵢ` sends `y` to its class `⟦⟨i, y⟩⟧` in the direct limit. -/
 theorem of_apply (i : ℕ) (y : rootChart A f (i + 1)!) : of A f i y = ⟦⟨i, y⟩⟧ :=
-  -- This is the definition of `DirectLimit.Algebra.of`.
-  (rfl)
+  DirectLimit.Algebra.of_apply (fun i : ℕ => rootChart A f (i + 1)!)
+    (factorialRootChartTransition A f) i y
 
 /-- Every element of `C_A(f)` comes from a finite root chart. -/
 theorem exists_of (x : factorialRootChart A f) : ∃ i y, of A f i y = x := by
@@ -215,7 +215,7 @@ noncomputable def lift (h0 : r 0 = algebraMap A S f) (hr : ∀ i, r (i + 1) ^ (i
 @[simp]
 theorem lift_root (h0 : r 0 = algebraMap A S f) (hr : ∀ i, r (i + 1) ^ (i + 2) = r i) (i : ℕ) :
     lift r h0 hr (root A f i) = r i :=
-  liftLevel_root h0 hr i
+  (DirectLimit.Algebra.lift_of _ _ _ i _).trans (liftLevel_root h0 hr i)
 
 /-- **Uniqueness.** An `A`-algebra map `C_A(f) → S` sending every root `uᵢ` to `rᵢ` is the
 universal map. -/

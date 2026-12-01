@@ -395,6 +395,7 @@ theorem eq_rootChartTransition_of_root {n N : ℕ} (h : n ∣ N)
 
 /-- For `n ≠ 0`, the transition from `A[t]/(tⁿ - f)` to itself is the identity. (For `n = 0` it
 sends the root to `1`.) -/
+@[simp]
 theorem rootChartTransition_self {n : ℕ} [NeZero n] (h : n ∣ n) :
     rootChartTransition A f h = AlgHom.id A _ :=
   (eq_rootChartTransition_of_root h (by
