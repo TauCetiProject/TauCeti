@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.CharacterSubgroupConductor
-public import TauCeti.NumberTheory.FrobeniusRiesz.Host
+public import TauCeti.NumberTheory.FrobeniusRiesz.Host.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscr
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
@@ -29,9 +29,10 @@ root discriminants of `Q` and `D` are at most `√q` and `√d`.
 The motivating use is the root discriminant condition in Levent Alpöge's `SizeQD` for the cyclic
 hosts of his formal proof of the Riemann hypothesis for Dirichlet L-functions, where `Q` and `D`
 are the two auxiliary quadratic fields of discriminants `-q` and `-d`. For the two-prime dyadic
-host over a base field of finite conductor `f` this gives `rd_E ≤ lcm(2^(n+2), f) / 2 * √(q * d)`
-(`rootDiscr_dyadicHost_le`): the auxiliary primes enter only at their square roots, rather than
-with their full product as in an estimate using the ambient cyclotomic field.
+host over a base field of finite conductor `f`, if `q`, `d`, and `lcm(2^(n+2), f)` are pairwise
+coprime, this gives `rd_E ≤ lcm(2^(n+2), f) / 2 * √(q * d)` (`rootDiscr_dyadicHost_le`): the
+auxiliary primes enter only at their square roots, rather than with their full product as in an
+estimate using the ambient cyclotomic field.
 -/
 
 public section

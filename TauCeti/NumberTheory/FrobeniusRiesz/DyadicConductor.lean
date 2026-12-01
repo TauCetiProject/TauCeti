@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.CharacterSubgroupConductor
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RealCyclotomicConductor
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic
-public import TauCeti.NumberTheory.FrobeniusRiesz.Host
+public import TauCeti.NumberTheory.FrobeniusRiesz.Host.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Quadratic
 
 /-!
@@ -18,8 +18,9 @@ The compositum of a real dyadic cyclotomic layer, the field cut out by the base 
 and two Legendre character fields has conductor the least common multiple of their levels
 (using the primitive conductor for the base character). This gives the level needed for the
 Frobenius restrictions and the conductor input to uniform prime estimates on the host.
-The same formula holds for the dyadic host `dyadicHost M {q, d}` over an arbitrary base field
-`M`, with the finite conductor of `M` in place of the character conductor.
+Starting at layer one, the same formula holds for the dyadic host `dyadicHost M {q, d}`
+over an arbitrary base field `M`, with the finite conductor of `M` in place of the character
+conductor.
 
 The host and conductor formula are those used in Levent Alpöge's [formalization][alpoege],
 `UpperTheory.Top.IsChiField`; the computation here uses the character-subgroup correspondence.
