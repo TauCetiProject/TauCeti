@@ -54,6 +54,7 @@ the summand of `torusPartitionFunction` (`prod_edge_torusChoice_eq_prod`).
 * `TauCeti.det_twistedKasteleyn_eq_sum`: **the Leibniz expansion**, `det K_{ab}` as a signed sum
   over torus tilings of their weights.
 * `TauCeti.torusTilingSign_eq_one_or_neg_one`: the signs are `±1`.
+* `TauCeti.torusTilingSign_edgesOfDir_two`: the all-type-3 tiling has sign `+1`.
 * `TauCeti.prod_edge_torusChoice_eq_prod`, `TauCeti.det_twistedKasteleyn_eq_sum_of_periodic`: for
   `L`-periodic weights the weight of a torus tiling is the product over its edges with initial
   vertex in the fundamental domain, the summand of `torusPartitionFunction`.
@@ -316,6 +317,23 @@ theorem torusTilingSign_eq_one_or_neg_one (a b : Fin 2) {M : Set TriEdge}
     rcases Finset.prod_eq_one_or_neg_one Finset.univ
       fun u _ => torusTwist_eq_one_or_neg_one a b u (torusChoice n₁ n₂ M u) with hq | hq <;>
     simp [hs, hq]
+
+omit [NeZero n₁] [NeZero n₂] in
+/-- The tiling `M_{k+1}` by lozenges of a single type picks direction `k` at every white face. -/
+@[simp] theorem torusChoice_edgesOfDir (k : Fin 3) (u : Fin n₁ × Fin n₂) :
+    torusChoice n₁ n₂ (edgesOfDir k) u = k :=
+  (((isTiling_edgesOfDir k).edge_mem_iff_eq_torusChoice u).1 (by simp)).symm
+
+/-- **The all-type-3 tiling has sign `+1`** in every `det K_{ab}`: its permutation
+`u ↦ torusColumn u 2` is the identity and its lozenges cross no seam. -/
+theorem torusTilingSign_edgesOfDir_two (a b : Fin 2) :
+    torusTilingSign n₁ n₂ a b (edgesOfDir 2) = 1 := by
+  have h : Function.Bijective fun u : Fin n₁ × Fin n₂ =>
+      torusColumn u (torusChoice n₁ n₂ (edgesOfDir 2) u) := by
+    simp
+  have hid : Equiv.ofBijective _ h = Equiv.refl _ := Equiv.ext fun u => by simp
+  rw [torusTilingSign_of_bijective a b h, hid]
+  simp [torusTwist_def]
 
 /-- The Leibniz formula with the entries expanded into edge contributions: `det K_{ab}` is the sum,
 over the choices `f` of a direction at every white face for which `u ↦ torusColumn u (f u)` is a
