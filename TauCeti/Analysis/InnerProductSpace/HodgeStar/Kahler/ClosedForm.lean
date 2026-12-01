@@ -99,22 +99,11 @@ private theorem fderiv_fderiv_apply_apply_apply_eq {G : V → V [⋀^Fin 2]→L[
     (hG : ContDiffAt ℝ 2 G x) (hGJ : ∀ᶠ y in 𝓝 x, ∀ p q, G y ![J p, J q] = G y ![p, q])
     (u a p q : V) :
     fderiv ℝ (fderiv ℝ G) x u a ![J p, J q] = fderiv ℝ (fderiv ℝ G) x u a ![p, q] := by
-  have hG₁ : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ G y :=
-    (hG.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
-  have hD : DifferentiableAt ℝ (fderiv ℝ G) x :=
-    (hG.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  have H (m : Fin 2 → V) :=
-    (hD.hasFDerivAt.clm_apply (hasFDerivAt_const a x)).continuousAlternatingMap_apply_const m
-  have hev : (fun y ↦ fderiv ℝ G y a ![J p, J q]) =ᶠ[𝓝 x] fun y ↦ fderiv ℝ G y a ![p, q] :=
-    (hG₁.and hGJ.eventually_nhds).mono fun y ⟨hy, hJy⟩ ↦ by
-      dsimp only
-      rw [← fderiv_continuousAlternatingMap_apply_const_apply hy,
-        ← fderiv_continuousAlternatingMap_apply_const_apply hy]
-      have hJz : (fun z ↦ G z ![J p, J q]) =ᶠ[𝓝 y] fun z ↦ G z ![p, q] :=
-        hJy.mono fun z hz ↦ hz p q
-      rw [hJz.fderiv_eq]
-  have h := congrArg (· u) ((H ![J p, J q]).unique ((H ![p, q]).congr_of_eventuallyEq hev))
-  simpa using h
+  have h₁ := (ContinuousAlternatingMap.apply ℝ V ℝ ![J p, J q]).fderiv_fderiv_comp_apply hG u a
+  have h₂ := (ContinuousAlternatingMap.apply ℝ V ℝ ![p, q]).fderiv_fderiv_comp_apply hG u a
+  have hev : (fun y ↦ G y ![J p, J q]) =ᶠ[𝓝 x] fun y ↦ G y ![p, q] := hGJ.mono fun y hy ↦ hy p q
+  simp only [ContinuousAlternatingMap.apply_apply] at h₁ h₂
+  rw [← h₁, ← h₂, hev.fderiv.fderiv_eq]
 
 variable [FiniteDimensional ℝ V]
 
