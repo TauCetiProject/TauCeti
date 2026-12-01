@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
-import TauCeti.MeasureTheory.Measure.Restrict.Basic
 
 /-!
 # Centered intervals minimize second moments
@@ -135,7 +134,7 @@ private theorem integral_closedBall_add_sq_le_and_eq_iff {s : Set ℝ}
     apply (integral_eq_iff_of_ae_le hii hsi (Filter.Eventually.of_forall hle)).mp
     rw [heval I hI.nullMeasurableSet hi hfinI, heval s hs hint hfin, hmassR, heq]
   -- The shifted weight vanishes only at the endpoints `±r`, a null set.
-  refine (ae_eq_set_of_indicator_ae_eq ?_ hweights).symm
+  refine (Filter.EventuallyEqSet.of_indicator ?_ hweights).symm
   filter_upwards [volume.ae_ne r, volume.ae_ne (-r)] with t htr htnr hz
   exact ((sq_eq_sq_iff_eq_or_eq_neg).mp (by linarith)).elim htr htnr
 
