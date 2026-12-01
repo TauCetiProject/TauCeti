@@ -30,9 +30,10 @@ Distributive actions are stable under the two constructions used to produce them
 * restriction of the acting object along an `R`-linear additive morphism `f : E' ⟶ E`, so that
   `E'` acts through `f` (`TauCeti.CategoryTheory.SMulVAddDistribClass.scalarRestriction`);
 * passage to an invariant subobject: if `i : X' ⟶ X` is a monomorphism whose image is stable
-  under the action of `E`, then `E` acts on `X'` (`TauCeti.CategoryTheory.AddModObj.ofMono`), and
-  if `i` is `R`-equivariant the induced action distributes over the action of `R` whenever the
-  action on `X` does (`TauCeti.CategoryTheory.SMulVAddDistribClass.of_mono`).
+  under the action of `E`, then `E` acts on `X'` (`TauCeti.CategoryTheory.AddModObj.ofMono`, in
+  `TauCeti.CategoryTheory.Monoidal.Mod.Basic`), and if `i` is `R`-equivariant the induced
+  action distributes over the action of `R` whenever the action on `X` does
+  (`TauCeti.CategoryTheory.SMulVAddDistribClass.of_mono`).
 The action of `E` on itself by addition distributes over the action of `R` exactly when `R` acts
 on `E` by additive maps (`TauCeti.CategoryTheory.smulVAddDistribClass_regular_iff`). For a
 distributive action, the orbit morphism `e ↦ e +ᵥ x` of a global point `x` fixed by `R` is
@@ -132,6 +133,7 @@ variable {R E E' X : C} [MonObj R] [AddMonObj E] [AddMonObj E'] [ModObj R E] [Mo
   [ModObj R X] [AddModObj E X]
 
 /-- A point of `E'` acts through `f : E' ⟶ E` when `E'` acts on `X` by restriction along `f`. -/
+@[simp]
 theorem vadd_scalarRestriction (f : E' ⟶ E) [IsAddMonHom f] {T : C} (e : T ⟶ E') (x : T ⟶ X) :
     letI := AddMod.scalarRestriction f X
     e +ᵥ x = (e ≫ f) +ᵥ x := by
@@ -152,47 +154,8 @@ end Restriction
 
 section Subobject
 
-variable {E X X' : C} [AddMonObj E] [AddModObj E X]
-
-/-- **The action on an invariant subobject.** Let `i : X' ⟶ X` be a monomorphism and
-`v : E ⊗ X' ⟶ X'` a lift of the action on `X` along `i`, so that the image of `i` is invariant
-under `E`. Then `v` is an action of `E` on `X'`, for which `i` is equivariant
-(`TauCeti.CategoryTheory.AddModObj.isAddModHom_ofMono`). -/
-@[instance_reducible]
-def AddModObj.ofMono (i : X' ⟶ X) [Mono i] (v : E ⊗ X' ⟶ X')
-    (hv : v ≫ i = E ◁ i ≫ AddModObj.vadd (M := E) (X := X)) : AddModObj E X' where
-  vadd := v
-  zero_vadd := by
-    have h := AddModObj.zero_vadd (M := E) X
-    simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionObj,
-      selfLeftAction_actionUnitIso] at h ⊢
-    rw [← cancel_mono i, Category.assoc, hv, ← whisker_exchange_assoc, h,
-      leftUnitor_naturality]
-  add_vadd := by
-    have h := AddModObj.add_vadd (M := E) X
-    simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionObj,
-      selfLeftAction_actionAssocIso, selfLeftAction_actionHomRight] at h ⊢
-    rw [← cancel_mono i]
-    simp only [Category.assoc, hv]
-    rw [← whisker_exchange_assoc, h, ← whiskerLeft_comp_assoc, hv, whiskerLeft_comp_assoc,
-      associator_naturality_right_assoc]
-
-/-- The action on an invariant subobject is computed by its defining lift. -/
-theorem AddModObj.vadd_ofMono (i : X' ⟶ X) [Mono i] (v : E ⊗ X' ⟶ X')
-    (hv : v ≫ i = E ◁ i ≫ AddModObj.vadd (M := E) (X := X)) :
-    letI := AddModObj.ofMono i v hv
-    AddModObj.vadd (M := E) (X := X') = v :=
-  (rfl)
-
-/-- The inclusion of an invariant subobject is equivariant for the induced action. -/
-theorem AddModObj.isAddModHom_ofMono (i : X' ⟶ X) [Mono i] (v : E ⊗ X' ⟶ X')
-    (hv : v ≫ i = E ◁ i ≫ AddModObj.vadd (M := E) (X := X)) :
-    letI := AddModObj.ofMono i v hv
-    IsAddModHom E i :=
-  letI := AddModObj.ofMono i v hv
-  ⟨hv⟩
-
-variable {R : C} [MonObj R] [ModObj R E] [ModObj R X] [ModObj R X'] [AddModObj E X']
+variable {R E X X' : C} [MonObj R] [AddMonObj E] [ModObj R E] [ModObj R X] [ModObj R X']
+  [AddModObj E X] [AddModObj E X']
 
 /-- **Invariant subobjects.** If the action of `E` on `X` distributes over the action of `R`, and
 `i : X' ⟶ X` is a monomorphism that is equivariant for the actions of both `R` and `E`, then the

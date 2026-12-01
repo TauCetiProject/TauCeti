@@ -26,6 +26,11 @@ the action map is the tensorator followed by the image of the original action, a
 morphisms remain equivariant (`CategoryTheory.Functor.modObjObj_isModHom`). This applies, in
 particular, to passing from algebra coactions to actions on affine schemes by a monoidal spectrum
 functor.
+
+An action of an additive monoid object `E` on `X` restricts to a subobject `i : X' ⟶ X` (a
+monomorphism) whose image is invariant, given a lift of the action along `i`
+(`TauCeti.CategoryTheory.AddModObj.ofMono`); `i` is then equivariant
+(`TauCeti.CategoryTheory.AddModObj.isAddModHom_ofMono`).
 -/
 
 public section
@@ -142,3 +147,48 @@ theorem modObjObj_isModHom (f : X ⟶ Y) [IsModHom M f] :
   exact congrArg (fun k ↦ LaxMonoidal.μ F M X ≫ F.map k) (IsModHom.smul_hom (A := M) (f := f))
 
 end CategoryTheory.Functor
+
+namespace TauCeti.CategoryTheory
+
+variable {C : Type*} [Category C] [MonoidalCategory C] {E X X' : C} [AddMonObj E] [AddModObj E X]
+
+/-- **The action on an invariant subobject.** Let `i : X' ⟶ X` be a monomorphism and
+`v : E ⊗ X' ⟶ X'` a lift of the action on `X` along `i`, so that the image of `i` is invariant
+under `E`. Then `v` is an action of `E` on `X'`, for which `i` is equivariant
+(`TauCeti.CategoryTheory.AddModObj.isAddModHom_ofMono`). -/
+@[instance_reducible]
+def AddModObj.ofMono (i : X' ⟶ X) [Mono i] (v : E ⊗ X' ⟶ X')
+    (hv : v ≫ i = E ◁ i ≫ AddModObj.vadd (M := E) (X := X)) : AddModObj E X' where
+  vadd := v
+  zero_vadd := by
+    have h := AddModObj.zero_vadd (M := E) X
+    simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionObj,
+      selfLeftAction_actionUnitIso] at h ⊢
+    rw [← cancel_mono i, Category.assoc, hv, ← whisker_exchange_assoc, h,
+      leftUnitor_naturality]
+  add_vadd := by
+    have h := AddModObj.add_vadd (M := E) X
+    simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionObj,
+      selfLeftAction_actionAssocIso, selfLeftAction_actionHomRight] at h ⊢
+    rw [← cancel_mono i]
+    simp only [Category.assoc, hv]
+    rw [← whisker_exchange_assoc, h, ← whiskerLeft_comp_assoc, hv, whiskerLeft_comp_assoc,
+      associator_naturality_right_assoc]
+
+/-- The action on an invariant subobject is computed by its defining lift. -/
+@[simp]
+theorem AddModObj.vadd_ofMono (i : X' ⟶ X) [Mono i] (v : E ⊗ X' ⟶ X')
+    (hv : v ≫ i = E ◁ i ≫ AddModObj.vadd (M := E) (X := X)) :
+    letI := AddModObj.ofMono i v hv
+    AddModObj.vadd (M := E) (X := X') = v :=
+  (rfl)
+
+/-- The inclusion of an invariant subobject is equivariant for the induced action. -/
+theorem AddModObj.isAddModHom_ofMono (i : X' ⟶ X) [Mono i] (v : E ⊗ X' ⟶ X')
+    (hv : v ≫ i = E ◁ i ≫ AddModObj.vadd (M := E) (X := X)) :
+    letI := AddModObj.ofMono i v hv
+    IsAddModHom E i :=
+  letI := AddModObj.ofMono i v hv
+  ⟨hv⟩
+
+end TauCeti.CategoryTheory
