@@ -15,7 +15,9 @@ public import Mathlib.Order.Max
 # Lexicographic order on lists
 
 If every partial sum of a list of positive natural numbers is at most the corresponding partial
-sum of a different list, then the first list is lexicographically smaller than the second.
+sum of a different list, then the first list is lexicographically smaller than the second. For
+lists of the same length, the lexicographic order for any relation is preserved by appending
+arbitrary lists (`List.Lex.append_of_length_eq`).
 
 For a linear order `α`, the lexicographic order on `List α` has least element `[]`
 (`List.instOrderBot`), and it is dense as soon as `α` has no least element
@@ -58,6 +60,16 @@ theorem lex_lt_of_sum_take_le {l₁ l₂ : List ℕ} (hpos : ∀ i ∈ l₂, 0 <
           · exact Lex.cons <| ih (fun i hi => hpos i (by simp [hi]))
               (fun k => by simpa using hle (k + 1)) (by simpa using hne)
           · exact Lex.rel hba
+
+/-- For lists of the same length, the lexicographic order is preserved by appending arbitrary
+lists. -/
+theorem Lex.append_of_length_eq {α : Type*} {r : α → α → Prop} {l₁ l₂ : List α}
+    (h : Lex r l₁ l₂) (hl : l₁.length = l₂.length) (l₃ l₄ : List α) :
+    Lex r (l₁ ++ l₃) (l₂ ++ l₄) := by
+  induction h with
+  | nil => simp at hl
+  | cons _ ih => exact .cons (ih (by simpa using hl))
+  | rel h => exact .rel h
 
 /-- Extending the smaller of two lists that is not a prefix of the larger one keeps it smaller. -/
 theorem append_lt_of_lt_of_not_prefix {α : Type*} [LT α] {l₁ l₂ l₃ : List α} (h₁ : l₁ < l₂)

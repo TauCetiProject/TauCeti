@@ -13,6 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Order
 public import TauCeti.GroupTheory.FreeGroup.CyclicallyReduced
 public import TauCeti.GroupTheory.FreeGroup.Nielsen.Generators
 import TauCeti.Algebra.Group.Subgroup.Closure
+import TauCeti.Data.List.Lex
 
 /-!
 # Nielsen reduction of tuples in free groups
@@ -158,12 +159,11 @@ private theorem entryLt_mul_of_two_mul_cancelLength_eq {u v : FreeGroup α}
   rw [toWord_inv (u * v), hw, invRev_append, invRev_invRev, ← hv]
   conv_rhs => rw [← List.take_append_drop (cancelLength u v) u⁻¹.toWord, take_cancelLength]
   have hc : cancelLength u v ≤ v.toWord.length := by simp only [norm] at h₁; omega
-  let : LT (α × Bool) := ⟨LetterLt⟩
   refine List.Shortlex.of_lex (by simp [hc]) ?_
   rw [List.take_append, List.take_append,
     List.take_of_length_le (l := v⁻¹.toWord.take (cancelLength u v)) (by simp; omega),
     List.take_of_length_le (l := v.toWord.take (cancelLength u v)) (by simp; omega)]
-  exact (List.append_lt_append_iff_of_length_eq (by simp [hc])).2 (.inl hlex)
+  exact hlex.append_of_length_eq (by simp [hc]) _ _
 
 
 end Cancellation
