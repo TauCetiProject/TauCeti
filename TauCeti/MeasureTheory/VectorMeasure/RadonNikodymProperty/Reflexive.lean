@@ -69,7 +69,8 @@ with respect to `μ`, and the integral pairing is onto by
 * J. Diestel and J. J. Uhl, Jr., *Vector Measures*, Mathematical Surveys 15, American Mathematical
   Society, 1977, Chapter III, §2.
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
-  Springer, 2016, Theorem 1.3.10, Corollary 1.3.13 and Theorem 1.3.21.
+  Springer, 2016, Theorem 1.3.10, Corollary 1.3.13, Theorem 1.3.21 and the proof of
+  Theorem 1.3.26.
 -/
 
 public section
