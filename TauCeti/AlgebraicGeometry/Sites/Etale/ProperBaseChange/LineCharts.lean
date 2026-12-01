@@ -399,11 +399,12 @@ private theorem exists_pow_eq_mul_of_local (hts : algebraMap B D t * algebraMap 
   obtain ⟨p, hp⟩ := exists_sum_smul_eq_of_mem_sup κ (Ψ := Ψ) hN hPQ
     (Submodule.sub_mem_sup hΦ (Submodule.mul_mem_mul (hL ha) (hL hb)))
   -- Phase 4: solve the fixed-point system `x = ϖ • p(x)` in `A` by multivariate Hensel lifting.
+  have hcoeff (k : e) (m : e →₀ ℕ) : ((ϖ • p) k).coeff m ∈ maximalIdeal A := by
+    rw [Pi.smul_apply, MvPolynomial.smul_eq_C_mul, MvPolynomial.coeff_C_mul,
+      IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+    exact fun h ↦ hϖ (isUnit_of_mul_isUnit_left h)
   obtain ⟨x, hx⟩ : ∃ x : e → A, ∀ k : e, x k = MvPolynomial.aeval x ((ϖ • p) k) :=
-    HenselianLocalRing.exists_aeval_eq fun k m ↦ by
-      rw [Pi.smul_apply, MvPolynomial.smul_eq_C_mul, MvPolynomial.coeff_C_mul,
-        IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-      exact fun h ↦ hϖ (isUnit_of_mul_isUnit_left h)
+    HenselianLocalRing.exists_aeval_eq (fun k ↦ hcoeff k 0) fun k j ↦ hcoeff k (Finsupp.single j 1)
   -- Phase 5: evaluate at `x` and combine the identities with `linear_combination`.
   let ev : MvPolynomial e D →+* D := MvPolynomial.eval (algebraMap A D ∘ x)
   let a₀ : B := ∑ k, x k • a k

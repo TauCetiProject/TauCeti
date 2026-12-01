@@ -18,18 +18,18 @@ import Mathlib.Algebra.Homology.ShortComplex.Ab
 
 For a functor `F : P ⥤ AddCommGrpCat` from a preorder `P` and a commutative square
 `a ≤ b₁ ≤ c`, `a ≤ b₂ ≤ c` in `P`, this file defines the pointwise exactness predicate
-`TauCeti.Preorder.IsMayerVietorisExact F l₁ l₂ h₁ h₂` and proves its equivalence with exactness of
-the canonical short complex `(F.map_commSq …).shortComplex'`
-(`TauCeti.Preorder.shortExact_map_commSq_shortComplex'_iff`).
+`CategoryTheory.Functor.IsMayerVietorisExact F l₁ l₂ h₁ h₂` and proves its equivalence with
+exactness of the canonical short complex `(F.map_commSq …).shortComplex'`
+(`CategoryTheory.Functor.shortExact_map_commSq_shortComplex'_iff`).
 
 ## Main definitions
 
-* `TauCeti.Preorder.IsMayerVietorisExact`: pointwise exactness of
+* `CategoryTheory.Functor.IsMayerVietorisExact`: pointwise exactness of
   `0 → F a → F b₁ × F b₂ → F c → 0` for a functor `F : P ⥤ AddCommGrpCat` from a preorder.
 
 ## Main results
 
-* `TauCeti.Preorder.shortExact_map_commSq_shortComplex'_iff`:
+* `CategoryTheory.Functor.shortExact_map_commSq_shortComplex'_iff`:
   `(F.map_commSq …).shortComplex'.ShortExact` is equivalent to `IsMayerVietorisExact`.
 
 ## Provenance
@@ -41,9 +41,7 @@ Adapted from `New.Variety.IsMayerVietorisExact` in
 
 public section
 
-namespace TauCeti.Preorder
-
-open CategoryTheory
+namespace CategoryTheory.Functor
 
 universe u v
 
@@ -130,7 +128,7 @@ theorem shortExact_map_commSq_shortComplex'_iff {P : Type v} [Preorder P]
     · obtain ⟨f, hfx⟩ := hexact (e.inv (x, y)) (by rw [hg_eq]; exact sub_eq_zero.mpr hxy)
       have hpair : (F.map l₁.hom f, F.map l₂.hom f) = (x, y) := by
         rw [← hf_eq, hfx, ← ConcreteCategory.comp_apply, Iso.inv_hom_id, ConcreteCategory.id_apply]
-      exact ⟨f, congrArg Prod.fst hpair, congrArg Prod.snd hpair⟩
+      exact ⟨f, congrArg _root_.Prod.fst hpair, congrArg _root_.Prod.snd hpair⟩
     · obtain ⟨w, rfl⟩ := hsurj z
       obtain ⟨⟨x, y⟩, rfl⟩ := he_surj w
       exact ⟨x, y, hg_eq (x, y)⟩
@@ -140,7 +138,7 @@ theorem shortExact_map_commSq_shortComplex'_iff {P : Type v} [Preorder P]
       (injective_iff_map_eq_zero S.f.hom).mpr fun x hx ↦ by
         have h0 : (F.map l₁.hom x, F.map l₂.hom x) = (0, 0) := by
           rw [← hf_eq, hx, map_zero, Prod.mk_zero_zero]
-        exact h.eq_zero x (congrArg Prod.fst h0) (congrArg Prod.snd h0)
+        exact h.eq_zero x (congrArg _root_.Prod.fst h0) (congrArg _root_.Prod.snd h0)
     have : Epi S.g := (AddCommGrpCat.epi_iff_surjective S.g).mpr fun z ↦ by
       obtain ⟨x, y, rfl⟩ := h.exists_eq_sub z
       exact ⟨e.inv (x, y), hg_eq (x, y)⟩
@@ -153,4 +151,4 @@ theorem shortExact_map_commSq_shortComplex'_iff {P : Type v} [Preorder P]
     symm
     simp [← ConcreteCategory.comp_apply]
 
-end TauCeti.Preorder
+end CategoryTheory.Functor

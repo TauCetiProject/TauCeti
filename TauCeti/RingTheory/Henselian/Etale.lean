@@ -55,8 +55,8 @@ and this property characterises Henselian local rings (`TauCeti.HenselianLocalRi
 * `TauCeti.HenselianLocalRing.comp_bijective_of_algebra`: the relative form for an étale algebra
   over an arbitrary base `R` and a Henselian local `R`-algebra `S`.
 * `TauCeti.HenselianLocalRing.exists_aeval_eq`: multivariate Hensel lifting for a finite system
-  `x i = p i x` whose coefficients lie in `maximalIdeal A`, proved via `comp_bijective` on the
-  Jacobian localization of `MvPolynomial ι A ⧸ (X i - p i)`.
+  `x i = p i x` whose constant and linear coefficients lie in `maximalIdeal A`, proved via
+  `comp_bijective` on the Jacobian localization of `MvPolynomial ι A ⧸ (X i - p i)`.
 
 ## References
 
@@ -260,7 +260,8 @@ open _root_.Algebra MvPolynomial
 
 private theorem exists_aeval_eq_univ.{w} {A : Type w} [CommRing A] [HenselianLocalRing A]
     {ι : Type w} [Finite ι] {p : ι → MvPolynomial ι A}
-    (hp : ∀ (i : ι) (m : ι →₀ ℕ), (p i).coeff m ∈ maximalIdeal A) :
+    (h0 : ∀ i : ι, (p i).coeff 0 ∈ maximalIdeal A)
+    (h1 : ∀ i j : ι, (p i).coeff (Finsupp.single j 1) ∈ maximalIdeal A) :
     ∃ x : ι → A, ∀ i : ι, x i = MvPolynomial.aeval x (p i) := by
   classical
   let := Fintype.ofFinite ι
@@ -279,11 +280,11 @@ private theorem exists_aeval_eq_univ.{w} {A : Type w} [CommRing A] [HenselianLoc
   have origin_eq_zero {q : MvPolynomial ι A} (hq : q.coeff 0 ∈ maximalIdeal A) : origin q = 0 := by
     simpa [origin, MvPolynomial.constantCoeff_eq, residue_eq_zero_iff] using hq
   have hker : Ideal.span (Set.range (MvPolynomial.X - p)) ≤ RingHom.ker origin :=
-    Ideal.span_le.2 (Set.range_subset_iff.2 fun i ↦ origin_eq_zero (by simpa using hp i 0))
+    Ideal.span_le.2 (Set.range_subset_iff.2 fun i ↦ origin_eq_zero (by simpa using h0 i))
   have hjac : origin.mapMatrix Z.jacobiMatrix = 1 := by
     ext i j
     have h_deriv : origin (MvPolynomial.pderiv i (p j)) = 0 :=
-      origin_eq_zero (by simpa [MvPolynomial.coeff_pderiv] using hp j _)
+      origin_eq_zero (by simpa [MvPolynomial.coeff_pderiv] using h1 j i)
     have h_entry : Z.jacobiMatrix i j = MvPolynomial.pderiv i (MvPolynomial.X j - p j) :=
       Z.jacobiMatrix_apply i j
     simp [h_entry, h_deriv, Matrix.one_apply, Pi.single_apply, eq_comm]
@@ -307,21 +308,26 @@ private theorem exists_aeval_eq_univ.{w} {A : Type w} [CommRing A] [HenselianLoc
     rwa [map_sub, MvPolynomial.aeval_X, sub_eq_zero] at h_rel
   rw [← MvPolynomial.comp_aeval_apply, ← h_val]
 
-/-- **Multivariate Hensel's lemma for a Henselian local ring.** If every coefficient of
-`p i : MvPolynomial ι A` lies in `IsLocalRing.maximalIdeal A`, then the system
+/-- **Multivariate Hensel's lemma for a Henselian local ring.** If the constant and linear
+coefficients of `p i : MvPolynomial ι A` lie in `IsLocalRing.maximalIdeal A`, then the system
 `x i = MvPolynomial.aeval x (p i)` has a solution `x : ι → A`. -/
 theorem exists_aeval_eq.{w, v} {A : Type w} [CommRing A] [HenselianLocalRing A]
     {ι : Type v} [Finite ι] {p : ι → MvPolynomial ι A}
-    (hp : ∀ (i : ι) (m : ι →₀ ℕ), (p i).coeff m ∈ maximalIdeal A) :
+    (h0 : ∀ i : ι, (p i).coeff 0 ∈ maximalIdeal A)
+    (h1 : ∀ i j : ι, (p i).coeff (Finsupp.single j 1) ∈ maximalIdeal A) :
     ∃ x : ι → A, ∀ i : ι, x i = MvPolynomial.aeval x (p i) := by
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
   let e' : ULift.{w} (Fin n) ≃ ι := Equiv.ulift.trans e.symm
   obtain ⟨x, hx⟩ := exists_aeval_eq_univ (p := fun i ↦ MvPolynomial.rename e'.symm (p (e' i)))
-    fun i m ↦ by
-      have hm : Finsupp.mapDomain e'.symm (Finsupp.mapDomain e' m) = m := by
-        rw [← Finsupp.mapDomain_comp, e'.symm_comp_self, Finsupp.mapDomain_id]
-      rw [← hm, MvPolynomial.coeff_rename_mapDomain _ e'.symm.injective]
-      exact hp (e' i) (Finsupp.mapDomain e' m)
+    (fun i ↦ by
+      rw [← Finsupp.mapDomain_zero (f := e'.symm),
+        MvPolynomial.coeff_rename_mapDomain _ e'.symm.injective]
+      exact h0 (e' i))
+    (fun i j ↦ by
+      have hj : Finsupp.mapDomain e'.symm (Finsupp.single (e' j) 1) = Finsupp.single j 1 := by
+        rw [Finsupp.mapDomain_single, e'.symm_apply_apply]
+      rw [← hj, MvPolynomial.coeff_rename_mapDomain _ e'.symm.injective]
+      exact h1 (e' i) (e' j))
   refine ⟨fun i ↦ x (e'.symm i), fun i ↦ ?_⟩
   have hi := hx (e'.symm i)
   rw [e'.apply_symm_apply, MvPolynomial.aeval_rename] at hi

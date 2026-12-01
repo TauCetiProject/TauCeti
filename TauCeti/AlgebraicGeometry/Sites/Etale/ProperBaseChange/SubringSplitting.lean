@@ -803,8 +803,7 @@ private theorem isMayerVietorisExact_adjoinChart [IsAlgClosed K] [PreValuationRi
             ∃ ε : B.val, ε + r * ε ^ 2 = 1)) ∨
       IsLocalRing B.val) :
     let h_split := absolutelyIntegrallyClosedSubrings.isSplitting_adjoinChart B ht ht_inv
-    Preorder.IsMayerVietorisExact
-      (absolutelyIntegrallyClosedSubrings.locallyConstantFunctor J γ (ZMod ℓ))
+    (absolutelyIntegrallyClosedSubrings.locallyConstantFunctor J γ (ZMod ℓ)).IsMayerVietorisExact
       h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le := by
   -- Phase 1: equip the three charts with inclusion algebras, away localizations, and integrality.
   intro h_split
@@ -860,8 +859,7 @@ theorem absolutelyIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExa
     (B : absolutelyIntegrallyClosedSubrings γ) (hB : ¬∀ x : K, x ∈ B.val ∨ x⁻¹ ∈ B.val) :
     ∃ (B₁ B₂ B₃ : absolutelyIntegrallyClosedSubrings γ)
       (h_split : absolutelyIntegrallyClosedSubrings.IsSplitting B B₁ B₂ B₃),
-      Preorder.IsMayerVietorisExact
-        (absolutelyIntegrallyClosedSubrings.locallyConstantFunctor J γ (ZMod ℓ))
+      (absolutelyIntegrallyClosedSubrings.locallyConstantFunctor J γ (ZMod ℓ)).IsMayerVietorisExact
         h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le := by
   obtain ⟨t, ht, ht_inv, h_case⟩ :=
     Subring.exists_notMem_and_inv_notMem_of_isAbsolutelyIntegrallyClosed B.val
