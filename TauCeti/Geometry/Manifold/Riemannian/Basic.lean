@@ -41,10 +41,6 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   Riemannian bundle as a continuous Riemannian bundle.
 * `IsContMDiffRiemannianBundle.vectorSpace`: the standard metric of an inner product space is
   analytic.
-* `TauCeti.contMDiffRiemannianMetricVectorSpace`: the Euclidean metric of a real inner product
-  space, as a `C^n` Riemannian metric; `TauCeti.contMDiffRiemannianMetricVectorSpace_inner` and
-  `TauCeti.riemannianBundle_mk_contMDiffRiemannianMetricVectorSpace`: it is the inner product of
-  the space, and installing it as the `RiemannianBundle` instance recovers the standard one.
 * `TauCeti.mdifferentiableAt_of_inner_mfderiv`: a map whose tangent map preserves the inner
   products is differentiable.
 * `ContMDiffOn.continuousOn_norm_mfderiv_apply`: the norm `‖df_z ξ‖` is jointly continuous
@@ -265,32 +261,6 @@ theorem riemannianMetricVectorSpace_inner {V : Type*} [NormedAddCommGroup V]
   -- The metric is `innerSL ℝ` on each fibre, and `TangentSpace` is a type synonym for `V` whose
   -- identification `fromTangentSpace` with `V` is the identity.
   rfl
-
-/-- The **Euclidean metric** of a real inner product space `V`: its inner product on every tangent
-space, as a `C^n` Riemannian metric on the tangent bundle. -/
-def contMDiffRiemannianMetricVectorSpace (V : Type*) [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] {n : ℕ∞ω} :
-    ContMDiffRiemannianMetric 𝓘(ℝ, V) n V (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x) :=
-  ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
-
-/-- The Euclidean metric pairs two tangent vectors by their inner product in `V`. -/
-@[simp]
-theorem contMDiffRiemannianMetricVectorSpace_inner {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] {n : ℕ∞ω} (x : V) (v w : TangentSpace 𝓘(ℝ, V) x) :
-    (contMDiffRiemannianMetricVectorSpace V (n := n)).inner x v w = ⟪(v : V), (w : V)⟫_ℝ := by
-  rw [contMDiffRiemannianMetricVectorSpace,
-    ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner]
-  -- The tangent space of `V` at `x` is `V` with its own inner product.
-  rfl
-
-/-- Installing the Euclidean metric as the `RiemannianBundle` instance of `V` recovers the
-standard instance. -/
-theorem riemannianBundle_mk_contMDiffRiemannianMetricVectorSpace {V : Type*}
-    [NormedAddCommGroup V] [InnerProductSpace ℝ V] {n : ℕ∞ω} :
-    (⟨(contMDiffRiemannianMetricVectorSpace V (n := n)).toRiemannianMetric⟩ :
-      RiemannianBundle (fun x : V ↦ TangentSpace 𝓘(ℝ, V) x)) =
-      instRiemannianBundleTangentSpaceRealModelWithCornersSelf :=
-  (rfl)
 
 end TauCeti
 

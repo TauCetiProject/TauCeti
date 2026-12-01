@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.Covering.Quotient
+public import TauCeti.Algebra.Group.Units.Equiv
 public import TauCeti.AlgebraicTopology.EilenbergMacLane.Covering
 public import TauCeti.Geometry.Manifold.Instances.Quotient
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
@@ -92,19 +93,6 @@ abbrev DeckGroup : Type :=
 
 namespace DeckGroup
 
-/-- In the deck group, `m` glides act on the shift factor by `(-1)ᵐ`. -/
-@[simp]
-theorem toAdd_inv_zpow_apply (m : ℤ) (n : Multiplicative ℤ) :
-    toAdd ((MulEquiv.inv (Multiplicative ℤ) ^ m) n) = (m.negOnePow : ℤ) * toAdd n := by
-  induction m using Int.induction_on generalizing n with
-  | zero => simp
-  | succ m ih =>
-    rw [zpow_add_one, MulAut.mul_apply, ih, Int.negOnePow_succ]
-    simp
-  | pred m ih =>
-    rw [zpow_sub_one, MulAut.mul_apply, ih, Int.negOnePow_sub, Int.negOnePow_one]
-    simp
-
 /-- The linear part `x + iy ↦ x + (-1)ᵐ iy` of the action of a deck transformation with `m`
 glides: the identity for even `m` and complex conjugation for odd `m`. -/
 def linearPart (m : ℤ) : ℂ →L[ℝ] ℂ :=
@@ -168,8 +156,8 @@ instance : MulAction DeckGroup ℂ where
     · simp only [re_smul, SemidirectProduct.mul_right, toAdd_mul, Int.cast_add]
       ring
     · simp only [im_smul, SemidirectProduct.mul_left, SemidirectProduct.mul_right, toAdd_mul,
-        zpowersHom_apply, toAdd_inv_zpow_apply, Int.negOnePow_add, Units.val_mul, Int.cast_add,
-        Int.cast_mul]
+        zpowersHom_apply, MulEquiv.inv_zpow_apply, toAdd_zpow, smul_eq_mul,
+        Int.negOnePow_add, Units.val_mul, Int.cast_add, Int.cast_mul]
       ring
 
 /-- The deck group acts by smooth maps. -/
@@ -260,18 +248,18 @@ end DeckGroup
 
 /-- The deck transformations are isometries of the Euclidean metric. -/
 private theorem inner_mfderiv_smul (γ : DeckGroup) (z : ℂ) (v w : TangentSpace 𝓘(ℝ, ℂ) z) :
-    (contMDiffRiemannianMetricVectorSpace ℂ (n := ∞)).inner (γ • z)
+    ((riemannianMetricVectorSpace ℂ).ofLE (m := ∞) le_top).inner (γ • z)
       (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (γ • ·) z v) (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (γ • ·) z w) =
-      (contMDiffRiemannianMetricVectorSpace ℂ (n := ∞)).inner z v w := by
-  rw [contMDiffRiemannianMetricVectorSpace_inner, contMDiffRiemannianMetricVectorSpace_inner,
-    DeckGroup.mfderiv_smul]
+      ((riemannianMetricVectorSpace ℂ).ofLE (m := ∞) le_top).inner z v w := by
+  rw [ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner,
+    riemannianMetricVectorSpace_inner, DeckGroup.mfderiv_smul]
   exact DeckGroup.inner_linearPart _ v w
 
 /-- The **flat metric** on the orbit space of the deck group, descended from the Euclidean metric
 of `ℂ`. -/
 def flatMetric : ContMDiffRiemannianMetric 𝓘(ℝ, ℂ) ∞ ℂ
     (fun x : MulAction.orbitRel.Quotient DeckGroup ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
-  (contMDiffRiemannianMetricVectorSpace ℂ).quotient inner_mfderiv_smul
+  ((riemannianMetricVectorSpace ℂ).ofLE le_top).quotient inner_mfderiv_smul
 
 /-- Read in the charts of the orbit space, the flat metric is the Euclidean inner product of
 `ℂ`. -/
@@ -279,10 +267,11 @@ def flatMetric : ContMDiffRiemannianMetric 𝓘(ℝ, ℂ) ∞ ℂ
 theorem flatMetric_inner_mk (z v w : ℂ) :
     flatMetric.inner (Quotient.mk (MulAction.orbitRel DeckGroup ℂ) z) v w = ⟪v, w⟫_ℝ := by
   generalize Quotient.mk (MulAction.orbitRel DeckGroup ℂ) z = x
-  have h := (contMDiffRiemannianMetricVectorSpace ℂ).quotient_inner_mfderiv inner_mfderiv_smul
+  have h := ((riemannianMetricVectorSpace ℂ).ofLE le_top).quotient_inner_mfderiv inner_mfderiv_smul
     (chartAt ℂ x x) v w
   rw [mfderiv_quotientMk_chartAt_self, quotientMk_chartAt_self] at h
-  exact h.trans (contMDiffRiemannianMetricVectorSpace_inner _ v w)
+  rw [ContMDiffRiemannianMetric.ofLE_inner] at h
+  exact h.trans (riemannianMetricVectorSpace_inner _ v w)
 
 end FlatKleinBottle
 
@@ -337,14 +326,15 @@ theorem isLocalRiemannianIsometry_mk : IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 
       (fun x : MulAction.orbitRel.Quotient DeckGroup ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
     ⟨flatMetric.toRiemannianMetric⟩
   -- `isLocalRiemannianIsometry_quotient` installs the Euclidean metric as the `RiemannianBundle`
-  -- instance of `ℂ`, which is only propositionally the standard instance.
+  -- of `ℂ`; Mathlib's standard instance is defined as this metric, which the rewrite records.
+  have hq := ContMDiffRiemannianMetric.isLocalRiemannianIsometry_quotient
+    ((riemannianMetricVectorSpace ℂ).ofLE (m := ∞) le_top) inner_mfderiv_smul
+  rw [show @Eq (RiemannianBundle (fun x : ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) x))
+      ⟨((riemannianMetricVectorSpace ℂ).ofLE (m := ∞) le_top).toRiemannianMetric⟩ inferInstance from
+    congrArg RiemannianBundle.mk (ContMDiffRiemannianMetric.toRiemannianMetric_ofLE _ _)] at hq
   rw [mk_eq_comp]
   simpa only [WithMetric.coe_riemannianIsometry_symm] using
-    (WithMetric.riemannianIsometry flatMetric).symm.isLocalRiemannianIsometry.comp
-      (riemannianBundle_mk_contMDiffRiemannianMetricVectorSpace (V := ℂ) (n := ∞) ▸
-        (contMDiffRiemannianMetricVectorSpace ℂ).isLocalRiemannianIsometry_quotient
-          inner_mfderiv_smul :
-        IsLocalRiemannianIsometry 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (Quotient.mk (MulAction.orbitRel DeckGroup ℂ)))
+    (WithMetric.riemannianIsometry flatMetric).symm.isLocalRiemannianIsometry.comp hq
 
 /-- The flat Klein bottle is compact: it is the image of the closed unit square. -/
 instance instCompactSpace : CompactSpace FlatKleinBottle := by
