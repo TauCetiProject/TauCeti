@@ -12,6 +12,7 @@ import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Data.ZMod.Divisibility
 import TauCeti.Data.ZMod.Two
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.LinearAlgebra.Matrix.RationalVector
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.LevelThree
@@ -50,7 +51,8 @@ For modular units one additionally excludes integral parameters.
 * `TauCeti.ModularForm.siegelFunction_div_pow_smul_of_mem_Gamma`: `g_{a/N}^{12N / gcd(6, N)}`
   is invariant under `Γ(N)`.
 * `TauCeti.ModularForm.siegelFunction_div_pow_twelve_mul_congr`,
-  `siegelFunction_div_pow_twelve_mul_eq_zmod`, `siegelFunction_div_pow_twelve_mul_smul_eq_zmod`,
+  `siegelFunction_div_pow_twelve_mul_eq_siegelFunction_zmod_pow_twelve_mul`,
+  `siegelFunction_div_pow_twelve_mul_smul_eq_siegelFunction_zmod_pow_twelve_mul`,
   `siegelFunction_zmod_pow_twelve_mul_smul`,
   `prod_comp_siegelFunction_zmod_pow_twelve_mul_smul`: congruence modulo `N` and `SL₂(ℤ)`-action
   on `g_{a/N}^{12 k}`, `g_{v/N}^{12 k}`, and products over `(ℤ/Nℤ)² \ {0}` for `N ∣ 6 * k`.
@@ -175,8 +177,8 @@ theorem siegelFunction_div_pow_twelve_mul_congr {N k : ℕ} (hk : N ∣ 6 * k) {
 
 /-- On the upper half-plane, if `N ∣ 6 * k`, then `g_{a/N}(τ)^{12 k}` agrees with
 `g_{((a mod N)/N)}(τ)^{12 k}`. -/
-theorem siegelFunction_div_pow_twelve_mul_eq_zmod {N k : ℕ} (hk : N ∣ 6 * k) (a : Fin 2 → ℤ)
-    {τ : ℂ} (hτ : 0 < τ.im) :
+theorem siegelFunction_div_pow_twelve_mul_eq_siegelFunction_zmod_pow_twelve_mul {N k : ℕ}
+    (hk : N ∣ 6 * k) (a : Fin 2 → ℤ) {τ : ℂ} (hτ : 0 < τ.im) :
     siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * k) =
       siegelFunction (fun i ↦ ((a i : ZMod N).val : ℝ) / N) τ ^ (12 * k) := by
   rcases eq_or_ne N 0 with rfl | hN; · simp
@@ -186,13 +188,13 @@ theorem siegelFunction_div_pow_twelve_mul_eq_zmod {N k : ℕ} (hk : N ∣ 6 * k)
 
 /-- On the upper half-plane, if `N ∣ 6 * k`, then `g_{a/N}(γ • τ)^{12 k}` agrees with
 `g_{((a γ mod N)/N)}(τ)^{12 k}` for every `γ ∈ SL₂(ℤ)`. -/
-theorem siegelFunction_div_pow_twelve_mul_smul_eq_zmod {N k : ℕ} (hk : N ∣ 6 * k)
-    (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) (τ : ℍ) :
+theorem siegelFunction_div_pow_twelve_mul_smul_eq_siegelFunction_zmod_pow_twelve_mul {N k : ℕ}
+    (hk : N ∣ 6 * k) (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) (τ : ℍ) :
     siegelFunction (fun i ↦ (a i : ℝ) / N) ↑(γ • τ) ^ (12 * k) =
       siegelFunction (fun i ↦
         (((a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) i : ZMod N).val : ℝ) / N) τ ^ (12 * k) := by
   rw [siegelFunction_pow_twelve_mul_smul, Matrix.vecMul_div_map_intCast,
-    siegelFunction_div_pow_twelve_mul_eq_zmod hk _ τ.im_pos]
+    siegelFunction_div_pow_twelve_mul_eq_siegelFunction_zmod_pow_twelve_mul hk _ τ.im_pos]
 
 /-- For `[NeZero N]` and `N ∣ 6 * k`, the `(12 * k)`-th power of `g_{v/N}` transforms under
 `γ ∈ SL₂(ℤ)` via the right row-vector action of `γ mod N` on `Fin 2 → ZMod N`. -/
@@ -207,7 +209,7 @@ theorem siegelFunction_zmod_pow_twelve_mul_smul {N k : ℕ} [NeZero N] (hk : N �
   have hvec := (Int.castRingHom (ZMod N)).map_vecMul (γ : Matrix (Fin 2) (Fin 2) ℤ) a
   have hca : (Int.castRingHom (ZMod N)) ∘ a = v := by ext i; simp [a]
   rw [hca] at hvec
-  rw [ha, siegelFunction_div_pow_twelve_mul_smul_eq_zmod hk a γ τ]
+  rw [ha, siegelFunction_div_pow_twelve_mul_smul_eq_siegelFunction_zmod_pow_twelve_mul hk a γ τ]
   congr 3
   ext j
   simpa [Function.comp_apply] using
@@ -249,13 +251,12 @@ upper half-plane. -/
 theorem mdifferentiable_prod_siegelFunction_div_zpow {N : ℕ} [NeZero N] {ι : Type*} (s : Finset ι)
     (a : ι → Fin 2 → ℤ) (m : ι → ℤ) (ha : ∀ i ∈ s, (fun j ↦ (a i j : ZMod N)) ≠ 0) :
     MDiff fun τ : ℍ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i := by
-  rw [UpperHalfPlane.mdifferentiable_iff]
-  refine DifferentiableOn.congr
-    (f := fun z : ℂ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) z ^ m i)
-    (DifferentiableOn.fun_finsetProd fun i hi ↦ (differentiableOn_siegelFunction _).zpow
-      (.inl fun z hz ↦ siegelFunction_div_ne_zero (ha i hi) hz))
-    fun z hz ↦ ?_
-  simp [Function.comp_apply, ofComplex_apply_of_im_pos hz]
+  rw [show (fun τ : ℍ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i) =
+      ∏ i ∈ s, (fun τ : ℍ ↦ siegelFunction (fun j ↦ (a i j : ℝ) / N) τ) ^ m i from
+    funext fun τ ↦ by rw [Finset.prod_apply]; rfl]
+  exact MDifferentiable.prod fun i hi ↦
+    (mdifferentiable_siegelFunction _).zpow
+      (fun τ ↦ siegelFunction_div_ne_zero (ha i hi) τ.im_pos) (m i)
 
 /-! ### Products of Siegel functions and the quadratic relations -/
 

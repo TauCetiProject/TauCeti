@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.RationalVector
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
-import TauCeti.NumberTheory.ModularForms.SiegelFunction.QExpansion
+public import TauCeti.NumberTheory.ModularForms.SiegelFunction.QExpansion
 
 /-!
 # Siegel modular units on `X(N)`
@@ -47,6 +47,8 @@ right by `γ`; the conditions are preserved by this substitution.
   exactly when the conditions hold.
 * `TauCeti.ModularForm.exists_unop_modularFunctionAction_siegelMeromorphicFunction`: `γ` sends the
   unit of `(aᵢ, mᵢ)` to a twelfth root of unity times the unit of `(aᵢ γ, mᵢ)`.
+* `TauCeti.ModularForm.order_ofCusp_cuspOrbitOfSL2Z_siegelMeromorphicFunction`: the order of the
+  unit at the cusp represented by `γ • ∞`.
 
 ## References
 
@@ -253,5 +255,37 @@ theorem exists_unop_modularFunctionAction_siegelMeromorphicFunction (γ : SL(2, 
     rw [siegelMeromorphicFunction_of_not h,
       siegelMeromorphicFunction_of_not (mt (isSiegelUnitData_vecMul_iff γ).mp h), map_zero,
       mul_zero]
+
+/-- **Order of a Siegel modular unit at a cusp.** Under `IsSiegelUnitData`, the order of
+`siegelMeromorphicFunction N s a m` at the cusp represented by `γ • ∞` (`γ ∈ SL(2, ℤ)`) is
+`(∑ i ∈ s, mᵢ * siegelPowerCuspExponent N ((aᵢ γ) mod N)) / (12 N)`. -/
+theorem order_ofCusp_cuspOrbitOfSL2Z_siegelMeromorphicFunction (h : IsSiegelUnitData N s a m)
+    (γ : SL(2, ℤ)) :
+    MeromorphicFunction.order (ofCusp ((Gamma N).cuspOrbitOfSL2Z γ))
+        (siegelMeromorphicFunction N s a m) =
+      (((∑ i ∈ s, m i * siegelPowerCuspExponent N
+        (fun j ↦ ((a i ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j : ZMod N))) /
+          ((12 * N : ℕ) : ℤ) : ℤ) : WithTop ℤ) := by
+  let D := (cuspDatumInftyGamma N).conj (conjAct_sl2zToPSL2R_smul_map_Gamma γ)
+  have hD_cusp : D.cuspOrbit = (Gamma N).cuspOrbitOfSL2Z γ :=
+    Subtype.ext (by
+      rw [Subgroup.CuspDatum.cuspOrbit_val, Subgroup.cuspOrbitOfSL2Z_val,
+        Subgroup.CuspDatum.conj_cusp, cuspDatumInftyGamma_cusp])
+  have hD_ext : Subgroup.CuspDatum.cuspExtension D
+      (fun τ : ℍ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i) =
+      cuspFunction N fun τ : ℍ ↦
+        ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i := by
+    rw [Subgroup.CuspDatum.cuspExtension_def]
+    simp only [D, Subgroup.CuspDatum.conj_width, cuspDatumInftyGamma_width,
+      Subgroup.CuspDatum.conj_scaling, cuspDatumInftyGamma_scaling, one_mul, inv_inv,
+      UpperHalfPlane.sl2zToPSL2R_smul]
+  rw [MeromorphicFunction.order_apply, ← hD_cusp,
+    Subgroup.CompactifiedQuotient.meromorphicOrderAt_ofCusp D
+      (finitePart_siegelMeromorphicFunction_ofQuotient_mk h),
+    hD_ext]
+  exact meromorphicOrderAt_cuspFunction_prod_siegelFunction_div_zpow_smul s a m
+    (fun i hi _ ↦ (TauCeti.forall_dvd_iff_zmod_eq_zero (a i)).not.mp (h.not_dvd i hi)) γ
+    (meromorphicAt_cuspFunction_prod_siegelFunction_div_zpow_smul s a m
+      h.dvd_sum_sq₀ h.dvd_sum_sq₁ h.dvd_sum_mul h.twelve_dvd γ)
 
 end TauCeti.ModularForm

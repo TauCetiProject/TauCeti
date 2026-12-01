@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.QExpansion
 import Mathlib.RingTheory.RootsOfUnity.Lemmas
-import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.ModularForms.LevelOne.Invariant
 import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
@@ -51,20 +50,45 @@ namespace TauCeti.ModularForm
 /-- The sum of `siegelPowerCuspExponent N v` over all nonzero `v ∈ (ℤ/Nℤ)²` vanishes. -/
 theorem sum_siegelPowerCuspExponent_erase_zero (N : ℕ) [NeZero N] :
     ∑ v ∈ (Finset.univ : Finset (Fin 2 → ZMod N)).erase 0, siegelPowerCuspExponent N v = 0 := by
-  set f : ℕ → ℤ := fun k ↦ 6 * (k : ℤ) ^ 2 - 6 * (N : ℤ) * k + (N : ℤ) ^ 2
+  have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
+  have hN : (N : ℝ) ≠ 0 := hNpos.ne'
   rw [Finset.sum_erase_eq_sub (Finset.mem_univ (0 : Fin 2 → ZMod N)),
-    siegelPowerCuspExponent_zero, sub_eq_zero,
-    Fintype.sum_equiv (piFinTwoEquiv fun _ ↦ ZMod N) (siegelPowerCuspExponent N)
-      (fun p ↦ f p.1.val) (fun v ↦ siegelPowerCuspExponent_def N v),
-    Fintype.sum_prod_type]
-  simp only [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul, ← Finset.mul_sum,
-    ZMod.sum_val_eq_sum_range f]
-  have hterm (k : ℕ) : f k = (k : ℤ) ^ 2 * 6 - 3 * (N : ℤ) * ((k : ℤ) * 2) + (N : ℤ) ^ 2 := by
-    dsimp [f]; ring
-  simp only [hterm, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul,
-    ← Finset.mul_sum, Finset.sum_range_natCast_sq_mul_six, Finset.sum_range_natCast_mul_two,
-    Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-  ring
+    siegelPowerCuspExponent_zero, sub_eq_zero]
+  have hterm (k : ℕ) : (siegelPowerCuspExponent N ![((k : ℕ) : ZMod N), 0] : ℝ) =
+      6 * (N : ℝ) ^ 2 * bernoulliFun 2 (Int.fract ((k : ℝ) / N)) := by
+    have h := siegelPowerCuspExponent_eq_mul_bernoulliFun (N := N) ![((k : ℕ) : ℤ), 0]
+    convert h using 3
+    · ext i; fin_cases i <;> simp
+    · simp
+  have hcast : ((∑ v : Fin 2 → ZMod N, siegelPowerCuspExponent N v : ℤ) : ℝ) =
+      (((N : ℤ) ^ 2 : ℤ) : ℝ) := by
+    rw [Int.cast_sum, Fintype.sum_equiv (piFinTwoEquiv fun _ ↦ ZMod N)
+        (fun v ↦ (siegelPowerCuspExponent N v : ℝ))
+        (fun p ↦ (siegelPowerCuspExponent N ![p.1, 0] : ℝ))
+        (fun v ↦ congrArg Int.cast (siegelPowerCuspExponent_congr rfl)),
+      Fintype.sum_prod_type]
+    simp only [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul, ← Finset.mul_sum]
+    have hsum : (∑ x : ZMod N, (siegelPowerCuspExponent N ![x, 0] : ℝ)) =
+        ∑ k ∈ Finset.range N, (6 * (N : ℝ) ^ 2 * bernoulliFun 2 (0 + (k : ℝ) / N)) := by
+      rw [show (∑ x : ZMod N, (siegelPowerCuspExponent N ![x, 0] : ℝ)) =
+            ∑ x : ZMod N, (siegelPowerCuspExponent N ![((x.val : ℕ) : ZMod N), 0] : ℝ) from
+          Finset.sum_congr rfl fun x _ ↦ by simp,
+        ZMod.sum_val_eq_sum_range
+          (fun k ↦ (siegelPowerCuspExponent N ![((k : ℕ) : ZMod N), 0] : ℝ))]
+      refine Finset.sum_congr rfl fun k hk ↦ ?_
+      have hk' : (k : ℝ) < N := Nat.cast_lt.mpr (Finset.mem_range.mp hk)
+      rw [hterm, zero_add, Int.fract_eq_self.mpr ⟨by positivity, (div_lt_one hNpos).mpr hk'⟩]
+    have hmul := bernoulliFun_mul 2 (NeZero.ne N) 0
+    nth_rw 1 [mul_zero, bernoulliFun_two] at hmul
+    rw [hsum, ← Finset.mul_sum]
+    have hB : ∑ k ∈ Finset.range N, bernoulliFun 2 (0 + (k : ℝ) / N) = (1 / 6 : ℝ) / N := by
+      have : (N : ℝ) ^ 2 / N = N := by field_simp
+      rw [this] at hmul
+      exact (eq_div_iff hN).mpr (by linarith)
+    rw [hB]
+    push_cast
+    field_simp
+  exact_mod_cast hcast
 
 private theorem prod_leadingCoeff_zero_first {N : ℕ} [NeZero N] :
     ∏ v ∈ ((Finset.univ : Finset (Fin 2 → ZMod N)).erase 0).filter (fun v ↦ v 0 = 0),
@@ -196,7 +220,9 @@ theorem natCast_div_siegelFunction_div_pow_twelve_mul_eq_prod_erase {N : ℕ} [N
   have hne : siegelFunction (fun i ↦ ((v i).val : ℝ) / N) τ ^ (12 * N) ≠ 0 :=
     pow_ne_zero _ (siegelFunction_div_ne_zero
       (by simpa [v, ZMod.natCast_zmod_val] using hv) τ.im_pos)
-  rw [div_pow, siegelFunction_div_pow_twelve_mul_eq_zmod (dvd_mul_left N 6) a τ.im_pos,
+  rw [div_pow,
+    siegelFunction_div_pow_twelve_mul_eq_siegelFunction_zmod_pow_twelve_mul
+      (dvd_mul_left N 6) a τ.im_pos,
     ← prod_siegelFunction_zmod_pow_twelve_mul_eq N τ,
     ← Finset.mul_prod_erase _ _ (Finset.mem_erase.mpr ⟨hv, Finset.mem_univ v⟩),
     mul_div_cancel_left₀ _ hne]

@@ -398,7 +398,9 @@ theorem laurentQExpansion_siegelFunction_div_pow_twelve_mul_coeff_mem_adjoin {N 
   set v : Fin 2 → ZMod N := fun i ↦ (a i : ZMod N)
   have hfun : (fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N)) =
       fun τ : ℍ ↦ siegelFunction (fun i ↦ ((v i).val : ℝ) / N) τ ^ (12 * N) :=
-    funext fun τ ↦ siegelFunction_div_pow_twelve_mul_eq_zmod (dvd_mul_left N 6) a τ.im_pos
+    funext fun τ ↦
+      siegelFunction_div_pow_twelve_mul_eq_siegelFunction_zmod_pow_twelve_mul
+        (dvd_mul_left N 6) a τ.im_pos
   rw [hfun, ← mapRingHom_aeval_exp_siegelPowerLaurentSeries v, HahnSeries.coeff_mapRingHom,
     AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.adjoin_singleton_eq_range_aeval]
   exact ⟨(siegelPowerLaurentSeries N v).coeff n, rfl⟩
@@ -543,7 +545,8 @@ theorem meromorphicAt_cuspFunction_siegelFunction_div_pow_twelve_mul_smul (N : �
   rcases eq_or_ne N 0 with rfl | hN
   · simp only [mul_zero, pow_zero]; exact meromorphicAt_cuspFunction_const 1
   have : NeZero N := ⟨hN⟩
-  simp_rw [siegelFunction_div_pow_twelve_mul_smul_eq_zmod (dvd_mul_left N 6) a γ]
+  simp_rw [siegelFunction_div_pow_twelve_mul_smul_eq_siegelFunction_zmod_pow_twelve_mul
+    (dvd_mul_left N 6) a γ]
   exact meromorphicAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul N _
 
 /-- **Cusp order of `g_{a/N}^{12 N}` at `γ • ∞`.** For `0 < N` and `a ∉ N ℤ²`, the `q_N`-order of
@@ -556,7 +559,9 @@ theorem meromorphicOrderAt_cuspFunction_siegelFunction_div_pow_twelve_mul_smul {
   have hfun : (fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) ↑(γ • τ) ^ (12 * N)) =
       fun τ : ℍ ↦ siegelFunction (fun i ↦
         (((Int.castRingHom (ZMod N) ∘ a) i).val : ℝ) / N) ↑(γ • τ) ^ (12 * N) :=
-    funext fun τ ↦ siegelFunction_div_pow_twelve_mul_eq_zmod (dvd_mul_left N 6) a (γ • τ).im_pos
+    funext fun τ ↦
+      siegelFunction_div_pow_twelve_mul_eq_siegelFunction_zmod_pow_twelve_mul
+        (dvd_mul_left N 6) a (γ • τ).im_pos
   rw [hfun, meromorphicOrderAt_cuspFunction_siegelFunction_zmod_pow_twelve_mul_smul
     (v := Int.castRingHom (ZMod N) ∘ a) ha γ]
   refine congrArg (fun w ↦ (siegelPowerCuspExponent N w : WithTop ℤ)) (funext fun j ↦ ?_)

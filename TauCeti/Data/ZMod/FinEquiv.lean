@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.ZMod.Basic
+import TauCeti.Algebra.BigOperators.Finset.Erase
 
 /-!
 # Applying `ZMod.finEquiv`
@@ -82,26 +83,13 @@ nonnegative representative summed over the nonzero residues modulo `n + 1` is it
 theorem prod_erase_zero_val_eq_prod_range {n : ℕ} {M : Type*} [CommMonoid M] (f : ℕ → M) :
     ∏ x ∈ (Finset.univ : Finset (ZMod (n + 1))).erase 0, f x.val =
       ∏ k ∈ Finset.range n, f (k + 1) := by
-  refine Finset.prod_bij (fun x _ ↦ x.val - 1) ?_ ?_ ?_ ?_
-  · intro x hx
-    have hx0 : x.val ≠ 0 := mt (ZMod.val_eq_zero _).mp (Finset.mem_erase.mp hx).1
-    have hlt : x.val < n + 1 := x.val_lt
-    exact Finset.mem_range.mpr (by omega)
-  · intro x hx y hy hxy
-    have hx0 : x.val ≠ 0 := mt (ZMod.val_eq_zero _).mp (Finset.mem_erase.mp hx).1
-    have hy0 : y.val ≠ 0 := mt (ZMod.val_eq_zero _).mp (Finset.mem_erase.mp hy).1
-    exact ZMod.val_injective (n + 1) (by omega)
-  · intro k hk
-    have hk' : k < n := Finset.mem_range.mp hk
-    refine ⟨((k + 1 : ℕ) : ZMod (n + 1)), Finset.mem_erase.mpr ⟨?_, Finset.mem_univ _⟩, ?_⟩
-    · intro h0
-      have := congrArg ZMod.val h0
-      rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_zero] at this
-      omega
-    · rw [ZMod.val_natCast_of_lt (by omega)]; omega
-  · intro x hx
-    have hx0 : x.val ≠ 0 := mt (ZMod.val_eq_zero _).mp (Finset.mem_erase.mp hx).1
-    exact congrArg f (by omega)
+  have he : (Finset.univ : Finset (Fin (n + 1))).erase 0 = Finset.Ioi 0 := by
+    ext j; simp
+  rw [Equiv.prod_univ_erase (ZMod.finEquiv (n + 1)).symm.toEquiv
+      (map_zero (ZMod.finEquiv (n + 1)).symm)
+      (fun x ↦ f x.val) (fun j ↦ f j.val) (fun x _ ↦ by simp),
+    he, Fin.prod_Ioi_zero, Finset.prod_range]
+  rfl
 
 /-- **Multiplying over shifted representatives.** For `n > 0`, a function of the representative
 of `x - c` multiplied over the residues modulo `n` is its product over `range n`. -/

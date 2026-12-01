@@ -40,7 +40,10 @@ private noncomputable def shiftedQPochhammerPos {R : Type*} [CommRing R] {N : �
   letI : UniformSpace R := ⊥
   haveI : DiscreteUniformity R := ⟨rfl⟩
   open scoped PowerSeries.WithPiTopology in
-  PowerSeries.aeval (PowerSeries.HasEval.C_mul_X_pow x hc)
+  let a : PowerSeries R := PowerSeries.C x * PowerSeries.X ^ c
+  PowerSeries.aeval
+    (PowerSeries.WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_zero (f := a)
+      (by simp [a, hc]))
     ((integralQPochhammer R).map (PowerSeries.expand N hN).toRingHom)
 
 /-- The formal shifted `q`-Pochhammer power series `∏_{n ≥ 0} (1 - C x * X ^ (N * n + c))` over a
@@ -61,24 +64,12 @@ private theorem coeff_shiftedQPochhammerPos_eq_coeff_prod_range {N : ℕ} (hN : 
   have : DiscreteUniformity R := ⟨rfl⟩
   open scoped PowerSeries.WithPiTopology in
   let a : PowerSeries R := PowerSeries.C x * PowerSeries.X ^ c
-  let ha := PowerSeries.HasEval.C_mul_X_pow x hc
+  let ha : PowerSeries.HasEval a :=
+    PowerSeries.WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_zero (by simp [a, hc])
   let φ : PowerSeries R →+* PowerSeries R := (PowerSeries.expand N hN).toRingHom
   let P : Polynomial (PowerSeries R) :=
     qPochhammer Polynomial.X (Polynomial.C (PowerSeries.X ^ N)) K
-  have hcoeff_aeval (f : PowerSeries (PowerSeries R)) :
-      PowerSeries.coeff m (PowerSeries.aeval ha f) =
-        ∑ d ∈ Finset.range (m + 1), PowerSeries.coeff m (PowerSeries.coeff d f * a ^ d) := by
-    have hsum := (PowerSeries.hasSum_aeval ha f).map
-      (PowerSeries.coeff (R := R) m) (PowerSeries.WithPiTopology.continuous_coeff R m)
-    have htail : ∀ d ∉ Finset.range (m + 1),
-        PowerSeries.coeff m (PowerSeries.coeff d f • a ^ d) = 0 := by
-      intro d hd
-      have hdm : m + 1 ≤ d := by simpa [Finset.mem_range, not_lt] using hd
-      have hmc : m < c * d := by nlinarith [Nat.pos_of_ne_zero hc]
-      rw [smul_eq_mul, mul_pow, ← pow_mul, ← map_pow PowerSeries.C x d, ← mul_assoc,
-        PowerSeries.coeff_mul_X_pow']
-      exact ite_eq_right (Nat.not_le.mpr hmc)
-    simpa [smul_eq_mul] using hsum.unique (hasSum_sum_of_ne_finset_zero htail)
+  have ha₀ : PowerSeries.constantCoeff a = 0 := by simp [a, hc]
   have hP_eval : PowerSeries.aeval ha (P : PowerSeries (PowerSeries R)) =
       ∏ n ∈ Finset.range K, (1 - PowerSeries.C x * PowerSeries.X ^ (N * n + c)) := by
     rw [PowerSeries.aeval_coe, Polynomial.aeval_def, Algebra.algebraMap_self, Polynomial.eval₂_id,
@@ -89,8 +80,10 @@ private theorem coeff_shiftedQPochhammerPos_eq_coeff_prod_range {N : ℕ} (hN : 
       (Polynomial.C (PowerSeries.X : PowerSeries R)) K).map φ := by
     rw [← Polynomial.coe_mapRingHom, map_qPochhammer]
     simp [P, φ, PowerSeries.expand_X]
-  rw [shiftedQPochhammerPos, hcoeff_aeval ((integralQPochhammer R).map φ), ← hP_eval,
-    hcoeff_aeval (P : PowerSeries (PowerSeries R))]
+  rw [shiftedQPochhammerPos, ← hP_eval,
+    PowerSeries.coeff_aeval_eq_sum_range ha ha₀ ((integralQPochhammer R).map φ) m,
+    PowerSeries.coeff_aeval_eq_sum_range ha ha₀ (P : PowerSeries (PowerSeries R)) m]
+  simp only [smul_eq_mul]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
   rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
   refine Finset.sum_congr rfl fun p hp ↦ ?_

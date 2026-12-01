@@ -200,10 +200,13 @@ theorem exists_monic_map_aeval_j_eq_prod_X_sub_C_siegelFunction_zmod_pow_twelve_
 
 /-! ### General integrality of Siegel functions (as functions on `ℍ`) -/
 
-private theorem siegelFunction_div_pow_twelve_mul_eq_zmod_fun (N : ℕ) (a : Fin 2 → ℤ) :
+private theorem siegelFunction_div_pow_twelve_mul_eq_siegelFunction_zmod_pow_twelve_mul_fun
+    (N : ℕ) (a : Fin 2 → ℤ) :
     (fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ) ^ (12 * N) =
       fun τ : ℍ ↦ siegelFunction (fun i ↦ (((a i : ZMod N).val : ℝ) / N)) τ ^ (12 * N) :=
-  funext fun τ ↦ siegelFunction_div_pow_twelve_mul_eq_zmod (dvd_mul_left N 6) a τ.im_pos
+  funext fun τ ↦
+    siegelFunction_div_pow_twelve_mul_eq_siegelFunction_zmod_pow_twelve_mul
+      (dvd_mul_left N 6) a τ.im_pos
 
 section GeneralFunctions
 
@@ -226,7 +229,7 @@ theorem isIntegral_siegelFunction_div (N : ℕ) (a : Fin 2 → ℤ) (hj : IsInte
   obtain ⟨Φ, hmon, hΦ⟩ :=
     exists_monic_map_aeval_j_eq_prod_X_sub_C_siegelFunction_zmod_pow_twelve_mul N
   refine IsIntegral.of_pow (by positivity : 0 < 12 * N) ?_
-  rw [siegelFunction_div_pow_twelve_mul_eq_zmod_fun N a]
+  rw [siegelFunction_div_pow_twelve_mul_eq_siegelFunction_zmod_pow_twelve_mul_fun N a]
   refine TauCeti.isIntegral_of_eval_map_aeval_eq_zero hmon hj (funext fun τ ↦ ?_)
   rw [Pi.zero_apply, ← Pi.evalRingHom_apply (fun _ : ℍ ↦ ℂ) τ (Polynomial.eval _ _),
     Polynomial.eval_map, Polynomial.hom_eval₂, ← aeval_j_apply_toRingHom,
