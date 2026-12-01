@@ -226,6 +226,22 @@ def shriekBoundary (g : C(Y, X)) (hg : MapsTo g (range κ)ᶜ (range ι)ᶜ) (hr
     (o.bijective_singularCapAddHom_singularHomologyδ_fundamentalClassRel hm hι hιf hf L hF hr p q
       hq)
 
+/-- Unfolding `TauCeti.HomologicalOrientation.shriekBoundary` to the shriek map `TopCat.shriek` of
+the restriction of `g` to the boundaries, for the classes `[∂X] = ∂[X, ∂X]` and
+`[∂Y] = ∂[Y, ∂Y]`. -/
+theorem shriekBoundary_def (g : C(Y, X)) (hg : MapsTo g (range κ)ᶜ (range ι)ᶜ) (hr : r + 1 = m)
+    (hr' : r' + 1 = l) (hq : p + q = r) (hq' : p + q' = r') :
+    o.shriekBoundary hm hι hιf hf oV hl hκ hκf hf' L hF g hg hr hr' hq hq' =
+      TopCat.shriek ℤ (ρ_ _).inv (ρ_ L).hom
+        (TopPair.Hom.snd (TopPair.ofSubsetMap (TopCat.ofHom g) hg)) hq' hq
+        ((TopPair.ofSubset ((range κ)ᶜ : Set (TopCat.of Y))).singularHomologyδ
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) l r' hr' (oV.fundamentalClassRel hl hκ hκf hf'))
+        ((TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).singularHomologyδ
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) m r hr (o.fundamentalClassRel hm hι hιf hf))
+        (o.bijective_singularCapAddHom_singularHomologyδ_fundamentalClassRel hm hι hιf hf L hF hr p
+          q hq) :=
+  (rfl)
+
 /-- **Characteristic property of the shriek map on the boundary**:
 `(g|_{∂Y})_!([∂X] ⌢ β) = [∂Y] ⌢ (g|_{∂Y})^*β` for `β ∈ Hᵖ(∂X; L)`. -/
 -- Not `simp`: the type of the class `[∂X]` in the statement is the homology of the subspace of
@@ -272,15 +288,12 @@ theorem shriekBoundary_unique (g : C(Y, X)) (hg : MapsTo g (range κ)ᶜ (range 
 theorem shriekBoundary_id (hr : r + 1 = m) (hq : p + q = r) :
     o.shriekBoundary hm hι hιf hf o hm hι hιf hf L hF (ContinuousMap.id X) (mapsTo_id _) hr hr hq
       hq = AddMonoidHom.id _ := by
-  refine (shriekBoundary_unique o hm hι hιf hf o hm hι hιf hf L hF _ _ hr hr hq hq
-    fun β ↦ ?_).symm
   have h : TopPair.ofSubsetMap (TopCat.ofHom (ContinuousMap.id X)) (mapsTo_id _) =
       𝟙 (TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))) :=
     TopPair.ofSubsetMap_id _
-  -- `TopPair.Hom.snd` is the left component of a morphism of arrows, so it preserves identities
-  -- by definition.
-  have hs : TopPair.Hom.snd (𝟙 (TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X)))) = 𝟙 _ := rfl
-  rw [AddMonoidHom.id_apply, h, hs, TopCat.singularCohomologyMap_id, ModuleCat.id_apply]
+  refine (shriekBoundary_def ..).trans ?_
+  rw [h]
+  exact TopCat.shriek_id hq _ _
 
 /-- **Functoriality of the shriek map on the boundary**: `(g ∘ h)|_{∂Z}_! = h|_{∂Z}_! ∘ g|_{∂Y}_!`
 for maps of pairs `h : (Z, ∂Z) → (Y, ∂Y)` and `g : (Y, ∂Y) → (X, ∂X)` between compact spaces with
@@ -298,16 +311,11 @@ theorem shriekBoundary_comp {Z U : Type} {N'' : Type*} [TopologicalSpace Z] [Top
     o.shriekBoundary hm hι hιf hf oU hk hζ hζf hf'' L hF (g.comp h) (hg.comp hh) hr hr'' hq hq'' =
       (oV.shriekBoundary hl hκ hκf hf' oU hk hζ hζf hf'' L hF' h hh hr' hr'' hq' hq'').comp
         (o.shriekBoundary hm hι hιf hf oV hl hκ hκf hf' L hF g hg hr hr' hq hq') := by
-  refine (shriekBoundary_unique o hm hι hιf hf oU hk hζ hζf hf'' L hF (g.comp h) (hg.comp hh) hr
-    hr'' hq hq'' fun β ↦ ?_).symm
-  -- `TopPair.Hom.snd` is the left component of a morphism of arrows, so it preserves composition
-  -- by definition.
-  have hs : TopPair.Hom.snd (TopPair.ofSubsetMap (TopCat.ofHom h) hh ≫
-      TopPair.ofSubsetMap (TopCat.ofHom g) hg) = TopPair.Hom.snd (TopPair.ofSubsetMap
-        (TopCat.ofHom h) hh) ≫ TopPair.Hom.snd (TopPair.ofSubsetMap (TopCat.ofHom g) hg) := rfl
-  rw [AddMonoidHom.comp_apply, shriekBoundary_singularCapAddHom, shriekBoundary_singularCapAddHom,
-    ← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp, ← hs,
-    TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ (hg.comp hh) (TopCat.ofHom_comp h g).symm]
+  rw [shriekBoundary_def, ← TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq hh hg (hg.comp hh)
+    (TopCat.ofHom_comp h g).symm]
+  exact TopCat.shriek_comp _ _ hq'' hq' hq _ _ _
+    (oV.bijective_singularCapAddHom_singularHomologyδ_fundamentalClassRel hl hκ hκf hf' L hF' hr' p
+      q' hq') _
 
 end Boundary
 
@@ -355,26 +363,39 @@ theorem singularHomologyδ_shriekRel (hq : p + (q + 1) = m) (hq' : p + (q' + 1) 
           y) := by
   obtain ⟨α, rfl⟩ := (o.bijective_absoluteCapFundamentalClassRel hm hι hιf hf L hF p (q + 1)
     hq).2 y
-  -- Both sides are `(-1)ᵖ` times the cap product of `[∂Y]` with the class `α` pulled back to `∂Y`.
-  refine (congrArg _ (o.shriekRel_absoluteCapFundamentalClassRel hm hι hιf hf oV hl hκ hκf hf' L hF
-    g hq hq' α)).trans <| ((oV.singularHomologyδ_absoluteCapFundamentalClassRel hl hκ hκf hf' L
-      (m := p + q') (by omega) p q' hq' rfl _).trans ?_).trans
-    (congrArg _ (o.singularHomologyδ_absoluteCapFundamentalClassRel hm hι hιf hf L (m := p + q)
-      (by omega) p q hq rfl α)).symm
+  -- Restricting to `∂X` and pulling back along `g|_{∂Y}` is pulling back along `g` and restricting
+  -- to `∂Y`, since `g|_{∂Y}` followed by the inclusion of `∂X` is the inclusion of `∂Y` followed
+  -- by `g`.
+  have hres : (TopCat.singularCohomologyMap (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (M := L)
+      (TopPair.Hom.snd (TopPair.ofSubsetMap (TopCat.ofHom g) hg)) p).hom
+        ((TopCat.singularCohomologyMap (TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).map
+          p).hom α) =
+      (TopCat.singularCohomologyMap (TopPair.ofSubset ((range κ)ᶜ : Set (TopCat.of Y))).map p).hom
+        ((TopCat.singularCohomologyMap (TopCat.ofHom g) p).hom α) := by
+    have hw := congrArg (fun φ ↦ TopCat.singularCohomologyMap (R := ModuleCat.of ℤ (ULift.{0} ℤ))
+      (k := ℤ) (M := L) φ p) (TopPair.Hom.w (TopPair.ofSubsetMap (TopCat.ofHom g) hg))
+    rw [TopCat.singularCohomologyMap_comp, TopCat.singularCohomologyMap_comp,
+      TopPair.ofSubsetMap_fst] at hw
+    have hα := ConcreteCategory.congr_hom hw α
+    simp only [ConcreteCategory.comp_apply] at hα
+    exact hα
+  -- The connecting squares of the Lefschetz ladders of `Y` and of `X`, each with the sign `(-1)ᵖ`.
+  have hY := oV.singularHomologyδ_absoluteCapFundamentalClassRel hl hκ hκf hf' L (m := p + q')
+    (by omega) p q' hq' rfl ((TopCat.singularCohomologyMap (TopCat.ofHom g) p).hom α)
+  have hX := o.singularHomologyδ_absoluteCapFundamentalClassRel hm hι hιf hf L (m := p + q)
+    (by omega) p q hq rfl α
+  -- The characteristic property of `g_!` on `H_*(X, ∂X)`.
+  have hshriek := o.shriekRel_absoluteCapFundamentalClassRel hm hι hιf hf oV hl hκ hκf hf' L hF g
+    hq hq' α
+  -- By these, both sides are `(-1)ᵖ` times a cap product with `[∂Y]`, of `α` pulled back to `∂Y`
+  -- in the two possible orders.
+  refine (congrArg _ hshriek).trans <| hY.trans <| Eq.trans ?_ (congrArg _ hX).symm
+  -- These agree by the characteristic property of `(g|_{∂Y})_!` and the restriction square.
   rw [map_zsmul]
   refine congrArg (((-1 : ℤ) ^ p) • ·) ((TopCat.singularCapAddHom_apply ..).symm.trans ?_)
   refine Eq.trans ?_ (congrArg _ (TopCat.singularCapAddHom_apply ..))
   rw [shriekBoundary_singularCapAddHom]
-  -- Restricting to `∂X` and pulling back along `g|_{∂Y}` is pulling back along `g` and restricting
-  -- to `∂Y`, since `g|_{∂Y}` followed by the inclusion of `∂X` is the inclusion of `∂Y` followed
-  -- by `g`.
-  have hw := congrArg (fun φ ↦ TopCat.singularCohomologyMap (R := ModuleCat.of ℤ (ULift.{0} ℤ))
-    (k := ℤ) (M := L) φ p) (TopPair.Hom.w (TopPair.ofSubsetMap (TopCat.ofHom g) hg))
-  rw [TopCat.singularCohomologyMap_comp, TopCat.singularCohomologyMap_comp,
-    TopPair.ofSubsetMap_fst] at hw
-  have hα := ConcreteCategory.congr_hom hw α
-  simp only [ConcreteCategory.comp_apply] at hα
-  exact congrArg _ hα.symm
+  exact congrArg _ hres.symm
 
 /-- **The shriek maps commute with the maps induced by the inclusions of the boundaries**:
 `i_*((g|_{∂Y})_! y) = g_!(i_* y)` for `y ∈ H_q(∂X; L)`, where `i_*` is the map
@@ -393,19 +414,27 @@ theorem map_shriekBoundary {r r' : ℕ} (hr : r + 1 = m) (hr' : r' + 1 = l) (hq 
           (TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).map).hom y) := by
   obtain ⟨β, rfl⟩ := (o.bijective_singularCapAddHom_singularHomologyδ_fundamentalClassRel hm hι hιf
     hf L hF hr p q hq).2 y
-  -- Both sides cap `[Y, ∂Y]` with the image under `δ` of `β` pulled back to `∂Y`.
+  -- The squares of the Lefschetz ladders of `Y` and of `X` between the connecting morphisms in
+  -- cohomology and the maps induced by the inclusions of the boundaries: `[Y, ∂Y] ⌢ δγ` is
+  -- `i_*([∂Y] ⌢ γ)`, and likewise for `X`.
+  have hY := oV.capFundamentalClassRel_singularCohomologyδ hl hκ hκf hf' L hr' p q' hq'
+    ((TopCat.singularCohomologyMap (TopPair.Hom.snd (TopPair.ofSubsetMap (TopCat.ofHom g) hg))
+      p).hom β)
+  have hX := o.capFundamentalClassRel_singularCohomologyδ hm hι hιf hf L hr p q hq β
+  -- The naturality of the connecting morphism in cohomology in the map of pairs `g`.
+  have hδ := ConcreteCategory.congr_hom
+    (TopPair.singularCohomologyδ_naturality (TopPair.ofSubsetMap (TopCat.ofHom g) hg) p (p + 1) rfl)
+    β
+  simp only [ConcreteCategory.comp_apply] at hδ
+  -- By the characteristic property of `(g|_{∂Y})_!` and the two squares, both sides cap `[Y, ∂Y]`
+  -- with the image under `δ` of `β` pulled back to `∂Y`, before or after `g^*`.
   rw [shriekBoundary_singularCapAddHom]
-  refine ((congrArg _ (TopCat.singularCapAddHom_apply ..)).trans
-    (oV.capFundamentalClassRel_singularCohomologyδ hl hκ hκf hf' L hr' p q' hq' _).symm).trans ?_
+  refine ((congrArg _ (TopCat.singularCapAddHom_apply ..)).trans hY.symm).trans ?_
   refine Eq.trans ?_ (congrArg (o.shriekAbsolute hm hι hιf hf oV hl hκ hκf hf' L g hg
-    (p := p + 1) (by omega) (by omega)) ((congrArg (((singularHomologyFunctor (ModuleCat.{0} ℤ)
-      q).obj L).map (TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).map).hom
-        (TopCat.singularCapAddHom_apply ..)).trans
-      (o.capFundamentalClassRel_singularCohomologyδ hm hι hιf hf L hr p q hq β).symm)).symm
+    (p := p + 1) (by omega) (by omega)) ((congrArg _ (TopCat.singularCapAddHom_apply ..)).trans
+      hX.symm)).symm
   rw [shriekAbsolute_capFundamentalClassRel]
-  exact congrArg _ (by simpa only [ConcreteCategory.comp_apply] using
-    (ConcreteCategory.congr_hom (TopPair.singularCohomologyδ_naturality
-      (TopPair.ofSubsetMap (TopCat.ofHom g) hg) p (p + 1) rfl) β).symm)
+  exact congrArg _ hδ.symm
 
 end Naturality
 
