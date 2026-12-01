@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
-public import TauCeti.LinearAlgebra.SesquilinearForm.DualSubmodule
+public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
 
 /-!

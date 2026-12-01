@@ -75,6 +75,8 @@ circle (`TauCeti.loopClass_trans_symm_eq_loopClass_torusLoop`).
 * `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_closedOrbitHomologyClass_iff`: closed
   orbits of the same period have the same class exactly when their points have the same torsion
   label.
+* `TauCeti.SmoothMappingTorus.timePeriodHom_fiberCokernelHom`: the classes coming from the fibre
+  have time period zero.
 * `TauCeti.SmoothMappingTorus.torsionPeriodEquiv`: `H₁(Y_φ; ℤ) ≃ ℤⁱ ⧸ (1 - A) ℤⁱ × ℤ`.
 * `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_torsionPeriodHom`: in these coordinates
   the class of a closed orbit is its torsion label and its period.
@@ -324,26 +326,33 @@ theorem closedOrbitHomologyClass_eq_torsionPeriodHom (hφ : ⇑φ = fun y ↦ A 
       (Matrix.torsionLabel p (A : Matrix ι ι ℤ) d hd (Fact.out : 0 < p).ne'
         ⟨x, AddCircle.mem_ker_smulVecHom_of_isPeriodicPt (hφ ▸ hx)⟩, d) := by
   have h0 := isPeriodicPt_zero_of_coe_eq_smul hφ d
-  -- The closed orbit of period `d` through `0` is `d` times the one of period `1`.
-  have hmul : ∀ {m : ℕ} (h : IsPeriodicPt φ m 0), m = d * 1 →
-      closedOrbitHomologyClass h = d • closedOrbitHomologyClass
-        (isPeriodicPt_zero_of_coe_eq_smul hφ 1) := by
-    rintro _ _ rfl
-    exact closedOrbitHomologyClass_const_mul _ d
   have h := closedOrbitHomologyClass_sub_closedOrbitHomologyClass_zero hφ hd hx h0
-  rw [sub_eq_iff_eq_add] at h
-  rw [torsionPeriodHom_apply, natCast_zsmul, ← hmul h0 (mul_one d).symm, h]
+  -- The closed orbit of period `d` through `0` is `d` times the one of period `1`.
+  rw [closedOrbitHomologyClass_congr h0 ((isPeriodicPt_zero_of_coe_eq_smul hφ 1).const_mul d)
+    (mul_one d).symm, closedOrbitHomologyClass_const_mul (isPeriodicPt_zero_of_coe_eq_smul hφ 1) d,
+    sub_eq_iff_eq_add] at h
+  rw [torsionPeriodHom_apply, natCast_zsmul, h]
   abel
 
+/-- **Fibre classes have time period zero.** The classes of `H₁(Y_φ; ℤ)` coming from
+`ℤⁱ / (1 - A) ℤⁱ` through the inclusion of the fibre have time period zero. -/
+@[simp]
+theorem timePeriodHom_fiberCokernelHom (hφ : ⇑φ = fun y ↦ A • y)
+    (c : (ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :
+    timePeriodHom φ (fiberCokernelHom φ hφ c) = 0 := by
+  induction c using QuotientAddGroup.induction_on with
+  | H v =>
+    have hincl : fiberInclusion φ = ⟨mk φ 0, (contMDiff_mk φ 0).continuous⟩ :=
+      ContinuousMap.ext fun y ↦ fiberInclusion_apply y
+    rw [fiberCokernelHom_mk, hincl, timePeriodHom_singularHomologyMap_mk]
+
 /-- The classes of `H₁(Y_φ; ℤ)` coming from the fibre through
-`TauCeti.SmoothMappingTorus.fiberCokernelHom` have time period `0`. -/
+`TauCeti.SmoothMappingTorus.fiberCokernelHom` have integral time period `0`. -/
 @[simp]
 theorem intTimePeriodHom_fiberCokernelHom (hφ : ⇑φ = fun y ↦ A • y)
     (c : (ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :
-    intTimePeriodHom φ (fiberCokernelHom φ hφ c) = 0 := by
-  induction c using QuotientAddGroup.induction_on with | H v => ?_
-  rw [fiberCokernelHom_mk]
-  exact (intTimePeriodHom_eq_zero_iff_mem_range φ _).2 ⟨_, rfl⟩
+    intTimePeriodHom φ (fiberCokernelHom φ hφ c) = 0 :=
+  Int.cast_injective (α := ℝ) <| by simp
 
 /-- The time period of the image of `(c, n)` under
 `TauCeti.SmoothMappingTorus.torsionPeriodHom` is `n`: the classes coming from the fibre have time

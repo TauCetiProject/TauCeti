@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import TauCeti.Topology.Covering.LoopSpace
+public import TauCeti.Topology.Covering.Pi
 public import TauCeti.Topology.Covering.Quotient
 public import TauCeti.Topology.Homotopy.GenLoop.Contractible
 public import TauCeti.Topology.Homotopy.GenLoop.Covering
@@ -14,7 +17,7 @@ public import TauCeti.Topology.PathSpace.Moore.Homotopy
 public import Mathlib.Topology.Homotopy.Affine
 
 /-!
-# Higher loop spaces of tori are contractible
+# Contractible loop spaces of tori: `Ω₀Tⁿ`, `Ω^ N Tⁿ` and `Ω²Tⁿ`
 
 Let `L` be a discrete additive subgroup of a real topological vector space `E`, for instance a
 lattice `ℤⁿ ⊆ ℝⁿ`, so that the orbit space `E / L = AddAction.orbitRel.Quotient L E` is a torus
@@ -39,6 +42,21 @@ the double Moore loop map of the covering `E → E / L` is a homeomorphism
 (`TauCeti.MooreLoopSpace.contractibleSpace_of_homotopicRel`). The single Moore loop space of a
 torus is not contractible: its path components are the elements of `π₁`.
 
+In the fixed-interval loop space `Ω (E / L) x`, the path component `Ω₀(E / L)` of the constant
+loop is contractible (`AddSubgroup.contractibleSpace_pathComponent_refl_orbitRelQuotient`). The
+covering `E → E / L` identifies these contractible loops at `[e]` with the loops of `E` at `e`
+(`IsCoveringMap.loopSpaceHomeomorph`), which contract along straight lines
+(`GenLoop.contractibleSpace_loopSpace_of_module`). The same holds for the torus
+`(S¹)^ι = ι → Circle`, `ι` finite, covered by `ℝ^ι` through `t ↦ (exp (t i))ᵢ`
+(`Circle.contractibleSpace_pathComponent_refl_pi`), and for the circle itself. Since
+`(S¹)^ι` is a topological group, its contractible free loops split as `𝓛₀Tʳ ≅ Tʳ × Ω₀Tʳ`
+(`TauCeti.contractibleLoopsGroupHomeomorph`), so evaluation at `1` is a homotopy equivalence
+`𝓛₀Tʳ ≃ₕ Tʳ` with homotopy inverse the constant loops
+(`TauCeti.contractibleLoopsGroupHomotopyEquiv (ι → Circle)`). This is why the cotangent criterion
+of Barraud–Damian–Humilière–Oancea (Proposition 5.9), which looks for classes killed by the
+constant loops `i_Q : Q → 𝓛₀Q`, has nothing to detect on a torus. For the circle this says
+`𝓛₀S¹ ≃ₕ S¹` through the constant loops.
+
 ## Main results
 
 * `AddSubgroup.contractibleSpace_genLoop_orbitRelQuotient`: `Ω^ N (E / L) x` is contractible for
@@ -47,12 +65,17 @@ torus is not contractible: its path components are the elements of `π₁`.
   contractible.
 * `AddSubgroup.contractibleSpace_mooreLoopSpace_mooreLoopSpace_orbitRelQuotient`: the double Moore
   loop space of `E / L` is contractible.
+* `AddSubgroup.contractibleSpace_pathComponent_refl_orbitRelQuotient`: the contractible loops
+  `Ω₀(E / L)` form a contractible space.
+* `Circle.contractibleSpace_pathComponent_refl_pi`, `Circle.contractibleSpace_pathComponent_refl`:
+  the contractible loops at `1` of `ι → Circle`, `ι` finite, and of `Circle` form contractible
+  spaces.
 
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Proposition 4.1.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, Lemma 3.41.
+  Applications to cotangent bundles*, arXiv:2404.07953, Lemma 3.41 and Proposition 5.9.
 -/
 
 public section
@@ -104,4 +127,30 @@ theorem contractibleSpace_mooreLoopSpace_mooreLoopSpace_orbitRelQuotient
   exact (IsCoveringMap.doubleMooreLoopSpaceHomeomorph (p := ⟨_, continuous_quotient_mk'⟩)
     L.isAddQuotientCoveringMap_quotientMk.isCoveringMap e).symm.contractibleSpace
 
+/-- **The contractible loops of a torus are contractible**: for a discrete subgroup `L` of a real
+topological vector space `E`, the path component of the constant loop in `Ω (E / L) x` is
+contractible at every basepoint. -/
+theorem contractibleSpace_pathComponent_refl_orbitRelQuotient
+    (x : AddAction.orbitRel.Quotient L E) :
+    ContractibleSpace (pathComponent (Path.refl x)) := by
+  obtain ⟨e, rfl⟩ := Quotient.mk_surjective x
+  exact L.isAddQuotientCoveringMap_quotientMk.isCoveringMap.contractibleSpace_pathComponent_refl e
+
 end AddSubgroup
+
+namespace Circle
+
+/-- **The contractible loops of the torus `(S¹)^ι` are contractible** for finite `ι`: through the
+covering `ℝ^ι → (S¹)^ι`, `t ↦ (exp (t i))ᵢ`, they are the loops of `ℝ^ι` at `0`. -/
+instance contractibleSpace_pathComponent_refl_pi {ι : Type*} [Finite ι] :
+    ContractibleSpace (pathComponent (Path.refl (1 : ι → Circle))) :=
+  have h : Pi.map (fun _ : ι ↦ exp) 0 = 1 := funext fun _ ↦ exp_zero
+  h ▸ (IsCoveringMap.piMap fun _ : ι ↦ isCoveringMap_exp).contractibleSpace_pathComponent_refl 0
+
+/-- **The contractible loops of the circle are contractible**: through the covering `exp : ℝ → S¹`
+they are the loops of `ℝ` at `0`. -/
+instance contractibleSpace_pathComponent_refl :
+    ContractibleSpace (pathComponent (Path.refl (1 : Circle))) :=
+  exp_zero ▸ isCoveringMap_exp.contractibleSpace_pathComponent_refl 0
+
+end Circle
