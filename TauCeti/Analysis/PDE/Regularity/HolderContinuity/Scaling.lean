@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.HolderContinuity
 import TauCeti.Analysis.PDE.Regularity.Classical
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The scaling of De Giorgi's Hölder estimate is forced
@@ -64,24 +65,21 @@ omit [DecidableEq ι] in
 private theorem sqrt_setIntegral_ball_apply_sq_le {r : ℝ} (hr : 0 < r) (i : ι) :
     √(∫ x in ball (0 : EuclideanSpace ℝ ι) r, x i ^ 2 ∂mu) ≤
       r ^ (1 + (Fintype.card ι : ℝ) / 2) * √(mu.real (ball 0 1)) := by
-  have hmeas : mu.real (ball (0 : EuclideanSpace ℝ ι) r) =
-      r ^ Fintype.card ι * mu.real (ball 0 1) := by
-    simp [measureReal_def, Measure.addHaar_ball_of_pos mu 0 hr, hr.le]
   have hint : ∫ x in ball (0 : EuclideanSpace ℝ ι) r, x i ^ 2 ∂mu ≤
-      r ^ 2 * (r ^ Fintype.card ι * mu.real (ball 0 1)) := by
-    rw [← hmeas]
+      r ^ 2 * mu.real (ball 0 r) := by
     refine (Real.le_norm_self _).trans ((norm_setIntegral_le_of_norm_le_const
       measure_ball_lt_top fun x hx ↦ ?_))
     rw [Real.norm_eq_abs, abs_pow]
     have hxi : |x i| ≤ r := (PiLp.norm_apply_le x i).trans (mem_ball_zero_iff.1 hx).le
     exact pow_le_pow_left₀ (abs_nonneg _) hxi 2
-  have hsq : √(r ^ 2 * (r ^ Fintype.card ι * mu.real (ball 0 1))) =
-      r ^ (1 + (Fintype.card ι : ℝ) / 2) * √(mu.real (ball 0 1)) := by
-    rw [← mul_assoc, Real.sqrt_mul (by positivity), ← pow_add, Real.sqrt_eq_rpow,
-      ← Real.rpow_natCast, ← Real.rpow_mul hr.le]
-    push_cast
-    ring_nf
-  exact hsq ▸ Real.sqrt_le_sqrt hint
+  -- `|B(0, r)|^(1/2) = r ^ (n/2) |B(0, 1)|^(1/2)`.
+  calc √(∫ x in ball (0 : EuclideanSpace ℝ ι) r, x i ^ 2 ∂mu)
+      ≤ √(r ^ 2 * mu.real (ball 0 r)) := Real.sqrt_le_sqrt hint
+    _ = r * (r ^ ((Fintype.card ι : ℝ) / 2) * √(mu.real (ball 0 1))) := by
+      rw [Real.sqrt_mul (by positivity), Real.sqrt_sq hr.le, mu.sqrt_addHaar_real_ball 0 hr,
+        finrank_euclideanSpace]
+    _ = r ^ (1 + (Fintype.card ι : ℝ) / 2) * √(mu.real (ball 0 1)) := by
+      rw [Real.rpow_one_add' hr.le (by positivity), mul_assoc]
 
 /-- **The coordinate function as a weak solution.** On the ball `B(0, r)`, `r > 0`, the coordinate
 function `x ↦ xᵢ` is a weak solution `u ∈ H¹(B(0, r))` of `-∂ⱼ(c ∂ⱼu) = 0` for the constant
