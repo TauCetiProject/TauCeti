@@ -33,6 +33,10 @@ any two differ by a positive factor, so they define an orientation of the determ
 (`TauCeti.IsComplexLinearMap.complexDetLineOrientation`). For bijective `F` it is the orientation
 given by bijectivity (`TauCeti.IsComplexLinearMap.complexDetLineOrientation_of_bijective`).
 
+For a complex-linear map between complex modules, with the almost complex structures of
+multiplication by `i`, the complex positive elements are those of the complex-linear map itself
+(`TauCeti.IsComplexLinearMap.isComplexPositiveDetLine_ofComplexModule_iff`).
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
@@ -114,6 +118,53 @@ theorem IsComplexLinearMap.isComplexPositiveDetLine_iff_of_surjective
   -- The two sides differ only in the kernel of `L` viewed as that of `F`.
   exact Iff.rfl
 
+/-! ### Complex modules -/
+
+section OfComplexModule
+
+/-- Complex positivity in the determinant line of a complex-linear map is unchanged when the
+complex module structures are replaced by equal ones and the map by one with the same underlying
+real map. -/
+private theorem isComplexPositiveDetLine_congr_module {M N : Type*} [AddCommGroup M] [Module ℝ M]
+    [AddCommGroup N] [Module ℝ N] {m m' : Module ℂ M} {n n' : Module ℂ N} (hm : m' = m)
+    (hn : n' = n) (tm : letI := m; IsScalarTower ℝ ℂ M) (tm' : letI := m'; IsScalarTower ℝ ℂ M)
+    (tn : letI := n; IsScalarTower ℝ ℂ N) (tn' : letI := n'; IsScalarTower ℝ ℂ N)
+    (f : letI := m; letI := n; M →ₗ[ℂ] N) (f' : letI := m'; letI := n'; M →ₗ[ℂ] N)
+    (hf : (letI := m; letI := n; f.restrictScalars ℝ) =
+      (letI := m'; letI := n'; f'.restrictScalars ℝ))
+    (z : (letI := m; letI := n; f.restrictScalars ℝ).detLine) :
+    (letI := m'; letI := n'; f'.IsComplexPositiveDetLine (LinearMap.detLineCongrOfEq hf z)) ↔
+      (letI := m; letI := n; f.IsComplexPositiveDetLine z) := by
+  subst hm hn
+  obtain rfl : f' = f := LinearMap.restrictScalars_injective ℝ hf.symm
+  simp only [LinearMap.detLineCongrOfEq_rfl, LinearEquiv.refl_apply]
+
+variable {M N : Type*} [AddCommGroup M] [Module ℝ M] [Module ℂ M] [IsScalarTower ℝ ℂ M]
+  [AddCommGroup N] [Module ℝ N] [Module ℂ N] [IsScalarTower ℝ ℂ N]
+
+/-- **Complex modules.** For the almost complex structures of multiplication by `i` on complex
+modules (`TauCeti.AlmostComplexStructure.ofComplexModule`), the complex orientation of the
+determinant line of a complex-linear map `f` is its complex orientation
+`LinearMap.IsComplexPositiveDetLine`. The complex structures induced by these almost complex
+structures are the given ones (`TauCeti.AlmostComplexStructure.complexModule_ofComplexModule`). -/
+theorem IsComplexLinearMap.isComplexPositiveDetLine_ofComplexModule_iff {f : M →ₗ[ℂ] N}
+    (hf : IsComplexLinearMap (AlmostComplexStructure.ofComplexModule M)
+      (AlmostComplexStructure.ofComplexModule N) (f.restrictScalars ℝ))
+    (z : (f.restrictScalars ℝ).detLine) :
+    hf.IsComplexPositiveDetLine z ↔ f.IsComplexPositiveDetLine z := by
+  have h := isComplexPositiveDetLine_congr_module
+    AlmostComplexStructure.complexModule_ofComplexModule
+    AlmostComplexStructure.complexModule_ofComplexModule inferInstance
+    (AlmostComplexStructure.ofComplexModule M).complexModule_isScalarTower inferInstance
+    (AlmostComplexStructure.ofComplexModule N).complexModule_isScalarTower f hf.toComplexLinearMap
+    hf.restrictScalars_toComplexLinearMap.symm z
+  rw [hf.isComplexPositiveDetLine_iff, ← h]
+  -- The real map underlying `hf.toComplexLinearMap` is `f.restrictScalars ℝ` by definition, so
+  -- the identification of their determinant lines is the identity.
+  exact iff_of_eq (congrArg _ (LinearEquiv.congr_fun LinearMap.detLineCongrOfEq_rfl z).symm)
+
+end OfComplexModule
+
 /-! ### The complex orientation -/
 
 section Orientation
@@ -136,9 +187,9 @@ private theorem IsComplexLinearMap.finiteDimensional_ker_coker (hF : IsComplexLi
   let L := hF.toComplexLinearMap
   -- The real kernel and cokernel of `L` are those of `F`.
   have hker : FiniteDimensional ℝ (LinearMap.ker (L.restrictScalars ℝ)) :=
-    ‹FiniteDimensional ℝ (LinearMap.ker F)›
+    hF.restrictScalars_toComplexLinearMap ▸ inferInstance
   have hcoker : FiniteDimensional ℝ (W ⧸ LinearMap.range (L.restrictScalars ℝ)) :=
-    ‹FiniteDimensional ℝ (W ⧸ LinearMap.range F)›
+    hF.restrictScalars_toComplexLinearMap ▸ inferInstance
   have : FiniteDimensional ℝ (LinearMap.ker L) :=
     Module.Finite.equiv (L.kerRestrictScalarsEquiv ℝ).symm
   have : FiniteDimensional ℝ (W ⧸ LinearMap.range L) :=

@@ -28,7 +28,8 @@ determinant sign.
   (`TauCeti.isCompactOperator_torusCauchyRiemannSobolevL_sub`). The canonical orientation of the
   determinant line of `D` (`TauCeti.torusCanonicalDetLineOrientation`) is the complex orientation
   of `D₀` transported along the segment of Fredholm operators `D₀ + t (D - D₀)`, `0 ≤ t ≤ 1`
-  (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`).
+  (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`). For `D = D₀` it is the complex
+  orientation of `D₀` (`TauCeti.torusCanonicalDetLineOrientation_zero`).
 * **The determinant sign.** Its sign (`Module.Ray.detLineSign`) is the determinant sign of `D`:
   when `D` is bijective, `1` if the canonical orientation is the orientation given by
   bijectivity (`LinearMap.detLineEquivOfBijective`) and `-1` if it is the opposite one; when `D`
@@ -52,6 +53,8 @@ a fixed phase frame and at a fixed exponent `p`.
 
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_forall_bijective`: the determinant sign
   is `1` along an invertible segment.
+* `TauCeti.torusCanonicalDetLineOrientation_zero`: the canonical orientation of the
+  complex-linear operator `∂bar + ν` is its complex orientation.
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_zero`: a nondegenerate complex-linear
   operator has determinant sign `1`.
 
@@ -99,6 +102,23 @@ theorem torusCanonicalDetLineOrientation_def (hp : 1 < p) (hp_top : p ≠ ⊤) :
         (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top) :=
   (rfl)
 
+/-- **The canonical orientation of a complex-linear operator.** For `μ = 0` the normal operator is
+the complex-linear operator `∂bar + ν`, and its canonical orientation is the complex orientation
+of its realization (`TauCeti.IsComplexLinearMap.complexDetLineOrientation`). -/
+theorem torusCanonicalDetLineOrientation_zero (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    haveI hF := isFredholm_torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p
+      hp hp_top
+    haveI := hF.finite_ker
+    haveI := hF.finite_coker
+    torusCanonicalDetLineOrientation A hν (μ := fun _ ↦ 0) contMDiff_const hp hp_top =
+      (isComplexLinearMap_torusCauchyRiemannSobolevL A hν p).complexDetLineOrientation := by
+  have hF := isFredholm_torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p
+    hp hp_top
+  have := hF.finite_ker
+  have := hF.finite_coker
+  unfold torusCanonicalDetLineOrientation
+  exact IsComplexLinearMap.canonicalDetLineOrientation_self _ _ _
+
 variable {A hν hμ}
 
 /-- **The determinant sign along an invertible segment.** Let `D₀` and `D` be the realizations of
@@ -112,7 +132,7 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_forall_bijective (hp : 1
         t • (torusCauchyRiemannSobolevL A hν hμ p -
           torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p))) :
     (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign = 1 := by
-  rw [torusCanonicalDetLineOrientation_def]
+  unfold torusCanonicalDetLineOrientation
   exact IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_forall_bijective _ _ _ hb
 
 /-- **A nondegenerate complex-linear operator has determinant sign `1`.** If the realization of
@@ -122,7 +142,8 @@ theorem detLineSign_torusCanonicalDetLineOrientation_zero (hp : 1 < p) (hp_top :
       ⇑(torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p)) :
     (torusCanonicalDetLineOrientation A hν (μ := fun _ ↦ 0) contMDiff_const hp hp_top).detLineSign =
       1 :=
-  detLineSign_torusCanonicalDetLineOrientation_of_forall_bijective hp hp_top fun t _ ↦ by
+  detLineSign_torusCanonicalDetLineOrientation_of_forall_bijective (A := A) (hν := hν)
+    (μ := fun _ ↦ 0) (hμ := contMDiff_const) hp hp_top fun t _ ↦ by
     simpa using hb
 
 end TauCeti
