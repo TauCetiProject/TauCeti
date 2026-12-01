@@ -191,6 +191,10 @@ private theorem continuousOn_exitTime_and_exitTime_eq_zero_iff
           stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) x = 0 := by
   set W : ZMod n → Set (ℝ × ℝ) := fun k ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)
   have hinj := injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN
+  have hKc : IsCompact (quotientCyclicBlock W) :=
+    isCompact_quotientCyclicBlock_image_stripTwistCoord (F := fun k : ZMod n ↦ F k.val)
+      (J := Icc 0 1) isCompact_Icc (fun k ↦ by simpa only [univ_prod] using hc k.val k.val_lt)
+      fun k ⟨x, t⟩ ht ↦ by simpa only [Prod.mk_add_mk, add_zero] using hF k.val k.val_lt x t ht
   have hmk : QuotientAddGroup.mk ⁻¹' quotientCyclicBlock W = cyclicBlock W :=
     Set.ext (coe_mem_quotientCyclicBlock_iff fun k ↦ add_mem_image_stripTwistCoord_iff
       fun ⟨x, t⟩ ht ↦ by simpa only [Prod.mk_add_mk, add_zero] using hF k.val k.val_lt x t ht)
@@ -221,8 +225,7 @@ private theorem continuousOn_exitTime_and_exitTime_eq_zero_iff
   · rw [hmk]
     exact continuousOn_exitTime_of_hasDerivAt_stripGeneratingSource (P := {k | k.val ∈ P}) hUc
       hKUc hK hSc hψ htgt hiff hface hpos hneg hPP hfull
-      (hmk ▸ (isCompact_quotientCyclicBlock_of_injOn hc hF hinj).isClosed.preimage
-        continuous_quotient_mk')
+      (hmk ▸ hKc.isClosed.preimage continuous_quotient_mk')
   · rintro ⟨y, hy⟩
     rw [quotientCyclicBlock_def] at hy
     obtain ⟨q, hq, rfl⟩ := hy
@@ -249,8 +252,10 @@ theorem two_le_encard_setOf_mem_quotientCyclicBlock_and_mvfderiv_eq_zero :
   classical
   let := diagonalQuotientRiemannianBundle (ZMod n)
   set W : ZMod n → Set (ℝ × ℝ) := fun k ↦ stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)
-  have hKc := isCompact_quotientCyclicBlock_of_injOn hc hF
-    (injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN)
+  have hKc := isCompact_quotientCyclicBlock_image_stripTwistCoord
+    (F := fun k : ZMod n ↦ F k.val) (J := Icc 0 1) isCompact_Icc
+    (fun k ↦ by simpa only [univ_prod] using hc k.val k.val_lt)
+    fun k ⟨x, t⟩ ht ↦ by simpa only [Prod.mk_add_mk, add_zero] using hF k.val k.val_lt x t ht
   -- the cut-off negative gradient field and its open set of agreement
   obtain ⟨V, hV, hVc, hVeq, hVmul, C, -, hCU, hV0⟩ :=
     exists_isCompleteVectorField_eventuallyEq_neg_mgradient_quotientCyclicAction hS (n := 1) le_rfl

@@ -91,7 +91,6 @@ negative gradient flow and `L` its exit set.
 * `TauCeti.annulusQuotientCyclicBlockProj_fst`, `TauCeti.annulusQuotientCyclicBlockProj_mem_iff`:
   the projection commutes with the projections to the circle, and the exit set is the preimage of
   the faces.
-* `TauCeti.isCompact_quotientCyclicBlock_of_injOn`: the block of configurations is compact.
 * `TauCeti.exists_bijective_relativeCohomologyCup_quotientCyclicBlock`,
   `TauCeti.angleClass_fst_comp_annulusQuotientCyclicBlockProj_ne_zero`: the shifted cup module of
   the block relative to its exit set, and the nonzero angle class of its circle coordinate.
@@ -335,21 +334,6 @@ section Homeomorph
 variable (hc : ∀ k < n, ContinuousOn (fun q ↦ (F k q).1) (univ ×ˢ Icc 0 1))
   (hF : ∀ k < n, ∀ x, ∀ t ∈ Icc (0 : ℝ) 1, (F k (x + 1, t)).1 = (F k (x, t)).1 + 1)
   (hinj : ∀ k < n, ∀ x, InjOn (fun t ↦ (F k (x, t)).1) (Icc 0 1))
-
-omit [DecidablePred (· ∈ P)] in
-include hc hF hinj in
-/-- **The block of configurations is compact.** If the first components of the factors are
-continuous on the strip `ℝ × [0, 1]`, commute with the deck translation and are injective in the
-momentum on `[0, 1]`, the block of configurations is homeomorphic to the closing block
-(`TauCeti.annulusClosingBlockHomeomorph`), a closed subset of a compact space. -/
-theorem isCompact_quotientCyclicBlock_of_injOn :
-    IsCompact (quotientCyclicBlock fun k : ZMod n ↦
-      stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) := by
-  classical
-  have : CompactSpace (cubeLevelSet (annulusClosingDefect F n (∅ : Set ℕ))) :=
-    isCompact_iff_compactSpace.1
-      (isCompact_cubeLevelSet (continuous_uncurry_annulusClosingDefect hc hF))
-  exact isCompact_iff_compactSpace.2 (annulusClosingBlockHomeomorph ∅ hc hF hinj).compactSpace
 
 /-- The homeomorphism sends a point `(x mod 1, v, u)` of the closing block, with `x ∈ [0, 1)`, to
 the class of the configuration of its broken orbit. -/
@@ -595,8 +579,10 @@ theorem exists_bijective_relativeCohomologyCup_quotientCyclicBlock {R : Type*} [
             stripTwistCoord (F k.val) '' (Prod.snd ⁻¹' Icc 0 1)) Λ j ↦
           relativeCohomologyCup R Λ _ j (Fintype.card {i : Fin n // (i : ℕ) ∉ P})
             (j + Fintype.card {i : Fin n // (i : ℕ) ∉ P}) rfl w u := by
-  have := isCompact_iff_compactSpace.1 (isCompact_quotientCyclicBlock_of_injOn hc hF
-    (injOn_fst_of_strictMonoOn_of_strictAntiOn hP hN))
+  have := isCompact_iff_compactSpace.1 <| isCompact_quotientCyclicBlock_image_stripTwistCoord
+    (F := fun k : ZMod n ↦ F k.val) (J := Icc 0 1) isCompact_Icc
+    (fun k ↦ by simpa only [univ_prod] using hc k.val k.val_lt)
+    fun k ⟨x, t⟩ ht ↦ by simpa only [Prod.mk_add_mk, add_zero] using hF k.val k.val_lt x t ht
   exact exists_bijective_relativeCohomologyCup_preimage_cubeBoundary
     (annulusQuotientCyclicBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁)
 
