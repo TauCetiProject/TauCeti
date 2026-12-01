@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.LocalRing.MaximalIdeal.Flat
 public import TauCeti.RingTheory.RegularLocalRing.Descent
 
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber
 import TauCeti.RingTheory.RegularLocalRing.OfQuotient
 
 /-!
@@ -40,6 +41,8 @@ smooth over a regular ring is regular.
 * `TauCeti.IsRegularLocalRing.of_hasGoingDown_of_quotient_map_maximalIdeal`: regularity ascends
   along a local homomorphism of Noetherian local rings with going down, for instance a flat one,
   with regular closed fibre;
+* `TauCeti.IsRegularLocalRing.of_flat_of_isRegularLocalRing_fiber`: the flat local case
+  stated for the tensor-product fibre via `Ideal.Fiber.algEquivQuotientMap`;
 * `TauCeti.IsRegularRing.of_flat_of_isRegularRing_fiber`: a flat Noetherian algebra with regular
   fibres over a regular ring is a regular ring;
 * `TauCeti.isRegularLocalRing_iff_of_flat_of_map_maximalIdeal_eq`: along a flat homomorphism of
@@ -118,6 +121,15 @@ theorem of_hasGoingDown_of_quotient_map_maximalIdeal [IsRegularLocalRing R] [IsL
   rw [ringKrullDim_eq_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal R (S := S),
     ← _root_.IsRegularLocalRing.spanFinrank_maximalIdeal (R := R), add_comm]
 
+/-- A flat Noetherian local algebra over a regular local ring is regular if its closed fibre
+`(maximalIdeal R).Fiber S` is regular local (Matsumura, Theorem 23.7 (ii)). -/
+theorem of_flat_of_isRegularLocalRing_fiber [IsRegularLocalRing R] [IsLocalRing S]
+    [IsNoetherianRing S] [Module.Flat R S]
+    [IsRegularLocalRing ((maximalIdeal R).Fiber S)] : IsRegularLocalRing S := by
+  have : IsRegularLocalRing (S ⧸ (maximalIdeal R).map (algebraMap R S)) :=
+    .of_ringEquiv (Ideal.Fiber.algEquivQuotientMap (B := S) (maximalIdeal R)).toRingEquiv
+  exact of_hasGoingDown_of_quotient_map_maximalIdeal (R := R)
+
 end IsRegularLocalRing
 
 /-- **Regularity ascends along flat homomorphisms with regular fibres.** If `S` is a flat
@@ -136,9 +148,6 @@ theorem IsRegularRing.of_flat_of_isRegularRing_fiber [IsRegularRing R] [IsNoethe
       ⟨Q, ‹_›, ‹_›⟩).val)⟩
   set Q := q.asIdeal.comap Algebra.TensorProduct.includeRight
   let := Localization.AtPrime.algebraOfLiesOver P Q
-  have : IsLocalHom (algebraMap (Localization.AtPrime P) (Localization.AtPrime Q)) := by
-    rw [RingHom.algebraMap_toAlgebra]
-    exact Localization.isLocalHom_localRingHom _ _ _ Ideal.LiesOver.over
   -- The closed fibre of `R_P → S_Q` is the local ring of the fibre `κ(P) ⊗[R] S` at `q`.
   have := h P
   let e : Localization.AtPrime q.asIdeal ≃+* Localization.AtPrime Q ⧸
@@ -147,11 +156,11 @@ theorem IsRegularRing.of_flat_of_isRegularRing_fiber [IsRegularRing R] [IsNoethe
     (Ideal.Fiber.localizationAlgEquivQuotient P q.asIdeal).toRingEquiv.trans
       (Ideal.quotEquivOfEq (by rw [← IsLocalization.AtPrime.map_eq_maximalIdeal P, Ideal.map_map,
         ← IsScalarTower.algebraMap_eq]))
-  -- `e` reaches `Localization.AtPrime q.asIdeal` through Mathlib's `OreLocalization` instances;
-  -- rebuilding it against the expected type selects the `CommRing` instances.
-  have := IsRegularLocalRing.of_ringEquiv (R := Localization.AtPrime q.asIdeal)
-    { toEquiv := e.toEquiv, map_mul' := e.map_mul, map_add' := e.map_add }
+  have : IsRegularLocalRing (Localization.AtPrime Q ⧸
+      (maximalIdeal (Localization.AtPrime P)).map
+        (algebraMap (Localization.AtPrime P) (Localization.AtPrime Q))) :=
+    _root_.IsRegularLocalRing.of_ringEquiv (R := Localization.AtPrime q.asIdeal) e
   exact IsRegularLocalRing.of_hasGoingDown_of_quotient_map_maximalIdeal
-    (R := Localization.AtPrime P)
+    (R := Localization.AtPrime P) (S := Localization.AtPrime Q)
 
 end TauCeti
