@@ -103,7 +103,8 @@ theorem eq_reflect_iff (hF : IsProP p F) (e : F ≃ₜ* freeProP p (Fin r)) (φ 
       partialProd (basis e) i.castSucc * (basis e i)⁻¹ * (partialProd (basis e) i.castSucc)⁻¹ :=
   ⟨fun h i ↦ h ▸ reflect_basis hF e i,
     fun h ↦ ContinuousMulEquiv.ext fun y ↦ congrArg (fun f : F →ₜ* F ↦ f y)
-      (hom_ext_basis (f := (φ : F →ₜ* F)) (g := (reflect hF e : F →ₜ* F)) e fun i ↦
+      (hom_ext_basis (f := φ.toContinuousMonoidHom) (g := (reflect hF e).toContinuousMonoidHom) e
+        fun i ↦
         (h i).trans (reflect_basis hF e i).symm)⟩
 
 /-- The reflection inverts every initial product `P_j = x_0 ⋯ x_{j-1}` of the basis. -/
@@ -206,7 +207,7 @@ theorem not_isPeripheralAut_of_apply_basis_eq_inv {n : ℕ} (hF : IsProP p F)
   let v : Fin (n + 3) → HeisenbergGroup (ZMod p) :=
     Fin.cons a (Fin.cons b (Fin.cons (a * b)⁻¹ 1))
   let f : F →ₜ* HeisenbergGroup (ZMod p) :=
-    (freeProP.lift hH v).comp (e : F →ₜ* freeProP p (Fin (n + 3)))
+    (freeProP.lift hH v).comp e.toContinuousMonoidHom
   have hf : ∀ i, f (basis e i) = v i := fun i ↦ by
     simp [f, ContinuousMonoidHom.comp_toFun]
   have hfx : ⇑f ∘ basis e = v := funext hf
