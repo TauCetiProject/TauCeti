@@ -59,9 +59,6 @@ theorem torRight_map (n : ℕ) {F F' : ModCat.{w} C} (f : F ⟶ F') :
 /-- The right-derived Tor bifunctor is additive in the left module. -/
 instance (n : ℕ) : (torRight (C := C) n).Additive where
   map_add := by
-    have (G : ModCat.{w} Cᵒᵖ) : ((tensor (C := C)).flip.flip.obj G).Additive := by
-      rw [Functor.flip_flip]
-      infer_instance
     have := (tensor (C := C)).flip.additive_of_flip_obj
     intro F F' f g
     simp only [torRight_map, Functor.map_add, NatTrans.leftDerived_add,

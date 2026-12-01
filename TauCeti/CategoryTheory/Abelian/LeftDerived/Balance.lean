@@ -94,10 +94,6 @@ variable [HasProjectiveResolutions A] [HasProjectiveResolutions B]
   (h₁ : ∀ Y : B, Projective Y → (T.flip.obj Y).PreservesHomology)
   (h₂ : ∀ X : A, Projective X → (T.obj X).PreservesHomology)
 
-local instance (X : A) : (T.flip.flip.obj X).Additive := by
-  rw [Functor.flip_flip]
-  infer_instance
-
 /-- For a biadditive bifunctor exact in either argument when the other is projective, the two
 partial left derived functors agree. This comparison uses any two projective resolutions. -/
 def leftDerivedBalanceIso :
@@ -107,7 +103,7 @@ def leftDerivedBalanceIso :
     totalToLeftDerivedIso T.flip Q P n (fun X hX ↦ by simpa only [Functor.flip_flip] using h₂ X hX)
 
 /-- The balance comparison transports the total-complex computation along the signed flip. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem totalToLeftDerivedIso_hom_comp_leftDerivedBalanceIso_hom :
     (totalToLeftDerivedIso T P Q n h₁).hom ≫ (leftDerivedBalanceIso T P Q n h₁ h₂).hom =
       homologyMap (mapBifunctorFlipIso P.complex Q.complex T (.down ℕ)).inv n ≫
