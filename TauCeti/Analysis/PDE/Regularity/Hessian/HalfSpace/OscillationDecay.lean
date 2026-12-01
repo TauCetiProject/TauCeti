@@ -63,8 +63,11 @@ is `C`, depending only on `n`, `γ`, `λ` and `Λ`, such that for `0 < ρ ≤ r`
 
 whenever `γ ≤ p`
 (`TauCeti.PDE.exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le_add`).
-When `u` solves an equation with variable coefficients, frozen at `A` on `B_r⁺`, the last term is
-controlled by the datum and the mean deviation of the coefficients from `A`.
+When `u` solves `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` with variable coefficients `a`, frozen at `A` on `B_r⁺`, the
+last term is controlled, up to constants, by `⨍_{B_r⁺} |f|^γ` and, with the factor `δ^(1/q')`, by
+`(⨍_{B_r⁺} ‖D²u‖^(γq))^(1/q)`, where `δ` bounds the mean deviation of the coefficients from `A`
+and `q, q'` are Hölder conjugate exponents, as in the whole-space account in
+`TauCeti.Analysis.PDE.Regularity.Hessian.SmallMeanOscillation`.
 
 ## The argument
 
