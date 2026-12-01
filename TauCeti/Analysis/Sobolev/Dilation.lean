@@ -70,6 +70,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
   [FiniteDimensional ℝ E] (μ : Measure E) [μ.IsAddHaarMeasure]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
+/-- The scalar identity `‖r⁻¹‖ₑ * |r| ^ a = |r| ^ (a - 1)` for `r ≠ 0`, the chain-rule factor
+shared by the first-order dilation laws below. -/
+private theorem enorm_inv_mul_ofReal_rpow {r : ℝ} (hr : r ≠ 0) (a : ℝ) :
+    ‖r⁻¹‖ₑ * ENNReal.ofReal (|r| ^ a) = ENNReal.ofReal (|r| ^ (a - 1)) := by
+  rw [Real.eNorm_eq_ofReal_abs, abs_inv, ← ENNReal.ofReal_mul (by positivity),
+    Real.rpow_sub (abs_pos.2 hr), Real.rpow_one, ← div_eq_inv_mul]
+
 /-- **Dilation scaling of the `Lᵖ` seminorm of the derivative:**
 `‖D(u (r⁻¹ • ·))‖_p = |r| ^ (n / p - 1) * ‖Du‖_p` for `r ≠ 0`. The exponent drops by one relative
 to `MeasureTheory.Measure.eLpNorm_comp_inv_smul` because the chain rule contributes a factor `r⁻¹`.
@@ -83,8 +90,7 @@ theorem eLpNorm_fderiv_comp_inv_smul (u : E → F) {r : ℝ} (hr : r ≠ 0) (p :
   rw [hfderiv, eLpNorm_const_smul r⁻¹ (fun x => fderiv ℝ u (r⁻¹ • x)) p μ,
     eLpNorm_comp_inv_smul μ (fderiv ℝ u) hr p, ← mul_assoc]
   congr 1
-  rw [Real.eNorm_eq_ofReal_abs, abs_inv, ← ENNReal.ofReal_mul (by positivity),
-    Real.rpow_sub (abs_pos.2 hr), Real.rpow_one, ← div_eq_inv_mul]
+  exact enorm_inv_mul_ofReal_rpow hr _
 
 /-- **Dilation scaling of the `Lᵖ` seminorm of a directional derivative:**
 `‖∂ᵥ(u (r⁻¹ • ·))‖_p = |r| ^ (n / p - 1) * ‖∂ᵥu‖_p` for `r ≠ 0` and every direction `v`, where
@@ -101,8 +107,7 @@ theorem eLpNorm_fderiv_apply_comp_inv_smul (u : E → F) {r : ℝ} (hr : r ≠ 0
   rw [hfderiv, eLpNorm_const_smul r⁻¹ (fun x => fderiv ℝ u (r⁻¹ • x) v) p μ,
     eLpNorm_comp_inv_smul μ (fun y => fderiv ℝ u y v) hr p, ← mul_assoc]
   congr 1
-  rw [Real.eNorm_eq_ofReal_abs, abs_inv, ← ENNReal.ofReal_mul (by positivity),
-    Real.rpow_sub (abs_pos.2 hr), Real.rpow_one, ← div_eq_inv_mul]
+  exact enorm_inv_mul_ofReal_rpow hr _
 
 /-- **Dilation scaling of the `Lᵖ` seminorm of the `k`-th derivative:**
 `‖Dᵏ(u (r⁻¹ • ·))‖_p = |r| ^ (n / p - k) * ‖Dᵏ u‖_p` for `r ≠ 0` and `u` of class `Cᵏ`. Each of
