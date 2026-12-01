@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Reindex
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 public import TauCeti.Analysis.Normed.Lp.Basic
 import Mathlib.Analysis.Real.Cardinality
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
 # Hilbert dimension and unitary classification of Hilbert spaces
@@ -173,10 +174,8 @@ theorem finrank_eq_nat_card (b : HilbertBasis ι 𝕜 E) :
 when `s` is infinite). -/
 @[simp]
 theorem finrank_span_image (b : HilbertBasis ι 𝕜 E) (s : Set ι) :
-    Module.finrank 𝕜 (Submodule.span 𝕜 (b '' s)) = s.ncard := by
-  have hb := b.orthonormal.linearIndependent
-  rw [finrank_span_set_eq_ncard ((hb.linearIndepOn s).id_image),
-    Set.ncard_image_of_injective s hb.injective]
+    Module.finrank 𝕜 (Submodule.span 𝕜 (b '' s)) = s.ncard :=
+  b.orthonormal.linearIndependent.finrank_span_image s
 
 /-- **Separability in terms of a Hilbert basis.** An inner product space carrying a Hilbert basis
 `b : HilbertBasis ι 𝕜 E` is separable if and only if the index type `ι` is countable. -/
