@@ -29,7 +29,7 @@ Radon–Nikodým property with respect to `μ` (`TauCeti.representableOperatorMa
 Since a σ-finite measure is semifinite, this map is isometric
 (`TauCeti.norm_representableOperatorMap`), so under the Radon–Nikodým property it is a linear
 isometric equivalence `L∞(μ; X) ≃ₗᵢ 𝓛(L¹(μ), X)`
-(`TauCeti.representableOperatorEquivOfHasRNPWith`).
+(`TauCeti.representableOperatorEquivOfSurjective`).
 
 On a finite measure space this is the correspondence between bounded operators on `L¹(μ)` and
 vector measures dominated by a multiple of `μ` (`ContinuousLinearMap.toVectorMeasure` and
@@ -61,8 +61,6 @@ on that point has no integrable density.
   `L¹(μ) → X` is represented by an essentially bounded density.
 * `TauCeti.representableOperatorMap_surjective_iff`: the same criterion for the map
   `L∞(μ; X) → 𝓛(L¹(μ), X)`, `g ↦ T_g`.
-* `TauCeti.representableOperatorEquivOfHasRNPWith`: under the Radon–Nikodým property with respect
-  to a σ-finite measure, this map is a linear isometric equivalence.
 
 ## References
 
@@ -222,38 +220,6 @@ theorem representableOperatorMap_surjective_iff [SigmaFinite μ] :
   · obtain ⟨g, hg, hT⟩ := h T
     refine ⟨hg.toLp g, ContinuousLinearMap.ext fun φ ↦ ?_⟩
     rw [representableOperatorMap_apply, hT]
-    refine integral_congr_ae ?_
-    filter_upwards [hg.coeFn_toLp] with s hs
-    rw [hs]
-
-variable (𝕜) in
-/-- **Operators on `L¹` under the Radon–Nikodým property.** If `X` has the Radon–Nikodým property
-with respect to a σ-finite measure `μ`, then `g ↦ T_g`, `T_g φ = ∫ φ • g dμ`, is a linear
-isometric equivalence between `L∞(μ; X)` and the bounded operators on scalar `L¹(μ)`. Its inverse
-sends an operator to its essentially unique representing density
-(`TauCeti.apply_eq_integral_smul_representableOperatorEquivOfHasRNPWith_symm`). -/
-noncomputable def representableOperatorEquivOfHasRNPWith [SigmaFinite μ] (h : HasRNPWith X μ) :
-    Lp X ∞ μ ≃ₗᵢ[𝕜] (Lp 𝕜 1 μ →L[𝕜] X) :=
-  LinearIsometryEquiv.ofSurjective
-    ⟨(representableOperatorMap 𝕜).toLinearMap, norm_representableOperatorMap fun _ hu hu0 ↦
-      let ⟨v, hv, hvu, hv0, hvt⟩ := μ.exists_subset_measure_lt_top hu (pos_iff_ne_zero.2 hu0)
-      ⟨v, hvu, hv, hv0.ne', hvt⟩⟩
-    ((representableOperatorMap_surjective_iff 𝕜).2 h)
-
-@[simp]
-theorem representableOperatorEquivOfHasRNPWith_apply [SigmaFinite μ] (h : HasRNPWith X μ)
-    (g : Lp X ∞ μ) :
-    representableOperatorEquivOfHasRNPWith 𝕜 h g = representableOperatorMap 𝕜 g :=
-  (rfl)
-
-/-- Under the Radon–Nikodým property with respect to a σ-finite measure, the inverse of
-`TauCeti.representableOperatorEquivOfHasRNPWith` sends an operator `T` on scalar `L¹(μ)` to a
-density representing it: `T φ = ∫ φ • g dμ` with
-`g = (representableOperatorEquivOfHasRNPWith 𝕜 h).symm T`. -/
-theorem apply_eq_integral_smul_representableOperatorEquivOfHasRNPWith_symm [SigmaFinite μ]
-    (h : HasRNPWith X μ) (T : Lp 𝕜 1 μ →L[𝕜] X) (φ : Lp 𝕜 1 μ) :
-    T φ = ∫ s, φ s • (representableOperatorEquivOfHasRNPWith 𝕜 h).symm T s ∂μ := by
-  rw [← representableOperatorMap_apply, ← representableOperatorEquivOfHasRNPWith_apply h,
-    LinearIsometryEquiv.apply_symm_apply]
+    exact integral_congr_ae (Filter.EventuallyEq.rfl.smul hg.coeFn_toLp)
 
 end TauCeti
