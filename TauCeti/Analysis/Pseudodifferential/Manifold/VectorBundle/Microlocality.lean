@@ -540,6 +540,7 @@ theorem IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM [SigmaCompact
     IsMicrolocallySmoothAt T x ξ := by
   have hR : P ∘ₗ Q - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators 0 :=
     sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _ hPQ
+  -- `T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`.
   rw [eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ hR T, sub_eq_add_neg,
     ← neg_one_smul ℝ (BundleTest.sectionPseudodifferentialDualCLM _ hR T)]
   exact (h.sectionPseudodifferentialDualCLM hQ hξ).add
