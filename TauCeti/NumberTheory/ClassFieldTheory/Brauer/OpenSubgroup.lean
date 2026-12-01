@@ -156,8 +156,7 @@ theorem subgroupInvMap_explicitMap2 (L : Type) [Field L] [ValuativeRel L] [Topol
     subgroupInvMap K σ.fieldRange.fixingSubgroup (isOpen_fixingSubgroup_fieldRange K L σ)
         (explicitMap2 (AbsoluteGaloisGroup L) (UnitsCoeff L) ↥σ.fieldRange.fixingSubgroup
           (UnitsCoeff K)
-          ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm :
-            ↥σ.fieldRange.fixingSubgroup →ₜ* AbsoluteGaloisGroup L)
+          ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm).toContinuousMonoidHom
           (unitsCoeffMapSymm K L σ) continuous_of_discreteTopology
           (unitsCoeffMapSymm_smul K L σ) ((unitsRepH2Equiv L).symm y)) =
       invMap L y := by

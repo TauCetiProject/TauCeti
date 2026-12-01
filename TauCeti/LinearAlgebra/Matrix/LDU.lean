@@ -459,7 +459,7 @@ theorem exists_blockLDU_iff (M : Matrix m m R) :
 units admits a symmetric block `LDU` factorization `G = Uᴴ * D * U` with `D` Hermitian block
 diagonal (with unit determinant) and `U` block upper unitriangular. -/
 theorem IsHermitian.exists_blockLDU [StarRing R] {G : Matrix m m R} (hG : G.IsHermitian)
-    (hminors : ∀ i, IsUnit (G.toSquareBlockProp fun j ↦ b j ≤ b i).det) :
+    (hminors : ∀ i, IsUnit (G.toBlock (fun j ↦ b j ≤ b i) (fun j ↦ b j ≤ b i)).det) :
     ∃ D U : Matrix m m R, D.BlockTriangular b ∧ D.BlockTriangular (toDual ∘ b) ∧
       D.IsHermitian ∧ IsUnit D.det ∧ U.BlockUnitriangular b ∧ G = Uᴴ * D * U := by
   obtain ⟨L, D, U, hL, hD, hD', hU, hDdet, hG_eq⟩ := (exists_blockLDU_iff G).mp hminors

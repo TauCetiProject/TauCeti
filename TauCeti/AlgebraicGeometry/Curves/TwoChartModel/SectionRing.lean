@@ -461,22 +461,12 @@ theorem sectionRingProjIso_hom_over (hF : IsFunctionField k F) (z : Fˣ) :
       sectionRingProjFiniteChartIso_inv_ι, Category.assoc, Proj.awayι_toSpecCoeff,
       ← Spec.map_comp, ← CommRingCat.ofHom_comp]
     congr 2
-    -- The equivalence is linear for the `k`-action of the localization, so it is compared with
-    -- `algebraMap` through `x • 1` rather than through `AlgEquiv.commutes`.
-    refine RingHom.ext fun x => ?_
-    have h := map_smul (sectionRingAwayOneEquiv hF z) x 1
-    rw [map_one] at h
-    exact (Algebra.algebraMap_eq_smul_one x).trans
-      (h.symm.trans (congrArg _ (Algebra.algebraMap_eq_smul_one x).symm))
+    exact RingHom.ext (sectionRingAwayOneEquiv_algebraMap hF z)
   · rw [ιInfinity_over, ιInfinity_sectionRingProjIso_inv_assoc, ← Category.assoc,
       sectionRingProjInfinityChartIso_inv_ι, Category.assoc, Proj.awayι_toSpecCoeff,
       ← Spec.map_comp, ← CommRingCat.ofHom_comp]
     congr 2
-    refine RingHom.ext fun x => ?_
-    have h := map_smul (sectionRingAwayGeneratorEquiv hF z) x 1
-    rw [map_one] at h
-    exact (Algebra.algebraMap_eq_smul_one x).trans
-      (h.symm.trans (congrArg _ (Algebra.algebraMap_eq_smul_one x).symm))
+    exact RingHom.ext (sectionRingAwayGeneratorEquiv_algebraMap hF z)
 
 end AlgebraicGeometry.twoChartModel
 

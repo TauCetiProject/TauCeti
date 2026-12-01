@@ -436,7 +436,10 @@ theorem sectionRingAwayEquiv_mk (r : ℕ) (g : sectionRing D)
 
 /-- The isomorphism `TauCeti.Divisor.sectionRingAwayEquiv` is the identity on constants. -/
 theorem coe_sectionRingAwayEquiv_algebraMap (c : k) :
-    (sectionRingAwayEquiv hF hf hf0 (algebraMap k _ c) : F) = algebraMap k F c := by
+    (sectionRingAwayEquiv hF hf hf0
+        (@algebraMap k (Away (sectionRingGrade D) f) _ _
+          (HomogeneousLocalization.algebra _ _) c) : F) =
+      algebraMap k F c := by
   rw [sectionRingAwayEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
     AlgEquiv.ofInjective_apply]
   exact (awayLift hf hf0).commutes c
@@ -637,8 +640,12 @@ theorem sectionRingAwayOneEquiv_mk (hF : IsFunctionField k F) (z : Fˣ) (r : ℕ
 
 /-- The isomorphism `TauCeti.Divisor.sectionRingAwayOneEquiv` is the identity on constants. -/
 theorem sectionRingAwayOneEquiv_algebraMap (hF : IsFunctionField k F) (z : Fˣ) (c : k) :
-    sectionRingAwayOneEquiv hF z (algebraMap k _ c) = algebraMap k _ c :=
-  Subtype.ext (coe_sectionRingAwayEquiv_algebraMap hF _ _ c)
+    sectionRingAwayOneEquiv hF z
+        (@algebraMap k (Away (sectionRingGrade (poles hF z)) (polesSectionOne hF z)) _ _
+          (HomogeneousLocalization.algebra _ _) c) =
+      algebraMap k (holomorphyRing {P : Place k F | (z : F) ∈ P.integers}) c := by
+  apply Subtype.ext
+  simp [sectionRingAwayOneEquiv, coe_sectionRingAwayEquiv_algebraMap]
 
 /-- Localizing the section ring of `(z)_∞` at `z X` gives the holomorphy ring of the places at
 which `z⁻¹` is regular. -/
@@ -672,8 +679,12 @@ theorem sectionRingAwayGeneratorEquiv_mk (hF : IsFunctionField k F) (z : Fˣ) (r
 /-- The isomorphism `TauCeti.Divisor.sectionRingAwayGeneratorEquiv` is the identity on
 constants. -/
 theorem sectionRingAwayGeneratorEquiv_algebraMap (hF : IsFunctionField k F) (z : Fˣ) (c : k) :
-    sectionRingAwayGeneratorEquiv hF z (algebraMap k _ c) = algebraMap k _ c :=
-  Subtype.ext (coe_sectionRingAwayEquiv_algebraMap hF _ _ c)
+    sectionRingAwayGeneratorEquiv hF z
+        (@algebraMap k (Away (sectionRingGrade (poles hF z)) (polesSectionGenerator hF z)) _ _
+          (HomogeneousLocalization.algebra _ _) c) =
+      algebraMap k (holomorphyRing {P : Place k F | (z : F)⁻¹ ∈ P.integers}) c := by
+  apply Subtype.ext
+  simp [sectionRingAwayGeneratorEquiv, coe_sectionRingAwayEquiv_algebraMap]
 
 end Divisor
 
