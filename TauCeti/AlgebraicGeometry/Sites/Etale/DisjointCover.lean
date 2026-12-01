@@ -240,13 +240,22 @@ def sigmaLeftIso : (∐ V).left ≅ ∐ fun i ↦ (V i).left :=
 
 /-- Under `sigmaLeftIso`, the underlying scheme map of a coproduct inclusion is the coproduct
 inclusion of the underlying schemes. -/
+@[reassoc]
 theorem sigmaι_left (i : ι) :
     (Sigma.ι V i).left = Sigma.ι (fun j ↦ (V j).left) i ≫ (sigmaLeftIso V).inv := by
   rw [sigmaLeftIso, PreservesCoproduct.iso_inv]
   exact (ι_comp_sigmaComparison (Etale.forget X ⋙ Over.forget X) V i).symm
 
+/-- The comparison `sigmaLeftIso` sends the underlying scheme map of a coproduct inclusion to the
+coproduct inclusion of the underlying schemes. -/
+@[reassoc (attr := simp)]
+theorem ι_sigmaLeftIso_hom (i : ι) :
+    (Sigma.ι V i).left ≫ (sigmaLeftIso V).hom = Sigma.ι (fun j ↦ (V j).left) i := by
+  rw [sigmaι_left, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
 /-- Under `sigmaLeftIso`, the underlying scheme map of `Sigma.desc` is the induced map out of the
 coproduct of the underlying schemes. -/
+@[reassoc]
 theorem sigmaDesc_left {U : X.Etale} (f : ∀ i, V i ⟶ U) :
     (Sigma.desc f).left = (sigmaLeftIso V).hom ≫ Sigma.desc fun i ↦ (f i).left := by
   rw [← Iso.inv_comp_eq, sigmaLeftIso, PreservesCoproduct.iso_inv]

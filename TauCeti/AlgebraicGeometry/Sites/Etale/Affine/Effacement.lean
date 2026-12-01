@@ -52,14 +52,8 @@ theorem exists_affine_surjective_etale_restriction_eq_zero
     Set.mem_iUnion.mpr ⟨z, y z, hy z⟩
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun z ↦ Set.range (f z).left)
     (fun z ↦ (f z).left.isOpenMap.isOpen_range) hs
-  have hcover : ⋃ (i : t), Set.range (f i).left = Set.univ := by
-    ext z
-    constructor
-    · exact fun _ ↦ Set.mem_univ _
-    · intro hz
-      obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (ht hz)
-      obtain ⟨hit, hz⟩ := Set.mem_iUnion.mp hi
-      exact Set.mem_iUnion.mpr ⟨⟨i, hit⟩, hz⟩
+  have hcover : ⋃ (i : t), Set.range (f i).left = Set.univ :=
+    Set.univ_subset_iff.mp (by simpa only [Set.iUnion_subtype] using ht)
   let V' (i : t) := V i
   have (i : t) : IsAffine (V' i).left := hV i
   refine ⟨∐ V', Sigma.desc fun i ↦ f i, inferInstance,
