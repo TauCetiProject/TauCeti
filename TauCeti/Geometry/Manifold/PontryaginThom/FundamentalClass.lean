@@ -96,6 +96,8 @@ and for a fundamental class of `S` that satisfies it, which always exists
 * `TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse_of_singularHomologyToLocalHomology_eq`,
   `IsFramedTube.exists_isFundamentalClass_singularHomologyToLocalHomology_eq_and_singularCap`:
   `[M] ⌢ c^* u = (-1)^(r * q) ⟨u, o⟩ • f_*[S]` for `S` oriented by "core followed by fibre".
+* `TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse_ne`: when `r * q` is odd and the core
+  has a continuous left inverse, the formula without the sign `(-1)^(r * q)` is false.
 
 ## References
 
@@ -632,6 +634,56 @@ theorem singularCap_pontryaginThomCollapse_of_singularHomologyToLocalHomology_eq
     rw [LinearMap.comp_apply, TensorProduct.mk_apply, hy', TensorProduct.tmul_smul, map_smul,
       neg_one_pow_zsmul_eq_smul k, mul_comm]
   rw [h.singularCap_pontryaginThomCollapse u o x z hx, hxy, map_smul, smul_smul, mul_comm]
+
+/-- **The sign of the Pontryagin–Thom cap formula cannot be dropped.** Let `τ : S × V → M` be a
+framed tube around `f`, with `S` a nonempty compact manifold of dimension `q`, `M` Hausdorff and `V`
+of dimension `p + 1`, and suppose that `f` has a continuous left inverse `g`, as the slice
+`x ↦ (x, y₀)` of a product `S × F` has the projection. Let `y ∈ H_q(S; L)` be a fundamental class
+related to `z ∈ H_{p+q+1}(M; k ⊗ L)` by the convention "core followed by fibre", with faithful
+coefficients `L`. When `(p + 1) * q` is odd and `2 ⟨u, o⟩ ≠ 0`, the formula without its sign fails:
+`z ⌢ c^* u ≠ ⟨u, o⟩ • f_* y`, since the cap product is `-⟨u, o⟩ • f_* y`. -/
+theorem singularCap_pontryaginThomCollapse_ne [CompactSpace S] [Nonempty S]
+    [T2Space M] {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [ChartedSpace E S] [FaithfulSMul k L] (h : IsFramedTube f τ) {g : C(M, S)}
+    (hg : ∀ s, g (f s) = s) {p q : ℕ} (hr : finrank ℝ V = p + 1)
+    (hS : finrank ℝ E = q) (hpq : Odd ((p + 1) * q))
+    {o : (TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularHomology
+      (C := ModuleCat.{w} k) (𝟙_ _) (p + 1)} (ho : Submodule.span k {o} = ⊤)
+    (u : (onePointThomPair V).singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))
+      (p + 1))
+    (hu : 2 * ((TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularKronecker k (p + 1)
+              (TopPair.singularCohomologyMap (onePointThomPairIncl V) (p + 1) u) o : k) ≠ 0)
+    {z : ((singularHomologyFunctor (ModuleCat.{w} k) (p + q + 1)).obj
+      (𝟙_ (ModuleCat.{w} k) ⊗ L)).obj (TopCat.of M)}
+    {y : ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).obj (TopCat.of S)}
+    (hyμ : IsFundamentalClass y)
+    (hy : ∀ s : S, singularHomologyToLocalHomology (𝟙_ (ModuleCat.{w} k) ⊗ L) (f s) (p + q + 1) z =
+      (h.localCross L s q (p + 1) (p + q + 1) (by omega)).hom
+          (singularHomologyToLocalHomology L s q y ⊗ₜ o)) :
+    (TopCat.of M).singularCap k (𝟙 (𝟙_ (ModuleCat.{w} k) ⊗ L)) (λ_ L).hom (p + 1) q
+            (p + q + 1) (by omega)
+            (TopCat.singularCohomologyMap
+              (TopCat.ofHom (pontryaginThomCollapseMap h.isOpenEmbedding)) (p + 1)
+              ((onePointThomPair V).singularCohomologyπ (𝟙_ (ModuleCat.{w} k)) k (𝟙_ _) (p + 1)
+                u)) z ≠
+      ((TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularKronecker k (p + 1)
+          (TopPair.singularCohomologyMap (onePointThomPairIncl V) (p + 1) u) o : k) •
+        ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map
+          (TopCat.ofHom ⟨f, h.continuous⟩) y := by
+  have : T2Space S := h.isEmbedding.t2Space
+  -- The cap product is `-⟨u, o⟩ • f_* y`, so equality would give `(2 ⟨u, o⟩) • f_* y = 0`.
+  rw [h.singularCap_pontryaginThomCollapse_of_singularHomologyToLocalHomology_eq L hr hS ho u hy,
+    hpq.neg_one_pow, neg_one_mul, neg_smul, ne_eq, neg_eq_iff_add_eq_zero, ← two_smul k,
+    smul_smul, ← map_smul]
+  intro h0
+  -- Pushing forward along the left inverse `g` of `f` gives `(2 ⟨u, o⟩) • y = 0`, which the
+  -- fundamental class `y` forbids.
+  have hgf := congrArg (((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map
+    (TopCat.ofHom g)).hom h0
+  rw [map_zero, ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← TopCat.ofHom_comp,
+    show g.comp ⟨f, h.continuous⟩ = ContinuousMap.id S from ContinuousMap.ext hg,
+    TopCat.ofHom_id, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply] at hgf
+  exact hu ((hyμ.smul_eq_zero_iff hS).1 hgf)
 
 /-- **A fundamental class of the core in the convention "core followed by fibre".** Let
 `τ : S × V → M` be a framed tube around `f`, with `S` compact, `M` Hausdorff and `V` of dimension

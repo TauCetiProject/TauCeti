@@ -63,6 +63,8 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
 * `TauCeti.IsFundamentalClass.isFundamentalClass_smul_iff`: on a nonempty `n`-manifold with
   faithful coefficients over a commutative ring, `r • μ` is fundamental for a fundamental class
   `μ` exactly when `r` is a unit.
+* `TauCeti.IsFundamentalClass.smul_eq_zero_iff`: in the same setting, `r • μ = 0` only for
+  `r = 0`, so a fundamental class is not torsion.
 * `TauCeti.isFundamentalClass_iff_ne_zero`: over a division ring, on a compact connected manifold,
   the fundamental classes are exactly the nonzero top-dimensional classes.
 * `TauCeti.IsFundamentalClass.exists_linearEquiv_isUnit`: on a compact connected manifold, with
@@ -308,6 +310,29 @@ theorem IsFundamentalClass.isFundamentalClass_smul_iff [T1Space M] [Nonempty M] 
     (mem_chart_source E x)).toLinearEquiv
   refine IsUnit.of_mul_eq_one_right s (FaithfulSMul.eq_of_smul_eq_smul fun y : N ↦ ?_)
   rw [one_smul, ← e.apply_symm_apply y, ← map_smul, hsr]
+
+include hn in
+/-- **A fundamental class is not torsion.** On a nonempty `n`-manifold, with coefficients `N` on
+which a commutative ring `R` acts faithfully, a multiple `r • μ` of a fundamental class vanishes
+only for `r = 0`: the image of `μ` generates the local homology at a point, a copy of `N`. -/
+theorem IsFundamentalClass.smul_eq_zero_iff [T1Space M] [Nonempty M] {R : Type u}
+    [CommRing R] {N : ModuleCat.{w} R} [FaithfulSMul R N]
+    {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
+    (hμ : IsFundamentalClass μ) {r : R} : r • μ = 0 ↔ r = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ zero_smul R μ⟩
+  subst hn
+  obtain ⟨x⟩ := ‹Nonempty M›
+  have hv := (isFundamentalClass_iff μ).1 hμ x
+  have hr : r • singularHomologyToLocalHomology N x _ μ = 0 := by
+    rw [← map_smul, h, map_zero]
+  -- `r` kills the generator of the local homology at `x`, hence all of it, which is a copy of `N`.
+  have hz (z : (localHomology N ({x} : Set M) (finrank ℝ E) : ModuleCat.{w} R)) : r • z = 0 := by
+    obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 (hv.symm ▸ Submodule.mem_top : z ∈ _)
+    rw [smul_comm, hr, smul_zero]
+  let e := (singularHomologyComplSingletonFinrankIso N (chartAt E x)
+    (mem_chart_source E x)).toLinearEquiv
+  refine FaithfulSMul.eq_of_smul_eq_smul fun y : N ↦ ?_
+  rw [zero_smul, ← e.apply_symm_apply y, ← map_smul, hz, map_zero]
 
 include hn in
 /-- **Fundamental classes over a division ring.** On a nonempty compact connected `n`-manifold, a
