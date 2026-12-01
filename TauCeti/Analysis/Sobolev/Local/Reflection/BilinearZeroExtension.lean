@@ -13,8 +13,8 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 /-!
 # Weak Leibniz rule for extension by zero across the real axis
 
-For finite exponents with `1/p + 1/q ≤ 1`, the weak derivative of a bilinear product extends
-by zero across the real axis if the first factor and its weak derivative already do so.
+For finite exponents satisfying the Hölder conditions, the weak derivative of a bilinear product
+extends by zero across the real axis if the first factor and its weak derivative already do so.
 On each disc centered on the real axis, `TauCeti.HasWeakFDerivOn.planarReflection` extends
 the other factor evenly. `TauCeti.HasWeakFDerivOn.bilin_of_memLp` then gives the two weak
 derivative terms on the full disc.
@@ -23,7 +23,7 @@ derivative terms on the full disc.
 public section
 
 open Complex MeasureTheory Metric Set TopologicalSpace
-open scoped ENNReal
+open scoped ENNReal ComplexConjugate
 
 namespace TauCeti
 
@@ -82,22 +82,24 @@ theorem MemLpLoc.indicator_setOf_im_pos {F : Type*} [NormedAddCommGroup F] {p : 
 
 section Bilinear
 
-variable {Ω : Opens ℂ} {p q : ℝ≥0∞}
+variable {Ω : Opens ℂ} {p p' q q' : ℝ≥0∞}
   {F G H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [NormedAddCommGroup G] [NormedSpace ℝ G]
   [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H]
 
 private theorem indicator_setOf_im_pos_bilin_on_conj_stable (B : F →L[ℝ] G →L[ℝ] H)
-    [Fact (1 ≤ p)] [Fact (1 ≤ q)] (hp : p ≠ ⊤) (hq : q ≠ ⊤) (hpq : p⁻¹ + q⁻¹ ≤ 1)
+    [Fact (1 ≤ p)] [Fact (1 ≤ p')] [Fact (1 ≤ q)] [Fact (1 ≤ q')]
+    (hp : p ≠ ⊤) (hp' : p' ≠ ⊤) (hq : q ≠ ⊤) (hq' : q' ≠ ⊤)
+    (hpq : p⁻¹ + q⁻¹ ≤ 1) (hp'q : p'⁻¹ + q⁻¹ ≤ 1) (hpq' : p⁻¹ + q'⁻¹ ≤ 1)
     {f : ℂ → F} {Df : ℂ → ℂ →L[ℝ] F} {g : ℂ → G} {Dg : ℂ → ℂ →L[ℝ] G}
     (hf : HasWeakFDerivOn volume Ω ({z : ℂ | 0 < z.im}.indicator f)
       ({z : ℂ | 0 < z.im}.indicator Df))
     (hfp : MemLpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) f)
-    (hDfp : MemLpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Df)
+    (hDfp : MemLpLoc p' ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Df)
     (hg : HasWeakFDerivOn volume Ω.upperHalf g Dg)
     (hgq : MemLpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) g)
-    (hDgq : MemLpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Dg)
-    (hΩ : ∀ z ∈ Ω, z.im < 0 → star z ∈ Ω) :
+    (hDgq : MemLpLoc q' ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Dg)
+    (hΩ : ∀ z ∈ Ω, z.im < 0 → conj z ∈ Ω) :
     HasWeakFDerivOn volume Ω ({z : ℂ | 0 < z.im}.indicator fun z => B (f z) (g z))
       ({z : ℂ | 0 < z.im}.indicator fun z => B.precompL ℂ (Df z) (g z) +
         B.precompR ℂ (f z) (Dg z)) := by
@@ -106,7 +108,7 @@ private theorem indicator_setOf_im_pos_bilin_on_conj_stable (B : F →L[ℝ] G �
   have hg' := HasWeakFDerivOn.planarReflection hs
     (by rwa [Opens.interior_inter_setOf_im_nonneg_eq_upperHalf])
     (hgq.mono_exponent Fact.out) (hDgq.mono_exponent Fact.out) (d := d) (by simp [d])
-  have hw := HasWeakFDerivOn.bilin_of_memLp B hp hp hq hq hpq hpq hpq hf hg'
+  have hw := HasWeakFDerivOn.bilin_of_memLp B hp hp' hq hq' hpq hp'q hpq' hf hg'
     (fun K hK hKΩ => memLpLoc_iff.1 (hfp.indicator_setOf_im_pos) K hKΩ hK)
     (fun K hK hKΩ => memLpLoc_iff.1 (hDfp.indicator_setOf_im_pos) K hKΩ hK)
     (fun K hK hKΩ => memLpLoc_iff.1 (hgq.planarReflection hs d) K hKΩ hK)
@@ -125,28 +127,33 @@ private theorem indicator_setOf_im_pos_bilin_on_conj_stable (B : F →L[ℝ] G �
       simp [hz]
 
 /-- The weak Leibniz rule commutes with extension by zero when the first factor and its
-derivative already extend by zero. The second factor needs no boundary condition. -/
+derivative already extend by zero. The second factor needs no boundary condition. The factors
+lie in `Lᵖ` and `L^q` and their derivatives in `L^{p'}` and `L^{q'}`, with each factor paired
+against the other's derivative by Hölder. -/
 theorem HasWeakFDerivOn.indicator_setOf_im_pos_bilin (B : F →L[ℝ] G →L[ℝ] H)
-    (hp : p ≠ ⊤) (hq : q ≠ ⊤) (hpq : p⁻¹ + q⁻¹ ≤ 1)
+    (hp : p ≠ ⊤) (hp' : p' ≠ ⊤) (hq : q ≠ ⊤) (hq' : q' ≠ ⊤)
+    (hpq : p⁻¹ + q⁻¹ ≤ 1) (hp'q : p'⁻¹ + q⁻¹ ≤ 1) (hpq' : p⁻¹ + q'⁻¹ ≤ 1)
     {f : ℂ → F} {Df : ℂ → ℂ →L[ℝ] F} {g : ℂ → G} {Dg : ℂ → ℂ →L[ℝ] G}
     (hf₀ : HasWeakFDerivOn volume Ω ({z : ℂ | 0 < z.im}.indicator f)
       ({z : ℂ | 0 < z.im}.indicator Df))
     (hfp : MemLpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) f)
-    (hDfp : MemLpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Df)
+    (hDfp : MemLpLoc p' ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Df)
     (hg : HasWeakFDerivOn volume Ω.upperHalf g Dg)
     (hgq : MemLpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) g)
-    (hDgq : MemLpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Dg) :
+    (hDgq : MemLpLoc q' ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) Dg) :
     HasWeakFDerivOn volume Ω ({z : ℂ | 0 < z.im}.indicator fun z => B (f z) (g z))
       ({z : ℂ | 0 < z.im}.indicator fun z => B.precompL ℂ (Df z) (g z) +
         B.precompR ℂ (f z) (Dg z)) := by
   have : Fact (1 ≤ p) := ⟨ENNReal.inv_le_one.1 (le_self_add.trans hpq)⟩
   have : Fact (1 ≤ q) := ⟨ENNReal.inv_le_one.1 (le_add_self.trans hpq)⟩
+  have : Fact (1 ≤ p') := ⟨ENNReal.inv_le_one.1 (le_self_add.trans hp'q)⟩
+  have : Fact (1 ≤ q') := ⟨ENNReal.inv_le_one.1 (le_add_self.trans hpq')⟩
   have hsub : Ω.upperHalf ≤ Ω := fun _ hz => (Opens.mem_upperHalf.1 hz).1
   have hf := ((hf₀.mono hsub).congr_ae
     (indicator_setOf_im_pos_ae_eq_upperHalf Ω f)).congr_ae_deriv
     (indicator_setOf_im_pos_ae_eq_upperHalf Ω Df)
   have hU := Ω.coe_upperHalf_subset
-  have hw := HasWeakFDerivOn.bilin_of_memLp B hp hp hq hq hpq hpq hpq hf hg
+  have hw := HasWeakFDerivOn.bilin_of_memLp B hp hp' hq hq' hpq hp'q hpq' hf hg
     (fun K hK hKΩ => memLpLoc_iff.1 hfp K (hKΩ.trans hU) hK)
     (fun K hK hKΩ => memLpLoc_iff.1 hDfp K (hKΩ.trans hU) hK)
     (fun K hK hKΩ => memLpLoc_iff.1 hgq K (hKΩ.trans hU) hK)
@@ -158,7 +165,8 @@ theorem HasWeakFDerivOn.indicator_setOf_im_pos_bilin (B : F →L[ℝ] G →L[ℝ
   have hVU : (V : Set ℂ) ∩ {z | 0 ≤ z.im} ⊆ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) :=
     inter_subset_inter_left _ (SetLike.coe_subset_coe.2 hV)
   have hV' := Opens.upperHalf_mono hV
-  refine ⟨V, mem_ball_self hr, indicator_setOf_im_pos_bilin_on_conj_stable B hp hq hpq
+  refine ⟨V, mem_ball_self hr,
+    indicator_setOf_im_pos_bilin_on_conj_stable B hp hp' hq hq' hpq hp'q hpq'
     (hf₀.mono hV) (hfp.mono_set hVU) (hDfp.mono_set hVU) (hg.mono hV')
     (hgq.mono_set hVU) (hDgq.mono_set hVU)
     (fun z hz _ => conj_mem_ball_of_im_eq_zero hx₀ hz)⟩
