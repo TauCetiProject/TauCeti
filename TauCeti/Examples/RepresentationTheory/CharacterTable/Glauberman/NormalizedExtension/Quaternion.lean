@@ -111,9 +111,9 @@ theorem det_inr_conjI (ρ' : Representation ℂ (QuaternionGroup 2 ⋊[conjIGrou
   -- `conjI² = 1`, so `(c ρ(i))² = -c² = 1`.
   have h2 : ρ' (inr conjI) ^ 2 = 1 := by
     simp [← map_pow, (Subtype.ext conj_a_one_sq : conjI ^ 2 = 1)]
-  replace h2 := congrArg LinearMap.toMatrix' h2
-  rw [sq, LinearMap.toMatrix'_mul, ← sq, LinearMap.toMatrix'_one, hc, smul_pow,
-    quaternionGroupTwoMatrix_a_one] at h2
+  replace h2 : LinearMap.toMatrix' (ρ' (inr conjI)) ^ 2 = 1 :=
+    (map_pow LinearMap.toMatrixAlgEquiv' _ 2).symm.trans (by rw [h2, map_one])
+  rw [hc, smul_pow, quaternionGroupTwoMatrix_a_one] at h2
   have hc2 : c ^ 2 = -1 := by
     have := congrFun (congrFun h2 0) 0
     simp [sq, I_mul_I] at this
@@ -201,10 +201,10 @@ theorem toMatrix'_inr_cycleGen
     exact Subtype.ext (pow_orderOf_eq_one _)
   have h3 : ρ' (inr cycleGen) ^ 3 = 1 := by
     simp [← map_pow, hpow]
-  replace h3 := congrArg LinearMap.toMatrix' h3
-  rw [pow_succ, sq, LinearMap.toMatrix'_mul, LinearMap.toMatrix'_mul, ← sq, ← pow_succ,
-    LinearMap.toMatrix'_one, hc, smul_pow, ← SubmonoidClass.coe_pow, inv_pow,
-    binaryTetrahedralOmega_pow_three, inv_one, OneMemClass.coe_one] at h3
+  replace h3 : LinearMap.toMatrix' (ρ' (inr cycleGen)) ^ 3 = 1 :=
+    (map_pow LinearMap.toMatrixAlgEquiv' _ 3).symm.trans (by rw [h3, map_one])
+  rw [hc, smul_pow, ← SubmonoidClass.coe_pow, inv_pow, binaryTetrahedralOmega_pow_three, inv_one,
+    OneMemClass.coe_one] at h3
   have hc3 : c ^ 3 = 1 := by
     simpa using congrFun (congrFun h3 0) 0
   have hc2 : c ^ 2 = 1 := by

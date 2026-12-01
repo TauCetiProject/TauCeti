@@ -75,7 +75,9 @@ theorem quaternionGroupTwoMatrix_xa_zero : quaternionGroupTwoMatrix (xa 0) = !![
 @[simp]
 theorem quaternionGroupTwoMatrix_a_two : quaternionGroupTwoMatrix (a 2) = -1 := by
   have h := SU2.coe_binaryDihedralRotation_pow_self 2
-  rwa [SU2.binaryDihedralRotation_pow, Nat.cast_ofNat] at h
+  rw [SU2.binaryDihedralRotation_pow, Nat.cast_ofNat] at h
+  rw [quaternionGroupTwoMatrix_apply]
+  exact h
 
 /-- `ρ(k) = !![0, √-1; √-1, 0]`. -/
 @[simp]
@@ -175,13 +177,9 @@ theorem character_quaternionGroupTwoRep_mulAut_apply (τ : MulAut (QuaternionGro
     (g : QuaternionGroup 2) :
     quaternionGroupTwoRep.character (τ g) = quaternionGroupTwoRep.character g := by
   -- An automorphism fixes `-1 = a 2`, the only element of order `2`.
-  have key : ∀ x : QuaternionGroup 2, x * x = 1 → x = 1 ∨ x = a 2 := by decide
-  have hτ : τ (a 2) = a 2 := by
-    have h2 : τ (a 2) * τ (a 2) = 1 := by
-      rw [← map_mul, show (a 2 * a 2 : QuaternionGroup 2) = 1 by decide, map_one]
-    refine (key _ h2).resolve_left fun h ↦ ?_
-    rw [map_eq_one_iff _ τ.injective] at h
-    exact absurd h (by decide)
+  have hτ : τ (a 2) = a 2 := orderOf_eq_two_quaternionGroup_iff.1 <| by
+    rw [MulEquiv.orderOf_eq]
+    exact orderOf_quaternionGroup_a_self
   have h' : τ g = a 2 ↔ g = a 2 := ⟨fun h ↦ τ.injective (h.trans hτ.symm), fun h ↦ h ▸ hτ⟩
   simp only [character_quaternionGroupTwoRep_apply, trace_quaternionGroupTwoMatrix,
     map_eq_one_iff _ τ.injective, h']
