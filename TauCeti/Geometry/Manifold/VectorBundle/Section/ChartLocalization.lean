@@ -52,8 +52,9 @@ of these pieces over the cutoffs meeting `K`
 * `TauCeti.ChartCutoffs.sum_chartTestSection_chartLocalization`: a section supported in a compact
   set is the sum of the chart extensions of its localizations along chart cutoffs.
 * `TauCeti.baseSetChart`: the chart at a point restricted to the base set of the trivialization
-  there and read in the model space, with `TauCeti.coe_baseSetChart` and
-  `TauCeti.eqOn_baseSetChart_extChartAt`.
+  there and read in the model space, with `TauCeti.coe_baseSetChart`,
+  `TauCeti.eqOn_baseSetChart_extChartAt`, `TauCeti.extChartAt_symm_eq_baseSetChart_symm` and
+  `TauCeti.mdifferentiable_baseSetChart`.
 * `TauCeti.exists_chart_source_subset_baseSet`: on a boundaryless manifold, every point lies in a
   smooth chart into the model space with smooth inverse, inside the base set of the trivialization
   at that point.
@@ -354,6 +355,23 @@ theorem contMDiffOn_baseSetChart_symm {n : ℕ∞ω} [IsManifold I n M] (x : M) 
     ContMDiffOn 𝓘(ℝ, E) I n (baseSetChart F I V x).symm (baseSetChart F I V x).target :=
   OpenPartialHomeomorph.contMDiffOn_extendTrans_symm _ (restr_chartAt_mem_maximalAtlas V x)
     contDiff_id
+
+/-- `baseSetChart F I V x` is differentiable with its inverse. -/
+theorem mdifferentiable_baseSetChart [IsManifold I 1 M] (x : M) :
+    (baseSetChart F I V x).MDifferentiable I 𝓘(ℝ, E) :=
+  ⟨(contMDiffOn_baseSetChart (n := 1) V x).mdifferentiableOn one_ne_zero,
+    (contMDiffOn_baseSetChart_symm (n := 1) V x).mdifferentiableOn one_ne_zero⟩
+
+/-- On the target of `baseSetChart F I V x`, its inverse is the inverse of the extended chart at
+`x`. -/
+theorem extChartAt_symm_eq_baseSetChart_symm (x : M) {z : E}
+    (hz : z ∈ (baseSetChart F I V x).target) :
+    (extChartAt I x).symm z = (baseSetChart F I V x).symm z := by
+  have hsrc : (baseSetChart F I V x).symm z ∈ (extChartAt I x).source := by
+    rw [extChartAt_source]
+    exact (baseSetChart_source (F := F) (I := I) V x ▸ (baseSetChart F I V x).map_target hz).1
+  conv_lhs => rw [← extChartAt_baseSetChart_symm V x hz]
+  exact (extChartAt I x).left_inv hsrc
 
 variable (I F) in
 /-- On a boundaryless Hausdorff `σ`-compact manifold with finite-dimensional model, there are chart

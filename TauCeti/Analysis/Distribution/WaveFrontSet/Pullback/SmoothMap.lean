@@ -96,6 +96,7 @@ need composition with maps that are not submersions, which is
   by a normalized bump `ρ` is `z ↦ ∫ ψ(x) ρ(z - f x) dx`.
 * `Distribution.pullback_eq_compCLMOfSubmersion`: along a submersion, `f^*` is the pullback
   `Distribution.compCLMOfSubmersion` by integration over the fibres.
+* `Distribution.mapCLM_conj_pullback`: the pullback of a real distribution is real.
 * `Distribution.pullback_eq_compCLMOfSubmersion_pullback`,
   `Distribution.pullback_comp_of_surjective`: for a submersion `k`, `(f ∘ k)^* T = k^* (f^* T)`.
 * `Distribution.adjoint_fderiv_apply_ne_zero_comp_of_surjective`: for a submersion `k`, the
@@ -521,6 +522,25 @@ theorem pullback_eq_compCLMOfSubmersion (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : M
   exact tendsto_nhds_unique h₁ h₂
 
 end Submersion
+
+/-- **The pullback of a real distribution is real.** If complex conjugation fixes `T`, it fixes
+`f^* T`: the value of `f^* T` at a real test function is a limit of values of `T` at real test
+functions (`Distribution.tendsto_addSndPullback_pullback`). -/
+theorem mapCLM_conj_pullback (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {T : 𝓓'(Ω', ℂ)}
+    (h : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0)
+    (hT : mapCLM Complex.conjCLE.toContinuousLinearMap T = T) :
+    mapCLM Complex.conjCLE.toContinuousLinearMap (T.pullback f hf hfΩ h) =
+      T.pullback f hf hfΩ h := by
+  ext ψ
+  obtain ⟨σ, G, hσ0, -, hG⟩ :=
+    exists_seq_tensor_mollifier (mapsTo_inl_addSndDomain hf.continuousOn hfΩ) ψ
+  have hlim := tendsto_addSndPullback_pullback hf hfΩ h ψ hσ0 hG
+  have hreal (n : ℕ) : starRingEnd ℂ (addSndPullback hf T (G n)) = addSndPullback hf T (G n) := by
+    rw [addSndPullback_apply]
+    exact congr($hT _)
+  rw [mapCLM_apply]
+  exact tendsto_nhds_unique ((Complex.continuous_conj.tendsto _).comp hlim) (hlim.congr
+    fun n ↦ (hreal n).symm)
 
 /-! ### Composition with submersions and locality -/
 
