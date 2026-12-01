@@ -78,7 +78,7 @@ theorem analyticAt_preferredChartReading_negPointTwistOfZero (hσx : σ x = 0)
 /-- For a section vanishing at the twisting point whose preferred chart reading is analytic
 there, adding one to the quotient section's analytic order gives the original order.
 This includes the case of an identically zero germ. -/
-theorem analyticOrderAt_negPointTwistOfZero_add_one (hσx : σ x = 0)
+theorem analyticOrderAt_preferredChartReading_negPointTwistOfZero_add_one (hσx : σ x = 0)
     (hσ : AnalyticAt ℂ (preferredChartReading ℂ F σ x) (chartAt ℂ x x)) :
     analyticOrderAt (preferredChartReading ℂ F (negPointTwistOfZero F x σ) x) (chartAt ℂ x x)
         + 1 =
@@ -87,7 +87,7 @@ theorem analyticOrderAt_negPointTwistOfZero_add_one (hσx : σ x = 0)
   exact hσ.analyticOrderAt_dslope_add_one (preferredChartReading_chartAt_self ℂ ℂ F hσx)
 
 /-- A negative point twist preserves the analytic order at every other point. -/
-theorem analyticOrderAt_negPointTwistOfZero_of_ne (hy : y ≠ x) :
+theorem analyticOrderAt_preferredChartReading_negPointTwistOfZero_of_ne (hy : y ≠ x) :
     analyticOrderAt (preferredChartReading ℂ F (negPointTwistOfZero F x σ) y) (chartAt ℂ y y) =
       analyticOrderAt (preferredChartReading ℂ F σ y) (chartAt ℂ y y) :=
   analyticOrderAt_congr (preferredChartReading_negPointTwistOfZero_eventuallyEq_of_ne hy)
