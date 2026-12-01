@@ -443,15 +443,15 @@ theorem _root_.ContinuousOn.subset_closure_setOf_nonempty_frechetSuperdifferenti
     field_simp
   obtain ⟨y, hyK, hmax⟩ := hK.exists_isMaxOn ⟨x₀, hx₀K⟩
     (huK.sub hφ.continuous.continuousOn)
+  have hyK' : Euclidean.dist y x₀ ≤ r := by simpa [Euclidean.closedBall] using hyK
   have hy : Euclidean.dist y x₀ < r := by
-    refine (le_of_not_gt fun hge ↦ ?_).lt_of_ne fun hyr ↦ ?_
-    · exact not_le_of_gt hge hyK
-    · have h₀ : u x₀ - φ x₀ ≤ u y - φ y := hmax hx₀K
-      have hM₀ := abs_le.1 (Real.norm_eq_abs _ ▸ hM x₀ hx₀K)
-      have hMy := abs_le.1 (Real.norm_eq_abs _ ▸ hM y hyK)
-      have hφ₀ : φ x₀ = 0 := by simp [φ]
-      rw [hφ₀, hφK y hyr] at h₀
-      linarith
+    refine hyK'.lt_of_ne fun hyr ↦ ?_
+    have h₀ : u x₀ - φ x₀ ≤ u y - φ y := hmax hx₀K
+    have hM₀ := abs_le.1 (Real.norm_eq_abs _ ▸ hM x₀ hx₀K)
+    have hMy := abs_le.1 (Real.norm_eq_abs _ ▸ hM y hyK)
+    have hφ₀ : φ x₀ = 0 := by simp [φ]
+    rw [hφ₀, hφK y hyr] at h₀
+    linarith
   have hloc : IsLocalMax (fun z ↦ u z - φ z) y := hmax.isLocalMax <|
     mem_of_superset (Euclidean.isOpen_ball.mem_nhds hy) Euclidean.ball_subset_closedBall
   exact ⟨y, hrU hyK |>.1, hrU hyK |>.2, _, hloc.mem_frechetSuperdifferential (hφ y).hasFDerivAt⟩
