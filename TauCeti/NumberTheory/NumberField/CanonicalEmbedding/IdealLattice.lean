@@ -181,8 +181,7 @@ theorem summable_indicator_one_add_norm_pow_inv (I : (FractionalIdeal (𝓞 K)�
   rw [← summable_subtype_iff_indicator]
   refine ((coeIdealLatticeEquiv I).summable_iff.2
     (ZLattice.summable_one_add_norm_pow_inv _ hk)).congr fun x ↦ ?_
-  rw [Function.comp_apply, coe_coeIdealLatticeEquiv]
-  rfl
+  simp [SetLike.coe_sort_coe]
 
 end NumberField.mixedEmbedding
 
