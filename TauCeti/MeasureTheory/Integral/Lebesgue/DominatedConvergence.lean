@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Normed.Operator.NNNorm
-public import Mathlib.MeasureTheory.Function.L1Space.HasFiniteIntegral
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+public import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
 /-!
 # Consequences of dominated convergence for Lebesgue integrals
@@ -23,8 +22,9 @@ Bounded scalar coefficients, or bounded continuous linear maps composed on the l
 almost everywhere preserve `L¹` convergence of vector-valued sequences. This lets products pass
 to the limit when the coefficient convergence is pointwise and the vector-valued factor converges
 only in `L¹`. Scalars converging almost everywhere with eventually bounded distance to their
-limit `χ₀` give `∫⁻ ‖χ n • u - χ₀ • u‖ₑ → 0` for a fixed `u` of finite integral, with no
-measurability assumed. Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
+limit `χ₀` give `∫⁻ edist (χ n • u) (χ₀ • u) → 0` for a fixed `u` with `∫⁻ edist u 0 < ∞`,
+for any bounded scalar action on a pseudometric space, with no measurability assumed.
+Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
 
 ## Main statements
 
@@ -36,9 +36,10 @@ measurability assumed. Postcomposition with a Lipschitz map preserves `L¹` conv
   `g i → g₀` in `L¹`, have integrals tending to `0`.
 * `TauCeti.tendsto_lintegral_enorm_smul_sub`: bounded, almost everywhere convergent scalar
   coefficients preserve `L¹` convergence in any seminormed module.
-* `TauCeti.tendsto_lintegral_enorm_smul_sub_smul`: if `χ n → χ₀` almost everywhere and
-  `dist (χ n) χ₀` is eventually bounded almost everywhere, then `∫⁻ ‖χ n • u - χ₀ • u‖ₑ → 0`
-  for every `u` of finite integral; neither the scalars nor `u` need be measurable.
+* `TauCeti.tendsto_lintegral_edist_smul_smul`: if `χ n → χ₀` almost everywhere and
+  `dist (χ n) χ₀` is eventually bounded almost everywhere, then
+  `∫⁻ edist (χ n • u) (χ₀ • u) → 0` for every `u` with `∫⁻ edist u 0 < ∞`; neither the scalars
+  nor `u` need be measurable.
 * `TauCeti.tendsto_lintegral_enorm_clm_comp_sub`: the same for compositions with bounded,
   almost everywhere convergent continuous linear maps.
 * `LipschitzWith.tendsto_lintegral_enorm_comp_sub`: postcomposition with a Lipschitz map
@@ -149,36 +150,39 @@ theorem tendsto_lintegral_enorm_smul_sub {𝕜 E : Type*} [SeminormedRing 𝕜]
 
 /-- **Scalar multiples of a fixed function converge.** If the scalars `χ n x` converge to `χ₀ x`
 almost everywhere and are eventually within a constant distance `C` of `χ₀ x` almost everywhere,
-then the Lebesgue integral `∫⁻ ‖χ n • u - χ₀ • u‖ₑ` tends to `0` for every `u` of finite
-integral, by dominated convergence. Neither the scalars nor `u` need be measurable, in which case
-these integrals are lower integrals. If `χ n • u - χ₀ • u` is eventually a.e.-strongly
-measurable, then `eLpNorm (χ n • u - χ₀ • u) 1 μ → 0` (by `eLpNorm_one_eq_lintegral_eNorm`). -/
-theorem tendsto_lintegral_enorm_smul_sub_smul {𝕜 E ι : Type*} [PseudoMetricSpace 𝕜] [Zero 𝕜]
-    [SeminormedAddCommGroup E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E]
+then `∫⁻ edist (χ n • u) (χ₀ • u)` tends to `0` for every `u` with `∫⁻ edist u 0 < ∞`, by
+dominated convergence. The scalars act boundedly on any pseudometric space with zero. Neither the
+scalars nor `u` need be measurable, in which case these integrals are lower integrals. In a
+seminormed additive group, `edist a b = ‖a - b‖ₑ` (`eDist_eq_eNorm_sub`), so the integrals are
+`∫⁻ ‖χ n • u - χ₀ • u‖ₑ`; if `χ n • u - χ₀ • u` is eventually a.e.-strongly measurable, then
+`eLpNorm (χ n • u - χ₀ • u) 1 μ → 0` (by `eLpNorm_one_eq_lintegral_eNorm`). -/
+theorem tendsto_lintegral_edist_smul_smul {𝕜 E ι : Type*} [PseudoMetricSpace 𝕜] [Zero 𝕜]
+    [PseudoMetricSpace E] [Zero E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E]
     {l : Filter ι} [l.IsCountablyGenerated] {χ : ι → α → 𝕜} {χ₀ : α → 𝕜} {u : α → E} {C : ℝ}
-    (hu : HasFiniteIntegral u μ) (hχ : ∀ᶠ n in l, ∀ᵐ x ∂μ, dist (χ n x) (χ₀ x) ≤ C)
+    (hu : ∫⁻ x, edist (u x) 0 ∂μ ≠ ∞) (hχ : ∀ᶠ n in l, ∀ᵐ x ∂μ, dist (χ n x) (χ₀ x) ≤ C)
     (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => χ n x) l (𝓝 (χ₀ x))) :
-    Tendsto (fun n => ∫⁻ x, ‖χ n x • u x - χ₀ x • u x‖ₑ ∂μ) l (𝓝 0) := by
+    Tendsto (fun n => ∫⁻ x, edist (χ n x • u x) (χ₀ x • u x) ∂μ) l (𝓝 0) := by
   -- `IsBoundedSMul` bounds the error at a point by the distance of the scalars.
-  have hsmul (c c' : 𝕜) (y : E) : ‖c • y - c' • y‖ₑ ≤ ENNReal.ofReal (dist c c') * ‖y‖ₑ := by
-    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul dist_nonneg, ← dist_eq_norm_sub,
-      ← dist_zero_right]
+  have hsmul (c c' : 𝕜) (y : E) :
+      edist (c • y) (c' • y) ≤ ENNReal.ofReal (dist c c') * edist y 0 := by
+    rw [edist_dist, edist_dist, ← ENNReal.ofReal_mul dist_nonneg]
     exact ENNReal.ofReal_le_ofReal (dist_pair_smul c c' y)
   -- The integrands need not be measurable: pass to measurable minorants with the same integrals.
   choose g hgm hgle hgeq using fun n =>
-    exists_measurable_le_lintegral_eq μ fun x => ‖χ n x • u x - χ₀ x • u x‖ₑ
-  have hdom : ∀ᶠ n in l, ∀ᵐ x ∂μ, g n x ≤ ENNReal.ofReal C * ‖u x‖ₑ :=
+    exists_measurable_le_lintegral_eq μ fun x => edist (χ n x • u x) (χ₀ x • u x)
+  have hdom : ∀ᶠ n in l, ∀ᵐ x ∂μ, g n x ≤ ENNReal.ofReal C * edist (u x) 0 :=
     hχ.mono fun n hn => hn.mono fun x hx =>
       (hgle n x).trans ((hsmul _ _ _).trans (by gcongr))
-  have hfin : ∫⁻ x, ENNReal.ofReal C * ‖u x‖ₑ ∂μ ≠ ⊤ := by
+  have hfin : ∫⁻ x, ENNReal.ofReal C * edist (u x) 0 ∂μ ≠ ⊤ := by
     rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hu.ne
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hu
   -- Where `χ n x → χ₀ x`, the bound and hence the minorant tend to `0`.
   have hzero : ∀ᵐ x ∂μ, Tendsto (fun n => g n x) l (𝓝 0) :=
     hlim.mono fun x hx => by
-      have hbd : Tendsto (fun n => ENNReal.ofReal (dist (χ n x) (χ₀ x)) * ‖u x‖ₑ) l (𝓝 0) := by
+      have hbd : Tendsto (fun n => ENNReal.ofReal (dist (χ n x) (χ₀ x)) * edist (u x) 0) l
+          (𝓝 0) := by
         simpa using ENNReal.Tendsto.mul_const
-          (ENNReal.tendsto_ofReal (tendsto_iff_dist_tendsto_zero.mp hx)) (Or.inr eNorm_ne_top)
+          (ENNReal.tendsto_ofReal (tendsto_iff_dist_tendsto_zero.mp hx)) (Or.inr (edist_ne_top _ _))
       exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hbd
         (fun _ => zero_le) fun n => (hgle n x).trans (hsmul _ _ _)
   simp_rw [hgeq]
