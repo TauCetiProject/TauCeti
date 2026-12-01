@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 
 /-!
 # Infinitely many points over a field: étale but not quasi-compact
@@ -37,10 +38,7 @@ theorem ι_fold (n : ℕ) : Sigma.ι (fun _ : ℕ ↦ Spec (.of k)) n ≫ fold k
   Sigma.ι_comp_desc _ _
 
 instance etale_fold : Etale (fold k) :=
-  -- Instance search does not find Zariski-locality of `Etale` at the source, so it is supplied
-  -- from the ring-hom property.
-  have : IsZariskiLocalAtSource @Etale := HasRingHomProperty.instIsZariskiLocalAtSource
-  IsZariskiLocalAtSource.sigmaDesc fun _ ↦ inferInstance
+  TauCeti.AlgebraicGeometry.etale_sigmaDesc _
 
 /-- The fold map, as an object of the small étale site of `Spec k`. -/
 @[expose] noncomputable def etaleObj : (Spec (.of k)).Etale :=

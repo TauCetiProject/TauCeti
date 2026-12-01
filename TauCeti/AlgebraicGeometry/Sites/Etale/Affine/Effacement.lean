@@ -67,6 +67,6 @@ theorem exists_affine_surjective_etale_restriction_eq_zero
     R.cohomologyPresheaf_eq_zero_of_isLimit_restrictions n (Etale.sigmaι V')
       (Etale.isLimitSectionsSigma V') _ fun i ↦ ?_⟩
   rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, Etale.sigmaι_sigmaDesc]
-  simpa [T, Presheaf.equalizerSieve] using hf i
+  simpa [T, Presheaf.equalizerSieve_apply] using hf i
 
 end CategoryTheory.Sheaf

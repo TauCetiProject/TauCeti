@@ -86,8 +86,8 @@ theorem mem_smallEtaleTopology_iff_isAffine {X : S.Etale} (R : Sieve X) :
     · exact inferInstanceAs (IsAffine (V.left.affineCover.X i))
     · have hcomp : (k ≫ f).left = q ≫ f.left :=
         MorphismProperty.Comma.comp_left k f
-      exact (congrArg (fun g : V.left.affineCover.X i ⟶ X.left ↦ g w) hcomp).trans
-        ((Scheme.Hom.comp_apply q f.left w).trans (congrArg f.left hw))
+      rw [hcomp, ← hw]
+      exact Scheme.Hom.comp_apply q f.left w
   · obtain ⟨Y, f, y, -, hf, hy⟩ := h x
     exact ⟨Y, f, y, hf, hy⟩
 
