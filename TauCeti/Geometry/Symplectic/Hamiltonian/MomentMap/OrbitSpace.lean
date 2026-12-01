@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Face
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Topology.Algebra.GroupAction.Quotient
-import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # The orbit space of a symplectic toric manifold and the preimages of its faces
@@ -277,10 +277,23 @@ theorem preimage_facetFace_eq_connectedComponentIn
     ⟨⟨_, hx⟩, (Toric.convex_facetFace s).isPreconnected⟩ (Toric.isClosed_facetFace s) (by
       rw [← (h.convex_range_toContinuousLinearMap hσ hG).convexHull_eq, ← hΔ]
       exact Toric.facetFace_subset_facetPolyhedron s)
-  exact Eq.symm <| hconn.isPreconnected.connectedComponentIn_eq_of_isClosed
-    ((Toric.isClosed_facetFace s).preimage h.contMDiff_toContinuousLinearMap.continuous)
-    (fun y hy ξ hξ ↦ h.mulInvariantExp_smul_eq_of_mem_facetFace hσ hG hdim hΔ hy hξ) hx
-    fun y hy ↦ h.eventually_mem_facetFace hσ hG hdim hi hD hΔ hy
+  set Z : Set M := {y : M | ∀ ξ ∈ Submodule.span ℝ ((fun j ↦ i (u j)) '' s),
+    mulInvariantExp (I := I) (G := G) ξ • y = y}
+  set P : Set M := (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+    Toric.facetFace i u c s
+  have hPc : IsClosed P :=
+    (Toric.isClosed_facetFace s).preimage h.contMDiff_toContinuousLinearMap.continuous
+  -- `P` is the part of `Z` in the open set `interior (P ∪ Zᶜ)`, which contains `P` since every
+  -- point of `P` has a neighbourhood meeting `Z` only inside `P`.
+  have hPU : P ⊆ interior (P ∪ Zᶜ) := fun y hy ↦ mem_interior_iff_mem_nhds.2 <| by
+    filter_upwards [h.eventually_mem_facetFace hσ hG hdim hi hD hΔ hy] with w hw
+    exact (em (w ∈ Z)).imp hw id
+  have hUZ : interior (P ∪ Zᶜ) ∩ Z = P := Subset.antisymm
+    (fun w hw ↦ (interior_subset (s := P ∪ Zᶜ) hw.1).resolve_right (not_not.2 hw.2))
+    fun y hy ↦ ⟨hPU hy, fun ξ hξ ↦
+      h.mulInvariantExp_smul_eq_of_mem_facetFace hσ hG hdim hΔ hy hξ⟩
+  exact Eq.symm <| hconn.isPreconnected.connectedComponentIn_eq_of_closure_inter_subset hx
+    isOpen_interior hUZ (hPc.closure_eq.symm ▸ inter_subset_left)
 
 end IsMomentMap
 

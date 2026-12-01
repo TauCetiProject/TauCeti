@@ -47,11 +47,9 @@ takes a given value `f z`, for some `z` in the set, is constant
 (`IsPreconnected.eqOn_const_of_eventually_eq`). This is how a strong maximum principle spreads
 from a neighbourhood of a maximum point to the whole domain.
 
-A preconnected closed subset `P` of `s` that is relatively open in `s` is the connected component
-in `s` of each of its points (`IsPreconnected.connectedComponentIn_eq_of_isClosed`): the component
-is covered by the open sets `Pᶜ` and `interior (P ∪ sᶜ) ⊇ P`, whose intersection misses `s`. In a
-`T₁` space, for instance, the connected component `connectedComponentIn s x` of a point isolated in
-`s` is the point itself (`TauCeti.connectedComponentIn_eq_singleton`).
+In a `T₁` space, the connected component `connectedComponentIn s x` of a point isolated in `s` is
+the point itself (`TauCeti.connectedComponentIn_eq_singleton`): the component is covered by the
+open sets `{x}ᶜ` and a neighbourhood of `x` meeting `s` only at `x`, whose intersection misses `s`.
 
 ## Attribution
 
@@ -152,32 +150,19 @@ theorem IsOpen.not_isPreconnected_iff {s : Set α} (hs : IsOpen s) :
 
 namespace TauCeti
 
-/-- A preconnected closed subset `P` of `s` which is relatively open in `s`, in the sense that every
-point of `P` has a neighbourhood meeting `s` only inside `P`, is the connected component in `s` of
-each of its points. -/
-theorem _root_.IsPreconnected.connectedComponentIn_eq_of_isClosed {s P : Set α} {x : α}
-    (hP : IsPreconnected P) (hPc : IsClosed P) (hPs : P ⊆ s) (hx : x ∈ P)
-    (hloc : ∀ y ∈ P, ∀ᶠ z in 𝓝 y, z ∈ s → z ∈ P) : connectedComponentIn s x = P := by
-  refine Subset.antisymm (fun z hz ↦ ?_) (hP.subset_connectedComponentIn hx hPs)
-  -- The open sets `U = interior (P ∪ sᶜ) ⊇ P` and `Pᶜ` cover the component and are disjoint on
-  -- `s`; the component meets `U` at `x`, so it lies in `U ∩ s ⊆ P`.
-  have hPU : P ⊆ interior (P ∪ sᶜ) := fun y hy ↦ mem_interior_iff_mem_nhds.2 <| by
-    filter_upwards [hloc y hy] with w hw
-    exact (em (w ∈ s)).imp hw id
-  have hUs {w : α} (hw : w ∈ interior (P ∪ sᶜ)) (hws : w ∈ s) : w ∈ P :=
-    (interior_subset hw).resolve_right (not_not.2 hws)
-  have hCs := connectedComponentIn_subset s x
-  by_contra hzP
-  obtain ⟨w, hwC, hwU, hwP⟩ := isPreconnected_connectedComponentIn (interior (P ∪ sᶜ)) Pᶜ
-    isOpen_interior hPc.isOpen_compl (fun w _ ↦ (em (w ∈ P)).imp (fun hw ↦ hPU hw) id)
-    ⟨x, mem_connectedComponentIn (hPs hx), hPU hx⟩ ⟨z, hz, hzP⟩
-  exact hwP (hUs hwU (hCs hwC))
-
 /-- In a `T₁` space, a point isolated in a set `s` is its own connected component in `s`. -/
 theorem connectedComponentIn_eq_singleton [T1Space α] {s : Set α} {x : α} (hx : x ∈ s)
-    (hiso : ∀ᶠ z in 𝓝 x, z ∈ s → z = x) : connectedComponentIn s x = {x} :=
-  isPreconnected_singleton.connectedComponentIn_eq_of_isClosed isClosed_singleton
-    (singleton_subset_iff.2 hx) rfl fun y hy ↦ by rwa [mem_singleton_iff.1 hy]
+    (hiso : ∀ᶠ z in 𝓝 x, z ∈ s → z = x) : connectedComponentIn s x = {x} := by
+  obtain ⟨U, hUx, hU, hxU⟩ := eventually_nhds_iff.1 hiso
+  refine (subset_singleton_iff.2 fun z hz ↦ ?_).antisymm
+    (singleton_subset_iff.2 (mem_connectedComponentIn hx))
+  -- Otherwise the component meets both open sets `U ∋ x` and `{x}ᶜ ∋ z`, which cover it, so it
+  -- meets their intersection; but `U` meets `s` only at `x`.
+  by_contra hzx
+  obtain ⟨y, hy, hyU, hyx⟩ := isPreconnected_connectedComponentIn U {x}ᶜ hU isOpen_compl_singleton
+    (fun y _ ↦ (eq_or_ne y x).elim (fun hyx ↦ Or.inl (hyx ▸ hxU)) Or.inr)
+    ⟨x, mem_connectedComponentIn hx, hxU⟩ ⟨z, hz, hzx⟩
+  exact hyx (hUx y hyU (connectedComponentIn_subset _ _ hy))
 
 end TauCeti
 

@@ -354,7 +354,8 @@ theorem isotropy_ne_bot_of_notMem_interior_convexHull_range
   set ξ : GroupLieAlgebra I G := (Module.evalEquiv ℝ E).symm L
   have hξ (ν : StrongDual ℝ E) : l ν = ν ξ := by
     refine Eq.trans ?_ (Module.apply_evalEquiv_symm_apply ℝ E ν.toLinearMap L).symm
-    exact congrArg l (ContinuousLinearMap.ext fun _ ↦ rfl)
+    exact congrArg l (ContinuousLinearMap.ext fun w ↦
+      (congrFun (LinearMap.coe_toContinuousLinearMap' ν.toLinearMap) w).symm)
   have hξ0 : ξ ≠ 0 := fun h0 ↦ hl0 (ContinuousLinearMap.ext fun ν ↦ by
     rw [hξ, h0, zero_apply]
     exact map_zero ν)
