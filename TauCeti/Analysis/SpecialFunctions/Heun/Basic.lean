@@ -36,7 +36,8 @@ determine.
   conditions determine `C₁` and `C_a` from `C₀`. This is the algebraic step showing that the
   `w`-coefficient of such a Fuchsian equation is Heun's coefficient for one value of the free
   parameter `q`; it does not classify the equations with exactly four actual singularities.
-* `TauCeti.isHeunSolutionOn_id`: `w(z) = z` solves Heun's equation off `{0, 1, 2}` for
+* `TauCeti.isHeunSolutionOn_id`: `w(z) = z` solves Heun's equation off `{0, 1, a}` when
+  `γ a = 0`, `γ + δ + ε + αβ = 0` and `q = -(γ (1 + a) + δ a + ε)`; for example for
   `(a, q, α, β, γ, δ) = (2, -3, -1, 1, 0, 2)`.
 
 ## References
@@ -46,6 +47,10 @@ determine.
 * G. Kristensson, *Second Order Differential Equations*, Springer, 2010, §4.4.1, (4.10),
   pp. 56–57.
 * *NIST Digital Library of Mathematical Functions*, equation 31.2.1.
+
+The solution predicate follows the design of `DLMF.Heun.IsHeunSolutionOn` and
+`DLMF.Heun.heunEpsilon` in B. Braams' lean-DLMF (<https://github.com/bjbraams/lean-DLMF>), file
+`DLMF/Heun/Basic/Definitions.lean`; no proofs were ported.
 -/
 
 @[expose] public section
@@ -69,6 +74,31 @@ def IsHeunSolutionOn (a q α β γ δ : ℂ) (w : ℂ → ℂ) (U : Set ℂ) : P
     deriv (deriv w) z + (γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a)) * deriv w z
       + (α * β * z - q) / (z * (z - 1) * (z - a)) * w z = 0
 
+variable {a q α β γ δ : ℂ} {w : ℂ → ℂ} {U V : Set ℂ}
+
+/-- Unfolding `IsHeunSolutionOn`. -/
+theorem isHeunSolutionOn_iff :
+    IsHeunSolutionOn a q α β γ δ w U ↔ DifferentiableOn ℂ w U ∧ ∀ z ∈ U,
+      deriv (deriv w) z + (γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a)) * deriv w z
+        + (α * β * z - q) / (z * (z - 1) * (z - a)) * w z = 0 :=
+  Iff.rfl
+
+/-- A solution of Heun's equation on `U` is differentiable on `U`. -/
+theorem IsHeunSolutionOn.differentiableOn (h : IsHeunSolutionOn a q α β γ δ w U) :
+    DifferentiableOn ℂ w U :=
+  h.1
+
+/-- A solution of Heun's equation on `U` satisfies the equation at each point of `U`. -/
+theorem IsHeunSolutionOn.eq (h : IsHeunSolutionOn a q α β γ δ w U) {z : ℂ} (hz : z ∈ U) :
+    deriv (deriv w) z + (γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a)) * deriv w z
+      + (α * β * z - q) / (z * (z - 1) * (z - a)) * w z = 0 :=
+  h.2 z hz
+
+/-- A solution of Heun's equation on `U` is a solution on every subset of `U`. -/
+theorem IsHeunSolutionOn.mono (h : IsHeunSolutionOn a q α β γ δ w U) (hVU : V ⊆ U) :
+    IsHeunSolutionOn a q α β γ δ w V :=
+  ⟨h.differentiableOn.mono hVU, fun _ hz ↦ h.eq (hVU hz)⟩
+
 /-- **The accessory parameter.** If `C₀ + C₁ + C_a = 0` and `C₁ + a C_a = αβ`, then
 `C₀/z + C₁/(z - 1) + C_a/(z - a) = (αβz - q)/(z(z - 1)(z - a))` with `q = -a C₀` at every
 `z ∉ {0, 1, a}`; and for `a ≠ 1` two triples satisfying the two conditions with the same `C₀`
@@ -90,17 +120,20 @@ theorem heun_accessory_parameter {K : Type*} [Field K] {a α β C₀ C₁ Ca : K
       exact sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 ha₁))
     exact ⟨by linear_combination hDsum - hsum - hD₀ - hDa, hDa⟩
 
-/-- `w(z) = z` solves Heun's equation off `{0, 1, 2}` for
-`(a, q, α, β, γ, δ) = (2, -3, -1, 1, 0, 2)` (so `ε = -1`):
-`2/(z - 1) - 1/(z - 2) + (3 - z)/((z - 1)(z - 2)) = 0`. -/
-theorem isHeunSolutionOn_id : IsHeunSolutionOn 2 (-3) (-1) 1 0 2 id {0, 1, 2}ᶜ := by
-  refine ⟨differentiableOn_id, fun z hz ↦ ?_⟩
+/-- `w(z) = z` solves Heun's equation off `{0, 1, a}` when `γ a = 0`, `γ + δ + ε + αβ = 0` and
+`q = -(γ (1 + a) + δ a + ε)`: these are the coefficients of `z⁰`, `z²` and `z¹` in
+`γ (z - 1)(z - a) + δ z (z - a) + ε z (z - 1) + z (αβz - q) = 0`. For example
+`(a, q, α, β, γ, δ) = (2, -3, -1, 1, 0, 2)`, with `ε = -1`. -/
+theorem isHeunSolutionOn_id (hγ : γ * a = 0) (h₂ : γ + δ + heunEps α β γ δ + α * β = 0)
+    (hq : q = -(γ * (1 + a) + δ * a + heunEps α β γ δ)) :
+    IsHeunSolutionOn a q α β γ δ id {0, 1, a}ᶜ := by
+  refine isHeunSolutionOn_iff.2 ⟨differentiableOn_id, fun z hz ↦ ?_⟩
   simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hz
-  obtain ⟨h₀, h₁, h₂⟩ := hz
+  obtain ⟨h₀, h₁, ha⟩ := hz
   have h₁' : z - 1 ≠ 0 := sub_ne_zero.2 h₁
-  have h₂' : z - 2 ≠ 0 := sub_ne_zero.2 h₂
-  rw [deriv_id', deriv_const, heunEps, id]
+  have ha' : z - a ≠ 0 := sub_ne_zero.2 ha
+  rw [deriv_id', deriv_const, id, hq]
   field_simp
-  ring
+  linear_combination hγ + z ^ 2 * h₂
 
 end TauCeti
