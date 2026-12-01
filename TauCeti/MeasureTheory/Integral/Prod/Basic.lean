@@ -57,9 +57,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `MeasureTheory.Measure.ae_nonneg_integral_prod_right` preserves a.e. nonnegativity in the
   second marginal.
 * `MeasureTheory.Measure.integrable_mul_comp_snd_of_integrable_marginal_mul` derives integrability
-  of an a.e. nonnegative, a.e.-strongly measurable function times a second-factor weight from
-  integrability of its weighted marginal, assuming a.e. integrable sections (the weight is then
-  automatically a.e. measurable where the marginal is nonzero).
+  of an a.e. nonnegative, a.e.-strongly measurable function times an arbitrary second-factor
+  weight from integrability of its weighted marginal, assuming a.e. integrable sections.
 * `TauCeti.enorm_integral_setIntegral_le_lintegral_lintegral` bounds an iterated integral
   truncated to a region `s ∈ S t` (such as `s < t`) by the iterated integral of the norm, as used
   to pass from bilinear to retarded estimates.
@@ -389,9 +388,8 @@ theorem _root_.MeasureTheory.Measure.ae_nonneg_integral_prod_right
   exact integral_nonneg_of_ae hy
 
 /-- An a.e. nonnegative, a.e. strongly measurable product function with a.e. integrable sections
-becomes integrable when multiplied by a second-factor weight if its weighted second marginal is
-integrable. The weight needs no measurability hypothesis: it is a.e. measurable where the marginal
-is nonzero, and the function vanishes a.e. where the marginal is zero. -/
+becomes integrable when multiplied by an arbitrary (not necessarily measurable) second-factor
+weight if its weighted second marginal is integrable. -/
 theorem _root_.MeasureTheory.Measure.integrable_mul_comp_snd_of_integrable_marginal_mul
     (μ : Measure α) (ν : Measure β)
     [SFinite μ] [SFinite ν] {g : α × β → ℝ} {w : β → ℝ}
@@ -400,7 +398,8 @@ theorem _root_.MeasureTheory.Measure.integrable_mul_comp_snd_of_integrable_margi
     (hmarg : Integrable (fun y ↦ (∫ x, g (x, y) ∂μ) * w y) ν) :
     Integrable (fun p ↦ g p * w p.2) (μ.prod ν) := by
   let b : β → ℝ := fun y ↦ ∫ x, g (x, y) ∂μ
-  -- the weight is recovered from `b * w` where `b ≠ 0`, and `g` vanishes a.e. where `b = 0`
+  -- `w` is a.e. measurable where `b ≠ 0` (recover it from `b * w`), and `g` vanishes a.e. where
+  -- `b = 0`, so `g * w ∘ snd` is a.e. strongly measurable
   have hbm : AEStronglyMeasurable (fun p : α × β ↦ b p.2) (μ.prod ν) :=
     hg.prod_swap.integral_prod_right'.comp_quasiMeasurePreserving quasiMeasurePreserving_snd
   have hbw : AEStronglyMeasurable (fun p : α × β ↦ b p.2 * w p.2) (μ.prod ν) :=
