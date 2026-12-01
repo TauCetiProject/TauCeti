@@ -262,18 +262,18 @@ theorem ordinaryHypergeometric_neg_natCast_left [CharZero 𝕂] (m : ℕ) (b c :
 
 /-- Continuity in the lower parameter `c` of the terminating hypergeometric polynomial
 `₂F₁(-m, b; c; z)` at every `c₀ ∉ {0, -1, ..., -(m - 1)}`. -/
-theorem continuousAt_ordinaryHypergeometric_neg_natCast_left [CharZero 𝕂] [TopologicalSpace 𝕂]
+theorem continuousAt_ordinaryHypergeometric_neg_natCast_left [TopologicalSpace 𝕂]
     [IsTopologicalDivisionRing 𝕂] [ContinuousSMul 𝕂 𝔸] (m : ℕ) (b : 𝕂) {c₀ : 𝕂}
     (hc₀ : ∀ j < m, c₀ ≠ -(j : 𝕂)) (z : 𝔸) :
     ContinuousAt (fun c : 𝕂 => ₂F₁ (-m : 𝕂) b c z) c₀ := by
-  simp_rw [ordinaryHypergeometric_neg_natCast_left]
+  simp_rw [ordinaryHypergeometric_neg_nat_eq_sum]
   refine tendsto_finsetSum _ fun k hk => ?_
   have hk_le : k ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
   have hne : (ascPochhammer 𝕂 k).eval c₀ ≠ 0 := by
     rw [Ne, ascPochhammer_eval_eq_zero_iff]
     rintro ⟨j, hj, hzero⟩
     exact hc₀ j (hj.trans_le hk_le) (by rw [hzero, neg_neg])
-  exact ((continuousAt_const.div (ascPochhammer 𝕂 k).continuous.continuousAt hne).smul
+  exact ((continuousAt_const.mul ((ascPochhammer 𝕂 k).continuous.continuousAt.inv₀ hne)).smul
     continuousAt_const)
 
 end Terminating

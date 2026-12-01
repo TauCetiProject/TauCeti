@@ -349,8 +349,8 @@ theorem gaussHypergeometric_zero_right (a : ℂ) {c z : ℂ} (hc : ∀ k : ℕ, 
     gaussHypergeometric a 0 c z = 1 := by
   rw [gaussHypergeometric_comm, gaussHypergeometric_zero_left a hc hz]
 
-/-- **Conjugation symmetry**: `𝐅(ā, b̄; c̄; z̄) = conj 𝐅(a, b; c; z)` for all complex `a`,
-`b`, `c`, `z`. -/
+/-- **Conjugation symmetry**: `𝐅(conj a, conj b; conj c; conj z) = conj 𝐅(a, b; c; z)` for all
+complex `a`, `b`, `c`, `z`. -/
 theorem regularizedGaussHypergeometric_conj (a b c z : ℂ) :
     regularizedGaussHypergeometric (conj a) (conj b) (conj c) (conj z) =
       conj (regularizedGaussHypergeometric a b c z) := by
@@ -375,8 +375,8 @@ theorem regularizedGaussHypergeometric_conj (a b c z : ℂ) :
   · have hz' : 1 - conj z ∉ slitPlane := fun h => hz (one_sub_conj_mem_slitPlane.mp h)
     simp [hz, hz']
 
-/-- **Conjugation symmetry** of `F`: `F(ā, b̄; c̄; z̄) = conj F(a, b; c; z)` for all complex
-`a`, `b`, `c`, `z`. -/
+/-- **Conjugation symmetry** of `F`: `F(conj a, conj b; conj c; conj z) = conj F(a, b; c; z)`
+for all complex `a`, `b`, `c`, `z`. -/
 theorem gaussHypergeometric_conj (a b c z : ℂ) :
     gaussHypergeometric (conj a) (conj b) (conj c) (conj z) =
       conj (gaussHypergeometric a b c z) := by

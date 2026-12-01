@@ -127,7 +127,7 @@ with no condition on the lower parameters.
   `Complex.coeff_regularizedGaussHGFunSeries_neg_natCast_add` — the shift of DLMF 15.5.15 and
   index-shift at `-n` for the coefficients of the series, which hold for every `z`.
 * `Complex.regularizedGaussHGFun_conj` — conjugation symmetry
-  `𝐅(ā, b̄; c̄; z̄) = conj 𝐅(a, b; c; z)`.
+  `𝐅(conj a, conj b; conj c; conj z) = conj 𝐅(a, b; c; z)`.
 * `Complex.analyticAt_uncurry_regularizedGaussHGFun`, `AnalyticAt.regularizedGaussHGFun`,
   `DifferentiableAt.regularizedGaussHGFun`, `DifferentiableWithinAt.regularizedGaussHGFun`,
   `DifferentiableOn.regularizedGaussHGFun`, `Differentiable.regularizedGaussHGFun` — joint
@@ -562,7 +562,7 @@ theorem regularizedGaussHGFun_eq_tsum_coeff_mul_pow (a b c z : ℂ) :
 
 open scoped ComplexConjugate in
 /-- Conjugation symmetry of `Complex.regularizedGaussHGFun`:
-`𝐅(ā, b̄; c̄; z̄) = conj 𝐅(a, b; c; z)` for all complex `a`, `b`, `c`, `z`. -/
+`𝐅(conj a, conj b; conj c; conj z) = conj 𝐅(a, b; c; z)` for all complex `a`, `b`, `c`, `z`. -/
 theorem regularizedGaussHGFun_conj (a b c z : ℂ) :
     regularizedGaussHGFun (conj a) (conj b) (conj c) (conj z) =
       conj (regularizedGaussHGFun a b c z) := by
