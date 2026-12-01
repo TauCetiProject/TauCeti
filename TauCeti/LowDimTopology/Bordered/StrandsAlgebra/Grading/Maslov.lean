@@ -50,6 +50,9 @@ For a sequence `(ρ₁, …, ρₙ)` of sets of chords, the index uses
   the order of their starting points, which is nonnegative.
 * `TauCeti.StrandDiagram.grading_maslov_eq`: the Maslov component of `gr(φ)` is
   `-|ρ| / 2 - ∑_{a < b} |L(ρ_a, ρ_b)|`.
+* `TauCeti.StrandDiagram.lambda_mul_grading_single_mul_grading_single`,
+  `TauCeti.StrandDiagram.grading_single_mul_grading_single_eq_lambda_mul`: the relations between
+  the gradings of the single strands between three points.
 
 ## References
 
@@ -290,6 +293,29 @@ theorem grading_single {i j : α} (h : i < j) :
   · simp [hb, inversionCount_single, source_single, pointMultiplicity_single_sub_single, h.ne,
       filter_singleton, h.not_gt]
   · rw [grading_boundary, hb, mk_boundary]
+
+/-- For `k < i < j`, `λ gr(ρ_ij) gr(ρ_ki) = gr(ρ_kj)`: the two orders of the halves of the strand
+from `k` to `j` differ in grading by `λ`. -/
+theorem lambda_mul_grading_single_mul_grading_single {k i j : α} (hki : k < i) (hij : i < j) :
+    lambda * (single i j hij.le).grading * (single k i hki.le).grading =
+      (single k j (hki.trans hij).le).grading := by
+  rw [grading_single hki, grading_single hij, grading_single (hki.trans hij)]
+  ext
+  · norm_num [-map_sub, linking_single_sub_single, pointMultiplicity_single_sub_single, hki, hij,
+      hki.trans hij, hki.ne', hij.ne', (hki.trans hij).ne', hki.not_gt, hij.not_gt]
+  · simp
+
+/-- For `k < i < j`, `gr(ρ_ki) gr(ρ_kj) = λ gr(ρ_kj) gr(ρ_ki)`: the gradings of two strands with
+the same starting point commute up to `λ`. -/
+theorem grading_single_mul_grading_single_eq_lambda_mul {k i j : α} (hki : k < i) (hij : i < j) :
+    (single k i hki.le).grading * (single k j (hki.trans hij).le).grading =
+      lambda * (single k j (hki.trans hij).le).grading * (single k i hki.le).grading := by
+  rw [grading_single hki, grading_single (hki.trans hij)]
+  ext
+  · norm_num [-map_sub, linking_single_sub_single, pointMultiplicity_single_sub_single, hki, hij,
+      hki.trans hij, hki.ne, hij.ne, (hki.trans hij).ne, hki.ne', hij.ne', (hki.trans hij).ne',
+      hki.not_gt, hij.not_gt, (hki.trans hij).not_gt]
+  · simp [add_comm]
 
 end StrandDiagram
 

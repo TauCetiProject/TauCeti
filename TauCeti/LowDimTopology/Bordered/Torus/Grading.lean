@@ -109,30 +109,6 @@ open StrandDiagram StrandGradingGroup PointedMatchedCircle
 
 variable (R : Type*) [CommRing R] {T : Type*} [MulAction (StrandGradingGroup (Fin 4)) T]
 
-/-! ### Relations between the gradings of the chords -/
-
-/-- `λ gr(ρ₂) gr(ρ₁) = gr(ρ₁₂)`: the two orders of `ρ₁` and `ρ₂` differ in grading by `λ`. -/
-private theorem lambda_mul_grading_rho₂_mul_grading_rho₁ :
-    lambda * (single (1 : Fin 4) 2 (by decide)).grading * (single (0 : Fin 4) 1 (by decide)).grading
-      = (single (0 : Fin 4) 2 (by decide)).grading := by
-  rw [grading_single (by decide : (1 : Fin 4) < 2), grading_single (by decide : (0 : Fin 4) < 1),
-    grading_single (by decide : (0 : Fin 4) < 2)]
-  refine StrandGradingGroup.ext ?_ (funext fun x ↦ ?_)
-  · simp [linking_apply, pointMultiplicity_apply, Pi.single_apply]
-    norm_num
-  · fin_cases x <;> simp
-
-/-- `gr(ρ₁) gr(ρ₁₂) = λ gr(ρ₁₂) gr(ρ₁)`. -/
-private theorem grading_rho₁_mul_grading_rho₁₂ :
-    (single (0 : Fin 4) 1 (by decide)).grading * (single (0 : Fin 4) 2 (by decide)).grading =
-      lambda * (single (0 : Fin 4) 2 (by decide)).grading *
-        (single (0 : Fin 4) 1 (by decide)).grading := by
-  rw [grading_single (by decide : (0 : Fin 4) < 1), grading_single (by decide : (0 : Fin 4) < 2)]
-  refine StrandGradingGroup.ext ?_ (funext fun x ↦ ?_)
-  · simp [linking_apply, pointMultiplicity_apply, Pi.single_apply]
-    norm_num
-  · fin_cases x <;> simp
-
 /-! ### Gradings of the type `D` structures -/
 
 /-- A chord of grading `g` with `g • t' = λ⁻¹ • t` is a coefficient of degree `λ⁻¹` from a
@@ -144,12 +120,6 @@ private theorem oneStrandChord_mem_iSup {u v : Fin 4} (h : u < v) {t t' : T}
           g • t' = (lambda⁻¹ : StrandGradingGroup (Fin 4)) • t},
         matchedSummandGradedPart R genusOne.pair 1 g.val :=
   Submodule.mem_iSup_of_mem ⟨_, ht⟩ (oneStrandChord_mem_matchedSummandGradedPart _ h)
-
-/-- `λ⁻¹` is central, so it commutes past any element acting on a grading. -/
-private theorem smul_lambda_inv_smul (g : StrandGradingGroup (Fin 4)) (t : T) :
-    g • (lambda⁻¹ : StrandGradingGroup (Fin 4)) • t =
-      (lambda⁻¹ : StrandGradingGroup (Fin 4)) • g • t := by
-  rw [smul_smul, smul_smul, (commute_lambda g).inv_left.symm.eq]
 
 /-- A one-generator type `D` structure whose arrow is labelled by the chord `ρ_uv` is graded with
 its generator in any degree `t` fixed by `λ gr(ρ_uv)`. -/
@@ -344,17 +314,20 @@ theorem zpow_smul_mk_torusBoundedRho₁₂Grading_eq_iff {s₀ : S} {t : T}
   obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.1 (ht hfix)
   -- Since `λ gr(ρ₂) gr(ρ₁) = ρ₁₂` and `ρ₁ ρ₁₂ ρ₁⁻¹ = λ ρ₁₂`, this reads `(λ ρ₁₂)ʲ = λ⁻ᵏ (λ ρ₁₂)ᵐ`.
   have hconj : ρ₁ * ρ₁₂ * ρ₁⁻¹ = lambda * ρ₁₂ := by
-    rw [grading_rho₁_mul_grading_rho₁₂, mul_inv_cancel_right]
-  rw [lambda_mul_grading_rho₂_mul_grading_rho₁,
+    rw [grading_single_mul_grading_single_eq_lambda_mul (by decide : (0 : Fin 4) < 1)
+      (by decide : (1 : Fin 4) < 2), mul_inv_cancel_right]
+  rw [lambda_mul_grading_single_mul_grading_single (by decide : (0 : Fin 4) < 1)
+      (by decide : (1 : Fin 4) < 2),
     (((commute_lambda ρ₁).zpow_left k).inv_left.symm).left_comm, ← mul_assoc ρ₁, ← conj_zpow,
     hconj] at hj
   have key : (lambda ^ k)⁻¹ = (lambda * ρ₁₂) ^ (j - m) := by
     rw [zpow_sub, hj, mul_inv_cancel_right]
   -- The boundaries at `2` give `j = m`, and then the Maslov components give `k = 0`.
-  have hb := congrArg (fun g ↦ g.boundary 2) key
-  simp [ρ₁₂, grading_single] at hb
-  rw [show j - m = 0 by linarith, zpow_zero, inv_eq_one, lambda_zpow] at key
-  simpa using congrArg StrandGradingGroup.maslov key
+  have hb : 0 = j - m := by
+    simpa [ρ₁₂, grading_single] using congrArg (fun g ↦ g.boundary 2) key
+  rw [← hb, zpow_zero, inv_eq_one, lambda_zpow] at key
+  have hk : (k : ℚ) = 0 := by simpa using congrArg StrandGradingGroup.maslov key
+  exact_mod_cast hk
 
 /-- **The pairing for `L(n + 1, 1)` separates its generators into `n + 1` orbits.** Grade
 `torusRho₂Rho₁TypeA` by a set `S` and the chain `torusChainTypeD n` by a set `T` in which the
@@ -389,8 +362,8 @@ theorem eq_of_zpow_smul_mk_torusChainGrading_eq {n : ℕ} {s₀ : S} {t : T}
   have hfix : ((X l)⁻¹ * ((lambda ^ k)⁻¹ * (c ^ m * X l'))) • t = t := by
     rw [mul_smul, mul_smul, mul_smul, hgt, inv_smul_smul, inv_smul_smul]
   obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.1 (ht hfix)
-  have hb := congrArg (fun g ↦ g.boundary 3) hj
-  simp [hX, c, grading_single] at hb
+  have hb : j * (1 + n) = -((l : ℕ) : ℤ) + (l' : ℕ) := by
+    simpa [hX, c, grading_single] using congrArg (fun g ↦ g.boundary 3) hj
   have hl := l.isLt
   have hl' := l'.isLt
   obtain rfl : j = 0 := by

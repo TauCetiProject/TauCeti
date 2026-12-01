@@ -416,6 +416,13 @@ theorem lambda_mem_center : (lambda : StrandGradingGroup α) ∈ Subgroup.center
 theorem commute_lambda (g : StrandGradingGroup α) : Commute lambda g :=
   (Subgroup.mem_center_iff.1 lambda_mem_center g).symm
 
+/-- Since `λ` is central, the action of `λ⁻¹` commutes with the action of any element of the
+grading group. -/
+theorem smul_lambda_inv_smul {T : Type*} [MulAction (StrandGradingGroup α) T]
+    (g : StrandGradingGroup α) (t : T) :
+    g • (lambda⁻¹ : StrandGradingGroup α) • t = (lambda⁻¹ : StrandGradingGroup α) • g • t := by
+  rw [smul_smul, smul_smul, (commute_lambda g).inv_left.symm.eq]
+
 /-- The grading group `G'(n)` of Lipshitz, Ozsváth and Thurston, for `α = Fin n`: the subgroup of
 the elements `(j, β)` with boundary of total sum zero and `j ≡ ε(β) (mod 1)`, where `ε(β)` is a
 quarter of the number of parity changes of `β`, the points at which `∂β` is odd. Such a `j` is a
