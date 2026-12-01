@@ -101,9 +101,10 @@ to `3 r / 2` has `N ≲ 1 / r` and `L ≲ 1 / r²`
 * `TauCeti.PDE.exists_value_ae_eq_localizedForcing`: for coefficients of class `Cᵏ⁺¹`, a smooth
   compactly supported cutoff, `f ∈ W^{k,2}(Ω)` and `u ∈ W^{k+1,2}(Ω)`, the localized forcing lies
   in `W^{k,2}(Ω)`.
-* `TauCeti.PDE.norm_divMatrixGradient_le`, `TauCeti.PDE.norm_localizedForcing_le` and
-  `TauCeti.PDE.eLpNorm_localizedForcing_le`: quantitative bounds for `div(a ∇ψ)` and the
-  localized forcing.
+* `TauCeti.PDE.norm_divMatrixGradient_le`, `TauCeti.PDE.norm_localizedForcing_le`,
+  `TauCeti.PDE.eLpNorm_localizedForcing_le` and
+  `TauCeti.PDE.norm_le_of_ae_eq_indicator_localizedForcing`: quantitative bounds for
+  `div(a ∇ψ)` and the localized forcing.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_hasWeakLineDerivOn_gradient_of_eqOn_one`: the
   interior `H²` estimate on the set where a given cutoff equals one.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_norm_le_hasWeakLineDerivOn_gradient_ball`: **the
@@ -669,6 +670,29 @@ theorem eLpNorm_localizedForcing_le {M N P D : ℝ} (hM : ∀ x, ‖matrixBiline
           ENNReal.ofReal_add (by positivity) (by positivity)]
         exact add_le_add (add_le_add h₁ h₂) h₃
 
+/-- **The `L²` norm of the zero extension of the localized forcing term.** If `Ω ⊆ H` and
+`g ∈ L²(H)` agrees almost everywhere with the extension by zero of the localized forcing term of
+`eLpNorm_localizedForcing_le`, then `‖g‖ ≤ P ‖f‖ + 2 M N ‖∇u‖ + D ‖u‖` under the same bounds. -/
+theorem norm_le_of_ae_eq_indicator_localizedForcing {M N P D : ℝ} (hΩH : Omega ≤ H)
+    (hM : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ M)
+    (ha : Continuous fun x => matrixBilinearForm (a x)) {ψ : EuclideanSpace ℝ ι → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hP : ∀ x, |ψ x| ≤ P) (hN : ∀ x, ‖∇ ψ x‖ ≤ N)
+    (hD : ∀ x, ‖divMatrixGradient a ψ x‖ ≤ D) {f : Lp ℝ 2 (mu.restrict Omega)}
+    {u : W1p mu Omega 2} {g : Lp ℝ 2 (mu.restrict H)}
+    (hg : ∀ᵐ x ∂mu.restrict H, g x = (Omega : Set (EuclideanSpace ℝ ι)).indicator
+      (localizedForcing a ψ f u) x) :
+    ‖g‖ ≤ P * ‖f‖ + 2 * (M * N) * ‖W1p.gradient u‖ + D * ‖W1p.value u‖ := by
+  have hP0 : 0 ≤ P := (abs_nonneg _).trans (hP 0)
+  have hMN : 0 ≤ 2 * (M * N) := mul_nonneg zero_le_two (mul_nonneg
+    ((norm_nonneg (matrixBilinearForm (a 0))).trans (hM 0)) ((norm_nonneg _).trans (hN 0)))
+  have hD0 : 0 ≤ D := (norm_nonneg _).trans (hD 0)
+  rw [Lp.norm_def, eLpNorm_congr_ae hg, eLpNorm_indicator_eq_eLpNorm_restrict
+    Omega.isOpen.measurableSet.nullMeasurableSet,
+    Measure.restrict_restrict Omega.isOpen.measurableSet,
+    inter_eq_left.mpr (SetLike.coe_subset_coe.mpr hΩH)]
+  exact ENNReal.toReal_le_of_le_ofReal (by positivity)
+    (eLpNorm_localizedForcing_le hM ha hψ hP hN hD f u)
+
 /-- **The weak equation tested against `ψ φ`.** For a weak solution `u` of `-div(a ∇u) = f` in
 `Ω ⊆ H`, a smooth compactly supported `ψ` with `tsupport ψ ∩ H ⊆ Ω`, and a test function `φ` on
 `H`, the product `ψ φ` is an admissible test function, and its gradient is `ψ ∇φ + φ ∇ψ`. -/
@@ -1188,13 +1212,9 @@ theorem UniformlyEllipticOn.exists_norm_le_hasWeakLineDerivOn_gradient_of_eqOn_o
     exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul hM hK hu hψ hψc hts
   obtain ⟨G, hGle, hG⟩ := ha.exists_norm_le_hasWeakLineDerivOn_gradient_of_lipschitzWith hK huψ y w
   have hgle : ‖g‖ ≤ 1 * ‖f‖ + 2 * (Lam * N) * ‖W1p.gradient u‖ +
-      Fintype.card ι * (K * N + Lam * L) * ‖W1p.value u‖ := by
-    rw [Lp.norm_def, eLpNorm_congr_ae (ae_restrict_of_ae hg), Opens.coe_top, Measure.restrict_univ,
-      eLpNorm_indicator_eq_eLpNorm_restrict Omega.isOpen.measurableSet.nullMeasurableSet]
-    have hD0 := (norm_nonneg _).trans (hD 0)
-    have hLN : 0 ≤ Lam * N := _root_.mul_nonneg ha.upper_nonneg hN0
-    exact ENNReal.toReal_le_of_le_ofReal (by positivity)
-      (eLpNorm_localizedForcing_le hM hK.continuous hψ hP hN hD f u)
+      Fintype.card ι * (K * N + Lam * L) * ‖W1p.value u‖ :=
+    norm_le_of_ae_eq_indicator_localizedForcing le_top hM hK.continuous hψ hP hN hD
+      (ae_restrict_of_ae hg)
   have hgradle : ‖W1p.gradient (uψ : W1p mu ⊤ 2)‖ ≤ ‖W1p.gradient u‖ + N * ‖W1p.value u‖ := by
     rw [Lp.norm_def, eLpNorm_congr_ae (ae_restrict_of_ae hgrad), Opens.coe_top,
       Measure.restrict_univ,

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.FlatBoundary
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.Sobolev.W1p.Localization
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Quantitative second-order regularity at a flat boundary
@@ -61,15 +62,10 @@ private theorem norm_le_localizedForcing_of_ae_eq_indicator {M N : ℝ} {L : ℝ
   have hD := norm_divMatrixGradient_le hM hK hgradN fun x y => by
     simpa only [dist_eq_norm] using hL.dist_le_mul x y
   have hN₀ := (abs_nonneg _).trans (hψN 0)
-  classical
   have hM₀ := (norm_nonneg (matrixBilinearForm (a 0))).trans (hM 0)
   have hD₀ := (norm_nonneg _).trans (hD 0)
-  rw [Lp.norm_def, eLpNorm_congr_ae hg, eLpNorm_indicator_eq_eLpNorm_restrict
-    Omega.isOpen.measurableSet.nullMeasurableSet,
-    Measure.restrict_restrict Omega.isOpen.measurableSet,
-    inter_eq_left.mpr (SetLike.coe_subset_coe.mpr hΩH)]
-  refine (ENNReal.toReal_le_of_le_ofReal (by positivity)
-    (eLpNorm_localizedForcing_le hM hK.continuous hψ hψN hgradN hD f u)).trans ?_
+  refine (norm_le_of_ae_eq_indicator_localizedForcing hΩH hM hK.continuous hψ hψN hgradN hD
+    hg).trans ?_
   rw [add_mul, ← add_assoc]
   exact add_le_add
     (add_le_add_right (mul_le_mul_of_nonneg_left (W1p.norm_gradient_le u) (by positivity)) _)
@@ -101,9 +97,11 @@ private theorem exists_norm_le_cutoff_restrictL_of_mapsTo (hν : ν ≠ 0)
   have hB : 0 ≤ B := by dsimp [B]; positivity
   refine ⟨2 * N + A * (N + B + K * (2 * N)), by positivity, ?_⟩
   intro a ha hM hK f u hu hmem
+  -- The cutoff solution `ψ u`, extended by zero, is a weak solution `w` on `H` with forcing `g`.
   obtain ⟨w, g, hw, hg, hwv, -⟩ :=
     exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul_of_mem hM hK hΩH hu hψ hψc
       hψs hN _ _ hmem
+  -- Identify `w` with the zero extension of `ψ u` to bound its norm by `2 N ‖u‖`.
   have hweq : w = W1p0.extendByZeroL hΩH ⟨_, hmem⟩ := by
     refine Subtype.ext (W1p.ext_value (Lp.ext ?_))
     filter_upwards [hwv, W1p.value_extendByZeroL_contDiffSMul_ae hΩH hψ hN _ _ u hmem]
@@ -112,10 +110,13 @@ private theorem exists_norm_le_cutoff_restrictL_of_mapsTo (hν : ν ≠ 0)
   have hwle : ‖w‖ ≤ 2 * N * ‖u‖ := by
     rw [hweq, W1p0.norm_extendByZeroL]
     exact W1p.norm_contDiffSMul_le hψ hN _ _ u
-  have hgle := norm_le_localizedForcing_of_ae_eq_indicator hΩH hM hK hψ hψN hgradN hL hg
+  have hgle : ‖g‖ ≤ N * ‖f‖ + B * ‖u‖ :=
+    norm_le_localizedForcing_of_ae_eq_indicator hΩH hM hK hψ hψN hgradN hL hg
+  -- The whole-domain estimate on `H` gives `U` with `‖U‖ ≤ ‖w‖ + A (‖g‖ + K ‖w‖)`.
   obtain ⟨U, hU, hUle⟩ := ha.exists_lowerOrder_eq_and_norm_le_of_mapsTo hν hH
     hK.lipschitzOnWith hw
   have hVH := hVΩ.trans hΩH
+  -- Restrict `U` to `V`, where `ψ = 1`, so that its lower-order part is `u`.
   refine ⟨Wkp.restrictL hVH 2 U, ?_, (Wkp.norm_restrictL_le hVH 2 U).trans ?_⟩
   · rw [Wkp.lowerOrder_restrictL hVH 1 U, hU]
     rw [Wkp.restrictL_one]
@@ -127,18 +128,20 @@ private theorem exists_norm_le_cutoff_restrictL_of_mapsTo (hν : ν ≠ 0)
     refine h₁.trans (h₃.trans ?_)
     rw [indicator_of_mem (hVΩ hx), hψV hx, Pi.one_apply, one_mul]
     exact h₂.symm
-  · have h := mul_le_mul_of_nonneg_left
-      (add_le_add hgle (mul_le_mul_of_nonneg_left hwle K.coe_nonneg)) hA
-    have hterms := add_le_add hwle h
-    have hUle' : ‖U‖ ≤ ‖w‖ + A * (‖g‖ + K * ‖w‖) := by
+  · have hUle' : ‖U‖ ≤ ‖w‖ + A * (‖g‖ + K * ‖w‖) := by
       convert hUle using 1
       simp only [A]
       ring
-    refine hUle'.trans (hterms.trans ?_)
-    nlinarith [mul_nonneg hA (mul_nonneg hB (norm_nonneg f)),
-      mul_nonneg hA (mul_nonneg hN (norm_nonneg u)),
-      mul_nonneg hA (mul_nonneg K.coe_nonneg (mul_nonneg hN (norm_nonneg f))),
-      mul_nonneg hN (norm_nonneg f)]
+    calc ‖U‖ ≤ ‖w‖ + A * (‖g‖ + K * ‖w‖) := hUle'
+      _ ≤ 2 * N * ‖u‖ + A * ((N * ‖f‖ + B * ‖u‖) + K * (2 * N * ‖u‖)) := by gcongr
+      _ = A * N * ‖f‖ + (2 * N + A * (B + K * (2 * N))) * ‖u‖ := by ring
+      _ ≤ (2 * N + A * (N + B + K * (2 * N))) * (‖f‖ + ‖u‖) := by
+        -- The constant dominates the coefficient `A N` of `‖f‖` and the coefficient of `‖u‖`.
+        have h₁ : 0 ≤ (2 * N + A * (B + K * (2 * N))) * ‖f‖ :=
+          mul_nonneg (add_nonneg (by positivity) (mul_nonneg hA (add_nonneg hB (by positivity))))
+            (norm_nonneg f)
+        have h₂ : 0 ≤ A * N * ‖u‖ := mul_nonneg (mul_nonneg hA hN) (norm_nonneg u)
+        linarith
 
 /-- **The local `H²` estimate near a tangentially invariant boundary.** Inside `U`, the
 open set `Ω` agrees with an open set `H` invariant under translations orthogonal to `ν`. Fix
@@ -172,13 +175,13 @@ theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo {U : Opens (Euclide
   obtain ⟨L, hL⟩ := (hχ.of_le (m := 1) (by simp)).lipschitzWith_of_hasCompactSupport hχc (by simp)
   let W : Opens (EuclideanSpace ℝ ι) := ⟨interior (χ ⁻¹' {1}), isOpen_interior⟩
   have hWU : (W : Set (EuclideanSpace ℝ ι)) ⊆ U :=
-    (interior_preimage_one_subset_tsupport χ).trans hχs
+    (interior_subset.trans (preimage_one_subset_tsupport χ)).trans hχs
   have hΩWH : Omega ⊓ W ≤ H := fun x hx => (hΩU.le ⟨hx.1, hWU hx.2⟩).1
   have hHW : (H : Set (EuclideanSpace ℝ ι)) ∩ W ⊆ (Omega ⊓ W : Opens (EuclideanSpace ℝ ι)) :=
     fun x hx => ⟨(hΩU.ge ⟨hx.1, hWU hx.2⟩).1, hx.2⟩
   have hΩV : Omega ⊓ V ≤ Omega ⊓ W := inf_le_inf_left _ (subset_closure.trans hχ1)
-  obtain ⟨K', M, hM, hext⟩ := exists_bounded_lipschitzWith_extension_of_cutoff (T := H) (K := K)
-    (S := (Omega : Set (EuclideanSpace ℝ ι)) ∩ U)
+  obtain ⟨K', M, hM, hext⟩ := exists_bounded_lipschitzWith_extension_of_cutoff (ι := ι)
+    (T := H) (K := K) (S := (Omega : Set (EuclideanSpace ℝ ι)) ∩ U)
     (fun x => hχI (mem_range_self x)) hL
     (fun x hx => by
       rw [hΩU]

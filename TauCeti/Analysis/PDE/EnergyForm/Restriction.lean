@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # The energy form under restriction to a smaller domain
@@ -455,14 +456,13 @@ theorem exists_forcing_restrictL_and_norm_le_of_eqOn {W : Opens (EuclideanSpace 
     ∃ f' : Lp ℝ 2 (mu.restrict W), f' =ᵐ[mu.restrict W] f ∧ ‖f'‖ ≤ ‖f‖ ∧
       ∀ v : W1p0 mu W 2, energyFormH1 a' b c (W1p.restrictL hW u) (v : W1p mu W 2) =
         ∫ x in W, f' x * W1p.value (v : W1p mu W 2) x ∂mu := by
-  have hμ : mu.restrict W ≤ mu.restrict Omega :=
-    Measure.restrict_mono (SetLike.coe_subset_coe.mpr hW) le_rfl
-  have hf := (Lp.memLp f).mono_measure hμ
-  refine ⟨hf.toLp f, hf.coeFn_toLp, ?_, fun v => ?_⟩
-  · rw [Lp.norm_toLp, Lp.norm_def _]
-    exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) (eLpNorm_mono_measure _ hμ)
+  have hWΩ : (W : Set (EuclideanSpace ℝ ι)) ⊆ Omega := SetLike.coe_subset_coe.mpr hW
+  have hf := Lp.coeFn_restrictOfSubsetL hWΩ f
+  refine ⟨Lp.restrictOfSubsetL hWΩ f, hf, ?_, fun v => ?_⟩
+  · exact ((Lp.restrictOfSubsetL hWΩ).le_of_opNorm_le (Lp.norm_restrictOfSubsetL_le hWΩ)
+      f).trans_eq (one_mul _)
   · rw [energyFormH1_restrictL_eq_setIntegral_of_eqOn hW haa' hu v]
-    exact integral_congr_ae (hf.coeFn_toLp.mono fun x hx => congrArg (· * _) hx.symm)
+    exact integral_congr_ae (hf.mono fun x hx => congrArg (· * _) hx.symm)
 
 /-- A weak solution restricts to an intermediate open set: for `V` with compact closure inside
 `Ω` there is an open `W` with `closure V ⊆ W`, `closure W` compact and contained in `Ω`, on which
