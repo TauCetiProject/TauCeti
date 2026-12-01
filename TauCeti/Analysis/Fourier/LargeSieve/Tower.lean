@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.LargeSieve.Tower.Defs
 import TauCeti.Algebra.Order.BigOperators.Sum.Majorant
+import TauCeti.Algebra.Order.Field.GeomSum
 import TauCeti.Algebra.Order.Field.Power
 import TauCeti.Geometry.Convex.ConvexSpace.WeightedSum
 

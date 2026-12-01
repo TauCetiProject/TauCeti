@@ -50,7 +50,7 @@ def map (f : T → U) : {i : ℕ} → Point T i → Point U i
   | _, .nil => .nil
   | _, .snoc h hj t => .snoc (map f h) hj (f t)
 
-/-- A point lies in a pivot tower when every pivot lies in its block's finite pivot set. -/
+/-- A point lies in a pivot tower when every pivot lies in its block's pivot set. -/
 def Fits (S : ℕ → ℕ → Set T) : {i : ℕ} → Point T i → Prop
   | _, .nil => True
   | i, .snoc (j := j) h _ t => Fits S h ∧ t ∈ S (j + 1) (i - j)

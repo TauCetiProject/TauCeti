@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import Mathlib.Algebra.Order.Field.Power
-public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -14,7 +13,7 @@ import Mathlib.Tactic.Positivity
 # Power bounds in ordered fields
 
 Bernoulli's inequality bounds powers of a base near one uniformly up to a given exponent.
-Small nonnegative powers and geometric sums also admit first-order upper bounds.
+Small powers also admit first-order upper bounds.
 -/
 
 public section
@@ -33,18 +32,6 @@ theorem one_sub_le_pow_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsS
     exact mul_le_mul_of_nonneg_right hd hp
   have hmul := mul_le_mul_of_nonneg_left (sub_le_sub_right hbase 1) (Nat.cast_nonneg d)
   exact (by linarith : 1 - p ≤ 1 + d * (c - 1)).trans (one_add_mul_sub_le_pow hc d)
-
-/-- A geometric sum with ratio `0 ≤ a ≤ 1 / 2` is at most `1 + 2 * a`. -/
-theorem geom_sum_le_one_add_two_mul {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {a : K} (ha : 0 ≤ a) (ha' : a ≤ 1 / 2) (n : ℕ) :
-    ∑ k ∈ Finset.range n, a ^ k ≤ 1 + 2 * a := by
-  induction n with
-  | zero => simp; linarith
-  | succ n ih =>
-    rw [Finset.sum_range_succ', pow_zero]
-    simp_rw [pow_succ, ← Finset.sum_mul]
-    have h := mul_le_mul_of_nonneg_right ih ha
-    nlinarith [mul_nonneg ha (show 0 ≤ 1 - 2 * a by linarith)]
 
 /-- If `n * x ≤ 1 / 2` with `0 ≤ x`, then `(1 + x) ^ n ≤ 1 + 2 * (n * x)`. -/
 theorem one_add_pow_le_one_add_two_mul {K : Type*} [Field K] [LinearOrder K]
