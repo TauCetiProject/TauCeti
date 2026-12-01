@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Nuclear
-public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Nuclear.Commutative
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Unitization
 import Mathlib.Tactic.FinCases
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Algebra.Algebra.Unitization
 
 /-!
@@ -26,25 +24,19 @@ direct sum of matrix algebras. In particular the unitization of a nuclear C⋆-a
 (`TauCeti.CStarAlgebra.isNuclear_unitization`).
 
 Conversely, a C⋆-algebra with nuclear unitization is nuclear
-(`TauCeti.CStarAlgebra.IsNuclear.of_unitization`). For `e ∈ A`, the compression `x ↦ e⋆ x e`
-maps `A⁺¹` into the ideal `A` and is completely positive
-(`CompletelyPositiveMap.unitizationCompression`), and a contraction when `e` is. Along an
-increasing approximate unit, the composites `A → A⁺¹ → A` of the inclusion, a nuclear
-approximation of the identity of `A⁺¹` and the compression are nuclear contractions converging
-pointwise to the identity of `A`. Since the unitization of a commutative C⋆-algebra is commutative
-and unital, every commutative C⋆-algebra, unital or not, is nuclear
-(`TauCeti.CStarAlgebra.isNuclear_of_nonUnitalCommCStarAlgebra`).
+(`TauCeti.CStarAlgebra.IsNuclear.of_unitization`). Along an increasing approximate unit `e`, the
+composites `A → A⁺¹ → A` of the inclusion, a nuclear approximation of the identity of `A⁺¹` and
+the contractive completely positive compression `x ↦ e⋆ x e`
+(`CompletelyPositiveMap.unitizationCompression`) are nuclear contractions converging pointwise to
+the identity of `A`.
 
 ## Main declarations
 
 * `CompletelyPositiveMap.IsNuclearContraction.unitization`: the unital extension of a nuclear
   contraction is a nuclear contraction.
 * `TauCeti.CStarAlgebra.isNuclear_unitization`: `A⁺¹` is nuclear when `A` is.
-* `CompletelyPositiveMap.unitizationCompression`: the compression `x ↦ e⋆ x e` of `A⁺¹` into `A`.
 * `TauCeti.CStarAlgebra.IsNuclear.of_unitization`, `TauCeti.CStarAlgebra.isNuclear_unitization_iff`:
   `A` is nuclear iff `A⁺¹` is.
-* `TauCeti.CStarAlgebra.isNuclear_of_nonUnitalCommCStarAlgebra`: commutative C⋆-algebras are
-  nuclear.
 
 ## References
 
@@ -122,43 +114,6 @@ theorem IsNuclearContraction.unitization {φ : A →CP B} (h : φ.IsNuclearContr
     rw [← hx', Unitization.norm_inr]
     exact hF _ (Finset.mem_image_of_mem _ hx)
 
-section Compression
-
-variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-
-open Unitization
-
-/-- For `e ∈ A`, the compression `x ↦ e⋆ x e` of the unitization `A⁺¹` into `A`, as a completely
-positive map: the products `e⋆ x e` lie in the ideal `A` of `A⁺¹`, and compressing a positive
-matrix over `A⁺¹` gives a positive matrix over `A`
-(`CStarMatrix.star_left_conjugate_unitization_nonneg`). -/
-noncomputable def unitizationCompression (e : A) : A⁺¹ →CP A where
-  toLinearMap := sndHom ℂ ℂ A ∘ₗ LinearMap.mulLeftRight ℂ (star (e : A⁺¹), (e : A⁺¹))
-  map_cstarMatrix_nonneg' k M hM := by
-    convert CStarMatrix.star_left_conjugate_unitization_nonneg hM e using 1
-    ext i j
-    simp [add_mul, smul_mul_assoc, add_comm]
-
-@[simp]
-theorem unitizationCompression_apply (e : A) (x : A⁺¹) :
-    unitizationCompression e x = (star (e : A⁺¹) * x * e).snd :=
-  (rfl)
-
-theorem unitizationCompression_apply_inr (e a : A) :
-    unitizationCompression e (a : A⁺¹) = star e * a * e := by
-  simp [← inr_star, ← inr_mul]
-
-/-- For a contraction `e`, the compression `x ↦ e⋆ x e` is a contraction. -/
-theorem norm_unitizationCompression_apply_le {e : A} (he : ‖e‖ ≤ 1) (x : A⁺¹) :
-    ‖unitizationCompression e x‖ ≤ ‖x‖ := by
-  rw [← norm_inr (𝕜 := ℂ), unitizationCompression_apply, inr_snd_of_fst_eq_zero (by simp)]
-  calc ‖star (e : A⁺¹) * x * e‖ ≤ ‖star (e : A⁺¹)‖ * ‖x‖ * ‖(e : A⁺¹)‖ := norm_mul₃_le
-    _ ≤ 1 * ‖x‖ * 1 := by
-      gcongr <;> simpa [norm_star, norm_inr] using he
-    _ = ‖x‖ := by ring
-
-end Compression
-
 end CompletelyPositiveMap
 
 namespace TauCeti.CStarAlgebra
@@ -196,12 +151,5 @@ theorem IsNuclear.of_unitization [IsNuclear A⁺¹] : IsNuclear A := by
 /-- A C⋆-algebra is nuclear iff its unitization is. -/
 theorem isNuclear_unitization_iff : IsNuclear A⁺¹ ↔ IsNuclear A :=
   ⟨fun _ ↦ .of_unitization, fun _ ↦ inferInstance⟩
-
-/-- **Commutative C⋆-algebras are nuclear**, unital or not: the unitization of a commutative
-C⋆-algebra is commutative and unital (`TauCeti.CStarAlgebra.isNuclear_of_commCStarAlgebra`). -/
-instance isNuclear_of_nonUnitalCommCStarAlgebra (B : Type*) [NonUnitalCommCStarAlgebra B]
-    [PartialOrder B] [StarOrderedRing B] : IsNuclear B := by
-  have : IsNuclear B⁺¹ := isNuclear_of_commCStarAlgebra B⁺¹
-  exact .of_unitization
 
 end TauCeti.CStarAlgebra

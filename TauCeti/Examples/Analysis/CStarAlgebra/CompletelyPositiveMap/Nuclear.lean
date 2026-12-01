@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Nuclear
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Nuclear.Commutative
-public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Nuclear.Unitization
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Exact.Nuclear
 public import Mathlib.Topology.UnitInterval
 
