@@ -444,6 +444,7 @@ theorem chartReading_smul (a : ℝ) (T : BundleDistribution I M ℝ (Trivial M �
 
 /-- **Readings of smooth multiples**: the reading of `g T` at `α` is the reading of `T` multiplied
 by `g` read in the chart, `g ∘ c_α⁻¹`. -/
+@[simp]
 theorem chartReading_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯)
     (T : BundleDistribution I M ℝ (Trivial M ℝ)) (α : M) :
     chartReading (BundleTest.smulLeftDualCLM g T) α =

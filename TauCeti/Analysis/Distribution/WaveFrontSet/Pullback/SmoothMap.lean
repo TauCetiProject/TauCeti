@@ -347,7 +347,7 @@ theorem pullback_smulLeftCLMOfContDiffOn (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : 
     (by rw [addSndPullback_eq_compCLMOfSubmersion, compCLMOfSubmersion_smulLeftCLMOfContDiffOn,
       ← addSndPullback_eq_compCLMOfSubmersion hf]) fun x hx η hη hm ↦
       hT' x hx η hη (waveFrontSet_smulLeftCLMOfContDiffOn_subset _ hgs hm).1,
-    pullbackInl_smulLeftCLMOfContDiffOn _ hgs ((hg.comp hf hfΩ).congr hgf) hT',
+    pullbackInl_smulLeftCLMOfContDiffOn _ hgs hT',
     smulLeftCLMOfContDiffOn_congr _ (hg.comp hf hfΩ) hgf]
 
 /-! ### The wave front set of the pullback -/
