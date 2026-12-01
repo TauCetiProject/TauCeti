@@ -28,7 +28,9 @@ backward time. The lemma combines two results.
   finite measure, almost every point visits a complete section in backward time, by Poincaré
   recurrence (`MeasureTheory.MeasurePreserving.ae_exists_symm_iterate_mem`).
 * `MeasureTheory.MeasurePreserving.exists_completeSection_mul_measure_le`: an aperiodic system on
-  a countably separated space has, for every `N`, a complete section `A` with `N μ(A) ≤ μ(X)`.
+  a countably separated space has, for every `N`, a complete section `A` with `N μ(A) ≤ μ(X)`. For
+  a finite measure this gives complete sections of arbitrarily small measure
+  (`MeasureTheory.MeasurePreserving.exists_small_completeSection`).
 
 For an ergodic system almost every point visits every set of positive measure in backward time,
 which gives towers from any set of small positive measure without assumptions on `X`
@@ -43,7 +45,8 @@ multiple of `n` and which do not visit `A` at the times `1, …, n - 1`. Then `T
 of points whose level is `i` modulo `n`, so these sets are disjoint for `i < n`, and every point
 that does not visit `A` at the times `1, …, n - 1` lies in one of them.
 
-The small complete section is built without measure theory. A countable separating family of
+The small complete section is built without measure theory, following the marker lemma of
+Kechris and Miller. A countable separating family of
 measurable sets covers the points with `T^[j] x ≠ x` for `0 < j < N` by countably many
 measurable sets `C m` none of whose points returns to `C m` at these times. Keeping on each orbit
 the points of the first `C m` that the orbit meets gives a measurable set `A` with the same
@@ -57,6 +60,8 @@ property that meets every such orbit (`MeasurableEquiv.exists_separated_complete
   SSSR 60 (1948), 349–351.
 * P. R. Halmos, *Lectures on Ergodic Theory*, Mathematical Society of Japan (1956), Rohlin's
   theorem.
+* A. S. Kechris and B. D. Miller, *Topics in Orbit Equivalence*, Lecture Notes in Mathematics
+  1852, Springer (2004), §6, the marker lemma (Lemma 6.7).
 -/
 
 public section
@@ -82,14 +87,13 @@ private theorem iterate_mem_disjointed {k i : ℕ} {x : X}
     (hi : ∀ j, 0 < j → j ≤ i → T^[j] x ∉ A) :
     T^[i] x ∈ disjointed (fun j ↦ T.symm^[j] ⁻¹' A) (k + i) := by
   have hl : LeftInverse T.symm T := T.symm_apply_apply
-  have hback (j : ℕ) : T.symm^[j + i] (T^[i] x) = T.symm^[j] x := by
-    rw [iterate_add_apply, hl.iterate i]
   rw [mem_disjointed_symm_iterate_preimage_iff] at hx ⊢
-  refine ⟨by rw [hback]; exact hx.1, fun j hj ↦ ?_⟩
+  refine ⟨by rw [hl.iterate_iterate_of_ge (Nat.le_add_left i k), Nat.add_sub_cancel]; exact hx.1,
+    fun j hj ↦ ?_⟩
   rcases lt_or_ge j i with hji | hij
   · rw [hl.iterate_iterate_of_le hji.le]
     exact hi _ (by omega) (by omega)
-  · rw [← Nat.sub_add_cancel hij, hback]
+  · rw [hl.iterate_iterate_of_ge hij]
     exact hx.2 _ (by omega)
 
 /-- If the last backward visit of `x` to `A` was `k` steps ago and `x` does not visit `A` at the
@@ -104,9 +108,7 @@ private theorem symm_iterate_notMem {k n i : ℕ} {x : X}
   rcases le_or_gt j i with hji | hij
   · rw [hl.iterate_iterate_of_le hji]
     exact (mem_disjointed_symm_iterate_preimage_iff.1 hx).2 _ (by omega)
-  · have hji : T^[j] (T.symm^[i] x) = T^[j - i] x := by
-      conv_lhs => rw [show j = j - i + i by omega, iterate_add_apply, hl.iterate i]
-    rw [hji]
+  · rw [hl.iterate_iterate_of_ge hij.le]
     exact hxn _ (by omega) (by omega)
 
 /-- The base of the Rokhlin tower of height `n` over `A`: the points whose last backward visit to
@@ -196,7 +198,7 @@ private theorem exists_iterate_mem_of_mem_orbitSaturation {s : Set X} {x : X}
   rcases le_total b a with hba | hab
   · exact ⟨a - b, .inl (by rwa [hl.iterate_iterate_of_le hba] at h)⟩
   · refine ⟨b - a, .inr ?_⟩
-    rwa [← Nat.sub_add_cancel hab, iterate_add_apply, hl.iterate a] at h
+    rwa [hl.iterate_iterate_of_ge hab] at h
 
 /-- From countably many measurable sets none of whose points returns to the set at the times
 `1, …, N - 1`, keep on each orbit the points of the first set that the orbit meets. The result is
@@ -329,7 +331,7 @@ theorem ae_exists_symm_iterate_mem_of_exists_iterate_mem [IsFiniteMeasure μ]
     filter_upwards [(hT.iterate k).quasiMeasurePreserving.ae hrec] with x hx hxA
     obtain ⟨m, hkm, hm⟩ := (frequently_atTop.1 (hx hxA)) k
     refine ⟨m - k, ?_⟩
-    rwa [← Nat.sub_add_cancel hkm, iterate_add_apply, hl.iterate k] at hm
+    rwa [hl.iterate_iterate_of_ge hkm] at hm
   filter_upwards [ae_all_iff.2 hk] with x hx ⟨k, hkx⟩ using hx k hkx
 
 /-- For a finite measure, almost every point visits a complete section `A` (a set visited by
@@ -361,6 +363,23 @@ theorem exists_completeSection_mul_measure_le [MeasurableSpace.CountablySeparate
     filter_upwards [hper] with x hx
     exact hEcs x fun j hj ↦ hx j hj.1
 
+/-- **Small complete sections.** Let `T` preserve a finite measure `μ` on a countably separated
+measurable space (for instance a standard Borel space), and let `T` be aperiodic: for every
+`n ≥ 1` the points with `T^[n] x = x` form a null set. Then for every `ε > 0` there is a measurable
+set `A` with `μ(A) < ε` that almost every point visits in forward or backward time. -/
+theorem exists_small_completeSection [IsFiniteMeasure μ] [MeasurableSpace.CountablySeparated X]
+    (hT : MeasurePreserving T μ μ) (haperiodic : ∀ n, 0 < n → μ {x | T^[n] x = x} = 0)
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ A, MeasurableSet A ∧ μ A < ε ∧ ∀ᵐ x ∂μ, ∃ k, T^[k] x ∈ A ∨ T.symm^[k] x ∈ A := by
+  obtain ⟨N, hN⟩ := ENNReal.exists_nat_mul_gt hε (measure_ne_top μ univ)
+  obtain ⟨A, hAm, hAN, hAcs⟩ := hT.exists_completeSection_mul_measure_le haperiodic N
+  have hN0 : (N : ℝ≥0∞) ≠ 0 := by
+    rintro h
+    simp [h] at hN
+  -- `N μ(A) ≤ μ(X) < N ε`, so `μ(A) < ε`.
+  exact ⟨A, hAm, (ENNReal.mul_lt_mul_iff_right hN0 (ENNReal.natCast_ne_top N)).1
+    (hAN.trans_lt hN), hAcs⟩
+
 /-- **The Rokhlin lemma.** Let `T` preserve a finite measure `μ` on a countably separated
 measurable space (for instance a standard Borel space), and let `T` be aperiodic: for every
 `n ≥ 1` the points with `T^[n] x = x` form a null set. Then for every `n ≥ 1` and `ε > 0` there is
@@ -371,22 +390,14 @@ theorem exists_rokhlinTower_of_aperiodic [IsFiniteMeasure μ] [MeasurableSpace.C
     (hn : n ≠ 0) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ B, MeasurableSet B ∧ (Iio n).PairwiseDisjoint (fun i ↦ T^[i] '' B) ∧
       μ (⋃ i < n, T^[i] '' B)ᶜ < ε := by
-  obtain ⟨N, hN⟩ := ENNReal.exists_nat_mul_gt hε
-    (ENNReal.mul_ne_top (ENNReal.natCast_ne_top n) (measure_ne_top μ univ))
-  obtain ⟨A, hAm, hAN, hAcs⟩ := hT.exists_completeSection_mul_measure_le haperiodic N
+  obtain ⟨A, hAm, hAε, hAcs⟩ :=
+    hT.exists_small_completeSection haperiodic (ENNReal.div_pos hε (ENNReal.natCast_ne_top n)).ne'
   obtain ⟨B, hBm, hBdisj, hBcompl⟩ :=
     hT.exists_rokhlinTower hAm (hT.ae_exists_symm_iterate_mem hAm.nullMeasurableSet hAcs) hn
   refine ⟨B, hBm, hBdisj, hBcompl.trans_lt ?_⟩
-  have hN0 : (N : ℝ≥0∞) ≠ 0 := by
-    rintro h
-    simp [h] at hN
-  -- `N (n μ(A)) ≤ n μ(X) < N ε`, so `(n - 1) μ(A) ≤ n μ(A) < ε`.
-  have hlt : (N : ℝ≥0∞) * (n * μ A) < N * ε :=
-    calc (N : ℝ≥0∞) * (n * μ A) = n * (N * μ A) := by ring
-      _ ≤ n * μ univ := by gcongr
-      _ < N * ε := hN
-  calc ((n : ℝ≥0∞) - 1) * μ A ≤ n * μ A := by gcongr; exact tsub_le_self
-    _ < ε := (ENNReal.mul_lt_mul_iff_right hN0 (ENNReal.natCast_ne_top N)).1 hlt
+  -- `(n - 1) μ(A) ≤ n μ(A) < n (ε / n) = ε`.
+  calc ((n : ℝ≥0∞) - 1) * μ A ≤ μ A * n := by rw [mul_comm]; gcongr; exact tsub_le_self
+    _ < ε := ENNReal.mul_lt_of_lt_div hAε
 
 end MeasureTheory.MeasurePreserving
 
