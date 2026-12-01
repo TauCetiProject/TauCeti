@@ -11,7 +11,6 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -203,7 +202,7 @@ private theorem sqLen_le_slab {h : ℝ} (hh : 0 < h) (v : State n N) (j : Fin n 
   | empty =>
     simp only [Finset.card_empty, pow_zero, one_mul, Finset.powerset_empty, Finset.sum_singleton,
       slab_empty, Finset.notMem_empty, ite_false]
-    rw [← Pi.zero_def, fwdQuotPow_zero]
+    rw [← Pi.zero_def, fwdQuotPow_zero_apply]
   | @insert i T hi ih =>
     have hstep (w : State n N) : slab T j (sqLen w) ≤ ENNReal.ofReal h *
         (slab (insert i T) j (sqLen w) +
@@ -270,7 +269,7 @@ theorem dotProduct_self_fwdQuotPow_le_sum_gridNormSq_fwdQuotPow_add {h : ℝ} (h
     fwdQuotPow h β v j ⬝ᵥ fwdQuotPow h β v j ≤
       ∑ s : Finset (Fin n),
         gridNormSq h (fwdQuotPow h (β + fun i ↦ if i ∈ s then 1 else 0) v) := by
-  simpa only [add_comm β, fwdQuotPow_add] using
+  simpa only [add_comm β, fwdQuotPow_add_apply] using
     dotProduct_self_le_sum_gridNormSq_fwdQuotPow hh (fwdQuotPow h β v) j
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid

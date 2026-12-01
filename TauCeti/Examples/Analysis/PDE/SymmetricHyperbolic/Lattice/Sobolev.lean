@@ -73,8 +73,8 @@ theorem sum_gridNormSq_fwdQuotPow_δ₀ (h : ℝ) :
     rw [Subsingleton.elim i 0]
     simp
   rw [← Finset.powerset_univ, huniv, Finset.sum_powerset_insert (Finset.notMem_empty 0),
-    Finset.powerset_empty, Finset.sum_singleton, Finset.sum_singleton, h0, h1, fwdQuotPow_zero,
-    fwdQuotPow_single, gridNormSq_δ₀, gridNormSq_fwdQuot_δ₀]
+    Finset.powerset_empty, Finset.sum_singleton, Finset.sum_singleton, h0, h1,
+    fwdQuotPow_zero_apply, fwdQuotPow_single_apply, gridNormSq_δ₀, gridNormSq_fwdQuot_δ₀]
 
 /-- The difference terms are needed: no bound `|v 0|² ≤ C ‖v‖²_h` holds uniformly in `h > 0`. -/
 theorem not_exists_forall_dotProduct_self_le_mul_gridNormSq :
