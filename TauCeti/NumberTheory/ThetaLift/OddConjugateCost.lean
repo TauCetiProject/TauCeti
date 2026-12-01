@@ -61,15 +61,17 @@ private theorem sum_oddConjugateLogCost_le (P : Finset ℕ) {X a b : ℝ} (f row
         positivity
       · rw [← log_div_log]
         exact le_of_eq (by field_simp; ring)
-    _ = 24 * f * (((P.erase 0).card : ℝ) * (rows : ℝ) ^ 2 * log a) := by simp; ring
+    _ = 24 * f * (((P.erase 0).card : ℝ) * (rows : ℝ) ^ 2 * log a) := by
+      rw [sum_const, nsmul_eq_mul]; ring
     _ ≤ _ := mul_le_mul_of_nonneg_left
       ((by gcongr : ((P.erase 0).card : ℝ) * (rows : ℝ) ^ 2 * log a ≤ _).trans hbudget)
       (by positivity)
 
 /-- The extra contribution at primes of odd conjugate type is at most `44 * f * b` per
-step, where `f` is the number of places. The total step weight on the relevant places is at most
-`5 * f * b`. More generally, `P` may consist of any integers (not necessarily prime) at most `X`
-that are coprime to the ambient level and whose negative Artin classes have odd order on `E`.
+step, where `f` is the number of places. For each `p ∈ P`, the total step weight `W p` on the
+relevant places above `p` is at most `5 * f * b`. More generally, `P` may consist of any
+integers (not necessarily prime) at most `X` that are coprime to the ambient level and whose
+negative Artin classes have odd order on `E`.
 The dyadic size and rank bounds control the cubic term, while the cutoff budget
 `X * rows² * log a ≤ b` controls the logarithmic term. -/
 theorem sum_oddConjugateCost_le {L : Type*} [Field L] [NumberField L] {N : ℕ} [NeZero N]
@@ -78,10 +80,10 @@ theorem sum_oddConjugateCost_le {L : Type*} [Field L] [NumberField L] {N : ℕ} 
     (P : Finset ℕ)
     (hodd : ∀ p ∈ P, ∃ hp : p.Coprime N,
       Odd (orderOf (((galEquivZMod N L).symm (-ZMod.unitOfCoprime p hp)).restrictNormal E)))
-    {x X a b W : ℝ} {k f rows : ℕ} (hk : (k : ℝ) ≤ x ^ 5) (hn : x ^ 2 ≤ (2 : ℝ) ^ n)
-    (hP : ∀ p ∈ P, (p : ℝ) ≤ X) (hb : 0 ≤ b) (hW : W ≤ 5 * f * b)
+    {x X a b : ℝ} {W : ℕ → ℝ} {k f rows : ℕ} (hk : (k : ℝ) ≤ x ^ 5) (hn : x ^ 2 ≤ (2 : ℝ) ^ n)
+    (hP : ∀ p ∈ P, (p : ℝ) ≤ X) (hb : 0 ≤ b) (hW : ∀ p ∈ P, W p ≤ 5 * f * b)
     (hbudget : X * (rows : ℝ) ^ 2 * log a ≤ b) :
-    ∑ p ∈ P, 2 * log p * (((k - 1 : ℕ) : ℝ) * W / (p : ℝ) ^ 3 +
+    ∑ p ∈ P, 2 * log p * (((k - 1 : ℕ) : ℝ) * W p / (p : ℝ) ^ 3 +
       12 * f * (rows : ℝ) ^ 2 * logb p a) ≤ 44 * f * b := by
   have hsign (p : ℕ) (hp : p ∈ P) : (p : ZMod (4 * 2 ^ n)) = 1 ∨
       (p : ZMod (4 * 2 ^ n)) = -1 := by
@@ -104,19 +106,19 @@ theorem sum_oddConjugateCost_le {L : Type*} [Field L] [NumberField L] {N : ℕ} 
         rw [rpow_two]
         exact rpow_le_rpow (sq_nonneg x) hn (by norm_num)
   have hcubic := mul_sum_log_div_cube_le_of_natCast_eq_one_or_eq_neg_one hsign hpow
-  have hW' : 2 * ((k - 1 : ℕ) : ℝ) * W ≤ 10 * f * b * k := calc
-    _ ≤ 2 * ((k - 1 : ℕ) : ℝ) * (5 * f * b) := by gcongr
+  have hk' : 2 * ((k - 1 : ℕ) : ℝ) * (5 * f * b) ≤ 10 * f * b * k := calc
     _ ≤ 2 * (k : ℝ) * (5 * f * b) := by gcongr; exact_mod_cast Nat.sub_le k 1
     _ = _ := by ring
-  have hfirst : ∑ p ∈ P, 2 * log p * (((k - 1 : ℕ) : ℝ) * W / (p : ℝ) ^ 3) ≤
+  have hfirst : ∑ p ∈ P, 2 * log p * (((k - 1 : ℕ) : ℝ) * W p / (p : ℝ) ^ 3) ≤
       20 * f * b := calc
-    _ = (2 * ((k - 1 : ℕ) : ℝ) * W) * (∑ p ∈ P, log p / (p : ℝ) ^ 3) := by
+    _ ≤ ∑ p ∈ P, 2 * log p * (((k - 1 : ℕ) : ℝ) * (5 * f * b) / (p : ℝ) ^ 3) :=
+      sum_le_sum fun p hp ↦ by gcongr; exact hW p hp
+    _ = (2 * ((k - 1 : ℕ) : ℝ) * (5 * f * b)) * (∑ p ∈ P, log p / (p : ℝ) ^ 3) := by
       rw [mul_sum]
       exact sum_congr rfl fun p _ ↦ by ring
-    _ ≤ (10 * f * b) * (k * (∑ p ∈ P, log p / (p : ℝ) ^ 3)) := by
-      rw [← mul_assoc]
-      exact mul_le_mul_of_nonneg_right hW' hlogsum
-    _ ≤ _ := by nlinarith only [mul_le_mul_of_nonneg_left hcubic (by positivity : 0 ≤ 10 * f * b)]
+    _ ≤ (10 * f * b) * (k * (∑ p ∈ P, log p / (p : ℝ) ^ 3)) :=
+      (mul_le_mul_of_nonneg_right hk' hlogsum).trans_eq (by ring)
+    _ ≤ _ := (mul_le_mul_of_nonneg_left hcubic (by positivity)).trans_eq (by ring)
   have hsecond := sum_oddConjugateLogCost_le P f rows hP hb hbudget
   simp only [mul_add, sum_add_distrib]
   linarith only [hfirst, hsecond]
