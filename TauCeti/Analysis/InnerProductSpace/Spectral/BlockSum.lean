@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Normed.Lp.ProdLp
+public import TauCeti.RingTheory.Idempotents.SquareRootOne
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unique
 
 /-!
@@ -32,6 +33,8 @@ block sum are the block sums of the spectral projections.
 
 * `ContinuousLinearMap.adjoint_withLpProdMap`: `(T₁ ⊕ T₂)† = T₁† ⊕ T₂†`.
 * `ContinuousLinearMap.withLpProdMapStarAlgHom`: the block sum as a star algebra homomorphism.
+* `ContinuousLinearMap.halfOneAdd_withLpProdMap`: `(1 + T₁ ⊕ T₂) / 2` is the block sum of the
+  `(1 + Tᵢ) / 2`.
 * `ContinuousLinearMap.isSelfAdjoint_withLpProdMap_iff`: `T₁ ⊕ T₂` is self-adjoint exactly when
   `T₁` and `T₂` are.
 * `ContinuousLinearMap.cfc_withLpProdMap`: `cfc f (T₁ ⊕ T₂) = cfc f T₁ ⊕ cfc f T₂`.
@@ -81,6 +84,15 @@ noncomputable def withLpProdMapStarAlgHom :
 theorem withLpProdMapStarAlgHom_apply (T : (H₁ →L[𝕜] H₁) × (H₂ →L[𝕜] H₂)) :
     withLpProdMapStarAlgHom T = T.1.withLpProdMap 2 T.2 :=
   (rfl)
+
+omit [CompleteSpace H₁] [CompleteSpace H₂] in
+/-- The projection `(1 + T₁ ⊕ T₂) / 2` is the block sum of the projections `(1 + T₁) / 2` and
+`(1 + T₂) / 2`; for involutions these are the projections onto the `+1`-eigenspaces. -/
+theorem halfOneAdd_withLpProdMap [Invertible (2 : 𝕜)] :
+    TauCeti.halfOneAdd 𝕜 (T₁.withLpProdMap 2 T₂) =
+      (TauCeti.halfOneAdd 𝕜 T₁).withLpProdMap 2 (TauCeti.halfOneAdd 𝕜 T₂) := by
+  rw [TauCeti.halfOneAdd_def, TauCeti.halfOneAdd_def, TauCeti.halfOneAdd_def,
+    withLpProdMap_smul, withLpProdMap_add, withLpProdMap_one]
 
 /-- An orthogonal block sum is self-adjoint exactly when both blocks are. -/
 @[simp]
