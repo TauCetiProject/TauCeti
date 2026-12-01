@@ -49,40 +49,6 @@ namespace TauCeti.SymmetricHyperbolic.LatticeGrid
 
 variable {n N : ℕ}
 
-/-- On the cell `[m, m + 1]` every integer translate of the hat function is affine:
-`φ(m + θ − k) = (1 − θ) φ(m − k) + θ φ(m + 1 − k)` for `θ ∈ [0, 1]`. -/
-theorem hatFunction_add_sub_intCast (m k : ℤ) {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ ≤ 1) :
-    hatFunction (m + θ - k) =
-      (1 - θ) * hatFunction (m - k) + θ * hatFunction (m + 1 - k) := by
-  have hint (z : ℤ) (hz : z ≠ 0) : hatFunction z = 0 := by
-    refine hatFunction_eq_zero_iff.2 ?_
-    have : (1 : ℤ) ≤ |z| := Int.one_le_abs hz
-    exact_mod_cast this
-  have hone : hatFunction 1 = 0 := by simpa using hint 1 one_ne_zero
-  have hnegone : hatFunction (-1) = 0 := by rw [hatFunction_neg, hone]
-  rcases eq_or_ne k m with rfl | hkm
-  · rw [add_sub_cancel_left, sub_self, add_sub_cancel_left, hatFunction_of_mem_Icc h0 h1,
-      hatFunction_zero, hone]
-    ring
-  rcases eq_or_ne k (m + 1) with rfl | hkm'
-  · push_cast
-    rw [show (m : ℝ) + θ - (m + 1) = θ - 1 by ring, show (m : ℝ) - (m + 1) = -1 by ring,
-      sub_self, hatFunction_sub_one h0 h1, hnegone, hatFunction_zero]
-    ring
-  have h₁ : hatFunction (m - k) = 0 := by
-    simpa using hint (m - k) (sub_ne_zero.2 hkm.symm)
-  have h₂ : hatFunction (m + 1 - k) = 0 := by
-    simpa using hint (m + 1 - k) (sub_ne_zero.2 hkm'.symm)
-  rw [h₁, h₂, mul_zero, mul_zero, add_zero]
-  refine hatFunction_eq_zero_iff.2 ?_
-  rcases lt_or_gt_of_ne hkm with hlt | hgt
-  · have : (k : ℝ) + 1 ≤ m := by exact_mod_cast hlt
-    rw [abs_of_nonneg (by linarith)]
-    linarith
-  · have : (m : ℝ) + 2 ≤ k := by exact_mod_cast (by omega : m + 2 ≤ k)
-    rw [abs_of_nonpos (by linarith)]
-    linarith
-
 /-- The point `x` with its `i`th coordinate replaced by `t`. -/
 private noncomputable abbrev updateCoord (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) (t : ℝ) :
     EuclideanSpace ℝ (Fin n) :=
@@ -100,24 +66,6 @@ private theorem interpIndex_updateCoord (h : ℝ) (x : EuclideanSpace ℝ (Fin n
 section Module
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
-
-/-- At mesh `0` every point lies in the cell of the origin with position `0`, so the
-interpolant is the constant `v 0`. -/
-@[simp] theorem interp_zero_mesh (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n)) :
-    interp 0 v x = v 0 := by
-  have hidx : interpIndex 0 x = 0 := funext fun i ↦ by simp
-  have hfrac : interpFrac 0 x = 0 := funext fun i ↦ by simp
-  rw [interp_def, hidx, hfrac, Finset.sum_eq_single ∅ (fun s _ hs ↦ by simp [interpWeight_zero, hs])
-    (by simp)]
-  simp [interpWeight_zero]
-
-/-- Reflecting both the mesh and the point does not change the interpolant:
-`interp (−h) v (−x) = interp h v x`, since `(−xᵢ)/(−h) = xᵢ/h`. -/
-theorem interp_neg_mesh_neg (h : ℝ) (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n)) :
-    interp (-h) v (-x) = interp h v x := by
-  have hidx : interpIndex (-h) (-x) = interpIndex h x := funext fun i ↦ by simp [neg_div_neg_eq]
-  have hfrac : interpFrac (-h) (-x) = interpFrac h x := funext fun i ↦ by simp [neg_div_neg_eq]
-  rw [interp_def, interp_def, hidx, hfrac]
 
 /-- **Cell decomposition along a coordinate.** On the cell `h m ≤ t < h (m + 1)` with
 `m = ⌊t/h⌋`, the interpolant along the `i`th coordinate line is the affine combination of its
@@ -308,9 +256,7 @@ theorem norm_interp_sub_le_of_fwdQuotFun (h : ℝ) {v : (Fin n → ℤ) → Fin 
     exact Finset.sum_nonneg fun i _ ↦
       mul_nonneg ((norm_nonneg _).trans (hv i 0)) (abs_nonneg _)
   have hC (i : Fin n) (j : Fin n → ℤ) : ‖v (j + Pi.single i 1) - v j‖ ≤ |h| * L := by
-    have := hv i j
-    rwa [fwdQuotFun_apply, norm_smul, norm_inv, Real.norm_eq_abs,
-      inv_mul_le_iff₀ (abs_pos.2 hh)] at this
+    simpa [fwdQuotFun_apply, norm_smul, inv_mul_le_iff₀ (abs_pos.2 hh)] using hv i j
   have := norm_interp_sub_le h hC x y
   rwa [mul_div_cancel_left₀ _ (abs_ne_zero.2 hh)] at this
 

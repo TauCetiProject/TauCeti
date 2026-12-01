@@ -21,6 +21,8 @@ integers.
 * `continuous_hatFunction`: the hat function is continuous.
 * `hatFunction_eq_zero_iff`: it vanishes exactly when `1 ≤ |t|`.
 * `hatFunction_of_mem_Icc`, `hatFunction_sub_one`: on `[0, 1]`, `φ t = 1 − t` and `φ (t − 1) = t`.
+* `hatFunction_add_sub_intCast`: every integer translate of the hat function is affine on each
+  cell `[m, m + 1]`.
 -/
 
 public section
@@ -68,5 +70,33 @@ theorem hatFunction_of_mem_Icc {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : hatFunc
 theorem hatFunction_sub_one {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) : hatFunction (t - 1) = t := by
   rw [hatFunction, abs_of_nonpos (by linarith), max_eq_right (by linarith)]
   ring
+
+/-- On the cell `[m, m + 1]` every integer translate of the hat function is affine:
+`φ(m + θ − k) = (1 − θ) φ(m − k) + θ φ(m + 1 − k)` for `θ ∈ [0, 1]`. -/
+theorem hatFunction_add_sub_intCast (m k : ℤ) {θ : ℝ} (h0 : 0 ≤ θ) (h1 : θ ≤ 1) :
+    hatFunction (m + θ - k) =
+      (1 - θ) * hatFunction (m - k) + θ * hatFunction (m + 1 - k) := by
+  have hint (z : ℤ) (hz : z ≠ 0) : hatFunction z = 0 := by
+    refine hatFunction_eq_zero_iff.2 ?_
+    have : (1 : ℤ) ≤ |z| := Int.one_le_abs hz
+    exact_mod_cast this
+  have hone : hatFunction 1 = 0 := by simpa using hint 1 one_ne_zero
+  rcases eq_or_ne k m with rfl | hkm
+  · simp [hatFunction_of_mem_Icc h0 h1, hone]
+  rcases eq_or_ne k (m + 1) with rfl | hkm'
+  · simp [hatFunction_sub_one h0 h1, sub_add_cancel_left, hone]
+  have h₁ : hatFunction (m - k) = 0 := by
+    simpa using hint (m - k) (sub_ne_zero.2 hkm.symm)
+  have h₂ : hatFunction (m + 1 - k) = 0 := by
+    simpa using hint (m + 1 - k) (sub_ne_zero.2 hkm'.symm)
+  rw [h₁, h₂, mul_zero, mul_zero, add_zero]
+  refine hatFunction_eq_zero_iff.2 ?_
+  rcases lt_or_gt_of_ne hkm with hlt | hgt
+  · have : (k : ℝ) + 1 ≤ m := by exact_mod_cast hlt
+    rw [abs_of_nonneg (by linarith)]
+    linarith
+  · have : (m : ℝ) + 2 ≤ k := by exact_mod_cast (by omega : m + 2 ≤ k)
+    rw [abs_of_nonpos (by linarith)]
+    linarith
 
 end TauCeti

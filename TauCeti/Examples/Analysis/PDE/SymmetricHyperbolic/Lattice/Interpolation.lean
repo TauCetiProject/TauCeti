@@ -97,14 +97,16 @@ theorem norm_interp_unitAtOrigin_one_sub_le (h : ℝ) (x y : EuclideanSpace ℝ 
   simpa using norm_interp_sub_le h hv x y
 
 /-- **The Lipschitz constant `1/|h|` is attained** between the grid points `0` and `h`. -/
-theorem norm_interp_unitAtOrigin_one_sub_eq {h : ℝ} (hh : h ≠ 0) :
+theorem norm_interp_unitAtOrigin_one_sub_eq (h : ℝ) :
     ‖interp h (unitAtOrigin 1) (WithLp.toLp 2 fun _ ↦ h) - interp h (unitAtOrigin 1) 0‖ =
       1 / |h| * |h - 0| := by
+  rcases eq_or_ne h 0 with rfl | hh
+  · simp
   have h1 := interp_toLp_mul hh (unitAtOrigin 1) 1
   have h0 := interp_toLp_mul hh (unitAtOrigin 1) 0
-  simp only [Pi.one_apply, Int.cast_one, mul_one, Pi.zero_apply, Int.cast_zero, mul_zero] at h1 h0
-  rw [h1, show (0 : EuclideanSpace ℝ (Fin 1)) = WithLp.toLp 2 fun _ ↦ 0 from rfl, h0,
-    unitAtOrigin_one_apply, unitAtOrigin_one_apply]
+  simp only [Pi.one_apply, Int.cast_one, mul_one] at h1
+  simp only [Pi.zero_apply, Int.cast_zero, mul_zero, ← Pi.zero_def, WithLp.toLp_zero] at h0
+  rw [h1, h0, unitAtOrigin_one_apply, unitAtOrigin_one_apply]
   simp [hh]
 
 /-- **Bilinear function.** In two dimensions, the interpolant of `v(j) = j₁ j₂` is
