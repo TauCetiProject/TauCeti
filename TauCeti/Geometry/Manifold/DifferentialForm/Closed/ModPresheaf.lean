@@ -340,6 +340,25 @@ theorem exists_d₀₁_eq_primitiveCochain_sub {α' : ι → SmoothForm J B ℝ 
   simp only [Pi.sub_apply, closedFormModPresheaf_sub_apply, primitiveCochain_apply, b,
     closedFormModPresheaf.val_mk, ← QuotientAddGroup.mk_sub, h0]
 
+variable {Λ hα} in
+/-- **The coboundary equation at a point.** If the primitive cochain `[α j - α i]` is the coboundary
+of classes `c i` on the `U i`, then at a point `y` of `U i ∩ U k` the covectors `α i - r i` and
+`α k - r k` differ by an element of `Λ y`, for the representatives `r` of the classes `c` at `y`. -/
+theorem sub_mem_of_d₀₁_eq_primitiveCochain {c : ∀ i, (closedFormModPresheaf J Λ).obj (op (U i))}
+    (hc : Topology.CechOne.d₀₁ (closedFormModPresheaf J Λ) U c = primitiveCochain Λ U α η hα)
+    {i k : ι} {y : B} (hi : y ∈ U i) (hk : y ∈ U k) :
+    (SmoothForm.degreeOneEquiv (α i) y - (closedFormModPresheaf.val (c i) ⟨y, hi⟩).out) -
+      (SmoothForm.degreeOneEquiv (α k) y - (closedFormModPresheaf.val (c k) ⟨y, hk⟩).out) ∈
+        Λ y := by
+  -- The coboundary equation on `U k ∩ U i`, at `y`.
+  have hcy := (closedFormModPresheaf_d₀₁_apply J Λ U c k i ⟨y, hk, hi⟩).symm.trans
+    (congrArg (closedFormModPresheaf.val (V := op (U k ⊓ U i)) · ⟨y, hk, hi⟩)
+      (congrFun (congrFun hc k) i))
+  rw [primitiveCochain_apply, ← QuotientAddGroup.out_eq' (closedFormModPresheaf.val (c i) _),
+    ← QuotientAddGroup.out_eq' (closedFormModPresheaf.val (c k) _), ← QuotientAddGroup.mk_sub,
+    eq_comm, QuotientAddGroup.eq_iff_sub_mem, SmoothForm.degreeOneEquiv_sub_apply] at hcy
+  rwa [sub_sub_sub_comm]
+
 end Primitive
 
 section Cohomology
@@ -402,6 +421,23 @@ theorem coe_closedFormModSectionsMap_apply (hΛ : ∀ b, Λ b ≤ Λ' b) {V : Se
       (AddMonoidHom.id _) ((hΛ y).trans (AddSubgroup.comap_id (Λ' y)).ge) (τ.val y) :=
   (rfl)
 
+/-- Reduction modulo the same subgroups is the identity. -/
+@[simp]
+theorem closedFormModSectionsMap_id (V : Set B) :
+    closedFormModSectionsMap (fun b ↦ le_refl (Λ b)) V = AddMonoidHom.id _ :=
+  AddMonoidHom.ext fun _ ↦ Subtype.ext (funext fun _ ↦ QuotientAddGroup.map_id_apply _ _ _)
+
+/-- Reducing modulo `Λ'` and then modulo `Λ'' ≥ Λ'` is reducing modulo `Λ''`. -/
+@[simp]
+theorem closedFormModSectionsMap_comp {Λ'' : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)}
+    (hΛ : ∀ b, Λ b ≤ Λ' b) (hΛ' : ∀ b, Λ' b ≤ Λ'' b) (V : Set B) :
+    (closedFormModSectionsMap hΛ' V).comp (closedFormModSectionsMap hΛ V) =
+      closedFormModSectionsMap (fun b ↦ (hΛ b).trans (hΛ' b)) V :=
+  AddMonoidHom.ext fun τ ↦ Subtype.ext (funext fun y ↦ by
+    change QuotientAddGroup.map _ _ _ _ (QuotientAddGroup.map _ _ _ _ (τ.val y)) =
+      QuotientAddGroup.map _ _ _ _ (τ.val y)
+    exact QuotientAddGroup.induction_on (τ.val y) fun _ ↦ rfl)
+
 variable (J) in
 /-- **The morphism of presheaves `Z¹/Λ → Z¹/Λ'`** reducing classes modulo the larger subgroups
 `Λ' b ≥ Λ b`. For `Λ = 0` it is the projection `Z¹ → Z¹/Λ'` from the sheaf of closed one-forms. -/
@@ -418,6 +454,26 @@ theorem closedFormModPresheafMap_app_apply (hΛ : ∀ b, Λ b ≤ Λ' b)
       QuotientAddGroup.map (Λ y) (Λ' y) (AddMonoidHom.id _)
         ((hΛ y).trans (AddSubgroup.comap_id (Λ' y)).ge) (closedFormModPresheaf.val τ y) :=
   (rfl)
+
+variable (J Λ) in
+/-- The morphism `Z¹/Λ → Z¹/Λ` reducing modulo the same subgroups is the identity. -/
+@[simp]
+theorem closedFormModPresheafMap_id :
+    closedFormModPresheafMap J (fun b ↦ le_refl (Λ b)) = 𝟙 (closedFormModPresheaf J Λ) :=
+  NatTrans.ext (funext fun V ↦ ModuleCat.hom_ext (LinearMap.ext fun τ ↦
+    DFunLike.congr_fun (closedFormModSectionsMap_id (J := J) (Λ := Λ) (V.unop : Set B)) τ))
+
+variable (J) in
+/-- Composing the reductions `Z¹/Λ → Z¹/Λ'` and `Z¹/Λ' → Z¹/Λ''` gives the reduction
+`Z¹/Λ → Z¹/Λ''`. -/
+@[reassoc (attr := simp)]
+theorem closedFormModPresheafMap_comp
+    {Λ'' : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)} (hΛ : ∀ b, Λ b ≤ Λ' b)
+    (hΛ' : ∀ b, Λ' b ≤ Λ'' b) :
+    closedFormModPresheafMap J hΛ ≫ closedFormModPresheafMap J hΛ' =
+      closedFormModPresheafMap J fun b ↦ (hΛ b).trans (hΛ' b) :=
+  NatTrans.ext (funext fun V ↦ ModuleCat.hom_ext (LinearMap.ext fun τ ↦
+    DFunLike.congr_fun (closedFormModSectionsMap_comp hΛ hΛ' (V.unop : Set B)) τ))
 
 section Primitive
 
@@ -474,7 +530,7 @@ variable {J} {ι : Type w} {U : ι → Opens (TopCat.of B)} {α α' : ι → Smo
 
 /-- Local primitives `α i` of `η` and `α' i` of `η'` on the `U i` add up to local primitives of
 `η + η'`. -/
-theorem mextDerivₗ_add_apply_eq (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = η.val y)
+theorem mextDerivₗ_add_eq_on_cover (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = η.val y)
     (hα' : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α' i)).val y = η'.val y) :
     ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 ((α + α') i)).val y = (η + η').val y := fun i y hy ↦ by
   rw [Pi.add_apply, map_add, AddMemClass.coe_add, Pi.add_apply, hα i y hy, hα' i y hy,
@@ -485,7 +541,7 @@ primitive cochain the sum of the primitive cochains of `η` and `η'`. -/
 theorem primitiveCochain_add
     (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = η.val y)
     (hα' : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α' i)).val y = η'.val y) :
-    primitiveCochain Λ U (α + α') (η + η') (mextDerivₗ_add_apply_eq hα hα') =
+    primitiveCochain Λ U (α + α') (η + η') (mextDerivₗ_add_eq_on_cover hα hα') =
       primitiveCochain Λ U α η hα + primitiveCochain Λ U α' η' hα' := by
   funext i j
   refine closedFormModPresheaf.ext fun y ↦ ?_
@@ -546,16 +602,8 @@ theorem exists_mextDerivₗ_eq_of_d₀₁_eq_primitiveCochain (hU : ∀ b, ∃ i
       ⟨y, hidx y⟩).out
   -- On `U i`, it is `α i - c i`, by the coboundary equation on `U i ∩ U (idx y)`.
   have hgi {i : ι} {y : B} (hy : y ∈ U i) :
-      g y = SmoothForm.degreeOneEquiv (α i) y - (closedFormModPresheaf.val (c i) ⟨y, hy⟩).out := by
-    have hcy := (closedFormModPresheaf_d₀₁_apply J _ U c i (idx y) ⟨y, hy, hidx y⟩).symm.trans
-      (congrArg (closedFormModPresheaf.val (V := op (U i ⊓ U (idx y))) · ⟨y, hy, hidx y⟩)
-        (congrFun (congrFun hc i) (idx y)))
-    rw [primitiveCochain_apply, ← QuotientAddGroup.out_eq' (closedFormModPresheaf.val (c i) _),
-      ← QuotientAddGroup.out_eq' (closedFormModPresheaf.val (c (idx y)) _),
-      ← QuotientAddGroup.mk_sub, QuotientAddGroup.eq_iff_sub_mem, AddSubgroup.mem_bot,
-      sub_eq_zero, SmoothForm.degreeOneEquiv_sub_apply] at hcy
-    simp only [g]
-    rw [sub_eq_sub_iff_sub_eq_sub, ← hcy]
+      g y = SmoothForm.degreeOneEquiv (α i) y - (closedFormModPresheaf.val (c i) ⟨y, hy⟩).out :=
+    (sub_eq_zero.1 (AddSubgroup.mem_bot.1 (sub_mem_of_d₀₁_eq_primitiveCochain hc hy (hidx y)))).symm
   -- Near each point `b`, it is the section of the smooth one-form `α i - γ` with `dγ = 0` at `b`.
   have hloc (b : B) : ∃ φ : SmoothForm J B ℝ 1,
       (∀ᶠ y in 𝓝 b, g y = SmoothForm.degreeOneEquiv φ y) ∧
@@ -591,7 +639,7 @@ theorem toHomology_primitiveCocycle_add
     (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = η.val y)
     (hα' : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α' i)).val y = η'.val y) :
     Topology.CechOne.toHomology (closedFormModPresheaf J Λ) U
-        (primitiveCocycle Λ (mextDerivₗ_add_apply_eq hα hα')) =
+        (primitiveCocycle Λ (mextDerivₗ_add_eq_on_cover hα hα')) =
       Topology.CechOne.toHomology (closedFormModPresheaf J Λ) U (primitiveCocycle Λ hα) +
         Topology.CechOne.toHomology (closedFormModPresheaf J Λ) U (primitiveCocycle Λ hα') := by
   rw [← map_add]
