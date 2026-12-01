@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.SphereMappingCone.Homology
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Absolute
+public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.PowerTorsion
 public import TauCeti.AlgebraicTopology.Homotopy.ModTwoVanishing
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.Homotopy.Relative.CellDimension
@@ -19,7 +20,7 @@ Attaching an `(n + 2)`-cell to the sphere `Sⁿ⁺¹` along a map `f : Sⁿ⁺¹
 dimensions `0`, `n + 1` and `n + 2`. When `f` has degree `m ≠ 0` it is the Moore space
 `M(ℤ/m, n + 1)`, whose homology is computed in
 `TauCeti.AlgebraicTopology.Cellular.SphereMappingCone.Homology`. This file computes its homotopy
-groups up to degree `n + 1`.
+groups up to degree `n + 1`, and bounds the torsion of the higher ones.
 
 * **Connectivity.** The `n`-skeleton of `X` is the point of its single `0`-cell, so by cellular
   approximation (Hatcher, Corollary 4.12) every homotopy group `πₖ(X, x)` with `k ≤ n` is trivial,
@@ -30,6 +31,11 @@ groups up to degree `n + 1`.
   `π_{n+1}(X)` with `H_{n+1}(X; ℤ) ≅ ℤ/m`. Writing the sphere as `Sⁿ⁺²`, for `f : Sⁿ⁺² → Sⁿ⁺²` of
   integral degree `m`, this is `π_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³) ≅ ℤ/m`
   (`TauCeti.sphereMappingConeHomotopyGroupAddEquiv`).
+* **Power torsion.** For `n ≥ 1`, `X` is simply connected and its positive-degree integral homology
+  is killed by `m`, so by Serre's Hurewicz theorem modulo a class every homotopy group of `X` is
+  annihilated by a power of `m`
+  (`TauCeti.isKilledBySomePower_homotopyGroup_sphereMappingCone`). For `m ≠ 0` these are torsion
+  groups (`TauCeti.isMulTorsion_homotopyGroup_sphereMappingCone`).
 * **Mod-two vanishing.** If the degree of `f` with coefficients in `𝔽₂` is odd, then `X` has the
   mod-two homology of a point, and for `n ≥ 1` it is simply connected, so Serre's mod-two vanishing
   theorem (`TauCeti.isUniquelyTwoDivisible_homotopyGroup_of_subsingleton_singularHomology`) makes
@@ -50,6 +56,10 @@ dropped (`TauCeti.not_isUniquelyTwoDivisible_homotopyGroup_sphere`).
   the space is path connected, and simply connected for `n ≥ 1`.
 * `TauCeti.sphereMappingConeHomotopyGroupAddEquiv`: `π_{n+2}(Sⁿ⁺² ∪_f Dⁿ⁺³) ≅ ℤ/m` for `f` of
   degree `m`.
+* `TauCeti.isKilledBySomePower_homotopyGroup_sphereMappingCone`,
+  `TauCeti.isMulTorsion_homotopyGroup_sphereMappingCone`: for `f` of degree `m`, the higher
+  homotopy groups of `Sⁿ⁺² ∪_f Dⁿ⁺³` are annihilated by powers of `m`, so they are torsion groups
+  for `m ≠ 0`.
 * `TauCeti.isUniquelyTwoDivisible_homotopyGroup_sphereMappingCone`: for `f` of odd degree mod two,
   the higher homotopy groups of `Sⁿ⁺² ∪_f Dⁿ⁺³` are uniquely two-divisible.
 
@@ -152,6 +162,41 @@ theorem sphereMappingConeHomotopyGroupAddEquiv_apply (x : sphereMappingCone f)
   rw [sphereMappingConeHomotopyGroupAddEquiv, AddEquiv.trans_apply,
     HomotopyGroup.hurewiczAddEquiv_apply]
   rfl
+
+include h hf in
+/-- **The homotopy groups of `Sⁿ⁺² ∪_f Dⁿ⁺³` are annihilated by powers of the degree.** For
+`f : Sⁿ⁺² → Sⁿ⁺²` of degree `m`, every homotopy group `π_{j+2}(Sⁿ⁺² ∪_f Dⁿ⁺³, x)` is annihilated
+by some power of `m`. The space is simply connected and its positive-degree integral homology is
+killed by `m` (`TauCeti.zsmul_eq_zero_sphereMappingCone_singularHomology`), so this is Serre's
+Hurewicz theorem modulo the groups annihilated by a power of `m`
+(`TauCeti.isKilledBySomePower_homotopyGroup_of_isKilledBySomePower_singularHomology`). -/
+theorem isKilledBySomePower_homotopyGroup_sphereMappingCone (x : sphereMappingCone f) (j : ℕ) :
+    AddCommGrpCat.isKilledBySomePower m.natAbs
+      (AddCommGrpCat.of (Additive (π_ (j + 2) (sphereMappingCone f) x))) := by
+  have := simplyConnectedSpace_sphereMappingCone h f n.succ_ne_zero
+  refine isKilledBySomePower_homotopyGroup_of_isKilledBySomePower_singularHomology (k := j + 2)
+    (fun i hi _ ↦ (AddCommGrpCat.prop_isKilledBySomePower_iff _ _).2 ⟨1, fun z ↦ ?_⟩) x le_rfl
+  -- `|m|` is a multiple of `m`, which kills `z`.
+  obtain ⟨c, hc⟩ := Int.dvd_natAbs.2 (dvd_refl m)
+  -- The action of `ℤ` on the homology module is the `zsmul` of its additive group.
+  have hz : m • z = 0 := zsmul_eq_zero_sphereMappingCone_singularHomology h ℤ f b hf hi z
+  rw [pow_one, hc, mul_comm, mul_smul, hz]
+  exact zsmul_zero c
+
+include h hf in
+/-- **The homotopy groups of the Moore space `M(ℤ/m, n + 2)` are torsion groups.** For
+`f : Sⁿ⁺² → Sⁿ⁺²` of degree `m ≠ 0`, every homotopy group `π_{j+2}(Sⁿ⁺² ∪_f Dⁿ⁺³, x)` is a torsion
+group, annihilated by a power of `m`
+(`TauCeti.isKilledBySomePower_homotopyGroup_sphereMappingCone`). For `m = 0` the space has the
+homology of `Sⁿ⁺² ∨ Sⁿ⁺³`, and `π_{n+2} ≅ ℤ` is not torsion. -/
+theorem isMulTorsion_homotopyGroup_sphereMappingCone (hm : m ≠ 0) (x : sphereMappingCone f)
+    (j : ℕ) : IsMulTorsion (π_ (j + 2) (sphereMappingCone f) x) := by
+  obtain ⟨N, hN⟩ := (AddCommGrpCat.prop_isKilledBySomePower_iff _ _).1
+    (isKilledBySomePower_homotopyGroup_sphereMappingCone h f b hf x j)
+  refine fun a ↦ isOfFinOrder_iff_zpow_eq_one.2
+    ⟨(m.natAbs : ℤ) ^ N, pow_ne_zero _ (by simpa using hm), Additive.ofMul.injective ?_⟩
+  rw [ofMul_zpow, ofMul_one]
+  exact hN (Additive.ofMul a)
 
 end Hurewicz
 
