@@ -555,10 +555,9 @@ theorem hjMatrix_reverse (L : List ℕ) :
   induction L with
   | nil => simp [hSS]
   | cons b L ih =>
-    rw [List.reverse_cons, hjMatrix_append, Matrix.SpecialLinearGroup.coe_mul]
-    nth_rw 2 [hjMatrix_cons]
-    rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.transpose_mul, hjMatrix_cons, hjMatrix_nil,
-      mul_one]
+    rw [List.reverse_cons, hjMatrix_append, Matrix.SpecialLinearGroup.coe_mul,
+      hjMatrix_cons b L, Matrix.SpecialLinearGroup.coe_mul, Matrix.transpose_mul,
+      hjMatrix_cons b [], hjMatrix_nil, mul_one]
     calc
       (hjMatrix L.reverse : Matrix (Fin 2) (Fin 2) ℤ) * hjStepMatrix (b : ℤ)
         = (S * (hjMatrix L : Matrix (Fin 2) (Fin 2) ℤ)ᵀ * S) *
