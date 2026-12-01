@@ -29,8 +29,6 @@ the other ends and the bubbling points of a limit of Floer solutions.
 
 In the namespace `TauCeti.Floer`:
 
-* `positiveEndChart_eq_realChart`: the positive end chart `φ'_q` of any end is the real chart of
-  `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
 * `subset_preimage_puncturedSphereTruncation_union`: the sphere is covered by `Σ_T` and the images
   of the bands `(T, ∞) × [0, 1)` of its ends.
 * `exists_forall_realChart_add_mul_positiveEndChart_notMem`: an end read through an affine map
@@ -46,14 +44,6 @@ open TauCeti.Complex (realChart realChart_apply realChart_sub_div_realChart_add_
 namespace TauCeti.Floer
 
 variable {ι : Type*} {c a : ι → ℂ}
-
-/-- The positive end chart of `q` is the real chart of `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign
-of the end. -/
-theorem positiveEndChart_eq_realChart (q : Puncture) :
-    positiveEndChart q = realChart fun w ↦ q.cylindricalEndLift ((q.endSign : ℂ) * w) := by
-  funext z
-  rw [positiveEndChart_apply, endChart_eq_realChart, realChart_apply, realChart_apply, map_smul,
-    Complex.real_smul]
 
 /-- Every point of the sphere with moving input ends, in real coordinates, lies in the truncation
 `Σ_T`, or in the image of the band `(T, ∞) × [0, 1)` under the chart
