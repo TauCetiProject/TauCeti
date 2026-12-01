@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.BaseChange
+public import TauCeti.Algebra.Lie.SkewAdjoint
 public import TauCeti.Geometry.Lie.Subgroup.SpecialOrthogonal.Basic
 import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Subalgebra.RestrictScalars

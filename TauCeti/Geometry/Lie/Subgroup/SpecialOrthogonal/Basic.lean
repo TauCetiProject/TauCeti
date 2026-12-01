@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.SkewAdjoint
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 public import TauCeti.Geometry.Lie.Exponential.Units.SpecialOrthogonal
