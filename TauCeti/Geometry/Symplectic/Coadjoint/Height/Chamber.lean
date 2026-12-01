@@ -64,9 +64,10 @@ this gives:
 **The centre splits off.** The roots vanish on the centre `𝔷` of `𝔤`, which lies in `t`, and
 `t = 𝔷 ⊕ t_ss` for the semisimple part `t_ss = t ∩ [𝔤, 𝔤]`
 (`isCompl_comap_center_comap_derivedSeries_of_compactSpace`). So the closed chamber is `𝔷` times
-the closed chamber `t_ss,+` of the roots restricted to `t_ss`, and the coadjoint orbit space is
+the closed chamber `t_ss,+` of the roots restricted to `t_ss`, and this product is homeomorphic to
+the coadjoint orbit space:
 
-`𝔤* / Ad* G ≃ₜ 𝔷 × t_ss,+`
+`𝔷 × t_ss,+ ≃ₜ 𝔤* / Ad* G`
 
 (`centerProdChamberCoadjointOrbitHomeomorph`), sending `(z, s)` to the coadjoint orbit of
 `B (z + s)`. For the unitary group `U(n)`, with `t` the diagonal matrices, `𝔷 = iℝ · 1` and `t_ss`
@@ -93,7 +94,9 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`:
   described by `chamberCoadjointOrbitHomeomorph_symm_mk` and
   `orbitRel_chamberCoadjointOrbitHomeomorph_symm_mk`.
 * `isCompl_comap_center_comap_derivedSeries_of_compactSpace`: `t = 𝔷 ⊕ t_ss`.
-* `centerProdChamberCoadjointOrbitHomeomorph`: the homeomorphism `𝔤* / Ad* G ≃ₜ 𝔷 × t_ss,+`.
+* `centerProdChamberCoadjointOrbitHomeomorph`: the homeomorphism `𝔷 × t_ss,+ ≃ₜ 𝔤* / Ad* G`, with
+  inverse described by `centerProdChamberCoadjointOrbitHomeomorph_symm_mk` and
+  `orbitRel_centerProdChamberCoadjointOrbitHomeomorph_symm_mk`.
 
 ## References
 
@@ -302,9 +305,9 @@ theorem orbitRel_chamberCoadjointOrbitHomeomorph_symm_mk
 with planes of dimension two over the image `t` of the Lie algebra of a maximal torus of a compact
 connected Lie group, for an invariant form `B` with trivial left radical, let `𝔷` be the centre of
 `𝔤`, which lies in `t`, and `t_ss = t ∩ [𝔤, 𝔤]` the semisimple part of `t`. For `X ∈ t_ss` at which
-no root vanishes, the coadjoint orbit space is homeomorphic to `𝔷` times the closed chamber of `X`
-for the roots restricted to `t_ss`, the inverse sending `(z, s)` to the coadjoint orbit of
-`B (z + s)` (`centerProdChamberCoadjointOrbitHomeomorph_symm_apply`). Requiring `X ∈ t_ss` loses
+no root vanishes, `𝔷` times the closed chamber of `X` for the roots restricted to `t_ss` is
+homeomorphic to the coadjoint orbit space, by the map sending `(z, s)` to the coadjoint orbit of
+`B (z + s)` (`centerProdChamberCoadjointOrbitHomeomorph_apply`). Requiring `X ∈ t_ss` loses
 nothing: the roots vanish on `𝔷`, so the projection of a regular element of `t` to `t_ss` along `𝔷`
 is regular, with the same root values. -/
 noncomputable def centerProdChamberCoadjointOrbitHomeomorph
@@ -315,10 +318,10 @@ noncomputable def centerProdChamberCoadjointOrbitHomeomorph
       (evalOne).toLinearEquiv.toLinearMap)
     {X : (LieAlgebra.derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule.comap t.subtype}
     (hX : ∀ i, α i X ≠ 0) :
-    Quotient (coadjointRepresentation ℝ I G).orbitRel ≃ₜ
-      (LieAlgebra.center ℝ (GroupLieAlgebra I G)).toSubmodule.comap t.subtype ×
+    (LieAlgebra.center ℝ (GroupLieAlgebra I G)).toSubmodule.comap t.subtype ×
         closedChamber (fun i ↦ (α i).domRestrict
-          ((LieAlgebra.derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule.comap t.subtype)) X :=
+          ((LieAlgebra.derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule.comap t.subtype)) X ≃ₜ
+      Quotient (coadjointRepresentation ℝ I G).orbitRel :=
   have hα (i : ι) : α i ≠ 0 := fun h0 ↦ hX i (by rw [h0, LinearMap.zero_apply])
   have hc := hD.isCompl_comap_center_comap_derivedSeries_of_compactSpace hα
   have hZ (i : ι) (z : t)
@@ -326,7 +329,7 @@ noncomputable def centerProdChamberCoadjointOrbitHomeomorph
       α i z = 0 :=
     (hD.mem_center_iff (fun j h0 ↦ by have h := hF j; rw [h0, finrank_bot] at h; omega) z).mp
       hz i
-  (hD.chamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX).symm.trans <|
+  Homeomorph.symm <| (hD.chamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX).symm.trans <|
     (closedChamberProdHomeomorph hZ
       ((Submodule.IsCompl.isTopCompl_iff_projectionOnto hc).mpr
         (LinearMap.continuous_of_finiteDimensional _))
@@ -334,10 +337,10 @@ noncomputable def centerProdChamberCoadjointOrbitHomeomorph
     (Homeomorph.refl _).prodCongr <| (Homeomorph.refl _).subtype fun _ ↦ by
       rw [Submodule.projectionOnto_apply_left, Homeomorph.refl_apply, id]
 
-/-- The inverse of `centerProdChamberCoadjointOrbitHomeomorph` sends a central `z` and a point `s`
-of the closed chamber of the semisimple part to the coadjoint orbit of `B (z + s)`. -/
+/-- The homeomorphism `centerProdChamberCoadjointOrbitHomeomorph` sends a central `z` and a point
+`s` of the closed chamber of the semisimple part to the coadjoint orbit of `B (z + s)`. -/
 @[simp]
-theorem centerProdChamberCoadjointOrbitHomeomorph_symm_apply
+theorem centerProdChamberCoadjointOrbitHomeomorph_apply
     (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
@@ -348,14 +351,36 @@ theorem centerProdChamberCoadjointOrbitHomeomorph_symm_apply
     (q : (LieAlgebra.center ℝ (GroupLieAlgebra I G)).toSubmodule.comap t.subtype ×
       closedChamber (fun i ↦ (α i).domRestrict
         ((LieAlgebra.derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule.comap t.subtype)) X) :
-    (hD.centerProdChamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX).symm q =
+    hD.centerProdChamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX q =
       Quotient.mk (coadjointRepresentation ℝ I G).orbitRel (B ((q.1 : t) + (q.2.val : t))) := by
   simp [centerProdChamberCoadjointOrbitHomeomorph]
 
+/-- The inverse of `centerProdChamberCoadjointOrbitHomeomorph` sends the coadjoint orbit of
+`B z + B s = B (z + s)`, for a central `z` and a point `s` of the closed chamber of the semisimple
+part, back to `(z, s)`. -/
+@[simp]
+theorem centerProdChamberCoadjointOrbitHomeomorph_symm_mk
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (evalOne).toLinearEquiv.toLinearMap)
+    {X : (LieAlgebra.derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule.comap t.subtype}
+    (hX : ∀ i, α i X ≠ 0)
+    (z : (LieAlgebra.center ℝ (GroupLieAlgebra I G)).toSubmodule.comap t.subtype)
+    {s : (LieAlgebra.derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule.comap t.subtype}
+    (hs : s ∈ closedChamber (fun i ↦ (α i).domRestrict
+      ((LieAlgebra.derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule.comap t.subtype)) X) :
+    (hD.centerProdChamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX).symm
+        (Quotient.mk (coadjointRepresentation ℝ I G).orbitRel (B (z : t) + B (s : t))) =
+      (z, ⟨s, hs⟩) := by
+  rw [Homeomorph.symm_apply_eq, centerProdChamberCoadjointOrbitHomeomorph_apply, map_add]
+
 /-- **The centre and chamber components of a coadjoint orbit.** For every covector `ν`, with
-`(z, s)` the image of its coadjoint orbit under `centerProdChamberCoadjointOrbitHomeomorph`, the
-covector `B (z + s)` lies in the coadjoint orbit of `ν`. -/
-theorem orbitRel_centerProdChamberCoadjointOrbitHomeomorph
+`(z, s)` the image of its coadjoint orbit under the inverse of
+`centerProdChamberCoadjointOrbitHomeomorph`, the covector `B (z + s)` lies in the coadjoint orbit
+of `ν`. -/
+theorem orbitRel_centerProdChamberCoadjointOrbitHomeomorph_symm_mk
     (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
@@ -364,13 +389,11 @@ theorem orbitRel_centerProdChamberCoadjointOrbitHomeomorph
     {X : (LieAlgebra.derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule.comap t.subtype}
     (hX : ∀ i, α i X ≠ 0) (ν : Dual ℝ (GroupLieAlgebra I G)) :
     (coadjointRepresentation ℝ I G).orbitRel ν
-      (B (((hD.centerProdChamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX
+      (B ((((hD.centerProdChamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX).symm
           (Quotient.mk _ ν)).1 : t) +
-        ((hD.centerProdChamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX
-          (Quotient.mk _ ν)).2.val : t))) := by
-  have h := hD.centerProdChamberCoadjointOrbitHomeomorph_symm_apply hT hB hsep hF ht hX
-    (hD.centerProdChamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX (Quotient.mk _ ν))
-  rw [Homeomorph.symm_apply_apply] at h
-  exact Quotient.exact h
+        (((hD.centerProdChamberCoadjointOrbitHomeomorph hT hB hsep hF ht hX).symm
+          (Quotient.mk _ ν)).2.val : t))) :=
+  Quotient.exact <| (Homeomorph.apply_symm_apply _ _).symm.trans
+    (centerProdChamberCoadjointOrbitHomeomorph_apply hD hT hB hsep hF ht hX _)
 
 end TauCeti.IsRootPlaneDecomposition
