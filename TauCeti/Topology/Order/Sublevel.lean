@@ -442,6 +442,8 @@ theorem coe_sublevelPairMap_snd_apply (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f
 @[simp]
 theorem sublevelPairMap_id {a b : β} (hab : a ≤ b) :
     sublevelPairMap (f := f) (ContinuousMap.id X) (fun _ ↦ le_rfl) hab = 𝟙 _ :=
+  -- The restriction of `id` to `{f ≤ b}`, `fun x ↦ ⟨x.val, _⟩`, is `ContinuousMap.id` up to
+  -- structure eta for subtypes, so this is `TopPair.ofInclusionMap_id`.
   TopPair.ofInclusionMap_id
 
 /-- A composite of maps which do not raise values induces the composite of the maps of sublevel
@@ -452,8 +454,12 @@ theorem sublevelPairMap_comp {X'' : Type u} [TopologicalSpace X''] {f'' : X'' �
     {a b : β} (hab : a ≤ b) :
     sublevelPairMap (g'.comp g) (fun x ↦ (hg' (g x)).trans (hg x)) hab =
       sublevelPairMap g hg hab ≫ sublevelPairMap g' hg' hab := by
-  erw [← TopPair.ofInclusionMap_comp]
-  rfl
+  -- The restriction of `g'.comp g` is not syntactically a composite of restrictions, so
+  -- `TopPair.ofInclusionMap_comp` does not rewrite here; compare the maps of ambient spaces.
+  refine TopPair.hom_ext_of_fst _ ?_
+  ext x
+  apply Subtype.ext
+  simp
 
 /-- The inclusions `({f ≤ b₁}, {f ≤ a₁}) ⟶ ({f ≤ b₂}, {f ≤ a₂})` of sublevel pairs, for `a₁ ≤ a₂`
 and `b₁ ≤ b₂`, commute with the maps of sublevel pairs induced by a continuous map `g` with
