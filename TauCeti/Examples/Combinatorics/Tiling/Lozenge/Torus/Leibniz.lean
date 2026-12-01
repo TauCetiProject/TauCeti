@@ -25,7 +25,8 @@ public import TauCeti.Examples.Combinatorics.Tiling.Lozenge.Torus.Boltzmann
   `h = (1, 1)`, and `−1` for `a = b = 0`.
 * `n₁ = n₂ = 2`, `a = b = 0`: the signs of the nine torus tilings sum to `det K₀₀ = −3`
   (`sum_torusTilingSign_two_two_zero_zero`), by the Leibniz expansion at unit weights; so six of
-  them have sign `−1` and three have sign `+1` (`ncard_setOf_torusTilingSign_two_two_eq_neg_one`).
+  them have sign `−1` (`ncard_setOf_torusTilingSign_two_two_zero_zero_eq_neg_one`), and so,
+  every sign being `±1`, the other three have sign `+1`.
 -/
 
 public section
@@ -122,33 +123,27 @@ theorem sum_torusTilingSign_two_two_zero_zero :
   simp
 
 open Classical in
-/-- **Six of the nine tilings of the `2 × 2` torus have sign `−1` in `det K₀₀`**, and the other
-three have sign `+1`. -/
-theorem ncard_setOf_torusTilingSign_two_two_eq_neg_one :
+/-- **Six of the nine tilings of the `2 × 2` torus have sign `−1` in `det K₀₀`** (so, every sign
+being `±1`, the other three have sign `+1`). -/
+theorem ncard_setOf_torusTilingSign_two_two_zero_zero_eq_neg_one :
     {M | IsTorusTiling 2 2 M ∧ torusTilingSign 2 2 0 0 M = -1}.ncard = 6 := by
   set T := (finite_setOf_isTorusTiling (n₁ := 2) (n₂ := 2) (by norm_num) (by norm_num)).toFinset
   set p : Set TriEdge → Prop := fun M => torusTilingSign 2 2 0 0 M = -1
   have hT : T.card = 9 := by
     rw [← Set.ncard_eq_toFinset_card _ (finite_setOf_isTorusTiling (by norm_num) (by norm_num)),
       TorusBoltzmannChecks.ncard_setOf_isTorusTiling_two_two]
-  have hN : ∑ M ∈ T.filter p, torusTilingSign 2 2 0 0 M = -((T.filter p).card : ℝ) := by
-    rw [Finset.sum_congr rfl fun M hM => (Finset.mem_filter.1 hM).2]
-    simp only [Finset.sum_const, nsmul_eq_mul, mul_neg, mul_one]
-    rfl
-  have hP : ∑ M ∈ T.filter (¬ p ·), torusTilingSign 2 2 0 0 M = ((T.filter (¬ p ·)).card : ℝ) := by
-    rw [Finset.sum_congr rfl fun M hM => ((torusTilingSign_eq_one_or_neg_one 0 0
-      ((Set.Finite.mem_toFinset _).1 (Finset.mem_filter.1 hM).1)).resolve_right
-        (Finset.mem_filter.1 hM).2)]
-    simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
-    rfl
-  have hsum := sum_torusTilingSign_two_two_zero_zero
-  rw [← Finset.sum_filter_add_sum_filter_not T p, hN, hP] at hsum
-  have hcard := Finset.card_filter_add_card_filter_not (s := T) p
+  have hsum : ∑ M ∈ T, (if p M then (-1 : ℝ) else 1) = -3 := by
+    rw [← sum_torusTilingSign_two_two_zero_zero]
+    refine Finset.sum_congr rfl fun M hM => ?_
+    split_ifs with h
+    · exact h.symm
+    · exact ((torusTilingSign_eq_one_or_neg_one 0 0
+        ((Set.Finite.mem_toFinset _).1 hM)).resolve_right h).symm
+  rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const, nsmul_eq_mul, nsmul_eq_mul] at hsum
+  have hcard : ((T.filter p).card : ℝ) + (T.filter (¬ p ·)).card = 9 := by
+    exact_mod_cast (Finset.card_filter_add_card_filter_not p).trans hT
   have h6 : (T.filter p).card = 6 := by
-    have : ((T.filter p).card : ℝ) = 6 := by
-      have : ((T.filter p).card : ℝ) + (T.filter (¬ p ·)).card = 9 := by
-        exact_mod_cast hcard.trans hT
-      linarith
+    have : ((T.filter p).card : ℝ) = 6 := by linarith
     exact_mod_cast this
   rw [← h6, ← Set.ncard_coe_finset]
   congr 1
