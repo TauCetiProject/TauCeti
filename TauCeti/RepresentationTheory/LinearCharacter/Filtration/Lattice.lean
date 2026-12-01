@@ -26,9 +26,10 @@ an `R`-linear map intertwining `ρ` with `σ` whose image spans `V` over `S`, th
 the `S`-span of `f (U_i)`, for the image of `χ` in `Sˣ`. Taking `R = ℤ_p`, `S = ℚ_p`, `V` a
 finite-dimensional `p`-adic representation and `U` a `G`-stable lattice in it, which is
 `p`-adically separated, an exhaustive filtration on every `U ⧸ p ^ m U` gives an exhaustive
-filtration on `V`. This is how Fontaine passes from finite Galois modules of `p`-power order to
-`p`-adic representations of the absolute Galois group of `ℚ`; the passage needs no choice of
-compatible witnesses at the finite levels, since the defining congruences are linear.
+filtration on `V`. Fontaine passes from finite Galois modules of `p`-power order to `p`-adic
+representations of the absolute Galois group of `ℚ` by choosing compatible witnesses at the finite
+levels, using compactness of inverse limits of finite sets. The argument here avoids that choice:
+the defining congruences are linear, so each term is an intersection of preimages.
 
 ## Main results
 
@@ -48,7 +49,7 @@ compatible witnesses at the finite levels, since the defining congruences are li
 ## References
 
 * J.-M. Fontaine, *Schémas propres et lisses sur Z*, Proceedings of the Indo-French Conference on
-  Geometry (Bombay, 1989), Hindustan Book Agency (1993), 43–56; §2.2, Proposition 1.
+  Geometry (Bombay, 1989), Hindustan Book Agency (1993), 43–56; §2.1, Proposition 1 and §2.2.
 -/
 
 public section
