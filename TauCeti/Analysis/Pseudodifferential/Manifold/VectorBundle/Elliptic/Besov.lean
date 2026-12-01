@@ -105,24 +105,12 @@ theorem isLocallyMemBesovAt_of_sectionPseudodifferentialDualCLM
     {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
     (h : IsLocallyMemBesovAt φ (s - m) p q (sectionPseudodifferentialDualCLM P hP T) x) :
     IsLocallyMemBesovAt φ s p q T x := by
-  obtain ⟨Q, hQ, hQN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
-  have hR := (hQN 0).1
-  have hRs : P ∘ₗ Q - LinearMap.id ∈ sectionSmoothingPseudodifferentialOperators :=
-    (mem_sectionSmoothingPseudodifferentialOperators_iff_forall_mem 0).2 fun N ↦ by
-      simpa using (hQN N).1
+  obtain ⟨Q, hQ, hRs, -⟩ :=
+    hPe.exists_comp_sub_id_mem_sectionSmoothingPseudodifferentialOperators hP
+  have hR :=
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0 hRs
   -- Transposing `P ∘ Q = 1 + (P ∘ Q - 1)`.
-  have hT : T = sectionPseudodifferentialDualCLM Q hQ (sectionPseudodifferentialDualCLM P hP T) -
-      sectionPseudodifferentialDualCLM _ hR T := by
-    ext Φ
-    have hΦ : sectionPseudodifferentialCLM _ hR Φ =
-        sectionPseudodifferentialCLM P hP (sectionPseudodifferentialCLM Q hQ Φ) - Φ := by
-      rw [← ContinuousLinearMap.comp_apply, ← sectionPseudodifferentialCLM_comp hP hQ]
-      ext p
-      simp
-    rw [_root_.sub_apply, sectionPseudodifferentialDualCLM_apply,
-      sectionPseudodifferentialDualCLM_apply, sectionPseudodifferentialDualCLM_apply, hΦ, map_sub,
-      sub_sub_cancel]
-  rw [hT]
+  rw [eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ hR T]
   refine .sub ?_ (isLocallyMemBesovAt_of_notMem_singularSupport ?_)
   · -- `Q` has order `-m`, so `(T ∘ P) ∘ Q` gains back the `m` orders.
     simpa using h.sectionPseudodifferentialDualCLM hQ
