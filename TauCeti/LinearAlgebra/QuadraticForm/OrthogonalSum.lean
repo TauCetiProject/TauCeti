@@ -70,6 +70,7 @@ section Ring
 variable [CommRing R] [AddCommGroup M] [AddCommGroup N] [Module R M] [Module R N]
 
 /-- The polar form of an orthogonal sum is the sum of the polar forms of its two halves. -/
+@[simp]
 theorem polar_orthogonalSum (Q : QuadraticMap R (ι → M) N) (Q' : QuadraticMap R (ι' → M) N)
     (x y : ι ⊕ ι' → M) :
     polar (Q.orthogonalSum Q') x y =
@@ -80,6 +81,16 @@ theorem polar_orthogonalSum (Q : QuadraticMap R (ι → M) N) (Q' : QuadraticMap
   simp only [polarBilin_apply_apply, LinearMap.compl₁₂_apply, polar_prod] at h
   exact h
 
+/-- The polar form of an orthogonal sum on vectors given by their two halves.
+
+This is not `@[simp]`, since `simp` proves it from `polar_orthogonalSum`; rewriting with it first
+keeps a zero half as `0` rather than `fun _ ↦ 0`, so that `polar_zero_left` and `polar_zero_right`
+apply. -/
+theorem polar_orthogonalSum_elim (Q : QuadraticMap R (ι → M) N) (Q' : QuadraticMap R (ι' → M) N)
+    (x y : ι → M) (x' y' : ι' → M) :
+    polar (Q.orthogonalSum Q') (Sum.elim x x') (Sum.elim y y') = polar Q x y + polar Q' x' y' :=
+  polar_orthogonalSum Q Q' _ _
+
 /-- The polar form of an orthogonal sum is nondegenerate if and only if the polar forms of both
 halves are. -/
 theorem nondegenerate_polarBilin_orthogonalSum_iff {Q : QuadraticMap R (ι → M) N}
@@ -88,16 +99,24 @@ theorem nondegenerate_polarBilin_orthogonalSum_iff {Q : QuadraticMap R (ι → M
       (polarBilin Q).Nondegenerate ∧ (polarBilin Q').Nondegenerate := by
   simp only [(isRefl_polarBilin _).nondegenerate_iff_separatingLeft]
   refine ⟨fun h ↦ ⟨fun x hx ↦ ?_, fun x hx ↦ ?_⟩, fun ⟨h, h'⟩ x hx ↦ ?_⟩
-  · have := h (Sum.elim x 0) fun y ↦ by simpa [polar_orthogonalSum, ← Pi.zero_def] using hx _
+  · have := h (Sum.elim x 0) fun y ↦ by
+      rw [← Sum.elim_comp_inl_inr y]
+      simpa only [polarBilin_apply_apply, polar_orthogonalSum_elim, polar_zero_left, add_zero]
+        using hx _
     exact funext fun i ↦ congrFun this (.inl i)
-  · have := h (Sum.elim 0 x) fun y ↦ by simpa [polar_orthogonalSum, ← Pi.zero_def] using hx _
+  · have := h (Sum.elim 0 x) fun y ↦ by
+      rw [← Sum.elim_comp_inl_inr y]
+      simpa only [polarBilin_apply_apply, polar_orthogonalSum_elim, polar_zero_left, zero_add]
+        using hx _
     exact funext fun i ↦ congrFun this (.inr i)
-  · have hl := h _ fun y ↦ by
-      simpa [polar_orthogonalSum, ← Pi.zero_def] using hx (Sum.elim y 0)
+  · rw [← Sum.elim_comp_inl_inr x] at hx ⊢
+    have hl := h _ fun y ↦ by
+      simpa only [polarBilin_apply_apply, polar_orthogonalSum_elim, polar_zero_right, add_zero]
+        using hx (Sum.elim y 0)
     have hr := h' _ fun y ↦ by
-      simpa [polar_orthogonalSum, ← Pi.zero_def] using hx (Sum.elim 0 y)
-    ext (i | i)
-    exacts [congrFun hl i, congrFun hr i]
+      simpa only [polarBilin_apply_apply, polar_orthogonalSum_elim, polar_zero_right, zero_add]
+        using hx (Sum.elim 0 y)
+    rw [hl, hr, Sum.elim_zero_zero]
 
 section Matrix
 
@@ -110,8 +129,8 @@ theorem toMatrix'_polarBilin_orthogonalSum (Q : QuadraticForm R (ι → R))
       Matrix.fromBlocks (LinearMap.BilinForm.toMatrix' (polarBilin Q)) 0 0
         (LinearMap.BilinForm.toMatrix' (polarBilin Q')) := by
   ext (i | i) (j | j) <;>
-    simp [LinearMap.BilinForm.toMatrix'_apply, polar_orthogonalSum, ← Sum.elim_single_zero,
-      ← Sum.elim_zero_single, ← Pi.zero_def]
+    simp [LinearMap.BilinForm.toMatrix'_apply, ← Sum.elim_single_zero, ← Sum.elim_zero_single,
+      -polar_orthogonalSum, polar_orthogonalSum_elim]
 
 /-- The polar determinant of an orthogonal sum is the product of the two polar determinants. -/
 theorem det_toMatrix'_polarBilin_orthogonalSum (Q : QuadraticForm R (ι → R))
