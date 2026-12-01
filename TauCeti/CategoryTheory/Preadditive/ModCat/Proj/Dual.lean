@@ -186,14 +186,10 @@ private def dualYonedaIso :
       (dualValueMap ((projYoneda C).map f.unop) (𝟙 _) a)).unop =
     (dualYonedaValueEquiv X Z a ≫ f).unop
   rw [dualYonedaValueEquiv_unop, homGroupMap_apply, unop_comp, dualYonedaValueEquiv_unop]
-  simp only [(yoneda C).map_id, Category.comp_id, yonedaHomEquiv_apply,
-    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app]
-  have h : ((projYoneda C).map f.unop).hom.hom.app (op Y.unop) (𝟙 Y.unop) = f.unop := by
-    exact (preadditiveYoneda_map_app_apply f.unop (op Y.unop) (𝟙 Y.unop)).trans
-      (Category.id_comp _)
-  let α := (dualValueEquiv ((projYoneda C).obj X.unop) Z.unop.unop a).hom
-  refine (AddCommGrpCat.comp_apply _ _ _).trans ?_
-  rw [h, preadditiveYoneda_obj_hom_app_apply α f.unop]
+  rw [(yoneda C).map_id, Category.comp_id, yonedaHomEquiv_comp,
+    ← ObjectProperty.ι_map (f := (projYoneda C).map f.unop),
+    ObjectProperty.ι_obj_lift_map, yonedaHomEquiv_yoneda_map]
+  rw [preadditiveYoneda_obj_hom_app_apply, yonedaHomEquiv_apply]
   exact preadditiveYoneda_obj_map_apply f.unop.op _
 
 local instance : HasFiniteBiproducts (proj C).FullSubcategoryᵒᵖ :=
@@ -300,17 +296,25 @@ def projDualValueEquiv (P : (proj C).FullSubcategory) (X : C) :
       (P.obj ⟶ (yoneda C).obj X) :=
   dualValueEquiv P X
 
+private theorem projDualFunctor_obj_map_apply (P : (proj C).FullSubcategory) {X Y : C}
+    (g : X ⟶ Y) (a : ((projDualFunctor C).obj (op P)).obj.obj.obj (op (op X))) :
+    ((projDualFunctor C).obj (op P)).obj.obj.map g.op.op a =
+      homGroupMap (𝟙 P) ((yoneda C).map g) a := rfl
+
+private theorem projDualFunctor_map_app_apply {P Q : (proj C).FullSubcategoryᵒᵖ}
+    (f : P ⟶ Q) (X : C) (a : ((projDualFunctor C).obj P).obj.obj.obj (op (op X))) :
+    ((projDualFunctor C).map f).hom.hom.app (op (op X)) a =
+      homGroupMap f.unop ((yoneda C).map (𝟙 X)) a := rfl
+
 /-- The right module action on the dual postcomposes with Yoneda. -/
 @[simp]
 theorem projDualValueEquiv_map (P : (proj C).FullSubcategory) {X Y : C} (g : X ⟶ Y)
     (a : ((projDualFunctor C).obj (op P)).obj.obj.obj (op (op X))) :
     projDualValueEquiv P Y (((projDualFunctor C).obj (op P)).obj.obj.map g.op.op a) =
       projDualValueEquiv P X a ≫ (yoneda C).map g := by
-  -- The lift to projectives and the double opposite hide the pointwise Hom group map.
-  let b : dualValue P X := a
-  change homGroupEquiv P _ (homGroupMap (𝟙 P) ((yoneda C).map g) b) =
-    homGroupEquiv P ((yoneda C).obj X) b ≫ (yoneda C).map g
-  rw [homGroupMap_apply, ObjectProperty.FullSubcategory.id_hom, Category.id_comp]
+  rw [projDualFunctor_obj_map_apply P g a]
+  simpa only [projDualValueEquiv, ObjectProperty.FullSubcategory.id_hom, Category.id_comp] using!
+    homGroupMap_apply (𝟙 P) ((yoneda C).map g) a
 
 /-- Dualizing a morphism between projectives acts by precomposition. -/
 @[simp]
@@ -318,11 +322,17 @@ theorem projDualValueEquiv_map_app {P Q : (proj C).FullSubcategory} (f : P ⟶ Q
     (a : ((projDualFunctor C).obj (op Q)).obj.obj.obj (op (op X))) :
     projDualValueEquiv P X (((projDualFunctor C).map f.op).hom.hom.app (op (op X)) a) =
       f.hom ≫ projDualValueEquiv Q X a := by
-  -- View the pointwise dual map as precomposition on the shrunken Hom group.
-  let b : dualValue Q X := a
-  change homGroupEquiv P _ (homGroupMap f.op.unop ((yoneda C).map (𝟙 X)) b) =
-    f.hom ≫ homGroupEquiv Q _ b
-  rw [Quiver.Hom.unop_op, homGroupMap_apply, (yoneda C).map_id, Category.comp_id]
+  rw [projDualFunctor_map_app_apply f.op X a]
+  simpa only [projDualValueEquiv, Quiver.Hom.unop_op, (yoneda C).map_id, Category.comp_id] using!
+    homGroupMap_apply f ((yoneda C).map (𝟙 X)) a
+
+private theorem projDualYonedaIso_hom_app_eq (X Y : C)
+    (a : ((projDualFunctor C).obj (op ((projYoneda C).obj X))).obj.obj.obj (op (op Y))) :
+    ConcreteCategory.hom
+      (X := ((projDualFunctor C).obj (op ((projYoneda C).obj X))).obj.obj.obj (op (op Y)))
+      (Y := (preadditiveYoneda.obj (op X)).obj (op (op Y)))
+      ((projDualYonedaIso.hom.app (op X)).hom.hom.app (op (op Y))) a =
+      dualYonedaValueEquiv (op X) (op (op Y)) a := (rfl)
 
 /-- The comparison at a representable evaluates the dual map at the representing identity. -/
 @[simp]
@@ -333,16 +343,8 @@ theorem projDualYonedaIso_hom_app_apply (X Y : C)
       (Y := (preadditiveYoneda.obj (op X)).obj (op (op Y)))
       ((projDualYonedaIso.hom.app (op X)).hom.hom.app (op (op Y))) a =
       (yonedaHomEquiv (projDualValueEquiv ((projYoneda C).obj X) Y a)).op := by
-  simp only [projDualYonedaIso, NatIso.ofComponents_hom_app]
-  -- The projective iso constructor preserves the underlying natural transformation.
-  change ConcreteCategory.hom
-    (((additiveFunctor Cᵒᵖᵒᵖ AddCommGrpCat.{v}).ι.map (dualYonedaObjIso (op X)).hom).app
-      (op (op Y))) a = _
-  simp only [dualYonedaObjIso, Functor.FullyFaithful.preimageIso_hom]
-  -- The hom of the additive group isomorphism acts by its defining equivalence.
-  change dualYonedaValueEquiv (op X) (op (op Y)) a = _
-  apply Quiver.Hom.unop_inj
-  exact dualYonedaValueEquiv_unop (op X) (op (op Y)) a
+  rw [projDualYonedaIso_hom_app_eq X Y a]
+  exact Quiver.Hom.unop_inj (dualYonedaValueEquiv_unop (op X) (op (op Y)) a)
 
 section Tensor
 
@@ -381,41 +383,45 @@ private theorem tensorEvaluation_tmul (P : (proj C).FullSubcategory) (M : ModCat
       projDualValueEquiv P X a ≫ yonedaHomEquiv.symm x := by
   rw [tensorEvaluation, tensorDesc_tmul, tensorEvaluationPairing_apply]
 
-private abbrev projHomMap {P Q : (proj C).FullSubcategory} (f : P ⟶ Q) (M : ModCat.{v} C) :=
-  homGroupMap f (𝟙 M)
-
 private abbrev projHomFunctor (M : ModCat.{v} C) :
     (proj C).FullSubcategoryᵒᵖ ⥤ AddCommGrpCat.{v} where
   obj P := homGroup P.unop M
-  map f := projHomMap f.unop M
-  map_id P := by simpa only [unop_id, projHomMap] using homGroupMap_id P.unop M
+  map f := homGroupMap f.unop (𝟙 M)
+  map_id P := by simpa only [unop_id] using homGroupMap_id P.unop M
   map_comp f g := by
-    simpa only [unop_comp, Category.id_comp, projHomMap] using
+    simpa only [unop_comp, Category.id_comp] using
       homGroupMap_comp f.unop g.unop (𝟙 M) (𝟙 M)
+
+omit [EssentiallySmall.{v} C] in
+private theorem projHomFunctor_map (M : ModCat.{v} C) {P Q : (proj C).FullSubcategoryᵒᵖ}
+    (f : P ⟶ Q) : (projHomFunctor M).map f = homGroupMap f.unop (𝟙 M) := rfl
 
 private instance (M : ModCat.{v} C) : (projHomFunctor M).Additive where
   map_add {_ _} f g := by
-    simpa only [projHomMap, unop_add] using homGroupMap_add_left f.unop g.unop (𝟙 M)
+    simpa only [projHomFunctor_map, unop_add] using homGroupMap_add_left f.unop g.unop (𝟙 M)
 
 private abbrev dualTensorFunctor (M : ModCat.{v} C) :
     (proj C).FullSubcategoryᵒᵖ ⥤ AddCommGrpCat.{v} :=
   projDualFunctor C ⋙ (proj Cᵒᵖ).ι ⋙ tensor.flip.obj M
 
+private theorem dualTensorFunctor_map (M : ModCat.{v} C) {P Q : (proj C).FullSubcategoryᵒᵖ}
+    (f : P ⟶ Q) :
+    (dualTensorFunctor M).map f = (tensor.map ((projDualFunctor C).map f).hom).app M := rfl
+
 private def tensorEvaluationNatTrans (M : ModCat.{v} C) :
     dualTensorFunctor M ⟶ projHomFunctor M where
   app P := tensorEvaluation P.unop M
-  naturality {P Q} f := tensorObj_hom_ext fun X a x ↦
-    (homGroupEquiv Q.unop M).injective (by
-      -- Unfold functor composition to apply the coend's action on pure tensors.
-      change homGroupEquiv Q.unop M
-          (((tensor.map ((projDualFunctor C).map f).hom).app M ≫ tensorEvaluation Q.unop M)
-            (tmul X a x)) =
-        homGroupEquiv Q.unop M ((tensorEvaluation P.unop M ≫ projHomMap f.unop M) (tmul X a x))
-      simp only [ConcreteCategory.comp_apply, tensor_map_app_tmul, homGroupMap_apply,
-        Category.comp_id, tensorEvaluation_tmul]
-      exact (tensorEvaluation_tmul Q.unop M X _ x).trans
-        ((congrArg (fun k ↦ k ≫ yonedaHomEquiv.symm x)
-          (projDualValueEquiv_map_app f.unop X a)).trans (Category.assoc _ _ _)))
+  naturality := by
+    rintro ⟨P⟩ ⟨Q⟩ f
+    rw [dualTensorFunctor_map, projHomFunctor_map]
+    apply tensorObj_hom_ext
+    intro X a x
+    apply (homGroupEquiv Q M).injective
+    simp only [ConcreteCategory.comp_apply, homGroupMap_apply, Category.comp_id]
+    -- The tensor domain uses the inclusion of the dual into the module category.
+    erw [tensor_map_app_tmul ((projDualFunctor C).map f).hom M X a x,
+      tensorEvaluation_tmul Q M X _ x, tensorEvaluation_tmul P M X a x]
+    rw [← Quiver.Hom.op_unop f, projDualValueEquiv_map_app, Category.assoc, Quiver.Hom.unop_op]
 
 private theorem isIso_tensorEvaluation_projYoneda (X : C) (M : ModCat.{v} C) :
     IsIso (tensorEvaluation ((projYoneda C).obj X) M) := by
@@ -442,11 +448,8 @@ private theorem isIso_tensorEvaluation_projYoneda (X : C) (M : ModCat.{v} C) :
       (((tensor.map d.hom).app M ≫ (yonedaTensorObjIso X M).hom ≫ e.hom) (tmul Y a x))
   simp only [ConcreteCategory.comp_apply, tensor_map_app_tmul, hd]
   rw [yonedaTensorObjIso_hom_tmul M g.op x]
-  calc
-    q ≫ yonedaHomEquiv.symm x = (yoneda C).map g ≫ yonedaHomEquiv.symm x :=
-      congrArg (fun k ↦ k ≫ yonedaHomEquiv.symm x) hq.symm
-    _ = yonedaHomEquiv.symm (M.obj.map g.op x) := yonedaHomEquiv_symm_naturality_left g x
-    _ = _ := (AddEquiv.apply_symm_apply (homGroupEquiv P M) _).symm
+  rw [← hq, yonedaHomEquiv_symm_naturality_left]
+  exact (AddEquiv.apply_symm_apply (homGroupEquiv P M) _).symm
 
 private theorem isIso_tensorEvaluation (P : (proj C).FullSubcategory) (M : ModCat.{v} C) :
     IsIso (tensorEvaluation P M) := by
@@ -489,11 +492,9 @@ theorem tensorObjProjDualAddEquiv_naturality_left {P Q : (proj C).FullSubcategor
   simp only [tensorObjProjDualAddEquiv, AddEquiv.trans_apply, Iso.addCommGroupIsoToAddEquiv_apply,
     asIso_hom]
   have h := ConcreteCategory.congr_hom ((tensorEvaluationNatTrans M).naturality f.op) z
-  refine (congrArg (homGroupEquiv P M) h).trans ?_
-  -- The natural transformation evaluates first and then applies the projective Hom functor.
-  change homGroupEquiv P M (homGroupMap f.op.unop (𝟙 M) (tensorEvaluation Q M z)) =
-    f.hom ≫ homGroupEquiv Q M (tensorEvaluation Q M z)
-  rw [Quiver.Hom.unop_op, homGroupMap_apply, Category.comp_id]
+  rw [dualTensorFunctor_map, projHomFunctor_map] at h
+  simp only [tensorEvaluationNatTrans, ConcreteCategory.comp_apply, Quiver.Hom.unop_op] at h
+  rw [h, homGroupMap_apply, Category.comp_id]
 
 /-- The tensor–Hom equivalence intertwines maps of left modules with postcomposition. -/
 @[simp]
