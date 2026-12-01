@@ -19,10 +19,10 @@ In a closed Strassen preorder three cancellation laws hold:
 * if `n * a ≤ n * b + c` for every natural number `n`, then `a ≤ b`.
 
 The asymptotic preorder of any Strassen preorder is closed (`TauCeti.asympLE_asympLE`), so these
-laws hold for `asympLE le` with no hypothesis on `le`; this is `TauCeti.asympLE_cancel`. They are
-what lets one enlarge a closed Strassen preorder by a single new inequality while keeping the
-natural numbers ordered as in `ℕ` (`TauCeti.isStrassenPreorder_extendLE`), the step from which
-Strassen's duality theorem is built.
+laws hold for `asympLE le` with no closedness hypothesis on `le` (only that it is a Strassen
+preorder); this is `TauCeti.asympLE_cancel`. They are what lets one enlarge a closed Strassen
+preorder by a single new inequality while keeping the natural numbers ordered as in `ℕ`
+(`TauCeti.isStrassenPreorder_extendLE`), the step from which Strassen's duality theorem is built.
 
 The proofs take place in the ordered commutative semiring `IsStrassenPreorder.Classes`. Each law
 first gives a bound `xᴺ ≤ C(N) * yᴺ` with a constant `C(N) = C` or `C(N) = N + 1`, a factor that is
