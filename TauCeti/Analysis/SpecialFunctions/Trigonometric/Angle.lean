@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Angle
 
+import TauCeti.Algebra.AddCircle
+
 /-!
 # Normalising a real angle into `[0, 2π)`
 
@@ -65,10 +67,10 @@ theorem Real.Angle.toIcoMod_eq_toIcoMod_iff_coe_eq {x y : ℝ} :
     have hshift : x = y + k • (2 * Real.pi) := by rw [zsmul_eq_mul]; linarith
     rw [hshift, toIcoMod_add_zsmul]
 
-/-- The points `-π` and `π` of the circle `AddCircle (2π)` agree: that circle is `Real.Angle`, in
-which `-π = π` (`Real.Angle.neg_coe_pi`). -/
-theorem AddCircle.coe_neg_pi : ((-Real.pi : ℝ) : AddCircle (2 * Real.pi)) = (Real.pi : ℝ) :=
-  (AddCircle.coe_neg (p := 2 * Real.pi)).trans Real.Angle.neg_coe_pi
+/-- The points `-π` and `π` of the circle `AddCircle (2π)` agree: this is
+`AddCircle.coe_neg_period_div_two` for the period `2π`. -/
+theorem AddCircle.coe_neg_pi : ((-Real.pi : ℝ) : AddCircle (2 * Real.pi)) = (Real.pi : ℝ) := by
+  simpa using AddCircle.coe_neg_period_div_two (2 * Real.pi)
 
 /-- The representative of a difference of two angles of the same sign is the difference of the
 representatives, provided the subtracted angle is not `π`. -/
