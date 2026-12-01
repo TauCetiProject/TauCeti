@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.Grading.TypeA
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Summand
 public import TauCeti.LowDimTopology.Bordered.TypeA.OneStrand
+import TauCeti.Algebra.BigOperators.Group.List
 
 /-!
 # The grading of the type `A` module of three points
@@ -16,9 +17,10 @@ Let `M` be a matching and `k < i < j` three points such that `i` is the only poi
 `k` and `j`, and `k` and `j` are matched. The one-generator type `A` module of three points
 (`TauCeti.StrandsAlgebra.threePointTypeA`) over the summand of the algebra of `M` with one strand
 has the operations `m₂(x, I(i)) = x` and `m_{n+3}(x, ρ_ij, ρ_kj, …, ρ_kj, ρ_ki) = x`. This file
-grades it, over the grading of the summand by the group `G'` of Lipshitz, Ozsváth and Thurston
-(`TauCeti.StrandsAlgebra.matchedSummandGradedPart`), by a `G'`-set `S` with the generator in a
-degree `s₀`.
+grades it, over the grading of the summand by the grading group `G = StrandGradingGroup α`
+(`TauCeti.StrandsAlgebra.matchedSummandGradedPart`), by a `G`-set `S` with the generator in a
+degree `s₀`. The group `G` is the ambient extension containing the group `G'` of Lipshitz, Ozsváth
+and Thurston as its subgroup `TauCeti.StrandGradingGroup.gPrime`; all chord gradings lie in it.
 
 A graded `A∞` module has `m_{n+1}` of degree `λ^{n-1}`. Write `a`, `b` and `c` for the gradings of
 `ρ_ij`, `ρ_ki` and `ρ_kj`; since `ρ_ki ρ_ij = ρ_kj`, the grading is multiplicative and
@@ -62,13 +64,11 @@ variable {R α β : Type*} [CommRing R] [CharP R 2] [LinearOrder α] [Fintype α
   {M : α → β} {k i j : α} {hki : k < i} {hij : i < j} {hM : M k = M j}
   {hbetween : ∀ m, k < m → m < j → m = i} {S : Type*} [MulAction (StrandGradingGroup α) S]
 
-/-- The degree of a word `(g₀, c, …, c, gₙ₊₁)` of `n + 2` gradings is `g₀ cⁿ gₙ₊₁`. -/
-private theorem prod_ofFn_eq_mul_pow_mul {G : Type*} [Monoid G] {n : ℕ} {g : Fin (n + 2) → G}
-    {c : G} (hmid : ∀ l : Fin n, g l.succ.castSucc = c) :
-    (List.ofFn g).prod = g 0 * c ^ n * g (Fin.last (n + 1)) := by
-  rw [List.ofFn_succ, List.ofFn_succ', List.prod_cons, List.prod_concat]
-  simp only [Fin.succ_castSucc, hmid, List.ofFn_const, List.prod_replicate, Fin.succ_last]
-  rw [mul_assoc]
+/-- Since `λ` is central, `λⁿ⁺¹ (a (b a)ⁿ b) = (λ a b)ⁿ⁺¹`: the degree of the input
+`(ρ_ij, ρ_kj, …, ρ_kj, ρ_ki)` of `m_{n+3}`, shifted by `λⁿ⁺¹`. -/
+private theorem lambda_pow_succ_mul_mul_pow_mul (a b : StrandGradingGroup α) (n : ℕ) :
+    lambda ^ (n + 1) * (a * (b * a) ^ n * b) = (lambda * a * b) ^ (n + 1) := by
+  rw [← mul_pow_mul, mul_assoc, ← pow_succ, mul_assoc, (commute_lambda (a * b)).mul_pow]
 
 /-- The higher operations of the module of three points vanish unless their inputs have the
 gradings `a`, `c`, …, `c`, `b` of `ρ_ij`, `ρ_kj`, …, `ρ_kj`, `ρ_ki`. -/
@@ -94,9 +94,9 @@ private theorem threePointTypeA_act_add_two_eq_zero {n : ℕ}
   · rw [oneStrandChordCoord_eq_zero_of_mem_matchedSummandGradedPart (ha 0) hij (Ne.symm h0)]
     simp
 
-/-- **The module of three points is graded** by any `G'`-set `S`, with its generator in a degree
-`s₀` fixed by `λ a b`, where `a` and `b` are the gradings of `ρ_ij` and `ρ_ki`. Its operation
-`m_{n+1}` has degree `λ^{n-1}`, that is, `l^{1-n}` for `l = λ⁻¹`. -/
+/-- **The module of three points is graded** by any `StrandGradingGroup α`-set `S`, with its
+generator in a degree `s₀` fixed by `λ a b`, where `a` and `b` are the gradings of `ρ_ij` and
+`ρ_ki`. Its operation `m_{n+1}` has degree `λ^{n-1}`, that is, `l^{1-n}` for `l = λ⁻¹`. -/
 theorem isGraded_threePointTypeA {s₀ : S}
     (hs₀ : (lambda * (single i j hij.le).grading * (single k i hki.le).grading) • s₀ = s₀) :
     (threePointTypeA R M hki hij hM hbetween).IsGraded (matchedSummandGradedPart R M 1)
@@ -116,16 +116,11 @@ theorem isGraded_threePointTypeA {s₀ : S}
       oneStrandIdemCoord_eq_zero_of_mem_matchedSummandGradedPart (ha 0) hg, zero_mul]
   · refine threePointTypeA_act_add_two_eq_zero ha (fun ⟨h0, hmid, hl⟩ ↦ ht ?_) m
     -- The input has degree `a (b a)^n b = (a b)^{n+1}`, and `λ a b` fixes `s₀`.
-    have hc : (single k j (hki.trans hij).le).grading =
-        (single k i hki.le).grading * (single i j hij.le).grading := by
-      rw [← grading_trans (composable_single_single hki.le hij.le), single_trans_single]
-    rw [prod_ofFn_eq_mul_pow_mul hmid, h0, hl, hc, smul_smul]
-    set a := (single i j hij.le).grading
-    set b := (single k i hki.le).grading
+    rw [List.prod_ofFn_eq_mul_pow_mul hmid, h0, hl, grading_single_trans hki.le hij.le,
+      smul_smul]
     have he : ((n + 1 + 1 : ℕ) : ℤ) - 1 = ((n + 1 : ℕ) : ℤ) := by push_cast; ring
-    rw [he, zpow_natCast, inv_pow, ← mul_pow_mul, mul_assoc, ← pow_succ, ← mul_inv_rev,
-      ← (commute_lambda (a * b)).mul_pow, ← mul_assoc, ← inv_pow]
-    exact (MulAction.stabilizer _ s).pow_mem ((MulAction.stabilizer _ s).inv_mem hs₀) _
+    rw [he, zpow_natCast, inv_pow, ← mul_inv_rev, lambda_pow_succ_mul_mul_pow_mul]
+    exact (MulAction.stabilizer _ s).inv_mem ((MulAction.stabilizer _ s).pow_mem hs₀ _)
 
 end StrandsAlgebra
 

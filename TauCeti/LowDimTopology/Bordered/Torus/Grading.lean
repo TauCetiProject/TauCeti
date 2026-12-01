@@ -16,16 +16,18 @@ import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Maslov
 The torus algebra is the summand with one strand of the algebra of the genus-one pointed matched
 circle, whose points `0, 1, 2, 3` are matched as `{0, 2}` and `{1, 3}`; its chords are
 `ρ₁ = (0 ↦ 1)`, `ρ₂ = (1 ↦ 2)`, `ρ₃ = (2 ↦ 3)`, `ρ₁₂ = (0 ↦ 2)`, `ρ₂₃ = (1 ↦ 3)` and
-`ρ₁₂₃ = (0 ↦ 3)`. It is graded by the group `G = G'(4)` of Lipshitz, Ozsváth and Thurston
+`ρ₁₂₃ = (0 ↦ 3)`. It is graded by the grading group `G = StrandGradingGroup (Fin 4)`
 (`TauCeti.StrandsAlgebra.matchedSummandGradedPart`), with the central element `λ` and the
-differential of degree `λ⁻¹`. This file grades the type `D` structures of
+differential of degree `λ⁻¹`. This is the ambient extension in which all chord gradings lie; it
+contains the group `G'(4)` of Lipshitz, Ozsváth and Thurston as its subgroup
+`TauCeti.StrandGradingGroup.gPrime`. This file grades the type `D` structures of
 `TauCeti.LowDimTopology.Bordered.Torus.TypeD` and the type `A` modules of
 `TauCeti.LowDimTopology.Bordered.Torus.TypeA`, and reads off the gradings of their pairings.
 
 A type `D` structure is graded by a `G`-set `T` through a map `gr` on its generators when each
 arrow `x → y` labelled `a` has `gr(a) • gr y = λ⁻¹ • gr x`. Around a loop of arrows these
-conditions say that an element of `G` fixes a grading, which is why the grading sets are sets of
-cosets rather than `G` itself:
+conditions say that an element of `G` fixes a grading, which is why the grading sets are `G`-sets
+of cosets of cyclic subgroups of `G` rather than `G` itself:
 
 * `δ¹ x = ρ₁₂ ⊗ x` is graded with `x` in any degree `t` fixed by `λ gr(ρ₁₂)`
   (`TauCeti.StrandsAlgebra.coeff_torusRho₁₂TypeD_mem_homogeneousMatrices`), and likewise
@@ -109,12 +111,6 @@ variable (R : Type*) [CommRing R] {T : Type*} [MulAction (StrandGradingGroup (Fi
 
 /-! ### Relations between the gradings of the chords -/
 
-/-- `gr(ρ₁₂) = gr(ρ₁) gr(ρ₂)`, since `ρ₁ ρ₂ = ρ₁₂`. -/
-private theorem grading_rho₁₂ :
-    (single (0 : Fin 4) 2 (by decide)).grading =
-      (single (0 : Fin 4) 1 (by decide)).grading * (single (1 : Fin 4) 2 (by decide)).grading := by
-  rw [← grading_trans (composable_single_single _ _), single_trans_single]
-
 /-- `λ gr(ρ₂) gr(ρ₁) = gr(ρ₁₂)`: the two orders of `ρ₁` and `ρ₂` differ in grading by `λ`. -/
 private theorem lambda_mul_grading_rho₂_mul_grading_rho₁ :
     lambda * (single (1 : Fin 4) 2 (by decide)).grading * (single (0 : Fin 4) 1 (by decide)).grading
@@ -149,18 +145,34 @@ private theorem oneStrandChord_mem_iSup {u v : Fin 4} (h : u < v) {t t' : T}
         matchedSummandGradedPart R genusOne.pair 1 g.val :=
   Submodule.mem_iSup_of_mem ⟨_, ht⟩ (oneStrandChord_mem_matchedSummandGradedPart _ h)
 
+/-- `λ⁻¹` is central, so it commutes past any element acting on a grading. -/
+private theorem smul_lambda_inv_smul (g : StrandGradingGroup (Fin 4)) (t : T) :
+    g • (lambda⁻¹ : StrandGradingGroup (Fin 4)) • t =
+      (lambda⁻¹ : StrandGradingGroup (Fin 4)) • g • t := by
+  rw [smul_smul, smul_smul, (commute_lambda g).inv_left.symm.eq]
+
+/-- A one-generator type `D` structure whose arrow is labelled by the chord `ρ_uv` is graded with
+its generator in any degree `t` fixed by `λ gr(ρ_uv)`. -/
+private theorem coeff_mem_homogeneousMatrices_of_eq_oneStrandChord
+    {D : Matrix Unit Unit (matchedSummand R genusOne.pair 1)} {u v : Fin 4} (h : u < v)
+    (hD : ∀ x y, D x y = oneStrandChord R genusOne.pair h) {t : T}
+    (ht : (lambda * (single u v h.le).grading) • t = t) :
+    D ∈ homogeneousMatrices (matchedSummandGradedPart R genusOne.pair 1) (fun _ ↦ t) (fun _ ↦ t)
+      lambda⁻¹ := by
+  refine mem_homogeneousMatrices_iff.2 fun x y ↦ ?_
+  rw [hD]
+  refine oneStrandChord_mem_iSup R _ ?_
+  conv_rhs => rw [← ht]
+  rw [smul_smul, inv_mul_cancel_left]
+
 /-- **The grading of `δ¹ x = ρ₁₂ ⊗ x`**: it is graded with its generator in any degree `t`
 fixed by `λ gr(ρ₁₂)`. -/
 theorem coeff_torusRho₁₂TypeD_mem_homogeneousMatrices {t : T}
     (ht : (lambda * (single (0 : Fin 4) 2 (by decide)).grading) • t = t) :
     (torusRho₁₂TypeD R).coeff ∈
       homogeneousMatrices (matchedSummandGradedPart R genusOne.pair 1) (fun _ ↦ t) (fun _ ↦ t)
-        lambda⁻¹ := by
-  refine mem_homogeneousMatrices_iff.2 fun _ _ ↦ ?_
-  rw [torusRho₁₂TypeD_coeff]
-  refine oneStrandChord_mem_iSup R _ ?_
-  conv_rhs => rw [← ht]
-  rw [smul_smul, inv_mul_cancel_left]
+        lambda⁻¹ :=
+  coeff_mem_homogeneousMatrices_of_eq_oneStrandChord R _ (torusRho₁₂TypeD_coeff R) ht
 
 /-- **The grading of `δ¹ y = ρ₂₃ ⊗ y`**: it is graded with its generator in any degree `t`
 fixed by `λ gr(ρ₂₃)`. -/
@@ -168,12 +180,8 @@ theorem coeff_torusRho₂₃TypeD_mem_homogeneousMatrices {t : T}
     (ht : (lambda * (single (1 : Fin 4) 3 (by decide)).grading) • t = t) :
     (torusRho₂₃TypeD R).coeff ∈
       homogeneousMatrices (matchedSummandGradedPart R genusOne.pair 1) (fun _ ↦ t) (fun _ ↦ t)
-        lambda⁻¹ := by
-  refine mem_homogeneousMatrices_iff.2 fun _ _ ↦ ?_
-  rw [torusRho₂₃TypeD_coeff]
-  refine oneStrandChord_mem_iSup R _ ?_
-  conv_rhs => rw [← ht]
-  rw [smul_smul, inv_mul_cancel_left]
+        lambda⁻¹ :=
+  coeff_mem_homogeneousMatrices_of_eq_oneStrandChord R _ (torusRho₂₃TypeD_coeff R) ht
 
 /-- The grading of the bounded model of `δ¹ x = ρ₁₂ ⊗ x`, with generators `y₁, x, y₂`: `x` in
 degree `t`, `y₁` in degree `gr(ρ₁)⁻¹ t` and `y₂` in degree `λ⁻¹ gr(ρ₁)⁻¹ t`. -/
@@ -208,14 +216,13 @@ theorem coeff_torusBoundedRho₁₂TypeD_mem_homogeneousMatrices {t : T}
       (lambda⁻¹ : StrandGradingGroup (Fin 4)) • (single (0 : Fin 4) 1 (by decide)).grading⁻¹ • t
       := by
     conv_rhs => rw [← ht]
-    rw [smul_smul, smul_smul, grading_rho₁₂, mul_assoc, (commute_lambda _).inv_left.left_comm,
-      inv_mul_cancel_left, inv_mul_cancel_left]
+    rw [grading_single_trans (by decide : (0 : Fin 4) ≤ 1) (by decide : (1 : Fin 4) ≤ 2),
+      mul_smul, mul_smul, ← smul_lambda_inv_smul, inv_smul_smul, inv_smul_smul]
   -- The arrow `x → y₂` labelled `ρ₁`.
   have h₁ : (single (0 : Fin 4) 1 (by decide)).grading •
       (lambda⁻¹ : StrandGradingGroup (Fin 4)) • (single (0 : Fin 4) 1 (by decide)).grading⁻¹ • t =
         (lambda⁻¹ : StrandGradingGroup (Fin 4)) • t := by
-    rw [smul_smul, smul_smul, mul_assoc, ((commute_lambda _).inv_left.symm).left_comm,
-      mul_inv_cancel, mul_one]
+    rw [smul_lambda_inv_smul, smul_inv_smul]
   refine mem_homogeneousMatrices_iff.2 fun x y ↦ ?_
   fin_cases x <;> fin_cases y <;>
     simp only [torusBoundedRho₁₂TypeD_coeff, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
@@ -264,15 +271,13 @@ theorem coeff_torusChainTypeD_mem_homogeneousMatrices (n : ℕ) {t : T}
     · -- The arrow `x → γ₀` labelled `ρ₁`.
       refine oneStrandChord_mem_iSup R _ ?_
       rw [torusChainGrading_some, torusChainGrading_none, hl, Fin.val_zero, pow_zero, one_mul,
-        smul_smul, ((commute_lambda _).inv_left.symm).left_comm, mul_inv_cancel, mul_one]
+        mul_smul, smul_lambda_inv_smul, smul_inv_smul]
     · exact zero_mem _
     · -- The arrow `x → γₙ` labelled `ρ₃`, which closes the loop.
       refine oneStrandChord_mem_iSup R _ ?_
       rw [torusChainGrading_some, torusChainGrading_none, hl, Fin.val_last]
       conv_rhs => rw [← ht]
-      rw [smul_smul, smul_smul, ((commute_lambda _).inv_left.symm).left_comm,
-        ((commute_lambda _).inv_left.symm).left_comm]
-      simp only [mul_assoc]
+      rw [mul_smul, mul_smul, smul_lambda_inv_smul, smul_lambda_inv_smul, mul_smul, mul_smul]
     · exact zero_mem _
   · rw [torusChainTypeD_coeff_none_right]
     exact zero_mem _
@@ -310,12 +315,6 @@ theorem isGraded_torusRho₃Rho₂TypeA {s₀ : S}
 
 /-! ### The gradings of the pairings -/
 
-/-- The powers of `λ`, as an element of the centre, are the powers of `λ`. -/
-private theorem coe_lambda_center_zpow (k : ℤ) :
-    (((⟨lambda, lambda_mem_center⟩ : Subgroup.center (StrandGradingGroup (Fin 4))) ^ k :
-      Subgroup.center (StrandGradingGroup (Fin 4))) : StrandGradingGroup (Fin 4)) = lambda ^ k :=
-  Subgroup.coe_zpow _ _ _
-
 /-- **The pairing for `S¹ × S²` has relative Maslov grading `1`.** Grade `torusRho₂Rho₁TypeA` by
 a set `S` and the bounded model of `δ¹ x = ρ₁₂ ⊗ x` by a set `T` in which the stabilizers of the
 degrees `s₀` and `t` lie in the subgroups generated by `λ gr(ρ₂) gr(ρ₁)` and by `λ gr(ρ₁₂)`, as
@@ -332,7 +331,7 @@ theorem zpow_smul_mk_torusBoundedRho₁₂Grading_eq_iff {s₀ : S} {t : T}
       BalancedProduct.mk (StrandGradingGroup (Fin 4)) s₀ (torusBoundedRho₁₂Grading t 0) ↔
         k = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, zpow_zero, one_smul]⟩
-  rw [BalancedProduct.center_smul_mk, coe_lambda_center_zpow, BalancedProduct.mk_eq_mk_iff,
+  rw [BalancedProduct.center_smul_mk, Subgroup.coe_zpow, BalancedProduct.mk_eq_mk_iff,
     torusBoundedRho₁₂Grading_zero] at h
   obtain ⟨g, hg, hgt⟩ := h
   obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hs₀ hg)
@@ -352,9 +351,9 @@ theorem zpow_smul_mk_torusBoundedRho₁₂Grading_eq_iff {s₀ : S} {t : T}
   have key : (lambda ^ k)⁻¹ = (lambda * ρ₁₂) ^ (j - m) := by
     rw [zpow_sub, hj, mul_inv_cancel_right]
   -- The boundaries at `2` give `j = m`, and then the Maslov components give `k = 0`.
-  have hb : 0 = j - m := by
-    simpa [ρ₁₂, grading_single] using congrArg (fun g ↦ g.boundary 2) key
-  rw [← hb, zpow_zero, inv_eq_one, lambda_zpow] at key
+  have hb := congrArg (fun g ↦ g.boundary 2) key
+  simp [ρ₁₂, grading_single] at hb
+  rw [show j - m = 0 by linarith, zpow_zero, inv_eq_one, lambda_zpow] at key
   simpa using congrArg StrandGradingGroup.maslov key
 
 /-- **The pairing for `L(n + 1, 1)` separates its generators into `n + 1` orbits.** Grade
@@ -375,7 +374,7 @@ theorem eq_of_zpow_smul_mk_torusChainGrading_eq {n : ℕ} {s₀ : S} {t : T}
         BalancedProduct.mk (StrandGradingGroup (Fin 4)) s₀ (torusChainGrading n t (some l)) =
       BalancedProduct.mk (StrandGradingGroup (Fin 4)) s₀ (torusChainGrading n t (some l'))) :
     l = l' := by
-  rw [BalancedProduct.center_smul_mk, coe_lambda_center_zpow, BalancedProduct.mk_eq_mk_iff,
+  rw [BalancedProduct.center_smul_mk, Subgroup.coe_zpow, BalancedProduct.mk_eq_mk_iff,
     torusChainGrading_some, torusChainGrading_some] at h
   obtain ⟨g, hg, hgt⟩ := h
   obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hs₀ hg)
@@ -390,8 +389,8 @@ theorem eq_of_zpow_smul_mk_torusChainGrading_eq {n : ℕ} {s₀ : S} {t : T}
   have hfix : ((X l)⁻¹ * ((lambda ^ k)⁻¹ * (c ^ m * X l'))) • t = t := by
     rw [mul_smul, mul_smul, mul_smul, hgt, inv_smul_smul, inv_smul_smul]
   obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.1 (ht hfix)
-  have hb : j * (1 + n) = -(l : ℕ) + (l' : ℕ) := by
-    simpa [hX, c, grading_single] using congrArg (fun g ↦ g.boundary 3) hj
+  have hb := congrArg (fun g ↦ g.boundary 3) hj
+  simp [hX, c, grading_single] at hb
   have hl := l.isLt
   have hl' := l'.isLt
   obtain rfl : j = 0 := by

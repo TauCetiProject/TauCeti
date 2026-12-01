@@ -100,6 +100,8 @@ product.
 * `TauCeti.StrandGradingGroup.mem_zpowers_lambda_iff`: the elements of `G'(n)` with zero class
   are the powers of `λ`.
 * `TauCeti.StrandDiagram.grading_trans`: the grading is multiplicative on composable diagrams.
+* `TauCeti.StrandDiagram.grading_single_trans`: the grading of a single strand is the product of
+  the gradings of its two halves at an intermediate point.
 * `TauCeti.StrandDiagram.grading_idOn`: the identity diagrams have grading `1`.
 * `TauCeti.StrandDiagram.grading_mem_gPrime`: every grading of a diagram lies in `G'(n)`.
 * `TauCeti.StrandDiagram.grading_eq_lambda_zpow_mul`: diagrams with the same ends differ in
@@ -775,6 +777,12 @@ theorem grading_trans {φ ψ : StrandDiagram α} (h : φ.Composable ψ) :
       linking_boundary, ← h.target_eq, map_add, Finset.sum_add_distrib, Nat.cast_add]
     ring
   · simp [boundary_trans_of_target_eq h.target_eq]
+
+/-- The grading of the single strand from `k` to `j` is the product of the gradings of the single
+strands from `k` to `i` and from `i` to `j`, for `k ≤ i ≤ j`. -/
+theorem grading_single_trans {k i j : α} (hki : k ≤ i) (hij : i ≤ j) :
+    (single k j (hki.trans hij)).grading = (single k i hki).grading * (single i j hij).grading := by
+  rw [← grading_trans (composable_single_single hki hij), single_trans_single]
 
 /-- **Diagrams with the same ends differ in grading by a power of `λ`.** Two diagrams with the
 same starting and end points have the same class, and their gradings differ by `λ` raised to the

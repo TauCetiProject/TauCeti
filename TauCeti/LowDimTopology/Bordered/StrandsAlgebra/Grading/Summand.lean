@@ -11,14 +11,17 @@ public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.OneStrand
 /-!
 # The grading of the summands of the algebra of a matching
 
-The strands algebra `A(n)` is graded by the group `G'(n)` through the gradings of its strand
-diagrams (`TauCeti.StrandsAlgebra.gradedPart`), and the summand `A(M, k)` of the algebra of a
-matching `M` with `k` strands (`TauCeti.StrandsAlgebra.matchedSummand`), which is the summand
-`A(Z, k - g)` of the algebra of a pointed matched circle of genus `g`, inherits this grading: its
-part of grading `g` (`TauCeti.StrandsAlgebra.matchedSummandGradedPart`) consists of the elements
-whose image in the strands algebra has grading `g`. These are the graded parts over which modules
-and type `D` structures over `A(M, k)` are graded by `G'(n)`-sets. Products multiply gradings, the
-differential has degree `λ⁻¹`, and the idempotents have grading `1`.
+The strands algebra `A(n)` is graded by the grading group `StrandGradingGroup α` through the
+gradings of its strand diagrams (`TauCeti.StrandsAlgebra.gradedPart`). This group is the ambient
+extension containing the group `G'(n)` of Lipshitz, Ozsváth and Thurston as its subgroup
+`TauCeti.StrandGradingGroup.gPrime`, and the grading of every strand diagram lies in `G'(n)`
+(`TauCeti.StrandDiagram.grading_mem_gPrime`). The summand `A(M, k)` of the algebra of a matching
+`M` with `k` strands (`TauCeti.StrandsAlgebra.matchedSummand`), which is the summand `A(Z, k - g)`
+of the algebra of a pointed matched circle of genus `g`, inherits this grading: its part of
+grading `g` (`TauCeti.StrandsAlgebra.matchedSummandGradedPart`) consists of the elements whose
+image in the strands algebra has grading `g`. These are the graded parts over which modules and
+type `D` structures over `A(M, k)` are graded by `StrandGradingGroup α`-sets. Products multiply
+gradings, the differential has degree `λ⁻¹`, and the idempotents have grading `1`.
 
 On the summand with one strand, which has the basis of the idempotents `I({p})` of the matched
 pairs and the chords `ρ_uv`, the grading of the chord `ρ_uv` is the grading of the single strand
@@ -130,22 +133,6 @@ theorem oneStrandIdem_mem_matchedSummandGradedPart (p : Set.range M) :
     oneStrandIdem R M p ∈ matchedSummandGradedPart R M 1 1 := by
   rw [mem_matchedSummandGradedPart, coe_oneStrandIdem]
   exact matchedIdem_mem_gradedPart _
-
-/-- The coefficient of an element of the summand with one strand on the identity diagram of a
-point `a` is its coordinate on the idempotent of the pair `p` of `a`. -/
-theorem basis_repr_apply_idOn_singleton {a : α} {p : Set.range M} (hp : M a = p)
-    (x : matchedSummand R M 1) :
-    (basis R α).repr x (idOn {a}) = oneStrandIdemCoord R M p x := by
-  -- The inclusion of the summand reads an element as itself.
-  have hsub (y : matchedSummand R M 1) :
-      (matchedSummand R M 1).toSubmodule.subtype y = (y : StrandsAlgebra R α) := rfl
-  have := (oneStrandSummandBasis R M).ext (f₁ := ((basis R α).coord (idOn {a})).comp
-      (matchedSummand R M 1).toSubmodule.subtype) (f₂ := oneStrandIdemCoord R M p)
-    fun b ↦ by
-      rcases b with q | ⟨⟨u, v⟩, huv⟩
-      · simp [hsub, repr_matchedIdem_apply, Subtype.ext_iff, hp, eq_comm]
-      · simp [hsub, basis_repr_of, (single_ne_idOn huv {a}).symm]
-  exact LinearMap.congr_fun this x
 
 variable {M}
 

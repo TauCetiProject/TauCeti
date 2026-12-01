@@ -177,6 +177,7 @@ theorem concentratedGradedPart_of_ne {s₀ s : S} (h : s ≠ s₀) :
     concentratedGradedPart R s₀ s = ⊥ :=
   iSup_neg h
 
+@[simp]
 theorem mem_concentratedGradedPart_iff {s₀ s : S} {r : R} :
     r ∈ concentratedGradedPart R s₀ s ↔ s = s₀ ∨ r = 0 := by
   by_cases h : s = s₀
