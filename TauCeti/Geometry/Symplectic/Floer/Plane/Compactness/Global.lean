@@ -256,29 +256,6 @@ private theorem exists_mem_nhds_forall_floerEnergyDensity_le_image_realChart_pos
 
 /-! ### The constants and thresholds of the windows -/
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- The energy of a PSS plane whose limiting capped end action `a` satisfies `ε a ≤ A` is at most
-`A + B`, which is nonnegative. -/
-private theorem nonneg_and_lintegral_floerEnergyDensity_le (hω : ω.IsNondegenerate)
-    (p : PSSPlane) (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H))
-    {B : ℝ} (hB : ∀ t x, |H t x| ≤ B) (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x))
-    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
-    (hfl : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-      (ω.perturbedMFDeriv (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
-    {a A : ℝ} (ha : Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u (equivRealProdCLM
-      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u ∘ p.endDisc R)) atTop
-        (𝓝 a))
-    (hA : p.endSign * a ≤ A) :
-    0 ≤ A + B ∧ ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x Complex.I) u z) ≤
-        ENNReal.ofReal (A + B) := by
-  have h := hω.neg_le_endSign_mul_of_tendsto_cappedLoopAction_pssPlanePerturbation hH hHs hB hu
-    (fun z ↦ hJt z _) hfl ha
-  exact ⟨by linarith, (hω.lintegral_floerEnergyDensity_pssPlanePerturbation_le hH hHs hB hu
-    (fun z ↦ hJt z _) hfl ha).trans (ENNReal.ofReal_le_ofReal (by linarith))⟩
-
 omit [I.Boundaryless] in
 /-- **The data of the windows.** Under the hypotheses of the main theorem below, with
 `T = max T₀ 2`, there are constants `c > 0` and `L` such that on the closed disc
@@ -336,8 +313,7 @@ private theorem exists_pos_window_data (hω : ω.IsNondegenerate) (p : PSSPlane)
   have hcont (w : ℂ) : Continuous fun q : (ℝ × ℝ) × M ↦ mvfderiv I e q.2 (ω.hamiltonianVectorField
       (fun y ↦ p.perturbation H (equivRealProdCLM.symm q.1) y w) q.2) :=
     (he.contMDiff_mvfderiv_apply (m := 0) (by simp)).continuous.comp
-      (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp)
-        (by simpa using contMDiff_uncurry_perturbation (p := p) hH hHs w)).continuous
+      (hω.continuous_hamiltonianVectorField_pssPlanePerturbation hH hHs w)
   obtain ⟨Ls, hLs⟩ := (hD.prod isCompact_univ).exists_bound_of_continuousOn (hcont 1).continuousOn
   obtain ⟨Lt, hLt⟩ :=
     (hD.prod isCompact_univ).exists_bound_of_continuousOn (hcont Complex.I).continuousOn
@@ -418,8 +394,8 @@ private theorem exists_pos_forall_window (hω : ω.IsNondegenerate) (p : PSSPlan
     exact forall_exists_mem_nhds_eventually_forall_le_of_isCompact
       ((isOpen_window T none).sdiff Z.finite_toSet.isClosed)
       (fun L hLc hLΩ ↦ (hbd L hLc hLΩ).imp fun _ hA' ↦ .of_forall hA') y hy
-  · have hEb (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_le hω p hH hHs₁ hB hJt
-      ((hu k).of_le (by norm_num)) (hfl k) (ha k) (hA k)
+  · have hEb (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le hω hH hHs₁
+      hB hJt ((hu k).of_le (by norm_num)) (hfl k) (ha k) (hA k)
     have hΩT (y : ℝ × ℝ) (hy : y ∈ endWindow T b) :=
       endWindow_add_mem_Ioi_prod_Ioo le_rfl (Nat.cast_nonneg m) hy
     have hδb : min δc (min (δe false) (δe true)) ≤ δe b :=
@@ -486,8 +462,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
   obtain ⟨δ, hδ, hwin⟩ := exists_pos_forall_window hω p hH hHs hB hJ hJt hJe he he_inj
   refine ⟨δ, hδ, fun u a A hu hfl ha hA ↦ ?_⟩
   have hHs₁ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H) := hHs.of_le (by norm_num)
-  have hEb (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_le hω p hH hHs₁ hB hJt
-    ((hu k).of_le (by norm_num)) (hfl k) (ha k) (hA k)
+  have hEb (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le hω hH hHs₁ hB
+    hJt ((hu k).of_le (by norm_num)) (hfl k) (ha k) (hA k)
   -- Assemble the windows by the diagonal argument, for the energy measures and the energy
   -- densities of the `uₖ`.
   obtain ⟨φ, Z, g, hφ, -, hcard, hconc, hbd, hconv⟩ :=
@@ -511,17 +487,13 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
   refine ⟨φ, Z, v, hφ, (ENNReal.natCast_mul_ofReal_le_ofReal_iff (hEb 0).1).1 hcard,
     fun z hz ε hε ↦ ?_, hbd, hv, hev, hpt⟩
   -- The energy measure of a disc is the energy over the disc.
-  have hX (w : ℂ) : ContinuousOn (fun q : (ℝ × ℝ) × M ↦ (⟨q.2, ω.hamiltonianVectorField
-      (fun y ↦ p.perturbation H (equivRealProdCLM.symm q.1) y w) q.2⟩ : TangentBundle I M))
-      (univ ×ˢ univ) :=
-    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp)
-      ((contMDiff_uncurry_perturbation (p := p) hH hHs w).of_le (by norm_num))).continuous
-        |>.continuousOn
+  have hX (w : ℂ) := hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH hHs₁ w
   filter_upwards [hconc z hz _ (ball_mem_nhds z hε)] with n hn
   have h0 (y : ℝ × ℝ) := floerEnergyDensity_nonneg hω (hJt y _) (hfl (φ n) y)
   have hint := (ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_univ
     ((measurableSet_ball (x := z) (ε := ε)).inter MeasurableSet.univ) (subset_univ _)
-    ((hu (φ n)).of_le (by norm_num)).contMDiffOn (hX 1) (hX Complex.I) (fun y _ ↦ h0 y) (hEb 0).1
+    ((hu (φ n)).of_le (by norm_num)).contMDiffOn (hX 1).continuousOn (hX Complex.I).continuousOn
+    (fun y _ ↦ h0 y) (hEb 0).1
     ((setLIntegral_univ _).trans_le (hEb _).2)).1
   simpa only [inter_univ] using TauCeti.MeasureTheory.le_setIntegral_of_ofReal_le_withDensity
     measurableSet_ball MeasurableSet.univ hint (fun y _ ↦ h0 y) hn
