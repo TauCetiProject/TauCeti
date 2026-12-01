@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Geometry.Manifold.Measure.Differentiable
 
 /-!
@@ -303,59 +304,17 @@ theorem HasWeakMFDerivOnGroupoid.congr_deriv_of_isNullSet [IsManifold J 1 X]
     HasWeakMFDerivOnGroupoid G J I u du' s := by
   refine ⟨h.1, fun φ hφ ψ hψ ↦ (h.2 φ hφ ψ hψ).congr_ae_deriv ?_⟩
   rw [EventuallyEq, Opens.coe_interior, ae_restrict_iff' isOpen_interior.measurableSet]
-  filter_upwards [hnull.ae_extend_symm_notMem (hG hφ) volume] with z hz hzV
+  filter_upwards [Manifold.ae_extend_of_ae hnull.compl_mem_ae (hG hφ) volume] with z hz hzV
   exact chartTangentHom_congr
     (not_not.1 fun hne ↦ hz (interior_subset hzV).1 ⟨(interior_subset hzV).2.1, hne⟩)
-
-/-- A subset `A` of an open set `s` on which `u` is continuous is chart-null as soon as, in every
-pair of preferred charts, almost every point of the interior of the chart overlap is sent outside
-`A` by the inverse source chart. The boundary of the overlap is null, and countably many target
-charts cover its interior. -/
-theorem isNullSet_of_forall_ae_extChartAt_symm_notMem {A : Set X}
-    (hAs : A ⊆ s) (hs : IsOpen s) (hu : ContinuousOn u s)
-    (hA : ∀ (a : X) (b : M), ∀ᵐ z ∂volume.restrict (interior ((extChartAt J a).target ∩
-      (extChartAt J a).symm ⁻¹' (s ∩ u ⁻¹' (chartAt H b).source))),
-        (extChartAt J a).symm z ∉ A) : IsNullSet J A := by
-  rw [isNullSet_iff]
-  intro a μ _
-  let e := extChartAt J a
-  let W := e.target ∩ e.symm ⁻¹' s
-  let V (b : M) := interior W ∩ (u ∘ e.symm) ⁻¹' (chartAt H b).source
-  have hVo (b : M) : IsOpen (V b) :=
-    (hu.comp ((continuousOn_extChartAt_symm a).mono (interior_subset.trans inter_subset_left))
-      fun _ hz ↦ (interior_subset hz).2).isOpen_inter_preimage
-        isOpen_interior (chartAt H b).open_source
-  have hVsub (b : M) : V b ⊆ interior (e.target ∩ e.symm ⁻¹' (s ∩ u ⁻¹' (chartAt H b).source)) :=
-    interior_maximal (fun _ hz ↦ ⟨(interior_subset hz.1).1, (interior_subset hz.1).2, hz.2⟩)
-      (hVo b)
-  have hVnull (b : M) : μ (V b ∩ e.symm ⁻¹' A) = 0 := by
-    apply Measure.absolutelyContinuous_isAddHaarMeasure μ volume
-    have h := (ae_restrict_iff' isOpen_interior.measurableSet).1 (hA a b)
-    refine measure_mono_null (t := {z | z ∈ _ → e.symm z ∉ A}ᶜ) ?_ (mem_ae_iff.1 h)
-    exact fun z hz hi ↦ hi (hVsub b hz.1) hz.2
-  obtain ⟨B, hB, hBcov⟩ := isOpen_iUnion_countable V hVo
-  have hWnull : μ (W \ interior W) = 0 := (chartAt H' a).measure_diff_interior_extend_eq_zero hs μ
-  refine measure_mono_null ?_ (measure_union_null hWnull
-    ((measure_biUnion_null_iff hB).2 fun b _ ↦ hVnull b))
-  rintro z ⟨x, ⟨hxA, hxe⟩, rfl⟩
-  have hzx : e.symm (e x) = x := e.left_inv hxe
-  have hzW : e x ∈ W := ⟨e.map_source hxe, by simpa only [mem_preimage, hzx] using hAs hxA⟩
-  by_cases hzi : e x ∈ interior W
-  · have hzV : e x ∈ V (u x) := ⟨hzi, by
-      simpa only [mem_preimage, Function.comp_apply, hzx] using mem_chart_source H (u x)⟩
-    have hmem : e x ∈ ⋃ b, V b := mem_iUnion.2 ⟨u x, hzV⟩
-    obtain ⟨b, hb, hzVb⟩ := mem_iUnion₂.1 (hBcov ▸ hmem)
-    have hpre : e x ∈ e.symm ⁻¹' A := by rwa [mem_preimage, hzx]
-    exact Or.inr (mem_iUnion₂.2 ⟨b, hb, hzVb, hpre⟩)
-  · exact Or.inl ⟨hzW, hzi⟩
 
 /-- **Almost-everywhere uniqueness of the weak differential** on an open set `s`. -/
 theorem HasWeakMFDerivOnGroupoid.isNullSet_ne [IsManifold J 1 X] [HasGroupoid X G]
     [IsManifold I ∞ M] (hs : IsOpen s) (h₁ : HasWeakMFDerivOnGroupoid G J I u du s)
     (h₂ : HasWeakMFDerivOnGroupoid G J I u du' s) : IsNullSet J {x ∈ s | du x ≠ du' x} := by
   have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  refine isNullSet_of_forall_ae_extChartAt_symm_notMem (H := H) (fun _ hx ↦ hx.1) hs h₁.1
-    fun a b ↦ ?_
+  refine isNullSet_of_forall_ae_extChartAt_symm_notMem (H' := H) (fun _ hx ↦ hx.1) hs h₁.1
+    volume fun a b ↦ ?_
   have ha := StructureGroupoid.chart_mem_maximalAtlas G a
   have hb : chartAt H b ∈ IsManifold.maximalAtlas I ∞ M := IsManifold.chart_mem_maximalAtlas b
   have heq := (h₁.hasWeakFDerivOn_chart ha hb).ae_eq (h₂.hasWeakFDerivOn_chart ha hb)

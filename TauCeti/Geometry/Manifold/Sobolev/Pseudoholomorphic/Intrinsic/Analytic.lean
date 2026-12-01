@@ -60,7 +60,11 @@ theorem isWeakPseudoholomorphicOnGroupoid_iff_isWeakPseudoholomorphicOn (hs : Is
       funext z v
       exact ν.chartTermExtend_apply_eq_chartTerm_apply φ φ ψ (by simp)
         (EventuallyEq.of_eq (by simp)) v
-    simp [MemWkpLocMapOn, IsManifold.maximalAtlas, hTerm]
+    -- Identify the maximal atlases, the extended chart `φ.extend 𝓘(ℝ, ℂ)` with `φ`, the inverse
+    -- model map with the identity, and `chartTermExtend` with `chartTerm`.
+    simp only [IsManifold.maximalAtlas, OpenPartialHomeomorph.extend_modelWithCornersSelf,
+      OpenPartialHomeomorph.coe_toPartialEquiv_symm, modelWithCornersSelf_coe_symm,
+      CompTriple.comp_eq, preimage_inter, hTerm, MemWkpLocMapOn]
   · intro φ hφ z hz
     have hz' : z ∈ φ.target := by simpa using interior_subset hz
     rw [φ.mfderivWithin_extend_symm_of_mem_interior hz]
@@ -91,7 +95,9 @@ theorem isWeakPseudoholomorphicOnGroupoid_iff_isWeakPseudoholomorphicOnBordered 
   have hz' := interior_subset hz
   have hzim : 0 < z.im := interior_subset_setOf_im_pos φ.extend_target_subset_range hz
   rw [φ.mfderivWithin_extend_symm_of_mem_interior hz]
-  simpa [SmoothAlmostComplexStructure.toContMDiff_apply] using
+  -- Read the inverse extended chart as `φ.symm ∘ IX.symm` and the structure through `toContMDiff`.
+  simpa only [OpenPartialHomeomorph.extend_coe_symm, comp_apply,
+    SmoothAlmostComplexStructure.toContMDiff_toEndomorphism_apply, mul_one] using
     (SmoothAlmostComplexStructure.mfderiv_extend_symm_I_mul_of_mem_maximalAtlas hφ hz' hzim 1)
 
 end Bordered

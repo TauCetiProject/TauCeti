@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt.ChartSource
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -376,18 +375,11 @@ theorem chartField_apply_mvfderiv (J : ContMDiffAlmostComplexStructureFamily I M
     (hψs : MDifferentiableAt 𝓘(ℝ, G) I ψ.symm (ψ y)) (w : TangentSpace I y) :
     J.chartField φ ψ z (ψ y) (mvfderiv I ψ y w) =
       mvfderiv I ψ y (J.tangentEndomorphism (φ.symm z, y) w) := by
-  have hleft : mfderiv 𝓘(ℝ, G) I ψ.symm (ψ y) (mvfderiv I ψ y w) = w := by
-    rw [mvfderiv_apply_eq_mfderiv_apply]
-    exact ψ.mfderiv_symm_apply_mfderiv_apply hy hψ hψs w
-  rw [chartField_apply, ContMDiffAlmostComplexStructure.chartPushforward_apply, hleft,
-    mvfderiv_apply_eq_mfderiv_apply]
-  -- Name the inverse-chart point before substituting it in the dependent tangent fibres.
-  have readAt (y' : M) (hy' : y' = y) :
-      (mfderiv I 𝓘(ℝ, G) ψ y' ((J.freeze (φ.symm z)) y' w) : G) =
-        mfderiv I 𝓘(ℝ, G) ψ y (J.tangentEndomorphism (φ.symm z, y) w) := by
-    subst y'
-    rw [freeze_apply, tangentEndomorphism_apply]
-  exact readAt _ (ψ.left_inv hy)
+  have h := (J.freeze (φ.symm z)).mfderiv_comp_toEndomorphism ψ hy hψ hψs
+  rw [freeze_toEndomorphism_apply] at h
+  rw [chartField_apply, mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply,
+    tangentEndomorphism_apply]
+  exact (DFunLike.congr_fun h w).symm
 
 /-- **Changing the chart of the target.** For two charts `ψ₁` and `ψ₂` of `M` with values in
 normed spaces and a point `w` of the source of the transition `Θ = ψ₂ ∘ ψ₁⁻¹`, the derivative of

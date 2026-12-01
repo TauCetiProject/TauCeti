@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Sobolev.Pseudoholomorphic.Intrinsic
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Inhomogeneous.Chart
 import TauCeti.Geometry.Manifold.Sobolev.LocalMap.WeakDeriv.Calculus
-import TauCeti.Geometry.Manifold.Measure.Differentiable
+import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family.Chart
 import TauCeti.LinearAlgebra.Complex.Module
 
@@ -41,39 +41,6 @@ noncomputable section
 
 namespace TauCeti
 
-section Frame
-
-variable {T U E : Type*} [AddCommGroup T] [Module ℝ T] [TopologicalSpace T]
-  [AddCommGroup U] [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U] [ContinuousSMul ℝ U]
-  [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-
-private theorem equation_iff_eval_frame (a : ℂ ≃L[ℝ] T) (b : U ≃L[ℝ] E)
-    (j : T →L[ℝ] T) (J : U →L[ℝ] U) (K : E →L[ℝ] E) (L N : T →L[ℝ] U)
-    (hj : ∀ w, j (j w) = -w) (hJ : ∀ v, J (J v) = -v)
-    (hN : ∀ w, N (j w) = -J (N w)) (ha : a Complex.I = j (a 1))
-    (hb : ∀ w, b (J w) = K (b w)) :
-    L + J.comp (L.comp j) = (2 : ℝ) • N ↔
-      b (L (a 1)) + K (b (L (a Complex.I))) = (2 : ℝ) • b (N (a 1)) := by
-  let P := L + J.comp (L.comp j)
-  let Q := (2 : ℝ) • N
-  have hP (w : T) : P (j w) = -J (P w) := by
-    simp only [P, add_apply, ContinuousLinearMap.comp_apply, hj, map_neg, map_add, hJ]
-    abel
-  have hQ (w : T) : Q (j w) = -J (Q w) := by
-    simp [Q, hN]
-  have h₁ : P (a 1) = Q (a 1) ↔
-      b (L (a 1)) + K (b (L (a Complex.I))) = (2 : ℝ) • b (N (a 1)) := by
-    rw [← b.injective.eq_iff]
-    simp only [P, Q, add_apply, ContinuousLinearMap.comp_apply, map_add, map_smul,
-      smul_apply, ← ha, hb]
-  have hFrame : P = Q ↔ P (a 1) = Q (a 1) :=
-    ⟨fun h ↦ DFunLike.congr_fun h _, fun h ↦ ContinuousLinearMap.coe_inj.1 <|
-      LinearMap.eq_of_apply_eq_of_anticommute a.toLinearEquiv.toLinearMap a.surjective
-        j.toLinearMap J.toLinearMap ha hP hQ h⟩
-  exact hFrame.trans h₁
-
-end Frame
-
 section Charts
 
 variable {HX X : Type*} [TopologicalSpace HX] [TopologicalSpace X] [ChartedSpace HX X]
@@ -86,10 +53,6 @@ variable {HX X : Type*} [TopologicalSpace HX] [TopologicalSpace X] [ChartedSpace
   {ν : InhomogeneousTerm j J} {u : X → M} {s A : Set X}
   {du : ∀ x, TangentSpace IX x →L[ℝ] TangentSpace I (u x)}
   {φ : OpenPartialHomeomorph X HX} {ψ : OpenPartialHomeomorph M H}
-
-private def chartDomain (IX : ModelWithCorners ℝ ℂ HX) (φ : OpenPartialHomeomorph X HX)
-    (ψ : OpenPartialHomeomorph M H) (u : X → M) (s : Set X) : Set ℂ :=
-  (φ.extend IX).target ∩ (φ.extend IX).symm ⁻¹' (s ∩ u ⁻¹' ψ.source)
 
 private theorem equation_iff_chartEquation
     (hφ : φ ∈ IsManifold.maximalAtlas IX 1 X) (hψ : ψ ∈ IsManifold.maximalAtlas I ∞ M)
@@ -149,9 +112,13 @@ private theorem equation_iff_chartEquation
     rw [hψE, hbMv]
     exact congrArg (fun w ↦ (2 : ℝ) • b (ν.val.tangentHom (x, u x) w)) (haAt 1)
   dsimp only
-  rw [hD, hD, hTerm]
-  exact equation_iff_eval_frame a b (j.toEndomorphism x) (J.tangentEndomorphism (x, u x))
-    _ (du x) (ν.val.tangentHom (x, u x)) hjSq (J.tangentEndomorphism_apply_apply _) hν haI hJ
+  rw [hD, hD, hTerm, ← ContinuousLinearMap.coe_inj, ContinuousLinearMap.toLinearMap_add,
+    ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp,
+    ContinuousLinearMap.toLinearMap_smul]
+  exact LinearMap.add_comp_comp_eq_smul_iff_apply_one a.toLinearEquiv.toLinearMap a.surjective
+    b.toLinearEquiv.toLinearMap b.injective (j.toEndomorphism x).toLinearMap
+    (J.tangentEndomorphism (x, u x)).toLinearMap _ (du x).toLinearMap
+    (ν.val.tangentHom (x, u x)).toLinearMap hjSq (J.tangentEndomorphism_apply_apply _) hν haI hJ
 
 private theorem weakEquation_chart {G : StructureGroupoid HX} {p : ENNReal}
     (h : IsWeakPseudoholomorphicOnGroupoid G ν p u s)
@@ -161,7 +128,8 @@ private theorem weakEquation_chart {G : StructureGroupoid HX} {p : ENNReal}
       mfderivWithin 𝓘(ℝ, ℂ) IX (φ.extend IX).symm (range IX) z Complex.I =
         j ((φ.extend IX).symm z)
           (mfderivWithin 𝓘(ℝ, ℂ) IX (φ.extend IX).symm (range IX) z (1 : ℂ))) :
-    IsWeakCauchyRiemannOn p (chartDomain IX φ ψ u s)
+    IsWeakCauchyRiemannOn p
+      ((φ.extend IX).target ∩ (φ.extend IX).symm ⁻¹' (s ∩ u ⁻¹' ψ.source))
       (J.chartField φ (ψ.extendTrans I (Homeomorph.refl E)) ∘ IX.symm)
       (ν.chartTermExtend φ (ψ.extendTrans I (Homeomorph.refl E)))
       (ψ.extendTrans I (Homeomorph.refl E) ∘ u ∘ (φ.extend IX).symm) := by
@@ -170,8 +138,10 @@ private theorem weakEquation_chart {G : StructureGroupoid HX} {p : ENNReal}
   apply isWeakCauchyRiemannOn_iff_forall_hasWeakFDerivOn.2
   refine ⟨φ.continuousOn_extend_comp_symm ψ hu.continuousOn Subset.rfl,
     hu.memWkpLoc_chart hφ hψ, fun D hD ↦ ?_⟩
-  have ha := (isCauchyRiemannEquationAEOn_iff.1 heq).ae_extend_symm_notMem hφ₁ volume
-  have hD' : ∀ᵐ z ∂volume.restrict (interior (chartDomain IX φ ψ u s)),
+  have ha := Manifold.ae_extend_of_ae (isCauchyRiemannEquationAEOn_iff.1 heq).compl_mem_ae hφ₁
+    volume
+  have hD' : ∀ᵐ z ∂volume.restrict
+      (interior ((φ.extend IX).target ∩ (φ.extend IX).symm ⁻¹' (s ∩ u ⁻¹' ψ.source))),
       D z = chartTangentHom IX I φ ψ u du z := hD.ae_eq (hdu.hasWeakFDerivOn_chart hφ hψ)
   rw [ae_restrict_iff' isOpen_interior.measurableSet] at hD' ⊢
   filter_upwards [ha, hD'] with z hzEq hzD hz
@@ -182,8 +152,9 @@ private theorem weakEquation_chart {G : StructureGroupoid HX} {p : ENNReal}
     (hj z htz)).1 (not_not.1 fun hne ↦ hzEq hp.1 ⟨hp.2.1, hne⟩)
   simpa only [ψ.coe_extendTrans_refl, Function.comp_apply] using hchart
 
-/-- For a fixed groupoid, if inverse charts intertwine `i` with the source structure in their
-interiors, the intrinsic equation is equivalent to the planar weak equations in those charts.
+/-- For a fixed groupoid, if in the interior of each chart target the derivative of the inverse
+chart sends multiplication by `Complex.I` to the source structure `j`, the intrinsic equation is
+equivalent to the planar weak equations in those charts.
 The local Sobolev condition is measured on their full overlaps, including the boundary. -/
 theorem isWeakPseudoholomorphicOnGroupoid_iff_memWkpLocMapOnGroupoid_isWeakCauchyRiemannOn
     {G : StructureGroupoid HX}
@@ -206,8 +177,8 @@ theorem isWeakPseudoholomorphicOnGroupoid_iff_memWkpLocMapOnGroupoid_isWeakCauch
     fun ⟨hu, heq⟩ ↦ ?_⟩
   obtain ⟨du, hdu⟩ := hu.exists_hasWeakMFDerivOnGroupoid hG hs
   refine IsWeakPseudoholomorphicOnGroupoid.intro hu hdu (isCauchyRiemannEquationAEOn_iff.2 ?_)
-  refine isNullSet_of_forall_ae_extChartAt_symm_notMem (H := H) (fun _ hx ↦ hx.1) hs
-    hu.continuousOn ?_
+  refine isNullSet_of_forall_ae_extChartAt_symm_notMem (H' := H) (fun _ hx ↦ hx.1) hs
+    hu.continuousOn volume ?_
   intro a b
   let φ := chartAt HX a
   let ψ := chartAt H b
@@ -218,7 +189,7 @@ theorem isWeakPseudoholomorphicOnGroupoid_iff_memWkpLocMapOnGroupoid_isWeakCauch
   have hae := h.ae_eq_of_hasWeakFDerivOn (hdu.hasWeakFDerivOn_chart hφ hψ)
   rw [ae_restrict_iff' isOpen_interior.measurableSet] at hae ⊢
   filter_upwards [hae] with z hzEq hz hbad
-  have hp : z ∈ chartDomain IX φ ψ u s := interior_subset hz
+  have hp := interior_subset hz
   have htz : z ∈ interior (φ.extend IX).target := (interior_mono inter_subset_left) hz
   apply hbad.2
   apply (equation_iff_chartEquation (du := du) (ν := ν) (hG hφ) hψ hp.1 hp.2.2 (hj φ hφ z htz)).2
