@@ -45,11 +45,6 @@ Invariant subspaces are recognized through the action of rational points
   isotropic subrepresentation `N` with `dim Nᗮ ≤ dim N + 1`, for a possibly degenerate form.
 * `LinearMap.BilinForm.IsSymm.exists_maximal_isotropic_subcomodule_of_isSolvable`: for a
   nondegenerate form, an invariant isotropic subrepresentation `N` with `dim M ≤ 2 dim N + 1`.
-
-## References
-
-* A. Borel, *Linear Algebraic Groups*, 2nd ed. (1991), §10.5 and §11.
-* J. S. Milne, *Algebraic Groups* (2017), §16 and §24.6.
 -/
 
 public section
