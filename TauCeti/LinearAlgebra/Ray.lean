@@ -78,6 +78,7 @@ theorem Module.Ray.map_units_smul {N : Type*} [AddCommMonoid N] [Module R N] (f 
 
 /-- Transporting a ray along a composite of linear equivalences is transporting it along each in
 turn. -/
+@[simp]
 theorem Module.Ray.map_trans {N P : Type*} [AddCommMonoid N] [Module R N] [AddCommMonoid P]
     [Module R P] (e₁ : M ≃ₗ[R] N) (e₂ : N ≃ₗ[R] P) (v : Module.Ray R M) :
     Module.Ray.map (e₁.trans e₂) v = Module.Ray.map e₂ (Module.Ray.map e₁ v) := by
