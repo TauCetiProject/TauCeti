@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Morrey
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov
 public import TauCeti.Analysis.Sobolev.Wkp.Compactness
 public import TauCeti.Analysis.Sobolev.Wkp.Exponent
+public import TauCeti.Analysis.Sobolev.Wkp.FirstOrderZero
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary.Regularity
@@ -441,6 +442,48 @@ theorem eq_iff_ae_traceCLM_comp_add_inner_add_mul_eq {F : Type*} [NormedAddCommG
   · filter_upwards [hT u, h] with x h₁ h₂
     rw [h₁, h₂]
 
+/-- **Ellipticity along the segment from the identity.** If `λ ‖ξ‖² ≤ ⟪a ξ, ξ⟫` for every `ξ`, then
+for `t ∈ [0, 1]` the operator `(1 - t) I + t a` is elliptic with constant `min 1 λ`. -/
+theorem min_one_mul_norm_sq_le_inner_one_sub_smul_id_add_smul_apply {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] {a : F →L[ℝ] F} {lam : ℝ}
+    (ha : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪a ξ, ξ⟫_ℝ) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (ξ : F) :
+    min 1 lam * ‖ξ‖ ^ 2 ≤ ⟪((1 - t) • ContinuousLinearMap.id ℝ F + t • a) ξ, ξ⟫_ℝ := by
+  have hm₁ : min 1 lam * ‖ξ‖ ^ 2 ≤ ‖ξ‖ ^ 2 :=
+    mul_le_of_le_one_left (sq_nonneg _) (min_le_left _ _)
+  have hm₂ : min 1 lam * ‖ξ‖ ^ 2 ≤ ⟪a ξ, ξ⟫_ℝ :=
+    (mul_le_mul_of_nonneg_right (min_le_right _ _) (sq_nonneg _)).trans (ha ξ)
+  simp only [add_apply, smul_apply,
+    ContinuousLinearMap.id_apply, inner_add_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
+  nlinarith [mul_le_mul_of_nonneg_left hm₁ (sub_nonneg.2 ht.2),
+    mul_le_mul_of_nonneg_left hm₂ ht.1]
+
+/-- **The segment from the Laplacian.** If bounded operators `T₀` and `T₁` on `W^{2,p}(Ω)` agree
+almost everywhere with `u ↦ Δu` and with `u ↦ tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u`, then
+`(1 - t) T₀ + t T₁` agrees almost everywhere with the operator of the same form with coefficients
+`(1 - t) I + t A`, `t b` and `t c`. -/
+theorem ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+    {Omega : Opens F} {A : F → F →L[ℝ] F} {b : F → F} {c : F → ℝ}
+    {T₀ T₁ : Wkp (volume : Measure F) Omega p 2 →L[ℝ] Lp ℝ p ((volume : Measure F).restrict Omega)}
+    (hT₀ : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set F),
+      T₀ u x = LinearMap.trace ℝ F (iteratedGradient 1 u x))
+    (hT₁ : ∀ u, ∀ᵐ x ∂volume.restrict (Omega : Set F),
+      T₁ u x = traceCLM ℝ F (A x ∘L iteratedGradient 1 u x) +
+        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c x * value 2 u x)
+    (t : ℝ) (u : Wkp (volume : Measure F) Omega p 2) :
+    ∀ᵐ x ∂volume.restrict (Omega : Set F),
+      traceCLM ℝ F (((1 - t) • ContinuousLinearMap.id ℝ F + t • A x) ∘L iteratedGradient 1 u x) +
+        ⟪t • b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + t * c x * value 2 u x =
+          AffineMap.lineMap T₀ T₁ t u x := by
+  rw [AffineMap.lineMap_apply_module]
+  filter_upwards [hT₀ u, hT₁ u, Lp.coeFn_add ((1 - t) • T₀ u) (t • T₁ u),
+    Lp.coeFn_smul (1 - t) (T₀ u), Lp.coeFn_smul t (T₁ u)] with x h₀ h₁ hadd hs₀ hs₁
+  simp only [add_apply, smul_apply, hadd, Pi.add_apply,
+    hs₀, hs₁, Pi.smul_apply, h₀, h₁, ContinuousLinearMap.add_comp, ContinuousLinearMap.smul_comp,
+    ContinuousLinearMap.id_comp, map_add, map_smul, traceCLM_apply, smul_eq_mul,
+    real_inner_smul_left]
+  ring
+
 /-- **The a priori estimate for the Dirichlet problem** (Gilbarg–Trudinger, Lemma 9.17). Let
 `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary: near each boundary point, in rigid
 coordinates, `Ω` lies above the graph of a differentiable function with locally Lipschitz
@@ -577,11 +620,7 @@ private theorem exists_norm_le_mul_norm_hessianTraceL (hp : 1 < p) (hp_top : p �
     exact isClosed_iInter fun ξ => isClosed_le continuous_const
       ((continuous_id.clm_apply continuous_const).inner continuous_const)
   -- The Banach space `M = W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` and the family `A ↦ tr (A ∘ D²·)` on it.
-  set M : Submodule ℝ (Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2) :=
-    (w1p0Submodule volume Omega p).toSubmodule.comap (firstOrderL 1).toLinearMap
-  have hM : ∀ u, u ∈ M ↔ firstOrder 1 u ∈ w1p0Submodule volume Omega p := fun u => by
-    rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, firstOrderL_apply,
-      ClosedSubmodule.mem_toSubmodule_iff]
+  set M := firstOrderW1p0Submodule (volume : Measure (WithLp 2 (ℝ × E))) Omega p 1
   have hLc : Continuous fun A : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E) =>
       (hessianTraceL (p := p) Omega A).comp M.subtypeL :=
     (continuous_hessianTraceL Omega).clm_comp continuous_const
@@ -594,13 +633,13 @@ private theorem exists_norm_le_mul_norm_hessianTraceL (hp : 1 < p) (hp_top : p �
       (ae_of_all _ fun _ => by simp) (c := 0) (γ := 0) aestronglyMeasurable_const
       (ae_of_all _ fun _ => by simp) (ae_of_all _ fun _ => le_rfl)
     refine ⟨C, fun u => ?_⟩
-    simpa using hC u _ ((hM u).1 u.property)
+    simpa using hC u _ (mem_firstOrderW1p0Submodule.1 u.property)
       ((coeFn_hessianTraceL Omega A (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)).mono
         fun x hx => by simp only [Pi.zero_apply, inner_zero_left, zero_mul, add_zero, hx])
   exact ⟨C, fun A hA hAΛ u hu => by
     -- `mem_closedBall_zero_iff` does not unify with the operator norm here; `dist` does.
     have hAK : A ∈ K := ⟨hA, mem_closedBall.2 ((dist_zero_right A).le.trans hAΛ)⟩
-    simpa using hC A hAK ⟨u, (hM u).2 hu⟩⟩
+    simpa using hC A hAK ⟨u, mem_firstOrderW1p0Submodule.2 hu⟩⟩
 
 /-- **The a priori estimate, uniformly in the coefficients** (Gilbarg–Trudinger, Lemma 9.17, for
 constant coefficients). Let `Ω ⊆ ℝ × E` be a bounded open set with `C^{1,1}` boundary, as in

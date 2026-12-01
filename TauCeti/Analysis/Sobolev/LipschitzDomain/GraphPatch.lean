@@ -39,6 +39,8 @@ bounds from derivative bounds, the Sobolev theory) then applies to it.
 * `Set.HasLipschitzGraphBoundary.isLipschitzDomain`: in particular, so is a set with Lipschitz
   graph boundary, for instance a set with `C^{2,α}` boundary
   (`Set.HasC2HolderBoundary.hasLipschitzGraphBoundary`).
+* `TauCeti.exists_affineIsometryEquiv_of_mem_frontier_preimage`: boundary charts with
+  differentiable graphs and locally Lipschitz derivatives transport along linear isometries.
 * `Set.HasC11GraphBoundary.exists_chart_of_mem_frontier`: a set with `C^{1,1}` graph boundary
   has, at each frontier point, a chart whose graph is differentiable with Lipschitz derivative.
 -/
@@ -137,6 +139,31 @@ theorem isLipschitzDomain_of_forall_ball_inter_eq {n : ℕ} (hF : finrank ℝ F 
       simp only [mem_inter_iff, mem_ofPred_eq, inner_smul_right, mul_lt_mul_iff_right₀ hc]
       exact Set.ext_iff.1 hΩ z)
   exact ⟨e, _, _, _, _, hchart, hex ▸ zero_mem_normalCylinder hchart.height_pos hchart.radius_pos⟩
+
+/-- **Transport of `C^{1,1}` boundary charts along a linear isometry.** Let `Ω ⊆ F` have, at each
+frontier point `x`, a chart `e : F ≃ ℝ × E` with `e x = 0` in which `Ω` is the region above the
+graph of a differentiable function `φ` with `φ 0 = 0` and locally Lipschitz derivative. Then for
+every linear isometry `g : G ≃ F`, the preimage `g⁻¹(Ω)` has such charts at each frontier point,
+namely `g` followed by the charts of `Ω`, with the same graphs. -/
+theorem exists_affineIsometryEquiv_of_mem_frontier_preimage {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] {g : G ≃ₗᵢ[ℝ] F} {Ω : Set F}
+    (hbdry : ∀ x ∈ frontier Ω, ∃ (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
+      e x = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧ LocallyLipschitz (fderiv ℝ φ) ∧
+        ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ Ω ↔ φ z.snd < z.fst))
+    {y : G} (hy : y ∈ frontier (g ⁻¹' Ω)) :
+    ∃ (e : G ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (φ : E → ℝ) (h₀ r₀ : ℝ),
+      e y = 0 ∧ 0 < h₀ ∧ 0 < r₀ ∧ φ 0 = 0 ∧ Differentiable ℝ φ ∧ LocallyLipschitz (fderiv ℝ φ) ∧
+        ∀ z ∈ normalCylinder h₀ r₀, (e.symm z ∈ g ⁻¹' Ω ↔ φ z.snd < z.fst) := by
+  have hy' : g y ∈ frontier Ω := by
+    have h := g.toHomeomorph.preimage_frontier Ω
+    rw [LinearIsometryEquiv.coe_toHomeomorph] at h
+    rw [← mem_preimage, h]
+    exact hy
+  obtain ⟨e, φ, h₀, r₀, hey, hh₀, hr₀, hφ0, hφ, hDφ, hgraph⟩ := hbdry _ hy'
+  refine ⟨g.toAffineIsometryEquiv.trans e, φ, h₀, r₀, hey, hh₀, hr₀, hφ0, hφ, hDφ,
+    fun z hz => ?_⟩
+  rw [← hgraph z hz]
+  exact iff_of_eq (congrArg (· ∈ Ω) (g.toAffineIsometryEquiv.apply_symm_apply _))
 
 end TauCeti
 
