@@ -42,6 +42,8 @@ give residue-field generators even after restricting the source to an open subsc
   separably closed field is separably closed.
 * `AlgebraicGeometry.Spec.isIso_fromSpecResidueField`: for a field `k`, the morphism
   `Spec κ(s) ⟶ Spec k` from the residue field at the unique point is an isomorphism.
+* `AlgebraicGeometry.Spec.exists_algebra_residueField`: the residue field of `Spec k` is a finite
+  `k`-algebra whose spectrum maps to `Spec k` by the canonical morphism.
 * `AlgebraicGeometry.Scheme.eq_of_SpecMap_comp_fromSpecResidueField`: maps out of `κ(x)` are
   determined by their spectra composed with `Spec κ(x) ⟶ X`, since this morphism is a monomorphism.
 * `AlgebraicGeometry.Scheme.fromSpecResidueField_closedPoint_mem`: the closed point of
@@ -132,6 +134,24 @@ instance Spec.isIso_fromSpecResidueField {k : Type u} [Field k] (s : Spec (.of k
     ext a; simp [Ideal.algEquivResidueFieldOfField_apply]
   rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField, ← h]
   infer_instance
+
+/-- For a field `k` and the point `s` of `Spec k`, the residue field `κ(s)` carries a `k`-algebra
+structure under which it is finite-dimensional over `k` and the morphism `Spec κ(s) ⟶ Spec k` of
+its algebra map is the canonical morphism `Spec κ(s) ⟶ Spec k` of the residue field. This moves
+statements over `κ(s)` to statements over `k` through results about finite field extensions. -/
+theorem Spec.exists_algebra_residueField {k : Type u} [Field k] (s : Spec (.of k)) :
+    ∃ _ : Algebra k ((Spec (.of k)).residueField s),
+      FiniteDimensional k ((Spec (.of k)).residueField s) ∧
+        Spec.map (CommRingCat.ofHom (algebraMap k ((Spec (.of k)).residueField s))) =
+          (Spec (.of k)).fromSpecResidueField s := by
+  let : Algebra k ((Spec (.of k)).residueField s) :=
+    (Spec.preimage ((Spec (.of k)).fromSpecResidueField s)).hom.toAlgebra
+  have he : Spec.map (CommRingCat.ofHom (algebraMap k ((Spec (.of k)).residueField s))) =
+      (Spec (.of k)).fromSpecResidueField s :=
+    Spec.map_preimage _
+  have hiso : IsIso (Spec.map (CommRingCat.ofHom (algebraMap k ((Spec (.of k)).residueField s)))) :=
+    he ▸ inferInstance
+  exact ⟨this, .of_surjective (Algebra.linearMap k _) (isIso_SpecMap_iff.mp hiso).surjective, he⟩
 
 section residueFieldCongr
 
