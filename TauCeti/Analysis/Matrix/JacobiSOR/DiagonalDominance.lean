@@ -65,6 +65,13 @@ theorem diag_ne_zero_of_sum_row_lt_diag {α : Type*} [NormedAddCommGroup α] [De
     {M : Matrix ι ι α} (h : ∀ i, ∑ j ∈ univ.erase i, ‖M i j‖ < ‖M i i‖) (i : ι) : M i i ≠ 0 :=
   norm_pos_iff.mp ((sum_nonneg fun _ _ ↦ norm_nonneg _).trans_lt (h i))
 
+/-- Finitely many reals below `1` have a common bound `q` with `0 ≤ q < 1`. -/
+private theorem exists_nonneg_lt_one_forall_le {β : Type*} [Finite β] {f : β → ℝ}
+    (h : ∀ i, f i < 1) : ∃ q, 0 ≤ q ∧ q < 1 ∧ ∀ i, f i ≤ q := by
+  obtain ⟨⟨q, hq⟩, hfq⟩ := Finite.exists_le fun i ↦ (⟨f i, h i⟩ : Set.Iio (1 : ℝ))
+  exact ⟨max q 0, le_max_right _ _, max_lt hq one_pos,
+    fun i ↦ le_max_of_le_left (Subtype.mk_le_mk.mp (hfq i))⟩
+
 section Jacobi
 
 variable [DecidableEq ι]
@@ -77,8 +84,9 @@ private theorem norm_jacobiMatrix_mulVec_apply_le (hA : ∀ i, A i i ≠ 0) (v :
     rw [jacobiMatrix_apply fun i ↦ (hA i).isUnit, Ring.inverse_eq_inv']
   rw [mulVec, dotProduct, ← sum_erase (a := i) _ (by simp [hJ, hA i]), sum_div, sum_mul]
   refine (norm_sum_le _ _).trans (sum_le_sum fun j hj ↦ ?_)
-  rw [hJ, one_apply_ne (ne_of_mem_erase hj).symm, zero_sub, neg_mul, norm_neg, norm_mul,
-    norm_mul, norm_inv, inv_mul_eq_div]
+  have hJj : ‖jacobiMatrix A i j‖ = ‖A i j‖ / ‖A i i‖ := by
+    simp [hJ, one_apply_ne (ne_of_mem_erase hj).symm, div_eq_inv_mul]
+  rw [norm_mul, hJj]
   exact mul_le_mul_of_nonneg_left (norm_le_pi_norm v j) (by positivity)
 
 /-- The Jacobi matrix of a matrix that is strictly diagonally dominant by rows contracts the
@@ -88,17 +96,9 @@ theorem exists_norm_jacobiMatrix_mulVec_le_of_sum_row_lt_diag
     (h : ∀ i, ∑ j ∈ univ.erase i, ‖A i j‖ < ‖A i i‖) :
     ∃ q < 1, ∀ v, ‖jacobiMatrix A *ᵥ v‖ ≤ q * ‖v‖ := by
   have hA := diag_ne_zero_of_sum_row_lt_diag h
-  -- A common bound `q < 1` for the finitely many row ratios.
-  obtain ⟨⟨q, hq⟩, hfq⟩ := Finite.exists_le fun i ↦ (⟨_, (div_lt_one (norm_pos_iff.mpr (hA i))).mpr
-    (h i)⟩ : Set.Iio (1 : ℝ))
-  simp only [Subtype.mk_le_mk] at hfq
-  refine ⟨q, hq, fun v ↦ ?_⟩
-  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
-  · simp [Subsingleton.elim v 0]
-  -- `q` bounds a nonnegative ratio, so it is nonnegative.
-  have hq0 : 0 ≤ q := (div_nonneg (sum_nonneg fun _ _ ↦ norm_nonneg _) (norm_nonneg _)).trans
-    (hfq i₀)
-  refine (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun i ↦ ?_
+  obtain ⟨q, hq0, hq, hfq⟩ := exists_nonneg_lt_one_forall_le fun i ↦
+    (div_lt_one (norm_pos_iff.mpr (hA i))).mpr (h i)
+  refine ⟨q, hq, fun v ↦ (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun i ↦ ?_⟩
   exact (norm_jacobiMatrix_mulVec_apply_le hA v i).trans
     (mul_le_mul_of_nonneg_right (hfq i) (norm_nonneg v))
 
@@ -149,7 +149,7 @@ private theorem norm_mul_norm_sorMatrix_one_mulVec_apply_le (hA : ∀ i, A i i �
         (∑ j, ‖strictUpperPart A i j‖) * ‖v‖ := by
   set w := sorMatrix A 1 *ᵥ v
   have hsplit := diagonal_add_smul_strictLowerPart_mul_sorMatrix (fun i ↦ (hA i).isUnit) 1
-  rw [one_smul, sub_self, zero_smul, zero_sub, one_smul] at hsplit
+  simp only [one_smul, sub_self, zero_smul, zero_sub] at hsplit
   have hw : diagonal A.diag *ᵥ w + strictLowerPart A *ᵥ w = -(strictUpperPart A *ᵥ v) := by
     rw [← add_mulVec, mulVec_mulVec, hsplit, neg_mulVec]
   have hwi : A i i * w i = -(strictLowerPart A *ᵥ w) i - (strictUpperPart A *ᵥ v) i := by
@@ -175,10 +175,8 @@ theorem exists_norm_sorMatrix_one_mulVec_le_of_sum_row_lt_diag
     (sum_norm_strictLowerPart_add_sum_norm_strictUpperPart A i).trans_lt (h i)
   have hb (i : ι) : 0 ≤ b i := sum_nonneg fun _ _ ↦ norm_nonneg _
   have hpos (i : ι) : 0 < ‖A i i‖ - a i := by linarith [hab i, hb i]
-  -- A common bound `q < 1` for the finitely many row ratios.
-  obtain ⟨⟨q, hq⟩, hfq⟩ := Finite.exists_le fun i ↦
-    (⟨b i / (‖A i i‖ - a i), (div_lt_one (hpos i)).mpr (by linarith [hab i])⟩ : Set.Iio (1 : ℝ))
-  simp only [Subtype.mk_le_mk] at hfq
+  obtain ⟨q, -, hq, hfq⟩ := exists_nonneg_lt_one_forall_le fun i ↦
+    (div_lt_one (hpos i)).mpr (by linarith [hab i] : b i < ‖A i i‖ - a i)
   refine ⟨q, hq, fun v ↦ ?_⟩
   rcases isEmpty_or_nonempty ι with hι | hι
   · simp [Subsingleton.elim v 0]
