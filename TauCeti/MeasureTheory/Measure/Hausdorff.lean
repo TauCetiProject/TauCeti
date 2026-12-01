@@ -203,8 +203,8 @@ theorem hausdorffMeasure_image_le_of_norm_sub_le {E F : Type*} [NormedAddCommGro
   have hB : MeasurableSet B := measurableSet_toMeasurable μ A
   rw [← measure_toMeasurable A]
   obtain ⟨D, hDm, hDd, hBD, hDN⟩ := exists_disjoint_measurableSet_cover_of_mem_nhds
-    (hA.mono hAB) (fun x ↦ ball x (δ / 2)) (fun x _ ↦ ball_mem_nhds x (by linarith))
-    (fun _ _ ↦ measurableSet_ball)
+    (hA.mono hAB) (HereditarilyLindelofSpace.isLindelof B) (fun x ↦ ball x (δ / 2))
+    (fun x _ ↦ ball_mem_nhds x (by linarith)) (fun _ _ ↦ measurableSet_ball)
   have hhol (j : ℕ) : HolderOnWith ε (r : ℝ≥0) f (A ∩ D j) := by
     obtain ⟨c, -, hc⟩ := hDN j
     intro x hx y hy
