@@ -13,6 +13,7 @@ import Mathlib.Basic.Countable.Small
 import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
 import Mathlib.CategoryTheory.Limits.MonoCoprod
 import Mathlib.CategoryTheory.Presentable.StrongGenerator
+import TauCeti.CategoryTheory.Limits.Shapes.CokernelOfLift
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.ModCat.Evaluation
 import TauCeti.CategoryTheory.Preadditive.Projective.Basic
@@ -129,23 +130,6 @@ private theorem presented_coproduct {κ : Cardinal.{v}} [Fact κ.IsRegular]
        yonedaCoproducts_iff.{v, v, u}.2
         ⟨_, hasCardinalLT_sigma _ _ hI hG, fun p ↦ Y p.1 p.2, ⟨b.symm⟩⟩⟩)
 
-private theorem exists_isColimit_cokernelCofork_desc_of_lift
-    {F U R B : ModCat.{v} C} (p : U ⟶ F) [Epi p] {b : R ⟶ B}
-    {q : CokernelCofork b} (hq : IsColimit q) (f : F ⟶ q.pt)
-    {c : BinaryCofan R U} (hc : IsColimit c) (l : U ⟶ B) (hl : l ≫ q.π = p ≫ f) :
-    ∃ h, Nonempty (IsColimit (CokernelCofork.ofπ (f := BinaryCofan.IsColimit.desc hc b l)
-      (q.π ≫ cokernel.π f) h)) := by
-  have h : BinaryCofan.IsColimit.desc hc b l ≫ q.π ≫ cokernel.π f = 0 := by
-    apply BinaryCofan.IsColimit.hom_ext hc
-    · simp [reassoc_of% q.condition]
-    · simp [reassoc_of% hl]
-  have : Epi q.π := Cofork.IsColimit.epi hq
-  refine ⟨h, ⟨CokernelCofork.IsColimit.ofπ' _ _ fun t ht ↦ ?_⟩⟩
-  obtain ⟨m, hm⟩ := CokernelCofork.IsColimit.desc' hq t (by simpa using c.inl ≫= ht)
-  have hlt : l ≫ t = 0 := by simpa using c.inr ≫= ht
-  have hf : f ≫ m = 0 := (cancel_epi p).1 (by simp [← reassoc_of% hl, hm, hlt])
-  exact ⟨cokernel.desc f m hf, by simp [hm]⟩
-
 private theorem presented_cokernel {κ : Cardinal.{v}} (hκ : ℵ₀ ≤ κ)
     {F G : ModCat.{v} C} (f : F ⟶ G)
     (hF : (yonedaCoproducts C (fun J : Type v ↦ HasCardinalLT J κ)).presented F)
@@ -169,9 +153,8 @@ private theorem presented_cokernel {κ : Cardinal.{v}} (hκ : ℵ₀ ≤ κ)
   let gens := Cofan.mk (∐ B ∘ Sum.inr) (Sigma.ι (B ∘ Sum.inr))
   let hc := MonoCoprod.isColimitBinaryCofanSum source rels gens
     (coproductIsCoproduct _) (coproductIsCoproduct _) (coproductIsCoproduct _)
-  obtain ⟨hr, ⟨hcr⟩⟩ := exists_isColimit_cokernelCofork_desc_of_lift p hq f hc l hl
-  exact .of_isColimit (BinaryCofan.IsColimit.desc hc b l)
-    (CokernelCofork.ofπ (q ≫ cokernel.π f) hr) hcr
+  exact .of_isColimit (BinaryCofan.IsColimit.desc hc b l) _
+    (isColimitCokernelCoforkOfLift p hc hq (cokernelIsCokernel f) hl)
     ⟨yonedaCoproducts_iff.{v, v, u}.2
       ⟨_, (hasCardinalLT_sum_iff _ _ _ hκ).2 ⟨hR, hJ⟩, V, ⟨Iso.refl _⟩⟩,
      yonedaCoproducts_iff.{v, v, u}.2 ⟨S, hS, W, ⟨Iso.refl _⟩⟩⟩
