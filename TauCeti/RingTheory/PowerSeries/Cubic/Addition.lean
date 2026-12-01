@@ -141,15 +141,12 @@ private theorem subst_X_of_cubic_series (h : y ^ 2 + C a * x * y = x ^ 3 + x) (i
           x.subst (MvPowerSeries.X i) := by
   have hX : HasSubst (MvPowerSeries.X i : MvPowerSeries (Fin 2) R) :=
     HasSubst.of_constantCoeff_zero (by simp)
-  refine ⟨?_, ?_, ?_⟩
   -- substitution is an algebra map, and it sends `C a` to `C a`
-  on_goal 3 => rw [← subst_C (a := (MvPowerSeries.X i : MvPowerSeries (Fin 2) R)) a]
-  on_goal 3 => have := congrArg (substAlgHom hX) h
-  all_goals
-    simp only [← coe_substAlgHom hX, map_add, map_sub, map_mul, map_pow, map_one,
-      map_ofNat] at *
-    simp only [coe_substAlgHom, subst_C] at *
-  exact this
+  have hC : substAlgHom hX (C a) = MvPowerSeries.C a := by rw [coe_substAlgHom, subst_C]
+  refine ⟨?_, ?_, ?_⟩
+  · simp [← coe_substAlgHom hX, map_ofNat, hC]
+  · simp [← coe_substAlgHom hX, map_ofNat, hC]
+  · simpa [← coe_substAlgHom hX, hC] using congrArg (substAlgHom hX) h
 
 /-- The derivation `∂₀ - ∂₁` kills Euler's formula at `(x(z₀), y(z₀))` and `(x(z₁), y(z₁))`:
 it moves the two points in opposite directions along the invariant vector field. -/
