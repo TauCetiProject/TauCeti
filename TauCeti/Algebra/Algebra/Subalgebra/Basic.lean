@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import TauCeti.Algebra.Module.Equiv.Basic
+import Mathlib.Algebra.Algebra.Tower
 
 /-!
 # Subalgebras over different base rings, and division by natural numbers
@@ -39,6 +40,8 @@ subalgebra.
   isomorphism and its inverse commute with the inclusions into `A`.
 * `Subalgebra.natCast_mul_mem_iff`: if `(m : K)` is a unit, a `K`-subalgebra contains `m * t`
   exactly when it contains `t`.
+* `Subalgebra.algebraMap_algebraMap_mem`: in a scalar tower `R → S → A`, an `R`-subalgebra of `A`
+  contains `algebraMap S A (algebraMap R S r)`.
 * `Subalgebra.isSMulRegular_of_coe`: an element of a subalgebra which is regular in the ambient
   algebra is regular in the subalgebra.
 -/
@@ -122,6 +125,13 @@ theorem natCast_mul_mem_iff {K L : Type*} [CommSemiring K] [Semiring L] [Algebra
     (T : Subalgebra K L) {m : ℕ} (hm : IsUnit (m : K)) {t : L} : (m : L) * t ∈ T ↔ t ∈ T := by
   rw [← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul K]
   exact Submodule.smul_mem_iff_of_isUnit (Subalgebra.toSubmodule T) hm
+
+/-- In a scalar tower `R → S → A`, an `R`-subalgebra of `A` contains the image under
+`algebraMap S A` of any scalar from `R`. -/
+theorem algebraMap_algebraMap_mem {R S A : Type*} [CommSemiring R] [CommSemiring S] [Semiring A]
+    [Algebra R S] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
+    (B : Subalgebra R A) (r : R) : algebraMap S A (algebraMap R S r) ∈ B := by
+  simpa only [IsScalarTower.algebraMap_apply R S A] using B.algebraMap_mem r
 
 /-- An element of a subalgebra which is a regular element of the ambient algebra is a regular
 element of the subalgebra. -/
