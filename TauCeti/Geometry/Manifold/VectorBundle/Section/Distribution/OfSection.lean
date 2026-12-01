@@ -67,18 +67,20 @@ in charts are Mathlib's `TestFunction.integralAgainstBilinCLM`, the map underlyi
 * `TauCeti.LocallyIntegrableSection`: local integrability of a section, with
   `TauCeti.locallyIntegrableSection_def`, `TauCeti.LocallyIntegrableSection.locallyIntegrableOn`,
   `TauCeti.LocallyIntegrableSection.zero`, `TauCeti.LocallyIntegrableSection.add`,
-  `TauCeti.LocallyIntegrableSection.smul`, and
+  `TauCeti.LocallyIntegrableSection.smul`, `TauCeti.LocallyIntegrableSection.sum`, and
   `TauCeti.LocallyIntegrableSection.locallyIntegrableOn_target` in restrictions of preferred charts.
   Continuous sections are locally integrable (`Continuous.locallyIntegrableSection`), since their
-  readings are continuous where they are defined (`Continuous.continuousOn_localRep`).
+  readings are continuous where they are defined (`Continuous.continuousOn_localRep`), in
+  particular continuous functions as sections of the trivial bundle
+  (`Continuous.locallyIntegrableSection_trivial`).
 * `TauCeti.locallyIntegrableSection_iff_of_iUnion_eq_univ`,
   `TauCeti.localRep_ae_eq_of_iUnion_eq_univ`: local integrability and almost everywhere equality of
   readings from a chart cover.
 * `TauCeti.BundleDistribution.ofSection`: the distributional section of a section, zero unless
   the section is locally integrable, with `TauCeti.BundleDistribution.ofSection_apply`,
-  `TauCeti.BundleDistribution.ofSection_zero`, `TauCeti.BundleDistribution.ofSection_add` and
-  `TauCeti.BundleDistribution.ofSection_smul`; it only depends on the readings almost everywhere
-  (`TauCeti.BundleDistribution.ofSection_congr_ae`).
+  `TauCeti.BundleDistribution.ofSection_zero`, `TauCeti.BundleDistribution.ofSection_add`,
+  `TauCeti.BundleDistribution.ofSection_smul` and `TauCeti.BundleDistribution.ofSection_sum`; it
+  only depends on the readings almost everywhere (`TauCeti.BundleDistribution.ofSection_congr_ae`).
 * `TauCeti.trivializationAt_scalarDensity_apply_one`, `TauCeti.coordChangeL_scalarDensity_apply`:
   the preferred frames of the scalar dual densities `ℝ →L |Λ|` read a dual density through its value
   at `1`, and change by the absolute determinant of the chart transition.
@@ -243,6 +245,14 @@ omit [IsManifold I ∞ M] in
 theorem LocallyIntegrableSection.zero : LocallyIntegrableSection I G fun x ↦ (0 : W x) :=
   .of_eq (fun _ ↦ locallyIntegrableOn_zero) fun α _ hy ↦ by
     rw [FirstJetBundle.localRep_apply, ((trivializationAt G W α).linear ℝ hy).map_zero]
+
+omit [IsManifold I ∞ M] in
+/-- Finite sums of locally integrable sections are locally integrable. -/
+theorem LocallyIntegrableSection.sum {ι : Type*} (t : Finset ι) {u : ι → (x : M) → W x}
+    (hu : ∀ i ∈ t, LocallyIntegrableSection I G (u i)) :
+    LocallyIntegrableSection I G fun x ↦ ∑ i ∈ t, u i x := by
+  rw [← Finset.sum_fn]
+  exact Finset.sum_induction _ (LocallyIntegrableSection I G) (fun _ _ ↦ .add) .zero hu
 
 /-! ### Changes of chart -/
 
@@ -428,6 +438,14 @@ theorem _root_.Continuous.locallyIntegrableSection {u : (x : M) → W x}
   locallyIntegrableSection_def.2 fun α ↦ (hu.continuousOn_localRep I α).locallyIntegrableOn
     ((isChartMeasurable_def _).1
       ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)
+
+omit [IsManifold I ∞ M] [NormedSpace ℝ G] in
+variable (I) in
+/-- A continuous function `g : M → G` is a locally integrable section of the trivial bundle. -/
+theorem _root_.Continuous.locallyIntegrableSection_trivial {g : M → G} (hg : Continuous g) :
+    LocallyIntegrableSection I G (W := Trivial M G) g :=
+  Continuous.locallyIntegrableSection I
+    ((Trivial.homeomorphProd M G).symm.continuous.comp (continuous_id.prodMk hg))
 
 variable [ContMDiffVectorBundle ∞ G W I] [T2Space M]
   {u : (x : M) → W x} {α : M}
@@ -785,6 +803,21 @@ theorem BundleDistribution.ofSection_smul (u : (x : M) → W x) (a : ℝ) :
     · rw [BundleDistribution.ofSection_eq_zero_of_not_locallyIntegrableSection hu, smul_zero]
       refine BundleDistribution.ofSection_eq_zero_of_not_locallyIntegrableSection fun h ↦ hu ?_
       simpa [smul_smul, inv_mul_cancel₀ ha] using h.smul a⁻¹
+
+/-- The distributional section of a finite sum of locally integrable sections is the sum of their
+distributional sections. -/
+theorem BundleDistribution.ofSection_sum {ι : Type*} (t : Finset ι) {u : ι → (x : M) → W x}
+    (hu : ∀ i ∈ t, LocallyIntegrableSection I G (u i)) :
+    BundleDistribution.ofSection I G (fun x ↦ ∑ i ∈ t, u i x) =
+      ∑ i ∈ t, BundleDistribution.ofSection I G (u i) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert a t ha ih =>
+    have hu' (i : ι) (hi : i ∈ t) := hu i (Finset.mem_insert_of_mem hi)
+    simp_rw [Finset.sum_insert ha]
+    rw [BundleDistribution.ofSection_add (hu a (Finset.mem_insert_self a t))
+      (LocallyIntegrableSection.sum t hu'), ih hu']
 
 end Global
 

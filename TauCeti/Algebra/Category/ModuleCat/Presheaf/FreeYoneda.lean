@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Generator
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.OfCommRing
+public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 
 /-!
 # Basis elements of free presheaves of modules, and the representable case
 
 Let `R` be a presheaf of rings on a category `C`. For a presheaf of sets `F` on `C`, the free
 presheaf of modules `PresheafOfModules.freeObj F` has, over `X`, the free module on `F.obj X`.
-This file first records how its restriction maps act on basis elements, for any `F`.
+This file first records that its modules of sections are free, and how its restriction maps act
+on basis elements, for any `F`.
 
 It then specializes to the presheaf of sets `yoneda.obj U` represented by an object `U` of `C`.
 The free presheaf of modules on it has, over `V`, the free module on the morphisms `V ⟶ U`, and
@@ -23,6 +25,8 @@ and the values and composites of the morphisms attached to sections.
 
 ## Main declarations
 
+* `PresheafOfModules.free_freeObj_obj`: the modules of sections of the free presheaf of modules on
+  any presheaf of sets are free;
 * `TauCeti.PresheafOfModules.freeObj_map_freeMk`: for the free presheaf of modules on any
   presheaf of sets `F`, restriction along `f` sends the basis element indexed by `x` to the basis
   element indexed by `F.map f x`;
@@ -45,6 +49,19 @@ open CategoryTheory Opposite
 universe w v u
 
 noncomputable section
+
+namespace PresheafOfModules
+
+variable {C : Type*} [Category* C] {R : Cᵒᵖ ⥤ RingCat.{w}}
+
+/-- The modules of sections of a free presheaf of modules are free. -/
+instance free_freeObj_obj (F : Cᵒᵖ ⥤ Type w) (X : Cᵒᵖ) :
+    Module.Free (R.obj X) ((freeObj (R := R) F).obj X) :=
+  -- Mathlib implements the free module `(ModuleCat.free (R.obj X)).obj (F.obj X)` as
+  -- `F.obj X →₀ R.obj X`.
+  inferInstanceAs (Module.Free (R.obj X) (F.obj X →₀ R.obj X))
+
+end PresheafOfModules
 
 namespace TauCeti.PresheafOfModules
 

@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -59,6 +60,8 @@ almost-everywhere representative of a half-space.
   averages over balls to averages over the mirror balls.
 * `TauCeti.setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball`: a reflection-invariant
   function has the same average over a ball centred on the hyperplane as over its upper half.
+* `TauCeti.setAverage_ball_inter_setOf_lt_inner_le_two_mul`: averages of nonnegative functions
+  over half-balls centred in the closed half-space are at most twice the averages over the balls.
 * `TauCeti.hasDensityAt_setOf_inner_lt`: density one half on the boundary hyperplane.
 * `TauCeti.essentialBoundary_setOf_inner_lt`: the essential boundary is the hyperplane.
 
@@ -334,6 +337,30 @@ theorem setAverage_ball_eq_setAverage_setOf_lt_inner_inter_ball (hν : ν ≠ 0)
   · simp [h0]
   · field_simp
     ring
+
+/-- Averages over half-balls are at most twice averages over balls: for a ball `B(x, r)` centred in
+the closed half-space `{c ≤ ⟪·, ν⟫}` and a function `f` integrable and almost everywhere
+nonnegative on it, `⨍_{B(x, r) ∩ {c < ⟪·, ν⟫}} f ≤ 2 ⨍_{B(x, r)} f`, for any additive Haar
+measure. -/
+theorem setAverage_ball_inter_setOf_lt_inner_le_two_mul (hν : ν ≠ 0) {c : ℝ} {x : E}
+    (hx : c ≤ ⟪x, ν⟫) {r : ℝ} {f : E → ℝ} (hf0 : ∀ᵐ y ∂μ.restrict (Metric.ball x r), 0 ≤ f y)
+    (hfi : IntegrableOn f (Metric.ball x r) μ) :
+    ⨍ y in Metric.ball x r ∩ {y | c < ⟪y, ν⟫}, f y ∂μ ≤ 2 * ⨍ y in Metric.ball x r, f y ∂μ := by
+  have : Nontrivial E := ⟨⟨ν, 0, hν⟩⟩
+  set S := Metric.ball x r ∩ {y | c < ⟪y, ν⟫}
+  -- The half-ball contains the upper half of the ball cut by the parallel hyperplane through `x`.
+  have hhalf : μ (Metric.ball x r) / 2 ≤ μ S :=
+    calc μ (Metric.ball x r) / 2 = μ ({y | ⟪x, ν⟫ < ⟪y, ν⟫} ∩ Metric.ball x r) :=
+          (μ.addHaar_setOf_lt_inner_inter_ball hν rfl).symm
+      _ ≤ μ S := measure_mono fun y hy => ⟨hy.2, hx.trans_lt hy.1⟩
+  have hBS : μ.real (Metric.ball x r) ≤ 2 * μ.real S := by
+    have h := ENNReal.toReal_mono
+      ((measure_mono inter_subset_left).trans_lt measure_ball_lt_top).ne hhalf
+    rw [ENNReal.toReal_div, ENNReal.toReal_ofNat, ← measureReal_def, ← measureReal_def] at h
+    linarith
+  exact (setAverage_le_div_mul_setAverage_of_subset inter_subset_left measure_ball_lt_top.ne hfi
+    hf0).trans (mul_le_mul_of_nonneg_right
+      (div_le_of_le_mul₀ measureReal_nonneg zero_le_two hBS) (average_nonneg_of_ae hf0))
 
 /-- At every point of the boundary hyperplane of a half-space with nonzero normal, its
 density with respect to any additive Haar measure is one half. -/
