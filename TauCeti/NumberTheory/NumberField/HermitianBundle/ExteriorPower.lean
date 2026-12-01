@@ -178,6 +178,19 @@ theorem exteriorPower_form_tmul_ιMulti (σ : K →+* ℂ) {n : ℕ} (x y : Fin 
       (Matrix.of fun i j ↦ h.form σ (1 ⊗ₜ x i) (1 ⊗ₜ y j)).det :=
   h.fiberGram_exteriorPowerEquiv_tmul_ιMulti σ x y
 
+/-- The Gram-determinant formula on the whole complex fibre: for vectors `uᵢ, vⱼ` of the complex
+fibre of `E` at `σ`, the form of `⋀ⁿ h` on the elements of the complex fibre of `⋀ⁿ E`
+corresponding to `u₁ ∧ ⋯ ∧ uₙ` and `v₁ ∧ ⋯ ∧ vₙ` is `det (h_σ(uᵢ, vⱼ))`. -/
+theorem exteriorPower_form_exteriorPowerEquiv_symm_ιMulti (σ : K →+* ℂ) {n : ℕ}
+    (u v : Fin n → Codomain σ ⊗[𝓞 K] E) :
+    (h.exteriorPower n).form σ
+        ((Codomain.exteriorPowerEquiv σ E n).symm (exteriorPower.ιMulti ℂ n u))
+        ((Codomain.exteriorPowerEquiv σ E n).symm (exteriorPower.ιMulti ℂ n v)) =
+      (Matrix.of fun i j ↦ h.form σ (u i) (v j)).det := by
+  change h.fiberGram σ n (Codomain.exteriorPowerEquiv σ E n _)
+    (Codomain.exteriorPowerEquiv σ E n _) = _
+  rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, fiberGram_ιMulti_ιMulti]
+
 /-- The squared norm of `1 ⊗ (x₁ ∧ ⋯ ∧ xₙ)` is the Gram determinant `det (h_σ(xᵢ, xⱼ))`. -/
 theorem norm_exteriorPower_tmul_ιMulti_sq (σ : K →+* ℂ) {n : ℕ} (x : Fin n → E) :
     (h.exteriorPower n).norm σ (1 ⊗ₜ exteriorPower.ιMulti (𝓞 K) n x) ^ 2 =
