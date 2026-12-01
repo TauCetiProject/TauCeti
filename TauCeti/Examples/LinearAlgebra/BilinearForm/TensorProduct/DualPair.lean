@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import TauCeti.LinearAlgebra.BilinearForm.TensorProduct.DualPair
-public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Degenerate cases of the orthogonal–symplectic dual pair
@@ -49,10 +48,7 @@ theorem lid_orthogonalSymplecticEmbedding_one (h : ω.isometryGroup) (x : K ⊗[
         ((orthogonalSymplecticEmbedding (LinearMap.mul K K) ω (1, h) : K ⊗[K] W ≃ₗ[K] K ⊗[K] W)
           x) =
       (h : W ≃ₗ[K] W) (TensorProduct.lid K W x) := by
-  simp only [coe_orthogonalSymplecticEmbedding, OneMemClass.coe_one, LinearEquiv.one_eq_refl]
-  rw [← LinearEquiv.lTensor, ← LinearEquiv.coe_coe (LinearEquiv.lTensor K _),
-    LinearEquiv.coe_lTensor]
-  exact LinearMap.lid_lTensor_apply (h : W ≃ₗ[K] W).toLinearMap x
+  induction x using TensorProduct.inductionOn <;> simp_all [coe_orthogonalSymplecticEmbedding]
 
 variable {V : Type*} [AddCommMonoid V] [Module K V] [Subsingleton V] (b : BilinForm K V)
 
