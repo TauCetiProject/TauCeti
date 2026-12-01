@@ -25,10 +25,9 @@ forgetting the cochain topologies, under the same size bound.
 Use `CategoryTheory.Limits.preservesLimitIso` for the comparison and
 `CategoryTheory.Limits.preservesLimitIso_hom_π` for its projections.
 
-`IsLimit.continuousInhomogeneousCochainsInverseLimitEquiv` identifies the inhomogeneous cochain
-of the limit with the submodule of families compatible with every transition map, using the
-underlying-space projections.
-`IsLimit.continuousInhomogeneousCochainsInverseLimitEquiv_continuousInhomogeneousCochainsD`
+Specialized to maps from `Fin n → G`, `IsLimit.continuousMapEquivSections` identifies
+inhomogeneous `n`-cochains in the limit with families compatible with every transition map.
+`IsLimit.continuousInhomogeneousCochainsD_π`
 states that this equivalence sends the limit coboundary to the stagewise coboundaries.
 When the stage actions are jointly continuous, `IsLimit.continuous_action_comp` gives joint
 continuity of the limit action, so the limit coboundary is defined.
@@ -150,106 +149,22 @@ open scoped Topology
 variable {R : Type u} [Ring R] [TopologicalSpace R]
   {G : Type v} [TopologicalSpace G]
 
-section
-variable [Monoid G] {J : Type w} [Category.{t₁} J] {F : J ⥤ TopRep.{w} R G}
-
-local notation "U" => TopRep.forgetToTopCat R G
-
-/-- Families of continuous inhomogeneous `n`-cochains compatible with the transition maps of `F`. -/
-def _root_.CategoryTheory.Functor.continuousInhomogeneousCochainsSections
-    (F : J ⥤ TopRep.{w} R G) (n : ℕ) :
-    Submodule R (∀ j, C(Fin n → G, (F.obj j).V)) where
-  carrier := {s | ∀ ⦃i j⦄ (a : i ⟶ j) (g : Fin n → G), (F.map a).hom (s i g) = s j g}
-  zero_mem' := fun {_ _} a _ ↦ map_zero (F.map a).hom
-  add_mem' {s t} hs ht := fun {i _} a g ↦
-    (map_add (F.map a).hom (s i g) (t i g)).trans (congrArg₂ (· + ·) (hs a g) (ht a g))
-  smul_mem' r {s} hs := fun {i _} a g ↦
-    (map_smul (F.map a).hom r (s i g)).trans (congrArg (r • ·) (hs a g))
-
-/-- Membership in `F.continuousInhomogeneousCochainsSections n` is pointwise compatibility. -/
-@[simp]
-theorem _root_.CategoryTheory.Functor.mem_continuousInhomogeneousCochainsSections
-    (F : J ⥤ TopRep.{w} R G) (n : ℕ) {s : ∀ j, C(Fin n → G, (F.obj j).V)} :
-    s ∈ F.continuousInhomogeneousCochainsSections n ↔
-      ∀ ⦃i j⦄ (a : i ⟶ j) (g : Fin n → G), (F.map a).hom (s i g) = s j g :=
-  Iff.rfl
-
-/-- For a limit cone `c` of representations, continuous inhomogeneous `n`-cochains in its
-vertex are linearly equivalent to compatible families of continuous cochains. -/
-def continuousInhomogeneousCochainsInverseLimitEquiv {c : Cone F} (hc : IsLimit c) (n : ℕ) :
-    C(Fin n → G, c.pt.V) ≃ₗ[R] F.continuousInhomogeneousCochainsSections n where
-  toEquiv := Equiv.ofBijective
-    (fun f ↦ ⟨fun j ↦ ⟨(c.π.app j).hom ∘ f, (c.π.app j).hom.continuous.comp f.continuous⟩,
-      (F.mem_continuousInhomogeneousCochainsSections n).2 fun {i j} a g ↦
-        congrArg (fun m : c.pt ⟶ F.obj j ↦ m.hom (f g)) (c.w a)⟩)
-    (by
-      have ht := isLimitOfPreserves U hc
-      let V : TopCat.{w} ⥤ Type w := forget _
-      let hs := isLimitOfPreserves V ht
-      let e := Types.isLimitEquivSections hs
-      have hmap {A B : TopRep.{w} R G} (φ : A ⟶ B) (y : A.V) :
-          ((forget TopCat).map ((U).map φ)) y = φ.hom y := by
-        simp only [ConcreteCategory.hom_ofHom]
-        exact TopRep.forgetToTopCat_map_apply φ y
-      constructor
-      · intro f f' h
-        ext g
-        apply e.injective
-        refine Subtype.ext (funext fun j ↦ ?_)
-        have hsection (y : c.pt.V) : (e y).val j = (c.π.app j).hom y :=
-          (Types.isLimitEquivSections_apply hs j y).trans (hmap (c.π.app j) y)
-        rw [hsection (f g), hsection (f' g)]
-        exact congrArg (fun s ↦ s.val j g) h
-      · intro s
-        let x (g : Fin n → G) : ((F ⋙ U) ⋙ V).sections :=
-          ⟨fun j ↦ s.val j g, fun {i _} a ↦ (hmap (F.map a) (s.val i g)).trans (s.property a g)⟩
-        let lift : (Fin n → G) → c.pt.V := fun g ↦ e.symm (x g)
-        have hcoord (j : J) (g : Fin n → G) : (c.π.app j).hom (lift g) = s.val j g :=
-          (hmap (c.π.app j) (lift g)).symm.trans (Types.isLimitEquivSections_symm_apply hs (x g) j)
-        have hcont : Continuous lift := ht.continuous_iff_forall_continuous_comp_π.2 fun j ↦
-          (s.val j).continuous.congr fun g ↦
-            (hcoord j g).symm.trans (TopRep.forgetToTopCat_map_apply (c.π.app j) (lift g)).symm
-        exact ⟨⟨lift, hcont⟩, Subtype.ext (funext fun j ↦ ContinuousMap.ext (hcoord j))⟩)
-  map_add' f f' := Subtype.ext (funext fun j ↦ ContinuousMap.ext fun g ↦
-    map_add (c.π.app j).hom (f g) (f' g))
-  map_smul' r f := Subtype.ext (funext fun j ↦ ContinuousMap.ext fun g ↦
-    map_smul (c.π.app j).hom r (f g))
-
-/-- The comparison `continuousInhomogeneousCochainsInverseLimitEquiv` takes coordinates by
-projecting cochain values. -/
-@[simp]
-theorem continuousInhomogeneousCochainsInverseLimitEquiv_apply {c : Cone F} (hc : IsLimit c) (n : ℕ)
-    (f : C(Fin n → G, c.pt.V)) (j : J) (g : Fin n → G) :
-    (continuousInhomogeneousCochainsInverseLimitEquiv hc n f).val j g = (c.π.app j).hom (f g) := by
-  rfl
-
-/-- Projecting the cochain reconstructed from compatible sections recovers the given value. -/
-@[simp]
-theorem continuousInhomogeneousCochainsInverseLimitEquiv_symm_apply {c : Cone F}
-    (hc : IsLimit c) (n : ℕ)
-    (s : F.continuousInhomogeneousCochainsSections n) (j : J) (g : Fin n → G) :
-    TopRep.Hom.hom (A := c.pt) (c.π.app j)
-      ((hc.continuousInhomogeneousCochainsInverseLimitEquiv n).symm s g) = s.val j g := by
-  rw [← hc.continuousInhomogeneousCochainsInverseLimitEquiv_apply, LinearEquiv.apply_symm_apply]
-
-end
-
 variable [Group G] {J : Type (max v w)} [Category.{t₁} J] {F : J ⥤ TopRep.{max v w} R G}
 
-/-- Under `continuousInhomogeneousCochainsInverseLimitEquiv`, the inhomogeneous coboundary on
+/-- Under `continuousMapEquivSections`, the inhomogeneous coboundary on
 the limit is the stagewise inhomogeneous coboundary. To simplify with this rule, supply the stage
 continuity hypothesis with `simp (disch := assumption)`. -/
 @[simp]
-theorem continuousInhomogeneousCochainsInverseLimitEquiv_continuousInhomogeneousCochainsD
+theorem continuousInhomogeneousCochainsD_π
     [IsTopologicalGroup G] {c : Cone F}
     (hc : IsLimit c) (hF : ∀ j, Continuous fun p : G × (F.obj j).V ↦ (F.obj j).ρ p.1 p.2)
     (n : ℕ) (f : C(Fin n → G, c.pt.V)) (j : J) :
-    (continuousInhomogeneousCochainsInverseLimitEquiv hc (n + 1)
+    (continuousMapEquivSections hc (Fin (n + 1) → G)
       (continuousInhomogeneousCochainsD c.pt (hc.continuous_action_comp (f := id) hF) n f)).val j =
     continuousInhomogeneousCochainsD (F.obj j) (hF j) n
-      ((continuousInhomogeneousCochainsInverseLimitEquiv hc n f).val j) := by
+      ((continuousMapEquivSections hc (Fin n → G) f).val j) := by
   ext g
-  simp only [continuousInhomogeneousCochainsInverseLimitEquiv_apply,
+  simp only [continuousMapEquivSections_apply,
     continuousInhomogeneousCochainsD_apply,
     map_add, map_sum, map_zsmul]
   exact congrArg (· + _) (TopRep.hom_comm_apply (c.π.app j) (g 0) (f (Fin.tail g)))

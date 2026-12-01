@@ -15,7 +15,9 @@ public import Mathlib.Topology.Category.TopCat.ULift
 
 `TopRep.forgetToTopCat` forgets the module and action to retain the underlying space.
 Using preservation of limits by this functor, `IsLimit.continuous_action_comp` shows that
-jointly continuous actions pass to limits.
+jointly continuous actions pass to limits. The same preservation, via the universal property
+of limits in `TopCat`, gives `IsLimit.continuousMapEquivSections`: continuous maps into a limit
+representation identify linearly with `Functor.continuousMapSections` of the diagram.
 
 For any topological group, `coind₁Functor` preserves limits of diagrams whose object type is
 small in the source representation's carrier universe, with no restriction on the morphism
@@ -152,5 +154,88 @@ theorem continuous_action_comp {c : Cone F} (hc : IsLimit c)
   refine ((hF j).comp hp).congr fun p ↦
     (TopRep.hom_comm_apply (c.π.app j) (f p.1) p.2).symm.trans ?_
   exact (TopRep.forgetToTopCat_map_apply (c.π.app j) (c.pt.ρ (f p.1) p.2)).symm
+
+open scoped Topology
+/-- Families of continuous maps from `X` compatible with the transition maps of `F`. -/
+def _root_.CategoryTheory.Functor.continuousMapSections
+    (F : J ⥤ TopRep.{w} R G) (X : Type*) [TopologicalSpace X] :
+    Submodule R (∀ j, C(X, (F.obj j).V)) where
+  carrier := {s | ∀ ⦃i j⦄ (a : i ⟶ j) (x : X), (F.map a).hom (s i x) = s j x}
+  zero_mem' := fun {_ _} a _ ↦ map_zero (F.map a).hom
+  add_mem' {s t} hs ht := fun {i _} a x ↦
+    (map_add (F.map a).hom (s i x) (t i x)).trans (congrArg₂ (· + ·) (hs a x) (ht a x))
+  smul_mem' r {s} hs := fun {i _} a x ↦
+    (map_smul (F.map a).hom r (s i x)).trans (congrArg (r • ·) (hs a x))
+
+/-- Membership in `F.continuousMapSections X` is pointwise compatibility. -/
+@[simp]
+theorem _root_.CategoryTheory.Functor.continuousMapSections_mem_iff
+    (F : J ⥤ TopRep.{w} R G) (X : Type*) [TopologicalSpace X] {s : ∀ j, C(X, (F.obj j).V)} :
+    s ∈ F.continuousMapSections X ↔
+      ∀ ⦃i j⦄ (a : i ⟶ j) (x : X), (F.map a).hom (s i x) = s j x :=
+  Iff.rfl
+
+/-- Continuous maps from `X` into a limit representation are linearly equivalent to compatible
+families of continuous maps into the stages. -/
+def continuousMapEquivSections {c : Cone F} (hc : IsLimit c) (X : Type t₂) [TopologicalSpace X] :
+    C(X, c.pt.V) ≃ₗ[R] F.continuousMapSections X where
+  toEquiv :=
+    let V := TopRep.forgetToTopCat R G
+    let U := V ⋙ TopCat.uliftFunctor.{t₂, w}
+    let ht := isLimitOfPreserves U hc
+    let W := TopCat.of (ULift.{w} X)
+    let e (A : TopRep.{w} R G) := (V.obj A).uliftFunctorObjHomeo.{t₂}
+    let liftMap {A : TopRep.{w} R G} (f : C(X, A.V)) : W ⟶ U.obj A :=
+      TopCat.ofHom ⟨fun x ↦ e A (f x.down),
+        (e A).continuous.comp (f.continuous.comp continuous_uliftDown)⟩
+    have hcomp {A B : TopRep.{w} R G} (a : A ⟶ B) (f : C(X, A.V)) (x : W) :
+        (liftMap f ≫ U.map a) x = e B (a.hom (f x.down)) := by
+      rw [TopCat.comp_app, Functor.comp_map]
+      exact TopCat.uliftFunctorObjHomeo_naturality_apply _ _
+    Equiv.ofBijective
+      (fun f ↦ ⟨fun j ↦ ⟨(c.π.app j).hom ∘ f, (c.π.app j).hom.continuous.comp f.continuous⟩,
+        (F.continuousMapSections_mem_iff X).2 fun {i j} a x ↦
+          congrArg (fun m : c.pt ⟶ F.obj j ↦ m.hom (f x)) (c.w a)⟩)
+      ⟨fun f f' h ↦ by
+        have hff : liftMap f = liftMap f' := ht.hom_ext fun j ↦ TopCat.ext fun x ↦ by
+          simp only [Functor.mapCone_π_app, hcomp]
+          exact congrArg (e (F.obj j)) (congrArg (fun s ↦ s.val j x.down) h)
+        exact ContinuousMap.ext fun x ↦
+          (e c.pt).injective (congrArg (fun m : W ⟶ U.obj c.pt ↦ m (ULift.up x)) hff),
+      fun s ↦ by
+        let d : Cone (F ⋙ U) := Cone.mk W ⟨fun j ↦ liftMap (s.val j), fun {i j} a ↦ by
+          simp only [Functor.const_obj_map, Functor.const_obj_obj, Category.id_comp,
+            Functor.comp_map]
+          exact TopCat.ext fun x ↦ ((hcomp (F.map a) (s.val i) x).trans
+            (congrArg (e (F.obj j)) (s.property a x.down))).symm⟩
+        refine ⟨⟨fun x ↦ (e c.pt).symm (ht.lift d (ULift.up x)),
+          (e c.pt).symm.continuous.comp ((ht.lift d).hom.continuous.comp continuous_uliftUp)⟩, ?_⟩
+        refine Subtype.ext (funext fun j ↦ ContinuousMap.ext fun x ↦ ?_)
+        have h : U.map (c.π.app j) (ht.lift d (ULift.up x)) =
+            liftMap (s.val j) (ULift.up x) := by
+          simpa only [TopCat.comp_app, Functor.mapCone_π_app] using
+            congrArg (fun m : W ⟶ U.obj (F.obj j) ↦ m (ULift.up x)) (ht.fac d j)
+        exact (TopCat.uliftFunctorObjHomeo_symm_naturality_apply
+          (V.map (c.π.app j)) (ht.lift d (ULift.up x))).symm.trans
+            ((congrArg (e (F.obj j)).symm h).trans ((e (F.obj j)).symm_apply_apply (s.val j x)))⟩
+  map_add' f f' := Subtype.ext (funext fun j ↦ ContinuousMap.ext fun x ↦
+    map_add (c.π.app j).hom (f x) (f' x))
+  map_smul' r f := Subtype.ext (funext fun j ↦ ContinuousMap.ext fun x ↦
+    map_smul (c.π.app j).hom r (f x))
+
+/-- The comparison `continuousMapEquivSections` takes coordinates by projecting map values. -/
+@[simp]
+theorem continuousMapEquivSections_apply {c : Cone F} (hc : IsLimit c)
+    {X : Type*} [TopologicalSpace X] (f : C(X, c.pt.V)) (j : J) (x : X) :
+    (hc.continuousMapEquivSections X f).val j x = (c.π.app j).hom (f x) := by
+  rfl
+
+/-- Projecting the map reconstructed from compatible sections recovers the given value. -/
+@[simp]
+theorem continuousMapEquivSections_symm_apply {c : Cone F} (hc : IsLimit c)
+    {X : Type*} [TopologicalSpace X] (s : F.continuousMapSections X) (j : J) (x : X) :
+    TopRep.Hom.hom (A := c.pt) (c.π.app j) ((hc.continuousMapEquivSections X).symm s x) =
+      s.val j x := by
+  rw [← hc.continuousMapEquivSections_apply, LinearEquiv.apply_symm_apply]
 
 end CategoryTheory.Limits.IsLimit
