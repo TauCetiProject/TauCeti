@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Caratheodory
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.Analysis.Convex.Caratheodory
 import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Topology.Order.Lattice
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
-import TauCeti.Analysis.InnerProductSpace.Projection.Minimal
+import TauCeti.Analysis.InnerProductSpace.Projection.MetricProj
 
 /-!
 # Jung's theorem
@@ -69,10 +70,15 @@ theorem exists_isMinOn_finset_sup'_dist {S : Finset E} (hS : S.Nonempty) :
   obtain ⟨c, -, hc⟩ := hK.exists_isMinOn (hS.to_set.mono (subset_convexHull ℝ _))
     hcont.continuousOn
   refine ⟨c, fun c' _ ↦ ?_⟩
-  obtain ⟨p, hp, hpc⟩ := exists_mem_forall_dist_le_of_isComplete_convex
-    (hS.to_set.mono (subset_convexHull ℝ _)) hK.isComplete (convex_convexHull ℝ _) c'
-  exact (hc hp).trans <| Finset.sup'_le hS _ fun x hx ↦
-    (hpc x (subset_convexHull ℝ _ hx)).trans (Finset.le_sup' (dist · c') hx)
+  -- The metric projection of `c'` onto the hull is at least as close to every point of `S`.
+  have hp := metricProj_mem (hS.to_set.mono (subset_convexHull ℝ _)) hK.isComplete
+    (convex_convexHull ℝ _) c'
+  refine (hc hp).trans <| Finset.sup'_le hS _ fun x hx ↦ ?_
+  rw [dist_comm, dist_eq_norm]
+  refine (norm_metricProj_sub_le hK.isComplete (convex_convexHull ℝ _) c'
+    (subset_convexHull ℝ _ hx)).trans ?_
+  rw [← dist_eq_norm, dist_comm]
+  exact Finset.le_sup' (dist · c') hx
 
 /-- A global minimizer `c` of the largest distance `c ↦ max_{x ∈ S} d(x, c)` to a nonempty finite
 set `S` lies in the convex hull of the points of `S` farthest from `c`. -/
