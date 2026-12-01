@@ -78,9 +78,9 @@ theorem setLIntegral_Ioo_ofReal_mul_comp_sq (c : ℝ) (J : ℝ → ℝ≥0∞) :
     (fun ρ _ ↦ (hasDerivAt_pow 2 ρ).hasDerivWithinAt) hinj, ← lintegral_const_mul' _ _
     (ENNReal.inv_ne_top.2 two_ne_zero)]
   refine setLIntegral_congr_fun measurableSet_Ioo fun ρ hρ ↦ ?_
-  rw [Nat.cast_ofNat, pow_one, abs_of_pos (by linarith [hρ.1]), ENNReal.ofReal_mul zero_le_two,
-    ENNReal.ofReal_ofNat, ← mul_assoc, ← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero
-    ENNReal.ofNat_ne_top, one_mul]
+  have hderiv : ENNReal.ofReal |(2 : ℕ) * ρ ^ (2 - 1)| = 2 * ENNReal.ofReal ρ := by
+    simp [abs_of_pos hρ.1, ENNReal.ofReal_mul]
+  rw [hderiv, mul_assoc, ENNReal.inv_mul_cancel_left two_ne_zero ENNReal.ofNat_ne_top]
 
 /-- **The affine substitution `s = (c - a t) / b`**, which maps `(0, c / a)` onto `(0, c / b)`
 reversing orientation: for `a, b > 0` and any `J : ℝ → [0, ∞]`,

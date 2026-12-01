@@ -124,9 +124,10 @@ private theorem periodic_orbitIntegrand [NeZero a] (hab : a.Coprime b) {F : ℂ 
   have hw : b * ‖circleMap 0 √s (θ / a)‖ ^ 2 ≤ 2 * ε := by
     rwa [norm_circleMap_zero, abs_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt hs]
   have hmap : circleMap 0 √s ((θ + 2 * π) / a) = (u : ℂ) ^ b * circleMap 0 √s (θ / a) := by
-    rw [← Circle.coe_pow, hub, Circle.coe_exp, circleMap_zero, circleMap_zero, ← mul_assoc,
-      mul_comm _ (√s : ℂ), mul_assoc, ← Complex.exp_add]
-    congr 3
+    rw [← Circle.coe_pow, hub]
+    simp only [Circle.coe_exp, circleMap_zero]
+    rw [mul_left_comm, ← Complex.exp_add]
+    congr 2
     push_cast
     ring
   unfold orbitIntegrand
@@ -270,10 +271,12 @@ theorem inv_mul_setLIntegral_weightedSliceFst_eq_inv_mul_setLIntegral_weightedSl
       orbitPhaseIntegral (a := a) (b := b) (ε := ε) F ((2 * ε - a * t) / b),
     setLIntegral_Ioo_comp_sub_mul_div ha hb, ENNReal.ofReal_div_of_pos ha,
     ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
-  have key : (b : ℝ≥0∞)⁻¹ * (b / a) = (a : ℝ≥0∞)⁻¹ := by
-    rw [ENNReal.div_eq_inv_mul, mul_left_comm, ENNReal.inv_mul_cancel
-      (by exact_mod_cast NeZero.ne b) (ENNReal.natCast_ne_top b), mul_one]
-  rw [mul_left_comm (2 : ℝ≥0∞)⁻¹, ← mul_assoc (b : ℝ≥0∞)⁻¹, key]
+  -- The weight `1 / b` cancels the Jacobian `b / a` of the affine substitution.
+  have key : (b : ℝ≥0∞)⁻¹ * (2⁻¹ * (b / a)) = (a : ℝ≥0∞)⁻¹ * 2⁻¹ := by
+    rw [div_eq_mul_inv, mul_left_comm, ENNReal.inv_mul_cancel_left
+      (by exact_mod_cast NeZero.ne b) (ENNReal.natCast_ne_top b), mul_comm]
+  simp only [← mul_assoc] at key ⊢
+  rw [key]
 
 /-! ### The weighted area measure of the orbit space -/
 
@@ -427,18 +430,15 @@ theorem weightedReducedMeasure_univ [NeZero a] [NeZero b] :
     measurable_weightedSliceChartFst MeasurableSet.univ, preimage_univ, hvol, hdisc,
     Complex.volume_ball, smul_eq_mul]
   rcases le_or_gt ε 0 with hε | hε
-  · rw [Real.sqrt_eq_zero'.2 (div_nonpos_of_nonpos_of_nonneg (by linarith) hb.le),
-      ENNReal.ofReal_zero, zero_pow two_ne_zero, zero_mul, mul_zero,
-      ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by nlinarith [Real.pi_pos])
-        (by positivity))]
-  · rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt (by positivity),
-      ← ENNReal.ofReal_toReal (a := _ * _)
-        (ENNReal.mul_ne_top (by simp [NeZero.ne a]) (by finiteness))]
-    congr 1
-    simp only [ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast,
-      ENNReal.toReal_ofReal (by positivity : 0 ≤ 2 * ε / b), ENNReal.coe_toReal,
-      NNReal.coe_real_pi]
-    field_simp
+  · rw [Real.sqrt_eq_zero'.2 (div_nonpos_of_nonpos_of_nonneg (by linarith) hb.le)]
+    simp [ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by nlinarith [Real.pi_pos])
+      (by positivity) : 2 * π * ε / (a * b) ≤ 0)]
+  · have harea : 2 * π * ε / (a * b) = (a : ℝ)⁻¹ * (√(2 * ε / b) ^ 2 * NNReal.pi) := by
+      rw [Real.sq_sqrt (by positivity), NNReal.coe_real_pi]
+      field_simp
+    rw [harea, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos ha,
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (Real.sqrt_nonneg _),
+      ENNReal.ofReal_natCast, ENNReal.ofReal_coe_nnreal]
 
 /-- A set of orbits cut out by a closed condition invariant under the weighted rotations is
 measurable, since its preimage in the ellipsoid is the set of points satisfying the condition. -/
