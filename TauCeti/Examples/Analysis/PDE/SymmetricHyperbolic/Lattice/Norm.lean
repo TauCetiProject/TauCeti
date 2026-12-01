@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Norm
-public import Mathlib.Algebra.Ring.CharZero
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Ring.CharZero
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -35,17 +35,23 @@ private theorem neg_one_pow_mul_self (j : ℕ) : (-1 : ℝ) ^ j * (-1) ^ j = 1 :
   rw [← mul_pow]
   norm_num
 
+/-- The natural number `j` as the point `j` of the one-dimensional lattice. -/
+def latticePt : ℕ ↪ (Fin 1 → ℤ) :=
+  (Nat.castEmbedding (R := ℤ)).trans ⟨Function.const _, Function.const_injective⟩
+
+/-- The natural number `j` as a lattice point is the constant function `j`. -/
+@[simp] theorem latticePt_apply (j : ℕ) : latticePt j = Function.const (Fin 1) (j : ℤ) := by
+  simp [latticePt]
+
 /-- The alternating block of length `L`: `(-1)^j` for `0 ≤ j < L`, and `0` elsewhere. -/
 noncomputable def altBlock (L : ℕ) : State 1 1 :=
-  Finsupp.onFinset
-    ((Finset.range L).map
-      ((Nat.castEmbedding (R := ℤ)).trans ⟨Function.const _, Function.const_injective⟩))
+  Finsupp.onFinset ((Finset.range L).map latticePt)
     (fun k ↦ if 0 ≤ k 0 ∧ k 0 < L then (fun _ ↦ (-1 : ℝ) ^ (k 0).toNat : Fin 1 → ℝ) else 0)
     fun k hk ↦ by
       split_ifs at hk with hkL
       · refine Finset.mem_map.2 ⟨(k 0).toNat, Finset.mem_range.2 (by omega), funext fun i ↦ ?_⟩
-        rw [Subsingleton.elim i 0, Function.Embedding.trans_apply, Nat.castEmbedding_apply,
-          Function.Embedding.coeFn_mk, Function.const_apply, Int.toNat_of_nonneg hkL.left]
+        rw [Subsingleton.elim i 0, latticePt_apply, Function.const_apply,
+          Int.toNat_of_nonneg hkL.left]
       · exact absurd rfl hk
 
 /-- The values of the alternating block. -/
@@ -55,8 +61,8 @@ theorem altBlock_apply (L : ℕ) (k : Fin 1 → ℤ) :
   rw [altBlock, Finsupp.onFinset_apply]
 
 /-- The alternating block of length `L` is supported in `{0, …, L - 1}`. -/
-theorem support_altBlock_subset (L : ℕ) : (altBlock L).support ⊆ (Finset.range L).map
-    ((Nat.castEmbedding (R := ℤ)).trans ⟨Function.const _, Function.const_injective⟩) := by
+theorem support_altBlock_subset (L : ℕ) :
+    (altBlock L).support ⊆ (Finset.range L).map latticePt := by
   rw [altBlock]
   exact Finsupp.support_onFinset_subset
 
@@ -71,7 +77,7 @@ theorem gridNormSq_altBlock (h : ℝ) (L : ℕ) : gridNormSq h (altBlock L) = h 
     simp only [Function.const_apply, Int.toNat_natCast, dotProduct, Finset.univ_unique,
       Finset.sum_singleton]
     exact neg_one_pow_mul_self j
-  simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, Function.Embedding.coeFn_mk]
+  simp only [latticePt_apply]
   rw [Finset.sum_congr rfl h1, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
 
 /-- Inside the block the forward difference quotient of the alternating block is
@@ -107,15 +113,14 @@ theorem le_gridNormSq_fwdQuot_altBlock {h : ℝ} (hh : 0 ≤ h) (L : ℕ) :
     h * ((L - 1 : ℕ) * (2 * h⁻¹) ^ 2) ≤
       gridNormSq h (fwdQuot h (Function.const (Fin 1) 1) (altBlock L)) := by
   classical
-  set T := (Finset.range (L - 1)).map
-    ((Nat.castEmbedding (R := ℤ)).trans ⟨Function.const (Fin 1), Function.const_injective⟩)
+  set T := (Finset.range (L - 1)).map latticePt
   set w := fwdQuot h (Function.const (Fin 1) 1) (altBlock L)
   rw [gridNormSq_eq_sum_of_subset h w (Finset.subset_union_left (s₂ := T)), pow_one]
   refine mul_le_mul_of_nonneg_left ?_ hh
   have hT : ∑ k ∈ T, w k ⬝ᵥ w k = ∑ _j ∈ Finset.range (L - 1), (2 * h⁻¹) ^ 2 := by
     rw [Finset.sum_map]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
-    rw [Function.Embedding.trans_apply, Nat.castEmbedding_apply, Function.Embedding.coeFn_mk]
+    rw [latticePt_apply]
     exact fwdQuot_altBlock_dotProduct_self h (by
       have := Finset.mem_range.1 hj
       omega)
