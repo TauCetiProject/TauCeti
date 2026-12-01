@@ -26,8 +26,9 @@ When `L ≤ L'` are subgroups with `L' ⧸ L` finite and `f` is invariant under 
 
 * `MeasureTheory.setIntegral_eq_zero_of_forall_setIntegral_add_eq_zero`: the integral over `S`
   vanishes when the integral over every coset in `S` does.
-* `MeasureTheory.setIntegral_addSubgroup_eq_smul_finsum`: for subgroups `L ≤ L'` with finite
-  quotient and a function invariant under `L` on `L'`, `∫_{L'} f = vol L • ∑_{L'/L} f`.
+* `MeasureTheory.setIntegral_addSubgroup_eq_smul_finsum`: for a right-invariant measure,
+  subgroups `L ≤ L'` with finite quotient and a function invariant under `L` on `L'`,
+  `∫_{L'} f = vol L • ∑_{L'/L} f`.
 -/
 
 public section
@@ -84,9 +85,11 @@ section FiniteQuotient
 variable {V E : Type*} [AddCommGroup V] [MeasurableSpace V] [MeasurableAdd V] {μ : Measure V}
   [μ.IsAddRightInvariant] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- **Integrals over a finite union of cosets.** Let `L ≤ L'` be additive subgroups with `L`
-measurable of finite measure and `L' ⧸ L` finite. If `f (x + l) = f x` for `x ∈ L'` and `l ∈ L`,
-then `∫_{L'} f = vol L • ∑_{c ∈ L' ⧸ L} f c`, evaluating `f` at any representative of `c`. -/
+/-- **Integrals over a finite union of cosets.** Let `μ` be a right-invariant measure and let
+`L ≤ L'` be additive subgroups with `L` measurable of finite measure and `L' ⧸ L` finite. If
+`f (x + l) = f x` for `x ∈ L'` and `l ∈ L`, then `∫_{L'} f = vol L • ∑_{c ∈ L' ⧸ L} f c.out`,
+evaluating `f` at the chosen representative `c.out`; by the invariance of `f` any other
+representative gives the same value. -/
 theorem setIntegral_addSubgroup_eq_smul_finsum {L L' : AddSubgroup V} (hLL' : L ≤ L')
     [Finite (L' ⧸ L.addSubgroupOf L')] (hL : MeasurableSet (L : Set V)) (hμL : μ L ≠ ∞)
     {f : V → E} (hf : ∀ x ∈ L', ∀ l ∈ L, f (x + l) = f x) :
