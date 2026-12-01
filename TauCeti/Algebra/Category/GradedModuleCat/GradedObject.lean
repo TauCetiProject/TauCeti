@@ -437,8 +437,12 @@ theorem toGradedObjectFunctorTensorIso_hom_tmul {p q n : ℤ} (h : p + q = n)
     (x : M.grading.piece p) (y : N.grading.piece q) :
     Subtype.val ((toGradedObjectFunctorTensorIso M N).hom n
       (ιTensorObj (toGradedObjectFunctor.obj M) (toGradedObjectFunctor.obj N) p q n h
-        (x ⊗ₜ[R] y))) = @TensorProduct.tmul R _ M N _ _ M.isModule N.isModule x.val y.val :=
-  congrArg (tensorBaseEquiv M N)
+        (x ⊗ₜ[R] y))) = @TensorProduct.tmul R _ M N _ _ M.isModule N.isModule x.val y.val := by
+  rw [toGradedObjectFunctorTensorIso, Iso.trans_hom,
+    GradedObject.categoryOfGradedObjects_comp, ModuleCat.comp_apply, GradedObject.isoMk_hom]
+  -- On underlying elements, the component's submodule restriction and ofEq
+  -- transport reduce to applying tensorBaseEquiv.
+  exact congrArg (tensorBaseEquiv M N)
     (M.grading.tensorProductGradedObjectIso_hom_tmul N.grading h x y)
 
 /-- The inverse tensor comparison sends a pure tensor of homogeneous elements to the
@@ -448,9 +452,8 @@ theorem toGradedObjectFunctorTensorIso_inv_tmul {p q n : ℤ} (h : p + q = n)
     (x : M.grading.piece p) (y : N.grading.piece q) :
     (toGradedObjectFunctorTensorIso M N).inv n
       ⟨@TensorProduct.tmul R _ M N _ _ M.isModule N.isModule x.val y.val,
-        by
-          rw [← toGradedObjectFunctorTensorIso_hom_tmul M N h x y]
-          exact ((toGradedObjectFunctorTensorIso M N).hom n
+        toGradedObjectFunctorTensorIso_hom_tmul M N h x y ▸
+          ((toGradedObjectFunctorTensorIso M N).hom n
             (ιTensorObj (toGradedObjectFunctor.obj M) (toGradedObjectFunctor.obj N) p q n h
               (x ⊗ₜ[R] y))).property⟩ =
       ιTensorObj (toGradedObjectFunctor.obj M) (toGradedObjectFunctor.obj N) p q n h
