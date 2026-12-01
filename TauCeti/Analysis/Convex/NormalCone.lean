@@ -113,6 +113,18 @@ theorem constraintIndicator_eq_top_iff {C : Set X} {v : X} :
     constraintIndicator C v = ⊤ ↔ v ∉ C := by
   by_cases hv : v ∈ C <;> simp [hv]
 
+/-- The indicator vanishes exactly on the set. -/
+@[simp]
+theorem constraintIndicator_eq_zero_iff {C : Set X} {v : X} :
+    constraintIndicator C v = 0 ↔ v ∈ C := by
+  by_cases hv : v ∈ C <;> simp [hv]
+
+/-- The indicator is nonpositive exactly on the set. -/
+@[simp]
+theorem constraintIndicator_nonpos_iff {C : Set X} {v : X} :
+    constraintIndicator C v ≤ 0 ↔ v ∈ C := by
+  by_cases hv : v ∈ C <;> simp [hv]
+
 /-- The indicator never takes the value `⊥`. -/
 theorem constraintIndicator_ne_bot (C : Set X) (v : X) : constraintIndicator C v ≠ ⊥ := by
   by_cases hv : v ∈ C <;> simp [hv]
