@@ -82,6 +82,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 
 ## Main results
 
+* `Submodule.starProjection_congr`: equal subspaces have equal orthogonal projections, whatever
+  instances provide them.
 * `Submodule.starProjection_eq_iff_mem_orthogonal_inf`: nested projections of a vector agree
   exactly when the vector is orthogonal to the complement of the smaller subspace in the larger.
 * `LinearMap.map_starProjection_eq_of_le_comap`: a semilinear map preserving the subspace and
@@ -219,6 +221,16 @@ open ContinuousLinearMap
 open scoped InnerProductSpace Matrix
 
 variable {𝕜 : Type*} {E : Type u} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- Equal subspaces have equal orthogonal projections. This transports `starProjection` along an
+equation of subspaces, where `rw` fails because the `HasOrthogonalProjection` instance depends on
+the subspace. -/
+theorem starProjection_congr {K₁ K₂ : Submodule 𝕜 E} [K₁.HasOrthogonalProjection]
+    [K₂.HasOrthogonalProjection] (h : K₁ = K₂) (x : E) :
+    K₁.starProjection x = K₂.starProjection x := by
+  subst h
+  rfl
+
 /-- For `Z ≤ V`, the projections of `x` onto `Z` and `V` agree exactly when `x` is orthogonal
 to the complement of `Z` inside `V`. -/
 theorem starProjection_eq_iff_mem_orthogonal_inf {𝕜 E : Type*} [RCLike 𝕜]
