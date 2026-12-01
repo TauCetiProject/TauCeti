@@ -85,7 +85,8 @@ theorem exists_norm_inv_pow_smul_pow_apply_sub_le (T : End ℂ E) {lam : ℂ} {r
     T.mapsTo_maxGenEigenspace_of_comm (Commute.refl T) μ
   set S : End ℂ V := T.restrict hV
   obtain ⟨C, -, hC⟩ := LinearMap.exists_norm_pow_apply_le_of_hasEigenvalue S fun ν hν ↦
-    have hν' := HasEigenvalue.of_restrict_biSup_maxGenEigenspace_ne hν
+    have hν' :=
+      HasEigenvalue.of_restrict_biSup_maxGenEigenspace (s := {μ | μ ≠ lam}) (hf := hV) hν
     hr ν hν'.1 hν'.2
   refine ⟨C * ‖w‖, fun k ↦ ?_⟩
   have hu' : lam⁻¹ ^ k • (T ^ k) u = u := by
