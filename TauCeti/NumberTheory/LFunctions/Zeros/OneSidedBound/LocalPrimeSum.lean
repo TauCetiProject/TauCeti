@@ -23,9 +23,11 @@ weight `1/2`; at a prime with Legendre symbol `-1` only the odd exponents contri
 `1`; at a prime with symbol `1` there is no contribution. Multiplication by `2 log p` recovers the
 contribution to the original sum. The kernel can depend on the entire prime power, as in a smoothed
 prime sum whose cutoff varies with the residue class of that power.
+`localPrimeSum_le_localPrimeSum_of_cutoff` compares kernels on the contributing powers.
 
 The local normalization and the decomposition are those of `New.Data.localPrimeSum` and
-`New.Data.primeSum_eq_sum_localPrimeSum` in lsernau/grh-lean (`72fead1`).
+`New.Data.primeSum_eq_sum_localPrimeSum` in grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), commit `72fead1`.
 -/
 
 public section
@@ -132,6 +134,32 @@ theorem localPrimeSum_eq_sum_Icc_log {p N : ℕ} (hp : p.Prime) {f : ℕ → ℝ
       (mem_Icc.mpr ⟨he₀, Nat.le_log_of_pow_le hp.one_lt h⟩)
     simp [hf e he₀ hN]
   · simp [he₀]
+
+/-- Comparing kernels on the contributing powers up to `A` compares their local prime sums.
+The comparison uses a finite sum over exponents, so requires no summability hypothesis. -/
+theorem localPrimeSum_le_localPrimeSum_of_cutoff (p A : ℕ) {f g : ℕ → ℝ}
+    (hfg : ∀ e ∈ positivePartnerExponents d p, p ^ e ≤ A → f (p ^ e) ≤ g (p ^ e)) :
+    localPrimeSum d p (fun n ↦ if n ≤ A then f n else 0) ≤
+      localPrimeSum d p (fun n ↦ if n ≤ A then g n else 0) := by
+  classical
+  by_cases hp : 1 < p
+  · have hzero (F : ℕ → ℝ) (e : ℕ) (he : e ∉ range (Nat.log p A + 1)) :
+        (positivePartnerExponents d p).indicator
+          (fun e ↦ if p ^ e ≤ A then F (p ^ e) else 0) e = 0 := by
+      have heA : A < p ^ e := lt_of_not_ge fun h ↦
+        he (mem_range.mpr (Nat.lt_succ_of_le (Nat.le_log_of_pow_le hp h)))
+      simp only [Set.indicator_apply, ite_eq_right heA.not_ge, ite_self]
+    rw [localPrimeSum_eq_mul_tsum_indicator, localPrimeSum_eq_mul_tsum_indicator]
+    rw [tsum_eq_sum (hzero f), tsum_eq_sum (hzero g)]
+    refine mul_le_mul_of_nonneg_left (sum_le_sum fun e _ ↦ ?_) piPrimeValuation_pos.le
+    simp only [Set.indicator_apply]
+    split_ifs with he h
+    · exact hfg e he h
+    all_goals exact le_rfl
+  · interval_cases p
+    · simp only [localPrimeSum_zero, le_refl]
+    · have h : legendreSym d (1 : ℕ) = 1 := by simp
+      simp only [localPrimeSum_eq_zero_of_legendreSym_eq_one h, le_refl]
 
 /-- No prime greater than the cutoff contributes. -/
 theorem localPrimeSum_eq_zero_of_lt_prime {p N : ℕ} (hNp : N < p)

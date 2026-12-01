@@ -15,10 +15,13 @@ The chain gain combines the local sums at the long rows with `k` copies of the l
 at the direction weights, for each of `m` lifts. Multiplication by `2 log p` restores the
 weight `primeWeight d 1` on powers of `p`. Summing over primes cancels these weighted sums
 from the direction jet costs and the long-row contribution to the exponent.
+The finite prime-power cutoff makes `placeLocalPrimeSum_monotone` valid at each prime,
+and `sum_placeLocalPrimeSum_monotone` extends this to the sum over primes.
 
 The normalization and identities are those of `New.Data.gain`,
 `New.Data.two_mul_sum_gain_mul_log` and `New.Data.mainAmount_sub_add_two_mul_sum_gain` in
-lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
+grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
+commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
 
 public section
@@ -48,6 +51,25 @@ variable {A : ℕ} {κ : ι → ℝ} {next : ℕ → ι → ι} {y : ℝ} {σ : 
 theorem placeLocalPrimeSum_nonneg (p : ℕ) : 0 ≤ placeLocalPrimeSum d A κ next y σ p := by
   rw [placeLocalPrimeSum_def]
   exact localPrimeSum_nonneg fun _ _ ↦ ite_nonneg (le_max_right _ _) le_rfl
+
+/-- The local contribution at `p` and `σ` is monotone in the order, with cutoff `A` and
+caps `κ` fixed. -/
+theorem placeLocalPrimeSum_monotone (A : ℕ) (κ : ι → ℝ) (next : ℕ → ι → ι)
+    (σ : ι) (p : ℕ) : Monotone (fun y ↦ placeLocalPrimeSum d A κ next y σ p) := by
+  intro y z hyz
+  simp only [placeLocalPrimeSum_def]
+  refine localPrimeSum_le_localPrimeSum_of_cutoff p A (fun _ _ _ ↦ ?_)
+  gcongr
+
+/-- A nonnegatively weighted sum of local contributions at `σ` over primes up to `A` is
+monotone in the order. The weights `1` give the unweighted total, and `2 * Real.log p`
+recovers the prime decomposition of the Legendre-weighted von Mangoldt sum. -/
+theorem sum_placeLocalPrimeSum_monotone (A : ℕ) (κ : ι → ℝ) (next : ℕ → ι → ι)
+    (σ : ι) {w : ℕ → ℝ} (hw : ∀ p ∈ Nat.primesLE A, 0 ≤ w p) :
+    Monotone (fun y ↦ ∑ p ∈ Nat.primesLE A, w p * placeLocalPrimeSum d A κ next y σ p) := by
+  intro y z hyz
+  exact sum_le_sum fun p hp ↦
+    mul_le_mul_of_nonneg_left (placeLocalPrimeSum_monotone d A κ next σ p hyz) (hw p hp)
 
 /-- The local sum at a place is zero when the Legendre symbol at `p` is `1`. -/
 @[simp] theorem placeLocalPrimeSum_eq_zero_of_legendreSym_eq_one {p : ℕ}
