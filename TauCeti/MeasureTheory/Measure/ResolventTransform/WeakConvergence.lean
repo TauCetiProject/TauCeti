@@ -45,7 +45,8 @@ accumulation point in the upper half-plane gives a unique weak limit by the anal
 theorem.
 
 The transforms of probability measures are uniformly Lipschitz on each half-plane
-`Im z ≥ c > 0`, so convergence on any subset `D` whose closure contains the upper half-plane
+`Im z ≥ c > 0`, so convergence on a set `D` to a function continuous within `D` extends to the
+closure of `D`. Convergence on any subset `D` whose closure contains the upper half-plane
 already suffices; `D` can be taken countable. Through this countable determining set, convergence
 of the transforms almost surely at each fixed point gives almost sure weak convergence of random
 probability measures, the form in which the almost sure semicircle and Marchenko–Pastur laws
@@ -56,6 +57,9 @@ are proved.
 * `MeasureTheory.measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform`: the tail bound.
 * `MeasureTheory.isTightMeasureSet_range_of_tendsto_resolventTransform`: tightness from
   convergence of the transforms on the imaginary axis.
+* `MeasureTheory.Measure.ext_of_frequently_resolventTransform_eq`: a finite measure is determined
+  by its transform on any set accumulating at a nonreal point, such as the positive imaginary
+  axis (`MeasureTheory.Measure.ext_of_resolventTransform_mul_I`).
 * `ProbabilityMeasure.existsUnique_tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform`:
   existence and uniqueness of a weak limit for a tight family from transform convergence on a
   set with an upper-half-plane accumulation point.
@@ -151,16 +155,15 @@ theorem isTightMeasureSet_range_of_tendsto_resolventTransform {μ : ℕ → Meas
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hR
     (Eventually.of_forall fun _ ↦ zero_le) ((eventually_gt_atTop 0).mono hbound)
 
-/-- If the resolvent transforms of probability measures `μᵢ` converge to those of a probability
-measure `ν` on a set `D` whose closure contains the upper half-plane, then they converge at every
-point of the upper half-plane. The transforms are uniformly Lipschitz on each half-plane
-`Im z ≥ c > 0`. -/
-theorem tendsto_resolventTransform_of_subset_closure {μ : ι → Measure ℝ}
-    [∀ i, IsProbabilityMeasure (μ i)] {ν : Measure ℝ} [IsProbabilityMeasure ν] {D : Set ℂ}
-    (hD : {z : ℂ | 0 < z.im} ⊆ closure D)
-    (h : ∀ w ∈ D, Tendsto (fun i ↦ resolventTransform (μ i) w) l (𝓝 (resolventTransform ν w)))
-    {z : ℂ} (hz : 0 < z.im) :
-    Tendsto (fun i ↦ resolventTransform (μ i) z) l (𝓝 (resolventTransform ν z)) := by
+/-- If the resolvent transforms of probability measures `μᵢ` converge to a function `f` on a set
+`D`, then they converge to `f z` at every nonreal point `z` of the closure of `D` at which `f` is
+continuous within `D`. The transforms are uniformly Lipschitz on each half-plane
+`|Im z| ≥ c > 0`. -/
+theorem tendsto_resolventTransform_of_mem_closure {μ : ι → Measure ℝ}
+    [∀ i, IsProbabilityMeasure (μ i)] {f : ℂ → ℂ} {D : Set ℂ}
+    (h : ∀ w ∈ D, Tendsto (fun i ↦ resolventTransform (μ i) w) l (𝓝 (f w)))
+    {z : ℂ} (hz : z.im ≠ 0) (hf : ContinuousWithinAt f D z) (hzD : z ∈ closure D) :
+    Tendsto (fun i ↦ resolventTransform (μ i) z) l (𝓝 (f z)) := by
   -- The transforms of all probability measures are equicontinuous at `z`.
   have hF : EquicontinuousAt
       (fun ρ : ProbabilityMeasure ℝ ↦ resolventTransform (ρ : Measure ℝ)) z := by
@@ -170,13 +173,63 @@ theorem tendsto_resolventTransform_of_subset_closure {μ : ι → Measure ℝ}
           (𝓝 (‖z - z‖ / (|z.im| * |z.im|))) :=
         ((tendsto_const_nhds.sub tendsto_id).norm.div
           (tendsto_const_nhds.mul (continuous_im.tendsto z).abs)
-          (mul_ne_zero (abs_ne_zero.2 hz.ne') (abs_ne_zero.2 hz.ne')))
+          (mul_ne_zero (abs_ne_zero.2 hz) (abs_ne_zero.2 hz)))
       simpa using this
-    · filter_upwards [(continuous_im.tendsto z).eventually (lt_mem_nhds hz)] with w hw ρ
-      simpa [dist_eq_norm] using
-        norm_resolventTransform_sub_le (μ := (ρ : Measure ℝ)) hz.ne' hw.ne'
-  exact (hF.comp fun i ↦ ⟨μ i, inferInstance⟩).tendsto_of_mem_closure
-    ((hF.continuousAt ⟨ν, inferInstance⟩).mono_left nhdsWithin_le_nhds) h (hD hz)
+    · filter_upwards [(continuous_im.tendsto z).eventually_ne hz] with w hw ρ
+      simpa [dist_eq_norm] using norm_resolventTransform_sub_le (μ := (ρ : Measure ℝ)) hz hw
+  exact (hF.comp fun i ↦ ⟨μ i, inferInstance⟩).tendsto_of_mem_closure hf h hzD
+
+/-- If the resolvent transforms of probability measures `μᵢ` converge to those of a probability
+measure `ν` on a set `D` whose closure contains the upper half-plane, then they converge at every
+point of the upper half-plane. The transforms are uniformly Lipschitz on each half-plane
+`Im z ≥ c > 0`. -/
+theorem tendsto_resolventTransform_of_subset_closure {μ : ι → Measure ℝ}
+    [∀ i, IsProbabilityMeasure (μ i)] {ν : Measure ℝ} [IsProbabilityMeasure ν] {D : Set ℂ}
+    (hD : {z : ℂ | 0 < z.im} ⊆ closure D)
+    (h : ∀ w ∈ D, Tendsto (fun i ↦ resolventTransform (μ i) w) l (𝓝 (resolventTransform ν w)))
+    {z : ℂ} (hz : 0 < z.im) :
+    Tendsto (fun i ↦ resolventTransform (μ i) z) l (𝓝 (resolventTransform ν z)) :=
+  tendsto_resolventTransform_of_mem_closure h hz.ne'
+    (analyticOnNhd_resolventTransform_setOf_im_pos z hz).continuousAt.continuousWithinAt (hD hz)
+
+namespace Measure
+
+variable {μ ν : Measure ℝ} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+
+/-- **Identity theorem for resolvent transforms.** Finite measures on `ℝ` whose resolvent
+transforms agree at points accumulating at a nonreal point are equal. -/
+theorem ext_of_frequently_resolventTransform_eq {z₀ : ℂ} (hz₀ : z₀.im ≠ 0)
+    (h : ∃ᶠ z in 𝓝[≠] z₀, resolventTransform μ z = resolventTransform ν z) : μ = ν := by
+  -- The transforms agree on the open half-plane containing `z₀`.
+  have heq {U : Set ℂ} (hU : IsPreconnected U) (hUim : U ⊆ {z | z.im ≠ 0}) (hz₀U : z₀ ∈ U) :
+      EqOn (resolventTransform μ) (resolventTransform ν) U :=
+    (analyticOnNhd_resolventTransform.mono hUim).eqOn_of_preconnected_of_frequently_eq
+      (analyticOnNhd_resolventTransform.mono hUim) hU hz₀U h
+  refine ext_of_resolventTransform fun z hz ↦ ?_
+  rcases hz₀.lt_or_gt with hz₀ | hz₀
+  · -- Below the real axis, conjugation carries the agreement to the upper half-plane.
+    refine (starRingEnd ℂ).injective ?_
+    simpa using heq (convex_halfSpace_im_lt 0).isPreconnected (fun _ hw ↦ ne_of_lt hw) hz₀
+      (show (starRingEnd ℂ z).im < 0 by simpa using hz)
+  · exact heq (convex_halfSpace_im_gt 0).isPreconnected (fun _ hw ↦ ne_of_gt hw) hz₀ hz
+
+/-- A finite measure on `ℝ` is determined by its resolvent transform on the positive imaginary
+axis. -/
+theorem ext_of_resolventTransform_mul_I
+    (h : ∀ η : ℝ, 0 < η → resolventTransform μ (η * I) = resolventTransform ν (η * I)) :
+    μ = ν := by
+  have hp : Tendsto (fun η : ℝ ↦ (η : ℂ) * I) (𝓝[≠] 1) (𝓝[≠] I) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have hc : Continuous fun η : ℝ ↦ (η : ℂ) * I := by fun_prop
+      simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with η hη heq
+      exact hη (by simpa using congrArg im heq)
+  refine ext_of_frequently_resolventTransform_eq (z₀ := I) (by simp)
+    (hp.frequently (Eventually.frequently ?_))
+  filter_upwards [nhdsWithin_le_nhds (lt_mem_nhds one_pos)] with η hη
+  exact h η hη
+
+end Measure
 
 namespace ProbabilityMeasure
 
@@ -212,13 +265,8 @@ theorem existsUnique_tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform 
     exact tendsto_nhds_unique (tendsto_resolventTransform_of_tendsto hνU hzim.ne')
       ((h z hz).mono_left hU)
   have htend : Tendsto μs l (𝓝 μ) := by
-    refine hcompact.tendsto_nhds_of_unique_mapClusterPt hmem fun ν _ hν ↦ ?_
-    apply toMeasure_injective
-    apply Measure.ext_of_resolventTransform
-    apply AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq
-      (analyticOnNhd_resolventTransform_setOf_im_pos (μ := (ν : Measure ℝ)))
-      (analyticOnNhd_resolventTransform_setOf_im_pos (μ := (μ : Measure ℝ)))
-      (convex_halfSpace_im_gt 0).isPreconnected hz₀
+    refine hcompact.tendsto_nhds_of_unique_mapClusterPt hmem fun ν _ hν ↦
+      toMeasure_injective (Measure.ext_of_frequently_resolventTransform_eq hz₀.ne' ?_)
     have hpos : ∀ᶠ z in 𝓝[≠] z₀, 0 < z.im :=
       eventually_nhdsWithin_of_eventually_nhds ((isOpen_im_gt 0).mem_nhds hz₀)
     exact ((mem_closure_ne_iff_frequently_within.mp hacc).and_eventually hpos).mono
