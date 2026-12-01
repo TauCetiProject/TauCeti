@@ -13,7 +13,6 @@ import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.Analysis.Holder.MeanValue
-import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Log
@@ -320,27 +319,6 @@ theorem campanatoSeminormPow_log_norm_le (Ω : Set E) :
         gcongr
         exact bmoSeminorm_log_norm_le
     _ = 4 * 3 ^ Module.finrank ℝ E * μ (closedBall 0 1) := by ring
-
-/-- The mean oscillation of `log ‖x‖` on the ball `B(0, r)` does not depend on `r > 0`: the
-dilation `y ↦ r • y` carries `B(0, 1)` onto `B(0, r)`, and `log ‖r • y‖ = log ‖y‖ + log r` differs
-from `log ‖y‖` by a constant. -/
-private theorem setLAverage_enorm_log_norm_sub_setAverage_ball_zero_eq [Nontrivial E] {r : ℝ}
-    (hr : 0 < r) :
-    ⨍⁻ y in ball (0 : E) r, ‖Real.log ‖y‖ - ⨍ z in ball (0 : E) r, Real.log ‖z‖ ∂μ‖ₑ ∂μ =
-      ⨍⁻ y in ball (0 : E) 1, ‖Real.log ‖y‖ - ⨍ z in ball (0 : E) 1, Real.log ‖z‖ ∂μ‖ₑ ∂μ := by
-  have hpre : (fun y : E ↦ r • y) ⁻¹' ball 0 r = ball 0 1 := by
-    simpa [abs_of_pos hr] using
-      preimage_smul_ball_smul_norm (0 : E) (c := r) (by simpa using hr.ne') 1
-  have h := setLAverage_enorm_sub_setAverage_comp_preimage_of_map_eq_smul (μ := μ) (ν := μ)
-    (e := MeasurableEquiv.smul₀ r hr.ne') (Measure.map_addHaar_smul μ hr.ne') (by simp [hr.ne'])
-    ENNReal.ofReal_ne_top (fun y : E ↦ Real.log ‖y‖) (ball 0 r)
-  rw [MeasurableEquiv.coe_smul₀, hpre] at h
-  have hae : (fun y : E ↦ Real.log ‖r • y‖) =ᵐ[μ] fun y ↦ Real.log ‖y‖ + Real.log r := by
-    filter_upwards [compl_mem_ae_iff.2 (measure_singleton (μ := μ) (0 : E))] with y hy
-    rw [norm_smul, Real.norm_eq_abs, abs_of_pos hr,
-      Real.log_mul hr.ne' (norm_ne_zero_iff.2 hy), add_comm]
-  rw [← h, setLAverage_enorm_sub_setAverage_congr_ae hae, setLAverage_enorm_add_const_sub]
-  exact (Real.measurable_log.comp measurable_norm).aestronglyMeasurable
 
 /-- **The rescaled mean oscillation of the logarithm does not depend on the radius.** On a
 finite-dimensional real normed space of dimension `n` with an additive Haar measure `μ`, the

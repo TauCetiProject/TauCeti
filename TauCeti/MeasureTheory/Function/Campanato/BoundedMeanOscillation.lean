@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import TauCeti.MeasureTheory.Function.Campanato
+import TauCeti.MeasureTheory.Measure.Haar.Average
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -63,10 +64,8 @@ theorem ofReal_rpow_neg_mul_setLIntegral_closedBall_eq_mul_setLAverage_ball (f :
       μ (closedBall 0 1) * ⨍⁻ y in ball x r, ‖f y - ⨍ z in ball x r, f z ∂μ‖ₑ ∂μ := by
   have hae := μ.addHaar_closedBall_ae_eq_ball_of_ne_zero x r hr.ne'
   rw [setAverage_congr hae, setLIntegral_congr hae,
-    ← measure_mul_setLAverage _ measure_ball_lt_top.ne, ← measure_congr hae,
-    Measure.addHaar_closedBall' μ x hr.le, ← mul_assoc, ← mul_assoc,
-    ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_natCast, ← Real.rpow_add hr,
-    neg_add_cancel, Real.rpow_zero, ENNReal.ofReal_one, one_mul]
+    ← measure_mul_setLAverage _ measure_ball_lt_top.ne, ← measure_congr hae, ← mul_assoc,
+    ofReal_rpow_neg_finrank_mul_addHaar_closedBall x hr]
 
 /-- **The Campanato space `𝓛^{1,n}` is BMO.** On a finite-dimensional real normed space of
 dimension `n` with an additive Haar measure `μ`, the Campanato seminorm `[f]_{1,n}^1` of `f` on the

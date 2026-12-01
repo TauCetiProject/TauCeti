@@ -13,6 +13,7 @@ import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.InterBall
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -1093,52 +1094,6 @@ theorem campanatoSeminormPow_const [CompleteSpace F] [ProperSpace X] [IsFiniteMe
     rw [setAverage_const h0 hfin, sub_self, eNorm_zero, ENNReal.zero_rpow_of_pos hp, lintegral_zero,
       mul_zero]
 
-omit [PseudoMetricSpace X] in
-/-- For `Ω ⊆ Ω'`, `p ≥ 1` and any set `s`, the `p`-th power deviation of `f` on `s ∩ Ω` from its
-average over `s ∩ Ω` is at most `2^p` times the `p`-th power deviation of `f` on `s ∩ Ω'` from its
-average over `s ∩ Ω'`: the average is within a factor `2^p` of the best constant, and the deviation
-from a fixed constant only grows on the larger set. -/
-private theorem setLIntegral_enorm_sub_setAverage_rpow_le_of_subset [CompleteSpace F]
-    {Ω' : Set X} (hp : 1 ≤ p) (hΩ : Ω ⊆ Ω') (s : Set X) :
-    ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ.restrict Ω‖ₑ ^ p ∂μ.restrict Ω ≤
-      2 ^ p * ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ.restrict Ω'‖ₑ ^ p ∂μ.restrict Ω' := by
-  have hp0 : 0 < p := zero_lt_one.trans_le hp
-  have hmono : (μ.restrict Ω).restrict s ≤ (μ.restrict Ω').restrict s :=
-    Measure.restrict_mono subset_rfl (Measure.restrict_mono_set μ hΩ)
-  set c := ⨍ z in s, f z ∂μ.restrict Ω'
-  -- If both averages vanish, enlarging the measure and the factor `2 ^ p ≥ 1` suffice.
-  have hzero (h0 : ⨍ z in s, f z ∂μ.restrict Ω = 0) (hc : c = 0) :
-      ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ.restrict Ω‖ₑ ^ p ∂μ.restrict Ω ≤
-        2 ^ p * ∫⁻ y in s, ‖f y - c‖ₑ ^ p ∂μ.restrict Ω' := by
-    rw [h0, hc]
-    exact (lintegral_mono' hmono le_rfl).trans
-      (le_mul_of_one_le_left' (ENNReal.one_le_rpow one_le_two hp0))
-  by_cases hm : AEStronglyMeasurable f ((μ.restrict Ω).restrict s)
-  swap
-  · -- `f` is integrable on `s` for neither measure, so both averages vanish.
-    exact hzero (by rw [setAverage_eq, integral_undef fun h ↦ hm h.aestronglyMeasurable,
-        smul_zero])
-      (by simp only [c, setAverage_eq, integral_undef fun h ↦
-        hm (h.aestronglyMeasurable.mono_measure hmono), smul_zero])
-  by_cases hfin : μ.restrict Ω s = ⊤
-  · -- Averages over sets of infinite measure vanish.
-    have hfin' : μ.restrict Ω' s = ⊤ :=
-      top_unique (hfin ▸ Measure.le_iff'.1 (Measure.restrict_mono_set μ hΩ) _)
-    exact hzero (by simp [setAverage_eq, measureReal_def, hfin])
-      (by simp [c, setAverage_eq, measureReal_def, hfin'])
-  -- The `Lᵖ` comparison with the constant `c`, raised to the power `p`.
-  have hp' : ENNReal.ofReal p ≠ 0 := by simpa using hp0
-  have h := eLpNorm_sub_setAverage_le (f := f) hfin (ENNReal.one_le_ofReal.2 hp) c
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp' ENNReal.ofReal_ne_top
-      (f := fun y ↦ f y - ⨍ z in s, f z ∂μ.restrict Ω) (hm.sub aestronglyMeasurable_const),
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp' ENNReal.ofReal_ne_top
-      (f := fun y ↦ f y - c) (hm.sub aestronglyMeasurable_const),
-    ENNReal.toReal_ofReal hp0.le] at h
-  have h' := ENNReal.rpow_le_rpow h hp0.le
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-    one_div_mul_cancel hp0.ne', ENNReal.rpow_one, ENNReal.rpow_one] at h'
-  exact h'.trans (by gcongr)
-
 /-- **Campanato seminorms on nested sets.** For `p ≥ 1` and `Ω ⊆ Ω'`, the Campanato seminorm on the
 smaller set is controlled by the one on the larger set: `[f]_{p,λ;Ω}^p ≤ 2^p [f]_{p,λ;Ω'}^p`. On a
 ball `B` centred in `Ω`, the `p`-th power deviation of `f` from its average over `B ∩ Ω` is at most
@@ -1154,7 +1109,7 @@ theorem campanatoSeminormPow_le_two_rpow_mul_of_subset [CompleteSpace F] {Ω' : 
       ≤ ENNReal.ofReal (r ^ (-lam)) * (2 ^ p * ∫⁻ y in closedBall x r,
           ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω'‖ₑ ^ p ∂μ.restrict Ω') := by
         gcongr
-        exact setLIntegral_enorm_sub_setAverage_rpow_le_of_subset hp hΩ _
+        exact setLIntegral_enorm_sub_setAverage_rpow_le_of_le (Measure.restrict_mono_set μ hΩ) hp _
     _ = 2 ^ p * (ENNReal.ofReal (r ^ (-lam)) * ∫⁻ y in closedBall x r,
           ‖f y - ⨍ z in closedBall x r, f z ∂μ.restrict Ω'‖ₑ ^ p ∂μ.restrict Ω') := by ring
     _ ≤ 2 ^ p * campanatoSeminormPow μ Ω' p lam f := by
