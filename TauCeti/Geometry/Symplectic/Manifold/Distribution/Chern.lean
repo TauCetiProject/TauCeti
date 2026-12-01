@@ -44,9 +44,8 @@ differential is an isomorphism of complex vector bundles from `(TN, K)` to the p
 
 The main example is the vertical tangent bundle `V = ker dp` of the mapping torus of a
 symplectomorphism, with the fiber form, on which `σ` is degenerate in the direction of the
-suspension vector field but nondegenerate on `V`. Its first Chern number on the tori swept out by
-loops of seamed paths is the Chern character of the Floer theory of a symplectomorphism
-(`TauCeti.SmoothMappingTorus.verticalTorusChernNumber`). The fibre inclusions `x ↦ [t, x]` are
+suspension vector field but nondegenerate on `V`. Its first Chern number on tori is
+`TauCeti.SmoothMappingTorus.verticalTorusChernNumber`. The fibre inclusions `x ↦ [t, x]` are
 symplectic identifications, so on a torus in a fibre it is the first Chern number of `M`
 (`TauCeti.SmoothMappingTorus.verticalTorusChernNumber_comp_mk`).
 
@@ -204,6 +203,11 @@ private def complexDiffFiberEquiv (y : N) : K.Fiber y ≃L[ℂ] J.Fiber (f y) wh
     ((complexDiffEquiv hrange J K hσf hK hJ y).symm.continuous.comp
       (J.fiberEquiv (f y)).continuous)
 
+private theorem complexDiffFiberEquiv_apply (y : N) (v : K.Fiber y) :
+    complexDiffFiberEquiv hrange J K hσf hK hJ y v =
+      (J.fiberEquiv (f y)).symm (complexDiff hrange J K y (K.fiberEquiv y v)) :=
+  (rfl)
+
 omit [FiniteDimensional ℝ E] in
 /-- The complex-linear part of the differential is continuous on total spaces. -/
 private theorem continuous_complexDiff (hf : ContMDiff I' I 1 f) :
@@ -245,8 +249,8 @@ private theorem continuous_complexDiffFiberEquiv (hf : ContMDiff I' I 1 f) :
       fun p ↦ by
         rw [Function.comp_apply, Function.comp_apply,
           Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_apply,
-          Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply]
-        rfl
+          Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply,
+          complexDiffFiberEquiv_apply]
 
 end Comparison
 
@@ -320,11 +324,7 @@ variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteD
 `f : N → M` be a `C¹` map whose differential at every point `y` has range the fibre `D (f y)` and
 carries a two-form `σ'` on `N` to `σ`, and let `K` be a continuous complex structure on `TN` tamed
 by `σ'`. Then on every map `u` of the torus into `N`, the torus clutching number of `(TN, K)` is
-the first Chern number of `(D, σ|D)` on `f ∘ u`.
-
-The complex-linear part `v ↦ (df v - J (df (K v))) / 2` of the differential, for a structure `J` on
-`D` compatible with `σ`, is an isomorphism of complex vector bundles from `(TN, K)` to the pullback
-of `(D, J)`: if `df v = J (df (K v))`, then `σ'(v, K v) = -σ(df (K v), J (df (K v))) ≤ 0`. -/
+the first Chern number of `(D, σ|D)` on `f ∘ u`. -/
 theorem torusClutchingNumber_eq_restrictTorusChernNumber_comp {f : N → M}
     (hf : ContMDiff I' I 1 f) (hrange : ∀ y, (mfderiv I' I f y).range = D (f y))
     {σ' : SmoothTwoForm I' N}
@@ -345,6 +345,8 @@ theorem torusClutchingNumber_eq_restrictTorusChernNumber_comp {f : N → M}
   have hJ : ∀ x (v : D x), v ≠ 0 →
       0 < σ.eval₂ x (v : TangentSpace I x) (J x v : TangentSpace I x) := fun x v hv ↦ by
     simpa using (hJ₀ x).tames v hv
+  -- The complex-linear part `v ↦ (df v - J (df (K v))) / 2` of the differential is an isomorphism
+  -- of complex vector bundles from `(TN, K)` to the pullback of `(D, J)`.
   exact (torusClutchingNumber_map_of_continuousLinearEquiv ⟨f, hf.continuous⟩
     (complexDiffFiberEquiv hrange J K hσf hK hJ)
     (continuous_complexDiffFiberEquiv hrange J K hσf hK hJ G G' hf) u hR hT).symm

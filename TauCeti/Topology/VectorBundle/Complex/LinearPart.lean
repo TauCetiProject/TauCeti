@@ -223,19 +223,6 @@ variable {J K} (G G' : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [Finite
   [Fact (finrank ℝ F = 2 * finrank ℂ G)] [NormedAddCommGroup G'] [NormedSpace ℂ G']
   [FiniteDimensional ℂ G'] [Fact (finrank ℝ F = 2 * finrank ℂ G')]
 
-omit [FiniteDimensional ℝ F] in
-/-- **Tame structures are nowhere inverse to each other.** If on every fibre `V b` the complex
-structures `J b` and `K b` are both tamed by a symplectic form `ω b`, then no nonzero vector
-satisfies `K b (J b v) = v`: it would satisfy `K b v = -J b v`, while `ω b (v, J b v)` and
-`ω b (v, K b v)` are both positive. -/
-theorem eq_zero_of_apply_apply_eq_of_tames (ω : ∀ b, SymplecticForm (V b))
-    (hJ : ∀ b, (ω b).Tames (J.almostComplexStructureAt b))
-    (hK : ∀ b, (ω b).Tames (K.almostComplexStructureAt b)) {b : B} {v : V b}
-    (hv : K b (J b v) = v) : v = 0 := by
-  have hKv : K b v = -J b v := by simpa using (congrArg (K b) hv).symm
-  refine (SymplecticForm.Tames.injective_add (hJ b) (hK b)) ?_
-  simp [hKv]
-
 /-- **The torus clutching number of a tame complex structure.** If on every fibre `V b` the
 complex structures `J b` and `K b` are both tamed by a symplectic form `ω b`, then `J.Fiber` and
 `K.Fiber` have the same clutching number on every map `u` of the torus, for any complex model
@@ -244,9 +231,11 @@ theorem torusClutchingNumber_fiber_eq_of_tames (ω : ∀ b, SymplecticForm (V b)
     (hJ : ∀ b, (ω b).Tames (J.almostComplexStructureAt b))
     (hK : ∀ b, (ω b).Tames (K.almostComplexStructureAt b)) (u : C(Fin 2 → unitInterval, B))
     (hR : ∀ t, u ![1, t] = u ![0, t]) (hT : ∀ s, u ![s, 1] = u ![s, 0]) :
-    torusClutchingNumber G' K.Fiber u = torusClutchingNumber G J.Fiber u :=
-  torusClutchingNumber_fiber_eq (fun _ _ ↦ eq_zero_of_apply_apply_eq_of_tames ω hJ hK) G G' u
-    hR hT
+    torusClutchingNumber G' K.Fiber u = torusClutchingNumber G J.Fiber u := by
+  refine torusClutchingNumber_fiber_eq (fun b v hv ↦ ?_) G G' u hR hT
+  -- `K b (J b v) = v` gives `K b v = -J b v`, while `J b + K b` is injective.
+  have hKv : K b v = -J b v := by simpa using (congrArg (K b) hv).symm
+  exact SymplecticForm.Tames.injective_add (hJ b) (hK b) (by simp [hKv])
 
 end Tames
 
