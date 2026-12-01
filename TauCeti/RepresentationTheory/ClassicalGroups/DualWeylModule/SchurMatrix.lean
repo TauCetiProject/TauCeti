@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
@@ -61,8 +62,6 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 ## Main definitions
 
 * `TauCeti.DualWeylModule.schurMatrix μ z`: the Schur matrix of `z`.
-* `TauCeti.DualWeylModule.evalVector μ hμ y`: the values of the standard bideterminants at a matrix
-  `y`.
 * `TauCeti.DualWeylModule.schurMatrixHom μ` and `TauCeti.DualWeylModule.schurRep μ e`: the Schur
   matrices of square matrices as a monoid homomorphism, and the representation
   `g ↦ det g ^ e • schurMatrix μ g` of `GL_N(R)`.
@@ -280,18 +279,6 @@ theorem coe_schurRep_apply [DecidableEq (BoundedSSYT N μ)] (e : ℤ) (g : GL (F
   (rfl)
 
 /-! ### Evaluation vectors -/
-
-/-- The **evaluation vector** of a matrix `y` with `n ≥ μ.colLen 0` columns: the values at `y` of
-the standard bideterminants of the tableaux of shape `μ` in `N` letters. -/
-noncomputable def evalVector (hμ : μ.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R) :
-    BoundedSSYT N μ → R :=
-  fun U => eval (fun p => y p.1 p.2) (bideterminant R μ hμ (ssytFilling U))
-
-@[simp]
-theorem evalVector_apply (hμ : μ.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R)
-    (U : BoundedSSYT N μ) :
-    evalVector μ hμ y U = eval (fun p => y p.1 p.2) (bideterminant R μ hμ (ssytFilling U)) :=
-  (rfl)
 
 /-- **The Schur matrix acts on evaluation vectors**: `S(z) *ᵥ ev_y = ev_{z * y}`. -/
 theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin N') (Fin N) R)
