@@ -25,19 +25,15 @@ When the quantum factorials `[1 - aᵢⱼ]_(qᵢ)!` are nonzero, the left and ri
 `Lₖ`, `Rₖ` of `T` for the bicharacter `χ = cartanBraiding D q` kill every `Sᵢⱼ`
 (`TauCeti.freeRemove_serreSum`). This file deduces that `I_S` is stable under both families of skew
 derivatives; it is stable under every diagonal scaling of the generators and under word reversal
-unconditionally. Hence the skew derivatives and the torus action descend to `T / I_S`. Since each
-`Sᵢⱼ` lies in the radical `J` of Lusztig's form, `I_S ≤ J`, and `T / I_S` maps onto the half
-quantum algebra `f = T / J` (`TauCeti.Half`), compatibly with the skew derivatives and the
-scalings.
+unconditionally, and it lies in the kernel of the constant-term map. Since each `Sᵢⱼ` lies in the
+radical `J` of Lusztig's form, `I_S ≤ J`, and `T / I_S` maps onto the half quantum algebra
+`f = T / J` (`TauCeti.Half`).
 
 ## Main definitions
 
 * `TauCeti.halfSerreIdeal D q`: the quantum Serre ideal `I_S` of the free algebra.
 * `TauCeti.HalfSerre D q`: the quotient `T / I_S`, with `halfSerreMk`, `halfSerreGenerator` and
   the universal property `halfSerreLift`.
-* `TauCeti.halfSerreScale`, `TauCeti.halfSerreRemove`, `TauCeti.halfSerreRemoveRight`,
-  `TauCeti.halfSerreAugmentation`: the diagonal scalings, the two skew derivatives and the
-  augmentation of `T / I_S`.
 * `TauCeti.halfSerreToHalf D q hfac`: the surjection `T / I_S → f`.
 
 ## Main results
@@ -51,7 +47,6 @@ scalings.
 * `TauCeti.halfSerreIdeal_eq_bot`: `I_S = 0` in rank at most one.
 * `TauCeti.halfSerreToHalf_surjective`, `TauCeti.halfSerreToHalf_halfSerreMk_eq_zero_iff`: the map
   `T / I_S → f` is surjective, with kernel the image of `J`.
-* `TauCeti.halfSerreRemove_halfSerreRemoveRight`: `Lᵢ Rⱼ = Rⱼ Lᵢ` on `T / I_S`.
 
 ## References
 
@@ -289,157 +284,12 @@ theorem halfSerreLift_generator {A : Type*} [Semiring A] [Algebra K A] (x : I �
     halfSerreLift D q x hx (halfSerreGenerator D q i) = x i := by
   rw [← halfSerreMk_ι, halfSerreLift_halfSerreMk, lift_ι_apply]
 
-/-- The augmentation `T / I_S → K`, induced by the constant term of the free algebra. -/
-def halfSerreAugmentation : HalfSerre D q →ₐ[K] K :=
-  Ideal.Quotient.liftₐ (halfSerreIdeal D q) algebraMapInv fun _ hx =>
-    algebraMapInv_eq_zero_of_mem_halfSerreIdeal hx
+/-! ### The surjection onto the half quantum algebra -/
 
-/-- The augmentation of a representative is its constant term. -/
-@[simp]
-theorem halfSerreAugmentation_halfSerreMk (x : FreeAlgebra K I) :
-    halfSerreAugmentation D q (halfSerreMk D q x) = algebraMapInv x :=
-  Ideal.Quotient.liftₐ_apply _ _ _ _
-
-/-- The augmentation vanishes on the simple generators. -/
-@[simp]
-theorem halfSerreAugmentation_generator (i : I) :
-    halfSerreAugmentation D q (halfSerreGenerator D q i) = 0 := by
-  rw [← halfSerreMk_ι, halfSerreAugmentation_halfSerreMk, algebraMapInv_ι]
-
-/-! ### The torus and the skew derivatives on `T / I_S` -/
-
-/-- The diagonal scaling `θₗ ↦ cₗ θₗ` of `T / I_S`. -/
-def halfSerreScale (c : I → K) : HalfSerre D q →ₐ[K] HalfSerre D q :=
-  halfSerreLift D q (fun l => c l • halfSerreGenerator D q l) fun i j hij => by
-    rw [serreSum_smul, serreSum_halfSerreGenerator D q hij, smul_zero]
-
-/-- The diagonal scaling of `T / I_S` on a free representative. -/
-@[simp]
-theorem halfSerreScale_halfSerreMk (c : I → K) (x : FreeAlgebra K I) :
-    halfSerreScale D q c (halfSerreMk D q x) = halfSerreMk D q (freeHalfScale c x) := by
-  rw [halfSerreScale, halfSerreLift_halfSerreMk, ← AlgHom.comp_apply]
-  exact DFunLike.congr_fun (FreeAlgebra.hom_ext (funext fun l => by simp)) x
-
-/-- The diagonal scaling multiplies each simple generator by its coefficient. -/
-@[simp]
-theorem halfSerreScale_generator (c : I → K) (i : I) :
-    halfSerreScale D q c (halfSerreGenerator D q i) = c i • halfSerreGenerator D q i :=
-  halfSerreLift_generator D q _ _ i
-
-/-- Scaling by one is the identity. -/
-@[simp]
-theorem halfSerreScale_one : halfSerreScale D q (1 : I → K) = AlgHom.id K (HalfSerre D q) := by
-  ext; simp
-
-/-- Composition of diagonal scalings is pointwise multiplication of their coefficients. -/
-theorem halfSerreScale_comp_halfSerreScale (c d : I → K) :
-    (halfSerreScale D q c).comp (halfSerreScale D q d) = halfSerreScale D q (c * d) := by
-  ext; simp [smul_smul, mul_comm]
-
-/-- The diagonal scalings preserve the augmentation. -/
-@[simp]
-theorem halfSerreAugmentation_halfSerreScale (c : I → K) (x : HalfSerre D q) :
-    halfSerreAugmentation D q (halfSerreScale D q c x) = halfSerreAugmentation D q x := by
-  obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
-  simp
-
-section SkewDerivative
+section Surjection
 
 variable [DecidableEq I]
 variable (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
-
-/-- The left skew derivative `Lᵢ` of `T / I_S`, a skew derivation twisted by the scaling
-`θⱼ ↦ χ(αᵢ, αⱼ) θⱼ` for `χ = cartanBraiding D q`. -/
-def halfSerreRemove (i : I) : SigmaDerivation (halfSerreScale D q (cartanBraiding D q i)) where
-  toLinearMap := Submodule.mapQ ((halfSerreIdeal D q).restrictScalars K)
-    ((halfSerreIdeal D q).restrictScalars K) (freeRemove (cartanBraiding D q) i).toLinearMap
-    (fun _ hx => freeRemove_mem_halfSerreIdeal hfac i hx)
-  leibniz' x y := by
-    obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
-    obtain ⟨y, rfl⟩ := halfSerreMk_surjective D q y
-    -- The linear-map field is a `mapQ`, whose values here are classes of free derivatives.
-    change halfSerreMk D q (freeRemove (cartanBraiding D q) i (x * y)) =
-      halfSerreScale D q (cartanBraiding D q i) (halfSerreMk D q x) *
-          halfSerreMk D q (freeRemove (cartanBraiding D q) i y) +
-        halfSerreMk D q (freeRemove (cartanBraiding D q) i x) * halfSerreMk D q y
-    simp only [SigmaDerivation.leibniz, map_add, map_mul, halfSerreScale_halfSerreMk]
-  map_one' := by
-    -- Use the class of the free-algebra unit to evaluate the `mapQ` field.
-    change halfSerreMk D q (freeRemove (cartanBraiding D q) i 1) = 0
-    simp
-
-/-- The right skew derivative `Rᵢ` of `T / I_S` for `χ = cartanBraiding D q`. -/
-def halfSerreRemoveRight (i : I) : HalfSerre D q →ₗ[K] HalfSerre D q :=
-  Submodule.mapQ ((halfSerreIdeal D q).restrictScalars K)
-    ((halfSerreIdeal D q).restrictScalars K) (freeRemoveRight (cartanBraiding D q) i)
-    (fun _ hx => freeRemoveRight_mem_halfSerreIdeal hfac i hx)
-
-/-- The left skew derivative of `T / I_S` is computed on any free representative. -/
-@[simp]
-theorem halfSerreRemove_halfSerreMk (i : I) (x : FreeAlgebra K I) :
-    halfSerreRemove D q hfac i (halfSerreMk D q x) =
-      halfSerreMk D q (freeRemove (cartanBraiding D q) i x) := (rfl)
-
-/-- The right skew derivative of `T / I_S` is computed on any free representative. -/
-@[simp]
-theorem halfSerreRemoveRight_halfSerreMk (i : I) (x : FreeAlgebra K I) :
-    halfSerreRemoveRight D q hfac i (halfSerreMk D q x) =
-      halfSerreMk D q (freeRemoveRight (cartanBraiding D q) i x) := (rfl)
-
-/-- The left skew derivative takes the value `δᵢⱼ` on the simple generator `θⱼ`. -/
-@[simp]
-theorem halfSerreRemove_generator (i j : I) :
-    halfSerreRemove D q hfac i (halfSerreGenerator D q j) = if i = j then 1 else 0 := by
-  rw [← halfSerreMk_ι, halfSerreRemove_halfSerreMk, freeRemove_ι]
-  split_ifs <;> simp
-
-/-- The right skew derivative takes the value `δᵢⱼ` on the simple generator `θⱼ`. -/
-@[simp]
-theorem halfSerreRemoveRight_generator (i j : I) :
-    halfSerreRemoveRight D q hfac i (halfSerreGenerator D q j) = if i = j then 1 else 0 := by
-  rw [← halfSerreMk_ι, halfSerreRemoveRight_halfSerreMk, freeRemoveRight_ι]
-  split_ifs <;> simp
-
-/-- The right skew derivative annihilates the unit. -/
-@[simp]
-theorem halfSerreRemoveRight_one (i : I) : halfSerreRemoveRight D q hfac i 1 = 0 := by
-  rw [← map_one (halfSerreMk D q), halfSerreRemoveRight_halfSerreMk, freeRemoveRight_one,
-    map_zero]
-
-/-- The right skew Leibniz rule `Rᵢ (x y) = x Rᵢ y + Rᵢ x · σᵢ y` on `T / I_S`, where `σᵢ` is the
-scaling `θⱼ ↦ χ(αᵢ, αⱼ) θⱼ`. -/
-theorem halfSerreRemoveRight_mul (i : I) (x y : HalfSerre D q) :
-    halfSerreRemoveRight D q hfac i (x * y) =
-      x * halfSerreRemoveRight D q hfac i y +
-        halfSerreRemoveRight D q hfac i x * halfSerreScale D q (cartanBraiding D q i) y := by
-  obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
-  obtain ⟨y, rfl⟩ := halfSerreMk_surjective D q y
-  rw [← map_mul, halfSerreRemoveRight_halfSerreMk, freeRemoveRight_mul]
-  simp only [map_add, map_mul, halfSerreScale_halfSerreMk, halfSerreRemoveRight_halfSerreMk]
-
-/-- **The left and right skew derivatives of `T / I_S` commute:** `Lᵢ Rⱼ = Rⱼ Lᵢ`. -/
-theorem halfSerreRemove_halfSerreRemoveRight (i j : I) (x : HalfSerre D q) :
-    halfSerreRemove D q hfac i (halfSerreRemoveRight D q hfac j x) =
-      halfSerreRemoveRight D q hfac j (halfSerreRemove D q hfac i x) := by
-  obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
-  simp only [halfSerreRemoveRight_halfSerreMk, halfSerreRemove_halfSerreMk,
-    freeRemove_freeRemoveRight _ (cartanBraiding_symm D q i j)]
-
-/-- A diagonal scaling intertwines the left skew derivative `Lᵢ` up to its coefficient `cᵢ`. -/
-theorem halfSerreRemove_halfSerreScale (i : I) (c : I → K) (x : HalfSerre D q) :
-    halfSerreRemove D q hfac i (halfSerreScale D q c x) =
-      c i • halfSerreScale D q c (halfSerreRemove D q hfac i x) := by
-  obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
-  simp [freeRemove_freeHalfScale]
-
-/-- A diagonal scaling intertwines the right skew derivative `Rᵢ` up to its coefficient `cᵢ`. -/
-theorem halfSerreRemoveRight_halfSerreScale (i : I) (c : I → K) (x : HalfSerre D q) :
-    halfSerreRemoveRight D q hfac i (halfSerreScale D q c x) =
-      c i • halfSerreScale D q c (halfSerreRemoveRight D q hfac i x) := by
-  obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
-  simp [freeRemoveRight_freeHalfScale]
-
-/-! ### The surjection onto the half quantum algebra -/
 
 /-- The surjection `T / I_S → f` onto the half quantum algebra `f = T / J` for
 `χ = cartanBraiding D q`, sending `θᵢ` to `θᵢ`; it exists because the quantum Serre relations
@@ -474,36 +324,6 @@ theorem halfSerreToHalf_halfSerreMk_eq_zero_iff (x : FreeAlgebra K I) :
     halfSerreToHalf D q hfac (halfSerreMk D q x) = 0 ↔ x ∈ halfRadical (cartanBraiding D q) := by
   rw [halfSerreToHalf_halfSerreMk, halfMk_eq_zero_iff]
 
-/-- The surjection `T / I_S → f` intertwines the diagonal scalings. -/
-theorem halfSerreToHalf_halfSerreScale (c : I → K) (x : HalfSerre D q) :
-    halfSerreToHalf D q hfac (halfSerreScale D q c x) =
-      halfScale (cartanBraiding D q) (cartanBraiding_symm D q) c (halfSerreToHalf D q hfac x) := by
-  obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
-  simp
-
-/-- The surjection `T / I_S → f` intertwines the left skew derivatives. -/
-theorem halfSerreToHalf_halfSerreRemove (i : I) (x : HalfSerre D q) :
-    halfSerreToHalf D q hfac (halfSerreRemove D q hfac i x) =
-      halfRemove (cartanBraiding D q) (cartanBraiding_symm D q) i (halfSerreToHalf D q hfac x) := by
-  obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
-  simp
-
-/-- The surjection `T / I_S → f` intertwines the right skew derivatives. -/
-theorem halfSerreToHalf_halfSerreRemoveRight (i : I) (x : HalfSerre D q) :
-    halfSerreToHalf D q hfac (halfSerreRemoveRight D q hfac i x) =
-      halfRemoveRight (cartanBraiding D q) (cartanBraiding_symm D q) i
-        (halfSerreToHalf D q hfac x) := by
-  obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
-  simp
-
-/-- The surjection `T / I_S → f` preserves the augmentation. -/
-@[simp]
-theorem halfAugmentation_halfSerreToHalf (x : HalfSerre D q) :
-    halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q) (halfSerreToHalf D q hfac x) =
-      halfSerreAugmentation D q x := by
-  obtain ⟨x, rfl⟩ := halfSerreMk_surjective D q x
-  simp
-
-end SkewDerivative
+end Surjection
 
 end TauCeti
