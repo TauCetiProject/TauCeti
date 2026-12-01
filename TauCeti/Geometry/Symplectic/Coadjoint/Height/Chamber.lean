@@ -63,9 +63,9 @@ this gives:
 
 **The centre splits off.** The roots vanish on the centre `𝔷` of `𝔤`, which lies in `t`, and
 `t = 𝔷 ⊕ t_ss` for the semisimple part `t_ss = t ∩ [𝔤, 𝔤]`
-(`isCompl_comap_center_comap_derivedSeries_of_compactSpace`). So the closed chamber is `𝔷` times
-the closed chamber `t_ss,+` of the roots restricted to `t_ss`, and this product is homeomorphic to
-the coadjoint orbit space:
+(`isCompl_comap_center_comap_derivedSeries_of_compactSpace`, in `Geometry/Lie/Adjoint/Compact`).
+So the closed chamber is `𝔷` times the closed chamber `t_ss,+` of the roots restricted to `t_ss`,
+and this product is homeomorphic to the coadjoint orbit space:
 
 `𝔷 × t_ss,+ ≃ₜ 𝔤* / Ad* G`
 
@@ -93,7 +93,6 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`:
 * `chamberCoadjointOrbitHomeomorph`: the homeomorphism `C_X ≃ₜ 𝔤* / Ad* G`, with inverse
   described by `chamberCoadjointOrbitHomeomorph_symm_mk` and
   `orbitRel_chamberCoadjointOrbitHomeomorph_symm_mk`.
-* `isCompl_comap_center_comap_derivedSeries_of_compactSpace`: `t = 𝔷 ⊕ t_ss`.
 * `centerProdChamberCoadjointOrbitHomeomorph`: the homeomorphism `𝔷 × t_ss,+ ≃ₜ 𝔤* / Ad* G`, with
   inverse described by `centerProdChamberCoadjointOrbitHomeomorph_symm_mk` and
   `orbitRel_centerProdChamberCoadjointOrbitHomeomorph_symm_mk`.
