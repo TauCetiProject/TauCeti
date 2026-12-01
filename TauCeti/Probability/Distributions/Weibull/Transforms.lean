@@ -49,7 +49,10 @@ expresses the mgf as the exponential generating function of the Weibull moments.
   `TauCeti.Probability.cgf_id_weibullMeasure_one`: the shape-one transforms.
 * `TauCeti.Probability.mgf_id_weibullMeasure_of_one_lt` and
   `TauCeti.Probability.cgf_id_weibullMeasure_of_one_lt`: the superlinear transforms as a
-  convergent Gamma-coefficient series.
+  convergent Gamma-coefficient series;
+* the corresponding declarations in `ProbabilityTheory.HasLaw` transfer the regime-wise
+  exponential integrability, exact `integrableExpSet` domain, and shape-one and superlinear
+  mgf/cgf formulas to random variables with a Weibull law.
 
 ## References
 
