@@ -137,8 +137,9 @@ theorem charFiltration_eq_top_of_span_range_eq_top (f : U →ₗ[R] V)
     (hf : ∀ g u, f (ρ g u) = σ g (f u)) (hspan : Submodule.span S (Set.range f) = ⊤) {n i : ℕ}
     (h : ρ.charFiltration χ n i = ⊤) :
     σ.charFiltration ((Units.map (algebraMap R S : R →* S)).comp χ) n i = ⊤ := by
-  rw [eq_top_iff, ← hspan, ← Set.image_univ, ← Submodule.top_coe (R := R), ← h]
-  exact span_image_charFiltration_le f hf n i
+  refine eq_top_iff.2 <| hspan ▸
+    (Submodule.span_mono ?_).trans (span_image_charFiltration_le f hf n i)
+  simp [h]
 
 /-- **From the finite levels of a lattice to the representation it spans.** Let `U` be
 `I`-adically separated and let `f : U → V` be an `R`-linear map intertwining `ρ` with a
