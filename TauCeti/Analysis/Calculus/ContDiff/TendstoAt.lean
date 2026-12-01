@@ -277,11 +277,6 @@ theorem tendstoLocallyUniformlyOn_iteratedFDeriv_comp {f : ι → F → G} {f₀
   refine (tendstoContDiffAt_iff_tendstoLocallyUniformlyOn ht fun k hk ↦
     ContinuousOn.continuousOn_iteratedFDeriv (hf₀.comp hg hgst) ht (by exact_mod_cast hk)).1
     (fun x hx ↦ ?_) k hk
-  have hnx : ∀ᶠ y in 𝓝 x, y ∈ t := ht.mem_nhds hx
-  refine (hconv' (g x) (hgst hx)).comp (hg.contDiffAt (ht.mem_nhds hx)).tendstoContDiffAt_const
-    ?_ ?_ (hf₀.contDiffAt (hs.mem_nhds (hgst hx))) (hg.contDiffAt (ht.mem_nhds hx))
-  · filter_upwards [tendsto_fst.eventually hf, tendsto_snd.eventually hnx] with p hp hpt
-    exact hp.contDiffAt (hs.mem_nhds (hgst hpt))
-  · filter_upwards [tendsto_snd.eventually hnx] with p hpt using hg.contDiffAt (ht.mem_nhds hpt)
+  exact (hconv' (g x) (hgst hx)).comp_const_of_contDiffOn ht hs hx hg hgst hf hf₀
 
 end TauCeti

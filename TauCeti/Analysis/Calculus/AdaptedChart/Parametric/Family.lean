@@ -19,6 +19,13 @@ jointly there, including every finite order for smooth input data.
 The construction combines `TauCeti.exists_parametricAdaptedChart` with
 `TauCeti.exists_openPartialHomeomorph_tendstoContDiffAt_symm`. Joint convergence of the
 extensions is an instance of `TauCeti.tendstoContDiffAt_normalExtension`.
+
+This is the converging-family clause of McDuff–Salamon, Exercise B.4.10, with parameters.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Exercise B.4.10.
 -/
 
 public noncomputable section
@@ -34,7 +41,9 @@ variable {𝕜 P V W : Type*} [RCLike 𝕜]
   {ι : Type*} {l : Filter ι} {J : ι → P × W → W →L[𝕜] W} {J₀ : P × W → W →L[𝕜] W}
   {Z : Set P} {U : Set V} {Ω : Set (P × W)} {ℓ : ℕ∞}
 
-/-- The parameter is differentiated jointly with the tangential and normal coordinates. -/
+/-- If `J i → J₀` in `C^ℓ` jointly at `(s, γ x)`, then the parametric adapted normal extensions of
+`J i` converge in `C^ℓ` to that of `J₀` at every point over `(s, x)`, jointly in the parameter and
+the tangential and normal coordinates. -/
 theorem tendstoContDiffAt_parametricAdaptedNormalExtension (hZ : IsOpen Z)
     (hU : IsOpen U) (hΩ : IsOpen Ω)
     (hγ : ContDiffOn 𝕜 ((ℓ : ℕ∞ω) + 1) γ U) (hγΩ : MapsTo (Prod.map id γ) (Z ×ˢ U) Ω)
@@ -54,19 +63,23 @@ theorem tendstoContDiffAt_parametricAdaptedNormalExtension (hZ : IsOpen Z)
     contDiff_const.clm_comp (contDiff_fst.clm_comp contDiff_snd)
   have hRconv := hconv.comp_const_of_contDiffOn (f := Prod.map id γ) (x := p.1)
     (hZ.prod hU) hΩ hp hR hγΩ hJ hJ₀
-  have hFrame : TendstoContDiffAt 𝕜 ℓ
-      (fun i q ↦ (ContinuousLinearMap.inr 𝕜 P W).comp
-        ((J i (Prod.map id γ q)).comp (fderiv 𝕜 γ q.2)))
-      (fun q ↦ (ContinuousLinearMap.inr 𝕜 P W).comp
-        ((J₀ (Prod.map id γ q)).comp (fderiv 𝕜 γ q.2))) l p.1 :=
-    hRconv.comp_prod_const_of_contDiffOn (hZ.prod hU) hp
+  have hFrame : TendstoContDiffAt 𝕜 ℓ (fun i ↦ parametricAdaptedFrame γ (J i))
+      (parametricAdaptedFrame γ J₀) l p.1 := by
+    simp only [parametricAdaptedFrame_def]
+    exact hRconv.comp_prod_const_of_contDiffOn (hZ.prod hU) hp
       (hJ.mono fun _ hi ↦ hi.comp hR hγΩ) (hJ₀.comp hR hγΩ) hD hassemble
   simp only [parametricAdaptedNormalExtension_eq_normalExtension]
   exact tendstoContDiffAt_normalExtension (hZ.prod hU) hp hR
     (hJ.mono fun _ hi ↦ contDiffOn_parametricAdaptedFrame hU hγ hi hγΩ)
     (contDiffOn_parametricAdaptedFrame hU hγ hJ₀ hγΩ) hFrame
 
-/-- A converging family of joint adapted extensions has a common inverse domain. -/
+/-- **Converging families of parametric adapted charts.** If `J i → J₀` in `C^ℓ` jointly on
+`Z ×ˢ γ(U)`, and `J₀` satisfies the hypotheses of `exists_parametricAdaptedChart` at `(s₀, x₀)`,
+then the parametric adapted normal extension of `J₀` is a chart `e₀` with `C^ℓ` inverse, and
+eventually the extension of `J i` is a chart `e i` with the same source `e₀.source`, with `C^ℓ`
+inverse, whose target contains a common open set `T ∋ (s₀, γ x₀)`. The charts converge to `e₀` in
+`C^ℓ` at every point of `e₀.source`, and their inverses converge to `e₀.symm` in `C^ℓ` at every
+point of `T`. -/
 theorem exists_parametricAdaptedChart_family [CompleteSpace P] [CompleteSpace V]
     [CompleteSpace W] {s₀ : P} {x₀ : V} (hZ : IsOpen Z) (hU : IsOpen U) (hΩ : IsOpen Ω)
     (hs₀ : s₀ ∈ Z) (hx₀ : x₀ ∈ U) (hℓ : 1 ≤ ℓ)

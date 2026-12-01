@@ -60,20 +60,33 @@ section Extension
 variable {𝕜 P V W : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup P] [NormedSpace 𝕜 P]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
 
+/-- The normal frame of the parametric adapted extension: over `(z, x)` it sends `y` to
+`(0, J (z, γ x) (Dγ x y))`. -/
+def parametricAdaptedFrame (γ : V → W) (J : P × W → W →L[𝕜] W) : P × V → V →L[𝕜] P × W :=
+  fun q ↦ (ContinuousLinearMap.inr 𝕜 P W).comp ((J (Prod.map id γ q)).comp (fderiv 𝕜 γ q.2))
+
+theorem parametricAdaptedFrame_def (γ : V → W) (J : P × W → W →L[𝕜] W) :
+    parametricAdaptedFrame γ J = fun q ↦
+      (ContinuousLinearMap.inr 𝕜 P W).comp ((J (Prod.map id γ q)).comp (fderiv 𝕜 γ q.2)) :=
+  (rfl)
+
+theorem parametricAdaptedFrame_apply (γ : V → W) (J : P × W → W →L[𝕜] W) (q : P × V) :
+    parametricAdaptedFrame γ J q =
+      (ContinuousLinearMap.inr 𝕜 P W).comp ((J (Prod.map id γ q)).comp (fderiv 𝕜 γ q.2)) :=
+  (rfl)
+
 /-- The adapted normal extension carried along a parameter:
 `((z, x), y) ↦ (z, γ x + J (z, γ x) (Dγ x y))`. It is the normal extension of the parametrization
-`(z, x) ↦ (z, γ x)` by the frame `y ↦ (0, J (z, γ x) (Dγ x y))`. -/
+`(z, x) ↦ (z, γ x)` by the frame `parametricAdaptedFrame γ J`. -/
 def parametricAdaptedNormalExtension (γ : V → W) (J : P × W → W →L[𝕜] W) :
     (P × V) × V → P × W :=
-  normalExtension (Prod.map id γ)
-    (fun q ↦ (ContinuousLinearMap.inr 𝕜 P W).comp ((J (Prod.map id γ q)).comp (fderiv 𝕜 γ q.2)))
+  normalExtension (Prod.map id γ) (parametricAdaptedFrame γ J)
 
 /-- Express the parametric adapted extension as a normal extension. -/
 theorem parametricAdaptedNormalExtension_eq_normalExtension (γ : V → W)
     (J : P × W → W →L[𝕜] W) :
-    parametricAdaptedNormalExtension γ J = normalExtension (Prod.map id γ)
-      (fun q ↦ (ContinuousLinearMap.inr 𝕜 P W).comp
-        ((J (Prod.map id γ q)).comp (fderiv 𝕜 γ q.2))) := by
+    parametricAdaptedNormalExtension γ J =
+      normalExtension (Prod.map id γ) (parametricAdaptedFrame γ J) := by
   rw [parametricAdaptedNormalExtension]
 
 /-- The normal frame of a parametric adapted extension is jointly regular in the parameter
@@ -82,8 +95,7 @@ theorem contDiffOn_parametricAdaptedFrame
     {γ : V → W} {J : P × W → W →L[𝕜] W} {Z : Set P} {U : Set V} {Ω : Set (P × W)}
     {ℓ : ℕ∞ω} (hU : IsOpen U) (hγ : ContDiffOn 𝕜 (ℓ + 1) γ U)
     (hJ : ContDiffOn 𝕜 ℓ J Ω) (hγΩ : MapsTo (Prod.map id γ) (Z ×ˢ U) Ω) :
-    ContDiffOn 𝕜 ℓ (fun q : P × V ↦ (ContinuousLinearMap.inr 𝕜 P W).comp
-      ((J (Prod.map id γ q)).comp (fderiv 𝕜 γ q.2))) (Z ×ˢ U) :=
+    ContDiffOn 𝕜 ℓ (parametricAdaptedFrame γ J) (Z ×ˢ U) :=
   contDiffOn_const.clm_comp
     ((hJ.comp (contDiffOn_id.prodMap (hγ.of_le le_self_add)) hγΩ).clm_comp
       ((hγ.fderiv_of_isOpen hU le_rfl).comp contDiffOn_snd fun _ h ↦ h.2))
@@ -106,8 +118,8 @@ theorem parametricAdaptedNormalExtension_apply (γ : V → W) (J : P × W → W 
     parametricAdaptedNormalExtension γ J p =
       (p.1.1, adaptedNormalExtension γ (fun w ↦ J (p.1.1, w)) (p.1.2, p.2)) := by
   obtain ⟨⟨z, x⟩, y⟩ := p
-  simp [parametricAdaptedNormalExtension_eq_normalExtension, normalExtension_apply,
-    adaptedNormalExtension_apply]
+  simp [parametricAdaptedNormalExtension_eq_normalExtension, parametricAdaptedFrame_apply,
+    normalExtension_apply, adaptedNormalExtension_apply]
 
 /-- In the flat model `V ⊆ V × V` with the standard structure at every parameter, the parametric
 adapted extension forgets nothing: it is `((z, x), y) ↦ (z, (x, y))`. -/
@@ -222,8 +234,9 @@ theorem pullbackEnd_prodMap_of_coe_eq_parametricAdaptedNormalExtension
   · rw [h, hS]
     simp
   · ext
-    · simp [hS]
-    · simp only [hS, ContinuousLinearMap.coprod_apply, ContinuousLinearMap.prod_apply,
+    · simp [hS, TauCeti.parametricAdaptedFrame_apply]
+    · simp only [hS, TauCeti.parametricAdaptedFrame_apply,
+        ContinuousLinearMap.coprod_apply, ContinuousLinearMap.prod_apply,
         ContinuousLinearMap.comp_apply, Prod.snd_add, ContinuousLinearMap.coe_prodMap',
         Prod.map_apply, id_eq, ContinuousLinearMap.id_apply,
         ContinuousLinearMap.inr_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',

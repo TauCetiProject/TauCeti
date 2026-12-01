@@ -17,7 +17,15 @@ The forward and inverse jets converge jointly in the source parameter and target
 
 As in `TauCeti.IsTotallyRealEmbedding.exists_parametricAdaptedChart`, the native
 neighbourhoods are chosen in the preferred extended charts. Both the limit and each
-eventual family member use the native slice theorem `TauCeti.exists_isAdaptedChart_slice`.
+eventual family member use the native slice theorem
+`TauCeti.exists_isAdaptedChart_slice_of_subset`.
+
+This is the converging-family clause of McDuff–Salamon, Exercise B.4.10, with parameters.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition,
+  Exercise B.4.10.
 -/
 
 public noncomputable section
@@ -98,24 +106,23 @@ theorem IsTotallyRealEmbedding.exists_parametricAdaptedChart_family [CompleteSpa
     simpa only [γ, χ, φ, writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x₀)] using hcT
   -- Select the parameter and physical neighbourhoods once, using the common target window.
   obtain ⟨S', O, O₁, hS', hs₀S', hS'S, hO, hx₀O, hOχ, hO₁, hx₀O₁, hOO₁, hOT, hO₁s⟩ :=
-    exists_parametricChart_neighbourhoods h.isSmoothEmbedding.isEmbedding.isInducing
+    exists_open_nhds_mapsTo_extChartAt_mem_source h.isSmoothEmbedding.isEmbedding.isInducing
       hS hs₀ hc₀s hT hx₀T
   refine ⟨S', O, T, c₀, c, hS', hs₀S', hS'S, hO, hx₀O, hOχ, hT, hOT, hc₀s, hc₀T, hc₀,
     hc₀d, hc₀i, ?_, ?_, hC, hCi⟩
   · intro s hs
-    obtain ⟨ψ, hA, hRead, hSrc, hInv⟩ := exists_isAdaptedChart_slice
+    obtain ⟨ψ, hA, hO, hRead, hInv⟩ := exists_isAdaptedChart_slice_of_subset
       h.isSmoothEmbedding.contMDiff hℓ hk hc₀ hc₀i (fun _ hp ↦ (hc₀U hp).1.2)
-      hO₁ hx₀O₁ (hO₁s s hs)
-    exact ⟨ψ, hA, fun x hx ↦ (hSrc x).2 ⟨hOχ hx, hc₀T (hOT (mk_mem_prod hs hx)), hOO₁ hx⟩,
-      hRead, fun p hp ↦ (hInv p hp).2⟩
+      hO₁ hx₀O₁ (hO₁s s hs) hOχ hOO₁ fun x hx ↦ hc₀T (hOT (mk_mem_prod hs hx))
+    exact ⟨ψ, hA, hO, hRead, fun p hp ↦ (hInv p hp).2⟩
   · -- Every eventual member has the same source and contains the chosen target window.
     filter_upwards [hc] with i ⟨hci, his, hiT, hid, hii⟩
     refine ⟨his, hiT, hci, hid, hii, fun s hs ↦ ?_⟩
-    obtain ⟨ψ, hA, hRead, hSrc, hInv⟩ := exists_isAdaptedChart_slice
+    obtain ⟨ψ, hA, hO, hRead, hInv⟩ := exists_isAdaptedChart_slice_of_subset
       h.isSmoothEmbedding.contMDiff hℓ hk hci hii (fun _ hp ↦ (hc₀U (his ▸ hp)).1.2)
-      hO₁ hx₀O₁ fun x hx ↦ ⟨(hO₁s s hs x hx).1, his.symm ▸ (hO₁s s hs x hx).2⟩
-    exact ⟨ψ, hA, fun x hx ↦ (hSrc x).2 ⟨hOχ hx, hiT (hOT (mk_mem_prod hs hx)), hOO₁ hx⟩,
-      hRead, fun p hp ↦ (hInv p hp).2⟩
+      hO₁ hx₀O₁ (fun x hx ↦ ⟨(hO₁s s hs x hx).1, his.symm ▸ (hO₁s s hs x hx).2⟩) hOχ hOO₁
+      fun x hx ↦ hiT (hOT (mk_mem_prod hs hx))
+    exact ⟨ψ, hA, hO, hRead, fun p hp ↦ (hInv p hp).2⟩
 
 end Native
 

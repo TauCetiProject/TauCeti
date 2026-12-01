@@ -63,7 +63,7 @@ variable {E H M F H' N P : Type*} [TopologicalSpace P]
 /-- Choose one parameter neighbourhood and one physical neighbourhood whose preferred-chart
 readings lie in an open target window. The auxiliary physical neighbourhood tests the zero
 section of the original chart, uniformly in the parameters. -/
-theorem exists_parametricChart_neighbourhoods {ι : N → M} (hι : Topology.IsInducing ι)
+theorem exists_open_nhds_mapsTo_extChartAt_mem_source {ι : N → M} (hι : Topology.IsInducing ι)
     {x₀ : N} {s₀ : P} {S : Set P} (hS : IsOpen S) (hs₀ : s₀ ∈ S)
     {c : OpenPartialHomeomorph ((P × F) × F) (P × E)}
     (hc : ((s₀, extChartAt I' x₀ x₀), 0) ∈ c.source)
@@ -159,6 +159,34 @@ theorem exists_isAdaptedChart_slice [IsManifold I' k N]
   exact ⟨ψ, hψ, fun x ↦ by rw [hψcoe, hess], fun x ↦ by rw [hψsrc, hestgt],
     fun p hp ↦ ⟨(hessrc p).1 ((hψtgt p).1 hp).1, by rw [hψsymm, hes]⟩⟩
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
+/-- **One slice with a prescribed source.** In the setting of `exists_isAdaptedChart_slice`, if
+`O ⊆ O₁` lies in the source of the extended chart `χ` at `ι x₀` and its points `x` have
+`(s, χ x)` in the target of `e`, then the adapted chart given by the slice at `s` has `O` in its
+source. -/
+theorem exists_isAdaptedChart_slice_of_subset [IsManifold I' k N]
+    {J : P → ContMDiffAlmostComplexStructure I ℓ M} {x₀ : N} {s : P}
+    (hι : ContMDiff I' I k ι) (hℓ : 1 ≤ ℓ) (hk : (ℓ : ℕ∞ω) + 1 ≤ k)
+    {e : OpenPartialHomeomorph ((P × F) × F) (P × E)}
+    (he : ⇑e = parametricAdaptedNormalExtension (writtenInExtChartAt I' I x₀ ι)
+      (fun q ↦ (J q.1).inChart (ι x₀) q.2))
+    (hesc : ContDiffOn ℝ ℓ e.symm e.target)
+    (heU : ∀ p ∈ e.source, p.1.2 ∈ (extChartAt I' x₀).target ∩
+      (extChartAt I' x₀).symm ⁻¹' (ι ⁻¹' (extChartAt I (ι x₀)).source))
+    {O₁ : Set M} (hO₁ : IsOpen O₁) (hx₀O₁ : ι x₀ ∈ O₁)
+    (hO₁e : ∀ z, ι z ∈ O₁ → z ∈ (extChartAt I' x₀).source ∧
+      ((s, extChartAt I' x₀ z), 0) ∈ e.source)
+    {O : Set M} (hOχ : O ⊆ (extChartAt I (ι x₀)).source) (hOO₁ : O ⊆ O₁)
+    (hOT : ∀ x ∈ O, (s, extChartAt I (ι x₀) x) ∈ e.target) :
+    ∃ ψ : OpenPartialHomeomorph M (F × F), IsAdaptedChart (J s) (range ι) ψ ∧ O ⊆ ψ.source ∧
+      (∀ x, ψ x = ((e.symm (s, extChartAt I (ι x₀) x)).1.2,
+        (e.symm (s, extChartAt I (ι x₀) x)).2)) ∧
+      ∀ p ∈ ψ.target, ((s, p.1), p.2) ∈ e.source ∧
+        ψ.symm p = (extChartAt I (ι x₀)).symm (e ((s, p.1), p.2)).2 := by
+  obtain ⟨ψ, hA, hRead, hSrc, hInv⟩ :=
+    exists_isAdaptedChart_slice hι hℓ hk he hesc heU hO₁ hx₀O₁ hO₁e
+  exact ⟨ψ, hA, fun x hx ↦ (hSrc x).2 ⟨hOχ hx, hOT x hx, hOO₁ hx⟩, hRead, hInv⟩
+
 /-- **Adapted charts depending on a parameter.** Let `J s`, for `s` in an open set `S` of a
 complete normed space `P`, be `C^ℓ` almost complex structures on `M` which, read in the extended
 chart `χ` at `ι x₀`, are jointly `C^ℓ` in `(s, v)`, and let `ι` be a `C^k` totally real embedding
@@ -207,15 +235,15 @@ theorem IsTotallyRealEmbedding.exists_parametricAdaptedChart [CompleteSpace P]
     rw [he, parametricAdaptedNormalExtension_apply, adaptedNormalExtension_zero]
     exact Prod.ext rfl (writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x₀))
   obtain ⟨S', O, O₁, hS', hs₀S', hS'S, hO, hx₀O, hOχ, hO₁, hx₀O₁, hOO₁, hOT, hO₁e⟩ :=
-    exists_parametricChart_neighbourhoods h.isSmoothEmbedding.isEmbedding.isInducing
+    exists_open_nhds_mapsTo_extChartAt_mem_source h.isSmoothEmbedding.isEmbedding.isInducing
       hS hs₀ he₀ e.open_target (he₀t ▸ e.map_source he₀)
   -- For each parameter in `S'`, the slice of `e` gives an adapted chart.
-  have key := fun s (hs : s ∈ S') ↦ exists_isAdaptedChart_slice (J := J)
+  have key := fun s (hs : s ∈ S') ↦ exists_isAdaptedChart_slice_of_subset (J := J)
     h.isSmoothEmbedding.contMDiff hℓ hk he hesc (fun p hp ↦ (heU hp).1.2) hO₁ hx₀O₁ (hO₁e s hs)
+    hOχ hOO₁ fun x hx ↦ hOT (mk_mem_prod hs hx)
   have : Nonempty (OpenPartialHomeomorph M (F × F)) := ⟨(key s₀ hs₀S').choose⟩
-  choose! ψ hψ hψcoe hψsrc hψtgt using key
-  refine ⟨S', O, e, ψ, hS', hs₀S', hS'S, hO, hx₀O, he, heΩ, hec, hesc, fun s hs ↦ ?_⟩
-  exact ⟨hψ s hs, fun x hx ↦ (hψsrc s hs x).2 ⟨hOχ hx, hOT (mk_mem_prod hs hx), hOO₁ hx⟩,
-    fun x hx ↦ hOT (mk_mem_prod hs hx), hψcoe s hs, hψtgt s hs⟩
+  choose! ψ hψ hψO hψcoe hψtgt using key
+  exact ⟨S', O, e, ψ, hS', hs₀S', hS'S, hO, hx₀O, he, heΩ, hec, hesc, fun s hs ↦
+    ⟨hψ s hs, hψO s hs, fun x hx ↦ hOT (mk_mem_prod hs hx), hψcoe s hs, hψtgt s hs⟩⟩
 
 end TauCeti
