@@ -54,7 +54,7 @@ Rellich theorem.
 * `TauCeti.Wkp.exists_norm_le_mul_add_of_norm_iteratedGradient_le_of_isCompactOperator`: the same
   absorption for an estimate asked of one function at a time, and its order-two form
   `TauCeti.Wkp.exists_norm_le_mul_add_of_norm_iteratedGradient_one_le_of_isCompactOperator`, which
-  removes `‖∇u‖` and `‖u‖` from `‖D²u‖ ≤ C₀ (a + ‖∇u‖ + ‖u‖)`.
+  turns `‖D²u‖ ≤ C₀ (a + ‖∇u‖ + ‖u‖)` into `‖u‖_{W^{2,p}} ≤ C (a + ‖u‖_{Lᵖ})`, absorbing `‖∇u‖`.
 
 ## References
 
