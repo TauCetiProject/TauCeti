@@ -22,22 +22,11 @@ which is holomorphic in the complex parameter `q ∈ E`, this file constructs a 
 `u : (P × E) × ℂ → F` on `U ×ˢ Ω`, holomorphic in `q ∈ E`, satisfying `bar∂_z u = f` on all of
 `U ×ˢ Ω`.
 
-This mixed-parameter solver is designed for inductive Dolbeault–Grothendieck elimination of
-several complex variables on product domains: it solves `bar∂` in one complex coordinate `z ∈ ℂ`
-without shrinking the domain while simultaneously preserving smooth dependence on an auxiliary
-parameter manifold `P` and holomorphy in the remaining complex coordinates `E`.
-
-The proof works in each chart `extChartAt I i` of `P` via the flat-space solver
-`TauCeti.exists_contDiffOn_conjWirtingerDeriv_apply_one_eq_with_holomorphic_param`, and glues the
-chartwise solutions `v i` using a smooth partition of unity `ρ` on `P` subordinate to the chart
-sources (`SmoothPartitionOfUnity.exists_isSubordinate_chartAt_source`):
-
-`u ((p, q), z) = ∑ᶠ i, ρ i p • v i ((p, q), z)`.
-
-Because the weights `ρ i p` depend only on `p ∈ P` — neither on the holomorphic parameter `q ∈ E`
-nor on the plane variable `z ∈ ℂ` — multiplication by `ρ i p` commutes with both `bar∂_z` and
-complex differentiation in `q`, and the locally finite sum stays smooth on `U ×ˢ Ω` without
-partitioning `E` or `Ω`.
+This file extends the flat-space parameterized `bar∂` solver
+(`TauCeti/Analysis/Complex/Wirtinger/DolbeaultLemma/Parameter.lean`) to smooth manifold
+parameters `p ∈ P` while preserving holomorphy in the remaining complex variables `q ∈ E`. It is
+designed for inductive Dolbeault–Grothendieck elimination of several complex variables on product
+domains without shrinking `U` or `Ω`.
 
 ## Main results
 

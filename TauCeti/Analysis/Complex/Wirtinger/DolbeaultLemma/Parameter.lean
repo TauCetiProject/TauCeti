@@ -28,39 +28,9 @@ constructs a smooth map `u : P × Q → ℂ → F` on `s ×ˢ Ω`, holomorphic i
 `bar∂_z u = f` on all of `s ×ˢ Ω`, without shrinking either `s` or `Ω` and without assuming `Ω` is
 a disc or `s` is a product.
 
-This flat-space non-shrinking parameter solver is the local input glued via partitions of unity to
-solve `bar∂` with smooth manifold parameters
-(`TauCeti/Geometry/Manifold/Complex/DolbeaultParameter.lean`) and to eliminate one complex variable
-at a time on whole product domains.
-
-The construction follows the Mittag–Leffler / Runge exhaustion scheme:
-
-1. Exhaust `s` by compact sets `D j` and `Ω` by filled compact sets `C j`
-   (`IsOpen.exists_isFilledIn_compact_exhaustion`). Apply `TauCeti.exists_contDiff_shell_cutoffs`
-   to the shifted exhaustion `j ↦ C (j + 1)` to obtain smooth compactly supported shell cutoffs
-   `χ j` supported in `interior (C (j + 2))`, vanishing near `C j` for `j ≥ 1`, and summing to `1`
-   on `C (m + 1)`.
-2. For each shell `j`, solve `bar∂_z (v j x) = (χ j : ℂ) • f x` via
-   `TauCeti.exists_contDiffOn_conjWirtingerDeriv_apply_one_eq_smul_with_holomorphic_param`. Then
-   `v j` is jointly smooth on `s ×ˢ univ`, holomorphic in `q`, and for `j ≥ 1` holomorphic in `w`
-   off `tsupport (χ j)` (in particular near `C j`).
-3. For `j ≥ 1`, apply the Runge approximation operator
-   (`TauCeti.IsFilledIn.exists_differentiableOn_norm_sub_sum_smul_le`,
-   `TauCeti.norm_iteratedFDeriv_sub_sum_smul_le`) on `C j ⊆ Ω` to approximate `v j` by a finite
-   sampling formula `a j x w = ∑ i, g i w • v j x (ζ i)` with `g i` holomorphic on `Ω` (which has
-   finite rank for scalar inputs). At any fixed relative tolerance, the nodes `ζ i` and coefficient
-   functions `g i` are uniform in the parameter `x` and in the target space; choosing each shell's
-   relative tolerance from a derivative bound `M` on `D j ×ˢ L` simultaneously shrinks all
-   parameter derivatives `iteratedFDeriv ℝ k (fun x' ↦ (v j - a j) x' w) x` for `k ≤ j` to at most
-   `2⁻ʲ` on `D j ×ˢ C j`, while preserving joint smoothness and `q`-holomorphy and leaving `bar∂_z`
-   unchanged on `Ω`.
-4. Put `u 0 = v 0` (i.e. `a 0 = 0`) and `u j = v j - a j` for `j ≥ 1`, and set
-   `U x w = ∑' j, u j x w`. On any local box `ball x₀ ρ ×ˢ ball z₀ r` with `ball x₀ ρ ⊆ D (m + 1)`
-   and `ball z₀ (2 * r) ⊆ interior (C (m + 1))`, the parameter-only bounds on
-   `j ≥ max (m + 1) k` yield joint smoothness on `s ×ˢ Ω` via
-   `TauCeti.contDiffOn_tsum_of_eventually_norm_iteratedFDeriv_partial_le` (through the
-   mixed-derivative Cauchy estimate `(1 + 2^k / r)^k * 2⁻ʲ`). Splitting at `m + 1` shows both
-   `bar∂_z U = f` and holomorphy in `q`.
+This flat-space non-shrinking parameter solver feeds the manifold-parameter solver
+(`TauCeti/Geometry/Manifold/Complex/DolbeaultParameter.lean`) and supports eliminating one complex
+variable at a time on whole product domains.
 
 ## Main results
 
