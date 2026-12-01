@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Reduced
 public import TauCeti.AlgebraicTopology.Singular.ReducedRelative
 
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
-
 /-!
 # Naturality of singular homology in the coefficients
 
@@ -18,19 +16,23 @@ a morphism `φ : R ⟶ R'` induces chain maps `C(X; R) ⟶ C(X; R')` and `C(X, A
 and hence maps of singular homology `Hₙ(X; R) ⟶ Hₙ(X; R')` (the components of
 `(singularHomologyFunctor C n).map φ`) and of relative singular homology
 (`TopPair.singularHomologyCoefficientMap`). This file shows that the structure maps of singular
-homology commute with these coefficient maps.
+homology commute with these coefficient maps, deducing this from the corresponding facts for
+simplicial sets.
 
-* The class of a vertex in zeroth homology and the augmentation `H₀(X; R) ⟶ R` commute with `φ`
-  (`SSet.ιHomology₀_coefficient_naturality`, `SSet.homology₀ε_coefficient_naturality`), and so do
-  the class of a point of a space and the augmentation of singular homology.
-* The connecting morphisms commute with `φ`: that of a pair of simplicial sets
-  (`SSetPair.homologyδ_coefficient_naturality`) and of a topological pair
-  (`TopPair.singularHomologyδ_coefficient_naturality`), and the Mayer–Vietoris connecting morphism
-  of a pushout square of simplicial sets (`SSet.mayerVietorisδ_coefficient_naturality`) and of an
-  open cover of a space (`TopCat.mayerVietorisδ_coefficient_naturality`). In each case `φ` induces a
-  morphism of the short exact sequences of chain complexes whose connecting morphisms these are.
+* The class of a point of a space and the augmentation of zeroth singular homology commute with
+  `φ` (`TauCeti.singularHomology₀Section_coefficient_naturality`,
+  `TopCat.singularHomology₀ε_coefficient_naturality`), as do the class of a vertex and the
+  augmentation for simplicial sets (`SSet.ιHomology₀_coefficient_naturality`,
+  `SSet.homology₀ε_coefficient_naturality`).
+* The connecting morphisms commute with `φ`: that of a topological pair
+  (`TopPair.singularHomologyδ_coefficient_naturality`), from that of a pair of simplicial sets
+  (`SSetPair.homologyδ_coefficient_naturality`), and the Mayer–Vietoris connecting morphism of an
+  open cover of a space (`TopCat.mayerVietorisδ_coefficient_naturality`), from that of a pushout
+  square of simplicial sets (`SSet.mayerVietorisδ_coefficient_naturality`).
 * Reduced singular homology is functorial in the coefficients
-  (`TauCeti.reducedSingularHomologyCoefficientMap`), compatibly with its inclusion into ordinary
+  (`TauCeti.reducedSingularHomologyCoefficientMap`, with
+  `TauCeti.reducedSingularHomologyCoefficientMap_id` and
+  `TauCeti.reducedSingularHomologyCoefficientMap_comp`), compatibly with its inclusion into ordinary
   singular homology, and the reduced connecting morphisms of a pair and of an open cover commute
   with the coefficient maps (`TopPair.reducedSingularHomologyδ_coefficient_naturality`,
   `TopCat.reducedMayerVietorisδ_coefficient_naturality`).
@@ -52,137 +54,6 @@ noncomputable section
 open CategoryTheory Limits AlgebraicTopology Simplicial
 
 universe w v u
-
-namespace SSet
-
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
-  [CategoryWithHomology C] {R R' : C} (φ : R ⟶ R')
-
-/-- The class of a vertex in zeroth homology is natural in the coefficients. -/
-@[reassoc (attr := simp)]
-lemma ιHomology₀_coefficient_naturality (X : SSet.{w}) (x : X _⦋0⦌) :
-    ιHomology₀ R x ≫ HomologicalComplex.homologyMap (((chainComplexFunctor C).map φ).app X) 0 =
-      φ ≫ ιHomology₀ R' x := by
-  simp only [ιHomology₀_def, Category.assoc, HomologicalComplex.homologyπ_naturality,
-    HomologicalComplex.liftCycles_comp_cyclesMap_assoc, ιChainComplex_chainComplexFunctor_map_app_f]
-  rw [← Category.assoc, HomologicalComplex.comp_liftCycles]
-
-/-- The augmentation of zeroth homology is natural in the coefficients. -/
-@[reassoc]
-lemma homology₀ε_coefficient_naturality (X : SSet.{w}) :
-    HomologicalComplex.homologyMap (((chainComplexFunctor C).map φ).app X) 0 ≫
-        X.homology₀ε R' =
-      X.homology₀ε R ≫ φ := by
-  ext x
-  simp
-
-end SSet
-
-namespace SSetPair
-
-variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] {R R' : A}
-  (φ : R ⟶ R') (P : SSetPair.{w})
-
-/-- The morphism of short exact sequences `0 ⟶ C(X) ⟶ C(Y) ⟶ C(Y, X) ⟶ 0` of chain complexes of a
-pair of simplicial sets induced by a morphism of coefficients. -/
-def chainComplexShortComplexCoefficientMap :
-    P.chainComplexShortComplex R ⟶ P.chainComplexShortComplex R' where
-  τ₁ := ((SSet.chainComplexFunctor A).map φ).app P.left
-  τ₂ := ((SSet.chainComplexFunctor A).map φ).app P.right
-  τ₃ := ((chainComplexFunctor A).map φ).app P
-  comm₁₂ := (((SSet.chainComplexFunctor A).map φ).naturality P.hom).symm
-  comm₂₃ := congrArg (fun η ↦ η.app P) ((chainComplexFunctorπ A).naturality φ)
-
-@[simp]
-lemma chainComplexShortComplexCoefficientMap_τ₁ :
-    (chainComplexShortComplexCoefficientMap φ P).τ₁ =
-      ((SSet.chainComplexFunctor A).map φ).app P.left := by
-  rw [chainComplexShortComplexCoefficientMap.eq_def]
-
-@[simp]
-lemma chainComplexShortComplexCoefficientMap_τ₂ :
-    (chainComplexShortComplexCoefficientMap φ P).τ₂ =
-      ((SSet.chainComplexFunctor A).map φ).app P.right := by
-  rw [chainComplexShortComplexCoefficientMap.eq_def]
-
-@[simp]
-lemma chainComplexShortComplexCoefficientMap_τ₃ :
-    (chainComplexShortComplexCoefficientMap φ P).τ₃ = ((chainComplexFunctor A).map φ).app P := by
-  rw [chainComplexShortComplexCoefficientMap.eq_def]
-
-/-- **The connecting morphism of a pair of simplicial sets is natural in the coefficients.** -/
-@[reassoc]
-lemma homologyδ_coefficient_naturality (n m : ℕ) (h : m + 1 = n) :
-    P.homologyδ R n m h ≫
-        HomologicalComplex.homologyMap (((SSet.chainComplexFunctor A).map φ).app P.left) m =
-      HomologicalComplex.homologyMap (((chainComplexFunctor A).map φ).app P) n ≫
-        P.homologyδ R' n m h :=
-  HomologicalComplex.HomologySequence.δ_naturality
-    (chainComplexShortComplexCoefficientMap (φ := φ) (P := P)) _ _ n m h
-
-end SSetPair
-
-namespace SSet
-
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R R' : C}
-  (φ : R ⟶ R') {X₁ X₂ X₃ X₄ : SSet.{w}} {t : X₁ ⟶ X₂} {l : X₁ ⟶ X₃} {r : X₂ ⟶ X₄}
-  {b : X₃ ⟶ X₄} (sq : IsPushout t l r b)
-
-/-- The morphism of Mayer–Vietoris short complexes `C(X₁) ⟶ C(X₂) ⊞ C(X₃) ⟶ C(X₄)` of chain
-complexes induced by a morphism of coefficients. -/
-def mayerVietorisShortComplexCoefficientMap :
-    (sq.map ((chainComplexFunctor C).obj R)).shortComplex ⟶
-      (sq.map ((chainComplexFunctor C).obj R')).shortComplex where
-  τ₁ := ((chainComplexFunctor C).map φ).app X₁
-  τ₂ := biprod.map (((chainComplexFunctor C).map φ).app X₂)
-    (((chainComplexFunctor C).map φ).app X₃)
-  τ₃ := ((chainComplexFunctor C).map φ).app X₄
-  comm₁₂ := by
-    -- Expose the two `f` maps to check the square on both biproduct projections.
-    change ((chainComplexFunctor C).map φ).app X₁ ≫
-        biprod.lift (chainComplexMap t R') (-chainComplexMap l R') =
-      biprod.lift (chainComplexMap t R) (-chainComplexMap l R) ≫
-        biprod.map (((chainComplexFunctor C).map φ).app X₂)
-          (((chainComplexFunctor C).map φ).app X₃)
-    apply biprod.hom_ext <;> simp [chainComplexMap]
-  comm₂₃ := by
-    -- Expose the two `g` maps to check the square on both biproduct inclusions.
-    change biprod.map (((chainComplexFunctor C).map φ).app X₂)
-          (((chainComplexFunctor C).map φ).app X₃) ≫
-        biprod.desc (chainComplexMap r R') (chainComplexMap b R') =
-      biprod.desc (chainComplexMap r R) (chainComplexMap b R) ≫
-        ((chainComplexFunctor C).map φ).app X₄
-    apply biprod.hom_ext' <;> simp [chainComplexMap]
-
-@[simp]
-lemma mayerVietorisShortComplexCoefficientMap_τ₁ :
-    (mayerVietorisShortComplexCoefficientMap φ sq).τ₁ = ((chainComplexFunctor C).map φ).app X₁ := by
-  rw [mayerVietorisShortComplexCoefficientMap.eq_def]
-
-@[simp]
-lemma mayerVietorisShortComplexCoefficientMap_τ₂ :
-    (mayerVietorisShortComplexCoefficientMap φ sq).τ₂ =
-      biprod.map (((chainComplexFunctor C).map φ).app X₂)
-        (((chainComplexFunctor C).map φ).app X₃) := by
-  rw [mayerVietorisShortComplexCoefficientMap.eq_def]
-
-@[simp]
-lemma mayerVietorisShortComplexCoefficientMap_τ₃ :
-    (mayerVietorisShortComplexCoefficientMap φ sq).τ₃ = ((chainComplexFunctor C).map φ).app X₄ := by
-  rw [mayerVietorisShortComplexCoefficientMap.eq_def]
-
-/-- **The Mayer–Vietoris connecting morphism is natural in the coefficients.** -/
-@[reassoc]
-lemma mayerVietorisδ_coefficient_naturality [Mono t] (n m : ℕ) (h : m + 1 = n) :
-    mayerVietorisδ R sq n m h ≫
-        HomologicalComplex.homologyMap (((chainComplexFunctor C).map φ).app X₁) m =
-      HomologicalComplex.homologyMap (((chainComplexFunctor C).map φ).app X₄) n ≫
-        mayerVietorisδ R' sq n m h := by
-  rw [mayerVietorisδ_def R sq n m h, mayerVietorisδ_def R' sq n m h]
-  exact HomologicalComplex.HomologySequence.δ_naturality
-    (mayerVietorisShortComplexCoefficientMap φ sq) _ _ n m h
-
-end SSet
 
 namespace TopPair
 
@@ -233,7 +104,7 @@ lemma singularHomologyδ_coefficient_naturality (P : TopPair.{w}) (n m : ℕ) (h
 
 end TopPair
 
-namespace TopCat
+namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R R' : C}
   (φ : R ⟶ R')
@@ -241,10 +112,17 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R R' :
 /-- The class of a point in zeroth singular homology is natural in the coefficients. -/
 @[reassoc (attr := simp)]
 lemma singularHomology₀Section_coefficient_naturality {X : TopCat.{w}} (x : X) :
-    TauCeti.singularHomology₀Section R x ≫ ((singularHomologyFunctor C 0).map φ).app X =
-      φ ≫ TauCeti.singularHomology₀Section R' x := by
-  rw [TauCeti.singularHomology₀Section_def, TauCeti.singularHomology₀Section_def]
+    singularHomology₀Section R x ≫ ((singularHomologyFunctor C 0).map φ).app X =
+      φ ≫ singularHomology₀Section R' x := by
+  rw [singularHomology₀Section_def, singularHomology₀Section_def]
   exact SSet.ιHomology₀_coefficient_naturality φ _ _
+
+end TauCeti
+
+namespace TopCat
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R R' : C}
+  (φ : R ⟶ R')
 
 /-- The augmentation of zeroth singular homology is natural in the coefficients. -/
 @[reassoc]
@@ -325,6 +203,24 @@ lemma reducedSingularHomologyCoefficientMap_app_comp_ι (φ : R ⟶ R') (n : ℕ
   cases n with
   | zero => exact reducedSingularHomologyCoefficientMapZeroApp_comp_ι φ X
   | succ n => simp [reducedSingularHomologyCoefficientMap, ← reducedSingularHomologySuccIso_hom]
+
+/-- The identity of the coefficients induces the identity of reduced singular homology. -/
+@[simp]
+lemma reducedSingularHomologyCoefficientMap_id (n : ℕ) :
+    reducedSingularHomologyCoefficientMap (𝟙 R) n = 𝟙 (reducedSingularHomologyFunctor.{w} R n) := by
+  ext X : 2
+  rw [← cancel_mono ((reducedSingularHomologyι R n).app X)]
+  simp
+
+/-- The coefficient maps of reduced singular homology compose like the morphisms of coefficients. -/
+@[reassoc]
+lemma reducedSingularHomologyCoefficientMap_comp {R'' : C} (φ : R ⟶ R') (φ' : R' ⟶ R'')
+    (n : ℕ) :
+    reducedSingularHomologyCoefficientMap.{w} (φ ≫ φ') n =
+      reducedSingularHomologyCoefficientMap φ n ≫ reducedSingularHomologyCoefficientMap φ' n := by
+  ext X : 2
+  rw [← cancel_mono ((reducedSingularHomologyι R'' n).app X)]
+  simp
 
 end TauCeti
 

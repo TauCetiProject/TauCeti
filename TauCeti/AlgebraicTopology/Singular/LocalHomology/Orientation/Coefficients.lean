@@ -19,8 +19,11 @@ chart and the orientation identify the local homology `Hₙ₊₁(M, M ∖ {x}; 
 connecting morphism onto the reduced homology of a sphere about `φ x`, and the generator of that
 homology selected by `o`. This identification is natural in the coefficients: a morphism
 `ψ : R ⟶ R'` induces on local homology the map corresponding to `ψ`
-(`TauCeti.singularHomologyComplSingletonIsoOfOrientation_hom_coefficient_naturality`), so the
-selected generator with coefficients `R` goes to the image under `ψ` of `1`, with coefficients `R'`.
+(`TauCeti.singularHomologyComplSingletonIsoOfOrientation_hom_coefficient_naturality`).
+Equivalently, the inverse identifications `R ≅ Hₙ₊₁(M, M ∖ {x}; R)` and
+`R' ≅ Hₙ₊₁(M, M ∖ {x}; R')` carry `ψ` to the coefficient map
+(`TauCeti.singularHomologyComplSingletonIsoOfOrientation_inv_coefficient_naturality`): for module
+coefficients, the class corresponding to `r : R` goes to the class corresponding to `ψ r`.
 
 The integral local orientations of Tau Ceti are generators of local homology with coefficients
 `ULift ℤ`, while homology with coefficients in the ring `ℤ` is the setting of cross products and
@@ -110,14 +113,13 @@ lemma singularHomologyComplSingletonIso_hom_coefficient_naturality [NormedSpace 
         (singularHomologyComplSingletonIso R' φ hx k).hom =
       (singularHomologyComplSingletonIso R φ hx k).hom ≫
         (reducedSingularHomologyCoefficientMap ψ k).app (TopCat.of (sphere (0 : E) 1)) := by
+  -- The radial projection, with source the subspace of the pair `(E, E ∖ {φ x})`.
   have h := (reducedSingularHomologyCoefficientMap ψ k).naturality
+    (X := (TopPair.ofSubset ({φ x}ᶜ : Set (TopCat.of E))).snd)
     (TopCat.ofHom (complSingletonHomotopyEquivSphere (φ x)).toFun)
   simp only [singularHomologyComplSingletonIso_hom, Category.assoc,
     singularHomologyComplSingletonIsoOfChart_hom_coefficient_naturality_assoc]
-  -- The subspace `(TopPair.ofSubset {φ x}ᶜ).snd` of the pair is `TopCat.of {φ x}ᶜ`, the source of
-  -- the radial projection, only after unfolding `TopPair.ofSubset`.
-  erw [h, TopPair.reducedSingularHomologyδ_coefficient_naturality_assoc]
-  rfl
+  rw [h, TopPair.reducedSingularHomologyδ_coefficient_naturality_assoc]
 
 variable [InnerProductSpace ℝ E]
 
@@ -152,17 +154,6 @@ theorem singularHomologyComplSingletonIsoOfOrientation_inv_coefficient_naturalit
 
 end TauCeti
 
-namespace TopPair
-
-/-- The change of coefficients from `ULift ℤ` to `ℤ` in relative singular homology is the map
-induced by the isomorphism `TauCeti.uliftIntIso` of coefficients. -/
-lemma uliftIntSingularHomologyIso_hom_eq (P : TopPair.{0}) (n : ℕ) :
-    (uliftIntSingularHomologyIso P n).hom =
-      P.singularHomologyCoefficientMap TauCeti.uliftIntIso.hom n := by
-  rw [uliftIntSingularHomologyIso_hom, singularHomologyCoefficientMap_def]
-
-end TopPair
-
 namespace TauCeti
 
 variable {M E : Type} [TopologicalSpace M] [T1Space M] [NormedAddCommGroup E]
@@ -179,7 +170,8 @@ theorem uliftIntSingularHomologyIso_hom_localOrientationOfOrientedChart
         (φ.localOrientationOfOrientedChart hx o hE).val =
       (singularHomologyComplSingletonIsoOfOrientation (ModuleCat.of ℤ ℤ) φ hx o hE).inv 1 := by
   rw [OpenPartialHomeomorph.coe_localOrientationOfOrientedChart,
-    TopPair.uliftIntSingularHomologyIso_hom_eq, ← ConcreteCategory.comp_apply,
+    TopPair.uliftIntSingularHomologyIso_hom, ← TopPair.singularHomologyCoefficientMap_def,
+    ← ConcreteCategory.comp_apply,
     singularHomologyComplSingletonIsoOfOrientation_inv_coefficient_naturality,
     ConcreteCategory.comp_apply, uliftIntIso_hom_apply, ULift.one_down]
 

@@ -18,9 +18,12 @@ the zero-sphere, and in higher dimensions by suspending through the Mayer–Viet
 morphism of the cover of `S` by the complements of the last basis vector and its antipode. These
 identifications are natural in the coefficients: for a morphism `φ : R ⟶ R'`, the map
 `H~ₙ(S; R) ⟶ H~ₙ(S; R')` it induces (`TauCeti.reducedSingularHomologyCoefficientMap`) corresponds
-to `φ` itself (`TauCeti.reducedSingularHomologySphereIso_hom_coefficient_naturality`). In
-particular a coefficient isomorphism `R ≅ R'` carries the generator of `H~ₙ(S; R)` selected by `b`
-to the one of `H~ₙ(S; R')` selected by `b`, as for the coefficients `ULift ℤ` and `ℤ`.
+to `φ` itself (`TauCeti.reducedSingularHomologySphereIso_hom_coefficient_naturality`): the
+isomorphisms `H~ₙ(S; R) ≅ R` and `H~ₙ(S; R') ≅ R'` selected by `b` turn the coefficient map of `φ`
+into `φ`. So for module coefficients the class corresponding to `r : R` goes to the class
+corresponding to `φ r`; for instance `TauCeti.uliftIntIso`, which sends `1` to `1`, carries the
+generator selected by `b` with coefficients `ULift ℤ` to the one selected by `b` with
+coefficients `ℤ`.
 
 The proof is by induction on the dimension, through the suspension isomorphism
 (`TauCeti.reducedSingularHomologySphereSuccIso_hom_coefficient_naturality`) and the
@@ -66,8 +69,8 @@ lemma reducedSingularHomologySphereZeroIso_inv_coefficient_naturality (h : finra
     Category.assoc, Category.assoc, reducedSingularHomologyCoefficientMap_app_comp_ι,
     reducedSingularHomologySphereZeroIso_inv_ι_assoc, reducedSingularHomologySphereZeroIso_inv_ι,
     Preadditive.sub_comp, Preadditive.comp_sub,
-    TopCat.singularHomology₀Section_coefficient_naturality,
-    TopCat.singularHomology₀Section_coefficient_naturality]
+    singularHomology₀Section_coefficient_naturality,
+    singularHomology₀Section_coefficient_naturality]
 
 /-- The identification of the reduced homology of the zero-sphere with the coefficients is natural
 in the coefficients. -/
