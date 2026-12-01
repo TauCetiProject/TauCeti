@@ -60,6 +60,8 @@ series `∑' y, κ x {y} * h y`, the familiar form of the equations
   a state outside `A`.
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_of_notMem`: first-step analysis,
   `E_x τ_A = 1 + ∫⁻ y, E_y τ_A ∂κ x` for `x ∉ A`;
+  `ProbabilityTheory.Kernel.meanHittingTime_dirac_eq_top_of_apply_eq_dirac`: `E_x τ_A = ⊤` at an
+  absorbing state `x ∉ A`;
   `ProbabilityTheory.Kernel.meanReturnTime_eq_one_add_lintegral_meanHittingTime`: the mean return
   time is `E_x τ_x⁺ = 1 + ∫⁻ y, E_y τ_x ∂κ x`.
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_le`: every supersolution of the first-step
@@ -226,6 +228,19 @@ theorem meanHittingTime_dirac_of_notMem (hA : MeasurableSet A) {x : S} (hx : x �
     fun t => ENat.toENNReal t
   beta_reduce at h
   rw [meanHittingTime_def, h, lintegral_lintegral_toENNReal_hittingAfter_add_one]
+
+/-- At a state `x ∉ A` that the kernel `κ` never leaves, the first-step equation reads
+`E_x τ_A = 1 + E_x τ_A`, so `E_x τ_A = ⊤`. -/
+theorem meanHittingTime_dirac_eq_top_of_apply_eq_dirac (hA : MeasurableSet A) {x : S}
+    (hxA : x ∉ A) (hκx : κ x = Measure.dirac x) :
+    κ.meanHittingTime (Measure.dirac x) A = ⊤ := by
+  have hm : Measurable fun y => κ.meanHittingTime (Measure.dirac y) A := by
+    simpa only [meanHittingTime_def, markovChainKernel_apply] using
+      (measurable_toENNReal_hittingAfter hA).lintegral_kernel (κ := κ.markovChainKernel)
+  have h := meanHittingTime_dirac_of_notMem (κ := κ) hA hxA
+  rw [hκx, lintegral_dirac' _ hm] at h
+  by_contra hne
+  exact one_ne_zero ((ENNReal.add_left_inj hne).1 (h.symm.trans (zero_add _).symm))
 
 /-- **First-step analysis of the mean return time.** The mean return time to a state `x` is one
 step plus the mean hitting time of `x` from the state the chain moves to:
