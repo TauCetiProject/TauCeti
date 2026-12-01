@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import TauCeti.LinearAlgebra.LinearMap.Comp
 import Mathlib.Data.Fin.Tuple.Basic
+import Mathlib.LinearAlgebra.Multilinear.Curry
 
 /-!
 # Linear lifts and pair regrouping on finite tensor chains
@@ -72,57 +73,17 @@ variable {R : Type*} [CommSemiring R]
 `f : ∀ i : Fin j, S i` to the composite `b (j - 1) (f (j - 1)) ∘ₗ ⋯ ∘ₗ b 0 (f 0)`. -/
 def compUpToMultilinear (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) :
     ∀ j : ℕ, (Π i : Fin j, S i) →ₘₗ[R] (M 0 →ₗ[R] M j)
-  | 0 =>
-    { toFun _ := LinearMap.id
-      map_update_add' _ i := Fin.elim0 i
-      map_update_smul' _ i := Fin.elim0 i }
+  | 0 => MultilinearMap.constOfIsEmpty (RingHom.id R) (fun i : Fin 0 ↦ S i) LinearMap.id
   | j + 1 =>
-    { toFun f := b j (f (Fin.last j)) ∘ₗ compUpToMultilinear b j (fun k : Fin j ↦ f k.castSucc)
-      map_update_add' f i x y := by
-        induction i using Fin.lastCases with
-        | last =>
-          have hcast (z : S (Fin.last j)) :
-              (fun k : Fin j ↦ Function.update f (Fin.last j) z k.castSucc) =
-                fun k : Fin j ↦ f k.castSucc :=
-            funext fun k ↦ Function.update_of_ne k.castSucc_lt_last.ne _ _
-          simp only [Function.update_self, hcast, map_add, LinearMap.add_comp]
-        | cast k =>
-          have hupd (z : S k.castSucc) :
-              (fun l : Fin j ↦ Function.update f k.castSucc z l.castSucc) =
-                Function.update (fun l : Fin j ↦ f l.castSucc) k z := by
-            ext l
-            by_cases hlk : l = k
-            · subst hlk; simp
-            · simp [Function.update_of_ne hlk,
-                Function.update_of_ne (Fin.castSucc_injective j |>.ne hlk)]
-          simp only [Function.update_of_ne k.castSucc_lt_last.ne.symm, hupd,
-            MultilinearMap.map_update_add, LinearMap.comp_add]
-      map_update_smul' f i c x := by
-        induction i using Fin.lastCases with
-        | last =>
-          have hcast (z : S (Fin.last j)) :
-              (fun k : Fin j ↦ Function.update f (Fin.last j) z k.castSucc) =
-                fun k : Fin j ↦ f k.castSucc :=
-            funext fun k ↦ Function.update_of_ne k.castSucc_lt_last.ne _ _
-          simp only [Function.update_self, hcast, map_smul, LinearMap.smul_comp, RingHom.id_apply]
-        | cast k =>
-          have hupd (z : S k.castSucc) :
-              (fun l : Fin j ↦ Function.update f k.castSucc z l.castSucc) =
-                Function.update (fun l : Fin j ↦ f l.castSucc) k z := by
-            ext l
-            by_cases hlk : l = k
-            · subst hlk; simp
-            · simp [Function.update_of_ne hlk,
-                Function.update_of_ne (Fin.castSucc_injective j |>.ne hlk)]
-          simp only [Function.update_of_ne k.castSucc_lt_last.ne.symm, hupd,
-            MultilinearMap.map_update_smul, LinearMap.comp_smul, RingHom.id_apply] }
+    ((((LinearMap.llcomp R (M 0) (M j) (M (j + 1))).comp (b j)).flip).compMultilinearMap
+      (compUpToMultilinear b j)).uncurryRight
 
 /-- At length `0`, `compUpToMultilinear` evaluates to `LinearMap.id`. -/
 @[simp]
 theorem compUpToMultilinear_zero (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1))
     (f : ∀ i : Fin 0, S i) :
     compUpToMultilinear b 0 f = LinearMap.id := by
-  rw [compUpToMultilinear]; rfl
+  rw [compUpToMultilinear, MultilinearMap.constOfIsEmpty_apply, Function.const_apply]
 
 /-- At length `j + 1`, `compUpToMultilinear` composes `b j (f (Fin.last j))` with the `j`-step
 composite on `f ∘ Fin.castSucc`. -/
@@ -131,7 +92,10 @@ theorem compUpToMultilinear_succ (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M
     (f : ∀ i : Fin (j + 1), S i) :
     compUpToMultilinear b (j + 1) f =
       b j (f (Fin.last j)) ∘ₗ compUpToMultilinear b j (fun k : Fin j ↦ f k.castSucc) := by
-  rw [compUpToMultilinear]; rfl
+  simp only [compUpToMultilinear, MultilinearMap.uncurryRight_apply,
+    LinearMap.compMultilinearMap_apply, LinearMap.flip_apply, LinearMap.comp_apply,
+    LinearMap.llcomp_apply']
+  rfl
 
 /-- On the restriction of a sequence `f : ∀ i : ℕ, S i` to `Fin j`, `compUpToMultilinear` agrees
 with `TauCeti.LinearMap.compUpTo`. -/
@@ -240,60 +204,13 @@ theorem lift_comp_map (b : ∀ j : ℕ, S' j →ₗ[R] M j →ₗ[R] M (j + 1))
 
 /-! ### Appending a factor and regrouping in pairs -/
 
-/-- Multilinear map sending `f : ∀ i : Fin j, S i` and `s : S j` to
-`PiTensorProduct.tprod R (Fin.snoc f s)`. -/
-private def snocMultilinear (R : Type*) [CommSemiring R] {S : ℕ → Type*}
-    [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)] (j : ℕ) :
-    (Π i : Fin j, S i) →ₘₗ[R] (S j →ₗ[R] ⨂[R] i : Fin (j + 1), S i) where
-  toFun f :=
-    { toFun s := PiTensorProduct.tprod R (Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f s)
-      map_add' s₁ s₂ := by
-        have h : Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f (s₁ + s₂) =
-            Function.update (Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f s₁) (Fin.last j)
-              (s₁ + s₂) := by
-          ext i; refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp
-        rw [h, MultilinearMap.map_update_add]
-        congr 1 <;> apply congrArg (PiTensorProduct.tprod R) <;> ext i <;>
-          refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp
-      map_smul' c s := by
-        have h : Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f (c • s) =
-            Function.update (Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f s) (Fin.last j)
-              (c • s) := by
-          ext i; refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp
-        rw [h, MultilinearMap.map_update_smul, RingHom.id_apply]
-        congr 1; apply congrArg (PiTensorProduct.tprod R); ext i
-        refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp }
-  map_update_add' f k x y := by
-    ext s
-    have hupd (z : S k) : Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) (Function.update f k z) s =
-        Function.update (Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f s) k.castSucc z := by
-      ext i; refine Fin.lastCases ?_ (fun l ↦ ?_) i
-      · simp [Function.update_of_ne k.castSucc_lt_last.ne.symm]
-      · by_cases hlk : l = k
-        · subst hlk; simp
-        · simp [Function.update_of_ne hlk,
-            Function.update_of_ne (Fin.castSucc_injective j |>.ne hlk)]
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply, hupd,
-      MultilinearMap.map_update_add]
-  map_update_smul' f k c x := by
-    ext s
-    have hupd (z : S k) : Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) (Function.update f k z) s =
-        Function.update (Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f s) k.castSucc z := by
-      ext i; refine Fin.lastCases ?_ (fun l ↦ ?_) i
-      · simp [Function.update_of_ne k.castSucc_lt_last.ne.symm]
-      · by_cases hlk : l = k
-        · subst hlk; simp
-        · simp [Function.update_of_ne hlk,
-            Function.update_of_ne (Fin.castSucc_injective j |>.ne hlk)]
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, RingHom.id_apply, hupd,
-      MultilinearMap.map_update_smul]
-
 /-- Appending a factor `s : S j` to a tensor in `⨂[R] i : Fin j, S i` to obtain a tensor in
 `⨂[R] i : Fin (j + 1), S i`. -/
 def cons (R : Type*) [CommSemiring R] {S : ℕ → Type*}
     [∀ j, AddCommMonoid (S j)] [∀ j, Module R (S j)] (j : ℕ) :
     S j →ₗ[R] (⨂[R] i : Fin j, S i) →ₗ[R] ⨂[R] i : Fin (j + 1), S i :=
-  (PiTensorProduct.lift (snocMultilinear R (S := S) j)).flip
+  (PiTensorProduct.lift
+    ((PiTensorProduct.tprod R (s := fun i : Fin (j + 1) ↦ S i)).curryRight)).flip
 
 /-- Appending `s` to a pure tensor `PiTensorProduct.tprod R f` gives
 `PiTensorProduct.tprod R (Fin.snoc f s)`. -/
@@ -301,7 +218,8 @@ def cons (R : Type*) [CommSemiring R] {S : ℕ → Type*}
 theorem cons_tprod (j : ℕ) (s : S j) (f : ∀ i : Fin j, S i) :
     cons R j s (PiTensorProduct.tprod R f) =
       PiTensorProduct.tprod R (Fin.snoc (α := fun i : Fin (j + 1) ↦ S i) f s) := by
-  simp [cons, snocMultilinear]
+  simp only [cons, LinearMap.flip_apply, PiTensorProduct.lift.tprod,
+    MultilinearMap.curryRight_apply]
 
 /-- Evaluating `lift b x (j + 1)` on `cons R j s z` applies `b j s` to `lift b x j z`. -/
 @[simp]
@@ -446,11 +364,8 @@ theorem map_ofPairs (t : ∀ j : ℕ, S j →ₗ[R] S' j)
       apply (PiTensorProduct.isEmptyEquiv (Fin 0)).injective; simp
     | succ j ih =>
       apply PiTensorProduct.ext; ext f
-      have hsnoc : f = Fin.snoc (α := fun i : Fin (j + 1) ↦ S i)
-          (fun k : Fin j ↦ f k.castSucc) (f (Fin.last j)) := by
-        ext i; refine Fin.lastCases ?_ (fun k ↦ ?_) i <;> simp
       simp only [LinearMap.compMultilinearMap_apply]
-      rw [hsnoc, ← cons_tprod, map_cons, lift_cons, LinearMap.comp_apply, ih]
+      rw [← Fin.snoc_init_self f, ← cons_tprod, map_cons, lift_cons, LinearMap.comp_apply, ih]
   have hpair (i : ℕ) :
       liftInPairs (M := fun j ↦ ⨂[R] k : Fin j, S' k) (fun j ↦ cons R j ∘ₗ t j) i =
         liftInPairs (M := fun j ↦ ⨂[R] k : Fin j, S' k) (cons R) i ∘ₗ
