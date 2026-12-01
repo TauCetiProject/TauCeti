@@ -82,7 +82,6 @@ theorem field_translation (B : A.WeakModule M) (a : V) :
     VertexOperator.nthProduct_neg_two_idField]
 
 /-- Translated-state modes satisfy `(T a)_(n) = -n • a_(n-1)` on the module. -/
-@[simp]
 theorem ncoeff_field_translation (B : A.WeakModule M) (a : V) (n : ℤ) :
     (B.field (A.translation a))[[n]] = (-n) • (B.field a)[[n - 1]] := by
   rw [field_translation, VertexOperator.ncoeff_derivative]
