@@ -266,6 +266,19 @@ theorem coe_negativeDiscAttachingMap_fst_apply (hε : 0 < ε)
   simp [negativeDiscAttachingMap]
 
 omit [FiniteDimensional ℝ E] in
+@[simp]
+theorem coe_negativeDiscAttachingMap_snd_apply (hε : 0 < ε)
+    (hΘc : ContinuousOn Θ (h.negativeDiscBundle hn P g ε))
+    (hΘf : ∀ x ∈ h.negativeDiscBundle hn P g ε,
+      f (Θ x) = c + 2⁻¹ * h.normalHessian hn x.proj x.snd x.snd)
+    {U : Set M} (hXU : {y | f y ≤ c - ε} ⊆ U) (hDU : Θ '' h.negativeDiscBundle hn P g ε ⊆ U) :
+    letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
+    ∀ v : gaugeSphereBundle (h.negativeNormalGauge hn g F' ε),
+      (TopPair.Hom.snd (h.negativeDiscAttachingMap hn g F' hε hΘc hΘf hXU hDU) v).val =
+        Θ ⟨v.val.proj, v.val.snd⟩ := by
+  simp [negativeDiscAttachingMap]
+
+omit [FiniteDimensional ℝ E] in
 /-- Followed by the inclusion `(U, {f ≤ c - ε}) ⟶ (U', {f ≤ c - ε})` into a larger set `U'`, the
 characteristic map of `Θ` with values in `U` is the one with values in `U'`. -/
 theorem negativeDiscAttachingMap_comp_ofInclusionMap (hε : 0 < ε)
@@ -334,8 +347,8 @@ theorem coe_negativeDiscCharacteristicMap_snd_apply (hε : 0 < ε)
     letI := subbundleTopology P (F' := F') (h.negativeNormalSpace hn g)
     ∀ v : gaugeSphereBundle (h.negativeNormalGauge hn g F' ε),
       (TopPair.Hom.snd (h.negativeDiscCharacteristicMap hn g F' hε hΘc hΘf) v).val =
-        Θ ⟨v.val.proj, v.val.snd⟩ := by
-  simp [negativeDiscCharacteristicMap, negativeDiscAttachingMap]
+        Θ ⟨v.val.proj, v.val.snd⟩ :=
+  h.coe_negativeDiscAttachingMap_snd_apply hn g F' hε hΘc hΘf _ _
 
 /-- A map of pairs `(D_ρ(ν⁻), S_ρ(ν⁻)) ⟶ ({f ≤ c + ε}, {f ≤ c - ε})` which is `Θ` on the disc
 bundle is the characteristic map of `Θ`. -/
