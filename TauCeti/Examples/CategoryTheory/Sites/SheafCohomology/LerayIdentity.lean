@@ -12,11 +12,14 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.SpectralSequenc
 # The Leray spectral sequence of the identity
 
 For the identity functor `𝟭` of the category of abelian sheaves on a site, the Leray spectral
-sequence `E₂^{p,q} = Hᵖ(Rᵠ𝟭 F) ⇒ Hⁿ(F)` degenerates to the identity: its page-two terms vanish
-off the row `q = 0` (`TauCeti.LerayIdentityExample.isZero_secondPage_of_pos`), as the identity
-is exact and has no positive right derived functors; the row `q = 0` is the cohomology of `F`
-(`TauCeti.LerayIdentityExample.secondPageXIso`); and the abutment in degree `n` is `Hⁿ(F)`
-(`TauCeti.LerayIdentityExample.abutmentIso`), through the identity adjunction.
+sequence `E₂^{p,q} = Hᵖ(Rᵠ𝟭 F) ⇒ Hⁿ(F)` is concentrated on the row `q = 0`, so it degenerates
+at `E₂`: its page-two terms vanish off that row
+(`TauCeti.LerayIdentityExample.isZero_secondPage_of_pos`), as the identity is exact and has no
+positive right derived functors. The row `q = 0` and the abutment in degree `n` are each
+identified with `Hⁿ(F)`, by separate isomorphisms
+(`TauCeti.LerayIdentityExample.secondPageXIso` and, through the identity adjunction,
+`TauCeti.LerayIdentityExample.abutmentIso`); this file does not relate them through the
+convergence of the spectral sequence.
 -/
 
 public section
