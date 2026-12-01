@@ -70,8 +70,12 @@ of projective space.
   homeomorphism from `U_i` onto `Fin n → K`, with
   `Projectivization.isOpenEmbedding_affineChart_symm` showing that its inverse is an open
   embedding.
+* `Projectivization.tendsto_of_eventually_eq_mk`: a vector family tending to a nonzero limit
+  gives convergence of its projectivization.
 * `Projectivization.interAffineOpenHomeomorph`: the affine chart identifies the part `X ∩ U_i` of a
   set `X` with its image in `Fin n → K`.
+* `Projectivization.affineChart_apply_ne_zero`, `Projectivization.continuousOn_affineChart_apply`:
+  nonvanishing and continuity of individual coordinates of the standard affine chart.
 -/
 
 public section
@@ -198,6 +202,23 @@ theorem _root_.ContinuousLinearEquiv.mapProjectivization_trans {M U : Type*} [Di
     ContinuousLinearEquiv.trans_apply]
 
 end MapProjectivization
+
+/-- If `w : α → V` tends to a nonzero vector `v₀` along `l`, and `f : α → ℙ K V` eventually
+agrees with `[w x]`, then `f` tends to `[v₀]` along `l`. -/
+theorem tendsto_of_eventually_eq_mk {α : Type*} {l : Filter α}
+    {w : α → V} {v₀ : V} (hv₀ : v₀ ≠ 0) (hw : Filter.Tendsto w l (𝓝 v₀))
+    {f : α → ℙ K V} (hf : ∀ᶠ x in l, ∃ hwx : w x ≠ 0, mk K (w x) hwx = f x) :
+    Filter.Tendsto f l (𝓝 (mk K v₀ hv₀)) := by
+  classical
+  let v₀' : {v : V // v ≠ 0} := ⟨v₀, hv₀⟩
+  let u : α → {v : V // v ≠ 0} := fun x ↦ if h : w x ≠ 0 then ⟨w x, h⟩ else v₀'
+  have hu : Filter.Tendsto u l (𝓝 v₀') := by
+    rw [tendsto_subtype_rng]
+    exact hw.congr' ((hf.mono fun _ h ↦ h.1).mono fun x hx ↦ by simp [u, hx])
+  have hmk : Filter.Tendsto (fun x ↦ mk' K (u x)) l (𝓝 (mk K v₀ hv₀)) := by
+    simpa only [Function.comp_def, v₀', mk'_eq_mk] using
+      (continuous_mk' (K := K) (V := V)).continuousAt.tendsto.comp hu
+  exact hmk.congr' (hf.mono fun x ⟨hx, hfx⟩ ↦ by simp [u, hx, mk'_eq_mk, hfx])
 
 variable [ContinuousConstSMul Kˣ V]
 
@@ -457,6 +478,34 @@ theorem coe_interAffineOpenHomeomorph_symm_apply {X : Set (ℙ K (Fin (n + 1) �
     (z : Z) :
     ((interAffineOpenHomeomorph hZ).symm z : ℙ K (Fin (n + 1) → K)) = (affineChart i).symm z := by
   simp [interAffineOpenHomeomorph]
+
+omit [TopologicalSpace K] [ContinuousMul K] [ContinuousInv₀ K] [T1Space K] in
+/-- A coordinate `j` of `affineChart i p` is nonzero whenever `p` lies in both `affineOpen i`
+and `affineOpen (i.succAbove j)`. -/
+theorem affineChart_apply_ne_zero {i : Fin (n + 1)} {j : Fin n}
+    {p : ℙ K (Fin (n + 1) → K)} (hi : p ∈ affineOpen i)
+    (hj : p ∈ affineOpen (i.succAbove j)) :
+    affineChart i p j ≠ 0 := by
+  rw [← mk_rep p, affineChart_mk]
+  rw [mem_affineOpen_iff] at hi hj
+  exact div_ne_zero hj hi
+
+omit [TopologicalSpace K] [ContinuousMul K] [ContinuousInv₀ K] [T1Space K] in
+/-- At `i.succ`, the zeroth coordinate of `affineChart i.succ [v]` is `v 0 / v i.succ`. -/
+@[simp]
+theorem affineChart_succ_mk_zero {i : Fin n} (v : Fin (n + 1) → K) (hv : v ≠ 0) :
+    affineChart i.succ (mk K v hv) ⟨0, i.pos⟩ = v 0 / v i.succ := by
+  rw [affineChart_mk]
+  have h0 : i.succ.succAbove ⟨0, i.pos⟩ = 0 := by
+    rw [Fin.succAbove_of_castSucc_lt _ _ (by simp [Fin.lt_def])]
+    exact Fin.ext rfl
+  exact congrArg (fun k ↦ v k / v i.succ) h0
+
+omit [T1Space K] in
+/-- Each coordinate of the standard affine chart is continuous on `affineOpen i`. -/
+theorem continuousOn_affineChart_apply (i : Fin (n + 1)) (j : Fin n) :
+    ContinuousOn (fun p : ℙ K (Fin (n + 1) → K) ↦ affineChart i p j) (affineOpen i) :=
+  (continuous_apply j).continuousOn.comp (continuousOn_affineChart i) (mapsTo_image _ _)
 
 end AffineChart
 
