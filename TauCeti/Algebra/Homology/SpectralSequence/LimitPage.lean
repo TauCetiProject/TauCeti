@@ -26,6 +26,8 @@ tower `{B_r(pq) | r ≥ r₀}` has a least upper bound `B_∞(pq)` in `Subobject
 * Functoriality (`Hom.limitPageMap`, `limitPageIsoOfIso`), rebasing invariance
   (`hasLimitPageAt_fromPage_iff`, `limitPageIsoFromPage`), and vanishing propagation
   (`isZero_limitPage_of_isZero_page_X`).
+* The zero spectral sequence (`zero`, every page the zero complex) has a limit page at every
+  position (`hasLimitPageAt_zero`).
 
 ## References
 
@@ -673,5 +675,28 @@ theorem Hom.limitPageMap_comp_limitPageIsoFromPage_hom {E E' : SpectralSequence 
   exact congrArg (_ ≫ ·) (hmaps.mapInduced_eq _ _)
 
 end Rebasing
+
+section Zero
+
+variable (C c r₀) in
+/-- The **zero spectral sequence**: every page is the zero complex. -/
+noncomputable def zero : SpectralSequence C c r₀ where
+  page _ _ := HomologicalComplex.zero
+  iso r _ pq _ _ :=
+    ((HomologicalComplex.homologyFunctor C (c r) pq).map_isZero
+      HomologicalComplex.isZero_zero).iso (isZero_zero C)
+
+/-- Every object of every page of the zero spectral sequence is zero. -/
+theorem isZero_zero_page_X (r : ℤ) (hr : r₀ ≤ r) (pq : κ) :
+    IsZero (((zero C c r₀).page r hr).X pq) :=
+  isZero_zero C
+
+/-- The zero spectral sequence has a limit page at every position. -/
+theorem hasLimitPageAt_zero (pq : κ) : (zero C c r₀).HasLimitPageAt pq :=
+  (zero C c r₀).hasLimitPageAt_of_stabilisesAt pq le_rfl <|
+    ((zero C c r₀).stabilisesAt_iff pq r₀ le_rfl).mpr fun r _ ↦
+      ⟨(isZero_zero_page_X r _ pq).eq_of_src _ _, (isZero_zero_page_X r _ pq).eq_of_tgt _ _⟩
+
+end Zero
 
 end CategoryTheory.SpectralSequence
