@@ -16,7 +16,9 @@ import TauCeti.Analysis.ODE.Gronwall.IntegralCurve
 `IsFlowOn v φ a b` records that `φ` starts at the identity at time `a` and each trajectory solves
 the ODE for `v` on `[a, b]`. A uniform Lipschitz bound on `v` in space gives uniqueness and
 exponential distance bounds in both time directions. These bounds give joint continuity on
-the interval and control the distortion of each time map and its inverse.
+the interval and control the distortion of each time map and its inverse. When the field is
+also continuous in time, the speed of each trajectory grows at most affinely in its starting
+point.
 
 On a Banach space, a field continuous in time and uniformly Lipschitz in space on `[a, b]`
 admits a jointly continuous flow with bijective time maps. The existence proof extends the
@@ -65,6 +67,44 @@ theorem lipschitzWith (hφ : IsFlowOn v φ a b) (hLip : ∀ s ∈ Icc a b, Lipsc
   simpa only [hφ.initial, abs_of_nonneg (sub_nonneg.mpr ht.1), mul_comm (dist x y),
     Real.coe_toNNReal _ (Real.exp_nonneg _)] using h
 
+/-- On the whole interval, every time map is `exp (K * (b - a))`-Lipschitz. -/
+theorem lipschitzWith_uniform (hφ : IsFlowOn v φ a b)
+    (hLip : ∀ s ∈ Icc a b, LipschitzWith K (v s)) {t : ℝ} (ht : t ∈ Icc a b) :
+    LipschitzWith (Real.exp (K * (b - a))).toNNReal (φ t) := by
+  refine (hφ.lipschitzWith hLip ht).weaken ?_
+  gcongr
+  exact ht.2
+
+/-- Along a flow of a field continuous in time and uniformly Lipschitz in space on `[a, b]`,
+the speed of the trajectory starting at `x` grows at most affinely in `‖x‖`. -/
+theorem exists_nnNorm_le_add_mul (hφ : IsFlowOn v φ a b)
+    (hcont : ∀ x, ContinuousOn (v · x) (Icc a b)) (hLip : ∀ s ∈ Icc a b, LipschitzWith K (v s)) :
+    ∃ A B : ℝ≥0, ∀ t ∈ Icc a b, ∀ x, ‖v t (φ t x)‖₊ ≤ A + B * ‖x‖₊ := by
+  obtain ⟨M₁, hM₁⟩ := isCompact_Icc.exists_bound_of_continuousOn (hcont 0)
+  obtain ⟨M₂, hM₂⟩ :=
+    isCompact_Icc.exists_bound_of_continuousOn (hφ.isIntegralCurveOn 0).continuousOn
+  refine ⟨M₁.toNNReal + K * M₂.toNNReal, K * (Real.exp (K * (b - a))).toNNReal,
+    fun t ht x ↦ ?_⟩
+  rw [← NNReal.coe_le_coe]
+  push_cast
+  rw [Real.coe_toNNReal _ (Real.exp_nonneg _)]
+  -- the field at the trajectory, against the field at the origin
+  have hv : ‖v t (φ t x)‖ ≤ ‖v t 0‖ + K * ‖φ t x‖ := by
+    have h := (hLip t ht).norm_sub_le (φ t x) 0
+    rw [sub_zero] at h
+    exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add le_rfl h)
+  -- the trajectory from `x`, against the trajectory from the origin
+  have hφx : ‖φ t x‖ ≤ ‖φ t 0‖ + Real.exp (K * (b - a)) * ‖x‖ := by
+    have h := (hφ.lipschitzWith_uniform hLip ht).norm_sub_le x 0
+    rw [sub_zero, Real.coe_toNNReal _ (Real.exp_nonneg _)] at h
+    exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add le_rfl h)
+  calc ‖v t (φ t x)‖ ≤ ‖v t 0‖ + K * ‖φ t x‖ := hv
+    _ ≤ M₁.toNNReal + K * (M₂.toNNReal + Real.exp (K * (b - a)) * ‖x‖) := by
+      gcongr
+      · exact (hM₁ t ht).trans (Real.le_coe_toNNReal M₁)
+      · exact hφx.trans (add_le_add ((hM₂ t ht).trans (Real.le_coe_toNNReal M₂)) le_rfl)
+    _ = M₁.toNNReal + K * M₂.toNNReal + K * Real.exp (K * (b - a)) * ‖x‖ := by ring
+
 /-- The reverse spatial distance bound has the same factor `exp (K * (t - a))`.
 In particular, every time map is injective, including on incomplete spaces. -/
 theorem antilipschitzWith (hφ : IsFlowOn v φ a b) (hLip : ∀ s ∈ Icc a b, LipschitzWith K (v s))
@@ -81,9 +121,7 @@ theorem continuousOn (hφ : IsFlowOn v φ a b) (hLip : ∀ s ∈ Icc a b, Lipsch
   refine continuousOn_prod_of_continuousOn_lipschitzOnWith' (uncurry φ)
     (Real.exp (K * (b - a))).toNNReal (fun t ht ↦ ?_)
     fun x _ ↦ (hφ.isIntegralCurveOn x).continuousOn
-  refine ((hφ.lipschitzWith hLip ht).weaken ?_).lipschitzOnWith
-  gcongr
-  exact ht.2
+  exact (hφ.lipschitzWith_uniform hLip ht).lipschitzOnWith
 
 end IsFlowOn
 

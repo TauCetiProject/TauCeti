@@ -10,6 +10,7 @@ import Mathlib.Analysis.Asymptotics.Prod
 import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Asymptotics.VerticalStrip
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
@@ -432,19 +433,15 @@ theorem exists_norm_Gamma_add_I_le {w : ℂ} (hw : ∀ n : ℕ, w.re ≠ -n) :
     apply Complex.ext <;> simp
   have h0 := hbnd (w.im + y)
   rw [← hw_eq] at h0
-  have hrpow : (1 + |w.im + y|) ^ p ≤ (1 + |w.im|) ^ |p| * (1 + |y|) ^ p := by
-    simpa only [Real.norm_eq_abs] using one_add_norm_add_rpow_le_mul p w.im y
-  have hexp : Real.exp (-(π / 2) * |w.im + y|) ≤
-      Real.exp ((π / 2) * |w.im|) * Real.exp (-(π / 2) * |y|) := by
-    rw [← Real.exp_add]
-    refine Real.exp_le_exp.mpr ?_
-    have hsub : |y| ≤ |w.im| + |w.im + y| := by
-      simpa using abs_add_le (-w.im) (w.im + y)
-    nlinarith [Real.pi_pos]
+  -- The decaying weight at `Im w + y` is at most `(1 + |Im w|) ^ |p| exp (π |Im w| / 2)` times
+  -- the weight at `y`.
+  have hshift := one_add_abs_add_rpow_mul_exp_le (le_refl |w.im|) p (-(π / 2)) y
+  rw [abs_neg, abs_of_pos (by positivity : (0 : ℝ) < π / 2)] at hshift
   calc ‖Complex.Gamma (w + y * I)‖
-      ≤ C₀ * (1 + |w.im + y|) ^ p * Real.exp (-(π / 2) * |w.im + y|) := h0
-    _ ≤ C₀ * ((1 + |w.im|) ^ |p| * (1 + |y|) ^ p) *
-          (Real.exp ((π / 2) * |w.im|) * Real.exp (-(π / 2) * |y|)) := by gcongr
+      ≤ C₀ * ((1 + |w.im + y|) ^ p * Real.exp (-(π / 2) * |w.im + y|)) := by
+        rw [← mul_assoc]; exact h0
+    _ ≤ C₀ * ((1 + |w.im|) ^ |p| * Real.exp ((π / 2) * |w.im|) *
+          (1 + |y|) ^ p * Real.exp (-(π / 2) * |y|)) := mul_le_mul_of_nonneg_left hshift hC₀.le
     _ = C₀ * (1 + |w.im|) ^ |p| * Real.exp ((π / 2) * |w.im|) *
           (1 + |y|) ^ p * Real.exp (-(π / 2) * |y|) := by ring
 
@@ -747,22 +744,8 @@ theorem exists_norm_inv_Gamma_and_deriv_ball_add_I_le (w₀ : ℂ) :
   have hshift (q : ℝ) {w : ℂ} (him_le : |w.im| ≤ |w₀.im| + 1) (y : ℝ) :
       (1 + |(w + y * I).im|) ^ q * Real.exp ((π / 2) * |(w + y * I).im|) ≤
         C_im q * (1 + |y|) ^ q * Real.exp ((π / 2) * |y|) := by
-    have him_eq : (w + y * I).im = w.im + y := by simp
-    rw [him_eq]
-    have hrp : (1 + |w.im + y|) ^ q ≤ (1 + |w.im|) ^ |q| * (1 + |y|) ^ q := by
-      simpa only [Real.norm_eq_abs] using one_add_norm_add_rpow_le_mul q w.im y
-    have hrp2 : (1 + |w.im|) ^ |q| ≤ (1 + (|w₀.im| + 1)) ^ |q| :=
-      Real.rpow_le_rpow (by positivity) (by linarith) (abs_nonneg q)
-    have hexp : Real.exp ((π / 2) * |w.im + y|) ≤
-        Real.exp ((π / 2) * (|w₀.im| + 1)) * Real.exp ((π / 2) * |y|) := by
-      rw [← Real.exp_add]
-      exact Real.exp_le_exp.mpr (by have := abs_add_le w.im y; nlinarith [Real.pi_pos])
-    calc (1 + |w.im + y|) ^ q * Real.exp ((π / 2) * |w.im + y|)
-        ≤ ((1 + (|w₀.im| + 1)) ^ |q| * (1 + |y|) ^ q) *
-            (Real.exp ((π / 2) * (|w₀.im| + 1)) * Real.exp ((π / 2) * |y|)) :=
-          mul_le_mul (hrp.trans (mul_le_mul_of_nonneg_right hrp2 (by positivity))) hexp
-            (Real.exp_pos _).le (by positivity)
-      _ = C_im q * (1 + |y|) ^ q * Real.exp ((π / 2) * |y|) := by dsimp [C_im]; ring
+    simpa only [C_im, add_im, mul_I_im, ofReal_re, abs_of_pos (by positivity : (0 : ℝ) < π / 2)]
+      using one_add_abs_add_rpow_mul_exp_le him_le q (π / 2) y
   set C : ℝ := max (Ci * C_im (3 / 2 - w₀.re)) (Cd * C_im (5 / 2 - w₀.re))
   have hC : 0 < C := lt_of_lt_of_le (mul_pos hCi (hC_im_pos _)) (le_max_left _ _)
   refine ⟨C, hC, fun w hw y ↦ ?_⟩
