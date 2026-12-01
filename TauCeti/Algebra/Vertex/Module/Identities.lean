@@ -39,21 +39,13 @@ theorem ncoeff_field_comp_sub_eq_finsum (B : A.WeakModule M) (a b : V) (x : M) (
       ∑ᶠ i : ℕ, Ring.choose m i •
         ((B.field (((A.field a)[[(i : ℤ)]]) b))[[m + n - i]]) x := by
   have h := B.jacobi a b x m 0 n
-  have hc : (∑ᶠ i : ℕ, ((-1 : ℤ) ^ i * Ring.choose (0 : ℤ) i) •
-      (((B.field a)[[0 + m - i]]) (((B.field b)[[n + i]]) x) -
-        ((0 : ℤ).negOnePow : ℤ) •
-          ((B.field b)[[0 + n - i]]) (((B.field a)[[m + i]]) x))) =
-      ((B.field a)[[m]]) (((B.field b)[[n]]) x) -
-        ((B.field b)[[n]]) (((B.field a)[[m]]) x) := by
+  conv_rhs at h =>
     rw [finsum_eq_single _ 0 (fun i hi ↦ by
       simp [Ring.choose_zero_pos ℤ (Nat.pos_of_ne_zero hi)])]
-    simp
-  simp only [add_zero, zero_add] at h hc
-  rw [hc] at h
-  exact h.symm
+  simpa using h.symm
 
 /-- A state-product mode is the alternating binomial sum of module-mode compositions. -/
-theorem ncoeff_field_ncoeff_apply_eq_finsum (B : A.WeakModule M)
+theorem ncoeff_field_ncoeff_apply_apply_eq_finsum (B : A.WeakModule M)
     (a b : V) (x : M) (n r : ℤ) :
     ((B.field (((A.field a)[[n]]) b))[[r]]) x =
       ∑ᶠ i : ℕ, ((-1 : ℤ) ^ i * Ring.choose n i) •
@@ -72,7 +64,7 @@ theorem field_ncoeff_apply (B : A.WeakModule M) (a b : V) (n : ℤ) :
   apply LinearMap.ext
   intro x
   rw [VertexOperator.ncoeff_nthProduct_apply_eq_finsum]
-  exact ncoeff_field_ncoeff_apply_eq_finsum B a b x n r
+  exact ncoeff_field_ncoeff_apply_apply_eq_finsum B a b x n r
 
 /-- The module field of a translated state is the formal derivative of its field. -/
 @[simp]
