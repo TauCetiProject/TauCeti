@@ -450,12 +450,12 @@ theorem pontryaginThomSphereMap_homeomorph_comp {M' : Type*} [TopologicalSpace S
     {τ : S × (Fin k → ℝ) → M} (hτ : IsOpenEmbedding τ) (e : M ≃ₜ M')
     (s₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1) :
     pontryaginThomSphereMap (e.isOpenEmbedding.comp hτ) s₀ =
-      (pontryaginThomSphereMap hτ s₀).comp (e.symm : C(M', M)) := by
+      (pontryaginThomSphereMap hτ s₀).comp e.symm.toContinuousMap := by
   have h := onePointCollapse_equiv_comp (g := Prod.snd) hτ.injective e.toEquiv
   rw [Homeomorph.coe_toEquiv, ← pontryaginThomCollapse_eq_onePointCollapse,
     ← pontryaginThomCollapse_eq_onePointCollapse] at h
   ext1 m
-  simp only [ContinuousMap.comp_apply, coe_pontryaginThomSphereMap, ContinuousMap.coe_ofClass,
+  simp only [ContinuousMap.comp_apply, coe_pontryaginThomSphereMap, Homeomorph.coe_toContinuousMap,
     comp_apply, h, Homeomorph.coe_symm_toEquiv]
 
 end TauCeti

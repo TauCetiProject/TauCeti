@@ -355,7 +355,7 @@ theorem continuous_atlasLinearEquiv (hα : α ≤ 1) (hn : (k : WithTop ℕ∞) 
   continuous_of_continuous_coord_chart (atlasLinearEquiv A B k α hα hn).toLinearMap
     fun j x hj ↦ by
       obtain ⟨i, hi⟩ := A.exists_mem_dom x
-      simp only [LinearEquiv.coe_coe, toSection_atlasLinearEquiv,
+      simp only [LinearEquiv.coe_toLinearMap, toSection_atlasLinearEquiv,
         A.coord_chart_eq_coordChangeL_coord_chart B _ hi hj]
       exact ((A.triv i).coordChangeL ℝ (B.triv j) x).continuous.comp
         (continuous_coord_toSection (A.mem_image.2 ⟨x, hi, rfl⟩))
@@ -415,7 +415,7 @@ theorem exists_norm_atlasEquiv_le (hα : α ≤ 1) (hn : (k : WithTop ℕ∞) + 
   · exact (e.toContinuousLinearMap.le_opNorm w).trans
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg w))
   · have h := (e.symm : HolderSection B k α →L[ℝ] HolderSection A k α).le_opNorm (e w)
-    rw [ContinuousLinearEquiv.coe_coe, e.symm_apply_apply] at h
+    rw [ContinuousLinearEquiv.coe_toLinearMap, e.symm_apply_apply] at h
     exact h.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
 
 end HolderSection
