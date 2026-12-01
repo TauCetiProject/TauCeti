@@ -58,10 +58,11 @@ the disc coordinates centred at a point and at its image, in
   equations, in `TauCeti/NumberTheory/UnitEquation/Thue/Basic.lean`.
 * `TauCeti.one_sub_inv_one_sub_div`,
   `TauCeti.one_sub_div_eq_inv_one_sub_inv_one_sub_div`,
-  `TauCeti.one_sub_mul_one_sub_inv_eq_one`,
   `TauCeti.inv_eq_neg_inv_mul_inv_one_sub_div_mul`,
   `TauCeti.one_sub_div_mul_one_sub_mul_inv_one_sub_div`: inverse-substitution and factorization
   identities for the linear fractional variable `u = (1 - z / z₀)⁻¹`.
+* `TauCeti.one_sub_mul_one_sub_inv_eq_one`: if `t ≠ 0` and `b * (1 - t) = 1`, then
+  `(1 - b) * (1 - t⁻¹) = 1`.
 -/
 
 public section

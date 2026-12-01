@@ -59,8 +59,9 @@ pointwise in residue fields.
   `PrimeSpectrum.sum_mul_fiberIdempotent_pow_eq_one`: evaluating a fibre-idempotent combination in
   the residue field at `p` recovers the `f p`-th coefficient, and when every coefficient is an
   `ℓ`-th root of unity so is the combination.
-* `PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one`: any `ℓ`-th root of unity in an
-  `R`-algebra agrees locally constantly on `Spec` with powers of a cyclotomic root `ζ`.
+* `PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one`: when `ℓ` is a unit in an
+  `R`-algebra `S`, any `ℓ`-th root of unity in `S` agrees locally constantly on `Spec S` with
+  powers of a cyclotomic root `ζ ∈ R`.
 
 ## Provenance
 

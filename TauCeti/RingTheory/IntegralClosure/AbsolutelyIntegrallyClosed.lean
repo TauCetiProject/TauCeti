@@ -61,6 +61,10 @@ be stable under the quotients and localizations used to cut a valuation ring int
   is integrally closed in any integral domain into which it embeds faithfully.
 * `TauCeti.not_isAbsolutelyIntegrallyClosed_rat`: `ℚ` is not absolutely integrally closed, as
   `X ^ 2 - 2` has no rational root.
+* `TauCeti.IsAbsolutelyIntegrallyClosed.exists_isRoot_of_eval₂_eq_zero`: over an absolutely
+  integrally closed ring `A`, if a monic polynomial `p : A[X]` satisfies `p.eval₂ f x = 0` along a
+  ring homomorphism `f : A →+* B` into an integral domain `B`, then `p` has a root `a : A` with
+  `f a = x`.
 
 ## References
 

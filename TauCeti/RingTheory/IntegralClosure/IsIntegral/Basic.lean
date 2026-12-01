@@ -65,6 +65,9 @@ other.
   ring with the strong rank condition is integral.
 * `Subalgebra.isUnit_iff_isUnit_val_of_isIntegral`: an element of a subalgebra of an integral
   `O`-algebra `B` is a unit in the subalgebra if and only if it is a unit in `B`.
+* `Algebra.exists_finset_subset_span_of_isIntegral`: any finite set `G` of elements integral over
+  `R` sits inside the `R`-span of a finite set `S` whose pairwise products `S * S` also lie in
+  `Submodule.span R S`.
 
 ## Integrality from a monic quadratic relation
 

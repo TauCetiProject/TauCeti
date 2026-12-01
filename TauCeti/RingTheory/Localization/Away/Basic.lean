@@ -86,6 +86,9 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   through compatible algebra towers.
 * `Localization.isScalarTower_awayMap`: the algebra structure on `B_z` over `A_z` given by
   `Localization.awayMap` is compatible with the maps from `A`.
+* `IsLocalization.Away.eventually_zpow_mul_isInteger`: for a unit `τ` of an away localization `D`
+  of `B` with `algebraMap B D t = τ`, every element `x : D` lies in the image of `B`
+  (`IsLocalization.IsInteger B`) after multiplying by sufficiently large integer powers `τ ^ j`.
 
 ## Provenance
 

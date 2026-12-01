@@ -36,6 +36,11 @@ forces vanishing everywhere (`Submodule.exists_finset_eq_zero_of_apply_eq_zero`)
 (hence Noetherian) left module while the evaluation maps `P ↦ P(tⁿ)` on the cyclic module `A₁(k)`
 have trivial common kernel with every finite subintersection nonzero.
 
+On a Noetherian `R`-submodule `F ⊆ D`, `ϖ`-torsion modulo an `A`-submodule `N ⊆ D` stabilizes at
+a uniform power: there exists `k : ℕ` such that `ϖ ^ (k + 1) • z ∈ N` implies `ϖ ^ k • z ∈ N` for
+every `z ∈ F` (`Submodule.exists_pow_smul_mem_of_pow_succ_smul_mem`), used for idempotent lifting
+in `TauCeti/AlgebraicGeometry/Sites/Etale/ProperBaseChange/LineCharts.lean`.
+
 ## References
 
 * K. Buzzard, *Eigenvarieties*, in *L-functions and Galois representations*, London Math. Soc.
