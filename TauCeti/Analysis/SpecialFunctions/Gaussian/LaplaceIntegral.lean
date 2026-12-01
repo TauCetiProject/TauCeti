@@ -72,26 +72,9 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- On `(0, ∞)`, `u ↦ u ^ s * exp (-b u² - c u)` is integrable whenever `0 < b` and `-1 < s`. -/
-private theorem integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi {b s : ℝ} (hb : 0 < b)
-    (hs : -1 < s) (c : ℝ) :
-    IntegrableOn (fun u : ℝ => u ^ s * rexp (-b * u ^ 2 - c * u)) (Ioi 0) := by
-  refine (integrableOn_rpow_mul_exp_mul_sub_mul_pow (n := 2) (by norm_num) hs hb (-c)).congr_fun
-    (fun u _ => ?_) measurableSet_Ioi
-  dsimp only
-  ring_nf
-
 private theorem re_neg_mul_sq_sub_mul (b z : ℂ) (u : ℝ) :
     (-b * (u : ℂ) ^ 2 - z * u).re = -b.re * u ^ 2 - z.re * u := by
   simp [sq]
-
-/-- For `0 < u` and any `b s z : ℂ`, the norm of
-`(u : ℂ) ^ s * cexp (-b * (u : ℂ) ^ 2 - z * u)` is
-`u ^ s.re * exp (-b.re * u ^ 2 - z.re * u)`. -/
-private theorem norm_cpow_mul_cexp_neg_mul_sq_sub_mul (b s z : ℂ) {u : ℝ} (hu : 0 < u) :
-    ‖(u : ℂ) ^ s * cexp (-b * (u : ℂ) ^ 2 - z * u)‖ =
-      u ^ s.re * rexp (-b.re * u ^ 2 - z.re * u) := by
-  rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hu, Complex.norm_exp, re_neg_mul_sq_sub_mul]
 
 /-- On any vertical strip `σ₁ ≤ s.re ≤ σ₂` (`0 < σ₁`, `0 < b.re`), the norm of the complex
 Gaussian–Laplace integral is bounded by the sum of the two real endpoint integrals at `σ₁` and
@@ -101,14 +84,18 @@ theorem norm_integral_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi_le_add {b s : ℂ} {�
     ‖∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-b * (u : ℂ) ^ 2 - z * u)‖ ≤
       (∫ u in Ioi (0 : ℝ), u ^ (σ₁ - 1) * rexp (-b.re * u ^ 2 - z.re * u)) +
         ∫ u in Ioi (0 : ℝ), u ^ (σ₂ - 1) * rexp (-b.re * u ^ 2 - z.re * u) := by
-  have hint₁ := integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi hb (by linarith : -1 < σ₁ - 1) z.re
-  have hint₂ := integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi hb
-    (by linarith : -1 < σ₂ - 1) z.re
+  have hexpR (u : ℝ) : -b.re * u ^ 2 - z.re * u = (-z.re) * u - b.re * u ^ 2 := by ring
+  simp_rw [hexpR]
+  have hint₁ := integrableOn_rpow_mul_exp_mul_sub_mul_pow (n := 2) (by norm_num)
+    (by linarith : -1 < σ₁ - 1) hb (-z.re)
+  have hint₂ := integrableOn_rpow_mul_exp_mul_sub_mul_pow (n := 2) (by norm_num)
+    (by linarith : -1 < σ₂ - 1) hb (-z.re)
   rw [← integral_add hint₁ hint₂]
   refine norm_integral_le_of_norm_le (hint₁.add hint₂) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with u (hu : 0 < u)
-  rw [norm_cpow_mul_cexp_neg_mul_sq_sub_mul b (s - 1) z hu, Complex.sub_re, Complex.one_re,
-    ← add_mul]
+  have hnorm := norm_cpow_mul_cexp_mul_sub_mul_pow (n := 2) (b := b) (s := s - 1) (z := -z) hu
+  have hexpC : -b * (u : ℂ) ^ 2 - z * u = (-z) * u - b * (u : ℂ) ^ 2 := by ring
+  rw [hexpC, hnorm, Complex.neg_re, Complex.sub_re, Complex.one_re, ← add_mul]
   exact mul_le_mul_of_nonneg_right
     (Real.rpow_le_rpow_add_rpow_of_mem_Icc hu ⟨by linarith, by linarith⟩) (Real.exp_pos _).le
 
