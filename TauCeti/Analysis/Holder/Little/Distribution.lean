@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Holder.Distribution
 public import TauCeti.Analysis.Holder.Little.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.Analysis.Holder.CompLinear
 import TauCeti.Analysis.Holder.Little.Cutoff
 import TauCeti.Analysis.Holder.Localization
 import TauCeti.Analysis.Holder.Zygmund.Little
@@ -131,42 +130,27 @@ theorem isLocallyMemLittleBesovAt_of_contDiffOn (φ : ContDiffBump (0 : E)) (hα
     · refine (dist_le_norm_add_norm _ _).trans ?_
       push_cast
       linarith [hfb k le_rfl y hy, hfb k le_rfl z hz]
-  -- A bump `χ` equal to one on `ball x (r / 4)` and supported well inside `s` turns `f` into
-  -- `χ f`, a compactly supported element of `h^{k,α}` which agrees with `f` on `ball x (r / 4)`.
-  obtain ⟨r, hr, hrs⟩ := Metric.isOpen_iff.1 hs x hxs
-  let χ : ContDiffBump x := ⟨r / 4, r / 2, by positivity, by linarith⟩
-  have hχs : tsupport χ ⊆ s := by
-    rw [χ.tsupport_eq]
-    exact (Metric.closedBall_subset_ball (show r / 2 < r by linarith)).trans hrs
+  -- A bump `χ` supported well inside `s` turns `f` into `χ f ∈ C_b^{k,α}`, which agrees with `f`
+  -- on `ball x (r / 4)`; it is compactly supported and lies in `h^{k,α}`.
+  obtain ⟨r, hr, hrs, χ, hχ, g, hg, hgT⟩ :=
+    exists_bump_smul_ckHolderSpace_of_contDiffOn hs hc hxs hα1.le hf hfb hfH hT
   have hχδ : Metric.thickening (r / 4).toNNReal (tsupport χ) ⊆ s := by
-    rw [χ.tsupport_eq, Real.coe_toNNReal _ (by positivity)]
+    rw [hχ, Real.coe_toNNReal _ (by positivity)]
     exact (thickening_closedBall (by positivity) (show (0 : ℝ) ≤ r / 2 by positivity) x
       ).trans_subset ((Metric.ball_subset_ball (show r / 4 + r / 2 ≤ r by linarith)).trans hrs)
   obtain ⟨N, hN0, hN⟩ := χ.hasCompactSupport.exists_bound_iteratedFDeriv χ.contDiff (k + 1)
-  have hχb (i : ℕ) (hi : i ≤ k + 1) (y : E) : ‖iteratedFDeriv ℝ i χ y‖ ≤ (⟨N, hN0⟩ : ℝ≥0) :=
-    hN i hi y
-  let g := CkHolderSpace.cutoff hf χ.contDiff hs hc hχs hα1.le hfb hχb hfH
-  have hg (y : E) : g y = χ y • f y :=
-    CkHolderSpace.cutoff_apply hf χ.contDiff hs hc hχs hα1.le hfb hχb hfH y
   have hgl : g ∈ CkHolderSpace.littleHolder k α E ℂ := by
     rw [CkHolderSpace.mem_littleHolder_iff, show (g : E → ℂ) = fun y ↦ χ y • f y from funext hg]
     refine memLittleHolder_iteratedFDeriv_cutoff_smul_of_thickening_subset hf χ.contDiff
-      (Real.toNNReal_pos.2 (by positivity)) hχδ hα1 hfb hχb fun ε hε ↦ ?_
+      (Real.toNNReal_pos.2 (by positivity)) hχδ hα1 hfb (N := ⟨N, hN0⟩) hN fun ε hε ↦ ?_
     obtain ⟨η, hη, h⟩ := memLittleHolder_iff.1 hfl ε hε
     exact ⟨η, hη, fun y hy z hz hyz ↦ h ⟨y, hy⟩ ⟨z, hz⟩ hyz⟩
   have hgc : HasCompactSupport g := by
     rw [show (g : E → ℂ) = fun y ↦ χ y • f y from funext hg]
     exact χ.hasCompactSupport.smul_right
-  refine isLocallyMemLittleBesovAt_of_hasCompactSupport φ hα0 hα1
+  exact isLocallyMemLittleBesovAt_of_hasCompactSupport φ hα0 hα1
     (Metric.ball_mem_nhds x (by positivity : 0 < r / 4))
-    ((Metric.ball_subset_ball (by linarith)).trans (hrs.trans hsΩ)) hgl hgc fun ψ hψ ↦ ?_
-  rw [hT ψ (hψ.trans ((Metric.ball_subset_ball (by linarith)).trans hrs))]
-  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
-  dsimp only
-  rw [hg]
-  by_cases hy : y ∈ tsupport ψ
-  · simp [χ.one_of_mem_closedBall (Metric.ball_subset_closedBall (hψ hy))]
-  · simp [image_eq_zero_of_notMem_tsupport hy]
+    ((Metric.ball_subset_ball (by linarith)).trans (hrs.trans hsΩ)) hgl hgc hgT
 
 /-- **A little Hölder function is little Hölder–Zygmund.** For `0 < α < 1`, a complex
 distribution that is, near `x`, integration against an element of the little Hölder space
@@ -221,15 +205,15 @@ private theorem exists_contDiffOn_memLittleHolder_of_forall_isLocallyMemLittleBe
   have hcd : ContDiff ℝ k fun y ↦ ∑ j, A j (f j y) :=
     ContDiff.sum fun j _ ↦ (A j).contDiff.comp (f j).contDiff
   have hD : (Metric.ball x r).domRestrict (iteratedFDeriv ℝ k g) =
-      (iteratedFDeriv ℝ k fun y ↦ ∑ j, A j (f j y)) ∘ Subtype.val := by
+      (Metric.ball x r).domRestrict (iteratedFDeriv ℝ k fun y ↦ ∑ j, A j (f j y)) := by
     ext1 z
     exact ((heq.eventuallyEq_of_mem (Metric.isOpen_ball.mem_nhds z.property)).iteratedFDeriv ℝ
       k).eq_of_nhds
   refine ⟨Metric.ball x r, Metric.ball_mem_nhds x hr, hcd.contDiffOn.congr heq, ?_⟩
   rw [hD]
-  exact (memLittleHolder_iteratedFDeriv_sum_comp_left A (fun j ↦ (f j).contDiff)
-    fun j ↦ CkHolderSpace.mem_littleHolder_iff.1 (hfl j)).comp_lipschitzWith
-    (LipschitzWith.subtypeVal _)
+  exact memLittleHolder_iteratedFDeriv_sum_comp_left A (fun j _ _ ↦ (f j).contDiff.contDiffAt)
+    fun j ↦ (CkHolderSpace.mem_littleHolder_iff.1 (hfl j)).comp_lipschitzWith
+      (LipschitzWith.subtypeVal _)
 
 /-- The direction of `Distribution.forall_isLocallyMemLittleBesovAt_ofFun_iff` from the function
 to the components. -/
@@ -246,19 +230,12 @@ private theorem isLocallyMemLittleBesovAt_ofFun_of_contDiffOn
     ((hgN.contDiffAt hN).continuousLinearMap_comp T).exists_ball_bound_iteratedFDeriv
   obtain ⟨ρ, hρ, hρN⟩ := Metric.mem_nhds_iff.1
     (inter_mem (inter_mem hN (Ω.isOpen.mem_nhds hx)) (Metric.ball_mem_nhds x hr))
-  have hDT (z : Metric.ball x ρ) : iteratedFDeriv ℝ k (fun y ↦ T (g y)) z =
-      ContinuousLinearMap.compContinuousMultilinearMapL ℝ _ F ℂ T
-        (iteratedFDeriv ℝ k g z) :=
-    T.iteratedFDeriv_comp_left (hgN.contDiffAt (mem_of_superset
-      (Metric.isOpen_ball.mem_nhds z.property) fun y hy ↦ (hρN hy).1.1)) le_rfl
   have hl : MemLittleHolder α ((Metric.ball x ρ).domRestrict
       (iteratedFDeriv ℝ k fun y ↦ T (g y))) := by
-    rw [show (Metric.ball x ρ).domRestrict (iteratedFDeriv ℝ k fun y ↦ T (g y)) =
-        ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin k ↦ E) F ℂ T ∘
-          (Metric.ball x ρ).domRestrict (iteratedFDeriv ℝ k g) from funext hDT]
-    exact (ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin k ↦ E) F ℂ
-      T).lipschitzWith.comp_memLittleHolder
-        (hgl.domRestrict_of_subset (fun y hy ↦ (hρN hy).1.1 : Metric.ball x ρ ⊆ N))
+    simpa using memLittleHolder_iteratedFDeriv_sum_comp_left (fun _ : Unit ↦ T) (g := fun _ ↦ g)
+      (fun _ z hz ↦ hgN.contDiffAt (mem_of_superset (Metric.isOpen_ball.mem_nhds hz)
+        fun y hy ↦ (hρN hy).1.1))
+      fun _ ↦ hgl.domRestrict_of_subset (fun y hy ↦ (hρN hy).1.1 : Metric.ball x ρ ⊆ N)
   refine isLocallyMemLittleBesovAt_of_contDiffOn φ hα0 hα1 (f := fun y ↦ T (g y))
     (M := C.toNNReal) Metric.isOpen_ball (convex_ball x ρ) (Metric.mem_ball_self hρ)
     (fun y hy ↦ (hρN hy).1.2) (T.contDiff.comp_contDiffOn (hgN.mono fun y hy ↦ (hρN hy).1.1))

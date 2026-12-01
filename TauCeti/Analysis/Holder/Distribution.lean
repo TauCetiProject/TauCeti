@@ -57,7 +57,8 @@ The argument for the identification:
   `Distribution.isOpen_setOf_isLocallyCkHolderAt`; every bounded `C^{k,α}` function is one
   (`Distribution.isLocallyCkHolderAt_ofFun`), and for `α ≤ 1` it suffices that `T` is a `C^{k,α}`
   function on an open convex neighbourhood `s ⊆ Ω` of `x`
-  (`Distribution.IsLocallyCkHolderAt.of_contDiffOn`). The notion is
+  (`Distribution.IsLocallyCkHolderAt.of_contDiffOn`, through the bump cutoff
+  `Distribution.exists_bump_smul_ckHolderSpace_of_contDiffOn`). The notion is
   stable under the linear operations (`Distribution.isLocallyCkHolderAt_zero_iff`,
   `Distribution.IsLocallyCkHolderAt.smul`, `Distribution.IsLocallyCkHolderAt.add`,
   `Distribution.IsLocallyCkHolderAt.sub`), smooth multipliers for `α ≤ 1`
@@ -196,15 +197,20 @@ theorem IsLocallyCkHolderAt.mono (h : T.IsLocallyCkHolderAt k α x) {j : ℕ} {�
     (fun i hi ↦ ⟨‖f‖, f.norm_iteratedFDeriv_apply_le (hi.trans hj)⟩)
     (f.holderWith_iteratedFDeriv_of_le hβ1 hj).memHolder, fun ψ hψ ↦ by simpa using hT ψ hψ⟩
 
-/-- **Local data suffice.** Let `s ⊆ Ω` be an open convex neighbourhood of `x` and `α ≤ 1`. If `T`
-is integration on `s` against a function `f` that is `C^k` on `s`, with derivatives through order
-`k` bounded on `s` and `α`-Hölder `k`-th derivative on `s`, then `T` is `C^{k,α}` near `x`. -/
-theorem IsLocallyCkHolderAt.of_contDiffOn {s : Set E} {f : E → ℂ} {M H : ℝ≥0} (hs : IsOpen s)
-    (hc : Convex ℝ s) (hxs : x ∈ s) (hsΩ : s ⊆ Ω) (hα : α ≤ 1) (hf : ContDiffOn ℝ k f s)
+/-- **Cutting off local data by a bump.** Let `s` be an open convex neighbourhood of `x` and
+`α ≤ 1`, and let `T` be integration on `s` against a function `f` that is `C^k` on `s`, with
+derivatives through order `k` bounded on `s` and `α`-Hölder `k`-th derivative on `s`. Then there
+are `r > 0` with `ball x r ⊆ s`, a bump `χ` around `x` with support `closedBall x (r / 2)` and an
+element `g = χ f` of `C_b^{k,α}` such that `T` is integration against `g` on `ball x (r / 4)`. -/
+theorem exists_bump_smul_ckHolderSpace_of_contDiffOn {s : Set E} {f : E → ℂ} {M H : ℝ≥0}
+    (hs : IsOpen s) (hc : Convex ℝ s) (hxs : x ∈ s) (hα : α ≤ 1) (hf : ContDiffOn ℝ k f s)
     (hfb : ∀ i ≤ k, ∀ y ∈ s, ‖iteratedFDeriv ℝ i f y‖ ≤ M)
     (hfH : HolderOnWith H α (iteratedFDeriv ℝ k f) s)
     (hT : ∀ ψ : 𝓓(Ω, ℝ), tsupport ψ ⊆ s → T ψ = ∫ y, ψ y • f y) :
-    T.IsLocallyCkHolderAt k α x := by
+    ∃ r > 0, Metric.ball x r ⊆ s ∧ ∃ χ : ContDiffBump x,
+      tsupport χ = Metric.closedBall x (r / 2) ∧ ∃ g : CkHolderSpace k α E ℂ,
+        (∀ y, g y = χ y • f y) ∧
+          ∀ ψ : 𝓓(Ω, ℝ), tsupport ψ ⊆ Metric.ball x (r / 4) → T ψ = ∫ y, ψ y • g y := by
   -- A bump `χ` equal to one on `ball x (r / 4)` and supported in `s` turns `f` into
   -- `χ f ∈ C_b^{k,α}`, which agrees with `f` on `ball x (r / 4)`.
   obtain ⟨r, hr, hrs⟩ := Metric.isOpen_iff.1 hs x hxs
@@ -218,8 +224,7 @@ theorem IsLocallyCkHolderAt.of_contDiffOn {s : Set E} {f : E → ℂ} {M H : ℝ
   let g := CkHolderSpace.cutoff hf χ.contDiff hs hc hχs hα hfb hχb hfH
   have hg (y : E) : g y = χ y • f y :=
     CkHolderSpace.cutoff_apply hf χ.contDiff hs hc hχs hα hfb hχb hfH y
-  refine ⟨Metric.ball x (r / 4), Metric.ball_mem_nhds x (by positivity),
-    (Metric.ball_subset_ball (by linarith)).trans (hrs.trans hsΩ), g, fun ψ hψ ↦ ?_⟩
+  refine ⟨r, hr, hrs, χ, χ.tsupport_eq, g, hg, fun ψ hψ ↦ ?_⟩
   rw [hT ψ (hψ.trans ((Metric.ball_subset_ball (by linarith)).trans hrs))]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   dsimp only
@@ -227,6 +232,20 @@ theorem IsLocallyCkHolderAt.of_contDiffOn {s : Set E} {f : E → ℂ} {M H : ℝ
   by_cases hy : y ∈ tsupport ψ
   · simp [χ.one_of_mem_closedBall (Metric.ball_subset_closedBall (hψ hy))]
   · simp [image_eq_zero_of_notMem_tsupport hy]
+
+/-- **Local data suffice.** Let `s ⊆ Ω` be an open convex neighbourhood of `x` and `α ≤ 1`. If `T`
+is integration on `s` against a function `f` that is `C^k` on `s`, with derivatives through order
+`k` bounded on `s` and `α`-Hölder `k`-th derivative on `s`, then `T` is `C^{k,α}` near `x`. -/
+theorem IsLocallyCkHolderAt.of_contDiffOn {s : Set E} {f : E → ℂ} {M H : ℝ≥0} (hs : IsOpen s)
+    (hc : Convex ℝ s) (hxs : x ∈ s) (hsΩ : s ⊆ Ω) (hα : α ≤ 1) (hf : ContDiffOn ℝ k f s)
+    (hfb : ∀ i ≤ k, ∀ y ∈ s, ‖iteratedFDeriv ℝ i f y‖ ≤ M)
+    (hfH : HolderOnWith H α (iteratedFDeriv ℝ k f) s)
+    (hT : ∀ ψ : 𝓓(Ω, ℝ), tsupport ψ ⊆ s → T ψ = ∫ y, ψ y • f y) :
+    T.IsLocallyCkHolderAt k α x := by
+  obtain ⟨r, hr, hrs, -, -, g, -, hgT⟩ :=
+    exists_bump_smul_ckHolderSpace_of_contDiffOn hs hc hxs hα hf hfb hfH hT
+  exact ⟨Metric.ball x (r / 4), Metric.ball_mem_nhds x (by positivity),
+    (Metric.ball_subset_ball (by linarith)).trans (hrs.trans hsΩ), g, hgT⟩
 
 /-- A smooth multiple `g T` of a distribution `C^{k,α}` near `x` is `C^{k,α}` near `x`, for
 `α ≤ 1`. -/
