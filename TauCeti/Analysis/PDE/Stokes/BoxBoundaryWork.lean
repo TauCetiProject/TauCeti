@@ -139,7 +139,7 @@ theorem integrableOn_trace_transpose_stress_mul_velocityGradient (hs : IsCompact
 
 /-- The strain-pressure work density is integrable on a compact set for `C¹` velocities
 and continuous pressure. -/
-theorem integrableOn_strainPressureWork (hs : IsCompact s) (μ : ℝ)
+theorem integrableOn_two_mul_trace_sub_mul_trace_velocityGradient (hs : IsCompact s) (μ : ℝ)
     (hu : ∀ x ∈ s, ContDiffAt ℝ 1 u x) (hp : ContinuousOn p s)
     (hv : ∀ x ∈ s, ContDiffAt ℝ 1 v x) :
     IntegrableOn (fun x ↦ 2 * μ * ((coefficientSymmetricPart (velocityGradient u x))ᵀ *
@@ -190,7 +190,8 @@ theorem integrableOn_dotProduct_of_stressDivergence_add_eq_zero {a b : Fin (n + 
     (hm : ∀ x ∈ pi univ (fun i ↦ Ioo (a i) (b i)),
       stressDivergence (stress μ u p) x + f x = 0) :
     IntegrableOn (fun x ↦ v x ⬝ᵥ f x) (Icc a b) := by
-  have hi := integrableOn_strainPressureWork (ρ := volume) isCompact_Icc μ
+  have hi := integrableOn_two_mul_trace_sub_mul_trace_velocityGradient
+    (ρ := volume) isCompact_Icc μ
     (fun x hx ↦ (hu x hx).of_le (by norm_num))
     (fun x hx ↦ (hp x hx).continuousAt.continuousWithinAt) hv
   have hd := integrableOn_trace_velocityGradient_stress_mulVec (ρ := volume) isCompact_Icc μ
@@ -231,7 +232,8 @@ theorem boxBoundaryWork_add_integral_force {a b : Fin (n + 1) → ℝ} (hab : a 
         one_ne_zero).hasFDerivAt) hdiv
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
     ← trace_velocityGradient_eq_sum] at hd
-  have hi := integrableOn_strainPressureWork (ρ := volume) isCompact_Icc μ
+  have hi := integrableOn_two_mul_trace_sub_mul_trace_velocityGradient
+    (ρ := volume) isCompact_Icc μ
     (fun x hx ↦ (hu x hx).of_le (by norm_num))
     (fun x hx ↦ (hp x hx).continuousAt.continuousWithinAt) hv
   rw [integral_congr_ae (ae_trace_velocityGradient_stress_mulVec μ hu hp hv hm), integral_sub
