@@ -490,6 +490,34 @@ theorem exists_forall_exists_inclusionLp_ae_eq_neg_gaugeFixedZerothOrder (k : �
     exact (pi_norm_le_iff_of_nonneg (norm_nonneg u)).2 fun a ↦
       (norm_inclusion_apply_le hk _).trans (norm_le_pi_norm u a)
 
+/-- **The coordinates of the zeroth-order term.** For every order `k` there is a constant `C` with
+the following property. Let `b` be the `L∞` class of a smooth field `β` whose coordinates have
+derivatives bounded by `M` through order `k`, let `φ : ℂ → ℝ` be any weight, such as
+`ρ(z) = √(1 + |z|²)`, and let `u : Fin 4 → H^(k+1)(ℂ)` be coordinates of `exp(c φ) y` for some
+`y ∈ L²`. Then `exp(c φ) Z(b, y)` has coordinates `W : Fin 4 → H^k(ℂ)` with `‖W‖ ≤ C M ‖u‖`. -/
+theorem exists_forall_exists_inclusionLp_ae_eq_holderL (k : ℕ) :
+    ∃ C ≥ 0, ∀ (b : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) (β : ℂ → EuclideanSpace ℝ (Fin 4))
+      (M c : ℝ) {φ : ℂ → ℝ}, b =ᵐ[μ⊤] β → ContDiff ℝ ∞ β →
+      (∀ i, ∀ n ≤ k, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ β z i) z‖ ≤ M) →
+      ∀ (y : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) (u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)),
+      (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+        fun z ↦ ((Real.exp (c * φ z) • y z) i : ℂ)) →
+      ∃ W : Fin 4 → H^{(k : ℝ)}(ℂ),
+        (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (W i)) =ᵐ[volume]
+          fun z ↦ ((Real.exp (c * φ z) • gaugeFixedZerothOrder.holderL μ⊤ ∞ 2 2 b y z) i : ℂ)) ∧
+        ‖W‖ ≤ C * M * ‖u‖ := by
+  obtain ⟨C, hC, hCb⟩ := exists_forall_exists_inclusionLp_ae_eq_neg_gaugeFixedZerothOrder k
+  refine ⟨C, hC, fun b β M c φ hb hβ hβb y u hu ↦ ?_⟩
+  -- `exp(c φ) Z(β, y)` is minus `-Z(β, exp(c φ) y)`.
+  obtain ⟨W, hW, hWn⟩ := hCb β hβ M hβb _ u hu
+  refine ⟨-W, fun i ↦ ?_, by rwa [norm_neg]⟩
+  rw [Pi.neg_apply]
+  filter_upwards [coeFn_inclusionLp_neg_ae_eq _ (hW i),
+    (coeFn_holder (r := 2) gaugeFixedZerothOrder b y).filter_mono
+      (ae_mono (Measure.restrict_coe_opens_top _).ge),
+    hb.filter_mono (ae_mono (Measure.restrict_coe_opens_top _).ge)] with z h₁ h₂ h₃
+  rw [h₁, holderL_apply_apply, h₂, h₃, map_smul, PiLp.neg_apply, ofReal_neg, neg_neg]
+
 /-- **The weighted Sobolev estimate for a solution of `L_a y = -∑ⱼ Z(bⱼ, eⱼ)`, for any weight.**
 Let `x` be a continuous field with `L∞` class `a`, let `φ` be a real function and `c` a rate, and
 suppose that `x` and the weight `exp(c φ)` satisfy the weighted elliptic estimate with constant

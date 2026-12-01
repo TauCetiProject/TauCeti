@@ -49,7 +49,10 @@ and on the `L²`-orthogonal complement of the kernel the estimate for `Q†` is
 `exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm`. The derivative of the
 adjoints is `(Q†)' g = Q† (Q (Z y₀) - Z† (Q† g))` with `Z = Z(Da(p₀) v, ·)`
 (`fderiv_adjoint_orthogonalRightInverse_apply_eq`), so the estimates for `Q`, `Q†` and for
-multiplication by the coefficients of `Z` and of its transpose on `H^k` give the second bound.
+multiplication by the coefficients of `Z` and of its transpose on `H^k` give the second bound. The
+steps that do not depend on the weight are those of the window estimates, stated there for any
+weight (`exists_inclusionLp_ae_eq_adjoint_orthogonalRightInverse`,
+`exists_inclusionLp_ae_eq_fderiv_adjoint_orthogonalRightInverse`).
 
 ## References
 
@@ -107,26 +110,10 @@ theorem exists_forall_exists_mem_ker_inner_sub_eq_zero_and_inclusionLp_ae_eq_sof
   intro x D hx hbound hxb hsol hframe hD a hax g w hw
   obtain ⟨hkc, hkn, -, -⟩ := hest x D hx hbound hsol hframe hD a hax
   have := (isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax).1.finite_ker
-  -- The values of `y₀` are the orthogonal projection of `g` onto the finite-dimensional space of
-  -- the values of the kernel.
-  set V := (sobolevGaugeFixedOperator a).ker.map
-    (sobolevFieldValues : _ →ₗ[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤)
-  obtain ⟨y₀, hy₀, he⟩ := Submodule.mem_map.1 (V.starProjection_apply_mem g)
-  have horth (y : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2)
-      (hy : y ∈ (sobolevGaugeFixedOperator a).ker) :
-      ⟪g - sobolevFieldValues y₀, sobolevFieldValues y⟫ = 0 := by
-    have h := Submodule.sub_starProjection_mem_orthogonal (K := V) g
-    rw [Submodule.mem_orthogonal'] at h
-    simp only [coe_coe] at he
-    rw [he]
-    exact h _ (Submodule.mem_map_of_mem hy)
-  -- `‖y₀‖₂² = ⟪y₀, g⟫`, so the decay of the kernel away from the zeros bounds `‖exp(c d_D) y₀‖₂`
-  -- by `‖exp(c d_D) g‖₂`, and the bound passes to the comparable weight `exp(c Φ_D)`.
-  have hinner : ‖sobolevFieldValues y₀‖ ^ 2 ≤ |⟪sobolevFieldValues y₀, g⟫| := by
-    have h := horth y₀ hy₀
-    rw [inner_sub_left, sub_eq_zero, real_inner_self_eq_norm_sq, real_inner_comm] at h
-    rw [h]
-    exact le_abs_self _
+  -- `‖y₀‖₂² ≤ |⟪y₀, g⟫|`, so the decay of the kernel away from the zeros bounds
+  -- `‖exp(c d_D) y₀‖₂` by `‖exp(c d_D) g‖₂`, and the bound passes to the comparable weight
+  -- `exp(c Φ_D)`.
+  obtain ⟨y₀, hy₀, horth, hinner⟩ := exists_mem_ker_inner_sub_eq_zero_and_sq_norm_le_abs_inner a g
   have hec := TauCeti.eLpNorm_exp_mul_smul_le_of_sq_le_abs_inner (hkc y₀ hy₀) (hkn y₀ hy₀) hinner
   simp only [eLpNorm_restrict_coe_opens_top] at hec
   obtain ⟨hem, hen⟩ := memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul (by positivity)
@@ -225,34 +212,9 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_adjoint_orthogonalRightInver
     exists_forall_norm_exp_mul_softMinDist_smul_adjoint_apply_le_mul_norm_of_eq_volume m B hc k
   refine ⟨K₂ * (1 + K₀), by positivity, ?_⟩
   intro x D hx hbound hxb hsol hframe hD a hax g w hw
-  obtain ⟨hT, hsurj⟩ := isFredholm_and_surjective_sobolevGaugeFixedOperator hx hsol hframe hax
-  have hQ := hT.isOrthogonalRightInverse_orthogonalRightInverse sobolevFieldValues_injective hsurj
-  set Q := orthogonalRightInverse sobolevFieldValues (sobolevGaugeFixedOperator a)
-  obtain ⟨y₀, hy₀, horth, u₀, hu₀, hu₀n⟩ := hK₀b x D hx hbound hxb hsol hframe hD a hax g w hw
-  -- `Q†` vanishes on the values of the kernel, so `Q† g = Q† (g - y₀)`.
-  have hQe : ContinuousLinearMap.adjoint (sobolevFieldValues ∘L Q) (sobolevFieldValues y₀) = 0 :=
-    ext_inner_right ℝ fun f ↦ by
-      rw [adjoint_inner_left, inner_zero_left, comp_apply, real_inner_comm,
-        hQ.inner_eq_zero f y₀ hy₀]
-  have hk1 : (k : ℝ) ≤ k + 1 := by linarith
-  obtain ⟨hu₀n', hu₀'⟩ := norm_inclusion_le_and_ae_eq hk1 (Nat.cast_nonneg k) hu₀
-  -- Weak solutions of `L_x w = 0` are values of the kernel, orthogonal to `g - y₀` and to `Q f`.
-  obtain ⟨hweak, hQorth⟩ := integral_inner_gaugeFixedAdjoint_eq_and_integral_inner_eq_zero
-    hx.continuous hax hQ
-  obtain ⟨u, hu, hun⟩ := hK₂b x D hx hsol hframe hD hxb (Measure.restrict_coe_opens_top _)
-    (sobolevFieldValues ∘L Q) hweak hQorth (g - sobolevFieldValues y₀) (fun w' hw' ↦ by
-      obtain ⟨y, hy, rfl⟩ := exists_mem_ker_sobolevFieldValues_eq hx.continuous hax hw'
-      rw [← L2.inner_def]
-      exact horth y hy)
-    (fun i ↦ w i - inclusion hk1 (u₀ i)) fun i ↦ coeFn_inclusionLp_sub_ae_eq_exp_mul_smul_sub
-      (hw i) (hu₀' i)
-  refine ⟨u, fun i ↦ (hu i).trans (.of_forall fun z ↦ by rw [map_sub, hQe, sub_zero]),
-    hun.trans ?_⟩
-  calc K₂ * ‖fun i ↦ w i - inclusion hk1 (u₀ i)‖ ≤ K₂ * (‖w‖ + ‖u₀‖) := by
-        gcongr
-        exact (norm_sub_le w fun i ↦ inclusion hk1 (u₀ i)).trans (by gcongr)
-    _ ≤ K₂ * (‖w‖ + K₀ * ‖w‖) := by gcongr
-    _ = K₂ * (1 + K₀) * ‖w‖ := by ring
+  exact exists_inclusionLp_ae_eq_adjoint_orthogonalRightInverse hx hsol hframe hax hK₂
+    (hK₂b x D hx hsol hframe hD hxb (Measure.restrict_coe_opens_top _)) hw
+    (hK₀b x D hx hbound hxb hsol hframe hD a hax g w hw)
 
 /-- **The weighted Sobolev estimate centred on the zeros for the parameter derivative of the
 adjoints of the orthogonal right inverses, uniformly over the moduli space.** For every degree `m`,
@@ -309,7 +271,6 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_fderiv_adjoint_orthogonalRig
   refine ⟨KA * (KQ * C * K₀ + Ct * KA), by positivity, ?_⟩
   intro x D hx hbound hxb hsol hframe hD X _ _ a p₀ hax ha v β M hb hβ hβb g w hw
   have hM : 0 ≤ M := (norm_nonneg _).trans (hβb 0 0 (Nat.zero_le k) 0)
-  have hk1 : (k : ℝ) ≤ k + 1 := by linarith
   -- The projection `y₀` of `g` onto the values of the kernel, `Z y₀`, `Q (Z y₀)`, `Q† g` and
   -- `Z† (Q† g)`, each with its weighted coordinates.
   obtain ⟨y₀, hy₀, horth, u₀, hu₀, hu₀n⟩ :=
@@ -318,17 +279,11 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_fderiv_adjoint_orthogonalRig
   obtain ⟨uS, huS, huSn⟩ := hKQb x D hx hxb hsol hframe hD (a p₀) hax _ WZ hWZ
   obtain ⟨ug, hug, hugn⟩ := hKAb x D hx hbound hxb hsol hframe hD (a p₀) hax g w hw
   obtain ⟨W, hW, hWn⟩ := hCtb _ β M c hb hβ hβb _ ug hug
-  obtain ⟨huSn', huS'⟩ := norm_inclusion_le_and_ae_eq hk1 (Nat.cast_nonneg k) huS
   -- `(Q†)' g = Q† (Q (Z y₀) - Z† (Q† g))`, and the estimate for `Q†` applies.
-  obtain ⟨u, hu, hun⟩ := hKAb x D hx hbound hxb hsol hframe hD (a p₀) hax _
-    (fun i ↦ inclusion hk1 (uS i) - W i) fun i ↦ coeFn_inclusionLp_sub_ae_eq_exp_mul_smul_sub
-      (huS' i) (hW i)
-  refine ⟨u, fun i ↦ (hu i).trans (.of_forall fun z ↦ ?_), hun.trans ?_⟩
-  · rw [fderiv_adjoint_orthogonalRightInverse_apply_eq hx hsol hframe hax ha v g hy₀ horth]
-  calc KA * ‖fun i ↦ inclusion hk1 (uS i) - W i‖ ≤ KA * (‖uS‖ + ‖W‖) := by
-        gcongr
-        exact (norm_sub_le (fun i ↦ inclusion hk1 (uS i)) W).trans (by gcongr)
-    _ ≤ KA * (KQ * (C * M * (K₀ * ‖w‖)) + Ct * M * (KA * ‖w‖)) := by
+  obtain ⟨u, hu, hun⟩ := exists_inclusionLp_ae_eq_fderiv_adjoint_orthogonalRightInverse hx hsol
+    hframe hax ha v hKA (hKAb x D hx hbound hxb hsol hframe hD (a p₀) hax) hy₀ horth huS hW
+  refine ⟨u, hu, hun.trans ?_⟩
+  calc KA * (‖uS‖ + ‖W‖) ≤ KA * (KQ * (C * M * (K₀ * ‖w‖)) + Ct * M * (KA * ‖w‖)) := by
         gcongr
         · exact huSn.trans (by gcongr; exact hWZn.trans (by gcongr))
         · exact hWn.trans (by gcongr)
