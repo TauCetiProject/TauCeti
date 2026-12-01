@@ -16,8 +16,8 @@ that are modifications of each other and have almost surely continuous sample pa
 indistinguishable (`TauCeti.indist_of_ae_continuous`). Neither finiteness of the measure nor
 measurability of the processes is needed.
 
-Conversely, indistinguishability transports almost-sure sample-path continuity and sample-event
-indicators without measurability or filtration assumptions.
+Conversely, indistinguishability transports almost-sure sample-path continuity without
+measurability or filtration assumptions (`ProbabilityTheory.Indistinguishable.ae_continuous`).
 -/
 
 public section
@@ -43,8 +43,6 @@ end TauCeti
 
 namespace ProbabilityTheory.Indistinguishable
 
-open Filter Set
-
 variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : ι → Ω → E}
 
 /-- Indistinguishability transports almost-sure sample-path continuity. -/
@@ -53,11 +51,5 @@ theorem ae_continuous [TopologicalSpace ι] [TopologicalSpace E]
     ∀ᵐ ω ∂P, Continuous (Y · ω) := by
   filter_upwards [h, hX] with ω hω hc
   simpa only [funext hω] using hc
-
-/-- Restricting indistinguishable processes to a sample event preserves indistinguishability. -/
-protected theorem indicator [Zero E] (h : X ≡ᵐ[P] Y) (A : Set Ω) :
-    (fun t ↦ A.indicator (X t)) ≡ᵐ[P] (fun t ↦ A.indicator (Y t)) := by
-  filter_upwards [h] with ω hω t
-  by_cases hA : ω ∈ A <;> simp [hA, hω t]
 
 end ProbabilityTheory.Indistinguishable

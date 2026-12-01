@@ -15,9 +15,8 @@ An Itô integral of a deterministic integrand `f` that is square integrable up t
 agrees almost surely at time `T` with its deterministic Wiener integral, without assuming path
 continuity of the driving pre-Brownian motion
 (`TauCeti.Probability.IsItoIntegral.ae_eq_wienerIntegral`). For a measurable deterministic
-integrand in `L²(timeMeasure T)` on every finite horizon, this also yields
-`TauCeti.Probability.IsFilteredPreBrownianReal.ae_eq_wienerIntegral_of_isItoIntegral` and
-characterizes `TauCeti.Probability.IsItoIntegral`
+integrand in `L²(timeMeasure T)` on every finite horizon, this also characterizes
+`TauCeti.Probability.IsItoIntegral`
 (`TauCeti.Probability.IsFilteredPreBrownianReal.isItoIntegral_iff_ae_eq_wienerIntegral`).
 
 ## References
@@ -58,18 +57,6 @@ namespace TauCeti.Probability.IsFilteredPreBrownianReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {ℱ : Filtration ℝ≥0 mΩ} {W : ℝ≥0 → Ω → ℝ}
-
-/-- **Deterministic L² bridge.** For a measurable deterministic integrand `h` in `L²` on every
-finite horizon, any Itô integral agrees almost surely at each horizon `T` with the Wiener
-integral of `h`. -/
-theorem ae_eq_wienerIntegral_of_isItoIntegral
-    (hW : IsFilteredPreBrownianReal ℱ W P)
-    {h : ℝ≥0 → ℝ} {I : ℝ≥0 → Ω → ℝ} (_hm : Measurable h)
-    (hLp : ∀ T : ℝ≥0, MemLp h 2 (timeMeasure T))
-    (hI : IsItoIntegral ℱ P W (fun t _ ↦ h t) I) (T : ℝ≥0) :
-    letI := (hW.hasLaw_eval 0).isProbabilityMeasure
-    I T =ᵐ[P] hW.toIsPreBrownianReal.wienerIntegral T ((hLp T).toLp h) :=
-  hI.ae_eq_wienerIntegral hW (hLp T)
 
 /-- **Deterministic L² characterization.** For a measurable deterministic integrand `h` in `L²` on
 every finite horizon, an almost surely continuous process `I` is an Itô integral of `h` if and
