@@ -52,7 +52,9 @@ defect groups contain `D` and lie in those of `B`.
 * `TauCeti.brauerCorrespondence`: Brauer's first main theorem, the bijection `B ↦ Br_D(e_B)`,
   with `TauCeti.coe_brauerCorrespondence_apply`, `TauCeti.brauerCorrespondence_apply_eq_iff`,
   `TauCeti.brauerCorrespondence_apply_eq_iff_brauerCorrespondent_mul_ne_zero` and
-  `TauCeti.brauerCorrespondence_symm_apply_eq_iff`.
+  `TauCeti.brauerCorrespondence_symm_apply_eq_iff`; at `D = 1` it is the transport along
+  `G ≃* N_G(1)`, `TauCeti.coe_brauerCorrespondence_bot_apply` and
+  `TauCeti.coe_brauerCorrespondence_bot_symm_apply`.
 * `TauCeti.blockInductionEquiv`: over a field splitting `N_G(D)` and `H`, for `N_G(D) ≤ H ≤ G`,
   block induction is a bijection between the blocks of `k[H]` and of `k[G]` with defect group `D`
   (Sambale, Theorem 1.12, p. 16), with `TauCeti.isInducedBlock_blockInductionEquiv_apply`,
@@ -444,6 +446,38 @@ theorem brauerCorrespondence_apply_eq_iff_brauerCorrespondent_mul_ne_zero
   · rw [← Subalgebra.coe_mul, h0, ZeroMemClass.coe_zero]
 
 end Correspondence
+
+/-- **Brauer's first main theorem at `D = 1`**: `N_G(1) = G` and `Br_1` keeps every coefficient,
+so the Brauer correspondence on the blocks of defect zero is the transport along
+`G ≃* N_G(1)`. -/
+theorem coe_brauerCorrespondence_bot_apply
+    (hk : ∀ V : FDRep k (Subgroup.normalizer ((⊥ : Subgroup G) : Set G)), Simple V →
+      Module.finrank k (V ⟶ V) = 1)
+    (B : {B : Subalgebra.center k (MonoidAlgebra k G) //
+        IsBlockIdempotent B ∧ IsDefectGroup k p (B : MonoidAlgebra k G) ⊥}) :
+    ((brauerCorrespondence k p ⊥ hk B : Subalgebra.center k
+        (MonoidAlgebra k (Subgroup.normalizer ((⊥ : Subgroup G) : Set G)))) :
+        MonoidAlgebra k (Subgroup.normalizer ((⊥ : Subgroup G) : Set G))) =
+      domCongr k k (Subgroup.normalizerEquivOfNormal ⊥) (B : MonoidAlgebra k G) := by
+  rw [coe_brauerCorrespondence_apply, brauerCorrespondent_bot]
+
+/-- **Block induction from `N_G(1) = G` at `D = 1`** is the transport back along
+`G ≃* N_G(1)`: the inverse of the Brauer correspondence on the blocks of defect zero. -/
+theorem coe_brauerCorrespondence_bot_symm_apply
+    (hk : ∀ V : FDRep k (Subgroup.normalizer ((⊥ : Subgroup G) : Set G)), Simple V →
+      Module.finrank k (V ⟶ V) = 1)
+    (b : {b : Subalgebra.center k (MonoidAlgebra k (Subgroup.normalizer
+          ((⊥ : Subgroup G) : Set G))) //
+        IsBlockIdempotent b ∧ IsDefectGroup k p (b : MonoidAlgebra k (Subgroup.normalizer
+          ((⊥ : Subgroup G) : Set G))) ((⊥ : Subgroup G).subgroupOf (Subgroup.normalizer
+          ((⊥ : Subgroup G) : Set G)))}) :
+    (((brauerCorrespondence k p ⊥ hk).symm b : Subalgebra.center k (MonoidAlgebra k G)) :
+        MonoidAlgebra k G) =
+      domCongr k k (Subgroup.normalizerEquivOfNormal ⊥).symm
+        (b : MonoidAlgebra k (Subgroup.normalizer ((⊥ : Subgroup G) : Set G))) := by
+  have h := coe_brauerCorrespondence_bot_apply hk ((brauerCorrespondence k p ⊥ hk).symm b)
+  rw [Equiv.apply_symm_apply] at h
+  rw [h, ← domCongr_symm, AlgEquiv.symm_apply_apply]
 
 section Intermediate
 
