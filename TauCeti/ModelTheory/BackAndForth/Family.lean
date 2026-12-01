@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.ModelTheory.ElementaryMaps
-public import Mathlib.ModelTheory.Order
 public import TauCeti.ModelTheory.PartialEquiv
 
 /-!
@@ -47,8 +46,9 @@ every language.
 * `TauCeti.IsBackAndForth.elementarilyEquivalent_withConstants`: the relative form, for the
   language `L[[α]]` with constants interpreted compatibly with a member of the family.
 * `TauCeti.isBackAndForth_setOf_fg`: if `(M, N)` and `(N, M)` are extension pairs, the finitely
-  generated partial isomorphisms form a back-and-forth family; in particular this holds between
-  any two nonempty dense linear orders without endpoints (`TauCeti.isBackAndForth_setOf_fg_of_dlo`).
+  generated partial isomorphisms form a back-and-forth family. The case of dense linear orders
+  without endpoints is `TauCeti.isBackAndForth_setOf_fg_of_dlo` in
+  `TauCeti.ModelTheory.BackAndForth.LinearOrder`.
 
 ## References
 
@@ -218,13 +218,5 @@ theorem isBackAndForth_setOf_fg [Nonempty (L.FGEquiv M N)] (hMN : L.IsExtensionP
   forth f hf m := let ⟨g, hm, hfg⟩ := hMN ⟨f, hf⟩ m; ⟨g.val, g.property, hfg, hm⟩
   back f hf n := let ⟨g, hn, hfg⟩ := isExtensionPair_iff_cod.1 hNM ⟨f, hf⟩ n
     ⟨g.val, g.property, hfg, hn⟩
-
-/-- Between two nonempty dense linear orders without endpoints, the finitely generated (that is,
-finite) partial order isomorphisms form a back-and-forth family. For instance, this links `ℚ`
-and `ℝ`, which are elementarily equivalent as orders without being isomorphic. -/
-theorem isBackAndForth_setOf_fg_of_dlo (M : Type w) (N : Type w') [Language.order.Structure M]
-    [Language.order.Structure N] [M ⊨ Language.order.dlo] [N ⊨ Language.order.dlo] [Nonempty M]
-    [Nonempty N] : IsBackAndForth {f : M ≃ₚ[Language.order] N | f.dom.FG} :=
-  isBackAndForth_setOf_fg (dlo_isExtensionPair M N) (dlo_isExtensionPair N M)
 
 end TauCeti
