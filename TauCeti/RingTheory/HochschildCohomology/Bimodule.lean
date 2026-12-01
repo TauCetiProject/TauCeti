@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.HochschildCohomology.Coboundary
 public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
-public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
+public import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 import TauCeti.Algebra.Homology.ModuleCat.Basic
@@ -354,12 +354,12 @@ theorem hochschildBimoduleCochainComplex_d (n : ℕ) :
         (hochschildBimoduleCochainComplexXIso R A M (n + 1)).hom =
       (hochschildBimoduleCochainComplexXIso R A M n).hom ≫
         ModuleCat.ofHom (hochschildBimoduleCoboundary R A M n) := by
-  -- The complex is `CochainComplex.of` applied to Mathlib's alternating sum of the cofaces of the
-  -- cosimplicial module, which are the cofaces of the Hochschild coboundary.
+  -- The differential is the alternating sum of the cofaces of the cosimplicial module, which are
+  -- the cofaces of the Hochschild coboundary.
   have h : (hochschildBimoduleCochainComplex R A M).d n (n + 1) =
       ModuleCat.ofHom (hochschildBimoduleCoboundary R A M n) := by
-    refine (CochainComplex.of_d (fun n ↦ (hochschildBimoduleCosimplicial R A M).obj (.mk n))
-      (AlgebraicTopology.AlternatingCofaceMapComplex.objD _) n).trans (ModuleCat.hom_ext ?_)
+    refine (AlgebraicTopology.AlternatingCofaceMapComplex.obj_d_eq
+      (hochschildBimoduleCosimplicial R A M) n).trans (ModuleCat.hom_ext ?_)
     refine (ModuleCat.hom_sum _ _).trans ?_
     refine (Finset.sum_congr rfl fun i _ ↦ (ModuleCat.hom_zsmul _ _).trans
       (congrArg _ (congrArg ModuleCat.Hom.hom (hochschildBimoduleCosimplicial_δ R A M i)))).trans ?_
