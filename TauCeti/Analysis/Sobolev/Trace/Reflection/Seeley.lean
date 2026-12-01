@@ -11,7 +11,6 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.Sobolev.Trace.Reflection.HalfSpace
 import Mathlib.Analysis.SpecificLimits.Normed
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 
 /-!
@@ -689,7 +688,7 @@ theorem contDiff_seeleyExtension_contDiffBump_smul_eqOn_upperHalfSpace
     ContDiff ℝ n (seeleyExtension fun x ↦ χ x • f x) ∧
       EqOn (seeleyExtension fun x ↦ χ x • f x) f (upperHalfSpace E ∩ ball a χ.rIn) := by
   refine ⟨contDiff_seeleyExtension
-    (hf.contDiffOn_smul_of_tsupport_subset hU χ.contDiff.contDiffOn hχU), fun x hx ↦ ?_⟩
+    (contDiffOn_smul_of_tsupport_subset χ.contDiff.contDiffOn hf hU hχU), fun x hx ↦ ?_⟩
   rw [seeleyExtension_eqOn_upperHalfSpace _ hx.1,
     χ.one_of_mem_closedBall (ball_subset_closedBall hx.2), one_smul]
 

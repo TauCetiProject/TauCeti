@@ -76,6 +76,10 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   derivatives of `z ↦ L z (φ (τ z))`.
 * `ContDiffOn.tendstoUniformlyOn_iteratedFDerivWithin_clm_apply_comp`: its consequence for uniform
   convergence to zero.
+* `ContDiffOn.tendstoUniformlyOn_iteratedFDerivWithin_smul`: the case of a scalar multiple
+  `c • φ i`.
+* `TauCeti.tendstoUniformlyOn_iteratedFDerivWithin_sub_zero`: derivative convergence of `f i` to
+  `f₀` is derivative convergence of `f i - f₀` to zero.
 * `ContDiff.exists_norm_iteratedFDeriv_le_one_add_norm_sq_rpow_of_norm_le`: for `x` in a compact set
   and `ξ` in a ball, the derivatives of a `C^k` function of `(x, ξ)` are bounded by every power of
   the Japanese bracket `(1 + ‖ξ‖ ^ 2) ^ (1 / 2)`.
@@ -361,6 +365,36 @@ theorem ContDiffOn.tendstoUniformlyOn_iteratedFDerivWithin_clm_apply_comp {ι : 
     _ < ε := by
       rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
       nlinarith [abs_nonneg C]
+
+/-- If the derivatives within `s` of order at most `n` of a family `φ i` tend to zero uniformly on
+a compact set `K ⊆ s`, then so does the order-`n` derivative of `c • φ i` for a fixed scalar
+function `c` that is `C^n` on `s`. -/
+theorem ContDiffOn.tendstoUniformlyOn_iteratedFDerivWithin_smul {ι : Type*} {l : Filter ι}
+    {c : E → 𝕜} {s K : Set E} {n : ℕ} (hc : ContDiffOn 𝕜 n c s) (hs : UniqueDiffOn 𝕜 s)
+    (hK : IsCompact K) (hKs : K ⊆ s) {φ : ι → E → F} (hφ : ∀ᶠ i in l, ContDiffOn 𝕜 n (φ i) s)
+    (hφ₀ : ∀ j ≤ n, TendstoUniformlyOn (fun i ↦ iteratedFDerivWithin 𝕜 j (φ i) s)
+      (fun _ ↦ 0) l K) :
+    TendstoUniformlyOn (fun i ↦ iteratedFDerivWithin 𝕜 n (fun y ↦ c y • φ i y) s)
+      (fun _ ↦ 0) l K :=
+  -- `c y • φ i y` is `L y (φ i (id y))` for `L y = c y • id`.
+  (hc.smul (contDiffOn_const (c := ContinuousLinearMap.id 𝕜 F))).
+    tendstoUniformlyOn_iteratedFDerivWithin_clm_apply_comp contDiffOn_id hs hs (mapsTo_id _) hK
+    hKs hφ hφ₀
+
+/-- If the derivatives within `s` of order `j` of a family `f i` converge uniformly on `K ⊆ s` to
+those of `f₀`, then those of `f i - f₀` tend to zero uniformly on `K`. -/
+theorem TauCeti.tendstoUniformlyOn_iteratedFDerivWithin_sub_zero {ι : Type*} {l : Filter ι}
+    {f : ι → E → F} {f₀ : E → F} {s K : Set E} {j : ℕ} (hs : UniqueDiffOn 𝕜 s) (hKs : K ⊆ s)
+    (hf : ∀ᶠ i in l, ∀ x ∈ K, ContDiffWithinAt 𝕜 j (f i) s x)
+    (hf₀ : ∀ x ∈ K, ContDiffWithinAt 𝕜 j f₀ s x)
+    (hconv : TendstoUniformlyOn (fun i ↦ iteratedFDerivWithin 𝕜 j (f i) s)
+      (iteratedFDerivWithin 𝕜 j f₀ s) l K) :
+    TendstoUniformlyOn (fun i ↦ iteratedFDerivWithin 𝕜 j (f i - f₀) s) (fun _ ↦ 0) l K := by
+  refine Metric.tendstoUniformlyOn_iff.mpr fun ε hε ↦ ?_
+  filter_upwards [hf, Metric.tendstoUniformlyOn_iff.mp hconv ε hε] with i hfi hi x hx
+  rw [dist_zero_left, iteratedFDerivWithin_sub_apply (hfi x hx) (hf₀ x hx) hs (hKs hx),
+    ← dist_eq_norm, dist_comm]
+  exact hi x hx
 
 /-- A `C^k` function on `E × F` satisfies, for `x` in a compact set and `ξ` in a ball, the
 estimate `‖D^k f(x, ξ)‖ ≤ C (1 + ‖ξ‖ ^ 2) ^ (r / 2)` for every real `r`: the derivative is bounded
