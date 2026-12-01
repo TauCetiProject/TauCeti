@@ -169,3 +169,60 @@ end Rep
 end IdealQuotCat
 
 end TauCeti
+
+namespace Representation
+
+open TauCeti TauCeti.IdealQuotCat
+
+variable {R : Type u} [CommRing R] {G : Type*} [Monoid G]
+  {M : Type v} [AddCommGroup M] [Module R M] (ρ : Representation R G M)
+
+/-- The equivariant coefficient projection from `M` to `M / IM`. -/
+def idealQuotientProjection (X : IdealQuotCat R M) : Rep.of ρ ⟶ (toRep ρ).obj X :=
+  Rep.mkQ (Rep.of ρ) (X.ideal • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top _ (ρ g)
+
+/-- The underlying linear map of coefficient reduction is the module quotient projection. -/
+@[simp]
+theorem idealQuotientProjection_hom_toLinearMap (X : IdealQuotCat R M) :
+    (idealQuotientProjection ρ X).hom.toLinearMap = (X.ideal • (⊤ : Submodule R M)).mkQ :=
+  (rfl)
+
+/-- Coefficient reduction sends a vector to its quotient class. -/
+@[simp]
+theorem idealQuotientProjection_hom_apply (X : IdealQuotCat R M) (x : M) :
+    (idealQuotientProjection ρ X).hom x = Submodule.Quotient.mk x :=
+  (rfl)
+
+/-- Scalar-induced coefficient maps lift the same scalar on the original representation. -/
+theorem idealQuotientProjection_comp_map_scalarHom {X Y : IdealQuotCat R M} (r : R)
+    (h : X.ideal ≤ Y.ideal.colon {r}) :
+    idealQuotientProjection ρ X ≫ (toRep ρ).map (scalarHom r h) =
+      (r • 𝟙 (Rep.of ρ)) ≫ idealQuotientProjection ρ Y := by
+  apply Rep.hom_ext
+  apply IntertwiningMap.ext
+  -- `toRep_map_hom_apply` is pointwise; identify its linear map to use the quotient square.
+  change Ideal.smulMapQ M r h ∘ₗ (X.ideal • (⊤ : Submodule R M)).mkQ =
+    (Y.ideal • (⊤ : Submodule R M)).mkQ ∘ₗ (r • LinearMap.id)
+  exact Ideal.smulMapQ_comp_mkQ h
+
+/-- An equivariant map killing `IM` factors uniquely through coefficient reduction. -/
+theorem existsUnique_idealQuotientProjection_comp (X : IdealQuotCat R M)
+    {N : Rep.{v} R G} (f : Rep.of ρ ⟶ N)
+    (hf : X.ideal • (⊤ : Submodule R M) ≤ LinearMap.ker f.hom.toLinearMap) :
+    ∃! g : (toRep ρ).obj X ⟶ N, idealQuotientProjection ρ X ≫ g = f := by
+  let g : (toRep ρ).obj X ⟶ N := Rep.ofHom
+    ⟨(X.ideal • (⊤ : Submodule R M)).liftQ f.hom.toLinearMap hf, by
+      intro a
+      apply LinearMap.ext
+      intro x
+      induction x using Submodule.Quotient.induction_on with | H x =>
+        simpa using Rep.hom_comm_apply f a x⟩
+  refine ⟨g, ?_, ?_⟩
+  · ext x
+    rfl
+  · intro g' hg'
+    ext x
+    induction x using Submodule.Quotient.induction_on with | H x =>
+      exact congrArg (fun k ↦ k.hom x) hg'
+
+end Representation

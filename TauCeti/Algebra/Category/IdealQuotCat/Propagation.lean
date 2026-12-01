@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.IdealQuotCat.Basic
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Subfunctor.Basic
 
 /-!
@@ -17,9 +16,11 @@ Applying an `R`-linear functor on representations and taking the images of a fix
 produces a subfunctor on `IdealQuotCat R M`. This is the functoriality of propagated local
 conditions: a scalar-induced coefficient map preserves the images defining the conditions.
 
-The functor is defined on representations, so the group action is retained. The construction
-applies, for example, to group cohomology in any degree; it does not require that the functor
-preserve injections or surjections.
+The functor receives representations and equivariant maps. The resulting subfunctor consists
+of the underlying sets of the image submodules. The construction applies, for example, to
+group cohomology in any degree; it does not require that the functor preserve injections or
+surjections. A general construction accepts any module-valued functor on coefficient quotients
+and a family of projections satisfying the scalar compatibility square.
 
 ## References
 
@@ -33,31 +34,42 @@ universe u v v' w
 
 open CategoryTheory TauCeti TauCeti.IdealQuotCat
 
+namespace CategoryTheory.Functor
+
+variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M]
+  (H : IdealQuotCat R M ⥤ ModuleCat.{v'} R) {V : ModuleCat.{v'} R}
+  (q : ∀ X, V ⟶ H.obj X) (L : Submodule R V)
+
+/-- Images under a family of coefficient projections form a subfunctor when the projections
+commute with scalar-induced coefficient maps. This applies independently of the category
+used to construct `H`, including continuous coefficient representations. -/
+def propagatedSubfunctor
+    (hq : ∀ {X Y} (r : R) (h : X.ideal ≤ Y.ideal.colon {r}),
+      q X ≫ H.map (scalarHom r h) = (r • 𝟙 V) ≫ q Y) :
+    Subfunctor (H ⋙ forget (ModuleCat R)) where
+  obj X := (L.map (q X).hom : Set (H.obj X))
+  map {X Y} f _ hx := by
+    obtain ⟨r, h, rfl⟩ := exists_eq_scalarHom f
+    have he : (L.map (q X).hom).map (H.map (scalarHom r h)).hom ≤ L.map (q Y).hom := by
+      simp only [← Submodule.map_comp, ← ModuleCat.hom_comp, hq,
+        Linear.smul_comp, Category.id_comp, ModuleCat.hom_smul]
+      exact Submodule.map_smul_le_map _ _ _
+    exact he (Submodule.mem_map_of_mem hx)
+
+/-- The fibre of the general propagated subfunctor is the underlying set of the image. -/
+@[simp]
+theorem propagatedSubfunctor_obj
+    (hq : ∀ {X Y} (r : R) (h : X.ideal ≤ Y.ideal.colon {r}),
+      q X ≫ H.map (scalarHom r h) = (r • 𝟙 V) ≫ q Y) (X : IdealQuotCat R M) :
+    (H.propagatedSubfunctor q L hq).obj X = (L.map (q X).hom : Set (H.obj X)) :=
+  (rfl)
+
+end CategoryTheory.Functor
+
 namespace Representation
 
 variable {R : Type u} [CommRing R] {G : Type w} [Monoid G]
   {M : Type v} [AddCommGroup M] [Module R M] (ρ : Representation R G M)
-
-/-- The equivariant coefficient projection from `M` to `M / IM`. -/
-def idealQuotientProjection (X : IdealQuotCat R M) : Rep.of ρ ⟶ (toRep ρ).obj X :=
-  Rep.mkQ (Rep.of ρ) (X.ideal • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top _ (ρ g)
-
-/-- The underlying linear map of coefficient reduction is the module quotient projection. -/
-@[simp]
-theorem idealQuotientProjection_hom_toLinearMap (X : IdealQuotCat R M) :
-    (idealQuotientProjection ρ X).hom.toLinearMap = (X.ideal • (⊤ : Submodule R M)).mkQ :=
-  (rfl)
-
-/-- Scalar-induced coefficient maps lift the same scalar on the original representation. -/
-theorem idealQuotientProjection_scalarHom {X Y : IdealQuotCat R M} (r : R)
-    (h : X.ideal ≤ Y.ideal.colon {r}) :
-    idealQuotientProjection ρ X ≫ (toRep ρ).map (scalarHom r h) =
-      (r • 𝟙 (Rep.of ρ)) ≫ idealQuotientProjection ρ Y := by
-  -- Evaluate the equivariant quotient maps on representatives in the original module.
-  ext x
-  simp [toRep, idealQuotientProjection, Rep.mkQ,
-    LinearMap.intertwiningMap_of_isIntertwiningMap, Rep.smul_hom, hom_scalarHom,
-    Ideal.smulMapQ_comp_mkQ, LinearMap.comp_smul]
 
 variable (F : Rep.{v} R G ⥤ ModuleCat.{v'} R)
   (L : Submodule R (F.obj (Rep.of ρ)))
@@ -67,35 +79,42 @@ applying `F`. -/
 def propagatedCondition (X : IdealQuotCat R M) : Submodule R (F.obj ((toRep ρ).obj X)) :=
   L.map (F.map (idealQuotientProjection ρ X)).hom
 
-/-- A class satisfies the propagated condition exactly when it is the image of a class in the
-original condition. -/
-theorem mem_propagatedCondition (X : IdealQuotCat R M) (x : F.obj ((toRep ρ).obj X)) :
-    x ∈ propagatedCondition ρ F L X ↔
-      ∃ y ∈ L, (F.map (idealQuotientProjection ρ X)).hom y = x :=
-  Submodule.mem_map
+/-- The propagated condition is the image under coefficient reduction after applying `F`. -/
+theorem propagatedCondition_def (X : IdealQuotCat R M) :
+    propagatedCondition ρ F L X = L.map (F.map (idealQuotientProjection ρ X)).hom :=
+  (rfl)
+
+/-- Successive quotient reduction maps a propagated condition onto the target condition.
+No linearity assumption on `F` is needed. -/
+theorem map_propagatedCondition_eq {X Y : IdealQuotCat R M}
+    (h : X.ideal ≤ Y.ideal.colon {1}) :
+    (propagatedCondition ρ F L X).map (F.map ((toRep ρ).map (scalarHom 1 h))).hom =
+      propagatedCondition ρ F L Y := by
+  have he : F.map (idealQuotientProjection ρ X) ≫ F.map ((toRep ρ).map (scalarHom 1 h)) =
+      F.map (idealQuotientProjection ρ Y) := by
+    rw [← F.map_comp, idealQuotientProjection_comp_map_scalarHom]
+    simp
+  simp only [propagatedCondition_def, ← Submodule.map_comp,
+    ← ModuleCat.hom_comp, he]
 
 variable [Functor.Linear R F]
+
+/-- The images defining propagated conditions form a subfunctor on coefficient quotients.
+The scalar compatibility required by the general construction follows from equivariance and
+the linearity of `F`. -/
+def propagatedSubfunctor : Subfunctor (toRep ρ ⋙ F ⋙ forget (ModuleCat R)) :=
+  (toRep ρ ⋙ F).propagatedSubfunctor (fun X ↦ F.map (idealQuotientProjection ρ X)) L (by
+    intro X Y r h
+    dsimp only [Functor.comp_map]
+    rw [← F.map_comp]
+    simp [idealQuotientProjection_comp_map_scalarHom])
 
 /-- Every morphism of coefficient quotients preserves the propagated condition. -/
 theorem map_propagatedCondition_le {X Y : IdealQuotCat R M} (f : X ⟶ Y) :
     (propagatedCondition ρ F L X).map (F.map ((toRep ρ).map f)).hom ≤
       propagatedCondition ρ F L Y := by
-  obtain ⟨r, h, rfl⟩ := exists_eq_scalarHom f
-  rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨y, hy, rfl⟩ := (mem_propagatedCondition ρ F L X x).mp hx
-  apply (mem_propagatedCondition ρ F L Y _).mpr
-  refine ⟨r • y, L.smul_mem r hy, ?_⟩
-  have he : F.map (idealQuotientProjection ρ X) ≫ F.map ((toRep ρ).map (scalarHom r h)) =
-      r • F.map (idealQuotientProjection ρ Y) := by
-    rw [← F.map_comp, idealQuotientProjection_scalarHom, F.map_comp, F.map_smul, F.map_id]
-    simp
-  have hx := congrArg (fun k ↦ k.hom y) he
-  simpa using hx.symm
-
-/-- The images defining propagated conditions form a subfunctor on coefficient quotients. -/
-def propagatedSubfunctor : Subfunctor (toRep ρ ⋙ F ⋙ forget (ModuleCat R)) where
-  obj X := (propagatedCondition ρ F L X : Set (F.obj ((toRep ρ).obj X)))
-  map f _ hx := map_propagatedCondition_le ρ F L f (Submodule.mem_map_of_mem hx)
+  apply Submodule.map_le_iff_le_comap.mpr
+  exact fun _ hx ↦ (propagatedSubfunctor ρ F L).map f hx
 
 /-- The fibre of the propagated subfunctor is the underlying set of the propagated submodule. -/
 @[simp]
