@@ -144,11 +144,12 @@ def torusPeriodEquiv :
 
 /-- The coordinates of a first de Rham class of the torus are its periods around the coordinate
 circles, the classes of the straight loops `TauCeti.torusLoop p (Pi.single i 1)`. -/
-theorem torusPeriodEquiv_apply (hp : ∀ i, p i ≠ 0)
+@[simp]
+theorem torusPeriodEquiv_apply
     (c : deRhamCohomology (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i)) 1)
     (i : ι) :
-    torusPeriodEquiv p c i =
-      homologyPeriod c ((torusFirstHomologyEquiv p hp).symm (Pi.single i 1)) := by
+    torusPeriodEquiv p c i = homologyPeriod c
+      ((torusFirstHomologyEquiv p fun i ↦ (Fact.out : 0 < p i).ne').symm (Pi.single i 1)) := by
   rw [torusPeriodEquiv, LinearEquiv.trans_apply, homologyPeriodEquiv_apply,
     torusFirstHomologyAddMonoidHomEquiv_apply]
 
@@ -158,18 +159,20 @@ vector. -/
 theorem torusPeriodEquiv_mk_torusTimeClosedForm (j : ι) :
     torusPeriodEquiv p (mk _ 1 (torusTimeClosedForm p j)) = Pi.single j (p j) := by
   funext i
-  rw [torusPeriodEquiv_apply p fun i ↦ (Fact.out : 0 < p i).ne', homologyPeriod_mk,
+  rw [torusPeriodEquiv_apply, homologyPeriod_mk,
     coe_torusTimeClosedForm, homologyPeriodHom_torusTimeForm_torusFirstHomologyEquiv_symm]
   rcases eq_or_ne i j with rfl | hij
   · simp
   · simp [hij]
 
 /-- The class with periods `v` around the coordinate circles is `∑ j, (v j / p j) [dt_j]`. -/
+@[simp]
 theorem torusPeriodEquiv_symm_apply (v : ι → ℝ) :
     (torusPeriodEquiv p).symm v = ∑ j, (v j / p j) • mk _ 1 (torusTimeClosedForm p j) := by
   rw [LinearEquiv.symm_apply_eq]
   funext i
-  simp [Pi.single_apply, div_mul_cancel₀ _ (Fact.out : 0 < p i).ne']
+  simp [homologyPeriodHom_torusTimeForm_torusFirstHomologyEquiv_symm, Pi.single_apply,
+    div_mul_cancel₀ _ (Fact.out : 0 < p i).ne']
 
 end deRhamCohomology
 
