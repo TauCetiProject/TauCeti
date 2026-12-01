@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Logic.Equiv.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.GroupTheory.Perm.Fin
 public import TauCeti.Data.Fin.Sum
@@ -127,8 +128,8 @@ theorem inversions_univ_swap_castSucc_succ {n : ℕ} (i : Fin n) :
   simp only [inversions_univ, mem_filter, mem_univ, true_and, mem_singleton, Prod.mk.injEq]
   constructor
   · rintro ⟨hab, h⟩
-    rw [swap_apply_def, swap_apply_def] at h
-    split_ifs at h <;> grind [Fin.le_castSucc_iff]
+    by_contra hne
+    exact (Equiv.swap_apply_lt_swap_apply (Fin.castSucc_covBy_succ i) hab hne).not_gt h
   · rintro ⟨rfl, rfl⟩
     simp
 

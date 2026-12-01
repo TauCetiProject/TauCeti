@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Submatrix
 
 /-!
@@ -37,6 +38,11 @@ one factor after the other.
   `Matrix.one_add_vecMulVec_single_add_single_mul_mul_transpose_apply` — the determinant and
   entries of congruence under the basis substitution `r ↦ r + a + b`.
 * `Matrix.transpose_map_mul_mul_mul` — `((M N) ^ σ)ᵀ Q (M N) = (N ^ σ)ᵀ ((M ^ σ)ᵀ Q M) N`.
+* `Matrix.det_transpose_map_mul_mul_mul` — for a ring endomorphism `σ` of a commutative ring, the
+  change of basis `det (((k C) ^ σ)ᵀ J (k C)) = σ (det C) * det ((k ^ σ)ᵀ J k) * det C`.
+* `Matrix.transpose_map_transpose_map_mul_mul` — for an involutive non-unital ring endomorphism `σ`
+  of a commutative non-unital semiring, the twisted transpose of `(X ^ σ)ᵀ J Y` is
+  `(Y ^ σ)ᵀ (J ^ σ)ᵀ X`.
 * `Matrix.mul_mul_transpose_apply` — entrywise expansion of `(P * M * Qᵀ) i j` as a double sum.
 * `Matrix.mul_mul_mul_transpose_sub_mul_smul` and
   `Matrix.mul_mul_transpose_sub_smul_of_mul_eq_one`: the similitude defect
@@ -130,6 +136,25 @@ theorem transpose_map_mul_mul_mul {l m n R : Type*} [Fintype l] [Fintype m] [Com
     ((M * N).map σ)ᵀ * Q * (M * N) = (N.map σ)ᵀ * ((M.map σ)ᵀ * Q * M) * N := by
   rw [Matrix.map_mul, transpose_mul]
   simp only [Matrix.mul_assoc]
+
+/-- **Change of basis in a twisted Gram determinant.** For a ring endomorphism `σ` of a commutative
+ring and a square matrix `C`, `det (((k C) ^ σ)ᵀ J (k C)) = σ (det C) * det ((k ^ σ)ᵀ J k) * det C`.
+-/
+theorem det_transpose_map_mul_mul_mul {m n R S : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    [CommRing R] [FunLike S R R] [RingHomClass S R R] (σ : S) (J : Matrix m m R)
+    (k : Matrix m n R) (C : Matrix n n R) :
+    det (((k * C).map σ)ᵀ * J * (k * C)) = σ C.det * det ((k.map σ)ᵀ * J * k) * C.det := by
+  rw [← RingHom.coe_coe σ, transpose_map_mul_mul_mul, det_mul, det_mul, det_transpose,
+    RingHom.map_det, RingHom.mapMatrix_apply]
+
+/-- For an involutive non-unital ring endomorphism `σ` of a commutative non-unital semiring, the
+`σ`-twisted transpose of `(X ^ σ)ᵀ J Y` is `(Y ^ σ)ᵀ (J ^ σ)ᵀ X`; so `(X ^ σ)ᵀ J X` is
+`σ`-hermitian when `J` is. -/
+theorem transpose_map_transpose_map_mul_mul {l m n p R S : Type*} [Fintype l] [Fintype n]
+    [NonUnitalCommSemiring R] [FunLike S R R] [NonUnitalRingHomClass S R R] {σ : S}
+    (hσ : Function.Involutive σ) (J : Matrix l n R) (X : Matrix l m R) (Y : Matrix n p R) :
+    ((((X.map σ)ᵀ * J * Y).map σ)ᵀ) = (Y.map σ)ᵀ * (J.map σ)ᵀ * X := by
+  rw [transpose_map_mul, transpose_map_mul, transpose_map_transpose_map hσ, Matrix.mul_assoc]
 
 /-- Entrywise expansion of a bilinear congruence `(P * M * Qᵀ) i j` as a double sum over the
 inner indices. -/

@@ -35,7 +35,7 @@ condition on the isotropy of the action are needed.
 
 The weight chart `ψ` of the stabilizer `G_{x₀}` at its fixed point `x₀`
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightChart_stabilizer`) has coordinates `z ∈ ℂⁿ` in
-which `μ = μ(x₀) + μ_β(z)` on a subspace `F ⊇ 𝔤_{x₀}` of `𝔤`, for weights `βₖ ∈ F*`, and in which
+which `μ = μ(x₀) + μ_β(z)` on the isotropy algebra `F = 𝔤_{x₀}`, for weights `βₖ ∈ F*`, and in which
 the derivative of `μ` at `x₀` is onto the covectors vanishing on `𝔤_{x₀}` and does not see the
 coordinates of nonzero weight. A map reading so in a chart has norm square satisfying the
 inequality at `0` (`TauCeti.exists_mul_abs_sub_rpow_le_norm_fderiv_of_comp_eq_weightMomentMap`):
@@ -91,7 +91,8 @@ private theorem exists_chart_mul_abs_sub_rpow_le_norm_fderiv
         c * |‖T (LinearMap.toContinuousLinearMap (μ (ψ.symm v)))‖ ^ 2 -
           ‖T (LinearMap.toContinuousLinearMap (μ x₀))‖ ^ 2| ^ (3 / 4 : ℝ) ≤
         ‖fderiv ℝ (fun v ↦ ‖T (LinearMap.toContinuousLinearMap (μ (ψ.symm v)))‖ ^ 2) v‖ := by
-  obtain ⟨n, F, β, ψ, hiso, hx₀, hψ0, hμψ, hrange, hvan⟩ :=
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  obtain ⟨n, F, β, -, ψ, hiso, -, hx₀, hψ0, hμψ, hrange, hvan⟩ :=
     h.exists_weightChart_stabilizer hσ hG x₀
   refine ⟨n, ψ, hx₀, hψ0, ?_⟩
   have h0 : (0 : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∈ ψ.target :=
@@ -114,7 +115,7 @@ private theorem exists_chart_mul_abs_sub_rpow_le_norm_fderiv
       exact sub_eq_iff_eq_add'.2 hη
   have h := exists_mul_abs_sub_rpow_le_norm_fderiv_of_comp_eq_weightMomentMap
     ((hg.contDiffAt (ψ.open_target.mem_nhds h0)).of_le (by simp)) hgF
-    (fun a ha ↦ hrange a fun ξ hξ ↦ by simpa using congr($ha ⟨ξ, hiso ξ hξ⟩)) hvan T
+    (fun a ha ↦ hrange a fun ξ hξ ↦ by simpa using congr($ha ⟨ξ, (hiso ξ).1 hξ⟩)) hvan T
   rwa [hg0] at h
 
 /-- **Łojasiewicz's gradient inequality for the norm square of a torus moment map.** Let a compact
