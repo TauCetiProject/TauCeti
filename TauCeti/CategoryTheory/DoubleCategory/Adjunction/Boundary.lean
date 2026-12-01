@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representation
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
 
 /-!
 # Evaluating changes of square boundaries
