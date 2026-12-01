@@ -57,7 +57,7 @@ noncomputable def friedrichsOp (h k : ℝ) (a : Fin n → (Fin n → ℤ) → Ma
     (k / (2 * h)) • (fieldMulVec (a i) ∘ₗ (shiftₗ (Pi.single i 1) - shiftₗ (-Pi.single i 1))))
 
 /-- Evaluation of the Friedrichs operator at a lattice point. -/
-theorem friedrichsOp_apply (h k : ℝ) (a : Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ)
+@[simp] theorem friedrichsOp_apply (h k : ℝ) (a : Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ)
     (v : State n N) (j : Fin n → ℤ) :
     friedrichsOp h k a v j = ∑ i, ((2 * n : ℝ)⁻¹ • (v (j + Pi.single i 1) + v (j - Pi.single i 1)) -
       (k / (2 * h)) • (a i j *ᵥ (v (j + Pi.single i 1) - v (j - Pi.single i 1)))) := by
@@ -112,7 +112,7 @@ theorem friedrichsStep_def (h k : ℝ) (a : Fin n → (Fin n → ℤ) → Matrix
 /-- Evaluation of one step of the scheme at a lattice point:
 `Q v (j) = Σᵢ [(2n)⁻¹ (v(j+eᵢ) + v(j−eᵢ)) − (k/2h) aᵢ(j)(v(j+eᵢ) − v(j−eᵢ))] + k (g j − b j v j)`.
 -/
-theorem friedrichsStep_apply (h k : ℝ) (a : Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ)
+@[simp] theorem friedrichsStep_apply (h k : ℝ) (a : Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ)
     (b : (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ) (g v : State n N) (j : Fin n → ℤ) :
     friedrichsStep h k a b g v j =
       ∑ i, ((2 * n : ℝ)⁻¹ • (v (j + Pi.single i 1) + v (j - Pi.single i 1)) -
@@ -153,7 +153,7 @@ variable (h k : ℝ) (a : ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (
   rw [friedrichsIter]
 
 /-- Each iterate is one step of the scheme applied to the previous one. -/
-theorem friedrichsIter_succ (g : ℕ → State n N) (u₀ : State n N) (m : ℕ) :
+@[simp] theorem friedrichsIter_succ (g : ℕ → State n N) (u₀ : State n N) (m : ℕ) :
     friedrichsIter h k a b g u₀ (m + 1) =
       friedrichsStep h k (a m) (b m) (g m) (friedrichsIter h k a b g u₀ m) := by
   rw [friedrichsIter]
