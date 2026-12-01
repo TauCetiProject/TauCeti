@@ -23,8 +23,8 @@ probability `p` and to `x - 1` with probability `q = 1 - p`.
   too, although they are transient.
 * For `p = 2/3` the walk is transient. It returns to its starting state with probability
   `1 - |p - q| = 2/3`, and its diagonal Green function is the central-binomial series
-  `∑ C(2n, n) (pq)^n = 1 / √(1 - 4pq) = 3` with `pq = 2/9`, which is `1 / (1 - 2/3)`. Every
-  realization of this walk visits each integer only finitely often.
+  `∑ C(2n, n) (pq)^n = 1 / √(1 - 4pq) = 3` with `pq = 2/9`, which is `1 / (1 - 2/3)`. Almost
+  every realization of this walk visits each integer only finitely often.
 
 ## References
 
@@ -105,7 +105,8 @@ example : ∑' n : ℕ, (integerWalk p ^ n) 0 {0} = 3 := by
   rw [integerWalk_tsum_pow_apply_self_eq_inv, hp, show |2 * (2 / 3 : ℝ) - 1| = 3⁻¹ by norm_num]
   simp
 
--- Every realization of the walk, from any initial law, visits each integer finitely often.
+-- From any initial law, almost every realization of the walk visits each integer finitely
+-- often.
 example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ν : Measure ℤ} {X : Ω → ℕ → ℤ}
     (hX : HasLaw X (markovChainLaw ν (integerWalk p)) P) :
     ∀ᵐ ω ∂P, ∀ y : ℤ, {n | X ω n = y}.Finite :=
