@@ -75,20 +75,54 @@ namespace TauCeti.SymplecticForm
 open Floer CylinderSobolev
 open StripSobolev (stripMeasure jet)
 
-/-- A bound `C e^{-κ' (d - T)}` with `d ≥ 0` is at most `max C 0 · e^{κ' T} · e^{-κ d}` for every
-smaller rate `κ ≤ κ'`. -/
-private theorem mul_exp_neg_mul_sub_le {C κ κ' d T : ℝ} (hκ : κ ≤ κ') (hd : 0 ≤ d) :
-    C * exp (-(κ' * (d - T))) ≤ max C 0 * exp (κ' * T) * exp (-(κ * d)) :=
+/-- A bound `C e^{-κ' (d - T)}` with `d ≥ 0` is at most `C' e^{-κ d}` for every smaller rate
+`κ ≤ κ'` and every constant `C' ≥ max C 0 · e^{κ' T}`. -/
+private theorem mul_exp_neg_mul_sub_le {C C' κ κ' d T : ℝ} (hC : max C 0 * exp (κ' * T) ≤ C')
+    (hκ : κ ≤ κ') (hd : 0 ≤ d) : C * exp (-(κ' * (d - T))) ≤ C' * exp (-(κ * d)) :=
   calc C * exp (-(κ' * (d - T))) ≤ max C 0 * exp (-(κ' * (d - T))) :=
         mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le
     _ = max C 0 * exp (κ' * T) * exp (-(κ' * d)) := by
         rw [mul_assoc, ← exp_add, show κ' * T + -(κ' * d) = -(κ' * (d - T)) by ring]
-    _ ≤ max C 0 * exp (κ' * T) * exp (-(κ * d)) := by
-        gcongr
+    _ ≤ C' * exp (-(κ * d)) :=
+        mul_le_mul hC (exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hκ hd)))
+          (exp_pos _).le ((mul_nonneg (le_max_right _ _) (exp_pos _).le).trans hC)
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {W : Set (ℝ × V)} {K : Set V}
+
+/-- The decay of Floer necks of small energy near an orbit `y`
+(`exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min`) for a family of Floer
+cylinders `w_k` defined on all of `ℝ × ℝ`, on every window `[a, b]` and read at any `d` at most the
+distance `min (s - a) (b - s)` to its ends. -/
+private theorem exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min
+    {ι : Type*} (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
+    (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
+    (hJper : Periodic J 1) (hK : IsCompact K) (hKW : univ ×ˢ K ⊆ W)
+    (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y)) {y : ℝ → V}
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) (hy1 : y 1 = y 0)
+    (hnd : ∀ v, dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (y t)) 1 v = v →
+      v = 0)
+    {w : ι → ℝ × ℝ → V} (hw : ∀ k, ContDiff ℝ 3 (w k))
+    (hwper : ∀ k s, Periodic (fun t ↦ w k (s, t)) 1) (hwK : ∀ k s t, w k (s, t) ∈ K)
+    (hwF : ∀ k, ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, IsComplexLinearMap
+      (AlmostComplexStructure.product ℝ) (J z.2 (w k z))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z : ℝ × ℝ →ₗ[ℝ] V)) :
+    ∃ δ > 0, ∃ ρ, ∃ κ > 0, ∃ C, ∀ k a b,
+      (∀ z ∈ Icc a b ×ˢ Icc 0 1, ‖w k z - y z.2‖ ≤ δ) →
+      ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z ≤ δ →
+      ∀ s ∈ Icc (a + ρ) (b - ρ), ∀ d ≤ min (s - a) (b - s), ∀ t ∈ Icc (0 : ℝ) 1,
+        ‖w k (s, t) - y t‖ + ‖fderiv ℝ (w k) (s, t) -
+          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t))‖ ≤
+            C * exp (-(κ * d)) := by
+  obtain ⟨δ, hδ, ρ, -, κ, hκ, C, hdec⟩ :=
+    exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min hH hHper hW hJ hJper
+      hK hKW hJt hy hy1 hnd
+  refine ⟨δ, hδ, ρ, κ, hκ, max C 0, fun k a b hclose hE s hs d hd t ht ↦ ?_⟩
+  exact (hdec isOpen_univ (hw k).contDiffOn (subset_univ _) (fun s _ ↦ hwper k s)
+    (fun s _ t ↦ hwK k s t) (fun z hz ↦ hwF k z ⟨mem_univ _, hz.2⟩) hclose hE s hs t ht).trans
+    (mul_le_mul (le_max_left _ _) (exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_left hd hκ.le)))
+      (exp_pos _).le (le_max_right _ _))
 
 /-- **Floer cylinders with thin necks and ends near a broken trajectory decay uniformly.** Let `H`
 be a `C³` Hamiltonian of period one in time and `J_t(y)` a family of almost complex structures of
@@ -160,54 +194,40 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck 
           (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (xp t))‖ ≤
             C * exp (-(κ * (s - R k)))) := by
   -- The decay of necks of small energy near each orbit, on windows `δ`-close to it.
-  obtain ⟨δx, hδx, ρx, -, κx, hκx, Cx, hdx⟩ :=
-    exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min hH hHper hW hJ hJper
-      hK hKW hJt hx hx1 hnd
-  obtain ⟨δm, hδm, ρm, -, κm, hκm, Cm, hdm⟩ :=
-    exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min hH hHper hW hJ hJper
-      hK hKW hJt hxm hxm1 hndm
-  obtain ⟨δp, hδp, ρp, -, κp, hκp, Cp, hdp⟩ :=
-    exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min hH hHper hW hJ hJper
-      hK hKW hJt hxp hxp1 hndp
+  obtain ⟨δx, hδx, ρx, κx, hκx, Cx, hdx⟩ :=
+    exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hH hHper hW hJ
+      hJper hK hKW hJt hx hx1 hnd hw hwper hwK hwF
+  obtain ⟨δm, hδm, ρm, κm, hκm, Cm, hdm⟩ :=
+    exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hH hHper hW hJ
+      hJper hK hKW hJt hxm hxm1 hndm hw hwper hwK hwF
+  obtain ⟨δp, hδp, ρp, κp, hκp, Cp, hdp⟩ :=
+    exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hH hHper hW hJ
+      hJper hK hKW hJt hxp hxp1 hndp hw hwper hwK hwF
   obtain ⟨⟨Tx, hTx⟩, ⟨Tm, hTm⟩, ⟨Tp, hTp⟩⟩ := And.intro (hneck δx hδx) (And.intro (hendm δm hδm)
     (hendp δp hδp))
-  obtain ⟨ρ, hρ⟩ : ∃ ρ, Tx + ρx ≤ ρ ∧ Tm + ρm ≤ ρ ∧ Tp + ρp ≤ ρ ∧ 0 ≤ ρ :=
+  obtain ⟨ρ, hρx, hρm, hρp, hρ⟩ : ∃ ρ, Tx + ρx ≤ ρ ∧ Tm + ρm ≤ ρ ∧ Tp + ρp ≤ ρ ∧ 0 ≤ ρ :=
     ⟨max (max (Tx + ρx) (max (Tm + ρm) (Tp + ρp))) 0, by simp⟩
   refine ⟨max (max Cx 0 * exp (κx * Tx)) (max (max Cm 0 * exp (κm * Tm))
-    (max Cp 0 * exp (κp * Tp))), min κx (min κm κp), lt_min hκx (lt_min hκm hκp), ρ, hρ.2.2.2,
+    (max Cp 0 * exp (κp * Tp))), min κx (min κm κp), lt_min hκx (lt_min hκm hκp), ρ, hρ,
     ?_, ?_, ?_⟩
   · -- On the neck, the window `[-(R_k - T), R_k - T]`, at distance `R_k - T - |s|` from `s`.
     filter_upwards [hTx] with k ⟨hclose, hE⟩ s hs t ht
-    have h := hdx isOpen_univ (hw k).contDiffOn (subset_univ _) (fun s _ ↦ hwper k s)
-      (fun s _ t ↦ hwK k s t) (fun z hz ↦ hwF k z ⟨mem_univ _, hz.2⟩) hclose hE s
-      ⟨by linarith [(abs_le.1 hs).1, hρ.1], by linarith [(abs_le.1 hs).2, hρ.1]⟩ t ht
-    rw [min_comm, show s - -(R k - Tx) = R k - Tx - -s by ring, min_sub_sub_left,
-      ← abs_eq_max_neg, show R k - Tx - |s| = R k - |s| - Tx by ring] at h
-    exact h.trans ((mul_exp_neg_mul_sub_le (min_le_left _ _) (by linarith [hρ.2.2.2])).trans
-      (mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le))
+    obtain ⟨hs₁, hs₂⟩ := abs_le.1 hs
+    exact (hdx k _ _ hclose hE s ⟨by linarith, by linarith⟩ (R k - |s| - Tx)
+      (le_min (by linarith [neg_abs_le s]) (by linarith [le_abs_self s])) t ht).trans
+      (mul_exp_neg_mul_sub_le (le_max_left _ _) (min_le_left _ _) (by linarith))
   · -- On the negative end, the window `[2 s + R_k + T, -(R_k + T)]` centred at `s`.
     filter_upwards [hTm] with k hk s hs t ht
-    have h := hdm isOpen_univ (hw k).contDiffOn (subset_univ _) (fun s _ ↦ hwper k s)
-      (fun s _ t ↦ hwK k s t) (fun z hz ↦ hwF k z ⟨mem_univ _, hz.2⟩)
-      (hk (2 * s + (R k + Tm))).1 (hk _).2 s
-      ⟨by linarith [hρ.2.1], by linarith [hρ.2.1]⟩ t ht
-    rw [show s - (2 * s + (R k + Tm)) = -(s + R k) - Tm by ring,
-      show -(R k + Tm) - s = -(s + R k) - Tm by ring, min_self] at h
-    rw [show min κx (min κm κp) * (s + R k) = -(min κx (min κm κp) * -(s + R k)) by ring]
-    exact h.trans ((mul_exp_neg_mul_sub_le ((min_le_right _ _).trans (min_le_left _ _))
-      (by linarith [hρ.2.2.2])).trans (mul_le_mul_of_nonneg_right
-        ((le_max_left _ _).trans (le_max_right _ _)) (exp_pos _).le))
+    simpa only [mul_neg, neg_neg] using (hdm k _ _ (hk (2 * s + (R k + Tm))).1 (hk _).2 s
+      ⟨by linarith, by linarith⟩ (-(s + R k) - Tm) (le_min (by linarith) (by linarith)) t ht).trans
+      (mul_exp_neg_mul_sub_le ((le_max_left _ _).trans (le_max_right _ _))
+        ((min_le_right _ _).trans (min_le_left _ _)) (by linarith))
   · -- On the positive end, the window `[R_k + T, 2 s - R_k - T]` centred at `s`.
     filter_upwards [hTp] with k hk s hs t ht
-    have h := hdp isOpen_univ (hw k).contDiffOn (subset_univ _) (fun s _ ↦ hwper k s)
-      (fun s _ t ↦ hwK k s t) (fun z hz ↦ hwF k z ⟨mem_univ _, hz.2⟩)
-      (hk (2 * s - (R k + Tp))).1 (hk _).2 s
-      ⟨by linarith [hρ.2.2.1], by linarith [hρ.2.2.1]⟩ t ht
-    rw [show s - (R k + Tp) = s - R k - Tp by ring,
-      show 2 * s - (R k + Tp) - s = s - R k - Tp by ring, min_self] at h
-    exact h.trans ((mul_exp_neg_mul_sub_le ((min_le_right _ _).trans (min_le_right _ _))
-      (by linarith [hρ.2.2.2])).trans (mul_le_mul_of_nonneg_right
-        ((le_max_right _ _).trans (le_max_right _ _)) (exp_pos _).le))
+    exact (hdp k _ _ (hk (2 * s - (R k + Tp))).1 (hk _).2 s ⟨by linarith, by linarith⟩
+      (s - R k - Tp) (le_min (by linarith) (by linarith)) t ht).trans
+      (mul_exp_neg_mul_sub_le ((le_max_right _ _).trans (le_max_right _ _))
+        ((min_le_right _ _).trans (min_le_right _ _)) (by linarith))
 
 /-- **The jets of Floer cylinders with thin necks minus the pre-glued maps tend to zero in `Lᵖ`.**
 Let `H`, `J`, `K`, the orbits `x`, `x₋`, `x₊` and the Floer cylinders `w_k` with thin necks and
@@ -284,9 +304,8 @@ theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue_of_neck {ι : Type*
   set C' := max (max C 0) (max C₀ 0)
   have hle {C₁ κ₁ d : ℝ} (hC₁ : max C₁ 0 ≤ C') (hκ₁ : min κ κ₀ ≤ κ₁) (hd : 0 ≤ d) :
       C₁ * exp (-(κ₁ * d)) ≤ C' * exp (-(min κ κ₀ * d)) := by
-    calc C₁ * exp (-(κ₁ * d)) ≤ max C₁ 0 * exp (-(κ₁ * d)) :=
-          mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le
-      _ ≤ C' * exp (-(min κ κ₀ * d)) := by gcongr
+    simpa only [sub_zero] using
+      mul_exp_neg_mul_sub_le (T := 0) (by rwa [mul_zero, exp_zero, mul_one]) hκ₁ hd
   have hle' {C₁ κ₁ d : ℝ} (hC₁ : max C₁ 0 ≤ C') (hκ₁ : min κ κ₀ ≤ κ₁) (hd : d ≤ 0) :
       C₁ * exp (κ₁ * d) ≤ C' * exp (min κ κ₀ * d) := by
     simpa only [mul_neg, neg_neg] using hle (d := -d) hC₁ hκ₁ (neg_nonneg.2 hd)
