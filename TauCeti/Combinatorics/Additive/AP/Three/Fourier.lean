@@ -24,7 +24,8 @@ character sum of modulus at least `|A|² / |G| - 1`.
 
 ## Main results
 
-* `Finset.threeAPCount_def`: defining formula for `threeAPCount`.
+* `Finset.threeAPCount_def`: defining formula for `threeAPCount`, with `threeAPCount_empty` and
+  `threeAPCount_singleton`.
 * `Finset.card_le_threeAPCount`: `#A ≤ threeAPCount A` via the trivial triples `(a, a, a)`.
 * `ThreeAPFree.threeAPCount_eq_card` and `Finset.threeAPCount_eq_card_iff`: `threeAPCount A = #A`
   characterizes `ThreeAPFree` sets in left-cancellative additive monoids.
@@ -56,6 +57,20 @@ def threeAPCount {G : Type*} [Add G] [DecidableEq G] (A : Finset G) : ℕ :=
 theorem threeAPCount_def {G : Type*} [Add G] [DecidableEq G] (A : Finset G) :
     threeAPCount A = #{t ∈ A ×ˢ A ×ˢ A | t.1 + t.2.2 = t.2.1 + t.2.1} := by
   rfl
+
+/-- The empty set contains no three-term arithmetic progressions. -/
+@[simp]
+theorem threeAPCount_empty {G : Type*} [Add G] [DecidableEq G] :
+    threeAPCount (∅ : Finset G) = 0 := by
+  rw [threeAPCount_def]
+  simp
+
+/-- A singleton `{a}` has only the trivial three-term progression `(a, a, a)`. -/
+@[simp]
+theorem threeAPCount_singleton {G : Type*} [Add G] [DecidableEq G] (a : G) :
+    threeAPCount ({a} : Finset G) = 1 := by
+  rw [threeAPCount_def]
+  simp [filter_singleton]
 
 private def diagTriple (G : Type*) : G ↪ G × G × G :=
   ⟨fun x ↦ (x, x, x), fun _ _ h ↦ (Prod.ext_iff.mp h).1⟩
