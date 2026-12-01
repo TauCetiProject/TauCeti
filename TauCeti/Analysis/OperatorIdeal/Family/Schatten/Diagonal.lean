@@ -45,9 +45,7 @@ theorem schattenGauge_diagonalCLM_ofAntitone_of_ne_top (hc : Antitone c) (hp' : 
 theorem rpow_schattenGauge_diagonalCLM_ofAntitone_of_ne_top (hc : Antitone c) (hp' : p ≠ ∞) :
     schattenGauge p (lp.diagonalCLM (p := 2) (lp.ofAntitone 𝕜 hc)) ^ p.toReal =
       ∑' n, (c n : ℝ≥0∞) ^ p.toReal := by
-  have hp : p.toReal ≠ 0 := (ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp').ne'
-  rw [schattenGauge_diagonalCLM_ofAntitone_of_ne_top p hc hp', ← ENNReal.rpow_mul,
-    one_div_mul_cancel hp, ENNReal.rpow_one]
+  simp only [rpow_schattenGauge_of_ne_top p hp', lp.singularValue_diagonalCLM_ofAntitone]
 
 /-- If decreasing coefficients `c` tend to zero, the extended Schatten `∞`-gauge of the diagonal
 operator on `ℓ²(ℕ)` with coefficients `c` is `c₀`, its operator norm. -/
