@@ -19,7 +19,7 @@ of Hyperband, runs `L = ⌈log₂ n⌉` rounds. Round `j` compares the losses of
 those of every discarded arm, ties broken in any way. This file proves the deterministic
 guarantee of Li, Jamieson, DeSalvo, Rostamizadeh and Talwalkar: once the budget `B` is large
 enough in terms of how fast the losses approach their limits, every arm of the last set has a
-limit within `ε / 2` of that of arm `0`.
+limit at most `ε / 2` above that of arm `0`.
 
 The rate of convergence is an antitone envelope `γ : ℕ → ℝ` tending to `0` with
 `|loss i t - ν i| ≤ γ t`. Its strict inverse `envelopeInv γ y` is the first index `t` with
@@ -42,6 +42,9 @@ set when `n` is not a power of `2`. With `⌈m / 2⌉`, exactly one arm is left
 
 ## Main results
 
+* `TauCeti.envelopeInv_spec`, `TauCeti.le_of_lt_envelopeInv`,
+  `TauCeti.envelopeInv_eq_zero_of_forall_le`: `envelopeInv γ y` is the first index `t` with
+  `γ t < y`, and `0` if there is none.
 * `TauCeti.envelopeInv_le_iff`: for an antitone `γ` that drops below `y`,
   `envelopeInv γ y ≤ t ↔ γ t < y`.
 * `TauCeti.exists_isSuccessiveHalving`: for every budget, sets of successive halving exist.
@@ -71,11 +74,24 @@ noncomputable def envelopeInv (γ : ℕ → ℝ) (y : ℝ) : ℕ := sInf {t | γ
 theorem envelopeInv_le_of_lt {γ : ℕ → ℝ} {y : ℝ} {t : ℕ} (h : γ t < y) : envelopeInv γ y ≤ t :=
   Nat.sInf_le h
 
+/-- If the envelope drops below `y`, it is below `y` at `envelopeInv γ y`. -/
+theorem envelopeInv_spec {γ : ℕ → ℝ} {y : ℝ} (hy : ∃ s, γ s < y) : γ (envelopeInv γ y) < y :=
+  Nat.sInf_mem (s := {t | γ t < y}) hy
+
+/-- Before `envelopeInv γ y`, the envelope is at least `y`. -/
+theorem le_of_lt_envelopeInv {γ : ℕ → ℝ} {y : ℝ} {t : ℕ} (h : t < envelopeInv γ y) : y ≤ γ t :=
+  not_lt.1 (Nat.notMem_of_lt_sInf h)
+
+/-- If the envelope never drops below `y`, then `envelopeInv γ y = 0`. -/
+theorem envelopeInv_eq_zero_of_forall_le {γ : ℕ → ℝ} {y : ℝ} (h : ∀ t, y ≤ γ t) :
+    envelopeInv γ y = 0 :=
+  Nat.sInf_eq_zero.2 <| .inr <| Set.eq_empty_of_forall_notMem fun t ht ↦ (h t).not_gt ht
+
 /-- For an antitone envelope that drops below `y`, the indices from `envelopeInv γ y` on are
 exactly those at which it is below `y`. -/
 theorem envelopeInv_le_iff {γ : ℕ → ℝ} (hγ : Antitone γ) {y : ℝ} (hy : ∃ s, γ s < y) {t : ℕ} :
     envelopeInv γ y ≤ t ↔ γ t < y :=
-  ⟨fun h ↦ (hγ h).trans_lt (Nat.sInf_mem (s := {t | γ t < y}) hy), envelopeInv_le_of_lt⟩
+  ⟨fun h ↦ (hγ h).trans_lt (envelopeInv_spec hy), envelopeInv_le_of_lt⟩
 
 /-- Successive halving with budget `B` on `n` arms with loss sequences `loss i`: there are
 `L = ⌈log₂ n⌉` rounds; the sets start with all arms; round `j` compares the losses `loss i r` at
