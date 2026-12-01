@@ -47,8 +47,9 @@ transitions show that every isothermal chart is smooth in the original real atla
 has isothermal charts of class `C^(k+1)`
 (`ContMDiffAlmostComplexStructure.exists_isothermal_chart`), from the finite-order planar charts
 (`TauCeti.Beltrami.exists_isothermal_chart_finite_order`).
-For a `C^(ℓ, α)` structure with `0 < α < 1`, the transitions between a reference chart of the
-`C^(ℓ+1)` maximal atlas and an isothermal chart are `C^(ℓ+1, α)` in both directions
+If the structure is `C^ℓ` and its `ℓ`-th derivative, read in a chart `q` of the `C^(ℓ+1)` maximal
+atlas, is `α`-Hölder near `q x` with `0 < α < 1`, then there is a centered isothermal chart at `x`
+whose transitions to and from `q` are `C^(ℓ+1, α)`
 (`ContMDiffAlmostComplexStructure.exists_isothermal_chart_ckHolder`).
 
 ## Main declarations
@@ -66,9 +67,10 @@ For a `C^(ℓ, α)` structure with `0 < α < 1`, the transitions between a refer
   original real atlas.
 * `TauCeti.ContMDiffAlmostComplexStructure.exists_isothermal_chart`: an almost complex structure of
   finite class `C^(k+1)` has charts of the `C^(k+1)` maximal atlas in which it is `i`.
-* `TauCeti.ContMDiffAlmostComplexStructure.exists_isothermal_chart_ckHolder`: a `C^(ℓ, α)` almost
-  complex structure has centered isothermal charts in the `C^(ℓ+1)` maximal atlas whose
-  transitions to and from a given `C^(ℓ+1)` chart are `C^(ℓ+1, α)`.
+* `TauCeti.ContMDiffAlmostComplexStructure.exists_isothermal_chart_ckHolder`: if the `ℓ`-th
+  derivative of a `C^ℓ` almost complex structure, read in a `C^(ℓ+1)` chart `q`, is `α`-Hölder
+  near `q x`, then some centered isothermal chart at `x` of the `C^(ℓ+1)` maximal atlas has
+  `C^(ℓ+1, α)` transitions to and from `q`.
 * `TauCeti.IsothermalSurface.mem_atlas_iff`: its charts are exactly the isothermal charts of `j`,
   read through `IsothermalSurface.homeomorph`.
 * `TauCeti.IsothermalSurface.diffeomorph`: the identity, a smooth diffeomorphism of real surfaces;
