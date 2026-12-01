@@ -240,19 +240,7 @@ theorem unitsLieAlgebraEquiv_lieMap_realSpinCHalfSpinUnitsSmoothHom_lieMap_ofSpi
       _ = lieMap (ψ.comp (realSpinContMDiffMonoidMorphismUnitsRange 4)) X := by
           rw [realSpinCHalfSpinUnitsSmoothHom_comp_ofSpin]
       _ = lieMap ψ (realSpinLieEquivUnitsRange 4 X) := by
-          have hm :
-              realSpinContMDiffMonoidMorphismUnitsRange 4 =
-                ContinuousMonoidHom.toContMDiffMonoidMorphism
-                  𝓘(ℝ, realSpinLieModel 4) 𝓘(ℝ, realSpinLieModel 4)
-                  (realCliffordSpinContinuousMulEquivUnitsRange 4 :
-                    spinGroup (realCliffordForm 4 0) →ₜ*
-                      MonoidHom.range
-                        (spinGroup.toUnits (Q := realCliffordForm 4 0))) := by
-            apply DFunLike.coe_injective
-            rw [coe_realSpinContMDiffMonoidMorphismUnitsRange,
-              ContinuousMonoidHom.coe_toContMDiffMonoidMorphism, ContinuousMonoidHom.coe_coe]
-          rw [lieMap_comp, LieHom.comp_apply, realSpinLieEquivUnitsRange_apply,
-            ContinuousMonoidHom.lieMap_def, hm]
+          rw [lieMap_comp, LieHom.comp_apply, lieMap_realSpinContMDiffMonoidMorphismUnitsRange]
   rw [hlie, ← TauCeti.Lie.unitsLieAlgebraLieEquiv_apply (R := S →L[ℂ] S),
     unitsLieAlgebraLieEquiv_lieMap_realHalfSpinSmoothHom]
   simp only [realSpinLieEquivQuadratic_apply, realQuadraticLieSubalgebraEvenIncl_apply]

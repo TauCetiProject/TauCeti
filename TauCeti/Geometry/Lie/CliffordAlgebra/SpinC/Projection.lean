@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.LieAlgebra
 public import TauCeti.Algebra.Lie.Abelian
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Prod
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # The Spinᶜ rotation-and-determinant projection and Lie-algebra splitting
@@ -550,20 +552,10 @@ theorem realSoProdDetLinearEquiv_eq_realQuadraticProdDetLinearEquiv
         ((realCliffordSpecialOrthogonalLieEquivSo n).symm p.1) = X := by
     rw [hcomp, realSpinLieEquivSo_apply, LieEquiv.symm_apply_apply]
     apply (realSpinToSpecialOrthogonalLieEquiv n).symm_apply_eq.mpr
-    have hm :
-        realSpinContMDiffMonoidMorphismUnitsRange n =
-          ContinuousMonoidHom.toContMDiffMonoidMorphism
-            𝓘(ℝ, realSpinLieModel n) 𝓘(ℝ, realSpinLieModel n)
-            (realCliffordSpinContinuousMulEquivUnitsRange n :
-              spinGroup (realCliffordForm n 0) →ₜ*
-                MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm n 0))) := by
-      apply DFunLike.coe_injective
-      rw [coe_realSpinContMDiffMonoidMorphismUnitsRange,
-        ContinuousMonoidHom.coe_toContMDiffMonoidMorphism, ContinuousMonoidHom.coe_coe]
     rw [realSpinToSpecialOrthogonalLieEquiv_apply,
       realCliffordSpinToSpecialOrthogonalRangeLieEquiv_apply,
       realCliffordSpinToSpecialOrthogonalRangeLieMap_eq_lieMap, lieMap_comp, LieHom.comp_apply,
-      realSpinLieEquivUnitsRange_apply, ContinuousMonoidHom.lieMap_def, hm]
+      lieMap_realSpinContMDiffMonoidMorphismUnitsRange]
   rw [hspin]
 
 /-- The paired rotation-and-determinant homomorphism is a smooth local diffeomorphism. -/
@@ -573,24 +565,10 @@ theorem isLocalDiffeomorph_realToSpecialOrthogonalProdDetRange :
     (realToSpecialOrthogonalProdDetRange n hQ)
     (lieMap_realToSpecialOrthogonalProdDetRange_bijective n hQ)
 
-private def realSpecialOrthogonalProdCircleEquiv :
-    QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0) × Circle ≃ₜ*
-      SpecialOrthogonalUnitsRange × Circle where
-  __ := MulEquiv.prodCongr (realSpecialOrthogonalRangeEquiv n).toMulEquiv (MulEquiv.refl Circle)
-  continuous_toFun := (realSpecialOrthogonalRangeEquiv n).continuous.prodMap continuous_id
-  continuous_invFun := (realSpecialOrthogonalRangeEquiv n).symm.continuous.prodMap continuous_id
-
-private theorem realSpecialOrthogonalProdCircleEquiv_apply
-    (p : QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0) × Circle) :
-    (realSpecialOrthogonalProdCircleEquiv n).toMulEquiv p =
-      (realSpecialOrthogonalRangeEquiv n p.1, p.2) :=
-  -- Holds by construction of `realSpecialOrthogonalProdCircleEquiv` via `MulEquiv.prodCongr`
-  -- and `MulEquiv.refl`.
-  (rfl)
-
 private theorem toMonoidHom_realToSpecialOrthogonalProdDetRange :
     (realToSpecialOrthogonalProdDetRange n hQ).toMonoidHom =
-      (realSpecialOrthogonalProdCircleEquiv n).toMulEquiv.toMonoidHom.comp
+      ((realSpecialOrthogonalRangeEquiv n).prodCongr
+        (ContinuousMulEquiv.refl Circle)).toMulEquiv.toMonoidHom.comp
         ((toSpecialOrthogonal (realCliffordForm n 0) hQ).prod
           (det (realCliffordForm n 0) hQ)) := by
   apply MonoidHom.ext
@@ -600,13 +578,15 @@ private theorem toMonoidHom_realToSpecialOrthogonalProdDetRange :
         realToSpecialOrthogonalProdDetRange n hQ g :=
     DFunLike.congr_fun
       (ContinuousMonoidHom.coe_toMonoidHom (realToSpecialOrthogonalProdDetRange n hQ)) g
-  rw [hf, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MonoidHom.prod_apply,
-    realToSpecialOrthogonalProdDetRange_apply, realToSpecialOrthogonalRange_apply,
-    ← realSpecialOrthogonalRangeEquiv_apply, realSpecialOrthogonalProdCircleEquiv_apply]
+  rw [hf, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ContinuousMulEquiv.toMulEquiv_eq_coe,
+    ContinuousMulEquiv.coe_toMulEquiv, ContinuousMulEquiv.prodCongr_apply,
+    ContinuousMulEquiv.refl_apply, MonoidHom.prod_apply, realToSpecialOrthogonalProdDetRange_apply,
+    realToSpecialOrthogonalRange_apply, ← realSpecialOrthogonalRangeEquiv_apply]
 
 private theorem coe_realToSpecialOrthogonalProdDetRange :
     ⇑(realToSpecialOrthogonalProdDetRange n hQ) =
-      (realSpecialOrthogonalProdCircleEquiv n).toHomeomorph ∘
+      ((realSpecialOrthogonalRangeEquiv n).prodCongr
+        (ContinuousMulEquiv.refl Circle)).toHomeomorph ∘
         ((toSpecialOrthogonal (realCliffordForm n 0) hQ).prod
           (det (realCliffordForm n 0) hQ)) :=
   congrArg DFunLike.coe (toMonoidHom_realToSpecialOrthogonalProdDetRange n hQ)
@@ -618,7 +598,8 @@ theorem ker_realToSpecialOrthogonalProdDetRange :
       ((toSpecialOrthogonal (realCliffordForm n 0) hQ).prod
         (det (realCliffordForm n 0) hQ)).ker := by
   rw [toMonoidHom_realToSpecialOrthogonalProdDetRange]
-  exact MonoidHom.ker_mulEquiv_comp _ (realSpecialOrthogonalProdCircleEquiv n).toMulEquiv
+  exact MonoidHom.ker_mulEquiv_comp _
+    ((realSpecialOrthogonalRangeEquiv n).prodCongr (ContinuousMulEquiv.refl Circle)).toMulEquiv
 
 /-- The paired rotation-and-determinant homomorphism `Spinᶜ(n) → SO(n) × Circle` is a quotient
 covering map by its kernel. -/
@@ -628,7 +609,8 @@ theorem isQuotientCoveringMap_realToSpecialOrthogonalProdDetRange :
   rw [ker_realToSpecialOrthogonalProdDetRange, coe_realToSpecialOrthogonalProdDetRange]
   exact (isQuotientCoveringMap_toSpecialOrthogonal_prod_det (realCliffordForm n 0) hQ
     (Or.inl (posDef_realCliffordForm_zero n))).homeomorph_comp
-      (realSpecialOrthogonalProdCircleEquiv n).toHomeomorph
+      ((realSpecialOrthogonalRangeEquiv n).prodCongr
+        (ContinuousMulEquiv.refl Circle)).toHomeomorph
 
 /-- The paired rotation-and-determinant homomorphism `Spinᶜ(n) → SO(n) × Circle` is surjective. -/
 theorem realToSpecialOrthogonalProdDetRange_surjective :

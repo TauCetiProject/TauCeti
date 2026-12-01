@@ -15,13 +15,20 @@ The native compact Spin group `Spin(n)`, with the Lie-group structure pulled bac
 embedded range in the Clifford units (`TauCeti.CliffordAlgebra.instLieGroupRealSpin`), has Lie
 algebra `so(n)`, the real skew-symmetric `n × n` matrices
 (`TauCeti.CliffordAlgebra.realSpinLieEquivSo`). The equivalence is the differential of the
-projection `Spin(n) → SO(n)`, read in skew-matrix coordinates: it is the composite of
+projection `Spin(n) → SO(n)`, read in skew-matrix coordinates: it factors through
+`TauCeti.CliffordAlgebra.realSpinToSpecialOrthogonalLieEquiv` followed by
+`TauCeti.CliffordAlgebra.realCliffordSpecialOrthogonalLieEquivSo`, and as a whole is the
+composite of
 
-* the Lie map of the isomorphism of `Spin(n)` with its range in the Clifford units, bijective
-  because this isomorphism is the diffeomorphism
-  `TauCeti.CliffordAlgebra.realSpinDiffeomorphUnitsRange`;
+* `TauCeti.CliffordAlgebra.realSpinLieEquivUnitsRange`, the `ContinuousMulEquiv.lieEquiv` of the
+  topological isomorphism `TauCeti.CliffordAlgebra.realCliffordSpinContinuousMulEquivUnitsRange` of
+  `Spin(n)` with its range in the Clifford units (whose smooth homomorphism
+  `TauCeti.CliffordAlgebra.realSpinContMDiffMonoidMorphismUnitsRange` comes from automatic
+  smoothness);
 * the differential of the projection of that range onto the range of `SO(n)` in the matrix
-  units, bijective by `TauCeti.CliffordAlgebra.realCliffordSpinToSpecialOrthogonalRangeLieEquiv`;
+  units, bijective by `TauCeti.CliffordAlgebra.realCliffordSpinToSpecialOrthogonalRangeLieEquiv`
+  (which together with the first step forms
+  `TauCeti.CliffordAlgebra.realSpinToSpecialOrthogonalLieEquiv`);
 * the skew-matrix coordinates of the Lie algebra of that range,
   `TauCeti.CliffordAlgebra.realCliffordSpecialOrthogonalLieEquivSo`.
 
@@ -39,6 +46,8 @@ this equivalence to smooth homomorphisms out of `Spin(3)`.
 
 ## Main results
 
+* `TauCeti.CliffordAlgebra.lieMap_realSpinContMDiffMonoidMorphismUnitsRange`: the Lie map of
+  `realSpinContMDiffMonoidMorphismUnitsRange` agrees with `realSpinLieEquivUnitsRange`.
 * `TauCeti.CliffordAlgebra.realSpinLieEquivSo_apply`: it is the differential of the projection
   `Spin(n) → SO(n)`.
 * `TauCeti.CliffordAlgebra.realSpinLieEquivQuadratic_eq_matrixSoEquivQuadratic_realSpinLieEquivSo`:
@@ -89,6 +98,16 @@ theorem coe_realSpinContMDiffMonoidMorphismUnitsRange (n : ℕ) :
       realCliffordSpinContinuousMulEquivUnitsRange n := by
   simp [realSpinContMDiffMonoidMorphismUnitsRange]
 
+/-- The Lie map of `realSpinContMDiffMonoidMorphismUnitsRange` agrees with
+`realSpinLieEquivUnitsRange`. -/
+@[simp]
+theorem lieMap_realSpinContMDiffMonoidMorphismUnitsRange (n : ℕ)
+    (X : LeftInvariantDerivation 𝓘(ℝ, realSpinLieModel n) (spinGroup (realCliffordForm n 0))) :
+    lieMap (realSpinContMDiffMonoidMorphismUnitsRange n) X =
+      realSpinLieEquivUnitsRange n X := by
+  rw [realSpinLieEquivUnitsRange_apply, ContinuousMonoidHom.lieMap_def,
+    realSpinContMDiffMonoidMorphismUnitsRange]
+
 /-- The isomorphism of compact `Spin(n)` with its range in the Clifford units is a local
 diffeomorphism. -/
 theorem isLocalDiffeomorph_realSpinContMDiffMonoidMorphismUnitsRange (n : ℕ) :
@@ -130,8 +149,7 @@ theorem realSpinLieEquivSo_apply (n : ℕ)
     realSpinLieEquivSo n X = realCliffordSpecialOrthogonalLieEquivSo n
       (lieMap ((realCliffordSpinToSpecialOrthogonalSmoothRange n).comp
         (realSpinContMDiffMonoidMorphismUnitsRange n)) X) := by
-  simp [realSpinLieEquivSo, lieMap_comp, realCliffordSpinToSpecialOrthogonalRangeLieMap_eq_lieMap,
-    ContinuousMonoidHom.lieMap_def, realSpinContMDiffMonoidMorphismUnitsRange]
+  simp [realSpinLieEquivSo, lieMap_comp, realCliffordSpinToSpecialOrthogonalRangeLieMap_eq_lieMap]
 
 /-- Compatibility of the quadratic-Clifford and skew-matrix Lie coordinates on native compact
 `Spin(n)`. -/
