@@ -32,7 +32,9 @@ coordinate directions, a linear endomorphism of states with `D₊^{α + β} = D�
 (`shift_fwdQuotPow`, `fwdQuot_fwdQuotPow`, `bwdQuot_fwdQuotPow`).
 
 If a state vanishes outside the box `|jᵢ| ≤ J`, its shift by `d` and its forward and backward
-difference quotients in direction `d` vanish outside the box `|jᵢ| ≤ J + |dᵢ|`. A lattice matrix
+difference quotients in direction `d` vanish outside the box `|jᵢ| ≤ J + |dᵢ|`; the forward
+quotient is supported on the support of the state and its translate by `-d`
+(`support_fwdQuot_subset`). A lattice matrix
 field `a` acts pointwise on states (`fieldMulVec a v`), and the matrix Leibniz rule
 `D₊(a v) = (τ a) (D₊ v) + (D₊ a) v` holds (`fwdQuot_fieldMulVec`), where
 `D₊ a = h⁻¹ • fwdDiff d a` and `τ a` is the translate of `a`.
@@ -405,6 +407,17 @@ theorem abs_le_of_mem_support_fwdQuot {J : ℤ} {v : State n N}
   rcases Finset.mem_union.1 (Finsupp.support_sub (Finsupp.support_smul hj)) with hj | hj
   · exact abs_le_of_mem_support_shift hv d j hj i
   · exact (hv j hj i).trans (le_add_of_nonneg_right (abs_nonneg _))
+
+/-- The forward difference quotient of `v` in direction `d` is supported on the support of `v`
+together with its translate by `-d`. -/
+theorem support_fwdQuot_subset (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
+    (fwdQuot h d v).support ⊆ v.support.image (· - d) ∪ v.support := by
+  intro j hj
+  rw [fwdQuot_eq_smul_sub] at hj
+  refine Finset.union_subset_union (fun j hj ↦ ?_) subset_rfl
+    (Finsupp.support_sub (Finsupp.support_smul hj))
+  rw [Finsupp.mem_support_iff, shift_apply] at hj
+  exact Finset.mem_image.2 ⟨j + d, Finsupp.mem_support_iff.2 hj, add_sub_cancel_right j d⟩
 
 /-- If `v` vanishes outside the box `|jᵢ| ≤ J`, its backward difference quotient in direction
 `d` vanishes outside the box `|jᵢ| ≤ J + |dᵢ|`. -/
