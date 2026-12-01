@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Integral.PiSystem
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -18,6 +19,11 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 
 * `TauCeti.ae_of_ae_fst` / `TauCeti.ae_of_ae_snd` transfer an a.e. statement about one factor to the
   product measure, along `Measure.quasiMeasurePreserving_fst` / `_snd`.
+* `TauCeti.integral_integral_eq_integral_prod` is Fubini's theorem `∫ x, ∫ y, F (x, y) ∂ν ∂μ =
+  ∫ z, F z ∂μ.prod ν` for `F` integrable for `μ.prod ν` when only `ν` is s-finite.
+* `TauCeti.ae_eq_zero_of_ae_lintegral_eq_zero`: when only `ν` is s-finite, an almost everywhere
+  measurable `g : α × β → ℝ≥0∞` vanishes `μ.prod ν`-almost everywhere if almost every section of
+  `g` has zero lower integral.
 * `TauCeti.integrable_left_of_mul_prod_of_ae_ne_zero`: integrability of a separated product whose
   right factor is nonzero almost everywhere implies integrability of its left factor.
 * `TauCeti.exists_ae_eq_const_of_ae_prod_eq`: if `f x = g y` for almost every `(x, y)` in a product
@@ -234,6 +240,41 @@ theorem ae_of_ae_fst {p : α → Prop} (hp : ∀ᵐ x ∂μ, p x) :
 theorem ae_of_ae_snd {p : β → Prop} (hp : ∀ᵐ y ∂ν, p y) :
     ∀ᵐ q : α × β ∂(μ.prod ν), p q.2 :=
   Measure.quasiMeasurePreserving_snd.tendsto_ae.eventually hp
+
+/-- A function on `α × β`, almost everywhere measurable for `μ.prod ν` with `ν` s-finite and `μ`
+arbitrary, vanishes almost everywhere if almost every section has zero lower integral. -/
+theorem ae_eq_zero_of_ae_lintegral_eq_zero [SFinite ν] {g : α × β → ℝ≥0∞}
+    (hg : AEMeasurable g (μ.prod ν)) (h : ∀ᵐ x ∂μ, ∫⁻ y, g (x, y) ∂ν = 0) : g =ᵐ[μ.prod ν] 0 :=
+  (lintegral_eq_zero_iff' hg).1 <| by rw [lintegral_prod _ hg, lintegral_congr_ae h, lintegral_zero]
+
+/-- **Fubini's theorem** with only the second measure s-finite: for `F` integrable for `μ.prod ν`,
+the iterated Bochner integral is the integral against the product measure. Mathlib's
+`MeasureTheory.integral_prod` assumes both measures are s-finite. -/
+theorem integral_integral_eq_integral_prod [SFinite ν] {F : α × β → E}
+    (hF : Integrable F (μ.prod ν)) : ∫ x, ∫ y, F (x, y) ∂ν ∂μ = ∫ z, F z ∂μ.prod ν := by
+  obtain ⟨hsec, hnorm⟩ := (integrable_prod_iff hF.aestronglyMeasurable).1 hF
+  -- The sections have zero norm integral off a set `t` on which `μ` is σ-finite.
+  have hg := hnorm.aefinStronglyMeasurable
+  have ht : MeasurableSet hg.sigmaFiniteSet := hg.measurableSet
+  have hprod := restrict_prod_eq_prod_univ_of_measurableSet μ ν ht
+  -- Hence `F` vanishes almost everywhere off `t ×ˢ univ`.
+  have hF0 : ∀ᵐ z ∂μ.prod ν, z ∉ hg.sigmaFiniteSet ×ˢ univ → F z = 0 := by
+    have hc := restrict_prod_eq_prod_univ_of_measurableSet μ ν ht.compl
+    have h0 : (‖F ·‖ₑ) =ᵐ[(μ.restrict hg.sigmaFiniteSetᶜ).prod ν] 0 := by
+      refine ae_eq_zero_of_ae_lintegral_eq_zero (hc ▸ hF.aestronglyMeasurable.restrict.eNorm) ?_
+      filter_upwards [ae_restrict_of_ae hsec, hg.ae_eq_zero_compl] with x hx hx0
+      rw [← ofReal_integral_norm_eq_lintegral_eNorm hx]
+      simp_all
+    rw [hc, Filter.EventuallyEq, ae_restrict_iff' (ht.compl.prod .univ)] at h0
+    filter_upwards [h0] with z hz hzt
+    simpa using hz (by simpa using hzt)
+  calc ∫ x, ∫ y, F (x, y) ∂ν ∂μ = ∫ x in hg.sigmaFiniteSet, ∫ y, F (x, y) ∂ν ∂μ :=
+        (setIntegral_eq_integral_of_ae_compl_eq_zero <| (ae_restrict_iff' ht.compl).1
+          (hg.ae_eq_zero_compl.mono fun x hx ↦ norm_le_zero_iff.1 <|
+            (norm_integral_le_integral_norm _).trans_eq hx)).symm
+    _ = ∫ z, F z ∂(μ.restrict hg.sigmaFiniteSet).prod ν :=
+        (integral_prod _ (hprod ▸ hF.restrict)).symm
+    _ = ∫ z, F z ∂μ.prod ν := by rw [hprod, setIntegral_eq_integral_of_ae_compl_eq_zero hF0]
 
 /-- If a separated product `f x * g y` is integrable and `g` is nonzero almost everywhere
 under a nonzero s-finite measure, then `f` is integrable. -/
