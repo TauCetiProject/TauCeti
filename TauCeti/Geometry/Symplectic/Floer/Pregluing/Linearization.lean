@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Cylinder.Glued.Basic
+public import TauCeti.Analysis.Sobolev.Strip.Glued
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Splicing
@@ -60,7 +60,7 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   converge uniformly to that of the linearized operator along the stationary cylinder over `x`.
   So if the realizations of `D_u` and `D_v` have bounded linear right inverses `Q_u` and `Q_v`,
   the linear gluing estimate
-  `TauCeti.CylinderSobolev.exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff` gives the
+  `TauCeti.StripSobolev.exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff` gives the
   operators of the glued coefficient fields right inverses of norm at most `4 (‖Q_u‖ + ‖Q_v‖)`,
   and since `D_{w_R}` is close to them in operator norm, a Neumann series turns these into right
   inverses of `D_{w_R}` of norm at most `8 (‖Q_u‖ + ‖Q_v‖)`, for every large `R`
@@ -454,7 +454,8 @@ theorem eventually_setIntegral_sobolev_le_mul_setIntegral_floerLinearization_pre
 section RightInverse
 
 open MeasureTheory CylinderSobolev
-open StripSobolev (stripMeasure)
+open StripSobolev (stripMeasure memLp_uncurry_gluedCoeff
+  exists_forall_ge_exists_rightInverse_jetOperator_gluedCoeff)
 open scoped ENNReal
 
 /-- The coefficient field on jets of the linearized operator of the datum `K = H_t dt` along `w`,
