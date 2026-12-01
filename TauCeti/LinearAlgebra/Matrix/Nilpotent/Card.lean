@@ -19,6 +19,7 @@ import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Tactic.FieldSimp
 import TauCeti.LinearAlgebra.End.Fitting
 import TauCeti.LinearAlgebra.End.Prod
+import TauCeti.LinearAlgebra.Prod
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
 /-!
@@ -84,38 +85,6 @@ section Fibre
 
 variable {K V A B : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup A] [Module K A]
   [AddCommGroup B] [Module K B]
-
-/-- The isomorphism from `A` onto a submodule `p` induced by `e : A × B ≃ V` when `e` maps
-exactly the vectors with vanishing second coordinate into `p`. -/
-private noncomputable def equivFstOfApplyMemIff (e : (A × B) ≃ₗ[K] V) (p : Submodule K V)
-    (hp : ∀ x, e x ∈ p ↔ x.2 = 0) : A ≃ₗ[K] p where
-  toFun a := ⟨e (a, 0), (hp (a, 0)).2 rfl⟩
-  invFun v := (e.symm v).1
-  map_add' a a' := Subtype.ext <| by
-    rw [Submodule.coe_add, ← map_add, Prod.mk_add_mk, add_zero]
-  map_smul' c a := Subtype.ext <| by
-    rw [Submodule.coe_smul, ← map_smul, Prod.smul_mk, smul_zero, RingHom.id_apply]
-  left_inv a := by simp
-  right_inv v := Subtype.ext <| by
-    have h2 : (e.symm v).2 = 0 := (hp _).1 (by simp)
-    have hx : ((e.symm v).1, (0 : B)) = e.symm v := Prod.ext rfl h2.symm
-    exact (congrArg e hx).trans (e.apply_symm_apply v)
-
-@[simp]
-private theorem coe_equivFstOfApplyMemIff_apply (e : (A × B) ≃ₗ[K] V) (p : Submodule K V)
-    (hp : ∀ x, e x ∈ p ↔ x.2 = 0) (a : A) : (equivFstOfApplyMemIff e p hp a : V) = e (a, 0) :=
-  rfl
-
-/-- The isomorphism from `B` onto a submodule `p` induced by `e : A × B ≃ V` when `e` maps
-exactly the vectors with vanishing first coordinate into `p`. -/
-private noncomputable def equivSndOfApplyMemIff (e : (A × B) ≃ₗ[K] V) (p : Submodule K V)
-    (hp : ∀ x, e x ∈ p ↔ x.1 = 0) : B ≃ₗ[K] p :=
-  equivFstOfApplyMemIff ((LinearEquiv.prodComm K B A).trans e) p fun y ↦ hp (y.2, y.1)
-
-@[simp]
-private theorem coe_equivSndOfApplyMemIff_apply (e : (A × B) ≃ₗ[K] V) (p : Submodule K V)
-    (hp : ∀ x, e x ∈ p ↔ x.1 = 0) (b : B) : (equivSndOfApplyMemIff e p hp b : V) = e (0, b) :=
-  rfl
 
 /-- The data of a frame `A × B ≃ V`, a nilpotent endomorphism of `A` and an automorphism
 of `B`. -/
@@ -206,8 +175,8 @@ private noncomputable def blockDataFiberEquiv (f : Module.End K V) :
     {t : BlockData K V A B // t.toEnd = f} ≃
       (A ≃ₗ[K] ↥(⨆ i, ker (f ^ i))) × (B ≃ₗ[K] ↥(⨅ i, range (f ^ i))) where
   toFun t :=
-    (equivFstOfApplyMemIff t.val.frame _ (BlockData.apply_mem_iSup_ker_pow_iff t.property),
-      equivSndOfApplyMemIff t.val.frame _ (BlockData.apply_mem_iInf_range_pow_iff t.property))
+    (t.val.frame.equivFstOfApplyMemIff _ (BlockData.apply_mem_iSup_ker_pow_iff t.property),
+      t.val.frame.equivSndOfApplyMemIff _ (BlockData.apply_mem_iInf_range_pow_iff t.property))
   invFun p := ⟨fittingBlockData f p.1 p.2, toEnd_fittingBlockData f p.1 p.2⟩
   left_inv := by
     rintro ⟨t, h⟩
@@ -219,11 +188,13 @@ private noncomputable def blockDataFiberEquiv (f : Module.End K V) :
     · ext x
       simp [← map_add]
     · ext x
-      exact (equivFstOfApplyMemIff t.frame _ (BlockData.apply_mem_iSup_ker_pow_iff h)).injective
-        (Subtype.ext ((apply_fittingBlockData_nil f _ _ x).trans (hU x)))
+      exact (t.frame.equivFstOfApplyMemIff _ (BlockData.apply_mem_iSup_ker_pow_iff h)).injective
+        (Subtype.ext ((apply_fittingBlockData_nil f _ _ x).trans
+          (by simpa only [LinearEquiv.coe_equivFstOfApplyMemIff_apply] using hU x)))
     · ext y
-      exact (equivSndOfApplyMemIff t.frame _ (BlockData.apply_mem_iInf_range_pow_iff h)).injective
-        (Subtype.ext ((apply_fittingBlockData_aut f _ _ y).trans (hW y)))
+      exact (t.frame.equivSndOfApplyMemIff _ (BlockData.apply_mem_iInf_range_pow_iff h)).injective
+        (Subtype.ext ((apply_fittingBlockData_aut f _ _ y).trans
+          (by simpa only [LinearEquiv.coe_equivSndOfApplyMemIff_apply] using hW y)))
   right_inv := by
     rintro ⟨φ, ψ⟩
     refine Prod.ext ?_ ?_ <;> ext <;> simp
@@ -310,16 +281,6 @@ theorem natCard_finrank_iSup_ker_pow_mul_natCard_GL (V : Type*) [AddCommGroup V]
 private theorem natCast_natCard_GL_ne_zero (k : ℕ) : (Nat.card (GL (Fin k) K) : ℚ) ≠ 0 :=
   Nat.cast_ne_zero.2 Nat.card_pos.ne'
 
-/-- The order of `GLₙ₊₁` over a field with `q` elements is `|GLₙ| · q ^ n · (q ^ (n + 1) - 1)`. -/
-private theorem natCast_card_GL_succ (n : ℕ) :
-    (Nat.card (GL (Fin (n + 1)) K) : ℚ) =
-      Nat.card (GL (Fin n) K) * (Nat.card K : ℚ) ^ n * ((Nat.card K : ℚ) ^ (n + 1) - 1) := by
-  have hq : 1 ≤ Nat.card K := Nat.one_le_iff_ne_zero.2 Nat.card_pos.ne'
-  rw [natCard_GL_fin, natCard_GL_fin, Finset.prod_range_succ, Nat.choose_succ_succ',
-    Nat.choose_one_right]
-  push_cast [Nat.one_le_pow _ _ hq]
-  ring
-
 /-- **The Crabb identity for the expected count.** Over a field with `q` elements,
 `∑_{k ≤ n} q ^ (k (k - 1)) / |GLₖ| = q ^ (n ^ 2) / |GLₙ|`. -/
 private theorem sum_pow_div_natCard_GL (n : ℕ) :
@@ -327,13 +288,18 @@ private theorem sum_pow_div_natCard_GL (n : ℕ) :
         (Nat.card K : ℚ) ^ (k * (k - 1)) / Nat.card (GL (Fin k) K) =
       (Nat.card K : ℚ) ^ (n * n) / Nat.card (GL (Fin n) K) := by
   have hq : (Nat.card K : ℚ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  have hGL (m : ℕ) : (Nat.card (GL (Fin (m + 1)) K) : ℚ) =
+      Nat.card (GL (Fin m) K) * (Nat.card K : ℚ) ^ m * ((Nat.card K : ℚ) ^ (m + 1) - 1) := by
+    rw [natCard_GL_fin_succ]
+    push_cast [Nat.one_le_pow _ _ Nat.card_pos]
+    rfl
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Finset.sum_range_succ, ih, natCast_card_GL_succ, Nat.add_sub_cancel]
+    rw [Finset.sum_range_succ, ih, hGL, Nat.add_sub_cancel]
     have hq1 : (Nat.card K : ℚ) ^ (n + 1) - 1 ≠ 0 := by
       have := natCast_natCard_GL_ne_zero (K := K) (n + 1)
-      rw [natCast_card_GL_succ] at this
+      rw [hGL] at this
       exact right_ne_zero_of_mul this
     field_simp
     ring

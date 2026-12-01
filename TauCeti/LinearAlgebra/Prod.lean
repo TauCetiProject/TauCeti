@@ -33,6 +33,9 @@ quadratic forms with the subgroup preserving both summands.
   factors are.
 * `LinearEquiv.exists_prodCongr_eq_iff`: an automorphism of `M₁ × M₂` is `e₁.prodCongr e₂` for
   automorphisms `e₁` of `M₁` and `e₂` of `M₂` exactly when it maps each factor into itself.
+* `LinearEquiv.equivFstOfApplyMemIff`, `LinearEquiv.equivSndOfApplyMemIff`: a linear
+  equivalence `e : M₁ × M₂ ≃ M` that maps exactly the vectors with vanishing second (resp. first)
+  coordinate into a submodule `p` restricts to an isomorphism `M₁ ≃ p` (resp. `M₂ ≃ p`).
 * `LinearEquiv.det_prodCongr`: `det (e₁.prodCongr e₂) = det e₁ * det e₂` for finite free
   modules; this is `LinearMap.det_prodMap` for linear equivalences.
 * `Module.Basis.det_prod`: changes between product bases have the product determinant.
@@ -328,6 +331,44 @@ theorem exists_skewProd_eq_iff {M₂ : Type*} [AddCommGroup M₂] [Module R M₂
 theorem prodAssoc_symm_apply {M₃ : Type*} [AddCommMonoid M₃] [Module R M₃] (x : M₁ × M₂ × M₃) :
     (prodAssoc R M₁ M₂ M₃).symm x = ((x.1, x.2.1), x.2.2) :=
   rfl
+
+section ApplyMemIff
+
+variable {M : Type*} [AddCommMonoid M] [Module R M]
+
+/-- The isomorphism from `M₁` onto a submodule `p` induced by `e : M₁ × M₂ ≃ M` when `e` maps
+exactly the vectors with vanishing second coordinate into `p`. -/
+def equivFstOfApplyMemIff (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
+    (hp : ∀ x, e x ∈ p ↔ x.2 = 0) : M₁ ≃ₗ[R] p where
+  toFun a := ⟨e (a, 0), (hp (a, 0)).2 rfl⟩
+  invFun v := (e.symm v).1
+  map_add' a a' := Subtype.ext <| by
+    rw [Submodule.coe_add, ← map_add, Prod.mk_add_mk, add_zero]
+  map_smul' c a := Subtype.ext <| by
+    rw [Submodule.coe_smul, ← map_smul, Prod.smul_mk, smul_zero, RingHom.id_apply]
+  left_inv a := by simp
+  right_inv v := Subtype.ext <| by
+    have h2 : (e.symm v).2 = 0 := (hp _).1 (by simp)
+    have hx : ((e.symm v).1, (0 : M₂)) = e.symm v := Prod.ext rfl h2.symm
+    exact (congrArg e hx).trans (e.apply_symm_apply v)
+
+@[simp]
+theorem coe_equivFstOfApplyMemIff_apply (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
+    (hp : ∀ x, e x ∈ p ↔ x.2 = 0) (a : M₁) : (e.equivFstOfApplyMemIff p hp a : M) = e (a, 0) :=
+  (rfl)
+
+/-- The isomorphism from `M₂` onto a submodule `p` induced by `e : M₁ × M₂ ≃ M` when `e` maps
+exactly the vectors with vanishing first coordinate into `p`. -/
+def equivSndOfApplyMemIff (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
+    (hp : ∀ x, e x ∈ p ↔ x.1 = 0) : M₂ ≃ₗ[R] p :=
+  ((prodComm R M₂ M₁).trans e).equivFstOfApplyMemIff p fun y ↦ hp (y.2, y.1)
+
+@[simp]
+theorem coe_equivSndOfApplyMemIff_apply (e : (M₁ × M₂) ≃ₗ[R] M) (p : Submodule R M)
+    (hp : ∀ x, e x ∈ p ↔ x.1 = 0) (b : M₂) : (e.equivSndOfApplyMemIff p hp b : M) = e (0, b) :=
+  (rfl)
+
+end ApplyMemIff
 
 end Semiring
 
