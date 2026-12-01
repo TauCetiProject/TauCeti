@@ -240,6 +240,21 @@ theorem det_id_sub_fixedPointDerivative_generalLinearGroup_smul (A : GL ι ℤ)
   -- The tangent spaces of the torus are `ι → ℝ`.
   exact hdet
 
+/-- At every fixed point of the `n`-th iterate of the toral automorphism `x ↦ A • x`,
+`det (1 - d(fⁿ)_x) = det (1 - Aⁿ)`. -/
+theorem det_id_sub_fixedPointDerivative_iterate_generalLinearGroup_smul (A : GL ι ℤ) (n : ℕ)
+    (x : {x : ι → AddCircle p // (fun y ↦ A • y)^[n] x = x}) :
+    LinearMap.det (LinearMap.id -
+        fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (fun y ↦ A • y)^[n] x) =
+      ((1 - (A : Matrix ι ι ℤ) ^ n).det : ℝ) := by
+  obtain ⟨x, hx⟩ := x
+  -- The `n`-th iterate is `x ↦ Aⁿ • x`; the fixed-point equation is rewritten along with it.
+  revert hx
+  rw [smul_iterate]
+  intro hx
+  rw [det_id_sub_fixedPointDerivative_generalLinearGroup_smul p (A ^ n) ⟨x, hx⟩,
+    Units.val_pow_eq_pow_val]
+
 /-- A fixed point of the toral automorphism `x ↦ A • x` is nondegenerate exactly when
 `det (1 - A) ≠ 0`. -/
 theorem isNondegenerateFixedPt_generalLinearGroup_smul_iff (A : GL ι ℤ) {x : ι → AddCircle p}

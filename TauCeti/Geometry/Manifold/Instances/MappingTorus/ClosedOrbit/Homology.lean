@@ -49,7 +49,9 @@ The classes are natural in the periodic orbit:
   orbit-torus class is the pushforward of the class of the parameter torus.
 * `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_const_mul`,
   `TauCeti.SmoothMappingTorus.orbitTorusHomologyClass_const_mul`: traversing an orbit `k` times
-  multiplies its class by `k`.
+  multiplies its class by `k`. At a fixed point, the closed orbit of period `k` is that of period
+  `1` traversed `k` times
+  (`TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_nsmul_of_isPeriodicPt_one`).
 * `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_apply_iterate`,
   `TauCeti.SmoothMappingTorus.orbitTorusHomologyClass_apply_iterate`: the classes do not depend
   on the starting point in the periodic orbit.
@@ -146,6 +148,18 @@ theorem closedOrbitHomologyClass_const_mul (hx : Function.IsPeriodicPt φ d x)
     AddCircle.singularHomologyMap_coverMap_fundamentalClass hdm (k : ℤ)
       (by simp [Nat.cast_mul])]
   rw [map_zsmul, closedOrbitHomologyClass_def, natCast_zsmul]
+
+/-- At a fixed point, the closed orbit of period `k` is the closed orbit of period `1` traversed
+`k` times. -/
+theorem closedOrbitHomologyClass_eq_nsmul_of_isPeriodicPt_one (h1 : Function.IsPeriodicPt φ 1 x)
+    {k : ℕ} (hk : Function.IsPeriodicPt φ k x) :
+    closedOrbitHomologyClass hk = k • closedOrbitHomologyClass h1 := by
+  -- `closedOrbitHomologyClass_const_mul` has the period `k * 1`, not syntactically `k`.
+  have key (m : ℕ) (hm : m = k * 1) (h : Function.IsPeriodicPt φ m x) :
+      closedOrbitHomologyClass h = k • closedOrbitHomologyClass h1 := by
+    subst hm
+    exact closedOrbitHomologyClass_const_mul h1 k
+  exact key k (mul_one k).symm hk
 
 /-- Repeated traversal multiplies the integral orbit-torus class. For `k > 0` the orbit
 tori have the same image, while their parametrized classes retain the factor `k`. -/
