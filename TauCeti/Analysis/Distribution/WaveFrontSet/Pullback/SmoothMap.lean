@@ -102,8 +102,8 @@ need composition with maps that are not submersions, which is
 * `Distribution.adjoint_fderiv_apply_ne_zero_comp_of_surjective`: for a submersion `k`, the
   hypothesis for `f` gives the hypothesis for `f ∘ k`.
 * `Distribution.restrictCLM_pullback`, `Distribution.pullback_restrictCLM`,
-  `Distribution.pullback_congr`: the pullback is local in the source and in the target, and only
-  depends on `f` on `Ω`.
+  `Distribution.pullback_congr`, `Distribution.pullback_congr_left`: the pullback is local in the
+  source and in the target, and only depends on `f` on `Ω` and on `T`.
 
 ## References
 
@@ -659,6 +659,16 @@ theorem pullback_congr (hf : ContDiffOn ℝ ∞ f Ω) (hfΩ : MapsTo f Ω Ω') {
   rw [pullback_eq_compCLMOfSubmersion_pullback hf hfΩ contDiffOn_id (mapsTo_id (Ω : Set E))
     (fun x _ ↦ by simpa using surjective_id) hf₂ hf₂Ω (fun _ hx ↦ (hff₂ hx).symm) h,
     compCLMOfSubmersion_id, restrictCLM_self]
+
+/-- **The pullback only depends on the distribution.** Pullbacks of equal distributions along the
+same map are equal, whichever proofs of the wave front condition they carry. -/
+theorem pullback_congr_left {hf : ContDiffOn ℝ ∞ f Ω} {hfΩ : MapsTo f Ω Ω'} {S T : 𝓓'(Ω', ℂ)}
+    (hST : S = T)
+    {hS : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ S.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0}
+    {hT : ∀ x ∈ Ω, ∀ η, (f x, η) ∈ T.waveFrontSet → (fderiv ℝ f x).adjoint η ≠ 0} :
+    S.pullback f hf hfΩ hS = T.pullback f hf hfΩ hT := by
+  subst hST
+  rfl
 
 /-- **Locality of the pullback in the target.** If `f` maps `Ω` into an open set `Ω'' ≤ Ω'`, the
 pullback of the restriction of `T` to `Ω''` is the pullback of `T`. -/
