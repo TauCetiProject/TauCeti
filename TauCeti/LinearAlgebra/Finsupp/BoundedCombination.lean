@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Multilinear.Basic
-import TauCeti.Algebra.Order.Hom.Finsupp
+import TauCeti.Data.Finsupp.Order
 
 /-!
 # Bounded integral linear combinations
