@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Pullback.Submersion
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pullback
 
@@ -53,6 +52,8 @@ where `Σ_x(S)` is the set of covectors `ξ` at `x` with `(x, ξ) ∈ WF(S)`
 
 ## Main declarations
 
+* `TauCeti.BundleDistribution.NoOppositeCovectors`: Hörmander's condition on `S` and `T`, stable
+  under swapping the factors and under sums and real multiples of either factor.
 * `TauCeti.BundleDistribution.noOppositeCovectorsOn_chartReading`: Hörmander's condition, read in
   the preferred charts.
 * `TauCeti.BundleDistribution.product`: the product `S T`.
@@ -88,18 +89,53 @@ open scoped Manifold ContDiff Distributions Pointwise
 namespace TauCeti.BundleDistribution
 
 variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [T2Space M] [IsManifold I ∞ M]
   {S S' T T' : BundleDistribution I M ℝ (Trivial M ℝ)}
 
-/-! ### Hörmander's condition in charts -/
+/-! ### Hörmander's condition -/
 
-/-- **Hörmander's condition in charts.** If no covector `(x, ξ)` of the wave front set of `S` has
-its opposite `(x, -ξ)` in the wave front set of `T`, then at every point the readings of `S` and
-`T` in the preferred chart at `α` have no opposite covectors. -/
-theorem noOppositeCovectorsOn_chartReading
-    (h : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I S →
-      TotalSpace.mk x (-ξ) ∉ BundleTest.waveFrontSet I T) (α : M) (z : E) :
+/-- The scalar distributions `S` and `T` have **no opposite covectors** if no covector `(x, ξ)` of
+the wave front set of `S` has its opposite `(x, -ξ)` in the wave front set of `T`. This is
+Hörmander's condition for the product `S T`, the manifold analogue of
+`Distribution.NoOppositeCovectorsOn` over single points. -/
+def NoOppositeCovectors (S T : BundleDistribution I M ℝ (Trivial M ℝ)) : Prop :=
+  ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I S →
+    TotalSpace.mk x (-ξ) ∉ BundleTest.waveFrontSet I T
+
+/-- Unfolding `TauCeti.BundleDistribution.NoOppositeCovectors`. -/
+theorem noOppositeCovectors_iff : NoOppositeCovectors S T ↔
+    ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I S →
+      TotalSpace.mk x (-ξ) ∉ BundleTest.waveFrontSet I T :=
+  Iff.rfl
+
+theorem NoOppositeCovectors.symm (h : NoOppositeCovectors S T) : NoOppositeCovectors T S :=
+  fun x ξ hT hS ↦ h x (-ξ) hS (by rwa [neg_neg])
+
+theorem noOppositeCovectors_comm : NoOppositeCovectors S T ↔ NoOppositeCovectors T S :=
+  ⟨.symm, .symm⟩
+
+theorem NoOppositeCovectors.add_left (h : NoOppositeCovectors S T)
+    (h' : NoOppositeCovectors S' T) : NoOppositeCovectors (S + S') T :=
+  fun x ξ hξ ↦ (BundleTest.waveFrontSet_add_subset S S' hξ).elim (h x ξ) (h' x ξ)
+
+theorem NoOppositeCovectors.add_right (h : NoOppositeCovectors S T)
+    (h' : NoOppositeCovectors S T') : NoOppositeCovectors S (T + T') :=
+  (h.symm.add_left h'.symm).symm
+
+theorem NoOppositeCovectors.smul_left (h : NoOppositeCovectors S T) (a : ℝ) :
+    NoOppositeCovectors (a • S) T :=
+  fun x ξ hξ ↦ h x ξ (BundleTest.waveFrontSet_smul_subset a S hξ)
+
+theorem NoOppositeCovectors.smul_right (h : NoOppositeCovectors S T) (a : ℝ) :
+    NoOppositeCovectors S (a • T) :=
+  (h.symm.smul_left a).symm
+
+variable [I.Boundaryless]
+
+/-- **Hörmander's condition in charts.** If `S` and `T` have no opposite covectors, then at every
+point the readings of `S` and `T` in the preferred chart at `α` have no opposite covectors. -/
+theorem noOppositeCovectorsOn_chartReading (h : NoOppositeCovectors S T) (α : M) (z : E) :
     NoOppositeCovectorsOn (S.chartReading α) (T.chartReading α) {z} := by
   rw [noOppositeCovectorsOn_singleton_iff]
   intro η hS hT
@@ -134,9 +170,7 @@ private theorem toDual_comp_mfderiv_mem_insert_zero {x : M} {u : E}
 
 section Product
 
-variable [MeasurableSpace E] [BorelSpace E]
-  (h : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I S →
-    TotalSpace.mk x (-ξ) ∉ BundleTest.waveFrontSet I T)
+variable [MeasurableSpace E] [BorelSpace E] (h : NoOppositeCovectors S T)
 
 include h in
 /-- The Euclidean product of the readings of `S` and `T` in the preferred chart at `α`. -/
@@ -160,12 +194,6 @@ private theorem mapCLM_conj_productReading (α : M) :
     mapCLM Complex.conjCLE.toContinuousLinearMap (productReading h α) = productReading h α := by
   rw [productReading, mapCLM_conj_product]
   congr 1 <;> exact mapCLM_conj_chartReading _ α
-
-omit [T2Space M] [MeasurableSpace E] [BorelSpace E] in
-private theorem extChartAt_mem_scalarDensityChart_target (α : M) :
-    extChartAt I α α ∈ (scalarDensityChart I α).target := by
-  have hα := (scalarDensityChart I α).map_source (mem_baseSetChart_source _ α)
-  rwa [coe_baseSetChart] at hα
 
 variable (S T) in
 /-- **The product of scalar distributions on a manifold** (Hörmander I, Theorem 8.2.10). Let `S`
@@ -207,14 +235,8 @@ section Algebra
 variable [MeasurableSpace E] [BorelSpace E]
 
 /-- The product is additive in the first factor. -/
-theorem product_add_left
-    (h : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I S →
-      TotalSpace.mk x (-ξ) ∉ BundleTest.waveFrontSet I T)
-    (h' : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I S' →
-      TotalSpace.mk x (-ξ) ∉ BundleTest.waveFrontSet I T) :
-    (S + S').product T (fun x ξ hξ ↦
-      (BundleTest.waveFrontSet_add_subset S S' hξ).elim (h x ξ) (h' x ξ)) =
-      S.product T h + S'.product T h' := by
+theorem product_add_left (h : NoOppositeCovectors S T) (h' : NoOppositeCovectors S' T) :
+    (S + S').product T (h.add_left h') = S.product T h + S'.product T h' := by
   refine ((eq_product_iff (S := S + S') _).2 fun α ↦ ?_).symm
   rw [chartReading_add, chartReading_product, chartReading_product,
     ← Distribution.product_add_left]
@@ -222,14 +244,8 @@ theorem product_add_left
   exact (chartReading_add S S' α).symm
 
 /-- The product is additive in the second factor. -/
-theorem product_add_right
-    (h : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I S →
-      TotalSpace.mk x (-ξ) ∉ BundleTest.waveFrontSet I T)
-    (h' : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I S →
-      TotalSpace.mk x (-ξ) ∉ BundleTest.waveFrontSet I T') :
-    S.product (T + T') (fun x ξ hξ hT ↦
-      (BundleTest.waveFrontSet_add_subset T T' hT).elim (h x ξ hξ) (h' x ξ hξ)) =
-      S.product T h + S.product T' h' := by
+theorem product_add_right (h : NoOppositeCovectors S T) (h' : NoOppositeCovectors S T') :
+    S.product (T + T') (h.add_right h') = S.product T h + S.product T' h' := by
   refine ((eq_product_iff (T := T + T') _).2 fun α ↦ ?_).symm
   rw [chartReading_add, chartReading_product, chartReading_product,
     ← Distribution.product_add_right]
@@ -237,32 +253,23 @@ theorem product_add_right
   exact (chartReading_add T T' α).symm
 
 /-- The product is homogeneous in the first factor. -/
-theorem product_smul_left (a : ℝ)
-    (h : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I S →
-      TotalSpace.mk x (-ξ) ∉ BundleTest.waveFrontSet I T) :
-    (a • S).product T (fun x ξ hξ ↦ h x ξ (BundleTest.waveFrontSet_smul_subset a S hξ)) =
-      a • S.product T h := by
+theorem product_smul_left (a : ℝ) (h : NoOppositeCovectors S T) :
+    (a • S).product T (h.smul_left a) = a • S.product T h := by
   refine ((eq_product_iff (S := a • S) _).2 fun α ↦ ?_).symm
   rw [chartReading_smul, chartReading_product, ← Distribution.product_smul_left]
   congr 1
   exact (chartReading_smul a S α).symm
 
 /-- The product is homogeneous in the second factor. -/
-theorem product_smul_right (a : ℝ)
-    (h : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I S →
-      TotalSpace.mk x (-ξ) ∉ BundleTest.waveFrontSet I T) :
-    S.product (a • T) (fun x ξ hξ hT ↦ h x ξ hξ (BundleTest.waveFrontSet_smul_subset a T hT)) =
-      a • S.product T h := by
+theorem product_smul_right (a : ℝ) (h : NoOppositeCovectors S T) :
+    S.product (a • T) (h.smul_right a) = a • S.product T h := by
   refine ((eq_product_iff (T := a • T) _).2 fun α ↦ ?_).symm
   rw [chartReading_smul, chartReading_product, ← Distribution.product_smul_right]
   congr 1
   exact (chartReading_smul a T α).symm
 
 /-- **The product is commutative.** -/
-theorem product_comm
-    (h : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I S →
-      TotalSpace.mk x (-ξ) ∉ BundleTest.waveFrontSet I T) :
-    T.product S (fun x ξ hT hS ↦ h x (-ξ) hS (by rwa [neg_neg])) = S.product T h := by
+theorem product_comm (h : NoOppositeCovectors S T) : T.product S h.symm = S.product T h := by
   refine (eq_product_iff _).2 fun α ↦ ?_
   rw [chartReading_product, Distribution.product_comm]
 
@@ -272,9 +279,7 @@ end Algebra
 
 section WaveFrontSet
 
-variable [MeasurableSpace E] [BorelSpace E]
-  (h : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ BundleTest.waveFrontSet I S →
-    TotalSpace.mk x (-ξ) ∉ BundleTest.waveFrontSet I T)
+variable [MeasurableSpace E] [BorelSpace E] (h : NoOppositeCovectors S T)
 
 /-- **The wave front set of a product** (Hörmander I, Theorem 8.2.10). If no covector `(x, ξ)` of
 the wave front set of `S` has its opposite `(x, -ξ)` in the wave front set of `T`, then every
