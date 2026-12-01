@@ -539,8 +539,7 @@ theorem ContMDiffHolderAt.continuousLinearMap_comp₂ (B : F →L[ℝ] G →L[�
   have hbdd : Bornology.IsBounded s := Metric.isBounded_ball.subset inter_subset_right
   have hrep : writtenInExtChartAt I 𝓘(ℝ, K) x (fun y ↦ B (u y) (w y)) =
       fun e ↦ B (writtenInExtChartAt I 𝓘(ℝ, F) x u e) (writtenInExtChartAt I 𝓘(ℝ, G) x w e) := by
-    simp only [writtenInExtChartAt_modelWithCornersSelf]
-    rfl
+    simp only [writtenInExtChartAt_modelWithCornersSelf, Function.comp_def]
   have hu' := hd₁.mono hs₁
   have hw' := hd₂.mono hs₂
   obtain ⟨C, hC⟩ := B.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex hu' hw' hU hconv

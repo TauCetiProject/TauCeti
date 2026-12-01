@@ -304,8 +304,7 @@ private theorem holderOnWith_iteratedFDerivWithin_comp₂_aux {E : Type uE}
     refine hsum.congr fun x hx => ?_
     rw [iteratedFDerivWithin_congr (fun y hy => L.fderivWithin_of_bilinear
         (hf.differentiableOn (by simp) y hy) (hg.differentiableOn (by simp) y hy) (hs y hy)) hx,
-      fun_iteratedFDerivWithin_add_apply (hRdiff x hx) (hLdiff x hx) hs hx]
-    rfl
+      fun_iteratedFDerivWithin_add_apply (hRdiff x hx) (hLdiff x hx) hs hx, Pi.add_apply]
 
 /-- **Leibniz's rule preserves Hölder bounds within a set.** If `f` and `g` are `C^k` on a set
 `s` with unique derivatives, with all derivative fields within `s` through order `k` bounded by
