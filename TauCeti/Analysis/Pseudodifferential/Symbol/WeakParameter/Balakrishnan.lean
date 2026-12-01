@@ -12,7 +12,6 @@ public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import TauCeti.Algebra.Order.Ring.Cast
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.HomogeneousAbove
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.AsymptoticSum
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Homogeneous
@@ -837,13 +836,14 @@ def classicalBalakrishnanIntegral (b : WeakParameterSymbol n R V W d m)
       (balakrishnanIntegral hR hσ0 hσ1 hb.hasParameterDecay))
     (fun j ↦ ClassicalSymbol.ofIsHomogeneousAbove (Symbol.inclusion (le_of_eq (by ring))
       (balakrishnanIntegral hR hσ0 hσ1
-        (hb.hasParameterDecay_term (antitone_sub_natCast m j.le_succ))))
+        (hb.hasParameterDecay_term ((antitone_const_tsub.comp_monotone Nat.mono_cast) j.le_succ))))
       ((hbs j).imp fun _ hρ ↦
         ((hρ.isHomogeneousAbove_balakrishnanIntegral hR hσ0 hσ1 _).congr_degree (by ring)).inclusion
           _))
     (Symbol.isAsymptoticSum_iff.2 fun N ↦ by
       obtain ⟨c, hc⟩ := Symbol.isAsymptoticSum_iff.1
-        (hb.isAsymptoticSum_balakrishnanIntegral hR hσ0 hσ1 (antitone_sub_natCast m)) N
+        (hb.isAsymptoticSum_balakrishnanIntegral hR hσ0 hσ1
+          (show Antitone fun j : ℕ ↦ m - j from antitone_const_tsub.comp_monotone Nat.mono_cast)) N
       exact ⟨Symbol.inclusion (le_of_eq (by ring)) c, by
         simpa only [ClassicalSymbol.toSymbol_ofIsHomogeneousAbove, Symbol.coefficient_inclusion]
           using hc⟩)
@@ -869,7 +869,8 @@ theorem coefficient_term_classicalBalakrishnanIntegral (j : ℕ) {ρ : ℝ}
     (hξ0 : ξ ≠ 0) :
     ((classicalBalakrishnanIntegral hR hσ0 hσ1 b bs hbs hb).term j).coefficient (x, ξ) =
       (balakrishnanIntegral hR hσ0 hσ1
-        (hb.hasParameterDecay_term (antitone_sub_natCast m j.le_succ))).coefficient (x, ξ) := by
+        (hb.hasParameterDecay_term
+          ((antitone_const_tsub.comp_monotone Nat.mono_cast) j.le_succ))).coefficient (x, ξ) := by
   rw [classicalBalakrishnanIntegral,
     ClassicalSymbol.coefficient_term_ofIsAsymptoticSum_ofIsHomogeneousAbove _ _ j
       (((hρ.isHomogeneousAbove_balakrishnanIntegral hR hσ0 hσ1 _).congr_degree
@@ -883,7 +884,8 @@ theorem coefficient_principal_classicalBalakrishnanIntegral {ρ : ℝ}
     (hξ : ρ ≤ ‖ξ‖) (hξ0 : ξ ≠ 0) :
     (classicalBalakrishnanIntegral hR hσ0 hσ1 b bs hbs hb).principal.coefficient (x, ξ) =
       (balakrishnanIntegral hR hσ0 hσ1
-        (hb.hasParameterDecay_term (antitone_sub_natCast m (Nat.le_succ 0)))).coefficient
+        (hb.hasParameterDecay_term
+          ((antitone_const_tsub.comp_monotone Nat.mono_cast) (Nat.le_succ 0)))).coefficient
         (x, ξ) := by
   rw [ClassicalSymbol.coefficient_principal]
   exact coefficient_term_classicalBalakrishnanIntegral hR hσ0 hσ1 hbs hb 0 hρ hξ hξ0

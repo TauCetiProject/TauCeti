@@ -16,7 +16,6 @@ import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Set.Finite.List
-import TauCeti.Algebra.Order.Ring.Cast
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -794,7 +793,7 @@ theorem exists_asymptoticSum {m : ℕ → ℝ} (hm : Antitone m) (hm' : Tendsto 
 sum `b` of order `μ`. -/
 theorem exists_asymptoticSum_sub_natCast {μ : ℝ} (a : ∀ j : ℕ, Symbol n V W (μ - j)) :
     ∃ b : Symbol n V W μ, IsAsymptoticSum (m := fun j : ℕ => μ - j) (inclusion (by simp) b) a := by
-  obtain ⟨b, hb⟩ := exists_asymptoticSum (antitone_sub_natCast μ)
+  obtain ⟨b, hb⟩ := exists_asymptoticSum (antitone_const_tsub.comp_monotone Nat.mono_cast)
     (tendsto_atBot_add_const_left atTop μ <|
       tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop) a
   exact ⟨inclusion (by simp) b, fun N => by simpa using hb N⟩
@@ -993,7 +992,8 @@ theorem exists_isUniform_forall_of_exists_add {μ : ℝ} (P : ℕ → Symbol n V
       (hsucc N b hb.1 hb.2).imp fun _ hd ↦ ⟨hd.1, hb.1.add (hd.1.inclusion _), hd.2⟩
   have hm' : Tendsto (fun j : ℕ => μ - j) atTop atBot :=
     tendsto_atBot_add_const_left atTop μ <| tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop
-  obtain ⟨B, hB⟩ := exists_isUniformAsymptoticSum (antitone_sub_natCast μ) hm' hcu
+  obtain ⟨B, hB⟩ :=
+    exists_isUniformAsymptoticSum (antitone_const_tsub.comp_monotone Nat.mono_cast) hm' hcu
   refine ⟨b₀ + inclusion (by simp) B, hb₀.add (hB.isUniform.inclusion _), fun N ↦ ?_⟩
   obtain ⟨r, hr, hBr⟩ := hB N
   obtain ⟨b, hb, hbc⟩ := hc N
