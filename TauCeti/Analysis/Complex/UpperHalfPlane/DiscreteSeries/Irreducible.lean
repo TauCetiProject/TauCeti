@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Kernel
-public import Mathlib.RepresentationTheory.Continuous.Basic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.Continuous
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
+public import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman.Nonzero
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
+import TauCeti.Analysis.Complex.UpperHalfPlane.Rotation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -89,23 +91,6 @@ private theorem coe_rotation_inv_smul_add_I (θ : ℝ) (τ : UpperHalfPlane) :
     exact denom_ne_zero _ τ
   rw [coe_rotation_inv_smul, div_add' _ _ _ hD, exp_mul_I, ← ofReal_cos, ← ofReal_sin]
   congr 1
-  ring_nf
-  rw [I_sq]
-  ring
-
-/-- The rotations fix `i`. -/
-private theorem rotation_smul_I (θ : ℝ) : rotation θ • UpperHalfPlane.I = UpperHalfPlane.I := by
-  have h := coe_rotation_inv_smul (-θ) UpperHalfPlane.I
-  rw [rotation_inv, neg_neg] at h
-  ext
-  rw [h, UpperHalfPlane.coe_I, Real.cos_neg, Real.sin_neg]
-  have hD : (-(Real.sin θ : ℂ) * I + Real.cos θ) ≠ 0 := by
-    have := denom_rotation_inv (-θ) Complex.I
-    rw [Real.sin_neg, Real.cos_neg, ofReal_neg] at this
-    rw [← this]
-    exact denom_ne_zero _ UpperHalfPlane.I
-  simp only [ofReal_neg]
-  rw [div_eq_iff hD]
   ring_nf
   rw [I_sq]
   ring
@@ -239,16 +224,6 @@ private theorem inner_kerI (x : discreteSeriesSpace n) :
     ⟪kerI n, x⟫_ℂ = WeightedBergmanSpace.representative x I :=
   WeightedBergmanSpace.kerFun_one_inner _ x
 
-/-- Scalars pull out of the right argument of the inner product of `A²_n`. -/
-private theorem inner_smul_right_discreteSeriesSpace (x y : discreteSeriesSpace n) (c : ℂ) :
-    ⟪x, c • y⟫_ℂ = c * ⟪x, y⟫_ℂ := by
-  rw [Submodule.coe_inner, Submodule.coe_smul, inner_smul_right, ← Submodule.coe_inner]
-
-/-- Scalars pull out of the left argument of the inner product of `A²_n` as conjugates. -/
-private theorem inner_smul_left_discreteSeriesSpace (x y : discreteSeriesSpace n) (c : ℂ) :
-    ⟪c • x, y⟫_ℂ = conj c * ⟪x, y⟫_ℂ := by
-  rw [Submodule.coe_inner, Submodule.coe_smul, inner_smul_left, ← Submodule.coe_inner]
-
 /-- The matrix coefficients of `K_i` are `⟪K_i, π_n(g) x⟫ = j(g⁻¹, i) ^ (-n) x(g⁻¹ • i)`. -/
 private theorem inner_kerI_holomorphicDiscreteSeries (g : SL(2, ℝ)) (x : discreteSeriesSpace n) :
     ⟪kerI n, holomorphicDiscreteSeries n g x⟫_ℂ =
@@ -277,9 +252,9 @@ private theorem holomorphicDiscreteSeries_rotation_kerI (θ : ℝ) :
   have hsymm : (holomorphicDiscreteSeries n (rotation θ)).symm =
       holomorphicDiscreteSeries n (rotation θ)⁻¹ := by
     rw [map_inv, LinearIsometryEquiv.inv_def]
-  rw [LinearIsometryEquiv.inner_map_eq_flip, hsymm, inner_smul_left_discreteSeriesSpace,
-    inner_kerI_holomorphicDiscreteSeries, inv_inv, rotation_smul_I, denom_rotation_I, inner_kerI,
-    ← exp_natCast_mul, ← exp_neg, ← exp_conj]
+  rw [LinearIsometryEquiv.inner_map_eq_flip, hsymm, inner_smul_left (E := discreteSeriesSpace n),
+    inner_kerI_holomorphicDiscreteSeries, inv_inv, UpperHalfPlane.rotation_smul_I,
+    denom_rotation_I, inner_kerI, ← exp_natCast_mul, ← exp_neg, ← exp_conj]
   congr 2
   simp only [map_neg, map_mul, conj_natCast, conj_ofReal, conj_I]
   ring_nf
@@ -309,10 +284,10 @@ private theorem starProjection_eq_smul_of_kerI (V : Submodule ℂ (discreteSerie
     (hc : V.starProjection (kerI n) = c • kerI n) (u : discreteSeriesSpace n) :
     V.starProjection u = conj c • u := by
   refine sub_eq_zero.1 (eq_zero_of_forall_inner_kerI fun g ↦ ?_)
-  rw [map_sub, map_smul, inner_sub_right, inner_smul_right_discreteSeriesSpace,
+  rw [map_sub, map_smul, inner_sub_right, inner_smul_right (E := discreteSeriesSpace n),
     ← starProjection_holomorphicDiscreteSeries V hinv,
-    ← Submodule.inner_starProjection_left_eq_right, hc, inner_smul_left_discreteSeriesSpace,
-    sub_self]
+    ← Submodule.inner_starProjection_left_eq_right, hc,
+    inner_smul_left (E := discreteSeriesSpace n), sub_self]
 
 /-- The orthogonal projection onto a closed invariant subspace maps `K_i` to a multiple of `K_i`,
 by the lowest `K`-type. -/
@@ -370,19 +345,18 @@ theorem holomorphicDiscreteSeries_eq_bot_or_eq_top (V : Submodule ℂ (discreteS
     rwa [hP, h1, one_smul] at this
 
 /-- **The holomorphic discrete series as a continuous representation**: the weight-`n` action of
-`SL(2, ℝ)` on `A²_n` by continuous linear maps. -/
+`SL(2, ℝ)` on `A²_n` by continuous linear maps, obtained from
+`TauCeti.holomorphicDiscreteSeriesStrongUnitary n`. -/
 def holomorphicDiscreteSeriesContRep (n : ℕ) :
     ContRepresentation ℂ SL(2, ℝ) (discreteSeriesSpace n) :=
-  .ofMonoidHom
-    { toFun g := (holomorphicDiscreteSeries n g).toContinuousLinearEquiv
-      map_one' := by ext; simp
-      map_mul' g h := by ext; simp }
+  StrongUnitary.toContRepresentation (holomorphicDiscreteSeriesStrongUnitary n)
 
 /-- `TauCeti.holomorphicDiscreteSeriesContRep n g` acts as `π_n(g)`. -/
 @[simp]
 theorem holomorphicDiscreteSeriesContRep_apply (g : SL(2, ℝ)) (u : discreteSeriesSpace n) :
-    holomorphicDiscreteSeriesContRep n g u = holomorphicDiscreteSeries n g u :=
-  (rfl)
+    holomorphicDiscreteSeriesContRep n g u = holomorphicDiscreteSeries n g u := by
+  rw [holomorphicDiscreteSeriesContRep, StrongUnitary.toContRepresentation_apply_apply,
+    holomorphicDiscreteSeriesStrongUnitary_apply]
 
 /-- **The holomorphic discrete series is topologically irreducible** for `n ≥ 2`. -/
 theorem isTopologicallyIrreducible_holomorphicDiscreteSeriesContRep (hn : 2 ≤ n) :
