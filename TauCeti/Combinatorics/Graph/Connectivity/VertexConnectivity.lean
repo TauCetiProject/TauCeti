@@ -174,9 +174,7 @@ theorem vertexConnectivity_eq_one_of_connected_of_encard_eq_two (hconn : G.Conne
   let _ : Nonempty V(G) := Set.nonempty_coe_sort.mpr hconn.nonempty
   apply le_antisymm
   · have hu := G.toSimpleGraph.vertexConnectivity_le_card_sub_one
-    rw [ENat.card_coe_set_eq, hV] at hu
-    have htwo : (2 : ℕ∞) - 1 = 1 := rfl
-    rw [htwo] at hu
+    norm_num [ENat.card_coe_set_eq, hV] at hu
     exact hu
   · have hconn' : G.IsVertexConnected 1 := isVertexConnected_one.mpr ⟨hconn, hnt⟩
     simpa only [ENat.natCast_one] using
