@@ -73,16 +73,8 @@ theorem apply_self_nonneg_of_forall_inner_eq_zero (hnonneg : ∀ v, 0 ≤ B v v)
     rw [hBQ, real_inner_self_eq_norm_sq]
     ring
   rw [hQ]
-  have hpars : HasSum (fun x ↦ ⟪b x, J w⟫_ℝ ^ 2) (‖J w‖ ^ 2) := by
-    simpa only [Real.norm_eq_abs, sq_abs] using b.hasSum_norm_inner_sq (J w)
-  refine sub_nonneg.2 (hasSum_le_of_sum_le (hpars.mul_left c) fun G ↦ ?_)
-  calc ∑ x ∈ G, c * ⟪b x, J w⟫_ℝ ^ 2 ≤ ∑ x ∈ G, κ x * ⟪b x, J w⟫_ℝ ^ 2 :=
-        Finset.sum_le_sum fun x _ ↦ by
-          rcases lt_or_ge (κ x) c with hx | hx
-          · rw [hw x hx]
-            simp
-          · exact mul_le_mul_of_nonneg_right hx (sq_nonneg _)
-    _ ≤ B w w := sum_mul_inner_sq_le_apply_self hsymmB hnonneg b.orthonormal hJu heq w G
+  exact sub_nonneg.2 (mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero (B := B)
+    (fun v w ↦ by rw [star_trivial]; exact hsymmB v w) hnonneg b hJu heq hw)
 
 /-- **The index bound for a given eigenbasis.** Suppose `B = Q + c ⟪J·, J·⟫` is symmetric and
 nonnegative and `J uᵢ` is a Hilbert basis diagonalizing `Q` with eigenvalues `μᵢ`. If only finitely
@@ -177,20 +169,15 @@ theorem exists_hilbertBasis_formOperator_negativeIndex_eq_card (hB : IsCoercive 
         FiniteDimensional ℝ W ∧ finrank ℝ W ≤ Nat.card {x : s | μ x < 0} := by
   have hsymmB (u v : V) : B u v = B v u := by
     rw [hBQ, hBQ, hsymm, real_inner_comm]
-  obtain ⟨s, b, κ, u, hb, hκ, -, hJu, heq, -⟩ :=
-    hB.exists_hilbertBasis_forall_apply_eq_smul_inner hJc hJ hsymmB
-  have hu : Orthonormal ℝ fun x ↦ J (u x) := by simpa only [hJu, hb] using b.orthonormal
-  have hfin : {x : s | κ x - c < 0}.Finite :=
-    (hB.finite_setOf_le_of_orthonormal hJc hu hκ (fun _ ↦ rfl) heq c).subset
-      fun x hx ↦ by simp only [Set.mem_ofPred_eq] at hx ⊢; linarith
-  have heqQ (x : s) (v : V) : Q (u x) v = (κ x - c) * ⟪J (u x), J v⟫_ℝ := by
-    linarith [heq x v, hBQ (u x) v]
+  obtain ⟨s, b, μ, u, hb, -, hJu, heq, heig, hC⟩ :=
+    hB.exists_hilbertBasis_formOperator hJc hJ hBQ hsymm
+  have hfin : {x : s | μ x < 0}.Finite := (hC 0).subset fun x hx ↦ by
+    simp only [Set.mem_ofPred_eq] at hx ⊢
+    exact hx.le
   have hindex := TauCeti.negativeIndex_eq_card_of_hilbertBasis (B := B.toLinearMap₁₂)
     (Q := Q.toLinearMap₁₂) (J := J.toLinearMap) hB.apply_self_nonneg hBQ hsymmB b
-    (by simpa only [ContinuousLinearMap.coe_coe, hb] using hJu) heqQ hfin
-  refine ⟨s, b, fun x ↦ κ x - c, u, hb, hJu, fun x ↦ ?_, hfin, ?_⟩
-  · refine (hB.exists_formOperator_apply_eq_smul_iff hJ (by simpa using (hκ x).ne')).2 ?_
-    simpa [hJu] using hB.formSolutionOperator_apply_eq_inv_smul (hκ x).ne' (heq x)
-  · simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using hindex
+    (by simpa only [ContinuousLinearMap.coe_coe, hb] using hJu) heq hfin
+  refine ⟨s, b, μ, u, hb, hJu, heig, hfin, ?_⟩
+  simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using hindex
 
 end IsCoercive

@@ -48,7 +48,7 @@ pair, applied there to a form that is nonnegative only after a shift.
   eigenfunctions.
 * `TauCeti.sum_mul_norm_inner_sq_le_re_apply_self`: Bessel's inequality for `B`.
 * `TauCeti.mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero`: the lower bound off the first
-  `k` eigenfunctions.
+  `k` eigenfunctions, or any modes below a given eigenvalue threshold.
 * `TauCeti.exists_mem_apply_ne_zero_mul_norm_sq_le_re_apply_self`: the lower bound on every
   subspace of dimension at least `k + 1`.
 * `TauCeti.apply_sum_smul_eq_sum_mul_inner`, `TauCeti.apply_sum_smul_sum_smul_eq_sum_mul_sq`:
@@ -143,31 +143,25 @@ theorem sum_mul_norm_inner_sq_le_re_apply_self {ι : Type*} {u : ι → V} {kapp
   rw [hre, hsum, ofReal_re] at hnn
   linarith
 
-/-- **The lower half of the min–max principle.** Let `B` be Hermitian with `re B v v ≥ 0`, let
-`(eⱼ)` be an orthonormal basis of `H` with `eⱼ = J uⱼ` and `B uⱼ v = κⱼ ⟪eⱼ, J v⟫` for every `v`,
-where `κₖ ≤ κⱼ` for `k ≤ j`. If `J v` is orthogonal to `e₀, …, e_{k-1}`, then
-`κₖ ‖J v‖² ≤ re B v v`. -/
-theorem mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero
+/-- **The lower spectral bound.** Let `B` be Hermitian with `re B v v ≥ 0`, and let
+`(eⱼ)` be a Hilbert basis of `H` with `eⱼ = J uⱼ` and `B uⱼ v = κⱼ ⟪eⱼ, J v⟫` for every `v`.
+If `J v` is orthogonal to every `eⱼ` with `κⱼ < c`, then `c ‖J v‖² ≤ re B v v`. -/
+theorem mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero {ι : Type*}
+    {u : ι → V} {kappa : ι → ℝ} {c : ℝ}
     (hsymm : ∀ v w : V, B v w = star (B w v)) (hnonneg : ∀ v : V, 0 ≤ re (B v v))
-    (e : HilbertBasis ℕ 𝕜 H) {k : ℕ} (hkappa : ∀ j, k ≤ j → kappa k ≤ kappa j)
-    (hJu : ∀ j, J (u j) = e j)
-    (heq : ∀ (j : ℕ) (v : V), B (u j) v = (kappa j : 𝕜) * ⟪J (u j), J v⟫_𝕜) {v : V}
-    (hv : ∀ j < k, ⟪e j, J v⟫_𝕜 = 0) :
-    kappa k * ‖J v‖ ^ 2 ≤ re (B v v) := by
+    (e : HilbertBasis ι 𝕜 H) (hJu : ∀ j, J (u j) = e j)
+    (heq : ∀ (j : ι) (v : V), B (u j) v = (kappa j : 𝕜) * ⟪J (u j), J v⟫_𝕜) {v : V}
+    (hv : ∀ j, kappa j < c → ⟪e j, J v⟫_𝕜 = 0) :
+    c * ‖J v‖ ^ 2 ≤ re (B v v) := by
   have hu : Orthonormal 𝕜 fun j ↦ J (u j) := by simpa only [hJu] using e.orthonormal
-  -- Bessel's inequality, with `κⱼ ≥ κₖ` on the nonzero coefficients.
-  have hpartial (N : ℕ) : kappa k * ∑ j ∈ Finset.range N, ‖⟪e j, J v⟫_𝕜‖ ^ 2 ≤ re (B v v) := by
-    refine le_trans ?_
-      (sum_mul_norm_inner_sq_le_re_apply_self hsymm hnonneg hu heq v (Finset.range N))
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun j _ ↦ ?_
-    rw [hJu]
-    rcases lt_or_ge j k with hj | hj
-    · simp [hv j hj]
-    · exact mul_le_mul_of_nonneg_right (hkappa j hj) (sq_nonneg _)
-  -- Parseval's identity `∑ⱼ |⟪eⱼ, J v⟫|² = ‖J v‖²`.
-  exact le_of_tendsto' ((e.hasSum_norm_inner_sq (J v)).tendsto_sum_nat.const_mul (kappa k))
-    hpartial
+  refine hasSum_le_of_sum_le ((e.hasSum_norm_inner_sq (J v)).mul_left c) fun s ↦ ?_
+  calc ∑ j ∈ s, c * ‖⟪e j, J v⟫_𝕜‖ ^ 2 ≤ ∑ j ∈ s, kappa j * ‖⟪e j, J v⟫_𝕜‖ ^ 2 :=
+        Finset.sum_le_sum fun j _ ↦ by
+          rcases lt_or_ge (kappa j) c with hj | hj
+          · simp [hv j hj]
+          · exact mul_le_mul_of_nonneg_right hj (sq_nonneg _)
+    _ ≤ re (B v v) := by
+      simpa only [hJu] using sum_mul_norm_inner_sq_le_re_apply_self hsymm hnonneg hu heq v s
 
 /-- **The lower half of the min–max principle on a subspace.** In the setting of
 `TauCeti.mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero`, every subspace `W` of `V` whose
@@ -188,9 +182,10 @@ theorem exists_mem_apply_ne_zero_mul_norm_sq_le_re_apply_self
     (LinearMap.ker_ne_bot_of_finrank_lt (f := f) (by rw [Module.finrank_fin_fun]; omega))
   obtain ⟨v, hvW, hvx⟩ := Submodule.mem_map.1 x.property
   refine ⟨v, hvW, hvx ▸ fun h ↦ hx0 (Subtype.ext h),
-    mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero hsymm hnonneg e hkappa hJu heq
+    mul_norm_sq_le_re_apply_self_of_forall_inner_eq_zero hsymm hnonneg e hJu heq
       fun j hj ↦ ?_⟩
-  simpa [f, hvx] using congrFun (LinearMap.mem_ker.1 hx) ⟨j, hj⟩
+  have hjk : j < k := lt_of_not_ge fun h ↦ hj.not_ge (hkappa j h)
+  simpa [f, hvx] using congrFun (LinearMap.mem_ker.1 hx) ⟨j, hjk⟩
 
 end RCLike
 
