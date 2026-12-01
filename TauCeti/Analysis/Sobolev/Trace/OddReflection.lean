@@ -9,9 +9,11 @@ public import TauCeti.Analysis.Sobolev.Trace.Reflection.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
+public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Odd reflection of second-order Sobolev functions across a hyperplane
@@ -64,6 +66,9 @@ hyperplane, using the symmetry of the weak Hessian of `u`
   in `W^{2,p}(H)` with first-order part in `W^{1,p}_0(H)` lies in `W^{2,p}(ℝ × E)`.
 * `TauCeti.Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection`: the same across an arbitrary
   hyperplane of a finite-dimensional real inner product space.
+* `TauCeti.Wkp.exists_restrictL_eq_and_norm_value_le_and_norm_iteratedGradient_le`: the odd
+  reflection restricts to `u` on the half-space, and its value and weak Hessian have at most twice
+  the `Lᵖ` norms of those of `u`.
 
 ## References
 
@@ -648,6 +653,83 @@ theorem Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection {ν : F} (hν : ν 
     simp only [sub_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv, hR,
       LinearIsometryEquiv.symm_apply_apply, ← map_sub]
+
+/-- If the weak Hessian of `w` is the odd reflection `1_H D²u - R ∘ (1_H D²u) ∘ ρ ∘ R` of that of
+`u`, its `Lᵖ` norm is at most twice that of `D²u` on `H`. -/
+private theorem norm_iteratedGradient_le_of_ae_eq_sub_comp_hyperplaneReflection {ν : F} {c : ℝ}
+    {H : Opens F} (u : Wkp (volume : Measure F) H p 2)
+    {w : Wkp (volume : Measure F) ⊤ p 2}
+    (hwD : Wkp.iteratedGradient 1 w =ᵐ[volume] fun x =>
+      (H : Set F).indicator (Wkp.iteratedGradient 1 u) x -
+        ((ℝ ∙ ν)ᗮ.reflection : F →L[ℝ] F) ∘L
+          (H : Set F).indicator (Wkp.iteratedGradient 1 u) (hyperplaneReflection ν c x) ∘L
+          ((ℝ ∙ ν)ᗮ.reflection : F →L[ℝ] F)) :
+    ‖Wkp.iteratedGradient 1 w‖ ≤ 2 * ‖Wkp.iteratedGradient 1 u‖ := by
+  have hHm : MeasurableSet (H : Set F) := H.isOpen.measurableSet
+  set R : F →L[ℝ] F := ((ℝ ∙ ν)ᗮ.reflection : F →L[ℝ] F)
+  -- The reflection `R` has operator norm at most one, so `‖R ∘ M ∘ R‖ ≤ ‖M‖`.
+  have hR : ‖R‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v => by simp [R]
+  have hconj (M : F →L[ℝ] F) : ‖R ∘L M ∘L R‖ ≤ ‖M‖ := by
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+    refine (mul_le_mul hR (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _)
+      zero_le_one).trans ?_
+    rw [one_mul]
+    exact (mul_le_mul_of_nonneg_left hR (norm_nonneg M)).trans_eq (mul_one _)
+  -- The Hessian of `w` is the odd reflection of `D²u` conjugated by `R`.
+  have hwD' : (Wkp.iteratedGradient 1 w : F → F →L[ℝ] F) =ᵐ[volume] fun x =>
+      (H : Set F).indicator (Wkp.iteratedGradient 1 u) x -
+        (H : Set F).indicator (fun y => R ∘L Wkp.iteratedGradient 1 u y ∘L R)
+          (hyperplaneReflection ν c x) := by
+    filter_upwards [hwD] with x hx
+    rw [hx]
+    by_cases hρ : hyperplaneReflection ν c x ∈ (H : Set F)
+    · rw [indicator_of_mem hρ, indicator_of_mem hρ]
+    · rw [indicator_of_notMem hρ, indicator_of_notMem hρ, ContinuousLinearMap.zero_comp,
+        ContinuousLinearMap.comp_zero]
+  have h := eLpNorm_indicator_sub_indicator_comp_hyperplaneReflection_le (μ := volume)
+    (f := Wkp.iteratedGradient 1 u) (g := fun y => R ∘L Wkp.iteratedGradient 1 u y ∘L R)
+    (p := p) (ν := ν) (c := c) Fact.out hHm MeasurableSet.univ (mapsTo_univ _ _)
+  rw [Measure.restrict_univ, univ_inter] at h
+  have hRD : eLpNorm (fun y => R ∘L Wkp.iteratedGradient 1 u y ∘L R) p
+      (volume.restrict (H : Set F)) ≤ eLpNorm (Wkp.iteratedGradient 1 u) p
+        (volume.restrict (H : Set F)) :=
+    eLpNorm_mono ((show Continuous fun M : F →L[ℝ] F => R ∘L M ∘L R from
+      continuous_const.clm_comp (continuous_id.clm_comp continuous_const)
+        ).comp_aestronglyMeasurable (Lp.aestronglyMeasurable (Wkp.iteratedGradient 1 u)))
+      fun y => hconj _
+  rw [Lp.norm_def, Lp.norm_def, eLpNorm_restrict_coe_opens_top, eLpNorm_congr_ae hwD']
+  refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofNat_ne_top
+    (Lp.eLpNorm_ne_top _)) ((h.trans (add_le_add_right hRD _)).trans_eq
+      (two_mul _).symm)).trans_eq ?_
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat]
+
+/-- **The odd reflection and its norms.** Let `H = {x | c < ⟪x, ν⟫}` with `ν ≠ 0`. Every
+`u ∈ W^{2,p}(H)` whose first-order part lies in `W^{1,p}_0(H)` is the restriction to `H` of some
+`w ∈ W^{2,p}` of the whole space, its odd reflection, whose value and weak Hessian have at most
+twice the `Lᵖ` norms of those of `u`. -/
+theorem Wkp.exists_restrictL_eq_and_norm_value_le_and_norm_iteratedGradient_le {ν : F}
+    (hν : ν ≠ 0) {c : ℝ} {H : Opens F} (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ)
+    (u : Wkp (volume : Measure F) H p 2) (hu : Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p) :
+    ∃ w : Wkp (volume : Measure F) ⊤ p 2, Wkp.restrictL le_top 2 w = u ∧
+      ‖Wkp.value 2 w‖ ≤ 2 * ‖Wkp.value 2 u‖ ∧
+      ‖Wkp.iteratedGradient 1 w‖ ≤ 2 * ‖Wkp.iteratedGradient 1 u‖ := by
+  obtain ⟨w, hwv, hwD⟩ := Wkp.exists_value_ae_eq_sub_comp_hyperplaneReflection hν hH u hu
+  have hHm : MeasurableSet (H : Set F) := H.isOpen.measurableSet
+  refine ⟨w, Wkp.restrictL_eq_of_value_ae_eq _ 2 ?_, ?_, ?_⟩
+  · -- On `H`, the value of `w` is that of `u`, since `ρ` maps `H` off itself.
+    filter_upwards [ae_restrict_of_ae hwv, ae_restrict_mem hHm] with x hx hxH
+    have hρ : hyperplaneReflection ν c x ∉ (H : Set F) := fun h =>
+      lt_asymm ((hH _).1 h) ((inner_hyperplaneReflection_lt_iff hν c).2 ((hH x).1 hxH))
+    rw [hx, indicator_of_mem hxH, indicator_of_notMem hρ, sub_zero]
+  · have h := eLpNorm_indicator_sub_indicator_comp_hyperplaneReflection_le (μ := volume)
+      (f := Wkp.value 2 u) (g := Wkp.value 2 u) (p := p) (ν := ν) (c := c) Fact.out hHm
+      MeasurableSet.univ (mapsTo_univ _ _)
+    rw [Measure.restrict_univ, univ_inter, ← two_mul] at h
+    rw [Lp.norm_def, Lp.norm_def, eLpNorm_restrict_coe_opens_top, eLpNorm_congr_ae hwv]
+    refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofNat_ne_top
+      (Lp.eLpNorm_ne_top _)) h).trans_eq ?_
+    rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat]
+  · exact norm_iteratedGradient_le_of_ae_eq_sub_comp_hyperplaneReflection u hwD
 
 end Hyperplane
 

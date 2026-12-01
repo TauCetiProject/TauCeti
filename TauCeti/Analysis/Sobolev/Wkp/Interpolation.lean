@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Zero
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
+import TauCeti.Analysis.Sobolev.Trace.OddReflection
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.Density
 import TauCeti.Analysis.Sobolev.Wkp.Leibniz
@@ -44,6 +45,9 @@ derivatives falling on `ζ` produce the terms `‖∇u‖_p` that this inequalit
 * `TauCeti.Wkp.norm_iteratedGradient_lowerOrder_le_of_mem_wkp0Submodule`: the inequality for
   `u ∈ W^{2,p}_0(Ω)`, on any open `Ω`, with the weak gradient and the weak Hessian.
 * `TauCeti.Wkp.norm_iteratedGradient_lowerOrder_le`: the inequality on all of `W^{2,p}(E)`.
+* `TauCeti.Wkp.norm_iteratedGradient_lowerOrder_le_of_inner_lt`: the inequality on a half-space
+  `H = {x | c < ⟪x, ν⟫}` for `u ∈ W^{2,p}(H)` vanishing on the boundary hyperplane, with
+  `4 n² / ε` in place of `n² / ε`.
 * `TauCeti.Wkp.exists_lpNorm_gradient_ball_le`: the local form between concentric balls
   `B_s ⊆ B_t ⊆ Ω` for `u ∈ W^{2,p}(Ω)`, with the extra terms `(t - s)⁻¹ ‖∇u‖` and
   `(t - s)⁻² ‖u‖` on `B_t` produced by a cutoff.
@@ -64,7 +68,10 @@ The difference quotients converge pointwise to `Du · h`, so Fatou's lemma bound
 the same way. Summing over an orthonormal basis, `‖Du‖ ≤ ∑ᵢ |Du · eᵢ|` gives the gradient bound.
 For `W^{2,p}_0(Ω)` both sides are continuous in the Sobolev norm, and the test functions are
 dense. Between concentric balls, the `W^{2,p}_0` inequality is applied to the product of `u` with a
-cutoff that is one on `B_s` and supported in `B_t`.
+cutoff that is one on `B_s` and supported in `B_t`. On a half-space, the whole-space inequality is
+applied to the odd reflection of `u` across the boundary hyperplane, whose value and Hessian have
+at most twice the norms of those of `u` on `H`, and whose gradient agrees with that of `u` on `H`
+(`TauCeti.Wkp.exists_restrictL_eq_and_norm_value_le_and_norm_iteratedGradient_le`).
 
 ## References
 
@@ -443,5 +450,52 @@ theorem Wkp.exists_lpNorm_gradient_ball_le (hp_top : p ≠ ⊤) :
   exact key
 
 end Sobolev
+
+/-! ### Half-spaces -/
+
+section HalfSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+open scoped InnerProductSpace
+
+/-- **The interpolation inequality on a half-space.** Let `H = {x | c < ⟪x, ν⟫}` with `ν ≠ 0`, let
+`1 ≤ p < ∞` and `ε > 0`. Every `u ∈ W^{2,p}(H)` vanishing on the boundary hyperplane, in the sense
+that its first-order part lies in `W^{1,p}_0(H)`, satisfies
+
+`‖∇u‖_p ≤ ε ‖D²u‖_p + (4 n² / ε) ‖u‖_p`, `n = dim E`,
+
+where `∇u` is the weak gradient `TauCeti.Wkp.iteratedGradient 0 (TauCeti.Wkp.lowerOrder 1 u)`,
+`D²u` is the weak Hessian `TauCeti.Wkp.iteratedGradient 1 u`, and all norms are taken on `H`. -/
+theorem Wkp.norm_iteratedGradient_lowerOrder_le_of_inner_lt (hp : p ≠ ∞) {ν : E} (hν : ν ≠ 0)
+    {c : ℝ} {H : Opens E} (hH : ∀ x, x ∈ H ↔ c < ⟪x, ν⟫_ℝ) {u : Wkp (volume : Measure E) H p 2}
+    (hu : Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p) {ε : ℝ} (hε : 0 < ε) :
+    ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ ≤
+      ε * ‖Wkp.iteratedGradient 1 u‖ + 4 * (finrank ℝ E) ^ 2 / ε * ‖Wkp.value 2 u‖ := by
+  -- The odd reflection `w` of `u` lies in `W^{2,p}(E)` and restricts to `u` on `H`, so their weak
+  -- gradients agree there.
+  obtain ⟨w, hres, h₂, h₃⟩ :=
+    Wkp.exists_restrictL_eq_and_norm_value_le_and_norm_iteratedGradient_le hν hH u hu
+  have hg : (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) : E → E) =ᵐ[volume.restrict (H : Set E)]
+      Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 w) := by
+    rw [← hres, Wkp.lowerOrder_restrictL]
+    exact Wkp.iteratedGradient_restrictL_ae _ 0 (Wkp.lowerOrder 1 w)
+  have h₁ : ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ ≤
+      ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 w)‖ := by
+    rw [Lp.norm_def, Lp.norm_def, eLpNorm_restrict_coe_opens_top, eLpNorm_congr_ae hg]
+    refine ENNReal.toReal_mono ?_ (eLpNorm_mono_measure _ Measure.restrict_le_self)
+    rw [← eLpNorm_restrict_coe_opens_top]
+    exact Lp.eLpNorm_ne_top _
+  -- The whole-space inequality for `w`, with the step `ε / 2`.
+  have hw := Wkp.norm_iteratedGradient_lowerOrder_le hp w (half_pos hε)
+  calc ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖
+      ≤ ε / 2 * ‖Wkp.iteratedGradient 1 w‖ + (finrank ℝ E) ^ 2 / (ε / 2) * ‖Wkp.value 2 w‖ :=
+        h₁.trans hw
+    _ ≤ ε / 2 * (2 * ‖Wkp.iteratedGradient 1 u‖) +
+          (finrank ℝ E) ^ 2 / (ε / 2) * (2 * ‖Wkp.value 2 u‖) := by gcongr
+    _ = _ := by field_simp; ring
+
+end HalfSpace
 
 end TauCeti
