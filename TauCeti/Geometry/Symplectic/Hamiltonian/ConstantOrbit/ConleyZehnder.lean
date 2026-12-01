@@ -65,11 +65,11 @@ has matrix `J`, such as `TauCeti.stdSymplecticBasis`, the same computation gives
 `ε` is needed: for `F = π |z|²` and `ε = 1` the time-one map is the identity.
 
 The reflected Hamiltonian `t ↦ -H_{-t}` of `H = εF` is `ε(-F)`, and `-F` has Morse index
-`2n - ind_p(F)` at `p`. So the two indices are opposite
+`2n - ind_p(F)` at `p`. So, in a basis in which `ω` has matrix `-J`, the two indices are opposite
 (`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_neg_eq_neg_conleyZehnderIndex`): in capped
 Floer theory, where `μ = -CZ`, the constant orbit at `p` has degree `ind_p(F) - n` for `εF` and
-`n - ind_p(F)` for the reflected Hamiltonian. At the minimum of a function on `ℂ` these are `-1`
-and `1`.
+`n - ind_p(F)` for the reflected Hamiltonian in such a basis. At the minimum of a function on `ℂ`
+these are `-1` and `1`.
 
 The paths are the actual matrices of the derivatives of the global Hamiltonian evolution, which
 form a path of symplectic matrices for every `ε`
@@ -93,8 +93,9 @@ a symplectic vector space, the local model at a critical point of a symplectic m
   `ε > 0`, its Conley–Zehnder index is `n - ind_p(F)` in a basis in which `ω` has matrix `-J`.
 * `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_morseIndex_sub_card`: it is
   `ind_p(F) - n` in a basis in which `ω` has matrix `J`.
-* `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_neg_eq_neg_conleyZehnderIndex`: the
-  linearized evolutions of `εF` and of its reflection `ε(-F)` have opposite indices.
+* `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_neg_eq_neg_conleyZehnderIndex`: in a basis
+  in which `ω` has matrix `-J`, for small `ε > 0`, the linearized evolutions of `εF` and of its
+  reflection `ε(-F)` have opposite indices.
 
 ## References
 
