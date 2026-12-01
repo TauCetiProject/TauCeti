@@ -63,8 +63,8 @@ namespace Measure
 /-- The product `Measure.infinitePi μ` is `0` unless every `μ i` is a probability measure. -/
 theorem infinitePi_of_not_isProbabilityMeasure {ι : Type*} {X : ι → Type*}
     [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
-    (h : ¬ ∀ i, IsProbabilityMeasure (μ i)) : Measure.infinitePi μ = 0 :=
-  dite_eq_right h
+    (h : ¬ ∀ i, IsProbabilityMeasure (μ i)) : Measure.infinitePi μ = 0 := by
+  rw [Measure.infinitePi, dite_eq_right h]
 
 /-- **Splitting off the coordinate `none` of an infinite product measure.** Under the product of
 probability measures indexed by `Option ι`, the coordinate at `none` and the family of coordinates
