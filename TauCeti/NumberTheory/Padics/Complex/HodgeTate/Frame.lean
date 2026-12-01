@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 import Mathlib.LinearAlgebra.Dual.Basis
+import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
@@ -167,25 +168,6 @@ variable {p : ℕ} [Fact p.Prime] {Γ R T T' ι : Type*} [Monoid Γ] [CommSemiri
   {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
   {ρ : Representation R Γ T} {σ : Representation R Γ T'} {γ : R →+* ℂ_[p]}
 
-private theorem transpose_toMatrix_dualBasis_mul (e : Basis ι R T)
-    (b : T' ≃ₗ[R] (T →ₗ[R] R)) (f : T' →ₗ[R] T') (h : T →ₗ[R] T) (a : R)
-    (heq : ∀ m r : ι, b (f (b.symm (e.dualBasis m))) (h (e r)) =
-      a • b (b.symm (e.dualBasis m)) (e r)) :
-    (f.toMatrix (e.dualBasis.map b.symm) (e.dualBasis.map b.symm))ᵀ * h.toMatrix e e =
-      a • (1 : Matrix ι ι R) := by
-  set w : Basis ι R T' := e.dualBasis.map b.symm
-  ext m r
-  have htr (n : ι) : (f.toMatrix w w)ᵀ m n = b (f (w m)) (e n) := by
-    rw [Matrix.transpose_apply]
-    simp [LinearMap.toMatrix_apply, w]
-  have hsum : ∑ n, b (f (w m)) (e n) * h.toMatrix e e n r = b (f (w m)) (h (e r)) := by
-    rw [← e.sum_repr (h (e r)), map_sum]
-    simp [← LinearMap.toMatrix_apply e e h, mul_comm]
-  rw [Matrix.mul_apply]
-  simp_rw [htr]
-  rw [hsum]
-  simpa [w, Matrix.one_apply, Finsupp.single_apply, eq_comm] using heq m r
-
 /-- If `e` is a finite `R`-basis of `T`, `ρ` admits a column Hodge–Tate frame `P` of weights `k`
 in `e`, every scalar `γ r` is eventually fixed by `j g` near `1`, and `b : T' ≃ₗ[R] (T →ₗ[R] R)`
 is a perfect pairing satisfying pointwise `b (σ g x) (ρ g y) = a g • b x y` with
@@ -204,18 +186,24 @@ theorem exists_basis_hodgeTateMaps_of_pairing (e : Basis ι R T)
       (∀ i : ι, d i ∈ hodgeTateMaps j σ γ (-c - k i)) ∧
         ∀ i l : ι, d i (b.symm (e.dualBasis l)) = P l i := by
   let w : Basis ι R T' := e.dualBasis.map b.symm
+  have hB : LinearMap.toMatrix₂ w e b.toLinearMap = 1 := by
+    ext m r
+    simp [LinearMap.toMatrix₂_apply, w, Matrix.one_apply, Finsupp.single_apply, eq_comm]
   have heq_all : ∀ᶠ g in comap j (𝓝 1), ∀ m r : ι,
-      b (σ g (b.symm (e.dualBasis m))) (ρ g (e r)) =
-        a g • b (b.symm (e.dualBasis m)) (e r) :=
-    Filter.eventually_all.mpr fun m ↦
-      Filter.eventually_all.mpr fun r ↦ h_equiv (b.symm (e.dualBasis m)) (e r)
+      b (σ g (w m)) (ρ g (e r)) = a g • b (w m) (e r) :=
+    Filter.eventually_all.mpr fun m ↦ Filter.eventually_all.mpr fun r ↦ h_equiv (w m) (e r)
   have hrows : ∀ᶠ g in comap j (𝓝 1), ∀ i l : ι,
       (Pᵀ * ((σ g).toMatrix w w).map γ) i l =
         twist (-(-c - k i)) (j g).toRingEquiv * j g • Pᵀ i l := by
     filter_upwards [h_cols, h_char, heq_all] with g hg hc heq i l
     set M : Matrix ι ι R := ((σ g).toMatrix w w)ᵀ
-    have hmul : M * (ρ g).toMatrix e e = a g • (1 : Matrix ι ι R) :=
-      transpose_toMatrix_dualBasis_mul e b (σ g) (ρ g) (a g) heq
+    have hmul : M * (ρ g).toMatrix e e = a g • (1 : Matrix ι ι R) := by
+      have hcomp := LinearMap.toMatrix₂_compl₁₂ w e w e b.toLinearMap (σ g) (ρ g)
+      rw [hB, Matrix.mul_one] at hcomp
+      rw [← hcomp]
+      ext m r
+      simpa [LinearMap.toMatrix₂_apply, w, Matrix.one_apply, Finsupp.single_apply, eq_comm] using
+        heq m r
     have hpaired : twist (-k i) (j g).toRingEquiv * (M.map γ *ᵥ P.col i) l =
         twist c (j g).toRingEquiv * j g • P l i := by
       have h1 := congrFun (congrArg (M.map γ *ᵥ ·) (hg i)) l
