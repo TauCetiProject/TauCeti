@@ -36,6 +36,8 @@ distance of a random walk on `G` to the uniform law is controlled.
 
 ## Main results
 
+* `MeasureTheory.Measure.plancherelSum_def`: the Plancherel sum as a sum over the nontrivial
+  irreducible characters.
 * `MeasureTheory.Measure.plancherelSum_eq_card_mul_sum_sq_sub_sq`: for every measure,
   `plancherelSum ν = |G| ∑_g ν(g)² − (∑_g ν(g))²`.
 * `MeasureTheory.Measure.card_mul_sum_sq_sub_inv_card_eq_plancherelSum`: **Plancherel's identity**
@@ -72,6 +74,15 @@ noncomputable def plancherelSum (ν : Measure G) : ℂ :=
     TauCeti.irreducibleCharacter ℂ i 1 *
       ∑ h, ∑ k, ((ν.real {h} * ν.real {k} : ℝ) : ℂ) * TauCeti.irreducibleCharacter ℂ i (h * k⁻¹)
 
+open scoped Classical in
+/-- The Plancherel sum unfolded as the sum over the nontrivial irreducible complex characters `χ`
+of `χ(1) ∑_{h,k} ν(h) ν(k) χ(h k⁻¹)`, giving access to the term of each character. -/
+theorem plancherelSum_def (ν : Measure G) :
+    plancherelSum ν = ∑ i with TauCeti.irreducibleCharacter ℂ i ≠ 1,
+      TauCeti.irreducibleCharacter ℂ i 1 *
+        ∑ h, ∑ k, ((ν.real {h} * ν.real {k} : ℝ) : ℂ) *
+          TauCeti.irreducibleCharacter ℂ i (h * k⁻¹) := (rfl)
+
 /-- The Plancherel sum of any measure on a finite group is `|G| ∑_g ν(g)² − (∑_g ν(g))²`: the sum
 over all irreducible characters is `|G| ∑_g ν(g)²` by Plancherel's identity in character form, and
 the trivial character contributes `(∑_g ν(g))²`. -/
@@ -101,7 +112,7 @@ theorem plancherelSum_eq_card_mul_sum_sq_sub_sq (ν : Measure G) :
   have hsplit := sum_filter_add_sum_filter_not univ
     (fun i => TauCeti.irreducibleCharacter ℂ i ≠ 1) T
   rw [hfilter, sum_singleton, hi₀T, hall] at hsplit
-  rw [plancherelSum]
+  rw [plancherelSum_def]
   refine (Finset.sum_congr rfl fun i _ => ?_).trans (eq_sub_of_add_eq hsplit) |>.trans ?_
   · simp [hT, ha]
   · push_cast
