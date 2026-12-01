@@ -192,6 +192,27 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.appLE_eq_id_of_eq_id {f : X ⟶ X}
   rw [Scheme.Hom.appLE, Scheme.Hom.id_app]
   exact (Category.id_comp _).trans (X.presheaf.map_id _)
 
+/-- Pulling a section to a nested open and identifying its top sections is restriction to
+that open. -/
+lemma _root_.AlgebraicGeometry.Scheme.Opens.topIso_hom_appLE {X : Scheme.{u}}
+    (U V : X.Opens) (s : Γ(X, V))
+    (he : (⊤ : (U.ι ⁻¹ᵁ V).toScheme.Opens) ≤
+      ((U.ι ⁻¹ᵁ V).ι ≫ U.ι) ⁻¹ᵁ V) :
+    (U.ι ⁻¹ᵁ V).topIso.hom
+      (((U.ι ⁻¹ᵁ V).ι ≫ U.ι).appLE V ⊤ he s) = U.ι.app V s := by
+  let W := U.ι ⁻¹ᵁ V
+  have hcomp : (W.ι ≫ U.ι).appLE V ⊤ he =
+      U.ι.app V ≫ W.ι.appLE W ⊤ W.ι_preimage_self.ge :=
+    Scheme.Hom.comp_appLE W.ι U.ι V ⊤ he
+  have heq : W.ι.appLE W ⊤ W.ι_preimage_self.ge ≫ W.topIso.hom =
+      𝟙 Γ(U.toScheme, W) := by
+    -- The appLE/topIso components are the presheaf restrictions on definitionally equal
+    -- opens; their composite is the restriction along the unique identity inclusion.
+    erw [Scheme.Opens.ι_appLE, Scheme.Opens.topIso_hom, ← Functor.map_comp]
+    convert U.toScheme.presheaf.map_id (Opposite.op W) using 1
+  rw [hcomp, CommRingCat.comp_apply]
+  exact ConcreteCategory.congr_hom heq (U.ι.app V s)
+
 /-- In a commutative square `g' ≫ f = f' ≫ g`, for an open `W' ⊆ g⁻¹ W` of the base `S'`, the
 preimage `f'⁻¹ W'` lies inside `g'⁻¹ (f⁻¹ W)`, so it equals its intersection with it. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq
