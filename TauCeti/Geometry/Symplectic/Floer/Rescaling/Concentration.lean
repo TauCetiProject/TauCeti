@@ -264,29 +264,12 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_
       (fun n ↦ hcont _) (fun n ↦ hfl _) (hconc z hz)
   refine ⟨ψ, c', ε, w, hψ, hε, hc', hε0, hwconv, hw, hwK, hhol, hκw, ?_⟩
   -- On small discs about `z`, the energies along `φ ∘ ψ` converge to `m z` plus the energy of `v`
-  -- on the punctured disc, so the area of the bubble is at most that.
-  have hle : ∀ᶠ r in 𝓝[>] 0, ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤
-      ENNReal.ofReal (m z + ∫ y in ball z r \ {z}, ω.floerEnergyDensity Ks Kt v y) := by
-    filter_upwards [hm z hz, self_mem_nhdsWithin,
-      nhdsWithin_le_nhds (eventually_closedBall_subset (hΩ.mem_nhds (hZΩ hz)))] with r hr hr0 hrΩ
-    have hball : ball z r ⊆ Ω := ball_subset_closedBall.trans hrΩ
-    have heq (n : ℕ) : ∫⁻ y in ball z r,
-        ENNReal.ofReal (ω.floerEnergyDensity Ks Kt (u (φ (ψ n))) y) =
-        ENNReal.ofReal (∫ y in ball z r, ω.floerEnergyDensity Ks Kt (u (φ (ψ n))) y) :=
-      (ofReal_integral_eq_lintegral_ofReal ((hint _).mono_set hball)
-        (ae_restrict_of_forall_mem measurableSet_ball fun y hy ↦
-          floerEnergyDensity_nonneg hω (hJt y (hΩD (hball hy)) _) (hfl _ y (hball hy)))).symm
-    refine (hwle r hr0).trans_eq ?_
-    simp_rw [heq]
-    exact ((ENNReal.continuous_ofReal.tendsto _).comp (hr.comp hψ.tendsto_atTop)).liminf_eq
-  -- The energy of `v` on the punctured discs tends to zero.
+  -- on the punctured disc, which tends to zero with the radius.
   obtain ⟨r₀, hr₀, -, hr₀S⟩ :=
     exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ Z.finite_toSet (hZΩ hz)
-  have hzero := tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero hr₀ (hint_v.mono_set hr₀S)
-  refine ge_of_tendsto ((ENNReal.continuous_ofReal.tendsto _).comp ?_) hle
-  simpa using tendsto_const_nhds.add hzero
+  exact le_ofReal_of_tendsto_setIntegral_ball hΩ (hZΩ hz) hr₀ (hint_v.mono_set hr₀S)
+    (fun n ↦ hint _) (fun n y hy ↦ floerEnergyDensity_nonneg hω (hJt y (hΩD hy) _) (hfl _ y hy))
+    ((hm z hz).mono fun r hr ↦ hr.comp hψ.tendsto_atTop) hwle
 
 end IsNondegenerate
 
