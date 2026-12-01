@@ -111,15 +111,11 @@ private lemma projectionFormulaHomologicalComplexXIso_inv_d₁ (p q m : I) :
           (curriedTensor D) c p q m) := by
   by_cases hp : c.Rel p (c.next p)
   · by_cases hm : c.next p + q = m
-    · simp only [mapBifunctor.d₁_eq (c₂ := c) _ _ _ c hp q m hm, Units.smul_def,
-        Preadditive.zsmul_comp, Preadditive.comp_zsmul, L.map_zsmul,
-        curriedTensor_map_app, Category.assoc, ι_projectionFormulaHomologicalComplexXIso_inv,
-        mapHomologicalComplex_obj_d, L.map_comp]
-      simpa only [map_id, MonoidalCategory.tensorHom_id, comp_obj, prod_obj, id_obj,
-        mapHomologicalComplex_obj_X, curriedTensor_obj_obj] using congrArg
-        (fun f ↦ (ComplexShape.ε₁ c c c (p, q)).val • f)
-        (projectionFormula_inv_naturality_assoc L G e (K.d p (c.next p)) (𝟙 (E.X q))
-          (L.map (ιTensorObj ((G.mapHomologicalComplex c).obj K) E (c.next p) q m hm)))
+    · simp [mapBifunctor.d₁_eq (c₂ := c) _ _ _ c hp q m hm,
+        ι_projectionFormulaHomologicalComplexXIso_inv, ← tensorHom_id]
+      simpa using projectionFormula_inv_naturality_assoc L G e (K.d p (c.next p))
+        (𝟙 (E.X q))
+        (L.map (ιTensorObj ((G.mapHomologicalComplex c).obj K) E (c.next p) q m hm))
     · simp [mapBifunctor.d₁_eq_zero' (c₂ := c) _ _ _ c hp q m hm]
   · simp [mapBifunctor.d₁_eq_zero _ _ _ _ p q m hp]
 
@@ -131,15 +127,12 @@ private lemma projectionFormulaHomologicalComplexXIso_inv_d₂ (p q m : I) :
           (curriedTensor D) c p q m) := by
   by_cases hq : c.Rel q (c.next q)
   · by_cases hm : p + c.next q = m
-    · simp only [mapBifunctor.d₂_eq (c₁ := c) _ _ _ c p hq m hm, Units.smul_def,
-        Preadditive.zsmul_comp, Preadditive.comp_zsmul, L.map_zsmul,
-        curriedTensor_obj_map, Category.assoc, ι_projectionFormulaHomologicalComplexXIso_inv,
-        mapHomologicalComplex_obj_d, L.map_comp]
-      simpa only [map_id, MonoidalCategory.id_tensorHom, comp_obj, prod_obj, id_obj,
-        mapHomologicalComplex_obj_X, curriedTensor_obj_obj] using congrArg
-        (fun f ↦ (ComplexShape.ε₂ c c c (p, q)).val • f)
-        (projectionFormula_inv_naturality_assoc L G e (𝟙 (K.X p)) (E.d q (c.next q))
-          (L.map (ιTensorObj ((G.mapHomologicalComplex c).obj K) E p (c.next q) m hm)))
+    · simp [mapBifunctor.d₂_eq (c₁ := c) _ _ _ c p hq m hm, Units.smul_def,
+        ι_projectionFormulaHomologicalComplexXIso_inv, ← id_tensorHom]
+      congr 1
+      simpa using projectionFormula_inv_naturality_assoc L G e (𝟙 (K.X p))
+        (E.d q (c.next q))
+        (L.map (ιTensorObj ((G.mapHomologicalComplex c).obj K) E p (c.next q) m hm))
     · simp [mapBifunctor.d₂_eq_zero' (c₁ := c) _ _ _ c p hq m hm]
   · simp [mapBifunctor.d₂_eq_zero _ _ _ _ p q m hq]
 
@@ -242,28 +235,14 @@ theorem _root_.HomologicalComplex.projectionFormulaHomologicalComplexIso_id_hom
         tensorHom (L₂ := E) (𝟙 K) (t.hom.app E) =
       t.hom.app _ ≫ tensorHom (L₁ := K) (t.hom.app K) (𝟙 E) := by
   dsimp only
-  apply (cancel_epi
-    ((𝟭 C).projectionFormulaHomologicalComplexIso (𝟭 _)
-      (Functor.isoWhiskerLeft _ (Functor.rightUnitor _)) K E).inv).1
-  rw [Iso.inv_hom_id_assoc]
   apply Hom.ext
   funext n
-  refine mapBifunctor.hom_ext fun p q hpq ↦ ?_
-  simp only [comp_f, ι_tensorHom, Functor.ι_projectionFormulaHomologicalComplexIso_inv_f_assoc,
-    Functor.mapHomologicalComplexIdIso_hom_app_f, Functor.mapHomologicalComplex_obj_X,
-    Functor.id_obj, curriedTensor_obj_obj, id_f, tensorHom_id, id_whiskerRight,
-    Iso.app_inv, Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app,
-    Functor.rightUnitor_inv_app, Functor.prod_obj, Functor.id_map,
-    tensor_obj, Category.id_comp]
-  have h := ι_tensorHom
-    (L₁ := K) ((Functor.mapHomologicalComplexIdIso C c).hom.app K) (𝟙 E) p q n hpq
-  simp only [Functor.mapHomologicalComplexIdIso_hom_app_f, Functor.id_obj,
-    Functor.mapHomologicalComplex_obj_X, id_f, tensorHom_id,
-    id_whiskerRight, Category.id_comp] at h
-  refine (Eq.trans ?_ h).symm
-  -- Cancel the native identity component without unfolding the tensor degree object.
-  exact congrArg (fun f ↦
-    ιTensorObj (((𝟭 C).mapHomologicalComplex c).obj K) E p q n hpq ≫ f)
-    (Category.id_comp _)
+  apply (𝟭 C).map_tensorObj_hom_ext
+  intro p q hpq
+  simp only [comp_f, Functor.map_ι_projectionFormulaHomologicalComplexIso_hom_f_assoc]
+  simp only [Functor.mapHomologicalComplexIdIso_hom_app_f]
+  -- The identity component uses the graded presentation of the tensor degree.
+  erw [Category.id_comp, Category.id_comp]
+  simp
 
 end CategoryTheory.Functor
