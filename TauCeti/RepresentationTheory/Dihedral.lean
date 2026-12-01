@@ -155,11 +155,10 @@ theorem dihedralRep_injective_iff [Nontrivial R] :
   · intro h
     refine (injective_iff_map_eq_one _).mpr ?_
     rintro (i | i) hg
-    · have h00 := congrArg (fun M : GL (Fin 2) R => (M : Matrix (Fin 2) (Fin 2) R) 0 0) hg
-      simp at h00
+    · have h00 : ψ i = 1 := by
+        simpa using congrArg (fun M : GL (Fin 2) R => (M : Matrix (Fin 2) (Fin 2) R) 0 0) hg
       rw [one_def, h (h00.trans (map_zero_eq_one ψ).symm)]
-    · have h00 := congrArg (fun M : GL (Fin 2) R => (M : Matrix (Fin 2) (Fin 2) R) 0 0) hg
-      simp at h00
+    · simpa using congrArg (fun M : GL (Fin 2) R => (M : Matrix (Fin 2) (Fin 2) R) 0 0) hg
 
 end Semiring
 
