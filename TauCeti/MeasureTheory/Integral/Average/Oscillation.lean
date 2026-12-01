@@ -40,6 +40,9 @@ and in any normed space of values the `γ`-th powers satisfy the same bound up t
 * `TauCeti.setIntegral_norm_sub_setAverage_le_two_mul`: `∫_s ‖f - f_s‖ ≤ 2 ∫_s ‖f - c‖`.
 * `TauCeti.setIntegral_norm_sub_setAverage_rpow_le_two_rpow_mul`:
   `∫_s ‖f - f_s‖^γ ≤ 2^γ ∫_s ‖f - c‖^γ` for `1 ≤ γ`.
+* `TauCeti.setLIntegral_restrict_enorm_sub_setAverage_le_two_mul`: restricting the measure to any
+  set `Ω` costs at most a factor `2`, `∫_{s ∩ Ω} ‖f - f_{s ∩ Ω}‖ ≤ 2 ∫_s ‖f - f_s‖`, with no
+  integrability or finiteness assumption.
 * `TauCeti.rpow_setAverage_norm_le_setAverage_norm_rpow`: Jensen's inequality
   `(⨍_s ‖g‖) ^ γ ≤ ⨍_s ‖g‖ ^ γ` for `γ ≥ 1`.
 * `TauCeti.setAverage_norm_sub_setAverage_rpow_le`: `⨍_s ‖f - f_s‖ ^ γ ≤ 2 ^ γ ⨍_s ‖f - c‖ ^ γ`
@@ -104,6 +107,53 @@ theorem setIntegral_norm_sub_setAverage_le_two_mul (hs : μ s ≠ ⊤) (hf : Int
     (c : F) : ∫ x in s, ‖f x - ⨍ y in s, f y ∂μ‖ ∂μ ≤ 2 * ∫ x in s, ‖f x - c‖ ∂μ := by
   simpa using setIntegral_norm_sub_setAverage_rpow_le_two_rpow_mul hs le_rfl hf.aestronglyMeasurable
     c (by simp_rw [Real.rpow_one]; exact (hf.sub (integrableOn_const hs)).norm)
+
+omit [CompleteSpace F] in
+/-- **Restricting the measure costs at most a factor `2` in the mean oscillation.** For any set
+`Ω`, the oscillation of `f` on `s` for `μ.restrict Ω`, about its average for `μ.restrict Ω`, is at
+most twice its oscillation on `s` for `μ`, about its average for `μ`:
+`∫_{s ∩ Ω} ‖f - f_{s ∩ Ω}‖ ≤ 2 ∫_s ‖f - f_s‖`. -/
+theorem setLIntegral_restrict_enorm_sub_setAverage_le_two_mul (Ω : Set X) :
+    ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ.restrict Ω‖ₑ ∂μ.restrict Ω ≤
+      2 * ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ‖ₑ ∂μ := by
+  by_cases hint : IntegrableOn f s μ ∧ CompleteSpace F ∧ μ.restrict Ω s ≠ ⊤
+  · -- The average over `s` for `μ.restrict Ω` is at least as good a constant as the one for `μ`.
+    obtain ⟨hint, _, hfin⟩ := hint
+    have hle : (μ.restrict Ω).restrict s ≤ μ.restrict s :=
+      Measure.restrict_mono subset_rfl Measure.restrict_le_self
+    have hm : AEStronglyMeasurable f ((μ.restrict Ω).restrict s) :=
+      hint.restrict.aestronglyMeasurable
+    have h := eLpNorm_sub_setAverage_le (f := f) hfin le_rfl (⨍ z in s, f z ∂μ)
+    rw [eLpNorm_one_eq_lintegral_eNorm (f := fun y ↦ f y - _) (hm.sub aestronglyMeasurable_const),
+      eLpNorm_one_eq_lintegral_eNorm (f := fun y ↦ f y - _)
+        (hm.sub aestronglyMeasurable_const)] at h
+    exact h.trans (by gcongr)
+  · -- Otherwise the average over `s` for `μ` vanishes, and the one for `μ.restrict Ω` is at most
+    -- the mean of `‖f‖` there.
+    have hc : ⨍ z in s, f z ∂μ = 0 := by
+      rcases not_and_or.1 hint with h | h
+      · rw [setAverage_eq, integral_undef h, smul_zero]
+      rcases not_and_or.1 h with h | h
+      · rw [average, integral_of_not_completeSpace h]
+      · have hs : μ s = ⊤ :=
+          top_unique ((not_ne_iff.1 h).symm.trans_le (Measure.restrict_apply_le _ _))
+        simp [setAverage_eq, measureReal_def, hs]
+    rw [hc]
+    simp only [sub_zero]
+    calc ∫⁻ y in s, ‖f y - ⨍ z in s, f z ∂μ.restrict Ω‖ₑ ∂μ.restrict Ω
+        ≤ ∫⁻ y in s, (‖f y‖ₑ + ‖⨍ z in s, f z ∂μ.restrict Ω‖ₑ) ∂μ.restrict Ω :=
+          lintegral_mono fun _ ↦ eNorm_sub_le
+      _ = ∫⁻ y in s, ‖f y‖ₑ ∂μ.restrict Ω +
+            ‖⨍ z in s, f z ∂μ.restrict Ω‖ₑ * μ.restrict Ω s := by
+          rw [lintegral_add_right _ measurable_const, setLIntegral_const]
+      _ ≤ ∫⁻ y in s, ‖f y‖ₑ ∂μ.restrict Ω + ∫⁻ y in s, ‖f y‖ₑ ∂μ.restrict Ω := by
+          rw [mul_comm]
+          gcongr
+          exact measure_mul_enorm_setAverage_le _ _ _
+      _ = 2 * ∫⁻ y in s, ‖f y‖ₑ ∂μ.restrict Ω := (two_mul _).symm
+      _ ≤ 2 * ∫⁻ y in s, ‖f y‖ₑ ∂μ := by
+          gcongr
+          exact Measure.restrict_le_self
 
 omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- **Jensen's inequality for a power of a mean.** For `γ ≥ 1`, if `‖g‖ ^ γ` is integrable on

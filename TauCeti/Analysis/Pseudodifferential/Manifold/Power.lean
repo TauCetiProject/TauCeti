@@ -65,8 +65,13 @@ The same holds for every real `s ≥ 0`:
 isomorphism of `L²(M, μ)` onto `H^{s m}(M)`
 (`TauCeti.IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow`), so the
 norm of `H^{s m}(M)` is equivalent to `‖A^s x‖`
-(`TauCeti.IsClassicalElliptic.exists_norm_le_mul_norm_posPow`). For `0 ≤ θ ≤ 1` this is complex
-interpolation: the domain of `A^θ` is the interpolation space `[L²(M, μ), dom A]_θ`
+(`TauCeti.IsClassicalElliptic.exists_norm_le_mul_norm_posPow`). More generally `A^{-σ}` is an
+isomorphism of `H^{τ m}(M)` onto `H^{(σ + τ) m}(M)` for all real `σ, τ ≥ 0` (in the namespace
+`TauCeti`,
+`IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_chartSobolevToLp`), so
+`A^{-σ}` gains exactly `σ m` orders
+(`TauCeti.IsClassicalElliptic.negPow_chartSobolevRealization_mem_range_iff`). For `0 ≤ θ ≤ 1` this
+is complex interpolation: the domain of `A^θ` is the interpolation space `[L²(M, μ), dom A]_θ`
 (`LinearPMap.domainCoupleComplexMethodEquiv`), the isomorphisms `H⁰(M) ≃ L²(M, μ)` and
 `A^{-1} : L²(M, μ) ≃ H^m(M)` identify the couple `(L²(M, μ), dom A)` with `(H⁰(M), H^m(M))`, and
 `[H⁰(M), H^m(M)]_θ = H^{θ m}(M)` (`TauCeti.chartSobolevComplexMethodEquiv`). A general `s` is
@@ -127,6 +132,9 @@ bounded `L²(M, μ) → H^{s m}(M)`, uniformly in `t`, describes `A^{-σ}` modul
   `TauCeti.IsClassicalElliptic.exists_norm_le_mul_norm_posPow`: for real `s ≥ 0`, `A^{-s}` is an
   isomorphism of `L²(M, μ)` onto `H^{s m}(M)`, and the norm of `H^{s m}(M)` is equivalent to
   `‖A^s x‖`.
+* `IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_chartSobolevToLp`,
+  `TauCeti.IsClassicalElliptic.negPow_chartSobolevRealization_mem_range_iff`: for real
+  `σ, τ ≥ 0`, `A^{-σ}` is an isomorphism of `H^{τ m}(M)` onto `H^{(σ + τ) m}(M)`.
 * `TauCeti.IsClassicalElliptic.domain_posPow_chartSobolevRealization_subset_range`,
   `TauCeti.IsClassicalElliptic.range_chartSobolevToLp_subset_domain_posPow_chartSobolevRealization`:
   `H^{k m}(M) ⊆ dom A^s ⊆ H^{j m}(M)` for natural `j ≤ s ≤ k`.
@@ -738,6 +746,45 @@ theorem IsClassicalElliptic.exists_norm_le_mul_norm_posPow
         ⟨_, hPe.chartSobolevToLp_mem_domain_posPow hA h hpos hker x⟩‖ ≤ C * ‖x‖ := by
   obtain ⟨e, he⟩ := hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow hA h hpos hker s
   exact exists_norm_le_mul_norm_posPow_of_negPow_eq hA h hpos hker _ e he _
+
+/-- **`A^{-σ}` is an isomorphism of `H^{τ m}(M)` onto `H^{(σ + τ) m}(M)`.** Let `P` be elliptic of
+order `m ≥ 0`, with a strictly positive self-adjoint realization `A` in `L²(M, μ)` that has
+compact resolvent. For all real `σ, τ ≥ 0`, there is an isomorphism of Banach spaces
+`e : H^{τ m}(M) ≃ H^{(σ + τ) m}(M)` that is `A^{-σ}` read in `L²(M, μ)`. -/
+theorem IsClassicalElliptic.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_chartSobolevToLp
+    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
+    (σ τ : ℝ≥0) :
+    ∃ e : chartSobolevSpace hc ψ (τ * m) ≃L[ℂ] chartSobolevSpace hc ψ ((σ + τ : ℝ≥0) * m), ∀ x,
+      chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg (σ + τ).coe_nonneg hm) (e x) =
+        (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h σ
+          (chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg τ.coe_nonneg hm) x) := by
+  -- `e = e_{σ + τ} ∘ e_τ⁻¹`, where `e_r : L²(M, μ) ≃ H^{r m}(M)` is `A^{-r}`, and
+  -- `A^{-(σ + τ)} = A^{-σ} A^{-τ}`.
+  obtain ⟨eτ, heτ⟩ := hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow hA h hpos hker τ
+  obtain ⟨eστ, heστ⟩ :=
+    hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow hA h hpos hker (σ + τ)
+  refine ⟨eτ.symm.trans eστ, fun x ↦ ?_⟩
+  rw [ContinuousLinearEquiv.trans_apply, heστ, LinearPMap.negPow_add hpos, mul_apply_eq_comp,
+    ← heτ, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- **`A^{-σ}` gains exactly `σ m` orders.** Let `P` be elliptic of order `m ≥ 0`, with a strictly
+positive self-adjoint realization `A` in `L²(M, μ)` that has compact resolvent. For `f ∈ L²(M, μ)`
+and real `σ, τ ≥ 0`, `A^{-σ} f ∈ H^{(σ + τ) m}(M)` if and only if `f ∈ H^{τ m}(M)`. -/
+theorem IsClassicalElliptic.negPow_chartSobolevRealization_mem_range_iff
+    (hPe : IsClassicalElliptic m P) (hker : (chartSobolevRealization hμ hc ψ hψ P hm).ker = ⊥)
+    (σ τ : ℝ≥0) (f : Lp ℂ 2 μ) :
+    (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h σ f ∈
+        range (chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg (σ + τ).coe_nonneg hm)) ↔
+      f ∈ range (chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg τ.coe_nonneg hm)) := by
+  obtain ⟨e, he⟩ :=
+    hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow_chartSobolevToLp hA h hpos hker
+      σ τ
+  constructor
+  · rintro ⟨y, hy⟩
+    refine ⟨e.symm y, LinearPMap.negPow_injective (hA := hA) (h := h) hpos hker σ ?_⟩
+    rw [← he, ContinuousLinearEquiv.apply_symm_apply, hy]
+  · rintro ⟨x, rfl⟩
+    exact ⟨e x, he x⟩
 
 end RealPower
 
