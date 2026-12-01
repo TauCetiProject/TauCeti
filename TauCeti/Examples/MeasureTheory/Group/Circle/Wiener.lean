@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Circle.Wiener
+import TauCeti.MeasureTheory.Group.Circle
 
 /-!
 # Checks for Wiener's lemma on the circle

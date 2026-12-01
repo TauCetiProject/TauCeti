@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.MeasureTheory.Group.Circle
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -58,10 +59,6 @@ open Complex ComplexConjugate Filter Finset MeasureTheory Topology
 namespace MeasureTheory.Measure
 
 variable (σ : Measure Circle) [IsFiniteMeasure σ]
-
-/-- The moment `z ↦ zⁿ` of a finite measure on the circle is integrable. -/
-theorem integrable_coe_pow (n : ℕ) : Integrable (fun z : Circle ↦ (z : ℂ) ^ n) σ :=
-  (integrable_const (1 : ℝ)).mono (by fun_prop) (ae_of_all _ fun z ↦ by simp)
 
 /-- **Atoms from twisted Cesàro means of the moments.** For a finite measure `σ` on the circle
 and a point `a` of the circle, the means `N⁻¹ ∑_{n < N} conj(a)ⁿ ∫ zⁿ dσ(z)` converge to the mass
