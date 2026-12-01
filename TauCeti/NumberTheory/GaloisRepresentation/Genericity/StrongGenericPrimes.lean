@@ -103,11 +103,14 @@ theorem isStrongGenericAt_iff_of_isArithFrobAt (Q : Ideal (𝓞 L)) [Q.IsPrime]
   have hconj := hγ ▸ hσ.conj γ
   exact (isStronglyGenericAt_iff_of_mul_inv_mem (hconj.mul_inv_mem_inertia hτ)).mp hgen
 
-/-- In positive coefficient characteristic, a strongly generic prime of any residue degree
-forces infinitely many strongly generic primes of absolute residue degree one. -/
+/-- A strongly generic prime of any residue degree forces infinitely many strongly generic
+primes of absolute residue degree one. The initial prime forces positive coefficient
+characteristic. -/
 theorem IsStrongGenericAt.infinite_setOf_isStrongGenericAt_degree_one
-    (hv : r.IsStrongGenericAt v) (hk : ringChar k ≠ 0) :
+    (hv : r.IsStrongGenericAt v) :
     {w | r.IsStrongGenericAt w ∧ (absNorm w.asIdeal).Prime}.Infinite := by
+  have hv' := isStrongGenericAt_iff.mp hv
+  have hk : ringChar k ≠ 0 := fun h ↦ hv'.1 (by simp [h])
   let ℓ := ringChar k
   have : NeZero ℓ := ⟨hk⟩
   let N := CyclotomicField ℓ L
@@ -117,7 +120,7 @@ theorem IsStrongGenericAt.infinite_setOf_isStrongGenericAt_degree_one
   have hζ := IsCyclotomicExtension.zeta_spec ℓ L N
   obtain ⟨⟨P, hP, hPv⟩⟩ : Nonempty (v.asIdeal.primesOver (𝓞 N)) := inferInstance
   obtain ⟨σ, hσ⟩ := NumberField.exists_isArithFrobAt F P (ne_bot_of_liesOver_of_ne_bot v.ne_bot P)
-  have hgen := (isStrongGenericAt_iff.mp hv).2 (P.under (𝓞 L)) _ hσ.restrictNormal
+  have hgen := hv'.2 (P.under (𝓞 L)) _ hσ.restrictNormal
   have hfinite : {w : HeightOneSpectrum (𝓞 F) | (ℓ : 𝓞 F) ∈ w.asIdeal}.Finite := by
     refine (Ideal.finite_factors (I := span {(ℓ : 𝓞 F)}) ?_).subset ?_
     · simpa only [ne_eq, Ideal.zero_eq_bot, span_singleton_eq_bot, Nat.cast_eq_zero] using hk
@@ -126,8 +129,7 @@ theorem IsStrongGenericAt.infinite_setOf_isStrongGenericAt_degree_one
     (ConjClasses.mk σ)).sdiff hfinite).mono ?_
   rintro w ⟨⟨hw, hdeg⟩, hℓw⟩
   have hcast : (absNorm w.asIdeal : k) = absNorm v.asIdeal := by
-    have h := Chebotarev.natCast_absNorm_eq_of_mem_frobeniusPrimeSet hζ
-      (isStrongGenericAt_iff.mp hv).1 P hσ hw hℓw
+    have h := Chebotarev.natCast_absNorm_eq_of_mem_frobeniusPrimeSet hζ hv'.1 P hσ hw hℓw
     rw [ZMod.natCast_eq_natCast_iff] at h
     exact (CharP.natCast_eq_natCast k ℓ).mpr h
   obtain ⟨⟨Q, hQ, hQw⟩, hσQ⟩ := Chebotarev.exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hw
