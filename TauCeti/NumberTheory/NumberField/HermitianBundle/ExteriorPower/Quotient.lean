@@ -27,7 +27,8 @@ isometrically. The map sends `(x₁ ∧ ⋯ ∧ x_p) ⊗ (y₁ ∧ ⋯ ∧ y_q)`
 `F × E ⧸ F ≃ E`, `(x, y) ↦ x + s y` (`Submodule.prodEquivOfSection`), it is the wedge product
 `TauCeti.exteriorPower.wedgeTensorEquivOfFinrank` (the map of
 `TauCeti.HermitianBundle.isometryEquivDetProd`) followed by the induced map of top exterior
-powers.
+powers. The isometry does not depend on the choice of section, so
+`TauCeti.HermitianBundle.isometryEquivDetQuotient` is canonical.
 
 It is an isometry by a Gram determinant computation at each embedding `σ`. Write
 `s yⱼ = Lⱼ + wⱼ` in `E_σ` with `Lⱼ` orthogonal to `F_σ` (the lift defining the quotient metric)
@@ -47,6 +48,10 @@ matrix with diagonal blocks the Gram matrices of the `xᵢ` and of the `Lⱼ`.
 
 * `TauCeti.HermitianMetric.exteriorPower_form_wedgeQuotient`: the map multiplies the exterior
   power forms.
+* `TauCeti.HermitianMetric.isometryEquivWedgeQuotient_eq`: the isometries built from any two
+  sections are equal.
+* `TauCeti.HermitianBundle.isometryEquivDetQuotient_eq`: `det F ⊗ det (Ē ⧸ F) ≅ det Ē` is the
+  isometry `x ⊗ y ↦ x ∧ s y` for every section `s`.
 
 ## References
 
@@ -256,8 +261,8 @@ theorem isometryEquivWedgeQuotient_apply {p q n : ℕ} (hp : Module.finrank (�
     (exteriorPower.wedgeTensorEquivOfFinrank_apply hp hq hpq t)
 
 /-- **The isometry does not depend on the section**: for two sections `s, s'` of `E → E ⧸ F`,
-the isometries `x ⊗ y ↦ x ∧ s y` and `x ⊗ y ↦ x ∧ s' y` are equal, because `s - s'` takes values
-in `F` and `⋀ᵖ⁺¹ F = 0` (`TauCeti.exteriorPower.prodEquivOfSection_wedgeTensor_eq`). -/
+the isometries `x ⊗ y ↦ x ∧ s y` and `x ⊗ y ↦ x ∧ s' y` are equal. The underlying algebraic
+statement is `TauCeti.exteriorPower.prodEquivOfSection_wedgeTensor_eq`. -/
 theorem isometryEquivWedgeQuotient_eq (s' : E ⧸ F →ₗ[𝓞 K] E) (hs' : F.mkQ ∘ₗ s' = LinearMap.id)
     {p q n : ℕ} (hp : Module.finrank (𝓞 K) F = p) (hq : Module.finrank (𝓞 K) (E ⧸ F) = q)
     (hpq : p + q = n) :

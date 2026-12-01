@@ -19,8 +19,8 @@ and let `s` be a section of the quotient map `M → M ⧸ F`. Through the splitt
 `(x₁ ∧ ⋯ ∧ x_p) ⊗ (y₁ ∧ ⋯ ∧ y_q) ↦ x₁ ∧ ⋯ ∧ x_p ∧ s y₁ ∧ ⋯ ∧ s y_q`.
 
 When `⋀ⁿ M` is torsion-free, this map does not depend on `s`: two sections differ by a map into
-`F`, and an exterior product with more than `rank F` factors in `F` vanishes
-(`Submodule.ιMulti_eq_of_sub_mem`).
+`F`, and moving factors by vectors of `F` does not change an exterior product that already has
+`rank F` factors in `F` (`Submodule.ιMulti_eq_of_sub_mem`).
 
 ## Main results
 
@@ -56,12 +56,9 @@ theorem prodEquivOfSection_wedgeTensor_eq (hs : F.mkQ ∘ₗ s = LinearMap.id)
       wedgeTensor R F (M ⧸ F) p q (p + q) rfl from LinearMap.congr_fun H t
   refine TensorProduct.ext (linearMap_ext (AlternatingMap.ext fun u ↦
     linearMap_ext (AlternatingMap.ext fun v ↦ ?_)))
-  change (F.prodEquivOfSection s hs).exteriorPower (p + q)
-      (wedgeTensor R F (M ⧸ F) p q (p + q) rfl (ιMulti R p u ⊗ₜ ιMulti R q v)) =
-    (F.prodEquivOfSection s' hs').exteriorPower (p + q)
-      (wedgeTensor R F (M ⧸ F) p q (p + q) rfl (ιMulti R p u ⊗ₜ ιMulti R q v))
-  simp only [wedgeTensor_tmul_ιMulti, Fin.cast_refl, Function.comp_id,
-    LinearEquiv.exteriorPower_apply_ιMulti]
+  simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.compAlternatingMap_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_coe, wedgeTensor_tmul_ιMulti, Fin.cast_refl,
+    Function.comp_id, LinearEquiv.exteriorPower_apply_ιMulti]
   -- The first `p` factors are those of `u`, in `F`; the others differ by `s (v j) - s' (v j)`.
   refine F.ιMulti_eq_of_sub_mem (Finset.univ.map (Fin.castAddEmb q)) (by simpa using hp)
     (fun i hi ↦ ?_) (fun i hi ↦ ?_) (fun i hi ↦ ?_)
