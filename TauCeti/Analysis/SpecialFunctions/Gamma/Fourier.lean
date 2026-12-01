@@ -95,21 +95,16 @@ private theorem norm_add_two_pi_I_mul_eq {a : ℂ} (ha : a.re ≠ 0) (ω : ℝ) 
     ‖a + 2 * Real.pi * Complex.I * ω‖ =
       |a.re| * (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) ^ ((1 : ℝ) / 2) := by
   have ha_pos : 0 < |a.re| := abs_pos.mpr ha
-  have hsq : ‖a + 2 * Real.pi * Complex.I * ω‖ ^ 2 =
-      |a.re| ^ 2 * (1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) := by
-    have hre : a.re * a.re = |a.re| ^ 2 := by rw [← sq, sq_abs]
-    simp only [Complex.sq_norm, Complex.normSq_apply, Real.norm_eq_abs,
-      Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-      Complex.re_ofNat, Complex.im_ofNat, mul_zero, mul_one, zero_mul, sub_zero, add_zero,
-      zero_add, hre]
-    rw [sq_abs ((2 * Real.pi / |a.re|) * ω + a.im / |a.re|)]
-    field_simp [ha_pos.ne']
-    ring
-  have hsqrt := congrArg Real.sqrt hsq
-  rw [Real.sqrt_sq (norm_nonneg _), Real.sqrt_mul (sq_nonneg _),
-    Real.sqrt_sq ha_pos.le, Real.sqrt_eq_rpow] at hsqrt
-  exact hsqrt
+  have hre : (a + 2 * Real.pi * Complex.I * ω).re = a.re := by simp
+  have him : (a + 2 * Real.pi * Complex.I * ω).im = a.im + 2 * Real.pi * ω := by simp
+  refine (sq_eq_sq₀ (norm_nonneg _) (by positivity)).mp ?_
+  have hpow : ((1 + ‖(2 * Real.pi / |a.re|) * ω + a.im / |a.re|‖ ^ 2) ^ ((1 : ℝ) / 2)) ^ 2 =
+      1 + ((2 * Real.pi / |a.re|) * ω + a.im / |a.re|) ^ 2 := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+    norm_num [Real.norm_eq_abs]
+  rw [Complex.sq_norm, Complex.normSq_apply, hre, him, mul_pow, hpow, ← sq, ← sq_abs a.re]
+  field_simp [ha_pos.ne']
+  ring
 
 private theorem norm_add_two_pi_I_mul_cpow_neg_le {s a : ℂ} (ha : a.re ≠ 0) (ω : ℝ) :
     ‖(a + 2 * Real.pi * Complex.I * ω) ^ (-s)‖ ≤
