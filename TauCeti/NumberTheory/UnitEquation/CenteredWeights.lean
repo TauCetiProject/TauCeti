@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 
 import TauCeti.Algebra.Order.BigOperators.Sum.PosPart
-import TauCeti.NumberTheory.NumberField.Global.Places.Height
+import TauCeti.NumberTheory.NumberField.SUnits.Height
 
 /-!
 # Centered local weights for large solutions of a unit equation
@@ -37,6 +37,10 @@ namespace TauCeti
 section Centering
 
 variable {V : Type*} [Fintype V] [Nonempty V] {n : ℕ}
+
+/-- For `1 ≤ n`, some index of `Fin (n + 1)` differs from any given one. -/
+private theorem nonempty_subtype_ne (hn : 1 ≤ n) (a : Fin (n + 1)) : Nonempty {i // i ≠ a} :=
+  ⟨⟨a.succAbove ⟨0, hn⟩, a.succAbove_ne _⟩⟩
 
 /-- The common offset subtracts the average omitted logarithmic contribution from the sum
 of the local maxima. -/
@@ -82,9 +86,7 @@ private theorem sum_iSup_sub_centered_le (hn : 2 ≤ n)
   calc
     _ ≤ ∑ v, (A v + (⨆ i, Z i v) - h * γ) := by
       refine sum_le_sum fun v _ ↦ ?_
-      have : Nonempty {i // i ≠ j v} := by
-        let i : Fin n := ⟨0, by omega⟩
-        exact ⟨⟨(j v).succAbove i, (j v).succAbove_ne i⟩⟩
+      have := nonempty_subtype_ne (by omega) (j v)
       exact ciSup_le fun i ↦ by
         linarith [hlocal i v, le_ciSup (Set.finite_range (Z · v)).bddAbove (i : Fin (n + 1))]
     _ = (∑ v, A v) + (∑ v, ⨆ i, Z i v) - h * M / n := by
@@ -174,66 +176,6 @@ open GlobalNumberFields IsDedekindDomain _root_.NumberField
 variable {K : Type*} [Field K] [NumberField K]
 variable (S : Finset (HeightOneSpectrum (𝓞 K)))
 
-/-- A product supported on the places in S and the infinite places can be indexed by their
-disjoint union. -/
-private theorem prod_eq_finprod (f : Place K → ℝ)
-    (hf : ∀ v ∉ S, f (Sum.inl v) = 1) :
-    (∏ v : S ⊕ InfinitePlace K, f (v.map Subtype.val id)) = ∏ᶠ v, f v := by
-  classical
-  rw [finprod_eq_prod_of_mulSupport_subset f (s := S.disjSum univ) ?_, prod_disjSum,
-    Fintype.prod_sum_type, ← S.prod_coe_sort]
-  · simp
-  · rintro (v | v) hv
-    · exact inl_mem_disjSum.mpr (by_contra fun h ↦ hv (hf v h))
-    · simp
-
-/-- Finite places outside S contribute 1 to the local height of a tuple of S-units. -/
-private theorem normalizedAbsValue_eq_one (u : (S : Set (HeightOneSpectrum (𝓞 K))).unit K)
-    {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ S) :
-    normalizedAbsValue (Sum.inl v) (u : Kˣ) = 1 := by
-  rw [normalizedAbsValue_inl, HeightOneSpectrum.adicAbv_def,
-    Set.unit_valuation_eq_one _ _ u hv]
-  simp
-
-/-- The product formula for the local logarithms of an S-unit on their finite index set. -/
-private theorem sum_log_normAbs (u : (S : Set (HeightOneSpectrum (𝓞 K))).unit K) :
-    ∑ v : S ⊕ InfinitePlace K, log (normAbs (v.map Subtype.val id) (u : Kˣ)) = 0 := by
-  rw [← log_prod (fun v _ ↦ (normAbs_pos _ (u : Kˣ).ne_zero).ne'),
-    prod_eq_finprod S (fun v ↦ normAbs v (u : Kˣ)) ?_, finprod_normAbs_eq_one (u : Kˣ).ne_zero,
-    log_one]
-  intro v hv
-  rw [normAbs_apply, normalizedAbsValue_eq_one S u hv, one_rpow]
-
-/-- The affine logarithmic height of a tuple of S-units is the sum over the places in S and the
-infinite places of the maximum of zero and the degree-normalized local logarithms. -/
-theorem absoluteLogHeightAff_eq_sum_iSup_log_normAbs {n : ℕ}
-    (x : Fin n → (S : Set (HeightOneSpectrum (𝓞 K))).unit K) :
-    absoluteLogHeightAff (fun i ↦ ((x i : Kˣ) : K)) = ∑ v : S ⊕ InfinitePlace K,
-      ⨆ i : Fin (n + 1), log (normAbs (v.map Subtype.val id)
-        (Fin.cons (α := fun _ ↦ K) 1 (fun k ↦ ((x k : Kˣ) : K)) i)) := by
-  let y : Fin (n + 1) → K := Fin.cons 1 (fun k ↦ ((x k : Kˣ) : K))
-  have hy (i : Fin (n + 1)) : y i ≠ 0 :=
-    Fin.cases one_ne_zero (fun k ↦ (x k : Kˣ).ne_zero) i
-  let f (v : Place K) := ⨆ i, normalizedAbsValue v (y i)
-  have hf (v : Place K) : 0 < f v :=
-    (normalizedAbsValue_pos v (hy 0)).trans_le
-      (le_ciSup (Set.finite_range (fun i ↦ normalizedAbsValue v (y i))).bddAbove 0)
-  have hsup (v : Place K) :
-      (⨆ i, log (normAbs v (y i))) = log (f v) / Module.finrank ℚ K := by
-    simp_rw [normAbs_apply, log_rpow (normalizedAbsValue_pos _ (hy _)), one_div_mul_eq_div]
-    symm
-    exact Finite.map_iSup_of_monotoneOn (s := Set.Ioi 0)
-      (fun _ ha _ _ hab ↦ div_le_div_of_nonneg_right (log_le_log ha hab) (by positivity))
-      (fun i ↦ normalizedAbsValue_pos _ (hy i))
-  have houtside (v : HeightOneSpectrum (𝓞 K)) (hv : v ∉ S) : f (Sum.inl v) = 1 := by
-    have hone (i : Fin (n + 1)) : normalizedAbsValue (Sum.inl v) (y i) = 1 :=
-      Fin.cases (map_one _) (fun k ↦ normalizedAbsValue_eq_one S (x k) hv) i
-    simp [f, hone]
-  rw [absoluteLogHeightAff_eq, Height.logHeight_eq_log_mulHeight,
-    mulHeight_eq_finprod_iSup_normalizedAbsValue (Function.ne_iff.mpr ⟨0, hy 0⟩),
-    ← prod_eq_finprod S f houtside, log_prod (fun v _ ↦ (hf (v.map Subtype.val id)).ne'), sum_div]
-  exact sum_congr rfl fun v _ ↦ (hsup (v.map Subtype.val id)).symm
-
 /-- Above the large-height cutoff, the perturbation budget is at most one eighth of the
 affine logarithmic height per coordinate. -/
 private theorem perturbation_budget_le {n : ℕ} (hn : 2 ≤ n) {h : ℝ}
@@ -243,8 +185,10 @@ private theorem perturbation_budget_le {n : ℕ} (hn : 2 ≤ n) {h : ℝ}
   have hn' : 0 < (n : ℝ) := by positivity
   have hlog : (1 / 2 : ℝ) ≤ log n := by
     have h₂ := one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 2)
-    exact (by norm_num at h₂ ⊢; exact h₂ : (1 / 2 : ℝ) ≤ log 2) |>.trans
-      (log_le_log two_pos hN)
+    calc
+      (1 / 2 : ℝ) = 1 - 2⁻¹ := by norm_num
+      _ ≤ log 2 := h₂
+      _ ≤ log n := log_le_log two_pos hN
   have hh₁ : 1 ≤ h := by nlinarith
   have hpow : (1000 : ℝ) ≤ (5 * n : ℝ) ^ (3 * n) := calc
     (1000 : ℝ) = 10 ^ (3 : ℕ) := by norm_num
@@ -263,8 +207,9 @@ private theorem perturbation_budget_le {n : ℕ} (hn : 2 ≤ n) {h : ℝ}
 
 /-- **The weighted height bound for a large logarithmic pattern.** For a balanced pattern m with
 total absolute sum at most 2n, choose an index j(v) attaining the maximum of (0,m) at each
-place. There are weights on the n remaining indices at each place with sum zero and total
-absolute sum at most one. Both choices depend only on the pattern.
+place. There are weights on the n remaining indices at each place whose total sum over all
+places and indices is zero and whose total absolute sum is at most one. Both choices depend
+only on the pattern.
 
 For each tuple x of S-units of affine logarithmic height h above 4n log n, whose local
 logarithms differ from h times the pattern by total absolute error at most h/(2n), and each
@@ -275,7 +220,7 @@ At a solution y = xz of the unit equation, the initial coordinate 1 in (1,y) is 
 of the linear form that sums the coordinates of y. Thus the retained entries are values
 of n of the n+1 linear forms used for the large-solution cover. -/
 theorem exists_local_weights_prod_iSup_le {n : ℕ} (hn : 2 ≤ n)
-    (m : Fin n → (S ⊕ InfinitePlace K) → ℝ) (hm : ∀ i, ∑ v, m i v = 0)
+    (m : Fin n → (S ⊕ InfinitePlace K) → ℝ) (hm : ∑ i, ∑ v, m i v = 0)
     (hmabs : (∑ i, ∑ v, |m i v|) ≤ 2 * n) :
     ∃ (j : (S ⊕ InfinitePlace K) → Fin (n + 1))
       (c : (v : S ⊕ InfinitePlace K) → {i // i ≠ j v} → ℝ),
@@ -298,7 +243,7 @@ theorem exists_local_weights_prod_iSup_le {n : ℕ} (hn : 2 ≤ n)
   classical
   have h4 : 0 < (4 * n + 1 : ℝ) := by positivity
   obtain ⟨j, c, hj, hc, hcabs, hbound⟩ :=
-    exists_log_weights_sum_zero hn m (by simp [hm]) hmabs
+    exists_log_weights_sum_zero hn m hm hmabs
   refine ⟨j, fun v i ↦ c v i / (4 * n + 1), hj, by simp only [← sum_div, hc, zero_div], ?_, ?_⟩
   · simp only [abs_div, abs_of_pos h4, ← sum_div]
     exact (div_le_one h4).mpr (hcabs.trans (by linarith))
@@ -315,9 +260,6 @@ theorem exists_local_weights_prod_iSup_le {n : ℕ} (hn : 2 ≤ n)
     (absoluteLogHeightAff_eq_sum_iSup_log_normAbs S x).symm
     ((absoluteLogHeightAff_eq_sum_iSup_log_normAbs S z).symm.le.trans
       (hz.trans (perturbation_budget_le hn hh))) (by simpa [Fin.sum_univ_succ, X] using herr)
-  have hne (u : Fin n → (S : Set (HeightOneSpectrum (𝓞 K))).unit K) (i : Fin (n + 1)) :
-      Fin.cons (α := fun _ ↦ K) 1 (fun k ↦ ((u k : Kˣ) : K)) i ≠ 0 :=
-    Fin.cases one_ne_zero (fun k ↦ (u k : Kˣ).ne_zero) i
   have hval (v : S ⊕ InfinitePlace K) (i : {i // i ≠ j v}) :
       exp (X i v + Z i v - h * c v i) =
         normAbs (v.map Subtype.val id)
@@ -328,7 +270,8 @@ theorem exists_local_weights_prod_iSup_le {n : ℕ} (hn : 2 ≤ n)
     rw [he]
     congr 1
     dsimp only [X, Z]
-    rw [exp_log (normAbs_pos _ (hne x _)), exp_log (normAbs_pos _ (hne z _)),
+    rw [exp_log (normAbs_pos _ (cons_one_ne_zero x _)),
+      exp_log (normAbs_pos _ (cons_one_ne_zero z _)),
       ← map_mul]
     congr 1
     exact Fin.cases (by simp) (fun _ ↦ by simp) i.val
@@ -340,8 +283,7 @@ theorem exists_local_weights_prod_iSup_le {n : ℕ} (hn : 2 ≤ n)
   refine le_trans ?_ (exp_le_exp.mpr hsum)
   rw [exp_sum]
   refine le_of_eq (prod_congr rfl fun v _ ↦ ?_)
-  let i₀ : Fin n := ⟨0, by omega⟩
-  have : Nonempty {i // i ≠ j v} := ⟨⟨(j v).succAbove i₀, (j v).succAbove_ne i₀⟩⟩
+  have := nonempty_subtype_ne (by omega) (j v)
   rw [Finite.map_iSup_of_monotone (fun i : {i // i ≠ j v} ↦ X i v + Z i v - h * c v i)
     exp_monotone]
   exact congrArg iSup (funext fun i ↦ (hval v i).symm)
