@@ -10,8 +10,10 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
+import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
+import TauCeti.Analysis.InnerProductSpace.Renorming
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 
 /-!
@@ -30,9 +32,11 @@ sides:
   when each `t ↦ g t v` is;
 * `MeasureTheory.MemLp.clm_apply_of_forall_aestronglyMeasurable`: if `A t : F →L[𝕜] E*` is
   essentially bounded and weakly measurable, `t ↦ A t x y` measurable for all `x, y`, then
-  `t ↦ A t (u t)` lies in `Lᵖ(E*)` for every `u ∈ Lᵖ(F)`.
+  `t ↦ A t (u t)` lies in `Lᵖ(E*)` for every `u ∈ Lᵖ(F)`;
+* `MeasureTheory.MemLp.clm_apply_of_forall_aestronglyMeasurable_of_isCoercive`: the same for a
+  separable Banach space `E` that carries a coercive bounded bilinear form.
 
-The last statement is what evolution equations need. A time-dependent operator
+The last two statements are what evolution equations need. A time-dependent operator
 `A(t) : V →L[ℝ] V*` with merely measurable coefficients is in general only weakly measurable,
 and not measurable for the operator norm, but for a separable Hilbert space `V`, such as
 `H¹₀(Ω)`, and `u ∈ L²(0, T; V)`, the function `t ↦ A(t) u(t)` is a genuine element of
@@ -134,5 +138,34 @@ theorem MemLp.clm_apply_of_forall_aestronglyMeasurable {p : ℝ≥0∞} {u : α 
     ?_
   filter_upwards [hA_bound] with t ht
   exact (A t).le_of_opNorm_le ht (u t)
+
+/-- **Weakly measurable operator families on spaces with a coercive form.** The conclusion of
+`MeasureTheory.MemLp.clm_apply_of_forall_aestronglyMeasurable` holds for a separable real Banach
+space `E` that need not have an inner product, provided that it carries a coercive bounded bilinear
+form. Such a space is isomorphic to a Hilbert space. -/
+theorem MemLp.clm_apply_of_forall_aestronglyMeasurable_of_isCoercive {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [SeparableSpace E] [CompleteSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {B : E →L[ℝ] E →L[ℝ] ℝ} (hB : IsCoercive B)
+    {p : ℝ≥0∞} {u : α → F} {A : α → F →L[ℝ] StrongDual ℝ E} {Λ : ℝ} (hu : MemLp u p μ)
+    (hA : ∀ x y, AEStronglyMeasurable (fun t ↦ A t x y) μ) (hA_bound : ∀ᵐ t ∂μ, ‖A t‖ ≤ Λ) :
+    MemLp (fun t ↦ A t (u t)) p μ := by
+  obtain ⟨W, _, _, e, -⟩ := hB.exists_continuousLinearEquiv_inner_eq
+  have : CompleteSpace W :=
+    (e.isUniformEmbedding.isUniformInducing.completeSpace_congr e.surjective).2 ‹_›
+  have : SeparableSpace W :=
+    e.symm.surjective.denseRange.separableSpace e.symm.continuous
+  -- Compose with the isomorphism of the duals, apply the result for `W` and return.
+  set T : StrongDual ℝ E →L[ℝ] StrongDual ℝ W :=
+    ContinuousLinearMap.precomp ℝ (e : W →L[ℝ] E)
+  set S : StrongDual ℝ W →L[ℝ] StrongDual ℝ E :=
+    ContinuousLinearMap.precomp ℝ (e.symm : E →L[ℝ] W)
+  have hST (φ : StrongDual ℝ E) : S (T φ) = φ := by
+    ext v
+    simp [S, T]
+  have h := hu.clm_apply_of_forall_aestronglyMeasurable (A := fun t ↦ T.comp (A t))
+    (Λ := ‖T‖ * Λ) (fun x y ↦ by simpa [T] using hA x (e y)) (by
+      filter_upwards [hA_bound] with t ht
+      grw [ContinuousLinearMap.opNorm_comp_le, ht])
+  simpa [Function.comp_def, hST] using S.comp_memLp' h
 
 end MeasureTheory

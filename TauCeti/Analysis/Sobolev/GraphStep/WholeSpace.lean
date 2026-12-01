@@ -21,7 +21,8 @@ For `Ω = ⊤`, the field selected by an element of a weak-derivative graph
 `μ.restrict ⊤` equals `μ`, but the two `Lᵖ` spaces are different types. Operators on the whole
 space, such as translations, convolutions and Fourier multipliers, act on `Lᵖ(μ; F)`.
 `TauCeti.WeakDerivStep.topBaseL` is the same field as a class in `Lᵖ(μ; F)`, with the same
-representative.
+representative. In the same way, `TauCeti.WeakDerivStep.topWeakFDerivL` is its weak derivative as a
+class in `Lᵖ(μ; E →L[ℝ] F)`.
 
 Convolution with a compactly supported `C¹` kernel maps all of `Lᵖ(μ; F)` into the first-order
 Sobolev space (`TauCeti.WeakDerivStep.exists_topBaseL_eq_convolutionLp`).
@@ -81,6 +82,34 @@ theorem topBaseL_injective [FiniteDimensional ℝ E] [BorelSpace E]
     Function.Injective (topBaseL base) := fun u v h ↦ by
   rw [topBaseL_apply, topBaseL_apply] at h
   exact ext (hbase (LinearIsometryEquiv.injective _ h))
+
+/-- The weak derivative, for a weak-derivative graph over the whole space, as a class in
+`Lᵖ(μ; E →L[ℝ] F)` instead of `Lᵖ(μ.restrict ⊤; E →L[ℝ] F)`. -/
+def topWeakFDerivL (base : X →L[ℝ] Lp F p (μ.restrict (⊤ : Opens E))) :
+    WeakDerivStep μ ⊤ p base →L[ℝ] Lp (E →L[ℝ] F) p μ :=
+  (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ)).toLinearIsometry.toContinuousLinearMap
+    |>.comp (weakFDerivL base)
+
+/-- `topWeakFDerivL` is the weak derivative, transported along `μ.restrict ⊤ = μ`. -/
+theorem topWeakFDerivL_apply (base : X →L[ℝ] Lp F p (μ.restrict (⊤ : Opens E)))
+    (u : WeakDerivStep μ ⊤ p base) :
+    topWeakFDerivL base u =
+      castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ) (weakFDeriv base u) := by
+  rw [← weakFDerivL_apply]
+  rfl
+
+/-- Passing from `μ.restrict ⊤` to `μ` does not change the representative of the weak
+derivative. -/
+@[simp]
+theorem coeFn_topWeakFDerivL (base : X →L[ℝ] Lp F p (μ.restrict (⊤ : Opens E)))
+    (u : WeakDerivStep μ ⊤ p base) : ⇑(topWeakFDerivL base u) = weakFDeriv base u :=
+  funext fun x ↦ by rw [topWeakFDerivL_apply, coeFn_castLpₗᵢ]
+
+/-- Passing from `μ.restrict ⊤` to `μ` does not change the `Lᵖ` norm of the weak derivative. -/
+@[simp]
+theorem norm_topWeakFDerivL (base : X →L[ℝ] Lp F p (μ.restrict (⊤ : Opens E)))
+    (u : WeakDerivStep μ ⊤ p base) : ‖topWeakFDerivL base u‖ = ‖weakFDeriv base u‖ := by
+  rw [topWeakFDerivL_apply, LinearIsometryEquiv.norm_map]
 
 end Field
 
