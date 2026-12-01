@@ -111,6 +111,40 @@ private theorem associativityPerturbation_eq_endData_of_eq {M : Type*} {H : Fin 
     fun ζ hζ ↦ associativityPerturbation_positiveEndChart_inf_apply_one_eq_and_apply_I_eq hL hHout
       (by linarith)⟩
 
+/-- Where the configuration of the associativity path at `τ` is `(c, a)`, the scales `a i` are
+nonzero, the disks of radii `‖a i‖ / 2` about the centers `c i` are disjoint, and they lie in the
+disk of radius `2 e^{2π}`: the configuration hypotheses of the analysis on spheres with moving
+input ends. -/
+private theorem associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le_of_eq
+    {L τ : ℝ} (hL : 0 ≤ L) {c a : Fin 3 → ℂ}
+    (hc : associativityCenter (Real.exp (-(2 * π * L)) / 4) τ = c)
+    (ha : associativityScale (Real.exp (-(2 * π * L)) / 4) τ = a) :
+    (∀ i, a i ≠ 0) ∧ (Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) ∧
+      ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π) := by
+  subst hc ha
+  exact associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ
+
+/-- Along parameters `τ p`, `C^n` at every `p ∈ s`, where the configuration of the associativity
+path is a fixed `(c, a)`, the component `K_{τ p}(z)(v)` of the associativity family is `C^n` jointly
+in the parameter, the domain point and the target point at `((p, z), u z)` for `z` off the
+centers `c i`. -/
+private theorem contDiffAt_uncurry_associativityPerturbation_comp_of_eq {n : ℕ∞}
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {H : Fin 3 → ℝ → V → ℝ}
+    {Hout G G' : ℝ → V → ℝ} (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContDiff ℝ n (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContDiff ℝ n (uncurry Hout)) (hG : Periodic G 1) (hGs : ContDiff ℝ n (uncurry G))
+    (hG' : Periodic G' 1) (hG's : ContDiff ℝ n (uncurry G')) {L : ℝ} (hL : 4 < L)
+    {c : Fin 3 → ℂ} {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {s : Set P}
+    {τ : P → ℝ} (hτ : ∀ p ∈ s, ContDiffAt ℝ n τ p)
+    (hτc : ∀ p ∈ s, associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ p) = c)
+    (u : ℝ × ℝ → V) (v : ℂ) :
+    ∀ p ∈ s, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ContDiffAt ℝ n (uncurry fun (r : P × (ℝ × ℝ)) y ↦
+        associativityPerturbation H Hout G G' L (τ r.1) (Complex.equivRealProdCLM.symm r.2) y v)
+        ((p, z), u z) :=
+  fun p hp z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp hH hHs hHout hHouts hG hGs
+    hG' hG's hL (hτ p hp) (by rwa [hτc p hp]) (u z) v
+
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- **Continuity of the operators along the associativity family where its configuration is
@@ -190,10 +224,8 @@ theorem continuousOn_floerConformalSobolevOperator_associativityPerturbation_fam
   -- The fixed configuration is the configuration at `τ p`, which satisfies the hypotheses of the
   -- analysis on spheres with moving input ends.
   obtain ⟨ha, hsep, hout⟩ :=
-    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L) (by linarith)
-      (τ p)
-  rw [hτc p hp, hτa p hp] at hsep hout
-  rw [hτa p hp] at ha
+    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le_of_eq (by linarith)
+      (hτc p hp) (hτa p hp)
   have hend (p' : P) (hp' : p' ∈ s) := associativityPerturbation_eq_endData_of_eq (G := G)
     (G' := G') hH hHout (by linarith) (hτc p' hp') (hτa p' hp')
   exact ω.continuousOn_floerConformalSobolevOperator_movingEnds_family hH hHs hHout hHouts ha hsep
@@ -204,10 +236,10 @@ theorem continuousOn_floerConformalSobolevOperator_associativityPerturbation_fam
       associativityPerturbation H Hout G G' L (τ r.1) (Complex.equivRealProdCLM.symm r.2) y
         Complex.I)
     hJeq hJoutq (fun p' hp' ↦ (hend p' hp').1) (fun p' hp' ↦ (hend p' hp').2) hJ
-    (fun p' hp' z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp hH hHs hHout hHouts hG
-      hGs hG' hG's hL (hτ p' hp') (by rwa [hτc p' hp']) (u z) 1)
-    (fun p' hp' z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp hH hHs hHout hHouts hG
-      hGs hG' hG's hL (hτ p' hp') (by rwa [hτc p' hp']) (u z) Complex.I)
+    (contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts hG hGs hG' hG's
+      hL hτ hτc u 1)
+    (contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts hG hGs hG' hG's
+      hL hτ hτc u Complex.I)
     hu hF hFout hux hδ huxout hδout p hp
 
 /-- **Orientation transport along the associativity family where its configuration is fixed
@@ -348,12 +380,9 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_associativityP
         detLineOrientationTransport a₀ b₀ hT₁ hFr₁ := by
   -- The fixed configuration is the configuration at `τ₁ a₀`, which satisfies the hypotheses of the
   -- analysis on spheres with moving input ends.
-  have ha₀ : a₀ ∈ uIcc a₀ b₀ := left_mem_uIcc
   obtain ⟨ha, hsep, hout⟩ :=
-    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L) (by linarith)
-      (τ₁ a₀)
-  rw [hτc₁ a₀ ha₀, hτa₁ a₀ ha₀] at hsep hout
-  rw [hτa₁ a₀ ha₀] at ha
+    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le_of_eq (by linarith)
+      (hτc₁ a₀ left_mem_uIcc) (hτa₁ a₀ left_mem_uIcc)
   -- Far out on the ends every member of either path is the datum of the moving input ends.
   have hend₁ (μ : ℝ) (hμ : μ ∈ uIcc a₀ b₀) := associativityPerturbation_eq_endData_of_eq (G := G)
     (G' := G') hH hHout (by linarith) (hτc₁ μ hμ) (hτa₁ μ hμ)
@@ -374,14 +403,14 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_associativityP
         Complex.I)
     hJeq₁ hJeq₂ hJoutq₁ hJoutq₂ (fun μ hμ ↦ (hend₁ μ hμ).1) (fun μ hμ ↦ (hend₂ μ hμ).1)
     (fun μ hμ ↦ (hend₁ μ hμ).2) (fun μ hμ ↦ (hend₂ μ hμ).2) hJ₁ hJ₂
-    (fun μ hμ z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp hH hHs hHout hHouts hG
-      hGs hG' hG's hL (hτ₁ μ hμ) (by rwa [hτc₁ μ hμ]) (u z) 1)
-    (fun μ hμ z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp hH hHs hHout hHouts hG
-      hGs hG' hG's hL (hτ₁ μ hμ) (by rwa [hτc₁ μ hμ]) (u z) Complex.I)
-    (fun μ hμ z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp hH hHs hHout hHouts hG
-      hGs hG' hG's hL (hτ₂ μ hμ) (by rwa [hτc₂ μ hμ]) (u z) 1)
-    (fun μ hμ z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp hH hHs hHout hHouts hG
-      hGs hG' hG's hL (hτ₂ μ hμ) (by rwa [hτc₂ μ hμ]) (u z) Complex.I)
+    (contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts hG hGs hG' hG's
+      hL hτ₁ hτc₁ u 1)
+    (contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts hG hGs hG' hG's
+      hL hτ₁ hτc₁ u Complex.I)
+    (contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts hG hGs hG' hG's
+      hL hτ₂ hτc₂ u 1)
+    (contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts hG hGs hG' hG's
+      hL hτ₂ hτc₂ u Complex.I)
     hJt₁ hJt₂ hc₁ hc₂ hu hF₁ hFout₁ hux hδ huxout hδout hJa (fun _ ↦ by simp only [hτa])
     (fun _ ↦ by simp only [hτa]) hJb (fun _ ↦ by simp only [hτb]) (fun _ ↦ by simp only [hτb])
     hT₁ hFr₁ hT₂ hFr₂
@@ -478,12 +507,9 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_associativityP
       Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJab, hτab])) o := by
   -- The fixed configuration is the configuration at `τ a₀`, which satisfies the hypotheses of the
   -- analysis on spheres with moving input ends.
-  have ha₀ : a₀ ∈ uIcc a₀ b₀ := left_mem_uIcc
   obtain ⟨ha, hsep, hout⟩ :=
-    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L) (by linarith)
-      (τ a₀)
-  rw [hτc a₀ ha₀, hτa a₀ ha₀] at hsep hout
-  rw [hτa a₀ ha₀] at ha
+    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le_of_eq (by linarith)
+      (hτc a₀ left_mem_uIcc) (hτa a₀ left_mem_uIcc)
   -- Far out on the ends every member of the path is the datum of the moving input ends.
   have hend (μ : ℝ) (hμ : μ ∈ uIcc a₀ b₀) := associativityPerturbation_eq_endData_of_eq (G := G)
     (G' := G') hH hHout (by linarith) (hτc μ hμ) (hτa μ hμ)
@@ -496,10 +522,10 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_associativityP
       associativityPerturbation H Hout G G' L (τ r.1) (Complex.equivRealProdCLM.symm r.2) y
         Complex.I)
     hJeq hJoutq (fun μ hμ ↦ (hend μ hμ).1) (fun μ hμ ↦ (hend μ hμ).2) hJ
-    (fun μ hμ z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp hH hHs hHout hHouts hG
-      hGs hG' hG's hL (hτ μ hμ) (by rwa [hτc μ hμ]) (u z) 1)
-    (fun μ hμ z hz ↦ contDiffAt_uncurry_associativityPerturbation_comp hH hHs hHout hHouts hG
-      hGs hG' hG's hL (hτ μ hμ) (by rwa [hτc μ hμ]) (u z) Complex.I)
+    (contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts hG hGs hG' hG's
+      hL hτ hτc u 1)
+    (contDiffAt_uncurry_associativityPerturbation_comp_of_eq hH hHs hHout hHouts hG hGs hG' hG's
+      hL hτ hτc u Complex.I)
     hJt hc hu hF hFout hux hδ huxout hδout hJab (fun _ ↦ by simp only [hτab])
     (fun _ ↦ by simp only [hτab]) hT hFr
 
