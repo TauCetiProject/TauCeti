@@ -36,8 +36,11 @@ theorem encard_primesOver_cyclotomicTower_two_sup_le {L : Type*} [Field L] [Char
       (2 ^ (multiplicity 2 (q + 1) - 1) * finrank ℚ M : ℕ) := by
   let C := cyclotomicTower 2 ℚ L
   let E := extendScalars (le_sup_left : C ≤ C ⊔ M)
-  have : IsGalois ℚ ↥(C ⊔ M) := { }
-  have : IsGalois ℚ E := this
+  -- `E` is `C ⊔ M` viewed over `C`; restricting its scalars back to `ℚ` recovers `C ⊔ M`.
+  have : IsGalois ℚ E := by
+    change IsGalois ℚ (E.restrictScalars ℚ)
+    rw [extendScalars_restrictScalars]
+    exact { }
   have : IsGalois C E := IsGalois.tower_top_of_isGalois ℚ C E
   have : FiniteDimensional C E := finiteDimensional_extendScalars_sup_left C M
   have hdeg : finrank C E ≤ finrank ℚ M :=
