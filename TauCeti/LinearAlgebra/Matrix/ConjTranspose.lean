@@ -17,8 +17,7 @@ Over a commutative star ring, conjugating the entries of a matrix is mapping it 
 homomorphism `starRingEnd`, so lemmas about ring homomorphisms apply to it. The entries of an
 integral matrix are fixed by conjugation, so over any star ring its conjugate transpose is its
 transpose. Over any star semiring, a matrix `x` pulling the sesquilinear form of Gram matrix `A`
-back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings for `A`. An entry
-of `Aᴴ * diagonal d * B` splits as a sum over the parts of a splitting `k ⊕ l ≃ n` of the rows.
+back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings for `A`.
 
 ## Main results
 
@@ -32,8 +31,6 @@ of `Aᴴ * diagonal d * B` splits as a sum over the parts of a splitting `k ⊕ 
   `TauCeti.star_zero_of_starMul`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
-* `Matrix.conjTranspose_mul_diagonal_mul_apply_sum`: an entry of `Aᴴ * diagonal d * B` as a sum
-  over the two parts of a splitting `k ⊕ l ≃ n` of the rows.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
 -/
@@ -106,19 +103,6 @@ theorem conjTranspose_mul_mul_mul_of_star_mul_mul_eq {m' : Type*} {B x : Matrix 
   simp only [conjTranspose_mul, star_eq_conjTranspose, Matrix.mul_assoc]
 
 end NonUnitalSemiring
-
-/-- An entry of `Aᴴ * diagonal d * B`, with the rows split along `e : k ⊕ l ≃ n`: the sum over
-`k` of `star (A (e (inl x)) i) * d (e (inl x)) * B (e (inl x)) j` plus the corresponding sum
-over `l`. -/
-theorem conjTranspose_mul_diagonal_mul_apply_sum {k l n p q R : Type*} [Fintype k] [Fintype l]
-    [Fintype n] [DecidableEq n] [NonUnitalNonAssocSemiring R] [Star R] (e : k ⊕ l ≃ n)
-    (A : Matrix n p R) (B : Matrix n q R) (d : n → R) (i : p) (j : q) :
-    (Aᴴ * diagonal d * B) i j =
-      ∑ x, star (A (e (.inl x)) i) * d (e (.inl x)) * B (e (.inl x)) j +
-        ∑ y, star (A (e (.inr y)) i) * d (e (.inr y)) * B (e (.inr y)) j := by
-  rw [Matrix.mul_apply]
-  simp only [mul_diagonal, conjTranspose_apply]
-  rw [← e.sum_comp, Fintype.sum_sum_type]
 
 section CommRing
 
