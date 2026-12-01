@@ -44,6 +44,13 @@ power automorphism with exponent `a`. -/
   rw [cyclotomicArtin, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     AlgEquiv.restrictNormalHom_apply]
 
+/-- The Artin image of `a` is the restriction of the cyclotomic automorphism with exponent `a`,
+for any proof that `E` is normal. -/
+theorem cyclotomicArtin_apply [Normal ℚ E] (a : (ZMod N)ˣ) :
+    E.cyclotomicArtin N a = ((galEquivZMod N L).symm a).restrictNormal E :=
+  AlgEquiv.ext fun x ↦ Subtype.ext <| by
+    rw [coe_cyclotomicArtin_apply, AlgEquiv.restrictNormal_apply]
+
 /-- All automorphisms of the subfield arise by restricting a cyclotomic power automorphism. -/
 theorem cyclotomicArtin_surjective : Function.Surjective (E.cyclotomicArtin N) := by
   have := IsCyclotomicExtension.isAbelianGalois {N} ℚ L
