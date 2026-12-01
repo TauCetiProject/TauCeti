@@ -53,6 +53,8 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
   in the tangent space at its center has Lipschitz constant arbitrarily close to one.
 * `TauCeti.Manifold.exists_open_edist_le_mul_edist_extChartAt_tangentSpace`: the reverse distance
   bound in the same tangent norm.
+* `TauCeti.Manifold.exists_open_lipschitzOnWith_extChartAt_tangentSpace_and_leftInvOn`: on one
+  neighborhood, this chart and a left inverse on its image are both `r`-Lipschitz.
 * `TauCeti.Manifold.edist_le_mul_riemannianEDist`: a `C¹` map whose differential stretches tangent
   vectors by at most `C ≠ 0` is `C`-Lipschitz from the Riemannian distance.
 * `TauCeti.Manifold.norm_sub_le_mul_dist_of_mem_ball`: a uniform differential bound on a ball
@@ -479,6 +481,33 @@ theorem exists_open_edist_le_mul_edist_extChartAt_tangentSpace [IsRiemannianMani
   · rw [lintegral_const, Measure.restrict_apply MeasurableSet.univ]
     simp only [univ_inter, Real.volume_Icc, sub_zero, ENNReal.ofReal_one, mul_one]
     rw [map_sub, ← eDist_eq_eNorm_sub, edist_comm]
+
+/-- For every `r > 1`, on an open neighborhood of the chart center inside the chart source, the
+chart taking values in the tangent space at the center is `r`-Lipschitz, and it has a left inverse
+that is `r`-Lipschitz on its image. The tangent space carries the Riemannian norm at the center. -/
+theorem exists_open_lipschitzOnWith_extChartAt_tangentSpace_and_leftInvOn
+    [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    (x : M) {r : ℝ≥0} (hr : 1 < r) :
+    let c : M → TangentSpace I x := fun y ↦
+      (trivializationAt E (fun z : M ↦ TangentSpace I z) x).symmL ℝ x (extChartAt I x y)
+    ∃ U : Set M, IsOpen U ∧ x ∈ U ∧ U ⊆ (extChartAt I x).source ∧
+      LipschitzOnWith r c U ∧ ∃ g, LeftInvOn g c U ∧ LipschitzOnWith r g (c '' U) := by
+  intro c
+  obtain ⟨U, hU, hxU, hforward⟩ :=
+    exists_open_lipschitzOnWith_extChartAt_tangentSpace (I := I) x hr
+  obtain ⟨V, hV, hxV, hreverse⟩ :=
+    exists_open_edist_le_mul_edist_extChartAt_tangentSpace (I := I) x hr
+  let W := U ∩ V ∩ (extChartAt I x).source
+  have hgc : LeftInvOn (extChartAt I x).symm c W := fun y hy ↦ by
+    simp only [c, symmL_trivializationAt_self (I := I) x, (extChartAt I x).left_inv hy.2]
+  have ha : AntilipschitzWith r (W.domRestrict c) := fun y z ↦
+    hreverse y y.property.1.2 z z.property.1.2
+  refine ⟨W, (hU.inter hV).inter (isOpen_extChartAt_source x),
+    ⟨⟨hxU, hxV⟩, mem_extChartAt_source x⟩, inter_subset_right,
+    hforward.mono fun y hy ↦ hy.1.1, (extChartAt I x).symm, hgc, ?_⟩
+  refine lipschitzOnWith_iff_restrict.2 (ha.to_rightInvOn' ?_ hgc.rightInvOn_image)
+  rintro _ ⟨y, hy, rfl⟩
+  rwa [hgc hy]
 
 end LocalComparison
 

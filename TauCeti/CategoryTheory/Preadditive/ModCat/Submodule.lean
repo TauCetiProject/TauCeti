@@ -190,6 +190,15 @@ instance : CompleteLattice (Submodule F) :=
     (fun s ↦ funext fun X ↦ by simp [iSup_apply]) (fun s ↦ funext fun X ↦ by simp [iInf_apply])
     rfl rfl
 
+/-- A nonzero submodule has a nonzero element at some object. -/
+theorem exists_ne_zero_of_ne_bot (S : Submodule F) (hS : S ≠ ⊥) :
+    ∃ (X : Cᵒᵖ) (x : S.carrier X), x.val ≠ 0 := by
+  rw [ne_eq, eq_bot_iff, le_def, not_forall] at hS
+  obtain ⟨X, hX⟩ := hS
+  obtain ⟨x, hx⟩ := AddSubgroup.ne_bot_iff_exists_ne_zero.1
+    (by simpa only [carrier_bot, le_bot_iff] using hX)
+  exact ⟨X, x, Subtype.val_injective.ne hx⟩
+
 /-- The submodules of `F` form a modular lattice, since the subgroups of each `F(X)` do. -/
 instance : IsModularLattice (Submodule F) :=
   ⟨fun {_} _ _ h ↦ le_def.2 fun X ↦ IsModularLattice.sup_inf_le_assoc_of_le _ (le_def.1 h X)⟩
