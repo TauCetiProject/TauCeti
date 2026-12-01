@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.LinearHomComplex.ExactPairing
 public import TauCeti.Algebra.Homology.Monoidal.TwistedPairing
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 
 /-!
 # The cap pairing and its sewing coevaluation
@@ -135,10 +136,8 @@ the exact pairing `CategoryTheory.exactPairingCongrRight i`, then the cap pairin
 theorem capPairing_evaluation_exactPairingCongrRight {o'' : C} (i : o'' ≅ o') :
     (@capPairing C _ _ _ o o'' (exactPairingCongrRight i) _ _ _ P).evaluation =
       (o ⊗ l) ◁ (l' ◁ i.hom) ≫ (capPairing o o' P).evaluation := by
-  let := exactPairingCongrRight (X := o) i
-  -- Mathlib states no lemma for the evaluation of `exactPairingCongrRight`; this is its definition.
-  have hε : ε_ o o'' = i.hom ▷ o ≫ ε_ o o' := rfl
-  rw [capPairing_evaluation, capPairing_evaluation, braiding_naturality_right_assoc, hε]
+  rw [capPairing_evaluation, capPairing_evaluation, braiding_naturality_right_assoc,
+    exactPairingCongrRight_evaluation]
   congr 1
   monoidal
 
@@ -148,11 +147,7 @@ the exact pairing `CategoryTheory.exactPairingCongrRight i`, then the sewing coe
 theorem capPairing_coevaluation_exactPairingCongrRight {o'' : C} (i : o'' ≅ o') :
     (@capPairing C _ _ _ o o'' (exactPairingCongrRight i) _ _ _ P).coevaluation =
       (capPairing o o' P).coevaluation ≫ (l' ◁ i.inv) ▷ (o ⊗ l) := by
-  let := exactPairingCongrRight (X := o) i
-  -- Mathlib states no lemma for the coevaluation of `exactPairingCongrRight`; this is its
-  -- definition.
-  have hη : η_ o o'' = η_ o o' ≫ o ◁ i.inv := rfl
-  rw [capPairing_coevaluation, capPairing_coevaluation, hη]
+  rw [capPairing_coevaluation, capPairing_coevaluation, exactPairingCongrRight_coevaluation]
   -- Slide `i⁻¹` past the braiding with `V`, past the coevaluation of `P` and past the
   -- interchange of `C⁺` and `C⁻`.
   calc _ = (λ_ V).inv ≫ η_ o o' ▷ V ⊗≫

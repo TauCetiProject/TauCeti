@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Rigid.OfEquivalence
 public import TauCeti.Algebra.Homology.LinearHomComplex.Evaluation
 public import TauCeti.Algebra.Homology.Monoidal.Preadditive
+import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 
 /-!
 # The coevaluation of a chain complex of modules and its regrading
@@ -302,14 +303,9 @@ theorem regradeExactPairing_evaluation :
         restrictionMap (linearDualEvaluation K) (embeddingUpIntDownIntSub (-n + n)) ≫
           (restrictionSingleIso (embeddingUpIntDownIntSub (-n + n)) (𝟙_ (ModuleCat.{u} R)) 0 0
             (by simp)).hom := by
-  -- The evaluation of `exactPairingCongrRight`, by definition: Mathlib states no lemma for it.
-  have h : ε_ (K.restriction (embeddingUpIntDownIntSub n))
-      ((linearDual K).restriction (embeddingUpIntDownIntSub (-n))) =
-        (n.negOnePow • (K.regradeLinearDualIso n).inv) ▷
-            K.restriction (embeddingUpIntDownIntSub n) ≫
-          TauCeti.linearHomComplexEvaluation R (K.restriction (embeddingUpIntDownIntSub n)) :=
-    rfl
-  rw [h, Units.smul_def, zsmul_whiskerRight, Preadditive.zsmul_comp, ← Units.smul_def,
+  rw [regradeExactPairing, TauCeti.exactPairingCongrRight_evaluation,
+    TauCeti.exactPairing_evaluation_eq_linearHomComplexEvaluation, Preadditive.smul_iso_hom,
+    Iso.symm_hom, Units.smul_def, zsmul_whiskerRight, Preadditive.zsmul_comp, ← Units.smul_def,
     regradeLinearDualIso_inv_whiskerRight_comp_linearHomComplexEvaluation, smul_smul,
     Int.units_mul_self, one_smul]
 
@@ -322,14 +318,9 @@ theorem regradeExactPairing_coevaluation :
           (by simp)).inv ≫
         restrictionMap (linearDualCoevaluation K) (embeddingUpIntDownIntSub (n + -n)) ≫
           (regradeTensorIso n (-n) K (linearDual K)).inv := by
-  -- The coevaluation of `exactPairingCongrRight`, by definition: Mathlib states no lemma for it.
-  have h : η_ (K.restriction (embeddingUpIntDownIntSub n))
-      ((linearDual K).restriction (embeddingUpIntDownIntSub (-n))) =
-        TauCeti.linearHomComplexCoevaluation R (K.restriction (embeddingUpIntDownIntSub n)) ≫
-          K.restriction (embeddingUpIntDownIntSub n) ◁
-            (n.negOnePow⁻¹ • (K.regradeLinearDualIso n).hom) :=
-    rfl
-  rw [h, reassoc_of% restrictionMap_linearDualCoevaluation K n, ← regradeTensorIso_hom,
+  rw [regradeExactPairing, TauCeti.exactPairingCongrRight_coevaluation,
+    TauCeti.exactPairing_coevaluation_eq_linearHomComplexCoevaluation, Preadditive.smul_iso_inv,
+    Iso.symm_inv, reassoc_of% restrictionMap_linearDualCoevaluation K n, ← regradeTensorIso_hom,
     Iso.hom_inv_id, Category.comp_id, Int.units_inv_eq_self, Units.smul_def, whiskerLeft_zsmul,
     Preadditive.comp_zsmul, Linear.units_smul_comp, Units.smul_def]
 
