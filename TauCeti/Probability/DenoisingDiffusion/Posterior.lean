@@ -89,8 +89,10 @@ theorem postVar_nonneg (hβ₀ : 0 ≤ β t) (hab₁ : alphaBar β (t - 1) ≤ 1
     0 ≤ postVar β t :=
   div_nonneg (mul_nonneg (sub_nonneg.2 hab₁) hβ₀) (sub_nonneg.2 hab)
 
-/-- The posterior variance is at most the forward variance: `postVar β t ≤ β t`. Conditioning on the
-initial state as well as on the state at time `t` can only reduce the variance. -/
+/-- The posterior variance is at most the forward variance: `postVar β t ≤ β t`. At a step
+`t ≥ 1`, `1 - alphaBar β t = (1 - alphaBar β (t - 1)) + alphaBar β (t - 1) * β t` is at least
+`1 - alphaBar β (t - 1)`, so the factor `(1 - alphaBar β (t - 1)) / (1 - alphaBar β t)` of `β t`
+is at most `1`. -/
 theorem postVar_le (hβ₀ : 0 ≤ β t) (hab₀ : 0 ≤ alphaBar β (t - 1)) (hab : alphaBar β t ≤ 1) :
     postVar β t ≤ β t := by
   rcases t with _ | t
@@ -138,13 +140,9 @@ theorem postMean_eq_noise (hβ₁ : β t < 1) (hab : alphaBar β t < 1) (x₀ ε
     postMean β t x₀ (√(alphaBar β t) • x₀ + √(1 - alphaBar β t) • ε) =
       (√(1 - β t))⁻¹ • (√(alphaBar β t) • x₀ + √(1 - alphaBar β t) • ε -
         (β t / √(1 - alphaBar β t)) • ε) := by
-  -- `t ≠ 0`, since `alphaBar β 0 = 1`, so `alphaBar β t = alphaBar β (t - 1) * (1 - β t)`.
-  obtain ⟨t, rfl⟩ : ∃ n, t = n + 1 :=
-    Nat.exists_eq_succ_of_ne_zero (by rintro rfl; simp at hab)
-  rw [postMean_def, Nat.add_sub_cancel, alphaBar_succ]
-  rw [alphaBar_succ] at hab
-  set a := alphaBar β t
-  set b := β (t + 1)
+  rw [postMean_def, alphaBar_eq_sub_one_mul (ne_zero_of_alphaBar_ne_one hab.ne)] at *
+  set a := alphaBar β (t - 1)
+  set b := β t
   have hq : 0 < √(1 - b) := Real.sqrt_pos.2 (sub_pos.2 hβ₁)
   have hq2 : √(1 - b) ^ 2 = 1 - b := Real.sq_sqrt (sub_pos.2 hβ₁).le
   have hs : 0 < √(1 - a * (1 - b)) := Real.sqrt_pos.2 (sub_pos.2 hab)
@@ -159,6 +157,28 @@ theorem postMean_eq_noise (hβ₁ : β t < 1) (hab : alphaBar β t < 1) (x₀ ε
     linear_combination r * (1 - a) * hq2
   · field_simp
     linear_combination (1 - a) * s ^ 2 * hq2 - b * hs2
+
+/-- **The posterior mean as a Bayes update.** Away from `alphaBar β t = 1`, the posterior mean
+corrects the prior mean `√(alphaBar β (t - 1)) • x₀` of the state at time `t - 1` by the gain
+`√(1 - β t) * (1 - alphaBar β (t - 1)) / (1 - alphaBar β t)` times the innovation
+`x - √(1 - β t) • √(alphaBar β (t - 1)) • x₀`. This is the mean of the isotropic Gaussian Bayes
+update `TauCeti.Probability.compProd_gaussianKernel_eq_swap`. -/
+theorem postMean_eq_add_smul_sub (hβ₁ : β t ≤ 1) (hab : alphaBar β t ≠ 1)
+    (x₀ x : EuclideanSpace ℝ ι) :
+    postMean β t x₀ x = √(alphaBar β (t - 1)) • x₀ +
+      (√(1 - β t) * (1 - alphaBar β (t - 1)) / (1 - alphaBar β t)) •
+        (x - √(1 - β t) • √(alphaBar β (t - 1)) • x₀) := by
+  have hw : 1 - alphaBar β t ≠ 0 := sub_ne_zero.2 hab.symm
+  have hq2 := Real.sq_sqrt (sub_nonneg.2 hβ₁)
+  rw [postMean_def, alphaBar_eq_sub_one_mul (ne_zero_of_alphaBar_ne_one hab)] at *
+  generalize alphaBar β (t - 1) = a at *
+  generalize β t = b at *
+  generalize √a = r at *
+  generalize √(1 - b) = q at *
+  match_scalars
+  · field_simp
+    linear_combination r * (1 - a) * hq2
+  · ring
 
 /-! ### The posterior kernel -/
 
@@ -182,6 +202,13 @@ instance (β : ℕ → ℝ) (t : ℕ) : IsMarkovKernel (postKernel (ι := ι) β
   rw [postKernel]
   infer_instance
 
+/-- The posterior kernel at `(x₀, x)` is the centred Gaussian law `N(0, postVar β t)` translated by
+the posterior mean. -/
+theorem postKernel_apply_eq_map (β : ℕ → ℝ) (t : ℕ) (x₀ x : EuclideanSpace ℝ ι) :
+    postKernel β t (x₀, x) =
+      (multivariateGaussian 0 (postVar β t • 1)).map (fun e ↦ postMean β t x₀ x + e) := by
+  rw [postKernel, Kernel.comap_apply, gaussianKernel_apply_eq_map, one_smul]
+
 /-- At the first step, with a nonzero noise level, the posterior is the point mass at the initial
 state: the state at time `0` is `x₀`. -/
 theorem postKernel_one_apply (hβ : β 1 ≠ 0) (x₀ x : EuclideanSpace ℝ ι) :
@@ -198,36 +225,21 @@ theorem ddpm_posterior (hβ₀ : 0 ≤ β t) (hβ₁ : β t ≤ 1) (hab₁ : alp
     (hab : alphaBar β t < 1) (x₀ : EuclideanSpace ℝ ι) :
     noiseKernel (alphaBar β (t - 1)) x₀ ⊗ₘ noiseKernel (1 - β t) =
       (noiseKernel (alphaBar β t) x₀ ⊗ₘ (postKernel β t).sectR x₀).map Prod.swap := by
-  -- `t ≠ 0`, since `alphaBar β 0 = 1`, so `alphaBar β t = alphaBar β (t - 1) * (1 - β t)`.
-  obtain ⟨t, rfl⟩ : ∃ n, t = n + 1 :=
-    Nat.exists_eq_succ_of_ne_zero (by rintro rfl; simp at hab)
-  rw [Nat.add_sub_cancel] at *
-  rw [alphaBar_succ] at hab ⊢
-  -- This is the Gaussian Bayes update with prior `N(√(alphaBar β t) • x₀, 1 - alphaBar β t)`,
-  -- observation `N(√(1 - β (t + 1)) • x, β (t + 1))` and marginal variance
-  -- `1 - alphaBar β (t + 1)`.
-  rw [noiseKernel_apply (alphaBar β t), noiseKernel_eq_gaussianKernel (1 - β (t + 1)),
-    sub_sub_cancel, compProd_gaussianKernel_eq_swap _ (sub_nonneg.2 hab₁) hβ₀
-      (by rw [Real.sq_sqrt (sub_nonneg.2 hβ₁)]; ring) (sub_pos.2 hab), noiseKernel_apply,
-    smul_smul, Real.sqrt_mul' _ (sub_nonneg.2 hβ₁), mul_comm √(alphaBar β t)]
+  have ht := ne_zero_of_alphaBar_ne_one hab.ne
+  have hw : √(1 - β t) ^ 2 * (1 - alphaBar β (t - 1)) + β t = 1 - alphaBar β t := by
+    rw [Real.sq_sqrt (sub_nonneg.2 hβ₁), alphaBar_eq_sub_one_mul ht]
+    ring
+  have hm : √(1 - β t) • √(alphaBar β (t - 1)) • x₀ = √(alphaBar β t) • x₀ := by
+    rw [smul_smul, mul_comm, ← Real.sqrt_mul' _ (sub_nonneg.2 hβ₁), ← alphaBar_eq_sub_one_mul ht]
+  -- This is the Gaussian Bayes update with prior `N(√(alphaBar β (t - 1)) • x₀,
+  -- 1 - alphaBar β (t - 1))`, observation `N(√(1 - β t) • x, β t)` and marginal variance
+  -- `1 - alphaBar β t`.
+  rw [noiseKernel_apply (alphaBar β (t - 1)), noiseKernel_eq_gaussianKernel (1 - β t),
+    sub_sub_cancel, compProd_gaussianKernel_eq_swap _ (sub_nonneg.2 hab₁) hβ₀ hw (sub_pos.2 hab),
+    noiseKernel_apply, ← hm]
   congr 2
   ext1 y
-  rw [Kernel.map_id_prod_const_apply _ _ (by fun_prop), Kernel.sectR_apply, postKernel,
-    Kernel.comap_apply, gaussianKernel_apply_eq_map, one_smul, postVar_def, postMean_def,
-    Nat.add_sub_cancel, alphaBar_succ]
-  congr 1
-  funext e
-  -- The posterior mean of the Bayes update is `postMean β (t + 1) x₀ y`.
-  rw [add_left_inj]
-  have hq2 := Real.sq_sqrt (sub_nonneg.2 hβ₁)
-  have hw : 1 - alphaBar β t * (1 - β (t + 1)) ≠ 0 := (sub_pos.2 hab).ne'
-  generalize alphaBar β t = a at *
-  generalize β (t + 1) = b at *
-  generalize √a = r at *
-  generalize √(1 - b) = q at *
-  match_scalars
-  · field_simp
-    linear_combination r * hq2 * a - r * hq2
-  · ring
+  rw [Kernel.map_id_prod_const_apply _ _ (by fun_prop), Kernel.sectR_apply,
+    postKernel_apply_eq_map, postMean_eq_add_smul_sub hβ₁ hab.ne, postVar_def]
 
 end TauCeti.Probability
