@@ -7,7 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution.NormalizedIndicator
 public import TauCeti.RepresentationTheory.Smooth.Category
-public import TauCeti.RepresentationTheory.Smooth.HeckeAction
+public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 public import TauCeti.RingTheory.Idempotented.NondegMod
 
 /-!
@@ -67,13 +67,14 @@ variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopo
   (h : IsUnit (μ (U.toCompactOpens hU)))
 
 /-- The normalized indicator `e_U` acts as the identity on the vectors fixed by `U`. -/
-theorem integratedAction_normalizedIndicator_of_forall {v : V} (hv : ∀ g ∈ U, ρ g v = v) :
+theorem integratedAction_normalizedIndicator_eq_self_of_forall {v : V}
+    (hv : ∀ g ∈ U, ρ g v = v) :
     integratedAction μ ρ (HeckeAlgebra.normalizedIndicator μ U hU h).toCompactlySupported v =
       v := by
-  rw [HeckeAlgebra.normalizedIndicator_eq_smul, HeckeAlgebra.toCompactlySupported_smul,
-    map_smul, LinearMap.smul_apply, integratedAction_compactOpenIndicator μ ρ _ 1
-      fun g hg ↦ hv g (OpenSubgroup.mem_toCompactOpens.1 hg), one_smul, smul_smul,
-    h.val_inv_mul, one_smul]
+  rw [HeckeAlgebra.normalizedIndicator_eq_smul, HeckeAlgebra.toCompactlySupported_smul, map_smul,
+    LinearMap.smul_apply, integratedAction_compactOpenIndicator μ ρ _ 1
+      fun g hg ↦ hv g (OpenSubgroup.mem_toCompactOpens.1 hg)]
+  simp [smul_smul]
 
 /-- The vectors `e_U · v` are fixed by `U`. -/
 theorem le_stabilizer_integratedAction_normalizedIndicator (v : V) :
@@ -88,7 +89,7 @@ theorem le_stabilizer_integratedAction_normalizedIndicator (v : V) :
 theorem integratedAction_normalizedIndicator_eq_self_iff {v : V} :
     integratedAction μ ρ (HeckeAlgebra.normalizedIndicator μ U hU h).toCompactlySupported v = v ↔
       ∀ g ∈ U, ρ g v = v := by
-  refine ⟨fun hv g hg ↦ ?_, integratedAction_normalizedIndicator_of_forall μ ρ h⟩
+  refine ⟨fun hv g hg ↦ ?_, integratedAction_normalizedIndicator_eq_self_of_forall μ ρ h⟩
   rw [← hv]
   exact le_stabilizer_integratedAction_normalizedIndicator μ ρ h v hg
 
@@ -97,22 +98,9 @@ vectors. -/
 theorem exists_integratedAction_normalizedIndicator_eq_iff {w : V} :
     (∃ v, integratedAction μ ρ (HeckeAlgebra.normalizedIndicator μ U hU h).toCompactlySupported v =
       w) ↔ ∀ g ∈ U, ρ g w = w := by
-  refine ⟨?_, fun hw ↦ ⟨w, integratedAction_normalizedIndicator_of_forall μ ρ h hw⟩⟩
+  refine ⟨?_, fun hw ↦ ⟨w, integratedAction_normalizedIndicator_eq_self_of_forall μ ρ h hw⟩⟩
   rintro ⟨v, rfl⟩ g hg
   exact le_stabilizer_integratedAction_normalizedIndicator μ ρ h v hg
-
-omit [T2Space G] in
-/-- Intertwining maps commute with the integrated action. -/
-theorem intertwiningMap_integratedAction {W : Type*} [AddCommMonoid W] [Module A W]
-    {σ : Representation A G W} [σ.IsSmooth] (φ : ρ.IntertwiningMap σ)
-    (f : compactlySupported A G A) (v : V) :
-    φ (integratedAction μ ρ f v) = integratedAction μ σ f (φ v) := by
-  rw [integratedAction_apply, integratedAction_apply, ← IntertwiningMap.toLinearMap_apply,
-    ← integral_comp_comm]
-  congr 1
-  ext g
-  simp only [compactlySupported.map_apply, orbitIntegrand_apply, map_smul,
-    IntertwiningMap.toLinearMap_apply, φ.isIntertwining]
 
 /-- The integrated action extended to a unital `A`-algebra map `A ⊕ H(G, A) → End_A(V)` on the
 unitization of the Hecke algebra. -/
@@ -133,12 +121,12 @@ theorem integratedActionAlgHom_inr (f : HeckeAlgebra μ) (v : V) :
   simp [integratedActionAlgHom_apply]
 
 /-- Intertwining maps commute with the action of the unitization `A ⊕ H(G, A)`. -/
-theorem intertwiningMap_integratedActionAlgHom {W : Type*} [AddCommMonoid W] [Module A W]
+theorem map_integratedActionAlgHom {W : Type*} [AddCommMonoid W] [Module A W]
     {σ : Representation A G W} [σ.IsSmooth] (φ : ρ.IntertwiningMap σ)
     (x : Unitization A (HeckeAlgebra μ)) (v : V) :
     φ (integratedActionAlgHom μ ρ x v) = integratedActionAlgHom μ σ x (φ v) := by
   rw [integratedActionAlgHom_apply, integratedActionAlgHom_apply, map_add, map_smul,
-    intertwiningMap_integratedAction]
+    map_integratedAction]
 
 end Action
 
@@ -172,14 +160,17 @@ theorem isNondegenerate_heckeModule (hG : HasCofinalUnitProOrder A G) {U₀ : Op
     (hU₀ : IsCompact (U₀ : Set G)) (h₀ : IsUnit (μ (U₀.toCompactOpens hU₀))) :
     IsNondegenerate A (HeckeAlgebra μ) (heckeModule μ ρ) := by
   rw [isNondegenerate_iff_nondegeneratePart_eq_top, eq_top_iff]
+  -- The carrier of `heckeModule μ ρ` is `V` by definition (`heckeModule_carrier`), so its
+  -- elements are introduced as vectors of `V` and viewed back in the module with `show`.
   intro (v : V) _
   obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
   have hunit := μ.isUnit_apply_toCompactOpens_of_hasUnitProOrder hU₀ h₀ hKc hKu
-  have hv : integratedActionAlgHom μ ρ (HeckeAlgebra.normalizedIndicator μ K hKc hunit) v = v := by
-    rw [integratedActionAlgHom_inr]
-    exact integratedAction_normalizedIndicator_of_forall μ ρ hunit fun g hg ↦ hK hg
+  have hv : ((HeckeAlgebra.normalizedIndicator μ K hKc hunit : HeckeAlgebra μ) :
+      Unitization A (HeckeAlgebra μ)) • (show heckeModule μ ρ from v) = v := by
+    rw [heckeModule_smul, integratedActionAlgHom_inr]
+    exact integratedAction_normalizedIndicator_eq_self_of_forall μ ρ hunit fun g hg ↦ hK hg
   rw [← hv]
-  exact inr_smul_mem_nondegeneratePart (A := A) (M := heckeModule μ ρ) _ v
+  exact inr_smul_mem_nondegeneratePart _ _
 
 /-- An intertwining map of smooth representations as a morphism of modules over
 `A ⊕ H(G, A)`. -/
@@ -189,7 +180,7 @@ theorem isNondegenerate_heckeModule (hG : HasCofinalUnitProOrder A G) {U₀ : Op
   ModuleCat.ofHom (X := heckeModule μ ρ) (Y := heckeModule μ σ)
     { toFun := fun v ↦ (φ (v : V) : W)
       map_add' := fun v₁ v₂ ↦ map_add φ (v₁ : V) v₂
-      map_smul' := fun x v ↦ intertwiningMap_integratedActionAlgHom μ ρ φ x v }
+      map_smul' := fun x v ↦ map_integratedActionAlgHom μ ρ φ x v }
 
 /-- `heckeModuleMap μ ρ φ` is `φ` on underlying vectors. -/
 @[simp]

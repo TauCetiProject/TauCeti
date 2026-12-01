@@ -41,11 +41,8 @@ finite subset of `H(G, A)` has an idempotent two-sided local unit. -/
 theorem isIdempotented (hG : HasCofinalUnitProOrder A G) {U₀ : OpenSubgroup G}
     (hU₀ : IsCompact (U₀ : Set G)) (h₀ : IsUnit (μ (U₀.toCompactOpens hU₀))) :
     IsIdempotented (HeckeAlgebra μ) := by
-  -- `hG` makes `G` nonarchimedean, and the compact neighbourhood `U₀` of `1` makes it locally
-  -- compact.
-  have : NonarchimedeanGroup G :=
-    { is_nonarchimedean := fun s hs ↦ (hG.exists_openSubgroup_subset hs).imp fun _ h ↦ h.2.2 }
-  have := hU₀.locallyCompactSpace_of_mem_nhds_of_group (U₀.isOpen.mem_nhds U₀.one_mem)
+  have := hG.nonarchimedeanGroup
+  have := hG.locallyCompactSpace
   refine ⟨fun s ↦ ?_⟩
   have hinv (f : HeckeAlgebra μ) : ∃ U : OpenSubgroup G, ∀ u ∈ U, ∀ x,
       f.toCompactlySupported.val (u * x) = f.toCompactlySupported.val x ∧
@@ -56,10 +53,10 @@ theorem isIdempotented (hG : HasCofinalUnitProOrder A G) {U₀ : OpenSubgroup G}
   choose U hU using hinv
   obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le (s.inf U)
   have hunit := μ.isUnit_apply_toCompactOpens_of_hasUnitProOrder hU₀ h₀ hKc hKu
-  refine ⟨normalizedIndicator μ K hKc hunit, isIdempotentElem_normalizedIndicator hunit,
-    fun f hf ↦ ⟨(normalizedIndicator_mul_eq_iff hunit f).2 fun g hg x ↦ ?_,
-      (mul_normalizedIndicator_eq_iff hunit f).2 fun g hg x ↦ ?_⟩⟩
-  · exact (hU f g (IsConcreteLE.le_iff.1 (Finset.inf_le (f := U) hf) (hK hg)) x).1
-  · exact (hU f g (IsConcreteLE.le_iff.1 (Finset.inf_le (f := U) hf) (hK hg)) x).2
+  have key (f) (hf : f ∈ s) (g) (hg : g ∈ K) := hU f g
+    (IsConcreteLE.le_iff.1 (Finset.inf_le (f := U) hf) (hK hg))
+  exact ⟨normalizedIndicator μ K hKc hunit, isIdempotentElem_normalizedIndicator hunit,
+    fun f hf ↦ ⟨(normalizedIndicator_mul_eq_iff hunit f).2 fun g hg x ↦ (key f hf g hg x).1,
+      (mul_normalizedIndicator_eq_iff hunit f).2 fun g hg x ↦ (key f hf g hg x).2⟩⟩
 
 end TauCeti.HeckeAlgebra
