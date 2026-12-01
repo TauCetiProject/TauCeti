@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
 
 /-!
@@ -16,14 +17,18 @@ weights. At order `x * b`, exact division of `x * b` by `x₁` then gives the re
 for the integral weights `b` and `x * b / x₁`.
 
 The normalization is that of `New.Data.totalRemainder_eq` in `New/Reduction/PrimeSums.lean`
-of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh) (revision `72fead1`).
+of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh)
+(revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 The prime sum identity in unit coordinates is `Parameters.totalRemainder_eq_primeRemainder`.
+`Parameters.totalRemainder_eq_oneSidedRemainders` applies it to `AdmissibleData`, with its
+prescribed order, cutoffs, and exceptional places.
 -/
 
 public section
 
 open Finset
 open Real (log)
+open scoped NNReal
 
 namespace TauCeti.OneSidedBound.Parameters
 
@@ -90,5 +95,23 @@ theorem totalRemainder_eq_primeRemainder_of_placeEquiv (P : Parameters) {s : ℕ
   rw [← P.totalRemainder_eq_sum_of_placeEquiv e B, hA, ← card_map (f := e.toEmbedding) (s := B)]
   exact P.totalRemainder_eq_primeRemainder hB' (Nat.cast_nonneg _) (Nat.cast_pos.mpr hx)
     (Nat.cast_pos.mpr hx₁) hfloor
+
+/-- At order `x * D.b`, the total remainder of admissible data is the sum of the signed
+`q₀`-progression difference at `x` and `D.x₁` over the `b`-places and the modulus-one
+remainder at `D.x₁` over the class-one places, scaled by the order. -/
+theorem totalRemainder_eq_oneSidedRemainders (P : Parameters) {vacuumBound : ℝ≥0} {x : ℕ}
+    (D : AdmissibleData P vacuumBound x) :
+    P.totalRemainder (22 * D.e) D.bPlaces (x * D.b) ((x : ℝ) * D.b) x D.x₁ =
+      (x : ℝ) * D.b *
+        ((D.bPlaces.card : ℝ) * (primeRemainder P.d P.q₀ x - primeRemainder P.d P.q₀ D.x₁) +
+          ((univ.filter fun v ↦ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) v = 1).card : ℝ) *
+            primeRemainder P.d 1 D.x₁) := by
+  have hx₁b : D.x₁ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
+  have hcut : ⌊max (x : ℝ) D.x₁⌋₊ ≤ x * D.b := by
+    rw [← Nat.cast_max, Nat.floor_natCast]
+    exact max_le (Nat.le_mul_of_pos_right _ D.b_pos)
+      (hx₁b.trans (Nat.le_mul_of_pos_left _ D.x_pos))
+  exact P.totalRemainder_eq_primeRemainder D.bPlaces_class (by positivity)
+    (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.x₁_pos) hcut
 
 end TauCeti.OneSidedBound.Parameters

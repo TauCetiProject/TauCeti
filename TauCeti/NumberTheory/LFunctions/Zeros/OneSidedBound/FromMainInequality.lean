@@ -9,8 +9,10 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.IntegerEstimate
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.PrimeRemainder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Rate
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RealCutoffs
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TwoCutoffs
 
 /-!
 # From the aggregate prime-sum inequality to the signed remainder bound
@@ -37,7 +39,7 @@ namespace TauCeti.OneSidedBound
 
 /-- The aggregate inequality for admissible data bounds the signed prime remainder at its
 initial cutoff. The count of sparse places pays for the contribution of the modulus-one
-remainder at the larger cutoff. -/
+remainder at the larger cutoff via `Parameters.totalRemainder_eq_oneSidedRemainders`. -/
 theorem AdmissibleData.primeRemainder_le_of_main_inequality {P : Parameters}
     {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
     (hmain : (2 : ℝ) ^ D.e *
@@ -46,19 +48,23 @@ theorem AdmissibleData.primeRemainder_le_of_main_inequality {P : Parameters}
     primeRemainder P.d P.q₀ x ≤
       (P.q₀.totient : ℝ) * log D.b ^ 6 / (2 : ℝ) ^ D.e +
         |primeRemainder P.d P.q₀ D.x₁| + log D.b * |primeRemainder P.d 1 D.x₁| := by
-  have hx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
-  have h₁b : D.x₁ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
-  have hcut : ⌊max (x : ℝ) D.x₁⌋₊ ≤ x * D.b := by
-    rw [max_eq_right (Nat.cast_le.mpr hx₁), Nat.floor_natCast]
-    exact h₁b.trans (Nat.le_mul_of_pos_left _ D.x_pos)
+  have hA : (Finset.univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1).card =
+      towerDeg (22 * D.e) := by
+    rw [← Fintype.card_subtype, P.card_unitsMap_q₁_fiber]
   have hsize :
       ((Finset.univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1).card : ℝ) ≤
         D.bPlaces.card * log D.b := by
-    rw [← Fintype.card_subtype, P.card_unitsMap_q₁_fiber]
+    rw [hA]
     exact D.towerDeg_le
-  exact P.primeRemainder_le_of_totalRemainder_bound D.bPlaces_class
-    (mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos))
-    (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.x₁_pos) hcut (by positivity) hsize hmain
+  have hB : 0 < (D.bPlaces.card : ℝ) :=
+    pos_of_mul_pos_left ((Nat.cast_pos.mpr (towerDeg_pos _)).trans_le D.towerDeg_le)
+      (log_nonneg (Nat.one_le_cast.mpr D.b_pos))
+  rw [ZMod.card_units_eq_totient, P.totient_q₁, ← hA, Nat.cast_mul,
+    mul_comm _ (P.q₀.totient : ℝ)] at hmain
+  have ha : 0 < (x : ℝ) * D.b := mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos)
+  exact primeRemainder_le_of_two_cutoff_identity ha (by positivity)
+    (Nat.cast_nonneg _) hB (Nat.cast_nonneg _) hsize
+    (P.totalRemainder_eq_oneSidedRemainders D) hmain
 
 /-- If the main inequality holds on admissible data at all sufficiently large integer cutoffs,
 the signed prime remainder has the upper bound `(64 * φ(q₀) + 3) * x ^ (-1/2 + 6ε)` for
