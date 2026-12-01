@@ -86,7 +86,8 @@ critical point `p` is the centre of the chart.
   `TauCeti.IsBottAdaptedPseudoGradient.unstableEndpoint_eq_iff_mem_unstableSet`, constant along
   orbits (`TauCeti.IsBottAdaptedPseudoGradient.stableEndpoint_flow`) and fixing the critical
   points.
-* `TauCeti.IsBottAdaptedPseudoGradient.flow_zero_apply`,
+* `TauCeti.IsBottAdaptedPseudoGradient.flow_zero`,
+  `TauCeti.IsBottAdaptedPseudoGradient.flow_zero_apply`,
   `TauCeti.IsBottAdaptedPseudoGradient.stableSet_zero` and
   `TauCeti.IsBottAdaptedPseudoGradient.stableEndpoint_zero`, with their unstable counterparts: the
   zero field, adapted to a constant function, has the identity flow and endpoint maps.
@@ -663,19 +664,19 @@ theorem neg_unstableEndpoint : hX.neg.unstableEndpoint = hX.stableEndpoint := by
 theorem flow_zero_apply (c t : ℝ) (y : M) : (zero E M c).flow t y = y :=
   (zero E M c).flow_apply_of_mfderiv_eq_zero (mfderiv_const ..) t
 
+/-- The flow of the zero field is the identity flow. -/
+theorem flow_zero (c : ℝ) : (zero E M c).flow = _root_.Flow.id ℝ M :=
+  _root_.Flow.ext fun t y ↦ flow_zero_apply c t y
+
 /-- The stable set of a point for the zero field is the point itself. -/
 @[simp]
 theorem stableSet_zero (c : ℝ) (y : M) : (zero E M c).flow.stableSet y = {y} := by
-  ext z
-  rw [Flow.mem_stableSet, mem_singleton_iff]
-  simp only [flow_zero_apply, tendsto_const_nhds_iff]
+  rw [flow_zero, Flow.stableSet_id]
 
 /-- The unstable set of a point for the zero field is the point itself. -/
 @[simp]
 theorem unstableSet_zero (c : ℝ) (y : M) : (zero E M c).flow.unstableSet y = {y} := by
-  ext z
-  rw [Flow.mem_unstableSet, mem_singleton_iff]
-  simp only [flow_zero_apply, tendsto_const_nhds_iff]
+  rw [flow_zero, Flow.unstableSet_id]
 
 /-- The forward endpoint map of the zero field is the identity. -/
 @[simp]
