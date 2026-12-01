@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import Mathlib.RingTheory.ClassGroup.Basic
 public import TauCeti.NumberTheory.NumberField.FractionalIdeal
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.RingTheory.FractionalIdeal.Norm
 
 /-!
 # The index of one ideal lattice in another
@@ -39,6 +42,9 @@ transported to the mixed space along the injective embedding.
   `N 𝔞` in the lattice of `I`.
 * `NumberField.mixedEmbedding.covolume_idealLattice_mul_mk0`: the covolume of the lattice of
   `I * 𝔞` is `N 𝔞` times the covolume of the lattice of `I`.
+* `NumberField.mixedEmbedding.covolume_sq_idealLattice_cpow`: expansion of
+  `(ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2)` in terms of `N(I)`, `2 ^ (-r₂)`,
+  and `|d_K|`.
 * `NumberField.mixedEmbedding.norm_ne_zero_of_mem_idealLattice`: the nonzero points of an ideal
   lattice have nonzero norm.
 * `NumberField.mixedEmbedding.mixedEmbedding_mul_mem_idealLattice_iff`: multiplication by the
@@ -56,7 +62,7 @@ transported to the mixed space along the injective embedding.
 
 public section
 
-open MeasureTheory Module NumberField NumberField.mixedEmbedding Set
+open MeasureTheory Module NumberField NumberField.InfinitePlace NumberField.mixedEmbedding Set
 open scoped nonZeroDivisors
 
 namespace NumberField.mixedEmbedding
@@ -105,6 +111,36 @@ theorem covolume_idealLattice_mul_mk0 (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (�
       Ideal.absNorm (𝔞 : Ideal (𝓞 K)) * ZLattice.covolume (idealLattice K I) := by
   rw [covolume_idealLattice, covolume_idealLattice, Units.val_mul, map_mul,
     FractionalIdeal.coe_mk0, FractionalIdeal.coeIdeal_absNorm]
+  push_cast
+  ring
+
+open scoped Classical in
+/-- Complex power `(V_{σ(I)} ^ 2) ^ (s / 2)` expanded in terms of `N(I)`, `2 ^ (-r₂)`, and
+`|d_K|`. -/
+theorem covolume_sq_idealLattice_cpow (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (s : ℂ) :
+    (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) =
+      ((FractionalIdeal.absNorm I.val : ℝ) : ℂ) ^ s *
+        (((2⁻¹ : ℝ) : ℂ) ^ s) ^ nrComplexPlaces K *
+        (((|discr K| : ℤ) : ℂ)) ^ (s / 2) := by
+  set N_I : ℝ := (FractionalIdeal.absNorm I.val : ℝ)
+  set D_K : ℝ := ((|discr K| : ℤ) : ℝ)
+  have hNI_pos : 0 < N_I := Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero)
+  have hDK_pos : 0 < D_K := Int.cast_pos.mpr (abs_pos.mpr (discr_ne_zero K))
+  have hV_pos : 0 < ZLattice.covolume (idealLattice K I) := ZLattice.covolume_pos (idealLattice K I)
+  have h1 : (ZLattice.covolume (idealLattice K I) ^ 2 : ℂ) ^ (s / 2) =
+      (ZLattice.covolume (idealLattice K I) : ℂ) ^ s := by
+    rw [TauCeti.ofReal_pow_cpow hV_pos.le 2 (s / 2), Nat.cast_ofNat,
+      mul_div_cancel₀ _ two_ne_zero]
+  have hcov : ZLattice.covolume (idealLattice K I) = N_I * 2⁻¹ ^ nrComplexPlaces K * √D_K := by
+    rw [covolume_idealLattice]
+    simp [N_I, D_K]
+  rw [h1, hcov, Complex.ofReal_mul,
+    Complex.ofReal_mul_cpow (mul_nonneg hNI_pos.le (by positivity)),
+    Complex.ofReal_mul, Complex.ofReal_mul_cpow hNI_pos.le, Complex.ofReal_pow,
+    TauCeti.ofReal_pow_cpow (by positivity) (nrComplexPlaces K) s, Complex.cpow_nat_mul,
+    Real.sqrt_eq_rpow, ← Complex.cpow_mul_ofReal_nonneg hDK_pos.le,
+    Complex.ofReal_intCast |discr K|]
+  congr 2
   push_cast
   ring
 

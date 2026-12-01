@@ -101,6 +101,26 @@ theorem range_principalIdealAway (S : Finset (HeightOneSpectrum R)) :
     refine ⟨⟨x, toPrincipalIdeal_mem_idealsAway_iff.mp (hx ▸ I.property)⟩, ?_⟩
     exact Subtype.ext ((coe_principalIdealAway S _).trans hx)
 
+/-- Two invertible fractional ideals away from `S` represent the same ideal class in
+`ClassGroup R` if and only if they differ by the principal ideal of an `Sᶜ`-unit. -/
+theorem exists_principalIdealAway_mul_eq_iff (S : Finset (HeightOneSpectrum R))
+    (I J : idealsAway K S) :
+    ClassGroup.mk K (I : (FractionalIdeal R⁰ K)ˣ) =
+        ClassGroup.mk K (J : (FractionalIdeal R⁰ K)ˣ) ↔
+      ∃ a : (S : Set (HeightOneSpectrum R))ᶜ.unit K,
+        I = principalIdealAway K S a * J := by
+  constructor
+  · intro hIJ
+    have hker : I * J⁻¹ ∈ ((ClassGroup.mk K).comp (idealsAway K S).subtype).ker := by
+      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.subtype_apply, Subgroup.coe_mul,
+        Subgroup.coe_inv, map_mul, map_inv, hIJ, mul_inv_cancel]
+    rw [← range_principalIdealAway S, MonoidHom.mem_range] at hker
+    obtain ⟨a, ha⟩ := hker
+    exact ⟨a, by rw [ha, mul_assoc, inv_mul_cancel, mul_one]⟩
+  · rintro ⟨a, rfl⟩
+    rw [Subgroup.coe_mul, coe_principalIdealAway, map_mul, ClassGroup.mk_toPrincipalIdeal,
+      one_mul]
+
 end TauCeti.NumberFieldArithmetic
 
 namespace Ideal
