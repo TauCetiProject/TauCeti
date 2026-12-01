@@ -38,6 +38,8 @@ unit interval have two ambient mapping classes each.
   space that is ambient isotopic to the identity is strictly increasing.
 * `TauCeti.notMem_ambientIsotopicToIdSubgroup_of_strictAnti`: a strictly decreasing
   homeomorphism of a nontrivial linearly ordered space is not ambient isotopic to the identity.
+* `TauCeti.Isotopy.ofStrictMono`: a homotopy of linearly ordered spaces with strictly increasing,
+  onto slices is an isotopy.
 * `TauCeti.natCard_ambientMappingClassGroup_eq_two`: a linearly ordered space whose strictly
   increasing homeomorphisms are ambient isotopic to the identity, and which has a strictly
   decreasing homeomorphism, has two ambient mapping classes.
@@ -89,6 +91,30 @@ theorem notMem_ambientIsotopicToIdSubgroup_of_strictAnti [Nontrivial Y] {f : Y �
   (hf hab).not_gt (strictMono_of_mem_ambientIsotopicToIdSubgroup hmem hab)
 
 end LinearOrder
+
+section OrderTopology
+
+variable {X Y : Type*} [TopologicalSpace X] [LinearOrder X] [OrderTopology X]
+  [TopologicalSpace Y] [LinearOrder Y] [OrderTopology Y]
+
+/-- A homotopy between maps of linearly ordered spaces whose slices are strictly increasing and
+onto is an isotopy: each slice is strictly increasing with order-connected range, hence an
+embedding. -/
+def Isotopy.ofStrictMono {f₀ f₁ : C(X, Y)} (H : f₀.Homotopy f₁)
+    (hmono : ∀ t, StrictMono fun x ↦ H (t, x))
+    (hsurj : ∀ t, Function.Surjective fun x ↦ H (t, x)) : Isotopy f₀ f₁ where
+  toHomotopy := H
+  prop' t := (hmono t).isEmbedding_of_ordConnected
+    (by rw [(hsurj t).range_eq]; exact ordConnected_univ)
+
+@[simp]
+theorem Isotopy.ofStrictMono_apply {f₀ f₁ : C(X, Y)} (H : f₀.Homotopy f₁)
+    (hmono : ∀ t, StrictMono fun x ↦ H (t, x))
+    (hsurj : ∀ t, Function.Surjective fun x ↦ H (t, x)) (p : I × X) :
+    Isotopy.ofStrictMono H hmono hsurj p = H p :=
+  (rfl)
+
+end OrderTopology
 
 section ConditionallyCompleteLinearOrder
 
@@ -145,12 +171,8 @@ theorem mem_ambientIsotopicToIdSubgroup_real_iff {f : ℝ ≃ₜ ℝ} :
         by simpa only [hH, lineMap_same_apply] using
           lineMap_mono_endpoints (le_max_left y (f.symm y)) hfb (nonneg t) (le_one t)⟩
     exact ⟨x, hx⟩
-  have hemb (t : I) : Topology.IsEmbedding fun x ↦ H (t, x) :=
-    StrictMono.isEmbedding_of_ordConnected (fun x y hxy ↦ by
-        simpa only [hH] using lineMap_strict_mono_endpoints hxy (hf hxy) (nonneg t) (le_one t))
-      (by rw [(hsurj t).range_eq]; exact ordConnected_univ)
-  let F : Isotopy ((Homeomorph.refl ℝ : ℝ ≃ₜ ℝ) : C(ℝ, ℝ)) (f : C(ℝ, ℝ)) :=
-    { H with prop' := hemb }
+  let F := Isotopy.ofStrictMono H (fun t x y hxy ↦ by
+    simpa only [hH] using lineMap_strict_mono_endpoints hxy (hf hxy) (nonneg t) (le_one t)) hsurj
   obtain ⟨Φ, hΦ⟩ := ambientIsotopic_def.1 <|
     F.ambientIsotopic_of_surjective (E := ℝ) (Homeomorph.refl ℝ) hsurj
   refine mem_ambientIsotopicToIdSubgroup.2 ⟨Φ, Homeomorph.ext fun x ↦ ?_⟩
@@ -192,13 +214,9 @@ theorem mem_ambientIsotopicToIdSubgroup_unitInterval_iff {f : I ≃ₜ I} :
     refine fun y ↦ intermediate_value_univ 0 1 (by fun_prop) ?_
     rw [Set.mem_Icc, ← Subtype.coe_le_coe, ← Subtype.coe_le_coe, hH, hH, h0, h1]
     simpa only [lineMap_same_apply] using ⟨nonneg y, le_one y⟩
-  have hemb (t : I) : Topology.IsEmbedding fun x ↦ H (t, x) :=
-    StrictMono.isEmbedding_of_ordConnected (fun x y hxy ↦ by
-        rw [← Subtype.coe_lt_coe, hH, hH]
-        exact lineMap_strict_mono_endpoints hxy (hf hxy) (nonneg t) (le_one t))
-      (by rw [(hsurj t).range_eq]; exact ordConnected_univ)
-  let F : Isotopy ((Homeomorph.refl I : I ≃ₜ I) : C(I, I)) (f : C(I, I)) :=
-    { H with prop' := hemb }
+  let F := Isotopy.ofStrictMono H (fun t x y hxy ↦ by
+    rw [← Subtype.coe_lt_coe, hH, hH]
+    exact lineMap_strict_mono_endpoints hxy (hf hxy) (nonneg t) (le_one t)) hsurj
   have htotal := F.isHomeomorph_totalMap_of_compactSpace (Homeomorph.refl I) hsurj
   refine mem_ambientIsotopicToIdSubgroup.2
     ⟨AmbientIsotopy.ofIsotopy (Homeomorph.refl I) F htotal, Homeomorph.ext fun x ↦ ?_⟩
