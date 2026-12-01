@@ -31,7 +31,7 @@ trace `tr (γ - 1) = -2` lies in `I` and `N(I) = 4 = (2 · 1)²`.
   complex embedding.
 * `NumberField.IsCMField.eq_one_of_trace_sub_one_mem`,
   `NumberField.IsCMField.eq_one_of_conj_sub_one_mem_completedIdeal`: `γ = 1` when `tr (γ - 1)`
-  lies in `I`, or when `x⁻¹ γ x ≡ 1` modulo `IÔ`.
+  lies in `I`, or when the diagonal entries of `x⁻¹ γ x - 1` lie in `IÔ`.
 * `NumberField.IsCMField.comap_map_conj_eq_bot`: the unitary group of `E` meets every conjugate
   of a subgroup of `GL_n(𝔸_f)` congruent to `1` modulo `IÔ` trivially.
 * `NumberField.IsCMField.comap_map_conj_eq_bot_of_isMaximal`: the same for subgroups congruent to
@@ -71,15 +71,14 @@ theorem eq_one_of_trace_sub_one_mem {γ : Matrix n n E} (hγ : γᴴ * γ = 1) {
     (fun φ ↦ ⟨1, by simpa using map_mem_unitaryGroup hγ φ⟩) hI ht htr
 
 /-- **Adelic form.** Over a CM field `E`, let `γ` be a square matrix of size `n` with
-`γᴴ γ = 1`, and `I` an integral ideal with `N(I) > (2n)^[E:ℚ]`. If `x⁻¹ γ x ≡ 1` modulo `IÔ` for
-some `x ∈ GL_n(𝔸_f)`, that is, every entry of `x⁻¹ γ x - 1` is an element of the completion
-`IÔ` of `I` in the integral finite adeles, then `γ = 1`. -/
+`γᴴ γ = 1`, and `I` an integral ideal with `N(I) > (2n)^[E:ℚ]`. If every diagonal entry of
+`x⁻¹ γ x - 1` lies in the completion `IÔ` of `I` for some `x ∈ GL_n(𝔸_f)`, then `γ = 1`. -/
 theorem eq_one_of_conj_sub_one_mem_completedIdeal {γ : Matrix n n E} (hγ : γᴴ * γ = 1)
     {I : Ideal (𝓞 E)} (hI : (2 * Fintype.card n) ^ finrank ℚ E < Ideal.absNorm I)
     (x : GL n 𝔸ᶠ[𝓞 E, E])
-    (hx : ∀ i j, ∃ c ∈ FiniteAdeleRing.completedIdeal E I, (c : 𝔸ᶠ[𝓞 E, E]) =
+    (hx : ∀ i, ∃ c ∈ FiniteAdeleRing.completedIdeal E I, (c : 𝔸ᶠ[𝓞 E, E]) =
       (((x⁻¹ : GL n 𝔸ᶠ[𝓞 E, E]) : Matrix n n 𝔸ᶠ[𝓞 E, E]) *
-        γ.map (algebraMap E 𝔸ᶠ[𝓞 E, E]) * (x : Matrix n n 𝔸ᶠ[𝓞 E, E]) - 1) i j) :
+        γ.map (algebraMap E 𝔸ᶠ[𝓞 E, E]) * (x : Matrix n n 𝔸ᶠ[𝓞 E, E]) - 1) i i) :
     γ = 1 :=
   eq_one_of_conj_sub_one_mem_completedIdeal_of_archimedean_unitary
     (fun φ ↦ ⟨1, by simpa using map_mem_unitaryGroup hγ φ⟩) hI x hx
@@ -97,14 +96,14 @@ theorem comap_map_conj_eq_bot {I : Ideal (𝓞 E)}
   refine (Subgroup.eq_bot_iff_forall _).mpr fun γ hγ ↦ ?_
   obtain ⟨k, hk, hkγ⟩ := Subgroup.mem_map.mp (Subgroup.mem_comap.mp hγ)
   refine Subtype.ext (eq_one_of_conj_sub_one_mem_completedIdeal
-    (Matrix.UnitaryGroup.star_mul_self γ) hI g fun i j ↦ ?_)
+    (Matrix.UnitaryGroup.star_mul_self γ) hI g fun i ↦ ?_)
   have hgk : ((g⁻¹ : GL n 𝔸ᶠ[𝓞 E, E]) : Matrix n n 𝔸ᶠ[𝓞 E, E]) *
       (γ : Matrix n n E).map (algebraMap E 𝔸ᶠ[𝓞 E, E]) * (g : Matrix n n 𝔸ᶠ[𝓞 E, E]) = k := by
     have h := congrArg (fun y : GL n 𝔸ᶠ[𝓞 E, E] ↦ ((g⁻¹ * y * g : GL n 𝔸ᶠ[𝓞 E, E]) :
       Matrix n n 𝔸ᶠ[𝓞 E, E])) hkγ
     simpa [mul_assoc] using h.symm
   rw [hgk]
-  exact hL k hk i j
+  exact hL k hk i i
 
 /-- **Trivial intersections, at finitely many places.** Over a CM field `E`, let `s` be a finite
 set of maximal ideals (finite places) `w` of `𝓞 E` with `∏_{w ∈ s} N(w) > (2n)^[E:ℚ]`, and `L` a

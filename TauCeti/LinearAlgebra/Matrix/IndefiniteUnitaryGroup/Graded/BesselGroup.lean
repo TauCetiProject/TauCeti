@@ -572,14 +572,23 @@ theorem coe_gradedBesselProj (g : gradedBesselGroup X s N) :
         Matrix (X ⊕ Fin s) (X ⊕ Fin s) R).toBlocks₁₁ :=
   (rfl)
 
-/-- After subtracting the identity, the trace of a Bessel element is the trace on its
-smaller unitary block: every string coordinate has diagonal entry `1`. -/
+/-- After subtracting the identity, the trace of a Bessel element is the trace on its smaller
+unitary block: every string diagonal entry is `1`. This takes priority over `Matrix.trace_sub`. -/
+@[simp high]
 theorem trace_sub_one_gradedBesselProj (g : gradedBesselGroup X s N) :
-    ((gradedBesselProj X s N g : Matrix X X R) - 1).trace =
-      (((g.val : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1).trace := by
+    (((g.val : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1).trace =
+      ((gradedBesselProj X s N g : Matrix X X R) - 1).trace := by
+  let A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R := (g.val : GL (X ⊕ Fin s) R)
   have h (i : Fin s) := apply_inr_inr_eq_one_apply_of_mem_gradedBesselGroup g.property
     (b := i) (c := i) le_rfl
-  simp [trace, Fintype.sum_sum_type, toBlocks₁₁, h]
+  change (A - 1).trace = _
+  rw [← (A - 1).fromBlocks_toBlocks, trace_fromBlocks, coe_gradedBesselProj]
+  have hz : (A - 1).toBlocks₂₂.trace = 0 := by
+    simp [trace, toBlocks₂₂, A, h]
+  rw [hz, add_zero]
+  change ((A - 1).submatrix Sum.inl Sum.inl).trace =
+    (A.submatrix Sum.inl Sum.inl - 1).trace
+  simp only [Matrix.submatrix_sub, Pi.sub_apply, Matrix.submatrix_one _ Sum.inl_injective]
 
 /-- The projection of the Bessel group onto `U(X)` is the identity on `U(X)`. -/
 @[simp]

@@ -81,16 +81,20 @@ theorem vecMul_eq_iff_eq_vecMul_inv [Semiring R] (g : GL n R) (a y : n → R) :
   · rintro rfl
     rw [vecMul_vecMul, ← Units.val_mul, inv_mul_cancel, Units.val_one, vecMul_one]
 
+/-- The change of basis `A ↦ g⁻¹ A g` commutes with subtracting the identity matrix. -/
+theorem inv_conj_sub_one [Ring R] (g : GL n R) (A : Matrix n n R) :
+    (↑g⁻¹ : Matrix n n R) * (A - 1) * (g : Matrix n n R) =
+      (↑g⁻¹ : Matrix n n R) * A * (g : Matrix n n R) - 1 := by
+  rw [mul_sub, sub_mul, mul_one, Units.inv_mul]
+
 /-- Conjugation by `g ∈ GL n R` carries `u (h - 1) v` to `(u g) (h - 1) (g⁻¹ v)`. -/
 theorem dotProduct_conj_sub_one_mulVec [Ring R] (g h : GL n R) (u v : n → R) :
     u ⬝ᵥ ((((g * h * g⁻¹ : GL n R) : Matrix n n R) - 1) *ᵥ v) =
       (u ᵥ* (g : Matrix n n R)) ⬝ᵥ
         (((h : Matrix n n R) - 1) *ᵥ (((g⁻¹ : GL n R) : Matrix n n R) *ᵥ v)) := by
-  have hconj : ((g * h * g⁻¹ : GL n R) : Matrix n n R) - 1 =
-      (g : Matrix n n R) * (((h : Matrix n n R) - 1) * ((g⁻¹ : GL n R) : Matrix n n R)) := by
-    rw [Units.val_mul, Units.val_mul, sub_mul, one_mul, mul_sub, ← Units.mul_inv g,
-      ← Matrix.mul_assoc]
-  rw [hconj, ← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec]
+  have hconj := g⁻¹.inv_conj_sub_one (h : Matrix n n R)
+  rw [inv_inv] at hconj
+  rw [Units.val_mul, Units.val_mul, ← hconj, ← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec]
 
 variable [CommRing R]
 

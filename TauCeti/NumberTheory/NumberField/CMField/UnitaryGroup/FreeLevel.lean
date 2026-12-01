@@ -109,16 +109,8 @@ theorem mackeySubgroup_eq_bot_of_le_principalUnitaryLevel
       _ = _ := hk.symm
   have hone : ((γ : GL ι E) : Matrix ι ι E) = 1 :=
     eq_one_of_conj_sub_one_mem_completedIdeal_of_archimedean_unitary
-      (γ := (γ : GL ι E).val) (V.exists_conj_map_mem_unitaryGroup γ) hI x fun i j ↦ by
-        refine ⟨_, hcong i j, ?_⟩
-        have hmap : (↑(GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL ι E)) :
-            Matrix ι ι 𝔸ᶠ[E]) = (γ : GL ι E).val.map (algebraMap E 𝔸ᶠ[E]) :=
-          Matrix.ext fun a b ↦ GeneralLinearGroup.map_apply _ a b _
-        have hentry := congrArg (fun u : GL ι 𝔸ᶠ[E] ↦ (u : Matrix ι ι 𝔸ᶠ[E]) i j) hconj
-        simp only [Units.val_mul, hmap, FiniteAdeleRing.integralGL_apply] at hentry
-        rw [Matrix.sub_apply, Subalgebra.coe_sub, hentry]
-        congr 1
-        by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
+      (γ := (γ : GL ι E).val) (V.exists_conj_map_mem_unitaryGroup γ) hI x fun i ↦
+        FiniteAdeleRing.exists_mem_eq_conj_sub_one_apply hconj.symm i i (hcong i i)
   have hγ1 : γ = 1 := Subtype.ext (Units.ext hone)
   exact Subtype.ext (by simpa [hγ1] using hγ.symm)
 

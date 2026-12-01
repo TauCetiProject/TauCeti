@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 import TauCeti.Algebra.Algebra.NatCast
@@ -32,6 +34,8 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
   points of `NÔ` are the elements of `N`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_mem_algebraMap_eq_of_mem_completedIdeal`: for
   `N ≠ ⊥`, the elements of `K` whose diagonal image lies in `NÔ` come from `N`.
+* `Matrix.exists_mem_eq_trace_of_conj_diag_mem_completedIdeal`: descend the trace from an
+  adelic conjugate whose diagonal lies in a completed ideal.
 * `IsDedekindDomain.FiniteAdeleRing.completedIdeal_prod_eq_iInf`: the completion of a product of
   pairwise coprime ideals is the intersection of the completions.
 * `IsDedekindDomain.FiniteAdeleRing.coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal`: an integral
@@ -56,7 +60,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain HeightOneSpectrum
-open scoped nonZeroDivisors
+open scoped nonZeroDivisors IsDedekindDomain.FiniteAdeleRing
 
 namespace IsDedekindDomain.FiniteAdeleRing
 
@@ -318,3 +322,26 @@ theorem hasBasis_nhds_zero_completedIdeal :
   rwa [← Subtype.ext hyx]
 
 end IsDedekindDomain.FiniteAdeleRing
+
+/-- If the diagonal entries of an adelic conjugate of `A` are in the completed ideal `IÔ`,
+then the trace of `A` lies in `I`. The base Dedekind domain `R` must not be a field so that
+the fraction field `K` embeds in the finite adeles, including when `I = ⊥`. -/
+theorem Matrix.exists_mem_eq_trace_of_conj_diag_mem_completedIdeal
+    {R K n : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
+    [IsFractionRing R K] [Fintype n] [DecidableEq n] (A : Matrix n n K) {I : Ideal R}
+    (hR : ¬ IsField R) (x : GL n 𝔸ᶠ[R, K])
+    (h : ∀ i, ∃ c ∈ FiniteAdeleRing.completedIdeal K I, (c : 𝔸ᶠ[R, K]) =
+      ((↑x⁻¹ : Matrix n n 𝔸ᶠ[R, K]) * A.map (algebraMap K 𝔸ᶠ[R, K]) *
+        (x : Matrix n n 𝔸ᶠ[R, K])) i i) :
+    ∃ t ∈ I, algebraMap R K t = A.trace := by
+  choose c hc hc' using h
+  have hsum : (∑ i, c i) ∈ FiniteAdeleRing.completedIdeal K I := sum_mem fun i _ ↦ hc i
+  have htr : ((∑ i, c i : FiniteAdeleRing.integralAdeles R K) : 𝔸ᶠ[R, K]) =
+      algebraMap K 𝔸ᶠ[R, K] A.trace := by
+    rw [AddMonoidHom.map_trace, ← Matrix.trace_units_conj' x (A.map _)]
+    simp [Matrix.trace, hc']
+  rcases eq_or_ne I ⊥ with rfl | hI
+  · have hzero : ∑ i, c i = 0 := by simpa using hsum
+    refine ⟨0, zero_mem _, FiniteAdeleRing.algebraMap_injective K hR ?_⟩
+    simpa [hzero] using htr
+  · exact FiniteAdeleRing.exists_mem_algebraMap_eq_of_mem_completedIdeal hI hsum htr

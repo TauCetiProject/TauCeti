@@ -86,6 +86,26 @@ theorem integralGL_apply (g : GL ι (integralAdeles R K)) (i j : ι) :
       (g : Matrix ι ι (integralAdeles R K)) i j :=
   (rfl)
 
+/-- If an adelic conjugate of a rational invertible matrix comes from `k ∈ GL_n(Ô)`, an
+entry of `k - 1` in an ideal `J` of `Ô` gives a witness in `J` for the corresponding entry
+of the adelic conjugate minus `1`. -/
+theorem exists_mem_eq_conj_sub_one_apply {J : Ideal (integralAdeles R K)} {γ : GL ι K}
+    {x : GL ι 𝔸ᶠ[R, K]} {k : GL ι (integralAdeles R K)}
+    (hk : integralGL K ι k = x⁻¹ * Matrix.GeneralLinearGroup.map (algebraMap K 𝔸ᶠ[R, K]) γ * x)
+    (i j : ι) (hij : ((k : Matrix ι ι (integralAdeles R K)) - 1) i j ∈ J) :
+    ∃ c ∈ J, (c : 𝔸ᶠ[R, K]) =
+      (((↑x⁻¹ : Matrix ι ι 𝔸ᶠ[R, K]) * (γ : Matrix ι ι K).map (algebraMap K 𝔸ᶠ[R, K]) *
+        (x : Matrix ι ι 𝔸ᶠ[R, K])) - 1) i j := by
+  refine ⟨_, hij, ?_⟩
+  have hmap : (↑(Matrix.GeneralLinearGroup.map (algebraMap K 𝔸ᶠ[R, K]) γ) :
+      Matrix ι ι 𝔸ᶠ[R, K]) = (γ : Matrix ι ι K).map (algebraMap K 𝔸ᶠ[R, K]) :=
+    Matrix.ext fun a b ↦ Matrix.GeneralLinearGroup.map_apply _ a b _
+  have he := congrArg (fun u : GL ι 𝔸ᶠ[R, K] ↦ (u : Matrix ι ι 𝔸ᶠ[R, K]) i j) hk
+  simp only [Units.val_mul, hmap, integralGL_apply] at he
+  rw [Matrix.sub_apply, Subalgebra.coe_sub, he, Matrix.sub_apply]
+  congr 1
+  by_cases hij' : i = j <;> simp [Matrix.one_apply, hij']
+
 /-- The entries of the inverse of the image of an integral matrix. -/
 @[simp]
 theorem integralGL_inv_apply (g : GL ι (integralAdeles R K)) (i j : ι) :
