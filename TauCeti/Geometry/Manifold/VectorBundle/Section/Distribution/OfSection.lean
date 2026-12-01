@@ -70,7 +70,9 @@ in charts are Mathlib's `TestFunction.integralAgainstBilinCLM`, the map underlyi
   `TauCeti.LocallyIntegrableSection.smul`, and
   `TauCeti.LocallyIntegrableSection.locallyIntegrableOn_target` in restrictions of preferred charts.
   Continuous sections are locally integrable (`Continuous.locallyIntegrableSection`), since their
-  readings are continuous where they are defined (`Continuous.continuousOn_localRep`).
+  readings are continuous where they are defined (`Continuous.continuousOn_localRep`), in
+  particular continuous functions as sections of the trivial bundle
+  (`Continuous.locallyIntegrableSection_trivial`).
 * `TauCeti.locallyIntegrableSection_iff_of_iUnion_eq_univ`,
   `TauCeti.localRep_ae_eq_of_iUnion_eq_univ`: local integrability and almost everywhere equality of
   readings from a chart cover.
@@ -428,6 +430,14 @@ theorem _root_.Continuous.locallyIntegrableSection {u : (x : M) → W x}
   locallyIntegrableSection_def.2 fun α ↦ (hu.continuousOn_localRep I α).locallyIntegrableOn
     ((isChartMeasurable_def _).1
       ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)
+
+omit [IsManifold I ∞ M] [NormedSpace ℝ G] in
+variable (I) in
+/-- A continuous function `g : M → G` is a locally integrable section of the trivial bundle. -/
+theorem _root_.Continuous.locallyIntegrableSection_trivial {g : M → G} (hg : Continuous g) :
+    LocallyIntegrableSection I G (W := Trivial M G) g :=
+  Continuous.locallyIntegrableSection I
+    ((Trivial.homeomorphProd M G).symm.continuous.comp (continuous_id.prodMk hg))
 
 variable [ContMDiffVectorBundle ∞ G W I] [T2Space M]
   {u : (x : M) → W x} {α : M}

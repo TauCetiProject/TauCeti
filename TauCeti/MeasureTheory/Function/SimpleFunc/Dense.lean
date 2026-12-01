@@ -38,6 +38,8 @@ representative.
   `L∞(μ)` of a simple function as a linear map, sending the constant simple function `1` to `1`.
 * `MeasureTheory.SimpleFunc.denseRange_toLpTop` — simple functions are dense in `L∞` with values
   in a proper normed group.
+* `MeasureTheory.SimpleFunc.memLp_of_support_subset` — a simple function supported in a set of
+  finite measure lies in every `Lᵖ`.
 * `MeasureTheory.SimpleFunc.integrable_toLp` — the class in `Lᵖ`, `0 < p < ∞`, of a simple
   function is integrable.
 * `MeasureTheory.SimpleFunc.eLpNorm_eq_top_of_not_memLp` — a simple function outside `Lᵖ` for one
@@ -172,6 +174,13 @@ theorem denseRange_toLpTop [ProperSpace E] :
     coeFn_toLpTop (μ := μ) (𝕜 := 𝕜) (approxOn f hf _ 0 h₀ n), hφf] with x hsub hx hφx
   rw [hsub, Pi.sub_apply, hx, hφx, ← dist_eq_norm, dist_comm]
   exact (hN n hn x).le
+
+/-- A simple function supported in a set of finite measure lies in `Lᵖ` for every exponent. -/
+theorem memLp_of_support_subset {p : ℝ≥0∞} {f : SimpleFunc α E} {T : Set α}
+    (hfT : Function.support f ⊆ T) (hμT : μ T ≠ ∞) : MemLp f p μ :=
+  memLp_of_finite_measure_preimage p fun w hw ↦ by
+    have hwT : f ⁻¹' {w} ⊆ T := fun x hx ↦ hfT fun h ↦ hw ((mem_singleton_iff.1 hx).symm.trans h)
+    exact (measure_mono hwT).trans_lt hμT.lt_top
 
 /-- The class in `Lᵖ`, `0 < p < ∞`, of a simple function is integrable: a simple function in `Lᵖ`
 has support of finite measure. -/
