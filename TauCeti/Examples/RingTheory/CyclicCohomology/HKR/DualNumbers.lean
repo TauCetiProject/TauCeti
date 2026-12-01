@@ -97,17 +97,16 @@ private theorem d_comp_lift_epsCochain :
 
 /-- The functional on `HH_2(k[ε]/k)` induced by `ψ`. -/
 def epsHomology : (chainComplex k k[ε]).homology 2 ⟶ ModuleCat.of k k :=
-  ((chainComplex k k[ε]).sc 2).descHomology
-    ((chainComplex k k[ε]).iCycles 2 ≫ (chainComplexXIso k k[ε] 2).hom ≫
-      ModuleCat.ofHom (lift (epsCochain k)))
-    (toCycles_comp_iCycles_comp_eq_zero k k[ε] (d_comp_lift_epsCochain k))
+  (chainComplex k k[ε]).descHomology
+    ((chainComplexXIso k k[ε] 2).hom ≫ ModuleCat.ofHom (lift (epsCochain k))) 3
+    (ChainComplex.prev ℕ 2) (d_comp_lift_epsCochain k)
 
 /-- The functional induced by `ψ` evaluates `ψ` on the underlying chain of a cycle. -/
 @[simp]
 theorem epsHomology_homologyπ (z : (chainComplex k k[ε]).cycles 2) :
     epsHomology k ((chainComplex k k[ε]).homologyπ 2 z) =
       lift (epsCochain k) ((chainComplexXIso k k[ε] 2).hom ((chainComplex k k[ε]).iCycles 2 z)) :=
-  ConcreteCategory.congr_hom (((chainComplex k k[ε]).sc 2).π_descHomology _ _) z
+  ConcreteCategory.congr_hom ((chainComplex k k[ε]).homologyπ_descHomology _ _ _ _) z
 
 /-- The functional induced by `ψ` takes the value `1` on the class of `ε ⊗ ε ⊗ ε`. -/
 theorem epsHomology_homologyπ_epsCycle :

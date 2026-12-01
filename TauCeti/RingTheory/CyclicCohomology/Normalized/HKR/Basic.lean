@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.CyclicCohomology.Normalized.Antisymmetrization
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
 import Mathlib.Algebra.Module.ULift
 import Mathlib.Data.Fintype.Perm
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Derivation
 
@@ -205,8 +206,8 @@ theorem hkrProjectionChainMap_f (n : ℕ) (x : (chainComplex R A).X n) :
 
 private def hkrHomologyProjectionLifted (n : ℕ) :
     (chainComplex R A).homology n ⟶ (hkrTargetComplex R A).X n :=
-  ((chainComplex R A).sc n).descHomology ((chainComplex R A).iCycles n ≫ hkrComponent R A n)
-    (toCycles_comp_iCycles_comp_eq_zero R A (hkrProjection_d R A n))
+  (chainComplex R A).descHomology (hkrComponent R A n) (n + 1) (ChainComplex.prev ℕ n)
+    (hkrProjection_d R A n)
 
 /-- The projection induced by HKR on normalized Hochschild homology. -/
 def hkrHomologyProjection (n : ℕ) :
@@ -221,7 +222,7 @@ theorem hkrHomologyProjection_homologyπ (n : ℕ) (z : (chainComplex R A).cycle
       hkrProjection R A n ((chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z)) := by
   have h : (chainComplex R A).homologyπ n ≫ hkrHomologyProjectionLifted R A n =
       (chainComplex R A).iCycles n ≫ hkrComponent R A n :=
-    ShortComplex.π_descHomology _ _ _
+    HomologicalComplex.homologyπ_descHomology _ _ _ _ _
   exact congrArg (fun w ↦ ((hkrTargetComplexXIso R A n).hom w).down)
     (ConcreteCategory.congr_hom h z)
 

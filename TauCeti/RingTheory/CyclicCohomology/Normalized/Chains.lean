@@ -421,16 +421,6 @@ theorem chainComplex_d (n : ℕ) :
   simp [chainComplex, chainComplexXIso]
 
 open CategoryTheory in
-/-- A map out of degree-`n` chains that kills the boundaries from degree `n + 1` kills the
-boundaries inside the cycles, so it descends to homology. -/
-theorem toCycles_comp_iCycles_comp_eq_zero {n : ℕ} {M : ModuleCat R}
-    {f : (chainComplex R A).X n ⟶ M} (hf : (chainComplex R A).d (n + 1) n ≫ f = 0) :
-    ((chainComplex R A).sc n).toCycles ≫ (chainComplex R A).iCycles n ≫ f = 0 := by
-  rw [← ChainComplex.prev] at hf
-  rwa [← Category.assoc, HomologicalComplex.iCycles, ShortComplex.toCycles_i,
-    HomologicalComplex.shortComplexFunctor_obj_f]
-
-open CategoryTheory in
 /-- Cycles of the normalized Hochschild complex are determined by their underlying chains. -/
 theorem cycles_ext {n : ℕ} {z₁ z₂ : (chainComplex R A).cycles n}
     (h : (chainComplexXIso R A n).hom ((chainComplex R A).iCycles n z₁) =
