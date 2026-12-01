@@ -41,10 +41,10 @@ total weights `∑ s, w s` of the fractional colourings.
 * `SimpleGraph.Hom.fractionalChromaticNumber_le`: a homomorphism `G →g H` gives
   `χ_f(G) ≤ χ_f(H)`; hence `SimpleGraph.Iso.fractionalChromaticNumber_eq`.
 
-The definitions and the cover lemma are adapted from the user's `lean-ASGT`,
-`ASGT/CocliquesColouringsAndTheta/Colouring.lean` (`IsFractionalColouring`,
-`fractionalChromaticNumber`, `exists_isFractionalColouring_of_cover`). Declaration names use the
-spelling `Coloring` of Mathlib's `SimpleGraph.Coloring`.
+The definitions and the cover lemma are adapted from the lean-ASGT project
+(<https://github.com/bjbraams/lean-ASGT>), `ASGT/CocliquesColouringsAndTheta/Colouring.lean`
+(`IsFractionalColouring`, `fractionalChromaticNumber`, `exists_isFractionalColouring_of_cover`).
+Declaration names use the spelling `Coloring` of Mathlib's `SimpleGraph.Coloring`.
 
 ## References
 
