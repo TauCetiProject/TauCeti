@@ -76,7 +76,7 @@ In the namespace `TauCeti.VectorBundleOrientationCover`:
   Thom isomorphism of a twisted class whose lift is a Thom class.
 * `thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_thomPairMapOfFiberwise`:
   naturality of the Thom isomorphism of the Thom class with coefficients in the orientation system.
-* `thomPairSingularHomologyIsoTwistedHomologyOfClass_thomPairMapOfFiberwise_of_continuous_symm`:
+* `thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_thomPairIsoOfFiberwise`:
   the same square, when the inverses `(φ b)⁻¹` have a continuous total-space map, with the change
   of coefficients along the isomorphism `o(E') ≅ o(E)` that these inverses induce.
 
@@ -470,7 +470,7 @@ the Thom isomorphism of `E'` followed by the change of coefficients along the is
 local systems defined from the inverses, such as those identifying the negative normal bundles of
 Morse–Bott submanifolds along a diffeomorphism, thus enter the square as they are, not inverted. -/
 @[reassoc]
-theorem thomPairSingularHomologyIsoTwistedHomologyOfClass_thomPairMapOfFiberwise_of_continuous_symm
+theorem thomPairSingularHomologyIsoTwistedHomologyOfClass_twistedThomClass_thomPairIsoOfFiberwise
     (hφ' : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F v.proj ((φ v.proj).symm v.snd))
     (ω : Orientation ℝ F ι) (p : ℕ) :
     TopPair.singularHomologyMap (thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ)

@@ -23,7 +23,8 @@ the map of pairs `(X, X ∖ S) ⟶ (E', E'₀)` of a map `f` nonzero off `S`, it
 `φ ∘ f` (`TauCeti.thomPairMapOfNeZero_comp_thomPairMapOfFiberwise_of_comp_eq`). Over the identity
 of the base, when the total-space map of the inverses `(φ b)⁻¹` is continuous as well, the two maps
 of Thom pairs are mutually inverse
-(`TauCeti.thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm`), so they form an isomorphism of
+(`TauCeti.thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm`,
+`TauCeti.thomPairMapOfFiberwise_symm_comp_thomPairMapOfFiberwise`), so they form an isomorphism of
 Thom pairs `(E', E'₀) ≅ (E, E₀)` (`TauCeti.thomPairIsoOfFiberwise`).
 
 Hence it pulls Thom classes of `E` back to Thom classes of `E'`
@@ -150,6 +151,19 @@ theorem thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm
       (thomPairMapOfFiberwise_fst_apply hφ' _)).trans ?_
     exact congrArg (TotalSpace.mk v.proj) ((φ v.proj).symm_apply_apply v.snd))
 
+/-- The maps of Thom pairs of the inverses of a fibrewise isomorphism `φ` over the identity of `B`
+and of `φ` compose to the identity of `(E, E₀)`. -/
+@[reassoc (attr := simp)]
+theorem thomPairMapOfFiberwise_symm_comp_thomPairMapOfFiberwise
+    (hφ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (φ v.proj v.snd))
+    (hφ' : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj ((φ v.proj).symm v.snd)) :
+    thomPairMapOfFiberwise (g := ContinuousMap.id B) (φ := fun b ↦ (φ b).symm) hφ' ≫
+      thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ = 𝟙 _ := by
+  -- The inverses of the inverses are the original isomorphisms.
+  have := thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm
+    (φ := fun b ↦ (φ b).symm) hφ' (by simpa using hφ)
+  simpa using this
+
 /-- **The isomorphism of Thom pairs of a fibrewise isomorphism.** A family of continuous linear
 equivalences `φ b : E'_b ≃ E_b` of the fibres of two vector bundles over `B`, whose total-space map
 and that of its inverse are both continuous, is an isomorphism of Thom pairs
@@ -162,11 +176,7 @@ def thomPairIsoOfFiberwise
   hom := thomPairMapOfFiberwise (g := ContinuousMap.id B) hφ
   inv := thomPairMapOfFiberwise (g := ContinuousMap.id B) (φ := fun b ↦ (φ b).symm) hφ'
   hom_inv_id := thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm hφ hφ'
-  inv_hom_id := by
-    -- The inverses of the inverses are the original isomorphisms.
-    have := thomPairMapOfFiberwise_comp_thomPairMapOfFiberwise_symm
-      (φ := fun b ↦ (φ b).symm) hφ' (by simpa using hφ)
-    simpa using this
+  inv_hom_id := thomPairMapOfFiberwise_symm_comp_thomPairMapOfFiberwise hφ hφ'
 
 @[simp]
 theorem thomPairIsoOfFiberwise_hom
