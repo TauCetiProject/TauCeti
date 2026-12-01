@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.FriedrichsScheme
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Norm
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Module
 
 /-!
 # Checks for Friedrichs' scheme
 
-* **Lax–Friedrichs.** For `n = 1`, `A¹ = c`, `B = 0` and `F = 0`, one step is
+* **Lax–Friedrichs** (Lax, *Hyperbolic Partial Differential Equations* (2006), (8.9)–(8.10),
+  p. 84). For `n = 1`, `A¹ = c`, `B = 0` and `F = 0`, one step is
   `u^{m+1}_j = ½(1 − μc) u^m_{j+1} + ½(1 + μc) u^m_{j−1}` with `μ = k/h`
   (`friedrichsStep_laxFriedrichs`).
 * At `μ c = 1` this is the exact transport `u^{m+1}_j = u^m_{j−1}`
@@ -31,17 +31,13 @@ namespace TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
 
 variable {N : ℕ}
 
-/-- In one dimension the coordinate direction is the lattice vector `1`. -/
-private theorem single_zero_one : (Pi.single (0 : Fin 1) 1 : Fin 1 → ℤ) = 1 := by
-  funext i
-  rw [Subsingleton.elim i 0, Pi.single_eq_same, Pi.one_apply]
-
 /-- **Lax–Friedrichs.** For `n = 1`, constant coefficient `A¹ = c`, `B = 0` and `F = 0`, one step
 of Friedrichs' scheme is `u_j ↦ ½(1 − μc) u_{j+1} + ½(1 + μc) u_{j−1}` with `μ = k/h`. -/
 theorem friedrichsStep_laxFriedrichs (h k c : ℝ) (v : State 1 N) (j : Fin 1 → ℤ) :
     friedrichsStep h k (fun _ _ ↦ c • (1 : Matrix (Fin N) (Fin N) ℝ)) 0 0 v j =
       ((1 - k / h * c) / 2) • v (j + 1) + ((1 + k / h * c) / 2) • v (j - 1) := by
-  rw [friedrichsStep_apply, Fin.sum_univ_one, single_zero_one]
+  rw [friedrichsStep_apply, Fin.sum_univ_one,
+    show (Pi.single (0 : Fin 1) 1 : Fin 1 → ℤ) = 1 by decide]
   simp only [smul_mulVec, one_mulVec, Finsupp.coe_zero, Pi.zero_apply, zero_mulVec, sub_zero,
     smul_zero, add_zero, Nat.cast_one, mul_one]
   have : k / (2 * h) * c = k / h * c / 2 := by ring
@@ -64,7 +60,8 @@ theorem friedrichsStep_delta (h k : ℝ) :
     friedrichsStep h k 0 0 0 delta =
       (1 / 2 : ℝ) • (Finsupp.single 1 (fun _ ↦ 1) + Finsupp.single (-1) fun _ ↦ 1) := by
   ext j c
-  rw [friedrichsStep_apply, Fin.sum_univ_one, single_zero_one]
+  rw [friedrichsStep_apply, Fin.sum_univ_one,
+    show (Pi.single (0 : Fin 1) 1 : Fin 1 → ℤ) = 1 by decide]
   simp only [delta, Pi.zero_apply, zero_mulVec, smul_zero, sub_zero, Finsupp.coe_zero,
     Matrix.zero_mulVec, Nat.cast_one, mul_one, Finsupp.smul_apply, Finsupp.add_apply,
     Pi.smul_apply, Pi.add_apply, Finsupp.single_apply]
