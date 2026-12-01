@@ -24,7 +24,8 @@ Morse differential with coefficients in the fibre homology `L_m(C) = H_m(N C)`, 
 trajectory acting by the map that its transport induces on homology, up to the orientation signs
 `(-1)^((λ_D + 1) n)` removed by `TauCeti.morseProdTwistSign`. When the chains on each fibre have
 zero boundary, as for chains given by the fibre homology itself, the first page is the module of
-chains and `d₁` is the twisted Morse differential on it
+chains and `d₁` is the twisted Morse differential on it, up to the signs `(-1)^((λ_D + 1) n)`
+removed by `TauCeti.morseProdTwistSign`
 (`TauCeti.BottChainData.indexSpectralSequenceFirstPageXIsoX_hom_page_two_d_morseBundle`).
 
 ## Main results
@@ -33,7 +34,8 @@ chains and `d₁` is the twisted Morse differential on it
   differential is given by the signed transports, so the first differential of the index spectral
   sequence is induced by them.
 * `TauCeti.BottChainData.indexSpectralSequenceFirstPageXIsoX_hom_page_two_d_morseBundle`: for
-  fibre chains with zero boundary it is the twisted Morse differential on the chains.
+  fibre chains with zero boundary it is the twisted Morse differential on the chains, up to the
+  signs `(-1)^((λ_D + 1) n)`.
 
 ## References
 

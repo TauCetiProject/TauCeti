@@ -146,7 +146,8 @@ theorem differential_morseProd_apply (x : ι → N) (D : ι) :
     (morseProd rank c hc hcc n boundary hboundary).differential x D =
       (rank D : ℤ).negOnePow • boundary (x D) +
         ((rank D + 1 : ℤ) * n).negOnePow • ∑ C, c C D • x C := by
-  simp [differential_apply, correspondence_morseProd, Finset.smul_sum]
+  rw [morseProd, differential_morseBundle_apply]
+  simp
 
 /-- **The pushforwards of the product respect a grading of `N`**: they shift the chain degree by
 `d_CD`, which vanishes wherever the Morse coefficient `c C D` is nonzero. This is the grading
@@ -172,16 +173,17 @@ variable [Fintype ι]
 
 /-- **The differential `d_Morse ⊗ 1 + (-1)^λ 1 ⊗ ∂_N`** of the tensor product of the Morse complex,
 free on the critical points `ι` with coefficients `c` and gradings `rank`, with a chain module
-`N`, written on `ι → N`: its component in `D` is `∑_C c_CD x_C + (-1)^λ_D ∂_N x_D`. -/
+`N`, written on `ι → N`: its component in `D` is `∑_C c_CD x_C + (-1)^λ_D ∂_N x_D`. It is the
+twisted Morse differential `TauCeti.morseBundleDifferential` of the constant fibre `N` with
+transports `c C D • id`. -/
 def morseTensorDifferential : (ι → N) →ₗ[R] (ι → N) :=
-  LinearMap.pi fun D ↦ ∑ C, c C D • LinearMap.proj C +
-    (rank D : ℤ).negOnePow • (boundary ∘ₗ LinearMap.proj D)
+  morseBundleDifferential rank (fun _ ↦ boundary) fun C D ↦ c C D • LinearMap.id
 
 @[simp]
 theorem morseTensorDifferential_apply (x : ι → N) (D : ι) :
     morseTensorDifferential rank c boundary x D =
       ∑ C, c C D • x C + (rank D : ℤ).negOnePow • boundary (x D) := by
-  simp [morseTensorDifferential, LinearMap.sum_apply]
+  simp [morseTensorDifferential]
 
 /-- **The Bott complex of a Morse function times an auxiliary manifold** is the tensor product of
 the Morse complex with the chains of the auxiliary manifold: after reversing the orientations of
@@ -193,11 +195,8 @@ theorem BottChainData.differential_reorient_morseProd
     (hboundary : boundary ∘ₗ boundary = 0) :
     ((morseProd rank c hc hcc n boundary hboundary).reorient
         (morseProdTwistSign rank n)).differential =
-      morseTensorDifferential rank c boundary := by
-  rw [morseProd, BottChainData.differential_reorient_morseBundle]
-  ext x : 1
-  funext D
-  simp
+      morseTensorDifferential rank c boundary :=
+  BottChainData.differential_reorient_morseBundle ..
 
 /-- The differential `d_Morse ⊗ 1 + (-1)^λ 1 ⊗ ∂_N` squares to zero. -/
 theorem morseTensorDifferential_comp_morseTensorDifferential
