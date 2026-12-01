@@ -33,6 +33,8 @@ back to that of `B` (`star x * A * x = B`) carries pairings for `B` to pairings 
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
+* `Matrix.conjTranspose_mul_inv_mul_mul_mul_inv`: for invertible `b` with
+  `bᴴ * B * b = Mᴴ * A * M`, `(M * b⁻¹)ᴴ * A * (M * b⁻¹) = B`.
 -/
 
 public section
@@ -117,5 +119,22 @@ theorem conjTranspose_inv_mul_mul_mul_inv_mul {q r : Type*} {B : Matrix n n R} {
   simp only [mul_nonsing_inv_cancel_left _ _ (isUnits_det_units x)]
 
 end CommRing
+
+/-- If `b` is invertible and `bᴴ * B * b = Mᴴ * A * M`, then `(M * b⁻¹)ᴴ * A * (M * b⁻¹) = B`.
+In particular, when `B = A`, `M * b⁻¹` preserves the sesquilinear form with Gram matrix `A`. -/
+theorem conjTranspose_mul_inv_mul_mul_mul_inv {m n R : Type*} [Fintype m] [Fintype n]
+    [DecidableEq n] [CommRing R] [StarRing R]
+    {A : Matrix m m R} {B b : Matrix n n R} {M : Matrix m n R}
+    (hb : IsUnit b.det) (h : bᴴ * B * b = Mᴴ * A * M) :
+    (M * b⁻¹)ᴴ * A * (M * b⁻¹) = B := by
+  have hbH : IsUnit bᴴ.det := by
+    rw [Matrix.det_conjTranspose]
+    exact hb.map (starRingEnd R)
+  calc (M * b⁻¹)ᴴ * A * (M * b⁻¹)
+      = (b⁻¹)ᴴ * (Mᴴ * A * M) * b⁻¹ := by simp only [conjTranspose_mul, Matrix.mul_assoc]
+    _ = (bᴴ)⁻¹ * (bᴴ * B * b) * b⁻¹ := by rw [← h, Matrix.conjTranspose_nonsing_inv]
+    _ = B := by
+          simp only [Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hb, Matrix.mul_one]
+          rw [← Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hbH, Matrix.one_mul]
 
 end Matrix

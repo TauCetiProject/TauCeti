@@ -19,6 +19,7 @@ import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Data.Finset.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -81,6 +82,15 @@ public section
 namespace TauCeti
 
 open Finset Matrix OrderDual Real
+
+/-- Positivity of every closed prefix factor `1 - τ * ∑_{o l ≤ o k} x l` implies positivity of
+every strict prefix factor `1 - τ * ∑_{o l < o k} x l`. -/
+private theorem one_sub_mul_sum_filter_lt_pos {n α : Type*} [Fintype n] [LinearOrder α]
+    {o : n → α} {x : n → ℝ} {τ : ℝ}
+    (hp_le : ∀ k : n, 0 < 1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l) (k : n) :
+    0 < 1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l :=
+  Finset.forall_filter_lt_of_forall_filter_le o
+    (P := fun s ↦ 0 < 1 - τ * ∑ l ∈ s, x l) hp_le (by simp) k
 
 /-! ### Block-LDU factorization of the transvection Gram matrix -/
 
@@ -146,10 +156,7 @@ private theorem exists_hermitian_blockLDU_gram [LinearOrder α] {d : n → ℝ} 
         (((1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), d l * ‖v l‖ ^ 2) /
           (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2) : ℝ) :
             ℂ) := by
-  have hp_lt (k : n) :
-      0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2 :=
-    Finset.forall_filter_lt_of_forall_filter_le o
-      (P := fun s ↦ 0 < 1 - 2 * t.re * ∑ l ∈ s, d l * ‖v l‖ ^ 2) hp_le (by simp) k
+  have hp_lt := one_sub_mul_sum_filter_lt_pos hp_le
   set J : Matrix n n ℂ := diagonal fun i ↦ (d i : ℂ)
   set G : Matrix n n ℂ :=
     (J.unitaryTransvection (starRingEnd ℂ) v (-t))ᴴ * J *
@@ -203,10 +210,7 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular [Linear
         ((Real.log (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), d l * ‖v l‖ ^ 2) -
           Real.log (1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2)) /
             2) := by
-  have hp_lt (k : n) :
-      0 < 1 - 2 * t.re * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), d l * ‖v l‖ ^ 2 :=
-    Finset.forall_filter_lt_of_forall_filter_le o
-      (P := fun s ↦ 0 < 1 - 2 * t.re * ∑ l ∈ s, d l * ‖v l‖ ^ 2) hp_le (by simp) k
+  have hp_lt := one_sub_mul_sum_filter_lt_pos hp_le
   let J : Matrix n n ℂ := diagonal fun i ↦ (d i : ℂ)
   let M : Matrix n n ℂ := J.unitaryTransvection (starRingEnd ℂ) v (-t)
   obtain ⟨U, D, hU, hD, hD₁, hG, hD_diag⟩ := exists_hermitian_blockLDU_gram hd ho hv hp_le
@@ -235,15 +239,8 @@ theorem exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular [Linear
     Matrix.isUnit_diagonal.mpr (Pi.isUnit_iff.mpr fun i ↦
       isUnit_iff_ne_zero.mpr (Complex.ofReal_ne_zero.mpr (hd i)))
   have hfix : star (M * b⁻¹) * J * (M * b⁻¹) = J := by
-    have hbu : IsUnit b.det := isUnit_iff_ne_zero.mpr hb_det
-    have hbHu : IsUnit bᴴ.det := by rw [Matrix.det_conjTranspose]; exact hbu.map (starRingEnd ℂ)
-    calc star (M * b⁻¹) * J * (M * b⁻¹)
-        = (b⁻¹)ᴴ * (Mᴴ * J * M) * b⁻¹ := by
-            simp only [star_eq_conjTranspose, conjTranspose_mul, Matrix.mul_assoc]
-      _ = (bᴴ)⁻¹ * (bᴴ * J * b) * b⁻¹ := by rw [← hbGb, Matrix.conjTranspose_nonsing_inv]
-      _ = J := by
-            simp only [Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hbu, Matrix.mul_one]
-            rw [← Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hbHu, Matrix.one_mul]
+    rw [Matrix.star_eq_conjTranspose]
+    exact Matrix.conjTranspose_mul_inv_mul_mul_mul_inv (isUnit_iff_ne_zero.mpr hb_det) hbGb
   refine ⟨Matrix.unitaryGroupOf.ofMatrix hJunit (M * b⁻¹) hfix, b,
     (blockTriangular_diagonal _).mul hU.blockTriangular, hb_det, ?_, fun k ↦ ?_⟩
   · rw [Matrix.unitaryGroupOf.val_ofMatrix, Matrix.mul_assoc,
@@ -322,11 +319,8 @@ private theorem log_character_bound_of_sign_weight {s : n → ℤˣ} {o : n → 
       (Real.log (1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l) -
         Real.log (1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l)) * u k) / 2 ≤
       2 * (B * η) - Real.log y * 2⁻¹ := by
+  have hp_lt := one_sub_mul_sum_filter_lt_pos hp_le
   classical
-  have hp_lt (k : n) :
-      0 < 1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l < o k), x l :=
-    Finset.forall_filter_lt_of_forall_filter_le o
-      (P := fun s ↦ 0 < 1 - τ * ∑ l ∈ s, x l) hp_le (by simp) k
   -- Telescope `L k` across all indices (sum `0`) and across the `+1` indices (sum `log (y - η)`).
   let L (k : n) : ℝ :=
     Real.log (1 - τ * ∑ l ∈ Finset.univ.filter (fun l ↦ o l ≤ o k), x l) -
