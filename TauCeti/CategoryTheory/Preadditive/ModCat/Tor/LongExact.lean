@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Functor
 public import Mathlib.Algebra.Homology.HomologySequence
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 
@@ -48,31 +49,15 @@ resolution formula for the connecting map can compose the comparison maps with t
 directly. -/
 @[expose]
 def tensorChainComplex (K : ChainComplex (ModCat.{w} C) ℕ) :
-    ModCat.{w} Cᵒᵖ ⥤ ChainComplex AddCommGrpCat.{w} ℕ where
-  obj G := ((tensor.obj G).mapHomologicalComplex _).obj K
-  map f := (NatTrans.mapHomologicalComplex (tensor.map f) _).app K
-  map_id G := by rw [tensor.map_id, NatTrans.mapHomologicalComplex_id, NatTrans.id_app]
-  map_comp f g := by rw [tensor.map_comp, NatTrans.mapHomologicalComplex_comp, NatTrans.comp_app]
-
-@[simp]
-theorem tensorChainComplex_obj (K : ChainComplex (ModCat.{w} C) ℕ) (G : ModCat.{w} Cᵒᵖ) :
-    (tensorChainComplex K).obj G = ((tensor.obj G).mapHomologicalComplex _).obj K :=
-  (rfl)
-
-@[simp]
-theorem tensorChainComplex_map (K : ChainComplex (ModCat.{w} C) ℕ)
-    {G H : ModCat.{w} Cᵒᵖ} (f : G ⟶ H) :
-    (tensorChainComplex K).map f = (NatTrans.mapHomologicalComplex (tensor.map f) _).app K :=
-  (rfl)
+    ModCat.{w} Cᵒᵖ ⥤ ChainComplex AddCommGrpCat.{w} ℕ :=
+  ((tensor.flip.mapHomologicalComplex _).obj K).asFunctor
 
 instance (K : ChainComplex (ModCat.{w} C) ℕ) : (tensorChainComplex K).Additive where
   map_add {G H} f g := by
     ext n : 1
     rw [add_f_apply]
-    simp only [tensorChainComplex_map, Functor.map_add, NatTrans.mapHomologicalComplex_app_f,
-      NatTrans.app_add]
-    -- The hom group in degree `n` is the hom group between the tensors with `K.X n`.
-    rfl
+    -- In degree `n` the map is that of tensoring with the fixed module `K.X n`.
+    exact (tensor.flip.obj (K.X n)).map_add (f := f) (g := g)
 
 /-- Tensoring a short exact sequence of right modules with a complex of projective left
 modules gives a short exact sequence of complexes. -/
@@ -113,11 +98,6 @@ def torConnecting (hS : S.ShortExact) (F : ModCat.{w} C) (n : ℕ) :
     ((tor (n + 1)).obj S.X₃).obj F ⟶ ((tor n).obj S.X₁).obj F :=
   torConnectingOfResolution hS (projectiveResolution F) n
 
-private def tensorChainComplexMap {K L : ChainComplex (ModCat.{w} C) ℕ} (f : K ⟶ L) :
-    tensorChainComplex K ⟶ tensorChainComplex L where
-  app G := ((tensor.obj G).mapHomologicalComplex _).map f
-  naturality _ _ g := ((NatTrans.mapHomologicalComplex (tensor.map g) _).naturality f).symm
-
 private theorem torConnecting_resolution_naturality (hS : S.ShortExact)
     (P : ProjectiveResolution F) (Q : ProjectiveResolution F') (f : F ⟶ F') (n : ℕ) :
     ((tor (n + 1)).obj S.X₃).map f ≫ torConnectingOfResolution hS Q n =
@@ -126,7 +106,10 @@ private theorem torConnecting_resolution_naturality (hS : S.ShortExact)
   have hφ := ProjectiveResolution.lift_commutes_zero f P Q
   have h₃ := P.isoLeftDerivedObj_hom_naturality f Q φ hφ (tensor.obj S.X₃) (n + 1)
   have h₁ := P.isoLeftDerivedObj_inv_naturality f Q φ hφ (tensor.obj S.X₁) n
-  have hδ := HomologySequence.δ_naturality (S.mapNatTrans (tensorChainComplexMap φ))
+  let τ : tensorChainComplex P.complex ⟶ tensorChainComplex Q.complex :=
+    complexOfFunctorsToFunctorToComplex.map ((tensor.flip.mapHomologicalComplex _).map φ)
+  let φS := S.mapNatTrans τ
+  have hδ := HomologySequence.δ_naturality φS
     (shortExact_map_tensorChainComplex P.complex P.projective hS)
     (shortExact_map_tensorChainComplex Q.complex Q.projective hS) (n + 1) n rfl
   let eP₃ := P.isoLeftDerivedObj (tensor.obj S.X₃) (n + 1)
@@ -135,8 +118,8 @@ private theorem torConnecting_resolution_naturality (hS : S.ShortExact)
   let eQ₁ := Q.isoLeftDerivedObj (tensor.obj S.X₁) n
   let δP := (shortExact_map_tensorChainComplex P.complex P.projective hS).δ (n + 1) n rfl
   let δQ := (shortExact_map_tensorChainComplex Q.complex Q.projective hS).δ (n + 1) n rfl
-  let m₃ := HomologicalComplex.homologyMap (S.mapNatTrans (tensorChainComplexMap φ)).τ₃ (n + 1)
-  let m₁ := HomologicalComplex.homologyMap (S.mapNatTrans (tensorChainComplexMap φ)).τ₁ n
+  let m₃ := HomologicalComplex.homologyMap φS.τ₃ (n + 1)
+  let m₁ := HomologicalComplex.homologyMap φS.τ₁ n
   let f₃ := ((tensor.obj S.X₃).leftDerived (n + 1)).map f
   let f₁ := ((tensor.obj S.X₁).leftDerived n).map f
   -- State the chain of equalities using the left-derived maps that compute the Tor maps.
