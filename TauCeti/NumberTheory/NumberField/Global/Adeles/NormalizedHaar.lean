@@ -65,6 +65,8 @@ The Haar characters do not depend on the normalizations; those enter only in the
   `TauCeti.GlobalNumberFields.finiteAdeleHaar_real_finiteAdelicIdeal_dual_one`:
   `μ_f(N Ô) = N(N)⁻¹` for a nonzero integral ideal `N`, and `μ_f(𝔇⁻¹ Ô) = |d_K|` for the inverse
   different `𝔇⁻¹`.
+* `TauCeti.GlobalNumberFields.finiteAdeleHaar_real_finiteAdelicIdeal`: `μ_f(I Ô) = N(I)⁻¹` for
+  every nonzero fractional ideal `I`.
 * `TauCeti.GlobalNumberFields.infiniteAdeleHaar_eq_map_pi`: `μ_∞` is the product of `dx` at the
   real places and `2 dx dy` at the complex places.
 * `TauCeti.GlobalNumberFields.infiniteAdeleHaar_apply`, `TauCeti.GlobalNumberFields.adeleHaar_prod`:
@@ -183,6 +185,61 @@ theorem finiteAdeleHaar_real_finiteAdelicIdeal_dual_one :
     (distribHaarChar_pos (A := 𝔸f)).ne', inv_inj, absNorm_differentIdeal (K := K)] at h
   rw [measureReal_def, ← hd, finiteAdeleHaar_finiteAdelicIdeal, h]
   simp [Nat.cast_natAbs]
+
+/-- `μ_f(t Ô)` is the Haar character of `t`, as a real number. -/
+private theorem finiteAdeleHaar_real_finiteAdelicIdeal_toFractionalIdeal (t : 𝔸fˣ) :
+    (finiteAdeleHaar K).real (finiteAdelicIdeal (toFractionalIdeal t)) =
+      distribHaarChar 𝔸f t := by
+  rw [measureReal_def, finiteAdeleHaar_finiteAdelicIdeal, ENNReal.coe_toReal]
+
+/-- `μ_f(I Ô) = N(I)⁻¹` for an integral ideal `I`. -/
+private theorem finiteAdeleHaar_real_finiteAdelicIdeal_of_le_one
+    {I : (FractionalIdeal (𝓞 K)⁰ K)ˣ} (hI : (I : FractionalIdeal (𝓞 K)⁰ K) ≤ 1) :
+    (finiteAdeleHaar K).real (finiteAdelicIdeal I) =
+      ((FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℚ) : ℝ)⁻¹ := by
+  obtain ⟨N, hN⟩ := FractionalIdeal.le_one_iff_exists_coeIdeal.1 hI
+  have hN0 : N ≠ ⊥ := by
+    rintro rfl
+    exact I.ne_zero (by rw [← hN, FractionalIdeal.coeIdeal_bot])
+  have hI' : I = FractionalIdeal.mk0 K ⟨N, mem_nonZeroDivisors_of_ne_zero hN0⟩ :=
+    Units.ext (by rw [FractionalIdeal.coe_mk0, hN])
+  rw [measureReal_def, hI', finiteAdeleHaar_finiteAdelicIdeal_mk0 hN0, FractionalIdeal.coe_mk0,
+    FractionalIdeal.coeIdeal_absNorm, ENNReal.toReal_inv, ENNReal.toReal_natCast, Rat.cast_natCast]
+
+/-- **The normalized volume of an adelic ideal**: `μ_f(I Ô) = N(I)⁻¹` for every nonzero
+fractional ideal `I`, where `N(I)` is its absolute norm. -/
+theorem finiteAdeleHaar_real_finiteAdelicIdeal (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+    (finiteAdeleHaar K).real (finiteAdelicIdeal I) =
+      ((FractionalIdeal.absNorm (I : FractionalIdeal (𝓞 K)⁰ K) : ℚ) : ℝ)⁻¹ := by
+  -- With `d ∈ 𝓞 K` the denominator of `I`, the ideals `D = (d)` and `D I` are integral. Both
+  -- sides are multiplicative in the ideal and agree on integral ideals, so the claim for `I`
+  -- follows from the claims for `D` and `D I`.
+  set d : K := algebraMap (𝓞 K) K (I : FractionalIdeal (𝓞 K)⁰ K).den
+  have hd : d ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+    (I : FractionalIdeal (𝓞 K)⁰ K).den.property
+  set D : (FractionalIdeal (𝓞 K)⁰ K)ˣ :=
+    Units.mk0 (FractionalIdeal.spanSingleton (𝓞 K)⁰ d)
+      ((FractionalIdeal.spanSingleton_ne_zero_iff).2 hd)
+  have hD : (D : FractionalIdeal (𝓞 K)⁰ K) ≤ 1 := by
+    rw [Units.val_mk0, ← FractionalIdeal.coeIdeal_span_singleton]
+    exact FractionalIdeal.coeIdeal_le_one
+  have hDI : ((D * I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) ≤ 1 := by
+    rw [Units.val_mul, Units.val_mk0, FractionalIdeal.den_mul_self_eq_num']
+    exact FractionalIdeal.coeIdeal_le_one
+  obtain ⟨t, rfl⟩ := toFractionalIdeal_surjective I
+  obtain ⟨u, hu⟩ := toFractionalIdeal_surjective D
+  -- `μ_f(D I) = χ(u t)` and `μ_f(D) = χ(u)`, where `χ` is the Haar character.
+  have h1 := finiteAdeleHaar_real_finiteAdelicIdeal_of_le_one hDI
+  rw [← hu, ← map_mul, finiteAdeleHaar_real_finiteAdelicIdeal_toFractionalIdeal] at h1
+  have h2 := finiteAdeleHaar_real_finiteAdelicIdeal_of_le_one hD
+  rw [← hu, finiteAdeleHaar_real_finiteAdelicIdeal_toFractionalIdeal] at h2
+  rw [finiteAdeleHaar_real_finiteAdelicIdeal_toFractionalIdeal]
+  simp only [map_mul, NNReal.coe_mul, Units.val_mul, Rat.cast_mul, mul_inv] at h1
+  have hN : ((FractionalIdeal.absNorm ((toFractionalIdeal u : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+      FractionalIdeal (𝓞 K)⁰ K) : ℚ) : ℝ) ≠ 0 := by
+    exact_mod_cast FractionalIdeal.absNorm_eq_zero_iff.not.2 (toFractionalIdeal u).ne_zero
+  rw [h2] at h1
+  exact mul_left_cancel₀ (inv_ne_zero hN) h1
 
 end AdelicIdeal
 

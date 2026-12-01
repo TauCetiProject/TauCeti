@@ -26,7 +26,8 @@ Natural multiplicities can also be expressed by repeating each nonnegative real 
 through a finite fiber. Summability of the repeated family is equivalent to summability of
 the original family weighted by those multiplicities.
 
-A summable real family times a bounded one is summable. Mixing families `ν i`, each nonnegative
+A sum of two nonnegative real families is summable exactly when both are. A summable real
+family times a bounded one is summable. Mixing families `ν i`, each nonnegative
 and summing to one, with nonnegative weights `a i` summing to `A` gives a family summing to `A`.
 
 Capping a summable real family by eventually nonnegative values keeps it summable, and the
@@ -57,6 +58,8 @@ analogue of the power-rule integral identity for tails.
   `∑_{m > n} a m * (∑_{j > m} a j) ^ k ≤ (∑_{m > n} a m) ^ (k + 1) / (k + 1)` for a nonnegative
   summable sequence `a`, the discrete counterpart of `∫_x^∞ a Ψ ^ k = Ψ x ^ (k + 1) / (k + 1)` for
   `Ψ x = ∫_x^∞ a`.
+* `TauCeti.summable_add_iff_of_nonneg`: a sum of two nonnegative families is summable exactly
+  when both are.
 * `TauCeti.summable_mul_pow_of_le`: weighted powers with nonnegative real weights stay summable
   when the nonnegative radius decreases.
 * `TauCeti.summable_sigma_fin_iff`: repeating each nonnegative term `m i` times is summable
@@ -270,6 +273,12 @@ theorem Summable.tsum_Ioi_mul_pow_tsum_Ioi_le (ha : Summable a) (ha0 : ∀ m, 0 
 end Tail
 
 namespace TauCeti
+
+/-- A sum of two nonnegative real families is summable exactly when both families are. -/
+theorem summable_add_iff_of_nonneg {ι : Type*} {f g : ι → ℝ} (hf : ∀ i, 0 ≤ f i)
+    (hg : ∀ i, 0 ≤ g i) : (Summable fun i ↦ f i + g i) ↔ Summable f ∧ Summable g :=
+  ⟨fun h ↦ ⟨h.of_nonneg_of_le hf fun i ↦ le_add_of_nonneg_right (hg i),
+    h.of_nonneg_of_le hg fun i ↦ le_add_of_nonneg_left (hf i)⟩, fun h ↦ h.1.add h.2⟩
 
 /-- Weighted powers with nonnegative weights that are summable at radius `s` are summable
 at every nonnegative radius `r ≤ s`, for any family of natural-number exponents. -/

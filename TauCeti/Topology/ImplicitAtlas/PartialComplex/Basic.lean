@@ -329,6 +329,16 @@ theorem invariantChainsFunctor_map (B : Finset A) (n : ℤ)
           (ComplexShape.embeddingUpIntLE n) :=
   (rfl)
 
+omit [DecidableEq A] [∀ α, Finite (Γ α)] in
+/-- The invariant chains of a pair in the cochain degrees `n - •` are concentrated in the degrees
+`≤ n`, the image of `ComplexShape.embeddingUpIntLE n`. -/
+instance isStrictlySupported_invariantChainsFunctor_obj (B : Finset A) (n : ℤ)
+    (P : SingleObj ((α : B) → Γ α) ⥤ TopPair.{u}) :
+    ((invariantChainsFunctor ρ k B n).obj P).IsStrictlySupported
+      (ComplexShape.embeddingUpIntLE n) := by
+  rw [invariantChainsFunctor_obj]
+  infer_instance
+
 /-! ### Reindexing the invariant chains -/
 
 section Reindex
