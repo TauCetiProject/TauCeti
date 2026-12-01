@@ -20,10 +20,11 @@ Mathlib's `Lagrange.coeff_eq_sum` is the residue-sum identity for `F / p` with `
 This file records the shifted identity over a field for `F / ((X - C c) * p)`, and its
 partial-fraction form for a further nodal polynomial `q` with nodes disjoint from those of `p`.
 Over a domain `p'` does not vanish at a node distinct from the others, and over any commutative
-ring `p(c) = (c - x i) p_i(c)` for `p_i = nodal (s.erase i) x`. In a linearly ordered
-commutative ring it records the signs of `p` above and below all the nodes, bounds for `p` and
-`p'` from the distances to the nodes, and the alternating signs of `p'(x i)` when the nodes are
-strictly monotone or antitone, also as formulas for `|p(c)|`, `|p'(x i)|` and `|p'(x i) q(x i)|`.
+ring `p(c) = (c - x i) p_i(c)` for `p_i = nodal (s.erase i) x`. In a strictly ordered
+commutative ring it records the signs of `p` above and below all the nodes and the alternating
+signs of `p'(x i)` when the nodes are strictly monotone or antitone. In any linearly ordered
+commutative ring it states these signs as formulas for `|p(c)|`, `|p'(x i)|` and
+`|p'(x i) q(x i)|`, and bounds `p` and `p'` from the distances to the nodes.
 For the nodes `Q ^ i`, `0 ≤ i < n`, in a commutative ring it computes `p(0)` and `p'(1)`, the
 values that give the order of `GL_n` over a field with `Q` elements.
 
@@ -148,51 +149,55 @@ end Residues
 
 section Signs
 
-variable {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] {M : ℕ} {x : Fin M → K}
+variable {K : Type*} [CommRing K] {M : ℕ} {x : Fin M → K}
+
+/-- The sign split of `p'(x i)` for nodes `x : Fin M → K` that will be strictly decreasing:
+`(-1) ^ i p'(x i) = ∏_{j > i} (x i - x j) * ∏_{j < i} (x j - x i)`. -/
+private theorem neg_one_pow_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio (i : Fin M) :
+    (-1 : K) ^ (i : ℕ) * (derivative (nodal univ x)).eval (x i) =
+      (∏ j ∈ Ioi i, (x i - x j)) * ∏ j ∈ Iio i, (x j - x i) := by
+  rw [eval_nodal_derivative_eval_node_eq (mem_univ i), eval_nodal,
+    Finset.prod_erase_univ_eq_prod_Ioi_mul_prod_Iio i (fun j ↦ x i - x j), ← Fin.card_Iio,
+    mul_left_comm, ← prod_neg]
+  simp_rw [neg_sub]
+
+/-- The sign split of `p'(x i)` for nodes `x : Fin M → K` that will be strictly increasing:
+`(-1) ^ (M - 1 - i) p'(x i) = ∏_{j > i} (x j - x i) * ∏_{j < i} (x i - x j)`. -/
+private theorem neg_one_pow_sub_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio (i : Fin M) :
+    (-1 : K) ^ (M - 1 - (i : ℕ)) * (derivative (nodal univ x)).eval (x i) =
+      (∏ j ∈ Ioi i, (x j - x i)) * ∏ j ∈ Iio i, (x i - x j) := by
+  rw [eval_nodal_derivative_eval_node_eq (mem_univ i), eval_nodal,
+    Finset.prod_erase_univ_eq_prod_Ioi_mul_prod_Iio i (fun j ↦ x i - x j), ← Fin.card_Ioi,
+    ← mul_assoc, ← prod_neg]
+  simp_rw [neg_sub]
+
+variable {ι : Type*} {s : Finset ι} {v : ι → K} {c : K}
+
+/-- The sign of the nodal polynomial at `c`: `(-1) ^ #s p(c) = ∏ i ∈ s, (v i - c)`. -/
+private theorem neg_one_pow_card_mul_eval_nodal_eq_prod (s : Finset ι) (v : ι → K) (c : K) :
+    (-1 : K) ^ #s * (nodal s v).eval c = ∏ i ∈ s, (v i - c) := by
+  rw [eval_nodal, ← prod_const, ← prod_mul_distrib]
+  simp_rw [neg_one_mul, neg_sub]
+
+section IsStrictOrderedRing
+
+variable [LinearOrder K] [IsStrictOrderedRing K]
 
 /-- For strictly decreasing nodes `x 0 > x 1 > ...`,
 `(-1) ^ i * (derivative (nodal univ x)).eval (x i)` is positive. -/
 theorem neg_one_pow_mul_eval_derivative_nodal_pos_of_strictAnti (hx : StrictAnti x) (i : Fin M) :
     0 < (-1 : K) ^ (i : ℕ) * (derivative (nodal univ x)).eval (x i) := by
-  have hsplit : (-1 : K) ^ (i : ℕ) * ∏ j ∈ univ.erase i, (x i - x j) =
-      (∏ j ∈ Ioi i, (x i - x j)) * ∏ j ∈ Iio i, (x j - x i) := by
-    rw [Finset.prod_erase_univ_eq_prod_Ioi_mul_prod_Iio i (fun j ↦ x i - x j), ← Fin.card_Iio,
-      mul_left_comm, ← prod_neg]
-    simp_rw [neg_sub]
-  rw [eval_nodal_derivative_eval_node_eq (mem_univ i), eval_nodal, hsplit]
+  rw [neg_one_pow_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio]
   exact mul_pos (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Ioi.1 hj)))
     (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Iio.1 hj)))
-
-/-- For strictly decreasing nodes, `|(derivative (nodal univ x)).eval (x i)|` is
-`(-1) ^ i * (derivative (nodal univ x)).eval (x i)`. -/
-theorem abs_eval_derivative_nodal_of_strictAnti (hx : StrictAnti x) (i : Fin M) :
-    |(derivative (nodal univ x)).eval (x i)| =
-      (-1) ^ (i : ℕ) * (derivative (nodal univ x)).eval (x i) :=
-  TauCeti.abs_eq_mul_of_abs_eq_one (abs_neg_one_pow _)
-    (neg_one_pow_mul_eval_derivative_nodal_pos_of_strictAnti hx i).le
 
 /-- For strictly increasing nodes `x 0 < ... < x (M - 1)`,
 `(-1) ^ (M - 1 - i) * (derivative (nodal univ x)).eval (x i)` is positive. -/
 theorem neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono (hx : StrictMono x) (i : Fin M) :
     0 < (-1 : K) ^ (M - 1 - (i : ℕ)) * (derivative (nodal univ x)).eval (x i) := by
-  have hsplit : (-1 : K) ^ (M - 1 - (i : ℕ)) * ∏ j ∈ univ.erase i, (x i - x j) =
-      (∏ j ∈ Ioi i, (x j - x i)) * ∏ j ∈ Iio i, (x i - x j) := by
-    rw [Finset.prod_erase_univ_eq_prod_Ioi_mul_prod_Iio i (fun j ↦ x i - x j), ← Fin.card_Ioi,
-      ← mul_assoc, ← prod_neg]
-    simp_rw [neg_sub]
-  rw [eval_nodal_derivative_eval_node_eq (mem_univ i), eval_nodal, hsplit]
+  rw [neg_one_pow_sub_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio]
   exact mul_pos (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Ioi.1 hj)))
     (prod_pos fun j hj ↦ sub_pos.2 (hx (mem_Iio.1 hj)))
-
-/-- For strictly increasing nodes, `|(derivative (nodal univ x)).eval (x i)|` is
-`(-1) ^ (M - 1 - i) * (derivative (nodal univ x)).eval (x i)`. -/
-theorem abs_eval_derivative_nodal_of_strictMono (hx : StrictMono x) (i : Fin M) :
-    |(derivative (nodal univ x)).eval (x i)| =
-      (-1) ^ (M - 1 - (i : ℕ)) * (derivative (nodal univ x)).eval (x i) :=
-  TauCeti.abs_eq_mul_of_abs_eq_one (abs_neg_one_pow _)
-    (neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono hx i).le
-
-variable {ι : Type*} {s : Finset ι} {v : ι → K} {c : K}
 
 /-- At a point `c` above all the nodes, the nodal polynomial `∏ i ∈ s, (X - v i)` is positive. -/
 theorem eval_nodal_pos_of_forall_lt (hc : ∀ i ∈ s, v i < c) : 0 < (nodal s v).eval c := by
@@ -203,14 +208,41 @@ theorem eval_nodal_pos_of_forall_lt (hc : ∀ i ∈ s, v i < c) : 0 < (nodal s v
 `(-1) ^ #s`. -/
 theorem neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt (hc : ∀ i ∈ s, c < v i) :
     0 < (-1 : K) ^ #s * (nodal s v).eval c := by
-  rw [eval_nodal, ← prod_const, ← prod_mul_distrib]
-  exact prod_pos fun i hi ↦ by linarith [hc i hi]
+  rw [neg_one_pow_card_mul_eval_nodal_eq_prod]
+  exact prod_pos fun i hi ↦ sub_pos.2 (hc i hi)
+
+end IsStrictOrderedRing
+
+section IsOrderedRing
+
+variable [LinearOrder K] [IsOrderedRing K]
+
+/-- For strictly decreasing nodes, `|(derivative (nodal univ x)).eval (x i)|` is
+`(-1) ^ i * (derivative (nodal univ x)).eval (x i)`. -/
+theorem abs_eval_derivative_nodal_of_strictAnti (hx : StrictAnti x) (i : Fin M) :
+    |(derivative (nodal univ x)).eval (x i)| =
+      (-1) ^ (i : ℕ) * (derivative (nodal univ x)).eval (x i) := by
+  refine TauCeti.abs_eq_mul_of_abs_eq_one (abs_neg_one_pow _) ?_
+  rw [neg_one_pow_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio]
+  exact mul_nonneg (prod_nonneg fun j hj ↦ sub_nonneg.2 (hx (mem_Ioi.1 hj)).le)
+    (prod_nonneg fun j hj ↦ sub_nonneg.2 (hx (mem_Iio.1 hj)).le)
+
+/-- For strictly increasing nodes, `|(derivative (nodal univ x)).eval (x i)|` is
+`(-1) ^ (M - 1 - i) * (derivative (nodal univ x)).eval (x i)`. -/
+theorem abs_eval_derivative_nodal_of_strictMono (hx : StrictMono x) (i : Fin M) :
+    |(derivative (nodal univ x)).eval (x i)| =
+      (-1) ^ (M - 1 - (i : ℕ)) * (derivative (nodal univ x)).eval (x i) := by
+  refine TauCeti.abs_eq_mul_of_abs_eq_one (abs_neg_one_pow _) ?_
+  rw [neg_one_pow_sub_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio]
+  exact mul_nonneg (prod_nonneg fun j hj ↦ sub_nonneg.2 (hx (mem_Ioi.1 hj)).le)
+    (prod_nonneg fun j hj ↦ sub_nonneg.2 (hx (mem_Iio.1 hj)).le)
 
 /-- At a point `c` below all the nodes, `|(nodal s v).eval c| = (-1) ^ #s * (nodal s v).eval c`. -/
 theorem abs_eval_nodal_of_forall_gt (hc : ∀ i ∈ s, c < v i) :
-    |(nodal s v).eval c| = (-1) ^ #s * (nodal s v).eval c :=
-  TauCeti.abs_eq_mul_of_abs_eq_one (abs_neg_one_pow _)
-    (neg_one_pow_card_mul_eval_nodal_pos_of_forall_gt hc).le
+    |(nodal s v).eval c| = (-1) ^ #s * (nodal s v).eval c := by
+  refine TauCeti.abs_eq_mul_of_abs_eq_one (abs_neg_one_pow _) ?_
+  rw [neg_one_pow_card_mul_eval_nodal_eq_prod]
+  exact prod_nonneg fun i hi ↦ sub_nonneg.2 (hc i hi).le
 
 /-- For strictly decreasing nodes `x` and nodes `v` on `s` above `x i`,
 `|p'(x i) q(x i)| = (-1) ^ i p'(x i) ((-1) ^ #s q(x i))`, where `p = nodal univ x` and
@@ -226,15 +258,15 @@ theorem abs_eval_derivative_nodal_mul_eval_nodal_of_strictAnti (hx : StrictAnti 
 least `D ^ #s` at `c`. -/
 theorem pow_card_le_abs_eval_nodal {D : K} (hD : 0 ≤ D) (hc : ∀ i ∈ s, D ≤ |c - v i|) :
     D ^ #s ≤ |(nodal s v).eval c| := by
-  rw [eval_nodal, abs_prod, ← prod_const]
-  exact prod_le_prod₀ (fun _ _ ↦ hD) hc
+  rw [eval_nodal, ← prod_const]
+  exact (prod_le_prod₀ (fun _ _ ↦ hD) hc).trans_eq (map_prod (absHom (α := K)) _ _).symm
 
 /-- If every node is at distance at most `D` from `c`, the nodal polynomial has modulus at most
 `D ^ #s` at `c`. -/
 theorem abs_eval_nodal_le {D : K} (hc : ∀ i ∈ s, |c - v i| ≤ D) :
     |(nodal s v).eval c| ≤ D ^ #s := by
-  rw [eval_nodal, abs_prod, ← prod_const]
-  exact prod_le_prod₀ (fun i _ ↦ abs_nonneg _) hc
+  rw [eval_nodal, ← prod_const]
+  exact (map_prod (absHom (α := K)) _ _).trans_le (prod_le_prod₀ (fun i _ ↦ abs_nonneg _) hc)
 
 /-- If the other nodes are at distance at least `D ≥ 0` from the node `v i`, the derivative of the
 nodal polynomial has modulus at least `D ^ (#s - 1)` at `v i`. -/
@@ -244,6 +276,8 @@ theorem pow_card_sub_one_le_abs_eval_derivative_nodal {D : K} (hD : 0 ≤ D) {i 
   classical
   rw [eval_nodal_derivative_eval_node_eq hi, ← card_erase_of_mem hi]
   exact pow_card_le_abs_eval_nodal hD fun j hj ↦ hv j (mem_of_mem_erase hj) (ne_of_mem_erase hj)
+
+end IsOrderedRing
 
 end Signs
 
