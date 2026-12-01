@@ -221,6 +221,8 @@ lemma sheafPullbackId'_hom_app_constantSheaf [HasWeakSheafify J A] (X : A) :
   ext U
   simp only [Adjunction.homEquiv_unit, sheafificationAdjunction_unit_app, NatTrans.comp_app,
     whiskerLeft_app]
+  -- The target is type-correct only after unfolding the `(𝟭 (Sheaf J A)).obj` objects coming from
+  -- the adjunction, so plain `rw [Category.comp_id]` cannot match `_ ≫ 𝟙 _` here.
   erw [Functor.map_id, NatTrans.id_app, Category.comp_id]
   -- Restriction along `e` fixes the image of `X` in the constant sheaf.
   exact (congrArg ((toSheafify J ((Functor.const Cᵒᵖ).obj X)).app U ≫ ·)
@@ -465,11 +467,9 @@ lemma sheafPullbackComp'_eq_isoWhiskerRight_sheafPullbackId' {u : C ⥤ C} {v : 
       isoWhiskerLeft_hom, NatTrans.comp_app, id_obj, whiskerLeft_app, rightUnitor_hom_app,
       Category.comp_id, sheafPushforwardContinuous_obj_obj_map,
       sheafPushforwardContinuousId'_hom_app_hom_app]
-    have he : e.inv.app X.unop = v.map (e'.inv.app X.unop) := by
-      have := congrArg (· ≫ v.map (e'.inv.app X.unop)) (h X.unop)
-      simpa [← v.map_comp] using this
-    rw [he]
-    rfl)
+    have he : e.inv.app X.unop = v.map (e'.inv.app X.unop) :=
+      (Iso.comp_hom_eq_id (v.mapIso (e'.app _))).mp (h X.unop)
+    rw [he, Quiver.Hom.unop_op])
 
 end Functoriality
 
