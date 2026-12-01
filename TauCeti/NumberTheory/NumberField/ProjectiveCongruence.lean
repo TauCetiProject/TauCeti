@@ -25,8 +25,7 @@ The determinant bound `Matrix.det_mem_pow_card` and the strict conjugate norm bo
 
 Over a quadratic field this leaves only the ideal norms `1`, `2`, and `3`. Since the absolute
 norm of an ideal belongs to the ideal, the image of the principal congruence subgroup in
-`PSL(2, 𝓞 K)` is torsion-free whenever the level contains neither `2` nor `3`. The same holds
-for its complex projective image under any embedding of `K` into `ℂ`.
+`PSL(2, 𝓞 K)` is torsion-free whenever the level contains neither `2` nor `3`.
 -/
 
 public section
@@ -126,30 +125,6 @@ theorem isMulTorsionFree_projectiveImage_principalCongruence_of_finrank_le_two
     IsMulTorsionFree ((map (n := Fin 2) (Ideal.Quotient.mk I)).ker.map
       (QuotientGroup.mk' (Subgroup.center SL(2, 𝓞 K)))) :=
   isMulTorsionFree_projectiveImage_principalCongruence_of_absNorm
-    (I.absNorm_eq_zero_or_pow_finrank_le_of_finrank_le_two hK h₂ h₃)
-
-/-- The complex projective image of the principal congruence subgroup is torsion-free at
-level zero or when the absolute level norm is at least `2 ^ [K : ℚ]`. -/
-theorem isMulTorsionFree_complexProjectiveImage_principalCongruence_of_absNorm (ι : K →+* ℂ)
-    {I : Ideal (𝓞 K)} (hI : I.absNorm = 0 ∨ 2 ^ Module.finrank ℚ K ≤ I.absNorm) :
-    IsMulTorsionFree (((map (n := Fin 2) (Ideal.Quotient.mk I)).ker.map
-      (QuotientGroup.mk' (Subgroup.center SL(2, 𝓞 K)))).map
-        (projectiveMap 2 (ι.comp (algebraMap (𝓞 K) K)))) := by
-  have := isMulTorsionFree_projectiveImage_principalCongruence_of_absNorm hI
-  have hf := projectiveMap_injective 2 (f := ι.comp (algebraMap (𝓞 K) K))
-    (ι.injective.comp RingOfIntegers.coe_injective)
-  let e := Subgroup.equivMapOfInjective ((map (n := Fin 2) (Ideal.Quotient.mk I)).ker.map
-    (QuotientGroup.mk' (Subgroup.center SL(2, 𝓞 K)))) _ hf
-  exact e.symm.injective.isMulTorsionFree e.symm.toMonoidHom
-
-/-- Over any number field of degree at most two, the complex projective image of the principal
-congruence subgroup is torsion-free if the level contains neither `2` nor `3`. -/
-theorem isMulTorsionFree_complexProjectiveImage_principalCongruence_of_finrank_le_two (ι : K →+* ℂ)
-    (hK : Module.finrank ℚ K ≤ 2) {I : Ideal (𝓞 K)} (h₂ : (2 : 𝓞 K) ∉ I) (h₃ : (3 : 𝓞 K) ∉ I) :
-    IsMulTorsionFree (((map (n := Fin 2) (Ideal.Quotient.mk I)).ker.map
-      (QuotientGroup.mk' (Subgroup.center SL(2, 𝓞 K)))).map
-        (projectiveMap 2 (ι.comp (algebraMap (𝓞 K) K)))) :=
-  isMulTorsionFree_complexProjectiveImage_principalCongruence_of_absNorm ι
     (I.absNorm_eq_zero_or_pow_finrank_le_of_finrank_le_two hK h₂ h₃)
 
 end TauCeti.SpecialLinearGroup
