@@ -52,9 +52,17 @@ for every coefficient ring, in particular for finite `ℤ ⧸ p ^ k`-modules and
 * `Representation.charFiltration_antitone`, `Representation.charFiltration_le_comap`: the
   filtration is descending and consists of subrepresentations.
 * `Representation.sub_mem_charFiltration_succ`: `G` acts on `U_i ⧸ U_(i+1)` through `χ ^ i`.
-* `Representation.map_charFiltration_le`, `Representation.comap_charFiltration_of_injective`,
-  `Representation.Equiv.map_charFiltration`: functoriality, restriction to subrepresentations
-  and invariance under isomorphism.
+* `Representation.charFiltration_eq_top_iff_forall_sub_mem`: below the top index, `U_i = U`
+  exactly when `G` acts on `U ⧸ U_(i+1)` through `χ ^ i`.
+* `Representation.charStep_bot_le_charFiltration`,
+  `Representation.iSup_charStep_bot_le_charFiltration`: the `χ ^ j`-eigenvectors for
+  `i ≤ j < n` lie in `U_i`.
+* `Representation.map_charFiltration_le_restrictScalars`, `Representation.map_charFiltration_le`:
+  intertwining maps, possibly into a representation over an `R`-algebra, respect the filtration.
+* `Representation.charFiltration_eq_iInf_comap`, `Representation.comap_charFiltration_of_injective`,
+  `Representation.Equiv.map_charFiltration`: the filtration is the intersection of its preimages
+  under a family of intertwining maps with no common kernel; in particular it restricts to
+  subrepresentations and is invariant under isomorphism.
 * `Representation.charFiltration_eq_top_iff`: on a representation where `G` acts through the
   scalar character `χ ^ j`, the term `U_i` is everything exactly when `i ≤ j`, provided the
   differences `χ ^ k - χ ^ j` take a unit value for `j < k < n`.
@@ -201,18 +209,77 @@ theorem mem_charFiltration_of_lt (h : i < n) {u : U} :
   rw [charFiltration_of_lt ρ χ h, mem_charStep]
   simp
 
+variable {ρ χ} in
+/-- Below the top index, `U_i` is all of `U` exactly when `ρ g u - χ g ^ i • u ∈ U_(i+1)` for every
+`g` and `u`. -/
+theorem charFiltration_eq_top_iff_forall_sub_mem (h : i < n) :
+    ρ.charFiltration χ n i = ⊤ ↔
+      ∀ (g : G) (u : U), ρ g u - (χ g : R) ^ i • u ∈ ρ.charFiltration χ n (i + 1) := by
+  simp [Submodule.eq_top_iff', mem_charFiltration_of_lt h, forall_comm (α := U)]
+
+/-- Below the top index, the `χ ^ i`-eigenvectors lie in `U_i`. -/
+theorem charStep_bot_le_charFiltration (h : i < n) :
+    ρ.charStep (χ ^ i) ⊥ ≤ ρ.charFiltration χ n i := by
+  rw [charFiltration_of_lt ρ χ h]
+  exact charStep_mono ρ _ bot_le
+
 variable {ρ σ χ}
+
+/-- **Change of scalars.** Let `S` be an `R`-algebra, `σ` a representation of `G` over `S` and
+`f : U → V` an `R`-linear map intertwining `ρ` with `σ`. Then `f` carries each term of the
+character filtration of `χ` into the corresponding term of the filtration of `σ` for the image
+of `χ` in `Sˣ`. For instance, a `G`-stable `ℤ_p`-lattice in a `ℚ_p`-representation has its
+filtration inside the rational one. -/
+theorem map_charFiltration_le_restrictScalars {S V : Type*} [CommRing S] [Algebra R S]
+    [AddCommGroup V] [Module R V] [Module S V] [IsScalarTower R S V]
+    {σ : Representation S G V} (f : U →ₗ[R] V) (hf : ∀ g u, f (ρ g u) = σ g (f u)) (n i : ℕ) :
+    (ρ.charFiltration χ n i).map f ≤
+      (σ.charFiltration ((Units.map (algebraMap R S : R →* S)).comp χ) n i).restrictScalars R := by
+  induction h : n - i generalizing i with
+  | zero => simp [charFiltration_of_le _ _ (Nat.sub_eq_zero_iff_le.1 h)]
+  | succ k ih =>
+    have hi : i < n := by omega
+    rintro _ ⟨u, hu, rfl⟩
+    refine (mem_charFiltration_of_lt hi).2 fun g ↦ ?_
+    have key := ih (i + 1) (by omega)
+      (Submodule.mem_map_of_mem (f := f) ((mem_charFiltration_of_lt hi).1 hu g))
+    rw [map_sub, map_smul, hf] at key
+    simpa [Units.coe_map, ← map_pow, algebraMap_smul] using key
 
 /-- An intertwining map carries each term of the character filtration into the corresponding
 term. -/
 theorem map_charFiltration_le (f : IntertwiningMap ρ σ) (n i : ℕ) :
     (ρ.charFiltration χ n i).map f.toLinearMap ≤ σ.charFiltration χ n i := by
+  have hχ : (Units.map (algebraMap R R : R →* R)).comp χ = χ := by
+    ext; simp
+  have := map_charFiltration_le_restrictScalars (σ := σ) (χ := χ) f.toLinearMap
+    f.isIntertwining n i
+  rwa [hχ, Submodule.restrictScalars_self] at this
+
+/-- For a family of intertwining maps `f k : U → W k` whose kernels meet in `0`, each term of the
+character filtration of `U` is the intersection of the preimages of the corresponding terms for
+the `W k`. Applied to the reductions `T → T ⧸ p ^ m T` of a `p`-adically separated lattice, it
+recovers the filtration of `T` from its finite levels. -/
+theorem charFiltration_eq_iInf_comap {ι : Type*} {W : ι → Type*} [∀ k, AddCommGroup (W k)]
+    [∀ k, Module R (W k)] {σ : ∀ k, Representation R G (W k)} (f : ∀ k, IntertwiningMap ρ (σ k))
+    (hf : ∀ u, (∀ k, f k u = 0) → u = 0) (n i : ℕ) :
+    ρ.charFiltration χ n i = ⨅ k, ((σ k).charFiltration χ n i).comap (f k).toLinearMap := by
+  refine le_antisymm (le_iInf fun k ↦ Submodule.map_le_iff_le_comap.1
+    (map_charFiltration_le (f k) n i)) ?_
   induction h : n - i generalizing i with
-  | zero => simp [charFiltration_of_le _ _ (Nat.sub_eq_zero_iff_le.1 h)]
-  | succ k ih =>
+  | zero =>
+    have hi : n ≤ i := Nat.sub_eq_zero_iff_le.1 h
+    intro u hu
+    simp only [Submodule.mem_iInf, Submodule.mem_comap, charFiltration_of_le _ _ hi,
+      Submodule.mem_bot, IntertwiningMap.coe_toLinearMap] at hu ⊢
+    exact hf u hu
+  | succ m ih =>
     have hi : i < n := by omega
-    rw [charFiltration_of_lt _ _ hi, charFiltration_of_lt _ _ hi]
-    exact (map_charStep_le σ f _).trans (charStep_mono σ _ (ih (i + 1) (by omega)))
+    intro u hu
+    refine (mem_charFiltration_of_lt hi).2 fun g ↦ ih (i + 1) (by omega) ?_
+    refine Submodule.mem_iInf _ |>.2 fun k ↦ ?_
+    have hk := (mem_charFiltration_of_lt hi).1 (Submodule.mem_iInf _ |>.1 hu k) g
+    simpa [(f k).isIntertwining] using hk
 
 /-- For an injective intertwining map, each term of the character filtration of the source is
 the preimage of the corresponding term of the target. In particular the filtration of a
@@ -220,15 +287,8 @@ subrepresentation is the restriction of the filtration of the ambient representa
 theorem comap_charFiltration_of_injective (f : IntertwiningMap ρ σ)
     (hf : Function.Injective f) (n i : ℕ) :
     (σ.charFiltration χ n i).comap f.toLinearMap = ρ.charFiltration χ n i := by
-  induction h : n - i generalizing i with
-  | zero =>
-    have hi : n ≤ i := Nat.sub_eq_zero_iff_le.1 h
-    simp only [charFiltration_of_le _ _ hi, Submodule.comap_bot]
-    exact LinearMap.ker_eq_bot.2 hf
-  | succ k ih =>
-    have hi : i < n := by omega
-    rw [charFiltration_of_lt _ _ hi, charFiltration_of_lt _ _ hi, comap_charStep,
-      ih (i + 1) (by omega)]
+  rw [charFiltration_eq_iInf_comap (σ := fun _ : Unit ↦ σ) (fun _ ↦ f)
+    (fun u hu ↦ hf (by rw [hu (), map_zero])), iInf_const]
 
 /-- An isomorphism of representations identifies the character filtrations term by term. -/
 theorem Equiv.map_charFiltration (e : ρ.Equiv σ) (n i : ℕ) :
@@ -312,6 +372,13 @@ theorem charFiltration_succ_le (n i : ℕ) :
 /-- The character filtration is descending. -/
 theorem charFiltration_antitone (n : ℕ) : Antitone (ρ.charFiltration χ n) :=
   antitone_nat_of_succ_le (charFiltration_succ_le ρ χ n)
+
+/-- The `χ ^ j`-eigenvectors for `i ≤ j < n` all lie in `U_i`. In particular, if `U` is spanned
+by its `χ ^ j`-eigenvectors for `j < n`, then `U_0 = U`. -/
+theorem iSup_charStep_bot_le_charFiltration (n i : ℕ) :
+    ⨆ j ∈ Finset.Ico i n, ρ.charStep (χ ^ j) ⊥ ≤ ρ.charFiltration χ n i :=
+  iSup₂_le fun _ hj ↦ (charStep_bot_le_charFiltration ρ χ (Finset.mem_Ico.1 hj).2).trans
+    (charFiltration_antitone ρ χ n (Finset.mem_Ico.1 hj).1)
 
 variable {ρ χ} in
 /-- `G` acts on the graded piece `U_i ⧸ U_(i+1)` through `χ ^ i`. -/
