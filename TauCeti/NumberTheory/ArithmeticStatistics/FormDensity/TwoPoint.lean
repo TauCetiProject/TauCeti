@@ -114,8 +114,8 @@ private theorem exists_sub_mul_mem_of_veronese (hd : d ≠ 0) {x y : σ → R}
 
 /-- **The minors of two Veronese vectors.** Over a local ring and for `d ≠ 0`, the `2 × 2` minors
 of the Veronese vectors `ν(x), ν(y)` of two primitive points generate the same ideal as the minors
-of `(x, y)`. Modulo `pʳ` this says that the minors of `(ν(x), ν(y))` and of `(x, y)` have the same
-`p`-adic valuation capped at `r`. -/
+of `(x, y)`. Modulo `pʳ` this says that the minimum `p`-adic valuation of the minors of
+`(ν(x), ν(y))` equals that of the minors of `(x, y)`, both capped at `r`. -/
 theorem minorsIdeal_span_pair_veronese (hd : d ≠ 0) {x y : σ → R}
     (hx : Module.IsUnimodular R x) (hy : Module.IsUnimodular R y) :
     (Submodule.span R {(veronese x : Monomials σ d → R), veronese y}).minorsIdeal 2 =
