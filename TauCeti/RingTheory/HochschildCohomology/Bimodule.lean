@@ -59,7 +59,6 @@ coboundaries the inner derivations `a ↦ a m - m a`.
 * `TauCeti.hochschildBimoduleCohomology.mk`: the class of a Hochschild cocycle.
 * `TauCeti.hochschildBimoduleCohomology.desc`: the linear map out of Hochschild cohomology induced
   by a linear map on cocycles vanishing on coboundaries.
-* `TauCeti.hochschildBimoduleCochainZeroEquiv`: the degree-zero cochains are the elements of `M`.
 * `TauCeti.hochschildBimoduleCohomology.zeroEquiv`: `HH⁰(A, M)` is the module of degree-zero
   cocycles.
 
@@ -103,33 +102,6 @@ noncomputable section
 open CategoryTheory MulOpposite
 
 namespace TauCeti
-
-section CochainZero
-
-variable (R A M : Type*) [CommSemiring R] [AddCommMonoid A] [Module R A] [AddCommMonoid M]
-  [Module R M]
-
-/-- The degree-zero Hochschild cochains are the elements of `M`: a multilinear map of no
-arguments is its constant value. -/
-def hochschildBimoduleCochainZeroEquiv : ((Fin 0 → A) →ₘₗ[R] M) ≃ₗ[R] M :=
-  (MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R) (fun _ : Fin 0 ↦ A) M).symm
-
-variable {R A M} in
-/-- A degree-zero cochain corresponds to its value. -/
-@[simp]
-theorem hochschildBimoduleCochainZeroEquiv_apply (ψ : (Fin 0 → A) →ₘₗ[R] M) :
-    hochschildBimoduleCochainZeroEquiv R A M ψ = ψ 0 :=
-  (rfl)
-
-variable {R A M} in
-/-- An element of `M` corresponds to the constant degree-zero cochain. -/
-@[simp]
-theorem hochschildBimoduleCochainZeroEquiv_symm_apply (m : M) :
-    (hochschildBimoduleCochainZeroEquiv R A M).symm m =
-      MultilinearMap.constOfIsEmpty (RingHom.id R) (fun _ : Fin 0 ↦ A) m :=
-  (rfl)
-
-end CochainZero
 
 section Cocycles
 
@@ -190,8 +162,9 @@ variable {R A M} in
 /-- A degree-zero cochain is a cocycle exactly when its value is central. -/
 theorem mem_hochschildBimoduleCocycles_zero_iff (ψ : (Fin 0 → A) →ₘₗ[R] M) :
     ψ ∈ hochschildBimoduleCocycles R A M 0 ↔ ∀ x : A, x • ψ 0 = op x • ψ 0 := by
-  obtain ⟨m, rfl⟩ := (hochschildBimoduleCochainZeroEquiv R A M).symm.surjective ψ
-  rw [hochschildBimoduleCochainZeroEquiv_symm_apply, mem_hochschildBimoduleCocycles_iff,
+  obtain ⟨m, rfl⟩ := (MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R)
+    (fun _ : Fin 0 ↦ A) M).surjective ψ
+  rw [MultilinearMap.constLinearEquivOfIsEmpty_apply, mem_hochschildBimoduleCocycles_iff,
     hochschildBimoduleCoboundary_constOfIsEmpty_eq_zero_iff, MultilinearMap.constOfIsEmpty_apply,
     Function.const_apply]
 
@@ -229,9 +202,10 @@ theorem mem_hochschildBimoduleCoboundaries_one_iff
   rw [mem_hochschildBimoduleCoboundaries_succ_iff]
   constructor
   · rintro ⟨φ, rfl⟩
-    obtain ⟨m, rfl⟩ := (hochschildBimoduleCochainZeroEquiv R A M).symm.surjective φ
+    obtain ⟨m, rfl⟩ := (MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R)
+      (fun _ : Fin 0 ↦ A) M).surjective φ
     refine ⟨m, fun a ↦ ?_⟩
-    rw [hochschildBimoduleCochainZeroEquiv_symm_apply, hochschildBimoduleCoboundary_constOfIsEmpty]
+    rw [MultilinearMap.constLinearEquivOfIsEmpty_apply, hochschildBimoduleCoboundary_constOfIsEmpty]
   · rintro ⟨m, hm⟩
     refine ⟨MultilinearMap.constOfIsEmpty (RingHom.id R) (fun _ : Fin 0 ↦ A) m, ?_⟩
     ext a

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.HochschildCohomology.Separable
+public import TauCeti.RingTheory.HochschildCohomology.MatrixDerivation
 
 /-!
 # Hochschild cohomology and derivations of `k` and `M₂(k)`

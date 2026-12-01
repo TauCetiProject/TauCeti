@@ -12,7 +12,6 @@ import Mathlib.Algebra.Module.BigOperators
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.LinearAlgebra.Matrix.Derivation
 
 /-!
 # Hochschild cohomology of a separable algebra vanishes in positive degree; derivations are inner
@@ -34,11 +33,9 @@ The ground ring `R` (with `e = 1 ⊗ 1`) and the matrix algebras `Matrix ι ι R
 In degree one, the vanishing of `HH¹(A, M)` for separable `A` says that every derivation `A → M`
 (degree-one cocycle) is inner, that is, of the form `a ↦ a m - m a`. Over a field and for
 finite-dimensional `M`, rank-nullity for `m ↦ (a ↦ a m - m a)` then gives
-`dim Der(A, M) + dim Z(M) = dim M`, where the centre `Z(M)` is `HH⁰(A, M)`. Over a nontrivial
-commutative ring `K`, the derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1` and, for
-nonempty `ι`, its centre, the scalar matrices, is one-dimensional. If the two actions on `M`
-agree, every inner derivation vanishes, so a separable algebra has no nonzero derivations into
-such an `M`; in particular, for a commutative ring `R`, every `R`-linear derivation `R → R` is
+`dim Der(A, M) + dim Z(M) = dim M`, where the centre `Z(M)` is `HH⁰(A, M)`. If the two actions
+on `M` agree, every inner derivation vanishes, so a separable algebra has no nonzero derivations
+into such an `M`; in particular, for a commutative ring `R`, every `R`-linear derivation `R → R` is
 zero.
 
 ## Main results
@@ -51,10 +48,6 @@ zero.
   `A → M` is inner.
 * `TauCeti.IsSeparabilityIdempotent.finrank_hochschildBimoduleCocycles_one_add_finrank_zero`:
   over a field and for finite-dimensional `M`, `dim Der(A, M) + dim Z(M) = dim M`.
-* `TauCeti.finrank_hochschildBimoduleCocycles_one_matrix`,
-  `TauCeti.finrank_hochschildBimoduleCocycles_zero_matrix`: over a nontrivial commutative ring
-  `K`, the derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1` and, for nonempty `ι`,
-  its centre has dimension `1`.
 * `TauCeti.IsSeparabilityIdempotent.hochschildBimoduleCocycles_one_eq_bot`: a separable algebra
   has no nonzero derivations into a bimodule whose two actions agree.
 * `TauCeti.hochschildBimoduleCocycles_one_self_eq_bot`: a commutative ring `R` has no nonzero
@@ -234,7 +227,7 @@ theorem IsSeparabilityIdempotent.finrank_hochschildBimoduleCocycles_one_add_finr
     {e : A ⊗[K] A} (he : IsSeparabilityIdempotent K A e) :
     Module.finrank K (hochschildBimoduleCocycles K A M 1) +
         Module.finrank K (hochschildBimoduleCocycles K A M 0) = Module.finrank K M := by
-  let c := hochschildBimoduleCochainZeroEquiv K A M
+  let c := (MultilinearMap.constLinearEquivOfIsEmpty K (RingHom.id K) (fun _ : Fin 0 ↦ A) M).symm
   have : FiniteDimensional K ((Fin 0 → A) →ₘₗ[K] M) := c.symm.finiteDimensional
   have h₀ : hochschildBimoduleCocycles K A M 0 =
       LinearMap.ker (hochschildBimoduleCoboundary K A M 0) :=
@@ -243,60 +236,6 @@ theorem IsSeparabilityIdempotent.finrank_hochschildBimoduleCocycles_one_add_finr
     c.finrank_eq]
 
 end Finrank
-
-section Matrix
-
-attribute [local instance 100] LieRing.ofAssociativeRing
-
-variable (K ι : Type*) [Fintype ι] [DecidableEq ι]
-
-variable [CommRing K] [Nontrivial K]
-
-/-- **The derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1`.** They are the
-degree-one Hochschild cocycles; they are all inner, and `m ↦ (a ↦ a m - m a)` identifies them
-with the inner derivations `ad(Matrix ι ι K)`. -/
-theorem finrank_hochschildBimoduleCocycles_one_matrix :
-    Module.finrank K (hochschildBimoduleCocycles K (Matrix ι ι K) (Matrix ι ι K) 1) =
-      Fintype.card ι ^ 2 - 1 := by
-  cases isEmpty_or_nonempty ι with
-  | inl h =>
-    have : Subsingleton ((Fin 1 → Matrix ι ι K) →ₘₗ[K] Matrix ι ι K) :=
-      ⟨fun _ _ ↦ MultilinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
-    simp [Module.finrank_zero_of_subsingleton]
-  | inr h =>
-    let c := (hochschildBimoduleCochainZeroEquiv K (Matrix ι ι K) (Matrix ι ι K)).symm
-    let φ := MultilinearMap.ofSubsingletonₗ K (RingHom.id K) (Matrix ι ι K) (Matrix ι ι K)
-      (0 : Fin 1)
-    have hc : hochschildBimoduleCoboundary K _ _ 0 ∘ₗ c.toLinearMap =
-        φ.toLinearMap ∘ₗ (-(LieAlgebra.ad K (Matrix ι ι K)).toLinearMap) := by
-      refine LinearMap.ext fun m ↦ MultilinearMap.ext fun a ↦ ?_
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, hochschildBimoduleCochainZeroEquiv_symm_apply,
-        hochschildBimoduleCoboundary_constOfIsEmpty]
-      simp [φ, Ring.lie_def]
-    rw [(isSeparabilityIdempotent_matrix_sum_single K (Classical.arbitrary ι)
-      ).hochschildBimoduleCocycles_one_eq_range (Matrix ι ι K),
-      ← LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range c), hc, LinearMap.range_comp,
-      LinearMap.range_neg, φ.finrank_map_eq]
-    exact Matrix.finrank_adRange K ι
-
-/-- The centre of `Matrix ι ι K` for nonempty `ι`, as the degree-zero Hochschild cocycles, is
-one-dimensional. -/
-theorem finrank_hochschildBimoduleCocycles_zero_matrix [Nonempty ι] :
-    Module.finrank K (hochschildBimoduleCocycles K (Matrix ι ι K) (Matrix ι ι K) 0) = 1 := by
-  let c := hochschildBimoduleCochainZeroEquiv K (Matrix ι ι K) (Matrix ι ι K)
-  have hc : (hochschildBimoduleCocycles K _ _ 0).map c.toLinearMap =
-      LinearMap.range (Algebra.linearMap K (Matrix ι ι K)) := by
-    ext m
-    rw [Submodule.mem_map_equiv, mem_hochschildBimoduleCocycles_zero_iff, LinearMap.mem_range]
-    simp_rw [c, hochschildBimoduleCochainZeroEquiv_symm_apply, MultilinearMap.constOfIsEmpty_apply,
-      Function.const_apply, smul_eq_mul, op_smul_eq_mul, ← Semigroup.mem_center_iff,
-      Matrix.center_eq_range, Set.mem_range, Algebra.linearMap_apply, Matrix.algebraMap_eq_diagonal,
-      Matrix.scalar_apply, Pi.algebraMap_def, Algebra.algebraMap_self, RingHom.id_apply]
-  rw [← c.finrank_map_eq, hc, LinearMap.finrank_range_of_inj, Module.finrank_self]
-  intro r s h
-  simpa [Matrix.algebraMap_eq_diagonal, Matrix.diagonal_eq_diagonal_iff] using h
-
-end Matrix
 
 /-- A commutative ring `R` has no nonzero `R`-linear derivations `R → R`: its degree-one
 Hochschild cocycles vanish. -/
