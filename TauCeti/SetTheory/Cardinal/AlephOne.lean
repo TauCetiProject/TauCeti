@@ -75,8 +75,7 @@ namespace TauCeti
 @[simp]
 theorem hasCardinalLT_aleph_one_iff (Y : Type u) :
     HasCardinalLT Y (ℵ₁ : Cardinal.{w}) ↔ Countable Y := by
-  rw [HasCardinalLT, Cardinal.lift_aleph, Ordinal.lift_one, Cardinal.lt_aleph_one_iff,
-    Cardinal.lift_le_aleph0, Cardinal.mk_le_aleph0_iff]
+  simp [HasCardinalLT, Cardinal.mk_le_aleph0_iff]
 
 /-- The regularity of `ℵ₁` as a `Fact`, for use as a local instance. -/
 theorem fact_isRegular_aleph_one : Fact (ℵ₁ : Cardinal.{w}).IsRegular :=

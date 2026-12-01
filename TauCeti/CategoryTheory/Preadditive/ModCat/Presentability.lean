@@ -76,18 +76,17 @@ private theorem smallModelYoneda_isStrongGenerator [EssentiallySmall.{v} C] :
   let P := ObjectProperty.ofObj (e.inverse ⋙ yoneda C).obj
   have hP (X : C) : P ((e.inverse ⋙ yoneda C).obj (e.functor.obj X)) :=
     ObjectProperty.ofObj_apply _ _
-  rw [ObjectProperty.isStrongGenerator_iff] at ⊢
-  refine ⟨?_, fun M N i _ hi ↦ isStrongGenerator_yoneda.isIso_of_mono i ?_⟩
-  · intro M N f g h
-    apply isSeparating_yoneda f g
+  have h : P.IsDetecting := by
+    intro M N f hf
+    apply isSeparating_yoneda.isDetecting f
     rintro _ ⟨X⟩ x
     let a := (yoneda C).mapIso (e.unitIso.app X)
-    rw [← cancel_epi a.inv]
-    simpa only [Category.assoc] using h _ (hP X) (a.inv ≫ x)
-  · rintro _ ⟨X⟩ x
-    let a := (yoneda C).mapIso (e.unitIso.app X)
-    obtain ⟨y, hy⟩ := hi _ (hP X) (a.inv ≫ x)
-    exact ⟨a.hom ≫ y, by simp [hy]⟩
+    obtain ⟨y, hy, huniq⟩ := hf _ (hP X) (a.inv ≫ x)
+    refine ⟨a.hom ≫ y, by simp [hy], fun z hz ↦ ?_⟩
+    have hz' : a.inv ≫ z = y := huniq _ (by simp [hz])
+    simpa using congrArg (a.hom ≫ ·) hz'
+  exact ObjectProperty.isStrongGenerator_iff.2
+    ⟨h.isSeparating, fun _ _ i _ hi ↦ (h.isIso_iff_of_mono i).2 hi⟩
 
 /-- The modules isomorphic to a coproduct of representables indexed by a type satisfying `P`. -/
 def yonedaCoproducts (C : Type u) [Category.{v} C] [Preadditive C] [UnivLE.{w, v}]
@@ -108,17 +107,24 @@ private theorem yonedaCoproducts_reindex [UnivLE.{w, v}] [UnivLE.{w', v}]
   yonedaCoproducts_iff.{w', v, u}.2
     ⟨J, hJ, X ∘ e, ⟨Sigma.reindex e (fun i ↦ (yoneda C).obj (X i)) ≪≫ a⟩⟩
 
-private theorem exists_yoneda_cokernel {κ : Cardinal.{v}} {F : ModCat.{v} C}
-    (hF : (yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I κ)).presented F) :
-    ∃ (I J : Type v) (_ : HasCardinalLT I κ) (_ : HasCardinalLT J κ)
-      (X : I → C) (Y : J → C)
-      (d : (∐ fun i ↦ (yoneda C).obj (X i)) ⟶ ∐ fun j ↦ (yoneda C).obj (Y j)),
-      Nonempty (cokernel d ≅ F) := by
-  obtain ⟨d, c, hc, hU, hV⟩ := hF
-  obtain ⟨I, hI, X, ⟨a⟩⟩ := yonedaCoproducts_iff.{v, v, u}.1 hU
-  obtain ⟨J, hJ, Y, ⟨b⟩⟩ := yonedaCoproducts_iff.{v, v, u}.1 hV
-  exact ⟨I, J, hI, hJ, X, Y, a.hom ≫ d ≫ b.inv, ⟨cokernel.mapIso _ d a b (by simp) ≪≫
-    IsColimit.coconePointUniqueUpToIso (colimit.isColimit (parallelPair d 0)) hc⟩⟩
+/-- A module is presented by `yonedaCoproducts C P` exactly when it is isomorphic to the
+cokernel of a map between representable coproducts whose index types both satisfy `P`. -/
+theorem yonedaCoproducts_presented_iff [UnivLE.{w, v}] {P : Type w → Prop} {F : ModCat.{v} C} :
+    (yonedaCoproducts C P).presented F ↔
+      ∃ (I J : Type w) (_ : P I) (_ : P J) (X : I → C) (Y : J → C)
+        (d : (∐ fun i ↦ (yoneda C).obj (X i)) ⟶ ∐ fun j ↦ (yoneda C).obj (Y j)),
+        Nonempty (cokernel d ≅ F) := by
+  constructor
+  · rintro ⟨d, c, hc, hU, hV⟩
+    obtain ⟨I, hI, X, ⟨a⟩⟩ := yonedaCoproducts_iff.1 hU
+    obtain ⟨J, hJ, Y, ⟨b⟩⟩ := yonedaCoproducts_iff.1 hV
+    exact ⟨I, J, hI, hJ, X, Y, a.hom ≫ d ≫ b.inv, ⟨cokernel.mapIso _ d a b (by simp) ≪≫
+      IsColimit.coconePointUniqueUpToIso (colimit.isColimit (parallelPair d 0)) hc⟩⟩
+  · rintro ⟨I, J, hI, hJ, X, Y, d, ⟨e⟩⟩
+    exact (yonedaCoproducts C P).presented.prop_of_iso e
+      (.of_isColimit d _ (colimit.isColimit (parallelPair d 0))
+        ⟨yonedaCoproducts_iff.2 ⟨I, hI, X, ⟨Iso.refl _⟩⟩,
+         yonedaCoproducts_iff.2 ⟨J, hJ, Y, ⟨Iso.refl _⟩⟩⟩)
 
 private theorem presented_yoneda (κ : Cardinal.{v}) (hκ : ℵ₀ ≤ κ) (X : C) :
     (yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I κ)).presented ((yoneda C).obj X) := by
@@ -134,7 +140,7 @@ private theorem presented_coproduct {κ : Cardinal.{v}} [Fact κ.IsRegular]
     {I : Type v} (hI : HasCardinalLT I κ) (F : I → ModCat.{v} C)
     (hF : ∀ i, (yonedaCoproducts C (fun J : Type v ↦ HasCardinalLT J κ)).presented (F i)) :
     (yonedaCoproducts C (fun J : Type v ↦ HasCardinalLT J κ)).presented (∐ F) := by
-  choose R G hR hG X Y d hp using fun i ↦ exists_yoneda_cokernel (hF i)
+  choose R G hR hG X Y d hp using fun i ↦ yonedaCoproducts_presented_iff.{v, v, u}.1 (hF i)
   let e i := (hp i).some
   let A i r := (yoneda C).obj (X i r)
   let B i g := (yoneda C).obj (Y i g)
@@ -163,8 +169,8 @@ private theorem presented_cokernel {κ : Cardinal.{v}} (hκ : ℵ₀ ≤ κ)
     (hF : (yonedaCoproducts C (fun J : Type v ↦ HasCardinalLT J κ)).presented F)
     (hG : (yonedaCoproducts C (fun J : Type v ↦ HasCardinalLT J κ)).presented G) :
     (yonedaCoproducts C (fun J : Type v ↦ HasCardinalLT J κ)).presented (cokernel f) := by
-  obtain ⟨I, J, _, hJ, X, Y, d, ⟨e⟩⟩ := exists_yoneda_cokernel hF
-  obtain ⟨R, S, hR, hS, Z, W, b, ⟨e'⟩⟩ := exists_yoneda_cokernel hG
+  obtain ⟨I, J, _, hJ, X, Y, d, ⟨e⟩⟩ := yonedaCoproducts_presented_iff.{v, v, u}.1 hF
+  obtain ⟨R, S, hR, hS, Z, W, b, ⟨e'⟩⟩ := yonedaCoproducts_presented_iff.{v, v, u}.1 hG
   let V := Sum.elim Z Y
   let B := fun i ↦ (yoneda C).obj (V i)
   have : Projective (∐ fun j ↦ (yoneda C).obj (Y j)) :=
@@ -225,7 +231,9 @@ private theorem presented_colimits {κ : Cardinal.{v}} [Fact κ.IsRegular]
       Sigma.desc fun i ↦ D.map i.2 ≫ Sigma.ι D.obj i.1.2
     let t : (∐ fun i : I ↦ D.obj i.1.1) ⟶ ∐ D.obj :=
       Sigma.desc fun i ↦ Sigma.ι D.obj i.1.1
-    let c := colimitCoconeOfCoequalizerAndCoproduct D
+    let hc := HasColimitOfHasCoproductsOfHasCoequalizers.buildIsColimit (F := D) s t
+      (by simp [s]) (by simp [t]) (coproductIsCoproduct _) (coproductIsCoproduct _)
+      (coequalizerIsCoequalizer s t)
     have h := presented_cokernel (C := C) (Cardinal.IsRegular.aleph0_le Fact.out)
       (s - t) (presented_coproduct hI _ fun i ↦ p.prop_diag_obj i.1.1)
       (presented_coproduct hJ' _ p.prop_diag_obj)
@@ -233,7 +241,7 @@ private theorem presented_colimits {κ : Cardinal.{v}} [Fact κ.IsRegular]
       IsColimit.coconePointUniqueUpToIso (cokernelIsCokernel _)
         (Preadditive.isColimitCokernelCoforkOfCofork (coequalizerIsCoequalizer s t))
     exact (yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I κ)).presented.prop_of_iso
-      (e ≪≫ IsColimit.coconePointUniqueUpToIso c.isColimit p.isColimit) h
+      (e ≪≫ IsColimit.coconePointUniqueUpToIso hc p.isColimit) h
 
 private theorem isCardinalPresentable_coproduct_yoneda {κ : Cardinal.{v}} [Fact κ.IsRegular]
     {I : Type v} (hI : HasCardinalLT I κ) (X : I → C) :
@@ -265,7 +273,7 @@ theorem isCardinalPresentable_iff_yonedaCoproducts_presented [EssentiallySmall.{
     exact P.colimitsCardinalClosure_le κ presented_colimits
       (by rintro _ ⟨X⟩; exact presented_yoneda κ hκ (e.inverse.obj X)) F h'
   · intro h
-    obtain ⟨I, J, hI, hJ, X, Y, d, ⟨e'⟩⟩ := exists_yoneda_cokernel h
+    obtain ⟨I, J, hI, hJ, X, Y, d, ⟨e'⟩⟩ := yonedaCoproducts_presented_iff.{v, v, u}.1 h
     have (j : WalkingParallelPair) : IsCardinalPresentable ((parallelPair d 0).obj j) κ := by
       cases j
       · exact isCardinalPresentable_coproduct_yoneda hI X
@@ -281,7 +289,10 @@ attribute [local instance] fact_isRegular_aleph_one
 representable modules. -/
 theorem isCardinalPresentable_aleph_one_iff [EssentiallySmall.{v} C] (F : ModCat.{v} C) :
     IsCardinalPresentable F (ℵ₁ : Cardinal.{v}) ↔
-      (yonedaCoproducts C (Countable : Type → Prop)).presented F := by
+      ∃ (I J : Type) (_ : Countable I) (_ : Countable J) (X : I → C) (Y : J → C)
+        (d : (∐ fun i ↦ (yoneda C).obj (X i)) ⟶ ∐ fun j ↦ (yoneda C).obj (Y j)),
+        Nonempty (cokernel d ≅ F) := by
+  refine Iff.trans ?_ (yonedaCoproducts_presented_iff.{0, v, u} (P := Countable) (F := F))
   rw [isCardinalPresentable_iff_yonedaCoproducts_presented]
   suffices yonedaCoproducts C (fun I : Type v ↦ HasCardinalLT I (ℵ₁ : Cardinal.{v})) =
       yonedaCoproducts C (Countable : Type → Prop) by rw [this]
