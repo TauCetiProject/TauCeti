@@ -30,12 +30,17 @@ power pre-envelope `TauCeti.rationalPDPreEnvelope T J`.
 ## Main definitions
 
 * `TauCeti.rationalPDEnvelope T J n`: the `(n)`-adic completion of `rationalPDPreEnvelope T J`.
+* `TauCeti.rationalPDEnvelope.ofPreEnvelope`: the canonical `S`-algebra homomorphism
+  `rationalPDPreEnvelope T J →ₐ[S] rationalPDEnvelope T J n`.
 * `AlgHom.liftRationalPDEnvelope`: the unique `S`-algebra homomorphism
   `rationalPDEnvelope T J n →ₐ[S] B` extending `h : T →ₐ[S] B` when `B` is `ℤ`-torsion-free and
   `n`-adically complete and `h '' J ⊆ factorialDvdPowIdeal B`.
 
 ## Main results
 
+* `TauCeti.rationalPDEnvelope.ofPreEnvelope_apply`,
+  `TauCeti.rationalPDEnvelope.ofPreEnvelope_algebraMap`: action of `ofPreEnvelope` on elements of
+  the pre-envelope and on `T`.
 * `TauCeti.rationalPDEnvelope.isAdicComplete`: `rationalPDEnvelope T J n` is `n`-adically complete.
 * `TauCeti.rationalPDEnvelope.isRegular_natCast`: `n` is a regular element of
   `rationalPDEnvelope T J n` whenever `n ≠ 0`.
@@ -44,9 +49,10 @@ power pre-envelope `TauCeti.rationalPDPreEnvelope T J`.
 * `TauCeti.rationalPDEnvelope.algHom_ext`: two `S`-algebra homomorphisms from
   `rationalPDEnvelope T J n` into a `ℤ`-torsion-free `n`-adically Hausdorff `S`-algebra agree if
   they agree on `T`.
-* `AlgHom.liftRationalPDEnvelope_of`, `AlgHom.liftRationalPDEnvelope_algebraMap`,
-  `AlgHom.liftRationalPDEnvelope_comp_toAlgHom`, `AlgHom.liftRationalPDEnvelope_unique`,
-  `AlgHom.existsUnique_lift_rationalPDEnvelope`: universal property of `rationalPDEnvelope T J n`.
+* `AlgHom.liftRationalPDEnvelope_of`, `AlgHom.liftRationalPDEnvelope_comp_ofPreEnvelope`,
+  `AlgHom.liftRationalPDEnvelope_algebraMap`, `AlgHom.liftRationalPDEnvelope_comp_toAlgHom`,
+  `AlgHom.liftRationalPDEnvelope_unique`, `AlgHom.existsUnique_lift_rationalPDEnvelope`: universal
+  property of `rationalPDEnvelope T J n`.
 
 ## References
 
@@ -77,10 +83,43 @@ instance isAdicComplete (T : Type*) [CommRing T] (J : Set T) (n : ℕ) :
 
 variable {T : Type*} [CommRing T] {J : Set T} {n : ℕ}
 
+/-- The canonical `S`-algebra homomorphism from `rationalPDPreEnvelope T J` to its `n`-adic
+completion `rationalPDEnvelope T J n`. -/
+noncomputable def ofPreEnvelope (S : Type*) [CommRing S] [Algebra S T] :
+    rationalPDPreEnvelope T J →ₐ[S] rationalPDEnvelope T J n :=
+  -- Build via `AdicCompletion.instAlgebra` directly: `Subalgebra.toCommSemiring` otherwise
+  -- prevents `AdicCompletion.instAlgebra` from firing for `Subalgebra` bases.
+  let f := (AdicCompletion.instAlgebra (S := rationalPDPreEnvelope T J)
+    (Ideal.span {(n : rationalPDPreEnvelope T J)})).algebraMap
+  { toFun := f
+    map_one' := f.map_one
+    map_mul' := f.map_mul
+    map_zero' := f.map_zero
+    map_add' := f.map_add
+    commutes' := fun _ => rfl }
+
+/-- `ofPreEnvelope` sends `y : rationalPDPreEnvelope T J` to `AdicCompletion.of _ _ y`. -/
+@[simp]
+theorem ofPreEnvelope_apply (S : Type*) [CommRing S] [Algebra S T]
+    (y : rationalPDPreEnvelope T J) :
+    ofPreEnvelope (J := J) (n := n) S y =
+      AdicCompletion.of (Ideal.span {(n : rationalPDPreEnvelope T J)}) _ y := by
+  rfl
+
+/-- On elements of `T`, `ofPreEnvelope` agrees with `algebraMap T (rationalPDEnvelope T J n)`. -/
+@[simp]
+theorem ofPreEnvelope_algebraMap (S : Type*) [CommRing S] [Algebra S T] (t : T) :
+    ofPreEnvelope (J := J) (n := n) S (algebraMap T (rationalPDPreEnvelope T J) t) =
+      algebraMap T (rationalPDEnvelope T J n) t := by
+  rw [ofPreEnvelope_apply, AdicCompletion.algebraMap_apply]
+
 /-- For `n ≠ 0`, `n` is a regular element (non-zero-divisor) of `rationalPDEnvelope T J n`. -/
 theorem isRegular_natCast (hn : n ≠ 0) :
     IsRegular (n : rationalPDEnvelope T J n) := by
   have := HasUniqueDiv.of_isTorsionFree ℤ (rationalPDPreEnvelope T J)
+  -- Pass `CommRing.toCommSemiring.toSemiring` so the `Mul` instance matches
+  -- `IsRegular.adicCompletion` (otherwise `Subalgebra.toSemiring` is synthesized and the two
+  -- paths fail to unify while `rationalPDPreEnvelope` is unexposed).
   have h := (@TauCeti.isRegular_natCast_of_ne_zero (rationalPDPreEnvelope T J)
     CommRing.toCommSemiring.toSemiring _ _ hn).adicCompletion
   rwa [map_natCast] at h
@@ -89,12 +128,8 @@ theorem isRegular_natCast (hn : n ≠ 0) :
 theorem algebraMap_mem_factorialDvdPowIdeal {x : T} (hx : x ∈ J) :
     algebraMap T (rationalPDEnvelope T J n) x ∈
       factorialDvdPowIdeal (rationalPDEnvelope T J n) := by
-  have hcomp : algebraMap T (rationalPDEnvelope T J n) x =
-      (AdicCompletion.instAlgebra
-          (Ideal.span {(n : rationalPDPreEnvelope T J)})).algebraMap
-        (algebraMap T (rationalPDPreEnvelope T J) x) := rfl
-  rw [hcomp]
-  exact map_mem_factorialDvdPowIdeal _
+  rw [← ofPreEnvelope_algebraMap (J := J) (n := n) T x]
+  exact map_mem_factorialDvdPowIdeal (ofPreEnvelope T)
     (rationalPDPreEnvelope.algebraMap_mem_factorialDvdPowIdeal hx)
 
 /-- Two `S`-algebra homomorphisms from `rationalPDEnvelope T J n` into a `ℤ`-torsion-free
@@ -106,23 +141,11 @@ theorem algHom_ext {S B : Type*} [CommRing S] [CommRing B] [Algebra S T] [Algebr
     (h : g₁.comp (IsScalarTower.toAlgHom S T (rationalPDEnvelope T J n)) =
       g₂.comp (IsScalarTower.toAlgHom S T (rationalPDEnvelope T J n))) :
     g₁ = g₂ := by
-  -- Build the canonical `S`-algebra map `rationalPDPreEnvelope T J →ₐ[S] rationalPDEnvelope T J n`
-  -- via `AdicCompletion.instAlgebra`, since `Subalgebra.toCommSemiring` otherwise prevents
-  -- `AdicCompletion.instAlgebra` from firing for `Subalgebra` bases.
-  let f := (AdicCompletion.instAlgebra (S := rationalPDPreEnvelope T J)
-    (Ideal.span {(n : rationalPDPreEnvelope T J)})).algebraMap
-  let inc : rationalPDPreEnvelope T J →ₐ[S] rationalPDEnvelope T J n :=
-    { toFun := f
-      map_one' := f.map_one
-      map_mul' := f.map_mul
-      map_zero' := f.map_zero
-      map_add' := f.map_add
-      commutes' := fun _ => rfl }
-  have hpre : g₁.comp inc = g₂.comp inc :=
+  have hpre : g₁.comp (ofPreEnvelope S) = g₂.comp (ofPreEnvelope S) :=
     rationalPDPreEnvelope.algHom_ext h
   have hn : AdicCompletion.of (Ideal.span {(n : rationalPDPreEnvelope T J)}) _
       (n : rationalPDPreEnvelope T J) = (n : rationalPDEnvelope T J n) :=
-    map_natCast inc n
+    map_natCast (ofPreEnvelope (T := T) (J := J) (n := n) S) n
   refine AdicCompletion.algHom_ext_span_singleton (R := rationalPDPreEnvelope T J)
     (a := (n : rationalPDPreEnvelope T J)) (J := Ideal.span {(n : B)}) ?_ ?_ fun y => ?_
   · rw [hn, map_natCast]
@@ -166,6 +189,17 @@ theorem AlgHom.liftRationalPDEnvelope_of (h : T →ₐ[S] B)
         (AdicCompletion.of (Ideal.span {(n : rationalPDPreEnvelope T J)}) _ y) =
       h.liftRationalPDPreEnvelope hJ y := by
   simp [AlgHom.liftRationalPDEnvelope]
+
+/-- Composing `AlgHom.liftRationalPDEnvelope` with `rationalPDEnvelope.ofPreEnvelope` recovers
+`AlgHom.liftRationalPDPreEnvelope`. -/
+@[simp]
+theorem AlgHom.liftRationalPDEnvelope_comp_ofPreEnvelope (h : T →ₐ[S] B)
+    (hJ : ∀ x ∈ J, h x ∈ factorialDvdPowIdeal B) :
+    (h.liftRationalPDEnvelope (n := n) hJ).comp (rationalPDEnvelope.ofPreEnvelope S) =
+      h.liftRationalPDPreEnvelope hJ :=
+  AlgHom.ext fun y => by
+    rw [AlgHom.comp_apply, rationalPDEnvelope.ofPreEnvelope_apply,
+      AlgHom.liftRationalPDEnvelope_of]
 
 /-- Evaluating `AlgHom.liftRationalPDEnvelope` on an element of `T` recovers `h`. -/
 @[simp]
