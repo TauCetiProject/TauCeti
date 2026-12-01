@@ -39,8 +39,9 @@ finite-measure sets.
   `Lᵖ`.
 * `Set.setIntegralLp_apply`: the pointwise formula for this map.
 * `MeasureTheory.L1.setIntegralCLM`: integration on an arbitrary set as a continuous linear map on
-  `L¹`, with the pointwise formula `MeasureTheory.L1.setIntegralCLM_apply` and the contraction
-  bound `MeasureTheory.L1.norm_setIntegralCLM_le_one`.
+  `L¹`, with the pointwise formula `MeasureTheory.L1.setIntegralCLM_apply`, the contraction
+  bound `MeasureTheory.L1.norm_setIntegralCLM_le_one` and its agreement
+  `Set.setIntegralLp_one_eq_setIntegralCLM` with `Set.setIntegralLp` on finite-measure sets.
 * `MeasureTheory.Lp.integralPositiveLinearMap`: integration against a finite measure as a
   positive linear functional on real `Lᵖ`.
 * `TauCeti.totallyBounded_restrict_of_forall_eqOn`: restricting a totally bounded family of `Lᵖ`
@@ -83,6 +84,21 @@ public section
 
 noncomputable section
 
+namespace MeasureTheory.L1
+
+variable {α E : Type*} (𝕜 : Type*) [MeasurableSpace α] {ν : Measure α}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+
+/-- The `L¹` integral of a class is the Bochner integral of any function almost everywhere equal
+to its representative. -/
+private theorem integralCLM'_eq_integral_of_ae_eq (f : Lp E 1 ν) {g : α → E} (hfg : f =ᵐ[ν] g) :
+    integralCLM' 𝕜 f = ∫ x, g x ∂ν := by
+  rw [← integral_eq', integral_eq_integral]
+  exact integral_congr_ae hfg
+
+end MeasureTheory.L1
+
 namespace Set
 
 open ContinuousLinearMap Filter MeasureTheory Set
@@ -120,9 +136,8 @@ def setIntegralLp (s : Set E) (hμs : μ s < ∞) :
 theorem setIntegralLp_apply (s : Set E) (hμs : μ s < ∞)
     (f : Lp F p μ) :
     setIntegralLp (𝕜 := 𝕜) s hμs f = ∫ x in s, f x ∂μ := by
-  rw [setIntegralLp, ContinuousLinearMap.comp_apply, ← L1.integral_eq' 𝕜,
-    L1.integral_eq_integral]
-  exact integral_congr_ae (LpToL1RestrictCLM_coeFn s hμs f)
+  rw [setIntegralLp, ContinuousLinearMap.comp_apply]
+  exact L1.integralCLM'_eq_integral_of_ae_eq 𝕜 _ (LpToL1RestrictCLM_coeFn s hμs f)
 
 end Set
 
@@ -133,7 +148,10 @@ variable {α E : Type*} (𝕜 : Type*) [MeasurableSpace α] {μ : Measure α}
   [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SMulCommClass ℝ 𝕜 E]
 
 /-- Integration over a set `s` as a continuous linear map on `L¹(μ)`. Unlike
-`Set.setIntegralLp`, it needs no finiteness of `μ s`. -/
+`Set.setIntegralLp`, it needs no finiteness of `μ s`.
+
+This map continues [Tau Ceti PR #46825](https://github.com/TauCetiProject/TauCeti/pull/46825)
+by elorist. -/
 def setIntegralCLM (s : Set α) : Lp E 1 μ →L[𝕜] E :=
   (integralCLM' 𝕜).comp (LpToLpRestrictCLM α E 𝕜 μ 1 s)
 
@@ -142,8 +160,8 @@ variable {𝕜} in
 @[simp]
 theorem setIntegralCLM_apply (s : Set α) (f : Lp E 1 μ) :
     setIntegralCLM 𝕜 s f = ∫ x in s, f x ∂μ := by
-  rw [setIntegralCLM, ContinuousLinearMap.comp_apply, ← integral_eq', integral_eq_integral]
-  exact integral_congr_ae (LpToLpRestrictCLM_coeFn 𝕜 s f)
+  rw [setIntegralCLM, ContinuousLinearMap.comp_apply]
+  exact integralCLM'_eq_integral_of_ae_eq 𝕜 _ (LpToLpRestrictCLM_coeFn 𝕜 s f)
 
 /-- Integration over the empty set is the zero map on `L¹`. -/
 @[simp]
@@ -155,7 +173,18 @@ theorem setIntegralCLM_empty : setIntegralCLM 𝕜 (∅ : Set α) = (0 : Lp E 1 
 theorem setIntegralCLM_univ : setIntegralCLM 𝕜 (Set.univ : Set α) =
       integralCLM' (α := α) (E := E) (μ := μ) 𝕜 := by
   ext f
-  rw [setIntegralCLM_apply, Measure.restrict_univ, ← integral_eq', integral_eq_integral]
+  rw [setIntegralCLM_apply, Measure.restrict_univ]
+  exact (integralCLM'_eq_integral_of_ae_eq 𝕜 f .rfl).symm
+
+variable {𝕜} in
+open scoped ENNReal in
+/-- On `L¹`, integration over a set of finite measure as provided by `Set.setIntegralLp` is
+`MeasureTheory.L1.setIntegralCLM`. -/
+@[simp]
+theorem _root_.Set.setIntegralLp_one_eq_setIntegralCLM (s : Set α) (hμs : μ s < ∞) :
+    Set.setIntegralLp (F := E) (p := 1) (𝕜 := 𝕜) s hμs = setIntegralCLM 𝕜 s := by
+  ext f
+  rw [Set.setIntegralLp_apply, setIntegralCLM_apply]
 
 end MeasureTheory.L1
 
@@ -168,11 +197,8 @@ variable {α E 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
 /-- Integration over a set is a contraction on `L¹`. -/
 theorem norm_setIntegralCLM_le_one (s : Set α) : ‖setIntegralCLM (μ := μ) (E := E) 𝕜 s‖ ≤ 1 := by
   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ ?_
-  calc ‖setIntegralCLM 𝕜 s f‖ = ‖∫ x in s, f x ∂μ‖ := by rw [setIntegralCLM_apply]
-    _ ≤ ∫ x in s, ‖f x‖ ∂μ := norm_integral_le_integral_norm _
-    _ ≤ ∫ x, ‖f x‖ ∂μ :=
-        setIntegral_le_integral (integrable_coeFn f).norm (.of_forall fun _ ↦ norm_nonneg _)
-    _ = 1 * ‖f‖ := by rw [one_mul, norm_eq_integral_norm]
+  rw [setIntegralCLM, ContinuousLinearMap.comp_apply, ← integral_eq', one_mul]
+  exact (norm_integral_le _).trans (norm_Lp_toLp_restrict_le s f)
 
 end MeasureTheory.L1
 

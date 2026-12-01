@@ -267,8 +267,7 @@ theorem exists_tendsto_toWeakSpace_of_forall_cauchySeq {u : ℕ → Lp 𝕜 1 μ
   -- Integration over a fixed set is a continuous linear functional.
   have hset (S : Set α) (_ : MeasurableSet S) :
       CauchySeq fun n ↦ ∫ x in S, (u n : α → 𝕜) x ∂μ := by
-    simpa only [Set.setIntegralLp_apply] using
-      hu (Set.setIntegralLp (𝕜 := 𝕜) (F := 𝕜) (p := 1) S (measure_lt_top μ S))
+    simpa only [L1.setIntegralCLM_apply] using hu (L1.setIntegralCLM 𝕜 S)
   -- The sequence is bounded and uniformly integrable, hence relatively weakly compact.
   have hui : UnifIntegrable (fun f : range u ↦ (f : α → 𝕜)) 1 μ := by
     have hui := unifIntegrable_of_forall_cauchySeq_setIntegral
