@@ -38,7 +38,8 @@ larger than any specified bound. -/
 theorem Parameters.exists_q₀_eq_and_lt_d {q₀ : ℕ} (hq₀ : q₀ ≠ 0) (hq : 1680 ∣ q₀) (B : ℕ) :
     ∃ P : Parameters, P.q₀ = q₀ ∧ B < P.d := by
   obtain ⟨d, hd, hprime, hmod⟩ := Filter.frequently_atTop'.mp
-    (Nat.frequently_atTop_prime_and_modEq hq₀ (coprime_div_two_sub_one_of_dvd hq₀ hq)) B
+    (Nat.frequently_atTop_prime_and_modEq hq₀
+      (coprime_div_two_sub_one_of_dvd hq₀ ((by norm_num : 4 ∣ 1680).trans hq))) B
   exact ⟨Parameters.ofModEq hq hprime hmod, Parameters.ofModEq_q₀ hq hprime hmod,
     (Parameters.ofModEq_d hq hprime hmod).symm ▸ hd⟩
 

@@ -59,6 +59,7 @@ theorem forall_zeroFreeRightOf_LFunction_of_primeRemainder_le
   refine ⟨?_, Nat.Coprime.symm ?_⟩
   · simpa only [Parameters.ofModEq_d] using (Parameters.ofModEq hq hd hdmod).d_mod_eight
   · rw [Nat.coprime_iff_gcd_eq_one, hdmod.gcd_eq]
-    exact (coprime_div_two_sub_one_of_dvd (NeZero.ne q) hq).gcd_eq_one
+    exact (coprime_div_two_sub_one_of_dvd (NeZero.ne q)
+      ((by norm_num : 4 ∣ 1680).trans hq)).gcd_eq_one
 
 end TauCeti.OneSidedBound

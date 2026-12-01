@@ -68,7 +68,8 @@ theorem forall_zeroFreeRightOf_LFunction_of_primeRemainder_le_of_density
   apply forall_zeroFreeRightOf_LFunction_iff_forall_parameters.mpr
   intro P β hβ χ ρ hρ hreg
   have ha : IsUnit ((P.q₀ / 2 - 1 : ℕ) : ZMod P.q₀) :=
-    (ZMod.isUnit_iff_coprime _ _).mpr (coprime_div_two_sub_one_of_dvd P.q₀_ne_zero P.dvd_q₀)
+    (ZMod.isUnit_iff_coprime _ _).mpr (coprime_div_two_sub_one_of_dvd P.q₀_ne_zero
+      ((by norm_num : 4 ∣ 1680).trans P.dvd_q₀))
   refine LFunction_ne_zero_of_primeRemainder_le_of_density ha χ (by linarith) hρ le_rfl (.inl hreg)
     (hcount P.q₀ P.dvd_q₀ β |ρ.im| hβ) ?_
   intro d hd hda _
