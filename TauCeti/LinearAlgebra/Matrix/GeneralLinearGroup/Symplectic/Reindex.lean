@@ -282,7 +282,8 @@ theorem mem_realifyRangeFin_iff {M : GL (Fin (n + n)) ℝ} :
 variable {n} in
 /-- `C_ℝ` on `Fin (n + n)` is closed under transposition. -/
 theorem star_mem_realifyRangeFin {g : GL (Fin (n + n)) ℝ} (hg : g ∈ realifyRangeFin n) :
-    star g ∈ realifyRangeFin n :=
-  Matrix.GeneralLinearGroup.star_mem_map_reindexGL_range_realify hg
+    star g ∈ realifyRangeFin n := by
+  rw [realifyRangeFin_def] at hg ⊢
+  exact Matrix.GeneralLinearGroup.star_mem_map_reindexGL_range_realify hg
 
 end TauCeti

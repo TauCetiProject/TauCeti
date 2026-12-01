@@ -89,9 +89,7 @@ connected. -/
 instance instPathConnectedSpaceRealifyRangeFin (m : ℕ) :
     PathConnectedSpace (realifyRangeFin m) := by
   rw [realifyRangeFin_def]
-  refine Subgroup.pathConnectedSpace_map _ _ ?_
-  rw [MonoidHom.coe_ofClass, ← Matrix.GeneralLinearGroup.coe_reindexContinuousMulEquiv]
-  exact (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv ℝ _).continuous
+  exact Subgroup.pathConnectedSpace_map _ _ Equiv.continuous_reindexGL
 
 /-- The group of invertible continuous linear endomorphisms of a finite-dimensional complex
 normed space is path connected, including in dimension zero: a basis identifies it with the

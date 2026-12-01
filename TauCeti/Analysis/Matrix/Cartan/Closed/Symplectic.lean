@@ -52,10 +52,24 @@ the identity. -/
 def symplectic : FiniteCartanMatrixModel (GLSymplecticFin n ℝ) :=
   ofSubgroup _ (isClosed_GLSymplecticFin ℝ n) (fun _ ↦ star_mem_GLSymplecticFin) inferInstance
 
+/-- Unfolding `TauCeti.FiniteCartanMatrixModel.symplectic`. -/
+theorem symplectic_def :
+    symplectic n =
+      ofSubgroup _ (isClosed_GLSymplecticFin ℝ n) (fun _ ↦ star_mem_GLSymplecticFin)
+        inferInstance :=
+  (rfl)
+
 /-- **The realified `GL(n, ℂ)` is a global matrix-cover model of itself**, with `π` the
 identity. -/
 def realifiedGL : FiniteCartanMatrixModel (realifyRangeFin n) :=
   ofSubgroup _ (isClosed_realifyRangeFin n) (fun _ ↦ star_mem_realifyRangeFin) inferInstance
+
+/-- Unfolding `TauCeti.FiniteCartanMatrixModel.realifiedGL`. -/
+theorem realifiedGL_def :
+    realifiedGL n =
+      ofSubgroup _ (isClosed_realifyRangeFin n) (fun _ ↦ star_mem_realifyRangeFin)
+        inferInstance :=
+  (rfl)
 
 /-- **The maximal compact subgroup of `Sp(2n, ℝ)` is `U(n)`**: as a subgroup of `GL(2n, ℝ)`, the
 compact subgroup `K = Sp(2n, ℝ) ∩ O(2n)` of the model is the reindexed realification of `U(n)`. -/
@@ -64,7 +78,7 @@ theorem map_subtype_compactSubgroup_symplectic :
       ((unitarySubgroup (GL (Fin n) ℂ)).map (Matrix.GeneralLinearGroup.realify (Fin n) ℂ)).map
         ((finSumFinEquiv (m := n) (n := n)).reindexGL ℝ :
           GL (Fin n ⊕ Fin n) ℝ →* GL (Fin (n + n)) ℝ) := by
-  rw [symplectic, map_subtype_compactSubgroup_ofSubgroup, inf_comm,
+  rw [symplectic_def, map_subtype_compactSubgroup_ofSubgroup, inf_comm,
     GLSymplecticFin_eq_map_reindexGL, GLSymplectic.map_reindexGL_inf_unitarySubgroup]
 
 /-- **The maximal compact subgroup of the realified `GL(n, ℂ)` is `U(n)`**: as a subgroup of
@@ -75,7 +89,7 @@ theorem map_subtype_compactSubgroup_realifiedGL :
       ((unitarySubgroup (GL (Fin n) ℂ)).map (Matrix.GeneralLinearGroup.realify (Fin n) ℂ)).map
         ((finSumFinEquiv (m := n) (n := n)).reindexGL ℝ :
           GL (Fin n ⊕ Fin n) ℝ →* GL (Fin (n + n)) ℝ) := by
-  rw [realifiedGL, map_subtype_compactSubgroup_ofSubgroup, realifyRangeFin_def,
+  rw [realifiedGL_def, map_subtype_compactSubgroup_ofSubgroup, realifyRangeFin_def,
     unitarySubgroup_inf_map_reindexGL_range_realify]
 
 end TauCeti.FiniteCartanMatrixModel

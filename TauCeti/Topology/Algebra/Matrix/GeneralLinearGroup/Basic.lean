@@ -40,6 +40,7 @@ closed subgroups to closed subgroups.
 
 ## Main results
 
+* `Equiv.continuous_reindexGL`: reindexing along `Equiv.reindexGL` is continuous.
 * `Equiv.isClosed_map_reindexGL`: the reindexed image of a closed subgroup is closed.
 * `MonoidHom.continuous_iff_continuous_matrix_elem`: continuity of a homomorphism into `GL n A`
   through its matrix entries.
@@ -149,6 +150,12 @@ open Matrix.GeneralLinearGroup
 
 variable {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p] [DecidableEq p]
   {e : n ≃ p} {R : Type*} [CommRing R] [TopologicalSpace R]
+
+/-- Reindexing along `e` is continuous: it is the underlying map of
+`Matrix.GeneralLinearGroup.reindexContinuousMulEquiv`. -/
+theorem continuous_reindexGL : Continuous (e.reindexGL R : GL n R →* GL p R) := by
+  rw [MonoidHom.coe_ofClass, ← coe_reindexContinuousMulEquiv]
+  exact (reindexContinuousMulEquiv R e).continuous
 
 /-- The reindexed image of a closed subgroup is closed. -/
 theorem isClosed_map_reindexGL {H : Subgroup (GL n R)} (hH : IsClosed (H : Set (GL n R))) :

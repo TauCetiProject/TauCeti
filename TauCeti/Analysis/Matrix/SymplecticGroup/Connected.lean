@@ -88,8 +88,6 @@ instance instPathConnectedSpaceGLSymplectic : PathConnectedSpace (GLSymplectic n
 instance instPathConnectedSpaceGLSymplecticFin (m : ℕ) :
     PathConnectedSpace (GLSymplecticFin m ℝ) := by
   rw [GLSymplecticFin_eq_map_reindexGL]
-  refine Subgroup.pathConnectedSpace_map _ _ ?_
-  rw [MonoidHom.coe_ofClass, ← Matrix.GeneralLinearGroup.coe_reindexContinuousMulEquiv]
-  exact (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv ℝ _).continuous
+  exact Subgroup.pathConnectedSpace_map _ _ Equiv.continuous_reindexGL
 
 end TauCeti
