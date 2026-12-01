@@ -37,6 +37,7 @@ field `F` with `q` elements, `#Fˣ = q - 1` (Mathlib's `Fintype.card_units`).
   `∑ u, χ u ψ (u + a) = ψ(a) χ(-a) J(χ, ψ)`.
 * `MulChar.sum_mul_apply_neg_eq_ite`: with values in a domain, `∑ x, χ x ψ (-x)` is `χ(-1) #Fˣ`
   if `χ ψ = 1` and zero otherwise.
+* `MulChar.jacobiSum_one_right`: `J(χ, 1)` is the sum of `χ` over the `x` with `1 - x` a unit.
 -/
 
 public section
@@ -70,15 +71,11 @@ theorem sum_mul_apply_sub_mul_eq (χ ψ : MulChar F R) (a : F) (b : Fˣ) :
   refine sum_congr rfl fun y _ ↦ ?_
   rw [Units.mul_inv_cancel_left, map_mul, mul_assoc]
 
-/-- **The shifted Jacobi sum.** For a unit `c`, `∑ x, χ x ψ (c - x) = (χ ψ)(c) J(χ, ψ)`, by the
-substitution `x = c y`. -/
+/-- **The shifted Jacobi sum.** For a unit `c`, `∑ x, χ x ψ (c - x) = (χ ψ)(c) J(χ, ψ)`: this is
+`MulChar.sum_mul_apply_mul_sub_eq` at the shift `1`. -/
 theorem sum_mul_apply_sub_eq_mul_jacobiSum (χ ψ : MulChar F R) (c : Fˣ) :
     ∑ x, χ x * ψ (c - x) = (χ * ψ) c * jacobiSum χ ψ := by
-  rw [jacobiSum, mul_sum,
-    ← Fintype.sum_bijective ((c : F) * ·) c.mulLeft_bijective _ _ fun _ ↦ rfl]
-  refine sum_congr rfl fun y _ ↦ ?_
-  rw [← mul_one_sub, map_mul, map_mul, mul_apply]
-  ring
+  rw [jacobiSum, ← sum_mul_apply_mul_sub_eq, mul_one]
 
 /-- **The scaled Jacobi sum.** For units `a` and `b`,
 `∑ x, χ x ψ (a - b x) = χ(b⁻¹) (χ ψ)(a) J(χ, ψ)`. -/
@@ -113,5 +110,15 @@ theorem sum_mul_apply_neg_eq_ite [IsDomain R] (χ ψ : MulChar F R) [Decidable (
     congr 1
     linear_combination (-ψ (-1)) * h1 + χ (-1) * ψ.apply_neg_one_mul_self
   · rw [sum_eq_zero_of_ne_one hχψ, mul_zero]
+
+/-- The Jacobi sum of `χ` and the trivial character is the sum of `χ` over the `x` with `1 - x` a
+unit. -/
+theorem jacobiSum_one_right [DecidablePred (IsUnit : F → Prop)] (χ : MulChar F R) :
+    jacobiSum χ 1 = ∑ x with IsUnit (1 - x), χ x := by
+  rw [jacobiSum, sum_filter]
+  refine sum_congr rfl fun x _ ↦ ?_
+  by_cases hx : IsUnit (1 - x)
+  · simp [one_apply hx, hx]
+  · simp [hx]
 
 end MulChar
