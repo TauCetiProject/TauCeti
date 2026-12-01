@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
@@ -13,7 +12,7 @@ public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import TauCeti.LinearAlgebra.Dimension.BaseChange
 
 /-!
-# Module-finiteness of multivariate polynomial maps and monomial coordinates
+# Module-finiteness, monomial coordinates, and linear maps on multivariate polynomials
 
 `MvPolynomial.map f` is a finite ring map whenever `f` is: a family generating `S` over `R`
 generates `MvPolynomial σ S` over `MvPolynomial σ R` once its members are read as constants.
@@ -26,7 +25,12 @@ The `MvPolynomial.map` lemma is the coefficient-extension half of the finiteness
 sits in this file rather than that one.
 
 The coordinates of a polynomial in the monomial basis `MvPolynomial.basisMonomials` are its
-coefficients (`MvPolynomial.basisMonomials_repr_apply`).
+coefficients (`MvPolynomial.basisMonomials_repr_apply`). Correspondingly, any `R`-linear map on
+`MvPolynomial σ R` expands over the support of a polynomial in terms of its values on monomials
+(`MvPolynomial.linearMap_apply_eq_sum_coeff_smul`), yielding a monomial divisibility criterion for
+linear forms (`MvPolynomial.dvd_dual_apply_of_forall_monomial`). On product variable types `ι × σ`
+with `ι` finite, every monomial factors as the product of the renamed monomials of its curried
+slices (`MvPolynomial.monomial_eq_prod_rename_curry`).
 
 ## Main results
 
