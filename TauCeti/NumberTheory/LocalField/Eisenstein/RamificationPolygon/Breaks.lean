@@ -58,7 +58,7 @@ theorem _root_.Polynomial.IsEisensteinAt.one_add_card_filter_newtonSlopes_eq_rel
     letI : Module.Finite L M := finite_of_valuativeExtension L M
     letI : IsGalois L M := IsGalois.tower_top_of_isGalois K L M
     1 + (((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonSlopes
-      (realAddValuation L)).filter fun s ↦ s ≤ -(herbrand L M t : ℝ)).card =
+      (valuation L).normalizedRealAddVal).filter fun s ↦ s ≤ -(herbrand L M t : ℝ)).card =
       (embeddingSubgroup K L M).relIndex (lowerRamificationGroupReal K M t) := by
   let _ : Module.Finite K M := finite_of_valuativeExtension K M
   let _ : Module.Finite L M := finite_of_valuativeExtension L M
@@ -66,7 +66,7 @@ theorem _root_.Polynomial.IsEisensteinAt.one_add_card_filter_newtonSlopes_eq_rel
   have : Module.Finite K L := finite_of_valuativeExtension K L
   have : Algebra.IsSeparable K L := Algebra.isSeparable_tower_bot_of_isSeparable K L M
   obtain ⟨hα, hroot', -, -, -, -⟩ :=
-    irreducible_and_realAddValuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
+    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   let y : 𝒪[L] := ⟨α, hα⟩
   have hy : Algebra.adjoin 𝒪[K] {y} = ⊤ :=
     algebra_adjoin_eq_top_of_eisenstein_adjoin_eq_top hφ hroot' hgen

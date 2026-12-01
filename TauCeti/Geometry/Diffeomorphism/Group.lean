@@ -29,7 +29,7 @@ topological group (`Diffeomorph.isTopologicalGroup`, in
 
 ## Main definitions
 
-* `TauCeti.Diff I M n`: notation/abbreviation for the group `M ≃ₘ^n⟮I, I⟯ M` of `Cⁿ`
+* `TauCeti.Diff I M n`: an abbreviation for the group `M ≃ₘ^n⟮I, I⟯ M` of `Cⁿ`
   self-diffeomorphisms of `M`.
 * the `One`, `Mul`, `Inv`, and `Group` instances on `M ≃ₘ^n⟮I, I⟯ M`.
 * `Diffeomorph.toPerm`: the forgetful group homomorphism to the underlying permutation
@@ -180,17 +180,12 @@ def toHomeomorphHom : (M ≃ₘ^n⟮I, I⟯ M) →* (M ≃ₜ M) where
 homeomorphism. -/
 @[simp]
 theorem toHomeomorphHom_apply (f : M ≃ₘ^n⟮I, I⟯ M) :
-    toHomeomorphHom f = f.toHomeomorph := by
-  ext x
-  rfl
+    toHomeomorphHom f = f.toHomeomorph := (rfl)
 
 /-- The forgetful homomorphism to self-homeomorphisms is injective. -/
 theorem toHomeomorphHom_injective :
-    Function.Injective (toHomeomorphHom : (M ≃ₘ^n⟮I, I⟯ M) → (M ≃ₜ M)) := by
-  intro f g h
-  apply Diffeomorph.ext
-  intro x
-  exact congr_fun (congrArg DFunLike.coe h) x
+    Function.Injective (toHomeomorphHom : (M ≃ₘ^n⟮I, I⟯ M) → (M ≃ₜ M)) :=
+  fun _ _ h ↦ Diffeomorph.ext fun x ↦ DFunLike.congr_fun h x
 
 /-- Forgetting smoothness preserves integer powers of self-diffeomorphisms. -/
 @[simp]
@@ -252,10 +247,12 @@ end SmoothFamily
 
 end Diffeomorph
 
-/-- A map intertwining two self-diffeomorphisms also intertwines all of their integer powers. -/
-theorem Function.Semiconj.diffeomorph_zpow_right {E' : Type*} [NormedAddCommGroup E']
-    [NormedSpace 𝕜 E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
-    {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M'] {n' : ℕ∞ω}
+/-- A map intertwining two self-diffeomorphisms also intertwines all of their integer powers. The
+two manifolds may be modelled over different fields. -/
+theorem Function.Semiconj.diffeomorph_zpow_right {𝕜' : Type*} [NontriviallyNormedField 𝕜']
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜' E'] {H' : Type*} [TopologicalSpace H']
+    {I' : ModelWithCorners 𝕜' E' H'} {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+    {n' : ℕ∞ω}
     {f : M ≃ₘ^n⟮I, I⟯ M} {g : M' ≃ₘ^n'⟮I', I'⟯ M'} {u : M → M'}
     (h : Function.Semiconj u f g) (k : ℤ) : Function.Semiconj u ⇑(f ^ k) ⇑(g ^ k) := by
   have h' := Function.Semiconj.homeomorph_zpow_right (f := f.toHomeomorph)

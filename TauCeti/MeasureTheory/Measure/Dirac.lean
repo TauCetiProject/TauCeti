@@ -40,6 +40,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 ## Main results
 
 * `MeasureTheory.Measure.dirac_real_Iic` — the cumulative mass of a Dirac measure on a preorder.
+* `MeasureTheory.Measure.pure_le_ae_dirac` — a property holding almost everywhere for a Dirac
+  measure holds at its atom, with no measurability assumption.
 * `MeasureTheory.Measure.map_dirac_of_aemeasurable` — the Dirac pushforward formula for a map
   that is only a.e. measurable.
 * `MeasureTheory.Measure.dirac_eq_dirac_iff_inseparable` — two points have equal Borel Dirac
@@ -76,6 +78,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 * `Multiset.measureReal_univ_sum_map_dirac`, `Multiset.sum_map_dirac_apply_eq_zero` — the
   counting measure `∑_{x ∈ s} δₓ` of a multiset `s` is finite, has mass `card s` and vanishes on
   measurable sets avoiding `s`.
+* `Multiset.pure_le_ae_sum_map_dirac` — each point of `s` is an atom of that counting measure:
+  almost-everywhere properties hold there.
 -/
 
 public section
@@ -95,17 +99,19 @@ theorem dirac_real_Iic {α : Type*} [MeasurableSpace α] [MeasurableSingletonCla
 
 variable {X : Type*} {Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {T : X → Y}
 
+/-- The atom of a Dirac measure is never null: a property holding `Measure.dirac x`-almost
+everywhere holds at `x`. No measurability assumption on the property or on `{x}` is needed. -/
+theorem pure_le_ae_dirac (x : X) : pure x ≤ ae (dirac x) := fun _ hs ↦
+  Filter.mem_pure.2 <| by_contra fun hx ↦
+    one_ne_zero ((dirac_apply_of_mem (mem_compl hx)).symm.trans (mem_ae_iff.1 hs))
+
 /-- A Dirac measure leaves a map no room to be modified on a null set: pushing `Measure.dirac x`
 forward along a `Measure.dirac x`-a.e. measurable map is evaluating that map at `x`. -/
 -- Evaluate the point mass before generic map rules request singleton measurability.
 @[simp↓]
 theorem map_dirac_of_aemeasurable {x : X} (hT : AEMeasurable T (Measure.dirac x)) :
     (Measure.dirac x).map T = Measure.dirac (T x) := by
-  have hx : T x = hT.mk T x := by
-    by_contra hne
-    have h0 : Measure.dirac x {y | ¬T y = hT.mk T y} = 0 := ae_iff.1 hT.ae_eq_mk
-    rw [Measure.dirac_apply_of_mem hne] at h0
-    exact one_ne_zero h0
+  have hx : T x = hT.mk T x := Filter.eventually_pure.1 (pure_le_ae_dirac x hT.ae_eq_mk)
   rw [Measure.map_congr hT.ae_eq_mk, Measure.map_dirac' hT.measurable_mk, ← hx]
 
 /-- Two points have equal Borel Dirac measures exactly when they are topologically inseparable:
@@ -195,6 +201,15 @@ theorem measure_univ_sum_map_dirac (s : Multiset X) :
 theorem measureReal_univ_sum_map_dirac (s : Multiset X) :
     (s.map Measure.dirac).sum.real Set.univ = card s := by
   simp [measureReal_def]
+
+/-- Every point of a multiset is an atom of its counting measure `∑_{x ∈ s} δₓ`: a property
+holding almost everywhere for it holds at each point of `s`. No measurability assumption on the
+property or on singletons is needed. -/
+theorem pure_le_ae_sum_map_dirac {s : Multiset X} {x : X} (hx : x ∈ s) :
+    pure x ≤ ae (s.map Measure.dirac).sum := by
+  obtain ⟨t, rfl⟩ := exists_cons_of_mem hx
+  rw [map_cons, sum_cons]
+  exact (Measure.pure_le_ae_dirac x).trans (ae_mono (Measure.le_add_right le_rfl))
 
 /-- The counting measure of a multiset vanishes on a measurable set containing none of its
 elements. -/

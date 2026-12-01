@@ -43,10 +43,11 @@ extension this valuation is independent of the choice of uniformizer.
 * `TauCeti.IsTotallyRamified.addVal_eq_iInf_integralPowerBasis_repr`: the additive valuation of
   `x ∈ 𝒪[L]` is the least of `e(L/K) · v_K(a_i) + i` over the coordinates `a_i` of `x` in that
   basis.
-* `TauCeti.realAddValuation_sub_algebraMap_le_of_adjoin_eq_top`: an integral generator `x` of
-  `𝒪[L]` over `𝒪[K]` minimizes `v_M(σ y - y)` over `y ∈ 𝒪[L]` for every `σ : L →ₐ[K] M`.
-* `TauCeti.realAddValuation_sub_algebraMap_eq_of_irreducible`: in a totally ramified extension
-  `L/K`, any two uniformizers have equal root-difference valuation at every `σ : L →ₐ[K] M`.
+* `TauCeti.normalizedRealAddVal_valuation_sub_algebraMap_le_of_adjoin_eq_top`: an integral generator
+  `x` of `𝒪[L]` over `𝒪[K]` minimizes `v_M(σ y - y)` over `y ∈ 𝒪[L]` for every `σ : L →ₐ[K] M`.
+* `TauCeti.normalizedRealAddVal_valuation_sub_algebraMap_eq_of_irreducible`: in a totally ramified
+  extension `L/K`, any two uniformizers have equal root-difference valuation at every
+  `σ : L →ₐ[K] M`.
 * `TauCeti.conjugateBreak_cast_real`: the break in terms of the normalized additive valuation.
 * `TauCeti.conjugateBreaks_eq_of_irreducible`: the multiset of conjugate breaks is independent
   of the choice of uniformizer in a totally ramified extension.
@@ -151,10 +152,10 @@ variable {M : Type*} [Field M] [ValuativeRel M] [TopologicalSpace M] [IsNonarchi
 
 /-- If `x ∈ 𝒪[L]` generates `𝒪[L]` over `𝒪[K]`, then `v_M(σ x - x) ≤ v_M(σ y - y)` for every
 `y ∈ 𝒪[L]` and `σ : L →ₐ[K] M`. -/
-theorem realAddValuation_sub_algebraMap_le_of_adjoin_eq_top
+theorem normalizedRealAddVal_valuation_sub_algebraMap_le_of_adjoin_eq_top
     {x : 𝒪[L]} (hx : Algebra.adjoin 𝒪[K] {x} = ⊤) (y : 𝒪[L]) (σ : L →ₐ[K] M) :
-    realAddValuation M (σ (x : L) - algebraMap L M (x : L)) ≤
-      realAddValuation M (σ (y : L) - algebraMap L M (y : L)) := by
+    (valuation M).normalizedRealAddVal (σ (x : L) - algebraMap L M (x : L)) ≤
+      (valuation M).normalizedRealAddVal (σ (y : L) - algebraMap L M (y : L)) := by
   have : ValuativeExtension K M := ValuativeExtension.trans K L M
   have : Module.Finite K L := finite_of_valuativeExtension K L
   let incl := IsScalarTower.toAlgHom K L M
@@ -163,19 +164,21 @@ theorem realAddValuation_sub_algebraMap_le_of_adjoin_eq_top
   have hval := congrArg (algebraMap 𝒪[M] M) hq
   simp only [map_sub, map_mul, Algebra.algebraMap_ofSubsemiring_apply,
     AlgHom.coe_integerRingHom_apply, incl, IsScalarTower.coe_toAlgHom'] at hval
-  rw [hval, (realAddValuation M).map_mul]
-  exact le_add_of_nonneg_right (mem_integer_iff_realAddValuation_nonneg.mp q.property)
+  rw [hval, ((valuation M).normalizedRealAddVal).map_mul]
+  exact le_add_of_nonneg_right (mem_integer_iff_normalizedRealAddVal_valuation_nonneg.mp q.property)
 
 /-- **Uniformizer invariance of root-difference valuations.** In a totally ramified extension
 `L/K`, any two uniformizers of `𝒪[L]` have equal root-difference valuation at `σ : L →ₐ[K] M`. -/
-theorem realAddValuation_sub_algebraMap_eq_of_irreducible
+theorem normalizedRealAddVal_valuation_sub_algebraMap_eq_of_irreducible
     (h : IsTotallyRamified K L) {ξ ξ' : 𝒪[L]} (hξ : Irreducible ξ) (hξ' : Irreducible ξ')
     (σ : L →ₐ[K] M) :
-    realAddValuation M (σ (ξ : L) - algebraMap L M (ξ : L)) =
-      realAddValuation M (σ (ξ' : L) - algebraMap L M (ξ' : L)) :=
+    (valuation M).normalizedRealAddVal (σ (ξ : L) - algebraMap L M (ξ : L)) =
+      (valuation M).normalizedRealAddVal (σ (ξ' : L) - algebraMap L M (ξ' : L)) :=
   le_antisymm
-    (realAddValuation_sub_algebraMap_le_of_adjoin_eq_top (h.adjoin_eq_top_of_irreducible hξ) ξ' σ)
-    (realAddValuation_sub_algebraMap_le_of_adjoin_eq_top (h.adjoin_eq_top_of_irreducible hξ') ξ σ)
+    (normalizedRealAddVal_valuation_sub_algebraMap_le_of_adjoin_eq_top
+      (h.adjoin_eq_top_of_irreducible hξ) ξ' σ)
+    (normalizedRealAddVal_valuation_sub_algebraMap_le_of_adjoin_eq_top
+      (h.adjoin_eq_top_of_irreducible hξ') ξ σ)
 
 end Tower
 
@@ -206,8 +209,9 @@ theorem conjugateBreak_cast_real {K L M : Type*} [Field K] [Field L] [Field M] [
     [TopologicalSpace M] [IsNonarchimedeanLocalField M] [Algebra K L] [Algebra K M]
     [Algebra L M] (ξ : L) (σ : L →ₐ[K] M) :
     (conjugateBreak ξ σ : ℝ) =
-      (realAddValuation M (σ ξ - algebraMap L M ξ)).untop₀ / ramificationIndex L M - 1 := by
-  simp only [conjugateBreak_def, untop₀_realAddValuation, Rat.cast_sub, Rat.cast_div,
+      ((valuation M).normalizedRealAddVal (σ ξ - algebraMap L M ξ)).untop₀ /
+        ramificationIndex L M - 1 := by
+  simp only [conjugateBreak_def, untop₀_normalizedRealAddVal_valuation, Rat.cast_sub, Rat.cast_div,
     Rat.cast_intCast, Rat.cast_natCast, Rat.cast_one]
 
 open Classical in
@@ -265,7 +269,7 @@ theorem conjugateBreaks_eq_of_irreducible (h : IsTotallyRamified K L)
   rw [conjugateBreaks_def, conjugateBreaks_def]
   refine Multiset.map_congr rfl fun σ _ ↦ ?_
   have heq := congrArg WithTop.untop₀
-    (realAddValuation_sub_algebraMap_eq_of_irreducible (M := M) h hξ hξ' σ)
+    (normalizedRealAddVal_valuation_sub_algebraMap_eq_of_irreducible (M := M) h hξ hξ' σ)
   exact Rat.cast_injective (by rw [conjugateBreak_cast_real, conjugateBreak_cast_real, heq])
 
 end ConjugateBreaks

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Abel
 import TauCeti.Data.Matrix.Block
@@ -52,6 +53,12 @@ of length `k` that does not undo it.
   `B (k + 3) = H * B (k + 2) - D * B (k + 1) + H' ⋆ B k` with `D = diagonal (H * H).diag`.
 * `Matrix.nonbacktrackingPow_add_two`: the recursion `B (k + 2) = H * B (k + 1) - D * B k + E k`
   for all `k`, with the correction `E k = nonbacktrackingCorrection H k`.
+* `Matrix.map_nonbacktrackingPow`: entrywise ring homomorphisms commute with the walk matrices.
+* `Matrix.transpose_nonbacktrackingPow` and `Matrix.conjTranspose_nonbacktrackingPow`: reversing
+  the walks gives `(nonbacktrackingPow H k)ᵀ = nonbacktrackingPow Hᵀ k` over a commutative semiring,
+  and its conjugate form, so the walk matrices of a Hermitian matrix are Hermitian
+  (`Matrix.isHermitian_nonbacktrackingPow`). In particular the matrices `T(l)` of Bai and Yin are
+  Hermitian, which lets trace moments bound their operator norms.
 
 ## References
 
@@ -138,6 +145,49 @@ theorem nonbacktrackingCorrection_succ (H : Matrix ι ι R) (k : ℕ) :
     nonbacktrackingCorrection H (k + 1) =
       nonbacktrackingMul (of fun i w ↦ H i w * (H w i * H i w)) H k :=
   (rfl)
+
+section Map
+
+variable {S : Type*} [Semiring S]
+
+/-- The weights of the walks whose first step avoids `o` are carried along a ring
+homomorphism. -/
+private theorem nonbacktrackingAux_map (f : R →+* S) (H : Matrix ι ι R) (k : ℕ) (o : Option ι)
+    (i j : ι) : nonbacktrackingAux (H.map f) k o i j = f (nonbacktrackingAux H k o i j) := by
+  induction k generalizing o i with
+  | zero => rcases eq_or_ne i j with rfl | h <;> simp [nonbacktrackingAux, one_apply_ne, *]
+  | succ k ih => simp [nonbacktrackingAux, ih, map_sum, map_mul]
+
+/-- Applying a ring homomorphism to the entries commutes with forming non-backtracking walk
+matrices. -/
+@[simp]
+theorem map_nonbacktrackingPow (f : R →+* S) (H : Matrix ι ι R) (k : ℕ) :
+    (nonbacktrackingPow H k).map f = nonbacktrackingPow (H.map f) k := by
+  ext i j
+  simp [nonbacktrackingPow, nonbacktrackingAux_map]
+
+/-- Applying a ring homomorphism to the entries commutes with weighting the first step of the
+non-backtracking walks. -/
+@[simp]
+theorem map_nonbacktrackingMul (f : R →+* S) (G H : Matrix ι ι R) (k : ℕ) :
+    (nonbacktrackingMul G H k).map f = nonbacktrackingMul (G.map f) (H.map f) k := by
+  ext i j
+  simp [nonbacktrackingMul, nonbacktrackingAux_map, map_sum, map_mul]
+
+/-- Applying a ring homomorphism to the entries commutes with the correction of the
+non-backtracking recursion. -/
+@[simp]
+theorem map_nonbacktrackingCorrection (f : R →+* S) (H : Matrix ι ι R) (k : ℕ) :
+    (nonbacktrackingCorrection H k).map f = nonbacktrackingCorrection (H.map f) k := by
+  cases k with
+  | zero => simp
+  | succ k =>
+    rw [nonbacktrackingCorrection_succ, nonbacktrackingCorrection_succ, map_nonbacktrackingMul]
+    congr 1
+    ext i w
+    simp
+
+end Map
 
 end Semiring
 
@@ -324,5 +374,51 @@ theorem nonbacktrackingPow_fromBlocks_zero₁₁_zero₂₂_apply (k : ℕ) (x y
 end Blocks
 
 end Walks
+
+section Reversal
+
+variable [CommSemiring R]
+
+/-- **Reversed walks.** The transpose of the non-backtracking walk matrix of `H` is the
+non-backtracking walk matrix of `Hᵀ`: reversing a walk from `j` to `i` keeps it
+non-backtracking and turns each step weight `H a b` into `Hᵀ b a`. -/
+@[simp]
+theorem transpose_nonbacktrackingPow (H : Matrix ι ι R) (k : ℕ) :
+    (nonbacktrackingPow H k)ᵀ = nonbacktrackingPow Hᵀ k := by
+  ext i j
+  rw [transpose_apply, nonbacktrackingPow_apply, nonbacktrackingPow_apply, sum_filter, sum_filter]
+  refine Fintype.sum_equiv (Equiv.arrowCongr Fin.revPerm (Equiv.refl ι)) _ _ fun w ↦ ?_
+  -- The reversed walk `w ∘ Fin.rev` is non-backtracking exactly when `w` is.
+  have hnb : (∀ s t : Fin (k + 1), (s : ℕ) + 2 = t → w s.rev ≠ w t.rev) ↔
+      ∀ s t : Fin (k + 1), (s : ℕ) + 2 = t → w s ≠ w t :=
+    ⟨fun h s t hst ↦ by
+      simpa only [Fin.rev_rev, ne_comm] using h t.rev s.rev (by simp only [Fin.val_rev]; omega),
+      fun h s t hst ↦ (h t.rev s.rev (by simp only [Fin.val_rev]; omega)).symm⟩
+  have hprod : ∏ t : Fin k, H (w t.rev.castSucc) (w t.rev.succ) =
+      ∏ t : Fin k, H (w t.castSucc) (w t.succ) :=
+    Equiv.prod_comp Fin.revPerm fun t : Fin k ↦ H (w t.castSucc) (w t.succ)
+  simp only [Equiv.arrowCongr_apply, Fin.revPerm_symm, Equiv.coe_refl, Function.comp_apply,
+    id_eq, Fin.revPerm_apply, Fin.rev_zero, Fin.rev_last, hnb, transpose_apply, Fin.rev_succ,
+    Fin.rev_castSucc, hprod]
+  exact if_congr (by tauto) rfl rfl
+
+/-- **Reversed walks with conjugate weights.** The conjugate transpose of the non-backtracking walk
+matrix of `H` is the non-backtracking walk matrix of `Hᴴ`. -/
+@[simp]
+theorem conjTranspose_nonbacktrackingPow [StarRing R] (H : Matrix ι ι R) (k : ℕ) :
+    (nonbacktrackingPow H k)ᴴ = nonbacktrackingPow Hᴴ k := by
+  have h (M : Matrix ι ι R) : Mᴴ = Mᵀ.map (starRingEnd R) := by
+    ext
+    simp [starRingEnd_apply]
+  rw [h, h, transpose_nonbacktrackingPow, map_nonbacktrackingPow]
+
+-- Not named `IsHermitian.nonbacktrackingPow`: that name would shadow `Matrix.nonbacktrackingPow`
+-- inside every declaration of the `Matrix.IsHermitian` namespace.
+/-- The non-backtracking walk matrices of a Hermitian matrix are Hermitian. -/
+theorem isHermitian_nonbacktrackingPow [StarRing R] {H : Matrix ι ι R} (hH : H.IsHermitian)
+    (k : ℕ) : (nonbacktrackingPow H k).IsHermitian := by
+  rw [IsHermitian, conjTranspose_nonbacktrackingPow, hH.eq]
+
+end Reversal
 
 end Matrix

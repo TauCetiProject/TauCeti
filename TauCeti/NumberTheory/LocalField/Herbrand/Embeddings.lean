@@ -25,8 +25,8 @@ from `Herbrand/Quotient.lean`.
 
 ## Main results
 
-* `realAddValuation_sub_algebraMap_eq_ramificationIndex_mul_herbrand_add_one`: the exact
-  valuation of a generator displacement for a maximal representative of finite lower index.
+* `normalizedRealAddVal_valuation_sub_algebraMap_eq_ramificationIndex_mul_herbrand_add_one` gives
+  the valuation of a generator displacement for a maximal representative of finite lower index.
 * `mem_orbit_lowerRamificationGroupReal_iff`: the valuation threshold for orbit membership.
 * `TauCeti.one_add_card_filter_conjugateBreaks_eq_relIndex`: the orbit size as a count
   of conjugate breaks with multiplicity, plus one for the inclusion.
@@ -59,11 +59,11 @@ attribute [local instance] finite_of_valuativeExtension
 /-- For a generator `y` of `𝒪[L]` as an `𝒪[K]`-algebra and a representative `σ` of largest
 lower index in `σ Gal(M/L)`, if that index is the natural number `j`, the normalized additive
 valuation of its displacement is `e(M/L) (φ_{M/L}(j - 1) + 1)`. -/
-theorem realAddValuation_sub_algebraMap_eq_ramificationIndex_mul_herbrand_add_one
+theorem normalizedRealAddVal_valuation_sub_algebraMap_eq_ramificationIndex_mul_herbrand_add_one
     {y : 𝒪[L]} (hy : Algebra.adjoin 𝒪[K] {y} = ⊤) (σ : M ≃ₐ[K] M) {j : ℕ}
     (hj : lowerIndex 𝒪[M] σ = j)
     (hmax : ∀ τ : M ≃ₐ[L] M, lowerIndex 𝒪[M] (σ * τ.restrictScalars K) ≤ lowerIndex 𝒪[M] σ) :
-    realAddValuation M (σ (algebraMap L M (y : L)) - algebraMap L M (y : L)) =
+    (valuation M).normalizedRealAddVal (σ (algebraMap L M (y : L)) - algebraMap L M (y : L)) =
       (((ramificationIndex L M : ℝ) * ((herbrand L M ⟨(j : ℝ) - 1, by simp⟩ : ℝ) + 1) : ℝ) :
         WithTop ℝ) := by
   have hsum := (addVal_smul_sub_eq_sum_lowerIndex hy σ).trans
@@ -77,9 +77,9 @@ theorem realAddValuation_sub_algebraMap_eq_ramificationIndex_mul_herbrand_add_on
     simp only [AddSubgroupClass.coe_sub, AlgEquiv.coe_smul_integerRing,
       Valuation.HasExtension.val_algebraMap]
   have hvaluation :
-      realAddValuation M (σ (algebraMap L M (y : L)) - algebraMap L M (y : L)) =
+      (valuation M).normalizedRealAddVal (σ (algebraMap L M (y : L)) - algebraMap L M (y : L)) =
         ((n : ℝ) : WithTop ℝ) := by
-    rw [← hcoe, realAddValuation_coe_integer, hn, ENat.recTopCoe_natCast]
+    rw [← hcoe, normalizedRealAddVal_valuation_coe_integer, hn, ENat.map_natCast]
   have he : (ramificationIndex L M : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr ramificationIndex_pos.ne'
   have hherbrand :
       (ramificationIndex L M : ℝ) * ((herbrand L M ⟨(j : ℝ) - 1, by simp⟩ : ℝ) + 1) = n := by
@@ -98,7 +98,7 @@ theorem mem_orbit_lowerRamificationGroupReal_iff [Normal K M]
     (f : L →ₐ[K] M) :
     f ∈ MulAction.orbit (lowerRamificationGroupReal K M t) (IsScalarTower.toAlgHom K L M) ↔
       (((ramificationIndex L M : ℝ) * ((herbrand L M t : ℝ) + 1) : ℝ) : WithTop ℝ) ≤
-        realAddValuation M (f (y : L) - algebraMap L M (y : L)) := by
+        (valuation M).normalizedRealAddVal (f (y : L) - algebraMap L M (y : L)) := by
   let incl := IsScalarTower.toAlgHom K L M
   by_cases hf : f = incl
   · subst f
@@ -133,7 +133,8 @@ theorem mem_orbit_lowerRamificationGroupReal_iff [Normal K M]
       (mem_lowerRamificationGroupReal_iff.mp g.property)).trans (heq ▸ hmax τ)
   rw [horbit, mem_lowerRamificationGroupReal_iff_of_lowerIndex_eq hj.symm, ← hσ]
   simp only [AlgEquiv.smul_algHom_apply, incl, IsScalarTower.coe_toAlgHom']
-  rw [realAddValuation_sub_algebraMap_eq_ramificationIndex_mul_herbrand_add_one hy σ hj.symm hmax,
+  rw [normalizedRealAddVal_valuation_sub_algebraMap_eq_ramificationIndex_mul_herbrand_add_one
+    hy σ hj.symm hmax,
     WithTop.coe_le_coe, mul_le_mul_iff_right₀ (Nat.cast_pos.mpr ramificationIndex_pos),
     add_le_add_iff_right]
   let u : RamificationIndexDomain := ⟨(j : ℝ) - 1, by simp⟩
@@ -167,7 +168,7 @@ theorem _root_.TauCeti.one_add_card_filter_conjugateBreaks_eq_relIndex [Normal K
       hf (IntermediateField.algHom_ext_of_adjoin_eq_top hgen fun x hx ↦ by
         simpa [incl, Set.mem_singleton_iff.mp hx] using h)
     rw [mem_orbit_lowerRamificationGroupReal_iff hy, conjugateBreak_cast_real,
-      realAddValuation_of_ne_zero hne, WithTop.untop₀_coe, WithTop.coe_le_coe]
+      normalizedRealAddVal_valuation_of_ne_zero hne, WithTop.untop₀_coe, WithTop.coe_le_coe]
     rw [le_sub_iff_add_le, le_div_iff₀ he, mul_comm]
   have hfilter : ((Finset.univ.filter (· ≠ incl)).filter fun f : L →ₐ[K] M ↦
       (herbrand L M t : ℝ) ≤ (conjugateBreak (y : L) f : ℝ)) = orbit.erase incl := by

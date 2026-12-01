@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Topology.Homotopy.Basic
+public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.Maps.Proper.Basic
+import Mathlib.Topology.UniformSpace.CompactConvergence
 
 /-!
 # Invariant sets and basic flow lemmas
@@ -34,11 +36,16 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.continuous_eval_const`: the flow line `t ↦ ϕ t x` through a point is continuous.
 * `Flow.eq_id_of_discreteTopology`: a flow on a discrete space by a preconnected time is the
   identity.
+* `Flow.tendstoUniformly_nhds`: on a compact uniform space, the time-`r` maps converge uniformly
+  to the time-`s` map as `r → s`.
 * `Flow.continuousVAdd`: the action `ϕ.toAddAction` of a flow is jointly continuous.
 * `Flow.map_nsmul`: the time-`(k • t)` map is the `k`-th iterate of the time-`t` map.
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
   the time-`t` map, with inverse the time-`(-t)` map.
 * `Flow.timeChange`: the time change `t ↦ ϕ (c * t)` of a flow by a factor `c`.
+* `Flow.reverse_eq_timeChange_neg_one`: the reversed flow is the time change by `-1`.
+* `IsInvariant.flow_reverse`, `IsInvariant.flow_timeChange`: a set invariant under a flow is
+  invariant under its reversal and under its time changes.
 * `Flow.exists_forall_exists_mem_Ioo_apply_mem`: if the forward orbits of the points of a compact
   set all meet an open set, they all meet it before a common time.
 * `Flow.tendsto_abs_atTop_of_forall_apply_ne`: times between points converging to two points that
@@ -148,6 +155,14 @@ theorem eq_id_of_discreteTopology [AddZero τ] [PreconnectedSpace τ] [DiscreteT
   ext fun t x ↦
     ((ϕ.continuous_eval_const x).isConst_of_preconnectedSpace t 0).trans (ϕ.map_zero_apply x)
 
+open scoped Topology in
+/-- On a compact uniform space, the time-`r` maps of a flow converge uniformly to the time-`s`
+map as `r → s`. -/
+theorem tendstoUniformly_nhds {X : Type*} [UniformSpace X] [CompactSpace X] [AddZero τ]
+    (ϕ : Flow τ X) (s : τ) : TendstoUniformly (fun r ↦ ϕ r) (ϕ s) (𝓝 s) :=
+  ContinuousMap.tendsto_iff_tendstoUniformly.1
+    ((ContinuousMap.curry ⟨_, ϕ.cont'⟩).continuous.tendsto s)
+
 /-- The action `ϕ.toAddAction` of a flow is jointly continuous, since `t +ᵥ x` is `ϕ t x` by
 definition of `Flow.toAddAction`. -/
 theorem continuousVAdd [AddMonoid τ] (ϕ : Flow τ α) :
@@ -187,6 +202,27 @@ def timeChange [NonUnitalNonAssocSemiring τ] [ContinuousMul τ] (ϕ : Flow τ �
 theorem timeChange_apply [NonUnitalNonAssocSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α)
     (c t : τ) : ϕ.timeChange c t = ϕ (c * t) :=
   (rfl)
+
+/-- The time-`t` map of the reversed flow is the time-`(-t)` map. -/
+@[simp]
+theorem coe_reverse_apply [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) (t : τ) :
+    ϕ.reverse t = ϕ (-t) :=
+  (rfl)
+
+/-- The reversed flow is the time change by `-1`. -/
+theorem reverse_eq_timeChange_neg_one [Ring τ] [IsTopologicalRing τ] (ϕ : Flow τ α) :
+    ϕ.reverse = ϕ.timeChange (-1) :=
+  Flow.ext fun t x ↦ by rw [reverse_apply, timeChange_apply, neg_one_mul]
+
+/-- A set invariant under a flow is invariant under the reversed flow. -/
+theorem _root_.IsInvariant.flow_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ]
+    {ϕ : Flow τ α} {s : Set α} (h : IsInvariant ϕ s) : IsInvariant ϕ.reverse s :=
+  fun t ↦ by rw [coe_reverse_apply]; exact h (-t)
+
+/-- A set invariant under a flow is invariant under every time change of it. -/
+theorem _root_.IsInvariant.flow_timeChange [NonUnitalNonAssocSemiring τ] [ContinuousMul τ]
+    {ϕ : Flow τ α} {s : Set α} (h : IsInvariant ϕ s) (c : τ) : IsInvariant (ϕ.timeChange c) s :=
+  fun t ↦ by rw [timeChange_apply]; exact h (c * t)
 
 /-- **A uniform time to reach an open set.** If the forward orbit of every point of a compact set
 `C` meets an open set `W` at some positive time, then there is one time `T` such that each of these

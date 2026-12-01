@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.GradedModule.Finsupp
+public import TauCeti.Algebra.Module.GradedModule.MonomialFinsupp
 public import TauCeti.LowDimTopology.Plumbing.Differential
 
 /-!
@@ -17,9 +17,9 @@ resulting internal grading over `ZMod 2`: homogeneous pieces are coefficient sub
 since multiplication by `U` lowers degree by two. The weighted differential lowers degree
 by one. Neither construction requires negative definiteness.
 
-The private coordinate equivalence separates cube and polynomial coordinates. Transporting
-the supported grading along it ensures unique finite homogeneous decomposition; the public
-membership criterion is stated solely in terms of polynomial coefficients.
+The grading is the instance `TauCeti.monomialGrading` of the monomial grading of a free
+polynomial module for the degree of `U ^ j C`; the differential is checked to respect degrees
+monomial by monomial (`TauCeti.map_mem_of_forall_single_monomial_mem`).
 
 ## References
 
@@ -91,22 +91,11 @@ end PlumbingCube
 
 namespace PlumbingGraph
 
-private noncomputable def chainCoefficientEquiv :
-    PlumbingChain V ≃ₗ[ZMod 2] (PlumbingCube V × ℕ →₀ ZMod 2) :=
-  (Finsupp.mapRange.linearEquiv (AddMonoidAlgebra.coeffLinearEquiv (ZMod 2))).trans
-    (Finsupp.curryLinearEquiv (ZMod 2)).symm
-
-omit [DecidableEq V] [Fintype V] in
-private theorem chainCoefficientEquiv_apply (c : PlumbingChain V) (C : PlumbingCube V)
-    (j : ℕ) : chainCoefficientEquiv c (C, j) = (c C).coeff j := by
-  simp [chainCoefficientEquiv]
-
 /-- The internal relative Maslov grading of plumbing chains over the coefficient field.
 The monomial `U ^ j C` lies in degree `C.dimension - 2 * w(C) - 2 * j`. -/
 noncomputable def latticeChainMaslovGrading (P : PlumbingGraph V)
     (k : P.characteristicVectors) : InternalGrading (ZMod 2) (PlumbingChain V) ℤ :=
-  (InternalGrading.finsupp (ZMod 2) fun i : PlumbingCube V × ℕ =>
-    PlumbingCube.maslovDegree P k i.1 i.2).map chainCoefficientEquiv.symm
+  monomialGrading (ZMod 2) (PlumbingCube.maslovDegree P k)
 
 /-- A chain is homogeneous precisely when each nonzero polynomial coefficient has the
 specified relative Maslov degree. -/
@@ -115,40 +104,24 @@ theorem mem_latticeChainMaslovGrading_piece_iff (P : PlumbingGraph V)
     (k : P.characteristicVectors) {p : ℤ} {c : PlumbingChain V} :
     c ∈ (P.latticeChainMaslovGrading k).piece p ↔
       ∀ C j, (c C).coeff j ≠ 0 → PlumbingCube.maslovDegree P k C j = p := by
-  rw [latticeChainMaslovGrading, InternalGrading.mem_map_piece_iff,
-    LinearEquiv.symm_symm, InternalGrading.mem_finsupp_piece_iff]
-  simp only [Prod.forall, chainCoefficientEquiv_apply]
+  rw [latticeChainMaslovGrading, monomialGrading_piece, mem_monomialGradedPiece_iff]
 
 /-- A single polynomial monomial is homogeneous in its relative Maslov degree. -/
 theorem single_monomial_mem_latticeChainMaslovGrading_piece (P : PlumbingGraph V)
     (k : P.characteristicVectors) (C : PlumbingCube V) (j : ℕ) (a : ZMod 2) :
     Finsupp.single C (Polynomial.monomial j a) ∈
       (P.latticeChainMaslovGrading k).piece (PlumbingCube.maslovDegree P k C j) := by
-  classical
-  rw [mem_latticeChainMaslovGrading_piece_iff]
-  intro B n hn
-  by_cases hBC : B = C
-  · subst B
-    simp only [Finsupp.single_eq_same, Polynomial.coeff_monomial_apply] at hn
-    split_ifs at hn with hnj
-    · subst n
-      rfl
-    · exact (hn rfl).elim
-  · simp [hBC] at hn
+  rw [latticeChainMaslovGrading, monomialGrading_piece]
+  exact single_monomial_mem_monomialGradedPiece C j a
 
 /-- Multiplication by `U` lowers relative Maslov degree by two. -/
 theorem X_smul_mem_latticeChainMaslovGrading_piece (P : PlumbingGraph V)
     (k : P.characteristicVectors) {p : ℤ} {c : PlumbingChain V}
     (hc : c ∈ (P.latticeChainMaslovGrading k).piece p) :
-    (Polynomial.X : PlumbingCoefficient) • c ∈ (P.latticeChainMaslovGrading k).piece (p - 2) := by
-  rw [mem_latticeChainMaslovGrading_piece_iff] at hc ⊢
-  intro C j hj
-  simp only [Finsupp.smul_apply, smul_eq_mul] at hj
-  cases j with
-  | zero => simp at hj
-  | succ j =>
-    rw [Polynomial.coeff_X_mul] at hj
-    rw [PlumbingCube.maslovDegree_succ, hc C j hj]
+    (Polynomial.X : PlumbingCoefficient) • c ∈
+      (P.latticeChainMaslovGrading k).piece (p - 2) := by
+  rw [latticeChainMaslovGrading, monomialGrading_piece] at hc ⊢
+  exact X_smul_mem_monomialGradedPiece (PlumbingCube.maslovDegree_succ P k) hc
 
 /-- The differential of a single monomial is homogeneous of relative degree one less. -/
 theorem latticeDifferential_single_monomial_mem_maslov_piece (P : PlumbingGraph V)
@@ -171,16 +144,10 @@ theorem latticeDifferential_mem_latticeChainMaslovGrading_piece (P : PlumbingGra
     (k : P.characteristicVectors) {p : ℤ} {c : PlumbingChain V}
     (hc : c ∈ (P.latticeChainMaslovGrading k).piece p) :
     P.latticeDifferential k c ∈ (P.latticeChainMaslovGrading k).piece (p - 1) := by
-  classical
   rw [mem_latticeChainMaslovGrading_piece_iff] at hc
-  nth_rw 1 [← c.sum_single]
-  rw [Finsupp.sum, map_sum]
-  refine Submodule.sum_mem _ fun C _ => ?_
-  nth_rw 1 [← Polynomial.sum_monomial_eq (c C)]
-  rw [Polynomial.sum, Finsupp.single_finsetSum, map_sum]
-  refine Submodule.sum_mem _ fun j hj => ?_
-  rw [← hc C j (Polynomial.mem_support_iff.mp hj)]
-  exact P.latticeDifferential_single_monomial_mem_maslov_piece k C j _
+  exact map_mem_of_forall_single_monomial_mem (P.latticeDifferential k).toAddMonoidHom _
+    (deg := fun C j => PlumbingCube.maslovDegree P k C j - 1)
+    (P.latticeDifferential_single_monomial_mem_maslov_piece k) fun C j hj => by rw [hc C j hj]
 
 /-- The lattice differential is a homogeneous map of relative Maslov degree `-1`. -/
 theorem latticeDifferential_isHomogeneous_maslov (P : PlumbingGraph V)

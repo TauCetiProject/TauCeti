@@ -80,6 +80,13 @@ inequality bounds by the oscillation of `A'` and `G'` near `u₀`; and
 differentiability is what the implicit function theorem and the Sard–Smale theorem ask of the
 section.
 
+**Affine dependence on the zeroth-order term.** The coefficient `G` enters the section only through
+`G(z, w + ξ) - G(z, w)`, so the section of an affine combination `G + ∑ cᵢ (Gᵢ - G)` of zeroth-order
+coefficients is the same affine combination of the sections of `G` and of the `Gᵢ`
+(`TauCeti.quasilinearSection_add_sum_smul_sub`). Varying the Hamiltonian `K_s` of the Floer
+equation along finitely many directions varies `G` in this way, and the identity makes the section
+of the varied equation a `C¹` function of the increment and the weights together.
+
 The analogue for paths on the line, the trajectory section of a vector field, is
 `TauCeti.WeakDerivStep.trajectorySection`.
 
@@ -94,6 +101,8 @@ The analogue for paths on the line, the trajectory section of a vector field, is
 * `TauCeti.quasilinearSection_apply_ae`: the pointwise formula of the section.
 * `TauCeti.quasilinearSection_zero`: it vanishes at the reference map.
 * `TauCeti.quasilinearSection_ae_eq_of_ae_eq_jet`: its value on the jet of a section.
+* `TauCeti.quasilinearSection_add_sum_smul_sub`: the section is affine in the zeroth-order
+  coefficient `G`.
 * `TauCeti.quasilinearLinearization_apply_ae`: the pointwise formula of the linearization.
 * `TauCeti.hasStrictFDerivAt_quasilinearSection`: for coefficients differentiable in `y` with
   bounded, continuous, uniformly equicontinuous derivatives, the section is strictly
@@ -645,4 +654,55 @@ theorem hasStrictFDerivAt_quasilinearSection
   exact mul_le_mul_of_nonneg_left
     (mul_add_div_mul_le hB hE hc h₁ h₂ hrc (norm_nonneg _) hx₂) (norm_nonneg _)
 
+/-! ### Affine dependence on the zeroth-order coefficient -/
+
+/-- **The quasilinear section is affine in its zeroth-order coefficient.** Let `e` give continuous
+representatives of the values of the elements of `X`, let `b` and `A` be bounded, and let `A`, `G`
+and finitely many further zeroth-order coefficients `Gᵢ` be continuous in `(z, y)` and Lipschitz in
+`y` uniformly in `z`. Then for all weights `cᵢ` the section of the coefficient
+`G + ∑ cᵢ (Gᵢ - G)` is `S_G + ∑ cᵢ (S_{Gᵢ} - S_G)`, where `S_G` is the section of `G`. -/
+theorem quasilinearSection_add_sum_smul_sub {ι : Type*} [Fintype ι] {Gs : ι → ℝ × ℝ → V → V}
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hA : Continuous (Function.uncurry A)) (hG : Continuous (Function.uncurry G))
+    (hGs : ∀ i, Continuous (Function.uncurry (Gs i)))
+    (hw : AEStronglyMeasurable w μ) (hb : AEStronglyMeasurable b μ) {B C : ℝ} {K L : ℝ≥0}
+    {Ls : ι → ℝ≥0} (hbB : ∀ z, ‖b z‖ ≤ B) (hAC : ∀ z y, ‖A z y‖ ≤ C)
+    (hAL : ∀ z, LipschitzWith K (A z)) (hGL : ∀ z, LipschitzWith L (G z))
+    (hGsL : ∀ i z, LipschitzWith (Ls i) (Gs i z)) (c : ι → ℝ) (x : X) :
+    quasilinearSection e A (fun z y ↦ G z y + ∑ i, c i • (Gs i z y - G z y)) w b x =
+      quasilinearSection e A G w b x +
+        ∑ i, c i • (quasilinearSection e A (Gs i) w b x - quasilinearSection e A G w b x) := by
+  -- The pointwise expressions are already related by the same affine combination.
+  have hfun : sectionFun e A (fun z y ↦ G z y + ∑ i, c i • (Gs i z y - G z y)) w b x =
+      sectionFun e A G w b x +
+        ∑ i, c i • (sectionFun e A (Gs i) w b x - sectionFun e A G w b x) := by
+    funext z
+    simp only [sectionFun, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, Pi.sub_apply,
+      add_sub_add_left_eq_sub]
+    simp only [smul_sub, Finset.sum_sub_distrib]
+    abel
+  have hmem := memLp_sectionFun he hA hG hw hb hbB hAC hAL hGL x
+  have hmems (i : ι) := memLp_sectionFun he hA (hGs i) hw hb hbB hAC hAL (hGsL i) x
+  have hmemc : MemLp (sectionFun e A (fun z y ↦ G z y + ∑ i, c i • (Gs i z y - G z y)) w b x)
+      p μ := by
+    rw [hfun]
+    exact hmem.add (memLp_finsetSum' _ fun i _ ↦ ((hmems i).sub hmem).const_smul (c i))
+  have h₀ : quasilinearSection e A G w b x = hmem.toLp _ := by simp [quasilinearSection, hmem]
+  have hs (i : ι) : quasilinearSection e A (Gs i) w b x = (hmems i).toLp _ := by
+    simp [quasilinearSection, hmems i]
+  have hc : quasilinearSection e A (fun z y ↦ G z y + ∑ i, c i • (Gs i z y - G z y)) w b x =
+      hmemc.toLp _ := by
+    simp [quasilinearSection, hmemc]
+  simp only [hc, h₀, hs]
+  refine Lp.ext ?_
+  filter_upwards [hmemc.coeFn_toLp, Lp.coeFn_add (hmem.toLp _)
+      (∑ i, c i • ((hmems i).toLp _ - hmem.toLp _)),
+    Lp.coeFn_fun_finsetSum Finset.univ fun i ↦ c i • ((hmems i).toLp _ - hmem.toLp _),
+    hmem.coeFn_toLp, ae_all_iff.2 fun i ↦ Lp.coeFn_smul (c i) ((hmems i).toLp _ - hmem.toLp _),
+    ae_all_iff.2 fun i ↦ Lp.coeFn_sub ((hmems i).toLp _) (hmem.toLp _),
+    ae_all_iff.2 fun i ↦ (hmems i).coeFn_toLp] with z h₁ h₂ h₃ h₄ h₅ h₆ h₇
+  rw [h₁, h₂, Pi.add_apply, h₃, h₄, hfun]
+  simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, Pi.sub_apply, h₄, h₅, h₆, h₇]
+
 end TauCeti
+
