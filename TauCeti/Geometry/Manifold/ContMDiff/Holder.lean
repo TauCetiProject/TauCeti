@@ -16,7 +16,8 @@ import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.Topology.MetricSpace.Holder
-import TauCeti.Analysis.Holder.LeibnizWithin
+import TauCeti.Analysis.Holder.CompLinear
+import TauCeti.Analysis.Holder.Leibniz
 
 /-!
 # Hölder differentiability in manifold charts
@@ -435,14 +436,12 @@ theorem ContMDiffHolderAt.continuousLinearMap_comp (L : F →L[ℝ] G)
       L ∘ writtenInExtChartAt I 𝓘(ℝ, F) x u := by
     rw [writtenInExtChartAt_modelWithCornersSelf, writtenInExtChartAt_modelWithCornersSelf,
       Function.comp_assoc]
-  let Λ := ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin k ↦ E) F G L
-  refine ⟨L.continuous.continuousAt.comp hc, r, hr, ‖Λ‖₊ * C, fun y hy ↦ ?_, ?_, ?_⟩
+  refine ⟨L.continuous.continuousAt.comp hc, r, hr, ‖L‖₊ * C, fun y hy ↦ ?_, ?_, ?_⟩
   · exact ⟨(hdom hy).1, by simp⟩
   · rw [hrep]
     exact L.contDiff.comp_contDiffOn hd
   · rw [hrep]
-    exact (Λ.lipschitzWith.comp_holderOnWith hH).congr fun a ha ↦
-      (L.iteratedFDerivWithin_comp_left (hd a ha) hU ha le_rfl).symm
+    exact L.holderOnWith_iteratedFDerivWithin_comp_left hU hd hH
 
 /-- The negation of a map into a normed space that is `C^{k,α}` at `x` is `C^{k,α}` at `x`. -/
 theorem ContMDiffHolderAt.neg (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x) :
@@ -544,8 +543,8 @@ theorem ContMDiffHolderAt.continuousLinearMap_comp₂ (B : F →L[ℝ] G →L[�
     rfl
   have hu' := hd₁.mono hs₁
   have hw' := hd₂.mono hs₂
-  obtain ⟨C, hC⟩ := B.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex hU hconv hbdd hα
-    hu' hw' (holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_left _ _) hd₁
+  obtain ⟨C, hC⟩ := B.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex hu' hw' hU hconv
+    hbdd hα (holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_left _ _) hd₁
       (hH₁.mono hs₁))
     (holderOnWith_iteratedFDerivWithin_inter_ball_of_le (min_le_right _ _) hd₂ (hH₂.mono hs₂))
   refine ⟨(B.continuous.continuousAt.comp hcu).clm_apply hcw, min r₁ r₂, lt_min hr₁ hr₂, C,
