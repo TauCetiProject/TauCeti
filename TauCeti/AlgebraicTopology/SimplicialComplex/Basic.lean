@@ -86,13 +86,6 @@ theorem map_id [DecidableEq ι] : K.map id = K := by
   refine SetLike.ext fun τ => ?_
   simp [mem_map_iff]
 
-/-- Every precomplex with finitely many faces is supported on a finite set of ambient vertices. -/
-theorem exists_finset_subset_of_finite_faces (hfin : K.faces.Finite) :
-    ∃ V : Finset ι, ∀ σ ∈ K, σ ⊆ V := by
-  classical
-  exact ⟨hfin.toFinset.biUnion id, fun σ hσ _ hx =>
-    Finset.mem_biUnion.mpr ⟨σ, hfin.mem_toFinset.mpr hσ, hx⟩⟩
-
 /-- A finite set is a face of an intersection of two precomplexes exactly when it is a face of
 both. -/
 @[simp]
@@ -154,14 +147,24 @@ theorem singleton_mem_map_iff {κ : Type*} [DecidableEq κ] {f : ι → κ} {y :
   · rintro ⟨x, hx, rfl⟩
     exact mem_map_iff.mpr ⟨{x}, hx, Finset.image_singleton f x⟩
 
+/-- Under a vertex map injective on a finite set together with the vertices of a complex, the
+image of the set is a face of the image complex exactly when the set is a face. -/
+theorem image_mem_map_iff_of_injOn {κ : Type*} [DecidableEq κ] {f : ι → κ}
+    (hf : Set.InjOn f (↑σ ∪ {v | ({v} : Finset ι) ∈ K})) : σ.image f ∈ K.map f ↔ σ ∈ K := by
+  refine ⟨fun h => ?_, fun h => mem_map_iff.mpr ⟨σ, h, rfl⟩⟩
+  obtain ⟨ρ, hρ, hρσ⟩ := mem_map_iff.mp h
+  have hcoe : (ρ : Set ι) = σ := by
+    refine (hf.image_eq_image_iff (fun _ hv => Or.inr (singleton_mem_of_mem hρ hv))
+      Set.subset_union_left).1 ?_
+    rw [← Finset.coe_image, ← Finset.coe_image, hρσ]
+  rwa [← Finset.coe_inj.mp hcoe]
+
 /-- Under an injective vertex map, the image of a finite set is a face of the image complex
 exactly when the set is a face. -/
 @[simp]
 theorem image_mem_map_iff {κ : Type*} [DecidableEq κ] {f : ι → κ}
-    (hf : Function.Injective f) : σ.image f ∈ K.map f ↔ σ ∈ K := by
-  refine ⟨fun h => ?_, fun h => mem_map_iff.mpr ⟨σ, h, rfl⟩⟩
-  obtain ⟨ρ, hρ, hρσ⟩ := mem_map_iff.mp h
-  rwa [← Finset.image_injective hf hρσ]
+    (hf : Function.Injective f) : σ.image f ∈ K.map f ↔ σ ∈ K :=
+  image_mem_map_iff_of_injOn hf.injOn
 
 /-- An injective vertex map is injective on complexes. -/
 theorem map_injective {κ : Type*} [DecidableEq κ] {f : ι → κ} (hf : Function.Injective f) :
@@ -218,6 +221,12 @@ theorem mem_faceUnion [DecidableEq ι] (hK : K.faces.Finite) :
 theorem subset_faceUnion [DecidableEq ι] (hK : K.faces.Finite) (hσ : σ ∈ K) :
     σ ⊆ faceUnion hK :=
   Finset.subset_biUnion_of_mem id (hK.mem_toFinset.mpr hσ)
+
+/-- Every precomplex with finitely many faces is supported on a finite set of ambient vertices. -/
+theorem exists_finset_subset_of_finite_faces (hfin : K.faces.Finite) :
+    ∃ V : Finset ι, ∀ σ ∈ K, σ ⊆ V := by
+  classical
+  exact ⟨faceUnion hfin, fun _ => subset_faceUnion hfin⟩
 
 /-- `faceUnion hK` is contained in a finset `s` if and only if every face of `K` is contained
 in `s`. -/
@@ -347,14 +356,16 @@ end TauCeti.AbstractSimplicialComplex
 
 namespace AbstractSimplicialComplex
 
-/-- A complex is bottom if every face is a singleton face. -/
-theorem eq_bot_of_surjective_singleton {ι : Type*} (K : AbstractSimplicialComplex ι)
-    (h : Function.Surjective
-      (fun i : ι => (⟨{i}, K.singleton_mem i⟩ : TauCeti.SetLike.Face K))) : K = ⊥ := by
-  apply le_antisymm ?_ bot_le
-  intro σ hσ
-  obtain ⟨i, hi⟩ := h ⟨σ, hσ⟩
-  exact TauCeti.AbstractSimplicialComplex.mem_bot.mpr
-    ⟨i, (congrArg Subtype.val hi).symm⟩
+/-- A complex is bottom exactly when every face is a singleton face, that is, when the map sending
+a vertex to its singleton face is surjective. -/
+theorem eq_bot_iff_surjective_singleton {ι : Type*} (K : AbstractSimplicialComplex ι) :
+    K = ⊥ ↔ Function.Surjective
+      (fun i : ι => (⟨{i}, K.singleton_mem i⟩ : TauCeti.SetLike.Face K)) := by
+  refine ⟨?_, fun h => le_antisymm (fun σ hσ => ?_) bot_le⟩
+  · rintro rfl ⟨σ, hσ⟩
+    obtain ⟨v, rfl⟩ := TauCeti.AbstractSimplicialComplex.mem_bot.mp hσ
+    exact ⟨v, rfl⟩
+  · obtain ⟨i, hi⟩ := h ⟨σ, hσ⟩
+    exact TauCeti.AbstractSimplicialComplex.mem_bot.mpr ⟨i, (congrArg Subtype.val hi).symm⟩
 
 end AbstractSimplicialComplex

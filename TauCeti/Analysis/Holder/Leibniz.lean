@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Holder.Jet.Bounds
 public import TauCeti.Analysis.Normed.Operator.Holder
 public import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Analysis.Holder.MeanValue
 
 /-!
 # Higher Hölder bounds for bilinear products
@@ -24,6 +25,9 @@ support inside that open set
 For two local `C^{n,α}` maps, `ContinuousLinearMap.exists_holderOnWith_iteratedFDeriv_comp₂`
 gives a common positive ball on which their bilinear product is `C^n` and its top derivative is
 `α`-Hölder, deriving the required lower-jet bounds locally.
+In particular, if a `C²` function multiplies a function that is `C¹` with `β`-Hölder derivative on
+an open set, then every small enough ball around a point of that set lies in the set, and the
+derivative of the product is `β`-Hölder on it (`ContDiff.eventually_holderOnWith_fderiv_smul`).
 -/
 
 public section
@@ -348,3 +352,30 @@ theorem exists_holderOnWith_iteratedFDeriv_comp₂
     (fun j hj ↦ (hfH' j hj).mono hρr) (fun j hj ↦ (hgH' j hj).mono hρt)⟩
 
 end ContinuousLinearMap
+
+/-- **Leibniz rule for `C^{1,β}` functions.** The product of a `C²` function `ρ` with a function
+`g` that is `C¹` on an open set `U` with `β`-Hölder derivative there, `β ≤ 1`, has `β`-Hölder
+derivative near each point `x₀ ∈ U`: every small enough ball around `x₀` lies in `U`, and the
+derivative of `ρ • g` is `β`-Hölder on it. -/
+theorem ContDiff.eventually_holderOnWith_fderiv_smul {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [ProperSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {ρ : E → ℝ}
+    (hρ : ContDiff ℝ 2 ρ) {β : ℝ≥0} (hβ : β ≤ 1) {U : Set E} (hU : IsOpen U) {x₀ : E}
+    (hx₀ : x₀ ∈ U) {g : E → F} (hg : ContDiffOn ℝ 1 g U)
+    (hgH : ∃ C, HolderOnWith C β (fderiv ℝ g) U) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), ball x₀ r ⊆ U ∧
+      ∃ C, HolderOnWith C β (fderiv ℝ fun x => ρ x • g x) (ball x₀ r) := by
+  have hn : U ∩ ball x₀ 1 ∈ 𝓝 x₀ := inter_mem (hU.mem_nhds hx₀) (ball_mem_nhds x₀ one_pos)
+  -- The derivative of `ρ` is `C¹`, hence `β`-Hölder on the compact convex closed unit ball.
+  obtain ⟨Cρ, hCρ⟩ := (hρ.fderiv_right (m := 1) (by norm_num)).contDiffOn.exists_holderOnWith
+    (convex_closedBall x₀ 1) (isCompact_closedBall x₀ 1) hβ
+  obtain ⟨Cg, hCg⟩ := hgH
+  obtain ⟨r, hr, hrs, -, K, hK⟩ :=
+    (ContinuousLinearMap.lsmul ℝ ℝ).exists_holderOnWith_iteratedFDeriv_comp₂ hn hβ
+      (hρ.contDiffOn.of_le (by norm_num)) (hg.mono inter_subset_left)
+      (TauCeti.holderOnWith_iteratedFDeriv_one_iff.2
+        (hCρ.mono (inter_subset_right.trans ball_subset_closedBall)))
+      (TauCeti.holderOnWith_iteratedFDeriv_one_iff.2 (hCg.mono inter_subset_left))
+  filter_upwards [Ioo_mem_nhdsGT hr] with r' hr'
+  have hsub : ball x₀ r' ⊆ ball x₀ r := ball_subset_ball hr'.2.le
+  exact ⟨hsub.trans (hrs.trans inter_subset_left),
+    K, (TauCeti.holderOnWith_iteratedFDeriv_one_iff.1 hK).mono hsub⟩

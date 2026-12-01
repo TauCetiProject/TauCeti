@@ -14,6 +14,10 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 /-!
 # Real powers
 
+A finite weighted sum of real powers is positive when the weights are nonnegative with
+positive total mass and the entries at positive weights are positive. Entries at zero weights
+are unrestricted.
+
 The inverse square root is the real power with exponent `-1/2`: `(√x)⁻¹ = x ^ (-1 / 2)`. Like
 Mathlib's `Real.sqrt_eq_rpow`, this holds for every real `x`. For `x < 0` both sides vanish: the
 square root is `0`, and `x ^ y = exp (log x * y) * cos (y * π)` has the factor `cos (-π / 2) = 0`.
@@ -37,6 +41,8 @@ A real power of a nonnegative base can also be written as a power of its square:
 
 For `i < d`, comparing the `(d - i)`-th root `x ^ (1 / (d - i))` with `y` is comparing `x` with
 the natural power `y ^ (d - i)`, the form in which spectral values of polynomials are bounded.
+For `0 ≤ X`, a lower bound `X ^ (1 / J) ≤ x` by a root gives `X ^ (s / J) ≤ x ^ s` for every
+`s ≥ 0`.
 
 For `n ≠ 0`, the `n`-th power of `x ^ (1 - 1/n)` is `x ^ (n - 1)` for nonnegative `x`, the form in
 which the volume factor `V ^ (1 - 1/n)` of an isoperimetric inequality is raised to the `n`-th
@@ -117,6 +123,9 @@ with the corresponding integral of `q`-th powers.
 
 ## Main results
 
+* `Real.sum_mul_rpow_nonneg` and `Real.sum_mul_rpow_pos`: nonnegativity and positivity of
+  finite weighted real-power sums on positive-weight support.
+
 * `Real.inv_sqrt_eq_rpow`: `(√x)⁻¹ = x ^ (-1 / 2)` for every real `x`.
 * `Real.inv_sqrt_pow_eq_rpow`: `(√t)⁻¹ ^ n = t ^ (-n/2)` for `0 ≤ t`.
 * `Real.inv_sqrt_rpow_eq_rpow`: `(√t)⁻¹ ^ x = t ^ (-x/2)` for `0 ≤ t` and real `x`.
@@ -130,6 +139,8 @@ with the corresponding integral of `q`-th powers.
 * `Real.rpow_div_two_sq`: `(x ^ (s / 2)) ^ 2 = x ^ s` for `0 ≤ x`.
 * `Real.rpow_one_div_natCast_sub_le_iff`: `x ^ (1 / (d - i)) ≤ y ↔ x ≤ y ^ (d - i)` for `i < d`
   and nonnegative `x`, `y`.
+* `Real.rpow_div_le_rpow_of_rpow_one_div_le`: `X ^ (1 / J) ≤ x → X ^ (s / J) ≤ x ^ s` for
+  `0 ≤ X` and `0 ≤ s`.
 * `Real.rpow_one_sub_inv_natCast_pow`: `(x ^ (1 - 1/n)) ^ n = x ^ (n - 1)` for `0 ≤ x` and
   `n ≠ 0`.
 * `Real.le_div_pow_of_mul_rpow_inv_le`: `n * x ^ (1 / n) ≤ t → x ≤ (t / n) ^ n` for `0 ≤ x`
@@ -211,6 +222,29 @@ open Filter Topology Asymptotics
 
 namespace Real
 
+/-- A finite weighted sum of real powers is nonnegative when the weights are nonnegative
+and the entries at positive weights are nonnegative. -/
+theorem sum_mul_rpow_nonneg {ι : Type*} (s : Finset ι) {w x : ι → ℝ}
+    (hw : ∀ i ∈ s, 0 ≤ w i) (hx : ∀ i ∈ s, 0 < w i → 0 ≤ x i) (r : ℝ) :
+    0 ≤ ∑ i ∈ s, w i * x i ^ r := by
+  apply Finset.sum_nonneg
+  intro i hi
+  exact mul_nonneg_iff_pos_imp_nonneg.mpr
+    ⟨fun hwi ↦ rpow_nonneg (hx i hi hwi) r, fun _ ↦ hw i hi⟩
+
+/-- A finite weighted sum of real powers is positive when the weights are nonnegative with
+positive total mass and the entries at positive weights are positive. -/
+theorem sum_mul_rpow_pos {ι : Type*} (s : Finset ι) {w x : ι → ℝ}
+    (hw : ∀ i ∈ s, 0 ≤ w i) (hwpos : 0 < ∑ i ∈ s, w i)
+    (hx : ∀ i ∈ s, 0 < w i → 0 < x i) (r : ℝ) : 0 < ∑ i ∈ s, w i * x i ^ r := by
+  obtain ⟨i, hi, hwi⟩ := (Finset.sum_pos_iff_of_nonneg hw).mp hwpos
+  refine Finset.sum_pos' (fun j hj ↦ ?_) ⟨i, hi, mul_pos hwi (rpow_pos_of_pos (hx i hi hwi) r)⟩
+  by_cases hwj : w j = 0
+  · simp [hwj]
+  · exact mul_nonneg (hw j hj)
+      (rpow_pos_of_pos (hx j hj (lt_of_le_of_ne (hw j hj) (Ne.symm hwj))) r).le
+
+
 /-- The inverse square root is the real power with exponent `-1 / 2`: `(√x)⁻¹ = x ^ (-1 / 2)`,
 for every real `x`. -/
 theorem inv_sqrt_eq_rpow (x : ℝ) : (√x)⁻¹ = x ^ (-1 / 2 : ℝ) := by
@@ -286,6 +320,14 @@ theorem rpow_one_div_natCast_sub_le_iff {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y
     (h : i < d) : x ^ (1 / (d - i : ℝ)) ≤ y ↔ x ≤ y ^ (d - i) := by
   rw [← Nat.cast_sub h.le, one_div,
     rpow_inv_le_iff_of_pos hx hy (by exact_mod_cast Nat.sub_pos_of_lt h), rpow_natCast]
+
+/-- A lower bound by a root transfers to nonnegative powers: if `0 ≤ X` and
+`X ^ (1 / J) ≤ x`, then `X ^ (s / J) ≤ x ^ s` for every `s ≥ 0`. -/
+theorem rpow_div_le_rpow_of_rpow_one_div_le {X x J s : ℝ} (hX : 0 ≤ X)
+    (hx : X ^ (1 / J) ≤ x) (hs : 0 ≤ s) : X ^ (s / J) ≤ x ^ s :=
+  calc
+    X ^ (s / J) = (X ^ (1 / J)) ^ s := by rw [← rpow_mul hX, one_div_mul_eq_div]
+    _ ≤ x ^ s := rpow_le_rpow (rpow_nonneg hX _) hx hs
 
 /-- For `n ≠ 0` and nonnegative `x`, the `n`-th power of `x ^ (1 - 1/n)` is `x ^ (n - 1)`. -/
 theorem rpow_one_sub_inv_natCast_pow {x : ℝ} (hx : 0 ≤ x) {n : ℕ} (hn : n ≠ 0) :
