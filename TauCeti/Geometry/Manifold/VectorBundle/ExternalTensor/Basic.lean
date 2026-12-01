@@ -180,6 +180,26 @@ theorem trivializationAt_eq (p : M × N) :
   -- on the trivializations being rewritten.
   rfl
 
+/-- **Vectors in frames.** Over the base set of the trivialization of `V ⊠ W` induced by atlas
+trivializations `t` of `V` and `t'` of `W`, a vector `z` of `V ⊠ W` is the combination of the pure
+tensors `t⁻¹ bᵢ ⊗ t'⁻¹ cⱼ` of frame vectors, with coefficients the coordinates of `z` in the basis
+`(bᵢ ⊗ cⱼ)` of the model fibre. -/
+theorem snd_eq_sum_smul_tmul {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (t : Trivialization F (π F V)) [MemTrivializationAtlas t]
+    (t' : Trivialization G (π G W)) [MemTrivializationAtlas t']
+    (b : Module.Basis ι 𝕜 F) (c : Module.Basis κ 𝕜 G)
+    {z : TotalSpace (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W)}
+    (hz : z.proj ∈ t.baseSet ×ˢ t'.baseSet) :
+    z.snd = ∑ k, (ProjectiveTensor.basis b c).repr ((t.externalTensor 𝕜 t') z).2 k •
+      (t.symm z.proj.1 (b k.1) ⊗ₜ[𝕜] t'.symm z.proj.2 (c k.2) : ExternalTensor 𝕜 V W z.proj) := by
+  let e := t.externalTensor 𝕜 t'
+  have he : z.proj ∈ e.baseSet := by rwa [Trivialization.baseSet_externalTensor]
+  conv_lhs => rw [← e.symm_apply_apply_mk he z.snd, ← (ProjectiveTensor.basis b c).sum_repr
+    (e ⟨z.proj, z.snd⟩).2, ← e.symmL_apply (R := 𝕜) he, map_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [map_smul, e.symmL_apply (R := 𝕜) he, ProjectiveTensor.basis_apply,
+    Trivialization.externalTensor_symm_apply_tmul hz]
+
 end TauCeti.ExternalTensor
 
 namespace ContMDiffSection
