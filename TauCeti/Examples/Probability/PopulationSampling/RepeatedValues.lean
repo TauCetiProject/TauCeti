@@ -181,18 +181,30 @@ theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_f
   norm_num [Nat.descFactorial, ENNReal.ofReal_div_of_pos]
   rw [← mul_div_assoc, ENNReal.div_eq_div_iff] <;> norm_num
 
-/-- For the binary population `(false, false, true)`, two draws have event excess `2/9`,
-so their extended total variation distance is `4/9`. -/
-theorem etvDist_two_draws_one_true_fin_three :
+private theorem injOn_decide_eq_two_fin_three :
+    Set.InjOn (fun i : Fin 3 ↦ decide (i = 2)) {1}ᶜ := by
+  intro i hi j hj hij
+  fin_cases i <;> fin_cases j <;> simp_all
+
+/-- With two draws from `(false, false, true)`, the largest forward event excess is `2/9`. -/
+theorem iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_decide_eq_two_fin_three :
+    let x := fun i : Fin 3 ↦ decide (i = 2)
+    (⨆ (A : Set (Fin 2 → Bool)) (_ : MeasurableSet A),
+      sampleWithoutReplacement (Measure.dirac x) A -
+        sampleWithReplacement (Measure.dirac x) A) = 2 / 9 := by
+  intro x
+  rw [iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_eq_of_one_pair
+    (a := 0) (b := 1) (by decide) (by decide) injOn_decide_eq_two_fin_three (by decide)]
+  norm_num [Nat.descFactorial, ENNReal.ofReal_div_of_pos]
+
+/-- With two draws from `(false, false, true)`, the extended total variation distance is `4/9`. -/
+theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_decide_eq_two_fin_three :
     let x := fun i : Fin 3 ↦ decide (i = 2)
     etvDist (sampleWithoutReplacement (ι := Fin 2) (Measure.dirac x))
       (sampleWithReplacement (ι := Fin 2) (Measure.dirac x)) = 4 / 9 := by
   intro x
-  have hx : Set.InjOn x {1}ᶜ := by
-    intro i hi j hj hij
-    fin_cases i <;> fin_cases j <;> simp_all [x]
   rw [etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
-    (a := 0) (b := 1) (by decide) (by decide) hx (by decide)]
+    (a := 0) (b := 1) (by decide) (by decide) injOn_decide_eq_two_fin_three (by decide)]
   norm_num [Nat.descFactorial, ENNReal.ofReal_div_of_pos]
   rw [← mul_div_assoc, ENNReal.div_eq_div_iff] <;> norm_num
 

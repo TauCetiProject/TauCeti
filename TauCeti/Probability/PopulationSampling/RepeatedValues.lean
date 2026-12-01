@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.PopulationSampling.Map
 public import TauCeti.Probability.PopulationSampling.OnePair
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.Logic.Function.Update
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Probability.PopulationSampling.Discrepancy
 
@@ -31,11 +32,15 @@ replacement is the zero measure and the bound reads `1`). For `2 ≤ m ≤ n` th
 attain the collision probability. For `m ≤ 1` the two sampling laws coincide for every population
 (`sampleWithoutReplacement_eq_sampleWithReplacement_of_subsingleton`).
 
-With measurable singletons, if dropping one index leaves distinct labels and the dropped label
-occurs elsewhere, the one-pair formula holds with equality for the original labels.
+For `m ≤ n` and measurable singletons, if dropping one index leaves distinct labels and its label
+occurs elsewhere, the original population has forward event excess `1 - p - t * min p (1 - p)`
+and twice that extended total variation distance.
 
 ## Main statements
 
+* `iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_eq_of_one_pair` and
+  `etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair`: the exact event
+  excess and extended total variation for `m ≤ n` with precisely one pair of equal labels;
 * `iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_le_of_not_injective`,
   `iSup_sampleWithReplacement_sub_sampleWithoutReplacement_dirac_le_of_not_injective`: the
   repeated-value bound on the largest event excess, in both directions;
@@ -82,9 +87,43 @@ namespace TauCeti.Probability
 variable {ι κ α : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
   [MeasurableSpace α] {x : κ → α}
 
-/-- If precisely one pair of indices shares a label, the two sampling laws have the same
-extended total variation distance as for the canonical one-pair population. Deleting the
-second index leaves a population of distinct labels. -/
+/-- For distinct indices `a ≠ b` with `x a = x b` and `x` injective on `{b}ᶜ`, the largest
+excess of sampling without replacement over sampling with replacement is
+`ENNReal.ofReal (1 - p - t * min p (1 - p))` when singletons are measurable and `|ι| ≤ |κ|`.
+Here `p = |κ|.descFactorial |ι| / |κ| ^ |ι|` and `t = |ι|.descFactorial 2 / |κ|.descFactorial 2`. -/
+theorem iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_eq_of_one_pair
+    [MeasurableSingletonClass α] {a b : κ} (hab : a ≠ b) (hxab : x a = x b)
+    (hx : Set.InjOn x {b}ᶜ)
+    (hmn : Fintype.card ι ≤ Fintype.card κ) :
+    (⨆ (A : Set (ι → α)) (_ : MeasurableSet A),
+      sampleWithoutReplacement (Measure.dirac x) A - sampleWithReplacement (Measure.dirac x) A) =
+      ENNReal.ofReal
+        (let p : ℝ := (Fintype.card κ).descFactorial (Fintype.card ι) /
+            (Fintype.card κ : ℝ) ^ Fintype.card ι
+         let t : ℝ := (Fintype.card ι).descFactorial 2 / (Fintype.card κ).descFactorial 2
+         1 - p - t * min p (1 - p)) := by
+  classical
+  let q (i : κ) : {j : κ // j ≠ b} := if hi : i = b then ⟨a, hab⟩ else ⟨i, hi⟩
+  let g (j : {j : κ // j ≠ b}) := x j
+  have hg : MeasurableEmbedding g := MeasurableEmbedding.of_injective_of_countable
+    (measurable_of_countable _) (fun i j h ↦ Subtype.ext (hx i.property j.property h))
+  have hv : MeasurableEmbedding (Subtype.val : {j : κ // j ≠ b} → κ) :=
+    MeasurableEmbedding.subtypeVal (s := {b}ᶜ) (measurableSet_singleton b).compl
+  have hvq : Subtype.val ∘ q = update id b a := by
+    funext i
+    by_cases h : i = b <;> simp [q, h, Function.update_of_ne]
+  have hxq : g ∘ q = x :=
+    (congrArg (x ∘ ·) hvq).trans (Function.comp_update_id_eq_self_iff.2 hxab)
+  rw [← iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_update_id_eq hab hmn,
+    sampleWithoutReplacement_def, sampleWithReplacement_def,
+    sampleWithoutReplacement_def, sampleWithReplacement_def, ← hxq, ← hvq,
+    iSup_samplePopulation_dirac_comp_sub_eq _ _ q hg,
+    iSup_samplePopulation_dirac_comp_sub_eq _ _ q hv]
+
+/-- For distinct indices `a ≠ b` with `x a = x b` and `x` injective on `{b}ᶜ`, the extended
+total variation distance is `2 * ENNReal.ofReal (1 - p - t * min p (1 - p))` when singletons
+are measurable and `|ι| ≤ |κ|`. Here `p = |κ|.descFactorial |ι| / |κ| ^ |ι|` and
+`t = |ι|.descFactorial 2 / |κ|.descFactorial 2`. -/
 theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_pair
     [MeasurableSingletonClass α] {a b : κ} (hab : a ≠ b) (hxab : x a = x b)
     (hx : Set.InjOn x {b}ᶜ)
@@ -96,24 +135,12 @@ theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_eq_of_one_p
             (Fintype.card κ : ℝ) ^ Fintype.card ι
          let t : ℝ := (Fintype.card ι).descFactorial 2 / (Fintype.card κ).descFactorial 2
          1 - p - t * min p (1 - p)) := by
-  classical
-  let q (i : κ) : {j : κ // j ≠ b} := if hi : i = b then ⟨a, hab⟩ else ⟨i, hi⟩
-  let g (j : {j : κ // j ≠ b}) := x j
-  have hg : MeasurableEmbedding g := MeasurableEmbedding.of_injective_of_countable
-    (measurable_of_countable _) (fun i j h ↦ Subtype.ext (hx i.property j.property h))
-  have hv : MeasurableEmbedding (Subtype.val : {j : κ // j ≠ b} → κ) :=
-    MeasurableEmbedding.of_injective_of_countable measurable_subtypeVal Subtype.val_injective
-  have hxq : g ∘ q = x := by
-    funext i
-    by_cases h : i = b <;> simp [g, q, h, hxab]
-  have hvq : Subtype.val ∘ q = update id b a := by
-    funext i
-    by_cases h : i = b <;> simp [q, h, Function.update_of_ne]
-  rw [← etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_eq hab hmn,
-    sampleWithoutReplacement_def, sampleWithReplacement_def,
-    sampleWithoutReplacement_def, sampleWithReplacement_def, ← hxq, ← hvq,
-    etvDist_samplePopulation_dirac_comp_eq _ _ q hg,
-    etvDist_samplePopulation_dirac_comp_eq _ _ q hv]
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hmn
+  let _ : Nonempty (ι → κ) := ⟨e⟩
+  let _ := isProbabilityMeasure_sampleWithoutReplacement (Measure.dirac x) e
+  let _ := isProbabilityMeasure_sampleWithReplacement (ι := ι) (Measure.dirac x)
+  rw [etvDist_eq_two_mul_iSup_sub (by rw [measure_univ, measure_univ]),
+    iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_eq_of_one_pair hab hxab hx hmn]
 
 section Bound
 
