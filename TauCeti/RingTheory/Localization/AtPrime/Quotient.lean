@@ -23,6 +23,8 @@ quotients and the associated tensor product comparison.
 
 ## Main declarations
 
+* `Ideal.isLocalization_atPrime_comap`: if `Q` is a prime ideal of `R ⧸ J` lying over `P`, then
+  any localization of `R` at `P` is a localization at `Q.comap (Ideal.Quotient.mk J)`.
 * `Ideal.isLocalization_atPrime_quotient`: `S ⧸ J S` is a localization of `R ⧸ J` at `Q`.
 * `Ideal.exists_smul_eq_atPrime`: modulo a maximal-ideal power, every localisation scalar acts as
   a scalar from the original ring.
@@ -35,6 +37,14 @@ public section
 namespace Ideal
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+
+/-- If `Q` is a prime ideal of `R ⧸ J` lying over `P` and `S` is a localization of `R` at `P`,
+then `S` is a localization of `R` at `Q.comap (Ideal.Quotient.mk J)`. -/
+theorem isLocalization_atPrime_comap {P : Ideal R} [P.IsPrime] [IsLocalization.AtPrime S P]
+    {J : Ideal R} (Q : Ideal (R ⧸ J)) [Q.IsPrime]
+    (hQ : Q.comap (Ideal.Quotient.mk J) = P) :
+    IsLocalization.AtPrime S (Q.comap (Ideal.Quotient.mk J)) := by
+  simp only [hQ]; infer_instance
 
 /-- Localization at a prime commutes with quotients: if `Q` is a prime ideal of `R ⧸ J` and `S` is
 a localization of `R` at the preimage of `Q`, then `S ⧸ J S` is a localization of `R ⧸ J` at

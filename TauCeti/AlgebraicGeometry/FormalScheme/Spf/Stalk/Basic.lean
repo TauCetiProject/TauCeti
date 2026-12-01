@@ -268,10 +268,17 @@ noncomputable def completedAwayToStalk (f : BasicNeighbourhood p) :
     CompletedAway A f.elem →+* (Spf A).presheaf.stalk p :=
   (colimitIso p).hom.hom.comp (leg p f)
 
-private theorem completedAwayToStalk_apply (f : BasicNeighbourhood p)
+-- Not `@[simp]` since `completedAwayToStalk_algebraMap` simplifies images of elements of `A`.
+/-- Defining formula for `completedAwayToStalk p f`: it composes the colimit leg
+`colimit.ι (completedNeighbourhoodDiagram p) f` with `completedNeighbourhoodColimitIso`. -/
+theorem completedAwayToStalk_apply (f : BasicNeighbourhood p)
     (x : CompletedAway A f.elem) :
-    completedAwayToStalk p f x = (colimitIso p).hom (leg p f x) := by
+    completedAwayToStalk p f x =
+      (completedNeighbourhoodColimitIso p (IsAdicRing.ideal_spec A).2.1
+        (IsAdicRing.ideal_spec A).1).hom
+        (colimit.ι (completedNeighbourhoodDiagram p) f x) := by
   rw [completedAwayToStalk, RingHom.comp_apply]
+  rfl
 
 /-- On elements of `A`, `completedAwayToStalk p f` agrees with `toStalk p`. -/
 @[simp]
@@ -294,7 +301,9 @@ theorem exists_completedAway_rep (s : (Spf A).presheaf.stalk p) :
       completedAwayToStalk p f x = s := by
   obtain ⟨f, x, hx⟩ := exists_leg_eq p ((colimitIso p).inv s)
   refine ⟨f, x, ?_⟩
-  rw [completedAwayToStalk_apply, hx]
+  rw [completedAwayToStalk_apply]
+  change (colimitIso p).hom (leg p f x) = s
+  rw [hx]
   exact ConcreteCategory.congr_hom (colimitIso p).inv_hom_id s
 
 /-- `localizationToStalk p` extends `toStalk p` along `A → A_𝔭`. -/
@@ -303,9 +312,8 @@ theorem localizationToStalk_algebraMap_eq_toStalk (a : A) :
     localizationToStalk p (algebraMap A (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) a) =
       toStalk p a := by
   rw [localizationToStalk, RingHom.comp_apply, ← RingHom.comp_apply (fromLocalization p),
-    fromLocalization_comp_algebraMap, toColimit, RingHom.comp_apply,
-    ← completedAwayToStalk_apply p ⊥]
-  exact completedAwayToStalk_algebraMap p ⊥ a
+    fromLocalization_comp_algebraMap, toColimit, RingHom.comp_apply]
+  exact (completedAwayToStalk_apply p ⊥ _).symm.trans (completedAwayToStalk_algebraMap p ⊥ a)
 
 /-- The composite `A → A_𝔭 → 𝒪_{Spf A, p}` is `toStalk p`. -/
 @[simp]

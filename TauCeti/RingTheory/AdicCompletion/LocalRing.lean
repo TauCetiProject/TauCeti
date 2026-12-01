@@ -62,7 +62,7 @@ between the maximal-ideal-adic completions of `S` and `S'`.
 
 * [Stacks Project, Lemma 15.44.1](https://stacks.math.columbia.edu/tag/07NV), the dimension of
   the completion.
-* [Stacks Project, Lemma 15.44.2](https://stacks.math.columbia.edu/tag/07NX), the Cohen–Macaulay
+* [Stacks Project, Lemma 15.44.3](https://stacks.math.columbia.edu/tag/07NX), the Cohen–Macaulay
   property of the completion.
 * [Stacks Project, Lemma 15.44.4](https://stacks.math.columbia.edu/tag/07NY), regularity of the
   completion.
@@ -244,8 +244,9 @@ theorem evalₐ_adicCompletionMaximalIdealRingEquivOfQuotientMap (n : ℕ)
     (x : AdicCompletion (maximalIdeal T) T) :
     evalₐ (maximalIdeal T') n (f.adicCompletionMaximalIdealRingEquivOfQuotientMap hJ hbij x) =
       Ideal.quotientMap (maximalIdeal T' ^ n) f
-        (Ideal.pow_le_comap_pow_of_le_comap f
-          (f.maximalIdeal_le_comap_of_quotientMap_pow_bijective hJ hbij) n)
+        ((Ideal.pow_right_mono
+          (f.maximalIdeal_le_comap_of_quotientMap_pow_bijective hJ hbij) n).trans
+          (Ideal.le_comap_pow f n))
         (evalₐ (maximalIdeal T) n x) := by
   rw [adicCompletionMaximalIdealRingEquivOfQuotientMap_apply, evalₐ_mapₐ]
   exact DFunLike.congr_fun

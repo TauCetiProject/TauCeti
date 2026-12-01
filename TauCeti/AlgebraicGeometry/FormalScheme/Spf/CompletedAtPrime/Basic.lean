@@ -73,7 +73,7 @@ corresponding to a prime ideal `𝔭 ⊇ I`. This file defines the completed loc
 * A. Grothendieck and J. Dieudonné, *Éléments de géométrie algébrique I*, Ch. 0, 7.6.15–7.6.17,
   and Ch. I, 10.1.6.
 * [Stacks Project, Lemma 15.44.1](https://stacks.math.columbia.edu/tag/07NV),
-  [Stacks Project, Lemma 15.44.2](https://stacks.math.columbia.edu/tag/07NX), and
+  [Stacks Project, Lemma 15.44.3](https://stacks.math.columbia.edu/tag/07NX), and
   [Stacks Project, Lemma 15.44.4](https://stacks.math.columbia.edu/tag/07NY), the dimension,
   Cohen–Macaulay property, and regularity of the completion of a noetherian local ring along an
   ideal.

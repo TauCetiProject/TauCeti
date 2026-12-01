@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.LocalRing.Quotient
-public import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -252,7 +251,7 @@ abbrev QuotientMapPowBijective {R S : Type*} [CommRing R] [CommRing S] (f : R �
     (J : Ideal R) : Prop :=
   ∀ n : ℕ, 1 ≤ n →
     Function.Bijective (Ideal.quotientMap (J.map f ^ n) f
-      (Ideal.pow_le_comap_pow_of_le_comap f Ideal.le_comap_map n))
+      ((Ideal.pow_right_mono Ideal.le_comap_map n).trans (Ideal.le_comap_pow f n)))
 
 section LocalRing
 

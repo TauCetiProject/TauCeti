@@ -87,8 +87,9 @@ theorem evalₐ_maximalIdealCompletionLocalizationEquivStalk (n : ℕ)
     AdicCompletion.evalₐ (maximalIdeal ((Spf A).presheaf.stalk p)) n
         (maximalIdealCompletionLocalizationEquivStalk p x) =
       Ideal.quotientMap (maximalIdeal ((Spf A).presheaf.stalk p) ^ n) (localizationToStalk p)
-        (Ideal.pow_le_comap_pow_of_le_comap (localizationToStalk p)
-          (map_maximalIdeal_localizationToStalk p ▸ Ideal.le_comap_map) n)
+        ((Ideal.pow_right_mono
+          (map_maximalIdeal_localizationToStalk p ▸ Ideal.le_comap_map) n).trans
+          (Ideal.le_comap_pow (localizationToStalk p) n))
         (AdicCompletion.evalₐ
           (maximalIdeal (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)) n x) :=
   (localizationToStalk p).evalₐ_adicCompletionMaximalIdealRingEquivOfQuotientMap _ _ n x
@@ -120,8 +121,9 @@ theorem evalₐ_maximalIdealCompletionStalkEquivCompletedAtPrime (n : ℕ)
     AdicCompletion.evalₐ (maximalIdeal (CompletedAtPrime p)) n
         (maximalIdealCompletionStalkEquivCompletedAtPrime p x) =
       Ideal.quotientMap (maximalIdeal (CompletedAtPrime p) ^ n) (stalkToCompletedAtPrime p)
-        (Ideal.pow_le_comap_pow_of_le_comap (stalkToCompletedAtPrime p)
-          (map_maximalIdeal_stalkToCompletedAtPrime p ▸ Ideal.le_comap_map) n)
+        ((Ideal.pow_right_mono
+          (map_maximalIdeal_stalkToCompletedAtPrime p ▸ Ideal.le_comap_map) n).trans
+          (Ideal.le_comap_pow (stalkToCompletedAtPrime p) n))
         (AdicCompletion.evalₐ (maximalIdeal ((Spf A).presheaf.stalk p)) n x) :=
   (stalkToCompletedAtPrime p).evalₐ_adicCompletionMaximalIdealRingEquivOfQuotientMap _ _ n x
 
@@ -156,8 +158,8 @@ theorem evalₐ_maximalIdealCompletionLocalizationEquivCompletedAtPrime (n : ℕ
         (maximalIdealCompletionLocalizationEquivCompletedAtPrime p x) =
       Ideal.quotientMap (maximalIdeal (CompletedAtPrime p) ^ n)
         (algebraMap (Localization.AtPrime (p : PrimeSpectrum A).asIdeal) (CompletedAtPrime p))
-        (Ideal.pow_le_comap_pow_of_le_comap _
-          (Ideal.map_le_iff_le_comap.mp (map_maximalIdeal_le _)) n)
+        ((Ideal.pow_right_mono (Ideal.map_le_iff_le_comap.mp (map_maximalIdeal_le _)) n).trans
+          (Ideal.le_comap_pow _ n))
         (AdicCompletion.evalₐ
           (maximalIdeal (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)) n x) :=
   (algebraMap (Localization.AtPrime (p : PrimeSpectrum A).asIdeal)
