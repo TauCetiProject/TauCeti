@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis
+import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Symmetric
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 
 /-!
