@@ -63,6 +63,10 @@ Floer data only through their values at that point
 equal the pair-of-pants data beyond the height `T`, as do the data of the families that modify the
 pair of pants away from its ends, such as the pair of pants with continuation necks.
 
+Along a map `u + d`, the operator is the operator along `u` of the data read at the target point
+moved by `d`, with `K_t` corrected by `-ω(∂t d, ·)`
+(`TauCeti.SymplecticForm.floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right`).
+
 The bounds on `u` and on the slice defects on the ends are of the kind provided by the convergence
 of the ends of a Floer pair of pants to its asymptotic orbits. They are derived from that
 convergence, and the semi-Fredholm estimate of `D_u` in this norm with finite-dimensional kernel and
@@ -180,30 +184,40 @@ theorem mul_norm_floerLinearizationCoeff_positiveEndChart_le (ω : SymplecticFor
   have hr : 0 < r := positiveEndChartScale_pos q ζ
   exact Jw.mul_opNorm_le_of_eq_smul_sub_smul hid hdet hr
 
-/-- **The coefficient field on conformal jets on an end.** Let `u` solve the Floer equation for the
+/-- **The coefficient field on conformal jets on an end.** Let the perturbation `(K_s, K_t)` be the
 pair-of-pants perturbation of period-one `C²` Hamiltonians `H_q` at the point `w = φ'_q(ζ)` of the
-end `q`, with `ζ = (s, t)` and `s ≥ 2`, and let the structures at `w` be `J(w, ·) = J_q(t)`. If `B`
-bounds the coefficient field on jets of the end datum `H'_q(t) dt`, with the structures `J_q(t)`,
-along `u ∘ φ'_q` at `ζ`, then the coefficient field on the conformal jets of the cylindrical weight
-is at most `1 + B + (1 + B) B / 2π` at `w`. -/
+end `q`, with `ζ = (s, t)` and `s ≥ 2`, let `u` solve the Floer equation at `w`, and let the
+structures at `w` be `J(w, ·) = J_q(t)`. If `B` bounds the coefficient field on jets of the end
+datum `H'_q(t) dt`, with the structures `J_q(t)`, along `u ∘ φ'_q` at `ζ`, then the coefficient
+field on the conformal jets of the cylindrical weight is at most `1 + B + (1 + B) B / 2π` at `w`.
+The pair-of-pants perturbation itself is the case `K_s`, `K_t` equal to its components. -/
 theorem norm_floerConformalJetCoeff_positiveEndChart_le (ω : SymplecticForm V)
     (hH : ∀ q, Periodic (H q) 1) {q : Puncture} (hHs : ∀ t, ContDiff ℝ 2 (H q t))
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Jq : ℝ → V → AlmostComplexStructure V}
-    {u : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) (hJz : J (positiveEndChart q ζ) = Jq ζ.2)
+    {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hJz : J (positiveEndChart q ζ) = Jq ζ.2)
+    (hKs : Ks (positiveEndChart q ζ) = fun x ↦
+      pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x 1)
+    (hKt : Kt (positiveEndChart q ζ) = fun x ↦
+      pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x
+        Complex.I)
     (hu : DifferentiableAt ℝ u (positiveEndChart q ζ))
     (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
-      (ω.perturbedFDeriv
-        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
-        (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V)) {B : ℝ}
+      (ω.perturbedFDeriv Ks Kt u (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V)) {B : ℝ}
     (hB : ‖ω.floerJetCoeff (fun w y ↦ (Jq w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) ζ‖ ≤ B) :
     ‖ω.floerConformalJetCoeff cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
       (positiveEndChart q ζ)‖ ≤ 1 + B + (1 + B) * B / (2 * π) := by
+  rw [ω.floerConformalJetCoeff_congr_data _ u rfl
+    (Ks' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+    hKs hKt]
+  rw [ω.perturbedFDeriv_congr u hKs hKt
+    (Ks' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)]
+    at hfl
   -- The zeroth-order part `C(w)` is at most `(1 + B) B / (2π d)` with `d = |w - c_q|`, and the
   -- weight is at least `d⁻²`.
   have hne := equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ
@@ -213,6 +227,146 @@ theorem norm_floerConformalJetCoeff_positiveEndChart_le (ω : SymplecticForm V)
     (inv_nonneg.2 (mul_pos two_pos pi_pos).le)).trans_eq (by ring)
   rw [← mul_assoc, inv_mul_cancel₀ (mul_pos two_pos pi_pos).ne', one_mul]
   exact inv_sqrt_cylindricalWeight_le_norm_sub_endCenter q hne
+
+/-- **The zeroth-order parts of two pair-of-pants perturbations on an end.** Let `u` solve the
+Floer equations of the pair-of-pants perturbations of two families `H` and `H'` of period-one
+Hamiltonians, with each `H q t` and `H' q t` of class `C²`, for the same structures `J` at the
+point `w = φ'_q(ζ)` of the end `q`, with `ζ = (s, t)` and `s ≥ 2`. Then the difference of the
+zeroth-order parts `C(w)` and `C'(w)` of the linearized operators in the coordinate of `ℂ` is
+controlled by the difference of the zeroth-order parts `C_end(ζ)` and `C'_end(ζ)` of the
+linearized operators of the end data `positiveEndHamiltonian H q t dt` and
+`positiveEndHamiltonian H' q t dt` along `u ∘ φ'_q`, with the factor `2π |w - c_q|` of the chart:
+`2π |w - c_q| ‖C(w) - C'(w)‖ ≤ (1 + ‖J(w, u w)‖) ‖C_end(ζ) - C'_end(ζ)‖`. -/
+theorem mul_norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_positiveEndChart_le
+    (ω : SymplecticForm V) {H' : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hH' : ∀ q, Periodic (H' q) 1) {q : Puncture} (hHs : ∀ t, ContDiff ℝ 2 (H q t))
+    (hHs' : ∀ t, ContDiff ℝ 2 (H' q t)) {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    {u : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) (hu : DifferentiableAt ℝ u (positiveEndChart q ζ))
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
+      (ω.perturbedFDeriv
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+        (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hfl' : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
+      (ω.perturbedFDeriv
+        (fun z x ↦ pairOfPantsPerturbation H' (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H' (Complex.equivRealProdCLM.symm z) x Complex.I) u
+        (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V)) :
+    2 * π * ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ *
+        ‖ω.floerLinearizationCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+            u (positiveEndChart q ζ) -
+          ω.floerLinearizationCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ pairOfPantsPerturbation H' (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation H' (Complex.equivRealProdCLM.symm z) x Complex.I)
+            u (positiveEndChart q ζ)‖ ≤
+      (1 + ‖(J (positiveEndChart q ζ)
+          (u (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap‖) *
+        ‖ω.floerLinearizationCoeff
+            (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q) ζ -
+          ω.floerLinearizationCoeff
+            (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H' q ζ'.2) (u ∘ positiveEndChart q)
+            ζ‖ := by
+  rw [← positiveEndChartScale_apply]
+  -- The end coefficients are `(a - b J) C` and `(a - b J) C'` for `(a, b) = dφ'_q (1, 0)`, hence
+  -- so is their difference; and `a² + b²` is the square of the scale of the chart.
+  refine (J (positiveEndChart q ζ) (u (positiveEndChart q ζ))).mul_opNorm_le_of_eq_smul_sub_smul
+    (fun v ↦ ?_) (sq_positiveEndChartScale_eq_sq_add_sq q ζ).symm (positiveEndChartScale_pos q ζ)
+  rw [sub_apply, ω.floerLinearizationCoeff_comp_positiveEndChart_apply hH hHs hζ hu hfl v,
+    ω.floerLinearizationCoeff_comp_positiveEndChart_apply hH' hHs' hζ hu hfl' v, sub_apply,
+    map_sub, smul_sub, smul_sub]
+  abel
+
+/-- **Two pair-of-pants perturbations on an end.** Let `(J, K_s, K_t)` and `(J', K'_s, K'_t)` be
+the pair-of-pants data of two families `H` and `H'` of period-one Hamiltonians, with each `H q t`
+and `H' q t` of class `C²`, at the point `w = φ'_q(ζ)` of the end `q`, with `ζ = (s, t)` and
+`s ≥ 2`, and with the same structures `J(w, ·) = J'(w, ·) = J_q(t)` there. If `u` solves both Floer
+equations at `w`, the coefficient fields on the conformal jets of the cylindrical weight of the two
+linearized operators differ at `w` by at most `(1 + ‖J_q(t)(u w)‖) / 2π` times the difference of
+the zeroth-order parts `C_end` of the linearized operators of the end data
+`positiveEndHamiltonian H q t dt` and `positiveEndHamiltonian H' q t dt` along `u ∘ φ'_q` at `ζ`,
+with the structures `J_q(t)`. -/
+theorem mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_positiveEndChart_le
+    (ω : SymplecticForm V) {H' : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hH' : ∀ q, Periodic (H' q) 1) {q : Puncture} (hHs : ∀ t, ContDiff ℝ 2 (H q t))
+    (hHs' : ∀ t, ContDiff ℝ 2 (H' q t)) {J J' : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Jq : ℝ → V → AlmostComplexStructure V} {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) (hJz : J (positiveEndChart q ζ) = Jq ζ.2)
+    (hJz' : J' (positiveEndChart q ζ) = Jq ζ.2)
+    (hKs : Ks (positiveEndChart q ζ) = fun x ↦
+      pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x 1)
+    (hKt : Kt (positiveEndChart q ζ) = fun x ↦
+      pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x
+        Complex.I)
+    (hKs' : Ks' (positiveEndChart q ζ) = fun x ↦
+      pairOfPantsPerturbation H' (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x 1)
+    (hKt' : Kt' (positiveEndChart q ζ) = fun x ↦
+      pairOfPantsPerturbation H' (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x
+        Complex.I)
+    (hu : DifferentiableAt ℝ u (positiveEndChart q ζ))
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
+      (ω.perturbedFDeriv Ks Kt u (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hfl' : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J' (positiveEndChart q ζ) (u (positiveEndChart q ζ)))
+      (ω.perturbedFDeriv Ks' Kt' u (positiveEndChart q ζ) : ℝ × ℝ →ₗ[ℝ] V)) :
+    2 * π * ‖ω.floerConformalJetCoeff cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (positiveEndChart q ζ) -
+      ω.floerConformalJetCoeff cylindricalWeight
+        (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) Ks' Kt' u
+        (positiveEndChart q ζ)‖ ≤
+      (1 + ‖(Jq ζ.2 (u (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap‖) *
+        ‖ω.floerLinearizationCoeff (fun ζ' y ↦ (Jq ζ'.2 y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q) ζ -
+          ω.floerLinearizationCoeff (fun ζ' y ↦ (Jq ζ'.2 y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H' q ζ'.2) (u ∘ positiveEndChart q)
+            ζ‖ := by
+  set w := positiveEndChart q ζ
+  -- Both sets of data are read as pair-of-pants data with the structures `J`, as `J' w = J w`.
+  have hJJ' : J' w = J w := hJz'.trans hJz.symm
+  rw [ω.floerConformalJetCoeff_congr_data _ u rfl
+      (Ks' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (Kt' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+      hKs hKt,
+    ω.floerConformalJetCoeff_congr_data _ u
+      (J' := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (by simp only [hJJ'])
+      (Ks' := fun z x ↦ pairOfPantsPerturbation H' (Complex.equivRealProdCLM.symm z) x 1)
+      (Kt' := fun z x ↦ pairOfPantsPerturbation H' (Complex.equivRealProdCLM.symm z) x Complex.I)
+      hKs' hKt']
+  rw [ω.perturbedFDeriv_congr u hKs hKt
+    (Ks' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)]
+    at hfl
+  rw [ω.perturbedFDeriv_congr u hKs' hKt'
+    (Ks' := fun z x ↦ pairOfPantsPerturbation H' (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt' := fun z x ↦ pairOfPantsPerturbation H' (Complex.equivRealProdCLM.symm z) x Complex.I),
+    hJJ'] at hfl'
+  -- The end coefficients are read with the structures `J ∘ φ'_q`, which are `J_q(t)` at `ζ`.
+  have hCe (G : Puncture → ℝ → V → ℝ) :
+      ω.floerLinearizationCoeff
+          (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian G q ζ'.2) (u ∘ positiveEndChart q) ζ =
+        ω.floerLinearizationCoeff (fun ζ' y ↦ (Jq ζ'.2 y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian G q ζ'.2) (u ∘ positiveEndChart q) ζ :=
+    ω.floerLinearizationCoeff_congr_data _ (funext fun y ↦ congrArg
+      (fun J₀ : V → AlmostComplexStructure V ↦ (J₀ y).toLinearMap.toContinuousLinearMap) hJz)
+      rfl rfl
+  rw [← hCe H, ← hCe H', ← hJz]
+  -- On conformal jets only the zeroth-order parts differ, scaled by `ρ^(-1/2) ≤ |w - c_q|`.
+  refine le_trans ?_
+    (ω.mul_norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_positiveEndChart_le hH hH'
+      hHs hHs' hζ hu hfl hfl')
+  rw [mul_assoc (2 * π)]
+  gcongr
+  refine (ω.norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_le _ _ _ _ _ _ _ _).trans ?_
+  gcongr
+  exact inv_sqrt_cylindricalWeight_le_norm_sub_endCenter q
+    (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ)
 
 /-- **The linearized operator along a pair of pants is bounded on `W^{1,2}`.** Let `H_q` be jointly
 `C²` period-one Hamiltonians on the three ends of `S = ℂ ∖ {0, 1}`, let `(J, K_s, K_t)` be Floer
@@ -252,44 +406,51 @@ theorem memLp_floerConformalJetCoeff_pairOfPants (ω : SymplecticForm V)
     MemLp (ω.floerConformalJetCoeff cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
       (volume.restrict thricePuncturedSphereReal) := by
-  set S := thricePuncturedSphereReal
   have hcont : ContinuousOn (ω.floerConformalJetCoeff cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) S :=
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) thricePuncturedSphereReal :=
     ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight hJ hKs hKt hu
-  -- On the compact truncation `S_T` the field is continuous, hence bounded.
-  obtain ⟨B₀, hB₀⟩ := (isCompact_preimage_truncation T).exists_bound_of_continuousOn
-    (hcont.mono (preimage_truncation_subset_thricePuncturedSphereReal T))
   -- On each end the coefficient field of the end datum is bounded, by the estimate on cylinders.
   choose Bq hBq using fun q ↦ ω.exists_forall_norm_floerJetCoeff_le
     (contDiff_uncurry_positiveEndHamiltonian (hHs q)) (hJq q) (u ∘ positiveEndChart q) Cu Cδ
   set B := ∑ q, |Bq q|
   have hBqB (q : Puncture) : Bq q ≤ B := (le_abs_self _).trans
     (Finset.single_le_sum (f := fun q' ↦ |Bq q'|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ q))
-  refine memLp_top_of_bound
-    (hcont.aestronglyMeasurable isOpen_thricePuncturedSphereReal.measurableSet)
-    (max B₀ (1 + B + (1 + B) * B / (2 * π))) ?_
-  filter_upwards [ae_restrict_mem isOpen_thricePuncturedSphereReal.measurableSet] with z hz
-  by_cases hzT : Complex.equivRealProdCLM.symm z ∈ truncation T
-  · exact (hB₀ z hzT).trans (le_max_left _ _)
-  refine le_max_of_le_right ?_
-  -- A point beyond the truncation is `φ'_q(ζ)` for some end `q` and `ζ = (s, t)` with `s > T`
-  -- and `t ∈ [0, 1)`, where the data are the pair-of-pants data.
-  obtain ⟨q, ζ, ⟨hζ1, hζ2⟩, rfl⟩ := mem_iUnion.1
-    ((subset_preimage_truncation_union_iUnion_image_positiveEndChart T hz).resolve_left hzT)
+  -- Beyond the height `T` of the end `q`, the data are the pair-of-pants data.
+  refine memLp_top_of_continuousOn_of_norm_positiveEndChart_le hcont (T := T)
+    (M := 1 + B + (1 + B) * B / (2 * π)) fun q ζ hζ1 hζ2 ↦ ?_
   have hζT : T ≤ ζ.1 := le_of_lt hζ1
   have hζI : ζ.2 ∈ Icc (0 : ℝ) 1 := Ico_subset_Icc_self hζ2
-  obtain ⟨hKsq, hKtq⟩ := hKend q ζ hζT
-  rw [ω.floerConformalJetCoeff_congr_data _ u rfl
-    (Ks' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-    (Kt' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-    hKsq hKtq]
-  refine ω.norm_floerConformalJetCoeff_positiveEndChart_le hH
+  have hz : positiveEndChart q ζ ∈ thricePuncturedSphereReal :=
+    positiveEndChart_mem_thricePuncturedSphereReal (by linarith)
+  exact ω.norm_floerConformalJetCoeff_positiveEndChart_le hH
     (fun t ↦ (hHs q).comp (contDiff_const.prodMk contDiff_id)) (hT.trans hζT) (hJend q ζ hζT)
+    (hKend q ζ hζT).1 (hKend q ζ hζT).2
     ((hu.differentiableOn one_ne_zero).differentiableAt
-      (isOpen_thricePuncturedSphereReal.mem_nhds hz)) ?_
+      (isOpen_thricePuncturedSphereReal.mem_nhds hz)) (hfl q ζ hζT)
     ((hBq q ζ hζI (hub q ζ hζT hζI) (hδ q ζ hζT hζI)).trans (hBqB q))
-  rw [← ω.perturbedFDeriv_congr u (Ks := Ks) (Kt := Kt) hKsq hKtq]
-  exact hfl q ζ hζT
+
+/-- Along a map `u + d` with `u` and `d` differentiable on `S`, the pair-of-pants operator is the
+operator along `u` of the data read at the target point moved by `d`, with `K_t` corrected by
+`-ω(∂t d, ·)`. This is
+`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right` for `C²`
+Hamiltonians `K_t`. -/
+theorem floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right
+    (ω : SymplecticForm V) {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {u d : ℝ × ℝ → V} (hu : ∀ z ∈ thricePuncturedSphereReal, DifferentiableAt ℝ u z)
+    (hd : ∀ z ∈ thricePuncturedSphereReal, DifferentiableAt ℝ d z)
+    (hKt : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Kt) (z, u z + d z)) :
+    ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (fun w ↦ u w + d w) =
+      ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+        (fun z y ↦ (J z (y + d z)).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ Ks z (y + d z))
+        (fun z y ↦ Kt z (y + d z) - ω (fderiv ℝ d z stdComplexLineImag) y) u := by
+  have hKtd (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
+      ∀ᶠ y in nhds (u z + d z), DifferentiableAt ℝ (Kt z) y :=
+    (((hKt z hz).comp (u z + d z) (contDiffAt_const.prodMk contDiffAt_id)).eventually
+      (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
+  exact ω.floerConformalSobolevOperator_fun_add_eq_comp_add_right
+    isOpen_thricePuncturedSphereReal.measurableSet _ Ks Kt hu hd hKtd
 
 end SymplecticForm
 

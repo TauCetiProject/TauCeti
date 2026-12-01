@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Algebra.Group.AddSubgroup.CharacterAnnihilator
+import TauCeti.Topology.Circle.Arc
 
 /-!
 # Topology of character annihilators
@@ -82,12 +83,11 @@ theorem isOpen_setOf_sub_mem_characterAnnihilator (hU : IsCompact (U : Set V))
   have hSo : IsOpen S :=
     (Circle.isOpen_centeredArc _).preimage
       (hψL.div' (hψL.comp (continuous_fst.prodMk continuous_const)))
-  have hone : (1 : Circle) ∈ Circle.centeredArc (π / 2) :=
-    ⟨0, by simp [pi_pos], Circle.exp_zero⟩
   refine isOpen_iff_forall_mem_open.mpr fun w₁ hw₁ ↦ ?_
   have hsub : (U : Set V) ×ˢ ({w₁} : Set W) ⊆ S := by
     rintro ⟨u, w⟩ ⟨hu, rfl⟩
-    simpa [hS, ← map_sub_right_eq_div, (mem_characterAnnihilator.mp hw₁) u hu] using hone
+    simpa [hS, ← map_sub_right_eq_div, (mem_characterAnnihilator.mp hw₁) u hu] using
+      Circle.one_mem_centeredArc (by positivity)
   obtain ⟨A, B, -, hBo, hUA, hw₁B, hAB⟩ :=
     generalized_tube_lemma hU isCompact_singleton hSo hsub
   refine ⟨B, fun w hw ↦ mem_characterAnnihilator.mpr fun u hu ↦ ?_, hBo,

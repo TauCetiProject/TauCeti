@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
-import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.Normed.Module.Span
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
@@ -57,6 +58,8 @@ diffeomorphisms.
 * `LinearIsometry.apply_eq_of_map_single`: a linear isometry of Euclidean spaces sending the `i`-th
   standard basis vector to the `j`-th one reads the `i`-th coordinate off as the `j`-th coordinate
   of the image.
+* `LinearIsometry.inner_apply_eq_zero_of_anticomm`: a map anticommuting with a linear
+  isometry sends its fixed vectors to vectors orthogonal to them.
 * `LinearMap.eq_of_apply_eq_of_eqOn_orthogonal`: linear maps agreeing on a vector and
   its orthogonal complement are equal, without a unit-norm assumption.
 * `LinearIsometryEquiv.eq_extendOrthogonalComplement_iff`: a linear isometry equals the
@@ -86,6 +89,16 @@ open scoped InnerProductSpace
 
 variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- A map anticommuting with a linear isometry `R` of `E` sends the fixed vectors of `R` to vectors
+orthogonal to them: `⟪v, T w⟫ = ⟪R v, R (T w)⟫ = -⟪v, T w⟫` for `v, w` fixed by `R`. For `R` the
+conjugation of `ℂⁿ` and `T = i`, this is the orthogonality of `ℝⁿ` and `iℝⁿ`. -/
+theorem inner_apply_eq_zero_of_anticomm (R : E →ₗᵢ[𝕜] E) {T : E → E}
+    (hT : ∀ v, R (T v) = -T (R v)) {v w : E} (hv : R v = v) (hw : R w = w) :
+    ⟪v, T w⟫_𝕜 = 0 := by
+  have h := R.inner_map_map v (T w)
+  rw [hv, hT, hw, inner_neg_right] at h
+  exact self_eq_neg.1 h.symm
 
 /-- A linear isometry `f` maps the orthogonal complement of `v` into the orthogonal complement of
 `f v`. -/
@@ -229,6 +242,25 @@ theorem eq_extendOrthogonalComplement_iff
   apply LinearMap.eq_of_apply_eq_of_eqOn_orthogonal (x := x)
   · simpa using hfx
   · simpa using hf
+
+/-- If `T` is injective and anticommutes with an involutive linear isometry equivalence `R`,
+then a vector `v` is fixed by `R` whenever `T v` is orthogonal to every fixed vector of `R`. -/
+theorem apply_eq_self_of_forall_inner_eq_zero_of_anticomm {R : E ≃ₗᵢ[𝕜] E}
+    (hR : Function.Involutive R) {T : E → E} (hT : Function.Injective T)
+    (hRT : ∀ w, R (T w) = -T (R w)) {v : E}
+    (horth : ∀ w, R w = w → ⟪w, T v⟫_𝕜 = 0) : R v = v := by
+  let w := T v + R (T v)
+  have hw : R w = w := by simp [w, hR (T v), add_comm]
+  have hleft : ⟪w, T v⟫_𝕜 = 0 := horth w hw
+  have hright : ⟪w, R (T v)⟫_𝕜 = 0 := by
+    simpa only [hw] using (R.inner_map_map w (T v)).trans hleft
+  have hww : ⟪w, w⟫_𝕜 = 0 := by
+    calc
+      _ = ⟪w, T v⟫_𝕜 + ⟪w, R (T v)⟫_𝕜 := inner_add_right _ _ _
+      _ = _ := by rw [hleft, hright, add_zero]
+  have hw0 : T v + R (T v) = 0 := inner_self_eq_zero.mp hww
+  rw [hRT, ← sub_eq_add_neg] at hw0
+  exact hT (sub_eq_zero.mp hw0).symm
 
 end LinearIsometryEquiv
 
@@ -379,6 +411,24 @@ theorem inner_add_smul (e : E) (he : ‖e‖ = 1) (y : (ℝ ∙ e)ᗮ) (t : ℝ)
     ⟪e, (y : E) + t • e⟫ = t := by
   rw [← orthogonalLineEquiv_apply e he, ← orthogonalLineEquiv_symm_snd e he,
     ContinuousLinearEquiv.symm_apply_apply]
+
+/-- A unit vector in dimension `n + 1` admits orthogonal coordinates with Euclidean
+transverse factor and with height along the given vector as the last coordinate. -/
+theorem exists_orthogonalLineEuclideanIsometry {n : ℕ}
+    (hE : Module.finrank ℝ E = n + 1) (e : E) (he : ‖e‖ = 1) :
+    ∃ f : WithLp 2 (EuclideanSpace ℝ (Fin n) × ℝ) ≃ₗᵢ[ℝ] E,
+      ∀ p : EuclideanSpace ℝ (Fin n) × ℝ, ⟪e, f (WithLp.toLp 2 p)⟫ = p.2 := by
+  have hne : e ≠ 0 := by
+    intro h
+    simp [h] at he
+  let : Fact (Module.finrank ℝ E = n + 1) := ⟨hE⟩
+  let b : OrthonormalBasis (Fin n) ℝ (ℝ ∙ e)ᗮ := .fromOrthogonalSpanSingleton n hne
+  let f := (LinearIsometryEquiv.withLpProdCongr 2 b.repr.symm (.refl ℝ ℝ)).trans
+    (orthogonalLineIsometry e he)
+  refine ⟨f, fun ⟨y, t⟩ ↦ ?_⟩
+  simp only [f, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.withLpProdCongr_apply,
+    WithLp.toLp_fst, WithLp.toLp_snd, LinearIsometryEquiv.coe_refl, id_eq]
+  rw [orthogonalLineIsometry_apply e he, inner_add_smul e he]
 
 end TauCeti
 

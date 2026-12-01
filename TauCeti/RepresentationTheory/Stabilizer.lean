@@ -31,7 +31,8 @@ and subset stabilizers across standard constructions on representations:
   (`Representation.Equiv.stabilizer_apply`), and quotients
   (`Subrepresentation.le_stabilizer_quotient_mk`);
 * restriction along a group homomorphism (`Representation.stabilizer_comp` and
-  `Representation.map_stabilizer_comp_of_surjective`), trivial and subsingleton representations,
+  `Representation.map_stabilizer_comp_of_surjective`), vectors fixed by all of `G`
+  (`Representation.stabilizer_eq_top_of_forall`), trivial and subsingleton representations,
   binary and arbitrary products (`Representation.stabilizer_prod`, `Representation.stabilizer_pi`,
   `Representation.stabilizer_pi_ofMulAction_quotient_basepoint`), and kernels of tensor
   products and Hom representations (`Representation.ker_inf_ker_le_ker_tprod`,
@@ -47,8 +48,12 @@ For a vector `v : V`, the **orbit map** `G ⧸ stabilizer ρ v → V`, `[g] ↦ 
 (`Representation.orbitMap`), is well defined because `ρ g v` depends only on the coset
 `g (stabilizer ρ v)`. It is equivariant for the action of `G` on the cosets by left multiplication
 (`Representation.orbitMap_smul`), injective (`Representation.orbitMap_injective`), and its range is
-the orbit `{ρ g v | g ∈ G}` of `v` (`Representation.range_orbitMap`). The coadjoint orbit
-`G ⧸ G_ν` of a Lie group, with the orbit map of the coadjoint representation, is the main instance.
+the orbit `{ρ g v | g ∈ G}` of `v` (`Representation.range_orbitMap`). For a vector fixed by
+every element of `G`, as in a trivial representation, it is constant
+(`Representation.orbitMap_eq_self_of_forall`, `Representation.orbitMap_eq_self`) on a single coset
+(`Representation.subsingleton_quotient_stabilizer_of_forall`,
+`Representation.subsingleton_quotient_stabilizer`). The coadjoint orbit `G ⧸ G_ν` of a Lie group,
+with the orbit map of the coadjoint representation, is the main instance.
 
 Let a group `G` act linearly on an `R`-module `M` through `ρ`. Every element fixing a set `s`
 pointwise fixes `Submodule.span R s` (`Representation.biInf_stabilizer_span`), and pulling `ρ` back
@@ -69,6 +74,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Subrepresentation.stabilizer_toRepresentation`
 * `Representation.IntertwiningMap.stabilizer_apply_of_injective`
 * `Representation.Equiv.stabilizer_apply`
+* `Representation.stabilizer_eq_top_iff_mem_invariants`: the vectors with stabilizer `⊤` are the
+  invariants.
 * `Representation.stabilizer_prod`, `Representation.stabilizer_pi`, and
   `Representation.stabilizer_pi_ofMulAction_quotient_basepoint`
 * `Representation.stabilizer_directSum`, `Representation.stabilizer_directSum_eq_iInf_support`:
@@ -78,11 +85,15 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 * `Representation.stabilizer_ofMulAction_single` and `Representation.finite_stabilizer_leftRegular`
 * `Representation.isTrivial_comp_subtype_iff` and
   `Representation.le_stabilizer_of_isTrivial_comp_subtype`
-* `Representation.mem_invariants_comp_subtype_iff`
+* `Representation.mem_invariants_comp_subtype_iff`,
+  `Representation.invariants_comp_subtype_antitone`, `Representation.map_invariants_comp_subtype`:
+  invariants of subgroups, their monotonicity, and their transport under conjugation.
 * `Representation.le_stabilizer_ofMulAction`
 * `Representation.le_stabilizer_dual`
 * `Representation.orbitMap_smul`, `Representation.orbitMap_injective`,
-  `Representation.range_orbitMap`
+  `Representation.range_orbitMap`, `Representation.finsum_mem_range_eq_finsum_out` and
+  `Representation.natCard_range_eq_index_stabilizer`: the orbit is in bijection with the cosets of
+  the stabilizer.
 * `Representation.biInf_stabilizer_span`: pointwise stabilizer of `Submodule.span R s`.
 * `Representation.stabilizer_comp`, `Representation.map_stabilizer_comp_of_surjective`,
   `Representation.comap_mk'_stabilizer_ofQuotient`, and `Representation.map_mk'_stabilizer`:
@@ -146,12 +157,15 @@ theorem IntertwiningMap.stabilizer_apply_of_injective (f : ρ.IntertwiningMap σ
 theorem Equiv.stabilizer_apply (e : Equiv ρ σ) (v : V) : σ.stabilizer (e v) = ρ.stabilizer v :=
   e.toIntertwiningMap.stabilizer_apply_of_injective (EquivLike.injective e) v
 
+/-- A vector fixed by every element of `G` has stabilizer `⊤`. -/
+theorem stabilizer_eq_top_of_forall {v : V} (hv : ∀ g, ρ g v = v) : ρ.stabilizer v = ⊤ :=
+  eq_top_iff.2 fun g _ ↦ mem_stabilizer.2 (hv g)
+
 /-- Every vector in a trivial representation has stabilizer `⊤`. -/
 @[simp]
 theorem stabilizer_eq_top (ρ : Representation A G V) [ρ.IsTrivial] (v : V) :
-    ρ.stabilizer v = ⊤ := by
-  ext g
-  simp [isTrivial_apply]
+    ρ.stabilizer v = ⊤ :=
+  stabilizer_eq_top_of_forall fun g ↦ isTrivial_apply ρ g v
 
 /-- Every vector in a representation on a subsingleton module has stabilizer `⊤`. -/
 @[simp]
@@ -312,6 +326,35 @@ theorem mem_invariants_comp_subtype_iff {H : Subgroup G} {v : V} :
     v ∈ invariants (ρ.comp H.subtype) ↔ H ≤ ρ.stabilizer v := by
   simp [mem_invariants, IsConcreteLE.le_iff]
 
+/-- A vector has stabilizer `⊤` exactly when it is invariant. -/
+theorem stabilizer_eq_top_iff_mem_invariants {v : V} :
+    ρ.stabilizer v = ⊤ ↔ v ∈ ρ.invariants := by
+  rw [eq_top_iff, mem_invariants]
+  exact ⟨fun h g ↦ mem_stabilizer.1 (h (Subgroup.mem_top g)), fun h g _ ↦ mem_stabilizer.2 (h g)⟩
+
+/-- The invariants of the restriction to a subgroup shrink as the subgroup grows. -/
+theorem invariants_comp_subtype_antitone :
+    Antitone fun H : Subgroup G ↦ invariants (ρ.comp H.subtype) := fun _ _ hHK _ hv ↦
+  mem_invariants_comp_subtype_iff.2 (hHK.trans (mem_invariants_comp_subtype_iff.1 hv))
+
+/-- `ρ g` maps the invariants of a subgroup `H` onto the invariants of its conjugate `g H g⁻¹`. -/
+theorem map_invariants_comp_subtype (g : G) (H : Subgroup G) :
+    (invariants (ρ.comp H.subtype)).map (ρ g) =
+      invariants (ρ.comp (H.map (MulAut.conj g)).subtype) := by
+  ext w
+  constructor
+  · rintro ⟨v, hv, rfl⟩
+    rw [SetLike.mem_coe, mem_invariants_comp_subtype_iff] at hv
+    rw [mem_invariants_comp_subtype_iff, stabilizer_conj]
+    exact Subgroup.map_mono hv
+  · intro hw
+    refine ⟨ρ g⁻¹ w, ?_, self_inv_apply ρ g w⟩
+    rw [mem_invariants_comp_subtype_iff] at hw
+    rw [SetLike.mem_coe, mem_invariants_comp_subtype_iff, stabilizer_conj]
+    intro h hh
+    exact Subgroup.mem_map.2 ⟨g * h * g⁻¹, hw (Subgroup.mem_map.2 ⟨h, hh, rfl⟩), by
+      simp [mul_assoc]⟩
+
 end CommRing
 
 section OrbitMap
@@ -351,9 +394,48 @@ theorem orbitMap_injective : Function.Injective (ρ.orbitMap v) := by
   rw [map_mul, mul_apply_eq_comp, ← hxy, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel,
     map_one, one_apply_eq_self]
 
+variable {ρ v} in
+/-- The orbit map of a vector `v` fixed by every element of `G` is constant: every coset is sent
+to `v`. -/
+theorem orbitMap_eq_self_of_forall (hv : ∀ g, ρ g v = v) (x : G ⧸ ρ.stabilizer v) :
+    ρ.orbitMap v x = v := by
+  induction x using QuotientGroup.induction_on with
+  | H g => rw [orbitMap_mk, hv]
+
+/-- In a trivial representation the orbit map is constant: every coset is sent to `v`. -/
+@[simp]
+theorem orbitMap_eq_self [ρ.IsTrivial] (x : G ⧸ ρ.stabilizer v) : ρ.orbitMap v x = v :=
+  orbitMap_eq_self_of_forall (fun g ↦ isTrivial_apply ρ g v) x
+
+variable {ρ v} in
+/-- The orbit of a vector `v` fixed by every element of `G` is a point: its stabilizer is `⊤`, so
+there is only one coset. -/
+theorem subsingleton_quotient_stabilizer_of_forall (hv : ∀ g, ρ g v = v) :
+    Subsingleton (G ⧸ ρ.stabilizer v) := by
+  rw [stabilizer_eq_top_of_forall hv]
+  exact QuotientGroup.subsingleton_quotient_top
+
+/-- In a trivial representation the orbit of `v` is a point: its stabilizer is `⊤`, so there is
+only one coset. -/
+instance subsingleton_quotient_stabilizer [ρ.IsTrivial] : Subsingleton (G ⧸ ρ.stabilizer v) :=
+  subsingleton_quotient_stabilizer_of_forall fun g ↦ isTrivial_apply ρ g v
+
 /-- The range of the orbit map is the orbit `{ρ g v | g ∈ G}` of `v`. -/
 theorem range_orbitMap : Set.range (ρ.orbitMap v) = Set.range fun g : G ↦ ρ g v :=
   (QuotientGroup.mk_surjective.range_comp (ρ.orbitMap v)).symm
+
+/-- The sum over the orbit of `v` is the sum over the cosets of its stabilizer. -/
+theorem finsum_mem_range_eq_finsum_out :
+    ∑ᶠ w ∈ Set.range fun g : G ↦ ρ g v, w = ∑ᶠ q : G ⧸ ρ.stabilizer v, ρ q.out v := by
+  rw [← range_orbitMap, finsum_mem_range (ρ.orbitMap_injective v)]
+  refine finsum_congr fun q ↦ ?_
+  conv_lhs => rw [← QuotientGroup.out_eq' q]
+  exact ρ.orbitMap_mk v _
+
+/-- **Orbit–stabilizer**: the orbit of `v` has as many points as the cosets of its stabilizer. -/
+theorem natCard_range_eq_index_stabilizer :
+    Nat.card (Set.range fun g : G ↦ ρ g v) = (ρ.stabilizer v).index := by
+  rw [← range_orbitMap, Nat.card_range_of_injective (ρ.orbitMap_injective v), Subgroup.index]
 
 end OrbitMap
 

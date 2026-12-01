@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permutation
+public import TauCeti.LinearAlgebra.Matrix.Antitranspose
 
 /-!
 # The special orthogonal group of the antidiagonal form
@@ -39,6 +40,11 @@ The diagonal torus `diag(t₁, …, tₙ, (1), tₙ⁻¹, …, t₁⁻¹)` is in
 ## Main declarations
 
 * `TauCeti.AntidiagonalSpecialOrthogonal.formMatrix`: the antidiagonal matrix `J_l`.
+* `TauCeti.AntidiagonalSpecialOrthogonal.formMatrix_mul_transpose_mul_formMatrix`: the adjoint
+  `J_l Yᵀ J_l` for `J_l` is the antitranspose `Matrix.antitranspose`; a matrix `g` preserves `J_l`
+  exactly when `g * gᴬ = 1` (`mul_formMatrix_mul_transpose_eq_iff`), equivalently
+  `gᵀ J_l g = J_l` (`transpose_mul_formMatrix_mul_eq_iff`), and `Yᴬ = -Y` exactly when
+  `Yᵀ J_l + J_l Y = 0` (`antitranspose_eq_neg_iff`).
 * `TauCeti.AntidiagonalSpecialOrthogonal.pointsSubgroup`: the subgroup
   `{g ∈ GL_l(A) : det g = 1, g J_l gᵀ = J_l}`, with its maps along ring homomorphisms.
 * `TauCeti.AntidiagonalSpecialOrthogonal.definingHopfIdeal`,
@@ -50,6 +56,9 @@ The diagonal torus `diag(t₁, …, tₙ, (1), tₙ⁻¹, …, t₁⁻¹)` is in
   `pointsSubgroup l A`, naturally in `A` (`pointsMulEquiv_mapValue`).
 * `TauCeti.AntidiagonalSpecialOrthogonal.coordinateHopfAlgebraBaseChangeIso`: the coordinate
   Hopf algebra commutes with base change along every `R → K`.
+* `TauCeti.AntidiagonalSpecialOrthogonal.groupSchemeBaseChangeIso`: so does the group scheme,
+  compatibly with the inclusions into `GL_l`
+  (`map_inclusion_comp_groupSchemeBaseChangeIso_hom`).
 
 ## References
 
@@ -165,7 +174,59 @@ theorem diagonal_mul_formMatrix_mul_transpose_diagonal_eq_iff (d : Fin l → T) 
     ext i j
     rw [diagonal_mul_formMatrix_mul_transpose_diagonal, formMatrix_apply, h]
 
+/-- Framing the transpose by `J_l` gives the antitranspose: `J_l Yᵀ J_l = Yᴬ`. -/
+theorem formMatrix_mul_transpose_mul_formMatrix (Y : Matrix (Fin l) (Fin l) T) :
+    formMatrix T l * Yᵀ * formMatrix T l = Y.antitranspose := by
+  ext i j
+  rw [mul_formMatrix_apply, formMatrix_mul_apply, transpose_apply, antitranspose_apply]
+
 end FormMatrixRing
+
+/-- **A matrix preserves `J_l` exactly when its antitranspose is a right inverse**:
+`g J_l gᵀ = J_l ↔ g * gᴬ = 1`. -/
+theorem mul_formMatrix_mul_transpose_eq_iff {T : Type*} [Semiring T] {l : ℕ}
+    (g : Matrix (Fin l) (Fin l) T) :
+    g * formMatrix T l * gᵀ = formMatrix T l ↔ g * g.antitranspose = 1 := by
+  rw [← formMatrix_mul_transpose_mul_formMatrix]
+  constructor
+  · intro h
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, h, formMatrix_mul_self]
+  · intro h
+    calc g * formMatrix T l * gᵀ =
+          g * (formMatrix T l * gᵀ * formMatrix T l) * formMatrix T l := by
+          simp only [Matrix.mul_assoc, formMatrix_mul_self, Matrix.mul_one]
+      _ = formMatrix T l := by rw [h, Matrix.one_mul]
+
+/-- **`gᵀ J_l g = J_l` exactly when the antitranspose of `g` is a right inverse**:
+`gᵀ J_l g = J_l ↔ g * gᴬ = 1`. -/
+theorem transpose_mul_formMatrix_mul_eq_iff {T : Type*} [CommRing T] {l : ℕ}
+    (g : Matrix (Fin l) (Fin l) T) :
+    gᵀ * formMatrix T l * g = formMatrix T l ↔ g * g.antitranspose = 1 := by
+  rw [mul_eq_one_comm, ← formMatrix_mul_transpose_mul_formMatrix]
+  constructor
+  · intro h
+    rw [Matrix.mul_assoc] at h
+    simp only [Matrix.mul_assoc, h, formMatrix_mul_self]
+  · intro h
+    calc gᵀ * formMatrix T l * g
+        = formMatrix T l * (formMatrix T l * gᵀ * formMatrix T l * g) := by
+          simp only [← Matrix.mul_assoc, formMatrix_mul_self, Matrix.one_mul]
+      _ = formMatrix T l := by rw [h, Matrix.mul_one]
+
+/-- **A matrix is anti-fixed by the antitranspose exactly when it is skew for `J_l`**:
+`Yᴬ = -Y ↔ Yᵀ J_l + J_l Y = 0`. -/
+theorem antitranspose_eq_neg_iff {T : Type*} [Ring T] {l : ℕ} (Y : Matrix (Fin l) (Fin l) T) :
+    Y.antitranspose = -Y ↔ Yᵀ * formMatrix T l + formMatrix T l * Y = 0 := by
+  rw [← formMatrix_mul_transpose_mul_formMatrix]
+  constructor
+  · intro h
+    calc Yᵀ * formMatrix T l + formMatrix T l * Y
+        = formMatrix T l * (formMatrix T l * Yᵀ * formMatrix T l) + formMatrix T l * Y := by
+          simp only [← Matrix.mul_assoc, formMatrix_mul_self, Matrix.one_mul]
+      _ = 0 := by rw [h, Matrix.mul_neg, neg_add_cancel]
+  · intro h
+    rw [Matrix.mul_assoc, eq_neg_of_add_eq_zero_left h, Matrix.mul_neg, ← Matrix.mul_assoc,
+      formMatrix_mul_self, Matrix.one_mul]
 
 /-- The determinant of `J_l` is a unit, as `J_l² = 1`. -/
 theorem isUnit_det_formMatrix {T : Type*} [CommRing T] {l : ℕ} : IsUnit (formMatrix T l).det :=
@@ -467,6 +528,16 @@ theorem baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom 
     (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K l)
     (map_baseChangeHopfIdeal_definingHopfIdeal R l K)
 
+/-- The inverse base-change isomorphism of `SO_l^J` is compatible with the quotient coordinate
+morphisms. -/
+@[reassoc]
+theorem coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_inv :
+    coordinateMap K l ≫ (coordinateHopfAlgebraBaseChangeIso R l K).inv =
+      (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K l).inv ≫
+        CommHopfAlgCat.baseChangeMap (K := K) (coordinateMap R l) := by
+  rw [coordinateMap_def, coordinateMap_def, coordinateHopfAlgebraBaseChangeIso]
+  exact CommHopfAlgCat.mkQuotient_comp_quotientBaseChangeIsoOfMapEq_inv _ _ _ _
+
 /-- The finite-type coordinate Hopf algebra of `SO_l^J` commutes with base change. -/
 noncomputable def finiteTypeCoordinateHopfAlgebraBaseChangeIso :
     FiniteTypeCommHopfAlgCat.baseChange (K := K) (finiteTypeCoordinateHopfAlgebra R l) ≅
@@ -477,5 +548,45 @@ noncomputable def finiteTypeCoordinateHopfAlgebraBaseChangeIso :
     (coordinateHopfAlgebraBaseChangeIso R l K)
 
 end BaseChange
+
+/-! ### Base change of the group scheme -/
+
+section GroupSchemeBaseChange
+
+open _root_.AlgebraicGeometry
+
+variable (K : Type u) [CommRing K] [Algebra R K]
+
+/-- **Base change of the group scheme `SO_l^J`**: its base change to `K` is the group scheme
+`SO_l^J` over `K`, the Hopf-ideal base-change comparison of `GL_l` at the defining Hopf ideals. -/
+noncomputable def groupSchemeBaseChangeIso :
+    (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).mapGrp.obj
+        (groupScheme R l) ≅ groupScheme K l :=
+  GeneralLinear.hopfIdealBaseChangeIso R K l (definingHopfIdeal R l) (definingHopfIdeal K l)
+    (coordinateHopfAlgebraBaseChangeIso R l K).symm
+
+/-- The base-change isomorphism of `SO_l^J` is the Hopf-ideal base-change comparison of `GL_l`
+for the inverse base-change isomorphism of coordinate Hopf algebras. -/
+theorem groupSchemeBaseChangeIso_def :
+    groupSchemeBaseChangeIso R l K =
+      GeneralLinear.hopfIdealBaseChangeIso R K l (definingHopfIdeal R l)
+        (definingHopfIdeal K l) (coordinateHopfAlgebraBaseChangeIso R l K).symm :=
+  (rfl)
+
+/-- **Base change of `SO_l^J` is compatible with the inclusions.** Along the base-change
+isomorphisms, the base change of the inclusion of `SO_l^J` into `GL_l` over `R` is the inclusion
+over `K`. -/
+@[reassoc]
+theorem map_inclusion_comp_groupSchemeBaseChangeIso_hom :
+    (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).mapGrp.map
+          (inclusion R l) ≫ (GeneralLinear.groupSchemeBaseChangeIso R K l).hom =
+      (groupSchemeBaseChangeIso R l K).hom ≫ inclusion K l := by
+  have he := coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_inv R l K
+  rw [coordinateMap_def, coordinateMap_def] at he
+  rw [inclusion_def, inclusion_def, groupSchemeBaseChangeIso_def]
+  exact GeneralLinear.map_hopfIdealInclusion_comp_groupSchemeBaseChangeIso R K l _ _
+    (coordinateHopfAlgebraBaseChangeIso R l K).symm he
+
+end GroupSchemeBaseChange
 
 end TauCeti.AntidiagonalSpecialOrthogonal

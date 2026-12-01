@@ -229,6 +229,28 @@ def restrict (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
 theorem restrict_apply (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) (x : U) :
     dsimp% only [ContinuousMap.coe_mk] (s.restrict U x = s x) := (rfl)
 
+/-- Restriction to an open subset is pullback along its inclusion. -/
+theorem restrict_eq_pullback (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
+    s.restrict U = s.pullback (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯) :=
+  (rfl)
+
+/-- An ambient section that agrees on an open neighbourhood with a section of the pullback
+along an open inclusion is `C^n` at that point. -/
+theorem contMDiffAt_of_eqOn_open {U : Opens M}
+    (s : Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯)
+    {O : Set M} (ho : IsOpen O) (hOU : O ⊆ U)
+    {g : ∀ x, V x} (heq : ∀ x (hx : x ∈ O), g x = s ⟨x, hOU hx⟩) {x : M} (hx : x ∈ O) :
+    ContMDiffAt I (I.prod 𝓘(𝕜, F)) n (T% g) x := by
+  let u : U := ⟨x, hOU hx⟩
+  let b : C(U, M) := ⟨Subtype.val, continuous_subtypeVal⟩
+  have hs : ContMDiff I (I.prod 𝓘(𝕜, F)) n
+      (fun y : U ↦ TotalSpace.mk' F (y : M) (s y)) :=
+    (Pullback.contMDiff_lift b contMDiff_subtypeVal).comp s.contMDiff
+  apply (contMDiffAt_subtype_iff (x := u)).1
+  apply hs.contMDiffAt.congr_of_eventuallyEq
+  filter_upwards [(ho.preimage continuous_subtypeVal).mem_nhds hx] with y hy
+  exact congrArg (TotalSpace.mk' F (y : M)) (heq y hy)
+
 end Restriction
 
 variable [∀ x, AddCommGroup (V x)]
@@ -285,6 +307,11 @@ theorem restrictLinearMap_apply (U : Opens M) (s : Cₛ^n⟮I; F, V⟯) :
     dsimp% only [ContinuousMap.coe_mk]
       (restrictLinearMap I F n V U s = s.restrict U) := (rfl)
 
+@[simp]
+theorem restrict_sum {ι : Type*} (t : Finset ι) (f : ι → Cₛ^n⟮I; F, V⟯) (U : Opens M) :
+    (∑ i ∈ t, f i).restrict U = ∑ i ∈ t, (f i).restrict U :=
+  map_sum (restrictLinearMap I F n V U) f t
+
 /-! ### Functions with values in a normed algebra -/
 
 section NormedAlgebra
@@ -319,6 +346,16 @@ instance instSMulCommClassContMDiffMapOfNormedAlgebra :
 theorem const_smul_of_normedAlgebra (c : 𝕜') (s : Cₛ^n⟮I; F, V⟯) :
     (ContMDiffMap.const c : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯) • s = c • s :=
   ext fun _ ↦ (rfl)
+
+/-- Multiplication by a `𝕜'`-valued function is supported in both the support of the function and
+that of the section. -/
+theorem tsupport_smul_function_subset_of_normedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯)
+    (s : Cₛ^n⟮I; F, V⟯) : (f • s).tsupport ⊆ _root_.tsupport f ∩ s.tsupport := by
+  refine (tsupport_subset_iff ((_root_.isClosed_tsupport f).inter s.isClosed_tsupport)).2
+    fun x hx ↦ ?_
+  by_cases hf : x ∈ _root_.tsupport f
+  · simp [s.eq_zero_of_notMem_tsupport fun hs ↦ hx ⟨hf, hs⟩]
+  · simp [_root_.image_eq_zero_of_notMem_tsupport hf]
 
 section Pullback
 

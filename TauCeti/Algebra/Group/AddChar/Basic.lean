@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 
 /-!
 # Additive characters
@@ -18,6 +20,8 @@ import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 ## Main results
 
 * `AddChar.map_sum_eq_prod`: an additive character turns finite sums into products.
+* `AddChar.apply_eq_prod_single`: an additive character of a finite product of additive monoids is
+  the product of its values on the components.
 * `AddChar.map_eq_one_of_add_eq_zero`: an additive character trivial at `x` is trivial at every
   additive left inverse of `x`, even over a monoid.
 * `AddChar.pow_char_eq_one`: every additive character on a ring of characteristic `p`, such as
@@ -28,6 +32,8 @@ import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
   group sum to zero once some `ψ b - 1` is left-regular, over any commutative ring.
 * `AddChar.isIntegral_apply`: the values of an additive character of a finite group are algebraic
   integers.
+* `MonoidHom.compAddChar_eq_pow`: if `ψ ^ n = 1` and `σ` sends a primitive `n`-th root of unity
+  `ζ` to `ζ ^ c`, then `σ ∘ ψ = ψ ^ c`.
 -/
 
 public section
@@ -45,6 +51,15 @@ theorem AddChar.map_sum_eq_prod {ι A M : Type*} [AddCommMonoid A] [CommMonoid M
   induction s using Finset.cons_induction with
   | empty => simp
   | cons a s ha ih => rw [Finset.sum_cons, map_add_eq_mul, ih, Finset.prod_cons]
+
+/-- An additive character of a finite product of additive monoids is the product of its values on
+the components: `φ b = ∏ i, φ (Pi.single i (b i))`. -/
+theorem AddChar.apply_eq_prod_single {ι : Type*} [DecidableEq ι] [Fintype ι] {A : ι → Type*}
+    [∀ i, AddCommMonoid (A i)] {M : Type*} [CommMonoid M] (φ : AddChar (∀ i, A i) M)
+    (b : ∀ i, A i) : φ b = ∏ i, φ (Pi.single i (b i)) := by
+  have h : φ (∑ i, Pi.single i (b i)) = ∏ i, φ (Pi.single i (b i)) :=
+    AddChar.map_sum_eq_prod φ Finset.univ _
+  rwa [Finset.univ_sum_single b] at h
 
 /-- Multiplying the sum of the values of an additive character of a finite group by one of its
 values leaves the sum unchanged: translation permutes the group. -/
@@ -76,3 +91,13 @@ theorem AddChar.map_eq_one_of_add_eq_zero {A M : Type*} [AddMonoid A] [Monoid M]
     (ψ : AddChar A M) {x y : A} (hx : ψ x = 1) (hxy : y + x = 0) : ψ y = 1 :=
   calc ψ y = ψ y * ψ x := by rw [hx, mul_one]
     _ = 1 := by rw [← AddChar.map_add_eq_mul, hxy, AddChar.map_zero_eq_one]
+
+/-- **The Galois action on an additive character.** If `ψ ^ n = 1` and a monoid endomorphism `σ`
+of a domain sends a primitive `n`-th root of unity `ζ` to `ζ ^ c`, then `σ ∘ ψ = ψ ^ c`: every
+value of `ψ` is a power of `ζ`. -/
+theorem MonoidHom.compAddChar_eq_pow {A S : Type*} [AddMonoid A] [CommRing S] [IsDomain S]
+    {ψ : AddChar A S} {n : ℕ} [NeZero n] (hψ : ψ ^ n = 1) {ζ : S} (hζ : IsPrimitiveRoot ζ n)
+    {σ : S →* S} {c : ℕ} (hσ : σ ζ = ζ ^ c) : σ.compAddChar ψ = ψ ^ c := by
+  ext x
+  rw [MonoidHom.coe_compAddChar, Function.comp_apply, _root_.pow_apply]
+  exact hζ.map_eq_pow σ hσ <| by rw [← _root_.pow_apply, hψ, _root_.one_apply]

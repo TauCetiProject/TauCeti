@@ -11,6 +11,9 @@ public import Mathlib.Data.Multiset.Filter
 /-!
 # Filtering a finite sum of multisets
 
+A map preserving a multiset and a predicate on its members preserves the multiset filtered
+by that predicate.
+
 Filtering a multiset is additive, so it distributes over a finite sum of multisets. Mathlib
 records the binary case as `Multiset.filter_add`; this file records the finite-sum case, used to
 recover the part of a concatenated unordered tuple lying in a given set from the parts of its
@@ -33,6 +36,16 @@ Summing the multiplicities of the distinct elements satisfying `p` counts the el
 public section
 
 namespace Multiset
+
+/-- A map that fixes a multiset and preserves a predicate on its members also fixes the
+filtered multiset. -/
+theorem map_filter_eq_filter_of_map_eq_self {α : Type*} {s : Multiset α} {f : α → α}
+    (hs : s.map f = s) (P : α → Prop) [DecidablePred P] (hP : ∀ x ∈ s, P (f x) ↔ P x) :
+    (s.filter P).map f = s.filter P := by
+  have hm := congrArg (Multiset.filter P) hs
+  rw [Multiset.filter_map] at hm
+  have h : s.filter (P ∘ f) = s.filter P := Multiset.filter_congr hP
+  exact (congrArg (Multiset.map f) h).symm.trans hm
 
 variable {α ι : Type*} (p : α → Prop) [DecidablePred p]
 

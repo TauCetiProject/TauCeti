@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+
+/-!
+# Almost everywhere finite strong measurability and sigma-finite support
+
+Almost everywhere finite strong measurability is equivalent to almost everywhere strong
+measurability together with vanishing off a measurable sigma-finite support. This criterion
+separates the topological condition from the support condition, allowing each to be transported
+independently under maps of the target.
+
+The pointwise criterion is Mathlib's
+`finStronglyMeasurable_iff_stronglyMeasurable_and_exists_set_sigmaFinite`.
+
+Almost everywhere finite strong measurability implies almost everywhere strong measurability
+(`MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable`), and the converse holds for a
+σ-finite measure (`MeasureTheory.AEStronglyMeasurable.aefinStronglyMeasurable`).
+
+Both notions pass to smaller measures (`MeasureTheory.FinStronglyMeasurable.mono_measure`,
+`MeasureTheory.AEFinStronglyMeasurable.mono_measure`), in particular to restrictions: the same
+approximating simple functions work, and their supports keep finite measure.
+-/
+
+public section
+
+open MeasureTheory Set
+
+/-- An almost everywhere finitely strongly measurable function is almost everywhere strongly
+measurable. No σ-finiteness is needed. -/
+theorem MeasureTheory.AEFinStronglyMeasurable.aestronglyMeasurable {α β : Type*}
+    {_ : MeasurableSpace α} {μ : Measure α} [TopologicalSpace β] [Zero β] {f : α → β}
+    (hf : AEFinStronglyMeasurable f μ) : AEStronglyMeasurable f μ :=
+  ⟨hf.mk f, hf.finStronglyMeasurable_mk.stronglyMeasurable, hf.ae_eq_mk⟩
+
+/-- For a σ-finite measure, an almost everywhere strongly measurable function is almost everywhere
+finitely strongly measurable. -/
+theorem MeasureTheory.AEStronglyMeasurable.aefinStronglyMeasurable {α β : Type*}
+    {_ : MeasurableSpace α} {μ : Measure α} [SigmaFinite μ] [TopologicalSpace β] [Zero β]
+    {f : α → β} (hf : AEStronglyMeasurable f μ) : AEFinStronglyMeasurable f μ :=
+  ⟨hf.mk f, hf.stronglyMeasurable_mk.finStronglyMeasurable μ, hf.ae_eq_mk⟩
+
+namespace TauCeti
+
+/-- A function is a.e. finitely strongly measurable exactly when it is a.e. strongly measurable
+and vanishes a.e. outside a measurable set on which the measure is sigma-finite. -/
+theorem aefinStronglyMeasurable_iff_aestronglyMeasurable_and_exists_set_sigmaFinite
+    {α E : Type*} [MeasurableSpace α] [TopologicalSpace E] [T2Space E] [Zero E]
+    {μ : Measure α} {f : α → E} :
+    AEFinStronglyMeasurable f μ ↔ AEStronglyMeasurable f μ ∧
+      ∃ s, MeasurableSet s ∧ f =ᵐ[μ.restrict sᶜ] 0 ∧ SigmaFinite (μ.restrict s) := by
+  refine ⟨fun hf ↦ ⟨hf.aestronglyMeasurable, hf.exists_set_sigmaFinite⟩, ?_⟩
+  rintro ⟨hf, s, hs, hzero, hσ⟩
+  refine ⟨s.indicator (hf.mk f),
+    (hf.stronglyMeasurable_mk.indicator hs).finStronglyMeasurable_of_set_sigmaFinite hs
+      (fun x hx ↦ indicator_of_notMem hx _) hσ, ?_⟩
+  refine (indicator_ae_eq_of_restrict_compl_ae_eq_zero hs hzero).symm.trans ?_
+  filter_upwards [hf.ae_eq_mk] with x hx
+  simp only [Set.indicator, hx]
+
+end TauCeti
+
+namespace MeasureTheory
+
+variable {α β : Type*} [MeasurableSpace α] [TopologicalSpace β] [Zero β] {f : α → β}
+  {μ ν : Measure α}
+
+/-- Finite strong measurability passes to a smaller measure. -/
+theorem FinStronglyMeasurable.mono_measure (hf : FinStronglyMeasurable f μ) (h : ν ≤ μ) :
+    FinStronglyMeasurable f ν :=
+  ⟨hf.approx, fun n ↦ (Measure.le_iff'.1 h _).trans_lt (hf.fin_support_approx n),
+    hf.tendsto_approx⟩
+
+/-- Almost everywhere finite strong measurability passes to a smaller measure. -/
+theorem AEFinStronglyMeasurable.mono_measure (hf : AEFinStronglyMeasurable f μ) (h : ν ≤ μ) :
+    AEFinStronglyMeasurable f ν :=
+  ⟨hf.mk f, hf.finStronglyMeasurable_mk.mono_measure h, ae_mono h hf.ae_eq_mk⟩
+
+/-- Almost everywhere finite strong measurability passes to the restriction to any set. -/
+theorem AEFinStronglyMeasurable.restrict (hf : AEFinStronglyMeasurable f μ) (s : Set α) :
+    AEFinStronglyMeasurable f (μ.restrict s) :=
+  hf.mono_measure Measure.restrict_le_self
+
+end MeasureTheory

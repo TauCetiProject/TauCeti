@@ -61,7 +61,8 @@ on matrices entrywise.
 * **Restriction.** The generators satisfying a predicate `p` span a type `D` structure with the
   same idempotents and coefficients (`TauCeti.TypeDStructure.restrict`) when no coefficient leads
   from a generator satisfying `p` to one that does not. This is how a box tensor product over the
-  idempotents is cut out of the one over the ground ring.
+  idempotents is cut out of the one over the ground ring. Between such generators its iterates are
+  those of the whole structure (`TauCeti.TypeDStructure.iteratedCoeff_restrict`).
 * **Iterates of `δ¹`.** The coefficient of `z` in `δᵏ x` is the sum over the paths
   `x = r 0, …, r k = z` of `coeff (r 0) (r 1) ⊗ ⋯ ⊗ coeff (r (k-1)) (r k)` in the `k`-th tensor
   power of `A` over `R` (`TauCeti.TypeDStructure.iteratedCoeff`), with `δ⁰` the identity, `δ¹` the
@@ -85,11 +86,14 @@ one and so does not apply to an ungraded differential algebra.
 
 * `TauCeti.TypeDStructure`: a type `D` structure, given by its generators, their idempotents and
   its coefficient matrix.
+* `TauCeti.TypeDStructure.ofIdem`: the type `D` structure with given idempotents and vanishing
+  structure map.
 * `TauCeti.TypeDStructure.morphisms`, `TauCeti.TypeDStructure.morphismDifferential`,
   `TauCeti.TypeDStructure.idMorphism`: morphisms of type `D` structures, their differential and the
   identity morphism.
 * `TauCeti.TypeDStructure.cone`: the mapping cone of a homomorphism.
 * `TauCeti.TypeDStructure.restrict`: the restriction to generators closed under `δ¹`.
+* `TauCeti.TypeDStructure.reindex`: the relabelling of the generators along an equivalence.
 * `TauCeti.TypeDStructure.boxTensor`, `TauCeti.TypeDStructure.boxDifferential`: the box tensor
   product with a right module and its differential, and
   `TauCeti.TypeDStructure.boxTensorDifferential`: the differential restricted to `M ⊗ N`.
@@ -113,10 +117,17 @@ one and so does not apply to an ungraded differential algebra.
 * `TauCeti.TypeDStructure.iteratedCoeff_eq_zero_of_lt` and
   `TauCeti.TypeDStructure.isBounded_of_lt`: a type `D` structure whose coefficients increase a
   height function is bounded.
+* `TauCeti.TypeDStructure.iteratedCoeff_eq_tprod_of_coeff_eq_zero`: along a path of generators
+  each of which has no coefficient except to the next, `δᵏ` is the tensor product of the
+  coefficients along the path.
+* `TauCeti.TypeDStructure.not_isBounded_of_forall_coeff_eq_zero_of_tprod_ne_zero`: such an infinite
+  path with nonzero tensor products of coefficients makes a type `D` structure unbounded.
 * `TauCeti.TypeDStructure.not_isBounded_of_coeff_eq_zero_of_tprod_ne_zero` and
   `TauCeti.TypeDStructure.not_isBounded_of_coeff_eq_zero_of_coeff_ne_zero`: a generator whose only
   coefficient is a coefficient of itself, with nonzero tensor powers, makes a type `D` structure
   unbounded.
+* `TauCeti.TypeDStructure.iteratedCoeff_reindex`, `TauCeti.TypeDStructure.isBounded_reindex_iff`:
+  relabelling the generators relabels the iterates and preserves boundedness.
 
 ## References
 
@@ -155,7 +166,29 @@ structure TypeDStructure where
 
 namespace TypeDStructure
 
+/-- The type `D` structure on the generators `X` with idempotents `idem` and vanishing structure
+map, `δ¹ = 0`. Its induced module `A ⊗_I ⟨X⟩` (`TauCeti.TypeDStructure.inducedModule`) depends
+only on the idempotents, and when `d` makes `A` a differential algebra and the `ι s` are
+idempotent cycles, every square-zero Leibniz differential on it is the box tensor differential of a
+type `D` structure (`TauCeti.TypeDStructure.ofInducedDifferential`). -/
+def ofIdem {X : Type*} [Fintype X] (idem : X → S) : TypeDStructure d ι X where
+  idem := idem
+  coeff := 0
+  idem_mul_coeff _ _ := mul_zero _
+  coeff_mul_idem _ _ := zero_mul _
+  map_coeff_add_coeff_mul_coeff := by
+    ext x y
+    simp
+
 variable {d ι X} {X' X'' : Type*} [Fintype X'] [Fintype X'']
+
+@[simp]
+theorem ofIdem_idem (idem : X → S) : (ofIdem d ι idem).idem = idem :=
+  (rfl)
+
+@[simp]
+theorem ofIdem_coeff (idem : X → S) : (ofIdem d ι idem).coeff = 0 :=
+  (rfl)
 
 /-! ### Morphisms -/
 
@@ -472,6 +505,35 @@ theorem morphismDifferential_submatrix {p' : X' → Prop} [DecidablePred p']
 
 end Restrict
 
+/-! ### Relabelling the generators -/
+
+section Reindex
+
+variable (N) (e : X ≃ X')
+
+/-- The type `D` structure `N` with its generators relabelled along an equivalence `e : X ≃ X'`:
+the generator `x'` has the idempotent and the coefficients of `e.symm x'`. -/
+def reindex : TypeDStructure d ι X' where
+  idem := N.idem ∘ e.symm
+  coeff := Matrix.reindex e e N.coeff
+  idem_mul_coeff x y := N.idem_mul_coeff (e.symm x) (e.symm y)
+  coeff_mul_idem x y := N.coeff_mul_idem (e.symm x) (e.symm y)
+  map_coeff_add_coeff_mul_coeff := by
+    rw [Matrix.reindex_apply, Matrix.submatrix_mul_equiv N.coeff N.coeff _ e.symm,
+      ← Matrix.submatrix_map]
+    ext x y
+    simpa using congrFun (congrFun N.map_coeff_add_coeff_mul_coeff (e.symm x)) (e.symm y)
+
+@[simp]
+theorem reindex_idem (x : X') : (N.reindex e).idem x = N.idem (e.symm x) :=
+  (rfl)
+
+@[simp]
+theorem reindex_coeff (x y : X') : (N.reindex e).coeff x y = N.coeff (e.symm x) (e.symm y) :=
+  (rfl)
+
+end Reindex
+
 /-! ### The box tensor product -/
 
 section BoxTensor
@@ -742,23 +804,45 @@ theorem isBounded_iff :
 theorem isBounded_of_lt (h : X → ℕ) (hh : ∀ x y, N.coeff x y ≠ 0 → h x < h y) : N.IsBounded :=
   ⟨Finset.univ.sup h + 1, fun _ hk => N.iteratedCoeff_eq_zero_of_lt h hh hk⟩
 
-/-- If the only coefficient out of the generator `x` is the coefficient `coeff x x` of `x` itself,
-the only path from `x` stays at `x`, and `δᵏ x` has the `k`-th tensor power of `coeff x x` as its
-coefficient of `x`. -/
-theorem iteratedCoeff_self_of_coeff_eq_zero {x : X} (hx : ∀ y, y ≠ x → N.coeff x y = 0) (k : ℕ) :
-    N.iteratedCoeff k x x = PiTensorProduct.tprod R fun _ => N.coeff x x := by
-  rw [iteratedCoeff_def, Finset.sum_eq_single_of_mem (fun _ => x) (by simp)]
+/-- **The iterates along a forced path.** If, for each `i`, the only coefficient out of `p i` is
+the coefficient to `p (i + 1)`, then the only path of nonzero coefficients from `p 0` follows `p`,
+and `δᵏ (p 0)` has as its coefficient of `p k` the tensor product of the coefficients along `p`. -/
+theorem iteratedCoeff_eq_tprod_of_coeff_eq_zero (p : ℕ → X)
+    (hp : ∀ i y, y ≠ p (i + 1) → N.coeff (p i) y = 0) (k : ℕ) :
+    N.iteratedCoeff k (p 0) (p k) =
+      PiTensorProduct.tprod R fun t : Fin k => N.coeff (p t) (p (t + 1)) := by
+  rw [iteratedCoeff_def, Finset.sum_eq_single_of_mem (fun i : Fin (k + 1) => p i) (by simp)]
+  · simp
   intro r hr' hr
   have hr₀ := (Finset.mem_filter.1 hr').2.1
   by_contra hne
   have hnz (t : Fin k) : N.coeff (r t.castSucc) (r t.succ) ≠ 0 := fun h0 =>
     hne (MultilinearMap.map_coord_zero _ t h0)
-  -- Along a path of nonzero coefficients from `x`, every step stays at `x`.
-  have hrx (i : Fin (k + 1)) : r i = x := by
+  -- Along a path of nonzero coefficients from `p 0`, every step follows `p`.
+  have hrp (i : Fin (k + 1)) : r i = p i := by
     induction i using Fin.induction with
     | zero => exact hr₀
-    | succ t ih => exact not_not.1 fun h => hnz t (by rw [ih]; exact hx _ h)
-  exact hr (funext hrx)
+    | succ t ih =>
+      refine not_not.1 fun h => hnz t ?_
+      rw [ih, Fin.val_castSucc]
+      exact hp t _ (by simpa using h)
+  exact hr (funext hrp)
+
+/-- If the only coefficient out of the generator `x` is the coefficient `coeff x x` of `x` itself,
+the only path from `x` stays at `x`, and `δᵏ x` has the `k`-th tensor power of `coeff x x` as its
+coefficient of `x`. -/
+theorem iteratedCoeff_self_of_coeff_eq_zero {x : X} (hx : ∀ y, y ≠ x → N.coeff x y = 0) (k : ℕ) :
+    N.iteratedCoeff k x x = PiTensorProduct.tprod R fun _ => N.coeff x x :=
+  N.iteratedCoeff_eq_tprod_of_coeff_eq_zero (fun _ => x) (fun _ => hx) k
+
+/-- **A forced infinite path makes a type `D` structure unbounded.** If, for each `i`, the only
+coefficient out of `p i` is the coefficient to `p (i + 1)`, and the tensor products of these
+coefficients along `p` never vanish, then the iterates `δᵏ (p 0)` never vanish. -/
+theorem not_isBounded_of_forall_coeff_eq_zero_of_tprod_ne_zero (p : ℕ → X)
+    (hp : ∀ i y, y ≠ p (i + 1) → N.coeff (p i) y = 0)
+    (hne : ∀ k, (PiTensorProduct.tprod R fun t : Fin k => N.coeff (p t) (p (t + 1))) ≠ 0) :
+    ¬N.IsBounded :=
+  fun ⟨K, hK⟩ => hne K (N.iteratedCoeff_eq_tprod_of_coeff_eq_zero p hp K ▸ hK K le_rfl _ _)
 
 /-- **A loop with no exits makes a type `D` structure unbounded.** If the only coefficient out of
 the generator `x` is its own coefficient `coeff x x`, and every tensor power of `coeff x x` is
@@ -767,7 +851,7 @@ a type `D` structure bounded. -/
 theorem not_isBounded_of_coeff_eq_zero_of_tprod_ne_zero {x : X}
     (hx : ∀ y, y ≠ x → N.coeff x y = 0)
     (hxx : ∀ k, (PiTensorProduct.tprod R fun _ : Fin k => N.coeff x x) ≠ 0) : ¬N.IsBounded :=
-  fun ⟨K, hK⟩ => hxx K (N.iteratedCoeff_self_of_coeff_eq_zero hx K ▸ hK K le_rfl x x)
+  N.not_isBounded_of_forall_coeff_eq_zero_of_tprod_ne_zero (fun _ => x) (fun _ => hx) hxx
 
 /-- Over an integral domain, with `A` projective over `R` (for instance over a field), a generator
 `x` whose only coefficient is a nonzero coefficient `coeff x x` of `x` itself makes a type `D`
@@ -776,6 +860,48 @@ theorem not_isBounded_of_coeff_eq_zero_of_coeff_ne_zero [IsDomain R] [Module.Pro
     {x : X} (hx : ∀ y, y ≠ x → N.coeff x y = 0) (hxx : N.coeff x x ≠ 0) : ¬N.IsBounded :=
   N.not_isBounded_of_coeff_eq_zero_of_tprod_ne_zero hx fun _ =>
     PiTensorProduct.tprod_ne_zero fun _ => hxx
+
+/-- **The iterates of a restriction.** If no coefficient of `N` leads from a generator satisfying
+`p` to one that does not, then between generators satisfying `p` the iterates `δᵏ` of the
+restriction `N.restrict p hp` are those of `N`: a path of `N` which leaves the generators
+satisfying `p` carries a zero coefficient. -/
+@[simp]
+theorem iteratedCoeff_restrict {p : X → Prop} [DecidablePred p]
+    (hp : ∀ x y, p x → ¬p y → N.coeff x y = 0) (k : ℕ) (x z : {x // p x}) :
+    (N.restrict p hp).iteratedCoeff k x z = N.iteratedCoeff k x z := by
+  -- Compare the two iterates under the multilinear maps to a fixed tensor power, along the
+  -- recursion `δᵏ⁺¹ = (1 ⊗ δᵏ) ∘ δ¹`; for `f = tprod` this is the equality itself.
+  suffices h : ∀ (m k : ℕ) (f : MultilinearMap (RingHom.id R) (fun _ : Fin k => A)
+      (PiTensorProduct R fun _ : Fin m => A)) (x : {x // p x}),
+      PiTensorProduct.lift f ((N.restrict p hp).iteratedCoeff k x z) =
+        PiTensorProduct.lift f (N.iteratedCoeff k x z) by
+    simpa only [PiTensorProduct.lift_tprod, LinearMap.id_apply] using
+      h k k (PiTensorProduct.tprod R) x
+  intro m k
+  induction k with
+  | zero => simp only [iteratedCoeff_zero, Subtype.ext_iff, implies_true]
+  | succ k ih =>
+    intro f x
+    rw [lift_iteratedCoeff_succ, lift_iteratedCoeff_succ, ← Fintype.sum_subtype_add_sum_subtype p,
+      Finset.sum_eq_zero (s := Finset.univ (α := {y // ¬p y})) fun y _ => by
+        rw [hp x y x.property y.property, map_zero, map_zero, LinearMap.zero_apply], add_zero]
+    exact Finset.sum_congr rfl fun y _ => ih _ y
+
+/-- Relabelling the generators along `e` relabels the iterates: `δᵏ` of `N.reindex e` from `x` to
+`z` is `δᵏ` of `N` from `e.symm x` to `e.symm z`. -/
+@[simp]
+theorem iteratedCoeff_reindex [DecidableEq X'] (e : X ≃ X') (k : ℕ) (x z : X') :
+    (N.reindex e).iteratedCoeff k x z = N.iteratedCoeff k (e.symm x) (e.symm z) := by
+  rw [iteratedCoeff_def, iteratedCoeff_def]
+  -- A path of generators of `N.reindex e` is relabelled by `e.symm` to a path of `N`.
+  exact Finset.sum_equiv (Equiv.piCongrRight fun _ => e.symm) (by simp) fun _ _ => rfl
+
+/-- Relabelling the generators does not change boundedness. -/
+@[simp]
+theorem isBounded_reindex_iff [DecidableEq X'] (e : X ≃ X') :
+    (N.reindex e).IsBounded ↔ N.IsBounded := by
+  simp only [isBounded_iff, iteratedCoeff_reindex, e.symm.forall_congr_left, Equiv.symm_symm,
+    Equiv.symm_apply_apply]
 
 end Iterates
 

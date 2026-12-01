@@ -139,7 +139,6 @@ theorem equivalent_binaryQuadraticForm_iff {a b c d : ZMod 2} :
 
 /-- The orthogonal sum of `m` hyperbolic planes `binaryQuadraticForm (ZMod 2) 0 0` has Arf
 invariant `0`. -/
-@[simp]
 theorem arf_pi_binaryQuadraticForm_zero (m : ℕ) :
     (QuadraticMap.pi fun _ : Fin m ↦ binaryQuadraticForm (ZMod 2) 0 0).arf = 0 := by
   rw [QuadraticMap.arf_pi fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm 0 0]
@@ -152,8 +151,7 @@ theorem arf_binaryQuadraticForm_one_prod_pi_zero (k : ℕ) :
     ((binaryQuadraticForm (ZMod 2) 1 1).prod
       (QuadraticMap.pi fun _ : Fin k ↦ binaryQuadraticForm (ZMod 2) 0 0)).arf = 1 := by
   rw [QuadraticMap.arf_prod (nondegenerate_polarBilin_binaryQuadraticForm 1 1)
-    (QuadraticMap.nondegenerate_polarBilin_pi_iff.mpr fun _ ↦
-      nondegenerate_polarBilin_binaryQuadraticForm 0 0),
+    nondegenerate_polarBilin_pi_binaryQuadraticForm_zero,
     arf_binaryQuadraticForm, arf_pi_binaryQuadraticForm_zero]
   simp
 

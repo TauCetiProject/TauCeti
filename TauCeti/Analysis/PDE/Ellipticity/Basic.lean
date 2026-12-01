@@ -16,8 +16,10 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.Calculus.Gradient
 public import TauCeti.Analysis.Matrix.Contraction
+public import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
 public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Topology.MetricSpace.Lipschitz
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
@@ -47,8 +49,7 @@ constants are parameters, not hidden existential data.
 * `TauCeti.PDE.uniformlyEllipticOn_const_one`: the identity matrix is uniformly elliptic.
 * `TauCeti.PDE.le_of_mul_norm_sq_le_toQuadraticForm'_le`: two-sided bounds
   `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` force `λ ≤ Λ`.
-* `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the
-  predicate.
+* `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_set`: restriction to a smaller domain preserves the
   predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.congr`: replace a coefficient field by one that agrees
@@ -66,6 +67,8 @@ constants are parameters, not hidden existential data.
 * `TauCeti.PDE.contDiff_matrixBilinearForm_gradient` and
   `TauCeti.PDE.tsupport_matrixBilinearForm_gradient_subset`: smoothness and support of a
   conormal component of a smooth gradient.
+* `TauCeti.PDE.locallyLipschitzOn_matrixBilinearForm_of_forall`: a coefficient field with locally
+  Lipschitz entries has a locally Lipschitz bilinear form.
 * `TauCeti.PDE.locallyLipschitzOn_matrixBilinearForm_of_contDiffOn`: a coefficient field with
   `C¹` entries on an open set has locally Lipschitz bilinear forms there.
 * `TauCeti.PDE.holderOnWith_matrixBilinearForm_of_forall` and
@@ -73,7 +76,8 @@ constants are parameters, not hidden existential data.
   bilinear forms, and `C¹` entries give bilinear forms that are Hölder on compact sets.
 * `TauCeti.PDE.lipschitzWith_matrixBilinearForm_of_forall`: Lipschitz entries give Lipschitz
   bilinear forms.
-* `TauCeti.PDE.lipschitzOnWith_matrixBilinearForm_apply_apply`: the entries `⟪p, a(x) q⟫` of a
+* `TauCeti.PDE.lipschitzOnWith_matrixBilinearForm_apply_apply` and
+  `TauCeti.PDE.lipschitzOnWith_apply_apply_of_matrixBilinearForm`: the entries `⟪p, a(x) q⟫` of a
   coefficient field with Lipschitz bilinear forms are Lipschitz.
 * `TauCeti.PDE.lipschitzOnWith_inv_matrixBilinearForm_self` and
   `TauCeti.PDE.norm_inv_matrixBilinearForm_self_le`: for a uniformly elliptic coefficient field
@@ -88,23 +92,26 @@ constants are parameters, not hidden existential data.
 * `Matrix.abs_contraction_le_mul_norm_matrixBilinearForm_mul_norm`: the contraction
   `∑ᵢⱼ Mᵢⱼ ⟪H eᵢ, eⱼ⟫` is at most `n ‖M‖ ‖H‖`, with `‖M‖` the operator norm of the attached
   bilinear form.
+* `Matrix.abs_contraction_sub_contraction_le_mul_norm_matrixBilinearForm_sub_mul_norm`: freezing
+  the coefficients `M` at `A` changes the contraction by at most `n ‖M - A‖ ‖H‖`.
 * `TauCeti.PDE.matrixBilinearForm_opNorm_le_of_upper_bound`: a pointwise bilinear upper
   bound controls the operator norm of the attached matrix bilinear form.
 * `TauCeti.PDE.norm_matrixBilinearForm_le_sum_abs`: the operator norm of the attached bilinear
   form is at most the sum of the absolute values of the entries.
 * `TauCeti.PDE.norm_matrixBilinearForm_eq_norm_toEuclideanCLM`: the operator norm of the attached
-  bilinear form is the operator norm of the matrix on Euclidean space.
+  bilinear form is the operator norm of the matrix on Euclidean space;
+  `TauCeti.PDE.norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub` is its form for differences.
 * `TauCeti.PDE.norm_toEuclideanCLM_apply_le`: the operator norm of the attached bilinear form
   bounds the action of the matrix on Euclidean space.
 * `TauCeti.PDE.abs_sum_mul_apply_single_mul_apply_single_le`: a bilinear upper bound controls
   the pairing of the matrix with the coordinates of two continuous linear functionals.
 * `TauCeti.PDE.mul_sq_mul_norm_sq_le_matrixBilinearForm_add`: the pointwise absorption
   estimate used in Caccioppoli inequalities.
-* `TauCeti.PDE.ellipticCLMSet`: the operators on Euclidean space which are elliptic with
-  given constants; `TauCeti.PDE.convex_ellipticCLMSet` and `TauCeti.PDE.isClosed_ellipticCLMSet`:
-  they form a closed convex set, with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`, which
-  `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
-  `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate to uniform ellipticity.
+* `TauCeti.PDE.ellipticCLMSet`: the operators on Euclidean space elliptic with given constants,
+  a closed convex set (`TauCeti.PDE.convex_ellipticCLMSet`, `TauCeti.PDE.isClosed_ellipticCLMSet`)
+  with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`; `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
+  its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
+  `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
 * `TauCeti.PDE.UniformlyEllipticOn.isCoercive_matrixBilinearForm`: pointwise coercivity of
   the bilinear form attached to a uniformly elliptic coefficient field.
 * `TauCeti.PDE.UniformlyEllipticOn.opNorm_matrixBilinearForm_le`: pointwise operator-norm
@@ -130,8 +137,6 @@ constants are parameters, not hidden existential data.
 * `TauCeti.PDE.UniformlyEllipticOn.add_bounded`: adding a bounded coefficient
   perturbation preserves uniform ellipticity with lower constant `λ - μ` when the
   perturbation size `μ` is smaller than `λ`.
-* `TauCeti.PDE.coefficientSymmetricPart`: the symmetric part `(A + Aᵀ) / 2` of a
-  coefficient matrix.
 * `TauCeti.PDE.UniformlyEllipticOn.transpose` and
   `TauCeti.PDE.UniformlyEllipticOn.coefficientSymmetricPart`: transposing or replacing a
   coefficient field by its symmetric part preserves uniform ellipticity with the same
@@ -149,41 +154,6 @@ namespace TauCeti
 namespace PDE
 
 open Matrix
-
-/-! ### Symmetric part of a coefficient matrix -/
-
-section SymmetricPart
-
-variable {n : Type*}
-
-/-- The symmetric part `(A + Aᵀ) / 2` of a coefficient matrix.
-
-For energy estimates the diagonal quadratic form of `A` agrees with that of
-`coefficientSymmetricPart A`, while the resulting matrix is symmetric. This is the
-finite-dimensional bookkeeping needed before the integrated energy form is specialized to
-self-adjoint elliptic operators. -/
-noncomputable def coefficientSymmetricPart (A : Matrix n n ℝ) : Matrix n n ℝ :=
-  (1 / 2 : ℝ) • (A + Aᵀ)
-
-/-- The symmetric part of a coefficient matrix is symmetric. -/
-lemma coefficientSymmetricPart_isSymm (A : Matrix n n ℝ) : (coefficientSymmetricPart A).IsSymm :=
-  (isSymm_add_transpose_self A).smul (1 / 2 : ℝ)
-
-/-- The entries of the symmetric part are the averages of opposite entries. -/
-@[simp]
-lemma coefficientSymmetricPart_apply (A : Matrix n n ℝ) (i j : n) :
-    coefficientSymmetricPart A i j = (A i j + A j i) / 2 := by
-  simp [coefficientSymmetricPart, div_eq_mul_inv, mul_comm]
-
-/-- A symmetric coefficient matrix is unchanged by taking its symmetric part. -/
-@[simp]
-lemma coefficientSymmetricPart_eq_self_of_isSymm {A : Matrix n n ℝ} (hA : A.IsSymm) :
-    coefficientSymmetricPart A = A := by
-  ext i j
-  rw [coefficientSymmetricPart_apply, hA.apply i j]
-  ring
-
-end SymmetricPart
 
 /-! ### The matrix bilinear form -/
 
@@ -245,7 +215,7 @@ lemma matrixBilinearForm_coefficientSymmetricPart_apply (A : Matrix n n ℝ)
     (η ξ : EuclideanSpace ℝ n) :
     matrixBilinearForm (coefficientSymmetricPart A) η ξ =
       (matrixBilinearForm A η ξ + matrixBilinearForm A ξ η) / 2 := by
-  rw [coefficientSymmetricPart, matrixBilinearForm_smul_apply, matrixBilinearForm_add_apply,
+  rw [coefficientSymmetricPart_def, matrixBilinearForm_smul_apply, matrixBilinearForm_add_apply,
     matrixBilinearForm_transpose_apply]
   ring
 
@@ -417,6 +387,13 @@ lemma norm_matrixBilinearForm_eq_norm_toEuclideanCLM [DecidableEq n] (A : Matrix
   exact (abs_real_inner_le_norm _ _).trans
     (mul_le_mul_of_nonneg_left ((toEuclideanCLM (n := n) (𝕜 := ℝ) A).le_opNorm ξ) (norm_nonneg _))
 
+/-- The bilinear forms of two matrices are as far apart as their operators on Euclidean space. -/
+lemma norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub [DecidableEq n]
+    (A B : Matrix n n ℝ) :
+    ‖matrixBilinearForm A - matrixBilinearForm B‖ =
+      ‖toEuclideanCLM (n := n) (𝕜 := ℝ) A - toEuclideanCLM (n := n) (𝕜 := ℝ) B‖ := by
+  rw [← matrixBilinearForm_sub, ← map_sub, norm_matrixBilinearForm_eq_norm_toEuclideanCLM]
+
 /-- A pointwise bilinear upper bound gives a radius-restricted estimate for the bundled
 matrix bilinear form. -/
 lemma matrixBilinearForm_apply_norm_le_of_upper_bound {A : Matrix n n ℝ} {Lam R S : ℝ}
@@ -472,6 +449,12 @@ lemma abs_dotProduct_coefficientSymmetricPart_mulVec_le {A : Matrix n n ℝ} {La
   exact (div_le_iff₀' two_pos).2 (by
     simpa [Real.norm_eq_abs] using hsum)
 
+/-- A matrix bilinear form in coordinates: `ηᵀ A ξ = ∑ᵢⱼ ηᵢ ξⱼ Aᵢⱼ`. -/
+lemma matrixBilinearForm_apply_eq_sum (A : Matrix n n ℝ) (η ξ : EuclideanSpace ℝ n) :
+    matrixBilinearForm A η ξ = ∑ i, ∑ j, η i * ξ j * A i j := by
+  classical
+  rw [matrixBilinearForm_apply, ← toLinearMap₂'_apply', toLinearMap₂'_apply]; simp [mul_assoc]
+
 /-- If the bilinear form of `A` is bounded, `|ηᵀ A ξ| ≤ Λ ‖η‖ ‖ξ‖`, then so is its pairing with
 the coordinates of two linear functionals: `|∑ᵢⱼ Aᵢⱼ L₁(eᵢ) L₂(eⱼ)| ≤ Λ ‖L₁‖ ‖L₂‖`. This bounds
 the first-order cross term `∑ᵢⱼ Aᵢⱼ ∂ᵢη ∂ⱼu` of the principal part of a product. -/
@@ -491,8 +474,8 @@ lemma abs_sum_mul_apply_single_mul_apply_single_le [DecidableEq n] {A : Matrix n
   have h := hA X Y
   rw [LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map] at h
   convert h using 2
-  simp only [hX, hY, dotProduct, mulVec, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  rw [← matrixBilinearForm_apply, matrixBilinearForm_apply_eq_sum]
+  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by rw [hX, hY]; ring
 
 end BilinearForm
 
@@ -557,8 +540,7 @@ lemma toQuadraticForm'_le_norm_matrixBilinearForm_mul_sq (A : Matrix n n ℝ)
 @[simp]
 lemma toQuadraticForm'_coefficientSymmetricPart (A : Matrix n n ℝ) (ξ : EuclideanSpace ℝ n) :
     (coefficientSymmetricPart A).toQuadraticForm' ξ = A.toQuadraticForm' ξ := by
-  rw [coefficientSymmetricPart, toQuadraticForm'_smul, toQuadraticForm'_add_transpose, smul_smul,
-    one_div_mul_cancel two_ne_zero, one_smul]
+  rw [toQuadraticForm'_apply, toQuadraticForm'_apply, dotProduct_coefficientSymmetricPart_mulVec]
 
 /-- A pointwise absorption estimate for matrix bilinear forms. If the quadratic form is
 bounded below at `g` by `λ ‖g‖²` and the bilinear form at `(q, g)` is bounded by
@@ -714,6 +696,14 @@ theorem mem_ellipticCLMSet_iff {lam Lam : ℝ} {M : EuclideanSpace ℝ n →L[�
     M ∈ ellipticCLMSet lam Lam ↔
       (∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪ξ, M ξ⟫_ℝ) ∧ ∀ η ξ, |⟪η, M ξ⟫_ℝ| ≤ Lam * ‖η‖ * ‖ξ‖ :=
   Iff.rfl
+
+omit [DecidableEq n] in
+/-- An operator on a nonzero Euclidean space in `ellipticCLMSet λ Λ` has `λ ≤ Λ`. -/
+theorem le_of_mem_ellipticCLMSet [Nonempty n] {lam Lam : ℝ}
+    {M : EuclideanSpace ℝ n →L[ℝ] EuclideanSpace ℝ n} (hM : M ∈ ellipticCLMSet lam Lam) :
+    lam ≤ Lam := by
+  obtain ⟨ξ, hξ⟩ := exists_norm_eq (EuclideanSpace ℝ n) zero_le_one
+  simpa [hξ] using (hM.1 ξ).trans ((le_abs_self _).trans (hM.2 ξ ξ))
 
 omit [DecidableEq n] in
 /-- The elliptic operators with constants `λ, Λ` form a convex set. -/
@@ -901,6 +891,13 @@ lemma opNorm_matrixBilinearForm_le (h : UniformlyEllipticOn Ω a lam Lam) {x : X
     ‖matrixBilinearForm (a x)‖ ≤ Lam :=
   matrixBilinearForm_opNorm_le_of_upper_bound (a x) h.upper_nonneg (h.upper_bound hx)
 
+/-- A matrix whose form is within `δ` of a uniformly elliptic one has form norm at most `Λ + δ`. -/
+lemma opNorm_matrixBilinearForm_le_add (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω)
+    {M : Matrix n n ℝ} {δ : ℝ} (hM : ‖matrixBilinearForm M - matrixBilinearForm (a x)‖ ≤ δ) :
+    ‖matrixBilinearForm M‖ ≤ Lam + δ :=
+  (norm_le_insert' _ (matrixBilinearForm (a x))).trans
+    (add_le_add (h.opNorm_matrixBilinearForm_le hx) hM)
+
 /-- At every point of the domain, the quadratic form is bounded above by `Λ‖ξ‖²`. -/
 @[grind =>]
 lemma toQuadraticForm'_le (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω)
@@ -1066,6 +1063,24 @@ lemma add_const_smul_one (h : UniformlyEllipticOn Ω a lam Lam) {c : ℝ} (hc : 
     UniformlyEllipticOn Ω (fun x => a x + c • (1 : Matrix n n ℝ)) lam (Lam + c) :=
   h.add_smul_one hc (fun {_} _ => hc) (fun {_} _ => le_rfl)
 
+/-- **Uniform ellipticity extends to the closure** for coefficients whose bilinear forms are
+continuous on the closure: both defining inequalities are closed conditions. -/
+theorem closure_of_continuousOn [TopologicalSpace X] (h : UniformlyEllipticOn Ω a lam Lam)
+    (ha : ContinuousOn (fun x => matrixBilinearForm (a x)) (closure Ω)) :
+    UniformlyEllipticOn (closure Ω) a lam Lam := by
+  obtain ⟨h1, h2, h3⟩ := uniformlyEllipticOn_iff.1 h
+  refine uniformlyEllipticOn_iff.2 ⟨h1, h2, fun x hx => ⟨fun ξ => ?_, fun η ξ => ?_⟩⟩
+  · rw [← matrixBilinearForm_self]
+    exact le_on_closure (f := fun _ => lam * ‖ξ‖ ^ 2)
+      (g := fun x => matrixBilinearForm (a x) ξ ξ)
+      (fun y hy => (matrixBilinearForm_self (a y) ξ).symm ▸ (h3 hy).1 ξ) continuousOn_const
+      ((ha.clm_apply continuousOn_const).clm_apply continuousOn_const) hx
+  · rw [← matrixBilinearForm_apply]
+    exact le_on_closure (f := fun x => |matrixBilinearForm (a x) η ξ|)
+      (g := fun _ => Lam * ‖η‖ * ‖ξ‖)
+      (fun y hy => (matrixBilinearForm_apply (a y) η ξ).symm ▸ (h3 hy).2 η ξ)
+      ((ha.clm_apply continuousOn_const).clm_apply continuousOn_const).abs continuousOn_const hx
+
 end UniformlyEllipticOn
 
 variable {Ω : Set X} {a b : X → Matrix n n ℝ}
@@ -1198,6 +1213,17 @@ open scoped ContDiff Gradient InnerProductSpace NNReal
 
 variable {n : Type*} [Fintype n]
 
+/-- A matrix bilinear form evaluated at the `i`-th standard basis vector in its first argument
+is the contraction of the `i`-th row with the second argument. -/
+theorem matrixBilinearForm_basisFun_left {A : Matrix n n ℝ} (i : n)
+    (ξ : EuclideanSpace ℝ n) :
+    matrixBilinearForm A (EuclideanSpace.basisFun n ℝ i) ξ =
+      ∑ j, A i j * ⟪ξ, EuclideanSpace.basisFun n ℝ j⟫_ℝ := by
+  classical
+  simp only [EuclideanSpace.inner_basisFun_real]
+  simp [matrixBilinearForm_apply, dotProduct, Matrix.mulVec, EuclideanSpace.basisFun_apply,
+    PiLp.single_apply]
+
 /-- Expanding the first argument of a matrix bilinear form in an orthonormal basis. -/
 theorem sum_inner_mul_matrixBilinearForm {A : Matrix n n ℝ} (ξ η : EuclideanSpace ℝ n) :
     ∑ i, ⟪ξ, EuclideanSpace.basisFun n ℝ i⟫_ℝ *
@@ -1224,40 +1250,25 @@ theorem contDiff_matrixBilinearForm_gradient {A : Matrix n n ℝ}
     ContDiff ℝ ∞ (fun y => matrixBilinearForm A η (∇ ψ y)) :=
   (matrixBilinearForm A η).contDiff.comp (hψ.gradient_right (m := ∞) (by simp))
 
+/-- On a set `s`, `Cᵏ` matrix entries and `Cᵏ` vector fields give a `Cᵏ` scalar pairing
+`x ↦ η(x)ᵀ a(x) ξ(x)`. -/
+theorem contDiffOn_matrixBilinearForm_apply {k : WithTop ℕ∞} {s : Set (EuclideanSpace ℝ n)}
+    {a : EuclideanSpace ℝ n → Matrix n n ℝ} (ha : ∀ i j, ContDiffOn ℝ k (fun x => a x i j) s)
+    {η ξ : EuclideanSpace ℝ n → EuclideanSpace ℝ n}
+    (hη : ContDiffOn ℝ k η s) (hξ : ContDiffOn ℝ k ξ s) :
+    ContDiffOn ℝ k (fun x => matrixBilinearForm (a x) (η x) (ξ x)) s := by
+  simp only [matrixBilinearForm_apply, dotProduct, Matrix.mulVec]
+  exact ContDiffOn.sum fun i _ => ((contDiffOn_piLp 2).1 hη i).mul
+    (ContDiffOn.sum fun j _ => (ha i j).mul ((contDiffOn_piLp 2).1 hξ j))
+
 /-- **`Cᵏ` coefficient fields give `Cᵏ` bilinear forms.** If the entries of `a` are `Cᵏ`, then
 `x ↦ η(x)ᵀ a(x) ξ(x)` is `Cᵏ` for `Cᵏ` vector fields `η` and `ξ`. -/
 theorem contDiff_matrixBilinearForm_apply {k : WithTop ℕ∞}
     {a : EuclideanSpace ℝ n → Matrix n n ℝ} (ha : ∀ i j, ContDiff ℝ k fun x => a x i j)
     {η ξ : EuclideanSpace ℝ n → EuclideanSpace ℝ n} (hη : ContDiff ℝ k η) (hξ : ContDiff ℝ k ξ) :
-    ContDiff ℝ k fun x => matrixBilinearForm (a x) (η x) (ξ x) := by
-  simp only [matrixBilinearForm_apply, dotProduct, Matrix.mulVec]
-  exact ContDiff.sum fun i _ => (contDiff_euclidean.1 hη i).mul
-    (ContDiff.sum fun j _ => (ha i j).mul (contDiff_euclidean.1 hξ j))
-
-/-- **`C¹` coefficient fields have locally Lipschitz bilinear forms.** If the entries of `a` are
-continuously differentiable on an open set `s`, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is locally Lipschitz
-on `s` in the operator norm. -/
-theorem locallyLipschitzOn_matrixBilinearForm_of_contDiffOn {a : EuclideanSpace ℝ n → Matrix n n ℝ}
-    {s : Set (EuclideanSpace ℝ n)} (hs : IsOpen s)
-    (ha : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) s) :
-    LocallyLipschitzOn s fun x => matrixBilinearForm (a x) := by
-  intro x hx
-  -- Near `x` each entry is Lipschitz, and the operator norm is at most the sum of the entries.
-  choose K t ht hKt using fun i j =>
-    ((ha i j).contDiffAt (hs.mem_nhds hx)).exists_lipschitzOnWith
-  refine ⟨∑ i, ∑ j, K i j, ⋂ i, ⋂ j, t i j,
-    mem_nhdsWithin_of_mem_nhds (Filter.iInter_mem.2 fun i => Filter.iInter_mem.2 (ht i)), ?_⟩
-  refine LipschitzOnWith.of_dist_le_mul fun y hy z hz => ?_
-  simp only [mem_iInter] at hy hz
-  rw [dist_eq_norm, ← matrixBilinearForm_sub]
-  refine (norm_matrixBilinearForm_le_sum_abs _).trans ?_
-  push_cast
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun i _ => ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun j _ => ?_
-  rw [Matrix.sub_apply, ← Real.dist_eq]
-  exact (hKt i j).dist_le_mul y (hy i j) z (hz i j)
+    ContDiff ℝ k fun x => matrixBilinearForm (a x) (η x) (ξ x) :=
+  contDiffOn_univ.1 (contDiffOn_matrixBilinearForm_apply
+    (fun i j ↦ (ha i j).contDiffOn) hη.contDiffOn hξ.contDiffOn)
 
 /-- **Hölder entries give a Hölder bilinear form.** If every entry of a coefficient field `a` is
 `α`-Hölder on `s` with constant `L i j`, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is `α`-Hölder on `s` in the
@@ -1283,17 +1294,34 @@ norm, with constant `∑ᵢⱼ L i j`. -/
 theorem lipschitzWith_matrixBilinearForm_of_forall {X : Type*} [PseudoMetricSpace X]
     {a : X → Matrix n n ℝ} {L : n → n → ℝ≥0}
     (ha : ∀ i j, LipschitzWith (L i j) fun x => a x i j) :
-    LipschitzWith (∑ i, ∑ j, L i j) fun x => matrixBilinearForm (a x) := by
-  refine LipschitzWith.of_dist_le_mul fun y z => ?_
-  rw [dist_eq_norm, ← matrixBilinearForm_sub]
-  refine (norm_matrixBilinearForm_le_sum_abs _).trans ?_
-  push_cast
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun i _ => ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun j _ => ?_
-  rw [Matrix.sub_apply, ← Real.dist_eq]
-  exact (ha i j).dist_le_mul y z
+    LipschitzWith (∑ i, ∑ j, L i j) fun x => matrixBilinearForm (a x) :=
+  holderWith_one.1 <| holderOnWith_univ.1 <| holderOnWith_matrixBilinearForm_of_forall fun i j =>
+    holderOnWith_univ.2 ((ha i j).holderWith)
+
+/-- **Locally Lipschitz entries give a locally Lipschitz bilinear form.** If every entry of a
+coefficient field `a` is locally Lipschitz on a set `s`, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is locally
+Lipschitz on `s` in the operator norm. -/
+theorem locallyLipschitzOn_matrixBilinearForm_of_forall {X : Type*} [PseudoMetricSpace X]
+    {a : X → Matrix n n ℝ} {s : Set X} (ha : ∀ i j, LocallyLipschitzOn s fun x => a x i j) :
+    LocallyLipschitzOn s fun x => matrixBilinearForm (a x) := by
+  intro x hx
+  -- Near `x` each entry is Lipschitz, and the operator norm is at most the sum of the entries.
+  choose K t ht hKt using fun i j => ha i j hx
+  refine ⟨∑ i, ∑ j, K i j, ⋂ i, ⋂ j, t i j,
+    Filter.iInter_mem.2 fun i => Filter.iInter_mem.2 (ht i), ?_⟩
+  exact holderOnWith_one.1 (holderOnWith_matrixBilinearForm_of_forall fun i j =>
+    ((hKt i j).mono (iInter_subset_of_subset i (iInter_subset _ j))).holderOnWith)
+
+/-- **`C¹` coefficient fields have locally Lipschitz bilinear forms.** If the entries of `a` are
+continuously differentiable on an open set `s`, then `x ↦ (η, ξ ↦ ηᵀ a(x) ξ)` is locally Lipschitz
+on `s` in the operator norm. -/
+theorem locallyLipschitzOn_matrixBilinearForm_of_contDiffOn {a : EuclideanSpace ℝ n → Matrix n n ℝ}
+    {s : Set (EuclideanSpace ℝ n)} (hs : IsOpen s)
+    (ha : ∀ i j, ContDiffOn ℝ 1 (fun x => a x i j) s) :
+    LocallyLipschitzOn s fun x => matrixBilinearForm (a x) :=
+  locallyLipschitzOn_matrixBilinearForm_of_forall fun i j x hx => by
+    obtain ⟨K, t, ht, hK⟩ := ((ha i j).contDiffAt (hs.mem_nhds hx)).exists_lipschitzOnWith
+    exact ⟨K, t, mem_nhdsWithin_of_mem_nhds ht, hK⟩
 
 /-- **`C¹` coefficient fields have Hölder bilinear forms on compact sets.** If the entries of `a`
 are continuously differentiable on an open set `s`, then on every compact `S ⊆ s` the map
@@ -1318,6 +1346,17 @@ theorem lipschitzOnWith_matrixBilinearForm_apply_apply {X : Type*} [PseudoEMetri
     (ContinuousLinearMap.lipschitzWith_apply p)).comp_lipschitzOnWith hK
   have hc : ‖q‖₊ * ‖p‖₊ * K = K * ‖p‖₊ * ‖q‖₊ := by ring
   rwa [hc] at h
+
+/-- The entries `x ↦ a(x)ᵢⱼ` of a coefficient field that is `K`-Lipschitz on `s` as a bilinear
+form are `K`-Lipschitz on `s`. -/
+theorem lipschitzOnWith_apply_apply_of_matrixBilinearForm {X : Type*} [PseudoEMetricSpace X]
+    {a : X → Matrix n n ℝ} {s : Set X} {K : ℝ≥0}
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) s) (i j : n) :
+    LipschitzOnWith K (fun x => a x i j) s := by
+  classical
+  simpa only [matrixBilinearForm_apply, PiLp.ofLp_single, mulVec_single_one, single_one_dotProduct,
+    col_apply, PiLp.nnNorm_single, nnNorm_one, mul_one] using
+    lipschitzOnWith_matrixBilinearForm_apply_apply hK (EuclideanSpace.single i 1) (.single j 1)
 
 /-- If `a` is uniformly elliptic on `s` with lower constant `λ` and `x ↦ a(x)` is `K`-Lipschitz on
 `s` as a bilinear form, then for `w ≠ 0` the reciprocal `x ↦ a(x)(w, w)⁻¹` is
@@ -1360,14 +1399,10 @@ theorem exists_lipschitzWith_matrixBilinearForm_eqOn {X : Type*} [PseudoMetricSp
       LipschitzWith K' (fun x => matrixBilinearForm (abar x)) := by
   classical
   -- Extend the entries of `a` from `S` to Lipschitz functions on the whole space.
-  have hent : ∀ i j, LipschitzOnWith (K * ‖EuclideanSpace.single i (1 : ℝ)‖₊ *
-      ‖EuclideanSpace.single j (1 : ℝ)‖₊) (fun x => a x i j) S := fun i j => by
-    simpa [matrixBilinearForm_apply] using lipschitzOnWith_matrixBilinearForm_apply_apply hK
-      (EuclideanSpace.single i (1 : ℝ)) (EuclideanSpace.single j 1)
-  choose g hgL hgS using fun i j => (hent i j).extend_real
-  have habar : EqOn (fun x => Matrix.of fun i j => g i j x) a S := fun x hx => by
-    ext i j
-    exact (hgS i j hx).symm
+  choose g hgL hgS using fun i j =>
+    (lipschitzOnWith_apply_apply_of_matrixBilinearForm hK i j).extend_real
+  have habar : EqOn (fun x => Matrix.of fun i j => g i j x) a S := fun x hx =>
+    Matrix.ext fun i j => (hgS i j hx).symm
   -- The bilinear forms of `ā` are Lipschitz, with the sum of the entrywise constants.
   exact ⟨_, _, habar, lipschitzWith_matrixBilinearForm_of_forall (a := fun x => Matrix.of
     fun i j => g i j x) hgL⟩
@@ -1405,14 +1440,27 @@ theorem _root_.Matrix.abs_contraction_le_mul_norm_matrixBilinearForm_mul_norm {m
         simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
         ring
 
+/-- **Freezing the coefficients of a contraction.** Replacing `M` by `A` changes the contraction
+`∑ᵢⱼ Mᵢⱼ ⟪H eᵢ, eⱼ⟫` by at most `m ‖M - A‖ ‖H‖`, where `‖M - A‖` is the operator norm of the
+difference of the bilinear forms. -/
+theorem _root_.Matrix.abs_contraction_sub_contraction_le_mul_norm_matrixBilinearForm_sub_mul_norm
+    {m : ℕ} (A M : Matrix (Fin m) (Fin m) ℝ)
+    (H : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin m)) :
+    |Matrix.contraction A H - Matrix.contraction M H| ≤
+      m * ‖matrixBilinearForm M - matrixBilinearForm A‖ * ‖H‖ := by
+  have h := Matrix.abs_contraction_le_mul_norm_matrixBilinearForm_mul_norm (A - M) H
+  have hn : ‖matrixBilinearForm M - matrixBilinearForm A‖ =
+      ‖matrixBilinearForm A - matrixBilinearForm M‖ :=
+    norm_sub_rev (matrixBilinearForm M) (matrixBilinearForm A)
+  rwa [Matrix.contraction_sub, sub_apply, matrixBilinearForm_sub, ← hn] at h
+
 end PDE
 
 end TauCeti
 
 namespace Continuous
 
-variable {n : Type*} [Fintype n]
-variable {X : Type*} [TopologicalSpace X]
+variable {n X : Type*} [Fintype n] [TopologicalSpace X]
 
 /-- A continuous principal coefficient field gives a continuous field of principal bilinear
 forms. -/
@@ -1434,3 +1482,16 @@ lemma matrixBilinearForm {s : Set X} {a : X → Matrix n n ℝ} (ha : Continuous
   TauCeti.PDE.continuous_matrixBilinearForm.comp_continuousOn ha
 
 end ContinuousOn
+
+namespace ContinuousWithinAt
+
+variable {n X : Type*} [Fintype n] [TopologicalSpace X]
+
+/-- A principal coefficient field continuous within a set at a point gives a field of principal
+bilinear forms continuous within that set at that point. -/
+lemma matrixBilinearForm {s : Set X} {x : X} {a : X → Matrix n n ℝ}
+    (ha : ContinuousWithinAt a s x) :
+    ContinuousWithinAt (fun y => TauCeti.PDE.matrixBilinearForm (a y)) s x :=
+  TauCeti.PDE.continuous_matrixBilinearForm.continuousAt.comp_continuousWithinAt ha
+
+end ContinuousWithinAt

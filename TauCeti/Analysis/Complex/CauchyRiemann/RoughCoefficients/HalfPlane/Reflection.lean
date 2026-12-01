@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Interior
 import TauCeti.Analysis.Complex.Wirtinger.RealBoundary.Reflection
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
+import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.Analysis.Sobolev.Local.Reflection.Odd
 import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
@@ -76,11 +77,14 @@ a continuous `J` with weak derivative up to the boundary it holds when `J(s)` an
   axis under these hypotheses on the half-plane coefficients.
 * `TauCeti.IsWeakCRSolutionHalf.memWkpLoc_one_of_I`: the case `V = ℂ`, `J = i`, `S = 0`, real
   boundary values.
-* `TauCeti.MemLpLoc.twistedReflection`, `TauCeti.MemLpLoc.of_twistedReflection`: local `Lᵖ`
-  bounds pass to and from twisted reflections.
+* `TauCeti.MemLpLoc.of_twistedReflection`: local `Lᵖ` bounds pass back from twisted reflections;
+  the forward direction is `TauCeti.MemLpLoc.twistedReflection`.
 * `TauCeti.eLpNorm_twistedReflection_le`: on a conjugation-invariant set, the twisted reflection
   by a map `L` with `‖L v‖ ≤ ‖v‖` at most doubles the `Lᵖ` norm up to the axis, for `1 ≤ p`;
   the measurability is `MeasureTheory.AEStronglyMeasurable.twistedReflection`.
+* `TauCeti.eLpNorm_crReflectionCoeff_le`, `TauCeti.eLpNorm_crReflectionDeriv_le`,
+  `TauCeti.eLpNorm_crReflectionZeroth_le`: for an isometry `R`, the reflected coefficients have at
+  most twice the `Lᵖ` norms of the coefficients up to the axis.
 
 ## References
 
@@ -220,17 +224,6 @@ section Integrability
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞} {f : ℂ → F}
 
-/-- The twisted reflection of a map locally `Lᵖ` up to the real axis is locally `Lᵖ` on the
-conjugation-invariant set `U`. -/
-theorem MemLpLoc.twistedReflection {U : Set ℂ} (hU : MapsTo (starRingEnd ℂ) U U)
-    (L : F →L[ℝ] F) (hf : MemLpLoc p (U ∩ {z | 0 ≤ z.im}) f) :
-    MemLpLoc p U (TauCeti.twistedReflection L f) := by
-  refine (hf.ite_conj hU L).congr_ae (ae_restrict_of_ae ?_)
-  filter_upwards [Complex.ae_im_ne_zero] with z hz
-  rcases lt_or_gt_of_ne hz with hz | hz
-  · simp [hz, not_le.2 hz]
-  · simp [hz, hz.le]
-
 /-- A map whose twisted reflection is locally `Lᵖ` on `U` is locally `Lᵖ` up to the real axis on
 `U`: the two agree off the null real axis. -/
 theorem MemLpLoc.of_twistedReflection {U : Set ℂ} {L : F →L[ℝ] F}
@@ -321,6 +314,47 @@ theorem isSobolevCRCoefficients_crReflection (hΩ : MapsTo (starRingEnd ℂ) Ω 
   rwa [map_neg, ContinuousLinearMap.neg_comp] at h
 
 end SobolevCoefficients
+
+/-! ### Norm bounds for the reflected coefficients -/
+
+section NormBounds
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {R : W ≃ₗᵢ[ℝ] W}
+  {U : Set ℂ} {p : ℝ≥0∞}
+
+/-- **The `Lᵖ` bound for the reflected zeroth-order coefficient.** On a conjugation-invariant set
+`U`, for `1 ≤ p` and an isometry `R`, the reflection of `S` has at most twice the `Lᵖ` norm of `S`
+up to the real axis. -/
+theorem eLpNorm_crReflectionZeroth_le (hU : MapsTo (starRingEnd ℂ) U U) (hp : 1 ≤ p)
+    (S : ℂ → W →L[ℝ] W) :
+    eLpNorm (crReflectionZeroth R.toContinuousLinearEquiv S) p (volume.restrict U) ≤
+      2 * eLpNorm S p (volume.restrict (U ∩ {z | 0 ≤ z.im})) := by
+  rw [crReflectionZeroth_def]
+  exact eLpNorm_twistedReflection_le hU (fun M => by simp) hp S
+
+/-- **The `Lᵖ` bound for the reflected leading coefficient.** On a conjugation-invariant set `U`,
+for `1 ≤ p` and an isometry `R`, the reflection of `J` has at most twice the `Lᵖ` norm of `J` up
+to the real axis. -/
+theorem eLpNorm_crReflectionCoeff_le (hU : MapsTo (starRingEnd ℂ) U U) (hp : 1 ≤ p)
+    (J : ℂ → W →L[ℝ] W) :
+    eLpNorm (crReflectionCoeff R.toContinuousLinearEquiv J) p (volume.restrict U) ≤
+      2 * eLpNorm J p (volume.restrict (U ∩ {z | 0 ≤ z.im})) := by
+  rw [crReflectionCoeff_def]
+  exact eLpNorm_twistedReflection_le hU (fun M => by simp) hp J
+
+/-- **The `Lᵖ` bound for the reflected derivative.** On a conjugation-invariant set `U`, for
+`1 ≤ p` and an isometry `R`, the reflection of `DJ` has at most twice the `Lᵖ` norm of `DJ` up to
+the real axis. -/
+theorem eLpNorm_crReflectionDeriv_le (hU : MapsTo (starRingEnd ℂ) U U) (hp : 1 ≤ p)
+    (DJ : ℂ → ℂ →L[ℝ] W →L[ℝ] W) :
+    eLpNorm (crReflectionDeriv R.toContinuousLinearEquiv DJ) p (volume.restrict U) ≤
+      2 * eLpNorm DJ p (volume.restrict (U ∩ {z | 0 ≤ z.im})) := by
+  rw [crReflectionDeriv_def]
+  refine eLpNorm_twistedReflection_le hU (fun D => ?_) hp DJ
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg D) fun h => ?_
+  simpa using D.le_opNorm (conj h)
+
+end NormBounds
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {Ω : Opens ℂ} {Λ : Submodule ℝ V} {p q r : ℝ≥0∞} {R : V ≃ₗᵢ[ℝ] V}
@@ -456,6 +490,26 @@ theorem IsWeakCRSolutionHalf.isWeakCRSolution_crReflection
 
 /-! ### Regularity up to the boundary -/
 
+/-- The twisted reflection of a weak Cauchy–Riemann solution has local `W^{1,r}` regularity on
+the full conjugation-invariant open set when the reflected coefficients satisfy the interior
+Sobolev hypotheses. The integrability condition is `1/p + 1/q < 1`, with finite `1 < r ≤ p`. -/
+theorem IsWeakCRSolutionHalf.memWkpLoc_twistedReflection [FiniteDimensional ℝ V]
+    (h : IsWeakCRSolutionHalf q Ω Λ J DJ S ξ η) (hΩ : MapsTo (starRingEnd ℂ) Ω Ω)
+    (hΛ : ∀ v, R v = v → v ∈ Λ)
+    (hc : IsSobolevCRCoefficients p Ω (crReflectionCoeff R.toContinuousLinearEquiv J)
+      (crReflectionDeriv R.toContinuousLinearEquiv DJ)
+      (crReflectionZeroth R.toContinuousLinearEquiv S))
+    (hp : 2 < p) (hJ2 : ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1)
+    (hpq : p⁻¹ + q⁻¹ < 1) (hr : 1 < r) (hr_top : r ≠ ⊤) (hrp : r ≤ p)
+    (hη : MemLpLoc r ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) η) :
+    MemWkpLoc r Ω 1 (twistedReflection (R : V →L[ℝ] V) ξ) := by
+  have hw := h.isWeakCRSolution_crReflection hR hΩ hΛ
+    ((memLpLoc_crReflectionCoeff_iff hΩ).1 hc.memLpLoc_coeff)
+    ((memLpLoc_crReflectionDeriv_iff hΩ).1 hc.memLpLoc_deriv)
+    ((memLpLoc_crReflectionZeroth_iff hΩ).1 hc.memLpLoc_zeroth) hpq.le
+  have hJJ := ae_crReflectionCoeff_mul_self (R := R.toContinuousLinearEquiv) hΩ hJ2
+  exact hw.memWkpLoc_one_of_le hc hp hJJ hpq hr hr_top hrp (hη.twistedReflection hΩ _)
+
 /-- **`W^{1,r}` regularity up to the real axis** (McDuff–Salamon, Lemma B.4.6 with a totally real
 boundary condition). Let `Ω` be invariant under conjugation, `R` an isometric involution of the
 finite-dimensional space `V` whose fixed vectors lie in `Λ`, and suppose that the reflected
@@ -472,14 +526,8 @@ theorem IsWeakCRSolutionHalf.memWkpLoc_one [FiniteDimensional ℝ V]
     (hpq : p⁻¹ + q⁻¹ < 1) (hr : 1 < r) (hr_top : r ≠ ⊤) (hrp : r ≤ p)
     (hη : MemLpLoc r ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) η) :
     MemWkpLoc r ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) 1 ξ := by
-  have hsub : (Ω : Set ℂ) ∩ {z | 0 ≤ z.im} ⊆ Ω := inter_subset_left
-  have hw := h.isWeakCRSolution_crReflection hR hΩ hΛ
-    ((memLpLoc_crReflectionCoeff_iff hΩ).1 hc.memLpLoc_coeff)
-    ((memLpLoc_crReflectionDeriv_iff hΩ).1 hc.memLpLoc_deriv)
-    ((memLpLoc_crReflectionZeroth_iff hΩ).1 hc.memLpLoc_zeroth) hpq.le
-  have hJJ := ae_crReflectionCoeff_mul_self (R := R.toContinuousLinearEquiv) hΩ hJ2
-  exact ((hw.memWkpLoc_one_of_le hc hp hJJ hpq hr hr_top hrp
-    (hη.twistedReflection hΩ _)).mono hsub).congr_ae
+  exact ((h.memWkpLoc_twistedReflection hR hΩ hΛ hc hp hJ2 hpq hr hr_top hrp hη).mono
+    (inter_subset_left : (Ω : Set ℂ) ∩ {z | 0 ≤ z.im} ⊆ Ω)).congr_ae
     (ae_restrict_of_ae_restrict_of_subset inter_subset_right (twistedReflection_ae_eq_restrict _ ξ))
 
 /-- **`W^{1,r}` regularity up to the real axis for Sobolev coefficients** (McDuff–Salamon,
@@ -518,8 +566,7 @@ theorem crReflectionCoeff_conjLIE_const_I_smul_id_ae_eq :
   filter_upwards [Complex.ae_im_ne_zero] with z hz
   rcases lt_or_gt_of_ne hz with hz | hz
   · ext v
-    simp [crReflectionCoeff_apply_of_im_neg hz,
-      conjCLE.symm_apply_eq.2 (by simp : v = conjCLE (conj v))]
+    simp [crReflectionCoeff_apply_of_im_neg hz]
   · exact crReflectionCoeff_of_im_pos hz
 
 /-- **`W^{1,r}` regularity up to the real axis for `J = i`.** On a conjugation-invariant open set,

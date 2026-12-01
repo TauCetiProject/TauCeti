@@ -35,6 +35,10 @@ import TauCeti.MeasureTheory.Integral.Average
 -- `TauCeti.Analysis.Normed.Module.Ball` is imported privately: it supplies
 -- `TauCeti.preimage_smul_ball_smul_norm` inside the proof of the dilation invariance.
 import TauCeti.Analysis.Normed.Module.Ball
+-- `TauCeti.MeasureTheory.Covering.DensityTheorem` is imported privately: Lebesgue's
+-- differentiation theorem along balls, `MeasureTheory.Measure.ae_tendsto_setLAverage_ball`, is used
+-- only inside the proof of `TauCeti.ae_enorm_le_maximalFunction`.
+import TauCeti.MeasureTheory.Covering.DensityTheorem
 
 /-!
 # The Hardy–Littlewood maximal function
@@ -139,6 +143,8 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
 * `TauCeti.maximalFunction_comp_add_right`, `TauCeti.maximalFunction_comp_smul`: `M` commutes with
   translations and, for an additive Haar measure, with dilations, so the constants of the maximal
   inequalities cannot depend on position or scale.
+* `TauCeti.ae_enorm_le_maximalFunction`: `‖f‖ₑ ≤ M f` almost everywhere, by Lebesgue's
+  differentiation theorem.
 * `TauCeti.ae_enorm_eq_zero_of_maximalFunction_eq_zero`: `M f` vanishes nowhere unless `f = 0`
   almost everywhere.
 * `TauCeti.lowerSemicontinuous_maximalFunction`, `TauCeti.measurable_maximalFunction`: the
@@ -159,8 +165,8 @@ and letting the truncations increase to `F` gives the bound for `∫⁻ F ^ q`.
   `TauCeti.maximalFunctionConst`.
 * `TauCeti.eLpNorm_maximalFunction_rpow_rpow_inv_le`: the maximal function
   `M_q f = (M (‖f‖ₑ ^ q)) ^ (1 / q)` is bounded on `Lᵖ` for `0 < q < p < ∞`.
-* `TauCeti.lintegral_rpow_le_of_sq_le_maximalFunction`: integrating a pointwise bound of `g²` by
-  three maximal functions, as in the sharp function method.
+* `TauCeti.lintegral_rpow_le_of_rpow_le_maximalFunction`: integrating a pointwise bound of `g^γ`
+  by three maximal functions, as in the sharp function method.
 * `TauCeti.mul_setLIntegral_lt_maximalFunction_le`,
   `TauCeti.lintegral_rpow_maximalFunction_mul_le`: the **weighted maximal inequality** of
   Fefferman and Stein, of weak type `(1, 1)` and of strong type `(p, p)` for `1 < p < ∞`.
@@ -736,24 +742,26 @@ theorem eLpNorm_maximalFunction_le [TopologicalSpace F] (μ : Measure E) [μ.IsA
 
 /- The integration step below follows the corresponding helper of
 https://github.com/TauCetiProject/TauCeti/pull/33788. -/
-/-- Integrating a pointwise bound of `g²` by three maximal functions, the integration step of
-Krylov's sharp function method. If `1 < q`, `2q < s` and
-`g² ≤ α₁ M h₁ + α₂ M h₂ + α₃ (M h₃)^(1/q)` everywhere, then `∫ g^s` is at most a combination of
-`∫ h₁^(s/2)` and `∫ h₂^(s/2)`, with the constant `maximalFunctionConst n (s / 2)`, and of
-`∫ h₃^(s/(2q))`, with the constant `maximalFunctionConst n (s / (2q))`. -/
-theorem lintegral_rpow_le_of_sq_le_maximalFunction (μ : Measure E) [μ.IsAddHaarMeasure]
+/-- Integrating a pointwise bound of `g^γ` by three maximal functions, the integration step of
+Krylov's sharp function method. If `0 < γ`, `1 < q`, `γ q < s` and
+`g^γ ≤ α₁ M h₁ + α₂ M h₂ + α₃ (M h₃)^(1/q)` everywhere, then `∫ g^s` is at most a combination of
+`∫ h₁^(s/γ)` and `∫ h₂^(s/γ)`, with the constant `maximalFunctionConst n (s / γ)`, and of
+`∫ h₃^(s/(γq))`, with the constant `maximalFunctionConst n (s / (γq))`. -/
+theorem lintegral_rpow_le_of_rpow_le_maximalFunction (μ : Measure E) [μ.IsAddHaarMeasure]
     {g h₁ h₂ h₃ : E → ℝ≥0∞} (h₁m : AEMeasurable h₁ μ) (h₂m : AEMeasurable h₂ μ)
-    (h₃m : AEMeasurable h₃ μ) {α₁ α₂ α₃ : ℝ≥0∞} {q s : ℝ} (hq : 1 < q) (hqs : 2 * q < s)
-    (hg : ∀ x, g x ^ 2 ≤ α₁ * maximalFunction μ h₁ x + α₂ * maximalFunction μ h₂ x +
+    (h₃m : AEMeasurable h₃ μ) {α₁ α₂ α₃ : ℝ≥0∞} {γ q s : ℝ} (hγ : 0 < γ) (hq : 1 < q)
+    (hqs : γ * q < s)
+    (hg : ∀ x, g x ^ γ ≤ α₁ * maximalFunction μ h₁ x + α₂ * maximalFunction μ h₂ x +
       α₃ * maximalFunction μ h₃ x ^ q⁻¹) :
-    ∫⁻ x, g x ^ s ∂μ ≤ 2 ^ (s / 2 - 1) * (2 ^ (s / 2 - 1) *
-        (α₁ ^ (s / 2) * (maximalFunctionConst (finrank ℝ E) (s / 2) * ∫⁻ x, h₁ x ^ (s / 2) ∂μ) +
-          α₂ ^ (s / 2) * (maximalFunctionConst (finrank ℝ E) (s / 2) * ∫⁻ x, h₂ x ^ (s / 2) ∂μ)) +
-        α₃ ^ (s / 2) *
-          (maximalFunctionConst (finrank ℝ E) (s / 2 / q) * ∫⁻ x, h₃ x ^ (s / 2 / q) ∂μ)) := by
-  set r := s / 2
-  have hr : 1 < r := by simp only [r]; linarith
-  have hrq : 1 < r / q := by rw [one_lt_div (by linarith)]; simp only [r]; linarith
+    ∫⁻ x, g x ^ s ∂μ ≤ 2 ^ (s / γ - 1) * (2 ^ (s / γ - 1) *
+        (α₁ ^ (s / γ) * (maximalFunctionConst (finrank ℝ E) (s / γ) * ∫⁻ x, h₁ x ^ (s / γ) ∂μ) +
+          α₂ ^ (s / γ) * (maximalFunctionConst (finrank ℝ E) (s / γ) * ∫⁻ x, h₂ x ^ (s / γ) ∂μ)) +
+        α₃ ^ (s / γ) *
+          (maximalFunctionConst (finrank ℝ E) (s / γ / q) * ∫⁻ x, h₃ x ^ (s / γ / q) ∂μ)) := by
+  set r := s / γ
+  have hrq : 1 < r / q := by
+    rw [one_lt_div (by linarith), show r = s / γ from rfl, lt_div_iff₀ hγ]; linarith
+  have hr : 1 < r := hq.trans ((one_lt_div (by linarith)).1 hrq)
   have hr0 : 0 ≤ r := by linarith
   set M₁ := maximalFunction μ h₁
   set M₂ := maximalFunction μ h₂
@@ -766,11 +774,11 @@ theorem lintegral_rpow_le_of_sq_le_maximalFunction (μ : Measure E) [μ.IsAddHaa
       ∫⁻ x, maximalFunction μ h x ^ e ∂μ ≤
         maximalFunctionConst (finrank ℝ E) e * ∫⁻ x, h x ^ e ∂μ := fun {h} hh {e} he => by
     simpa only [eNorm_eq_self] using lintegral_rpow_maximalFunction_le μ (f := h) hh he
-  -- Pointwise: `g^s = (g²)^r ≤ 2^(r-1) (2^(r-1) ((α₁ M₁)^r + (α₂ M₂)^r) + (α₃ M₃^(1/q))^r)`.
+  -- Pointwise: `g^s = (g^γ)^r ≤ 2^(r-1) (2^(r-1) ((α₁ M₁)^r + (α₂ M₂)^r) + (α₃ M₃^(1/q))^r)`.
   have hpt : ∀ x, g x ^ s ≤ 2 ^ (r - 1) * (2 ^ (r - 1) *
       (α₁ ^ r * M₁ x ^ r + α₂ ^ r * M₂ x ^ r) + α₃ ^ r * M₃ x ^ (r / q)) := fun x => by
-    have hgs : g x ^ s = (g x ^ 2) ^ r := by
-      rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; congr 1; simp only [r]; push_cast; ring
+    have hgs : g x ^ s = (g x ^ γ) ^ r := by
+      rw [← ENNReal.rpow_mul]; congr 1; simp only [r]; field_simp
     rw [hgs]
     refine (ENNReal.rpow_le_rpow (hg x) hr0).trans ?_
     refine (ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hr.le).trans ?_
@@ -878,6 +886,36 @@ theorem ae_enorm_eq_zero_of_maximalFunction_eq_zero {f : E → F}
     le_antisymm (hx₀ ▸ setLAverage_le_maximalFunction μ f x₀ hn) bot_le
   rw [setLAverage_eq, ENNReal.div_eq_zero_iff] at hav
   exact (lintegral_eq_zero_iff' hf.restrict).1 (hav.resolve_right measure_ball_lt_top.ne)
+
+/-- **The maximal function dominates the function**: `‖f x‖ₑ ≤ M f x` for almost every `x`. By
+Lebesgue's differentiation theorem, at almost every `x` the averages of `‖f‖ₑ` over the balls
+centred at `x` tend to `‖f x‖ₑ`, and each of them is at most `M f x`. No integrability of `f` is
+needed. -/
+theorem ae_enorm_le_maximalFunction {f : E → F} (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) :
+    ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ maximalFunction μ f x := by
+  -- Lebesgue's differentiation theorem needs a finite integral, so it is applied to the
+  -- truncations `min ‖f‖ₑ k` restricted to the balls `ball 0 N`.
+  have hkN (k N : ℕ) :
+      ∀ᵐ x ∂μ, x ∈ ball (0 : E) N → min ‖f x‖ₑ k ≤ maximalFunction μ f x := by
+    set g : E → ℝ≥0∞ := (ball (0 : E) N).indicator fun y => min ‖f y‖ₑ k
+    have hg_le (y : E) : g y ≤ ‖f y‖ₑ := (indicator_le_self _ _ y).trans (min_le_left _ _)
+    have hg_int : ∫⁻ y, g y ∂μ ≠ ∞ := by
+      refine ne_top_of_le_ne_top (b := ∫⁻ _ in ball (0 : E) N, (k : ℝ≥0∞) ∂μ) ?_ ?_
+      · rw [setLIntegral_const]
+        exact ENNReal.mul_ne_top (ENNReal.natCast_ne_top k) measure_ball_lt_top.ne
+      · rw [lintegral_indicator measurableSet_ball]
+        exact setLIntegral_mono measurable_const fun _ _ => min_le_right _ _
+    filter_upwards [μ.ae_tendsto_setLAverage_ball
+      ((hf.min aemeasurable_const).indicator measurableSet_ball) hg_int] with x hx hxN
+    rw [← indicator_of_mem hxN fun y => min ‖f y‖ₑ (k : ℝ≥0∞)]
+    refine le_of_tendsto hx (eventually_nhdsWithin_of_forall fun r (hr : 0 < r) => ?_)
+    exact (setLAverage_mono_ae _ (.of_forall hg_le)).trans
+      (setLAverage_le_maximalFunction μ f x hr)
+  filter_upwards [ae_all_iff.2 fun k => ae_all_iff.2 (hkN k)] with x hx
+  obtain ⟨N, hN⟩ := exists_nat_gt ‖x‖
+  by_contra! hlt
+  obtain ⟨k, hk⟩ := ENNReal.exists_nat_gt hlt.ne_top
+  exact (lt_min hlt hk).not_ge (hx k N (mem_ball_zero_iff.2 hN))
 
 section Weighted
 
@@ -1140,5 +1178,31 @@ theorem lintegral_rpow_tsum_maximalFunction_rpow_le_of_exponent_lt (μ : Measure
 end VectorValued
 
 end Haar
+
+section Real
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+/-- **The maximal function of a truncation.** If the averages of `‖g‖` over the closed balls
+`B(x, r)`, `0 < r ≤ δ`, are at most `c`, then the maximal function at `x` of `g` truncated to
+`B(x, δ)` is at most `c`. -/
+theorem maximalFunction_indicator_closedBall_le {g : ℝ → E} {x δ : ℝ} {c : ℝ≥0∞} (hδ : 0 < δ)
+    (hc : ∀ r ∈ Ioc 0 δ, (∫⁻ y in closedBall x r, ‖g y‖ₑ) / volume (closedBall x r) ≤ c) :
+    maximalFunction volume ((closedBall x δ).indicator g) x ≤ c := by
+  refine maximalFunction_le fun r hr => ?_
+  rw [setLAverage_eq]
+  simp_rw [eNorm_indicator_eq_indicator_eNorm]
+  rw [lintegral_indicator measurableSet_closedBall,
+    Measure.restrict_restrict measurableSet_closedBall]
+  rcases le_or_gt r δ with hrδ | hδr
+  · refine le_trans (ENNReal.div_le_div (lintegral_mono_set
+      (inter_subset_right.trans ball_subset_closedBall)) ?_) (hc r ⟨hr, hrδ⟩)
+    rw [Real.volume_ball, Real.volume_closedBall]
+  · refine le_trans (ENNReal.div_le_div (lintegral_mono_set inter_subset_left) ?_)
+      (hc δ ⟨hδ, le_rfl⟩)
+    rw [Real.volume_ball, Real.volume_closedBall]
+    exact ENNReal.ofReal_le_ofReal (by linarith)
+
+end Real
 
 end TauCeti

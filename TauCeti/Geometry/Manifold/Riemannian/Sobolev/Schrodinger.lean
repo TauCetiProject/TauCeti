@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.Geometry.Manifold.Riemannian.Poisson
+import TauCeti.MeasureTheory.Function.L2Space.Pairing
 
 /-!
 # Schrödinger operators with a nonnegative potential on a closed manifold
@@ -134,16 +135,21 @@ theorem potentialForm_self_nonneg {V : Lp ℝ ∞ (riemannianVolume I M)}
   filter_upwards [hV] with x hx
   simpa [mul_assoc] using mul_nonneg hx (mul_self_nonneg (toLp w x))
 
-/-- The potential form is bounded on the diagonal by the `L²` norm:
-`P_V(w, w) ≤ ‖V‖_∞ ‖w‖²_{L²}`. -/
-theorem potentialForm_self_le (V : Lp ℝ ∞ (riemannianVolume I M)) (w : SobolevH1 I M) :
-    potentialForm V w w ≤ ‖V‖ * ‖toLp w‖ ^ 2 := by
+/-- The absolute value of the potential form is bounded on the diagonal by the `L²` norm:
+`|P_V(w, w)| ≤ ‖V‖_∞ ‖w‖²_{L²}`. -/
+theorem abs_potentialForm_self_le (V : Lp ℝ ∞ (riemannianVolume I M)) (w : SobolevH1 I M) :
+    |potentialForm V w w| ≤ ‖V‖ * ‖toLp w‖ ^ 2 := by
   have h := (ContinuousLinearMap.mul ℝ ℝ).norm_holder_apply_apply_le (r := 2) V (toLp w)
   have hmul : ‖ContinuousLinearMap.mul ℝ ℝ‖ ≤ 1 := ContinuousLinearMap.opNorm_mul_le ℝ ℝ
   rw [potentialForm_eq_inner]
-  refine (real_inner_le_norm _ _).trans ?_
+  refine (abs_real_inner_le_norm _ _).trans ?_
   have hVw := mul_nonneg (norm_nonneg V) (norm_nonneg (toLp w))
   nlinarith [mul_le_mul_of_nonneg_right hmul hVw, norm_nonneg (toLp w)]
+
+/-- The potential form is bounded above by `‖V‖_∞ ‖w‖²_{L²}`. -/
+theorem potentialForm_self_le (V : Lp ℝ ∞ (riemannianVolume I M)) (w : SobolevH1 I M) :
+    potentialForm V w w ≤ ‖V‖ * ‖toLp w‖ ^ 2 :=
+  (le_abs_self _).trans (abs_potentialForm_self_le V w)
 
 /-- The potential form of two smooth functions is `∫ V u v dV`. -/
 @[simp]
@@ -270,9 +276,9 @@ theorem existsUnique_dirichletForm_add_potentialForm_eq {V : Lp ℝ ∞ (riemann
     ∃! w : SobolevH1 I M, ∀ v, dirichletForm w v + potentialForm V w v =
       ∫ x, f x * toLp v x ∂riemannianVolume I M := by
   -- The right-hand side as a continuous linear functional.
-  set ℓ : StrongDual ℝ (SobolevH1 I M) := (innerSL ℝ f).comp toLp
-  have hℓ (v : SobolevH1 I M) : ℓ v = ∫ x, f x * toLp v x ∂riemannianVolume I M := by
-    simp [ℓ, L2.inner_def, mul_comm]
+  set ℓ : StrongDual ℝ (SobolevH1 I M) := Lp.pairingL f toLp
+  have hℓ (v : SobolevH1 I M) : ℓ v = ∫ x, f x * toLp v x ∂riemannianVolume I M :=
+    Lp.pairingL_apply f toLp v
   simpa only [add_apply, hℓ] using
     (isCoercive_dirichletForm_add_potentialForm hV₀ hV).existsUnique_forall_eq ℓ
 

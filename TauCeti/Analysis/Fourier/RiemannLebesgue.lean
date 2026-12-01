@@ -30,8 +30,14 @@ simple-pole factor `1 / (σ + i t - 1)` for `σ > 1`.
 
 * `TauCeti.tendsto_fourierCoeff_cofinite`, `TauCeti.tendsto_fourierCoeffOn_cofinite`: the Fourier
   coefficients of any function on the circle, or on an interval, tend to `0` as `n → ±∞`.
+* `TauCeti.tendsto_integral_exp_sum_mul_I_smul_cocompact`,
+  `TauCeti.tendsto_integral_exp_sum_int_mul_I_smul_cofinite`: the Fourier integrals
+  `∫ e^{i ∑ᵢ ξᵢxᵢ} f(x) dx` of any function on `ℝ^ι` tend to `0` as `ξ → ∞` in `ℝ^ι`, or in
+  `ℤ^ι`.
 * `MeasureTheory.Integrable.tendsto_integral_sin_smul_atTop`: sine-modulated integrals
   tend to zero as the real frequency tends to positive infinity.
+* `MeasureTheory.Integrable.tendsto_integral_mul_sin_atTop`: the same for a real function and
+  the frequency written as a factor, `∫ g(u) sin (T u) du → 0`.
 
 * `TauCeti.continuous_cpow_mul_I`, `TauCeti.norm_cpow_mul_I`: the factor `x ^ (t * I)` is
   continuous in `t` and has modulus `1`.
@@ -135,6 +141,50 @@ theorem integrable_inv_sub_one_mul_mul_cpow {psi : ℝ → ℂ} {x sigma : ℝ} 
       (continuous_cpow_mul_I hx)).aestronglyMeasurable (.of_forall hpolebound)).congr
     (.of_forall fun t ↦ by ring)
 
+/-- The linear map `x ↦ -(2π)⁻¹ ∑ᵢ xᵢ ⬝ᵢ` from `ℝ^ι` to its dual, sending `x` to the frequency
+of the character `e^{i ∑ᵢ xᵢyᵢ}` in the normalization of `Real.fourierChar`. It is Mathlib's
+`dotProductEquiv`, scaled by `-(2π)⁻¹`. -/
+private noncomputable def charFreq (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    (ι → ℝ) →ₗ[ℝ] StrongDual ℝ (ι → ℝ) :=
+  -(2 * π)⁻¹ • (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ (dotProductEquiv ℝ ι).toLinearMap)
+
+private theorem charFreq_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (x y : ι → ℝ) :
+    charFreq ι x y = -(2 * π)⁻¹ * ∑ i, x i * y i := by
+  simp [charFreq, dotProduct]
+
+private theorem charFreq_injective (ι : Type*) [Fintype ι] [DecidableEq ι] :
+    Function.Injective (charFreq ι) :=
+  (smul_right_injective (StrongDual ℝ (ι → ℝ)) (r := -(2 * π)⁻¹)
+    (by simp [Real.pi_ne_zero])).comp
+    (LinearMap.toContinuousLinearMap.injective.comp (dotProductEquiv ℝ ι).injective)
+
+/-- **Riemann--Lebesgue on `ℝ^ι`**: the Fourier integrals `∫ e^{i ∑ᵢ ξᵢxᵢ} f(x) dx` of any
+function `f` on `ℝ^ι`, for a finite index type `ι`, tend to `0` as the real frequency `ξ → ∞` in
+`ℝ^ι`. If `f` is not integrable, every integral is `0`. -/
+theorem tendsto_integral_exp_sum_mul_I_smul_cocompact {ι : Type*} [Fintype ι]
+    (f : (ι → ℝ) → E) :
+    Tendsto (fun ξ : ι → ℝ ↦ ∫ x, exp ((∑ i, ξ i * x i : ℝ) * I) • f x) (cocompact (ι → ℝ))
+      (𝓝 0) := by
+  classical
+  refine ((tendsto_integral_exp_smul_cocompact f volume).comp
+    ((charFreq ι).isClosedEmbedding_of_injective
+      (LinearMap.ker_eq_bot.2 (charFreq_injective ι))).tendsto_cocompact).congr
+    fun ξ ↦ integral_congr_ae (.of_forall fun x ↦ ?_)
+  dsimp only
+  rw [Circle.smul_def, Real.fourierChar_apply, charFreq_apply]
+  congr 3
+  field_simp
+
+/-- **Riemann--Lebesgue on `ℝ^ι` along `ℤ^ι`**: the Fourier integrals `∫ e^{i ∑ᵢ dᵢxᵢ} f(x) dx`
+of any function `f` on `ℝ^ι`, for a finite index type `ι`, tend to `0` as `d → ∞` in `ℤ^ι`. This
+is `tendsto_integral_exp_sum_mul_I_smul_cocompact` restricted to the closed lattice `ℤ^ι`. -/
+theorem tendsto_integral_exp_sum_int_mul_I_smul_cofinite {ι : Type*} [Fintype ι]
+    (f : (ι → ℝ) → E) :
+    Tendsto (fun d : ι → ℤ ↦ ∫ x, exp ((∑ i, d i * x i : ℝ) * I) • f x) cofinite (𝓝 0) := by
+  rw [← cocompact_eq_cofinite]
+  exact (tendsto_integral_exp_sum_mul_I_smul_cocompact f).comp
+    (Topology.IsClosedEmbedding.piMap fun _ ↦ Int.isClosedEmbedding_coe_real).tendsto_cocompact
+
 end TauCeti
 
 /-- The sine-modulated integral of an integrable function tends to zero at positive infinite
@@ -178,3 +228,21 @@ theorem MeasureTheory.Integrable.tendsto_integral_sin_smul_atTop
       -- The reflected parameter -T supplies the opposite frequency in the second phase.
       rw [show (2 * π * T) * u = -2 * π * u * -T by ring]
     exact heq ▸ hi (2 * π * T)
+
+/-- **Riemann--Lebesgue for real sine modulation**: for an integrable real function `g`, the
+integral `∫ g(u) sin (T u) du` tends to zero as the frequency `T` tends to positive infinity. -/
+theorem MeasureTheory.Integrable.tendsto_integral_mul_sin_atTop {g : ℝ → ℝ} (hg : Integrable g) :
+    Tendsto (fun T : ℝ ↦ ∫ u, g u * Real.sin (T * u)) atTop (nhds 0) := by
+  have h := ((hg.ofReal (𝕜 := ℂ)).tendsto_integral_sin_smul_atTop.comp
+    (tendsto_id.atTop_div_const (by positivity : (0 : ℝ) < 2 * π)))
+  have h' := (Complex.continuous_re.tendsto _).comp h
+  rw [Complex.zero_re] at h'
+  refine h'.congr fun T ↦ ?_
+  have hT (u : ℝ) : 2 * π * (id T / (2 * π)) * u = T * u := by
+    simp only [id]
+    field_simp
+  simp only [Function.comp_apply, hT, smul_eq_mul]
+  rw [← Complex.ofReal_re (∫ u, g u * Real.sin (T * u)), ← integral_complex_ofReal]
+  congr 1
+  refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
+  simp [mul_comm]

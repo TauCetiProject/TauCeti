@@ -49,6 +49,7 @@ permutation matrix.
   `Fin (l + m + n) ≃ Fin (l + (m + n))`.
 * `TauCeti.blockSumGL_map`: block sum commutes with ring homomorphisms applied to entries.
 * `TauCeti.det_blockSumGL`: over a commutative ring, `det (g ⊞ h) = det g * det h`.
+* `TauCeti.coe_blockSumGL_mem_unitary`: the block sum of unitary matrices is unitary.
 * `TauCeti.reindexGL_finAddFlip_blockSumGL`, `TauCeti.permutationGL_mul_blockSumGL_mul_inv`:
   swapping the two blocks of `g ⊞ h` gives `h ⊞ g`, and at a common size this is conjugation by
   the block-swap permutation matrix.
@@ -56,6 +57,8 @@ permutation matrix.
   elementary.
 * `TauCeti.StableGeneralLinearGroup.ofEquiv_eq_mul_mul_inv`: two enumerations of the indices of a
   matrix give images in `GL_∞(A)` conjugate by the image of a permutation matrix.
+* `TauCeti.StableGeneralLinearGroup.of_permutationGL_mul_of_diagGL_mul_inv`: conjugating a
+  stabilized diagonal matrix by a stabilized permutation matrix permutes its diagonal entries.
 * `TauCeti.AlgebraicK1.mk_reindexGL`: relabelling the indices does not change the class in `K₁`.
 * `TauCeti.AlgebraicK1.mk_blockSumGL`: `[g ⊞ h] = [g] [h]` in `K₁(A)`.
 
@@ -200,6 +203,14 @@ theorem det_blockSumGL {R : Type*} [CommRing R] (u : GL (Fin m) R × GL (Fin n) 
   ext
   simp [GeneralLinearGroup.val_det_apply, coe_blockSumGL, det_fromBlocks_zero₂₁]
 
+/-- The block sum of unitary matrices is unitary. -/
+theorem coe_blockSumGL_mem_unitary [StarRing A] {u : GL (Fin m) A × GL (Fin n) A}
+    (hu₁ : (u.1 : Matrix (Fin m) (Fin m) A) ∈ unitary _)
+    (hu₂ : (u.2 : Matrix (Fin n) (Fin n) A) ∈ unitary _) :
+    (blockSumGL A u : Matrix (Fin (m + n)) (Fin (m + n)) A) ∈ unitary _ := by
+  rw [coe_blockSumGL]
+  exact (reindex_fromBlocks_zero_zero_mem_unitary_iff _).2 ⟨hu₁, hu₂⟩
+
 /-- Swapping the two blocks: relabelling the indices of `g ⊞ h` along
 `finAddFlip : Fin (m + n) ≃ Fin (n + m)` gives `h ⊞ g`. -/
 theorem reindexGL_finAddFlip_blockSumGL (u : GL (Fin m) A × GL (Fin n) A) :
@@ -270,6 +281,16 @@ theorem ofEquiv_eq_mul_mul_inv {k : ℕ} (e e' : ι ≃ Fin k) (u : GL ι A) :
   congr 1
   ext : 1
   simp [Function.comp_def]
+
+variable {R : Type*} [Ring R]
+
+/-- Conjugating the class in `GL_∞(R)` of the diagonal matrix `diagGL s` by the class of the
+permutation matrix of `σ` gives the class of the diagonal matrix with entry `s (σ⁻¹ i)` at `i`. -/
+theorem of_permutationGL_mul_of_diagGL_mul_inv {n : ℕ} (σ : Equiv.Perm (Fin n))
+    (s : Fin n → Rˣ) :
+    of R n (permutationGL σ) * of R n (diagGL s) * (of R n (permutationGL σ))⁻¹ =
+      of R n (diagGL fun i ↦ s (σ⁻¹ i)) := by
+  rw [← map_inv, ← map_mul, ← map_mul, permutationGL_mul_diagGL_mul_inv]
 
 end StableGeneralLinearGroup
 

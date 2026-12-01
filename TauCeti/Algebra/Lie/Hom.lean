@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.Basic
+public import Mathlib.Algebra.Lie.Ideal
 
 /-!
 # Intertwining Lie algebra homomorphisms
@@ -13,8 +13,11 @@ public import Mathlib.Algebra.Lie.Basic
 Basic constructors, simp, and intertwining lemmas for `LieHom`, `LieEquiv`, and `LinearEquiv`:
 construction of `LieEquiv` from mutually inverse `LieHom`s (`LieEquiv.ofLieHoms`), composition of
 intertwining homomorphisms, and intertwining of inverse equivalences on Lie algebras and bracket
-actions (`LieEquiv.symm_intertwines`, `LinearEquiv.symm_lie_eq_of_lie_eq`), and the transport
-`e ∘ θ ∘ e⁻¹` of an automorphism along an isomorphism (`LieEquiv.conj`).
+actions (`LieEquiv.symm_intertwines`, `LinearEquiv.symm_lie_eq_of_lie_eq`), the transport
+`e ∘ θ ∘ e⁻¹` of an automorphism along an isomorphism (`LieEquiv.conj`), the conjugate
+`φ ∘ τ ∘ φ⁻¹` of a semilinear map by a Lie automorphism (`LieEquiv.conjSemilinear`), and the
+restriction of a Lie homomorphism to Lie subalgebras or Lie ideals it maps into each other
+(`LieHom.restrict`, `LieHom.restrictIdeal`).
 -/
 
 public section
@@ -90,6 +93,23 @@ theorem involutive_conj {e : L ≃ₗ⁅R⁆ M} {θ : L ≃ₗ⁅R⁆ L} (hθ : 
     Function.Involutive (e.conj θ) :=
   fun x ↦ by simp [hθ (e.symm x)]
 
+section ConjSemilinear
+
+variable {σ : R →+* R}
+
+/-- The conjugate `φ ∘ τ ∘ φ⁻¹` of a `σ`-semilinear map `τ` by a Lie automorphism `φ`, that is,
+Mathlib's semilinear `LinearEquiv.arrowCongr` of `φ` with itself applied to `τ`. -/
+def conjSemilinear (φ : M ≃ₗ⁅R⁆ M) (τ : M →ₛₗ[σ] M) : M →ₛₗ[σ] M :=
+  φ.toLinearEquiv.arrowCongr φ.toLinearEquiv τ
+
+/-- The conjugate `φ ∘ τ ∘ φ⁻¹` applied to `x` is `φ (τ (φ⁻¹ x))`. -/
+@[simp]
+theorem conjSemilinear_apply (φ : M ≃ₗ⁅R⁆ M) (τ : M →ₛₗ[σ] M) (x : M) :
+    φ.conjSemilinear τ x = φ (τ (φ.symm x)) :=
+  LinearEquiv.arrowCongr_apply _ _ τ x
+
+end ConjSemilinear
+
 end LieEquiv
 
 namespace LinearEquiv
@@ -106,3 +126,44 @@ theorem symm_lie_eq_of_lie_eq {L' M₀ M₀' : Type*}
   e.injective <| by simpa using (he (φ.symm y) (e.symm m')).symm
 
 end LinearEquiv
+
+namespace LieHom
+
+variable (f : L →ₗ⁅R⁆ M)
+
+/-- The restriction of a Lie homomorphism `f` to Lie subalgebras `S` and `T` with `f(S) ⊆ T`, as
+a Lie homomorphism `S → T`. Its linear map is `LinearMap.restrict`. -/
+def restrict {S : LieSubalgebra R L} {T : LieSubalgebra R M} (hf : ∀ x ∈ S, f x ∈ T) :
+    S →ₗ⁅R⁆ T :=
+  { (f : L →ₗ[R] M).restrict (p := S.toSubmodule) (q := T.toSubmodule) hf with
+    map_lie' := Subtype.ext (f.map_lie _ _) }
+
+@[simp]
+theorem coe_restrict_apply {S : LieSubalgebra R L} {T : LieSubalgebra R M}
+    (hf : ∀ x ∈ S, f x ∈ T) (x : S) : (f.restrict hf x : M) = f x :=
+  (rfl)
+
+/-- The restriction of `f`, followed by the inclusion of `T`, is `f` on `S`. -/
+@[simp]
+theorem incl_comp_restrict {S : LieSubalgebra R L} {T : LieSubalgebra R M}
+    (hf : ∀ x ∈ S, f x ∈ T) : T.incl.comp (f.restrict hf) = f.comp S.incl :=
+  LieHom.ext fun _ ↦ (rfl)
+
+/-- The restriction of a Lie homomorphism `f` to Lie ideals `J` and `J'` with `f(J) ⊆ J'`, as a Lie
+homomorphism `J → J'`: `LieHom.restrict` for the underlying Lie subalgebras. -/
+def restrictIdeal {J : LieIdeal R L} {J' : LieIdeal R M} (hf : ∀ x ∈ J, f x ∈ J') :
+    J →ₗ⁅R⁆ J' :=
+  f.restrict (S := J) (T := J') hf
+
+@[simp]
+theorem coe_restrictIdeal_apply {J : LieIdeal R L} {J' : LieIdeal R M}
+    (hf : ∀ x ∈ J, f x ∈ J') (x : J) : (f.restrictIdeal hf x : M) = f x :=
+  (rfl)
+
+/-- The restriction of `f` to ideals, followed by the inclusion of `J'`, is `f` on `J`. -/
+@[simp]
+theorem incl_comp_restrictIdeal {J : LieIdeal R L} {J' : LieIdeal R M}
+    (hf : ∀ x ∈ J, f x ∈ J') : J'.incl.comp (f.restrictIdeal hf) = f.comp J.incl :=
+  LieHom.ext fun _ ↦ (rfl)
+
+end LieHom

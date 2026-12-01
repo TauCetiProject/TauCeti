@@ -27,8 +27,9 @@ A real-linear map is unchanged by conjugating its argument exactly when it vanis
 squaring to `-1`, satisfies `L (b * I) = A (L b)` for every `b`
 (`LinearMap.apply_mul_I_eq_of_apply_I_eq`), so it vanishes once it vanishes at one nonzero point
 (`LinearMap.eq_zero_of_apply_I_eq_of_apply_eq_zero`), and a real-linear map intertwines
-multiplication by `I` with such an `A` exactly when `L 1 + A (L I) = 0`
-(`LinearMap.forall_apply_I_mul_eq_iff`).
+multiplication by `I` with such an `A` exactly when `L I = A (L 1)`
+(`LinearMap.forall_apply_I_mul_eq_iff_apply_I_eq`), or equivalently when
+`L 1 + A (L I) = 0` (`LinearMap.forall_apply_I_mul_eq_iff`).
 A real linear functional on `ℂ` killing a unit vector `τ` is a multiple of the cross product
 `w ↦ (conj τ * w).im` with `τ` (`LinearMap.apply_eq_mul_im_conj_mul`), and this cross product,
 measured from a base point, commutes with affine combinations
@@ -51,7 +52,10 @@ conjugacy `g z = w * f z * w⁻¹` by a unit `w` between two such maps holds eve
 at `I` (`Units.conj_complexAlgHom_apply`).
 
 The real part `ℜ a = (a + a*) / 2` of an element of a complex star module is `a` corrected by
-half its skew difference `a* - a` (`TauCeti.realPart_eq_add_half_star_sub`). For a real-linear `J`
+half its skew difference `a* - a` (`TauCeti.realPart_eq_add_half_star_sub`). Since every element
+of a complex star algebra is a complex combination of skew-adjoint ones, an element commuting with
+every skew-adjoint element commutes with everything
+(`TauCeti.commute_of_forall_mem_skewAdjoint_commute`). For a real-linear `J`
 with `J ∘ J = -1`, the map `a + b i ↦ a - b J` from `ℂ` is multiplicative
 (`TauCeti.re_smul_sub_im_smul_apply_mul`). Multiplication by `-I` is a real linear equivalence
 from the skew-adjoint onto the self-adjoint elements, with inverse multiplication by `I`
@@ -185,16 +189,30 @@ theorem eq_zero_of_apply_I_eq_of_apply_eq_zero {F : Type*} [AddCommGroup F] [Mod
   simp [-real_smul, h, hwI]
 
 /-- A real-linear map `L` out of the complex plane intertwines multiplication by `I` with an
+endomorphism `A` squaring to `-1` exactly when `L I = A (L 1)`. -/
+@[simp]
+theorem forall_apply_I_mul_eq_iff_apply_I_eq {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (L : ℂ →ₗ[ℝ] F) {A : F →ₗ[ℝ] F} (hA : ∀ v, A (A v) = -v) :
+    (∀ w, L (I * w) = A (L w)) ↔ L I = A (L 1) := by
+  refine ⟨?_, ?_⟩
+  · intro h
+    rw [← mul_one I, h 1]
+  · intro h w
+    rw [mul_comm]
+    exact L.apply_mul_I_eq_of_apply_I_eq h hA w
+
+/-- A real-linear map `L` out of the complex plane intertwines multiplication by `I` with an
 endomorphism `A` squaring to `-1` exactly when `L 1 + A (L I) = 0`: the value at `I` is then
 determined by the value at `1`. -/
 theorem forall_apply_I_mul_eq_iff {F : Type*} [AddCommGroup F] [Module ℝ F]
     (L : ℂ →ₗ[ℝ] F) {A : F →ₗ[ℝ] F} (hA : ∀ v, A (A v) = -v) :
     (∀ w, L (I * w) = A (L w)) ↔ L 1 + A (L I) = 0 := by
-  refine ⟨fun h => ?_, fun h w => ?_⟩
-  · rw [← mul_one I, h 1, hA, add_neg_cancel]
-  · have hI : L I = A (L 1) := by rw [eq_neg_of_add_eq_zero_left h, map_neg, hA, neg_neg]
-    rw [mul_comm]
-    exact L.apply_mul_I_eq_of_apply_I_eq hI hA w
+  rw [L.forall_apply_I_mul_eq_iff_apply_I_eq hA]
+  constructor
+  · intro h
+    rw [h, hA, add_neg_cancel]
+  · intro h
+    rw [eq_neg_of_add_eq_zero_left h, map_neg, hA, neg_neg]
 
 /-- A real-bilinear map on the complex plane is unchanged by conjugating both arguments exactly
 when `B 1 I = B I 1 = 0`. -/
@@ -252,6 +270,17 @@ theorem realPart_eq_add_half_star_sub {A : Type*} [AddCommGroup A] [Module ℂ A
     (ℜ a : A) = a + (2 : ℝ)⁻¹ • (star a - a) := by
   rw [realPart_apply_coe]
   module
+
+open scoped ComplexStarModule in
+/-- In a complex star algebra, an element commuting with every skew-adjoint element commutes with
+every element: `a = -I • (I • ℜ a) + I • ℑ a`, where `I • ℜ a` and `I • ℑ a` are skew-adjoint. -/
+theorem commute_of_forall_mem_skewAdjoint_commute {A : Type*} [Ring A] [StarRing A]
+    [Algebra ℂ A] [StarModule ℂ A] {x : A} (h : ∀ y ∈ skewAdjoint A, Commute y x) (a : A) :
+    Commute a x := by
+  have hI (b : selfAdjoint A) : Complex.I • (b : A) ∈ skewAdjoint A :=
+    Complex.I_smul_mem_skewAdjoint_iff_isSelfAdjoint.mpr b.property
+  rw [← realPart_add_I_smul_imaginaryPart a, ← Complex.neg_I_smul_I_smul (ℜ a : A)]
+  exact ((h _ (hI _)).smul_left _).add_left (h _ (hI _))
 
 /-- The real span of the standard basis of `ι → ℂ` is `ℝ^ι`, the vectors with real entries. -/
 theorem mem_span_real_range_basisFun_iff {ι : Type*} [Finite ι] (w : ι → ℂ) :
