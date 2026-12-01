@@ -47,8 +47,7 @@ private theorem sum_log_div_large_bad_share_le (candidates : Finset ℕ) (share 
   · simp only [hp, ite_false, zero_add]
     positivity
 
-open scoped Classical in
-private theorem sum_log_div_mul_card_missed_tops_le {τ : Type*}
+private theorem sum_log_div_mul_card_missed_tops_le {τ : Type*} [DecidableEq τ]
     (P d₁ d₂ d₃ : Finset ℕ) (T : Finset τ) (served : ℕ → Finset τ) {A B C E : ℝ}
     (h₁ : ∑ p ∈ d₁, log p / p ≤ A) (h₂ : ∑ p ∈ d₂, log p / p ≤ B)
     (h₃ : ∑ p ∈ d₃, log p / p ≤ C)
@@ -77,18 +76,24 @@ private theorem sum_log_div_mul_card_missed_tops_le {τ : Type*}
       · rw [ite_eq_right (mem_filter.mp hp).2]
     _ ≤ _ := add_le_add (mul_le_mul_of_nonneg_right hdrop (Nat.cast_nonneg T.card)) hserved
 
-open scoped Classical in
-/-- The weighted count of charged tops in `P` is at most `(9/2) * #T / x` for all sufficiently
-large `x`. In the Frobenius Riesz estimate, `P` is the set of inert primes below the gain cutoff.
-Charge every top at a prime in `short` (the short-orbit exceptions), at a prime in `band`
-(a prime power in the exclusion interval), or at a candidate with bad share greater than
-`x ^ (-ε)`. Charge `T \ served p` at every other prime.
+/-- Given a short-orbit budget `∑_{p ∈ short} log p / p ≤ 1 / x`, a bad-share cost of at most
+`1 / x` over the candidates, and an unserved-top budget of `2 * #T / x` at the undropped primes,
+the weighted count of charged tops in `P` is at most `(9/2) * #T / x` for all sufficiently large
+`x`. The constant is `1/2 + 1 + 1 + 2`: the bad-share cost bounds the large-share candidates by
+`1 / (2x)`, the short-orbit and band primes cost `1 / x` each, and the unserved tops cost
+`2 * #T / x`.
+
+In the Frobenius Riesz estimate, `P` is the set of inert primes below the gain cutoff. Charge every
+top at a prime in `short` (the short-orbit exceptions), at a prime in `band` (a prime `p ≥ x ^ 2`
+with a power in the exclusion interval `[(1 - ρ) * X, (1 + ρ) * X]`, where `0 ≤ X` and
+`ρ ≤ x⁻²`), or at a candidate with bad share greater than `x ^ (-ε)`. Charge `T \ served p` at
+every other prime.
 
 The cutoff depends only on `L` and `δ` in the growth bound `log (2 * X) ≤ L * x ^ δ` for the
 centre of the exclusion band, not on the prime sets, the bad shares, or the served tops. -/
 theorem eventually_sum_log_div_mul_card_missed_tops_le (L : ℝ) {δ : ℝ} (hδ : δ < 1 / 2) :
     ∀ᶠ x : ℝ in atTop,
-      ∀ {τ : Type*} (P candidates short band : Finset ℕ) (T : Finset τ)
+      ∀ {τ : Type*} [DecidableEq τ] (P candidates short band : Finset ℕ) (T : Finset τ)
         (served : ℕ → Finset τ) (share : ℕ → ℝ≥0) (ε X ρ : ℝ),
       0 ≤ X → ρ ≤ (x ^ 2)⁻¹ → log (2 * X) ≤ L * x ^ δ →
       (∀ p ∈ band, x ^ 2 ≤ (p : ℝ) ∧
@@ -101,7 +106,8 @@ theorem eventually_sum_log_div_mul_card_missed_tops_le (L : ℝ) {δ : ℝ} (hδ
       ∑ p ∈ P, log p / p * (if p ∈ drop then T else T \ served p).card ≤
         (9 / 2 : ℝ) * T.card / x := by
   filter_upwards [eventually_sum_log_div_le_of_exists_pow_mem_Icc L hδ zero_lt_one] with x hband
-  intro τ P candidates short band T served share ε X ρ hX hρ hlog hpower hshort hshare drop hserved
+  intro τ _ P candidates short band T served share ε X ρ hX hρ hlog hpower hshort hshare drop
+    hserved
   have hband' : ∑ p ∈ band, log p / p ≤ 1 / x :=
     hband X ρ ⌈x ^ 2⌉₊ band hX hρ (Nat.le_ceil _) hlog fun p hp ↦ by
       obtain ⟨hp', hpow⟩ := hpower p hp
