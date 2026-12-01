@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.StalkPullback
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Analytic
+import TauCeti.Analysis.Calculus.Deriv.Inverse
 
 /-!
 # Invertibility of pullback on holomorphic stalks
@@ -53,11 +54,7 @@ theorem stalkPullback_surjective_iff :
     obtain ⟨u, hua, hut⟩ := exists_toFilterGerm_eq_analyticAt (f a) t
     have hcomp := congrArg (toFilterGerm 𝓘(ℂ) ℂ a (𝓝 a) le_rfl) ht
     rw [toFilterGerm_stalkPullback, hut, hc, Germ.coe_compTendsto, Germ.coe_eq] at hcomp
-    have hchain := hua.differentiableAt.hasDerivAt.comp a hf.differentiableAt.hasDerivAt
-    have hder := hchain.congr_of_eventuallyEq hcomp.symm
-    have hmul := hder.unique (hasDerivAt_id a)
-    intro hz
-    simp [hz] at hmul
+    exact hf.differentiableAt.hasDerivAt.ne_zero_of_leftInverse hua.differentiableAt hcomp
   · exact fun hne ↦ (stalkPullback_bijective_of_deriv_ne_zero hf hne).2
 
 /-- A local analytic map induces an isomorphism of holomorphic stalks exactly when its

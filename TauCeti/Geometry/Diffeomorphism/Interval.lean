@@ -162,7 +162,7 @@ private theorem one_add_deriv_displacementIcc_pos (hn : n ≠ 0)
     (hasDerivAt_id y).add ((hd'.differentiable hn y).hasDerivAt)
   -- So `y ↦ y + d y` has a differentiable left inverse, and its derivative never vanishes.
   have hne (y : ℝ) : 1 + deriv d y ≠ 0 :=
-    (hdiff y).ne_zero_of_leftInverse (hdiff' _).differentiableAt hinv
+    (hdiff y).ne_zero_of_leftInverse (hdiff' _).differentiableAt (.of_forall hinv)
   -- It is `1` to the left of `[a, b]`, hence positive everywhere by the intermediate value theorem.
   have hone : 1 + deriv d (a - 1) = 1 := by
     have ha : a - 1 < a + ε := by linarith

@@ -220,7 +220,7 @@ private theorem one_add_deriv_rectDisplacement_pos (hn : n ≠ 0)
   have hne : 1 + deriv (fun x ↦ rectDisplacement f (x, y)) x ≠ 0 :=
     hderiv.ne_zero_of_leftInverse
       (hasDerivAt_add_comp_prodMk hn (contDiff_rectDisplacement (inv_mem hf)) y _).differentiableAt
-      hinv
+      (.of_forall hinv)
   have hcont : Continuous fun x ↦ x + rectDisplacement f (x, y) :=
     continuous_id.add (hd.continuous.comp (continuous_id.prodMk continuous_const))
   have hfix (x : ℝ) (hx : x < a) : x + rectDisplacement f (x, y) = x := by
