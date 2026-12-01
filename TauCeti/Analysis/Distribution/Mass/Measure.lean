@@ -49,6 +49,8 @@ them by open sets of almost the same measure.
 * `Distribution.massMeasure_congr`: it depends only on the underlying function of `T`.
 * `Distribution.massMeasure_preimage_coe`, `Distribution.massMeasure_univ`: its values on open
   sets and its total mass.
+* `Distribution.massMeasure_eq_zero_iff`: for functionals of locally finite mass, the mass
+  measure is zero exactly when the functional vanishes.
 * `Distribution.massMeasure_eq_zero_of_not_finiteDimensional`: on an infinite-dimensional space
   the mass measure is zero.
 * The mass measure is regular and σ-finite (instances).
@@ -278,12 +280,18 @@ theorem massMeasure_preimage_coe (hT : HasLocallyFiniteMass T) {U : Set E} (hU :
 theorem massMeasure_univ (hT : HasLocallyFiniteMass T) : massMeasure T univ = mass T := by
   simpa using massMeasure_preimage_coe hT isOpen_univ
 
+/-- For a linear functional `T` of locally finite mass, its `Distribution.massMeasure` is zero
+if and only if `T` vanishes on all test functions. -/
+@[simp]
+theorem massMeasure_eq_zero_iff (hT : HasLocallyFiniteMass T) : massMeasure T = 0 ↔ ⇑T = 0 := by
+  rw [← Measure.measure_univ_eq_zero, massMeasure_univ hT, mass_eq_zero_iff]
+
 /-- On an infinite-dimensional space the mass measure is zero: every test function is zero, so
 `T` has zero mass. -/
 theorem massMeasure_eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E) :
     massMeasure T = 0 := by
   by_cases hT : HasLocallyFiniteMass T
-  · rw [← Measure.measure_univ_eq_zero, massMeasure_univ hT, mass_eq_zero_iff]
+  · rw [massMeasure_eq_zero_iff hT]
     exact funext fun φ => by simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]
   · exact massMeasure_of_not_hasLocallyFiniteMass hT
 
