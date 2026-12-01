@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Flow.Basic
 public import Mathlib.Topology.IsLocalHomeomorph
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Dynamics.Flow.OmegaLimit
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -491,24 +492,11 @@ theorem exitTime_preimage (h : ∀ t x, π (ψ t x) = ϕ t (π x)) (x : β) :
 homeomorphism `π` carry the trajectories of `ψ` to those of `ϕ`, and let `P` lie in the range of
 `π`. If the exit time from `π⁻¹(P)` under `ψ` is continuous on `π⁻¹(P)`, then the exit time from
 `P` under `ϕ` is continuous on `P`: near each point of `P` it is the lifted exit time composed with
-a local inverse of `π`. -/
+a local inverse of `π` (`IsLocalHomeomorph.continuousOn_of_comp`). -/
 theorem continuousOn_exitTime_of_isLocalHomeomorph (hπ : IsLocalHomeomorph π)
     (h : ∀ t x, π (ψ t x) = ϕ t (π x)) (hP : P ⊆ range π)
-    (hc : ContinuousOn (ψ.exitTime (π ⁻¹' P)) (π ⁻¹' P)) : ContinuousOn (ϕ.exitTime P) P := by
-  rintro _ hy
-  obtain ⟨x, rfl⟩ := hP hy
-  obtain ⟨e, hxe, rfl⟩ := hπ x
-  have hx : e.symm (e x) = x := e.left_inv hxe
-  have hs : ContinuousWithinAt e.symm (P ∩ e.target) (e x) :=
-    (e.continuousAt_symm (e.map_source hxe)).continuousWithinAt
-  have hcomp : ContinuousWithinAt (ψ.exitTime (e ⁻¹' P) ∘ e.symm) (P ∩ e.target) (e x) :=
-    (hx ▸ hc x hy).comp hs fun y hy' ↦ by
-      rw [mem_preimage, e.right_inv hy'.2]
-      exact hy'.1
-  rw [← continuousWithinAt_inter (e.open_target.mem_nhds (e.map_source hxe))]
-  refine hcomp.congr (fun y hy' ↦ ?_) ?_
-  · rw [Function.comp_apply, exitTime_preimage h, e.right_inv hy'.2]
-  · rw [Function.comp_apply, exitTime_preimage h, hx]
+    (hc : ContinuousOn (ψ.exitTime (π ⁻¹' P)) (π ⁻¹' P)) : ContinuousOn (ϕ.exitTime P) P :=
+  hπ.continuousOn_of_comp hP <| hc.congr fun x _ ↦ (exitTime_preimage h x).symm
 
 end Semiconj
 
