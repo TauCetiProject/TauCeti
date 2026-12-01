@@ -31,8 +31,16 @@ instance prod [FormallyUnramified R A] [FormallyUnramified R B] :
     FormallyUnramified R (A × B) := by
   -- The factors `A` and `B`, lifted to the common universe `max u v` and indexed by `Bool`.
   let f (b : Bool) : Type (max u v) := cond b (ULift.{v} A) (ULift.{u} B)
-  let _ (b : Bool) : CommRing (f b) := by cases b <;> exact ULift.commRing
-  let _ (b : Bool) : Algebra R (f b) := by cases b <;> exact ULift.algebra
+  -- The instances on `f b` are defined by matching on `b`, so at `true` and `false` they unfold
+  -- to `ULift.commRing` and `ULift.algebra`, whose operations and `algebraMap` are those of `A`
+  -- and `B` under `ULift.down`. This is why the ring and algebra compatibilities of `e` below
+  -- hold by `rfl`.
+  let instRing : (b : Bool) → CommRing (f b)
+    | true => ULift.commRing
+    | false => ULift.commRing
+  let instAlg : (b : Bool) → Algebra R (f b)
+    | true => ULift.algebra
+    | false => ULift.algebra
   have (b : Bool) : FormallyUnramified R (f b) := by
     cases b <;> exact .of_equiv ULift.algEquiv.symm
   -- `Π b, f b ≃ A × B`, evaluating at `true` and `false`.
