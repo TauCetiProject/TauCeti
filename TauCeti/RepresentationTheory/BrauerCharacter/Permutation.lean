@@ -14,17 +14,17 @@ import TauCeti.RepresentationTheory.OfMulAction.Charpoly
 # Brauer characters of permutation modules
 
 Let `k` be a field containing a primitive `m`-th root of unity, `τ : rootsOfUnity m k ≃*
-rootsOfUnity m L` with `L` a domain, and `G` a group acting on a finite set `X`. At an element `g`
-of order prime to `p` and dividing `m`, the Brauer character of the permutation module `k[X]` is
-the number of fixed points of `g` on `X` (`Representation.brauerCharacter_ofMulAction`).
+rootsOfUnity m L` with `L` a domain, and `G` a group acting on a finite set `Ω`. At an element `g`
+of order prime to `p` and dividing `m`, the Brauer character of the permutation module `k[Ω]` is
+the number of fixed points of `g` on `Ω` (`Representation.brauerCharacter_ofMulAction`).
 
-The characteristic polynomial of `g` on `k[X]` is `∏ (X ^ d - 1)` over the cycle lengths `d` of
-`g` on `X` (`Representation.charpoly_ofMulAction`). Each `d` divides `m`, so the roots of
+The characteristic polynomial of `g` on `k[Ω]` is `∏ (X ^ d - 1)` over the cycle lengths `d` of
+`g` on `Ω` (`Representation.charpoly_ofMulAction`). Each `d` divides `m`, so the roots of
 `X ^ d - 1` in `k` are the powers of a primitive `d`-th root of unity, and their lifts along `τ`
 are the powers of a primitive `d`-th root of unity of `L`: they sum to `0` unless `d = 1`
 (`TauCeti.sum_map_rootsOfUnityLift_nthRoots_one`).
 
-For `X = G ⧸ H` this gives the induction formula for the trivial module, the permutation module
+For `Ω = G ⧸ H` this gives the induction formula for the trivial module, the permutation module
 on `G ⧸ H` being the module induced from the trivial module of `H`:
 `|H| φ(g) = #{x ∈ G | x⁻¹ g x ∈ H}` (`Representation.natCard_mul_brauerCharacter_ofMulAction`).
 
@@ -53,9 +53,9 @@ variable {k L G Ω : Type*} [Field k] [CommRing L] [IsDomain L] {m : ℕ} [NeZer
   [Group G] [MulAction G Ω] [Finite Ω] (p : ℕ) (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
 
 /-- **The Brauer character of a permutation module counts fixed points.** Let `G` act on a finite
-set `X`, and let `k` contain a primitive `m`-th root of unity. At an element `g` of order prime to
-`p` and dividing `m`, the Brauer character of the permutation module `k[X]` is the number of
-points of `X` fixed by `g`. -/
+set `Ω`, and let `k` contain a primitive `m`-th root of unity. At an element `g` of order prime to
+`p` and dividing `m`, the Brauer character of the permutation module `k[Ω]` is the number of
+points of `Ω` fixed by `g`. -/
 theorem brauerCharacter_ofMulAction [HasEnoughRootsOfUnity k m] {g : G}
     (hg : p.Coprime (orderOf g)) (hgm : orderOf g ∣ m) :
     (ofMulAction k G Ω).brauerCharacter p τ g = Nat.card (MulAction.fixedBy Ω g) := by

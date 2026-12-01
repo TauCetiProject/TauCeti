@@ -49,7 +49,7 @@ example : (ofMulAction k (Equiv.Perm (Fin 3)) (Equiv.Perm (Fin 3))).brauerCharac
     exact absurd (mul_right_cancel (h.trans (one_mul x).symm)) (by decide)
   simp [this]
 
--- The same values through the induction formula for `H = 1`: `|1| φ(r) = #{x | x⁻¹ r x = 1} = 0`.
+-- The value at `r` through the induction formula for `H = 1`: `|1| φ(r) = #{x | x⁻¹ r x = 1} = 0`.
 example : (Nat.card (⊥ : Subgroup (Equiv.Perm (Fin 3))) : L) *
     (ofMulAction k (Equiv.Perm (Fin 3)) (Equiv.Perm (Fin 3) ⧸ (⊥ : Subgroup _))).brauerCharacter
       2 τ r = 0 := by
