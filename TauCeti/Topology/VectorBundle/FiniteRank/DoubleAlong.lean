@@ -96,9 +96,16 @@ theorem isRealAlong_trivial (n : ℕ) (A : Set X) : (trivial ℂ X n).IsRealAlon
 
 /-- The transitions of the doubled core: those of `C` at the folded points on the first sheet, and
 their intrinsic conjugates elsewhere (`DoubleAlong.conjExtend`). -/
-@[expose] noncomputable def doubleAlongCoordChange (C : FiniteRankBundleCore ℂ X) (A : Set X)
+noncomputable def doubleAlongCoordChange (C : FiniteRankBundleCore ℂ X) (A : Set X)
     (i j : DoubleAlong A) : DoubleAlong A → (Fin C.rank → ℂ) →L[ℂ] (Fin C.rank → ℂ) :=
   DoubleAlong.conjExtend A (C.core.coordChange (DoubleAlong.fold A i) (DoubleAlong.fold A j))
+
+/-- The doubled transition is the conjugate extension of the folded transition of `C`. -/
+theorem doubleAlongCoordChange_def (C : FiniteRankBundleCore ℂ X) (A : Set X)
+    (i j : DoubleAlong A) :
+    doubleAlongCoordChange C A i j =
+      DoubleAlong.conjExtend A (C.core.coordChange (DoubleAlong.fold A i) (DoubleAlong.fold A j)) :=
+  (rfl)
 
 @[simp] theorem doubleAlongCoordChange_inl (C : FiniteRankBundleCore ℂ X) (i j : DoubleAlong A)
     (x : X) :
@@ -454,7 +461,7 @@ theorem inChartCoordinates_doubleAlong_conjExtend (φ : C ⟶ C') (i j y : Doubl
       (doubleAlongCoordChange C A i y y)) = DoubleAlong.conjExtend A (fun x =>
         C.core.inChartCoordinates C'.core (DoubleAlong.fold A i) (DoubleAlong.fold A j) x
           (φ.fiberMap x)) y := by
-    rw [doubleAlongCoordChange, doubleAlongCoordChange, ← DoubleAlong.conjExtend_comp,
+    rw [doubleAlongCoordChange_def, doubleAlongCoordChange_def, ← DoubleAlong.conjExtend_comp,
       ← DoubleAlong.conjExtend_comp]
     exact DoubleAlong.conjExtend_congr A (inChartCoordinates_core C C' _ _ _ _).symm
   exact h

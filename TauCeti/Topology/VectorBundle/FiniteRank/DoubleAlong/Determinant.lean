@@ -57,7 +57,7 @@ private theorem exteriorPowerCoords_doubleAlongCoordChange (C : FiniteRankBundle
     (k : ℕ) (i j y : DoubleAlong A) :
     (doubleAlongCoordChange C A i j y).exteriorPowerCoords k =
       doubleAlongCoordChange ((exteriorPower ℂ X k).obj C) A i j y := by
-  rw [doubleAlongCoordChange, doubleAlongCoordChange]
+  rw [doubleAlongCoordChange_def, doubleAlongCoordChange_def]
   rw [show ((exteriorPower ℂ X k).obj C).core.coordChange
       (DoubleAlong.fold A i) (DoubleAlong.fold A j) =
       (fun x ↦ exteriorPowerCoords k
