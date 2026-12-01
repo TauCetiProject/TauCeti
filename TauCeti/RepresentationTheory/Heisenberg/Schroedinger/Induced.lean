@@ -28,8 +28,8 @@ Schrödinger operator `ρψ(h)` of `LinearMap.schroedinger`
 (`LinearMap.inducedSchroedingerEquiv_coind`).
 
 This is the algebraic part of the induced model: smoothness and compact support modulo `H(Y)`
-correspond to local constancy and compact support of `φ` at a nonarchimedean place, and are not
-treated here.
+correspond to local constancy and compact support of `φ` at a nonarchimedean place, which is
+`TauCeti.RepresentationTheory.Heisenberg.Schroedinger.CompactInduction`.
 
 ## Main definitions
 
