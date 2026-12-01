@@ -1244,37 +1244,38 @@ theorem exists_pos_forall_tendsto_setIntegral_and_setIntegral_add_sum_le_plumbed
   have ha (k : ℕ) := floer_comp_plumbingMap_inserted hω hq hHa hHb hHas hHbs hab (hL4 k) (hLR k)
     (hu3 k) (hfl k) (hE k) hΩ' hΩ'T
   have hTS := preimage_truncation_subset_thricePuncturedSphereReal R
+  -- The data of each piece do not depend on a parameter: take it in `Unit`.
   have hX {H : Puncture → ℝ → M → ℝ} (hH : ∀ r, Periodic (H r) 1)
-      (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H r))) (w : ℂ) (α : M) :=
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs w α).continuousOn
+      (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H r))) (w : ℂ) (α : M)
+      (_ : α ∈ univ) :=
+    continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const (R := Unit)
+      (T := (univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target)
+      (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hH hHs w
+        α).continuousOn fun _ hq ↦ ⟨hq.1.2, hq.2⟩
+  have hΩW {Ω : Set (ℝ × ℝ)} (hΩT : Ω ⊆ equivRealProdCLM.symm ⁻¹' truncation R)
+      {Z : Finset (ℝ × ℝ)} (z : ℝ × ℝ) (hz : z ∈ Ω \ ↑Z) : _ ∈ 𝓝 ((), z) :=
+    prod_mem_nhds univ_mem (isOpen_thricePuncturedSphereReal.mem_nhds (hTS (hΩT hz.1)))
   -- On the receiving pair of pants the energy densities converge off `Z`, so the bubbling points
   -- carry masses accounting for the energy, along a subsequence `ψ`.
-  have hdens := tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo isCompact_univ
-    (fun α _ ↦ hX hHb hHbs 1 α) (fun α _ ↦ hX hHb hHbs Complex.I α)
-    (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn
-    (hΩ.sdiff Z.finite_toSet.isClosed) (sdiff_subset.trans (hΩT.trans hTS))
-    (fun n ↦ ((hb (σ n)).1.mono sdiff_subset).mdifferentiableOn (by norm_num))
-    (fun _ ↦ mapsTo_univ _ _) hv (mapsTo_univ _ _) hlim fun α _ ↦ hdconv α
   obtain ⟨ψ, m, hψ, hint, hconcψ, hδm, hm, hmE⟩ :=
-    exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration hΩ hZΩ
-      (fun n y hy ↦ floerEnergyDensity_nonneg hω (hJΩ (σ n) y hy ▸ hJt y (hΩT hy) _)
-        ((hb (σ n)).2.1 y hy))
-      (fun n ↦ (hb (σ n)).2.2.1) (fun n ↦ (hb (σ n)).2.2.2) hdens hZ
+    hω.exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_and_setIntegral_add_sum_le
+      (J := fun _ ↦ J) isCompact_univ (hX hHb hHbs 1) (hX hHb hHbs Complex.I)
+      (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn hΩ hZΩ tendsto_const_nhds
+      (hΩW hΩT) (fun _ y hy ↦ hJt y (hΩT hy))
+      (fun n ↦ (hb (σ n)).1.mdifferentiableOn (by norm_num)) (fun _ ↦ mapsTo_univ _ _)
+      (fun n y hy ↦ hJΩ (σ n) y hy ▸ (hb (σ n)).2.1 y hy) (fun n ↦ (hb (σ n)).2.2.1)
+      (fun n ↦ (hb (σ n)).2.2.2) hZ hv (mapsTo_univ _ _) hlim fun α _ ↦ hdconv α
   -- On the inserted pair of pants the same, along `σ ∘ ψ` and a further subsequence `ψ'`.
-  have hdens' := tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo isCompact_univ
-    (fun α _ ↦ hX hHa hHas 1 α) (fun α _ ↦ hX hHa hHas Complex.I α)
-    (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn
-    (hΩ'.sdiff Z'.finite_toSet.isClosed) (sdiff_subset.trans (hΩ'T.trans hTS))
-    (u := fun n ↦ u (σ (ψ n)) ∘ realChart (q.plumbingMap (L (σ (ψ n)))))
-    (fun n ↦ ((ha (σ (ψ n))).1.mono sdiff_subset).mdifferentiableOn (by norm_num))
-    (fun _ ↦ mapsTo_univ _ _) hv' (mapsTo_univ _ _) (hlim'.comp_tendsto hψ.tendsto_atTop)
-    fun α _ ↦ (hdconv' α).comp_tendsto hψ.tendsto_atTop
   obtain ⟨ψ', m', hψ', hint', hconcψ', hδm', hm', hmE'⟩ :=
-    exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration hΩ' hZΩ'
-      (fun n w hw ↦ floerEnergyDensity_nonneg hω
-        (hJΩ' (σ (ψ n)) w hw ▸ hJ't w (hΩ'T hw) _) ((ha (σ (ψ n))).2.1 w hw))
-      (fun n ↦ (ha (σ (ψ n))).2.2.1) (fun n ↦ (ha (σ (ψ n))).2.2.2) hdens'
-      fun z hz ε hε ↦ hψ.tendsto_atTop.eventually (hZ' z hz ε hε)
+    hω.exists_strictMono_tendsto_setIntegral_floerEnergyDensity_ball_and_setIntegral_add_sum_le
+      (J := fun _ ↦ J') isCompact_univ (hX hHa hHas 1) (hX hHa hHas Complex.I)
+      (fun x _ ↦ (he x).continuousAt.continuousWithinAt) he_inj.injOn hΩ' hZΩ' tendsto_const_nhds
+      (hΩW hΩ'T) (fun _ w hw ↦ hJ't w (hΩ'T hw))
+      (fun n ↦ (ha (σ (ψ n))).1.mdifferentiableOn (by norm_num)) (fun _ ↦ mapsTo_univ _ _)
+      (fun n w hw ↦ hJΩ' (σ (ψ n)) w hw ▸ (ha (σ (ψ n))).2.1 w hw)
+      (fun n ↦ (ha (σ (ψ n))).2.2.1) (fun n ↦ (ha (σ (ψ n))).2.2.2)
+      (fun z hz ε hε ↦ hψ.tendsto_atTop.eventually (hZ' z hz ε hε)) hv' (mapsTo_univ _ _)
+      (hlim'.comp_tendsto hψ.tendsto_atTop) fun α _ ↦ (hdconv' α).comp_tendsto hψ.tendsto_atTop
   refine ⟨σ ∘ ψ ∘ ψ', Z, Z', v, v', m, m', hσ.comp (hψ.comp hψ'), hZΩ, hZΩ',
     fun z hz ε hε ↦ hψ'.tendsto_atTop.eventually (hconcψ z hz ε hε), hv,
     hlim.comp_tendsto (hψ.comp hψ').tendsto_atTop,
