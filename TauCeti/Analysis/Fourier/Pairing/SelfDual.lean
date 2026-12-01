@@ -625,7 +625,7 @@ theorem complexSelfDualMeasure_eq_selfDualMeasure (B : BilinForm ℂ V) :
 
 omit [FiniteDimensional ℂ V] [MeasurableSpace V] [BorelSpace V] in
 /-- The real form `Tr_{ℂ/ℝ} ∘ B` of a nondegenerate complex form is nondegenerate. -/
-private theorem Nondegenerate.trace_compBilinForm {B : BilinForm ℂ V} (hB : B.Nondegenerate) :
+theorem Nondegenerate.trace_compBilinForm {B : BilinForm ℂ V} (hB : B.Nondegenerate) :
     ((Algebra.trace ℝ ℂ).compBilinForm B).Nondegenerate :=
   (LinearMap.nondegenerate_compBilinForm_iff (Algebra.trace_ne_zero ℝ ℂ)).2 hB
 

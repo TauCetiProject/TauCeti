@@ -39,7 +39,8 @@ flipping is componentwise. For a single form `B` on `M` it gives the orthogonal-
   product of the quadratic maps.
 * `LinearMap.BilinForm.isSymm_prod_iff`, `LinearMap.BilinForm.isAlt_prod_iff`: the product form
   is symmetric (alternating) exactly when both factors are.
-* `LinearMap.BilinForm.flip_prod`: flipping the product form flips both factors.
+* `LinearMap.BilinForm.flip_prod`: flipping the product form flips both factors, and
+  `LinearMap.BilinForm.compBilinForm_prod`: composing it with a functional composes both factors.
 * `LinearMap.BilinForm.separatingLeft_prod_iff`, `LinearMap.BilinForm.separatingRight_prod_iff`:
   the product form is left (right) separating exactly when both factors are.
 * `LinearMap.BilinForm.nondegenerate_prod_iff`: the product form is nondegenerate exactly when
@@ -80,6 +81,14 @@ def prod (B : LinearMap.BilinForm R M) (C : LinearMap.BilinForm R N) :
 theorem prod_apply (B : LinearMap.BilinForm R M) (C : LinearMap.BilinForm R N) (x y : M × N) :
     B.prod C x y = B x.1 y.1 + C x.2 y.2 :=
   (rfl)
+
+/-- Composing the block form with a linear functional `f : R → R'` gives the block form of the
+composites: `f ∘ (B.prod C) = (f ∘ B).prod (f ∘ C)`. -/
+theorem compBilinForm_prod {R' : Type*} [CommSemiring R'] [Algebra R' R] [Module R' M]
+    [IsScalarTower R' R M] [Module R' N] [IsScalarTower R' R N] (f : R →ₗ[R'] R')
+    (B : LinearMap.BilinForm R M) (C : LinearMap.BilinForm R N) :
+    f.compBilinForm (B.prod C) = (f.compBilinForm B).prod (f.compBilinForm C) :=
+  LinearMap.ext₂ fun x y ↦ by simp
 
 /-- The Gram matrix in a product basis is block diagonal. -/
 theorem toMatrix_prod (B : LinearMap.BilinForm R M) (C : LinearMap.BilinForm R N)
