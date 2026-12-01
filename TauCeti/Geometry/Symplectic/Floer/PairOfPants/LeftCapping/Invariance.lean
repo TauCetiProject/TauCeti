@@ -598,11 +598,11 @@ private theorem isFredholm_iff_and_index_eq_of_cappedExchange_data (ω : Symplec
   obtain ⟨hiff, hindex, hM1⟩ := isFredholm_iff_and_index_eq_of_cappedExchange_almostComplex ω hH
     hHs hL hc₀ hc₁ hX hx hnd hJe hJex hJeq hJeq_inf hJ hu hc hF hF_inf hux hux_inf hδ hδ_inf hK hKU
     hJJ' hJt hJt' hJ' hc'
-  -- Changing the perturbation over `K` is a compact perturbation.
-  have hM' := ω.memLp_floerConformalJetCoeff_of_eqOn
-    isWeight_cappedCylindricalWeight.isOpen.measurableSet hM1
-    (ω.continuousOn_floerConformalJetCoeff isWeight_cappedCylindricalWeight hJ' hKs' hKt'
-      fun z hz ↦ (hu z hz).contDiffWithinAt) hK hKU hKs hKt
+  -- The coefficient field of `(J', K'_s, K'_t)` is essentially bounded, and changing the
+  -- perturbation over `K` is a compact perturbation.
+  have hM' := ω.memLp_floerConformalJetCoeff_of_cappedExchange_data hH hHs hL hc₀ hc₁
+    (fun q hq ↦ (continuous_iff_continuousAt.2 fun t ↦ (hx q hq t).continuousAt).continuousOn)
+    hJe hJeq hJeq_inf hu hF hF_inf hux hux_inf hδ hδ_inf hK hKU hJJ' hKs hKt hJ' hKs' hKt'
   refine ⟨(ω.isFredholm_floerConformalSobolevOperator_iff_of_eqOn
     isWeight_cappedCylindricalWeight hM1 hM' hK hKU hKs hKt).trans hiff, fun h ↦ ?_⟩
   rw [ω.index_floerConformalSobolevOperator_eq_of_eqOn isWeight_cappedCylindricalWeight hM1 hM'

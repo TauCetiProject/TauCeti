@@ -97,43 +97,6 @@ open Floer ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- Off a compact set `K` where two paths of data agree with `(J, K_c)`, every member of the
-homotopy between them (`TauCeti.Floer.pathAlmostComplex`, `TauCeti.Floer.pathHamiltonian`) is
-`(J, K_c)`. -/
-private theorem cappedExchange_homotopy_eqOn {J₀ : AlmostComplexStructure V} {ω : SymplecticForm V}
-    (h₀ : ω.Compatible J₀) {H : Puncture → ℝ → V → ℝ} {L c : ℝ}
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {J₁ J₂ : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V}
-    (hJt₁ : ∀ p y, ω.Tames (J₁ p y)) (hJt₂ : ∀ p y, ω.Tames (J₂ p y))
-    {Ks₁ Kt₁ Ks₂ Kt₂ : ℝ × (ℝ × ℝ) → V → ℝ} {S : Set (ℝ × ℝ)} {I : Set ℝ}
-    (hJJ₁ : ∀ μ ∈ I, EqOn J (fun z ↦ J₁ (μ, z)) S)
-    (hKs₁ : ∀ μ ∈ I, EqOn
-      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z ↦ Ks₁ (μ, z)) S)
-    (hKt₁ : ∀ μ ∈ I, EqOn
-      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (fun z ↦ Kt₁ (μ, z)) S)
-    (hJJ₂ : ∀ μ ∈ I, EqOn J (fun z ↦ J₂ (μ, z)) S)
-    (hKs₂ : ∀ μ ∈ I, EqOn
-      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z ↦ Ks₂ (μ, z)) S)
-    (hKt₂ : ∀ μ ∈ I, EqOn
-      (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (fun z ↦ Kt₂ (μ, z)) S)
-    (σ : ℝ) {μ : ℝ} (hμ : μ ∈ I) :
-    EqOn J (fun z ↦ pathAlmostComplex h₀ hJt₁ hJt₂ (σ, (μ, z))) S ∧
-      EqOn (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z ↦ pathHamiltonian Ks₁ Ks₂ (σ, (μ, z))) S ∧
-      EqOn
-        (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
-        (fun z ↦ pathHamiltonian Kt₁ Kt₂ (σ, (μ, z))) S := by
-  refine ⟨fun z hz ↦ funext fun y ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩ <;> dsimp only
-  · rw [pathAlmostComplex_of_eq h₀ σ (congrFun ((hJJ₁ μ hμ hz).symm.trans (hJJ₂ μ hμ hz)) y)]
-    exact congrFun (hJJ₁ μ hμ hz) y
-  · rw [pathHamiltonian_of_eq σ ((hKs₁ μ hμ hz).symm.trans (hKs₂ μ hμ hz))]
-    exact hKs₁ μ hμ hz
-  · rw [pathHamiltonian_of_eq σ ((hKt₁ μ hμ hz).symm.trans (hKt₂ μ hμ hz))]
-    exact hKt₁ μ hμ hz
-
 /-- **The homotopy between two paths of core data of the capped family.** Under the hypotheses of
 `detLineOrientationTransport_floerConformalSobolevOperator_cappedExchange_congr`, the operators of
 the homotopy `(σ, μ) ↦ (pathAlmostComplex (σ, (μ, ·)), pathHamiltonian (σ, (μ, ·)))` from the first
@@ -240,10 +203,11 @@ private theorem continuousOn_and_isFredholm_cappedExchange_homotopy (ω : Symple
       (fun z ↦ pathHamiltonian Ks₁ Ks₂ (p.1, (p.2, z)))
       (fun z ↦ pathHamiltonian Kt₁ Kt₂ (p.1, (p.2, z))) u).IsFredholm := by
   -- Off `K` every member of the homotopy is the reference `(J, K_c)`.
-  have hoff (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) := cappedExchange_homotopy_eqOn h₀ hJt₁ hJt₂ hJJ₁
-    hKs₁ hKt₁ hJJ₂ hKs₂ hKt₂ p.1 hp
-  -- Along `u` the homotopy is jointly `C¹` (with `C²` Hamiltonians) in `(σ, μ)`, the domain point
-  -- and the target point, hence so is each member in the domain point and the target point.
+  have hoff (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) :=
+    And.intro (eqOn_pathAlmostComplex_of_eqOn (hJt₁ := hJt₁) (hJt₂ := hJt₂) h₀ (hJJ₁ p.2 hp)
+      (hJJ₂ p.2 hp) p.1) (And.intro (eqOn_pathHamiltonian_of_eqOn (hKs₁ p.2 hp) (hKs₂ p.2 hp) p.1)
+        (eqOn_pathHamiltonian_of_eqOn (hKt₁ p.2 hp) (hKt₂ p.2 hp) p.1))
+  -- Along `u` the homotopy, hence each member, is `C¹` (`C²` Hamiltonians) in `(σ, μ, z, y)`.
   have hJH (p : ℝ × ℝ) (hp : p.2 ∈ uIcc a b) (z : ℝ × ℝ)
       (hz : Complex.equivRealProdCLM.symm z ≠ 1) :=
     contDiffAt_pathAlmostComplex_comp_prodAssoc (μ := p.1) h₀ hJt₁ hJt₂ (hJ₁ p.2 hp z hz)
@@ -275,10 +239,9 @@ private theorem continuousOn_and_isFredholm_cappedExchange_homotopy (ω : Symple
       (fun z hz ↦ isWeight_cappedCylindricalWeight.pos z (hKU hz))
       (fun p hp p' hp' z hz hzK ↦ ?_) fun p hp ↦ ?_, fun p hp ↦ ?_⟩
   -- Off `K` the members do not depend on the parameter.
-  · obtain ⟨hJp, hKsp, hKtp⟩ := hoff p hp.2
-    obtain ⟨hJp', hKsp', hKtp'⟩ := hoff p' hp'.2
-    exact ⟨by simp only [← hJp ⟨hz, hzK⟩, ← hJp' ⟨hz, hzK⟩], (hKsp ⟨hz, hzK⟩).symm.trans
-      (hKsp' ⟨hz, hzK⟩), (hKtp ⟨hz, hzK⟩).symm.trans (hKtp' ⟨hz, hzK⟩)⟩
+  · exact ⟨by simp only [← (hoff p hp.2).1 ⟨hz, hzK⟩, ← (hoff p' hp'.2).1 ⟨hz, hzK⟩],
+      ((hoff p hp.2).2.1 ⟨hz, hzK⟩).symm.trans ((hoff p' hp'.2).2.1 ⟨hz, hzK⟩),
+      ((hoff p hp.2).2.2 ⟨hz, hzK⟩).symm.trans ((hoff p' hp'.2).2.2 ⟨hz, hzK⟩)⟩
   -- The coefficient field of each member is essentially bounded.
   · exact ω.memLp_floerConformalJetCoeff_of_cappedExchange_data hH hHs hL hc₀ hc₁
       (fun q hq ↦ (continuous_iff_continuousAt.2 fun t ↦ (hx q hq t).continuousAt).continuousOn)
