@@ -322,7 +322,7 @@ theorem sum_LSeries_rayClassCoeff (𝔪 : Modulus K) [Fintype (RayClassGroup �
   have hcoe : ∑ c : RayClassGroup 𝔪, ⇑(normCoeff K (rayClassCoeff 𝔪 c)) =
       ⇑(normCoeff K (∑ c : RayClassGroup 𝔪, rayClassCoeff 𝔪 c)) := by
     funext n
-    simp only [Finset.sum_apply, normCoeff_eq_sum_normFiber]
+    simp only [Finset.sum_apply, normCoeff_eq_sum_absNormFiber]
     exact Finset.sum_comm
   rw [hcoe, sum_rayClassCoeff, LSeries_ofBadPrimes _ hs, finiteEulerCorrection_def]
 

@@ -104,6 +104,29 @@ theorem alongMap_apply_of_mem_baseSet
   · intro i _
     simpa only [sectionCoord_fun_smul] using (hc i).smul (hcoord i)
 
+/-- Near `x`, the covariant derivative along `f` of a `C¹` tangent field `V` in the direction of a
+vector field `Y`, read in the chart of `N` at `f x`, is `dw(Y) + Γ(w, dφ(Y))`. Here `w` and `φ` are
+the chart readings of `V` and of `f`, and `Γ` is the Christoffel map of the chart. -/
+theorem sectionCoord_alongMap_eventuallyEq [IsManifold I 1 M]
+    (hV : ContMDiffAt I J.tangent 1 (fun y ↦ TotalSpace.mk' F (f y) (V y)) x)
+    (Y : Π y : M, TangentSpace I y) :
+    letI e := trivializationAt F (TangentSpace J) (f x)
+    letI Γ := christoffelMap (e := e) (Module.finBasis ℝ F)
+      (cov.isCovariantDerivativeOn (s := e.baseSet))
+    letI w := sectionCoord ℝ (F := F) f V (f x)
+    sectionCoord ℝ (F := F) f (fun y ↦ cov.alongMap I f V y (Y y)) (f x) =ᶠ[𝓝 x]
+      fun y ↦ mvfderiv I w y (Y y) +
+        Γ (f y) (w y) (mvfderiv I (extChartAt J (f x) ∘ f) y (Y y)) := by
+  let e := trivializationAt F (TangentSpace J) (f x)
+  have he : f x ∈ e.baseSet := mem_baseSet_trivializationAt F (TangentSpace J) (f x)
+  have hf : ContinuousAt f x :=
+    ((Bundle.contMDiffAt_proj (IB := J) (F := F) (TangentSpace J)).comp x hV).continuousAt
+  have hV₁ := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 hV
+  filter_upwards [hf.preimage_mem_nhds (e.open_baseSet.mem_nhds he), hV₁] with y hy hVy
+  rw [sectionCoord_apply,
+    cov.alongMap_apply_of_mem_baseSet (hVy.mdifferentiableAt one_ne_zero) hy,
+    e.continuousLinearMapAt_symmL hy]
+
 end Coordinates
 
 variable [IsManifold I 1 M] [IsManifold J ∞ N] [T2Space N]
@@ -133,8 +156,7 @@ theorem contMDiffAt_alongMap_apply
   have hΓ := (contMDiffOn_christoffelMap (e := e) (n := n) (Module.finBasis ℝ F)
     (cov.isCovariantDerivativeOn (s := e.baseSet))).contMDiffAt (e.open_baseSet.mem_nhds he)
   have hfn := hf.of_le (show n ≤ n + 1 from le_self_add)
-  have hw := ((contMDiffWithinAt_sectionCoord_iff f V
-    (hf.contMDiffWithinAt (s := Set.univ)) he).2 hV.contMDiffWithinAt).contMDiffAt Filter.univ_mem
+  have hw := contMDiffAt_sectionCoord f V hV he
   have hφ : ContMDiffAt I 𝓘(ℝ, F) (n + 1) (extChartAt J (f x) ∘ f) x :=
     contMDiffAt_extChartAt.comp x hf
   have hdw := (hw.contMDiffAt_mvfderiv_apply (p := (X x : TangentBundle I M)) le_rfl).comp x hX
@@ -143,13 +165,42 @@ theorem contMDiffAt_alongMap_apply
   apply (contMDiffWithinAt_sectionCoord_iff f _ hfn.contMDiffWithinAt he).1
   refine (hdw.add (((hΓ.comp x hfn).clm_apply (hw.of_le le_self_add)).clm_apply hdφ))
     |>.congr_of_eventuallyEq ?_ |>.contMDiffWithinAt
-  have hle : 1 ≤ n + 1 := le_add_self
-  have hV₁ := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 (hV.of_le hle)
-  filter_upwards [hf.continuousAt.preimage_mem_nhds (e.open_baseSet.mem_nhds he), hV₁]
-    with y hy hVy
-  rw [sectionCoord_apply,
-    cov.alongMap_apply_of_mem_baseSet (hVy.mdifferentiableAt one_ne_zero) hy,
-    e.continuousLinearMapAt_symmL hy]
-  rfl
+  exact cov.sectionCoord_alongMap_eventuallyEq (hV.of_le le_add_self) X
+
+/-- Differentiating a tangent field `V` along `f` which is `C²` at `x` (as a map into the tangent
+bundle), in the direction of a vector field differentiable at `x`, gives a field along `f`
+differentiable at `x`. This also holds at boundary and corner points of the source. -/
+theorem mdifferentiableAt_alongMap_apply (hn : 1 ≤ n)
+    (hV : ContMDiffAt I J.tangent 2 (fun y ↦ TotalSpace.mk' F (f y) (V y)) x)
+    {X : Π y : M, TangentSpace I y}
+    (hX : MDifferentiableAt I I.tangent (fun y ↦ (X y : TangentBundle I M)) x) :
+    MDifferentiableAt I J.tangent
+      (fun y ↦ TotalSpace.mk' F (f y) (cov.alongMap I f V y (X y))) x := by
+  let e := trivializationAt F (TangentSpace J) (f x)
+  have he : f x ∈ e.baseSet := mem_baseSet_trivializationAt F (TangentSpace J) (f x)
+  have : IsManifold J (2 + 1) N := .of_le (n := ∞) (by simp)
+  have : IsManifold J (n + 1 + 1) N := .of_le (n := ∞) (by
+    rw [show (∞ : ℕ∞ω) = ∞ + 1 + 1 by simp]
+    gcongr
+    exact ENat.LEInfty.out)
+  have : ContMDiffVectorBundle 2 F (TangentSpace J : N → Type _) J :=
+    TangentBundle.contMDiffVectorBundle
+  have : ContMDiffVectorBundle (n + 1) F (TangentSpace J : N → Type _) J :=
+    TangentBundle.contMDiffVectorBundle
+  have hf : ContMDiffAt I J 2 f x :=
+    (Bundle.contMDiffAt_proj (IB := J) (F := F) (TangentSpace J)).comp x hV
+  have hfd : MDifferentiableAt I J f x := hf.mdifferentiableAt (by norm_num)
+  have hw := contMDiffAt_sectionCoord f V hV he
+  have hφ : ContMDiffAt I 𝓘(ℝ, F) 2 (extChartAt J (f x) ∘ f) x :=
+    contMDiffAt_extChartAt.comp x hf
+  have := cov.contMDiffCovariantDerivativeOn_of_isOpen (n := n) e.open_baseSet
+  have hΓ := ((contMDiffOn_christoffelMap (e := e) (n := n) (Module.finBasis ℝ F)
+    (cov.isCovariantDerivativeOn (s := e.baseSet))).contMDiffAt
+      (e.open_baseSet.mem_nhds he)).mdifferentiableAt (zero_lt_one.trans_le hn).ne'
+  refine (mdifferentiableAt_sectionCoord_iff f _ hfd he).1 ?_
+  exact ((TauCeti.mdifferentiableAt_mvfderiv_apply hw le_rfl hX).add
+    (((hΓ.comp x hfd).clm_apply (hw.mdifferentiableAt (by norm_num))).clm_apply
+      (TauCeti.mdifferentiableAt_mvfderiv_apply hφ le_rfl hX))).congr_of_eventuallyEq
+    (cov.sectionCoord_alongMap_eventuallyEq (hV.of_le (by norm_num)) X)
 
 end CovariantDerivative

@@ -71,7 +71,9 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_neg_exp_of_div_pi_ne`: if `φ / π` is not an integer, then
   `arg (-e^{2iφ}) = 2φ - π - 2π⌊φ / π⌋`.
 * `Complex.arg_one_sub_exp_mul_I`: `arg (1 - exp (θ i)) = (θ - π) / 2` for `0 < θ < 2π`.
-* `Complex.inv_exp_arg_mul_le_exp_pi_mul_abs`: `(exp (arg u * r))⁻¹ ≤ exp (π * |r|)`.
+* `Complex.inv_exp_arg_mul_le_exp_abs_arg_mul_abs`,
+  `Complex.inv_exp_arg_mul_le_exp_pi_mul_abs`:
+  `(exp (arg u * r))⁻¹ ≤ exp (|arg u| * |r|) ≤ exp (π * |r|)`.
 * `Complex.abs_arg_lt_pi_of_mem_slitPlane`, `Complex.abs_arg_div_two_le_pi_div_two`,
   `Complex.abs_arg_div_two_lt_pi_div_two`: `|arg z / 2| ≤ π / 2` for every `z`, with strict
   inequality when `arg z ≠ π` and `|arg z| < π` on `slitPlane`.
@@ -104,6 +106,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   from the origin, across the negative real axis too.
 * `Complex.tendsto_arg_of_tendsto_ofReal_mul`: if `c x * f x → Q ∈ slitPlane` with `c x > 0`
   eventually, then `arg (f x) → arg Q`.
+* `Complex.arg_one_sub_ofReal_mul_ne_pi`: for `z` off `(1, ∞)` and `t ∈ [0, 1]`,
+  `arg (1 - t * z) ≠ π`.
 * `Complex.im_zpow`: `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.sin_arg_sub_arg_one_sub`: `sin (arg ξ - arg (1 - ξ)) = Im ξ / (|ξ| |1 - ξ|)`; for `ξ`
   in the upper half-plane, the sine of the angle at `ξ` of the triangle `0, 1, ξ`.
@@ -247,12 +251,17 @@ theorem arg_one_sub_exp_mul_I {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 (2 * π)) :
   rw [hfac, arg_ofReal_mul (by positivity), arg_exp_mul_I, toIocMod_eq_self]
   constructor <;> linarith [hθ.1, hθ.2, Real.pi_pos]
 
+/-- The inverse of `exp (arg u * r)` is at most `exp (|arg u| * |r|)`. -/
+theorem inv_exp_arg_mul_le_exp_abs_arg_mul_abs (u : ℂ) (r : ℝ) :
+    (Real.exp (u.arg * r))⁻¹ ≤ Real.exp (|u.arg| * |r|) := by
+  rw [← Real.exp_neg, Real.exp_le_exp, ← abs_mul]
+  exact neg_le_abs _
+
 /-- The inverse of `exp (arg u * r)` is at most `exp (π * |r|)`. -/
 theorem inv_exp_arg_mul_le_exp_pi_mul_abs (u : ℂ) (r : ℝ) :
-    (Real.exp (u.arg * r))⁻¹ ≤ Real.exp (Real.pi * |r|) := by
-  rw [← Real.exp_neg, Real.exp_le_exp]
-  calc -(u.arg * r) ≤ |u.arg| * |r| := (neg_le_abs _).trans_eq (abs_mul _ _)
-    _ ≤ Real.pi * |r| := by gcongr; exact abs_arg_le_pi _
+    (Real.exp (u.arg * r))⁻¹ ≤ Real.exp (Real.pi * |r|) :=
+  (inv_exp_arg_mul_le_exp_abs_arg_mul_abs u r).trans
+    (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (abs_arg_le_pi _) (abs_nonneg _)))
 
 /-- The unit complex number `exp (i arg z)` is `z / |z|` for `z ≠ 0`. -/
 theorem exp_arg_mul_I {z : ℂ} (hz : z ≠ 0) : exp (arg z * I) = z / (‖z‖ : ℂ) := by
@@ -430,6 +439,18 @@ theorem tendsto_arg_of_tendsto_ofReal_mul {α : Type*} {l : Filter α} {c : α �
     (h : Tendsto (fun x ↦ (c x : ℂ) * f x) l (𝓝 Q)) :
     Tendsto (fun x ↦ arg (f x)) l (𝓝 (arg Q)) :=
   ((continuousAt_arg hQ).tendsto.comp h).congr' (hc.mono fun _ hx ↦ arg_ofReal_mul hx _)
+
+/-- For `z` off the open ray `(1, ∞)` (i.e. `z.im ≠ 0 ∨ z.re ≤ 1`) and `t ∈ [0, 1]`, the radial
+point `1 - t * z` never lies on the open negative real axis, so its principal argument is not
+`π`. -/
+theorem arg_one_sub_ofReal_mul_ne_pi (z : ℂ) (hz : z.im ≠ 0 ∨ z.re ≤ 1) {t : ℝ}
+    (ht : t ∈ Set.Icc (0 : ℝ) 1) : ((1 : ℂ) - (t : ℂ) * z).arg ≠ π := by
+  rcases eq_or_ne z 1 with rfl | hz1
+  · have hsub : (1 : ℂ) - (t : ℂ) * 1 = ((1 - t : ℝ) : ℂ) := by push_cast; ring
+    rw [hsub, arg_ofReal_of_nonneg (sub_nonneg.mpr ht.2)]
+    exact Real.pi_ne_zero.symm
+  · exact slitPlane_arg_ne_pi
+      (one_sub_ofReal_mul_mem_slitPlane ((one_sub_mem_slitPlane_iff z).mpr ⟨hz, hz1⟩) ht)
 
 /-- Rotating `1 + r * exp (θ * I)` by `exp (-(θ / 2) * I)` projects onto the bisecting direction,
 giving `(1 + r) * cos (θ / 2) ≤ ‖1 + r * exp (θ * I)‖` for all real `θ` and `r`. -/

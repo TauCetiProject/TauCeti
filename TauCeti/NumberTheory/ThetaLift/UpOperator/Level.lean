@@ -21,18 +21,18 @@ in `New/UpperBound/Divisibility/SetupAtLevel.lean` of lsernau/grh-lean at `72fea
 
 public section
 
-open Matrix Matrix.GeneralLinearGroup Finset
+open Matrix Matrix.GeneralLinearGroup Finset TauCeti TauCeti.ThetaLift
 
-namespace TauCeti.ThetaLift
+namespace Representation
 
-variable {k A F R ι V : Type*} [CommRing k] [CommRing A] [CommRing F] [Algebra A F]
+variable {k A F R ι V : Type*} [CommSemiring k] [CommRing A] [CommRing F] [Algebra A F]
   [CommRing R] [Fintype R] [DecidableEq R] [Fintype ι] [DecidableEq ι]
-  [AddCommGroup V] [Module k V]
+  [AddCommMonoid V] [Module k V]
 
 /-- The residue sum in `Up` is fixed by the integral elements whose marked row reduces to the
 standard row, when the input is fixed by those whose marked column reduces to the standard
 column. Only the column condition on the chosen representatives is needed. -/
-theorem sum_upOperator_fixed_of_row_eq (π : Representation k (GL ι F) V)
+theorem sum_smul_map_fixed_of_row_eq (π : Representation k (GL ι F) V)
     (red : A →+* R) (l : ι) (g : (ι → R) → GL ι A) (ψ : R → k) (φ : V)
     (hg : ∀ y, IsUnit (y l) → (map red (g y) : Matrix ι ι R).col l = y)
     (hφ : ∀ a : GL ι A, (map red a : Matrix ι ι R).col l = Pi.single l 1 →
@@ -92,6 +92,6 @@ theorem upOperator_fixed_of_col_eq (π : Representation k (GL ι F) V)
       _ = _ := congrArg (U⁻¹ * ·) hab.symm
   dsimp only
   rw [upOperator_apply, ← mul_apply_eq_comp, ← map_mul, hcomm, map_mul, mul_apply_eq_comp,
-    sum_upOperator_fixed_of_row_eq π red l g ψ φ hg hφ hb]
+    π.sum_smul_map_fixed_of_row_eq red l g ψ φ hg hφ hb]
 
-end TauCeti.ThetaLift
+end Representation

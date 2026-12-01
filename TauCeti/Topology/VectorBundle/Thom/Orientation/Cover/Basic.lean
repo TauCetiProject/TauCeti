@@ -426,23 +426,33 @@ section UnitsAction
 
 /-! ### The action of `ℤˣ` on the Thom pair of the pull-back -/
 
+omit [Fintype ι] [FiniteDimensional ℝ F] in
 /-- The action `thomPairFstMulAction` of `ℤˣ` on the total space of the Thom pair of the pull-back
 of `E` to the orientation cover. -/
-local instance : MulAction ℤˣ
+local instance instMulActionUnitsIntThomPairFst : MulAction ℤˣ
     (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
   thomPairFstMulAction
 
+omit [Fintype ι] [FiniteDimensional ℝ F] in
 /-- The action `thomPairSndMulAction` of `ℤˣ` on the nonzero vectors of the Thom pair of the
 pull-back of `E` to the orientation cover. -/
-local instance : MulAction ℤˣ
+local instance instMulActionUnitsIntThomPairSnd : MulAction ℤˣ
     (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
   thomPairSndMulAction
 
+omit [Fintype ι] [FiniteDimensional ℝ F] in
 /-- The action of `ℤˣ` on the total space of the Thom pair of the pull-back is continuous
 (`thomPairFstMulAction_continuousConstSMul`). -/
-local instance : ContinuousConstSMul ℤˣ
+local instance instContinuousConstSMulUnitsIntThomPairFst : ContinuousConstSMul ℤˣ
     (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
   thomPairFstMulAction_continuousConstSMul
+
+omit [Fintype ι] [FiniteDimensional ℝ F] in
+/-- The action of `ℤˣ` on the nonzero vectors of the Thom pair of the pull-back is continuous
+(`thomPairSndMulAction_continuousConstSMul`). -/
+local instance instContinuousConstSMulUnitsIntThomPairSnd : ContinuousConstSMul ℤˣ
+    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
+  thomPairSndMulAction_continuousConstSMul
 
 omit [Fintype ι] [FiniteDimensional ℝ F] in
 /-- The unit `-1` acts on the total space of the Thom pair of the pull-back of `E` to the
