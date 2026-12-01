@@ -167,6 +167,27 @@ its loops and edge multiplicities. -/
 theorem vertexConnectivity_of_subsingleton [Subsingleton V(G)] : G.vertexConnectivity = 0 :=
   SimpleGraph.vertexConnectivity_of_subsingleton
 
+/-- Two distinct vertices joined by a nonempty set of parallel edges have vertex connectivity
+one, independently of the number of edges. -/
+theorem vertexConnectivity_banana {u w : α} {F : Set β} (huw : u ≠ w) (hF : F.Nonempty) :
+    (banana u w F).vertexConnectivity = 1 := by
+  let G : Graph α β := banana u w F
+  have hnt : V(G).Nontrivial := by
+    rw [show V(G) = {u, w} by simp [G]]
+    exact Set.nontrivial_pair huw
+  let _ : Nonempty V(G) := ⟨⟨u, by simp [G]⟩⟩
+  apply le_antisymm
+  · have hu := G.toSimpleGraph.vertexConnectivity_le_card_sub_one
+    have hcard : ENat.card V(G) = 2 := by
+      rw [ENat.card_coe_set_eq, show V(G) = {u, w} by simp [G]]
+      exact Set.encard_pair huw
+    norm_num [hcard] at hu
+    exact hu
+  · have hconn : G.IsVertexConnected 1 := isVertexConnected_one.mpr
+      ⟨componentCount_eq_one_iff.mp (componentCount_banana hF), hnt⟩
+    simpa only [ENat.natCast_one] using
+      (isVertexConnected_iff_le_vertexConnectivity (G := G) 1).mp hconn
+
 /-- Local vertex reachability agrees with the simple-graph predicate on
 `Graph.ofSimpleGraph`. -/
 @[simp]
