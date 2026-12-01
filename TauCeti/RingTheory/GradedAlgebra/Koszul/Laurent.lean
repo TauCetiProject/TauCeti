@@ -25,8 +25,8 @@ theorem not_isRightKoszul_laurentGrading (k : Type*) [CommRing k] [Nontrivial k]
     letI : GradedAlgebra G.piece := AddMonoidAlgebra.grade.gradedAlgebra
     ¬ G.IsRightKoszul := by
   dsimp only
-  rintro ⟨hneg, _⟩
-  have hz := (Submodule.eq_bot_iff _).1 (hneg (-1) (by decide)) _
+  intro hk
+  have hz := (Submodule.eq_bot_iff _).1 (hk.piece_eq_bot_of_neg (-1) (by decide)) _
     (AddMonoidAlgebra.single_mem_grade (-1 : ℤ) (1 : k))
   exact AddMonoidAlgebra.single_ne_zero.mpr one_ne_zero hz
 

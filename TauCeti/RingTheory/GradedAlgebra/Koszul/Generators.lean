@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Basic
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
-import TauCeti.Algebra.Homology.Ext.Presentation
 
 /-!
 # The generators of the augmentation ideal of a Koszul algebra
@@ -32,18 +31,27 @@ variable {k : Type uk} {A : Type uA} [CommRing k] [Ring A] [Algebra k A]
 private abbrev headMap (𝒜 : ℤ → Submodule k A) [GradedAlgebra 𝒜] :=
   gradedPositiveMulQuotientπ (SetLike.one_mem_graded 𝒜)
 
+private theorem headMap_eq_zero_iff (y : Ideal.span {(1 : A)}) :
+    (headMap 𝒜).hom y = 0 ↔ (y : A) ∈ gradedPositiveMulIdeal 𝒜 1 := by
+  rw [headMap, gradedPositiveMulQuotientπ_hom, gradedPositiveMulQuotientMk_eq_zero_iff]
+
+private theorem mem_kernelObj_piece_iff (z : kernelObj (headMap 𝒜)) (p : ℤ) :
+    z ∈ (kernelObj (headMap 𝒜)).grading.piece p ↔ z.val.val ∈ 𝒜 p :=
+  (InternalGrading.mem_ker_piece _ _).trans (mem_ofIdeal_piece_iff _)
+
+private def kernelObjOfMem {x : A} (hx : x ∈ gradedPositiveMulIdeal 𝒜 1) :
+    kernelObj (headMap 𝒜) :=
+  ⟨⟨x, by simp⟩, (headMap_eq_zero_iff _).2 hx⟩
+
 private theorem headKernel_piece_eq_bot (hneg : ∀ p < 0, 𝒜 p = ⊥) {p : ℤ} (hp : p ≤ 0) :
     (kernelObj (headMap 𝒜)).grading.piece p = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun x hx => ?_
-  have hmem := (mem_ofIdeal_piece_iff _).1 ((InternalGrading.mem_ker_piece _ _).1 hx)
-  have hker := x.prop
-  change (gradedPositiveMulQuotientπ (SetLike.one_mem_graded 𝒜)).hom x.val = 0 at hker
-  have hmk := (LinearMap.congr_fun (gradedPositiveMulQuotientπ_hom
-    (SetLike.one_mem_graded 𝒜)) x.val).symm.trans hker
-  have hk := (gradedPositiveMulQuotientMk_eq_zero_iff (SetLike.one_mem_graded 𝒜) x.val).1 hmk
+  have hmem := (mem_kernelObj_piece_iff x p).1 hx
+  have hk := (headMap_eq_zero_iff x.val).1 x.prop
   have hz := decompose_eq_zero_of_mem_gradedPositiveMulIdeal hneg (SetLike.one_mem_graded 𝒜) hk hp
   exact Subtype.ext (Subtype.ext (by
-    change ((x.val : Ideal.span {(1 : A)}) : A) = 0
+    -- Both subtype inclusions preserve zero in the ambient algebra.
+    change x.val.val = 0
     simpa only [DirectSum.decompose_of_mem_same 𝒜 hmem] using hz))
 
 private theorem headKernel_shortExact :
@@ -52,16 +60,19 @@ private theorem headKernel_shortExact :
     ((GradedModuleCat.epi_iff_surjective _).2 (by
       simpa only [headMap, gradedPositiveMulQuotientπ_hom] using
         gradedPositiveMulQuotientMk_surjective (SetLike.one_mem_graded 𝒜)))
-  · change Function.Exact (kernelι (headMap 𝒜)).hom (headMap 𝒜).hom
+  · -- The short complex uses the underlying linear maps of the two displayed arrows.
+    change Function.Exact (kernelι (headMap 𝒜)).hom (headMap 𝒜).hom
     rw [hom_kernelι]
     exact LinearMap.exact_subtype_ker_map _
-  · change Function.Injective (kernelι (headMap 𝒜)).hom
+  · -- Its first arrow is the inclusion of the linear kernel.
+    change Function.Injective (kernelι (headMap 𝒜)).hom
     rw [hom_kernelι]
     exact Subtype.val_injective
 
 /-- If the regular head has a linear resolution, the kernel of the regular quotient is
 generated in internal degree one. -/
-theorem isGeneratedInDegree_one_headKernel (hneg : ∀ p < 0, 𝒜 p = ⊥)
+theorem GradedProjectiveResolution.IsLinear.isGeneratedInDegree_one_kernelObj
+    (hneg : ∀ p < 0, 𝒜 p = ⊥)
     {r : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜
       (gradedPositiveMulQuotient 𝒜 (SetLike.one_mem_graded 𝒜)).grading} (hr : r.IsLinear) :
     (kernelObj (gradedPositiveMulQuotientπ (SetLike.one_mem_graded 𝒜))).grading.IsGeneratedInDegree
@@ -93,28 +104,31 @@ theorem isGeneratedInDegree_one_headKernel (hneg : ∀ p < 0, 𝒜 p = ⊥)
     exact Subtype.ext ((Submodule.eq_bot_iff _).1 h0 _ (e g).property)
   simpa [hzero, Ext.mk₀_comp_mk₀, Ext.mk₀_eq_zero_iff] using hz.symm
 
+private theorem isGeneratedInDegree_one_of_isRightKoszul (G : InternalGrading k A ℤ)
+    [GradedAlgebra G.piece] (h : G.IsRightKoszul) :
+    (kernelObj (headMap G.opposite.piece)).grading.IsGeneratedInDegree Aᵐᵒᵖ 1 := by
+  obtain ⟨r, hr⟩ := h.exists_isLinear
+  exact hr.isGeneratedInDegree_one_kernelObj
+    (fun p hp => (G.opposite_piece_eq_bot_iff p).2 (h.piece_eq_bot_of_neg p hp))
+
 /-- For a right Koszul algebra, the opposite algebra's augmentation ideal is the left ideal
 spanned by the opposite degree-one piece. Equivalently the positive right ideal is generated
 by degree one. -/
-theorem InternalGrading.IsRightKoszul.augmentationIdeal_eq_span (G : InternalGrading k A ℤ)
+theorem InternalGrading.IsRightKoszul.gradedPositiveMulIdeal_one_eq_span
+    (G : InternalGrading k A ℤ)
     [GradedAlgebra G.piece] (h : G.IsRightKoszul) :
     gradedPositiveMulIdeal G.opposite.piece 1 = Ideal.span (G.opposite.piece 1 : Set Aᵐᵒᵖ) := by
-  obtain ⟨hneg, r, hr⟩ := h
-  have hK := isGeneratedInDegree_one_headKernel (fun p hp => by simp [hneg p hp]) hr
+  have hK := isGeneratedInDegree_one_of_isRightKoszul G h
   let K := kernelObj (headMap G.opposite.piece)
   let ι : K →ₗ[Aᵐᵒᵖ] Aᵐᵒᵖ := (Ideal.span {(1 : Aᵐᵒᵖ)}).subtype.comp
     (LinearMap.ker (headMap G.opposite.piece).hom).subtype
   apply le_antisymm
   · intro x hx
-    let y : Ideal.span {(1 : Aᵐᵒᵖ)} := ⟨x, by simp⟩
-    let z : K := ⟨y, by
-      change (gradedPositiveMulQuotientπ (SetLike.one_mem_graded G.opposite.piece)).hom y = 0
-      rw [gradedPositiveMulQuotientπ_hom, gradedPositiveMulQuotientMk_eq_zero_iff]
-      exact hx⟩
+    let z : K := kernelObjOfMem hx
     have hz := (InternalGrading.isGeneratedInDegree_iff _ _).1 hK z
     apply Submodule.span_mono _ (Submodule.apply_mem_span_image_of_mem_span ι hz)
     rintro _ ⟨y, hy, rfl⟩
-    exact (mem_ofIdeal_piece_iff _).1 ((InternalGrading.mem_ker_piece _ _).1 hy)
+    exact (mem_kernelObj_piece_iff y 1).1 hy
   · apply Ideal.span_le.2
     intro x hx
     simpa using mul_mem_gradedPositiveMulIdeal G.opposite.piece (e := 1) zero_lt_one hx
@@ -125,31 +139,28 @@ theorem InternalGrading.IsRightKoszul.adjoin_eq_top (G : InternalGrading k A ℤ
     [GradedAlgebra G.piece] (h : G.IsRightKoszul) :
     Algebra.adjoin k ((G.piece 0 : Set A) ∪ (G.piece 1 : Set A)) = ⊤ := by
   let B := Algebra.adjoin k ((G.piece 0 : Set A) ∪ (G.piece 1 : Set A))
-  obtain ⟨hneg, r, hr⟩ := h
   let K := kernelObj (headMap G.opposite.piece)
   let _ := K.gradedSMul
   have hK : K.grading.IsGeneratedInDegree Aᵐᵒᵖ 1 :=
-    isGeneratedInDegree_one_headKernel (fun p hp => by simp [hneg p hp]) hr
+    isGeneratedInDegree_one_of_isRightKoszul G h
   have hnat (n : ℕ) : ∀ x : Aᵐᵒᵖ, x ∈ G.opposite.piece n → x.unop ∈ B := by
     induction n with
     | zero =>
       exact fun x hx => Algebra.subset_adjoin (Or.inl ((G.mem_opposite_piece_iff _ _).1 hx))
     | succ n ih =>
       intro x hx
-      let y : Ideal.span {(1 : Aᵐᵒᵖ)} := ⟨x, by simp⟩
-      let z : K := ⟨y, by
-        change (gradedPositiveMulQuotientπ (SetLike.one_mem_graded G.opposite.piece)).hom y = 0
-        rw [gradedPositiveMulQuotientπ_hom, gradedPositiveMulQuotientMk_eq_zero_iff]
+      let z : K := kernelObjOfMem (x := x) (by
         simpa using mul_mem_gradedPositiveMulIdeal G.opposite.piece (e := 1)
-          (by positivity : (0 : ℤ) < (n.succ : ℤ)) hx⟩
-      have hz : z ∈ K.grading.piece ((n : ℤ) + 1) := (InternalGrading.mem_ker_piece _ _).2
-        ((mem_ofIdeal_piece_iff _).2 hx)
+          (by positivity : (0 : ℤ) < (n.succ : ℤ)) hx)
+      have hz : z ∈ K.grading.piece ((n : ℤ) + 1) := (mem_kernelObj_piece_iff z _).2 hx
       rw [hK.piece_add_eq_smul G.opposite.piece] at hz
+      -- Use the lift z of x as the induction variable in its span.
       change ((z.val.val : Aᵐᵒᵖ).unop) ∈ B
       refine Submodule.smul_induction_on hz (fun a ha y hy => ?_) (fun a b ha hb => ?_)
-      · change y.val.val.unop * a.unop ∈ B
+      · -- The kernel inherits left multiplication in the opposite, which unop reverses.
+        change y.val.val.unop * a.unop ∈ B
         exact B.mul_mem (Algebra.subset_adjoin (Or.inr ((G.mem_opposite_piece_iff _ _).1
-          ((mem_ofIdeal_piece_iff _).1 ((InternalGrading.mem_ker_piece _ _).1 hy))))) (ih a ha)
+          ((mem_kernelObj_piece_iff y 1).1 hy)))) (ih a ha)
       · exact B.add_mem ha hb
   refine top_unique fun x hx => ?_
   clear hx
@@ -159,7 +170,7 @@ theorem InternalGrading.IsRightKoszul.adjoin_eq_top (G : InternalGrading k A ℤ
   | add x y hx hy => exact B.add_mem hx hy
   | @homogeneous p x =>
     rcases lt_or_ge p 0 with hp | hp
-    · have hx := (Submodule.eq_bot_iff _).1 (hneg p hp) _ x.prop
+    · have hx := (Submodule.eq_bot_iff _).1 (h.piece_eq_bot_of_neg p hp) _ x.prop
       simpa only [hx] using B.zero_mem
     · lift p to ℕ using hp
       exact hnat p (MulOpposite.op x.val) ((G.op_mem_opposite_piece_iff _ _).2 x.prop)

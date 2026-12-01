@@ -349,7 +349,7 @@ theorem parityGrading_dualNumberIntegerGrade_one :
   parityGrading_one_eq_bot_iff.mpr fun _ => dualNumberIntegerGrade_eq_bot R (by omega) (by omega)
 
 /-- `TauCeti.dualNumberIntegerGrade` packaged as an `InternalGrading`. -/
-noncomputable def dualNumberIntegerInternalGrading : InternalGrading R (DualNumber R) ℤ where
+noncomputable abbrev dualNumberIntegerInternalGrading : InternalGrading R (DualNumber R) ℤ where
   piece := dualNumberIntegerGrade R
   isInternal := by
     let _ := dualNumberIntegerGradedAlgebra R
@@ -361,5 +361,40 @@ noncomputable def dualNumberIntegerInternalGrading : InternalGrading R (DualNumb
 theorem dualNumberIntegerInternalGrading_piece :
     (dualNumberIntegerInternalGrading R).piece = dualNumberIntegerGrade R :=
   (rfl)
+
+/-- Integer degree zero is the scalar piece of the original natural grading. -/
+theorem dualNumberIntegerInternalGrading_piece_zero :
+    (dualNumberIntegerInternalGrading R).piece 0 = dualNumberGrade R 0 :=
+  dualNumberIntegerGrade_ofNat R 0
+
+/-- Negative pieces of the internal dual-number grading vanish. -/
+theorem dualNumberIntegerInternalGrading_piece_eq_bot_of_neg (p : ℤ) (hp : p < 0) :
+    (dualNumberIntegerInternalGrading R).piece p = ⊥ :=
+  dualNumberIntegerGrade_eq_bot_of_neg R hp
+
+/-- Use the integer graded-algebra structure to form the ring on its degree-zero piece. -/
+noncomputable local instance : GradedAlgebra (dualNumberIntegerInternalGrading R).piece :=
+  dualNumberIntegerGradedAlgebra R
+
+/-- The scalar projection identifies the degree-zero ring of the integer grading with the base. -/
+noncomputable def dualNumberIntegerGradeZeroRingEquiv :
+    (dualNumberIntegerInternalGrading R).piece 0 ≃+* R :=
+  RingEquiv.ofBijective
+    ({ toFun := fun x => x.val.fst
+       map_one' := TrivSqZeroExt.fst_one
+       map_mul' := fun x y => TrivSqZeroExt.fst_mul x.val y.val
+       map_zero' := TrivSqZeroExt.fst_zero
+       map_add' := fun x y => TrivSqZeroExt.fst_add x.val y.val } :
+      (dualNumberIntegerInternalGrading R).piece 0 →+* R)
+    ((dualNumberGradeZeroEquiv R).bijective.comp
+      (LinearEquiv.ofEq _ _ (dualNumberIntegerInternalGrading_piece_zero R)).bijective)
+
+/-- The degree-zero ring equivalence reads the scalar coordinate. Simplify the application
+before rewriting the homogeneous piece in the coercion's domain. -/
+@[simp↓] theorem dualNumberIntegerGradeZeroRingEquiv_apply
+    (x : (dualNumberIntegerInternalGrading R).piece 0) :
+    dualNumberIntegerGradeZeroRingEquiv R x = x.val.fst := by
+  unfold dualNumberIntegerGradeZeroRingEquiv
+  rfl
 
 end TauCeti

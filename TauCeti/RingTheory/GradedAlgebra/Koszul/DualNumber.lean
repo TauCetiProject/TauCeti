@@ -13,9 +13,8 @@ public import TauCeti.RingTheory.GradedAlgebra.Koszul.Generators
 # A non-Koszul grading on the dual numbers
 
 The dual numbers with their infinitesimal generator in internal degree two
-are not Koszul: their augmentation ideal is nonzero but has no degree-one generators.
-This example uses the existing zigzag grading, not the grading that
-places the infinitesimal generator in degree one.
+are not right Koszul: their augmentation ideal is nonzero but has no degree-one generators.
+Over a field, the right augmentation module therefore has a nonzero off-diagonal graded self-Ext.
 -/
 
 public section
@@ -26,7 +25,7 @@ variable (k : Type*) [CommRing k] [Nontrivial k]
 
 /-- Use the existing degree-two grading in the right Koszulity example. -/
 noncomputable local instance : GradedAlgebra (dualNumberIntegerInternalGrading k).piece :=
-  by rw [dualNumberIntegerInternalGrading_piece]; exact dualNumberIntegerGradedAlgebra k
+  dualNumberIntegerGradedAlgebra k
 
 /-- The grading of the dual numbers with the infinitesimal generator in degree two
 is not right Koszul. -/
@@ -36,8 +35,8 @@ theorem dualNumberIntegerInternalGrading_not_isRightKoszul :
   intro hk
   have hone : G.piece 1 = ⊥ :=
     by simpa [G] using dualNumberIntegerGrade_eq_bot k (d := 1) (by decide) (by decide)
-  have hspan := hk.augmentationIdeal_eq_span G
-  have hh : G.opposite.piece 1 = ⊥ := by simp [hone]
+  have hspan := hk.gradedPositiveMulIdeal_one_eq_span G
+  have hh : G.opposite.piece 1 = ⊥ := (G.opposite_piece_eq_bot_iff 1).2 hone
   have hm : MulOpposite.op (DualNumber.eps : DualNumber k) ∈ G.opposite.piece 2 :=
     (G.op_mem_opposite_piece_iff _ _).2 (by simpa [G] using eps_mem_dualNumberIntegerGrade_two k)
   have hx := mul_mem_gradedPositiveMulIdeal G.opposite.piece
@@ -56,46 +55,19 @@ universe u v
 variable (F : Type u) [Field F]
   [HasExt.{v} (GradedModuleCat.{u} (dualNumberIntegerInternalGrading F).opposite.piece)]
 
-private noncomputable def dualNumberIntegerGradeZeroRingEquiv :
-    (dualNumberIntegerInternalGrading F).piece 0 ≃+* F :=
-  RingEquiv.ofBijective
-    ({
-      toFun := fun x => x.val.fst
-      map_one' := TrivSqZeroExt.fst_one
-      map_mul' := fun x y => TrivSqZeroExt.fst_mul x.val y.val
-      map_zero' := TrivSqZeroExt.fst_zero
-      map_add' := fun x y => TrivSqZeroExt.fst_add x.val y.val } :
-        (dualNumberIntegerInternalGrading F).piece 0 →+* F)
-    (by
-      have hpiece : (dualNumberIntegerInternalGrading F).piece 0 = dualNumberGrade F 0 := by
-        rw [dualNumberIntegerInternalGrading_piece, ← Nat.cast_zero, dualNumberIntegerGrade_ofNat]
-      constructor
-      · intro x y hxy
-        have hx := (mem_dualNumberGrade_zero F).1
-          (show x.val ∈ dualNumberGrade F 0 by rw [← hpiece]; exact x.prop)
-        have hy := (mem_dualNumberGrade_zero F).1
-          (show y.val ∈ dualNumberGrade F 0 by rw [← hpiece]; exact y.prop)
-        exact Subtype.ext (TrivSqZeroExt.ext hxy (hx.trans hy.symm))
-      · intro x
-        exact ⟨⟨TrivSqZeroExt.inl x, by
-          rw [hpiece]
-          exact inl_mem_dualNumberGrade_zero F x⟩, rfl⟩)
-
 /-- With the generator in degree two, the right augmentation module over the dual numbers
 has a nonzero off-diagonal graded self-extension in some bidegree. -/
 theorem dualNumberIntegerInternalGrading_exists_offDiagonalExt :
     let S := (dualNumberIntegerInternalGrading F).rightAugmentationModule
-      (fun _ hp => by simpa using dualNumberIntegerGrade_eq_bot_of_neg F hp)
     ∃ (n : ℕ) (p : ℤ), (n : ℤ) ≠ p ∧ ¬ Subsingleton (Ext S (S.shiftObj p) n) := by
   let G := dualNumberIntegerInternalGrading F
   let : IsSemisimpleRing (G.piece 0) :=
     (dualNumberIntegerGradeZeroRingEquiv F).symm.isSemisimpleRing
-  have hneg : ∀ p < 0, G.piece p = ⊥ :=
-    fun _ hp => by simpa [G] using dualNumberIntegerGrade_eq_bot_of_neg F hp
   dsimp only
   by_contra! h
   exact dualNumberIntegerInternalGrading_not_isRightKoszul F
-    ((G.isRightKoszul_iff_subsingleton_ext hneg).2 h)
+    ((G.isRightKoszul_iff_subsingleton_ext
+      (dualNumberIntegerInternalGrading_piece_eq_bot_of_neg F)).2 h)
 
 end Field
 
