@@ -38,11 +38,11 @@ commuting with the deck translation and mapping the strip bijectively onto itsel
 `det D(h u) = 1 + g u` then satisfy every hypothesis of the Moser flow of
 `TauCeti.Geometry.Symplectic.Annulus.MoserFlow`, the total area condition by the identity above.
 So the time-one maps `ψ u` of their Moser flows correct `h u` to the maps `h u ∘ ψ u`, which
-preserve `dx ∧ dy` on the strip, commute with the deck translation and preserve both boundary
-lines, depend jointly `C^r` on `u` and the point, and equal `h u` whenever `h u` already preserves
-`dx ∧ dy` on the whole plane, as at the endpoints of an isotopy from the identity to an
-area-preserving map (`TauCeti.exists_det_fderiv_comp_stripMoserFlow_eq_one_of_bijOn`). No
-Hamiltonian isotopy is assumed.
+preserve `dx ∧ dy` on the strip. The corrections `ψ u` commute with the deck translation, map each
+boundary line into itself, depend jointly `C^r` on `u` and the point, and are the identity whenever
+`h u` already preserves `dx ∧ dy` on the whole plane, for instance when `h u = id`
+(`TauCeti.exists_det_fderiv_comp_stripMoserFlow_eq_one_of_bijOn`). No Hamiltonian isotopy is
+assumed.
 
 ## Main results
 
@@ -232,11 +232,6 @@ theorem volume_image_Ioc_prod_Icc_eq_one {h : ℝ × ℝ → ℝ × ℝ}
 
 /-! ### The total area -/
 
-/-- The Jacobian determinant of a `C¹` map of the plane is continuous. -/
-private theorem continuous_det_fderiv {h : ℝ × ℝ → ℝ × ℝ} (hh : ContDiff ℝ 1 h) :
-    Continuous fun p ↦ (fderiv ℝ h p).det :=
-  (ContinuousLinearMap.contDiff_det (r := 0)).continuous.comp (hh.continuous_fderiv one_ne_zero)
-
 /-- **A deck-equivariant bijection of the strip preserves the area of the annulus.** Let `h` map
 the strip `ℝ × [0, 1]` bijectively onto itself and commute there with the deck translation
 `(x, y) ↦ (x + 1, y)`, with derivative `h' p` within the square `(0, 1] × [0, 1]` at every point
@@ -268,7 +263,7 @@ theorem integral_stripRowMean_det_fderiv_eq_one {h : ℝ × ℝ → ℝ × ℝ} 
     (hbij : BijOn h (univ ×ˢ Icc (0 : ℝ) 1) (univ ×ˢ Icc (0 : ℝ) 1))
     (hdet : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, 0 ≤ (fderiv ℝ h p).det) :
     ∫ y in (0 : ℝ)..1, stripRowMean (fun p ↦ (fderiv ℝ h p).det) y = 1 := by
-  have hf := continuous_det_fderiv hh
+  have hf := hh.continuous_det_fderiv one_ne_zero
   have hD := Ioc_prod_Icc_subset_strip
   have hl := lintegral_abs_det_Ioc_prod_Icc_eq_one
     (fun p _ ↦ (hh.differentiable one_ne_zero p).hasFDerivAt.hasFDerivWithinAt) hdeck hbij
@@ -307,7 +302,7 @@ of the plane, jointly `C^r` in `u` and the point together with their inverses, s
 `h u ∘ ψ u`, `u ∈ [0, 1]`, preserves `dx ∧ dy` on the strip. Each `ψ u` commutes with the deck
 translation; for `u ∈ [0, 1]` it maps each of the boundary lines `y = 0` and `y = 1` into itself
 and the strip bijectively onto itself; and `ψ u = id` whenever `h u` preserves `dx ∧ dy` on the
-whole plane, for example at the endpoints of an isotopy from `id` to an area-preserving map.
+whole plane, for example when `h u = id`.
 
 The maps `ψ u` are the time-one maps of the Moser flows of the densities `det D(h u)`
 (`TauCeti.exists_det_fderiv_comp_stripMoserFlow_eq_one`); these give the annulus area one by
@@ -340,7 +335,7 @@ theorem exists_det_fderiv_comp_stripMoserFlow_eq_one_of_bijOn {r : ℕ∞} (hr :
     rw [e]
   have harea (u : ℝ) (hu : u ∈ Icc (0 : ℝ) 1) :
       ∫ y in (0 : ℝ)..1, stripRowMean (fun p ↦ (fderiv ℝ (h u) p).det - 1) y = 0 := by
-    have hf := continuous_det_fderiv (hhu u)
+    have hf := (hhu u).continuous_det_fderiv one_ne_zero
     have e (y : ℝ) : stripRowMean (fun p ↦ (fderiv ℝ (h u) p).det - 1) y =
         stripRowMean (fun p ↦ (fderiv ℝ (h u) p).det) y - 1 := by
       have hc : Continuous fun x : ℝ ↦ (fderiv ℝ (h u) (x, y)).det := hf.comp (by fun_prop)

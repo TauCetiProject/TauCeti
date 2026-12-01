@@ -48,6 +48,7 @@ The normed structure on matrices is Mathlib's `L∞` operator norm, available th
   dimension).
 * `ContinuousLinearMap.hasFDerivAt_det_one`, `ContinuousLinearMap.hasFDerivAt_det_of_comp_eq_one`:
   Jacobi's formula for the determinant of continuous endomorphisms of a finite-dimensional space.
+* `ContDiff.continuous_det_fderiv`: the Jacobian determinant of a `C¹` self-map is continuous.
 * `Matrix.differentiable_det`: the determinant is differentiable at every matrix.
 * `Matrix.fderiv_det_eq_sum_updateRow`: its differential is the sum of row replacements.
 * `Matrix.fderiv_det_comp_eq_sum_updateRow`: the row-replacement chain rule for `det ∘ A`.
@@ -284,3 +285,9 @@ theorem hasFDerivAt_det_of_comp_eq_one {A B : E →L[𝕜] E} (hAB : A ∘L B = 
     simp
 
 end ContinuousLinearMap
+
+/-- The Jacobian determinant of a `C¹` self-map of a normed space is continuous. -/
+theorem ContDiff.continuous_det_fderiv {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace 𝕜] {n : WithTop ℕ∞} {f : E → E}
+    (hf : ContDiff 𝕜 n f) (hn : n ≠ 0) : Continuous fun x ↦ (fderiv 𝕜 f x).det :=
+  ContinuousLinearMap.continuous_det.comp (hf.continuous_fderiv hn)
