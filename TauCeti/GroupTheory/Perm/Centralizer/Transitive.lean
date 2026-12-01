@@ -261,6 +261,7 @@ theorem isPretransitive_centralizer_of_isCancelSMul [IsCancelSMul H Ω] :
       IsCancelSMul.stabilizer_eq_bot, IsCancelSMul.stabilizer_eq_bot]⟩
 
 /-- Transitivity of the centralizer is equivalent to freeness of the original action. -/
+@[simp]
 theorem isPretransitive_centralizer_iff_isCancelSMul :
     IsPretransitive (centralizer (H : Set (Equiv.Perm Ω))) Ω ↔ IsCancelSMul H Ω := by
   refine ⟨fun h ↦ isCancelSMul_iff_eq_one_of_smul_eq.mpr fun g a ha ↦ ?_,

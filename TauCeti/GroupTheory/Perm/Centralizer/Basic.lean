@@ -99,6 +99,7 @@ namespace Equiv.Perm
 
 /-- The permutations commuting with every left multiplication are the right multiplications
 by inverses. -/
+@[simp]
 theorem mem_centralizer_range_toPermHom_iff {G : Type*} [Group G] (c : Perm G) :
     c ∈ Subgroup.centralizer (Set.range (MulAction.toPermHom G G)) ↔
       ∃ g : G, c = Equiv.mulRight g⁻¹ := by
