@@ -52,11 +52,12 @@ def charTwoZModFour : twoSubgroup →ₜ* Multiplicative (ZMod 2) where
   toMonoidHom := twoSubgroupMulEquiv.symm.toMonoidHom
   continuous_toFun := continuous_of_discreteTopology
 
+@[simp]
+theorem charTwoZModFour_apply (n : twoSubgroup) : charTwoZModFour n = twoSubgroupMulEquiv.symm n :=
+  (rfl)
+
 theorem charTwoZModFour_twoGenerator : charTwoZModFour twoGenerator = ofAdd 1 := by
-  have h : twoSubgroupMulEquiv (ofAdd 1) = twoGenerator :=
-    Subtype.ext <| (coe_twoSubgroupMulEquiv_apply _).trans <|
-      zmodFourExtension_inl_ofAdd_one.trans coe_twoGenerator.symm
-  simp [charTwoZModFour, ← h]
+  simp
 
 /-- The class of `charTwoZModFour` in `H¹(2ℤ/4, ℤ/2)`, invariant under conjugation by `ℤ/4`. -/
 def classTwoZModFour : H1ConjInvariants (Multiplicative (ZMod 4)) (ZMod 2) twoSubgroup :=
@@ -133,6 +134,7 @@ def firstFactorRetraction : KleinFour →* firstFactor :=
   (MonoidHom.inl (Multiplicative (ZMod 2)) (Multiplicative (ZMod 2))).rangeRestrict.comp
     (MonoidHom.fst _ _)
 
+@[simp]
 theorem firstFactorRetraction_apply (n : firstFactor) : firstFactorRetraction n = n := by
   obtain ⟨_, a, rfl⟩ := n
   ext <;> simp [firstFactorRetraction]
@@ -150,8 +152,8 @@ def charFirstFactor : firstFactor →ₜ* Multiplicative (ZMod 2) where
   toMonoidHom := (MonoidHom.fst _ _).comp firstFactor.subtype
   continuous_toFun := continuous_of_discreteTopology
 
-theorem charFirstFactor_apply (n : firstFactor) : charFirstFactor n = (n : KleinFour).1 := by
-  simp [charFirstFactor]
+@[simp]
+theorem charFirstFactor_apply (n : firstFactor) : charFirstFactor n = (n : KleinFour).1 := (rfl)
 
 theorem charFirstFactor_ne_one : charFirstFactor ≠ 1 := fun h ↦ by
   have h1 := DFunLike.congr_fun h ⟨MonoidHom.inl _ _ (ofAdd 1), ofAdd 1, rfl⟩
