@@ -13,7 +13,6 @@ import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Complex.Conformal.ArgumentPrinciple
 import TauCeti.Analysis.Complex.Wirtinger.Potential
 import TauCeti.Analysis.Complex.Wirtinger.Similarity.Basic
-import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Proximity
 import TauCeti.Analysis.Contour.Winding.Number.Homotopy
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
@@ -49,7 +48,7 @@ positive.
 
 The proof has three steps, each a statement of its own. The bounded integrating factor and the
 holomorphic approximation are proved in `TauCeti.Analysis.Complex.Wirtinger.Potential`, and the
-zero count along a circle in `TauCeti.Analysis.Complex.Conformal.ArgumentPrinciple`.
+counting step in `TauCeti.Analysis.Complex.Conformal.ArgumentPrinciple`.
 
 * **A bounded integrating factor.** The Cauchy transform `g = T(ψ a)` of `a` cut off to the disc
   solves `bar∂g = a` on a smaller disc and is bounded by `4 R B`
@@ -61,11 +60,10 @@ zero count along a circle in `TauCeti.Analysis.Complex.Conformal.ArgumentPrincip
   (`TauCeti.exists_analyticOnNhd_norm_sub_le_of_norm_conjWirtingerDeriv_apply_one_le`). With a
   cutoff `ψ`, `ψ F` is the Cauchy transform of `bar∂(ψ F) = ψ bar∂F + (bar∂ψ) F`; the transform
   of the first term is small, and that of the second is holomorphic where `ψ = 1`.
-* **Counting.** On the circle `‖F - k‖ < ‖F‖`, so `F` and `k` wind equally often
-  (`AbsolutelyContinuousOnInterval.windingNumber_eq_of_dist_lt_dist`), and the winding number of
-  the holomorphic `k` is its number of zeros in the disc
-  (`TauCeti.Contour.windingNumber_comp_circleMap_eq_card_zeroMultiset`). For the positive count
-  `k` is replaced by `k - k(z₀)`, which vanishes at the zero `z₀` of `f`.
+* **Counting.** On the circle `‖F - k‖ < ‖F‖`, so `F` winds as often as the holomorphic `k`
+  has zeros in the disc
+  (`TauCeti.Contour.windingNumber_comp_circleMap_eq_card_zeroMultiset_of_norm_sub_lt`). For the
+  positive count `k` is replaced by `k - k(z₀)`, which vanishes at the zero `z₀` of `f`.
 
 ## References
 
@@ -105,7 +103,8 @@ private lemma exists_exp_neg_mul {f a : ℂ → ℂ} {c : ℂ} {ρ R B ε m : �
     (hB : ∀ z ∈ ball c R, ‖a z‖ ≤ B)
     (hε : ∀ z ∈ ball c R, ‖conjWirtingerDeriv f z 1 - a z * f z‖ ≤ ε)
     (hm : ∀ z ∈ sphere c ρ, m ≤ ‖f z‖) (hm₀ : 0 < m) :
-    ∃ F k : ℂ → ℂ, ContDiffOn ℝ 1 F (ball c R) ∧ AnalyticOnNhd ℂ k (closedBall c ρ) ∧
+    ∃ F k : ℂ → ℂ, AbsolutelyContinuousOnInterval (F ∘ circleMap c ρ) (-π) π ∧
+      AnalyticOnNhd ℂ k (closedBall c ρ) ∧
       Contour.windingNumber (f ∘ circleMap c ρ) (-π) π 0 =
         Contour.windingNumber (F ∘ circleMap c ρ) (-π) π 0 ∧
       (∀ z, f z = 0 → F z = 0) ∧
@@ -138,7 +137,9 @@ private lemma exists_exp_neg_mul {f a : ℂ → ℂ} {c : ℂ} {ρ R B ε m : �
       (Real.exp_pos _).le
   obtain ⟨k, hk, hFk⟩ := exists_analyticOnNhd_norm_sub_le_of_norm_conjWirtingerDeriv_apply_one_le
     (by linarith : ρ < (ρ + R) / 2) (hF.mono (ball_subset_ball hR'.le)) hdF
-  refine ⟨F, k, hF, hk, ?_, fun z hz ↦ by simp [hF_def, hz], fun z hz ↦ ?_, fun z hz ↦ ?_⟩
+  refine ⟨F, k, (IsPiecewiseC1On.of_contDiffOn (hF.comp_contDiff (contDiff_circleMap c ρ)
+    fun θ ↦ sphere_subset_ball hρR (hsph θ)).contDiffOn).absolutelyContinuousOnInterval, hk, ?_,
+    fun z hz ↦ by simp [hF_def, hz], fun z hz ↦ ?_, fun z hz ↦ ?_⟩
   · -- The factor `exp (-g)` does not change the winding number.
     have hfγ : ContDiff ℝ 1 (f ∘ circleMap c ρ) :=
       hf.comp_contDiff (contDiff_circleMap c ρ) fun θ ↦ hsphB.trans hsub (hsph θ)
@@ -148,27 +149,6 @@ private lemma exists_exp_neg_mul {f a : ℂ → ℂ} {c : ℂ} {ρ R B ε m : �
   · rw [hF_def, norm_mul]
     exact mul_le_mul (hexp (hsphB hz)).1 (hm z hz) hm₀.le (norm_nonneg _)
   · exact (hFk z hz).trans (by gcongr)
-
-/-- Along the circle, a `C¹` function within `‖F‖` of a holomorphic `k` winds as often as `k` has
-zeros inside. -/
-private lemma windingNumber_comp_circleMap_eq_card_of_norm_sub_lt {F k : ℂ → ℂ} {c : ℂ}
-    {ρ R : ℝ} (hρ : 0 ≤ ρ) (hρR : ρ < R) (hF : ContDiffOn ℝ 1 F (ball c R))
-    (hk : AnalyticOnNhd ℂ k (closedBall c ρ)) (hlt : ∀ z ∈ sphere c ρ, ‖F z - k z‖ < ‖F z‖) :
-    Contour.windingNumber (F ∘ circleMap c ρ) (-π) π 0 =
-      Multiset.card (AnalyticOnNhd.zeroMultiset k (ball c ρ)) := by
-  have hsph : ∀ θ, circleMap c ρ θ ∈ sphere c ρ := circleMap_mem_sphere c hρ
-  have hk₀ : ∀ z ∈ sphere c ρ, k z ≠ 0 := fun z hz h ↦ by simpa [h] using hlt z hz
-  rw [← Contour.windingNumber_comp_circleMap_eq_card_zeroMultiset hρ hk hk₀]
-  have hFγ : ContDiff ℝ 1 (F ∘ circleMap c ρ) :=
-    hF.comp_contDiff (contDiff_circleMap c ρ) fun θ ↦
-      sphere_subset_ball hρR (hsph θ)
-  have hkγ : ContDiff ℝ 1 (k ∘ circleMap c ρ) :=
-    (hk.mono (by rw [abs_of_nonneg hρ]; exact sphere_subset_closedBall)).contDiff_comp_circleMap
-  refine ((IsPiecewiseC1On.of_contDiffOn hFγ.contDiffOn).absolutelyContinuousOnInterval
-    |>.windingNumber_eq_of_dist_lt_dist (IsPiecewiseC1On.of_contDiffOn
-      hkγ.contDiffOn).absolutelyContinuousOnInterval
-    (congrArg F (circleMap_neg_pi c ρ)) (congrArg k (circleMap_neg_pi c ρ)) fun t _ ↦ ?_).symm
-  simpa [dist_eq_norm, norm_sub_rev] using hlt _ (hsph t)
 
 /-- **A nearly holomorphic function winds nonnegatively.** Let `f` be `C¹` on the disc
 `|z - c| < R` with `‖bar∂f - a f‖ ≤ ε` there, for a `C¹` coefficient `a` with `‖a‖ ≤ B`, and let
@@ -186,8 +166,9 @@ theorem exists_nat_windingNumber_comp_circleMap_eq_of_norm_conjWirtingerDeriv_su
   have hm₀ : 0 < m := lt_of_le_of_lt (mul_nonneg (mul_nonneg (by linarith)
     (Real.exp_pos _).le) hε₀) hsmall
   obtain ⟨F, k, hF, hk, hfF, -, hFm, hFk⟩ := exists_exp_neg_mul hρ hρR hf ha hB hε hm hm₀
-  refine ⟨_, hfF.trans (windingNumber_comp_circleMap_eq_card_of_norm_sub_lt hρ hρR hF hk
-    fun z hz ↦ ?_)⟩
+  refine ⟨_, hfF.trans
+    (Contour.windingNumber_comp_circleMap_eq_card_zeroMultiset_of_norm_sub_lt hρ hF hk
+      fun z hz ↦ ?_)⟩
   exact ((hFk z (sphere_subset_closedBall hz)).trans_lt
     (mul_exp_mul_lt_exp_neg_mul hsmall)).trans_le (hFm z hz)
 
@@ -221,8 +202,8 @@ theorem exists_nat_pos_windingNumber_comp_circleMap_eq_of_norm_conjWirtingerDeri
           linarith [hFk z (sphere_subset_closedBall hz)]
       _ < Real.exp (-(4 * R * B)) * m := mul_exp_mul_lt_exp_neg_mul hsmall
       _ ≤ ‖F z‖ := hFm z hz
-  refine ⟨_, ?_, hfF.trans (windingNumber_comp_circleMap_eq_card_of_norm_sub_lt hρ hρR hF hk'
-    hlt)⟩
+  refine ⟨_, ?_, hfF.trans
+    (Contour.windingNumber_comp_circleMap_eq_card_zeroMultiset_of_norm_sub_lt hρ hF hk' hlt)⟩
   have hk'₀ : ∀ z ∈ sphere c ρ, k' z ≠ 0 := fun z hz h ↦ by simpa [h] using hlt z hz
   exact Multiset.card_pos_iff_exists_mem.2
     ⟨z₀, (hk'.mem_zeroMultiset_iff hk'₀).2 ⟨hz₀, by simp [hk'_def]⟩⟩

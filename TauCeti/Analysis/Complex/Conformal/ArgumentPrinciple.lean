@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Contour.Argument.Cycle
 public import TauCeti.Analysis.Contour.Argument.PowerSum
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Proximity
 import TauCeti.Analysis.Contour.Winding.Number.Periodic
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
@@ -61,6 +62,10 @@ complex numbers, exactly as the underlying argument principle is.
   circle, a function analytic on the closed disc and zero-free on the circle winds around the
   origin as often as it has zeros in the open disc, read off from
   `TauCeti.Contour.sum_map_zeroMultiset_eq_circleIntegral`.
+* `TauCeti.Contour.windingNumber_comp_circleMap_eq_card_zeroMultiset_of_norm_sub_lt` — Rouché's
+  theorem along a circle for a curve that need not be holomorphic: if `F ∘ circleMap c ρ` is
+  absolutely continuous and `‖F - k‖ < ‖F‖` on the circle for `k` analytic on the closed disc, then
+  `F` winds around the origin as often as `k` has zeros in the open disc.
 
 ## References
 
@@ -167,6 +172,26 @@ theorem windingNumber_comp_circleMap_eq_card_zeroMultiset {k : ℂ → ℂ} {c :
     (φ := fun _ ↦ (1 : ℂ)) analyticOnNhd_const
   simp only [Multiset.map_const', Multiset.sum_replicate, nsmul_eq_mul, mul_one, one_mul] at h
   rw [h, circleIntegral]
+
+/-- **Rouché's theorem along a circle, for a curve that need not be holomorphic.** Let `k` be
+analytic on the closed disc `|z - c| ≤ ρ`, and let `F` be any function whose restriction to the
+circle, `F ∘ circleMap c ρ`, is absolutely continuous on `[-π, π]`. If `‖F - k‖ < ‖F‖` on the
+circle, then the image of the circle under `F`, traversed once from the angle `-π`, winds around the
+origin as often as `k` has zeros in the open disc, counted with multiplicity. -/
+theorem windingNumber_comp_circleMap_eq_card_zeroMultiset_of_norm_sub_lt {F k : ℂ → ℂ} {c : ℂ}
+    {ρ : ℝ} (hρ : 0 ≤ ρ) (hF : AbsolutelyContinuousOnInterval (F ∘ circleMap c ρ) (-π) π)
+    (hk : AnalyticOnNhd ℂ k (closedBall c ρ)) (hlt : ∀ z ∈ sphere c ρ, ‖F z - k z‖ < ‖F z‖) :
+    windingNumber (F ∘ circleMap c ρ) (-π) π 0 =
+      Multiset.card (AnalyticOnNhd.zeroMultiset k (ball c ρ)) := by
+  have hsph : ∀ θ, circleMap c ρ θ ∈ sphere c ρ := circleMap_mem_sphere c hρ
+  have hk₀ : ∀ z ∈ sphere c ρ, k z ≠ 0 := fun z hz h ↦ by simpa [h] using hlt z hz
+  rw [← windingNumber_comp_circleMap_eq_card_zeroMultiset hρ hk hk₀]
+  have hkγ : ContDiff ℝ 1 (k ∘ circleMap c ρ) :=
+    (hk.mono (by rw [abs_of_nonneg hρ]; exact sphere_subset_closedBall)).contDiff_comp_circleMap
+  refine (hF.windingNumber_eq_of_dist_lt_dist (IsPiecewiseC1On.of_contDiffOn
+      hkγ.contDiffOn).absolutelyContinuousOnInterval
+    (congrArg F (circleMap_neg_pi c ρ)) (congrArg k (circleMap_neg_pi c ρ)) fun t _ ↦ ?_).symm
+  simpa [dist_eq_norm, norm_sub_rev] using hlt _ (hsph t)
 
 end Contour
 
