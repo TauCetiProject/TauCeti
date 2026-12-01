@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.Correspondent
 public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.FirstMain
 public import TauCeti.RepresentationTheory.GroupAlgebra.Split.NormalPSubgroup
 public import Mathlib.GroupTheory.SpecificGroups.Alternating.Centralizer
+public import TauCeti.GroupTheory.SpecificGroups.Alternating.Basic
 
 /-!
 # Examples: the Brauer correspondent of `𝔽₃[S₃]` at `A₃`
@@ -77,24 +78,21 @@ example {P : Subgroup N} : IsDefectGroup (ZMod 3) 3 (1 : MonoidAlgebra (ZMod 3) 
   · rintro rfl
     simpa [h1] using (isDefectGroup_domCongr_map_iff σ).2 (isDefectGroup_one_zmod_three_iff.2 rfl)
 
-/-- Squares of permutations are even. -/
-theorem sq_mem_alternatingGroup (g : S₃) : g ^ 2 ∈ alternatingGroup (Fin 3) := by
-  simp [Equiv.Perm.mem_alternatingGroup, Int.units_sq]
-
 /-- **`𝔽₃` splits `S₃`**: every simple finite-dimensional representation of `S₃` over `𝔽₃` has a
 one-dimensional endomorphism space. -/
 theorem finrank_end_eq_one_s₃ (V : FDRep (ZMod 3) S₃) (hV : Simple V) :
     Module.finrank (ZMod 3) (V ⟶ V) = 1 :=
   finrank_end_eq_one_of_isPGroup_of_normal isPGroup_three_alternatingGroup_fin_three
     alternatingGroup.commutator_perm_le (IsPrimitiveRoot.neg_one 3 (by decide))
-    sq_mem_alternatingGroup V hV
+    Equiv.Perm.sq_mem_alternatingGroup V hV
 
 /-- **`𝔽₃` splits `N_{S₃}(A₃)`**, with the normal `3`-subgroup `A₃ ∩ N_{S₃}(A₃)`. -/
 theorem finrank_end_eq_one_normalizer (V : FDRep (ZMod 3) N) (hV : Simple V) :
     Module.finrank (ZMod 3) (V ⟶ V) = 1 := by
   refine finrank_end_eq_one_of_isPGroup_of_normal
     (isPGroup_three_alternatingGroup_fin_three.comap_subtype (K := N)) ?_
-    (IsPrimitiveRoot.neg_one 3 (by decide)) (fun g ↦ sq_mem_alternatingGroup (g : S₃)) V hV
+    (IsPrimitiveRoot.neg_one 3 (by decide)) (fun g ↦ Equiv.Perm.sq_mem_alternatingGroup (g : S₃))
+    V hV
   intro x hx
   have h := Subgroup.mem_map_of_mem N.subtype hx
   rw [commutator_def, Subgroup.map_commutator] at h
