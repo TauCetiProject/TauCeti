@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
-public import TauCeti.Topology.Sheaves.Cech.OneVanishing
 
 /-!
-# Sheaves of values at points, and sections subject to conditions at points
+# Sheaves of values at points
 
 Let `p : ι → X` be a family of points of a topological space `X` and `T i` a module attached to
 each of them. The **sheaf of values at the points** (`TauCeti.Topology.pointValuesPresheaf`) has as
@@ -21,16 +21,10 @@ skyscraper sheaves with stalk `T i` at `p i`, and it is a sheaf
 A morphism `g : G ⟶ pointValuesPresheaf p T` out of a sheaf `G` imposes, at each point `p i`, a
 linear condition on the sections of `G` near `p i`; its kernel is the subsheaf of sections
 satisfying all the conditions at the points they cover. The prototype is the normalization
-sequence `0 ⟶ 𝒢 ⟶ ν_* ν^* 𝒢 ⟶ ⊕_nodes 𝒢_node` of a nodal curve, whose kernel is the sheaf of
-sections on the normalization taking equal values on the two branches of every node. On a Riemann
-surface, the kernel of evaluation at finitely many points is the sheaf of functions vanishing
-there.
-
-The main result computes degree one Čech cohomology of such a kernel
-(`TauCeti.Topology.isZero_cechCohomology_one_kernel_of_surjective`): if `G` has no degree one Čech
-cohomology and the conditions can be prescribed arbitrarily by global sections of `G`, that is
-`g` is surjective on global sections, then the kernel has no degree one Čech cohomology either.
-This is `TauCeti.Topology.isZero_cechCohomology_one_of_exact` applied to `0 ⟶ ker g ⟶ G ⟶ T_p`.
+sequence `0 ⟶ 𝒢_C ⟶ ν_* 𝒢 ⟶ ∏_nodes T_node` of a nodal curve `C` with normalization `ν`, whose
+kernel `𝒢_C` is the sheaf on `C` of the sections of `ν_* 𝒢` whose values on the two branches of
+every node agree. On a Riemann surface, the kernel of evaluation at finitely many points is the
+sheaf of functions vanishing there.
 
 ## Main definitions
 
@@ -39,8 +33,6 @@ This is `TauCeti.Topology.isZero_cechCohomology_one_of_exact` applied to `0 ⟶ 
 ## Main results
 
 * `TauCeti.Topology.isSheaf_pointValuesPresheaf`: it is a sheaf.
-* `TauCeti.Topology.isZero_cechCohomology_one_kernel_of_surjective`: the vanishing of degree one
-  Čech cohomology of the kernel of a morphism to it which is surjective on global sections.
 
 ## References
 
@@ -87,15 +79,48 @@ theorem pointValuesPresheaf_obj (U : (Opens X)ᵒᵖ) :
 /-- Restriction of values at the points forgets the points outside the smaller open set. -/
 @[simp]
 theorem pointValuesPresheaf_map_apply {U V : (Opens X)ᵒᵖ} (h : U ⟶ V)
-    (t : (i : {i // p i ∈ U.unop}) → T i) (i : {i // p i ∈ V.unop}) :
+    (t : (pointValuesPresheaf p T).obj U) (i : {i // p i ∈ V.unop}) :
     ((pointValuesPresheaf p T).map h t : (i : {i // p i ∈ V.unop}) → T i) i =
-      t ⟨i, h.unop.le i.property⟩ :=
+      (t : (i : {i // p i ∈ U.unop}) → T i) ⟨i, h.unop.le i.property⟩ :=
   (rfl)
 
 /-- The zero section has value zero at every point. -/
 @[simp]
 theorem pointValuesPresheaf_zero_apply {U : (Opens X)ᵒᵖ} (i : {i // p i ∈ U.unop}) :
     ((0 : (pointValuesPresheaf p T).obj U) : (i : {i // p i ∈ U.unop}) → T i) i = 0 :=
+  (rfl)
+
+/-- The value of a sum of sections at a point is the sum of the values. -/
+@[simp]
+theorem pointValuesPresheaf_add_apply {U : (Opens X)ᵒᵖ} (t t' : (pointValuesPresheaf p T).obj U)
+    (i : {i // p i ∈ U.unop}) :
+    ((t + t' : (pointValuesPresheaf p T).obj U) : (i : {i // p i ∈ U.unop}) → T i) i =
+      (t : (i : {i // p i ∈ U.unop}) → T i) i + (t' : (i : {i // p i ∈ U.unop}) → T i) i :=
+  (rfl)
+
+/-- The value of a difference of sections at a point is the difference of the values. -/
+@[simp]
+theorem pointValuesPresheaf_sub_apply {U : (Opens X)ᵒᵖ} (t t' : (pointValuesPresheaf p T).obj U)
+    (i : {i // p i ∈ U.unop}) :
+    ((t - t' : (pointValuesPresheaf p T).obj U) : (i : {i // p i ∈ U.unop}) → T i) i =
+      (t : (i : {i // p i ∈ U.unop}) → T i) i - (t' : (i : {i // p i ∈ U.unop}) → T i) i :=
+  (rfl)
+
+/-- The value of the negative of a section at a point is the negative of its value. -/
+@[simp]
+theorem pointValuesPresheaf_neg_apply {U : (Opens X)ᵒᵖ} (t : (pointValuesPresheaf p T).obj U)
+    (i : {i // p i ∈ U.unop}) :
+    ((-t : (pointValuesPresheaf p T).obj U) : (i : {i // p i ∈ U.unop}) → T i) i =
+      -(t : (i : {i // p i ∈ U.unop}) → T i) i :=
+  (rfl)
+
+/-- The value of a scalar multiple of a section at a point is the scalar multiple of its
+value. -/
+@[simp]
+theorem pointValuesPresheaf_smul_apply {U : (Opens X)ᵒᵖ} (r : R)
+    (t : (pointValuesPresheaf p T).obj U) (i : {i // p i ∈ U.unop}) :
+    ((r • t : (pointValuesPresheaf p T).obj U) : (i : {i // p i ∈ U.unop}) → T i) i =
+      r • (t : (i : {i // p i ∈ U.unop}) → T i) i :=
   (rfl)
 
 /-- Two sections of the sheaf of values at the points are equal when their values agree. -/
@@ -113,30 +138,25 @@ containing `p i`, and compatibility on the pairwise intersections makes it indep
 member. -/
 theorem isSheaf_pointValuesPresheaf : TopCat.Presheaf.IsSheaf (pointValuesPresheaf p T) := by
   refine (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing _).2 fun κ U sf hsf ↦ ?_
-  -- the sections `sf j`, read as families of values
-  let val (j : κ) : (i : {i // p i ∈ U j}) → T i := sf j
   -- the value of `sf j` at a point does not depend on the member `U j` containing it
   have hval : ∀ (i : ι) (j k : κ) (hj : p i ∈ U j) (hk : p i ∈ U k),
-      val j ⟨i, hj⟩ = val k ⟨i, hk⟩ := fun i j k hj hk ↦
-    congrFun (hsf j k) ⟨i, ⟨hj, hk⟩⟩
+      (sf j : (a : {a // p a ∈ U j}) → T a) ⟨i, hj⟩ =
+        (sf k : (a : {a // p a ∈ U k}) → T a) ⟨i, hk⟩ := fun i j k hj hk ↦ by
+    have := congrArg (fun t : (pointValuesPresheaf p T).obj (op (U j ⊓ U k)) ↦
+      (t : (a : {a // p a ∈ U j ⊓ U k}) → T a) ⟨i, hj, hk⟩) (hsf j k)
+    rwa [pointValuesPresheaf_map_apply, pointValuesPresheaf_map_apply] at this
   have hmem (i : {i // p i ∈ iSup U}) : ∃ j, p i ∈ U j := Opens.mem_iSup.1 i.property
-  refine ⟨(fun i ↦ val (hmem i).choose ⟨i, (hmem i).choose_spec⟩ :
-    (i : {i // p i ∈ iSup U}) → T i), fun j ↦ funext fun i ↦ hval i _ _ _ _, fun s hs ↦ ?_⟩
-  funext i
-  exact congrFun (hs (hmem i).choose) ⟨i, (hmem i).choose_spec⟩
-
-/-- **Degree one Čech cohomology of sections subject to conditions at points.** Let
-`g : G ⟶ pointValuesPresheaf p T` impose conditions at the points `p i` on the sections of a sheaf
-of modules `G`. If `G` has no degree one Čech cohomology and every family of values at the points
-is the image of a global section of `G`, then the kernel of `g`, the presheaf of sections
-satisfying the conditions, has no degree one Čech cohomology. -/
-theorem isZero_cechCohomology_one_kernel_of_surjective {G : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R}
-    (hG : TopCat.Presheaf.IsSheaf G) (g : G ⟶ pointValuesPresheaf p T)
-    (h₁ : IsZero ((cechCohomology X (ModuleCat.{u} R) 1).obj G))
-    (hsurj : Function.Surjective (g.app (op ⊤))) :
-    IsZero ((cechCohomology X (ModuleCat.{u} R) 1).obj (kernel g)) :=
-  isZero_cechCohomology_one_of_exact (ShortComplex.mk (kernel.ι g) g (kernel.condition g))
-    (ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel g)) hG
-    (isSheaf_pointValuesPresheaf p T) hsurj h₁
+  -- the glued section reads the value at `p i` off any member containing it
+  let s : (pointValuesPresheaf p T).obj (op (iSup U)) := (fun i ↦
+    (sf (hmem i).choose : (a : {a // p a ∈ U (hmem i).choose}) → T a) ⟨i, (hmem i).choose_spec⟩ :
+      (i : {i // p i ∈ iSup U}) → T i)
+  refine ⟨s, fun j ↦ pointValuesPresheaf_ext fun i ↦ ?_, fun s' hs' ↦
+    pointValuesPresheaf_ext fun i ↦ ?_⟩
+  · rw [pointValuesPresheaf_map_apply]
+    exact hval i _ _ _ _
+  · have := congrArg (fun t : (pointValuesPresheaf p T).obj (op (U (hmem i).choose)) ↦
+      (t : (a : {a // p a ∈ U (hmem i).choose}) → T a) ⟨i, (hmem i).choose_spec⟩)
+      (hs' (hmem i).choose)
+    rwa [pointValuesPresheaf_map_apply] at this
 
 end TauCeti.Topology

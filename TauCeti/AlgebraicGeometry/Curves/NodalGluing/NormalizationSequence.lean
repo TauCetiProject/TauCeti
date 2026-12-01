@@ -7,8 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.Basic
 public import TauCeti.Topology.Category.TopCat.Quotient
-public import TauCeti.Topology.Sheaves.Cech.PointValues
+public import TauCeti.Topology.Sheaves.Cech.OneVanishing
 public import TauCeti.Topology.Sheaves.Cech.Pushforward
+public import TauCeti.Topology.Sheaves.PointValues
 
 /-!
 # The normalization sequence of a glued nodal curve
@@ -23,7 +24,7 @@ such as the sheaf of holomorphic sections of the pullback `u^* TX` of a tangent 
 sections of `ν_* 𝒢` whose values on the two branches of every node agree. This file sets up the
 **normalization sequence**
 
-`0 ⟶ 𝒢_C ⟶ ν_* 𝒢 ⟶ ⊕_nodes T_node`,
+`0 ⟶ 𝒢_C ⟶ ν_* 𝒢 ⟶ ∏_nodes T_node`,
 
 whose second map (`TauCeti.NodalGluing.nodeDifference`) sends a section to the differences of its
 values on the two branches of the nodes it covers, with values in the sheaf of values at the
@@ -31,20 +32,21 @@ nodes (`TauCeti.Topology.pointValuesPresheaf`), and whose first term `𝒢_C` is
 map: the sections taking equal values on the two branches of every node
 (`TauCeti.NodalGluing.nodeDifference_app_eq_zero_iff`).
 
-The sequence computes degree one Čech cohomology on `C` from the components
+The sequence passes the vanishing of degree one Čech cohomology from the normalization to `C`
 (`TauCeti.NodalGluing.isZero_cechCohomology_one_kernel_nodeDifference`): if `𝒢` has no degree
 one Čech cohomology on the normalization and every family of values at the nodes is the
 difference of the branch values of a global section of `𝒢`, then `𝒢_C` has no degree one Čech
-cohomology on `C`. On a genus-zero nodal curve whose components are spheres, both hypotheses
-come from the components: `H¹ = 0` on each component, and the surjectivity of the twisted
-coboundary of the dual graph of a tree
-(`TauCeti.DualGraph.twistedCoboundary_surjective_of_firstBetti_eq_zero`) once the values of the
-sections of each component at its special points can be prescribed. This is how
-`H¹(C, u^* TX) = 0` is proved for the genus-zero stable maps to a convex target such as `ℂPⁿ`.
+cohomology on `C`. The intended application is the vanishing of `H¹(C, u^* TX)` for genus-zero
+stable maps to a convex target such as `ℂPⁿ`. There the surjectivity hypothesis is expected to
+come from the surjectivity of the twisted coboundary of the dual graph of a tree
+(`TauCeti.DualGraph.twistedCoboundary_surjective_of_firstBetti_eq_zero`), once the values of the
+sections of each component at its special points can be prescribed. The hypothesis that `𝒢` has
+no degree one Čech cohomology on the disjoint union `Σ i, X i` still has to be supplied; it is
+not derived here from the components.
 
 ## Main definitions
 
-* `TauCeti.NodalGluing.nodeDifference`: the morphism `ν_* 𝒢 ⟶ ⊕_nodes T_node`, the difference
+* `TauCeti.NodalGluing.nodeDifference`: the morphism `ν_* 𝒢 ⟶ ∏_nodes T_node`, the difference
   of the values on the two branches of every node.
 
 ## Main results
@@ -81,7 +83,6 @@ variable {R : Type u} [Ring R] {ι Flag : Type u} {X : ι → Type u} [∀ i, To
 
 /-- The first point of a flag pair lies in the preimage of an open set of the glued curve exactly
 when its node lies in the open set. -/
-@[simp]
 theorem fstPoint_mem_map_quotientMk_iff {W : Opens (_root_.TopCat.of (GluedCurve d))}
     {f : Flag} :
     fstPoint d f ∈ (Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).obj W ↔
@@ -90,7 +91,6 @@ theorem fstPoint_mem_map_quotientMk_iff {W : Opens (_root_.TopCat.of (GluedCurve
 
 /-- The second point of a flag pair lies in the preimage of an open set of the glued curve exactly
 when its node lies in the open set. -/
-@[simp]
 theorem sndPoint_mem_map_quotientMk_iff {W : Opens (_root_.TopCat.of (GluedCurve d))}
     {f : Flag} :
     sndPoint d f ∈ (Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).obj W ↔
@@ -101,7 +101,7 @@ variable (G : _root_.TopCat.Presheaf (ModuleCat.{u} R) (_root_.TopCat.of (Σ i, 
   {T : Flag → ModuleCat.{u} R} (e₁ : ∀ f, G.stalk (fstPoint d f) ⟶ T f)
   (e₂ : ∀ f, G.stalk (sndPoint d f) ⟶ T f)
 
-/-- The **difference of the branch values at the nodes**, the morphism `ν_* 𝒢 ⟶ ⊕_nodes T_node`
+/-- The **difference of the branch values at the nodes**, the morphism `ν_* 𝒢 ⟶ ∏_nodes T_node`
 of the normalization sequence of the glued curve. It sends a section `s` of `𝒢` over the preimage
 of an open set `W` of the glued curve to the family
 `e₁ f (s_{fstPoint d f}) - e₂ f (s_{sndPoint d f})` indexed by the flag pairs `f` whose node lies
@@ -110,11 +110,16 @@ in `W`, where `e₁ f` and `e₂ f` are the value maps of `𝒢` at the two bran
 def nodeDifference :
     (Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).op ⋙ G ⟶
       pointValuesPresheaf (nodeOfFlag d) T where
-  app _ := ModuleCat.ofHom <| LinearMap.pi fun f ↦
+  app W := ConcreteCategory.ofHom (C := ModuleCat.{u} R)
+    (X := ((Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).op ⋙ G).obj W)
+    (Y := (pointValuesPresheaf (nodeOfFlag d) T).obj W) <| LinearMap.pi fun f ↦
     (e₁ f).hom ∘ₗ (G.germ _ (fstPoint d f) ((fstPoint_mem_map_quotientMk_iff d).2 f.property)).hom -
       (e₂ f).hom ∘ₗ (G.germ _ (sndPoint d f) ((sndPoint_mem_map_quotientMk_iff d).2 f.property)).hom
-  naturality _ _ h := ModuleCat.hom_ext <| LinearMap.ext fun s ↦ funext fun f ↦
-    congrArg₂ (· - ·)
+  naturality _ _ h := ModuleCat.hom_ext <| LinearMap.ext fun s ↦ pointValuesPresheaf_ext fun f ↦ by
+    -- restriction of values forgets the nodes outside the smaller open set, and restriction of
+    -- sections commutes with taking germs at the two branches of a node
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, pointValuesPresheaf_map_apply]
+    exact congrArg₂ (· - ·)
       (congrArg (e₁ f).hom (G.germ_res_apply
         ((Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).map h.unop) (fstPoint d f)
         ((fstPoint_mem_map_quotientMk_iff d).2 f.property) s))
@@ -180,11 +185,11 @@ theorem isZero_cechCohomology_one_kernel_nodeDifference
   -- `ν_* 𝒢` is a sheaf without degree one Čech cohomology, and `nodeDifference` is onto on
   -- global sections. The result is elaborated before it is compared with the goal: elaborating
   -- it against the goal unifies the kernels before their arguments are known, which is slow.
-  have h := isZero_cechCohomology_one_kernel_of_surjective (nodeOfFlag d) T
+  have h := isZero_cechCohomology_one_kernel_of_surjective
     (G := (Opens.map (TauCeti.TopCat.quotientMk (gluedRelSetoid d))).op ⋙ G.presheaf)
     (_root_.TopCat.Sheaf.pushforward_sheaf_of_sheaf
       (TauCeti.TopCat.quotientMk (gluedRelSetoid d)) G.property)
-    (nodeDifference d G.presheaf e₁ e₂)
+    (isSheaf_pointValuesPresheaf (nodeOfFlag d) T) (nodeDifference d G.presheaf e₁ e₂)
     (isZero_cechCohomology_one_pushforward G (TauCeti.TopCat.quotientMk (gluedRelSetoid d)) hG)
     (nodeDifference_app_top_surjective d G.presheaf e₁ e₂ hsurj)
   exact h
