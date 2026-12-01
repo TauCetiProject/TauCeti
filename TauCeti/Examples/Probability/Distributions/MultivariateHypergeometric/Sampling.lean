@@ -62,4 +62,20 @@ example {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
   apply Probability.multivariateHypergeometricMeasure_eq_zero_of_lt
   simpa [sum_card_fiberwise_eq_card_filter] using hn
 
+-- A sparse population in an infinite carrier: one of the three possible draws is marked.
+example :
+    let s : Finset ℕ := {7, 11, 101}
+    let f := fun i : ℕ ↦ decide (i = 101)
+    ((uniformOn (s.powersetCard 1 : Set (Finset ℕ))).map (fun u j ↦ #(u.filter (f · = j))))
+      {fun b ↦ if b then 1 else 0} = 1 / 3 := by
+  intro s f
+  rw [Probability.map_card_filter_uniformOn_powersetCard]
+  have hK : (fun j ↦ #(s.filter (f · = j))) = (fun b ↦ if b then 1 else 2) := by
+    funext b
+    cases b <;> decide
+  rw [hK]
+  norm_num [Probability.multivariateHypergeometricMeasure_singleton,
+    Probability.multivariateHypergeometricWeight_def, Fintype.sum_bool, Fintype.prod_bool,
+    Nat.choose]
+
 end TauCeti.Examples
