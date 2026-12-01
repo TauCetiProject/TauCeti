@@ -34,9 +34,9 @@ abelian group of rank two has exactly four homomorphisms to `ℤ/2`: given a non
 the same as its pair of values at `(1, 0)` and `(0, 1)` (`TauCeti.prodIntAddMonoidHomEquiv`).
 
 A subgroup of a finitely generated abelian group, viewed as a `ℤ`-module, is again finitely
-generated (`AddSubgroup.finite_int`). On a subgroup `H` of `ℤ × ℤ` identified with `ℤ × ℤ` by
-`f`, a homomorphism restricts to `φ` exactly when its values on the basis `f (1, 0)`, `f (0, 1)`
-match those of `φ` (`AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int`).
+generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group identified with
+`ℤ × ℤ` by `f`, a homomorphism restricts to `φ` exactly when its values on the basis
+`f (1, 0)`, `f (0, 1)` match those of `φ` (`AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int`).
 
 ## Main results
 
@@ -68,8 +68,8 @@ match those of `φ` (`AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int`).
   nonzero `ι` and any `χ` other than `0` and `ι`; in particular for every `ι` there is such a `χ`
   (`TauCeti.exists_ne_zero_ne_of_finrank_eq_two`).
 * `TauCeti.prodIntAddMonoidHomEquiv`: homomorphisms `ℤ × ℤ →+ A` are pairs of elements of `A`.
-* `AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int`: when a homomorphism on `ℤ × ℤ`
-  restricts to a given one on a subgroup of `ℤ × ℤ`, in terms of a basis of the subgroup.
+* `AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int`: when a homomorphism restricts to a
+  given one on a subgroup isomorphic to `ℤ × ℤ`, in terms of a basis of the subgroup.
 -/
 
 public section
@@ -313,10 +313,10 @@ instance AddSubgroup.finite_int {M : Type*} [AddCommGroup M] [Module.Finite ℤ 
     (H : AddSubgroup M) : Module.Finite ℤ H :=
   inferInstanceAs (Module.Finite ℤ H.toIntSubmodule)
 
-/-- On a subgroup `H` of `ℤ × ℤ` identified with `ℤ × ℤ` by `f`, a homomorphism `χ` restricts
+/-- On a subgroup `H` of `G` identified with `ℤ × ℤ` by `f`, a homomorphism `χ` restricts
 to `φ` exactly when `χ` and `φ` agree on the basis `f (1, 0)`, `f (0, 1)` of `H`. -/
-theorem AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int {A : Type*} [AddCommGroup A]
-    (χ : ℤ × ℤ →+ A) {H : AddSubgroup (ℤ × ℤ)} (f : ℤ × ℤ ≃+ H) {φ : H →+ A} :
+theorem AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int {G A : Type*} [AddGroup G]
+    [AddCommGroup A] (χ : G →+ A) {H : AddSubgroup G} (f : ℤ × ℤ ≃+ H) {φ : H →+ A} :
     χ.domRestrict H = φ ↔
       χ (f (1, 0)) = φ (f (1, 0)) ∧ χ (f (0, 1)) = φ (f (0, 1)) := by
   refine ⟨fun h ↦ ⟨by simp [← h], by simp [← h]⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
