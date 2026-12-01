@@ -11,8 +11,8 @@ import TauCeti.Topology.VectorBundle.Coordinates
 /-!
 # Smooth vector-bundle cores after scalar restriction
 
-The native scalar restriction of a vector-bundle core has the same fibres and atlas. Smooth
-coordinate changes over the smaller field give a smooth bundle structure for that scalar field.
+Smooth coordinate changes over the smaller field make the scalar restriction of a vector-bundle
+core (`VectorBundleCore.vectorBundleRestrictScalars`) a smooth vector bundle for that field.
 -/
 
 public section
@@ -30,37 +30,8 @@ variable (𝕜 : Type*) {𝕜' E H M F ι : Type*}
   [NormedAddCommGroup F] [NormedSpace 𝕜' F] [NormedSpace 𝕜 F] [IsScalarTower 𝕜 𝕜' F]
   (Z : VectorBundleCore 𝕜' M F ι)
 
-/-- The restricted scalar action on a core fibre is the action on the model fibre. -/
-abbrev moduleFiberRestrictScalars (x : M) : Module 𝕜 (Z.Fiber x) :=
-  inferInstanceAs (Module 𝕜 F)
-
--- Leave the original core's action and bundle instance preferred over the opt-in restriction.
-attribute [local instance low] moduleFiberRestrictScalars
-
-/-- The restricted action on each core fibre is compatible with its original scalar action. -/
-theorem scalarTowerFiberRestrictScalars (x : M) : IsScalarTower 𝕜 𝕜' (Z.Fiber x) :=
-  inferInstanceAs (IsScalarTower 𝕜 𝕜' F)
-
-attribute [local instance] scalarTowerFiberRestrictScalars
-
-/-- The vector bundle obtained from a core by restricting scalars has its original fibres and
-atlas. -/
-theorem vectorBundleRestrictScalars : VectorBundle 𝕜 F Z.Fiber :=
-  VectorBundle.restrictScalars 𝕜 𝕜' F Z.Fiber
-
-attribute [local instance low] vectorBundleRestrictScalars
-
-local instance coreMemTrivializationAtlas (i : ι) : MemTrivializationAtlas (Z.localTriv i) :=
-  ⟨⟨i, rfl⟩⟩
-
-/-- On the overlap, the native atlas transition of the restricted bundle is the scalar
-restriction of the original core transition. -/
-theorem localTriv_coordChangeL_restrictScalars {i j : ι} {x : M}
-    (hx : x ∈ Z.baseSet i ∩ Z.baseSet j) :
-    ((Z.localTriv i).coordChangeL 𝕜 (Z.localTriv j) x : F →L[𝕜] F) =
-      (Z.coordChange i j x).restrictScalars 𝕜 := by
-  rw [← Trivialization.restrictScalars_coordChangeL 𝕜 𝕜'
-    (Z.localTriv i) (Z.localTriv j) (b := x), Z.localTriv_coordChangeL hx]
+attribute [local instance low] moduleFiberRestrictScalars vectorBundleRestrictScalars
+attribute [local instance] scalarTowerFiberRestrictScalars coreMemTrivializationAtlas
 
 /-- If the core transitions are `C^n` over the smaller field, the native bundle with restricted
 scalars is a `C^n` vector bundle. -/
@@ -71,6 +42,9 @@ theorem contMDiffVectorBundle_restrictScalars_of_contMDiffOn_coordChange {n : �
   constructor
   rintro - - ⟨i, rfl⟩ ⟨j, rfl⟩
   let L := ContinuousLinearMap.restrictScalarsL 𝕜' F F 𝕜 𝕜
+  -- The atlas of `Z.Fiber` consists of the `FiberBundleCore` trivializations
+  -- `Z.toFiberBundleCore.localTriv i`, and `VectorBundleCore.localTriv` is defined as exactly
+  -- these; unfolding `localTriv` matches the goal with the transition lemma.
   refine (L.contMDiff.comp_contMDiffOn (hZ i j)).congr fun x hx ↦ ?_
   simpa only [L, ContinuousLinearMap.coe_restrict_scalarsL', Function.comp_apply, localTriv] using
     Z.localTriv_coordChangeL_restrictScalars 𝕜 hx
