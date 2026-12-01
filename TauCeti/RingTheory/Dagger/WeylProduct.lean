@@ -68,7 +68,8 @@ For Kedlaya's overconvergent Weyl algebra `D†`, let `K` be a complete field wh
 * `TauCeti.Dagger.weylMul_add_left`, `TauCeti.Dagger.weylMul_add_right`,
   `TauCeti.Dagger.weylMul_smul_left`, `TauCeti.Dagger.weylMul_smul_right`: `weylMul` is additive
   and `K`-linear in each argument wherever the defining series converge (for instance, by
-  `TauCeti.Dagger.summable_weylMulTerm`, on overconvergent arrays over a complete `K`).
+  `TauCeti.Dagger.summable_weylMulTerm`, on overconvergent arrays over a complete ultrametric `K`
+  with `‖1‖ = 1`, when `‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹` for a prime `p`).
 * `TauCeti.Dagger.weylMul_X_zero_X_one`, `TauCeti.Dagger.weylMul_X_one_X_zero`: on the coordinate
   arrays, `x · ∂ = x ∂` and `∂ · x = x ∂ + c`.
 * `TauCeti.Dagger.sum_mul_sum_eq_sum_coeff_weylMul`: on polynomial arrays, `weylMul` computes the
@@ -153,35 +154,11 @@ private theorem apply_single_add_single (a b : ℕ) :
       (single 0 a + single 1 b : Fin 2 →₀ ℕ) 1 = b := by
   simp
 
-private theorem coeff_single_add_single_X_zero (a b : ℕ) :
-    coeff (single 0 a + single 1 b) (X 0 : MvPowerSeries (Fin 2) K) =
-      if a = 1 ∧ b = 0 then 1 else 0 := by
-  rw [coeff_X]
-  refine if_congr ?_ rfl rfl
-  simp [Finsupp.ext_iff, Fin.forall_fin_two]
-
-private theorem coeff_single_add_single_X_one (a b : ℕ) :
-    coeff (single 0 a + single 1 b) (X 1 : MvPowerSeries (Fin 2) K) =
-      if a = 0 ∧ b = 1 then 1 else 0 := by
-  rw [coeff_X]
-  refine if_congr ?_ rfl rfl
-  simp [Finsupp.ext_iff, Fin.forall_fin_two]
-
-private theorem coeff_single_add_single_X_zero_mul_X_one (a b : ℕ) :
-    coeff (single 0 a + single 1 b) (X 0 * X 1 : MvPowerSeries (Fin 2) K) =
-      if a = 1 ∧ b = 1 then 1 else 0 := by
-  rw [X_def, X_def, monomial_mul_monomial, coeff_monomial, one_mul]
-  refine if_congr ?_ rfl rfl
-  simp [Finsupp.ext_iff, Fin.forall_fin_two]
-
 /-- The coordinate arrays `X 0` and `X 1` are supported in `[0, 2) × [0, 2)`. -/
 private theorem lt_two_of_coeff_X_ne_zero (i : Fin 2) (μ : Fin 2 →₀ ℕ)
-    (hμ : coeff μ (X i : MvPowerSeries (Fin 2) K) ≠ 0) : μ 0 < 2 ∧ μ 1 < 2 := by
-  rw [coeff_X] at hμ
-  split_ifs at hμ with h
-  · subst h
-    fin_cases i <;> simp
-  · exact absurd rfl hμ
+    (hμ : coeff μ (X i : MvPowerSeries (Fin 2) K) ≠ 0) : μ 0 < 2 ∧ μ 1 < 2 :=
+  ⟨(apply_le_one_of_coeff_X_ne_zero hμ 0).trans_lt one_lt_two,
+    (apply_le_one_of_coeff_X_ne_zero hμ 1).trans_lt one_lt_two⟩
 
 variable {A : Type*} [Semiring A] [Algebra K A]
 
@@ -302,8 +279,10 @@ theorem weylMul_zero (c : K) (f : MvPowerSeries (Fin 2) K) : weylMul c f 0 = 0 :
   ext ν
   simp [weylMulTerm_def]
 
-/-- `weylMul` is additive in its first argument wherever the defining series converge, for
-instance on overconvergent arrays over a complete `K` (`TauCeti.Dagger.summable_weylMulTerm`). -/
+/-- `weylMul` is additive in its first argument wherever the defining series converge. For
+instance, by `TauCeti.Dagger.summable_weylMulTerm`, they converge for overconvergent arrays when
+`K` is complete with an ultrametric norm and `‖1‖ = 1`, and `‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹` for a prime
+`p`. -/
 theorem weylMul_add_left [ContinuousAdd K] [T2Space K] {c : K}
     {f₁ f₂ g : MvPowerSeries (Fin 2) K} (h₁ : ∀ m n, Summable (weylMulTerm c f₁ g m n))
     (h₂ : ∀ m n, Summable (weylMulTerm c f₂ g m n)) :
@@ -312,8 +291,10 @@ theorem weylMul_add_left [ContinuousAdd K] [T2Space K] {c : K}
   simp only [coeff_weylMul, map_add, weylMulTerm_add_left]
   exact (h₁ _ _).tsum_add (h₂ _ _)
 
-/-- `weylMul` is additive in its second argument wherever the defining series converge, for
-instance on overconvergent arrays over a complete `K` (`TauCeti.Dagger.summable_weylMulTerm`). -/
+/-- `weylMul` is additive in its second argument wherever the defining series converge. For
+instance, by `TauCeti.Dagger.summable_weylMulTerm`, they converge for overconvergent arrays when
+`K` is complete with an ultrametric norm and `‖1‖ = 1`, and `‖c‖ ^ (p - 1) ≤ ‖p‖⁻¹` for a prime
+`p`. -/
 theorem weylMul_add_right [ContinuousAdd K] [T2Space K] {c : K}
     {f g₁ g₂ : MvPowerSeries (Fin 2) K} (h₁ : ∀ m n, Summable (weylMulTerm c f g₁ m n))
     (h₂ : ∀ m n, Summable (weylMulTerm c f g₂ m n)) :
@@ -341,14 +322,16 @@ theorem weylMul_smul_right [IsTopologicalSemiring K] [T2Space K] {c : K}
   exact (h _ _).tsum_mul_left a
 
 /-- **The generators in normal order:** `x · ∂ = x ∂`. -/
+@[simp]
 theorem weylMul_X_zero_X_one (c : K) : weylMul c (X 0) (X 1) = X 0 * X 1 := by
   ext ν
   obtain ⟨m, n, rfl⟩ : ∃ m n, ν = single 0 m + single 1 n :=
     ⟨ν 0, ν 1, by ext i; fin_cases i <;> simp⟩
   rw [coeff_weylMul_eq_sum_range (lt_two_of_coeff_X_ne_zero 0), sum_range_succ, sum_range_one,
-    coeff_single_add_single_X_zero_mul_X_one, (apply_single_add_single m n).1,
+    coeff_single_add_single_X_mul_X zero_ne_one, (apply_single_add_single m n).1,
     (apply_single_add_single m n).2]
-  simp only [weylMulTerm_def, coeff_single_add_single_X_zero, coeff_single_add_single_X_one,
+  simp only [weylMulTerm_def, coeff_single_add_single_X_left zero_ne_one,
+    coeff_single_add_single_X_right zero_ne_one,
     add_zero, mul_ite, mul_one, mul_zero, choose_zero_right, factorial_zero, cast_one, pow_zero,
     Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, false_and, choose_one_right,
     factorial_one, cast_mul, cast_add, pow_one, zero_mul, sum_const_zero]
@@ -360,14 +343,16 @@ theorem weylMul_X_zero_X_one (c : K) : weylMul c (X 0) (X 1) = X 0 * X 1 := by
   split_ifs <;> first | rfl | (exfalso; omega)
 
 /-- **The Weyl relation on the generators:** `∂ · x = x ∂ + c`. -/
+@[simp]
 theorem weylMul_X_one_X_zero (c : K) : weylMul c (X 1) (X 0) = X 0 * X 1 + C c := by
   ext ν
   obtain ⟨m, n, rfl⟩ : ∃ m n, ν = single 0 m + single 1 n :=
     ⟨ν 0, ν 1, by ext i; fin_cases i <;> simp⟩
   rw [coeff_weylMul_eq_sum_range (lt_two_of_coeff_X_ne_zero 1), sum_range_succ, sum_range_one,
-    map_add, coeff_single_add_single_X_zero_mul_X_one, coeff_C, (apply_single_add_single m n).1,
+    map_add, coeff_single_add_single_X_mul_X zero_ne_one, coeff_C, (apply_single_add_single m n).1,
     (apply_single_add_single m n).2]
-  simp only [weylMulTerm_def, coeff_single_add_single_X_zero, coeff_single_add_single_X_one]
+  simp only [weylMulTerm_def, coeff_single_add_single_X_left zero_ne_one,
+    coeff_single_add_single_X_right zero_ne_one]
   congr 1
   · -- No contraction: `i = 0`, `j = 1`, which needs `m = n = 1`.
     simp only [add_zero, ite_and, mul_ite, mul_one, mul_zero, choose_zero_right, factorial_zero,
