@@ -181,11 +181,7 @@ point of the rigid parametrized intersection from `p` to `b`, where `ind b = ind
 `0 < λ₀ < 1`. Record a pair `x = (λ, y)` of the one-dimensional parametrized intersection from `p`
 to `r` by `(w, x)`, where `w` is the point of the `X₁`-orbit of `Φ λ y` on the level of `a₂`, and
 the configuration broken at the target by `(a₂, z)`. Then `(a₂, z)` has a neighbourhood among
-these records homeomorphic to a half-open interval `[0, δ)`, with `(a₂, z)` corresponding to `0`.
-
-Reversing both fields and inverting the family turns the configuration into one broken at the
-source for the reversed family (`IsParametrizedMorseSmalePair.neg`), to which
-`IsParametrizedMorseSmalePair.exists_homeomorph_Ico_of_source` applies. -/
+these records homeomorphic to a half-open interval `[0, δ)`, with `(a₂, z)` corresponding to `0`. -/
 theorem exists_homeomorph_Ico_of_target (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
     (hΦ : MDifferentiable (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ))
@@ -201,6 +197,8 @@ theorem exists_homeomorph_Ico_of_target (h : IsParametrizedMorseSmalePair hX₀ 
         f₁ w.1 = f₁ a₂ ∧ ∃ t, hX₁.flow t w.1 = Φ w.2.1 w.2.2} ∧
       N ∈ 𝓝[insert (a₂, z) {w | w.2 ∈ hX₀.parametrizedPairSlice hX₁ Φ p r ∧
         f₁ w.1 = f₁ a₂ ∧ ∃ t, hX₁.flow t w.1 = Φ w.2.1 w.2.2}] (a₂, z) := by
+  -- Reversing both fields and inverting the family turns the configuration into one broken at
+  -- the source for the reversed family, to which `exists_homeomorph_Ico_of_source` applies.
   -- Reversing both fields, the indices become `n - ind` for `-f₁` and `-f₀`.
   have hb := hf₁.isManifoldNondegenerateCriticalPoint_of_mfderiv_eq_zero
     (hX₁.mfderiv_eq_zero_of_mem_unstableSet ha₂.1)
@@ -219,9 +217,15 @@ theorem exists_homeomorph_Ico_of_target (h : IsParametrizedMorseSmalePair hX₀ 
           omega)
       (hX₁.unstableSet_inter_stableSet_eq_neg hX₁ hf₁ hf₁ b r ▸ ha₂) hz' hz₁
   -- Carry the reversed records to the records of `Φ` by `(w₁, (λ, w)) ↦ (w₁, (λ, Ψ λ w))`.
-  set κ := (Homeomorph.refl M).prodCongr (Homeomorph.prodShear (Homeomorph.refl ℝ)
-    (fun s ↦ ⟨Ψ s, Φ s, hΦΨ s, hΨΦ s⟩) hΨ.continuous hΦ.continuous)
-  have hκ : ∀ u, κ u = (u.1, (u.2.1, Ψ u.2.1 u.2.2)) := fun _ ↦ rfl
+  -- `σ s` is `Ψ s` as an equivalence with inverse `Φ s`, so its evaluation and inverse evaluation
+  -- are `uncurry Ψ` and `uncurry Φ`.
+  let σ (s : ℝ) : M ≃ M := ⟨Ψ s, Φ s, hΦΨ s, hΨΦ s⟩
+  have hσ : Continuous fun p : ℝ × M ↦ σ p.1 p.2 := hΨ.continuous
+  have hσ' : Continuous fun p : ℝ × M ↦ (σ p.1).symm p.2 := hΦ.continuous
+  set κ := (Homeomorph.refl M).prodCongr (Homeomorph.prodShear (Homeomorph.refl ℝ) σ hσ hσ')
+  have hκ (u : M × (ℝ × M)) : κ u = (u.1, (u.2.1, Ψ u.2.1 u.2.2)) := by
+    rw [Homeomorph.coe_prodCongr, Prod.map_apply, Homeomorph.prodShear_apply]
+    simp [σ]
   have hκ₀ : κ (a₂, (z.1, Φ z.1 z.2)) = (a₂, z) := by
     rw [hκ, hΨΦ]
   have hset : insert (a₂, (z.1, Φ z.1 z.2)) {w : M × (ℝ × M) |

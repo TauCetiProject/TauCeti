@@ -238,17 +238,16 @@ theorem map_sup_span_mtangentConeAt_eq_top (h : IsParametrizedMorseSmalePair hX�
 /-- **Reversing a Morse–Smale family.** Let `Ψ λ` be inverse to `Φ λ` for every `λ`, with
 `(λ, y) ↦ Φ λ y` and `(λ, w) ↦ Ψ λ w` differentiable. If the family `Φ` is Morse–Smale for the
 pair `(X₀, X₁)` of pseudo-gradients adapted to Morse functions `f₀` and `f₁`, then the family `Ψ`
-is Morse–Smale for the reversed pair `(-X₁, -X₀)`, adapted to `(-f₁, -f₀)`. Its parametrized
-intersections are those of `Φ` read through `(λ, y) ↦ (λ, Φ λ y)`
-(`TauCeti.IsAdaptedPseudoGradient.mem_parametrizedPairSlice_neg_iff`), and the derivative of
-`(λ, w) ↦ Ψ λ w` undoes that of `(λ, y) ↦ Φ λ y` in the parameter direction, which exchanges the
-two transversality conditions (`Submodule.map_top_prod_sup_eq_top_of_map_top_prod_sup_eq_top`). -/
+is Morse–Smale for the reversed pair `(-X₁, -X₀)`, adapted to `(-f₁, -f₀)`. -/
 theorem neg (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
     (hf₁ : IsMorse 𝓘(ℝ, E) f₁) {Ψ : ℝ → M → M} (hΨΦ : ∀ s y, Ψ s (Φ s y) = y)
     (hΦΨ : ∀ s w, Φ s (Ψ s w) = w)
     (hΦ : MDifferentiable (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ))
     (hΨ : MDifferentiable (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Ψ)) :
     IsParametrizedMorseSmalePair (hX₁.neg hf₁) (hX₀.neg hf₀) Ψ := by
+  -- The parametrized intersections of `Ψ` are those of `Φ` read through `(λ, y) ↦ (λ, Φ λ y)`,
+  -- and the derivative of `(λ, w) ↦ Ψ λ w` undoes that of `(λ, y) ↦ Φ λ y` in the parameter
+  -- direction, which exchanges the two transversality conditions.
   intro b a z hz
   have htr := h ((mem_parametrizedPairSlice_neg_iff hX₀ hX₁ hf₀ hf₁ hΦΨ).1 hz)
   simp only [hΦΨ] at htr
