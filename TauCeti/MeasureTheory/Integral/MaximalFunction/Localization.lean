@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
+import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Localizing the maximal function to a ball
@@ -22,6 +25,12 @@ This is how the value of the maximal function at a single point of a ball is use
 Caffarelli–Peral and Byun–Wang approach to `W^{1,p}` estimates: on balls about points of `B(x, r)`
 of radius below `r` the function is compared with a better one, and the large balls are handled
 by the point `y`.
+
+Two further facts of the same argument are recorded here. A bound `M(‖1_s f‖ᵏ)(y) ≤ t` at a point
+`y` of a ball inside `s` bounds the average of `‖f‖ᵏ` over the ball by `2ⁿ t`
+(`TauCeti.setAverage_norm_rpow_le_of_maximalFunction_le`), and a bound `η t` on the average of
+`‖g‖ᵏ` over `B(x, 2r)` bounds the measure of `{M(1_{B(x, 2r)} ‖g‖ᵏ) > t}` by `8ⁿ η |B(x, r)|`, by
+the maximal inequality (`TauCeti.measure_lt_maximalFunction_indicator_ball_le`).
 
 ## References
 
@@ -59,17 +68,65 @@ theorem maximalFunction_le_of_forall_setLIntegral_ball_le (μ : Measure E) [μ.I
   have hyz : y ∈ ball z (2 * ρ) := by
     rw [mem_ball] at hy hz ⊢
     linarith [dist_triangle y x z, dist_comm x z]
-  have hV2 : μ (ball z (2 * ρ)) = 2 ^ finrank ℝ E * μ (ball z ρ) := by
-    rw [μ.addHaar_ball_mul_of_pos z two_pos, μ.addHaar_ball_center z,
-      ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat, μ.addHaar_ball_center]
   calc ∫⁻ w in ball z ρ, ‖f w‖ₑ ∂μ ≤ ∫⁻ w in ball z (2 * ρ), ‖f w‖ₑ ∂μ :=
         lintegral_mono_set (ball_subset_ball (by linarith))
     _ ≤ 2 ^ finrank ℝ E * μ (ball z (2 * ρ)) * maximalFunction μ f y :=
         setLIntegral_ball_le_two_pow_mul_measure_mul_maximalFunction μ f hyz
     _ ≤ 2 ^ finrank ℝ E * μ (ball z (2 * ρ)) * t := by gcongr
     _ = μ (ball z ρ) * (4 ^ finrank ℝ E * t) := by
-        rw [hV2, show (4 : ℝ≥0∞) = 2 * 2 by norm_num, mul_pow]
+        rw [μ.addHaar_ball_two_mul, show (4 : ℝ≥0∞) = 2 * 2 by norm_num, mul_pow]
         ring
     _ ≤ μ (ball z ρ) * (4 ^ finrank ℝ E * t + c) := by gcongr; exact le_self_add
+
+/-- **Averages from a bound on the maximal function.** Let `B(c, ρ) ⊆ s` contain `y`, and let the
+maximal function of `‖1_s f‖ᵏ`, `k ≥ 0`, be at most a finite `t` at `y`. Then the average of
+`‖f‖ᵏ` over `B(c, ρ)` is at most `2ⁿ t`, in dimension `n`. -/
+theorem setAverage_norm_rpow_le_of_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure]
+    {G : Type*} [NormedAddCommGroup G] {s : Set E} {f : E → G} {c y : E} {ρ k : ℝ} {t : ℝ≥0∞}
+    (hk : 0 ≤ k) (hs : ball c ρ ⊆ s) (hy : y ∈ ball c ρ) (ht : t ≠ ∞)
+    (hM : maximalFunction μ (fun z => ‖s.indicator f z‖ₑ ^ k) y ≤ t) :
+    ⨍ z in ball c ρ, ‖f z‖ ^ k ∂μ ≤ 2 ^ finrank ℝ E * t.toReal := by
+  have h := ofReal_setAverage_norm_rpow_le_two_pow_mul_maximalFunction μ (h := s.indicator f) hk hy
+  rw [setAverage_congr_fun measurableSet_ball (ae_of_all _ fun z hz => by
+    rw [Set.indicator_of_mem (hs hz)])] at h
+  have h' : ENNReal.ofReal (⨍ z in ball c ρ, ‖f z‖ ^ k ∂μ) ≤ 2 ^ finrank ℝ E * t :=
+    h.trans (by gcongr)
+  rwa [ENNReal.ofReal_le_iff_le_toReal (ENNReal.mul_ne_top (by simp) ht), ENNReal.toReal_mul,
+    ENNReal.toReal_pow, ENNReal.toReal_ofNat] at h'
+
+/-- **The measure of a level set of a localized maximal function.** If the average of `‖g‖ᵏ`,
+`k ≥ 0`, over `B(x, 2r)` is at most `η t`, with `t` finite, then the set where the maximal function
+of `1_{B(x, 2r)} ‖g‖ᵏ` exceeds `t` has measure at most `8ⁿ η |B(x, r)|`, in dimension `n`, by the
+maximal inequality. -/
+theorem measure_lt_maximalFunction_indicator_ball_le (μ : Measure E) [μ.IsAddHaarMeasure]
+    {G : Type*} [NormedAddCommGroup G] {g : E → G} {x : E} {r η k : ℝ} {t : ℝ≥0∞} (hk : 0 ≤ k)
+    (ht : t ≠ ∞) (hg : IntegrableOn (fun z => ‖g z‖ ^ k) (ball x (2 * r)) μ)
+    (hη : ⨍ z in ball x (2 * r), ‖g z‖ ^ k ∂μ ≤ η * t.toReal) :
+    μ {z | t < maximalFunction μ ((ball x (2 * r)).indicator fun z => ‖g z‖ₑ ^ k) z} ≤
+      ENNReal.ofReal (8 ^ finrank ℝ E * η) * μ (ball x r) := by
+  have hI : ∫⁻ z, ‖(ball x (2 * r)).indicator (fun z => ‖g z‖ₑ ^ k) z‖ₑ ∂μ ≤
+      μ (ball x (2 * r)) * (ENNReal.ofReal η * t) := by
+    simp only [eNorm_eq_self]
+    rw [lintegral_indicator measurableSet_ball,
+      ← measure_mul_setLAverage _ measure_ball_lt_top.ne, ← ofReal_setAverage_norm_rpow hk hg]
+    gcongr
+    calc ENNReal.ofReal (⨍ z in ball x (2 * r), ‖g z‖ ^ k ∂μ)
+        ≤ ENNReal.ofReal (η * t.toReal) := ENNReal.ofReal_le_ofReal hη
+      _ ≤ ENNReal.ofReal η * t := by
+        rw [ENNReal.ofReal_mul' ENNReal.toReal_nonneg, ENNReal.ofReal_toReal ht]
+  calc μ {z | t < maximalFunction μ ((ball x (2 * r)).indicator fun z => ‖g z‖ₑ ^ k) z}
+      ≤ 4 ^ finrank ℝ E * (μ (ball x (2 * r)) * ENNReal.ofReal η * t) / t := by
+        refine (measure_lt_maximalFunction_le μ _).trans (ENNReal.div_le_div_right ?_ _)
+        rw [mul_assoc (μ _)]
+        gcongr
+    _ ≤ 4 ^ finrank ℝ E * (μ (ball x (2 * r)) * ENNReal.ofReal η) := by
+        rw [← mul_assoc]
+        exact ENNReal.div_le_of_le_mul le_rfl
+    _ = ENNReal.ofReal (8 ^ finrank ℝ E * η) * μ (ball x r) := by
+        rw [μ.addHaar_ball_two_mul, ENNReal.ofReal_mul (by positivity),
+          ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat,
+          show (8 : ℝ≥0∞) ^ finrank ℝ E = 4 ^ finrank ℝ E * 2 ^ finrank ℝ E by
+            rw [← mul_pow]; norm_num]
+        ring
 
 end TauCeti
