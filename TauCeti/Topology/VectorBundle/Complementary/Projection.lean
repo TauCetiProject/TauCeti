@@ -46,24 +46,28 @@ variable {B : Type*} [TopologicalSpace B]
   {Λ : Set B} (V W : ∀ x : Λ, Submodule ℝ (E (x : B)))
   (hcompl : ∀ x, IsCompl (V x) (W x))
 
-/-- The projection onto a fibre subspace along its complement. -/
+variable (F) in
+/-- The projection onto a fibre subspace along its complement. The model fibre `F` is explicit
+because it only supplies the finite-dimensionality and Hausdorff instances on the fibres. -/
 noncomputable def projection (x : Λ) : E (x : B) →L[ℝ] E (x : B) := by
   letI := VectorBundle.finiteDimensional ℝ F E (x : B)
   letI := (VectorBundle.continuousLinearEquivAt ℝ F E (x : B)).toHomeomorph.symm.t2Space
   exact LinearMap.toContinuousLinearMap ((V x).projection (W x) (hcompl x))
 
+variable (F) in
 /-- This projection agrees with the algebraic projection onto the first summand. -/
 @[simp]
 theorem projection_apply (x : Λ) (v : E (x : B)) :
-    projection (F := F) V W hcompl x v = (V x).projection (W x) (hcompl x) v := by
+    projection F V W hcompl x v = (V x).projection (W x) (hcompl x) v := by
   let := VectorBundle.finiteDimensional ℝ F E (x : B)
   let := (VectorBundle.continuousLinearEquivAt ℝ F E (x : B)).toHomeomorph.symm.t2Space
   unfold projection
   rw [LinearMap.coe_toContinuousLinearMap']
 
+variable (F) in
 /-- The range of the projection is the first subspace. -/
 @[simp]
-theorem range_projection (x : Λ) : (projection (F := F) V W hcompl x).range = V x := by
+theorem range_projection (x : Λ) : (projection F V W hcompl x).range = V x := by
   rw [← Submodule.range_projection (hcompl x)]
   -- `projection` is `LinearMap.toContinuousLinearMap`, whose underlying linear map is its input.
   rfl
@@ -72,7 +76,7 @@ theorem range_projection (x : Λ) : (projection (F := F) V W hcompl x).range = V
 noncomputable def projectionInCoordinates
     (e : Trivialization F (π F E)) [e.IsLinear ℝ]
     (x : Λ) : F →L[ℝ] F :=
-  (e.continuousLinearMapAt ℝ x).comp ((projection (F := F) V W hcompl x).comp (e.symmL ℝ x))
+  (e.continuousLinearMapAt ℝ x).comp ((projection F V W hcompl x).comp (e.symmL ℝ x))
 
 /-- A coordinate projection evaluates by changing to the fibre, projecting, and changing back. -/
 @[simp]
@@ -82,7 +86,7 @@ theorem projectionInCoordinates_apply
     projectionInCoordinates V W hcompl e x v = e.continuousLinearMapAt ℝ x
       ((V x).projection (W x) (hcompl x) (e.symmL ℝ x v)) := by
   unfold projectionInCoordinates
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, projection_apply V W hcompl]
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, projection_apply]
 
 /-- Returning a coordinate projection to the fibre gives the fibre projection. -/
 @[simp↓]
@@ -90,14 +94,14 @@ theorem symmL_projectionInCoordinates_apply
     (e : Trivialization F (π F E)) [e.IsLinear ℝ]
     {x : Λ} (hx : (x : B) ∈ e.baseSet) (v : F) :
     e.symmL ℝ x (projectionInCoordinates V W hcompl e x v) =
-      projection (F := F) V W hcompl x (e.symmL ℝ x v) := by
+      projection F V W hcompl x (e.symmL ℝ x v) := by
   rw [projectionInCoordinates_apply, e.symmL_continuousLinearMapAt hx, projection_apply]
 
 /-- In the trivialization at a base point, the coordinate projection is the coordinate
 expression `ContinuousLinearMap.inCoordinates` of the fibre projection. -/
 theorem projectionInCoordinates_trivializationAt (x₀ : B) (x : Λ) :
     projectionInCoordinates V W hcompl (trivializationAt F E x₀) x =
-      ContinuousLinearMap.inCoordinates F E F E x₀ x x₀ x (projection (F := F) V W hcompl x) := by
+      ContinuousLinearMap.inCoordinates F E F E x₀ x x₀ x (projection F V W hcompl x) := by
   unfold projectionInCoordinates ContinuousLinearMap.inCoordinates
   rfl
 
@@ -131,7 +135,7 @@ theorem projectionInCoordinates_eq_iff
     rw [map_sub] at hu
     have heq := Submodule.projection_apply_eq_of_mem_of_sub_mem (hcompl x) hs hu
     have hv := (symmL_projectionInCoordinates_apply V W hcompl e hx v).trans
-      ((projection_apply (F := F) V W hcompl x _).trans heq)
+      ((projection_apply F V W hcompl x _).trans heq)
     have h := congrArg (e.continuousLinearMapAt ℝ x) hv
     simpa only [e.continuousLinearMapAt_symmL hx] using h
 
