@@ -88,8 +88,7 @@ exponent read modulo `n`. -/
 theorem rootChartEquiv_root_pow (k : ℕ) :
     rootChartEquiv A n (AdjoinRoot.root _ ^ k) =
       MonoidAlgebra.single (Multiplicative.ofAdd (k : ZMod n)) 1 := by
-  rw [map_pow, rootChartEquiv_root, MonoidAlgebra.single_pow, one_pow, generator, ← ofAdd_nsmul,
-    nsmul_one]
+  simp [generator, MonoidAlgebra.single_pow, ← ofAdd_nsmul]
 
 /-- The inverse of `TauCeti.RootsOfUnityGroup.rootChartEquiv` sends `a e_[k]` to `a • hᵛ`, where
 `v = k.val` is the representative of `k` in `[0, n)`. -/
@@ -131,9 +130,7 @@ theorem antipode_rootChartEquiv_root :
       rootChartEquiv A n (AdjoinRoot.root _ ^ (n - 1)) := by
   rw [rootChartEquiv_root, rootChartEquiv_root_pow, MonoidAlgebra.antipode_single,
     HopfAlgebra.antipode_one]
-  congr 1
-  rw [generator, ← ofAdd_neg, Nat.cast_sub NeZero.one_le, ZMod.natCast_self, Nat.cast_one,
-    zero_sub]
+  simp [generator, Nat.cast_sub NeZero.one_le]
 
 variable (f : A)
 
