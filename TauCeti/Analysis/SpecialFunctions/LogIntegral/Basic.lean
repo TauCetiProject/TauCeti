@@ -53,8 +53,8 @@ the fundamental theorem of calculus applied to `t ↦ t / log t`, together with 
   quotient form `TauCeti.Real.tendsto_logIntegral_mul_log_div_atTop`.
 * `TauCeti.Real.tendsto_div_div_log_of_isLittleO_logIntegral` — an `o (x / log x)` error
   relative to `δ Li x` gives `f x / (x / log x) → δ`.
-* `TauCeti.Real.isLittleO_integral_div_mul_log_sq` — for `f` interval integrable above `2` and of
-  at most linear growth, `∫ t in 2..x, f t / (t * log t ^ 2)` is `o (x / log x)`.
+* `TauCeti.Real.isLittleO_integral_div_mul_log_sq` — for `f` of at most linear growth,
+  `∫ t in 2..x, f t / (t * log t ^ 2)` is `o (x / log x)`.
 * `TauCeti.Real.integral_inv_log_sq_eq_logIntegral_sub_div_log_sub` — `∫ t in a..b, (log t ^ 2)⁻¹`
   is the increment of `x ↦ Li x - x / log x` from `a` to `b`.
 * `TauCeti.Real.integral_div_mul_log_sq_eq_sub_add` — subtracting `δ t` from the integrand of
@@ -260,6 +260,18 @@ theorem intervalIntegrable_div_mul_log_sq {f : ℝ → ℝ} {a b : ℝ} (ha : 1 
     (mul_pos (by linarith) (pow_pos (Real.log_pos h1) 2)).ne'
   fun_prop
 
+/-- The converse of `intervalIntegrable_div_mul_log_sq`: the weight `t * log t ^ 2` is continuous
+and nonzero to the right of `1`, so integrability of `f / (t * log t ^ 2)` gives that of `f`. -/
+private theorem intervalIntegrable_of_div_mul_log_sq {f : ℝ → ℝ} {a b : ℝ} (ha : 1 < a)
+    (hb : 1 < b) (hg : IntervalIntegrable (fun t ↦ f t / (t * Real.log t ^ 2)) volume a b) :
+    IntervalIntegrable f volume a b := by
+  refine (hg.mul_continuousOn (g := fun t ↦ t * Real.log t ^ 2) ?_).congr_uIoo fun t ht ↦ ?_
+  · have h1 : ∀ t ∈ Set.uIcc a b, 1 < t := fun t ht ↦ ordConnected_Ioi.uIcc_subset ha hb ht
+    exact continuousOn_id.mul ((Real.continuousOn_log.mono fun t ht ↦
+      (by linarith [h1 t ht] : t ≠ 0)).pow 2)
+  · have h1 : 1 < t := ordConnected_Ioi.uIcc_subset ha hb (Set.Ioo_subset_Icc_self ht)
+    exact div_mul_cancel₀ _ (mul_pos (by linarith) (pow_pos (Real.log_pos h1) 2)).ne'
+
 /-- The weight `(log t ^ 2)⁻¹` is continuous to the right of `1`, so it preserves interval
 integrability there. -/
 theorem intervalIntegrable_div_log_sq {g : ℝ → ℝ} {a b : ℝ} (ha : 1 < a) (hb : 1 < b)
@@ -382,11 +394,8 @@ private theorem abs_integral_div_mul_log_sq_le {f : ℝ → ℝ} {c T x : ℝ} (
           |∫ t in T..x, f t / (t * Real.log t ^ 2)| := abs_add_le _ _
     _ ≤ _ := by gcongr; exact htail.trans (mul_le_mul_of_nonneg_left hJ hc0)
 
-/-- **A linearly bounded integrand leaves a negligible remainder.**  If `f` is interval integrable
-above `2` and satisfies `f = O(x)`, then `∫ t in 2..x, f t / (t * log t ^ 2)` is `o (x / log x)`.
-
-For the rational Chebyshev function this is `Chebyshev.integral_theta_div_log_sq_isLittleO`. -/
-theorem isLittleO_integral_div_mul_log_sq {f : ℝ → ℝ}
+/-- The case of `isLittleO_integral_div_mul_log_sq` where `f` is interval integrable above `2`. -/
+private theorem isLittleO_integral_div_mul_log_sq_of_intervalIntegrable {f : ℝ → ℝ}
     (hf_int : ∀ x, 2 ≤ x → IntervalIntegrable f volume 2 x) (hf : f =O[atTop] id) :
     (fun x : ℝ ↦ ∫ t in (2 : ℝ)..x, f t / (t * Real.log t ^ 2)) =o[atTop]
       fun x : ℝ ↦ x / Real.log x := by
@@ -414,6 +423,26 @@ theorem isLittleO_integral_div_mul_log_sq {f : ℝ → ℝ}
     _ ≤ ε / 2 * ‖x / Real.log x‖ + ε / 2 * ‖x / Real.log x‖ := add_le_add h1 h2
     _ = ε * ‖x / Real.log x‖ := by ring
 
+/-- **A linearly bounded integrand leaves a negligible remainder.**  If `f = O(x)`, then
+`∫ t in 2..x, f t / (t * log t ^ 2)` is `o (x / log x)`. No integrability is assumed: if `f` is not
+interval integrable on some `[2, x₀]`, then neither is `f / (t * log t ^ 2)` on any `[2, x]` with
+`x₀ ≤ x`, so these integrals are `0` for large `x` by Mathlib's convention.
+
+For the rational Chebyshev function this is `Chebyshev.integral_theta_div_log_sq_isLittleO`. -/
+theorem isLittleO_integral_div_mul_log_sq {f : ℝ → ℝ} (hf : f =O[atTop] id) :
+    (fun x : ℝ ↦ ∫ t in (2 : ℝ)..x, f t / (t * Real.log t ^ 2)) =o[atTop]
+      fun x : ℝ ↦ x / Real.log x := by
+  by_cases hf_int : ∀ x, 2 ≤ x → IntervalIntegrable f volume 2 x
+  · exact isLittleO_integral_div_mul_log_sq_of_intervalIntegrable hf_int hf
+  · push Not at hf_int
+    obtain ⟨x₀, hx₀, hnot⟩ := hf_int
+    refine (isLittleO_zero _ _).congr' ?_ EventuallyEq.rfl
+    filter_upwards [eventually_ge_atTop x₀] with x hx
+    refine (intervalIntegral.integral_undef fun hg ↦ hnot
+      (intervalIntegrable_of_div_mul_log_sq one_lt_two (by linarith) ?_)).symm
+    exact (hg.mono_set (by
+      rw [uIcc_of_le hx₀, uIcc_of_le (hx₀.trans hx)]; exact Icc_subset_Icc le_rfl hx))
+
 /-! ### Explicit bounds for integrals against the weight `(t log² t)⁻¹` -/
 
 /-- The remainder integral of the antiderivative identity between two points to the right of `1`:
@@ -427,11 +456,21 @@ theorem integral_inv_log_sq_eq_logIntegral_sub_div_log_sub {a b : ℝ} (ha : 1 <
 
 /-- **A linear bound on one interval.**  If `|f t| ≤ c t` on `[a, b]` with `1 < a ≤ b`, then
 `|∫ t in a..b, f t / (t log² t)|` is at most `c` times the increment of `x ↦ Li x - x / log x`
-from `a` to `b`. -/
+from `a` to `b`. No integrability of `f` is assumed: otherwise the integral is `0`. -/
 theorem abs_integral_div_mul_log_sq_le_mul {f : ℝ → ℝ} {a b c : ℝ} (ha : 1 < a) (hab : a ≤ b)
-    (hf : IntervalIntegrable f volume a b) (h : ∀ t ∈ Icc a b, |f t| ≤ c * t) :
+    (h : ∀ t ∈ Icc a b, |f t| ≤ c * t) :
     |∫ t in a..b, f t / (t * Real.log t ^ 2)| ≤
       c * (logIntegral b - b / Real.log b - (logIntegral a - a / Real.log a)) := by
+  by_cases hf : IntervalIntegrable f volume a b
+  swap
+  · -- If `f` is not integrable, neither is `f / (t * log t ^ 2)`, so the integral is `0`.
+    rw [intervalIntegral.integral_undef fun hg ↦ hf
+      (intervalIntegrable_of_div_mul_log_sq ha (ha.trans_le hab) hg), abs_zero,
+      ← integral_inv_log_sq_eq_logIntegral_sub_div_log_sub ha (ha.trans_le hab)]
+    refine mul_nonneg ?_ (intervalIntegral.integral_nonneg hab fun t _ ↦ ?_)
+    · have := (abs_nonneg (f a)).trans (h a ⟨le_rfl, hab⟩)
+      nlinarith
+    · exact inv_nonneg.2 (sq_nonneg _)
   have hbound := abs_integral_div_mul_log_sq_le_integral_div_log_sq (g := fun _ ↦ c) ha hab hf
     intervalIntegrable_const fun t ht ↦ (h t ht).trans_eq (mul_comm c t)
   simp only [div_eq_mul_inv, intervalIntegral.integral_const_mul] at hbound
@@ -458,7 +497,7 @@ theorem abs_integral_div_mul_log_sq_le_sum {f : ℝ → ℝ} {s c : ℕ → ℝ}
     intervalIntegrable_div_mul_log_sq (hs₁ i hi.le) (hs₁ (i + 1) hi) (hf i hi)]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
   rw [Finset.mem_range] at hi
-  exact abs_integral_div_mul_log_sq_le_mul (hs₁ i hi.le) (hs i hi) (hf i hi) (h i hi)
+  exact abs_integral_div_mul_log_sq_le_mul (hs₁ i hi.le) (hs i hi) (h i hi)
 
 /-! ### Offset asymptotic expansion and elementary bounds for `Li x - x / log x` -/
 
