@@ -45,8 +45,9 @@ Off the strip `0 < δ < π` the values of the lift and of the map carry no meani
 * equivariance under the deck translations (`TauCeti.ConvexTable.billiardLift_add_zsmul`), so the
   billiard map is the quotient of the lift (`TauCeti.ConvexTable.billiardMap_mk`);
 * time reversal: `I ∘ T` reverses the oriented line of a state,
-  `Λ(I(T(s, δ))) = −Λ(s, δ)` (`TauCeti.ConvexTable.orientedLine_billiardLift`), and on the strip
-  `F(I(F(s, δ))) = (s + ℓ, π − δ)` (`TauCeti.ConvexTable.billiardLift_billiardLift_fst_pi_sub`).
+  `Λ(I(T(s, δ))) = −Λ(s, δ)` (`TauCeti.ConvexTable.orientedLine_billiardLift_fst_pi_sub`), and on
+  the strip `F(I(F(s, δ))) = (s + ℓ, π − δ)`
+  (`TauCeti.ConvexTable.billiardLift_billiardLift_fst_pi_sub`).
 
 Since the oriented line `Λ` of a state is a homeomorphism from `A` onto the oriented lines meeting
 the interior of the table (`TauCeti.ConvexTable.orientedLineHomeomorph`), and reversing the
@@ -292,21 +293,16 @@ theorem deriv_billiardLift_fst {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     rw [T.cos_billiardLift_snd hδ, ← T.re_conj_mul_deriv_exitParam hδ, ← hfst]
   have him : 0 < w.im := by
     simpa only [w, hfst] using T.im_conj_mul_deriv_exitParam_pos hδ
-  have hnorm : w.re ^ 2 + w.im ^ 2 = 1 := by
-    have h : ‖w‖ = 1 := by
-      rw [norm_mul, norm_conj, norm_mul, norm_exp_ofReal_mul_I, norm_deriv, norm_deriv, one_mul,
-        one_mul]
-    rw [← normSq_add_mul_I w.re w.im, re_add_im, normSq_eq_norm_sq, h, one_pow]
+  have hnorm : ‖w‖ = 1 := by
+    rw [norm_mul, norm_conj, norm_mul, norm_exp_ofReal_mul_I, norm_deriv, norm_deriv, one_mul,
+      one_mul]
   -- `w = conj e * τ(s₁)` is the unit complex number with real part `cos δ₁` and positive
-  -- imaginary part, so it is `exp(iδ₁)`.
+  -- imaginary part, so its argument is `δ₁` and it is `exp(iδ₁)`.
   have hw : w = exp (δ₁ * I) := by
     have h₁ := T.billiardLift_snd_mem_Ioo (s := s) hδ
-    have hsin : Real.sin δ₁ = w.im := by
-      rw [Real.sin_eq_sqrt_one_sub_cos_sq h₁.1.le h₁.2.le, ← hre,
-        show 1 - w.re ^ 2 = w.im ^ 2 by linarith, Real.sqrt_sq him.le]
-    refine Complex.ext ?_ ?_
-    · rw [exp_ofReal_mul_I_re, hre]
-    · rw [exp_ofReal_mul_I_im, hsin]
+    have harg : arg w = δ₁ := by
+      rw [arg_of_im_pos him, hnorm, div_one, hre, Real.arccos_cos h₁.1.le h₁.2.le]
+    conv_lhs => rw [← norm_mul_exp_arg_mul_I w, hnorm, harg, ofReal_one, one_mul]
   rw [← hw]
   simp only [w]
   linear_combination (-deriv T (T.billiardLift (s, δ)).1) * T.conj_mul_self s δ
@@ -362,7 +358,7 @@ theorem mapsTo_billiardMap :
 
 /-- **`I ∘ T` reverses the oriented line of a state.** On the strip, the state `(s₁, π − δ₁)`
 has the oriented line `Λ(s, δ)` with the reverse orientation: `Λ(I(T(s, δ))) = −Λ(s, δ)`. -/
-theorem orientedLine_billiardLift {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+theorem orientedLine_billiardLift_fst_pi_sub {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     T.orientedLine (T.billiardLift (s, δ)).1 (Real.pi - (T.billiardLift (s, δ)).2) =
       -T.orientedLine s δ := by
   have h := T.toStrictConvexBilliardTable.orientedLine_nextParam_neg_nextTangential
@@ -412,7 +408,8 @@ def billiardHomeomorph : AddCircle ℓ × Ioo 0 Real.pi ≃ₜ AddCircle ℓ × 
 
 /-- The billiard ball map sends the state `(s mod ℓ, δ)` to `(s₁ mod ℓ, δ₁)`, where
 `(s₁, δ₁)` is the billiard lift of `(s, δ)`. -/
-theorem billiardHomeomorph_mk (s : ℝ) (δ : Ioo 0 Real.pi) :
+@[simp]
+theorem billiardHomeomorph_apply_mk (s : ℝ) (δ : Ioo 0 Real.pi) :
     T.billiardHomeomorph ((s : AddCircle ℓ), δ) =
       (((T.billiardLift (s, δ)).1 : AddCircle ℓ),
         ⟨(T.billiardLift (s, δ)).2, T.billiardLift_snd_mem_Ioo δ.property⟩) := by
@@ -426,7 +423,7 @@ theorem billiardHomeomorph_mk (s : ℝ) (δ : Ioo 0 Real.pi) :
         T.orientedLineSet_orientedLine_inter_interior_nonempty hδ'⟩ :=
     Subtype.ext (by
       rw [coe_orientedLineReversal_apply]
-      exact (T.orientedLine_billiardLift δ.property).symm)
+      exact (T.orientedLine_billiardLift_fst_pi_sub δ.property).symm)
   rw [billiardHomeomorph, Homeomorph.trans_apply, Homeomorph.trans_apply, Homeomorph.trans_apply,
     hΛ, hR, orientedLineHomeomorph_symm_apply_mk]
   exact Prod.ext (phaseReversal_apply_fst _ _)
@@ -438,7 +435,7 @@ theorem coe_billiardHomeomorph_apply (x : AddCircle ℓ × Ioo 0 Real.pi) :
       T.billiardMap (x.1, x.2) := by
   obtain ⟨a, δ⟩ := x
   obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective a
-  rw [T.billiardHomeomorph_mk, T.billiardMap_mk s δ.property]
+  rw [T.billiardHomeomorph_apply_mk, T.billiardMap_mk s δ.property]
 
 /-- **`I ∘ T` reverses oriented lines**: `Λ(I(T(x))) = −Λ(x)` on the phase cylinder. -/
 theorem coe_orientedLineHomeomorph_phaseReversal_billiardHomeomorph
