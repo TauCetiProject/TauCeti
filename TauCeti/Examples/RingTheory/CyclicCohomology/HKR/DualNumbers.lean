@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DualNumber
 public import TauCeti.Algebra.DualNumber.Basic
+public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Antisymmetrization
 public import TauCeti.RingTheory.Kaehler.DualNumber
 
@@ -42,6 +43,7 @@ def epsCochain : normalizedHochschildCochains k k[ε] k 2 :=
         exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [ha])⟩
 
 /-- The cochain `ψ` is the product of the `ε`-coefficients of its arguments. -/
+@[simp]
 theorem epsCochain_apply (a : Fin 3 → k[ε]) :
     (epsCochain k).val a = (a 0).snd * (a 1).snd * (a 2).snd := by
   simp [epsCochain, Fin.prod_univ_three]
@@ -60,7 +62,7 @@ theorem lift_epsCochain_comp_b : lift (epsCochain k) ∘ₗ b k k[ε] 2 = 0 := b
 
 /-- The cochain `ψ` takes the value `1` on `ε ⊗ ε ⊗ ε`. -/
 theorem lift_epsCochain_tensor_eps : lift (epsCochain k) (tensor k k[ε] 2 fun _ ↦ ε) = 1 := by
-  simp [epsCochain_apply]
+  simp
 
 /-- `ε ⊗ ε ⊗ ε` is a normalized Hochschild cycle, since `ε² = 0`. -/
 theorem b_tensor_eps : b k k[ε] 1 (tensor k k[ε] 2 fun _ ↦ ε) = 0 := by
@@ -71,29 +73,20 @@ theorem b_tensor_eps : b k k[ε] 1 (tensor k k[ε] 2 fun _ ↦ ε) = 0 := by
   have h1 : tensor k k[ε] 1 (Fin.cons ε fun _ ↦ 0) = 0 := (tensor k k[ε] 1).map_coord_zero 1 rfl
   rw [h, b_tensor_pair, eps_mul_eps, h0, h1, sub_zero, add_zero]
 
-private theorem d_tensor_eps (j : ℕ) :
-    (chainComplex k k[ε]).d 2 j ((chainComplexXIso k k[ε] 2).inv (tensor k k[ε] 2 fun _ ↦ ε)) =
-      0 := by
-  by_cases h : j = 1
-  · subst h
+/-- The cycle `ε ⊗ ε ⊗ ε` of the normalized Hochschild complex of `k[ε]`. -/
+def epsCycle : (chainComplex k k[ε]).cycles 2 :=
+  (chainComplex k k[ε]).moduleCatCyclesMk ((chainComplexXIso k k[ε] 2).inv
+    (tensor k k[ε] 2 fun _ ↦ ε)) 1 (ChainComplex.next_nat_succ 1) <| by
     rw [← (chainComplexXIso k k[ε] 1).toLinearEquiv.map_eq_zero_iff, Iso.toLinearEquiv_apply,
       chainComplex_d_apply, Iso.inv_hom_id_apply]
     exact b_tensor_eps k
-  · rw [(chainComplex k k[ε]).shape _ _ (by simp; omega)]
-    simp
-
-/-- The cycle `ε ⊗ ε ⊗ ε` of the normalized Hochschild complex of `k[ε]`. -/
-def epsCycle : (chainComplex k k[ε]).cycles 2 :=
-  ((chainComplex k k[ε]).sc 2).moduleCatCyclesIso.inv
-    ⟨(chainComplexXIso k k[ε] 2).inv (tensor k k[ε] 2 fun _ ↦ ε),
-      LinearMap.mem_ker.mpr (d_tensor_eps k _)⟩
 
 /-- The underlying chain of `epsCycle` is `ε ⊗ ε ⊗ ε`. -/
+@[simp]
 theorem iCycles_epsCycle :
     (chainComplexXIso k k[ε] 2).hom ((chainComplex k k[ε]).iCycles 2 (epsCycle k)) =
       tensor k k[ε] 2 fun _ ↦ ε := by
-  rw [epsCycle, HomologicalComplex.iCycles, ShortComplex.moduleCatCyclesIso_inv_iCycles_apply]
-  simp
+  simp [epsCycle]
 
 private theorem toCycles_comp_lift_epsCochain :
     ((chainComplex k k[ε]).sc 2).toCycles ≫ (chainComplex k k[ε]).iCycles 2 ≫
