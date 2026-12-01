@@ -225,6 +225,12 @@ private theorem natCast_mul_add_mul {K : Type*} [CommSemiring K] (δ a b : ℕ) 
     (δ : K) * ((a : K) + (b : K) * β) = (δ : K) * (a : K) + (b : K) * ((δ : K) * β) := by
   ring
 
+private lemma sum_val_mul_le_card_mul {ι : Type*} [Fintype ι] {L : ℕ}
+    (e : Option ι → Fin (L + 1)) (l : ℕ) :
+    ∑ o : Option ι, (e o : ℕ) * l ≤ (Fintype.card ι + 1) * L * l := by
+  simpa [mul_assoc] using univ.sum_le_card_nsmul (fun o ↦ (e o : ℕ) * l) (L * l) fun o _ ↦
+    Nat.mul_le_mul_right l (Nat.le_of_lt_succ (e o).isLt)
+
 private theorem isIntegral_pow_mul_prod_gamma {K : Type*} [CommRing K] {ι : Type*} [Fintype ι]
     {βK : ι → K} {δ L : ℕ} (hβ : ∀ i, IsIntegral ℤ ((δ : K) * βK i))
     (e : Option ι → Fin (L + 1)) (m : ι → ℕ) :
@@ -260,10 +266,7 @@ private theorem isIntegral_pow_mul_prod_alpha {K : Type*} [CommRing K] {ι : Typ
     (e : Option ι → Fin (L + 1)) (l : ℕ) :
     IsIntegral ℤ
       ((δ : K) ^ ((Fintype.card ι + 1) * L * l) * ∏ o : Option ι, αK o ^ ((e o : ℕ) * l)) := by
-  have hle : ∑ o : Option ι, (e o : ℕ) * l ≤ (Fintype.card ι + 1) * L * l := by
-    simpa [mul_assoc] using univ.sum_le_card_nsmul (fun o ↦ (e o : ℕ) * l) (L * l) fun o _ ↦
-      Nat.mul_le_mul_right l (Nat.le_of_lt_succ (e o).isLt)
-  refine IsIntegral.pow_mul_of_le ?_ (isIntegral_natCast δ) hle
+  refine IsIntegral.pow_mul_of_le ?_ (isIntegral_natCast δ) (sum_val_mul_le_card_mul e l)
   refine IsIntegral.pow_sum_mul_prod fun o _ ↦ ?_
   simpa only [one_mul] using
     IsIntegral.pow_mul_mul_pow (a := 1) (by simpa using hα o) (Commute.all _ _) ((e o : ℕ) * l)
@@ -396,9 +399,7 @@ private theorem house_pow_mul_prod_alpha_le {K : Type*} [Field K] [NumberField K
     (hα : ∀ o, house ((δ : K) * αK o) ≤ G) (e : Option ι → Fin (L + 1)) (l : ℕ) :
     house ((δ : K) ^ ((Fintype.card ι + 1) * L * l) * ∏ o : Option ι, αK o ^ ((e o : ℕ) * l)) ≤
       G ^ ((Fintype.card ι + 1) * L * l) := by
-  have hle : ∑ o : Option ι, (e o : ℕ) * l ≤ (Fintype.card ι + 1) * L * l := by
-    simpa [mul_assoc] using univ.sum_le_card_nsmul (fun o ↦ (e o : ℕ) * l) (L * l) fun o _ ↦
-      Nat.mul_le_mul_right l (Nat.le_of_lt_succ (e o).isLt)
+  have hle := sum_val_mul_le_card_mul e l
   have hprod : house ((δ : K) ^ (∑ o : Option ι, (e o : ℕ) * l) *
       ∏ o : Option ι, αK o ^ ((e o : ℕ) * l)) ≤ G ^ (∑ o : Option ι, (e o : ℕ) * l) := by
     have h := house_pow_sum_mul_prod_le (s := (univ : Finset (Option ι)))
