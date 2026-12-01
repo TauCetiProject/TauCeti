@@ -212,4 +212,37 @@ theorem card_mul_sum_det_eq_zero_le {m : Type*} [Fintype m] [DecidableEq m] (π 
   have := le_of_mul_le_mul_left h_total hQ
   linarith
 
+/-- The singular-minor estimate for a principal submatrix of the pairing matrix of two
+frames. The stabiliser bounds are tested on the full frames, independently of the selected
+columns. -/
+theorem card_mul_sum_det_submatrix_eq_zero_le {m l : Type*} [Fintype m] [Fintype l]
+    [DecidableEq l] (π : G →* GL n k) (A₀ A₁ : Matrix n m k) (e : l ↪ m)
+    {Θ : G → ℝ} (hΘ : ∀ s, 0 ≤ Θ s) {u : G → H}
+    (hu : ∀ a b, ⟪u a, u b⟫_ℂ = Θ (a⁻¹ * b)) {Y : ℝ} (hY : 0 ≤ Y)
+    (hfix₀ : ∀ v : m → k, v ≠ 0 →
+      ∑ s with (π s : Matrix n n k) *ᵥ (A₀ *ᵥ v) = A₀ *ᵥ v, Θ s ≤ Y)
+    (hfix₁ : ∀ v : m → k, v ≠ 0 →
+      ∑ s with (A₁ *ᵥ v) ᵥ* (π s : Matrix n n k) = A₁ *ᵥ v, Θ s ≤ Y) :
+    Fintype.card k * ∑ s with ((A₁ᵀ * (π s : Matrix n n k) * A₀).submatrix e e).det = 0, Θ s ≤
+      2 * ∑ s, Θ s +
+        Fintype.card k ^ Fintype.card l * √((Fintype.card k : ℝ) ^ Fintype.card n) * Y := by
+  have extend_ne_zero (v : l → k) (hv : v ≠ 0) : Function.extend e v 0 ≠ 0 := by
+    intro h
+    apply hv
+    funext i
+    simpa only [e.injective.extend_apply, Pi.zero_apply] using congrFun h (e i)
+  have hminor (s : G) : (A₁ᵀ * (π s : Matrix n n k) * A₀).submatrix e e =
+      (A₁.submatrix id e)ᵀ * (π s : Matrix n n k) * A₀.submatrix id e := by
+    rw [Matrix.submatrix_mul _ _ e id e Function.bijective_id,
+      Matrix.submatrix_mul _ _ e id id Function.bijective_id,
+      transpose_submatrix, submatrix_id_id]
+  simp_rw [hminor]
+  apply card_mul_sum_det_eq_zero_le π _ _ hΘ hu hY
+  · intro v hv
+    rw [← mulVec_extend_zero e.injective]
+    exact hfix₀ _ (extend_ne_zero v hv)
+  · intro v hv
+    rw [← mulVec_extend_zero e.injective]
+    exact hfix₁ _ (extend_ne_zero v hv)
+
 end TauCeti.PositiveType
