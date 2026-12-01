@@ -109,9 +109,11 @@ theorem Derivation.apply_eulerAddition_eq_zero {R A : Type*} [CommSemiring R] [C
     (hx₀ : D x₀ = 2 * y₀ + a * x₀) (hy₀ : D y₀ = 1 + 3 * x₀ ^ 2 - a * y₀)
     (hx₁ : D x₁ = -(2 * y₁ + a * x₁)) (hy₁ : D y₁ = -(1 + 3 * x₁ ^ 2 - a * y₁)) :
     D (TauCeti.eulerAddition a x₀ y₀ x₁ y₁ u) = 0 := by
-  have h3 : D (3 : A) = 0 := D.map_natCast 3
+  have h3 : D (3 : A) = 0 := by simpa using D.map_natCast 3
   -- `Derivation.leibniz_of_mul_eq_one` needs a ring of scalars, so restrict `D` to `ℤ`
-  have hDu : D u = -u ^ 2 • D (1 - x₀ * x₁) := (D.restrictScalars ℤ).leibniz_of_mul_eq_one hu
+  have hDu : D u = -u ^ 2 • D (1 - x₀ * x₁) := by
+    simpa only [Derivation.restrictScalars_apply] using
+      (D.restrictScalars ℤ).leibniz_of_mul_eq_one hu
   simp only [TauCeti.eulerAddition_def, map_add, map_sub, D.leibniz, D.leibniz_pow,
     D.map_one_eq_zero, h3, hDu, ha, hx₀, hy₀, hx₁, hy₁, smul_eq_mul, nsmul_eq_mul]
   -- What remains is a polynomial identity modulo `h₀`, `h₁` and `hu`.
@@ -139,8 +141,7 @@ private theorem subst_X_of_cubic_series (h : y ^ 2 + C a * x * y = x ^ 3 + x) (i
           MvPowerSeries.C a * x.subst (MvPowerSeries.X i) * y.subst (MvPowerSeries.X i) =
         x.subst (MvPowerSeries.X i : MvPowerSeries (Fin 2) R) ^ 3 +
           x.subst (MvPowerSeries.X i) := by
-  have hX : HasSubst (MvPowerSeries.X i : MvPowerSeries (Fin 2) R) :=
-    HasSubst.of_constantCoeff_zero (by simp)
+  have hX : HasSubst (MvPowerSeries.X i : MvPowerSeries (Fin 2) R) := HasSubst.X i
   -- substitution is an algebra map, and it sends `C a` to `C a`
   have hC : substAlgHom hX (C a) = MvPowerSeries.C a := by rw [coe_substAlgHom, subst_C]
   refine ⟨?_, ?_, ?_⟩
@@ -158,17 +159,15 @@ private theorem pderiv_sub_pderiv_eulerAddition_of_cubic_series (hx : constantCo
       Derivation R (MvPowerSeries (Fin 2) R) (MvPowerSeries (Fin 2) R)) (eulerAddition
         (MvPowerSeries.C a) (x.subst (MvPowerSeries.X 0)) (y.subst (MvPowerSeries.X 0))
         (x.subst (MvPowerSeries.X 1)) (y.subst (MvPowerSeries.X 1)) u) = 0 := by
-  have hX (i : Fin 2) : HasSubst (MvPowerSeries.X i : MvPowerSeries (Fin 2) R) :=
-    HasSubst.of_constantCoeff_zero (by simp)
   set D : Derivation R (MvPowerSeries (Fin 2) R) (MvPowerSeries (Fin 2) R) :=
     MvPowerSeries.pderiv 0 - MvPowerSeries.pderiv 1 with hD
   -- by the chain rule, `D` acts on `f(z₀)` as `f'(z₀)` and on `f(z₁)` as `-f'(z₁)`
   have h₀ (f : R⟦X⟧) : D (f.subst (MvPowerSeries.X 0)) =
       (derivative f).subst (MvPowerSeries.X 0) := by
-    simp [hD, PowerSeries.pderiv_subst (hX _)]
+    simp [hD, PowerSeries.pderiv_subst (HasSubst.X _)]
   have h₁ (f : R⟦X⟧) : D (f.subst (MvPowerSeries.X 1)) =
       -(derivative f).subst (MvPowerSeries.X 1) := by
-    simp [hD, PowerSeries.pderiv_subst (hX _)]
+    simp [hD, PowerSeries.pderiv_subst (HasSubst.X _)]
   have hdx := derivative_eq_of_cubic_series hx hy h hd
   obtain ⟨hx₀, hy₀, h₀'⟩ := subst_X_of_cubic_series h 0
   obtain ⟨hx₁, hy₁, h₁'⟩ := subst_X_of_cubic_series h 1
@@ -182,14 +181,11 @@ private theorem subst_update_zero_eulerAddition (hx : constantCoeff x = 0)
       (eulerAddition (MvPowerSeries.C a)
       (x.subst (MvPowerSeries.X 0)) (y.subst (MvPowerSeries.X 0)) (x.subst (MvPowerSeries.X 1))
       (y.subst (MvPowerSeries.X 1)) u) = y.subst (MvPowerSeries.X 1) := by
-  have hs : MvPowerSeries.HasSubst
-      (Function.update (MvPowerSeries.X : Fin 2 → MvPowerSeries (Fin 2) R) 0 0) :=
-    MvPowerSeries.hasSubst_of_constantCoeff_zero fun s ↦ by fin_cases s <;> simp
-  have hX (i : Fin 2) : HasSubst (MvPowerSeries.X i : MvPowerSeries (Fin 2) R) :=
-    HasSubst.of_constantCoeff_zero (by simp)
+  have hs := MvPowerSeries.hasSubst_update_X_zero (R := R) (0 : Fin 2)
   rw [← MvPowerSeries.coe_substAlgHom hs, map_eulerAddition]
-  simp only [MvPowerSeries.coe_substAlgHom, MvPowerSeries.subst_powerSeriesSubst hs (hX _),
-    MvPowerSeries.subst_X hs, MvPowerSeries.subst_C]
+  simp only [MvPowerSeries.coe_substAlgHom,
+    MvPowerSeries.subst_powerSeriesSubst hs (HasSubst.X _), MvPowerSeries.subst_X hs,
+    MvPowerSeries.subst_C]
   simp [subst_zero_of_constantCoeff_zero hx, subst_zero_of_constantCoeff_zero hy]
 
 /-- **The addition formula on the cubic.** Let `x, y` be series without constant term on the
@@ -206,9 +202,7 @@ theorem subst_add_eq_eulerAddition_of_cubic_series [IsAddTorsionFree R]
         (y.subst (MvPowerSeries.X 1)) u := by
   have hL : HasSubst (MvPowerSeries.X 0 + MvPowerSeries.X 1 : MvPowerSeries (Fin 2) R) :=
     HasSubst.of_constantCoeff_zero (by simp)
-  have hs : MvPowerSeries.HasSubst
-      (Function.update (MvPowerSeries.X : Fin 2 → MvPowerSeries (Fin 2) R) 0 0) :=
-    MvPowerSeries.hasSubst_of_constantCoeff_zero fun s ↦ by fin_cases s <;> simp
+  have hs := MvPowerSeries.hasSubst_update_X_zero (R := R) (0 : Fin 2)
   -- both sides are killed by `∂₀ - ∂₁` and agree at `z₀ = 0`
   refine sub_eq_zero.mp (MvPowerSeries.eq_zero_of_pderiv_eq_pderiv_of_subst_eq_zero
     (i := 0) (j := 1) (by decide) (sub_eq_zero.mp ?_) ?_)
@@ -236,10 +230,6 @@ theorem _root_.RingHom.exists_map_subst_eq_subst_add_of_cubic_series {S : Type*}
   obtain ⟨f, hf, -, hfx⟩ := φ.exists_map_subst_eq_of_cubic_series a hx hy h
   set Y : Fin 2 → MvPowerSeries (Fin 2) S :=
     ![y.subst (MvPowerSeries.X 0), y.subst (MvPowerSeries.X 1)]
-  have hXR (i : Fin 2) : HasSubst (MvPowerSeries.X i : MvPowerSeries (Fin 2) R) :=
-    HasSubst.of_constantCoeff_zero (by simp)
-  have hXS (i : Fin 2) : HasSubst (MvPowerSeries.X i : MvPowerSeries (Fin 2) S) :=
-    HasSubst.of_constantCoeff_zero (by simp)
   have hy' : HasSubst y := HasSubst.of_constantCoeff_zero' hy
   have hY : MvPowerSeries.HasSubst Y :=
     MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦ by
@@ -252,10 +242,11 @@ theorem _root_.RingHom.exists_map_subst_eq_subst_add_of_cubic_series {S : Type*}
   have hΦX (i : Fin 2) : Φ (MvPowerSeries.X i) = y.subst (MvPowerSeries.X i) := by
     rw [hΦ, MvPowerSeries.map_X, MvPowerSeries.subst_X hY]
     fin_cases i <;> simp [Y]
+  -- `Φ (f(zᵢ))` is `(f.map φ)(y(zᵢ)) = x(zᵢ)`, by `hfx` and composing substitutions
   have hΦf (i : Fin 2) : Φ (f.subst (MvPowerSeries.X i)) = x.subst (MvPowerSeries.X i) := by
-    rw [hΦ, map_subst (hXR i), MvPowerSeries.map_X, MvPowerSeries.subst_powerSeriesSubst hY (hXS i),
-      MvPowerSeries.subst_X hY, ← hfx, subst_comp_subst_apply hy' (hXS i)]
-    fin_cases i <;> simp [Y]
+    fin_cases i <;>
+      simp [hΦ, Y, map_subst (HasSubst.X _), MvPowerSeries.subst_powerSeriesSubst hY (HasSubst.X _),
+        MvPowerSeries.subst_X hY, ← hfx, subst_comp_subst_apply hy' (HasSubst.X _)]
   -- `1 - f(z₀) f(z₁)` has constant term `1`, so it is a unit over `R`
   obtain ⟨U, hU⟩ : IsUnit (1 - f.subst (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) R) *
       f.subst (MvPowerSeries.X 1)) := by
