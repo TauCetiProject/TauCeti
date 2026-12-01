@@ -83,12 +83,20 @@ theorem trace_homologyMap_eq_trace_singularHomologyMap
           (orderedSimplicialHomologyIsoSingularHomology K R n).inv := by
     rw [← hl.orderedSimplicialHomologyIsoSingularHomology_hom_naturality_comp_assoc R hS ha n,
       Iso.hom_inv_id, Category.comp_id]
-  rw [hT, ← LinearMap.trace_conj' (φ.singularHomologyMap R n)
-    (orderedSimplicialHomologyIsoSingularHomology K R n).symm.toLinearEquiv]
   -- Conjugation by `e = (iso)⁻¹` is `e ∘ φ_* ∘ e⁻¹`, the composite through the identification.
-  congr 1
+  rw [hT, ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
+  refine Eq.trans ?_ (LinearMap.trace_conj' _
+    (orderedSimplicialHomologyIsoSingularHomology K R n).symm.toLinearEquiv)
+  rw [LinearEquiv.conj_apply, Iso.toLinearEquiv_symm, Iso.symm_symm_eq,
+    Iso.toLinearMap_toLinearEquiv, Iso.toLinearMap_toLinearEquiv, Iso.symm_hom, ModuleCat.hom_comp,
+    ModuleCat.hom_comp, LinearMap.comp_assoc]
 
 end CommRing
+
+/-- The trace of an endomorphism of a zero module vanishes. -/
+private theorem trace_hom_eq_zero_of_isZero {R : Type u} [CommRing R] {M : ModuleCat.{u} R}
+    (hM : IsZero M) (f : M ⟶ M) : LinearMap.trace R M f.hom = 0 := by
+  rw [hM.eq_of_src f 0, ModuleCat.hom_zero, map_zero]
 
 variable (k : Type u) [Field k]
   {S : orderedSimplicialChainComplex K k ⟶ orderedSimplicialChainComplex L k}
@@ -118,27 +126,21 @@ theorem finsum_neg_one_pow_trace_eq_lefschetzNumber [Finite (TauCeti.SetLike.Fac
   have hfin (n : ℕ) : Module.Finite k ((orderedSimplicialChainComplex K k).X n) := by
     rw [orderedSimplicialChainComplex_X]
     infer_instance
-  -- Above degree `N` the chains, hence the homology, vanish, and so do the traces.
-  have htrace_f (n : ℕ) (hn : N ≤ n) : LinearMap.trace k _ (T.f n).hom = 0 := by
-    have := ModuleCat.isZero_iff_subsingleton.1 (hN n hn)
-    rw [Subsingleton.elim (T.f n).hom 0, map_zero]
-  have htrace_homologyMap (n : ℕ) (hn : N ≤ n) :
-      LinearMap.trace k _ (HomologicalComplex.homologyMap T n).hom = 0 := by
-    have : Subsingleton ((orderedSimplicialChainComplex K k).homology n) :=
-      ModuleCat.isZero_iff_subsingleton.1 <| ShortComplex.isZero_homology_of_isZero_X₂
-        ((orderedSimplicialChainComplex K k).sc n) (hN n hn)
-    rw [Subsingleton.elim (HomologicalComplex.homologyMap T n).hom 0, map_zero]
+  -- Above degree `N` the chains, hence the homology, vanish, and so do the traces and the terms
+  -- of both alternating sums.
+  have hsupport {t : ℕ → k} (ht : ∀ n, N ≤ n → t n = 0) :
+      (Function.support fun n : ℕ ↦ (-1 : k) ^ n * t n) ⊆ Finset.range (N + 1) := fun n hn ↦ by
+    by_contra h
+    rw [Finset.coe_range, Set.mem_Iio, not_lt] at h
+    exact hn (by simp only [ht n (by omega), mul_zero])
   rw [ContinuousMap.lefschetzNumber_def,
-    finsum_eq_sum_of_support_subset (s := Finset.range (N + 1)) _ fun n hn ↦ ?_,
-    finsum_eq_sum_of_support_subset (s := Finset.range (N + 1)) _ fun n hn ↦ ?_,
+    finsum_eq_sum_of_support_subset _ (hsupport fun n hn ↦ (htrace n).symm.trans
+      (trace_hom_eq_zero_of_isZero (ShortComplex.isZero_homology_of_isZero_X₂
+        ((orderedSimplicialChainComplex K k).sc n) (hN n hn)) _)),
+    finsum_eq_sum_of_support_subset _
+      (hsupport fun n hn ↦ trace_hom_eq_zero_of_isZero (hN n hn) (T.f n)),
     ChainComplex.sum_range_trace_f_eq_sum_range_trace_homologyMap T (fun i _ ↦ hfin i)
       ((hN (N + 1) N.le_succ).eq_of_src _ _)]
-  · simp only [htrace]
-  · by_contra h
-    rw [Finset.coe_range, Set.mem_Iio, not_lt] at h
-    exact hn (by simp only [← htrace, htrace_homologyMap n (by omega), mul_zero])
-  · by_contra h
-    rw [Finset.coe_range, Set.mem_Iio, not_lt] at h
-    exact hn (by simp only [htrace_f n (by omega), mul_zero])
+  simp only [htrace]
 
 end PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation

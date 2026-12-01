@@ -7,13 +7,14 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.CWComplex.Naturality
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Chain
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Homeomorph
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.LastVertexApproximation
 
 /-!
 # Subdivision and simplicial approximation on singular homology
 
 Let `K` be a simplicial complex with linearly ordered vertices and `b : |sd K| ≃ₜ |K|` the
-canonical homeomorphism from the realization of its barycentric subdivision, which sends the
+canonical homeomorphism from the realization of its barycentric subdivision
+(`AbstractSimplicialComplex.orderedBarycentricSubdivisionRealizationHomeomorph`), which sends the
 vertex of `sd K` standing for a face to the barycenter of that face. On ordered chains the
 subdivision operator `Sd : C(K) → C(sd K)` and the last-vertex map `λ : sd K → K` satisfy
 `λ_# ∘ Sd = 1` (`TauCeti.subdivisionChainMap_comp_orderedSimplicialChainComplexMap`). This file
@@ -22,9 +23,8 @@ homology with singular homology of the realization
 (`TauCeti.orderedSimplicialHomologyIsoSingularHomology`):
 
 * the last-vertex map is a simplicial approximation of `b`
-  (`AbstractSimplicialComplex.isSimplicialApproximation_lastVertexMap`): a point of `|sd K|`
-  whose support is a chain of faces `τ₁ ⊂ ⋯ ⊂ τₖ` is sent by `b` to a point with support the
-  largest face `τₖ`, and the last-vertex map sends every `τᵢ` to a vertex of `τₖ`. So `λ_#`
+  (`AbstractSimplicialComplex.isSimplicialApproximation_lastVertexMap`, in
+  `TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.LastVertexApproximation`), so `λ_#`
   induces `b_*`;
 * consequently `Sd` induces `(b⁻¹)_*`
   (`TauCeti.subdivisionChainMap_orderedSimplicialHomologyIsoSingularHomology_hom_naturality`).
@@ -51,11 +51,6 @@ proof of the Lefschetz fixed point theorem: for a continuous map `φ : |K| → |
 simplicial approximation `a : sd^r K → K` of `φ ∘ b_r`, the finite chain endomorphism
 `a_# ∘ Sd^r` of `C(K)` induces `φ_*`.
 
-## Main definitions
-
-* `AbstractSimplicialComplex.orderedBarycentricSubdivisionRealizationHomeomorph`: the canonical
-  homeomorphism `|sd K| ≃ₜ |K|`, on the barycentric subdivision with ordered vertices.
-
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press 2002, Section 2.C, proof of
@@ -71,113 +66,6 @@ noncomputable section
 open CategoryTheory TauCeti
 
 universe u
-
-namespace AbstractSimplicialComplex
-
-variable {α : Type u} [LinearOrder α] (K : AbstractSimplicialComplex α)
-
-/-- The ordered barycentric subdivision has the same faces as the barycentric subdivision: the
-simplicial isomorphism sending a vertex to the face of `K` it stands for. -/
-private def orderedBarycentricSubdivisionRelabel :
-    PreAbstractSimplicialComplex.SimplicialMap
-      (orderedBarycentricSubdivision K).toPreAbstractSimplicialComplex
-      (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
-        K.toPreAbstractSimplicialComplex).toPreAbstractSimplicialComplex where
-  toFun := ofSubdivisionVertex K
-  map_face' s hs := by
-    rw [mem_toPreAbstractSimplicialComplex, mem_orderedBarycentricSubdivision_iff] at hs
-    refine TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff'.2
-      ⟨hs.1.image _, ?_⟩
-    simp only [Finset.mem_image]
-    rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
-    simpa only [subdivisionFace_def] using hs.2 p hp q hq
-
-private theorem orderedBarycentricSubdivisionRelabel_apply
-    (p : LinearExtension (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex)) :
-    orderedBarycentricSubdivisionRelabel K p = ofSubdivisionVertex K p :=
-  (rfl)
-
-/-- The inverse of `orderedBarycentricSubdivisionRelabel`: a face of `K`, as a vertex of the
-ordered barycentric subdivision. -/
-private def orderedBarycentricSubdivisionRelabelInv :
-    PreAbstractSimplicialComplex.SimplicialMap
-      (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
-        K.toPreAbstractSimplicialComplex).toPreAbstractSimplicialComplex
-      (orderedBarycentricSubdivision K).toPreAbstractSimplicialComplex where
-  toFun := toLinearExtension
-  map_face' s hs := by
-    rw [mem_toPreAbstractSimplicialComplex,
-      TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff'] at hs
-    refine (mem_orderedBarycentricSubdivision_iff K).2 ⟨hs.1.image _, ?_⟩
-    simp only [Finset.mem_image]
-    rintro _ ⟨σ, hσ, rfl⟩ _ ⟨τ, hτ, rfl⟩
-    simpa only [subdivisionFace_toLinearExtension] using hs.2 σ hσ τ hτ
-
-open Classical in
-/-- The canonical homeomorphism `|sd K| ≃ₜ |K|`, on the barycentric subdivision with its vertices
-ordered by a linear extension of inclusion
-(`AbstractSimplicialComplex.orderedBarycentricSubdivision`).
-The two subdivisions have the same faces and differ only in the order of their vertices, so their
-realizations are identified, and this is followed by
-`AbstractSimplicialComplex.barycentricSubdivisionRealizationHomeomorph`, which sends the vertex
-standing for a face to the barycenter of that face. -/
-def orderedBarycentricSubdivisionRealizationHomeomorph :
-    Realization (orderedBarycentricSubdivision K) ≃ₜ Realization K :=
-  ((orderedBarycentricSubdivisionRelabel K).realizationHomeomorph
-    (orderedBarycentricSubdivisionRelabelInv K)
-    (DFunLike.ext _ _ fun p ↦ by
-      rw [PreAbstractSimplicialComplex.SimplicialMap.comp_apply,
-        PreAbstractSimplicialComplex.SimplicialMap.id_apply]
-      exact toLinearExtension_ofSubdivisionVertex K p)
-    (DFunLike.ext _ _ fun τ ↦ by
-      rw [PreAbstractSimplicialComplex.SimplicialMap.comp_apply,
-        PreAbstractSimplicialComplex.SimplicialMap.id_apply]
-      exact ofSubdivisionVertex_toLinearExtension K τ)).trans
-    (barycentricSubdivisionRealizationHomeomorph K)
-
-/-- The canonical homeomorphism `|sd K| ≃ₜ |K|` sends the vertex of `sd K` standing for a face of
-`K` to the barycenter of that face. -/
-theorem orderedBarycentricSubdivisionRealizationHomeomorph_vertex
-    (p : LinearExtension (TauCeti.SetLike.Face K.toPreAbstractSimplicialComplex)) :
-    (orderedBarycentricSubdivisionRealizationHomeomorph K
-        (vertex (orderedBarycentricSubdivision K) p) : α →₀ ℝ) =
-      faceBarycenter K (ofSubdivisionVertex K p) := by
-  classical
-  rw [orderedBarycentricSubdivisionRealizationHomeomorph, Homeomorph.trans_apply,
-    PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_apply,
-    PreAbstractSimplicialComplex.SimplicialMap.realizationMap_vertex,
-    barycentricSubdivisionRealizationHomeomorph_apply, orderedBarycentricSubdivisionRelabel_apply,
-    barycentricSubdivisionRealizationMap_vertex]
-
-/-- A vertex `v` of `K` carries positive weight in the image in `|K|` of a point `x` of `|sd K|`
-exactly when it lies in one of the faces of `K` carrying positive weight in `x`. -/
-theorem mem_support_orderedBarycentricSubdivisionRealizationHomeomorph
-    (x : Realization (orderedBarycentricSubdivision K)) {v : α} :
-    v ∈ (orderedBarycentricSubdivisionRealizationHomeomorph K x : α →₀ ℝ).support ↔
-      ∃ p ∈ x.val.support, v ∈ subdivisionFace K p := by
-  classical
-  rw [orderedBarycentricSubdivisionRealizationHomeomorph, Homeomorph.trans_apply,
-    barycentricSubdivisionRealizationHomeomorph_apply,
-    mem_support_barycentricSubdivisionRealizationMap,
-    PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_apply,
-    TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap,
-    Finset.exists_mem_image]
-  simp only [orderedBarycentricSubdivisionRelabel_apply, subdivisionFace_def]
-
-/-- **The last-vertex map is a simplicial approximation of the subdivision homeomorphism.** A point
-of `|sd K|` in the open simplex of a chain of faces `τ₁ ⊂ ⋯ ⊂ τₖ` of `K` is sent by
-`b : |sd K| ≃ₜ |K|` into the open simplex of `τₖ`, and the last-vertex map sends every `τᵢ` to a
-vertex of `τₖ`. -/
-theorem isSimplicialApproximation_lastVertexMap :
-    (lastVertexMap K).IsSimplicialApproximation
-      (orderedBarycentricSubdivisionRealizationHomeomorph K) := by
-  rw [PreAbstractSimplicialComplex.SimplicialMap.isSimplicialApproximation_iff]
-  rintro x _ hv
-  obtain ⟨p, hp, rfl⟩ := Finset.mem_image.1 hv
-  exact (mem_support_orderedBarycentricSubdivisionRealizationHomeomorph K x).2
-    ⟨p, hp, by rw [lastVertexMap_apply]; exact Finset.max'_mem _ _⟩
-
-end AbstractSimplicialComplex
 
 namespace PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation
 
