@@ -13,10 +13,10 @@ import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Dirichlet.Hadamard
 /-!
 # Simultaneous separation from Dirichlet zero ordinates
 
-A height in the upper half of `[T, T + 1]` can be chosen so that both horizontal contour
-edges avoid the zeros. The separation is quantified in terms of the two real logarithmic
-derivatives of the entire completion at `2 ± iT`. There is no assumption of conjugation
-symmetry for the zeros of an individual character.
+A height in `(T, T + 1]` can be chosen so that both horizontal contour edges avoid the
+zeros in the open critical strip. The separation is quantified in terms of the two real
+logarithmic derivatives of the entire completion at `2 ± iT`. There is no assumption of
+conjugation symmetry for the zeros of an individual character.
 
 See Koukoulopoulos, *The Distribution of Prime Numbers*, Lemma 11.4 and the proof of
 Theorem 5.1, for the use of separated heights in the explicit formula.
@@ -50,8 +50,10 @@ private theorem card_le_nine_mul_re_logDeriv {N : ℕ} [NeZero N] (χ : Dirichle
       exact_mod_cast (by omega : 1 ≤ analyticOrderNatAt (dirichletData χ hp).entireCompletion ρ)
     have hre : 1 ≤ (w - ρ).re := by simp only [sub_re, hw]; linarith
     have hn : w - ρ ≠ 0 := by intro h; rw [h, zero_re] at hre; norm_num at hre
-    simp only [one_div, inv_re]
-    rw [← mul_div_assoc, le_div_iff₀ (normSq_pos.mpr hn), one_mul, normSq_eq_norm_sq]
+    have hkernel : (1 / (w - ρ)).re = (w - ρ).re / ‖w - ρ‖ ^ 2 := by
+      rw [one_div, inv_re, normSq_eq_norm_sq]
+    rw [hkernel, ← mul_div_assoc]
+    apply (le_div_iff₀ (pow_pos (norm_pos_iff.mpr hn) 2)).2
     have hprod := mul_le_mul hmult hre zero_le_one (by positivity :
       0 ≤ (analyticOrderNatAt (dirichletData χ hp).entireCompletion ρ : ℝ))
     have hd' : ‖w - ρ‖ ≤ 3 := hd
@@ -133,8 +135,10 @@ theorem exists_height_separated_from_LFunction_zeros {N : ℕ} [NeZero N]
       · exact Finset.mem_union_left _ (by simpa [u, hn] using hm))
     refine le_trans ?_ (hsep _ hmem)
     have he : T + 1 - (T + 1 / 2) = 1 / 2 := by ring
-    rw [he, div_div, ← one_div, ← mul_assoc]
-    norm_num
+    have hgap : (1 / 2 : ℝ) / (2 * (U.card + 1)) = (4 * ((U.card : ℝ) + 1))⁻¹ := by
+      rw [div_div, one_div]
+      exact congrArg Inv.inv (by ring)
+    rw [he, hgap]
     gcongr
   · exact hδ.trans (le_of_lt (lt_of_not_ge hnear))
 
