@@ -80,6 +80,10 @@ circle (`TauCeti.loopClass_trans_symm_eq_loopClass_torusLoop`).
 * `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_closedOrbitHomologyClass_iff`: closed
   orbits of the same period have the same class exactly when their points have the same torsion
   label.
+* `TauCeti.SmoothMappingTorus.timePeriodHom_fiberCokernelHom`: the classes coming from the fibre
+  have time period zero.
+* `TauCeti.SmoothMappingTorus.snd_torsionPeriodClassEquiv_symm_apply`: the period coordinate of a
+  class of `H₁(Y_φ; ℤ)` is its time period.
 * `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_torsionPeriodClassHom`: the class of a
   closed orbit is `d [γ₀] - ι (τ_d x)`.
 
@@ -212,15 +216,9 @@ theorem fiberCokernelHom_injective (hφ : ⇑φ = fun y ↦ A • y) :
   rw [fiberCokernelHom_mk] at hv
   have hker : e.symm v ∈ LinearMap.ker (HomologicalComplex.homologyMap
       (MappingTorus.fibreInclusionChainMap ψ (ModuleCat.of ℤ ℤ)) 1).hom := by
-    have h := congrArg (ContinuousMap.singularHomologyMap ℤ 1
-      ⟨homeomorphMappingTorus φ, (homeomorphMappingTorus φ).continuous⟩) hv
     -- through `Y_φ ≃ₜ T_ψ`, the inclusion of the fibre is the fibre inclusion of `T_ψ`
-    rw [← ContinuousMap.singularHomologyMap_comp, homeomorphMappingTorus_comp_fiberInclusion,
-      map_zero] at h
-    rw [LinearMap.mem_ker, MappingTorus.fibreInclusionChainMap_def]
-    -- `ContinuousMap.singularHomologyMap` is by definition (an `abbrev`) the homology map of the
-    -- singular chain functor, so `h` is the goal.
-    exact h
+    rw [LinearMap.mem_ker, ← singularHomologyMap_homeomorphMappingTorus_fiberInclusion φ, hv,
+      map_zero]
   rw [MappingTorus.ker_homologyMap_fibreInclusionChainMap] at hker
   obtain ⟨z, hz⟩ := hker
   -- `ψ` is `y ↦ A⁻¹ • y`, which acts on `H₁` of the torus by the matrix `A⁻¹`
@@ -235,7 +233,8 @@ theorem fiberCokernelHom_injective (hφ : ⇑φ = fun y ↦ A • y) :
       (Fact.out : 0 < p).ne' z
     rw [← hψ] at h
     rw [MappingTorus.monodromyChainMap_def]
-    -- as for `hker`, `h` is the goal once `ContinuousMap.singularHomologyMap` is unfolded
+    -- `ContinuousMap.singularHomologyMap` is by definition (an `abbrev`) the homology map of the
+    -- singular chain functor, so `h` is the goal.
     exact h
   have hz' : v = e z - ((A⁻¹ : GL ι ℤ) : Matrix ι ι ℤ) *ᵥ e z := by
     rw [LinearMap.sub_apply, LinearMap.id_apply] at hz
@@ -312,6 +311,23 @@ namespace TauCeti.SmoothMappingTorus
 variable {d : ℕ} {p : ℝ} [Fact (0 < p)] {ι : Type} [Fintype ι] [DecidableEq ι] {A : GL ι ℤ}
   {φ : (ι → AddCircle p) ≃ₘ⟮ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ),
     ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)⟯ (ι → AddCircle p)}
+
+/-- **Fibre classes have time period zero.** The classes of `H₁(Y_φ; ℤ)` coming from
+`ℤⁱ / (1 - A) ℤⁱ` through the inclusion of the fibre have time period zero. -/
+@[simp]
+theorem timePeriodHom_fiberCokernelHom (hφ : ⇑φ = fun y ↦ A • y)
+    (c : (ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :
+    timePeriodHom φ (fiberCokernelHom φ hφ c) = 0 := by
+  induction c using QuotientAddGroup.induction_on with
+  | H v => rw [fiberCokernelHom_mk, timePeriodHom_singularHomologyMap_fiberInclusion]
+
+/-- The classes of `H₁(Y_φ; ℤ)` coming from the fibre through
+`TauCeti.SmoothMappingTorus.fiberCokernelHom` have integral time period `0`. -/
+@[simp]
+theorem intTimePeriodHom_fiberCokernelHom (hφ : ⇑φ = fun y ↦ A • y)
+    (c : (ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :
+    intTimePeriodHom φ (fiberCokernelHom φ hφ c) = 0 :=
+  Int.cast_injective (α := ℝ) <| by simp
 
 variable (φ) in
 /-- **The class of a torsion label and a period.** For the mapping torus of `φ(x) = A • x`, the map
@@ -398,6 +414,15 @@ def torsionPeriodClassEquiv (hφ : ⇑φ = fun y ↦ A • y) :
 theorem coe_torsionPeriodClassEquiv (hφ : ⇑φ = fun y ↦ A • y) :
     ⇑(torsionPeriodClassEquiv φ hφ) = torsionPeriodClassHom φ hφ :=
   (rfl)
+
+/-- The period coordinate of a class of `H₁(Y_φ; ℤ)` in
+`TauCeti.SmoothMappingTorus.torsionPeriodClassEquiv` is its time period. -/
+@[simp]
+theorem snd_torsionPeriodClassEquiv_symm_apply (hφ : ⇑φ = fun y ↦ A • y)
+    (h : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) :
+    ((torsionPeriodClassEquiv φ hφ).symm h).2 = intTimePeriodHom φ h := by
+  conv_rhs => rw [← (torsionPeriodClassEquiv φ hφ).apply_symm_apply h]
+  rw [coe_torsionPeriodClassEquiv, intTimePeriodHom_torsionPeriodClassHom]
 
 /-- **The class of a closed orbit from its torsion label and its period.** For a point `x` of period
 `d` of `φ(x) = A • x`, with `det (1 - Aᵈ) ≠ 0`, the class of its closed orbit in `H₁(Y_φ; ℤ)` is
