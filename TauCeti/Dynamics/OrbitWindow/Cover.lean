@@ -24,7 +24,7 @@ by the orbit entourage `TauCeti.orbitEntourage F U`, and for `IterateMulAct T` a
 Spanning sets stay spanning for smaller windows, larger entourages and smaller sets, separated
 sets stay separated for larger windows, smaller entourages and larger sets, and an equivariant
 map sending `U`-close pairs to `V`-close pairs carries `U`-spanning sets of `K` to `V`-spanning
-sets of the image.
+sets of the image, and separated sets of the image lift to separated sets of `K`.
 
 ## Main definitions
 
@@ -40,6 +40,8 @@ sets of the image.
   `TauCeti.isOrbitCoverOf_empty_window`, `TauCeti.isOrbitNetIn_empty`,
   `TauCeti.isOrbitNetIn_singleton`: degenerate cases.
 * `TauCeti.IsOrbitCoverOf.image`: factor transport of spanning sets.
+* `TauCeti.IsOrbitNetIn.of_image`, `TauCeti.IsOrbitNetIn.exists_lift`: factor transport of
+  separated sets.
 -/
 
 public section
@@ -142,6 +144,30 @@ theorem IsOrbitCoverOf.image [SMul M Y] {π : X → Y} (hπ : ∀ (g : M) (x : X
   rintro _ ⟨x, hx, rfl⟩
   obtain ⟨y, hy, hxy⟩ := h hx
   exact ⟨π y, Set.mem_image_of_mem π hy, mapsTo_orbitEntourage hπ F (fun p hp ↦ hUV p.1 p.2 hp) hxy⟩
+
+/-- **Factor transport of separated sets.** Let an equivariant map send `U`-close pairs to
+`V`-close pairs. If `s ⊆ K`, the map is injective on `s`, and the image of `s` is separated in the
+image of `K` along `F` at scale `V`, then `s` is separated in `K` along `F` at scale `U`. -/
+theorem IsOrbitNetIn.of_image [SMul M Y] {π : X → Y}
+    (hπ : ∀ (g : M) (x : X), π (g • x) = g • π x) {V : SetRel Y Y}
+    (hUV : ∀ x y, (x, y) ∈ U → (π x, π y) ∈ V) (hsK : s ⊆ K) (hinj : Set.InjOn π s)
+    (h : IsOrbitNetIn F (π '' K) V (π '' s)) : IsOrbitNetIn F K U s := by
+  have hmaps := mapsTo_orbitEntourage hπ F (U := U) (V := V) fun p hp ↦ hUV p.1 p.2 hp
+  refine ⟨hsK, fun x hx y hy hxy ↦ Set.disjoint_left.2 fun z hzx hzy ↦ ?_⟩
+  exact Set.disjoint_left.1
+    (h.2 (Set.mem_image_of_mem π hx) (Set.mem_image_of_mem π hy) fun he ↦ hxy (hinj hx hy he))
+    (hmaps hzx) (hmaps hzy)
+
+/-- **Separated sets lift along factors.** Let an equivariant map send `U`-close pairs to
+`V`-close pairs. Every set `t` separated in the image of `K` along `F` at scale `V` is the
+injective image of a set separated in `K` along `F` at scale `U`. -/
+theorem IsOrbitNetIn.exists_lift [SMul M Y] {π : X → Y}
+    (hπ : ∀ (g : M) (x : X), π (g • x) = g • π x) {V : SetRel Y Y}
+    (hUV : ∀ x y, (x, y) ∈ U → (π x, π y) ∈ V) {t : Set Y} (h : IsOrbitNetIn F (π '' K) V t) :
+    ∃ s ⊆ K, π '' s = t ∧ Set.InjOn π s ∧ IsOrbitNetIn F K U s := by
+  obtain ⟨s, hsK, hbij⟩ := Set.SurjOn.exists_bijOn_subset h.1
+  refine ⟨s, hsK, hbij.image_eq, hbij.injOn, IsOrbitNetIn.of_image hπ hUV hsK hbij.injOn ?_⟩
+  rwa [hbij.image_eq]
 
 end SMul
 
