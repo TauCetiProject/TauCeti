@@ -147,7 +147,7 @@ section Selection
 
 namespace TauCeti
 
-variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
   {Y : Submodule 𝕜 (StrongDual 𝕜 X)}
 
 /-- A norming subspace `Y` admits, for each `t < 1`, a choice of functionals `ψ c ∈ Y` of norm
@@ -156,12 +156,14 @@ theorem exists_norming_selection
     (hY : ∀ x : X, ∀ r < ‖x‖, ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ r < ‖y x‖) {t : ℝ} (ht : t < 1) :
     ∃ ψ : X → StrongDual 𝕜 X, ψ 0 = 0 ∧ ∀ c, ψ c ∈ Y ∧ ‖ψ c‖ ≤ 1 ∧ t * ‖c‖ ≤ ‖ψ c c‖ := by
   classical
-  have H (c : X) (hc : c ≠ 0) : ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ t * ‖c‖ ≤ ‖y c‖ := by
-    obtain ⟨y, hy, hy1, hlt⟩ := hY c (t * ‖c‖) (by nlinarith [norm_pos_iff.2 hc])
+  -- Where `‖c‖ = 0` the zero functional works; elsewhere `t ‖c‖ < ‖c‖`.
+  have H (c : X) (hc : ‖c‖ ≠ 0) : ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ t * ‖c‖ ≤ ‖y c‖ := by
+    obtain ⟨y, hy, hy1, hlt⟩ :=
+      hY c (t * ‖c‖) (by nlinarith [(norm_nonneg c).lt_of_ne' hc])
     exact ⟨y, hy, hy1, hlt.le⟩
   choose ψ hψY hψ1 hψ using H
-  refine ⟨fun c ↦ if hc : c = 0 then 0 else ψ c hc, by simp, fun c ↦ ?_⟩
-  by_cases hc : c = 0
+  refine ⟨fun c ↦ if hc : ‖c‖ = 0 then 0 else ψ c hc, by simp, fun c ↦ ?_⟩
+  by_cases hc : ‖c‖ = 0
   · simp [hc]
   · simpa [hc] using ⟨hψY c hc, hψ1 c hc, hψ c hc⟩
 

@@ -26,7 +26,9 @@ On an arbitrary measure space, a common bound for the `Lᵖ` seminorm and the es
 also bounds every intermediate `Lᵠ` seminorm (`MeasureTheory.eLpNorm_le_of_exponent_le`).
 This comparison is useful for embeddings of real interpolation spaces. A function bounded almost
 everywhere and vanishing off a set of finite measure lies in every `Lᵖ`
-(`MeasureTheory.memLp_of_norm_le_of_measure_support_ne_top`).
+(`MeasureTheory.memLp_of_norm_le_of_measure_support_ne_top`), and so does the restriction of a
+function to a set of finite measure on which it is bounded
+(`MeasureTheory.memLp_indicator_of_forall_norm_le`).
 
 ## Main declarations
 
@@ -332,6 +334,18 @@ theorem memLp_of_norm_le_of_measure_support_ne_top {F : Type*} [NormedAddCommGro
     {u : α → F} (hu : AEStronglyMeasurable u μ) {c : ℝ} (hc : ∀ᵐ x ∂μ, ‖u x‖ ≤ c) {s : Set α}
     (hs : μ s ≠ ∞) (hsupp : ∀ x, x ∉ s → u x = 0) (p : ℝ≥0∞) : MemLp u p μ :=
   (memLp_top_of_bound hu c hc).mono_exponent_of_measure_support_ne_top hsupp hs le_top
+
+/-- The restriction of `f` to a measurable set `s` of finite measure on which `‖f‖ ≤ c` lies in
+every `Lᵖ`. -/
+theorem memLp_indicator_of_forall_norm_le {f : α → E} (hf : AEStronglyMeasurable f μ)
+    {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) {c : ℝ} (hc : ∀ x ∈ s, ‖f x‖ ≤ c)
+    (p : ℝ≥0∞) : MemLp (s.indicator f) p μ := by
+  refine (memLp_top_of_bound_eNorm (hf.indicator hs) c.toNNReal (ae_of_all _ fun x ↦ ?_))
+    |>.mono_exponent_of_measure_support_ne_top (fun x hx ↦ by simp [hx]) hμs le_top
+  by_cases hx : x ∈ s
+  · rw [Set.indicator_of_mem hx, ← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal (hc x hx)
+  · simp [hx]
 
 /-- The square of the norm of a function in `L^q` lies in `L^{q/2}`. -/
 theorem MemLp.norm_sq {F : Type*} [NormedAddCommGroup F] {q : NNReal} {u : α → F}
