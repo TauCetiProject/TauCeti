@@ -8,11 +8,11 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.Matrix.OperatorMonotone.DaleckiiKrein
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
 
 /-!
 # The affine-invariant distance on positive definite matrices
@@ -46,9 +46,10 @@ The infinitesimal form of the comparison between `δ` and the Frobenius distance
 where `D exp(H)(K)` is the derivative of `t ↦ exp (H + t • K)` at `0`. By the Daleckii–Krein
 formula, in the eigenbasis of `H` with eigenvalues `hᵢ` the left side has entries `Kᵢⱼ` and the
 right side `Kᵢⱼ sinh(uᵢⱼ) / uᵢⱼ` with `uᵢⱼ = (hⱼ - hᵢ) / 2` (the factor `1` where `hᵢ = hⱼ`), and
-`sinh u / u ≥ 1`. Along a path `γ = exp η` of positive definite matrices it bounds the invariant
-speed `‖γ^(-1/2) γ' γ^(-1/2)‖_F` below by `‖η'‖_F`, which, integrated along a geodesic, is the
-input to the exponential metric increasing property `‖log A - log B‖_F ≤ δ(A, B)`.
+`sinh u / u ≥ 1` (`TauCeti.one_le_exp_mul_dslope_exp_mul_exp`). Along a path `γ = exp η` of
+positive definite matrices it bounds the invariant speed `‖γ^(-1/2) γ' γ^(-1/2)‖_F` below by
+`‖η'‖_F`, which, integrated along a geodesic, is the input to the exponential metric increasing
+property `‖log A - log B‖_F ≤ δ(A, B)`.
 
 The square root is `CFC.sqrt` and the logarithm `cfc Real.log`; the Frobenius norm is Mathlib's
 `Matrix.frobeniusNormedAddCommGroup`, available through `open scoped Matrix.Norms.Frobenius`.
@@ -155,31 +156,6 @@ theorem riemDist_comm {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) :
     (hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB).inv.isHermitian
     (hA.charpoly_inv_inv_sqrt_mul_mul_inv_sqrt B)).symm
 
-/-- The scalar inequality behind the infinitesimal bound: `e^(-x/2) [x, y; exp] e^(-y/2) ≥ 1` for
-the divided difference `[x, y; exp]`. For `x ≠ y` the left side is `sinh u / u` with
-`u = (y - x) / 2`, and for `x = y` it is `1`. -/
-private theorem one_le_exp_mul_dslope_exp_mul_exp (x y : ℝ) :
-    1 ≤ Real.exp (-x / 2) * dslope Real.exp x y * Real.exp (-y / 2) := by
-  rcases eq_or_ne y x with rfl | hxy
-  · have h0 : -y / 2 + y + -y / 2 = 0 := by ring
-    rw [dslope_same, Real.deriv_exp, ← Real.exp_add, ← Real.exp_add, h0, Real.exp_zero]
-  set u := (y - x) / 2 with hu_def
-  have hu : u ≠ 0 := by simpa [hu_def, sub_eq_zero] using hxy
-  have hkey : Real.exp (-x / 2) * dslope Real.exp x y * Real.exp (-y / 2) = Real.sinh u / u := by
-    have hyx : y - x = 2 * u := by rw [hu_def]; ring
-    have h1 : Real.exp (-x / 2) * Real.exp y * Real.exp (-y / 2) = Real.exp u := by
-      rw [← Real.exp_add, ← Real.exp_add]; congr 1; rw [hu_def]; ring
-    have h2 : Real.exp (-x / 2) * Real.exp x * Real.exp (-y / 2) = Real.exp (-u) := by
-      rw [← Real.exp_add, ← Real.exp_add]; congr 1; rw [hu_def]; ring
-    rw [dslope_of_ne _ hxy, slope_def_field, Real.sinh_eq, hyx, ← h1, ← h2]
-    field_simp
-  rw [hkey]
-  rcases hu.lt_or_gt with h | h
-  · rw [le_div_iff_of_neg h, one_mul]
-    exact Real.sinh_le_self_iff.2 h.le
-  · rw [le_div_iff₀ h, one_mul]
-    exact Real.self_le_sinh_iff.2 h.le
-
 /-- **The infinitesimal bound** behind the exponential metric increasing property: for Hermitian
 `H` and `K`, `‖K‖_F ≤ ‖e^(-H/2) (D exp(H)(K)) e^(-H/2)‖_F`, where `D exp(H)(K)` is the derivative of
 `t ↦ exp (H + t • K)` at `0`. -/
@@ -214,7 +190,7 @@ theorem IsHermitian.norm_le_norm_cfc_mul_deriv_cfc_exp_mul {H K : Matrix n n �
     frobenius_norm_sq_eq_sum_norm_sq, frobenius_norm_sq_eq_sum_norm_sq]
   -- Entrywise, `E (L ⊙ K') E` multiplies `K'` by the factors `e^(-hᵢ/2) [hᵢ, hⱼ; exp] e^(-hⱼ/2)`.
   gcongr with i _ j _
-  have hc := one_le_exp_mul_dslope_exp_mul_exp (hH.eigenvalues i) (hH.eigenvalues j)
+  have hc := TauCeti.one_le_exp_mul_dslope_exp_mul_exp (hH.eigenvalues i) (hH.eigenvalues j)
   have hentry : (E * (L ⊙ K') * E) i j = ((Real.exp (-hH.eigenvalues i / 2) *
       dslope Real.exp (hH.eigenvalues i) (hH.eigenvalues j) *
       Real.exp (-hH.eigenvalues j / 2) : ℝ) : 𝕜) * K' i j := by
