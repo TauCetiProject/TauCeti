@@ -702,8 +702,8 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G' := hG'
   -- Multiplication by `i` preserves the real parts of the Hermitian metrics.
   exact mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ
-    (fun _ v w ↦ by simpa using real_inner_smul_smul Complex.I v w)
-    (fun _ v w ↦ by simpa using real_inner_smul_smul Complex.I v w) hP
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I)
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I) hP
     (IsSectionProperlySupported.of_compactSpace Q) hPQ'
 
 /-- **The formal adjoint for Hermitian metrics of an elliptic operator is elliptic.** Under the
@@ -725,8 +725,8 @@ theorem isSectionClassicalElliptic_iff_of_forall_integral_inner_eq
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V G := hG
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W G' := hG'
   exact isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ
-    (fun _ v w ↦ by simpa using real_inner_smul_smul Complex.I v w)
-    (fun _ v w ↦ by simpa using real_inner_smul_smul Complex.I v w) hP
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I)
+    (fun _ ↦ real_inner_smul_smul_of_norm_eq_one Complex.norm_I) hP
     (IsSectionProperlySupported.of_compactSpace Q) hPQ'
 
 end Hermitian

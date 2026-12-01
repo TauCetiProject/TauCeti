@@ -439,8 +439,8 @@ theorem IsSectionClassicalElliptic.mem_range_sectionChartSobolevExtension_iff
   have := hPe.finiteDimensional_ker_of_forall_integral_inner_eq hμ hE hF hP hPQ
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F := hF
-  have hIF (x : M) (v w : F x) : ⟪Complex.I • v, Complex.I • w⟫_ℝ = ⟪v, w⟫_ℝ := by
-    simpa using real_inner_smul_smul Complex.I v w
+  have hIF (x : M) (v w : F x) : ⟪Complex.I • v, Complex.I • w⟫_ℝ = ⟪v, w⟫_ℝ :=
+    real_inner_smul_smul_of_norm_eq_one Complex.norm_I v w
   -- The range of `P` is closed, and a smooth `g` satisfying the compatibility conditions is in it
   -- by the smooth case.
   refine mem_of_forall_apply_eq_zero_of_denseRange
@@ -483,8 +483,8 @@ theorem IsSectionClassicalElliptic.finrank_quotient_range_sectionChartSobolevExt
   have := hPe.finiteDimensional_ker_of_forall_integral_inner_eq hμ hE hF hP hPQ
   let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F := hF
-  have hIF (x : M) (v w : F x) : ⟪Complex.I • v, Complex.I • w⟫_ℝ = ⟪v, w⟫_ℝ := by
-    simpa using real_inner_smul_smul Complex.I v w
+  have hIF (x : M) (v w : F x) : ⟪Complex.I • v, Complex.I • w⟫_ℝ = ⟪v, w⟫_ℝ :=
+    real_inner_smul_smul_of_norm_eq_one Complex.norm_I v w
   exact finrank_quotient_eq_finrank_of_forall_mem_iff
     (D := toSectionChartSobolevSpace he' φ t' χ hχ b' (s - m))
     (B := sectionChartSobolevPairingₛₗ hμ hφ hχφ hIF (s - m))
