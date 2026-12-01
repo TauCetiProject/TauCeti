@@ -23,6 +23,7 @@ public import Mathlib.Data.Set.Function
   and only if it is injective on that preimage and `t` is contained in its range.
 * `Set.BijOn.preimage_eq_of_injective`: an injective map carrying `s` bijectively onto `t` has
   `f ⁻¹' t = s`.
+* `Set.EqOn.eq_of_notMem`: functions that agree on `s` and both vanish off `s` are equal.
 * `Function.Injective.mapsTo_of_eq_self`: an injective self-map fixing every point outside a
   set `K` maps `K` into itself.
 * `Function.Injective.apply_mem_iff_of_eq_self`: such a map preserves membership in every set
@@ -87,6 +88,14 @@ theorem bijOn_preimage_iff {t : Set β} :
 theorem BijOn.preimage_eq_of_injective {t : Set β} (h : BijOn f s t)
     (hf : Function.Injective f) : f ⁻¹' t = s := by
   rw [← h.image_eq, preimage_image_eq _ hf]
+
+/-- Functions that agree on `s` and both vanish off `s` are equal. -/
+theorem EqOn.eq_of_notMem [Zero β] {g : α → β} (hfg : EqOn f g s) (hf : ∀ x ∉ s, f x = 0)
+    (hg : ∀ x ∉ s, g x = 0) : f = g :=
+  funext fun x ↦ by
+    by_cases hx : x ∈ s
+    · exact hfg hx
+    · rw [hf x hx, hg x hx]
 
 end Set
 

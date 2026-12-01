@@ -67,6 +67,18 @@ theorem antisymmetrizedChain_one (a₀ : A) (a : Fin 1 → A) :
   rw [antisymmetrizedChain_apply, Fintype.sum_unique]
   simp
 
+/-- In degree two the antisymmetrized chain is the difference of the two orders of its
+noninitial entries. -/
+@[simp]
+theorem antisymmetrizedChain_two (a₀ : A) (a : Fin 2 → A) :
+    antisymmetrizedChain R A 2 a₀ a =
+      tensor R A 2 ![a₀, a 0, a 1] - tensor R A 2 ![a₀, a 1, a 0] := by
+  have huniv : (Finset.univ : Finset (Perm (Fin 2))) = {1, Equiv.swap 0 1} := by decide
+  obtain ⟨b, c, rfl⟩ : ∃ b c, a = ![b, c] :=
+    ⟨a 0, a 1, by simp [funext_iff, Fin.forall_fin_two]⟩
+  rw [antisymmetrizedChain_apply, huniv, Finset.sum_pair (by decide)]
+  simp [sub_eq_add_neg]
+
 /-- An antisymmetrized chain with a unit among its noninitial entries vanishes. -/
 theorem antisymmetrizedChain_eq_zero_of_eq_one {n : ℕ} (a₀ : A) (a : Fin n → A) (i : Fin n)
     (hi : a i = 1) : antisymmetrizedChain R A n a₀ a = 0 := by
