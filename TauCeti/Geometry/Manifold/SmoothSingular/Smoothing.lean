@@ -19,6 +19,7 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Contraction
 import TauCeti.Geometry.Manifold.SmoothSingular.Additivity
 import TauCeti.Geometry.Manifold.SmoothSingular.ChainMap
+import TauCeti.Geometry.Manifold.SmoothSingular.Contractible
 import TauCeti.Geometry.Manifold.SmoothSingular.Homotopy
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.MayerVietoris
@@ -41,7 +42,7 @@ need not be homotopic relative to its boundary to a smooth simplex. Instead, the
 two stages of Mayer–Vietoris induction (`TauCeti.mayerVietoris_induction`):
 
 1. **Smoothly contractible spaces.** Whenever `M` admits a smooth contraction `F : ℝ × M → M` from
-   the identity to a constant map, `TauCeti.Geometry.Manifold.SmoothSingular.Homotopy` gives an
+   the identity to a constant map, `TauCeti.Geometry.Manifold.SmoothSingular.Contractible` gives an
    explicit chain homotopy equivalence `TauCeti.smoothSingularChainHomotopyEquivOfContMDiff`
    between smooth and continuous singular chains in all degrees simultaneously.
 2. **Extended chart domains.** For each `x : M`, the open subsets of `(extChartAt I x).source`

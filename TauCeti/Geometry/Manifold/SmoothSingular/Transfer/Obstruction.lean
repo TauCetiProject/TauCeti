@@ -31,8 +31,7 @@ integral singular chains (`ModuleCat.of ℤ ℤ`) using
 
 ## Main definitions and results
 
-* `TauCeti.pointTransferCandidate`, `TauCeti.pointTransferCandidate_def`: the candidate
-  `r_* ≫ s ≫ j_*` factoring through `PUnit`, and its defining factorization.
+* `TauCeti.pointTransferCandidate`: the candidate `r_* ≫ s ≫ j_*` factoring through `PUnit`.
 * `TauCeti.homologyMap_pointTransferCandidate_eq_zero`,
   `TauCeti.isEmpty_homotopy_pointTransferCandidate_hom_inv`,
   `TauCeti.isEmpty_homotopy_pointTransferCandidate_inv_hom`: general obstruction for manifolds with
@@ -67,20 +66,9 @@ def pointTransferCandidate (c : M) (R : C)
     s ≫ SSet.chainComplexMap (smoothSingularSubcomplexMap (fun _ : PUnit.{u + 1} ↦ c)
       contMDiff_const) R
 
-/-- `pointTransferCandidate` factors through the continuous and smooth singular chains of `PUnit`
-as `r_* ≫ s ≫ j_*`. -/
-theorem pointTransferCandidate_def (c : M) (R : C)
-    (s : ((TopCat.toSSet.obj (TopCat.of PUnit.{u + 1})).chainComplex R) ⟶
-      ((smoothSingularSubcomplex 𝓘(ℝ, PUnit.{u + 1}) PUnit.{u + 1} : SSet).chainComplex R)) :
-    pointTransferCandidate (I := I) c R s =
-      SSet.chainComplexMap
-          (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.const M PUnit.unit))) R ≫
-        s ≫ SSet.chainComplexMap (smoothSingularSubcomplexMap (fun _ : PUnit.{u + 1} ↦ c)
-          contMDiff_const) R :=
-  (rfl)
-
 /-- Because `PUnit` has vanishing positive-degree singular homology, `pointTransferCandidate`
 induces the zero map on homology in every positive degree `n ≠ 0`, for every choice of `s`. -/
+@[simp]
 theorem homologyMap_pointTransferCandidate_eq_zero [CategoryWithHomology C] (c : M) (R : C)
     (s : ((TopCat.toSSet.obj (TopCat.of PUnit.{u + 1})).chainComplex R) ⟶
       ((smoothSingularSubcomplex 𝓘(ℝ, PUnit.{u + 1}) PUnit.{u + 1} : SSet).chainComplex R))

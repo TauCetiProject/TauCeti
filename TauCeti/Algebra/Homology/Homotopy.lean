@@ -123,6 +123,29 @@ universe w v u
 
 namespace Homotopy
 
+/-- Transport a chain homotopy `H : Homotopy f' g'` by precomposition with `u : K ⟶ K'` and
+postcomposition with `v : L' ⟶ L`, rewriting the endpoints along `hf : f = u ≫ f' ≫ v` and
+`hg : g = u ≫ g' ≫ v`. -/
+@[no_expose]
+def compLeftRightOfEq {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι}
+    {K L K' L' : HomologicalComplex C c} {f g : K ⟶ L} {f' g' : K' ⟶ L'}
+    (H : Homotopy f' g') (u : K ⟶ K') (v : L' ⟶ L)
+    (hf : f = u ≫ f' ≫ v) (hg : g = u ≫ g' ≫ v) :
+    Homotopy f g :=
+  (Homotopy.ofEq hf).trans (((H.compRight v).compLeft u).trans (Homotopy.ofEq hg.symm))
+
+/-- The components of `Homotopy.compLeftRightOfEq` are obtained by precomposing with `u` and
+postcomposing with `v`. -/
+@[simp]
+lemma compLeftRightOfEq_hom {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι}
+    {K L K' L' : HomologicalComplex C c} {f g : K ⟶ L} {f' g' : K' ⟶ L'}
+    (H : Homotopy f' g') (u : K ⟶ K') (v : L' ⟶ L)
+    (hf : f = u ≫ f' ≫ v) (hg : g = u ≫ g' ≫ v) (p q : ι) :
+    (H.compLeftRightOfEq u v hf hg).hom p q = u.f p ≫ H.hom p q ≫ v.f q := by
+  simp [compLeftRightOfEq]
+
 section Squares
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
@@ -150,39 +173,16 @@ lemma compSquare_hom (H : Homotopy (φ₁ ≫ b) (a ≫ φ₂))
 /-- **Naturality up to chain homotopy of homotopy inverses.** If the forward maps of chain
 homotopy equivalences `e₁` and `e₂` commute with `a` and `b` up to chain homotopy,
 `Homotopy (e₁.hom ≫ b) (a ≫ e₂.hom)`, then `e₁.inv ≫ a` is homotopic to `b ≫ e₂.inv`. -/
+@[no_expose]
 def _root_.HomotopyEquiv.invNaturality (e₁ : HomotopyEquiv K₁ L₁) (e₂ : HomotopyEquiv K₂ L₂)
     (w : Homotopy (e₁.hom ≫ b) (a ≫ e₂.hom)) :
     Homotopy (e₁.inv ≫ a) (b ≫ e₂.inv) :=
   (e₂.homotopyHomInvId.compLeftId (e₁.inv ≫ a)).symm.trans <|
-    (Homotopy.ofEq (by simp only [Category.assoc])).trans <|
-      ((w.symm.compRight e₂.inv).compLeft e₁.inv).trans <|
-        (Homotopy.ofEq (by simp only [Category.assoc])).trans <|
-          e₁.homotopyInvHomId.compRightId (b ≫ e₂.inv)
+    (w.symm.compLeftRightOfEq e₁.inv e₂.inv
+      (by simp only [Category.assoc]) (by simp only [Category.assoc])).trans <|
+      e₁.homotopyInvHomId.compRightId (b ≫ e₂.inv)
 
 end Squares
-
-/-- Transport a chain homotopy `H : Homotopy f' g'` by precomposition with `u : K ⟶ K'` and
-postcomposition with `v : L' ⟶ L`, rewriting the endpoints along `hf : f = u ≫ f' ≫ v` and
-`hg : g = u ≫ g' ≫ v`. -/
-@[no_expose]
-def compLeftRightOfEq {C : Type u} [Category.{v} C] [Preadditive C]
-    {ι : Type*} {c : ComplexShape ι}
-    {K L K' L' : HomologicalComplex C c} {f g : K ⟶ L} {f' g' : K' ⟶ L'}
-    (H : Homotopy f' g') (u : K ⟶ K') (v : L' ⟶ L)
-    (hf : f = u ≫ f' ≫ v) (hg : g = u ≫ g' ≫ v) :
-    Homotopy f g :=
-  (Homotopy.ofEq hf).trans (((H.compRight v).compLeft u).trans (Homotopy.ofEq hg.symm))
-
-/-- The components of `Homotopy.compLeftRightOfEq` are obtained by precomposing with `u` and
-postcomposing with `v`. -/
-@[simp]
-lemma compLeftRightOfEq_hom {C : Type u} [Category.{v} C] [Preadditive C]
-    {ι : Type*} {c : ComplexShape ι}
-    {K L K' L' : HomologicalComplex C c} {f g : K ⟶ L} {f' g' : K' ⟶ L'}
-    (H : Homotopy f' g') (u : K ⟶ K') (v : L' ⟶ L)
-    (hf : f = u ≫ f' ≫ v) (hg : g = u ≫ g' ≫ v) (p q : ι) :
-    (H.compLeftRightOfEq u v hf hg).hom p q = u.f p ≫ H.hom p q ≫ v.f q := by
-  simp [compLeftRightOfEq]
 
 section HomologyMap
 
@@ -622,15 +622,15 @@ def ofHomotopyRetract (e : HomotopyEquiv K₁ L₁) (i₂ : K₂ ⟶ L₂)
   hom := i₂
   inv := rL ≫ e.inv ≫ jK
   homotopyHomInvId :=
-    (Homotopy.ofEq (Category.assoc i₂ rL (e.inv ≫ jK)).symm).trans
-      ((hr.compRight (e.inv ≫ jK)).trans
-        ((Homotopy.ofEq (by simp only [Category.assoc])).trans
-          (((e.homotopyHomInvId.compRightId jK).compLeft rK).trans hK)))
+    (hr.compLeftRightOfEq (𝟙 K₂) (e.inv ≫ jK)
+      (by simp only [Category.id_comp, Category.assoc])
+      (by simp only [Category.id_comp, Category.assoc])).trans
+      (((e.homotopyHomInvId.compRightId jK).compLeft rK).trans hK)
   homotopyInvHomId :=
-    (Homotopy.ofEq (by simp only [Category.assoc])).trans
-      (((hj.compLeft e.inv).compLeft rL).trans
-        ((Homotopy.ofEq (by simp only [Category.assoc])).trans
-          (((e.homotopyInvHomId.compRightId jL).compLeft rL).trans hL)))
+    (hj.compLeftRightOfEq (rL ≫ e.inv) (𝟙 L₂)
+      (by simp only [Category.comp_id, Category.assoc])
+      (by simp only [Category.comp_id, Category.assoc])).trans
+      (((e.homotopyInvHomId.compRightId jL).compLeft rL).trans hL)
 
 /-- The forward morphism of `ofHomotopyRetract` is `i₂`. -/
 @[simp]

@@ -31,14 +31,18 @@ homotopy `Φ (t, x) = x` for `smoothSingularChainHomotopyEquivOfRetract`). No ho
 `r ∘ j` and `id_N` is used: `N` need only dominate `M`, as happens when `N` is the boundaryless
 interior of a manifold with boundary or corners deformed inward along an inward semiflow.
 
-The chain transfer itself requires only a preadditive coefficient category with coproducts
-(`[Preadditive C]`, `[HasCoproducts.{u} C]`). In degrees `n` where the relevant complexes have
-homology (`HasHomology n`, for instance under `[CategoryWithHomology C]`), any two homotopy inverses
-of the same chain map are chain homotopic (`HomotopyEquiv.homotopyInv`) and induce the same homology
-isomorphism (`HomotopyEquiv.toHomologyIso_eq_of_homotopy`), so the transferred homotopy inverse is
+The chain transfer itself, together with uniqueness and naturality of homotopy inverses up to
+chain homotopy, requires only a preadditive coefficient category with coproducts
+(`[Preadditive C]`, `[HasCoproducts.{u} C]`): any two homotopy inverses of the same chain map
+are chain homotopic (`HomotopyEquiv.homotopyInv`), and the homotopy inverse is natural up to chain
+homotopy (`HomotopyEquiv.invNaturality`, combined with
+`TauCeti.chainComplexMap_smoothSingularSubcomplexMap_ι`), so the transferred homotopy inverse is
 independent up to chain homotopy of the auxiliary manifold `N`, the maps `j` and `r`, the
-homotopies, and the inverse `eN.inv`, and the resulting homology isomorphism is natural with respect
-to smooth maps (`HomotopyEquiv.homologyMap_comp_toHomologyIso_inv` and
+homotopies, and the inverse `eN.inv`. In degrees `n` where the relevant complexes have homology
+(`HasHomology n`, for instance under `[CategoryWithHomology C]`), any two homotopy inverses of the
+same chain map induce the same homology isomorphism (`HomotopyEquiv.toHomologyIso_eq_of_homotopy`),
+and the resulting homology isomorphism is natural with respect to smooth maps
+(`HomotopyEquiv.homologyMap_comp_toHomologyIso_inv` and
 `TauCeti.chainComplexMap_smoothSingularSubcomplexMap_ι`).
 
 When the coefficient category is `k`-linear (`[Linear k C]`), dual cochain transfer for

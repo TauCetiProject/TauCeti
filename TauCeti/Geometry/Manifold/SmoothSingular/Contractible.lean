@@ -57,6 +57,15 @@ chain map induced by collapsing `U` to `I.symm c`, yielding the `0`-simplex comp
 
 ## Main definitions and results
 
+* `TauCeti.smoothSingularChainHomotopyEquivOfContMDiff`,
+  `TauCeti.smoothSingularChainHomotopyEquivOfContMDiff_hom`,
+  `TauCeti.smoothSingularChainHomotopyEquivOfContMDiff_inv`,
+  `TauCeti.ι_smoothSingularChainHomotopyEquivOfContMDiff_inv_f_zero`: chain homotopy equivalence,
+  forward/inverse identifications, and `0`-simplex inverse evaluation for a smoothly contractible
+  charted space.
+* `TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_contMDiff`: under
+  `[CategoryWithHomology C]`, the inclusion of smooth singular chains into singular chains is a
+  quasi-isomorphism for a smoothly contractible charted space.
 * `TauCeti.smoothSingularChainHomotopyEquivOfStarConvex`: on an open set of the model space with
   star-convex image, the inclusion of smooth singular chains into singular chains is a chain
   homotopy equivalence (handling both nonempty and empty opens).
@@ -87,7 +96,7 @@ noncomputable section
 open CategoryTheory Limits Set Convexity Simplicial
 open scoped Manifold ContDiff
 
-universe u
+universe u v w
 
 namespace TauCeti
 
@@ -107,6 +116,99 @@ theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_isEmpty [Categor
   infer_instance
 
 /-! ### Smoothly contractible manifolds and star-convex opens -/
+
+private def homotopy_ι_comp_constToSmoothSingularSubcomplex
+    {C : Type v} [Category.{w} C] [Preadditive C] [HasCoproducts.{u} C] (R : C)
+    {F : ℝ × M → M} (hF : ContMDiff (𝓘(ℝ).prod I) I ∞ F) (c : M)
+    (h₀ : ∀ x, F (0, x) = x) (h₁ : ∀ x, F (1, x) = c) :
+    Homotopy
+      (SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R ≫
+        SSet.chainComplexMap (constToSmoothSingularSubcomplex I (TopCat.of M) c) R)
+      (𝟙 _) := by
+  refine (Homotopy.ofEq ?_).trans
+    ((hF.smoothSingularChainHomotopyOfRealProd (f := id) (g := fun _ ↦ c) h₀ h₁ R).symm.trans
+      (Homotopy.ofEq ?_))
+  · rw [← Functor.map_comp, ι_comp_constToSmoothSingularSubcomplex]
+  · rw [smoothSingularSubcomplexMap_id]
+    exact ((SSet.chainComplexFunctor C).obj R).map_id _
+
+private def homotopy_constToSmoothSingularSubcomplex_comp_ι
+    {C : Type v} [Category.{w} C] [Preadditive C] [HasCoproducts.{u} C] (R : C)
+    {F : ℝ × M → M} (hF : ContMDiff (𝓘(ℝ).prod I) I ∞ F) (c : M)
+    (h₀ : ∀ x, F (0, x) = x) (h₁ : ∀ x, F (1, x) = c) :
+    Homotopy
+      (SSet.chainComplexMap (constToSmoothSingularSubcomplex I (TopCat.of M) c) R ≫
+        SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R)
+      (𝟙 _) := by
+  let K : TopCat.Homotopy (𝟙 (TopCat.of M)) (TopCat.ofHom (ContinuousMap.const M c)) :=
+    homotopyOfRealProd hF.continuous h₀ h₁
+  refine (Homotopy.ofEq ?_).trans ((K.toSSet.chainComplexMap R).symm.trans (Homotopy.ofEq ?_))
+  · rw [← Functor.map_comp, constToSmoothSingularSubcomplex_ι]
+  · rw [TopCat.toSSet.map_id]
+    exact ((SSet.chainComplexFunctor C).obj R).map_id _
+
+/-- **Chain homotopy equivalence on a smoothly contractible charted space.** If `F : ℝ × M → M` is
+a smooth homotopy from the identity `F (0, ·) = id` to a constant map `F (1, ·) = c`, then the
+inclusion of smooth singular chains into singular chains is a chain homotopy equivalence, with
+inverse induced by collapsing `M` to the constant smooth `0`-simplex at `c`. -/
+def smoothSingularChainHomotopyEquivOfContMDiff
+    {C : Type v} [Category.{w} C] [Preadditive C] [HasCoproducts.{u} C] (R : C)
+    {F : ℝ × M → M} (hF : ContMDiff (𝓘(ℝ).prod I) I ∞ F) (c : M)
+    (h₀ : ∀ x, F (0, x) = x) (h₁ : ∀ x, F (1, x) = c) :
+    HomotopyEquiv ((smoothSingularSubcomplex I M : SSet).chainComplex R)
+      ((TopCat.toSSet.obj (TopCat.of M)).chainComplex R) where
+  hom := SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R
+  inv := SSet.chainComplexMap (constToSmoothSingularSubcomplex I (TopCat.of M) c) R
+  homotopyHomInvId := homotopy_ι_comp_constToSmoothSingularSubcomplex R hF c h₀ h₁
+  homotopyInvHomId := homotopy_constToSmoothSingularSubcomplex_comp_ι R hF c h₀ h₁
+
+/-- The forward map of `smoothSingularChainHomotopyEquivOfContMDiff` is the chain map induced by the
+inclusion of smooth singular simplices. -/
+@[simp]
+theorem smoothSingularChainHomotopyEquivOfContMDiff_hom
+    {C : Type v} [Category.{w} C] [Preadditive C] [HasCoproducts.{u} C] (R : C)
+    {F : ℝ × M → M} (hF : ContMDiff (𝓘(ℝ).prod I) I ∞ F) (c : M)
+    (h₀ : ∀ x, F (0, x) = x) (h₁ : ∀ x, F (1, x) = c) :
+    (smoothSingularChainHomotopyEquivOfContMDiff R hF c h₀ h₁).hom =
+      SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R := by
+  rfl
+
+/-- The inverse map of `smoothSingularChainHomotopyEquivOfContMDiff` is the chain map induced by
+collapsing `M` to the constant smooth `0`-simplex at `c`. -/
+@[simp]
+theorem smoothSingularChainHomotopyEquivOfContMDiff_inv
+    {C : Type v} [Category.{w} C] [Preadditive C] [HasCoproducts.{u} C] (R : C)
+    {F : ℝ × M → M} (hF : ContMDiff (𝓘(ℝ).prod I) I ∞ F) (c : M)
+    (h₀ : ∀ x, F (0, x) = x) (h₁ : ∀ x, F (1, x) = c) :
+    (smoothSingularChainHomotopyEquivOfContMDiff R hF c h₀ h₁).inv =
+      SSet.chainComplexMap (constToSmoothSingularSubcomplex I (TopCat.of M) c) R := by
+  rfl
+
+/-- On a smoothly contractible charted space with contraction centre `c`, the homotopy inverse of
+`smoothSingularChainHomotopyEquivOfContMDiff` sends the summand of every singular `0`-simplex to
+the summand of the smooth `0`-simplex at `c`. -/
+@[reassoc]
+theorem ι_smoothSingularChainHomotopyEquivOfContMDiff_inv_f_zero
+    {C : Type v} [Category.{w} C] [Preadditive C] [HasCoproducts.{u} C] (R : C)
+    {F : ℝ × M → M} (hF : ContMDiff (𝓘(ℝ).prod I) I ∞ F) (c : M)
+    (h₀ : ∀ x, F (0, x) = x) (h₁ : ∀ x, F (1, x) = c)
+    (σ : (TopCat.toSSet.obj (TopCat.of M)) _⦋0⦌) :
+    (TopCat.toSSet.obj (TopCat.of M)).ιChainComplex σ ≫
+        (smoothSingularChainHomotopyEquivOfContMDiff R hF c h₀ h₁).inv.f 0 =
+      (smoothSingularSubcomplex I M : SSet).ιChainComplex ((SmoothSimplex.equiv₀ I M).symm c) := by
+  rw [smoothSingularChainHomotopyEquivOfContMDiff_inv, SSet.ι_chainComplexMap_f,
+    constToSmoothSingularSubcomplex_app_zero]
+
+/-- On a smoothly contractible charted space, the inclusion of smooth singular chains into singular
+chains is a quasi-isomorphism. -/
+theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_contMDiff
+    {C : Type v} [Category.{w} C] [Preadditive C] [HasCoproducts.{u} C]
+    [CategoryWithHomology C] (R : C)
+    {F : ℝ × M → M} (hF : ContMDiff (𝓘(ℝ).prod I) I ∞ F) (c : M)
+    (h₀ : ∀ x, F (0, x) = x) (h₁ : ∀ x, F (1, x) = c) :
+    QuasiIso (SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R) := by
+  rw [← smoothSingularChainHomotopyEquivOfContMDiff_hom R hF c h₀ h₁]
+  exact (smoothSingularChainHomotopyEquivOfContMDiff R hF c h₀ h₁).quasiIso_hom
 
 /-- **A smoothly contractible manifold has the smooth singular homology of a point.** If a smooth
 map `F : ℝ × M → M` joins the identity `F (0, ·) = id` to a constant map `F (1, ·) = c`, then the
