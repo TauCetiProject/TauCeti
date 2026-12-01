@@ -48,8 +48,10 @@ it by every common bound for the products `∏ a ∈ t, r a` over the `m`-elemen
 bounds the coefficients of determinants such as `det (1 - X A)` and of the adjugate of
 `1 - X A`.
 
-An integral polynomial has norm at most one on the closed unit ball of an ultrametric
-seminormed ring with `‖1‖ = 1` (`Polynomial.norm_aeval_le_one`). More generally, let `P` be a
+On the closed unit ball of an ultrametric ring, a common bound for the coefficients of a
+polynomial also bounds its value (`Polynomial.norm_eval_le_of_forall_norm_coeff_le`). An integer
+polynomial has norm at most one on that ball when `‖1‖ = 1` (`Polynomial.norm_aeval_le_one`).
+For a distance-dependent estimate, let `P` be a
 polynomial over a normed field whose coefficients satisfy `‖cₖ‖ Rᵏ ≤ R`, that is, whose Gauss norm
 at radius `R` is at most `R`. If `P` vanishes below degree `m` and at `0`, then in an ultrametric
 normed algebra it takes at `x` with `‖x‖ ≤ R` a value of norm at most `R (‖x‖ / R) ^ m`
@@ -80,6 +82,20 @@ public section
 open Finset Polynomial
 
 namespace Polynomial
+
+/-- On the closed unit ball of an ultrametric ring, a common bound for the coefficients of a
+polynomial is also a bound for its value. -/
+theorem norm_eval_le_of_forall_norm_coeff_le {R : Type*} [SeminormedCommRing R]
+    [IsUltrametricDist R] (p : R[X]) {x : R} {B : ℝ} (hx : ‖x‖ ≤ 1)
+    (hp : ∀ n, ‖p.coeff n‖ ≤ B) : ‖p.eval x‖ ≤ B := by
+  rw [eval_eq_sum_range]
+  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg ((norm_nonneg _).trans (hp 0))
+    fun n _ ↦ ?_
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simpa only [pow_zero, mul_one] using hp 0
+  · exact (norm_mul_le _ _).trans <|
+      (mul_le_of_le_one_right (norm_nonneg _) ((norm_pow_le' x hn).trans
+        (pow_le_one₀ (norm_nonneg _) hx))).trans (hp n)
 
 /-- An integral polynomial evaluated at a point of the closed unit ball of a non-archimedean
 seminormed ring with `‖1‖ = 1` has norm at most one. -/
