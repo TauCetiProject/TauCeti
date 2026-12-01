@@ -239,12 +239,26 @@ at most `Real.exp t`, ignoring the coefficient at index zero. -/
 noncomputable def logSummatory (c : ℕ → ℝ) (t : ℝ) : ℝ :=
   summatory (fun n : ℕ ↦ n) (Function.update c 0 0) (Real.exp t)
 
+/-- The logarithmic summatory function is the ordinary summatory function at `Real.exp t`.
+The coefficient at index zero is ignored.
+Not a simp lemma: keep `logSummatory` available for sign and monotonicity lemmas. -/
+theorem logSummatory_def (c : ℕ → ℝ) (t : ℝ) :
+    logSummatory c t =
+      summatory (fun n : ℕ ↦ n) (Function.update c 0 0) (Real.exp t) := by
+  rw [logSummatory]
+
+/-- At positive `X`, the logarithmic summatory function at `Real.log X` is the
+ordinary summatory function at `X`. -/
+@[simp]
+theorem logSummatory_log {c : ℕ → ℝ} {X : ℝ} (hX : 0 < X) :
+    logSummatory c (Real.log X) = summatory (fun n : ℕ ↦ n) (Function.update c 0 0) X := by
+  rw [logSummatory_def, Real.exp_log hX]
+
 /-- The logarithmic summatory function is the inclusive sum up to the natural floor
 of `Real.exp t`, starting at index one. -/
-@[simp]
-theorem logSummatory_apply (c : ℕ → ℝ) (t : ℝ) :
+theorem logSummatory_eq_sum_Icc (c : ℕ → ℝ) (t : ℝ) :
     logSummatory c t = ∑ n ∈ Finset.Icc 1 ⌊Real.exp t⌋₊, c n := by
-  rw [logSummatory, summatory_id_eq_sum_Icc (Function.update_self 0 0 c)]
+  rw [logSummatory_def, summatory_id_eq_sum_Icc (Function.update_self 0 0 c)]
   refine Finset.sum_congr rfl fun n hn ↦ ?_
   have hn₀ : n ≠ 0 := Nat.ne_of_gt (Finset.mem_Icc.mp hn).1
   exact Function.update_of_ne hn₀ 0 c
@@ -252,7 +266,7 @@ theorem logSummatory_apply (c : ℕ → ℝ) (t : ℝ) :
 /-- Nonnegative coefficients at positive indices give a nonnegative logarithmic
 summatory function. -/
 theorem logSummatory_nonneg {c : ℕ → ℝ} (hc : ∀ n > 0, 0 ≤ c n) (t : ℝ) : 0 ≤ logSummatory c t := by
-  rw [logSummatory_apply]
+  rw [logSummatory_eq_sum_Icc]
   exact Finset.sum_nonneg fun n hn ↦ hc n (Finset.mem_Icc.mp hn).1
 
 /-- Nonnegative coefficients at positive indices give a monotone logarithmic
@@ -271,6 +285,6 @@ theorem hasLaplace_logSummatory {c : ℕ → ℝ} {s F : ℂ}
     (hs : 0 < s.re) (hF : LSeriesHasSum (fun n ↦ (c n : ℂ)) s F) :
     HasLaplace (fun t ↦ (logSummatory c t : ℂ)) s (F / s) := by
   have h := hF.LSeriesSummable.hasLaplace_summatory_comp_exp hs
-  simpa only [logSummatory_apply, Complex.ofReal_sum, hF.LSeries_eq] using h
+  simpa only [logSummatory_eq_sum_Icc, Complex.ofReal_sum, hF.LSeries_eq] using h
 
 end TauCeti
