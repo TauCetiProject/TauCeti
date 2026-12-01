@@ -539,9 +539,9 @@ theorem
   hω.exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_of_recentered
     hW hC hCW hJ hXs hXt hJt hJc hB (a := fun _ ↦ 0) continuousOn_const
     (fun p hp q _ ↦ hKH p hp q)
-    (fun p hp w x hw ↦ by simpa using hKH p hp .inf w x (by simpa using hw)) hH hHs
-    (fun p hp q _ ↦ hJe p hp q) (fun p hp s t x hs ↦ by
-      rw [Prod.mk_zero_zero, add_zero]; simpa using hJe p hp .inf s t x hs) he he_inj
+    (fun p hp ↦ Puncture.eq_smul_endAngularForm_inf_add_zero (hKH p hp .inf)) hH hHs
+    (fun p hp q _ ↦ hJe p hp q) (fun p hp ↦ Puncture.eq_of_endChart_inf_add_zero (hJe p hp .inf)) he
+    he_inj
 
 /-- **Families of Floer pairs of pants in a closed manifold converge in `C¹` off finitely many
 bubbling points, to a Floer pair of pants of the limit datum.** Under the hypotheses of
