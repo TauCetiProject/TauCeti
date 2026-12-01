@@ -20,6 +20,15 @@ The **symplectic normal space** of `W` is the quotient `W^⊥ ⧸ (W ∩ W^⊥)`
 this quotient, `[u], [v] ↦ B u v` (`LinearMap.IsRefl.symplecticNormalForm`), alternating when `B`
 is. For an isotropic subspace, `W ≤ W^⊥`, this is the quotient `W^⊥ ⧸ W`.
 
+For submodules `X` and `W`, the image of `W ∩ X^⊥` in `X^⊥ ⧸ (X ∩ X^⊥)` is
+`LinearMap.isotropicReductionSubspace B X W`. Its preimage under the quotient projection,
+viewed in `V`, is `(W ∩ X^⊥) + (X ∩ X^⊥)` (`LinearMap.map_comap_isotropicReductionSubspace`).
+If `X ≤ W ≤ X^⊥`, this preimage is `W` (`LinearMap.map_comap_isotropicReductionSubspace_of_le`).
+Conversely, any quotient submodule lifts to its preimage in `X^⊥`, and reducing that lift
+recovers the submodule (`LinearMap.isotropicReductionSubspace_map_comap`). When `X ≤ X^⊥`,
+every such lift contains `X` (`LinearMap.le_map_comap_symplecticNormal`). The quotient itself
+is zero exactly when `X^⊥ ≤ X` (`LinearMap.subsingleton_symplecticNormal_iff_orthogonalBilin_le`).
+
 The main case is that of a line: `Q` is one-dimensional and `B` is nondegenerate, in the sense
 that `v ↦ B v` is injective. This is the shape of the Levi form `ξ × ξ → TM ⧸ ξ` of a contact
 structure, whose values lie in the contact line rather than in the scalars. Then:
@@ -34,6 +43,13 @@ structure, whose values lie in the contact line rather than in the scalars. Then
   (`LinearMap.finrank_symplecticNormal_add_two_mul_finrank`), so the symplectic normal space is
   zero exactly when `W` has half the dimension of `V`
   (`LinearMap.subsingleton_symplecticNormal_iff`).
+
+For any scalar-valued bilinear form `B` on a finite-dimensional space `V`, the dimension
+formula with the correction for degeneracy is
+`dim (W^⊥ ⧸ (W ∩ W^⊥)) + dim (W ∩ W^⊥) + dim W = dim V + dim (W ∩ ker B)`
+(`LinearMap.finrank_symplecticNormal_add_finrank_inf_add_finrank_eq_finrank_add_finrank_inf_ker`).
+If `W ≤ W^⊥` and `W ∩ ker B = 0`, this gives `dim (W^⊥ ⧸ W) = dim V - 2 dim W`
+(`LinearMap.finrank_symplecticNormal`).
 
 The construction is functorial. A linear equivalence `e : V ≃ V'` carrying `W` onto `W'` and `B`
 to `B'` up to an injective linear map `eQ : Q → Q'` of the value modules,
@@ -363,8 +379,8 @@ theorem IsRefl.nondegenerate_compr₂_symplecticNormalForm (hB : B.IsRefl)
 /-- In a finite-dimensional space with a scalar-valued bilinear form, the dimension of the
 symplectic normal space satisfies the orthogonal dimension formula with the correction
 `dim (W ∩ ker B)` for degeneracy. -/
-theorem finrank_symplecticNormal_add_finrank_inf_add_finrank_eq (B : LinearMap.BilinForm K V)
-    (W : Submodule K V) :
+theorem finrank_symplecticNormal_add_finrank_inf_add_finrank_eq_finrank_add_finrank_inf_ker
+    (B : LinearMap.BilinForm K V) (W : Submodule K V) :
     finrank K (SymplecticNormal B W) + finrank K ↥(W ⊓ W.orthogonalBilin B) + finrank K W =
       finrank K V + finrank K ↥(W ⊓ B.ker) := by
   have hquot : finrank K (SymplecticNormal B W) +
@@ -384,7 +400,8 @@ theorem finrank_symplecticNormal_add_finrank_inf_add_finrank (hinj : Function.In
     finrank K (SymplecticNormal B W) + finrank K ↥(W ⊓ W.orthogonalBilin B) + finrank K W =
       finrank K V := by
   obtain ⟨e, hnd⟩ := exists_nondegenerate_compr₂_of_injective hinj hQ
-  have h := finrank_symplecticNormal_add_finrank_inf_add_finrank_eq (B.compr₂ e.toLinearMap) W
+  have h := finrank_symplecticNormal_add_finrank_inf_add_finrank_eq_finrank_add_finrank_inf_ker
+    (B.compr₂ e.toLinearMap) W
   dsimp only [SymplecticNormal] at h ⊢
   rwa [hnd.ker_eq_bot, inf_bot_eq, finrank_bot, add_zero,
     Submodule.orthogonalBilin_compr₂_of_injective (B := B) e.injective W] at h
@@ -404,7 +421,7 @@ bilinear form trivially, the symplectic normal space has dimension `dim V - 2 di
 theorem finrank_symplecticNormal {B : LinearMap.BilinForm K V} (hker : W ⊓ B.ker = ⊥)
     (hW : W ≤ W.orthogonalBilin B) :
     finrank K (SymplecticNormal B W) = finrank K V - 2 * finrank K W := by
-  have h := finrank_symplecticNormal_add_finrank_inf_add_finrank_eq B W
+  have h := finrank_symplecticNormal_add_finrank_inf_add_finrank_eq_finrank_add_finrank_inf_ker B W
   rw [inf_eq_left.mpr hW, hker, finrank_bot, add_zero] at h
   omega
 

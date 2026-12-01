@@ -87,7 +87,8 @@ theorem eq_orthogonalQuotientForm_of_comp_mkQ_eq (hX : Q.IsTotallyIsotropic X)
 
 /-- If `X ≤ Xᗮ`, the restriction to `Xᗮ` descends to its quotient by `X` exactly when
 the quadratic form vanishes on `X`. -/
-theorem exists_orthogonalQuotientForm_iff (hX : X ≤ X.orthogonalBilin Q.polarBilin) :
+theorem exists_comp_mkQ_eq_restrict_iff_isTotallyIsotropic
+    (hX : X ≤ X.orthogonalBilin Q.polarBilin) :
     (∃ P : QuadraticForm R (Q.polarBilin.SymplecticNormal X),
       P.comp (X.comap (X.orthogonalBilin Q.polarBilin).subtype).mkQ =
         Q.restrict (X.orthogonalBilin Q.polarBilin)) ↔ Q.IsTotallyIsotropic X := by
