@@ -25,8 +25,9 @@ for every real `α`, the weighted Bergman space
 `weightedBergmanSpace F upperHalfPlaneOpens (upperHalfPlaneWeightedMeasure α)` of holomorphic
 functions with values in a complex Banach space `F`, square integrable for `y ^ α dx dy`, is a
 Banach space (`TauCeti.WeightedBergmanSpace.instCompleteSpace`) with continuous point evaluations
-(`TauCeti.WeightedBergmanSpace.evalCLM`). For suitable `α` these are the spaces on which the
-holomorphic discrete series of `PSL₂(ℝ)` is realised.
+(`TauCeti.WeightedBergmanSpace.evalCLM`), whose elements are determined by their holomorphic
+representatives on `ℍ` (`TauCeti.WeightedBergmanSpace.ext_upperHalfPlane`). For suitable `α`
+these are the spaces on which the holomorphic discrete series of `PSL₂(ℝ)` is realised.
 
 ## References
 
@@ -97,5 +98,27 @@ instance isBergmanMeasure_upperHalfPlaneWeightedMeasure (α : ℝ) :
     (fun _ hz ↦ (Complex.continuous_im.continuousAt.rpow_const
       (Or.inl (mem_upperHalfPlaneOpens.1 hz).ne')).continuousWithinAt)
     fun _ hz ↦ Real.rpow_pos_of_pos (mem_upperHalfPlaneOpens.1 hz) α
+
+namespace WeightedBergmanSpace
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {μ : Measure ℂ}
+
+/-- The holomorphic representatives of a weighted Bergman space of the upper half-plane are
+holomorphic on `UpperHalfPlane.upperHalfPlaneSet`. -/
+theorem differentiableOn_representative_upperHalfPlane
+    (u : weightedBergmanSpace F upperHalfPlaneOpens μ) :
+    DifferentiableOn ℂ (representative u) UpperHalfPlane.upperHalfPlaneSet :=
+  coe_upperHalfPlaneOpens ▸ differentiableOn_representative u
+
+/-- Two elements of a weighted Bergman space of the upper half-plane are equal when their
+holomorphic representatives agree on `ℍ`. -/
+theorem ext_upperHalfPlane [IsBergmanMeasure upperHalfPlaneOpens μ]
+    {u v : weightedBergmanSpace F upperHalfPlaneOpens μ}
+    (h : ∀ τ : ℍ, representative u τ = representative v τ) : u = v :=
+  ext fun z hz ↦ by
+    lift z to ℍ using mem_upperHalfPlaneOpens.1 hz
+    exact h z
+
+end WeightedBergmanSpace
 
 end TauCeti

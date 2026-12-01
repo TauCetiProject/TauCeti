@@ -170,26 +170,13 @@ namespace DiscreteSeries
 
 open WeightedBergmanSpace
 
-/-- The holomorphic representatives of `A²_n` are holomorphic on the upper half-plane. -/
-theorem differentiableOn_representative (u : discreteSeriesSpace n) :
-    DifferentiableOn ℂ (representative u) upperHalfPlaneSet :=
-  coe_upperHalfPlaneOpens ▸ WeightedBergmanSpace.differentiableOn_representative u
-
-/-- Two elements of `A²_n` are equal when their holomorphic representatives agree on the upper
-half-plane. -/
-theorem ext_of_representative {u v : discreteSeriesSpace n}
-    (h : ∀ τ : ℍ, representative u τ = representative v τ) : u = v :=
-  WeightedBergmanSpace.ext fun z hz ↦ by
-    lift z to ℍ using mem_upperHalfPlaneOpens.1 hz
-    exact h z
-
 /-- The action of `g ∈ SL(2, ℝ)` on `A²_n`, as a map of the space; a construction step for
 `TauCeti.holomorphicDiscreteSeries`. -/
 private def actFun (n : ℕ) (g : SL(2, ℝ)) (u : discreteSeriesSpace n) : discreteSeriesSpace n :=
   of (discreteSeriesFun n g (representative u))
     (coe_upperHalfPlaneOpens ▸
-      differentiableOn_discreteSeriesFun g (differentiableOn_representative u))
-    (memLp_discreteSeriesFun g (differentiableOn_representative u)
+      differentiableOn_discreteSeriesFun g (differentiableOn_representative_upperHalfPlane u))
+    (memLp_discreteSeriesFun g (differentiableOn_representative_upperHalfPlane u)
       ((Lp.memLp (u : Lp ℂ 2 (upperHalfPlaneWeightedMeasure ((n : ℝ) - 2)))).ae_eq
         (coeFn_ae_eq_representative u)))
 
@@ -204,9 +191,9 @@ private theorem representative_actFun (g : SL(2, ℝ)) (u : discreteSeriesSpace 
 private def actLinearMap (n : ℕ) (g : SL(2, ℝ)) :
     discreteSeriesSpace n →ₗ[ℂ] discreteSeriesSpace n where
   toFun := actFun n g
-  map_add' u v := ext_of_representative fun τ ↦ by
+  map_add' u v := ext_upperHalfPlane fun τ ↦ by
     simp [representative_actFun, representative_add, UpperHalfPlane.im_pos, mul_add]
-  map_smul' c u := ext_of_representative fun τ ↦ by
+  map_smul' c u := ext_upperHalfPlane fun τ ↦ by
     simp [representative_actFun, representative_smul, UpperHalfPlane.im_pos, mul_left_comm]
 
 /-- `actLinearMap n g` applies `actFun n g`. -/
@@ -224,18 +211,18 @@ private theorem representative_actLinearMap (g : SL(2, ℝ)) (u : discreteSeries
 private theorem norm_actLinearMap (g : SL(2, ℝ)) (u : discreteSeriesSpace n) :
     ‖actLinearMap n g u‖ = ‖u‖ := by
   rw [actLinearMap_apply, actFun, norm_of,
-    eLpNorm_discreteSeriesFun g (differentiableOn_representative u), ← Submodule.norm_coe,
-    Lp.norm_def, eLpNorm_congr_ae (coeFn_ae_eq_representative u)]
+    eLpNorm_discreteSeriesFun g (differentiableOn_representative_upperHalfPlane u),
+    ← Submodule.norm_coe, Lp.norm_def, eLpNorm_congr_ae (coeFn_ae_eq_representative u)]
 
 /-- The identity acts trivially on `A²_n`. -/
 private theorem actLinearMap_one (u : discreteSeriesSpace n) : actLinearMap n 1 u = u :=
-  ext_of_representative fun z ↦ by
+  ext_upperHalfPlane fun z ↦ by
     rw [representative_actLinearMap, discreteSeriesFun_one]
 
 /-- The action law on `A²_n`. -/
 private theorem actLinearMap_mul (g h : SL(2, ℝ)) (u : discreteSeriesSpace n) :
     actLinearMap n (g * h) u = actLinearMap n g (actLinearMap n h u) :=
-  ext_of_representative fun z ↦ by
+  ext_upperHalfPlane fun z ↦ by
     rw [representative_actLinearMap, representative_actLinearMap, discreteSeriesFun_mul,
       discreteSeriesFun_coe g, discreteSeriesFun_coe g, representative_actLinearMap]
 
@@ -283,7 +270,7 @@ theorem holomorphicDiscreteSeries_eq_one_of_mem_center (hn : Even n) {c : SL(2, 
       inv_neg_one]
     ext i j
     simp
-  refine LinearIsometryEquiv.ext fun u ↦ DiscreteSeries.ext_of_representative fun z ↦ ?_
+  refine LinearIsometryEquiv.ext fun u ↦ WeightedBergmanSpace.ext_upperHalfPlane fun z ↦ ?_
   rw [representative_holomorphicDiscreteSeries, ← discreteSeriesFun_coe,
     discreteSeriesFun_coe_eq_slash, hc', ModularForm.slash_neg_one]
   simp [Even.neg_one_zpow ((Int.even_natCast n).2 hn)]
