@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
 import TauCeti.Geometry.Manifold.Sobolev.L2
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
 
 /-!
 # The Sobolev space `H⁰(M; E)` of a compact manifold is `L²(M; E)`
@@ -67,6 +68,8 @@ reading `ψᵢ · (fᵢₖ ∘ eᵢ⁻¹)` (`TauCeti.exists_eLpNorm_cutoffPushfo
   extending the identity of smooth sections
   (`TauCeti.sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace`).
 * `TauCeti.sectionChartSobolevToLpSection`: the injection `H^s(M; E) → L²(E, μ)` for `s ≥ 0`.
+* `TauCeti.exists_toLp_eq_iff_forall_mem_range_sectionChartSobolevToLpSection`: the classes of
+  smooth sections are the elements of `L²(E, μ)` lying in every `H^s(M; E)`.
 * `TauCeti.isCompactOperator_sectionChartSobolevToLpSection`: for `s > 0` it is compact.
 * `TauCeti.inner_sectionChartSobolevToLpSection_eq_of_forall_integral_inner_eq`: extensions of
   formally adjoint operators between bundles are adjoint in `L²`.
@@ -360,6 +363,25 @@ theorem range_sectionChartSobolevToLpSection_congr {s s' : ℝ} (h : s = s') (hs
       range (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs') := by
   subst h
   rfl
+
+/-- **Smooth sections are the elements of every Sobolev space.** An element of `L²(E, μ)` is the
+class of a smooth section exactly when it lies in the image of `H^s(M; E)` for every `s ≥ 0`. This
+is the bundle version of `TauCeti.exists_toLp_eq_iff_forall_mem_range_chartSobolevToLp`. -/
+theorem exists_toLp_eq_iff_forall_mem_range_sectionChartSobolevToLpSection
+    (f : LpSection ℂ V E 2 μ) :
+    (∃ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ContMDiffSection.toLp 2 μ u = f) ↔
+      ∀ s (hs : 0 ≤ s),
+        f ∈ range (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs) := by
+  refine ⟨fun ⟨u, hu⟩ s hs ↦ ⟨toSectionChartSobolevSpace he ψ t ρ hρ b s u, by
+    rw [sectionChartSobolevToLpSection_toSectionChartSobolevSpace, hu]⟩, fun hf ↦ ?_⟩
+  -- The element `x` of `H⁰(M; E)` of `f` lies in the image of every `H^s(M; E)`, so it is smooth.
+  obtain ⟨x, rfl⟩ := hf 0 le_rfl
+  obtain ⟨u, hu⟩ := (mem_range_toSectionChartSobolevSpace_iff hψ hρψ x).2 fun a ha ↦ by
+    obtain ⟨y, hy⟩ := hf a ha
+    exact ⟨y, sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ le_rfl
+      ((sectionChartSobolevToLpSection_sectionChartSobolevInclusion he ψ t ρ hρ b hμ hψ hρψ le_rfl
+        ha y).trans hy)⟩
+  exact ⟨u, by rw [← hu, sectionChartSobolevToLpSection_toSectionChartSobolevSpace]⟩
 
 /-- **The Rellich theorem in `L²`.** For `s > 0`, the inclusion `H^s(M; E) ⊆ L²(E, μ)` is a compact
 operator. -/

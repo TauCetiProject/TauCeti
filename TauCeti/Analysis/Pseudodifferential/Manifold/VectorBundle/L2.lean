@@ -68,7 +68,11 @@ value is then the extension of `P` applied to `f`. On smooth sections it is `P`
 * **Elliptic regularity in `L²`.** If `P` is elliptic of order `m ≥ 0`, then for `y` in the
   domain of its realization `A` and `s ≥ 0`, `A y ∈ H^s(M; F)` exactly when `y ∈ H^{s + m}(M; E)`
   (`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevRealization_apply_mem_range_iff`); in
-  particular the kernel of `A` lies in every `H^s(M; E)`.
+  particular the kernel of `A` lies in every `H^s(M; E)`. So an element of the domain that `A`
+  maps to a smooth section is smooth
+  (`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq`), and
+  so is every element of the kernel of `A`
+  (`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_mem_ker_sectionChartSobolevRealization`).
 * **Compositions.** The realization of the identity is the identity of `L²(E, μ)`
   (`TauCeti.sectionChartSobolevRealization_one`), and for `Q : Γ(F) → Γ(G)` of order `m' ≥ 0` the
   realization of `Q ∘ P` is the composite of the realizations on its domain `H^{m' + m}(M; E)`
@@ -109,6 +113,9 @@ the Laplacians of elliptic complexes, are developed.
   regularity in `L²`; with
   `ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpSection` in the same
   namespace, the regularity of the kernel.
+* `TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq`,
+  `TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_mem_ker_sectionChartSobolevRealization`:
+  smooth regularity in `L²`.
 * `TauCeti.sectionChartSobolevRealization_one`, `TauCeti.sectionChartSobolevRealization_comp_apply`,
   `TauCeti.IsSectionClassicalElliptic.mem_domain_sectionChartSobolevRealization_comp_iff`: the
   realizations of the identity and of compositions.
@@ -431,6 +438,42 @@ theorem ker_sectionChartSobolevRealization_subset_range_sectionChartSobolevToLpS
     (le_add_of_nonneg_right hm) ?_
   exact (hPe.sectionChartSobolevRealization_apply_mem_range_iff hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
     hχ b' hφ hχφ hm hP hs y).1 ⟨0, by rw [hy, map_zero]⟩
+
+/-- **Smooth regularity in `L²`.** On a compact manifold, let `P : Γ(E) → Γ(F)` be an elliptic
+classical pseudodifferential operator of order `m ≥ 0`. If its realization from `L²(E, μ)` to
+`L²(F, μ)` maps an element `y` of its domain to the class of a smooth section, then `y` is the class
+of a smooth section: `y` lies in `H^{s + m}(M; E)` for every `s ≥ 0`. -/
+theorem exists_toLp_eq_of_sectionChartSobolevRealization_eq
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (y : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+      hm).domain) {g : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hy : sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm y =
+      ContMDiffSection.toLp 2 μ g) :
+    ∃ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      ContMDiffSection.toLp 2 μ u = (y : LpSection ℂ V E 2 μ) := by
+  refine (exists_toLp_eq_iff_forall_mem_range_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ hψ
+    hρψ _).2 fun s hs ↦ range_sectionChartSobolevToLpSection_subset he ψ t ρ hρ b hμ hψ hρψ hs
+      (le_add_of_nonneg_right hm) ?_
+  refine (hPe.sectionChartSobolevRealization_apply_mem_range_iff hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
+    hχ b' hφ hχφ hm hP hs y).1 ?_
+  rw [hy]
+  exact ⟨_, sectionChartSobolevToLpSection_toSectionChartSobolevSpace he' φ t' χ hχ b' hμ hφ hχφ hs
+    g⟩
+
+/-- **The kernel of the realization consists of smooth sections.** On a compact manifold, let
+`P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m ≥ 0`. Every
+element of the kernel of its realization from `L²(E, μ)` to `L²(F, μ)` is the class of a smooth
+section. This is the bundle version of
+`TauCeti.IsClassicalElliptic.exists_toLp_eq_of_mem_ker_chartSobolevRealization`. -/
+theorem exists_toLp_eq_of_mem_ker_sectionChartSobolevRealization
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    {f : LpSection ℂ V E 2 μ}
+    (hf : f ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+      hm).ker) :
+    ∃ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ContMDiffSection.toLp 2 μ u = f := by
+  obtain ⟨y, rfl, hy⟩ := LinearPMap.mem_ker_iff.1 hf
+  exact hPe.exists_toLp_eq_of_sectionChartSobolevRealization_eq hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
+    hχ b' hφ hχφ hm hP y (g := 0) (by rw [hy, map_zero])
 
 end IsSectionClassicalElliptic
 

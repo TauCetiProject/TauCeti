@@ -69,6 +69,8 @@ piece is at most a constant times the distance from `g` to `g'`.
 * `ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq`: if `Q` is a formal adjoint
   of an operator `P` on smooth sections of bundles with Hermitian fibres, then `P` is a formal
   adjoint of `Q`.
+* `ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq`: for a measure positive on
+  nonempty open sets, the range of `P` meets the kernel of its formal adjoint `Q` only in `0`.
 
 ## References
 
@@ -473,5 +475,21 @@ theorem integral_inner_symm_of_forall_integral_inner_eq
     ∫ x, ⟪Q v x, u x⟫_ℂ ∂μ = ∫ x, ⟪v x, P u x⟫_ℂ ∂μ := by
   -- The fibres `E x` and `E' x` vary with `x`, so conjugate under the integral pointwise.
   simpa only [← integral_conj, inner_conj_symm] using congr_arg (starRingEnd ℂ) (hPQ u v).symm
+
+/-- **The range of an operator meets the kernel of its formal adjoint only in `0`.** Over a compact
+manifold, if `Q : Γ(E') → Γ(E)` is a formal adjoint of `P : Γ(E) → Γ(E')` for the Hermitian
+metrics and a finite measure `μ` positive on nonempty open sets, then `Q (P u) = 0` forces
+`P u = 0`, since `∫ ‖P u‖² dμ = ∫ ⟪u, Q (P u)⟫ dμ`. -/
+theorem disjoint_range_ker_of_forall_integral_inner_eq [T2Space B] [CompactSpace B]
+    [SecondCountableTopology B] [BorelSpace B] [IsFiniteMeasure μ] [μ.IsOpenPosMeasure]
+    [TauCeti.ContinuousFiberNorm F' E']
+    {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯} {Q : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯}
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) :
+    Disjoint (LinearMap.range P) (LinearMap.ker Q) := by
+  rw [Submodule.disjoint_def]
+  rintro _ ⟨u, rfl⟩ hu
+  refine toLp_injective 2 μ ?_
+  rw [map_zero, ← inner_self_eq_zero (𝕜 := ℂ), inner_toLp, hPQ, LinearMap.mem_ker.1 hu]
+  simp
 
 end ContMDiffSection

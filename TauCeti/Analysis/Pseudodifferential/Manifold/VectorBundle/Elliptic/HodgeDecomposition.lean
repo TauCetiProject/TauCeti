@@ -10,7 +10,6 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.Green
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rellich
 import TauCeti.Geometry.Manifold.Measure.PositiveDensity
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
 
 /-!
 # The Hodge decomposition of smooth sections for an elliptic complex
@@ -30,15 +29,15 @@ sections, as opposed to the `L²` statements of
 
 * **Hodge decomposition.** Every smooth section of `F` is `P u + h + Q' w` with `u`, `w` smooth
   and `h` harmonic (`TauCeti.IsSectionClassicalElliptic.range_sup_ker_inf_ker_sup_range_eq_top`).
-  If `Q ∘ P = 0` the three summands are independent, so
+  If `Q ∘ P = 0` the sum is direct: `P Γ(E) + ℋ` and `Q' Γ(G)` are complements
+  (`TauCeti.IsSectionClassicalElliptic.isCompl_range_sup_ker_inf_ker_range`), and `P Γ(E)` meets
+  `ℋ ⊆ ker P'` only in `0` (`ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq`), so
 
-  `Γ(F) = P Γ(E) ⊕ ℋ ⊕ Q' Γ(G)`
-
-  (`TauCeti.IsSectionClassicalElliptic.isCompl_range_sup_ker_inf_ker_range`).
-* **Cohomology.** If `Q ∘ P = 0`, the kernel of `Q` is `P Γ(E) ⊕ ℋ`
-  (`TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`), so the harmonic sections
-  represent the smooth cohomology `ker Q ⧸ range P` of the complex
-  (`TauCeti.IsSectionClassicalElliptic.harmonicSectionsEquivCohomology`), which is finite
+  `Γ(F) = P Γ(E) ⊕ ℋ ⊕ Q' Γ(G)`.
+* **Cohomology.** If `Q ∘ P = 0`, the kernel of `Q` is `P Γ(E) + ℋ`
+  (`TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`), a direct sum by the same
+  disjointness, so the harmonic sections represent the smooth cohomology `ker Q ⧸ range P` of the
+  complex (`TauCeti.IsSectionClassicalElliptic.harmonicSectionsEquivCohomology`), which is finite
   dimensional (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_quotient_range`).
 
 ## The argument
@@ -52,9 +51,10 @@ range is the orthogonal complement of its kernel (`IsSelfAdjoint.range_eq_orthog
 elliptic regularity
 (`TauCeti.IsSectionClassicalElliptic.sectionChartSobolevRealization_apply_mem_range_iff`) an
 element of the domain which `A` maps to a smooth section lies in every `H^s(M; F)`, hence is
-smooth (`TauCeti.mem_range_toSectionChartSobolevSpace_iff`). So for a smooth `f`, the orthogonal
-projection of `f` onto `ker A` is a smooth section `h` with `Δ h = 0`, which is harmonic since
-`∫ ⟪Δ h, h⟫ dμ = ∫ ‖P' h‖² dμ + ∫ ‖Q h‖² dμ`, and `f - h = Δ w` for a smooth `w`. Then
+smooth (`TauCeti.IsSectionClassicalElliptic.exists_toLp_eq_of_sectionChartSobolevRealization_eq`).
+So for a smooth `f`, the orthogonal projection of `f` onto `ker A` is a smooth section `h` with
+`Δ h = 0`, which is harmonic since `∫ ⟪Δ h, h⟫ dμ = ∫ ‖P' h‖² dμ + ∫ ‖Q h‖² dμ`, and `f - h = Δ w`
+for a smooth `w`. Then
 
 `f = P (P' w) + h + Q' (Q w)`.
 
@@ -66,10 +66,9 @@ set.
 
 * `TauCeti.IsSectionClassicalElliptic.range_sup_ker_inf_ker_sup_range_eq_top`: the Hodge
   decomposition `Γ(F) = P Γ(E) + ℋ + Q' Γ(G)`.
-* `TauCeti.disjoint_range_ker_of_forall_integral_inner_eq`: the range of an operator meets the
-  kernel of its formal adjoint only in `0`.
-* `TauCeti.IsSectionClassicalElliptic.isCompl_range_sup_ker_inf_ker_range`: the sum is direct.
-* `TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`: `ker Q = P Γ(E) ⊕ ℋ`.
+* `TauCeti.IsSectionClassicalElliptic.isCompl_range_sup_ker_inf_ker_range`: `P Γ(E) + ℋ` and
+  `Q' Γ(G)` are complements.
+* `TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`: `ker Q = P Γ(E) + ℋ`.
 * `TauCeti.IsSectionClassicalElliptic.harmonicSectionsEquivCohomology`,
   `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_quotient_range`: harmonic sections
   represent the smooth cohomology, which is finite dimensional.
@@ -116,62 +115,66 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 section FormalAdjoint
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [ContinuousFiberNorm V E] in
-/-- **The range of an operator meets the kernel of its formal adjoint only in `0`.** If `P'` is a
-formal adjoint of `P : Γ(E) → Γ(F)` for the Hermitian metrics and a measure `μ` positive on
-nonempty open sets, then `P' (P u) = 0` forces `P u = 0`, since
-`∫ ‖P u‖² dμ = ∫ ⟪u, P' (P u)⟫ dμ`. -/
-theorem disjoint_range_ker_of_forall_integral_inner_eq [μ.IsOpenPosMeasure]
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) :
-    Disjoint (LinearMap.range P) (LinearMap.ker P') := by
-  rw [Submodule.disjoint_def]
-  rintro _ ⟨u, rfl⟩ hu
-  refine ContMDiffSection.toLp_injective 2 μ ?_
-  rw [map_zero, ← inner_self_eq_zero (𝕜 := ℂ), ContMDiffSection.inner_toLp, hPP',
-    LinearMap.mem_ker.1 hu]
-  simp
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The `L²` pairing of the Laplacian `Δ = P P' + Q' Q` with smooth sections:
+`⟪Δ u, v⟫ = ⟪P' u, P' v⟫ + ⟪Q u, Q v⟫`. -/
+private theorem inner_toLp_comp_add_comp_apply
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ)
+    (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    ⟪ContMDiffSection.toLp 2 μ ((P ∘ₗ P' + Q' ∘ₗ Q) u), ContMDiffSection.toLp 2 μ v⟫_ℂ =
+      ⟪ContMDiffSection.toLp 2 μ (P' u), ContMDiffSection.toLp 2 μ (P' v)⟫_ℂ +
+        ⟪ContMDiffSection.toLp 2 μ (Q u), ContMDiffSection.toLp 2 μ (Q v)⟫_ℂ := by
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, map_add, inner_add_left,
+    ContMDiffSection.inner_toLp, hPP',
+    ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ']
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [ContinuousFiberNorm V E]
-  [ContinuousFiberNorm X G] in
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- The Laplacian `P P' + Q' Q` is formally self-adjoint. -/
 private theorem integral_inner_comp_add_comp
     (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
     (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ)
     (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
     ∫ x, ⟪(P ∘ₗ P' + Q' ∘ₗ Q) u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, (P ∘ₗ P' + Q' ∘ₗ Q) v x⟫_ℂ ∂μ := by
-  rw [← ContMDiffSection.inner_toLp, ← ContMDiffSection.inner_toLp, LinearMap.add_apply,
-    LinearMap.add_apply, map_add, map_add, inner_add_left, inner_add_right, LinearMap.comp_apply,
-    LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, ContMDiffSection.inner_toLp,
-    ContMDiffSection.inner_toLp, ContMDiffSection.inner_toLp, ContMDiffSection.inner_toLp, hPP',
-    ← ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hPP',
-    ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ', ← hQQ']
+  rw [← ContMDiffSection.inner_toLp, ← ContMDiffSection.inner_toLp,
+    ← inner_conj_symm (ContMDiffSection.toLp 2 μ u), inner_toLp_comp_add_comp_apply hPP' hQQ',
+    inner_toLp_comp_add_comp_apply hPP' hQQ']
+  simp only [map_add, inner_conj_symm]
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- A smooth section killed by the Laplacian `P P' + Q' Q` is harmonic, killed by `P'` and by `Q`:
-`∫ ⟪Δ h, h⟫ dμ = ∫ ‖P' h‖² dμ + ∫ ‖Q h‖² dμ`. -/
+`⟪Δ h, h⟫ = ‖P' h‖² + ‖Q h‖²` in `L²`. -/
 private theorem mem_ker_inf_ker_of_comp_add_comp_apply_eq_zero [μ.IsOpenPosMeasure]
     (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
     (hQQ' : ∀ u v, ∫ x, ⟪Q u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q' v x⟫_ℂ ∂μ)
     {h : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} (hh : (P ∘ₗ P' + Q' ∘ₗ Q) h = 0) :
     h ∈ LinearMap.ker P' ⊓ LinearMap.ker Q := by
-  have hsum : ⟪ContMDiffSection.toLp 2 μ (P' h), ContMDiffSection.toLp 2 μ (P' h)⟫_ℂ +
-      ⟪ContMDiffSection.toLp 2 μ (Q h), ContMDiffSection.toLp 2 μ (Q h)⟫_ℂ = 0 := by
-    have h0 : ⟪ContMDiffSection.toLp 2 μ ((P ∘ₗ P' + Q' ∘ₗ Q) h),
-        ContMDiffSection.toLp 2 μ h⟫_ℂ = 0 := by
-      rw [hh, map_zero, inner_zero_left]
-    rwa [LinearMap.add_apply, map_add, inner_add_left, LinearMap.comp_apply, LinearMap.comp_apply,
-      ContMDiffSection.inner_toLp, ContMDiffSection.inner_toLp, hPP',
-      ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ',
-      ← ContMDiffSection.inner_toLp, ← ContMDiffSection.inner_toLp] at h0
-  rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at hsum
-  have hsum' : ‖ContMDiffSection.toLp 2 μ (P' h)‖ ^ 2 +
-      ‖ContMDiffSection.toLp 2 μ (Q h)‖ ^ 2 = 0 :=
-    Complex.ofReal_injective (by push_cast; exact hsum)
-  rw [add_eq_zero_iff_of_nonneg (by positivity) (by positivity)] at hsum'
-  refine ⟨LinearMap.mem_ker.2 (ContMDiffSection.toLp_injective 2 μ ?_),
-    LinearMap.mem_ker.2 (ContMDiffSection.toLp_injective 2 μ ?_)⟩
-  · rw [map_zero, ← norm_eq_zero, ← sq_eq_zero_iff, hsum'.1]
-  · rw [map_zero, ← norm_eq_zero, ← sq_eq_zero_iff, hsum'.2]
+  have hsum := inner_toLp_comp_add_comp_apply hPP' hQQ' h h
+  rw [hh, map_zero, inner_zero_left, inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at hsum
+  norm_cast at hsum
+  rw [eq_comm, RCLike.ofReal_eq_zero, add_eq_zero_iff_of_nonneg (by positivity) (by positivity),
+    sq_eq_zero_iff, sq_eq_zero_iff, norm_eq_zero, norm_eq_zero] at hsum
+  exact ⟨LinearMap.mem_ker.2 (ContMDiffSection.toLp_injective 2 μ (by rw [hsum.1, map_zero])),
+    LinearMap.mem_ker.2 (ContMDiffSection.toLp_injective 2 μ (by rw [hsum.2, map_zero]))⟩
+
+omit [ContinuousFiberNorm V E] in
+/-- For a measure with a smooth positive density, which charges every nonempty open set, the range
+of an operator meets the kernel of its formal adjoint only in `0`
+(`ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq`). -/
+private theorem disjoint_range_ker_of_hasSmoothPositiveDensity
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) :
+    Disjoint (LinearMap.range P) (LinearMap.ker P') :=
+  haveI := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq hPP'
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
+  [ContinuousFiberNorm W F] [ContinuousFiberNorm X G] in
+/-- If `Q ∘ P = 0`, the range of `P` and the harmonic sections `ker P' ∩ ker Q` lie in `ker Q`. -/
+private theorem range_sup_ker_inf_ker_le_ker (hQP : Q ∘ₗ P = 0) :
+    LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) ≤ LinearMap.ker Q :=
+  sup_le (LinearMap.range_le_ker_iff.2 hQP) inf_le_right
 
 end FormalAdjoint
 
@@ -216,42 +219,6 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeom
 
 include hμ hψ hρψ
 
-/-- A class in `L²(F, μ)` which lies in `H^s(M; F)` for every `s ≥ 0` is the class of a smooth
-section. -/
-private theorem exists_toLp_eq_of_forall_mem_range {f : LpSection ℂ W F 2 μ}
-    (hf : ∀ s (hs : 0 ≤ s),
-      f ∈ Set.range (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs)) :
-    ∃ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯, ContMDiffSection.toLp 2 μ u = f := by
-  obtain ⟨x, rfl⟩ := hf 0 le_rfl
-  obtain ⟨u, hu⟩ := (mem_range_toSectionChartSobolevSpace_iff hψ hρψ x).2 fun a ha ↦ by
-    obtain ⟨y, hy⟩ := hf a ha
-    exact ⟨y, sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ le_rfl
-      ((sectionChartSobolevToLpSection_sectionChartSobolevInclusion he ψ t ρ hρ b hμ hψ hρψ le_rfl
-        ha y).trans hy)⟩
-  exact ⟨u, by rw [← hu, sectionChartSobolevToLpSection_toSectionChartSobolevSpace]⟩
-
-/-- **Smooth regularity of an elliptic realization.** Let `D : Γ(F) → Γ(F)` be an elliptic classical
-pseudodifferential operator of order `k ≥ 0` on a compact manifold. If its realization in
-`L²(F, μ)` maps an element `y` of its domain to the class of a smooth section, then `y` is the class
-of a smooth section: `y` lies in `H^{s + k}(M; F)` for every `s ≥ 0`. -/
-private theorem exists_toLp_eq_of_sectionChartSobolevRealization_eq
-    {D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {k : ℝ}
-    (hk : 0 ≤ k) (hD : D ∈ sectionClassicalPseudodifferentialOperators k)
-    (hDe : IsSectionClassicalElliptic k D)
-    (y : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ D
-      hk).domain) {g : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hy : sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ D hk y =
-      ContMDiffSection.toLp 2 μ g) :
-    ∃ w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
-      ContMDiffSection.toLp 2 μ w = (y : LpSection ℂ W F 2 μ) := by
-  refine exists_toLp_eq_of_forall_mem_range hμ hψ hρψ fun s hs ↦
-    range_sectionChartSobolevToLpSection_subset he ψ t ρ hρ b hμ hψ hρψ hs
-      (le_add_of_nonneg_right hk) ?_
-  refine (hDe.sectionChartSobolevRealization_apply_mem_range_iff hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ
-    hρ b hψ hρψ hk hD hs y).1 ?_
-  rw [hy]
-  exact ⟨_, sectionChartSobolevToLpSection_toSectionChartSobolevSpace he ψ t ρ hρ b hμ hψ hρψ hs g⟩
-
 include t hρ in
 /-- **The Hodge splitting of a smooth section**, for chart and frame data of `F`: every smooth
 section `f` of `F` is `h + Δ w` with `h` harmonic and `w` smooth, where `Δ = P P' + Q' Q`. -/
@@ -291,8 +258,8 @@ private theorem exists_mem_ker_inf_ker_comp_add_comp_apply_eq_sub
   -- The projection of `f` onto `ker A` is a smooth harmonic section `h`.
   obtain ⟨y, hy, hAy⟩ := LinearPMap.mem_ker_iff.1
     (A.ker.starProjection_apply_mem (ContMDiffSection.toLp 2 μ f))
-  obtain ⟨h, hh⟩ := exists_toLp_eq_of_sectionChartSobolevRealization_eq hμ hψ hρψ hm2.le hΔm hΔ y
-    (g := 0) (by rw [hAy, map_zero])
+  obtain ⟨h, hh⟩ := hΔ.exists_toLp_eq_of_sectionChartSobolevRealization_eq hμ he ψ t ρ hρ b hψ hρψ
+    he ψ t ρ hρ b hψ hρψ hm2.le hΔm y (g := 0) (by rw [hAy, map_zero])
   refine ⟨h, mem_ker_inf_ker_of_comp_add_comp_apply_eq_zero hPP' hQQ'
     (ContMDiffSection.toLp_injective 2 μ ?_), ?_⟩
   · rw [← hAtoLp h y hh, hAy, map_zero]
@@ -300,8 +267,8 @@ private theorem exists_mem_ker_inf_ker_comp_add_comp_apply_eq_sub
   obtain ⟨z, hz⟩ := (hA.exists_apply_eq_iff_mem_orthogonal_ker hres).2
     (A.ker.sub_starProjection_mem_orthogonal (ContMDiffSection.toLp 2 μ f))
   have hz' : A z = ContMDiffSection.toLp 2 μ (f - h) := by rw [hz, hy, ← hh, map_sub]
-  obtain ⟨w, hw⟩ := exists_toLp_eq_of_sectionChartSobolevRealization_eq hμ hψ hρψ hm2.le hΔm hΔ z
-    hz'
+  obtain ⟨w, hw⟩ := hΔ.exists_toLp_eq_of_sectionChartSobolevRealization_eq hμ he ψ t ρ hρ b hψ hρψ
+    he ψ t ρ hρ b hψ hρψ hm2.le hΔm z hz'
   exact ⟨w, ContMDiffSection.toLp_injective 2 μ (by rw [← hAtoLp w z hw, hz'])⟩
 
 end Regularity
@@ -355,34 +322,31 @@ the smooth solutions of `Q f = 0` are the sums `P u + h` with `h` harmonic: the 
 the Hodge decomposition of `f` satisfies `Q (Q' w) = 0`, hence vanishes. -/
 theorem IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker (hQP : Q ∘ₗ P = 0) :
     LinearMap.ker Q = LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) := by
-  refine le_antisymm (fun f hf ↦ ?_) (sup_le (LinearMap.range_le_ker_iff.2 hQP) inf_le_right)
+  refine le_antisymm (fun f hf ↦ ?_) (range_sup_ker_inf_ker_le_ker hQP)
   have hmem : f ∈ LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) ⊔
       LinearMap.range Q' := by
     rw [hΔ.range_sup_ker_inf_ker_sup_range_eq_top hμ hF hP hP' hQ hQ' hPP' hQQ' hm]
     trivial
   obtain ⟨a, ha, _, ⟨w, rfl⟩, rfl⟩ := Submodule.mem_sup.1 hmem
   -- `Q (Q' w) = Q f - Q a = 0`, since `a` lies in `ker Q`.
-  have hQa : Q a = 0 :=
-    LinearMap.mem_ker.1 (sup_le (LinearMap.range_le_ker_iff.2 hQP) inf_le_right ha)
+  have hQa : Q a = 0 := LinearMap.mem_ker.1 (range_sup_ker_inf_ker_le_ker hQP ha)
   have hQw : Q (Q' w) = 0 := by
     rw [← LinearMap.mem_ker.1 hf, map_add, hQa, zero_add]
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  rw [Submodule.disjoint_def.1 (disjoint_range_ker_of_forall_integral_inner_eq
+  rw [Submodule.disjoint_def.1 (disjoint_range_ker_of_hasSmoothPositiveDensity hμ
     (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ')) _ ⟨w, rfl⟩ hQw,
     add_zero]
   exact ha
 
 /-- **The Hodge decomposition is direct.** Under the hypotheses of
 `TauCeti.IsSectionClassicalElliptic.range_sup_ker_inf_ker_sup_range_eq_top`, if `Q ∘ P = 0` the
-smooth sections of `F` are the direct sum of `P Γ(E) ⊕ ℋ` and `Q' Γ(G)`, where `ℋ = ker P' ∩ ker Q`
-are the harmonic sections: `P Γ(E) ⊕ ℋ` lies in `ker Q`, which meets the range of `Q'` only in `0`.
-The summands `P Γ(E)` and `ℋ` are independent since `P Γ(E)` meets `ker P'` only in `0`
-(`TauCeti.disjoint_range_ker_of_forall_integral_inner_eq`). -/
+smooth sections of `F` are the direct sum of `P Γ(E) + ℋ` and `Q' Γ(G)`, where `ℋ = ker P' ∩ ker Q`
+are the harmonic sections: `P Γ(E) + ℋ` lies in `ker Q`, which meets the range of `Q'` only in `0`.
+The summands `P Γ(E)` and `ℋ` are moreover independent since `P Γ(E)` meets `ker P'` only in `0`
+(`ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq`). -/
 theorem IsSectionClassicalElliptic.isCompl_range_sup_ker_inf_ker_range (hQP : Q ∘ₗ P = 0) :
     IsCompl (LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q)) (LinearMap.range Q') := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  refine ⟨Disjoint.mono_left (sup_le (LinearMap.range_le_ker_iff.2 hQP) inf_le_right)
-    (disjoint_range_ker_of_forall_integral_inner_eq
+  refine ⟨Disjoint.mono_left (range_sup_ker_inf_ker_le_ker hQP)
+    (disjoint_range_ker_of_hasSmoothPositiveDensity hμ
       (ContMDiffSection.integral_inner_symm_of_forall_integral_inner_eq hQQ')).symm,
     codisjoint_iff.2 (hΔ.range_sup_ker_inf_ker_sup_range_eq_top hμ hF hP hP' hQ hQ' hPP' hQQ' hm)⟩
 
@@ -390,9 +354,9 @@ theorem IsSectionClassicalElliptic.isCompl_range_sup_ker_inf_ker_range (hQP : Q 
 `TauCeti.IsSectionClassicalElliptic.range_sup_ker_inf_ker_sup_range_eq_top`, if `Q ∘ P = 0` the
 quotient map sends the harmonic sections `ℋ = ker P' ∩ ker Q` isomorphically onto the smooth
 cohomology `ker Q ⧸ range P` of the complex
-`Γ(E) --P--> Γ(F) --Q--> Γ(G)`, since `ker Q = P Γ(E) ⊕ ℋ`
-(`TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`,
-`TauCeti.disjoint_range_ker_of_forall_integral_inner_eq`). -/
+`Γ(E) --P--> Γ(F) --Q--> Γ(G)`, since `ker Q = P Γ(E) + ℋ`
+(`TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker`) and `P Γ(E)` meets `ℋ` only in
+`0` (`ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq`). -/
 def IsSectionClassicalElliptic.harmonicSectionsEquivCohomology (hQP : Q ∘ₗ P = 0) :
     ↥(LinearMap.ker P' ⊓ LinearMap.ker Q) ≃ₗ[ℂ]
       ↥(LinearMap.ker Q) ⧸ (LinearMap.range P).comap (LinearMap.ker Q).subtype :=
@@ -403,9 +367,8 @@ def IsSectionClassicalElliptic.harmonicSectionsEquivCohomology (hQP : Q ∘ₗ P
     · -- A harmonic section in the range of `P` vanishes.
       rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
         Submodule.mem_comap] at hh
-      have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
       exact Subtype.ext ((Submodule.disjoint_def.1
-        (disjoint_range_ker_of_forall_integral_inner_eq hPP')) _ hh h.property.1)
+        (disjoint_range_ker_of_hasSmoothPositiveDensity hμ hPP')) _ hh h.property.1)
     · -- Every class has a harmonic representative.
       obtain ⟨f, rfl⟩ := Submodule.mkQ_surjective _ c
       have hf : (f : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
