@@ -185,17 +185,22 @@ noncomputable def hochschildSimplicialMap (φ : A →ₐ[k] B) (f : M →ₗ[k] 
   app n := ModuleCat.ofHom (hochschildChainsMap φ f n.unop.len)
   naturality _ _ θ := by
     -- Naturality holds for every morphism of the simplex category once it holds for the faces
-    -- and degeneracies, which generate it.
+    -- and degeneracies, which generate it. For a generator, the naturality square of `app` is
+    -- stated with `X.map` of its opposite, which is `X.δ i` or `X.σ i` by definition; `change`
+    -- restates it in that form, with `app` at `⦋n⦌` unfolded to the map of `n`-chains, so that
+    -- `hochschildSimplicial_δ` and `hochschildSimplicial_σ` apply.
     let app : ∀ n, (hochschildSimplicial k A M).obj n ⟶ (hochschildSimplicial k B N).obj n :=
       fun n ↦ ModuleCat.ofHom (hochschildChainsMap φ f n.unop.len)
     refine (SimplexCategory.morphismProperty_eq_top (MorphismProperty.naturalityProperty app).unop
-      (fun i ↦ ?_) (fun i ↦ ?_)).symm.le θ.unop trivial
-    · exact (congrArg₂ (· ≫ ·) (hochschildSimplicial_δ k A M i) rfl).trans
-        ((ModuleCat.hom_ext (hochschildChainFace_comp_hochschildChainsMap φ f hl hr _ i).symm).trans
-          (congrArg₂ (· ≫ ·) rfl (hochschildSimplicial_δ k B N i)).symm)
-    · exact (congrArg₂ (· ≫ ·) (hochschildSimplicial_σ k A M i) rfl).trans
-        ((ModuleCat.hom_ext (hochschildChainDegeneracy_comp_hochschildChainsMap φ f _ i).symm).trans
-          (congrArg₂ (· ≫ ·) rfl (hochschildSimplicial_σ k B N i)).symm)
+      (fun {n} i ↦ ?_) (fun {n} i ↦ ?_)).symm.le θ.unop trivial
+    · change (hochschildSimplicial k A M).δ i ≫ ModuleCat.ofHom (hochschildChainsMap φ f n) =
+        ModuleCat.ofHom (hochschildChainsMap φ f (n + 1)) ≫ (hochschildSimplicial k B N).δ i
+      rw [hochschildSimplicial_δ, hochschildSimplicial_δ]
+      exact ModuleCat.hom_ext (hochschildChainFace_comp_hochschildChainsMap φ f hl hr n i).symm
+    · change (hochschildSimplicial k A M).σ i ≫ ModuleCat.ofHom (hochschildChainsMap φ f (n + 1)) =
+        ModuleCat.ofHom (hochschildChainsMap φ f n) ≫ (hochschildSimplicial k B N).σ i
+      rw [hochschildSimplicial_σ, hochschildSimplicial_σ]
+      exact ModuleCat.hom_ext (hochschildChainDegeneracy_comp_hochschildChainsMap φ f n i).symm
 
 /-- In degree `n`, the morphism of simplicial modules is the map of chains. -/
 @[simp]
@@ -317,16 +322,14 @@ noncomputable def hochschildHomologyMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
     hochschildHomology k A M n →ₗ[k] hochschildHomology k B N n :=
   (HomologicalComplex.homologyMap (hochschildChainComplexMap φ f hl hr) n).hom
 
-/-- The underlying chain of the image of a cycle is the image of its underlying chain. -/
-theorem iCycles_cyclesMap_hochschildChainComplexMap (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+/-- The map on Hochschild homology is the underlying linear map of the homology map of the chain
+map. -/
+theorem hochschildHomologyMap_def (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
     (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
-    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ)
-    (z : (hochschildChainComplex k A M).cycles n) :
-    (hochschildChainComplex k B N).iCycles n
-        (HomologicalComplex.cyclesMap (hochschildChainComplexMap φ f hl hr) n z) =
-      hochschildChainsMap φ f n ((hochschildChainComplex k A M).iCycles n z) := by
-  rw [← ModuleCat.comp_apply, HomologicalComplex.cyclesMap_i, ModuleCat.comp_apply]
-  exact LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr n) _
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (n : ℕ) :
+    hochschildHomologyMap φ f hl hr n =
+      (HomologicalComplex.homologyMap (hochschildChainComplexMap φ f hl hr) n).hom :=
+  (rfl)
 
 /-- The homology map sends the class of a cycle to the class of its image. -/
 @[simp]
