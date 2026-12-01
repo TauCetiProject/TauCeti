@@ -51,7 +51,7 @@ on the cutoffs.
 
 Like every shear, it fixes the weighted paths `(ξ, 0)` and does not change the free variables
 (`ContinuousLinearMap.shearEquiv_comp_inl`, `ContinuousLinearMap.snd_comp_shearEquiv`). By
-`ContinuousLinearMap.detLineCoprodCongr_trans_detLineCoprodTensorEquiv` the isomorphism of
+`ContinuousLinearMap.detLineCoprodTensorEquiv_detLineCongr` the isomorphism of
 determinant lines it induces is therefore compatible with the identifications
 `det D_extended ≃ det D_{A - w'} ⊗ det (∏ i, K i)` for the two families of cutoffs, so the
 orientation of the extended operator obtained from orientations of the weighted operator and of
@@ -292,7 +292,7 @@ theorem cutoffChangeL_add_cutoffChangeL {hsupp' : ∀ i, HasCompactSupport (χ' 
 theorem neg_cutoffChangeL {hsupp' : ∀ i, HasCompactSupport (χ' i - χ i)} :
     -cutoffChangeL (p := p) (K := K) hw hχ hχ' hsupp = cutoffChangeL hw hχ' hχ hsupp' := by
   refine ContinuousLinearMap.ext fun v ↦ (cutoffChangeL_eq_of_prev_ae_eq ?_).symm
-  rw [neg_apply, ← prevL_apply, map_neg, prevL_apply, cutoffChangePath_symm]
+  rw [neg_apply, prev_neg, cutoffChangePath_symm]
   exact (Lp.coeFn_neg _).trans (prev_cutoffChangeL_ae_eq v).neg
 
 /-- **The weighted trajectory operator of the change of cutoffs.** For `AL` the class of

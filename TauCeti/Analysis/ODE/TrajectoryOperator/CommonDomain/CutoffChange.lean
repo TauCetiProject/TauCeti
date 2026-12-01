@@ -48,12 +48,11 @@ shear from a family of cutoffs to itself is the identity, shears compose, and th
 is the shear back.
 
 Like every shear, it fixes the weighted paths `(ξ, 0)` and does not change the free variables
-(`ContinuousLinearMap.shearEquiv_comp_inl`, `ContinuousLinearMap.snd_comp_shearEquiv`). These are
-the hypotheses of
-`ContinuousLinearMap.detLineCoprodCongr_trans_detLineCoprodTensorEquiv` and
-`ContinuousLinearMap.detLineCoprodCongr_trans_detLineCoprodPiTensorEquiv`: the isomorphism
+(`ContinuousLinearMap.shearEquiv_comp_inl`, `ContinuousLinearMap.snd_comp_shearEquiv`). These give
+the hypotheses of `ContinuousLinearMap.detLineCoprodTensorEquiv_detLineCongr` and
+`ContinuousLinearMap.detLineCoprodPiTensorEquiv_detLineCongr`: the isomorphism
 `det D_extended(χ) ≃ det D_extended(χ')` of determinant lines induced by the shear
-(`ContinuousLinearMap.detLineCoprodCongr`) carries the identification
+(`LinearMap.detLineCongr`) carries the identification
 `det D_extended(χ) ≃ det D_{A - w' ι} ⊗ det (∏ i, K i)` of the five-term exact sequence of the
 extension, and its ordered version `det D_extended(χ) ≃ det D_{A - w' ι} ⊗ ⨂ i, det (K i)` for any
 enumeration of the ends, to the identifications for the cutoffs `χ'`. An orientation of the
@@ -235,7 +234,7 @@ theorem neg_domainCutoffChangeL {hsupp' : ∀ i, HasCompactSupport (χ' i - χ i
       domainCutoffChangeL ι hw hχ' hχ hsupp' := by
   refine ContinuousLinearMap.ext fun v ↦
     (domainCutoffChangeL_eq_of_prev_ae_eq _ _ _ _ ?_).symm
-  rw [neg_apply, ← prevL_apply, map_neg, prevL_apply, cutoffChangePath_symm]
+  rw [neg_apply, prev_neg, cutoffChangePath_symm]
   exact (Lp.coeFn_neg _).trans (prev_domainCutoffChangeL_ae_eq _ _ _ _ v).neg
 
 /-- **The extended operator over a common domain does not depend on the cutoffs.** Let `AL` be the

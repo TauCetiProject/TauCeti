@@ -46,11 +46,6 @@ intertwines `D₁.coprod D₂'` with `D₁.coprod D₂` carries the identificati
   the weighted domain;
 * relabelings of the free variables, where `D₂' = D₂ ∘ eΛ` and `e = id × eΛ`.
 
-For an automorphism `e` of `E × Λ` with `(D₁.coprod D₂') ∘ e = D₁.coprod D₂`, the induced
-isomorphism `det (D₁.coprod D₂) ≃ det (D₁.coprod D₂')` is `ContinuousLinearMap.detLineCoprodCongr`.
-When `e` is a change of cutoff, fixing `E × 0` and the second component, it is compatible with the
-two identifications (`ContinuousLinearMap.detLineCoprodCongr_trans_detLineCoprodTensorEquiv`).
-
 When the free directions form a finite product `Λ = Π i, U i`, one factor for each end, an
 enumeration `e : Fin n ≃ κ` of the ends orders the determinant line of `Λ` as a tensor product
 (`TauCeti.detLinePiOrderedEquiv`), and gives the ordered identification
@@ -58,15 +53,12 @@ enumeration `e : Fin n ≃ κ` of the ends orders the determinant line of `Λ` a
 Reordering the ends multiplies it by the Koszul sign of the permutation on the dimensions of the
 factors (`ContinuousLinearMap.detLineCoprodPiTensorEquiv_perm_trans`), and it is compatible with
 changes of cutoff in the same way
-(`ContinuousLinearMap.detLineCoprodCongr_trans_detLineCoprodPiTensorEquiv`).
+(`ContinuousLinearMap.detLineCoprodPiTensorEquiv_detLineCongr`).
 
 ## Main definitions
 
 * `ContinuousLinearMap.detLineCoprodTensorEquiv`: the isomorphism
   `det (D₁.coprod D₂) ≃ det D₁ ⊗ det Λ`.
-* `ContinuousLinearMap.detLineCoprodCongr`: the isomorphism of determinant lines induced by a
-  change of extension data, which is `LinearMap.detLineCongr`
-  (`ContinuousLinearMap.detLineCoprodCongr_eq_detLineCongr`).
 * `ContinuousLinearMap.detLineCoprodPiTensorEquiv`: for a product of free directions and an
   enumeration of its factors, the isomorphism `det (D₁.coprod D₃) ≃ det D₁ ⊗ ⨂ i, det (U i)`.
 
@@ -75,9 +67,8 @@ changes of cutoff in the same way
 * `ContinuousLinearMap.detLineCoprodTensorEquiv_tmul`: its value on exterior products.
 * `ContinuousLinearMap.detLineCoprodTensorEquiv_detLineCongr`: it is natural for changes of the
   extension data fixing `D₁`.
-* `ContinuousLinearMap.detLineCoprodCongr_trans_detLineCoprodTensorEquiv` and
-  `ContinuousLinearMap.detLineCoprodCongr_trans_detLineCoprodPiTensorEquiv`: changes of extension
-  data fixing `E × 0` and the free directions preserve the identifications.
+* `ContinuousLinearMap.detLineCoprodPiTensorEquiv_detLineCongr`: the ordered identification is
+  natural for changes of the extension data fixing `E × 0` and the free directions.
 * `ContinuousLinearMap.detLineCoprodPiTensorEquiv_perm_trans`: the permutation law of the ordered
   identification.
 
@@ -277,50 +268,6 @@ theorem detLineCoprodTensorEquiv_detLineCongr (e : (E × Λ') ≃ₗ[𝕜] E × 
   · induction z using Submodule.Quotient.induction_on with
     | H y => simp
 
-variable (D₁) in
-/-- **The change of extension data on determinant lines.** An isomorphism `e : E × Λ ≃ E × Λ` with
-`(D₁.coprod D₂') ∘ e = D₁.coprod D₂` induces the isomorphism
-`det (D₁.coprod D₂) ≃ det (D₁.coprod D₂')` of determinant lines (`LinearMap.detLineCongr`). When `e`
-fixes `E × 0` pointwise and does not change the second component, as the change of cutoff
-`e (x, l) = (x + L l, l)` with `D₂ = D₂' + D₁ ∘ L` does, it is compatible with the identifications
-`det (D₁.coprod D₂) ≃ det D₁ ⊗ det Λ`
-(`ContinuousLinearMap.detLineCoprodCongr_trans_detLineCoprodTensorEquiv`). -/
-noncomputable def detLineCoprodCongr {D₂' : Λ →L[𝕜] F} (e : (E × Λ) ≃L[𝕜] E × Λ)
-    (hD : (D₁.coprod D₂').comp (e : E × Λ →L[𝕜] E × Λ) = D₁.coprod D₂) :
-    ((D₁.coprod D₂ : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F).detLine ≃ₗ[𝕜]
-      ((D₁.coprod D₂' : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F).detLine :=
-  LinearMap.detLineCongr _ e.toLinearEquiv (LinearEquiv.refl 𝕜 F) (by
-    simpa using congrArg ContinuousLinearMap.toLinearMap hD)
-
-omit [FiniteDimensional 𝕜 (D₁ : E →ₗ[𝕜] F).ker] [FiniteDimensional 𝕜 (F ⧸ (D₁ : E →ₗ[𝕜] F).range)]
-  [FiniteDimensional 𝕜 Λ] in
-/-- `ContinuousLinearMap.detLineCoprodCongr` is the isomorphism `LinearMap.detLineCongr` of
-determinant lines induced by `e` on the domains and the identity on the codomains. -/
-theorem detLineCoprodCongr_eq_detLineCongr {D₂' : Λ →L[𝕜] F} (e : (E × Λ) ≃L[𝕜] E × Λ)
-    (hD : (D₁.coprod D₂').comp (e : E × Λ →L[𝕜] E × Λ) = D₁.coprod D₂)
-    (h : ((D₁.coprod D₂' : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F) ∘ₗ e.toLinearEquiv.toLinearMap =
-      (LinearEquiv.refl 𝕜 F).toLinearMap ∘ₗ ((D₁.coprod D₂ : E × Λ →L[𝕜] F) : E × Λ →ₗ[𝕜] F)) :
-    detLineCoprodCongr D₁ e hD =
-      LinearMap.detLineCongr _ e.toLinearEquiv (LinearEquiv.refl 𝕜 F) h := by
-  rw [detLineCoprodCongr]
-
-/-- **Independence of extension data fixing the free directions.** If `e : E × Λ ≃ E × Λ` fixes
-`E × 0` pointwise, does not change the second component and satisfies
-`(D₁.coprod D₂') ∘ e = D₁.coprod D₂`, then the isomorphism of determinant lines it induces carries
-the identification `det (D₁.coprod D₂) ≃ det D₁ ⊗ det Λ` to the identification for `D₂'`. -/
-theorem detLineCoprodCongr_trans_detLineCoprodTensorEquiv {D₂' : Λ →L[𝕜] F}
-    (e : (E × Λ) ≃L[𝕜] E × Λ)
-    (heE : (e : E × Λ →L[𝕜] E × Λ).comp (.inl 𝕜 E Λ) = .inl 𝕜 E Λ)
-    (heΛ : (ContinuousLinearMap.snd 𝕜 E Λ).comp (e : E × Λ →L[𝕜] E × Λ) = .snd 𝕜 E Λ)
-    (hD : (D₁.coprod D₂').comp (e : E × Λ →L[𝕜] E × Λ) = D₁.coprod D₂) :
-    (detLineCoprodCongr D₁ e hD).trans (detLineCoprodTensorEquiv D₁ D₂') =
-      detLineCoprodTensorEquiv D₁ D₂ := by
-  refine LinearEquiv.ext fun t ↦ ?_
-  rw [LinearEquiv.trans_apply, detLineCoprodCongr,
-    detLineCoprodTensorEquiv_detLineCongr e.toLinearEquiv (LinearEquiv.refl 𝕜 Λ)
-      (fun x ↦ congr($heE x)) (fun p ↦ congr($heΛ p))]
-  simp
-
 end Naturality
 
 section Ordered
@@ -381,21 +328,22 @@ theorem detLineCoprodPiTensorEquiv_perm_trans (σ : Equiv.Perm (Fin n)) (e : Fin
 
 /-- **Independence of extension data fixing the ordered free directions.** If
 `e : E × Π i, U i ≃ E × Π i, U i` fixes `E × 0` pointwise, does not change the second component and
-satisfies `(D₁.coprod D₃') ∘ e = D₁.coprod D₃`, then the isomorphism of determinant lines it
-induces carries the ordered identification for `D₃` to the one for `D₃'`, for every enumeration of
-the factors. -/
-theorem detLineCoprodCongr_trans_detLineCoprodPiTensorEquiv {D₃' : ((i : κ) → U i) →L[𝕜] F}
-    (e : (E × ((i : κ) → U i)) ≃L[𝕜] E × ((i : κ) → U i))
-    (heE : (e : E × ((i : κ) → U i) →L[𝕜] E × ((i : κ) → U i)).comp (.inl 𝕜 E ((i : κ) → U i)) =
-      .inl 𝕜 E ((i : κ) → U i))
-    (heU : (ContinuousLinearMap.snd 𝕜 E ((i : κ) → U i)).comp
-      (e : E × ((i : κ) → U i) →L[𝕜] E × ((i : κ) → U i)) = .snd 𝕜 E ((i : κ) → U i))
-    (hD : (D₁.coprod D₃').comp (e : E × ((i : κ) → U i) →L[𝕜] E × ((i : κ) → U i)) =
-      D₁.coprod D₃) (f : Fin n ≃ κ) :
-    (detLineCoprodCongr D₁ e hD).trans (detLineCoprodPiTensorEquiv D₁ D₃' f) =
-      detLineCoprodPiTensorEquiv D₁ D₃ f := by
-  rw [detLineCoprodPiTensorEquiv, detLineCoprodPiTensorEquiv, ← LinearEquiv.trans_assoc,
-    detLineCoprodCongr_trans_detLineCoprodTensorEquiv e heE heU hD]
+intertwines `D₁.coprod D₃'` with `D₁.coprod D₃`, then transporting determinant lines along `e`
+(`LinearMap.detLineCongr`) carries the ordered identification for `D₃'` to the one for `D₃`, for
+every enumeration of the factors. -/
+theorem detLineCoprodPiTensorEquiv_detLineCongr {D₃' : ((i : κ) → U i) →L[𝕜] F}
+    (e : (E × ((i : κ) → U i)) ≃ₗ[𝕜] E × ((i : κ) → U i)) (heE : ∀ x, e (x, 0) = (x, 0))
+    (heU : ∀ p, (e p).2 = p.2)
+    (hD : ((D₁.coprod D₃ : E × ((i : κ) → U i) →L[𝕜] F) : E × ((i : κ) → U i) →ₗ[𝕜] F) ∘ₗ
+        e.toLinearMap = (LinearEquiv.refl 𝕜 F).toLinearMap ∘ₗ
+        ((D₁.coprod D₃' : E × ((i : κ) → U i) →L[𝕜] F) : E × ((i : κ) → U i) →ₗ[𝕜] F))
+    (f : Fin n ≃ κ)
+    (t : ((D₁.coprod D₃' : E × ((i : κ) → U i) →L[𝕜] F) :
+      E × ((i : κ) → U i) →ₗ[𝕜] F).detLine) :
+    detLineCoprodPiTensorEquiv D₁ D₃ f (LinearMap.detLineCongr _ e (LinearEquiv.refl 𝕜 F) hD t) =
+      detLineCoprodPiTensorEquiv D₁ D₃' f t := by
+  simp [detLineCoprodPiTensorEquiv,
+    detLineCoprodTensorEquiv_detLineCongr e (LinearEquiv.refl 𝕜 _) heE heU hD]
 
 end Ordered
 
