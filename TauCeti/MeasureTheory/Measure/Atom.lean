@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.Order.Filter.CountableSeparatingOn
 
+import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.MeasureTheory.Measure.ZeroOne
 
 /-!
@@ -259,31 +260,16 @@ open Function in
 /-- **Atom partitions generating the σ-algebra.** Let pairwise disjoint measurable sets `Aᵢ` of
 positive measure cover `X` and generate its σ-algebra. Then every set of finite measure lies in the
 union of countably many of the `Aᵢ`, even if there are uncountably many of them: each set of the
-generated σ-algebra or its complement lies in countably many `Aᵢ`, and a set of finite measure
-contains only countably many of the `Aᵢ`. -/
+generated σ-algebra or its complement lies in countably many `Aᵢ`
+(`MeasurableSet.exists_countable_subset_biUnion_or_compl_subset_biUnion`), and a set of finite
+measure contains only countably many of the `Aᵢ`. -/
 theorem exists_countable_subset_biUnion_of_le_generateFrom {ι : Type*} {A : ι → Set X}
     (hA : ∀ i, MeasurableSet (A i)) (hA0 : ∀ i, μ (A i) ≠ 0) (hd : Pairwise (Disjoint on A))
     (hcov : ⋃ i, A i = univ) (hgen : ‹MeasurableSpace X› ≤ MeasurableSpace.generateFrom (range A))
     {s : Set X} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) :
     ∃ J : Set ι, J.Countable ∧ s ⊆ ⋃ i ∈ J, A i := by
-  have key (t : Set X) (ht : MeasurableSet[MeasurableSpace.generateFrom (range A)] t) :
-      (∃ J : Set ι, J.Countable ∧ t ⊆ ⋃ i ∈ J, A i) ∨
-        ∃ J : Set ι, J.Countable ∧ tᶜ ⊆ ⋃ i ∈ J, A i := by
-    induction t, ht using MeasurableSpace.generateFrom_induction with
-    | hC t ht _ =>
-      obtain ⟨i, rfl⟩ := ht
-      exact .inl ⟨{i}, countable_singleton i, by simp⟩
-    | empty => exact .inl ⟨∅, countable_empty, by simp⟩
-    | compl t _ ih => exact ih.symm.imp id fun ⟨J, hJ, h⟩ ↦ ⟨J, hJ, by rwa [compl_compl]⟩
-    | iUnion t _ ih =>
-      by_cases h : ∀ n, ∃ J : Set ι, J.Countable ∧ t n ⊆ ⋃ i ∈ J, A i
-      · choose J hJ hJt using h
-        exact .inl ⟨⋃ n, J n, countable_iUnion hJ, iUnion_subset fun n ↦
-          (hJt n).trans (biUnion_subset_biUnion_left (subset_iUnion J n))⟩
-      · obtain ⟨n, hn⟩ := not_forall.1 h
-        obtain ⟨J, hJ, hJt⟩ := (ih n).resolve_left hn
-        exact .inr ⟨J, hJ, (compl_subset_compl.2 (subset_iUnion t n)).trans hJt⟩
-  obtain h | ⟨J, hJ, hJs⟩ := key s (hgen s hs)
+  obtain h | ⟨J, hJ, hJs⟩ :=
+    (hgen s hs).exists_countable_subset_biUnion_or_compl_subset_biUnion
   · exact h
   -- Only countably many `Aᵢ` meet `s` in positive measure; every `Aᵢ` with `i ∉ J` lies in `s`.
   have hK := countable_meas_pos_of_disjoint_of_meas_iUnion_ne_top μ (fun i ↦ (hA i).inter hs)

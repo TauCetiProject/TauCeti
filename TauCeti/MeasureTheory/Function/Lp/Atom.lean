@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.SpanningSets
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
@@ -173,14 +174,6 @@ private theorem setIntegral_atomDensity (hp : p ≠ ∞) (hA : ∀ i, μ.IsAtom 
   · rw [Φ.apply_toLp_indicator_eq_setIntegral_of_atom (Lp.memLp f) hi (hA i)]
     simp [atomDensity, hi]
 
-/-- The integral pairing `L^q(μ; X*) → Lᵖ(μ; X)*` is isometric if `p ≠ 1`, or if `μ` is
-σ-finite. -/
-private theorem norm_bochnerDualMap_of_ne_one_or_sigmaFinite (hμ : p ≠ 1 ∨ SigmaFinite μ)
-    (g : Lp (StrongDual 𝕜 X) q μ) : ‖bochnerDualMap 𝕜 X μ p q g‖ = ‖g‖ := by
-  rcases hμ with hp1 | _
-  · exact norm_bochnerDualMap_of_ne_top ((ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp1) g
-  · exact norm_bochnerDualMap g
-
 /-- **Finitely many atoms.** For finitely many pairwise disjoint atoms `Aᵢ`, `i ∈ F`, and a
 functional `Φ` on `Lᵖ(μ; X)`, `1 ≤ p < ∞`, the function equal on each `Aᵢ` to the density of `Φ`
 on `Aᵢ` and vanishing elsewhere has `L^q` norm at most `‖Φ‖`, provided that `p ≠ 1` or `μ` is
@@ -240,16 +233,10 @@ private theorem countable_atomDensity_ne_zero (hp : p ≠ ∞) (hμ : p ≠ 1 �
     have hsum (F : Finset ι) :
         ∑ i ∈ F, ‖c i‖ₑ ^ q.toReal * μ (A i) ≤ ENNReal.ofReal ‖Φ‖ ^ q.toReal := by
       have h := eLpNorm_sum_indicator_le (q := q) hp (.inl hp1) hA hd Φ F
-      rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq (Finset.aestronglyMeasurable_fun_sum F
+      rwa [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq (Finset.aestronglyMeasurable_fun_sum F
         fun i _ ↦ aestronglyMeasurable_const.indicator (hA i).measurableSet), one_div,
-        ENNReal.rpow_inv_le_iff hr] at h
-      refine le_trans (le_of_eq ?_) ((setLIntegral_le_lintegral (⋃ i ∈ F, A i) _).trans h)
-      rw [lintegral_biUnion_finset (hd.set_pairwise _) fun i _ ↦ (hA i).measurableSet]
-      refine Finset.sum_congr rfl fun i hi ↦ ?_
-      rw [← setLIntegral_const, setLIntegral_congr_fun (hA i).measurableSet fun x hx ↦ ?_]
-      rw [Finset.sum_eq_single i
-        (fun j _ hj ↦ indicator_of_notMem (disjoint_left.1 (hd hj.symm) hx) _)
-        (fun h ↦ (h hi).elim), indicator_of_mem hx]
+        ENNReal.rpow_inv_le_iff hr, lintegral_enorm_rpow_sum_indicator_const μ
+          (fun i _ ↦ (hA i).measurableSet) (hd.set_pairwise _) c hr] at h
     have htsum : ∑' i, ‖c i‖ₑ ^ q.toReal * μ (A i) ≠ ∞ :=
       ne_top_of_le_ne_top (ENNReal.rpow_ne_top_of_nonneg hr.le ENNReal.ofReal_ne_top)
         (CompleteLattice.summable.tsum_le_of_sum_le hsum)
@@ -300,8 +287,8 @@ many of them, and let `p ≠ 1` or `μ` be σ-finite. Every continuous linear fu
 `x ↦ μ(Aᵢ)⁻¹ Φ (1_{Aᵢ} x)`. Atoms of infinite measure carry no nonzero `Lᵖ` functions
 (`MeasureTheory.MemLp.ae_eq_zero_restrict_of_measure_eq_top_of_isAtom`), and there `g` may be
 taken to vanish. No condition on `X` is needed: the density on an atom is a single functional.
-Since the pairing is isometric (`TauCeti.norm_bochnerDualMap_of_ne_top`,
-`TauCeti.norm_bochnerDualMap`), `‖g‖ = ‖Φ‖`.
+Since the pairing is isometric (`TauCeti.norm_bochnerDualMap_of_ne_one_or_sigmaFinite`),
+`‖g‖ = ‖Φ‖`.
 
 The covering hypothesis `hcov` holds for a countable family covering almost every point (take all
 indices), and for any family, countable or not, that covers `S` and generates its σ-algebra
