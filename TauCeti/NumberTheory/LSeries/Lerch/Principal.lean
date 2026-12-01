@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LSeries.Lerch.Differential
 public import TauCeti.NumberTheory.LSeries.Lerch.Integral
-import TauCeti.Analysis.Complex.Basic
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
@@ -78,44 +77,6 @@ private theorem re_add_reIndex_pos (x : ℂ) : 0 < (x + reIndex x).re := by
     Complex.one_re]
   linarith
 
-/-- Two functions analytic on the cut plane `ℂ \ [1, ∞)` that agree on the unit disc agree on the
-whole cut plane. -/
-private theorem eq_of_eqOn_ball {f g : ℂ → ℂ}
-    (hf : AnalyticOnNhd ℂ f {w | 1 - w ∈ Complex.slitPlane})
-    (hg : AnalyticOnNhd ℂ g {w | 1 - w ∈ Complex.slitPlane}) (h : ∀ w, ‖w‖ < 1 → f w = g w)
-    {z : ℂ} (hz : 1 - z ∈ Complex.slitPlane) : f z = g z :=
-  hf.eqOn_of_preconnected_of_eventuallyEq hg
-    Complex.isPreconnected_setOf_one_sub_mem_slitPlane (by simp)
-    (Eventually.mono (isOpen_ball.mem_nhds (mem_ball_self one_pos))
-      fun w hw => h w (mem_ball_zero_iff.mp hw)) hz
-
-/-- Iterating `shiftedEulerOp c` in the `z` variable preserves joint analyticity in `(s, z, c)`. -/
-private theorem analyticOnNhd_iterate_shiftedEulerOp {U : Set (ℂ × ℂ × ℂ)} (hU : IsOpen U)
-    {F : ℂ × ℂ × ℂ → ℂ} (hF : AnalyticOnNhd ℂ F U) (k : ℕ) :
-    AnalyticOnNhd ℂ (fun p => (shiftedEulerOp p.2.2)^[k] (fun w => F (p.1, w, p.2.2)) p.2.1) U := by
-  induction k with
-  | zero => simpa using hF
-  | succ k ih =>
-    let G : ℂ × ℂ × ℂ → ℂ := fun p =>
-      (shiftedEulerOp p.2.2)^[k] (fun w => F (p.1, w, p.2.2)) p.2.1
-    let L : (ℂ × ℂ × ℂ →L[ℂ] ℂ) →L[ℂ] ℂ := ContinuousLinearMap.apply ℂ ℂ (0, 1, 0)
-    have hstep : ∀ p ∈ U, p.2.1 * L (fderiv ℂ G p) + p.2.2 * G p =
-        (shiftedEulerOp p.2.2)^[k + 1] (fun w => F (p.1, w, p.2.2)) p.2.1 := by
-      intro p hp
-      have hline : HasDerivAt (fun w : ℂ => ((p.1, w, p.2.2) : ℂ × ℂ × ℂ)) (0, 1, 0) p.2.1 :=
-        (hasDerivAt_const _ _).prodMk ((hasDerivAt_id' _).prodMk (hasDerivAt_const _ _))
-      have hG : HasFDerivAt G (fderiv ℂ G p) p := (ih p hp).differentiableAt.hasFDerivAt
-      -- Elaborating the composite before comparing it with the stated slice avoids a failed
-      -- higher-order unification of `G ∘ (p.1, ·, p.2.2)` against `fun w => G (p.1, w, p.2.2)`.
-      have hd : HasDerivAt (fun w => G (p.1, w, p.2.2)) (L (fderiv ℂ G p)) p.2.1 := by
-        have h := hG.comp_hasDerivAt_of_eq p.2.1 hline rfl
-        exact h
-      rw [iterate_succ_apply', shiftedEulerOp_apply, hd.deriv]
-    refine AnalyticOnNhd.congr hU (fun p hp => ?_) hstep
-    exact ((analyticAt_fst.comp analyticAt_snd).mul
-      (L.analyticAt _ |>.comp (ih.fderiv p hp))).add ((analyticAt_snd.comp analyticAt_snd).mul
-        (ih p hp))
-
 /-! ### Lowering the principal integral in `s` -/
 
 /-- The `M`-fold lowering `(z ∂_z + c)^M` of the principal integral at `s + M`. -/
@@ -150,11 +111,12 @@ private noncomputable def lerchLowered (p : ℂ × ℂ × ℂ) : ℂ :=
 private theorem lowered_eq_lerchLowered {M : ℕ} {s z c : ℂ} (hs : 0 < (s + M).re)
     (hz : 1 - z ∈ Complex.slitPlane) (hc : 0 < c.re) :
     lowered M (s, z, c) = lerchLowered (s, z, c) :=
-  eq_of_eqOn_ball (f := fun w => lowered M (s, w, c))
+  Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball (f := fun w => lowered M (s, w, c))
     (g := fun w => lowered (reIndex s) (s, w, c))
     (fun w hw => (analyticAt_lowered hs hw hc).curry_right.curry_left)
     (fun w hw => (analyticAt_lowered (re_add_reIndex_pos s) hw hc).curry_right.curry_left)
     (fun w hw => by
+      simp only [mem_ball_zero_iff] at hw ⊢
       rw [lowered_eq_lerchSeries hs hw hc, lowered_eq_lerchSeries (re_add_reIndex_pos s) hw hc])
     hz
 
@@ -217,6 +179,11 @@ private noncomputable def shifted (N : ℕ) (p : ℂ × ℂ × ℂ) : ℂ :=
   (∑ j ∈ Finset.range N, p.2.1 ^ j * Complex.exp (-p.1 * Complex.log (j + p.2.2))) +
     p.2.1 ^ N * lerchLowered (p.1, p.2.1, p.2.2 + N)
 
+/-- `lerchPrincipal` is `shifted` with the default number `reIndex c` of shifts. -/
+private theorem lerchPrincipal_eq_shifted (p : ℂ × ℂ × ℂ) :
+    lerchPrincipal p = shifted (reIndex p.2.2) p := by
+  rfl
+
 private theorem analyticAt_shifted {N : ℕ} {s z c : ℂ} (hz : 1 - z ∈ Complex.slitPlane)
     (hc : c ∈ Complex.slitPlane) (hcN : 0 < (c + N).re) : AnalyticAt ℂ (shifted N) (s, z, c) := by
   have hL : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => lerchLowered (p.1, p.2.1, p.2.2 + N)) (s, z, c) :=
@@ -237,12 +204,14 @@ private theorem shifted_eq_lerchSeries {N : ℕ} {s z c : ℂ} (hz : ‖z‖ < 1
 
 private theorem shifted_eq_lerchPrincipal {N : ℕ} {s z c : ℂ} (hz : 1 - z ∈ Complex.slitPlane)
     (hc : c ∈ Complex.slitPlane) (hcN : 0 < (c + N).re) :
-    shifted N (s, z, c) = lerchPrincipal (s, z, c) :=
-  eq_of_eqOn_ball (f := fun w => shifted N (s, w, c))
-    (g := fun w => shifted (reIndex c) (s, w, c))
+    shifted N (s, z, c) = lerchPrincipal (s, z, c) := by
+  rw [lerchPrincipal_eq_shifted]
+  exact Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
+    (f := fun w => shifted N (s, w, c)) (g := fun w => shifted (reIndex c) (s, w, c))
     (fun w hw => (analyticAt_shifted hw hc hcN).curry_right.curry_left)
     (fun w hw => (analyticAt_shifted hw hc (re_add_reIndex_pos c)).curry_right.curry_left)
     (fun w hw => by
+      simp only [mem_ball_zero_iff] at hw ⊢
       rw [shifted_eq_lerchSeries hw hcN, shifted_eq_lerchSeries hw (re_add_reIndex_pos c)]) hz
 
 /-- Construction formula for `lerchPrincipal`: for any `N, M : ℕ` with `0 < re (c + N)` and
@@ -259,7 +228,7 @@ theorem lerchPrincipal_eq_sum_range_add_pow_mul_iterate {s z c : ℂ}
   rw [← shifted_eq_lerchPrincipal hz hc hcN]
   dsimp only [shifted]
   rw [← lowered_eq_lerchLowered hsM hz hcN]
-  rfl
+  dsimp only [lowered]
 
 /-- For `0 < re c` and any `M : ℕ` with `0 < re (s + M)`, `Φ(z, s, c)` is the `M`-fold lowering
 `(z ∂_z + c)^M` of the principal integral at `(s + M, z, c)`. -/
@@ -299,8 +268,9 @@ theorem analyticOnNhd_lerchPrincipal_middle (s : ℂ) {c : ℂ} (hc : c ∈ Comp
 /-- On the open unit disc, `lerchPrincipal (s, z, c)` is the Lerch series `lerchSeries z s c`, for
 every `s` and `c`. -/
 theorem lerchPrincipal_eq_lerchSeries (s : ℂ) {z : ℂ} (hz : ‖z‖ < 1) (c : ℂ) :
-    lerchPrincipal (s, z, c) = lerchSeries z s c :=
-  shifted_eq_lerchSeries (N := reIndex c) hz (re_add_reIndex_pos c)
+    lerchPrincipal (s, z, c) = lerchSeries z s c := by
+  rw [lerchPrincipal_eq_shifted]
+  exact shifted_eq_lerchSeries hz (re_add_reIndex_pos c)
 
 /-- On `0 < re s`, `1 - z ∈ Complex.slitPlane`, `0 < re c`, `lerchPrincipal` is the principal
 integral `lerchIntegral`. -/
@@ -316,10 +286,12 @@ theorem eqOn_lerchPrincipal {F : ℂ × ℂ × ℂ → ℂ} (hF : AnalyticOnNhd 
     EqOn F lerchPrincipal lerchPrincipalDomain := by
   rintro ⟨s, z, c⟩ hp
   obtain ⟨hz, hc⟩ := mem_lerchPrincipalDomain.mp hp
-  exact eq_of_eqOn_ball (f := fun w => F (s, w, c)) (g := fun w => lerchPrincipal (s, w, c))
+  exact Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball (f := fun w => F (s, w, c))
+    (g := fun w => lerchPrincipal (s, w, c))
     (fun w hw => (hF (s, w, c) (mem_lerchPrincipalDomain.mpr ⟨hw, hc⟩)).curry_right.curry_left)
     (analyticOnNhd_lerchPrincipal_middle s hc)
     (fun w hw => by
+      simp only [mem_ball_zero_iff] at hw ⊢
       rw [hFs (s, w, c) (mem_lerchSeriesDomain.mpr ⟨hw, hc⟩),
         lerchPrincipal_eq_lerchSeries s hw c]) hz
 
@@ -340,13 +312,15 @@ theorem lerchPrincipal_eq_sum_range_add_pow_mul_add_natCast_right {s z c : ℂ}
         z ^ N * lerchPrincipal (s, z, c + N) := by
   have hcN : c + N ∈ Complex.slitPlane := by
     simpa [add_comm] using forall_natCast_add_mem_slitPlane_iff.mpr hc N
-  refine eq_of_eqOn_ball (f := fun w => lerchPrincipal (s, w, c))
+  refine Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
+    (f := fun w => lerchPrincipal (s, w, c))
     (g := fun w => (∑ j ∈ Finset.range N, w ^ j * Complex.exp (-s * Complex.log (j + c))) +
       w ^ N * lerchPrincipal (s, w, c + N))
     (analyticOnNhd_lerchPrincipal_middle s hc)
     (fun w hw => (Finset.analyticAt_fun_sum _ fun j _ => (analyticAt_id.pow j).mul
       analyticAt_const).add ((analyticAt_id.pow N).mul
         (analyticOnNhd_lerchPrincipal_middle s hcN w hw))) (fun w hw => ?_) hz
+  simp only [mem_ball_zero_iff] at hw ⊢
   rw [lerchPrincipal_eq_lerchSeries s hw c, lerchPrincipal_eq_lerchSeries s hw (c + N)]
   exact lerchSeries_eq_sum_range_add_pow_mul_add_natCast_right (summable_lerchSeries_term hw s c) N
 
@@ -365,10 +339,12 @@ theorem mul_deriv_lerchPrincipal_middle_add_mul (s : ℂ) {z c : ℂ}
     z * deriv (fun w => lerchPrincipal (s, w, c)) z + c * lerchPrincipal (s, z, c) =
       lerchPrincipal (s - 1, z, c) := by
   have hF := analyticOnNhd_lerchPrincipal_middle s hc
-  refine eq_of_eqOn_ball (f := fun w => w * deriv (fun u => lerchPrincipal (s, u, c)) w +
-      c * lerchPrincipal (s, w, c)) (g := fun w => lerchPrincipal (s - 1, w, c))
+  refine Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
+    (f := fun w => w * deriv (fun u => lerchPrincipal (s, u, c)) w + c * lerchPrincipal (s, w, c))
+    (g := fun w => lerchPrincipal (s - 1, w, c))
     (fun w hw => (analyticAt_id.mul (hF w hw).deriv).add (analyticAt_const.mul (hF w hw)))
     (analyticOnNhd_lerchPrincipal_middle (s - 1) hc) (fun w hw => ?_) hz
+  simp only [mem_ball_zero_iff] at hw ⊢
   have hloc : (fun u => lerchPrincipal (s, u, c)) =ᶠ[𝓝 w] fun u => lerchSeries u s c := by
     filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hw)] with u hu
     exact lerchPrincipal_eq_lerchSeries s (mem_ball_zero_iff.mp hu) c
@@ -388,7 +364,7 @@ theorem hasDerivAt_lerchPrincipal_right (s : ℂ) {z c : ℂ} (hz : 1 - z ∈ Co
         (hasDerivAt_const _ _).prodMk ((hasDerivAt_const _ _).prodMk (hasDerivAt_id' _))
       exact (analyticOnNhd_lerchPrincipal (s, w, c) (mem_lerchPrincipalDomain.mpr ⟨hw, hc⟩)
         ).differentiableAt.hasFDerivAt.comp_hasDerivAt c hline
-  refine (hd z hz).congr_deriv (eq_of_eqOn_ball
+  refine (hd z hz).congr_deriv (Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
     (f := fun w => L (fderiv ℂ lerchPrincipal (s, w, c)))
     (g := fun w => -s * lerchPrincipal (s + 1, w, c))
     (fun w hw => L.analyticAt _ |>.comp
@@ -396,6 +372,7 @@ theorem hasDerivAt_lerchPrincipal_right (s : ℂ) {z c : ℂ} (hz : 1 - z ∈ Co
         (mem_lerchPrincipalDomain.mpr ⟨hw, hc⟩)).curry_right.curry_left))
     (fun w hw => analyticAt_const.mul (analyticOnNhd_lerchPrincipal_middle (s + 1) hc w hw))
     (fun w hw => ?_) hz)
+  simp only [mem_ball_zero_iff] at hw ⊢
   have hloc : (fun u => lerchPrincipal (s, w, u)) =ᶠ[𝓝 c] fun u => lerchSeries w s u :=
     Eventually.of_forall fun u => lerchPrincipal_eq_lerchSeries s hw u
   rw [← (hd w (Complex.one_sub_mem_slitPlane_of_norm_lt_one hw)).deriv, hloc.deriv_eq,
@@ -433,13 +410,15 @@ theorem lerchPrincipal_neg_nat_left_eq_div (m : ℕ) {z c : ℂ} (hz : 1 - z ∈
     (hc : c ∈ Complex.slitPlane) :
     lerchPrincipal (-(m : ℂ), z, c) =
       (shiftedEulerianPolynomial c m).eval z / (1 - z) ^ (m + 1) := by
-  refine eq_of_eqOn_ball (f := fun w => lerchPrincipal (-(m : ℂ), w, c))
+  refine Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
+    (f := fun w => lerchPrincipal (-(m : ℂ), w, c))
     (g := fun w => (shiftedEulerianPolynomial c m).eval w / (1 - w) ^ (m + 1))
     (analyticOnNhd_lerchPrincipal_middle _ hc) (fun w hw => ?_) (fun w hw => ?_) hz
   · exact (analyticOnNhd_shiftedEulerianPolynomial_div m (w, c)
       (sub_ne_zero.mp (Complex.slitPlane_ne_zero hw)).symm).comp
         (f := fun u : ℂ => (u, c)) (analyticAt_id.prod analyticAt_const)
-  · rw [lerchPrincipal_eq_lerchSeries _ hw c]
+  · simp only [mem_ball_zero_iff] at hw ⊢
+    rw [lerchPrincipal_eq_lerchSeries _ hw c]
     exact lerchSeries_neg_nat_middle_eq_div m hw (natCast_add_ne_zero_of_mem_slitPlane hc)
 
 /-- At `s = 0`, `lerchPrincipal (0, z, c) = (1 - z)⁻¹` on all of `lerchPrincipalDomain`. -/
