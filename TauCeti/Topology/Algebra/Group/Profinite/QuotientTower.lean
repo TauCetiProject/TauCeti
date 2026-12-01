@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.GroupTheory.QuotientGroup.Map
+import Mathlib.Topology.Connected.Separation
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.Profinite.Limit
 
@@ -50,6 +51,8 @@ to some finite level `A n`, and the finite levels are cofinal among all the fini
 * `TauCeti.FiniteQuotientTower.t_t`: the transition homomorphisms compose.
 * `TauCeti.FiniteQuotientTower.totallySeparatedSpace`: a group with a tower is totally separated,
   hence Hausdorff and totally disconnected.
+* `TauCeti.FiniteQuotientTower.mem_iff_forall_mem_q_image`: membership in a compact set is
+  detected by its images at all levels.
 * `TauCeti.FiniteQuotientTower.isTopologicalGroup`: over a compact space the tower makes the
   group operations continuous.
 * `TauCeti.FiniteQuotientTower.hasAntitoneBasis_nhds_one`: over a compact group the kernels form
@@ -177,6 +180,23 @@ theorem totallySeparatedSpace : TotallySeparatedSpace Γ := by
   obtain ⟨n, hn⟩ := hq
   exact ⟨(T.q n) ⁻¹' {T.q n x}, (isClopen_discrete _).preimage (T.q n).continuous, rfl,
     fun hy ↦ hn hy.symm⟩
+
+/-- A compact set in a quotient tower is determined by its image at each level. -/
+theorem mem_iff_forall_mem_q_image {S : Set Γ} (hS : IsCompact S) {x : Γ} :
+    x ∈ S ↔ ∀ n, T.q n x ∈ T.q n '' S := by
+  refine ⟨fun hx n ↦ ⟨x, hx, rfl⟩, fun h ↦ ?_⟩
+  let F (n : ℕ) := S ∩ (T.q n) ⁻¹' {T.q n x}
+  have hclosed (n : ℕ) : IsClosed ((T.q n) ⁻¹' {T.q n x}) :=
+    (isClosed_discrete _).preimage (T.q n).continuous
+  have hmono (n : ℕ) : F (n + 1) ⊆ F n := fun y ⟨hy, hyq⟩ ↦
+    ⟨hy, by simpa only [Set.mem_preimage, Set.mem_singleton_iff, T.t_q] using
+      (congrArg (T.t (Nat.le_succ n)) (Set.mem_singleton_iff.mp hyq))⟩
+  have := T.totallySeparatedSpace
+  obtain ⟨y, hy⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed F hmono
+    (fun n ↦ by obtain ⟨y, hy, hyq⟩ := h n; exact ⟨y, hy, hyq⟩)
+    (hS.inter_right (hclosed 0)) (fun n ↦ hS.isClosed.inter (hclosed n))
+  have hxy : y = x := T.eq_of_forall_q_eq fun n ↦ (Set.mem_iInter.mp hy n).2
+  exact hxy ▸ (Set.mem_iInter.mp hy 0).1
 
 include T in
 /-- Over a compact group the quotients of a tower are finite. -/
