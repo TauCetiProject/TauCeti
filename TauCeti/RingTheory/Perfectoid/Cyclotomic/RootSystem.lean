@@ -92,9 +92,8 @@ theorem isPrimitiveRoot_untilt_frobeniusEquiv_symm (h : IsPrimitiveRootSystem ε
   simpa using h.isPrimitiveRoot_untilt_iterate_frobeniusEquiv_symm 1
 
 /-- A primitive root system is not `1`. -/
-theorem ne_one (h : IsPrimitiveRootSystem ε) : ε ≠ 1 := by
-  rintro rfl
-  exact h.untilt_frobeniusEquiv_symm_ne_one (by simp)
+theorem ne_one (h : IsPrimitiveRootSystem ε) : ε ≠ 1 :=
+  ε.ne_one_of_isPrimitiveRoot h.isPrimitiveRoot_untilt_frobeniusEquiv_symm
 
 /-- The delayed system `ε ^ p` of a primitive root system `ε` is not primitive: its `p`-th root
 is `ε`, whose untilt is `1`. -/
