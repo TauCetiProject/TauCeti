@@ -100,12 +100,9 @@ instance (M : Bimod.{w} D C) : (tensorLeft M).Additive := by
   funext d
   exact (ModCat.tensor.obj (M.sliceRight d.unop)).map_add
 
-instance (M : Bimod.{w} D C) : PreservesColimitsOfSize.{w, w} (tensorLeft M) := by
-  let I := (additiveFunctor Dᵒᵖ AddCommGrpCat.{w}).ι
-  have : PreservesColimitsOfSize.{w, w} (tensorLeft M ⋙ I) :=
-    preservesColimits_of_evaluation _ fun d ↦
-      preservesColimits_of_natIso (tensorLeftCompEvaluationIso M d.unop).symm
-  exact preservesColimits_of_reflects_of_preserves _ I
+instance (M : Bimod.{w} D C) : PreservesColimitsOfSize.{w, w} (tensorLeft M) :=
+  ModCat.preservesColimitsOfSize_of_evaluation _ fun d ↦
+    preservesColimits_of_natIso (tensorLeftCompEvaluationIso M d).symm
 
 /-- The left slices as a functor in the right argument, obtained by flipping the
 underlying two-variable functor. -/
@@ -495,19 +492,13 @@ theorem tensorFlipObjCompEvaluationIso_hom_app (N : Bimod.{w} C E) (d : D) (e : 
   (rfl)
 
 instance (M : Bimod.{w} D C) :
-    PreservesColimitsOfSize.{w, w} (tensor.obj M : Bimod.{w} C E ⥤ Bimod.{w} D E) := by
-  let I := (additiveFunctor (LinearTensor ℤ D Eᵒᵖ)ᵒᵖ AddCommGrpCat.{w}).ι
-  have : PreservesColimitsOfSize.{w, w} (tensor.obj M ⋙ I) :=
-    preservesColimits_of_evaluation _ fun ⟨⟨d, ⟨e⟩⟩⟩ ↦
-      preservesColimits_of_natIso (tensorObjCompEvaluationIso M d e).symm
-  exact preservesColimits_of_reflects_of_preserves _ I
+    PreservesColimitsOfSize.{w, w} (tensor.obj M : Bimod.{w} C E ⥤ Bimod.{w} D E) :=
+  ModCat.preservesColimitsOfSize_of_evaluation _ fun ⟨d, ⟨e⟩⟩ ↦
+    preservesColimits_of_natIso (tensorObjCompEvaluationIso M d e).symm
 
-instance (N : Bimod.{w} C E) : PreservesColimitsOfSize.{w, w} ((tensor (D := D)).flip.obj N) := by
-  let I := (additiveFunctor (LinearTensor ℤ D Eᵒᵖ)ᵒᵖ AddCommGrpCat.{w}).ι
-  have : PreservesColimitsOfSize.{w, w} (tensor.flip.obj N ⋙ I) :=
-    preservesColimits_of_evaluation _ fun ⟨⟨d, ⟨e⟩⟩⟩ ↦
-      preservesColimits_of_natIso (tensorFlipObjCompEvaluationIso N d e).symm
-  exact preservesColimits_of_reflects_of_preserves _ I
+instance (N : Bimod.{w} C E) : PreservesColimitsOfSize.{w, w} ((tensor (D := D)).flip.obj N) :=
+  ModCat.preservesColimitsOfSize_of_evaluation _ fun ⟨d, ⟨e⟩⟩ ↦
+    preservesColimits_of_natIso (tensorFlipObjCompEvaluationIso N d e).symm
 
 end Tensor
 
