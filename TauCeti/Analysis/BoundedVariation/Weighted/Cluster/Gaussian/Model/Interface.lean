@@ -35,8 +35,8 @@ labels, `μHE[q - 2]`-almost every point of a translated closed face is a simple
 
 * `TauCeti.modelInterface_eq_closure_inter` and `TauCeti.vadd_modelInterface_eq_closure_inter` —
   the closed face is the intersection of the two cell closures;
-* `TauCeti.modelCluster_interface_subset_modelInterface` — the reduced-boundary interface lies in
-  the closed face;
+* `TauCeti.modelCluster_interface_subset_vadd_modelInterface` — the reduced-boundary interface
+  lies in the translated closed face;
 * `TauCeti.norm_modelInterfaceNormal`, `TauCeti.inner_modelInterfaceNormal`,
   `TauCeti.inner_modelInterfaceNormal_eq_of_mem_vadd_modelInterface`,
   `TauCeti.norm_modelInterfaceConormal`,
@@ -44,8 +44,8 @@ labels, `μHE[q - 2]`-almost every point of a translated closed face is a simple
   `TauCeti.modelInterfaceConormal_add_cyclic` — the normal and conormal conventions;
 * `TauCeti.euclideanHausdorffMeasure_model_tripleTie_eq_zero` — triple ties of distinct labels
   are `μHE[q - 2]`-null;
-* `TauCeti.ae_modelInterface_simple_tie` — for distinct labels, `μHE[q - 2]`-almost every point
-  of a translated closed face is a simple tie.
+* `TauCeti.ae_vadd_modelInterface_simple_tie` — for distinct labels, `μHE[q - 2]`-almost every
+  point of a translated closed face is a simple tie.
 
 ## References
 
@@ -139,7 +139,7 @@ theorem vadd_modelInterface_eq_closure_inter {q : ℕ} (x : simplexTangent (Fin 
   simp only [mem_inter_iff, closure_modelCell, closure_translatedModelCell, mem_ofPred_eq]
 
 /-- Every reduced interface point lies on the corresponding closed model face. -/
-theorem modelCluster_interface_subset_modelInterface {q : ℕ} (hq : 2 ≤ q)
+theorem modelCluster_interface_subset_vadd_modelInterface {q : ℕ} (hq : 2 ≤ q)
     (x : simplexTangent (Fin q)) (i j : Fin q) :
     (modelCluster hq x).interface i j ⊆ x +ᵥ modelInterface q i j := by
   rw [vadd_modelInterface_eq_closure_inter]
@@ -365,7 +365,7 @@ theorem euclideanHausdorffMeasure_model_tripleTie_eq_zero {q : ℕ}
 /-- For distinct labels, `μHE[q - 2]`-almost every point of the translated closed face
 `x +ᵥ modelInterface q i j` is a simple tie: no third translated coordinate attains the
 maximum. -/
-theorem ae_modelInterface_simple_tie {q : ℕ} (x : simplexTangent (Fin q))
+theorem ae_vadd_modelInterface_simple_tie {q : ℕ} (x : simplexTangent (Fin q))
     {i j : Fin q} (hij : i ≠ j) :
     ∀ᵐ z ∂(μHE[q - 2]).restrict (x +ᵥ modelInterface q i j),
       ∀ k, k ≠ i → k ≠ j → (z - x).val k < (z - x).val i := by
