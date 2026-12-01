@@ -27,9 +27,11 @@ So for locally compact `X` the homeomorphism group `X ≃ₜ X` is a topological
 * `TauCeti.continuous_homeomorph_iff`: a map into `X ≃ₜ Y` is continuous exactly when it and its
   pointwise inverse are continuous into `C(X, Y)` and `C(Y, X)`.
 * `TauCeti.continuous_homeomorph_symm`, `TauCeti.continuous_homeomorph_trans`: inversion, and
-  composition through a locally compact space, are continuous.
+  composition through a locally compact space, are continuous; `Continuous.homeomorph_trans` is
+  the pointwise form, for `fun_prop`.
 * `TauCeti.continuous_uncurry_homeomorph`: the exponential law, a continuous family of
-  homeomorphisms of a locally compact space is jointly continuous.
+  homeomorphisms of a locally compact space is jointly continuous; `Continuous.homeomorph_apply`
+  is the pointwise form, for `fun_prop`.
 * `TauCeti.instIsTopologicalGroupHomeomorph`: for locally compact `X`, `X ≃ₜ X` is a topological
   group.
 
@@ -81,23 +83,35 @@ theorem continuous_homeomorph_symm : Continuous fun f : X ≃ₜ Y ↦ f.symm :=
   continuous_homeomorph_iff.2
     ⟨continuous_homeomorph_symm_toContinuousMap, continuous_homeomorph_toContinuousMap⟩
 
+/-- Pointwise composition `z ↦ (f z).trans (g z)` of continuous families of homeomorphisms is
+continuous when `Y` is locally compact. -/
+@[fun_prop]
+theorem _root_.Continuous.homeomorph_trans [LocallyCompactSpace Y] {T : Type*} [TopologicalSpace T]
+    {f : T → X ≃ₜ Y} {g : T → Y ≃ₜ Z} (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun t ↦ (f t).trans (g t) :=
+  continuous_homeomorph_iff.2
+    ⟨(continuous_homeomorph_toContinuousMap.comp hg).compCM
+        (continuous_homeomorph_toContinuousMap.comp hf),
+      (continuous_homeomorph_symm_toContinuousMap.comp hf).compCM
+        (continuous_homeomorph_symm_toContinuousMap.comp hg)⟩
+
 /-- Composition `(X ≃ₜ Y) × (Y ≃ₜ Z) → X ≃ₜ Z` is continuous when `Y` is locally compact. -/
 theorem continuous_homeomorph_trans [LocallyCompactSpace Y] :
     Continuous fun p : (X ≃ₜ Y) × (Y ≃ₜ Z) ↦ p.1.trans p.2 :=
-  continuous_homeomorph_iff.2
-    ⟨ContinuousMap.continuous_comp'.comp
-        ((continuous_homeomorph_toContinuousMap.comp continuous_fst).prodMk
-          (continuous_homeomorph_toContinuousMap.comp continuous_snd)),
-      ContinuousMap.continuous_comp'.comp
-        ((continuous_homeomorph_symm_toContinuousMap.comp continuous_snd).prodMk
-          (continuous_homeomorph_symm_toContinuousMap.comp continuous_fst))⟩
+  continuous_fst.homeomorph_trans continuous_snd
+
+/-- **Exponential law**, pointwise: for a continuous family `g` of homeomorphisms `X ≃ₜ Y` with
+`X` locally compact and a continuous `x`, the map `z ↦ g z (x z)` is continuous. -/
+@[fun_prop]
+theorem _root_.Continuous.homeomorph_apply [LocallyCompactPair X Y] {g : Z → X ≃ₜ Y}
+    {x : Z → X} (hg : Continuous g) (hx : Continuous x) : Continuous fun z ↦ g z (x z) :=
+  (continuous_homeomorph_toContinuousMap.comp hg).eval hx
 
 /-- **Exponential law**: a continuous family `g` of homeomorphisms of a locally compact space `X`
 is jointly continuous as a map `(z, x) ↦ g z x`. -/
-theorem continuous_uncurry_homeomorph [LocallyCompactSpace X] {g : Z → X ≃ₜ Y}
+theorem continuous_uncurry_homeomorph [LocallyCompactPair X Y] {g : Z → X ≃ₜ Y}
     (hg : Continuous g) : Continuous fun p : Z × X ↦ g p.1 p.2 :=
-  ContinuousMap.continuous_uncurry_of_continuous
-    ⟨fun z ↦ (g z : C(X, Y)), continuous_homeomorph_toContinuousMap.comp hg⟩
+  (hg.comp continuous_fst).homeomorph_apply continuous_snd
 
 /-- **The homeomorphism group of a locally compact space is a topological group** for the
 compact-open topology of `f ↦ (f, f⁻¹)`. -/

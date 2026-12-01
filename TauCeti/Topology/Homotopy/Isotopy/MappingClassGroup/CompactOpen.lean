@@ -109,7 +109,7 @@ theorem ofPathHomeomorph_pathHomeomorph (Φ : AmbientIsotopy X) :
   AmbientIsotopy.ext fun p ↦ by simp
 
 /-- The path of slices of the ambient isotopy of a path `γ` is `γ`. -/
-theorem pathHomeomorph_ofPathHomeomorph {f : X ≃ₜ X} (γ : Path 1 f) :
+theorem coe_pathHomeomorph_ofPathHomeomorph {f : X ≃ₜ X} (γ : Path 1 f) :
     ⇑(ofPathHomeomorph γ).pathHomeomorph = ⇑γ :=
   funext fun t ↦ by simp
 
