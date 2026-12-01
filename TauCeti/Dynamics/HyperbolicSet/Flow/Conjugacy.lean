@@ -8,7 +8,8 @@ module
 public import TauCeti.Dynamics.HyperbolicSet.Flow.Basic
 public import TauCeti.Dynamics.HyperbolicSet.Conjugacy
 public import TauCeti.Dynamics.Flow.Conjugacy
-import Mathlib.Algebra.Module.Submodule.Map
+import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.Dynamics.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
 
@@ -28,7 +29,9 @@ hyperbolicity estimates transfer with the constant scaled by bounds for `‖Dh�
 * `TauCeti.FlowHyperbolicSplitting.map`: the image of a hyperbolic splitting of `g` over `Λ` under
   a conjugacy `h` from `g` to `ψ`, a hyperbolic splitting of `ψ` over `h '' Λ`. Its stable and
   unstable subspaces at `h x` are the images under `Dh_x`
-  (`TauCeti.FlowHyperbolicSplitting.stable_map`, `TauCeti.FlowHyperbolicSplitting.unstable_map`),
+  (`TauCeti.FlowHyperbolicSplitting.stable_map`, `TauCeti.FlowHyperbolicSplitting.unstable_map`,
+  and at any point `y = h x` `TauCeti.FlowHyperbolicSplitting.stable_map_of_eq`,
+  `TauCeti.FlowHyperbolicSplitting.unstable_map_of_eq`),
   its rate is unchanged, and its constant is scaled by bounds for `‖Dh‖` and `‖D(h⁻¹)‖`.
 
 ## Main results
@@ -79,24 +82,6 @@ private theorem pushFlowSubspace_apply_of_eq (h : M ≃ₘ^1⟮I, J⟯ N)
   let W (z : M) : Submodule ℝ (TangentSpace J y) := (V z).map (mfderiv I J h z).toLinearMap
   exact congrArg W (by rw [← hxy, h.symm_apply_apply])
 
-/-- A flow `C¹` conjugate to a `C¹` flow is `C¹`: `ψ^t y = h (g^t (h⁻¹ y))`. -/
-theorem contMDiff_uncurry_of_semiconj {g : Flow ℝ M} {ψ : Flow ℝ N} (h : M ≃ₘ^1⟮I, J⟯ N)
-    (hc : ∀ t, Semiconj h (g t) (ψ t)) (hg : ContMDiff (𝓘(ℝ).prod I) I 1 (uncurry g.toFun)) :
-    ContMDiff (𝓘(ℝ).prod J) J 1 (uncurry ψ.toFun) := by
-  have heq : uncurry ψ.toFun = fun p : ℝ × N ↦ h (uncurry g.toFun (p.1, h.symm p.2)) := by
-    funext p
-    change ψ p.1 p.2 = h (g p.1 (h.symm p.2))
-    rw [hc p.1 (h.symm p.2), h.apply_symm_apply]
-  rw [heq]
-  exact h.contMDiff.comp (hg.comp (contMDiff_fst.prodMk (h.symm.contMDiff.comp contMDiff_snd)))
-
-/-- The span of the image of a vector under a tangent map is the image of its span. -/
-private theorem span_mfderiv_singleton {f : M → N} {x : M} (v : TangentSpace I x) :
-    Submodule.span ℝ {mfderiv I J f x v} =
-      (Submodule.span ℝ {v}).map (mfderiv I J f x).toLinearMap := by
-  rw [Submodule.map_span, Set.image_singleton]
-  rfl
-
 namespace FlowHyperbolicSplitting
 
 variable [IsManifold I 1 M] [IsManifold J 1 N]
@@ -132,14 +117,14 @@ def map (S : FlowHyperbolicSplitting I g Λ) (h : M ≃ₘ^1⟮I, J⟯ N)
   disjoint_span_generator y hy := by
     obtain ⟨x, hx, rfl⟩ := hy
     rw [pushFlowSubspace_apply_image, ← Flow.mfderiv_generator_of_semiconj hg
-      (h.mdifferentiable one_ne_zero x) hc, span_mfderiv_singleton,
-      ← h.mfderivToContinuousLinearEquiv_toLinearMap one_ne_zero]
+      (h.mdifferentiable one_ne_zero x) hc, ← ContinuousLinearMap.coe_coe,
+      ← Submodule.map_span_singleton, ← h.mfderivToContinuousLinearEquiv_toLinearMap one_ne_zero]
     exact Submodule.disjoint_map (LinearEquiv.injective _) (S.disjoint_span_generator x hx)
   isCompl y hy := by
     obtain ⟨x, hx, rfl⟩ := hy
     rw [pushFlowSubspace_apply_image, pushFlowSubspace_apply_image,
       ← Flow.mfderiv_generator_of_semiconj hg (h.mdifferentiable one_ne_zero x) hc,
-      span_mfderiv_singleton, ← Submodule.map_sup,
+      ← ContinuousLinearMap.coe_coe, ← Submodule.map_span_singleton, ← Submodule.map_sup,
       ← h.mfderivToContinuousLinearEquiv_toLinearMap one_ne_zero]
     exact Submodule.isCompl_map _ (S.isCompl x hx)
   map_stable y hy t := by
@@ -200,6 +185,20 @@ theorem unstable_map (x : M) :
       (S.unstable x).map (mfderiv I J h x).toLinearMap := by
   unfold map; exact pushFlowSubspace_apply_image h S.unstable x
 
+/-- The stable subspace of `S.map h hc hg hinv hA hB hAB hBA` at any point `y = h x` is the image of
+the stable subspace of `S` at `x` under `Dh_x`. -/
+theorem stable_map_of_eq {x : M} {y : N} (hxy : h x = y) :
+    (S.map h hc hg hinv hA hB hAB hBA).stable y =
+      (S.stable x).map (mfderiv I J h x).toLinearMap := by
+  unfold map; exact pushFlowSubspace_apply_of_eq h S.stable hxy
+
+/-- The unstable subspace of `S.map h hc hg hinv hA hB hAB hBA` at any point `y = h x` is the image
+of the unstable subspace of `S` at `x` under `Dh_x`. -/
+theorem unstable_map_of_eq {x : M} {y : N} (hxy : h x = y) :
+    (S.map h hc hg hinv hA hB hAB hBA).unstable y =
+      (S.unstable x).map (mfderiv I J h x).toLinearMap := by
+  unfold map; exact pushFlowSubspace_apply_of_eq h S.unstable hxy
+
 end Map
 
 end FlowHyperbolicSplitting
@@ -226,7 +225,7 @@ theorem IsFlowHyperbolicSet.image_of_semiconj (hΛ : IsFlowHyperbolicSet I g Λ)
     (fun x _ ↦ h.contMDiffAt (x := x))
   obtain ⟨B, hB, hBA⟩ := hK.exists_pos_bound_norm_mfderiv
     (fun y _ ↦ h.symm.contMDiffAt (x := y))
-  refine (isFlowHyperbolicSet_iff).2 ⟨contMDiff_uncurry_of_semiconj h hc hΛ.contMDiff, hK, ?_,
+  refine (isFlowHyperbolicSet_iff).2 ⟨Flow.contMDiff_uncurry_of_semiconj h hc hΛ.contMDiff, hK, ?_,
     ?_, ⟨S.map h hc hg hΛ.isInvariant hA hB hAB hBA⟩⟩
   · rintro t _ ⟨x, hx, rfl⟩
     exact ⟨g t x, hΛ.isInvariant t hx, hc t x⟩
@@ -241,9 +240,7 @@ set of the conjugate flow `Homeomorph.conjFlow` along `h`. -/
 theorem IsFlowHyperbolicSet.image_conjFlow (hΛ : IsFlowHyperbolicSet I g Λ)
     (h : M ≃ₘ^1⟮I, J⟯ N) :
     IsFlowHyperbolicSet J (h.toHomeomorph.conjFlow g) (h '' Λ) :=
-  hΛ.image_of_semiconj h fun t x ↦ by
-    rw [Homeomorph.conjFlow_apply]
-    simp
+  hΛ.image_of_semiconj h (h.toHomeomorph.isSemiconjugacy_conjFlow g).semiconj
 
 /-- **Being Anosov is invariant under `C¹` conjugacy of flows.** -/
 theorem IsAnosovFlow.of_semiconj (hg : IsAnosovFlow I g) (h : M ≃ₘ^1⟮I, J⟯ N)
@@ -258,8 +255,6 @@ theorem IsAnosovFlow.of_semiconj (hg : IsAnosovFlow I g) (h : M ≃ₘ^1⟮I, J�
 Anosov. -/
 theorem IsAnosovFlow.conjFlow (hg : IsAnosovFlow I g) (h : M ≃ₘ^1⟮I, J⟯ N) :
     IsAnosovFlow J (h.toHomeomorph.conjFlow g) :=
-  hg.of_semiconj h fun t x ↦ by
-    rw [Homeomorph.conjFlow_apply]
-    simp
+  hg.of_semiconj h (h.toHomeomorph.isSemiconjugacy_conjFlow g).semiconj
 
 end TauCeti
