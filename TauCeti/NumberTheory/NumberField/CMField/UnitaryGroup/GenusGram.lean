@@ -38,7 +38,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
 rational inverse approximation, determines the class of the finite adelic frame.
 Here `A` and `A'` express the two rational bases in the moved frames. Only the entries
 of `A'` are required to be integral. Neither `X` nor `X'` needs to be integral or invertible. -/
-theorem doubleCoset_eq_of_gram_data_eq (V : FramedHermitianSpace E s)
+theorem doubleCosetMk_eq_of_gram_data_eq (V : FramedHermitianSpace E s)
     {g h : finiteAdelicUnitaryGroup E ι} {Y Y' : GL ι E} {X X' : Matrix ι ι E}
     (hGram : (Y : Matrix ι ι E)ᴴ * V.gram * Y = (Y' : Matrix ι ι E)ᴴ * V.gram * Y')
     (hMixed : ((Y : Matrix ι ι E)ᴴ * V.gram * Y) * X =
@@ -57,13 +57,8 @@ theorem doubleCoset_eq_of_gram_data_eq (V : FramedHermitianSpace E s)
   have hXX' : X = X' := hGrUnit.mul_left_cancel (by simpa only [← hGram] using hMixed)
   -- The change of rational basis preserves the given Hermitian form.
   let γ : unitaryGroupOf V.gram := ⟨Y' * Y⁻¹, mem_unitaryGroupOf_iff.mpr (by
-    have he := conjTranspose_mul_mul_mul_of_star_mul_mul_eq
-      (by simpa only [star_eq_conjTranspose] using hGram.symm)
-      (↑Y⁻¹ : Matrix ι ι E) (↑Y⁻¹ : Matrix ι ι E)
-    have he' := conjTranspose_mul_mul_mul_of_star_mul_mul_eq
-      (rfl : star (Y : Matrix ι ι E) * V.gram * Y = star (Y : Matrix ι ι E) * V.gram * Y)
-      (↑Y⁻¹ : Matrix ι ι E) (↑Y⁻¹ : Matrix ι ι E)
-    simpa only [Units.val_mul, star_eq_conjTranspose] using he.trans (he'.symm.trans (by simp)))⟩
+    simpa only [Units.val_mul, star_eq_conjTranspose, GeneralLinearGroup.coe_inv] using
+      conjTranspose_mul_inv_mul_mul_mul_inv (isUnits_det_units Y) hGram)⟩
   let u := V.finiteRationalEmbedding γ
   let k := h⁻¹ * u * g
   have hk : (k : GL ι 𝔸ᶠ[E]) = A' * A⁻¹ := by
@@ -87,8 +82,8 @@ theorem doubleCoset_eq_of_gram_data_eq (V : FramedHermitianSpace E s)
 space of rank `n` bounds the number of genus classes by `(1 + 2 * R) ^ (4 * f * n²)`,
 where `f` is the number of infinite places. The rational basis and inverse approximation
 may depend on the class representative. -/
-theorem natCard_standard_genus_le_of_bounded_gram_data (E ι : Type*) [Field E] [NumberField E]
-    [IsCMField E] [Fintype ι] [DecidableEq ι] {R : ℝ}
+theorem finite_and_natCard_doubleCosetQuotient_standard_le (E ι : Type*) [Field E]
+    [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι] {R : ℝ}
     (hdata : ∀ g : finiteAdelicUnitaryGroup E ι, ∃ (Y : GL ι E) (X : Matrix ι ι E),
       let A := (g : GL ι 𝔸ᶠ[E])⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y
       let O : Subring (Matrix ι ι 𝔸ᶠ[E]) :=
@@ -104,7 +99,6 @@ theorem natCard_standard_genus_le_of_bounded_gram_data (E ι : Type*) [Field E] 
       (1 + 2 * R) ^ (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2) := by
   classical
   intro C
-  let V := standard E ι
   choose Y X hY hX hR using fun q : C ↦ hdata q.out
   let G (q : C) := (Y q : Matrix ι ι E)ᴴ * Y q
   have hInt (q : C) (i j : ι) : IsIntegral ℤ (G q i j) ∧ IsIntegral ℤ ((G q * X q) i j) := by
@@ -127,13 +121,11 @@ theorem natCard_standard_genus_le_of_bounded_gram_data (E ι : Type*) [Field E] 
       congrArg (fun z ↦ (z (Sum.inl (i, j)) : E)) heq
     have hGX : G q * X q = G q' * X q' := ext fun i j ↦
       congrArg (fun z ↦ (z (Sum.inr (i, j)) : E)) heq
-    simpa only [DoubleCoset.out_eq'] using V.doubleCoset_eq_of_gram_data_eq
+    have hreconstruct := (standard E ι).doubleCosetMk_eq_of_gram_data_eq
       (g := q.out) (h := q'.out) (Y := Y q) (Y' := Y q') (X := X q) (X' := X q')
-      (by simpa only [V, gram_standard, Matrix.mul_one] using hG)
-      (by simpa only [V, gram_standard, Matrix.mul_one] using hGX)
-      (by simpa only [V, frame_standard, Prod.snd_one, one_mul] using hY q')
-      (by simpa only [V, frame_standard, Prod.snd_one, one_mul] using hX q)
-      (by simpa only [V, frame_standard, Prod.snd_one, one_mul] using hX q')
+    simp only [gram_standard, Matrix.mul_one, frame_standard, Prod.snd_one, one_mul,
+      DoubleCoset.out_eq'] at hreconstruct
+    exact hreconstruct hG hGX (hY q') (hX q) (hX q')
   have hB : ∀ v ∈ Set.range enc, ∀ b (w : InfinitePlace E), w (v b) ≤ R := by
     rintro v ⟨q, rfl⟩ (⟨i, j⟩ | ⟨i, j⟩) w
     · exact (le_max_left _ _).trans (hR q w i j)
