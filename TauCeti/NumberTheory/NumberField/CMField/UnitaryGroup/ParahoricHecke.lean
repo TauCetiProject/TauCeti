@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Parahoric
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 
 /-!
 # Split-place Hecke operators in parahoric coordinates
@@ -23,7 +23,7 @@ This indexing is used in `New.Columns.HeckeEdges.heckeSplit_apply_rep` in
 
 public section
 
-open DoubleCoset HeckeRing.GLn IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing
+open HeckeRing.GLn IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsLocalRing
   Matrix NumberField TauCeti TauCeti.GeneralLinear TauCeti.finiteAdelicUnitaryGroup
 
 namespace Representation
@@ -45,20 +45,7 @@ theorem splitHeckeOperator_apply_eq_finsum_parahoric
       ∑ᶠ q, ρ (ofSplitPlace E (Fin n) w hw
         (GeneralLinearGroup.map (algebraMap _ (w.adicCompletion E)) (g q) *
           minusculeDiag π n j)) v := by
-  let U := integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)
-  let d := minusculeDiag π n j
-  let σ := ofSplitPlace E (Fin n) w hw
-  obtain ⟨e, he⟩ := (Subgroup.isCosetSystem_out_mul U U d).exists_equiv
-    (isCosetSystem_minusculeDiag_of_parahoric hϖ hπ hg)
-  rw [splitHeckeOperator_apply_eq_finsum hw hϖ hπ j hv, ← finsum_comp_equiv e]
-  refine finsum_congr fun q ↦ ?_
-  let x := (q.out : GL (Fin n) (w.adicCompletion E)) * d
-  let y := GeneralLinearGroup.map (algebraMap _ (w.adicCompletion E)) (g (e q)) * d
-  have hyx : y⁻¹ * x ∈ U := QuotientGroup.eq.mp (he q)
-  have hfix := (mem_splitSphericalVectors_iff hw).mp hv (σ (y⁻¹ * x))
-    ((ofSplitPlace_mem_sphericalSubgroup_iff hw).2 hyx)
-  calc
-    ρ (σ x) v = ρ (σ (y * (y⁻¹ * x))) v := by rw [mul_inv_cancel_left]
-    _ = ρ (σ y) v := by rw [map_mul, map_mul, mul_apply_eq_comp, hfix]
+  exact splitHeckeOperator_apply_eq_finsum_of_isCosetSystem hw hϖ hπ
+    (isCosetSystem_minusculeDiag_of_parahoric hϖ hπ hg) hv
 
 end Representation

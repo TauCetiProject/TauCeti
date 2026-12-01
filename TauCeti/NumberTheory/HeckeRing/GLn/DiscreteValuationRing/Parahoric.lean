@@ -46,17 +46,15 @@ noncomputable def minusculeDecompQuotientEquivParahoric
     DecompQuotient (integralGL R K (Fin n)) (integralGL R K (Fin n)) (minusculeDiag π n j) ≃
       GL (Fin n) R ⧸ parahoricSubgroup (twoBlockLabel j) (maximalIdeal R) := by
   let f := GeneralLinearGroup.map (n := Fin n) (algebraMap R K)
+  have hϖ₀ : algebraMap R K ϖ ≠ 0 := hπ ▸ π.ne_zero
   have hf : Function.Injective f := GeneralLinearGroup.map_injective
-    (TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero _ hϖ (hπ ▸ π.ne_zero))
-  let e : GL (Fin n) R ≃* integralGL R K (Fin n) := MulEquiv.ofBijective f.rangeRestrict
-    ⟨fun _ _ h ↦ hf (congrArg Subtype.val h), MonoidHom.rangeRestrict_surjective f⟩
+    (TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero _ hϖ hϖ₀)
+  let e : GL (Fin n) R ≃* integralGL R K (Fin n) := MonoidHom.ofInjective hf
   refine (TauCeti.QuotientGroup.congrOfMapEq e ?_).symm
   ext x
   obtain ⟨g, rfl⟩ := e.surjective x
   refine (Subgroup.mem_map_equiv (f := e)).trans ?_
-  -- Forgetting the range subtype of `e` recovers the entrywise inclusion.
-  have he : (e g : GL (Fin n) K) = GeneralLinearGroup.map (algebraMap R K) g := rfl
-  rw [MulEquiv.symm_apply_apply, Subgroup.mem_subgroupOf, he]
+  rw [MulEquiv.symm_apply_apply, Subgroup.mem_subgroupOf, MonoidHom.ofInjective_apply hf]
   simpa only [mem_parahoricSubgroup, twoBlockLabel_lt_iff, and_imp] using
     (map_mem_conjAct_minusculeDiag_iff hϖ hπ j g).symm
 
@@ -69,7 +67,7 @@ theorem minusculeDecompQuotientEquivParahoric_symm_mk
       QuotientGroup.mk ((GeneralLinearGroup.map (algebraMap R K)).rangeRestrict g) := by
   rw [minusculeDecompQuotientEquivParahoric, Equiv.symm_symm,
     TauCeti.QuotientGroup.congrOfMapEq_mk]
-  rfl
+  exact congrArg QuotientGroup.mk (Subtype.ext (MonoidHom.ofInjective_apply _))
 
 /-- The decomposition class of an integral matrix `g` maps to the parahoric class of `g`. -/
 @[simp]
@@ -98,9 +96,9 @@ theorem isCosetSystem_minusculeDiag_of_parahoric
   let y := (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).rangeRestrict (reps q)
   have hy : (QuotientGroup.mk y : DecompQuotient U U d) = e.symm q := by
     rw [← hreps q, minusculeDecompQuotientEquivParahoric_symm_mk]
-  have h := QuotientGroup.eq.mp (hy.trans (QuotientGroup.out_eq' (e.symm q)).symm)
-  have hz := conj_mem_of_stabilizer d ⟨y⁻¹ * (e.symm q).out, h⟩
+  have hz := conj_mem_of_mk_eq d (hy.trans (QuotientGroup.out_eq' (e.symm q)).symm)
   apply QuotientGroup.eq.mpr
-  simpa [y, d, U, Function.comp_apply, mul_assoc] using hz
+  change ((y : GL (Fin n) K) * d)⁻¹ * ((e.symm q).out * d) ∈ U
+  rwa [_root_.mul_inv_rev, ← mul_assoc, mul_assoc d⁻¹]
 
 end HeckeRing.GLn
