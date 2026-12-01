@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Analysis.Normed.Ring.Finite
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Analysis.Normed.Ring.Finite
 import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 
 /-!
@@ -24,7 +24,7 @@ commutative quotient.
 ## Main declarations
 
 * `RingHom.exists_character_norm_le_fourierTransform` gives the finite Fourier bound.
-* `Subgroup.exists_character_norm_le_cosetTransform` gives the quotient form with arbitrary
+* `Subgroup.exists_character_norm_le_twistedClassSum` gives the quotient form with arbitrary
   representatives and base point.
 
 ## References
@@ -43,45 +43,29 @@ theorem RingHom.exists_character_norm_le_fourierTransform {Q K : Type*} [Fintype
     ∃ χ : Q →* ℂˣ, ‖place (s q₀)‖ ≤
       ‖place ((Fintype.card Q : ℂ)⁻¹ * ∑ q : Q, (χ q : ℂ) * s q)‖ := by
   classical
-  have hunit (χ : Q →* ℂˣ) (q : Q) : ‖place (χ q : ℂ)‖ = 1 :=
-    (((place.toMonoidHom.comp (Units.coeHom ℂ)).comp χ).isOfFinOrder
-      (isOfFinOrder_of_finite q)).norm_eq_one
   have hinv (χ : Q →* ℂˣ) : ‖place ((((χ q₀)⁻¹ : ℂˣ) : ℂ))‖ = 1 := by
-    simpa only [map_inv] using hunit χ q₀⁻¹
+    simpa only [map_inv] using place.norm_apply_monoidHom_units_eq_one_of_finite χ q₀⁻¹
   have hC : s q₀ = (Fintype.card Q : ℂ)⁻¹ * ∑ χ : Q →* ℂˣ,
       ((((χ q₀)⁻¹ : ℂˣ) : ℂ) * ∑ q : Q, (χ q : ℂ) * s q) := by
     have h := CommGroup.sum_inv_smul_sum_smul (M := ℂ) (V := ℂ) s q₀
     have hn := congrArg (fun z : ℂ => (Fintype.card Q : ℂ)⁻¹ * z) h
     simpa [smul_eq_mul, Nat.card_eq_fintype_card, ← mul_assoc] using hn.symm
-  have hK := congrArg place hC
-  simp only [map_mul, map_inv₀, map_natCast, map_sum] at hK
-  obtain ⟨χ, -, hχ⟩ := IsUltrametricDist.exists_norm_finsetSum_le
-    (Finset.univ : Finset (Q →* ℂˣ)) (fun χ =>
-      place ((((χ q₀)⁻¹ : ℂˣ) : ℂ)) * ∑ q : Q, place (χ q : ℂ) * place (s q))
-  have hχ' : ‖∑ ψ : Q →* ℂˣ, place ((((ψ q₀)⁻¹ : ℂˣ) : ℂ)) *
-      ∑ q : Q, place (ψ q : ℂ) * place (s q)‖ ≤
-      ‖place ((((χ q₀)⁻¹ : ℂˣ) : ℂ)) *
-        ∑ q : Q, place (χ q : ℂ) * place (s q)‖ := by
-    simpa using hχ
+  let f (χ : Q →* ℂˣ) : K :=
+    place ((((χ q₀)⁻¹ : ℂˣ) : ℂ)) * ∑ q : Q, place (χ q : ℂ) * place (s q)
+  have hK : place (s q₀) = (Fintype.card Q : K)⁻¹ * ∑ χ : Q →* ℂˣ, f χ := by
+    simpa only [f, map_mul, map_inv₀, map_natCast, map_sum] using congrArg place hC
+  obtain ⟨χ, -, hχ⟩ := IsUltrametricDist.exists_norm_finsetSum_le Finset.univ f
   refine ⟨χ, ?_⟩
-  simp only [map_mul, map_inv₀, map_natCast, map_sum]
   calc
-    ‖place (s q₀)‖ = ‖(Fintype.card Q : K)⁻¹ * ∑ ψ : Q →* ℂˣ,
-        place ((((ψ q₀)⁻¹ : ℂˣ) : ℂ)) *
-          ∑ q : Q, place (ψ q : ℂ) * place (s q)‖ := by
-      rw [hK]
-    _ = ‖(Fintype.card Q : K)⁻¹‖ * ‖∑ ψ : Q →* ℂˣ,
-        place ((((ψ q₀)⁻¹ : ℂˣ) : ℂ)) * ∑ q : Q, place (ψ q : ℂ) * place (s q)‖ :=
-      norm_mul _ _
-    _ ≤ ‖(Fintype.card Q : K)⁻¹‖ * ‖place ((((χ q₀)⁻¹ : ℂˣ) : ℂ)) *
-        ∑ q : Q, place (χ q : ℂ) * place (s q)‖ :=
-      mul_le_mul_of_nonneg_left hχ' (norm_nonneg _)
-    _ = ‖(Fintype.card Q : K)⁻¹ * ∑ q : Q, place (χ q : ℂ) * place (s q)‖ := by
-      rw [norm_mul, norm_mul, hinv, one_mul]
+    ‖place (s q₀)‖ = ‖(Fintype.card Q : K)⁻¹‖ * ‖∑ ψ : Q →* ℂˣ, f ψ‖ := by
+      rw [hK, norm_mul]
+    _ ≤ ‖(Fintype.card Q : K)⁻¹‖ * ‖f χ‖ := mul_le_mul_of_nonneg_left hχ (norm_nonneg _)
+    _ = _ := by
+      simp only [f, map_mul, map_inv₀, map_natCast, map_sum, norm_mul, hinv χ, one_mul]
 
-/-- Some character killed by `H` has a normalized coset-representative transform at least as
+/-- Some character killed by `H` has a normalized twisted class sum at least as
 large as any prescribed value after applying an ultrametric place. -/
-theorem Subgroup.exists_character_norm_le_cosetTransform {G K : Type*} [CommGroup G]
+theorem Subgroup.exists_character_norm_le_twistedClassSum {G K : Type*} [CommGroup G]
     (H : Subgroup G) [Fintype (G ⧸ H)] [NormedField K] [IsUltrametricDist K]
     (place : ℂ →+* K) (rep : (G ⧸ H) → G)
     (hrep : ∀ q, QuotientGroup.mk (rep q) = q) (s : G → ℂ) (z₀ : G) :
@@ -107,8 +91,7 @@ theorem Subgroup.exists_character_norm_le_cosetTransform {G K : Type*} [CommGrou
       Units.val_mul, hrep]
     ring
   have hnorm : ‖place (χ (QuotientGroup.mk z) : ℂ)‖ = 1 :=
-    (((place.toMonoidHom.comp (Units.coeHom ℂ)).comp χ).isOfFinOrder
-      (isOfFinOrder_of_finite (QuotientGroup.mk z))).norm_eq_one
+    place.norm_apply_monoidHom_units_eq_one_of_finite χ (QuotientGroup.mk z)
   refine ⟨z, χG, hker, ?_⟩
   rw [← hz]
   calc
@@ -116,5 +99,5 @@ theorem Subgroup.exists_character_norm_le_cosetTransform {G K : Type*} [CommGrou
         ∑ q : G ⧸ H, (χ q : ℂ) * s (rep q * z))‖ := hχ
     _ = ‖place ((Fintype.card (G ⧸ H) : ℂ)⁻¹ *
         ∑ q : G ⧸ H, (χG (rep q * z) : ℂ) * s (rep q * z))‖ := by
-      rw [hsum, ← mul_assoc, map_mul, map_mul, norm_mul, norm_mul,
-        map_mul, norm_mul, hnorm, mul_one]
+      rw [hsum]
+      simp only [map_mul, norm_mul, hnorm, one_mul]

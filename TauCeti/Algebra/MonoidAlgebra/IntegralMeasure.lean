@@ -20,6 +20,9 @@ conjugating coefficients and inverting basis elements represents complex conjuga
 
 ## Main declarations
 
+* `Subring.IsIntegralMeasure.single` represents a single coefficient times character evaluation.
+* `Subring.IsIntegralMeasure.mono` and `Subring.IsIntegralMeasure.congr` restrict the character
+  set and replace the function by an equal one on that set.
 * `Subring.IsIntegralMeasure` is closed under algebra operations, conjugation, and squared
   modulus.
 
@@ -47,6 +50,29 @@ theorem isIntegralMeasure_iff {R : Subring ℂ} {G : Type*} [Monoid G]
       ∃ μ : MonoidAlgebra R G, ∀ ϑ ∈ S,
         F ϑ = MonoidAlgebra.lift R ℂ G ((Units.coeHom ℂ).comp ϑ) μ :=
   (Iff.rfl)
+
+/-- A single term given by an integral coefficient times character evaluation is an integral
+measure. -/
+theorem IsIntegralMeasure.single {R : Subring ℂ} {G : Type*} [Monoid G]
+    (S : Set (G →* ℂˣ)) (g : G) (r : R) :
+    IsIntegralMeasure R S (fun ϑ ↦ (r : ℂ) * (ϑ g : ℂ)) :=
+  ⟨MonoidAlgebra.single g r, fun ϑ _ ↦ by
+    rw [MonoidAlgebra.lift_single, Subring.smul_def, smul_eq_mul]
+    rfl⟩
+
+/-- An integral measure on `S` also represents the function on a smaller character set. -/
+theorem IsIntegralMeasure.mono {R : Subring ℂ} {G : Type*} [Monoid G]
+    {S T : Set (G →* ℂˣ)} {F : (G →* ℂˣ) → ℂ}
+    (hF : IsIntegralMeasure R S F) (hTS : T ⊆ S) : IsIntegralMeasure R T F := by
+  obtain ⟨μ, hμ⟩ := hF
+  exact ⟨μ, fun ϑ hϑ ↦ hμ ϑ (hTS hϑ)⟩
+
+/-- Replacing a character function by an equal one on `S` preserves integral representability. -/
+theorem IsIntegralMeasure.congr {R : Subring ℂ} {G : Type*} [Monoid G]
+    {S : Set (G →* ℂˣ)} {F F' : (G →* ℂˣ) → ℂ}
+    (hF : IsIntegralMeasure R S F) (h : Set.EqOn F F' S) : IsIntegralMeasure R S F' := by
+  obtain ⟨μ, hμ⟩ := hF
+  exact ⟨μ, fun ϑ hϑ ↦ (h hϑ).symm.trans (hμ ϑ hϑ)⟩
 
 /-- The zero character function is evaluation of the zero measure. -/
 theorem IsIntegralMeasure.zero (R : Subring ℂ) {G : Type*} [Monoid G]
@@ -128,16 +154,19 @@ theorem IsIntegralMeasure.prod {R : Subring ℂ} {G : Type*} [Monoid G]
       (ih fun i hi ↦ hF i (Finset.mem_insert_of_mem hi))
 
 /-- Conjugation of an integral measure is an integral measure on unitary characters. -/
-theorem IsIntegralMeasure.conj {R : Subring ℂ} {G : Type*} [Group G]
+theorem IsIntegralMeasure.star {R : Subring ℂ} {G : Type*} [Group G]
     {S : Set (G →* ℂˣ)} {F : (G →* ℂˣ) → ℂ}
-    (hR : ∀ z ∈ R, star z ∈ R) (hS : ∀ ϑ ∈ S, ∀ u, ‖(ϑ u : ℂ)‖ = 1)
-    (hF : IsIntegralMeasure R S F) : IsIntegralMeasure R S (star F) := by
-  let : Star R := ⟨fun r ↦ ⟨star (r : ℂ), hR r r.property⟩⟩
+    (hR : ∀ z ∈ R, Star.star z ∈ R) (hS : ∀ ϑ ∈ S, ∀ u, ‖(ϑ u : ℂ)‖ = 1)
+    (hF : IsIntegralMeasure R S F) : IsIntegralMeasure R S (Star.star F) := by
+  let : Star R := ⟨fun r ↦ ⟨Star.star (r : ℂ), hR r r.property⟩⟩
   let : StarRing R := Function.Injective.starRing R.subtype Subtype.val_injective
     (fun _ ↦ rfl) (map_add R.subtype) (map_mul R.subtype)
-  let : StarModule R ℂ := ⟨fun r z ↦ star_mul' (r : ℂ) z⟩
+  let : StarModule R ℂ := ⟨fun r z ↦ by
+    -- The star on the subring was restricted from `ℂ`. Scalars act by multiplication there.
+    have hcoe : ((Star.star r : R) : ℂ) = Star.star (r : ℂ) := rfl
+    simpa only [Subring.smul_def, smul_eq_mul, hcoe] using star_mul' (r : ℂ) z⟩
   obtain ⟨μ, hμ⟩ := hF
-  refine ⟨star μ, fun ϑ hϑ ↦ ?_⟩
+  refine ⟨Star.star μ, fun ϑ hϑ ↦ ?_⟩
   let χ := (Units.coeHom ℂ).comp ϑ
   let χu := χ.codRestrict (unitary ℂ) fun u ↦
     TauCeti.RCLike.mem_unitary_iff_norm_eq_one.mpr (hS ϑ hϑ u)
@@ -154,10 +183,10 @@ theorem IsIntegralMeasure.conj {R : Subring ℂ} {G : Type*} [Group G]
 /-- Squared modulus of an integral measure is an integral measure on unitary characters. -/
 theorem IsIntegralMeasure.norm_sq {R : Subring ℂ} {G : Type*} [Group G]
     {S : Set (G →* ℂˣ)} {F : (G →* ℂˣ) → ℂ}
-    (hR : ∀ z ∈ R, star z ∈ R) (hS : ∀ ϑ ∈ S, ∀ u, ‖(ϑ u : ℂ)‖ = 1)
+    (hR : ∀ z ∈ R, Star.star z ∈ R) (hS : ∀ ϑ ∈ S, ∀ u, ‖(ϑ u : ℂ)‖ = 1)
     (hF : IsIntegralMeasure R S F) :
     IsIntegralMeasure R S (fun ϑ ↦ (‖F ϑ‖ : ℂ) ^ 2) := by
   simpa only [Pi.mul_def, Pi.star_apply, Complex.star_def, Complex.mul_conj'] using
-    hF.mul (hF.conj hR hS)
+    hF.mul (hF.star hR hS)
 
 end Subring
