@@ -11,6 +11,7 @@ public import TauCeti.LowDimTopology.Bordered.Torus.KnotComplement.Basic
 public import TauCeti.LowDimTopology.Bordered.Torus.TypeA
 import TauCeti.Data.Fin.Basic
 import TauCeti.LowDimTopology.Bordered.TypeA.Homology
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -661,22 +662,6 @@ variable {R : Type*} [Field R] [CharP R 2] {G V H : Type*} [Fintype G] [Decidabl
   [Fintype V] [DecidableEq V] [Fintype H] [DecidableEq H] (C : SimplifiedKnotComplex R G V H)
   (n : ℤ)
 
-omit [CharP R 2] in
-/-- The image of an endomorphism `d` has the dimension of the image of `g` when `d` is conjugate,
-by a linear equivalence, to `f ∘ g ∘ h` with `f` injective and `h` surjective. -/
-private theorem finrank_range_eq_of_conj {M N P Q : Type*} [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P] [AddCommGroup Q] [Module R Q]
-    (e : M ≃ₗ[R] N) (d : M →ₗ[R] M) {f : Q →ₗ[R] N} (g : P →ₗ[R] Q) {h : N →ₗ[R] P}
-    (hf : Function.Injective f) (hh : Function.Surjective h)
-    (hconj : (e : M →ₗ[R] N) ∘ₗ d ∘ₗ (e.symm : N →ₗ[R] M) = f ∘ₗ g ∘ₗ h) :
-    Module.finrank R (LinearMap.range d) = Module.finrank R (LinearMap.range g) := by
-  have h₁ : LinearMap.range ((e : M →ₗ[R] N) ∘ₗ d ∘ₗ (e.symm : N →ₗ[R] M)) =
-      (LinearMap.range d).map (e : M →ₗ[R] N) := by
-    rw [LinearMap.range_comp, LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range e.symm)]
-  rw [← LinearEquiv.finrank_map_eq e, ← h₁, hconj, LinearMap.range_comp,
-    LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hh),
-    ← (Submodule.equivMapOfInjective _ hf _).finrank_eq]
-
 /-- **The homology of the filling with `M_∞`.** When the horizontal arrows have positive lengths
 and injective sources and targets, the homology of `M_∞ ⊠ N` has dimension `|G| - 2 |H|`, in every
 framing `n`: it is the homology of the horizontal complex `η s ↦ η t`. -/
@@ -708,8 +693,9 @@ theorem finrank_homology_torusRho₃Rho₂TypeA_typeD_add_two_mul_card (hlen : �
     · simp [T, P, ht.extend_apply, LinearMap.funLeft_apply, Matrix.vecMul, dotProduct]
   -- So its image is the image of the injective extension `T`, transported by `P`.
   have hR : Module.finrank R (LinearMap.range d) = Fintype.card H := by
-    rw [finrank_range_eq_of_conj e d T (Matrix.vecMul_injective_of_isUnit C.basisChange.isUnit)
-      (fun c ↦ ?_) hconj, LinearMap.finrank_range_of_inj (Function.extend_injective ht _),
+    rw [LinearMap.finrank_range_eq_of_conj e d T
+      (Matrix.vecMul_injective_of_isUnit C.basisChange.isUnit) (fun c ↦ ?_) hconj,
+      LinearMap.finrank_range_of_inj (Function.extend_injective ht _),
       Module.finrank_fintype_fun_eq_card]
     obtain ⟨ψ, rfl⟩ := LinearMap.funLeft_surjective_of_injective R R _ hs c
     exact ⟨ψ ᵥ* P, by simp [Matrix.vecMul_vecMul, P]⟩
@@ -803,7 +789,7 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_add_two_mul_rank (hn : n �
     simp [T, D, hf]
   -- So its image is the image of `D` under the injective extension `T`.
   have hR : Module.finrank R (LinearMap.range d) = D.rank := by
-    rw [finrank_range_eq_of_conj e d D.vecMulLinear
+    rw [LinearMap.finrank_range_eq_of_conj e d D.vecMulLinear
       (Function.extend_injective (chainStart_injective C n hv hn) _)
       (LinearMap.funLeft_surjective_of_injective R R _ (chainEnd_injective C n hh hn)) hconj,
       ← Matrix.mulVecLin_transpose, Matrix.finrank_range_mulVecLin, Matrix.rank_transpose]
