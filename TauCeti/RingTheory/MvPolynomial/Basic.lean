@@ -62,6 +62,11 @@ theorem basisMonomials_repr_apply {σ R : Type*} [CommSemiring R] (p : MvPolynom
     (s : σ →₀ ℕ) : (basisMonomials σ R).repr p s = p.coeff s :=
   (rfl)
 
+/-- Scaling `monomial ν 1` by `c` yields `monomial ν c`. -/
+theorem smul_monomial_one {σ R : Type*} [CommSemiring R] (ν : σ →₀ ℕ) (c : R) :
+    c • monomial ν (1 : R) = monomial ν c := by
+  simp [smul_monomial]
+
 /-- An `R`-linear map on `MvPolynomial σ R` is determined by its values on monomials:
 `m ψ = ∑ α ∈ ψ.support, ψ.coeff α • m (monomial α 1)`. -/
 theorem linearMap_apply_eq_sum_coeff_smul {σ R M : Type*} [CommSemiring R] [AddCommMonoid M]
@@ -69,7 +74,7 @@ theorem linearMap_apply_eq_sum_coeff_smul {σ R M : Type*} [CommSemiring R] [Add
     m ψ = ∑ α ∈ ψ.support, ψ.coeff α • m (monomial α 1) := by
   conv_lhs => rw [ψ.as_sum, map_sum]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  rw [← map_smul, smul_monomial, smul_eq_mul, mul_one]
+  rw [← map_smul, smul_monomial_one]
 
 /-- If for each exponent `α` either `z` divides the coefficient of `α` in `ψ` or the linear form `m`
 vanishes on `monomial α 1`, then `z` divides `m ψ`. -/

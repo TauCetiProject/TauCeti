@@ -93,8 +93,8 @@ theorem blockTensorDual_prod_rename [Fintype ι] (l : ι → Dual R (MvPolynomia
 theorem blockTensorDual_monomial [Fintype ι] (l : ι → Dual R (MvPolynomial σ R))
     (ν : ι × σ →₀ ℕ) (c : R) :
     blockTensorDual l (monomial ν c) = c * ∏ j : ι, l j (monomial (ν.curry j) 1) := by
-  conv_lhs => rw [← mul_one c, ← smul_eq_mul, ← smul_monomial]
-  rw [map_smul, smul_eq_mul, monomial_eq_prod_rename_curry, blockTensorDual_prod_rename]
+  rw [← smul_monomial_one, map_smul, smul_eq_mul, monomial_eq_prod_rename_curry,
+    blockTensorDual_prod_rename]
 
 /-- Expansion of `blockTensorDual l f` as a sum over `f.support`. -/
 theorem blockTensorDual_eq_sum [Fintype ι] (l : ι → Dual R (MvPolynomial σ R))
@@ -114,8 +114,8 @@ theorem blockTensorDual_smul_aeval [Fintype ι] (z : ι → R) (x : ι → σ �
   refine Finset.sum_congr rfl fun ν _ ↦ ?_
   have heval_mon : eval (fun v : ι × σ ↦ x v.1 v.2) (monomial ν (f.coeff ν)) =
       f.coeff ν * ∏ j : ι, eval (x j) (monomial (ν.curry j) 1) := by
-    conv_lhs => rw [← mul_one (f.coeff ν), ← smul_eq_mul, ← smul_monomial]
-    rw [smul_eq_C_mul, map_mul, eval_C, monomial_eq_prod_rename_curry ν, map_prod]
+    rw [← smul_monomial_one, smul_eq_C_mul, map_mul, eval_C, monomial_eq_prod_rename_curry ν,
+      map_prod]
     simp [eval_rename, Function.comp_def]
   simp only [LinearMap.smul_apply, AlgHom.toLinearMap_apply, ← AlgHom.coe_toRingHom,
     coe_aeval_eq_eval, smul_eq_mul, Finset.prod_mul_distrib, heval_mon]
@@ -139,9 +139,8 @@ theorem blockTensorDualExcept_monomial [Fintype ι] [DecidableEq ι]
     blockTensorDualExcept l j (monomial ν c) =
       (c * ∏ i ∈ Finset.univ.erase j, l i (monomial (ν.curry i) 1)) •
         monomial (ν.curry j) 1 := by
-  conv_lhs => rw [← mul_one c, ← smul_eq_mul, ← smul_monomial]
-  rw [map_smul, blockTensorDualExcept, ← congrFun (coe_basisMonomials (ι × σ) R) ν,
-    Module.Basis.constr_basis, smul_smul]
+  rw [← smul_monomial_one, map_smul, blockTensorDualExcept,
+    ← congrFun (coe_basisMonomials (ι × σ) R) ν, Module.Basis.constr_basis, smul_smul]
   -- Reconcile the `Classical` / `Fintype.ofFinite` instances in `blockTensorDualExcept` with the
   -- caller's `Fintype` / `DecidableEq` instances on `Finset.univ.erase j`.
   congr 2
@@ -201,18 +200,15 @@ theorem exists_of_not_dvd_coeff_blockTensorDualExcept [Finite ι] (f : MvPolynom
   classical
   have := Fintype.ofFinite ι
   contrapose! h_coeff with h_all
-  rw [blockTensorDualExcept_eq_sum, coeff_sum]
-  refine Finset.dvd_sum fun ν _ ↦ ?_
-  rw [smul_monomial, coeff_monomial, smul_eq_mul, mul_one]
+  refine f.dvd_dual_apply_of_forall_monomial
+    (m := (lcoeff R α).comp (blockTensorDualExcept l j)) fun ν h_dvd ↦ ?_
+  simp only [LinearMap.comp_apply, lcoeff_apply, blockTensorDualExcept_monomial, one_mul,
+    smul_monomial, coeff_monomial, smul_eq_mul, mul_one]
   by_cases h_part : ν.curry j = α
-  · rw [ite_eq_left h_part]
-    by_cases h_dvd : z ∣ f.coeff ν
-    · exact dvd_mul_of_dvd_left h_dvd _
-    · obtain ⟨i, hi, h_zero⟩ := h_all ν h_part h_dvd
-      rw [Finset.prod_eq_zero (Finset.mem_erase.2 ⟨hi, Finset.mem_univ i⟩) h_zero, mul_zero]
-      exact dvd_zero z
-  · rw [ite_eq_right h_part]
-    exact dvd_zero z
+  · obtain ⟨i, hi, h_zero⟩ := h_all ν h_part h_dvd
+    rw [ite_eq_left h_part]
+    exact Finset.prod_eq_zero (Finset.mem_erase.2 ⟨hi, Finset.mem_univ i⟩) h_zero
+  · exact ite_eq_right h_part
 
 /-- `blockTensorDualExcept l j f` has total degree at most `D` whenever every exponent `ν` in the
 support of `f` has `j`-th block slice of degree at most `D`. -/
