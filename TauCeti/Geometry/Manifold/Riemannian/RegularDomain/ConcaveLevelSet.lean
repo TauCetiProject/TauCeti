@@ -334,7 +334,7 @@ theorem isStrictlyConcaveLevelSetAt_norm_sq_iff {y : E} :
   refine ⟨fun h hy ↦ h.1 ?_, fun hy ↦ ⟨fun h0 ↦ hy ?_, fun v hv0 _ ↦ ?_⟩⟩
   · ext v
     simp [hy]
-  · have h : 2 * ⟪y, y⟫_ℝ = 0 := (hd y).symm.trans (by rw [h0]; rfl)
+  · have h : 2 * ⟪y, y⟫_ℝ = 0 := (hd y).symm.trans (by rw [h0]; exact zero_apply y)
     simpa using h
   · rw [hessian_norm_sq_model_space]
     exact mul_pos two_pos (real_inner_self_pos.2 hv0)

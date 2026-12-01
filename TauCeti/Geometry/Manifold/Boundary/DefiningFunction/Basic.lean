@@ -44,9 +44,11 @@ along them (`TauCeti.IsBoundaryDefiningFunctionOn.comp_isLocalDiffeomorph`).
   `TauCeti.IsBoundaryDefiningFunctionOn.isOutwardPointing_neg_iff_mvfderiv_pos` and
   `TauCeti.IsBoundaryDefiningFunctionOn.ker_mvfderiv`: the sign test.
 * `TauCeti.IsBoundaryDefiningFunctionOn.range_mfderiv_comp_eq_ker_mvfderiv`: if `ρ ∘ j` is a
-  boundary defining function and `dj` is surjective, `dj` maps `T_q∂M` onto the kernel of `dρ`.
+  boundary defining function, `j` and `ρ` are differentiable and `dj` is surjective, `dj` maps
+  `T_q∂M` onto the kernel of `dρ`.
 * `TauCeti.IsBoundaryDefiningFunctionOn.mvfderiv_ne_zero_of_comp`: if `ρ ∘ j` is a boundary
-  defining function, then `dρ` is nonzero at the image of a boundary point.
+  defining function and `j` and `ρ` are differentiable, then `dρ` is nonzero at the image of a
+  boundary point.
 * `TauCeti.isBoundaryDefiningFunctionOn_normal`: local existence, from the normal coordinate of a
   chart.
 * `TauCeti.isBoundaryDefiningFunctionOn_finsum_smul` and
@@ -167,9 +169,9 @@ theorem ker_mvfderiv (hρ : IsBoundaryDefiningFunctionOn n ρ U)
   ext v
   exact hρ.mvfderiv_eq_zero_iff hqU v
 
-/-- If `ρ ∘ j` is a boundary defining function near `q ∈ ∂M` and `dj_q` is surjective, then
-`dj ∘ dι` maps the tangent space of the boundary at `q` onto the kernel of `dρ` at `j q`, where
-`ι : ∂M → M` is the inclusion. -/
+/-- If `ρ ∘ j` is a boundary defining function near `q ∈ ∂M`, `j` is differentiable at `q` with
+`dj_q` surjective and `ρ` is differentiable at `j q`, then `dj ∘ dι` maps the tangent space of
+the boundary at `q` onto the kernel of `dρ` at `j q`, where `ι : ∂M → M` is the inclusion. -/
 theorem range_mfderiv_comp_eq_ker_mvfderiv {F H' N : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'} [TopologicalSpace N]
     [ChartedSpace H' N] {j : M → N} {ρ : N → ℝ} (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
@@ -191,7 +193,8 @@ theorem mvfderiv_ne_zero_of_comp {F H' N : Type*} [NormedAddCommGroup F] [Normed
     {j : M → N} {ρ : N → ℝ} (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
     {q : (𝓡∂ (n + 1)).boundary M} (hqU : (q : M) ∈ U) (hj : MDifferentiableAt (𝓡∂ (n + 1)) J j q)
     (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q)) : mvfderiv J ρ (j q) ≠ 0 := fun h0 ↦
-  hρU.mvfderiv_ne_zero q hqU q.property (by rw [mvfderiv_comp (q : M) hρ hj, h0]; rfl)
+  hρU.mvfderiv_ne_zero q hqU q.property
+    (by rw [mvfderiv_comp (q : M) hρ hj, h0, ContinuousLinearMap.zero_comp])
 
 /-- A boundary defining function restricts to a boundary defining function on every open subset of
 its domain. -/
