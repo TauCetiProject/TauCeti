@@ -15,8 +15,10 @@ import TauCeti.Analysis.Normed.Ring.Basic
 # Rescaling multivariate power series
 
 This file records general facts about Mathlib's coefficientwise rescaling of multivariate
-power series. If scalars `uᵢ` scale norms by `rᵢ / sᵢ`, then the monomial `uᵗ` turns weighted
-norms at `s` into weighted norms at `r` (`TauCeti.norm_finsuppProd_pow_smul_mul_finsuppProd`).
+power series. Rescaling by scalars in the closed unit ball does not increase any coefficient
+norm (`MvPowerSeries.nnNorm_coeff_rescale_le`). If scalars `uᵢ` scale norms by `rᵢ / sᵢ`, then
+the monomial `uᵗ` turns weighted norms at `s` into weighted norms at `r`
+(`TauCeti.norm_finsuppProd_pow_smul_mul_finsuppProd`).
 Hence rescaling by elements `uᵢ` by which left multiplication scales every norm by `‖uᵢ‖`
 (`uᵢ` need not be invertible; multiplicative units are the main instance) transports weighted
 coefficient norms, and restrictedness, when the weights are changed by the corresponding scalar

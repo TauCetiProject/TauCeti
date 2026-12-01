@@ -9,8 +9,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Analysis.Normed.Group.Ultra
-import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 
 /-!
@@ -20,7 +19,9 @@ For a fixed series `Θ` and a set of allowed multipliers, a coefficient witness 
 one coefficient of each multiplied copy. The exponents add to the desired multidegree, and
 the product of the norms records a lower bound without having to take the logarithm of zero.
 This formulation lets valuation bounds from independent blocks of copies be combined.
-An integral diagonal rescaling cannot improve the bound obtainable from such witnesses.
+In an ultrametric ring with `‖1‖ = 1`, a positive lower bound on a coefficient norm of a
+product of copies rescaled by scalars in the closed unit ball yields a witness for the
+unrescaled copies at the same multidegree.
 
 The statements use the coefficient-witness formulation of `New.CMLattice.LeastValLE`,
 `New.CMLattice.LeastValLE.add` and `New.CMLattice.leastValLE_of_rescale` in
@@ -98,35 +99,28 @@ theorem HasCoeffNormProductGE.add (h : Θ.HasCoeffNormProductGE S n ν r)
     simpa only [Fin.append_left, Fin.append_right] using mul_le_mul' hr hs
 
 open Finset in
-/-- In an ultrametric ring a positive lower bound on a coefficient norm of a product of
-integrally rescaled series gives a degree decomposition with the same lower bound on the
-product of the original coefficient norms. -/
+/-- In an ultrametric ring with `‖1‖ = 1`, a positive lower bound on a coefficient norm of a
+product of series rescaled by scalars in the closed unit ball gives a degree decomposition
+with the same lower bound on the product of the original coefficient norms. -/
 theorem exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_rescale
     [IsUltrametricDist R] [NormOneClass R] {ι : Type*} (f : ι → MvPowerSeries σ R) (t : Finset ι)
     (a : ι → σ → R) (ha : ∀ i ∈ t, ∀ j, ‖a i j‖₊ ≤ 1) (hr : 0 < r)
     (h : r ≤ ‖coeff ν (∏ i ∈ t, rescale (a i) (f i))‖₊) :
     ∃ α : ι → σ →₀ ℕ, ∑ i ∈ t, α i = ν ∧ r ≤ ∏ i ∈ t, ‖coeff (α i) (f i)‖₊ := by
   classical
-  rw [coeff_prod] at h
-  let A := finsuppAntidiag t ν
-  let c (α : ι →₀ (σ →₀ ℕ)) := ∏ i ∈ t, coeff (α i) (rescale (a i) (f i))
-  have hA : A.Nonempty := by
-    by_contra! hA
-    have he : finsuppAntidiag t ν = ∅ := hA
-    rw [he, sum_empty, nnNorm_zero] at h
-    exact hr.not_ge h
-  obtain ⟨α, hα, he⟩ := exists_mem_eq_sup' hA (fun β ↦ ‖c β‖₊)
-  have hmax : ‖∑ β ∈ A, c β‖₊ ≤ ‖c α‖₊ := by
-    apply NNReal.coe_le_coe.mp
-    exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun β hβ ↦
-      NNReal.coe_le_coe.mpr ((le_sup' (fun b ↦ ‖c b‖₊) hβ).trans_eq he)
-  refine ⟨α, (mem_finsuppAntidiag.mp hα).1, (h.trans hmax).trans ?_⟩
-  refine le_trans ?_ <| prod_le_prod fun i hi ↦ (f i).nnNorm_coeff_rescale_le (a i) (ha i hi) (α i)
-  apply NNReal.coe_le_coe.mp
-  simpa only [c, NNReal.coe_prod, coe_nnNorm] using
-    TauCeti.norm_prod_le_prod_norm t (fun i ↦ coeff (α i) (rescale (a i) (f i)))
+  rcases t.eq_empty_or_nonempty with rfl | ht
+  · by_cases hν : ν = 0
+    · subst ν
+      exact ⟨0, by simp, by simpa using h⟩
+    · have h₀ : r ≤ 0 := by simpa [coeff_one, hν] using h
+      exact (hr.not_ge h₀).elim
+  · obtain ⟨α, hα, hb⟩ := TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod
+      (fun i ↦ rescale (a i) (f i)) ht h
+    exact ⟨α, hα, hb.trans (prod_le_prod fun i hi ↦
+      (f i).nnNorm_coeff_rescale_le (a i) (ha i hi) (α i))⟩
 
-/-- A large coefficient in a product of rescaled, multiplied copies gives a witness
+/-- In an ultrametric ring with `‖1‖ = 1`, a positive lower bound on a coefficient norm of a
+product of multiplied copies rescaled by scalars in the closed unit ball gives a witness
 for the same total degree without rescaling. -/
 theorem HasCoeffNormProductGE.of_le_nnNorm_coeff_prod_rescale [IsUltrametricDist R] [NormOneClass R]
     (H : Fin n → S) (a : Fin n → σ → R) (ha : ∀ i j, ‖a i j‖₊ ≤ 1) (hr : 0 < r)
