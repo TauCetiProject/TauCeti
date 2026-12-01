@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubringCongruence
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.Data.Matrix.Commute
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 
 /-!
@@ -31,9 +32,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
 * the sum `σ` of the entries just above the diagonal of the frame block
   (`TauCeti.besselSimpleRootSum`) is additive on `S` and vanishes on `H = H_{ϱ+1}`
   (`TauCeti.besselH`);
-* for a subring `𝒪` and a unit `g`, the `h ∈ H` with `h y ∈ U K_𝒪(g)` lie in a single right coset
-  of `H ∩ K_𝒪(g)`, where `K_𝒪(g)` (`TauCeti.besselCongruenceSubgroup`) is the principal congruence
-  subgroup of `G_T` of level `g` over `𝒪`.
+* for a subring `𝒪` and a unit `g`, the `h ∈ H` with `h y ∈ U K_𝒪(g)` form a single right coset
+  of `H ∩ K_𝒪(g)` when there is one, where `K_𝒪(g)` (`TauCeti.besselCongruenceSubgroup`) is the
+  principal congruence subgroup of `G_T` of level `g` over `𝒪`.
 
 ## Main definitions
 
@@ -68,6 +69,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   `TauCeti.besselSimpleRootSum_eq_zero_of_mem_besselH`: `σ` is additive on `S` and vanishes on `H`.
 * `TauCeti.mul_inv_mem_besselCongruenceSubgroup`: if `u h y` and `u' h' y` lie in `K_𝒪(g)` with
   `u, u' ∈ U` and `h, h' ∈ H`, then `h' h⁻¹ ∈ K_𝒪(g)`.
+* `TauCeti.setOf_exists_mul_mem_besselCongruenceSubgroup_eq`: given one `h₀ ∈ H` with
+  `h₀ y ∈ U K_𝒪(g)`, the `h ∈ H` with `h y ∈ U K_𝒪(g)` form the right coset `(H ∩ K_𝒪(g)) h₀`.
 
 ## References
 
@@ -393,7 +396,8 @@ theorem frameMinor_inv_mul_mul {l : ℕ} {s s' : unitaryGroupOf (splitGram ϱ T)
           f f := by
     rw [hP, ← Matrix.one_mul (((v : GL (BesselIndex ϱ κ) R) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id f)]
-    exact submatrix_mul_of_apply_eq_one_apply 1 _ id hf (h_col hv)
+    exact submatrix_mul_of_injective_right 1 _ id f f hf fun k b hk ↦ by_contra fun hk' ↦ hk <|
+      (h_col hv k b fun a h ↦ (hk' ⟨a, h⟩).elim).trans (one_apply_ne fun h ↦ hk' ⟨b, h.symm⟩)
   rw [h_minor, h_minor γ]
   refine det_submatrix_castLE_frame_mul_mul (s⁻¹).property
     (blockUnitriangular_submatrix_of_apply_eq_one_apply _ hf (h_col hs))
@@ -453,6 +457,44 @@ variable {ϱ} (l : ℕ) (p : Fin ϱ → Rˣ)
 @[simp] lemma splitWeylMatrix_eStar_eStar (a b : Fin ϱ) :
     splitWeylMatrix (μ := μ) ϱ l p (.inr (.inr a)) (.inr (.inr b)) =
       diagonal (fun a : Fin ϱ ↦ if (a : ℕ) < l then (0 : R) else 1) a b := (rfl)
+
+/-- Outside the exchanged pairs, the column `e_b` of the Weyl matrix is that of `1`. -/
+theorem splitWeylMatrix_apply_inl_of_not_lt {b : Fin ϱ} (hb : ¬(b : ℕ) < l) (i : SplitIndex ϱ μ) :
+    splitWeylMatrix ϱ l p i (.inl b) =
+      (1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) i (.inl b) := by
+  rcases i with a | j | a <;> simp [diagonal_apply, Matrix.one_apply] <;> grind
+
+/-- Outside the exchanged pairs, the row `e_a` of the Weyl matrix is that of `1`. -/
+theorem splitWeylMatrix_inl_apply_of_not_lt {a : Fin ϱ} (ha : ¬(a : ℕ) < l) (j : SplitIndex ϱ μ) :
+    splitWeylMatrix ϱ l p (.inl a) j =
+      (1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (.inl a) j := by
+  rcases j with b | k | b <;> simp [diagonal_apply, Matrix.one_apply] <;> grind
+
+/-- Outside the exchanged pairs, the column `e*_b` of the Weyl matrix is that of `1`. -/
+theorem splitWeylMatrix_apply_eStar_of_not_lt {b : Fin ϱ} (hb : ¬(b : ℕ) < l)
+    (i : SplitIndex ϱ μ) :
+    splitWeylMatrix ϱ l p i (.inr (.inr b)) =
+      (1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) i (.inr (.inr b)) := by
+  rcases i with a | j | a <;> simp [diagonal_apply, Matrix.one_apply] <;> grind
+
+/-- Outside the exchanged pairs, the row `e*_a` of the Weyl matrix is that of `1`. -/
+theorem splitWeylMatrix_eStar_apply_of_not_lt {a : Fin ϱ} (ha : ¬(a : ℕ) < l)
+    (j : SplitIndex ϱ μ) :
+    splitWeylMatrix ϱ l p (.inr (.inr a)) j =
+      (1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (.inr (.inr a)) j := by
+  rcases j with b | k | b <;> simp [diagonal_apply, Matrix.one_apply] <;> grind
+
+/-- A column of the middle block of the Weyl matrix is that of `1`. -/
+theorem splitWeylMatrix_apply_middle (i : SplitIndex ϱ μ) (j : μ) :
+    splitWeylMatrix ϱ l p i (.inr (.inl j)) =
+      (1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) i (.inr (.inl j)) := by
+  rcases i with a | k | a <;> simp [Matrix.one_apply]
+
+/-- A row of the middle block of the Weyl matrix is that of `1`. -/
+theorem splitWeylMatrix_middle_apply (i : μ) (j : SplitIndex ϱ μ) :
+    splitWeylMatrix ϱ l p (.inr (.inl i)) j =
+      (1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (.inr (.inl i)) j := by
+  rcases j with b | k | b <;> simp [Matrix.one_apply]
 
 /-- The conjugate transpose of the Weyl matrix is the Weyl matrix with the inverse parameters. -/
 theorem star_splitWeylMatrix :
@@ -584,11 +626,12 @@ theorem frameMinor_splitWeylElement {l : ℕ} (p : Fin ϱ → Rˣ) (j : Fin (ϱ 
     have ha := a.isLt
     have hb := b.isLt
     have hal : (a : ℕ) < l := by omega
+    have hcast : Fin.castLE hjϱ a = ⟨a, by omega⟩ := Fin.ext (Fin.val_castLE _ _)
     rw [submatrix_apply, frameGram_apply, coe_splitWeylElement,
       besselFrame_eq_inl (b := Fin.castLE j.is_le a) (by simp; omega),
       besselFrame_eq_inl (b := Fin.castLE j.is_le b) (by simp; omega)]
     simp [splitGram_mul_apply_inl, splitWeylMatrix_eStar_inl, diagonal_apply, Fin.ext_iff,
-      Fin.castLE, hal]
+      Fin.val_castLE, hal, hcast]
   rw [frameMinor_def, h_block, det_diagonal]
 
 /-- **A Weyl element commutes with the fixer of its floors.** The Weyl element of the first `l`
@@ -609,22 +652,14 @@ theorem commute_splitWeylElement {l : ℕ} (p : Fin ϱ → Rˣ) {s : unitaryGrou
     · by_cases ha : (a : ℕ) < l
       · exact .inr ⟨fun i ↦ (mem_floorFixingSubgroup ϱ T).1 hs i _ (by simpa using ha),
           apply_inl_of_mem_floorFixingSubgroup hs ha⟩
-      · exact .inl ⟨fun i ↦ by
-          simpa only [Matrix.one_mul, ha, ↓reduceIte] using mul_splitWeylMatrix_apply_inl l p 1 i a,
-          fun j ↦ by
-          simpa only [Matrix.mul_one, ha, ↓reduceIte] using splitWeylMatrix_mul_apply_inl l p 1 a j⟩
-    · exact .inl ⟨fun i ↦ by
-        simpa only [Matrix.one_mul] using mul_splitWeylMatrix_apply_middle l p 1 i x,
-        fun j ↦ by simpa only [Matrix.mul_one] using splitWeylMatrix_mul_apply_middle l p 1 x j⟩
+      · exact .inl ⟨splitWeylMatrix_apply_inl_of_not_lt l p ha,
+          splitWeylMatrix_inl_apply_of_not_lt l p ha⟩
+    · exact .inl ⟨fun i ↦ splitWeylMatrix_apply_middle l p i x, splitWeylMatrix_middle_apply l p x⟩
     · by_cases ha : (a : ℕ) < l
       · exact .inr ⟨fun i ↦ (mem_floorFixingSubgroup ϱ T).1 hs i _ (by simpa using ha),
           apply_eStar_of_mem_floorFixingSubgroup hs ha⟩
-      · exact .inl ⟨fun i ↦ by
-          simpa only [Matrix.one_mul, ha, ↓reduceIte] using
-            mul_splitWeylMatrix_apply_eStar l p 1 i a,
-          fun j ↦ by
-          simpa only [Matrix.mul_one, ha, ↓reduceIte] using
-            splitWeylMatrix_mul_apply_eStar l p 1 a j⟩
+      · exact .inl ⟨splitWeylMatrix_apply_eStar_of_not_lt l p ha,
+          splitWeylMatrix_eStar_apply_of_not_lt l p ha⟩
   refine Subtype.ext <| Units.ext ?_
   simp only [Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement]
   exact Matrix.mul_comm_of_forall_apply_eq_one_apply h_supp
@@ -747,9 +782,11 @@ theorem besselSimpleRootSum_mul {s u : unitaryGroupOf (splitGram ϱ T)} (hs : s 
     apply_besselFrame_of_mem_partialUnitriangularSubgroup_of_forall hv b.isLt (k := k)
   have h_tri {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselS ϱ T) :=
     blockUnitriangular_submatrix_of_apply_eq_one_apply _ besselFrame_injective (h_col hv)
-  have h_block := submatrix_mul_of_apply_eq_one_apply
-    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) _ besselFrame
-    besselFrame_injective (h_col hu)
+  have h_block := submatrix_mul_of_injective_right
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+    ((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) besselFrame
+    besselFrame besselFrame besselFrame_injective fun k b hk ↦ by_contra fun hk' ↦ hk <|
+      (h_col hu k b fun a h ↦ (hk' ⟨a, h⟩).elim).trans (one_apply_ne fun h ↦ hk' ⟨b, h.symm⟩)
   -- One step above the diagonal, the product of unitriangular matrices adds the entries.
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   simpa only [← h_block, submatrix_apply] using
@@ -780,8 +817,8 @@ variable {R : Type*} [CommRing R] [StarRing R] (ϱ : ℕ) {κ : Type*} [Fintype 
   (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R)
 
 /-- The **principal congruence subgroup** `K_𝒪(g)` of `G_T` of level `g` over a subring `𝒪`: the
-isometries `γ` with entries in `𝒪`, whose inverse has entries in `𝒪`, and with `g⁻¹ (γ - 1)`
-integral over `𝒪`. -/
+isometries `γ` with entries in `𝒪`, whose inverse has entries in `𝒪`, and such that `g⁻¹ (γ - 1)`
+has every entry in `𝒪`. -/
 def besselCongruenceSubgroup (𝒪 : Subring R) (g : Rˣ) : Subgroup (unitaryGroupOf (splitGram ϱ T)) :=
   (subringCongruenceSubgroup (BesselIndex ϱ κ) 𝒪 g).subgroupOf _
 
@@ -856,7 +893,7 @@ theorem mem_besselCongruenceSubgroup_of_besselU_mul {𝒪 : Subring R} {g : Rˣ}
 /-- **The `H`-part of an element of `U K_𝒪(g)` is determined up to `H ∩ K_𝒪(g)`.** If `h, h' ∈ H`,
 `u, u' ∈ U` and `y ∈ G_T` satisfy `u h y ∈ K_𝒪(g)` and `u' h' y ∈ K_𝒪(g)`, then
 `h' h⁻¹ ∈ K_𝒪(g)`. So the `h ∈ H` with `h y ∈ U K_𝒪(g)` lie in a single right coset of
-`H ∩ K_𝒪(g)`. -/
+`H ∩ K_𝒪(g)`, which they fill (`TauCeti.setOf_exists_mul_mem_besselCongruenceSubgroup_eq`). -/
 theorem mul_inv_mem_besselCongruenceSubgroup {𝒪 : Subring R} {g : Rˣ}
     {h h' u u' y : unitaryGroupOf (splitGram ϱ T)} (hh : h ∈ besselH ϱ T)
     (hh' : h' ∈ besselH ϱ T) (hu : u ∈ besselU ϱ T) (hu' : u' ∈ besselU ϱ T)
@@ -872,6 +909,33 @@ theorem mul_inv_mem_besselCongruenceSubgroup {𝒪 : Subring R} {g : Rˣ}
     group
   exact mem_besselCongruenceSubgroup_of_besselU_mul (mul_mem hu' hconj) hd
     (h_eq ▸ mul_mem hy' (inv_mem hy))
+
+open scoped Pointwise in
+/-- **The `H`-parts of the elements of `U K_𝒪(g)` form one right coset of `H ∩ K_𝒪(g)`.** Given
+one `h₀ ∈ H` and `u₀ ∈ U` with `u₀ h₀ y ∈ K_𝒪(g)`, the `h ∈ H` with `h y ∈ U K_𝒪(g)`, that is with
+`u h y ∈ K_𝒪(g)` for some `u ∈ U`, are exactly the elements of the right coset `(H ∩ K_𝒪(g)) h₀`.
+Without such a witness the set of these `h` may be empty. -/
+theorem setOf_exists_mul_mem_besselCongruenceSubgroup_eq {𝒪 : Subring R} {g : Rˣ}
+    {h₀ u₀ y : unitaryGroupOf (splitGram ϱ T)} (hh₀ : h₀ ∈ besselH ϱ T) (hu₀ : u₀ ∈ besselU ϱ T)
+    (hy : u₀ * h₀ * y ∈ besselCongruenceSubgroup ϱ T 𝒪 g) :
+    {h | h ∈ besselH ϱ T ∧ ∃ u ∈ besselU ϱ T, u * h * y ∈ besselCongruenceSubgroup ϱ T 𝒪 g} =
+      MulOpposite.op h₀ • ((besselH ϱ T ⊓ besselCongruenceSubgroup ϱ T 𝒪 g :
+        Subgroup (unitaryGroupOf (splitGram ϱ T))) : Set (unitaryGroupOf (splitGram ϱ T))) := by
+  ext h
+  rw [mem_rightCoset_iff, SetLike.mem_coe, Subgroup.mem_inf, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨hh, u, hu, hu'⟩
+    exact ⟨mul_mem hh (inv_mem hh₀),
+      mul_inv_mem_besselCongruenceSubgroup hh₀ hh hu₀ hu hy hu'⟩
+  · rintro ⟨hk, hk'⟩
+    -- With `k = h h₀⁻¹ ∈ H ∩ K_𝒪(g)`, the element `k u₀ k⁻¹ ∈ U` works, since
+    -- `(k u₀ k⁻¹) h y = k (u₀ h₀ y)`.
+    have hconj : h * h₀⁻¹ * u₀ * (h * h₀⁻¹)⁻¹ ∈ besselU ϱ T :=
+      (Subgroup.mem_normalizer_iff.1 (besselS_le_normalizer_besselU (besselH_le_besselS hk)) u₀).1
+        hu₀
+    refine ⟨by simpa using mul_mem hk hh₀, _, hconj, ?_⟩
+    have h_eq : h * h₀⁻¹ * u₀ * (h * h₀⁻¹)⁻¹ * h * y = h * h₀⁻¹ * (u₀ * h₀ * y) := by group
+    exact h_eq ▸ mul_mem hk' hy
 
 end Congruence
 

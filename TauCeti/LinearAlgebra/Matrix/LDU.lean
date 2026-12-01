@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Block
 -- `TauCeti.unitDiagonalMatrixOfEntries` is a source of block unitriangular matrices.
 public import TauCeti.LinearAlgebra.Matrix.Triangular
-import TauCeti.Data.Matrix.Mul
 
 /-!
 # Block `LDU` factorization
@@ -66,8 +65,6 @@ how membership in the big cell is read off a Bruhat normal form.
   and `U` block upper unitriangular.
 * `Matrix.det_submatrix_castLE_mul_mul`: for `Fin n`-indexed matrices, the leading principal
   minors of `L * M * U` are those of `M` for lower unitriangular `L` and upper unitriangular `U`.
-* `Matrix.submatrix_mul_of_apply_eq_one_apply`: right multiplication by a matrix whose columns on
-  a finite family of indices are unitriangular on that family multiplies the blocks on that family.
 * `Matrix.exists_blockUnitriangular_mul_blockTriangular`: block row reduction.
 * `Matrix.exists_blockLDU`: a block `LDU` factorization exists when the leading blocks on the
   strict initial segments have unit determinants.
@@ -259,19 +256,6 @@ theorem mul_eq_of_blockUnitriangular_toDual {Z D : Matrix m m R}
   · rw [(hZ.1.mul hD') (toDual_lt_toDual.mpr hij), hD' (toDual_lt_toDual.mpr hij)]
   · exact hZ.mul_apply_of_eq hD' (congrArg toDual hij)
   · rw [hZD hij, hD hij]
-
-/-- **Blocks of a product with a unitriangular family of columns.** Let `f` pick out finitely many
-indices, ordered by a linear order on its domain. If each column `f b` of `A` agrees with the
-identity matrix outside the rows `f a` with `a < b`, then for any rows `e` the block of `M * A` on
-the rows `e` and the columns `f` is the product of the blocks of `M` on `e`, `f` and of `A` on
-`f`, `f`. -/
-theorem submatrix_mul_of_apply_eq_one_apply {ι o q : Type*} [Fintype ι] [LinearOrder ι]
-    (M : Matrix o m R) (A : Matrix m m R) (e : q → o) {f : ι → m} (hf : Function.Injective f)
-    (hA : ∀ k b, (∀ a, f a = k → b ≤ a) → A k (f b) = (1 : Matrix m m R) k (f b)) :
-    (M * A).submatrix e f = M.submatrix e f * A.submatrix f f :=
-  -- The columns `f b` of `A` vanish outside the rows `f a`.
-  submatrix_mul_of_injective_right M A e f f hf fun k b hk => by_contra fun hk' => hk <| by
-    rw [hA k b fun a h => (hk' ⟨a, h⟩).elim, one_apply_ne fun h => hk' ⟨b, h.symm⟩]
 
 end Mul
 
