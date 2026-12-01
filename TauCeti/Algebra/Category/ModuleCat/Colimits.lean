@@ -55,6 +55,8 @@ the homology of a space exhausted by subspaces whose successive relative homolog
   isomorphism.
 * `TauCeti.ModuleCat.exists_injective_of_iso_sigma`: a module isomorphic to a nonempty coproduct
   of copies of `R` receives an injective linear map from `R`.
+* `ModuleCat.finite_cokernel`: the cokernel of a morphism with finitely generated target is
+  finitely generated.
 * `ModuleCat.telescopeDiff`: the map `⨁ₙ Fₙ → ⨁ₙ Fₙ`, `x ↦ x - φₙ(x)`, which is injective
   (`ModuleCat.telescopeDiff_injective`).
 * `ModuleCat.telescopeShortComplex`: the telescope sequence of a cocone over `F : ℕ ⥤ ModuleCat R`,
@@ -63,8 +65,6 @@ the homology of a space exhausted by subspaces whose successive relative homolog
   injective.
 * `ModuleCat.free_of_isColimit`: a colimit of a sequence of injections with free cokernels,
   starting at a free module, is free.
-* `ModuleCat.finite_cokernel`: the cokernel of a morphism with finitely generated codomain is
-  finitely generated.
 
 ## References
 
@@ -185,11 +185,10 @@ namespace ModuleCat
 
 open CategoryTheory Limits DirectSum
 
-/-- The cokernel of a morphism in `ModuleCat R` with finitely generated codomain is finitely
-generated. -/
-instance finite_cokernel {R : Type u} [Ring R] {M N : ModuleCat.{v} R} (f : M ⟶ N)
-    [Module.Finite R N] : Module.Finite R ↑(cokernel f) :=
-  Module.Finite.of_surjective (cokernel.π f).hom ((ModuleCat.epi_iff_surjective _).1 inferInstance)
+/-- The cokernel of a module morphism with finitely generated target is finitely generated. -/
+instance finite_cokernel {R : Type*} [Ring R] {M N : ModuleCat.{v} R}
+    [Module.Finite R N] (f : M ⟶ N) : Module.Finite R (cokernel f : ModuleCat.{v} R) :=
+  Module.Finite.of_surjective (cokernel.π f).hom ((epi_iff_surjective _).mp inferInstance)
 
 variable {R : Type u} [Ring R] (F : ℕ ⥤ ModuleCat.{v} R)
 

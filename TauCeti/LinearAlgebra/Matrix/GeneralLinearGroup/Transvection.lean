@@ -18,6 +18,7 @@ public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 -- Non-public: the diagonal-matrix-unit product law is used only in a proof below.
 import TauCeti.GroupTheory.Commutator
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 
 /-!
 # Transvections in the general linear group
@@ -215,12 +216,18 @@ theorem transvectionHom_apply (hij : i ≠ j) (c : Multiplicative A) :
     transvectionHom hij c = transvectionUnit hij (Multiplicative.toAdd c) :=
   (rfl)
 
+/-- The `(i, j)` entry of the transvection `1 + c Eᵢⱼ` is `c`. -/
+@[simp]
+theorem coe_transvectionUnit_apply_same (hij : i ≠ j) (c : A) :
+    (transvectionUnit hij c : Matrix n n A) i j = c := by
+  rw [coe_transvectionUnit_eq_one_add_single, Matrix.one_add_single_apply_same hij]
+
 /-- Distinct parameters give distinct transvections: the parameter is the `(i, j)` entry. So the
 root subgroup is a copy of the additive group of `A` inside `GL n A`, not a quotient of it. -/
 theorem transvectionUnit_injective (hij : i ≠ j) :
     Function.Injective fun c : A => transvectionUnit hij c := by
   intro c d h
-  simpa [coe_transvectionUnit_eq_one_add_single, hij] using
+  simpa [coe_transvectionUnit_apply_same] using
     congrArg (fun u : GL n A => (u : Matrix n n A) i j) h
 
 /-- The bundled root subgroup homomorphism is injective. -/

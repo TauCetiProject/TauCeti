@@ -172,7 +172,8 @@ theorem exists_finset_dirichletDomain_inter_horodisc_eq (p : ℍ) :
   suffices dist Z P ≤ dist Z (D.scaling • g • p) by
     simpa only [Z, P, dist_smul] using this
   by_cases hlow : (D.scaling • g • p).im ≤ P.im / 2
-  · exact TauCeti.UpperHalfPlane.dist_le_dist_of_im_le_half hstrip hhigh hlow
+  · exact TauCeti.UpperHalfPlane.dist_le_dist_of_im_le_half
+      (TauCeti.UpperHalfPlane.re_sub_sq_add_im_sq_div_two_le_im_sq hstrip hhigh) hlow
   -- Reduce a remaining orbit point to its nearest horizontal translate in the cusp strip.
   obtain ⟨n, hnre, hndist⟩ := exists_int_vadd_re_sub_le_and_dist_le D.width D.width_pos Z
     (D.scaling • g • p)
@@ -229,7 +230,8 @@ theorem exists_finset_dirichletDomain_inter_iUnion_smul_horodisc_subset (p : ℍ
     have hlow : Q.im < ((n : ℝ) * D.width +ᵥ P).im / 2 := by
       rw [vadd_im]
       exact not_le.mp hlt
-    exact (h.trans_lt (TauCeti.UpperHalfPlane.dist_lt_dist_of_im_lt_half hn hY hlow)).false
+    exact (h.trans_lt (TauCeti.UpperHalfPlane.dist_lt_dist_of_im_lt_half
+      (TauCeti.UpperHalfPlane.re_sub_sq_add_im_sq_div_two_le_im_sq hn hY) hlow)).false
   -- translate `g⁻¹ • p` by the cusp stabilizer into the strip about `P`; Shimizu's lemma bounds
   -- the heights of the orbit, so the result lies in a compact rectangle
   obtain ⟨m, hm, -⟩ := exists_int_vadd_re_sub_le_and_dist_le D.width D.width_pos P Q
