@@ -138,6 +138,8 @@ so the cross product of two local orientations is a local orientation
 
 ## Main definitions
 
+* `TauCeti.prodPairIso`: the product of the pairs `(M, M ∖ S)` and `(N, N ∖ T)` is the pair
+  `(M × N, M × N ∖ S × T)`.
 * `TauCeti.localHomologyCross`: the local cross product
   `Hₘ(M, M ∖ S; ℤ) ⊗ Hₙ(N, N ∖ T; ℤ) ⟶ Hₘ₊ₙ(M × N, M × N ∖ S × T; ℤ)`.
 
@@ -159,6 +161,8 @@ so the cross product of two local orientations is a local orientation
 * `TauCeti.span_homologyMap_cubicalChainComplexMap_cubicalHomologyKunnethPair_eq_top`: the cross
   product of relative classes generating at interior points, carried along a face map, generates
   the local cubical homology at an interior point of the face.
+* `TauCeti.localHomologyCross_comp_uliftIntSingularHomologyIso_hom`: with coefficients `ℤ`, the
+  local cross product is the Künneth map of the product of pairs.
 * `TauCeti.localHomologyCross_comp_localHomologyRestriction`: the local cross product commutes with
   restriction.
 * `TauCeti.IsLocalOrientation.localHomologyCross`: the cross product of local orientations is a
@@ -656,47 +660,16 @@ open TopPair
 
 variable {M N : Type} [TopologicalSpace M] [TopologicalSpace N]
 
-/-- The identity of `M × N`, read as a map from the cartesian product `TopCat.of M ⊗ TopCat.of N` of
-`TopCat` to `TopCat.of (M × N)`. -/
-private def tensorToProd : TopCat.of M ⊗ TopCat.of N ⟶ TopCat.of (M × N) :=
-  TopCat.ofHom (X := ↑(TopCat.of M ⊗ TopCat.of N)) (Y := M × N) (ContinuousMap.id _)
-
-/-- `tensorToProd` maps the complement of `S × T`, written through the cartesian projections, to
-the complement of `S × T`. -/
-private lemma mapsTo_tensorToProd (S : Set M) (T : Set N) :
-    MapsTo tensorToProd (CartesianMonoidalCategory.fst (TopCat.of M) (TopCat.of N) ⁻¹' Sᶜ ∪
-      CartesianMonoidalCategory.snd (TopCat.of M) (TopCat.of N) ⁻¹' Tᶜ)
-      ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N))) :=
-  fun _ hp hST ↦ hp.elim (· hST.1) (· hST.2)
-
-/-- The identity of `M × N`, read as a map from `TopCat.of (M × N)` to the cartesian product
-`TopCat.of M ⊗ TopCat.of N` of `TopCat`. -/
-private def prodToTensor : TopCat.of (M × N) ⟶ TopCat.of M ⊗ TopCat.of N :=
-  TopCat.ofHom (X := M × N) (Y := ↑(TopCat.of M ⊗ TopCat.of N)) (ContinuousMap.id _)
-
-private lemma mapsTo_prodToTensor (S : Set M) (T : Set N) :
-    MapsTo prodToTensor ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N)))
-      (CartesianMonoidalCategory.fst (TopCat.of M) (TopCat.of N) ⁻¹' Sᶜ ∪
-        CartesianMonoidalCategory.snd (TopCat.of M) (TopCat.of N) ⁻¹' Tᶜ) :=
-  fun _ hp ↦ (not_and_or.1 hp).imp id id
-
-/-- The pair `(M × N, M × N ∖ S × T)`, with `M × N` written as the cartesian product of `TopCat`
-and the complement of `S × T` through its projections, is the pair `(M × N, M × N ∖ S × T)`. -/
-private def prodPairIso (S : Set M) (T : Set N) :
+/-- The pair `(M × N, M × N ∖ S × T)`, with `M × N` written as the cartesian product
+`TopCat.of M ⊗ TopCat.of N` of `TopCat` and the complement of `S × T` through its projections, is
+the pair `(M × N, M × N ∖ S × T)`. The carrier of `TopCat.of M ⊗ TopCat.of N` is by definition
+`M × N`, so the underlying homeomorphism is the identity. -/
+def prodPairIso (S : Set M) (T : Set N) :
     ofSubset (CartesianMonoidalCategory.fst (TopCat.of M) (TopCat.of N) ⁻¹' Sᶜ ∪
         CartesianMonoidalCategory.snd (TopCat.of M) (TopCat.of N) ⁻¹' Tᶜ) ≅
-      ofSubset ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N))) where
-  hom := ofSubsetMap tensorToProd (mapsTo_tensorToProd S T)
-  inv := ofSubsetMap prodToTensor (mapsTo_prodToTensor S T)
-  hom_inv_id := TopPair.hom_ext_of_fst _ (by
-    rw [Hom.fst_comp, ofSubsetMap_fst, ofSubsetMap_fst]
-    -- The carrier of `TopCat.of M ⊗ TopCat.of N` is by definition `M × N`, so both maps are the
-    -- identity of `M × N` and so is their composite.
-    rfl)
-  inv_hom_id := TopPair.hom_ext_of_fst _ (by
-    rw [Hom.fst_comp, ofSubsetMap_fst, ofSubsetMap_fst]
-    -- As above, the composite is the identity of `M × N`.
-    rfl)
+      ofSubset ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N))) :=
+  ofSubsetIso (Homeomorph.refl (M × N)) fun _ ↦
+    ⟨fun hp hST ↦ hp.elim (· hST.1) (· hST.2), fun hp ↦ (not_and_or.1 hp).imp id id⟩
 
 /-- **The local cross product.** For `S ⊆ M` and `T ⊆ N`, the Künneth class of the product of the
 pairs `(M, M ∖ S)` and `(N, N ∖ T)`, read in the integral local homology of `M × N` along
@@ -713,6 +686,22 @@ def localHomologyCross (S : Set M) (T : Set N) (m n : ℕ) :
     singularHomologyKunnethPair ℤ (Sᶜ : Set (TopCat.of M)) (Tᶜ : Set (TopCat.of N)) (m + n) ≫
     TopPair.singularHomologyMap (prodPairIso S T).hom (ModuleCat.of ℤ ℤ) (m + n) ≫
     (uliftIntSingularHomologyIso _ (m + n)).inv
+
+/-- Read with coefficients `ℤ`, the local cross product is the Künneth map of the product of the
+pairs `(M, M ∖ S)` and `(N, N ∖ T)`, followed by the identification `prodPairIso` of the product
+pair with `(M × N, M × N ∖ S × T)`. -/
+@[reassoc]
+theorem localHomologyCross_comp_uliftIntSingularHomologyIso_hom (S : Set M) (T : Set N)
+    (m n : ℕ) :
+    localHomologyCross S T m n ≫ (uliftIntSingularHomologyIso _ (m + n)).hom =
+      ((uliftIntSingularHomologyIso _ m).hom ⊗ₘ (uliftIntSingularHomologyIso _ n).hom) ≫
+        GradedObject.Monoidal.ιTensorObj
+          (fun p ↦ (ofSubset (Sᶜ : Set (TopCat.of M))).singularHomology (ModuleCat.of ℤ ℤ) p)
+          (fun q ↦ (ofSubset (Tᶜ : Set (TopCat.of N))).singularHomology (ModuleCat.of ℤ ℤ) q)
+          m n (m + n) rfl ≫
+        singularHomologyKunnethPair ℤ (Sᶜ : Set (TopCat.of M)) (Tᶜ : Set (TopCat.of N)) (m + n) ≫
+        TopPair.singularHomologyMap (prodPairIso S T).hom (ModuleCat.of ℤ ℤ) (m + n) := by
+  simp only [localHomologyCross, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- **Restriction of a local cross product.** For `S' ⊆ S` and `T' ⊆ T`, restricting the local
 cross product along `S × T` to `S' × T'` is the local cross product of the restrictions. -/
@@ -740,10 +729,16 @@ theorem localHomologyCross_comp_localHomologyRestriction {S S' : Set M} {T T' : 
     reassoc_of% hnat, ← TopPair.singularHomologyMap_comp, ← TopPair.singularHomologyMap_comp]
   congr 3
   exact congrArg (TopPair.singularHomologyMap · _ _) (TopPair.hom_ext_of_fst _ (by
+    -- Both ambient maps of `prodPairIso` are the identity of `M × N`, read through
+    -- `ofSubsetIso_hom` as a term because its type only matches after unfolding the carrier of
+    -- `TopCat.of M ⊗ TopCat.of N`.
+    have h (S : Set M) (T : Set N) :
+        Hom.fst (prodPairIso S T).hom = TopCat.ofHom (Homeomorph.refl (M × N)) :=
+      (congrArg Hom.fst (ofSubsetIso_hom _ _)).trans (ofSubsetMap_fst _ _)
     -- The restriction is induced by the identity, whose `MapsTo` proof is a subset proof, so
     -- `ofSubsetMap_fst` is applied to it explicitly rather than by rewriting.
-    simp only [prodPairIso, Hom.fst_comp, ofSubsetMap_fst, id_tensorHom_id]
-    exact (congrArg (tensorToProd ≫ ·) (ofSubsetMap_fst (g := 𝟙 (TopCat.of (M × N))) _)).trans
+    rw [Hom.fst_comp, Hom.fst_comp, h, h, ofSubsetMap_fst, id_tensorHom_id]
+    exact (congrArg (TopCat.ofHom _ ≫ ·) (ofSubsetMap_fst (g := 𝟙 (TopCat.of (M × N))) _)).trans
       ((Category.comp_id _).trans (Category.id_comp _).symm)))
 
 /-- Read with coefficients `ℤ`, the local cross product at a point is the Künneth class of the
@@ -762,8 +757,8 @@ private lemma localHomologyCross_comp_localHomologyRestriction_comp_uliftInt (x 
           (m + n) ≫
         TopPair.singularHomologyMap (prodPairIso {x} {y}).hom (ModuleCat.of ℤ ℤ) (m + n) ≫
         localHomologyRestriction (ModuleCat.of ℤ ℤ) singleton_prod_singleton.ge (m + n) := by
-  simp only [localHomologyCross, localHomologyRestriction_def, Category.assoc,
-    singularHomologyMap_comp_uliftIntSingularHomologyIso_hom, Iso.inv_hom_id_assoc]
+  simp only [localHomologyRestriction_def, singularHomologyMap_comp_uliftIntSingularHomologyIso_hom,
+    localHomologyCross_comp_uliftIntSingularHomologyIso_hom_assoc]
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
