@@ -365,6 +365,7 @@ theorem mkQ_contactVectorFieldLieEquiv (s : hD.JacobiLieAlgebra) :
 /-- **`s ↦ X_s` is the contact vector field of a section.** For a smooth vector field `V`, the
 contact vector field of the section `[V]` is the contact vector field `X_V` of `V`
 (`TauCeti.contactVectorField`). -/
+@[simp]
 theorem contactVectorFieldLieEquiv_mkQ (V : (LieAlgebroid.tangent I M).Sections) :
     (LieAlgebroid.tangent I M).sectionsEquiv (hD.contactVectorFieldLieEquiv (hD.mkQ V) :
       (LieAlgebroid.tangent I M).Sections) =
@@ -485,7 +486,7 @@ def jacobiLieAlgebraLieEquiv : hD.JacobiLieAlgebra ≃ₗ⁅ℝ⁆ α.JacobiLieA
 /-- The trivialization of the contact line by a contact form `α` sends the section `[V]` of a
 smooth vector field `V` to the function `α(V)`. -/
 @[simp]
-theorem jacobiLieAlgebraEquiv_jacobiLieAlgebraLieEquiv_mkQ
+theorem jacobiLieAlgebraEquiv_jacobiLieAlgebraLieEquiv_mkQ_apply
     (V : (LieAlgebroid.tangent I M).Sections) (x : M) :
     α.jacobiLieAlgebraEquiv hα (hD.jacobiLieAlgebraLieEquiv hα hαD (hD.mkQ V)) x =
       α.val x ![(LieAlgebroid.tangent I M).sectionsEquiv V x] := by
@@ -497,6 +498,16 @@ theorem jacobiLieAlgebraEquiv_jacobiLieAlgebraLieEquiv_mkQ
   have h := SmoothForm.mem_kerDistribution.1
     (contactVectorField_sub_mem hD ((LieAlgebroid.tangent I M).sectionsEquiv V).contMDiff x)
   rwa [ContinuousAlternatingMap.map_vecCons_sub, sub_eq_zero] at h
+
+/-- The inverse of the trivialization of the contact line by a contact form `α` sends a function `f`
+to the section `[X_f]` of its contact Hamiltonian vector field. -/
+@[simp]
+theorem jacobiLieAlgebraLieEquiv_symm_apply (f : α.JacobiLieAlgebra hα) :
+    (hD.jacobiLieAlgebraLieEquiv hα hαD).symm f = hD.mkQ (α.contactHamiltonianLieHom hα f) := by
+  rw [LieEquiv.symm_apply_eq]
+  exact SmoothForm.JacobiLieAlgebra.ext fun x ↦ by
+    rw [jacobiLieAlgebraEquiv_jacobiLieAlgebraLieEquiv_mkQ_apply,
+      SmoothForm.apply_contactHamiltonianLieHom]
 
 end IsContactDistribution
 
