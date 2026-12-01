@@ -133,13 +133,13 @@ theorem frobenius_mem_S {s : WittVector p (PreTilt A p)} (hs : s ∈ c.S) :
 
 /-- The ring endomorphism of `c.S` obtained by restricting the Witt-vector Frobenius of `W(A♭)`. -/
 noncomputable def frobenius : c.S →+* c.S :=
-  (WittVector.frobenius.comp c.S.subtype).codRestrict c.S fun s ↦ c.frobenius_mem_S s.property
+  WittVector.frobenius.restrict c.S c.S fun _ hs ↦ c.frobenius_mem_S hs
 
 /-- Coercing `c.frobenius s` to `W(A♭)` equals `WittVector.frobenius s`. -/
 @[simp]
 theorem coe_frobenius_apply (s : c.S) :
-    (c.frobenius s : WittVector p (PreTilt A p)) = WittVector.frobenius (s : WittVector p _) := by
-  simp [frobenius]
+    (c.frobenius s : WittVector p (PreTilt A p)) = WittVector.frobenius (s : WittVector p _) :=
+  RingHom.coe_restrict_apply _ _ _ _ s
 
 /-- Coercing `c.frobenius^[n] s` to `W(A♭)` equals `WittVector.frobenius^[n] s`. -/
 @[simp]
