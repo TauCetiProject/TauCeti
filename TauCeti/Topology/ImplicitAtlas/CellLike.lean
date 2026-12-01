@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.ImplicitAtlas.Boundary
+public import TauCeti.Topology.ImplicitAtlas.Boundary.Basic
 public import TauCeti.Topology.Stratification.CellLike
 
 /-!
