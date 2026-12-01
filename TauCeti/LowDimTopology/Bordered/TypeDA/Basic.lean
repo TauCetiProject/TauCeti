@@ -849,6 +849,20 @@ structure IsRightIdemCompatible (idemA : Y → T) : Prop where
     P.coeff (n + 1) (Function.update a (Fin.last n) (a (Fin.last n) * ιA (idemA y'))) y y' =
       P.coeff (n + 1) a y y'
 
+variable {P ιA} in
+/-- **Restricting preserves the compatibility with right idempotents.** If `P` is compatible with
+right idempotents `idemA`, so is its restriction `TauCeti.TypeDAStructure.restrict` to generators
+closed under the operations, with the right idempotents of the generators in `P`. -/
+theorem IsRightIdemCompatible.restrict {idemA : Y → T} (hP : P.IsRightIdemCompatible ιA idemA)
+    (p : Y → Prop) [DecidablePred p] (hp : ∀ n a y y', p y → ¬p y' → P.coeff n a y y' = 0) :
+    (P.restrict p hp).IsRightIdemCompatible ιA fun y => idemA y.val where
+  coeff_zero_eq_zero a _ _ h := by
+    rw [restrict_coeff]
+    exact hP.coeff_zero_eq_zero a h
+  coeff_update_last_mul n a y y' := by
+    rw [restrict_coeff, restrict_coeff]
+    exact hP.coeff_update_last_mul n a y y'
+
 /-- A type `DA` bimodule `^B P_A` whose generator `y` lies on the right in the summand of the
 idempotent `ιA (idemA y)` of `A` is **strictly unital** when its operations with an idempotent
 input are those of a unit: `δ¹₂(y, ιA s) = ιB (idem y) ⊗ y` if `s = idemA y` and `0` otherwise,
