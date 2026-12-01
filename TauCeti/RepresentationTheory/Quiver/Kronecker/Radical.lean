@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Length
+public import TauCeti.Algebra.Category.ModuleCat.RepresentationFinite
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.CategoryTheory.Preadditive.Radical.Basic
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.PathAlgebra
@@ -20,7 +21,8 @@ import TauCeti.RepresentationTheory.Quiver.Kronecker.FiniteRepType
 
 The path algebra of a generalized Kronecker quiver with a finite set of at least two arrows is a
 finite-dimensional algebra of infinite representation type
-(`TauCeti.not_isFiniteRepType_kronecker`, transported along
+(`TauCeti.not_isRepresentationFinite_kronecker`, from
+`TauCeti.not_isFiniteRepType_kronecker` transported along
 `TauCeti.isFiniteRepType_iff_isRepresentationFinite_pathAlgebra`). It is therefore the control
 example for the Harada–Sai lemma and Auslander's radical criterion:
 
@@ -50,12 +52,8 @@ universe u v
 
 variable {k : Type u} [Field k] {A : Type v}
 
--- The path algebra is finite-dimensional over `k`, hence small in the universe of `k`.
-private instance [Finite A] : Small.{u} (pathAlgebra k (Quiver.Kronecker A)) :=
-  Module.Finite.small.{u} k _
-
 /-- A generalized Kronecker algebra with at least two arrows is not representation-finite. -/
-private theorem not_isRepresentationFinite_kronecker [Finite A] [Nontrivial A] :
+theorem not_isRepresentationFinite_kronecker [Finite A] [Nontrivial A] :
     ¬ IsRepresentationFinite.{u} (pathAlgebra k (Quiver.Kronecker A)) := fun h ↦
   not_isFiniteRepType_kronecker k A
     ((isFiniteRepType_iff_isRepresentationFinite_pathAlgebra k _).2 h)
