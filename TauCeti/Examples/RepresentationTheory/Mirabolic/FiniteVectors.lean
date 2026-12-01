@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.Mirabolic.FiniteVectors
-import Mathlib.Analysis.Normed.Group.Ultra
+import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.NumberTheory.Padics.RingHoms
 
 /-!
@@ -48,9 +48,6 @@ noncomputable abbrev translationRep :
 theorem indicatorDiff_ne_zero : indicatorDiff p L ≠ 0 := fun h ↦ by
   simpa [indicatorDiff] using congrFun h 1
 
-private lemma norm_natCast_le_one (i : ℕ) : ‖(i : ℚ_[p])‖ ≤ 1 := by
-  simpa using Padic.norm_int_le_one (p := p) (i : ℤ)
-
 /-- Adding an element of `pℤ_p` does not change `indicatorDiff`. -/
 private lemma indicatorDiff_add {c : ℚ_[p]} (hc : ‖c‖ < 1) (x : ℚ_[p]) :
     indicatorDiff p L (c + x) = indicatorDiff p L x := by
@@ -89,15 +86,15 @@ private lemma sum_indicatorDiff_neg_natCast_add (x : ℚ_[p]) :
   by_cases hx : ‖x‖ ≤ 1
   · have hle (i : ℕ) : ‖-(i : ℚ_[p]) + x‖ ≤ 1 :=
       (IsUltrametricDist.norm_add_le_max _ x).trans
-        (max_le (by simpa using norm_natCast_le_one i) hx)
+        (max_le (by simpa using IsUltrametricDist.norm_natCast_le_one ℚ_[p] i) hx)
     simp only [indicatorDiff, hle, ite_true, sum_sub_distrib,
       sum_ite_norm_neg_natCast_add_lt_one hx, sum_const, card_range, nsmul_eq_mul, mul_one,
       sub_self]
   · have hgt (i : ℕ) : ¬‖-(i : ℚ_[p]) + x‖ ≤ 1 := by
-      rw [IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm
-        ((by simpa using norm_natCast_le_one i : ‖-(i : ℚ_[p])‖ ≤ 1).trans_lt
-          (not_le.mp hx)).ne, max_eq_right
-        ((by simpa using norm_natCast_le_one i : ‖-(i : ℚ_[p])‖ ≤ 1).trans (not_le.mp hx).le)]
+      have hi : ‖-(i : ℚ_[p])‖ ≤ 1 := by
+        simpa using IsUltrametricDist.norm_natCast_le_one ℚ_[p] i
+      rw [IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm (hi.trans_lt (not_le.mp hx)).ne,
+        max_eq_right (hi.trans (not_le.mp hx).le)]
       exact hx
     refine sum_eq_zero fun i _ ↦ ?_
     simp [indicatorDiff, hgt i, (not_le.mp (hgt i)).not_gt]
@@ -114,15 +111,12 @@ theorem indicatorDiff_mem_compactMirabolicFinite :
     simp [AffineGroup.smul_def, indicatorDiff_add hp]
   · refine Representation.IsGFinite.of_forall_apply_mem
       (W := Submodule.span L {indicatorDiff p L}) fun a ↦ ?_
-    have hg : AffineGroup.map PadicInt.Coe.ringHom (inr a) =
-        inr (Units.map (PadicInt.Coe.ringHom (p := p)).toMonoidHom a) := by
-      ext <;> simp
     have h : translationRep (AffineGroup.map PadicInt.Coe.ringHom (inr a))
         (indicatorDiff p L) = indicatorDiff p L := by
       ext x
       have ha : ‖((a : ℤ_[p]) : ℚ_[p])⁻¹ * x‖ = ‖x‖ := by
         rw [norm_mul, norm_inv, ← PadicInt.norm_def, PadicInt.norm_units, inv_one, one_mul]
-      simp [hg, AffineGroup.smul_def, indicatorDiff, ha]
+      simp [AffineGroup.smul_def, indicatorDiff, ha]
     rw [MonoidHom.comp_apply, MonoidHom.comp_apply, h]
     exact Submodule.mem_span_singleton_self _
   · ext x

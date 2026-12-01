@@ -14,6 +14,8 @@ import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.Topology.MetricSpace.Ultra.Basic
 import TauCeti.Algebra.Polynomial.Semiconj
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.LinearAlgebra.Eigenspace.Aeval
+import TauCeti.NumberTheory.Padics.PadicIntegers
 
 /-!
 # `P`-finite vectors and vectors of infinite slope
@@ -41,7 +43,10 @@ slope whose `diag(ℤ_p^×, 1)`-orbit spans a finite-dimensional space.
 For stability under `P` we assume that the orbit maps `x ↦ u(x) v` on `ℚ_p` are continuous, for a
 Hausdorff topology on `V`. Continuity enters through the compact subgroups `u(p^n ℤ_p)`, on which
 a vector killed by `(u(p^n) - 1)^k` is killed by every `(u(p^n y) - 1)^k`, `y ∈ ℤ_p`, because the
-natural numbers are dense in `ℤ_p`.
+natural numbers are dense in `ℤ_p`. This suffices for the vectors of infinite slope. For
+`Π^{P-fin}` and `Π_c^{P-fin}` we further assume that `L` is a complete nontrivially normed field
+(for instance a finite extension of `ℚ_p`) and that `V` is a topological vector space over `L`,
+because the proof needs finite-dimensional subspaces of `V` to be closed.
 
 ## Main definitions
 
@@ -53,9 +58,15 @@ natural numbers are dense in `ℤ_p`.
 
 * `Representation.sub_one_pow_apply_eq_zero_of_sum_pow_apply_eq_zero`: vectors of infinite slope
   are killed by some `(u(p^N) - 1)^k`; hence `Representation.mem_compactMirabolicFinite_iff`.
-* `Representation.apply_mem_mirabolicFinite`, `Representation.apply_mem_infiniteSlope` and
-  `Representation.apply_mem_compactMirabolicFinite`: the three subspaces are `P`-stable when the
-  orbit maps `x ↦ u(x) v` are continuous.
+* `Representation.isGFinite_comp_map_comp_inr_iff`: the orbit condition of `P`-finiteness is
+  finite dimensionality of the span of the `diag(a, 1) v` with `‖a‖ = 1`; hence
+  `Representation.mem_mirabolicFinite_iff_finiteDimensional_span` and
+  `Representation.mem_compactMirabolicFinite_iff_finiteDimensional_span`.
+* `Representation.apply_mem_infiniteSlope`: the vectors of infinite slope form a `P`-stable
+  subspace when the orbit maps `x ↦ u(x) v` are continuous;
+  `Representation.apply_mem_mirabolicFinite` and
+  `Representation.apply_mem_compactMirabolicFinite`: so do `Π^{P-fin}` and `Π_c^{P-fin}` when, in
+  addition, `L` is a complete nontrivially normed field acting continuously on `V`.
 * `Representation.IntertwiningMap.apply_mem_mirabolicFinite` and its companions: `P`-equivariant
   maps preserve the three subspaces.
 * `Representation.sum_pow_apply_padicPhi_zpow_one_sub_pow_eq_zero` and
@@ -122,21 +133,7 @@ private lemma commute_map_padicPhi_zpow_map_inr (m : ℤ) (a : ℚ_[p]ˣ) :
 
 private lemma p_ne_zero : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
 
-/-- Some `p^m b` is integral. -/
-private lemma exists_norm_pow_mul_le_one (b : ℚ_[p]) : ∃ m : ℕ, ‖(p : ℚ_[p]) ^ m * b‖ ≤ 1 := by
-  obtain ⟨m, l, h, -, hh⟩ := AffineGroup.exists_map_eq_padicPhi_pow_mul_mul_inv_pow
-    (inl (ofAdd b) : AffineGroup ℚ_[p]) 0
-  have := ((AffineGroup.exists_map_padicInt_eq_iff _).mp ⟨h, hh⟩).1
-  rw [AffineGroup.toAdd_padicPhi_pow_mul_mul_inv_pow_left] at this
-  exact ⟨m, by simpa using this⟩
-
 /-! ### Polynomials in `u(b)` -/
-
-/-- A polynomial in `A` kills every vector killed by one of its divisors. -/
-private lemma aeval_apply_eq_zero_of_dvd {A : Module.End L V} {q₀ q : L[X]} (h : q₀ ∣ q) {v : V}
-    (hv : aeval A q₀ v = 0) : aeval A q v = 0 := by
-  obtain ⟨r, rfl⟩ := h
-  exact sup_ker_aeval_le_ker_aeval_mul (mem_sup_left hv)
 
 /-- The sum `∑_{i < N} u(i)` is the geometric sum in `u(1)`. -/
 private lemma sum_map_inl_natCast_eq_aeval (N : ℕ) :
@@ -152,7 +149,7 @@ private lemma sub_one_pow_map_inl_natCast_mul_apply_eq_zero {b : ℚ_[p]} {k : �
   rw [map_inl_natCast_mul]
   have h : ((X : L[X]) - 1) ^ k ∣ (X ^ c - 1) ^ K :=
     (pow_dvd_pow _ hK).trans (pow_dvd_pow_of_dvd (sub_one_dvd_pow_sub_one X c) K)
-  simpa using aeval_apply_eq_zero_of_dvd h (A := ρ (inl (ofAdd b))) (by simpa using hv)
+  simpa using Module.End.aeval_apply_eq_zero_of_dvd h (f := ρ (inl (ofAdd b))) (by simpa using hv)
 
 /-- If `(u(p^n) - 1)^k` kills `v`, then `(u(p^N) - 1)^k` kills `φ^j v` once `n + j ≤ N`. -/
 private lemma sub_one_pow_apply_padicPhi_zpow_eq_zero {n k : ℕ} {v : V}
@@ -175,51 +172,41 @@ private lemma sub_one_pow_apply_padicPhi_zpow_eq_zero {n k : ℕ} {v : V}
 /-! ### `P`-finite vectors -/
 
 /-- The condition `(u(p^n) - 1)^k v = 0` persists when `n` and `k` grow. -/
-theorem sub_one_pow_apply_eq_zero_of_le {n k : ℕ} {v : V}
+theorem sub_one_pow_map_inl_pow_apply_eq_zero_of_le {n k : ℕ} {v : V}
     (hv : ((ρ (inl (ofAdd ((p : ℚ_[p]) ^ n))) - 1) ^ k) v = 0) {N K : ℕ} (hN : n ≤ N)
     (hK : k ≤ K) : ((ρ (inl (ofAdd ((p : ℚ_[p]) ^ N))) - 1) ^ K) v = 0 := by
   have := sub_one_pow_map_inl_natCast_mul_apply_eq_zero ρ hv (p ^ (N - n)) hK
   rwa [Nat.cast_pow, ← pow_add, Nat.sub_add_cancel hN] at this
 
-/-- The orbit of `v` under the diagonal units `diag(ℤ_p^×, 1)`, that is under the `diag(a, 1)`
-with `‖a‖ = 1`. -/
-private abbrev unitOrbit (v : V) : Set V :=
-  (fun a : ℚ_[p]ˣ ↦ ρ (inr a) v) '' {a | ‖(a : ℚ_[p])‖ = 1}
-
-/-- `diag(a, 1)` for `a ∈ ℤ_p^×`, through `P(ℤ_p) ⊆ P(ℚ_p)`. -/
-private lemma map_inr_eq (a : ℤ_[p]ˣ) :
-    AffineGroup.map PadicInt.Coe.ringHom (inr a) =
-      inr (Units.map (PadicInt.Coe.ringHom (p := p)).toMonoidHom a) := by
-  ext <;> simp
-
 private lemma units_map_mkUnits {a : ℚ_[p]ˣ} (ha : ‖(a : ℚ_[p])‖ = 1) :
-    Units.map (PadicInt.Coe.ringHom (p := p)).toMonoidHom (PadicInt.mkUnits ha) = a := by
+    Units.map (PadicInt.Coe.ringHom (p := p) : ℤ_[p] →* ℚ_[p]) (PadicInt.mkUnits ha) = a := by
   ext
-  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-    PadicInt.Coe.ringHom_apply, PadicInt.mkUnits_eq]
+  simp only [Units.coe_map, MonoidHom.coe_ofClass, PadicInt.Coe.ringHom_apply, PadicInt.mkUnits_eq]
 
-/-- `G`-finiteness for `diag(ℤ_p^×, 1)` is finite dimensionality of the span of `unitOrbit`. -/
-private lemma isGFinite_comp_iff (v : V) :
+/-- `G`-finiteness for the restriction of `ρ` to the diagonal units `diag(ℤ_p^×, 1)` is finite
+dimensionality of the span of the orbit of `v` under the `diag(a, 1)` with `‖a‖ = 1`. -/
+theorem isGFinite_comp_map_comp_inr_iff (v : V) :
     IsGFinite (ρ.comp ((AffineGroup.map PadicInt.Coe.ringHom).comp inr)) v ↔
-      FiniteDimensional L (span L (unitOrbit ρ v)) := by
+      FiniteDimensional L
+        (span L ((fun a : ℚ_[p]ˣ ↦ ρ (inr a) v) '' {a | ‖(a : ℚ_[p])‖ = 1})) := by
   rw [isGFinite_iff]
   have h : Set.range (fun a : ℤ_[p]ˣ ↦
-      ρ.comp ((AffineGroup.map PadicInt.Coe.ringHom).comp inr) a v) = unitOrbit ρ v := by
+      ρ.comp ((AffineGroup.map PadicInt.Coe.ringHom).comp inr) a v) =
+        (fun a : ℚ_[p]ˣ ↦ ρ (inr a) v) '' {a | ‖(a : ℚ_[p])‖ = 1} := by
     ext w
     constructor
     · rintro ⟨a, rfl⟩
-      refine ⟨Units.map (PadicInt.Coe.ringHom (p := p)).toMonoidHom a, ?_, by simp [map_inr_eq]⟩
-      simp
+      exact ⟨Units.map (PadicInt.Coe.ringHom (p := p) : ℤ_[p] →* ℚ_[p]) a, by simp, by simp⟩
     · rintro ⟨a, ha, rfl⟩
       refine ⟨PadicInt.mkUnits ha, ?_⟩
-      simp only [MonoidHom.comp_apply, map_inr_eq, units_map_mkUnits]
+      simp only [MonoidHom.comp_apply, AffineGroup.map_inr, units_map_mkUnits]
   rw [h]
 
 /-- The space `Π^{P-fin}` of `P`-finite vectors: the vectors `v` killed by `(u(p^n) - 1)^k` for
 some `n` and `k`, whose orbit under the diagonal units `diag(ℤ_p^×, 1)` spans a
 finite-dimensional space, that is which are `G`-finite for the restriction of `ρ` along
 `ℤ_p^× → P(ℤ_p) → P(ℚ_p)`, `a ↦ diag(a, 1)`. Requiring `n, k ≥ 1` gives the same space
-(`Representation.sub_one_pow_apply_eq_zero_of_le`). -/
+(`Representation.sub_one_pow_map_inl_pow_apply_eq_zero_of_le`). -/
 def mirabolicFinite : Submodule L V where
   carrier := {v | (∃ n k : ℕ, ((ρ (inl (ofAdd ((p : ℚ_[p]) ^ n))) - 1) ^ k) v = 0) ∧
     IsGFinite (ρ.comp ((AffineGroup.map PadicInt.Coe.ringHom).comp inr)) v}
@@ -227,8 +214,10 @@ def mirabolicFinite : Submodule L V where
   add_mem' := by
     rintro v w ⟨⟨n, k, hv⟩, hv'⟩ ⟨⟨n', k', hw⟩, hw'⟩
     refine ⟨⟨max n n', max k k', ?_⟩, ?_⟩
-    · rw [map_add, sub_one_pow_apply_eq_zero_of_le ρ hv (le_max_left _ _) (le_max_left _ _),
-        sub_one_pow_apply_eq_zero_of_le ρ hw (le_max_right _ _) (le_max_right _ _), add_zero]
+    · rw [map_add,
+        sub_one_pow_map_inl_pow_apply_eq_zero_of_le ρ hv (le_max_left _ _) (le_max_left _ _),
+        sub_one_pow_map_inl_pow_apply_eq_zero_of_le ρ hw (le_max_right _ _) (le_max_right _ _),
+        add_zero]
     · exact hv'.add hw'
   smul_mem' := by
     rintro c v ⟨⟨n, k, hv⟩, hv'⟩
@@ -239,6 +228,14 @@ theorem mem_mirabolicFinite_iff {v : V} :
     v ∈ ρ.mirabolicFinite ↔ (∃ n k : ℕ, ((ρ (inl (ofAdd ((p : ℚ_[p]) ^ n))) - 1) ^ k) v = 0) ∧
       IsGFinite (ρ.comp ((AffineGroup.map PadicInt.Coe.ringHom).comp inr)) v :=
   Iff.rfl
+
+/-- `P`-finiteness with the orbit condition written out: `v` is killed by some `(u(p^n) - 1)^k`
+and its orbit under the `diag(a, 1)` with `‖a‖ = 1` spans a finite-dimensional space. -/
+theorem mem_mirabolicFinite_iff_finiteDimensional_span {v : V} :
+    v ∈ ρ.mirabolicFinite ↔ (∃ n k : ℕ, ((ρ (inl (ofAdd ((p : ℚ_[p]) ^ n))) - 1) ^ k) v = 0) ∧
+      FiniteDimensional L
+        (span L ((fun a : ℚ_[p]ˣ ↦ ρ (inr a) v) '' {a | ‖(a : ℚ_[p])‖ = 1})) := by
+  rw [mem_mirabolicFinite_iff, isGFinite_comp_map_comp_inr_iff]
 
 /-! ### Vectors of infinite slope -/
 
@@ -253,7 +250,8 @@ private lemma aeval_geom_sum_pow_apply_eq_zero_of_le {n k : ℕ} {w : V}
     (hw : aeval (ρ (inl (ofAdd (1 : ℚ_[p])))) ((∑ i ∈ range (p ^ n), (X : L[X]) ^ i) ^ k) w = 0)
     {N K : ℕ} (hN : n ≤ N) (hK : k ≤ K) :
     aeval (ρ (inl (ofAdd (1 : ℚ_[p])))) ((∑ i ∈ range (p ^ N), (X : L[X]) ^ i) ^ K) w = 0 := by
-  refine aeval_apply_eq_zero_of_dvd ((pow_dvd_pow _ hK).trans (pow_dvd_pow_of_dvd ?_ K)) hw
+  refine Module.End.aeval_apply_eq_zero_of_dvd
+    ((pow_dvd_pow _ hK).trans (pow_dvd_pow_of_dvd ?_ K)) hw
   rw [show p ^ N = p ^ n * p ^ (N - n) by rw [← pow_add, Nat.add_sub_cancel' hN],
     geom_sum_range_mul]
   exact dvd_mul_right _ _
@@ -283,7 +281,7 @@ private lemma aeval_geom_sum_pow_apply_padicPhi_zpow_add_one_eq_zero {n k : ℕ}
         aeval (B ^ p) ((∑ i ∈ range (p ^ n), (X : L[X]) ^ i) ^ k) := by
       simp
     rwa [h, hB]
-  refine aeval_apply_eq_zero_of_dvd ?_ hw
+  refine Module.End.aeval_apply_eq_zero_of_dvd ?_ hw
   rw [pow_succ', geom_sum_range_mul]
   exact pow_dvd_pow_of_dvd (dvd_mul_left _ _) k
 
@@ -344,7 +342,7 @@ theorem sub_one_pow_apply_eq_zero_of_sum_pow_apply_eq_zero {n k : ℕ} {m : ℤ}
   -- First `(u(p^n) - 1)^k` kills `w = φ^m v`.
   have hw : ((ρ (inl (ofAdd ((p : ℚ_[p]) ^ n))) - 1) ^ k) w = 0 := by
     rw [sum_pow_eq_aeval] at hv
-    have h := aeval_apply_eq_zero_of_dvd (A := A) (pow_dvd_pow_of_dvd
+    have h := Module.End.aeval_apply_eq_zero_of_dvd (f := A) (pow_dvd_pow_of_dvd
       (Dvd.intro _ (geom_sum_mul (X : L[X]) (p ^ n))) k) hv
     have hA : A ^ p ^ n = ρ (inl (ofAdd ((p : ℚ_[p]) ^ n))) := by
       rw [← map_inl_natCast_mul, mul_one, Nat.cast_pow]
@@ -373,6 +371,14 @@ theorem mem_compactMirabolicFinite_iff {v : V} :
   obtain ⟨n, k, m, hv⟩ := h
   exact ⟨(n - m).toNat, k,
     sub_one_pow_apply_eq_zero_of_sum_pow_apply_eq_zero ρ hv (by omega)⟩
+
+/-- `Π_c^{P-fin}` is the space of vectors of infinite slope whose orbit under the `diag(a, 1)` with
+`‖a‖ = 1` spans a finite-dimensional space. -/
+theorem mem_compactMirabolicFinite_iff_finiteDimensional_span {v : V} :
+    v ∈ ρ.compactMirabolicFinite ↔ v ∈ ρ.infiniteSlope ∧
+      FiniteDimensional L
+        (span L ((fun a : ℚ_[p]ˣ ↦ ρ (inr a) v) '' {a | ‖(a : ℚ_[p])‖ = 1})) := by
+  rw [mem_compactMirabolicFinite_iff, isGFinite_comp_map_comp_inr_iff]
 
 /-! ### Stability -/
 
@@ -403,7 +409,7 @@ private lemma map_padicPhi_zpow_apply_mem_mirabolicFinite (j : ℤ) {v : V}
   rw [isGFinite_iff] at hfin
   refine IsGFinite.of_apply_eq (ρ (AffineGroup.padicPhi p ^ j))
     (u := fun a ↦ ρ.comp ((AffineGroup.map PadicInt.Coe.ringHom).comp inr) a v) fun a ↦ ?_
-  simp only [MonoidHom.comp_apply, map_inr_eq]
+  simp only [MonoidHom.comp_apply, AffineGroup.map_inr]
   rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, (commute_map_padicPhi_zpow_map_inr ρ j _).eq]
 
 /-- Every element of `P` is `u(b) diag(a, 1) φ^j` with `‖a‖ = 1`; so a subspace stable under the
@@ -552,7 +558,7 @@ private lemma map_inr_apply_mem_mirabolicFinite
   obtain ⟨⟨n, k, hn⟩, hfin⟩ := hv
   refine ⟨⟨n, k, sub_one_pow_map_inr_apply_eq_zero ρ (hρ v) ha hn⟩, ?_⟩
   have h := hfin.apply (PadicInt.mkUnits ha)
-  simpa only [MonoidHom.comp_apply, map_inr_eq, units_map_mkUnits] using h
+  simpa only [MonoidHom.comp_apply, AffineGroup.map_inr, units_map_mkUnits] using h
 
 /-- The infinite-slope condition is stable under `diag(a, 1)` with `‖a‖ = 1`: the sum
 `∑_{i < p^n} u(i a⁻¹)` is a multiple of `∑_{i < p^n} u(i)` when `a⁻¹` is a natural number prime
@@ -580,7 +586,7 @@ private lemma map_inr_apply_mem_infiniteSlope
   · simpa [PadicInt.coe_lift] using hc
   · have hcop : c.Coprime (p ^ n) := (PadicInt.norm_natCast_eq_one_iff.mp
       (by simpa using hc)).symm.pow_right n
-    have h := aeval_apply_eq_zero_of_dvd (A := A) (pow_dvd_pow_of_dvd
+    have h := Module.End.aeval_apply_eq_zero_of_dvd (f := A) (pow_dvd_pow_of_dvd
       (geom_sum_dvd_geom_sum_pow_of_coprime (X : L[X]) hcop) k) hv
     simpa [P, ← pow_mul] using h
 
@@ -630,7 +636,7 @@ theorem sum_pow_apply_padicPhi_zpow_one_sub_pow_eq_zero
       refine mul_dvd_mul ?_ (dvd_refl _)
       rw [← neg_sub ((X : L[X]) ^ y) 1]
       exact (sub_one_dvd_pow_sub_one (X : L[X]) y).neg_right
-    have h := aeval_apply_eq_zero_of_dvd (A := A) hdvd (by simpa [hA] using hw)
+    have h := Module.End.aeval_apply_eq_zero_of_dvd (f := A) hdvd (by simpa [hA] using hw)
     rw [show S = aeval A P from sum_map_inl_natCast_eq_aeval ρ _]
     simpa [aeval_mul] using h
 
@@ -639,9 +645,9 @@ theorem one_sub_pow_apply_mem_infiniteSlope
     (hρ : ∀ v : V, Continuous fun x : ℚ_[p] ↦ ρ (inl (ofAdd x)) v) {n k : ℕ} {v : V}
     (hv : ((ρ (inl (ofAdd ((p : ℚ_[p]) ^ n))) - 1) ^ k) v = 0) (b : ℚ_[p]) :
     ((1 - ρ (inl (ofAdd b))) ^ k) v ∈ ρ.infiniteSlope := by
-  obtain ⟨m, hm⟩ := exists_norm_pow_mul_le_one b
+  obtain ⟨m, hm⟩ := Padic.exists_forall_norm_pow_mul_le_one fun _ : Unit ↦ b
   exact ⟨m + n, k, m, sum_pow_apply_padicPhi_zpow_one_sub_pow_eq_zero ρ hρ hv b
-    (by simpa using hm) (by simp)⟩
+    (by simpa using hm ()) (by simp)⟩
 
 end Topological
 
@@ -676,7 +682,7 @@ private lemma map_inl_mul_apply_mem_span {v : V}
     have h : (A ^ c) v = aeval A ((X ^ c : L[X]) %ₘ q) v := by
       conv_lhs => rw [← aeval_X_pow (R := L), ← modByMonic_add_div (X ^ c : L[X]) q]
       rw [map_add, LinearMap.add_apply,
-        aeval_apply_eq_zero_of_dvd (dvd_mul_right q _) hqv, add_zero]
+        Module.End.aeval_apply_eq_zero_of_dvd (dvd_mul_right q _) hqv, add_zero]
     rw [h, aeval_eq_sum_range' ((natDegree_modByMonic_lt _ hq hq1).trans_eq hqdeg),
       LinearMap.sum_apply]
     exact sum_mem fun i hi ↦ smul_mem _ _ (subset_span ⟨⟨i, mem_range.mp hi⟩, rfl⟩)
@@ -700,8 +706,8 @@ private lemma map_inl_apply_mem_mirabolicFinite
   · rw [← mul_apply_eq_comp,
       (((commute_map_inl ρ _ b).sub_left (Commute.one_left _)).pow_left k).eq,
       mul_apply_eq_comp, hn, map_zero]
-  rw [isGFinite_comp_iff] at hfin ⊢
-  set W := span L (unitOrbit ρ v)
+  rw [isGFinite_comp_map_comp_inr_iff] at hfin ⊢
+  set W := span L ((fun a : ℚ_[p]ˣ ↦ ρ (inr a) v) '' {a | ‖(a : ℚ_[p])‖ = 1})
   have hW : W ≤ LinearMap.ker ((A - 1) ^ k) := span_le.mpr <| by
     rintro _ ⟨a, ha, rfl⟩
     exact sub_one_pow_map_inr_apply_eq_zero ρ (hρ v) ha hn
@@ -711,7 +717,8 @@ private lemma map_inl_apply_mem_mirabolicFinite
     refine span_le.mpr ?_ (map_inl_mul_apply_mem_span ρ (hρ w) (hW hw) y)
     rintro _ ⟨i, rfl⟩
     exact mem_iSup_of_mem i (mem_map_of_mem hw)
-  obtain ⟨e, he⟩ := exists_norm_pow_mul_le_one (b * ((p : ℚ_[p]) ^ n)⁻¹)
+  obtain ⟨e, he⟩ := Padic.exists_forall_norm_pow_mul_le_one fun _ : Unit ↦ b * ((p : ℚ_[p]) ^ n)⁻¹
+  replace he := he ()
   set H := ⨆ r : Fin (p ^ e), F.map (ρ (inl (ofAdd ((r : ℚ_[p]) * b))))
   refine Submodule.finiteDimensional_of_le (span_le.mpr ?_ : span L _ ≤ H)
   rintro _ ⟨a, ha, rfl⟩
@@ -735,7 +742,8 @@ private lemma map_inl_apply_mem_mirabolicFinite
     (mem_map_of_mem (hF (subset_span ⟨a, ha, rfl⟩) y))
 
 /-- The space `Π^{P-fin}` of `P`-finite vectors is `P`-stable when the orbit maps `x ↦ u(x) v` on
-`ℚ_p` are continuous. -/
+`ℚ_p` are continuous, over a complete nontrivially normed field `L` acting continuously on the
+Hausdorff topological vector space `V`. -/
 theorem apply_mem_mirabolicFinite
     (hρ : ∀ v : V, Continuous fun x : ℚ_[p] ↦ ρ (inl (ofAdd x)) v) (g : AffineGroup ℚ_[p])
     {v : V} (hv : v ∈ ρ.mirabolicFinite) : ρ g v ∈ ρ.mirabolicFinite :=
@@ -744,15 +752,17 @@ theorem apply_mem_mirabolicFinite
     (fun j _ ↦ map_padicPhi_zpow_apply_mem_mirabolicFinite ρ j) g hv
 
 /-- The space `Π_c^{P-fin}` is `P`-stable when the orbit maps `x ↦ u(x) v` on `ℚ_p` are
-continuous. -/
+continuous, over a complete nontrivially normed field `L` acting continuously on the Hausdorff
+topological vector space `V`. -/
 theorem apply_mem_compactMirabolicFinite
     (hρ : ∀ v : V, Continuous fun x : ℚ_[p] ↦ ρ (inl (ofAdd x)) v) (g : AffineGroup ℚ_[p])
     {v : V} (hv : v ∈ ρ.compactMirabolicFinite) : ρ g v ∈ ρ.compactMirabolicFinite :=
   ⟨apply_mem_mirabolicFinite ρ hρ g hv.1, apply_mem_infiniteSlope ρ hρ g hv.2⟩
 
-/-- **Compactly supported `P`-finite vectors** (Dospinescu–Le Bras, Remarque 7.5). If `v` is
-`P`-finite and `(u(p^n) - 1)^k v = 0`, then `(1 - u(b))^k v` lies in `Π_c^{P-fin}` for every
-`b ∈ ℚ_p`. -/
+/-- **Compactly supported `P`-finite vectors** (Dospinescu–Le Bras, Remarque 7.5). Let `L` be a
+complete nontrivially normed field acting continuously on the Hausdorff topological vector space
+`V`, and let the orbit maps `x ↦ u(x) v` be continuous. If `v` is `P`-finite and
+`(u(p^n) - 1)^k v = 0`, then `(1 - u(b))^k v` lies in `Π_c^{P-fin}` for every `b ∈ ℚ_p`. -/
 theorem one_sub_pow_apply_mem_compactMirabolicFinite
     (hρ : ∀ v : V, Continuous fun x : ℚ_[p] ↦ ρ (inl (ofAdd x)) v) {n k : ℕ} {v : V}
     (hv : v ∈ ρ.mirabolicFinite) (hn : ((ρ (inl (ofAdd ((p : ℚ_[p]) ^ n))) - 1) ^ k) v = 0)
