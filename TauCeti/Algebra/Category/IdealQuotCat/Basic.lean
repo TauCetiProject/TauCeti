@@ -206,7 +206,8 @@ theorem idealQuotientProjection_hom_apply (X : IdealQuotCat R M) (x : M) :
     (idealQuotientProjection ρ X).hom x = Submodule.Quotient.mk x :=
   (rfl)
 
-/-- Scalar-induced coefficient maps lift the same scalar on the original representation. -/
+/-- The coefficient projections commute with scalar-induced maps: projecting to `M ⧸ I M`
+then applying `scalarHom r h` equals multiplying by `r` on `M` then projecting to `M ⧸ J M`. -/
 theorem idealQuotientProjection_comp_map_scalarHom {X Y : IdealQuotCat R M} (r : R)
     (h : X.ideal ≤ Y.ideal.colon {r}) :
     idealQuotientProjection ρ X ≫ (toRep ρ).map (scalarHom r h) =
@@ -232,7 +233,7 @@ theorem existsUnique_idealQuotientProjection_comp (X : IdealQuotCat R M)
         simpa using Rep.hom_comm_apply f a x⟩
   refine ⟨g, ?_, ?_⟩
   · ext x
-    rfl
+    exact Submodule.liftQ_apply (X.ideal • (⊤ : Submodule R M)) f.hom.toLinearMap (h := hf) x
   · intro g' hg'
     ext x
     induction x using Submodule.Quotient.induction_on with | H x =>
