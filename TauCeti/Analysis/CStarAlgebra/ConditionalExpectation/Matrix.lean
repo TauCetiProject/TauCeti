@@ -85,8 +85,13 @@ private def expectationₗ (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ) (hπ : Fu
 private theorem toMatrix_expectationₗ (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ)
     (hπ : Function.Injective π) (x : CStarMatrix n n ℂ) :
     toMatrix π (expectationₗ π hπ x) =
-      (LinearMap.range (toMatrix π).toLinearMap).starProjection (ofMatrix.symm x) :=
-  LinearEquiv.ofInjective_symm_apply (f := (toMatrix π).toLinearMap) (h := injective_toMatrix hπ) _
+      (LinearMap.range (toMatrix π).toLinearMap).starProjection (ofMatrix.symm x) := by
+  rw [Submodule.starProjection_apply, expectationₗ, LinearMap.comp_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_coe, LinearEquiv.coe_coe, ContinuousLinearMap.coe_coe, ofMatrixₗ_symm_apply]
+  -- `ofInjective_symm_apply` is stated for the linear map `(toMatrix π).toLinearMap`, whose
+  -- application is `toMatrix π` itself.
+  exact LinearEquiv.ofInjective_symm_apply (f := (toMatrix π).toLinearMap)
+    (h := injective_toMatrix hπ) _
 
 /-- The expectation of `x` is orthogonal to `x` against the range of `π`. -/
 private theorem inner_expectationₗ (π : A →⋆ₐ[ℂ] CStarMatrix n n ℂ)
