@@ -206,6 +206,46 @@ theorem coe_reductiveHarishChandraChevalleyIso_symm_reductiveLieInvariantsEquiv_
   simp only [AlgEquiv.coe_toAlgHom, AlgEquiv.coe_refl, id_eq,
     reductiveHarishChandraLinearIso_symm_tmul, harishChandraChevalleyIso_symm_apply]
 
+/-- The pure-tensor case of the next theorem, that the inverse isomorphism is symmetrization up to
+lower degree: the invariant `a * q`, for `a ∈ S(z(L))` of degree at most `i` and
+`q ∈ S([L, L])^{[L, L]}` of degree at most `j`. -/
+private theorem reductiveHarishChandraChevalleyIso_symm_tmul_sub_mem {i j : ℕ} {a : SZ}
+    (ha : a ∈ wordFiltration (_root_.SymmetricAlgebra.ι K (center K L)) i)
+    {q : lieInvariants K (derivedSeries K L 1) (derivedSeries K L 1)}
+    (hq : (q : _root_.SymmetricAlgebra K (derivedSeries K L 1)) ∈
+      wordFiltration (_root_.SymmetricAlgebra.ι K (derivedSeries K L 1)) j) :
+    (((reductiveHarishChandraChevalleyIso b).symm
+        ((reductiveLieInvariantsEquiv K L).symm (a ⊗ₜ[K] q)) : Subalgebra.center K (U L)) : U L) -
+        UniversalEnvelopingAlgebra.pbwSymmetrizationMap K L
+          ((reductiveLieInvariantsEquiv K L).symm (a ⊗ₜ[K] q) : _root_.SymmetricAlgebra K L) ∈
+      UniversalEnvelopingAlgebra.pbwFiltrationPrevious K L (i + j) := by
+  rw [coe_reductiveHarishChandraChevalleyIso_symm_reductiveLieInvariantsEquiv_symm_tmul,
+    _root_.SymmetricAlgebra.reductiveLieInvariantsEquiv_symm_tmul]
+  set E := UniversalEnvelopingAlgebra.symmetricAlgebraEquiv K (center K L) a
+  set c := ((harishChandraChevalleyIso b).symm q : U (derivedSeries K L 1))
+  set s := UniversalEnvelopingAlgebra.pbwSymmetrizationMap K (derivedSeries K L 1)
+    (q : _root_.SymmetricAlgebra K (derivedSeries K L 1))
+  -- symmetrization is multiplicative up to lower degree and natural
+  have hmul := UniversalEnvelopingAlgebra.pbwSymmetrizationMap_mul_sub_mem_pbwFiltrationPrevious
+    K L (TauCeti.SymmetricAlgebra.map_mem_wordFiltration (center K L).incl.toLinearMap ha)
+    (TauCeti.SymmetricAlgebra.map_mem_wordFiltration (derivedSeries K L 1).incl.toLinearMap hq)
+  rw [← UniversalEnvelopingAlgebra.map_pbwSymmetrizationMap,
+    ← UniversalEnvelopingAlgebra.map_pbwSymmetrizationMap,
+    UniversalEnvelopingAlgebra.pbwSymmetrizationMap_apply_of_isLieAbelian K (center K L) a] at hmul
+  -- the semisimple inverse is symmetrization up to lower degree
+  have hc : UniversalEnvelopingAlgebra.map K (derivedSeries K L 1).incl (c - s) ∈
+      UniversalEnvelopingAlgebra.pbwFiltrationPrevious K L j :=
+    UniversalEnvelopingAlgebra.map_mem_pbwFiltrationPrevious K _
+      (harishChandraChevalleyIso_symm_sub_pbwSymmetrizationMap_mem_pbwFiltrationPrevious b q hq)
+  have hE : UniversalEnvelopingAlgebra.map K (center K L).incl E ∈
+      UniversalEnvelopingAlgebra.pbwFiltration K L i :=
+    UniversalEnvelopingAlgebra.map_mem_pbwFiltration K _
+      ((UniversalEnvelopingAlgebra.symmetricAlgebraEquiv_mem_pbwFiltration_iff K _).2 ha)
+  have := sub_mem (UniversalEnvelopingAlgebra.mul_mem_pbwFiltrationPrevious_right K L hE hc) hmul
+  rw [map_sub, mul_sub] at this
+  convert this using 1
+  abel
+
 /-- **The inverse isomorphism `S(L)^L ≃ Z(U(L))` is symmetrization up to lower degree**: for an
 invariant polynomial `p` of degree at most `n`, the central element attached to `p` and the
 symmetrization of `p` differ in PBW degree strictly less than `n`. -/
@@ -234,40 +274,9 @@ theorem reductiveHarishChandraChevalleyIso_symm_sub_pbwSymmetrizationMap_mem_pbw
   intro i j hij a ha q hq
   rw [Submodule.mem_comap] at hq ⊢
   simp only [D, J, LinearMap.sub_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    AlgEquiv.coe_toAlgHom, Subalgebra.coe_val,
-    coe_reductiveHarishChandraChevalleyIso_symm_reductiveLieInvariantsEquiv_symm_tmul,
-    _root_.SymmetricAlgebra.reductiveLieInvariantsEquiv_symm_tmul]
-  set E := UniversalEnvelopingAlgebra.symmetricAlgebraEquiv K (center K L) a
-  set c := ((harishChandraChevalleyIso b).symm q : U (derivedSeries K L 1))
-  set s := UniversalEnvelopingAlgebra.pbwSymmetrizationMap K (derivedSeries K L 1)
-    (q : _root_.SymmetricAlgebra K (derivedSeries K L 1))
-  have ha' : _root_.SymmetricAlgebra.map K (center K L).incl.toLinearMap a ∈
-      wordFiltration (_root_.SymmetricAlgebra.ι K L) i :=
-    TauCeti.SymmetricAlgebra.map_mem_wordFiltration _ ha
-  have hq' : _root_.SymmetricAlgebra.map K (derivedSeries K L 1).incl.toLinearMap
-      (q : _root_.SymmetricAlgebra K (derivedSeries K L 1)) ∈
-      wordFiltration (_root_.SymmetricAlgebra.ι K L) j :=
-    TauCeti.SymmetricAlgebra.map_mem_wordFiltration _ hq
-  -- symmetrization is multiplicative up to lower degree and natural
-  have hmul := UniversalEnvelopingAlgebra.pbwSymmetrizationMap_mul_sub_mem_pbwFiltrationPrevious
-    K L ha' hq'
-  rw [← UniversalEnvelopingAlgebra.map_pbwSymmetrizationMap,
-    ← UniversalEnvelopingAlgebra.map_pbwSymmetrizationMap,
-    UniversalEnvelopingAlgebra.pbwSymmetrizationMap_apply_of_isLieAbelian K (center K L) a] at hmul
-  -- the semisimple inverse is symmetrization up to lower degree
-  have hc : UniversalEnvelopingAlgebra.map K (derivedSeries K L 1).incl (c - s) ∈
-      UniversalEnvelopingAlgebra.pbwFiltrationPrevious K L j :=
-    UniversalEnvelopingAlgebra.map_mem_pbwFiltrationPrevious K _
-      (harishChandraChevalleyIso_symm_sub_pbwSymmetrizationMap_mem_pbwFiltrationPrevious b q hq)
-  have hE : UniversalEnvelopingAlgebra.map K (center K L).incl E ∈
-      UniversalEnvelopingAlgebra.pbwFiltration K L i :=
-    UniversalEnvelopingAlgebra.map_mem_pbwFiltration K _
-      ((UniversalEnvelopingAlgebra.symmetricAlgebraEquiv_mem_pbwFiltration_iff K _).2 ha)
-  have := sub_mem (UniversalEnvelopingAlgebra.mul_mem_pbwFiltrationPrevious_right K L hE hc) hmul
-  rw [map_sub, mul_sub] at this
-  refine UniversalEnvelopingAlgebra.pbwFiltrationPrevious_mono K L hij ?_
-  convert this using 1
-  abel
+    AlgEquiv.coe_toAlgHom, Subalgebra.coe_val]
+  exact UniversalEnvelopingAlgebra.pbwFiltrationPrevious_mono K L hij
+    (reductiveHarishChandraChevalleyIso_symm_tmul_sub_mem b ha hq)
 
 /-- **The leading term of the isomorphism `Z(U(L)) ≃ S(L)^L` is the symbol**: if the central
 element `z` is the PBW symmetrization of `p`, homogeneous of degree `n` (such a `p` is a Lie
