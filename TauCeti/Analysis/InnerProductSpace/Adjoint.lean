@@ -392,9 +392,8 @@ theorem norm_adjoint_comp_comp_le {G H : Type*} [SeminormedAddCommGroup G] [Norm
 `‖T† v‖ ≤ M * ‖v‖`. -/
 theorem norm_adjoint_apply_le_of_enorm_le [CompleteSpace E] [CompleteSpace F] {T : E →L[𝕜] F}
     {M : NNReal} (hT : ‖T‖ₑ ≤ M) (v : F) : ‖(T†) v‖ ≤ M * ‖v‖ := by
-  rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff M.coe_nonneg,
-    ← adjoint.norm_map] at hT
-  exact (T†).le_of_opNorm_le hT v
+  rw [← adjoint.eNorm_map, eNorm_le_coe] at hT
+  exact (T†).le_of_opNorm_le (by exact_mod_cast hT) v
 
 section SkewAdjointLieSubalgebra
 

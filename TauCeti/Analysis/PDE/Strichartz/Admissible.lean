@@ -123,8 +123,9 @@ theorem eLpNorm_apply_adjoint_le_of_dispersive {U : ℝ → H →L[ℂ] Lp ℂ 2
   set θ : ℝ := 2 * (r⁻¹).toReal
   have hsplit : (A * ‖s - t‖₊ ^ (-σ)) ^ (1 - θ) * (M ^ 2) ^ θ =
       A ^ (1 - θ) * M ^ (4 * (r⁻¹).toReal) * ‖s - t‖₊ ^ (-(σ * (1 - θ))) := by
-    rw [NNReal.mul_rpow, ← NNReal.rpow_mul, ← NNReal.rpow_natCast, ← NNReal.rpow_mul,
-      mul_right_comm, neg_mul, Nat.cast_ofNat, ← mul_assoc, show (2 : ℝ) * 2 = 4 by norm_num]
+    rw [NNReal.mul_rpow, ← NNReal.rpow_mul, ← NNReal.rpow_natCast, ← NNReal.rpow_mul]
+    simp only [θ]
+    ring_nf
   refine (((U s).comp ((U t)†)).eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm h₀ h₁ hr g
     hg).trans_eq ?_
   rw [hsplit, ENNReal.coe_mul, ENNReal.coe_rpow_of_ne_zero hst', ← eNorm_eq_nnNorm]

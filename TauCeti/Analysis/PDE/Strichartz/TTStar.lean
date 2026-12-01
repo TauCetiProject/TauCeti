@@ -385,8 +385,7 @@ theorem enorm_integral_adjoint_le_eLpNorm_one_of_enorm_le {U : ℝ → H →L[�
           · exact hM t
           · refine (((U t)†).le_opENorm g).trans ?_
             gcongr
-            rw [← ofReal_norm, ContinuousLinearMap.adjoint.norm_map, ofReal_norm]
-            exact hM t
+            exact (ContinuousLinearMap.adjoint.eNorm_map _).trans_le (hM t)
   refine (enorm_integral_adjoint_le_eLpNorm_one hU hF).trans_eq ?_
   rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
   norm_num
