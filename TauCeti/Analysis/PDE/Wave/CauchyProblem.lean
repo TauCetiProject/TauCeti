@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
-public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Schwartz
 public import TauCeti.Analysis.PDE.Wave.DuhamelStrichartz
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import Mathlib.Order.Filter.AtTopBot.Interval
@@ -73,8 +73,22 @@ pass to the limit in mixed norm
 (`TauCeti.tendsto_integral_mul_inner_of_tendsto_waveDuhamelSolution`). Against `θ(t) ψ(x)` with `θ`
 vanishing with its derivative only at `T`, `U` satisfies the weak formulation of the Cauchy problem
 on `[0, T)`, with the data and forcing terms summed jointly over the blocks
-(`TauCeti.hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution`). That `U` attains
-the data `f` and `g` separately is not proved here.
+(`TauCeti.hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution`).
+
+`U` attains the data `f` and `g` separately when `γ ≤ n / 2`, which holds at every pair `(q, r)`
+above: the data are then realised as the tempered distributions `∑ⱼ Pⱼ f` and `∑ⱼ Pⱼ g`
+(`TauCeti.HomogeneousBesovSpace.realization`), the data terms of the joint series converge on their
+own, and so does the series of tested forcings. So `U` is a weak solution of the Cauchy problem
+`∂ₜ²U - ΔU = ∑ⱼ Gⱼ`, `U(0) = f`, `∂ₜU(0) = g` on `[0, T)`: for every Schwartz function `ψ` and every
+`C²` function `θ` vanishing with its derivative at `T`,
+
+`∫₀ᵀ θ''(t) ⟨U(t), conj ψ⟩ dt - ∫₀ᵀ θ(t) ⟨U(t), conj (Δψ)⟩ dt`
+`  = θ(0) ⟨g, conj ψ⟩ - θ'(0) ⟨f, conj ψ⟩ + ∑ⱼ ∫₀ᵀ θ(t) ⟪ψ, Gⱼ(t)⟫ dt`
+
+(`ContDiffBump.hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block`). The data
+terms converge absolutely, since a Schwartz function has `‖Pⱼ ψ‖₂ ≤ C 2^{jσ}` for `σ ≤ n / 2`
+(`TauCeti.HomogeneousBesovSpace.summable_norm_inner_toLp_block`), and their sum is the value of the
+realisation (`TauCeti.HomogeneousBesovSpace.hasSum_inner_toLp_block`).
 
 When the data are `L²` functions `f₀`, `g₀` and the forcing is a function `G₀ : ℝ → L²(E)`
 integrable on `[0, T]`, with blocks `Gⱼ(s) = Pⱼ G₀(s)`, any such sum agrees with Duhamel's formula
@@ -116,6 +130,8 @@ and in `L^r` are both limits in measure, so they agree almost everywhere
   to Duhamel's formula.
 * `ContDiffBump.hasSum_integral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block`: the sum of
   the series solves the forced wave equation on `(0, T)` in the sense of distributions.
+* `ContDiffBump.hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block`: the sum of
+  the series is a weak solution of the Cauchy problem on `[0, T)` with the data `f` and `g`.
 
 ## References
 
@@ -495,5 +511,55 @@ theorem hasSum_integral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block {r q 
     (fun s ↦ integrable_finsetSum' s fun j _ ↦ hG j) hae' hlim' ψ hθ hθT).congr fun s ↦ ?_
   simp_rw [Finset.sum_apply, inner_sum, Finset.mul_sum]
   exact integral_finsetSum s fun j _ ↦ hint j
+
+omit [Nontrivial E] in
+/-- **The sum of the dyadic Duhamel series attains its Besov data.** Let `n` be the dimension of
+`E`, let `f ∈ \dot B^γ_{2,1}` and `g ∈ \dot B^{γ'}_{2,1}` with `γ, γ' ≤ n / 2`, realised as the
+tempered distributions `∑ⱼ Pⱼ f` and `∑ⱼ Pⱼ g`, let `Gⱼ : ℝ → L²(E)`, `j ∈ ℤ`, be integrable on
+`[0, T]`, `T ≥ 0`, and let `U : ℝ → L^r` be a limit of the dyadic Duhamel series
+
+`∑ⱼ (cos(tD) Pⱼ f + D⁻¹ sin(tD) Pⱼ g + ∫₀ᵗ D⁻¹ sin((t - s)D) Gⱼ(s) ds)`
+
+in `L^r` for almost every `t ∈ [0, T]` and in `L^q([0, T]; L^r_x)` for some `1 ≤ q`, such as the
+sums of `ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block` and
+`ContDiffBump.exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block`. Then `U` is a
+weak solution of the Cauchy problem `∂ₜ²U - ΔU = ∑ⱼ Gⱼ`, `U(0) = f`, `∂ₜU(0) = g` on `[0, T)`,
+tested against `θ(t) ψ(x)`: for every Schwartz function `ψ` and every `C²` function `θ` with
+`θ(T) = θ'(T) = 0`, the series of tested forcings converges, with
+
+`∑ⱼ ∫₀ᵀ θ(t) ⟪ψ, Gⱼ(t)⟫ dt = ∫₀ᵀ θ''(t) ∫ ⟪ψ(x), U(t)(x)⟫ dx dt`
+`  - ∫₀ᵀ θ(t) ∫ ⟪Δψ(x), U(t)(x)⟫ dx dt - θ(0) ⟨g, conj ψ⟩ + θ'(0) ⟨f, conj ψ⟩`.
+
+Here `⟨f, conj ψ⟩` is the value of the realisation of `f` at `conj ψ`, the sum of the pairings
+`⟪ψ, Pⱼ f⟫ = ∫ conj (ψ(x)) Pⱼ f(x) dx`. -/
+theorem hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block {r q : ℝ≥0∞}
+    [Fact (1 ≤ r)] (hq : 1 ≤ q) {γ γ' : ℝ} (hγ : γ ≤ (Module.finrank ℝ E : ℝ) / 2)
+    (hγ' : γ' ≤ (Module.finrank ℝ E : ℝ) / 2) {f : HomogeneousBesovSpace ℂ φ γ 2 1}
+    {g : HomogeneousBesovSpace ℂ φ γ' 2 1} {T : ℝ} (hT : 0 ≤ T)
+    {G : ℤ → ℝ → Lp ℂ 2 (volume : Measure E)} (hG : ∀ j, IntegrableOn (G j) (Set.Icc 0 T))
+    {U : ℝ → Lp ℂ r (volume : Measure E)}
+    (hae : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ℤ ↦ eLpNorm (⇑(U t) -
+      ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t)) r volume) atTop
+        (𝓝 0))
+    (hlim : Tendsto (fun s : Finset ℤ ↦ eLpNorm (fun t ↦ eLpNorm (⇑(U t) -
+      ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t)) r volume) q
+        (volume.restrict (Set.Icc 0 T))) atTop (𝓝 0))
+    (ψ : 𝓢(E, ℂ)) {θ : ℝ → ℂ} (hθ : ContDiff ℝ 2 θ) (hθT : θ T = 0) (hθ'T : deriv θ T = 0) :
+    HasSum (fun j ↦ ∫ t in Set.Icc 0 T, θ t * ⟪ψ.toLp 2, G j t⟫_ℂ)
+      ((∫ t in Set.Icc 0 T, deriv (deriv θ) t * ∫ x, ⟪ψ x, U t x⟫_ℂ) -
+        (∫ t in Set.Icc 0 T, θ t * ∫ x, ⟪(Δ ψ) x, U t x⟫_ℂ) -
+        θ 0 * HomogeneousBesovSpace.realization
+          (HomogeneousBesovSpace.realizationCondition_two_of_le hγ' le_rfl) g
+          (SchwartzMap.conjCLM ψ) +
+        deriv θ 0 * HomogeneousBesovSpace.realization
+          (HomogeneousBesovSpace.realizationCondition_two_of_le hγ le_rfl) f
+          (SchwartzMap.conjCLM ψ)) := by
+  -- The data terms converge on their own, so the forcing terms of the joint series do too.
+  have hdata := ((HomogeneousBesovSpace.hasSum_inner_toLp_block hγ' g ψ).mul_left (θ 0)).sub
+    ((HomogeneousBesovSpace.hasSum_inner_toLp_block hγ f ψ).mul_left (deriv θ 0))
+  convert (hasSum_add_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution hq hT hG hae hlim
+    ψ hθ hθT hθ'T).sub hdata using 1
+  · exact funext fun j ↦ (add_sub_cancel_left _ _).symm
+  · ring
 
 end ContDiffBump
