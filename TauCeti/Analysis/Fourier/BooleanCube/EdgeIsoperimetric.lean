@@ -22,8 +22,9 @@ For a sign-valued function `f`, the influence of a coordinate `i` is twice the d
 points `x` with `f x = -1` and `f (x + Pi.single i 1) = 1` (`TauCeti.influence_eq_two_mul_dens`),
 so the total influence is `2 * 2 ^ (-n)` times the edge boundary of `{x | f x = -1}`. The boundary
 bound becomes the edge-isoperimetric inequality `2 α logb 2 α⁻¹ ≤ totalInfluence f`, where `α` is
-the density of `{x | f x = -1}`. This complements the Poincaré inequality
-`variance f ≤ totalInfluence f`, which gives only `4 α (1 - α)` on the left.
+the density of `{x | f x = -1}`. For `α ≤ 1 / 2` this improves on the Poincaré inequality
+`variance f ≤ totalInfluence f`, which gives `4 α (1 - α)` on the left; for `α > 1 / 2`, apply it
+to `-f` instead.
 
 ## Main results
 
@@ -45,7 +46,7 @@ of `x + Pi.single j 1`, of sizes `a` and `b`; the new edges in direction `j` num
 ## References
 
 * R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014
-  (arXiv:2105.10386), Section 2.5, Theorem 2.39 (the edge-isoperimetric inequality).
+  (arXiv:2105.10386), Section 2.3, Theorem 2.39 (the edge-isoperimetric inequality).
 * L. H. Harper, *Optimal assignments of numbers to vertices*, J. Soc. Indust. Appl. Math. 12
   (1964).
 -/
@@ -133,6 +134,21 @@ private lemma card_cubeFiber_insert (A : Finset (ι → ZMod 2)) {s : Finset ι}
     have h₂ := (mem_cubeFiber.1 hy').2 j hj
     simp_all
 
+/-- The chord bound `min 1 t ≤ logb 2 (1 + t)` for `0 ≤ t`: on `[0, 1]` the concave function
+`t ↦ logb 2 (1 + t)` lies above its chord from `(0, 0)` to `(1, 1)`, and it is at least `1` for
+`t ≥ 1`. -/
+private lemma min_one_le_logb_two_one_add {t : ℝ} (ht : 0 ≤ t) : min 1 t ≤ logb 2 (1 + t) := by
+  rcases le_total t 1 with h | h
+  · rw [min_eq_right h, logb, le_div_iff₀ (log_pos one_lt_two)]
+    have := strictConcaveOn_log_Ioi.concaveOn.2 (Set.mem_Ioi.2 one_pos) (Set.mem_Ioi.2 two_pos)
+      (sub_nonneg.2 h) ht (sub_add_cancel 1 t)
+    simp only [log_one, smul_eq_mul, mul_zero, zero_add, mul_one] at this
+    convert this using 2
+    ring
+  · rw [min_eq_left h]
+    exact (logb_self_eq_one one_lt_two).symm.le.trans
+      (logb_le_logb_of_le one_lt_two two_pos (by linarith))
+
 /-- The edges in a new direction `j` are paid for by the growth of the fibres. -/
 private lemma card_filter_add_single_mem_le_sum_logb_sub (A : Finset (ι → ZMod 2))
     {s : Finset ι} {j : ι} (hj : j ∉ s) :
@@ -155,21 +171,9 @@ private lemma card_filter_add_single_mem_le_sum_logb_sub (A : Finset (ι → ZMo
   rw [sum_boole, card_cubeFiber_insert A hj, Nat.cast_add]
   set a : ℝ := (#(cubeFiber A s x) : ℝ)
   set b : ℝ := (#(cubeFiber A s (x + e)) : ℝ)
-  have ht : 0 ≤ b / a := div_nonneg (Nat.cast_nonneg _) hpos.le
   -- Each point of the fibre of `x` pays `min 1 (b / a) ≤ logb 2 (1 + b / a)` for its new edges.
-  have hchord : min 1 (b / a) ≤ logb 2 (1 + b / a) := by
-    rcases le_total (b / a) 1 with h | h
-    · rw [min_eq_right h, logb, le_div_iff₀ (log_pos one_lt_two)]
-      have := strictConcaveOn_log_Ioi.concaveOn.2 (Set.mem_Ioi.2 one_pos) (Set.mem_Ioi.2 two_pos)
-        (sub_nonneg.2 h) ht (sub_add_cancel 1 (b / a))
-      simp only [log_one, smul_eq_mul, mul_zero, zero_add, mul_one] at this
-      convert this using 2
-      ring
-    · rw [min_eq_left h]
-      exact (logb_self_eq_one one_lt_two).symm.le.trans
-        (logb_le_logb_of_le one_lt_two two_pos (by linarith))
   rw [← logb_div (by positivity) hpos.ne', add_div, div_self hpos.ne']
-  refine le_trans ?_ hchord
+  refine le_trans ?_ (min_one_le_logb_two_one_add (div_nonneg (Nat.cast_nonneg _) hpos.le))
   rw [← div_self hpos.ne', min_div_div_right hpos.le]
   gcongr
   exact le_min (Nat.cast_le.2 (card_filter_le _ _)) (Nat.cast_le.2 (hle x))
