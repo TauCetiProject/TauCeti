@@ -12,19 +12,22 @@ import Mathlib.Analysis.Analytic.ChangeOrigin
 /-!
 # Local ball regularization for meromorphic functions
 
-A function is meromorphic on an open set `U` if and only if around every `x ∈ U` there is a ball
-`Metric.ball x r ⊆ U`, a natural number `n`, and a function `g` analytic on `Metric.ball x r` such
-that `g z = (z - x) ^ n • f z` for all `z ≠ x` in `Metric.ball x r`. The value `f x` is
-irrelevant.
+For a Banach space `E` (`[CompleteSpace E]`), a function `f : 𝕜 → E` is meromorphic on an open
+set `U` if and only if around every `x ∈ U` there is a ball `Metric.ball x r ⊆ U`, a natural
+number `n`, and a function `g` analytic on `Metric.ball x r` such that `g z = (z - x) ^ n • f z`
+for all `z ≠ x` in `Metric.ball x r`. The value `f x` is irrelevant. Only the backward direction
+(`TauCeti.meromorphicAt_of_ball_analyticOnNhd_pow_smul`) holds without completeness on `E`.
 
 ## Main results
 
 * `MeromorphicAt.exists_ball_analyticOnNhd_pow_smul`: a function meromorphic at `x` admits a
   local polynomial-factor regularization analytic on an open ball centered at `x`.
-* `meromorphicAt_iff_exists_ball_analyticOnNhd_pow_smul`: pointwise characterization of
+* `TauCeti.meromorphicAt_of_ball_analyticOnNhd_pow_smul`: local ball regularization implies
+  meromorphy at `x` without assuming completeness.
+* `TauCeti.meromorphicAt_iff_exists_ball_analyticOnNhd_pow_smul`: pointwise characterization of
   meromorphy by local ball regularization.
-* `meromorphicOn_iff_exists_ball_analyticOnNhd_pow_smul`: characterization of `MeromorphicOn f U`
-  on an open set `U` by local ball regularizations inside `U`.
+* `TauCeti.meromorphicOn_iff_exists_ball_analyticOnNhd_pow_smul`: characterization of
+  `MeromorphicOn f U` on an open set `U` by local ball regularizations inside `U`.
 -/
 
 public section
@@ -43,6 +46,8 @@ theorem MeromorphicAt.exists_ball_analyticOnNhd_pow_smul [CompleteSpace E] {f : 
   rcases hf with ⟨n, hn⟩
   obtain ⟨r, hr, hball⟩ := hn.exists_ball_analyticOnNhd
   exact ⟨n, r, fun z ↦ (z - x) ^ n • f z, hr, hball, fun _ _ _ ↦ rfl⟩
+
+namespace TauCeti
 
 /-- If on some open ball around `x`, `(z - x) ^ n • f z` agrees off `x` with a function analytic on
 the ball, then `f` is meromorphic at `x`. No completeness assumption on `E` is needed. -/
@@ -89,3 +94,5 @@ theorem meromorphicOn_iff_exists_ball_analyticOnNhd_pow_smul [CompleteSpace E] {
   · intro h x hx
     obtain ⟨n, r, g, hr, -, hg, hfg⟩ := h x hx
     exact meromorphicAt_of_ball_analyticOnNhd_pow_smul hr hg hfg
+
+end TauCeti
