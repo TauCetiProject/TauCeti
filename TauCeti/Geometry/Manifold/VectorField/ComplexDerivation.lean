@@ -194,13 +194,6 @@ theorem coe_complexify (D : Derivation ℝ C^n⟮I, M; ℝ⟯ C^n⟮I, M; ℝ⟯
     ⇑(complexify D) = ContMDiffMap.complexifyLinearMap D.toLinearMap :=
   funext fun f ↦ (complexify_apply D f).trans (ContMDiffMap.complexifyLinearMap_apply _ f).symm
 
-/-- If a real derivation `D` does not enlarge supports, neither does its complexification. -/
-theorem tsupport_complexify_apply_subset {D : Derivation ℝ C^n⟮I, M; ℝ⟯ C^n⟮I, M; ℝ⟯}
-    (hD : ∀ g, tsupport (D g) ⊆ tsupport g) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    tsupport (complexify D f) ⊆ tsupport f := by
-  rw [coe_complexify]
-  exact ContMDiffMap.tsupport_complexifyLinearMap_apply_subset hD f
-
 /-- The complexification of `D` extends `D` from real to complex functions. -/
 theorem complexify_apply_ofReal (D : Derivation ℝ C^n⟮I, M; ℝ⟯ C^n⟮I, M; ℝ⟯)
     (u : C^n⟮I, M; ℝ⟯) : complexify D (ContMDiffMap.ofReal u) = ContMDiffMap.ofReal (D u) := by

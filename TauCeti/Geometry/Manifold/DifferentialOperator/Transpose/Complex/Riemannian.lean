@@ -117,10 +117,11 @@ theorem integral_inner_mul_complexify_vectorFieldDerivation_add_mul
   set δ := Derivation.complexify (vectorFieldDerivation X)
   set w := ContMDiffMap.conj a * v
   -- Differentiation along `X` does not enlarge supports.
-  have hδ (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (hf : HasCompactSupport f) : HasCompactSupport (δ f) :=
-    hf.mono' ((subset_tsupport _).trans
-      (Derivation.tsupport_complexify_apply_subset
-        (tsupport_vectorFieldDerivation_apply_subset X) f))
+  have hδ (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (hf : HasCompactSupport f) : HasCompactSupport (δ f) := by
+    refine hf.mono' ((subset_tsupport _).trans ?_)
+    rw [Derivation.coe_complexify]
+    exact ContMDiffMap.tsupport_complexifyLinearMap_apply_subset
+      (tsupport_vectorFieldDerivation_apply_subset X) f
   -- Move `a` and `c` to the right as `conj a` and `conj c`.
   have hw : HasCompactSupport v → HasCompactSupport w := fun hv ↦ hv.mul_left
   have huw : HasCompactSupport u ∨ HasCompactSupport w := huv.imp_right hw
