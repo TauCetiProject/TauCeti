@@ -16,7 +16,7 @@ import TauCeti.CategoryTheory.Limits.Shapes.NormalMono.Basic
 
 Lemmas relating `Subobject` to kernels, cokernels, images, products, and coproducts. A morphism
 restricts to a monomorphism on any subobject disjoint from its kernel, and the image subobject of
-a nonzero morphism from a simple object is an atom.
+a morphism from a simple object is an atom exactly when the morphism is nonzero.
 -/
 
 public section
@@ -144,10 +144,13 @@ end CategoryTheory.Subobject
 
 namespace TauCeti
 
-/-- The image of a nonzero morphism from a simple object is a simple subobject. -/
-theorem isAtom_imageSubobject_of_ne_zero {C : Type u} [Category.{v} C] [Preadditive C]
-    [HasZeroObject C] {X Y : C} [Simple X] (f : X ⟶ Y) [HasKernel f] [HasImage f] (hf : f ≠ 0) :
-    IsAtom (imageSubobject f) := by
+/-- The image of a morphism from a simple object is a simple subobject exactly when the morphism
+is nonzero. -/
+@[simp]
+theorem isAtom_imageSubobject_iff_ne_zero_from_simple {C : Type u} [Category.{v} C]
+    [Preadditive C] [HasZeroObject C] {X Y : C} [Simple X] (f : X ⟶ Y) [HasKernel f]
+    [HasImage f] : IsAtom (imageSubobject f) ↔ f ≠ 0 := by
+  refine ⟨fun h hf ↦ h.1 (by subst hf; exact imageSubobject_zero), fun hf ↦ ?_⟩
   have : Mono f := Preadditive.mono_of_kernel_zero (kernel_zero_of_ne_zero_from_simple hf)
   rw [imageSubobject_mono]
   exact (subobject_simple_iff_isAtom _).1 (Simple.of_iso (Subobject.underlyingIso f))
