@@ -15,6 +15,8 @@ import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Log
+import TauCeti.MeasureTheory.Function.Campanato.BoundedMeanOscillation
 import TauCeti.Topology.Instances.Real.Sign
 
 /-!
@@ -45,6 +47,19 @@ hypotheses of the general theorems are needed.
   (`TauCeti.campanatoSeminormPow_abs_rpow_Ioo_eq_top`), the space the two-dimensional value
   `n = 2` of the dimension would give. The second fact is read off from the characterization
   itself: membership in `𝓛^{2,2+2α}` would make `|x|^α` Hölder of exponent `α + 1/2`.
+* **The endpoint `λ = n`.** On a finite-dimensional real normed space of dimension `n`, the
+  function `log ‖x‖` has the same rescaled mean oscillation
+  `r^(-n) ∫_{closedBall 0 r} |u - u_{0,r}|` on every ball centred at the origin
+  (`TauCeti.ofReal_rpow_neg_mul_setLIntegral_log_norm_sub_eq`).
+  It lies in the Campanato space `𝓛^{1,n}(Ω)` of every set `Ω`
+  (`TauCeti.campanatoSeminormPow_log_norm_le`), which on the whole space is the space of functions
+  of bounded mean oscillation
+  (`TauCeti.MeasureTheory.campanatoSeminormPow_univ_one_finrank_eq_mul_bmoSeminorm`). Yet on the
+  unit ball it agrees almost everywhere with no `α`-Hölder function, for any `α ≥ 0`
+  (`TauCeti.not_exists_holderOnWith_ae_eq_log_norm`); for `α = 0` this says that it is not
+  almost everywhere equal to a function of bounded oscillation. The unit ball has the measure
+  density property, so Campanato's characterization `𝓛^{p,n + p α} = C^{0,α}` fails at `α = 0`:
+  it needs `λ > n`.
 
 The exponents above one are treated in general beside the definitions: on a preconnected open
 set a Hölder bound of exponent `r > 1` forces constancy (`HolderOnWith.eq_of_one_lt`), so
@@ -280,5 +295,99 @@ theorem campanatoSeminormPow_abs_rpow_Ioo_eq_top {α : ℝ≥0} (hα : 0 < α) :
     (lt_add_of_pos_right α (by norm_num)) fun x hx y hy ↦ ?_
   rw [heq hx, heq hy]
   exact hg x hx y hy
+
+/-! ### The logarithm at the endpoint `λ = n` -/
+
+section Logarithm
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- **The logarithm lies in `𝓛^{1,n}`.** On a finite-dimensional real normed space of dimension
+`n` with an additive Haar measure `μ`, the Campanato seminorm of `log ‖x‖` with exponents `p = 1`
+and `λ = n` is at most `4 · 3ⁿ μ(closedBall 0 1)` on every set. -/
+theorem campanatoSeminormPow_log_norm_le (Ω : Set E) :
+    campanatoSeminormPow μ Ω 1 (Module.finrank ℝ E) (fun x ↦ Real.log ‖x‖) ≤
+      4 * 3 ^ Module.finrank ℝ E * μ (closedBall 0 1) := by
+  calc campanatoSeminormPow μ Ω 1 (Module.finrank ℝ E) (fun x ↦ Real.log ‖x‖)
+      ≤ 2 ^ (1 : ℝ) *
+          campanatoSeminormPow μ univ 1 (Module.finrank ℝ E) (fun x ↦ Real.log ‖x‖) :=
+        campanatoSeminormPow_le_two_rpow_mul_of_subset le_rfl (subset_univ Ω)
+    _ = 2 * (μ (closedBall 0 1) * bmoSeminorm (fun x : E ↦ Real.log ‖x‖) μ) := by
+        rw [ENNReal.rpow_one, campanatoSeminormPow_univ_one_finrank_eq_mul_bmoSeminorm]
+    _ ≤ 2 * (μ (closedBall 0 1) * (2 * 3 ^ Module.finrank ℝ E)) := by
+        gcongr
+        exact bmoSeminorm_log_norm_le
+    _ = 4 * 3 ^ Module.finrank ℝ E * μ (closedBall 0 1) := by ring
+
+/-- **The rescaled mean oscillation of the logarithm does not depend on the radius.** On a
+finite-dimensional real normed space of dimension `n` with an additive Haar measure `μ`, the
+quantity `r^(-n) ∫_{closedBall 0 r} |log ‖y‖ - (log ‖·‖)_{0,r}|` of the Campanato seminorm with
+exponents `p = 1` and `λ = n` takes the same value for every radius `r > 0`. So it does not decay
+as `r → 0`, unlike for the exponents `λ > n` of the Hölder functions. -/
+theorem ofReal_rpow_neg_mul_setLIntegral_log_norm_sub_eq {r : ℝ} (hr : 0 < r) :
+    ENNReal.ofReal (r ^ (-(Module.finrank ℝ E : ℝ))) * ∫⁻ y in closedBall (0 : E) r,
+        ‖Real.log ‖y‖ - ⨍ z in closedBall (0 : E) r, Real.log ‖z‖ ∂μ‖ₑ ∂μ =
+      ∫⁻ y in closedBall (0 : E) 1,
+        ‖Real.log ‖y‖ - ⨍ z in closedBall (0 : E) 1, Real.log ‖z‖ ∂μ‖ₑ ∂μ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have h0 (y : E) : Real.log ‖y‖ = 0 := by
+      rw [Subsingleton.elim y 0, norm_zero, Real.log_zero]
+    simp [h0]
+  have h1 := ofReal_rpow_neg_mul_setLIntegral_closedBall_eq_mul_setLAverage_ball (μ := μ)
+    (fun y : E ↦ Real.log ‖y‖) 0 one_pos
+  rw [Real.one_rpow, ENNReal.ofReal_one, one_mul] at h1
+  rw [h1, ofReal_rpow_neg_mul_setLIntegral_closedBall_eq_mul_setLAverage_ball _ 0 hr,
+    setLAverage_enorm_log_norm_sub_setAverage_ball_zero_eq hr]
+
+/-- **The logarithm is Hölder of no exponent on the unit ball.** In a nontrivial
+finite-dimensional real normed space with an additive Haar measure, for every `α ≥ 0` the function
+`log ‖x‖` does not agree almost everywhere on the unit ball with a function that is `α`-Hölder
+there. For `α = 0` a Hölder bound is a bound on the oscillation, so `log ‖x‖` is not almost
+everywhere equal on the unit ball to a bounded function. Together with
+`TauCeti.campanatoSeminormPow_log_norm_le` this shows that Campanato's characterization
+`𝓛^{p,n + p α} = C^{0,α}` fails at `α = 0`. -/
+theorem not_exists_holderOnWith_ae_eq_log_norm [Nontrivial E] (α : ℝ≥0) :
+    ¬ ∃ (K : ℝ≥0) (g : E → ℝ), HolderOnWith K α g (ball 0 1) ∧
+      (fun x ↦ Real.log ‖x‖) =ᵐ[μ.restrict (ball 0 1)] g := by
+  rintro ⟨K, g, hg, hfg⟩
+  -- A point of the ball at which `g` is the logarithm.
+  have hne : (ae (μ.restrict (ball (0 : E) 1))).NeBot :=
+    ae_restrict_neBot.2 (measure_ball_pos μ 0 one_pos).ne'
+  obtain ⟨y₀, hy₀, hgy₀⟩ :=
+    ((ae_restrict_mem measurableSet_ball).and hfg).exists (f := ae (μ.restrict (ball (0 : E) 1)))
+  -- The Hölder bound on the ball, of diameter at most `2`, bounds the logarithm below.
+  set M := g y₀ - K * 2 ^ (α : ℝ)
+  have hae : ∀ᵐ y ∂μ.restrict (ball (0 : E) 1), M ≤ Real.log ‖y‖ := by
+    filter_upwards [ae_restrict_mem measurableSet_ball, hfg] with y hy hfy
+    have hd : dist y y₀ ≤ 2 := by
+      have := dist_le_norm_add_norm y y₀
+      rw [mem_ball_zero_iff] at hy hy₀
+      linarith
+    have h1 := hg.dist_le hy hy₀
+    have h2 : dist y y₀ ^ (α : ℝ) ≤ 2 ^ (α : ℝ) := Real.rpow_le_rpow dist_nonneg hd α.property
+    rw [Real.dist_eq, abs_le] at h1
+    rw [hfy]
+    calc M ≤ g y₀ - K * dist y y₀ ^ (α : ℝ) :=
+          sub_le_sub_left (mul_le_mul_of_nonneg_left h2 K.property) _
+      _ ≤ g y := by linarith [h1.1]
+  -- But the logarithm is below `M` on a punctured ball of positive measure.
+  set ρ := min 1 (Real.exp (M - 1))
+  have hρ : 0 < ρ := lt_min one_pos (Real.exp_pos _)
+  have hnull : μ.restrict (ball (0 : E) 1) (ball 0 ρ) = 0 := by
+    refine measure_mono_null (fun y hy ↦ ?_) (measure_union_null (ae_iff.1 hae)
+      (measure_singleton (μ := μ.restrict (ball (0 : E) 1)) 0))
+    rcases eq_or_ne y 0 with rfl | hy0
+    · exact Or.inr rfl
+    · refine Or.inl (not_le.2 ?_)
+      have hyρ : ‖y‖ < ρ := mem_ball_zero_iff.1 hy
+      calc Real.log ‖y‖ < Real.log ρ := Real.log_lt_log (norm_pos_iff.2 hy0) hyρ
+        _ ≤ Real.log (Real.exp (M - 1)) := Real.log_le_log hρ (min_le_right _ _)
+        _ < M := by rw [Real.log_exp]; linarith
+  rw [Measure.restrict_apply measurableSet_ball,
+    inter_eq_left.2 (ball_subset_ball (min_le_left _ _))] at hnull
+  exact (measure_ball_pos μ 0 hρ).ne' hnull
+
+end Logarithm
 
 end TauCeti
