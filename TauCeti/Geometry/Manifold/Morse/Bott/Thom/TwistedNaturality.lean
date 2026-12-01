@@ -35,9 +35,10 @@ the negative normal bundles:
 
 * The `ψ' j` decompose the homology across the level of `f ∘ σ` as well
   (`isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of_comp`): `σ` induces
-  an isomorphism of the sublevel pairs, and `φ j` an isomorphism on the homology of the
-  disc-sphere pairs (`isIso_singularHomologyMap_gaugeDiscSpherePairMapOfFiberwise`, in the
-  namespace `TauCeti.VectorBundleOrientationCover`).
+  an isomorphism of the sublevel pairs (`TauCeti.sublevelPairIsoOfHomeomorph`), and `φ j` an
+  isomorphism on the homology of the disc-sphere pairs
+  (`isIso_singularHomologyMap_gaugeDiscSpherePairMapOfFiberwise`, in the namespace
+  `TauCeti.VectorBundleOrientationCover`).
 * Bott's description of the homology across the level,
   `Hₙ({f ≤ c + ε}, {f ≤ c - ε}; K) ≅ ⨁_{|κ j| ≤ n} H_{n - |κ j|}(S j; o(ν'⁻ j) ⊗ K)`, read through
   the `ψ j` (`singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs`, in the
@@ -54,6 +55,9 @@ the negative normal bundles:
   (`TauCeti.filteredSpaceSpectralSequenceSublevelCompIso`) is, at `(p, q)`, the direct sum of the
   changes of coefficients along `o(ν⁻ j) ≅ o(ν'⁻ j)`
   (`filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality_of_comp`).
+
+The identifications `φ j`, as continuous linear equivalences of the fibres, are
+`negativeNormalSpaceEquivOfDiffeomorph`.
 
 Over `ℤ` the twisted groups can have torsion, such as `H₀(S¹; o(ν⁻)) ≅ ℤ/2` for a Möbius negative
 normal line, so these squares say more than any comparison of ranks.
@@ -137,6 +141,49 @@ variable {E M E' M' : Type u} {H H' : Type*} [NormedAddCommGroup E] [NormedSpace
     f (Θ j x) = c + 2⁻¹ * (h' j).normalHessian hn' x.proj x.snd x.snd)
   (K : Type u) [CommRing K] (o : ∀ j, Orientation ℝ (κ j → ℝ) (Fin (Fintype.card (κ j))))
 
+variable (g g') in
+/-- The identification `negativeNormalSpaceEquivOfComp` of the negative normal spaces at `s` of
+the Morse–Bott submanifolds `i j` of `f ∘ σ` and `i' j` of `f`, along the diffeomorphism `σ`, as a
+continuous linear equivalence. -/
+abbrev negativeNormalSpaceEquivOfDiffeomorph (j : ι) (s : S j) :
+    (h j).negativeNormalSpace hn (g j) s ≃L[ℝ] (h' j).negativeNormalSpace hn' (g' j) s :=
+  ((h j).negativeNormalSpaceEquivOfComp hn hn' (hσi j) (h' j) (g j) (g' j)
+    (σ.contMDiff.of_le hm2).contMDiffAt
+    (isRegularPoint_iff.2 (σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)).surjective)
+    ).toContinuousLinearEquiv
+
+omit [∀ j, FiniteDimensional ℝ (F j)] [IsManifold I (r + 1) M] [IsManifold I' (r + 1) M'] in
+include hg in
+/-- For fibre metrics corresponding under `dσ`, the identifications
+`negativeNormalSpaceEquivOfDiffeomorph` form a continuous map between the total spaces of the
+negative normal bundles of `i j` and `i' j`, each with the topology of a subspace of its normal
+bundle (`TauCeti.subbundleTopology`), whatever model fibre `F''` labels them
+(`IsNondegenerateCriticalSubmanifold.continuous_negativeNormalSpaceEquivOfComp`). -/
+theorem continuous_negativeNormalSpaceEquivOfDiffeomorph (Q Q' : Type*) (j : ι) (F'' : Type*) :
+    letI := subbundleTopology Q (F' := F'') ((h j).negativeNormalSpace hn (g j))
+    letI := subbundleTopology Q' (F' := F'') ((h' j).negativeNormalSpace hn' (g' j))
+    Continuous fun v : TotalSpace F'' (fun s ↦ (h j).negativeNormalSpace hn (g j) s) ↦
+      TotalSpace.mk' F'' (E := fun s ↦ (h' j).negativeNormalSpace hn' (g' j) s) v.proj
+        (negativeNormalSpaceEquivOfDiffeomorph hn hn' σ hm2 hσi h h' g g' j v.proj v.snd) :=
+  (h j).continuous_negativeNormalSpaceEquivOfComp hn hn' (hσi j) (h' j) (g j) (g' j) Q Q'
+    (σ.contMDiff.of_le (one_le_two.trans hm2)) (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
+    (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) (hg j) F''
+
+omit [∀ j, FiniteDimensional ℝ (F j)] [IsManifold I (r + 1) M] [IsManifold I' (r + 1) M'] in
+include hg in
+/-- For fibre metrics corresponding under `dσ`, the identifications
+`negativeNormalSpaceEquivOfDiffeomorph` carry the gauge of the negative disc bundles of `f ∘ σ`
+to that of `f`
+(`IsNondegenerateCriticalSubmanifold.negativeNormalGauge_negativeNormalSpaceEquivOfComp`). -/
+theorem negativeNormalGauge_negativeNormalSpaceEquivOfDiffeomorph (j : ι) (F'' : Type*)
+    (δ : ℝ) (v : TotalSpace F'' fun s ↦ (h j).negativeNormalSpace hn (g j) s) :
+    (h' j).negativeNormalGauge hn' (g' j) F'' δ (TotalSpace.mk' F'' v.proj
+        (negativeNormalSpaceEquivOfDiffeomorph hn hn' σ hm2 hσi h h' g g' j v.proj v.snd)) =
+      (h j).negativeNormalGauge hn (g j) F'' δ v :=
+  (h j).negativeNormalGauge_negativeNormalSpaceEquivOfComp hn hn' (hσi j) (h' j)
+    (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
+    (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) (hg j) F'' δ v
+
 omit [IsManifold I (r + 1) M] [IsManifold I' (r + 1) M'] [∀ j, Fintype (κ j)] in
 include hnr hnr' hdim hdim' hV hV' hε in
 /-- **The identifications of the negative normal bundles along a diffeomorphism act by isomorphisms
@@ -155,19 +202,9 @@ theorem isIso_singularHomologyMap_gaugeDiscSpherePairMapOfFiberwise_negativeNorm
       (gaugeDiscSpherePairMapOfFiberwise (F := κ j → ℝ) (F' := κ j → ℝ)
         (E := fun s ↦ (h' j).negativeNormalSpace hn' (g' j) s)
         (E' := fun s ↦ (h j).negativeNormalSpace hn (g j) s) (g := ContinuousMap.id (S j))
-        (φ := fun s ↦ ((h j).negativeNormalSpaceEquivOfComp hn hn' (hσi j) (h' j) (g j) (g' j)
-          (σ.contMDiff.of_le hm2).contMDiffAt
-          (isRegularPoint_iff.2
-            (σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)).surjective)
-          ).toContinuousLinearEquiv)
-        ((h j).continuous_negativeNormalSpaceEquivOfComp hn hn' (hσi j) (h' j) (g j) (g' j)
-          (P j) (P' j) (σ.contMDiff.of_le (one_le_two.trans hm2))
-          (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
-          (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) (hg j) (κ j → ℝ))
-        ((h j).negativeNormalGauge_negativeNormalSpaceEquivOfComp hn hn' (hσi j) (h' j)
-          (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
-          (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) (hg j) (κ j → ℝ)
-          ε))
+        (φ := negativeNormalSpaceEquivOfDiffeomorph hn hn' σ hm2 hσi h h' g g' j)
+        (continuous_negativeNormalSpaceEquivOfDiffeomorph hn hn' σ hm2 hσi h h' hg (P j) (P' j) j _)
+        (negativeNormalGauge_negativeNormalSpaceEquivOfDiffeomorph hn hn' σ hm2 hσi h h' hg j _ ε))
       (ModuleCat.of K K) d) := by
   let := Fintype.ofFinite (κ j)
   have : IsManifold (J j) 1 (S j) := .of_le (n := r + 1) le_add_self
@@ -230,35 +267,11 @@ theorem isIso_biproductDesc_singularHomologyMap_negativeDiscCharacteristicMap_of
   have := isIso_singularHomologyMap_gaugeDiscSpherePairMapOfFiberwise_negativeNormalSpaceEquivOfComp
     hn hn' hnr hnr' hdim hdim' σ hm2 hσi h h' hg hV hV' hε K
   -- `σ` induces an isomorphism of the sublevel pairs, with inverse induced by `σ⁻¹`.
-  have hτ : IsIso (sublevelPairMap (f := f ∘ σ) (f' := f) (σ.toHomeomorph : C(M, M'))
-      (fun _ ↦ le_rfl) (by linarith : c - ε ≤ c + ε)) := by
-    refine ⟨sublevelPairMap (f := f) (f' := f ∘ σ) (σ.toHomeomorph.symm : C(M', M))
-      (fun _ ↦ by simp) _, TopPair.hom_ext_of_fst _ ?_, TopPair.hom_ext_of_fst _ ?_⟩ <;>
-    · ext x
-      apply Subtype.ext
-      simp only [TopPair.Hom.fst_comp, TopPair.Hom.fst_id, ConcreteCategory.comp_apply,
-        ConcreteCategory.id_apply]
-      -- The evaluation lemma is applied through `congrArg`: rewriting with it would have to
-      -- abstract a point whose type depends on the map.
-      refine (coe_sublevelPairMap_fst_apply _ _ _ _).trans ?_
-      refine (congrArg _ (coe_sublevelPairMap_fst_apply _ _ _ _)).trans ?_
-      simp
-  -- If `a' j ≫ t = u j ≫ a j` for isomorphisms `t` and `u j`, the sum of the `a' j` is an
-  -- isomorphism when the sum of the `a j` is.
-  have key {X X' : ι → ModuleCat.{u} K} {Y Y' : ModuleCat.{u} K} (a : ∀ j, X j ⟶ Y)
-      (a' : ∀ j, X' j ⟶ Y') (u : ∀ j, X' j ⟶ X j) (t : Y' ⟶ Y) [IsIso t] [∀ j, IsIso (u j)]
-      [IsIso (biproduct.desc a)] (hau : ∀ j, a' j ≫ t = u j ≫ a j) :
-      IsIso (biproduct.desc a') := by
-    have : IsIso (biproduct.map u) := (biproduct.mapIso fun j ↦ asIso (u j)).isIso_hom
-    rw [show biproduct.desc a' = biproduct.map u ≫ biproduct.desc a ≫ inv t by
-      refine biproduct.hom_ext' _ _ fun j ↦ ?_
-      simp [← reassoc_of% hau j]]
-    infer_instance
-  have (Q Q' : TopPair.{u}) (e : Q ⟶ Q') [IsIso e] :
-      IsIso (TopPair.singularHomologyMap e (ModuleCat.of K K) d) :=
-    (TopPair.singularHomologyMapIso (ModuleCat.of K K) (asIso e) d).isIso_hom
-  have := hψ
-  exact key _ _ _ _ hsq
+  have : IsIso (TopPair.singularHomologyMap (sublevelPairMap (f := f ∘ σ) (f' := f)
+      (σ.toHomeomorph : C(M, M')) (fun _ ↦ le_rfl) (by linarith : c - ε ≤ c + ε))
+      (ModuleCat.of K K) d) :=
+    (TopPair.singularHomologyMapIso _ (sublevelPairIsoOfHomeomorph σ.toHomeomorph f _) d).isIso_hom
+  exact (isIso_biproductDesc_iff_of_comp_eq _ _ hsq).2 hψ
 
 include hg hV hV' in
 /-- **The twisted description of the homology across a Morse–Bott level is natural under
@@ -338,16 +351,9 @@ theorem singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_na
         d).hom ≫
       biproduct.map fun j : {j // Fintype.card (κ j) ≤ d} ↦ twistedHomologyCoefficientMap
         (signLocalSystemIsoOfFiberwise K _ _
-          (φ := fun s ↦ ((h j).negativeNormalSpaceEquivOfComp hn hn' (hσi j) (h' j) (g j) (g' j)
-            (σ.contMDiff.of_le hm2).contMDiffAt
-            (isRegularPoint_iff.2
-              (σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)).surjective)
-            ).toContinuousLinearEquiv)
-          ((h j).continuous_negativeNormalSpaceEquivOfComp hn hn' (hσi j) (h' j) (g j) (g' j)
-            (P j) (P' j) (σ.contMDiff.of_le (one_le_two.trans hm2))
-            (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
-            (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) (hg j)
-            (κ j → ℝ))).inv
+          (φ := negativeNormalSpaceEquivOfDiffeomorph hn hn' σ hm2 hσi h h' g g' j)
+          (continuous_negativeNormalSpaceEquivOfDiffeomorph hn hn' σ hm2 hσi h h' hg (P j) (P' j) j
+            _)).inv
         (d - Fintype.card (κ j)) := by
   have (j : ι) : IsManifold (J j) 1 (S j) := .of_le (n := r + 1) le_add_self
   let _ (j : ι) := (i j).normalSpaceFiberBundle hn (hdim j)
@@ -380,18 +386,11 @@ theorem singularHomologyIsoBiproductTwistedHomologyOfGaugeDiscSpherePairs_hom_na
       ((h j).comp_apply_comapNormalBundlePartialDiffeomorph_of_mem_negativeDiscBundle hn hn'
         hnr hnr' (hdim j) (hdim' j) σ hm hm2 (hσi j) (h' j).toIsCriticalSubmanifold (Θ j)
         (hg j) (hΘf j)))
-    (φ := fun j s ↦ ((h j).negativeNormalSpaceEquivOfComp hn hn' (hσi j) (h' j) (g j) (g' j)
-      (σ.contMDiff.of_le hm2).contMDiffAt
-      (isRegularPoint_iff.2
-        (σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)).surjective)
-      ).toContinuousLinearEquiv)
-    (fun j ↦ (h j).continuous_negativeNormalSpaceEquivOfComp hn hn' (hσi j) (h' j) (g j) (g' j)
-      (P j) (P' j) (σ.contMDiff.of_le (one_le_two.trans hm2))
-      (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
-      (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) (hg j) (κ j → ℝ))
-    (fun j ↦ (h j).negativeNormalGauge_negativeNormalSpaceEquivOfComp hn hn' (hσi j) (h' j)
-      (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
-      (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) (hg j) (κ j → ℝ) ε)
+    (φ := negativeNormalSpaceEquivOfDiffeomorph hn hn' σ hm2 hσi h h' g g')
+    (fun j ↦ continuous_negativeNormalSpaceEquivOfDiffeomorph hn hn' σ hm2 hσi h h' hg (P j) (P' j)
+      j _)
+    (fun j ↦ negativeNormalGauge_negativeNormalSpaceEquivOfDiffeomorph hn hn' σ hm2 hσi h h' hg j _
+      ε)
     (sublevelPairMap (f := f ∘ σ) (f' := f) (σ.toHomeomorph : C(M, M')) (fun _ ↦ le_rfl)
       (by linarith : c - ε ≤ c + ε))
     (fun j ↦ IsNondegenerateCriticalSubmanifold.negativeDiscCharacteristicMap_comp_sublevelPairMap
@@ -486,16 +485,9 @@ theorem filteredSpaceSpectralSequenceSublevelCompIso_hom_naturality_of_comp
         d).hom ≫
       biproduct.map fun j : {j // Fintype.card (κ j) ≤ d} ↦ twistedHomologyCoefficientMap
         (signLocalSystemIsoOfFiberwise K _ _
-          (φ := fun s ↦ ((h j).negativeNormalSpaceEquivOfComp hn hn' (hσi j) (h' j) (g j) (g' j)
-            (σ.contMDiff.of_le hm2).contMDiffAt
-            (isRegularPoint_iff.2
-              (σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)).surjective)
-            ).toContinuousLinearEquiv)
-          ((h j).continuous_negativeNormalSpaceEquivOfComp hn hn' (hσi j) (h' j) (g j) (g' j)
-            (P j) (P' j) (σ.contMDiff.of_le (one_le_two.trans hm2))
-            (fun _ ↦ (σ.contMDiff.of_le hm2).contMDiffAt)
-            (fun _ ↦ σ.isInvertible_mfderiv (ne_bot_of_le_ne_bot (by simp) hm2)) (hg j)
-            (κ j → ℝ))).inv
+          (φ := negativeNormalSpaceEquivOfDiffeomorph hn hn' σ hm2 hσi h h' g g' j)
+          (continuous_negativeNormalSpaceEquivOfDiffeomorph hn hn' σ hm2 hσi h h' hg (P j) (P' j) j
+            _)).inv
         (d - Fintype.card (κ j)) := by
   have : T2Space M := σ.toHomeomorph.isEmbedding.t2Space
   -- The collar identifications turn the map of first pages into the map `σ_*` of the critical
