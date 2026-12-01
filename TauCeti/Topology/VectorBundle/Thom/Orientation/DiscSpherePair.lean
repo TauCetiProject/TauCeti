@@ -66,6 +66,21 @@ which a bundle isomorphism, such as the one the differential of a diffeomorphism
 the negative normal bundles of corresponding Morse–Bott critical submanifolds, acts on the twisted
 description of the homology across a critical level.
 
+The same holds for finitely many bundles `E j → B j` of ranks `r j` attached at once, as the
+negative disc bundles of all the critical submanifolds on one level of a Morse–Bott function are.
+Below its rank the homology of a disc-sphere pair vanishes
+(`TauCeti.isZero_singularHomology_gaugeDiscSpherePair`). So if maps of pairs
+`ψ j : (D_{ρ j}(E j), S_{ρ j}(E j)) ⟶ (X, A)` together induce an isomorphism from the direct sum
+of the homologies of the disc-sphere pairs, then
+
+`Hₙ(X, A; k) ≅ ⨁_{r j ≤ n} H_{n - r j}(B j; o(E j) ⊗ k)`
+
+(`singularHomologyIsoSigmaTwistedHomologyOfGaugeDiscSpherePairs`, in the namespace
+`TauCeti.VectorBundleOrientationCover`). It is natural along every map of pairs
+`τ : (X', A') ⟶ (X, A)` with `ψ' j ≫ τ = φ_j* ≫ ψ j` for bundle isomorphisms `φ j`, the change of
+coefficients being the direct sum of the changes along the isomorphisms `o(E' j) ≅ o(E j)`
+(`singularHomologyIsoSigmaTwistedHomologyOfGaugeDiscSpherePairs_hom_naturality`).
+
 ## Main definitions
 
 * `TauCeti.VectorBundleOrientationCover.gaugeDiscSpherePairSingularHomologyIsoTwistedHomology`:
@@ -73,11 +88,18 @@ description of the homology across a critical level.
 * `TauCeti.VectorBundleOrientationCover.singularHomologyIsoTwistedHomologyOfGaugeDiscSpherePair`:
   `Hₚ₊ᵣ(X, A; k) ≅ Hₚ(B; o(E) ⊗ k)` for a map of pairs `(D_ρ(E), S_ρ(E)) ⟶ (X, A)` which is an
   isomorphism on homology.
+* `singularHomologyIsoSigmaTwistedHomologyOfGaugeDiscSpherePairs`, in the namespace
+  `TauCeti.VectorBundleOrientationCover`: `Hₙ(X, A; k) ≅ ⨁_{r j ≤ n} H_{n - r j}(B j; o(E j) ⊗ k)`
+  for finitely many maps of pairs `(D_{ρ j}(E j), S_{ρ j}(E j)) ⟶ (X, A)` which together are an
+  isomorphism on homology.
 
 ## Main results
 
-* `gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_hom_naturality` and
-  `singularHomologyIsoTwistedHomologyOfGaugeDiscSpherePair_hom_naturality`, in the namespace
+* `TauCeti.isZero_singularHomology_gaugeDiscSpherePair`: the homology of a disc-sphere pair
+  vanishes below the rank.
+* `gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_hom_naturality`,
+  `singularHomologyIsoTwistedHomologyOfGaugeDiscSpherePair_hom_naturality` and
+  `singularHomologyIsoSigmaTwistedHomologyOfGaugeDiscSpherePairs_hom_naturality`, in the namespace
   `TauCeti.VectorBundleOrientationCover`: naturality of these identifications along bundle
   isomorphisms.
 
@@ -92,11 +114,31 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory Module TauCeti.LocalCoefficientSystem
+open Bundle CategoryTheory Limits Module TauCeti.LocalCoefficientSystem
 
 namespace TauCeti
 
 universe w
+
+section Vanishing
+
+variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] {E : B → Type w} [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)]
+  [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
+  [VectorBundle ℝ F E] {ρ : TotalSpace F E → ℝ}
+
+/-- **The homology of a disc-sphere pair vanishes below the rank.** For a real vector bundle
+`E → B` of rank `r` with a fibre gauge `ρ`, `Hₙ(D_ρ(E), S_ρ(E)) = 0` for `n < r`, with
+coefficients in an abelian category with exact filtered colimits. -/
+theorem isZero_singularHomology_gaugeDiscSpherePair (hρ : IsFiberGauge ρ) {C : Type*}
+    [Category C] [HasCoproducts.{w} C] [Abelian C] [HasFilteredColimitsOfSize.{w, w} C]
+    [AB5OfSize.{w, w} C] (R : C) {n : ℕ} (hn : n < finrank ℝ F) :
+    IsZero ((gaugeDiscSpherePair ρ).singularHomology R n) :=
+  haveI := isIso_singularHomologyMap_gaugeDiscSpherePairMap hρ R n
+  (isZero_singularHomology_thomPair R hn).of_iso
+    (asIso (TopPair.singularHomologyMap (gaugeDiscSpherePairMap hρ) R n))
+
+end Vanishing
 
 namespace VectorBundleOrientationCover
 
@@ -226,6 +268,123 @@ theorem singularHomologyIsoTwistedHomologyOfGaugeDiscSpherePair_hom_naturality (
     gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_hom_naturality]
 
 end Attachment
+
+end VectorBundleOrientationCover
+
+namespace VectorBundleOrientationCover
+
+section Family
+
+variable {ι : Type*} [Finite ι] {B : ι → Type w} [∀ j, TopologicalSpace (B j)] {F : ι → Type w}
+  [∀ j, NormedAddCommGroup (F j)] [∀ j, NormedSpace ℝ (F j)] [∀ j, FiniteDimensional ℝ (F j)]
+  {E E' : ∀ j, B j → Type w}
+  [∀ j b, AddCommGroup (E j b)] [∀ j b, Module ℝ (E j b)] [∀ j b, TopologicalSpace (E j b)]
+  [∀ j, TopologicalSpace (TotalSpace (F j) (E j))] [∀ j, FiberBundle (F j) (E j)]
+  [∀ j, VectorBundle ℝ (F j) (E j)]
+  [∀ j b, AddCommGroup (E' j b)] [∀ j b, Module ℝ (E' j b)] [∀ j b, TopologicalSpace (E' j b)]
+  [∀ j, TopologicalSpace (TotalSpace (F j) (E' j))] [∀ j, FiberBundle (F j) (E' j)]
+  [∀ j, VectorBundle ℝ (F j) (E' j)]
+  {κ : ι → Type} [∀ j, Fintype (κ j)] (hκ : ∀ j, Fintype.card (κ j) = finrank ℝ (F j))
+  (k : Type w) [CommRing k] (ω : ∀ j, Orientation ℝ (F j) (κ j))
+  {ρ : ∀ j, TotalSpace (F j) (E j) → ℝ} (hρ : ∀ j, IsFiberGauge (ρ j))
+  {r : ι → ℕ} (hr : ∀ j, finrank ℝ (F j) = r j)
+  {P P' : TopPair.{w}} (ψ : ∀ j, gaugeDiscSpherePair (ρ j) ⟶ P)
+
+/-- **The homology of finitely many disc-bundle attachments with orientation-twisted
+coefficients.** Let `E j → B j` be finitely many real vector bundles of ranks `r j` with fibre
+gauges `ρ j`, and `k` a commutative ring, for instance `ℤ`. Let
+`ψ j : (D_{ρ j}(E j), S_{ρ j}(E j)) ⟶ (X, A)` be maps of pairs which together induce an
+isomorphism `⨁ j, Hₙ(D_{ρ j}(E j), S_{ρ j}(E j); k) ≅ Hₙ(X, A; k)`, such as the characteristic
+maps of finitely many disc bundles attached along their sphere bundles to a closed subspace `A`.
+Then
+
+`Hₙ(X, A; k) ≅ ⨁_{r j ≤ n} H_{n - r j}(B j; o(E j) ⊗ k)`,
+
+where `o(E j)` is the orientation local system of `E j`: the inverse of that isomorphism, followed
+on the summand of `E j` by `gaugeDiscSpherePairSingularHomologyIsoTwistedHomology` when `r j ≤ n`.
+The summands with `n < r j` are zero (`TauCeti.isZero_singularHomology_gaugeDiscSpherePair`). No
+orientation of the bundles is assumed. -/
+def singularHomologyIsoSigmaTwistedHomologyOfGaugeDiscSpherePairs (n : ℕ)
+    [IsIso (biproduct.desc fun j ↦ TopPair.singularHomologyMap (ψ j) (ModuleCat.of k k) n)] :
+    P.singularHomology (ModuleCat.of k k) n ≅
+      ⨁ fun j : {j // r j ≤ n} ↦ twistedHomology (signLocalSystem (F j) (E j) k (hκ j)) (n - r j) :=
+  (asIso (biproduct.desc fun j ↦ TopPair.singularHomologyMap (ψ j) (ModuleCat.of k k) n)).symm ≪≫
+    (biproductSubtypeIsoOfIsZero _ (fun j ↦ r j ≤ n) fun j hj ↦
+      isZero_singularHomology_gaugeDiscSpherePair (hρ j) _ (by rw [hr j]; omega)).symm ≪≫
+    biproduct.mapIso fun j ↦
+      TopPair.singularHomologyCongrDegreeIso _ _ (by rw [hr j, Nat.sub_add_cancel j.property]) ≪≫
+        gaugeDiscSpherePairSingularHomologyIsoTwistedHomology (hκ j) k (ω j) (hρ j) (n - r j)
+
+/-- On the summand of a bundle `E j` of rank `r j ≤ n`, `ψ j` followed by
+`Hₙ(X, A; k) ≅ ⨁_{r j ≤ n} H_{n - r j}(B j; o(E j) ⊗ k)` is the twisted homology of the disc-sphere
+pair of `E j` (`gaugeDiscSpherePairSingularHomologyIsoTwistedHomology`), included as the summand
+of `E j`. -/
+@[reassoc (attr := simp)]
+theorem singularHomologyMap_comp_singularHomologyIsoSigmaTwistedHomologyOfGaugeDiscSpherePairs_hom
+    (n : ℕ) [IsIso (biproduct.desc fun j ↦ TopPair.singularHomologyMap (ψ j) (ModuleCat.of k k) n)]
+    (j : ι) (hj : r j ≤ n) :
+    TopPair.singularHomologyMap (ψ j) (ModuleCat.of k k) n ≫
+        (singularHomologyIsoSigmaTwistedHomologyOfGaugeDiscSpherePairs hκ k ω hρ hr ψ n).hom =
+      eqToHom (by rw [hr j, Nat.sub_add_cancel hj]) ≫
+        (gaugeDiscSpherePairSingularHomologyIsoTwistedHomology (hκ j) k (ω j) (hρ j)
+          (n - r j)).hom ≫
+        biproduct.ι (fun j : {j // r j ≤ n} ↦
+          twistedHomology (signLocalSystem (F j) (E j) k (hκ j)) (n - r j)) ⟨j, hj⟩ := by
+  rw [← biproduct.ι_desc (fun j ↦ TopPair.singularHomologyMap (ψ j) (ModuleCat.of k k) n) j]
+  simp only [singularHomologyIsoSigmaTwistedHomologyOfGaugeDiscSpherePairs, Iso.trans_hom,
+    Iso.symm_hom, asIso_inv, biproductSubtypeIsoOfIsZero_inv, biproduct.mapIso_hom,
+    TopPair.singularHomologyCongrDegreeIso_hom, Category.assoc, IsIso.hom_inv_id_assoc]
+  rw [biproduct.ι_toSubtype_subtype_assoc _ (fun j ↦ r j ≤ n) ⟨j, hj⟩, biproduct.ι_map]
+  simp
+
+/-- **Naturality of the twisted homology of finitely many disc-bundle attachments along bundle
+isomorphisms.** Let `φ j b : E'_j b ≃ E_j b` be fibrewise isomorphisms of real vector bundles with
+continuous total-space maps, carrying fibre gauges `ρ' j` of `E' j` to the fibre gauges `ρ j` of
+`E j`, and let `ψ j : (D_{ρ j}(E j), S_{ρ j}(E j)) ⟶ (X, A)` and
+`ψ' j : (D_{ρ' j}(E' j), S_{ρ' j}(E' j)) ⟶ (X', A')` be maps of pairs which together induce
+isomorphisms on `Hₙ(-; k)` from the direct sums. If a map of pairs `τ : (X', A') ⟶ (X, A)`
+satisfies `ψ' j ≫ τ = φ_j* ≫ ψ j` for every `j`, then `τ_*` followed by
+`Hₙ(X, A; k) ≅ ⨁_{r j ≤ n} H_{n - r j}(B j; o(E j) ⊗ k)` is
+`Hₙ(X', A'; k) ≅ ⨁_{r j ≤ n} H_{n - r j}(B j; o(E' j) ⊗ k)` followed by the direct sum of the
+changes of coefficients along the isomorphisms `o(E' j) ≅ o(E j)` induced by the `φ j`, over every
+commutative ring `k`. -/
+@[reassoc]
+theorem singularHomologyIsoSigmaTwistedHomologyOfGaugeDiscSpherePairs_hom_naturality
+    {ρ' : ∀ j, TotalSpace (F j) (E' j) → ℝ} (hρ' : ∀ j, IsFiberGauge (ρ' j))
+    (ψ' : ∀ j, gaugeDiscSpherePair (ρ' j) ⟶ P') {φ : ∀ j b, E' j b ≃L[ℝ] E j b}
+    (hφ : ∀ j, Continuous fun v : TotalSpace (F j) (E' j) ↦
+      TotalSpace.mk' (F j) v.proj (φ j v.proj v.snd))
+    (hρρ' : ∀ j (v : TotalSpace (F j) (E' j)),
+      ρ j (TotalSpace.mk' (F j) v.proj (φ j v.proj v.snd)) = ρ' j v)
+    (τ : P' ⟶ P) (hτ : ∀ j, ψ' j ≫ τ =
+      gaugeDiscSpherePairMapOfFiberwise (g := ContinuousMap.id (B j)) (hφ j) (hρρ' j) ≫ ψ j)
+    (n : ℕ) [IsIso (biproduct.desc fun j ↦ TopPair.singularHomologyMap (ψ j) (ModuleCat.of k k) n)]
+    [IsIso (biproduct.desc fun j ↦ TopPair.singularHomologyMap (ψ' j) (ModuleCat.of k k) n)] :
+    TopPair.singularHomologyMap τ (ModuleCat.of k k) n ≫
+        (singularHomologyIsoSigmaTwistedHomologyOfGaugeDiscSpherePairs hκ k ω hρ hr ψ n).hom =
+      (singularHomologyIsoSigmaTwistedHomologyOfGaugeDiscSpherePairs hκ k ω hρ' hr ψ' n).hom ≫
+        biproduct.map fun j : {j // r j ≤ n} ↦ twistedHomologyCoefficientMap
+          (signLocalSystemIsoOfFiberwise k (hκ j) (hκ j) (hφ j)).inv (n - r j) := by
+  rw [← cancel_epi (biproduct.desc fun j ↦ TopPair.singularHomologyMap (ψ' j) (ModuleCat.of k k) n)]
+  refine biproduct.hom_ext' _ _ fun j ↦ ?_
+  rw [biproduct.ι_desc_assoc, biproduct.ι_desc_assoc, ← TopPair.singularHomologyMap_comp_assoc,
+    hτ, TopPair.singularHomologyMap_comp_assoc]
+  by_cases hj : r j ≤ n
+  · have h' :=
+      singularHomologyMap_comp_singularHomologyIsoSigmaTwistedHomologyOfGaugeDiscSpherePairs_hom
+        hκ k ω hρ' hr ψ' n j hj
+    have hn : n = n - r j + finrank ℝ (F j) := by rw [hr j, Nat.sub_add_cancel hj]
+    rw [singularHomologyMap_comp_singularHomologyIsoSigmaTwistedHomologyOfGaugeDiscSpherePairs_hom
+        hκ k ω hρ hr ψ n j hj, reassoc_of% h', biproduct.ι_map,
+      ← Category.assoc (TopPair.singularHomologyMap _ _ n),
+      eqToHom_naturality (fun m ↦ TopPair.singularHomologyMap
+        (gaugeDiscSpherePairMapOfFiberwise (g := ContinuousMap.id (B j)) (hφ j) (hρρ' j))
+        (ModuleCat.of k k) m) hn,
+      Category.assoc, gaugeDiscSpherePairSingularHomologyIsoTwistedHomology_hom_naturality_assoc]
+  · exact (isZero_singularHomology_gaugeDiscSpherePair (hρ' j) _ (by rw [hr j]; omega)).eq_of_src
+      _ _
+
+end Family
 
 end VectorBundleOrientationCover
 
