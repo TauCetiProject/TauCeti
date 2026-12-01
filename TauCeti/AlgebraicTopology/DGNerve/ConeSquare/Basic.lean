@@ -45,10 +45,10 @@ variable (R : Type v) [CommRing R] {C : Type u} [Category.{v} C] [Preadditive C]
 def mappingConeTriangle : (dgNerve R (CochainComplex C ℤ)) _⦋2⦌ :=
   DGNerve.Simplex.mk₂ (cochainHomLinearEquivDGCycles R _ _ f)
     (cochainHomLinearEquivDGCycles R _ _ (mappingCone.inr f)) 0 (mappingCone.inl f) (by
-      rw [dgCompZero_cochainHomLinearEquivDGCycles, dgDifferential_linearHomComplex]
+      simp only [cochainHomLinearEquivDGCycles_apply_coe]
+      rw [dgCompZero_ofHom, dgDifferential_linearHomComplex]
       simp only [Submodule.coe_zero, sub_zero]
-      exact (mappingCone.δ_inl f).trans
-        (cochainHomLinearEquivDGCycles_apply_coe R (f ≫ mappingCone.inr f)).symm)
+      exact mappingCone.δ_inl f)
 
 /-- The triangle `X → 0 → Cone(f)` with zero long edge and zero homotopy. -/
 def mappingConeZeroTriangle : (dgNerve R (CochainComplex C ℤ)) _⦋2⦌ :=
@@ -96,12 +96,12 @@ lemma ι_one_mappingConeSquare :
 def mappingCoconeTriangle : (dgNerve R (CochainComplex C ℤ)) _⦋2⦌ :=
   DGNerve.Simplex.mk₂ (cochainHomLinearEquivDGCycles R _ _ (mappingCocone.fst f))
     (cochainHomLinearEquivDGCycles R _ _ f) 0 (-mappingCocone.snd f) (by
-      rw [dgCompZero_cochainHomLinearEquivDGCycles, dgDifferential_linearHomComplex]
+      simp only [cochainHomLinearEquivDGCycles_apply_coe]
+      rw [dgCompZero_ofHom, dgDifferential_linearHomComplex]
       simp only [Submodule.coe_zero, sub_zero]
       rw [δ_neg]
       exact (show -δ (-1) 0 (mappingCocone.snd f) = Cochain.ofHom (mappingCocone.fst f ≫ f) by
-        rw [mappingCocone.δ_snd, neg_neg]).trans
-          (cochainHomLinearEquivDGCycles_apply_coe R (mappingCocone.fst f ≫ f)).symm)
+        rw [mappingCocone.δ_snd, neg_neg]))
 
 /-- The triangle `Cocone(f) → 0 → Y` with zero long edge and zero homotopy. -/
 def mappingCoconeZeroTriangle : (dgNerve R (CochainComplex C ℤ)) _⦋2⦌ :=
