@@ -66,10 +66,11 @@ finite-measure sets.
 * `MeasureTheory.MemLp.locallyIntegrableOn` and `MeasureTheory.MemLp.integrableOn_Icc_of_Ici`:
   for a locally finite measure, a function in `Lᵖ(t)`, `1 ≤ p`, is locally integrable on `t`, and
   a function in `Lᵖ` on `[a, ∞)` is integrable on every `[a, b]`.
-* `MeasureTheory.MemLp.integrableOn_norm_sub_sq_of_two_le` and
-  `MeasureTheory.MemLp.integrableOn_norm_rpow_of_subset`: for a function in `Lᵖ(t)`, the squared
-  distance to any constant, `2 ≤ p`, and the `q`-th power of the norm, `0 < q ≤ p`, are integrable
-  on every subset of `t` of finite measure.
+* `MeasureTheory.MemLp.integrableOn_norm_sub_sq_of_two_le`,
+  `MeasureTheory.MemLp.integrableOn_norm_rpow_of_subset` and
+  `MeasureTheory.MemLp.integrableOn_norm_sub_rpow_of_subset`: for a function in `Lᵖ(t)`, the
+  squared distance to any constant, `2 ≤ p`, and the `q`-th powers of the norm and of the distance
+  to any constant, `0 < q ≤ p`, are integrable on every subset of `t` of finite measure.
 * `MeasureTheory.MemLp.setIntegral_norm_sq_le_eLpNorm_sq_mul_measureReal_rpow`: Hölder's
   inequality bounding the integral of `‖g‖²` over a subset `s ⊆ t` of finite measure by
   `‖g‖²_{L^q(t)} μ(s)^{1 - 2/q}`, `2 ≤ q`.
@@ -276,13 +277,19 @@ open scoped ENNReal
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {s t : Set X}
 
+/-- A function in `Lᵖ` on a set remains in `Lᵖ` on every subset. -/
+theorem MemLp.restrict_of_subset {ε : Type*} [TopologicalSpace ε] [ENorm ε]
+    {g : X → ε} {p : ℝ≥0∞} (hg : MemLp g p (μ.restrict t)) (hst : s ⊆ t) :
+    MemLp g p (μ.restrict s) :=
+  hg.mono_measure (Measure.restrict_mono_set μ hst)
+
 /-- A function in `Lᵖ(t)`, `1 ≤ p`, is integrable on every subset `s ⊆ t` of finite measure. -/
 theorem MemLp.integrableOn_of_subset {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
     {g : X → ε} {p : ℝ≥0∞} (hg : MemLp g p (μ.restrict t)) (hp : 1 ≤ p) (hst : s ⊆ t)
     (hs : μ s ≠ ⊤) :
     IntegrableOn g s μ := by
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
-  exact (hg.mono_measure (Measure.restrict_mono hst le_rfl)).integrable hp
+  exact (hg.restrict_of_subset hst).integrable hp
 
 /-- For a locally finite measure, a function in `Lᵖ(t)`, `1 ≤ p`, is locally integrable on `t`. -/
 theorem MemLp.locallyIntegrableOn [TopologicalSpace X] [OpensMeasurableSpace X]
@@ -305,7 +312,7 @@ theorem MemLp.integrableOn_norm_sub_sq_of_subset {F : Type*} [SeminormedAddCommG
     {g : X → F} (hg : MemLp g 2 (μ.restrict t)) (hst : s ⊆ t) (hs : μ s ≠ ⊤) (c : F) :
     IntegrableOn (fun x ↦ ‖g x - c‖ ^ 2) s μ := by
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
-  have hgs : MemLp g 2 (μ.restrict s) := hg.mono_measure (Measure.restrict_mono hst le_rfl)
+  have hgs : MemLp g 2 (μ.restrict s) := hg.restrict_of_subset hst
   -- Dominate `‖g - c‖²` by `(‖g‖ + ‖c‖)²`; the real-valued `‖g‖ + ‖c‖` lies in `L²(s)`.
   have hn : MemLp (fun x ↦ ‖g x‖ + ‖c‖) 2 (μ.restrict s) :=
     (hgs.congr_eNorm hgs.aestronglyMeasurable.norm
@@ -336,6 +343,16 @@ theorem MemLp.integrableOn_norm_rpow_of_subset {F : Type*} [NormedAddCommGroup F
   have h := ((hg.mono_measure (Measure.restrict_mono hst le_rfl)).mono_exponent hqp)
     |>.integrable_norm_rpow (by simp [hq]) ENNReal.ofReal_ne_top
   rwa [ENNReal.toReal_ofReal hq.le] at h
+
+/-- For a function `g` in `Lᵖ(t)` and `0 < q` with `q ≤ p`, the `q`-th power `‖g - c‖ ^ q` of the
+distance to a constant `c` is integrable on every subset `s ⊆ t` of finite measure. -/
+theorem MemLp.integrableOn_norm_sub_rpow_of_subset {F : Type*} [NormedAddCommGroup F]
+    {g : X → F} {p : ℝ≥0∞} (hg : MemLp g p (μ.restrict t)) {q : ℝ} (hq : 0 < q)
+    (hqp : ENNReal.ofReal q ≤ p) (hst : s ⊆ t) (hs : μ s ≠ ⊤) (c : F) :
+    IntegrableOn (fun x ↦ ‖g x - c‖ ^ q) s μ := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
+  exact ((hg.mono_measure (Measure.restrict_mono hst le_rfl)).sub (memLp_const c))
+    |>.integrableOn_norm_rpow_of_subset hq hqp subset_rfl hs
 
 /-- **Hölder's inequality for the `L²` mass on a subset.** For `2 ≤ q` and a function `g` in
 `L^q(t)`, the integral of `‖g‖²` over a subset `s ⊆ t` of finite measure is at most
