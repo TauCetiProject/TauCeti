@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 import TauCeti.Geometry.Manifold.Sobolev.ChartReading
 
 /-!
@@ -54,7 +56,8 @@ between bundles on a compact manifold. They are the bundle forms of the scalar s
   (`TauCeti.finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`),
   since it lies in the eigenspace of `1 - Q ∘ P` at `1`. This is how the kernel of an elliptic
   operator `P` of order `m` is shown to be finite-dimensional, with `Q` a parametrix of order `-m`
-  for which `Q ∘ P - 1` has order `-1`.
+  for which `Q ∘ P - 1` has order `-1`
+  (`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker`).
 
 ## Main results
 
@@ -65,6 +68,8 @@ between bundles on a compact manifold. They are the bundle forms of the scalar s
   eigenspaces of an operator of negative order at nonzero eigenvalues are finite-dimensional.
 * `TauCeti.finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`:
   an operator with a left inverse modulo negative order has a finite-dimensional kernel.
+* `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker`: an elliptic operator between bundles
+  over a compact manifold has a finite-dimensional kernel.
 
 ## References
 
@@ -235,5 +240,20 @@ theorem finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferent
   have hle : LinearMap.ker P ≤ Module.End.eigenspace (LinearMap.id - Q ∘ₗ P) 1 := fun u hu ↦
     Module.End.mem_eigenspace_iff.2 (by simp [LinearMap.mem_ker.1 hu])
   exact Submodule.finiteDimensional_of_le hle
+
+/-- **Elliptic operators have finite-dimensional kernels.** On a compact manifold, the smooth
+sections killed by an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`
+between bundles with finite-dimensional fibres form a finite-dimensional complex vector space,
+since `P` has a parametrix `Q` of order `-m`, for which `Q ∘ P - 1` has order `-1`
+(`IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`).
+-/
+theorem IsSectionClassicalElliptic.finiteDimensional_ker [CompactSpace M] [FiniteDimensional ℂ W]
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hPe : IsSectionClassicalElliptic m P)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
+    FiniteDimensional ℂ (LinearMap.ker P) := by
+  obtain ⟨Q, -, hQ⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
+  exact finiteDimensional_ker_of_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators
+    (hQ 1).2 (by norm_num)
 
 end TauCeti
