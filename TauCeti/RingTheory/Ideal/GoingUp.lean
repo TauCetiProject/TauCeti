@@ -187,9 +187,8 @@ theorem exists_isPrime_algebraMap_quotient_injective {R S : Type*} [CommRing R] 
   obtain ⟨q, -, hq, hqR⟩ := exists_ideal_over_prime_of_isIntegral (⊥ : Ideal R) (⊥ : Ideal S)
     (under_bot R S).le
   refine ⟨q, hq, (injective_iff_map_eq_zero _).2 fun a ha ↦ ?_⟩
-  have : a ∈ q.under R :=
-    (mem_under R q).2 ((Quotient.eq_zero_iff_mem (a := algebraMap R S a)).1 ha)
-  simpa [hqR] using this
+  rw [← Quotient.mk_algebraMap, Quotient.eq_zero_iff_mem, ← mem_under, hqR] at ha
+  exact mem_bot.1 ha
 
 end Ideal
 

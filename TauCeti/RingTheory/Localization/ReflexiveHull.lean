@@ -30,7 +30,8 @@ which is how the direct summand theorem is proved in dimension at most two.
 
 ## Main definitions and results
 
-* `TauCeti.dualExtend`: the `K`-linear extension `L → K` of a functional `S → A`.
+* `TauCeti.dualExtend`: the `K`-linear extension `L → K` of a functional `S → A`, characterized
+  by `TauCeti.dualExtend_algebraMap` and `TauCeti.dualExtend_unique`.
 * `TauCeti.reflexiveHull A K S L`: the `A`-subalgebra of `L` of elements on which the extension of
   every functional `S → A` is integral.
 * `TauCeti.algebraMap_mem_reflexiveHull`: the hull contains `S`.
@@ -70,6 +71,12 @@ theorem dualExtend_algebraMap (f : Module.Dual A S) (s : S) :
     dualExtend A K S L f (algebraMap S L s) = algebraMap A K (f s) :=
   (Algebra.IsAlgebraic.isBaseChange_of_isFractionRing A S K L).lift_eq _ s
 
+/-- `TauCeti.dualExtend f` is the unique `K`-linear map `L → K` extending `f` along `S → L`. -/
+theorem dualExtend_unique (f : Module.Dual A S) (φ : L →ₗ[K] K)
+    (h : ∀ s, φ (algebraMap S L s) = algebraMap A K (f s)) : dualExtend A K S L f = φ :=
+  (Algebra.IsAlgebraic.isBaseChange_of_isFractionRing A S K L).algHom_ext _ _ fun s ↦ by
+    simpa using (h s).symm
+
 /-- The extension of `f ∘ (x * ·)` is the extension of `f` precomposed with multiplication by
 `x`. -/
 theorem dualExtend_comp_mulLeft (f : Module.Dual A S) (x : S) (ℓ : L) :
@@ -77,9 +84,17 @@ theorem dualExtend_comp_mulLeft (f : Module.Dual A S) (x : S) (ℓ : L) :
       dualExtend A K S L f (algebraMap S L x * ℓ) := by
   have : dualExtend A K S L (f ∘ₗ LinearMap.mulLeft A x) =
       dualExtend A K S L f ∘ₗ LinearMap.mulLeft K (algebraMap S L x) :=
-    (Algebra.IsAlgebraic.isBaseChange_of_isFractionRing A S K L).algHom_ext _ _ fun s ↦ by
-      simp [← map_mul]
+    dualExtend_unique _ _ fun s ↦ by simp [← map_mul]
   exact LinearMap.congr_fun this ℓ
+
+/-- The extension of an `A`-linear map `g : S → K` with integral values, viewed as a functional
+`S → A` through `LinearMap.codLift`, is any `K`-linear map `L → K` agreeing with `g` on `S`. -/
+theorem dualExtend_codLift (g : S →ₗ[A] K) (hg : ∀ s, g s ∈ LinearMap.range (Algebra.linearMap A K))
+    (φ : L →ₗ[K] K) (hφ : ∀ s, φ (algebraMap S L s) = g s) :
+    dualExtend A K S L (g.codLift (Algebra.linearMap A K) (IsFractionRing.injective A K) hg) = φ :=
+  dualExtend_unique _ _ fun s ↦ by
+    rw [hφ]
+    exact (LinearMap.congr_fun (g.comp_codLift _ _ hg) s).symm
 
 variable (A K S L)
 
@@ -96,11 +111,8 @@ noncomputable def reflexiveHull : Subalgebra A L where
     have hg (s : S) : g s ∈ LinearMap.range (Algebra.linearMap A K) := by
       obtain ⟨a, ha⟩ := hℓ (f ∘ₗ LinearMap.mulLeft A s)
       exact ⟨a, by simpa [g, dualExtend_comp_mulLeft, mul_comm] using ha⟩
-    let g' := g.codLift (Algebra.linearMap A K) (IsFractionRing.injective A K) hg
-    have hext : dualExtend A K S L g' = dualExtend A K S L f ∘ₗ LinearMap.mulLeft K ℓ :=
-      (Algebra.IsAlgebraic.isBaseChange_of_isFractionRing A S K L).algHom_ext _ _ fun s ↦ by
-        simpa [g, g'] using LinearMap.congr_fun (LinearMap.comp_codLift _ _ _ hg) s
-    simpa [hext] using hℓ' g'
+    simpa [dualExtend_codLift g hg (dualExtend A K S L f ∘ₗ LinearMap.mulLeft K ℓ) fun _ ↦ rfl]
+      using hℓ' (g.codLift (Algebra.linearMap A K) (IsFractionRing.injective A K) hg)
   add_mem' hℓ hℓ' f := by
     simpa using IsLocalization.isInteger_add (hℓ f) (hℓ' f)
   algebraMap_mem' r f := ⟨f (algebraMap A S r), by
@@ -159,8 +171,7 @@ instance finite [IsNoetherianRing A] [Module.Finite A S] :
   let f (i) : Module.Dual A S :=
     (g i).codLift (Algebra.linearMap A K) (IsFractionRing.injective A K) (hcoord i)
   have hf (i) : dualExtend A K S L (f i) = d • b.coord i :=
-    (Algebra.IsAlgebraic.isBaseChange_of_isFractionRing A S K L).algHom_ext _ _ fun s ↦ by
-      simpa [f, g, ι] using LinearMap.congr_fun ((g i).comp_codLift _ _ (hcoord i)) s
+    dualExtend_codLift _ _ _ fun _ ↦ rfl
   -- Multiplication by `d` embeds the hull into the span of `b`.
   let span := Submodule.span A (Set.range b)
   have : IsNoetherian A span :=
