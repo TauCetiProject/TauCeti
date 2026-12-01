@@ -77,7 +77,6 @@ theorem regularCondition_def (p : P) :
   (rfl)
 
 /-- As a lower set, the image of `p` is the double pseudocomplement of its principal lower set. -/
-@[simp]
 theorem coe_regularCondition (p : P) :
     (regularCondition p : LowerSet P) = (LowerSet.Iic p)ᶜᶜ :=
   Regular.coe_toRegular _
@@ -222,7 +221,7 @@ theorem coe_mk (f : P →o B) (h₁ h₂ h₃) : ⇑(CompletionMap.mk f h₁ h�
 variable (e : CompletionMap P B) {p q : P} {b c : B}
 
 @[simp]
-theorem toFun_eq_coe : e.toFun = e :=
+theorem coe_toOrderHom : ⇑e.toOrderHom = e :=
   (rfl)
 
 @[simp]

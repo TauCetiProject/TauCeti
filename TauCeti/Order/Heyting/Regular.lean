@@ -84,7 +84,7 @@ theorem coe_iSup₂ (f : ∀ i, κ i → Regular α) :
   simp only [toRegular_coe]
 
 /-- A doubly indexed infimum of regular elements is their infimum in `α`. -/
-@[simp, norm_cast]
+@[norm_cast]
 theorem coe_iInf₂ (f : ∀ i, κ i → Regular α) :
     ((⨅ (i) (j), f i j : Regular α) : α) = ⨅ (i) (j), (f i j : α) := by
   simp only [coe_iInf]
