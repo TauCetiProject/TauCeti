@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Loop
-public import TauCeti.Topology.Homotopy.HomotopyGroup.Conjugation
+public import TauCeti.Geometry.Symplectic.Floer.Cap.PairOfPants
+public import TauCeti.Topology.Homotopy.HomotopyGroup.Conjugation.LoopTrans
 
 /-!
 # Transporting caps of loops along paths and along free homotopies of loops
@@ -67,6 +67,14 @@ pair of pants.
 Measured against a cap class `q₁` of the output, a cylinder `F` with input cap class `q₀` has the
 class `q₁ -ᵥ transportAlong F q₀` in `Γ`.
 
+Transport also commutes with gluing along a pair of pants `P : γ₀ ⟶ γ₁ ⬝ γ₂`: transporting the cap
+glued from caps of `γ₁` and `γ₂` along `p` is gluing the transported caps along the conjugated pair
+of pants `p.conjLoop P`, followed by the comparison `Path.conjLoopTransHom p γ₁ γ₂` of the
+conjugate of `γ₁ ⬝ γ₂` with the concatenation of the conjugates
+(`TauCeti.Floer.RawCap.transport_pantsGlue`, `TauCeti.Floer.SphericalCapClass.transport_pantsGlue`).
+This moves a seamed pair of pants along a path from the base point of its output, as when a
+cylinder is glued to its output end.
+
 ## Main definitions
 
 * `TauCeti.Floer.RawCap.transport p`: transport of raw caps along a path `p`.
@@ -98,6 +106,8 @@ class `q₁ -ᵥ transportAlong F q₀` in `Γ`.
   loops is a bijection of raw caps and of cap classes.
 * `TauCeti.Floer.SphericalCapClass.transportAlong_of_forall_eq`: along a homotopy of loops with
   a fixed base point, transport is gluing backwards.
+* `TauCeti.Floer.RawCap.transport_pantsGlue`, `TauCeti.Floer.SphericalCapClass.transport_pantsGlue`:
+  transport commutes with gluing along a pair of pants.
 
 ## References
 
@@ -503,5 +513,65 @@ theorem transportAlong_vadd (F : HomotopyWith (γ₀ : C(I, X)) γ₁ fun g => g
 end SphericalCapClass
 
 end FreeHomotopy
+
+/-! ### Transport and gluing along a pair of pants -/
+
+section PantsGlue
+
+namespace RawCap
+
+variable {X : Type*} [TopologicalSpace X] {x y : X} {γ₀ γ₁ γ₂ : Ω X x}
+
+/-- **Transport commutes with gluing along a pair of pants.** Transporting along a path `p` the
+cap glued from caps `D₁` and `D₂` along a pair of pants `P : γ₀ ⟶ γ₁ ⬝ γ₂` is gluing the transported
+caps along the conjugated pair of pants, followed by the comparison
+`Path.conjLoopTransHom p γ₁ γ₂` of the conjugate of `γ₁ ⬝ γ₂` with the concatenation of the
+conjugates. -/
+theorem transport_pantsGlue (p : Path x y)
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₁.trans γ₂⟩) (D₁ : RawCap γ₁) (D₂ : RawCap γ₂) :
+    transport p (pantsGlue P D₁ D₂) =
+      pantsGlue ((FundamentalGroupoid.map p.conjLoop).map P ≫ p.conjLoopTransHom γ₁ γ₂)
+        (transport p D₁) (transport p D₂) := by
+  simp only [transport_def, pantsGlue_def, Functor.map_comp, Category.assoc]
+  -- as in `Path.conjLoopTransHom_refl_comp_pathHmul_comp_eqToHom`, the objects of the remaining
+  -- side agree with those of `pantsGlue_def` and `HSpace.pathHmul_comp` only after unfolding the
+  -- H-space structure of the loop space, hence `erw`
+  erw [pantsGlue_def, HSpace.pathHmul_comp]
+  rw [← Path.conjLoopTransHom_refl_comp_pathHmul_comp_eqToHom]
+  -- in `(map p.conjLoop).map (pathHmul D₁ D₂) ≫ p.conjLoopTransHom _ _` the middle object is the
+  -- image of `hmul (refl, refl)` on one side and `p.conjLoop (refl ⬝ refl)` on the other, equal
+  -- only after unfolding, so neither `Category.assoc` nor the naturality lemma rewrites there and
+  -- the reassociation around the naturality square is written as a term
+  exact ((congrArg (_ ≫ ·) ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
+    (Path.map_pathHmul_comp_conjLoopTransHom p D₁ D₂)).trans (Category.assoc _ _ _)))).trans
+    (congrArg (fun k => _ ≫ _ ≫ k) (Category.assoc _ _ _).symm)).trans (Category.assoc _ _ _).symm
+
+end RawCap
+
+namespace SphericalCapClass
+
+variable {X : Type} [TopologicalSpace X] {x y : X}
+  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of X) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of X) →+ ℤ}
+  {γ₀ γ₁ γ₂ : Ω X x}
+
+/-- **Transport commutes with gluing cap classes along a pair of pants**, as for raw caps
+(`TauCeti.Floer.RawCap.transport_pantsGlue`). -/
+theorem transport_pantsGlue (p : Path x y)
+    (P : (⟨γ₀⟩ : FundamentalGroupoid (Ω X x)) ⟶ ⟨γ₁.trans γ₂⟩) (q₁ : SphericalCapClass ω c γ₁)
+    (q₂ : SphericalCapClass ω c γ₂) :
+    transport p (pantsGlue P q₁ q₂) =
+      pantsGlue ((FundamentalGroupoid.map p.conjLoop).map P ≫ p.conjLoopTransHom γ₁ γ₂)
+        (transport p q₁) (transport p q₂) := by
+  induction q₁ using induction_on with | h D₁ =>
+  induction q₂ using induction_on with | h D₂ =>
+  rw [pantsGlue_mk, transport_mk, transport_mk, transport_mk, pantsGlue_mk,
+    RawCap.transport_pantsGlue]
+
+end SphericalCapClass
+
+end PantsGlue
 
 end TauCeti.Floer
