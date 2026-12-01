@@ -25,7 +25,8 @@ kernel `IA_ι` contains the inner automorphisms, so `B` descends to a surjection
 
 ## Main definitions
 
-* `FreeGroup.expSum`: the exponent-sum homomorphism `F_ι →* ℤ^ι`, `g_i ↦ e_i`.
+* `FreeGroup.expSum` (in `TauCeti.GroupTheory.FreeGroup.Abelianization.Basic`): the
+  exponent-sum homomorphism `F_ι →* ℤ^ι`, `g_i ↦ e_i`.
 * `TauCeti.FreeGroup.autMatrix`: the matrix of exponent sums of the images of the generators.
 * `TauCeti.FreeGroup.autToGL`: the abelianization representation `Aut(F_ι) →* GL_ι(ℤ)`.
 * `FreeGroupBasis.autToGL`: the same representation for a group with a free basis.
@@ -34,7 +35,6 @@ kernel `IA_ι` contains the inner automorphisms, so `B` descends to a surjection
 
 ## Main results
 
-* `FreeGroup.ker_expSum`: the kernel of `expSum` is the commutator subgroup.
 * `FreeGroup.expSum_autMatrix`: `expSum (γ w) = autMatrix γ *ᵥ expSum w`.
 * `TauCeti.FreeGroup.toMatrix_abelianizationMap`: `autToGL γ` is the matrix of the map that `γ`
   induces on the abelianization, in the basis of the classes of the generators.
@@ -58,55 +58,6 @@ kernel `IA_ι` contains the inner automorphisms, so `B` descends to a surjection
 public section
 
 open Matrix TauCeti
-
-/-! ### Exponent sums -/
-
-namespace FreeGroup
-
-variable {ι : Type*} [DecidableEq ι]
-
-/-- The **exponent-sum homomorphism** `F_ι →* ℤ^ι`, sending the generator `g_j` to the `j`-th
-standard basis vector. Its `i`-th coordinate is the exponent sum of `g_i`. -/
-def expSum : FreeGroup ι →* Multiplicative (ι → ℤ) :=
-  FreeGroup.lift fun j => Multiplicative.ofAdd (Pi.single j 1)
-
-@[simp]
-theorem expSum_of (j : ι) : expSum (FreeGroup.of j) = Multiplicative.ofAdd (Pi.single j 1) := by
-  simp [expSum]
-
-/-- The exponent-sum homomorphism factors through the abelianization as the coordinate map of the
-basis of the classes of the generators. -/
-theorem expSum_eq_repr (w : FreeGroup ι) :
-    (expSum w).toAdd =
-      ⇑((FreeGroupBasis.ofFreeGroup ι).abelianizationBasis.repr
-        (.ofMul (Group.Abelianization.of w))) := by
-  induction w using FreeGroup.induction_on with
-  | one => simp
-  | of j =>
-    rw [expSum_of, toAdd_ofAdd, ← FreeGroupBasis.abelianizationBasis_ofFreeGroup_apply,
-      Module.Basis.repr_self, Finsupp.single_eq_pi_single]
-  | inv_of j ih =>
-    simp only [_root_.map_inv, toAdd_inv, ih, ofMul_inv, _root_.map_neg, Finsupp.coe_neg]
-  | mul x y hx hy =>
-    simp only [_root_.map_mul, toAdd_mul, hx, hy, ofMul_mul, _root_.map_add, Finsupp.coe_add]
-
-/-- Every vector of `ℤ^ι`, for finite `ι`, is the exponent-sum vector of some word. -/
-theorem expSum_surjective [Finite ι] : Function.Surjective (expSum (ι := ι)) := by
-  intro v
-  obtain ⟨x, hx⟩ := (FreeGroupBasis.ofFreeGroup ι).abelianizationBasis.equivFun.surjective v.toAdd
-  obtain ⟨w, hw⟩ := Group.Abelianization.surjective_of _ x.toMul
-  refine ⟨w, Multiplicative.toAdd.injective ?_⟩
-  rw [expSum_eq_repr, hw, ofMul_toMul, ← hx]
-  ext i
-  rw [Module.Basis.equivFun_apply]
-
-/-- The kernel of the exponent-sum homomorphism is the commutator subgroup. -/
-theorem ker_expSum : (expSum (ι := ι)).ker = commutator (FreeGroup ι) := by
-  ext w
-  rw [MonoidHom.mem_ker, ← Group.Abelianization.ker_of, MonoidHom.mem_ker, ← toAdd_eq_zero,
-    expSum_eq_repr, Finsupp.coe_eq_zero, LinearEquiv.map_eq_zero_iff, ofMul_eq_zero]
-
-end FreeGroup
 
 /-! ### The matrix of an automorphism -/
 
@@ -190,6 +141,7 @@ theorem toMatrix_abelianizationMap (γ : MulAut (_root_.FreeGroup ι)) :
 
 /-- `autToGL` of the automorphism inverting `g_i` is the diagonal matrix with `-1` at `i` and `1`
 elsewhere. -/
+@[simp]
 theorem autToGL_invertAut (i : ι) :
     autToGL (invertAut i) = diagGL (Function.update 1 i (-1)) := by
   ext a b
@@ -200,6 +152,7 @@ theorem autToGL_invertAut (i : ι) :
 
 /-- `autToGL` of the Nielsen automorphism `g_a ↦ g_a g_b ^ n` is the transvection `1 + n E_{ba}`:
 the `a`-th column becomes `e_a + n e_b`. -/
+@[simp]
 theorem autToGL_nielsenMul {a b : ι} (hab : a ≠ b) (n : ℤ) :
     autToGL (nielsenMul a b hab n) = transvectionUnit hab.symm n := by
   ext i j
@@ -228,8 +181,10 @@ theorem autToGL_surjective : Function.Surjective (autToGL (ι := ι)) := by
       simp [Units.ext_iff, Matrix.GeneralLinearGroup.val_det_apply] at h
     obtain ⟨i⟩ := this
     have hT : Matrix.GeneralLinearGroup.det (autToGL (invertAut i)) = -1 := by
-      simp [autToGL_invertAut, Finset.prod_update_of_mem]
-    obtain ⟨γ, hγ⟩ := hE (x := autToGL (invertAut i) * M) (by simp [hT, h])
+      simp [Finset.prod_update_of_mem]
+    obtain ⟨γ, hγ⟩ := hE (x := autToGL (invertAut i) * M) (by
+      rw [MonoidHom.mem_ker, _root_.map_mul, hT, h]
+      simp)
     refine ⟨invertAut i * γ, ?_⟩
     rw [_root_.map_mul, hγ, ← mul_assoc, ← _root_.map_mul, invertAut_mul_self, _root_.map_one,
       one_mul]
@@ -319,9 +274,8 @@ theorem autToGL_apply (b : FreeGroupBasis ι G) (γ : MulAut G) (i j : ι) :
 @[simp]
 theorem autToGL_ofFreeGroup :
     (ofFreeGroup ι).autToGL = TauCeti.FreeGroup.autToGL (ι := ι) := by
-  have h : (ofFreeGroup ι).repr = MulEquiv.refl _ := (rfl)
   ext γ i j
-  simp [h]
+  simp
 
 /-- **Change of basis.** Moving the basis by an automorphism `δ` conjugates the representation by
 `autToGL δ`. -/
@@ -329,6 +283,7 @@ theorem autToGL_map (b : FreeGroupBasis ι G) (δ γ : MulAut G) :
     (b.map δ).autToGL γ = (b.autToGL δ)⁻¹ * b.autToGL γ * b.autToGL δ := by
   rw [← _root_.map_inv, ← _root_.map_mul, ← _root_.map_mul, autToGL, autToGL,
     MonoidHom.comp_apply, MonoidHom.comp_apply]
-  congr 1
+  exact congrArg TauCeti.FreeGroup.autToGL <| MulEquiv.ext fun x => by
+    simp [FreeGroupBasis.map, MulAut.congr_apply, MulAut.mul_apply]
 
 end FreeGroupBasis

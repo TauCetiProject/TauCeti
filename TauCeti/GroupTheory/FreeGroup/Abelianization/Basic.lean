@@ -27,6 +27,9 @@ free group for some `n ≠ 0`, then so does `g`.
 
 * `FreeGroupBasis.abelianizationBasis`: the classes of the elements of a free basis form a basis
   of the abelianization as a `ℤ`-module.
+* `FreeGroup.expSum`: the exponent-sum homomorphism `F_ι →* ℤ^ι`, `g_i ↦ e_i`, which is the
+  coordinate map of that basis for the standard basis of `F_ι` (`FreeGroup.expSum_eq_repr`).
+* `FreeGroup.ker_expSum`: the kernel of `expSum` is the commutator subgroup.
 * `TauCeti.instModuleFreeAbelianization`: the abelianization of a free group is a free
   `ℤ`-module.
 * `IsFreeGroup.instHasUniqueRootsAbelianization`: the abelianization of a free group has unique
@@ -78,6 +81,11 @@ theorem abelianizationBasis_apply (b : FreeGroupBasis ι H) (i : ι) :
   -- abelianized isomorphism sends to the class of `b.repr.symm (FreeGroup.of i) = b i`.
   rfl
 
+/-- The standard basis of the free group is the identity coordinate system. -/
+@[simp]
+theorem ofFreeGroup_repr : (ofFreeGroup ι).repr = MulEquiv.refl (FreeGroup ι) :=
+  (rfl)
+
 /-- For the standard basis of a free group, the basis of the abelianization consists of the
 classes of the generators. -/
 theorem abelianizationBasis_ofFreeGroup_apply (i : ι) :
@@ -94,3 +102,52 @@ instance instModuleFreeAbelianization {H : Type*} [Group H] [IsFreeGroup H] :
   .of_basis (IsFreeGroup.basis H).abelianizationBasis
 
 end TauCeti
+
+/-! ### Exponent sums -/
+
+namespace FreeGroup
+
+variable {ι : Type*} [DecidableEq ι]
+
+/-- The **exponent-sum homomorphism** `F_ι →* ℤ^ι`, sending the generator `g_j` to the `j`-th
+standard basis vector. Its `i`-th coordinate is the exponent sum of `g_i`. -/
+def expSum : FreeGroup ι →* Multiplicative (ι → ℤ) :=
+  FreeGroup.lift fun j => Multiplicative.ofAdd (Pi.single j 1)
+
+@[simp]
+theorem expSum_of (j : ι) : expSum (FreeGroup.of j) = Multiplicative.ofAdd (Pi.single j 1) := by
+  simp [expSum]
+
+/-- The exponent-sum homomorphism factors through the abelianization as the coordinate map of the
+basis of the classes of the generators. -/
+theorem expSum_eq_repr (w : FreeGroup ι) :
+    (expSum w).toAdd =
+      ⇑((FreeGroupBasis.ofFreeGroup ι).abelianizationBasis.repr
+        (.ofMul (Group.Abelianization.of w))) := by
+  induction w using FreeGroup.induction_on with
+  | one => simp
+  | of j =>
+    rw [expSum_of, toAdd_ofAdd, ← FreeGroupBasis.abelianizationBasis_ofFreeGroup_apply,
+      Module.Basis.repr_self, Finsupp.single_eq_pi_single]
+  | inv_of j ih =>
+    simp only [_root_.map_inv, toAdd_inv, ih, ofMul_inv, _root_.map_neg, Finsupp.coe_neg]
+  | mul x y hx hy =>
+    simp only [_root_.map_mul, toAdd_mul, hx, hy, ofMul_mul, _root_.map_add, Finsupp.coe_add]
+
+/-- Every vector of `ℤ^ι`, for finite `ι`, is the exponent-sum vector of some word. -/
+theorem expSum_surjective [Finite ι] : Function.Surjective (expSum (ι := ι)) := by
+  intro v
+  obtain ⟨x, hx⟩ := (FreeGroupBasis.ofFreeGroup ι).abelianizationBasis.equivFun.surjective v.toAdd
+  obtain ⟨w, hw⟩ := Group.Abelianization.surjective_of _ x.toMul
+  refine ⟨w, Multiplicative.toAdd.injective ?_⟩
+  rw [expSum_eq_repr, hw, ofMul_toMul, ← hx]
+  ext i
+  rw [Module.Basis.equivFun_apply]
+
+/-- The kernel of the exponent-sum homomorphism is the commutator subgroup. -/
+theorem ker_expSum : (expSum (ι := ι)).ker = commutator (FreeGroup ι) := by
+  ext w
+  rw [MonoidHom.mem_ker, ← Group.Abelianization.ker_of, MonoidHom.mem_ker, ← toAdd_eq_zero,
+    expSum_eq_repr, Finsupp.coe_eq_zero, LinearEquiv.map_eq_zero_iff, ofMul_eq_zero]
+
+end FreeGroup
