@@ -17,7 +17,9 @@ For a law `p` on finitely many variables with finite state spaces, and any sets 
 is *contraction*. No positivity and no disjointness of the sets is assumed.
 
 Together with symmetry, these are Dawid's axioms of conditional independence (the semi-graphoid
-axioms); the implications between the Markov properties of a graph are derived from them.
+axioms). The implications from the global to the local to the pairwise Markov property of a
+graph follow from them; the converse implications also need positivity and the intersection
+property.
 
 ## Main statements
 
