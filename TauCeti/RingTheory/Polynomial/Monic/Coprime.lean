@@ -14,7 +14,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.RingTheory.PrincipalIdealDomain
-import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -92,13 +92,6 @@ theorem ncard_monicCoprimePairs_zero (m : ℕ) :
 
 variable {K}
 
-/-- A common multiple of `g'` by a coprime pair: if `g * e = g' * e'` and `g * s = g' * s'` with
-`e'` and `s'` coprime, then `g` divides `g'`. -/
-private theorem dvd_of_mul_eq_mul_of_isCoprime {g g' e s e' s' : K[X]} (hes : IsCoprime e' s')
-    (he : g * e = g' * e') (hs : g * s = g' * s') : g ∣ g' := by
-  obtain ⟨a, b, hab⟩ := hes
-  exact ⟨a * e + b * s, by linear_combination (-g') * hab - a * he - b * hs⟩
-
 variable (K) in
 /-- Sorting the pairs `(e, s)` with `e` monic of degree `j` and `s` of degree `< m` by the degree
 `k` of their monic gcd `g`: such a pair is `(g * e', g * s')` for a unique coprime pair
@@ -118,8 +111,10 @@ private noncomputable def gcdMulEquiv {j m : ℕ} (hjm : j ≤ m) :
         simp only [Subtype.mk.injEq, Prod.mk.injEq] at h
         obtain ⟨h₁, h₂⟩ := h
         obtain rfl : g = g' := eq_of_monic_of_associated hg hg' <| associated_of_dvd_dvd
-          (dvd_of_mul_eq_mul_of_isCoprime hes' h₁ h₂)
-          (dvd_of_mul_eq_mul_of_isCoprime hes h₁.symm h₂.symm)
+          (hes'.dvd_of_dvd_mul_right_of_dvd_mul_right (h₁ ▸ dvd_mul_right g e)
+            (h₂ ▸ dvd_mul_right g s))
+          (hes.dvd_of_dvd_mul_right_of_dvd_mul_right (h₁ ▸ dvd_mul_right g' e')
+            (h₂ ▸ dvd_mul_right g' s'))
         obtain rfl := mul_left_cancel₀ hg.ne_zero h₁
         obtain rfl := mul_left_cancel₀ hg.ne_zero h₂
         obtain rfl : k = k' := hgk.symm.trans hgk'

@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.MapZMod
+import TauCeti.Data.ZMod.AddMulEquiv
 import TauCeti.RingTheory.Polynomial.Monic.Coprime
 import TauCeti.RingTheory.Polynomial.Monic.Squarefree
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
@@ -23,13 +24,14 @@ Fix a prime `p`. A monic integer polynomial `f` is `p`-maximal when it lies in n
 `(p ^ 2, p * u, u ^ 2)` of `ℤ[X]` with `u` monic and irreducible modulo `p`. This is the
 polynomial form of Dedekind's criterion: for `f` irreducible it says that `p` does not divide the
 index of `ℤ[X]/(f)` in the ring of integers of the field it generates (Ash, Brakenhoff and
-Zarrabi, Lemma 3.1). The condition only depends on `f` modulo `p ^ 2`, so it cuts out an open
-compact subset of the monic polynomials over `ℤ_p`, whose Haar measure is the proportion of
-`p`-maximal residues modulo `p ^ 2`.
+Zarrabi, Lemma 3.1); this file works only with the polynomial condition. The condition only
+depends on `f` modulo `p ^ 2`, so we count the tuples of `n` residues modulo `p ^ 2` whose monic
+lift of degree `n` is `p`-maximal. Informally, their proportion is the Haar measure of the
+`p`-maximal monic polynomials of degree `n` over `ℤ_p`; no `p`-adic statement is formalized here.
 
-The main theorem computes this proportion: for every `n ≥ 2` it is `1 - 1/p ^ 2`, independently of
-`n`, and in degrees `0` and `1` it is `1`. These are the local factors of the density of monic
-polynomials whose root ring is the maximal order (Bhargava, Shankar and Wang).
+The main theorem computes the proportion of residue tuples: for every `n ≥ 2` it is `1 - 1/p ^ 2`,
+independently of `n`, and in degrees `0` and `1` it is `1`. These are the local factors of the
+density of monic polynomials whose root ring is the maximal order (Bhargava, Shankar and Wang).
 
 The count goes through a Dedekind-type criterion. Write the reduction of a lift `F` of `f` modulo
 `p` as `e ^ 2 * d`, with `d` squarefree, choose integer lifts `E`, `D` of `e`, `d`, and write
@@ -58,7 +60,7 @@ inclusion–exclusion over sets of irreducible factors in Ash, Brakenhoff and Za
   `p`-maximal.
 * `TauCeti.isPMaximal_sq_mul_add_C_mul_iff`: the criterion `E ^ 2 * D + p * S` is `p`-maximal iff
   `E` and `S` are coprime modulo `p`, when `D` is squarefree modulo `p`.
-* `TauCeti.pMaximalProportion_of_le_one`: in degrees `0` and `1` the proportion is `1`.
+* `TauCeti.pMaximalProportion_eq_one_of_le_one`: in degrees `0` and `1` the proportion is `1`.
 * `TauCeti.pMaximalProportion_eq_one_sub_one_div_sq`: for a prime `p` and `n ≥ 2` the proportion
   is `1 - 1/p ^ 2`.
 
@@ -77,9 +79,10 @@ open Polynomial
 namespace TauCeti
 
 /-- A polynomial `f ∈ ℤ[X]` is `p`-maximal when it lies in no ideal `(p ^ 2, p * u, u ^ 2)` with
-`u` monic and irreducible modulo `p`. For `f` monic and irreducible, Dedekind's criterion
-(`TauCeti.NumberField.IntegralPrimitiveElement.not_dvd_index_iff`) identifies this with `p` not
-dividing the index of `ℤ[X]/(f)` in the ring of integers of its fraction field. -/
+`u` monic and irreducible modulo `p`. This is the ideal form of Dedekind's criterion (Ash,
+Brakenhoff and Zarrabi, Lemma 3.1); compare
+`TauCeti.NumberField.IntegralPrimitiveElement.not_dvd_index_iff`, which states the factorization
+form in terms of the index. No lemma here connects the two forms. -/
 def IsPMaximal (p : ℕ) (f : ℤ[X]) : Prop :=
   ∀ u : ℤ[X], u.Monic → Irreducible (u.map (Int.castRingHom (ZMod p))) →
     f ∉ Ideal.span {C (p : ℤ) ^ 2, C (p : ℤ) * u, u ^ 2}
@@ -205,8 +208,9 @@ theorem isPMaximal_sq_mul_add_C_mul_iff {p : ℕ} [Fact p.Prime] {E D S : ℤ[X]
       (hcop.isUnit_of_dvd' hE ((C_mul_mem_span_iff hirr.ne_zero S).mp hS))
 
 /-- The proportion of tuples `c` of `n` residues modulo `p ^ 2` for which the monic integer
-polynomial with lower coefficients the canonical lifts `(c i).val` is `p`-maximal. For a prime `p`
-it is the Haar measure of the `p`-maximal monic polynomials of degree `n` over `ℤ_p`. -/
+polynomial with lower coefficients the canonical lifts `(c i).val` is `p`-maximal. Informally, for
+a prime `p` it is the Haar measure of the `p`-maximal monic polynomials of degree `n` over `ℤ_p`;
+that reading is not formalized here. -/
 noncomputable def pMaximalProportion (n : ℕ) (p : ℕ+) : ℝ :=
   Nat.card {c : Fin n → ZMod ((p : ℕ) ^ 2) //
       IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ))} / (p : ℝ) ^ (2 * n)
@@ -237,7 +241,7 @@ theorem pMaximalProportion_le_one (n : ℕ) (p : ℕ+) : pMaximalProportion n p 
   exact div_le_one_of_le₀ (by exact_mod_cast Finite.card_subtype_le _) (Nat.cast_nonneg _)
 
 /-- In degrees `0` and `1` every monic polynomial is `p`-maximal, so the proportion is `1`. -/
-theorem pMaximalProportion_of_le_one {n : ℕ} (hn : n ≤ 1) {p : ℕ+} (hp : (p : ℕ).Prime) :
+theorem pMaximalProportion_eq_one_of_le_one {n : ℕ} (hn : n ≤ 1) {p : ℕ+} (hp : (p : ℕ).Prime) :
     pMaximalProportion n p = 1 := by
   have := Fact.mk hp
   have hall (c : Fin n → ZMod ((p : ℕ) ^ 2)) :
@@ -251,47 +255,17 @@ section Count
 
 variable {p : ℕ}
 
-/-- A residue `a + p * b` modulo `p ^ 2` built from the canonical lifts of residues `a`, `b`
-modulo `p` has canonical lift `a.val + p * b.val`. -/
-private theorem val_natCast_val_add_mul_val [NeZero p] (a b : ZMod p) :
-    ((a.val + p * b.val : ℕ) : ZMod (p ^ 2)).val = a.val + p * b.val := by
-  rw [ZMod.val_natCast, Nat.mod_eq_of_lt]
-  have := a.val_lt
-  have := b.val_lt
-  nlinarith
-
-/-- A residue modulo `p ^ 2` is `a + p * b` for unique residues `a`, `b` modulo `p`, read through
-their canonical lifts. -/
-private noncomputable def addMulEquiv (p : ℕ) [NeZero p] : ZMod p × ZMod p ≃ ZMod (p ^ 2) :=
-  Equiv.ofBijective (fun x => ((x.1.val + p * x.2.val : ℕ) : ZMod (p ^ 2))) <| by
-    rw [Fintype.bijective_iff_injective_and_card]
-    refine ⟨fun x y h => ?_, by simp [ZMod.card, sq]⟩
-    have h' := congrArg ZMod.val h
-    simp only [val_natCast_val_add_mul_val] at h'
-    have hp : 0 < p := Nat.pos_of_neZero p
-    have h₁ : x.1.val = y.1.val := by
-      simpa [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (ZMod.val_lt _)] using
-        congrArg (· % p) h'
-    have h₂ : x.2.val = y.2.val := by
-      simpa [Nat.add_mul_div_left _ _ hp, Nat.div_eq_of_lt (ZMod.val_lt _)] using
-        congrArg (· / p) h'
-    exact Prod.ext (ZMod.val_injective _ h₁) (ZMod.val_injective _ h₂)
-
-private theorem val_addMulEquiv [NeZero p] (x : ZMod p × ZMod p) :
-    (addMulEquiv p x).val = x.1.val + p * x.2.val :=
-  val_natCast_val_add_mul_val x.1 x.2
-
 /-- The polynomial with lower coefficients `(a i).val + p * (b i).val` is the polynomial with lower
 coefficients `(a i).val` plus `p` times the polynomial of degree `< n` with coefficients
 `(b i).val`. -/
-private theorem monicOfCoeff_val_addMulEquiv [NeZero p] {n : ℕ} (a b : Fin n → ZMod p) :
-    Polynomial.monicOfCoeff (fun i ↦ ((addMulEquiv p (a i, b i)).val : ℤ)) =
+private theorem monicOfCoeff_val_zmodAddMulEquiv [NeZero p] {n : ℕ} (a b : Fin n → ZMod p) :
+    Polynomial.monicOfCoeff (fun i ↦ ((zmodAddMulEquiv p (a i, b i)).val : ℤ)) =
       Polynomial.monicOfCoeff (fun i ↦ ((a i).val : ℤ)) +
         C (p : ℤ) * ((degreeLTEquiv ℤ n).symm fun i ↦ ((b i).val : ℤ) : ℤ[X]) := by
-  have hc : (fun i ↦ ((addMulEquiv p (a i, b i)).val : ℤ)) =
+  have hc : (fun i ↦ ((zmodAddMulEquiv p (a i, b i)).val : ℤ)) =
       (fun i ↦ ((a i).val : ℤ)) + (p : ℤ) • fun i ↦ ((b i).val : ℤ) := by
     ext i
-    simp [val_addMulEquiv]
+    simp
   rw [hc, Polynomial.monicOfCoeff_eq_X_pow_add, Polynomial.monicOfCoeff_eq_X_pow_add, map_add,
     map_smul, Submodule.coe_add, Submodule.coe_smul, smul_eq_C_mul]
   ring
@@ -301,7 +275,7 @@ lifts of `b` gives the polynomial with coefficients `b`. -/
 private theorem map_degreeLTEquiv_symm_val [NeZero p] {n : ℕ} (b : Fin n → ZMod p) :
     ((degreeLTEquiv ℤ n).symm (fun i ↦ ((b i).val : ℤ)) : ℤ[X]).map
         (Int.castRingHom (ZMod p)) = ((degreeLTEquiv (ZMod p) n).symm b : (ZMod p)[X]) := by
-  simp [degreeLTEquiv, Polynomial.map_sum]
+  simp [coe_degreeLTEquiv_symm_apply, Polynomial.map_sum]
 
 variable [Fact p.Prime]
 
@@ -338,8 +312,8 @@ private theorem nonempty_equiv_isCoprime {n : ℕ} {F : ℤ[X]} (hF : F.Monic) (
       E ^ 2 * D + C (p : ℤ) * (R + ((degreeLTEquiv ℤ n).symm fun i ↦ ((b i).val : ℤ) : ℤ[X])) := by
     linear_combination -hR
   rw [hF', isPMaximal_sq_mul_add_C_mul_iff (hD ▸ hds), hE, Polynomial.map_add,
-    map_degreeLTEquiv_symm_val]
-  exact Iff.rfl
+    map_degreeLTEquiv_symm_val, Equiv.trans_apply, LinearEquiv.coe_toEquiv, Equiv.coe_addLeft,
+    Submodule.coe_add]
 
 /-- Triples `(e, b, s)` with `e` monic of degree `j` and `s` of degree `< m` coprime to `e`, sorted
 by `(e, b)`, are the coprime pairs `(e, s)` together with `b`. -/
@@ -371,20 +345,20 @@ private theorem natCard_isPMaximal (n : ℕ) :
   have : Finite (degreeLT (ZMod p) n) := .of_equiv _ (degreeLTEquiv _ n).toEquiv.symm
   -- The residues modulo `p ^ 2` are the pairs of residues modulo `p`.
   let Ψ : (Fin n → ZMod p) × (Fin n → ZMod p) ≃ (Fin n → ZMod (p ^ 2)) :=
-    (Equiv.arrowProdEquivProdArrow _ _ _).symm.trans (Equiv.piCongrRight fun _ => addMulEquiv p)
+    (Equiv.arrowProdEquivProdArrow _ _ _).symm.trans (Equiv.piCongrRight fun _ => zmodAddMulEquiv p)
   -- The fibre over a residue polynomial `e ^ 2 * d` modulo `p`.
   have hfib (x : Σ j : Fin (n / 2 + 1), {e : (ZMod p)[X] // e.Monic ∧ e.natDegree = j} ×
       monicSquarefreePolysOfDegree (ZMod p) (n - 2 * j)) :=
     nonempty_equiv_isCoprime (n := n)
       (F := Polynomial.monicOfCoeff fun i ↦
-        ((((Polynomial.monicOfCoeffEquiv (ZMod p) n).symm (sqMulSquarefreeEquiv n x)) i).val : ℤ))
+        ((degreeLTEquiv (ZMod p) n (monicEquivDegreeLT n (sqMulSquarefreeEquiv n x)) i).val : ℤ))
       (Polynomial.monic_monicOfCoeff _) (Polynomial.natDegree_monicOfCoeff _)
       x.2.1.property.1 (mem_monicSquarefreePolysOfDegree_iff.mp x.2.2.property).1
       (mem_monicSquarefreePolysOfDegree_iff.mp x.2.2.property).2.1 (by
         simp only [Polynomial.map_monicOfCoeff, eq_intCast, Int.cast_natCast,
-          ZMod.natCast_zmod_val, Polynomial.monicOfCoeffEquiv_symm_apply]
-        rw [Polynomial.monicOfCoeff_coeff (sqMulSquarefreeEquiv n x).property.1
-          (sqMulSquarefreeEquiv n x).property.2, coe_sqMulSquarefreeEquiv_apply])
+          ZMod.natCast_zmod_val]
+        rw [Polynomial.monicOfCoeff_degreeLTEquiv_monicEquivDegreeLT,
+          coe_sqMulSquarefreeEquiv_apply])
   let Φ := (Equiv.subtypeEquiv Ψ (p := fun ab => IsPMaximal p
       (Polynomial.monicOfCoeff fun i ↦ ((Ψ (ab.1, ab.2) i).val : ℤ)))
       (q := fun c => IsPMaximal p (Polynomial.monicOfCoeff fun i ↦ ((c i).val : ℤ)))
@@ -392,9 +366,11 @@ private theorem natCard_isPMaximal (n : ℕ) :
     (Equiv.subtypeProdEquivSigmaSubtype fun a b => IsPMaximal p
       (Polynomial.monicOfCoeff fun i ↦ ((Ψ (a, b) i).val : ℤ))).trans <|
     (Equiv.sigmaCongrRight fun a => Equiv.subtypeEquivRight fun b => by
-      rw [show Ψ (a, b) = fun i => addMulEquiv p (a i, b i) from rfl,
-        monicOfCoeff_val_addMulEquiv]).trans <|
-    (Equiv.sigmaCongrLeft (Polynomial.monicOfCoeffEquiv (ZMod p) n).symm).symm.trans <|
+      simp only [Ψ, Equiv.trans_apply, Equiv.piCongrRight_apply, Pi.map_apply,
+        Equiv.arrowProdEquivProdArrow_symm_apply]
+      rw [monicOfCoeff_val_zmodAddMulEquiv]).trans <|
+    (Equiv.sigmaCongrLeft
+      ((monicEquivDegreeLT n).trans (degreeLTEquiv (ZMod p) n).toEquiv)).symm.trans <|
     (Equiv.sigmaCongrLeft (sqMulSquarefreeEquiv n)).symm.trans <|
     (Equiv.sigmaCongrRight fun x => (hfib x).some).trans <|
     Equiv.sigmaAssoc fun (j : Fin (n / 2 + 1))
@@ -456,8 +432,8 @@ private theorem natCard_isPMaximal_add (m : ℕ) :
 end Count
 
 /-- **The local maximal-order proportion.** For a prime `p` and `n ≥ 2`, a proportion
-`1 - 1/p ^ 2` of the monic polynomials of degree `n` over `ℤ_p` are `p`-maximal, independently of
-`n`. -/
+`1 - 1/p ^ 2` of the tuples of `n` residues modulo `p ^ 2` have a `p`-maximal monic lift of degree
+`n`, independently of `n`. -/
 theorem pMaximalProportion_eq_one_sub_one_div_sq {n : ℕ} (hn : 2 ≤ n) {p : ℕ+}
     (hp : (p : ℕ).Prime) : pMaximalProportion n p = 1 - 1 / (p : ℝ) ^ 2 := by
   have := Fact.mk hp

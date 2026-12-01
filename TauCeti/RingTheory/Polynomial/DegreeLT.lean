@@ -39,6 +39,9 @@ map of `g` and `h` on these degree bounds, in the explicit form consumed by Hens
 * `Polynomial.Monic.modByMonic_mul_add`, `Polynomial.Monic.divByMonic_mul_add`: division with
   remainder reads off `g * v + u`.
 * `Polynomial.map_mem_degreeLT`: a change of coefficients preserves membership in `R[X]_n`.
+* `Polynomial.degreeLTEquiv_apply`, `Polynomial.coe_degreeLTEquiv_symm_apply`,
+  `Polynomial.coe_monicEquivDegreeLT_apply`, `Polynomial.coe_monicEquivDegreeLT_symm_apply`: the
+  evaluation rules of Mathlib's `Polynomial.degreeLTEquiv` and `Polynomial.monicEquivDegreeLT`.
 * `Polynomial.mul_mem_degreeLT_of_natDegree_le`: a product of degrees `≤ k` and `< m - k` has
   degree `< m`.
 * `Polynomial.natCard_degreeLT`: there are `#R ^ n` polynomials of degree `< n`.
@@ -93,6 +96,33 @@ theorem mem_degreeLT_succ_iff_natDegree_le {n : ℕ} {p : R[X]} :
 theorem map_mem_degreeLT {S : Type*} [Semiring S] (φ : R →+* S) {n : ℕ} {f : R[X]}
     (hf : f ∈ degreeLT R n) : f.map φ ∈ degreeLT S n :=
   mem_degreeLT.2 (degree_map_le.trans_lt (mem_degreeLT.1 hf))
+
+/-! Mathlib builds `Polynomial.degreeLTEquiv` and `Polynomial.monicEquivDegreeLT` as anonymous
+structure instances and states no `apply` or `symm_apply` lemma for either. The next four lemmas
+supply these component lemmas once, so that proofs rewrite with named equations instead of
+unfolding the two definitions. -/
+
+/-- `Polynomial.degreeLTEquiv` reads off coefficients. -/
+theorem degreeLTEquiv_apply {n : ℕ} (p : degreeLT R n) (i : Fin n) :
+    degreeLTEquiv R n p i = (p : R[X]).coeff (i : ℕ) :=
+  rfl
+
+/-- The inverse of `Polynomial.degreeLTEquiv` assembles a polynomial from its coefficients. -/
+theorem coe_degreeLTEquiv_symm_apply {n : ℕ} (c : Fin n → R) :
+    ((degreeLTEquiv R n).symm c : R[X]) = ∑ i : Fin n, monomial (i : ℕ) (c i) :=
+  rfl
+
+/-- `Polynomial.monicEquivDegreeLT` removes the leading term. -/
+theorem coe_monicEquivDegreeLT_apply [Nontrivial R] {n : ℕ}
+    (p : {p : R[X] // p.Monic ∧ p.natDegree = n}) :
+    ((monicEquivDegreeLT n p : degreeLT R n) : R[X]) = (p : R[X]).eraseLead :=
+  rfl
+
+/-- The inverse of `Polynomial.monicEquivDegreeLT` restores the leading term `X ^ n`. -/
+theorem coe_monicEquivDegreeLT_symm_apply [Nontrivial R] {n : ℕ} (p : degreeLT R n) :
+    (((monicEquivDegreeLT n).symm p : {p : R[X] // p.Monic ∧ p.natDegree = n}) : R[X]) =
+      X ^ n + (p : R[X]) :=
+  rfl
 
 /-- A polynomial of degree `≤ k` times a polynomial of degree `< m - k` has degree `< m`. -/
 theorem mul_mem_degreeLT_of_natDegree_le {g s : R[X]} {k m : ℕ} (hg : g.natDegree ≤ k)

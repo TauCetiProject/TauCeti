@@ -14,7 +14,8 @@ import TauCeti.NumberTheory.ArithmeticStatistics.LocalDiscriminant.PMaximal
 
 Linear polynomials are `p`-maximal, `X ^ 2` is never `p`-maximal, and `X ^ 2 - 3` is `3`-maximal
 although `3` divides its discriminant `12`: `p`-maximality is strictly weaker than a unit
-discriminant. Over `ℤ_2`, three quarters of the monic quadratics are `2`-maximal.
+discriminant. Three quarters of the pairs of residues modulo `4` are the lower coefficients of a
+`2`-maximal monic quadratic.
 -/
 
 open Polynomial
@@ -43,7 +44,7 @@ example : IsPMaximal 3 (X ^ 2 - 3) ∧ (3 : ℤ) ∣ (X ^ 2 - 3 : ℤ[X]).discr 
   · rw [discr_of_degree_eq_two (by compute_degree!)]
     simp
 
--- Over `ℤ_2`, three quarters of the monic quadratics are `2`-maximal.
+-- Three quarters of the pairs of residues modulo `4` give a `2`-maximal monic quadratic.
 example : pMaximalProportion 2 2 = 3 / 4 := by
   rw [pMaximalProportion_eq_one_sub_one_div_sq (p := 2) le_rfl (by exact Nat.prime_two)]
   norm_num
