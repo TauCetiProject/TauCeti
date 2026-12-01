@@ -101,11 +101,7 @@ theorem isIntegrallyClosed_natDegree_lt_of_not_linearIndependent [IsDomain R]
   have hq0 : q ≠ 0 := fun h0 ↦ hj (by
     simpa [q, finsetSum_coeff, coeff_C_mul, coeff_X_pow, Fin.val_inj] using
       congrArg (fun p : R[X] ↦ p.coeff j) h0)
-  have hqm : q.natDegree < m :=
-    (natDegree_sum_le_of_forall_le (s := Finset.univ)
-      (fun i : Fin m ↦ C (g i) * X ^ (i : ℕ)) fun i _ ↦
-      (natDegree_C_mul_X_pow_le (g i) i).trans (Nat.le_pred_of_lt i.isLt)).trans_lt
-      (Nat.pred_lt_of_lt j.isLt)
+  have hqm : q.natDegree < m := (natDegree_lt_iff_degree_lt hq0).2 (degree_sum_fin_lt g)
   have hq : Polynomial.aeval s q = 0 := by
     simpa [q, Algebra.smul_def] using hg
   exact (natDegree_le_of_dvd (isIntegrallyClosed_dvd_of_isTorsionFree hs hq) hq0).trans_lt hqm

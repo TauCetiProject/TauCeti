@@ -24,8 +24,8 @@ the minors `Matrix.powMinor y m a`.
 ## Main results
 
 * `Matrix.exists_monic_dvd_charpoly_natDegree_lt_and_aeval_eq_zero`: if `1, y, …, y ^ (m - 1)`
-  are linearly dependent, then a monic factor of `y.charpoly` of degree less than `m` has `y` as
-  a root.
+  are linearly dependent, then there is a monic factor `p` of `y.charpoly` of degree less than `m`
+  with `p(y) = 0` (namely `minpoly R y`).
 
 ## Provenance
 
@@ -45,7 +45,8 @@ variable {N R : Type*} [Fintype N] [DecidableEq N] [CommRing R] [IsDomain R]
   [IsIntegrallyClosed R]
 
 /-- Over an integrally closed domain, if the matrices `y ^ j` for `j < m` are linearly dependent,
-then a monic factor `p` of `y.charpoly` of degree less than `m` satisfies `p(y) = 0`. -/
+then there is a monic factor `p` of `y.charpoly` of degree less than `m` with `p(y) = 0` (namely
+`minpoly R y`). -/
 theorem exists_monic_dvd_charpoly_natDegree_lt_and_aeval_eq_zero {y : Matrix N N R} {m : ℕ}
     (hy : ¬LinearIndependent R fun j : Fin m ↦ y ^ (j : ℕ)) :
     ∃ p : R[X], p.Monic ∧ p ∣ y.charpoly ∧ p.natDegree < m ∧ aeval y p = 0 :=
