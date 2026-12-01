@@ -12,6 +12,7 @@ import Mathlib.Algebra.Module.BigOperators
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.Matrix.Derivation
 
 /-!
 # Hochschild cohomology of a separable algebra vanishes in positive degree
@@ -40,6 +41,11 @@ The ground ring `R` (with `e = 1 ⊗ 1`) and the matrix algebras `Matrix ι ι R
   `A → M` is inner.
 * `TauCeti.IsSeparabilityIdempotent.finrank_hochschildBimoduleCocycles_one_add_finrank_zero`:
   over a field, `dim Der(A, M) + dim Z(M) = dim M`.
+* `TauCeti.finrank_hochschildBimoduleCocycles_one_matrix`,
+  `TauCeti.finrank_hochschildBimoduleCocycles_zero_matrix`: over a field `K`, the derivations of
+  `Matrix ι ι K` have dimension `card ι ^ 2 - 1` and its centre has dimension `1`.
+* `TauCeti.hochschildBimoduleCocycles_one_self_eq_bot`: a commutative ring has no nonzero
+  derivations into itself.
 
 ## References
 
@@ -199,14 +205,74 @@ theorem IsSeparabilityIdempotent.finrank_hochschildBimoduleCocycles_one_add_finr
     {e : A ⊗[K] A} (he : IsSeparabilityIdempotent K A e) :
     Module.finrank K (hochschildBimoduleCocycles K A M 1) +
         Module.finrank K (hochschildBimoduleCocycles K A M 0) = Module.finrank K M := by
-  let c := MultilinearMap.constLinearEquivOfIsEmpty K (RingHom.id K) (fun _ : Fin 0 ↦ A) M
-  have : FiniteDimensional K ((Fin 0 → A) →ₘₗ[K] M) := c.finiteDimensional
+  let c := hochschildBimoduleCochainZeroEquiv K A M
+  have : FiniteDimensional K ((Fin 0 → A) →ₘₗ[K] M) := c.symm.finiteDimensional
   have h₀ : hochschildBimoduleCocycles K A M 0 =
       LinearMap.ker (hochschildBimoduleCoboundary K A M 0) :=
     Submodule.ext fun _ ↦ mem_hochschildBimoduleCocycles_iff
   rw [he.hochschildBimoduleCocycles_one_eq_range M, h₀, LinearMap.finrank_range_add_finrank_ker,
-    ← c.finrank_eq]
+    c.finrank_eq]
 
 end Finrank
+
+section Matrix
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable (K ι : Type*) [Field K] [Fintype ι] [DecidableEq ι]
+
+/-- **The derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1`.** They are the
+degree-one Hochschild cocycles, all inner, and `m ↦ (a ↦ a m - m a)` identifies them with the
+inner derivations of `Matrix.finrank_adRange`. -/
+theorem finrank_hochschildBimoduleCocycles_one_matrix :
+    Module.finrank K (hochschildBimoduleCocycles K (Matrix ι ι K) (Matrix ι ι K) 1) =
+      Fintype.card ι ^ 2 - 1 := by
+  cases isEmpty_or_nonempty ι with
+  | inl h =>
+    have : Subsingleton ((Fin 1 → Matrix ι ι K) →ₘₗ[K] Matrix ι ι K) :=
+      ⟨fun _ _ ↦ MultilinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
+    simp [Module.finrank_zero_of_subsingleton]
+  | inr h =>
+    let c := (hochschildBimoduleCochainZeroEquiv K (Matrix ι ι K) (Matrix ι ι K)).symm
+    let φ := MultilinearMap.ofSubsingletonₗ K (RingHom.id K) (Matrix ι ι K) (Matrix ι ι K)
+      (0 : Fin 1)
+    have hc : hochschildBimoduleCoboundary K _ _ 0 ∘ₗ c.toLinearMap =
+        φ.toLinearMap ∘ₗ (-(LieAlgebra.ad K (Matrix ι ι K)).toLinearMap) := by
+      refine LinearMap.ext fun m ↦ MultilinearMap.ext fun a ↦ ?_
+      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, hochschildBimoduleCochainZeroEquiv_symm_apply,
+        hochschildBimoduleCoboundary_constOfIsEmpty]
+      simp [φ, Ring.lie_def]
+    rw [(isSeparabilityIdempotent_matrix_sum_single K (Classical.arbitrary ι)
+      ).hochschildBimoduleCocycles_one_eq_range (Matrix ι ι K),
+      ← LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range c), hc, LinearMap.range_comp,
+      LinearMap.range_neg, φ.finrank_map_eq]
+    exact Matrix.finrank_adRange K ι
+
+/-- The centre of the matrix algebra `Matrix ι ι K`, as the degree-zero Hochschild cocycles, is
+one-dimensional: by `finrank_hochschildBimoduleCocycles_one_add_finrank_zero`, the centre and the
+derivations have dimensions adding up to `card ι ^ 2`. -/
+theorem finrank_hochschildBimoduleCocycles_zero_matrix [Nonempty ι] :
+    Module.finrank K (hochschildBimoduleCocycles K (Matrix ι ι K) (Matrix ι ι K) 0) = 1 := by
+  have h := (isSeparabilityIdempotent_matrix_sum_single K (Classical.arbitrary ι)
+    ).finrank_hochschildBimoduleCocycles_one_add_finrank_zero (Matrix ι ι K)
+  rw [finrank_hochschildBimoduleCocycles_one_matrix, Module.finrank_matrix, Module.finrank_self,
+    mul_one, ← sq] at h
+  have : 0 < Fintype.card ι ^ 2 := pow_pos Fintype.card_pos 2
+  omega
+
+end Matrix
+
+/-- A commutative ring has no nonzero derivations into itself: its degree-one Hochschild
+cocycles vanish. -/
+theorem hochschildBimoduleCocycles_one_self_eq_bot (R : Type*) [CommRing R] :
+    hochschildBimoduleCocycles R R R 1 = ⊥ := by
+  rw [(isSeparabilityIdempotent_one_tmul_one R).hochschildBimoduleCocycles_one_eq_range R,
+    ← hochschildBimoduleCoboundaries_succ, eq_bot_iff]
+  intro ψ hψ
+  obtain ⟨m, hm⟩ := (mem_hochschildBimoduleCoboundaries_one_iff ψ).mp hψ
+  rw [Submodule.mem_bot]
+  ext
+  rw [hm]
+  simp [mul_comm]
 
 end TauCeti
