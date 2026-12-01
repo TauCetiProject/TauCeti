@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
 public import TauCeti.MeasureTheory.Function.Lp.SquareFunction
 import TauCeti.MeasureTheory.Function.Lp.Indicator
-import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The Littlewood–Paley square function theorem fails at `p = ∞`
@@ -99,7 +99,7 @@ private theorem norm_piece_le [Nontrivial V] (v : F) (k : ℤ) (x : V) :
   simp_rw [pieceSymbol_apply, norm_smul, norm_mul, norm_inv, Real.norm_eq_abs,
     abs_of_pos hpos]
   rw [integral_mul_const, integral_const_mul, φ.integral_littlewoodPaley volume k,
-    φ.integral_comp_littlewoodPaley volume (|·|) k]
+    φ.integral_comp_littlewoodPaley volume (|·|) k, smul_eq_mul]
   have : (0 : ℝ) < ((2 : ℝ) ^ k) ^ finrank ℝ V := pow_pos (zpow_pos two_pos k) _
   field_simp
 
@@ -137,10 +137,7 @@ private theorem nat_mul_le_eLpNorm_top_sum_piece [Nontrivial V] (v : F) (k : ℕ
   calc N * (‖v‖₊ : ℝ≥0∞) = ‖G 0‖ₑ := by
         rw [hG0, eNorm_smul, ← ofReal_norm, Complex.norm_natCast, ENNReal.ofReal_natCast,
           eNorm_eq_nnNorm]
-    _ ≤ eLpNormEssSup G volume :=
-        (Continuous.ae_le_iff_le volume G.continuous.eNorm continuous_const).1
-          ae_le_eLpNormEssSup 0
-    _ ≤ eLpNorm G ∞ volume := eLpNormEssSup_le_eLpNorm_top
+    _ ≤ eLpNorm G ∞ volume := G.continuous.continuousAt.eNorm_le_eLpNorm_top
 
 /-- The blocks of the pieces are bounded in `L^∞` uniformly in the scales:
 `‖Pⱼ Gₖ‖_∞ ≤ ‖𝓕⁻ ψ₀‖₁ (∫ |ψ₀| / ∫ ψ₀) ‖v‖`. -/

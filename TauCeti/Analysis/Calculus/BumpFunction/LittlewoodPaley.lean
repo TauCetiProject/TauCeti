@@ -80,7 +80,7 @@ derivative bounds; it localizes operators to the frequencies of a single block.
 * `ContDiffBump.integral_comp_littlewoodPaley` and `ContDiffBump.integral_littlewoodPaley`: against
   an additive Haar measure, `∫ g ∘ ψₖ = 2^{kn} ∫ g ∘ ψ₀`, and
   `ContDiffBump.integral_littlewoodPaley_zero_pos`, `ContDiffBump.integral_littlewoodPaley_pos`:
-  on a nonzero space `∫ ψ₀ = (1 - 2^{-n}) ∫ φ` and every `∫ ψₖ` are positive.
+  `0 < ∫ ψₖ` for every `k` on a nonzero space, because `∫ ψ₀ = (1 - 2^{-n}) ∫ φ`.
 * `ContDiffBump.inhomogeneousLittlewoodPaley`: the inhomogeneous partition `ψ₀ = φ, ψ₁, ψ₂, …`.
 * `ContDiffBump.hasSum_inhomogeneousLittlewoodPaley`: `∑ⱼ ψⱼ ξ = 1` for every `ξ`, so that
   `ContDiffBump.inhomogeneousLittlewoodPaley_mul_one_sub_sum_range`: the tail `1 - ∑_{i ≤ N} ψᵢ`
@@ -1186,12 +1186,13 @@ variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasur
 
 /-- The integral of `g ∘ ψₖ` against an additive Haar measure is `2^{kn}` times that of
 `g ∘ ψ₀`, since `ψₖ = ψ₀ (2^{-k} ·)`. -/
-theorem integral_comp_littlewoodPaley (g : ℝ → ℝ) (k : ℤ) :
+theorem integral_comp_littlewoodPaley {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (g : ℝ → G) (k : ℤ) :
     ∫ ξ, g (φ.littlewoodPaley k ξ) ∂μ =
-      ((2 : ℝ) ^ k) ^ finrank ℝ E * ∫ ξ, g (φ.littlewoodPaley 0 ξ) ∂μ := by
+      ((2 : ℝ) ^ k) ^ finrank ℝ E • ∫ ξ, g (φ.littlewoodPaley 0 ξ) ∂μ := by
   simp_rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply k]
-  rw [Measure.integral_comp_inv_smul_of_nonneg μ (fun ξ ↦ g (φ.littlewoodPaley 0 ξ))
-    (zpow_nonneg zero_le_two k), smul_eq_mul]
+  exact Measure.integral_comp_inv_smul_of_nonneg μ (fun ξ ↦ g (φ.littlewoodPaley 0 ξ))
+    (zpow_nonneg zero_le_two k)
 
 /-- `∫ ψₖ = 2^{kn} ∫ ψ₀` against an additive Haar measure. -/
 theorem integral_littlewoodPaley (k : ℤ) :
@@ -1199,7 +1200,8 @@ theorem integral_littlewoodPaley (k : ℤ) :
       ((2 : ℝ) ^ k) ^ finrank ℝ E * ∫ ξ, φ.littlewoodPaley 0 ξ ∂μ :=
   φ.integral_comp_littlewoodPaley μ id k
 
-/-- On a nonzero space `∫ ψ₀ = (1 - 2^{-n}) ∫ φ > 0` against an additive Haar measure. -/
+/-- On a nonzero space `ψ₀` has positive integral against an additive Haar measure, because
+`∫ ψ₀ = (1 - 2^{-n}) ∫ φ`. -/
 theorem integral_littlewoodPaley_zero_pos [Nontrivial E] :
     0 < ∫ ξ, φ.littlewoodPaley 0 ξ ∂μ := by
   have hψ : ∀ ξ : E, φ.littlewoodPaley 0 ξ = φ ξ - φ ((2 : ℝ) • ξ) := fun ξ ↦ by
