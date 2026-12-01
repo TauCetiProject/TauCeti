@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Basic
 public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.LinearAlgebra.Multilinear.Span
@@ -115,6 +116,9 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
   rank whose determinant is a non-zero-divisor is injective.
 * `LinearMap.apply_eq_det_smul_of_finrank_eq_one`: on a free module of rank one, an endomorphism
   is multiplication by its determinant.
+* `LinearMap.eigenspace_eq_bot_of_finrank_eq_one_of_det_ne`: on a rank-one free module over a
+  cancellative ring acting torsion-freely, an endomorphism with `det f ≠ μ` has trivial
+  `μ`-eigenspace.
 * `LinearMap.det_eq_of_comp_eq`: endomorphisms intertwined by a linear equivalence have the same
   determinant.
 
@@ -440,6 +444,16 @@ theorem apply_eq_det_smul_of_finrank_eq_one [Module.Free R M] (hM : Module.finra
     exact Subsingleton.elim _ _
   obtain ⟨c, rfl, -⟩ := f.existsUnique_eq_smul_id_of_finrank_eq_one hM
   rw [det_smul, det_id, mul_one, hM, pow_one, LinearMap.smul_apply, id_apply]
+
+/-- On a free module of rank one over a cancellative ring acting torsion-freely, an endomorphism
+whose determinant differs from `μ` has trivial `μ`-eigenspace. -/
+theorem eigenspace_eq_bot_of_finrank_eq_one_of_det_ne [IsCancelMulZero R] [Module.Free R M]
+    [Module.IsTorsionFree R M] (hM : Module.finrank R M = 1) {f : M →ₗ[R] M} {μ : R}
+    (hc : LinearMap.det f ≠ μ) : Module.End.eigenspace f μ = ⊥ :=
+  (Submodule.eq_bot_iff _).mpr fun x hx ↦ by_contra fun hx0 ↦ hc <|
+    smul_left_injective R hx0 <| by
+      simpa [apply_eq_det_smul_of_finrank_eq_one hM] using
+        Module.End.mem_eigenspace_iff.mp hx
 
 /-- **Intertwined endomorphisms have the same determinant.** If a linear equivalence `e`
 intertwines endomorphisms `f` and `g`, that is `e ∘ₗ f = g ∘ₗ e`, then `det f = det g`. This is

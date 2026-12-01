@@ -39,15 +39,6 @@ public section
 
 namespace Representation
 
-private theorem eigenspace_eq_bot_of_finrank_eq_one_of_det_ne {k W : Type*} [Field k]
-    [AddCommGroup W] [Module k W] (hW : Module.finrank k W = 1) {f : Module.End k W} {μ : k}
-    (hc : LinearMap.det f ≠ μ) : Module.End.eigenspace f μ = ⊥ := by
-  have : FiniteDimensional k W := Module.finite_of_finrank_pos (by omega)
-  exact (Submodule.eq_bot_iff _).mpr fun x hx ↦ by_contra fun hx0 ↦ hc <|
-    smul_left_injective k hx0 <| by
-      simpa [LinearMap.apply_eq_det_smul_of_finrank_eq_one hW] using
-        Module.End.mem_eigenspace_iff.mp hx
-
 /-- If a representation over a field `k` is equivalent to a product of two one-dimensional
 representations `ρ₁` and `ρ₂`, then the equivalence transports `ρ g` to scalar multiplication by
 `det (ρ₁ g)` and `det (ρ₂ g)` on the two factors. -/
@@ -82,8 +73,8 @@ theorem Equiv.not_hasEigenvalue_of_prod_finrank_eq_one_of_det_ne
       LinearMap.congr_fun (e.isIntertwining' g) x
     rw [TauCeti.eigenspace_eq_comap_of_intertwine (e := e.toLinearEquiv) hinter μ,
       Module.End.eigenspace_prodMap,
-      eigenspace_eq_bot_of_finrank_eq_one_of_det_ne hW₁ hc₁,
-      eigenspace_eq_bot_of_finrank_eq_one_of_det_ne hW₂ hc₂,
+      LinearMap.eigenspace_eq_bot_of_finrank_eq_one_of_det_ne hW₁ hc₁,
+      LinearMap.eigenspace_eq_bot_of_finrank_eq_one_of_det_ne hW₂ hc₂,
       Submodule.prod_bot, Submodule.comap_bot, LinearMap.ker_eq_bot.mpr e.injective]
   exact fun hev ↦ hev heig
 
