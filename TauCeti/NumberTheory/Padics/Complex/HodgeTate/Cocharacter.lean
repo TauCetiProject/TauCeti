@@ -79,9 +79,12 @@ local notation "G_p" => PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p
 private theorem eval_monomial_twist (g : G_p) (d : ι →₀ ℕ) (c : ℂ_[p]) :
     eval (fun i ↦ twist (-κ i) g.toRingEquiv * g • x i) (monomial d c) =
       c * (twist (-Finsupp.weight κ d) g.toRingEquiv * g • eval x (monomial d 1)) := by
-  simp only [eval_monomial, one_mul, Finsupp.prod, mul_pow, Finset.prod_mul_distrib,
-    ← twist_nsmul, ← twist_sum, Finsupp.weight_apply, Finsupp.sum, smul_neg,
-    Finset.sum_neg_distrib, Finset.smul_prod', smul_pow']
+  rw [eval_monomial, eval_monomial, one_mul, ← MulSemiringAction.toRingHom_apply,
+    map_finsuppProd]
+  simp only [mul_pow, Finsupp.prod_mul, map_pow, MulSemiringAction.toRingHom_apply]
+  congr 2
+  simp only [Finsupp.prod, ← twist_nsmul, ← twist_sum, Finsupp.weight_apply, Finsupp.sum,
+    smul_neg, Finset.sum_neg_distrib]
 
 /-- The value of `F` at the twisted translate of `x` by `g`, as a combination over the monomials
 of `F`. -/
@@ -109,8 +112,9 @@ private theorem eventually_eventually_dotProduct_twist_smul_eq_zero {s : Type*} 
       ((fun d ↦ twist (u d) h.toRingEquiv * h • b d) ⬝ᵥ
           fun d ↦ twist (-u d) g.toRingEquiv * g • y d) =
         h • (b ⬝ᵥ fun d ↦ twist (-u d) (h⁻¹ * g).toRingEquiv * (h⁻¹ * g) • y d) := by
-    simp only [dotProduct, Finset.smul_sum, smul_mul', smul_twist, smul_smul, mul_inv_cancel_left,
-      twist_algEquiv_mul, hinv, twist_inv, neg_neg]
+    rw [← MulSemiringAction.toRingHom_apply, RingHom.map_dotProduct]
+    simp only [dotProduct, Function.comp_apply, MulSemiringAction.toRingHom_apply, smul_mul',
+      smul_twist, smul_smul, mul_inv_cancel_left, twist_algEquiv_mul, hinv, twist_inv, neg_neg]
     exact Finset.sum_congr rfl fun d _ ↦ by ring
   have ht : Tendsto (fun q : G_p × G_p ↦ q.1⁻¹ * q.2) (𝓝 1 ×ˢ 𝓝 1) (𝓝 1) := by
     rw [← nhds_prod_eq]
