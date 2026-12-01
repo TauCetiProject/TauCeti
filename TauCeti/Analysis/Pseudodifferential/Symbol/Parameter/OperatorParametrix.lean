@@ -237,6 +237,39 @@ theorem smul_quantizeSchwartzValue_rightParametrix_eq_add [CompleteSpace W] (ha 
 
 end Parametrix
 
+/-! ### A cutoff on the output -/
+
+section OutputSupport
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
+  [NormedSpace ℂ W]
+
+/-- The quantization of a symbol `ψ(x) B(x, ξ, z)` vanishes outside the support of `ψ`. -/
+theorem quantizeSchwartzValue_toSymbol_ofSpatial_comp_eq_zero {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (B : ParameterSymbol n Λ V W m) (z : ℂ) (f : 𝓢(CoordinateSpace n, V))
+    {x : CoordinateSpace n} (hx : x ∉ tsupport ψ) :
+    quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
+      (hψ.smul contDiff_const)).comp B).toSymbol z).coefficient f x = 0 := by
+  rw [quantizeSchwartzValue_congr_left (b := 0) (fun ξ => ?_), quantizeSchwartzValue_zero_left]
+  by_cases hz : z ∈ Λ
+  · simp [hz, image_eq_zero_of_notMem_tsupport hx]
+  · rw [Pi.zero_apply, coefficient_toSymbol, coefficient_comp,
+      B.coefficient_of_notMem ((x, ξ), z) hz, ContinuousLinearMap.comp_zero]
+
+/-- The output `ψ · Op(B(z)) f` of a cut-off parameter symbol `ψ · B` is supported in the support
+of `ψ`. -/
+theorem tsupport_subset_of_eq_quantizeSchwartzValue_ofSpatial_comp {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (B : ParameterSymbol n Λ V W m) (z : ℂ) {f : 𝓢(CoordinateSpace n, V)}
+    {w : 𝓢(CoordinateSpace n, W)}
+    (hw : ⇑w = quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
+      (hψ.smul contDiff_const)).comp B).toSymbol z).coefficient f) :
+    tsupport w ⊆ tsupport ψ :=
+  closure_minimal (fun x hx => by_contra fun h => hx (by
+    rw [hw, quantizeSchwartzValue_toSymbol_ofSpatial_comp_eq_zero hψ B z f h]))
+    (isClosed_tsupport ψ)
+
+end OutputSupport
+
 /-! ### A cutoff on the input -/
 
 section InputCutoff

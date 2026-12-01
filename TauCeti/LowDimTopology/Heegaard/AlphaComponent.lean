@@ -77,6 +77,9 @@ surface is connected (`TauCeti.HeegaardRegionSystem.IsSurfaceConnected`) when an
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.eq_zero_of_betaBoundary_eq_zero`: when every component of
+  `Σ - α` contains a basepoint, a domain with no `β`-boundary and multiplicity zero at the
+  basepoints vanishes.
 * `TauCeti.HeegaardRegionSystem.isDomainBetween_alphaComponentDomain`: the domain of a component
   of `Σ - α` connects every generator to itself.
 * `TauCeti.HeegaardRegionSystem.maslovIndex_alphaComponentDomain`: its Maslov index is
@@ -152,6 +155,17 @@ theorem SameAlphaComponent.symm {r r' : Region} (h : H.SameAlphaComponent r r') 
 theorem SameAlphaComponent.trans {r r' r'' : Region} (h : H.SameAlphaComponent r r')
     (h' : H.SameAlphaComponent r' r'') : H.SameAlphaComponent r r'' :=
   Relation.EqvGen.trans r r' r'' h h'
+
+/-- **A domain without `β`-boundary vanishes.** When every component of `Σ - α` contains a
+basepoint, a domain with no `β`-boundary and multiplicity zero at the basepoints is zero: it is
+constant on each component of `Σ - α`. -/
+theorem eq_zero_of_betaBoundary_eq_zero
+    (hcover : ∀ r, ∃ z, H.SameAlphaComponent r (H.basepoint z)) {D : Region → ℤ}
+    (hz : ∀ z, D (H.basepoint z) = 0) (hD : H.betaBoundary D = 0) : D = 0 := by
+  funext r
+  obtain ⟨z, hr⟩ := hcover r
+  rw [Pi.zero_apply, ← hz z]
+  exact hr.apply_eq fun p => sub_eq_zero.mp (by simpa using congrFun hD p)
 
 variable (H)
 

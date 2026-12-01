@@ -56,6 +56,8 @@ that `uᵢ = 0` when `σᵢ = 0`. The singular relations hold at every index, wh
 of `A` run over the whole basis without splitting off the kernel.
 
 * `LinearMap.sq_singularValues_antitone`: the squared singular values are nonincreasing.
+* `LinearMap.prod_singularValues_le_prod_range`: a product `σ_{f 0} ⋯ σ_{f (k-1)}` of singular
+  values at indices `f j ≥ j` is at most the product `σ₀ ⋯ σ_{k-1}` of the `k` largest ones.
 * `LinearMap.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis`: any sorted orthonormal
   Gram eigenbasis recovers the squared singular values, with a zero tail.
 * `LinearMap.IsPositive.eigenvalues_eq_singularValues`: the sorted eigenvalues of a positive
@@ -274,6 +276,16 @@ local notation "⟪" x ", " y "⟫" => inner 𝕜 x y
 theorem sq_singularValues_antitone : Antitone fun i : ℕ ↦ A.singularValues i ^ 2 :=
   fun _ _ hij ↦ pow_le_pow_left₀ (A.singularValues_nonneg _)
     (A.singularValues_antitone hij) 2
+
+/-- A product `σ_{f 0} ⋯ σ_{f (k-1)}` of singular values at indices `f j ≥ j`, such as the
+singular values indexed by a `k`-subset, is at most the product `σ₀ ⋯ σ_{k-1}` of the `k`
+largest singular values. -/
+theorem prod_singularValues_le_prod_range {k : ℕ} {f : Fin k → ℕ}
+    (hf : ∀ j : Fin k, (j : ℕ) ≤ f j) :
+    ∏ j, A.singularValues (f j) ≤ ∏ i ∈ Finset.range k, A.singularValues i := by
+  rw [← Fin.prod_univ_eq_prod_range]
+  exact Finset.prod_le_prod₀ (fun j _ ↦ A.singularValues_nonneg _)
+    fun j _ ↦ A.singularValues_antitone (hf j)
 
 /-- The **right singular basis** of `A`: the orthonormal eigenbasis `(vᵢ)` of the source Gram
 operator `A† A`, ordered so that `A† A vᵢ = σᵢ² vᵢ` for the singular values
