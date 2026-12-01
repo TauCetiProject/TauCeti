@@ -310,12 +310,7 @@ theorem IsTorus.dense_setOf_closedZpowers_lieExp_eq {T : Subgroup G} (hT : IsTor
   refine (hgen.preimage hopen).mono fun X hX ↦ ?_
   simp only [Set.mem_preimage, Set.mem_ofPred_eq, IsTorus.lieExpAddMonoidHom_apply,
     toMul_ofMul] at hX
-  -- The closed cyclic subgroup of `exp X` in the compact group `T` maps onto that in `G`.
-  have h := T.subtype.map_closedZpowers continuous_subtypeVal
-    (isClosed_closedZpowers (⟨_, lieExp_mem_of_mem_lieSubalgebraOfSubgroup hT.isClosed
-      X.property⟩ : T)).isCompact
-  rw [hX, ← MonoidHom.range_eq_map, Subgroup.range_subtype] at h
-  exact h.symm
+  exact closedZpowers_coe_eq_of_closedZpowers_eq_top hX
 
 variable (I) in
 /-- **Generic one-parameter subgroups of a torus are dense in it.** For a torus `T ≤ G` with Lie

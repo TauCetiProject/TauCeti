@@ -320,11 +320,7 @@ theorem IsTorus.exists_closedZpowers_eq [IsTopologicalGroup G] {T : Subgroup G}
     intros
     obtain ⟨t, ht⟩ :=
       exists_closedZpowers_eq_top 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) (G := T)
-    refine ⟨t, t.property, ?_⟩
-    -- The closed cyclic subgroup of `t` in `T`, which is compact, pushes forward to the closed
-    -- cyclic subgroup of `t` in `G`.
-    rw [← T.coe_subtype, ← T.subtype.map_closedZpowers continuous_subtypeVal
-      (isClosed_closedZpowers t).isCompact, ht, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
+    exact ⟨t, t.property, closedZpowers_coe_eq_of_closedZpowers_eq_top ht⟩
 
 end Generator
 
