@@ -29,7 +29,7 @@ descends to the quotients `UniversalCover x₀ / H → UniversalCover y₀ / H'`
 attached to `H` and `H'`, as soon as `f` carries `H` into `H'`
 (`TauCeti.UniversalCover.SubgroupQuotient.map`). A
 homeomorphism carrying `x₀` to `y₀` and `H` onto `H'` induces a homeomorphism of these covering
-spaces over it (`TauCeti.UniversalCover.SubgroupQuotient.homeomorphOfEq`), which matches their
+spaces over it (`TauCeti.UniversalCover.SubgroupQuotient.congr`), which matches their
 distinguished points. This is the naturality of the subgroup-to-cover direction of the
 classification of covering spaces.
 
@@ -38,13 +38,13 @@ classification of covering spaces.
 * `TauCeti.UniversalCover.map`: the map of universal covers induced by a based map.
 * `TauCeti.UniversalCover.SubgroupQuotient.map`: the induced map of the quotients by subgroups of
   the fundamental groups.
-* `TauCeti.UniversalCover.SubgroupQuotient.homeomorphOfEq`: the homeomorphism of these quotients
+* `TauCeti.UniversalCover.SubgroupQuotient.congr`: the homeomorphism of these quotients
   induced by a homeomorphism matching the subgroups.
 
 ## Main results
 
 * `TauCeti.UniversalCover.proj_map`, `TauCeti.UniversalCover.subgroupQuotientProj_map`,
-  `TauCeti.UniversalCover.subgroupQuotientProj_homeomorphOfEq`: the induced maps lie over the base
+  `TauCeti.UniversalCover.subgroupQuotientProj_congr`: the induced maps lie over the base
   map.
 * `TauCeti.UniversalCover.map_smul`: the induced map is equivariant along
   `FundamentalGroup.mapOfEq f hf`.
@@ -193,7 +193,7 @@ theorem map_basepoint (f : C(X, Y)) (hf : f x₀ = y₀)
 /-- **The homeomorphism of the covering spaces attached to subgroups**, induced by a homeomorphism
 `e : X ≃ₜ Y` with `e x₀ = y₀` carrying the subgroup `H` of `π₁(X, x₀)` onto the subgroup `H'` of
 `π₁(Y, y₀)`. Its inverse is induced by `e.symm`. -/
-def homeomorphOfEq (e : X ≃ₜ Y) (h : e x₀ = y₀)
+def congr (e : X ≃ₜ Y) (h : e x₀ = y₀)
     (hH : ∀ g, FundamentalGroup.mapOfEq (e : C(X, Y)) h g ∈ H' ↔ g ∈ H) :
     SubgroupQuotient x₀ H ≃ₜ SubgroupQuotient y₀ H' where
   toFun := map (e : C(X, Y)) h fun g hg ↦ (hH g).2 hg
@@ -209,24 +209,24 @@ def homeomorphOfEq (e : X ≃ₜ Y) (h : e x₀ = y₀)
 /-- The homeomorphism of subgroup quotients sends the class of a point of the universal cover to
 the class of its image. -/
 @[simp]
-theorem homeomorphOfEq_mk (e : X ≃ₜ Y) (h : e x₀ = y₀)
+theorem congr_mk (e : X ≃ₜ Y) (h : e x₀ = y₀)
     (hH : ∀ g, FundamentalGroup.mapOfEq (e : C(X, Y)) h g ∈ H' ↔ g ∈ H) (u : UniversalCover x₀) :
-    homeomorphOfEq e h hH (Quotient.mk'' u) =
+    congr e h hH (Quotient.mk'' u) =
       Quotient.mk'' (UniversalCover.map (e : C(X, Y)) h u) :=
   (rfl)
 
 /-- The inverse of the homeomorphism of subgroup quotients is induced by `e.symm`. -/
 @[simp]
-theorem homeomorphOfEq_symm_mk (e : X ≃ₜ Y) (h : e x₀ = y₀)
+theorem congr_symm_mk (e : X ≃ₜ Y) (h : e x₀ = y₀)
     (hH : ∀ g, FundamentalGroup.mapOfEq (e : C(X, Y)) h g ∈ H' ↔ g ∈ H) (u : UniversalCover y₀) :
-    (homeomorphOfEq e h hH).symm (Quotient.mk'' u) =
+    (congr e h hH).symm (Quotient.mk'' u) =
       Quotient.mk'' (UniversalCover.map (e.symm : C(Y, X)) (e.symm_apply_eq.mpr h.symm) u) :=
   (rfl)
 
 /-- The homeomorphism of subgroup quotients matches the distinguished points. -/
-theorem homeomorphOfEq_basepoint (e : X ≃ₜ Y) (h : e x₀ = y₀)
+theorem congr_basepoint (e : X ≃ₜ Y) (h : e x₀ = y₀)
     (hH : ∀ g, FundamentalGroup.mapOfEq (e : C(X, Y)) h g ∈ H' ↔ g ∈ H) :
-    homeomorphOfEq e h hH (basepoint x₀ H) = basepoint y₀ H' :=
+    congr e h hH (basepoint x₀ H) = basepoint y₀ H' :=
   map_basepoint _ _ fun g hg ↦ (hH g).2 hg
 
 end SubgroupQuotient
@@ -244,11 +244,11 @@ theorem subgroupQuotientProj_map {H : Subgroup (FundamentalGroup X x₀)}
 
 /-- **The induced homeomorphism of subgroup quotients lies over the base homeomorphism.** -/
 @[simp]
-theorem subgroupQuotientProj_homeomorphOfEq {H : Subgroup (FundamentalGroup X x₀)}
+theorem subgroupQuotientProj_congr {H : Subgroup (FundamentalGroup X x₀)}
     {H' : Subgroup (FundamentalGroup Y y₀)} (e : X ≃ₜ Y) (h : e x₀ = y₀)
     (hH : ∀ g, FundamentalGroup.mapOfEq (e : C(X, Y)) h g ∈ H' ↔ g ∈ H)
     (q : SubgroupQuotient x₀ H) :
-    subgroupQuotientProj y₀ H' (SubgroupQuotient.homeomorphOfEq e h hH q) =
+    subgroupQuotientProj y₀ H' (SubgroupQuotient.congr e h hH q) =
       e (subgroupQuotientProj x₀ H q) :=
   subgroupQuotientProj_map _ h (fun g hg ↦ (hH g).2 hg) q
 

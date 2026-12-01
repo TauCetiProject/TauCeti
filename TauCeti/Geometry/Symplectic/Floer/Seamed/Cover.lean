@@ -602,7 +602,7 @@ carries the subgroup of the first cover onto that of the second. -/
 def referenceCylinderCoverSymm :
     ReferenceCylinderCover γ₀ Iω Ic ≃ₜ
       ReferenceCylinderCover (SeamedPath.symmHomeomorph φ γ₀) Iω' Ic' :=
-  SubgroupQuotient.homeomorphOfEq (seamedPathComponentSymm γ₀) (seamedPathComponentSymm_self γ₀)
+  SubgroupQuotient.congr (seamedPathComponentSymm γ₀) (seamedPathComponentSymm_self γ₀)
     (mapOfEq_seamedPathComponentSymm_mem_referenceCylinderCoverSubgroup_iff γ₀ hω hc)
 
 /-- Reversal of reference cylinders sends the class of a point of the universal cover of the path
@@ -613,7 +613,7 @@ theorem referenceCylinderCoverSymm_mk (u : UniversalCover (pathComponentSelf γ�
       Quotient.mk'' (UniversalCover.map (seamedPathComponentSymm γ₀ :
         C(pathComponent γ₀, pathComponent (SeamedPath.symmHomeomorph φ γ₀)))
         (seamedPathComponentSymm_self γ₀) u) :=
-  SubgroupQuotient.homeomorphOfEq_mk _ _ _ u
+  SubgroupQuotient.congr_mk _ _ _ u
 
 /-- The inverse of reversal of reference cylinders is induced by the inverse reversal of seamed
 paths: it sends the class of a point of the universal cover of the path component of `γ₀⁻` to the
@@ -626,7 +626,7 @@ theorem referenceCylinderCoverSymm_symm_mk
         C(pathComponent (SeamedPath.symmHomeomorph φ γ₀), pathComponent γ₀))
         ((seamedPathComponentSymm γ₀).symm_apply_eq.mpr (seamedPathComponentSymm_self γ₀).symm)
         u) :=
-  SubgroupQuotient.homeomorphOfEq_symm_mk _ _ _ u
+  SubgroupQuotient.congr_symm_mk _ _ _ u
 
 /-- **Reversal of reference cylinders lies over reversal of seamed paths.** -/
 @[simp]
@@ -635,14 +635,14 @@ theorem referenceCylinderCoverProj_referenceCylinderCoverSymm
     referenceCylinderCoverProj (SeamedPath.symmHomeomorph φ γ₀) Iω' Ic'
         (referenceCylinderCoverSymm γ₀ hω hc e) =
       seamedPathComponentSymm γ₀ (referenceCylinderCoverProj γ₀ Iω Ic e) :=
-  subgroupQuotientProj_homeomorphOfEq _ _ _ e
+  subgroupQuotientProj_congr _ _ _ e
 
 /-- Reversal of reference cylinders sends the constant cylinder at `γ₀` to the constant cylinder
 at the reversed path. -/
 theorem referenceCylinderCoverSymm_basepoint :
     referenceCylinderCoverSymm γ₀ hω hc (SubgroupQuotient.basepoint _ _) =
       SubgroupQuotient.basepoint _ _ :=
-  SubgroupQuotient.homeomorphOfEq_basepoint _ _ _
+  SubgroupQuotient.congr_basepoint _ _ _
 
 /-- **Reversal of reference cylinders intertwines the deck actions by negation.** The period
 groups of `γ₀` and of the reversed path are the same subgroup `Γ` of `ℝ × ℤ`
