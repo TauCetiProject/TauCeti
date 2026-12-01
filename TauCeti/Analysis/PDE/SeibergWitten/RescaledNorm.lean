@@ -10,6 +10,8 @@ import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # The rescaled Hilbert norms of Taubes's gluing construction
@@ -167,6 +169,14 @@ theorem rescaledFieldNormSq_eq_sum_sq (s : ℕ) (h : ℝ) (b : V → B) (ζ : V 
           4 := by
   rw [rescaledFieldNormSq_eq_rescaledTargetNormSq, rescaledTargetNormSq_eq_sum_sq,
     rescaledTargetNormSq_eq_sum_sq]
+
+/-- **The target norm of order zero** is the squared `L²` norm, at every scale:
+`‖y‖_(F_(r,0))² = ∫ |y|²` for an almost everywhere strongly measurable `y`. -/
+theorem rescaledTargetNormSq_one_eq_integral (h : ℝ) {y : V → T}
+    (hy : AEStronglyMeasurable y volume) :
+    rescaledTargetNormSq 1 h y = ∫ x, ‖y x‖ ^ 2 := by
+  rw [rescaledTargetNormSq, Finset.sum_range_one, pow_zero, one_mul, lpNorm_iteratedFDeriv_zero,
+    lpNorm_two_eq_sqrt_integral_norm_sq hy, Real.sq_sqrt (integral_nonneg fun _ ↦ by positivity)]
 
 @[simp]
 theorem rescaledTargetNormSq_zero (s : ℕ) (h : ℝ) : rescaledTargetNormSq s h (0 : V → T) = 0 := by
