@@ -41,6 +41,9 @@ reduction to `GL_m(k)` is surjective, and this file computes in terms of the res
 * `TauCeti.index_iwahori_fin_two`: `[GL₂(R) : Iw] = q + 1`.
 * `TauCeti.iwahoriQuotientEquiv`: `Iw ⧸ Iw₁ ≃* (m → kˣ)`.
 * `TauCeti.relIndex_iwahoriOne_iwahori`: `[Iw : Iw₁] = (q - 1) ^ #m`.
+* `TauCeti.exists_mem_iwahoriOne_mul_row_bot_eq_zero`: an element of the line-stabilizer parahoric
+  subgroup (`g i ⊥ ∈ 𝔪` for `i ≠ ⊥`) can be left-multiplied by an element of `Iw₁` to clear its
+  `⊥`-row off the diagonal.
 
 ## Implementation notes
 
@@ -60,6 +63,11 @@ modulo `maximalIdeal R` are stated over `R ⧸ maximalIdeal R`; this file restat
   `grh/src/Lib/LocalGL/Iwahori/QuadraticRelation.lean` of `lsernau/grh-lean`
   (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic PBC).
+* `TauCeti.exists_mem_iwahoriOne_mul_row_bot_eq_zero` is adapted from
+  `New.Patching.exists_clear_first_row` in `grh/src/Lib/LocalGL/Iwahori/SphericalExponents.lean`
+  of `lsernau/grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
+  Anthropic PBC), generalized here to an arbitrary commutative local ring `R` and finite linearly
+  ordered index type `m`.
 -/
 
 public section
@@ -159,5 +167,25 @@ theorem relIndex_iwahoriOne_iwahori :
   -- by definition.
   exact relIndex_upperUnitriangularCongruenceSubgroup_upperTriangularCongruenceSubgroup
     (ringJacobson_eq_maximalIdeal R).ge
+
+/-- **Clearing the `⊥`-row in the line-stabilizer parahoric.** Over a commutative local ring `R`,
+if `g : GL m R` lies in the parahoric subgroup `parahoricSubgroup (fun i ↦ decide (i = ⊥)) 𝔪`
+(so `g i ⊥ ∈ 𝔪` for all `i ≠ ⊥`), then there exists `u ∈ iwahoriOne m R` such that the `⊥`-row of
+`u * g` vanishes off `(⊥, ⊥)`. -/
+theorem exists_mem_iwahoriOne_mul_row_bot_eq_zero [OrderBot m] {g : GL m R}
+    (hg : g ∈ parahoricSubgroup (fun i : m ↦ decide (i = ⊥)) (maximalIdeal R)) :
+    ∃ u ∈ iwahoriOne m R, ∀ j ≠ (⊥ : m), ((u * g : GL m R) : Matrix m m R) ⊥ j = 0 := by
+  obtain ⟨r, hr_inv, hr⟩ := Matrix.GeneralLinearGroup.exists_isUnit_inv_apply_and_apply g ⊥
+  rw [mem_parahoricSubgroup] at hg
+  have hr_eq : r = ⊥ := by
+    by_contra hne
+    exact (mem_maximalIdeal _).mp (hg r ⊥ (by simp [hne])) hr
+  subst hr_eq
+  obtain ⟨u, hu, hrow⟩ := exists_mem_upperUnitriangularGroup_mul_row_bot_eq_zero hr_inv
+  refine ⟨u, ?_, hrow⟩
+  rw [iwahoriOne, mem_upperUnitriangularCongruenceSubgroup_iff]
+  rw [UpperUnitriangularGroup.mem_iff] at hu
+  exact ⟨fun i j hji ↦ by rw [hu.isUpperTriangular hji]; exact Ideal.zero_mem _,
+    fun i ↦ by rw [hu.apply_diag i, sub_self]; exact Ideal.zero_mem _⟩
 
 end TauCeti

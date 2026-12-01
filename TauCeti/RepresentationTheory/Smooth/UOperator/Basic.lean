@@ -55,6 +55,10 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
   `C`, `U_t` on `V^C` as the average of the translates `ρ(q t)`, `q ∈ C ⧸ (C ∩ t C t⁻¹)`.
 * `Representation.doubleCosetOperator_apply_eq_relIndex_smul_uOperator`: for `C ∩ t C t⁻¹` open
   in `C`, `[C t C] = [C : C ∩ t C t⁻¹] • U_t` on `V^C`.
+* `Representation.apply_uOperator_of_forall_exists_conj_mem`,
+  `Representation.apply_doubleCosetOperator_of_forall_exists_conj_mem`: for compact subgroups
+  `C ≤ P` of invertible pro-order, `U_t` and `[C t C]` preserve `C`-fixed `P`-eigenvectors under a
+  left-`C` clearing condition.
 
 ## References
 
@@ -69,6 +73,10 @@ Anthropic PBC) proves the cases of the pro-`p` Iwahori subgroup of `GL_N` in
 `New.iwahoriHeckeHom`) and `src/Lib/LocalGL/Iwahori/HeckeDegrees.lean`
 (`New.heckeFun_iwahoriDoubleCoset_eq_iwahoriDegree_smul`); the general statements here, for any
 compact subgroup and any splitting, were written independently of its code.
+`Representation.apply_uOperator_of_forall_exists_conj_mem` and
+`Representation.apply_doubleCosetOperator_of_forall_exists_conj_mem` are adapted from
+`New.Patching.parahoricEigenspace_mem_invtSubmodule` in
+`src/Lib/LocalGL/Iwahori/SphericalExponents.lean` of grh-lean.
 -/
 
 public section
@@ -264,5 +272,118 @@ theorem uOperator_apply_mem_subrepresentation (W : Subrepresentation ρ) (t : G)
   rw [uOperator_apply]
   exact smoothAverage_apply_mem (ρ.comp C.subtype) hC (W.res C.subtype)
     (W.apply_mem_toSubmodule t hv)
+
+section Eigenspace
+
+open scoped Pointwise
+
+private theorem uOperator_apply_mul_of_clear {P : Subgroup G} (hCP : C ≤ P)
+    {t : G} {c : G → A} {y : V}
+    (hyC : y ∈ invariants (ρ.comp C.subtype)) (hyP : ∀ k ∈ P, ρ k y = c k • y)
+    (hclear : ∀ m ∈ P, ∃ u ∈ C, t⁻¹ * (u * m) * t ∈ P ∧ c (t⁻¹ * (u * m) * t) = c (u * m))
+    {p g : G} (hp : p ∈ P) (hgP : g ∈ P) (hgy : ρ g y = y) :
+    smoothAverage (ρ.comp C.subtype) hC (ρ p (ρ g (ρ t y))) = ρ.uOperator C hC t (ρ p y) := by
+  obtain ⟨u, hu, hconj_mem, hc_eq⟩ := hclear (p * g) (P.mul_mem hp hgP)
+  have hmove : ρ (u * (p * g)) (ρ t y) = ρ t (ρ (u * (p * g)) y) := by
+    have hL : ρ (u * (p * g)) (ρ t y) = ρ t (ρ (t⁻¹ * (u * (p * g)) * t) y) := by
+      rw [← mul_apply_eq_comp, ← map_mul, ← mul_apply_eq_comp, ← map_mul]
+      congr 2; group
+    rw [hL, hyP _ hconj_mem, hc_eq, ← hyP _ (P.mul_mem (hCP hu) (P.mul_mem hp hgP))]
+  have happly := smoothAverage_apply_apply (ρ.comp C.subtype) hC ⟨u, hu⟩ (ρ (p * g) (ρ t y))
+  have hu_fix : ρ u (ρ p y) = ρ p y := by
+    rw [hyP p hp, map_smul, mem_invariants_comp_subtype_iff.1 hyC hu]
+  have hpg : ρ p (ρ g (ρ t y)) = ρ (p * g) (ρ t y) := by rw [map_mul, mul_apply_eq_comp]
+  have hupg : ρ u (ρ (p * g) (ρ t y)) = ρ (u * (p * g)) (ρ t y) := by
+    rw [map_mul ρ u (p * g), mul_apply_eq_comp]
+  rw [uOperator_apply, hpg, ← happly, MonoidHom.comp_apply, Subgroup.coe_subtype, hupg, hmove,
+    map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hgy, hu_fix]
+
+private theorem apply_smoothAverage_stabilizer_eq_uOperator {P : Subgroup G} (hCP : C ≤ P)
+    {t : G} {c : G → A} {y : V}
+    (hyC : y ∈ invariants (ρ.comp C.subtype)) (hyP : ∀ k ∈ P, ρ k y = c k • y)
+    (hclear : ∀ m ∈ P, ∃ u ∈ C, t⁻¹ * (u * m) * t ∈ P ∧ c (t⁻¹ * (u * m) * t) = c (u * m))
+    [CompactSpace ↥(P ⊓ ρ.stabilizer y)] (hS_pro : TauCeti.HasUnitProOrder A ↥(P ⊓ ρ.stabilizer y))
+    {p : G} (hp : p ∈ P) :
+    ρ p (smoothAverage (ρ.comp (P ⊓ ρ.stabilizer y).subtype) hS_pro (ρ t y)) =
+      ρ.uOperator C hC t (ρ p y) := by
+  let S : Subgroup G := P ⊓ ρ.stabilizer y
+  have hCfix : ρ p (smoothAverage (ρ.comp S.subtype) hS_pro (ρ t y)) ∈
+      invariants (ρ.comp C.subtype) := by
+    rw [mem_invariants_comp_subtype_iff]
+    intro u hu
+    have hconj : p⁻¹ * u * p ∈ S :=
+      Subgroup.mem_inf.mpr ⟨P.mul_mem (P.mul_mem (P.inv_mem hp) (hCP hu)) hp,
+        mem_stabilizer.mpr <| by
+          rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hyP p hp,
+            map_smul, mem_invariants_comp_subtype_iff.1 hyC hu, ← hyP p hp, ← mul_apply_eq_comp,
+            ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]⟩
+    have h1 := apply_smoothAverage_apply (ρ.comp S.subtype) hS_pro ⟨p⁻¹ * u * p, hconj⟩ (ρ t y)
+    have h2 := congrArg (ρ p) h1
+    rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← mul_apply_eq_comp, ← map_mul,
+      show p * (p⁻¹ * u * p) = u * p by group, map_mul, mul_apply_eq_comp] at h2
+    exact h2
+  have hconst (g : S) :
+      (smoothAverage (ρ.comp C.subtype) hC ∘ₗ ρ p) ((ρ.comp S.subtype) g (ρ t y)) =
+        (smoothAverage (ρ.comp C.subtype) hC ∘ₗ ρ p) (ρ t y) := by
+    simp only [LinearMap.comp_apply, MonoidHom.comp_apply, Subgroup.coe_subtype]
+    rw [uOperator_apply_mul_of_clear ρ C hC hCP hyC hyP hclear hp g.property.1 g.property.2,
+      ← uOperator_apply_mul_of_clear ρ C hC hCP hyC hyP hclear hp P.one_mem (by simp),
+      map_one, one_apply_eq_self]
+  calc ρ p (smoothAverage (ρ.comp S.subtype) hS_pro (ρ t y))
+      = (smoothAverage (ρ.comp C.subtype) hC ∘ₗ ρ p)
+          (smoothAverage (ρ.comp S.subtype) hS_pro (ρ t y)) :=
+        (smoothAverage_apply_of_mem_invariants _ hC hCfix).symm
+    _ = (smoothAverage (ρ.comp C.subtype) hC ∘ₗ ρ p) (ρ t y) :=
+        map_smoothAverage_of_forall_apply_eq (ρ.comp S.subtype) hS_pro _ hconst
+    _ = ρ.uOperator C hC t (ρ p y) := by
+        simpa using uOperator_apply_mul_of_clear ρ C hC hCP hyC hyP hclear hp P.one_mem (by simp)
+
+/-- **Invariance of `C`-fixed `P`-eigenvectors under `U_t`.** Let `C ≤ P` be compact subgroups of
+invertible pro-order in `A`, and suppose every `m ∈ P` admits `u ∈ C` with `t⁻¹ * (u * m) * t ∈ P`
+and `c (t⁻¹ * (u * m) * t) = c (u * m)`. If `y ∈ V^C` satisfies `ρ k y = c k • y` for all `k ∈ P`,
+then `ρ.uOperator C hC t y` also satisfies `ρ k (ρ.uOperator C hC t y) = c k • ρ.uOperator C hC t y`
+for all `k ∈ P`. -/
+theorem apply_uOperator_of_forall_exists_conj_mem {P : Subgroup G} [CompactSpace P] (hCP : C ≤ P)
+    (hP : TauCeti.HasUnitProOrder A P) {t : G} {c : G → A} {y : V}
+    (hyC : y ∈ invariants (ρ.comp C.subtype)) (hyP : ∀ k ∈ P, ρ k y = c k • y)
+    (hclear : ∀ m ∈ P, ∃ u ∈ C, t⁻¹ * (u * m) * t ∈ P ∧ c (t⁻¹ * (u * m) * t) = c (u * m))
+    {k : G} (hk : k ∈ P) :
+    ρ k (ρ.uOperator C hC t y) = c k • ρ.uOperator C hC t y := by
+  let S : Subgroup G := P ⊓ ρ.stabilizer y
+  have hS_open : IsOpen ((S.subgroupOf P : Subgroup P) : Set P) := by
+    simpa [S, Subgroup.coe_subgroupOf] using
+      (IsSmooth.isOpen_stabilizer (ρ := ρ) y).preimage
+        (continuous_subtypeVal : Continuous P.subtype)
+  have hS_compact : CompactSpace S := by
+    refine isCompact_iff_compactSpace.mp ?_
+    have himg : (S : Set G) = Subtype.val '' ((S.subgroupOf P : Subgroup P) : Set P) := by
+      ext g; simp [S, Subgroup.mem_subgroupOf, and_comm]
+    rw [himg]
+    exact ((S.subgroupOf P).isClosed_of_isOpen hS_open).isCompact.image continuous_subtypeVal
+  have hS_pro : TauCeti.HasUnitProOrder A S :=
+    (Subgroup.hasUnitProOrder_subgroupOf_iff (inf_le_left : S ≤ P)).mp (hP.of_isOpen hS_open)
+  have havg : smoothAverage (ρ.comp S.subtype) hS_pro (ρ t y) = ρ.uOperator C hC t y := by
+    simpa using
+      apply_smoothAverage_stabilizer_eq_uOperator ρ C hC hCP hyC hyP hclear hS_pro P.one_mem
+  rw [← havg, apply_smoothAverage_stabilizer_eq_uOperator ρ C hC hCP hyC hyP hclear hS_pro hk,
+    hyP k hk, map_smul, havg]
+
+include hC in
+/-- **Invariance of `C`-fixed `P`-eigenvectors under the double coset operator `[C t C]`.**
+Under the hypotheses of `apply_uOperator_of_forall_exists_conj_mem` together with `C ∩ t C t⁻¹`
+being open in `C` (`hopen`), the double coset operator `ρ.doubleCosetOperator C t` preserves the
+`C`-fixed vectors on which `P` acts by `k ↦ c k`. -/
+theorem apply_doubleCosetOperator_of_forall_exists_conj_mem {P : Subgroup G} [CompactSpace P]
+    (hCP : C ≤ P) (hP : TauCeti.HasUnitProOrder A P) {t : G}
+    (hopen : IsOpen (((ConjAct.toConjAct t • C).subgroupOf C : Subgroup C) : Set C))
+    {c : G → A} {y : V}
+    (hyC : y ∈ invariants (ρ.comp C.subtype)) (hyP : ∀ k ∈ P, ρ k y = c k • y)
+    (hclear : ∀ m ∈ P, ∃ u ∈ C, t⁻¹ * (u * m) * t ∈ P ∧ c (t⁻¹ * (u * m) * t) = c (u * m))
+    {k : G} (hk : k ∈ P) :
+    ρ k (ρ.doubleCosetOperator C t y) = c k • ρ.doubleCosetOperator C t y := by
+  rw [doubleCosetOperator_apply_eq_relIndex_smul_uOperator ρ C hC hopen hyC, map_nsmul,
+    apply_uOperator_of_forall_exists_conj_mem ρ C hC hCP hP hyC hyP hclear hk, smul_comm]
+
+end Eigenspace
 
 end Representation
