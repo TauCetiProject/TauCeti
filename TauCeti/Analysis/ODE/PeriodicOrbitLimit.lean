@@ -94,13 +94,15 @@ integral below `ε` (`TauCeti.eventually_exists_mem_Icc_integral_norm_sq_sliceDe
 cluster point of the loops in the topology of uniform convergence is approached by loops at
 `σ_n → ∞` with defect tending to zero (`TauCeti.exists_tendstoUniformly_of_mapClusterPt`) and is a
 `1`-periodic solution (`TauCeti.periodic_and_hasDerivAt_of_mapClusterPt`). These cluster points form
-the ω-limit set of a continuous curve in a compact set, which is preconnected. If the `1`-periodic
-solutions in `K` that arise as uniform cluster points of the loops are isolated from each other in
-the uniform distance, it is therefore a single solution `x`, and the loops converge uniformly to
-`x` as `s → ∞` (`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_mapClusterPt` and
-`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atTop`). This is how nondegeneracy of the
-periodic orbits in the end's homotopy sector turns the accumulation along a sequence into
-convergence along the whole end.
+the ω-limit set of a continuous curve in a compact set, which is preconnected. If there exists a
+witnessed subsequential uniform-limit `1`-periodic solution `x` in `K` that is isolated in the
+uniform distance among `1`-periodic solutions in `K` arising as subsequential uniform limits of the
+loops, the ω-limit set is therefore `{x}` and the loops converge uniformly to `x` as `s → ∞`
+(`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_isolated_clusterPt`, with
+`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_mapClusterPt` and
+`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atTop` as corollaries). This is how
+nondegeneracy of the periodic orbits in the end's homotopy sector turns the accumulation along a
+sequence into convergence along the whole end.
 
 The defect does not see the direction of `s`, so reflecting `(s, t) ↦ (-s, t)` gives the same
 statements on a half-cylinder `s < a` at the negative end `s → -∞`

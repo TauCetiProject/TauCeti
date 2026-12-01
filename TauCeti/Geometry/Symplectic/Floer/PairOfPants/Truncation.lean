@@ -794,8 +794,8 @@ theorem setIntegral_truncation_eq_rectangleIntegral {φ : RoughForm I M F 2}
 
 /-- Integrals over `S` of functions `f` integrable on `S` are the limits of the integrals over its
 truncations `S_R` as `R → ∞`. -/
-theorem tendsto_setIntegral_truncation {f : ℝ × ℝ → ℝ}
-    (hf : IntegrableOn f thricePuncturedSphereReal) :
+theorem tendsto_setIntegral_truncation {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {f : ℝ × ℝ → G} (hf : IntegrableOn f thricePuncturedSphereReal) :
     Filter.Tendsto (fun R : ℝ => ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R, f z)
       Filter.atTop (nhds (∫ z in thricePuncturedSphereReal, f z)) := by
   have hU : ⋃ R : ℝ, Complex.equivRealProdCLM.symm ⁻¹' truncation R =
