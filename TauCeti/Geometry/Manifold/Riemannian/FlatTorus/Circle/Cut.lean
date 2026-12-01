@@ -190,9 +190,9 @@ theorem exists_mem_cyclicDistanceCutLifts {q : Fin (m + 1) → FlatTorus 1}
 
 /-- **The winding number of a lift is determined by the tuple it lifts**, when every cut-off is
 less than `1 / 2`. -/
-theorem eq_of_circleMk_comp_eq (hδ : ∀ i, δ i < 1 / 2) {k k' : ℤ} {y y' : Fin (m + 1) → ℝ}
-    (hy : y ∈ cyclicDistanceCutLifts δ k) (hy' : y' ∈ cyclicDistanceCutLifts δ k')
-    (h : circleMk ∘ y = circleMk ∘ y') : k = k' := by
+theorem eq_of_mem_cyclicDistanceCutLifts_of_circleMk_comp_eq (hδ : ∀ i, δ i < 1 / 2)
+    {k k' : ℤ} {y y' : Fin (m + 1) → ℝ} (hy : y ∈ cyclicDistanceCutLifts δ k)
+    (hy' : y' ∈ cyclicDistanceCutLifts δ k') (h : circleMk ∘ y = circleMk ∘ y') : k = k' := by
   -- The two lifts differ by integers `nᵢ`.
   choose n hn using fun i ↦ circleMk_eq_circleMk_iff.1 (congrFun h i).symm
   -- They form a lift of winding number `k' - k` with cut-offs `2 δᵢ < 1`, whose steps are
@@ -296,7 +296,7 @@ theorem cyclicDistanceCutWinding_eq_iff (hδ : ∀ i, δ i < 1 / 2)
     cyclicDistanceCutWinding q = k ↔ ∃ y ∈ cyclicDistanceCutLifts δ k, circleMk ∘ y = q := by
   obtain ⟨y, hy, hyq⟩ := exists_mem_cyclicDistanceCutLifts_cyclicDistanceCutWinding q
   refine ⟨fun h ↦ h ▸ ⟨y, hy, hyq⟩, fun ⟨y', hy', hy'q⟩ ↦ ?_⟩
-  exact eq_of_circleMk_comp_eq hδ hy hy' (hyq.trans hy'q.symm)
+  exact eq_of_mem_cyclicDistanceCutLifts_of_circleMk_comp_eq hδ hy hy' (hyq.trans hy'q.symm)
 
 /-- The winding number of a tuple of the cut is bounded by the sum of the cut-offs. -/
 theorem abs_cyclicDistanceCutWinding_le (q : cyclicDistanceCut (X := FlatTorus 1) δ) :
