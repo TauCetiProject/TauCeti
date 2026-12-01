@@ -64,6 +64,8 @@ not microlocally smooth.
   `T` with modified cutoffs.
 * `Distribution.waveFrontSet_smul`, `Distribution.waveFrontSet_conj`: nonzero scalar multiples
   have the same wave front set, and complex conjugation reflects the frequencies.
+* `Distribution.isMicrolocallySmoothAt_neg_iff_of_mapCLM_conj_eq`: a real distribution is
+  microlocally smooth at `(x, -ξ)` exactly when it is at `(x, ξ)`.
 * `Distribution.localFourier_eq_fourier`: where `T` is a locally integrable function `f`, the
   localized Fourier transform is the Fourier transform of `φ f`.
 * `Distribution.isMicrolocallySmoothAt_of_apply_eq_integral`: there is no wave front set over an
@@ -335,6 +337,14 @@ theorem isMicrolocallySmoothAt_of_notMem_waveFrontSet {T : 𝓓'(Ω, ℂ)} {x ξ
     (hξ : ξ ≠ 0) (h : (x, ξ) ∉ T.waveFrontSet) : T.IsMicrolocallySmoothAt x ξ :=
   not_not.1 fun hs => h ⟨hx, hξ, hs⟩
 
+/-- Microlocal smoothness passes to a distribution with a smaller wave front set: if
+`WF(S) ⊆ WF(T)` and `T` is microlocally smooth at `(x, ξ)` with `x ∈ Ω` and `ξ ≠ 0`, then so is
+`S`. -/
+theorem IsMicrolocallySmoothAt.of_waveFrontSet_subset {S T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (hST : S.waveFrontSet ⊆ T.waveFrontSet) (hx : x ∈ Ω) (hξ : ξ ≠ 0)
+    (h : T.IsMicrolocallySmoothAt x ξ) : S.IsMicrolocallySmoothAt x ξ :=
+  isMicrolocallySmoothAt_of_notMem_waveFrontSet hx hξ fun hm ↦ (hST hm).2.2 h
+
 /-- The wave front set lies in `Ω × (E \ {0})`. -/
 theorem waveFrontSet_subset (T : 𝓓'(Ω, ℂ)) :
     T.waveFrontSet ⊆ (Ω : Set E) ×ˢ {0}ᶜ :=
@@ -480,6 +490,14 @@ theorem waveFrontSet_conj (T : 𝓓'(Ω, ℂ)) :
       Prod.map id Neg.neg ⁻¹' T.waveFrontSet := by
   ext ⟨x, ξ⟩
   simp [isMicrolocallySmoothAt_conj_iff]
+
+/-- A real distribution, one fixed by complex conjugation, is microlocally smooth at `(x, -ξ)`
+exactly when it is microlocally smooth at `(x, ξ)`. -/
+theorem isMicrolocallySmoothAt_neg_iff_of_mapCLM_conj_eq {T : 𝓓'(Ω, ℂ)}
+    (hT : mapCLM conjCLE.toContinuousLinearMap T = T) {x ξ : E} :
+    T.IsMicrolocallySmoothAt x (-ξ) ↔ T.IsMicrolocallySmoothAt x ξ := by
+  conv_rhs => rw [← hT]
+  exact isMicrolocallySmoothAt_conj_iff.symm
 
 /-! ### Support, smooth functions and point masses -/
 
