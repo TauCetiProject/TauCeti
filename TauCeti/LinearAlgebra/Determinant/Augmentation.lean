@@ -42,7 +42,8 @@ counted.
 * `LinearMap.detLineFstEquiv`: the determinant line of the projection `N × V → N` is `det V`.
 * `LinearMap.detLineEquivProd`: the isomorphism `det f ≃ det (f.prod g) ⊗ det V`.
 * `LinearMap.detLineEquivOfBijectiveProd`: for bijective `f.prod g`, the isomorphism
-  `det f ≃ det V`, with its value `LinearMap.coe_detLineEquivOfBijectiveProd_tmul`.
+  `det f ≃ det V`, with its value `LinearMap.coe_detLineEquivOfBijectiveProd_tmul` and its
+  naturality in `g` (`LinearMap.detLineEquivOfBijectiveProd_eq_trans_detLineCongr`).
 
 ## References
 
@@ -255,6 +256,29 @@ theorem coe_detLineEquivOfBijectiveProd_tmul (h : Function.Bijective (f.prod g))
   -- `fst ∘ₗ f.prod g` is `f` by definition (`LinearMap.fst_prod` is proved by `rfl`), and
   -- `((f.prod g) x).2` is `g x`.
   coe_lid_detLineCompEquiv_fst_tmul (f.prod g) h u φ e
+
+/-- **Naturality of `LinearMap.detLineEquivOfBijectiveProd` in the conditions.** If the conditions
+`g'` are the conditions `g` followed by an isomorphism `ψ : V ≃ V'`, the isomorphism
+`det f ≃ det V'` of `g'` is that of `g` followed by the isomorphism `det V ≃ det V'` induced by
+`ψ`. For instance, listing finitely many point conditions in another order permutes the factors of
+`V`, and transports the isomorphism along the permutation. -/
+theorem detLineEquivOfBijectiveProd_eq_trans_detLineCongr {V' : Type*} [AddCommGroup V']
+    [Module K V'] [FiniteDimensional K V'] {g' : M →ₗ[K] V'} (ψ : V ≃ₗ[K] V')
+    (hg : ∀ m, g' m = ψ (g m)) (h : Function.Bijective (f.prod g))
+    (h' : Function.Bijective (f.prod g')) :
+    f.detLineEquivOfBijectiveProd g' h' =
+      f.detLineEquivOfBijectiveProd g h ≪≫ₗ ψ.detLineCongr := by
+  have := finite_ker_of_injective_prod h.1
+  -- Both sides are linear, so it suffices to compare them on `u₁ ∧ ⋯ ∧ uₙ ⊗ φ`.
+  refine LinearEquiv.toLinearMap_injective (TensorProduct.ext ?_)
+  refine LinearMap.ext_on_range (exteriorPower.ιMulti_span K _ (ker f))
+    fun u ↦ LinearMap.ext fun φ ↦ Subtype.ext ?_
+  simp only [compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+    coe_detLineEquivOfBijectiveProd_tmul f g' h' u φ 0, LinearEquiv.coe_detLineCongr,
+    coe_detLineEquivOfBijectiveProd_tmul f g h u φ 0, map_smul, ExteriorAlgebra.map_apply_ιMulti]
+  congr 2
+  funext i
+  simp [hg]
 
 end Bijective
 
