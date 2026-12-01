@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Representation
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
 
 /-!
 # Evaluation of expanded double categories
@@ -71,5 +72,43 @@ theorem expandEval_map {a b c d : O} {p : Edge (pathCategory O H.toQuiver) a b}
 theorem expandEval_horizontalGlobularFunctor (a b : O) :
     D.expandEval.horizontalGlobularFunctor a b = D.expandHorizontalEval a b := by
   rfl
+
+/-- Changing an expanded top boundary by its canonical comparison evaluates to equality
+transport in the original double category. -/
+@[simp]
+theorem expand_changeTop {a b c d : O}
+    {p p' : Edge (pathCategory O H.toQuiver) a b}
+    {q : Edge (pathCategory O H.toQuiver) c d}
+    {l : Edge (pathCategory O V.toQuiver) a c}
+    {r : Edge (pathCategory O V.toQuiver) b d}
+    (hp : @composePath O H _ _ p = @composePath O H _ _ p')
+    (α : D.expand.Cell p q l r) :
+    D.expand.changeTop (D.expandHorizontalIso hp) α =
+      Cell.cast (D := D.toDoubleCategoryStruct) hp rfl rfl rfl α := by
+  calc
+    _ = D.changeTop ((D.expandHorizontalEval a b).mapIso (D.expandHorizontalIso hp)) α :=
+      D.expandEval.map_changeTop _ _
+    _ = _ := by
+      rw [expandHorizontalEval_mapIso]
+      exact D.changeTop_eqToIso _ α
+
+/-- Changing an expanded bottom boundary by its canonical comparison evaluates to equality
+transport in the original double category. -/
+@[simp]
+theorem expand_changeBottom {a b c d : O}
+    {p : Edge (pathCategory O H.toQuiver) a b}
+    {q q' : Edge (pathCategory O H.toQuiver) c d}
+    {l : Edge (pathCategory O V.toQuiver) a c}
+    {r : Edge (pathCategory O V.toQuiver) b d}
+    (hq : @composePath O H _ _ q = @composePath O H _ _ q')
+    (α : D.expand.Cell p q l r) :
+    D.expand.changeBottom (D.expandHorizontalIso hq) α =
+      Cell.cast (D := D.toDoubleCategoryStruct) rfl hq rfl rfl α := by
+  calc
+    _ = D.changeBottom ((D.expandHorizontalEval c d).mapIso (D.expandHorizontalIso hq)) α :=
+      D.expandEval.map_changeBottom _ _
+    _ = _ := by
+      rw [expandHorizontalEval_mapIso]
+      exact D.changeBottom_eqToIso _ α
 
 end TauCeti.StrictDoubleCategory

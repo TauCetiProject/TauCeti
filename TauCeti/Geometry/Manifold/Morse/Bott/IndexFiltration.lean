@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Int.Interval
 public import TauCeti.Geometry.Manifold.Morse.Bott.FirstDifferential
 
 /-!
@@ -32,12 +33,17 @@ by these correspondences `F_CD` with `λ_C - λ_D = 1`
 
 * `TauCeti.BottChainData.indexSpectralSequence`: the spectral sequence of the index filtration.
 * `TauCeti.BottChainData.indexSpectralSequenceFirstPageXIso`: its first page.
+* `TauCeti.BottChainData.indexSpectralSequenceFirstPageXIsoX`: its first page for Bott data with
+  zero boundary, the chains of the bands.
 
 ## Main results
 
 * `TauCeti.BottChainData.indexSpectralSequence_first_page_d_homologyπ`: the first differential
   sends the class of a cycle on the components of rank `q + 2` to the class of its correspondences
   to the components of rank `q + 1`.
+* `TauCeti.BottChainData.indexSpectralSequenceFirstPageXIsoX_hom_page_two_d`: for Bott data with
+  zero boundary, the first differential sends a chain on the components of rank `q + 2` to the part
+  of its Bott differential on the components of rank `q + 1`.
 
 ## References
 
@@ -77,12 +83,20 @@ noncomputable abbrev indexSpectralSequence :=
   B.spectralSequence (fun C ↦ (B.rank C : ℝ)) (B.pushforward_eq_zero_of_natCast_rank_le hrank)
     hboundary hpushforward (a := fun q : ℤ ↦ (q : ℝ)) Int.cast_mono
 
-/-- A natural number lies in the band `Ioc q (q + 1)` of the index filtration exactly when it
-is `q + 1`. -/
-private theorem natCast_mem_Ioc_intCast_iff (m : ℕ) (q : ℤ) :
-    (m : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ) ↔ (m : ℤ) = q + 1 := by
-  rw [mem_Ioc, show (m : ℝ) = ((m : ℤ) : ℝ) by norm_cast, Int.cast_lt, Int.cast_le]
-  lia
+/-- A component lies in the band `Ioc q (q + 1)` of the index filtration exactly when its
+negative-normal rank is `q + 1`. -/
+theorem natCast_rank_mem_indexBand_iff (C : ι) (q : ℤ) :
+    (B.rank C : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ) ↔ (B.rank C : ℤ) = q + 1 :=
+  natCast_mem_Ioc_intCast_iff _ _
+
+/-- Two components in the same band `Ioc q (q + 1)` of the index filtration have the same
+negative-normal rank. -/
+theorem natCast_rank_eq_of_mem_indexBand (q : ℤ) (C D : ι)
+    (hC : (B.rank C : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ))
+    (hD : (B.rank D : ℝ) ∈ Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ)) :
+    (B.rank C : ℝ) = B.rank D := by
+  rw [natCast_rank_mem_indexBand_iff] at hC hD
+  exact_mod_cast hC.trans hD.symm
 
 /-- **The first page of the index spectral sequence.** The object at `(p, q)` on the first page
 (numbered `2`, as in `CochainComplex.spectralSequence`), with `p + q = -n`, is the direct sum
@@ -95,13 +109,11 @@ noncomputable def indexSpectralSequenceFirstPageXIso [DecidableEq ι] (pq : ℤ 
       ⨁ fun C : {C // (B.rank C : ℤ) = pq.2 + 1} ↦ (ModuleCat.uliftFunctor R).obj
         ((B.componentChains hboundary C.val).homology (n - B.rank C.val)) :=
   B.spectralSequenceFirstPageXIsoBiproduct _ _ hboundary hpushforward Int.cast_mono pq n hn
-      (fun C D hC hD ↦ by
-        rw [natCast_mem_Ioc_intCast_iff] at hC hD
-        exact_mod_cast hC.trans hD.symm) ≪≫
+      (B.natCast_rank_eq_of_mem_indexBand pq.2) ≪≫
     biproduct.whiskerEquiv
       (g := fun C : {C // (B.rank C : ℤ) = pq.2 + 1} ↦ (ModuleCat.uliftFunctor R).obj
         ((B.componentChains hboundary C.val).homology (n - B.rank C.val)))
-      (Equiv.subtypeEquivRight fun C ↦ natCast_mem_Ioc_intCast_iff (B.rank C) pq.2)
+      (Equiv.subtypeEquivRight fun C ↦ B.natCast_rank_mem_indexBand_iff C pq.2)
       fun _ ↦ Iso.refl _
 
 /-- The identification of the first page of the index spectral sequence is that of the
@@ -112,17 +124,11 @@ theorem indexSpectralSequenceFirstPageXIso_def [DecidableEq ι] (pq : ℤ × ℤ
     (hn : pq.1 + pq.2 = -n) :
     B.indexSpectralSequenceFirstPageXIso hboundary hpushforward hrank pq n hn =
       B.spectralSequenceFirstPageXIsoBiproduct _ _ hboundary hpushforward Int.cast_mono pq n hn
-          (fun C D hC hD ↦ by
-            simp only [mem_Ioc] at hC hD
-            norm_cast at hC hD ⊢
-            lia) ≪≫
+          (B.natCast_rank_eq_of_mem_indexBand pq.2) ≪≫
         biproduct.whiskerEquiv
           (g := fun C : {C // (B.rank C : ℤ) = pq.2 + 1} ↦ (ModuleCat.uliftFunctor R).obj
             ((B.componentChains hboundary C.val).homology (n - B.rank C.val)))
-          (Equiv.subtypeEquivRight fun C ↦ by
-            rw [mem_Ioc]
-            norm_cast
-            lia)
+          (Equiv.subtypeEquivRight fun C ↦ B.natCast_rank_mem_indexBand_iff C pq.2)
           fun _ ↦ Iso.refl _ :=
   (rfl)
 
@@ -170,6 +176,46 @@ theorem indexSpectralSequence_first_page_d_homologyπ (p q k : ℤ) (hn : p + (q
         hboundary hpushforward (Ioc (q : ℝ) ((q + 1 : ℤ) : ℝ))).homologyπ k).hom z' :=
   B.spectralSequence_first_page_d_homologyπ _ _ hboundary hpushforward Int.cast_mono p q k hn z z'
     hz'
+
+/-! ### Bott data with zero boundary -/
+
+section ZeroBoundary
+
+variable (hB : ∀ C, B.boundary C = 0)
+
+include hB in
+/-- **The first page of the index spectral sequence of Bott data with zero boundary.** The object
+at `(p, q)` on the first page, with `p + q = -n`, is the module of chains of total degree `n` on the
+components of negative-normal rank `q + 1`. This is
+`TauCeti.BottChainData.spectralSequenceFirstPageXIsoX` for the index filtration. -/
+noncomputable def indexSpectralSequenceFirstPageXIsoX (pq : ℤ × ℤ) (n : ℤ)
+    (hn : pq.1 + pq.2 = -n) :
+    ((B.indexSpectralSequence hboundary hpushforward hrank).page 2).X pq ≅
+      (B.complexOn (fun C ↦ (B.rank C : ℝ)) (B.pushforward_eq_zero_of_natCast_rank_le hrank)
+        hboundary hpushforward (Ioc (pq.2 : ℝ) ((pq.2 + 1 : ℤ) : ℝ))).X n :=
+  B.spectralSequenceFirstPageXIsoX _ _ hboundary hpushforward Int.cast_mono hB pq n hn
+    (B.natCast_rank_eq_of_mem_indexBand pq.2)
+
+/-- **The first differential of the index spectral sequence of Bott data with zero boundary.**
+Under the identifications of the first page with the chains of the bands
+(`TauCeti.BottChainData.indexSpectralSequenceFirstPageXIsoX`), the differential from `pq` to
+`pq' = pq + (2, -1)` sends the class of a chain on the components of rank `pq.2 + 1` to the part of
+its Bott differential on the components of rank `pq'.2 + 1 = pq.2`. This is
+`TauCeti.BottChainData.spectralSequenceFirstPageXIsoX_hom_page_two_d` for the index filtration. -/
+theorem indexSpectralSequenceFirstPageXIsoX_hom_page_two_d {pq pq' : ℤ × ℤ} {n n' : ℤ}
+    (hp : pq'.1 = pq.1 + 2) (hq : pq.2 = pq'.2 + 1) (hn : pq.1 + pq.2 = -n)
+    (hn' : pq'.1 + pq'.2 = -n')
+    (x : ((B.indexSpectralSequence hboundary hpushforward hrank).page 2).X pq) :
+    ((B.indexSpectralSequenceFirstPageXIsoX hboundary hpushforward hrank hB pq' n' hn').hom.hom
+        (((B.indexSpectralSequence hboundary hpushforward hrank).page 2).d pq pq' x)).val =
+      restrictProj R (fun C ↦ (B.rank C : ℝ) ∈ Ioc (pq'.2 : ℝ) ((pq'.2 + 1 : ℤ) : ℝ))
+        (B.differential
+          ((B.indexSpectralSequenceFirstPageXIsoX hboundary hpushforward hrank hB pq n hn).hom.hom
+            x).val) :=
+  B.spectralSequenceFirstPageXIsoX_hom_page_two_d _ _ hboundary hpushforward Int.cast_mono hB hp hq
+    hn hn' (B.natCast_rank_eq_of_mem_indexBand pq.2) (B.natCast_rank_eq_of_mem_indexBand pq'.2) x
+
+end ZeroBoundary
 
 end BottChainData
 
