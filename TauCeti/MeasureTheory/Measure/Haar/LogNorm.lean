@@ -6,42 +6,43 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Pushforward of Haar measure on `(ι → 𝕜)ˣ` under coordinatewise `log ‖·‖`
 
 For a proper normed division ring `𝕜` over `ℝ` (such as `ℝ` or `ℂ`) and an index type `ι`, the
 coordinatewise log-norm map `a ↦ fun x ↦ Real.log ‖a.val x‖` from `(ι → 𝕜)ˣ` to `ι → ℝ` is
-measurable (`MeasureTheory.Measure.measurable_log_norm`), pushes any left-invariant measure `μ` on
-`(ι → 𝕜)ˣ` forward to a left-translation-invariant measure on `ι → ℝ`
-(`MeasureTheory.Measure.isAddLeftInvariant_map_log_norm`), and preserves finiteness on compact sets
-when `ι` is countable (`MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_log_norm`).
+measurable (`Units.measurable_pi_log_norm`), pushes any left-invariant measure `μ` on `(ι → 𝕜)ˣ`
+forward to a left-translation-invariant measure on `ι → ℝ`
+(`MeasureTheory.Measure.isAddLeftInvariant_map_units_pi_log_norm`), and preserves finiteness on
+compact sets when `ι` is countable
+(`MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_units_pi_log_norm`).
 
-When `ι` is finite, uniqueness of additive Haar measure identifies this pushforward with a
-nonnegative scalar multiple of Lebesgue measure
-(`MeasureTheory.Measure.exists_map_log_norm_eq_smul_volume`). Consequently, pulling back any
+When `ι` is finite, uniqueness of additive Haar measure identifies this pushforward with
+`addHaarScalarFactor (μ.map fun a x ↦ Real.log ‖a.val x‖) volume • volume`
+(`MeasureTheory.Measure.map_units_pi_log_norm_eq_smul_volume`). Consequently, pulling back any
 Lebesgue-integrable function `f : (ι → ℝ) → E` along coordinatewise `log ‖·‖` yields a
-`μ`-integrable function (`MeasureTheory.Measure.integrable_comp_log_norm`). For the specific
-archimedean radial majorant `∏ x, (1 + Real.log ‖a x‖ ^ 2)⁻¹` on `ℂ^Φ` and `(ℂˣ)^Φ` against the
-normalized multiplicative Haar measures, see
+`μ`-integrable function (`MeasureTheory.Measure.integrable_comp_units_pi_log_norm`). For the
+specific archimedean radial majorant `∏ x, (1 + Real.log ‖a x‖ ^ 2)⁻¹` on `ℂ^Φ` and `(ℂˣ)^Φ`
+against the normalized multiplicative Haar measures, see
 `TauCeti/MeasureTheory/Measure/Haar/ArchimedeanMultHaar/Radial.lean`.
 
 ## Main results
 
-* `MeasureTheory.Measure.measurable_log_norm`: coordinatewise `a ↦ fun x ↦ Real.log ‖a.val x‖` is
-  measurable from `(ι → 𝕜)ˣ` to `ι → ℝ`.
-* `MeasureTheory.Measure.isAddLeftInvariant_map_log_norm`: the log-norm pushforward of a
-  left-invariant measure on `(ι → 𝕜)ˣ` is left-translation-invariant on `ι → ℝ`.
-* `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_log_norm`: the log-norm pushforward of a
-  measure finite on compacts is finite on compacts in `ι → ℝ`.
-* `MeasureTheory.Measure.exists_map_log_norm_eq_smul_volume`: for finite `ι`, the log-norm
-  pushforward equals a nonnegative scalar multiple of Lebesgue measure on `ι → ℝ`.
-* `MeasureTheory.Measure.integrable_comp_log_norm`: pullback of a Lebesgue-integrable function
-  on `ι → ℝ` along coordinatewise `log ‖·‖` is integrable on `(ι → 𝕜)ˣ`.
+* `Units.measurable_pi_log_norm`: coordinatewise `a ↦ fun x ↦ Real.log ‖a.val x‖` is measurable
+  from `(ι → 𝕜)ˣ` to `ι → ℝ`.
+* `MeasureTheory.Measure.isAddLeftInvariant_map_units_pi_log_norm`: `IsAddLeftInvariant` instance
+  for the coordinatewise log-norm pushforward of a left-invariant measure on `(ι → 𝕜)ˣ`.
+* `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_units_pi_log_norm`:
+  `IsFiniteMeasureOnCompacts` instance for the coordinatewise log-norm pushforward of a measure
+  finite on compacts on `(ι → 𝕜)ˣ`.
+* `MeasureTheory.Measure.map_units_pi_log_norm_eq_smul_volume`: for finite `ι`, the coordinatewise
+  log-norm pushforward equals its `addHaarScalarFactor` times Lebesgue measure on `ι → ℝ`.
+* `MeasureTheory.Measure.integrable_comp_units_pi_log_norm`: pullback of a Lebesgue-integrable
+  function on `ι → ℝ` along coordinatewise `log ‖·‖` is integrable on `(ι → 𝕜)ˣ`.
 
 ## Provenance
 
@@ -56,7 +57,14 @@ Lebesgue-integrable functions `f : (ι → ℝ) → E`.
 public section
 
 open MeasureTheory
-open scoped NNReal
+
+/-- The coordinatewise log-norm map `a ↦ fun x ↦ Real.log ‖a.val x‖` from `(ι → 𝕜)ˣ` to `ι → ℝ`
+is measurable. -/
+theorem Units.measurable_pi_log_norm {ι 𝕜 : Type*} [NormedDivisionRing 𝕜]
+    [MeasurableSpace (ι → 𝕜)ˣ] [OpensMeasurableSpace (ι → 𝕜)ˣ] :
+    Measurable fun (a : (ι → 𝕜)ˣ) (x : ι) ↦ Real.log ‖a.val x‖ :=
+  measurable_pi_iff.2 fun x ↦
+    (((continuous_apply x).comp Units.continuous_val).norm).measurable.log
 
 namespace MeasureTheory.Measure
 
@@ -66,13 +74,6 @@ variable {ι 𝕜 : Type*} [NormedDivisionRing 𝕜]
 
 private lemma units_pi_apply_ne_zero (a : (ι → 𝕜)ˣ) (x : ι) : a.val x ≠ 0 :=
   (Pi.isUnit_iff.1 a.isUnit x).ne_zero
-
-/-- The coordinatewise log-norm map `a ↦ fun x ↦ Real.log ‖a.val x‖` from `(ι → 𝕜)ˣ` to `ι → ℝ`
-is measurable. -/
-theorem measurable_log_norm [MeasurableSpace (ι → 𝕜)ˣ] [OpensMeasurableSpace (ι → 𝕜)ˣ] :
-    Measurable fun (a : (ι → 𝕜)ˣ) (x : ι) ↦ Real.log ‖a.val x‖ :=
-  measurable_pi_iff.2 fun x ↦
-    (((continuous_apply x).comp Units.continuous_val).norm).measurable.log
 
 variable [NormedAlgebra ℝ 𝕜]
 
@@ -113,7 +114,7 @@ variable [MeasurableSpace (ι → 𝕜)ˣ] [OpensMeasurableSpace (ι → 𝕜)ˣ
 
 /-- Pushing a left-invariant measure on `(ι → 𝕜)ˣ` forward along coordinatewise `log ‖·‖`
 yields a left-translation-invariant measure on `ι → ℝ`. -/
-theorem isAddLeftInvariant_map_log_norm (μ : Measure (ι → 𝕜)ˣ)
+instance isAddLeftInvariant_map_units_pi_log_norm {μ : Measure (ι → 𝕜)ˣ}
     [MeasurableMul (ι → 𝕜)ˣ] [μ.IsMulLeftInvariant] :
     (μ.map fun a x ↦ Real.log ‖a.val x‖).IsAddLeftInvariant := by
   refine ⟨fun t ↦ ?_⟩
@@ -131,15 +132,15 @@ theorem isAddLeftInvariant_map_log_norm (μ : Measure (ι → 𝕜)ˣ)
   have h_mul : MeasurePreserving (h_unit.unit * ·) μ μ := measurePreserving_mul_left μ _
   have h_add : Measurable fun s : ι → ℝ ↦ t + s :=
     measurable_pi_iff.2 fun x ↦ measurable_const.add (measurable_pi_apply x)
-  exact ((measurable_log_norm.measurePreserving μ).of_semiconj h_mul h_conj h_add).map_eq
+  exact ((Units.measurable_pi_log_norm.measurePreserving μ).of_semiconj h_mul h_conj h_add).map_eq
 
 /-- Pushing a measure finite on compacts on `(ι → 𝕜)ˣ` forward along coordinatewise `log ‖·‖`
 yields a measure finite on compacts on `ι → ℝ`, whenever `𝕜` is proper and `ι` is countable. -/
-theorem isFiniteMeasureOnCompacts_map_log_norm [ProperSpace 𝕜] [Countable ι]
-    (μ : Measure (ι → 𝕜)ˣ) [IsFiniteMeasureOnCompacts μ] :
+instance isFiniteMeasureOnCompacts_map_units_pi_log_norm [ProperSpace 𝕜] [Countable ι]
+    {μ : Measure (ι → 𝕜)ˣ} [IsFiniteMeasureOnCompacts μ] :
     IsFiniteMeasureOnCompacts (μ.map fun a x ↦ Real.log ‖a.val x‖) := by
   refine ⟨fun K hK ↦ ?_⟩
-  rw [Measure.map_apply measurable_log_norm hK.isClosed.measurableSet]
+  rw [Measure.map_apply Units.measurable_pi_log_norm hK.isClosed.measurableSet]
   have : CompactSpace (Metric.sphere (0 : 𝕜) 1) :=
     isCompact_iff_compactSpace.1 (isCompact_sphere 0 1)
   exact (measure_mono (log_norm_preimage_subset_image_polarUnits K)).trans_lt
@@ -153,29 +154,25 @@ variable {ι 𝕜 : Type*} [Fintype ι] [NormedDivisionRing 𝕜] [NormedAlgebra
   [MeasurableSpace (ι → 𝕜)ˣ] [OpensMeasurableSpace (ι → 𝕜)ˣ]
 
 /-- For a finite index type `ι` and a proper normed division ring `𝕜` over `ℝ`, the coordinatewise
-log-norm pushforward of a left-invariant measure `μ` finite on compacts on `(ι → 𝕜)ˣ` is a scalar
-multiple of Lebesgue measure on `ι → ℝ`. -/
-theorem exists_map_log_norm_eq_smul_volume (μ : Measure (ι → 𝕜)ˣ)
+log-norm pushforward of a left-invariant measure `μ` finite on compacts on `(ι → 𝕜)ˣ` equals its
+`addHaarScalarFactor` times Lebesgue measure on `ι → ℝ`. -/
+theorem map_units_pi_log_norm_eq_smul_volume (μ : Measure (ι → 𝕜)ˣ)
     [MeasurableMul (ι → 𝕜)ˣ] [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ] :
-    ∃ c : ℝ≥0, μ.map (fun a x ↦ Real.log ‖a.val x‖) = c • volume := by
-  have : (μ.map fun a x ↦ Real.log ‖a.val x‖).IsAddLeftInvariant :=
-    μ.isAddLeftInvariant_map_log_norm
-  have : IsFiniteMeasureOnCompacts (μ.map fun a x ↦ Real.log ‖a.val x‖) :=
-    μ.isFiniteMeasureOnCompacts_map_log_norm
-  exact ⟨_, (μ.map fun a x ↦ Real.log ‖a.val x‖).isAddLeftInvariant_eq_smul volume⟩
+    μ.map (fun a x ↦ Real.log ‖a.val x‖) =
+      addHaarScalarFactor (μ.map fun a x ↦ Real.log ‖a.val x‖) volume • volume :=
+  (μ.map fun a x ↦ Real.log ‖a.val x‖).isAddLeftInvariant_eq_smul volume
 
 /-- Pulling back a Lebesgue-integrable function `f : (ι → ℝ) → E` along coordinatewise `log ‖·‖`
 yields an integrable function on `(ι → 𝕜)ˣ` for any left-invariant measure `μ` finite on
 compacts. -/
-theorem integrable_comp_log_norm (μ : Measure (ι → 𝕜)ˣ)
+theorem integrable_comp_units_pi_log_norm (μ : Measure (ι → 𝕜)ˣ)
     [MeasurableMul (ι → 𝕜)ˣ] [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
     {E : Type*} [NormedAddCommGroup E] {f : (ι → ℝ) → E} (hf : Integrable f volume) :
     Integrable (fun a : (ι → 𝕜)ˣ ↦ f (fun x ↦ Real.log ‖a.val x‖)) μ := by
-  obtain ⟨c, hc⟩ := μ.exists_map_log_norm_eq_smul_volume
   have h_int : Integrable f (μ.map fun a x ↦ Real.log ‖a.val x‖) := by
-    rw [hc]
+    rw [μ.map_units_pi_log_norm_eq_smul_volume]
     exact hf.smul_measure_nnreal
-  exact h_int.comp_measurable measurable_log_norm
+  exact h_int.comp_measurable Units.measurable_pi_log_norm
 
 end Fintype
 
