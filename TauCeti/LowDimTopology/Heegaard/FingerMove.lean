@@ -19,7 +19,8 @@ the *finger move*: a small finger of an `α`-arc is pushed across a `β`-arc, me
 points. This file performs the finger move through the corner between the `α`-arc and the `β`-arc
 starting at a crossing `p`, on the incidence data `TauCeti.HeegaardRegionSystem`
 (`TauCeti.HeegaardRegionSystem.fingerMove`), and shows that it changes neither the periodic
-domains nor their Maslov indices, so that it preserves every kind of admissibility.
+domains nor their Maslov indices, so that it preserves weak admissibility, and weak and strong
+admissibility at every old generator.
 
 Let `R`, the corner region, be the region to the left of the `α`-arc starting at `p`, `S` the
 region to its right, and `R'` the region to the left of the `β`-arc starting at `p`. The move is
@@ -53,8 +54,9 @@ The boundary of the transported domain is the old boundary, cut along the new ar
   are unchanged (`TauCeti.HeegaardRegionSystem.periodicMaslovIndices_fingerMove`).
 
 Every periodic domain of the new diagram restricts to one of the old diagram, with the same
-coefficients on the old regions, so weak admissibility, weak admissibility at a generator and
-strong admissibility at a generator all pass to the new diagram
+coefficients on the old regions, so weak admissibility, and weak and strong admissibility at an
+old generator (via `TauCeti.HeegaardRegionSystem.fingerMoveGenerator`), all pass to the new
+diagram
 (`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMove`,
 `TauCeti.HeegaardRegionSystem.WeaklyAdmissibleAt.fingerMove`,
 `TauCeti.HeegaardRegionSystem.StronglyAdmissible.fingerMove`). The argument does not run
@@ -409,6 +411,19 @@ theorem fingerMove_alphaNext_symm_inr_one :
     (H.fingerMove p hp).alphaNext.symm (Sum.inr 1) = Sum.inr 0 :=
   Equiv.Perm.sumCongr_one_mul_swap_mul_swap_symm_apply_inr_one H.alphaNext p
 
+/-- The predecessor of the old successor of `p` along its `α`-curve is the second new point. -/
+@[simp]
+theorem fingerMove_alphaNext_symm_inl_alphaNext_self :
+    (H.fingerMove p hp).alphaNext.symm (Sum.inl (H.alphaNext p)) = Sum.inr 1 :=
+  Equiv.Perm.sumCongr_one_mul_swap_mul_swap_symm_apply_inl_apply_self H.alphaNext p
+
+/-- Along its `α`-curve, an old point other than the old successor of `p` has its old
+predecessor. -/
+@[simp]
+theorem fingerMove_alphaNext_symm_inl_of_ne {q : Point} (hq : q ≠ H.alphaNext p) :
+    (H.fingerMove p hp).alphaNext.symm (Sum.inl q) = Sum.inl (H.alphaNext.symm q) :=
+  Equiv.Perm.sumCongr_one_mul_swap_mul_swap_symm_apply_inl_of_ne H.alphaNext p hq
+
 /-- The predecessor of the first new point along its `β`-curve is `p`. -/
 @[simp]
 theorem fingerMove_betaNext_symm_inr_zero :
@@ -420,6 +435,19 @@ theorem fingerMove_betaNext_symm_inr_zero :
 theorem fingerMove_betaNext_symm_inr_one :
     (H.fingerMove p hp).betaNext.symm (Sum.inr 1) = Sum.inr 0 :=
   Equiv.Perm.sumCongr_one_mul_swap_mul_swap_symm_apply_inr_one H.betaNext p
+
+/-- The predecessor of the old successor of `p` along its `β`-curve is the second new point. -/
+@[simp]
+theorem fingerMove_betaNext_symm_inl_betaNext_self :
+    (H.fingerMove p hp).betaNext.symm (Sum.inl (H.betaNext p)) = Sum.inr 1 :=
+  Equiv.Perm.sumCongr_one_mul_swap_mul_swap_symm_apply_inl_apply_self H.betaNext p
+
+/-- Along its `β`-curve, an old point other than the old successor of `p` has its old
+predecessor. -/
+@[simp]
+theorem fingerMove_betaNext_symm_inl_of_ne {q : Point} (hq : q ≠ H.betaNext p) :
+    (H.fingerMove p hp).betaNext.symm (Sum.inl q) = Sum.inl (H.betaNext.symm q) :=
+  Equiv.Perm.sumCongr_one_mul_swap_mul_swap_symm_apply_inl_of_ne H.betaNext p hq
 
 /-- The `α`-arc ending at an old point has the region on its left that the old arc ending there
 had. -/
