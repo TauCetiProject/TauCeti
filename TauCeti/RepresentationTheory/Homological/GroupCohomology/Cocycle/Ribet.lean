@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Noetherian.Defs
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.SelmerModule
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
 
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle

@@ -48,7 +48,9 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
 * `ProbabilityTheory.continuous_one_div_beta` — `1 / Β(a, b)` is continuous in the two positive
   shapes;
 * `TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow` — interval integrability of the beta
-  integrand between any two points of `[0, 1]`;
+  integrand between any two points of `[0, 1]`, and
+  `TauCeti.intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg` — the same on `[0, 1]` for the
+  weakly singular kernel `t ^ (-b) * (1 - t) ^ (-a)` with `a, b < 1`;
 * `TauCeti.intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow` — interval integrability of a product
   of two power singularities `|x - p| ^ α * |x - q| ^ β` with exponents greater than `-1`;
 * `TauCeti.integrableOn_rpow_mul_one_sub_rpow_iff` — the sharp integrability criterion at both
@@ -89,7 +91,7 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
 * `TauCeti.integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq` and
   `TauCeti.integral_mul_inv_add_sub_inv_add_div_one_add_sq` — the Mellin integrals of the rational
   sine-compensated Laplace transform `(x + a)⁻¹ - x⁻¹ + a / (1 + x ^ 2)`, with a power formula
-  for `0 < α < 2`, `α ≠ 1`, and the logarithmic value `a * log a` at exponent one;
+  for `a = 0` or `0 < α < 2` with `α ≠ 1`, and the logarithmic value `a * log a` at exponent one;
 * `TauCeti.inv_sq_smul_rpow_mul_one_add_rpow` — the change-of-variables identity relating the first
   and second beta-integral kernels under the chart `u ↦ u / (1 - u)`;
 * `TauCeti.integrable_one_add_sq_rpow`, `TauCeti.integral_one_add_sq_rpow`,
@@ -134,7 +136,8 @@ second integrand with first parameter `1 / 2`, using
 `MeasureTheory.integral_image_eq_integral_abs_deriv_smul`.
 Full-line integrability is an instance of Mathlib's
 `integrable_rpow_neg_one_add_norm_sq`, and the integral value folds the two halves of the line
-together with `MeasureTheory.integral_comp_abs`.
+together with `integral_comp_abs`. This symmetry identity is an equality of Bochner integrals
+and does not assert integrability.
 
 ## References
 
@@ -177,6 +180,13 @@ theorem intervalIntegrable_rpow_mul_one_sub_rpow (ha : 0 < a) (hb : 0 < b) {u v 
   refine key.mono_set (uIcc_subset_uIcc ?_ ?_) <;>
     rw [uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)]
   exacts [hu, hv]
+
+/-- The weakly singular kernel `t ^ (-b) * (1 - t) ^ (-a)` with `a, b < 1` is integrable on
+`[0, 1]`. It is the beta integrand with parameters `1 - b` and `1 - a`. -/
+theorem intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg (ha : a < 1) (hb : b < 1) :
+    IntervalIntegrable (fun t : ℝ => t ^ (-b) * (1 - t) ^ (-a)) volume 0 1 := by
+  simpa only [sub_sub_cancel_left] using intervalIntegrable_rpow_mul_one_sub_rpow
+    (sub_pos.2 hb) (sub_pos.2 ha) (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
 
 /-- The product of two power singularities `|x - p| ^ α * |x - q| ^ β` is interval integrable
 between `p < q` when both exponents are greater than `-1`. This reduces to Euler's beta integral. -/
@@ -623,7 +633,7 @@ theorem integrable_one_add_sq_rpow (hs : 1 / 2 < s) :
 /-- The total mass of the Cauchy-type kernel `(1 + x ^ 2) ^ (-s)` is `Β(1/2, s - 1/2)`. -/
 theorem integral_one_add_sq_rpow (hs : 1 / 2 < s) :
     ∫ x : ℝ, (1 + x ^ 2) ^ (-s) = beta (1 / 2) (s - 1 / 2) := by
-  have hb : (0 : ℝ) < s - 1 / 2 := by linarith
+  have hb := sub_pos.mpr hs
   have hbp := integral_rpow_mul_one_add_rpow (a := 1 / 2) (b := s - 1 / 2) (by norm_num) hb
   have hsum : (1 / 2 : ℝ) + (s - 1 / 2) = s := by ring
   have hsub : (1 / 2 : ℝ) - 1 = -(1 / 2) := by norm_num
@@ -937,12 +947,55 @@ theorem integral_mul_div_sq_add_sq_sub_div_one_add_sq (t : ℝ) :
   ring
 
 open Real in
-/-- The Mellin integral of the rational sine-compensated Laplace transform, away from
-exponent one. The cancellations at zero and infinity permit every `0 < α < 2`. -/
-theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq {α a : ℝ}
-    (hα : 0 < α) (hα2 : α < 2) (hα1 : α ≠ 1) (ha : 0 < a) :
+/-- For `1 < α < 2` and `0 < a`, the Mellin integral
+`∫₀^∞ x ^ α ((x + a)⁻¹ - x⁻¹ + a / (1 + x ^ 2)) dx` is
+`-a ^ α π / sin (π α) + a π / (2 cos (π α / 2))`. -/
+private theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq_of_one_lt {α a : ℝ}
+    (h1 : 1 < α) (hα2 : α < 2) (ha : 0 < a) :
     ∫ x in Ioi (0 : ℝ), x ^ α * ((x + a)⁻¹ - x⁻¹ + a / (1 + x ^ 2)) =
       -a ^ α * (π / sin (π * α)) + a * (π / (2 * cos (π * α / 2))) := by
+  -- The linear tail cancels, and both remaining terms are Mellin transforms at exponent `α - 1`.
+  have h0 : 0 < α - 1 := by linarith
+  have h2 : α - 1 < 2 := by linarith
+  have hsin : sin (π * (α - 1) / 2) = -cos (π * α / 2) := by
+    have he : π * (α - 1) / 2 = π * α / 2 - π / 2 := by ring
+    rw [he, sin_sub_pi_div_two]
+  have hsin' : sin (π * (α - 1)) = -sin (π * α) := by
+    have he : π * (α - 1) = π * α - π := by ring
+    rw [he, sin_sub_pi]
+  -- Splitting off `y ^ 2` from `y ^ α`, for `y = x` and for `y = a`.
+  have hp {y : ℝ} (hy : 0 < y) : y ^ α = y ^ (α - 1 - 1) * y ^ 2 :=
+    calc y ^ α = y ^ (α - 1 - 1 + (2 : ℕ)) := by congr 1; push_cast; ring
+      _ = _ := rpow_add_natCast hy.ne' _ _
+  calc
+    _ = ∫ x in Ioi (0 : ℝ), a ^ 2 * (x ^ (α - 1 - 1) / (x + a)) -
+        a * (x ^ (α - 1 - 1) / (x ^ 2 + 1 ^ 2)) := by
+      refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
+      rw [hp hx, one_pow]
+      field_simp
+      ring
+    _ = _ := by
+      rw [integral_sub ((integrableOn_rpow_div_add (α - 1) a h0 (by linarith) ha).const_mul _)
+        ((integrableOn_rpow_div_sq_add_sq h0 h2 one_ne_zero).const_mul a),
+        integral_const_mul, integral_const_mul,
+        integral_rpow_div_add (α - 1) a h0 (by linarith) ha,
+        integral_rpow_div_sq_add_sq h0 h2 one_ne_zero, abs_one, one_rpow, hsin, hsin', hp ha]
+      ring
+
+open Real in
+/-- The Mellin integral of the rational sine-compensated Laplace transform, for `a = 0` or for
+`0 < α < 2` away from exponent one. The cancellations at zero and infinity permit every
+`0 < α < 2`. At `a = 0` both sides are `0` for every `α`. -/
+theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq {α a : ℝ}
+    (hα : a = 0 ∨ 0 < α ∧ α < 2 ∧ α ≠ 1) (ha : 0 ≤ a) :
+    ∫ x in Ioi (0 : ℝ), x ^ α * ((x + a)⁻¹ - x⁻¹ + a / (1 + x ^ 2)) =
+      -a ^ α * (π / sin (π * α)) + a * (π / (2 * cos (π * α / 2))) := by
+  rcases ha.eq_or_lt with rfl | ha
+  · -- The integrand vanishes; at `α = 0` the right side is `0` because `sin 0 = 0`.
+    rcases eq_or_ne α 0 with rfl | hα0
+    · simp
+    · simp [zero_rpow hα0]
+  obtain ⟨hα, hα2, hα1⟩ := hα.resolve_left ha.ne'
   rcases hα1.lt_or_gt with h1 | h1
   · -- Below one, the two separate Mellin integrals converge.
     have h0 : 0 < α + 1 := by linarith
@@ -964,40 +1017,7 @@ theorem integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq {α a : ℝ}
           integral_rpow_div_sq_add_sq h0 h2 one_ne_zero, abs_one, one_rpow, hsin,
           rpow_sub_one ha.ne']
         field_simp
-  · -- Above one, cancel the linear tail before separating the integrals.
-    have h0 : 0 < α - 1 := by linarith
-    have h2 : α - 1 < 2 := by linarith
-    have hsin : sin (π * (α - 1) / 2) = -cos (π * α / 2) := by
-      have he : π * (α - 1) / 2 = π * α / 2 - π / 2 := by ring
-      rw [he, sin_sub_pi_div_two]
-    have hsin' : sin (π * (α - 1)) = -sin (π * α) := by
-      have he : π * (α - 1) = π * α - π := by ring
-      rw [he, sin_sub_pi]
-    calc
-      _ = ∫ x in Ioi (0 : ℝ), a ^ 2 * (x ^ (α - 1 - 1) / (x + a)) -
-          a * (x ^ (α - 1 - 1) / (x ^ 2 + 1 ^ 2)) := by
-        refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
-        have hp : x ^ α = x ^ (α - 1 - 1) * x ^ 2 := by
-          rw [← rpow_natCast, ← rpow_add hx]
-          congr 1
-          norm_num
-          ring
-        rw [hp, one_pow]
-        field_simp
-        ring
-      _ = _ := by
-        rw [integral_sub ((integrableOn_rpow_div_add (α - 1) a h0 (by linarith) ha).const_mul _)
-          ((integrableOn_rpow_div_sq_add_sq h0 h2 one_ne_zero).const_mul a),
-          integral_const_mul, integral_const_mul,
-          integral_rpow_div_add (α - 1) a h0 (by linarith) ha,
-          integral_rpow_div_sq_add_sq h0 h2 one_ne_zero, abs_one, one_rpow, hsin, hsin']
-        have hp : a ^ 2 * a ^ (α - 1 - 1) = a ^ α := by
-          rw [← rpow_natCast, ← rpow_add ha]
-          congr 1
-          norm_num
-          ring
-        rw [← mul_assoc, hp]
-        ring
+  · exact integral_rpow_mul_inv_add_sub_inv_add_div_one_add_sq_of_one_lt h1 hα2 ha
 
 open Real Topology in
 /-- At exponent one, the rational compensated Laplace integral is logarithmic. -/

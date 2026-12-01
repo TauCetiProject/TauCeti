@@ -91,31 +91,19 @@ namespace MeasureTheory
 
 variable {ι : Type*} {l : Filter ι}
 
-/-- **Tail bound from the resolvent transform.** For a finite measure `ν` on `ℝ` and `y > 0`,
+/-- **Tail bound from the resolvent transform.** For a finite measure `ν` on `ℝ` and `y ≥ 0`,
 `ν {x | y ≤ |x|} ≤ 2 (ν(ℝ) - y Im m_ν(iy))`. -/
 theorem measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform {ν : Measure ℝ}
-    [IsFiniteMeasure ν] {y : ℝ} (hy : 0 < y) :
+    [IsFiniteMeasure ν] {y : ℝ} (hy : 0 ≤ y) :
     ν.real {x | y ≤ |x|} ≤ 2 * (ν.real univ - y * (resolventTransform ν (y * I)).im) := by
+  rcases hy.eq_or_lt with rfl | hy
+  · simp [two_mul]
   have hpos (x : ℝ) : 0 < x ^ 2 + y ^ 2 := by positivity
   have hx : Integrable (fun x : ℝ ↦ x ^ 2 / (x ^ 2 + y ^ 2)) ν := by
     refine (integrable_const (1 : ℝ)).mono' (by fun_prop : Measurable _).aestronglyMeasurable
       (ae_of_all _ fun x ↦ ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), div_le_one (hpos x)]
     nlinarith
-  have hy' : Integrable (fun x : ℝ ↦ y ^ 2 / (x ^ 2 + y ^ 2)) ν := by
-    refine (integrable_const (1 : ℝ)).mono' (by fun_prop : Measurable _).aestronglyMeasurable
-      (ae_of_all _ fun x ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), div_le_one (hpos x)]
-    nlinarith
-  -- `y Im m_ν(iy) = ∫ y² / (x² + y²) dν`, and the two kernels add up to `1`.
-  have him : y * (resolventTransform ν (y * I)).im = ∫ x, y ^ 2 / (x ^ 2 + y ^ 2) ∂ν := by
-    simpa using mul_im_resolventTransform (μ := ν) (a := 0) (η := y)
-  have htot : ∫ x, x ^ 2 / (x ^ 2 + y ^ 2) ∂ν + ∫ x, y ^ 2 / (x ^ 2 + y ^ 2) ∂ν =
-      ν.real univ := by
-    have h1 : (fun x : ℝ ↦ x ^ 2 / (x ^ 2 + y ^ 2) + y ^ 2 / (x ^ 2 + y ^ 2)) = fun _ ↦ 1 := by
-      ext1 x
-      rw [← add_div, div_self (hpos x).ne']
-    rw [← integral_add hx hy', h1, integral_const, smul_eq_mul, mul_one]
   -- Markov's inequality at level `1 / 2`, since `x² / (x² + y²) ≥ 1 / 2` when `y ≤ |x|`.
   have hmarkov := mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun x ↦ by positivity) hx
     (1 / 2)
@@ -124,6 +112,7 @@ theorem measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform {ν : Measur
     simp only [mem_ofPred_eq] at hxy ⊢
     rw [le_div_iff₀ (hpos x)]
     nlinarith [mul_le_mul hxy hxy hy.le (abs_nonneg x), sq_abs x]
+  rw [integral_sq_div_sq_add_sq_eq_sub_mul_im_resolventTransform hy.ne'] at hmarkov
   linarith [measureReal_mono hsub (μ := ν)]
 
 /-- **Tightness from resolvent transforms.** If the resolvent transforms of a sequence of
@@ -154,7 +143,7 @@ theorem isTightMeasureSet_range_of_tendsto_resolventTransform {μ : ℕ → Meas
     calc (μ n).real {x | y < ‖x‖} ≤ (μ n).real {x | y ≤ |x|} :=
           measureReal_mono fun x hx ↦ le_of_lt (by simpa using hx)
       _ ≤ 2 * ((μ n).real univ - y * (resolventTransform (μ n) (y * I)).im) :=
-          measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform hy
+          measureReal_le_abs_le_two_mul_sub_mul_im_resolventTransform hy.le
       _ = 2 * (1 - y * (resolventTransform (μ n) (y * I)).im) := by simp
   refine isTightMeasureSet_range_of_tendsto_limsup_measure_norm_gt ?_
   have hR : Tendsto (fun y : ℝ ↦ ENNReal.ofReal (2 * (1 - y * (g (y * I)).im))) atTop (𝓝 0) := by

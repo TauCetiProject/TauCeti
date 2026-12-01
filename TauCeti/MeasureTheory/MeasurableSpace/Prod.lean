@@ -71,3 +71,14 @@ theorem prod_top_eq_top_of_countable (α β : Type*) [Countable α] :
   exact measurable_from_prod_countable_right fun _ => measurable_from_top
 
 end TauCeti.MeasureTheory
+
+/-- Measurability of a product map implies measurability of both coordinate maps when both
+source factors are nonempty. -/
+theorem Measurable.of_prodMap {X Y U V : Type*}
+    [MeasurableSpace X] [MeasurableSpace Y] [MeasurableSpace U] [MeasurableSpace V]
+    [Nonempty X] [Nonempty Y] {f : X → U} {g : Y → V}
+    (h : Measurable (Prod.map f g)) : Measurable f ∧ Measurable g := by
+  obtain ⟨x⟩ := ‹Nonempty X›
+  obtain ⟨y⟩ := ‹Nonempty Y›
+  exact ⟨measurable_fst.comp (h.comp (measurable_prodMk_right (y := y))),
+    measurable_snd.comp (h.comp (measurable_prodMk_left (x := x)))⟩
