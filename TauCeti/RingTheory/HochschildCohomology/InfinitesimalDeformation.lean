@@ -393,17 +393,20 @@ private theorem map_mul_iff (φ ψ : (Fin 2 → A) →ₘₗ[R] A) (g : A →ₗ
       φ - ψ = hochschildBimoduleCoboundary R A A 1
         (MultilinearMap.ofSubsingleton (RingHom.id R) A A 0 g) := by
   rw [← TwistedSqZeroExt.shear_mul_iff (f := φ) (f' := ψ) g]
+  have shear_coords (x : TwistedSqZeroExt φ) :
+      TwistedSqZeroExt.equivProd ψ ⟨x.fst, x.snd + g x.fst⟩ =
+        ((TwistedSqZeroExt.equivProd φ x).1,
+          (TwistedSqZeroExt.equivProd φ x).2 + g (TwistedSqZeroExt.equivProd φ x).1) := by
+    rw [TwistedSqZeroExt.equivProd_apply, TwistedSqZeroExt.equivProd_apply]
   constructor
   · intro h x y
     apply (TwistedSqZeroExt.equivProd ψ).injective
-    simpa only [TwistedSqZeroExt.equivProd_apply, infinitesimalDeformationMul,
-      TwistedSqZeroExt.fst_mul, TwistedSqZeroExt.snd_mul, smul_eq_mul, op_smul_eq_mul] using
+    simpa only [← infinitesimalDeformationMul_equivProd, shear_coords] using
       h (TwistedSqZeroExt.equivProd φ x) (TwistedSqZeroExt.equivProd φ y)
   · intro h x y
     obtain ⟨x, rfl⟩ := (TwistedSqZeroExt.equivProd φ).surjective x
     obtain ⟨y, rfl⟩ := (TwistedSqZeroExt.equivProd φ).surjective y
-    simpa only [TwistedSqZeroExt.equivProd_apply, infinitesimalDeformationMul,
-      TwistedSqZeroExt.fst_mul, TwistedSqZeroExt.snd_mul, smul_eq_mul, op_smul_eq_mul] using
+    simpa only [← infinitesimalDeformationMul_equivProd, shear_coords] using
       congrArg (TwistedSqZeroExt.equivProd ψ) (h x y)
 
 /-- The infinitesimal equivalences from `μ + εφ` to `μ + εψ` are the maps

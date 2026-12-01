@@ -390,8 +390,8 @@ theorem range_inrHom :
   · rintro ⟨m, rfl⟩
     simp [LinearMap.mem_ker]
   · ext
-    · exact (LinearMap.mem_ker.1 hx).symm
-    · rfl
+    · simpa using (LinearMap.mem_ker.1 hx).symm
+    · simp
 
 end Algebra
 
