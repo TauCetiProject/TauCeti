@@ -303,14 +303,9 @@ theorem exists_frobE_dvd_sub_sum_z_pow (hpA : (p : A) ≠ 0) (n : ℕ) (s : c.S)
         c.seriesEquiv hpA (C (w i)) * ⟨c.z, c.z_mem_S⟩ ^ i.val := by
   obtain ⟨⟨r, hr⟩, hdvd⟩ := (c.existsUnique_frobE_dvd_sub hpA n s).exists
   refine ⟨fun i ↦ r.coeff i.val, ?_⟩
-  have hnat : r.natDegree < p ^ n * c.e := by
-    rcases eq_or_ne r 0 with rfl | hr0
-    · simpa using Nat.pos_of_ne_zero (c.pow_mul_e_ne_zero n)
-    · exact (Polynomial.natDegree_lt_iff_degree_lt hr0).mpr (Polynomial.mem_degreeLT.mp hr)
-  have hpoly :
-      r = ∑ i : Fin (p ^ n * c.e), Polynomial.C (r.coeff i.val) * Polynomial.X ^ i.val := by
-    rw [Fin.sum_univ_eq_sum_range (fun k ↦ Polynomial.C (r.coeff k) * Polynomial.X ^ k)]
-    simpa only [Polynomial.C_mul_X_pow_eq_monomial] using Polynomial.as_sum_range' r _ hnat
+  have hpoly : r = ∑ i : Fin (p ^ n * c.e), Polynomial.C (r.coeff i) * Polynomial.X ^ (i : ℕ) :=
+    ((Polynomial.sum_fin (fun i a ↦ Polynomial.C a * Polynomial.X ^ i) (by simp)
+      (Polynomial.mem_degreeLT.mp hr)).trans r.sum_C_mul_X_pow_eq).symm
   have hser : c.seriesEquiv hpA (r : _⟦X⟧) = ∑ i : Fin (p ^ n * c.e),
       c.seriesEquiv hpA (C (r.coeff i.val)) * ⟨c.z, c.z_mem_S⟩ ^ i.val := by
     conv_lhs => rw [hpoly]
