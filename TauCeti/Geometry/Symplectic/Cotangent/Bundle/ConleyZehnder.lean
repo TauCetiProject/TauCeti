@@ -7,11 +7,15 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder
+public import TauCeti.Topology.VectorBundle.Orientation.Cover.Character.Basic
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Kernel
+import TauCeti.Geometry.Symplectic.Lagrangian.Stabilizer
 import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.Lagrangian
 import TauCeti.Geometry.Symplectic.WittExtension
 import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Topology.VectorBundle.Contractible
+import TauCeti.Topology.UnitInterval.Contractible
+import TauCeti.Topology.VectorBundle.Frame.Periodic
 
 /-!
 # The Conley–Zehnder index in vertical frames of a cotangent bundle
@@ -51,9 +55,8 @@ periodic frame `ψ` along the projected loop `π ∘ γ`
 periodic symplectic frame `φ` along every loop
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_isSymplecticFrame_loop`), and then the frame built
 from `φ` and `ψ` closes up. No cap is needed, so this covers the loops that are not contractible. A
-periodic frame of `TM` along `π ∘ γ` is a trivialization of the pullback of `TM` to the circle; over
-the circle such a trivialization exists exactly when the pullback is orientable, an equivalence not
-proved here. It is also necessary
+periodic frame of `TM` along `π ∘ γ` is a trivialization of the pullback of `TM` to the circle. It
+is also necessary
 (`TauCeti.CotangentBundle.exists_isSymplecticFrame_loop_map_eq_ker_mfderiv_proj_iff`): the
 differential of the projection carries a periodic vertical frame, restricted to a complement of
 `L₀`, to a periodic frame of `TM` along `π ∘ γ`.
@@ -70,8 +73,23 @@ cap (`TauCeti.CotangentBundle.frameConleyZehnderIndex_eq_comp_of_map_eq_ker_mfde
 contractible orbits, the canonical grading by vertical frames agrees with the grading by caps
 (`TauCeti.CotangentBundle.verticalConleyZehnderIndex_eq_comp`).
 
-The twisted frames needed along loops whose pulled-back tangent bundle is not orientable are not
-constructed here.
+Along a loop whose pulled-back tangent bundle is not orientable there is no periodic vertical frame,
+and vertical frames come back to themselves only up to a fixed **monodromy** `T`, `χ 1 = χ 0 ∘ T`.
+In the model `(F × F, ω_std)`, with vertical model the coordinate Lagrangian `0 × F`, the monodromy
+of a vertical frame is a linear symplectomorphism preserving `0 × F`, and its action on
+`(F × F) ⧸ (0 × F) ≅ F` is the monodromy of the frame of `TM` read off by `dπ` on a complement. So
+the orientation character of `TM` along `π ∘ γ` is `1` exactly when this action has positive
+determinant
+(`TauCeti.CotangentBundle.orientationCharacter_eq_one_iff_det_pos_of_map_eq_ker_mfderiv_proj`).
+Conversely every such `T` with the right sign is the monodromy of a vertical frame
+(`TauCeti.CotangentBundle.exists_isSymplecticFrame_monodromy_map_eq_ker_mfderiv_proj_iff`): correct
+a vertical frame along the path `γ` by a path joining its monodromy to `T` in the stabilizer of
+`0 × F` (`TauCeti.exists_path_stdSymplecticForm_of_det_pos`). For `T` the identity these are the
+periodic vertical frames, which exist exactly along the loops of orientation character `1`. For
+`T = R × R`, with `R` a reflection of `F`, the **twisted vertical frames** exist exactly along the
+other loops
+(`TauCeti.CotangentBundle.exists_isSymplecticFrame_twisted_iff_orientationCharacter_ne_one`). So
+every loop carries a periodic or a twisted vertical frame, according to its orientation character.
 
 ## Main definitions
 
@@ -88,6 +106,13 @@ constructed here.
   vertical frames exist along loops whose projection carries a periodic frame of `TM`, and
   `TauCeti.CotangentBundle.exists_isSymplecticFrame_loop_map_eq_ker_mfderiv_proj_iff`: only along
   those.
+* `TauCeti.CotangentBundle.orientationCharacter_eq_one_iff_det_pos_of_map_eq_ker_mfderiv_proj`:
+  the orientation character of `π ∘ γ` is read by the monodromy of any vertical frame along `γ`.
+* `TauCeti.CotangentBundle.exists_isSymplecticFrame_monodromy_map_eq_ker_mfderiv_proj_iff`:
+  vertical frames with a prescribed monodromy `T` exist exactly when the sign of `T` matches the
+  orientation character, and twisted ones
+  (`TauCeti.CotangentBundle.exists_isSymplecticFrame_twisted_iff_orientationCharacter_ne_one`)
+  exactly along the loops reversing orientations of `TM`.
 * `TauCeti.CotangentBundle.frameConleyZehnderIndex_eq_comp_of_map_eq_ker_mfderiv_proj`: along a
   capped loop, the Conley–Zehnder index in a periodic vertical frame is the one in a frame over the
   cap.
@@ -470,6 +495,247 @@ theorem exists_isSymplecticFrame_loop_map_eq_ker_mfderiv_proj_iff
     (TotalSpace.proj : CotangentBundle I M → M) z _) hγ₀₁
 
 end Converse
+
+/-! ### Vertical frames with prescribed monodromy -/
+
+section Monodromy
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+
+omit [FiniteDimensional ℝ W] in
+/-- **The orientation character reads the monodromy of a vertical frame.** Let `γ` be a loop in
+`T*M` and `χ` a continuous frame of `T(T*M)` along `γ`, with model `F × F`, carrying `0 × F` onto
+the vertical tangent spaces and with monodromy `T`, that is, `χ 1 = χ 0 ∘ T`. Then the
+orientation character of `TM` along the projected loop `π ∘ γ` is `1` exactly when the action
+`a ↦ (T (a, 0)).1` of `T` on `(F × F) ⧸ (0 × F) ≅ F` has positive determinant. -/
+theorem orientationCharacter_eq_one_iff_det_pos_of_map_eq_ker_mfderiv_proj {ι : Type*}
+    [Fintype ι] (hι : Fintype.card ι = finrank ℝ E) {γ : unitInterval → CotangentBundle I M}
+    (hγ : Continuous γ) (hγ₀₁ : γ 0 = γ 1) (hF : finrank ℝ F = finrank ℝ E)
+    {T : (F × F) ≃L[ℝ] (F × F)}
+    {χ : ∀ t, (F × F) ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)}
+    (hχ : Continuous fun q : unitInterval × (F × F) ↦
+      (⟨γ q.1, χ q.1 q.2⟩ : TangentBundle (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)))
+    (hχT : ∀ v, χ 1 v = χ 0 (T v))
+    (hL : ∀ t, ((⊥ : Submodule ℝ F).prod ⊤).map
+      (χ t : F × F →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
+        (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+          (γ t)).ker) :
+    VectorBundleOrientationCover.orientationCharacter E (TangentSpace I) hι (γ 0).proj
+        (FundamentalGroup.fromPath (.mk ⟨⟨fun t ↦ (γ t).proj,
+          (FiberBundle.continuous_proj (E →L[ℝ] ℝ) _).comp hγ⟩, rfl,
+          congrArg TotalSpace.proj hγ₀₁.symm⟩)) = 1 ↔
+      0 < ((ContinuousLinearMap.fst ℝ F F).comp
+        ((T : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))).det := by
+  let γπ : C(unitInterval, M) :=
+    ⟨fun t ↦ (γ t).proj, (FiberBundle.continuous_proj (E →L[ℝ] ℝ) _).comp hγ⟩
+  have hγπ : γπ 0 = γπ 1 := congrArg TotalSpace.proj hγ₀₁
+  let dπ := fun t ↦ mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+    (TotalSpace.proj : CotangentBundle I M → M) (γ t)
+  -- The horizontal part `ρ t = dπ ∘ χ t ∘ j` of `χ`, for `j v = (e v, 0)`, is a frame of `TM`.
+  let e : E ≃L[ℝ] F := ContinuousLinearEquiv.ofFinrankEq hF.symm
+  let j : E →L[ℝ] F × F := (ContinuousLinearMap.inl ℝ F F).comp (e : E →L[ℝ] F)
+  have hj (v : E) (hv : j v ∈ (⊥ : Submodule ℝ F).prod ⊤) : v = 0 :=
+    e.injective (by simpa [j] using hv)
+  obtain ⟨ρ, hρ, hρχ⟩ := exists_frame_eq_mfderiv_proj_apply hχ hL j hj
+  let P := (ContinuousLinearMap.fst ℝ F F).comp
+    ((T : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))
+  -- The monodromy of `ρ` is `e⁻¹ ∘ P ∘ e`: `T (j v)` and `j (e⁻¹ (P (e v)))` differ by a vector of
+  -- `0 × F`, which `χ 0` carries into the kernel of `dπ`.
+  have hmk (v : E) : TotalSpace.mk' E (γπ 0) (ρ 0 (e.symm (P (e v)))) =
+      TotalSpace.mk' E (γπ 1) (ρ 1 v) := by
+    have hmem : χ 0 (T (j v)) - χ 0 (j (e.symm (P (e v)))) ∈ (dπ 0).ker := by
+      rw [← map_sub, ← hL 0]
+      refine Submodule.mem_map_of_mem ?_
+      simp [j, P, Submodule.mem_prod]
+    have hdπ : dπ 0 (χ 0 (j (e.symm (P (e v))))) = dπ 0 (χ 0 (T (j v))) :=
+      (sub_eq_zero.1 (by rw [← map_sub]; exact LinearMap.mem_ker.1 hmem)).symm
+    -- At the equal points `γ 0` and `γ 1` the differentials of the projection agree.
+    have hend : ∀ z z' : CotangentBundle I M, z = z' →
+        ∀ x : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z,
+          TotalSpace.mk' E z.proj (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+            (TotalSpace.proj : CotangentBundle I M → M) z x) =
+          TotalSpace.mk' E z'.proj (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+            (TotalSpace.proj : CotangentBundle I M → M) z' x) := by
+      rintro z _ rfl x
+      rfl
+    rw [hρχ, hρχ, hχT]
+    exact (congrArg (TotalSpace.mk' E (γπ 0)) hdπ).trans (hend _ _ hγ₀₁ _)
+  have hmon (v : E) : frameMonodromy hγπ ρ v = e.symm (P (e v)) :=
+    (ρ 0).injective (TotalSpace.mk_inj.1 ((mk'_frameMonodromy hγπ ρ v).trans (hmk v).symm))
+  have hdet : ((frameMonodromy hγπ ρ : E ≃L[ℝ] E) : E →L[ℝ] E).det = P.det := by
+    have hlin : (((frameMonodromy hγπ ρ : E ≃L[ℝ] E) : E →L[ℝ] E) : E →ₗ[ℝ] E) =
+        (e.symm.toLinearEquiv : F →ₗ[ℝ] E) ∘ₗ (P : F →ₗ[ℝ] F) ∘ₗ
+          (e.symm.toLinearEquiv.symm : E →ₗ[ℝ] F) :=
+      LinearMap.ext hmon
+    rw [ContinuousLinearMap.det, ContinuousLinearMap.det, hlin, LinearMap.det_conj]
+  rw [← hdet]
+  exact orientationCharacter_eq_one_iff_det_frameMonodromy_pos hι hγπ hρ
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
+/-- **The monodromy of a vertical frame lies in the stabilizer of `0 × F`.** For a symplectic frame
+`χ` along a loop `γ` in `T*M`, with model `(F × F, ω_std)`, carrying `0 × F` onto the vertical
+tangent spaces, the monodromy `S = (χ 0)⁻¹ ∘ χ 1` is a linear symplectomorphism mapping `0 × F`
+into itself. -/
+private theorem stdSymplecticForm_monodromy_of_map_eq_ker_mfderiv_proj
+    {γ : unitInterval → CotangentBundle I M} (hγ₀₁ : γ 0 = γ 1)
+    {χ : ∀ t, (F × F) ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)}
+    (hχ : SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) stdSymplecticForm γ χ)
+    {S : (F × F) ≃L[ℝ] (F × F)} (hχS : ∀ v, χ 1 v = χ 0 (S v))
+    (hχL : ∀ t, ((⊥ : Submodule ℝ F).prod ⊤).map
+      (χ t : F × F →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
+        (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+          (γ t)).ker) :
+    (∀ v w, stdSymplecticForm (S v) (S w) = stdSymplecticForm v w) ∧ ∀ b, (S (0, b)).1 = 0 := by
+  let dπ := fun t ↦ mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+    (TotalSpace.proj : CotangentBundle I M → M) (γ t)
+  -- The tangent spaces at the equal points `γ 0` and `γ 1` are the same, and so are the
+  -- symplectic form and the differential of the projection there.
+  have hend : ∀ z z' : CotangentBundle I M, z = z' →
+      ∀ (x y : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z)
+        (x' y' : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z'), x = x' → y = y' →
+        (symplecticForm I M).eval₂ z x y = (symplecticForm I M).eval₂ z' x' y' := by
+    rintro z _ rfl x y _ _ rfl rfl
+    rfl
+  have hkerend : ∀ z z' : CotangentBundle I M, z = z' →
+      ∀ x : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z,
+        mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) z x = 0 →
+          mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) z' x =
+            0 := by
+    rintro z _ rfl x hx
+    exact hx
+  have hSω (v w : F × F) : stdSymplecticForm (S v) (S w) = stdSymplecticForm v w :=
+    (hχ.apply_apply 0 _ _).symm.trans
+      ((hend _ _ hγ₀₁ _ _ _ _ (hχS v).symm (hχS w).symm).trans (hχ.apply_apply 1 v w))
+  have hSL (b : F) : (S (0, b)).1 = 0 := by
+    have hmem₁ : χ 1 (0, b) ∈ (dπ 1).ker := by
+      rw [← hχL 1]
+      exact Submodule.mem_map_of_mem (by simp [Submodule.mem_prod])
+    have hmem : χ 0 (S (0, b)) ∈ (dπ 0).ker :=
+      LinearMap.mem_ker.2 ((hχS (0, b)) ▸ hkerend _ _ hγ₀₁.symm _ (LinearMap.mem_ker.1 hmem₁))
+    rw [← hχL 0] at hmem
+    obtain ⟨w, hw, hwS⟩ := hmem
+    rw [← (χ 0).injective hwS]
+    exact (Submodule.mem_prod.1 hw).1
+  exact ⟨hSω, hSL⟩
+
+variable [T2Space M] [SigmaCompactSpace M]
+
+/-- **Vertical frames with prescribed monodromy.** Let `γ` be a loop in `T*M`, and `T` a linear
+symplectomorphism of `(F × F, ω_std)` mapping the coordinate Lagrangian `0 × F` into itself, for a
+real inner product space `F` of the dimension of `M`. Then `T(T*M)` has a symplectic frame `χ`
+along `γ` with model `(F × F, ω_std)`, carrying `0 × F` onto the vertical tangent spaces, with
+monodromy `T`, that is, `χ 1 = χ 0 ∘ T`, exactly when the action `a ↦ (T (a, 0)).1` of `T` on
+`(F × F) ⧸ (0 × F) ≅ F` has positive determinant if and only if the orientation character of `TM`
+along the projected loop `π ∘ γ` is `1`.
+
+For `T` the identity these are the periodic vertical frames, and for `T = R × R` with `R` a
+reflection they are the twisted vertical frames
+(`TauCeti.CotangentBundle.exists_isSymplecticFrame_twisted_iff_orientationCharacter_ne_one`). -/
+theorem exists_isSymplecticFrame_monodromy_map_eq_ker_mfderiv_proj_iff {ι : Type*} [Fintype ι]
+    (hι : Fintype.card ι = finrank ℝ E) {γ : unitInterval → CotangentBundle I M}
+    (hγ : Continuous γ) (hγ₀₁ : γ 0 = γ 1) (hF : finrank ℝ F = finrank ℝ E)
+    {T : (F × F) ≃L[ℝ] (F × F)}
+    (hT : ∀ v w, stdSymplecticForm (T v) (T w) = stdSymplecticForm v w)
+    (hTL : ∀ b, (T (0, b)).1 = 0) :
+    (∃ χ : ∀ t, (F × F) ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t),
+      SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) stdSymplecticForm γ χ ∧
+        (∀ v, χ 1 v = χ 0 (T v)) ∧
+        ∀ t, ((⊥ : Submodule ℝ F).prod ⊤).map
+          (χ t : F × F →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
+            (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+              (γ t)).ker) ↔
+      (VectorBundleOrientationCover.orientationCharacter E (TangentSpace I) hι (γ 0).proj
+          (FundamentalGroup.fromPath (.mk ⟨⟨fun t ↦ (γ t).proj,
+            (FiberBundle.continuous_proj (E →L[ℝ] ℝ) _).comp hγ⟩, rfl,
+            congrArg TotalSpace.proj hγ₀₁.symm⟩)) = 1 ↔
+        0 < ((ContinuousLinearMap.fst ℝ F F).comp
+          ((T : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))).det) := by
+  refine ⟨fun ⟨χ, hχ, hχT, hχL⟩ ↦
+    orientationCharacter_eq_one_iff_det_pos_of_map_eq_ker_mfderiv_proj hι hγ hγ₀₁ hF
+      hχ.continuous hχT hχL, fun h ↦ ?_⟩
+  -- A vertical frame `χ` along the path `γ`, and its monodromy `S`.
+  obtain ⟨χ, hχ, hχL⟩ := exists_isSymplecticFrame_map_eq_ker_mfderiv_proj hγ
+    (ω₀ := stdSymplecticForm (V := F)) (L₀ := (⊥ : Submodule ℝ F).prod ⊤)
+    SymplecticForm.isLagrangian_prod_bot_top (by rw [Module.finrank_prod, hF]; ring)
+  let S : (F × F) ≃L[ℝ] (F × F) := (χ 1).trans (χ 0).symm
+  have hχS (v : F × F) : χ 1 v = χ 0 (S v) := ((χ 0).apply_symm_apply _).symm
+  obtain ⟨hSω, hSL⟩ := stdSymplecticForm_monodromy_of_map_eq_ker_mfderiv_proj hγ₀₁ hχ hχS hχL
+  -- `U = S⁻¹ ∘ T` acts on `(F × F) ⧸ (0 × F)` with positive determinant, so it is joined to the
+  -- identity in the stabilizer of `0 × F`.
+  let U := T.trans S.symm
+  have hSsymm (v w : F × F) : stdSymplecticForm (S.symm v) (S.symm w) = stdSymplecticForm v w := by
+    rw [← hSω, S.apply_symm_apply, S.apply_symm_apply]
+  have hUω (v w : F × F) : stdSymplecticForm (U v) (U w) = stdSymplecticForm v w := by
+    simp only [U, ContinuousLinearEquiv.trans_apply, hSsymm, hT]
+  have hUL (b : F) : (U (0, b)).1 = 0 :=
+    fst_eq_zero_of_fst_apply_eq_zero hSω hSL (by simp [U, hTL])
+  let P := fun V : (F × F) ≃L[ℝ] (F × F) ↦ (ContinuousLinearMap.fst ℝ F F).comp
+    ((V : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F))
+  have hPmul : (P S).comp (P U) = P T := by
+    refine ContinuousLinearMap.ext fun a ↦ ?_
+    have h := fst_apply_eq_fst_apply_inl hSL (U (a, 0))
+    simp only [U, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.apply_symm_apply] at h
+    simp [P, U, h]
+  have hdetS : (P S).det ≠ 0 := det_fst_comp_comp_inl_ne_zero hSω hSL
+  have hdetT : (P T).det ≠ 0 := det_fst_comp_comp_inl_ne_zero hT hTL
+  have hST : 0 < (P S).det ↔ 0 < (P T).det :=
+    (orientationCharacter_eq_one_iff_det_pos_of_map_eq_ker_mfderiv_proj hι hγ hγ₀₁ hF
+      hχ.continuous hχS hχL).symm.trans h
+  have hdetU : 0 < (P U).det := by
+    have hmul : (P S).det * (P U).det = (P T).det := by
+      rw [← hPmul]
+      exact (LinearMap.det_comp (P S : F →ₗ[ℝ] F) (P U)).symm
+    rcases hdetS.lt_or_gt with hS | hS
+    · have hT' : (P T).det < 0 := lt_of_le_of_ne (not_lt.1 fun h' ↦ hS.not_gt (hST.2 h')) hdetT
+      nlinarith
+    · nlinarith [hST.1 hS]
+  obtain ⟨A, hA, hA₀, hA₁, hAω, hAL⟩ := exists_path_stdSymplecticForm_of_det_pos hUω hUL hdetU
+  -- The frame `χ ∘ A` has monodromy `S ∘ S⁻¹ ∘ T = T`.
+  refine ⟨fun t ↦ (A t).trans (χ t), hχ.trans_of_continuous hA hAω, fun v ↦ ?_, fun t ↦ ?_⟩
+  · have hSU : S (U v) = T v := S.apply_symm_apply (T v)
+    simp only [ContinuousLinearEquiv.trans_apply, hA₀, hA₁, ContinuousLinearEquiv.refl_apply]
+    rw [hχS, hSU]
+  · have hcomp : ((A t).trans (χ t) :
+        F × F →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
+        (χ t : F × F →ₗ[ℝ] _) ∘ₗ (A t : F × F →ₗ[ℝ] F × F) :=
+      LinearMap.ext fun _ ↦ rfl
+    rw [hcomp, Submodule.map_comp, map_prod_bot_top_eq_of_stdSymplecticForm (hAω t) (hAL t),
+      hχL t]
+
+/-- **Twisted vertical frames exist exactly along the loops reversing orientations of `TM`.** Let
+`γ` be a loop in `T*M` and `R` a linear isometry of a real inner product space `F` of the dimension
+of `M`, of negative determinant, such as a reflection. Then `T(T*M)` has a symplectic frame `χ`
+along `γ`, with model `(F × F, ω_std)`, carrying `0 × F` onto the vertical tangent spaces and
+twisted by `R × R`, that is, `χ 1 (a, b) = χ 0 (R a, R b)`, exactly when the orientation character
+of `TM` along the projected loop `π ∘ γ` is not `1`, that is, when the pullback of `TM` to the
+circle traced by `π ∘ γ` is not orientable. -/
+theorem exists_isSymplecticFrame_twisted_iff_orientationCharacter_ne_one {ι : Type*} [Fintype ι]
+    (hι : Fintype.card ι = finrank ℝ E) {γ : unitInterval → CotangentBundle I M}
+    (hγ : Continuous γ) (hγ₀₁ : γ 0 = γ 1) (hF : finrank ℝ F = finrank ℝ E)
+    {R : F ≃ₗᵢ[ℝ] F} (hR : LinearMap.det (R.toLinearEquiv : F →ₗ[ℝ] F) < 0) :
+    (∃ χ : ∀ t, (F × F) ≃L[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t),
+      SmoothTwoForm.IsSymplecticFrame (symplecticForm I M) stdSymplecticForm γ χ ∧
+        (∀ v, χ 1 v = χ 0 (R v.1, R v.2)) ∧
+        ∀ t, ((⊥ : Submodule ℝ F).prod ⊤).map
+          (χ t : F × F →ₗ[ℝ] TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (γ t)) =
+            (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M)
+              (γ t)).ker) ↔
+      VectorBundleOrientationCover.orientationCharacter E (TangentSpace I) hι (γ 0).proj
+          (FundamentalGroup.fromPath (.mk ⟨⟨fun t ↦ (γ t).proj,
+            (FiberBundle.continuous_proj (E →L[ℝ] ℝ) _).comp hγ⟩, rfl,
+            congrArg TotalSpace.proj hγ₀₁.symm⟩)) ≠ 1 := by
+  let T : (F × F) ≃L[ℝ] (F × F) :=
+    R.toContinuousLinearEquiv.prodCongr R.toContinuousLinearEquiv
+  have h := exists_isSymplecticFrame_monodromy_map_eq_ker_mfderiv_proj_iff hι hγ hγ₀₁ hF
+    (T := T) (fun v w ↦ by simp [T]) (fun b ↦ by simp [T])
+  have hP : LinearMap.det ((ContinuousLinearMap.fst ℝ F F).comp
+      ((T : F × F →L[ℝ] F × F).comp (ContinuousLinearMap.inl ℝ F F)) : F →ₗ[ℝ] F) =
+      LinearMap.det (R.toLinearEquiv : F →ₗ[ℝ] F) :=
+    congrArg LinearMap.det (LinearMap.ext fun _ ↦ rfl)
+  rw [ContinuousLinearMap.det, hP, iff_false_intro hR.not_gt, iff_false] at h
+  exact h
+
+end Monodromy
 
 /-! ### The canonical grading -/
 
