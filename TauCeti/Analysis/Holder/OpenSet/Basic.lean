@@ -632,6 +632,14 @@ theorem extend_apply_of_notMem (f : CkHolderSpaceOn k α Ω F) {x : E} (hx : x �
     f.extend x = 0 :=
   Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
 
+/-- The extension by zero of the zero element is the zero function. -/
+@[simp]
+theorem extend_zero : (0 : CkHolderSpaceOn k α Ω F).extend = 0 := by
+  ext x
+  by_cases hx : x ∈ Ω
+  · simp [extend_apply_of_mem _ hx]
+  · exact extend_apply_of_notMem _ hx
+
 /-- The extension by zero of an element of `C^{k,α}(Ω)` is `k` times continuously differentiable
 on `Ω`. -/
 theorem contDiffOn_extend (f : CkHolderSpaceOn k α Ω F) : ContDiffOn ℝ k f.extend Ω :=

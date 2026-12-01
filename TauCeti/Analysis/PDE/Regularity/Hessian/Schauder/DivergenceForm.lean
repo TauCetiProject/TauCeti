@@ -253,17 +253,10 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn
       (W1p.ofTestFunctionₗ volume Ω 2 φ) = ∫ x in Ω, f x * φ x) :
     ∃ v ∈ CkHolderSpaceOn.vanishingOnFrontierSubmodule 2 α Ω ℝ,
       W1p.value (u : W1p volume Ω 2) =ᵐ[volume.restrict Ω] v.extend := by
-  -- The zero element of `H¹(Ω)` represents the zero element of `C^{2,α}(Ω)`.
-  have h0 : W1p.value (0 : W1p volume Ω 2) =ᵐ[volume.restrict Ω]
-      (0 : CkHolderSpaceOn 2 α Ω ℝ).extend := by
-    rw [W1p.value_zero]
-    filter_upwards [Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))),
-      ae_restrict_mem Ω.isOpen.measurableSet] with x hx hxΩ
-    rw [hx, CkHolderSpaceOn.extend_apply_of_mem _ hxΩ, CkHolderSpaceOn.coe_zero]
-    rfl
   obtain ⟨v, hv, huv⟩ :=
     exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn hb hbdry hα hα1
-      ha haC hda hf 0 (by simp) h0 hu
+      ha haC hda hf 0 (g := 0) (by simp)
+      (by rw [W1p.value_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
   exact ⟨v, by simpa using hv, huv⟩
 
 end Regularity
