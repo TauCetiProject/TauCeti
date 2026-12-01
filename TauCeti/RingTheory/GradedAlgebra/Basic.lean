@@ -144,12 +144,12 @@ variable {A ι σ : Type*} [AddLeftCancelMonoid ι] [DecidableEq ι] [Semiring A
 left cancellative, so that the degree shift `k ↦ i + k` is injective. If `a` is homogeneous of
 degree `i` and not a left zero divisor, meaning that `a * y = 0` forces `y = 0` (for instance, `a`
 is left regular), and `a * b` is homogeneous of degree `i + j`, then `b` is homogeneous of degree
-`j`. Indeed, for `k ≠ j` and `b_k` the degree-`k` component of `b`, the degree-`(i + k)`
-component of `a * b` is `a * b_k`; it vanishes since `i + k ≠ i + j`, so `b_k = 0`. -/
+`j`. -/
 theorem mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft {a b : A} {i j : ι} (ha : a ∈ 𝒜 i)
     (hreg : a ∈ nonZeroDivisorsLeft A) (hab : a * b ∈ 𝒜 (i + j)) : b ∈ 𝒜 j := by
   classical
-  -- Every component of `b` away from degree `j` is killed by `a`, hence vanishes.
+  -- For `k ≠ j`, the degree-`(i + k)` component of `a * b` is `a * b_k`, where `b_k` is the
+  -- degree-`k` component of `b`. It vanishes since `i + k ≠ i + j`, so `b_k = 0`.
   have hk (k : ι) (hk : k ≠ j) : (decompose 𝒜 b k : A) = 0 :=
     (mem_nonZeroDivisorsLeft_iff A).mp hreg _ <| by
       rw [← coe_decompose_mul_add_of_left_mem 𝒜 ha,
