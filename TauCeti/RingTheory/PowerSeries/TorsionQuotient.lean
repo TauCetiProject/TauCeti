@@ -169,7 +169,7 @@ theorem fg_restrictScalars_of_fg (hk : ∀ m : M, (X ^ k : R⟦X⟧) • m = 0)
   have : IsScalarTower R R[X] M := IsScalarTower.of_algebraMap_smul fun r m ↦ by
     -- The polynomial module was defined by restriction along this algebra map.
     change (algebraMap R[X] R⟦X⟧ (Polynomial.C r)) • m = r • m
-    simp [algebraMap_apply', ← algebraMap_eq]
+    simp [← algebraMap_eq]
   let W' := W.restrictScalars R[X]
   have hW' : W'.FG := by
     obtain ⟨s, hs⟩ := hW
