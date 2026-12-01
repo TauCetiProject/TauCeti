@@ -230,8 +230,8 @@ theorem exists_pos_forall_fixedPoints_timeDependentFlowOf_smul_eq_criticalPoints
     h.contMDiff_hamiltonianVectorField_uncurry (n := 1) (by simp) (hH.of_le (by norm_num))
   have hdom := timeDependentFlowDomain_eq_univ
     (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX)
-  -- Through the flow, the fixed points of the time-one map are the initial points of the
-  -- 1-periodic orbits, and these are the constant curves at the critical points of `F`.
+  -- Through the flow, a fixed point of the time-one map is the initial point of a 1-periodic
+  -- orbit, and these are the constant curves at the critical points of `F`.
   ext x
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · have hmem : ((0, 0 + 1), x) ∈ timeDependentFlowDomain X ∧
@@ -245,15 +245,11 @@ theorem exists_pos_forall_fixedPoints_timeDependentFlowOf_smul_eq_criticalPoints
       (periodicSolutionsEquivFixedPoints_symm_apply hX (fun _ ↦ rfl) one_ne_zero 0 ⟨x, hmem⟩
         0).trans (timeDependentFlowOf_self X 0 x)
     exact ((congrFun hγ 0).trans hγ0) ▸ hq
-  · have hmem : (fun _ ↦ x : ℝ → M) ∈ periodicSolutions X 1 :=
-      (hper ε hε hεε₀).symm.subset ⟨x, hx, rfl⟩
-    have h1 := ((periodicSolutionsEquivFixedPoints hX (T := 1) (fun _ ↦ rfl) one_ne_zero 0)
-      ⟨_, hmem⟩).property.2
-    have ha : ((periodicSolutionsEquivFixedPoints hX (T := 1) (fun _ ↦ rfl) one_ne_zero 0)
-        ⟨_, hmem⟩ : M) = x :=
-      periodicSolutionsEquivFixedPoints_apply hX (fun _ ↦ rfl) one_ne_zero 0 ⟨_, hmem⟩
-    have h2 : IsFixedPt (timeDependentFlowOf X 0 (0 + 1)) x := ha ▸ h1
-    rwa [zero_add] at h2
+  · -- At a critical point of `F` the field `X_{ε F} = ε X_F` vanishes, so the flow fixes it.
+    refine timeDependentFlowOf_eq_self_of_forall_eq_zero hX (fun _ ↦ ?_) 0 1
+    change σ.hamiltonianVectorField (ε • F) x = 0
+    rw [hamiltonianVectorField_const_smul,
+      h.hamiltonianVectorField_eq_zero_iff.2 (mem_criticalPoints.1 hx), smul_zero]
 
 /-- **Finiteness of nondegenerate contractible 1-periodic orbits.** Let `σ` be a nondegenerate
 two-form on a compact boundaryless manifold modelled on a finite-dimensional space, and `H` a
