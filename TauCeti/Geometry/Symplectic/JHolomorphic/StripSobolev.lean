@@ -563,18 +563,21 @@ private theorem slice_inner_ae_eq_zero_of_hasDerivAt {e : ℝ → V} {lam : ℝ}
     (he : ∀ t, HasDerivAt e ((-lam) • J (e t)) t) (he₀ : e 0 ∈ L₀) (he₁ : e 1 ∈ L₁)
     {η : Lp V 2 stripMeasure} (h : ∀ x, ⟪cauchyRiemann J L₀ L₁ x, η⟫ = 0) :
     (fun s ↦ ∫ t in Icc (0 : ℝ) 1, ⟪e t, (η : ℝ × ℝ → V) (s, t)⟫) =ᵐ[volume] 0 := by
-  have hη : MemLp (η : ℝ × ℝ → V) 2 stripMeasure := Lp.memLp η
+  have hη : LocallyIntegrable (η : ℝ × ℝ → V) stripMeasure :=
+    (Lp.memLp η).locallyIntegrable one_le_two
   have he2 : ContDiff ℝ 2 e := contDiff_succ_of_hasDerivAt_clm_apply (n := 1)
     (A := fun _ ↦ (-lam) • LinearMap.toContinuousLinearMap J.toLinearMap) contDiff_const he
   have hec : Continuous e := he2.continuous
   obtain ⟨B, hB⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc (0 : ℝ) 1)
     hec.continuousOn
+  have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB 0 ⟨le_rfl, zero_le_one⟩)
   refine (locallyIntegrable_slice_re_inner (𝕜 := ℝ) hη
     hec).ae_eq_zero_of_integral_deriv_add_mul_smul_eq_zero
-    hlam (M := (B ^ 2 + ∫ z, ‖(η : ℝ × ℝ → V) z‖ ^ 2 ∂stripMeasure) / 2)
-    (fun n ↦ by
-      simpa [Real.norm_eq_abs] using integral_abs_slice_re_inner_le (𝕜 := ℝ) hη hec hB
-        (a := n) (b := n + 1) (by linarith))
+    hlam (M := B * (eLpNorm (η : ℝ × ℝ → V) 2 stripMeasure).toReal)
+    (fun a ↦ by
+      simpa [Real.norm_eq_abs] using (integral_abs_slice_re_inner_le (𝕜 := ℝ) hη hec hB a
+        (a + 1)).trans (mul_le_mul_of_nonneg_left
+          (setIntegral_norm_Icc_prod_Icc_le_toReal_eLpNorm one_le_two (Lp.memLp η) a) hB₀))
     fun φ hφ hφc ↦ ?_
   -- Test the orthogonality against the product section `φ(s) e(t)`.
   obtain ⟨R, -, hR⟩ := hφc.exists_pos_le_norm
