@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.Rectifiable.LocalMinimization
 public import Mathlib.MeasureTheory.Integral.Layercake
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Local mass convergence against continuous tests
@@ -29,16 +30,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {k : ℕ}
 
 local notation "𝒞[" k "]" => 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ
-
-private theorem hasCompactSupport_comp_coe {X : Type*} [TopologicalSpace X] {W : Opens X}
-    {f : X → ℝ} (hf : HasCompactSupport f) (hs : tsupport f ⊆ (W : Set X)) :
-    HasCompactSupport (fun x : W ↦ f x) := by
-  have hi : IsInducing (Subtype.val : W → X) := IsEmbedding.subtypeVal.isInducing
-  have hK : IsCompact ((Subtype.val : W → X) ⁻¹' tsupport f) :=
-    hi.isCompact_preimage' hf (by simpa using hs)
-  refine hK.of_isClosed_subset isClosed_closure (closure_minimal ?_ ?_)
-  · exact fun _ hx ↦ subset_tsupport _ hx
-  · exact isClosed_closure.preimage continuous_subtypeVal
 
 omit [FiniteDimensional ℝ E] in
 private theorem ae_tendsto_massMeasure_superlevel {T : 𝒞[k]} {Tn : ℕ → 𝒞[k]}
@@ -89,7 +80,7 @@ private theorem tendsto_integral_massMeasure_of_nonneg {T : 𝒞[k]} {Tn : ℕ �
   obtain ⟨C, hC⟩ := hbound (tsupport f) hfc hfs
   obtain ⟨M, hM⟩ := hfc.exists_bound_of_continuous hf
   let v : ℝ → Set Ω := fun t ↦ {x | t < f x}
-  have hcompact := hasCompactSupport_comp_coe hfc (hfs.trans inter_subset_right)
+  have hcompact := hfc.comp_subtypeVal (hfs.trans inter_subset_right)
   have hlayer (S : 𝒞[k]) :
       (∫ x : Ω, f x ∂massMeasure S) = ∫ t in Ioc 0 M, (massMeasure S).real (v t) := by
     have hc : Continuous (fun x : Ω ↦ f x) := hf.comp continuous_subtypeVal
@@ -159,9 +150,9 @@ theorem tendsto_integral_massMeasure_of_tendsto_localMass {T : 𝒞[k]} {Tn : �
     have hcn : Continuous (fun x : Ω ↦ max (-f x) 0) := hcontneg.comp continuous_subtypeVal
     rw [← integral_sub
       (hcp.integrable_of_hasCompactSupport
-        (hasCompactSupport_comp_coe hcpos (hpos.trans (hfs.trans inter_subset_right))))
+        (HasCompactSupport.comp_subtypeVal hcpos (hpos.trans (hfs.trans inter_subset_right))))
       (hcn.integrable_of_hasCompactSupport
-        (hasCompactSupport_comp_coe hcneg (hneg.trans (hfs.trans inter_subset_right))))]
+        (HasCompactSupport.comp_subtypeVal hcneg (hneg.trans (hfs.trans inter_subset_right))))]
     congr 1
     ext x
     exact (max_zero_sub_max_neg_zero_eq_self (f x)).symm
