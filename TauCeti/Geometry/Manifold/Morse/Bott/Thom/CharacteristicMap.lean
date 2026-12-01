@@ -484,25 +484,10 @@ def negativeDiscSpherePairModelIso (F₁ F₂ : Type*) (ε : ℝ) :
       (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _) h₁₂ (h.negativeNormalGauge_mk' hn g F₁ F₂ ε)
     inv := gaugeDiscSpherePairMapOfFiberwise (g := ContinuousMap.id _)
       (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _) h₂₁ (h.negativeNormalGauge_mk' hn g F₂ F₁ ε)
-    -- Both composites are the identity on vectors.
-    hom_inv_id := TopPair.hom_ext_of_fst _ (TopCat.ext fun v ↦ by
-      simp only [TopPair.Hom.fst_comp, TopPair.Hom.fst_id, CategoryTheory.comp_apply,
-        CategoryTheory.id_apply]
-      exact Subtype.ext ((coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply (g := ContinuousMap.id _)
-        (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _) h₂₁ _ _).trans
-        (congrArg (fun w : TotalSpace F₂ (fun s ↦ h.negativeNormalSpace hn g s) ↦
-            TotalSpace.mk' (E := fun s ↦ h.negativeNormalSpace hn g s) F₁ w.proj w.snd)
-          (coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply (g := ContinuousMap.id _)
-            (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _) h₁₂ _ v))))
-    inv_hom_id := TopPair.hom_ext_of_fst _ (TopCat.ext fun v ↦ by
-      simp only [TopPair.Hom.fst_comp, TopPair.Hom.fst_id, CategoryTheory.comp_apply,
-        CategoryTheory.id_apply]
-      exact Subtype.ext ((coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply (g := ContinuousMap.id _)
-        (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _) h₁₂ _ _).trans
-        (congrArg (fun w : TotalSpace F₁ (fun s ↦ h.negativeNormalSpace hn g s) ↦
-            TotalSpace.mk' (E := fun s ↦ h.negativeNormalSpace hn g s) F₂ w.proj w.snd)
-          (coe_gaugeDiscSpherePairMapOfFiberwise_fst_apply (g := ContinuousMap.id _)
-            (φ := fun _ ↦ ContinuousLinearEquiv.refl ℝ _) h₂₁ _ v)))) }
+    hom_inv_id := gaugeDiscSpherePairMapOfFiberwise_comp_gaugeDiscSpherePairMapOfFiberwise_symm
+      h₁₂ h₂₁ (h.negativeNormalGauge_mk' hn g F₁ F₂ ε) (h.negativeNormalGauge_mk' hn g F₂ F₁ ε)
+    inv_hom_id := gaugeDiscSpherePairMapOfFiberwise_comp_gaugeDiscSpherePairMapOfFiberwise_symm
+      h₂₁ h₁₂ (h.negativeNormalGauge_mk' hn g F₂ F₁ ε) (h.negativeNormalGauge_mk' hn g F₁ F₂ ε) }
 
 omit [FiniteDimensional ℝ E] in
 variable (P) in
