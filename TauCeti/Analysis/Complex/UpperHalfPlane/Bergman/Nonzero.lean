@@ -26,8 +26,10 @@ is integrable on `ℝ` because `r > 1`, and `y ^ α (1 + y) ^ (-(2 m - r))` is i
 because `α > -1` and `2 m - r = (2 m + α) / 2 > α + 1`.
 
 For the holomorphic discrete series of `SL(2, ℝ)` of weight `n` on `y ^ (n - 2) dx dy`, this gives
-the nonvanishing of the representation space for `n ≥ 2`, witnessed by `(z + i) ^ (-n)`
-(`TauCeti.weightedBergmanSpace_upperHalfPlaneWeightedMeasure_natCast_sub_two_ne_bot`).
+the nonvanishing of the representation space for `n ≥ 2`
+(`TauCeti.weightedBergmanSpace_upperHalfPlaneWeightedMeasure_natCast_sub_two_ne_bot`); there
+`(z + i) ^ (-n)` is square integrable by
+`TauCeti.memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure` with `m = n`.
 
 ## Main results
 
@@ -72,6 +74,20 @@ private theorem inv_sq_add_sq_pow_le {x b r : ℝ} {m : ℕ} (hb : 1 ≤ b) (hr0
   exact mul_le_mul (Real.rpow_le_rpow_of_nonpos h1 hle1 (by linarith))
     (Real.rpow_le_rpow_of_nonpos hb2 hle2 (by linarith)) (by positivity) (by positivity)
 
+/-- The integrand `‖(z + i) ^ (-m)‖ ^ 2 = (x ^ 2 + (y + 1) ^ 2) ^ (-m)`, for `z = x + i y`, as an
+extended nonnegative real. -/
+private theorem enorm_inv_add_I_pow_sq (z : ℂ) (m : ℕ) :
+    ‖((z + I) ^ m)⁻¹‖ₑ ^ (2 : ℝ≥0∞).toReal =
+      ENNReal.ofReal ((z.re ^ 2 + (z.im + 1) ^ 2) ^ m)⁻¹ := by
+  have hsq : ‖z + I‖ ^ 2 = z.re ^ 2 + (z.im + 1) ^ 2 := by
+    rw [Complex.sq_norm, normSq_apply]
+    simp [sq]
+  have hnorm : ‖((z + I) ^ m)⁻¹‖ ^ 2 = ((z.re ^ 2 + (z.im + 1) ^ 2) ^ m)⁻¹ := by
+    simp only [norm_inv, norm_pow, ← hsq]
+    ring
+  rw [← hnorm, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  norm_cast
+
 /-- The function `(z + i) ^ (-m)` is square integrable on the upper half-plane for the measure
 `y ^ α dx dy` when `-1 < α` and `α + 2 < 2 m`. -/
 theorem memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure {α : ℝ} (hα : -1 < α) {m : ℕ}
@@ -103,13 +119,9 @@ theorem memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure {α : ℝ} (hα : -1 <
         ENNReal.ofReal (G (measurableEquivRealProd z)) := by
     intro z hz
     have hy : 0 < z.im := hz
-    have hnorm : ‖((z + I) ^ m)⁻¹‖ ^ 2 = ((z.re ^ 2 + (z.im + 1) ^ 2) ^ m)⁻¹ := by
-      rw [norm_inv, norm_pow, inv_pow, ← pow_mul, mul_comm, pow_mul, Complex.sq_norm, normSq_apply]
-      simp [sq]
     have hle := inv_sq_add_sq_pow_le (x := z.re) (m := m) (by linarith : 1 ≤ z.im + 1)
       (by linarith) hrm
-    rw [ENNReal.toReal_ofNat, ← ofReal_norm, ENNReal.rpow_two, ← ENNReal.ofReal_pow (norm_nonneg _),
-      ← ENNReal.ofReal_mul (Real.rpow_nonneg hy.le _), hnorm]
+    rw [enorm_inv_add_I_pow_sq, ← ENNReal.ofReal_mul (Real.rpow_nonneg hy.le _)]
     refine ENNReal.ofReal_le_ofReal ?_
     simp only [hG_def, measurableEquivRealProd_apply, Real.norm_eq_abs, sq_abs,
       abs_of_pos hy, add_comm (1 : ℝ) z.im]
@@ -128,7 +140,8 @@ theorem memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure {α : ℝ} (hα : -1 <
     _ < ∞ := hG.lintegral_lt_top
 
 /-- **The weighted Bergman space of `y ^ α dx dy` on the upper half-plane is nonzero** for
-`α > -1`: it contains `(z + i) ^ (-m)` for every `m` with `α + 2 < 2 m`. -/
+`α > -1`, since `(z + i) ^ (-m)` is square integrable for `m` with `α + 2 < 2 m`
+(`memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure`). -/
 theorem weightedBergmanSpace_upperHalfPlaneWeightedMeasure_ne_bot {α : ℝ} (hα : -1 < α) :
     weightedBergmanSpace ℂ upperHalfPlaneOpens (upperHalfPlaneWeightedMeasure α) ≠ ⊥ := by
   obtain ⟨m, hm⟩ := exists_nat_gt ((α + 2) / 2)
@@ -140,21 +153,18 @@ theorem weightedBergmanSpace_upperHalfPlaneWeightedMeasure_ne_bot {α : ℝ} (h�
       simp only [add_im, I_im, zero_im] at this
       linarith [mem_upperHalfPlaneOpens.1 hz]
     exact (((differentiableAt_id.add_const I).pow m).inv (pow_ne_zero m hz')).differentiableWithinAt
-  set u := WeightedBergmanSpace.of _ hdiff
-    (memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure hα hm')
+  have hmem := memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure hα hm'
   intro hbot
-  have hu : u = 0 := Subtype.ext ((Submodule.eq_bot_iff _).1 hbot u u.property)
+  have hu : WeightedBergmanSpace.of _ hdiff hmem = 0 :=
+    Subtype.ext ((Submodule.eq_bot_iff _).1 hbot _ (WeightedBergmanSpace.of _ hdiff hmem).property)
   have hI : I ∈ upperHalfPlaneOpens := mem_upperHalfPlaneOpens.2 (by simp)
-  have h := WeightedBergmanSpace.representative_of _ hdiff
-    (memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure hα hm') hI
-  rw [show WeightedBergmanSpace.of _ hdiff
-      (memLp_inv_add_I_pow_upperHalfPlaneWeightedMeasure hα hm') = u from rfl, hu,
-    WeightedBergmanSpace.representative_zero hI] at h
+  have h := WeightedBergmanSpace.representative_of _ hdiff hmem hI
+  rw [hu, WeightedBergmanSpace.representative_zero hI] at h
   have h2 : (I + I) ^ m ≠ 0 := pow_ne_zero m (by simp [← two_mul, I_ne_zero])
   exact inv_ne_zero h2 h.symm
 
 /-- **The holomorphic discrete series space `A²_n` is nonzero for `n ≥ 2`**: the weighted Bergman
-space of `y ^ (n - 2) dx dy` on the upper half-plane contains `(z + i) ^ (-n)`. -/
+space of `y ^ (n - 2) dx dy` on the upper half-plane is not `⊥`. -/
 theorem weightedBergmanSpace_upperHalfPlaneWeightedMeasure_natCast_sub_two_ne_bot {n : ℕ}
     (hn : 2 ≤ n) :
     weightedBergmanSpace ℂ upperHalfPlaneOpens (upperHalfPlaneWeightedMeasure ((n : ℝ) - 2)) ≠
