@@ -162,6 +162,17 @@ private theorem conjTranspose_mul_xBlock
 
 end Rows
 
+/-- When `N` is not a zero divisor, the block on the `x_i` of an element fixing the frame
+`e₀, …, e_{ϱ-1}, z` is unitary. -/
+private theorem xBlock_mem_unitaryGroup_of_mem_frameFixingSubgroup (hN : IsLeftRegular N)
+    {s : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
+    (hs : s ∈ frameFixingSubgroup ϱ (middleGram N)) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
+      (fun i : κ ↦ .inr (.inl (.inl i))) (fun i ↦ .inr (.inl (.inl i))) ∈ unitaryGroup κ R := by
+  rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
+  exact conjTranspose_mul_xBlock (mem_unitaryGroupOf_iff.1 s.property)
+    (apply_eStar_of_mem_frameFixingSubgroup hs) (apply_z_row_of_mem_frameFixingSubgroup hN hs)
+
 /-- **The fixer of the floors below `ϱ + 1` is the unitary group of `X₀`.** When `N` is not a zero
 divisor, the elements of the unitary group of the split form of `diag(1_κ, -N)` that fix `e_a`,
 `e*_a` and `z` are exactly the images `ι(h)` of the unitary matrices `h`. -/
@@ -186,9 +197,7 @@ theorem range_splitInclusion (hN : IsLeftRegular N) :
   have hes a j : G (.inr (.inr a)) j = _ := apply_eStar_of_mem_frameFixingSubgroup hframe a j
   have hinl := fun a ↦ row_inl_of_col_eStar hG (hes' a)
   have hz j : G (BesselIndex.z ϱ κ) j = _ := apply_z_row_of_mem_frameFixingSubgroup hN hframe j
-  have hblock := conjTranspose_mul_xBlock hG hes hz
-  rw [← star_eq_conjTranspose] at hblock
-  refine ⟨⟨_, mem_unitaryGroup_iff'.2 hblock⟩, ?_⟩
+  refine ⟨⟨_, xBlock_mem_unitaryGroup_of_mem_frameFixingSubgroup hN hframe⟩, ?_⟩
   -- `simp` writes the index `z` as `inr (inl (inr ()))`, so unfold the abbreviation.
   simp only [BesselIndex.z] at hz hz'
   ext (a | (i | ⟨⟩) | a) (b | (j | ⟨⟩) | b)
@@ -230,15 +239,11 @@ theorem exists_mem_besselU0_mul_splitInclusion (hN : IsLeftRegular N)
     ∃ v ∈ besselU0 ϱ (middleGram N), ∃ a, s = v * splitInclusion ϱ N a := by
   set G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R :=
     ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
-  have hG : star G * splitGram ϱ (middleGram N) * G = splitGram ϱ (middleGram N) :=
-    mem_unitaryGroupOf_iff.1 s.property
   have he a i : G i (.inl a) = _ := apply_inl_of_mem_frameFixingSubgroup hs i a
   have hz' i : G i (BesselIndex.z ϱ κ) = _ := apply_z_of_mem_frameFixingSubgroup hs i
   have hes a j : G (.inr (.inr a)) j = _ := apply_eStar_of_mem_frameFixingSubgroup hs a j
   have hz j : G (BesselIndex.z ϱ κ) j = _ := apply_z_row_of_mem_frameFixingSubgroup hN hs j
-  have hblock := conjTranspose_mul_xBlock hG hes hz
-  rw [← star_eq_conjTranspose] at hblock
-  set h : unitaryGroup κ R := ⟨_, mem_unitaryGroup_iff'.2 hblock⟩
+  set h : unitaryGroup κ R := ⟨_, xBlock_mem_unitaryGroup_of_mem_frameFixingSubgroup hN hs⟩
   refine ⟨s * (splitInclusion ϱ N h)⁻¹, ?_, h, (inv_mul_cancel_right _ _).symm⟩
   -- The matrix of `s ι(h)⁻¹` agrees with `G` outside the columns of the `x_i`, and there it is
   -- `G` times `star h`.
@@ -246,8 +251,9 @@ theorem exists_mem_besselU0_mul_splitInclusion (hN : IsLeftRegular N)
       GL (BesselIndex ϱ κ) R) =
       (G * fromBlocks 1 0 0 (fromBlocks (fromBlocks (star (h : Matrix κ κ R)) 0 0 1) 0 0 1) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
-    rw [← map_inv, ← Unitary.star_eq_inv, Subgroup.coe_mul, Units.val_mul,
-      coe_splitInclusion, Unitary.coe_star]
+    have hinv : (splitInclusion ϱ N h)⁻¹ = splitInclusion ϱ N (star h) := by
+      rw [Unitary.star_eq_inv, map_inv]
+    simp [G, hinv]
   have hhh : (h : Matrix κ κ R) * star (h : Matrix κ κ R) = 1 := Unitary.coe_mul_star_self h
   -- `simp` writes the index `z` as `inr (inl (inr ()))`, so unfold the abbreviation.
   simp only [BesselIndex.z] at hz hz'
@@ -351,8 +357,7 @@ private theorem mul_inv_add_star_add_star_single_z_dotProduct_eq_zero {τ : R}
         splitGram ϱ (middleGram (κ := κ) (n : R)) *ᵥ
           Pi.single (BesselIndex.z ϱ κ) ((n⁻¹ : Rˣ) : R) = 0 := by
   simp only [dotProduct, mulVec, Fintype.sum_sum_type]
-  simp [hn]
-  linear_combination ((n⁻¹ : Rˣ) : R) * hτ
+  simp [hn, ← add_mul, hτ]
 
 /-- **Every upper unitriangular matrix is the frame block of an element of the unipotent Bessel
 group.** Let `R` have an element `τ` with `τ + star τ = 1`, and let `N` be a self-adjoint unit. For
