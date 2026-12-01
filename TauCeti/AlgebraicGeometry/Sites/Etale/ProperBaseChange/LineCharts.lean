@@ -19,8 +19,8 @@ import Mathlib.RingTheory.Adjoin.FG
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Adjoin.Span
+import TauCeti.RingTheory.Henselian.Etale
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
-import TauCeti.RingTheory.Henselian.Lifting
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Noetherian.LinearMap
