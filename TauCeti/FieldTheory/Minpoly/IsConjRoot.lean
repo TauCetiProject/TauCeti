@@ -15,7 +15,9 @@ public import Mathlib.FieldTheory.Perfect
 Over an integrally closed domain `R` with fraction field `K`, the minimal polynomial over `K` of
 an element integral over `R` has coefficients in `R`. Hence a conjugate over `K` of an element
 integral over `R` is again integral over `R`. Mathlib's `IsConjRoot.isIntegral` only transfers
-integrality over the base ring of the conjugacy relation itself.
+integrality over the base ring of the conjugacy relation itself. Since `minpoly K x` is the image of
+`minpoly R x`, the conjugates over `K` of such an element `x` are also the roots of
+`minpoly R x`, which has no root in `K` other than `x` and no repeated roots when `K` is perfect.
 
 ## Main results
 
@@ -92,7 +94,7 @@ theorem eq_algebraMap_of_algebraMap_mem_minpoly_aroots {T : Type*} [CommRing T] 
   exact (mem_aroots'.mp hr).2
 
 /-- Over an integrally closed domain `R` with perfect fraction field `K`, the minimal polynomial
-over `R` of an integral element has no repeated roots in any domain. -/
+over `R` of an integral element has no repeated roots in any domain `T` that is a `K`-algebra. -/
 theorem nodup_aroots_minpoly_of_isIntegrallyClosed [PerfectField K] {T : Type*} [CommRing T]
     [IsDomain T] [Algebra R T] [Algebra K T] [IsScalarTower R K T] {x : S}
     (hx : IsIntegral R x) : ((minpoly R x).aroots T).Nodup := by
