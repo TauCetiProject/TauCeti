@@ -27,7 +27,8 @@ topology, every quotient of this kernel by an open normal subgroup is a `p`-grou
 topologically finitely generated, the kernel is open and of finite index. If `G` is also totally
 disconnected, the coordinate map embeds the kernel into the product of the automorphism groups of
 the finite quotients. The range theorem identifies its image with the compatible families whose
-coordinates act trivially on the corresponding Frattini quotients.
+coordinates act trivially on the corresponding Frattini quotients. The kernel is then compact,
+and its coordinates give a closed embedding into the product of the finite Frattini kernels.
 
 The open-quotient property follows from the finite theorem
 `IsPGroup.isPGroup_ker_mapQuotient_frattini`. A neighbourhood of the identity in the congruence
@@ -61,6 +62,9 @@ automorphism, by the limit description along a cofinal family
   generated compact group, this kernel is open in the congruence topology.
 * `TauCeti.ContinuousAut.finiteIndex_ker_mapQuotient_proPFrattini`: for a topologically finitely
   generated compact group, this kernel has finite index.
+* `TauCeti.IsProP.isClosedEmbedding_pi_frattiniKernel`: for a topologically finitely generated
+  profinite pro-`p` group, the coordinate map into the product of finite Frattini kernels is a
+  closed embedding.
 * `TauCeti.IsProP.mapQuotient_mem_ker_mapQuotient_frattini_iff`: for a topologically
   characteristic open normal subgroup `N ≤ Φ(G)`, the kernel is detected on the Frattini
   quotient of the finite `p`-group `G ⧸ N`.
@@ -183,6 +187,16 @@ theorem IsProP.mapQuotient_mem_ker_mapQuotient_frattini_iff {p : ℕ} [Fact p.Pr
 
 variable [TotallyDisconnectedSpace G]
 
+/-- The kernel of the action on the pro-`p` Frattini quotient of a topologically finitely
+generated profinite group is compact in the congruence topology. -/
+theorem ContinuousAut.compactSpace_ker_mapQuotient_proPFrattini
+    (hG : IsTopologicallyFinitelyGenerated G) (p : ℕ) :
+    CompactSpace (mapQuotient (isTopCharacteristic_proPFrattini (G := G) p)).ker := by
+  have := compactSpace hG
+  let U : OpenSubgroup (ContinuousAut G) :=
+    ⟨_, isOpen_ker_mapQuotient_proPFrattini hG p⟩
+  exact isCompact_iff_compactSpace.mp U.isClosed.isCompact
+
 /-- For a compact, totally disconnected, topologically finitely generated group `G`, the quotient
 coordinates embed the kernel of `ContinuousAut G →* MulAut (G ⧸ proPFrattini p G)` into the
 product of the discrete automorphism groups of `G ⧸ N`, indexed by the topologically characteristic
@@ -205,6 +219,32 @@ theorem ContinuousAut.isEmbedding_pi_mapQuotient_ker_proPFrattini
     (fun N ↦ N.property.1) fun M _ ↦
       let ⟨N, hN, hΦ, hle⟩ := hG.exists_isTopCharacteristic_le_proPFrattini p M.toOpenSubgroup
       ⟨⟨N, hN, hΦ⟩, fun _ hx ↦ hle hx⟩).comp IsEmbedding.subtypeVal
+
+open ContinuousAut in
+/-- The coordinate map from the Frattini kernel of a topologically finitely generated profinite
+pro-`p` group to the product of the finite Frattini kernels is a closed embedding. Its coordinates
+are the homomorphisms induced on the topologically characteristic open normal quotients indexed
+by `N ≤ proPFrattini p G`. Forgetting the coordinate membership proofs gives the map in
+`IsProP.range_pi_mapQuotient_ker_proPFrattini`, whose range consists of compatible families. -/
+theorem IsProP.isClosedEmbedding_pi_frattiniKernel {p : ℕ} [Fact p.Prime] (hG : IsProP p G)
+    (hfg : IsTopologicallyFinitelyGenerated G) :
+    let J := {N : OpenNormalSubgroup G // IsTopCharacteristic G N ∧
+      (N : Subgroup G) ≤ proPFrattini p G}
+    letI : ∀ N : J, TopologicalSpace (MulAut (G ⧸ (N.val : Subgroup G))) := fun _ ↦ ⊥
+    IsClosedEmbedding fun (φ : (mapQuotient (isTopCharacteristic_proPFrattini (G := G) p)).ker)
+      (N : J) ↦ (⟨mapQuotient N.property.1 φ.val, hG.mapQuotient_mem_ker_mapQuotient_frattini
+        N.property.1 φ.property⟩ :
+          (MulAut.mapQuotient (frattini (G ⧸ (N.val : Subgroup G)))).ker) := by
+  intro J
+  let : ∀ N : J, TopologicalSpace (MulAut (G ⧸ (N.val : Subgroup G))) := fun _ ↦ ⊥
+  have : ∀ N : J, DiscreteTopology (MulAut (G ⧸ (N.val : Subgroup G))) :=
+    fun _ ↦ discreteTopology_bot _
+  have := compactSpace_ker_mapQuotient_proPFrattini hfg p
+  have emb := isEmbedding_pi_mapQuotient_ker_proPFrattini hfg p
+  refine Continuous.isClosedEmbedding (continuous_pi fun N ↦ ?_) ?_
+  · exact ((continuous_apply N).comp emb.continuous).subtype_mk _
+  · intro φ ψ h
+    exact emb.injective (funext fun N ↦ congrArg Subtype.val (congrFun h N))
 
 open ContinuousAut in
 /-- **The kernel on the Frattini quotient consists of compatible families in the finite kernels.**
