@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Analysis.Normed.Operator.RangeClosure
-public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexMethod
+public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexMethod.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
 

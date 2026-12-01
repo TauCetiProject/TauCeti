@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexMethodRetract
+public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexMethod.Retract
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 
