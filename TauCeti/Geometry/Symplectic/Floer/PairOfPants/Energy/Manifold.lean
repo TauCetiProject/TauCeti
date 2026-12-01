@@ -31,9 +31,7 @@ with injective vertical differential `mvfderiv I e p` at every `p ∈ B`:
 * **Contractible ends:** nondegeneracy supplies isolation for `C²` `H_q` on a Hausdorff
   boundaryless manifold (with closed-manifold specializations); null-homotopic end loops relax
   isolation and nondegeneracy to `contractiblePeriodicSolutions` and yield contractible `y_q`
-  (isolation or nondegeneracy in that sector is still needed for convergence). See
-  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction.Manifold` for convergence of
-  the signed sum of truncated capped actions when input caps are given.
+  (isolation or nondegeneracy in that sector is still needed for convergence).
 
 ## References
 
@@ -162,9 +160,8 @@ private theorem exists_energy_of_endConvergence {P : Puncture → Set (ℝ → M
   have hlim (q : Puncture) := tendsto_intervalIntegral_endChart_of_isCompact (hHc q) hB
     hu.continuousOn huB (hy q).2.2.2
   refine ⟨y, fun q ↦ ⟨(hy q).1, (hy q).2.1, (hy q).2.2.1, (hy q).2.2.2, hlim q⟩, hEint, ?_⟩
-  rw [IntegrableOn, volume_restrict_thricePuncturedSphereReal] at hEint hA hR
-  simp only [volume_restrict_thricePuncturedSphereReal]
-  exact hω.integral_floerEnergyDensity_of_eq_smul_endAngularForm hK hKH hH hu hEint hA hR hlim
+  exact hω.integral_floerEnergyDensity_of_eq_smul_endAngularForm_of_isCompact hK hKH hH hHc hB hu
+    huB he₀ hA hR fun q ↦ (hy q).2.2.2
 
 /-- **The manifold pair-of-pants energy identity at isolated asymptotic periodic orbits.** Under
 the regularity, injective-embedding, compact-image, integrability, Floer-equation, derivative-bound,

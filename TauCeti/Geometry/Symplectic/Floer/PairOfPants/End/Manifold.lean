@@ -393,7 +393,7 @@ omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [NormedSpace ℝ F] in
 reparametrizing time by `t ↦ q.endSign * t`. -/
 private theorem eventually_eq_positiveEndChart_of_endChart {q : Puncture}
     {P Q : Set (ℝ → M)} (hPQ : ∀ x ∈ P, (fun t ↦ x (q.endSign * t)) ∈ Q)
-    (hQP : ∀ y ∈ Q, (fun t ↦ y (q.endSign * t)) ∈ P) {a : ℝ}
+    (hQP : ∀ y ∈ Q, (fun t ↦ y (q.endSign * t)) ∈ P)
     (hiso : ∃ y ∈ Q, (∀ t, y t ∈ B) ∧
       (∃ σ : ℕ → ℝ, Tendsto σ atTop atTop ∧
         TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * σ n, t)))) (e ∘ y) atTop) ∧
@@ -402,22 +402,18 @@ private theorem eventually_eq_positiveEndChart_of_endChart {q : Puncture}
           TendstoUniformly (fun n t ↦ e (u (endChart q (q.endSign * τ n, t)))) (e ∘ y') atTop) →
         y' 0 = p → y' = y) :
     ∃ x ∈ P, (∀ t, x t ∈ B) ∧
-      (∃ φ : ℕ → ℝ, (∀ n, a < φ n) ∧ Tendsto φ atTop atTop ∧
+      (∃ φ : ℕ → ℝ, Tendsto φ atTop atTop ∧
         TendstoUniformly (fun n t ↦ e ((u ∘ positiveEndChart q) (φ n, t))) (e ∘ x) atTop) ∧
       ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ P, (∀ t, x' t ∈ B) →
-        (∃ ψ : ℕ → ℝ, (∀ n, a < ψ n) ∧ Tendsto ψ atTop atTop ∧
+        (∃ ψ : ℕ → ℝ, Tendsto ψ atTop atTop ∧
           TendstoUniformly (fun n t ↦ e ((u ∘ positiveEndChart q) (ψ n, t))) (e ∘ x') atTop) →
         x' 0 = p → x' = x := by
   obtain ⟨y, hy, hyB, ⟨σ, hσtop, hσy⟩, hev⟩ := hiso
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (hσtop.eventually (eventually_gt_atTop a))
   refine ⟨fun t ↦ y (q.endSign * t), hQP y hy, fun t ↦ hyB _,
-    ⟨fun n ↦ σ (n + N), fun n ↦ hN (n + N) (Nat.le_add_left N n),
-      hσtop.comp (tendsto_add_atTop_nat N), fun U hU ↦
-      (tendsto_add_atTop_nat N).eventually
-        ((hσy.positiveEndChart_of_endChart (u := e ∘ u)) U hU)⟩, ?_⟩
+    ⟨σ, hσtop, hσy.positiveEndChart_of_endChart (u := e ∘ u)⟩, ?_⟩
   dsimp only
   rw [mul_zero]
-  refine hev.mono fun p hp x' hx' hx'B ⟨ψ, _, hψtop, hψx'⟩ hx'p ↦ funext fun t ↦ ?_
+  refine hev.mono fun p hp x' hx' hx'B ⟨ψ, hψtop, hψx'⟩ hx'p ↦ funext fun t ↦ ?_
   have h := congrFun (hp (fun s ↦ x' (q.endSign * s)) (hPQ x' hx') (fun s ↦ hx'B _)
     ⟨ψ, hψtop, hψx'.endChart_of_positiveEndChart (u := e ∘ u)⟩
     (by simpa only [mul_zero] using hx'p)) (q.endSign * t)

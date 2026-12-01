@@ -237,8 +237,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_of_eq_smul_endAngularForm_of
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   have hEint := hω.integrableOn_floerEnergyDensity_of_eq_smul_endAngularForm_of_isCompact
     hK hKH hH hHc hB hu huB he hA hR
-  rw [IntegrableOn, volume_restrict_thricePuncturedSphereReal] at hEint hA hR
-  simp only [volume_restrict_thricePuncturedSphereReal]
+  rw [IntegrableOn,
+    Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal] at hEint hA hR
+  simp only [Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal]
   exact hω.integral_floerEnergyDensity_of_eq_smul_endAngularForm hK hKH hH hu hEint hA hR
     fun q ↦ tendsto_intervalIntegral_endChart_of_isCompact (hHc q) hB hu.continuousOn huB (hy q)
 

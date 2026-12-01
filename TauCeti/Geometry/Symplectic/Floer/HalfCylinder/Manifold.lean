@@ -361,11 +361,11 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated
     {C : ℝ} (hC : ∀ z ∈ Ioi a ×ˢ univ, ‖fderiv ℝ (e ∘ u) z‖ ≤ C)
     (hiso : ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       (∀ t, x t ∈ K) ∧
-      (∃ φ : ℕ → ℝ, (∀ n, a < φ n) ∧ Tendsto φ atTop atTop ∧
+      (∃ φ : ℕ → ℝ, Tendsto φ atTop atTop ∧
         TendstoUniformly (fun n t ↦ e (u (φ n, t))) (e ∘ x) atTop) ∧
       ∀ᶠ p in 𝓝 (x 0), ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
         (∀ t, y t ∈ K) →
-        (∃ ψ : ℕ → ℝ, (∀ n, a < ψ n) ∧ Tendsto ψ atTop atTop ∧
+        (∃ ψ : ℕ → ℝ, Tendsto ψ atTop atTop ∧
           TendstoUniformly (fun n t ↦ e (u (ψ n, t))) (e ∘ y) atTop) →
         y 0 = p → y = x) :
     ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1, (∀ t, x t ∈ K) ∧
@@ -375,22 +375,16 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated
   obtain ⟨Y, hYc, hYper, hYe, hfin⟩ :=
     hω.exists_lintegral_norm_sq_sliceDefect_comp_ne_top hH hHper he hK he_inj hu huK J hc hJc
       hfloer hE
-  obtain ⟨x₀, hx₀, hx₀K, ⟨φ, hφa, hφtop, hφx₀⟩, hnhds⟩ := hiso
-  have hx₀' : ∀ t, HasDerivAt (e ∘ x₀) (Y t ((e ∘ x₀) t)) t := fun t ↦ by
-    rw [comp_apply, hYe t (x₀ t) (hx₀K t)]
-    exact Manifold.hasDerivAt_comp_curve (he.mdifferentiable one_ne_zero (x₀ t))
-      ((mem_periodicSolutions.1 hx₀).1 t)
+  obtain ⟨x₀, _, hx₀K, ⟨φ, hφtop, hφx₀⟩, hnhds⟩ := hiso
   -- Periodic solutions of `Y` in `e(K)` lift to `K`, where `hnhds` isolates `x₀` via `e`.
   obtain ⟨x', hx'per, hx', hconv⟩ :=
     exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_isolated_clusterPt
       (contMDiffOn_iff_contDiffOn.1 (he.comp_contMDiffOn hu))
       (fun s hs t ↦ by simp only [comp_apply, hper s hs t]) hKe
       (fun s hs t ↦ mem_image_of_mem e (huK s hs t)) hYc hYper hfin hC
-      ⟨e ∘ x₀, Periodic.comp (mem_periodicSolutions.1 hx₀).2 e, hx₀',
-        fun t ↦ mem_image_of_mem e (hx₀K t),
-        ⟨φ, hφa, hφtop, hφx₀⟩,
+      ⟨e ∘ x₀, ⟨φ, hφtop, hφx₀⟩,
         exists_pos_forall_eq_of_forall_dist_lt_of_mem_image_at hK he_inj hde hYe hx₀K
-          (R := fun y ↦ ∃ ψ : ℕ → ℝ, (∀ n, a < ψ n) ∧ Tendsto ψ atTop atTop ∧
+          (R := fun y ↦ ∃ ψ : ℕ → ℝ, Tendsto ψ atTop atTop ∧
             TendstoUniformly (fun n t ↦ e (u (ψ n, t))) y atTop) hnhds⟩
   obtain ⟨x, hx, hxK, rfl⟩ := exists_mem_periodicSolutions_comp_eq hK he_inj hde hYe hx'per hx'
     fun t ↦ hKe.isClosed.mem_of_tendsto (hconv.tendsto_at t)
@@ -431,26 +425,26 @@ theorem
     {C : ℝ} (hC : ∀ z ∈ Ioi a ×ˢ univ, ‖fderiv ℝ (e ∘ u) z‖ ≤ C)
     (hiso : ∃ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       (∀ t, x t ∈ K) ∧
-      (∃ φ : ℕ → ℝ, (∀ n, a < φ n) ∧ Tendsto φ atTop atTop ∧
+      (∃ φ : ℕ → ℝ, Tendsto φ atTop atTop ∧
         TendstoUniformly (fun n t ↦ e (u (φ n, t))) (e ∘ x) atTop) ∧
       ∀ᶠ p in 𝓝 (x 0),
         ∀ y ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
           (∀ t, y t ∈ K) →
-          (∃ ψ : ℕ → ℝ, (∀ n, a < ψ n) ∧ Tendsto ψ atTop atTop ∧
+          (∃ ψ : ℕ → ℝ, Tendsto ψ atTop atTop ∧
             TendstoUniformly (fun n t ↦ e (u (ψ n, t))) (e ∘ y) atTop) →
           y 0 = p → y = x) :
     ∃ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       (∀ t, x t ∈ K) ∧ TendstoUniformly (fun s t ↦ e (u (s, t))) (e ∘ x) atTop ∧
       ∀ t, Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (x t)) := by
-  obtain ⟨x₀, hx₀, hx₀K, ⟨φ, hφa, hφtop, hφx₀⟩, hnhds⟩ := hiso
+  obtain ⟨x₀, hx₀, hx₀K, ⟨φ, hφtop, hφx₀⟩, hnhds⟩ := hiso
   obtain ⟨x, hx, hxK, hconv, hpt⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated_clusterPt
       hHper he hK he_inj hde hu hper huK J hc hJc hfloer hE hH hC
-      ⟨x₀, contractiblePeriodicSolutions_subset hx₀, hx₀K, ⟨φ, hφa, hφtop, hφx₀⟩,
-        hnhds.mono fun p hp y hy hyK ⟨ψ, hψa, hψtop, hψy⟩ hyp ↦
+      ⟨x₀, contractiblePeriodicSolutions_subset hx₀, hx₀K, ⟨φ, hφtop, hφx₀⟩,
+        hnhds.mono fun p hp y hy hyK ⟨ψ, hψtop, hψy⟩ hyp ↦
           hp y (mem_contractiblePeriodicSolutions_of_tendstoUniformly_Ioi zero_lt_one he.continuous
-            hK he_inj hu.continuousOn hper huK hnull (Eventually.of_forall hψa) hy hyK hψy)
-            hyK ⟨ψ, hψa, hψtop, hψy⟩ hyp⟩
+            hK he_inj hu.continuousOn hper huK hnull (hψtop.eventually (eventually_gt_atTop a)) hy
+            hyK hψy) hyK ⟨ψ, hψtop, hψy⟩ hyp⟩
   exact ⟨x, mem_contractiblePeriodicSolutions_of_tendstoUniformly_Ioi zero_lt_one he.continuous hK
     he_inj hu.continuousOn hper huK hnull (eventually_gt_atTop a) hx hxK hconv, hxK, hconv, hpt⟩
 
@@ -649,12 +643,12 @@ theorem IsNondegenerate.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_f
     ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1, (∀ t, x t ∈ K) ∧
       TendstoUniformly (fun s t ↦ e (u (s, t))) (e ∘ x) atTop ∧
       ∀ t, Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (x t)) := by
-  obtain ⟨x, hx, hxK, φ, hφa, hφtop, hconv, -, -⟩ :=
+  obtain ⟨x, hx, hxK, φ, -, hφtop, hconv, -, -⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_of_floer_of_isCompact
       hH hHper he hK he_inj hde hu hper huK J hc hJc hfloer hE
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_isolated_clusterPt
     hHper he hK he_inj hde hu hper huK J hc hJc hfloer hE hH hC
-    ⟨x, hx, hxK, ⟨φ, hφa, hφtop, hconv⟩,
+    ⟨x, hx, hxK, ⟨φ, hφtop, hconv⟩,
       (hiso x hx hxK).mono fun p hp y hy hyK _ hyp ↦ hp y hy hyK hyp⟩
 
 /-- **Convergence of a finite-energy Floer half-cylinder to an isolated orbit, from a bound on the
@@ -763,7 +757,7 @@ theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer
     ∃ x ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
       (∀ t, x t ∈ K) ∧ TendstoUniformly (fun s t ↦ e (u (s, t))) (e ∘ x) atTop ∧
       ∀ t, Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (x t)) := by
-  obtain ⟨x, hx, hxK, φ, hφa, hφtop, hconv, -, -⟩ :=
+  obtain ⟨x, hx, hxK, φ, -, hφtop, hconv, -, -⟩ :=
     hω.exists_mem_contractiblePeriodicSolutions_tendstoUniformly_of_floer_of_isCompact
       hHper he hK he_inj hde hu hper huK J hc hJc hfloer hE hH hnull
   exact
@@ -771,7 +765,7 @@ theorem exists_mem_contractiblePeriodicSolutions_tendstoUniformly_atTop_of_floer
       hω hHper he hK he_inj hde hu hper huK J hc hJc hfloer hE hH hnull
       (fun z hz ↦ norm_fderiv_le_of_periodic
         (fun s hs t ↦ by simp only [comp_apply, hper s hs t]) hC hz)
-      ⟨x, hx, hxK, ⟨φ, hφa, hφtop, hconv⟩,
+      ⟨x, hx, hxK, ⟨φ, hφtop, hconv⟩,
         (hiso x hx hxK).mono fun p hp y hy hyK _ hyp ↦ hp y hy hyK hyp⟩
 
 /-- **Convergence along a contractible Floer half-cylinder to a nondegenerate contractible orbit.**

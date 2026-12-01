@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction.Basic
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedAction
 
 /-!
 # The energy of a pair of pants at its capped asymptotic orbits
@@ -241,9 +241,7 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_eq_asymptoticCappedA
     neg_one_mul] at hlim
   rw [eq_sub_iff_add_eq]
   exact tendsto_nhds_unique
-    (hω.tendsto_signedSum_cappedLoopAction_pairOfPantsPerturbation hH hHs hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁
-      hE)
-    hlim
+    (hω.tendsto_cappedLoopAction_pairOfPantsPerturbation hH hHs hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hE) hlim
 
 /-- **The capped asymptotic actions of a Floer pair of pants are bounded below.** Under the
 hypotheses of

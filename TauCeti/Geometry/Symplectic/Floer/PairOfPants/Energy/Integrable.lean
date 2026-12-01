@@ -73,7 +73,7 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_of_eq_smul_endAngularFor
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u)
       thricePuncturedSphereReal := by
-  rw [IntegrableOn, volume_restrict_thricePuncturedSphereReal] at hA hR ⊢
+  rw [IntegrableOn, Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal] at hA hR ⊢
   have : CompactSpace B := isCompact_iff_compactSpace.1 hB
   have hbound (q : Puncture) : ∃ C : ℝ, ∀ t, ∀ x : B, ‖H q t x‖ ≤ C :=
     Periodic.exists_bound_of_continuous_uncurry (f := fun t (x : B) ↦ H q t x)

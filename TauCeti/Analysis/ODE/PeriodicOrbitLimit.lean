@@ -942,27 +942,25 @@ private theorem mapClusterPt_setup (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ))
 solution.** Let `X` be a continuous, `1`-periodic time-dependent vector field and let `u` be `C¹`
 on the half-cylinder `s > a`, with derivative bounded by `C` and with `1`-periodic loops
 `t ↦ u(s, t)` in a compact set `K`. Suppose that the squared norm of the defect `∂_t u - X(t, u)`
-has finite integral over `(a, ∞) × [0, 1]`, and that there exists a `1`-periodic solution `x` of
-`x' = X(t, x)` in `K` arising as a subsequential uniform limit of the loops that is isolated among
-such subsequential uniform-limit solutions in the uniform distance. Then the loops converge
-uniformly, as `s → ∞`, to a single `1`-periodic solution `x`. -/
+has finite integral over `(a, ∞) × [0, 1]`, and that there exists a subsequential uniform limit `x`
+of the loops that is isolated among subsequential uniform-limit `1`-periodic solutions of
+`x' = X(t, x)` in `K` in the uniform distance. Then the loops converge uniformly, as `s → ∞`, to
+the `1`-periodic solution `x`. -/
 theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_isolated_clusterPt
     (hu : ContDiffOn ℝ 1 u (Ioi a ×ˢ univ)) (hper : ∀ s, a < s → Periodic (fun t ↦ u (s, t)) 1)
     (hK : IsCompact K) (huK : ∀ s, a < s → ∀ t, u (s, t) ∈ K) (hX : Continuous (uncurry X))
     (hXper : ∀ v, Periodic (fun t ↦ X t v) 1)
     (hfin : ∫⁻ z in Ioi a ×ˢ Icc 0 1, ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) ≠ ⊤)
     (hC : ∀ z ∈ Ioi a ×ˢ univ, ‖fderiv ℝ u z‖ ≤ C)
-    (hiso : ∃ x : ℝ → V, Periodic x 1 ∧ (∀ t, HasDerivAt x (X t (x t)) t) ∧ (∀ t, x t ∈ K) ∧
-      (∃ φ : ℕ → ℝ, (∀ n, a < φ n) ∧ Tendsto φ atTop atTop ∧
-        TendstoUniformly (fun n t ↦ u (φ n, t)) x atTop) ∧
+    (hiso : ∃ x : ℝ → V,
+      (∃ φ : ℕ → ℝ, Tendsto φ atTop atTop ∧ TendstoUniformly (fun n t ↦ u (φ n, t)) x atTop) ∧
       ∃ ε > 0, ∀ y : ℝ → V, Periodic y 1 → (∀ t, HasDerivAt y (X t (y t)) t) →
         (∀ t, y t ∈ K) →
-        (∃ ψ : ℕ → ℝ, (∀ n, a < ψ n) ∧ Tendsto ψ atTop atTop ∧
-          TendstoUniformly (fun n t ↦ u (ψ n, t)) y atTop) →
+        (∃ ψ : ℕ → ℝ, Tendsto ψ atTop atTop ∧ TendstoUniformly (fun n t ↦ u (ψ n, t)) y atTop) →
         (∀ t, dist (y t) (x t) < ε) → y = x) :
     ∃ x : ℝ → V, Periodic x 1 ∧ (∀ t, HasDerivAt x (X t (x t)) t) ∧
       TendstoUniformly (fun s t ↦ u (s, t)) x atTop := by
-  obtain ⟨x, hxper, hx, _, ⟨φ, _, hφtop, hux⟩, ε, hε, hxε⟩ := hiso
+  obtain ⟨x, ⟨φ, hφtop, hux⟩, ε, hε, hxε⟩ := hiso
   obtain ⟨hScpt, hmaps, hcont, hO⟩ := mapClusterPt_setup hu hper hK huK hX hXper hfin hC
   set ℓ : ℝ → ℝ →ᵤ V := fun s ↦ UniformFun.ofFun fun t ↦ u (s, t)
   -- `UniformFun.ofFun x` lies in the preconnected ω-limit set `O`, and is isolated in `O`.
@@ -970,10 +968,11 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_isolated_clusterPt
   set f₀ : ℝ →ᵤ V := UniformFun.ofFun x
   have hf₀O : f₀ ∈ O :=
     (UniformFun.tendsto_iff_tendstoUniformly.2 hux).mapClusterPt.of_comp hφtop
+  obtain ⟨hxper, hx, -⟩ := hO f₀ hf₀O
   have hball : ∀ f ∈ O, f ∈ Metric.eball f₀ (ENNReal.ofReal ε) → f = f₀ := by
     intro f hfO hfU
-    obtain ⟨hfper, hf', hfK, hψ⟩ := hO f hfO
-    exact hxε _ hfper hf' hfK hψ fun t ↦
+    obtain ⟨hfper, hf', hfK, ψ, -, hψtop, hψu⟩ := hO f hfO
+    exact hxε _ hfper hf' hfK ⟨ψ, hψtop, hψu⟩ fun t ↦
       edist_lt_ofReal.1 ((UniformFun.edist_le.1 le_rfl t).trans_lt hfU)
   -- Since `O` is preconnected and meets the open ball of radius `ε / 2` around `f₀`, `O = {f₀}`.
   have hsub : O ⊆ Metric.eball f₀ (ENNReal.ofReal (ε / 2)) := by
@@ -1022,8 +1021,8 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_mapClusterPt
   obtain ⟨ε, hε, hxε⟩ := hiso x hxper hx hxK
     ((UniformFun.tendsto_iff_tendstoUniformly.2 hux).mapClusterPt.of_comp hφtop)
   exact exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_isolated_clusterPt hu hper hK huK hX
-    hXper hfin hC ⟨x, hxper, hx, hxK, ⟨φ, hφa, hφtop, hux⟩, ε, hε,
-      fun y hyper hy hyK ⟨ψ, _, hψtop, huy⟩ ↦ hxε y hyper hy hyK
+    hXper hfin hC ⟨x, ⟨φ, hφtop, hux⟩, ε, hε,
+      fun y hyper hy hyK ⟨ψ, hψtop, huy⟩ ↦ hxε y hyper hy hyK
         ((UniformFun.tendsto_iff_tendstoUniformly.2 huy).mapClusterPt.of_comp hψtop)⟩
 
 /-- **Convergence of the loops to an isolated periodic solution.** Let `X` be a continuous,
@@ -1050,8 +1049,7 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_atTop (hu : ContDiffOn ℝ 1
     (Eventually.of_forall fun n ↦ huK _ (hφa n) t)
   obtain ⟨ε, hε, hxε⟩ := hiso x hxper hx hxK
   exact exists_periodic_hasDerivAt_tendstoUniformly_atTop_of_isolated_clusterPt hu hper hK huK hX
-    hXper hfin hC ⟨x, hxper, hx, hxK, ⟨φ, hφa, hφtop, hux⟩, ε, hε, fun y hyper hy hyK _ ↦
-      hxε y hyper hy hyK⟩
+    hXper hfin hC ⟨x, ⟨φ, hφtop, hux⟩, ε, hε, fun y hyper hy hyK _ ↦ hxε y hyper hy hyK⟩
 
 end Convergence
 

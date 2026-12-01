@@ -71,7 +71,6 @@ apply to all three ends.
   longitudinal coordinate is at most `R` lies in `S_R`.
 * `TauCeti.Floer.setIntegral_thricePuncturedSphereReal_eq_setIntegral_truncation`: the integral over
   `S` of a function vanishing beyond `R` on every end is its integral over `S_R`.
-* `TauCeti.Floer.volume_restrict_thricePuncturedSphereReal`: `volume.restrict S = volume`.
 * `TauCeti.Floer.contDiffAt_uncurry_pairOfPantsPerturbation`,
   `TauCeti.Floer.contDiffOn_uncurry_pairOfPantsPerturbation`,
   `TauCeti.Floer.differentiableAt_pairOfPantsPerturbation_target`: in real coordinates, the
@@ -465,11 +464,6 @@ theorem ae_mem_thricePuncturedSphereReal : ∀ᵐ z : ℝ × ℝ, z ∈ thricePu
         rw [Set.mem_singleton_iff, ← not_not.1 h, ContinuousLinearEquiv.apply_symm_apply])
   · rw [Measure.volume_eq_prod]
     exact (Set.toFinite _).measure_zero _
-
-/-- Restricting Lebesgue measure on `ℝ × ℝ` to `thricePuncturedSphereReal` leaves it unchanged. -/
-@[simp] theorem volume_restrict_thricePuncturedSphereReal :
-    (volume : Measure (ℝ × ℝ)).restrict thricePuncturedSphereReal = volume :=
-  Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal
 
 /-- In the real coordinates of `S`, the components of the pair-of-pants perturbation are `Cⁿ`
 jointly in the domain and target points, for `Cⁿ` Hamiltonians. -/
