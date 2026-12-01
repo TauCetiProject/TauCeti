@@ -102,6 +102,19 @@ theorem mapsTo_contracted_verticalStrip {ε : ℝ} (hε : ε ∈ Ioo (0 : ℝ) 2
   rw [mem_verticalStrip_iff, (re_im_contracted ε z).1]
   exact ⟨by nlinarith [hε.1, hε.2, hz.1], by nlinarith [hε.1, hε.2, hz.2]⟩
 
+/-- For `0 < ε`, the closed unit vertical strip `verticalClosedStrip 0 1` lies inside the
+enlarged open vertical strip `verticalStrip (-(ε / 2)) (1 + ε / 2)`. -/
+theorem verticalClosedStrip_subset_contracted {ε : ℝ} (hε : 0 < ε) :
+    verticalClosedStrip 0 1 ⊆ verticalStrip (-(ε / 2)) (1 + ε / 2) := fun _ hz =>
+  ⟨by linarith [hε, hz.1], by linarith [hε, hz.2]⟩
+
+/-- For `0 < ε < 1 / 2`, the affine contraction `z ↦ (1 - 2 ε) z + ε` maps the closed unit
+vertical strip `verticalClosedStrip 0 1` into `verticalStrip 0 1`. -/
+theorem contracted_mem_verticalStrip {ε : ℝ} (hε : ε ∈ Ioo (0 : ℝ) 2⁻¹) {z : ℂ}
+    (hz : z ∈ verticalClosedStrip 0 1) :
+    (1 - 2 * (ε : ℂ)) * z + ε ∈ verticalStrip 0 1 :=
+  mapsTo_contracted_verticalStrip hε (verticalClosedStrip_subset_contracted hε.1 hz)
+
 /-- Complex conjugation preserves open vertical strips. -/
 theorem mapsTo_conj_verticalStrip (a b : ℝ) :
     MapsTo (starRingEnd ℂ) (verticalStrip a b) (verticalStrip a b) :=

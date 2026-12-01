@@ -288,6 +288,10 @@ theorem cosh_sub_cos_pos_of_sin_ne_zero {x : ℝ} (h : sin x ≠ 0) (y : ℝ) : 
   (mul_pos (sub_pos.2 (abs_cos_lt_one_of_sin_ne_zero h)) (cosh_pos y)).trans_le
     (one_sub_abs_cos_mul_cosh_le x y)
 
+/-- Shifted tangent identity `tan (x - π / 2) = -cos x / sin x`. -/
+theorem tan_sub_pi_div_two (x : ℝ) : tan (x - π / 2) = -cos x / sin x := by
+  rw [tan_eq_sin_div_cos, sin_sub_pi_div_two, cos_sub_pi_div_two]
+
 end TauCeti
 
 namespace Complex

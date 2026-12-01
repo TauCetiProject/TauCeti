@@ -147,9 +147,6 @@ private theorem hasDerivAt_stripPoisson₀_primitive {θ : ℝ} (hsin : Real.sin
   rw [stripPoisson₀_def, hden, Real.exp_neg]
   field_simp [pi_ne_zero, (Real.exp_pos (π * t)).ne', hsin, hsq]; ring
 
-private theorem preimage_neg_Ici_zero : Homeomorph.neg ℝ ⁻¹' Ici (0 : ℝ) = Iic 0 := by
-  ext; simp
-
 /-- For every real `θ`, the left strip Poisson kernel is integrable on `ℝ`. -/
 theorem integrable_stripPoisson₀ (θ : ℝ) : Integrable (stripPoisson₀ θ) := by
   by_cases hsin : Real.sin (π * θ) = 0; · simp [stripPoisson₀_eq_zero_of_sin_eq_zero hsin]
@@ -168,7 +165,8 @@ theorem integrable_stripPoisson₀ (θ : ℝ) : Integrable (stripPoisson₀ θ) 
     exact (div_le_div_of_nonneg_left (abs_nonneg _) (mul_pos hc (Real.exp_pos _)) hden).trans_eq
       (by rw [neg_mul, Real.exp_neg]; field_simp [hc.ne'])
   have hIic : IntegrableOn (stripPoisson₀ θ) (Iic 0) := by
-    simpa [Function.comp_def, stripPoisson₀_neg, preimage_neg_Ici_zero] using
+    simpa [Function.comp_def, stripPoisson₀_neg, Homeomorph.coe_neg, Set.neg_preimage,
+      Set.neg_Ici, neg_zero] using
       ((Measure.measurePreserving_neg (volume : Measure ℝ)).integrableOn_comp_preimage
         (Homeomorph.neg ℝ).measurableEmbedding (f := stripPoisson₀ θ) (s := Ici 0)).2
         ((integrableOn_Ici_iff_integrableOn_Ioi (by simp)).2 hIoi)
@@ -178,23 +176,19 @@ theorem integrable_stripPoisson₀ (θ : ℝ) : Integrable (stripPoisson₀ θ) 
 theorem integrable_stripPoisson₁ (θ : ℝ) : Integrable (stripPoisson₁ θ) :=
   stripPoisson₁_eq_stripPoisson₀_one_sub θ ▸ integrable_stripPoisson₀ (1 - θ)
 
-private theorem inv_pi_mul_pi_div_two : π⁻¹ * (π / 2) = (2⁻¹ : ℝ) := by field_simp [pi_ne_zero]
-
-private theorem neg_cos_div_sin_eq_tan (θ : ℝ) :
-    -Real.cos (π * θ) / Real.sin (π * θ) = Real.tan (π * θ - π / 2) := by
-  rw [Real.tan_eq_sin_div_cos, Real.sin_sub_pi_div_two, Real.cos_sub_pi_div_two]
-
 /-- For `0 < θ ≤ 1`, the left strip Poisson kernel has total integral `1 - θ` on `ℝ`. -/
 theorem integral_stripPoisson₀ {θ : ℝ} (hθ : θ ∈ Ioc 0 1) : ∫ t, stripPoisson₀ θ t = 1 - θ := by
   rcases eq_or_lt_of_le hθ.2 with rfl | h1; · simp
   have hsin := sin_pi_mul_pos_of_pos_of_lt_one hθ.1 h1
+  have hhalf : π⁻¹ * (π / 2) = (2⁻¹ : ℝ) := by
+    rw [← mul_div_assoc, inv_mul_cancel₀ pi_ne_zero, one_div]
   have htop : Tendsto (fun s => π⁻¹ * Real.arctan ((Real.exp (π * s) - Real.cos (π * θ)) /
-      Real.sin (π * θ))) atTop (𝓝 (2⁻¹ : ℝ)) := inv_pi_mul_pi_div_two ▸
+      Real.sin (π * θ))) atTop (𝓝 (2⁻¹ : ℝ)) := hhalf ▸
     ((Real.tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp
       (((Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop pi_pos)).atTop_add
         tendsto_const_nhds).atTop_div_const hsin)).const_mul π⁻¹
   have hval : π⁻¹ * Real.arctan ((0 - Real.cos (π * θ)) / Real.sin (π * θ)) = θ - 2⁻¹ := by
-    rw [zero_sub, neg_cos_div_sin_eq_tan,
+    rw [zero_sub, ← tan_sub_pi_div_two,
       Real.arctan_tan (by nlinarith [pi_pos, hθ.1]) (by nlinarith [pi_pos, h1])]
     field_simp [pi_ne_zero]
   have hbot := hval ▸ ((Real.continuous_arctan.tendsto _).comp (((Real.tendsto_exp_atBot.comp
@@ -237,18 +231,15 @@ theorem holoPoisson₀_def (ζ : ℂ) : holoPoisson₀ ζ = holoPoisson₁ (1 - 
 @[simp] theorem re_holoPoisson₀ (ζ : ℂ) : (holoPoisson₀ ζ).re = stripPoisson₀ ζ.re ζ.im := by
   rw [holoPoisson₀_def, re_holoPoisson₁]; simp [stripPoisson₁_one_sub]
 
-private theorem I_mul_pi_mul_re (ζ : ℂ) : (I * (π : ℂ) * ζ).re = -(π * ζ.im) := by
-  simp [mul_re]
-
-private theorem I_mul_pi_mul_im (ζ : ℂ) : (I * (π : ℂ) * ζ).im = π * ζ.re := by
-  simp
-
 /-- On the open unit vertical strip `0 < re ζ < 1`, `1 + exp (I * π * ζ)` is nonzero. -/
 theorem one_add_exp_I_pi_mul_ne_zero {ζ : ℂ} (hζ : ζ ∈ verticalStrip 0 1) :
     1 + Complex.exp (I * π * ζ) ≠ 0 := by
   have hsin : 0 < Real.sin (π * ζ.re) := sin_pi_mul_pos_of_pos_of_lt_one hζ.1 hζ.2
   refine normSq_pos.1 ?_
-  rw [Complex.normSq_one_add_exp, I_mul_pi_mul_im]; positivity
+  rw [Complex.normSq_one_add_exp]
+  simp only [mul_im, mul_re, I_re, zero_mul, ofReal_re, I_im, ofReal_im, mul_zero, sub_self,
+    one_mul, zero_add]
+  positivity
 
 /-- Complex derivative of `holoPoisson₁` away from the zeros of `1 + exp (I * π * ζ)`. -/
 theorem hasDerivAt_holoPoisson₁ {ζ : ℂ} (hζ : 1 + Complex.exp (I * π * ζ) ≠ 0) : HasDerivAt
@@ -296,7 +287,9 @@ theorem norm_deriv_holoPoisson₁_le {b : ℝ} (hb : b < 1) {ζ : ℂ} (hζ : ζ
       zero_sub, mul_im, one_mul, Real.cosh_neg]
     nlinarith [Real.one_le_cosh (π * ζ.im), Real.exp_pos (-(π * ζ.im))]
   rw [norm_div, norm_mul, Complex.norm_real, Real.norm_of_nonneg pi_pos.le, norm_pow,
-    Complex.norm_exp, I_mul_pi_mul_re]
+    Complex.norm_exp]
+  simp only [mul_re, I_re, ofReal_re, zero_mul, I_im, ofReal_im, mul_zero, sub_self, zero_add,
+    mul_im, one_mul, zero_sub]
   exact (div_le_div_of_nonneg_left (by positivity) (by positivity) hden).trans_eq
     (by field_simp [(Real.exp_pos (-(π * ζ.im))).ne'])
 
@@ -397,8 +390,8 @@ theorem differentiableOn_integral_holoPoisson₀ {u : ℝ → ℂ} (hu : Integra
     (by fun_prop : Differentiable ℂ fun ζ : ℂ => 1 - ζ).differentiableOn fun _ hζ =>
       one_sub_mem_verticalStrip_iff.2 hζ
 
-/-- The real part of the `holoPoisson₁` convolution of an integrable function `u` at
-`ζ ∈ verticalStrip 0 1` is the `stripPoisson₁` integral of `u`. -/
+/-- The real part of the `holoPoisson₁` convolution of an integrable real-valued function
+`u : ℝ → ℝ` at `ζ ∈ verticalStrip 0 1` is the `stripPoisson₁` integral of `u`. -/
 theorem re_integral_holoPoisson₁ {u : ℝ → ℝ} (hu : Integrable u) {ζ : ℂ}
     (hζ : ζ ∈ verticalStrip 0 1) : (∫ s, (u s : ℂ) * holoPoisson₁ (ζ - s * I)).re =
       ∫ s, u s * stripPoisson₁ ζ.re (ζ.im - s) :=
@@ -406,8 +399,8 @@ theorem re_integral_holoPoisson₁ {u : ℝ → ℝ} (hu : Integrable u) {ζ : �
     (integrable_mul_holoPoisson₁ (Complex.ofRealCLM.integrable_comp hu) hζ)).symm.trans
     (integral_congr_ae (ae_of_all _ fun s => by simp [re_holoPoisson₁]))
 
-/-- The real part of the `holoPoisson₀` convolution of an integrable function `u` at
-`ζ ∈ verticalStrip 0 1` is the `stripPoisson₀` integral of `u`. -/
+/-- The real part of the `holoPoisson₀` convolution of an integrable real-valued function
+`u : ℝ → ℝ` at `ζ ∈ verticalStrip 0 1` is the `stripPoisson₀` integral of `u`. -/
 theorem re_integral_holoPoisson₀ {u : ℝ → ℝ} (hu : Integrable u) {ζ : ℂ}
     (hζ : ζ ∈ verticalStrip 0 1) : (∫ s, (u s : ℂ) * holoPoisson₀ (ζ - s * I)).re =
       ∫ s, u s * stripPoisson₀ ζ.re (ζ.im - s) := by
@@ -433,14 +426,16 @@ theorem tendsto_intervalIntegral_stripPoisson₀_nhdsGT {r : ℝ} (hr : 0 < r) :
   have hcos : Tendsto (fun ε : ℝ => Real.cos (π * ε)) (𝓝[>] 0) (𝓝 1) := by
     simpa using ((by fun_prop : Continuous fun ε : ℝ => Real.cos (π * ε)).tendsto 0).mono_left
       nhdsWithin_le_nhds
+  have hhalf : π⁻¹ * (π / 2) = (2⁻¹ : ℝ) := by
+    rw [← mul_div_assoc, inv_mul_cancel₀ pi_ne_zero, one_div]
   have hF_top : Tendsto (fun ε => π⁻¹ * Real.arctan ((Real.exp (π * r) - Real.cos (π * ε)) /
-      Real.sin (π * ε))) (𝓝[>] 0) (𝓝 (2⁻¹ : ℝ)) := inv_pi_mul_pi_div_two ▸
+      Real.sin (π * ε))) (𝓝[>] 0) (𝓝 (2⁻¹ : ℝ)) := hhalf ▸
     ((Real.tendsto_arctan_atTop.mono_right nhdsWithin_le_nhds).comp (by
       simpa only [div_eq_mul_inv] using (tendsto_const_nhds.sub hcos).pos_mul_atTop
         (sub_pos.2 (Real.one_lt_exp_iff.2 (mul_pos pi_pos hr))) hinv)).const_mul π⁻¹
   have hF_bot : Tendsto (fun ε => π⁻¹ * Real.arctan ((Real.exp (-(π * r)) - Real.cos (π * ε)) /
       Real.sin (π * ε))) (𝓝[>] 0) (𝓝 (-(2⁻¹ : ℝ))) := by
-    have hneg_half : -(2⁻¹ : ℝ) = π⁻¹ * -(π / 2) := by rw [mul_neg, inv_pi_mul_pi_div_two]
+    have hneg_half : -(2⁻¹ : ℝ) = π⁻¹ * -(π / 2) := by rw [mul_neg, hhalf]
     rw [hneg_half]
     refine ((Real.tendsto_arctan_atBot.mono_right nhdsWithin_le_nhds).comp
       (tendsto_neg_atTop_iff.1 ?_)).const_mul π⁻¹
@@ -461,6 +456,79 @@ theorem tendsto_intervalIntegral_stripPoisson₁_nhdsLT {r : ℝ} (hr : 0 < r) :
     ⟨((continuous_const.sub continuous_id).tendsto' 1 0 (sub_self 1)).mono_left nhdsWithin_le_nhds,
       by filter_upwards [self_mem_nhdsWithin] with _ (h : _ < 1); exact sub_pos.2 h⟩)
 
+/-- Uniform convolution-error bound for a nonnegative integrable kernel `K` against a bounded
+continuous function `u`, in terms of local oscillation `δ` on `[t - r, t + r]`, tail mass outside
+`[-r, r]`, and total-mass defect `|∫ K - 1|`. -/
+private theorem abs_integral_mul_sub_le {u K : ℝ → ℝ} (hu : Continuous u) {M : ℝ}
+    (hM : ∀ s, |u s| ≤ M) (hK_nonneg : ∀ y, 0 ≤ K y) (hK_int : Integrable K)
+    {t r δ : ℝ} (hr : 0 < r) (hδ : ∀ s ∈ Icc (t - r) (t + r), |u s - u t| ≤ δ) :
+    |(∫ s, u s * K (t - s)) - u t| ≤
+      δ * (∫ y, K y) + 2 * M * ((∫ y, K y) - ∫ y in (-r)..r, K y) + |(∫ y, K y) - 1| * M := by
+  have hint_K : Integrable (fun s => K (t - s)) := hK_int.comp_sub_left t
+  have hint_uK : Integrable (fun s => u s * K (t - s)) :=
+    hint_K.bdd_mul hu.aestronglyMeasurable (ae_of_all _ hM)
+  have hint_diff : Integrable (fun s => (u s - u t) * K (t - s)) :=
+    (hint_uK.sub (hint_K.const_mul (u t))).congr
+      (ae_of_all _ fun s => by dsimp only; exact (sub_mul _ _ _).symm)
+  have hint_abs : Integrable (fun s => |u s - u t| * K (t - s)) :=
+    hint_diff.norm.congr (ae_of_all _ fun s => by
+      dsimp only; rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hK_nonneg _)])
+  have hmass : ∫ s, K (t - s) = ∫ y, K y :=
+    MeasureTheory.integral_sub_left_eq_self K volume t
+  -- Split `∫ u * K - u(t)` into `∫ (u - u(t)) * K` plus the mass-defect term `(∫ K - 1) * u(t)`.
+  have hdecomp : (∫ s, u s * K (t - s)) - u t =
+      (∫ s, (u s - u t) * K (t - s)) + ((∫ y, K y) - 1) * u t := by
+    have hsub : (∫ s, (u s - u t) * K (t - s)) =
+        (∫ s, u s * K (t - s)) - u t * ∫ s, K (t - s) := by
+      simp_rw [sub_mul]
+      rw [integral_sub hint_uK (hint_K.const_mul (u t)),
+        integral_const_mul (u t) (fun s => K (t - s))]
+    rw [hsub, hmass]; ring
+  let S := Icc (t - r) (t + r)
+  -- Bound the near integral over `[t - r, t + r]` by `δ * ∫ K` and the tail by `2M * tail_mass`.
+  have hS_int : ∫ s in S, |u s - u t| * K (t - s) ≤ δ * ∫ y, K y := by
+    calc ∫ s in S, |u s - u t| * K (t - s)
+        ≤ ∫ s in S, δ * K (t - s) := setIntegral_mono_on hint_abs.integrableOn
+          (hint_K.const_mul δ).integrableOn measurableSet_Icc fun s hs =>
+            mul_le_mul_of_nonneg_right (hδ s hs) (hK_nonneg _)
+      _ = δ * ∫ s in S, K (t - s) := integral_const_mul _ _
+      _ ≤ δ * ∫ s, K (t - s) := mul_le_mul_of_nonneg_left
+          (setIntegral_le_integral hint_K (ae_of_all _ fun _ => hK_nonneg _))
+          ((abs_nonneg _).trans (hδ t ⟨by linarith, by linarith⟩))
+      _ = δ * ∫ y, K y := by rw [hmass]
+  have hS_eq : ∫ s in S, K (t - s) = ∫ y in (-r)..r, K y := by
+    rw [MeasureTheory.integral_Icc_eq_integral_Ioc,
+      ← intervalIntegral.integral_of_le (by linarith),
+      intervalIntegral.integral_comp_sub_left K, sub_add_cancel_left, sub_sub_cancel]
+  have hSc_int : ∫ s in Sᶜ, |u s - u t| * K (t - s) ≤
+      2 * M * ((∫ y, K y) - ∫ y in (-r)..r, K y) := by
+    have htail : ∫ s in Sᶜ, K (t - s) = (∫ y, K y) - ∫ y in (-r)..r, K y := by
+      linarith [MeasureTheory.integral_add_compl (s := S) measurableSet_Icc hint_K, hmass, hS_eq]
+    rw [← htail, ← integral_const_mul]
+    refine setIntegral_mono_on hint_abs.integrableOn
+      (hint_K.const_mul (2 * M)).integrableOn measurableSet_Icc.compl fun s _ => ?_
+    exact mul_le_mul_of_nonneg_right ((abs_sub _ _).trans (by linarith [hM s, hM t]))
+      (hK_nonneg _)
+  have hnorm_diff : |∫ s, (u s - u t) * K (t - s)| ≤
+      δ * (∫ y, K y) + 2 * M * ((∫ y, K y) - ∫ y in (-r)..r, K y) := by
+    calc |∫ s, (u s - u t) * K (t - s)|
+        ≤ ∫ s, |(u s - u t) * K (t - s)| := by
+          simpa only [Real.norm_eq_abs] using
+            norm_integral_le_integral_norm fun s => (u s - u t) * K (t - s)
+      _ = ∫ s, |u s - u t| * K (t - s) := integral_congr_ae (ae_of_all _ fun s => by
+          dsimp only; rw [abs_mul, abs_of_nonneg (hK_nonneg _)])
+      _ = (∫ s in S, |u s - u t| * K (t - s)) + ∫ s in Sᶜ, |u s - u t| * K (t - s) :=
+          (MeasureTheory.integral_add_compl (s := S) measurableSet_Icc hint_abs).symm
+      _ ≤ δ * (∫ y, K y) + 2 * M * ((∫ y, K y) - ∫ y in (-r)..r, K y) :=
+          add_le_add hS_int hSc_int
+  calc |(∫ s, u s * K (t - s)) - u t|
+      ≤ |∫ s, (u s - u t) * K (t - s)| + |((∫ y, K y) - 1) * u t| := hdecomp ▸ abs_add_le _ _
+    _ ≤ (δ * (∫ y, K y) + 2 * M * ((∫ y, K y) - ∫ y in (-r)..r, K y)) +
+          |(∫ y, K y) - 1| * M := by
+        rw [abs_mul]
+        exact add_le_add hnorm_diff
+          (mul_le_mul_of_nonneg_left (hM t) (abs_nonneg _))
+
 /-- Uniform approximate-identity convergence of `stripPoisson₀ ε` as `ε → 0⁺`, for any bounded
 uniformly continuous function. -/
 theorem tendstoUniformly_integral_mul_stripPoisson₀ {u : ℝ → ℝ} (hu : UniformContinuous u)
@@ -473,115 +541,47 @@ theorem tendstoUniformly_integral_mul_stripPoisson₀ {u : ℝ → ℝ} (hu : Un
   have hM'nn : 0 ≤ M' := le_max_right M 0
   intro κ hκ
   obtain ⟨η, hηpos, hη⟩ := Metric.uniformContinuous_iff.1 hu (κ / 3) (by positivity)
-  have hε_bound : 0 < min (1 : ℝ) (κ / (3 * (M' + 1))) := lt_min zero_lt_one (by positivity)
-  have htail_bound : 0 < κ / (3 * (2 * M' + 1)) := by positivity
   have htail_ev : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
       1 - ∫ y in (-(η / 2))..(η / 2), stripPoisson₀ ε y < κ / (3 * (2 * M' + 1)) := by
     have htend : Tendsto (fun ε => 1 - ∫ y in (-(η / 2))..(η / 2), stripPoisson₀ ε y)
         (𝓝[>] 0) (𝓝 0) := by
       simpa only [sub_self] using (tendsto_const_nhds (x := (1 : ℝ))).sub
         (tendsto_intervalIntegral_stripPoisson₀_nhdsGT (half_pos hηpos))
-    exact htend (Iio_mem_nhds htail_bound)
-  filter_upwards [Ioo_mem_nhdsGT hε_bound, htail_ev] with ε hε htail t
+    exact htend (Iio_mem_nhds (by positivity))
+  filter_upwards [Ioo_mem_nhdsGT (lt_min zero_lt_one (by positivity : 0 < κ / (3 * (M' + 1)))),
+    htail_ev] with ε hε htail t
   have hεI : ε ∈ Ioo (0 : ℝ) 1 := ⟨hε.1, hε.2.trans_le (min_le_left _ _)⟩
   have hε_small : ε < κ / (3 * (M' + 1)) := hε.2.trans_le (min_le_right _ _)
-  have hP_pos (s : ℝ) : 0 ≤ stripPoisson₀ ε (t - s) := stripPoisson₀_pos hεI _ |>.le
-  have hint_P : Integrable (fun s => stripPoisson₀ ε (t - s)) :=
-    (integrable_stripPoisson₀ ε).comp_sub_left t
-  have hint_uP : Integrable (fun s => u s * stripPoisson₀ ε (t - s)) :=
-    hint_P.bdd_mul hu.continuous.aestronglyMeasurable (ae_of_all _ hM)
-  have hint_diff : Integrable (fun s => (u s - u t) * stripPoisson₀ ε (t - s)) :=
-    (hint_uP.sub (hint_P.const_mul (u t))).congr
-      (ae_of_all _ fun s => by dsimp only; exact (sub_mul _ _ _).symm)
-  have hint_abs : Integrable (fun s => |u s - u t| * stripPoisson₀ ε (t - s)) :=
-    hint_diff.norm.congr (ae_of_all _ fun s => by
-      dsimp only
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hP_pos s)])
-  have hmass : ∫ s, stripPoisson₀ ε (t - s) = 1 - ε := by
-    rw [MeasureTheory.integral_sub_left_eq_self (stripPoisson₀ ε) volume t,
-      integral_stripPoisson₀ ⟨hεI.1, hεI.2.le⟩]
-  have hdecomp : (∫ s, u s * stripPoisson₀ ε (t - s)) - u t =
-      (∫ s, (u s - u t) * stripPoisson₀ ε (t - s)) - ε * u t := by
-    have hsub : (∫ s, (u s - u t) * stripPoisson₀ ε (t - s)) =
-        (∫ s, u s * stripPoisson₀ ε (t - s)) - u t * ∫ s, stripPoisson₀ ε (t - s) := by
-      simp_rw [sub_mul]
-      rw [integral_sub hint_uP (hint_P.const_mul (u t)),
-        integral_const_mul (u t) (fun s => stripPoisson₀ ε (t - s))]
-    rw [hsub, hmass]
-    ring
-  have hnorm_diff : |(∫ s, (u s - u t) * stripPoisson₀ ε (t - s))| ≤
-      ∫ s, |u s - u t| * stripPoisson₀ ε (t - s) := by
-    calc |(∫ s, (u s - u t) * stripPoisson₀ ε (t - s))|
-        ≤ ∫ s, |(u s - u t) * stripPoisson₀ ε (t - s)| := by
-          simpa only [Real.norm_eq_abs] using
-            norm_integral_le_integral_norm fun s => (u s - u t) * stripPoisson₀ ε (t - s)
-      _ = ∫ s, |u s - u t| * stripPoisson₀ ε (t - s) := integral_congr_ae (ae_of_all _ fun s => by
-          dsimp only
-          rw [abs_mul, abs_of_nonneg (hP_pos s)])
-  let S := Icc (t - η / 2) (t + η / 2)
-  have hsplit := MeasureTheory.integral_add_compl (s := S) measurableSet_Icc hint_abs
-  have hP_split := MeasureTheory.integral_add_compl (s := S) measurableSet_Icc hint_P
-  have hS_int : ∫ s in S, |u s - u t| * stripPoisson₀ ε (t - s) ≤ κ / 3 := by
-    have hle1 : ∫ s in S, |u s - u t| * stripPoisson₀ ε (t - s) ≤
-        ∫ s in S, (κ / 3) * stripPoisson₀ ε (t - s) := by
-      refine setIntegral_mono_on hint_abs.integrableOn
-        (hint_P.const_mul (κ / 3)).integrableOn measurableSet_Icc fun s hs => ?_
+  have hmass : ∫ y, stripPoisson₀ ε y = 1 - ε := integral_stripPoisson₀ ⟨hεI.1, hεI.2.le⟩
+  have hbound := abs_integral_mul_sub_le (t := t) (δ := κ / 3) hu.continuous hM'
+    (fun y => (stripPoisson₀_pos hεI y).le) (integrable_stripPoisson₀ ε) (half_pos hηpos)
+    (fun s hs => by
       have hd := hη (a := s) (b := t) (by
         rw [Real.dist_eq]
         exact (abs_sub_le_iff.2 ⟨by linarith [hs.2], by linarith [hs.1]⟩).trans_lt
           (half_lt_self hηpos))
-      rw [Real.dist_eq] at hd
-      exact mul_le_mul_of_nonneg_right hd.le (hP_pos s)
-    have hle2 : ∫ s in S, (κ / 3) * stripPoisson₀ ε (t - s) ≤ κ / 3 := by
-      rw [integral_const_mul]
-      have hsub_mass : ∫ s in S, stripPoisson₀ ε (t - s) ≤ ∫ s, stripPoisson₀ ε (t - s) :=
-        setIntegral_le_integral hint_P (ae_of_all _ hP_pos)
-      rw [hmass] at hsub_mass
-      have hle_one : ∫ s in S, stripPoisson₀ ε (t - s) ≤ 1 :=
-        hsub_mass.trans (by linarith [hεI.1])
-      calc (κ / 3) * ∫ s in S, stripPoisson₀ ε (t - s)
-          ≤ (κ / 3) * 1 := mul_le_mul_of_nonneg_left hle_one (by positivity)
-        _ = κ / 3 := mul_one _
-    exact hle1.trans hle2
-  have hS_eq :
-      ∫ s in S, stripPoisson₀ ε (t - s) = ∫ y in (-(η / 2))..(η / 2), stripPoisson₀ ε y := by
-    rw [MeasureTheory.integral_Icc_eq_integral_Ioc,
-      ← intervalIntegral.integral_of_le (by linarith [hηpos]),
-      intervalIntegral.integral_comp_sub_left (fun y => stripPoisson₀ ε y),
-      sub_add_cancel_left, sub_sub_cancel]
-  have hSc_int : ∫ s in Sᶜ, |u s - u t| * stripPoisson₀ ε (t - s) < κ / 3 := by
-    have hle1 : ∫ s in Sᶜ, |u s - u t| * stripPoisson₀ ε (t - s) ≤
-        (2 * M') * ∫ s in Sᶜ, stripPoisson₀ ε (t - s) := by
-      rw [← integral_const_mul]
-      refine setIntegral_mono_on hint_abs.integrableOn
-        (hint_P.const_mul (2 * M')).integrableOn measurableSet_Icc.compl fun s _ => ?_
-      have hdiff_le : |u s - u t| ≤ 2 * M' :=
-        (abs_sub (u s) (u t)).trans (by linarith [hM' s, hM' t])
-      exact mul_le_mul_of_nonneg_right hdiff_le (hP_pos s)
-    have hcompl_mass : ∫ s in Sᶜ, stripPoisson₀ ε (t - s) < κ / (3 * (2 * M' + 1)) := by
-      have h1 : ∫ s in Sᶜ, stripPoisson₀ ε (t - s) =
-          (1 - ε) - ∫ y in (-(η / 2))..(η / 2), stripPoisson₀ ε y := by
-        linarith [hP_split, hmass, hS_eq]
-      linarith [h1, hεI.1, htail]
-    have hmul_lt : (2 * M') * (κ / (3 * (2 * M' + 1))) < κ / 3 := by
-      rw [mul_div_assoc', div_lt_div_iff₀ (by positivity) (by positivity)]
-      nlinarith [hκ]
+      exact (Real.dist_eq (u s) (u t) ▸ hd).le)
+  rw [hmass] at hbound
+  -- Discharge the local oscillation, tail mass, and total-mass defect terms.
+  have hterm₁ : (κ / 3) * (1 - ε) ≤ κ / 3 :=
+    mul_le_of_le_one_right (by positivity) (by linarith [hεI.1])
+  have hterm₂ : 2 * M' * (1 - ε - ∫ y in (-(η / 2))..(η / 2), stripPoisson₀ ε y) < κ / 3 := by
+    have hcm : 1 - ε - ∫ y in (-(η / 2))..(η / 2), stripPoisson₀ ε y < κ / (3 * (2 * M' + 1)) := by
+      linarith [hεI.1, htail]
     rcases eq_or_lt_of_le hM'nn with h0 | hpos
-    · rw [← h0, mul_zero, zero_mul] at hle1
-      exact hle1.trans_lt (by positivity)
-    · exact hle1.trans_lt ((mul_lt_mul_of_pos_left hcompl_mass (by positivity)).trans hmul_lt)
-  have heps_u : ε * |u t| < κ / 3 := by
-    calc ε * |u t| ≤ ε * M' := mul_le_mul_of_nonneg_left (hM' t) hεI.1.le
-      _ ≤ ε * (M' + 1) := mul_le_mul_of_nonneg_left (by linarith) hεI.1.le
+    · rw [← h0, mul_zero, zero_mul]; positivity
+    · calc 2 * M' * (1 - ε - ∫ y in (-(η / 2))..(η / 2), stripPoisson₀ ε y)
+          < 2 * M' * (κ / (3 * (2 * M' + 1))) := mul_lt_mul_of_pos_left hcm (by positivity)
+        _ < κ / 3 := by
+          rw [mul_div_assoc', div_lt_div_iff₀ (by positivity) (by positivity)]
+          nlinarith [hκ]
+  have hterm₃ : |1 - ε - 1| * M' < κ / 3 := by
+    rw [sub_sub_cancel_left, abs_neg, abs_of_pos hεI.1]
+    calc ε * M' ≤ ε * (M' + 1) := mul_le_mul_of_nonneg_left (by linarith) hεI.1.le
       _ < (κ / (3 * (M' + 1))) * (M' + 1) := mul_lt_mul_of_pos_right hε_small (by positivity)
       _ = κ / 3 := by field_simp [(by positivity : M' + 1 ≠ 0)]
-  rw [Real.dist_eq, abs_sub_comm, hdecomp]
-  calc |(∫ s, (u s - u t) * stripPoisson₀ ε (t - s)) - ε * u t|
-      ≤ |∫ s, (u s - u t) * stripPoisson₀ ε (t - s)| + |ε * u t| := abs_sub _ _
-    _ ≤ (∫ s, |u s - u t| * stripPoisson₀ ε (t - s)) + ε * |u t| := by
-        rw [abs_mul, abs_of_pos hεI.1]; gcongr
-    _ < κ / 3 + κ / 3 + κ / 3 := by linarith
-    _ = κ := by ring
+  rw [Real.dist_eq, abs_sub_comm]
+  linarith
 
 /-- Uniform approximate-identity convergence of `stripPoisson₁ θ` as `θ → 1⁻`, for any bounded
 uniformly continuous function. -/

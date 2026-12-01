@@ -14,7 +14,9 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 For a function `f : α → E` into a normed type and a threshold `δ > 0`, the clipped logarithmic
 envelope `TauCeti.logMaxDiv f δ x = Real.log (max ‖f x‖ δ / δ)` is everywhere nonnegative
 (`TauCeti.logMaxDiv_nonneg`), satisfies `Real.log δ + logMaxDiv f δ x = Real.log (max ‖f x‖ δ)`
-(`TauCeti.log_add_logMaxDiv`), vanishes exactly where `‖f x‖ ≤ δ` (`TauCeti.logMaxDiv_eq_zero_iff`),
+(`TauCeti.log_add_logMaxDiv`) and the weighted split
+`Real.log (max ‖f s‖ δ) * w s = Real.log δ * w s + logMaxDiv f δ s * w s`
+(`TauCeti.log_max_mul_eq`), vanishes exactly where `‖f x‖ ≤ δ` (`TauCeti.logMaxDiv_eq_zero_iff`),
 and is continuous when `f` is continuous (`TauCeti.continuous_logMaxDiv`).
 -/
 
@@ -56,5 +58,12 @@ theorem logMaxDiv_nonneg [Norm E] (f : α → E) {δ : ℝ} (hδ : 0 < δ) (x : 
 theorem log_add_logMaxDiv [Norm E] (f : α → E) {δ : ℝ} (hδ : 0 < δ) (x : α) :
     Real.log δ + logMaxDiv f δ x = Real.log (max ‖f x‖ δ) := by
   rw [logMaxDiv_def, Real.log_div (hδ.trans_le (le_max_right _ _)).ne' hδ.ne']; ring
+
+/-- Weighted splitting identity for the clipped logarithmic envelope of `f : α → E` with
+threshold `δ > 0` and weight `w : α → ℝ`. -/
+theorem log_max_mul_eq [Norm E] (f : α → E) {δ : ℝ} (hδ : 0 < δ) (w : α → ℝ) :
+    (fun s ↦ Real.log (max ‖f s‖ δ) * w s) =
+      fun s ↦ Real.log δ * w s + logMaxDiv f δ s * w s :=
+  funext fun s ↦ by rw [← add_mul, log_add_logMaxDiv f hδ]
 
 end TauCeti

@@ -289,8 +289,8 @@ def piLpReflEquiv : (piLpFamily (fun i => refl ℂ (X i)) q₀ q₁).ComplexMeth
   (piLpFamilyEquiv (fun i => refl ℂ (X i)) hq).trans
     (LinearIsometryEquiv.piLpCongrRight q fun _ => reflEquiv hθ)
 
-/-- `piLpReflEquiv` is `piLpFamilyEquiv` for the reflexive couples composed coordinatewise with
-`reflEquiv`. -/
+/-- `piLpReflEquiv` is `piLpFamilyEquiv` for the diagonal couples `(X i, X i)` with identity
+embeddings, composed coordinatewise with `reflEquiv`. -/
 theorem piLpReflEquiv_def :
     piLpReflEquiv X hθ hq =
       (piLpFamilyEquiv (fun i => refl ℂ (X i)) hq).trans

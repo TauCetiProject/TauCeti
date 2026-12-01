@@ -17,10 +17,13 @@ Given an arbitrary index type `ι`, a family of compatible couples `C i` (`i : �
 characterization `TauCeti.CompatibleCouple.mem_piLpFamily_inter_iff`), with constant-family
 specialization `TauCeti.CompatibleCouple.piLp C ι q₀ q₁ := piLpFamily (fun _ : ι => C) q₀ q₁`.
 
-For finite index types (`[Fintype ι]`) and `1 ≤ q₀, q₁`, this file also records the coordinate
-sum-space compatibility lemmas and the canonical continuous linear equivalence
+For the normed sum-space theory—where `X₀ i` and `X₁ i` are normed spaces, the ambient spaces
+`V i` carry continuous addition (`[∀ i, ContinuousAdd (V i)]`), the index type `ι` is finite
+(`[Fintype ι]`), and `1 ≤ q₀, q₁`—this file also records the coordinate sum-space compatibility
+lemmas and the canonical continuous linear equivalence
 `TauCeti.CompatibleCouple.piLpFamilySumEquiv` identifying `(piLpFamily C q₀ q₁).SumSpace` with
-`∀ i, (C i).SumSpace`.
+`∀ i, (C i).SumSpace`. Unlike `piLpFamily` and `mem_piLpFamily_inter_iff`, which require no
+finiteness, exponent, or `ContinuousAdd` assumptions, `piLpFamilySumEquiv` requires all three.
 -/
 
 public noncomputable section

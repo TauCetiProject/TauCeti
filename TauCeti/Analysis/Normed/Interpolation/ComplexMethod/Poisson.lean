@@ -100,29 +100,6 @@ private theorem norm_exp_neg_holoPotential_le (g : C.stripTraces) {δ : ℝ} (h�
 private noncomputable def contractedExpNegHoloPotential (g : C.stripTraces) (δ ε : ℝ)
     (z : ℂ) : ℂ := Complex.exp (-holoPotential g δ ((1 - 2 * (ε : ℂ)) * z + ε))
 
-private theorem verticalClosedStrip_subset_contracted {ε : ℝ} (hε : 0 < ε) :
-    verticalClosedStrip 0 1 ⊆ verticalStrip (-(ε / 2)) (1 + ε / 2) := fun _ hz =>
-  ⟨by linarith [hε, hz.1], by linarith [hε, hz.2]⟩
-
-private theorem contracted_mem_verticalStrip {ε : ℝ} (hε : ε ∈ Ioo (0 : ℝ) 2⁻¹) {z : ℂ}
-    (hz : z ∈ verticalClosedStrip 0 1) :
-    (1 - 2 * (ε : ℂ)) * z + ε ∈ verticalStrip 0 1 :=
-  mapsTo_contracted_verticalStrip hε (verticalClosedStrip_subset_contracted hε.1 hz)
-
-private theorem re_im_contracted_mul_I (ε t : ℝ) :
-    (((1 - 2 * (ε : ℂ)) * (t * I) + ε).re = ε) ∧
-      (((1 - 2 * (ε : ℂ)) * (t * I) + ε).im = (1 - 2 * ε) * t) := by
-  refine ⟨?_, ?_⟩
-  · rw [(re_im_contracted ε (t * I)).1]; simp
-  · rw [(re_im_contracted ε (t * I)).2]; simp
-
-private theorem re_im_contracted_one_add_mul_I (ε t : ℝ) :
-    (((1 - 2 * (ε : ℂ)) * (1 + t * I) + ε).re = 1 - ε) ∧
-      (((1 - 2 * (ε : ℂ)) * (1 + t * I) + ε).im = (1 - 2 * ε) * t) := by
-  refine ⟨?_, ?_⟩
-  · rw [(re_im_contracted ε (1 + t * I)).1]; simp; ring
-  · rw [(re_im_contracted ε (1 + t * I)).2]; simp
-
 private theorem diffContOnCl_contractedExpNegHoloPotential (g : C.stripTraces) {δ ε : ℝ}
     (hδ : 0 < δ) (hε : ε ∈ Ioo (0 : ℝ) 2⁻¹) :
     DiffContOnCl ℂ (contractedExpNegHoloPotential g δ ε) (verticalStrip 0 1) := by
@@ -162,7 +139,8 @@ private theorem norm_contracted_smul_fst_le {δ T κ ε : ℝ} (hδ : 0 < δ) (h
   have hz : (t * I : ℂ) ∈ verticalClosedStrip 0 1 := by simp [verticalClosedStrip]
   refine norm_contracted_smul_le_of_tail_and_core hδ hκ hε g (t * I) hz t _ (hg₀ t) fun ht => ?_
   have hζ := contracted_mem_verticalStrip hε hz
-  have hcoord := re_im_contracted_mul_I ε t
+  have hcoord := re_im_contracted ε (t * I)
+  simp only [mul_I_re, ofReal_im, neg_zero, mul_zero, zero_add, mul_I_im, ofReal_re] at hcoord
   have hlow : logMaxDiv g.val.1 δ t - κ ≤
       ∫ s, logMaxDiv g.val.1 δ s * stripPoisson₀ ε ((1 - 2 * ε) * t - s) := by
     have := (abs_sub_le_iff.1 (happrox₀ t (abs_le.1 (not_le.1 ht).le))).2
@@ -180,12 +158,16 @@ private theorem norm_contracted_smul_snd_le {δ T κ ε : ℝ} (hδ : 0 < δ) (h
   have hz : (1 + t * I : ℂ) ∈ verticalClosedStrip 0 1 := by simp [verticalClosedStrip]
   refine norm_contracted_smul_le_of_tail_and_core hδ hκ hε g (1 + t * I) hz t _ (hg₁ t) fun ht => ?_
   have hζ := contracted_mem_verticalStrip hε hz
-  have hcoord := re_im_contracted_one_add_mul_I ε t
+  have hcoord := re_im_contracted ε (1 + t * I)
+  have h1t_re : (1 + (t : ℂ) * I).re = 1 := by simp
+  have h1t_im : (1 + (t : ℂ) * I).im = t := by simp
+  have hre : ((1 - 2 * (ε : ℂ)) * (1 + t * I) + ε).re = 1 - ε := by
+    rw [hcoord.1, h1t_re]; ring
   have hlow : logMaxDiv g.val.2 δ t - κ ≤
       ∫ s, logMaxDiv g.val.2 δ s * stripPoisson₁ (1 - ε) ((1 - 2 * ε) * t - s) := by
     have := (abs_sub_le_iff.1 (happrox₁ t (abs_le.1 (not_le.1 ht).le))).2
     linarith
-  rw [re_holoPotential g hδ hζ, hcoord.1, hcoord.2]
+  rw [re_holoPotential g hδ hζ, hre, hcoord.2, h1t_im]
   linarith [hlow, log_add_logMaxDiv g.val.2 hδ t,
     integral_logMaxDiv_mul_stripPoisson₀_nonneg g.val.1 hδ
       (r := 1 - ε) (y := (1 - 2 * ε) * t) ⟨by linarith [hε.2], by linarith [hε.1]⟩]
