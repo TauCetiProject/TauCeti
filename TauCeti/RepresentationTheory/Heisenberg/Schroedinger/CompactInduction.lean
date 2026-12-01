@@ -95,18 +95,19 @@ theorem isLocallyConstant_of_mem_smoothVectors_heisenbergLagrangian
       (B.heisenbergLagrangianCharacter ψ V)).smoothVectors) :
     IsLocallyConstant (B.inducedSchroedingerSubgroupEquiv ψ V f) := by
   have hφ : B.inducedSchroedingerSubgroupEquiv ψ V f =
-      (fun g ↦ f.val g⁻¹) ∘ fun u : X ↦ (⟨1, ofAdd (-u, 0)⟩ :
-        (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) := by
+      (fun g ↦ f.val g⁻¹) ∘
+        (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.canonicalSection ∘
+          fun u : X ↦ ofAdd (-u, 0) := by
     funext u
-    rw [inducedSchroedingerSubgroupEquiv_apply, Function.comp_apply]
+    rw [inducedSchroedingerSubgroupEquiv_apply, Function.comp_apply, Function.comp_apply,
+      FactorSet.canonicalSection_apply]
     refine congrArg f.val (inv_eq_of_mul_eq_one_right ?_).symm
     rw [halfForm_mul_eq]
     ext <;> simp
   rw [hφ]
   exact (Representation.isLocallyConstant_coindV_inv_of_mem_smoothVectors hf).comp_continuous
-    ((((FactorSet.continuous_canonicalSection _).comp
-      (continuous_ofAdd.comp (continuous_id.prodMk continuous_const))).congr
-        fun _ ↦ FactorSet.canonicalSection_apply _ _).comp continuous_neg)
+    ((FactorSet.continuous_canonicalSection _).comp
+      (continuous_ofAdd.comp (continuous_neg.prodMk continuous_const)))
 
 variable [ContinuousAdd C] [ContinuousConstSMul R C]
 
@@ -184,24 +185,20 @@ theorem coindSupport_heisenbergLagrangian
       (B.heisenbergLagrangianCharacter ψ V)) :
     Representation.coindSupport f =
       (fun u : X ↦ QuotientGroup.mk (s := B.heisenbergLagrangian)
-        (⟨1, ofAdd (-u, 0)⟩ :
-          (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)) ''
+        ((⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.canonicalSection
+          (ofAdd (-u, 0)))) ''
         support (B.inducedSchroedingerSubgroupEquiv ψ V f) := by
   rw [Representation.coindSupport_def]
   ext q
   constructor
   · rintro ⟨g, hg, rfl⟩
     refine ⟨g.right.toAdd.1, (inducedSchroedingerSubgroupEquiv_ne_zero_iff B ψ V f g).mpr hg, ?_⟩
-    have hmk := mk_eq_mk_canonicalSection_of_right_fst_eq B (h := g⁻¹)
-      (u := -g.right.toAdd.1) (by simp)
-    rw [FactorSet.canonicalSection_apply] at hmk
-    exact hmk.symm
+    exact (mk_eq_mk_canonicalSection_of_right_fst_eq B (h := g⁻¹) (by simp)).symm
   · rintro ⟨u, hu, rfl⟩
     have hmk := mk_eq_mk_canonicalSection_of_right_fst_eq B (u := -u)
       (h := (⟨1, ofAdd (u, 0)⟩ :
         (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)⁻¹)
       (by simp)
-    rw [FactorSet.canonicalSection_apply] at hmk
     exact ⟨_, (inducedSchroedingerSubgroupEquiv_ne_zero_iff B ψ V f _).mp (by simpa using hu), hmk⟩
 
 omit [SeparatelyContinuousMul
@@ -215,10 +212,9 @@ theorem isCompact_coindSupport_heisenbergLagrangian_iff
     IsCompact (Representation.coindSupport f) ↔
       IsCompact (support (B.inducedSchroedingerSubgroupEquiv ψ V f)) := by
   rw [coindSupport_heisenbergLagrangian]
-  refine ⟨fun h ↦ ?_, fun h ↦ h.image ((continuous_quotient_mk'.comp
-    (((FactorSet.continuous_canonicalSection _).comp
-      (continuous_ofAdd.comp (continuous_id.prodMk continuous_const))).congr
-        fun _ ↦ FactorSet.canonicalSection_apply _ _)).comp continuous_neg)⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ h.image (continuous_quotient_mk'.comp
+    ((FactorSet.continuous_canonicalSection _).comp
+      (continuous_ofAdd.comp (continuous_neg.prodMk continuous_const))))⟩
   -- The coset `g H(Y)` determines the `X`-coordinate of `g`, continuously.
   have hπ : ∀ a b :
       (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension,

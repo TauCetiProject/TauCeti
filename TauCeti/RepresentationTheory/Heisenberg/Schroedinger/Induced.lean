@@ -50,7 +50,7 @@ correspond to local constancy and compact support of `φ` at a nonarchimedean pl
 
 ## Main results
 
-* `LinearMap.heisenbergLagrangianHom_injective`, `LinearMap.mem_range_heisenbergLagrangianHom_iff`:
+* `LinearMap.heisenbergLagrangianHom_injective`, `LinearMap.mem_heisenbergLagrangian_iff`:
   `C × Y` is the subgroup `H(Y)` of elements `(t, (0, y))`.
 * `LinearMap.heisenbergLagrangianHom_mul_section`: every element is a product
   `(t + ½ B x y, (0, y)) · (0, (x, 0))` of an element of `H(Y)` and one of the section.
@@ -130,17 +130,6 @@ theorem heisenbergLagrangianHom_injective : Function.Injective B.heisenbergLagra
   have h₂ := congrArg (fun h ↦ h.right.toAdd.2) hpq
   simp only [heisenbergLagrangianHom_apply, toAdd_ofAdd] at h₁ h₂
   exact toAdd.injective (Prod.ext h₁ h₂)
-
-/-- The image of `C × Y` is the subgroup `H(Y)` of elements `(t, (0, y))`. -/
-theorem mem_range_heisenbergLagrangianHom_iff
-    (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
-    h ∈ B.heisenbergLagrangianHom.range ↔ h.right.toAdd.1 = 0 := by
-  refine ⟨?_, fun hh ↦ ⟨ofAdd (h.left.toAdd, h.right.toAdd.2), ?_⟩⟩
-  · rintro ⟨p, rfl⟩
-    simp
-  · refine FactorSet.Extension.ext ?_ (toAdd.injective (Prod.ext ?_ rfl))
-    · simp
-    · simp [hh]
 
 /-- Every element of the Heisenberg group is a product of an element of `H(Y)` and an element of
 the section `u ↦ (0, (u, 0))`: `(t, (x, y)) = (t + ½ B x y, (0, y)) · (0, (x, 0))`. -/
@@ -235,8 +224,13 @@ def heisenbergLagrangian :
 @[simp]
 theorem mem_heisenbergLagrangian_iff
     (h : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
-    h ∈ B.heisenbergLagrangian ↔ h.right.toAdd.1 = 0 :=
-  B.mem_range_heisenbergLagrangianHom_iff h
+    h ∈ B.heisenbergLagrangian ↔ h.right.toAdd.1 = 0 := by
+  refine ⟨?_, fun hh ↦ ⟨ofAdd (h.left.toAdd, h.right.toAdd.2), ?_⟩⟩
+  · rintro ⟨p, rfl⟩
+    simp
+  · refine FactorSet.Extension.ext ?_ (toAdd.injective (Prod.ext ?_ rfl))
+    · simp
+    · simp [hh]
 
 /-- The character `(t, (0, y)) ↦ ψ t` of `H(Y)`, acting on `V` by scalars. -/
 def heisenbergLagrangianCharacter : Representation k B.heisenbergLagrangian V where
