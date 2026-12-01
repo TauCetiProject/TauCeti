@@ -48,8 +48,8 @@ constrains the thickenings outside their regular loci.
   stratum `s` with `dim s + m_I < 0` meets no regular point of `X_I`, and a regular point of `X_I`
   lying strictly below a stratum `t` forces `dim t + m_I ≥ 1`.
 * **Restricted atlases.** For a finite poset `S` and a stratum `s`, the closed strata `X_I^≤s` of
-  the thickenings form a closed subthickening
-  (`TauCeti.ImplicitAtlasWithBoundary.CellLikeStratification.isClosedSubthickening_preimage_Iic`),
+  the thickenings form a subthickening
+  (`TauCeti.ImplicitAtlasWithBoundary.CellLikeStratification.isSubthickening_preimage_Iic`),
   and the restriction to it, with boundaries the open-boundary strata `X_I^<s`, is an implicit
   atlas with boundary of virtual dimension `dim s` on `(X^≤s, X^<s)`
   (`TauCeti.ImplicitAtlasWithBoundary.CellLikeStratification.restrictAtlas`, Pardon,
@@ -180,11 +180,10 @@ theorem exists_nonneg_baseStratum (y : X) :
 
 /-! ### Restricted atlases on the closed strata -/
 
-/-- The closed strata `X_I^≤s` of the thickenings form a closed subthickening of the atlas: they
-are closed, invariant, and `ψ_IJ⁻¹(X_I^≤s) = Z_IJ ∩ X_J^≤s` by the zero-fibre compatibility. -/
-theorem isClosedSubthickening_preimage_Iic (s : S) :
-    𝒜.toCore.IsClosedSubthickening fun I ↦ σ.stratum I ⁻¹' Iic s where
-  isClosed I := isStratification_iff.1 (σ.isStratification_stratum I) s
+/-- The closed strata `X_I^≤s` of the thickenings form a subthickening of the atlas: they are
+invariant, and `ψ_IJ⁻¹(X_I^≤s) = Z_IJ ∩ X_J^≤s` by the zero-fibre compatibility. -/
+theorem isSubthickening_preimage_Iic (s : S) :
+    𝒜.toCore.IsSubthickening fun I ↦ σ.stratum I ⁻¹' Iic s where
   act_mem I g x hx := by rwa [mem_preimage, σ.stratum_act]
   footprintMap_mem_iff I J h x := by rw [mem_preimage, mem_preimage, σ.stratum_footprintMap]
 
@@ -205,9 +204,9 @@ restricted to the closed stratum of their first factor and read through its char
 with boundary (`TauCeti.IsManifoldBoundaryPair.exists_openPartialHomeomorph_prod`). -/
 noncomputable def restrictAtlas (s : S) :
     ImplicitAtlasWithBoundary Γ E ρ (fun I ↦ σ.stratum I ⁻¹' Iic s)
-      (ImplicitAtlas.restrictAct act _ (σ.isClosedSubthickening_preimage_Iic s).act_mem)
+      (ImplicitAtlas.restrictAct act _ (σ.isSubthickening_preimage_Iic s).act_mem)
       (σ.baseStratum ⁻¹' Iic s) (Subtype.val ⁻¹' (σ.baseStratum ⁻¹' Iio s)) (dim s) where
-  toCore := 𝒜.toCore.restrictThickening (σ.isClosedSubthickening_preimage_Iic s) _
+  toCore := 𝒜.toCore.restrictThickening (σ.isSubthickening_preimage_Iic s) _
     (σ.preimage_stratum_empty_Iic s)
   boundary I := Subtype.val ⁻¹' (σ.stratum I ⁻¹' Iio s)
   isClosed_boundary I :=
@@ -224,7 +223,7 @@ noncomputable def restrictAtlas (s : S) :
       ImplicitAtlas.Core.coe_footprintMap_restrictThickening] at hx
     obtain ⟨F, _, τ, hτ, e, hxe, he, hστ⟩ := σ.exists_openPartialHomeomorph_stratum h _ hx
     have hkur : ∀ y ∈ e.source, ∀ hy : σ.stratum J y ≤ s, (e y).2 =
-        kuranishiSdiff (𝒜.toCore.restrictThickening (σ.isClosedSubthickening_preimage_Iic s) _
+        kuranishiSdiff (𝒜.toCore.restrictThickening (σ.isSubthickening_preimage_Iic s) _
           (σ.preimage_stratum_empty_Iic s)).kuranishi I J ⟨y, hy⟩ := fun y hy _ ↦ by
       rw [he y hy]
       ext α
@@ -243,7 +242,7 @@ variable (s : S)
 theorem coe_baseHomeomorph_restrictAtlas (x : σ.stratum ∅ ⁻¹' Iic s) :
     ((σ.restrictAtlas s).baseHomeomorph x : X) = 𝒜.baseHomeomorph x :=
   ImplicitAtlas.Core.coe_baseHomeomorph_restrictThickening
-    (σ.isClosedSubthickening_preimage_Iic s) (σ.preimage_stratum_empty_Iic s) x
+    (σ.isSubthickening_preimage_Iic s) (σ.preimage_stratum_empty_Iic s) x
 
 /-- The Kuranishi maps of the restricted atlas on `X^≤s` are the restrictions of those of the
 atlas. -/
@@ -251,7 +250,7 @@ atlas. -/
 theorem kuranishi_restrictAtlas (I : Finset A) (α : I) (x : σ.stratum I ⁻¹' Iic s) :
     (σ.restrictAtlas s).kuranishi I α x = 𝒜.kuranishi I α x :=
   ImplicitAtlas.Core.kuranishi_restrictThickening
-    (σ.isClosedSubthickening_preimage_Iic s) (σ.preimage_stratum_empty_Iic s) I α x
+    (σ.isSubthickening_preimage_Iic s) (σ.preimage_stratum_empty_Iic s) I α x
 
 /-- The zero sets of the restricted atlas on `X^≤s` are the zero sets of the atlas intersected
 with the closed strata. -/
@@ -259,7 +258,7 @@ theorem mem_kuranishiZeroSet_restrictAtlas {I J : Finset A} {x : σ.stratum J �
     x ∈ kuranishiZeroSet (σ.restrictAtlas s).kuranishi I J ↔
       (x : T J) ∈ kuranishiZeroSet 𝒜.kuranishi I J :=
   ImplicitAtlas.Core.mem_kuranishiZeroSet_restrictThickening
-    (σ.isClosedSubthickening_preimage_Iic s) (σ.preimage_stratum_empty_Iic s)
+    (σ.isSubthickening_preimage_Iic s) (σ.preimage_stratum_empty_Iic s)
 
 /-- The regular loci of the restricted atlas on `X^≤s` are the regular loci of the atlas
 intersected with the closed strata. -/
@@ -267,7 +266,7 @@ intersected with the closed strata. -/
 theorem regLocus_restrictAtlas (I : Finset A) :
     (σ.restrictAtlas s).regLocus I = Subtype.val ⁻¹' 𝒜.regLocus I :=
   ImplicitAtlas.Core.regLocus_restrictThickening
-    (σ.isClosedSubthickening_preimage_Iic s) (σ.preimage_stratum_empty_Iic s) I
+    (σ.isSubthickening_preimage_Iic s) (σ.preimage_stratum_empty_Iic s) I
 
 /-- The footprint maps of the restricted atlas on `X^≤s` are the restrictions of those of the
 atlas. -/
@@ -277,7 +276,7 @@ theorem coe_footprintMap_restrictAtlas {I J : Finset A} (h : I ⊆ J)
     ((σ.restrictAtlas s).footprintMap h x : T I) =
       𝒜.footprintMap h ⟨x.val, (σ.mem_kuranishiZeroSet_restrictAtlas s).1 x.property⟩ :=
   ImplicitAtlas.Core.coe_footprintMap_restrictThickening
-    (σ.isClosedSubthickening_preimage_Iic s) (σ.preimage_stratum_empty_Iic s) h x
+    (σ.isSubthickening_preimage_Iic s) (σ.preimage_stratum_empty_Iic s) h x
 
 /-- The regular footprints of the restricted atlas on `X^≤s` are the traces on `X^≤s` of the
 regular footprints of the atlas. -/
@@ -285,7 +284,7 @@ regular footprints of the atlas. -/
 theorem footprint_restrictAtlas (I : Finset A) :
     (σ.restrictAtlas s).footprint I = Subtype.val ⁻¹' 𝒜.footprint I :=
   ImplicitAtlas.Core.footprint_restrictThickening
-    (σ.isClosedSubthickening_preimage_Iic s) (σ.preimage_stratum_empty_Iic s) I
+    (σ.isSubthickening_preimage_Iic s) (σ.preimage_stratum_empty_Iic s) I
 
 /-- The boundaries of the restricted atlas on `X^≤s` are the open-boundary strata `X_I^<s`. -/
 @[simp]
