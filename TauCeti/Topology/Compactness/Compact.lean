@@ -16,23 +16,22 @@ import TauCeti.Topology.Separation.InvFunOn
 /-!
 # Compactness utilities
 
-General lemmas about compact and σ-compact subsets of topological spaces, limits along
-ultrafilters of families eventually in a compact set, compact sets containing a whole sequence
-that eventually lies in a compact set (`IsCompact.exists_isCompact_forall_mem_of_eventually_mem`), families whose values tend to the
-cocompact filter, whose images therefore lie in no fixed compact set, and passing from constants
-valid near each point of a compact set to one constant valid on all of it, also for eventual
-bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`). Maps converging
+General lemmas about compact and σ-compact subsets of topological spaces, limits along ultrafilters
+of families eventually in a compact set, compact sets containing a whole sequence that eventually
+lies in a compact set (`IsCompact.exists_isCompact_forall_mem_of_eventually_mem`), families whose
+values tend to the cocompact filter, whose images therefore lie in no fixed compact set, and passing
+from constants valid near each point of a compact set to one constant valid on all of it, also for
+eventual bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`). Maps converging
 continuously on a compact set eventually map it into any open set containing the image under the
 limit (`IsCompact.eventually_forall_mem_of_tendsto_prod_nhds`), and the same holds for a family
 jointly continuous within `P × s` along `{p₀} × K` with `K ⊆ s`
-(`IsCompact.eventually_forall_mem_of_continuousWithinAt`). A property that eventually holds
-along a filter on a neighbourhood of each point of a compact set eventually holds on one open set
-containing it (`IsCompact.exists_isOpen_eventually_forall`). If `F (x, p) → x` along `𝓝 x ×ˢ l`
-for each point `x` of a compact set `K`, a single set `V ∈ l` moves every point of `K` within a
-member of a given cover by neighbourhoods (`IsCompact.lebesgue_number_lemma_of_tendsto`).
-The fibres over `w` of a closed set `C ⊆ P × X` that near `w₀` all lie in a fixed compact set are
-eventually contained in every open neighbourhood of the fibre over `w₀`
-(`IsClosed.eventually_preimage_prodMk_subset`).
+(`IsCompact.eventually_forall_mem_of_continuousWithinAt`). A property that eventually holds along a
+filter on a neighbourhood of each point of a compact set eventually holds on one open set containing
+it (`IsCompact.exists_isOpen_eventually_forall`). If `F (x, p) → x` along `𝓝 x ×ˢ l` for each point
+`x` of a compact set `K`, a single set `V ∈ l` moves every point of `K` within a member of a given
+cover by neighbourhoods (`IsCompact.lebesgue_number_lemma_of_tendsto`). The fibres over `w` of a
+closed set `C ⊆ P × X` that near `w₀` all lie in a fixed compact set are eventually contained in
+every open neighbourhood of the fibre over `w₀` (`IsClosed.eventually_preimage_prodMk_subset`).
 
 A continuous injection on a compact set `K` with values in a Hausdorff space restricts to a closed
 embedding of `K` (`IsCompact.isClosedEmbedding_domRestrict`). So neighbourhoods of a point of `K`

@@ -287,8 +287,12 @@ theorem IsCompact.exists_norm_mvfderiv_le
   obtain ⟨B, hB⟩ := ((hK.norm_le_bundle (F := E) (E := TangentSpace I) 1).image hg.norm).bddAbove
   refine ⟨B.toNNReal, fun y hy ↦ ContinuousLinearMap.opNorm_le_of_unit_norm (by positivity) ?_⟩
   intro v hv
+  -- The second component of the model-space tangent map is `mfderiv f y v`, and
+  -- `mvfderiv` only composes it with `NormedSpace.fromTangentSpace`, the identity
+  -- equivalence `TangentSpace 𝓘(ℝ, F) (f y) ≃L[ℝ] F`.
   have hgy : g ⟨y, v⟩ = mvfderiv I f y v := by
-    simp [g, tangentMap, tangentBundleModelSpaceHomeomorph_coe, mvfderiv]
+    simp only [g, tangentMap, tangentBundleModelSpaceHomeomorph_coe, mvfderiv]
+    rfl
   have h : ‖g ⟨y, v⟩‖ ≤ B := hB (Set.mem_image_of_mem _ ⟨hy, hv.le⟩)
   rw [hgy] at h
   exact h.trans (Real.le_coe_toNNReal B)
