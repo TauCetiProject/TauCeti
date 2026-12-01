@@ -95,10 +95,10 @@ theorem levelForms_sum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec
   simpa only [hstar, levelFormsValueCoord_apply] using
     hinner ((f : G → M) (c q)) ((g : G → M) (c q))
 
-/-- The unweighted class sum has the rational Gram matrix obtained by repeating the
-coefficient Gram matrix once per class. In particular, at free levels this gives the Gram
-matrix for the class-sum product. The rational matrix is positive definite after casting to
-`ℂ`, with no assumption on the choice of representatives for the displayed identity. -/
+/-- The sum of inner products at the chosen points is given by the repeated rational Gram
+matrix, which is positive definite after casting to `ℂ`. The points need not be representatives.
+For the class-sum identity at a free level with an inner-product-preserving coefficient action,
+see `doubleCosetClassSum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec`. -/
 theorem levelForms_classSum_rationalGram {M : Type*} [SeminormedAddCommGroup M]
     [InnerProductSpace ℂ M] (ρ : Representation ℂ Jᵐᵒᵖ M) (Γ : Subgroup G)
     [Fintype (DoubleCoset.Quotient (Γ : Set G) J)]
@@ -115,9 +115,10 @@ theorem levelForms_classSum_rationalGram {M : Type*} [SeminormedAddCommGroup M]
   rw [Matrix.map_kronecker, Matrix.map_one _ (map_zero _) (map_one _)]
   exact hQ.one_kronecker
 
-/-- At a level with trivial stabilizers, the representative-independent class sum of inner
-products is the dot product of the starred value coordinates with the repeated rational Gram
-matrix applied to the other value coordinates. -/
+/-- At a level with trivial stabilizers and an inner-product-preserving coefficient action,
+the class sum of inner products is independent of the choice of representatives. It equals the
+dot product of the starred value coordinates with the repeated Gram matrix, cast from `ℚ` to `ℂ`,
+applied to the other value coordinates. -/
 theorem doubleCosetClassSum_inner_eq_star_levelFormsValueCoord_dotProduct_mulVec
     {M : Type*} [SeminormedAddCommGroup M] [InnerProductSpace ℂ M]
     (ρ : Representation ℂ Jᵐᵒᵖ M) (Γ : Subgroup G)
