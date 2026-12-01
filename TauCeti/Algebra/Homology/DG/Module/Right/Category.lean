@@ -196,7 +196,8 @@ def isoMk (e : M ≃ₗ[Aᵐᵒᵖ] N) (he : ∀ q x, x ∈ M.grading q ↔ e x 
       map_d' := hd }
   inv :=
     { toLinearMap := e.symm.toLinearMap
-      map_mem' := fun {q x} hx ↦ (he q _).2 (by rwa [LinearEquiv.coe_toLinearMap, e.apply_symm_apply])
+      map_mem' := fun {q x} hx ↦ (he q _).2 (by rwa [LinearEquiv.coe_toLinearMap,
+          e.apply_symm_apply])
       map_d' := fun x ↦ e.injective (by
         rw [LinearEquiv.coe_toLinearMap, ← hd, e.apply_symm_apply, e.apply_symm_apply]) }
   hom_inv_id := hom_ext fun x ↦ by

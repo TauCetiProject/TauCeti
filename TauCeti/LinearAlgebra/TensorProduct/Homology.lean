@@ -138,7 +138,7 @@ theorem injective_baseChange_liftQ_iff (hfg : g ∘ₗ f = 0) :
     rw [Submodule.liftQ_mkQ, comp_assoc]
     exact liftQ_baseChange_comp_cokernelBaseChangeEquiv_symm hfg
   rw [← Submodule.ker_liftQ _ _ hle, Submodule.subsingleton_iff_eq_bot, ← hcomp, ker_eq_bot,
-    coe_comp, LinearEquiv.coe_coe]
+    coe_comp, LinearEquiv.coe_toLinearMap]
   exact (EquivLike.injective_comp _ _).symm
 
 /-- Homology is flat when the cokernel of the incoming map and the image of the outgoing map are

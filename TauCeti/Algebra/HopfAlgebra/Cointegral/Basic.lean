@@ -73,7 +73,7 @@ multiple of the unit. -/
 @[simp]
 theorem IsLeftCointegral.tensorComponent_comul {φ : Module.Dual k H} (hφ : IsLeftCointegral φ)
     (h : H) : LinearMap.tensorComponent φ (Coalgebra.comul h) = φ h • (1 : H) := by
-  simpa only [LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simpa only [LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     using (isLeftCointegral_def φ).mp hφ h
 
 /-- The right-cointegral equation in any finite representation of the coproduct. -/

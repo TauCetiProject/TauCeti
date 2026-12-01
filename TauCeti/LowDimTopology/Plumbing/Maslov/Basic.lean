@@ -65,7 +65,7 @@ theorem maslovDegree_mk_empty (P : PlumbingGraph V) (k : P.characteristicVectors
     (x : V → ℤ) (j : ℕ) :
     maslovDegree P k (⟨x, ∅⟩ : PlumbingCube V) j =
       -2 * P.characteristicWeight k x - 2 * (j : ℤ) := by
-  simp [maslovDegree_def, dimension, characteristicWeight_def]
+  simp [maslovDegree_def, dimension, characteristicWeight_mk]
 
 /-- The weighted lower face term has relative degree one less than its source. -/
 theorem maslovDegree_lowerFace (P : PlumbingGraph V) (k : P.characteristicVectors)

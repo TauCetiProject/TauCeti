@@ -171,7 +171,8 @@ theorem not_exists_ae_eq_const_diagonalMode :
   have hint : ∫ p, diagonalMode p ∂(AddCircle.haarAddCircle (T := 1)).prod
       (AddCircle.haarAddCircle (T := 1)) = 0 := by
     simp only [diagonalMode]
-    rw [integral_prod_mul (fun x => AddCircle.fourier 1 x) (fun y => conj (AddCircle.fourier 1 y)), integral_conj,
+    rw [integral_prod_mul (fun x => AddCircle.fourier 1 x) (fun y => conj (AddCircle.fourier 1 y)),
+        integral_conj,
       AddCircle.integral_fourier_haarAddCircle]
     simp
   rw [integral_congr_ae hc] at hint

@@ -640,7 +640,7 @@ noncomputable def homologyLinearEquivOfAddEqZero : K.homology n ≃ₗ[R] M :=
       rw [h₀, ModuleCat.hom_zero, LinearMap.range_zero, Submodule.mem_bot]
       have hz := (he z).1 (LinearMap.mem_ker.1 z.property)
       refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
         LinearMap.fst_apply] at h
       rw [← e.map_eq_zero_iff]
       exact Prod.ext h (by simpa [h] using hz))

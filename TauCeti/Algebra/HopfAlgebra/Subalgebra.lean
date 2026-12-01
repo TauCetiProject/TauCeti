@@ -107,7 +107,7 @@ maps a Hopf subalgebra onto a Hopf subalgebra. -/
 theorem map {K : Type*} [Semiring K] [HopfAlgebra R K] (f : H →ₐc[R] K) :
     (A.map (f : H →ₐ[R] K)).IsHopfSubalgebra where
   -- Both underlying submodules of the image are, by definition, the image of `toSubmodule A`.
-  comul_mem _ hx := (hA.toSubcoalgebra.map (f : H →ₗc[R] K)).comul_mem hx
+  comul_mem _ hx := (hA.toSubcoalgebra.map f.toCoalgHom).comul_mem hx
   antipode_mem := by
     rintro _ ⟨a, ha, rfl⟩
     exact ⟨_, hA.antipode_mem ha, BialgHomClass.map_antipode f a⟩

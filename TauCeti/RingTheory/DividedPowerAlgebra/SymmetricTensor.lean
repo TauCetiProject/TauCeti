@@ -239,7 +239,8 @@ private theorem lapply_repr_toTensorPower_fromTensorPower (w : Fin d → κ) :
       Finsupp.lapply (canonWord w) ∘ₗ
         (Basis.piTensorProduct fun _ : Fin d ↦ b).repr.toLinearMap := by
   refine (Basis.piTensorProduct fun _ : Fin d ↦ b).ext fun v ↦ ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply, Basis.repr_self,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+      Basis.repr_self,
     Finsupp.single_apply, eq_canonWord_iff]
   rw [Basis.piTensorProduct_apply, fromTensorPower_tprod]
   by_cases hv : canonWord v = v

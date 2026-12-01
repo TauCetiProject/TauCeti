@@ -149,7 +149,7 @@ def stateFunctorMonoidalOfIdEqSum
       apply ModuleCat.hom_ext
       ext z
       simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, stateFunctor_μ,
-        LinearEquiv.coe_coe, tensorEquivOfIdEqSum_apply]
+        LinearEquiv.coe_toLinearMap, tensorEquivOfIdEqSum_apply]
     rw [← he]
     exact (tensorEquivOfIdEqSum ev hmul Finset.univ a b hab Y).toModuleIso.isIso_hom
   exact (Functor.CoreMonoidal.ofLaxMonoidal (stateFunctor (𝟙_ C) ev)).toMonoidal

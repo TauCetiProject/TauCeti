@@ -47,13 +47,10 @@ theorem sectionsPullback_naturality (η : I.multispan ⟶ I'.multispan) :
   rcases x with (⟨b, a⟩ | ⟨j, e⟩) | ⟨j, a⟩
   · simp only [LinearMap.comp_apply, SemimoduleCat.sectionsMap_apply,
       mapNatTrans_app_left_inl, sectionsPullback_apply_left_inl]
-    rfl
   · simp only [LinearMap.comp_apply, SemimoduleCat.sectionsMap_apply,
       mapNatTrans_app_left_inr, sectionsPullback_apply_left_inr]
-    rfl
   · simp only [LinearMap.comp_apply, SemimoduleCat.sectionsMap_apply,
       mapNatTrans_app_right, sectionsPullback_apply_right]
-    rfl
 
 /-- Pointwise coefficient naturality of matching-section pullback. -/
 theorem sectionsPullback_naturality_apply (η : I.multispan ⟶ I'.multispan)
@@ -71,7 +68,6 @@ theorem compatibleMap_naturality (η : I.multispan ⟶ I'.multispan) :
     MultispanIndex.compatibleFamiliesMap_apply (D.mapNatTrans η),
     MultispanIndex.compatibleFamiliesMap_apply η, D.compatibleMap_apply I,
     D.compatibleMap_apply I', D.mapNatTrans_app_right]
-  rfl
 
 /-- Pointwise coefficient naturality of compatible-family pullback. -/
 theorem compatibleMap_naturality_apply (η : I.multispan ⟶ I'.multispan)

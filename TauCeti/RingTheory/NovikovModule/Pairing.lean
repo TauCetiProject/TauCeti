@@ -137,7 +137,8 @@ private theorem novikovPairingOfMatrix_apply_eq_coordinates
         (novikovProductOfMatrix hF₁ hF₂ (F₀ := fun q : (Σ _ : Unit, H) => -N q.2) neg_period_vadd
           r₁ r₂ (fun _ => (0 : H)) (fun i j _ => G i j) a b) () := by
   simp only [novikovPairingOfMatrix, LinearMap.compr₂_apply, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_toLinearMap, coordinatesLinearEquiv_apply, LinearMap.proj_apply]
+    Function.comp_apply, LinearEquiv.coe_toLinearMap, coordinatesLinearEquiv_apply,
+        LinearMap.proj_apply]
 
 /-- **The coordinate formula for the Novikov pairing of a matrix.** In the coordinates relative to
 the reference generators, the pairing of `a` and `b` is `∑ᵢ ∑ⱼ aᵢ bⱼ Gᵢⱼ`. -/
