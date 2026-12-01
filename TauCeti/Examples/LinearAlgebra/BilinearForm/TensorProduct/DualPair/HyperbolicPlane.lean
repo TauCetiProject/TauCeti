@@ -23,9 +23,10 @@ needed. Let `V = 𝔽₃²` with the hyperbolic form `b(x, y) = x₀ y₁ + x₁
 
 * `O(V) = {±1, ±s}`: an automorphism `g` is an isometry of `b` exactly when `g = c` or `g = c s`
   for some `c` with `c² = 1` (`TauCeti.DualPairExamples.mem_isometryGroup_hyperbolicF3_iff`).
-* So `O(V)` is commutative, and for every form `ω` on every `W` the isometry `s ⊗ 1` of `b ⊗ ω`
-  commutes with the image `g ⊗ 1` of every `g ∈ O(V)`
-  (`TauCeti.DualPairExamples.commute_congr_swapF3_refl`).
+* So `s` centralizes `O(V)` (`TauCeti.DualPairExamples.commute_swapF3`). For every form `ω` on
+  every `W`, `s ⊗ 1` is an isometry of `b ⊗ ω`
+  (`TauCeti.DualPairExamples.congr_swapF3_refl_mem_isometryGroup_tmul`) commuting with the image
+  `g ⊗ 1` of every `g ∈ O(V)` (`TauCeti.DualPairExamples.commute_congr_swapF3_refl`).
 * But `s ⊗ 1` is not `1 ⊗ h` for any automorphism `h` of a nonzero `W`
   (`TauCeti.DualPairExamples.congr_swapF3_refl_ne`): the centralizer of the image of `O(V)` is
   larger than the image of `Sp(W)`.
@@ -47,6 +48,7 @@ noncomputable def hyperbolicF3 : BilinForm (ZMod 3) (Fin 2 → ZMod 3) :=
   Matrix.toBilin' !![0, 1; 1, 0]
 
 /-- The hyperbolic form in coordinates. -/
+@[simp]
 theorem hyperbolicF3_apply (x y : Fin 2 → ZMod 3) :
     hyperbolicF3 x y = x 0 * y 1 + x 1 * y 0 := by
   simp [hyperbolicF3, Matrix.toBilin'_apply', Matrix.mulVec, dotProduct, Fin.sum_univ_two]
@@ -56,6 +58,7 @@ noncomputable def swapF3 : (Fin 2 → ZMod 3) ≃ₗ[ZMod 3] (Fin 2 → ZMod 3) 
   LinearEquiv.funCongrLeft (ZMod 3) (ZMod 3) (Equiv.swap 0 1)
 
 /-- The swap in coordinates. -/
+@[simp]
 theorem swapF3_apply (x : Fin 2 → ZMod 3) (i : Fin 2) :
     swapF3 x i = x (Equiv.swap 0 1 i) := by
   simp [swapF3, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
@@ -91,7 +94,7 @@ theorem mem_isometryGroup_hyperbolicF3_iff
     refine ⟨c, hc, hcases.imp (fun ⟨ha, hd⟩ x ↦ ?_) (fun ⟨ha, hd⟩ x ↦ ?_)⟩ <;>
     · rw [apply_eq_of_basis, ha, hd]
       ext i
-      fin_cases i <;> simp [swapF3_apply, mul_comm]
+      fin_cases i <;> simp [mul_comm]
   · have hc' : c * c = 1 := by rw [← sq, hc]
     rcases hgc with hgc | hgc <;>
     · simp only [hgc, hyperbolicF3_apply, swapF3_apply, Pi.smul_apply, smul_eq_mul, Fin.isValue,
@@ -102,7 +105,7 @@ theorem mem_isometryGroup_hyperbolicF3_iff
 theorem swapF3_mem_isometryGroup : swapF3 ∈ hyperbolicF3.isometryGroup :=
   (mem_isometryGroup_hyperbolicF3_iff _).mpr ⟨1, by norm_num, Or.inr fun x ↦ by simp⟩
 
-/-- `O(V)` is commutative: the swap commutes with every isometry of the hyperbolic form. -/
+/-- The swap centralizes `O(V)`: it commutes with every isometry of the hyperbolic form. -/
 theorem commute_swapF3 {g : (Fin 2 → ZMod 3) ≃ₗ[ZMod 3] (Fin 2 → ZMod 3)}
     (hg : g ∈ hyperbolicF3.isometryGroup) : Commute swapF3 g := by
   obtain ⟨c, -, hgc⟩ := (mem_isometryGroup_hyperbolicF3_iff g).mp hg
@@ -112,15 +115,17 @@ theorem commute_swapF3 {g : (Fin 2 → ZMod 3) ≃ₗ[ZMod 3] (Fin 2 → ZMod 3)
 
 variable {W : Type*} [AddCommGroup W] [Module (ZMod 3) W]
 
-/-- **`s ⊗ 1` centralizes the image of `O(V)`.** For every form `ω` on `W`, `s ⊗ 1` is an
-isometry of `b ⊗ ω` commuting with `g ⊗ 1` for every `g ∈ O(V)`. -/
-theorem commute_congr_swapF3_refl (ω : BilinForm (ZMod 3) W) :
-    TensorProduct.congr swapF3 (LinearEquiv.refl _ W) ∈ (hyperbolicF3.tmul ω).isometryGroup ∧
-      ∀ g ∈ hyperbolicF3.isometryGroup,
-        Commute (TensorProduct.congr swapF3 (LinearEquiv.refl _ W))
-          (TensorProduct.congr g (LinearEquiv.refl _ W)) := by
-  refine ⟨LinearMap.BilinForm.congr_mem_isometryGroup_tmul _ ω swapF3_mem_isometryGroup
-    (one_mem _), fun g hg ↦ ?_⟩
+/-- For every form `ω` on `W`, `s ⊗ 1` is an isometry of `b ⊗ ω`. -/
+theorem congr_swapF3_refl_mem_isometryGroup_tmul (ω : BilinForm (ZMod 3) W) :
+    TensorProduct.congr swapF3 (LinearEquiv.refl _ W) ∈ (hyperbolicF3.tmul ω).isometryGroup :=
+  LinearMap.BilinForm.congr_mem_isometryGroup_tmul _ ω swapF3_mem_isometryGroup (one_mem _)
+
+/-- **`s ⊗ 1` centralizes the image of `O(V)`**: it commutes with `g ⊗ 1` for every
+`g ∈ O(V)`. -/
+theorem commute_congr_swapF3_refl {g : (Fin 2 → ZMod 3) ≃ₗ[ZMod 3] (Fin 2 → ZMod 3)}
+    (hg : g ∈ hyperbolicF3.isometryGroup) :
+    Commute (TensorProduct.congr swapF3 (LinearEquiv.refl _ W))
+      (TensorProduct.congr g (LinearEquiv.refl _ W)) := by
   have h := (commute_swapF3 hg).eq
   unfold Commute SemiconjBy
   rw [← LinearEquiv.one_eq_refl, ← TensorProduct.congr_mul, ← TensorProduct.congr_mul, h]
@@ -141,6 +146,6 @@ theorem congr_swapF3_refl_ne [Nontrivial W] (h : W ≃ₗ[ZMod 3] W) :
     simpa using this
   obtain ⟨a, hs, -⟩ := (TensorProduct.congr_eq_refl_iff (K := ZMod 3)).mp hrefl
   have := congrFun (hs (Pi.single 0 1)) 1
-  simp [swapF3_apply] at this
+  simp at this
 
 end TauCeti.DualPairExamples
