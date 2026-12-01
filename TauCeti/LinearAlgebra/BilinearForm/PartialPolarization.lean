@@ -199,7 +199,7 @@ private theorem toSymplecticNormal_apply (hP : B.IsPartialPolarization I V₀ I'
 private theorem bijective_toSymplecticNormal (hP : B.IsPartialPolarization I V₀ I') :
     Function.Bijective hP.toSymplecticNormal := by
   refine ⟨(injective_iff_map_eq_zero _).mpr fun w hw ↦ ?_, fun s ↦ ?_⟩
-  · rw [toSymplecticNormal, LinearMap.comp_apply, mkQ_apply, Quotient.mk_eq_zero, mem_comap] at hw
+  · rw [toSymplecticNormal_apply, Quotient.mk_eq_zero, mem_comap, subtype_apply] at hw
     exact Subtype.ext (disjoint_def.mp hP.disjoint_middle _ hw w.property)
   · induction s using Submodule.Quotient.induction_on with
     | H a =>
