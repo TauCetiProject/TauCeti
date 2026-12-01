@@ -72,29 +72,40 @@ condition. -/
 def regularCondition (p : P) : RegularCompletion P :=
   Regular.toRegular (LowerSet.Iic p)
 
+theorem regularCondition_def (p : P) :
+    regularCondition p = Regular.toRegular (LowerSet.Iic p) :=
+  (rfl)
+
+/-- As a lower set, the image of `p` is the double pseudocomplement of its principal lower set. -/
+@[simp]
+theorem coe_regularCondition (p : P) :
+    (regularCondition p : LowerSet P) = (LowerSet.Iic p)ᶜᶜ :=
+  Regular.coe_toRegular _
+
 /-- A condition `r` lies in the image of `p` exactly when every strengthening of `r` is compatible
 with `p`, that is, when `r` is below `p` in the separative preorder. -/
 theorem mem_regularCondition_iff :
     r ∈ (regularCondition p : LowerSet P) ↔ ∀ s ≤ r, ∃ t, t ≤ s ∧ t ≤ p := by
-  simp only [regularCondition, Regular.coe_toRegular, LowerSet.mem_compl_compl_iff,
-    LowerSet.mem_Iic_iff]
+  simp only [coe_regularCondition, LowerSet.mem_compl_compl_iff, LowerSet.mem_Iic_iff]
 
 /-- Every strengthening of `p` lies in the image of `p`. -/
 theorem mem_regularCondition_of_le (h : r ≤ p) : r ∈ (regularCondition p : LowerSet P) :=
   mem_regularCondition_iff.2 fun s hs ↦ ⟨s, le_rfl, hs.trans h⟩
 
+@[simp]
 theorem mem_regularCondition_self (p : P) : p ∈ (regularCondition p : LowerSet P) :=
   mem_regularCondition_of_le le_rfl
 
 /-- The image of `p` is below a regular lower set `b` exactly when `p ∈ b`. -/
 theorem regularCondition_le_iff : regularCondition p ≤ b ↔ p ∈ (b : LowerSet P) := by
-  rw [regularCondition, Regular.gi.gc.le_iff_le, LowerSet.Iic_le]
+  rw [regularCondition_def, Regular.gi.gc.le_iff_le, LowerSet.Iic_le]
 
 /-- The canonical map is monotone: stronger conditions have smaller images. -/
 theorem regularCondition_mono : Monotone (regularCondition : P → RegularCompletion P) :=
   fun _ _ h ↦ Regular.toRegular.monotone (LowerSet.Iic_le.2 h)
 
 /-- Conditions are sent to nonzero elements: zero is not a forcing condition. -/
+@[simp]
 theorem regularCondition_ne_bot (p : P) : regularCondition p ≠ ⊥ := by
   intro h
   simpa [h] using mem_regularCondition_self p
@@ -108,8 +119,7 @@ theorem regularCondition_le_regularCondition_iff :
 /-- The image of the canonical map is dense: every nonzero element of `RO(P)` lies above the image
 of some condition. -/
 theorem exists_regularCondition_le (hb : b ≠ ⊥) : ∃ p, regularCondition p ≤ b := by
-  obtain ⟨p, hp⟩ : ((b : LowerSet P) : Set P).Nonempty :=
-    Set.ne_empty_iff_nonempty.1 fun h ↦ hb (Regular.coe_injective (LowerSet.ext h))
+  obtain ⟨p, hp⟩ := LowerSet.coe_nonempty.2 fun h ↦ hb (Regular.coe_injective h)
   exact ⟨p, regularCondition_le_iff.2 hp⟩
 
 /-- Two conditions are compatible if and only if their images in `RO(P)` meet. -/
@@ -122,16 +132,16 @@ theorem regularCondition_inf_regularCondition_ne_bot_iff :
     obtain ⟨u, hut, huq⟩ := mem_regularCondition_iff.1 ((regularCondition q : LowerSet P).lower
       htr hr.2) t le_rfl
     exact ⟨u, hut.trans htp, huq⟩
-  · have : r ∈ ((regularCondition p ⊓ regularCondition q : RegularCompletion P) : LowerSet P) :=
-      ⟨mem_regularCondition_of_le hrp, mem_regularCondition_of_le hrq⟩
-    simp [h] at this
+  · exact regularCondition_ne_bot r
+      (le_bot_iff.1 (h ▸ le_inf (regularCondition_mono hrp) (regularCondition_mono hrq)))
 
 /-- Every element of `RO(P)` is the supremum of the images of the conditions it contains. -/
 theorem iSup₂_regularCondition (b : RegularCompletion P) :
     ⨆ p ∈ (b : LowerSet P), regularCondition p = b := by
-  refine le_antisymm (iSup₂_le fun p hp ↦ regularCondition_le_iff.2 hp) fun p hp ↦ ?_
-  exact (le_iSup₂ (f := fun p (_ : p ∈ (b : LowerSet P)) ↦ regularCondition p) p hp :)
-    (mem_regularCondition_self p)
+  refine le_antisymm (iSup₂_le fun p hp ↦ regularCondition_le_iff.2 hp) ?_
+  refine Regular.coe_le_coe.1 (LowerSet.coe_subset_coe.1 fun p hp ↦ ?_)
+  exact regularCondition_le_iff.1
+    (le_iSup₂ (f := fun p (_ : p ∈ (b : LowerSet P)) ↦ regularCondition p) p hp)
 
 /-- `RO(P)` is nontrivial exactly when `P` is nonempty. For empty `P` it is the one-element
 algebra. -/
@@ -175,11 +185,7 @@ into the nonzero elements of `B` whose range is dense, and such that two conditi
 compatible as soon as their images meet. The canonical map `P → RO(P)` is one
 (`TauCeti.Forcing.regularCompletionMap`), and a completion map into a complete Boolean algebra
 identifies it with `RO(P)` (`TauCeti.Forcing.CompletionMap.regularCompletionOrderIso`). -/
-structure CompletionMap (P B : Type*) [Preorder P] [BooleanAlgebra B] where
-  /-- The underlying map. -/
-  toFun : P → B
-  /-- Stronger conditions have smaller images. -/
-  monotone' : Monotone toFun
+structure CompletionMap (P B : Type*) [Preorder P] [BooleanAlgebra B] extends P →o B where
   /-- Every condition is sent to a nonzero element. -/
   ne_bot' (p : P) : toFun p ≠ ⊥
   /-- Two conditions whose images meet are compatible. -/
@@ -196,12 +202,22 @@ section BooleanAlgebra
 variable [BooleanAlgebra B]
 
 instance : FunLike (CompletionMap P B) P B where
-  coe := toFun
-  coe_injective e f h := by cases e; cases f; congr
+  coe e := e.toFun
+  coe_injective e f h := by
+    obtain ⟨⟨_, _⟩, _⟩ := e
+    obtain ⟨⟨_, _⟩, _⟩ := f
+    congr
+
+instance : OrderHomClass (CompletionMap P B) P B where
+  map_rel e _ _ h := e.monotone' h
 
 @[ext]
 theorem ext {e f : CompletionMap P B} (h : ∀ p, e p = f p) : e = f :=
   DFunLike.ext _ _ h
+
+@[simp]
+theorem coe_mk (f : P →o B) (h₁ h₂ h₃) : ⇑(CompletionMap.mk f h₁ h₂ h₃) = f :=
+  (rfl)
 
 variable (e : CompletionMap P B) {p q : P} {b c : B}
 
@@ -209,11 +225,18 @@ variable (e : CompletionMap P B) {p q : P} {b c : B}
 theorem toFun_eq_coe : e.toFun = e :=
   (rfl)
 
-theorem monotone : Monotone e :=
-  e.monotone'
-
+@[simp]
 theorem ne_bot (p : P) : e p ≠ ⊥ :=
   e.ne_bot' p
+
+/-- An image lying below `b` meets `b`. -/
+theorem inf_ne_bot_of_le (h : e p ≤ b) : e p ⊓ b ≠ ⊥ := by
+  rw [inf_eq_left.2 h]
+  exact e.ne_bot p
+
+/-- An image lying below `b` does not lie below `bᶜ`. -/
+theorem not_le_compl_of_le (h : e p ≤ b) : ¬e p ≤ bᶜ :=
+  fun h' ↦ e.ne_bot p ((disjoint_compl_right.mono_left h).eq_bot_of_le h')
 
 /-- Density of the range: every nonzero element lies above the image of a condition. -/
 theorem exists_le (hb : b ≠ ⊥) : ∃ p, e p ≤ b :=
@@ -222,7 +245,7 @@ theorem exists_le (hb : b ≠ ⊥) : ∃ p, e p ≤ b :=
 /-- Two conditions are compatible if and only if their images meet. -/
 theorem inf_ne_bot_iff : e p ⊓ e q ≠ ⊥ ↔ ∃ r, r ≤ p ∧ r ≤ q := by
   refine ⟨e.exists_le_le_of_inf_ne_bot' p q, fun ⟨r, hrp, hrq⟩ h ↦ e.ne_bot r ?_⟩
-  exact le_bot_iff.1 (h ▸ le_inf (e.monotone hrp) (e.monotone hrq))
+  exact le_bot_iff.1 (h ▸ le_inf (OrderHomClass.mono e hrp) (OrderHomClass.mono e hrq))
 
 /-- If `c` does not lie below `b`, some condition has its image below `c` and disjoint from `b`. -/
 theorem exists_le_le_compl_of_not_le (h : ¬c ≤ b) : ∃ p, e p ≤ c ∧ e p ≤ bᶜ := by
@@ -235,39 +258,39 @@ image below `b`. -/
 theorem le_of_forall_le_imp_le (h : ∀ p, e p ≤ c → e p ≤ b) : c ≤ b := by
   by_contra hcb
   obtain ⟨p, hpc, hpb⟩ := e.exists_le_le_compl_of_not_le hcb
-  exact e.ne_bot p ((disjoint_compl_right.mono_left (h p hpc)).eq_bot_of_le hpb)
+  exact e.not_le_compl_of_le (h p hpc) hpb
 
 /-- The image of `p` lies below `b` as soon as every strengthening of `p` can be strengthened to a
 condition whose image lies below `b`. -/
 theorem le_of_forall_le_exists_le (h : ∀ r ≤ p, ∃ s, s ≤ r ∧ e s ≤ b) : e p ≤ b := by
   by_contra hpb
   obtain ⟨r, hrp, hrb⟩ := e.exists_le_le_compl_of_not_le hpb
-  obtain ⟨r', hr'r, hr'p⟩ := e.inf_ne_bot_iff.1 (by rw [inf_eq_left.2 hrp]; exact e.ne_bot r)
+  obtain ⟨r', hr'r, hr'p⟩ := e.inf_ne_bot_iff.1 (e.inf_ne_bot_of_le hrp)
   obtain ⟨s, hsr', hsb⟩ := h r' hr'p
-  exact e.ne_bot s ((disjoint_compl_right.mono_left hsb).eq_bot_of_le
-    ((e.monotone (hsr'.trans hr'r)).trans hrb))
+  exact e.not_le_compl_of_le hsb ((OrderHomClass.mono e (hsr'.trans hr'r)).trans hrb)
 
 /-- A completion map reflects exactly the separative preorder: the image of `p` lies below the
 image of `q` if and only if every strengthening of `p` is compatible with `q`. -/
 theorem le_iff : e p ≤ e q ↔ ∀ r ≤ p, ∃ s, s ≤ r ∧ s ≤ q := by
-  refine ⟨fun h r hr ↦ e.inf_ne_bot_iff.1 ?_, fun h ↦
-    e.le_of_forall_le_exists_le fun r hr ↦ (h r hr).imp fun s hs ↦ ⟨hs.1, e.monotone hs.2⟩⟩
-  rw [inf_eq_left.2 ((e.monotone hr).trans h)]
-  exact e.ne_bot r
+  refine ⟨fun h r hr ↦ e.inf_ne_bot_iff.1 (e.inf_ne_bot_of_le ((OrderHomClass.mono e hr).trans h)),
+    fun h ↦ e.le_of_forall_le_exists_le fun r hr ↦
+      (h r hr).imp fun s hs ↦ ⟨hs.1, OrderHomClass.mono e hs.2⟩⟩
 
 /-- The regular lower set of conditions whose image lies below `b`. -/
 def regularLowerSet (b : B) : RegularCompletion P :=
-  ⟨⟨{p | e p ≤ b}, fun _ _ h hp ↦ (e.monotone h).trans hp⟩, le_antisymm
+  ⟨⟨{p | e p ≤ b}, fun _ _ h hp ↦ (OrderHomClass.mono e h).trans hp⟩, le_antisymm
     (fun _ hp ↦ e.le_of_forall_le_exists_le (LowerSet.mem_compl_compl_iff.1 hp)) le_compl_compl⟩
 
 @[simp]
 theorem mem_regularLowerSet : p ∈ (e.regularLowerSet b : LowerSet P) ↔ e p ≤ b :=
   (Iff.rfl)
 
-theorem regularLowerSet_mono : Monotone e.regularLowerSet :=
-  fun _ _ h _ hp ↦ (e.mem_regularLowerSet.1 hp).trans h
+theorem regularLowerSet_mono : Monotone e.regularLowerSet := fun _ _ h ↦
+  Regular.coe_le_coe.1 (LowerSet.coe_subset_coe.1 fun _ hp ↦
+    e.mem_regularLowerSet.2 ((e.mem_regularLowerSet.1 hp).trans h))
 
 /-- The conditions whose image lies below the image of `p` form the image of `p` in `RO(P)`. -/
+@[simp]
 theorem regularLowerSet_eq_regularCondition (p : P) :
     e.regularLowerSet (e p) = regularCondition p :=
   Regular.coe_injective <| SetLike.ext fun r ↦ by
@@ -280,7 +303,7 @@ section CompleteBooleanAlgebra
 variable [CompleteBooleanAlgebra B] (e : CompletionMap P B)
 
 /-- Every element of `B` is the supremum of the images of the conditions below it. -/
-theorem iSup₂_mem_regularLowerSet (b : B) :
+theorem iSup₂_regularLowerSet (b : B) :
     ⨆ p ∈ (e.regularLowerSet b : LowerSet P), e p = b :=
   le_antisymm (iSup₂_le fun _ hp ↦ e.mem_regularLowerSet.1 hp)
     (e.le_of_forall_le_imp_le fun p hp ↦ le_iSup₂_of_le p (e.mem_regularLowerSet.2 hp) le_rfl)
@@ -293,14 +316,12 @@ theorem regularLowerSet_iSup₂ (U : RegularCompletion P) :
     ⟨fun h ↦ ?_, fun hp ↦ e.mem_regularLowerSet.2 (le_iSup₂_of_le p hp le_rfl)⟩
   rw [mem_regularCompletion_iff]
   intro r hr
-  have hr' : e r ⊓ ⨆ q ∈ (U : LowerSet P), e q ≠ ⊥ := by
-    rw [inf_eq_left.2 ((e.monotone hr).trans h)]
-    exact e.ne_bot r
-  rw [inf_iSup₂_eq] at hr'
-  obtain ⟨q, hq, hrq⟩ : ∃ q ∈ (U : LowerSet P), e r ⊓ e q ≠ ⊥ := by
-    by_contra! hcon
-    exact hr' (iSup₂_eq_bot.2 hcon)
-  obtain ⟨s, hsr, hsq⟩ := e.inf_ne_bot_iff.1 hrq
+  have hr' : ¬Disjoint (e r) (⨆ q ∈ (U : LowerSet P), e q) := fun hd ↦
+    e.inf_ne_bot_of_le ((OrderHomClass.mono e hr).trans (e.mem_regularLowerSet.1 h)) hd.eq_bot
+  rw [disjoint_iSup₂_iff] at hr'
+  push Not at hr'
+  obtain ⟨q, hq, hrq⟩ := hr'
+  obtain ⟨s, hsr, hsq⟩ := e.inf_ne_bot_iff.1 (disjoint_iff.not.1 hrq)
   exact ⟨s, hsr, (U : LowerSet P).lower hsq hq⟩
 
 /-- A completion map into a complete Boolean algebra `B` identifies `RO(P)` with `B`: a regular
@@ -312,8 +333,10 @@ def regularCompletionOrderIso : RegularCompletion P ≃o B :=
     { toFun U := ⨆ p ∈ (U : LowerSet P), e p
       invFun := e.regularLowerSet
       left_inv := e.regularLowerSet_iSup₂
-      right_inv := e.iSup₂_mem_regularLowerSet }
-    (fun _ _ h ↦ iSup₂_le fun p hp ↦ le_iSup₂_of_le p (h hp) le_rfl) e.regularLowerSet_mono
+      right_inv := e.iSup₂_regularLowerSet }
+    (fun _ _ h ↦ iSup₂_le fun p hp ↦
+      le_iSup₂_of_le p (LowerSet.coe_subset_coe.2 (Regular.coe_le_coe.2 h) hp) le_rfl)
+    e.regularLowerSet_mono
 
 theorem regularCompletionOrderIso_apply (U : RegularCompletion P) :
     e.regularCompletionOrderIso U = ⨆ p ∈ (U : LowerSet P), e p :=

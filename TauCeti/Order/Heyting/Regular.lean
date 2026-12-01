@@ -28,6 +28,8 @@ insertion `Heyting.Regular.gi`.
   Boolean algebra.
 * `Heyting.Regular.coe_sSup`, `Heyting.Regular.coe_iSup`: suprema are regularized suprema in `α`.
 * `Heyting.Regular.coe_sInf`, `Heyting.Regular.coe_iInf`: infima are infima in `α`.
+* `Heyting.Regular.coe_iSup₂`, `Heyting.Regular.coe_iInf₂`: the same for doubly indexed families,
+  with a single regularization around the supremum.
 
 ## References
 
@@ -38,7 +40,7 @@ public section
 
 namespace Heyting.Regular
 
-variable {α : Type*} {ι : Sort*} [Order.Frame α]
+variable {α : Type*} {ι : Sort*} {κ : ι → Sort*} [Order.Frame α]
 
 /-- The Heyting-regular elements of a frame form a complete Boolean algebra. The finite Boolean
 operations are those of `Heyting.Regular.instBooleanAlgebra`; infima are inherited from `α`
@@ -71,5 +73,20 @@ theorem coe_iSup (f : ι → Regular α) : ((⨆ i, f i : Regular α) : α) = (�
 @[simp, norm_cast]
 theorem coe_iInf (f : ι → Regular α) : ((⨅ i, f i : Regular α) : α) = ⨅ i, (f i : α) := by
   rw [iInf, coe_sInf, iInf_range]
+
+/-- A doubly indexed supremum of regular elements is the regularization of their supremum in `α`,
+with a single regularization rather than one for each index. It takes priority over
+`Heyting.Regular.coe_iSup`, which would regularize twice. -/
+@[simp high, norm_cast]
+theorem coe_iSup₂ (f : ∀ i, κ i → Regular α) :
+    ((⨆ (i) (j), f i j : Regular α) : α) = (⨆ (i) (j), (f i j : α))ᶜᶜ := by
+  rw [← coe_toRegular, (gi.gc.l_iSup₂ (f := fun i j ↦ (f i j : α)))]
+  simp only [toRegular_coe]
+
+/-- A doubly indexed infimum of regular elements is their infimum in `α`. -/
+@[simp, norm_cast]
+theorem coe_iInf₂ (f : ∀ i, κ i → Regular α) :
+    ((⨅ (i) (j), f i j : Regular α) : α) = ⨅ (i) (j), (f i j : α) := by
+  simp only [coe_iInf]
 
 end Heyting.Regular
