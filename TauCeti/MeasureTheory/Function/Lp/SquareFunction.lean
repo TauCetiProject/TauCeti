@@ -181,10 +181,8 @@ theorem eLpNorm_top_tsum_enorm_sq_rpow_sum_le [Countable ι] (B : ι → Lp E 2 
       simp only [hsum, hjT, ↓reduceIte, nonpos_iff_eq_zero, eNorm_eq_zero]
       exact Lp.coeFn_zero E 2 μ
   have hT : (T.card : ℝ≥0∞) ≤ N * M := by
-    have h := Finset.card_biUnion_le.trans
-      (Finset.sum_le_card_nsmul (Finset.range N) (fun i ↦ (s i).card) M fun i _ ↦ hsM i)
-    rw [Finset.card_range, smul_eq_mul] at h
-    exact_mod_cast h
+    exact_mod_cast (Finset.card_biUnion_le_card_mul _ s M fun i _ ↦ hsM i).trans_eq
+      (by rw [Finset.card_range])
   have hmeas : AEStronglyMeasurable
       (fun x ↦ (∑' j, ‖B j (∑ i ∈ Finset.range N, g i) x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) μ :=
     ((AEMeasurable.tsum fun j ↦
