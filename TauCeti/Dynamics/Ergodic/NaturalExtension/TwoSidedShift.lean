@@ -105,7 +105,7 @@ theorem twoSidedPathHistory_symm_apply (x : NaturalExtensionSpace (Probability.s
 
 /-- The present of the history of a two-sided path is its restriction to `ℕ`. -/
 theorem naturalExtensionProjection_twoSidedPathHistory (y : ℤ → A) :
-    naturalExtensionProjection (twoSidedPathHistory y) = fun n : ℕ ↦ y n := by
+    naturalExtensionProjection (twoSidedPathHistory y) = restrictNat 0 y := by
   funext n
   simp
 
@@ -140,23 +140,6 @@ theorem naturalExtensionBackward_twoSidedPathHistory (y : ℤ → A) :
   push_cast
   ring
 
-/-- Reading a two-sided path from a fixed coordinate `c` on is measurable. -/
-@[fun_prop]
-theorem measurable_restrictNat (c : ℤ) : Measurable (restrictNat (α := A) c) :=
-  measurable_pi_iff.2 fun n ↦ by simpa only [restrictNat_apply] using measurable_pi_apply _
-
-/-- Reading a two-sided path from a fixed coordinate `c` on intertwines the two-sided and the
-one-sided shift, so the restriction of a shift-invariant law is invariant under the one-sided
-shift. -/
-theorem measurePreserving_shift_map_restrictNat {ν : Measure (ℤ → A)}
-    (hν : MeasurePreserving (shift (1 : ℤ)) ν ν) (c : ℤ) :
-    MeasurePreserving (Probability.shift A) (ν.map (restrictNat c)) (ν.map (restrictNat c)) := by
-  refine .of_semiconj ((measurable_restrictNat c).measurePreserving ν) hν (fun y ↦ ?_)
-    Probability.measurable_shift
-  rw [semiconj_restrictNat c y]
-  funext n
-  simp only [shift_apply, Probability.shift_apply, add_comm]
-
 variable [StandardBorelSpace A]
 
 /-- **The natural extension of the one-sided shift of a stationary law is its two-sided shift.**
@@ -166,7 +149,7 @@ one-sided shift with law `μ`. -/
 theorem measurePreserving_twoSidedPathHistory {ν : Measure (ℤ → A)} {μ : Measure (ℕ → A)}
     [IsProbabilityMeasure μ]
     (hT : MeasurePreserving (Probability.shift A) μ μ)
-    (hν : MeasurePreserving (shift (1 : ℤ)) ν ν) (hμ : ν.map (fun y (n : ℕ) ↦ y n) = μ) :
+    (hν : MeasurePreserving (shift (1 : ℤ)) ν ν) (hμ : ν.map (restrictNat 0) = μ) :
     MeasurePreserving twoSidedPathHistory ν (naturalExtensionHistoryLaw hT) := by
   have hm : Measurable (twoSidedPathHistory (A := A)) := twoSidedPathHistory.measurable
   have hinv : MeasurePreserving (shift (-1 : ℤ)) ν ν := by
@@ -190,7 +173,10 @@ theorem measurePreserving_twoSidedPathHistory_infinitePi (p : Measure A) [IsProb
     MeasurePreserving twoSidedPathHistory (Measure.infinitePi fun _ : ℤ ↦ p)
       (naturalExtensionHistoryLaw
         (Measure.ergodic_shift_infinitePi_const p).toMeasurePreserving) :=
-  measurePreserving_twoSidedPathHistory _ (measurePreserving_shift p (1 : ℤ))
-    (measurePreserving_infinitePi_comp_of_injective (fun _ : ℤ ↦ p) Nat.cast_injective).map_eq
+  measurePreserving_twoSidedPathHistory _ (measurePreserving_shift p (1 : ℤ)) <| by
+    convert (measurePreserving_infinitePi_comp_of_injective (fun _ : ℤ ↦ p)
+      Nat.cast_injective).map_eq using 2
+    funext y n
+    simp
 
 end TauCeti
