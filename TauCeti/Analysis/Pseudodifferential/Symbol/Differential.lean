@@ -568,17 +568,32 @@ expression `∑_{|α| ≤ m} c_α ∂^α` of a differential operator of order at
 def coordinateIndices (m : ℕ) : Finset (Fin n → ℕ) :=
   (range (m + 1)).biUnion (piAntidiag univ)
 
+/-- The multi-indices of the coordinate expression of an operator of order at most `m` are those
+of total degree at most `m`. -/
+@[simp]
+theorem mem_coordinateIndices {m : ℕ} {α : Fin n → ℕ} :
+    α ∈ coordinateIndices n m ↔ ∑ i, α i ≤ m :=
+  ⟨sum_le_of_mem_biUnion_piAntidiag, fun h ↦ mem_biUnion.2
+    ⟨_, mem_range.2 (Nat.lt_succ_iff.2 h), mem_piAntidiag.2 ⟨rfl, by simp⟩⟩⟩
+
 /-- The multi-indices of the coordinate expression of an operator of order at most `m` have total
 degree at most `m`. -/
 theorem sum_le_of_mem_coordinateIndices {m : ℕ} {α : Fin n → ℕ}
     (hα : α ∈ coordinateIndices n m) : ∑ i, α i ≤ m :=
-  sum_le_of_mem_biUnion_piAntidiag hα
+  mem_coordinateIndices.1 hα
 
 /-- The directions of the derivative `∂^α` in the coordinate expression of a differential
 operator: the `i`-th vector of the standard basis of `ℝⁿ`, listed `α i` times
 (`multiIndexWord`). -/
 def coordinateWord (α : Fin n → ℕ) (j : Fin (∑ i, α i)) : CoordinateSpace n :=
   (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (multiIndexWord α j)
+
+/-- `coordinateWord α j` is the standard basis vector of `ℝⁿ` in the direction
+`multiIndexWord α j`. -/
+@[simp]
+theorem coordinateWord_apply (α : Fin n → ℕ) (j : Fin (∑ i, α i)) :
+    coordinateWord α j = (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (multiIndexWord α j) :=
+  (rfl)
 
 variable (V) in
 /-- The coefficient maps `c_α(x) • id` on `V` of the coordinate expression `∑_{|α| ≤ m} c_α ∂^α`
@@ -591,6 +606,19 @@ def coordinateCoeffMap {m : ℕ}
     (α : Fin n → ℕ) (x : CoordinateSpace n) : V →L[ℂ] V :=
   (coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord D.val α x : ℂ) •
     ContinuousLinearMap.id ℂ V
+
+/-- The coefficient map `coordinateCoeffMap V D α x` is `c_α(x) • id` for the coordinate coefficient
+`c_α = coordinateCoeff` of `D`. -/
+@[simp]
+theorem coordinateCoeffMap_apply {m : ℕ}
+    (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ m)
+    (α : Fin n → ℕ) (x : CoordinateSpace n) :
+    coordinateCoeffMap V D α x =
+      (coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord D.val α x : ℂ) •
+        ContinuousLinearMap.id ℂ V :=
+  (rfl)
 
 variable (V) in
 /-- The coefficient maps of the coordinate expression of a differential operator are smooth. -/
@@ -675,8 +703,8 @@ private theorem differentialSymbol_coordinateCoeffMap (t : Finset (Fin n → ℕ
         ∏ i, (Complex.I * ξ i) ^ α i) • ContinuousLinearMap.id ℂ V := by
   rw [differentialSymbol_def]
   refine sum_congr rfl fun α _ ↦ ?_
-  rw [coordinateCoeffMap, smul_smul]
-  simp only [coordinateWord]
+  rw [coordinateCoeffMap_apply, smul_smul]
+  simp only [coordinateWord_apply]
   rw [prod_multiIndexWord α fun i ↦ Complex.I * (⟪ξ, coordinateBasis n i⟫ : ℂ), mul_comm]
   simp [coordinateBasis_apply, EuclideanSpace.inner_single_right]
 
@@ -732,10 +760,10 @@ theorem map_quantizeSchwartzValue_ofDifferentialOperator [CompleteSpace V] (ℓ 
       iteratedFDeriv ℝ (∑ i, α i) g x (coordinateWord α) := by
     rw [ContMDiffMap.coeFn_mk]
     exact congr($hu _).symm
-  simp only [coordinateCoeffMap, _root_.smul_apply, ContinuousLinearMap.id_apply, Complex.coe_smul,
-    map_smul, SchwartzMap.iteratedLineDerivOp_eq_iteratedFDeriv, hu', smul_eq_mul,
-    ContMDiffMap.coe_mul, Pi.mul_apply, multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord,
-    Function.comp_def]
+  simp only [coordinateCoeffMap_apply, _root_.smul_apply, ContinuousLinearMap.id_apply,
+    Complex.coe_smul, map_smul, SchwartzMap.iteratedLineDerivOp_eq_iteratedFDeriv, hu',
+    smul_eq_mul, ContMDiffMap.coe_mul, Pi.mul_apply,
+    multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord, Function.comp_def]
   exact mul_comm _ _
 
 /-- **Scalar differential operators are pseudodifferential operators.** On complex-valued
@@ -771,9 +799,9 @@ theorem coefficient_principal_ofDifferentialOperator {x ξ : CoordinateSpace n} 
     differentialSymbol_coordinateCoeffMap, hσ, Complex.ofReal_sum, mul_sum, sum_smul]
   refine sum_congr ?_ fun α hα ↦ ?_
   · ext α
-    simp only [coordinateIndices, mem_filter, mem_biUnion, mem_range, mem_piAntidiag, mem_univ,
-      ne_eq, implies_true, and_true]
-    exact ⟨fun h ↦ h.2, fun h ↦ ⟨⟨m, Nat.lt_succ_self m, h⟩, h⟩⟩
+    simp only [mem_filter, mem_coordinateIndices, mem_piAntidiag, mem_univ, ne_eq, implies_true,
+      and_true]
+    exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.le, h⟩⟩
   · have hαm : ∑ i, α i = m := (mem_piAntidiag.1 hα).1
     congr 1
     simp only [mul_pow, prod_mul_distrib, prod_pow_eq_pow_sum, hαm, Complex.ofReal_mul,

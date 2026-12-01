@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.ChartCompression
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.LocalParametrix
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
+import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
@@ -26,7 +27,7 @@ the local right parametrices of `TauCeti.ParameterSymbol` in the charts of `M`.
 
 **In one chart** (`TauCeti.exists_complexifyLinearMap_rightParametrix_sub_smul_eq_add`). Let `e` be
 a chart of the maximal atlas and `φ`, `ψ`, `θ` cutoffs in its target, with `ψ = 1` near the
-support of `φ` and `θ = 1` near that of `ψ`. In the chart, `D` reads as the quantization of the
+support of `φ` and `θ = 1` on that of `ψ`. In the chart, `D` reads as the quantization of the
 symbol `p` of its chart compression by `θ` (`TauCeti.ClassicalSymbol.ofDifferentialOperator`), a
 polynomial of degree `2` in the frequency. Its principal part is positive definite near the
 support of `ψ`, uniformly by compactness, so for every `c < 1` and `N ≥ 1` there is `R` such that
@@ -274,7 +275,7 @@ private theorem complexifyLinearMap_complexCutoffPullback_sub_smul_eq_add
 
 /-- **The right parametrix of `P - z` in a chart.** Let `D` be a real differential operator of
 order at most `2` on `M` and `P` its complexification. Let `e` be a chart and `φ`, `ψ`, `θ`
-cutoffs in its target, with `ψ = 1` near the support of `φ` and `θ = 1` near the support of `ψ`,
+cutoffs in its target, with `ψ = 1` near the support of `φ` and `θ = 1` on the support of `ψ`,
 such that the geometric principal symbol of `D` is negative definite at the points of
 `e⁻¹(supp ψ)`, and let `c < 1` and `N ≥ 1`. There is `R`
 such that on every open set `Λ` of spectral parameters with `Re z ≤ c ‖z‖` and `R ≤ ‖z‖` there
@@ -291,7 +292,7 @@ and functions on the chart target are pulled back through `θ` and extended by `
 theorem exists_complexifyLinearMap_rightParametrix_sub_smul_eq_add
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {φ ψ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφψ : ∀ᶠ x in 𝓝ˢ (tsupport φ), ψ x = 1)
-    (hψθ : ∀ᶠ x in 𝓝ˢ (tsupport ψ), θ x = 1)
+    (hθψ : ∀ x ∈ tsupport ψ, θ x = 1)
     (hD : ∀ x ∈ tsupport ψ, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) (e.symm x) →L[ℝ] ℝ,
       ξ ≠ 0 → smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D
         ξ < 0)
@@ -323,7 +324,6 @@ theorem exists_complexifyLinearMap_rightParametrix_sub_smul_eq_add
               (ContMDiffMap.ofContDiff (quantizeSchwartzValue (T z).coefficient
                 (e.cutoffPushforwardSchwartz he ψ u))
               (Symbol.contDiff_quantizeSchwartzValue _ _)) := by
-  have hθψ : ∀ x ∈ tsupport ψ, θ x = 1 := fun x hx ↦ hψθ.self_of_nhdsSet x hx
   have hψφ : ∀ x ∈ tsupport φ, ψ x = 1 := fun x hx ↦ hφψ.self_of_nhdsSet x hx
   obtain ⟨U, hU, hψU, μ, hμ, hprin⟩ := exists_isOpen_differentialSymbol_eq_smul_chartCompression
     he θ ψ.hasCompactSupport.isCompact hθψ hD
@@ -369,61 +369,11 @@ theorem exists_complexifyLinearMap_rightParametrix_sub_smul_eq_add
 
 /-! ### The right parametrix on a compact manifold -/
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **The remainder of a chart parametrix gains `N` orders on `M`.** For a symbol `T` of order
-`-N` vanishing outside a compact set, a cutoff `θ` in a chart `e` and a cutoff `ψ` in the same
-chart, the operator `u ↦ (θ · Op(T) (ψ · (u ∘ e⁻¹))) ∘ e` is bounded from the chart Sobolev norm
-of order `r` to that of order `r + N`, with a constant `C ‖Op(T)‖_{H^r → H^{r + N}}`, where `C`
-depends only on the charts and cutoffs. -/
-private theorem exists_norm_chartReading_complexCutoffPullback_quantizeSchwartzValue_le
-    {ι : Type*} [Fintype ι] {e' : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he' : ∀ i, e' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    {φ : ∀ i, 𝓓(⟨(e' i).target, (e' i).open_target⟩, ℝ)}
-    (hφ : ∀ x, ∑ i, (e' i).cutoffPullback (he' i) (φ i) 1 x = 1)
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (ψ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {N : ℕ} (r : ℝ) :
-    ∃ C, 0 ≤ C ∧ ∀ (T : Symbol n ℂ ℂ (-N)) (hT : T.HasCompactSpatialSupport) u,
-      ‖chartReading he' φ (r + N) (e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff
-          (quantizeSchwartzValue T.coefficient (e.cutoffPushforwardSchwartz he ψ u))
-          (Symbol.contDiff_quantizeSchwartzValue _ _)))‖ ≤
-        C * ‖T.quantizeSobolev hT r‖ * ‖chartReading he' φ r u‖ := by
-  obtain ⟨C₁, hC₁⟩ := exists_norm_chartReading_complexCutoffPullback_le he' φ he θ (r + N)
-  obtain ⟨C₂, hC₂⟩ := exists_norm_chartReading_le he' φ (fun _ : Unit ↦ he) (fun _ ↦ ψ) hφ r
-  refine ⟨|C₁| * |C₂|, by positivity, fun T hT u ↦ ?_⟩
-  set us := e.cutoffPushforwardSchwartz he ψ u
-  set v := (hT.hasCompactSupport_quantizeSchwartzValue us).toSchwartzMap
-    (T.contDiff_quantizeSchwartzValue us)
-  have hv : ContMDiffMap.ofContDiff (quantizeSchwartzValue T.coefficient us)
-      (Symbol.contDiff_quantizeSchwartzValue _ _) = ContMDiffMap.ofContDiff v (v.smooth ⊤) := by
-    ext y
-    simp [v]
-  -- `‖Op(T) us‖_{H^{r + N}} ≤ ‖Op(T)‖ ‖us‖_{H^r}`, and `us` is one chart reading of `u`.
-  have hop : ‖SchwartzMap.toBesselPotentialSpaceCLM (r + N) 2 v‖ ≤
-      ‖T.quantizeSobolev hT r‖ * ‖SchwartzMap.toBesselPotentialSpaceCLM r 2 us‖ := by
-    have h := (T.quantizeSobolev hT r).le_opNorm (SchwartzMap.toBesselPotentialSpaceCLM r 2 us)
-    have hidx : ∀ s s' : ℝ, s = s' → ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 v‖ =
-        ‖SchwartzMap.toBesselPotentialSpaceCLM s' 2 v‖ := by
-      rintro s _ rfl
-      rfl
-    rwa [hT.quantizeSobolev_toBesselPotentialSpaceCLM,
-      hidx _ _ (by ring : r - -(N : ℝ) = r + N)] at h
-  have hus : ‖SchwartzMap.toBesselPotentialSpaceCLM r 2 us‖ ≤ |C₂| * ‖chartReading he' φ r u‖ := by
-    have h := (PiLp.norm_apply_le (chartReading (fun _ : Unit ↦ he) (fun _ ↦ ψ) r u) ()).trans
-      ((hC₂ u).trans (mul_le_mul_of_nonneg_right (le_abs_self C₂) (norm_nonneg _)))
-    rwa [chartReading_apply] at h
-  rw [hv]
-  calc _ ≤ |C₁| * ‖SchwartzMap.toBesselPotentialSpaceCLM (r + N) 2 v‖ :=
-        (hC₁ v).trans (mul_le_mul_of_nonneg_right (le_abs_self C₁) (norm_nonneg _))
-    _ ≤ |C₁| * (‖T.quantizeSobolev hT r‖ * (|C₂| * ‖chartReading he' φ r u‖)) :=
-        mul_le_mul_of_nonneg_left (hop.trans (mul_le_mul_of_nonneg_left hus (norm_nonneg _)))
-          (abs_nonneg _)
-    _ = |C₁| * |C₂| * ‖T.quantizeSobolev hT r‖ * ‖chartReading he' φ r u‖ := by ring
-
 /-- **The right parametrix of `P - z` on a compact manifold.** Let `D` be a real differential
 operator of order at most `2` on `M` whose geometric principal symbol is negative definite, and `P`
 its complexification. Let `φᵢ` be finitely many cutoffs in charts `eᵢ` whose readings `φᵢ ∘ eᵢ` on
 `M` add up to `1`, which forces `M` to be compact, and let `ψᵢ`, `θᵢ` be cutoffs in the same
-charts with `ψᵢ = 1` near the support of `φᵢ` and `θᵢ = 1` near the support of `ψᵢ`. For `c < 1`
+charts with `ψᵢ = 1` near the support of `φᵢ` and `θᵢ = 1` on the support of `ψᵢ`. For `c < 1`
 and `N ≥ 1` there is `R` such that on every open set `Λ` of spectral parameters with
 `Re z ≤ c ‖z‖` and `R ≤ ‖z‖` the local right parametrices of
 `TauCeti.exists_complexifyLinearMap_rightParametrix_sub_smul_eq_add` add up to a right parametrix
@@ -442,7 +392,7 @@ theorem exists_complexifyLinearMap_sum_rightParametrix_sub_smul_eq_add
     {φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
     (hφψ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1)
-    (hψθ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (ψ i)), θ i x = 1) {c : ℝ} (hc : c < 1) {N : ℕ}
+    (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1) {c : ℝ} (hc : c < 1) {N : ℕ}
     (hN : N ≠ 0) :
     ∃ R : ℝ, ∀ Λ : Opens ℂ, (∀ z ∈ Λ, z.re ≤ c * ‖z‖ ∧ R ≤ ‖z‖) →
       ∃ (a : ι → ParameterSymbol n Λ ℂ ℂ 2) (ha : ∀ i, (a i).IsElliptic)
@@ -477,7 +427,7 @@ theorem exists_complexifyLinearMap_sum_rightParametrix_sub_smul_eq_add
                 ((e i).cutoffPushforwardSchwartz (he i) (ψ i) u))
                 (Symbol.contDiff_quantizeSchwartzValue _ _)) := by
   choose R hR using fun i ↦ exists_complexifyLinearMap_rightParametrix_sub_smul_eq_add (he i)
-    (hφψ i) (hψθ i) (fun x _ ↦ hD _) hc hN
+    (hφψ i) (hθψ i) (fun x _ ↦ hD _) hc hN
   refine ⟨∑ i, |R i|, fun Λ hΛ ↦ ?_⟩
   have hRi (i : ι) : ∀ z ∈ Λ, z.re ≤ c * ‖z‖ ∧ R i ≤ ‖z‖ := fun z hz ↦
     ⟨(hΛ z hz).1, ((le_abs_self _).trans (single_le_sum (fun j _ ↦ abs_nonneg (R j))
