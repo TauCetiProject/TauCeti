@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.Units.Haar
+public import TauCeti.NumberTheory.LocalField.Units.Haar.Basic
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded

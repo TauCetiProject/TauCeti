@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Haar
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.HaarFiltration
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.Haar.Filtration
 
 /-!
 # The ideles of `ℚ` congruent to one modulo `4` at `2`
@@ -41,10 +41,8 @@ theorem ideleHaar_rat_unitFiltrationBox_two (v : HeightOneSpectrum (𝓞 ℚ))
   let _ (w : HeightOneSpectrum (𝓞 ℚ)) : MeasurableSpace (w.adicCompletion ℚ) := borel _
   have _ (w : HeightOneSpectrum (𝓞 ℚ)) : BorelSpace (w.adicCompletion ℚ) := ⟨rfl⟩
   have hnorm : Ideal.absNorm v.asIdeal = 2 := by
-    rw [hv, Ideal.absNorm_span_singleton,
-      show (2 : 𝓞 ℚ) = algebraMap ℤ (𝓞 ℚ) 2 from (map_ofNat _ 2).symm, Algebra.norm_algebraMap,
-      RingOfIntegers.rank, Module.finrank_self]
-    rfl
+    rw [hv, ← Nat.cast_ofNat, Ideal.absNorm_span_natCast, RingOfIntegers.rank,
+      Module.finrank_self, pow_one]
   rw [ideleHaar_preimage_prod, infiniteIdeleHaar_box_one_exp_one,
     nrComplexPlaces_eq_zero_of_finrank_eq_one (Module.finrank_self ℚ), pow_zero, one_mul,
     FiniteAdeleRing.haarMeasure_unitFiltrationBox_succ, hnorm]
