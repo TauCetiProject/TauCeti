@@ -70,7 +70,7 @@ of the kernel is contained in the kernel
 
 The last section runs the recognition in the other direction.  A semidirect decomposition
 `G = N ⋊ H` in which `H` acts on `N` with no nonidentity fixed points forces `H` to be a
-trivial-intersection subgroup (`TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree`), and
+trivial-intersection subgroup (`TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree`), and
 then the given `N` is already the Frobenius kernel
 (`TauCeti.IsTISubgroup.coe_eq_frobeniusKernel_of_isComplement'`) -- the inclusion
 `N ⊆ frobeniusKernel H` (`TauCeti.IsTISubgroup.coe_subset_frobeniusKernel_of_isComplement'`)
@@ -114,9 +114,9 @@ everything and `⊥` has index `|G|`.
 * `TauCeti.IsTISubgroup.card_dvd_index_sub_one`: **`|H| ∣ |G : H| - 1`**, with
   `TauCeti.IsTISubgroup.coprime_card_index` the coprimality (for finite `G`) and
   `TauCeti.IsTISubgroup.card_lt_index` the strict inequality `|H| < |G : H|` it implies.
-* `TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree`: **a complement to a normal subgroup
+* `TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree`: **a supplement to a normal subgroup
   on which it acts without nonidentity fixed points is a trivial-intersection subgroup**, with
-  `TauCeti.isFrobeniusComplement_of_isComplement'_of_fixedPointFree` its bundled form for a proper
+  `TauCeti.isFrobeniusComplement_of_sup_eq_top_of_fixedPointFree` its bundled form for a proper
   nontrivial `H`.
 * `TauCeti.coe_subset_frobeniusKernel`,
   `TauCeti.IsTISubgroup.coe_subset_frobeniusKernel_of_isComplement'` and
@@ -530,7 +530,7 @@ theorem IsTISubgroup.coe_subset_frobeniusKernel_of_isComplement' [Finite G]
 complement itself.**  This identifies the kernel that Frobenius's theorem constructs from the
 character theory of `G` with the normal complement a semidirect decomposition `G = N ⋊ H` hands
 over directly; a fixed-point-free action of `H` on `N` supplies the trivial-intersection
-hypothesis through `TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree`, and the
+hypothesis through `TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree`, and the
 subgroup-level statement is `TauCeti.frobeniusKernelSubgroup_eq_of_isComplement'`. -/
 theorem IsTISubgroup.coe_eq_frobeniusKernel_of_isComplement' [Finite G]
     (hH : IsTISubgroup H) (hNH : N.IsComplement' H) :

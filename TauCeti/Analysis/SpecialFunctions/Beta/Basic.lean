@@ -48,7 +48,9 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
 * `ProbabilityTheory.continuous_one_div_beta` — `1 / Β(a, b)` is continuous in the two positive
   shapes;
 * `TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow` — interval integrability of the beta
-  integrand between any two points of `[0, 1]`;
+  integrand between any two points of `[0, 1]`, and
+  `TauCeti.intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg` — the same on `[0, 1]` for the
+  weakly singular kernel `t ^ (-b) * (1 - t) ^ (-a)` with `a, b < 1`;
 * `TauCeti.intervalIntegrable_abs_sub_rpow_mul_abs_sub_rpow` — interval integrability of a product
   of two power singularities `|x - p| ^ α * |x - q| ^ β` with exponents greater than `-1`;
 * `TauCeti.integrableOn_rpow_mul_one_sub_rpow_iff` — the sharp integrability criterion at both
@@ -134,7 +136,8 @@ second integrand with first parameter `1 / 2`, using
 `MeasureTheory.integral_image_eq_integral_abs_deriv_smul`.
 Full-line integrability is an instance of Mathlib's
 `integrable_rpow_neg_one_add_norm_sq`, and the integral value folds the two halves of the line
-together with `MeasureTheory.integral_comp_abs`.
+together with `integral_comp_abs`. This symmetry identity is an equality of Bochner integrals
+and does not assert integrability.
 
 ## References
 
@@ -177,6 +180,13 @@ theorem intervalIntegrable_rpow_mul_one_sub_rpow (ha : 0 < a) (hb : 0 < b) {u v 
   refine key.mono_set (uIcc_subset_uIcc ?_ ?_) <;>
     rw [uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)]
   exacts [hu, hv]
+
+/-- The weakly singular kernel `t ^ (-b) * (1 - t) ^ (-a)` with `a, b < 1` is integrable on
+`[0, 1]`. It is the beta integrand with parameters `1 - b` and `1 - a`. -/
+theorem intervalIntegrable_rpow_neg_mul_one_sub_rpow_neg (ha : a < 1) (hb : b < 1) :
+    IntervalIntegrable (fun t : ℝ => t ^ (-b) * (1 - t) ^ (-a)) volume 0 1 := by
+  simpa only [sub_sub_cancel_left] using intervalIntegrable_rpow_mul_one_sub_rpow
+    (sub_pos.2 hb) (sub_pos.2 ha) (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
 
 /-- The product of two power singularities `|x - p| ^ α * |x - q| ^ β` is interval integrable
 between `p < q` when both exponents are greater than `-1`. This reduces to Euler's beta integral. -/
@@ -623,7 +633,7 @@ theorem integrable_one_add_sq_rpow (hs : 1 / 2 < s) :
 /-- The total mass of the Cauchy-type kernel `(1 + x ^ 2) ^ (-s)` is `Β(1/2, s - 1/2)`. -/
 theorem integral_one_add_sq_rpow (hs : 1 / 2 < s) :
     ∫ x : ℝ, (1 + x ^ 2) ^ (-s) = beta (1 / 2) (s - 1 / 2) := by
-  have hb : (0 : ℝ) < s - 1 / 2 := by linarith
+  have hb := sub_pos.mpr hs
   have hbp := integral_rpow_mul_one_add_rpow (a := 1 / 2) (b := s - 1 / 2) (by norm_num) hb
   have hsum : (1 / 2 : ℝ) + (s - 1 / 2) = s := by ring
   have hsub : (1 / 2 : ℝ) - 1 = -(1 / 2) := by norm_num

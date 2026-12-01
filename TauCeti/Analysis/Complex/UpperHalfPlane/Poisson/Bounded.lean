@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.PositiveHarmonic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.VagueLimit
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Vague
@@ -64,11 +65,6 @@ private theorem mul_I_mem_upperHalfPlaneSet {y : ℝ} (hy : 0 < y) :
     (y : ℂ) * I ∈ upperHalfPlaneSet := by
   simpa using hy
 
-/-- A point `x + y i` with `y > 0` lies in the upper half-plane. -/
-private theorem add_mul_I_mem_upperHalfPlaneSet (x : ℝ) {y : ℝ} (hy : 0 < y) :
-    (x : ℂ) + y * I ∈ upperHalfPlaneSet := by
-  simpa using hy
-
 /-- If `v = c Im + P[ν]` is bounded on `ℂ₊`, the linear coefficient `c` vanishes. -/
 private theorem coeff_eq_zero_of_le
     (hrep : ∀ z ∈ upperHalfPlaneSet, v z = c * z.im + upperHalfPlanePoissonIntegral ν z)
@@ -93,7 +89,7 @@ private theorem measure_le_of_isCompact (hu : HarmonicOnNhd v upperHalfPlaneSet)
   -- The measures `v(x + iy) dx`.
   set σ : ℝ → Measure ℝ := fun y ↦ volume.withDensity fun x ↦ ENNReal.ofReal (v (x + y * I))
   have hcont {y : ℝ} (hy : 0 < y) : Continuous fun x : ℝ ↦ v (x + y * I) :=
-    hu.continuousOn.comp_continuous (by fun_prop) fun x ↦ add_mul_I_mem_upperHalfPlaneSet x hy
+    hu.continuousOn.comp_ofReal_add_mul_I_upperHalfPlane hy
   have hlim (f : C_c(ℝ, ℝ)) :
       Tendsto (fun y ↦ ∫ x, f x ∂σ y) (𝓝[>] 0) (𝓝 (∫ x, f x ∂ν)) := by
     refine (tendsto_integral_mul_of_eq_mul_im_add_upperHalfPlanePoissonIntegral hν hrep

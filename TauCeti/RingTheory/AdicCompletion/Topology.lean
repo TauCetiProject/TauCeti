@@ -45,10 +45,8 @@ theorem isAdicComplete_iff_of_isAdic (hI : IsAdic I) (hJ : IsAdic J) :
 /-- In an `I`-adically complete ring whose topology is `I`-adic, the topological nilradical lies in
 the Jacobson radical. -/
 theorem topologicalNilradical_le_jacobson [IsLinearTopology R R] (hI : IsAdic I)
-    [IsAdicComplete I R] : topologicalNilradical R ≤ Ring.jacobson R := by
-  rw [← Ideal.jacobson_bot]
-  refine topologicalNilradical_le_jacobson_bot (by simpa using hI.isOpen_pow 1) ?_
-  rw [Ideal.jacobson_bot]
-  exact IsAdicComplete.le_jacobson I
+    [IsAdicComplete I R] : topologicalNilradical R ≤ Ring.jacobson R :=
+  _root_.topologicalNilradical_le_jacobson (by simpa using hI.isOpen_pow 1)
+    (IsAdicComplete.le_jacobson I)
 
 end IsAdic

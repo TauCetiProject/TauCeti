@@ -12,8 +12,11 @@ public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import Mathlib.Topology.Algebra.Valued.ValuedField
 public import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 public import TauCeti.RingTheory.Valuation.AbsoluteValue
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 -- Proof-only: a uniformiser of `𝒪[K]` has norm less than one.
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
+-- Proof-only: a topologically nilpotent element of a normed field has norm less than one.
+import TauCeti.Analysis.Normed.Ring.UnitBall
 
 /-!
 # Adic completeness of the ring of integers of a complete nonarchimedean field
@@ -55,6 +58,11 @@ this is the completeness input for the ring of integers `𝒪_F` required to mak
   through `TauCeti.IsAdicComplete.henselianLocalRing`.
 * `Valuation.Integers.isAdicComplete_maximalIdeal`: if the maximal ideal of `O` is principal, then
   `O` is complete for its maximal ideal.
+* `Valued.integer.fact_not_isUnit_natCast`, `Valued.integer.norm_natCast_lt_one` and
+  `Valued.integer.isAdicComplete_span_natCast`: if `p` is topologically nilpotent in `K`, then `p`
+  is not a unit of `𝒪[K]`; if `p` is not a unit of `𝒪[K]`, then `‖p‖ < 1`, and `𝒪[K]` is
+  `p`-adically complete when `K` is complete. These make Mathlib's tilt `PreTilt 𝒪[K] p` and its
+  untilt available.
 
 ## Absolute values
 
@@ -62,6 +70,10 @@ this is the completeness input for the ring of integers `𝒪_F` required to mak
   `AbsoluteValue.toValuation` attached to the norm, viewed as a nonarchimedean absolute value.
 * `Valuation.isNonarchimedean_absoluteValue`: Mathlib's absolute value `Valuation.absoluteValue`
   of a valuation of rank at most one is nonarchimedean.
+* `Valuation.norm_le_norm_iff`, `Valuation.norm_mul`, `Valuation.norm_one`,
+  `Valuation.norm_pos_iff` and `Valuation.norm_eq_zero_iff`: Mathlib's norm `Valuation.norm` of a
+  valuation of rank at most one reflects the order of the valuation, is multiplicative, and
+  vanishes exactly where the valuation does.
 -/
 
 public section
@@ -208,6 +220,36 @@ instance Valuation.integer.isAdicComplete_maximalIdeal {K : Type*} [NormedField 
       (NormedField.valuation (K := K)).integer :=
   (Valuation.integer.integers _).isAdicComplete_maximalIdeal (IsPrincipalIdealRing.principal _)
 
+namespace Valued.integer
+
+open scoped NormedField
+
+variable {p : ℕ} {K : Type*} [NormedField K] [IsUltrametricDist K]
+
+/-- If `p` is topologically nilpotent in the nonarchimedean field `K`, then `p` is not a unit of
+`𝒪[K]`, as `‖p‖ < 1`; so for a prime `p` Mathlib's tilt `PreTilt 𝒪[K] p` is a ring of
+characteristic `p`. -/
+instance fact_not_isUnit_natCast [hp : Fact (IsTopologicallyNilpotent (p : K))] :
+    Fact ¬IsUnit (p : 𝒪[K]) :=
+  ⟨(Valuation.integer.integers (NormedField.valuation (K := K))).norm_algebraMap_lt_one_iff.mp <| by
+    simpa using (TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul
+      fun x n _ ↦ norm_pow x n).mp hp.out⟩
+
+/-- If `p` is not a unit of the valuation ring `𝒪[K]` of the nonarchimedean field `K`, then
+`‖p‖ < 1`. -/
+theorem norm_natCast_lt_one [h : Fact ¬IsUnit (p : 𝒪[K])] : ‖(p : K)‖ < 1 := by
+  simpa using
+    (Valuation.integer.integers (NormedField.valuation (K := K))).norm_algebraMap_lt_one_iff.2 h.out
+
+/-- If `K` is complete and `p` is not a unit of `𝒪[K]`, then `𝒪[K]` is `p`-adically complete, as
+`‖p‖ < 1`; so for a prime `p` the untilt `PreTilt 𝒪[K] p → 𝒪[K]` is defined. -/
+instance isAdicComplete_span_natCast [CompleteSpace K] [Fact ¬IsUnit (p : 𝒪[K])] :
+    IsAdicComplete (Ideal.span {(p : 𝒪[K])}) 𝒪[K] :=
+  (Valuation.integer.integers (NormedField.valuation (K := K))).isAdicComplete_span_singleton <| by
+    simpa using norm_natCast_lt_one (p := p) (K := K)
+
+end Valued.integer
+
 namespace NormedField
 
 open scoped NNReal
@@ -226,3 +268,36 @@ theorem Valuation.isNonarchimedean_absoluteValue {K Γ₀ : Type*} [DivisionRing
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) [RankLeOne v] :
     IsNonarchimedean v.absoluteValue := fun x y ↦ by
   simpa using v.norm_add_le x y
+
+namespace Valuation
+
+variable {R Γ₀ : Type*} [Ring R] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation R Γ₀)
+  [RankLeOne v]
+
+/-- The norm attached to a valuation of rank at most one reflects the order of the valuation. -/
+theorem norm_le_norm_iff {x y : R} : v.norm x ≤ v.norm y ↔ v x ≤ v y := by
+  rw [norm_def, norm_def, NNReal.coe_le_coe, (RankLeOne.strictMono' (v := v)).le_iff_le,
+    restrict_le_iff]
+
+/-- The norm attached to a valuation of rank at most one is multiplicative. -/
+@[simp]
+theorem norm_mul (x y : R) : v.norm (x * y) = v.norm x * v.norm y := by
+  simp [norm_def]
+
+/-- The norm attached to a valuation of rank at most one takes the value one at one. -/
+@[simp]
+theorem norm_one : v.norm 1 = 1 := by
+  simp [norm_def]
+
+/-- The norm attached to a valuation of rank at most one is positive exactly where the valuation
+is nonzero. -/
+theorem norm_pos_iff {x : R} : 0 < v.norm x ↔ v x ≠ 0 :=
+  v.norm_pos_iff_valuation_pos.trans pos_iff_ne_zero
+
+/-- The norm attached to a valuation of rank at most one vanishes exactly where the valuation
+does. -/
+@[simp]
+theorem norm_eq_zero_iff {x : R} : v.norm x = 0 ↔ v x = 0 := by
+  rw [← not_iff_not, ← ne_eq, ← ne_eq, ← v.norm_pos_iff, (v.norm_nonneg x).lt_iff_ne']
+
+end Valuation

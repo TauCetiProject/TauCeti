@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 public import Mathlib.Probability.ProductMeasure
+public import TauCeti.Dynamics.SymbolicDynamics.Basic
+public import TauCeti.Probability.Process.PathLaw.Basic
+import TauCeti.Dynamics.SymbolicDynamics.Shift
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -20,7 +24,12 @@ with inverse `mulShift g⁻¹` (`SymbolicDynamics.FullShift.mulShiftEquiv`). The
 left-cancellative monoid the shift reindexes coordinates injectively, so it preserves every
 Bernoulli measure `p^{⊗G}` (`SymbolicDynamics.FullShift.measurePreserving_mulShift`). For
 `G = ℤ`, the shift `shift 1`, `x ↦ (n ↦ x (n + 1))`, is invertible with inverse the right shift
-`x ↦ (n ↦ x (n - 1))` (`SymbolicDynamics.FullShift.shiftEquiv_one_symm_apply`).
+`x ↦ (n ↦ x (n - 1))` (`SymbolicDynamics.FullShift.shiftEquiv_one_symm_apply`). For any measure
+on `G → A`, the shift by `g⁻¹` is ergodic whenever the shift by `g` is (`Ergodic.mulShift_inv`,
+additively `Ergodic.shift_neg`). Reading a two-sided configuration from a fixed coordinate on
+(`TauCeti.restrictNat`) is measurable and intertwines the two-sided shift with the one-sided shift
+`TauCeti.Probability.shift`, so it carries shift-invariant laws on `ℤ → A` to shift-invariant laws
+on `ℕ → A`.
 
 ## Main results
 
@@ -32,6 +41,13 @@ Bernoulli measure `p^{⊗G}` (`SymbolicDynamics.FullShift.measurePreserving_mulS
   preserves `p^{⊗G}`, so it is an invertible measure-preserving system
   (additively `SymbolicDynamics.FullShift.measurePreserving_shiftEquiv`).
 * `SymbolicDynamics.FullShift.shiftEquiv_one_symm_apply`: the inverse of the two-sided shift.
+* `SymbolicDynamics.FullShift.eval_zero_shiftEquiv_zpow`: evaluation of integer powers at zero.
+* `SymbolicDynamics.FullShift.iSup_comap_shiftEquiv_zpow_apply_zero`: the zeroth coordinates
+  along the integer powers of the two-sided shift generate the product σ-algebra.
+* `Ergodic.mulShift_inv`: the inverse of an ergodic shift is ergodic
+  (additively `Ergodic.shift_neg`).
+* `TauCeti.measurePreserving_shift_map_restrictNat`: the restriction to `ℕ` of a law invariant
+  under the two-sided shift is invariant under the one-sided shift.
 -/
 
 public section
@@ -80,6 +96,25 @@ theorem shiftEquiv_one_symm_apply (x : ℤ → A) (n : ℤ) :
     (shiftEquiv (A := A) (1 : ℤ)).symm x n = x (n - 1) := by
   simp [neg_add_eq_sub]
 
+/-- Evaluating an integer power of the two-sided shift at zero gives the corresponding
+coordinate. -/
+-- Simplify at the application before expanding integer powers with concrete negative exponents.
+@[simp↓]
+theorem eval_zero_shiftEquiv_zpow (x : ℤ → A) (k : ℤ) :
+    ((shiftEquiv (A := A) (1 : ℤ)).toEquiv ^ k) x 0 = x k := by
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
+  · simp [Equiv.Perm.coe_pow, shift_iterate]
+  · rw [zpow_neg, zpow_natCast, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.inv_def]
+    simp [MeasurableEquiv.coe_toEquiv_symm, shift_iterate]
+
+/-- The zeroth coordinates along the integer powers of the two-sided shift generate the product
+σ-algebra on `ℤ → A`: the zeroth coordinate after the `k`th power is the `k`th coordinate. -/
+theorem iSup_comap_shiftEquiv_zpow_apply_zero :
+    ⨆ k : ℤ, MeasurableSpace.comap
+      (fun x : ℤ → A ↦ ((shiftEquiv (A := A) (1 : ℤ)).toEquiv ^ k) x 0) ‹MeasurableSpace A› =
+      MeasurableSpace.pi := by
+  simp only [eval_zero_shiftEquiv_zpow, MeasurableSpace.pi]
+
 /-- **The shift preserves the Bernoulli measure.** On a left-cancellative monoid `G`, the shift by
 `g` reindexes along the injective map `h ↦ g * h`, so it preserves the product `p^{⊗G}`. -/
 @[to_additive /-- **The shift preserves the Bernoulli measure.** On a left-cancellative additive
@@ -103,3 +138,43 @@ theorem measurePreserving_mulShiftEquiv [Group G] (p : Measure A) [IsProbability
   exact measurePreserving_mulShift p g
 
 end SymbolicDynamics.FullShift
+
+namespace Ergodic
+
+open SymbolicDynamics.FullShift
+
+variable {A G : Type*} [MeasurableSpace A] [Group G] {μ : Measure (G → A)} {g : G}
+
+/-- If the shift by `g` is ergodic, so is the shift by `g⁻¹`. -/
+@[to_additive /-- If the shift by `g` is ergodic, so is the shift by `-g`. -/]
+theorem mulShift_inv (h : Ergodic (mulShift g) μ) : Ergodic (mulShift g⁻¹) μ := by
+  have h' : Ergodic (mulShiftEquiv (A := A) g) μ := by
+    rwa [coe_mulShiftEquiv]
+  simpa using h'.symm
+
+end Ergodic
+
+namespace TauCeti
+
+open SymbolicDynamics.FullShift
+
+variable {A : Type*} [MeasurableSpace A]
+
+/-- Reading a two-sided path from a fixed coordinate `c` on is measurable. -/
+@[fun_prop]
+theorem measurable_restrictNat (c : ℤ) : Measurable (restrictNat (α := A) c) :=
+  measurable_pi_iff.2 fun n ↦ by simpa only [restrictNat_apply] using measurable_pi_apply _
+
+/-- Reading a two-sided path from a fixed coordinate `c` on intertwines the two-sided and the
+one-sided shift, so the restriction of a shift-invariant law is invariant under the one-sided
+shift. -/
+theorem measurePreserving_shift_map_restrictNat {ν : Measure (ℤ → A)}
+    (hν : MeasurePreserving (shift (1 : ℤ)) ν ν) (c : ℤ) :
+    MeasurePreserving (Probability.shift A) (ν.map (restrictNat c)) (ν.map (restrictNat c)) := by
+  refine .of_semiconj ((measurable_restrictNat c).measurePreserving ν) hν (fun y ↦ ?_)
+    Probability.measurable_shift
+  rw [semiconj_restrictNat c y]
+  funext n
+  simp only [shift_apply, Probability.shift_apply, add_comm]
+
+end TauCeti

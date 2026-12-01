@@ -19,6 +19,7 @@ public import TauCeti.Geometry.Manifold.Sheaf.ContMDiff
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Complex.Chart
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 -- Supplies `exists_germ_eq` for stalks of ring-valued presheaves.
 import Mathlib.Algebra.Category.Ring.FilteredColimits
 
