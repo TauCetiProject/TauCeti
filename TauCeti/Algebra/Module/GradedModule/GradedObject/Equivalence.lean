@@ -90,6 +90,18 @@ noncomputable abbrev _root_.CategoryTheory.GradedObject.toInternalGradedModule
     InternalGradedModule.{u, max v w, w} R ι :=
   ⟨ModuleCat.of R (⨁ i : ι, X i), ofGradedObject R X⟩
 
+/-- The total module of `toInternalGradedModule` is the external direct sum. -/
+@[simp] theorem _root_.CategoryTheory.GradedObject.toInternalGradedModule_toModuleCat
+    {R : Type u} [Ring R] {ι : Type w} [DecidableEq ι]
+    (X : GradedObject ι (ModuleCat.{max v w} R)) :
+    X.toInternalGradedModule.toModuleCat = ModuleCat.of R (⨁ i : ι, X i) := (rfl)
+
+/-- The grading of `toInternalGradedModule` is the canonical grading on the direct sum. -/
+@[simp] theorem _root_.CategoryTheory.GradedObject.toInternalGradedModule_grading
+    {R : Type u} [Ring R] {ι : Type w} [DecidableEq ι]
+    (X : GradedObject ι (ModuleCat.{max v w} R)) :
+    X.toInternalGradedModule.grading = ofGradedObject R X := (rfl)
+
 /-- Take the external direct sum with its canonical internal grading. -/
 noncomputable abbrev ofGradedObjectFunctor :
     GradedObject ι (ModuleCat.{max v w} R) ⥤ InternalGradedModule.{u, max v w, w} R ι where
@@ -104,7 +116,7 @@ noncomputable abbrev ofGradedObjectFunctor :
   map_comp f g := hom_ext (DirectSum.lmap_comp (fun i ↦ (f i).hom) (fun i ↦ (g i).hom))
 
 /-- The object part of `ofGradedObjectFunctor` is the canonically graded direct sum. -/
-@[simp] theorem _root_.CategoryTheory.GradedObject.ofGradedObjectFunctor_obj
+@[simp] theorem ofGradedObjectFunctor_obj
     (X : GradedObject ι (ModuleCat.{max v w} R)) :
     (ofGradedObjectFunctor R ι).obj X = X.toInternalGradedModule := (rfl)
 
@@ -181,6 +193,7 @@ noncomputable abbrev toGradedObjectEquivalence :
       simp only [ModuleCat.hom_ofHom, LinearMap.coe_restrict_apply, recomposeIso_inv,
         LinearEquiv.coe_coe]
       rw [DirectSum.decomposeLinearEquiv_apply_coe, ofGradedObjectToGradedObjectIso_inv_apply]
+    simp only [Iso.symm_hom, Iso.symm_inv, NatIso.ofComponents_inv_app]
     exact (congrArg (· ≫ e.hom) h).trans e.inv_hom_id
 
 /-- The forward functor of `toGradedObjectEquivalence` takes homogeneous pieces. -/
@@ -197,7 +210,7 @@ noncomputable abbrev toGradedObjectEquivalence :
     (toGradedObjectEquivalence R ι).unitIso.app X = X.recomposeIso.symm := (rfl)
 
 /-- The counit of the equivalence recovers the original graded object degreewise. -/
-@[simp] theorem _root_.CategoryTheory.GradedObject.toGradedObjectEquivalence_counitIso_app
+@[simp] theorem toGradedObjectEquivalence_counitIso_app
     (X : GradedObject ι (ModuleCat.{max v w} R)) :
     (toGradedObjectEquivalence R ι).counitIso.app X = ofGradedObjectToGradedObjectIso R X := (rfl)
 
