@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
 import Mathlib.Analysis.Convex.Slope
 import Mathlib.LinearAlgebra.AffineSpace.Slope
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Interval.Set.Group
 
 /-!
 # Convex functions: affine maps, affine pullback, level sets and increments
@@ -28,7 +29,9 @@ The increments of a convex function of one variable over a fixed width `c ≥ 0`
 
 A convex function lies below its chords at the midpoint (`ConvexOn.map_midpoint_le`), and its
 values at two complementary points `lineMap p q t` and `lineMap q p t` of a segment add up to at
-most `f p + f q` (`ConvexOn.map_lineMap_add_map_lineMap_le`).
+most `f p + f q` (`ConvexOn.map_lineMap_add_map_lineMap_le`). On an interval `[a, b]` of an
+ordered field these give `2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x) ≤ φ a + φ b`
+(`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`).
 
 `StrictConvexOn.comp_affineMap_of_injective` is extracted from the tangent argument adapted
 from the [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/ContactMeasure.lean#L993).
@@ -130,3 +133,25 @@ theorem ConvexOn.map_lineMap_add_map_lineMap_le {𝕜 E β : Type*} [Field 𝕜]
       ≤ ((1 - t) • f p + t • f q) + ((1 - t) • f q + t • f p) :=
         add_le_add (hf.2 hp hq h1 ht.1 (by ring)) (hf.2 hq hp h1 ht.1 (by ring))
     _ = f p + f q := by module
+
+/-- For `φ` convex on `[a, b]` and `x ∈ [a, b]`: `2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x)`. -/
+theorem ConvexOn.two_mul_map_add_div_two_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {a b x : 𝕜} {φ : 𝕜 → 𝕜} (hφ : ConvexOn 𝕜 (Icc a b) φ)
+    (hx : x ∈ Icc a b) : 2 * φ ((a + b) / 2) ≤ φ x + φ (a + b - x) := by
+  have h := hφ.map_midpoint_le hx (add_sub_mem_Icc hx)
+  rw [midpoint_eq_smul_add, midpoint_eq_smul_add, add_sub_cancel, smul_eq_mul, smul_eq_mul,
+    invOf_eq_inv, inv_mul_eq_div] at h
+  linarith
+
+/-- For `φ` convex on `[a, b]` and `x ∈ [a, b]`: `φ x + φ (a + b - x) ≤ φ a + φ b`. -/
+theorem ConvexOn.map_add_map_add_sub_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {a b x : 𝕜} {φ : 𝕜 → 𝕜} (hφ : ConvexOn 𝕜 (Icc a b) φ)
+    (hx : x ∈ Icc a b) : φ x + φ (a + b - x) ≤ φ a + φ b := by
+  have hab := hx.1.trans hx.2
+  obtain ⟨c, d, hc, hd, hcd, rfl⟩ := (Convex.mem_Icc hab).1 hx
+  obtain rfl : c = 1 - d := by linarith
+  have h := hφ.map_lineMap_add_map_lineMap_le (left_mem_Icc.2 hab) (right_mem_Icc.2 hab)
+    (t := d) ⟨hd, by linarith⟩
+  simp only [AffineMap.lineMap_apply_module, smul_eq_mul] at h
+  convert h using 3
+  ring

@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.Topology.Semicontinuity.Basic
 
-import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Jensen
+import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Convex.Function.Basic
 
 /-!
-# Jensen's inequality for semicontinuous functions and closed convex hulls
+# Jensen's inequality for semicontinuous functions, and integrability of convex functions
 
 Mathlib proves Jensen's inequality `g (⨍ x, f x ∂μ) ≤ ⨍ x, g (f x) ∂μ` for a Bochner integrable
 `f : α → E` with values almost everywhere in a closed convex set `s`, and a convex function `g`
@@ -26,6 +26,10 @@ interior. For instance, on `s = {(x, y) ∈ ℝ² | y ^ 2 ≤ x ≤ 1}` the func
 lower semicontinuous on `s` (as `g ≥ 0 = g (0, 0)`), but not continuous at the origin, since
 `g = 1` along the curve `x = y ^ 2`. Only the values of `g` on `s` matter, so a convex function
 defined on `s` alone may be extended to `E` arbitrarily.
+
+The file also shows that a real function convex or concave on a compact interval `Icc a b` is
+integrable there for every locally finite measure (`ConvexOn.integrableOn_Icc`,
+`ConcaveOn.integrableOn_Icc`), with no continuity hypothesis at the endpoints.
 
 ## Implementation notes
 
@@ -206,15 +210,12 @@ theorem ConvexOn.integrableOn_Icc {a b : ℝ} {φ : ℝ → ℝ} {μ : Measure �
     (max |φ a| |φ b| + 2 * |φ ((a + b) / 2)|) ?_
   refine (ae_restrict_mem measurableSet_Ioo).mono fun y hy ↦ ?_
   have hy' := Ioo_subset_Icc_self hy
-  have hy'' : a + b - y ∈ Icc a b := by
-    rwa [sub_mem_Icc_iff_right, add_sub_cancel_right, add_sub_cancel_left]
+  have hy'' := add_sub_mem_Icc hy'
   have ha := left_mem_Icc.2 hab
   have hb := right_mem_Icc.2 hab
   have h₁ := hφ.le_max_of_mem_Icc ha hb hy'
   have h₂ := hφ.le_max_of_mem_Icc ha hb hy''
-  have h₃ := hφ.map_midpoint_le hy' hy''
-  rw [midpoint_eq_smul_add, midpoint_eq_smul_add, add_sub_cancel, smul_eq_mul, smul_eq_mul,
-    invOf_eq_inv, inv_mul_eq_div] at h₃
+  have h₃ := hφ.two_mul_map_add_div_two_le hy'
   have h₄ : max (φ a) (φ b) ≤ max |φ a| |φ b| := max_le_max (le_abs_self _) (le_abs_self _)
   have h₅ := neg_abs_le (φ ((a + b) / 2))
   have h₆ := abs_nonneg (φ ((a + b) / 2))

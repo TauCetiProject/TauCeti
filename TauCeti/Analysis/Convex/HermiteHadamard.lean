@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
-import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Integral
 
@@ -30,8 +29,8 @@ A convex function on `[a, b]` need not be continuous at the endpoints, but it is
 ## Implementation notes
 
 For `x ∈ [a, b]` the reflection `a + b - x` lies in `[a, b]`, and
-`2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x) ≤ φ a + φ b` by `ConvexOn.map_midpoint_le` and
-`ConvexOn.map_lineMap_add_map_lineMap_le`. Integrating over `[a, b]`, where the reflection
+`2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x) ≤ φ a + φ b` by `ConvexOn.two_mul_map_add_div_two_le` and
+`ConvexOn.map_add_map_add_sub_le`. Integrating over `[a, b]`, where the reflection
 preserves the integral, gives both inequalities.
 
 ## References
@@ -45,31 +44,7 @@ public section
 
 open Set MeasureTheory
 
-variable {a b x : ℝ} {φ : ℝ → ℝ}
-
-/-- The reflection `x ↦ a + b - x` maps `[a, b]` to itself. -/
-private theorem add_sub_mem_Icc (hx : x ∈ Icc a b) : a + b - x ∈ Icc a b := by
-  rwa [sub_mem_Icc_iff_right, add_sub_cancel_right, add_sub_cancel_left]
-
-/-- For `φ` convex on `[a, b]` and `x ∈ [a, b]`: `2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x)`. -/
-private theorem ConvexOn.two_mul_map_add_div_two_le (hφ : ConvexOn ℝ (Icc a b) φ)
-    (hx : x ∈ Icc a b) : 2 * φ ((a + b) / 2) ≤ φ x + φ (a + b - x) := by
-  have h := hφ.map_midpoint_le hx (add_sub_mem_Icc hx)
-  rw [midpoint_eq_smul_add, midpoint_eq_smul_add, add_sub_cancel, smul_eq_mul, smul_eq_mul,
-    invOf_eq_inv, inv_mul_eq_div] at h
-  linarith
-
-/-- For `φ` convex on `[a, b]` and `x ∈ [a, b]`: `φ x + φ (a + b - x) ≤ φ a + φ b`. -/
-private theorem ConvexOn.map_add_map_add_sub_le (hφ : ConvexOn ℝ (Icc a b) φ)
-    (hx : x ∈ Icc a b) : φ x + φ (a + b - x) ≤ φ a + φ b := by
-  have hab := hx.1.trans hx.2
-  obtain ⟨c, d, hc, hd, hcd, rfl⟩ := (Convex.mem_Icc hab).1 hx
-  obtain rfl : c = 1 - d := by linarith
-  have h := hφ.map_lineMap_add_map_lineMap_le (left_mem_Icc.2 hab) (right_mem_Icc.2 hab)
-    (t := d) ⟨hd, by linarith⟩
-  simp only [AffineMap.lineMap_apply_module, smul_eq_mul] at h
-  convert h using 3
-  ring
+variable {a b : ℝ} {φ : ℝ → ℝ}
 
 namespace TauCeti
 
