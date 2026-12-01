@@ -77,8 +77,9 @@ comparisons of slices of two densities `f` and `g`:
   `0 ≤ F ≤ C` on the disc integrates against `μ_f⁺` to at most its integral against `μ_g⁺` plus
   `C (2π)⁻¹ ∫_{B_R} |f - g|`
   (`TauCeti.SeibergWitten.integral_posSliceMeasure_le_integral_posSliceMeasure_add`); functions
-  continuous on the disc are integrable against the positive slice measure
-  (`TauCeti.SeibergWitten.integrable_posSliceMeasure`).
+  continuous on the disc are integrable against the positive and negative slice measures
+  (`TauCeti.SeibergWitten.integrable_posSliceMeasure`,
+  `TauCeti.SeibergWitten.integrable_negSliceMeasure`).
 
 ## Main definitions
 
@@ -198,12 +199,17 @@ theorem isFiniteMeasure_negSliceMeasure (hf : IntegrableOn f (closedBall 0 R)) :
 measure of a density integrable on that disc. -/
 theorem integrable_posSliceMeasure {F : Type*} [NormedAddCommGroup F]
     (hf : IntegrableOn f (closedBall 0 R)) {h : ℂ → F} (hh : ContinuousOn h (closedBall 0 R)) :
-    Integrable h (posSliceMeasure f R) := by
+    Integrable h (posSliceMeasure f R) :=
   have := isFiniteMeasure_posSliceMeasure hf
-  have hae : ∀ᵐ w ∂posSliceMeasure f R, w ∈ closedBall (0 : ℂ) R :=
-    mem_ae_iff.2 posSliceMeasure_compl_closedBall
-  rw [← Measure.restrict_eq_self_of_ae_mem hae]
-  exact hh.integrableOn_compact (isCompact_closedBall 0 R)
+  integrable_of_continuousOn_of_measure_compl_closedBall_eq_zero posSliceMeasure_compl_closedBall hh
+
+/-- A function continuous on the closed disc of radius `R` is integrable against the negative slice
+measure of a density integrable on that disc. -/
+theorem integrable_negSliceMeasure {F : Type*} [NormedAddCommGroup F]
+    (hf : IntegrableOn f (closedBall 0 R)) {h : ℂ → F} (hh : ContinuousOn h (closedBall 0 R)) :
+    Integrable h (negSliceMeasure f R) := by
+  rw [negSliceMeasure_eq_posSliceMeasure_neg]
+  exact integrable_posSliceMeasure hf.neg hh
 
 /-- **Integrals against the positive slice measure.** Integrating `h` against `μ⁺` is integrating
 `(f⁺ / 2π) h` over the closed disc of radius `R`. -/
@@ -309,13 +315,10 @@ theorem norm_integral_posSliceMeasure_sub_integral_negSliceMeasure_le {F : Type*
       C * ((2 * π)⁻¹ * ∫ w in closedBall 0 R, |f w|) := by
   have := isFiniteMeasure_posSliceMeasure hf
   have := isFiniteMeasure_negSliceMeasure hf
-  have hbound {μ : Measure ℂ} [IsFiniteMeasure μ] (hμ : μ (closedBall 0 R)ᶜ = 0) :
-      ‖∫ w, h w ∂μ‖ ≤ C * μ.real univ :=
-    norm_integral_le_of_norm_le_const <| (show ∀ᵐ w ∂μ, w ∈ closedBall (0 : ℂ) R from
-      mem_ae_iff.2 hμ).mono hC
   rw [← measureReal_posSliceMeasure_add_measureReal_negSliceMeasure hf, mul_add]
-  exact (norm_sub_le _ _).trans (add_le_add (hbound posSliceMeasure_compl_closedBall)
-    (hbound negSliceMeasure_compl_closedBall))
+  exact (norm_sub_le _ _).trans (add_le_add
+    (norm_integral_le_of_measure_compl_closedBall_eq_zero posSliceMeasure_compl_closedBall hC)
+    (norm_integral_le_of_measure_compl_closedBall_eq_zero negSliceMeasure_compl_closedBall hC))
 
 /-! ### Domination of the positive slice measure -/
 
@@ -351,22 +354,23 @@ theorem integral_posSliceMeasure_le_integral_posSliceMeasure_add
   have := isFiniteMeasure_posSliceMeasure hd
   have hgF := integrable_posSliceMeasure hg hF
   have hdF := integrable_posSliceMeasure hd hF
-  have hae {μ : Measure ℂ} (hμ : μ (closedBall 0 R)ᶜ = 0) : ∀ᵐ w ∂μ, w ∈ closedBall (0 : ℂ) R :=
-    mem_ae_iff.2 hμ
   refine (integral_mono_measure (posSliceMeasure_le_add_posSliceMeasure_abs_sub hg.aemeasurable)
-    ((hae (by simp)).mono hF₀) (hgF.add_measure hdF)).trans ?_
+    ((show ∀ᵐ w ∂posSliceMeasure g R + posSliceMeasure d R, w ∈ closedBall (0 : ℂ) R from
+      mem_ae_iff.2 (show (posSliceMeasure g R + posSliceMeasure d R) (closedBall 0 R)ᶜ = 0 by
+        simp)).mono hF₀)
+    (hgF.add_measure hdF)).trans ?_
   rw [integral_add_measure hgF hdF]
   gcongr
   -- Against `μ_d⁺`, of mass `(2π)⁻¹ ∫_{B_R} |f - g|`, the weight is at most `C`.
-  have hbd : ∀ᵐ w ∂posSliceMeasure d R, ‖F w‖ ≤ C :=
-    (hae posSliceMeasure_compl_closedBall).mono fun w hw ↦ by
-      rw [Real.norm_of_nonneg (hF₀ w hw)]
-      exact hC w hw
+  have hbd (w : ℂ) (hw : w ∈ closedBall 0 R) : ‖F w‖ ≤ C := by
+    rw [Real.norm_of_nonneg (hF₀ w hw)]
+    exact hC w hw
   have hmass : (posSliceMeasure d R).real univ = (2 * π)⁻¹ * ∫ w in closedBall 0 R, d w := by
     rw [measureReal_posSliceMeasure hd.aemeasurable]
     simp [d]
   rw [← hmass]
-  exact (Real.le_norm_self _).trans (norm_integral_le_of_norm_le_const hbd)
+  exact (Real.le_norm_self _).trans
+    (norm_integral_le_of_measure_compl_closedBall_eq_zero posSliceMeasure_compl_closedBall hbd)
 
 /-! ### The compact moment lemma for slices -/
 

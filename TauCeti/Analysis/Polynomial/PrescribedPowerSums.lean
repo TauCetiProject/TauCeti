@@ -199,11 +199,12 @@ theorem norm_coeff_newtonPolynomial_sub_coeff_newtonPolynomial_le {M M' : ℕ �
     positivity
 
 /-- **Values of the Newton polynomial on a disc.** If `‖M k‖ ≤ V Rᵏ` for every `1 ≤ k ≤ m`, with
-`V, R ≥ 0`, then the Newton polynomial of degree `m` of `M` is bounded by `(m + 1) ((V + 1) R)ᵐ`
+`V ≥ 0`, then the Newton polynomial of degree `m` of `M` is bounded by `(m + 1) ((V + 1) R)ᵐ`
 on the closed disc of radius `R`. -/
-theorem norm_eval_newtonPolynomial_le {M : ℕ → K} {V R : ℝ} (hV : 0 ≤ V) (hR : 0 ≤ R) {m : ℕ}
+theorem norm_eval_newtonPolynomial_le {M : ℕ → K} {V R : ℝ} (hV : 0 ≤ V) {m : ℕ}
     (hM : ∀ k ≠ 0, k ≤ m → ‖M k‖ ≤ V * R ^ k) {w : K} (hw : ‖w‖ ≤ R) :
     ‖(newtonPolynomial M m).eval w‖ ≤ (m + 1) * ((V + 1) * R) ^ m := by
+  have hR : 0 ≤ R := (norm_nonneg w).trans hw
   -- The coefficient of `Xⁱ` is `± b_{m-i}`, of norm at most `((V + 1) R)^(m-i)`.
   have hc (i : ℕ) (hi : i ≤ m) :
       ‖(newtonPolynomial M m).coeff i‖ ≤ (V + 1) ^ m * R ^ (m - i) := by
@@ -220,15 +221,16 @@ theorem norm_eval_newtonPolynomial_le {M : ℕ → K} {V R : ℝ} (hV : 0 ≤ V)
   rw [mul_pow, mul_assoc]
 
 /-- **The Newton polynomial is uniformly Lipschitz on a disc.** If `‖M k‖ ≤ V Rᵏ` and
-`‖M' k - M k‖ ≤ δ Rᵏ` for every `1 ≤ k ≤ m`, with `V, R ≥ 0` and `0 ≤ δ ≤ 1`, then on the closed
+`‖M' k - M k‖ ≤ δ Rᵏ` for every `1 ≤ k ≤ m`, with `V ≥ 0` and `0 ≤ δ ≤ 1`, then on the closed
 disc of radius `R` the Newton polynomials of degree `m` of `M` and `M'` differ by at most
 `(m + 1) δ ((2V + 3) R)ᵐ`. -/
 theorem norm_eval_newtonPolynomial_sub_eval_newtonPolynomial_le {M M' : ℕ → K} {V R δ : ℝ}
-    (hV : 0 ≤ V) (hR : 0 ≤ R) (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1) {m : ℕ}
+    (hV : 0 ≤ V) (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1) {m : ℕ}
     (hM : ∀ k ≠ 0, k ≤ m → ‖M k‖ ≤ V * R ^ k) (hM' : ∀ k ≠ 0, k ≤ m → ‖M' k - M k‖ ≤ δ * R ^ k)
     {w : K} (hw : ‖w‖ ≤ R) :
     ‖(newtonPolynomial M' m).eval w - (newtonPolynomial M m).eval w‖ ≤
       (m + 1) * δ * ((2 * V + 3) * R) ^ m := by
+  have hR : 0 ≤ R := (norm_nonneg w).trans hw
   have hdeg : (newtonPolynomial M' m - newtonPolynomial M m).natDegree ≤ m :=
     (natDegree_sub_le _ _).trans (by simp)
   have hc (i : ℕ) (_ : i ≤ m) :

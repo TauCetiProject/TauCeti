@@ -105,19 +105,18 @@ theorem exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_le (m : �
   have hV₀ : 0 ≤ max V 0 := le_max_right _ _
   have hδ₀ : 0 ≤ δ := le_trans (by positivity) hδ
   -- The moments of `g` are bounded and those of `f` are `δ`-close to them.
-  have hpow (k : ℕ) (w : ℂ) (hw : w ∈ closedBall 0 R) : ‖w ^ k‖ ≤ R ^ k := by
-    rw [norm_pow]
-    exact pow_le_pow_left₀ (norm_nonneg w) (mem_closedBall_zero_iff.1 hw) k
   have hM' (k : ℕ) (_ : k ≠ 0) (_ : k ≤ m) : ‖M' k‖ ≤ max V 0 * R ^ k :=
-    (norm_integral_posSliceMeasure_sub_integral_negSliceMeasure_le hg (hpow k)).trans
-      (by rw [mul_comm]; gcongr; exact hV.trans (le_max_left _ _))
+    (norm_integral_posSliceMeasure_sub_integral_negSliceMeasure_le hg
+      fun _ hw ↦ norm_pow_le_of_mem_closedBall hw k).trans
+        (by rw [mul_comm]; gcongr; exact hV.trans (le_max_left _ _))
   have hM (k : ℕ) (_ : k ≠ 0) (_ : k ≤ m) :
       ‖(∫ w, w ^ k ∂posSliceMeasure f R - ∫ w, w ^ k ∂negSliceMeasure f R) - M' k‖ ≤
         δ * R ^ k := by
     rw [← integral_posSliceMeasure_sub_integral_negSliceMeasure_sub hf hg
       (continuous_pow k).continuousOn]
     exact (norm_integral_posSliceMeasure_sub_integral_negSliceMeasure_le (hf.sub hg)
-      (hpow k)).trans (by rw [mul_comm]; gcongr; simpa using hδ)
+      fun _ hw ↦ norm_pow_le_of_mem_closedBall hw k).trans
+        (by rw [mul_comm]; gcongr; simpa using hδ)
   -- The mass of `μ_f⁺` is at most `V + δ ≤ V + 1`.
   have hfmass : (posSliceMeasure f R).real univ ≤ max V 0 + 1 := by
     have h := integral_posSliceMeasure_le_integral_posSliceMeasure_add hf hg
@@ -131,8 +130,8 @@ theorem exists_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_le (m : �
     ((newtonPolynomial M' m).continuous.norm.pow 2).continuousOn (fun _ _ ↦ by positivity)
     fun w hw ↦
       pow_le_pow_left₀ (norm_nonneg _)
-        (norm_eval_newtonPolynomial_le hV₀ hR hM' (mem_closedBall_zero_iff.1 hw)) 2
-  have hmain := integral_norm_eval_newtonPolynomial_sq_le (μ := posSliceMeasure f R) hR hV₀ hδ₀
+        (norm_eval_newtonPolynomial_le hV₀ hM' (mem_closedBall_zero_iff.1 hw)) 2
+  have hmain := integral_norm_eval_newtonPolynomial_sq_le (μ := posSliceMeasure f R) hV₀ hδ₀
     hδ₁ posSliceMeasure_compl_closedBall hM' hM
   -- Collect the terms, using `δ² ≤ δ`.
   have hE : ((m + 1) * δ * ((2 * max V 0 + 3) * R) ^ m) ^ 2 ≤ E ^ 2 * δ := by
