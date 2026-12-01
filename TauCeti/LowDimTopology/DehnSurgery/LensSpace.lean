@@ -210,6 +210,13 @@ theorem unknotLensSpaceDehnFilling_gluing_apply (hst : s * p + t * q = 1)
       (x.1 ^ (p : ℤ) * x.2 ^ (-t), x.1 ^ q * x.2 ^ s) :=
   torusGluing_apply _ _ _ _ _ x
 
+/-- The `p / q`-surgery on the unknot glues the meridian `(1, 0)` of the filling solid torus to
+the `(p, q)` curve of the boundary torus of the exterior. -/
+theorem unknotLensSpaceDehnFilling_gluing_torusCurve (hst : s * p + t * q = 1)
+    (hℓ : (ℓ 1 : ZMod p) = -q * ℓ 0) (τ : unitInterval) :
+    (unknotLensSpaceDehnFilling p ℓ hst hℓ).gluing (torusCurve 1 0 τ) = torusCurve p q τ :=
+  torusGluing_torusCurve p q s t hst τ
+
 /-- The filling embedding evaluated on the power-map cover of the solid torus. The left cover
 is the unit vector proportional to `(x.1 * x.2 ^ (-t), x.2)`. -/
 @[simp]
