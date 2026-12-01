@@ -154,10 +154,7 @@ theorem schattenGauge_lt_top_of_rank_le {X : E →L[𝕜] F} {k : ℕ} (hX : X.r
     schattenGauge p X < ∞ := by
   by_cases hp' : p = ∞
   · subst hp'
-    rw [schattenGauge_top_lt_top_iff]
-    have : Module.Finite 𝕜 (LinearMap.range (X : E →ₗ[𝕜] F)) :=
-      Module.rank_lt_aleph0_iff.mp (hX.trans_lt (Cardinal.natCast_lt_aleph0))
-    exact LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp this)
+    exact (schattenGauge_top_lt_top_iff X).2 (isCompactOperator_of_rank_le hX)
   have hr : 0 < p.toReal :=
     zero_lt_one.trans_le ((ENNReal.dichotomy p).resolve_left hp')
   have hsum : Summable fun n ↦ X.singularValue n ^ p.toReal := by
