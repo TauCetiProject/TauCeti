@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.GeneratingFunction
+import TauCeti.Probability.Independence.Basic
 
 /-!
 # Elementary theory of the Bernoulli distribution
@@ -30,9 +31,11 @@ This file computes the elementary moments and transforms of the real-valued Bern
   corresponding random-variable statements;
 * `hasLaw_natCast_bernoulliMeasure` and `hasLaw_cast_eval_bernoulliMeasure` relate native
   Bernoulli variables to their real casts;
-* `measureReal_pi_bernoulliMeasure_eval_eq_true` and
-  `iIndepFun_pi_bernoulliMeasure_indicator_eval` give the coordinate marginals and the
-  independence of the coordinate indicators under a product of Boolean Bernoulli laws;
+* `measureReal_pi_bernoulliMeasure_eval_eq_true`,
+  `iIndepFun_pi_bernoulliMeasure_indicator_eval` and
+  `iIndepSet_pi_bernoulliMeasure_eval_eq_true` give the coordinate marginals and the
+  independence of the coordinate indicators and events under a product of Boolean Bernoulli
+  laws;
 * `pgf_bernoulliMeasure` computes the probability-generating function on the native carrier;
 * `integrableExpSet_bernoulliMeasure` identifies the exact exponential-integrability domain;
 * `mgf_id_bernoulliMeasure` and `cgf_id_bernoulliMeasure` compute the moment- and
@@ -160,6 +163,16 @@ theorem iIndepFun_pi_bernoulliMeasure_indicator_eval {α : Type*} [Fintype α]
   exact iIndepFun_pi (μ := fun a ↦ bernoulliMeasure true false (q a))
     (X := fun _ ↦ ({true} : Set Bool).indicator (1 : Bool → ℝ))
     (fun _ ↦ (measurable_const.indicator (measurableSet_singleton _)).aemeasurable)
+
+/-- Under independent Boolean Bernoulli trials, the events that the individual coordinates are
+`true` are independent. -/
+theorem iIndepSet_pi_bernoulliMeasure_eval_eq_true {α : Type*} [Fintype α]
+    (q : α → unitInterval) :
+    iIndepSet (fun a ↦ {x : α → Bool | x a = true})
+      (Measure.pi fun a ↦ bernoulliMeasure true false (q a)) :=
+  (iIndepFun_pi (μ := fun a ↦ bernoulliMeasure true false (q a)) (X := fun _ ↦ id)
+    fun _ ↦ aemeasurable_id).iIndepSet_preimage (s := fun _ ↦ {true})
+    fun _ ↦ measurableSet_singleton _
 
 /-- The mean of the real-valued Bernoulli law with success probability `p` is `p`. -/
 @[simp]

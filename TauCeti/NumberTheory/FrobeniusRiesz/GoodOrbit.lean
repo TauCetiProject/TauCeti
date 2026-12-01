@@ -92,14 +92,6 @@ open scoped Classical in
 private def excessTops {Ω : Type*} {n : ℕ} (E : Fin n → Set Ω) (l k : ℕ) : Set Ω :=
   {x | ∃ t : Fin n, k < ((t.cyclicWindow l).filter fun i ↦ x ∈ E i).card}
 
-/-- The coordinate events of a product of Bernoulli laws are independent. -/
-private theorem iIndepSet_eval_eq_true {n : ℕ} (p : Fin n → unitInterval) :
-    iIndepSet (fun i : Fin n ↦ {x : Fin n → Bool | x i = true})
-      (Measure.pi fun i ↦ bernoulliMeasure true false (p i)) :=
-  (iIndepFun_pi (μ := fun i ↦ bernoulliMeasure true false (p i)) (X := fun _ ↦ id)
-    fun _ ↦ aemeasurable_id).iIndepSet_preimage (s := fun _ ↦ {true})
-    fun _ ↦ measurableSet_singleton _
-
 /-- Short-window estimate: some window of length `l` has more than `k` selected positions,
 jointly with the selection of `a`. -/
 private theorem measureReal_selected_inter_excessTops_le_short {n l k : ℕ}
@@ -108,7 +100,8 @@ private theorem measureReal_selected_inter_excessTops_le_short {n l k : ℕ}
       ({x | x a = true} ∩ excessTops (fun i ↦ {x | x i = true}) l k) ≤
         (n : ℝ) * l.choose k * (δ : ℝ) ^ k * p a := by
   have hprob (i : Fin n) := Probability.measureReal_pi_bernoulliMeasure_eval_eq_true p i
-  have h := (iIndepSet_eval_eq_true p).measureReal_inter_exists_lt_card_filter_mem_le a
+  have hind := Probability.iIndepSet_pi_bernoulliMeasure_eval_eq_true p
+  have h := hind.measureReal_inter_exists_lt_card_filter_mem_le a
     (fun t : Fin n ↦ t.cyclicWindow l) (fun t ↦ card_erase_le.trans (t.card_cyclicWindow_le l))
     (p := NNReal.mk δ δ.prop.1) (k := k) (fun _ i _ ↦ by
       rw [← ofReal_measureReal (measure_ne_top _ _), hprob, ENNReal.ofReal_le_coe]
@@ -123,7 +116,8 @@ private theorem measureReal_selected_inter_excessTops_le_long {n l k : ℕ}
       ({x | x a = true} ∩ excessTops (fun i ↦ {x | x i = true}) l k) ≤
         (p a : ℝ) * n * (binomial l δ).real (Ici (k - 1)) := by
   have hprob (i : Fin n) := Probability.measureReal_pi_bernoulliMeasure_eval_eq_true p i
-  have h := (iIndepSet_eval_eq_true p).measureReal_inter_exists_card_filter_ge_le_binomial
+  have hind := Probability.iIndepSet_pi_bernoulliMeasure_eval_eq_true p
+  have h := hind.measureReal_inter_exists_card_filter_ge_le_binomial
     (fun _ ↦ MeasurableSet.of_discrete) a (univ : Finset (Fin n))
     (fun t ↦ t.cyclicWindow l) (δ := δ) (k := k)
     (fun t _ ↦ letI := Classical.decEq (Fin n); card_erase_le.trans (t.card_cyclicWindow_le l))
