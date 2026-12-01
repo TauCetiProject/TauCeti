@@ -20,9 +20,9 @@ a manifold `M`. Their **parametric integral** (`TauCeti.RoughForm.parametricInte
 
 integrated pointwise in the space of alternating maps on the model vector space. The main instance
 is the time average `θ_X = ∫₀¹ θ_(X,t) dt` of the time-dependent one-forms `θ_(X,t) = ι_(X_t) ω` of
-a time-dependent symplectic vector field, for `μ` the Lebesgue measure restricted to `[0, 1]`: it is
-the one-form whose flux transgression is the period character of the closed action one-form of a
-symplectomorphism perturbed by `X`.
+a time-dependent symplectic vector field, for `μ` the Lebesgue measure restricted to `[0, 1]`: the
+period character of the closed action one-form of a symplectomorphism perturbed by `X` is
+`P(A) = −⟨[σ^f], A⟩ + ⟨[θ_X], ∂f A⟩`, whose flux term is the transgression of `θ_X`.
 
 The family is assumed jointly regular: the section `(a, x) ↦ θ_a x` of the bundle of alternating
 maps along the projection `N × M → M` is `C^n` at every point `(a, x)` with `a` in a compact set `K`
@@ -43,8 +43,9 @@ family (`TauCeti.contMDiff_mpullback_prodMk_form`). Then:
   parameter line, the family is jointly continuous in the parameter and the time
   (`ContMDiffAt.mpullback_form_family_of_family`).
 
-The construction parallels the average of a form over a compact group action,
-`TauCeti.SmoothForm.measureAverage`, which integrates the family of pullbacks `(a •)^* α`.
+The chart-reading argument was first written for the average of a form over a compact group
+action, `TauCeti.SmoothForm.measureAverage`, which is the parametric integral over the whole group
+of the family of pullbacks `(a •)^* α`.
 
 ## Main definitions
 
@@ -54,6 +55,10 @@ The construction parallels the average of a form over a compact group action,
 
 * `TauCeti.RoughForm.parametricIntegral_apply`: the value of the integral on tangent vectors is
   the integral of the values.
+* `TauCeti.RoughForm.inChartAt_parametricIntegral_eventuallyEq`: on a boundaryless manifold, the
+  coordinate expression of the integral is the integral of the coordinate expressions.
+* `IsCompact.integrableOn_apply_family`: the values of a jointly continuous family are integrable
+  over a compact set of parameters of finite measure.
 * `TauCeti.RoughForm.isSmoothForm_parametricIntegral`: the integral of a jointly `C^n` family over
   a compact set of parameters is `C^n`.
 * `TauCeti.RoughForm.mextDeriv_parametricIntegral`: on a boundaryless manifold, the exterior
@@ -133,10 +138,10 @@ private theorem trivializationAt_parametricIntegral [MeasurableSpace N] (μ : Me
 
 /-- Near the chart point of `x`, the coordinate expression of the parametric integral in the chart
 at `x` is the integral of the coordinate expressions of the forms. -/
-private theorem inChartAt_parametricIntegral_eventuallyEq [I.Boundaryless] [MeasurableSpace N]
-    {μ : Measure N} {K : Set N} (θ : N → RoughForm I M F k) (x : M) :
-    (RoughForm.parametricIntegral (μ.restrict K) θ).inChartAt x =ᶠ[𝓝 (extChartAt I x x)]
-      fun z ↦ ∫ a in K, (θ a).inChartAt x z ∂μ := by
+theorem RoughForm.inChartAt_parametricIntegral_eventuallyEq [I.Boundaryless] [MeasurableSpace N]
+    (μ : Measure N) (θ : N → RoughForm I M F k) (x : M) :
+    (RoughForm.parametricIntegral μ θ).inChartAt x =ᶠ[𝓝 (extChartAt I x x)]
+      fun z ↦ ∫ a, (θ a).inChartAt x z ∂μ := by
   filter_upwards [(isOpen_extChartAt_target x).mem_nhds (mem_extChartAt_target x)] with z hz
   rw [RoughForm.inChartAt_eq_trivializationAt _ x hz]
   refine (trivializationAt_parametricIntegral _ θ x (extChartAt_symm_mem_chart_source hz)).trans ?_
@@ -147,41 +152,11 @@ variable {EN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN]
   {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ EN HN}
   [TopologicalSpace N] [ChartedSpace HN N] {n : ℕ∞}
 
-/-- In the trivialization at `x₀`, a jointly `C^n` family of forms is jointly `C^n` in the
-parameter and the point, at every point over the trivializing set. -/
-private theorem contMDiffAt_trivializationAt_family {θ : N → RoughForm I M F k} (x₀ : M)
-    {p : N × M} (hp : p.2 ∈ (chartAt H x₀).source)
-    (hθ : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
-      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
-        (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2)) p) :
-    ContMDiffAt (J.prod I) 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F) n
-      (fun q : N × M ↦ (trivializationAt (E [⋀^Fin k]→L[ℝ] F)
-        (fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) x₀
-        ⟨q.2, θ q.1 q.2⟩).2) p :=
-  ((Trivialization.contMDiffAt_iff (by simpa using hp)).1 hθ).2
-
-/-- The values at `x` of a jointly continuous family of forms depend continuously on the
-parameter, at every parameter at which the family is jointly continuous. -/
-private theorem continuousAt_apply_family {θ : N → RoughForm I M F k} {x : M} {a : N}
-    (hθ : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) 0
-      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
-        (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2)) (a, x)) :
-    ContinuousAt (fun b ↦ @id (E [⋀^Fin k]→L[ℝ] F) (θ b x)) a := by
-  let L := (trivializationAt (E [⋀^Fin k]→L[ℝ] F)
-    (fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) x).continuousLinearEquivAt ℝ x
-    (by simp)
-  have h : ContinuousAt (fun b : N ↦ L (θ b x)) a :=
-    ContinuousAt.comp (f := fun b : N ↦ (b, x)) (x := a)
-      (contMDiffAt_trivializationAt_family x (p := (a, x)) (mem_chart_source H x)
-        hθ).continuousAt (by fun_prop)
-  exact (L.symm.continuous.continuousAt.comp h).congr
-    (Eventually.of_forall fun b ↦ L.symm_apply_apply _)
-
 variable [MeasurableSpace N] {μ : Measure N} {K : Set N}
 
 /-- The values at `x` of a family of forms that is jointly continuous at the points of a compact set
 `K` of parameters of finite measure are integrable over `K`. -/
-private theorem integrableOn_apply_family [T2Space N] [OpensMeasurableSpace N]
+theorem _root_.IsCompact.integrableOn_apply_family [T2Space N] [OpensMeasurableSpace N]
     {θ : N → RoughForm I M F k} (hK : IsCompact K) (hμK : μ K ≠ ⊤) {x : M}
     (hθ : ∀ a ∈ K, ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) 0
       (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
@@ -189,7 +164,7 @@ private theorem integrableOn_apply_family [T2Space N] [OpensMeasurableSpace N]
       (a, x)) :
     IntegrableOn (fun a ↦ @id (E [⋀^Fin k]→L[ℝ] F) (θ a x)) K μ :=
   (continuousOn_of_forall_continuousAt fun a ha ↦
-    continuousAt_apply_family (hθ a ha)).integrableOn_of_subset_isCompact hK hK.measurableSet
+    (hθ a ha).continuousAt_apply_family).integrableOn_of_subset_isCompact hK hK.measurableSet
       subset_rfl hμK
 
 namespace RoughForm
@@ -207,13 +182,13 @@ theorem parametricIntegral_restrict_apply [CompleteSpace F] {θ : N → RoughFor
       (a, x))
     (v : Fin k → TangentSpace I x) :
     parametricIntegral (μ.restrict K) θ x v = ∫ a in K, θ a x v ∂μ :=
-  parametricIntegral_apply _ θ (integrableOn_apply_family hK hμK hθ) v
+  parametricIntegral_apply _ θ (hK.integrableOn_apply_family hμK hθ) v
 
 /-- **The parametric integral of a jointly `C^n` family is `C^n`.** If the section
 `(a, x) ↦ θ_a x` of the bundle of alternating maps along the projection `N × M → M` is `C^n` at
 every point `(a, x)` with `a` in a compact set `K` of finite measure, then the integral of the
 family over `K` is a `C^n` form. -/
-theorem isSmoothForm_parametricIntegral [IsManifold J ∞ N] {θ : N → RoughForm I M F k}
+theorem isSmoothForm_parametricIntegral [IsManifold J n N] {θ : N → RoughForm I M F k}
     (hK : IsCompact K) (hμK : μ K ≠ ⊤)
     (hθ : ∀ x, ∀ a ∈ K, ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
       (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
@@ -225,45 +200,13 @@ theorem isSmoothForm_parametricIntegral [IsManifold J ∞ N] {θ : N → RoughFo
     (f := fun x (a : N) ↦ (trivializationAt (E [⋀^Fin k]→L[ℝ] F)
       (fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) x₀ ⟨x, θ a x⟩).2)
     fun a ha ↦ ?_).congr_of_eventuallyEq ?_
-  · have h := (contMDiffAt_trivializationAt_family x₀ (p := (a, x₀)) (mem_chart_source H x₀)
-      (hθ x₀ a ha)).comp (x₀, a) (contMDiffAt_snd.prodMk contMDiffAt_fst :
+  · have h := ((hθ x₀ a ha).contMDiffAt_trivializationAt_family x₀ (p := (a, x₀))
+      (mem_chart_source H x₀)).comp (x₀, a) (contMDiffAt_snd.prodMk contMDiffAt_fst :
         ContMDiffAt (I.prod J) (J.prod I) n (fun p : M × N ↦ (p.2, p.1)) (x₀, a))
     -- The composite with the swap of the factors is `uncurry f`, definitionally.
     exact h
   · filter_upwards [(chartAt H x₀).open_source.mem_nhds (mem_chart_source H x₀)] with x hx
     exact trivializationAt_parametricIntegral _ θ x₀ hx
-
-omit [MeasurableSpace N] [T2Space N] [OpensMeasurableSpace N] in
-/-- A jointly continuous family of one-forms, evaluated on the velocity of a `C¹` curve, is jointly
-continuous in the parameter and the time: pulled back to the parameter line, the family is a
-jointly continuous family of forms on the model space `ℝ`, whose values are their own
-coordinates. -/
-private theorem continuousAt_apply_curveVelocity_family [IsManifold J 1 N]
-    {θ : N → RoughForm I M F 1} {γ : ℝ → M} {s : N} {t : ℝ}
-    (hθ : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F)) 0
-      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F)
-        (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
-      (s, γ t))
-    (hγ : ContMDiffAt 𝓘(ℝ, ℝ) I 1 γ t) :
-    ContinuousAt (fun q : N × ℝ ↦ θ q.1 (γ q.2) fun _ ↦ Manifold.curveVelocity I γ q.2) (s, t) := by
-  have hpull := ContMDiffAt.mpullback_form_family_of_family (J := J.prod 𝓘(ℝ, ℝ))
-    (I := 𝓘(ℝ, ℝ)) (φ := fun q : N × ℝ ↦ θ q.1) (f := fun _ ↦ γ) (g := Prod.snd) (p₀ := (s, t))
-    (m := 0) (n := 1)
-    (hθ.comp ((s, t), γ t) ((contMDiffAt_fst.comp _ contMDiffAt_fst).prodMk contMDiffAt_snd))
-    (hγ.comp ((s, t), t) contMDiffAt_snd) contMDiffAt_snd (by simp)
-  refine (((contMDiffAt_totalSpace_iff.1 hpull).2.continuousAt).eval_const
-    fun _ ↦ (1 : ℝ)).congr (Eventually.of_forall fun q ↦ ?_)
-  -- Over the model space `ℝ` the bundle chart reads a form as its coordinate expression, which is
-  -- the form itself; the extended chart of `ℝ` is the identity, definitionally.
-  have h : (mpullback 𝓘(ℝ, ℝ) I γ (θ q.1)).inChartAt t q.2 =
-      (trivializationAt (ℝ [⋀^Fin 1]→L[ℝ] F)
-        (fun x : ℝ ↦ TangentSpace 𝓘(ℝ, ℝ) x [⋀^Fin 1]→L[ℝ] Trivial ℝ F x) t
-        ⟨q.2, mpullback 𝓘(ℝ, ℝ) I γ (θ q.1) q.2⟩).2 :=
-    RoughForm.inChartAt_eq_trivializationAt _ t (by simp)
-  refine (congrArg (fun φ : ℝ [⋀^Fin 1]→L[ℝ] F ↦ φ fun _ ↦ (1 : ℝ)) h).symm.trans ?_
-  rw [RoughForm.inChartAt_modelSpace]
-  simp only [Manifold.curveVelocity_apply]
-  exact mpullback_apply γ (θ q.1) q.2 _
 
 /-- **Line integrals of a parametric integral.** For a family of one-forms that is jointly
 continuous at the points of `N × M` over a compact set `K` of parameters of finite measure, and an
@@ -281,7 +224,7 @@ theorem pathIntegral_parametricIntegral [IsManifold J 1 N] [CompleteSpace F] [SF
   -- The integrand of the line integrals, as a function of the time and the parameter.
   set G : ℝ → N → F := fun t s ↦ θ s (γ t) fun _ ↦ Manifold.curveVelocity I γ t
   have hcont : ContinuousOn (uncurry G) (uIcc a b ×ˢ K) := fun p hp ↦
-    ((continuousAt_apply_curveVelocity_family (hθ (γ p.1) p.2 hp.2) (hγ p.1)).comp
+    (((hθ (γ p.1) p.2 hp.2).continuousAt_apply_curveVelocity_family (hγ p.1)).comp
       (f := Prod.swap) (x := p) continuous_swap.continuousAt).continuousWithinAt
   have hint : Integrable (uncurry G) ((volume.restrict (uIoc a b)).prod (μ.restrict K)) := by
     rw [Measure.prod_restrict]
@@ -297,32 +240,7 @@ theorem pathIntegral_parametricIntegral [IsManifold J 1 N] [CompleteSpace F] [SF
 
 variable [I.Boundaryless]
 
-omit [MeasurableSpace N] [T2Space N] [OpensMeasurableSpace N] in
-/-- In the chart at `x`, the coordinate expressions of a jointly `C^n` family of forms are jointly
-`C^n` in the chart point and the parameter, at the chart point of `x`. -/
-private theorem contMDiffAt_inChartAt_family {θ : N → RoughForm I M F k} {x : M} {a : N}
-    (hθ : ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
-      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
-        (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
-      (a, x)) :
-    ContMDiffAt (𝓘(ℝ, E).prod J) 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F) n
-      (uncurry fun (z : E) (b : N) ↦ (θ b).inChartAt x z) (extChartAt I x x, a) := by
-  have hchart : ContMDiffAt 𝓘(ℝ, E) I n (extChartAt I x).symm (extChartAt I x x) :=
-    ((contMDiffOn_extChartAt_symm (n := ∞) x).contMDiffAt
-      ((isOpen_extChartAt_target x).mem_nhds (mem_extChartAt_target x))).of_le
-        (by exact_mod_cast le_top)
-  have hsymm : ContMDiffAt (𝓘(ℝ, E).prod J) (J.prod I) n
-      (fun q : E × N ↦ (q.2, (extChartAt I x).symm q.1)) (extChartAt I x x, a) :=
-    contMDiffAt_snd.prodMk (hchart.comp (extChartAt I x x, a) contMDiffAt_fst)
-  have h := (contMDiffAt_trivializationAt_family (n := n) x (p := (a, x)) (mem_chart_source H x)
-    hθ).comp_of_eq hsymm (by rw [extChartAt_to_inv])
-  refine h.congr_of_eventuallyEq ?_
-  filter_upwards [((isOpen_extChartAt_target x).prod isOpen_univ).mem_nhds
-    (show (extChartAt I x x, a) ∈ (extChartAt I x).target ×ˢ (univ : Set N) from
-      ⟨mem_extChartAt_target x, mem_univ a⟩)] with q hq
-  exact RoughForm.inChartAt_eq_trivializationAt _ x hq.1
-
-variable [IsManifold J ∞ N] [CompleteSpace F]
+variable [IsManifold J 1 N] [CompleteSpace F]
 
 /-- **The exterior derivative commutes with the parametric integral.** On a boundaryless manifold,
 for a family of forms that is jointly `C¹` at the points of `N × M` over a compact set `K` of
@@ -340,9 +258,10 @@ theorem mextDeriv_parametricIntegral {θ : N → RoughForm I M F k} (hK : IsComp
   have key : (∫ a in K, extDeriv (fun z ↦ (θ a).inChartAt x z) (extChartAt I x x) ∂μ :
       E [⋀^Fin (k + 1)]→L[ℝ] F) = parametricIntegral (μ.restrict K) (fun a ↦ mextDeriv (θ a)) x :=
     integral_congr_ae (Eventually.of_forall fun a ↦ (mextDeriv_eq_extDeriv_inChartAt _ x).symm)
-  rw [mextDeriv_eq_extDeriv_inChartAt, (inChartAt_parametricIntegral_eventuallyEq θ x).extDeriv_eq,
+  rw [mextDeriv_eq_extDeriv_inChartAt,
+    (inChartAt_parametricIntegral_eventuallyEq (μ.restrict K) θ x).extDeriv_eq,
     hK.extDeriv_setIntegral_of_contMDiffAt hK.measurableSet hμK
-      fun a ha ↦ contMDiffAt_inChartAt_family (hθ x a ha)]
+      fun a ha ↦ (hθ x a ha).contMDiffAt_inChartAt_family]
   -- The sides differ by the reading of the fibre `T_x M [⋀^Fin (k + 1)]→L[ℝ] F` as
   -- `E [⋀^Fin (k + 1)]→L[ℝ] F`, definitionally.
   exact key

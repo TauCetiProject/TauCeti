@@ -76,10 +76,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable [IsManifold J 1 N] [MeasurableSpace N] [OpensMeasurableSpace N] {μ : Measure N}
 
-section OpenSet
-
-variable [CompactSpace N] [IsFiniteMeasure μ]
-
 -- Cache the canonical alternating-map instances: instance search for the measure-theoretic
 -- structure on the nested operator space `E' →L[ℝ] E' [⋀^Fin k]→L[ℝ] F` otherwise fails.
 private noncomputable local instance {k : ℕ} : NormedAddCommGroup (E' [⋀^Fin k]→L[ℝ] F) :=
@@ -89,7 +85,7 @@ private noncomputable local instance {k : ℕ} : NormedSpace ℝ (E' [⋀^Fin k]
 
 variable {g : E' → N → F} {u : Set E'} {z₀ : E'}
 
-omit [MeasurableSpace N] [OpensMeasurableSpace N] [CompactSpace N] in
+omit [MeasurableSpace N] [OpensMeasurableSpace N] in
 /-- The derivative in the first variable of a function on `E' × N` that is `C¹` on `u × v`, for
 open sets `u` and `v`, is jointly continuous on `u × v`. -/
 theorem continuousOn_fderiv_of_contMDiffOn {v : Set N} (hu : IsOpen u) (hv : IsOpen v)
@@ -103,42 +99,6 @@ theorem continuousOn_fderiv_of_contMDiffOn {v : Set N} (hu : IsOpen u) (hv : IsO
   have h := (hg'.fderiv_right (n := 0) (by norm_num)).continuousAt.comp
     continuous_swap.continuousAt
   exact h.continuousWithinAt
-
-/-- **Differentiation under the integral sign over a compact manifold of parameters.** If
-`(z, a) ↦ g z a` is `C¹` on `u × N` for an open set `u ∋ z₀`, with the parameter `a` ranging over a
-compact manifold carrying a finite measure `μ`, then the derivative of `z ↦ ∫ a, g z a ∂μ` at `z₀`
-is the integral of the derivatives of the functions `z ↦ g z a`. -/
-theorem hasFDerivAt_integral_of_contMDiffOn (hu : IsOpen u) (hz₀ : z₀ ∈ u)
-    (hg : ContMDiffOn (𝓘(ℝ, E').prod J) 𝓘(ℝ, F) 1 (uncurry g) (u ×ˢ univ)) :
-    HasFDerivAt (fun z ↦ ∫ a, g z a ∂μ) (∫ a, fderiv ℝ (fun z ↦ g z a) z₀ ∂μ) z₀ := by
-  have hdiff (a : N) : DifferentiableOn ℝ (fun z ↦ g z a) u := by
-    have h : ContMDiffOn 𝓘(ℝ, E') 𝓘(ℝ, F) 1 (fun z ↦ g z a) u :=
-      hg.comp (contMDiffOn_id.prodMk contMDiffOn_const) fun z hz ↦ ⟨hz, mem_univ a⟩
-    exact (contMDiffOn_iff_contDiffOn.1 h).differentiableOn one_ne_zero
-  simpa only [Measure.restrict_univ] using
-    hasFDerivAt_integral_of_continuousOn_fderiv (μ := μ) (hu.mem_nhds hz₀) isCompact_univ
-      MeasurableSet.univ (measure_ne_top μ univ) subset_rfl hg.continuousOn
-      (fun a _ ↦ hdiff a) (continuousOn_fderiv_of_contMDiffOn hu isOpen_univ hg)
-
-/-- **Exterior derivative under the integral sign.** For a family of flat differential forms
-`φ · a` on a normed space, depending on a parameter `a` in a compact manifold carrying a finite
-measure `μ`, and jointly `C¹` in the point and the parameter on `u × N` for an open set `u ∋ z₀`,
-the exterior derivative of `z ↦ ∫ a, φ z a ∂μ` at `z₀` is the integral of the exterior derivatives
-of the forms `φ · a`. -/
-theorem extDeriv_integral_of_contMDiffOn [CompleteSpace F] {k : ℕ}
-    {φ : E' → N → E' [⋀^Fin k]→L[ℝ] F} (hu : IsOpen u) (hz₀ : z₀ ∈ u)
-    (hφ : ContMDiffOn (𝓘(ℝ, E').prod J) 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F) 1 (uncurry φ) (u ×ˢ univ)) :
-    extDeriv (fun z ↦ ∫ a, φ z a ∂μ) z₀ = ∫ a, extDeriv (fun z ↦ φ z a) z₀ ∂μ := by
-  have hint : Integrable (fun a ↦ fderiv ℝ (fun z ↦ φ z a) z₀) μ :=
-    integrableOn_univ.1 <| ContinuousOn.integrableOn_compact' isCompact_univ MeasurableSet.univ <|
-      (continuousOn_fderiv_of_contMDiffOn hu isOpen_univ hφ).comp
-        (continuousOn_const.prodMk continuousOn_id) fun a _ ↦ ⟨hz₀, mem_univ a⟩
-  simp only [extDeriv, (hasFDerivAt_integral_of_contMDiffOn hu hz₀ hφ).fderiv,
-    ← ContinuousAlternatingMap.alternatizeUncurryFinCLM_apply]
-  exact (ContinuousLinearMap.integral_comp_comm
-    (ContinuousAlternatingMap.alternatizeUncurryFinCLM ℝ E' F) hint).symm
-
-end OpenSet
 
 section CompactSupport
 
@@ -163,12 +123,6 @@ theorem _root_.IsCompact.hasFDerivAt_setIntegral_of_contMDiffAt {g : E' → N �
     (hU.mem_nhds hz₀U) hK hKm hμK subset_rfl
     (hgU.continuousOn.mono (prod_mono subset_rfl hKV)) hdiff
     ((continuousOn_fderiv_of_contMDiffOn hU hV hgU).mono (prod_mono subset_rfl hKV))
-
--- Cache the canonical alternating-map instances, as in the section on open sets.
-private noncomputable local instance {k : ℕ} : NormedAddCommGroup (E' [⋀^Fin k]→L[ℝ] F) :=
-  ContinuousAlternatingMap.instNormedAddCommGroup
-private noncomputable local instance {k : ℕ} : NormedSpace ℝ (E' [⋀^Fin k]→L[ℝ] F) :=
-  ContinuousAlternatingMap.instNormedSpace
 
 /-- **Exterior derivative under the integral sign over a compact set of parameters.** For a family
 of flat differential forms `φ · a` on a normed space and a compact measurable set `K` of parameters
@@ -268,6 +222,32 @@ end CompactSupport
 section Slice
 
 variable [CompactSpace N] [IsFiniteMeasure μ]
+
+/-- **Differentiation under the integral sign over a compact manifold of parameters.** If
+`(z, a) ↦ g z a` is `C¹` on `u × N` for an open set `u ∋ z₀`, with the parameter `a` ranging over a
+compact manifold carrying a finite measure `μ`, then the derivative of `z ↦ ∫ a, g z a ∂μ` at `z₀`
+is the integral of the derivatives of the functions `z ↦ g z a`. -/
+theorem hasFDerivAt_integral_of_contMDiffOn (hu : IsOpen u) (hz₀ : z₀ ∈ u)
+    (hg : ContMDiffOn (𝓘(ℝ, E').prod J) 𝓘(ℝ, F) 1 (uncurry g) (u ×ˢ univ)) :
+    HasFDerivAt (fun z ↦ ∫ a, g z a ∂μ) (∫ a, fderiv ℝ (fun z ↦ g z a) z₀ ∂μ) z₀ := by
+  simpa only [Measure.restrict_univ] using
+    isCompact_univ.hasFDerivAt_setIntegral_of_contMDiffAt MeasurableSet.univ
+      (measure_ne_top μ univ) fun a _ ↦
+        hg.contMDiffAt ((hu.prod isOpen_univ).mem_nhds ⟨hz₀, mem_univ a⟩)
+
+/-- **Exterior derivative under the integral sign.** For a family of flat differential forms
+`φ · a` on a normed space, depending on a parameter `a` in a compact manifold carrying a finite
+measure `μ`, and jointly `C¹` in the point and the parameter on `u × N` for an open set `u ∋ z₀`,
+the exterior derivative of `z ↦ ∫ a, φ z a ∂μ` at `z₀` is the integral of the exterior derivatives
+of the forms `φ · a`. -/
+theorem extDeriv_integral_of_contMDiffOn [CompleteSpace F] {k : ℕ}
+    {φ : E' → N → E' [⋀^Fin k]→L[ℝ] F} (hu : IsOpen u) (hz₀ : z₀ ∈ u)
+    (hφ : ContMDiffOn (𝓘(ℝ, E').prod J) 𝓘(ℝ, E' [⋀^Fin k]→L[ℝ] F) 1 (uncurry φ) (u ×ˢ univ)) :
+    extDeriv (fun z ↦ ∫ a, φ z a ∂μ) z₀ = ∫ a, extDeriv (fun z ↦ φ z a) z₀ ∂μ := by
+  simpa only [Measure.restrict_univ] using
+    isCompact_univ.extDeriv_setIntegral_of_contMDiffAt MeasurableSet.univ
+      (measure_ne_top μ univ) fun a _ ↦
+        hφ.contMDiffAt ((hu.prod isOpen_univ).mem_nhds ⟨hz₀, mem_univ a⟩)
 
 /-- **Differentiation under the integral sign over a compact manifold.** If `(z, a) ↦ g z a` is
 `C^1` at every point `(z₀, a)`, for a parameter `z` in a normed space, then the derivative of
