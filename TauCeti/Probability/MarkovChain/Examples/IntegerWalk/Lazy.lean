@@ -35,6 +35,15 @@ therefore tends to zero from every initial probability
 time is a probability measure, it nevertheless stays at total variation distance one from the
 zero measure: the pointwise limit is not a limit in total variation.
 
+## Implementation notes
+
+The proofs of `TauCeti.Probability.lazyIntegerWalk_pow_apply` and its two singleton corollaries
+adapt those of `TauCeti.Probability.integerWalk_pow_apply`,
+`TauCeti.Probability.integerWalk_pow_apply_singleton` and
+`TauCeti.Probability.integerWalk_pow_apply_singleton_eq_zero` in
+`TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Basic`: the same induction through
+kernel composition and binomial convolution, followed by the same preimage computation.
+
 ## References
 
 * J. R. Norris, *Markov Chains*, Cambridge University Press (1997), §§1.6–1.8.
