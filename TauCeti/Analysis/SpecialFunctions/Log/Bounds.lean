@@ -79,8 +79,8 @@ At the stretched-exponential scale `a = x · exp (x ^ ε)`, the logarithm `log (
 * `TauCeti.pow_le_of_mul_log_le_log`: a natural power bound from a logarithmic comparison.
 * `TauCeti.log_add_sub_log_le_log_one_add`: `log (T + r) - log T ≤ log (1 + r)` for `T ≥ 1` and
   `r ≥ 0`.
-* `TauCeti.log_add_sub_log_le_two_mul_log`: `log (T + r) - log T ≤ 2 log r` for `T ≥ 1`, `r ≥ 0`
-  and `log r ≥ 1`.
+* `TauCeti.log_add_sub_log_le_two_mul_log`: `log (T + r) - log T ≤ 2 log r` for `T ≥ 1` and
+  `log r ≥ 1`.
 * `Real.log_two_mul_mul_exp_rpow_le`: `log (2 x exp (x ^ ε)) ≤ 3 x ^ (1 + ε)` for `x ≥ 1` and
   `ε ≥ 0`.
 -/
@@ -259,13 +259,21 @@ theorem log_add_sub_log_le_log_one_add {T r : ℝ} (hT : 1 ≤ T) (hr : 0 ≤ r)
   rw [sub_le_iff_le_add, ← log_mul (by positivity) hT0.ne']
   exact log_le_log (by positivity) (by nlinarith)
 
-/-- For `T ≥ 1`, `r ≥ 0` and `log r ≥ 1`,
-`log (T + r) - log T ≤ log (1 + r) ≤ log r + log 2 ≤ 2 log r`, as `log 2 < 1`. -/
-theorem log_add_sub_log_le_two_mul_log {T r : ℝ} (hT : 1 ≤ T) (hr : 0 ≤ r) (hlog : 1 ≤ log r) :
+/-- For `T ≥ 1` and `log r ≥ 1`,
+`log (T + r) - log T ≤ log (1 + |r|) ≤ log |r| + log 2 ≤ 2 log r`, as `log 2 < 1`. No sign condition
+on `r` is needed, since `log r = log |r|` and `|T + r| ≤ T + |r|`. -/
+theorem log_add_sub_log_le_two_mul_log {T r : ℝ} (hT : 1 ≤ T) (hlog : 1 ≤ log r) :
     log (T + r) - log T ≤ 2 * log r := by
-  have h := log_one_add_le_posLog (x := r)
-  rw [posLog_apply, max_eq_right (by linarith)] at h
-  linarith [log_add_sub_log_le_log_one_add hT hr, log_lt_sub_one_of_pos two_pos (by norm_num)]
+  have h := log_one_add_le_posLog (x := |r|)
+  rw [posLog_apply, log_abs, max_eq_right (by linarith)] at h
+  have h₂ : log (T + r) ≤ log (T + |r|) := by
+    rw [← log_abs (T + r)]
+    rcases eq_or_ne (T + r) 0 with h₀ | h₀
+    · rw [h₀, abs_zero, log_zero]
+      exact log_nonneg (by linarith [abs_nonneg r])
+    · exact log_le_log (abs_pos.2 h₀) ((abs_add_le T r).trans (by rw [abs_of_pos (by linarith)]))
+  linarith [log_add_sub_log_le_log_one_add hT (abs_nonneg r),
+    log_lt_sub_one_of_pos two_pos (by norm_num)]
 
 /-- **A power with a small logarithm is at most `1 + 2 ε`.** For every real `z`, if `log z ≤ L`
 and `n L ≤ ε` with `0 ≤ ε ≤ 1 / 2`, then `z^n ≤ 1 + 2 ε`. -/
