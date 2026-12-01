@@ -75,6 +75,12 @@ theorem finite_restrictedRoots : 𝔞.restrictedRoots.Finite :=
   have := hθ.finiteDimensional
   Submodule.finite_restrictedRoots
 
+omit [IsStrictOrderedRing K] in
+/-- The type of restricted roots of `𝔞` is finite. -/
+theorem finite_restrictedRoots_subtype (hθ : θ.IsCartanInvolution) (𝔞 : Submodule K L) :
+    Finite 𝔞.restrictedRoots :=
+  (hθ.finite_restrictedRoots 𝔞).to_subtype
+
 /-- The coroot map restricted to the restricted roots, as an embedding. -/
 noncomputable def restrictedCorootEmbedding : 𝔞.restrictedRoots ↪ 𝔞 where
   toFun μ := hθ.restrictedCoroot h𝔞 μ
@@ -156,7 +162,7 @@ maximal abelian subspace `𝔞` of `𝔭`, the root pairing indexed by the restr
 `H'_λ = 2 H_λ / B(H_λ, H_λ)`. -/
 noncomputable def restrictedRootPairing : RootPairing 𝔞.restrictedRoots ℝ (Dual ℝ 𝔞) 𝔞 :=
   have := hθ.finiteDimensional
-  have : Finite 𝔞.restrictedRoots := (hθ.finite_restrictedRoots 𝔞).to_subtype
+  have := hθ.finite_restrictedRoots_subtype 𝔞
   RootPairing.mk'' LinearMap.id (Function.Embedding.subtype _)
     (hθ.restrictedCorootEmbedding h𝔞.le_cartanP)
     (fun μ ↦ hθ.apply_restrictedCoroot h𝔞.le_cartanP
@@ -190,6 +196,36 @@ theorem restrictedRootPairing_pairing (μ ν : 𝔞.restrictedRoots) :
       (μ : Dual ℝ 𝔞) (hθ.restrictedCoroot h𝔞.le_cartanP ν) :=
   (rfl)
 
+/-- Evaluating a root functional of `Σ` at `H : 𝔞` is evaluating `μ` at `H`.
+
+Not a `simp` lemma: `simp` proves this from `restrictedRootPairing_root` and
+`restrictedRootPairing_toLinearMap_apply`. -/
+theorem restrictedRootPairing_root'_apply (μ : 𝔞.restrictedRoots) (H : 𝔞) :
+    (hθ.restrictedRootPairing h𝔞).root' μ H = (μ : Dual ℝ 𝔞) H := by
+  simp [RootPairing.root']
+
+@[simp]
+theorem restrictedRootPairing_reflection_apply (μ : 𝔞.restrictedRoots) (ν : Dual ℝ 𝔞) :
+    (hθ.restrictedRootPairing h𝔞).reflection μ ν =
+      ν - ν (hθ.restrictedCoroot h𝔞.le_cartanP μ) • (μ : Dual ℝ 𝔞) := by
+  simp [RootPairing.reflection_apply, RootPairing.coroot']
+
+@[simp]
+theorem restrictedRootPairing_coreflection_apply (μ : 𝔞.restrictedRoots) (H : 𝔞) :
+    (hθ.restrictedRootPairing h𝔞).coreflection μ H =
+      H - (μ : Dual ℝ 𝔞) H • hθ.restrictedCoroot h𝔞.le_cartanP μ := by
+  simp [RootPairing.coreflection_apply, RootPairing.root']
+
+@[simp]
+theorem restrictedRootPairing_reflectionPerm_apply (μ ν : 𝔞.restrictedRoots) :
+    ((hθ.restrictedRootPairing h𝔞).reflectionPerm μ ν : Dual ℝ 𝔞) =
+      (ν : Dual ℝ 𝔞) -
+        ((ν : Dual ℝ 𝔞) (hθ.restrictedCoroot h𝔞.le_cartanP μ)) •
+          (μ : Dual ℝ 𝔞) := by
+  rw [← restrictedRootPairing_root hθ h𝔞, RootPairing.root_reflectionPerm,
+    RootPairing.reflection_apply_root]
+  simp
+
 /-- **The restricted root pairing is crystallographic**: `λ(H'_μ) ∈ ℤ`. -/
 instance isCrystallographic_restrictedRootPairing :
     (hθ.restrictedRootPairing h𝔞).IsCrystallographic := by
@@ -203,7 +239,7 @@ instance isCrystallographic_restrictedRootPairing :
 instance isRootSystem_restrictedRootPairing :
     (hθ.restrictedRootPairing h𝔞).IsRootSystem := by
   have := hθ.finiteDimensional
-  have : Finite 𝔞.restrictedRoots := (hθ.finite_restrictedRoots 𝔞).to_subtype
+  have := hθ.finite_restrictedRoots_subtype 𝔞
   exact RootPairing.isRootSystem_mk'' (hsp := hθ.span_range_restrictedRoots_eq_top h𝔞)
     (hθ.isCrystallographic_restrictedRootPairing h𝔞).exists_value
 

@@ -9,13 +9,21 @@ public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 public import Mathlib.Algebra.Lie.Engel
 
 /-!
-# The positive restricted root space `𝔫`
+# Positive restricted root spaces and positive restricted root systems
 
 Let `𝔞` be a submodule of a Lie algebra `L` over an ordered ring and `H₀ ∈ 𝔞`. The restricted
-roots `λ` with `λ(H₀) > 0` form the positive system `Σ⁺` cut out by `H₀`, and the sum of their
-restricted root spaces is
+roots `λ` with `λ(H₀) > 0` form the positive restricted roots `Σ⁺(H₀)`
+(`Submodule.positiveRestrictedRoots 𝔞 H₀`), and the sum of their restricted root spaces is
 
-`𝔫 = ⊕_{λ ∈ Σ⁺} 𝔤_λ` (`Submodule.positiveRestrictedRootSpace 𝔞 H₀`).
+`𝔫 = ⊕_{λ ∈ Σ⁺} 𝔤_λ` (`Submodule.positiveRestrictedRootSpace 𝔞 H₀`, equal to
+`⨆ μ ∈ 𝔞.positiveRestrictedRoots H₀, 𝔞.restrictedRootSpace μ` by
+`Submodule.positiveRestrictedRootSpace_eq_iSup_positiveRestrictedRoots`).
+
+A subset `S ⊆ 𝔞*` is a positive restricted root system (`Submodule.IsPositiveRestrictedRootSystem`)
+if it equals `𝔞.positiveRestrictedRoots H₀` for some regular `H₀ ∈ 𝔞`. Over a linearly ordered
+ring with `𝔞 ⊆ 𝔭`, `S` is closed under sums in `Σ`, disjoint from `-S`, partitions `Σ` as
+`S ∪ (-S)`, and satisfies `2 * S.ncard = 𝔞.restrictedRoots.ncard`. Existence and the bijection with
+bases of `Σ_indiv` are in `TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Positive.System`.
 
 Since `[𝔤_λ, 𝔤_μ] ⊆ 𝔤_{λ + μ}` and `λ(H₀) > 0`, `μ(H₀) ≥ 0` give `(λ + μ)(H₀) > 0`, the space `𝔫` is
 a Lie subalgebra (`Submodule.positiveRestrictedRootSubalgebra`), normalized by `𝔞` and by the
@@ -34,12 +42,22 @@ and `𝔤₀ = 𝔨 ⊕ 𝔞 ⊕ 𝔫` are in `TauCeti.Algebra.Lie.CartanInvolut
 
 ## Main definitions
 
+* `Submodule.positiveRestrictedRoots`: the positive restricted roots `{λ ∈ Σ | 0 < λ(H₀)}`
+  associated to `H₀ ∈ 𝔞`.
+* `Submodule.IsPositiveRestrictedRootSystem`: predicate that `S ⊆ Σ` arises from some regular
+  element `H₀ ∈ 𝔞`.
 * `Submodule.positiveRestrictedRootSpace`: the sum `𝔫` of the restricted root spaces of the
   restricted roots positive at `H₀`.
 * `Submodule.positiveRestrictedRootSubalgebra`: `𝔫` as a Lie subalgebra.
 
 ## Main results
 
+* `Submodule.positiveRestrictedRootSpace_eq_iSup_positiveRestrictedRoots`:
+  `𝔫 = ⨆ μ ∈ 𝔞.positiveRestrictedRoots H₀, 𝔞.restrictedRootSpace μ`.
+* `Submodule.positiveRestrictedRoots_union_neg`,
+  `Submodule.IsPositiveRestrictedRootSystem.union_neg`,
+  `Submodule.IsPositiveRestrictedRootSystem.two_mul_ncard`: partition `Σ = S ∪ (-S)` and
+  cardinality identity `2 * S.ncard = 𝔞.restrictedRoots.ncard`.
 * `Submodule.positiveRestrictedRootSpace_le_iff`: `𝔫 ≤ N` exactly when `𝔤_λ ≤ N` for every `λ`
   with `λ(H₀) > 0`; `Submodule.apply_mem_of_mem_positiveRestrictedRootSpace` is its form for the
   image of `𝔫` under a linear map.
@@ -65,7 +83,7 @@ and `𝔤₀ = 𝔨 ⊕ 𝔞 ⊕ 𝔫` are in `TauCeti.Algebra.Lie.CartanInvolut
 ## References
 
 * A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Chapter VI, §4, Proposition 6.40 and
-  the definition of `𝔫` before Proposition 6.43.
+  the definition of `𝔫` before Proposition 6.43; §5.
 -/
 
 public section
@@ -73,6 +91,77 @@ public section
 open LieAlgebra Module
 
 namespace Submodule
+
+section Positive
+
+variable {R L : Type*} [CommRing R] [LT R] [LieRing L] [LieAlgebra R L]
+
+/-- The **positive restricted roots** defined by `H₀ ∈ 𝔞`: those restricted roots `λ ∈ Σ`
+with `0 < λ(H₀)`. -/
+def positiveRestrictedRoots (𝔞 : Submodule R L) (H₀ : 𝔞) : Set (Dual R 𝔞) :=
+  {μ ∈ 𝔞.restrictedRoots | 0 < μ H₀}
+
+/-- Predicate that a subset `S ⊆ 𝔞*` is the system of **positive restricted roots** cut out by
+some regular element `H₀ ∈ 𝔞`. -/
+def IsPositiveRestrictedRootSystem (𝔞 : Submodule R L) (S : Set (Dual R 𝔞)) : Prop :=
+  ∃ H₀ : 𝔞,
+    (∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0) ∧ S = 𝔞.positiveRestrictedRoots H₀
+
+variable {𝔞 : Submodule R L} {H₀ : 𝔞} {μ : Dual R 𝔞}
+
+@[simp]
+theorem mem_positiveRestrictedRoots :
+    μ ∈ 𝔞.positiveRestrictedRoots H₀ ↔ μ ∈ 𝔞.restrictedRoots ∧ 0 < μ H₀ :=
+  Iff.rfl
+
+/-- Every positive restricted root is a restricted root. -/
+theorem positiveRestrictedRoots_subset :
+    𝔞.positiveRestrictedRoots H₀ ⊆ 𝔞.restrictedRoots :=
+  fun _ h ↦ h.left
+
+/-- A positive restricted root pairs positively with `H₀`. -/
+theorem pos_of_mem_positiveRestrictedRoots (hμ : μ ∈ 𝔞.positiveRestrictedRoots H₀) :
+    0 < μ H₀ :=
+  hμ.right
+
+/-- Every positive restricted root is nonzero. -/
+theorem ne_zero_of_mem_positiveRestrictedRoots (hμ : μ ∈ 𝔞.positiveRestrictedRoots H₀) :
+    μ ≠ 0 :=
+  (mem_restrictedRoots.mp hμ.left).left
+
+/-- If `R` is a domain and `L` is torsion-free and Noetherian over `R`, there are finitely many
+positive restricted roots. -/
+theorem finite_positiveRestrictedRoots [IsDomain R] [IsTorsionFree R L] [IsNoetherian R L] :
+    (𝔞.positiveRestrictedRoots H₀).Finite :=
+  finite_restrictedRoots.subset positiveRestrictedRoots_subset
+
+/-- The zero subspace has no positive restricted roots. -/
+@[simp]
+theorem positiveRestrictedRoots_bot (H : (⊥ : Submodule R L)) :
+    (⊥ : Submodule R L).positiveRestrictedRoots H = ∅ := by
+  simp [positiveRestrictedRoots]
+
+theorem isPositiveRestrictedRootSystem_iff {S : Set (Dual R 𝔞)} :
+    𝔞.IsPositiveRestrictedRootSystem S ↔
+      ∃ H₀ : 𝔞,
+        (∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0) ∧
+          S = 𝔞.positiveRestrictedRoots H₀ :=
+  Iff.rfl
+
+/-- Every member of a positive restricted root system is a restricted root. -/
+theorem IsPositiveRestrictedRootSystem.subset {S : Set (Dual R 𝔞)}
+    (hS : 𝔞.IsPositiveRestrictedRootSystem S) :
+    S ⊆ 𝔞.restrictedRoots := by
+  obtain ⟨_, _, rfl⟩ := hS
+  exact positiveRestrictedRoots_subset
+
+/-- A positive restricted root system is finite under domain, torsion-free, and Noetherian
+hypotheses. -/
+theorem IsPositiveRestrictedRootSystem.finite [IsDomain R] [IsTorsionFree R L] [IsNoetherian R L]
+    {S : Set (Dual R 𝔞)} (hS : 𝔞.IsPositiveRestrictedRootSystem S) : S.Finite :=
+  finite_restrictedRoots.subset hS.subset
+
+end Positive
 
 section Preorder
 
@@ -83,6 +172,13 @@ variable {R L : Type*} [CommRing R] [Preorder R] [LieRing L] [LieAlgebra R L]
 sum of the restricted root spaces `𝔤_λ` of the restricted roots `λ` with `λ(H₀) > 0`. -/
 def positiveRestrictedRootSpace (𝔞 : Submodule R L) (H₀ : 𝔞) : Submodule R L :=
   ⨆ (μ ∈ 𝔞.restrictedRoots) (_ : 0 < μ H₀), 𝔞.restrictedRootSpace μ
+
+/-- `𝔫` is the supremum of the restricted root spaces indexed by
+`𝔞.positiveRestrictedRoots H₀`. -/
+theorem positiveRestrictedRootSpace_eq_iSup_positiveRestrictedRoots :
+    𝔞.positiveRestrictedRootSpace H₀ =
+      ⨆ μ ∈ 𝔞.positiveRestrictedRoots H₀, 𝔞.restrictedRootSpace μ := by
+  simp only [positiveRestrictedRootSpace, positiveRestrictedRoots, Set.mem_ofPred_eq, iSup_and]
 
 /-- `𝔫` is the sum of the restricted root spaces of all functionals positive at `H₀`: those that
 are not restricted roots contribute `0`. -/
@@ -328,6 +424,128 @@ theorem lieRing_isNilpotent_positiveRestrictedRootSubalgebra [IsTorsionFree K L]
   rw [← h, LinearMap.zero_apply, ZeroMemClass.coe_zero]
 
 end LinearOrderedRing
+
+section Ordered
+
+variable {R L : Type*} [CommRing R] [PartialOrder R] [IsOrderedAddMonoid R] [LieRing L]
+  [LieAlgebra R L] {𝔞 : Submodule R L} {H₀ : 𝔞} {μ ν : Dual R 𝔞}
+
+/-- Positive restricted roots are closed under sums that remain restricted roots. -/
+theorem add_mem_positiveRestrictedRoots (hμ : μ ∈ 𝔞.positiveRestrictedRoots H₀)
+    (hν : ν ∈ 𝔞.positiveRestrictedRoots H₀) (hadd : μ + ν ∈ 𝔞.restrictedRoots) :
+    μ + ν ∈ 𝔞.positiveRestrictedRoots H₀ :=
+  ⟨hadd, by simpa only [LinearMap.add_apply] using add_pos hμ.right hν.right⟩
+
+/-- A positive restricted root system is closed under sums that remain restricted roots. -/
+theorem IsPositiveRestrictedRootSystem.add_mem {S : Set (Dual R 𝔞)}
+    (hS : 𝔞.IsPositiveRestrictedRootSystem S) (hμ : μ ∈ S) (hν : ν ∈ S)
+    (hadd : μ + ν ∈ 𝔞.restrictedRoots) : μ + ν ∈ S := by
+  obtain ⟨_, _, rfl⟩ := hS
+  exact add_mem_positiveRestrictedRoots hμ hν hadd
+
+/-- No positive restricted root system contains both `λ` and `-λ`. -/
+theorem neg_notMem_positiveRestrictedRoots_of_mem
+    (hμ : μ ∈ 𝔞.positiveRestrictedRoots H₀) :
+    -μ ∉ 𝔞.positiveRestrictedRoots H₀ := by
+  intro hneg
+  exact hμ.right.not_gt (by simpa only [LinearMap.neg_apply, neg_pos] using hneg.right)
+
+/-- A positive restricted root system cannot contain both `λ` and `-λ`. -/
+theorem IsPositiveRestrictedRootSystem.neg_notMem_of_mem {S : Set (Dual R 𝔞)}
+    (hS : 𝔞.IsPositiveRestrictedRootSystem S) (hμ : μ ∈ S) : -μ ∉ S := by
+  obtain ⟨_, _, rfl⟩ := hS
+  exact neg_notMem_positiveRestrictedRoots_of_mem hμ
+
+/-- `Σ⁺(H₀)` and `-Σ⁺(H₀)` are disjoint. -/
+theorem disjoint_positiveRestrictedRoots_neg :
+    Disjoint (𝔞.positiveRestrictedRoots H₀)
+      (Neg.neg '' 𝔞.positiveRestrictedRoots H₀) := by
+  rw [Set.disjoint_left]
+  rintro μ hμ ⟨ν, hν, rfl⟩
+  exact neg_notMem_positiveRestrictedRoots_of_mem hν hμ
+
+/-- A positive restricted root system is disjoint from its negative. -/
+theorem IsPositiveRestrictedRootSystem.disjoint_neg {S : Set (Dual R 𝔞)}
+    (hS : 𝔞.IsPositiveRestrictedRootSystem S) : Disjoint S (Neg.neg '' S) := by
+  obtain ⟨_, _, rfl⟩ := hS
+  exact disjoint_positiveRestrictedRoots_neg
+
+end Ordered
+
+section LinearOrdered
+
+variable {R L : Type*} [CommRing R] [LinearOrder R] [IsOrderedAddMonoid R] [LieRing L]
+  [LieAlgebra R L] {θ : L ≃ₗ⁅R⁆ L} {𝔞 : Submodule R L}
+
+/-- For a regular `H₀ ∈ 𝔞` and `λ ∈ Σ`, `-λ ∈ Σ⁺(H₀)` iff
+`λ ∉ Σ⁺(H₀)`. -/
+theorem neg_mem_positiveRestrictedRoots_iff_notMem (h𝔞 : 𝔞 ≤ θ.cartanP) {H₀ : 𝔞}
+    (hreg : ∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0) {μ : Dual R 𝔞}
+    (hμ : μ ∈ 𝔞.restrictedRoots) :
+    -μ ∈ 𝔞.positiveRestrictedRoots H₀ ↔ μ ∉ 𝔞.positiveRestrictedRoots H₀ := by
+  have hneg : -μ ∈ 𝔞.restrictedRoots := (LieEquiv.neg_mem_restrictedRoots_iff h𝔞).mpr hμ
+  simp only [mem_positiveRestrictedRoots, hμ, hneg, true_and, LinearMap.neg_apply, neg_pos]
+  exact ⟨fun h hpos ↦ hpos.not_gt h, fun h ↦ lt_of_le_of_ne (not_lt.mp h) (hreg μ hμ)⟩
+
+/-- For any positive restricted root system `S` and `λ ∈ Σ`, `-λ ∈ S` iff `λ ∉ S`. -/
+theorem IsPositiveRestrictedRootSystem.neg_mem_iff_notMem (h𝔞 : 𝔞 ≤ θ.cartanP)
+    {S : Set (Dual R 𝔞)} (hS : 𝔞.IsPositiveRestrictedRootSystem S) {μ : Dual R 𝔞}
+    (hμ : μ ∈ 𝔞.restrictedRoots) :
+    -μ ∈ S ↔ μ ∉ S := by
+  obtain ⟨H₀, hreg, rfl⟩ := hS
+  exact neg_mem_positiveRestrictedRoots_iff_notMem h𝔞 hreg hμ
+
+/-- For any positive restricted root system `S` and `λ ∈ Σ`, either `λ ∈ S` or
+`-λ ∈ S`. -/
+theorem IsPositiveRestrictedRootSystem.mem_or_neg_mem (h𝔞 : 𝔞 ≤ θ.cartanP)
+    {S : Set (Dual R 𝔞)} (hS : 𝔞.IsPositiveRestrictedRootSystem S) {μ : Dual R 𝔞}
+    (hμ : μ ∈ 𝔞.restrictedRoots) :
+    μ ∈ S ∨ -μ ∈ S := by
+  rw [hS.neg_mem_iff_notMem h𝔞 hμ]
+  exact em _
+
+/-- For a regular `H₀ ∈ 𝔞`, `Σ⁺(H₀) ∪ (-Σ⁺(H₀)) = Σ`. -/
+theorem positiveRestrictedRoots_union_neg (h𝔞 : 𝔞 ≤ θ.cartanP) {H₀ : 𝔞}
+    (hreg : ∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0) :
+    𝔞.positiveRestrictedRoots H₀ ∪ Neg.neg '' 𝔞.positiveRestrictedRoots H₀ =
+      𝔞.restrictedRoots := by
+  ext μ
+  constructor
+  · rintro (hμ | ⟨ν, hν, rfl⟩)
+    · exact hμ.left
+    · exact (LieEquiv.neg_mem_restrictedRoots_iff h𝔞).mpr hν.left
+  · intro hμ
+    by_cases hpos : μ ∈ 𝔞.positiveRestrictedRoots H₀
+    · exact Or.inl hpos
+    · refine Or.inr ⟨-μ, ?_, neg_neg μ⟩
+      exact (neg_mem_positiveRestrictedRoots_iff_notMem h𝔞 hreg hμ).mpr hpos
+
+/-- Every positive restricted root system partitions `Σ` as `S ∪ (-S)`. -/
+theorem IsPositiveRestrictedRootSystem.union_neg (h𝔞 : 𝔞 ≤ θ.cartanP)
+    {S : Set (Dual R 𝔞)} (hS : 𝔞.IsPositiveRestrictedRootSystem S) :
+    S ∪ Neg.neg '' S = 𝔞.restrictedRoots := by
+  obtain ⟨H₀, hreg, rfl⟩ := hS
+  exact positiveRestrictedRoots_union_neg h𝔞 hreg
+
+/-- `Set.ncard` identity `2 * S.ncard = 𝔞.restrictedRoots.ncard`: when `𝔞.restrictedRoots` is
+finite, half the restricted roots belong to `S`. -/
+theorem IsPositiveRestrictedRootSystem.two_mul_ncard (h𝔞 : 𝔞 ≤ θ.cartanP)
+    {S : Set (Dual R 𝔞)} (hS : 𝔞.IsPositiveRestrictedRootSystem S) :
+    2 * S.ncard = 𝔞.restrictedRoots.ncard := by
+  by_cases hfin : S.Finite
+  · have hneg_fin : (Neg.neg '' S).Finite := hfin.image _
+    have hcard : (Neg.neg '' S).ncard = S.ncard :=
+      Set.ncard_image_of_injective S neg_injective
+    calc
+      2 * S.ncard = S.ncard + S.ncard := two_mul _
+      _ = S.ncard + (Neg.neg '' S).ncard := by rw [hcard]
+      _ = (S ∪ Neg.neg '' S).ncard := (Set.ncard_union_eq hS.disjoint_neg hfin hneg_fin).symm
+      _ = 𝔞.restrictedRoots.ncard := by rw [hS.union_neg h𝔞]
+  · have hinf : S.Infinite := hfin
+    have hinf' : 𝔞.restrictedRoots.Infinite := hinf.mono hS.subset
+    rw [hinf.ncard, hinf'.ncard, mul_zero]
+
+end LinearOrdered
 
 end Submodule
 
