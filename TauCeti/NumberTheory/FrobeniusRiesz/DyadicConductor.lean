@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.CharacterSubgroupConductor
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RealCyclotomicConductor
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic
+public import TauCeti.NumberTheory.FrobeniusRiesz.Host.Basic
+import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Quadratic
 
 /-!
 # Conductors of dyadic hosts with two auxiliary primes
@@ -16,6 +18,9 @@ The compositum of a real dyadic cyclotomic layer, the field cut out by the base 
 and two Legendre character fields has conductor the least common multiple of their levels
 (using the primitive conductor for the base character). This gives the level needed for the
 Frobenius restrictions and the conductor input to uniform prime estimates on the host.
+Starting at layer one, the same formula holds for the dyadic host `dyadicHost M {q, d}`
+over an arbitrary base field `M`, with the finite conductor of `M` in place of the character
+conductor.
 
 The host and conductor formula are those used in Levent Alpöge's [formalization][alpoege],
 `UpperTheory.Top.IsChiField`; the computation here uses the character-subgroup correspondence.
@@ -66,3 +71,32 @@ theorem absNorm_abelianConductor_finitePart_realCyclotomicSubfield_sup_eq_lcm
   rw [auxiliary hq hs, auxiliary hd (hs.trans (Nat.dvd_lcm_left ..))]
 
 end TauCeti.ClassFieldTheory
+
+namespace TauCeti.FrobeniusRiesz
+
+open TauCeti.ClassFieldTheory
+
+/-- From layer one on, the finite conductor of the two-prime dyadic host is the least common
+multiple of the dyadic level, the finite conductor of the base field and the two primes. -/
+theorem absNorm_abelianConductor_finitePart_dyadicHost {N n q d : ℕ} [NeZero N] {L : Type}
+    [Field L] [NumberField L] [IsCyclotomicExtension {N} ℚ L] (M : IntermediateField ℚ L)
+    (hn : 1 ≤ n) (h₂ : 2 ^ (n + 2) ∣ N) (hQ : ∀ p : ({q, d} : Finset ℕ), (p : ℕ) ∣ N)
+    (hq : q.Prime) (hd : d.Prime) (hq₄ : q % 4 = 3) (hd₄ : d % 4 = 3) :
+    Ideal.absNorm (abelianConductor ℚ (dyadicHost M {q, d} h₂ hQ)).finitePart =
+      ((2 ^ (n + 2)).lcm (Ideal.absNorm (abelianConductor ℚ M).finitePart)).lcm (q.lcm d) := by
+  let : IsAbelianGalois ℚ L := IsCyclotomicExtension.isAbelianGalois {N} ℚ L
+  obtain ⟨Q, D, hE, hQ₂, hD₂, hQdisc, hDdisc⟩ :=
+    exists_dyadicHost_pair_eq_sup_quadratic M h₂ hQ hq hd hq₄ hd₄
+  have hQf : Ideal.absNorm (abelianConductor ℚ Q).finitePart = q := by
+    have h := absNorm_finitePart_abelianConductor_pow Q (hQ₂ ▸ Nat.prime_two)
+    simpa [hQ₂, hQdisc] using h
+  have hDf : Ideal.absNorm (abelianConductor ℚ D).finitePart = d := by
+    have h := absNorm_finitePart_abelianConductor_pow D (hD₂ ▸ Nat.prime_two)
+    simpa [hD₂, hDdisc] using h
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hn)
+  rw [hE, absNorm_abelianConductor_finitePart_sup, absNorm_abelianConductor_finitePart_sup,
+    absNorm_abelianConductor_finitePart_sup, hQf, hDf,
+    absNorm_abelianConductor_finitePart_realCyclotomicSubfield_two_pow (n := k) h₂,
+    Nat.lcm_comm (Ideal.absNorm (abelianConductor ℚ M).finitePart)]
+
+end TauCeti.FrobeniusRiesz
