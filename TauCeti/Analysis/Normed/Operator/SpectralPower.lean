@@ -181,20 +181,16 @@ theorem exists_norm_pow_apply_le_of_hasEigenvalue (f : End ℂ E) {r : ℝ}
   · exact ⟨1, one_pos, fun k x ↦ by simp [Subsingleton.elim x 0]⟩
   have := FiniteDimensional.completeSpace ℂ E
   let g := LinearMap.toContinuousLinearMap f
-  have hr : 0 < r := by
-    obtain ⟨μ, hμ⟩ := f.exists_eigenvalue
-    exact (norm_nonneg μ).trans_lt (hf μ hμ)
-  have hρ := spectrum.spectralRadius_lt_of_forall_lt g (r := r.toNNReal) fun μ hμ ↦ by
-    rw [ContinuousLinearMap.spectrum_eq, coe_toContinuousLinearMap,
-      ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
-    rw [eNorm_eq_nnNorm, ENNReal.coe_lt_coe, Real.lt_toNNReal_iff_coe_lt, coe_nnNorm]
-    exact hf μ hμ
-  rw [spectrum.spectralRadius_eq_gelfandRadius, ← ENNReal.ofReal_coe_nnreal,
-    Real.coe_toNNReal _ hr.le, ENNReal.ofReal_lt_ofReal_iff hr] at hρ
+  obtain ⟨μ, hμ⟩ := f.exists_eigenvalue
+  lift r to NNReal using (norm_nonneg μ).trans (hf μ hμ).le
+  have hρ := spectrum.spectralRadius_lt_of_forall_lt g (r := r) fun μ hμ ↦ by
+    rw [ContinuousLinearMap.spectrum_eq, ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
+    exact_mod_cast hf μ hμ
+  rw [spectrum.spectralRadius_eq_gelfandRadius,
+    ENNReal.ofReal_lt_coe_iff (gelfandRadius_nonneg g)] at hρ
   obtain ⟨C, hC, hCk⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt g hρ
   refine ⟨C, hC, fun k x ↦ ?_⟩
-  calc ‖(f ^ k) x‖ = ‖(g ^ k) x‖ := by
-        rw [pow_apply_eq_iterate, pow_apply_eq_iterate, coe_toContinuousLinearMap']
+  calc ‖(f ^ k) x‖ = ‖(g ^ k) x‖ := by simp [g, FunLike.coe_pow_eq_iterate]
     _ ≤ ‖g ^ k‖ * ‖x‖ := (g ^ k).le_opNorm x
     _ ≤ C * r ^ k * ‖x‖ := by gcongr; exact hCk k
 

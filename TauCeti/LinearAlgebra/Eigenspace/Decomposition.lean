@@ -26,6 +26,9 @@ endomorphism may be defined by prescribing a scalar on each of them.
 
 * `Module.End.maxGenEigenspace_zero_eq_bot_of_injective`: an injective endomorphism has no
   generalized eigenvectors with eigenvalue `0`.
+* `Module.End.HasEigenvalue.of_restrict_biSup_maxGenEigenspace_ne`: an eigenvalue of the
+  restriction of an endomorphism to the sum of its generalized eigenspaces for the eigenvalues
+  other than `μ` is an eigenvalue of the endomorphism other than `μ`.
 * `Module.End.isInternal_maxGenEigenspace`: the generalized eigenspaces form an internal direct
   sum.
 * `Module.End.scalarOn`: the endomorphism acting on the generalized `μ`-eigenspace of `F` by a
@@ -51,6 +54,21 @@ theorem maxGenEigenspace_zero_eq_bot_of_injective {R M : Type*} [CommRing R] [Ad
     rw [FunLike.coe_pow_eq_iterate]
     exact hF.iterate k
   exact (Submodule.mem_bot R).mpr ((injective_iff_map_eq_zero _).mp hinj v hk)
+
+/-- An eigenvalue of the restriction of `f` to the sum of its generalized eigenspaces for the
+eigenvalues other than `μ` is an eigenvalue of `f` other than `μ`. -/
+theorem HasEigenvalue.of_restrict_biSup_maxGenEigenspace_ne {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [IsDomain R] [IsTorsionFree R M] {f : End R M} {μ ν : R}
+    {hf : ∀ x ∈ ⨆ (ν : R) (_ : ν ≠ μ), f.maxGenEigenspace ν,
+      f x ∈ ⨆ (ν : R) (_ : ν ≠ μ), f.maxGenEigenspace ν}
+    (h : HasEigenvalue (f.restrict hf) ν) : f.HasEigenvalue ν ∧ ν ≠ μ := by
+  obtain ⟨x, hx⟩ := h.exists_hasEigenvector
+  have hxf : (x : M) ∈ f.eigenspace ν := f.eigenspace_restrict_le_eigenspace hf ν ⟨x, hx.1, rfl⟩
+  have hx0 : (x : M) ≠ 0 := by simpa using hx.2
+  refine ⟨hasEigenvalue_of_hasEigenvector ⟨hxf, hx0⟩, fun hνμ ↦ hx0 ?_⟩
+  subst hνμ
+  exact Submodule.disjoint_def.1 (f.independent_maxGenEigenspace.disjoint_biSup
+    (y := {μ | μ ≠ ν}) fun h ↦ h rfl) x (eigenspace_le_maxGenEigenspace hxf) x.property
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [IsAlgClosed K]
   [FiniteDimensional K V]
