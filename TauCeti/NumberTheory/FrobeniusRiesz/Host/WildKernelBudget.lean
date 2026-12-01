@@ -29,7 +29,7 @@ open Filter Real Set
 
 namespace TauCeti
 
-private theorem log_dyadicHost_conductor_mul_le {x α κ : ℝ} {f n q d t : ℕ}
+private theorem log_lcm_two_pow_mul_le {x α κ : ℝ} {f n q d t : ℕ}
     (hN : Nat.lcm (2 ^ (n + 2)) f * q * d * t ≠ 0)
     (hn : (2 : ℝ) ^ n ≤ x ^ α) (ht : (t : ℝ) ≤ x ^ κ) :
     log ((Nat.lcm (2 ^ (n + 2)) f : ℝ) * q * d * t) ≤
@@ -50,11 +50,12 @@ private theorem log_dyadicHost_conductor_mul_le {x α κ : ℝ} {f n q d t : ℕ
     log_mul (by exact_mod_cast hL) (by exact_mod_cast hq)]
   linarith only [hn', ht', hlcm]
 
-/-- The arithmetic budget for the dyadic host of base conductor `f` at layer `n`, with
+/-- Eventually `(lcm (2 ^ (n + 2)) f * q * d * t) ^ C + exp (x ^ (ε / 2)) ≤ exp (x ^ ε)`. This is
+the arithmetic budget for the dyadic host of base conductor `f` at layer `n`, with
 auxiliary primes `q,d` and twist cutoff `t`. The cutoff in `x` depends only on the fixed
 base conductor and exponents, not on the layer, twist cutoff or auxiliary primes.
 The comparison needs only the indicated bounds on their sizes, not primality or coprimality. -/
-theorem eventually_dyadicHost_conductor_rpow_add_exp_le {ε : ℝ} (hε : 0 < ε) (f : ℕ)
+theorem eventually_lcm_mul_rpow_add_exp_le_exp_rpow {ε : ℝ} (hε : 0 < ε) (f : ℕ)
     (α κ C : ℝ) :
     ∀ᶠ x : ℝ in atTop, ∀ {n t q d : ℕ}, (2 : ℝ) ^ n ≤ x ^ α → (t : ℝ) ≤ x ^ κ →
       log q + log d ≤ x ^ (ε / 4) →
@@ -82,7 +83,7 @@ theorem eventually_dyadicHost_conductor_rpow_add_exp_le {ε : ℝ} (hε : 0 < ε
         exact (zero_rpow_le_one C).trans (one_le_exp (by positivity))
       · have hN₁ : (1 : ℝ) ≤ (Nat.lcm (2 ^ (n + 2)) f : ℝ) * q * d * t := by
           exact_mod_cast Nat.one_le_iff_ne_zero.mpr hN
-        have hs := log_dyadicHost_conductor_mul_le hN hn ht
+        have hs := log_lcm_two_pow_mul_le hN hn ht
         have hblog : (α + κ) * log x + 2 * log 2 + log f ≤ B * log x := by
           calc
             _ ≤ |α + κ| * log x + |2 * log 2 + log f| * log x := by
@@ -106,8 +107,8 @@ which the window estimate with exponent `ε / 2` is applied. On every scale abov
 scale, the natural twist cutoff is at least two and the conductor term fits into the remaining
 exponential budget, simultaneously for every eligible layer. In particular these conclusions
 apply on the full selected window without moving its left endpoint. -/
-theorem eventually_dyadicHost_window_budget {ε κ J : ℝ} (hε : 0 < ε) (hκ : 0 < κ)
-    (hJ : 0 < J) (f : ℕ) (α C : ℝ) :
+theorem eventually_forall_ge_rpow_lcm_mul_floor_rpow_add_exp_le_exp_rpow {ε κ J : ℝ} (hε : 0 < ε)
+    (hκ : 0 < κ) (hJ : 0 < J) (f : ℕ) (α C : ℝ) :
     ∀ᶠ X : ℝ in atTop, ∀ {q d : ℕ},
       let Y₀ := X ^ (1 / J)
       log q + log d ≤ Y₀ ^ (ε / 4) →
@@ -115,7 +116,7 @@ theorem eventually_dyadicHost_window_budget {ε κ J : ℝ} (hε : 0 < ε) (hκ 
         ∀ x ≥ Y₀, 2 ≤ ⌊x ^ κ⌋₊ ∧ ∀ n : ℕ, (2 : ℝ) ^ n ≤ x ^ α →
           ((Nat.lcm (2 ^ (n + 2)) f : ℝ) * q * d * ⌊x ^ κ⌋₊) ^ C + exp (x ^ (ε / 2)) ≤
             exp (x ^ ε) := by
-  obtain ⟨x₀, hx₀⟩ := ((eventually_dyadicHost_conductor_rpow_add_exp_le hε f α κ C).and
+  obtain ⟨x₀, hx₀⟩ := ((eventually_lcm_mul_rpow_add_exp_le_exp_rpow hε f α κ C).and
     ((tendsto_rpow_atTop hκ).eventually_ge_atTop (2 : ℝ))).exists_forall_of_atTop
   filter_upwards [eventually_ge_atTop (1 : ℝ),
     (tendsto_rpow_atTop (one_div_pos.mpr hJ)).eventually_ge_atTop x₀] with X hX hX₀
