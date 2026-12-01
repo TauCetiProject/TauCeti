@@ -81,7 +81,8 @@ the two bases have the same class, whether or not some of their components vanis
 `TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`). The
 componentwise inverse `a ↦ a⁺` of `Q` (`IsArtinianRing.componentwiseInv`), which inverts each
 nonzero field component and keeps the zero ones, descends to these classes, since it sends
-`± m g * a` to `± m g⁻¹ * a⁺` (`TauCeti.TorsionClass.componentwiseInv`).
+`± m g * a` to `± m g⁻¹ * a⁺` (`TauCeti.TorsionClass.componentwiseInv`), and it commutes with
+transporting classes along ring homomorphisms (`TauCeti.TorsionClass.map_componentwiseInv`).
 
 ## Main definitions
 
@@ -117,6 +118,8 @@ nonzero field component and keeps the zero ones, descends to these classes, sinc
   `TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one`: the class of the
   componentwise torsion modulo signed deck monomials does not change when the bases change by
   signed deck monomials.
+* `TauCeti.TorsionClass.map_componentwiseInv`: naturality of the componentwise inverse of torsion
+  classes.
 
 ## References
 
@@ -453,6 +456,16 @@ theorem componentwiseInv_componentwiseInv (a : TorsionClass m') :
     componentwiseInv m' (componentwiseInv m' a) = a := by
   obtain ⟨a, rfl⟩ := mk_surjective m' a
   simp
+
+/-- **Naturality of the componentwise inverse of torsion classes**: transporting classes along a
+ring homomorphism `g : Q →+* Q'` between reduced Artinian rings that respects deck monomials
+commutes with the componentwise inverses (`IsArtinianRing.map_componentwiseInv`). -/
+theorem map_componentwiseInv {Q' : Type*} [CommRing Q'] [IsArtinianRing Q'] [IsReduced Q']
+    {n' : G →* Q'ˣ} (g : Q →+* Q') (hg : ∀ h, Units.map g (m' h) = n' h)
+    (a : TorsionClass m') :
+    map g hg (componentwiseInv m' a) = componentwiseInv n' (map g hg a) := by
+  obtain ⟨a, rfl⟩ := mk_surjective m' a
+  simp [IsArtinianRing.map_componentwiseInv]
 
 /-- **Torsion classes do not depend on bases chosen up to signed deck monomials.** If the
 determinant of each `c' i` with respect to `c i` has trivial class, that is, is a signed deck
