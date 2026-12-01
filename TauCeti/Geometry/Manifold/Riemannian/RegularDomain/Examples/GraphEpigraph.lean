@@ -31,7 +31,11 @@ Since `Hess f(v, v') = w''(x) v₀ v'₀`, the second fundamental form of the bo
 (`TauCeti.boundarySecondFundamentalForm_graphEpigraph_apply`), and a nonzero tangent vector of the
 boundary has nonzero first coordinate, since it lies on the line `v₁ = w'(x) v₀`. Hence the boundary
 is convex at `q` exactly when `w''(x) ≥ 0` (`TauCeti.isConvexAt_graphEpigraph_iff`), and strictly
-convex exactly when `w''(x) > 0` (`TauCeti.isStrictlyConvexAt_graphEpigraph_iff`).
+convex exactly when `w''(x) > 0` (`TauCeti.isStrictlyConvexAt_graphEpigraph_iff`). The induced
+metric of the boundary is `h_q(u, u') = (1 + w'(x)²) (dj dι u)₀ (dj dι u')₀`
+(`TauCeti.boundaryInducedForm_graphEpigraph_apply`), so `II_q = κ h_q` for the curvature
+`κ = w''(x) / (1 + w'(x)²)^{3/2}` of the graph
+(`TauCeti.boundarySecondFundamentalForm_graphEpigraph_eq_smul`).
 -/
 
 public section
@@ -353,5 +357,70 @@ theorem isStrictlyConvexAt_graphEpigraph_iff (hw : ContDiff ℝ ∞ w)
   rw [isStrictlyConvexAt_iff_of_eq_mul hb h, div_pos_iff_of_pos_right (norm_pos_iff.2
     ((isRegularValue_graphSub (hw.differentiable (by simp)) _).isRegularPoint
       rfl).mgradient_ne_zero)]
+
+/-- **The induced metric of the graph `y = w(x)`** at `q = (x, w(x))`:
+`h_q(u, u') = (1 + w'(x)²) (dj dι u)₀ (dj dι u')₀`, since tangent vectors lie on the line
+`v₁ = w'(x) v₀`. -/
+theorem boundaryInducedForm_graphEpigraph_apply (hw : ContDiff ℝ ∞ w)
+    (q : letI := graphEpigraphChartedSpace hw
+      (𝓡∂ (1 + 1)).boundary (graphEpigraph w))
+    (u u' : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) q) :
+    letI := graphEpigraphChartedSpace hw
+    haveI := isManifold_graphEpigraph hw
+    letI := graphEpigraphRiemannianBundle hw
+    boundaryInducedForm q u u' =
+      (1 + deriv w ((q : ℝ²) 0) ^ 2) * π₀ (mfderiv (𝓡∂ (1 + 1)) 𝓘(ℝ, ℝ²)
+        (Subtype.val : graphEpigraph w → ℝ²) q
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) (𝓡∂ (1 + 1))
+          (Subtype.val : (𝓡∂ (1 + 1)).boundary (graphEpigraph w) → graphEpigraph w) q u)) *
+        π₀ (mfderiv (𝓡∂ (1 + 1)) 𝓘(ℝ, ℝ²)
+        (Subtype.val : graphEpigraph w → ℝ²) q
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) (𝓡∂ (1 + 1))
+          (Subtype.val : (𝓡∂ (1 + 1)).boundary (graphEpigraph w) → graphEpigraph w) q u')) := by
+  let := graphEpigraphChartedSpace hw
+  have := isManifold_graphEpigraph hw
+  let := graphEpigraphRiemannianBundle hw
+  rw [boundaryInducedForm_scalarRegularSublevel_apply (contMDiff_graphSub hw)
+    (isRegularValue_graphSub (hw.differentiable (by simp)) 0)
+    (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 2)) q u u']
+  -- On the line `v₁ = d v₀`, the inner product of the plane is `(1 + d²) v₀ v'₀`.
+  have key (d : ℝ) (a b : ℝ²) (ha : π₁ a = d * π₀ a) (hb : π₁ b = d * π₀ b) :
+      inner ℝ a b = (1 + d ^ 2) * π₀ a * π₀ b := by
+    simp only [EuclideanSpace.proj, PiLp.proj_apply] at ha hb ⊢
+    rw [EuclideanSpace.inner_eq_star_dotProduct]
+    simp only [dotProduct, Fin.sum_univ_two, star_trivial]
+    rw [ha, hb]
+    ring
+  rw [TauCeti.Manifold.inner_tangentSpace_vectorSpace]
+  exact key _ _ _ (proj_one_mfderiv_graphEpigraph hw q u) (proj_one_mfderiv_graphEpigraph hw q u')
+
+/-- **The curvature of the graph `y = w(x)`.** At `q = (x, w(x))` the second fundamental form of
+the boundary of the region above the graph is `κ` times the induced metric, for the curvature
+`κ = w''(x) / (1 + w'(x)²)^1.5` of the graph. -/
+theorem boundarySecondFundamentalForm_graphEpigraph_eq_smul (hw : ContDiff ℝ ∞ w)
+    (q : letI := graphEpigraphChartedSpace hw
+      (𝓡∂ (1 + 1)).boundary (graphEpigraph w)) :
+    letI := graphEpigraphChartedSpace hw
+    haveI := isManifold_graphEpigraph hw
+    letI := graphEpigraphRiemannianBundle hw
+    haveI := isContMDiffRiemannianBundle_graphEpigraph hw
+    boundarySecondFundamentalForm q =
+      (deriv^[2] w ((q : ℝ²) 0) / √(1 + deriv w ((q : ℝ²) 0) ^ 2) ^ 3) •
+        boundaryInducedForm q := by
+  let := graphEpigraphChartedSpace hw
+  have := isManifold_graphEpigraph hw
+  let := graphEpigraphRiemannianBundle hw
+  have := isContMDiffRiemannianBundle_graphEpigraph hw
+  have hd : Differentiable ℝ w := hw.differentiable (by simp)
+  ext u u'
+  rw [LinearMap.smul_apply, LinearMap.smul_apply, boundarySecondFundamentalForm_graphEpigraph_apply,
+    boundaryInducedForm_graphEpigraph_apply, norm_mgradient_graphSub _ (hd _), smul_eq_mul]
+  have hpos : 0 < 1 + deriv w ((q : ℝ²) 0) ^ 2 := by positivity
+  have hs : √(1 + deriv w ((q : ℝ²) 0) ^ 2) ^ 2 = 1 + deriv w ((q : ℝ²) 0) ^ 2 :=
+    Real.sq_sqrt hpos.le
+  have hs0 : √(1 + deriv w ((q : ℝ²) 0) ^ 2) ≠ 0 := (Real.sqrt_pos.2 hpos).ne'
+  set s := √(1 + deriv w ((q : ℝ²) 0) ^ 2)
+  rw [← hs]
+  field_simp
 
 end TauCeti

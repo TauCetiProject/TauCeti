@@ -34,6 +34,8 @@ classical specialization at `v = 1` at the same time.
 ## Main definitions
 
 * `TauCeti.laurentQuantumInteger r`: the quantum integer `[r]_v` in `ℤ[v, v⁻¹]`.
+* `TauCeti.laurentParameter K`: the image of `v` in a `ℤ[v, v⁻¹]`-algebra field `K`, generic
+  when `ℤ[v, v⁻¹] → K` is injective (`TauCeti.isGenericQuantumParameter_laurentParameter`).
 
 ## Main results
 
@@ -167,5 +169,36 @@ theorem laurentQuantumInteger_add (a b : ℤ) :
   refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
   simp only [map_add, map_mul, laurentEval_T, laurentEval_laurentQuantumInteger hu,
     Units.val_zpow_eq_zpow_val, quantumInteger_add]
+
+/-! ### The image of `v` in a field -/
+
+section Parameter
+
+variable (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
+
+/-- The image `v ∈ K` of the variable `T` of `ℤ[v, v⁻¹] = ℤ[T;T⁻¹]` in a `ℤ[T;T⁻¹]`-algebra field,
+for instance the field of fractions `ℚ(v)`. -/
+noncomputable def laurentParameter : K := algebraMap ℤ[T;T⁻¹] K (T 1)
+
+theorem laurentParameter_def : laurentParameter K = algebraMap ℤ[T;T⁻¹] K (T 1) := (rfl)
+
+/-- The Laurent monomial `T n` maps to `v ^ n`. -/
+@[simp] theorem algebraMap_T_eq_laurentParameter_zpow (n : ℤ) :
+    algebraMap ℤ[T;T⁻¹] K (T n) = laurentParameter K ^ n :=
+  LaurentPolynomial.algebraMap_T_zpow n
+
+theorem laurentParameter_ne_zero : laurentParameter K ≠ 0 :=
+  ((LaurentPolynomial.isUnit_T 1).map (algebraMap ℤ[T;T⁻¹] K)).ne_zero
+
+/-- When `ℤ[v, v⁻¹] → K` is injective, `v` is not a root of unity. -/
+theorem isGenericQuantumParameter_laurentParameter [FaithfulSMul ℤ[T;T⁻¹] K] :
+    IsGenericQuantumParameter (laurentParameter K) := by
+  refine isGenericQuantumParameter_iff.mpr ⟨laurentParameter_ne_zero K, fun n hn h => ?_⟩
+  rw [← zpow_natCast, ← algebraMap_T_eq_laurentParameter_zpow,
+    ← map_one (algebraMap ℤ[T;T⁻¹] K), ← LaurentPolynomial.T_zero (R := ℤ)] at h
+  exact T_sub_T_ne_zero (R := ℤ) (by omega)
+    (sub_eq_zero.mpr (FaithfulSMul.algebraMap_injective _ _ h))
+
+end Parameter
 
 end TauCeti
