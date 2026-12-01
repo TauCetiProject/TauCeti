@@ -52,18 +52,21 @@ these local parametrices is a right parametrix of `P - z`:
 
 and the remainder gains `N` orders uniformly in `z`: for every real `r` there is `C` with
 `‖∑ᵢ (Op(Tᵢ(z)) (ψᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ‖_{H^{r + N}(M)} ≤ C ‖u‖_{H^r(M)}` for all `z ∈ Λ` and all
-smooth `u`, in the norms of the chart readings through the `φᵢ` (`TauCeti.chartReading`). This is
-the identity `(A + t) B t = 1 + R t`, with remainders bounded uniformly in `t`, through which
-approximate resolvents compute the negative powers of a strictly positive elliptic operator
-(`TauCeti.IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_sub`).
+smooth `u`, in the norms of the chart readings through the `φᵢ` (`TauCeti.chartReading`). For
+`z = -t` with `t ≥ R`, this is the smooth-function form of the identity `(A + t) B t = 1 + R t`
+through which approximate resolvents compute the negative powers of a strictly positive elliptic
+operator (`TauCeti.IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_sub`).
+That theorem needs more than this file provides: `B t` and the remainder `R t` must still be
+extended to bounded operators on `L²(M)`, for all `t > 0` rather than only large `t`, with
+measurable dependence on `t`.
 
 ## Main results
 
-* `TauCeti.complexifyLinearMap_complexCutoffPullback_eq_quantizeSchwartzValue`: a differential
-  operator applied to a function pulled back from a chart is the pullback of the quantization of
-  its chart symbol.
 * `TauCeti.exists_complexifyLinearMap_rightParametrix_sub_smul_eq_add`: the right parametrix of
-  `P - z` in one chart.
+  `P - z` in one chart. It reads `P` on functions pulled back from the chart through
+  `TauCeti.complexifyLinearMap_complexCutoffPullback_eq_quantizeSchwartzValue`, and the symbol of
+  its chart compression as a differential symbol through
+  `TauCeti.ClassicalSymbol.ofDifferentialOperator_eq_ofDifferentialSymbol`.
 * `TauCeti.exists_complexifyLinearMap_sum_rightParametrix_sub_smul_eq_add`: the right parametrix of
   `P - z` on a compact manifold, with remainder bounded `H^r(M) → H^{r + N}(M)` uniformly in `z`.
 
@@ -96,76 +99,6 @@ section Principal
 
 variable (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-
-section Coordinates
-
-variable (D' : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
-  C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
-  C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ 2)
-
-/-- The coefficients `c_α • id` of the coordinate expression of `D'` are smooth. -/
-private theorem contDiff_coordinateCoeff_smul_id (α : Fin n → ℕ) :
-    ContDiff ℝ ∞ fun x ↦ (coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord
-      D'.val α x : ℂ) • ContinuousLinearMap.id ℂ ℂ :=
-  (Complex.ofRealCLM.contDiff.comp (coordinateCoeff _ D'.val α).contMDiff.contDiff).smul
-    contDiff_const
-
-/-- The multi-indices of the coordinate expression of an operator of order `2` have length at
-most `2`. -/
-private theorem sum_le_two_of_mem {α : Fin n → ℕ}
-    (hα : α ∈ (range (2 + 1)).biUnion (piAntidiag univ)) : ∑ i, α i ≤ 2 := by
-  obtain ⟨k, hk, hαk⟩ := mem_biUnion.1 hα
-  exact (mem_piAntidiag.1 hαk).1.trans_le (Nat.lt_succ_iff.1 (mem_range.1 hk))
-
-/-- The full symbol of `ofDifferentialOperator ℂ D'` is the differential symbol of the coordinate
-expression of `D'`. -/
-private theorem coefficient_toSymbol_ofDifferentialOperator_eq_differentialSymbol :
-    (ClassicalSymbol.ofDifferentialOperator ℂ D').toSymbol.coefficient =
-      differentialSymbol (k := fun α : Fin n → ℕ ↦ ∑ i, α i)
-        ((range (2 + 1)).biUnion (piAntidiag univ))
-        (fun α j ↦ (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (multiIndexWord α j))
-        (fun α x ↦ (coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord
-          D'.val α x : ℂ) • ContinuousLinearMap.id ℂ ℂ) := by
-  have key := ClassicalSymbol.coefficient_toSymbol_ofDifferentialSymbol (V := ℂ) (W := ℂ)
-    (k := fun α : Fin n → ℕ ↦ ∑ i, α i) 2 ((range (2 + 1)).biUnion (piAntidiag univ))
-    (fun α j ↦ (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (multiIndexWord α j))
-    (fun α x ↦ (coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord
-        D'.val α x : ℂ) • ContinuousLinearMap.id ℂ ℂ)
-    (fun α _ ↦ contDiff_coordinateCoeff_smul_id D' α) fun _ hα ↦ sum_le_two_of_mem hα
-  rwa [← ClassicalSymbol.ofDifferentialOperator_eq_ofDifferentialSymbol] at key
-
-/-- On Schwartz input, the quantization of `ofDifferentialOperator ℂ D'` is the coordinate
-expression of `D'`. -/
-private theorem quantizeSchwartzValue_ofDifferentialOperator_eq_sum (u : 𝓢(CoordinateSpace n, ℂ))
-    (x : CoordinateSpace n) :
-    quantizeSchwartzValue (ClassicalSymbol.ofDifferentialOperator ℂ D').toSymbol.coefficient u x =
-      ∑ α ∈ (range (2 + 1)).biUnion (piAntidiag univ),
-        ((coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord D'.val α x : ℂ) •
-          ContinuousLinearMap.id ℂ ℂ)
-          (∂^{fun j ↦ (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (multiIndexWord α j)} u x) := by
-  rw [coefficient_toSymbol_ofDifferentialOperator_eq_differentialSymbol,
-    quantizeSchwartzValue_differentialSymbol]
-
-/-- The summands of order `2` of the coordinate expression of `D'` make up the principal symbol of
-`ofDifferentialOperator ℂ D'` at nonzero frequencies. -/
-private theorem differentialSymbol_filter_eq_coefficient_principal (x : CoordinateSpace n)
-    {ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
-    differentialSymbol (k := fun α : Fin n → ℕ ↦ ∑ i, α i)
-        {α ∈ (range (2 + 1)).biUnion (piAntidiag univ) | ∑ i, α i = 2}
-        (fun α j ↦ (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (multiIndexWord α j))
-        (fun α x ↦ (coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord
-          D'.val α x : ℂ) • ContinuousLinearMap.id ℂ ℂ) (x, ξ) =
-      (ClassicalSymbol.ofDifferentialOperator ℂ D').principal.coefficient (x, ξ) := by
-  have key := ClassicalSymbol.coefficient_principal_ofDifferentialSymbol (V := ℂ) (W := ℂ)
-    (k := fun α : Fin n → ℕ ↦ ∑ i, α i) (x := x) 2 ((range (2 + 1)).biUnion (piAntidiag univ))
-    (fun α j ↦ (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (multiIndexWord α j))
-    (fun α x ↦ (coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord
-        D'.val α x : ℂ) • ContinuousLinearMap.id ℂ ℂ)
-    (fun α _ ↦ contDiff_coordinateCoeff_smul_id D' α) (fun _ hα ↦ sum_le_two_of_mem hα) hξ
-  rw [← ClassicalSymbol.ofDifferentialOperator_eq_ofDifferentialSymbol] at key
-  exact key.symm
-
-end Coordinates
 
 /-- The principal symbol of the chart compression of `D` by `θ` at a point of the chart target is
 the real number `-θ(x)² σ(D)(ξ ∘ de)` times the identity, read here as the real part of its value
@@ -277,80 +210,27 @@ private theorem exists_isOpen_differentialSymbol_eq_smul_chartCompression
       smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0) :
     ∃ U : Set (CoordinateSpace n), IsOpen U ∧ K ⊆ U ∧ ∃ μ : ℝ, 0 < μ ∧ ∀ x ∈ U, ∀ ξ,
       ∃ q : ℝ, μ * ‖ξ‖ ^ 2 ≤ q ∧
-        differentialSymbol (k := fun α : Fin n → ℕ ↦ ∑ i, α i)
-          {α ∈ (range (2 + 1)).biUnion (piAntidiag univ) | ∑ i, α i = 2}
-          (fun α j ↦ (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (multiIndexWord α j))
-          (fun α x ↦ (coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord
-            (e.chartCompressionDifferentialOperators he θ θ 2 D).val α x : ℂ) •
-              ContinuousLinearMap.id ℂ ℂ) (x, ξ) = (q : ℂ) • ContinuousLinearMap.id ℂ ℂ := by
+        differentialSymbol {α ∈ ClassicalSymbol.coordinateIndices n 2 | ∑ i, α i = 2}
+          ClassicalSymbol.coordinateWord (ClassicalSymbol.coordinateCoeffMap ℂ
+            (e.chartCompressionDifferentialOperators he θ θ 2 D)) (x, ξ) =
+          (q : ℂ) • ContinuousLinearMap.id ℂ ℂ := by
   obtain ⟨U, hU, hKU, hUt, μ, hμ, hμU⟩ :=
     exists_isOpen_mul_le_re_coefficient_principal he θ hK hKθ hD
   refine ⟨U, hU, hKU, μ, hμ, fun x hx ξ ↦ ?_⟩
   rcases eq_or_ne ξ 0 with rfl | hξ
   · -- At `ξ = 0` the summands of order `2` vanish.
     refine ⟨0, by simp, ?_⟩
-    have h0 := differentialSymbol_smul_snd (k := fun α : Fin n → ℕ ↦ ∑ i, α i)
-      {α ∈ (range (2 + 1)).biUnion (piAntidiag univ) | ∑ i, α i = 2}
-      (fun α j ↦ (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (multiIndexWord α j))
-      (fun α x ↦ (coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord
-        (e.chartCompressionDifferentialOperators he θ θ 2 D).val α x : ℂ) •
-          ContinuousLinearMap.id ℂ ℂ) (d := 2) (fun α hα ↦ (mem_filter.1 hα).2) x 0 0
+    have h0 := differentialSymbol_smul_snd
+      {α ∈ ClassicalSymbol.coordinateIndices n 2 | ∑ i, α i = 2} ClassicalSymbol.coordinateWord
+      (ClassicalSymbol.coordinateCoeffMap ℂ (e.chartCompressionDifferentialOperators he θ θ 2 D))
+      (d := 2) (fun α hα ↦ (mem_filter.1 hα).2) x 0 0
     rw [Complex.ofReal_zero, zero_smul ℂ (ContinuousLinearMap.id ℂ ℂ)]
     simpa using h0
   -- Elsewhere they make up the principal symbol.
-  exact ⟨_, hμU x hx ξ hξ, (differentialSymbol_filter_eq_coefficient_principal _ x hξ).trans
-    (coefficient_principal_ofDifferentialOperator_eq_re_smul he θ (hUt hx) hξ)⟩
+  rw [← ClassicalSymbol.coefficient_principal_ofDifferentialOperator_eq_differentialSymbol _ hξ]
+  exact ⟨_, hμU x hx ξ hξ, coefficient_principal_ofDifferentialOperator_eq_re_smul he θ (hUt hx) hξ⟩
 
 end Principal
-
-/-! ### The operator on functions pulled back from a chart -/
-
-/-- **A differential operator on a function pulled back from a chart.** Let `w` be a Schwartz
-function on `ℝⁿ` and `θ` a cutoff in the target of a chart `e` with `θ = 1` on the support of `w`.
-The complexification of a differential operator `D` of order at most `m` sends the function
-`(θ w) ∘ e` on `M`, extended by `0`, to the pullback `(θ · Op(a) w) ∘ e` of the quantization of
-the symbol `a` of the chart compression of `D` by `θ`
-(`TauCeti.ClassicalSymbol.ofDifferentialOperator`). -/
-theorem complexifyLinearMap_complexCutoffPullback_eq_quantizeSchwartzValue
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {m : ℕ}
-    (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ m)
-    {θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {w : 𝓢(CoordinateSpace n, ℂ)}
-    (hθw : ∀ y ∈ tsupport w, θ y = 1) :
-    ContMDiffMap.complexifyLinearMap D.val
-        (e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff w (w.smooth ⊤))) =
-      e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff
-        (quantizeSchwartzValue (ClassicalSymbol.ofDifferentialOperator ℂ
-          (e.chartCompressionDifferentialOperators he θ θ m D)).toSymbol.coefficient w)
-        (Symbol.contDiff_quantizeSchwartzValue _ w)) := by
-  set g := e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff w (w.smooth ⊤))
-  -- In the chart, `Op(a) w` is the chart compression `θ · (P g) ∘ e⁻¹`.
-  have hq (y : CoordinateSpace n) :
-      quantizeSchwartzValue (ClassicalSymbol.ofDifferentialOperator ℂ
-        (e.chartCompressionDifferentialOperators he θ θ m D)).toSymbol.coefficient w y =
-          θ y • ContMDiffMap.complexifyLinearMap D.val g (e.symm y) := by
-    rw [ClassicalSymbol.quantizeSchwartzValue_ofDifferentialOperator_eq_complexChartCompression,
-      complexChartCompression_apply]
-  have hwt : tsupport w ⊆ e.target := fun y hy ↦
-    θ.tsupport_subset (subset_tsupport _ (by simp [hθw y hy]))
-  -- Away from `e⁻¹(supp w)`, `g` vanishes nearby, so `P g` vanishes by locality.
-  have hzero (p : M) (hp : p ∉ e.symm '' tsupport w) :
-      ContMDiffMap.complexifyLinearMap D.val g p = 0 := by
-    refine complexifyLinearMap_apply_eq_zero_of_mem_differentialOperators D.property ?_
-    refine notMem_tsupport_iff_eventuallyEq.1 fun hpg ↦ hp ?_
-    obtain ⟨y, hy, rfl⟩ := tsupport_complexCutoffPullback_subset_inter he θ _ hpg
-    rw [ContMDiffMap.coe_ofContDiff] at hy
-    exact ⟨y, hy.2, rfl⟩
-  ext p
-  by_cases hp : p ∈ e.source
-  · rw [complexCutoffPullback_apply_of_mem he _ _ hp, ContMDiffMap.coe_ofContDiff, hq,
-      e.left_inv hp, smul_smul]
-    by_cases hpw : e p ∈ tsupport w
-    · rw [hθw _ hpw, mul_one, one_smul]
-    · have h0 := hzero p fun ⟨y, hy, hyp⟩ ↦ hpw (by rw [← hyp, e.right_inv (hwt hy)]; exact hy)
-      rw [h0, smul_zero]
-  · rw [complexCutoffPullback_apply_of_notMem he _ _ hp]
-    exact hzero p fun ⟨y, hy, hyp⟩ ↦ hp (hyp ▸ e.map_target (hwt hy))
 
 /-! ### The right parametrix in one chart -/
 
@@ -449,18 +329,17 @@ theorem exists_complexifyLinearMap_rightParametrix_sub_smul_eq_add
     he θ ψ.hasCompactSupport.isCompact hθψ hD
   obtain ⟨R, hR⟩ :=
     ParameterSymbol.exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add_of_laplaceType
-      (V := ℂ) (k := fun α : Fin n → ℕ ↦ ∑ i, α i) ((range (2 + 1)).biUnion (piAntidiag univ))
-      (fun α j ↦ (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (multiIndexWord α j))
-      (fun α x ↦ (coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord
-        (e.chartCompressionDifferentialOperators he θ θ 2 D).val α x : ℂ) •
-          ContinuousLinearMap.id ℂ ℂ)
-      (fun α _ ↦ contDiff_coordinateCoeff_smul_id _ α) (fun _ hα ↦ sum_le_two_of_mem hα)
-      hU hμ hc hprin φ.contDiff φ.hasCompactSupport ψ.contDiff ψ.hasCompactSupport hψU hφψ hN
+      (ClassicalSymbol.coordinateIndices n 2) ClassicalSymbol.coordinateWord
+      (ClassicalSymbol.coordinateCoeffMap ℂ (e.chartCompressionDifferentialOperators he θ θ 2 D))
+      (fun α _ ↦ ClassicalSymbol.contDiff_coordinateCoeffMap ℂ _ α)
+      (fun α hα ↦ ClassicalSymbol.sum_le_of_mem_coordinateIndices (α := α) hα) hU hμ hc hprin
+      φ.contDiff φ.hasCompactSupport ψ.contDiff ψ.hasCompactSupport hψU hφψ hN
   refine ⟨R, fun Λ hΛ ↦ ?_⟩
   obtain ⟨a, ha, T, haeq, hTψ, hTb, hTs, hT⟩ := hR Λ hΛ
   refine ⟨a, ha, T, ?_, hTψ, hTb, hTs, fun z hz u ↦ ?_⟩
   · filter_upwards [haeq] with x hx ξ z hz
-    rw [hx ξ z hz, coefficient_toSymbol_ofDifferentialOperator_eq_differentialSymbol]
+    rw [hx ξ z hz,
+      ClassicalSymbol.coefficient_toSymbol_ofDifferentialOperator_eq_differentialSymbol]
   -- The output `w = ψ · Op(Bₙ(z)) f` of the local parametrix, as a Schwartz function.
   set f := e.cutoffPushforwardSchwartz he φ u
   set Q := ((ParameterSymbol.ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ ℂ)
@@ -486,7 +365,7 @@ theorem exists_complexifyLinearMap_rightParametrix_sub_smul_eq_add
     · rw [hψφ y (subset_tsupport _ hy), mul_one]) hw
   rw [hgw]
   exact complexifyLinearMap_complexCutoffPullback_sub_smul_eq_add he hψφ hθψ hwψ _ fun x ↦ by
-    rw [quantizeSchwartzValue_ofDifferentialOperator_eq_sum, hloc x]
+    rw [ClassicalSymbol.quantizeSchwartzValue_ofDifferentialOperator_eq_sum, hloc x]
 
 /-! ### The right parametrix on a compact manifold -/
 
