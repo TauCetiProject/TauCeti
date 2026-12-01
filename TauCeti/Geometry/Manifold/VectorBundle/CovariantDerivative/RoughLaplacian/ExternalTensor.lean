@@ -78,14 +78,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiberBundle G W] [VectorBundle ℝ G W]
   {s : Π x : M, V x} {t : Π y : N, W y}
 
-/-- The section `q ↦ s q.1 ⊗ t q.2` of `V ⊠ W` is smooth, as a map into the total space. -/
-private theorem contMDiff_totalSpace_externalTensor_tmul (hs : CMDiff ∞ (T% s))
-    (ht : CMDiff ∞ (T% t)) :
-    ContMDiff (I.prod J) ((I.prod J).prod 𝓘(ℝ, ProjectiveTensor ℝ F G)) ∞
-      (fun q ↦ TotalSpace.mk' (ProjectiveTensor ℝ F G) (E := ExternalTensor ℝ V W) q
-        (s q.1 ⊗ₜ[ℝ] t q.2)) := by
-  simpa using (ContMDiffSection.externalTensor ⟨s, hs⟩ ⟨t, ht⟩).contMDiff
-
 variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
@@ -108,7 +100,7 @@ theorem secondCovariantDerivative_externalTensor_tmul_mk_zero (hs : CMDiff ∞ (
         ((w, 0) : TangentSpace I p.1 × TangentSpace J p.2) =
       (cov₁.secondCovariantDerivative (leviCivitaConnection I M) s p.1 v w ⊗ₜ[ℝ] t p.2 :
         ExternalTensor ℝ V W p) := by
-  have hσ := contMDiff_totalSpace_externalTensor_tmul hs ht
+  have hσ := ExternalTensor.contMDiff_totalSpace_tmul hs ht
   -- Extend `w` to a smooth field `Y` on `M`, and `(w, 0)` to the product field `(Y, 0)`.
   obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ w
   let Z : Π y : N, TangentSpace J y := fun _ ↦ 0
@@ -157,7 +149,7 @@ theorem secondCovariantDerivative_externalTensor_tmul_zero_mk (hs : CMDiff ∞ (
         ((0, w) : TangentSpace I p.1 × TangentSpace J p.2) =
       (s p.1 ⊗ₜ[ℝ] cov₂.secondCovariantDerivative (leviCivitaConnection J N) t p.2 v w :
         ExternalTensor ℝ V W p) := by
-  have hσ := contMDiff_totalSpace_externalTensor_tmul hs ht
+  have hσ := ExternalTensor.contMDiff_totalSpace_tmul hs ht
   -- Extend `w` to a smooth field `Y` on `N`, and `(0, w)` to the product field `(0, Y)`.
   obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq J E' ∞ w
   let Z : Π x : M, TangentSpace I x := fun _ ↦ 0

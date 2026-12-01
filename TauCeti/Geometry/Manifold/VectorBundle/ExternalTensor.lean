@@ -21,8 +21,9 @@ modelled on the projective tensor product of the model fibres, and a `C^n` vecto
 `M × N` when `V` and `W` are `C^n` vector bundles.
 
 For sections `s` of `V` and `t` of `W`, the section `(x, y) ↦ s x ⊗ t y` of `V ⊠ W`
-(`ContMDiffSection.externalTensor`) is `C^n` when `s` and `t` are, and it is supported in the
-product of their supports (`ContMDiffSection.tsupport_externalTensor_subset`). Its regularity is
+(`ContMDiffSection.externalTensor`, and `TauCeti.ExternalTensor.contMDiff_totalSpace_tmul` for
+its total-space form) is `C^n` when `s` and `t` are, and it is supported in the product of their
+supports (`ContMDiffSection.tsupport_externalTensor_subset`). Its regularity is
 read at each point in the trivialization of `V ⊠ W` induced by those of `V` and `W` there, where its
 coordinates are the pure tensors of those of `s` and `t`, so it needs no regularity of the
 transition maps of `V` and `W`.
@@ -114,6 +115,18 @@ theorem ExternalTensor.neg_tmul (v : V p.1) (w : W p.2) :
 theorem ExternalTensor.tmul_neg (v : V p.1) (w : W p.2) :
     (v ⊗ₜ[𝕜] (-w) : ExternalTensor 𝕜 V W p) = -(v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
   TensorProduct.tmul_neg _ _
+
+/-- `(v₁ + v₂) ⊗ w = v₁ ⊗ w + v₂ ⊗ w` in a fibre of `V ⊠ W`, for `vᵢ ∈ V x` and `w ∈ W y`. -/
+theorem ExternalTensor.add_tmul (v₁ v₂ : V p.1) (w : W p.2) :
+    ((v₁ + v₂) ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      (v₁ ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) + (v₂ ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.add_tmul _ _ _
+
+/-- `v ⊗ (w₁ + w₂) = v ⊗ w₁ + v ⊗ w₂` in a fibre of `V ⊠ W`, for `v ∈ V x` and `wᵢ ∈ W y`. -/
+theorem ExternalTensor.tmul_add (v : V p.1) (w₁ w₂ : W p.2) :
+    (v ⊗ₜ[𝕜] (w₁ + w₂) : ExternalTensor 𝕜 V W p) =
+      (v ⊗ₜ[𝕜] w₁ : ExternalTensor 𝕜 V W p) + (v ⊗ₜ[𝕜] w₂ : ExternalTensor 𝕜 V W p) :=
+  TensorProduct.tmul_add _ _ _
 
 /-- `(v₁ - v₂) ⊗ w = v₁ ⊗ w - v₂ ⊗ w` in a fibre of `V ⊠ W`, for `vᵢ ∈ V x` and `w ∈ W y`. -/
 theorem ExternalTensor.sub_tmul (v₁ v₂ : V p.1) (w : W p.2) :
@@ -299,5 +312,14 @@ theorem tsupport_externalTensor_subset (s : Cₛ^n⟮I; F, V⟯) (t : Cₛ^n⟮J
     exact TensorProduct.zero_tmul _ _
   · rw [externalTensor_apply, h]
     exact TensorProduct.tmul_zero _ _
+
+/-- For `C^n` sections `s` of `V` and `t` of `W`, the section `q ↦ s q.1 ⊗ t q.2` of `V ⊠ W` is
+`C^n` as a map into the total space: the total-space form of `ContMDiffSection.externalTensor`. -/
+theorem _root_.TauCeti.ExternalTensor.contMDiff_totalSpace_tmul {s : Π x : M, V x}
+    {t : Π y : N, W y} (hs : CMDiff n (T% s)) (ht : CMDiff n (T% t)) :
+    ContMDiff (I.prod J) ((I.prod J).prod 𝓘(𝕜, ProjectiveTensor 𝕜 F G)) n
+      (fun q ↦ TotalSpace.mk' (ProjectiveTensor 𝕜 F G) (E := ExternalTensor 𝕜 V W) q
+        (s q.1 ⊗ₜ[𝕜] t q.2)) := by
+  simpa using (externalTensor ⟨s, hs⟩ ⟨t, ht⟩).contMDiff
 
 end ContMDiffSection
