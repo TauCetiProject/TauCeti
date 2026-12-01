@@ -41,7 +41,9 @@ form `n * (Re (det A * det B)) ^ (1 / n) ≤ Re tr (A * B)`, applied to `√A * 
 positive-definite `A` equality holds exactly when `B` is a real multiple of `A⁻¹`. The mixed
 bound turns a lower bound on `det A * det B` into a lower bound on the trace pairing
 `Re tr (A * B)`, as in the complex Hessian equation estimates. Determinants and traces of
-Hermitian matrices are real; the statements take their real parts. Over `ℝ` the power forms
+Hermitian matrices are real; the statements take their real parts. The bound
+`λ ≤ exp (λ - 1)` on each eigenvalue gives the exponential form `Re det A ≤ exp (Re tr A - n)`
+(`Matrix.PosSemidef.re_det_le_exp_re_trace_sub_card`). Over `ℝ` the power forms
 `det A ≤ (tr A / n) ^ n` and `det A * det B ≤ (tr (A * B) / n) ^ n` follow; the latter is the
 pointwise step of the Aleksandrov–Bakelman–Pucci maximum principle. Read through the standard
 basis of `ℝⁿ`, it bounds `det T det A` by `(∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ / n)ⁿ` for a positive operator `T`
@@ -288,6 +290,16 @@ theorem PosSemidef.card_mul_re_det_rpow_le_re_trace {N : Matrix n n 𝕜} (hN : 
   calc (Fintype.card n : ℝ) * (∏ i, μ i) ^ (Fintype.card n : ℝ)⁻¹
       ≤ Fintype.card n * ((Fintype.card n : ℝ)⁻¹ * ∑ i, μ i) := by gcongr
     _ = ∑ i, μ i := by field_simp
+
+/-- **The exponential determinant–trace inequality.** For a positive-semidefinite `n × n` matrix
+`N`, `Re det N ≤ exp (Re tr N - n)`. For `n = 0` both sides are `1`. -/
+theorem PosSemidef.re_det_le_exp_re_trace_sub_card {N : Matrix n n 𝕜} (hN : N.PosSemidef) :
+    RCLike.re N.det ≤ Real.exp (RCLike.re N.trace - Fintype.card n) := by
+  rw [hN.isHermitian.re_det_eq_prod_eigenvalues, hN.isHermitian.re_trace_eq_sum_eigenvalues,
+    ← Finset.card_univ, ← nsmul_one, ← Finset.sum_const, ← Finset.sum_sub_distrib,
+    Real.exp_sum]
+  refine Finset.prod_le_prod₀ (fun i _ ↦ hN.eigenvalues_nonneg i) fun i _ ↦ ?_
+  linarith [Real.add_one_le_exp (hN.isHermitian.eigenvalues i - 1)]
 
 /-- **The equality case of the determinant–trace inequality.** For a positive-semidefinite
 `n × n` matrix `N`, `n * (Re det N) ^ (1 / n) = Re tr N` exactly when `N` is a real multiple

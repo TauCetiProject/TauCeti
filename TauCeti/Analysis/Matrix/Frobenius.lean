@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
@@ -68,6 +69,14 @@ and the inner product together.
   the squared norms of the entries.
 * `Matrix.frobenius_norm_sq_conj_unitary` — unitary conjugation preserves the squared norm.
 * `Matrix.frobenius_norm_sq_of_mem_unitaryGroup` — a unitary matrix has squared norm `card ι`.
+* `Matrix.frobenius_norm_toBlock_sq_eq_sum_ite` — the squared norm of a block is the sum of the
+  squared norms of the entries in its rows and columns.
+* `Matrix.frobenius_norm_lie_diagonal_sq` — the squared norm of the commutator `⁅diagonal d, A⁆`
+  is `∑ i, ∑ j, ‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2`; for the coordinate projection onto the indices
+  satisfying `p` it is the sum of the squared norms of the two off-diagonal blocks of `A`
+  (`Matrix.frobenius_norm_lie_diagonal_ite_sq`).
+* `Matrix.frobenius_norm_toBlock_not_eq_of_mem_unitaryGroup` — the two off-diagonal blocks of a
+  unitary matrix have the same norm.
 * `Matrix.frobenius_norm_sq_eq_card_add_of_conjTranspose_mul_self_eq` — if `Aᴴ * A = 1 + Bᴴ * B`,
   the squared Frobenius norm of `A` is its number of columns plus the squared Frobenius norm of `B`.
 * `Matrix.abs_apply_le_sqrt_trace_mul_transpose` — each entry of a real matrix is bounded in
@@ -417,6 +426,64 @@ theorem frobenius_norm_sq_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [Decidab
   rw [frobenius_inner_eq_trace_conjTranspose_mul, ← star_eq_conjTranspose,
     mem_unitaryGroup_iff'.mp hU, trace_one] at h
   exact_mod_cast h.symm
+
+/-- The squared Frobenius norm of the commutator of a diagonal matrix `diagonal d` with `A` is
+the sum of `‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2`. -/
+theorem frobenius_norm_lie_diagonal_sq {K : Type*} [NormedField K] [DecidableEq n] (d : n → K)
+    (A : Matrix n n K) :
+    ‖⁅diagonal d, A⁆‖ ^ 2 = ∑ i, ∑ j, ‖d i - d j‖ ^ 2 * ‖A i j‖ ^ 2 := by
+  rw [frobenius_norm_sq_eq_sum_norm_sq]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Ring.lie_def, Matrix.sub_apply, diagonal_mul, mul_diagonal, mul_comm (A i j), ← sub_mul,
+    norm_mul, mul_pow]
+
+/-- The squared Frobenius norm of the block of `A` on rows `p` and columns `q` is the sum of the
+squared norms of the entries of `A` in these rows and columns. -/
+theorem frobenius_norm_toBlock_sq_eq_sum_ite [SeminormedAddCommGroup E] (A : Matrix m n E)
+    (p : m → Prop) (q : n → Prop) [DecidablePred p] [DecidablePred q] :
+    ‖A.toBlock p q‖ ^ 2 = ∑ i, ∑ j, if p i ∧ q j then ‖A i j‖ ^ 2 else 0 := by
+  rw [frobenius_norm_sq_eq_sum_norm_sq]
+  simp only [toBlock_apply]
+  -- Sums over the subtypes `{i // p i}` and `{j // q j}` as cut-off sums over all indices.
+  rw [(Finset.sum_subtype (Finset.univ.filter p) (by simp)
+    fun i ↦ ∑ j : {j // q j}, ‖A i j‖ ^ 2).symm.trans (Finset.sum_filter _ _)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [(Finset.sum_subtype (Finset.univ.filter q) (by simp)
+    fun j ↦ ‖A i j‖ ^ 2).symm.trans (Finset.sum_filter _ _)]
+  by_cases hp : p i <;> simp [hp]
+
+/-- The squared Frobenius norm of the commutator of `A` with the coordinate projection onto the
+indices satisfying `p` is the sum of the squared Frobenius norms of the two off-diagonal blocks
+of `A`. -/
+theorem frobenius_norm_lie_diagonal_ite_sq {K : Type*} [NormedField K] [DecidableEq n]
+    (A : Matrix n n K) (p : n → Prop) [DecidablePred p] :
+    ‖⁅diagonal fun i ↦ if p i then (1 : K) else 0, A⁆‖ ^ 2 =
+      ‖A.toBlock p fun i ↦ ¬p i‖ ^ 2 + ‖A.toBlock (fun i ↦ ¬p i) p‖ ^ 2 := by
+  rw [frobenius_norm_lie_diagonal_sq, frobenius_norm_toBlock_sq_eq_sum_ite,
+    frobenius_norm_toBlock_sq_eq_sum_ite, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  by_cases hi : p i <;> by_cases hj : p j <;> simp [hi, hj]
+
+/-- The two off-diagonal blocks of a unitary matrix, on rows `p` and columns not in `p` and on
+rows not in `p` and columns `p`, have the same Frobenius norm. -/
+theorem frobenius_norm_toBlock_not_eq_of_mem_unitaryGroup [DecidableEq n] {U : Matrix n n 𝕜}
+    (hU : U ∈ unitaryGroup n 𝕜) (p : n → Prop) [DecidablePred p] :
+    ‖U.toBlock (fun i ↦ ¬p i) p‖ = ‖U.toBlock p fun i ↦ ¬p i‖ := by
+  have hrow : (U * Uᴴ).toBlock p p = 1 := by
+    rw [← star_eq_conjTranspose, mem_unitaryGroup_iff.mp hU, toBlock_one_self]
+  have hcol : (Uᴴ * U).toBlock p p = 1 := by
+    rw [← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp hU, toBlock_one_self]
+  rw [toBlock_mul_eq_add p p p, toBlock_conjTranspose, toBlock_conjTranspose] at hrow hcol
+  have hr := congrArg (fun M ↦ RCLike.re M.trace) hrow
+  have hc := congrArg (fun M ↦ RCLike.re M.trace) hcol
+  simp only [trace_add, map_add] at hr hc
+  rw [trace_mul_comm (U.toBlock p p), trace_mul_comm (U.toBlock p fun i ↦ ¬p i)] at hr
+  simp only [re_trace_conjTranspose_mul_self] at hr hc
+  have hsq : ‖U.toBlock (fun i ↦ ¬p i) p‖ ^ 2 = ‖U.toBlock p fun i ↦ ¬p i‖ ^ 2 := by
+    linarith
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
 
 open scoped Matrix.Norms.Frobenius in
 /-- Each entry of a real matrix is bounded in absolute value by the square root of the trace of
