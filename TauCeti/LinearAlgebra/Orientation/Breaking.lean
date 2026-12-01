@@ -381,23 +381,12 @@ theorem basis_orientation_eq_shortExactLeft_ker_comp_snd_iff (A : P ≃ₗ[K] K 
       prod (map (Fin 1) eU b.orientation) oq (finrank_self K) hc =
         prod ((u₁ * u₂) • (Basis.singleton (Fin 1) K).orientation) oq (finrank_self K) hc := by
     rw [← (map (Fin (1 + c)) (A.trans ((LinearEquiv.refl K K).prodCongr β))).injective.eq_iff,
-      map_trans, map_trans, T₁, T₂, h₁, map_units_smul, map_prod, map_refl, Equiv.refl_apply, h₂,
-      prod_units_smul_right, smul_smul, prod_units_smul_left]
-  -- The product orientation, a subspace-first orientation, determines its first factor.
-  have hinj {x y : Orientation K K (Fin 1)} :
-      prod x oq (finrank_self K) hc = prod y oq (finrank_self K) hc ↔ x = y := by
-    rw [← shortExact_inl_snd, ← shortExact_inl_snd, shortExact_inj_left]
-  -- A basis of `K` with vector `t` has orientation `t⁻¹` times the standard one.
-  have ht : (A (b 0)).1 ≠ 0 := eU.map_ne_zero_iff.2 (b.ne_zero 0)
-  have hbU : b.map eU = (Basis.singleton (Fin 1) K).unitsSMul fun _ ↦ Units.mk0 _ ht :=
-    Basis.eq_of_apply_eq fun i ↦ by
-      rw [Fin.fin_one_eq_zero i, Basis.map_apply, Basis.unitsSMul_apply, Basis.singleton_apply,
-        heU]
-      simp
-  rw [eq_comm, shortExactLeft_eq_iff, key, hinj, ← Basis.orientation_map, hbU,
-    Basis.orientation_unitsSMul, Fintype.prod_unique, ← smul_left_cancel_iff (Units.mk0 _ ht),
-    smul_inv_smul, smul_smul, eq_comm, units_smul_eq_self_iff]
-  simp [mul_comm]
+      map_trans, map_trans, T₁, T₂, h₁]
+    simp [map_prod, h₂, smul_smul]
+  -- The product orientation determines its first factor, which is read off the vector of `b`.
+  rw [eq_comm, shortExactLeft_eq_iff, key, prod_inj_left, ← Basis.orientation_map,
+    Basis.orientation_eq_units_smul_singleton_iff]
+  simp [heU]
 
 end SourceBroken
 

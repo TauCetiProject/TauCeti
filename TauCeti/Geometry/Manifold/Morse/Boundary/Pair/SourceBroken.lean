@@ -256,15 +256,13 @@ theorem basis_orientation_eq_shortExactLeft_ker_iff_of_sourceBroken (h₀ : hX�
         (Basis.singleton (Fin 1) ℝ).orientation.prod
           (Orientation.reindex ℝ _ (finCongr har) oa) (finrank_self ℝ)
           (φa.finrank_negativeWeight_fun.trans har) := by
-    rw [Orientation.map_reindex, h₁, MorseChart.trajectoryTargetOrientation_def,
-      Orientation.reindex_units_smul, Orientation.reindex_finCongr_reindex_finCongr,
-      Orientation.prod_reindex_finCongr_right]
+    rw [Orientation.map_reindex, h₁]
+    simp [MorseChart.trajectoryTargetOrientation_def, Orientation.prod_reindex_finCongr_right]
   have h₂' : Orientation.map _ (LinearEquiv.ofBijective _ hB)
       (Orientation.reindex ℝ _ (finCongr har) oa) =
       Units.map (Int.castRingHom ℝ).toMonoidHom u₂ • or := by
-    rw [Orientation.map_reindex, h₂, Orientation.reindex_units_smul,
-      Orientation.reindex_finCongr_reindex_finCongr, finCongr_refl, Orientation.reindex_refl,
-      Equiv.refl_apply]
+    rw [Orientation.map_reindex, h₂]
+    simp
   rw [Orientation.basis_orientation_eq_shortExactLeft_ker_comp_snd_iff _ _
     (fun _ ↦ by simp [LinearEquiv.ofBijective_apply]) _ _ _ _ _ _ h₁' h₂', hu₁, hu₂]
   simp
