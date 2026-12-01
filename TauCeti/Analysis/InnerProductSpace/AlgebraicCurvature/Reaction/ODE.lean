@@ -68,6 +68,9 @@ also invariant.
   `2 (n - 1) κ₀ (b - a) < 1`.
 * `TauCeti.FourTensor.isReactionInvariant_setOf_smul_constantCurvature`: the nonnegative round ray
   is invariant.
+* `TauCeti.FourTensor.isReactionInvariant_image_of_forall_mem_posTangentConeAt`: any
+  `ProperCone ℝ (algebraicCurvatureSubmodule V)` whose points have `Q(r)` in the positive tangent
+  cone embeds as an invariant set.
 * `TauCeti.FourTensor.reactionTensor_mem_nonnegCurvatureOperatorCone` and
   `TauCeti.FourTensor.isReactionInvariant_nonnegCurvatureOperatorCone`: the
   nonnegative-curvature-operator cone is invariant.
@@ -374,7 +377,7 @@ theorem isReactionInvariant_setOf_smul_constantCurvature :
 /-- A closed convex cone `C` in `algebraicCurvatureSubmodule V` embeds as a closed convex set in
 `FourTensor V` and is invariant under `R' = Q(R)` once `reactionTensor r.val` lies in its
 positive tangent cone in `FourTensor V` at every `r ∈ C`. -/
-private theorem isReactionInvariant_image_of_forall_mem_posTangentConeAt
+theorem isReactionInvariant_image_of_forall_mem_posTangentConeAt
     (C : ProperCone ℝ (algebraicCurvatureSubmodule V))
     (hQ : ∀ r ∈ C, reactionTensor r.val ∈
       posTangentConeAt (Subtype.val '' (C : Set (algebraicCurvatureSubmodule V))) r.val) :
@@ -387,6 +390,16 @@ private theorem isReactionInvariant_image_of_forall_mem_posTangentConeAt
   rintro _ ⟨r, hr, rfl⟩
   exact hQ r hr
 
+/-- Quadratic-form expansion of the reaction curvature operator:
+`⟪Q(r) ω, ω⟫ = 2 (⟪R ω, R ω⟫ + ⟪R# ω, ω⟫)`. -/
+private theorem IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_self
+    {r : FourTensor V} (hr : IsBivectorSymmetric r) (ω : ⋀[ℝ]^2 V) :
+    ⟪curvatureEndomorphism (reactionTensor r) ω, ω⟫ =
+      (2 : ℝ) * (⟪curvatureEndomorphism r ω, curvatureEndomorphism r ω⟫ +
+        ⟪bivectorSharp (curvatureEndomorphism r) (curvatureEndomorphism r) ω, ω⟫) := by
+  rw [hr.curvatureEndomorphism_reactionTensor, LinearMap.smul_apply, real_inner_smul_left,
+    LinearMap.add_apply, inner_add_left, mul_apply_eq_comp, hr.isSymmetric_curvatureEndomorphism]
+
 /-- If an algebraic curvature tensor `r` has nonnegative curvature operator, then so does its
 reaction tensor `Q(r)`. -/
 theorem reactionTensor_mem_nonnegCurvatureOperatorCone {r : algebraicCurvatureSubmodule V}
@@ -397,8 +410,7 @@ theorem reactionTensor_mem_nonnegCurvatureOperatorCone {r : algebraicCurvatureSu
   have hsymm := (mem_algebraicCurvatureSubmodule.mp r.property).isSymmetric_curvatureEndomorphism
   have hBiv := (mem_algebraicCurvatureSubmodule.mp r.property).isBivectorSymmetric
   intro ω
-  rw [hBiv.curvatureEndomorphism_reactionTensor, LinearMap.smul_apply, real_inner_smul_left,
-    LinearMap.add_apply, inner_add_left, mul_apply_eq_comp, hsymm _ _]
+  rw [hBiv.inner_curvatureEndomorphism_reactionTensor_self]
   exact mul_nonneg (by norm_num)
     (add_nonneg real_inner_self_nonneg (hsymm.inner_bivectorSharp_self_nonneg hr ω))
 
@@ -417,6 +429,38 @@ theorem isReactionInvariant_nonnegCurvatureOperatorCone :
     add_mem hr (reactionTensor_mem_nonnegCurvatureOperatorCone hr), ?_⟩
   simp
 
+private theorem continuousOn_inner_curvatureEndomorphism_add (s : FourTensor V) :
+    ContinuousOn
+      (fun ω : Fin 2 → ⋀[ℝ]^2 V ↦
+        ⟪curvatureEndomorphism s (ω 0), ω 0⟫ + ⟪curvatureEndomorphism s (ω 1), ω 1⟫)
+      {ω | Orthonormal ℝ ω} := by
+  have hR : Continuous fun ω : ⋀[ℝ]^2 V ↦ ⟪curvatureEndomorphism s ω, ω⟫ :=
+    (LinearMap.continuous_of_finiteDimensional _).inner continuous_id
+  exact ((hR.comp (continuous_apply 0)).add (hR.comp (continuous_apply 1))).continuousOn
+
+private theorem inner_curvatureEndomorphism_constantCurvature_add {ω : Fin 2 → ⋀[ℝ]^2 V}
+    (hω : Orthonormal ℝ ω) :
+    ⟪curvatureEndomorphism (constantCurvature V) (ω 0), ω 0⟫ +
+      ⟪curvatureEndomorphism (constantCurvature V) (ω 1), ω 1⟫ = 2 := by
+  simp only [curvatureEndomorphism_constantCurvature, LinearMap.id_apply,
+    real_inner_self_eq_norm_sq, hω.1 0, hω.1 1]
+  norm_num
+
+private theorem inner_curvatureEndomorphism_reactionTensor_add_nonneg_of_twoNonneg
+    {r : algebraicCurvatureSubmodule V} (hr : r ∈ twoNonnegCurvatureOperatorCone V)
+    {ω₁ ω₂ : ⋀[ℝ]^2 V} (hω : Orthonormal ℝ ![ω₁, ω₂])
+    (hzero : ⟪curvatureEndomorphism r.val ω₁, ω₁⟫ + ⟪curvatureEndomorphism r.val ω₂, ω₂⟫ = 0) :
+    0 ≤ ⟪curvatureEndomorphism (reactionTensor r.val) ω₁, ω₁⟫ +
+      ⟪curvatureEndomorphism (reactionTensor r.val) ω₂, ω₂⟫ := by
+  have hR := (mem_algebraicCurvatureSubmodule.mp r.property).isSymmetric_curvatureEndomorphism
+  have hBiv := (mem_algebraicCurvatureSubmodule.mp r.property).isBivectorSymmetric
+  have hsharp := hR.inner_bivectorSharp_twoNonneg_add_nonneg
+    (mem_twoNonnegCurvatureOperatorCone.mp hr) hω hzero
+  rw [hBiv.inner_curvatureEndomorphism_reactionTensor_self,
+    hBiv.inner_curvatureEndomorphism_reactionTensor_self]
+  nlinarith [real_inner_self_nonneg (x := curvatureEndomorphism r.val ω₁),
+    real_inner_self_nonneg (x := curvatureEndomorphism r.val ω₂)]
+
 /-- For a `2`-nonnegative algebraic curvature tensor `r` and `ε > 0`, `Q(r) + ε I` points into the
 `2`-nonnegative cone from `r`. -/
 private theorem reactionTensor_add_smul_mem_posTangentConeAt_twoNonneg
@@ -430,34 +474,17 @@ private theorem reactionTensor_add_smul_mem_posTangentConeAt_twoNonneg
   let roundSub : algebraicCurvatureSubmodule V :=
     ⟨constantCurvature V,
       mem_algebraicCurvatureSubmodule.mpr isAlgebraicCurvature_constantCurvature⟩
-  have hcont (s : FourTensor V) : ContinuousOn
-      (fun ω : Fin 2 → ⋀[ℝ]^2 V ↦
-        ⟪curvatureEndomorphism s (ω 0), ω 0⟫ + ⟪curvatureEndomorphism s (ω 1), ω 1⟫)
-      {ω | Orthonormal ℝ ω} := by
-    have hR : Continuous fun ω : ⋀[ℝ]^2 V ↦ ⟪curvatureEndomorphism s ω, ω⟫ :=
-      (LinearMap.continuous_of_finiteDimensional _).inner continuous_id
-    exact ((hR.comp (continuous_apply 0)).add (hR.comp (continuous_apply 1))).continuousOn
-  have hR := (mem_algebraicCurvatureSubmodule.mp r.property).isSymmetric_curvatureEndomorphism
-  have hBiv := (mem_algebraicCurvatureSubmodule.mp r.property).isBivectorSymmetric
-  have h2 := mem_twoNonnegCurvatureOperatorCone.mp hr
+  -- Compactness on orthonormal pairs gives `t > 0` keeping `r + t (Q(r) + ε I)` 2-nonnegative.
   obtain ⟨t, ht, hmem⟩ := isCompact_setOfPred_orthonormal.exists_pos_add_mul_nonneg_of_continuousOn
-    (hcont r.val) (hcont (q + ε • roundSub).val)
-    (fun ω hω ↦ h2 _ _ (hω.pair zero_ne_one)) fun ω hω hzero ↦ by
-      have hsharp := hR.inner_bivectorSharp_twoNonneg_add_nonneg h2 (hω.pair zero_ne_one) hzero
-      have hq : 0 ≤ ⟪curvatureEndomorphism q.val (ω 0), ω 0⟫ +
-          ⟪curvatureEndomorphism q.val (ω 1), ω 1⟫ := by
-        simp only [q, hBiv.curvatureEndomorphism_reactionTensor, LinearMap.smul_apply,
-          real_inner_smul_left, LinearMap.add_apply, inner_add_left, mul_apply_eq_comp]
-        rw [hR (curvatureEndomorphism r.val (ω 0)) _, hR (curvatureEndomorphism r.val (ω 1)) _]
-        nlinarith [real_inner_self_nonneg (x := curvatureEndomorphism r.val (ω 0)),
-          real_inner_self_nonneg (x := curvatureEndomorphism r.val (ω 1))]
-      have hround : ⟪curvatureEndomorphism roundSub.val (ω 0), ω 0⟫ +
-          ⟪curvatureEndomorphism roundSub.val (ω 1), ω 1⟫ = 2 := by
-        simp only [roundSub, curvatureEndomorphism_constantCurvature, LinearMap.id_apply,
-          real_inner_self_eq_norm_sq, hω.1 0, hω.1 1]
-        norm_num
-      simp only [Submodule.coe_add, Submodule.coe_smul, map_add, map_smul, LinearMap.add_apply,
-        LinearMap.smul_apply, inner_add_left, real_inner_smul_left]
+    (continuousOn_inner_curvatureEndomorphism_add r.val)
+    (continuousOn_inner_curvatureEndomorphism_add (q + ε • roundSub).val)
+    (fun ω hω ↦ mem_twoNonnegCurvatureOperatorCone.mp hr _ _ (hω.pair zero_ne_one))
+    fun ω hω hzero ↦ by
+      have hq := inner_curvatureEndomorphism_reactionTensor_add_nonneg_of_twoNonneg hr
+        (hω.pair zero_ne_one) hzero
+      have hround := inner_curvatureEndomorphism_constantCurvature_add hω
+      simp only [q, roundSub, Submodule.coe_add, Submodule.coe_smul, map_add, map_smul,
+        LinearMap.add_apply, LinearMap.smul_apply, inner_add_left, real_inner_smul_left]
       nlinarith
   have hConv : Convex ℝ
       (Subtype.val '' (twoNonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V))) :=
@@ -471,6 +498,7 @@ private theorem reactionTensor_add_smul_mem_posTangentConeAt_twoNonneg
       LinearMap.smul_apply, inner_add_left, real_inner_smul_left, Matrix.cons_val_zero,
       Matrix.cons_val_one] at h ⊢
     linarith
+  -- Convexity puts `(1 - δ / t) r + (δ / t) (r + t (Q(r) + ε I)) = r + δ (Q(r) + ε I)` in `C`.
   refine mem_posTangentConeAt_of_frequently_mem (Eventually.frequently ?_)
   filter_upwards [Ioo_mem_nhdsGT ht] with δ hδ
   refine hConv.segment_subset ⟨r, hr, rfl⟩ hmemC
