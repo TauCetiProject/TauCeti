@@ -9,7 +9,9 @@ public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Topology.Circle.Lift
 public import TauCeti.Topology.Homotopy.Isotopy.Compact
-public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Circle
+public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Circle.Basic
+
+import TauCeti.Topology.Instances.AddCircle.Lift
 
 /-!
 # The ambient mapping class group of the circle
@@ -51,35 +53,6 @@ open Function Real TauCeti unitInterval
 
 namespace Circle
 
-/-- A circle map whose lift is strictly increasing and moves by `2π` under a full turn is
-injective: two points with the same image have lifts in one fundamental interval with the same
-value up to a full turn, hence equal. -/
-private theorem injective_of_strictMono {g : Circle → Circle} {h : ℝ → ℝ} (hmono : StrictMono h)
-    (hper : ∀ θ, h (θ + 2 * π) = h θ + 2 * π) (hg : ∀ θ, g (exp θ) = exp (h θ)) :
-    Injective g := by
-  intro z w hzw
-  obtain ⟨a, rfl⟩ := exp_surjective z
-  obtain ⟨b, rfl⟩ := exp_surjective w
-  -- move `b` into the fundamental interval `[a, a + 2π)` without changing `exp b`
-  set b' := toIcoMod two_pi_pos a b with hb'
-  have hexp : exp b' = exp b := by
-    rw [hb', ← self_sub_toIcoDiv_zsmul]
-    exact periodic_exp.sub_zsmul_eq _
-  have hmem := toIcoMod_mem_Ico two_pi_pos a b
-  rw [← hb'] at hmem
-  obtain ⟨m, hm⟩ := exp_eq_exp.1 (by rw [← hg, ← hg, hzw, ← hexp] : exp (h a) = exp (h b'))
-  -- `h b' - h a` lies in `[0, 2π)` and is a multiple of `2π`, so it vanishes
-  have h₁ : h a ≤ h b' := hmono.monotone hmem.1
-  have h₂ : h b' < h a + 2 * π := by rw [← hper]; exact hmono hmem.2
-  have hm₁ : (m : ℝ) ≤ 0 := by nlinarith [pi_pos]
-  have hm₂ : (-1 : ℝ) < m := by nlinarith [pi_pos]
-  have hm0 : m = 0 := by
-    have : m ≤ 0 := by exact_mod_cast hm₁
-    have : -1 < m := by exact_mod_cast hm₂
-    omega
-  rw [hm0, Int.cast_zero, zero_mul, add_zero] at hm
-  rw [hmono.injective hm, hexp]
-
 /-- **Homeomorphisms of degree `1` are ambient isotopic to the identity.** The straight-line
 homotopy between the identity of `ℝ` and a lift of `f` descends to an isotopy of the circle, which
 is ambient by compactness and invariance of domain. -/
@@ -87,25 +60,21 @@ theorem mem_ambientIsotopicToIdSubgroup_of_circleDegree_eq_one (f : Circle ≃�
     (hd : (f : C(Circle, Circle)).circleDegree = 1) : f ∈ ambientIsotopicToIdSubgroup Circle := by
   obtain ⟨F, hF, hFf⟩ := exists_lift_continuousMap (f : C(Circle, Circle))
   have hmono := strictMono_lift f.injective hd hF hFf
-  have hper : ∀ θ, F (θ + 2 * π) = F θ + 2 * π := fun θ ↦ by
-    rw [lift_add_two_pi hF hFf, hd, Int.cast_one, one_mul]
+  have hper := lift_add_two_pi_of_circleDegree_eq_one hd hF hFf
   -- `θ ↦ F θ - θ` is `2π`-periodic, so it descends to a function `u` on the circle
   have hq : Topology.IsQuotientMap exp := isCoveringMap_exp.isQuotientMap exp_surjective
   let g : C(ℝ, ℝ) := ⟨fun θ ↦ F θ - θ, by fun_prop⟩
   have hfac : FactorsThrough g exp := fun a b hab ↦ by
     obtain ⟨m, rfl⟩ := exp_eq_exp.1 hab
-    have := lift_add_int_mul_two_pi hF hFf b m
-    rw [hd, Int.cast_one, one_mul] at this
-    simp only [g, ContinuousMap.coe_mk, this]
-    ring
+    exact (AddCircle.periodic_sub_of_lift hper).int_mul m b
   let u : C(Circle, ℝ) := hq.lift g hfac
   have hu : ∀ θ, u (exp θ) = F θ - θ := fun θ ↦ DFunLike.congr_fun (hq.lift_comp g hfac) θ
   -- the slices `z ↦ z · exp (t · u z)` lift to `θ ↦ θ + t (F θ - θ)`
   have hslice : ∀ (t : I) θ, exp θ * exp (t * u (exp θ)) = exp (θ + t * (F θ - θ)) :=
     fun t θ ↦ by rw [hu, exp_add]
   have hinj : ∀ t : I, Injective fun z : Circle ↦ z * exp (t * u z) := fun t ↦ by
-    refine injective_of_strictMono (h := fun θ ↦ θ + t * (F θ - θ)) (fun a b hab ↦ ?_)
-      (fun θ ↦ by simp only [hper]; ring) fun θ ↦ hslice t θ
+    refine (bijective_of_strictMono_lift (G := fun θ ↦ θ + t * (F θ - θ)) (fun a b hab ↦ ?_)
+      (by fun_prop) (AddCircle.add_mul_sub_add_period hper t) fun θ ↦ (hslice t θ).symm).1
     have hFab := hmono hab
     obtain ⟨ht₀, ht₁⟩ := t.property
     rcases ht₁.lt_or_eq with ht | ht
@@ -154,13 +123,13 @@ theorem ker_homeomorphDegree : homeomorphDegree.ker = ambientIsotopicToIdSubgrou
 
 /-- The reflection `z ↦ z⁻¹` has degree `-1`. -/
 @[simp]
-theorem homeomorphDegree_inv : homeomorphDegree (Homeomorph.inv Circle) = -1 :=
+theorem homeomorphDegree_homeomorphInv : homeomorphDegree (Homeomorph.inv Circle) = -1 :=
   Units.ext ContinuousMap.circleDegree_inv
 
 /-- Every unit of `ℤ` is the degree of a homeomorphism of the circle. -/
 theorem homeomorphDegree_surjective : Surjective homeomorphDegree := fun u ↦ by
   obtain rfl | rfl := Int.units_eq_one_or u
-  exacts [⟨1, map_one _⟩, ⟨_, homeomorphDegree_inv⟩]
+  exacts [⟨1, map_one _⟩, ⟨_, homeomorphDegree_homeomorphInv⟩]
 
 /-- **`Mod^±(S¹) ≃* ℤˣ`**: the degree identifies the ambient mapping class group of the circle
 with the units of `ℤ`. -/
@@ -184,6 +153,6 @@ theorem eq_one_or_eq_mk_inv (a : AmbientMappingClassGroup Circle) :
   obtain h | h := Int.units_eq_one_or (ambientMappingClassGroupMulEquivUnits a)
   · exact .inl (ambientMappingClassGroupMulEquivUnits.injective (by rw [h, map_one]))
   · exact .inr (ambientMappingClassGroupMulEquivUnits.injective (by
-      rw [h, ambientMappingClassGroupMulEquivUnits_mk, homeomorphDegree_inv]))
+      rw [h, ambientMappingClassGroupMulEquivUnits_mk, homeomorphDegree_homeomorphInv]))
 
 end Circle

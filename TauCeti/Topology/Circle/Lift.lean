@@ -11,6 +11,8 @@ public import Mathlib.Topology.Homotopy.Lifting
 public import Mathlib.Topology.Order.IntermediateValue
 public import TauCeti.Topology.Circle.FreeLoop
 
+import TauCeti.Topology.Instances.AddCircle.Lift
+
 /-!
 # Lifts of circle maps to the real line
 
@@ -21,16 +23,21 @@ A full turn of the argument moves any such lift by `2π` times the degree of `f`
 (`Circle.lift_add_two_pi`). Lifts compose, so the degree is multiplicative under composition
 (`ContinuousMap.circleDegree_comp`), and a homeomorphism of the circle has degree `1` or `-1`
 (`Homeomorph.circleDegree_eq_one_or_eq_neg_one`). A lift of an injective circle map of degree `1`
-is strictly increasing (`Circle.strictMono_lift`).
+is strictly increasing (`Circle.strictMono_lift`), and conversely a circle map with a continuous
+strictly increasing lift that moves by `2π` under a full turn is bijective
+(`Circle.bijective_of_strictMono_lift`, transported from `AddCircle.bijective_of_lift`).
 
 ## Main results
 
 * `Circle.exists_lift_continuousMap`: circle maps lift through `Circle.exp`.
 * `Circle.lift_add_two_pi`, `Circle.lift_add_int_mul_two_pi`: a lift of `f` moves by
-  `2π · deg f` under a full turn.
+  `2π · deg f` under a full turn, and by `2π` when `f` has degree `1`
+  (`Circle.lift_add_two_pi_of_circleDegree_eq_one`).
 * `ContinuousMap.circleDegree_comp`: `deg (f ∘ g) = deg f · deg g`.
 * `Homeomorph.circleDegree_eq_one_or_eq_neg_one`: homeomorphisms of the circle have degree `±1`.
 * `Circle.strictMono_lift`: lifts of injective circle maps of degree `1` are strictly increasing.
+* `Circle.bijective_of_strictMono_lift`: a circle map with a continuous strictly increasing lift
+  that moves by `2π` under a full turn is bijective.
 -/
 
 public section
@@ -66,13 +73,13 @@ theorem lift_add_two_pi (hF : Continuous F) (hFf : ∀ θ, exp (F θ) = f (exp �
 
 /-- A lift of `f` moves by `2πn · deg f` under `n` full turns. -/
 theorem lift_add_int_mul_two_pi (hF : Continuous F) (hFf : ∀ θ, exp (F θ) = f (exp θ)) (θ : ℝ)
-    (n : ℤ) : F (θ + n * (2 * π)) = F θ + n * (f.circleDegree * (2 * π)) := by
-  -- `θ ↦ F θ - deg f · θ` is `2π`-periodic
-  have hper : Periodic (fun θ ↦ F θ - f.circleDegree * θ) (2 * π) := fun θ ↦ by
-    simp only [lift_add_two_pi hF hFf θ]
-    ring
-  have := hper.int_mul n θ
-  linear_combination this
+    (n : ℤ) : F (θ + n * (2 * π)) = F θ + n * (f.circleDegree * (2 * π)) :=
+  AddCircle.lift_add_int_mul_of_degree (lift_add_two_pi hF hFf) θ n
+
+/-- A lift of a circle map of degree `1` moves by `2π` under a full turn. -/
+theorem lift_add_two_pi_of_circleDegree_eq_one (hd : f.circleDegree = 1) (hF : Continuous F)
+    (hFf : ∀ θ, exp (F θ) = f (exp θ)) (θ : ℝ) : F (θ + 2 * π) = F θ + 2 * π := by
+  rw [lift_add_two_pi hF hFf, hd, Int.cast_one, one_mul]
 
 end Circle
 
@@ -81,6 +88,7 @@ namespace ContinuousMap
 open Circle
 
 /-- **The degree is multiplicative**: `deg (f ∘ g) = deg f · deg g` for circle maps. -/
+@[simp]
 theorem circleDegree_comp (f g : C(Circle, Circle)) :
     (f.comp g).circleDegree = f.circleDegree * g.circleDegree := by
   obtain ⟨F, hF, hFf⟩ := exists_lift_continuousMap f
@@ -116,19 +124,36 @@ variable {f : C(Circle, Circle)} {F : ℝ → ℝ}
 /-- **Lifts of injective degree-one circle maps are strictly increasing.** -/
 theorem strictMono_lift (hf : Injective f) (hd : f.circleDegree = 1) (hF : Continuous F)
     (hFf : ∀ θ, exp (F θ) = f (exp θ)) : StrictMono F := by
+  have hper := lift_add_two_pi_of_circleDegree_eq_one hd hF hFf
   have hinj : Injective F := fun a b hab ↦ by
     -- equal values of `F` give equal points of the circle, so `a` and `b` differ by full turns
     have hab' : f (exp a) = f (exp b) := by rw [← hFf, ← hFf, hab]
     obtain ⟨m, hm⟩ := exp_eq_exp.1 (hf hab')
-    have h := lift_add_int_mul_two_pi hF hFf b m
-    rw [← hm, hab, hd, Int.cast_one, one_mul, left_eq_add] at h
+    have h := AddCircle.lift_add_int_mul hper b m
+    rw [← hm, hab, left_eq_add] at h
     have hπ : (2 * π) ≠ 0 := by positivity
     rw [hm, (mul_eq_zero.1 h).resolve_right hπ, zero_mul, add_zero]
   refine (hF.strictMono_of_inj hinj).resolve_right fun hanti ↦ ?_
   -- a decreasing lift cannot move forward by `2π` under a full turn
-  have h := lift_add_two_pi hF hFf 0
-  rw [hd, Int.cast_one, one_mul, zero_add] at h
+  have h := hper 0
+  rw [zero_add] at h
   have := hanti (by positivity : (0 : ℝ) < 2 * π)
   linarith [pi_pos]
+
+open AddCircle in
+/-- **A circle map with a strictly increasing lift of degree one is bijective.** If `G` is a
+continuous strictly increasing lift of `g` through `Circle.exp` with `G (θ + 2π) = G θ + 2π`, then
+`g` is bijective. This is `AddCircle.bijective_of_lift`, transported along
+`AddCircle.homeomorphCircle'`. -/
+theorem bijective_of_strictMono_lift {g : Circle → Circle} {G : ℝ → ℝ} (hG : StrictMono G)
+    (hGc : Continuous G) (hper : ∀ θ, G (θ + 2 * π) = G θ + 2 * π)
+    (hGg : ∀ θ, exp (G θ) = g (exp θ)) : Bijective g := by
+  have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
+  have hφ : ∀ θ : ℝ, (homeomorphCircle'.symm ∘ g ∘ homeomorphCircle') θ = G θ := fun θ ↦ by
+    rw [comp_apply, comp_apply, homeomorphCircle'_apply_mk, ← hGg, ← homeomorphCircle'_apply_mk,
+      Homeomorph.symm_apply_apply]
+  have := AddCircle.bijective_of_lift hG hGc hper hφ
+  rwa [homeomorphCircle'.symm.bijective.of_comp_iff',
+    homeomorphCircle'.bijective.of_comp_iff] at this
 
 end Circle
