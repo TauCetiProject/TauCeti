@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensityVec
 public import TauCeti.Analysis.Normed.Module.OrliczPettis
+public import TauCeti.MeasureTheory.Integral.Pettis.Basic
 import TauCeti.MeasureTheory.Integral.Pettis.Convex
 
 /-!
@@ -26,7 +27,9 @@ values on a disjoint sequence form a weakly subseries summable series. The Orlic
 `TauCeti.hasSum_of_forall_hasSum_strongDual_indicator` upgrades this to norm convergence. The
 result is a vector measure, `TauCeti.pettisVectorMeasure f μ hw hP : VectorMeasure S X`, with
 `x' (m A) = ∫_A x' ∘ f dμ` for every measurable set `A`
-(`MeasurableSet.strongDual_pettisVectorMeasure_apply`). Completeness of `X` is not needed. The
+(`MeasurableSet.strongDual_pettisVectorMeasure_apply`), so that `m A` is the Pettis integral
+`TauCeti.pettisIntegral 𝕜 (μ.restrict A) f` (`MeasurableSet.pettisVectorMeasure_apply`).
+Completeness of `X` is not needed. The
 measure vanishes on `μ`-null sets (`TauCeti.pettisVectorMeasure_absolutelyContinuous`), and for a
 Bochner-integrable function it is the vector measure `μ.withDensityᵥ f`
 (`MeasureTheory.Integrable.pettisVectorMeasure_eq_withDensityᵥ`).
@@ -49,6 +52,8 @@ integrable as well (`TauCeti.integrable_strongDual_real_apply`).
 * `MeasurableSet.strongDual_pettisVectorMeasure_apply` and
   `MeasurableSet.pettisVectorMeasure_apply_eq_iff`: the scalar tests of its values on measurable
   sets, which characterize them.
+* `MeasurableSet.pettisVectorMeasure_apply`: its values on measurable sets are the Pettis set
+  integrals `TauCeti.pettisIntegral 𝕜 (μ.restrict A) f`.
 * `TauCeti.eq_pettisVectorMeasure_iff`: a vector measure is the Pettis vector measure of `f`
   exactly when its scalar tests are the set integrals of the scalar tests of `f`.
 * `TauCeti.pettisVectorMeasure_absolutelyContinuous`: it is absolutely continuous with respect
@@ -157,6 +162,14 @@ theorem eq_pettisVectorMeasure_iff {m : VectorMeasure S X} :
   refine ⟨fun h A hA x' ↦ h ▸ hA.strongDual_pettisVectorMeasure_apply x', fun h ↦ ?_⟩
   ext A hA
   exact (hA.pettisVectorMeasure_apply_eq_iff.2 (h A hA)).symm
+
+/-- The value of the Pettis vector measure on a measurable set `A` is the Pettis integral of `f`
+over `A`. -/
+theorem _root_.MeasurableSet.pettisVectorMeasure_apply (hA : MeasurableSet A) :
+    pettisVectorMeasure f μ hw hP A = pettisIntegral 𝕜 (μ.restrict A) f :=
+  have hf : PettisIntegrable 𝕜 f μ := pettisIntegrable_iff.2 ⟨weaklyIntegrable_iff.2 hw, hP⟩
+  hA.pettisVectorMeasure_apply_eq_iff.2 <|
+    hf.strongDual_apply_pettisIntegral_restrict hA.nullMeasurableSet
 
 /-- The Pettis vector measure vanishes on `μ`-null sets. -/
 theorem pettisVectorMeasure_absolutelyContinuous :
