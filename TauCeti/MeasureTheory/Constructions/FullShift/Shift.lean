@@ -70,8 +70,8 @@ theorem measurable_mulShift [Monoid G] (g : G) : Measurable (mulShift (A := A) g
 
 /-- The shift by `g` pulls the events depending on the coordinates in `Δ` back to the events
 depending on the coordinates in `(g * ·) '' Δ`. -/
-@[to_additive /-- The shift by `g` pulls the events depending on the coordinates in `Δ` back to
-the events depending on the coordinates in `(g + ·) '' Δ`. -/]
+@[to_additive (attr := simp) /-- The shift by `g` pulls the events depending on the coordinates in
+`Δ` back to the events depending on the coordinates in `(g + ·) '' Δ`. -/]
 theorem comap_mulShift_cylinderEvents [Monoid G] (g : G) (Δ : Set G) :
     (cylinderEvents (X := fun _ : G ↦ A) Δ).comap (mulShift g) = cylinderEvents ((g * ·) '' Δ) := by
   have h : mulShift (A := A) g = fun x ↦ x ∘ (g * ·) := by
