@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.FieldExtension
 public import TauCeti.AlgebraicGeometry.Curves.PointedPrestable.DualGraph
-public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Stable
+public import TauCeti.AlgebraicGeometry.Curves.StableMaps.Stable.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.AlgebraicGeometry.Scheme.ConstantOnClosed
 
@@ -35,18 +34,13 @@ fibre is invariant under the extension
 the algebraic closure of the residue field of a point of `Spec Ω ×_S T`, which is nonempty since
 `g` is surjective.
 
-## Main definitions
-
-* `TauCeti.AlgebraicGeometry.PointedPrestableFamily.dualGraphPullbackIso`: the isomorphism of the
-  marked dual graphs of a pointed prestable curve over an algebraically closed field and of its
-  extension of scalars to a separably closed field.
-
 ## Main results
 
 In the namespace `TauCeti.AlgebraicGeometry.PrestableMap`:
 
-* `isContractedVertex_pullback_iff`: extension of scalars from an algebraically closed field
-  contracts the corresponding vertices.
+* `isContractedVertex_pullback_iff`: under extension of scalars from an algebraically closed
+  field, a vertex of the dual graph of the base change is contracted exactly when the
+  corresponding vertex of `F` is.
 * `isStableFiber_pullback_iff`: extension of scalars from an algebraically closed field to a
   separably closed field does not change being a stable fibre.
 * `IsStableMap.of_pullback` and `isStableMap_pullback_iff`: stability descends along a surjective
@@ -73,60 +67,57 @@ section FieldExtension
 variable {K L : Type u} [Field K] [IsAlgClosed K] [Field L] [Algebra K L] [IsSepClosed L]
   {n : ℕ}
 
-namespace PointedPrestableFamily
-
-variable (L) (P : PointedPrestableFamily (Spec (.of K)) n)
-
-omit [IsAlgClosed K] [IsSepClosed L] in
-/-- The base change of a pointed prestable curve along `Spec L ⟶ Spec K` is a pullback square of
-total spaces over the scalar extension. -/
-theorem isPullback_pullback_scalarMap :
-    IsPullback (P := (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).total)
-      (Limits.pullback.fst P.toBase (Spec.map (CommRingCat.ofHom (algebraMap K L))))
-      ((P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).total ↘ Spec (.of L))
-      (P.total ↘ Spec (.of K)) (Spec.map (CommRingCat.ofHom (algebraMap K L))) :=
-  IsPullback.of_hasPullback P.toBase _
-
-omit [IsAlgClosed K] [IsSepClosed L] in
-/-- The first projection carries the marked points of the base change to the marked points. -/
-theorem pullback_fst_markingPoint (i : Fin n) :
-    Limits.pullback.fst P.toBase (Spec.map (CommRingCat.ofHom (algebraMap K L)))
-        ((P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).markingPoint i).val =
-      (P.markingPoint i).val := by
-  rw [coe_markingPoint, coe_markingPoint]
-  -- The total space of the base change is the chosen pullback only up to unfolding, so the
-  -- composites are evaluated in term mode rather than with `rw`.
-  exact (Scheme.Hom.comp_apply _ _ _).symm.trans <|
-    (congrArg (fun φ : Spec (.of L) ⟶ P.total ↦ φ default) (P.pullback_marking_fst _ i)).trans <|
-      (Scheme.Hom.comp_apply _ _ _).trans (congrArg (P.marking i) (Subsingleton.elim _ _))
-
-/-- **The marked dual graph is invariant under extension of an algebraically closed field.** The
-base change of a pointed prestable curve over an algebraically closed field `K` to a separably
-closed field `L` has the same marked dual graph: components correspond by preimage under the
-induced map of blowups, nodes by image, and the markings by image. -/
-def dualGraphPullbackIso :
-    (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).dualGraph.Iso P.dualGraph :=
-  (P.isPullback_pullback_scalarMap L).dualGraphIsoOfMarking _ _ fun i ↦
-    P.pullback_fst_markingPoint L i
-
-/-- The vertex map of `dualGraphPullbackIso` identifies components of the blowups by preimage
-under the induced map of blowups. -/
-theorem dualGraphPullbackIso_vertexEquiv_coe
-    (w : (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).dualGraph.Vertex) :
-    ((P.total.singularLocus K).blowupMapOfEq
-        (Scheme.singularLocus_eq_comap_of_isPullback (P.isPullback_pullback_scalarMap L))) ⁻¹'
-      (P.total.dualGraphVertexEquiv P.markingPoint
-        ((P.dualGraphPullbackIso L).vertexEquiv w)).val =
-        ((P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).total.dualGraphVertexEquiv
-          (P.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).markingPoint w).val :=
-  (P.isPullback_pullback_scalarMap L).dualGraphIsoOfMarking_vertexEquiv_coe _ _ _ w
-
-end PointedPrestableFamily
-
 namespace PrestableMap
 
 variable (L) {V : Scheme.{u}} {q : V ⟶ Spec (.of K)} [LocallyOfFiniteType q]
   (F : PrestableMap q n)
+
+omit [IsAlgClosed K] [IsSepClosed L] in
+/-- The map of blowups induced by extension of scalars is surjective: it is the base change of the
+blowup along the flat surjective first projection. -/
+private theorem surjective_blowupMapOfEq_pullback (P : PointedPrestableFamily (Spec (.of K)) n) :
+    Function.Surjective ((P.total.singularLocus K).blowupMapOfEq
+      (Scheme.singularLocus_eq_comap_of_isPullback (P.isPullback_pullback_scalarMap L))) := by
+  let a := Spec.map (CommRingCat.ofHom (algebraMap K L))
+  let H := P.isPullback_pullback_scalarMap L
+  have : Flat a := by
+    rw [Flat.SpecMap_iff, CommRingCat.hom_ofHom, RingHom.flat_algebraMap_iff]
+    infer_instance
+  have : Surjective a := ⟨fun _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩
+  let gC : (P.pullback a).total ⟶ P.total := Limits.pullback.fst P.toBase a
+  have : Flat gC := MorphismProperty.of_isPullback H.flip ‹_›
+  have : Surjective gC := MorphismProperty.of_isPullback H.flip ‹_›
+  have hB := (P.total.singularLocus K).isPullback_blowupMapOfEq_of_flat (g := gC)
+    (Scheme.singularLocus_eq_comap_of_isPullback H)
+  have : Surjective ((P.total.singularLocus K).blowupMapOfEq
+      (Scheme.singularLocus_eq_comap_of_isPullback H)) := MorphismProperty.of_isPullback hB ‹_›
+  exact Scheme.Hom.surjective _
+
+omit [IsAlgClosed K] [IsSepClosed L] [LocallyOfFiniteType q] in
+/-- The map of the base change of `F`, composed with the projection to the target, is the map of
+`F` composed with the induced map of blowups. -/
+private theorem pullback_fst_map_pullback_blowupToBase
+    (y : ((F.curve.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).total.singularLocus
+      L).blowup) :
+    Limits.pullback.fst q (Spec.map (CommRingCat.ofHom (algebraMap K L)))
+        ((((F.curve.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).total.singularLocus
+          L).blowupToBase ≫ (F.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).map) y) =
+      ((F.curve.total.singularLocus K).blowupToBase ≫ F.map)
+        ((F.curve.total.singularLocus K).blowupMapOfEq (Scheme.singularLocus_eq_comap_of_isPullback
+          (F.curve.isPullback_pullback_scalarMap L)) y) := by
+  let a := Spec.map (CommRingCat.ofHom (algebraMap K L))
+  have hcomm := (F.curve.total.singularLocus K).blowupMapOfEq_blowupToBase
+    (Scheme.singularLocus_eq_comap_of_isPullback (F.curve.isPullback_pullback_scalarMap L))
+  -- The source curve of the base change is `F.curve.pullback a` only up to unfolding, so the
+  -- composites are rearranged in term mode rather than with `rw`.
+  have hm : (((F.curve.pullback a).total.singularLocus L).blowupToBase ≫ (F.pullback a).map) ≫
+      Limits.pullback.fst q a = (F.curve.total.singularLocus K).blowupMapOfEq _ ≫
+        (F.curve.total.singularLocus K).blowupToBase ≫ F.map :=
+    (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) (F.pullback_map_fst a)).trans <|
+      (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ F.map) hcomm.symm).trans <|
+        Category.assoc _ _ _
+  exact (Scheme.Hom.comp_apply _ _ _).symm.trans <|
+    (congrArg (fun φ ↦ φ y) hm).trans (Scheme.Hom.comp_apply _ _ _)
 
 /-- **Contraction of vertices is invariant under extension of an algebraically closed field.**
 Over an algebraically closed field `K`, with the target locally of finite type over `K`, a vertex
@@ -139,46 +130,26 @@ theorem isContractedVertex_pullback_iff
       F.IsContractedVertex ((F.curve.dualGraphPullbackIso L).vertexEquiv w) := by
   let a := Spec.map (CommRingCat.ofHom (algebraMap K L))
   let P := F.curve
-  let H := P.isPullback_pullback_scalarMap L
-  let gC : (P.pullback a).total ⟶ P.total := Limits.pullback.fst P.toBase a
   let νY := ((P.pullback a).total.singularLocus L).blowupToBase
   let νX := (P.total.singularLocus K).blowupToBase
-  let b := (P.total.singularLocus K).blowupMapOfEq (Scheme.singularLocus_eq_comap_of_isPullback H)
+  let b := (P.total.singularLocus K).blowupMapOfEq
+    (Scheme.singularLocus_eq_comap_of_isPullback (P.isPullback_pullback_scalarMap L))
   let W : Set ((P.pullback a).total.singularLocus L).blowup :=
     ((P.pullback a).total.dualGraphVertexEquiv (P.pullback a).markingPoint w).val
   let Z : Set (P.total.singularLocus K).blowup :=
     (P.total.dualGraphVertexEquiv P.markingPoint ((P.dualGraphPullbackIso L).vertexEquiv w)).val
   have hW : b ⁻¹' Z = W := P.dualGraphPullbackIso_vertexEquiv_coe L w
-  have hcomm : b ≫ νX = νY ≫ gC := (P.total.singularLocus K).blowupMapOfEq_blowupToBase _
   rw [isContractedVertex_iff, isContractedVertex_iff]
+  -- `(F.pullback a).curve` is `P.pullback a` by `PrestableMap.pullback_curve`, which holds by
+  -- `rfl`; `rw` cannot use it, since the vertex `w` depends on the curve.
   change ((νY ≫ (F.pullback a).map) '' W).Subsingleton ↔ ((νX ≫ F.map) '' Z).Subsingleton
-  have hmap (y : ((P.pullback a).total.singularLocus L).blowup) :
-      Limits.pullback.fst q a ((νY ≫ (F.pullback a).map) y) = (νX ≫ F.map) (b y) := by
-    -- The source curve of the base change is `P.pullback a` only up to unfolding, so the
-    -- composites are rearranged in term mode rather than with `rw`.
-    have hm : (νY ≫ (F.pullback a).map) ≫ Limits.pullback.fst q a = b ≫ νX ≫ F.map :=
-      (Category.assoc _ _ _).trans <| (congrArg (νY ≫ ·) (F.pullback_map_fst a)).trans <|
-        (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ F.map) hcomm.symm).trans <|
-          Category.assoc _ _ _
-    exact (Scheme.Hom.comp_apply _ _ _).symm.trans <|
-      (congrArg (fun φ ↦ φ y) hm).trans (Scheme.Hom.comp_apply _ _ _)
   constructor
   · -- The map of blowups is surjective, so `Z` is the image of `W`.
     intro h
-    have : Flat a := by
-      rw [Flat.SpecMap_iff, CommRingCat.hom_ofHom, RingHom.flat_algebraMap_iff]
-      infer_instance
-    have : Surjective a := ⟨fun _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩
-    have : Flat gC := MorphismProperty.of_isPullback H.flip ‹_›
-    have : Surjective gC := MorphismProperty.of_isPullback H.flip ‹_›
-    have hB : IsPullback νY b gC νX :=
-      (P.total.singularLocus K).isPullback_blowupMapOfEq_of_flat (g := gC)
-        (Scheme.singularLocus_eq_comap_of_isPullback H)
-    have : Surjective b := MorphismProperty.of_isPullback hB ‹_›
     refine (h.image (Limits.pullback.fst q a)).anti ?_
     rintro _ ⟨x, hx, rfl⟩
-    obtain ⟨y, rfl⟩ := b.surjective x
-    exact ⟨_, ⟨y, hW ▸ hx, rfl⟩, hmap y⟩
+    obtain ⟨y, rfl⟩ := surjective_blowupMapOfEq_pullback L P x
+    exact ⟨_, ⟨y, hW ▸ hx, rfl⟩, F.pullback_fst_map_pullback_blowupToBase L y⟩
   · -- The map is constant on the closed image `ν(Z)`, hence on its preimage after extension.
     intro h
     have := P.total.isFinite_blowupToBase_singularLocus
@@ -188,22 +159,24 @@ theorem isContractedVertex_pullback_iff
         (P.total.dualGraphVertexEquiv P.markingPoint
           ((P.dualGraphPullbackIso L).vertexEquiv w)).property)
     rw [Scheme.Hom.image_comp] at h
-    have h' := F.map.subsingleton_image_preimage_of_subsingleton_image q a gC
-      (F.pullback a).map (F.pullback_map_fst a) hZ.isLocallyClosed h
+    have h' := F.map.subsingleton_image_preimage_of_subsingleton_image q a
+      (Limits.pullback.fst P.toBase a) (F.pullback a).map (F.pullback_map_fst a)
+      hZ.isLocallyClosed h
     refine h'.anti ?_
     rintro _ ⟨y, hy, rfl⟩
     refine ⟨νY y, ⟨b y, (hW.symm ▸ hy : y ∈ b ⁻¹' Z), ?_⟩, rfl⟩
     exact (Scheme.Hom.comp_apply _ _ _).symm.trans <|
-      (congrArg (fun φ ↦ φ y) hcomm).trans (Scheme.Hom.comp_apply _ _ _)
+      (congrArg (fun φ ↦ φ y) ((P.total.singularLocus K).blowupMapOfEq_blowupToBase _)).trans
+        (Scheme.Hom.comp_apply _ _ _)
 
 /-- **Being a stable fibre is invariant under extension of an algebraically closed field.** Over
 an algebraically closed field `K`, with the target locally of finite type over `K`, the base change
-of `F` to a separably closed field `L` is a stable fibre exactly when `F` is: the isomorphism of
-dual graphs `PointedPrestableFamily.dualGraphPullbackIso` matches the contracted vertices and
-their log-canonical degrees. -/
+of `F` to a separably closed field `L` is a stable fibre exactly when `F` is. -/
 theorem isStableFiber_pullback_iff :
     (F.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).IsStableFiber ↔
       F.IsStableFiber := by
+  -- The isomorphism of dual graphs matches the contracted vertices and their log-canonical
+  -- degrees.
   let I := F.curve.dualGraphPullbackIso L
   rw [isStableFiber_iff, isStableFiber_iff]
   constructor
@@ -225,11 +198,12 @@ variable {V S T : Scheme.{u}} {q : V ⟶ S} [LocallyOfFiniteType q] {n : ℕ}
 
 /-- **Stability descends along surjective base change.** For a target locally of finite type, if
 the base change of a prestable map along a surjective morphism `g : T ⟶ S` is stable, so is the
-map. A geometric point `x : Spec Ω ⟶ S` lifts to `T` after an extension `Ω ⟶ Ω'` of algebraically
-closed fields, and the fibre of the map at `x` is a stable fibre exactly when its extension to
-`Ω'`, the fibre of the base change at the lift, is. -/
+map. -/
 theorem IsStableMap.of_pullback {F : PrestableMap q n} (g : T ⟶ S) [Surjective g]
     (hF : (F.pullback g).IsStableMap) : F.IsStableMap := by
+  -- A geometric point `x : Spec Ω ⟶ S` lifts to `T` after an extension `Ω ⟶ Ω'` of algebraically
+  -- closed fields, and the fibre of the map at `x` is a stable fibre exactly when its extension to
+  -- `Ω'`, the fibre of the base change at the lift, is.
   rw [isStableMap_iff] at hF ⊢
   intro Ω _ _ x
   -- A point of `Spec Ω ×_S T` and an algebraically closed field `Ω'` over its residue field.
