@@ -801,6 +801,16 @@ private theorem measureReal_ball_inter_eq_div_pow_mul (hν : ν ≠ 0)
     finrank_euclideanSpace]
 
 omit [DecidableEq ι] in
+/-- Half-balls centred on the boundary hyperplane, at possibly different centres: the half-ball of
+radius `r` has `κⁿ` times the measure of the half-ball of radius `r / κ`. -/
+private theorem measureReal_ball_inter_eq_pow_mul_div (hν : ν ≠ 0)
+    (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) {x x' : EuclideanSpace ℝ ι} (hx : ⟪x, ν⟫_ℝ = c₀)
+    (hx' : ⟪x', ν⟫_ℝ = c₀) {κ r : ℝ} (hκ : 0 < κ) (hr : 0 < r) :
+    volume.real (ball x r ∩ H) = κ ^ Fintype.card ι * volume.real (ball x' (r / κ) ∩ H) := by
+  rw [measureReal_ball_inter_eq_div_pow_mul hν hH hx hr.le (div_pos hr hκ),
+    measureReal_ball_inter_eq hν hH hx, measureReal_ball_inter_eq hν hH hx', div_div_cancel₀ hr.ne']
+
+omit [DecidableEq ι] in
 /-- A half-ball of positive radius centred on the boundary hyperplane has positive measure. -/
 private theorem measureReal_ball_inter_pos (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
     {x : EuclideanSpace ℝ ι} (hx : ⟪x, ν⟫_ℝ = c₀) {ρ : ℝ} (hρ : 0 < ρ) :
@@ -933,10 +943,8 @@ private theorem integrableOn_and_setAverage_ball_inter_norm_rpow_le_of_transvect
     hDw hγ hint
   rw [hzz] at hRHS
   exact ⟨hintw, setAverage_le_mul_mul_setAverage_of_setIntegral_le
-    (measureReal_ball_inter_pos hν hH hz' (div_pos hr hκ)) (pow_pos hκ (Fintype.card ι)) (by
-      rw [measureReal_ball_inter_eq_div_pow_mul hν hH hz hr.le (div_pos hr hκ),
-        measureReal_ball_inter_eq hν hH hz, measureReal_ball_inter_eq hν hH hz',
-        div_div_cancel₀ hr.ne']) hRHS⟩
+    (measureReal_ball_inter_pos hν hH hz' (div_pos hr hκ)) (pow_pos hκ (Fintype.card ι))
+    (measureReal_ball_inter_eq_pow_mul_div hν hH hz hz' hκ hr) hRHS⟩
 
 omit [DecidableEq ι] in
 /-- **The datum in sheared coordinates, in means.** For the shear `L x = x + ⟪ν, x⟫ s` with
@@ -953,12 +961,9 @@ private theorem setAverage_ball_inter_norm_comp_rpow_le_of_transvectionL
   rw [← hzz] at hint
   obtain ⟨-, hRHS⟩ := integrableOn_and_setIntegral_ball_inter_norm_comp_rpow_le hs hH hκ hL hint
   rw [hzz] at hRHS
-  have h := setAverage_le_mul_mul_setAverage_of_setIntegral_le
-    (measureReal_ball_inter_pos hν hH hz' (div_pos hr hκ)) (pow_pos hκ (Fintype.card ι)) (by
-      rw [measureReal_ball_inter_eq_div_pow_mul hν hH hz hr.le (div_pos hr hκ),
-        measureReal_ball_inter_eq hν hH hz, measureReal_ball_inter_eq hν hH hz',
-        div_div_cancel₀ hr.ne']) (hRHS.trans_eq (one_mul _).symm)
-  rwa [one_mul] at h
+  simpa only [one_mul] using setAverage_le_mul_mul_setAverage_of_setIntegral_le (a := 1)
+    (measureReal_ball_inter_pos hν hH hz' (div_pos hr hκ)) (pow_pos hκ (Fintype.card ι))
+    (measureReal_ball_inter_eq_pow_mul_div hν hH hz hz' hκ hr) (by rwa [one_mul])
 
 /-- The bookkeeping of the constants at small radii. -/
 private theorem rpow_mul_le_rpow {κ γ C₀ a T X : ℝ} (n : ℕ) (hκ : 1 ≤ κ) (hγ : 1 ≤ γ)
@@ -1391,7 +1396,7 @@ be tangential, `⟪τ, ν⟫ = 0`, and let `A` be a constant matrix, uniformly e
 `⨍_{B_ρ⁺} ‖D²u τ - t ν‖^γ ≤ C (ρ / r)^γ ‖τ‖^γ ⨍_{B_r⁺} ‖D²u‖^γ`
 `  + C (r / ρ)^(n + 1) ‖τ‖^γ ⨍_{B_r⁺} |f|^γ`.
 
-The homogeneous case `f = 0` is the decay estimate
+The homogeneous counterpart, with a constant independent of `γ` and for all `1 ≤ γ`, is
 `exists_setAverage_ball_inter_norm_iteratedGradient_apply_sub_smul_rpow_le`; the datum `f` is the
 frozen right-hand side when variable coefficients are frozen at `A`. No square integrability of
 `D²u` is assumed, so `γ` may be close to `1`. -/

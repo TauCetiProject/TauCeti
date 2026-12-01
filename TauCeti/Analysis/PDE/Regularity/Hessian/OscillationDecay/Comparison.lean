@@ -409,10 +409,9 @@ theorem exists_setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_add 
     average_nonneg fun _ => by positivity
   have hF : 0 ≤ ⨍ y in ball c r, ‖f y‖ ^ γ := average_nonneg fun _ => by positivity
   have hr : 0 ≤ r := hρ.le.trans hρr
-  exact add_le_add (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-      (le_add_of_nonneg_right hdat) (Real.rpow_nonneg (div_nonneg hρ.le hr) γ)) hU)
-    (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-      (le_add_of_nonneg_left hdec) (pow_nonneg (div_nonneg hr hρ.le) _)) hF)
+  gcongr ?_ * _ * _ + ?_ * _ * _
+  · exact le_add_of_nonneg_right hdat
+  · exact le_add_of_nonneg_left hdec
 
 end PDE
 

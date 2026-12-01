@@ -12,12 +12,9 @@ import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay.Comparison
 import TauCeti.Analysis.PDE.Regularity.SharpFunctionMethod
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Average.Comparison
-import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.MeanInequalities
-import TauCeti.MeasureTheory.Measure.Haar.Average
 import TauCeti.MeasureTheory.Integral.Average
 
 /-!
