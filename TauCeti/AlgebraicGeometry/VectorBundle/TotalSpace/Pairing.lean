@@ -32,11 +32,18 @@ with multiplication by functions in each variable (`lift_smul_left_comp_totalSpa
 (`lift_comp_map_comp_totalSpacePairing`) and as an identity of morphisms
 `𝕍(E₁) ×_X 𝕍(E₂^∨) ⟶ 𝕍(𝒪_X)` (`map_whiskerRight_comp_totalSpacePairing`).
 
+The pairing is symmetric under biduality: identifying `E` with its double dual `E^∨∨` by
+`FiniteLocallyFreeSheaf.evalIso`, the pairing `𝕍(E^∨) ×_X 𝕍(E^∨∨) ⟶ 𝕍(𝒪_X)` of `E^∨` is the
+pairing of `E` with its factors exchanged, `⟨e', e⟩ = ⟨e, e'⟩`, on points
+(`lift_comp_map_evalIso_hom_comp_totalSpacePairing`) and as an identity of morphisms
+(`braiding_hom_comp_whiskerLeft_map_evalIso_hom_comp_totalSpacePairing`).
+
 The pairing defines the kernel `⟨ , ⟩^*ℒ_ψ` of the Fourier–Deligne transform on the vector
 bundle `𝕍(E)`: the transform pulls a complex back along the projections of `𝕍(E) ×_X 𝕍(E^∨)`
 and twists it by the pullback `⟨ , ⟩^*ℒ_ψ` along the pairing of an Artin–Schreier sheaf `ℒ_ψ`
 on `𝔾_a`. The bilinearity and transpose laws are what make that kernel multiplicative and
-compatible with linear maps.
+compatible with linear maps, and the symmetry under biduality makes the kernel of the dual
+bundle `𝕍(E^∨)` the transpose of the kernel of `𝕍(E)`.
 
 ## Main declarations
 
@@ -47,7 +54,9 @@ compatible with linear maps.
   `TauCeti.AlgebraicGeometry.lift_add_right_comp_totalSpacePairing`,
   `TauCeti.AlgebraicGeometry.lift_smul_left_comp_totalSpacePairing` and
   `TauCeti.AlgebraicGeometry.lift_smul_right_comp_totalSpacePairing`: bilinearity;
-* `TauCeti.AlgebraicGeometry.map_whiskerRight_comp_totalSpacePairing`: the transpose law.
+* `TauCeti.AlgebraicGeometry.map_whiskerRight_comp_totalSpacePairing`: the transpose law;
+* `TauCeti.AlgebraicGeometry.braiding_hom_comp_whiskerLeft_map_evalIso_hom_comp_totalSpacePairing`:
+  symmetry under biduality.
 
 ## References
 
@@ -241,6 +250,35 @@ theorem lift_zero_right_comp_totalSpacePairing {T : Over X}
   apply (totalSpaceHomAddEquiv (𝟙_ _) T).injective
   rw [map_zero, totalSpaceHomAddEquiv_apply, totalSpaceHomEquiv_lift_comp_totalSpacePairing',
     ← totalSpaceHomAddEquiv_apply (dual E), map_zero, Limits.zero_comp]
+
+/-- **Symmetry of the pairing under biduality, on points.** For a point `e` of `𝕍(E)` and a point
+`e'` of `𝕍(E^∨)`, pairing `e'` with the image of `e` in `𝕍(E^∨∨)` under the biduality
+`E ≅ E^∨∨` is pairing `e` with `e'`: `⟨e', e⟩ = ⟨e, e'⟩`. -/
+theorem lift_comp_map_evalIso_hom_comp_totalSpacePairing {T : Over X}
+    (e : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E))
+    (e' : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))) :
+    lift e' (e ≫ (MorphismProperty.Over.forget _ _ X).map
+          ((totalSpaceScheme X).map (evalIso E).hom)) ≫ totalSpacePairing (dual E) =
+      lift e e' ≫ totalSpacePairing E := by
+  apply (totalSpaceHomEquiv (𝟙_ _) T).injective
+  -- both sides are the linear functional of `e` evaluated at the section of `e'`
+  refine (totalSpaceHomEquiv_lift_comp_totalSpacePairing (dual E) e' _).trans ?_
+  refine Eq.trans ?_ (totalSpaceHomEquiv_lift_comp_totalSpacePairing E e e').symm
+  refine Eq.trans ?_ (totalSpaceHomEquiv_dual_comp_functional_assoc E e e' _)
+  exact congrArg (_ ≫ · ≫ _) (totalSpaceDualHomEquiv_comp_map_evalIso_hom E e)
+
+/-- **Symmetry of the pairing under biduality.** Exchanging the factors of `𝕍(E) ×_X 𝕍(E^∨)`,
+identifying `𝕍(E)` with `𝕍(E^∨∨)` by the biduality `E ≅ E^∨∨` and pairing on `E^∨` is the pairing
+on `E`. -/
+theorem braiding_hom_comp_whiskerLeft_map_evalIso_hom_comp_totalSpacePairing :
+    (β_ ((MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E))
+          ((MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E)))).hom ≫
+        (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E)) ◁
+          (MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map (evalIso E).hom) ≫
+        totalSpacePairing (dual E) =
+      totalSpacePairing E := by
+  have h := lift_comp_map_evalIso_hom_comp_totalSpacePairing E (fst _ _) (snd _ _)
+  rwa [← lift_whiskerLeft, lift_snd_fst, lift_fst_snd, Category.id_comp, Category.assoc] at h
 
 end
 
