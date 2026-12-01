@@ -52,6 +52,8 @@ The construction works over any nontrivially normed field. Its differential only
   the differential of `φ` at the identity carries `Ad_g X` to `φ g * dφ X * φ g⁻¹`.
 * `MonoidHom.adjointContinuousLinearMap_eq_id_of_mem_ker`: when that differential is injective,
   the kernel of the homomorphism acts trivially on the Lie algebra.
+* `TauCeti.Lie.adjointContinuousLinearMap_prod`: the adjoint action of a product of Lie groups is
+  the product of the adjoint actions.
 
 ## References
 
@@ -254,6 +256,23 @@ theorem _root_.MonoidHom.adjointContinuousLinearMap_eq_id_of_mem_ker
   refine ContinuousLinearMap.ext fun ξ ↦ hφ ?_
   rw [φ.groupLieAlgebraMap_adjointContinuousLinearMap, φ.mem_ker.1 hk,
     adjointContinuousLinearMap_one, ContinuousLinearMap.id_apply, ContinuousLinearMap.id_apply]
+
+/-- **The adjoint action of a product of Lie groups** is the product of the adjoint actions of the
+factors, `Ad_{(g, k)} (ξ, η) = (Ad_g ξ, Ad_k η)`. The two projections of `G × K` are homomorphisms,
+and their differentials at the identity, the linear projections, intertwine the adjoint actions. -/
+theorem adjointContinuousLinearMap_prod
+    {F HK : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace HK]
+    {J : ModelWithCorners 𝕜 F HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
+    [LieGroup J 1 K] (g : G) (k : K) :
+    adjointContinuousLinearMap (I := I.prod J) (g, k) =
+      (adjointContinuousLinearMap (I := I) g).prodMap (adjointContinuousLinearMap (I := J) k) := by
+  refine ContinuousLinearMap.ext fun ξ ↦ Prod.ext ?_ ?_
+  · have h := (MonoidHom.fst G K).groupLieAlgebraMap_adjointContinuousLinearMap (I := I)
+      (J := I.prod J) (g, k) ξ
+    rwa [MonoidHom.groupLieAlgebraMap_fst] at h
+  · have h := (MonoidHom.snd G K).groupLieAlgebraMap_adjointContinuousLinearMap (I := J)
+      (J := I.prod J) (g, k) ξ
+    rwa [MonoidHom.groupLieAlgebraMap_snd] at h
 
 @[simp]
 private theorem conjDiffeomorph_inv (g : G) :
