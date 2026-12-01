@@ -89,6 +89,18 @@ theorem hasSum_gaussianSum [FiniteDimensional ℝ E] [DiscreteTopology L]
   rw [gaussianSum_def]
   exact (summable_exp_neg_mul_norm_add_sq L (div_pos Real.pi_pos (sq_pos_of_ne_zero hs)) u).hasSum
 
+/-- The unshifted Gaussian mass at nonzero scale is `1` plus the mass of the nonzero vectors. -/
+theorem gaussianSum_zero_eq_one_add_tsum_ne_zero [FiniteDimensional ℝ E] [DiscreteTopology L]
+    {s : ℝ} (hs : s ≠ 0) :
+    gaussianSum L s 0 = 1 + ∑' x : {x : L // x ≠ 0},
+      Real.exp (-(π / s ^ 2) * ‖(x.val : E)‖ ^ 2) := by
+  classical
+  let f (x : L) := Real.exp (-(π / s ^ 2) * ‖(x : E)‖ ^ 2)
+  change gaussianSum L s 0 = 1 + ∑' x : ({y : L | y ≠ 0} : Set L), f x
+  rw [tsum_subtype]
+  simpa [gaussianSum_def, f, Set.indicator, ite_not] using
+    (hasSum_gaussianSum L hs 0).summable.tsum_eq_add_tsum_ite (0 : L)
+
 /-- The zero vector contributes `1` to the unshifted Gaussian mass of a discrete lattice. -/
 theorem one_le_gaussianSum_zero [FiniteDimensional ℝ E] [DiscreteTopology L]
     {s : ℝ} (hs : s ≠ 0) : 1 ≤ gaussianSum L s 0 := by
