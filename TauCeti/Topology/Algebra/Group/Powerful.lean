@@ -239,32 +239,28 @@ theorem closedPowerSubgroup_pi {ι : Type*} {F : ι → Type*} [∀ i, Group (F 
     closedPowerSubgroup n (∀ i, F i) =
       Subgroup.pi Set.univ (fun i ↦ closedPowerSubgroup n (F i)) := by
   classical
+  let P := Subgroup.pi Set.univ (fun i ↦ closedPowerSubgroup n (F i))
   refine le_antisymm ((closedPowerSubgroup_le_iff (by
     rw [coe_pi]; exact isClosed_set_pi fun _ _ ↦ isClosed_closedPowerSubgroup)).mpr
       fun x i _ ↦ pow_mem_closedPowerSubgroup (x i)) fun x hx ↦ ?_
-  rw [← SetLike.mem_coe, ← (isClosed_closedPowerSubgroup (n := n) (G := ∀ i, F i)).closure_eq,
-    mem_closure_iff]
-  intro V hV hxV
-  obtain ⟨I, t, ht, htV⟩ := isOpen_pi_iff.mp hV x hxV
-  have hfin : ∀ S : Finset ι,
-      (fun i ↦ if i ∈ S then x i else 1) ∈ closedPowerSubgroup n (∀ i, F i) := by
-    intro S
-    induction S using Finset.induction with
-    | empty =>
-      simp only [Finset.notMem_empty, ↓reduceIte]
-      exact (closedPowerSubgroup n (∀ i, F i)).one_mem
-    | @insert i S hi ih =>
-      have hsplit : (fun j ↦ if j ∈ insert i S then x j else 1) =
-          Pi.mulSingle i (x i) * fun j ↦ if j ∈ S then x j else 1 := by
-        ext j
-        by_cases hj : j = i
-        · subst hj; simp [hi]
-        · simp [hj]
-      rw [hsplit]
-      exact mul_mem ((MonoidHom.mulSingle F i).map_closedPowerSubgroup_le
-        (continuous_mulSingle i) ⟨x i, hx i (Set.mem_univ i), rfl⟩) ih
-  exact ⟨fun i ↦ if i ∈ I then x i else 1,
-    htV fun i hi ↦ by simpa [Finset.mem_coe.mp hi] using (ht i (Finset.mem_coe.mp hi)).2, hfin I⟩
+  let e := Subgroup.piContinuousMulEquiv (fun i ↦ closedPowerSubgroup n (F i))
+  let φ : (∀ i, closedPowerSubgroup n (F i)) →* ∀ i, F i := P.subtype.comp e.symm.toMonoidHom
+  have hle : (⊤ : Subgroup (∀ i, closedPowerSubgroup n (F i))) ≤
+      (closedPowerSubgroup n (∀ i, F i)).comap φ := by
+    refine topologicalClosure_iSup_range_mulSingle_eq_top.ge.trans
+      (Subgroup.topologicalClosure_minimal _ (iSup_le fun i ↦ ?_)
+        (isClosed_closedPowerSubgroup.preimage (continuous_subtypeVal.comp e.symm.continuous)))
+    rintro _ ⟨y, rfl⟩
+    have hmul : φ (MonoidHom.mulSingle (fun i ↦ closedPowerSubgroup n (F i)) i y) =
+        MonoidHom.mulSingle F i y := by
+      ext j
+      by_cases hj : j = i
+      · subst hj; simp [φ, e]
+      · simp [φ, e, hj]
+    rw [mem_comap, hmul]
+    exact (MonoidHom.mulSingle F i).map_closedPowerSubgroup_le (continuous_mulSingle i)
+      ⟨y.val, y.property, rfl⟩
+  simpa [φ, e] using hle (mem_top (e ⟨x, hx⟩))
 
 end PowerSubgroup
 
