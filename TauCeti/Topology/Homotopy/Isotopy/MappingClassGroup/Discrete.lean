@@ -15,9 +15,10 @@ public import Mathlib.Data.Finite.Perm
 In a discrete space every point stays put along an ambient isotopy, because the track
 `t ↦ Φ (t, x)` of a point is a continuous map from the connected unit interval to a discrete
 space. Hence only the identity is ambient isotopic to the identity, and the ambient mapping class
-group of a discrete space is its group of homeomorphisms, the permutations of the points. For the
-two-point space the swap is not isotopic to the identity, and the group has two elements; for a
-one-point space it is trivial.
+group of a discrete space is its group of homeomorphisms, the permutations of the points. A finite
+discrete space with `n` points therefore has `n!` mapping classes: for the two-point space the swap
+is not isotopic to the identity, and the group has two elements; for a one-point space it is
+trivial.
 
 ## Main results
 
@@ -25,19 +26,48 @@ one-point space it is trivial.
   fixes every point at all times.
 * `TauCeti.ambientIsotopicToIdSubgroup_eq_bot`: only the identity is ambient isotopic to the
   identity in a discrete space.
+* `Homeomorph.mulEquivPermOfDiscreteTopology`: the homeomorphism group of a discrete space is its
+  permutation group.
 * `TauCeti.ambientMappingClassGroupEquivOfDiscreteTopology`: the ambient mapping class group of a
   discrete space is its homeomorphism group.
+* `TauCeti.natCard_ambientMappingClassGroup_of_discreteTopology`: a finite discrete space with
+  `n` points has `n!` mapping classes.
 * `TauCeti.natCard_ambientMappingClassGroup_bool`: the two-point space has two mapping classes.
 -/
 
 public section
 
-namespace TauCeti
-
 variable {X : Type*} [TopologicalSpace X] [DiscreteTopology X]
+
+namespace Homeomorph
+
+variable (X) in
+/-- **The homeomorphism group of a discrete space is its permutation group**: every bijection of
+a discrete space is a homeomorphism (`Equiv.toHomeomorphOfDiscrete`). -/
+@[expose] def mulEquivPermOfDiscreteTopology : (X ≃ₜ X) ≃* Equiv.Perm X where
+  toFun := Homeomorph.toEquiv
+  invFun := Equiv.toHomeomorphOfDiscrete
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+
+@[simp]
+theorem mulEquivPermOfDiscreteTopology_apply (f : X ≃ₜ X) :
+    mulEquivPermOfDiscreteTopology X f = f.toEquiv :=
+  rfl
+
+@[simp]
+theorem mulEquivPermOfDiscreteTopology_symm_apply (e : Equiv.Perm X) :
+    (mulEquivPermOfDiscreteTopology X).symm e = e.toHomeomorphOfDiscrete :=
+  rfl
+
+end Homeomorph
+
+namespace TauCeti
 
 /-- An ambient isotopy of a discrete space fixes every point at all times: the track of a point is
 a continuous map from the connected unit interval to a discrete space. -/
+@[simp]
 theorem AmbientIsotopy.apply_eq_of_discreteTopology (Φ : AmbientIsotopy X) (t : unitInterval)
     (x : X) : Φ.toContinuousMap (t, x) = x := by
   have hc : Continuous fun s : unitInterval ↦ Φ.toContinuousMap (s, x) := by fun_prop
@@ -67,27 +97,43 @@ theorem ambientMappingClassGroupEquivOfDiscreteTopology_mk (f : X ≃ₜ X) :
     QuotientGroup.quotientMulEquivOfEq_mk]
   rfl
 
+/-- The inverse equivalence sends a homeomorphism to its class. -/
+@[simp]
+theorem ambientMappingClassGroupEquivOfDiscreteTopology_symm_apply (f : X ≃ₜ X) :
+    (ambientMappingClassGroupEquivOfDiscreteTopology X).symm f = QuotientGroup.mk f :=
+  (MulEquiv.symm_apply_eq _).2 (ambientMappingClassGroupEquivOfDiscreteTopology_mk f).symm
+
+variable (X) in
 /-- The ambient mapping class group of a discrete space is the group of permutations of its
 points. -/
 noncomputable def ambientMappingClassGroupEquivPermOfDiscreteTopology :
-    AmbientMappingClassGroup X ≃ Equiv.Perm X :=
-  (ambientMappingClassGroupEquivOfDiscreteTopology X).toEquiv.trans
-    { toFun := Homeomorph.toEquiv
-      invFun := Equiv.toHomeomorphOfDiscrete
-      left_inv _ := rfl
-      right_inv _ := rfl }
+    AmbientMappingClassGroup X ≃* Equiv.Perm X :=
+  (ambientMappingClassGroupEquivOfDiscreteTopology X).trans
+    (Homeomorph.mulEquivPermOfDiscreteTopology X)
+
+/-- The equivalence sends the class of a homeomorphism to its underlying permutation. -/
+@[simp]
+theorem ambientMappingClassGroupEquivPermOfDiscreteTopology_mk (f : X ≃ₜ X) :
+    ambientMappingClassGroupEquivPermOfDiscreteTopology X (QuotientGroup.mk f) = f.toEquiv := by
+  rw [ambientMappingClassGroupEquivPermOfDiscreteTopology, MulEquiv.trans_apply,
+    ambientMappingClassGroupEquivOfDiscreteTopology_mk,
+    Homeomorph.mulEquivPermOfDiscreteTopology_apply]
+
+/-- **A finite discrete space with `n` points has `n!` mapping classes.** -/
+theorem natCard_ambientMappingClassGroup_of_discreteTopology [Finite X] :
+    Nat.card (AmbientMappingClassGroup X) = (Nat.card X).factorial := by
+  rw [Nat.card_congr (ambientMappingClassGroupEquivPermOfDiscreteTopology X).toEquiv,
+    Nat.card_perm]
 
 /-- **The two-point space has two mapping classes**: the identity and the swap, which is not
 ambient isotopic to the identity. -/
 theorem natCard_ambientMappingClassGroup_bool : Nat.card (AmbientMappingClassGroup Bool) = 2 := by
-  rw [Nat.card_congr ambientMappingClassGroupEquivPermOfDiscreteTopology, Nat.card_perm,
-    Nat.card_eq_fintype_card, Fintype.card_bool]
-  rfl
+  rw [natCard_ambientMappingClassGroup_of_discreteTopology, Nat.card_eq_fintype_card,
+    Fintype.card_bool, Nat.factorial_two]
 
 /-- A one-point space has one mapping class. -/
 theorem natCard_ambientMappingClassGroup_unit : Nat.card (AmbientMappingClassGroup Unit) = 1 := by
-  rw [Nat.card_congr ambientMappingClassGroupEquivPermOfDiscreteTopology, Nat.card_perm,
-    Nat.card_eq_fintype_card, Fintype.card_unit]
-  rfl
+  rw [natCard_ambientMappingClassGroup_of_discreteTopology, Nat.card_eq_fintype_card,
+    Fintype.card_unit, Nat.factorial_one]
 
 end TauCeti
