@@ -300,6 +300,8 @@ noncomputable def preBlochFiveTerm (x y : A) : FreeAddCommGroup Aˣ :=
   preBlochRawSymbol x - preBlochRawSymbol y + preBlochRawSymbol (y * x⁻¹ʳ) -
     preBlochRawSymbol ((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ) + preBlochRawSymbol ((1 - x) * (1 - y)⁻¹ʳ)
 
+/-- Unfolding lemma for the five-term element `preBlochFiveTerm`, whose body is not exposed to
+downstream modules. -/
 theorem preBlochFiveTerm_def (x y : A) :
     preBlochFiveTerm x y =
       preBlochRawSymbol x - preBlochRawSymbol y + preBlochRawSymbol (y * x⁻¹ʳ) -

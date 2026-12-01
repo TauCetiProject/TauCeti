@@ -66,30 +66,42 @@ open scoped LinearAlgebra.Projectivization OnePoint
 
 namespace Projectivization
 
-variable {K : Type*} [Field K] [DecidableEq K]
+variable {K : Type*} [Field K]
 
 /-- The cross-ratio of four points of the projective line `ℙ K (Fin 2 → K)`: the reciprocal of the
 scalar cross-ratio `OnePoint.crossRatioSphere` of the corresponding points of `OnePoint K`. On
 representatives it is `[d, a] [c, b] / ([d, b] [c, a])`, where `[u, v] = u₀ v₁ - u₁ v₀`
 (`Projectivization.crossRatio_mk`), and in column coordinates `crossRatio 0 ∞ 1 x = x`
 (`Projectivization.crossRatio_zero_infty_one`). On quadruples with repeated points its value is a
-junk value. -/
+junk value. The decidable equality that `OnePoint.equivProjectivization` needs is supplied
+classically, since the value does not depend on it (`Projectivization.crossRatio_def`). -/
 noncomputable def crossRatio (a b c d : ℙ K (Fin 2 → K)) : K :=
+  open scoped Classical in
   (OnePoint.crossRatioSphere ((OnePoint.equivProjectivization K).symm a)
     ((OnePoint.equivProjectivization K).symm b) ((OnePoint.equivProjectivization K).symm c)
     ((OnePoint.equivProjectivization K).symm d))⁻¹
 
+/-- The cross-ratio is the reciprocal of `OnePoint.crossRatioSphere` of the corresponding points
+of `OnePoint K`, for every decidable equality on `K`. -/
+theorem crossRatio_def [DecidableEq K] (a b c d : ℙ K (Fin 2 → K)) :
+    crossRatio a b c d =
+      (OnePoint.crossRatioSphere ((OnePoint.equivProjectivization K).symm a)
+        ((OnePoint.equivProjectivization K).symm b) ((OnePoint.equivProjectivization K).symm c)
+        ((OnePoint.equivProjectivization K).symm d))⁻¹ := by
+  rw [crossRatio]
+  congr!
+
 /-- The cross-ratio of the points corresponding to `a`, `b`, `c`, `d : OnePoint K` is the
 reciprocal of `OnePoint.crossRatioSphere a b c d`. -/
 @[simp]
-theorem crossRatio_equivProjectivization (a b c d : OnePoint K) :
+theorem crossRatio_equivProjectivization [DecidableEq K] (a b c d : OnePoint K) :
     crossRatio (OnePoint.equivProjectivization K a) (OnePoint.equivProjectivization K b)
         (OnePoint.equivProjectivization K c) (OnePoint.equivProjectivization K d) =
       (OnePoint.crossRatioSphere a b c d)⁻¹ := by
-  simp [crossRatio]
+  simp [crossRatio_def]
 
 /-- Two distinct points of the projective line do not both correspond to `∞`. -/
-private theorem not_symm_eq_infty_and {p q : ℙ K (Fin 2 → K)} (h : p ≠ q) :
+private theorem not_symm_eq_infty_and [DecidableEq K] {p q : ℙ K (Fin 2 → K)} (h : p ≠ q) :
     ¬((OnePoint.equivProjectivization K).symm p = ∞ ∧
       (OnePoint.equivProjectivization K).symm q = ∞) :=
   fun ⟨hp, hq⟩ ↦ h ((OnePoint.equivProjectivization K).symm.injective (hp.trans hq.symm))
@@ -101,10 +113,11 @@ theorem crossRatio_mk {v₀ v₁ v₂ v₃ : Fin 2 → K} (hv₀ : v₀ ≠ 0) (
     (hv₃ : v₃ ≠ 0) (h01 : mk K v₀ hv₀ ≠ mk K v₁ hv₁) (h23 : mk K v₂ hv₂ ≠ mk K v₃ hv₃) :
     crossRatio (mk K v₀ hv₀) (mk K v₁ hv₁) (mk K v₂ hv₂) (mk K v₃ hv₃) =
       (of ![v₃, v₀]).det * (of ![v₂, v₁]).det / ((of ![v₃, v₁]).det * (of ![v₂, v₀]).det) := by
+  classical
   have he (p : ℙ K (Fin 2 → K)) :
       p = OnePoint.equivProjectivization K ((OnePoint.equivProjectivization K).symm p) :=
     ((OnePoint.equivProjectivization K).apply_symm_apply p).symm
-  rw [crossRatio, OnePoint.crossRatioSphere_eq_det_div (not_symm_eq_infty_and h01)
+  rw [crossRatio_def, OnePoint.crossRatioSphere_eq_det_div (not_symm_eq_infty_and h01)
     (not_symm_eq_infty_and h23) hv₀ hv₁ hv₂ hv₃ (he _) (he _) (he _) (he _), inv_div]
   simp only [det_fin_two, of_apply, cons_val_zero, cons_val_one]
   ring
@@ -114,30 +127,36 @@ theorem crossRatio_mk {v₀ v₁ v₂ v₃ : Fin 2 → K} (hv₀ : v₀ ≠ 0) (
 @[simp]
 theorem crossRatio_smul (g : GL (Fin 2) K) {a b c d : ℙ K (Fin 2 → K)} (hab : a ≠ b)
     (hcd : c ≠ d) : crossRatio (g • a) (g • b) (g • c) (g • d) = crossRatio a b c d := by
-  simp only [crossRatio, OnePoint.equivProjectivization_symm_smul]
+  classical
+  simp only [crossRatio_def, OnePoint.equivProjectivization_symm_smul]
   rw [OnePoint.crossRatioSphere_gl_smul g ((Equiv.injective _).ne hab)
     ((Equiv.injective _).ne hcd)]
 
 /-- Exchanging the first two points inverts the cross-ratio. -/
 theorem crossRatio_swap_first_second (a b c d : ℙ K (Fin 2 → K)) :
     crossRatio b a c d = (crossRatio a b c d)⁻¹ := by
-  rw [crossRatio, crossRatio, OnePoint.crossRatioSphere_swap_first_second]
+  classical
+  rw [crossRatio_def, crossRatio_def, OnePoint.crossRatioSphere_swap_first_second]
 
 /-- Exchanging the last two points inverts the cross-ratio. -/
 theorem crossRatio_swap_third_fourth (a b c d : ℙ K (Fin 2 → K)) :
     crossRatio a b d c = (crossRatio a b c d)⁻¹ := by
-  rw [crossRatio, crossRatio, OnePoint.crossRatioSphere_swap_third_fourth]
+  classical
+  rw [crossRatio_def, crossRatio_def, OnePoint.crossRatioSphere_swap_third_fourth]
 
 /-- The cross-ratio is not `1` when `a ≠ b` and `c ≠ d`. -/
 theorem crossRatio_ne_one {a b c d : ℙ K (Fin 2 → K)} (hab : a ≠ b) (hcd : c ≠ d) :
     crossRatio a b c d ≠ 1 := by
-  rw [crossRatio, ne_eq, inv_eq_one]
+  classical
+  rw [crossRatio_def, ne_eq, inv_eq_one]
   exact OnePoint.crossRatioSphere_ne_one ((Equiv.injective _).ne hab) ((Equiv.injective _).ne hcd)
 
 /-- The cross-ratio of four pairwise distinct points is not `0`. -/
 theorem crossRatio_ne_zero_of_injective {s : Fin 4 → ℙ K (Fin 2 → K)} (hs : Injective s) :
-    crossRatio (s 0) (s 1) (s 2) (s 3) ≠ 0 :=
-  inv_ne_zero (OnePoint.crossRatioSphere_ne_zero_of_injective
+    crossRatio (s 0) (s 1) (s 2) (s 3) ≠ 0 := by
+  classical
+  rw [crossRatio_def]
+  exact inv_ne_zero (OnePoint.crossRatioSphere_ne_zero_of_injective
     (s := (OnePoint.equivProjectivization K).symm ∘ s) ((Equiv.injective _).comp hs))
 
 /-- The cross-ratio of four pairwise distinct points is neither `0` nor `1`. -/
@@ -155,9 +174,10 @@ theorem crossRatio_mem_compl (s : Fin 4 ↪ ℙ K (Fin 2 → K)) :
 theorem crossRatio_zero_infty_one (x : K) :
     crossRatio (mk K ![1, 0] (by simp)) (mk K ![0, 1] (by simp)) (mk K ![1, 1] (by simp))
       (mk K ![1, x] (by simp)) = x := by
+  classical
   rcases eq_or_ne x 0 with rfl | hx
-  · simp [crossRatio]
-  · simp [crossRatio, hx]
+  · simp [crossRatio_def]
+  · simp [crossRatio_def, hx]
 
 /-- The face `(∞, 1, x, y)` of `(0, ∞, 1, x, y)` has cross-ratio `(1 - x) / (1 - y)`. -/
 theorem crossRatio_infty_one {x y : K} (hxy : x ≠ y) :
@@ -170,17 +190,19 @@ theorem crossRatio_infty_one {x y : K} (hxy : x ≠ y) :
 theorem crossRatio_zero_one {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
     crossRatio (mk K ![1, 0] (by simp)) (mk K ![1, 1] (by simp)) (mk K ![1, x] (by simp))
       (mk K ![1, y] (by simp)) = (1 - x⁻¹) / (1 - y⁻¹) := by
-  simp [crossRatio, hx, hy]
+  classical
+  simp [crossRatio_def, hx, hy]
 
 /-- The face `(0, ∞, x, y)` of `(0, ∞, 1, x, y)` has cross-ratio `y / x`. -/
 theorem crossRatio_zero_infty (x y : K) :
     crossRatio (mk K ![1, 0] (by simp)) (mk K ![0, 1] (by simp)) (mk K ![1, x] (by simp))
       (mk K ![1, y] (by simp)) = y / x := by
+  classical
   rcases eq_or_ne x 0 with rfl | hx
-  · simp [crossRatio]
+  · simp [crossRatio_def]
   rcases eq_or_ne y 0 with rfl | hy
-  · simp [crossRatio]
-  simp only [crossRatio, OnePoint.equivProjectivization_symm_apply_mk]
+  · simp [crossRatio_def]
+  simp only [crossRatio_def, OnePoint.equivProjectivization_symm_apply_mk]
   simp [hx, hy, div_eq_mul_inv, mul_comm]
 
 /-! ### The classification of quadruples -/
@@ -211,31 +233,25 @@ theorem crossRatio_eq_crossRatio_iff (s t : Fin 4 ↪ ℙ K (Fin 2 → K)) :
   · -- By `3`-transitivity some `g` carries the first three points of `s` to those of `t`.
     obtain ⟨g, hg⟩ := MulAction.exists_smul_eq (GL (Fin 2) K) (Fin.castSuccEmb.trans s)
       (Fin.castSuccEmb.trans t)
-    have hg0 : g • s 0 = t 0 := congrArg (· 0) hg
-    have hg1 : g • s 1 = t 1 := congrArg (· 1) hg
-    have hg2 : g • s 2 = t 2 := congrArg (· 2) hg
+    have hg0 : g • s 0 = t 0 := by simpa using DFunLike.congr_fun hg 0
+    have hg1 : g • s 1 = t 1 := by simpa using DFunLike.congr_fun hg 1
+    have hg2 : g • s 2 = t 2 := by simpa using DFunLike.congr_fun hg 2
     -- If `k` carries `t 0`, `t 1`, `t 2` to `0`, `∞`, `1`, then `k` and `k * g` carry `t 3` and
     -- `s 3` to the points with the common cross-ratio as coordinate.
     obtain ⟨k, hk0, hk1, hk2⟩ := exists_smul_eq_zero_infty_one_of_injective t.injective 0 1 2
-    refine ⟨g, Embedding.ext fun i ↦ ?_⟩
-    rw [smul_apply]
-    fin_cases i
-    · exact hg0
-    · exact hg1
-    · exact hg2
-    · apply MulAction.injective k
-      change k • g • s 3 = k • t 3
-      rw [← mul_smul, smul_eq_mk_crossRatio (by rw [mul_smul, hg0, hk0])
+    have hg3 : g • s 3 = t 3 := by
+      rw [← smul_left_cancel_iff k, ← mul_smul, smul_eq_mk_crossRatio (by rw [mul_smul, hg0, hk0])
         (by rw [mul_smul, hg1, hk1]) (by rw [mul_smul, hg2, hk2]) (s.injective.ne (by decide))
         (s.injective.ne (by decide)), smul_eq_mk_crossRatio hk0 hk1 hk2
         (t.injective.ne (by decide)) (t.injective.ne (by decide))]
       exact mk_one_eq_mk_one_iff.2 h
+    refine ⟨g, Embedding.ext fun i ↦ ?_⟩
+    fin_cases i <;> simp [smul_apply, hg0, hg1, hg2, hg3]
   · rintro ⟨g, rfl⟩
     simp only [smul_apply]
     exact (crossRatio_smul g (s.injective.ne (by decide : (0 : Fin 4) ≠ 1))
       (s.injective.ne (by decide : (2 : Fin 4) ≠ 3))).symm
 
-omit [DecidableEq K] in
 /-- The points `0`, `∞`, `1`, `x` of the projective line are pairwise distinct when `x` is neither
 `0` nor `1`. -/
 private theorem injective_zeroInftyOne {x : K} (hx₀ : x ≠ 0) (hx₁ : x ≠ 1) :
@@ -245,7 +261,7 @@ private theorem injective_zeroInftyOne {x : K} (hx₀ : x ≠ 0) (hx₁ : x ≠ 
   fin_cases i <;> fin_cases j <;>
     first
     | rfl
-    | (exfalso; revert hij; simp [hx₀, hx₁, hx₀.symm, hx₁.symm])
+    | simp [hx₀, hx₁, hx₀.symm, hx₁.symm] at hij
 
 /-- The ordered quadruple `(0, ∞, 1, x)` of the projective line in column coordinates, for `x`
 other than `0` and `1`. -/
@@ -255,7 +271,6 @@ def zeroInftyOneEmbedding (x : ({0, 1}ᶜ : Set K)) : Fin 4 ↪ ℙ K (Fin 2 →
     injective_zeroInftyOne (fun h ↦ x.property (by simp [h]))
       (fun h ↦ x.property (by simp [h]))⟩
 
-omit [DecidableEq K] in
 /-- The entries of the quadruple `(0, ∞, 1, x)`. -/
 @[simp]
 theorem zeroInftyOneEmbedding_apply (x : ({0, 1}ᶜ : Set K)) (i : Fin 4) :

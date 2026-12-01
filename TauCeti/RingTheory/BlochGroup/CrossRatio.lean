@@ -17,17 +17,19 @@ faces of the configuration are the five quadruples obtained by deleting one poin
 cross-ratios `Projectivization.crossRatio` are, in column coordinates, the arguments of the
 five-term relation of the pre-Bloch group:
 
-* on the configuration `(0, ∞, 1, x, y)` the alternating sum of the symbols of the face
-  cross-ratios `(1 - x) / (1 - y)`, `(1 - x⁻¹) / (1 - y⁻¹)`, `y / x`, `y` and `x` is exactly the
-  five-term element `[x] - [y] + [y/x] - [(1 - x⁻¹)/(1 - y⁻¹)] + [(1 - x)/(1 - y)]`
+* for `x`, `y` nonzero and distinct, on the configuration `(0, ∞, 1, x, y)` the alternating sum
+  of the symbols of the face cross-ratios `(1 - x) / (1 - y)`, `(1 - x⁻¹) / (1 - y⁻¹)`, `y / x`,
+  `y` and `x` is exactly the five-term element
+  `[x] - [y] + [y/x] - [(1 - x⁻¹)/(1 - y⁻¹)] + [(1 - x)/(1 - y)]`
   (`TauCeti.preBlochFiveTerm_eq_crossRatio`);
 * for five pairwise distinct points, the alternating sum of the pre-Bloch symbols of the face
   cross-ratios vanishes in the pre-Bloch group `P(F)`
   (`TauCeti.preBlochSymbol_crossRatio_fiveTerm`).
 
-So every five-term element is the face sum of the configuration `(0, ∞, 1, x, y)`, and the face
-sum of any five pairwise distinct points vanishes in `P(F)`, which is how the pre-Bloch group
-receives the symbols of configurations of points.
+So every five-term element `preBlochFiveTerm x y` with `x`, `y` nonzero and distinct is the face
+sum of the configuration `(0, ∞, 1, x, y)`, and the face sum of any five pairwise distinct points
+vanishes in `P(F)`, which is how the pre-Bloch group receives the symbols of configurations of
+points.
 
 ## References
 
@@ -42,7 +44,7 @@ open scoped LinearAlgebra.Projectivization
 
 namespace TauCeti
 
-variable {F : Type*} [Field F] [DecidableEq F]
+variable {F : Type*} [Field F]
 
 /-- **The five-term element as an alternating sum of face cross-ratios.** On the configuration
 `(0, ∞, 1, x, y)` of the projective line in column coordinates, the alternating sum of the raw
