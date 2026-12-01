@@ -21,19 +21,20 @@ spinor `χ`) by a contraction for the gauge-fixed **physical section**, a map of
 `h = λ⁻¹`, in a flat chart `V` and in the normalization of the large-parameter equations of
 `TauCeti.Analysis.PDE.SeibergWitten.Rescaling`, it is
 
-`S(b', ζ) = (λ⁻² d₀,r*(b', ζ), λ⁻² (F + ⋆F - (r / 4) ω + q(√r ψ) + η), (λ √r)⁻¹ D_B (√r ψ))`,
+`S(b', ζ) = (λ⁻² d₀,λ²*(b', ζ), λ⁻² (F + ⋆F - (r / 4) ω + q(√r ψ) + η), (λ √r)⁻¹ D_B (√r ψ))`,
 
 where `B = b + b'` and `ψ = χ + ζ` are the new fields, `F = -dB`, `q` is the quadratic two-form
 (`TauCeti.SeibergWitten.quadraticTwoForm`), `η` is the forcing, and `D_B` is the flat Dirac
 operator (`TauCeti.SeibergWitten.flatDirac`). It vanishes at a point exactly when the gauge row
-`d₀,r*(b', ζ)` vanishes there and the large-parameter equations `D_B ψ = 0`,
+`d₀,λ²*(b', ζ)` vanishes there and the large-parameter equations `D_B ψ = 0`,
 `F + ⋆F = (r / 4) ω - q(√r ψ) - η` hold there.
 
-**The gauge-fixing row.** The gauge row `d₀,r*` is the formal `L²` adjoint of the charge-one
-infinitesimal gauge action `d₀ f = (-df, i f χ)` for the coefficient metric `|b'|² + λ² |ζ|² / 4`,
-in which the spinor carries the weight `λ²` of the rescaled Hilbert norms
-(`TauCeti.Analysis.PDE.SeibergWitten.RescaledNorm`). It is the gauge-fixing row at coupling
-`c = λ²`, `TauCeti.SeibergWitten.flatCoupledDeformationGauge` of
+**The gauge-fixing row.** The gauge row `d₀,λ²*` (Taubes writes `d₀,r*`; here, as in
+`TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Gauge`, the subscript is the coupling `λ² = 2 r`)
+is the formal `L²` adjoint of the charge-one infinitesimal gauge action `d₀ f = (-df, i f χ)` for
+the coefficient metric `|b'|² + λ² |ζ|² / 4`, in which the spinor carries the weight `λ²` of the
+rescaled Hilbert norms (`TauCeti.Analysis.PDE.SeibergWitten.RescaledNorm`). It is the gauge-fixing
+row at coupling `c = λ²`, `TauCeti.SeibergWitten.flatCoupledDeformationGauge` of
 `TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Gauge`. The gauge row of the section is
 `λ⁻² d₀,λ²*`; at `t = h` the dilation `flatCoupledDeformationGauge_comp_add_smul` turns it into the
 row at coupling one.
