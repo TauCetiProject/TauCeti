@@ -51,7 +51,8 @@ noncomputable def ofTensorOfIso (χ ψ : G →* kˣ) :
           FDRep.of (Representation.ofLinearCharacter ψ)).ρ g x) =
         (FDRep.of (Representation.ofLinearCharacter (χ * ψ))).ρ g (TensorProduct.lid k k x) := by
       rw [tensor_ρ, of_ρ', of_ρ', ← Representation.tprod_apply,
-        ← Representation.toLinearEquiv_ofLinearCharacterTprodEquiv χ ψ]
+        ← Representation.toLinearEquiv_ofLinearCharacterTprodEquiv χ ψ,
+        Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.toLinearEquiv_apply]
       exact
         (Representation.ofLinearCharacterTprodEquiv χ ψ).toIntertwiningMap.isIntertwining _ _ g x
     exact FGModuleCat.hom_ext (by simpa using LinearMap.ext h)
