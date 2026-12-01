@@ -8,21 +8,18 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
-public import Mathlib.RingTheory.KrullDimension.Module
-public import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 public import TauCeti.RingTheory.Ideal.Colon
+import Mathlib.RingTheory.Nilpotent.Lemmas
 
 /-!
-# Associated primes, dimension, and quotients by a regular element
+# Associated primes and regular elements
 
-Facts about the associated primes of a module `M` over a commutative ring `R`. The first two are
-used to bound the depth of `M` by the dimensions `dim (R ⧸ p)` of its associated primes `p`:
+Facts about the associated primes of a module `M` over a commutative ring `R`. The first is used
+to bound the depth of `M` by the dimensions `dim (R ⧸ p)` of its associated primes `p`:
 
-* `IsAssociatedPrime.ringKrullDim_quotient_le_supportDim`: for an associated prime `p` of `M`, the
-  dimension of `R ⧸ p` is at most the dimension of the support of `M`.
 * `IsAssociatedPrime.exists_le_isAssociatedPrime_quotSMulTop`: if `R` is Noetherian, `M` is
   finite, and `x` is `M`-regular and lies in the Jacobson radical of the annihilator of `M`, then
   every associated prime of `M` lies in an associated prime of `M ⧸ x M`. This comes from
@@ -87,18 +84,6 @@ end CommSemiring
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {p : Ideal R}
 
 namespace IsAssociatedPrime
-
-/-- The quotient by an associated prime of `M` has dimension at most the dimension of the support
-of `M`: every prime containing an associated prime lies in the support. -/
-theorem ringKrullDim_quotient_le_supportDim (hp : IsAssociatedPrime p M) :
-    ringKrullDim (R ⧸ p) ≤ Module.supportDim R M := by
-  obtain ⟨-, z, rfl⟩ := hp
-  rw [ringKrullDim_quotient, Module.supportDim]
-  refine Order.krullDim_le_of_strictMono (fun q ↦ ⟨q.val,
-    Module.mem_support_iff_exists_annihilator.2 ⟨z, ?_⟩⟩) fun _ _ h ↦ h
-  rw [← Submodule.bot_colon']
-  exact Ideal.le_radical.trans (SetLike.coe_subset_coe.1 ((PrimeSpectrum.mem_zeroLocus _ _).1
-      q.property))
 
 /-- Let `M` be a finite module over a Noetherian ring and `x` an `M`-regular element of the
 Jacobson radical of the annihilator of `M`. Every associated prime of `M` is contained in an
