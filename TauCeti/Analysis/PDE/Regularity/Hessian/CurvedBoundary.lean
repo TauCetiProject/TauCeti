@@ -889,27 +889,20 @@ theorem exists_norm_iteratedGradient_le_of_continuousWithinAt_of_locallyLipschit
     · exact hcont x hx
     · exact continuousWithinAt_of_notMem_closure hx
   -- Every point of the closure of `Ω` has a neighbourhood `V` on whose part in `Ω` the estimate
-  -- holds.
-  have hloc := fun x hx => exists_lpNorm_iteratedGradient_le_of_mem_closure hp hp_top hbdry hA
-    hcont' hell hb hbβ hc hcγ (x := x) hx
-  -- Finitely many such neighbourhoods cover the compact closure of `Ω`; sum the estimates.
-  choose! V hxV C hC using hloc
-  obtain ⟨t, htΩ, hcover⟩ := hΩ.isCompact_closure.elim_nhds_subcover (fun x => (V x : Set _))
-    fun x hx => (V x).isOpen.mem_nhds (hxV x hx)
-  refine ⟨∑ x ∈ t, C x, fun u f hu heq => ?_⟩
-  have hcoverΩ : (Omega : Set (WithLp 2 (ℝ × E))) ⊆
-      ⋃ x ∈ t, (Omega : Set (WithLp 2 (ℝ × E))) ∩ V x := fun y hy => by
-    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (hcover (subset_closure hy))
-    exact mem_iUnion₂.2 ⟨x, hxt, hy, hyx⟩
-  calc ‖iteratedGradient 1 u‖
-      = lpNorm (iteratedGradient 1 u) p (volume.restrict (Omega : Set (WithLp 2 (ℝ × E)))) :=
-        Lp.norm_eq_lpNorm_of_ae_eq (Filter.EventuallyEq.refl _ _)
-    _ ≤ ∑ x ∈ t, lpNorm (iteratedGradient 1 u) p
-          (volume.restrict ((Omega : Set (WithLp 2 (ℝ × E))) ∩ V x)) :=
-        lpNorm_restrict_le_sum_of_subset_biUnion hp.le hcoverΩ fun x _ =>
-          (Lp.memLp _).mono_measure (Measure.restrict_mono inter_subset_left le_rfl)
-    _ ≤ ∑ x ∈ t, C x * (‖f‖ + ‖iteratedGradient 0 (lowerOrder 1 u)‖ + ‖value 2 u‖) :=
-        Finset.sum_le_sum fun x hxt => hC x (htΩ x hxt) u f hu heq
-    _ = _ := (Finset.sum_mul _ _ _).symm
+  -- holds; finitely many of them cover the compact closure of `Ω`.
+  obtain ⟨C, hC⟩ := hΩ.isCompact_closure.exists_forall_lpNorm_restrict_le_mul subset_closure hp.le
+    (P := fun uf : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2 ×
+        Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega) =>
+      firstOrder 1 uf.1 ∈ w1p0Submodule volume Omega p ∧
+        ∀ᵐ x ∂volume.restrict (Omega : Set (WithLp 2 (ℝ × E))),
+          traceCLM ℝ (WithLp 2 (ℝ × E)) (A x ∘L iteratedGradient 1 uf.1 x) +
+            ⟪b x, iteratedGradient 0 (lowerOrder 1 uf.1) x⟫_ℝ + c x * value 2 uf.1 x = uf.2 x)
+    (fun uf _ => Lp.memLp (iteratedGradient 1 uf.1)) fun x hx => by
+      obtain ⟨V, hxV, C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_mem_closure hp hp_top hbdry hA
+        hcont' hell hb hbβ hc hcγ hx
+      exact ⟨V, V.isOpen.mem_nhds hxV, C, fun uf huf => hC uf.1 uf.2 huf.1 huf.2⟩
+  refine ⟨C, fun u f hu heq => ?_⟩
+  rw [Lp.norm_eq_lpNorm_of_ae_eq (Filter.EventuallyEq.refl _ _)]
+  exact hC (u, f) ⟨hu, heq⟩
 
 end TauCeti
