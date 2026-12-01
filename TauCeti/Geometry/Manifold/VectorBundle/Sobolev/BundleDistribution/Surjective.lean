@@ -88,7 +88,7 @@ local notation "𝒫" => A.dualDensitySquareChartPartition ρ hρ
 /-- The primal chart reading from the real parts of the localized functions. -/
 private def chartRepresentative (i : Fin A.n) (c : ℝ)
     (g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → Lp ℂ 2 (volume : Measure E)) (y : E) : F :=
-  ((𝒫).chartCutoff i y).re • FiniteBundleAtlas.chartReading c (fun j ↦ g j) y
+  ((𝒫).chartCutoff i y).re • sumReSmulPredualVector c (fun j ↦ g j) y
 
 omit [T2Space M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
 private theorem memLp_chartRepresentative (i : Fin A.n) (c : ℝ)
@@ -103,7 +103,7 @@ private theorem memLp_chartRepresentative (i : Fin A.n) (c : ℝ)
   have heq : chartRepresentative A ρ hρ i c g = fun y ↦ ∑ j,
       (((𝒫).chartCutoff i y).re * (c * (g j y).re)) • (finBasis ℝ (F →L[ℝ] ℝ)).predualVector j := by
     ext y
-    simp only [chartRepresentative, FiniteBundleAtlas.chartReading, Finset.smul_sum, smul_smul]
+    simp only [chartRepresentative, sumReSmulPredualVector_apply, Finset.smul_sum, smul_smul]
   rw [heq]
   apply MemLp.restrict
   exact memLp_finsetSum _ fun j _ ↦

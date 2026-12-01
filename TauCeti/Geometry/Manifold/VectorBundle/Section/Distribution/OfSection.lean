@@ -249,13 +249,8 @@ omit [IsManifold I ∞ M] in
 theorem LocallyIntegrableSection.sum {ι : Type*} (t : Finset ι) {u : ι → (x : M) → W x}
     (hu : ∀ i ∈ t, LocallyIntegrableSection I G (u i)) :
     LocallyIntegrableSection I G fun x ↦ ∑ i ∈ t, u i x := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simpa using LocallyIntegrableSection.zero
-  | insert a t ha ih =>
-    simp_rw [Finset.sum_insert ha]
-    exact (hu a (Finset.mem_insert_self a t)).add
-      (ih fun i hi ↦ hu i (Finset.mem_insert_of_mem hi))
+  rw [← Finset.sum_fn]
+  exact Finset.sum_induction _ (LocallyIntegrableSection I G) (fun _ _ ↦ .add) .zero hu
 
 /-! ### Changes of chart -/
 

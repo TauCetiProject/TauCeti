@@ -177,20 +177,6 @@ open scoped SchwartzMap Distributions BoundedContinuousFunction
 
 variable (ρ : SmoothPartitionOfUnity (Fin A.n) 𝓘(ℝ, E) M univ)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] in
-/-- The section `x ↦ ρᵢ(x) • σ(x)`, for the section `σ` reading as `G` in chart `i`, is
-continuous when `G` is and `ρᵢ` is supported in the domain of chart `i`. -/
-private theorem continuous_sqrtNormalized_smul_chartSection (hρ : ρ.IsSubordinate A.dom)
-    (i : Fin A.n) {G : E → F} (hG : Continuous G) :
-    Continuous fun x ↦
-      TotalSpace.mk' F x (ρ.sqrtNormalized i x • A.chartSection i G x) := by
-  refine ContinuousOn.smul_section_of_tsupport (ρ.sqrtNormalized i).contMDiff.continuous
-    (A.isOpen_dom i) (hρ.tsupport_sqrtNormalized_subset i) ?_
-  rw [(A.triv i).continuousOn_section_iff (A.dom_subset_baseSet i)]
-  exact (hG.comp_continuousOn ((A.chart i).continuousOn.mono
-    (A.dom_subset_chart_source i))).congr fun x hx ↦ triv_chartSection G hx
-
 variable (hρ : ρ.IsSubordinate A.dom)
 
 local notation "𝒫" => A.dualDensitySquareChartPartition ρ hρ
@@ -202,14 +188,17 @@ parts of the regular distributions of `gⱼ` at the localizations `ψᵢⱼ`. -/
 private theorem ofSection_sqrtNormalized_smul_chartSection_apply (i : Fin A.n)
     (g : Fin (finrank ℝ (F →L[ℝ] ℝ)) → E →ᵇ ℂ) (ψ : DualDensityTest 𝓘(ℝ, E) M F V) :
     BundleDistribution.ofSection 𝓘(ℝ, E) F (fun x ↦ ρ.sqrtNormalized i x •
-      A.chartSection i (chartReading
+      A.chartSection i (sumReSmulPredualVector
         (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ)⁻¹
         fun j y ↦ g j y) x) ψ =
       ∑ j, (((BoundedContinuousFunction.toLpTop volume ℂ (g j) : Lp ℂ ∞ volume) : 𝓢'(E, ℂ))
         ((𝒫).testLocalization i j ψ)).re := by
-  have hs := continuous_sqrtNormalized_smul_chartSection ρ hρ i (continuous_chartReading
-    (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ)⁻¹
-    fun j ↦ (g j).continuous)
+  have hs := contMDiff_zero_iff.1 (A.contMDiff_smul_chartSection (n := 0)
+    ((ρ.sqrtNormalized i).contMDiff.of_le bot_le) (A.image i).isOpen
+    ((hρ.tsupport_sqrtNormalized_subset i).trans (A.dom_subset_dom_inter_preimage_image i))
+    (contDiff_zero.2 (continuous_sumReSmulPredualVector
+      (Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E) : ℝ)⁻¹
+      fun j ↦ (g j).continuous)).contDiffOn)
   refine A.ofSection_apply_eq_sum_re_testLocalization ρ hρ (hs.locallyIntegrableSection _)
     (fun x hx ↦ by rw [chartSection_eq_zero fun h ↦ absurd h hx, smul_zero]) ?_ ψ
   filter_upwards [ae_restrict_of_ae (ae_all_iff.2 fun j ↦ BoundedContinuousFunction.coeFn_toLpTop
@@ -220,7 +209,7 @@ private theorem ofSection_sqrtNormalized_smul_chartSection_apply (i : Fin A.n)
   rw [A.coord_fun_smul i _ _ hyi, coord_chartSection _ hyi, (𝒫).chartCutoff_apply_of_mem hyc,
     dualDensitySquareChartPartition_cutoff, dualDensitySquareChartPartition_chartData_chart,
     A.dualDensityCenterChart_symm_apply i (by simpa using hyc), Complex.ofReal_re]
-  simp only [chartReading, hy]
+  simp only [sumReSmulPredualVector_apply, hy]
 
 end Surjective
 
@@ -243,10 +232,14 @@ theorem exists_memHolderSection_ofSection_eq (hα0 : 0 < α) (hα1 : α < 1)
   -- The section `∑ᵢ uᵢ`, where `uᵢ` reads as `ρᵢ • c⁻¹ • ∑ⱼ Re gᵢⱼ • eⱼ` in chart `i`.
   set c := Measure.addHaarScalarFactor (finBasis ℝ E).addHaar (volume : Measure E)
   let u (i : Fin A.n) : ∀ x, V x := fun x ↦ ρ.sqrtNormalized i x •
-    A.chartSection i (chartReading (c : ℝ)⁻¹ fun j y ↦ (g i j).toBoundedContinuousFunction y) x
+    A.chartSection i
+      (sumReSmulPredualVector (c : ℝ)⁻¹ fun j y ↦ (g i j).toBoundedContinuousFunction y) x
   have hu (i : Fin A.n) : Continuous fun x ↦ TotalSpace.mk' F x (u i x) :=
-    continuous_sqrtNormalized_smul_chartSection ρ hρ i
-      (continuous_chartReading _ fun j ↦ (g i j).toBoundedContinuousFunction.continuous)
+    contMDiff_zero_iff.1 (A.contMDiff_smul_chartSection (n := 0)
+      ((ρ.sqrtNormalized i).contMDiff.of_le bot_le) (A.image i).isOpen
+      ((hρ.tsupport_sqrtNormalized_subset i).trans (A.dom_subset_dom_inter_preimage_image i))
+      (contDiff_zero.2 (continuous_sumReSmulPredualVector _ fun j ↦
+        (g i j).toBoundedContinuousFunction.continuous)).contDiffOn)
   have hs : Continuous fun x ↦ TotalSpace.mk' F x (∑ i, u i x) :=
     continuous_iff_continuousAt.2 fun x ↦ ContinuousAt.sum_section ℝ fun i _ ↦ (hu i).continuousAt
   -- It reconstructs `T` from its localizations.
