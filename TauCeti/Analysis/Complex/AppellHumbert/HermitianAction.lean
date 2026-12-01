@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Analysis.Complex.AppellHumbert.Positive
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Complex.AppellHumbert.Translation.CharacterSum
 
 /-!
@@ -32,6 +33,11 @@ fixed by the normalised translations `N_l`, `l ∈ L`
 * the Riemann form is positive (`TauCeti.IsHermitianAction.isPositive`) and `χ (l)² = 1` for
   `l ∈ L` (`TauCeti.IsHermitianAction.semichar_apply_sq_eq_one`); `F (star a)` is the adjoint of
   `F (a)` for it (`TauCeti.IsHermitianAction.riemannForm_apply_map`);
+* on theta functions of the datum, the normalised translations by `a` in the dual `L^⊥` of `L`
+  and by any `y` with `y - a ∈ L` agree
+  (`TauCeti.IsHermitianAction.normalizedTranslate_eq_of_sub_mem`);
+* in finite dimension, `F (a)` is invertible exactly when its adjoint `F (star a)` is
+  (`TauCeti.IsHermitianAction.isInvertible_map_star_iff`), as `B` is positive definite;
 * for `a ∈ R`, the preimage `a⁻¹ L = {y : F (a) y ∈ L}` contains `L`, and when `V` is
   finite-dimensional and `L` is a full lattice,
   `Nat.card (a⁻¹ L ⧸ L) = |det F (a)|² = det F (a) · conj (det F (a))`: this is
@@ -73,6 +79,8 @@ convention `E_B (u, v) = Im (B (u, v) - B (v, u)) / 2π = -E (u, v)`, the canoni
 * `TauCeti.IsHermitianAction.appellHumbertData`: its Appell–Humbert datum `(B, χ_{F (β)})`.
 * `TauCeti.IsHermitianAction.isPositive`, `TauCeti.IsHermitianAction.semichar_apply_sq_eq_one`,
   `TauCeti.IsHermitianAction.riemannForm_apply_map`.
+* `TauCeti.IsHermitianAction.isInvertible_map_star_iff`: `F (star a)` is invertible if and only if
+  `F (a)` is.
 * `TauCeti.IsHermitianAction.normalizedTranslate_finsum_eq_smul`: the character-weighted `finsum`
   of translates transforms by `ξ` (an eigenvector when nonzero), a case of
   `TauCeti.AppellHumbertData.normalizedTranslate_finsum_eq_smul`.
@@ -214,6 +222,43 @@ theorem isPositive : h.appellHumbertData.IsPositive := by
 @[simp]
 theorem semichar_apply_sq_eq_one (l : L) : h.appellHumbertData.semichar l ^ 2 = 1 :=
   AppellHumbertData.semichar_ofCanonicalSemichar_apply_sq_eq_one _ _ _ _ _ l
+
+/-- **Translations by points congruent modulo `L` to a point of `L^⊥` agree on theta functions.**
+For a theta function `s` of the datum of a Hermitian action, `a` in the dual `L^⊥` of `L` for the
+Riemann form, and `y` with `y - a ∈ L`, the normalised translates `N_y s` and `N_a s` are equal. -/
+theorem normalizedTranslate_eq_of_sub_mem {s : V → ℂ} (hs : s ∈ h.appellHumbertData.thetaSpace)
+    {a y : V} (ha : a ∈ h.appellHumbertData.riemannForm.dualSubmodule L) (hya : y - a ∈ L) :
+    h.appellHumbertData.normalizedTranslate (F β) y s =
+      h.appellHumbertData.normalizedTranslate (F β) a s := by
+  -- `N_a N_{y - a} = exp (2πi E (y - a, F (β) a)) N_y`, and the phase is `1`:
+  -- `E (y - a, F (β) a) = -E (a, F (star β) (y - a))` with `F (star β) (y - a) ∈ L`.
+  have key := h.appellHumbertData.normalizedTranslate_normalizedTranslate
+    h.riemannForm_apply_beta_add_eq_self a (y - a) s
+  have h_phase : Circle.exp (2 * π * h.appellHumbertData.riemannForm (y - a) (F β a)) = 1 := by
+    rw [h.appellHumbertData.riemannForm_swap, h.riemannForm_apply_map, mul_neg, Circle.exp_neg,
+      h.appellHumbertData.circleExp_riemannForm_eq_one ha (h.map_mem (star β) hya), inv_one]
+  rw [(h.mem_thetaSpace_appellHumbertData_iff.mp hs).2 ⟨y - a, hya⟩, h_phase, Circle.coe_one,
+    one_smul, add_sub_cancel] at key
+  exact key.symm
+
+/-- **A multiplication is invertible exactly when its adjoint is.** In finite dimension,
+`F (star a)` is invertible if and only if `F (a)` is: if `F (star a)` is onto and `F (a) v = 0`,
+then `B (v, F (star a) w) = B (F (a) v, w) = 0` for all `w`, so `B (v, v) = 0` and `v = 0`. -/
+theorem isInvertible_map_star_iff [FiniteDimensional ℂ V] {a : R} :
+    (F (star a)).IsInvertible ↔ (F a).IsInvertible := by
+  have key (b : R) (hb : (F (star b)).IsInvertible) : (F b).IsInvertible := by
+    have hinj : Function.Injective (F b) := by
+      refine (injective_iff_map_eq_zero (F b)).mpr fun v hv ↦ ?_
+      obtain ⟨w, hw⟩ := hb.surjective v
+      by_contra hv0
+      have hpos := h.re_apply_self_pos hv0
+      nth_rewrite 2 [← hw] at hpos
+      rw [← h.apply_map, hv, map_zero, zero_apply, zero_re] at hpos
+      exact lt_irrefl 0 hpos
+    have hbij : Function.Bijective (F b : V →ₗ[ℂ] V) :=
+      ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩
+    exact ⟨(LinearEquiv.ofBijective _ hbij).toContinuousLinearEquiv, rfl⟩
+  exact ⟨key a, fun ha ↦ key (star a) (by rwa [star_star])⟩
 
 /-- **The character-weighted sum of translates is an eigenvector when nonzero.** For a Hermitian
 action, `a ∈ R` and `a⁻¹ L = {y : F (a) y ∈ L}`, let `f` be fixed by the normalised translations
