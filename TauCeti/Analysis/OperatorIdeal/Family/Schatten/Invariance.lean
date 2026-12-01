@@ -89,16 +89,14 @@ theorem schattenGauge_le_of_singularValue_le {X : E →L[𝕜] F} {Y : E' →L[�
   by_cases hp' : p = ∞
   · subst hp'
     exact schattenGauge_top_le_of_singularValue_le h
-  rw [schattenGauge_of_ne_top p hp', schattenGauge_of_ne_top p hp',
-    OperatorIdealFamily.schatten_def, OperatorIdealFamily.schatten_def,
-    SymmetricGauge.operatorIdealFamily_gauge, SymmetricGauge.operatorIdealFamily_gauge,
-    SymmetricGauge.opGauge_def, SymmetricGauge.opGauge_def, ← SymmetricGauge.extend_smul]
-  exact SymmetricGauge.extend_mono _ fun n ↦ by simpa using ENNReal.coe_le_coe.2 (h n)
+  simp only [schattenGauge_of_ne_top p hp', OperatorIdealFamily.schatten_def,
+    SymmetricGauge.operatorIdealFamily_gauge]
+  exact SymmetricGauge.opGauge_le_of_singularValue_le _ h
 
 /-- Operators with the same approximation numbers have the same extended Schatten gauges. -/
-theorem schattenGauge_eq_of_singularValue_eq {X : E →L[𝕜] F} {Y : E' →L[𝕜] F'}
-    (h : ∀ n, Y.singularValue n = X.singularValue n) :
-    schattenGauge p Y = schattenGauge p X := by
+theorem schattenGauge_eq_of_sameSingularValues {X : E →L[𝕜] F} {Y : E' →L[𝕜] F'}
+    (h : SameSingularValues Y X) : schattenGauge p Y = schattenGauge p X := by
+  have h := (sameSingularValues_iff Y X).1 h
   refine le_antisymm ?_ ?_
   · simpa using schattenGauge_le_of_singularValue_le p (c := 1) fun n ↦ by simp [h n]
   · simpa using schattenGauge_le_of_singularValue_le p (c := 1) fun n ↦ by simp [h n]
@@ -115,7 +113,8 @@ theorem schattenGauge_comp_comp_le (V : F →L[𝕜] F') (X : E →L[𝕜] F) (W
 /-- **Adjoint invariance.** `‖X†‖_p = ‖X‖_p`. -/
 @[simp]
 theorem schattenGauge_adjoint (X : E →L[𝕜] F) : schattenGauge p (X†) = schattenGauge p X :=
-  schattenGauge_eq_of_singularValue_eq p (singularValue_adjoint X)
+  schattenGauge_eq_of_sameSingularValues p <|
+    (sameSingularValues_iff _ _).2 (singularValue_adjoint X)
 
 /-- Composition on both sides by contractions does not increase the extended Schatten gauge:
 `‖A X B‖_p ≤ ‖X‖_p` when `‖A‖ ≤ 1` and `‖B‖ ≤ 1`. -/
