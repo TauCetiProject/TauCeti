@@ -423,6 +423,28 @@ variable {C} {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace 𝕜 Y
   [NormedSpace 𝕜 Y₁] [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W] [ContinuousAdd W]
   {D : CompatibleCouple 𝕜 Y₀ Y₁ W}
 
+section Comp
+
+variable (T₀ : X₀ →L[𝕜] Y₀) (T₁ : X₁ →L[𝕜] Y₁)
+  (h : ∀ x : C.inter, D.fstToSum (T₀ (C.interFst x)) = D.sndToSum (T₁ (C.interSnd x)))
+
+/-- `sumLift_fstToSum` for the map of sum spaces induced by `T₀ : X₀ → Y₀`, `T₁ : X₁ → Y₁`, with
+the compatibility condition stated through `D.fstToSum (T₀ _)` and `D.sndToSum (T₁ _)`, which
+`sumLift_fstToSum` only matches up to unfolding the compositions. -/
+@[simp]
+theorem sumLift_comp_comp_fstToSum (x : X₀) :
+    C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (C.fstToSum x) = D.fstToSum (T₀ x) :=
+  C.sumLift_fstToSum _ _ h x
+
+/-- `sumLift_sndToSum` for the map of sum spaces induced by `T₀ : X₀ → Y₀`, `T₁ : X₁ → Y₁`, with
+the compatibility condition stated through `D.fstToSum (T₀ _)` and `D.sndToSum (T₁ _)`. -/
+@[simp]
+theorem sumLift_comp_comp_sndToSum (x : X₁) :
+    C.sumLift (D.fstToSum.comp T₀) (D.sndToSum.comp T₁) h (C.sndToSum x) = D.sndToSum (T₁ x) :=
+  C.sumLift_sndToSum _ _ h x
+
+end Comp
+
 /-- A linear map `P` of sum spaces is a left inverse of another one `I` as soon as their
 restrictions to the endpoints are left inverses of each other. -/
 theorem leftInverse_of_leftInverse {I : C.SumSpace →ₗ[𝕜] D.SumSpace}
