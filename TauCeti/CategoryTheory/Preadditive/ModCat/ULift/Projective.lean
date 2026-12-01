@@ -39,7 +39,7 @@ private theorem projective_ulift_yoneda (X : C) :
   let E := restrictAsSmall.{max v w, v, v, w} (C := C)
   let i := (E.functor.mapIso
     (uliftFunctor.mapIso ((yoneda C).mapIso (e.unitIso.app X)))).trans
-      (AsSmall.restrictUliftYonedaIso.app (e.functor.obj X))
+      (restrictAsSmallUliftYonedaIso.app (e.functor.obj X))
   exact (E.map_projective_iff _).1 (Projective.of_iso i.symm inferInstance)
 
 private theorem projective_ulift_small (M : ModCat.{v} C) [Projective M] :

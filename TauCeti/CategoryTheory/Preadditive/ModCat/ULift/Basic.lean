@@ -176,19 +176,17 @@ noncomputable def restrictModCatUliftIso :
 
 end CategoryTheory.Equivalence
 
-namespace CategoryTheory.AsSmall
+namespace TauCeti.ModCat
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-open TauCeti.ModCat (restrictAsSmall uliftFunctorCompιIso)
-
 /-- Restricting the lift of a representable to `AsSmall` gives the representable at
 the corresponding object. Its inverse lifts the hom-set map of `AsSmall.down`. -/
-noncomputable def restrictUliftYonedaIso :
+noncomputable def restrictAsSmallUliftYonedaIso :
     (AsSmall.down : AsSmall.{t} C ⥤ C) ⋙
-        (TauCeti.ModCat.yoneda C ⋙ TauCeti.ModCat.uliftFunctor.{v, v, u, max t u} ⋙
+        (yoneda C ⋙ uliftFunctor.{v, v, u, max t u} ⋙
           restrictAsSmall.{max t u v}.functor) ≅
-      TauCeti.ModCat.yoneda (AsSmall.{t} C) :=
+      yoneda (AsSmall.{t} C) :=
   (NatIso.ofComponents (fun X ↦ ObjectProperty.isoMk _ (NatIso.ofComponents (fun Y ↦
     ((AddEquiv.ofBijective (AsSmall.down.mapAddHom (X := Y.unop) (Y := X))
       (AsSmall.equiv.fullyFaithfulInverse.map_bijective (X := Y.unop) (Y := X))).trans
@@ -202,14 +200,14 @@ noncomputable def restrictUliftYonedaIso :
 
 /-- In the pointwise lift, the inverse comparison applies `AsSmall.down` and lifts the result. -/
 @[simp, reassoc]
-theorem restrictUliftYonedaIso_inv_hom_app_comp_uliftFunctorCompιIso
+theorem restrictAsSmallUliftYonedaIso_inv_hom_app_comp_uliftFunctorCompιIso
     (X : AsSmall.{t} C) (Y : (AsSmall.{t} C)ᵒᵖ) :
-    (restrictUliftYonedaIso.inv.app X).hom.app Y ≫
+    (restrictAsSmallUliftYonedaIso.inv.app X).hom.app Y ≫
       ((uliftFunctorCompιIso.{v, v, u, max t u}).hom.app
-        ((TauCeti.ModCat.yoneda C).obj (AsSmall.down.obj X))).app
+        ((yoneda C).obj (AsSmall.down.obj X))).app
           (Opposite.op (AsSmall.down.obj Y.unop)) =
       AddCommGrpCat.ofHom
         (AddEquiv.ulift.symm.toAddMonoidHom.comp
           (AsSmall.down.mapAddHom (X := Y.unop) (Y := X))) := (rfl)
 
-end CategoryTheory.AsSmall
+end TauCeti.ModCat

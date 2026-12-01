@@ -46,7 +46,7 @@ private theorem cyclic_mem_essImage (X : AsSmall.{w} C)
   let E := restrictAsSmall.{max v w, v, v, w} (C := C)
   let L := uliftFunctor.{v, v, v, max v w} (C := C)
   let M := (yoneda C).obj (AsSmall.down.obj X)
-  let p := E.inverse.map ((AsSmall.restrictUliftYonedaIso.hom.app X) ≫ cokernel.π I.arrow)
+  let p := E.inverse.map ((restrictAsSmallUliftYonedaIso.hom.app X) ≫ cokernel.π I.arrow)
   let q : L.obj M ⟶ _ := (E.unitIso.app (L.obj M)).hom ≫ p
   have : Epi p := E.inverse.map_epi _
   have : Epi q := epi_comp _ _
