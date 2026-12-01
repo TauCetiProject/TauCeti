@@ -27,8 +27,9 @@ isometry (`TauCeti.IsLocalRiemannianIsometry.isGeodesicCurveOn_comp_iff`), hence
 well (`IsCoveringMap.periodic_of_nullhomotopic`), so `p + T • v = p`. Hence `v = 0`, and `Γ` and
 `γ` are constant.
 
-On a flat torus every closed geodesic in a nontrivial free homotopy class is a nonconstant closed
-geodesic, so the null-homotopy hypothesis cannot be dropped.
+On a flat torus every nontrivial free homotopy class of loops contains a nonconstant closed
+geodesic (a straight line through a lattice vector), so the null-homotopy hypothesis cannot be
+dropped.
 
 ## Main results
 
