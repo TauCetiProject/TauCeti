@@ -109,7 +109,7 @@ theorem cmeWeights_isMinOn (hk : Matrix.PosSemidef k) {n : ℕ} (xs : Fin n → 
         (n : ℝ)⁻¹ * ∑ i, (v i - ⟪f', hk.kolmogorovFeature (xs i)⟫_ℝ) ^ 2 + lam * ‖f'‖ ^ 2)
       Set.univ f := by
   refine ⟨fun x ↦ hf ▸ hk.inner_sum_smul_kolmogorovFeature_eq_cmeWeights_dotProduct xs lam v x,
-    isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq Finset.univ _ v (by positivity) hlam.le ?_⟩
+    Finset.univ.isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq _ v (by positivity) hlam.le ?_⟩
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [hf]
   set K : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun i j ↦ k (xs i) (xs j) with hK

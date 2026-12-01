@@ -19,7 +19,7 @@ real Hilbert spaces the gradient is the adjoint applied to the residual.
 For finitely many vectors `φᵢ` of a real inner product space, targets `vᵢ` and weights
 `c, λ ≥ 0`, a stationary point `λ f = c ∑ᵢ (vᵢ - ⟪f, φᵢ⟫) φᵢ` of the ridge objective
 `c ∑ᵢ (vᵢ - ⟪f, φᵢ⟫)² + λ ‖f‖²` is a global minimizer
-(`TauCeti.isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq`). With `c = n⁻¹` this is the normal
+(`Finset.isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq`). With `c = n⁻¹` this is the normal
 equation of kernel ridge regression.
 -/
 
@@ -67,7 +67,7 @@ theorem ContinuousLinearMap.hasGradientAt_leastSquares (A : E →L[ℝ] F) (b : 
   simp [innerSL_apply_apply, toDual_apply_apply,
     ContinuousLinearMap.adjoint_inner_left, smul_eq_mul]
 
-namespace TauCeti
+namespace Finset
 
 variable {H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
@@ -86,13 +86,13 @@ theorem isMinOn_mul_sum_sub_inner_sq_add_mul_norm_sq (s : Finset ι) (φ : ι �
     have := congrArg (fun g ↦ ⟪g, h⟫_ℝ) hf
     simp only [real_inner_smul_left, sum_inner] at this
     rw [this]
-    exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm (φ i) h])
+    exact congrArg _ (sum_congr rfl fun i _ ↦ by rw [real_inner_comm (φ i) h])
   have hsq : ∑ i ∈ s, (v i - ⟪f + h, φ i⟫_ℝ) ^ 2 = ∑ i ∈ s, (v i - ⟪f, φ i⟫_ℝ) ^ 2 -
       2 * ∑ i ∈ s, (v i - ⟪f, φ i⟫_ℝ) * ⟪h, φ i⟫_ℝ + ∑ i ∈ s, ⟪h, φ i⟫_ℝ ^ 2 := by
-    simp only [inner_add_left, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  have hnonneg : 0 ≤ ∑ i ∈ s, ⟪h, φ i⟫_ℝ ^ 2 := Finset.sum_nonneg fun i _ ↦ sq_nonneg _
+    simp only [inner_add_left, mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
+    exact sum_congr rfl fun i _ ↦ by ring
+  have hnonneg : 0 ≤ ∑ i ∈ s, ⟪h, φ i⟫_ℝ ^ 2 := sum_nonneg fun i _ ↦ sq_nonneg _
   rw [hsq, norm_add_sq_real]
   nlinarith [mul_nonneg hc hnonneg, mul_nonneg hlam (sq_nonneg ‖h‖)]
 
-end TauCeti
+end Finset
