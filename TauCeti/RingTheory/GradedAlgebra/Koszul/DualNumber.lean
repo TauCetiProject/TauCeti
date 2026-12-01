@@ -7,7 +7,7 @@ module
 
 import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.Algebra.DualNumber.Grading
-public import TauCeti.RingTheory.GradedAlgebra.KoszulGenerators
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Generators
 
 /-!
 # A non-Koszul grading on the dual numbers
@@ -24,6 +24,7 @@ namespace TauCeti
 
 variable (k : Type*) [CommRing k] [Nontrivial k]
 
+/-- Use the existing degree-two grading in the right Koszulity example. -/
 noncomputable local instance : GradedAlgebra (dualNumberIntegerInternalGrading k).piece :=
   by rw [dualNumberIntegerInternalGrading_piece]; exact dualNumberIntegerGradedAlgebra k
 

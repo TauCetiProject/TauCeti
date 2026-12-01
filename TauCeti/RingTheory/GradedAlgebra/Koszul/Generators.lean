@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.RightKoszul
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Basic
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 import TauCeti.Algebra.Homology.Ext.Presentation
 
