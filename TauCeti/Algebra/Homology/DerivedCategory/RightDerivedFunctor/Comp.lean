@@ -126,6 +126,16 @@ def rightDerivedFunctorCompIsoOfAdjunction {L : D ⥤ C} (adj : L ⊣ F)
     (F ⋙ G).rightDerivedFunctor ≅ F.rightDerivedFunctor ⋙ G.rightDerivedFunctor :=
   F.rightDerivedFunctorCompIso G fun I _ ↦ CochainComplex.isKInjective_map_of_adjunction adj I
 
+/-- The isomorphism `R(F ⋙ G) ≅ RF ⋙ RG` for a right adjoint `F` is the general composite
+isomorphism, so `rightDerivedFunctorCompIso_hom` and `comp_rightDerivedFunctorCompIso_hom_app`
+apply to it. -/
+lemma rightDerivedFunctorCompIsoOfAdjunction_eq {L : D ⥤ C} (adj : L ⊣ F)
+    [PreservesFiniteLimits L] :
+    F.rightDerivedFunctorCompIsoOfAdjunction G adj =
+      F.rightDerivedFunctorCompIso G
+        fun I _ ↦ CochainComplex.isKInjective_map_of_adjunction adj I :=
+  (rfl)
+
 variable [HasInjectiveResolutions C]
 
 /-- If `F` sends K-injective complexes to K-injective complexes, then the classical right derived
