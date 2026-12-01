@@ -14,6 +14,7 @@ For `n = 1` the Kummer sequence `0 → μ_n → 𝔾_m → 𝔾_m → 0` of a sc
 (`AlgebraicGeometry.Scheme.kummerSequence`) reads `0 → 0 → 𝔾_m = 𝔾_m → 0`: the sheaf `μ_1` of
 first roots of unity is zero (`isZero_kummerSequence_one_X₁`) and the first power map is the
 identity (`kummerSequence_one_g`). So for `n = 1` the sequence is short exact for every topology
+on which it is defined (one whose sheaves the fpqc sheaves restrict to)
 (`kummerSequence_one_shortExact`), with no invertibility or fppf hypothesis.
 -/
 
@@ -25,14 +26,7 @@ namespace TauCeti.AlgebraicGeometry.KummerSequenceExamples
 
 universe u
 
-variable (S : Scheme.{u})
-
-/-- The first power map of `𝔾_m` is the identity. -/
-theorem powHom_one : Scheme.powHom S 1 = 𝟙 (Scheme.Gm S) := by
-  ext T u
-  exact (Scheme.powHom_app_apply S 1 T.unop u).trans (congrArg Additive.ofMul (pow_one _))
-
-variable (J : GrothendieckTopology Scheme.{u})
+variable (S : Scheme.{u}) (J : GrothendieckTopology Scheme.{u})
   [(𝟭 (Over S)).IsContinuous (J.over S) (Scheme.fpqcTopology.over S)]
 
 /-- **For `n = 1` the Kummer sequence starts with `0`**: its first term `μ_1` is zero. -/
@@ -42,11 +36,12 @@ theorem isZero_kummerSequence_one_X₁ : IsZero (Scheme.kummerSequence S J 1).X�
 
 /-- **For `n = 1` the Kummer sequence reads `𝔾_m = 𝔾_m`**: its second map is the identity. -/
 theorem kummerSequence_one_g : (Scheme.kummerSequence S J 1).g = 𝟙 _ := by
-  rw [Scheme.kummerSequence_g, powHom_one]
+  rw [Scheme.kummerSequence_g, Scheme.powHom_one]
   exact CategoryTheory.Functor.map_id _ _
 
-/-- **For `n = 1` the Kummer sequence is short exact on every site**, with no hypothesis on the
-topology: it is `0 → 0 → 𝔾_m = 𝔾_m → 0`. -/
+/-- **For `n = 1` the Kummer sequence is short exact** for every topology `J` on which it is
+defined (fpqc sheaves restrict to `J`-sheaves), with no invertibility or fppf hypothesis: it is
+`0 → 0 → 𝔾_m = 𝔾_m → 0`. -/
 theorem kummerSequence_one_shortExact : (Scheme.kummerSequence S J 1).ShortExact := by
   have hg : IsIso (Scheme.kummerSequence S J 1).g := by
     rw [kummerSequence_one_g]
