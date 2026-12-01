@@ -1052,6 +1052,33 @@ theorem UniformlyEllipticOn.forall_energyFormH1_sub_eq_divergence [DecidableEq �
   refine integral_congr_ae (ae_of_all _ fun x => ?_)
   simp only [Pi.sub_apply, inner_sub_left, neg_sub]
 
+open scoped ENNReal in
+/-- The density `⟨a ∇u, ∇w⟩` of the principal energy form is integrable on `Ω` for a measurable
+uniformly elliptic `a`, `u ∈ W^{1,p}(Ω)` and `w ∈ W^{1,q}(Ω)` with Hölder conjugate exponents `p`
+and `q`: it is bounded by `Λ ‖∇u‖ ‖∇w‖`, which is integrable by Hölder's inequality. -/
+theorem UniformlyEllipticOn.integrable_matrixBilinearForm_gradient_of_holderConjugate
+    [DecidableEq ι] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q] {lam Lam : ℝ}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) (u : W1p mu Omega p) (w : W1p mu Omega q) :
+    Integrable (fun x => matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x))
+      (mu.restrict Omega) := by
+  refine Integrable.mono' (((Lp.memLp (W1p.gradient u)).norm.integrable_mul
+    (Lp.memLp (W1p.gradient w)).norm).const_mul Lam) ?_ ?_
+  · exact (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+      (((continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+        ((continuous_matrixBilinearForm.comp_aestronglyMeasurable ha).prodMk
+          (Lp.aestronglyMeasurable _))).prodMk (Lp.aestronglyMeasurable _))
+  · filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
+    calc ‖matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x)‖
+        ≤ ‖matrixBilinearForm (a x)‖ * ‖W1p.gradient w x‖ * ‖W1p.gradient u x‖ :=
+          (matrixBilinearForm (a x)).le_opNorm₂ _ _
+      _ ≤ Lam * ‖W1p.gradient w x‖ * ‖W1p.gradient u x‖ := by
+          gcongr
+          exact h.opNorm_matrixBilinearForm_le hx
+      _ = Lam * ((fun x => ‖W1p.gradient u x‖) * fun x => ‖W1p.gradient w x‖) x := by
+          simp only [Pi.mul_apply]
+          ring
+
 /-- A weak solution in `H¹₀(Ω)` of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢGⁱ`, read in `W^{1,p}_0(Ω)` for `p ≤ 2`,
 satisfies the equation against every `v ∈ W^{1,q}_0(Ω)` with `q ≥ 2`. -/
 theorem energyFormIntegral_jetField_ofExponentLEL_eq_divergence
