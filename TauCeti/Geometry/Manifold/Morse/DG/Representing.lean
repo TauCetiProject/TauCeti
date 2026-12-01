@@ -23,8 +23,9 @@ and `∂L(x, y)` for its boundary, the trajectories that break
 `𝓕 ⊗ ⟨Crit f⟩` of Barraud, Damian, Humilière and Oancea
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplex`) is the twisted complex of the Barraud–Cornea
 cocycle of a twisting chain system on the trajectory spaces, chosen to represent their
-fundamental classes relative to the boundary. This file shows, in the range where the boundaries
-of the trajectory spaces are known to be manifolds, that the choice does not matter.
+fundamental classes relative to the boundary. This file shows that the choice does not matter
+among chain systems representing the same relative classes in index differences at most three,
+and among chain systems representing the fundamental classes in index differences at most two.
 
 Two twisting chain systems representing the same relative classes are joined by a homotopy
 (`TauCeti.TwistingChainSystem.IsRepresenting.nonempty_homotopy`) as soon as the composition maps
