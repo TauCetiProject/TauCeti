@@ -96,11 +96,17 @@ theorem mem_finiteAdeleConductor_iff {b : 𝔸ᶠ[K]} {v : integralAdeles (𝓞 
   simp only [finiteAdeleConductor, Submodule.mem_comap, LinearMap.comp_apply,
     LinearMap.mulLeft_apply, Algebra.linearMap_apply, Submodule.mem_characterAnnihilator,
     Submodule.mem_one, LinearMap.mul_apply']
+  have halg (x : integralAdeles (𝓞 K) K) :
+      algebraMap (integralAdeles (𝓞 K) K) 𝔸ᶠ[K] x = (x : 𝔸ᶠ[K]) := rfl
   constructor
   · intro h r
-    simpa [mul_assoc, mul_left_comm, mul_comm] using h (r : 𝔸ᶠ[K]) ⟨r, rfl⟩
+    convert h (r : 𝔸ᶠ[K]) ⟨r, rfl⟩ using 2
+    simp only [halg]
+    ring
   · rintro h _ ⟨r, rfl⟩
-    simpa [mul_assoc, mul_left_comm, mul_comm] using h r
+    convert h r using 2
+    simp only [halg]
+    ring
 
 /-- The conductor ideal `finiteAdeleConductor K b` is open in `Ô`. -/
 theorem isOpen_finiteAdeleConductor (b : 𝔸ᶠ[K]) :
@@ -158,8 +164,9 @@ theorem star_mem_finiteAdeleConductor_iff {b : selfAdjoint 𝔸ᶠ[E]} {v : inte
   constructor <;> intro h r <;>
   · have hr := h (star r)
     rw [← finiteAdeleAddChar_star] at hr
-    simpa [coe_star_integralAdeles, star_mul, b.property.star_eq, mul_assoc, mul_left_comm,
-      mul_comm] using hr
+    convert hr using 2
+    simp only [coe_star_integralAdeles, star_mul, b.property.star_eq, star_star]
+    ring
 
 /-- The adelic Gauss sum over `Ô^ι` at frequency `b ∈ 𝔸_f⁺` and shift `Γ ∈ 𝔸_f`, with respect to
 a measure `μ` on `𝔸_f`:
@@ -187,6 +194,12 @@ private def adelicGaussPhase (b : selfAdjoint 𝔸ᶠ[E]) (x : 𝔸ᶠ[E]) : ℂ
 private def adelicGaussSumOne (μ : Measure 𝔸ᶠ[E]) (b : selfAdjoint 𝔸ᶠ[E]) : ℂ :=
   ∫ x in (integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E]), adelicGaussPhase b x ∂μ
 
+omit [IsCMField E] in
+private theorem coe_finiteAdeleAddChar_add (x y : 𝔸ᶠ[E]) :
+    (finiteAdeleAddChar E (x + y) : ℂ) =
+      (finiteAdeleAddChar E x : ℂ) * (finiteAdeleAddChar E y : ℂ) := by
+  rw [AddChar.map_add_eq_mul, Circle.coe_mul]
+
 /-- Product factorization of the norm of `adelicGaussSum`: the shift `Γ` contributes a phase of
 norm `1`, and the integral over `Ô^ι` splits into `|ι|` copies of the 1D integral over `Ô`. -/
 theorem _root_.MeasureTheory.Measure.norm_adelicGaussSum_eq_pow {ι : Type*} [Fintype ι]
@@ -202,8 +215,12 @@ theorem _root_.MeasureTheory.Measure.norm_adelicGaussSum_eq_pow {ι : Type*} [Fi
         (finiteAdeleAddChar E ((2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (-Γ))) : ℂ) *
           ∏ i : ι, adelicGaussPhase b (w i) := by
     ext w
-    rw [sub_eq_add_neg, mul_add, smul_add, AddChar.map_add_eq_mul, Circle.coe_mul, mul_comm,
-      dotProduct, Finset.mul_sum, Finset.smul_sum, AddChar.map_sum_eq_prod]
+    have harg : (2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star w ⬝ᵥ w - Γ)) =
+        (2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (-Γ)) +
+          ∑ i : ι, (2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star (w i) * w i)) := by
+      simp only [sub_eq_add_neg, mul_add, smul_add, dotProduct, Finset.mul_sum, Finset.smul_sum,
+        Pi.star_apply, add_comm]
+    rw [harg, coe_finiteAdeleAddChar_add, AddChar.map_sum_eq_prod]
     congr 1
     exact map_prod Circle.coeHom (fun i : ι ↦
       finiteAdeleAddChar E ((2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star (w i) * w i)))) Finset.univ
@@ -221,13 +238,16 @@ private theorem weyl_phase_identity (b : selfAdjoint 𝔸ᶠ[E]) (d x : 𝔸ᶠ[
       adelicGaussPhase b d *
         (finiteAdeleAddChar E ((b : 𝔸ᶠ[E]) * (star d * x)) : ℂ) := by
   simp only [adelicGaussPhase]
-  rw [← Circle.coe_inv_eq_conj, ← AddChar.map_neg_eq_inv, ← Circle.coe_mul,
-    ← AddChar.map_add_eq_mul, ← Circle.coe_mul, ← AddChar.map_add_eq_mul]
-  congr 1
-  have hcross : finiteAdeleAddChar E ((2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star x * d))) =
-      finiteAdeleAddChar E ((2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star d * x))) := by
+  have hconj : conj (finiteAdeleAddChar E ((2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star x * x))) : ℂ) =
+      (finiteAdeleAddChar E (-((2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star x * x)))) : ℂ) := by
+    rw [← Circle.coe_inv_eq_conj, ← AddChar.map_neg_eq_inv]
+  have hcross : (finiteAdeleAddChar E ((2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star x * d))) : ℂ) =
+      (finiteAdeleAddChar E ((2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star d * x))) : ℂ) := by
+    congr 1
     rw [← finiteAdeleAddChar_star]
-    simp [star_mul, b.property.star_eq, map_ofNat, mul_assoc, mul_left_comm, mul_comm]
+    congr 1
+    simp only [star_smul, star_mul, b.property.star_eq, star_star, star_inv₀, star_ofNat]
+    ring
   have h1 : -((2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star x * x))) +
       (2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star (d + x) * (d + x))) =
       (2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star d * d)) +
@@ -235,10 +255,11 @@ private theorem weyl_phase_identity (b : selfAdjoint 𝔸ᶠ[E]) (d x : 𝔸ᶠ[
        (2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star x * d))) := by
     simp only [star_add, mul_add, add_mul, smul_add]
     abel
-  rw [h1, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul, hcross, ← AddChar.map_add_eq_mul,
-    ← add_smul]
-  have htwo : (2 : E)⁻¹ + (2 : E)⁻¹ = 1 := by ring
-  rw [htwo, one_smul, AddChar.map_add_eq_mul]
+  have h2 : (2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star d * x)) +
+      (2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star d * x)) = (b : 𝔸ᶠ[E]) * (star d * x) := by
+    rw [← add_smul, show (2 : E)⁻¹ + (2 : E)⁻¹ = 1 by ring, one_smul]
+  rw [hconj, ← coe_finiteAdeleAddChar_add, h1, coe_finiteAdeleAddChar_add,
+    coe_finiteAdeleAddChar_add, hcross, ← coe_finiteAdeleAddChar_add, h2]
 
 private theorem integrable_weyl_phase (μ : Measure 𝔸ᶠ[E])
     [IsFiniteMeasureOnCompacts μ] (b : selfAdjoint 𝔸ᶠ[E]) :
@@ -317,10 +338,14 @@ private theorem setIntegral_addChar_mul_eq_indicator (μ : Measure 𝔸ᶠ[E])
     · intro h
       refine ⟨⟨d, hd⟩, star_mem_finiteAdeleConductor_iff.mp
         (mem_finiteAdeleConductor_iff.mpr fun r ↦ ?_), rfl⟩
-      simpa [coe_star_integralAdeles, mul_assoc, mul_left_comm, mul_comm] using h r.val r.property
+      convert h r.val r.property using 2
+      simp only [coe_star_integralAdeles, LinearMap.mul_apply']
+      ring
     · rintro ⟨v, hv, rfl⟩ r hr
       have hv' := mem_finiteAdeleConductor_iff.mp (star_mem_finiteAdeleConductor_iff.mpr hv) ⟨r, hr⟩
-      simpa [coe_star_integralAdeles, mul_assoc, mul_left_comm, mul_comm] using hv'
+      convert hv' using 2
+      simp only [coe_star_integralAdeles, LinearMap.mul_apply']
+      ring
   rw [← hlhs, hF]
   by_cases h : d ∈ Subtype.val ''
       (finiteAdeleConductor E (b : 𝔸ᶠ[E]) : Set (integralAdeles (𝓞 E) E))
@@ -406,9 +431,11 @@ theorem _root_.MeasureTheory.Measure.cardQuot_pow_mul_norm_adelicGaussSum_sq_le 
     ((finiteAdeleConductor E (b : 𝔸ᶠ[E])).cardQuot : ℝ) ^ Fintype.card ι *
         ‖adelicGaussSum E ι μ b Γ‖ ^ 2 ≤
       (μ (integralAdeles (𝓞 E) E)).toReal ^ (2 * Fintype.card ι) := by
-  rw [μ.norm_adelicGaussSum_eq_pow, ← pow_mul, mul_comm (Fintype.card ι) 2, pow_mul, ← mul_pow,
-    pow_mul]
-  exact pow_le_pow_left₀ (by positivity) (cardQuot_mul_norm_adelicGaussSumOne_sq_le μ b) _
+  rw [μ.norm_adelicGaussSum_eq_pow]
+  have h := pow_le_pow_left₀ (by positivity)
+    (cardQuot_mul_norm_adelicGaussSumOne_sq_le μ b) (Fintype.card ι)
+  simp only [adelicGaussSumOne, adelicGaussPhase] at h
+  convert h using 1 <;> ring
 
 /-! ### Ideal-zeta bound for the integral of `‖G(b)‖` over `𝔸_f⁺` -/
 
@@ -427,9 +454,13 @@ private theorem mem_freqSubgroup_iff {I : Ideal (integralAdeles (𝓞 E) E)}
   constructor
   · intro h v hv r
     have hvr := h ((v * r : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) ⟨v * r, I.mul_mem_right r hv, rfl⟩
-    simpa [mul_comm] using hvr
+    convert hvr using 2
+    push_cast
+    ring
   · rintro h _ ⟨v, hv, rfl⟩
-    simpa [mul_comm, mul_one] using h hv 1
+    convert h hv 1 using 2
+    push_cast
+    ring
 
 private def freqChar (b : selfAdjoint 𝔸ᶠ[E]) : AddChar (integralAdeles (𝓞 E) E) ℂ :=
   Circle.coeHom.compAddChar
@@ -531,13 +562,10 @@ private theorem cardQuot_pow_mul_enorm_adelicGaussSum_le {ι : Type*} [Fintype �
           μ.cardQuot_pow_mul_norm_adelicGaussSum_sq_le (ι := ι) b Γ
   have hlin : (q : ℝ) ^ (k + 1) * ‖adelicGaussSum E ι μ b Γ‖ ≤
       (μ (integralAdeles (𝓞 E) E)).toReal ^ Fintype.card ι := by
-    rw [← pow_le_pow_iff_left₀ (by positivity) (by positivity) (two_ne_zero (α := ℕ)),
-      mul_pow, ← pow_mul, ← pow_mul, mul_comm (k + 1) 2, mul_comm (Fintype.card ι) 2]
-    exact hpow_le
-  rw [← ENNReal.ofReal_toReal (ENNReal.pow_ne_top hμO), ENNReal.toReal_pow, ← ofReal_norm,
-    ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (by positivity),
-    ← ENNReal.ofReal_mul (by positivity)]
-  exact ENNReal.ofReal_le_ofReal hlin
+    refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) (two_ne_zero (α := ℕ))).mp ?_
+    convert hpow_le using 1 <;> ring
+  simpa [ENNReal.ofReal_mul, ENNReal.ofReal_pow, ENNReal.ofReal_toReal hμO, ofReal_norm] using
+    ENNReal.ofReal_le_ofReal hlin
 
 /-- **Ideal-zeta bound for adelic Gauss sums**: whenever `2 * (k + 1) ≤ Fintype.card ι`,
 `∫⁻ b : selfAdjoint 𝔸ᶠ[E], ‖G(b)‖ₑ ∂(selfAdjointFiniteAdeleHaar E) ≤ ζ_Ô(k) · μ(Ô)^|ι|`. -/
