@@ -194,6 +194,7 @@ theorem coe_evalUnitsHom_apply (x : M) (g : (C^n⟮I, M; 𝓘(𝕜, A), A⟯)ˣ)
 variable {A} in
 /-- The value at `x` of the inverse of an invertible `C^n` function is a left inverse of the value
 of the function: `g⁻¹ x * g x = 1`. -/
+@[simp]
 theorem coe_inv_mul_coe_apply (x : M) (g : (C^n⟮I, M; 𝓘(𝕜, A), A⟯)ˣ) :
     ((g⁻¹ : (C^n⟮I, M; 𝓘(𝕜, A), A⟯)ˣ) : C^n⟮I, M; 𝓘(𝕜, A), A⟯) x *
       (g : C^n⟮I, M; 𝓘(𝕜, A), A⟯) x = 1 := by
@@ -202,6 +203,7 @@ theorem coe_inv_mul_coe_apply (x : M) (g : (C^n⟮I, M; 𝓘(𝕜, A), A⟯)ˣ) 
 variable {A} in
 /-- The value at `x` of the inverse of an invertible `C^n` function is a right inverse of the value
 of the function: `g x * g⁻¹ x = 1`. -/
+@[simp]
 theorem coe_mul_coe_inv_apply (x : M) (g : (C^n⟮I, M; 𝓘(𝕜, A), A⟯)ˣ) :
     (g : C^n⟮I, M; 𝓘(𝕜, A), A⟯) x *
       ((g⁻¹ : (C^n⟮I, M; 𝓘(𝕜, A), A⟯)ˣ) : C^n⟮I, M; 𝓘(𝕜, A), A⟯) x = 1 := by
