@@ -405,7 +405,10 @@ theorem detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent
               fun _ ↦ ⟨⟨lt_min ha hb |>.trans_le hL.1, mem_univ _⟩, mem_univ _⟩)
             (hJc L (lt_min ha hb |>.trans_le hL.1)) (hJRp L (lt_min ha hb |>.trans_le hL.1))
             (hJRm L (lt_min ha hb |>.trans_le hL.1)) hu huxm hδm huxp hδp) := by
-  -- This is the case `d = d' = 0` of the statement along paths of maps.
+  -- This is the case `d = d' = 0` of the statement along paths of maps. The `rfl` arguments, and
+  -- passing `hcyl'`, `hT'`, `hF'` and the statement's own proofs (the two `_` slots) unchanged,
+  -- rely on `(0 : ℝ × (ℝ × ℝ) → F) (μ, w)` reducing definitionally to `0`
+  -- (the content of `Pi.zero_apply`), so `v w + 0` and `v w + (0 : _ → F) (μ, w)` agree.
   obtain ⟨v, rfl⟩ : ∃ v : ℝ × ℝ → F, u = fun w ↦ v w + 0 := ⟨u, by simp only [add_zero]⟩
   exact detLineOrientationTransport_floerSobolevOperator_cappedCylinderComponent_fun_add_congr ω
     hω hHb hHbs hHinf hHzero hXm hXp hxm hxmper hndm hxp hxpper hndp hJ hJc hJRp hJRm (Rd := 0)
