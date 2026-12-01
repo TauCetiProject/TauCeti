@@ -67,7 +67,16 @@ order `k`, then
 * `‖exp(c Φ_D) π' e‖_(H^(k+1)) ≤ K M ‖exp(c Φ_D) e‖₂`
   (`exists_forall_norm_exp_mul_softMinDist_smul_fderiv_orthogonalKerProjection_le`),
 
-with `K` depending only on `m`, `B`, `c` and `k`. The derivatives solve
+with `K` depending only on `m`, `B`, `c` and `k`. Along a curve of coefficients whose `j`-th
+derivatives `aⱼ`, `1 ≤ j ≤ n`, are the classes of smooth fields with coordinates whose derivatives
+are bounded by `Mʲ` through order `k`, the same holds for the derivatives of every order:
+
+* `‖exp(c Φ_D) Qₙ f‖_(H^(k+1)) ≤ K Mⁿ ‖exp(c Φ_D) f‖_(H^k)`
+  (`exists_forall_norm_exp_mul_softMinDist_smul_iteratedDeriv_orthogonalRightInverse_le`),
+* `‖exp(c Φ_D) πₙ e‖_(H^(k+1)) ≤ K Mⁿ ‖exp(c Φ_D) e‖₂`
+  (`exists_forall_norm_exp_mul_softMinDist_smul_iteratedDeriv_orthogonalKerProjection_le`),
+
+with `K` depending only on `m`, `B`, `c`, `k` and `n`. The derivatives solve
 `L_x (Q' f) = -Z(b, Q f)` and `L_x (π' e) = -Z(b, π e)`, where `Z` is the zeroth-order part of the
 operator and `b = Da(p₀) v`. The commutator of `L_x` with `exp(c Φ_D)` has coefficients whose
 derivatives are bounded independently of the zeros, so the weighted elliptic estimate holds with
@@ -75,7 +84,12 @@ one constant over the moduli space
 (`exists_forall_exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_softMinDist_smul`). With
 the weighted `L²` estimates above, moved to the comparable weight
 (`TauCeti.eLpNorm_exp_mul_softMinDist_smul_le`), it gives these bounds through the step shared with
-the window estimates (`exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum`).
+the window estimates (`exists_inclusionLp_ae_eq_of_sobolevGaugeFixedOperator_eq_neg_sum`). For the
+derivatives of every order, the induction of
+`TauCeti.Analysis.PDE.Vortex.ParameterDerivative.IteratedDeriv`, which holds for every weight
+(`exists_norm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le`),
+takes this elliptic estimate and the zero-centred weighted `L²` estimates of every order, moved to
+the weight `exp(c Φ_D)`.
 
 The inputs are the zero-centred decay of the weak kernel of `L_x`
 (`exists_forall_eLpNorm_exp_mul_infDist_smul_le_of_mem_weakGaugeFixedKernel`) and the zero-centred
@@ -880,5 +894,175 @@ theorem exists_forall_norm_exp_mul_softMinDist_smul_fderiv_orthogonalKerProjecti
   calc K₁ * (C + 1) * (M * ‖u₀‖ + E ^ 2 * (K₂ * ‖fderiv ℝ a p₀ v‖) * N) ≤
         K₁ * (C + 1) * (M * (K₀ * N) + E ^ 2 * (K₂ * (2 * M)) * N) := by gcongr
     _ = K₁ * (C + 1) * (K₀ + 2 * (E ^ 2 * K₂)) * M * N := by ring
+
+/-- The weighted Sobolev estimates centred on the zeros of order `n`: the instance of
+`exists_norm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le` at
+the weight `exp(c Φ_D)`, from the elliptic estimate with this weight and the zero-centred weighted
+`L²` estimates of order at most `n`, moved to the comparable weight. -/
+private theorem exists_forall_norm_exp_mul_softMinDist_smul_iteratedDeriv_le (m : ℕ) (B : ℝ)
+    {c : ℝ} (hc : |c| < 1 / 2) (k n : ℕ) :
+    ∃ K ≥ 0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ i, ∀ l ≤ k, ∀ z, ‖iteratedFDeriv ℝ l (fun z ↦ x z i) z‖ ≤ B) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      ∀ (a : ℝ → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) (t₀ : ℝ), a t₀ =ᵐ[μ⊤] x →
+      ContDiffAt ℝ n a t₀ → ∀ (β : ℕ → ℂ → EuclideanSpace ℝ (Fin 4)) (M : ℝ),
+      (∀ j ∈ Finset.Icc 1 n, iteratedDeriv j a t₀ =ᵐ[μ⊤] β j) →
+      (∀ j ∈ Finset.Icc 1 n, ContDiff ℝ ∞ (β j)) →
+      (∀ j ∈ Finset.Icc 1 n, ∀ i, ∀ l ≤ k, ∀ z,
+        ‖iteratedFDeriv ℝ l (fun z ↦ β j z i) z‖ ≤ M ^ j) →
+      (∀ (f : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) (w : Fin 4 → H^{(k : ℝ)}(ℂ)),
+        (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (w i)) =ᵐ[volume]
+          fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) • f z) i : ℂ)) →
+        ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+          (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+            fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) • sobolevFieldValues
+              (iteratedDeriv n (fun t ↦ orthogonalRightInverse sobolevFieldValues
+                (sobolevGaugeFixedOperator (a t))) t₀ f) z) i : ℂ)) ∧
+          ‖u‖ ≤ K * M ^ n * ‖w‖) ∧
+      ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
+        MemLp (fun z ↦ Real.exp (c * softMinDist 1 D.toFinset z) • sobolevFieldValues e z) 2
+          volume →
+        ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+          (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+            fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) • sobolevFieldValues
+              (iteratedDeriv n (fun t ↦ orthogonalKerProjection sobolevFieldValues
+                (sobolevGaugeFixedOperator (a t))) t₀ e) z) i : ℂ)) ∧
+          ‖u‖ ≤ K * M ^ n * (eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 D.toFinset z) •
+            sobolevFieldValues e z) 2 volume).toReal := by
+  obtain ⟨K₁, hK₁, hK₁b⟩ :=
+    exists_forall_exists_inclusionLp_ae_eq_and_norm_le_add_eLpNorm_exp_mul_softMinDist_smul k
+      one_pos B c
+  choose KQ hKQ using fun j ↦
+    exists_forall_eLpNorm_exp_mul_infDist_smul_iteratedDeriv_orthogonalRightInverse_le m hc j
+  choose Kπ hKπ using fun j ↦
+    exists_forall_eLpNorm_exp_mul_infDist_smul_iteratedDeriv_orthogonalKerProjection_le m hc j
+  set E : ℝ≥0 := Real.toNNReal (Real.exp (|c| * (√1 + Real.log m)))
+  set L := E ^ 2 * ∑ j ∈ Finset.range (n + 1), (KQ j + Kπ j)
+  have hKL (j : ℕ) (hj : j ≤ n) : E ^ 2 * KQ j ≤ L ∧ E ^ 2 * Kπ j ≤ L := by
+    have h := Finset.single_le_sum (f := fun j ↦ KQ j + Kπ j) (fun _ _ ↦ zero_le)
+      (Finset.mem_range.2 (Nat.lt_succ_of_le hj))
+    exact ⟨mul_le_mul_of_nonneg_left (le_self_add.trans h) zero_le,
+      mul_le_mul_of_nonneg_left (le_add_self.trans h) zero_le⟩
+  obtain ⟨K, hK₀, hK⟩ :=
+    exists_norm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_and_orthogonalKerProjection_le
+      k n hK₁ L
+  refine ⟨K, hK₀, fun x D hx hbound hxb hsol hframe hD a t₀ hax ha β M hb hβ hβb ↦
+    hK hx hsol hframe (hK₁b D.toFinset x hx hxb) hax ha (fun j hj M' hb' f ↦ ?_)
+      (fun j hj M' hb' e ↦ ?_) hb hβ hβb⟩
+  · -- The zero-centred weighted `L²` estimate of order `j`, moved to the weight `exp(c Φ_D)`.
+    have h := hKQ j x D hx hbound hsol hframe hD a t₀ hax (ha.of_le (by exact_mod_cast hj)) M'
+      hb' f
+    rw [← ENNReal.coe_pow, ← ENNReal.coe_mul] at h
+    refine (eLpNorm_exp_mul_softMinDist_smul_le zero_le_one
+      (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
+      ((Lp.aestronglyMeasurable f).mono_measure (Measure.restrict_coe_opens_top _).ge)
+      ((Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_coe_opens_top _).ge) h).trans ?_
+    rw [← mul_assoc, ENNReal.coe_mul, ENNReal.coe_pow]
+    gcongr
+    exact_mod_cast (hKL j hj).1
+  · have h := hKπ j x D hx hbound hsol hframe hD a t₀ hax (ha.of_le (by exact_mod_cast hj)) M'
+      hb' e
+    rw [← ENNReal.coe_pow, ← ENNReal.coe_mul] at h
+    refine (eLpNorm_exp_mul_softMinDist_smul_le zero_le_one
+      (hD.card_toFinset_le_of_tendsto_mul_inv_pow hframe)
+      ((Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_coe_opens_top _).ge)
+      ((Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_coe_opens_top _).ge) h).trans ?_
+    rw [← mul_assoc, ENNReal.coe_mul, ENNReal.coe_pow]
+    gcongr
+    exact_mod_cast (hKL j hj).2
+
+/-- **The weighted Sobolev estimate centred on the zeros for the derivatives of every order of the
+orthogonal right inverses, uniformly over the moduli space.** For every degree `m`, bound `B`, rate
+`|c| < 1/2` and orders `k` and `n` there is a constant `K` with the following property. Let `x` be
+a smooth plane vortex with the degree-`m` end framing and zero divisor `D` whose coordinates have
+bounded derivatives of every order, bounded by `B` through order `k`, and let
+`Φ_D = softMinDist 1 D.toFinset`. Let `a` be a curve of `L∞` coefficients, `Cⁿ` at `t₀`, with
+`a t₀` the class of `x`, and suppose that for `1 ≤ j ≤ n` the `j`-th derivative `aⱼ` of `a` at `t₀`
+is the class of a smooth field `βⱼ` whose coordinates have derivatives bounded by `Mʲ` through
+order `k`. Let `Q t` be the right inverse of the realization `L_(a t)` with values `L²`-orthogonal
+to its kernel. If the coordinates of `exp(c Φ_D) f` are given by `w : Fin 4 → H^k(ℂ)`, then those
+of `exp(c Φ_D) Qₙ f`, for the `n`-th derivative `Qₙ` of `Q` at `t₀`, are given by some
+`u : Fin 4 → H^(k+1)(ℂ)` with `‖u‖ ≤ K Mⁿ ‖w‖`. That is,
+
+`‖exp(c Φ_D) Qₙ f‖_(H^(k+1)) ≤ K Mⁿ ‖exp(c Φ_D) f‖_(H^k)`,
+
+with `K` depending only on `m`, `B`, `c`, `k` and `n`, not on the position of the zeros. Over a
+window of divisors with the weight centred at the origin this is
+`exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalRightInverse_le`. -/
+theorem exists_forall_norm_exp_mul_softMinDist_smul_iteratedDeriv_orthogonalRightInverse_le
+    (m : ℕ) (B : ℝ) {c : ℝ} (hc : |c| < 1 / 2) (k n : ℕ) :
+    ∃ K ≥ 0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ i, ∀ l ≤ k, ∀ z, ‖iteratedFDeriv ℝ l (fun z ↦ x z i) z‖ ≤ B) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      ∀ (a : ℝ → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) (t₀ : ℝ), a t₀ =ᵐ[μ⊤] x →
+      ContDiffAt ℝ n a t₀ → ∀ (β : ℕ → ℂ → EuclideanSpace ℝ (Fin 4)) (M : ℝ),
+      (∀ j ∈ Finset.Icc 1 n, iteratedDeriv j a t₀ =ᵐ[μ⊤] β j) →
+      (∀ j ∈ Finset.Icc 1 n, ContDiff ℝ ∞ (β j)) →
+      (∀ j ∈ Finset.Icc 1 n, ∀ i, ∀ l ≤ k, ∀ z,
+        ‖iteratedFDeriv ℝ l (fun z ↦ β j z i) z‖ ≤ M ^ j) →
+      ∀ (f : Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤) (w : Fin 4 → H^{(k : ℝ)}(ℂ)),
+      (∀ i, ⇑(inclusionLp (Nat.cast_nonneg k) (w i)) =ᵐ[volume]
+        fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) • f z) i : ℂ)) →
+      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+        (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+          fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) • sobolevFieldValues
+            (iteratedDeriv n (fun t ↦ orthogonalRightInverse sobolevFieldValues
+              (sobolevGaugeFixedOperator (a t))) t₀ f) z) i : ℂ)) ∧
+        ‖u‖ ≤ K * M ^ n * ‖w‖ := by
+  obtain ⟨K, hK₀, hK⟩ := exists_forall_norm_exp_mul_softMinDist_smul_iteratedDeriv_le m B hc k n
+  exact ⟨K, hK₀, fun x D hx hbound hxb hsol hframe hD a t₀ hax ha β M hb hβ hβb ↦
+    (hK x D hx hbound hxb hsol hframe hD a t₀ hax ha β M hb hβ hβb).1⟩
+
+/-- **The weighted Sobolev estimate centred on the zeros for the derivatives of every order of the
+orthogonal kernel projections, uniformly over the moduli space.** For every degree `m`, bound `B`,
+rate `|c| < 1/2` and orders `k` and `n` there is a constant `K` with the following property. Let
+`x` be a smooth plane vortex with the degree-`m` end framing and zero divisor `D` whose coordinates
+have bounded derivatives of every order, bounded by `B` through order `k`, and let
+`Φ_D = softMinDist 1 D.toFinset`. Let `a` be a curve of `L∞` coefficients, `Cⁿ` at `t₀`, with
+`a t₀` the class of `x`, and suppose that for `1 ≤ j ≤ n` the `j`-th derivative `aⱼ` of `a` at `t₀`
+is the class of a smooth field `βⱼ` whose coordinates have derivatives bounded by `Mʲ` through
+order `k`. Let `π t` be the projection of `H¹(ℂ)⁴` onto the kernel of the realization `L_(a t)`
+along its `L²`-orthogonal complement. If `exp(c Φ_D) e` is square integrable, then the coordinates
+of `exp(c Φ_D) πₙ e`, for the `n`-th derivative `πₙ` of `π` at `t₀`, are given by some
+`u : Fin 4 → H^(k+1)(ℂ)` with `‖u‖ ≤ K Mⁿ ‖exp(c Φ_D) e‖₂`. That is,
+
+`‖exp(c Φ_D) πₙ e‖_(H^(k+1)) ≤ K Mⁿ ‖exp(c Φ_D) e‖₂`,
+
+with `K` depending only on `m`, `B`, `c`, `k` and `n`, not on the position of the zeros. Over a
+window of divisors with the weight centred at the origin this is
+`exists_forall_norm_exp_mul_smul_iteratedDeriv_orthogonalKerProjection_le`. -/
+theorem exists_forall_norm_exp_mul_softMinDist_smul_iteratedDeriv_orthogonalKerProjection_le
+    (m : ℕ) (B : ℝ) {c : ℝ} (hc : |c| < 1 / 2) (k n : ℕ) :
+    ∃ K ≥ 0, ∀ (x : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ), ContDiff ℝ ∞ x →
+      (∀ i n, ∃ C, ∀ z, ‖iteratedFDeriv ℝ n (fun z ↦ x z i) z‖ ≤ C) →
+      (∀ i, ∀ l ≤ k, ∀ z, ‖iteratedFDeriv ℝ l (fun z ↦ x z i) z‖ ≤ B) →
+      (∀ z, equation x z = 0) →
+      Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+      IsZeroMultiplicity (sectionValue x) (fun z ↦ D.count z) →
+      ∀ (a : ℝ → Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) (t₀ : ℝ), a t₀ =ᵐ[μ⊤] x →
+      ContDiffAt ℝ n a t₀ → ∀ (β : ℕ → ℂ → EuclideanSpace ℝ (Fin 4)) (M : ℝ),
+      (∀ j ∈ Finset.Icc 1 n, iteratedDeriv j a t₀ =ᵐ[μ⊤] β j) →
+      (∀ j ∈ Finset.Icc 1 n, ContDiff ℝ ∞ (β j)) →
+      (∀ j ∈ Finset.Icc 1 n, ∀ i, ∀ l ≤ k, ∀ z,
+        ‖iteratedFDeriv ℝ l (fun z ↦ β j z i) z‖ ≤ M ^ j) →
+      ∀ e : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2,
+      MemLp (fun z ↦ Real.exp (c * softMinDist 1 D.toFinset z) • sobolevFieldValues e z) 2
+        volume →
+      ∃ u : Fin 4 → H^{(k : ℝ) + 1}(ℂ),
+        (∀ i, ⇑(inclusionLp (by positivity) (u i)) =ᵐ[volume]
+          fun z ↦ ((Real.exp (c * softMinDist 1 D.toFinset z) • sobolevFieldValues
+            (iteratedDeriv n (fun t ↦ orthogonalKerProjection sobolevFieldValues
+              (sobolevGaugeFixedOperator (a t))) t₀ e) z) i : ℂ)) ∧
+        ‖u‖ ≤ K * M ^ n * (eLpNorm (fun z ↦ Real.exp (c * softMinDist 1 D.toFinset z) •
+          sobolevFieldValues e z) 2 volume).toReal := by
+  obtain ⟨K, hK₀, hK⟩ := exists_forall_norm_exp_mul_softMinDist_smul_iteratedDeriv_le m B hc k n
+  exact ⟨K, hK₀, fun x D hx hbound hxb hsol hframe hD a t₀ hax ha β M hb hβ hβb ↦
+    (hK x D hx hbound hxb hsol hframe hD a t₀ hax ha β M hb hβ hβb).2⟩
 
 end TauCeti.Vortex
