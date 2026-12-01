@@ -142,12 +142,15 @@ def simplexChainMapsOpIso : K.simplexChainMaps.op ≅ K.simplexChainMaps :=
     (Equiv.mk (fun g : K.simplexChainMaps.op.obj Δ ↦
       SimplexChainMap.reverse (SSet.opObjEquiv g))
       (fun g : K.simplexChainMaps.obj Δ ↦ SSet.opObjEquiv.symm g.reverse)
-      (fun _ ↦ SimplexChainMap.reverse_reverse _)
-      (fun _ ↦ SimplexChainMap.reverse_reverse _)).toIso)
+      -- Reduce the component functions, then identify the exposed model's simplex type.
+      (fun _ ↦ by dsimp only; erw [SimplexChainMap.reverse_reverse, Equiv.symm_apply_apply])
+      (fun _ ↦ by dsimp only; erw [Equiv.apply_symm_apply, SimplexChainMap.reverse_reverse])).toIso)
     (fun {Δ Δ'} θ ↦ by
       apply ConcreteCategory.hom_ext
       intro g
       simp only [types_comp_apply, SSet.op_map, simplexChainMaps_map_apply]
+      -- The exposed model identifies its simplex type at default transparency.
+      erw [Equiv.apply_symm_apply]
       exact SimplexChainMap.reverse_map (SSet.opObjEquiv g) θ.unop)
 
 /-- The opposite comparison sends a simplex to its signed vertex reversal. -/
@@ -178,7 +181,7 @@ lemma simplexChainMapsOpIso_op_trans :
   simp only [Iso.trans_hom, Functor.mapIso_hom, NatTrans.comp_app, types_comp_apply,
     SSet.opFunctor_map, simplexChainMapsOpIso_hom_app_apply, Iso.app_hom,
     SSet.opFunctorCompOpFunctorIso_hom_app_app_hom_apply]
-  -- The simplex type is the exposed model; `erw` identifies it with the functor value.
+  -- `erw` identifies the exposed model's simplex type.
   erw [Equiv.apply_symm_apply, SimplexChainMap.reverse_reverse]
 
 variable (R) in
@@ -186,28 +189,49 @@ variable (R) in
 normalized-chain model functor to that functor. -/
 def simplexChainMapsOpNatIso :
     simplexChainMapsFunctor R ⋙ SSet.opFunctor ≅ simplexChainMapsFunctor R :=
-  NatIso.ofComponents (fun K ↦ K.simplexChainMapsOpIso) fun f ↦ by
-    ext Δ : 1
-    apply ConcreteCategory.hom_ext
-    intro g
-    simp only [Functor.comp_map, NatTrans.comp_app, types_comp_apply]
-    -- The component types use the exposed functor object, so these rewrites need `erw`.
-    erw [SSet.opFunctor_map ((simplexChainMapsFunctor R).map f) g,
-      simplexChainMapsOpIso_hom_app_apply, Equiv.apply_symm_apply,
-      simplexChainMapsFunctor_map_app_apply, simplexChainMapsFunctor_map_app_apply,
-      simplexChainMapsOpIso_hom_app_apply]
-    exact SimplexChainMap.reverse_postcomp (SSet.opObjEquiv g) f
+  NatIso.ofComponents (fun K ↦
+    SSet.opFunctor.mapIso (eqToIso (simplexChainMapsFunctor_obj K)) ≪≫
+      K.simplexChainMapsOpIso ≪≫ (eqToIso (simplexChainMapsFunctor_obj K)).symm)
+    fun {K L} f ↦ by
+      -- Prove naturality with arbitrary object identifications, then specialize to the functor.
+      have naturality (X Y : SSet.{v}) (hX : X = K.simplexChainMaps)
+          (hY : Y = L.simplexChainMaps) (φ : X ⟶ Y)
+          (hφ : ∀ Δ (g : X.obj Δ), φ.app Δ g = (by
+            simp only [hX, hY] at g ⊢
+            exact g.postcomp f)) :
+          SSet.opFunctor.map φ ≫
+              (SSet.opFunctor.mapIso (eqToIso hY) ≪≫ L.simplexChainMapsOpIso ≪≫
+                (eqToIso hY).symm).hom =
+            (SSet.opFunctor.mapIso (eqToIso hX) ≪≫ K.simplexChainMapsOpIso ≪≫
+              (eqToIso hX).symm).hom ≫ φ := by
+        subst X Y
+        simp only [eqToIso_refl, Functor.mapIso_refl, Iso.refl_symm, Iso.refl_trans,
+          Iso.trans_refl]
+        ext Δ : 1
+        apply ConcreteCategory.hom_ext
+        intro g
+        simp only [NatTrans.comp_app, types_comp_apply]
+        -- `erw` identifies the exposed simplex-chain model's simplex types.
+        erw [SSet.opFunctor_map φ g, simplexChainMapsOpIso_hom_app_apply,
+          Equiv.apply_symm_apply, hφ, hφ, simplexChainMapsOpIso_hom_app_apply]
+        exact SimplexChainMap.reverse_postcomp (SSet.opObjEquiv g) f
+      exact naturality _ _ (simplexChainMapsFunctor_obj K) (simplexChainMapsFunctor_obj L)
+        ((simplexChainMapsFunctor R).map f) (simplexChainMapsFunctor_map_app_apply f)
 
 /-- The forward component of the natural opposite comparison is signed vertex reversal. -/
 @[simp]
 lemma simplexChainMapsOpNatIso_hom_app :
-    (simplexChainMapsOpNatIso R).hom.app K = K.simplexChainMapsOpIso.hom :=
+    (simplexChainMapsOpNatIso R).hom.app K =
+      (SSet.opFunctor.mapIso (eqToIso (simplexChainMapsFunctor_obj K)) ≪≫
+        K.simplexChainMapsOpIso ≪≫ (eqToIso (simplexChainMapsFunctor_obj K)).symm).hom :=
   (rfl)
 
 /-- The inverse component of the natural opposite comparison is signed vertex reversal. -/
 @[simp]
 lemma simplexChainMapsOpNatIso_inv_app :
-    (simplexChainMapsOpNatIso R).inv.app K = K.simplexChainMapsOpIso.inv :=
+    (simplexChainMapsOpNatIso R).inv.app K =
+      (SSet.opFunctor.mapIso (eqToIso (simplexChainMapsFunctor_obj K)) ≪≫
+        K.simplexChainMapsOpIso ≪≫ (eqToIso (simplexChainMapsFunctor_obj K)).symm).inv :=
   (rfl)
 
 end CochainComplex

@@ -76,9 +76,7 @@ end SimplexChainMap
 variable (R) in
 /-- The normalized-simplex-chain model of the connective Dold–Kan construction,
 functorial in cochain complexes. -/
--- Exposed so its values have simplices `K.SimplexChainMap n`, as required to
--- assemble natural transformations from operations on these chain maps.
-@[expose] def simplexChainMapsFunctor : CochainComplex (ModuleCat.{v} R) ℤ ⥤ SSet.{v} where
+def simplexChainMapsFunctor : CochainComplex (ModuleCat.{v} R) ℤ ⥤ SSet.{v} where
   obj K := K.simplexChainMaps
   map f :=
     { app _ := ↾fun g ↦ g.postcomp f
@@ -99,8 +97,10 @@ lemma simplexChainMapsFunctor_obj (K : CochainComplex (ModuleCat.{v} R) ℤ) :
 /-- The functor acts by postcomposition on each simplex. -/
 @[simp]
 lemma simplexChainMapsFunctor_map_app_apply (f : K ⟶ L) (Δ : SimplexCategoryᵒᵖ)
-    (g : K.simplexChainMaps.obj Δ) :
-    ((simplexChainMapsFunctor R).map f).app Δ g = g.postcomp f :=
+    (g : ((simplexChainMapsFunctor R).obj K).obj Δ) :
+    ((simplexChainMapsFunctor R).map f).app Δ g = (by
+      simp only [simplexChainMapsFunctor_obj] at g ⊢
+      exact g.postcomp f) :=
   (rfl)
 
 end CochainComplex
