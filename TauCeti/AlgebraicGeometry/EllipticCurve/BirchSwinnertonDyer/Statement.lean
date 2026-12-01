@@ -34,6 +34,10 @@ depend on a choice of one; each has finite order of vanishing at `s = 1`
 (`LSeries.IsContinuationOn.eqOn_of_subset`), so over `ℚ` the existence clause is a theorem and the
 statements are the classical conjectures. Neither modularity nor the conjectures are proved here.
 
+Asserting the continuation and the finiteness of `Sha(E/ℚ)`, and separating the weak from the
+strong form in this way, follows an objection David Loeffler raised to an earlier version of this
+file, which only assumed them (Lean Zulip, Tau Ceti channel, 30 November 2026).
+
 ## Main definitions
 
 * `WeierstrassCurve.WeakBirchSwinnertonDyer E`: the weak Birch–Swinnerton-Dyer conjecture for `E`.
@@ -58,6 +62,8 @@ statements are the classical conjectures. Neither modularity nor the conjectures
 * A. Wiles, *The Birch and Swinnerton-Dyer conjecture*, in *The Millennium Prize Problems*, Clay
   Mathematics Institute, 2006.
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], Appendix C, §16.
+* D. Loeffler, discussion on the Lean Zulip (Tau Ceti channel), 30 November 2026: the weak and
+  strong formulations used here.
 -/
 
 public section
