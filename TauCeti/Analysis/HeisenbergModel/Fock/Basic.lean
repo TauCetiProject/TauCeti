@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Data.Int.Sign
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -145,15 +144,6 @@ theorem signMatrix_mem_unitary : signMatrix ε ∈ unitary (Matrix ι ι ℂ) :=
 
 theorem inv_signMatrix : (signMatrix ε)⁻¹ = signMatrix ε :=
   inv_eq_left_inv signMatrix_mul_signMatrix
-
-/-- The transposed inverse of an element of `U(ε)` again preserves the form `diag(ε)`. -/
-theorem star_transpose_inv_mul_signMatrix_mul_transpose_inv (g : unitaryGroup ε) :
-    star ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ)ᵀ * signMatrix ε * ((g⁻¹ : GL ι ℂ) : Matrix ι ι ℂ)ᵀ =
-      signMatrix ε := by
-  have h := Matrix.mem_unitaryGroupOf_iff.mp
-    (Matrix.inverseTranspose_mem_unitaryGroupOf (signMatrix_mul_signMatrix (ε := ε)) g.property)
-  simpa only [GeneralLinearGroup.coe_inverseTranspose, signMatrix_eq_diagonal,
-    diagonal_transpose] using h
 
 omit [DecidableEq ι] in
 theorem star_dotProduct_signMatrix_mulVec [DecidableEq ι] (x y : ι → ℂ) :
