@@ -42,7 +42,7 @@ extension of `u` by zero is Lipschitz near `x` and vanishes at `x`
 `C¹` near `x` with bounded derivative is then itself Lipschitz near `x` and tends to `0` at `x`
 (`TauCeti.W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn`).
 
-On a bounded Lipschitz domain `Ω ⊆ ℝⁿ⁺¹`, a function `u ∈ H¹(Ω)` with a Hölder representative and
+On a bounded Lipschitz domain `Ω`, a function `u ∈ W^{1,p}(Ω)` with a Hölder representative and
 a gradient that agrees almost everywhere with a field Hölder on `closure Ω` has a Lipschitz
 representative: the Hölder representative itself is `C¹` on `Ω` with that gradient, and its bounded
 derivative makes it Lipschitz on `Ω`
@@ -63,7 +63,7 @@ derivative makes it Lipschitz on `Ω`
 * `TauCeti.W1p0.lipschitzOnWith_and_tendsto_of_contDiffOn`: near such a point, a `C¹`
   representative with bounded derivative is Lipschitz and tends to `0`.
 * `TauCeti.W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq`: on a bounded
-  Lipschitz domain, a Hölder representative of `u ∈ H¹(Ω)` whose gradient is Hölder up to the
+  Lipschitz domain, a Hölder representative of `u ∈ W^{1,p}(Ω)` whose gradient is Hölder up to the
   boundary is `C¹` and Lipschitz on `Ω`.
 
 ## References
@@ -315,30 +315,30 @@ namespace TauCeti
 
 open InnerProductSpace
 
-variable {n : ℕ} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-  {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
 
-/-- **Lipschitz representatives.** Let `Ω ⊆ ℝⁿ⁺¹` be a bounded Lipschitz domain and `u ∈ H¹(Ω)`.
-If `u` agrees almost everywhere on `Ω` with a function `v` that is `γ`-Hölder on `Ω`, and `∇u`
-with a field `g` that is `β`-Hölder on `closure Ω`, for some `γ, β > 0`, then `v` is `C¹` on `Ω`
-with `∇v = g` (`TauCeti.HasWeakFDerivOn.hasFDerivAt_of_continuousOn`). Its derivative is bounded,
-so `v` is Lipschitz on `Ω` (`Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le`). -/
+/-- **Lipschitz representatives.** Let `Ω` be a bounded Lipschitz domain in a finite-dimensional
+real inner product space and `u ∈ W^{1,p}(Ω)`. If `u` agrees almost everywhere on `Ω` with a
+function `v` that is `γ`-Hölder on `Ω`, and `∇u` with a field `g` that is `β`-Hölder on
+`closure Ω`, for some `γ, β > 0`, then `v` is `C¹` on `Ω` with `∇v = g`
+(`TauCeti.HasWeakFDerivOn.hasFDerivAt_of_continuousOn`). Its derivative is bounded, so `v` is
+Lipschitz on `Ω` (`Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le`). -/
 theorem W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq
-    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-    (hLip : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain E')
-    {u : W1p volume Ω 2} {v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    {g : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {γ β Cv Cg : ℝ≥0}
-    (hγ : 0 < γ) (hβ : 0 < β) (huv : W1p.value u =ᵐ[volume.restrict Ω] v)
-    (hv : HolderOnWith Cv γ v Ω) (hgu : ⇑(W1p.gradient u) =ᵐ[volume.restrict Ω] g)
-    (hg : HolderOnWith Cg β g (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
+    (hΩ : Bornology.IsBounded (Ω : Set E))
+    (hLip : (Ω : Set E).IsLipschitzDomain E')
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : W1p μ Ω p} {v : E → ℝ} {g : E → E} {γ β Cv Cg : ℝ≥0}
+    (hγ : 0 < γ) (hβ : 0 < β) (huv : W1p.value u =ᵐ[μ.restrict Ω] v)
+    (hv : HolderOnWith Cv γ v Ω) (hgu : ⇑(W1p.gradient u) =ᵐ[μ.restrict Ω] g)
+    (hg : HolderOnWith Cg β g (closure (Ω : Set E))) :
     ContDiffOn ℝ 1 v Ω ∧
-      (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), HasFDerivAt v (innerSL ℝ (g x)) x) ∧
+      (∀ x ∈ (Ω : Set E), HasFDerivAt v (innerSL ℝ (g x)) x) ∧
       ∃ K : ℝ≥0, LipschitzOnWith K v Ω := by
-  have hΩΩ : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ closure Ω := subset_closure
+  have hΩΩ : (Ω : Set E) ⊆ closure Ω := subset_closure
   have hW := ((W1p.hasWeakFDerivOn u).congr_ae huv).congr_ae_deriv (hgu.fun_comp (innerSL ℝ))
   have hgc := (innerSL ℝ).continuous.comp_continuousOn ((hg.continuousOn hβ).mono hΩΩ)
-  have hder : ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      HasFDerivAt v (innerSL ℝ (g x)) x := fun x hx =>
+  have hder : ∀ x ∈ (Ω : Set E), HasFDerivAt v (innerSL ℝ (g x)) x := fun x hx =>
     hW.hasFDerivAt_of_continuousOn (hv.continuousOn hγ) hgc hx
   obtain ⟨M₀, hM₀⟩ := (hv.isBounded_image hΩ).exists_norm_le
   obtain ⟨M₁, hM₁⟩ := (hg.isBounded_image hΩ.closure).exists_norm_le

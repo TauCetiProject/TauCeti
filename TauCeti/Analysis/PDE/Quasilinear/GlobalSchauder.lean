@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
-import TauCeti.Analysis.Holder.LipschitzDomain
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
-import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.MetricSpace.Holder

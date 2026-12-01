@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.DivergenceForm
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Holder.C2HolderBoundary.Chart
 import TauCeti.Analysis.Holder.LipschitzDomain
 import TauCeti.Analysis.PDE.Quasilinear.BoundaryRegularity
@@ -14,7 +13,6 @@ import TauCeti.Analysis.PDE.Quasilinear.GlobalSchauder
 import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
 import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
-import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -46,7 +44,8 @@ problem with `φ = 0` has a solution in `C^{2,α}(Ω)`. No uniqueness is claimed
 
 * **The boundary values.** On the Lipschitz domain `Ω`, the bounded derivatives of `φ` make it
   bounded and Lipschitz on `Ω`, with gradient `α`-Hölder on `Ω`
-  (`Set.IsLipschitzDomain.exists_holderOnWith_of_norm_fderiv_le`).
+  (`TauCeti.CkHolderSpaceOn.exists_lipschitzOnWith_of_isLipschitzDomain`,
+  `TauCeti.CkHolderSpaceOn.exists_holderOnWith_fderiv_of_isLipschitzDomain`).
 * **`C^{1,α}` up to the boundary.** De Giorgi's estimate up to the boundary for quasilinear
   equations with Lipschitz boundary values
   (`TauCeti.PDE.exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasilinear_eq`)
