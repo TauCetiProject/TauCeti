@@ -29,7 +29,7 @@ equivariance of `semilinearContraction` under `ExteriorAlgebra.map (r • Linear
 * `ExteriorAlgebra.semilinearMap_map_smul`: for any `f : M →ₛₗ[a] M'`, `semilinearMap f`
   intertwines `ExteriorAlgebra.map (r • LinearMap.id)` with
   `ExteriorAlgebra.map (a r • LinearMap.id)`.
-* `ExteriorAlgebra.semilinearContraction_comp_map_smul`: weight-1 scaling equivariance
+* `ExteriorAlgebra.semilinearContraction_map_smul`: weight-1 scaling equivariance
   `semilinearContraction φ (ExteriorAlgebra.map (r • LinearMap.id) x) =
     a r • ExteriorAlgebra.map (a r • LinearMap.id) (semilinearContraction φ x)`.
 
@@ -60,21 +60,22 @@ theorem semilinearContraction_inr (x : ExteriorAlgebra R M) :
   | mul x y hx hy => simp [semilinearContraction_mul, hx, hy]
 
 /-- Functoriality of `semilinearMap` on the module component of `LinearMap.pairComp`. -/
-theorem semilinearMap_snd_pairComp {a : R →+* R'} {b : R' →+* R''}
-    (ψ : M' →ₛₗ[b] R'' × M'') (φ : M →ₛₗ[a] R' × M') (x : ExteriorAlgebra R M) :
-    semilinearMap (LinearMap.snd R'' R'' M'' ∘ₛₗ ψ.pairComp φ) x =
+theorem semilinearMap_snd_pairComp {a : R →+* R'} {b : R' →+* R''} {c : R →+* R''}
+    [RingHomCompTriple a b c] (ψ : M' →ₛₗ[b] R'' × M'') (φ : M →ₛₗ[a] R' × M')
+    (x : ExteriorAlgebra R M) :
+    semilinearMap (LinearMap.snd R'' R'' M'' ∘ₛₗ ψ.pairComp (c := c) φ) x =
       semilinearMap (LinearMap.snd R'' R'' M'' ∘ₛₗ ψ)
         (semilinearMap (LinearMap.snd R' R' M' ∘ₛₗ φ) x) := by
-  have : RingHomCompTriple a b (b.comp a) := ⟨rfl⟩
   rw [LinearMap.snd_comp_pairComp, semilinearMap_comp_apply]
 
 /-- **1-cocycle chain rule for semilinear exterior contraction.** For pair maps
 `φ : M →ₛₗ[a] R' × M'` and `ψ : M' →ₛₗ[b] R'' × M''`, contraction along `ψ.pairComp φ`
 splits as `semilinearMap (snd ∘ₛₗ ψ) ∘ semilinearContraction φ +
 semilinearContraction ψ ∘ semilinearMap (snd ∘ₛₗ φ)`. -/
-theorem semilinearContraction_pairComp {a : R →+* R'} {b : R' →+* R''}
-    (ψ : M' →ₛₗ[b] R'' × M'') (φ : M →ₛₗ[a] R' × M') (x : ExteriorAlgebra R M) :
-    semilinearContraction (ψ.pairComp φ) x =
+theorem semilinearContraction_pairComp {a : R →+* R'} {b : R' →+* R''} {c : R →+* R''}
+    [RingHomCompTriple a b c] (ψ : M' →ₛₗ[b] R'' × M'') (φ : M →ₛₗ[a] R' × M')
+    (x : ExteriorAlgebra R M) :
+    semilinearContraction (ψ.pairComp (c := c) φ) x =
       semilinearMap (LinearMap.snd R'' R'' M'' ∘ₛₗ ψ) (semilinearContraction φ x) +
         semilinearContraction ψ (semilinearMap (LinearMap.snd R' R' M' ∘ₛₗ φ) x) := by
   induction x using ExteriorAlgebra.induction with
@@ -104,7 +105,7 @@ theorem semilinearMap_map_smul {a : R →+* R'} (f : M →ₛₗ[a] M') (r : R)
 /-- **Weight-1 scaling equivariance for semilinear exterior contraction.** Precomposing
 `semilinearContraction φ` with the exterior algebra endomorphism induced by `m ↦ r • m` equals
 postcomposing with `a r • ExteriorAlgebra.map (a r • LinearMap.id)`. -/
-theorem semilinearContraction_comp_map_smul {a : R →+* R'} (φ : M →ₛₗ[a] R' × M') (r : R)
+theorem semilinearContraction_map_smul {a : R →+* R'} (φ : M →ₛₗ[a] R' × M') (r : R)
     (x : ExteriorAlgebra R M) :
     semilinearContraction φ (ExteriorAlgebra.map (r • LinearMap.id) x) =
       a r • ExteriorAlgebra.map (a r • LinearMap.id) (semilinearContraction φ x) := by
