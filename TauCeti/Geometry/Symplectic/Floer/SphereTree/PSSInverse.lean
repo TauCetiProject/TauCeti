@@ -98,8 +98,7 @@ total Chern number of its simple spheres, minus twice their number, minus the di
 `iq - ip` of the Morse indices. -/
 theorem pssInverseChainDimension_eq (n : ℤ) {r : ℕ} (c : Fin r → ℤ) (ip iq : ℤ) :
     pssInverseChainDimension n c ip iq = 2 * ∑ j, c j - 2 * r - (iq - ip) := by
-  simp_rw [pssInverseChainDimension, unmarkedVirtualDimension_def]
-  rw [sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_sum]
+  simp [pssInverseChainDimension, unmarkedVirtualDimension_def, sum_add_distrib, ← mul_sum]
   ring
 
 /-- In the rigid problem, `iq - ip = 2 c₁(A_end)`, the expected dimension of a reduced endpoint

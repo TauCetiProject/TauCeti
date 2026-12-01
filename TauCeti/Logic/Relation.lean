@@ -247,17 +247,15 @@ theorem reflTransGen_iff_exists_injective_chain {κ : Type*} (R : κ → α → 
     have hmin (m : ℕ) (hm : m < Nat.find hex) : ¬∃ y, IsChainOfLength _ a b m y :=
       Nat.find_min hex hm
     generalize Nat.find hex = n at hx hmin
-    obtain ⟨hx0, hxn, hstep⟩ := hx
+    obtain ⟨hx0, hxn, hstep⟩ := id hx
     choose k hk using hstep
     -- A repeated point gives a shorter chain.
     have hxinj (i j : ℕ) (hij : i < j) (hjn : j ≤ n) : x i ≠ x j := fun heq ↦
-      hmin _ (by omega) (isChainOfLength_cut_of_eq ⟨hx0, hxn, fun m hm ↦ ⟨k m hm, hk m hm⟩⟩
-        hij.le hjn heq)
+      hmin _ (by omega) (isChainOfLength_cut_of_eq hx hij.le hjn heq)
     -- A repeated block is incident to two points further apart, which gives a shorter chain.
     have hkinj (i j : ℕ) (hij : i < j) (hjn : j < n) : k i (hij.trans hjn) ≠ k j hjn := by
       intro heq
-      refine hmin (n - (j + 1 - i) + 1) (by omega) (isChainOfLength_cut_of_rel
-        ⟨hx0, hxn, fun m hm ↦ ⟨k m hm, hk m hm⟩⟩ (by omega) hjn ?_)
+      refine hmin (n - (j + 1 - i) + 1) (by omega) (isChainOfLength_cut_of_rel hx (by omega) hjn ?_)
       exact ⟨k i (hij.trans hjn), (hk i _).1, heq ▸ (hk j hjn).2⟩
     refine ⟨n, fun i ↦ x i, fun i ↦ k i i.isLt, fun i j hij ↦ ?_, fun i j hij ↦ ?_, hx0, hxn,
       fun i ↦ hk i i.isLt⟩
