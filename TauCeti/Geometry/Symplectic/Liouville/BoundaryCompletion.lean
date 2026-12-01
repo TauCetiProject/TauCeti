@@ -69,7 +69,7 @@ embedding into the Hausdorff gluing (`TauCeti.IsOutwardPointingField.t2Space_glu
 * `TauCeti.IsOutwardPointingField.liouvilleCompletion`: the completion `W ∪ ([0, ∞) × ∂W)`, a
   Hausdorff smooth manifold modelled on `ℝ × ℝⁿ`.
 * `TauCeti.IsOutwardPointingField.liouvilleCompletionForm`: its Liouville form, `α` on `W` and
-  `eᵗ β` on the cylindrical end.
+  `eᵗ α|_{∂W}` on the cylindrical end.
 * `TauCeti.IsOutwardPointingField.liouvilleCompletionMap`: the inclusion of `W`.
 * `TauCeti.IsOutwardPointingField.liouvilleCompletionEnd`: the inclusion of the cylindrical end
   `ℝ × ∂W`.
