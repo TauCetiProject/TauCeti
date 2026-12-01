@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GroupAlgebra.Block.CentralCharacter.Split
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Induction
+public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Induction.Split
 public import TauCeti.RepresentationTheory.GroupAlgebra.Brauer.Trace
 
 /-!
@@ -309,8 +309,8 @@ private theorem IsBlockIdempotent.exists_isInducedBlock_isDefectGroup_of_scalarS
   hb.exists_isInducedBlock_isDefectGroup_of_normalizer_le hNH hφ hD
 
 /-- The block `b^G` of `k[G]` induced by a block `b` of `k[H]` with defect group `D`, for
-`N_G(D) ≤ H`, chosen from `IsBlockIdempotent.exists_isInducedBlock_isDefectGroup_of_normalizer_le`.
--/
+`N_G(D) ≤ H` and `k` splitting `H`, chosen from
+`IsBlockIdempotent.exists_isInducedBlock_isDefectGroup_of_scalarSchur`. -/
 private noncomputable def inducedBlock {H : Subgroup G}
     (hkH : ∀ V : FDRep k H, Simple V → Module.finrank k (V ⟶ V) = 1)
     (hNH : Subgroup.normalizer (D : Set G) ≤ H) {b : Subalgebra.center k (MonoidAlgebra k H)}
@@ -479,9 +479,8 @@ theorem IsBlockIdempotent.exists_isInducedBlock_isDefectGroup_subgroupOf
       (Subgroup.mem_centralizer_iff.2 ?_)⟩, rfl⟩
     intro d hd
     exact congrArg Subtype.val <| Subgroup.mem_centralizer_iff.1 hx ⟨d, hDH hd⟩ hd
-  have hcb := hc.isBlockIdempotent_left
-  obtain ⟨φ, hφ⟩ := hcb.exists_algHom_apply_eq_one_of_scalarSchur hk
-  obtain ⟨b, hb⟩ := hcb.exists_isInducedBlock (hf := Subgroup.inclusion_injective hNH) hφ hDc hC
+  obtain ⟨b, hb⟩ := hc.isBlockIdempotent_left.exists_isInducedBlock_of_scalarSchur
+    (hι := Subgroup.inclusion_injective hNH) hk hDc hC
   have hbB : IsInducedBlock k H.subtype H.subtype_injective b B := hb.of_comp hc
   refine ⟨b, hbB, ?_⟩
   -- A defect group `E'` of `b` contains `D` and maps into a defect group `E` of `B`, a conjugate

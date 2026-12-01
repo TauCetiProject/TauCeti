@@ -26,7 +26,7 @@ normalized by `H`, and idempotent because the Brauer projection is multiplicativ
 (`TauCeti.brauerProjection_mul`). On centres this is `TauCeti.centerBrauerCorrespondent`. When `D`
 is a defect group of a block idempotent `e_B` it is nonzero. That at `H = N_G(D)` it is then a block
 idempotent of `R[N_G(D)]` with defect group `D`, the idempotent of the Brauer correspondent of
-`B`, is Brauer's first main theorem over an algebraically closed field
+`B`, is Brauer's first main theorem over a field splitting `N_G(D)`
 (`TauCeti.brauerCorrespondence`, RepresentationTheory/GroupAlgebra/Brauer/FirstMain.lean).
 
 For `D = 1` the normalizer `N_G(1)` is all of `G` and the Brauer projection at `1` keeps every
