@@ -129,18 +129,6 @@ section Mapping
 
 variable [SigmaCompactSpace M]
 
-/-- The transpose of a pseudodifferential operator between bundles commutes with the inclusions
-`H^{s,p} ⊆ H^{s,q}`, for `1 < q ≤ p < ∞`. -/
-@[simp]
-theorem besselPotentialSectionPseudodifferentialDualCLM_besselPotentialExponentInclusion
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hq : 1 < q)
-    (hp_top : p ≠ (∞ : ℝ≥0∞)) (hqp : q ≤ p) {s : ℝ} (u : A.besselPotentialSpace s p) :
-    A.besselPotentialSectionPseudodifferentialDualCLM B s q hP hq (ne_top_of_le_ne_top hp_top hqp)
-        (A.besselPotentialExponentInclusion s hq hp_top hqp u) =
-      B.besselPotentialExponentInclusion (s - m) hq hp_top hqp
-        (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP (hq.trans_le hqp) hp_top u) :=
-  B.besselPotentialToDistribution_injective (by simp)
-
 /-- **Transposes of operators of negative order are compact.** Let `1 < p < ∞` and let
 `R : Γ(F) → Γ(F)` be a classical pseudodifferential operator of negative order. A bounded operator
 on `H^{s,p}(A)` which acts on the represented functionals as the transpose `T ↦ T ∘ R` is
@@ -189,16 +177,14 @@ theorem isFredholm_besselPotentialSectionPseudodifferentialDualCLM
     B.besselPotentialSectionPseudodifferentialDualCLM A (s - m) p hQ hp hp_top) ?_ ?_
   · -- On `H^{s,p}(A)`: `(T ∘ P) ∘ Q - T = T ∘ (P ∘ Q - 1)`.
     refine A.isCompactOperator_of_besselPotentialToDistribution_eq (hN 1).1 h1 hp hp_top fun u ↦ ?_
-    have key := eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ (hN 1).1
-      (A.besselPotentialToDistribution s p u)
-    rw [eq_sub_iff_add_eq] at key
-    simp [← key]
+    simpa using
+      A.besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDualCLM_comp_sub B hP
+        hQ (hN 1).1 hp hp_top hs u
   · -- On `H^{s - m,p}(B)`: `(T ∘ Q) ∘ P - T = T ∘ (Q ∘ P - 1)`.
     refine B.isCompactOperator_of_besselPotentialToDistribution_eq (hN 1).2 h1 hp hp_top fun u ↦ ?_
-    have key := eq_sectionPseudodifferentialDualCLM_comp_sub hQ hP (hN 1).2
-      (B.besselPotentialToDistribution (s - m) p u)
-    rw [eq_sub_iff_add_eq] at key
-    simp [← key]
+    simpa using
+      B.besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDualCLM_comp_sub A hQ
+        hP (hN 1).2 hp hp_top (by linarith) u
 
 /-- **The elliptic estimate on the `H^{s,p}` scale.** On a compact manifold, let
 `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, let `A` and
@@ -223,9 +209,11 @@ theorem exists_norm_le_mul_norm_besselPotentialSectionPseudodifferentialDualCLM_
   have hu (u : A.besselPotentialSpace s p) :
       u = S (A.besselPotentialSectionPseudodifferentialDualCLM B s p hP hp hp_top u) -
         K (A.besselPotentialInclusion hrs u) := by
+    rw [eq_sub_iff_add_eq, eq_comm, ← sub_eq_iff_eq_add']
     refine A.besselPotentialToDistribution_injective ?_
-    simpa [S, K] using eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ hR
-      (A.besselPotentialToDistribution s p u)
+    simpa [S, K] using
+      A.besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDualCLM_comp_sub B hP
+        hQ hR hp hp_top hs u
   refine ⟨max ‖S‖ ‖K‖, fun u ↦ ?_⟩
   conv_lhs => rw [hu u]
   refine (norm_sub_le _ _).trans ?_
