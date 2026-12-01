@@ -59,7 +59,7 @@ theorem LFunction_ne_zero_of_primeRemainder_le_of_density {q : ℕ} [NeZero q] {
 signed remainders for all admissible parameters, and to have a power saving in bad-twist
 counts for their reduced classes at each threshold `β > 1/2` and height `H`. -/
 theorem forall_zeroFreeRightOf_LFunction_of_primeRemainder_le_of_density
-    (hcount : ∀ (q : ℕ) [NeZero q], 18480 ∣ q → ∀ β H : ℝ, 1 / 2 < β →
+    (hcount : ∀ (q : ℕ) [NeZero q], 1680 ∣ q → ∀ β H : ℝ, 1 / 2 < β →
       ∃ B < (1 : ℝ), (fun x : ℝ ↦ ({d ∈ quadraticTwistBadPrimes ((q / 2 - 1 : ℕ) : ZMod q) β H |
         (d : ℝ) ≤ x}.ncard : ℝ)) =O[atTop] (· ^ B))
     (hR : ∀ (P : Parameters) (ε : ℝ), 0 < ε →
