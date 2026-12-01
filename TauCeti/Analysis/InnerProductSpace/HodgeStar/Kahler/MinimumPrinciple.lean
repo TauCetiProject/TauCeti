@@ -64,6 +64,24 @@ namespace TauCeti.AlmostComplexStructure
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
+/-- If `F` is continuous on `K`, then `(x, v) ↦ B_x(v, v)` for the Hermitian part
+`B_x = J.hermitianForm (F x)` is continuous on `K × S`. -/
+theorem continuousOn_hermitianForm_apply_self {X : Type*} [TopologicalSpace X]
+    (J : AlmostComplexStructure V) {K : Set X} (S : Set V) {F : X → ⋀[ℝ]^2 V}
+    (hF : ContinuousOn F K) :
+    ContinuousOn (fun p : X × V ↦ J.hermitianForm (F p.1) p.2 p.2) (K ×ˢ S) := by
+  simpa using ((J.continuousHermitianForm.continuous.comp_continuousOn
+    (hF.comp continuousOn_fst Set.mapsTo_fst_prod)).clm_apply continuousOn_snd).clm_apply
+      continuousOn_snd
+
+/-- If `F` and `w` are `Cⁿ` at `x`, then so is `y ↦ B_y(w y, w y)` for the Hermitian part
+`B_y = J.hermitianForm (F y)`. -/
+theorem contDiffAt_hermitianForm_apply_self {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    (J : AlmostComplexStructure V) {F : X → ⋀[ℝ]^2 V} {w : X → V} {x : X} {n : WithTop ℕ∞}
+    (hF : ContDiffAt ℝ n F x) (hw : ContDiffAt ℝ n w x) :
+    ContDiffAt ℝ n (fun y ↦ J.hermitianForm (F y) (w y) (w y)) x := by
+  simpa using ((J.continuousHermitianForm.contDiff.contDiffAt.comp x hF).clm_apply hw).clm_apply hw
+
 /-- **The minimum principle for the Hermitian part of a field of two-forms.** Let `F` be continuous
 on a compact set `K`, with Hermitian part `B_x = J.hermitianForm (F x)`. Suppose that
 `B_x(v, v) ≥ m` for `x ∈ frontier K` and unit `v`, and that at each interior point `x` and each
@@ -93,13 +111,9 @@ theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_le_m
     ∀ ⦃x⦄, x ∈ K → ∀ v, min m (-(k / c₀)) * ‖v‖ ^ 2 ≤ J.hermitianForm (F x) v v := by
   refine min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_add_of_isMinOn
     (B := fun x ↦ J.hermitianForm (F x)) hK hc₀ hk ?_ hc (fun x hx v hv hmin hlt ↦ ?_) hbdry
-  · simpa using ((J.continuousHermitianForm.continuous.comp_continuousOn
-      (hFc.comp continuousOn_fst Set.mapsTo_fst_prod)).clm_apply continuousOn_snd).clm_apply
-        continuousOn_snd
+  · exact J.continuousOn_hermitianForm_apply_self _ hFc
   · obtain ⟨w, hwx, hw, hwd, b, hle⟩ := hsuper hx hv hmin hlt
-    refine ⟨w, hwx, hw, ?_, b, hle⟩
-    simpa using ((J.continuousHermitianForm.contDiff.contDiffAt.comp x
-      (hFd hx hv hmin hlt)).clm_apply hwd).clm_apply hwd
+    exact ⟨w, hwx, hw, J.contDiffAt_hermitianForm_apply_self (hFd hx hv hmin hlt) hwd, b, hle⟩
 
 /-- **The weak minimum principle for the Hermitian part of a field of two-forms.** Let `F` be
 continuous on a compact set `K`, with Hermitian part `B_x = J.hermitianForm (F x)`. Suppose that
@@ -131,12 +145,8 @@ theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_add_fderiv_le_m
     ∀ ⦃x⦄, x ∈ K → ∀ v, min m 0 * ‖v‖ ^ 2 ≤ J.hermitianForm (F x) v v := by
   refine min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_of_isMinOn
     (B := fun x ↦ J.hermitianForm (F x)) (β := β) hK ?_ hc (fun x hx v hv hmin hlt ↦ ?_) hbdry
-  · simpa using ((J.continuousHermitianForm.continuous.comp_continuousOn
-      (hFc.comp continuousOn_fst Set.mapsTo_fst_prod)).clm_apply continuousOn_snd).clm_apply
-        continuousOn_snd
+  · exact J.continuousOn_hermitianForm_apply_self _ hFc
   · obtain ⟨w, hwx, hw, hwd, b, hb, hle⟩ := hsuper hx hv hmin hlt
-    refine ⟨w, hwx, hw, ?_, b, hb, hle⟩
-    simpa using ((J.continuousHermitianForm.contDiff.contDiffAt.comp x
-      (hFd hx hv hmin hlt)).clm_apply hwd).clm_apply hwd
+    exact ⟨w, hwx, hw, J.contDiffAt_hermitianForm_apply_self (hFd hx hv hmin hlt) hwd, b, hb, hle⟩
 
 end TauCeti.AlmostComplexStructure

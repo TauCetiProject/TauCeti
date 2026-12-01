@@ -255,12 +255,10 @@ theorem min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_add_of_isMinOn {K : Se
           c x * B x v v + k)
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 → m ≤ B x v v) :
     ∀ ⦃x⦄, x ∈ K → ∀ v, min m (-(k / c₀)) * ‖v‖ ^ 2 ≤ B x v v := by
-  intro x hx v
+  intro x hx
   have hunit := min_le_of_laplacian_add_fderiv_le_mul_add_of_isMinOn (q := fun y u ↦ B y u u) hK
     (isCompact_sphere 0 1) hc₀ hk hcont hc hsuper hbdry hx
-  have : FiniteDimensional ℝ V := .of_locallyCompactSpace ℝ
-  simpa using mul_norm_sq_le_of_forall_mem_sphere (b := (B x).toContinuousBilinearMap)
-    (fun u hu ↦ by simpa using hunit hu) v
+  exact LinearMap.BilinForm.mul_norm_sq_le_of_forall_mem_sphere fun u hu ↦ hunit hu
 
 /-- **The weak minimum principle for the quadratic form of a field of bilinear forms.** Let `B` be a
 field of bilinear forms on `V` over a compact set `K`, with `(x, v) ↦ B x v v` continuous on
@@ -285,11 +283,9 @@ theorem min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_of_isMinOn [Nontrivial
           fderiv ℝ (fun y ↦ B y (w y) (w y)) x b ≤ c x * B x v v)
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 → m ≤ B x v v) :
     ∀ ⦃x⦄, x ∈ K → ∀ v, min m 0 * ‖v‖ ^ 2 ≤ B x v v := by
-  intro x hx v
+  intro x hx
   have hunit := min_le_of_laplacian_add_fderiv_le_mul_of_isMinOn (q := fun y u ↦ B y u u) hK
     (isCompact_sphere 0 1) hcont hc hsuper hbdry hx
-  have : FiniteDimensional ℝ V := .of_locallyCompactSpace ℝ
-  simpa using mul_norm_sq_le_of_forall_mem_sphere (b := (B x).toContinuousBilinearMap)
-    (fun u hu ↦ by simpa using hunit hu) v
+  exact LinearMap.BilinForm.mul_norm_sq_le_of_forall_mem_sphere fun u hu ↦ hunit hu
 
 end TauCeti
