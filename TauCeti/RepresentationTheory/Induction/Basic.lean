@@ -222,6 +222,7 @@ theorem ind_zero : (0 : IntertwiningMap ρ σ).ind φ = 0 :=
     (ind_mk φ 0 h a).trans (map_zero (IndV.mk φ σ h))
 
 /-- Induction of intertwining maps is additive, the unbundled form of `Rep.indMap_add`. -/
+@[simp]
 theorem ind_add (f g : IntertwiningMap ρ σ) : (f + g).ind φ = f.ind φ + g.ind φ :=
   IntertwiningMap.ext <| IndV.hom_ext φ _ fun h ↦ LinearMap.ext fun a ↦
     (ind_mk φ (f + g) h a).trans (map_add (IndV.mk φ σ h) (f a) (g a))
