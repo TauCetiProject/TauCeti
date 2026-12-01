@@ -221,6 +221,22 @@ theorem map_maximalRealSubfield {K K' : Type*} [Field K] [Field K'] (σ : K ≃+
 
 end NumberField
 
+namespace AlgEquiv
+
+open NumberField Module
+
+/-- Isomorphic fields have maximal real subfields of the same degree over `ℚ`. -/
+theorem finrank_maximalRealSubfield_eq {K L : Type*} [Field K] [CharZero K] [Field L] [CharZero L]
+    (e : K ≃ₐ[ℚ] L) : finrank ℚ (maximalRealSubfield K) = finrank ℚ (maximalRealSubfield L) := by
+  let S := (maximalRealSubfield K).toIntermediateField (K := ℚ)
+    (fun x ↦ SubfieldClass.ratCast_mem _ x)
+  have he : (S.map e.toAlgHom).toSubfield = maximalRealSubfield L :=
+    NumberField.map_maximalRealSubfield e.toRingEquiv
+  exact (S.equivMap e.toAlgHom).toLinearEquiv.finrank_eq.trans
+    (congrArg (fun F : Subfield L ↦ finrank ℚ F) he)
+
+end AlgEquiv
+
 namespace NumberField.CMExtension
 
 variable (F K : Type*) [Field F] [IsTotallyReal F] [Field K] [CharZero K] [Algebra.IsIntegral ℚ K]
