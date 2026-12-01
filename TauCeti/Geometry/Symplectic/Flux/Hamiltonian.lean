@@ -112,6 +112,8 @@ vanishes on both ends of the cylinder, so the cochain-homotopy identity of the h
 * `TauCeti.SmoothForm.hamiltonianGroup_le_isotopyStabilizer`,
   `TauCeti.SmoothForm.mul_mul_inv_mem_hamiltonianGroup`: `Ham(M, σ)` lies in `G_σ` and is normal
   in the group of diffeomorphisms preserving `σ`.
+* `TauCeti.SmoothForm.mpullback_eq_of_mem_hamiltonianGroup`: Hamiltonian diffeomorphisms
+  preserve `σ`.
 * `TauCeti.hamiltonianGroup_subgroupOf_le_ker_endpointFlux`: Hamiltonian diffeomorphisms have
   trivial endpoint flux.
 
@@ -804,6 +806,12 @@ theorem final_mem_hamiltonianGroup {Φ : Diffeotopy J ∞ M} (hΦ : Φ.IsHamilto
 theorem hamiltonianGroup_le_isotopyStabilizer : hamiltonianGroup σ ≤ isotopyStabilizer σ := by
   rintro _ ⟨Φ, hΦ, rfl⟩
   exact final_mem_isotopyStabilizer hΦ.1
+
+/-- Hamiltonian diffeomorphisms preserve `σ`: `φ^* σ = σ`. -/
+theorem mpullback_eq_of_mem_hamiltonianGroup {φ : M ≃ₘ⟮J, J⟯ M} (hφ : φ ∈ hamiltonianGroup σ) :
+    mpullback φ φ.contMDiff σ = σ :=
+  mem_diffeomorphStabilizer.1
+    (isotopyStabilizer_le_diffeomorphStabilizer (hamiltonianGroup_le_isotopyStabilizer hφ))
 
 /-- Conjugating a Hamiltonian diffeomorphism by a diffeomorphism `f` preserving `σ` gives a
 Hamiltonian diffeomorphism. -/
