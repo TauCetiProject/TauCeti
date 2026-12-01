@@ -148,18 +148,34 @@ theorem renewalMeasure_uniform_two_four_odd (n : ℕ) :
   have hm' : m * 2 = 2 * n + 1 := by exact_mod_cast hm
   omega
 
--- With the span `1`, which is not the greatest span, the lattice renewal theorem would predict
--- `1 / 3` at every integer. The masses at the integers do not converge at all.
-example : ¬ Tendsto (fun n : ℕ ↦
-    (bernoulliMeasure (4 : ℝ≥0) 2 half).renewalMeasure.real {(n : ℝ≥0)}) atTop
-      (𝓝 (1 / 3)) := by
-  intro h
+/-- For increments uniform on `{2, 4}`, the renewal masses at the integers do not converge: they
+vanish at the odd integers and tend to `2/3` along the even integers. -/
+theorem not_exists_tendsto_renewalMeasure_real_uniform_two_four :
+    ¬ ∃ L, Tendsto (fun n : ℕ ↦
+      (bernoulliMeasure (4 : ℝ≥0) 2 half).renewalMeasure.real {(n : ℝ≥0)}) atTop (𝓝 L) := by
+  rintro ⟨L, h⟩
   have hodd : Tendsto (fun n : ℕ ↦ 2 * n + 1) atTop atTop :=
     tendsto_atTop_mono (fun n ↦ (by omega : n ≤ 2 * n + 1)) tendsto_id
+  have heven : Tendsto (fun n : ℕ ↦ 2 * n) atTop atTop :=
+    tendsto_atTop_mono (fun n ↦ (by omega : n ≤ 2 * n)) tendsto_id
   have hzero := h.comp hodd
   simp only [Function.comp_def, measureReal_def, renewalMeasure_uniform_two_four_odd,
     ENNReal.toReal_zero] at hzero
-  norm_num at hzero
+  have htwo : Tendsto (fun n : ℕ ↦ (2 / 3 : ℝ) + 1 / 3 * (-1 / 2) ^ n) atTop (𝓝 L) := by
+    refine (h.comp heven).congr fun n ↦ ?_
+    rw [Function.comp_apply, Nat.cast_mul, Nat.cast_ofNat, mul_comm,
+      renewalMeasure_real_uniform_two_four]
+  have hL := tendsto_nhds_unique tendsto_two_thirds_add_mul_pow htwo
+  rw [← tendsto_const_nhds_iff.1 hzero] at hL
+  norm_num at hL
+
+-- With the span `1`, which is not the greatest span, the lattice renewal theorem would predict
+-- `1 / 3` at every integer. That prediction fails, since the masses at the integers do not
+-- converge at all.
+example : ¬ Tendsto (fun n : ℕ ↦
+    (bernoulliMeasure (4 : ℝ≥0) 2 half).renewalMeasure.real {(n : ℝ≥0)}) atTop
+      (𝓝 (1 / 3)) :=
+  fun h ↦ not_exists_tendsto_renewalMeasure_real_uniform_two_four ⟨_, h⟩
 
 /-! ### Increments in `{0, 1}` -/
 
@@ -171,6 +187,10 @@ variable {q : unitInterval}
 example : ∫⁻ t, (t : ℝ≥0∞) ∂(bernoulliMeasure (1 : ℝ≥0) 0 q) = ENNReal.ofReal q := by
   rw [lintegral_coe_bernoulliMeasure]
   simp
+
+-- The span is `1`.
+example : (bernoulliMeasure (1 : ℝ≥0) 0 q).IsLatticeSpan 1 := by
+  simpa using isLatticeSpan_bernoulliMeasure_natCast_mul (q := q) 1 0 one_pos
 
 -- The renewal mass is `1/q` at every integer, which is `a / μ` for the span `a = 1`.
 example (hq : 0 < (q : ℝ)) (n : ℕ) :

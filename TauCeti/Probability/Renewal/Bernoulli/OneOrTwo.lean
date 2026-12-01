@@ -37,8 +37,12 @@ the law is the point mass at `2a`, whose greatest span is `2a`, and the masses a
 
 * `TauCeti.Probability.renewalMeasure_bernoulliMeasure_two_one_apply_singleton` — the closed form
   on `ℕ` for the law `Ber(2, 1, q)`.
+* `TauCeti.Probability.renewalMeasure_bernoulliMeasure_two_nsmul_apply_singleton_nsmul` — the
+  closed form at the multiples `n • a` of a step `a` in an additive monoid.
 * `TauCeti.Probability.renewalMeasure_bernoulliMeasure_two_mul_real_singleton_mul` — the closed
-  form at the multiples `n a` of a nonzero step `a` in `ℝ≥0`.
+  form at the multiples `n a` of a nonzero step `a` in `ℝ≥0`, as real masses.
+* `TauCeti.Probability.isLatticeSpan_bernoulliMeasure_natCast_mul` — a two-point law on the
+  multiples of a positive `a` has span `a`.
 * `TauCeti.Probability.isGreatest_setOf_isLatticeSpan_bernoulliMeasure_two_mul` — for `q < 1` the
   greatest span is `a`, so the lattice renewal theorem applies with span `a`.
 
@@ -132,36 +136,56 @@ theorem renewalMeasure_bernoulliMeasure_two_one_apply_singleton (n : ℕ) :
     field_simp
     ring
 
-/-- **Renewal masses for increments of one or two steps.** For a nonzero step `a` and increments
-equal to `2a` with probability `q` and `a` otherwise, the renewal mass at `n a` is
-`(1 + q (-q)ⁿ) / (1 + q)`. The renewal measure is carried by the multiples of `a`
-(`MeasureTheory.Measure.IsLatticeSpan.renewalMeasure`), so these masses determine it. -/
+section AddMonoid
+
+variable {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α] {a : α}
+
+/-- **Renewal masses for increments of one or two steps.** In an additive monoid with jointly
+measurable addition, take increments equal to `2 • a` with probability `q` and `a` otherwise. A
+measurable singleton `{n • a}` whose index `n` is unique has renewal mass
+`(1 + q (-q)ⁿ) / (1 + q)`. -/
+theorem renewalMeasure_bernoulliMeasure_two_nsmul_apply_singleton_nsmul (n : ℕ)
+    (hs : MeasurableSet ({n • a} : Set α)) (hn : ∀ m : ℕ, m • a = n • a → m = n) :
+    (bernoulliMeasure (2 • a) a q).renewalMeasure {n • a} =
+      ENNReal.ofReal ((1 + q * (-q : ℝ) ^ n) / (1 + q)) := by
+  have hf : Measurable (multiplesHom α a) := measurable_of_countable _
+  have hlaw : (bernoulliMeasure (2 : ℕ) 1 q).map (multiplesHom α a) =
+      bernoulliMeasure (2 • a) a q := by
+    simp [map_bernoulliMeasure' _ _ hf]
+  have hpre : multiplesHom α a ⁻¹' {n • a} = {n} := by
+    refine Set.eq_singleton_iff_unique_mem.mpr ⟨by simp, ?_⟩
+    simpa only [mem_preimage, mem_singleton_iff, multiplesHom_apply] using hn
+  rw [← hlaw, ← Measure.map_renewalMeasure _ _ hf, Measure.map_apply hf hs, hpre,
+    renewalMeasure_bernoulliMeasure_two_one_apply_singleton]
+
+end AddMonoid
+
+/-- For a nonzero step `a` in `ℝ≥0` and increments equal to `2a` with probability `q` and `a`
+otherwise, the renewal mass at `n a` is `(1 + q (-q)ⁿ) / (1 + q)`. The renewal measure is carried
+by the multiples of `a` (`MeasureTheory.Measure.IsLatticeSpan.renewalMeasure`), so these masses
+determine it. -/
 theorem renewalMeasure_bernoulliMeasure_two_mul_real_singleton_mul {a : ℝ≥0} (ha : a ≠ 0)
     (n : ℕ) :
     (bernoulliMeasure (2 * a) a q).renewalMeasure.real {(n : ℝ≥0) * a} =
       (1 + q * (-q : ℝ) ^ n) / (1 + q) := by
-  let f : ℕ →+ ℝ≥0 := (AddMonoidHom.mulRight a).comp (Nat.castAddMonoidHom ℝ≥0)
-  have hf : Measurable f := measurable_of_countable _
-  have hlaw : (bernoulliMeasure (2 : ℕ) 1 q).map f = bernoulliMeasure (2 * a) a q := by
-    simp [f]
-  have hpre : f ⁻¹' {(n : ℝ≥0) * a} = {n} := by
-    ext m
-    simp [f, mul_left_inj' ha]
-  rw [measureReal_def, ← hlaw, ← Measure.map_renewalMeasure _ f hf,
-    Measure.map_apply hf (measurableSet_singleton _), hpre,
-    renewalMeasure_bernoulliMeasure_two_one_apply_singleton,
-    ENNReal.toReal_ofReal (renewalMass_nonneg q n)]
+  have h := renewalMeasure_bernoulliMeasure_two_nsmul_apply_singleton_nsmul q (a := a) n
+    (measurableSet_singleton _) fun m hm ↦ by simpa [nsmul_eq_mul, ha] using hm
+  rw [nsmul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat] at h
+  rw [measureReal_def, h, ENNReal.toReal_ofReal (renewalMass_nonneg q n)]
 
 variable {q}
+
+/-- For a positive step `a`, a two-point law on multiples of `a` has span `a`. -/
+theorem isLatticeSpan_bernoulliMeasure_natCast_mul {a : ℝ≥0} (m k : ℕ) (ha : 0 < a) :
+    (bernoulliMeasure ((m : ℝ≥0) * a) ((k : ℝ≥0) * a) q).IsLatticeSpan a :=
+  ⟨ha, mem_ae_iff.2 (bernoulliMeasure_apply_of_notMem_of_notMem q
+    (countable_range _).measurableSet.compl (fun h ↦ h ⟨m, rfl⟩) fun h ↦ h ⟨k, rfl⟩)⟩
 
 /-- For a positive step `a`, increments equal to `2a` with probability `q` and `a` otherwise have
 span `a`. -/
 theorem isLatticeSpan_bernoulliMeasure_two_mul {a : ℝ≥0} (ha : 0 < a) :
     (bernoulliMeasure (2 * a) a q).IsLatticeSpan a := by
-  refine ⟨ha, mem_ae_iff.2 (bernoulliMeasure_apply_of_notMem_of_notMem q
-    (countable_range _).measurableSet.compl ?_ ?_)⟩
-  · exact fun h ↦ h ⟨2, by norm_num⟩
-  · exact fun h ↦ h ⟨1, by simp⟩
+  simpa using isLatticeSpan_bernoulliMeasure_natCast_mul (q := q) 2 1 ha
 
 /-- For a positive step `a` and `q < 1`, the law of increments equal to `2a` with probability `q`
 and `a` otherwise has greatest span `a`. For `q = 1` it is the point mass at `2a`, whose greatest
