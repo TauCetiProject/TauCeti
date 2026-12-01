@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Signs
 import Mathlib.Data.Fin.Tuple.Basic
 import TauCeti.Algebra.BigOperators.Ring.Int
+import TauCeti.Algebra.Order.Ring.Int
 import TauCeti.Data.Nat.Choose.Central
 
 /-!
@@ -33,8 +34,8 @@ of `|S|` by the proportion of sign vectors with `S = 0`. Hence
 * `𝔼_ε |S| = 2m C(2m, m) / 4 ^ m` when `n = 2m`, and
 * `𝔼_ε |S| = (2m + 1) C(2m, m) / 4 ^ m` when `n = 2m + 1`,
 
-and the lower bound follows from `4 ^ m ≤ 2 √m C(2m, m)`
-(`Nat.four_pow_le_two_mul_sqrt_mul_centralBinom`).
+and the lower bound follows from `(4 ^ m) ^ 2 ≤ 4m C(2m, m) ^ 2`, that is
+`4 ^ m ≤ 2 √m C(2m, m)` (`Nat.four_pow_sq_le_four_mul_self_mul_centralBinom_sq`).
 
 ## Main declarations
 
@@ -107,23 +108,13 @@ theorem sum_fin_succ_units_comp_sum {M : Type*} [AddCommMonoid M] (n : ℕ) (φ 
     sum_pair (by decide), ← sum_add_distrib]
   simp [Fin.sum_univ_succ, add_comm, sub_eq_add_neg]
 
-private theorem abs_add_one_add_abs_sub_one (k : ℤ) :
-    |k + 1| + |k - 1| = 2 * |k| + 2 * if k = 0 then 1 else 0 := by
-  split_ifs with hk
-  · simp [hk]
-  · rcases lt_or_gt_of_ne hk with h | h
-    · rw [abs_of_nonpos (by omega), abs_of_neg (by omega), abs_of_neg h]
-      ring
-    · rw [abs_of_pos (by omega), abs_of_nonneg (by omega), abs_of_pos h]
-      ring
-
 /-- Adding a sign raises the sum of `|S|` over the sign cube by the number of sign vectors with
 `S = 0`, counted twice for the two values of the new sign. -/
 private theorem sum_abs_sum_fin_succ_units (n : ℕ) :
     ∑ ε : Fin (n + 1) → ℤˣ, |∑ i, (ε i : ℤ)| =
       2 * ∑ ε : Fin n → ℤˣ, |∑ i, (ε i : ℤ)| + 2 * #{ε : Fin n → ℤˣ | ∑ i, (ε i : ℤ) = 0} := by
   rw [sum_fin_succ_units_comp_sum, natCast_card_filter, mul_sum, mul_sum, ← sum_add_distrib]
-  exact sum_congr rfl fun ε _ ↦ abs_add_one_add_abs_sub_one _
+  exact sum_congr rfl fun ε _ ↦ Int.abs_add_one_add_abs_sub_one _
 
 private theorem card_filter_sum_fin_two_mul_units_eq_zero (m : ℕ) :
     #{ε : Fin (2 * m) → ℤˣ | ∑ i, (ε i : ℤ) = 0} = m.centralBinom := by
@@ -192,11 +183,6 @@ theorem expect_abs_sum_units_of_card_eq_two_mul_add_one {m : ℕ}
   field_simp
   ring
 
-private theorem four_pow_sq_le_four_mul_centralBinom_sq {m : ℕ} (hm : m ≠ 0) :
-    ((4 : ℝ) ^ m) ^ 2 ≤ 4 * m * (m.centralBinom : ℝ) ^ 2 := by
-  have h := pow_le_pow_left₀ (by positivity) (Nat.four_pow_le_two_mul_sqrt_mul_centralBinom hm) 2
-  rwa [mul_pow, mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), show (2 : ℝ) ^ 2 = 4 by norm_num] at h
-
 /-- **Khintchine's inequality for `p = 1` with equal coefficients and Szarek's constant.** The
 average of `|ε₁ + ⋯ + εₙ|` over the `2 ^ n` sign vectors is at least `√(n / 2)`, with equality
 for `n = 2`. -/
@@ -207,14 +193,16 @@ theorem sqrt_card_div_two_le_expect_abs_sum_units :
   · rw [expect_abs_sum_units_of_card_eq_two_mul hm, hm]
     rcases eq_or_ne m 0 with rfl | hm0
     · simp
-    have h := four_pow_sq_le_four_mul_centralBinom_sq hm0
+    have h : ((4 : ℝ) ^ m) ^ 2 ≤ 4 * m * (m.centralBinom : ℝ) ^ 2 := by
+      exact_mod_cast Nat.four_pow_sq_le_four_mul_self_mul_centralBinom_sq hm0
     rw [div_pow, le_div_iff₀ (by positivity)]
     push_cast
     nlinarith [mul_le_mul_of_nonneg_left h (Nat.cast_nonneg (α := ℝ) m)]
   · rw [expect_abs_sum_units_of_card_eq_two_mul_add_one hm, hm]
     rcases eq_or_ne m 0 with rfl | hm0
     · norm_num
-    have h := four_pow_sq_le_four_mul_centralBinom_sq hm0
+    have h : ((4 : ℝ) ^ m) ^ 2 ≤ 4 * m * (m.centralBinom : ℝ) ^ 2 := by
+      exact_mod_cast Nat.four_pow_sq_le_four_mul_self_mul_centralBinom_sq hm0
     rw [div_pow, le_div_iff₀ (by positivity)]
     push_cast
     nlinarith [mul_le_mul_of_nonneg_left h (by positivity : (0 : ℝ) ≤ 2 * m + 1),
