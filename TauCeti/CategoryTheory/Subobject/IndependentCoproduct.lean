@@ -10,38 +10,24 @@ public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.Order.SupIndep
 
 import TauCeti.CategoryTheory.Limits.Shapes.Products
-import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
 # Coproduct maps of independent subobjects
 
-Finite independent families of subobjects embed as a coproduct. When the filtered colimit
-of finite subsums is exact, the same holds for arbitrary coproducts.
+Finite independent families of subobjects embed as a coproduct. The same holds for
+arbitrary families if the colimit of finite subcoproducts preserves monomorphisms.
 -/
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Subobject
 
 universe w v u
 
-namespace CategoryTheory.Subobject
+namespace TauCeti
 
-variable {D : Type u} [Category.{v} D] {X : D}
-
-/-- A morphism is monic on a subobject disjoint from its kernel. -/
-theorem mono_arrow_comp_of_disjoint_kernelSubobject [Preadditive D] [HasZeroObject D]
-    [HasPullbacks D] {Y : D} (S : Subobject X) (q : X ⟶ Y) [HasKernel q]
-    (h : Disjoint S (kernelSubobject q)) : Mono (S.arrow ≫ q) := by
-  apply Preadditive.mono_of_cancel_zero
-  intro Y g hg
-  apply zero_of_comp_mono S.arrow
-  apply (bot_factors_iff_zero _).mp
-  rw [← h.eq_bot, inf_factors]
-  exact ⟨factors_comp_arrow g,
-    kernelSubobject_factors _ _ (by simpa only [Category.assoc] using hg)⟩
-
-variable [Abelian D]
+variable {D : Type u} [Category.{v} D] [Preadditive D] [HasZeroObject D]
+  [HasPullbacks D] [HasImages D] [HasFiniteCoproducts D] {X : D}
 
 /-- The coproduct map of a finite supremum-independent family of subobjects is monic. -/
 theorem mono_sigmaDesc_of_supIndep_univ {ι : Type*} [Fintype ι]
@@ -52,36 +38,45 @@ theorem mono_sigmaDesc_of_supIndep_univ {ι : Type*} [Fintype ι]
   let f : (∐ A) ⟶ X := Sigma.desc fun i ↦ (S i).arrow
   apply Preadditive.mono_of_cancel_zero
   intro Y g hg
-  have hcoord (i : ι) : g ≫ Sigma.π A i = 0 := by
-    let T := (Finset.univ.erase i).sup S
-    let q := cokernel.π T.arrow
-    have hmono : Mono ((S i).arrow ≫ q) := (S i).mono_arrow_comp_of_disjoint_kernelSubobject q (by
-      simpa [q] using (Finset.supIndep_iff_disjoint_erase.mp h) i (Finset.mem_univ i))
-    have hπ : f ≫ q = Sigma.π A i ≫ (S i).arrow ≫ q := by
-      apply Sigma.hom_ext
-      intro j
-      by_cases hj : j = i
-      · subst j
-        simp [f]
-      · have hz : (S j).arrow ≫ q = 0 := by
-          have hle : S j ≤ T := Finset.le_sup (Finset.mem_erase.mpr ⟨hj, Finset.mem_univ j⟩)
-          rw [← ofLE_arrow hle, Category.assoc, cokernel.condition, comp_zero]
-        simpa only [f, Sigma.ι_comp_desc_assoc, Sigma.ι_π_of_ne_assoc A hj, zero_comp] using hz
-    apply zero_of_comp_mono ((S i).arrow ≫ q)
-    rw [Category.assoc, ← hπ, ← Category.assoc, hg, zero_comp]
   have hsum : (∑ i, Sigma.π A i ≫ Sigma.ι A i) = 𝟙 (∐ A) := by
     apply Sigma.hom_ext
     intro i
     simpa only [Category.comp_id] using
       (Sigma.ι_comp_sum_π_comp_ι A (t := Finset.univ) (Finset.mem_univ i))
+  let a (i : ι) := (g ≫ Sigma.π A i) ≫ (S i).arrow
+  have ha : (∑ i, a i) = 0 := by
+    calc
+      (∑ i, a i) = g ≫ (∑ i, Sigma.π A i ≫ Sigma.ι A i) ≫ f := by
+        simp only [a, f, Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc,
+          Sigma.ι_comp_desc]
+      _ = 0 := by
+        rw [hsum, Category.id_comp]
+        exact hg
+  have hcoord (i : ι) : g ≫ Sigma.π A i = 0 := by
+    let s := Finset.univ.erase i
+    let T := s.sup S
+    have hd : Disjoint (S i) T :=
+      Finset.supIndep_iff_disjoint_erase.mp h i (Finset.mem_univ i)
+    have hrest : T.Factors (∑ j ∈ s, a j) := by
+      refine Finset.sum_induction a T.Factors (fun b c ↦ factors_add b c) factors_zero ?_
+      exact fun j hj ↦ factors_of_le _ (Finset.le_sup hj)
+        (factors_comp_arrow (P := S j) (g ≫ Sigma.π A j))
+    have htotal : T.Factors (a i + ∑ j ∈ s, a j) := by
+      rw [Finset.add_sum_erase _ _ (Finset.mem_univ i), ha]
+      exact factors_zero
+    apply zero_of_comp_mono (S i).arrow
+    apply (bot_factors_iff_zero _).mp
+    rw [← hd.eq_bot, inf_factors]
+    exact ⟨factors_comp_arrow (g ≫ Sigma.π A i), factors_left_of_factors_add _ _ htotal hrest⟩
   rw [← Category.comp_id g, ← hsum, Preadditive.comp_sum]
   simp [← Category.assoc, hcoord]
 
 /-- The coproduct map of a family of subobjects is monic if every finite subfamily is
-supremum-independent and the filtered colimit of finite subcoproducts is exact. -/
+supremum-independent and colimits of the shape of finite subcoproducts preserve
+monomorphisms. -/
 theorem mono_sigmaDesc_of_forall_supIndep {ι : Type w} (S : ι → Subobject X)
     [HasCoproduct fun i ↦ (S i : D)] [HasColimitsOfShape (Finset (Discrete ι)) D]
-    [HasExactColimitsOfShape (Finset (Discrete ι)) D]
+    [(colim : (Finset (Discrete ι) ⥤ D) ⥤ D).PreservesMonomorphisms]
     (h : ∀ s : Finset ι, s.SupIndep S) :
     Mono (Sigma.desc fun i ↦ (S i).arrow) := by
   let A (i : ι) := (S i : D)
@@ -108,4 +103,4 @@ theorem mono_sigmaDesc_of_forall_supIndep {ι : Type w} (S : ι → Subobject X)
   exact colim.map_mono' α (CoproductsFromFiniteFiltered.isColimitFiniteSubproductsCocone A)
     (isColimitConstCocone _ X) f (by intro J; simp [α, c])
 
-end CategoryTheory.Subobject
+end TauCeti

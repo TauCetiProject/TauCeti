@@ -11,7 +11,6 @@ public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.Order.CompactlyGenerated.Basic
 
-import TauCeti.CategoryTheory.Abelian.ImageSubobject
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 import TauCeti.CategoryTheory.Subobject.Image
 import TauCeti.CategoryTheory.Subobject.IndependentCoproduct
@@ -39,7 +38,9 @@ open CategoryTheory Limits
 
 universe w v u
 
-namespace CategoryTheory.Subobject
+namespace TauCeti
+
+open CategoryTheory.Subobject
 
 variable {D : Type u} [Category.{v} D] {X : D}
 variable [LocallySmall.{w} D] [WellPowered.{w} D] [HasCoproducts.{w} D]
@@ -103,7 +104,7 @@ variable [HasFilteredColimitsOfSize.{w, w} D] [AB5OfSize.{w, w} D]
 /-- If simple subobjects have supremum top, the ambient object has a small coproduct
 decomposition into simple subobjects. -/
 theorem exists_isIso_sigmaDesc_of_sSup_atoms_eq_top [IsCompactlyGenerated (Subobject X)]
-    (h : sSup {S : Subobject X | IsAtom S} = ⊤) :
+    (h : SupSet.sSup {S : Subobject X | IsAtom S} = ⊤) :
     ∃ (ι : Type w) (A : ι → Subobject X), (∀ i, Simple (A i : D)) ∧
       IsIso (Sigma.desc fun i ↦ (A i).arrow) := by
   obtain ⟨s, hind, hsup, hatom⟩ := exists_sSupIndep_of_sSup_atoms_eq_top h
@@ -133,4 +134,4 @@ theorem complementedLattice_iff_exists_iso_sigma (X : D) [IsCompactlyGenerated (
   · rintro ⟨ι, A, hA, ⟨e⟩⟩
     exact complementedLattice_of_epi_sigma A hA e.inv
 
-end CategoryTheory.Subobject
+end TauCeti

@@ -7,13 +7,16 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Shapes.NormalMono.Basic
+public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Limits
 import TauCeti.CategoryTheory.Limits.Shapes.NormalMono.Basic
 
 /-!
 # Additional limit and colimit lemmas for subobjects
 
-Lemmas relating `Subobject` to kernels, cokernels, images, products, and coproducts.
+Lemmas relating `Subobject` to kernels, cokernels, images, products, and coproducts. A morphism
+restricts to a monomorphism on any subobject disjoint from its kernel, and the image subobject of
+a nonzero morphism from a simple object is an atom.
 -/
 
 public section
@@ -77,6 +80,18 @@ namespace CategoryTheory.Subobject
 
 variable {C : Type u} [Category.{v} C]
 
+/-- A morphism is monic on a subobject disjoint from its kernel. -/
+theorem mono_arrow_comp_of_disjoint_kernelSubobject [Preadditive C] [HasZeroObject C]
+    [HasPullbacks C] {X Y : C} (S : Subobject X) (q : X ⟶ Y) [HasKernel q]
+    (h : Disjoint S (kernelSubobject q)) : Mono (S.arrow ≫ q) := by
+  apply Preadditive.mono_of_cancel_zero
+  intro Z g hg
+  apply zero_of_comp_mono S.arrow
+  apply (bot_factors_iff_zero _).mp
+  rw [← h.eq_bot, inf_factors]
+  exact ⟨factors_comp_arrow g,
+    kernelSubobject_factors _ _ (by simpa only [Category.assoc] using hg)⟩
+
 /-- If `(Subobject.exists f).obj S ≤ T`, then `S.arrow ≫ f` factors through `T`. -/
 theorem factors_of_exists_le [HasImages C] {X Y : C} {f : X ⟶ Y}
     {S : Subobject X} {T : Subobject Y} (h : (Subobject.exists f).obj S ≤ T) :
@@ -126,3 +141,15 @@ theorem isLUB_imageSubobject_sigmaDesc {A : C} {ι : Type*} (S : ι → Subobjec
       (by ext i; simp)⟩
 
 end CategoryTheory.Subobject
+
+namespace TauCeti
+
+/-- The image of a nonzero morphism from a simple object is a simple subobject. -/
+theorem isAtom_imageSubobject_of_ne_zero {C : Type u} [Category.{v} C] [Preadditive C]
+    [HasZeroObject C] {X Y : C} [Simple X] (f : X ⟶ Y) [HasKernel f] [HasImage f] (hf : f ≠ 0) :
+    IsAtom (imageSubobject f) := by
+  have : Mono f := Preadditive.mono_of_kernel_zero (kernel_zero_of_ne_zero_from_simple hf)
+  rw [imageSubobject_mono]
+  exact (subobject_simple_iff_isAtom _).1 (Simple.of_iso (Subobject.underlyingIso f))
+
+end TauCeti

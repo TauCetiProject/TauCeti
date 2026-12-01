@@ -38,7 +38,7 @@ modules. -/
 theorem isSemisimple_iff_exists_iso_sigma [EssentiallySmall.{w} C] (M : ModCat.{w} C) :
     ComplementedLattice (Subobject M) ↔
       ∃ (ι : Type w) (A : ι → ModCat.{w} C), (∀ i, Simple (A i)) ∧ Nonempty (M ≅ ∐ A) :=
-  Subobject.complementedLattice_iff_exists_iso_sigma M
+  complementedLattice_iff_exists_iso_sigma M
 
 variable [EssentiallySmall.{v} C]
 
