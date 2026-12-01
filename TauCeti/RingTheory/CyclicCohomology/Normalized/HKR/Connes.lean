@@ -87,10 +87,9 @@ theorem hkrProjection_B (n : ℕ) (x : normalizedHochschildChains R A n) :
             exteriorPower.ιMulti A (n + 1) (fun i ↦ KaehlerDifferential.D R A (a i)) := by
       rw [hkrProjection_tensor]
       simp only [Fin.cons_zero, Fin.cons_succ, one_smul]
-      rw [show (fun i ↦ KaehlerDifferential.D R A ((a ∘ (finRotate (n + 1) ^ k).symm) i)) =
-          (fun i ↦ KaehlerDifferential.D R A (a i)) ∘ ⇑(finRotate (n + 1) ^ k).symm from rfl,
+      rw [← Function.comp_def (KaehlerDifferential.D R A), ← Function.comp_assoc,
         AlternatingMap.map_perm, Perm.sign_symm, map_pow, sign_finRotate]
-      simp [Units.smul_def, pow_mul]
+      simp [Units.smul_def, pow_mul, Function.comp_def]
     have hd : TauCeti.DeRham.d R A n (hkrProjection R A n (tensor R A n a)) =
         exteriorPower.ιMulti A (n + 1) (fun i ↦ KaehlerDifferential.D R A (a i)) := by
       rw [hkrProjection_tensor, ← TauCeti.DeRham.elementary_def, TauCeti.DeRham.d_elementary]
