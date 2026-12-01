@@ -145,7 +145,7 @@ orientation of `M` along the collar. -/
 theorem coe_boundary_apply_eq_localHomologySuccIso
     {c : ↥((range ι)ᶜ : Set X) × Ico (0 : ℝ) 1 → X}
     (hc : IsCollar (Subtype.val : ↥((range ι)ᶜ : Set X) → X) c) (z : ↥((range ι)ᶜ : Set X))
-    {x : M} (hx : ι x = c (z, ⟨1 / 2, by norm_num, by norm_num⟩)) :
+    {x : M} (hx : ι x = c (z, CollarModel.half)) :
     (o.boundary (F := F) hn hι hιf hf z).val =
       (hc.localHomologySuccIso (ModuleCat.of ℤ (ULift.{0} ℤ)) z n).hom
         (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨ι, hι.continuous⟩
@@ -166,8 +166,8 @@ theorem boundary_injective [ConnectedSpace M] [Nonempty ↥((range ι)ᶜ : Set 
   obtain ⟨z⟩ := ‹Nonempty ↥((range ι)ᶜ : Set X)›
   obtain ⟨c, hc⟩ := isCollared_iff.1
     ((by rw [hιf, compl_compl] : range f = (range ι)ᶜ) ▸ hf.subtypeVal_range)
-  obtain ⟨x, hx⟩ := hc.apply_half_mem z
-  have hpre : ι ⁻¹' {c (z, ⟨1 / 2, by norm_num, by norm_num⟩)} = {x} := by
+  obtain ⟨x, hx⟩ := notMem_compl_iff.1 (hc.apply_half_notMem z)
+  have hpre : ι ⁻¹' {c (z, CollarModel.half)} = {x} := by
     rw [← hx, ← image_singleton, hι.injective.preimage_image]
   have := isIso_localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨ι, hι.continuous⟩ hι hpre
     isClosed_singleton (singleton_subset_iff.2 ⟨x, hx⟩) (n + 1)

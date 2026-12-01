@@ -65,12 +65,15 @@ therefore a generator.
 
 ## Main definitions
 
+* `TauCeti.CollarModel.half`: the depth `1 / 2` of the collar coordinate `[0, 1)`.
 * `TauCeti.IsCollar.localHomologySuccIso`: the collar suspension
   `Hₖ₊₁(X, X ∖ {c (z, 1 / 2)}) ≅ Hₖ(∂X, ∂X ∖ {z})` of local homology, for any coefficients in an
   abelian category.
 
 ## Main results
 
+* `TauCeti.IsCollar.apply_half_notMem`: the point `c (z, 1 / 2)` of a collar `c` of `D` lies
+  outside `D`.
 * `TauCeti.IsCollar.singularHomologyδ_comp_singularHomologyπ`,
   `TauCeti.IsCollar.singularHomologyToLocalHomology_singularHomologyδ`: the local image at `z` of
   the boundary of a class of `Hₖ₊₁(X, ∂X)` is the collar suspension of its local image at
@@ -111,8 +114,14 @@ section ModelSet
 /-- The depth `0` of the collar coordinate. -/
 private def bottom : Ico (0 : ℝ) 1 := ⟨0, le_rfl, by norm_num⟩
 
-/-- The depth `1 / 2` of the collar coordinate. -/
-private def half : Ico (0 : ℝ) 1 := ⟨1 / 2, by norm_num, by norm_num⟩
+/-- The depth `1 / 2` of the collar coordinate `[0, 1)`: the collar suspension
+`TauCeti.IsCollar.localHomologySuccIso` compares the local homology at `z` with the local homology
+at `c (z, half)`. -/
+def half : Ico (0 : ℝ) 1 := ⟨1 / 2, by norm_num, by norm_num⟩
+
+/-- The real value of `TauCeti.CollarModel.half` is `1 / 2`. -/
+@[simp]
+theorem coe_half : (half : ℝ) = 1 / 2 := (rfl)
 
 private lemma bottom_lt_half : ((bottom : Ico (0 : ℝ) 1) : ℝ) < 1 / 2 := by
   norm_num [bottom]
@@ -395,7 +404,8 @@ private lemma apply_mem_iff (q : D × Ico (0 : ℝ) 1) :
     mem_singleton_iff, true_and, eq_iff_iff] at h
   exact h
 
-private lemma apply_half_notMem : c (z, half) ∉ D := fun h ↦ by
+/-- The point `c (z, 1 / 2)` of depth `1 / 2` of a collar `c` of `D` lies outside `D`. -/
+theorem _root_.TauCeti.IsCollar.apply_half_notMem : c (z, half) ∉ D := fun h ↦ by
   have := congrArg Subtype.val ((apply_mem_iff hc _).1 h)
   norm_num [half] at this
 
@@ -424,7 +434,7 @@ private def boundaryTripleMap : boundaryTriple z ⟶ spaceTriple (c := c) z :=
   ⟨ComposableArrows.homMk₂
     (TopCat.ofHom ⟨fun w : ↥({z}ᶜ : Set D) ↦ ⟨(w : D), notMem_image_segment hc z w.property⟩, by
       fun_prop⟩)
-    (TopCat.ofHom ⟨fun w : D ↦ ⟨w, fun h ↦ apply_half_notMem hc z (h ▸ w.property)⟩, by fun_prop⟩)
+    (TopCat.ofHom ⟨fun w : D ↦ ⟨w, fun h ↦ hc.apply_half_notMem z (h ▸ w.property)⟩, by fun_prop⟩)
     (𝟙 _) rfl rfl⟩
 
 private lemma innerPair_map_boundaryTripleMap :
@@ -477,41 +487,6 @@ private lemma isIso_singularHomologyδ_spaceTriple (k : ℕ) :
     (singleton_subset_iff.2 (mem_image_of_mem c (mem_segment_half z))) k
     (isZero_localHomology_image_segment R hc z _) (isZero_localHomology_image_segment R hc z _)
 
-/-- The isomorphism `Hₖ₊₁(X, X ∖ {p}) ≅ Hₖ(D, D ∖ {z})` read off the collar: the inverse of the
-collar on local homology at `p = c (z, 1 / 2)`, the connecting morphism of the model triple, and
-the inverse of the inclusion `m ↦ (m, 0)`. -/
-private def localHomologyIso (k : ℕ) :
-    (TopTriple.outerPair.obj (spaceTriple (c := c) z)).singularHomology R (k + 1) ≅
-      (TopTriple.innerPair.obj (boundaryTriple z)).singularHomology R k :=
-  (asIso (TopPair.singularHomologyMap (TopTriple.outerPair.map (collarTripleMap hc z)) R
-      (k + 1))).symm ≪≫ asIso ((triple z).singularHomologyδ R (k + 1) k rfl) ≪≫
-    (asIso (TopPair.singularHomologyMap (boundaryTripleInnerMap z) R k)).symm
-
-/-- **The connecting morphism of `(X, D, D ∖ {z})` at a collared point** is restriction to the
-local homology of `X` at `p = c (z, 1 / 2)` followed by `localHomologyIso`. -/
-private lemma singularHomologyδ_boundaryTriple (k : ℕ) :
-    (boundaryTriple z).singularHomologyδ R (k + 1) k =
-      TopPair.singularHomologyMap (TopTriple.outerPair.map (boundaryTripleMap hc z)) R (k + 1) ≫
-        (localHomologyIso R hc z k).hom := by
-  have hΨ := TopTriple.singularHomologyδ_naturality (boundaryTripleMap hc z) R (k + 1) k
-  have hΦ := TopTriple.singularHomologyδ_naturality (collarTripleMap hc z) R (k + 1) k
-  have hinner : TopPair.singularHomologyMap (TopTriple.innerPair.map (boundaryTripleMap hc z)) R k =
-      TopPair.singularHomologyMap (boundaryTripleInnerMap z) R k ≫
-        TopPair.singularHomologyMap (TopTriple.innerPair.map (collarTripleMap hc z)) R k := by
-    rw [innerPair_map_boundaryTripleMap hc z, TopPair.singularHomologyMap_comp]
-  have := isIso_singularHomologyδ_spaceTriple R hc z k
-  have : IsIso ((triple z).singularHomologyδ R (k + 1) k rfl ≫
-      TopPair.singularHomologyMap (TopTriple.innerPair.map (collarTripleMap hc z)) R k) := by
-    rw [hΦ]
-    infer_instance
-  have := IsIso.of_isIso_comp_left ((triple z).singularHomologyδ R (k + 1) k rfl)
-    (TopPair.singularHomologyMap (TopTriple.innerPair.map (collarTripleMap hc z)) R k)
-  rw [← cancel_mono (TopPair.singularHomologyMap (boundaryTripleInnerMap z) R k ≫
-    TopPair.singularHomologyMap (TopTriple.innerPair.map (collarTripleMap hc z)) R k)]
-  simp only [localHomologyIso, Iso.trans_hom, Iso.symm_hom, asIso_hom, asIso_inv, Category.assoc,
-    IsIso.inv_hom_id_assoc]
-  rw [hΦ, IsIso.inv_hom_id_assoc, ← hinner, hΨ]
-
 end CollarHomology
 
 end Collar
@@ -541,14 +516,40 @@ morphisms of `(X, ∂X)` are read through it at collared points
 (`TauCeti.IsCollar.singularHomologyδ_comp_singularHomologyπ`). No manifold structure is assumed on
 `X` or on `∂X`. -/
 def IsCollar.localHomologySuccIso (k : ℕ) :
-    localHomology R {c (z, ⟨1 / 2, by norm_num, by norm_num⟩)} (k + 1) ≅
-      localHomology R ({z} : Set ↥Sᶜ) k :=
-  CollarModel.localHomologyIso R hc z k
+    localHomology R {c (z, CollarModel.half)} (k + 1) ≅ localHomology R ({z} : Set ↥Sᶜ) k :=
+  (asIso (TopPair.singularHomologyMap
+      (TopTriple.outerPair.map (CollarModel.collarTripleMap hc z)) R (k + 1))).symm ≪≫
+    asIso ((CollarModel.triple z).singularHomologyδ R (k + 1) k rfl) ≪≫
+    (asIso (TopPair.singularHomologyMap (CollarModel.boundaryTripleInnerMap z) R k)).symm
 
-omit [T2Space X] in
-/-- The point `c (z, 1 / 2)` of depth `1 / 2` of the collar lies in `S`. -/
-theorem IsCollar.apply_half_mem : c (z, ⟨1 / 2, by norm_num, by norm_num⟩) ∈ S :=
-  notMem_compl_iff.1 (CollarModel.apply_half_notMem hc z)
+open CollarModel in
+/-- **The connecting morphism of `(X, ∂X, ∂X ∖ {z})` at a collared point** is restriction to the
+local homology of `X` at `p = c (z, 1 / 2)` followed by `TauCeti.IsCollar.localHomologySuccIso`. -/
+private lemma singularHomologyδ_boundaryTriple (k : ℕ) :
+    (boundaryTriple z).singularHomologyδ R (k + 1) k =
+      TopPair.singularHomologyMap (TopTriple.outerPair.map (boundaryTripleMap hc z)) R (k + 1) ≫
+        (hc.localHomologySuccIso R z k).hom := by
+  change _ = _ ≫ inv (TopPair.singularHomologyMap
+    (TopTriple.outerPair.map (collarTripleMap hc z)) R (k + 1)) ≫
+      (triple z).singularHomologyδ R (k + 1) k rfl ≫
+        inv (TopPair.singularHomologyMap (boundaryTripleInnerMap z) R k)
+  have hΨ := TopTriple.singularHomologyδ_naturality (boundaryTripleMap hc z) R (k + 1) k
+  have hΦ := TopTriple.singularHomologyδ_naturality (collarTripleMap hc z) R (k + 1) k
+  have hinner : TopPair.singularHomologyMap (TopTriple.innerPair.map (boundaryTripleMap hc z)) R k =
+      TopPair.singularHomologyMap (boundaryTripleInnerMap z) R k ≫
+        TopPair.singularHomologyMap (TopTriple.innerPair.map (collarTripleMap hc z)) R k := by
+    rw [innerPair_map_boundaryTripleMap hc z, TopPair.singularHomologyMap_comp]
+  have := isIso_singularHomologyδ_spaceTriple R hc z k
+  have : IsIso ((triple z).singularHomologyδ R (k + 1) k rfl ≫
+      TopPair.singularHomologyMap (TopTriple.innerPair.map (collarTripleMap hc z)) R k) := by
+    rw [hΦ]
+    infer_instance
+  have := IsIso.of_isIso_comp_left ((triple z).singularHomologyδ R (k + 1) k rfl)
+    (TopPair.singularHomologyMap (TopTriple.innerPair.map (collarTripleMap hc z)) R k)
+  rw [← cancel_mono (TopPair.singularHomologyMap (boundaryTripleInnerMap z) R k ≫
+    TopPair.singularHomologyMap (TopTriple.innerPair.map (collarTripleMap hc z)) R k)]
+  simp only [Category.assoc, IsIso.inv_hom_id_assoc]
+  rw [hΦ, IsIso.inv_hom_id_assoc, ← hinner, hΨ]
 
 /-- **The connecting morphism of `(X, ∂X)` at a collared point.** For a collar `c` of the
 complement `∂X = X ∖ S`, the connecting morphism `Hₖ₊₁(X, ∂X) ⟶ Hₖ(∂X)`, followed by the passage
@@ -561,18 +562,20 @@ collar above `z`. -/
 theorem IsCollar.singularHomologyδ_comp_singularHomologyπ (k : ℕ) :
     (TopPair.ofSubset (X := TopCat.of X) Sᶜ).singularHomologyδ R (k + 1) k rfl ≫
         (TopPair.ofSubset ({z}ᶜ : Set (TopCat.of ↥Sᶜ))).singularHomologyπ R k =
-      localHomologyRestriction R (singleton_subset_iff.2 (hc.apply_half_mem z)) (k + 1) ≫
+      localHomologyRestriction R
+          (singleton_subset_iff.2 (notMem_compl_iff.1 (hc.apply_half_notMem z))) (k + 1) ≫
         (hc.localHomologySuccIso R z k).hom := by
   have houter : TopPair.singularHomologyMap
       (TopTriple.outerPair.map (CollarModel.boundaryTripleMap hc z)) R (k + 1) =
-      localHomologyRestriction R (singleton_subset_iff.2 (hc.apply_half_mem z)) (k + 1) := by
+      localHomologyRestriction R
+        (singleton_subset_iff.2 (notMem_compl_iff.1 (hc.apply_half_notMem z))) (k + 1) := by
     rw [localHomologyRestriction_def]
     exact congrArg (TopPair.singularHomologyMap · _ _)
       (TopPair.hom_ext_of_fst _ (TopPair.ofSubsetMap_fst _ _).symm)
   rw [← houter]
   exact (TopTriple.singularHomologyδ_eq_comp_singularHomologyπ
     (CollarModel.boundaryTriple z) R (k + 1) k).symm.trans
-      (CollarModel.singularHomologyδ_boundaryTriple R hc z k)
+      (singularHomologyδ_boundaryTriple R hc z k)
 
 end CollarSuspension
 
@@ -593,7 +596,8 @@ theorem IsCollar.singularHomologyToLocalHomology_singularHomologyδ {S : Set X}
     singularHomologyToLocalHomology R z n
         ((TopPair.ofSubset (X := TopCat.of X) Sᶜ).singularHomologyδ R (n + 1) n rfl γ) =
       (hc.localHomologySuccIso R z n).hom
-        (localHomologyRestriction R (singleton_subset_iff.2 (hc.apply_half_mem z)) (n + 1) γ) :=
+        (localHomologyRestriction R
+          (singleton_subset_iff.2 (notMem_compl_iff.1 (hc.apply_half_notMem z))) (n + 1) γ) :=
   (singularHomologyToLocalHomology_eq_singularHomologyπ _ z _).trans
     (congrArg (fun φ ↦ φ.hom γ) (hc.singularHomologyδ_comp_singularHomologyπ R z n))
 
@@ -622,7 +626,7 @@ theorem isFundamentalClass_singularHomologyδ_of_forall_span_eq_top {S : Set X}
   obtain ⟨c, hc⟩ := isCollared_iff.1 hS
   rw [hc.singularHomologyToLocalHomology_singularHomologyδ]
   exact (ModuleCat.span_singleton_apply_eq_top_iff (hc.localHomologySuccIso R z n).hom).2
-    (hγ _ (hc.apply_half_mem z))
+    (hγ _ (notMem_compl_iff.1 (hc.apply_half_notMem z)))
 
 end Coefficients
 
