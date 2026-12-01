@@ -44,6 +44,8 @@ class vanishes exactly when the fibration has a Lagrangian section.
 
 * `TauCeti.closedFormModSections J Λ V`: the classes modulo `Λ` of local closed one-forms over `V`.
 * `TauCeti.closedFormModPresheaf J Λ`: the presheaf `Z¹/Λ` of these classes.
+* `TauCeti.closedFormModPresheaf.val`, `TauCeti.closedFormModPresheaf.mk`: the class of a section
+  of `Z¹/Λ` at a point, and the section given by a family of classes.
 * `TauCeti.primitiveCochain`, `TauCeti.primitiveCocycle`: the Čech one-cocycle `[α j - α i]` of
   local primitives `α i` of a two-form.
 
@@ -87,22 +89,18 @@ def closedFormModSections (V : Set B) :
   carrier := {τ | ∀ b : V, ∃ α : SmoothForm J B ℝ 1,
     (∀ᶠ y in 𝓝 (b : B), (mextDerivₗ J 1 α).val y = 0) ∧
       ∀ᶠ y in 𝓝 b, τ y = QuotientAddGroup.mk (s := Λ y) (SmoothForm.degreeOneEquiv α y)}
-  zero_mem' b := ⟨0, Eventually.of_forall fun _ ↦ by simp,
-    Eventually.of_forall fun _ ↦ by rw [map_zero, ContMDiffSection.coe_zero, Pi.zero_apply,
-      Pi.zero_apply, QuotientAddGroup.mk_zero]⟩
+  zero_mem' b := ⟨0, Eventually.of_forall fun _ ↦ by simp, Eventually.of_forall fun _ ↦ by simp⟩
   add_mem' {τ τ'} hτ hτ' b := by
     obtain ⟨α, hα, hτα⟩ := hτ b
     obtain ⟨α', hα', hτα'⟩ := hτ' b
     refine ⟨α + α', (hα.and hα').mono fun y hy ↦ ?_, (hτα.and hτα').mono fun y hy ↦ ?_⟩
-    · rw [map_add, AddMemClass.coe_add, Pi.add_apply, hy.1, hy.2, add_zero]
-    · rw [Pi.add_apply, hy.1, hy.2, map_add, ContMDiffSection.coe_add, Pi.add_apply,
-        QuotientAddGroup.mk_add]
+    · simp [-mextDerivₗ_apply, hy.1, hy.2]
+    · simp [hy.1, hy.2]
   neg_mem' {τ} hτ b := by
     obtain ⟨α, hα, hτα⟩ := hτ b
     refine ⟨-α, hα.mono fun y hy ↦ ?_, hτα.mono fun y hy ↦ ?_⟩
-    · rw [map_neg, NegMemClass.coe_neg, Pi.neg_apply, hy, neg_zero]
-    · rw [Pi.neg_apply, hy, map_neg, ContMDiffSection.coe_neg, Pi.neg_apply,
-        QuotientAddGroup.mk_neg]
+    · simp [-mextDerivₗ_apply, hy]
+    · simp [hy]
 
 variable {J Λ} in
 theorem mem_closedFormModSections_iff {V : Set B}
@@ -156,39 +154,72 @@ theorem closedFormModPresheaf_obj (V : (Opens (TopCat.of B))ᵒᵖ) :
       ModuleCat.of ℤ (closedFormModSections J Λ (V.unop : Set B)) :=
   (rfl)
 
+namespace closedFormModPresheaf
+
+variable {J Λ}
+
+/-- The class at a point `y` of `V` of a section `τ` of `Z¹/Λ` over `V`. -/
+def val {V : (Opens (TopCat.of B))ᵒᵖ} (τ : (closedFormModPresheaf J Λ).obj V)
+    (y : (V.unop : Set B)) : (TangentSpace J (y : B) →L[ℝ] ℝ) ⧸ Λ y :=
+  (τ : closedFormModSections J Λ (V.unop : Set B)).val y
+
+/-- The section of `Z¹/Λ` over an open set `V` given by a family of local closed one-forms modulo
+`Λ` over `V`. -/
+def mk {V : Opens (TopCat.of B)} (τ : (y : (V : Set B)) → (TangentSpace J (y : B) →L[ℝ] ℝ) ⧸ Λ y)
+    (hτ : τ ∈ closedFormModSections J Λ (V : Set B)) : (closedFormModPresheaf J Λ).obj (op V) :=
+  (⟨τ, hτ⟩ : closedFormModSections J Λ (V : Set B))
+
+/-- The section built from a family of classes takes these classes at the points. -/
+@[simp]
+theorem val_mk {V : Opens (TopCat.of B)}
+    (τ : (y : (V : Set B)) → (TangentSpace J (y : B) →L[ℝ] ℝ) ⧸ Λ y)
+    (hτ : τ ∈ closedFormModSections J Λ (V : Set B)) (y : (V : Set B)) :
+    val (mk τ hτ) y = τ y :=
+  (rfl)
+
+/-- Two sections of `Z¹/Λ` with the same classes at every point are equal. -/
+theorem ext {V : (Opens (TopCat.of B))ᵒᵖ} {τ τ' : (closedFormModPresheaf J Λ).obj V}
+    (h : ∀ y, val τ y = val τ' y) : τ = τ' :=
+  Subtype.ext (funext h)
+
+/-- A section of `Z¹/Λ` is near every point the class of a one-form closed near that point. -/
+theorem exists_eventually_val_eq {V : (Opens (TopCat.of B))ᵒᵖ}
+    (τ : (closedFormModPresheaf J Λ).obj V) (b : (V.unop : Set B)) :
+    ∃ α : SmoothForm J B ℝ 1, (∀ᶠ y in 𝓝 (b : B), (mextDerivₗ J 1 α).val y = 0) ∧
+      ∀ᶠ y in 𝓝 b, val τ y = QuotientAddGroup.mk (s := Λ y) (SmoothForm.degreeOneEquiv α y) :=
+  mem_closedFormModSections_iff.1
+    (τ : closedFormModSections J Λ (V.unop : Set B)).property b
+
+end closedFormModPresheaf
+
 /-- Restriction in `Z¹/Λ` restricts the family of classes. -/
 @[simp]
 theorem closedFormModPresheaf_map_apply {V W : (Opens (TopCat.of B))ᵒᵖ} (f : V ⟶ W)
     (τ : (closedFormModPresheaf J Λ).obj V) (y : (W.unop : Set B)) :
-    ((closedFormModPresheaf J Λ).map f τ : closedFormModSections J Λ (W.unop : Set B)).val y =
-      (τ : closedFormModSections J Λ (V.unop : Set B)).val ⟨y, f.unop.le y.property⟩ :=
+    closedFormModPresheaf.val ((closedFormModPresheaf J Λ).map f τ) y =
+      closedFormModPresheaf.val τ ⟨y, f.unop.le y.property⟩ :=
   (rfl)
 
 /-- The zero section of `Z¹/Λ` is the family of zero classes. -/
 @[simp]
 theorem closedFormModPresheaf_zero_apply {V : (Opens (TopCat.of B))ᵒᵖ} (y : (V.unop : Set B)) :
-    ((0 : (closedFormModPresheaf J Λ).obj V) :
-        closedFormModSections J Λ (V.unop : Set B)).val y = 0 :=
+    closedFormModPresheaf.val (0 : (closedFormModPresheaf J Λ).obj V) y = 0 :=
   (rfl)
 
 /-- Sums in `Z¹/Λ` are pointwise sums of classes. -/
 @[simp]
 theorem closedFormModPresheaf_add_apply {V : (Opens (TopCat.of B))ᵒᵖ}
     (τ τ' : (closedFormModPresheaf J Λ).obj V) (y : (V.unop : Set B)) :
-    ((τ + τ' : (closedFormModPresheaf J Λ).obj V) :
-        closedFormModSections J Λ (V.unop : Set B)).val y =
-      (τ : closedFormModSections J Λ (V.unop : Set B)).val y +
-        (τ' : closedFormModSections J Λ (V.unop : Set B)).val y :=
+    closedFormModPresheaf.val (τ + τ') y =
+      closedFormModPresheaf.val τ y + closedFormModPresheaf.val τ' y :=
   (rfl)
 
 /-- Differences in `Z¹/Λ` are pointwise differences of classes. -/
 @[simp]
 theorem closedFormModPresheaf_sub_apply {V : (Opens (TopCat.of B))ᵒᵖ}
     (τ τ' : (closedFormModPresheaf J Λ).obj V) (y : (V.unop : Set B)) :
-    ((τ - τ' : (closedFormModPresheaf J Λ).obj V) :
-        closedFormModSections J Λ (V.unop : Set B)).val y =
-      (τ : closedFormModSections J Λ (V.unop : Set B)).val y -
-        (τ' : closedFormModSections J Λ (V.unop : Set B)).val y :=
+    closedFormModPresheaf.val (τ - τ') y =
+      closedFormModPresheaf.val τ y - closedFormModPresheaf.val τ' y :=
   (rfl)
 
 /-- **The Čech coboundary in `Z¹/Λ`**: on `U i ∩ U j`, the coboundary of a zero-cochain `b` is
@@ -196,12 +227,9 @@ the family of differences `b j - b i` of classes. -/
 theorem closedFormModPresheaf_d₀₁_apply {ι : Type w} (U : ι → Opens (TopCat.of B))
     (b : ∀ i, (closedFormModPresheaf J Λ).obj (op (U i))) (i j : ι)
     (y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B)) :
-    (Topology.CechOne.d₀₁ (closedFormModPresheaf J Λ) U b i j :
-        closedFormModSections J Λ ((U i ⊓ U j : Opens (TopCat.of B)) : Set B)).val y =
-      (b j : closedFormModSections J Λ ((U j : Opens (TopCat.of B)) : Set B)).val
-          ⟨y, y.property.2⟩ -
-        (b i : closedFormModSections J Λ ((U i : Opens (TopCat.of B)) : Set B)).val
-          ⟨y, y.property.1⟩ := by
+    closedFormModPresheaf.val (Topology.CechOne.d₀₁ (closedFormModPresheaf J Λ) U b i j) y =
+      closedFormModPresheaf.val (b j) ⟨y, y.property.2⟩ -
+        closedFormModPresheaf.val (b i) ⟨y, y.property.1⟩ := by
   rw [Topology.CechOne.d₀₁_apply, closedFormModPresheaf_sub_apply, closedFormModPresheaf_map_apply,
     closedFormModPresheaf_map_apply]
 
@@ -216,17 +244,15 @@ variable {J} {ι : Type w} (U : ι → Opens (TopCat.of B)) (α : ι → SmoothF
 family of opens: on `U i ∩ U j` the class modulo `Λ` of the closed one-form `α j - α i`. -/
 def primitiveCochain (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = η.val y) (i j : ι) :
     (closedFormModPresheaf J Λ).obj (op (U i ⊓ U j)) :=
-  (⟨_, mk_mem_closedFormModSections J Λ (U i ⊓ U j).isOpen (α j - α i) fun y hy ↦
-    SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα j y hy.2).trans (hα i y hy.1).symm)⟩ :
-    closedFormModSections J Λ ((U i ⊓ U j : Opens (TopCat.of B)) : Set B))
+  closedFormModPresheaf.mk _ <| mk_mem_closedFormModSections J Λ (U i ⊓ U j).isOpen (α j - α i)
+    fun y hy ↦ SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα j y hy.2).trans (hα i y hy.1).symm)
 
 variable {U α η} (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = η.val y)
 
 /-- The primitive cochain at a point of `U i ∩ U j` is the class of `α j - α i` there. -/
 @[simp]
 theorem primitiveCochain_apply (i j : ι) (y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B)) :
-    (primitiveCochain Λ U α η hα i j : closedFormModSections J Λ ((U i ⊓ U j :
-        Opens (TopCat.of B)) : Set B)).val y =
+    closedFormModPresheaf.val (primitiveCochain Λ U α η hα i j) y =
       QuotientAddGroup.mk (s := Λ y) (SmoothForm.degreeOneEquiv (α j - α i) y) :=
   (rfl)
 
@@ -236,7 +262,7 @@ theorem primitiveCochain_mem_cocycles₁ :
     primitiveCochain Λ U α η hα ∈ Topology.CechOne.cocycles₁ (closedFormModPresheaf J Λ) U := by
   rw [Topology.CechOne.mem_cocycles₁_iff]
   intro i j k
-  refine Subtype.ext (funext fun y ↦ ?_)
+  refine closedFormModPresheaf.ext fun y ↦ ?_
   have h0 : SmoothForm.degreeOneEquiv (α k - α j) y - SmoothForm.degreeOneEquiv (α k - α i) y +
       SmoothForm.degreeOneEquiv (α j - α i) y = 0 := by
     simp only [SmoothForm.degreeOneEquiv_sub_apply]
@@ -267,19 +293,18 @@ theorem exists_d₀₁_eq_primitiveCochain_sub {α' : ι → SmoothForm J B ℝ 
         primitiveCochain Λ U α' η hα' - primitiveCochain Λ U α η hα := by
   -- The classes of the closed one-forms `α' i - α i` on the `U i`.
   let b : ∀ i, (closedFormModPresheaf J Λ).obj (op (U i)) := fun i ↦
-    (⟨_, mk_mem_closedFormModSections J Λ (U i).isOpen (α' i - α i) fun y hy ↦
-      SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα' i y hy).trans (hα i y hy).symm)⟩ :
-        closedFormModSections J Λ ((U i : Opens (TopCat.of B)) : Set B))
+    closedFormModPresheaf.mk _ <| mk_mem_closedFormModSections J Λ (U i).isOpen (α' i - α i)
+      fun y hy ↦ SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα' i y hy).trans (hα i y hy).symm)
   refine ⟨b, ?_⟩
   funext i j
-  refine Subtype.ext (funext fun (y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B)) ↦ ?_)
+  refine closedFormModPresheaf.ext fun y ↦ ?_
   have h0 : SmoothForm.degreeOneEquiv (α' j - α j) y - SmoothForm.degreeOneEquiv (α' i - α i) y =
       SmoothForm.degreeOneEquiv (α' j - α' i) y - SmoothForm.degreeOneEquiv (α j - α i) y := by
     simp only [SmoothForm.degreeOneEquiv_sub_apply]
     abel
   rw [closedFormModPresheaf_d₀₁_apply]
   simp only [Pi.sub_apply, closedFormModPresheaf_sub_apply, primitiveCochain_apply, b,
-    ← QuotientAddGroup.mk_sub, h0]
+    closedFormModPresheaf.val_mk, ← QuotientAddGroup.mk_sub, h0]
 
 end Primitive
 
