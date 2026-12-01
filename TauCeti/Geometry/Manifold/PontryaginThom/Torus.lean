@@ -73,6 +73,7 @@ here, rather than the `ℤ`-linear structure of a preadditive category.
 * `TauCeti.isFramedTube_torusTube`: the tube is a framed tube.
 * `TauCeti.span_torusFiberClass_eq_top`: the orientation of the fibre generates its local homology.
 * `TauCeti.torusFundamentalClass_eq_singularHomologyCross`: `[T²] = [S¹] × [S¹]`.
+* `TauCeti.isFundamentalClass_torusFundamentalClass`: `[T²]` is a fundamental class.
 * `TauCeti.singularHomologyToLocalHomology_torusFundamentalClass`: `[T²]` is locally `[S¹] × o`.
 * `TauCeti.singularCap_pontryaginThomCollapse_torusTube`: `[T²] ⌢ c^* u = -⟨u, o⟩ • i_*[S¹]`.
 * `TauCeti.shriek_torusFundamentalClass`: `i_![T²] = -[S¹]`.
@@ -347,6 +348,13 @@ theorem torusFundamentalClass_eq_singularHomologyCross :
     TopCat.singularHomologyCrossBilinear_apply]
   exact Iso.hom_inv_id_apply
     ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).mapIso (λ_ _) |>.app _) _
+
+/-- The fundamental class of the torus is a fundamental class: it is the fundamental class
+`TauCeti.addCircleProdFundamentalClass 1 1` with its coefficients carried along `ℤ ≅ ℤ ⊗ ℤ`. -/
+theorem isFundamentalClass_torusFundamentalClass :
+    IsFundamentalClass (M := 𝕋 × 𝕋) torusFundamentalClass :=
+  (isFundamentalClass_singularHomologyFunctor_map_app_iff (λ_ (𝟙_ (ModuleCat.{0} ℤ))).symm _).2
+    (isFundamentalClass_addCircleProdFundamentalClass 1 1)
 
 /-- **The torus is locally `[S¹] × o`, core first.** At every point `(s, y₀)` of the core, the local
 class of `[T²]` is the image under the tube of the local class of `[S¹]` at `s`, oriented by `∂_x`,
